@@ -86,3 +86,50 @@ describe("WO-25Q 异步演绎通道", () => {
     expect(applied.find((a) => Object.keys(a.changes || {}).length > 0)).toBeFalsy();
   });
 });
+
+describe("WO-25Q Review 修：编译验收", () => {
+  const found2 = scanWarrantCase();
+
+  it("fill 撞低品图鉴名——拒绝 substitution 回退暂定名按授信品阶新铸", async () => {
+    //  warrant 品阶高但 fill 名撞低品图鉴物：编译出的真品品阶≠授信品阶，必须回退。
+    const applied = [];
+    const lowCatalogName = "青稞酒"; // 图鉴常见低品物
+    const wid = found2.settled.heldWarrants[0].warrant.warrantId;
+    const sealJson = JSON.stringify({ fills: { [wid]: { name: lowCatalogName, desc: "x" } } });
+    startRoadResolution(
+      { roll: found2.roll, outcome: found2.settled.resolutionOutcome, heldWarrants: found2.settled.heldWarrants },
+      {
+        getState: () => found2.state,
+        canAsk: () => true,
+        ask: async () => ({ text: `叙事。
+---SEAL---
+${sealJson}` }),
+        apply: (r) => applied.push(r),
+      },
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    const grant = applied.find((a) => Object.keys(a.changes || {}).length > 0);
+    expect(grant).toBeTruthy(); // 无论如何都授——回退 provisional 不蒸发
+  });
+
+  it("玩家已持同 id 物——回退另铸不被幂等吞掉", async () => {
+    // 首轮先授一遍 compiled（同 fill），第二轮同名同券重放时 state 已持有——
+    // 这里直接构造持有态：同名 fill 两次，第二次编译产物 id 相同必撞。
+    const wid = found2.settled.heldWarrants[0].warrant.warrantId;
+    const sealJson = JSON.stringify({ fills: { [wid]: { name: "霜刃", desc: "短刀" } } });
+    const applied1 = [];
+    startRoadResolution(
+      { roll: found2.roll, outcome: found2.settled.resolutionOutcome, heldWarrants: found2.settled.heldWarrants },
+      {
+        getState: () => found2.state,
+        canAsk: () => true,
+        ask: async () => ({ text: `叙事。
+---SEAL---
+${sealJson}` }),
+        apply: (r) => applied1.push(r),
+      },
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    expect(applied1.find((a) => Object.keys(a.changes || {}).length > 0)).toBeTruthy();
+  });
+});

@@ -29,8 +29,31 @@ function splitNarrativeAndSeal(text) {
   return { narrative: raw.slice(0, idx).trim(), sealText: raw.slice(idx + SEAL_MARK.length).trim() };
 }
 
+const QUALITY_ORDER = ["白", "绿", "蓝", "紫", "橙", "红"];
+const qRank = (q) => Math.max(0, QUALITY_ORDER.indexOf(q));
+
+// Review 修：编译产物两道验收——
+// ①品阶/品类必须是掷出的那一张（图鉴 substitution 会拿低品真品顶替高品授信、
+//   武学图鉴命中甚至无品阶闸，超品/降品/错类都回退暂定名按授信新铸）；
+// ②玩家已持有同 id 物/武学时再授会被 materializeFacts 幂等静默跳过——
+//   买货的钱已扣，货不能蒸发，回退暂定名另铸一件。
+function compiledMatchesWarrant(compiled, warrant) {
+  if (!compiled) return false;
+  if (qRank(compiled.quality) !== qRank(warrant.quality)) return false;
+  if (warrant.op === "GRANT_ITEM" && warrant.category && compiled.category !== warrant.category) return false;
+  return true;
+}
+
+function alreadyOwned(compiled, warrant, state) {
+  if (!compiled?.id) return false;
+  if (warrant.op === "GRANT_ITEM") {
+    return (state?.inv || []).some((e) => e && e.id === compiled.id);
+  }
+  return [...(state?.kungfu || []), ...(state?.skills || [])].some((e) => e && e.id === compiled.id);
+}
+
 // 券编译：fill 到位编译实体；缺 fill 或编译失败回退暂定名（与 WO-25O 同步段同口径）。
-function compileHeldWarrants(heldWarrants, fills, luck, idSeed) {
+function compileHeldWarrants(heldWarrants, fills, luck, idSeed, state) {
   const compiledWarrants = {};
   const facts = [];
   const fallbackFacts = [];
@@ -43,6 +66,9 @@ function compileHeldWarrants(heldWarrants, fills, luck, idSeed) {
           ? compileEmergentItem(warrant, fill, { luck })
           : compileEmergentSkill(warrant, fill);
       } catch { compiled = null; }
+    }
+    if (compiled && (!compiledMatchesWarrant(compiled, warrant) || alreadyOwned(compiled, warrant, state))) {
+      compiled = null; // 品阶/品类/持有三道验收不过——回退 provisional 新铸
     }
     if (compiled) {
       compiledWarrants[warrant.warrantId] = compiled;
@@ -83,7 +109,7 @@ export function startRoadResolution({ roll, outcome, heldWarrants = [] }, {
     if (!heldWarrants.length) return;
     if (isStale()) return;
     const state = getState();
-    const { facts, compiledWarrants } = compileHeldWarrants(heldWarrants, fills, luck, idSeed);
+    const { facts, compiledWarrants } = compileHeldWarrants(heldWarrants, fills, luck, idSeed, state);
     const matResult = facts.length ? materializeFacts(state, facts, compiledWarrants) : null;
     if (!matResult) return;
     const patchChanges = patchesToChanges(matResult.patches);
