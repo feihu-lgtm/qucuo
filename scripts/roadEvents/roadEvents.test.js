@@ -97,6 +97,14 @@ describe("人物从现有池子取", () => {
     }
   });
 
+  it("凡有冒险者游走到的节点，美人槽都至少抽得到三位", () => {
+    const romance = parseCast("oc:女:亲密");
+    for (const node of Object.keys(PLACE_TAGS)) {
+      if (ocCandidates(parseCast("oc:任"), day(), node).length === 0) continue; // 白塔、山洞、顶峰本就不在游走范围
+      expect(ocCandidates(romance, day(), node).length, node).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("每个人物槽在它出没的地方至少有一处抽得到三个以上的人；已入队的人不会被抽到", () => {
     for (const e of ROAD_EVENTS) {
       const slot = parseCast(e.cast);
