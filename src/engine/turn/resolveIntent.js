@@ -47,7 +47,7 @@ export async function resolveIntent(cmd, env) {
     addLog, setInput, setCmdHistory, setHistIdx, setLoading, setWaitSecs, waitTimerRef,
     setInv, setRoom, noteAction, getGameState, gameActions, applyLocal, stopAutoTravel,
     showOuterNoExitNotice, resolveInnerBlockedSummary, prerunSquares,
-    traceStep, lookInBackground,
+    traceStep, lookInBackground, startRoadResolution,
   } = env.io;
   const clearWait = () => {
     setLoading(false);
@@ -98,6 +98,13 @@ export async function resolveIntent(cmd, env) {
         changes: settled.changes,
         logs: [{ t: "cmd", text: `> ${cmd}` }, ...settled.logs],
       }, "roadEvent");
+      // WO-25Q：确定性事实已落账，第二段说书人演绎走异步通道——叙事上屏、
+      // 尾章 SEAL 填空编译天机券。演绎不占本回合（本句本就不占 AI 回合）。
+      startRoadResolution?.({
+        roll: pendingRoad.roll,
+        outcome: settled.resolutionOutcome,
+        heldWarrants: settled.heldWarrants,
+      });
       traceStep(_trace, "路遇结算", "pass", `${pendingRoad.roll.eventId}·${choiceKey}`);
       return { proceed: false, summary: `路遇结算（${choiceKey}）` };
     }
