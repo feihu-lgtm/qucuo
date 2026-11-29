@@ -26,7 +26,7 @@ export function matchRoadEventChoice(roll, cmd) {
   return null;
 }
 
-function composeVarTreeUpdaters(...updaters) {
+export function composeVarTreeUpdaters(...updaters) {
   const list = updaters.filter((u) => typeof u === "function");
   if (!list.length) return null;
   return (prev) => list.reduce((tree, fn) => fn(tree), prev);
@@ -34,7 +34,7 @@ function composeVarTreeUpdaters(...updaters) {
 
 // patches → changes：按根切片分组，每根折成一个函数式更新器（与 commitPatches
 // 同语义，但产物走 applyResult 的 changes 通道而不是直调 setter）。
-function patchesToChanges(patches) {
+export function patchesToChanges(patches) {
   const groups = new Map();
   for (const patch of patches || []) {
     const root = statePath(patch?.path)?.[0];
@@ -105,10 +105,41 @@ function dropUnaffordablePurchase(facts, state) {
   return { facts: [], dropped: true };
 }
 
+const WARRANT_OPS = new Set(["GRANT_ITEM", "BESTOW_SKILL"]);
+
+// WO-25Q：warrant 事实合成天机券——同步段只落确定性事实，券面器物/武学等
+// 第二段说书人尾章填名后编译落账（券 id 确定性：同事件同回合同序号重放幂等）。
+export function synthesizeWarrants(facts, roll) {
+  const held = [];
+  const plain = [];
+  let index = 0;
+  for (const fact of facts || []) {
+    if (fact?.op && WARRANT_OPS.has(fact.op) && fact.warrant) {
+      const warrantId = `rdw_${roll.eventId}_${roll.turn}_${index}`;
+      held.push({
+        warrant: {
+          warrantId, factId: fact.id || warrantId, op: fact.op,
+          quality: fact.quality, category: fact.category, school: fact.school,
+          growthMode: fact.growthMode,
+          origin: { turn: roll.turn, source: "roadEvent", eventId: roll.eventId },
+          conditional: false,
+        },
+        fact,
+      });
+      index += 1;
+    } else {
+      plain.push(fact);
+    }
+  }
+  return { held, plain };
+}
+
 export function settleRoadEventChoice({ roll, optionKey, state, rng = Math.random, luck }) {
   const outcome = resolveRoadEvent(roll, optionKey, state, { rng, luck });
   const named = nameWarrantFacts(outcome.facts, `${roll.eventId}_${roll.turn}`);
-  const { facts, dropped } = dropUnaffordablePurchase(named, state);
+  const { facts: affordableFacts, dropped } = dropUnaffordablePurchase(named, state);
+  const { held, plain } = synthesizeWarrants(affordableFacts, roll);
+  const facts = plain;
   const matResult = facts?.length ? materializeFacts(state, facts, {}) : null;
   // 交易被撤销的 outcome 对世界记账也得是撤销后的样子——否则 major 判定
   // 拿着已被丢弃的好处（同伴/高品武学）把一场没成交的买卖抬进编年史。
@@ -141,5 +172,9 @@ export function settleRoadEventChoice({ roll, optionKey, state, rng = Math.rando
   if (matResult?.receipts?.length) {
     logs[logs.length - 1] = { ...logs[logs.length - 1], receipts: matResult.receipts };
   }
-  return { changes, logs, outcome };
+  return {
+    changes, logs, outcome,
+    heldWarrants: dropped ? [] : held,
+    resolutionOutcome: writesOutcome,
+  };
 }

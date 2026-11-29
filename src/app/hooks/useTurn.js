@@ -24,6 +24,7 @@ import { createTurnContext } from "../../engine/turn/turnContext.js";
 import { executeJudgeRoutes } from "./judgeRoutes.js";
 import { settleInBackground } from "./settleBackfill.js";
 import { lookInBackground } from "./lookBackfill.js";
+import { startRoadResolution } from "./roadResolutionBackfill.js";
 import { lookNpcInBackground } from "./npcLookBackfill.js";
 import { companionChatterTick } from "../../features/npc/companionChatter.js";
 import { askStoryteller } from "../../engine/ports/storyteller.js";
@@ -190,6 +191,7 @@ export function useTurn({
         resolveInnerBlockedSummary, prerunSquares,
         traceStep,
         lookInBackground: (cmd) => lookInBackground(cmd, { addLog, setTime, setConvo, setLog, noteAction }),
+        startRoadResolution: (payload) => startRoadResolution(payload),
         // WO-06：赌石谈价语境 / 当日原料 走 store 与模块状态，经函数注入、engine 不碰 ref
         getGambleSession: () => sessionUiStore.getState().gambleSession,
         setGambleSession,
