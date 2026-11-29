@@ -159,8 +159,8 @@ function NoteCard({ note, fmtTurn, accent, border, bgPanel, textDim }) {
 // 偏离基线的势力张力对子（Kenshi Reactive World Checker 的可观测性：不让玩家对着暗门猜条件）。
 function WorldOverviewTab({ overview, textDim, day = 0 }) {
   if (!overview) return <Empty text="江湖态势仪尚未接通。" textDim={textDim} />;
-  const { states = [], situations = [], squads = [], tensionPairs = [], eventCount = 0 } = overview;
-  const quiet = states.length === 0 && situations.length === 0 && squads.length === 0 && tensionPairs.length === 0;
+  const { states = [], situations = [], squads = [], tensionPairs = [], eventCount = 0, drama = [] } = overview;
+  const quiet = states.length === 0 && situations.length === 0 && squads.length === 0 && tensionPairs.length === 0 && drama.length === 0;
   if (quiet) return <Empty text="江湖尚且平静——各方按兵不动，没有值得在意的异动。" textDim={textDim} />;
   return (
     <div>
@@ -199,6 +199,17 @@ function WorldOverviewTab({ overview, textDim, day = 0 }) {
                 {tp.delta > 0 ? "⚔" : "🕊"} {tp.pair.replace("|", " ↔ ")}：{tp.current}
               </span>
               <span style={WORLD_STYLES.dim}>（常势 {tp.base}）</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {drama.length > 0 && (
+        <div>
+          <div style={WORLD_STYLES.sectionTitle}>人际风声</div>
+          {drama.map((d) => (
+            <div key={d.id} style={WORLD_STYLES.row}>
+              {d.tone === "rumor" ? "🍵" : "👁"} {d.text}
+              <span style={WORLD_STYLES.dim}>（第{d.day}日）</span>
             </div>
           ))}
         </div>

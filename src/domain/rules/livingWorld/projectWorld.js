@@ -5,6 +5,7 @@
 
 import { BASE_TENSION } from "../../data/factions/npcFactions.js";
 import { evalWorldStates, resolveDistrictOverride } from "./evalWorld.js";
+import { buildDramaEntries } from "./dramaLedger.js";
 
 const PRICE_MOD_MIN = 0.80;
 const PRICE_MOD_MAX = 1.40;
@@ -82,7 +83,9 @@ export function getWorldOverview(state, registry) {
     const cur = dynamic[key] ?? base;
     if (cur !== base && cur > 0) tensionPairs.push({ pair: key, base, current: cur, delta: cur - base });
   }
-  return { states, situations, squads, tensionPairs, eventCount: (world.事件录 || []).length };
+  // 戏台亮账：人际条目（谁跟谁、发生了什么）随总账喂给局势仪
+  const drama = buildDramaEntries(state, registry, { limit: 12 });
+  return { states, situations, squads, tensionPairs, eventCount: (world.事件录 || []).length, drama };
 }
 
 // 只返回 knownDistricts 已包含该据点的事件（新→旧）

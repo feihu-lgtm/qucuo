@@ -152,7 +152,7 @@ export default function GlobalOverlays({
         varTree={varTree}
         time={time}
         turnToStr={getTimeStr}
-        worldOverview={getWorldOverview({ varTree, time }, LIVING_WORLD_REGISTRY)}
+        worldOverview={getWorldOverview({ varTree, time, room }, LIVING_WORLD_REGISTRY)}
         onClose={() => closeOverlay(OVERLAY.LORE)}
       />
     )},
