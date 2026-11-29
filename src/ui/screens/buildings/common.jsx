@@ -8,6 +8,7 @@ import { useViewport } from "../../hooks/useViewport.js";
 import ArtImage from "../../components/ArtImage.jsx";
 import { buildingArtUrl } from "../../art/art.js";
 import { useSessionUi } from "../../../store/sessionUiStore.js";
+import BuildingWorldStrip from "../../components/BuildingWorldStrip.jsx";
 
 // ── 共用子组件 ──
 export function Overlay({ children, onClose, inline }) {
@@ -59,6 +60,7 @@ export function Header({ name, onClose }) {
           <ArtImage src={artSrc} alt={name} variant="panel" caption={name} />
         </div>
       )}
+      {activeBuilding && activeBuilding.name === name && <BuildingWorldStrip building={activeBuilding} />}
     </>
   );
 }

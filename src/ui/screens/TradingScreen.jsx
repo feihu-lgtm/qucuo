@@ -27,6 +27,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
   sellCoef = 1,
   headerContent,
   buildingArtSrc,
+  worldStrip = null,
   // 货币名。雪山派门派商坊用功德（QUCUO_SHOPS 里 currency:"karma"），调用方
   // 传进来的 playerMoney 与各件的 buyPrice 都是功德值——但此前本组件五处
   // 都把单位写死成"银两/两"，于是界面显示「银两：37 两」，玩家一对自己的实际
@@ -78,6 +79,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
           <ArtImage key={buildingArtSrc} src={buildingArtSrc} alt={shopName} variant="panel" />
         </div>
       )}
+      {worldStrip}
 
       <div className="mobile-trading-content" style={{ flex: 1, display: "flex", overflow: "hidden" }}>
         {/* 左侧：玩家物品，可卖。功德商店不收货，整半边不渲染 */}
