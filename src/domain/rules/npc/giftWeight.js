@@ -25,7 +25,10 @@ export function computeGiftWeight(npc, gift) {
     : identity.some((text) => GIFT_WEIGHT.wealthy.test(text)) ? "wealthy" : "ordinary";
   const value = gift.amount ?? priceForQuality(gift.category, gift.quality).buyPrice;
   const ratio = value / GIFT_WEIGHT.baseline[station]();
-  return GIFT_WEIGHT.bands.findLast((band) => ratio >= band.ratio);
+  const band = GIFT_WEIGHT.bands.findLast((b) => ratio >= b.ratio);
+  // band.ratio 只是档位下界（0/0.5/1.5/4）——真实倍率另挂 actualRatio，
+  // 送礼改制「ratio<1 减半」要按真实倍率判，不然 100%~150% 的足额礼被冤减。
+  return band ? { ...band, actualRatio: ratio } : band;
 }
 
 // 人物偏好：按称谓/简介猜他偏爱哪类物件。回礼时对方对白会自然带出，
