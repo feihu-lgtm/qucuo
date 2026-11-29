@@ -106,9 +106,9 @@ export function buildSysBase(targetWordCount, narratorState, scenario, budgetIns
         ? ` ${o.settleNpc}平日偏爱「${o.giftInfo.preferLabel}」一类——回应对白里自然带出他对这类物件的惦记（暗示即可，禁直白报出类别名、禁清单式罗列）。`
         : "";
       if (o.giftInfo?.weight) return giftWeight(
-        "\n【赠礼反应】「@giftInfo.itemName」已由系统交付，禁重复扣除。分量：@{赠礼.分量}；反应：@{赠礼.反应}。贴合收礼人性格，不同分量禁雷同。",
+        "\n【赠礼反应】这一刻对方已经收下了「@giftInfo.itemName」，系统此刻刚完成过户，禁重复扣除、严禁写拒收退回或推辞不受。分量：@{赠礼.分量}；反应：@{赠礼.反应}。贴合收礼人性格写收下后的反应，不同分量禁雷同。",
       ) + preferHint;
-      return `\n【送礼反应铁律】「${o.giftInfo?.itemName ? o.giftInfo.itemName : "礼物"}」已由系统交付并结算完毕，禁重复扣除、禁改写收讫事实。${o.settleNpc}的反应按其自身性情与礼物分量自然写：性情冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。` + preferHint;
+      return `\n【送礼反应铁律】「${o.giftInfo?.itemName ? o.giftInfo.itemName : "礼物"}」这一刻已经收下并结算完毕（不是此前收的，就是眼下这一递），禁重复扣除、严禁写拒收、退回、推辞不受或任何未收下的情节。${o.settleNpc}的反应按其自身性情与礼物分量自然写：性情冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。` + preferHint;
     }
     if (o.settleKind === "companion_invite") {
       if (isHumanFormCompanion(o.settleNpc) || o.firstTransform) {
