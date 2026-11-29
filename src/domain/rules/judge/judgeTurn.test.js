@@ -61,14 +61,24 @@ describe("judgeTurn 第二步：赠礼/赔罪/求教收拒", () => {
     expect(verdict.allowSpontaneousPact).toBe(true);
   });
 
-  it("冷傲零好感高骰拒收：不产扣物事实，物件未易主", () => {
+  it("送礼改制：冷傲零好感也不再拒收——收礼是体面，TRANSFER_ITEM 照签", () => {
     const verdict = judgeTurn(baseEnvelope(), {
       read: "", refIds: [],
       actions: [{ kind: "give", target: "八云", itemId: "it_8f3a", direction: "none", stance: "casual" }],
       proposals: [],
     }, { rng: seqRng([0.99]) });
+    expect(verdict.facts.filter((f) => f.op === "TRANSFER_ITEM")).toHaveLength(1);
+  });
+
+  it("送礼改制：气头上拒收——物件不动零好感", () => {
+    const env = baseEnvelope();
+    env.varTree = { ...(env.varTree || {}), 角色: { ...(env.varTree?.角色 || {}), 八云: { 生气状态: { active: true } } } };
+    const verdict = judgeTurn(env, {
+      read: "", refIds: [],
+      actions: [{ kind: "give", target: "八云", itemId: "it_8f3a", direction: "none", stance: "casual" }],
+      proposals: [],
+    }, { rng: seqRng([0.99]) });
     expect(verdict.facts.filter((f) => f.op === "TRANSFER_ITEM")).toHaveLength(0);
-    expect(verdict.notes.join()).toContain("拒收");
     expect(verdict.notes.join()).toContain("未易主");
   });
 
