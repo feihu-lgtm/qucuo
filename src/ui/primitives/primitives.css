@@ -205,3 +205,13 @@
 .ui-icon[data-tone="good"] { color: var(--good); }
 .ui-icon[data-tone="danger"] { color: var(--red-soft); }
 .ui-icon[data-tone="gold"] { color: var(--gold); }
+
+/* 建筑屏「此地活世界」条（components/BuildingWorldStrip.jsx）：局势、风声、此间人物 */
+.building-world { display: flex; flex-direction: column; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-size: var(--fs-sm); }
+.building-world-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.building-world-label { color: var(--text-dim); flex-shrink: 0; }
+.building-world-text { color: var(--text); }
+.building-world-chip { border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; color: var(--text); background: transparent; font: inherit; }
+.building-world-chip--situation { color: var(--gold-bright); }
+.building-world-chip--person { cursor: pointer; }
+.building-world-chip--person:hover { border-color: var(--gold-bright); }

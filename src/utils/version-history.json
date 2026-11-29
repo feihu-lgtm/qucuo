@@ -1,5 +1,157 @@
 [
   {
+    "version": "v0.12.6",
+    "codename": "天机券填空",
+    "time": "2026-11-29 07:49",
+    "notes": [
+      "WO-25Q：路遇两段式结算收官——抉择后说书人第二段演绎，尾章 SEAL 填空编译天机券成实体兵刃/武学，兜底链不蒸发"
+    ]
+  },
+  {
+    "version": "v0.12.5",
+    "codename": "路遇照面",
+    "time": "2026-11-29 07:41",
+    "notes": [
+      "WO-25O 路遇触发分流+照面注入+可行之事三按钮"
+    ]
+  },
+  {
+    "version": "v0.12.4",
+    "codename": "十九路风云",
+    "time": "2026-11-29 01:40",
+    "notes": [
+      "WO-25L 雪域三宗+巴蜀门派扩展包零改核接入+智谋魅力议价打探硬数值"
+    ]
+  },
+  {
+    "version": "v0.12.3",
+    "codename": "WO-25H 活世界消费第一单",
+    "time": "2026-11-29 01:21",
+    "notes": [
+      "进场编队上线+商店物价倍率+11号位局势注入"
+    ]
+  },
+  {
+    "version": "v0.12.2",
+    "codename": "茶馆风声起",
+    "time": "2026-11-29 01:13",
+    "notes": [
+      "WO-25I 茶馆传闻接通世界事件/factionRep联动张力"
+    ]
+  },
+  {
+    "version": "v0.12.1",
+    "codename": "活世界回响",
+    "time": "2026-11-29 01:13",
+    "notes": [
+      "WO-25I 茶馆传闻接通世界事件跳数传播+备料输入带入局势风声+声望联动张力升温"
+    ]
+  },
+  {
+    "version": "v0.12.0",
+    "codename": "路遇落账",
+    "time": "2026-11-29 01:09",
+    "notes": [
+      "WO-25P materializeFacts 路遇五组事实码与 roadEventWrites 落账"
+    ]
+  },
+  {
+    "version": "v0.11.1",
+    "codename": "曲措首批活世界扩展包",
+    "time": "2026-11-29 00:56",
+    "notes": [
+      "WO-25G qucuoCorePack 六态四覆写六局势四编队+30天推演"
+    ]
+  },
+  {
+    "version": "v0.11.0",
+    "codename": "同屋微戏",
+    "time": "2026-11-29 00:41",
+    "notes": [
+      "WO-25K 非同伴 NPC 稀疏关系边与同屋低频微互动异步白描"
+    ]
+  },
+  {
+    "version": "v0.10.0",
+    "codename": "人物生活切片",
+    "time": "2026-11-29 00:06",
+    "notes": [
+      "WO-25J 人物生活：aiPackages 四元生活切片入 11 号位、重逢与飞鸽锚真实事件"
+    ]
+  },
+  {
+    "version": "v0.9.1",
+    "codename": "编年史索引",
+    "time": "2026-11-28 23:52",
+    "notes": [
+      "WO-25M 重大WorldEvent经proseUplink写入memory-hub编年史索引"
+    ]
+  },
+  {
+    "version": "v0.9.0",
+    "codename": "路遇入域",
+    "time": "2026-11-28 23:44",
+    "notes": [
+      "WO-25N 路遇机制迁入src/domain+谓词表并入+铁律文案外置（数据层以#698为准）"
+    ]
+  },
+  {
+    "version": "v0.8.7",
+    "codename": "路遇事件数据入库",
+    "time": "2026-11-28 23:36",
+    "notes": [
+      "路遇 400 件事件数据迁入 src/domain/data/roadEvents（纯数据不接线）"
+    ]
+  },
+  {
+    "version": "v0.8.6",
+    "codename": "活世界投影与江湖局势仪",
+    "time": "2026-11-28 23:27",
+    "notes": [
+      "WO-25F projectWorld 统一投影+只读江湖态势页"
+    ]
+  },
+  {
+    "version": "v0.8.5",
+    "codename": "活人往事入席",
+    "time": "2026-11-28 23:22",
+    "notes": [
+      "WO-25B actCall 11号位接入@体感态势与@在场活人切片"
+    ]
+  },
+  {
+    "version": "v0.8.4",
+    "codename": "活世界离线脉冲",
+    "time": "2026-11-28 23:10",
+    "notes": [
+      "WO-25E worldPulse 离线编队/自动冲突/事件扩散/稳态护栏"
+    ]
+  },
+  {
+    "version": "v0.8.3",
+    "codename": "活世界求值裁决",
+    "time": "2026-11-28 22:56",
+    "notes": [
+      "WO-25D evalWorld 谓词求值与 Kenshi 式据点覆写裁决"
+    ]
+  },
+  {
+    "version": "v0.8.2",
+    "codename": "活世界五表底座",
+    "time": "2026-11-28 22:54",
+    "notes": [
+      "WO-25C worldRegistry 五表契约与静态校验"
+    ]
+  },
+  {
+    "version": "v0.8.1",
+    "codename": "活人通电",
+    "time": "2026-11-28 22:43",
+    "notes": [
+      "WO-25A 修复npcSoulFrame心账/外观读取+buildLivingClapboardEntries三本账规范化"
+    ]
+  },
+  {
     "version": "v0.8.0",
     "codename": "名册游走",
     "time": "2026-11-28 22:07",
