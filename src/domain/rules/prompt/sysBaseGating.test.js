@@ -207,7 +207,7 @@ describe("settleKind 铁律的其余分支", () => {
       settleNpc: "才旦", settleKind: "gift",
       giftInfo: { itemName: "青布", weight: { label: "薄礼", reaction: "礼貌致谢", range: [0, 1] } },
     });
-    expect(phiRules).toContain("已由系统交付，禁重复扣除");
+    expect(phiRules).toContain("禁重复扣除、严禁写拒收退回或推辞不受");
     expect(phiRules).toContain("青布");
   });
 

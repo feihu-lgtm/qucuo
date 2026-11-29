@@ -82,8 +82,8 @@ describe("sysBase 送礼铁律判官路收口", () => {
     expect(phiRules).not.toContain("已由系统交付");
     expect(phiRules).not.toContain("送礼反应铁律");
   });
-  it("非判官路（legacy）保留「已交付」铁律", () => {
+  it("非判官路（legacy）铁律——收讫口吻+严禁拒收退回", () => {
     const { phiRules } = mk({ judgeActive: false });
-    expect(phiRules).toContain("已由系统交付");
+    expect(phiRules).toContain("严禁写拒收退回或推辞不受");
   });
 });

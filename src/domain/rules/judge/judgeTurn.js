@@ -296,6 +296,11 @@ export function renderJudgeVerdict(verdict) {
   const lines = [`因果档 ${verdict.causalTier || "T0"}，目标篇幅约 ${verdict.pacingWords ?? 320} 字`];
   for (const fact of verdict.facts || []) {
     lines.push(`⟦${fact.id}⟧${fact.op}${fact.itemName ? `·${fact.itemName}` : ""}${fact.npc ? `·${fact.npc}` : ""}${fact.detail ? `·${fact.detail}` : ""}`);
+    // 送礼戏账穿帮修：TRANSFER 定案必须配大白话叙事指令——光一行 op 码模型会把
+    // 「反应」自由发挥成拒收/退回，与已定案的易主事实当众打架（玩家实测穿帮）。
+    if (fact.op === "TRANSFER_ITEM" && fact.from === "player") {
+      lines.push(`  → 这条是收讫定案：${fact.to || "对方"}此刻已经收下了「${fact.itemName || "礼物"}」，东西此刻就在${fact.to || "对方"}手里。正文必须写对方收下之后的反应（道谢、掂量、淡淡收下、嘴硬心软皆可，按性情来），严禁写拒收、退回、推辞不受、暂且寄放或任何「没收下」的情节——收讫是系统定案，没有商量余地。`);
+    }
   }
   for (const warrant of verdict.warrants || []) {
     if (warrant.conditional) {
