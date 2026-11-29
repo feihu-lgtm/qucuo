@@ -11,7 +11,8 @@ import { snowMedicineGift, snowMeatGift } from "../quest/snowLeopard.js";
 import { buildShopInventory, buildOcShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
 import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf } from "../../domain/rules/npc/npcTradeFlow.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
-import { statAdjustPriceMod } from "../../domain/rules/economy/bargain.js";
+import { statAdjustPriceMod, statShaveRatio } from "../../domain/rules/economy/bargain.js";
+import { worldPriceNotes } from "../../domain/rules/livingWorld/buildingLens.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { refreshDailyShop, dailyShopDayKey, promoForDay, isDailyShopNpc } from "../../domain/rules/npc/dailyShop.js";
 import { appeaseAngryNpc, recordNpcAttempt } from "./anger.js";
@@ -309,15 +310,13 @@ export function tradeWithNpc(state, npc) {
   const priceMod = rawPriceMod
     ? statAdjustPriceMod(rawPriceMod, { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 })
     : null;
-  const priceNotes = (snap?.situations || [])
-    .filter((sit) => sit.priceMod)
-    .map((sit) => {
-      const parts = Object.entries(sit.priceMod)
-        .filter(([, v]) => v !== 1)
-        .map(([cat, v]) => `${cat === "all" ? "全场" : cat}${v > 1 ? "+" : ""}${Math.round((v - 1) * 100)}%`);
-      return parts.length ? `${sit.label} ${parts.join("、")}` : null;
-    })
-    .filter(Boolean);
+  // 标签按实际成交倍率写（议价削过之后），议价生效时补一条说明——与建筑商铺同一口径。
+  const priceNotes = worldPriceNotes({
+    situations: (snap?.situations || []).map((sit) => ({ id: sit.id, label: sit.label, priceMod: sit.priceMod || null })),
+    rawPriceMod, effectivePriceMod: priceMod,
+    shaveRatio: statShaveRatio({ wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 }),
+    stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
+  });
   const sections = buildCarryShelf(npc, affection, priceMod);
   const items = flattenShelf(sections);
   // 旧独立货架（OC 货单/店档）改作「店里陈列」：保留展示但不走随身清单成交。

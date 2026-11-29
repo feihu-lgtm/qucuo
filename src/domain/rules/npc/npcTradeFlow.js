@@ -47,20 +47,22 @@ export function carryBasePrice(entry) {
  * - 其余 → 底价。
  * @returns {{mode:"normal"|"cherish"|"geai"|"beloved"|"notForSale"|"mount", price:number|null}}
  */
+// WO-25H 活世界物价倍率的品类归口（角色随身货与建筑商铺共用一套口径）：具体品类优先，缺省落 all 兜底；
+// 钳制已在投影层做过。局势卡品类键是 medicine/food/incense/all，货目 category 是 weapon/armor/accessory/misc
+// ——消耗品按效果归口：回血药归 medicine、其余入口吃食归 food，皆不中落 all。
+export function priceModFor(entry, priceMod) {
+  if (!priceMod) return 1;
+  const cat = entry?.category;
+  if (cat && priceMod[cat] != null) return priceMod[cat];
+  if (entry?.consumable?.hpRestore && priceMod.medicine != null) return priceMod.medicine;
+  if (entry?.consumable && priceMod.food != null) return priceMod.food;
+  return priceMod.all ?? 1;
+}
+
 export function quoteBuy(entry, affection = 0, priceMod = null) {
   const cherish = entry?.cherish ?? 0;
   const base = carryBasePrice(entry);
-  // WO-25H 活世界物价倍率：具体品类优先，缺省落 all 兜底；钳制已在投影层做过。
-  // 局势卡品类键是 medicine/food/incense/all，货目 category 是 weapon/armor/accessory/misc
-  // ——消耗品按效果归口：回血药归 medicine、其余入口吃食归 food，皆不中落 all。
-  let mod = 1;
-  if (priceMod) {
-    const cat = entry?.category;
-    if (cat && priceMod[cat] != null) mod = priceMod[cat];
-    else if (entry?.consumable?.hpRestore && priceMod.medicine != null) mod = priceMod.medicine;
-    else if (entry?.consumable && priceMod.food != null) mod = priceMod.food;
-    else mod = priceMod.all ?? 1;
-  }
+  const mod = priceModFor(entry, priceMod);
   const modded = (v) => Math.max(1, Math.round(v * mod));
   if (entry?.slot === "mount") return { mode: "mount", price: null };
   if (cherish >= 80) {

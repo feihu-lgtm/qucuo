@@ -15,6 +15,8 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { buildingClosedReason } from "../../domain/rules/economy/strongholdGate.js";
 import { buildingArtUrl } from "../art/art.js";
 import TradingScreen from "../screens/TradingScreen.jsx";
+import BuildingWorldStrip from "../components/BuildingWorldStrip.jsx";
+import { applyWorldPriceToShopItems, lensFor, worldPriceNotes } from "../../app/buildingWorld.js";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import InnScreen from "../screens/buildings/InnScreen.jsx";
 import WuguanScreen from "../screens/buildings/WuguanScreen.jsx";
@@ -61,11 +63,17 @@ function shopScreen(c) {
   const isKarma = shopData.currency === "karma";
   const factionShop = isFactionShop(c.building.shopKey)
     ? factionShopOffer(c.building.shopKey, c.varTree, factionShopOutlet(c.building.shopKey, c.building.id), c.flags) : null;
+  // 建筑接入活世界（打样）：普通银两商铺按据点局势物价 + 议价改价，标签写实际倍率。
+  // 门派商铺、功德商铺另有成交路线（不按 buyPrice 扣钱），暂不改价，见 docs/建筑接入活世界工单.md。
+  const worldPriced = !factionShop && !isKarma;
+  const world = worldPriced ? lensFor({ time: c.time, varTree: c.varTree, room: c.room, innerRoomName: c.innerRoomName }, c.building, c.effectiveSpecialNow || {}) : null;
   const trading = (
     <TradingScreen inline queueCount={c.queueCount}
       buildingArtSrc={buildingArtUrl(c.building, DEDICATED_ART_ONLY)}
+      worldStrip={<BuildingWorldStrip building={c.building} />}
+      priceNotes={world ? worldPriceNotes(world) : []}
       shopName={factionShop ? `${c.building.name}${factionShop.closed ? `（${factionShop.closed}）` : ""}` : shopData.shopName}
-      shopItems={factionShop ? factionShop.items : shopData.items}
+      shopItems={factionShop ? factionShop.items : applyWorldPriceToShopItems(shopData.items, world?.effectivePriceMod)}
       playerInv={c.inv} playerMoney={isKarma ? (c.dao.karma || 0) : (c.char.money || 0)}
       currencyName={isKarma ? "功德" : "银两"} currencyUnit={isKarma ? "点" : "两"} canSell={!isKarma}
       headerContent={c.building.craft ? c.tabs("mobile-trading-tabs-header") : null}
