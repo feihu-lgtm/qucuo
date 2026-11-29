@@ -171,7 +171,7 @@ export function handleGive(J, action, npc, aff, stanceMod) {
     let delta = QUALITY_DELTA[itemObj?.quality] ?? BAND_DELTA[weight?.label] ?? 1;
     const prefer = giftPreference(npc);
     if (prefer && itemObj?.category === prefer) delta += 2;
-    if ((weight?.ratio ?? 1) < 1) delta = Math.max(1, Math.floor(delta / 2));
+    if ((weight?.actualRatio ?? 1) < 1) delta = Math.max(1, Math.floor(delta / 2));
     facts.push({
       id: nextFactId(), op: "MUTATE_SOCIAL", npc: npc.name,
       affectionDelta: delta,
