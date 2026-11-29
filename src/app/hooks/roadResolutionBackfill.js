@@ -79,8 +79,20 @@ function compileHeldWarrants(heldWarrants, fills, luck, idSeed, state) {
     }
   });
   // 回退：暂定名照常落账（nameWarrantFacts 按 品阶+品类 确定性起名）。
+  // Review 修：materializeFacts 的 BESTOW_SKILL 按名幂等去重——回退名「昆仑流紫品武学」
+  // 跨回合必撞，重复购买会被静默吞掉（银两已扣）。撞名则按 idSeed 加确定性后缀
+  // 另铸一门，保证玩家买到的东西一定到手。
   if (fallbackFacts.length) {
     const named = nameWarrantFacts(fallbackFacts.map(({ _fbIndex, ...f }) => f), idSeed);
+    const ownedSkillNames = new Set(
+      [...(state?.kungfu || []), ...(state?.skills || [])].map((e) => e?.name).filter(Boolean),
+    );
+    for (const f of named) {
+      if (f.op === "BESTOW_SKILL" && f.skillName && ownedSkillNames.has(f.skillName)) {
+        const suffix = String(idSeed).replace(/\D/g, "") || "0";
+        f.skillName = `${f.skillName}·${suffix}`;
+      }
+    }
     facts.push(...named);
   }
   return { facts, compiledWarrants };
