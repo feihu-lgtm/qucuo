@@ -6,6 +6,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { forceAdvanceQuest } from "../../features/quest/logic.js";
 import { alreadySatisfiedCollectRule } from "../../domain/rules/quests/rules.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
+import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
 
 const q = (id) => QUCUO_QUESTS.find((entry) => entry.id === id);
 
@@ -206,5 +207,47 @@ describe("采集物防刷钱与迁移真物", () => {
     expect(badge).toBeTruthy();
     expect(badge.category).toBe("accessory");
     expect(badge.fromCatalog).toBeFalsy();
+  });
+});
+
+describe("同源闸 questAdvanceBlocker（与 ❢ 面板/分支按钮同一道闸）", () => {
+  const quest = q("huanxijiao_1_xiangzhongyi");
+  const stage = quest.stages[1];
+  const mkState = (inv, npcs) => ({
+    questProgress: { huanxijiao_1_xiangzhongyi: { status: "active", currentStageIndex: 1 } },
+    inv,
+    flags: [],
+    char: {},
+    room: { name: "天都镇", npcs },
+    innerRoomName: null,
+    varTree: {},
+  });
+
+  it("空手点分支——闸拦下，两个分支旗都不过", () => {
+    const state = mkState([], [{ name: "李掌柜" }]);
+    for (const flag of ["quest_huanxijiao1_quiet", "quest_huanxijiao1_extort"]) {
+      expect(questAdvanceBlocker(state, quest, stage, flag), flag).not.toBeNull();
+    }
+  });
+
+  it("有药渣但收件人不在场——闸拦下", () => {
+    const state = mkState([{ name: "香行药渣" }], []);
+    expect(questAdvanceBlocker(state, quest, stage, "quest_huanxijiao1_quiet")).not.toBeNull();
+  });
+
+  it("带药渣回李掌柜跟前——闸放行", () => {
+    const state = mkState([{ name: "香行药渣" }], [{ name: "李掌柜" }]);
+    expect(questAdvanceBlocker(state, quest, stage, "quest_huanxijiao1_quiet")).toBeNull();
+    expect(questAdvanceBlocker(state, quest, stage, "quest_huanxijiao1_extort")).toBeNull();
+  });
+
+  it("不属于本阶段的旗——闸拦下", () => {
+    const state = mkState([{ name: "香行药渣" }], [{ name: "李掌柜" }]);
+    expect(questAdvanceBlocker(state, quest, stage, "quest_totally_unrelated")).not.toBeNull();
+  });
+
+  it("采齐药渣不自动吞分支——alreadySatisfiedCollectRule 对 choices 同段保持沉默", () => {
+    const state = mkState([{ name: "香行药渣" }], [{ name: "李掌柜" }]);
+    expect(alreadySatisfiedCollectRule.run(state, {})).toBeNull();
   });
 });
