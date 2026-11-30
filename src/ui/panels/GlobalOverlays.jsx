@@ -46,7 +46,6 @@ const TutorialOverlay = lazy(() => import("../screens/TutorialOverlay.jsx"));
 const VersionHistoryPanel = lazy(() => import("../screens/VersionHistoryPanel.jsx"));
 const CharacterPage = lazy(() => import("../screens/CharacterPage.jsx"));
 const QuestLogScreen = lazy(() => import("../screens/QuestLogScreen.jsx"));
-const LetterPanel = lazy(() => import("../screens/LetterPanel.jsx"));
 const PactPanel = lazy(() => import("../screens/PactPanel.jsx"));
 const LoreScreen = lazy(() => import("../screens/LoreScreen.jsx"));
 const QijuzhuScreen = lazy(() => import("../screens/QijuzhuScreen.jsx"));
@@ -88,7 +87,6 @@ export default function GlobalOverlays({
   const showCharacterPage = useOverlay(OVERLAY.CHARACTER_PAGE);
   const showCardImport = useOverlay(OVERLAY.CARD_IMPORT);
   const showQuestLog = useOverlay(OVERLAY.QUEST_LOG);
-  const showLetters = useOverlay(OVERLAY.LETTERS);
   const showPacts = useOverlay(OVERLAY.PACTS);
   const showLore = useOverlay(OVERLAY.LORE);
   const showQijuzhu = useOverlay(OVERLAY.QIJUZHU);
@@ -126,6 +124,8 @@ export default function GlobalOverlays({
         claimedMilestones={claimedMilestones}
         onClaimMilestone={claimMilestone}
         onGift={giftToCharacter}
+        inv={inv}
+        isPresent={(name) => (room.npcs || []).some((npc) => npc.name === name && isNpcVisibleInInnerRoom(room.name, innerRoomName, npc))}
         initialSelected={characterPageTarget}
         onClose={() => { closeOverlay(OVERLAY.CHARACTER_PAGE); setCharacterPageTarget(null); }}
       />
@@ -134,11 +134,6 @@ export default function GlobalOverlays({
       <QuestLogScreen
         questProgress={questProgress} flags={flags}
         onClose={() => closeOverlay(OVERLAY.QUEST_LOG)}
-      />
-    )},
-    { show: showLetters, render: () => (
-      <LetterPanel
-        onClose={() => closeOverlay(OVERLAY.LETTERS)}
       />
     )},
     { show: showPacts, render: () => (

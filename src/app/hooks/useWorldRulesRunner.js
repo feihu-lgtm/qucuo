@@ -9,6 +9,7 @@ import { npcRoamRule } from "../../domain/rules/npc/roam.js";
 import { ocWanderRule } from "../../domain/rules/npc/ocWander.js";
 import { stationedFavorDecayRule, followFavorDriftRule } from "../../domain/rules/npc/intimacy.js";
 import { npcLetterRule } from "../../features/pigeon/inbound.js";
+import { rendezvousRule } from "../../features/pigeon/rendezvous.js";
 import { pactWatchRule } from "../../features/pigeon/pactWatch.js";
 import { nemesisDailyRule } from "../../domain/rules/nemesis/nemesisDaily.js";
 import { livingWorldPulseRule } from "../../domain/rules/livingWorld/worldPulse.js";
@@ -101,6 +102,7 @@ export function useWorldRulesRunner({
         stationedFavorDecayRule,
         followFavorDriftRule,
         npcLetterRule,
+        rendezvousRule,
         pactWatchRule,
         nemesisDailyRule,
         livingWorldPulseRule,

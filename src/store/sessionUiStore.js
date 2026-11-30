@@ -66,7 +66,9 @@ export const sessionUiStore = createStore(() => ({
   // 面板本地态（PR-2D）：无 ref 耦合的纯 UI 折叠/视图开关
   collapsedGroups: new Set(),
   // 江湖栏视图：story=正文（读故事），journal=卷宗（一行一事地查账、查错、看机器明细）
-  centerView: "story",
+  centerView: "story", // story 正文 / journal 卷宗 / letters 书信
+  letterContact: null, // 书信视图里点开的联系人；null 时停在通讯录
+  letterGiftDraft: null, // 从人物页「送礼」转来的附礼草稿（背包条目）
   // 中栏对白头像落点：gutter=书页落像（默认），inline=行内小像，off=纯文
   dialoguePortraitMode: (() => {
     const v = lsGet("qucuo_dialogue_portrait_mode");
@@ -144,6 +146,16 @@ export const setCharacterPageTarget = fieldSetter("characterPageTarget");
 export const setPortraitTarget = fieldSetter("portraitTarget");
 export const setCollapsedGroups = fieldSetter("collapsedGroups");
 export const setCenterView = fieldSetter("centerView");
+export const setLetterContact = fieldSetter("letterContact");
+// 打开中栏「书信」：可直接点开某位联系人（name），附礼草稿（gift）随之带进写信栏。
+// 手机上中栏可能被切走，顺手切回中栏——书信就长在中栏里，不再是浮在上面的弹层。
+export const openLetters = (name = null, { gift = null } = {}) => sessionUiStore.setState((state) => ({
+  ...state,
+  centerView: "letters",
+  letterContact: name ?? state.letterContact ?? null,
+  letterGiftDraft: gift,
+  mobileColumn: "center",
+}));
 export const setDialoguePortraitMode = fieldSetter("dialoguePortraitMode");
 export const setMapBig = fieldSetter("mapBig");
 export const setMapView = fieldSetter("mapView");

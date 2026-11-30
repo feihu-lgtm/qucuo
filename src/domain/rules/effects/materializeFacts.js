@@ -208,7 +208,8 @@ export function materializeFacts(state, facts, compiledWarrants) {
           room.items.push({ ...moving, dropped: undefined, equipped: false });
         } else if (fact.to) {
           const target = room.npcs.find((n) => n.name === fact.to);
-          if (target) target.carriedItems.push({ ...moving, dropped: undefined, equipped: false });
+          // 玩家亲手给出去的打上收礼记号——轮换离场时凭它寄存、人回来再还（keepGiftsAcrossRotation）。
+          if (target) target.carriedItems.push({ ...moving, dropped: undefined, equipped: false, ...(loc.pool === "inv" ? { gift: true } : {}) });
           else {
             // D6 Review 修：目标是跟随同伴时进 companionState carrier——同伴形影不离在场
             // （判官名单可见），但不挂 room.npcs；之前一律落地上，玩家「送出」的礼躺原地。
