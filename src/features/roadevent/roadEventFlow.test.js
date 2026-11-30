@@ -93,8 +93,9 @@ describe("WO-25O matchRoadEventChoice 输入匹配", () => {
     expect(matchRoadEventChoice(roll, "旁观看破")).toBe("alt");
     expect(matchRoadEventChoice(roll, "不凑热闹")).toBe("leave");
   });
-  it("手敲包含关系与序号也能命中", () => {
-    expect(matchRoadEventChoice(roll, "我也下场一试")).toBe("main");
+  it("手敲敲半截与序号也能命中（B14 定论：嵌饰长句不吞）", () => {
+    expect(matchRoadEventChoice(roll, "下场一")).toBe("main");
+    expect(matchRoadEventChoice(roll, "我也下场一试")).toBe(null);
     expect(matchRoadEventChoice(roll, "1")).toBe("main");
     expect(matchRoadEventChoice(roll, "3")).toBe("leave");
   });
