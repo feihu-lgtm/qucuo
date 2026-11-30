@@ -80,8 +80,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       action: () => setPanel("load"),
       always: hasAnySave,
     },
-    { key: "quickbattle", label: "斗蛐蛐", sub: "快速切磋，自选阵容", action: onQuickBattle, always: true },
-    // 酒馆经营（醉三江）和角色入册暂时从首页关掉：hidden 只是不渲染，功能代码都在，删掉 hidden 即恢复。
+    // 斗蛐蛐、酒馆经营（醉三江）和角色入册暂时从首页关掉：hidden 只是不渲染，功能代码都在，删掉 hidden 即恢复。
+    { key: "quickbattle", label: "斗蛐蛐", sub: "快速切磋，自选阵容", action: onQuickBattle, always: true, hidden: true },
     { key: "tavernsim", label: "酒馆经营", sub: "开间醉三江，看店自转，日进斗金", action: onTavernSim, always: true, hidden: true },
     // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。
     { key: "cards", label: "角色入册", sub: "导入外部角色卡成江湖人物", action: onOpenCardImport, always: true, hidden: true },
