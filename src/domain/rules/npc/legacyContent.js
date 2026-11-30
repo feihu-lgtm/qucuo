@@ -108,6 +108,9 @@ function stageGrantItems(stage) {
 }
 
 function backfillQuestEvidence(snap) {
+  // 一次性迁移：跑过就留戳不再跑——否则玩家把补来的证物典当/变卖后，
+  // 每次读档都再补一份，当铺银两循环再造（ pawn 押在包外，包内永远缺）。
+  if (snap.questEvidenceBackfilled) return snap;
   const questProgress = snap.questProgress;
   if (!questProgress || typeof questProgress !== "object") return snap;
   const inv = Array.isArray(snap.inv) ? snap.inv : [];
@@ -136,7 +139,7 @@ function backfillQuestEvidence(snap) {
     }
   }
   if (!grants.length) return snap;
-  return { ...snap, inv: [...inv, ...grants] };
+  return { ...snap, inv: [...inv, ...grants], questEvidenceBackfilled: true };
 }
 
 // OC 内容迁移（幂等）：
