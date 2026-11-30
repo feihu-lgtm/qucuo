@@ -84,6 +84,54 @@ export function scorePair(a, b, world) {
   return { score, reasons, rumor, sharedQuirks, sharedSects };
 }
 
+// 公屏保底台词：没配 API、补写超时或回包不合格时，玩家照样看得见「谁对谁说了什么」。
+// 此前保底行只有「甲与乙在一旁低声搭上了话……」，说的内容整句缺席。
+// 二人就在玩家眼前（候选只取玩家视野房里的人），话照实说出口，不再写成听不见的耳语。
+function clipFact(text, n = 28) {
+  const t = String(text || "").replace(/[。！？\s]+$/u, "").trim();
+  return t.length > n ? `${t.slice(0, n)}……` : t;
+}
+const QUIRK_TALK = {
+  饕客: { topic: "寻吃食", line: "馋嘴的" },
+  手痒赌徒: { topic: "掷两把", line: "爱赌两手的" },
+  暗藏戏痴: { topic: "听戏", line: "爱听戏的" },
+  茶馆百晓生: { topic: "泡茶馆听闲话", line: "爱打听的" },
+  偷闲摸鱼: { topic: "躲个懒", line: "会偷闲的" },
+  惜器爱美: { topic: "淘好物件", line: "识货的" },
+};
+const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
+
+export function vignetteSpeech(kind, { a, b, rumor, quirk, sect }, rng = () => 0) {
+  if (kind === "rumor" && rumor) {
+    const from = rumor.from;
+    const to = rumor.to;
+    const said = clipFact(rumor.fact?.摘要);
+    return pick(rng, [
+      `${from}凑到${to}跟前道：「你还不知道吧？${said}。」${to}一怔：「竟有这事？」`,
+      `${from}朝${to}招了招手：「跟你说件事——${said}。」${to}听罢低声道：「我记下了。」`,
+      `「${said}，」${from}对${to}道，「这话我只跟你说。」${to}点了点头。`,
+    ]);
+  }
+  if (sect) {
+    return pick(rng, [
+      `${a}认出${b}的门路，抱拳道：「原来同是${sect}的，失敬失敬。」${b}笑道：「自家人，不必客气。」`,
+      `${b}瞥见${a}的架势，开口道：「阁下也是${sect}出身？」${a}道：「正是，幸会。」`,
+    ]);
+  }
+  if (quirk) {
+    // 癖好标签是人物类目（饕客、手痒赌徒、暗藏戏痴……），按「同道中人」口吻说
+    const kind = QUIRK_TALK[quirk] || { topic: "这一口", line: "同道中人" };
+    return pick(rng, [
+      `${a}对${b}笑道：「看你这模样，也是${kind.line}——改日${kind.topic}，算我一个！」${b}一拍桌子：「就这么说定了。」`,
+      `${b}凑过来问${a}：「你也好${kind.topic}？」${a}眼睛一亮：「可算碰上懂行的了。」`,
+    ]);
+  }
+  return pick(rng, [
+    `${a}见了${b}，笑道：「多日不见，可还安好？」${b}道：「托你的福，坐下喝一杯。」`,
+    `${b}拍了拍${a}的肩：「老伙计，又碰上了。」${a}道：「来，拼个桌，好好叙叙。」`,
+  ]);
+}
+
 // 微结果确定性结算：返回 { outcome, writeWorld } —— outcome 是喂白描的既定走向文本，
 // writeWorld 是 (prevWorld) => patch 的世界账写入（关系册/知识领域/微戏冷却）。
 function settleOutcome(best, time) {
@@ -92,7 +140,7 @@ function settleOutcome(best, time) {
   if (rumor) {
     return {
       kind: "rumor",
-      outcome: `${rumor.from}把一桩风声（「${String(rumor.fact.摘要).slice(0, 30)}」）低声说给了${rumor.to}——此事后者原本不知情，此刻起知晓`,
+      outcome: `${rumor.from}把一桩风声（「${String(rumor.fact.摘要).slice(0, 30)}」）当面说给了${rumor.to}——此事后者原本不知情，此刻起知晓；主角就在近旁，听得见这话`,
       relationTag: "交换风声的交情",
       writeWorld: (w) => {
         const facts = { ...(w.知识领域?.事实 || {}) };
@@ -152,13 +200,19 @@ export function pickPairVignette(state) {
   if (!best) return null;
 
   const settled = settleOutcome(best, time);
+  const speech = vignetteSpeech(settled.kind, {
+    a: best.a.name, b: best.b.name, rumor: best.rumor,
+    quirk: best.sharedQuirks?.[0], sect: best.sharedSects?.[0],
+  }, rng);
   return Object.freeze({
     a: best.a,
     b: best.b,
     kind: settled.kind,
     outcome: settled.outcome,
     relationTag: settled.relationTag,
-    line: `  ${best.a.name}与${best.b.name}在一旁低声搭上了话……`,
+    // 保底行就是一句带名对白（desc 行，「」高亮）；异步白描回来后原位替换成更细的版本
+    line: `  ${speech}`,
+    speech,
     writeWorld: settled.writeWorld,
     cooldownWrite: { lastTurn: time },
   });
@@ -177,7 +231,7 @@ export const npcPairVignetteRule = {
     const picked = pickPairVignette(state);
     if (!picked) return null;
     return {
-      logs: [{ t: "sys", text: picked.line }],
+      logs: [{ t: "desc", text: picked.line }],
       changes: {
         varTree: (prev) => {
           const pw = prev?.世界 || {};
@@ -192,6 +246,7 @@ export const npcPairVignetteRule = {
         kind: picked.kind,
         outcome: picked.outcome,
         relationTag: picked.relationTag,
+        speech: picked.speech,
       },
     };
   },

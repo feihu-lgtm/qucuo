@@ -1,7 +1,7 @@
 // WO-25K · 市井生活白描 / 同屋微戏轻量调用（life.vignette）。
 // 系统指令原文按蓝图 7.4 模版 B 逐字入库（src/copy/lifeVignette.sys.txt，copy-gate 单源）。
 // 复用 roam.reaction 同款的异步原位替换渠道：route light、disableThinking、零状态写入、
-// 绝不写 convo——只回一段 70-120 字白描替换公屏占位行。
+// 绝不写 convo——只回一段 80-140 字、至少一句带名对白的白描替换公屏保底对白行。
 import { definePrompt } from "../registry.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
 
@@ -21,6 +21,7 @@ export function buildLifeVignetteUserContent({
   npcB = null,
   pairRelationTag = "",
   deterministicOutcome = "",
+  speech = "",
   playerPresenceHint = "在旁处做自己的事",
 } = {}) {
   const lines = [
@@ -37,6 +38,7 @@ export function buildLifeVignetteUserContent({
     lines.push(`- 对手戏人物：${npcB.name}（${npcB.brief || "江湖人"}｜双方关系：${pairRelationTag || "点头之交"}）`);
     lines.push(`  正在做：${npcB.activityDetail || "做着自己的营生"}`);
     if (deterministicOutcome) lines.push(`- 系统已裁定的微互动走向：${deterministicOutcome}`);
+    if (speech) lines.push(`- 既定对白（说的内容照此，可润色字句、补神态动作）：${speech}`);
   }
   lines.push(`主角外显位置：仅在旁处（${playerPresenceHint}，本段不代写主角任何反应）`);
   lines.push("请写出这一幕市井白描：");
