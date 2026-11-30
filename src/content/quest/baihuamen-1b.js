@@ -219,7 +219,6 @@ export default { quest: {  baihuamen_4_wuxianjiuan: {
         requireLocation: { district: "大草甸" },
         playerHint: "沿大草甸南侧草丛循着鸟鸣找彩雀。",
         description: "岩缝里一团绿影扑簌簌发抖——彩雀左翼被流箭擦伤，脚筒还死死绑着一封染血家书与一小包碎银。",
-        collect: { item: "染血家书与盐钱", at: "大草甸·草甸边缘", quality: "绿", hint: "彩雀脚筒里那封染血家书与碎银" },
         completionFlag: "quest_bhs3_found",
       },
       {
@@ -228,6 +227,7 @@ export default { quest: {  baihuamen_4_wuxianjiuan: {
         requireLocation: { district: "玉泉寨" },
         playerHint: "把染血家书与过冬盐钱亲手送到玉泉寨卓玛手里。",
         description: "花婆给彩雀涂了金创花膏：这信是逃亡天都镇的玉泉寨牧民托百花楼捎回老家的过冬盐钱。半道上，一队土司巡捕横在马前盘查。",
+        collect: { item: "染血家书与盐钱", at: "大草甸·草甸边缘", quality: "绿", hint: "解下彩雀脚筒里那封染血家书与碎银随身带好" },
         completionFlag: ["quest_bhs3_pay", "quest_bhs3_fight"],
         choices: [
           { flag: "quest_bhs3_pay", label: "亮银打发·息事宁人", resolve: "none", requiresMoney: 20, narration: "你摸出二十两碎银塞过去，巡捕掂了掂分量，挥手放行。" },

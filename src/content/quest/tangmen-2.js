@@ -78,7 +78,6 @@ export default { quest: {
           { flag: "quest_tang3_ambush", label: "截下押图死士", resolve: "combat", combatNpc: { name: "二房死士", levelCap: 4, hostile: true } },
         ],
         onReach: { items: c("铁莲子", 2) },
-        collect: { item: "二房机括图纸", at: "蜀南唐堡·吊桥暗渠口", quality: "绿", hint: "死士身上搜出的那卷图纸" },
       },
       {
         id: "s2_verdict",
@@ -86,6 +85,7 @@ export default { quest: {
         requireLocation: { district: "蜀南唐堡", inner: "竹影正堂" },
         playerHint: "图纸在手：当堂呈给唐老太揭穿二房，还是私下交还唐伯渊换他的封口重金，你定。",
         description: "唐伯渊摇着折扇候在正堂廊下，似乎早知道你会来。",
+        collect: { item: "二房机括图纸", at: "蜀南唐堡·吊桥暗渠口", quality: "绿", hint: "撤离前从死士尸身上搜出那卷图纸" },
         deliver: { item: "二房机括图纸", to: "唐老太", keep: true },
         completionFlag: ["quest_tang3_a", "quest_tang3_b"],
         choices: [
@@ -232,7 +232,6 @@ export default { quest: {
         requireLocation: { district: "蜀南唐堡", inner: "外姓竹坞" },
         playerHint: "在外姓竹坞的废料堆里翻出陈默的铁印胚模作证。",
         description: "炉灰底下压着一块胚模，背面是外姓工坊的暗记，正面被人磨去了一半。",
-        collect: { item: "陈默的铁印胚模", at: "蜀南唐堡·外姓竹坞", quality: "白", hint: "废料堆炉灰底下压着的那块" },
         completionFlag: "quest_tangs1_proof",
       },
       {
@@ -241,6 +240,7 @@ export default { quest: {
         requireLocation: { district: "蜀南唐堡" },
         playerHint: "拿胚模找唐仲衡按宗规申诉，还是直接找那几个本家子弟教训一顿，你定。",
         description: "陈默把木牌翻过来，上面只写了两个字：公道。",
+        collect: { item: "陈默的铁印胚模", at: "蜀南唐堡·外姓竹坞", quality: "白", hint: "废料堆炉灰底下压着的那块，翻出来随身带好" },
         deliver: { item: "陈默的铁印胚模", to: "陈默", keep: true },
         completionFlag: ["quest_tangs1_a", "quest_tangs1_b"],
         choices: [
@@ -310,7 +310,6 @@ export default { quest: {
         playerHint: "带唐老太配的解药去青城药圃救人。",
         description: "中针的青城弟子嘴唇乌青，见了唐门的药匣还想挣起来拔剑。",
         completionFlag: "quest_tangs3_cure",
-        collect: { item: "三转青霜散", at: "蜀南唐堡·竹影正堂", quality: "绿", hint: "出发前唐老太配好放在正堂案上的药匣" },
       },
       {
         id: "s2_traitor",

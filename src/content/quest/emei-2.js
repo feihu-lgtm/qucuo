@@ -83,8 +83,9 @@ export default { quest: {
         id: "yinjian_ask",
         requireLocation: { district: "锦官城", inner: "练剑坪" },
         playerHint: "到练剑坪找照微，请她引你去抄经堂后的竹屏暗门。",
-        description: "照微收剑入鞘，领你穿过抄经堂，指着后墙一扇竹屏暗门：「进去吧，师太在里头。」",
+        description: "照微收剑入鞘，领你穿过抄经堂，推开后墙那扇竹屏暗门：「进去吧，师太在里头。」",
         completionFlag: "quest_emei_cangjian_yinjian_ask",
+        onReach: { flags: ["flag_emei_cangjian_open"] },
       },
       {
         id: "yinjian",
@@ -93,7 +94,6 @@ export default { quest: {
         playerHint: "穿过竹屏暗门，亲至金顶静室·藏剑阁。",
         description: "竹屏之后别有洞天——金顶静室·藏剑阁，壁龛上古剑悬尘，玄尘师太在此清修。",
         completionFlag: "quest_emei_cangjian_yinjian",
-        onReach: { flags: ["flag_emei_cangjian_open"] },
       },
     ],
     rewardText: "开放隐藏房间「金顶静室·藏剑阁」。",

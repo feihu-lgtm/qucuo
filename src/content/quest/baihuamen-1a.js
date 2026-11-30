@@ -27,7 +27,6 @@ export default { quest: {
             quest_bh1_disarm: { favorability: { "兰姐": 5, "苏折柳": 5 }, reputation: 3 },
           },
         },
-        collect: { item: "三步醉药粉包", at: "天都镇·百花楼", quality: "绿", hint: "翻倒的乌木方桌下那撮没弹完的药粉" },
       },
       {
         id: "ask",
@@ -35,6 +34,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "天都香行" },
         playerHint: "兰姐让你去西市天都香行门外，问隔街观望的老何一句「东街的酒可曾泼脏了西市的鞋」。",
         description: "老何蹲在香行门槛上抽水烟，听完眯眼一笑：「西市只管卖香，不养滇南毒虫。」他磕了磕烟锅，顺口提点——那伙南客昨夜是从大草甸官道翻进来的，马蹄印还没干。",
+        collect: { item: "三步醉药粉包", at: "天都镇·百花楼", quality: "绿", hint: "出门前收起翻倒桌下那撮没弹完的药粉，作呈堂证物" },
         completionFlag: "quest_bh1_asked",
         onReach: { favorability: { "老何": 5 } },
       },
@@ -88,7 +88,6 @@ export default { quest: {
             quest_bh2_raid: { favorability: { "阿芷": 10 }, factionRep: { 鱼定土司府: -8 } },
           },
         },
-        collect: { item: "麻九娘密信残片", at: "天都镇·镇口", quality: "蓝", hint: "毒使交手间散落荒林的密信残片" },
       },
       {
         id: "report",
@@ -96,6 +95,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "百花楼" },
         playerHint: "把麻九娘的密信残片亲手交回百花楼兰姐。",
         description: "兰姐对着那张写着「雾隐寨北坛」的山图沉默了半晌，指节捏得发白。苏折柳点破陆福生借刀杀人的算盘；阿芷领你走到暖棚水井旁，掀开那块活板门——「地窖养蛊房，从今天起对你开着。」",
+        collect: { item: "麻九娘密信残片", at: "天都镇·镇口", quality: "蓝", hint: "撤离前拾起毒使散落荒林的密信残片" },
         deliver: { item: "麻九娘密信残片", to: "兰姐", keep: true },
         completionFlag: "quest_bh2_report",
         onReach: {

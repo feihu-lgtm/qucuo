@@ -100,6 +100,7 @@ export default { quest: {
         requireLocation: { district: "雅江", inner: "药圃" },
         playerHint: "回药圃，把假丹证物交还玉真子并回话。",
         description: "玉真子听完，把那丸假丹碾碎了倒进药渣：「青城的脸面，要靠青城自己人捡回来。」",
+        collect: { item: "掺沙假丹丸", at: "雅江·青衣楼", quality: "白", hint: "旧档兜底：青衣楼摊位上还没收走的假丹" },
         deliver: { item: "掺沙假丹丸", to: "玉真子" },
         completionFlag: "quest_qc2_done",
         onReach: {

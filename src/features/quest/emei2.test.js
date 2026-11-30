@@ -87,8 +87,8 @@ describe("藏剑阁", () => {
     expect(getLocalQuestStage(quest, s(39))).toBeNull();
     expect(getLocalQuestStage(quest, s(40, ["flag_emei_cangjian_open"]))).toBeNull();
     const asked = advance(s(40), "emei_cangjian_yinjian");
-    // 听完引路还没进门：暗门未开
-    expect(asked.flags).not.toContain("flag_emei_cangjian_open");
+    // 照微亲手推开竹屏暗门：引路完成即开门（否则 yinjian 段永远进不去——Review 死锁单）
+    expect(asked.flags).toContain("flag_emei_cangjian_open");
     const next = advance(at(asked, "锦官城", "金顶静室·藏剑阁"), "emei_cangjian_yinjian");
     expect(next.flags).toContain("flag_emei_cangjian_open");
   });

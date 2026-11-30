@@ -88,11 +88,15 @@ describe("唐门任务线（唐2～唐5、唐支1～3）", () => {
     const chenmo = getResidentNpcs("蜀南唐堡").find((npc) => npc.name === "陈默");
     const start = base({ 唐门: 15 }, { flags: ["tangmen_invited"], questProgress: done("tangmen_1_anxianglaike") });
     let s = advance(at(start, "外姓竹坞", "蜀南唐堡", [{ ...chenmo, id: `pool_${chenmo.id}` }]), id);
-    expect(s.flags).not.toContain("quest_tangs1_proof");
-    s = advance(withItem(s, "陈默的铁印胚模"), id);
     expect(s.flags).toContain("quest_tangs1_proof");
+    // 空手（没翻出胚模）：谁在场都结不了
+    s = advance(at(s, "外姓竹坞", "蜀南唐堡", [{ ...chenmo, id: `pool_${chenmo.id}` }]), id, "找唐仲衡按宗规申诉");
+    expect(s.questProgress[id].status).not.toBe("completed");
+    // 胚模到手但陈默不在场：结不了
+    s = withItem(s, "陈默的铁印胚模");
     s = advance(at(s, "宗谱机密楼", "蜀南唐堡", [{ name: "唐仲衡", id: "pool_tangzhongheng" }]), id, "找唐仲衡按宗规申诉");
     expect(s.questProgress[id].status).not.toBe("completed");
+    // 胚模在手+陈默在场：结案
     s = advance(at(s, "外姓竹坞", "蜀南唐堡", [{ ...chenmo, id: `pool_${chenmo.id}` }]), id, "找唐仲衡按宗规申诉");
     expect(s.questProgress[id].status).toBe("completed");
     expect(s.flags).toContain("quest_tangs1_a");
