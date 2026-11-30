@@ -85,7 +85,8 @@ describe("藏剑阁", () => {
 
   it("照微 introduces A/B players once 峨眉 rep reaches 40", () => {
     expect(getLocalQuestStage(quest, s(39))).toBeNull();
-    expect(getLocalQuestStage(quest, s(40, ["flag_emei_cangjian_open"]))).toBeNull();
+    // blockedByFlags 已移除（引路中段发开门旗，自锁死结）——带旗仍可见，靠完成态防重办
+    expect(getLocalQuestStage(quest, s(40, ["flag_emei_cangjian_open"]))).toBeTruthy();
     const asked = advance(s(40), "emei_cangjian_yinjian");
     // 照微亲手推开竹屏暗门：引路完成即开门（否则 yinjian 段永远进不去——Review 死锁单）
     expect(asked.flags).toContain("flag_emei_cangjian_open");
