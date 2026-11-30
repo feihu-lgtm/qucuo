@@ -182,3 +182,29 @@ describe("太阳神鸟私卖锁主线", () => {
     expect(isQuestGateOpen(quest, progress, ["sanxing_shenniao_sold"], null)).toBe(false);
   });
 });
+
+describe("采集物防刷钱与迁移真物", () => {
+  it("采集所得的物 0 价不收——卖店再刷的套现闭环不存在", async () => {
+    const { judgeCollect } = await import("../../features/map/encounter.js");
+    const hit = judgeCollect({
+      isTalk: false, cmd: "捡起采买的香料",
+      room: { name: "锦官城", items: [{ name: "采买的香料", id: "collect_采买的香料" }] },
+      innerRoomName: null, questProgress: {}, inv: [],
+    });
+    expect(hit?.gained?.sellPrice).toBe(0);
+  });
+
+  it("迁移补的 fromCatalog 证物是图鉴真物——白塔护法铜牌带 accessory 类别", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const snap = {
+      questProgress: { lamamiao_5_zhongmingsanshinian: { status: "active", currentStageIndex: 2 } },
+      inv: [],
+      flags: [],
+    };
+    const out = migrateLegacySnapshot(snap);
+    const badge = out.inv.find((i) => i.name === "白塔护法铜牌");
+    expect(badge).toBeTruthy();
+    expect(badge.category).toBe("accessory");
+    expect(badge.fromCatalog).toBeFalsy();
+  });
+});

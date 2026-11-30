@@ -1,4 +1,5 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { makeNamedItem } from "../../data/items/catalog.js";
 import { migrateCompanionState } from "../companion/companion.js";
 import { artifactFollowerIdentities } from "../follower/followers.js";
 import { ocSignatureMovesByName } from "../companion/ocKungfu.js";
@@ -127,7 +128,10 @@ function backfillQuestEvidence(snap) {
       if (invNames.has(name) || grants.some((g) => g.name === name)) continue;
       const source = awarded.find((entry) => entry.name === name);
       if (!source) continue;
-      grants.push({ ...source, id: `mig_${id}_${name}` });
+      // fromCatalog 只是引用桩——补进背包的必须是图鉴实例化后的真物，
+      // 否则没有 category/装备位，白塔护法铜牌这类饰品补了也戴不上。
+      const real = source.fromCatalog ? makeNamedItem(source.name) : null;
+      grants.push({ ...(real || source), ...(real ? {} : { category: source.category || "misc" }), id: `mig_${id}_${name}` });
       invNames.add(name);
     }
   }
