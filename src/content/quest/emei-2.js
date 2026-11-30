@@ -76,7 +76,6 @@ export default { quest: {
     localOnly: true,
     requiresQuestCompleted: "emei_2_fodaoshilian",
     requiresFactionRep: { 峨眉派: 40 },
-    blockedByFlags: ["flag_emei_cangjian_open"],
     description: "照微收剑入鞘：「师太说，你如今进得去那扇竹屏了。」",
     stages: [
       {

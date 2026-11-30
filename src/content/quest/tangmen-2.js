@@ -304,11 +304,20 @@ export default { quest: {
     description: "青城药圃有弟子中了倒钩青针，那针三十年前就停用了。唐老太配了解药，要你送去，顺便查是谁还留着旧针。",
     stages: [
       {
+        id: "s0_fetch",
+        requireLocation: { district: "蜀南唐堡", inner: "竹影正堂" },
+        playerHint: "在竹影正堂领唐老太配好的三转青霜散。",
+        description: "唐老太把一只冰凉的药匣推过案面：「倒钩青针的毒，只有这帖三转青霜散解得。送去青城药圃，亲手交给玉真子——别假手于人。」",
+        completionFlag: "quest_tangs3_fetch",
+        onReach: { items: [{ name: "三转青霜散", fromCatalog: true }] },
+      },
+      {
         id: "s1_cure",
         giver: null,
         requireLocation: { district: "雅江", inner: "药圃" },
-        playerHint: "带唐老太配的解药去青城药圃救人。",
+        playerHint: "把三转青霜散亲手送到青城药圃玉真子手上救人。",
         description: "中针的青城弟子嘴唇乌青，见了唐门的药匣还想挣起来拔剑。",
+        deliver: { item: "三转青霜散", to: "玉真子" },
         completionFlag: "quest_tangs3_cure",
       },
       {

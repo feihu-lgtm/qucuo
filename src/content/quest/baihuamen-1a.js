@@ -34,7 +34,6 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "天都香行" },
         playerHint: "兰姐让你去西市天都香行门外，问隔街观望的老何一句「东街的酒可曾泼脏了西市的鞋」。",
         description: "老何蹲在香行门槛上抽水烟，听完眯眼一笑：「西市只管卖香，不养滇南毒虫。」他磕了磕烟锅，顺口提点——那伙南客昨夜是从大草甸官道翻进来的，马蹄印还没干。",
-        collect: { item: "三步醉药粉包", at: "天都镇·百花楼", quality: "绿", hint: "出门前收起翻倒桌下那撮没弹完的药粉，作呈堂证物" },
         completionFlag: "quest_bh1_asked",
         onReach: { favorability: { "老何": 5 } },
       },
@@ -44,6 +43,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "百花楼" },
         playerHint: "带着搜到的药粉回百花楼向兰姐复命。",
         description: "兰姐自二楼踱下来，暗靛苗襟上连酒星都没沾。听完回禀她冷笑一声：「死的是麻九娘的跑腿，活的是我的楼。这人情我记下了——往后这楼里你的酒，我请。」",
+        collect: { item: "三步醉药粉包", at: "天都镇·百花楼", quality: "绿", hint: "回楼复命前收起翻倒桌下那撮没弹完的药粉，作呈堂证物" },
         deliver: { item: "三步醉药粉包", to: "兰姐", keep: true },
         completionFlag: "quest_bh1_report",
         onReach: {

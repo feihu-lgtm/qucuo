@@ -93,7 +93,7 @@ describe("跑腿闸：空手/收件人缺席不推进，办成复命才结案", 
 
   it("百花 bh1/bh2：毒粉与密信残片须实物呈堂", () => {
     const bh1 = find("baihuamen_1_huajiufengbo");
-    expect(bh1.stages.find((s) => s.id === "ask").collect?.item).toBe("三步醉药粉包");
+    expect(bh1.stages.find((s) => s.id === "report").collect?.item).toBe("三步醉药粉包");
     const bh1r = bh1.stages.find((s) => s.id === "report");
     expect(bh1r.deliver?.item).toBe("三步醉药粉包");
     expect(bh1r.deliver?.to).toBe("兰姐");
