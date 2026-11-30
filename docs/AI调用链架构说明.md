@@ -122,6 +122,8 @@ flowchart LR
 - `receipts`：装备/丹药/武学卡所需的落账回执。
 - `logs`：给日志层的短句。
 
+**具名状态账本（APPLY_CONDITION 的 flag 形状，路遇 cond 码）**：`cond:名称:回合` 产出 `{op:"APPLY_CONDITION", flag, durationTurns, negative}`——无数值语义，不进 buff 旗体系，落 `char.conditions=[{name,untilTurn,negative}]`；同名重挂刷新到期回合，读取侧经 `activeConditions(conditions, turn)` 滤活（到期即消退），状态行经 `selectEffectiveStats.activeConditions` 上屏，随存档 char 整体落盘。attr/val 老形状维持 buff 旗路径不变。
+
 ### 4.4 说书人写正文
 
 职责：只吃公开事实和叙事约束，写玩家看得见的正文。不能再靠散文里的描述倒推数值。

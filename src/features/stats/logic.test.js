@@ -16,6 +16,7 @@ describe("effective stats selector", () => {
       effectiveSpecialNow: { 根骨: 7, 身法: 7 },
       maxHpNow: 120,
       activeBuffs: [{ attr: "根骨", val: 2, remaining: 4 }],
+      activeConditions: [],
     });
     expect(state).toEqual(before);
   });
@@ -31,6 +32,7 @@ describe("effective stats selector", () => {
       effectiveSpecialNow: { 根骨: 5 },
       maxHpNow: 80,
       activeBuffs: [],
+      activeConditions: [],
     });
   });
 });
