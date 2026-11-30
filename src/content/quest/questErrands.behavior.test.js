@@ -187,16 +187,14 @@ describe("太阳神鸟私卖锁主线", () => {
 });
 
 describe("采集物防刷钱与迁移真物", () => {
-  it("采集所得的物 0 价不收——卖店再刷的套现闭环不存在", async () => {
-    const { judgeCollect } = await import("../../features/map/encounter.js");
-    const hit = judgeCollect({
-      isTalk: false, cmd: "捡起采买的香料",
-      room: { name: "锦官城", items: [{ name: "采买的香料", id: "collect_采买的香料" }] },
-      innerRoomName: null,
-      questProgress: { huanxijiao_2_biwuzhaoxian: { status: "completed" } },
-      inv: [], flags: [], varTree: { 世界: { 势力声誉: { 欢喜教: 20 } } },
-    });
-    expect(hit?.gained?.sellPrice).toBe(0);
+  it("要件期内卖出路闸拒售——卖店再刷的套现闭环不存在（并集：闸门为主）", async () => {
+    // 与 main 的卖出路闸门并集：active 任务当前及以后段要件由 questPropNeededByProgress
+    // 拒售拒当——采买香料 dive 任务 active 时，香料在要件期内卖不掉
+    const { questPropNeededByProgress } = await import("../../domain/rules/quests/legworkGate.js");
+    const progress = { huanxijiao_dive_1_caimaixiangliao: { status: "active", currentStageIndex: 0 } };
+    expect(questPropNeededByProgress(progress, "采买的香料")).toBeTruthy();
+    // 任务完结（无 active 进度）后不再是要件——闸门放行
+    expect(questPropNeededByProgress({}, "采买的香料")).toBeNull();
   });
 
   it("迁移补的 fromCatalog 证物是图鉴真物——白塔护法铜牌带 accessory 类别", async () => {
