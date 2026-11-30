@@ -98,6 +98,85 @@ function compileHeldWarrants(heldWarrants, fills, luck, idSeed, state) {
   return { facts, compiledWarrants };
 }
 
+// 券账落盘钥匙：varTree.roadPendingWarrants[idSeed]——结算同步段写入（随存档），
+// 授予时同一把 changes 清账。授予与清账原子进出同一次 apply，恰好一次：
+// 存档快照要么两者都没带（读档补结重授）、要么都带了（无 pending 不重授）。
+// 授予+清账一体化落地：materializeFacts → patches 折叠 → 复合清账更新器 →
+// 单一 apply。正常演绎路径与读档补结共用；编译（fills 缺位回退暂定名）归调用方，
+// 多笔 pending 券可合并成单次落盘——整表 changes 只 apply 一次，互不覆盖。
+function applyWarrantSettlement({ facts, compiledWarrants, state, apply, clearIds = [] }) {
+  const matResult = facts.length ? materializeFacts(state, facts, compiledWarrants) : null;
+  if (!matResult) return false;
+  const patchChanges = patchesToChanges(matResult.patches);
+  const changes = { ...(matResult.changes || {}) };
+  for (const [root, updater] of Object.entries(patchChanges)) {
+    changes[root] = typeof changes[root] === "function"
+      ? composeVarTreeUpdaters(updater, changes[root])
+      : updater;
+  }
+  const clearRecord = (prev) => {
+    if (!prev?.roadPendingWarrants) return prev;
+    const rest = { ...prev.roadPendingWarrants };
+    for (const id of clearIds) delete rest[id];
+    if (Object.keys(rest).length === Object.keys(prev.roadPendingWarrants).length) return prev;
+    const next = { ...prev, roadPendingWarrants: rest };
+    if (!Object.keys(rest).length) delete next.roadPendingWarrants;
+    return next;
+  };
+  changes.varTree = typeof changes.varTree === "function"
+    ? composeVarTreeUpdaters(changes.varTree, clearRecord)
+    : clearRecord;
+  const logs = (matResult.logs || []).map((l) => (l?.text ? l : { t: "sys", text: String(l) }));
+  if (matResult.receipts?.length && logs.length) {
+    logs[logs.length - 1] = { ...logs[logs.length - 1], receipts: matResult.receipts };
+  }
+  if (Object.keys(changes).length || logs.length) {
+    apply({ feature: "roadEvent.resolution", changes, logs });
+    return true;
+  }
+  return false;
+}
+
+// 读档补结：varTree 里挂着未结的券（存档窗口丢奖修复）——保底确定性授予
+// （fills=null 回退暂定名，AI 演绎早已散场，绝不白扣钱），同一把 changes 清账。
+// 同步在 restoreSnapshot 事务内跑完，无异步缝隙，无需 epoch 守卫。
+export function settlePendingWarrantsAfterLoad({
+  getState = () => gameStore.getState(),
+  apply = (result) => applyResult(featureCtx(), result, { background: true, feature: "roadEvent.resolution" }),
+} = {}) {
+  const state = getState();
+  const pending = state?.varTree?.roadPendingWarrants;
+  if (!pending || typeof pending !== "object") return false;
+  const luck = state?.char?.special?.气运 ?? 5;
+  // 多笔 pending 合并单次落盘：materializeFacts 的 inv/kungfu/skills 是整表
+  // changes——逐笔 apply 会互相覆盖，先各按 idSeed 编译再一把落账一次清账。
+  const allFacts = [];
+  const mergedCompiled = {};
+  const clearIds = [];
+  for (const [idSeed, rec] of Object.entries(pending)) {
+    const held = Array.isArray(rec?.heldWarrants) ? rec.heldWarrants : [];
+    if (!held.length) continue;
+    const { facts, compiledWarrants } = compileHeldWarrants(held, null, luck, idSeed, state);
+    allFacts.push(...facts);
+    Object.assign(mergedCompiled, compiledWarrants);
+    clearIds.push(idSeed);
+  }
+  // 跨条目武学名撞：compileHeldWarrants 的后缀闸只看授予前的持有表——同一批
+  // 多笔同品同窗兜底武学撞名，materializeFacts 按名幂等会吞掉后一笔（钱已扣）。
+  // 落盘前再走一遍名撞后缀（沿用 idSeed 数字口径，批次内确定性）。
+  const ownedSkillNames = new Set(
+    [...(state?.kungfu || []), ...(state?.skills || [])].map((e) => e?.name).filter(Boolean),
+  );
+  allFacts.forEach((f, fi) => {
+    if (f.op === "BESTOW_SKILL" && f.skillName) {
+      if (ownedSkillNames.has(f.skillName)) f.skillName = `${f.skillName}·${fi}`;
+      ownedSkillNames.add(f.skillName);
+    }
+  });
+  if (!clearIds.length) return false;
+  return applyWarrantSettlement({ facts: allFacts, compiledWarrants: mergedCompiled, state, apply, clearIds });
+}
+
 export function startRoadResolution({ roll, outcome, heldWarrants = [] }, {
   getState = () => gameStore.getState(),
   canAsk = hasApiKey,
@@ -122,22 +201,7 @@ export function startRoadResolution({ roll, outcome, heldWarrants = [] }, {
     if (isStale()) return;
     const state = getState();
     const { facts, compiledWarrants } = compileHeldWarrants(heldWarrants, fills, luck, idSeed, state);
-    const matResult = facts.length ? materializeFacts(state, facts, compiledWarrants) : null;
-    if (!matResult) return;
-    const patchChanges = patchesToChanges(matResult.patches);
-    const changes = { ...(matResult.changes || {}) };
-    for (const [root, updater] of Object.entries(patchChanges)) {
-      changes[root] = typeof changes[root] === "function"
-        ? composeVarTreeUpdaters(updater, changes[root])
-        : updater;
-    }
-    const logs = (matResult.logs || []).map((l) => (l?.text ? l : { t: "sys", text: String(l) }));
-    if (matResult.receipts?.length && logs.length) {
-      logs[logs.length - 1] = { ...logs[logs.length - 1], receipts: matResult.receipts };
-    }
-    if (Object.keys(changes).length || logs.length) {
-      apply({ feature: "roadEvent.resolution", changes, logs });
-    }
+    applyWarrantSettlement({ facts, compiledWarrants, state, apply, clearIds: [idSeed] });
   };
 
   (async () => {

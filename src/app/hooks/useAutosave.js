@@ -10,6 +10,7 @@ import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { autoSave, tryRestoreSave, flushLocalBackup, isCompatibleCharShape, isCompatibleRoomShape } from "../../infra/saves.js";
 import { statsForQuality } from "../../domain/rules/economy/equipment.js";
 import { migrateLegacySnapshot } from "../../domain/rules/npc/legacyContent.js";
+import { settlePendingWarrantsAfterLoad } from "./roadResolutionBackfill.js";
 import { initialNarratorState, migrateNarratorState } from "../../domain/rules/narrator/narrator.js";
 import { backfillInventoryFromCatalog } from "../../domain/data/items/catalog.js";
 import { generateNpcMoveset } from "../../domain/rules/npc/npcGeneration.js";
@@ -216,6 +217,9 @@ export function useAutosave({
         setInnerRoomName(restoredInnerRoomName);
       }
       markGameReplaced();
+      // 存档窗口丢奖补结： varTree 挂着未结天机券（演绎未完时存了档）——
+      // 同步保底授予+清账，恰好一次。状态写走 applyResult 既有入口。
+      try { settlePendingWarrantsAfterLoad(); } catch { /* 补结失败不挡读档 */ }
       closeOverlay(OVERLAY.SETTINGS);
     };
     const scheduler = schedulerRef.current;
