@@ -125,8 +125,13 @@ function backfillQuestEvidence(snap) {
     const index = progress.currentStageIndex ?? 0;
     const stage = quest.stages[index];
     if (!stage) continue;
-    const needed = [...[].concat(stage.requiresItems || [])];
-    if (stage.deliver?.item) needed.push(stage.deliver.item);
+    // 扫描当前及未来各段的证物需求——不扫未来段，神鸟三残片这类
+    // 「早段发放、末段焊合才用」的证物在旧档里永远补不回来（焊合锁死实证）。
+    const needed = [];
+    for (const st of quest.stages.slice(index)) {
+      needed.push(...[].concat(st.requiresItems || []));
+      if (st.deliver?.item) needed.push(st.deliver.item);
+    }
     if (!needed.length) continue;
     const awarded = quest.stages.slice(0, index).flatMap(stageGrantItems);
     for (const name of needed) {

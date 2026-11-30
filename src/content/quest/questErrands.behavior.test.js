@@ -307,3 +307,47 @@ describe("补证戳随存档落盘（典当套现循环死刑）", () => {
     expect(mid.questEvidenceBackfilled).toBe(true);
   });
 });
+
+describe("Review 四轮返修钉死", () => {
+  it("神鸟旧档在讨饭段——焊合（未来段）要的一残片也补得来", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    // 旧档：玉器轩那段在旧版本不发残片，玩家已走到讨饭段，包里空空
+    const snap = {
+      questProgress: { sanxingpai_side_3_shenniaocanye: { status: "active", currentStageIndex: 1 } },
+      inv: [], flags: [],
+    };
+    const out = migrateLegacySnapshot(snap);
+    const names = out.inv.map((i) => i.name);
+    // 其一是已完成段（玉器轩）发的、焊合（未来段）要的——必须补；
+    // 其二其三由当前讨饭段正常发放，不在补发之列
+    expect(names).toContain("神鸟金箔残片·其一");
+    expect(names).not.toContain("神鸟金箔残片·其二");
+    expect(names).not.toContain("神鸟金箔残片·其三");
+  });
+
+  it("神鸟旧档已站到赤炉窟——三片全补，焊合直接能开", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const snap = {
+      questProgress: { sanxingpai_side_3_shenniaocanye: { status: "active", currentStageIndex: 2 } },
+      inv: [], flags: [],
+    };
+    const out = migrateLegacySnapshot(snap);
+    for (const n of ["神鸟金箔残片·其一", "神鸟金箔残片·其二", "神鸟金箔残片·其三"]) {
+      expect(out.inv.some((i) => i.name === n), n).toBe(true);
+    }
+  });
+
+  it("开局读档链 buildInitialGameState 还原补证戳——下一次存档不会把它洗丢", async () => {
+    const { buildInitialGameState } = await import("../../engine/newGame.js");
+    const state = buildInitialGameState({
+      snap: {
+        inv: [], log: [], convo: [], flags: [], questProgress: {},
+        questEvidenceBackfilled: true, time: 6,
+      },
+    }, 1);
+    expect(state.questEvidenceBackfilled).toBe(true);
+    // 新局/无戳老档兜底 false
+    const fresh = buildInitialGameState(null, 1);
+    expect(fresh.questEvidenceBackfilled).toBe(false);
+  });
+});
