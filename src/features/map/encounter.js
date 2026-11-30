@@ -63,17 +63,23 @@ export function judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, 
     quality: cEntry.quality || "白",
     desc: cEntry.hint || "",
   });
-  // 会被任务吃掉的物（deliver 交付/consumeItems 消耗/requiresItems 要件）零价不收——
-  // 交付前卖掉会触发补撒再刷一件，倒出无限银子（Review 实证）；反正要被任务吃掉，
-  // 零价不伤玩家。须后置赋值——makeItem/makeNamedItem 会按品质或 catalog 重写价。
-  // 采完留在玩家手里的物（守宫砂这类纯 collect 不消耗品）保值——它不构成刷银闭环：
-  // 纯 collect 段采齐即自动推进、推进后不再补撒，卖了一次就没有下一件（Review 实证贬值）。
-  const consumedByQuest = (hit.quest?.stages || []).some((st) =>
+  // 零价不收的判定（两轮 Review 实证收敛）：
+  //   a) 任何任务的任何阶段要件指向它（deliver/consumeItems/requiresItems/choices 同级，
+  //      须扫全任务表——银锁片在妹妹的消息采集、上山交付，跨任务依赖单查 hit.quest 会漏）；
+  //      卖掉=永久丢件softlock，反正要被任务吃掉/要件在手，零价不伤玩家。
+  //   b) 采集它的那段本身不会采齐自动推进（带 deliver/choices）——补撒持续，
+  //      卖一件刷一件是无限银闭环（拜帖实证）。
+  // 其余（纯 collect 自动推进段、采完留存、无后续要件——守宫砂这类）保值：
+  // 推进后不再补撒，卖一次没有下一件，不构成闭环。
+  const stageNeedsIt = (st) =>
     st.deliver?.item === hit.item
     || st.requiresItems?.includes(hit.item)
     || st.onReach?.consumeItems?.includes(hit.item)
-    || st.choices?.some((choice) => choice.deliver?.item === hit.item || choice.requiresItems?.includes(hit.item)));
-  if (consumedByQuest) {
+    || st.choices?.some((choice) => choice.deliver?.item === hit.item || choice.requiresItems?.includes(hit.item));
+  const neededAnywhere = QUCUO_QUESTS.some((q) => (q.stages || []).some(stageNeedsIt));
+  const stageWontAutoAdvance = !!(hit.stage?.deliver || hit.stage?.choices?.length);
+  if (neededAnywhere || stageWontAutoAdvance) {
+    // 须后置赋值——makeItem/makeNamedItem 会按品质或 catalog 重写价，spec 传不进去。
     gained.sellPrice = 0;
     gained.price = 0;
   }
