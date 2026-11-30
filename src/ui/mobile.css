@@ -89,6 +89,12 @@
   .mobile-left-lock .left-thumb-scrim {
     display: none;
   }
+  .mobile-left-lock .left-thumb-dir {
+    position: static;
+    margin-right: 4px;
+    flex-shrink: 0;
+    background: transparent;
+  }
   .mobile-left-lock .left-thumb-name {
     font-size: var(--fs-2xs);
   }
