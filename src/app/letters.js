@@ -5,6 +5,7 @@ import { useGameStore } from "../store/gameStore.js";
 import { buildContacts, threadOf } from "../domain/rules/letters/threads.js";
 import { findNpcObject } from "../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../domain/rules/cards/importedRegistry.js";
+import { INNER_MAP, isInnerExitUnlocked, isInnerRoomReachable, getDistrictAnchor } from "../domain/rules/map/innerMap.js";
 
 const EMPTY = [];
 
@@ -28,4 +29,41 @@ export function useLetterThread(name) {
 // 有没有正在路上的去信（等回音）。
 export function useLetterInTransit(name) {
   return useGameStore((s) => (s.varTree?.世界?.飞鸽待回 || EMPTY).some((l) => l?.npcName === name));
+}
+
+// ── 约会：可选的落脚处与约会单 ──
+
+// 玩家解锁了的内层房间：走过的据点里，不上锁（或锁已解开）、不是别人家里的房间。
+// 返回 [{ district, anchor, rooms: [{ name, desc }] }]，当前所在据点排第一。
+export function useRendezvousPlaces() {
+  const mapData = useGameStore((s) => s.mapData);
+  const here = useGameStore((s) => s.room?.name);
+  const questProgress = useGameStore((s) => s.questProgress);
+  const flags = useGameStore((s) => s.flags);
+  const inv = useGameStore((s) => s.inv);
+  const char = useGameStore((s) => s.char);
+  const varTree = useGameStore((s) => s.varTree);
+  return useMemo(() => {
+    const ctx = { questProgress, flags, inv, char, varTree };
+    const visited = Object.keys(mapData || {}).filter((d) => INNER_MAP[d]?.rooms);
+    const ordered = [...visited].sort((a, b) => (a === here ? -1 : b === here ? 1 : 0));
+    return ordered.map((district) => {
+      const rooms = Object.entries(INNER_MAP[district].rooms)
+        .filter(([, r]) => !r.privateHome && (!r.unlockCondition || isInnerExitUnlocked(r.unlockCondition, ctx)))
+        // 可达性同款过滤：光房间自身无锁不够，从锚点出发的路也得通（古墟秘藏阁实证）
+        .filter(([name]) => isInnerRoomReachable(district, name, ctx))
+        .map(([name, r]) => ({ name, desc: String(r.desc || "") }));
+      return { district, anchor: getDistrictAnchor(district), rooms };
+    }).filter((d) => d.rooms.length);
+  }, [mapData, here, questProgress, flags, inv, char, varTree]);
+}
+
+export function useRendezvousById() {
+  const list = useGameStore((s) => s.varTree?.世界?.约会 || EMPTY);
+  return useMemo(() => Object.fromEntries(list.map((r) => [r.id, r])), [list]);
+}
+
+export function useRendezvousWith(name) {
+  const list = useGameStore((s) => s.varTree?.世界?.约会 || EMPTY);
+  return useMemo(() => list.find((r) => r.npcName === name && (r.status === "pending" || r.status === "arrived")) || null, [list, name]);
 }

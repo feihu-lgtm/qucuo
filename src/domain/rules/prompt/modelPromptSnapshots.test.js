@@ -137,7 +137,10 @@ describe("model prompt golden snapshots", () => {
   it.each([
     { name: "with-gift", channel: "postgift", giftName: "青布" },
     { name: "ordinary-letter", channel: "letter", giftName: "" },
-  ])("captures pigeon prompt: $name", ({ name, channel, giftName }) => {
+    { name: "pigeon-gift", channel: "pigeon", giftName: "青布" },
+    { name: "rendezvous-accept", channel: "pigeon", giftName: "", rendezvous: { place: "雅江·熊猫谷", when: "第27日辰初", answer: "accept", reason: "", note: "带上鱼竿" } },
+    { name: "rendezvous-decline", channel: "pigeon", giftName: "", rendezvous: { place: "雅江·熊猫谷", when: "第27日辰初", answer: "decline", reason: "stranger", note: "" } },
+  ])("captures pigeon prompt: $name", ({ name, channel, giftName, rendezvous }) => {
     const state = {
       ...extractionState,
       room: {
@@ -185,7 +188,7 @@ describe("model prompt golden snapshots", () => {
     };
     const prompt = buildPrompt("pigeon.reply", {
       state,
-      letter: { npcName: "才旦", giftName, channel },
+      letter: { npcName: "才旦", giftName, channel, ...(rendezvous ? { rendezvous } : {}) },
       preset: { scenario: "曲措乡多山临水。" },
     }).system;
     expect(prompt).toMatchSnapshot(`pigeon ${name}`);

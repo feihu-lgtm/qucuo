@@ -6,11 +6,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useGameStore } from "../../../store/gameStore.js";
 import { useSessionUi, setLetterContact, setCenterView, sessionUiStore } from "../../../store/sessionUiStore.js";
-import { useLetterContacts, useLetterThread, useLetterInTransit } from "../../../app/letters.js";
+import { useLetterContacts, useLetterThread, useLetterInTransit, useRendezvousPlaces, useRendezvousById, useRendezvousWith } from "../../../app/letters.js";
 import { getTimeStr } from "../../../utils/mudHelpers.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
 import ItemThumb from "../../components/ItemThumb.jsx";
 import GiftPicker from "../../components/GiftPicker.jsx";
+import RendezvousPicker from "../../components/RendezvousPicker.jsx";
 
 const EMPTY = [];
 
@@ -35,7 +36,35 @@ function ContactRow({ contact, active, onOpen }) {
   );
 }
 
-function Bubble({ msg, name, onClaim }) {
+const RDV_STATUS = {
+  pending: ["在路上", "pending"],
+  arrived: ["已到，等你", "arrived"],
+  met: ["见到了", "met"],
+  done: ["见到了", "met"],
+  missed: ["没等到你", "missed"],
+  declined: ["没来", "missed"],
+};
+
+function RendezvousCard({ rdv }) {
+  if (!rdv) return null;
+  let [label, tone] = RDV_STATUS[rdv.status] || ["", ""];
+  // 回信到之前只知道信寄出去了；回信到了才知道应没应
+  if (rdv.status === "pending") [label, tone] = rdv.replied ? ["已应约", "accepted"] : ["等回音", "pending"];
+  if (rdv.status === "declined" && rdv.replied) [label, tone] = ["婉拒了", "missed"];
+  const place = rdv.inner ? `${rdv.district}·${rdv.inner}` : rdv.district;
+  return (
+    <div className="letters-rdv" data-tone={tone}>
+      <span className="letters-rdv-mark" aria-hidden="true">约</span>
+      <span className="letters-rdv-main">
+        <span className="letters-rdv-place">{place}</span>
+        <span className="letters-rdv-time">{getTimeStr(rdv.arriveAt).split("·").slice(0, 2).join("　")}到，等到{getTimeStr(rdv.leaveAt).split("·").slice(0, 2).join("　")}</span>
+      </span>
+      <span className="letters-rdv-status">{label}</span>
+    </div>
+  );
+}
+
+function Bubble({ msg, name, onClaim, rendezvous }) {
   const kindLabel = msg.fromMe ? "你寄出" : msg.kind === "reply" ? `${name}回信` : `${name}来信`;
   return (
     <div className="letters-msg" data-mine={msg.fromMe ? "" : undefined}>
@@ -43,6 +72,7 @@ function Bubble({ msg, name, onClaim }) {
       <div className="letters-bubble">
         <div className="letters-bubble-meta">{kindLabel}　{getTimeStr(msg.turn).split("·").slice(0, 2).join("　")}</div>
         <div className="letters-bubble-body">{msg.content}</div>
+        {msg.rendezvousId && <RendezvousCard rdv={rendezvous?.[msg.rendezvousId]} />}
         {msg.giftItem && (
           <div className="letters-gift">
             <ItemThumb item={msg.giftItem} size="sm" />
@@ -75,10 +105,15 @@ function Thread({ name, pigeonHandlers, onBack }) {
   const markRef = useRef(pigeonHandlers?.markLettersRead);
   markRef.current = pigeonHandlers?.markLettersRead;
   useEffect(() => { if (hasUnread) markRef.current?.(name); }, [name, hasUnread]);
+  const places = useRendezvousPlaces();
+  const rendezvous = useRendezvousById();
+  const activeRdv = useRendezvousWith(name);
+  const now = useGameStore((s) => s.time || 0);
   return (
     <ThreadPane
       name={name} thread={thread} inTransit={inTransit} pigeons={pigeons} inv={inv}
       draftGift={draftGift} pigeonHandlers={pigeonHandlers} onBack={onBack}
+      places={places} rendezvous={rendezvous} activeRdv={activeRdv} now={now}
     />
   );
 }
@@ -89,8 +124,9 @@ export function whenSent(outcome, onSent) {
 }
 
 // 往来对话（只吃 props，便于测试）：消息流 + 写信栏 + 附礼弹层。
-export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack }) {
+export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack, places = EMPTY, rendezvous = null, activeRdv = null, now = 0 }) {
   const [text, setText] = useState("");
+  const [planning, setPlanning] = useState(false);
   const [gift, setGift] = useState(draftGift || null);
   const [picking, setPicking] = useState(false);
   const endRef = useRef(null);
@@ -112,12 +148,18 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
         <button type="button" className="entry-btn letters-back" data-variant="text" onClick={onBack}>通讯录</button>
         <NpcAvatar name={name} size="sm" />
         <span className="letters-thread-name">{name}</span>
-        {inTransit && <span className="letters-thread-status">信在路上，等回音</span>}
+        {activeRdv
+          ? <span className="letters-thread-status" data-tone="rdv">{activeRdv.status === "arrived"
+            ? `正在${activeRdv.inner || activeRdv.district}等你`
+            : activeRdv.replied
+              ? `应约在${activeRdv.inner || activeRdv.district}，${getTimeStr(activeRdv.arriveAt).split("·").slice(0, 2).join("　")}到`
+              : `约在${activeRdv.inner || activeRdv.district}，等回音`}</span>
+          : inTransit && <span className="letters-thread-status">信在路上，等回音</span>}
       </div>
       <div className="letters-messages">
         {thread.length === 0 && <div className="letters-empty">还没有和{name}通过信。写一封吧，信鸽认得路。</div>}
         {thread.map((msg) => (
-          <Bubble key={`${msg.index}-${msg.turn}`} msg={msg} name={name} onClaim={(index) => pigeonHandlers?.claimLetterGift?.(name, index)} />
+          <Bubble key={`${msg.index}-${msg.turn}`} msg={msg} name={name} rendezvous={rendezvous} onClaim={(index) => pigeonHandlers?.claimLetterGift?.(name, index)} />
         ))}
         <div ref={endRef} />
       </div>
@@ -139,10 +181,30 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
         />
         <div className="letters-composer-bar">
           <button type="button" className="entry-btn" data-size="sm" onClick={() => setPicking(true)}>{gift ? "换一件礼" : "附礼"}</button>
+          <button
+            type="button"
+            className="entry-btn letters-rdv-btn"
+            data-size="sm"
+            disabled={!!activeRdv}
+            title={activeRdv ? `已约在${activeRdv.inner ? `${activeRdv.district}·${activeRdv.inner}` : activeRdv.district}` : `约${name}在某处相见`}
+            onClick={() => setPlanning(true)}
+          >
+            {activeRdv ? "已有约" : "约会"}
+          </button>
           <span className="letters-composer-hint">{pigeons > 0 ? `信鸽 ${pigeons} 只` : "没有信鸽：来信时鸽子会留下一只，或去驿站买"}</span>
           <button type="button" className="entry-btn" data-variant="primary" data-size="sm" disabled={!canSend} onClick={send}>放飞信鸽</button>
         </div>
       </div>
+      {planning && (
+        <RendezvousPicker
+          name={name}
+          places={places}
+          now={now}
+          pigeons={pigeons}
+          onClose={() => setPlanning(false)}
+          onPick={(place) => { whenSent(pigeonHandlers?.sendRendezvous?.(name, place), () => setPlanning(false)); }}
+        />
+      )}
       {picking && (
         <GiftPicker
           title={`随信寄给${name}`}

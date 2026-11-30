@@ -51,6 +51,34 @@ describe("中栏书信", () => {
   });
 });
 
+import RendezvousPicker from "../../components/RendezvousPicker.jsx";
+
+describe("书信约会界面", () => {
+  it("写信栏有「约会」；已有约时按钮变「已有约」且不可点，往来里显示约会卡与状态", () => {
+    const thread = [{ index: 0, fromMe: true, kind: "send", content: "想约你一见", turn: 10, rendezvousId: "rdv_1" }];
+    const rdv = { id: "rdv_1", npcName: "鱼丽", district: "雅江", inner: "熊猫谷", arriveAt: 34, leaveAt: 58, status: "arrived" };
+    const idle = renderToStaticMarkup(createElement(ThreadPane, { name: "鱼丽", thread: [], pigeons: 2, pigeonHandlers: {} }));
+    expect(idle).toMatch(/>约会</);
+    const busy = renderToStaticMarkup(createElement(ThreadPane, { name: "鱼丽", thread, pigeons: 2, pigeonHandlers: {}, rendezvous: { rdv_1: rdv }, activeRdv: rdv }));
+    expect(busy).toMatch(/disabled=""[^>]*>已有约</);
+    expect(busy).toContain("雅江·熊猫谷");
+    expect(busy).toContain("已到，等你");
+    expect(busy).toContain("正在熊猫谷等你");
+  });
+
+  it("选址弹层列出据点与可约的房间，门户有标记，没选地方前不能寄", () => {
+    const html = renderToStaticMarkup(createElement(RendezvousPicker, {
+      name: "鱼丽", now: 10, pigeons: 2, onPick: () => {}, onClose: () => {},
+      places: [{ district: "雅江", anchor: "东城门", rooms: [{ name: "东城门", desc: "城门" }, { name: "熊猫谷", desc: "竹海里的山谷" }] }],
+    }));
+    expect(html).toContain("约鱼丽相见");
+    expect(html).toContain("rdv-district-name\">雅江");
+    expect(html).toContain("熊猫谷");
+    expect(html).toContain("门户");
+    expect(html).toMatch(/disabled=""[^>]*>放飞信鸽约见/);
+  });
+});
+
 describe("寄出后清写信栏", () => {
   it("调度层返回 Promise 也认：寄出才清，没寄出不清", async () => {
     let cleared = 0;

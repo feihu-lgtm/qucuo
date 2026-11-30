@@ -10,6 +10,7 @@ import {
   claimLetterGift as claimLetterGiftLogic,
   markLettersReadFrom as markLettersReadFromLogic,
 } from "../../features/pigeon/logic.js";
+import { sendRendezvousLetter } from "../../features/pigeon/rendezvous.js";
 
 export function usePigeonHandlers({
   aiSummarizeFact, setInput, setPigeonTarget,
@@ -59,6 +60,13 @@ export function usePigeonHandlers({
     if (res.changes) applyResult(featureCtx(), res, { feature: "pigeon.lettersRead", background: true });
   }, { feature: "pigeon.lettersRead", background: true }), []);
 
+  const sendRendezvous = useCallback((npcName, place) => applyResult(featureCtx(), () => {
+    captureUndo();
+    const result = sendRendezvousLetter(gameStore.getState(), npcName, place);
+    applyPigeonResult(result);
+    return result;
+  }, { feature: "pigeon.rendezvous" }), [applyPigeonResult, captureUndo]);
+
   const handlePostSend = useCallback(({ npcName, content, channel, gift }) => {
     setActiveBuilding(null);
     sendPigeonLetter(npcName, content, { channel, gift });
@@ -73,5 +81,6 @@ export function usePigeonHandlers({
     handlePostSend,
     claimLetterGift,
     markLettersRead,
+    sendRendezvous,
   };
 }

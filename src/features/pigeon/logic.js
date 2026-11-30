@@ -214,7 +214,7 @@ export function applyPigeonReply(state, letter, responseText) {
   if (doReturnGift) logs.push({ t: "item", text: `  🎁 随信附回礼一件：「${giftItem.name}」（${giftItem.quality}），到书信里领取。` });
   else if (canReturnGift && giftBack && newAff < 50) logs.push({ t: "sys", text: `  （${npcName}收下了礼，情谊尚浅，未便回赠。）` });
 
-  return withSentGiftDelivered(state, letter, {
+  return withRendezvousAnswer(letter, withSentGiftDelivered(state, letter, {
     factSummary: {
       id: replyFactId,
       cue: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `，并回赠「${giftBack.name}」` : ""}，信中大意：${reply.slice(0, 50)}`,
@@ -240,7 +240,7 @@ export function applyPigeonReply(state, letter, responseText) {
       owner: [{ name: npcName, via: VIA.FIRSTHAND }],
       source: NOTE_SOURCE.PIGEON,
     },
-  });
+  }));
 }
 
 export function failPigeonReply(state, letter) {
@@ -256,6 +256,29 @@ export function failPigeonReply(state, letter) {
     },
     logs: [{ t: "sys", text: `  （寄往${npcName}的信鸽半途迷了路，这封回信终未送达。）` }],
   });
+}
+
+// 约信的回信落地：给约会单记「已表态」，婉拒的就此作罢（约会本体在 rendezvous.js；
+// 这里只认 letter.rendezvousId / rendezvous.answer，不反引 rendezvous.js，免得两模块互引）。
+function withRendezvousAnswer(letter, result) {
+  if (!letter?.rendezvousId) return result;
+  const declined = letter.rendezvous?.answer === "decline";
+  const place = letter.rendezvous?.place || "";
+  const mark = (previous) => {
+    const 世界 = { ...(previous?.世界 || {}) };
+    世界.约会 = (Array.isArray(世界.约会) ? 世界.约会 : []).map((r) => (r.id !== letter.rendezvousId ? r : {
+      ...r, replied: true, ...(declined && r.status === "pending" ? { status: "declined", endedAt: letter.arriveTime } : {}),
+    }));
+    return { ...previous, 世界 };
+  };
+  const prev = result.changes?.varTree;
+  return {
+    ...result,
+    changes: { ...(result.changes || {}), varTree: prev ? (value) => mark(prev(value)) : mark },
+    logs: [...(result.logs || []), declined
+      ? { t: "sys", text: `  （${letter.npcName}婉拒了${place}之约。）` }
+      : { t: "affection", text: `  ✦ ${letter.npcName}应下了${place}之约，${letter.rendezvous?.when || "明日"}会到。` }],
+  };
 }
 
 // 去信附的礼在信到之日交到收信人手上：并进同一份结果的 changes，并补一行落账。
