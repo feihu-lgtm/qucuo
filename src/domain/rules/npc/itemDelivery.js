@@ -28,6 +28,8 @@ export function carryEntryOf(item, npcName, now = 0) {
     dropped: undefined,
     // 每日摊货记号不带过去：否则把摊上买的东西送回摊主，次日刷货会把这件礼当过期货清掉。
     dailyShop: undefined,
+    // 收礼记号：轮换离场时凭它把礼寄存到 角色[名].收到的礼，人回来再还到身上（见 giftKeeping）。
+    gift: true,
     id: base.id || `gift_${npcName}_${base.name}_${now}`,
   };
 }
@@ -110,6 +112,34 @@ export function deliverItemChanges(state, npcName, entry) {
       },
     },
   };
+}
+
+// 轮换离场不丢礼：过路人、池客、冒险者换班时旧副本整个从 room.npcs 清掉，身上收的礼
+// 跟着没了。这里把离场者身上带 gift 记号的东西寄存到 pending[名]，再把在场者名下
+// 寄存的礼还到身上（按 id 去重，不会还出双份）。返回新的在场名单和剩余寄存账。
+const giftId = (e) => (e && typeof e === "object" ? e.id : null);
+export function keepGiftsAcrossRotation({ departing = [], present = [], ledger = {} }) {
+  const pending = {};
+  for (const [name, row] of Object.entries(ledger || {})) {
+    if (Array.isArray(row?.收到的礼) && row.收到的礼.length) pending[name] = [...row.收到的礼];
+  }
+  for (const npc of departing) {
+    const gifts = (npc?.carriedItems || []).filter((e) => e?.gift && !e.sold && !e.stolen && !e.dropped);
+    if (!npc?.name || !gifts.length) continue;
+    const have = new Set((pending[npc.name] || []).map(giftId));
+    pending[npc.name] = [...(pending[npc.name] || []), ...gifts.filter((e) => !have.has(giftId(e)))];
+  }
+  const restored = new Set();
+  const npcs = present.map((npc) => {
+    const owed = pending[npc?.name];
+    if (!owed?.length) return npc;
+    restored.add(npc.name);
+    const have = new Set((npc.carriedItems || []).map(giftId));
+    const back = owed.filter((e) => !have.has(giftId(e)));
+    return back.length ? { ...npc, carriedItems: [...(npc.carriedItems || []), ...back.map((e) => ({ ...e }))] } : npc;
+  });
+  for (const name of restored) delete pending[name];
+  return { npcs, pending, restored };
 }
 
 // 背包里按 id 优先、名字退化找到并摘掉这件东西。找不到返回 null。

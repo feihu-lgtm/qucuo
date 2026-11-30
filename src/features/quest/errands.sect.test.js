@@ -275,3 +275,32 @@ describe("唐支3 解药兜底（喝掉/毁掉可补）", () => {
     expect(advance(room(s2, [yuzhen]), id).questProgress[id].currentStageIndex).toBe(2);
   });
 });
+
+describe("唐支3 s3_book 分支收件人（deliverTo 随分支走）", () => {
+  const id = "tangmen_s3_qingchengjiuzhen";
+  const atBook = () => {
+    const flags = ["quest_tangs3_fetch", "quest_tangs3_cure", "quest_tangs3_traitor"];
+    const s = {
+      ...base({ 唐门: 50, 青城派: 10 }), flags,
+      inv: [{ name: "半册毒经", category: "misc", quality: "蓝" }],
+      questProgress: { tangmen_2_tuimoqingjiang: { status: "completed" }, [id]: { status: "active", currentStageIndex: 3 } },
+    };
+    return s;
+  };
+
+  it("选 a（交还唐老太）：唐老太在场才结，玉真子在场不算", () => {
+    const laotai = npcAt("蜀南唐堡", "唐老太");
+    const yuzhen = npcAt("雅江", "玉真子");
+    const hall = (st, npcs) => at(st, "竹影正堂", "蜀南唐堡", npcs);
+    expect(advance(hall(atBook(), [yuzhen]), id, "毒经交还唐老太").questProgress[id].status).not.toBe("completed");
+    expect(advance(hall(atBook(), [laotai]), id, "毒经交还唐老太").questProgress[id].status).toBe("completed");
+  });
+
+  it("选 b（交给玉真子）：玉真子在场才结，唐老太在场不算——分支收件人随选择走", () => {
+    const laotai = npcAt("蜀南唐堡", "唐老太");
+    const yuzhen = npcAt("雅江", "玉真子");
+    const yaopu = (st, npcs) => at(st, "药圃", "雅江", npcs);
+    expect(advance(yaopu(atBook(), [laotai]), id, "毒经交给玉真子").questProgress[id].status).not.toBe("completed");
+    expect(advance(yaopu(atBook(), [yuzhen]), id, "毒经交给玉真子").questProgress[id].status).toBe("completed");
+  });
+});

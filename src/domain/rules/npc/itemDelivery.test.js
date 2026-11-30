@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { carryEntryOf, deliverItemChanges, locateRecipient, takeFromInv } from "./itemDelivery.js";
+import { carryEntryOf, deliverItemChanges, keepGiftsAcrossRotation, locateRecipient, takeFromInv } from "./itemDelivery.js";
+import { companionNpcEntry, stationedNpcsFor } from "../companion/companion.js";
+import { residentNpcRule } from "./rules.js";
 import { giftNpc } from "../../../features/npc/exchange.js";
 
 const qingke = { id: "it_qk", name: "半袋青稞", category: "misc", quality: "白" };
@@ -58,5 +60,73 @@ describe("审查三修", () => {
     expect(changes.companionState(state.companionState).imported_铁伯.data.carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
     // 留守状态原样保留
     expect(changes.companionState(state.companionState).imported_铁伯.stationed).toEqual({ roomName: "客栈" });
+  });
+
+  it("同伴收的礼在「细看」里看得到：随行与留守两种入口都带上随身", () => {
+    const slot = { unlocked: true, stationed: { district: "雅江", roomId: "客栈", roomName: "客栈" }, data: { name: "铁伯", carriedItems: [] } };
+    const state = { room: { name: "雅江", npcs: [] }, companionState: { imported_铁伯: slot } };
+    const { changes } = deliverItemChanges(state, "铁伯", carryEntryOf(qingke, "铁伯"));
+    const next = changes.companionState(state.companionState);
+    const stationed = stationedNpcsFor(next, { district: "雅江", roomId: "客栈", roomName: "客栈" });
+    expect(stationed).toHaveLength(1);
+    expect(stationed[0].carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
+    expect(companionNpcEntry(next, "imported_铁伯", { party: true }).carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
+    // 没收过礼的同伴仍是空随身，不是 undefined
+    expect(companionNpcEntry(state.companionState, "imported_铁伯").carriedItems).toEqual([]);
+  });
+});
+
+describe("轮换离场不丢礼", () => {
+  const fakeImported = {
+    getImportedResidentNames: () => [],
+    getImportedRevision: () => 0,
+    listImportedForDistrict: () => [],
+    getImportedForDistrict: () => [],
+  };
+  const world = { 编队册: {}, 据点局势: {}, tension: {}, 势力战力: {}, 人物动态: {}, 事件录: [], 驻足锁: {}, 游走册: {}, 宿敌谱: {} };
+  const apply = (state, out) => ({
+    ...state,
+    room: out?.changes?.room ? out.changes.room(state.room) : state.room,
+    varTree: out?.changes?.varTree ? out.changes.varTree(state.varTree) : state.varTree,
+  });
+  const run = (state) => apply(state, residentNpcRule.run(state, { importedRegistry: fakeImported, roomMap: {}, companionState: {}, livingWorldRegistry: undefined }));
+  const base = (npcs, chars) => ({
+    room: { name: "黑风寨", npcs }, time: 240, questProgress: {}, flags: [],
+    char: { special: { 气运: 5 } },
+    varTree: { 世界: world, ...(chars ? { 角色: chars } : {}) },
+  });
+
+  it("过路人换班离场：身上收的礼寄存到账上，不随旧副本消失", () => {
+    const gift = carryEntryOf(qingke, "过路的货郎", 5);
+    const own = { id: "own_1", name: "破斗笠", slot: "bag" };
+    const passer = { id: "p1", name: "过路的货郎", randomPasser: 3, carriedItems: [own, gift] };
+    const after = run(base([passer]));
+    expect(after.room.npcs.some((n) => n.name === "过路的货郎")).toBe(false);
+    // 只寄存收的礼，他自己的东西不进账
+    expect(after.varTree.角色["过路的货郎"].收到的礼.map((i) => i.name)).toEqual(["半袋青稞"]);
+  });
+
+  it("人再出现时礼还到身上、账清掉；再跑一遍不会还出第二份", () => {
+    const gift = carryEntryOf(qingke, "巴桑", 5);
+    const first = run(base([], { 巴桑: { 好感: 3, 收到的礼: [gift] } }));
+    const basang = first.room.npcs.find((n) => n.name === "巴桑");
+    expect(basang.carriedItems.filter((i) => i.id === gift.id)).toHaveLength(1);
+    expect(first.varTree.角色.巴桑).toEqual({ 好感: 3 });
+    const second = run({ ...first, time: first.time + 24 });
+    expect(second.room.npcs.find((n) => n.name === "巴桑").carriedItems.filter((i) => i.id === gift.id)).toHaveLength(1);
+  });
+
+  it("送礼 → 离场 → 回来：礼还在，已被偷走或卖掉的不再还", () => {
+    const gift = carryEntryOf(qingke, "阿旺", 1);
+    const stolen = { ...carryEntryOf({ id: "it_x", name: "铜铃" }, "阿旺", 1), stolen: true };
+    const gone = keepGiftsAcrossRotation({ departing: [{ name: "阿旺", carriedItems: [gift, stolen] }], present: [], ledger: {} });
+    expect(gone.pending.阿旺.map((i) => i.name)).toEqual(["半袋青稞"]);
+    const back = keepGiftsAcrossRotation({ departing: [], present: [{ name: "阿旺", carriedItems: [{ id: "base", name: "腰刀" }] }], ledger: { 阿旺: { 收到的礼: gone.pending.阿旺 } } });
+    expect(back.npcs[0].carriedItems.map((i) => i.name)).toEqual(["腰刀", "半袋青稞"]);
+    expect(back.pending.阿旺).toBeUndefined();
+    // 同一拍里旧副本走、新副本到（冒险者换防）：礼直接过到新副本上
+    const swap = keepGiftsAcrossRotation({ departing: [{ name: "阿旺", carriedItems: [gift] }], present: [{ name: "阿旺", carriedItems: [] }], ledger: {} });
+    expect(swap.npcs[0].carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
+    expect(swap.pending).toEqual({});
   });
 });

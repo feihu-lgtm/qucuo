@@ -546,7 +546,8 @@ export function companionNpcEntry(companionState, key, extra = {}) {
     brief: d.brief || meta.label,
     levelCap: d.levelCap,
     ...(form ? { form, transformed: c?.transformed ?? true } : {}),
-    carriedItems: [],
+    // 收到的礼正本在 data.carriedItems（itemDelivery 落此处）；这里不能清空，否则「细看」看不到礼。
+    carriedItems: Array.isArray(d.carriedItems) ? d.carriedItems : [],
     ...(isMuted ? { cannotSpeak: true } : {}),
     ...extra,
   };
