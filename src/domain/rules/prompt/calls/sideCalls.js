@@ -21,11 +21,17 @@ export function figureIdentityLegend(text, state) {
     if (typeof name !== "string" || name.length < 2 || seen.has(name) || !text.includes(name)) continue;
     seen.add(name);
     const npc = FIGURE_LOOKUP.get(name);
+    // 查无实据（池子/名册外的合成龙套、雪豹等兽类同伴）不标注——身份不明时宁可
+    // 不提，绝不能把兽类错标成人物（Review 实证：雪豹被标「人物」后 prompt 反教
+    // 写信人不许把它当兽写）。
+    if (!npc) continue;
     const bits = [npc?.gender, npc?.title || npc?.brief].filter(Boolean).join("，");
-    rows.push(`${name}（人物${bits ? `，${bits}` : ""}）`);
+    rows.push(npc.beast
+      ? `${name}（兽类${bits ? `，${bits}` : ""}）`
+      : `${name}（人物${bits ? `，${bits}` : ""}）`);
   }
   if (!rows.length) return "";
-  return `信中提到的人物身份对照——他们都是活生生的人物，不是物件/鱼虫/牲口，提及时务必按人物写、用对人称：${rows.join("、")}`;
+  return `信中提到的角色身份对照——人物是活生生的人（不是物件/鱼虫/牲口，用对人称），兽类是兽（按兽写，不拟人）：${rows.join("、")}`;
 }
 
 export function registerSideCalls() {
@@ -44,7 +50,7 @@ export function registerSideCalls() {
       const scope = { ...state, npcName, bio, scenario: preset.scenario || "", promptRefOptions: { factLimit: 12 } };
       const facts = render("@事实摘要", scope);
       const factsBlock = facts ? "你也隐约知道的近来见闻（可自然带一两句，不要生硬罗列）：\n" + facts : "";
-      const legendBlock = figureIdentityLegend(`${facts || ""}`, state);
+      const legendBlock = figureIdentityLegend(`${facts || ""}\n${render("@通信.往来", scope) || ""}`, state);
       const gaveGift = channel === "postgift" && giftName;
       return render(`你是武侠世界「曲措乡」中的【@npcName】@bio
 你与主角的关系：好感度 @通信.好感度/100@通信.态度。好感越低越冷淡疏离，越高越亲近热络。
@@ -104,7 +110,7 @@ ${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼
       const scope = { ...state, npcName, bio: npcCtx.bio, scenario: preset.scenario || "", promptRefOptions: { factLimit: 12 } };
       const facts = render("@事实摘要", scope);
       const factsBlock = facts ? "你与主角的共同记忆与近来见闻（自然带一两句，不要生硬罗列）：\n" + facts : "";
-      const legendBlock = figureIdentityLegend(`${facts || ""}`, state);
+      const legendBlock = figureIdentityLegend(`${facts || ""}\n${render("@通信.往来", scope) || ""}\n${(ctx.letter?.hint?.events || []).join("；")}`, state);
       // WO-22B-P4a：契约信（pactMeta 非空）换「这封信是为一桩约定而写」块，
       // 替换原「心血来潮」段——违约后收到闲谈的叙事错位由这里消除。
       // 非契约信 pactView 为 null，走原心血来潮段一字不变。

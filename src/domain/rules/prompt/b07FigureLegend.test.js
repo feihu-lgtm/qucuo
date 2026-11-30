@@ -10,10 +10,17 @@ describe("B07 具名人物身份对照", () => {
     const legend = figureIdentityLegend("那日鱼丽在雅江与人动了手", state);
     expect(legend).toContain("鱼丽（人物");
     expect(legend).toContain("不是物件/鱼虫/牲口");
-    expect(legend).toContain("按人物写");
+    expect(legend).toContain("用对人称");
     // 文本没提到的张商人不入表
     expect(legend).not.toContain("张商人");
     if (yu?.gender) expect(legend).toContain(yu.gender);
+  });
+  it("兽类与查无实据者不标人物——雪豹/合成龙套不入表", () => {
+    const state = { varTree: { 世界: { 已认识人物: ["雪豹", "鱼丽"] } } };
+    // 雪豹不在池子名册 lookup 内（兽类同伴）——宁可不提也不错标人物
+    const legend = figureIdentityLegend("雪豹扑过去时鱼丽正在场", state);
+    expect(legend).not.toContain("雪豹（人物");
+    expect(legend).toContain("鱼丽（人物");
   });
   it("无具名人物或空文本零注入", () => {
     const state = { varTree: { 世界: { 已认识人物: ["鱼丽"] } } };
