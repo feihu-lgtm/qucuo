@@ -7,7 +7,7 @@ import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration } from "../../domain/rules/combat/duelBrief.js";
+import { buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
 import { backfillInBackground, insertWhenIdle, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { createTurnStaleCheck } from "./useUndo.js";
@@ -49,14 +49,14 @@ export async function openDuelAfterNarration({ addLog, setDuelPending, isStale }
 // 没配 API 或 AI 失败时用短语池拼句兜底；返回 "ai" / "phrase" / false。
 // factId 给了就让战报同一次调用顺带写事实摘要（替代单独一次「事实摘要」调用）；
 // 战报失败或被回滚作废时不写，事实保留注册时的结构化兜底摘要。
-export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId }, {
+export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId, lootFacts }, {
   ask = askStoryteller, canAsk = hasApiKey, setLog = gameActions.setLog, retryMs, isStale,
   saveSummary = (id, text) => gameActions.setVarTreeState((prev) => setFactSummary(prev, id, text)),
 } = {}) {
   const epoch = getGameEpoch();
   const stale = () => Boolean(isStale?.()) || isGameEpochStale(epoch);
   if (stale()) return false;
-  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId });
+  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId, lootFacts });
   const roundCount = Array.isArray(rounds) ? rounds.length : 0;
   let summary = "";
   const viaAi = await backfillInBackground(key, {
@@ -180,6 +180,11 @@ export function useDuel({
       const orderedLogs = hasDuelHeader
         ? [settleLogs[0], ...factLines, ...settleLogs.slice(1)]
         : [...factLines, ...settleLogs];
+      // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，
+      // 原位插其下并随 settleId 落进同一张结算卡（无 AI/兜底短语时无白描，卡照出）。
+      for (const entry of orderedLogs) {
+        if (entry?.lootSlot) { entry.fillKey = key; entry.fillSlot = DUEL_LOOT_SLOT; }
+      }
       applyResult(featureCtx(), { ...result, logs: [] });
       try {
         const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
@@ -192,6 +197,13 @@ export function useDuel({
       narrateDuelInBackground(key, result.reportRounds, {
         outcomeText: result.outcomeText,
         factId: result.factId,
+        lootFacts: (loot || result.grantedLoot?.length) ? {
+          items: [
+            ...(loot ? [loot.droppedItem, ...(loot.guaranteedLoot || [])].filter(Boolean).map((it) => ({ name: it.name, quality: it.quality })) : []),
+            ...(result.grantedLoot || []),
+          ],
+          money: loot?.droppedMoney || 0,
+        } : null,
         place: gameStore.getState().room?.name,
         aftermath: questBranch && outcome === "win"
           ? questBranch.aftermath || `这场打斗是「${questBranch.title}」的一环，写清这件事如何作结、主角如何回归。`
