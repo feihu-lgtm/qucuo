@@ -148,7 +148,7 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue;
       if (!groundHasItem(roomItems, c.item)) continue;
-      candidates.push({ quest, stage, item: c.item });
+      candidates.push({ quest, stage, item: c.item, entry: c });
     }
   }
   if (!candidates.length) return null;

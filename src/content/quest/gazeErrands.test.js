@@ -44,3 +44,68 @@ describe("嘎则线跑腿改制", () => {
     expect(q2.stages[1].completionFlag).toBe("quest_gaze2_s2");
   });
 });
+
+
+describe("行为级三态（复命闸真走）", () => {
+  it("空手不过/收件人不在场不过/齐了才过", async () => {
+    const { questAdvanceBlocker } = await import("../../domain/rules/quests/legworkGate.js");
+    const all = Object.values(quests.quest);
+    // 优先挑 deliver 段；没有则退到 collect 段验两态
+    let hit = null;
+    for (const q of all) {
+      for (const stage of q.stages || []) {
+        if (stage.deliver) { hit = { q, stage }; break; }
+      }
+      if (hit) break;
+    }
+    const mkState = (inv, npcs) => ({ inv, room: { name: "无内层测试据点", npcs }, innerRoomName: undefined, flags: [], varTree: {} });
+    if (hit) {
+      const { q, stage } = hit;
+      // 空手不过
+      expect(questAdvanceBlocker(mkState([], []), q, stage)).not.toBeNull();
+      // 收件人不在场不过（物在包也不行）
+      expect(questAdvanceBlocker(mkState([{ name: stage.deliver.item }], []), q, stage)).not.toBeNull();
+      // 齐了才过——collect 物也全部备齐
+      const inv = [{ name: stage.deliver.item }];
+      for (const c of Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []) {
+        if (c?.item) inv.push({ name: c.item });
+      }
+      const npcs = [{ name: stage.deliver.to }];
+      expect(questAdvanceBlocker(mkState(inv, npcs), q, stage)).toBeNull();
+    } else {
+      let hitC = null;
+      for (const q of all) {
+        for (const stage of q.stages || []) {
+          if (stage.collect && !stage.deliver) { hitC = { q, stage }; break; }
+        }
+        if (hitC) break;
+      }
+      expect(hitC, "本文件应有 collect 或 deliver 段").not.toBeNull();
+      const c = Array.isArray(hitC.stage.collect) ? hitC.stage.collect[0] : hitC.stage.collect;
+      expect(questAdvanceBlocker(mkState([], []), hitC.q, hitC.stage)).not.toBeNull();
+      expect(questAdvanceBlocker(mkState([{ name: c.item }], []), hitC.q, hitC.stage)).toBeNull();
+    }
+  });
+
+  it("采集物真落在 collect.at 据点地上（pendingGroundItems 真走）", async () => {
+    const { pendingGroundItems } = await import("../../domain/rules/quests/collect.js");
+    const { getCurrentStage } = await import("../../domain/rules/quests/questEngine.js");
+    const { questPlaceDistrict } = await import("../../domain/rules/quests/questPlace.js");
+    const all = Object.values(quests.quest);
+    for (const q of all) {
+      for (let idx = 0; idx < (q.stages || []).length; idx++) {
+        const stage = q.stages[idx];
+        const entries = Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : [];
+        for (const c of entries) {
+          if (!c?.item || !c?.at) continue;
+          const district = questPlaceDistrict(c.at);
+          const spawned = pendingGroundItems(district, {
+            questProgress: { [q.id]: { status: "active", currentStageIndex: idx, stageIndex: idx } },
+            quests: [q], getCurrentStage, inv: [], roomItems: [], flags: ["x"], varTree: {},
+          });
+          expect(spawned.some((it) => it.name === c.item), `${q.id}#${stage.id} 的「${c.item}」应撒在${district}`).toBe(true);
+        }
+      }
+    }
+  });
+});

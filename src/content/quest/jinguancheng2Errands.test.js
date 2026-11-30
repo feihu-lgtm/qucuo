@@ -60,4 +60,18 @@ it("证物护身：任务 deliver 证物不得当礼物吞掉，误失后回采�
     });
     expect(spawned.some((it) => it.name === "暗运精铁货单")).toBe(true);
   });
+
+it("deliver 段补撒证物后 judgeCollect 不崩、品质描述来自原 collect 条目（Review 崩溃回归）", async () => {
+    const { judgeCollect } = await import("../../features/map/encounter.js");
+    // 玩家在 zhi2 s3_report（deliver 段、stage.collect 为空），货单已补撒在天都镇地上
+    const questProgress = { jinguancheng_zhi2_tianduanxian: { status: "active", currentStageIndex: 2, stageIndex: 2 } };
+    const room = { name: "天都镇", items: [{ name: "暗运精铁货单", id: "collect_暗运精铁货单" }] };
+    const res = judgeCollect({
+      isTalk: false, cmd: "捡起暗运精铁货单", room, innerRoomName: undefined,
+      questProgress, inv: [],
+    });
+    expect(res).not.toBeNull();
+    expect(res.gained?.name).toBe("暗运精铁货单");
+    expect(res.gained?.quality).toBeTruthy(); // 来自原 collect 条目的 quality，不是 undefined 崩出来
+  });
 });
