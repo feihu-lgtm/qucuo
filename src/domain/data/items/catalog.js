@@ -291,10 +291,28 @@ export function backfillItemFromCatalog(item) {
 }
 
 // 供读档时整袋子过一遍（老存档恢复 + 手动读档两处入口都要调，见 MudRPG.jsx）。
-// 非物件（纯字符串道具）原样放过。
+// B08 修（I02 背包每一项都是带 id/name/category 的对象）：历史裸字符串条目
+// （如「半袋青稞」）不再原样放过——读档归一化为杂物对象，确定性 id 幂等
+// （同一字符串重放同 id，不会件件撞号也不会每次读档换新）。
+export function normalizeInventoryEntry(entry, index = 0) {
+  if (entry && typeof entry === "object") return backfillItemFromCatalog(entry);
+  if (typeof entry !== "string" || !entry.trim()) return entry;
+  const name = entry.trim();
+  // id 带槽位序号：同名裸串两件（两袋青稞）各有各的 id——同 id 会被按 id 删物的
+  // 通道（送礼/丢弃）一次删两件。归一化只在老档读入时跑一次，入档后即是物件
+  // 不再重归一，序号不会因后续增删漂移。
+  return {
+    id: `legacy_str_${index}_${name}`,
+    name,
+    category: "misc",
+    quality: "白",
+    equipped: false,
+    desc: "",
+  };
+}
 export function backfillInventoryFromCatalog(inv) {
   if (!Array.isArray(inv)) return inv;
-  return inv.map(i => (typeof i === "object" ? backfillItemFromCatalog(i) : i));
+  return inv.map((i, idx) => normalizeInventoryEntry(i, idx));
 }
 
 // ── 智能生成：具名优先，公式兜底 ──────────────────────────────────────────

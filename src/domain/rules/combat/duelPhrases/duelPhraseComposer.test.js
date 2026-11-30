@@ -210,7 +210,9 @@ describe("duel phrase pools and composition", () => {
     status.result.statusAppliedToB = "麻穴";
     status.result.statusSlotsAfterB = { 麻穴: { duration: 2 } };
     expect(formatDuelDisplayLine(status)).toContain("麻穴");
-    expect(formatDuelDisplayLine(status)).toContain("\"duration\":2");
+    // B05 修后口径：状态槽不再漏原始 JSON，格式化人话（槽键兜底名+余X回合）
+    expect(formatDuelDisplayLine(status)).not.toContain('"duration"');
+    expect(formatDuelDisplayLine(status)).toContain("余2回合");
 
     const heal = reportRound(2, "状态", "攻击");
     heal.result.hpRestoreA = 12;
