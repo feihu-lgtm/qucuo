@@ -33,19 +33,17 @@ export function matchRoadEventChoice(roll, cmd) {
     if (m) digitHit = ROAD_DIGIT_INDEX[m[1]] ?? null;
   }
   if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
-  // 否定护栏（Review finding：「我不交买路钱」不能当成交钱）：含否定词的手敲句
-  // 只认精确照抄（按钮原文直达），双向模糊包含一律不猜——宁可漏匹配也不颠倒志愿。
-  // 「非」只明收「并非/非我/非也」三个真否定词组——非常/非要/非得是加强肯定，
-  // 「是非」是名词，单字或前瞻判定全是打地鼠（Review 四轮实证）。「无」单字有误伤面（无所谓/无论
-  // 如何），但无力/无钱/无法是真否定，权衡保留。
-  const negated = /[不莫别勿休没无拒免]|并非|非我|非也/.test(text);
+  // 选项原文匹配（Review 五轮打地鼠后的定论）：只认——
+  //   ① 精确照抄（按钮原文直达，含「拒不交钱」这类自带否定词的拒绝项）；
+  //   ② 输入是选项原文的头部片段（敲了半截，长度≥2）。
+  // 不做「选项原文嵌在长句里」的猜测——自然语言的否定/转折无法靠词表判定
+  // （「我不交买路钱」「交买路钱非我所愿」「是非也太多了」轮番实证），嵌句猜测
+  // 必然在某些句式上颠倒玩家志愿。长句玩家有编号谱系与按钮两条确定性通道。
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
     if (!label) continue;
     if (text === label) return option.key;
-    if (negated) continue;
-    if (label.length >= 2 && text.includes(label)) return option.key;
-    if (text.length >= 2 && label.includes(text)) return option.key;
+    if (text.length >= 2 && label.startsWith(text)) return option.key;
   }
   return null;
 }

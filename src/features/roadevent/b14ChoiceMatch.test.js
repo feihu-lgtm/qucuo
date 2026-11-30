@@ -45,10 +45,16 @@ describe("B14 matchRoadEventChoice 编号写法穷举", () => {
     expect(failures).toEqual([]);
   });
 
-  it("选项原文命中：精确/双向包含", () => {
+  it("选项原文命中：精确照抄/敲半截（头部片段）", () => {
     expect(matchRoadEventChoice(roll, "下场一试")).toBe("main");
-    expect(matchRoadEventChoice(roll, "我要下场一试")).toBe("main");
+    expect(matchRoadEventChoice(roll, "下场一")).toBe("main");
     expect(matchRoadEventChoice(roll, "离开")).toBe("leave");
+  });
+
+  it("嵌饰长句不做猜测（Review 五轮定论）：选项嵌在长句一律不吞，宁漏不颠倒", () => {
+    // 肯定嵌句与否定嵌句无法机器区分——玩家有编号/照抄/按钮三条确定性通道
+    expect(matchRoadEventChoice(roll, "我要下场一试")).toBe(null);
+    expect(matchRoadEventChoice(roll, "我才不下场一试")).toBe(null);
   });
 
   it("不吞无关输入：长句里的孤立数字与无关话不命中", () => {
@@ -110,22 +116,26 @@ describe("Review 回归", () => {
   it("否定句精确照抄按钮原文仍认（拒绝类选项自身含否定词）", () => {
     expect(matchRoadEventChoice(tollRoll, "拒不交钱")).toBe("refuse");
   });
-  it("「非常/非要」是加强肯定不是否定：含非常二字照常匹配", () => {
-    expect(matchRoadEventChoice({ options: [{ key: "fight", label: "下场一试" }] }, "我非常想下场一试")).toBe("fight");
-    expect(matchRoadEventChoice({ options: [{ key: "pay", label: "交买路钱" }] }, "我非要交买路钱")).toBe("pay");
+  it("「非常/非要」嵌句同样不吞：肯定嵌句不做猜测与否定嵌句同口径", () => {
+    expect(matchRoadEventChoice({ options: [{ key: "fight", label: "下场一试" }] }, "我非常想下场一试")).toBe(null);
+    expect(matchRoadEventChoice({ options: [{ key: "pay", label: "交买路钱" }] }, "我非要交买路钱")).toBe(null);
   });
   it("「并非/非也」是真否定：我并非要交买路钱不吞成交", () => {
     expect(matchRoadEventChoice(tollRoll, "我并非要交买路钱")).toBeNull();
     expect(matchRoadEventChoice(tollRoll, "此钱非我愿交")).toBeNull();
   });
-  it("「是非」是名词不是否定：绕路句照常匹配", () => {
-    expect(matchRoadEventChoice({ options: [{ key: "detour", label: "掉头绕路" }] }, "这地方是非多，我还是掉头绕路吧")).toBe("detour");
+  it("「是非也太多了」类长句不误判也不强吞：编号与照抄原文直通", () => {
+    expect(matchRoadEventChoice({ options: [{ key: "detour", label: "掉头绕路" }] }, "这地方是非也太多了，我还是掉头绕路吧")).toBe(null);
+    expect(matchRoadEventChoice({ options: [{ key: "detour", label: "掉头绕路" }] }, "掉头绕路")).toBe("detour");
+    expect(matchRoadEventChoice({ options: [{ key: "detour", label: "掉头绕路" }] }, "一")).toBe("detour");
   });
   it("尾部否定「非我所愿」不吞成交", () => {
     expect(matchRoadEventChoice(tollRoll, "交买路钱非我所愿")).toBeNull();
   });
-  it("无否定的包含匹配不受影响", () => {
-    expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe("pay");
+  it("敲半截头部片段仍认（精确照抄之外的唯一宽限）", () => {
+    expect(matchRoadEventChoice(tollRoll, "交买路")).toBe("pay");
+    expect(matchRoadEventChoice(tollRoll, "拒不")).toBe("refuse");
+    expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe(null);
   });
   it("全角句号编号可认：１．/一．/1．", () => {
     expect(matchRoadEventChoice(tollRoll, "１．")).toBe("pay");
