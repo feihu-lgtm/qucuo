@@ -14,15 +14,16 @@
     padding: 22px 12px !important;
   }
 
+  /* 手机上起手武功改为单列（screens.css），卡片按内容高；七维也改单列 */
   .starter-skill-card-list > button {
-    padding: 6px !important;
-    min-height: 190px !important;
+    padding: 10px 12px !important;
+    min-height: 0 !important;
     overflow-wrap: anywhere;
   }
 
   .character-create-stat-grid > div {
-    gap: 3px !important;
-    padding: 4px !important;
+    gap: 8px !important;
+    padding: 6px 0 !important;
   }
 
   html,

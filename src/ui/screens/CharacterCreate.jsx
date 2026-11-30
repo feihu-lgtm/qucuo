@@ -1,8 +1,8 @@
-// 角色创建页：全新开局时，在开场信之前，让玩家填「少侠名讳」+ 选「性别」。
-// 藏式 UI，复用开始界面的雪山背景与暖金配色。名讳写入 char.name（替换原「陈狐飞」），
-// 性别写入 char.gender（后续注入每轮 user prompt）。
+// 角色创建页：全新开局时，在开场信之前，依次定名号、形貌、七维、起手武功。
+// 夜色精修：压暗的开场背景上居中一块栏色面板，顶上一排步骤，当前步下一条朱红短线；
+// 题下一句说书人的话用楷体。样式在 screens.css 的「夜色精修·首页与创角」段。
+// 名讳写入 char.name（替换原「陈狐飞」），性别写入 char.gender（后续注入每轮 user prompt）。
 import React, { useState } from "react";
-import { NIGHT_VARS } from "../../utils/theme.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
 import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial } from "../../domain/rules/character/starterBuild.js";
 import StatAllocator from "./StatAllocator.jsx";
@@ -16,14 +16,39 @@ import {
   portraitPresetUrl,
 } from "../../domain/rules/character/bodyPresets.js";
 
-const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
 const BASE = (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.BASE_URL) || "/";
 
 const GENDERS = [
   { value: "男", label: "男" },
   { value: "女", label: "女" },
-  { value: "其他", label: "其他（自填）" },
+  { value: "其他", label: "其他" },
 ];
+
+const STEPS = [
+  { id: "identity", label: "名号" },
+  { id: "appearance", label: "形貌" },
+  { id: "stats", label: "七维" },
+  { id: "skills", label: "武学" },
+];
+
+function StepBar({ step, onlyIdentity }) {
+  const items = onlyIdentity ? STEPS.slice(0, 1) : STEPS;
+  const at = items.findIndex((item) => item.id === step);
+  return (
+    <ol className="character-create-steps" aria-label="创角步骤">
+      {items.map((item, i) => (
+        <li
+          key={item.id}
+          className="character-create-step"
+          data-state={i < at ? "done" : i === at ? "current" : "todo"}
+          aria-current={i === at ? "step" : undefined}
+        >
+          {item.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function CharacterCreate({ onConfirm }) {
   // 待用主角卡：开始界面入册时若勾了「这张卡当我自己」，卡会存在这里等着。
@@ -113,91 +138,98 @@ export default function CharacterCreate({ onConfirm }) {
     ? Object.values(pending.bodyProfilePrivate || {}).filter(v => (v || "").trim()).length
     : 0;
 
-  return (
-    <div className="character-create-root" style={styles.container}>
-      <div style={styles.vignette} />
-      <div
-        className={`character-create-card${step === "appearance" ? " character-create-card--wide" : ""}`}
-        style={{ ...styles.card, ...(step === "appearance" ? styles.cardWide : null) }}
-      >
-        <div className="character-create-title" style={styles.title}>初入江湖</div>
-        <div className="character-create-sub" style={styles.sub}>—— 报上名号，方好行走曲措乡 ——</div>
+  const usingCard = useCard && !!pending;
+  const toggleUseCard = () => {
+    const next = !useCard;
+    setUseCard(next);
+    if (next && pending?.name) setName(pending.name);
+  };
 
-        {pending && (
-          <div style={styles.cardBox}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <span style={{ fontSize: "var(--fs-lg)" }}>🧾</span>
-              <span style={{ color: "var(--create-title)", fontSize: "var(--fs-md)", flex: 1 }}>
-                有一张入册待用的角色卡
-              </span>
-              <span
+  return (
+    <div className="character-create-root">
+      <div className="entry-backdrop" data-dim="deep" style={backdropStyle} />
+      <div className={`character-create-card${step === "appearance" ? " character-create-card--wide" : ""}`} data-step={step}>
+        <div className="character-create-title">初入江湖</div>
+        <div className="character-create-sub">报上名号，方好行走曲措乡。</div>
+        <StepBar step={step} onlyIdentity={usingCard} />
+
+        {pending && step === "identity" && (
+          <div className="character-create-cardbox">
+            <div className="character-create-cardbox-head">
+              <span className="entry-label">入册待用的角色卡</span>
+              <button
+                type="button"
+                className="entry-btn"
+                data-variant="text"
                 onClick={() => { clearPendingPlayerCard(); clearPendingStarterCompanion(); setPending(null); setUseCard(false); }}
                 title="弃用这张卡，从头自己填"
-                style={{ cursor: "pointer", fontSize: "var(--fs-xs)", color: "var(--muted)" }}
-              >弃用</span>
+              >
+                弃用
+              </button>
             </div>
-            <div style={{ fontSize: "var(--fs-sm)", color: "var(--text)", lineHeight: 1.8 }}>
-              {pending.name ? `名讳「${pending.name}」 · ` : ""}体貌公开 {pubFilled}/7 项 · 私密 {privFilled}/5 项
-              {pending.special ? ` · 七维已录` : ""}
+            <div className="character-create-cardbox-info">
+              {pending.name ? `名讳「${pending.name}」，` : ""}体貌公开 {pubFilled}/7 项，私密 {privFilled}/5 项
+              {pending.special ? "，七维已录" : ""}
             </div>
-            <div
-              onClick={() => {
-                const next = !useCard;
-                setUseCard(next);
-                if (next && pending.name) setName(pending.name);
-              }}
-              style={{
-                marginTop: 8, cursor: "pointer", fontSize: "var(--fs-sm)",
-                color: useCard ? theme.accent : "var(--muted)",
-              }}
-            >
-              {useCard ? "◉" : "○"} 用这张卡的设定开局
-            </div>
+            <button type="button" role="switch" aria-checked={useCard} className="entry-switch" onClick={toggleUseCard}>
+              <span className="entry-switch-track" aria-hidden="true" />
+              用这张卡的设定开局
+            </button>
           </div>
         )}
 
         {step === "identity" && (
           <>
-            <label style={styles.field}>
-              <span style={styles.fieldLabel}>少侠名讳</span>
+            <label className="character-create-field">
+              <span className="entry-label">少侠名讳</span>
               <input
+                className="character-create-input"
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value.slice(0, 12))}
                 onKeyDown={(e) => { if (e.key === "Enter") submitIdentity(); }}
-                placeholder="请输入你的名字（最多 12 字）"
-                style={styles.input}
+                placeholder="最多十二字"
               />
             </label>
 
-            <label style={styles.field}>
-              <span style={styles.fieldLabel}>性别</span>
-              <select value={gender} onChange={(e) => setGender(e.target.value)} style={styles.select}>
+            <div className="character-create-field">
+              <span className="entry-label" id="character-create-gender">性别</span>
+              <div className="character-create-seg" role="radiogroup" aria-labelledby="character-create-gender">
                 {GENDERS.map((g) => (
-                  <option key={g.value} value={g.value} style={{ background: "var(--create-dark)" }}>{g.label}</option>
+                  <button
+                    key={g.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={gender === g.value}
+                    onClick={() => setGender(g.value)}
+                  >
+                    {g.label}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+            </div>
 
             {gender === "其他" && (
-              <label style={styles.field}>
-                <span style={styles.fieldLabel}>自定义</span>
+              <label className="character-create-field">
+                <span className="entry-label">自称</span>
                 <input
+                  className="character-create-input"
                   value={customGender}
                   onChange={(e) => setCustomGender(e.target.value.slice(0, 8))}
-                  placeholder="填写你认同的称谓（可留空）"
-                  style={styles.input}
+                  placeholder="填写你认同的称谓，可留空"
                 />
               </label>
             )}
 
             <button
               type="button"
+              className="entry-btn"
+              data-variant="primary"
+              data-block=""
               onClick={submitIdentity}
               disabled={!canConfirm}
-              style={{ ...styles.confirm, opacity: canConfirm ? 1 : 0.4, cursor: canConfirm ? "pointer" : "not-allowed" }}
             >
-              {useCard && pending ? "踏入曲措乡 ▸" : "下一步：选立绘与体貌 ▸"}
+              {usingCard ? "踏入曲措乡" : "下一步：选立绘与体貌"}
             </button>
           </>
         )}
@@ -211,7 +243,6 @@ export default function CharacterCreate({ onConfirm }) {
             onBodyChange={handleBodyChange}
             onBack={() => setStep("identity")}
             onContinue={continueToStats}
-            theme={theme}
           />
         )}
 
@@ -221,8 +252,8 @@ export default function CharacterCreate({ onConfirm }) {
             remaining={remainingSpecialPoints(special)}
             onAdjust={(key, delta) => setSpecial((current) => adjustSpecial(current, key, delta))}
             onRandomize={() => setSpecial(randomizeSpecial())}
+            onBack={() => setStep("appearance")}
             onContinue={continueToSkills}
-            theme={theme}
           />
         )}
 
@@ -234,7 +265,6 @@ export default function CharacterCreate({ onConfirm }) {
             onSelect={setStarterSkillId}
             onReroll={rerollSkills}
             onConfirm={confirmBuild}
-            theme={theme}
           />
         )}
       </div>
@@ -242,71 +272,5 @@ export default function CharacterCreate({ onConfirm }) {
   );
 }
 
-const styles = {
-  // 整屏定位在 tokens.css 的 .character-create-root。
-  container: {
-    overflow: "hidden",
-    backgroundImage: `url('${BASE}start-bg.webp')`,
-    backgroundSize: "cover", backgroundPosition: "center",
-    display: "flex", alignItems: "center", justifyContent: "center",
-    fontFamily: "var(--font-body)",
-  },
-  vignette: {
-    position: "absolute", inset: 0, pointerEvents: "none",
-    background: "linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.6) 100%)",
-  },
-  card: {
-    position: "relative", zIndex: 1,
-    width: "min(420px, 88vw)",
-    background: "rgba(16,12,8,0.82)",
-    border: `1.5px solid ${theme.accent}`,
-    borderRadius: 0,
-    padding: "36px 40px",
-    boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
-    backdropFilter: "blur(3px)",
-  },
-  cardWide: {
-    width: "min(680px, 92vw)",
-    padding: "24px 28px",
-  },
-  title: {
-    color: "var(--create-title)", fontSize: "var(--fs-2xl)", fontWeight: "bold",
-    textAlign: "center", letterSpacing: "6px", marginBottom: 8,
-    textShadow: "0 2px 10px rgba(0,0,0,0.7)",
-  },
-  sub: {
-    color: theme.accent, fontSize: "var(--fs-sm)", textAlign: "center",
-    letterSpacing: "2px", opacity: 0.85, marginBottom: 30,
-  },
-  cardBox: {
-    marginBottom: 20, padding: "12px 14px", borderRadius: 0,
-    background: "rgba(212,168,83,.08)",
-    border: `1px solid color-mix(in srgb, ${theme.accent} 33.3%, transparent)`,
-  },
-  field: { display: "block", marginBottom: 20 },
-  fieldLabel: {
-    display: "block", color: "var(--ink-tan)", fontSize: "var(--fs-md)",
-    letterSpacing: "2px", marginBottom: 8,
-  },
-  input: {
-    width: "100%", boxSizing: "border-box",
-    background: "rgba(0,0,0,0.4)", border: `1px solid ${theme.border || "var(--gold-deep)"}`,
-    borderRadius: 0, padding: "10px 14px",
-    color: "var(--create-input-text)", fontSize: "var(--fs-lg)", outline: "none",
-    fontFamily: "inherit",
-  },
-  select: {
-    width: "100%", boxSizing: "border-box",
-    background: "rgba(0,0,0,0.4)", border: `1px solid ${theme.border || "var(--gold-deep)"}`,
-    borderRadius: 0, padding: "10px 14px",
-    color: "var(--create-input-text)", fontSize: "var(--fs-lg)", outline: "none",
-    fontFamily: "inherit", cursor: "pointer",
-  },
-  confirm: {
-    width: "100%", border: "none", marginTop: 14, textAlign: "center",
-    background: `linear-gradient(180deg, ${theme.accent}, var(--create-button-bottom))`,
-    color: "var(--create-dark)", fontSize: "var(--fs-lg)", fontWeight: "bold",
-    letterSpacing: "3px", padding: "13px 0", borderRadius: 0,
-    userSelect: "none", transition: "opacity 0.2s",
-  },
-};
+// 背景卷轴要读 BASE_URL，只这一处留在 JS 里；整屏定位在 tokens.css 的 .character-create-root。
+const backdropStyle = { backgroundImage: `url('${BASE}start-bg.webp')` };
