@@ -13,6 +13,32 @@ const makeState = (overrides = {}) => ({
 });
 
 describe("bank logic", () => {
+  it("active 任务要件拒当：无 changes、日志含拒当", () => {
+    // zhi2 active 在 s3_report（deliver 段）——「暗运精铁货单」是交付要件
+    const evidence = { id: "ev1", name: "暗运精铁货单", sellPrice: 100, equipped: false };
+    const state = makeState({
+      inv: [evidence],
+      questProgress: { jinguancheng_zhi2_tianduanxian: { status: "active", currentStageIndex: 2, stageIndex: 2 } },
+    });
+    const res = pledge(state, "ev1", 80);
+    expect(res.changes).toBeUndefined();
+    expect((res.logs || []).some((l) => l.text.includes("先紧着任务用") || l.text.includes("不收"))).toBe(true);
+  });
+
+  it("任务未激活/已过该段：同一物能当（changes 存在）", () => {
+    const evidence = { id: "ev1", name: "暗运精铁货单", sellPrice: 100, equipped: false };
+    // 无 active 进度——同一物放行
+    const res = pledge(makeState({ inv: [evidence], questProgress: {} }), "ev1", 80);
+    expect(res.changes).toBeTruthy();
+    expect(res.changes.pledgedItems).toHaveLength(1);
+    // 任务已完结（completed）——同样放行
+    const done = pledge(makeState({
+      inv: [evidence],
+      questProgress: { jinguancheng_zhi2_tianduanxian: { status: "completed", currentStageIndex: 2, stageIndex: 2 } },
+    }), "ev1", 80);
+    expect(done.changes).toBeTruthy();
+  });
+
   it("deposits money and records the current time", () => {
     expect(deposit(makeState(), 50)).toEqual({
       changes: { char: { money: 50 }, deposit: 50, depositedAt: 6 },

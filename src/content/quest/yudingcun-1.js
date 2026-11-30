@@ -7,7 +7,7 @@ export default { quest: {
   yudingcun_side1_yushan_chuhuan: {
     id: "yudingcun_side1_yushan_chuhuan",
     type: "QT_CHAIN",
-    title: "村支1·熊山除患",
+    title: "狂熊毁田",
     giver: "老猎户",
     requiresFactionRep: { 鱼定村: 0 },
     description: "老猎户桑登说近来熊山脚下有头狂躁的恶熊下山毁田伤人，怀疑是大草甸那边有人惊了山林。",
@@ -25,7 +25,9 @@ export default { quest: {
       },
       {
         id: "s2_report",
-        playerHint: "带着断箭和熊掌回猎户小屋向老猎户复命；熊皮分给寒户还是自留，你定。",
+        playerHint: "回熊山口割下狂熊的熊掌，带去猎户小屋向老猎户复命；熊皮分给寒户还是自留，你定。",
+        collect: { item: "狂熊的熊掌", at: "大草甸·熊山口", quality: "白", hint: "狂熊倒毙处割取，连同那支暗红羽尾的断箭" },
+        deliver: { item: "狂熊的熊掌", to: "老猎户" },
         description: "桑登捻着那支暗红羽尾的断箭沉吟：「血刀部的箭……大草甸那帮人越界了。」",
         completionFlag: ["quest_ydside1_share", "quest_ydside1_keep"],
         choices: [
@@ -45,14 +47,16 @@ export default { quest: {
   yudingcun_side2_shuangshui_ka: {
     id: "yudingcun_side2_shuangshui_ka",
     type: "QT_CHAIN",
-    title: "村支2·东桥厘金风声",
+    title: "东桥厘金风声",
     giver: "才旦",
     requiresFactionRep: { 鱼定村: 20 },
     description: "锦官城府衙派了两名书吏来东桥丈量商道、登记马队，村里盛传官府要设厘金卡收「过桥双税」。周铭章想凑一百两孝敬打发，才旦却托你查明这到底是柳青鸢的公令，还是下面人趁火打劫。",
     stages: [
       {
         id: "s1_inquire",
-        playerHint: "去茶摊套书吏的话，或找丐帮周小满核实川西逃民的实情。",
+        playerHint: "去广汉找丐帮周小满取他整理的《川西商税实录》，带回来交给才旦。",
+        collect: { item: "川西商税实录", at: "广汉·西厢鸽舍与察世房", quality: "绿", hint: "周小满在察世房整理的逃民实录，报才旦的名字他才肯给" },
+        deliver: { item: "川西商税实录", to: "才旦" },
         description: "书吏酒过三巡说漏了嘴：上头只叫丈量，没说设卡。周小满那边整理的《川西商税实录》也到了你手里。",
         completionFlag: "quest_ydside2_s1",
         onReach: { exp: 2 },
@@ -81,7 +85,7 @@ export default { quest: {
   yudingcun_side3_ye_song_chaomian: {
     id: "yudingcun_side3_ye_song_chaomian",
     type: "QT_CHAIN",
-    title: "村支3·雪夜一袋炒面",
+    title: "雪夜一袋炒面",
     giver: "鱼定大娘",
     requiresQuestCompleted: "village1_lubujianbuping",
     requiresFactionRep: { 鱼定村: 25 },
@@ -89,7 +93,9 @@ export default { quest: {
     stages: [
       {
         id: "s1_yuquan",
-        playerHint: "顶风踏雪，把第一袋炒面送到玉泉寨扎西父女手里。",
+        playerHint: "去村口取大娘连夜炒好的酥油盐巴炒面，顶风踏雪送到玉泉寨扎西父女手里。",
+        collect: { item: "酥油盐巴炒面", at: "鱼定村·村口", quality: "白", hint: "大娘在村口悄悄塞给你的两袋炒面之一" },
+        deliver: { item: "酥油盐巴炒面", to: "扎西" },
         description: "卓玛含泪说起大娘年年冬天都这么暗中接济牧民。",
         completionFlag: "quest_ydside3_s1",
         onReach: { exp: 2, favorability: { 扎西: 10, 卓玛: 10 } },

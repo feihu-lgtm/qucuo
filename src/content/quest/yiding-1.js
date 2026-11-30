@@ -3,7 +3,7 @@ export default { quest: {
 "village1_lubujianbuping": {
     id: "village1_lubujianbuping",
     type: "QT_TALK",
-    title: "村1·路见不平",
+    title: "路见不平",
     giver: "老猎户",
     requiresFactionRep: { 鱼定村: -19 },
     description: "熊山口不太平，土司府管家带人设卡查验货税，实为拦路抽水，过路牧民商贩敢怒不敢言。「外乡来的？正好，有件事老朽不便出面，你或许能帮上忙。」",
@@ -69,7 +69,7 @@ export default { quest: {
 "village2_jieshixiajiu": {
     id: "village2_jieshixiajiu",
     type: "QT_MYSTERY",
-    title: "村2·界石下的旧账",
+    title: "界石下的旧账",
     giver: "才旦",
     description: "才旦告诉你，村口界石下面埋着一样东西——她小时候亲眼看见前任村长（她阿爸）半夜把一包东西塞进界石底座，死前只留一句话：「界石若是倒了，鱼定村也就散了。」管家最近在界石附近转悠，才旦怀疑他在找那包东西。",
     requiresQuestCompleted: "village1_lubujianbuping",
@@ -117,7 +117,7 @@ export default { quest: {
 "village3_zanghan_hunshi": {
     id: "village3_zanghan_hunshi",
     type: "QT_TALK",
-    title: "村3·藏汉两姓的婚事",
+    title: "藏汉两姓的婚事",
     giver: "鱼定大娘",
     requiresFactionRep: { 鱼定村: 15 },
     description: "鱼定大娘的儿子小孙（汉）与张商人的女儿卓嘎（藏）私定终身，两边父亲都不同意。鱼定大娘逢人念叨：「熊曲、鹰曲、狼曲，三条水都流进一条曲水。水都不分家，人分什么家。」",
@@ -190,6 +190,7 @@ export default { quest: {
         description: "见证两个年轻人的等待期，每天傍晚可在界石附近看到小孙教卓嘎写汉字、卓嘎教小孙捻羊毛线，字歪线粗，都在笨拙地学对方的东西。驻足观看两天以上，小孙会朝玩家点头一笑。",
         playerHint: "两家松口了，这些天去界石附近看看两个年轻人。",
         completionFlag: "quest_village3_s2",
+        requireLocation: { district: "鱼定村", inner: "村口" },
         onReach: { exp: 1 },
       },
       {
@@ -213,7 +214,7 @@ export default { quest: {
 "village4_zahuoshangren_jinhuonan": {
     id: "village4_zahuoshangren_jinhuonan",
     type: "QT_DELIVERY",
-    title: "村4·杂货商人的进货难",
+    title: "杂货商人的进货难",
     giver: "杂货商人",
     requiresFactionRep: { 鱼定村: 15 },
     description: "锦官城货郎两个月没来送货，杂货商人自己去进货又被管家在熊山口设卡拦下，一担杂货抽三成。他给了一张进货清单，愿按货价四成付跑腿费。",
@@ -228,15 +229,18 @@ export default { quest: {
       {
         id: "s2_purchase",
         description: "锦官城按清单采买，门口遇李掌柜，认出玩家是替杂货商人（姓赵）跑腿的，透露管家不止收税，还拦住了常往鱼定村跑的货郎——「货郎不来了，老赵的摊子早晚要黄……土司本人未必不知道，只是装不知道。」",
-        playerHint: "按清单去锦官城采买，留意路上遇到的人透露的消息。",
+        playerHint: "按清单去锦官城天下商行采买，配齐一担货——留意路上遇到的人透露的消息。",
         completionFlag: "quest_village4_s2",
+        requireLocation: { district: "锦官城", inner: "天下商行" },
+        collect: { item: "赵记进货货担", at: "锦官城·天下商行", quality: "白", hint: "盐五包、针线十卷、蜡烛二十根、粗纸一刀、灯油两罐——李掌柜照清单配齐扎好的一担" },
         onReach: { exp: 2, favorability: { "李掌柜": 10 } },
       },
       {
         id: "s3_choice",
         description: "回程通过熊山口，管家手下宣布「凡是从锦官城贩运杂货进鱼定村，一律在土司府私铺登记，由私铺统一定价」——明摆着垄断。三选一：A.硬闯，打过去安全回村；B.绕路走大草甸，路远但安全，之后杂货商人进货固定绕道；C.谈判，凭村1交情或旧账册亮出底牌威胁，管家手下不敢定夺只能放行。",
-        playerHint: "回程在熊山口被管家卡货垄断——硬闯、绕路、还是谈判，你定。",
+        playerHint: "挑着货担回程过熊山口，管家手下就卡在那里——硬闯、绕路、还是谈判，你定。",
         completionFlag: ["quest_village4_s3_a", "quest_village4_s3_b", "quest_village4_s3_c"],
+        requireLocation: { district: "大草甸", inner: "熊山口" },
         choices: [
           { flag: "quest_village4_s3_a", label: "硬闯，打过去安全回村", resolve: "combat", combatNpc: { name: "管家手下", levelCap: 1, tag: "guanjia_shousi_v4", hostile: true } },
           { flag: "quest_village4_s3_b", label: "绕路走大草甸，虽远但安全", resolve: "none" },
@@ -273,7 +277,7 @@ export default { quest: {
 "village5_laolieshu_chuanren": {
     id: "village5_laolieshu_chuanren",
     type: "QT_LEARN_SKILL",
-    title: "村5·老猎户的传人",
+    title: "老猎户的传人",
     giver: "老猎户",
     description: "老猎户年老体衰，攒下一套看地形、认兽迹、下陷阱的本事，没有儿子，收过一个徒弟后来去了锦官城给都事当随从再没回村——「这套本事要传下去，传给谁不重要，传下去才重要。」",
     requiresQuestCompleted: ["village1_lubujianbuping", "yudingcun_side1_yushan_chuhuan"],
@@ -284,13 +288,16 @@ export default { quest: {
         description: "大草甸边缘实地教学，三步骤：识兽迹（观察足印/粪便/蹭痕判断动物和方向）、选位置（找兽道卡口）、下陷阱（套索+陷坑组合），玩家需独立完成一次完整陷阱设置。",
         playerHint: "跟老猎户去大草甸边缘，学识兽迹、选位置、下陷阱。",
         completionFlag: "quest_village5_s1",
+        requireLocation: { district: "大草甸", inner: "草甸边缘" },
         onReach: { exp: 2 },
       },
       {
         id: "s2_practice",
         description: "实践猎杀，运用新学的「设陷阱诱捕」，成功率由悟性+熟练度决定，成功可直接捕获跳过一场遭遇战斗。",
-        playerHint: "用刚学的设陷阱本事，实地捕一次猎物。",
+        playerHint: "用刚学的设陷阱本事，实地捕一次猎物——猎物到手才算数。",
         completionFlag: "quest_village5_s2",
+        requireLocation: { district: "大草甸", inner: "草甸边缘" },
+        collect: { item: "陷阱捕获的猎物", at: "大草甸·草甸边缘", quality: "白", hint: "套索陷坑组合里挣不动的一只肥硕雪兔——头一回独立下套的成果" },
         onReach: { exp: 2 },
       },
       {
@@ -313,7 +320,7 @@ export default { quest: {
 "village6_jieshichongli": {
     id: "village6_jieshichongli",
     type: "QT_CHAIN",
-    title: "村6·界石重立",
+    title: "界石重立",
     giver: "才旦",
     description: "才旦发现界石底座开始松动——可能是管家设卡时动了地基。她要重立界石，且要把村里帮过忙的人的名字刻上去：「界石是鱼定村的人立的，也该鱼定村的人重立。」",
     requiresQuestCompleted: ["village2_jieshixiajiu", "village3_zanghan_hunshi", "village4_zahuoshangren_jinhuonan", "village5_laolieshu_chuanren"],
@@ -331,6 +338,7 @@ export default { quest: {
         id: "s2_ceremony",
         description: "重立那天众人到场，老孙和张商人为石墩位置拌嘴（「歪了」／「歪了好看，留个盼头」）。才旦递给玩家凿子，请刻一排字，三选一，情感倾向非线性：「三水归乡」（才旦认可并加刻正面）、「不问来处」（老猎户第一个点头）、「站一站再走」（才旦笑说「这像我说的话，但这回是你说的」）。",
         playerHint: "重立那天众人到场，才旦请你在界石上刻字。",
+        requireLocation: { district: "鱼定村", inner: "村口" },
         completionFlag: ["quest_village6_s2_sanshui", "quest_village6_s2_buwen", "quest_village6_s2_zhanyizhan"],
         choices: [
           { flag: "quest_village6_s2_sanshui", label: "刻「三水归乡」", resolve: "none" },
