@@ -4,7 +4,7 @@ export default { quest: {
   sanxingpai_1_xujiejiuyue: {
     id: "sanxingpai_1_xujiejiuyue",
     type: "QT_TALK",
-    title: "星1·墟界旧约",
+    title: "墟界旧约",
     giver: "姜泠",
     giverId: "resident_jiangling",
     localOnly: true,
@@ -30,6 +30,8 @@ export default { quest: {
         playerHint: "处置拓碑贼头目：交给姜泠和丐帮一起审，或当场了结。",
         description: "头目被捆在界碑上，姜泠从雾里走出来，拿铜镜照了照他的脸。不远处的竹板声响了三下，丐帮的人也到了。",
         completionFlag: ["quest_sx1_trial", "quest_sx1_kill"],
+        // 会审须证在手：没从拓碑贼身上缴下夹带路条，两家共审无从问起。
+        requiresItems: ["香队夹带路条"],
         choices: [
           { flag: "quest_sx1_trial", label: "交给两家共审", resolve: "none",
             narration: "姜泠和周小满一人问一句，头目把天都镇黑市掮客的名号全吐了出来。周小满在册子上记了一笔，冲姜泠点了点头。" },
@@ -55,7 +57,7 @@ export default { quest: {
   sanxingpai_2_sanmianjianzhen: {
     id: "sanxingpai_2_sanmianjianzhen",
     type: "QT_TALK",
-    title: "星2·三面试剑",
+    title: "三面试剑",
     giver: "姜泠",
     giverId: "resident_jiangling",
     localOnly: true,
@@ -107,7 +109,7 @@ export default { quest: {
   sanxingpai_3_tongyinxuanji: {
     id: "sanxingpai_3_tongyinxuanji",
     type: "QT_TALK",
-    title: "星3·失窃的朱砂铜印",
+    title: "失窃的朱砂铜印",
     giver: "樊枯",
     giverId: "resident_fanku",
     localOnly: true,
@@ -121,6 +123,9 @@ export default { quest: {
         playerHint: "在赤炉窟听樊枯说铜印泥的去向。",
         description: "樊枯把空罐子往炉台上一墩：「拿走它的人，是从天都镇的香路出去的。你先去香行问。」",
         completionFlag: "quest_sx3_brief",
+        onReach: {
+          items: [{ name: "朱砂铜泥空罐", category: "misc", quality: "白", desc: "赤炉窟失窃的朱砂铜泥原罐，罐底残泥闪着铜星。" }],
+        },
       },
       {
         id: "incense",
@@ -129,6 +134,11 @@ export default { quest: {
         playerHint: "去天都镇香行内堂查那批「香料」的去处。",
         description: "香行账房翻出一页夹带货单，收货人写着锦官城都事府一位姓柳的书办。",
         completionFlag: "quest_sx3_incense",
+        // 查账须持罐对质：空罐不在手，香行账房不会认这笔夹带。
+        requiresItems: ["朱砂铜泥空罐"],
+        onReach: {
+          items: [{ name: "香行夹带货单", category: "misc", quality: "蓝", desc: "香行账房翻出的夹带货单，收货人写着锦官城都事府一位姓柳的书办。" }],
+        },
       },
       {
         id: "deed",
@@ -137,6 +147,8 @@ export default { quest: {
         playerHint: "在锦官城都事府弄到一张伪造地契：花钱买下，或趁夜去档房偷。",
         description: "柳青鸢的书案上压着一叠新契，每张都盖着鱼定土司府的私印，印泥带着铜星。",
         completionFlag: ["quest_sx3_buy", "quest_sx3_steal"],
+        // 上门须凭货单：没有香行夹带货单指名道姓，都事府的门都进不去。
+        requiresItems: ["香行夹带货单"],
         choices: [
           { flag: "quest_sx3_buy", label: "花一百两买一张", resolve: "none", requiresMoney: 100,
             narration: "柳青鸢掂了掂银子，抽出最底下一张递给你：「这张的地已经卖过三回了，你拿去垫桌脚吧。」" },
@@ -153,6 +165,8 @@ export default { quest: {
         playerHint: "把地契带回赤炉窟让樊枯验印，再决定把铁证交给谁：官府、丐帮，或留在古墟。",
         description: "樊枯从地窖深处翻出一面古铜镜，镜光一照，地契上的印泥亮成一片星点。「就是我的泥。」他把镜子塞给你，「证据是你的，交给谁你定。」",
         completionFlag: ["quest_sx3_official", "quest_sx3_gaibang", "quest_sx3_keep"],
+        // 验印须契在手：伪造地契没弄到手带回赤炉窟，樊枯的铜镜照什么？
+        requiresItems: ["伪造地契样本"],
         choices: [
           { flag: "quest_sx3_official", label: "交给锦官城官府", resolve: "none",
             narration: "你把地契和铜镜一同交到都事府堂上。主簿脸色变了几变，当场封了柳青鸢的书案。鱼定土司府的人第二天就到广汉来打听你的名字。" },
@@ -180,7 +194,7 @@ export default { quest: {
   sanxingpai_side_1_xuwaijiuyao: {
     id: "sanxingpai_side_1_xuwaijiuyao",
     type: "QT_TALK",
-    title: "星支1·界石边的药包",
+    title: "界石边的药包",
     giver: "姜泠",
     giverId: "resident_jiangling",
     localOnly: true,
@@ -199,6 +213,9 @@ export default { quest: {
           { flag: "quest_sxs1_rescue", label: "先救流民", resolve: "none",
             narration: "你脱下外衣裹住老牧民，背到河湾的淘沙架子下生了火。泼皮看你顾不上他们，揣着药包溜了一半，剩下的扔在地上。" },
         ],
+        onReach: {
+          items: [{ name: "被截的油纸药包", category: "misc", quality: "白", desc: "从泼皮手里夺回的接济药包，油纸角上还沾着界碑下的泥。" }],
+        },
       },
       {
         id: "credit",
@@ -206,6 +223,8 @@ export default { quest: {
         playerHint: "药包这事记在谁名下：明说是三星派送的，或默默托丐帮发下去。",
         description: "姜泠把剩下的药包重新包好：「往年都是悄悄放。你说，这回要不要让他们知道是谁送的？」",
         completionFlag: ["quest_sxs1_sanxing", "quest_sxs1_gaibang"],
+        // 发放须药在手：被截的药包没夺回来，记在谁名下都是空话。
+        requiresItems: ["被截的油纸药包"],
         choices: [
           { flag: "quest_sxs1_sanxing", label: "记在三星名下", resolve: "none",
             narration: "第二天河边传开了：鸭子河底下那伙戴面具的，原来一直在救人。镇上有人往界碑下放了一碗供饭。" },

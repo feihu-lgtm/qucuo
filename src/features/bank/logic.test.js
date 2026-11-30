@@ -25,18 +25,19 @@ describe("bank logic", () => {
     expect((res.logs || []).some((l) => l.text.includes("先紧着任务用") || l.text.includes("不收"))).toBe(true);
   });
 
-  it("任务未激活/已过该段：同一物能当（changes 存在）", () => {
+  it("任务完结后：同一物能当（changes 存在）；未接的 collect 要件拒当", () => {
     const evidence = { id: "ev1", name: "暗运精铁货单", sellPrice: 100, equipped: false };
-    // 无 active 进度——同一物放行
-    const res = pledge(makeState({ inv: [evidence], questProgress: {} }), "ev1", 80);
-    expect(res.changes).toBeTruthy();
-    expect(res.changes.pledgedItems).toHaveLength(1);
-    // 任务已完结（completed）——同样放行
+    // 任务已完结（completed）——放行（{} 是「未接」不是「完结」：
+    // 未接先采的 collect 要件当了地上再刷、反复质押是无限银，与卖闸同口径拒当）
     const done = pledge(makeState({
       inv: [evidence],
       questProgress: { jinguancheng_zhi2_tianduanxian: { status: "completed", currentStageIndex: 2, stageIndex: 2 } },
     }), "ev1", 80);
     expect(done.changes).toBeTruthy();
+    // 未接（无进度）但货单是第二段才采的——未接撒物只撒首段，此物未接时根本不存在、
+    // 无再刷循环，放行不当场误伤（首段 collect 要件的拒当见 questErrands 行为测试）
+    const unstarted = pledge(makeState({ inv: [evidence], questProgress: {} }), "ev1", 80);
+    expect(unstarted.changes).toBeTruthy();
   });
 
   it("deposits money and records the current time", () => {

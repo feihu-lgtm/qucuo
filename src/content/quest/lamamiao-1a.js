@@ -2,7 +2,7 @@ export default { quest: {
   lamamiao_1_xianghuoanying: {
     id: "lamamiao_1_xianghuoanying",
     type: "QT_TALK",
-    title: "寺1·香火暗影",
+    title: "香火暗影",
     giver: "洛桑",
     giverId: "resident_luosang",
     localOnly: true,
@@ -19,6 +19,13 @@ export default { quest: {
           { flag: "quest_lama1_fight", label: "拔刀截车", resolve: "combat", combatNpc: { name: "土司府押车差役", levelCap: 5 } },
           { flag: "quest_lama1_awe", label: "凭威望震慑", resolve: "none", narration: "你把密条往差役眼前一亮：「这字是谁的，你比我清楚。」差役脸色煞白，刀到底没敢拔出鞘。" },
         ],
+        // 截下车队起出证物——霉米样本与密条真进背包，下一程去大殿禀报须带在身上。
+        onReach: {
+          items: [
+            { name: "霉米样本", category: "misc", quality: "白", desc: "从土司府运粮车底层起出的受潮霉米，黑油味冲鼻。" },
+            { name: "陆福生密条", category: "misc", quality: "蓝", desc: "「趁冬至前烧掉甲字号旧册。」押车差役贴身藏的密条。" },
+          ],
+        },
       },
       {
         id: "report",
@@ -27,6 +34,8 @@ export default { quest: {
         playerHint: "携霉米样本与密条去大殿禀报住持。",
         description: "住持嘉措神色晦暗，让你莫把事情闹大，只淡淡打发差役下山。守塔首座罗布桑在殿柱后冷冷看着。",
         completionFlag: ["flag_lama_exposed_rice", "flag_lama_stealth_rice"],
+        // 禀报须实证在手：没在车队起出霉米与密条，大殿这一步不展开。
+        requiresItems: ["霉米样本", "陆福生密条"],
         choices: [
           { flag: "flag_lama_exposed_rice", label: "当众揭穿，交罗布桑处理", resolve: "none", narration: "罗布桑当场把霉米倾倒在山门外，退回土司府，狠狠折了陆福生的颜面。住持望着山门叹了口气。" },
           { flag: "flag_lama_stealth_rice", label: "听住持劝告，暗留密条", resolve: "none", narration: "你放差役体面下山，暗地把密条交给洛桑与次仁顺藤摸瓜。住持合十：「施主肯给老衲留这分体面。」" },
@@ -49,7 +58,7 @@ export default { quest: {
   lamamiao_2_canjuanjiuhui: {
     id: "lamamiao_2_canjuanjiuhui",
     type: "QT_TALK",
-    title: "寺2·残卷与旧灰",
+    title: "残卷与旧灰",
     giver: "次仁",
     giverId: "resident_ciren",
     localOnly: true,
@@ -86,6 +95,8 @@ export default { quest: {
         playerHint: "携残卷与夹注去西厢僧舍质问住持。",
         description: "夹注里赫然写着：「庚午冬月，雪崖双雄绝命，吾拾残剑半枚、玉佩一方，封于白塔之下，恐生灭门大祸，唯嘉措知其半。」住持手抖打翻了酥油灯，仍咬牙不肯吐露全貌：「若真想查，先去问问雪山派的人还愿不愿见血。」",
         completionFlag: ["flag_lama2_share_caidan", "flag_lama2_seal"],
+        // 质问须挟物而往：残页不在身上，住持那盏酥油灯不会打翻。
+        requiresItems: ["焦边功德录残页"],
         choices: [
           { flag: "flag_lama2_share_caidan", label: "抄本交予鱼定村才旦", resolve: "none", narration: "你把《功德田亩录》誊了一份，托人送下山交给才旦。地契的事，鱼定村也该知道。" },
           { flag: "flag_lama2_seal", label: "封存藏经阁，只查白塔旧案", resolve: "none", narration: "你把残卷封回藏经阁暗格，不打草惊蛇。次仁点头：「先查白塔。」" },
@@ -106,7 +117,7 @@ export default { quest: {
   lamamiao_3_xuenihongzhua: {
     id: "lamamiao_3_xuenihongzhua",
     type: "QT_TALK",
-    title: "寺3·雪泥鸿爪",
+    title: "雪泥鸿爪",
     giver: "罗布桑",
     giverId: "resident_luobusang",
     localOnly: true,
@@ -120,6 +131,9 @@ export default { quest: {
         playerHint: "在白塔塔基石柱前院见守塔首座罗布桑。",
         description: "罗布桑递给你一封乌金手信：「持此去雪山派，见何雨谢夫人。夹注里那枚玉佩若真是呼延大侠的，她认得。」",
         completionFlag: "quest_lama3_letter",
+        onReach: {
+          items: [{ name: "乌金手信", category: "misc", quality: "蓝", desc: "罗布桑的亲笔信，乌金纸封，请雪山派何雨谢亲启。" }],
+        },
       },
       {
         id: "xueshan",
@@ -128,6 +142,8 @@ export default { quest: {
         playerHint: "北上雪山派内堂，拿夹注请何雨谢核验玉佩。",
         description: "何雨谢闻言久久沉默，旧疾微发。良久，她确认玉佩确为亡夫贴身之物，取出一块能与地宫机关合榫的雪山冰纹玉扣。",
         completionFlag: ["flag_xueshan_lama_reconciled", "quest_lama3_blunt"],
+        // 北上须持信而往：乌金手信不在身上，雪山派内堂不会为你开门。
+        requiresItems: ["乌金手信"],
         choices: [
           { flag: "flag_xueshan_lama_reconciled", label: "替住持求情", resolve: "none", narration: "你告诉何雨谢：嘉措当年只是十六岁的少年，强巴经师封塔是为息祸。她闭目良久：「三十年了，雪山派也不想再见血。」" },
           { flag: "quest_lama3_blunt", label: "直言喇嘛庙有愧雪山派", resolve: "none", narration: "你直言喇嘛庙瞒了三十年。何雨谢冷然：「那就请住持亲自登雪山致歉。」" },
@@ -147,6 +163,8 @@ export default { quest: {
         playerHint: "带冰纹玉扣回喇嘛庙西厢僧舍，摆在住持案前。",
         description: "住持看着与自己缺了一颗的蜜蜡念珠并排放置的冰纹玉扣，三十年心防终于松动，交出另一半转经铜钥，准你入白塔地宫问心。",
         completionFlag: "quest_lama3_key",
+        // 回山复命须带信物：冰纹玉扣不在手里，住持不会交出另半枚铜钥。
+        requiresItems: ["雪山冰纹玉扣"],
         onReach: {
           money: 150,
           items: [{ name: "转经铜钥", fromCatalog: true }],
@@ -161,7 +179,7 @@ export default { quest: {
   lamamiao_4_digongwenxin: {
     id: "lamamiao_4_digongwenxin",
     type: "QT_TALK",
-    title: "寺4·地宫问心",
+    title: "地宫问心",
     giver: "喇嘛庙住持",
     giverId: "resident_lama_abbot",
     localOnly: true,
@@ -194,6 +212,8 @@ export default { quest: {
         playerHint: "打开地宫最深处的玄石龛。",
         description: "玄石龛里封着死斗遗落的断刃、玉佩，还有强巴经师临终刻在石壁上的血书：老土司与呼延大侠原是遭人挑拨误会而战，临终双双悔悟。龛底压着老土司的真地契原本。住持跪在师父舍利塔前痛哭失声，与罗布桑师兄弟相拥释怀。",
         completionFlag: "quest_lama4_truth",
+        // 开龛须钥：两半转经铜钥不在身上，玄石龛打不开。
+        requiresItems: ["转经铜钥"],
         onReach: {
           money: 200,
           items: [

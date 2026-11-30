@@ -13,7 +13,7 @@ export const sanxing = [
       id: "kf_rec_guixu", name: "归墟坐忘", type: SKILL_TYPE.MOVE, quality: "橙", price: 160,
       moveType: "状态",
       energyRestore: 12,
-      unlock: { faction: "三星派", rep: 15, quest: ["sanxingpai_2_sanmianjianzhen"], note: "三星派声誉 ≥ 15 且通过「星2·三面试剑」" },
+      unlock: { faction: "三星派", rep: 15, quest: ["sanxingpai_2_sanmianjianzhen"], note: "三星派声誉 ≥ 15 且通过「三面试剑」" },
       desc: "纵目者那一式的皮毛。闭眼，把自己当成一件被放回坑里的青铜器——三千年没人动过，也就三千年没耗过。睁眼时气是满的。",
     },
     {
@@ -44,7 +44,7 @@ export const sanxing = [
       id: "kf_sanxing_jinwupowang", name: "金乌破妄剑", type: SKILL_TYPE.MOVE, quality: "橙", price: 520,
       moveType: "攻击",
       forceCrit: { multiplier: 1.8 }, ignoreDefenseRatio: 0.45,
-      unlock: { faction: "三星派", rep: 80, member: true, guestRep: 100, quest: ["sanxingpai_4_sanshinianjiushi"], note: "通过「星4·三十年前的旧客」，且正式拜入三星派、声誉 ≥ 80（外客须声誉满 100）" },
+      unlock: { faction: "三星派", rep: 80, member: true, guestRep: 100, quest: ["sanxingpai_4_sanshinianjiushi"], note: "通过「三十年前的旧客」，且正式拜入三星派、声誉 ≥ 80（外客须声誉满 100）" },
       desc: "纵目者枯坐青铜神树之巅三十年所悟的镇派绝剑。一剑挥落如金乌破开鸭子河千重阴雾，专斩世间一切护体假势与虚妄心障——剑光过后，真假自明，强弱立判。",
     },
   ];

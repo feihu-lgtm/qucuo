@@ -80,8 +80,9 @@ it("deliver 证物在任务要件期内拒售——刷银/softlock 闭环断根�
     // zhi2 在 s3_report（deliver 段）：货单是交付要件，sale 闸拒售
     const progress = { jinguancheng_zhi2_tianduanxian: { status: "active", currentStageIndex: 2, stageIndex: 2 } };
     expect(questPropNeededByProgress(progress, "暗运精铁货单")).toBeTruthy();
-    // 任务完成（无 active 进度）后不再是要件——可卖，不贬值
-    expect(questPropNeededByProgress({}, "暗运精铁货单")).toBeNull();
+    // 任务完成（completed 进度）后不再是要件——可卖，不贬值；
+    // 注意 {} 是「未接」不是「完结」——未接的 collect 要件照样拒售（卖了地上再刷）
+    expect(questPropNeededByProgress({ jinguancheng_zhi2_tianduanxian: { status: "completed" } }, "暗运精铁货单")).toBeNull();
   });
 it("任务要件卖闸三态行为钉死：要件在库拒售、跨任务要件拒售、非要件放行", async () => {
     const { questPropNeededByProgress } = await import("../../domain/rules/quests/legworkGate.js");
@@ -102,8 +103,8 @@ it("任务要件卖闸三态行为钉死：要件在库拒售、跨任务要件�
     const cardProgress = { jinguancheng_guan1_xinren: { status: "active", currentStageIndex: 4, stageIndex: 4 } };
     expect(questPropNeededByProgress(cardProgress, "冒名者的拜帖")).toBeTruthy();
 
-    // ③ 守宫砂——任务完成后（无 active 进度）不再是要件：放行可卖，保值不被误伤
-    expect(questPropNeededByProgress({}, "守宫砂")).toBeNull();
+    // ③ 守宫砂——任务完成后（completed 进度）不再是要件：放行可卖，保值不被误伤
+    expect(questPropNeededByProgress({ lanjie_line: { status: "completed" } }, "守宫砂")).toBeNull();
     // 采品本身保值——零价hack已除，卖出路闸门取而代之
     const sand = pick("lanjie_line", 3, "守宫砂", "白塔");
     expect(sand).not.toBeNull();

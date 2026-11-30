@@ -2,7 +2,7 @@ export default { quest: {
 "huanxijiao_1_xiangzhongyi": {
     id: "huanxijiao_1_xiangzhongyi",
     type: "QT_TALK",
-    title: "欢喜教·任务一·香中异",
+    title: "香中异",
     giver: "李掌柜",
     requiresFactionRep: { 欢喜教: 0 },
     description: "天都镇弥漫奇异香气，闻之心神松弛，但有老商贩私下嘀咕——闻多了睡得死沉，醒来钱包在哪都记不清。张商人的老主顾在天都行脚楼住三天，退房时少了两锭银子想不起是花了还是被拿了。",
@@ -19,6 +19,10 @@ export default { quest: {
         description: "把夜里所见带回天都香行说给李掌柜听时，竹帘掀起，圣女罗琦端着一杯淡香清茶缓步现身，笑问你打算怎么把这事说出去。",
         playerHint: "回天都香行，决定是稳妥压下，还是当众戳穿敲一笔竹杠。",
         completionFlag: ["quest_huanxijiao1_quiet", "quest_huanxijiao1_extort"],
+        // 跑腿闭环：夜里蹲行脚楼扫取香行后院墙根的药渣为证（物真的落在行脚楼地上），
+        // 带回天都香行交李掌柜过目——证据不到手、人不到他跟前，点 ❢ 不推进。
+        collect: { item: "香行药渣", at: "天都镇·天都行脚楼", quality: "白", hint: "地字号房窗外、香行后院墙根下扫出的碾药余渣，子时香气最浓时墙根新扫出来一堆" },
+        deliver: { item: "香行药渣", to: "李掌柜", keep: true },
         choices: [
           { flag: "quest_huanxijiao1_quiet", label: "如实相告、稳妥压下", resolve: "none" },
           { flag: "quest_huanxijiao1_extort", label: "当众戳穿、借机敲竹杠", resolve: "none" },
@@ -37,7 +41,7 @@ export default { quest: {
 "huanxijiao_2_biwuzhaoxian": {
     id: "huanxijiao_2_biwuzhaoxian",
     type: "QT_TALK",
-    title: "欢喜教·任务二·比武招贤",
+    title: "比武招贤",
     giver: "罗琦",
     description: "对外说「以武会友，广结善缘」，实际借比武筛选可控制或不能留的人。场地在天都香行后院空地，每月初五举办。规则：连胜三场可跟「教主的女儿」罗琦切磋一场，胜了她欢喜堂大门就对你敞开——目前无人胜过。",
     requiresQuestCompleted: "huanxijiao_1_xiangzhongyi",
@@ -121,7 +125,7 @@ export default { quest: {
 "huanxijiao_dive_1_caimaixiangliao": {
     id: "huanxijiao_dive_1_caimaixiangliao",
     type: "QT_DELIVERY",
-    title: "欢喜教·深入了解一·采买香料",
+    title: "采买香料",
     giver: "罗琦",
     description: "罗琦因管家眼线盯得紧走不开，托玩家去锦官城天下商行采买安息香、曼陀罗花、迦南脂、冰片。特别说明她的香料走大草甸而非熊山口——「不要走别人给你留的路。」",
     requiresQuestCompleted: "huanxijiao_2_biwuzhaoxian",
@@ -132,6 +136,10 @@ export default { quest: {
         description: "天下商行备齐了大半，唯独缺一味调安魂香的紫背龙涎草——全天都镇只有东街百花楼的兰姐存着几捆，她不收欢喜教的银子，要么替她去大草甸采三株雪毒参以物易物，要么喝下她一杯微毒花茶再接她三招。天下商行掌柜核对清单，托带一句话给罗琦「去年的陈皮我找到了」；李掌柜提醒「都事跟管家不是一路人，但也不是她的朋友」；回程大草甸遭遇野狼，赶马人阿旺路过帮忙，透露罗琦给的脚钱比别家高——「命值多少钱，她就给多少钱。」",
         playerHint: "去锦官城天下商行按清单采买香料；缺的那味紫背龙涎草只有东街百花楼的兰姐有。",
         completionFlag: ["quest_huanxijiao_dive1_barter", "quest_huanxijiao_dive1_spar"],
+        // 跑腿闭环：去锦官城天下商行按清单把香料备齐打包（货真的在商行柜上），
+        // 紫背龙涎草那一段仍是分支抉择；末了整包回香行内堂交罗琦清点才算办妥。
+        collect: { item: "采买的香料", at: "锦官城·天下商行", quality: "绿", hint: "天下商行柜上按罗琦的清单打包好的安息香、曼陀罗花、迦南脂、冰片" },
+        deliver: { item: "采买的香料", to: "罗琦" },
         choices: [
           { flag: "quest_huanxijiao_dive1_barter", label: "替兰姐采三株雪毒参以物易物", resolve: "none" },
           { flag: "quest_huanxijiao_dive1_spar", label: "饮下兰姐的花茶，硬接她三招", resolve: "none" },
@@ -155,16 +163,24 @@ export default { quest: {
 "huanxijiao_dive_2_paomahuideyaoqing": {
     id: "huanxijiao_dive_2_paomahuideyaoqing",
     type: "QT_TALK",
-    title: "欢喜教·深入了解二·跑马会的邀请",
+    title: "跑马会的邀请",
     giver: "罗琦",
     description: "罗琦第一次主动要求陪同参加跑马会——「天都镇的人当我是卖香料的印度女人。土司府的人当我是来历不明的商人。喇嘛庙的人当我是异教徒。跑马会是他们的事，不是我的事……你想不想去？带上我。」",
     requiresQuestCompleted: "huanxijiao_dive_1_caimaixiangliao",
     stages: [
       {
-        id: "s1_festival",
-        description: "鱼定村界石前，罗琦注意到基座修补痕迹（若已完成村6会说「补得很好，是自己人的手艺」，否则说「这里好像有人动过」）；土司府门口偶遇梅朵，罗琦一句「土司府的马，不归管家管吧」让梅朵笑了；后山平台看台，罗琦精准数出到场人头画出势力版图，点破管家不来是因为不方便公开露面；归途夜话，罗琦说「今天是我来曲措乡之后最高兴的一天」。",
-        playerHint: "陪罗琦在鱼定村界石前走走,听她提跑马会的事。",
+        id: "s1_invite",
+        description: "罗琦在香行内堂少见地踌躇了一回，才开口说想去看跑马会——「天都镇的人当我是卖香料的印度女人。土司府的人当我是来历不明的商人。跑马会是他们的事，不是我的事……你想不想去？带上我。」她第一次主动要人陪。",
+        playerHint: "罗琦在香行内堂有话想说——去听她提跑马会的事。",
         completionFlag: "quest_huanxijiao_dive2_s1",
+        onReach: { exp: 1 },
+      },
+      {
+        id: "s2_festival",
+        description: "鱼定村界石前，罗琦注意到基座修补痕迹（若已完成村6会说「补得很好，是自己人的手艺」，否则说「这里好像有人动过」）；土司府门口偶遇梅朵，罗琦一句「土司府的马，不归管家管吧」让梅朵笑了；后山平台看台，罗琦精准数出到场人头画出势力版图，点破管家不来是因为不方便公开露面；归途夜话，罗琦说「今天是我来曲措乡之后最高兴的一天」。",
+        playerHint: "陪罗琦去鱼定村——界石前、土司府门口、后山平台看台，陪她走完这一场。",
+        completionFlag: "quest_huanxijiao_dive2_s2",
+        requireLocation: { district: "鱼定村" },
         isCgMoment: true,
         onReach: { exp: 3, favorability: { "罗琦": 25, "梅朵": 10 } },
       },
@@ -174,7 +190,7 @@ export default { quest: {
 "huanxijiao_dive_3_gongyangyishi": {
     id: "huanxijiao_dive_3_gongyangyishi",
     type: "QT_TALK",
-    title: "欢喜教·深入了解三·供养仪式",
+    title: "供养仪式",
     giver: "罗琦",
     description: "每月十五的供养仪式，罗琦邀玩家「只看不参与」——「你没欠我们的，看完之后还是没欠。」",
     requiresQuestCompleted: "huanxijiao_dive_1_caimaixiangliao",
@@ -185,6 +201,10 @@ export default { quest: {
         description: "三节仪式：念名（梵语念出去年死去的三个供养人名字，「去者已去，来者还来」）；供香（弟子撒的不是欢喜丹，是普通檀香粉，代表「自己今年做过的好事」，坏事写在纸背面年底一起烧）；摸顶（教主对每个弟子说一句话，唯独不给罗琦摸顶——「我是要替他管事的人，摸顶是给需要被庇护的人。他说我不需要庇护」，语气里有骄傲也有不易察觉的失落）。",
         playerHint: "参加欢喜教的供养仪式；仪式尾声有个交不出供奉的绸缎商发疯拔刀，制住他后决定怎么处置。",
         completionFlag: ["quest_huanxijiao_dive3_debt", "quest_huanxijiao_dive3_mercy"],
+        // 跑腿闭环：仪式前罗琦请你帮手备香——晒香天井的匾上烘着供养用的檀香粉，
+        // 取一份送到她手上，仪式才开得起来（只看不参与，但备香的活计她真交给了你）。
+        collect: { item: "供养檀香粉", at: "天都镇·晒香天井", quality: "白", hint: "晒香天井竹匾上烘着的细粉，供养仪式撒用的那份" },
+        deliver: { item: "供养檀香粉", to: "罗琦" },
         choices: [
           { flag: "quest_huanxijiao_dive3_debt", label: "依教规交老何扣押逼债", resolve: "none" },
           { flag: "quest_huanxijiao_dive3_mercy", label: "劝罗琦发减瘾方放他回家", resolve: "none" },
@@ -201,7 +221,7 @@ export default { quest: {
 "huanxijiao_dive_4_yaobobiandegushi": {
     id: "huanxijiao_dive_4_yaobobiandegushi",
     type: "QT_TALK",
-    title: "欢喜教·深入了解四·药钵边的故事",
+    title: "药钵边的故事",
     giver: "罗琦",
     description: "罗琦邀玩家认香料，实为讲述五味香料背后的私人记忆。",
     requiresQuestCompleted: "huanxijiao_2_biwuzhaoxian",
@@ -212,6 +232,10 @@ export default { quest: {
         description: "曼陀罗（缅甸换方子的往事，梵衍那用亡妻的镯子换药方，「不是舍不得，是不好意思说穷」）；安息香（大理波斯商人教她认字，后来再没来过，生死不明）；迦南脂（「供神的香跟控制人的药是同一种东西，区别只是用量」）；冰片（自己试出的止血方子，「每次配新方子，我都拿自己先试」）；陈皮（母亲留下的最后念想，嫁给梵衍那后再没回过村子，是回不去还是不想回，罗琦自己也不知道）。讲完后罗琦反问玩家的师承来历。",
         playerHint: "听罗琦讲那几味香料背后的往事。",
         completionFlag: "quest_huanxijiao_dive4_s1",
+        // 跑腿闭环：罗琦邀你认香料，先让你把天井里那钵粗药碾细——活计做完
+        // 把药粉交到她手上，她才打开话匣子讲那五味香料的往事。
+        collect: { item: "新碾的药粉", at: "天都镇·晒香天井", quality: "白", hint: "晒香天井石臼里碾细的安息香末，罗琦交代碾好的那份" },
+        deliver: { item: "新碾的药粉", to: "罗琦" },
         onReach: { exp: 2, money: 100, items: [{ name: "天竺净心香", fromCatalog: true }, { name: "天竺净心香", fromCatalog: true }], quietFactionRep: { 欢喜教: 12, 喇嘛庙: 8 }, favorability: { "罗琦": 20, "梵衍那": 10 } },
       },
     ],
@@ -220,7 +244,7 @@ export default { quest: {
 "huanxijiao_dive_5_dizidegusi": {
     id: "huanxijiao_dive_5_dizidegusi",
     type: "QT_TALK",
-    title: "欢喜教·深入了解五·弟子的过去",
+    title: "弟子的过去",
     giver: "罗琦",
     description: "帮忙碾药换一顿晚饭，三个老弟子在无聊的碾药时间里主动讲述各自的来历。",
     requiresQuestCompleted: "huanxijiao_3_guanjiadetanzi",
@@ -231,6 +255,10 @@ export default { quest: {
         description: "老何（大理摆渡人，梵衍那不懂大理话却让他觉得自己在「渡人」，从此追随他从大理走到曲措乡）；阿雅（缅甸集市偷窃被抓要砍手，梵衍那用亡妻镯子赎她，撒谎说她「跟我女儿差不多大」其实差三岁——「他说谎是为了让我好受，这辈子只有他替我编过谎话」）；桑杰（玉泉寨出身，曾被管家手下诬陷偷窃打成半死丢在熊山口，梵衍那路过背他回天都镇——「喇嘛庙的和尚在山上修行，我被打的时候谁都没下山」）。晚饭是青稞面饼配杂菜汤，三人像普通家人一样拌嘴，罗琦低声总结「这就是欢喜教，不是你想的那样」。",
         playerHint: "听罗琦讲欢喜教几个弟子的来历。",
         completionFlag: "quest_huanxijiao_dive5_s1",
+        // 跑腿闭环：帮忙碾药换一顿晚饭——天井石臼里把今日份的药材碾完，
+        // 交到罗琦手上，三个老弟子才在碾药的空当里讲起各自的来历。
+        collect: { item: "碾好的药材粉", at: "天都镇·晒香天井", quality: "白", hint: "晒香天井石臼里今日份的药材，碾细过筛装成小包" },
+        deliver: { item: "碾好的药材粉", to: "罗琦" },
         onReach: {
           exp: 2,
           money: 150,

@@ -1,7 +1,7 @@
 export default { quest: {  wuxianjiao_5_yingguandingtan: {
     id: "wuxianjiao_5_yingguandingtan",
     type: "QT_TALK",
-    title: "蛊5·银冠定坛",
+    title: "银冠定坛",
     giver: "龙汐月",
     giverId: "resident_longxiyue",
     localOnly: true,
@@ -66,7 +66,7 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
   wuxianjiao_side_1_shujinxiangnang: {
     id: "wuxianjiao_side_1_shujinxiangnang",
     type: "QT_TALK",
-    title: "蛊支1·蜀锦香囊",
+    title: "蜀锦香囊",
     giver: "龙汐月",
     giverId: "resident_longxiyue",
     localOnly: true,
@@ -95,7 +95,10 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
         playerHint: "携蜀锦上峨眉剑庐，面呈照微。",
         description: "照微展开烟雨青蜀锦，愣了半晌，转身从架上取下一只绣着银蛇的小香囊：「替我谢你们教主……剑庐与雾隐寨，井水不犯河水，这话我带到。」",
         completionFlag: "quest_wxs1_gift",
+        // 面呈须持锦：烟雨青蜀锦不在身上，剑庐门前无礼可递。
+        requiresItems: ["烟雨青蜀锦"],
         onReach: {
+          items: [{ name: "银蛇小香囊", category: "misc", quality: "绿", desc: "照微回赠的银蛇小香囊，托你谢过五仙教主。" }],
           flags: ["emei_wuxian_truce"],
           factionRep: { 峨眉派: 5 },
         },
@@ -107,6 +110,8 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
         playerHint: "回五仙灵坛交差。",
         description: "龙汐月接过银蛇香囊别在襟口，难得真心笑了一回：「剑庐松口，比十车锦缎值钱。」",
         completionFlag: "quest_wxs1_end",
+        // 交差须携回礼：银蛇香囊没带回，龙汐月不知道剑庐松了口。
+        requiresItems: ["银蛇小香囊"],
         onReach: {
           money: 120,
           items: [{ name: "烟雨银蛇香囊", fromCatalog: true }],
@@ -122,7 +127,7 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
   wuxianjiao_side_2_xueshanhanlu: {
     id: "wuxianjiao_side_2_xueshanhanlu",
     type: "QT_TALK",
-    title: "蛊支2·雪山寒露",
+    title: "雪山寒露",
     giver: "乌婆婆",
     giverId: "resident_wupopo",
     localOnly: true,
@@ -148,6 +153,8 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
         playerHint: "回百蛊药房，把雪莲干蕊交给乌婆婆。",
         description: "乌婆婆当场起灶煎药，火光映着她松弛下来的眉：「这个冬天，教主能睡个安稳觉了。」她顺手抄起一张方子拍进你手里——赤焰压寒方，你留着用。",
         completionFlag: "quest_wxs2_end",
+        // 交差须药在手：雪莲干蕊没带回药房，乌婆婆的灶起不了火。
+        requiresItems: ["雪莲干蕊"],
         onReach: {
           money: 60,
           items: [{ name: "赤焰压寒方", fromCatalog: true }, { name: "百草续命膏", fromCatalog: true }, { name: "百草续命膏", fromCatalog: true }],
@@ -163,7 +170,7 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
   wuxianjiao_side_3_shigujianghu: {
     id: "wuxianjiao_side_3_shigujianghu",
     type: "QT_TALK",
-    title: "蛊支3·蚀谷济湖",
+    title: "蚀谷济湖",
     giver: "阿萝",
     giverId: "resident_aluo",
     localOnly: true,
@@ -193,6 +200,8 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
         playerHint: "携药到玉泉寨寨门——施药救人，还是卖药挣钱？",
         description: "寨门口躺了一排中了瘴毒的牧人，家眷哭成一团。药篓在怀里沉甸甸的——分文不取施下去，还是开价卖给急得团团转的寨老？",
         completionFlag: ["quest_wxs3_give", "quest_wxs3_sell"],
+        // 施救须药在手：三味药引没采齐带到寨门，施药卖药都是空话。
+        requiresItems: ["碧背蟾涎", "紫叶七星草", "湿崖白蜈蜕"],
         choices: [
           { flag: "quest_wxs3_give", label: "分文不取·就地施药", resolve: "none", narration: "你把三味药引煎成大锅药汤挨家灌下去。寨老红着眼要磕头，被你拦住了。" },
           { flag: "quest_wxs3_sell", label: "开价卖药·各取所需", resolve: "none", narration: "寨老咬牙凑了一百五十两。药是救了人，寨里看你的眼神却冷了半截。" },
