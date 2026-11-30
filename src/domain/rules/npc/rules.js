@@ -50,14 +50,19 @@ const NPC_FIELDS = [
 ];
 
 export function buildRoomNpcWithCombat(poolNpc, { existingNpc, luck = 5, trade } = {}) {
-  if (existingNpc?.moveset && existingNpc?.carriedItems && existingNpc?.special && existingNpc?.combatStats) {
-    // B13 水合：slim 缓存副本（引用+本地差异）缺池子档案键——companionCandidate/schedule/
-    // brief/personality 等被 diff 剥掉的键必须以池子打底补回，本地差异键全覆盖保持优先。
+  // B13 水合：slim 缓存副本（引用+本地差异）缺池子档案键——**先以池子打底补回再判完备**。
+  // 关键：special 等键与池子相同会被 diff 剥掉，直接对 existingNpc 判四键会把战斗完备的
+  // slim 副本误判为不完备，触发重随 combatData——气血/招式/随身物痕迹全丢（Review 实证）。
+  let cached = existingNpc;
+  if (cached) {
     const base0 = toRoomNpc(poolNpc);
     for (const key of NPC_FIELDS) {
       if (poolNpc[key] !== undefined) base0[key] = poolNpc[key];
     }
-    return { ...base0, ...existingNpc };
+    cached = { ...base0, ...existingNpc };
+  }
+  if (cached?.moveset && cached?.carriedItems && cached?.special && cached?.combatStats) {
+    return { ...cached };
   }
   // B13 水合读取：slim 缓存副本（引用+本地差异，无档案/战斗字段）——
   // 池子重建打底后把 slim 里的差异键全覆盖回去，语义与原全量副本等价。

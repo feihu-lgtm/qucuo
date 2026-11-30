@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { slimNpcForCache, hydrateCachedNpc, normalizeRoomCache, poolSourceOf } from "./cacheRef.js";
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { getRngState, setRngState } from "../../../utils/rng.js";
+import { residentNpcRule } from "./rules.js";
 
 const pool0 = NPC_POOL[0];
 const oc0 = ADVENTURER_POOL_IP[0];
@@ -163,3 +165,47 @@ it("原版冒险者池入溯源：ADVENTURER_POOL 成员档案可 slim", async (
   expect(JSON.stringify(slim).length).toBeLessThan(JSON.stringify(full).length);
   expect(hydrateCachedNpc(slim).brief).toEqual(adv.brief);
 });
+
+
+const importedRegistry = {
+  getImportedForDistrict: () => [],
+  getImportedResidentNames: () => [],
+};
+const makeState = (name) => ({
+  char: { special: { 气运: 5 } },
+  companionState: {},
+  flags: [],
+  importedVer: 0,
+  questProgress: {},
+  room: { name, npcs: [] },
+  time: 6,
+});
+
+it("端到端重访：slim 缓存与全量缓存重建逐键一致（Review 回归——special 剥离不得触发战斗重随）", () => {
+  const diffs = [];
+  for (const district of ["鱼定村", "天都镇", "锦官城"]) {
+    const state = makeState(district);
+    const first = residentNpcRule.run(state, { importedRegistry });
+    if (!first) continue;
+    const npcs0 = first.changes.room(state.room).npcs;
+    const fullCache = { [district]: { items: [], npcs: npcs0 } };
+    const slimCache = { [district]: { items: [], npcs: npcs0.map((n) => slimNpcForCache(n)) } };
+    const rngSnap = getRngState();
+    setRngState(rngSnap);
+    const outFull = residentNpcRule.run(state, { importedRegistry, roomMap: fullCache });
+    setRngState(rngSnap);
+    const outSlim = residentNpcRule.run(state, { importedRegistry, roomMap: slimCache });
+    if (!outFull || !outSlim) { diffs.push(`${district}:null-output`); continue; }
+    const listFull = outFull.changes.room(state.room).npcs;
+    const listSlim = outSlim.changes.room(state.room).npcs;
+    for (const nf of listFull) {
+      const ns = listSlim.find((n) => n.name === nf.name);
+      if (!ns) { diffs.push(`${district}/${nf.name}:missing`); continue; }
+      for (const k of Object.keys(nf)) {
+        if (JSON.stringify(ns[k]) !== JSON.stringify(nf[k])) diffs.push(`${district}/${nf.name}.${k}`);
+      }
+    }
+  }
+  expect(diffs).toEqual([]);
+});
+
