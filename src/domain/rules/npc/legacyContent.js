@@ -119,7 +119,10 @@ function scrubArtifactFollowers(list) {
   if (!artifacts.length) return list;
   const names = new Set(artifacts.map((a) => a.name));
   const keys = new Set(artifacts.map((a) => a.key));
-  const next = list.filter((npc) => !npc || (!names.has(npc.name) && !keys.has(npc.id)));
+  // 玩家自己导入的人物卡（imported:true）哪怕与器物随从同名同 id 也不是污染——
+  // 那是玩家的资产，清掉等于读档毁卡。器物随从的污染投影走 companionNpcEntry，
+  // 永不带 imported 标记，两边不会混淆。
+  const next = list.filter((npc) => !npc || npc.imported === true || (!names.has(npc.name) && !keys.has(npc.id)));
   return next.length === list.length ? list : next;
 }
 

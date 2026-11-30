@@ -115,6 +115,21 @@ describe("B03 读档归一（已污染存档）", () => {
     expect(again.companionState).toEqual(migrated.companionState);
   });
 
+  it("玩家导入的同名人物卡不是污染：imported 标记在列即保留（读档不毁卡）", () => {
+    // 玩家卡与器物随从撞名撞 id（imported_双子星铃）——但玩家卡走 toPoolLike 入房，
+    // 带 imported:true；器物随从的污染投影走 companionNpcEntry，永不带此标记。
+    const snap = {
+      room: { name: "打箭炉", npcs: [
+        { name: "双子星铃", id: "imported_双子星铃", imported: true, carry: [{ name: "旧茶饼" }] },
+        { name: "双子星铃", id: "imported_双子星铃", special: { 根骨: 6 } }, // 污染副本无 imported 标记
+      ] },
+    };
+    const migrated = migrateLegacySnapshot(snap);
+    expect(migrated.room.npcs).toHaveLength(1);
+    expect(migrated.room.npcs[0].imported).toBe(true);
+    expect(migrated.room.npcs[0].carry).toEqual([{ name: "旧茶饼" }]); // 玩家卡的携物历史原样
+  });
+
   it("人形随从的旧档不受归一影响（兽/人槽位与房间副本原样）", () => {
     const snap = {
       companionState: {
