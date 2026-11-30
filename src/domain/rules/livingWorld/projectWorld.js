@@ -91,9 +91,18 @@ export function getWorldOverview(state, registry) {
 // 只返回 knownDistricts 已包含该据点的事件（新→旧）
 export function getKnownEventsForDistrict(state, district, limit = 10) {
   const events = worldOf(state).事件录 || [];
+  // 同文去重：同一对编队连日交手正文即使分化也可能撞文——同一屏绝不并排躺两行
+  // 一字不差的风声（玩家实测投诉），只留最新一条。
+  const seen = new Set();
   return events
     .filter((ev) => (ev.knownDistricts || []).includes(district))
     .sort((a, b) => (b.turn || 0) - (a.turn || 0))
+    .filter((ev) => {
+      const key = ev.text || ev.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, limit);
 }
 
