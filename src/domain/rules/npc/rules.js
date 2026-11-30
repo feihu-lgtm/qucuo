@@ -143,11 +143,17 @@ export const residentNpcRule = {
 
     const recruitedNames = recruitedNemesisNames(state.varTree);
     const notRecruited = (npc) => !recruitedNames.has(npc?.name);
-    const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).map(toRoomNpcWithCombat);
+    // 赴约在外不重建：人钉在约会地（rendezvous arrived/met），游走池/老家日更名单再注入一个
+    // 就是两地双身（Review 实证）。信号直接读约会单，与 rendezvous.js 同源不造平行机制。
+    const rdvAwayNames = new Set((state.varTree?.世界?.约会 || [])
+      .filter((r) => r.status === "arrived" || r.status === "met")
+      .map((r) => r.npcName));
+    const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).filter((npc) => !rdvAwayNames.has(npc.name)).map(toRoomNpcWithCombat);
     const residentNpcs = getResidentNpcs(room.name)
       .filter(notRecruited)
       .filter((npc) => !isResidentJoinedCompanion(npc, companionState))
       .filter((npc) => !isGoneResident(npc))
+      .filter((npc) => !rdvAwayNames.has(npc.name))
       .filter((npc) => currentNpcNames.has(npc.name) || !cachedNpcNames.has(npc.name))
       .map(toRoomNpcWithCombat);
     const activeEscortTargets = ESCORT_QUESTS

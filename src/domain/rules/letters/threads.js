@@ -25,6 +25,7 @@ export function threadOf(varTree, name) {
       gift: entry?.gift || null,
       giftItem: entry?.giftItem || null,
       giftPending: !!entry?.giftItem && entry.giftClaimed === false,
+      rendezvousId: entry?.rendezvousId || null,
     }))
     .sort((a, b) => a.turn - b.turn || a.index - b.index);
 }
