@@ -88,7 +88,51 @@ export function migrateLegacySnapshot(snap) {
   const migrated = migrateValue(snap);
   if (migrated.char && snap.char && snap.char.name != null) migrated.char.name = snap.char.name;
   if (Array.isArray(migrated.log)) migrated.log = scrubLogEntries(migrated.log);
-  return migrateOcContent(realignQuestStages(migrated));
+  return migrateOcContent(backfillQuestEvidence(realignQuestStages(migrated)));
+}
+
+// 跑腿化补证迁移（幂等）：新版给任务段加了 requiresItems/deliver 实物闸，
+// 证物由前段 onReach 发放——而旧存档里玩家早已走过发物那段，包里根本没有，
+// 复命段从此永远打不开（寺1 禀报须霉米样本+密条，旧档截完车却两手空空）。
+// 修法：扫每个进行中任务的当前段，其 requiresItems/deliver 所需的物若在背包缺失、
+// 且某个已完成段的 onReach（含 byFlag）恰好发放同名物，就把那份物补进背包。
+// 只补「发过」的物，不凭空造——collect 采集物地上可再采，不在此列。
+function stageGrantItems(stage) {
+  const out = [];
+  for (const entry of [].concat(stage?.onReach?.items || [])) if (entry?.name) out.push(entry);
+  for (const reward of Object.values(stage?.onReach?.byFlag || {})) {
+    for (const entry of [].concat(reward?.items || [])) if (entry?.name) out.push(entry);
+  }
+  return out;
+}
+
+function backfillQuestEvidence(snap) {
+  const questProgress = snap.questProgress;
+  if (!questProgress || typeof questProgress !== "object") return snap;
+  const inv = Array.isArray(snap.inv) ? snap.inv : [];
+  const invNames = new Set(inv.map((i) => (typeof i === "string" ? i : i?.name)).filter(Boolean));
+  const grants = [];
+  for (const [id, progress] of Object.entries(questProgress)) {
+    if (progress?.status !== "active") continue;
+    const quest = QUCUO_QUESTS.find((entry) => entry.id === id);
+    if (!quest?.stages?.length) continue;
+    const index = progress.currentStageIndex ?? 0;
+    const stage = quest.stages[index];
+    if (!stage) continue;
+    const needed = [...[].concat(stage.requiresItems || [])];
+    if (stage.deliver?.item) needed.push(stage.deliver.item);
+    if (!needed.length) continue;
+    const awarded = quest.stages.slice(0, index).flatMap(stageGrantItems);
+    for (const name of needed) {
+      if (invNames.has(name) || grants.some((g) => g.name === name)) continue;
+      const source = awarded.find((entry) => entry.name === name);
+      if (!source) continue;
+      grants.push({ ...source, id: `mig_${id}_${name}` });
+      invNames.add(name);
+    }
+  }
+  if (!grants.length) return snap;
+  return { ...snap, inv: [...inv, ...grants] };
 }
 
 // OC 内容迁移（幂等）：

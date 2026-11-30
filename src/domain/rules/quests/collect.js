@@ -65,14 +65,23 @@ export function firstFlag(stage) {
 //   遍历所有 active 任务的当前 stage，其 collect 里 at 命中本据点、
 //   且背包尚无、地上尚无 的那些条目 → 生成 room.items 元素。
 // 返回 [{ name, id }]。id 带任务/物名前缀，便于识别是系统注入的采集物。
+// 非 localOnly 任务尚未接下（无 progress）时，视同站在 stages[0]——
+// 首段 collect 的物必须先落在地上，玩家才拿得到、❢ 才推得动；
+// 否则「未接→不刷→采不到→接不了」死锁（采买香料首段买货曾如此）。
+// localOnly 不走 progress，永远无 collect 语义，排除。
+function stageForCollect(quest, prog, getCurrentStage) {
+  if (prog) return prog.status === "active" ? getCurrentStage(quest, prog) : null;
+  return quest.localOnly ? null : quest.stages?.[0] || null;
+}
+
 export function pendingGroundItems(roomName, ctx) {
   const { questProgress, quests, getCurrentStage, inv, roomItems } = ctx;
   const out = [];
   const seen = new Set(); // 同一据点多任务共用一件物，只注入一次
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    if (!prog || prog.status !== "active") continue;
-    const stage = getCurrentStage(quest, prog);
+    const stage = stageForCollect(quest, prog, getCurrentStage);
+    if (!stage) continue;
     for (const c of normalizeCollect(stage && stage.collect)) {
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue; // 已采过：不再刷新到地上
@@ -103,8 +112,8 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
   const candidates = []; // 本据点、地上真有、未采过的采集条目
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    if (!prog || prog.status !== "active") continue;
-    const stage = getCurrentStage(quest, prog);
+    const stage = stageForCollect(quest, prog, getCurrentStage);
+    if (!stage) continue;
     for (const c of normalizeCollect(stage && stage.collect)) {
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue;

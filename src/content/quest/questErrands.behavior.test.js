@@ -125,3 +125,60 @@ describe("玉泉寨商队账（非 localOnly）deliver 复命闸", () => {
     expect(result.changes).toEqual({});
   });
 });
+
+describe("首段 collect 不死锁（未接任务采集物也落地）", () => {
+  it("采买香料未接下——天下商行地上真有 parcel 可采", async () => {
+    const { pendingGroundItems } = await import("../../domain/rules/quests/collect.js");
+    const { getCurrentStage } = await import("../../domain/rules/quests/questEngine.js");
+    const spawned = pendingGroundItems("锦官城", {
+      questProgress: {}, quests: QUCUO_QUESTS, getCurrentStage, inv: [], roomItems: [],
+    });
+    expect(spawned.some((i) => i.name === "采买的香料")).toBe(true);
+  });
+
+  it("localOnly 任务无 progress 不刷 collect（无 collect 语义）", async () => {
+    const { pendingGroundItems } = await import("../../domain/rules/quests/collect.js");
+    const { getCurrentStage } = await import("../../domain/rules/quests/questEngine.js");
+    const localOnlyWithCollect = QUCUO_QUESTS.filter((entry) => entry.localOnly && entry.stages?.[0]?.collect);
+    expect(localOnlyWithCollect).toEqual([]);
+  });
+});
+
+describe("旧存档证据链迁移（backfillQuestEvidence）", () => {
+  it("旧档截完车没拿到证物——读档补发霉米样本与密条", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const snap = {
+      questProgress: { lamamiao_1_xianghuoanying: { status: "active", currentStageIndex: 1 } },
+      inv: [],
+      flags: [],
+    };
+    const out = migrateLegacySnapshot(snap);
+    const names = out.inv.map((i) => i.name);
+    expect(names).toContain("霉米样本");
+    expect(names).toContain("陆福生密条");
+    // 幂等：再迁一次不重复
+    const twice = migrateLegacySnapshot(out);
+    expect(twice.inv.filter((i) => i.name === "霉米样本")).toHaveLength(1);
+  });
+
+  it("证物已在背包——不重复补", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const snap = {
+      questProgress: { lamamiao_1_xianghuoanying: { status: "active", currentStageIndex: 1 } },
+      inv: [{ name: "霉米样本" }, { name: "陆福生密条" }],
+      flags: [],
+    };
+    const out = migrateLegacySnapshot(snap);
+    expect(out.inv).toHaveLength(2);
+  });
+});
+
+describe("太阳神鸟私卖锁主线", () => {
+  it("卖出神鸟后星4 不再开门", async () => {
+    const { isQuestGateOpen } = await import("../../domain/rules/quests/questEngine.js");
+    const quest = q("sanxingpai_4_sanshinianjiushi");
+    expect(quest.blockedByFlags).toContain("sanxing_shenniao_sold");
+    const progress = { sanxingpai_3_tongyinxuanji: { status: "completed" } };
+    expect(isQuestGateOpen(quest, progress, ["sanxing_shenniao_sold"], null)).toBe(false);
+  });
+});

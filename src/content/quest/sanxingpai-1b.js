@@ -114,6 +114,8 @@ export default { quest: {
   sanxingpai_4_sanshinianjiushi: {
     id: "sanxingpai_4_sanshinianjiushi",
     type: "QT_TALK",
+    // 私卖太阳神鸟者三星派从此不认——主线整线关闭，不留「井能下、试剑开不了」的半开软锁。
+    blockedByFlags: ["sanxing_shenniao_sold"],
     title: "三十年前的旧客",
     giver: "纵目者",
     giverId: "resident_zongmuzhe",
