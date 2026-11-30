@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LettersBoard, ThreadPane } from "./LettersView.jsx";
+import { LettersBoard, ThreadPane, whenSent } from "./LettersView.jsx";
 import GiftPicker from "../../components/GiftPicker.jsx";
 import { buildContacts, threadOf } from "../../../domain/rules/letters/threads.js";
 
@@ -48,5 +48,18 @@ describe("中栏书信", () => {
     expect(html.match(/class="item-thumb /g)).toHaveLength(2);
     expect(html).toContain("data-quality=\"白\"");
     expect(html).toContain("半袋青稞");
+  });
+});
+
+describe("寄出后清写信栏", () => {
+  it("调度层返回 Promise 也认：寄出才清，没寄出不清", async () => {
+    let cleared = 0;
+    const clear = () => { cleared += 1; };
+    expect(await whenSent(Promise.resolve({ sent: true }), clear)).toBe(true);
+    expect(await whenSent({ sent: true }, clear)).toBe(true);
+    expect(cleared).toBe(2);
+    expect(await whenSent(Promise.resolve({ logs: [] }), clear)).toBe(false);
+    expect(await whenSent(undefined, clear)).toBe(false);
+    expect(cleared).toBe(2);
   });
 });

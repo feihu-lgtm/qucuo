@@ -332,3 +332,23 @@ describe("任务证物不能随信寄走", () => {
     expect(sendPigeonLetter(base({}), "柳青鸢", "见字如面", { channel: "postgift", gift: prop }).changes.inv).toBeTypeOf("function");
   });
 });
+
+describe("来信捎礼是能用的真东西", () => {
+  it("掷到兵器护甲时是实例化后的物件：与 makeNamedItem 同攻防，不是物件志空壳", async () => {
+    const { rollInboundGift } = await import("./inbound.js");
+    const { makeNamedItem } = await import("../../domain/data/items/catalog.js");
+    const state = { time: 5, varTree: { 角色: { 鱼丽: { 好感度: 95 } } } };
+    let seen = 0;
+    for (let pickAt = 0; pickAt < 1; pickAt += 0.01) {
+      const rolls = [0, 0, pickAt];
+      const gift = rollInboundGift(state, "鱼丽", () => rolls.shift() ?? 0);
+      if (!gift || !["weapon", "armor"].includes(gift.category)) continue;
+      const real = makeNamedItem(gift.name);
+      seen += 1;
+      expect(gift.atk ?? 0).toBe(real.atk ?? 0);
+      expect(gift.def ?? 0).toBe(real.def ?? 0);
+      expect((gift.atk ?? 0) + (gift.def ?? 0)).toBeGreaterThan(0);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

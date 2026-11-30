@@ -42,3 +42,21 @@ describe("物件交付：送出去的东西真的到对方手上", () => {
     expect(result.logs.map((l) => l.text)).toContain("  「半袋青稞」已交到鱼丽手上。");
   });
 });
+
+describe("审查三修", () => {
+  it("每日摊货记号不随礼带过去——送回摊主的东西次日不被当过期货清掉", () => {
+    const entry = carryEntryOf({ id: "d1", name: "糖葫芦", category: "food", dailyShop: "2026-12-01" }, "摊主");
+    expect(entry.dailyShop).toBeUndefined();
+  });
+
+  it("留守的同伴也收得到礼：写进他的同伴槽随身，不落到账上", () => {
+    const slot = { unlocked: true, stationed: { roomName: "客栈" }, data: { name: "铁伯", carriedItems: [] } };
+    const state = { room: { name: "雅江", npcs: [] }, companionState: { imported_铁伯: slot } };
+    const where = locateRecipient(state, "铁伯");
+    expect(where).toEqual({ kind: "companion", key: "imported_铁伯" });
+    const { changes } = deliverItemChanges(state, "铁伯", carryEntryOf(qingke, "铁伯"));
+    expect(changes.companionState(state.companionState).imported_铁伯.data.carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
+    // 留守状态原样保留
+    expect(changes.companionState(state.companionState).imported_铁伯.stationed).toEqual({ roomName: "客栈" });
+  });
+});
