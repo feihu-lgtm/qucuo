@@ -233,8 +233,13 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // B07 具名人物身份对照：往事召回/远景/重逢/信息域/契约宿敌/局势/备料这些块都会点名
   // NPC——裸名进正文，模型会把「鱼丽」当一条鱼（量词穿帮实证）。提到的具名人物逐一
   // 标注身份（人物/兽类、性别、称号），无人名零注入不污染形状。
+  // 扫描范围必须与该分支实际注入的文本一致——settle 回合不注远景/召回/信息域等块，
+  // 拿它们扫出来的对照全是不在提示词里的人，纯噪音（Review 实证）。
+  const legendScan = d.isSettle
+    ? [d.snowLeopardContext || "", d.settleNpc ? reunionPart : "", ledgerSuffix, angrySettleNote].join("\n")
+    : [distantBlock, recallPart, reunionPart, infoDomainPart, pactNemesisPart, livingPart, prepPart].join("\n");
   const legendBlock = figureIdentityLegend(
-    [distantBlock, recallPart, reunionPart, infoDomainPart, pactNemesisPart, livingPart, prepPart].join("\n"),
+    legendScan,
     { varTree: d.varTree, companionState: d.companionState },
   );
   const legendPart = legendBlock ? `\n\n${legendBlock}` : "";
