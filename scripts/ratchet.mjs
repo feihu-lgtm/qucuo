@@ -401,8 +401,8 @@ export const KNOWN_MUD_RPG_HOOK_ARGS_CAP = 214;
 // 任务改制全局守卫（用户铁律「每个修过的 bug 都变成测试」的总闸）：
 //   标题不得带内部编号（官1·/花支2·/山3.5· 这类）、不得有连续两段无跑腿的点击即过段。
 // 四路内容改制并行期间先冻结现状，只降不升；全部合并后须降到 0。
-export const KNOWN_QUEST_TITLE_PREFIX_DEBT = 85;
-export const KNOWN_QUEST_NAKED_PAIR_DEBT = 24;
+export const KNOWN_QUEST_TITLE_PREFIX_DEBT = 26;
+export const KNOWN_QUEST_NAKED_PAIR_DEBT = 21;
 
 export const KNOWN_EXTERNAL_INFRA_CAP = {
   app: 16,
