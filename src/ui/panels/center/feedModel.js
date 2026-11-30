@@ -26,9 +26,17 @@ export function ledgerText(entry) {
 }
 
 // 把一个回合的回复切成渲染单元：连续的账目行合成一个 ledger 单元，其余逐条。
+// B17：连续同 settleId 的行合成一个 settle 单元（一场结算一张卡），
+// 落组优先于账行合并——卡内各行自带账式排版。
 export function groupReplies(replies) {
   const units = [];
   for (const entry of replies || []) {
+    if (entry?.settleId) {
+      const last = units[units.length - 1];
+      if (last?.kind === "settle" && last.settleId === entry.settleId) last.entries.push(entry);
+      else units.push({ kind: "settle", settleId: entry.settleId, entries: [entry] });
+      continue;
+    }
     if (isLedgerEntry(entry)) {
       const last = units[units.length - 1];
       if (last?.kind === "ledger") last.entries.push(entry);
