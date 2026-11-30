@@ -1,7 +1,7 @@
 export default { quest: {"huanxijiao_3_guanjiadetanzi": {
     id: "huanxijiao_3_guanjiadetanzi",
     type: "QT_MYSTERY",
-    title: "欢喜教·任务三·管家的探子",
+    title: "管家的探子",
     giver: "罗琦",
     description: "完成任务二后，若五个「深入了解」支线全部完成，罗琦的措辞会从「我找你不是白找，你去跟兰姐谈」变为「以前这种事我不会交给外面的人。你是第一个」——她委托调查管家手下动向。",
     requiresQuestCompleted: "huanxijiao_2_biwuzhaoxian",
@@ -13,7 +13,12 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
         description: "名录上有锦官城差役（供养人之一，「靠不住」但未撕破脸）和两个管家眼线——一个借「收山货」名义打探进货路线（每月初十必去玉泉寨收牦牛皮），另一个混在百花楼常客里试图从兰姐处套话。翻眼线住处得管家亲笔密信——「若查得私藏兵器或结社名册，速禀，不必报土司」，意味着他要私自掌握欢喜教把柄留作私用。",
         playerHint: "名录里混着管家的眼线，查出是谁。",
         completionFlag: "quest_huanxijiao3_s1",
-        onReach: { exp: 2, items: [{ name: "管家密信", category: "misc", quality: "蓝", desc: "「若查得私藏兵器或结社名册，速禀，不必报土司」——管家私自留证据的野心。" }] },
+        // 跑腿闭环：盯上借「收山货」名义打探的眼线，翻他在行脚楼落脚处的行李夹层
+        // 取出管家亲笔密信（物真落在行脚楼地上），带回香行内堂交罗琦过目——
+        // 信她看完还你（后头亮信逼退马差役要用），不到她跟前不推进。
+        collect: { item: "管家密信", at: "天都镇·天都行脚楼", quality: "蓝", hint: "收山货眼线落脚的地字号房行李夹层，信封上是管家的私印" },
+        deliver: { item: "管家密信", to: "罗琦", keep: true },
+        onReach: { exp: 2 },
       },
       {
         id: "s2_lanjie",
@@ -21,6 +26,8 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
         playerHint: "另一条线索在兰姐手上——她要你先跑趟大草甸取燕羊胎。",
         completionFlag: "quest_huanxijiao3_s2",
         collect: { item: "燕羊胎", at: "大草甸·草甸深处", quality: "绿", hint: "与兰姐线同一辅料，若已采过则此步自动跳过" },
+        // 燕羊胎本就是兰姐开的条件——真跑到大草甸取了胎，回百花楼交到她手上才换得到情报。
+        deliver: { item: "燕羊胎", to: "兰姐" },
         onReach: { exp: 3, favorability: { "兰姐": 20, "罗琦": 15 }, flags: ["unlock_jinguancheng_anxian"] },
       },
       {
@@ -28,6 +35,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
         description: "你在品香雅座设局诱蛇，探子夜半潜入晒香天井偷紫檀匣，被你与桑杰联手擒获，搜出陆福生的亲笔密谕：「查清天竺老头手里攥着多少土司府管事的把柄，若留不得，便借官府之手除了。」这人怎么处置？",
         playerHint: "决定探子的下场：放回去警告、就地灭口，还是暗中放走向陆福生递投名状。",
         completionFlag: ["quest_huanxijiao3_warn", "quest_huanxijiao3_kill", "quest_huanxijiao3_betray"],
+        requireLocation: { district: "天都镇", inner: "品香雅座" },
         choices: [
           { flag: "quest_huanxijiao3_warn", label: "交罗琦喂下忘忧散，剥光扔回鱼定村外", resolve: "none" },
           { flag: "quest_huanxijiao3_kill", label: "依老何与教主之意就地灭口", resolve: "none" },
@@ -49,7 +57,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
 "huanxijiao_4_jinguanchengdeanxian": {
     id: "huanxijiao_4_jinguanchengdeanxian",
     type: "QT_MYSTERY",
-    title: "欢喜教·任务四·锦官城的暗线",
+    title: "锦官城的暗线",
     giver: null,
     description: "获得「锦官城半年前调查罗琦」情报，前往锦官城。文渊书肆老板记得半年前有人（手指很粗不像读书人）查过天竺文汉文对照佛经，借阅签名是化名「罗」——指向老兵退伍汉。",
     requiresQuestCompleted: "huanxijiao_3_guanjiadetanzi",
@@ -90,7 +98,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
 "huanxijiao_5_guanjiadetuxi": {
     id: "huanxijiao_5_guanjiadetuxi",
     type: "QT_DEFEND",
-    title: "欢喜教·任务五·管家的突袭",
+    title: "管家的突袭",
     giver: null,
     description: "天都香行被土司府巡捕营贴封条（理由「私售违禁香料」），非管家亲自带队，是手下姓马的差役领头。欢喜堂未被攻破——兰姐带人堵在巷口撑了一夜，援引「天都镇规矩，土司府封铺子需先过镇上商会点头」。",
     requiresQuestCompleted: ["huanxijiao_3_guanjiadetanzi", "huanxijiao_4_jinguanchengdeanxian"],
@@ -129,7 +137,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
 "huanxijiao_6a_bangguanjia": {
     id: "huanxijiao_6a_bangguanjia",
     type: "QT_CHAIN",
-    title: "欢喜教·任务六·决战前夜（帮管家）",
+    title: "决战前夜（帮管家）",
     giver: null,
     exclusiveGroup: "欢喜教终局",
     blockedByFlags: ["ending_huanxi_fanyanna", "ending_huanxi_luoqi_ally"],
@@ -159,7 +167,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
 "huanxijiao_6b_bangfanyanna": {
     id: "huanxijiao_6b_bangfanyanna",
     type: "QT_CHAIN",
-    title: "欢喜教·任务六·决战前夜（帮梵衍那）",
+    title: "决战前夜（帮梵衍那）",
     giver: "梵衍那",
     exclusiveGroup: "欢喜教终局",
     description: "梵衍那在伽罗秘龛摊开天竺舆图：曲措乡即将大乱，他要趁土司与各方火并时榨干供养人最后一笔钱，卷款南逃缅甸，重回复国旧路。",
@@ -186,7 +194,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
 "huanxijiao_6_juezhanqianye": {
     id: "huanxijiao_6_juezhanqianye",
     type: "QT_CHAIN",
-    title: "欢喜教·任务六·决战前夜",
+    title: "决战前夜",
     giver: "梵衍那",
     description: "欢喜教任务线的收束节点。梵衍那在后院露天召集全部弟子，手持父亲留下的断剑，说自己这一生做了三件事——离开天竺（失败）、活下来（运气）、收了你们（上天补偿）——宣布教主之位正式传给罗琦。罗琦跪下接的不是权杖印信，是那截断剑。",
     playerHint: "到天都香行后院,见证梵衍那的交代。",
@@ -200,6 +208,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
         description: "梵衍那在后院露天（不在佛像前）召集全部弟子，手持父亲留下的断剑，说自己这一生做了三件事——离开天竺（失败）、活下来（运气）、收了你们（上天补偿）——宣布教主之位正式传给罗琦。罗琦跪下接的不是权杖印信，是那截断剑。她抬头时眼里没有得意，只有一种「终于轮到我来收拾这摊子」的沉。",
         playerHint: "到天都香行后院，见证梵衍那当众的交代。",
         completionFlag: "quest_huanxijiao6_s1",
+        requireLocation: { district: "天都镇", inner: "晒香天井" },
         isCgMoment: true,
         onReach: { exp: 2, favorability: { "梵衍那": 20, "罗琦": 20 } },
       },
@@ -215,6 +224,10 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
         description: "第二件事：主动向都事柳青鸢呈报完整的香料贸易记录，用透明化换都事「不再追查」的台阶——都事欠梵衍那人情，这是给她的下台阶。玩家陪罗琦把账册送到锦官城，柳青鸢翻完只淡淡一句「早这样，何必绕这么大圈」，收下了。",
         playerHint: "陪罗琦去锦官城,把香料贸易记录呈给柳青鸢。",
         completionFlag: "quest_huanxijiao6_s3",
+        // 跑腿闭环：陪罗琦呈报账册——先回香行内堂取那本香料贸易账册，
+        // 再跑一趟锦官城送到柳青鸢手上，她收下才算数。
+        collect: { item: "香料贸易账册", at: "天都镇·香行内堂", quality: "绿", hint: "香行内堂柜上那本逐年记着香料进出的厚账册" },
+        deliver: { item: "香料贸易账册", to: "柳青鸢" },
         onReach: { exp: 2, favorability: { "罗琦": 15 }, flags: ["huanxijiao_dushi_reconciled"] },
       },
       {

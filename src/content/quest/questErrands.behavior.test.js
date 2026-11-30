@@ -1,0 +1,127 @@
+// 任务跑腿化行为级测试（欢喜教/喇嘛庙/三星派/五仙教/玉泉寨/线二）。
+// 用户铁律：没到地方/东西没到手点 ❢ 不推进不发奖；办成并回到发布人处才推进；
+// collect+deliver/choices 同段捡到物不自动推进、分支不被自动吞；标题不含内部编号。
+import { describe, expect, it } from "vitest";
+import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
+import { forceAdvanceQuest } from "../../features/quest/logic.js";
+import { alreadySatisfiedCollectRule } from "../../domain/rules/quests/rules.js";
+import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
+
+const q = (id) => QUCUO_QUESTS.find((entry) => entry.id === id);
+
+describe("标题去内部编号", () => {
+  const mine = QUCUO_QUESTS.filter((entry) =>
+    /^(huanxijiao|lamamiao|sanxingpai|wuxianjiao|yuquanzhai|xian2)/.test(entry.id));
+  it("我的六宗任务全部在册", () => {
+    expect(mine.length).toBeGreaterThan(20);
+  });
+  it("标题不带寺N/星N/蛊N/泉N/药N/塔N/斋N/星支N/蛊支N/任务N类内部编号", () => {
+    for (const entry of mine) {
+      expect(entry.title, `${entry.id}: ${entry.title}`).not.toMatch(/^(寺|星|蛊|泉|药|塔|斋)\d+·/);
+      expect(entry.title, `${entry.id}: ${entry.title}`).not.toMatch(/^(星支|蛊支)\d+·/);
+      expect(entry.title, `${entry.id}: ${entry.title}`).not.toMatch(/·任务[一二三四五六七八九十]·/);
+      expect(entry.title, `${entry.id}: ${entry.title}`).not.toMatch(/^欢喜教·任务/);
+    }
+  });
+});
+
+describe("香中异（欢喜教·非 localOnly）collect+deliver+choices 同段复命闸", () => {
+  const quest = q("huanxijiao_1_xiangzhongyi");
+  const mkState = (inv, npcs) => ({
+    questProgress: { huanxijiao_1_xiangzhongyi: { status: "active", currentStageIndex: 1 } },
+    inv,
+    flags: [],
+    char: {},
+    room: { name: "天都镇", npcs },
+    innerRoomName: null,
+    varTree: {},
+  });
+
+  it("采集点捡到药渣——规则不自动推进、不吞分支", () => {
+    const state = mkState([{ name: "香行药渣" }], [{ name: "李掌柜" }]);
+    expect(alreadySatisfiedCollectRule.run(state, {})).toBeNull();
+  });
+
+  it("空手点 ❢——不推进", () => {
+    const state = mkState([], [{ name: "李掌柜" }]);
+    const result = forceAdvanceQuest(state, quest, "quest_huanxijiao1_quiet");
+    expect(result.changes).toEqual({});
+  });
+
+  it("有药渣但发布人李掌柜不在场——不推进", () => {
+    const state = mkState([{ name: "香行药渣" }], []);
+    const result = forceAdvanceQuest(state, quest, "quest_huanxijiao1_quiet");
+    expect(result.changes).toEqual({});
+  });
+
+  it("带药渣回李掌柜跟前——推进、置旗、keep 证物不扣", () => {
+    const state = mkState([{ name: "香行药渣" }], [{ name: "李掌柜" }]);
+    const result = forceAdvanceQuest(state, quest, "quest_huanxijiao1_quiet");
+    expect(result.changes).not.toEqual({});
+    const nextFlags = typeof result.changes.flags === "function" ? result.changes.flags(state.flags) : result.changes.flags;
+    expect(nextFlags).toContain("quest_huanxijiao1_quiet");
+    // keep:true——证物看完还回，背包不扣
+    const nextInv = typeof result.changes.inv === "function" ? result.changes.inv(state.inv) : state.inv;
+    expect(nextInv.some((i) => (i.name || i) === "香行药渣")).toBe(true);
+  });
+});
+
+describe("香火暗影（喇嘛庙·localOnly）requiresItems 证据链", () => {
+  const quest = q("lamamiao_1_xianghuoanying");
+  const mkState = (inv) => ({
+    questProgress: { lamamiao_1_xianghuoanying: { status: "active", currentStageIndex: 1 } },
+    inv,
+    flags: [],
+    char: {},
+    room: { name: "喇嘛庙", npcs: [{ name: "洛桑", id: "resident_luosang" }] },
+    innerRoomName: "大殿",
+    varTree: {},
+  });
+
+  it("没在车队起出霉米与密条——大殿禀报阶段不展开", () => {
+    expect(getLocalQuestStage(quest, mkState([]))).toBeNull();
+    expect(getLocalQuestStage(quest, mkState([{ name: "霉米样本" }]))).toBeNull();
+  });
+
+  it("两证在身——禀报阶段展开", () => {
+    const stage = getLocalQuestStage(quest, mkState([{ name: "霉米样本" }, { name: "陆福生密条" }]));
+    expect(stage?.id).toBe("report");
+  });
+});
+
+describe("赤炉缺炭/太阳神鸟残片等三星派实物链静态校验", () => {
+  it("焊合阶段三片齐聚才展开", () => {
+    const quest = q("sanxingpai_side_3_shenniaocanye");
+    const weld = quest.stages.find((s) => s.id === "weld");
+    expect(weld.requiresItems).toEqual(["神鸟金箔残片·其一", "神鸟金箔残片·其二", "神鸟金箔残片·其三"]);
+  });
+
+  it("星4 问心复命须持井底金叶", () => {
+    const quest = q("sanxingpai_4_sanshinianjiushi");
+    const verdict = quest.stages.find((s) => s.id === "verdict");
+    expect(verdict.requiresItems).toContain("归墟井底金叶");
+  });
+});
+
+describe("玉泉寨商队账（非 localOnly）deliver 复命闸", () => {
+  const quest = q("yuquanzhai_2_liruoyoudeshangduizhang");
+  const s2 = quest.stages.find((s) => s.id === "s2_return");
+  it("复命段声明向李若由交付追回的货银", () => {
+    expect(s2.deliver).toEqual({ item: "追回的商队货银", to: "李若由" });
+  });
+
+  it("空手点 ❢——不推进", () => {
+    const state = {
+      questProgress: { yuquanzhai_2_liruoyoudeshangduizhang: { status: "active", currentStageIndex: 1 } },
+      inv: [],
+      flags: [],
+      char: { factionRep: { 玉泉寨: 10 } },
+      factionRep: { 玉泉寨: 10 },
+      room: { name: "玉泉寨", npcs: [{ name: "李若由" }] },
+      innerRoomName: null,
+      varTree: {},
+    };
+    const result = forceAdvanceQuest(state, quest, "quest_yuquanzhai2_done");
+    expect(result.changes).toEqual({});
+  });
+});

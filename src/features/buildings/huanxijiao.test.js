@@ -168,11 +168,11 @@ describe("欢喜教", () => {
       expect(entry.requiresFactionRep[HX]).toBeLessThanOrEqual(100);
     }
     const s1 = quest("huanxijiao_1_xiangzhongyi").stages[0];
-    const s0 = state(0, { flags: [s1.completionFlag], questProgress: { huanxijiao_1_xiangzhongyi: { status: "active", currentStageIndex: 1 } } });
+    const s0 = state(0, { flags: [s1.completionFlag], inv: [{ name: "香行药渣" }], questProgress: { huanxijiao_1_xiangzhongyi: { status: "active", currentStageIndex: 1 } } });
     const out = applyChanges(s0, forceAdvanceQuest(s0, quest("huanxijiao_1_xiangzhongyi"), "quest_huanxijiao1_quiet", 1).changes);
     expect(out.varTree.世界.势力声誉).toEqual({ [HX]: 12 });
     expect(out.char.money).toBe(580);
-    expect(out.inv.map((item) => item.name)).toEqual(["安神檀香", "安神檀香"]);
+    expect(out.inv.map((item) => item.name)).toEqual(["香行药渣", "安神檀香", "安神檀香"]);
   });
 
   it("settles 香 branches: rewards per choice, betrayal gated by flag and expels members", () => {

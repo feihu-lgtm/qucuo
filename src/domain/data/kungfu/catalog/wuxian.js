@@ -48,7 +48,7 @@ export const wuxian = [
       id: "kf_wx_dudian", name: "五仙毒典·万蛊归宗", type: SKILL_TYPE.NEIGONG, quality: "橙", price: 480,
       moveType: "状态",
       passiveBonus: { maxHp: 30, speedBonus: 1 },
-      unlock: { faction: "五仙教", member: true, guestRep: 80, quest: ["wuxianjiao_5_yingguandingtan"], note: "需正式拜入五仙教且声誉 ≥ 80，并完成主线《蛊5·银冠定坛》得传毒典正解" },
+      unlock: { faction: "五仙教", member: true, guestRep: 80, quest: ["wuxianjiao_5_yingguandingtan"], note: "需正式拜入五仙教且声誉 ≥ 80，并完成主线《银冠定坛》得传毒典正解" },
       desc: "《五仙毒典》上下卷合一的镇派内功，万蛊听令、百毒不侵。老教主当年凭它在昆明城外一人压服三派围攻——练成者气血如蛊潮生生不息，毒物入身反成滋养。",
     },
   ];

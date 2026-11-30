@@ -21,8 +21,8 @@ const base = (innerRoomName, npcs, extra = {}) => ({
 describe("喇嘛庙任务线", () => {
   it("registers 寺1～寺5 and 药1/塔1/斋1 with 喇嘛庙 gates no higher than 100", () => {
     expect(LAMA_QUESTS.map((quest) => quest.title)).toEqual([
-      "寺1·香火暗影", "寺2·残卷与旧灰", "寺3·雪泥鸿爪", "寺4·地宫问心", "寺5·钟鸣三十年",
-      "药1·风雪采药行", "塔1·绕塔之人", "斋1·灶下余温",
+      "香火暗影", "残卷与旧灰", "雪泥鸿爪", "地宫问心", "钟鸣三十年",
+      "风雪采药行", "绕塔之人", "灶下余温",
     ]);
     for (const quest of LAMA_QUESTS) {
       const gates = Object.values(quest.requiresFactionRep || {});
