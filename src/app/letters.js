@@ -5,7 +5,7 @@ import { useGameStore } from "../store/gameStore.js";
 import { buildContacts, threadOf } from "../domain/rules/letters/threads.js";
 import { findNpcObject } from "../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../domain/rules/cards/importedRegistry.js";
-import { INNER_MAP, isInnerExitUnlocked, getDistrictAnchor } from "../domain/rules/map/innerMap.js";
+import { INNER_MAP, isInnerExitUnlocked, isInnerRoomReachable, getDistrictAnchor } from "../domain/rules/map/innerMap.js";
 
 const EMPTY = [];
 
@@ -50,6 +50,8 @@ export function useRendezvousPlaces() {
     return ordered.map((district) => {
       const rooms = Object.entries(INNER_MAP[district].rooms)
         .filter(([, r]) => !r.privateHome && (!r.unlockCondition || isInnerExitUnlocked(r.unlockCondition, ctx)))
+        // 可达性同款过滤：光房间自身无锁不够，从锚点出发的路也得通（古墟秘藏阁实证）
+        .filter(([name]) => isInnerRoomReachable(district, name, ctx))
         .map(([name, r]) => ({ name, desc: String(r.desc || "") }));
       return { district, anchor: getDistrictAnchor(district), rooms };
     }).filter((d) => d.rooms.length);

@@ -167,6 +167,35 @@ export function visibleInnerExits(districtName, roomName, { questProgress, flags
 // 判定语义保持完全一致，将来 resolveExit 补判定时可以共用同一个函数。
 // 本轮鱼定村切片没有隐藏房间用到这个函数，先按总纲10.3节的约定写好，
 // 供后续白塔地宫/贡措海密室等据点接入时直接复用。
+// 可达性：从据点锚点出发、只穿过「此刻进得去」的房间（无锁或锁已解），能不能走到这间房。
+// 房间自身无锁不代表可达——古墟秘藏阁唯一通路经未解锁的祭祀坑实证（Review）。
+// 约会选址、隐藏房间呈现等「人能不能真站到这儿」的判定统一走这里。
+export function isInnerRoomReachable(districtName, roomName, ctx = {}) {
+  const district = INNER_MAP[districtName];
+  if (!district?.rooms?.[roomName]) return false;
+  const enterable = (name) => {
+    const room = district.rooms[name];
+    if (!room) return false;
+    return isInnerExitUnlocked(room.unlockCondition, ctx);
+  };
+  if (!enterable(roomName)) return false;
+  const anchor = district.anchor || Object.keys(district.rooms)[0];
+  if (roomName === anchor) return true;
+  const seen = new Set([anchor]);
+  const queue = [anchor];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (!enterable(cur)) continue;
+    for (const dest of Object.values(district.rooms[cur]?.exits || {})) {
+      if (!dest || seen.has(dest)) continue;
+      if (dest === roomName) return true;
+      seen.add(dest);
+      queue.push(dest);
+    }
+  }
+  return false;
+}
+
 export function isInnerExitUnlocked(unlockCondition, { questProgress, flags, inv, char, varTree } = {}) {
   if (!unlockCondition) return true;
   if (unlockCondition.type === "questCompleted") {

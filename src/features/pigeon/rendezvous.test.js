@@ -139,3 +139,66 @@ describe("书信约会", () => {
     expect(next.roomCache.锦官城.npcs.some((n) => n.name === "李逍遥")).toBe(false);
   });
 });
+
+describe("Review 四修实证", () => {
+  it("1) 异地散场不丢礼：唯一副本被清时身上的礼寄存进「收到的礼」", () => {
+    // 鱼丽（鱼定村驻场、非游走）赴约到雅江——非本地非游走，散场唯一副本被 strip
+    const gift = { id: "gift_1", name: "银镯子", gift: true };
+    const pinned = { name: "鱼丽", id: "npc_yuli", pursuitInnerRoom: "熊猫谷", rendezvousId: "rdv_x", carriedItems: [gift] };
+    const state = base({
+      time: 200,
+      room: { name: "天都镇", npcs: [] },
+      roomCache: { 雅江: { npcs: [pinned] }, 鱼定村: { npcs: [] } },
+      varTree: { 角色: { 鱼丽: { 好感度: 40 } }, 世界: { 约会: [{ id: "rdv_x", npcName: "鱼丽", district: "雅江", inner: "熊猫谷", arriveAt: 150, leaveAt: 198, status: "arrived", answer: "accept" }] } },
+    });
+    const out = runRendezvous(state, { roomMap: state.roomCache });
+    expect(out).not.toBeNull();
+    const tree = out.changes.varTree(state.varTree);
+    const owed = tree.角色?.鱼丽?.收到的礼 || [];
+    expect(owed.some((e) => e?.name === "银镯子"), "礼应寄存进收到的礼账本").toBe(true);
+  });
+
+  it("2) 赴约在外的人老家日更名单不重建——无两地双身", async () => {
+    const { residentNpcRule } = await import("../../domain/rules/npc/rules.js");
+    const mk = (withRdv) => ({
+      room: { name: "鱼定村", npcs: [] },
+      time: 200,
+      questProgress: {}, flags: [],
+      companionState: {}, importedVer: 0,
+      char: { special: { 气运: 5 } },
+      varTree: { 角色: {}, 世界: withRdv ? { 约会: [{ id: "rdv_x", npcName: "泽仁", district: "雅江", inner: "熊猫谷", arriveAt: 150, leaveAt: 220, status: "arrived", answer: "accept" }] } : {} },
+    });
+    const stubRegistry = { getImportedForDistrict: () => [], getImportedResidentNames: () => [] };
+    const out = residentNpcRule.run(mk(true), { importedRegistry: stubRegistry, roomMap: {} });
+    if (out) {
+      const npcs = out.changes.room({ name: "鱼定村", npcs: [] }).npcs;
+      expect(npcs.some((n) => n.name === "泽仁"), "赴约在外的泽仁不得在老家重建").toBe(false);
+    }
+    // 对照：无约会时她确实在老家名单——实证非空
+    const ctrl = residentNpcRule.run(mk(false), { importedRegistry: stubRegistry, roomMap: {} });
+    const ctrlNpcs = ctrl.changes.room({ name: "鱼定村", npcs: [] }).npcs;
+    expect(ctrlNpcs.some((n) => n.name === "泽仁"), "对照组泽仁应在老家名单").toBe(true);
+  });
+
+
+  it("3a) 不可达房间寄约信被 features 层拒掉（唯一通路未解锁）", () => {
+    // 广汉 古墟秘藏阁：自身无锁，唯一通路 祭祀坑·碎铜坪 锁着（sanxing_pit_pass）
+    const r = sendRendezvousLetter(base({ flags: [], questProgress: {} }), "鱼丽", { district: "广汉", inner: "祭祀坑西石室·古墟秘藏阁" });
+    expect(r.sent, "不可达房间不得寄成").toBeUndefined();
+  });
+
+  it("3b) 通路解锁后同一房间可寄（对照组）", () => {
+    const r = sendRendezvousLetter(base({ flags: ["sanxing_pit_pass", "sanxingdui_found"], questProgress: {} }), "鱼丽", { district: "广汉", inner: "祭祀坑西石室·古墟秘藏阁" });
+    expect(r.sent).toBe(true);
+  });
+
+  it("4) 同伴在队寄约信直接拒——人就在身边用不着飞鸽", async () => {
+    const { initCompanionState, unlockImportedCompanion } = await import("../../domain/rules/companion/companion.js");
+    let cs = initCompanionState();
+    cs = unlockImportedCompanion(cs, { name: "鱼丽" });
+    const state = base({ companionState: cs });
+    const r = sendRendezvousLetter(state, "鱼丽", { district: "雅江", inner: "熊猫谷" });
+    expect(r.sent).toBeUndefined();
+    expect((r.logs || []).some((l) => /身边|同行|同伴/.test(l.text))).toBe(true);
+  });
+});

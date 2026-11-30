@@ -8,7 +8,9 @@
 // （内层可见性第一优先级，roam 与日更名单都不挪钉住的人），游走冒险者同步游走册落点并上驻足锁。
 import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
-import { getDistrictAnchor, getResidentRoomForNpc } from "../../domain/rules/map/innerMap.js";
+import { getDistrictAnchor, getResidentRoomForNpc, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
+import { isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
+import { keepGiftsAcrossRotation } from "../../domain/rules/npc/itemDelivery.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { pigeonDelayShichen } from "./logic.js";
@@ -41,9 +43,29 @@ export function pendingRendezvousWith(varTree, npcName) {
 const placeLabel = (r) => (r.inner ? `${r.district}·${r.inner}` : r.district);
 
 // 寄约信：耗一只信鸽，写进往来与约会单；同一个人同时只能有一桩约。
+// 此人现在能否作为普通 NPC 登场（与 residentNpcRule 同源口径）：goneFlags 已立（被囚/处决/已死）不行。
+export function npcGoneForGood(state, npcName) {
+  const resident = Object.values(RESIDENT_NPCS).flat().find((n) => n.name === npcName);
+  return !!(resident?.goneFlags || []).some((flag) => (state.flags || []).includes(flag));
+}
+
 export function sendRendezvousLetter(state, npcName, { district, inner, note = "" } = {}) {
   if (!npcName || !district) return { logs: [{ t: "sys", text: "  约在哪儿还没定。" }] };
   if (findNpcObject(state, npcName).beast) return { logs: [{ t: "sys", text: `  ${npcName}不通书信，约不成。` }] };
+  // 同伴就在身边/帐里，提笔不如开口——不让约（PR 描述口径：同伴不里约信，见面直接说话）。
+  if (isCompanionUnlockedByName(state.companionState, npcName)) {
+    return { logs: [{ t: "sys", text: `  ${npcName}就在你身边同行，犯不着飞鸽传书——想见面直接说话便是。` }] };
+  }
+  if (npcGoneForGood(state, npcName)) {
+    return { logs: [{ t: "sys", text: `  ${npcName}如今已不在江湖走动，信鸽无处落脚。` }] };
+  }
+  // 落点可达性兜底（与 UI 候选同源）：光房间自身无锁不够，从锚点出发的路也得通——
+  // 唯一通路未解锁的房间（古墟秘藏阁之类）寄了人也到不了（Review 实证）。
+  const rdvCtx = { questProgress: state.questProgress, flags: state.flags, inv: state.inv, char: state.char, varTree: state.varTree };
+  const target = inner || getDistrictAnchor(district);
+  if (target && !isInnerRoomReachable(district, target, rdvCtx)) {
+    return { logs: [{ t: "sys", text: `  ${inner ? `${district}·${inner}` : district}眼下连你自己都走不到，约在那儿谁也去不成。` }] };
+  }
   if ((state.char?.pigeons || 0) <= 0) return { logs: [{ t: "sys", text: "  你手头没有信鸽——去驿站买鸽子再来约。" }] };
   const existing = pendingRendezvousWith(state.varTree, npcName);
   if (existing) return { logs: [{ t: "sys", text: `  你和${npcName}已有一桩约在${placeLabel(existing)}，先赴了那一桩。` }] };
@@ -119,6 +141,9 @@ function locateNpc(state, roomMap, name) {
   return found && Object.keys(found).length > 1 ? { ...found, id: found.id || `npc_${name}` } : null;
 }
 
+// 到点落地的同源防线：gone/同伴不得当普通 NPC 摆到约会地（Review 实证）
+const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !isCompanionUnlockedByName(state.companionState, npcName);
+
 const playerAt = (state, r) => state.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
@@ -157,10 +182,13 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     } else return false;
     return true;
   };
+  const departedCopies = []; // 散场时被清掉的唯一副本——身上的礼要寄存，不能跟着没了（#745 口径）
   const releaseAt = (r) => {
     const strip = (npcs) => (npcs || []).flatMap((n) => {
       if (n.name !== r.npcName || n.rendezvousId !== r.id) return [n];
-      return isResidentOf(r.district, n.name) || isWanderer(state.varTree, n.name) ? [unpin(n)] : [];
+      if (isResidentOf(r.district, n.name) || isWanderer(state.varTree, n.name)) return [unpin(n)];
+      departedCopies.push(n);
+      return [];
     });
     if (room?.name === r.district) { room = { ...room, npcs: strip(room.npcs) }; roomTouched = true; }
     else if (cache[r.district]) { cache = { ...cache, [r.district]: { ...cache[r.district], npcs: strip(cache[r.district].npcs) } }; cacheTouched = true; }
@@ -173,7 +201,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     }
     if (r.status === "pending" && time >= r.arriveAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
-      const npc = angry ? null : locateNpc(state, cache, r.npcName);
+      const npc = angry || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
       if (!npc || !placeAt(r, npc)) {
         updates.set(r.id, { status: "declined", endedAt: time });
         logs.push({ t: "sys", text: angry ? `  ${r.npcName}气还没消，没有赴${placeLabel(r)}之约。` : `  ${r.npcName}没能赶到${placeLabel(r)}，这一约落了空。` });
@@ -215,6 +243,18 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       varTree: (previous) => {
         let tree = { ...previous, 世界: { ...(previous?.世界 || {}) } };
         tree.世界.约会 = listOf(previous).map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));
+        if (departedCopies.length) {
+          // 散场丢礼修：异地赴约者（非驻场非游走）唯一副本被清，带 gift 记号的礼
+          // 寄存进 角色[名].收到的礼——与人轮换离场同一本账（keepGiftsAcrossRotation），
+          // 人再出现时由日更名单口径还回身上。
+          const pending = keepGiftsAcrossRotation({ departing: departedCopies, present: [], ledger: tree.角色 || {} }).pending;
+          const chars = { ...(tree.角色 || {}) };
+          for (const [name, owed] of Object.entries(pending)) {
+            if (!owed?.length) continue;
+            chars[name] = { ...(chars[name] || {}), 收到的礼: owed };
+          }
+          tree.角色 = chars;
+        }
         if (Object.keys(wanderPatch).length) {
           const book = { ...(tree.世界.游走册 || {}) };
           for (const [name, p] of Object.entries(wanderPatch)) if (book[name]) book[name] = { ...book[name], ...p };
