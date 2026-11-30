@@ -82,7 +82,7 @@ export default { quest: {
         completionFlag: "quest_tusiline4_s2",
         requireLocation: { district: "锦官城", inner: "官道" },
         choices: [
-          { flag: "quest_tusiline4_s2", label: "击退两拨蒙面劫匪", resolve: "combat", combatNpc: { name: "蒙面劫匪", levelCap: 3, hostile: true } },
+          { flag: "quest_tusiline4_s2", label: "击退蒙面劫匪", resolve: "combat", combatNpc: { name: "蒙面劫匪", levelCap: 3, hostile: true } },
         ],
         onReach: { exp: 3, flags: ["tusiline_dushi_evidence"], items: [{ name: "镖师遗留的佩刀", category: "weapon", quality: "白", tags: ["武器", "物证", "任务"], desc: "镖师随身佩刀，刀柄内侧錾着一枚极小的官府暗记——可作为日后揭露都事手段的物证。" }] },
       },
