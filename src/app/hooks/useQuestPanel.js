@@ -147,6 +147,8 @@ export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, force
     }
     // 叙事先行：AI 写成了才推进发奖——此前先置旗发奖再请 AI 写，天机暂阻时
     // 任务已推进、剧情文字永久丢失、「本轮未计入」与事实不符（用户实证 4 点 2 丢）。
+    // undo 快照在叙事前捕获——act 走 keepUndo 不自捕，回滚点是点 ❢ 之前。
+    captureUndo();
     const actResult = await act(
       `❢ ${quest.title}`,
       [],
