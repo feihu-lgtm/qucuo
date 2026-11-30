@@ -29,11 +29,15 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
   }
   const delivery = stage.deliver;
   if (delivery) {
+    // 分支可点名自己的收件人（choices[].deliverTo，如毒经交唐老太或玉真子）：
+    // 交付对象随玩家选的分支走，不要求另一派的收件人也在场。
+    const chosen = targetFlag ? stage.choices?.find((entry) => entry.flag === targetFlag) : null;
+    const to = chosen?.deliverTo || delivery.to;
     if (!itemInHand(state?.inv, delivery.item)) {
-      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——先去把东西备齐。` };
+      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${to}——先去把东西备齐。` };
     }
-    if (!recipientHere(state, delivery.to)) {
-      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——得到他跟前再送。` };
+    if (!recipientHere(state, to)) {
+      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${to}——得到他跟前再送。` };
     }
   }
   return null;
