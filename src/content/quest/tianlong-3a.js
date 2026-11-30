@@ -4,7 +4,7 @@ export default { quest: {
   tianlong_2_xifengruying: {
     id: "tianlong_2_xifengruying",
     type: "QT_TALK",
-    title: "天2·西风入营",
+    title: "西风入营",
     giver: "厉天行",
     giverId: "resident_litianxing",
     localOnly: true,
@@ -18,6 +18,9 @@ export default { quest: {
         playerHint: "在血刀营地听厉天行把你引荐给龙王。",
         description: "厉天行把一块刻着龙纹的铁牌拍进你手里：「拿着它过隘口哨卡。龙王不见废物，点将台那三招你自己接。」",
         completionFlag: "quest_tian2_intro",
+        onReach: {
+          items: [{ name: "龙纹铁牌", category: "misc", quality: "蓝", desc: "厉天行拍进你手里的龙纹铁牌，过隘口哨卡的凭信。" }],
+        },
       },
       {
         id: "trial",
@@ -26,6 +29,8 @@ export default { quest: {
         playerHint: "在天龙点将台接住玄甲教众的三招考验。",
         description: "点将台上，一名玄甲教众横刀而立：「三招。站着下台，就去帅帐。」",
         completionFlag: "quest_tian2_trial",
+        // 上台须持牌：龙纹铁牌不在身上，哨卡那关先过不去。
+        requiresItems: ["龙纹铁牌"],
         choices: [
           { flag: "quest_tian2_trial", label: "接玄甲教众三招", resolve: "combat", combatNpc: { name: "玄甲教众", levelCap: 2 } },
         ],
@@ -72,7 +77,7 @@ export default { quest: {
   tianlong_3_shishixunzong: {
     id: "tianlong_3_shishixunzong",
     type: "QT_TALK",
-    title: "天3·石室寻踪",
+    title: "石室寻踪",
     giver: "贺兰昭",
     giverId: "resident_helanzhao",
     localOnly: true,
@@ -94,6 +99,12 @@ export default { quest: {
         playerHint: "去风沙客帐悄悄买回退热草药和炒面。",
         description: "客帐掌柜看了你一眼，没多问，把三包草药和一袋炒面塞进你怀里。",
         completionFlag: "quest_tian3_herbs",
+        onReach: {
+          items: [
+            ...Array.from({ length: 3 }, () => ({ name: "退热草药包", category: "misc", quality: "白", desc: "风沙客帐悄悄买的退热草药，西谷老弱等着救命。" })),
+            { name: "一袋炒面", category: "misc", quality: "白", desc: "客帐掌柜捎带的一袋炒面。" },
+          ],
+        },
       },
       {
         id: "truth",
@@ -102,7 +113,13 @@ export default { quest: {
         playerHint: "把草药送回西谷寒庐。",
         description: "深夜，贺兰昭终于开口：天王闭关是谎话。厉苍天被龙王下毒软禁在后崖石室，已经整整三年。血刀门徒十三偷偷给了她一张换防更次图。",
         completionFlag: "quest_tian3_truth",
-        onReach: { flags: ["tianlong_shishi_unlocked"] },
+        // 交差须药在手：草药炒面没买回来，贺兰昭不会向你交底。
+        requiresItems: ["退热草药包", "一袋炒面"],
+        onReach: {
+          consumeItems: ["退热草药包", "退热草药包", "退热草药包", "一袋炒面"],
+          items: [{ name: "换防更次图", category: "misc", quality: "蓝", desc: "十三偷偷描给贺兰昭的后崖换防更次图，暗哨交接的时辰一笔不落。" }],
+          flags: ["tianlong_shishi_unlocked"],
+        },
       },
       {
         id: "cliff",
@@ -111,6 +128,8 @@ export default { quest: {
         playerHint: "照换防更次图夜探后崖，进断崖石室。",
         description: "后崖峭壁上两个玄甲暗哨背对着风。石室的门缝里透出一点油灯光。",
         completionFlag: ["quest_tian3_cliff_fight", "quest_tian3_cliff_sneak"],
+        // 夜探须图在手：没有换防更次图，后崖暗哨的交接空档摸不准。
+        requiresItems: ["换防更次图"],
         choices: [
           { flag: "quest_tian3_cliff_fight", label: "制伏玄甲暗哨", resolve: "combat", combatNpc: { name: "玄甲暗哨", levelCap: 3 } },
           { flag: "quest_tian3_cliff_sneak", label: "趁换防避开暗哨", resolve: "none",
@@ -150,7 +169,7 @@ export default { quest: {
   tianlong_4_zhigeanhuo: {
     id: "tianlong_4_zhigeanhuo",
     type: "QT_TALK",
-    title: "天4·止戈暗火",
+    title: "止戈暗火",
     giver: "贺兰昭",
     giverId: "resident_helanzhao",
     localOnly: true,
@@ -175,6 +194,9 @@ export default { quest: {
         playerHint: "去喇嘛庙达摩药堂求雪域清心丸。",
         description: "药堂师父听说是给天王解毒，沉默片刻，从后间取出一只蜡封的小瓷瓶。",
         completionFlag: "quest_tian4w_med",
+        onReach: {
+          items: [{ name: "雪域清心丸", category: "misc", quality: "蓝", desc: "达摩药堂师父给的蜡封小瓷瓶，西域锁脉散的药引。" }],
+        },
       },
       {
         id: "veterans",
@@ -203,7 +225,10 @@ export default { quest: {
         playerHint: "把解药送进断崖石室。",
         description: "厉苍天服下雪域清心丸，逼出一口黑血，功力恢复了七成。他说要在曲措风波爆发前重掌天龙教。",
         completionFlag: "quest_tian4w_done",
+        // 解毒须丸在手：雪域清心丸没求来送到，石室里解不了锁脉散。
+        requiresItems: ["雪域清心丸"],
         onReach: {
+          consumeItems: ["雪域清心丸"],
           money: 200,
           favorability: { 厉苍天: 25 },
           quietFactionRep: { [T]: 25 },
