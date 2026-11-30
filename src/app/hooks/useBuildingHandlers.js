@@ -55,8 +55,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   }, { feature: "building.buyTangmenItem" }), [captureUndo]);
 
   const handleSellFactionItem = useCallback((item, shopKey) => applyResult(featureCtx(), () => {
-    captureUndo();
-    applyResult(featureCtx(), sellFactionShopItem(gameStore.getState(), shopKey, item));
+    const result = sellFactionShopItem(gameStore.getState(), shopKey, item);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
   }, { feature: "building.sellFactionItem" }), [captureUndo]);
 
   const handleBuildingInn = useCallback((cost, roomType) => applyResult(featureCtx(), () => {
@@ -177,8 +178,10 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   }, { feature: "building.withdraw" }), [captureUndo]);
 
   const handlePledge = useCallback((item, pledgeValue) => applyResult(featureCtx(), () => {
-    captureUndo();
-    applyResult(featureCtx(), pledgeFeature(gameStore.getState(), item.id, pledgeValue));
+    // 拒当（任务要件闸）不动账——不得吃掉上一个回滚点（Review 实证）
+    const result = pledgeFeature(gameStore.getState(), item.id, pledgeValue);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
   }, { feature: "building.pledge" }), [captureUndo]);
 
   const handleRedeem = useCallback((index, redeemCost) => applyResult(featureCtx(), () => {
