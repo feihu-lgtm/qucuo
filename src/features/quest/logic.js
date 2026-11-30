@@ -7,6 +7,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { getLocalQuestStage, isLocalQuestStageFlag } from "../../domain/rules/quests/localStages.js";
+import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
 
 const noOpResult = () => ({ logs: [] });
 const invalidAmountResult = () => ({ logs: [{ t: "err", text: "  数额无效" }] });
@@ -179,26 +180,11 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   const stage = getLocalQuestStage(quest, state);
   const error = (text) => ({ logs: [{ t: "sys", text }] });
   if (!stage) return error("此处没有可推进的任务阶段，或尚未满足门槛。");
-  // 实物闸与 ❢ 面板非 local 链路同口径：collect 未齐件、deliver 空手或收件人
-  // 不在场，都只提示不推进——玩家须真去某地办成某事、回到该在的人跟前复命。
-  const hasItem = (wanted) => invIndexOf(state.inv, wanted) !== -1;
-  // 与 forceAdvanceQuest 同口径：空数组=此地真没人（收件人必不在场）不得放行；
-  // 只有名册缺失（非数组）才按数据不全从宽。
-  const visibleHere = (name) => !!name && (!Array.isArray(state.room?.npcs) || state.room.npcs.some(
-    (n) => n.name === name && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n),
-  ));
-  const delivery = stage.deliver;
-  if (delivery && !hasItem(delivery.item)) {
-    return error(`  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——先去把东西备齐。`);
-  }
-  if (delivery && !visibleHere(delivery.to)) {
-    return error(`  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——得到他跟前再送。`);
-  }
-  const collectReqs = stage.collect ? (Array.isArray(stage.collect) ? stage.collect : [stage.collect]) : [];
-  const missing = collectReqs.find((c) => c?.item && !hasItem(c.item));
-  if (missing) {
-    return error(`  「${quest.title}」还差「${missing.item}」没到手${missing.at ? `——去${missing.at}取` : ""}。`);
-  }
+  // 复命闸与 ❢ 面板/分支按钮同出一源（#732 legworkGate）：collect 未齐件、
+  // deliver 空手或收件人不在场，都只提示不推进——真去某地办事、回发布人跟前复命。
+  const choicePre = stage.choices?.find((entry) => entry.label === choiceLabel);
+  const blocked = questAdvanceBlocker(state, quest, stage, choicePre?.flag);
+  if (blocked) return error(blocked.text);
   const choice = stage.choices?.find((entry) => entry.label === choiceLabel);
   if (stage.choices && !choice) return error(`可选：${stage.choices.filter((entry) => entry.resolve === "none").map((entry) => entry.label).join(" / ")}`);
   if (choice && !isQuestChoiceOpen(choice, state)) return error(`「${choice.label}」的条件还不满足。`);
