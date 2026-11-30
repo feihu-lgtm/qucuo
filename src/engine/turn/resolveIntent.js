@@ -25,8 +25,8 @@ import {
   outerArrival as outerArrivalLogic,
 } from "../../features/map/logic.js";
 import { rollMovementEvents } from "../../features/map/encounter.js";
-import { getRoadEventPending, setRoadEventPending, clearRoadEventPending, isPendingFresh } from "../../features/roadevent/pending.js";
-import { rollRoadEvent, ROAD_EVENT_SHARE } from "../../domain/rules/livingWorld/roadEvents.js";
+import { getRoadEventPending, setRoadEventPending, clearRoadEventPending, isPendingFresh, pendingExpiry } from "../../features/roadevent/pending.js";
+import { rollRoadEvent, ROAD_EVENT_SHARE, formatRoadOptionLabel } from "../../domain/rules/livingWorld/roadEvents.js";
 import { matchRoadEventChoice, settleRoadEventChoice } from "../../features/roadevent/settle.js";
 import { resolveSnowInteraction } from "../../features/quest/snowLeopard.js";
 import { roadNameGuard } from "../../domain/rules/map/encounter.js";
@@ -71,18 +71,31 @@ export async function resolveIntent(cmd, env) {
   // D8：亲密门禁已上移 judgePhase——判意来自 intake 布尔字段（本地合成/缺失时正则兜底），
   // 拦截/拒词/凭卡/已亲密落账全部在判官段执行，此处不再前置拦截（双轨会误判）。
 
-  // WO-25O：挂起路遇的抉择拦截——上一回合照面之后，本句命中可行之事
-  // （按钮照抄 label 直发，或手敲同义）就在这里确定性结算，不占 AI 回合；
-  // 不命中则时过境迁，挂起作废，输入照常走原流程。全程同步无 await，
-  // 不存在跨 await 读旧快照的 stale 窗口。
+  // WO-25O+B14：挂起路遇的抉择拦截——照面之后，本句命中可行之事
+  // （按钮照抄 label 直发，或手敲编号/同义）就在这里确定性结算，不占 AI 回合；
+  // 不命中不吞挂起（B14：离开本据点才作废，作废补白描交代），输入照常走原流程。
   const pendingRoad = getRoadEventPending();
   if (pendingRoad?.roll) {
     // epoch 护栏：挂起后若读档/回滚换过账（gameEpoch 递增），那次照面在新账里
     // 从未发生——挂起静默作废，绝不把旧账的奖惩落到新账上。
     const fresh = isPendingFresh(pendingRoad, env.proseEpoch);
-    const choiceKey = fresh ? matchRoadEventChoice(pendingRoad.roll, cmd) : null;
-    clearRoadEventPending();
+    // B14 修：挂起改为「离开本据点才作废」——期间看人/搭话/翻物都不吞挂起；
+    // 作废必补一句模板白描交代（不再静默时过境迁）。
+    const currentDistrict = getGameState()?.room?.name;
+    const expiry = pendingExpiry(pendingRoad, { currentDistrict, fresh });
+    const leftDistrict = expiry === "expire-district";
+    if (leftDistrict) {
+      clearRoadEventPending();
+      applyLocal({
+        feature: "roadEvent",
+        logs: [{ t: "sys", text: "  走出了这片地界，那场路遇的机缘也就散了——当时未抉的事，就此别过。" }],
+      }, "roadEvent");
+    } else if (!fresh) {
+      clearRoadEventPending();
+    }
+    const choiceKey = (!leftDistrict && fresh) ? matchRoadEventChoice(pendingRoad.roll, cmd) : null;
     if (choiceKey) {
+      clearRoadEventPending();
       turnMonitor.activate(_trace);
       const settled = settleRoadEventChoice({
         roll: pendingRoad.roll,
@@ -348,7 +361,16 @@ export async function resolveIntent(cmd, env) {
   if (encounterToDescribe) stopAutoTravel(encounterToDescribe);
   if (roadRoll) {
     stopAutoTravel({ label: "路遇" });
-    setRoadEventPending({ roll: roadRoll, epoch: env.proseEpoch ?? null });
+    setRoadEventPending({
+      roll: {
+        ...roadRoll,
+        // B14：按钮展示文案（检定属性+成功率）在挂起时一次算定——JSX 不得 import
+        // domain/rules（rulesImporters 封顶），文案同源 formatRoadOptionLabel 在此预算。
+        options: (roadRoll.options || []).map((o) => ({ ...o, displayLabel: formatRoadOptionLabel(o) })),
+      },
+      epoch: env.proseEpoch ?? null,
+      district: lockedDestName || getGameState()?.room?.name || null,
+    });
   }
   else if (lockedDestName) intentRouterRef?.current?.fireEvent?.("arrive", { dest: lockedDestName, travelDone: !env.refs.autoTravelRef.current });
 

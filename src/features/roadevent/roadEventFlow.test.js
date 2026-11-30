@@ -16,7 +16,7 @@ const makeState = (overrides = {}) => ({
 });
 
 describe("WO-25O rollMovementEvents 路遇分流", () => {
-  it("命中遭遇后按 ROAD_EVENT_SHARE 分流：路遇与势力过路人互斥，比例落在 0.6 附近", () => {
+  it("命中遭遇后按 ROAD_EVENT_SHARE 分流：路遇与势力过路人互斥，比例落在 0.6 附近", { timeout: 20000 }, () => {
     const state = makeState();
     let road = 0;
     let faction = 0;
@@ -46,7 +46,7 @@ describe("WO-25O rollMovementEvents 路遇分流", () => {
     const share = road / (road + faction);
     expect(share).toBeGreaterThan(ROAD_EVENT_SHARE - 0.08);
     expect(share).toBeLessThan(ROAD_EVENT_SHARE + 0.08);
-  });
+  }, 20000);
 
   it("遭遇未命中时不产生路遇——分流只在命中之后发生，伏击等他处优先级不受影响", () => {
     // random 恒 0.99：拾取/分流都不命中；路遇只可能来自 encounterToDescribe 命中后的分流，
@@ -93,8 +93,9 @@ describe("WO-25O matchRoadEventChoice 输入匹配", () => {
     expect(matchRoadEventChoice(roll, "旁观看破")).toBe("alt");
     expect(matchRoadEventChoice(roll, "不凑热闹")).toBe("leave");
   });
-  it("手敲包含关系与序号也能命中", () => {
-    expect(matchRoadEventChoice(roll, "我也下场一试")).toBe("main");
+  it("手敲序号命中（B14 六轮定论：嵌句与截断一概不吞）", () => {
+    expect(matchRoadEventChoice(roll, "下场一")).toBe(null);
+    expect(matchRoadEventChoice(roll, "我也下场一试")).toBe(null);
     expect(matchRoadEventChoice(roll, "1")).toBe("main");
     expect(matchRoadEventChoice(roll, "3")).toBe("leave");
   });

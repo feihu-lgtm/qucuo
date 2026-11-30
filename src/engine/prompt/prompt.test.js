@@ -262,7 +262,8 @@ describe("WO-25O 路遇照面注入", () => {
     const assembled = assemblePrompt({ prompt }, "北", {}, state.convo, state.convo, "", state.convo);
     expect(assembled.ctx).toContain("触发路遇");
     expect(assembled.ctx).toContain("只写到抉择之前");
-    expect(assembled.ctx).toContain(roll.options[0].label);
+    // B14 修：选项不再由说书人列——note 严禁自列且不含选项原文
+    expect(assembled.ctx).toContain("严禁在正文里自行列举可行之事");
     expect(assembled.ctx).not.toContain("不应出现势力");
 
     const factionOnly = assemblePrompt({

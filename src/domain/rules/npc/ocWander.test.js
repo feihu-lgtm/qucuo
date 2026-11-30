@@ -68,6 +68,20 @@ describe("OC 冒险者名册游走（大肥鱼跑路案）", () => {
     expect(varTree.世界.游走册.鱼丽.at).toBe(at);
   });
 
+  it("B15/I12：与玩家同据点不同内层房也钉死——只进不出，推 300 时辰位置不变", () => {
+    const book0 = positionsWithFallback(null, 100 * 24);
+    const at = book0.鱼丽.at;
+    const start = {
+      time: 0,
+      // 玩家与鱼丽同据点，但玩家内层房刻意不同（鱼丽在 inner、玩家 null 锚点）
+      room: { name: at, npcs: [{ name: "鱼丽", innerRoom: book0.鱼丽.inner }] },
+      innerRoomName: null,
+      varTree: { 世界: { 游走册: book0 } },
+    };
+    const { varTree } = runTicks(start, 100 * 24 + 1, 300);
+    expect(varTree.世界.游走册.鱼丽.at).toBe(at);
+  });
+
   it("驻足锁未过期同样钉死，过期后才恢复游走资格", () => {
     const book0 = positionsWithFallback(null, 100 * 24);
     const base = 100 * 24 + 1;

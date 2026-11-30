@@ -227,7 +227,8 @@ describe("提示词", () => {
     expect(note).toContain(byId(roll.eventId).seed);
     expect(note).toContain("照此人档案写");
     expect(note).toContain(roll.cast.name);
-    for (const o of roll.options) expect(note).toContain(o.label);
+    // B14 修：可行之事改系统印出——提示词严禁说书人自列，note 不再含选项原文
+    expect(note).toContain("严禁在正文里自行列举可行之事");
   });
 
   it("第二段带已定事实与天机券填空", () => {
