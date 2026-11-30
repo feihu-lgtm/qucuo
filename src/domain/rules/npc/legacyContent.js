@@ -112,7 +112,9 @@ function backfillQuestEvidence(snap) {
   // 每次读档都再补一份，当铺银两循环再造（ pawn 押在包外，包内永远缺）。
   if (snap.questEvidenceBackfilled) return snap;
   const questProgress = snap.questProgress;
-  if (!questProgress || typeof questProgress !== "object") return snap;
+  // 凡跑过必落戳（含一无所获的早退）——迁移是为旧档一次性补齐设计的，
+  // 新版本里证物由 onReach 正常发放，再跑只会给卖证物的人开循环套现的门。
+  if (!questProgress || typeof questProgress !== "object") return { ...snap, questEvidenceBackfilled: true };
   const inv = Array.isArray(snap.inv) ? snap.inv : [];
   const invNames = new Set(inv.map((i) => (typeof i === "string" ? i : i?.name)).filter(Boolean));
   const grants = [];
@@ -138,7 +140,9 @@ function backfillQuestEvidence(snap) {
       invNames.add(name);
     }
   }
-  if (!grants.length) return snap;
+  // 戳必须无条件落下——包括零补发：若玩家迁移后才走到要证物的段，
+  // 证物是新版本正常发给他的，卖掉后读档再补就成了循环套现（Review 实证链延伸）。
+  if (!grants.length) return { ...snap, questEvidenceBackfilled: true };
   return { ...snap, inv: [...inv, ...grants], questEvidenceBackfilled: true };
 }
 

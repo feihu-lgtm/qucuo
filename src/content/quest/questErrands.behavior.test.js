@@ -255,3 +255,55 @@ describe("同源闸 questAdvanceBlocker（与 ❢ 面板/分支按钮同一道�
     expect(alreadySatisfiedCollectRule.run(state, {})).toBeNull();
   });
 });
+
+describe("补证戳随存档落盘（典当套现循环死刑）", () => {
+  it("真实存/读档链路：旧档补发→典当移出→序列化→再读档——不再补发且戳还在", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const { buildSnapshot } = await import("../../infra/saves.js");
+    const { GAME_KEYS } = await import("../../store/gameStore.js");
+
+    // 戳必须挂在 GAME_KEYS 上——snapshotFromStore 按它挑字段，不在里头等于没接线
+    expect(GAME_KEYS).toContain("questEvidenceBackfilled");
+
+    // ① 旧档：寺1 进行到禀报段，包里两证全无（update 前截完车就走人的档）
+    const legacy = {
+      questProgress: { lamamiao_1_xianghuoanying: { status: "active", currentStageIndex: 1 } },
+      inv: [], flags: [],
+    };
+    const once = migrateLegacySnapshot(legacy);
+    expect(once.inv.some((i) => i.name === "霉米样本")).toBe(true);
+    expect(once.questEvidenceBackfilled).toBe(true);
+
+    // ② 玩家把两证典当/变卖（押在包外）：背包清空
+    const pawned = { ...once, inv: [] };
+
+    // ③ 序列化存档走真实白名单 buildSnapshot + JSON 往返
+    const saved = buildSnapshot({
+      preset: { id: "test", name: "测试" },
+      room: { name: "喇嘛庙" }, char: {}, dao: {}, skills: [], inv: pawned.inv,
+      log: [], convo: [], exp: 0, pot: 0, flags: pawned.flags, mapData: {}, time: 0,
+      narrator: {}, varTree: {}, questProgress: pawned.questProgress,
+      questEvidenceBackfilled: pawned.questEvidenceBackfilled,
+    });
+    const roundTripped = JSON.parse(JSON.stringify(saved));
+    expect(roundTripped.questEvidenceBackfilled).toBe(true);
+
+    // ④ 再读档——迁移见到戳直接放行，证物不再重铸
+    const twice = migrateLegacySnapshot(roundTripped);
+    expect(twice.inv.filter((i) => i.name === "霉米样本")).toHaveLength(0);
+    expect(twice.questEvidenceBackfilled).toBe(true);
+  });
+
+  it("零补发/无进度的档同样落戳——迁移后卖证物也不开循环门", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    // 档里没有任何任务进度：迁移一无所获，但戳必须在
+    const empty = migrateLegacySnapshot({ inv: [], flags: [] });
+    expect(empty.questEvidenceBackfilled).toBe(true);
+    // 进行中但当前段不需要证物：同样落戳
+    const mid = migrateLegacySnapshot({
+      questProgress: { lamamiao_1_xianghuoanying: { status: "active", currentStageIndex: 0 } },
+      inv: [], flags: [],
+    });
+    expect(mid.questEvidenceBackfilled).toBe(true);
+  });
+});
