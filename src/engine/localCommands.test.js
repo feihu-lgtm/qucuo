@@ -106,7 +106,7 @@ describe("敲「打坐」走本地结算", () => {
   const st = { char: { hp: [10, 100], neigong: 10, special: { 体魄: 5 } }, skills: [], time: 6 };
   it("网页端输入「打坐」不进 AI 回合：回气血、不写时辰", () => {
     const parsed = parseLocalCommand("打坐", st, { surface: "web" });
-    expect(parsed).toMatchObject({ kind: "result", localKind: "meditate" });
+    expect(parsed).toMatchObject({ kind: "result", localKind: "meditate", note: "meditate" });
     expect(parsed.result.changes.char.hp).toEqual([25, 100]);
     expect(parsed.result.changes.time).toBeUndefined();
   });

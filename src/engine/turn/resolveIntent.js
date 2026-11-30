@@ -139,6 +139,7 @@ export async function resolveIntent(cmd, env) {
       }, localCommand.kind);
     } else {
       applyLocal(localCommand.result, localCommand.localKind);
+      if (localCommand.note) noteAction(localCommand.note);
       if (localCommand.localKind === "cachedLook") {
         traceStep(_trace, "查看", "pass", "格子预成文本，纯前端秒回");
         return { proceed: false, summary: "查看（纯前端）" };

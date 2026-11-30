@@ -117,9 +117,9 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
     return { kind: "result", localKind: "giftSilver", result: giftSilver(state, npc, Number(amount)) };
   }
 
-  // 敲「打坐」与点打坐按钮同一条路：本地结算，不进 AI 回合，不耗时辰。
+  // 敲「打坐」与点打坐按钮同一条路：本地结算，不进 AI 回合，不耗时辰；note 让起居注照记一笔。
   if (normalized === "打坐") {
-    return { kind: "result", localKind: "meditate", result: meditate(state) };
+    return { kind: "result", localKind: "meditate", result: meditate(state), note: "meditate" };
   }
 
   if (normalized === "help" || normalized === "帮助") {
