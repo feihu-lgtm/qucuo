@@ -23,7 +23,7 @@ const setFlags = (value, out = new Set()) => {
   return out;
 };
 
-describe("府5·斗地主", () => {
+describe("斗地主", () => {
   it("府4 完成且格桑按兵不动后才开，全程在议事厅", () => {
     expect(finale.requiresQuestCompleted).toBe("yudingtusi_4_gushu_wenxin");
     expect(finale.requiresFlags).toEqual(["flag_gesang_neutralized"]);

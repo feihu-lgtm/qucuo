@@ -4,7 +4,7 @@ export default { quest: {
   yudingtusi_1_xunshan_cuiliang: {
     id: "yudingtusi_1_xunshan_cuiliang",
     type: "QT_TALK",
-    title: "府1·巡山催粮",
+    title: "巡山催粮",
     giver: "白玛次仁",
     giverId: "resident_baimaciren",
     localOnly: true,
@@ -16,6 +16,8 @@ export default { quest: {
         playerHint: "在军需司听白玛次仁交代催粮的差事。",
         description: "白玛次仁把一本卷了角的欠粮册拍在柜台上：「才旦家欠三石，大娘家欠两石，今天不交，明年地就别种了。」",
         completionFlag: "quest_ts1_brief",
+        onReach: {
+        },
       },
       {
         id: "collect",
@@ -24,6 +26,7 @@ export default { quest: {
         playerHint: "在鱼定村广场催粮：铁腕催缴、自掏五十两垫付，或护着村民跟差役翻脸。",
         description: "差役把才旦家的粮仓门踹开，仓里只剩半袋发霉的青稞。才旦的老母亲跪在地上，白玛次仁的鞭子已经扬了起来。",
         completionFlag: ["quest_ts1_iron", "quest_ts1_pay", "quest_ts1_protect"],
+        // 催缴须持册：欠粮册不在手，广场上一笔账都说不清。
         choices: [
           { flag: "quest_ts1_iron", label: "铁腕催缴", resolve: "none",
             narration: "你一把扛起那半袋青稞扔上粮车，又让差役去下一家。身后哭声一片，白玛次仁拍着你的肩膀大笑。" },
@@ -46,7 +49,7 @@ export default { quest: {
   yudingtusi_2_caodian_anliang: {
     id: "yudingtusi_2_caodian_anliang",
     type: "QT_TALK",
-    title: "府2·草甸暗粮",
+    title: "草甸暗粮",
     giver: "格桑顿珠",
     giverId: "resident_gesangdunzhu",
     localOnly: true,
@@ -90,7 +93,7 @@ export default { quest: {
   yudingtusi_3_jiuqi_canyin: {
     id: "yudingtusi_3_jiuqi_canyin",
     type: "QT_TALK",
-    title: "府3·旧契残印",
+    title: "旧契残印",
     giver: "洛桑平措",
     giverId: "resident_luosangpingcuo",
     localOnly: true,
@@ -120,6 +123,8 @@ export default { quest: {
         playerHint: "把残契带回档册文书房：抄录两份分给村寨、呈送桑杰朵杰，或当场销毁。",
         description: "洛桑平措盯着那行小字，手在发抖：「老土司当年……是想自己撕了它。」他把残契推回给你，「怎么处置，你定。」",
         completionFlag: ["quest_ts3_copy", "quest_ts3_present", "quest_ts3_burn"],
+        // 处置须契在手：残契没从铁箱取出来带回来，文书房里无物可定。
+        requiresItems: ["旧地契残页"],
         choices: [
           { flag: "quest_ts3_copy", label: "抄录双份", resolve: "none",
             narration: "你和洛桑平措连夜誊了两份，一份托人送去鱼定村长府，一份送去玉泉寨。原件放回铁箱，谁也没惊动。" },
@@ -144,7 +149,7 @@ export default { quest: {
   yudingtusi_4_gushu_wenxin: {
     id: "yudingtusi_4_gushu_wenxin",
     type: "QT_TALK",
-    title: "府4·旧刃问心",
+    title: "旧刃问心",
     giver: "格桑顿珠",
     giverId: "resident_gesangdunzhu",
     localOnly: true,
