@@ -1,5 +1,13 @@
 [
   {
+    "version": "v0.12.14",
+    "codename": "自动上桌",
+    "time": "2026-11-30 22:48",
+    "notes": [
+      "main 更新 release 自动同步，argonmeow 不再靠手动推"
+    ]
+  },
+  {
     "version": "v0.12.13",
     "codename": "显示日志小修",
     "time": "2026-11-30 19:26",
