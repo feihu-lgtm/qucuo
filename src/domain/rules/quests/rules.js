@@ -367,7 +367,9 @@ export const estateProgressRule = {
 
 export const collectGroundItemsRule = {
   id: "quest.collect-ground-items",
-  deps: (state) => [state.room?.name, state.questProgress, state.inv],
+  // 门槛键必须进依赖——声望/旗子/变量在据点内变动（切磋涨声望等）也会
+  // 让任务从不满足变满足，采集物注入须随之重算（Review 实证）。
+  deps: (state) => [state.room?.name, state.room?.innerRoomName, state.questProgress, state.inv, state.flags, state.varTree],
   run(state) {
     const roomName = state.room?.name;
     if (!roomName) return null;
