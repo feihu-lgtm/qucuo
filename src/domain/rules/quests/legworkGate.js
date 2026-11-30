@@ -69,11 +69,11 @@ export function questPropNeededByProgress(questProgress, itemName, quests = QUCU
       if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
       continue;
     }
-    // 未接任务（无 progress）的 collect 采集要件同样拒售——采买香料实证：
-    // 未接先采的 parcel 若能卖，卖掉地上规则再刷一件，循环套现无限银。
-    // 只闸 collect 类不闸 requiresItems/deliver：循环套现只存在于「随地再刷」的采集物，
-    // 证物多为正常货品，误伤面太大；localOnly 无 progress 概念，采集物本就不提前刷，排除。
-    if (!progress && !quest.localOnly && quest.stages.some((stage) => collectNeedsProp(stage, itemName))) return quest;
+    // 未接任务（无 progress）只闸【首段】collect 要件——采买香料实证：
+    // 未接撒物只撒首段（collect.js 未接视同 stages[0] 同口径），卖掉地上再刷才有循环；
+    // 后段要件此时根本不撒——若是别处正当得来的（白塔地宫守宫砂实证），误伤
+    // 等于封死正常战利品的出路。localOnly 无进度概念、采集物本就不提前刷，排除。
+    if (!progress && !quest.localOnly && collectNeedsProp(quest.stages[0], itemName)) return quest;
   }
   return null;
 }

@@ -370,3 +370,13 @@ describe("Review 五轮返修钉死", () => {
     expect(names).toContain("陆福生密条");
   });
 });
+
+describe("Review 七轮返修钉死", () => {
+  it("未接任务的非首段要件不误伤——地宫正当得来的守宫砂可卖（Review 七轮实证）", async () => {
+    const { questPropNeededByProgress } = await import("../../domain/rules/quests/legworkGate.js");
+    // 守宫砂是 lanjie_line 第四段才要的——未接时不撒、无循环，正当战利品放行
+    expect(questPropNeededByProgress({}, "守宫砂")).toBeNull();
+    // 首段 collect 要件照旧拒售（采卖再刷循环闸）
+    expect(questPropNeededByProgress({}, "采买的香料")).toBeTruthy();
+  });
+});
