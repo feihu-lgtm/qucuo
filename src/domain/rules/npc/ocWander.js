@@ -190,7 +190,8 @@ export const ocWanderRule = {
             } else if (dest === district) {
               logs.push({ t: "sys", text: `  ${adv.name}打外乡远路而来，在此地落脚。` });
             }
-            entry = { at: dest, inner, since: time };
+            // carrySnapshot 等已落账字段必须随迁——wholesale 替换会把偷/卖/扔痕迹抹掉
+            entry = { ...entry, at: dest, inner, since: time };
             // B01：人走茶不凉是病——同步清掉旧据点房间缓存里的副本（分身根源）。
             // 锁影例外：被驻足锁钉着的旧身按锁机制寿终，不由这里抢跑。
             const fromAt = positions[adv.name]?.at;
