@@ -22,6 +22,7 @@ const SETTLE_CSS = `
   .settle-rows{ padding:4px 12px 8px; display:flex; flex-direction:column; gap:2px; }
   .settle-row{ display:flex; align-items:baseline; gap:8px; font-size:12.5px; line-height:1.75; }
   .settle-row--item{ cursor:default; }
+  .settle-row--hi:focus-visible{ outline:1px solid var(--qc); outline-offset:1px; }
   .settle-row--hi{ cursor:pointer; border-radius:2px; padding:1px 5px; margin:-1px -5px;
     background:linear-gradient(90deg, var(--qc-glow), transparent 75%);
     box-shadow:inset 2px 0 0 var(--qc); transition:background .18s ease; }
@@ -81,6 +82,14 @@ export default function DuelSettleCard({ entries = [] }) {
                 className={hi ? "settle-row settle-row--item settle-row--hi" : "settle-row settle-row--item"}
                 style={vars}
                 onClick={hi ? () => toggle(key) : undefined}
+                {...(hi ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-expanded": !!openItems[key],
+                  onKeyDown: (ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(key); }
+                  },
+                } : {})}
                 title={hi ? "点开看完整大卡" : undefined}
               >
                 <span className="settle-qc">{item.quality || "白"}</span>
