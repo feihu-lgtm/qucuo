@@ -54,7 +54,7 @@ const stageNeedsItem = (stage, itemName) => stage.requiresItems?.includes(itemNa
   || (stage.collect ? (Array.isArray(stage.collect) ? stage.collect : [stage.collect]) : []).some((entry) => entry?.item === itemName)
   || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName));
 
-function questPropHolder(state, itemName) {
+export function questPropHolder(state, itemName) {
   for (const quest of QUCUO_QUESTS) {
     const progress = state.questProgress?.[quest.id];
     if (progress?.status !== "active" || !quest.stages?.length) continue;
