@@ -20,7 +20,10 @@ function eventEntry(ev, registry) {
   const loserMember = memberNameOf(loserDecl);
   let text;
   if (winnerMember && loserMember && winnerDecl && loserDecl) {
-    text = `听说${winnerMember}领着${winnerDecl.name || ev.winnerSquad}，在${ev.district}与${loserMember}带的${loserDecl.name || ev.loserSquad}交了一回手——${winnerMember}占了上风，${loserMember}吃了亏，放话改日要找回场子。`;
+    // 战果细节入文：同一对子的复赛因 flavor 不同而异文——stock 措辞一字不差
+    // 会把实打实的两回交手压成一条（去重误伤异文复赛的实证修）。
+    const detail = ev.flavor ? `${loserMember}那厢${ev.flavor}` : `${loserMember}吃了亏，放话改日要找回场子`;
+    text = `听说${winnerMember}领着${winnerDecl.name || ev.winnerSquad}，在${ev.district}与${loserMember}带的${loserDecl.name || ev.loserSquad}交了一回手——${winnerMember}占了上风，${detail}。`;
   } else {
     text = `听说${(ev.text || "").replace(/。$/, "")}。`;
   }

@@ -190,8 +190,10 @@ export function stepHourlyBeat(state, registry) {
       }).filter((v) => v != null);
       const worst = loserRatios.length ? Math.min(...loserRatios) : null;
       const flavorSeed = hashStr(`${Math.floor(state.time || 0)}|${pick.x.squad.id}|${pick.y.squad.id}|flavor`);
-      const heavy = ["折损惨重，抬着人退了下去", "死伤惨重，连滚带爬地撤了", "折了大半人手，狼狈逃回"];
-      const mid = ["折了几人，悻悻退去", "吃了不小的亏，撂下狠话退走", "挂彩而退，颜面大损"];
+      // 措辞纪律：lethal:none 的离线架打不出死人——只许写伤情溃退，
+      // 不许虚报「死伤/折人」（chronicleChunkOf 会把正文抄进世界编年史，虚报变正史）。
+      const heavy = ["被打得溃不成军，抬着伤号退了下去", "人人带伤，连滚带爬地撤了", "溃不成军，狼狈逃回"];
+      const mid = ["挂了彩，悻悻退去", "吃了不小的亏，撂下狠话退走", "带伤而退，颜面大损"];
       const light = ["受了些皮肉伤，骂骂咧咧地散了", "没讨着便宜，悻悻收手", "小挫一阵，各自退开"];
       const poolArr = worst != null && worst < 0.15 ? heavy : worst != null && worst < 0.45 ? mid : light;
       const flavor = poolArr[flavorSeed % poolArr.length];
@@ -204,6 +206,7 @@ export function stepHourlyBeat(state, registry) {
         id: `wev_${Math.floor(state.time || 0)}_${pick.x.squad.id}_${pick.y.squad.id}`,
         day, turn: state.time || 0, kind: "编队冲突",
         text: `${pick.node}一带，${pick.x.squad.name || pick.x.squad.id}与${pick.y.squad.name || pick.y.squad.id}遭遇交手，${outcomeText}。`,
+        flavor: winner ? flavor : null, // 战果细节独立成字段——戏台亮账据以分化复赛文本
         district: pick.node,
         knownDistricts: [pick.node],
         loserSquad: loser?.squad.id || null,

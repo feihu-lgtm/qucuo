@@ -35,7 +35,9 @@ describe("风声分化与去重", () => {
     const state = simulate(10);
     const events = state.varTree?.世界?.事件录 || [];
     // 正文须含胜负之外的伤情措辞（折/伤/退 类字眼），且整体文本多样性足够
-    expect(events.some((e) => /折|伤|退|亏|挫/.test(e.text))).toBe(true);
+    expect(events.some((e) => /折|伤|退|亏|挫|溃/.test(e.text))).toBe(true);
+    // lethal:none 打不出死人——正文不许虚报死伤（Review 实证修）
+    for (const e of events) expect(e.text).not.toMatch(/死伤|折了|折损/);
     const uniqueRatio = new Set(events.map((e) => e.text)).size / events.length;
     expect(uniqueRatio).toBeGreaterThan(0.5);
   });
@@ -61,5 +63,32 @@ describe("风声分化与去重", () => {
     expect(got.map((e) => e.id)).toContain("wev_2"); // 同文留最新
     expect(got.map((e) => e.id)).not.toContain("wev_1");
     expect(new Set(got.map((e) => e.text)).size).toBe(got.length);
+  });
+
+  it("drama 复赛异文不被去重误伤：同对子不同战果两战并存", async () => {
+    const { buildDramaEntries } = await import("./dramaLedger.js");
+    const base = {
+      day: 3, kind: "编队冲突", district: "打箭炉", knownDistricts: ["打箭炉"],
+      winnerSquad: "sq_chama_caravan", loserSquad: "sq_heifeng_raiders",
+      text: "打箭炉一带，康巴茶马帮与黑风寨游骑遭遇交手。",
+    };
+    const state = {
+      room: { name: "打箭炉" },
+      varTree: { 世界: { 事件录: [
+        { ...base, id: "wev_a", turn: 10, flavor: "人人带伤，连滚带爬地撤了" },
+        { ...base, id: "wev_b", turn: 20, flavor: "受了些皮肉伤，骂骂咧咧地散了" },
+      ] } },
+    };
+    const entries = buildDramaEntries(state, registry);
+    expect(entries).toHaveLength(2);
+    // 同 flavor 真重复仍去重
+    const same = {
+      room: { name: "打箭炉" },
+      varTree: { 世界: { 事件录: [
+        { ...base, id: "wev_c", turn: 10, flavor: "人人带伤，连滚带爬地撤了" },
+        { ...base, id: "wev_d", turn: 20, flavor: "人人带伤，连滚带爬地撤了" },
+      ] } },
+    };
+    expect(buildDramaEntries(same, registry)).toHaveLength(1);
   });
 });
