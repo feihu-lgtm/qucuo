@@ -44,6 +44,13 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
   const header = (label, count, key, color, rightContent) => (
     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xs)", marginBottom: 4 }}>
       <span onClick={() => setPeoplePanel(p => ({ ...p, [key]: !p[key] }))}
+        role="button" tabIndex={0}
+        aria-expanded={Boolean(peoplePanel[key])}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          setPeoplePanel(p => ({ ...p, [key]: !p[key] }));
+        }}
         style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", userSelect: "none", flex: 1 }}>
         <span style={{ color: "var(--text-dim)", fontSize: "var(--fs-2xs)" }}>{peoplePanel[key] ? "▾" : "▸"}</span>
         <span style={{ color }}>{label}</span>
