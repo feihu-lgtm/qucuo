@@ -14,10 +14,11 @@ const withTraceId = (lines) => (activeTraceId && Array.isArray(lines)
   ? lines.map((line) => (line && typeof line === "object" && line.tid == null ? { ...line, tid: activeTraceId } : line))
   : lines);
 
-// B11 修（I19 同一回合内不出现完全相同的系统或错误日志）：按钮连点/重复结算
-// 会把同一句 err/sys 连刷 3–5 条。在总闸处按「同时刻+t+text」去重——desc/stat/cmd
-// 不动（连出两招同文本是合法叙事），只收 err/sys 两类。
-const isDedupable = (line) => line && typeof line === "object" && (line.t === "err" || line.t === "sys");
+// B11 修（I19 同一回合内不出现完全相同的错误日志）：按钮连点/重复结算
+// 会把同一句 err 连刷 3–5 条（潜能不足实证）。在总闸处按「同时刻+t+text」去重——
+// 只收 err 一类：sys 不行，help 这类玩家主动重输的指令回应本就句句相同，
+// 去重会让第二次输入石沉大海（Review 实证）；desc/stat/cmd 不动（连出同文本招式合法）。
+const isDedupable = (line) => line && typeof line === "object" && line.t === "err";
 export const addLog = (lines) => {
   const time = gameStore.getState().time;
   const list = Array.isArray(lines) ? lines : (lines ? [lines] : []);

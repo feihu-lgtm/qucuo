@@ -6,8 +6,16 @@ import { meditate } from "../../features/cultivation/logic.js";
 describe("B08 背包裸字符串读档归一（I02）", () => {
   it("「半袋青稞」字符串转为带 id/name/category 的杂物对象，幂等", () => {
     const a = normalizeInventoryEntry("半袋青稞");
-    expect(a).toMatchObject({ id: "legacy_str_半袋青稞", name: "半袋青稞", category: "misc" });
+    expect(a).toMatchObject({ name: "半袋青稞", category: "misc" });
+    expect(a.id).toContain("legacy_str_");
     expect(normalizeInventoryEntry("半袋青稞")).toEqual(a);
+  });
+  it("同名裸串两件 id 不撞（按 id 删物不错杀）", async () => {
+    const { backfillInventoryFromCatalog } = await import("../../domain/data/items/catalog.js");
+    const out = backfillInventoryFromCatalog(["半袋青稞", "半袋青稞"]);
+    expect(out[0].id).not.toBe(out[1].id);
+    expect(out[0].name).toBe("半袋青稞");
+    expect(out[1].name).toBe("半袋青稞");
   });
   it("物件条目原样走 backfill，非字符串空值放过", () => {
     const obj = { name: "霜牙", id: "x1" };
@@ -49,6 +57,10 @@ describe("B11 同回合相同 err/sys 去重（I19）", () => {
     addLog([{ t: "desc", text: "  你一拳打出。" }]);
     addLog([{ t: "desc", text: "  你一拳打出。" }]);
     expect(gameStore.getState().log.filter((l) => l.t === "desc").length).toBe(2);
+    // sys 也不去重——help 这类玩家主动重输的指令回应句句相同，去重则第二次石沉大海
+    addLog([{ t: "sys", text: "  可用指令：看/走/打坐……" }]);
+    addLog([{ t: "sys", text: "  可用指令：看/走/打坐……" }]);
+    expect(gameStore.getState().log.filter((l) => l.t === "sys").length).toBe(2);
   });
 });
 
