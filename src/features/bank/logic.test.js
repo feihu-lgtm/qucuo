@@ -34,9 +34,10 @@ describe("bank logic", () => {
       questProgress: { jinguancheng_zhi2_tianduanxian: { status: "completed", currentStageIndex: 2, stageIndex: 2 } },
     }), "ev1", 80);
     expect(done.changes).toBeTruthy();
-    // 未接（无进度）——collect 要件拒当
+    // 未接（无进度）但货单是第二段才采的——未接撒物只撒首段，此物未接时根本不存在、
+    // 无再刷循环，放行不当场误伤（首段 collect 要件的拒当见 questErrands 行为测试）
     const unstarted = pledge(makeState({ inv: [evidence], questProgress: {} }), "ev1", 80);
-    expect(unstarted.changes).toBeUndefined();
+    expect(unstarted.changes).toBeTruthy();
   });
 
   it("deposits money and records the current time", () => {
