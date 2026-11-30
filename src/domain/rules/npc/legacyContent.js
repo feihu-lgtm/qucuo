@@ -200,15 +200,25 @@ function migrateOcContent(snap) {
 
 // 中间插了新阶段的任务（香2 比武招贤由 3 步扩成 6 步）：老档存的阶段序号对不上新阶段表，
 // 按已持有的 flag 重新定位到第一个还没过的阶段。新档的序号本来就等于这个位置，原样不变。
-export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian"];
+export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian", "tangmen_s3_qingchengjiuzhen"];
 
 function realignQuestStages(snap) {
-  const flags = snap.flags || [];
+  const flags = [...(snap.flags || [])];
   let questProgress = snap.questProgress;
   for (const id of LEGACY_RESTAGED_QUESTS) {
     const progress = questProgress?.[id];
     const quest = QUCUO_QUESTS.find((entry) => entry.id === id);
     if (progress?.status !== "active" || !quest?.stages?.length) continue;
+    // 首段插入型重排（唐支3 s0_fetch 领药段）的补旗：旧档持有后续段任一 flag
+    // 说明已领过药，补 quest_tangs3_fetch 再按「第一个未过段」重定位——否则旧档
+    // 永远缺新首段的旗，全被拉回领药段重跑腿（调度实证）。中段插入型（香2）
+    // 不补旗：插进来的擂台必须回打，「第一个未过段」口径原样保留。
+    if (id === "tangmen_s3_qingchengjiuzhen"
+      && !flags.includes("quest_tangs3_fetch")
+      && ["quest_tangs3_cure", "quest_tangs3_traitor", "quest_tangs3_a", "quest_tangs3_b"].some((flag) => flags.includes(flag))) {
+      flags.push("quest_tangs3_fetch");
+      snap = { ...snap, flags };
+    }
     const index = quest.stages.findIndex((stage) => ![].concat(stage.completionFlag).some((flag) => flags.includes(flag)));
     if (index < 0 || index === progress.currentStageIndex) continue;
     questProgress = { ...questProgress, [id]: { ...progress, currentStageIndex: index } };

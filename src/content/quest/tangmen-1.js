@@ -2,7 +2,7 @@ export default { quest: {
   tangmen_1_anxianglaike: {
     id: "tangmen_1_anxianglaike",
     type: "QT_TALK",
-    title: "唐1·暗巷来客",
+    title: "暗巷来客",
     giver: "唐三少",
     giverId: "resident_tangsanshao",
     localOnly: true,
@@ -45,8 +45,9 @@ export default { quest: {
       {
         id: "report",
         requireLocation: { district: "锦官城", inner: "唐门暗巷" },
-        playerHint: "回唐门暗器铺，把骡车货单交给唐三少。",
+        playerHint: "回唐门暗器铺，把骡车货单抄录亲手交给唐三少。",
         description: "唐三少盯着「陆记」沉默许久，才取纸磨墨：「我只能送你走到桥头。这信给老太太，到了堡里，先听她问。」",
+        deliver: { item: "茶砖货单抄录", to: "唐三少" },
         completionFlag: "quest_tang1_report",
         onReach: {
           money: 120,

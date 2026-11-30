@@ -119,6 +119,28 @@ describe("migrateLegacySnapshot", () => {
     expect(s.varTree.角色["厉天行"]).toEqual({ 好感: 1 });
   });
 
+
+  it("唐支3 旧档重定位取最后已过段的下一段：已救人→s2 叛徒段、已打叛徒→s3 毒经段、刚接未动→s0 领药段", () => {
+    const mk = (flags, stageIndex) => ({
+      preset: { id: "village" }, flags,
+      questProgress: { tangmen_s3_qingchengjiuzhen: { status: "active", currentStageIndex: stageIndex } },
+    });
+    // 旧档序号 1=救人段（新表 s1_cure），已救人
+    expect(migrateLegacySnapshot(mk(["quest_tangs3_cure"], 1)).questProgress.tangmen_s3_qingchengjiuzhen.currentStageIndex).toBe(2);
+    // 旧档序号 2=叛徒段，已打叛徒
+    expect(migrateLegacySnapshot(mk(["quest_tangs3_cure", "quest_tangs3_traitor"], 2)).questProgress.tangmen_s3_qingchengjiuzhen.currentStageIndex).toBe(3);
+    // 刚接未动：无旗——从 s0_fetch 领药走起（药在竹影正堂可领）
+    expect(migrateLegacySnapshot(mk([], 1)).questProgress.tangmen_s3_qingchengjiuzhen.currentStageIndex).toBe(0);
+  });
+
+  it("香2 按序完成的旧档重定位不拉回重跑：bout2 旗在档→落在 bout3 段", () => {
+    const snap = {
+      preset: { id: "village" }, flags: ["quest_huanxijiao2_s1", "quest_huanxijiao2_bout2"],
+      questProgress: { huanxijiao_2_biwuzhaoxian: { status: "active", currentStageIndex: 99 } },
+    };
+    expect(migrateLegacySnapshot(snap).questProgress.huanxijiao_2_biwuzhaoxian.currentStageIndex).toBe(2);
+  });
+
   it("空快照直接返回", () => {
     expect(migrateLegacySnapshot(null)).toBe(null);
     expect(migrateLegacySnapshot(undefined)).toBe(undefined);
