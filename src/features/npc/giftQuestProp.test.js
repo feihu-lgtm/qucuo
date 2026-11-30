@@ -6,6 +6,8 @@ const state = (stageIndex, status = "active") => ({
   inv: [deed],
   flags: [],
   varTree: {},
+  room: { name: "锦官城", npcs: [{ name: "了因师太", id: "pool_resident_liaoyin" }] },
+  innerRoomName: "慈济佛堂",
   questProgress: { emei_1_xichengshiyao: { status, currentStageIndex: stageIndex } },
 });
 
@@ -38,7 +40,9 @@ describe("送礼不吞任务道具", () => {
   it("后面阶段 deliver 点名的密函送错人不能送，送对收件人算交付（峨3 玄尘亲笔密函）", () => {
     const letter = { id: "m1", name: "玄尘亲笔密函" };
     const mk = () => ({
-      inv: [letter], flags: [], varTree: {},
+      inv: [letter, { id: "l2", name: "金顶净心露" }], flags: [], varTree: {},
+      room: { name: "雪山派", npcs: [{ name: "何雨谢", id: "pool_resident_heyuxie" }] },
+      innerRoomName: "内堂",
       questProgress: { emei_3_minjiangjiuyue: { status: "active", currentStageIndex: 2 } },
     });
     expect(giftNpc(mk(), { name: "杂货商人" }, letter, 0).changes).toBeUndefined();
