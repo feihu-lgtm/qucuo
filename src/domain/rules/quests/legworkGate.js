@@ -57,12 +57,23 @@ const stageNeedsProp = (stage, itemName) => !!stage && (
   || stage.choices?.some((choice) => choice.deliver?.item === itemName || choice.requiresItems?.includes(itemName))
 );
 
+const collectNeedsProp = (stage, itemName) => !!stage
+  && (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName);
+
 export function questPropNeededByProgress(questProgress, itemName, quests = QUCUO_QUESTS) {
   for (const quest of quests) {
+    if (!quest.stages?.length) continue;
     const progress = questProgress?.[quest.id];
-    if (progress?.status !== "active" || !quest.stages?.length) continue;
-    const index = progress.currentStageIndex ?? progress.stageIndex ?? 0;
-    if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
+    if (progress?.status === "active") {
+      const index = progress.currentStageIndex ?? progress.stageIndex ?? 0;
+      if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
+      continue;
+    }
+    // 未接任务（无 progress）的 collect 采集要件同样拒售——采买香料实证：
+    // 未接先采的 parcel 若能卖，卖掉地上规则再刷一件，循环套现无限银。
+    // 只闸 collect 类不闸 requiresItems/deliver：循环套现只存在于「随地再刷」的采集物，
+    // 证物多为正常货品，误伤面太大；localOnly 无 progress 概念，采集物本就不提前刷，排除。
+    if (!progress && !quest.localOnly && quest.stages.some((stage) => collectNeedsProp(stage, itemName))) return quest;
   }
   return null;
 }

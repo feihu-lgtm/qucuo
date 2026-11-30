@@ -193,8 +193,10 @@ describe("采集物防刷钱与迁移真物", () => {
     const { questPropNeededByProgress } = await import("../../domain/rules/quests/legworkGate.js");
     const progress = { huanxijiao_dive_1_caimaixiangliao: { status: "active", currentStageIndex: 0 } };
     expect(questPropNeededByProgress(progress, "采买的香料")).toBeTruthy();
-    // 任务完结（无 active 进度）后不再是要件——闸门放行
-    expect(questPropNeededByProgress({}, "采买的香料")).toBeNull();
+    // 未接任务（无进度）同样拒售——否则未接先采、卖了地上再刷，循环套现（Review 六轮实证）
+    expect(questPropNeededByProgress({}, "采买的香料")).toBeTruthy();
+    // 任务完结（completed 进度）后不再是要件——闸门放行
+    expect(questPropNeededByProgress({ huanxijiao_dive_1_caimaixiangliao: { status: "completed" } }, "采买的香料")).toBeNull();
   });
 
   it("迁移补的 fromCatalog 证物是图鉴真物——白塔护法铜牌带 accessory 类别", async () => {
