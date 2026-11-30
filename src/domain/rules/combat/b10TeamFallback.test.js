@@ -3,11 +3,16 @@ import { describe, it, expect } from "vitest";
 import { phraseNarration } from "./duelBrief.js";
 
 describe("B10 团战兜底叙事", () => {
-  it("团战 round（带 teamLines）兜底不产出回合描写——避免与事实行逐字撞车", () => {
+  it("团战 round（带 teamLines）兜底不复述逐击——只留事实行没有的 verdict", () => {
     const rounds = [
-      { round: 5, teamLines: [{ teamText: "双子星铃以「回气」击向参昴" }], text: "双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。（双子星铃吃亏）" },
+      { round: 5, teamLines: [{ teamText: "双子星铃以「回气」击向参昴", result: { worseName: "双子星铃" } }], text: "双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。（双子星铃吃亏）" },
     ];
-    expect(phraseNarration(rounds)).toBeNull();
+    const out = phraseNarration(rounds);
+    expect(out.rounds[0]).toBe("（双子星铃吃亏）");
+    expect(out.rounds[0]).not.toContain("回气");
+    // 无 verdict 的团战回合留空，全空则整体 null
+    const noVerdict = phraseNarration([{ round: 1, teamLines: [{ teamText: "x", result: {} }], text: "复述" }]);
+    expect(noVerdict).toBeNull();
   });
   it("单挑 round 的短语池散文兜底照旧保留", () => {
     const rounds = [{ round: 1, text: "陈尧天掌力推出，麻穴如同一道无形气墙" }];
