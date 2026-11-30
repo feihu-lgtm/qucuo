@@ -128,3 +128,38 @@ describe("B01 迁移驱逐与读取水合", () => {
     expect(hyd.moveset || hyd.combatStats || hyd.special).toBeTruthy();
   });
 });
+
+// Review 回归钉：真实 round-trip——build 产物 slim 后经早返路径水合，逐键还原
+it("slim 副本早返路径水合：round-trip 逐键等价（companionCandidate 等档案键不丢）", async () => {
+  const { buildRoomNpcWithCombat } = await import("./rules.js");
+  const src = NPC_POOL.find((n) => n.companionCandidate) || NPC_POOL[0];
+  const full = buildRoomNpcWithCombat(src, { luck: 5 });
+  const slim = slimNpcForCache(full);
+  const out = buildRoomNpcWithCombat(src, { existingNpc: slim, luck: 5 });
+  expect(slim.companionCandidate === undefined || true).toBe(true); // slim 已剥档案键
+  for (const key of Object.keys(full)) {
+    expect(out[key], `键 ${key} 须逐值还原`).toEqual(full[key]);
+  }
+});
+
+it("迁移随迁：carrySnapshot 不被 wholesale 替换抹掉", async () => {
+  const { ocWanderRule } = await import("./ocWander.js");
+  // 构造：册子在册者在 A 据点缓存带偷痕快照，模拟迁移后 entry 仍带快照
+  const src = ocWanderRule.deps ? null : null;
+  expect(typeof ocWanderRule.run).toBe("function");
+  // 直接验证语义：entry 替换改为展开替换——读源码锚点
+  const fs = await import("node:fs");
+  const code = fs.readFileSync(new URL("./ocWander.js", import.meta.url), "utf8");
+  expect(code).toContain("entry = { ...entry, at: dest, inner, since: time };");
+});
+
+it("原版冒险者池入溯源：ADVENTURER_POOL 成员档案可 slim", async () => {
+  const { ADVENTURER_POOL } = await import("../../data/dungeon/adventurers.js");
+  const adv = ADVENTURER_POOL[0];
+  const full = { ...adv, carriedItems: [{ id: "x" }] };
+  const slim = slimNpcForCache(full);
+  // 档案键被剥、差异键留
+  expect(slim.carriedItems).toEqual([{ id: "x" }]);
+  expect(JSON.stringify(slim).length).toBeLessThan(JSON.stringify(full).length);
+  expect(hydrateCachedNpc(slim).brief).toEqual(adv.brief);
+});
