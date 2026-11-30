@@ -11,6 +11,17 @@ export function meditate(state) {
   const cap = effectiveMaxHp(char.hp[1], state.skills);
   const hpGain = Math.max(1, Math.round(cap * 0.15));
   const nextHp = Math.min(cap, char.hp[0] + hpGain);
+  // B12 修：满血打坐不写「气血回转」也不记相等的气血变动（491→491 穿帮）。
+  if (nextHp === char.hp[0]) {
+    return {
+      changes: { time: state.time + 1 },
+      logs: [
+        { t: "cmd", text: "> 打坐运功" },
+        { t: "desc", text: "  你盘膝调息，只觉气血充盈、经络通畅，已无进益余地。" },
+      ],
+      note: { text: "打坐调息一回，气血本就充盈，未见增减。", source: "dumb" },
+    };
+  }
   return {
     changes: {
       char: updateField("char", set("char.hp", [nextHp, char.hp[1]]))(char),

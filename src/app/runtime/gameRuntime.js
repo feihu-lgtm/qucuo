@@ -14,10 +14,22 @@ const withTraceId = (lines) => (activeTraceId && Array.isArray(lines)
   ? lines.map((line) => (line && typeof line === "object" && line.tid == null ? { ...line, tid: activeTraceId } : line))
   : lines);
 
+// B11 修（I19 同一回合内不出现完全相同的系统或错误日志）：按钮连点/重复结算
+// 会把同一句 err/sys 连刷 3–5 条。在总闸处按「同时刻+t+text」去重——desc/stat/cmd
+// 不动（连出两招同文本是合法叙事），只收 err/sys 两类。
+const isDedupable = (line) => line && typeof line === "object" && (line.t === "err" || line.t === "sys");
 export const addLog = (lines) => {
   const time = gameStore.getState().time;
   const list = Array.isArray(lines) ? lines : (lines ? [lines] : []);
-  return gameActions.setLog((prev) => [...(prev || []), ...stampLogEntries(withTraceId(list), time)]);
+  const stamped = stampLogEntries(withTraceId(list), time);
+  return gameActions.setLog((prev) => {
+    const out = [...(prev || [])];
+    for (const line of stamped) {
+      if (isDedupable(line) && out.some((e) => isDedupable(e) && e.t === line.t && e.text === line.text && e.turn === line.turn)) continue;
+      out.push(line);
+    }
+    return out;
+  });
 };
 
 // 回合失败：主栏只落一句话，同因连续失败合并成一条并计数（规则见 turnErrors.js）。

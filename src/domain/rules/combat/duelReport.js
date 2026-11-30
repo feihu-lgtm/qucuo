@@ -180,8 +180,15 @@ function soloRound(entry, round, used = new Map()) {
     const dot = dotDamage > 0 ? `${name} 持续伤害 @round.result.statusDamage${tag}` : "";
     return `${[move, dot].filter(Boolean).join("，")}${rest}`;
   }).filter(Boolean);
+  // B05 修（I06 战斗文字不漏原始 JSON）：状态槽原是 @ 注入整个对象——
+  // {"control":{"name":"麻穴",duration:2}} 原样漏进正文。直接在装配侧格式化成
+  // 人话（麻穴余2回合），不走模板替换。
+  const formatSlots = (slots) => Object.entries(slots || {})
+    .filter(([, slot]) => slot && typeof slot === "object")
+    .map(([key, slot]) => `${slot.name || key}${slot.duration != null ? `余${slot.duration}回合` : ""}`)
+    .join("、");
   const status = tags.map((tag) => result[`statusAppliedTo${tag}`]
-    ? `${result[`name${tag}`] || (tag === "A" ? "你" : "对手")} 状态 @round.result.statusAppliedTo${tag}（@round.result.statusSlotsAfter${tag}）`
+    ? `${result[`name${tag}`] || (tag === "A" ? "你" : "对手")} 状态 @round.result.statusAppliedTo${tag}（${formatSlots(result[`statusSlotsAfter${tag}`]) || "已附着"}）`
     : "").filter(Boolean);
   const heals = tags.map((tag) => Number(result[`hpRestore${tag}`]) > 0
     ? `${result[`name${tag}`] || (tag === "A" ? "你" : "对手")} +@round.result.hpRestore${tag}`
