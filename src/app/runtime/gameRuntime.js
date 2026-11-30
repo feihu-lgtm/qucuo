@@ -3,6 +3,7 @@
 import { gameActions, gameStore } from "../../store/gameStore.js";
 import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
+import { mergeRepeatLogs } from "../../domain/rules/log/repeatLogs.js";
 import { appendTurnError } from "../../domain/rules/log/turnErrors.js";
 
 // 当前回合的追踪编号（turnMonitor 的 turn id）。useTurn / 行动识别在回合开始时登记，
@@ -24,6 +25,8 @@ export const addLog = (lines) => {
   const list = Array.isArray(lines) ? lines : (lines ? [lines] : []);
   const stamped = stampLogEntries(withTraceId(list), time);
   return gameActions.setLog((prev) => {
+    const merged = mergeRepeatLogs(prev || [], stamped);
+    if (merged) return merged;
     const out = [...(prev || [])];
     for (const line of stamped) {
       if (isDedupable(line) && out.some((e) => isDedupable(e) && e.t === line.t && e.text === line.text && e.turn === line.turn)) continue;

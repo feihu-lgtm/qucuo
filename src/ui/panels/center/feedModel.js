@@ -150,3 +150,24 @@ export function createArrivalMarker(districtOf) {
     return changed ? district : null;
   };
 }
+
+// 7. 渲染上限——主栏只渲染最近 RENDER_TEXT_BUDGET 字的回合，更早的收在顶上的「展开更早的记录」后面。
+//    日志本身一条不删（存档、卷宗照旧是全量），这里只管挂多少 DOM。按整组截，最新一组无论多长都保留。
+export const RENDER_TEXT_BUDGET = 30000;
+
+function groupTextLength(group) {
+  const entries = group.standalone ? [group.standalone] : [group.cmd, ...(group.replies || [])];
+  return entries.reduce((sum, entry) => sum + String(entry?.text || "").length, 0);
+}
+
+export function capGroupsByText(groups, budget = RENDER_TEXT_BUDGET) {
+  let used = 0;
+  let start = groups.length;
+  while (start > 0) {
+    const size = groupTextLength(groups[start - 1]);
+    if (start < groups.length && used + size > budget) break;
+    used += size;
+    start -= 1;
+  }
+  return { groups: start === 0 ? groups : groups.slice(start), hiddenCount: start };
+}

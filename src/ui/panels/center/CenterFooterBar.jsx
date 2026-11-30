@@ -223,7 +223,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
           data-testid="footer-meditate"
           disabled={loading}
           onClick={() => handlers.progressionHandlers?.meditate?.()}
-          title="打坐运功：消耗1回合，恢复部分气血"
+          title="打坐运功：不耗时辰，恢复部分气血"
           aria-label="打坐运功"
         >⊙ 打坐</button>
         </div>

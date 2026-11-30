@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import LogEntry, { NarrativeSkeleton, isNarrativePlaceholder } from "../../components/LogEntry.jsx";
 import DuelSettleCard from "../../components/DuelSettleCard.jsx";
 import { formatRealDateTime, getGameDay, getTimeStr } from "../../../utils/mudHelpers.js";
@@ -9,7 +9,7 @@ import {
 } from "../../../store/sessionUiStore.js";
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 import { NPC_ART } from "../../../domain/data/art/artManifest.js";
-import { createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText } from "./feedModel.js";
+import { RENDER_TEXT_BUDGET, capGroupsByText, createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText } from "./feedModel.js";
 import ArtImage from "../../components/ArtImage.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
 import { districtOfRoomLine, narratorArtUrl, placeArtUrl } from "../../art/art.js";
@@ -188,7 +188,8 @@ export default function NarrativeLogFeed({
     }
   }
   if (current) groups.push(current);
-  const shownGroups = foldFailedRuns(groups);
+  const [renderBudget, setRenderBudget] = useState(RENDER_TEXT_BUDGET);
+  const { groups: shownGroups, hiddenCount } = capGroupsByText(foldFailedRuns(groups), renderBudget);
 
   let lastCommandIndex = -1;
   for (let i = log.length - 1; i >= 0; i -= 1) {
@@ -231,6 +232,13 @@ export default function NarrativeLogFeed({
 
   return (
     <div ref={feedRef} onScroll={handleScroll} data-testid="narrative-log" style={{ display: hidden ? "none" : "block", flex: 1, padding: "20px 32px", overflowY: "auto", overflowX: "hidden", fontFamily: "var(--font-center)", fontSize: "var(--fs-center-body)", lineHeight: "var(--lh-narrative)", letterSpacing: "0.3px" }}>
+      {hiddenCount > 0 && (
+        <div className="narrative-folded" data-testid="narrative-earlier">
+          <button type="button" className="log-inline-link" onClick={() => setRenderBudget((b) => b + RENDER_TEXT_BUDGET)}>
+            展开更早的记录（还有 {hiddenCount} 段）
+          </button>
+        </div>
+      )}
       {shownGroups.map((g, gi) => {
         if (g.standalone) {
           const entry = g.standalone;
