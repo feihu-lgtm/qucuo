@@ -52,6 +52,7 @@ export default { quest: {
         description: "酒过三巡老丈醉眼朦胧，忽然拍着桌子苦笑：「老天爷替我们报了仇，可我痛快不起来——这乡里的债，从来都是穷人先还。」他压低声音，含糊说起银灰独眼狼王最近在大草甸北面的活动规律：几处必过的水源地、夜里嚎叫的方位。说完便趴在桌上鼾声如雷。",
         playerHint: "老丈醉了，听他含糊吐露的话。",
         completionFlag: "quest_tusiline3_s2",
+        isCgMoment: true,
         requireLocation: { district: "玉泉寨", inner: "寨场酥油茶棚" },
         onReach: { exp: 3, pot: 3, flags: ["tusiline_wolf_pattern"] },
       },
@@ -77,9 +78,12 @@ export default { quest: {
       {
         id: "s2_ambush",
         description: "玩家背起镖师遗体往鱼定村走，半路两拨蒙面劫匪先后拦截，开口就要搜尸身——他们找的是镖师贴身藏的那份文书。击退劫匪后搜查尸身，发现镖师怀里确有一封官府暗记的文书包，以及一把带暗记的佩刀。",
-        playerHint: "劫匪盯上了镖师身上的东西，护送遗体回村。",
+        playerHint: "劫匪盯上了镖师身上的东西，击退他们，护送遗体回村。",
         completionFlag: "quest_tusiline4_s2",
         requireLocation: { district: "锦官城", inner: "官道" },
+        choices: [
+          { flag: "quest_tusiline4_s2", label: "击退两拨蒙面劫匪", resolve: "combat", combatNpc: { name: "蒙面劫匪", levelCap: 3, hostile: true } },
+        ],
         onReach: { exp: 3, flags: ["tusiline_dushi_evidence"], items: [{ name: "镖师遗留的佩刀", category: "weapon", quality: "白", tags: ["武器", "物证", "任务"], desc: "镖师随身佩刀，刀柄内侧錾着一枚极小的官府暗记——可作为日后揭露都事手段的物证。" }] },
       },
       {
@@ -117,6 +121,7 @@ export default { quest: {
         description: "擂台散了，梅朵坐在桩子上跟玩家说了实话：父亲土司府对不住管家丧子之痛，雪山派又见死不救，她心里憋着一股劲没处撒，才借这场擂台发泄。她压低声音透露，她已经在准备孤身闯大草甸找那头银灰独眼狼王——「这事你别劝我，劝也白劝。」",
         playerHint: "梅朵有话要说，听她说完。",
         completionFlag: "quest_tusiline5_s2",
+        isCgMoment: true,
         requireLocation: { district: "大草甸", inner: "草甸边缘" },
         onReach: { exp: 2, flags: ["tusiline_meiduo_wolf_plan"] },
       },
