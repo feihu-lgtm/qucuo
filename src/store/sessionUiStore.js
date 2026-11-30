@@ -4,6 +4,9 @@ import { loadConfig, saveConfig } from "../infra/apiConfig.js";
 import { readMobileColumn, writeMobileColumn } from "../utils/mobileColumn.js";
 import { isMobileViewport } from "../utils/viewport.js";
 
+// 人物栏分组默认：在场展开、在附近/不在此地默认折叠（小狐狸钦定「每次默认折」）
+export const PEOPLE_PANEL_DEFAULTS = { present: true, nearby: false, absent: false };
+
 const useSessionUiStore = (selector) => useStore(sessionUiStore, selector);
 
 // node 环境（vitest/CLI 单测）没有 localStorage/document，全部包 try。
@@ -72,7 +75,7 @@ export const sessionUiStore = createStore(() => ({
   mapBig: false,
   mapView: "outer",
   // 不在此地默认收起：曾遇人物会越攒越多，把在场的人挤出视野
-  peoplePanel: { present: true, nearby: false, absent: false },
+  peoplePanel: { ...PEOPLE_PANEL_DEFAULTS },
 }));
 
 // 持久化与 DOM 副作用收编进 store（原 MudRPG/useGameUi 的 useEffect）：字段真变才写回；
