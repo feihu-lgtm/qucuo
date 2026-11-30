@@ -8,7 +8,7 @@ export default { quest: {
   qingcheng_4_shanmen_jueze: {
     id: "qingcheng_4_shanmen_jueze",
     type: "QT_TALK",
-    title: "青4·三清殿前的山门抉择",
+    title: "三清殿前的山门抉择",
     giver: "一清道长",
     giverId: "resident_yiqing",
     localOnly: true,
@@ -79,7 +79,7 @@ export default { quest: {
   qingcheng_5_songfeng_xidu: {
     id: "qingcheng_5_songfeng_xidu",
     type: "QT_TALK",
-    title: "青5·松风西渡",
+    title: "松风西渡",
     giver: "松鹤道长",
     giverId: "resident_songhe",
     localOnly: true,
@@ -137,7 +137,7 @@ export default { quest: {
   qingcheng_side1_sishibabai: {
     id: "qingcheng_side1_sishibabai",
     type: "QT_TALK",
-    title: "青支1·第四十八败",
+    title: "第四十八败",
     giver: "青玄",
     giverId: "resident_qingxuan",
     localOnly: true,
@@ -166,16 +166,18 @@ export default { quest: {
         id: "salve",
         giver: null,
         requireLocation: at("药圃"),
-        playerHint: "去药圃向玉真子讨一帖舒筋活络的药膏，敷青玄手腕的旧伤。",
-        description: "玉真子捏了捏青玄的手腕：「旧伤压着筋，难怪收剑慢。」他挑了一帖黑药膏敷上，用布条缠紧。",
+        playerHint: "去药圃向玉真子讨药膏——他缺一味川芎作引，须你去后山竹林阴湿处采来。",
+        description: "玉真子捏了捏青玄的手腕：「旧伤压着筋，难怪收剑慢。」他接过你采来的川芎捣碎入药，挑了一帖黑药膏敷上，用布条缠紧。",
+        collect: { item: "竹林川芎", at: "雅江·后山竹林", quality: "绿", hint: "后山竹林背阴湿处的川芎，药引子" },
         completionFlag: "quest_qcs1_salve",
       },
       {
         id: "bridge",
         giver: null,
         requireLocation: at("安澜索桥"),
-        playerHint: "带青玄去安澜索桥，听着江风练半个时辰《清风步》的转折。",
-        description: "索桥被江风吹得左摇右晃，青玄头一刻钟摔了三回，第二刻钟就顺着风势转了身：「原来我的剑不用那么硬。」",
+        playerHint: "带青玄去安澜索桥练《清风步》——她的木剑被江风卷落桥缝，替她捞回来。",
+        description: "索桥被江风吹得左摇右晃，青玄头一刻钟摔了三回，木剑脱手卡进桥缝。你探身捞回来递还她，第二刻钟她就顺着风势转了身：「原来我的剑不用那么硬。」",
+        collect: { item: "青玄的木剑", at: "雅江·安澜索桥", quality: "白", hint: "被江风卷落卡进桥缝的那柄" },
         completionFlag: "quest_qcs1_bridge",
       },
       {
@@ -199,7 +201,7 @@ export default { quest: {
   qingcheng_side2_yijianweizhen: {
     id: "qingcheng_side2_yijianweizhen",
     type: "QT_TALK",
-    title: "青支2·以剑为针",
+    title: "以剑为针",
     giver: "玉真子",
     giverId: "resident_yuzhenzi",
     localOnly: true,
@@ -220,7 +222,7 @@ export default { quest: {
         playerHint: "去后山竹林背阴的陡崖采山阴七叶莲。",
         description: "陡崖背阴处湿得打滑，七叶莲就长在一块悬石底下。你攀着竹根把它连土挖了出来。",
         completionFlag: "quest_qcs2_lotus",
-        onReach: { items: [item("山阴七叶莲")] },
+        collect: { item: "山阴七叶莲", at: "雅江·后山竹林", quality: "绿", hint: "陡崖背阴悬石底下，攀竹根连土挖出" },
       },
       {
         id: "moss",
@@ -229,7 +231,7 @@ export default { quest: {
         playerHint: "去伏龙观江畔的石缝里刮离堆冷水苔。",
         description: "江水拍在离堆的石缝上，冰得刺骨。你刮下一把青苔，用油布包好。",
         completionFlag: "quest_qcs2_moss",
-        onReach: { items: [item("离堆冷水苔")] },
+        collect: { item: "离堆冷水苔", at: "雅江·伏龙观", quality: "绿", hint: "江畔石缝里冰得刺骨的青苔" },
       },
       {
         id: "treat",
@@ -269,7 +271,7 @@ export default { quest: {
   qingcheng_side3_taijiechen: {
     id: "qingcheng_side3_taijiechen",
     type: "QT_TALK",
-    title: "青支3·四十年石阶尘",
+    title: "四十年石阶尘",
     giver: "老道士",
     giverId: "resident_laodaoshi",
     localOnly: true,
@@ -313,9 +315,10 @@ export default { quest: {
         playerHint: "把离堆青铜水则尺交还老道士。",
         description: "老道士捧着尺子，把它往江水里一插，看了半天刻度：「水比去年低了两寸。」他把扫帚靠在墙上，领你绕到观后的断崖：「这儿有个亭子，四十年没人来过。」",
         completionFlag: "quest_qcs3_done",
+        deliver: { item: "离堆青铜水则尺", to: "老道士" },
         requiresItems: ["离堆青铜水则尺"],
         onReach: {
-          consumeItems: ["离堆青铜水则尺"],
+          consumeItems: [],
           money: 100,
           factionRep: { [QC]: 12 },
           favorability: { 老道士: 15 },

@@ -50,9 +50,11 @@ export function describeGiftForPrompt(item) {
 // 否则物品被扣、任务却不推进。fromCatalog 的是铁莲子这类普通货，照常能送——除非后面阶段点名要它。
 const stageNeedsItem = (stage, itemName) => stage.requiresItems?.includes(itemName)
   || stage.onReach?.consumeItems?.includes(itemName)
+  || stage.deliver?.item === itemName
+  || (stage.collect ? (Array.isArray(stage.collect) ? stage.collect : [stage.collect]) : []).some((entry) => entry?.item === itemName)
   || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName));
 
-function questPropHolder(state, itemName) {
+export function questPropHolder(state, itemName) {
   for (const quest of QUCUO_QUESTS) {
     const progress = state.questProgress?.[quest.id];
     if (progress?.status !== "active" || !quest.stages?.length) continue;
