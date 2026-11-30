@@ -8,20 +8,42 @@ import { materializeFacts } from "../../domain/rules/effects/materializeFacts.js
 import { applyPatches } from "../../domain/rules/state/applyPatches.js";
 import { statePath } from "../../domain/rules/state/paths.js";
 
-// 输入匹配：按钮照抄 label 直发，手敲允许包含关系（双向）或序号 1/2/3。
-// 标签多为通用短词（「离开」「帮忙」），靠「仅下一句有效」的挂起账期兜底防误吞。
+// 输入匹配（B14 修：编号写法全谱系）。按钮照抄 label 直发；手敲认——
+//   阿拉伯 1/2/3、全角１２３、中文 一二三、「选一/选1/选１」、「第一个/第二个/第三个」、
+//   「1.」「1、」等带缀编号、选项原文（精确/双向包含）。
+// 编号只取整句或前缀缀式——嵌在长句里的孤立数字不猜（「走1号栈道」不是选项）。
+const ROAD_DIGIT_INDEX = {
+  "1": 0, "2": 1, "3": 2,
+  "１": 0, "２": 1, "３": 2,
+  "一": 0, "二": 1, "三": 2,
+};
+// 前缀缀式：选/第/选第 + 编号 + 可选的 个/项/条/种/./、/。 收尾（全句须就此完结或仅余标点）
+const ROAD_PREFIXED_RE = /^(?:选|第|选第)\s*([123１２３一二三])\s*[个项条种]?\s*[.、。．]?$/;
+// 后缀缀式：编号 + ./、/。/个/项（全句须就此完结或仅余标点）
+const ROAD_SUFFIXED_RE = /^([123１２３一二三])\s*[.、。．个项]\s*$/;
+
 export function matchRoadEventChoice(roll, cmd) {
   if (!roll?.options?.length || !cmd) return null;
   const text = String(cmd).trim();
   if (!text) return null;
-  const index = { 1: 0, 2: 1, 3: 2 }[text];
-  if (index != null && roll.options[index]) return roll.options[index].key;
+  // 编号谱系：整句直写 / 前缀缀式 / 后缀缀式
+  let digitHit = ROAD_DIGIT_INDEX[text] ?? null;
+  if (digitHit == null) {
+    const m = ROAD_PREFIXED_RE.exec(text) || ROAD_SUFFIXED_RE.exec(text);
+    if (m) digitHit = ROAD_DIGIT_INDEX[m[1]] ?? null;
+  }
+  if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
+  // 选项原文匹配（Review 七轮定论）：只认逐字精确照抄——label 原文或按钮上
+  // 印的 displayLabel 原文（带检定/成数括注），一字不多一字不少。不做任何
+  // 嵌句/截断/括注剥落猜测：嵌句在否定句式上颠倒志愿（前五轮实证），头部
+  // 截断撞真实指令（「不动」撞「不动古物」），括注剥落给玩家自写的括注
+  // 批注开门（「交买路钱（非我所愿）」）。玩家有按钮点击、编号谱系、
+  // 照抄原文三条确定性通道，宽严之间取永不误判。
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
-    if (!label) continue;
-    if (text === label) return option.key;
-    if (label.length >= 2 && text.includes(label)) return option.key;
-    if (text.length >= 2 && label.includes(text)) return option.key;
+    const display = String(option.displayLabel || "").trim();
+    if (label && text === label) return option.key;
+    if (display && text === display) return option.key;
   }
   return null;
 }
