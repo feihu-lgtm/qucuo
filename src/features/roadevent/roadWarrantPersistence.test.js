@@ -67,6 +67,32 @@ describe("券账持久化（存档窗口丢奖修复）", () => {
     expect(again).toHaveLength(0);
   });
 
+  it("多笔 pending 合并落盘：两笔券都到手不互相覆盖（Review 实证）", async () => {
+    const { settlePendingWarrantsAfterLoad } = await import("../../app/hooks/roadResolutionBackfill.js");
+    const tree = applyVarTree(found.state, found.settled.changes);
+    // 复制出第二笔不同 idSeed 的 pending（同券异事件）
+    const rec = tree.roadPendingWarrants[`${found.roll.eventId}_${found.roll.turn}`];
+    // 第二笔是不同事件的真券——warrantId/fact 都按 evtB 换籍（同券同 id 幂等去重是合法行为）
+    const cloned = rec.heldWarrants.map((h, i) => ({
+      warrant: { ...h.warrant, warrantId: `rdw_evtB_200_${i}`, factId: `rdw_evtB_200_${i}` },
+      fact: { ...h.fact, id: `fB_${i}`, warrant: { ...h.fact.warrant, warrantId: `rdw_evtB_200_${i}` } },
+    }));
+    tree.roadPendingWarrants["evtB_200"] = { roll: { eventId: "evtB", turn: 200 }, heldWarrants: cloned };
+    const loadedState = { ...found.state, varTree: JSON.parse(JSON.stringify(tree)) };
+    const applied = [];
+    settlePendingWarrantsAfterLoad({ getState: () => loadedState, apply: (r) => applied.push(r) });
+    expect(applied).toHaveLength(1); // 单次合并落盘
+    const all = applied[0];
+    // 两笔券的授予同表共存（整表应用后件数翻倍）
+    for (const root of ["inv", "kungfu", "skills"]) {
+      if (!all.changes[root]) continue;
+      const list = typeof all.changes[root] === "function" ? all.changes[root](found.state[root] || []) : all.changes[root];
+      expect(list.length).toBeGreaterThanOrEqual(2);
+    }
+    const tree2 = typeof all.changes.varTree === "function" ? all.changes.varTree(loadedState.varTree) : loadedState.varTree;
+    expect(tree2.roadPendingWarrants).toBeUndefined();
+  });
+
   it("正常演绎路径清账：settleWarrants 的落账 changes 同时清掉同 idSeed 记录", async () => {
     const { startRoadResolution } = await import("../../app/hooks/roadResolutionBackfill.js");
     const idSeed = `${found.roll.eventId}_${found.roll.turn}`;
