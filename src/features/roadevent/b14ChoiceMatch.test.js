@@ -114,6 +114,10 @@ describe("Review 回归", () => {
     expect(matchRoadEventChoice({ options: [{ key: "fight", label: "下场一试" }] }, "我非常想下场一试")).toBe("fight");
     expect(matchRoadEventChoice({ options: [{ key: "pay", label: "交买路钱" }] }, "我非要交买路钱")).toBe("pay");
   });
+  it("「并非/非也」是真否定：我并非要交买路钱不吞成交", () => {
+    expect(matchRoadEventChoice(tollRoll, "我并非要交买路钱")).toBeNull();
+    expect(matchRoadEventChoice(tollRoll, "此钱非我愿交")).toBeNull();
+  });
   it("无否定的包含匹配不受影响", () => {
     expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe("pay");
   });
