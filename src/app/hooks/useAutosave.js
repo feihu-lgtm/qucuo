@@ -27,6 +27,7 @@ import { roadNameGuard } from "../../domain/rules/map/encounter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../calls/hookCalls.js";
+import { normalizeRoomCache } from "../../domain/rules/npc/cacheRef.js";
 
 const webAi = createWebAi();
 
@@ -196,7 +197,8 @@ export function useAutosave({
       gameActions.setProseSeq(snap.proseSeq ?? 0);
       // 无条件重置客房缓存：老档无此字段时清空（否则上一局的缓存漏进新档），
       // 当前房由房间同步 effect 自愈
-      setRoomCache(snap.roomCache || snap.roomMap || {});
+      // B01 读档归一化：以游走册为准清分身 + 全量 slim（旧档兼容）
+      setRoomCache(normalizeRoomCache(snap.roomCache || snap.roomMap || {}, snap.varTree));
       if (snap.squares) loadSquares(snap.squares);
       if (snap.rngState != null) setRngState(snap.rngState);
       // 内层箱庭位置：老存档没这个字段、或存的房间已不在该据点内景里（改过地图数据），

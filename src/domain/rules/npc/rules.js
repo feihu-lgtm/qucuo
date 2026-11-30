@@ -53,6 +53,9 @@ export function buildRoomNpcWithCombat(poolNpc, { existingNpc, luck = 5, trade }
   if (existingNpc?.moveset && existingNpc?.carriedItems && existingNpc?.special && existingNpc?.combatStats) {
     return { ...existingNpc };
   }
+  // B13 水合读取：slim 缓存副本（引用+本地差异，无档案/战斗字段）——
+  // 池子重建打底后把 slim 里的差异键全覆盖回去，语义与原全量副本等价。
+  const isSlimRef = existingNpc && !existingNpc.moveset && !existingNpc.combatStats;
   const base = toRoomNpc(poolNpc);
   for (const key of NPC_FIELDS) {
     if (poolNpc[key] !== undefined) base[key] = poolNpc[key];
@@ -61,7 +64,9 @@ export function buildRoomNpcWithCombat(poolNpc, { existingNpc, luck = 5, trade }
     `${poolNpc.name || ""} ${poolNpc.brief || ""} ${poolNpc.personality || ""}`,
   );
   const levelCap = poolNpc.levelCap ?? inferred.levelCap;
-  return ensureNpcCombatData(base, { luck, levelCap, trade });
+  const built = ensureNpcCombatData(base, { luck, levelCap, trade });
+  if (isSlimRef) return { ...built, ...existingNpc };
+  return built;
 }
 
 // 迁过据点的常驻 → 原据点。旧存档还把人缓存在原据点：进新据点照样请到，回原据点把人清掉
