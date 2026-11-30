@@ -41,13 +41,17 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
     const cur = quest.localOnly ? curStage : (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0]);
     const delivery = cur?.deliver;
     if (delivery) {
+      // 分支可点名自己的收件人（choices[].deliverTo）——交付对象随分支走，
+      // 与 legworkGate 的 ❢ 闸同口径。
+      const chosen = cur.choices?.find((entry) => entry.flag === targetFlag);
+      const deliverRecipient = chosen?.deliverTo || delivery.to;
       // room.npcs 是据点级花名册，得再过一道内层在场判定——不然在发布人家
       // 隔空把东西"送"给镇子另一头的收件人也算数（村2 糌粑→老孙曾如此）。
       const roomNpcs = state.room?.npcs;
       // 空数组=此地真没人（收件人必不在场），不得放行；只有名册缺失（undefined）
       // 才按数据不全从宽——空数组洞开曾让「发布人不在场点 ❢ 也推进」成案。
       const targetHere = !Array.isArray(roomNpcs) || roomNpcs.some(
-        (n) => n.name === delivery.to && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n),
+        (n) => n.name === deliverRecipient && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n),
       );
       if (invIndexOf(state.inv, delivery.item) === -1 || !targetHere) return { changes: {} };
       // keep：剧情里对方看完把东西还回来（霜天月/银锁片），交付不扣背包。
