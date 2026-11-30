@@ -202,7 +202,7 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
           now={now}
           pigeons={pigeons}
           onClose={() => setPlanning(false)}
-          onPick={(place) => { pigeonHandlers?.sendRendezvous?.(name, place); setPlanning(false); }}
+          onPick={(place) => { whenSent(pigeonHandlers?.sendRendezvous?.(name, place), () => setPlanning(false)); }}
         />
       )}
       {picking && (

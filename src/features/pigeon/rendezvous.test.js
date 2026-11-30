@@ -68,6 +68,20 @@ describe("书信约会", () => {
     expect(runRendezvous(later, { roomMap: base().roomCache })).toBeNull();
   });
 
+  it("约信结果形状合 whenSent 契约：寄成 sent:true 收弹层，拒约无 sent 不收（ picker 不吞选址）", async () => {
+    const { whenSent } = await import("../../ui/panels/center/LettersView.jsx");
+    let closed = 0;
+    const close = () => { closed += 1; };
+    // 寄成：sent:true → 收
+    const ok = sendRendezvousLetter(base(), "鱼丽", { district: "雅江", inner: "熊猫谷" });
+    expect(await whenSent(ok, close)).toBe(true);
+    expect(closed).toBe(1);
+    // 拒约（没鸽子）：无 sent → 不收，选址不丢
+    const nope = sendRendezvousLetter(base({ char: { pigeons: 0 } }), "鱼丽", { district: "雅江", inner: "熊猫谷" });
+    expect(await whenSent(nope, close)).toBe(false);
+    expect(closed).toBe(1);
+  });
+
   it("没有信鸽约不成", () => {
     expect(sendRendezvousLetter(base({ char: { pigeons: 0 } }), "鱼丽", { district: "雅江", inner: "熊猫谷" }).sent).toBeUndefined();
   });
