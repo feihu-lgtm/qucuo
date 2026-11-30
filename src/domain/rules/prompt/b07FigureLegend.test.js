@@ -25,6 +25,12 @@ describe("B07 具名人物身份对照", () => {
     expect(human).toContain("白栖雪");
     expect(human).toContain("按人物写");
   });
+  it("人名（白栖雪/夏明珠）直接命中也标注——化形后书信只用人名", () => {
+    const state = { varTree: { 世界: { 已认识人物: ["雪豹"] } }, companionState: { snowLeopard: { form: "human" } } };
+    const legend = figureIdentityLegend("白栖雪近日可好", state);
+    expect(legend).toContain("白栖雪（");
+    expect(legend).toContain("按人物写");
+  });
   it("物件名不蹭人名：七十味珍珠丸（图鉴在册）不提马珍珠", () => {
     const state = { varTree: { 世界: { 已认识人物: ["珍珠"] } }, companionState: {} };
     expect(figureIdentityLegend("随信附上一枚七十味珍珠丸", state)).toBe("");

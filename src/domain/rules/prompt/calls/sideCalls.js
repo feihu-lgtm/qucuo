@@ -36,9 +36,23 @@ export function figureIdentityLegend(text, state) {
   const known = state?.varTree?.世界?.已认识人物 || [];
   const seen = new Set();
   const rows = [];
-  for (const name of known) {
+  // 化形同伴的人名（白栖雪/夏明珠）独立成候选——入队账只记兽名，但化形后
+  // 叙事与书信都用人名，只扫兽名会漏（Review 实证）。
+  const candidates = [...known];
+  for (const prof of Object.values(COMPANION_PROFILES || {})) {
+    if (prof?.humanName && state?.companionState?.[prof.key] && !candidates.includes(prof.humanName)) {
+      candidates.push(prof.humanName);
+    }
+  }
+  for (const name of candidates) {
     if (typeof name !== "string" || name.length < 2 || seen.has(name) || !scan.includes(name)) continue;
     seen.add(name);
+    // 人名直接命中化形同伴：反查 profile 按人形标注
+    const byHuman = Object.values(COMPANION_PROFILES || {}).find((prof) => prof?.humanName === name);
+    if (byHuman && state?.companionState?.[byHuman.key]) {
+      rows.push(`${name}（${byHuman.beastName}化形的女子，灵兽人形——按人物写、用对人称）`);
+      continue;
+    }
     // 化形同伴优先按当前形态标注——lookup 里的 beast 底档会被形态覆盖。
     const prof = COMPANION_BY_BEAST.get(name);
     if (prof && state?.companionState?.[prof.key]) {
