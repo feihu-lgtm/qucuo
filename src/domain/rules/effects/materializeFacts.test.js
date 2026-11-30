@@ -108,6 +108,19 @@ describe("materializeFacts 十二律覆盖矩阵", () => {
     expect(give.changes.room.npcs.find((n) => n.name === "管家").carriedItems.some((e) => e.id === "it_sword1")).toBe(true);
   });
 
+  it("TRANSFER_ITEM：玩家给 NPC 的打收礼记号，对方轮换离场时能寄存、回来还在", async () => {
+    const { keepGiftsAcrossRotation } = await import("../npc/itemDelivery.js");
+    const give = materializeFacts(baseState(), [
+      { id: "F4g", op: "TRANSFER_ITEM", itemId: "it_sword1", from: "player", to: "管家" },
+    ], {});
+    const butler = give.changes.room.npcs.find((n) => n.name === "管家");
+    expect(butler.carriedItems.find((e) => e.id === "it_sword1").gift).toBe(true);
+    const gone = keepGiftsAcrossRotation({ departing: [butler], present: [], ledger: {} });
+    expect(gone.pending.管家.map((e) => e.id)).toEqual(["it_sword1"]);
+    const back = keepGiftsAcrossRotation({ departing: [], present: [{ name: "管家", carriedItems: [] }], ledger: { 管家: { 收到的礼: gone.pending.管家 } } });
+    expect(back.npcs[0].carriedItems.map((e) => e.id)).toEqual(["it_sword1"]);
+  });
+
   it("TRANSFER_ITEM：目标是跟随同伴时进 companionState，不落地上（D6 Review）", () => {
     const state = baseState();
     state.companionState = { pearl: { unlocked: true, active: false, data: { name: "珍珠", carriedItems: [] } } };

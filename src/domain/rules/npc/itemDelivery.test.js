@@ -94,7 +94,7 @@ describe("轮换离场不丢礼", () => {
     room: out?.changes?.room ? out.changes.room(state.room) : state.room,
     varTree: out?.changes?.varTree ? out.changes.varTree(state.varTree) : state.varTree,
   });
-  const run = (state) => apply(state, residentNpcRule.run(state, { importedRegistry: fakeImported, roomMap: {}, companionState: {}, livingWorldRegistry: undefined }));
+  const run = (state, roomMap = {}) => apply(state, residentNpcRule.run(state, { importedRegistry: fakeImported, roomMap, companionState: {}, livingWorldRegistry: undefined }));
   const base = (npcs, chars) => ({
     room: { name: "黑风寨", npcs }, time: 240, questProgress: {}, flags: [],
     char: { special: { 气运: 5 } },
@@ -109,6 +109,15 @@ describe("轮换离场不丢礼", () => {
     expect(after.room.npcs.some((n) => n.name === "过路的货郎")).toBe(false);
     // 只寄存收的礼，他自己的东西不进账
     expect(after.varTree.角色["过路的货郎"].收到的礼.map((i) => i.name)).toEqual(["半袋青稞"]);
+  });
+
+  it("挪窝到别处的人不寄存：新驻地副本已接走随身物账，再寄存会回来多出一份", () => {
+    const gift = carryEntryOf(qingke, "过路的货郎", 5);
+    const passer = { id: "p1", name: "过路的货郎", randomPasser: 3, carriedItems: [gift] };
+    // 别处缓存里已有他的新副本（礼已被玩家买回，身上没了）
+    const after = run(base([passer]), { 雅江: { npcs: [{ name: "过路的货郎", carriedItems: [] }] } });
+    expect(after.room.npcs.some((n) => n.name === "过路的货郎")).toBe(false);
+    expect(after.varTree.角色?.["过路的货郎"]).toBeUndefined();
   });
 
   it("人再出现时礼还到身上、账清掉；再跑一遍不会还出第二份", () => {

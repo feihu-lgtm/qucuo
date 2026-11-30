@@ -399,9 +399,13 @@ export const residentNpcRule = {
       return (state.varTree?.世界?.驻足锁?.[npc.name] ?? -1) > time;
     };
     // 换班不丢礼：离场者身上收的礼寄存到 角色[名].收到的礼，人再出现时还到身上。
+    const livesElsewhere = (name) => Object.entries(roomMap || {})
+      .some(([district, cached]) => district !== room.name && (cached?.npcs || []).some((n) => n?.name === name));
     const giftLedger = state.varTree?.角色 || {};
     const settleGifts = (prevNpcs) => keepGiftsAcrossRotation({
-      departing: (prevNpcs || []).filter((npc) => !keepsCopy(npc)),
+      // 别处缓存里已有同名副本的不寄存：编队挪窝时新驻地的副本已接走旧身随身物账，
+      // 再寄存一遍会让同一件礼（哪怕已被买回）回来时多出一份。
+      departing: (prevNpcs || []).filter((npc) => !keepsCopy(npc) && !livesElsewhere(npc.name)),
       present: injectNpcs((prevNpcs || []).filter(keepsCopy), toInject),
       ledger: giftLedger,
     });
