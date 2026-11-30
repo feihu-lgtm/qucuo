@@ -1,8 +1,10 @@
 // B17 战利品结算卡：一场战斗的结算并为一张卡——标题、交接白描、战利品、银两、
 // 潜能交情与杂项账行同卡收束，宽度与正文对齐，沿用「账」的样式语言。
 // 橙、红品战利品保留细纹饰，点开 inline 展开完整大卡（LootCard）。
+// 每件战利品行首挂一枚实物缩略图（ItemThumb），与「看」人物时的头像同一套方框。
 import React, { useState } from "react";
 import LootCard from "./LootCard.jsx";
+import ItemThumb from "./ItemThumb.jsx";
 import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
 // 类目中文名纯展示数据——与 equipment.js 的 CATEGORY_LABEL 同文，内联于此：
 // ui 引 domain/rules 的 JSX 文件数在棘轮上限内只减不增，不为四个标签添新债。
@@ -21,9 +23,9 @@ const SETTLE_CSS = `
   .settle-whisper{ padding:7px 14px 3px; font-size:13px; font-style:italic; opacity:.88; text-indent:2em; }
   .settle-rows{ padding:4px 12px 8px; display:flex; flex-direction:column; gap:2px; }
   .settle-row{ display:flex; align-items:baseline; gap:8px; font-size:12.5px; line-height:1.75; }
-  .settle-row--item{ cursor:default; }
+  .settle-row--item{ cursor:default; align-items:center; gap:10px; padding:3px 0; }
   .settle-row--hi:focus-visible{ outline:1px solid var(--qc); outline-offset:1px; }
-  .settle-row--hi{ cursor:pointer; border-radius:2px; padding:1px 5px; margin:-1px -5px;
+  .settle-row--hi{ cursor:pointer; border-radius:2px; padding:4px 6px; margin:1px -6px;
     background:linear-gradient(90deg, var(--qc-glow), transparent 75%);
     box-shadow:inset 2px 0 0 var(--qc); transition:background .18s ease; }
   .settle-row--hi:hover{ background:linear-gradient(90deg, var(--qc-glow), transparent 80%); }
@@ -31,6 +33,9 @@ const SETTLE_CSS = `
     color:var(--qc); border:1px solid var(--qc); border-radius:2px; opacity:.92; }
   .settle-item-name{ font-weight:700; color:var(--qc-hi); letter-spacing:.03em; }
   .settle-item-cat{ font-size:11px; opacity:.6; }
+  .settle-item-main{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .settle-item-line{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .settle-item-stats{ font-size:11px; opacity:.68; letter-spacing:.04em; }
   .settle-row-dim{ opacity:.82; }
   .settle-row-money{ color:var(--warn); font-weight:600; }
   .settle-open-hint{ font-size:10px; opacity:.55; margin-left:auto; letter-spacing:.08em; }
@@ -40,6 +45,15 @@ const SETTLE_CSS = `
 function qualityVar(quality) {
   const qc = QUALITY_COLOR[quality] || "var(--text)";
   return { "--qc": qc, "--qc-hi": qc, "--qc-glow": "rgba(200,160,80,.14)" };
+}
+
+// 行内一句攻防与六维：大卡里有全量词条，这里只摆最常比较的几项。
+function itemStatBits(item) {
+  const bits = [];
+  if (item.atk != null) bits.push(`攻 ${item.atk}`);
+  if (item.def != null) bits.push(`防 ${item.def}`);
+  for (const [k, v] of Object.entries(item.sixDim || {})) bits.push(`${k} +${v}`);
+  return bits;
 }
 
 function itemRowKey(entry, i) {
@@ -76,6 +90,7 @@ export default function DuelSettleCard({ entries = [] }) {
           const key = itemRowKey(entry, i);
           const hi = HIGH_GRADE.has(item.quality);
           const vars = qualityVar(item.quality);
+          const stats = itemStatBits(item);
           return (
             <React.Fragment key={key}>
               <div
@@ -92,9 +107,19 @@ export default function DuelSettleCard({ entries = [] }) {
                 } : {})}
                 title={hi ? "点开看完整大卡" : undefined}
               >
-                <span className="settle-qc">{item.quality || "白"}</span>
-                <span className="settle-item-name">{item.name}</span>
-                {item.category && <span className="settle-item-cat">{CATEGORY_LABEL[item.category] || ""}</span>}
+                <ItemThumb item={item} size="sm" />
+                <span className="settle-item-main">
+                  <span className="settle-item-line">
+                    <span className="settle-qc">{item.quality || "白"}</span>
+                    <span className="settle-item-name">{item.name}</span>
+                    {item.category && <span className="settle-item-cat">{CATEGORY_LABEL[item.category] || ""}</span>}
+                  </span>
+                  {stats.length > 0 && (
+                    <span className="settle-item-stats">
+                      {stats.join("　")}
+                    </span>
+                  )}
+                </span>
                 {hi && <span className="settle-open-hint">{openItems[key] ? "收起▲" : "大卡▼"}</span>}
               </div>
               {hi && openItems[key] && (

@@ -67,3 +67,47 @@
   font-size: var(--fs-sm);
   background: var(--bg);
 }
+
+/* 物品缩略图（ItemThumb）：与人物头像同一套方框——深色方底、细边、2px 圆角；
+   方框中下部一圈品阶色光晕托住实物抠图，紫橙红三品外沿另加一层同色微光。 */
+.item-thumb {
+  --thumb-qc: var(--text-dim);
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--thumb-qc) 42%, var(--card-border));
+  background:
+    radial-gradient(circle at 50% 64%, color-mix(in srgb, var(--thumb-qc) 24%, transparent) 0, transparent 70%),
+    var(--bg-item);
+  color: var(--thumb-qc);
+  overflow: hidden;
+}
+.item-thumb[data-quality="白"] { --thumb-qc: var(--quality-white); }
+.item-thumb[data-quality="绿"] { --thumb-qc: var(--quality-green); }
+.item-thumb[data-quality="蓝"] { --thumb-qc: var(--quality-blue); }
+.item-thumb[data-quality="紫"] { --thumb-qc: var(--quality-purple); }
+.item-thumb[data-quality="橙"] { --thumb-qc: var(--quality-orange); }
+.item-thumb[data-quality="红"] { --thumb-qc: var(--quality-red); }
+.item-thumb.is-high {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--thumb-qc) 34%, transparent);
+}
+.item-thumb--sm { width: 46px; height: 46px; }
+.item-thumb--md { width: 60px; height: 60px; }
+.item-thumb--lg { width: 88px; height: 88px; }
+/* 抠图留一圈呼吸边，不顶框；线描兜底图标随框放大。 */
+.item-thumb .item-art { width: 84%; height: 84%; }
+.item-thumb .item-art svg { width: 46%; height: 46%; opacity: 0.7; }
+
+/* 天机落账卡里的物品回执：缩略图在左，原有的名号词条落款在右。 */
+.receipt-with-thumb {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.receipt-main {
+  flex: 1;
+  min-width: 0;
+}

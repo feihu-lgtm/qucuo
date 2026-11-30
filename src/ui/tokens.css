@@ -505,6 +505,8 @@
   --qc: #c8323a;
   --qc-glow: rgba(200, 50, 58, 0.32);
   --qc-hi: #ece6d6;
+  /* 物品缩略图的品阶色：.item-thumb 按 data-quality 覆盖 */
+  --thumb-qc: var(--text-dim);
   --slash-rot: rotate(0deg);
 
   /* 导卡/审改流程：选中态浅绿高亮（收录 #bce8ac #cdeebf #b4ecdc #c8dfc0 一族） */
