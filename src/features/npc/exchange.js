@@ -197,7 +197,13 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
     logs.push({ t: "affection", text: `  ✦ ${turnIn.log}（${turnIn.faction}声誉 +${turnIn.rep}）` });
   }
   if (deliveredQuest) {
-    const advancement = forceAdvanceQuest(state, deliveredQuest.quest, deliveredQuest.flag, now);
+    // 交付闸以 room.npcs 在场为准；而本路是「当面把东西递给 npc」——收件人
+    // 由交互本身保证在场（合成态/名册暂缺时 room.npcs 可能不含他），注入后再过闸。
+    const giftedName = npc?.name;
+    const stateForAdvance = giftedName && !(state.room?.npcs || []).some((n) => n.name === giftedName)
+      ? { ...state, room: { ...(state.room || {}), npcs: [...(state.room?.npcs || []), { name: giftedName }] } }
+      : state;
+    const advancement = forceAdvanceQuest(stateForAdvance, deliveredQuest.quest, deliveredQuest.flag, now);
     if (Object.keys(advancement.changes).length) {
       for (const [key, update] of Object.entries(advancement.changes)) {
         changes[key] = (key === "varTree" || key === "inv") && changes[key]

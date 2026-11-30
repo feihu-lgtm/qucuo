@@ -1,5 +1,13 @@
 [
   {
+    "version": "v0.12.16",
+    "codename": "复命铁律",
+    "time": "2026-11-30 23:25",
+    "notes": [
+      "collect+deliver/choices同段采齐不自动推进/deliver空名册闸修"
+    ]
+  },
+  {
     "version": "v0.12.15",
     "codename": "风声分化",
     "time": "2026-11-30 22:59",
