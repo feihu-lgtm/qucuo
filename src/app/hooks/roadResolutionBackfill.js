@@ -98,6 +98,67 @@ function compileHeldWarrants(heldWarrants, fills, luck, idSeed, state) {
   return { facts, compiledWarrants };
 }
 
+// 券账落盘钥匙：varTree.roadPendingWarrants[idSeed]——结算同步段写入（随存档），
+// 授予时同一把 changes 清账。授予与清账原子进出同一次 apply，恰好一次：
+// 存档快照要么两者都没带（读档补结重授）、要么都带了（无 pending 不重授）。
+function clearWarrantRecordUpdater(idSeed) {
+  return (prev) => {
+    if (!prev?.roadPendingWarrants?.[idSeed]) return prev;
+    const next = { ...prev, roadPendingWarrants: { ...prev.roadPendingWarrants } };
+    delete next.roadPendingWarrants[idSeed];
+    if (!Object.keys(next.roadPendingWarrants).length) delete next.roadPendingWarrants;
+    return next;
+  };
+}
+
+// 授予+清账一体化落地：编译（fills 缺位回退暂定名）→ materializeFacts →
+// patches 折叠 → 复合清账更新器 → 单一 apply。正常演绎路径与读档补结共用。
+function applyWarrantSettlement({ heldWarrants, fills, luck, idSeed, state, apply }) {
+  const { facts, compiledWarrants } = compileHeldWarrants(heldWarrants, fills, luck, idSeed, state);
+  const matResult = facts.length ? materializeFacts(state, facts, compiledWarrants) : null;
+  if (!matResult) return false;
+  const patchChanges = patchesToChanges(matResult.patches);
+  const changes = { ...(matResult.changes || {}) };
+  for (const [root, updater] of Object.entries(patchChanges)) {
+    changes[root] = typeof changes[root] === "function"
+      ? composeVarTreeUpdaters(updater, changes[root])
+      : updater;
+  }
+  const clearRecord = clearWarrantRecordUpdater(idSeed);
+  changes.varTree = typeof changes.varTree === "function"
+    ? composeVarTreeUpdaters(changes.varTree, clearRecord)
+    : clearRecord;
+  const logs = (matResult.logs || []).map((l) => (l?.text ? l : { t: "sys", text: String(l) }));
+  if (matResult.receipts?.length && logs.length) {
+    logs[logs.length - 1] = { ...logs[logs.length - 1], receipts: matResult.receipts };
+  }
+  if (Object.keys(changes).length || logs.length) {
+    apply({ feature: "roadEvent.resolution", changes, logs });
+    return true;
+  }
+  return false;
+}
+
+// 读档补结：varTree 里挂着未结的券（存档窗口丢奖修复）——保底确定性授予
+// （fills=null 回退暂定名，AI 演绎早已散场，绝不白扣钱），同一把 changes 清账。
+// 同步在 restoreSnapshot 事务内跑完，无异步缝隙，无需 epoch 守卫。
+export function settlePendingWarrantsAfterLoad({
+  getState = () => gameStore.getState(),
+  apply = (result) => applyResult(featureCtx(), result, { background: true, feature: "roadEvent.resolution" }),
+} = {}) {
+  const state = getState();
+  const pending = state?.varTree?.roadPendingWarrants;
+  if (!pending || typeof pending !== "object") return false;
+  const luck = state?.char?.special?.气运 ?? 5;
+  let any = false;
+  for (const [idSeed, rec] of Object.entries(pending)) {
+    const held = Array.isArray(rec?.heldWarrants) ? rec.heldWarrants : [];
+    if (!held.length) continue;
+    if (applyWarrantSettlement({ heldWarrants: held, fills: null, luck, idSeed, state, apply })) any = true;
+  }
+  return any;
+}
+
 export function startRoadResolution({ roll, outcome, heldWarrants = [] }, {
   getState = () => gameStore.getState(),
   canAsk = hasApiKey,
@@ -120,24 +181,7 @@ export function startRoadResolution({ roll, outcome, heldWarrants = [] }, {
   const settleWarrants = (fills) => {
     if (!heldWarrants.length) return;
     if (isStale()) return;
-    const state = getState();
-    const { facts, compiledWarrants } = compileHeldWarrants(heldWarrants, fills, luck, idSeed, state);
-    const matResult = facts.length ? materializeFacts(state, facts, compiledWarrants) : null;
-    if (!matResult) return;
-    const patchChanges = patchesToChanges(matResult.patches);
-    const changes = { ...(matResult.changes || {}) };
-    for (const [root, updater] of Object.entries(patchChanges)) {
-      changes[root] = typeof changes[root] === "function"
-        ? composeVarTreeUpdaters(updater, changes[root])
-        : updater;
-    }
-    const logs = (matResult.logs || []).map((l) => (l?.text ? l : { t: "sys", text: String(l) }));
-    if (matResult.receipts?.length && logs.length) {
-      logs[logs.length - 1] = { ...logs[logs.length - 1], receipts: matResult.receipts };
-    }
-    if (Object.keys(changes).length || logs.length) {
-      apply({ feature: "roadEvent.resolution", changes, logs });
-    }
+    applyWarrantSettlement({ heldWarrants, fills, luck, idSeed, state: getState(), apply });
   };
 
   (async () => {
