@@ -182,7 +182,9 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   // 实物闸与 ❢ 面板非 local 链路同口径：collect 未齐件、deliver 空手或收件人
   // 不在场，都只提示不推进——玩家须真去某地办成某事、回到该在的人跟前复命。
   const hasItem = (wanted) => invIndexOf(state.inv, wanted) !== -1;
-  const visibleHere = (name) => !!name && (!(state.room?.npcs || []).length || (state.room?.npcs || []).some(
+  // 与 forceAdvanceQuest 同口径：空数组=此地真没人（收件人必不在场）不得放行；
+  // 只有名册缺失（非数组）才按数据不全从宽。
+  const visibleHere = (name) => !!name && (!Array.isArray(state.room?.npcs) || state.room.npcs.some(
     (n) => n.name === name && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n),
   ));
   const delivery = stage.deliver;

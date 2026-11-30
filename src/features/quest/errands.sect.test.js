@@ -133,3 +133,112 @@ describe("跑腿闸：空手/收件人缺席不推进，办成复命才结案", 
     if (qc3) expect(qc3.stages.some((s) => s.collect || s.deliver)).toBe(true);
   });
 });
+
+describe("纯 collect 段：localOnly 采齐自动推进通路（复命铁律不波及无 deliver/choices 段）", () => {
+  it("峨2 well 段陶坛在手即自动推进：旗落、stage 前进、不重复发奖", async () => {
+    const { alreadySatisfiedCollectRule } = await import("../../domain/rules/quests/rules.js");
+    const id = "emei_2_fodaoshilian";
+    const q = find(id);
+    expect(q, "emei_2 id").toBeTruthy();
+    const well = q.stages.find((s) => s.id === "well");
+    expect(well.collect?.item).toBe("封泥毒瘴陶坛");
+    expect(well.deliver).toBeUndefined();
+    expect(well.choices).toBeUndefined();
+    const idx = q.stages.indexOf(well);
+    let s = base({}, { questProgress: { [id]: { status: "active", currentStageIndex: idx } } });
+    // 空手不触发
+    expect(alreadySatisfiedCollectRule.run(s, { getNow: () => 1 })).toBeNull();
+    // 陶坛在手触发：旗落、前进一格
+    s = withItem(s, "封泥毒瘴陶坛");
+    const out = alreadySatisfiedCollectRule.run(s, { getNow: () => 1 });
+    expect(out, "采齐应触发自动推进").toBeTruthy();
+    const next = { ...s, ...Object.fromEntries(Object.entries(out.changes || {}).map(([k, v]) => [k, typeof v === "function" ? v(s[k]) : v])) };
+    expect(next.flags).toContain("quest_emei2_well");
+    // 再跑一遍不重复推进/发奖（幂等）
+    const again = alreadySatisfiedCollectRule.run(next, { getNow: () => 1 });
+    expect(again === null || !again.changes || !Object.keys(again.changes).length, "重复触发不得再发").toBeTruthy();
+  });
+
+  it("collect+deliver 同段不被 alreadySatisfied 吞复命（唐2 s3 / 峨1 report 跳过）", async () => {
+    const { alreadySatisfiedCollectStages } = await import("../../domain/rules/quests/collect.js");
+    const { getCurrentStage } = await import("../../domain/rules/quests/questEngine.js");
+    const probe = (id, stageId) => {
+      const q = find(id);
+      const stage = q.stages.find((s) => s.id === stageId);
+      const idx = q.stages.indexOf(stage);
+      const out = alreadySatisfiedCollectStages({
+        questProgress: { [id]: { status: "active", currentStageIndex: idx } },
+        quests: [q], getCurrentStage, inv: [{ name: stage.collect?.item || "x" }],
+      });
+      return out.length;
+    };
+    // 唐2 s2 纯 collect：采齐可自动推进（通）
+    expect(probe("tangmen_2_tuimoqingjiang", "s2_ledger"), "唐2 s2 纯 collect 应自动推进").toBe(1);
+    // 峨1 report 是 collect+deliver+choices 同段：不许自动吞
+    expect(probe("emei_1_xichengshiyao", "report"), "report 同段 deliver/choices 不得自动推进").toBe(0);
+  });
+});
+
+describe("各线真 advance 行为级：空手/收件人不在场不推进，办成回发布人处才结案", () => {
+  const walkToLast = (id, preFlags = []) => {
+    const q = find(id);
+    let s = base({ 青城派: 0, 峨眉派: 0, 唐门: 0, 百花门: 0, 丐帮三星分舵: 0 }, { flags: preFlags });
+    for (const stage of q.stages.slice(0, -1)) {
+      s = apply(s, { flags: [...new Set([...s.flags, ...(Array.isArray(stage.completionFlag) ? [stage.completionFlag[0]] : [stage.completionFlag])])] });
+    }
+    s = { ...s, questProgress: { [id]: { status: "active", currentStageIndex: q.stages.length - 1 } } };
+    return { q, s };
+  };
+
+  it("唐门 tangmen_2：抄本空手/唐老太不在场不结，齐了才结", () => {
+    const id = "tangmen_2_tuimoqingjiang";
+    const { s } = walkToLast(id, ["tangmen_invited"]);
+    const laotai = npcAt("蜀南唐堡", "唐老太");
+    const hall = (st, npcs) => at(st, "竹影正堂", "蜀南唐堡", npcs);
+    expect(advance(hall(s, [laotai]), id, "账本只呈唐老太，家丑不外扬").questProgress[id].status).not.toBe("completed");
+    let s2 = withItem(s, "三十年前褪墨旧账抄本");
+    expect(advance(hall(s2, [{ name: "唐仲衡", id: "pool_x" }]), id, "账本只呈唐老太，家丑不外扬").questProgress[id].status).not.toBe("completed");
+    expect(advance(hall(s2, [laotai]), id, "账本只呈唐老太，家丑不外扬").questProgress[id].status).toBe("completed");
+  });
+
+  it("丐帮 gb2 情报筒空手不结/周小满不在场不结/齐了才结", () => {
+    const id = "gaibang_2_taomindejiaoyin";
+    const { s } = walkToLast(id);
+    const zhou = npcAt("广汉", "周小满");
+    const room = (st, npcs) => at(st, "西厢鸽舍与察世房", "广汉", npcs);
+    expect(advance(room(s, [zhou]), id, "只交严九斤").questProgress[id].status).not.toBe("completed");
+    let s2 = withItem(s, "沾血的情报筒");
+    expect(advance(room(s2, [{ name: "胡三爷", id: "pool_x" }]), id, "只交严九斤").questProgress[id].status).not.toBe("completed");
+    expect(advance(room(s2, [zhou]), id, "只交严九斤").questProgress[id].status).toBe("completed");
+  });
+
+  it("百花 bh1 毒粉空手不结/兰姐不在场不结/齐了才结", () => {
+    const id = "baihuamen_1_huajiufengbo";
+    const { s } = walkToLast(id);
+    const lan = npcAt("天都镇", "兰姐");
+    const room = (st, npcs) => at(st, "百花楼", "天都镇", npcs);
+    expect(advance(room(s, [lan]), id).questProgress[id].status).not.toBe("completed");
+    let s2 = withItem(s, "三步醉药粉包");
+    expect(advance(room(s2, [{ name: "小蝉", id: "pool_xc" }]), id).questProgress[id].status).not.toBe("completed");
+    expect(advance(room(s2, [lan]), id).questProgress[id].status).toBe("completed");
+  });
+
+  it("峨眉 emei_1 田契空手不结/了因不在场不结/齐了才结", () => {
+    const id = "emei_1_xichengshiyao";
+    const { s } = walkToLast(id);
+    const liaoyin = npcAt("锦官城", "了因师太");
+    const room = (st, npcs) => at(st, "慈济佛堂", "锦官城", npcs);
+    expect(advance(room(s, [liaoyin]), id, "交官府法办").questProgress[id].status).not.toBe("completed");
+    let s2 = withItem(s, "曲措旧田契残页");
+    expect(advance(room(s2, [{ name: "虚白道姑", id: "pool_xb" }]), id, "交官府法办").questProgress[id].status).not.toBe("completed");
+    expect(advance(room(s2, [liaoyin]), id, "交官府法办").questProgress[id].status).toBe("completed");
+  });
+
+  it("localOnly 空名册（room.npcs=[]）点复命不推进——空数组不是从宽", () => {
+    const id = "emei_1_xichengshiyao";
+    const { s } = walkToLast(id);
+    const s2 = withItem(s, "曲措旧田契残页");
+    const out = advance(at(s2, "慈济佛堂", "锦官城", []), id, "交官府法办");
+    expect(out.questProgress[id].status, "空名册=此地没人，不得放行").not.toBe("completed");
+  });
+});
