@@ -88,8 +88,6 @@ export default { quest: {
         requireLocation: { district: "鱼定村", inner: "村口" },
         playerHint: "把镖师送回他女儿手上。",
         completionFlag: "quest_tusiline4_s3",
-        // 送还须遗物在身：镖师的佩刀没随身带回，女儿接不到父亲的念想。
-        requiresItems: ["镖师遗留的佩刀"],
         isCgMoment: true,
         onReach: { exp: 3, reputation: 3, flags: ["tusiline_biaoshi_daughter_vow"] },
       },

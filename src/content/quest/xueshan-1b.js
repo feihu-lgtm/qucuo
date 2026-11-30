@@ -245,6 +245,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         // 开炉须料齐：玄冰陨铁与冰心炭缺一，齐照野的锤子落不下去。
         requiresItems: ["玄冰陨铁", "冰心炭"],
         onReach: {
+          consumeItems: ["玄冰陨铁", "冰心炭"],
           favorability: { "玄女": 10, "齐照野": 10 },
         },
       },

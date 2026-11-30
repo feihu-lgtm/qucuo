@@ -82,6 +82,7 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
             narration: "你把暗弩往管家值房的账桌上一放。陆福生的脸白了又红，最后从抽屉里数出一摞银票，还替你在土司跟前美言了几句。" },
         ],
         onReach: {
+          consumeItems: ["军械暗弩"],
           byFlag: {
             quest_tss2_hand: { factionRep: { 唐门: 15, 青城派: 6 }, favorability: { 格桑顿珠: 15 } },
             quest_tss2_blackmail: { factionRep: { [TS]: 10, 唐门: -15 }, money: 100, favorability: { "管家·陆福生": -10 } },
@@ -128,6 +129,7 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
             narration: "你没进寨门，掉头把这事报给了管家陆福生。第二天梅朵被禁足在闺房，两袋青稞原样回了粮仓。" },
         ],
         onReach: {
+          consumeItems: ["梅朵的青稞粮袋", "梅朵的青稞粮袋"],
           byFlag: {
             quest_tss3_deliver: { factionRep: { 玉泉寨: 15 }, favorability: { 梅朵: 20 } },
             quest_tss3_report: { factionRep: { [TS]: 15 }, money: 40, favorability: { 梅朵: -30, "管家·陆福生": 10 } },

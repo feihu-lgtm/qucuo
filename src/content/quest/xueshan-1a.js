@@ -47,6 +47,7 @@ export default { quest: {
         // 复命须货在手：盐草包没随粮车带上山，练功堂里无账可销。
         requiresItems: ["雪山粮车盐草包"],
         onReach: {
+          consumeItems: ["雪山粮车盐草包"],
           money: 80,
           items: [{ name: "雪山姜枣干粮", fromCatalog: true }, { name: "雪山姜枣干粮", fromCatalog: true }],
         },
@@ -84,6 +85,7 @@ export default { quest: {
         // 送药须莲在手：寒泉雪莲没采到带回来，小灶上煎不出那碗药。
         requiresItems: ["寒泉雪莲"],
         onReach: {
+          consumeItems: ["寒泉雪莲"],
           flags: ["xueshan_wenquan_unlocked"],
           favorability: { "呼延雪": 20, "何雨谢": 10 },
         },
@@ -163,6 +165,7 @@ export default { quest: {
         // 交差须粮在手：糙米没运回商坊入库，账本上记不了这一笔。
         requiresItems: ["鱼定糙米背架"],
         onReach: {
+          consumeItems: ["鱼定糙米背架"],
           money: 100,
           items: [{ name: "寒铁护腕", fromCatalog: true }, { name: "雪山炒面干粮", fromCatalog: true }, { name: "雪山炒面干粮", fromCatalog: true }, { name: "雪山炒面干粮", fromCatalog: true }],
         },

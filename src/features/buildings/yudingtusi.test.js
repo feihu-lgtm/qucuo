@@ -119,8 +119,7 @@ describe("鱼定土司府", () => {
   it("shows off-site stages without the giver standing there", () => {
     const q = quest("yudingtusi_1_xunshan_cuiliang");
     const progress = { [q.id]: { status: "active", currentStageIndex: 1 } };
-    // 账册是brief段派发的证物：玩家走到collect段时包里该有它
-    const s = state(0, { inv: [{ name: "卷角欠粮册" }], room: { name: "鱼定村", npcs: [] }, innerRoomName: "村口·广场", questProgress: progress });
+    const s = state(0, { room: { name: "鱼定村", npcs: [] }, innerRoomName: "村口·广场", questProgress: progress });
     expect(getLocalQuestStage(q, s)?.id).toBe("collect");
     const s3 = quest("yudingtusi_3_jiuqi_canyin");
     const vault = state(40, { innerRoomName: "库房", questProgress: { yudingtusi_2_caodian_anliang: { status: "completed" }, [s3.id]: { status: "active", currentStageIndex: 1 } } });
@@ -145,8 +144,7 @@ describe("鱼定土司府", () => {
   it("府1 refuses to pay without fifty taels", () => {
     const q = quest("yudingtusi_1_xunshan_cuiliang");
     const progress = { [q.id]: { status: "active", currentStageIndex: 1 } };
-    // 账册是brief段派发的证物：玩家走到collect段时包里该有它
-    const s = state(0, { inv: [{ name: "卷角欠粮册" }], room: { name: "鱼定村", npcs: [] }, innerRoomName: "村口·广场", questProgress: progress });
+    const s = state(0, { room: { name: "鱼定村", npcs: [] }, innerRoomName: "村口·广场", questProgress: progress });
     expect(playLocalQuestStage({ ...s, char: { money: 10 } }, q, "自掏五十两垫付", 1).changes).toBeUndefined();
   });
 });

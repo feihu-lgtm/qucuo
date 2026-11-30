@@ -116,6 +116,7 @@ export default { quest: {
         // 交差须药在手：草药炒面没买回来，贺兰昭不会向你交底。
         requiresItems: ["退热草药包", "一袋炒面"],
         onReach: {
+          consumeItems: ["退热草药包", "退热草药包", "退热草药包", "一袋炒面"],
           items: [{ name: "换防更次图", category: "misc", quality: "蓝", desc: "十三偷偷描给贺兰昭的后崖换防更次图，暗哨交接的时辰一笔不落。" }],
           flags: ["tianlong_shishi_unlocked"],
         },
@@ -227,6 +228,7 @@ export default { quest: {
         // 解毒须丸在手：雪域清心丸没求来送到，石室里解不了锁脉散。
         requiresItems: ["雪域清心丸"],
         onReach: {
+          consumeItems: ["雪域清心丸"],
           money: 200,
           favorability: { 厉苍天: 25 },
           quietFactionRep: { [T]: 25 },

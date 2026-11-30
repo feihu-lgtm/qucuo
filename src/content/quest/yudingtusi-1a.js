@@ -17,7 +17,6 @@ export default { quest: {
         description: "白玛次仁把一本卷了角的欠粮册拍在柜台上：「才旦家欠三石，大娘家欠两石，今天不交，明年地就别种了。」",
         completionFlag: "quest_ts1_brief",
         onReach: {
-          items: [{ name: "卷角欠粮册", category: "misc", quality: "白", desc: "白玛次仁拍在柜台上的欠粮册，才旦家三石、大娘家两石，笔笔在册。" }],
         },
       },
       {
@@ -28,7 +27,6 @@ export default { quest: {
         description: "差役把才旦家的粮仓门踹开，仓里只剩半袋发霉的青稞。才旦的老母亲跪在地上，白玛次仁的鞭子已经扬了起来。",
         completionFlag: ["quest_ts1_iron", "quest_ts1_pay", "quest_ts1_protect"],
         // 催缴须持册：欠粮册不在手，广场上一笔账都说不清。
-        requiresItems: ["卷角欠粮册"],
         choices: [
           { flag: "quest_ts1_iron", label: "铁腕催缴", resolve: "none",
             narration: "你一把扛起那半袋青稞扔上粮车，又让差役去下一家。身后哭声一片，白玛次仁拍着你的肩膀大笑。" },

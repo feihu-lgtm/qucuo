@@ -109,3 +109,46 @@ describe("collect+deliver/choices 同段不自动吞（引擎契约复验）", (
     }
   });
 });
+
+describe("Review 返修钉死（#742 首轮三条）", () => {
+  it("巡山催粮 collect 段不设账册 evidence 闸——旧档不会被 visibility 困死", () => {
+    const collect = q("yudingtusi_1_xunshan_cuiliang").stages.find((st) => st.id === "collect");
+    expect(collect.requiresItems ?? []).not.toContain("卷角欠粮册");
+    // 且全线任何段都不再要这件一发入魂的物证
+    for (const st of q("yudingtusi_1_xunshan_cuiliang").stages) {
+      expect(st.requiresItems ?? []).not.toContain("卷角欠粮册");
+    }
+  });
+
+  it("护送最后一程 s3 不设空闸——佩刀是玩家留存的物证不是交付物", () => {
+    const s3 = q("tusiline_4_husong").stages.find((st) => st.id === "s3_daughter");
+    expect(s3.requiresItems ?? []).toEqual([]);
+  });
+
+  it("交付/消耗型证物段必须 consumeItems 落账，不再留在背包", () => {
+    const cases = [
+      ["xueshan_2_hanji_tang", "deliver", ["寒泉雪莲"]],
+      ["xueshan_1_shuangjie_wenmen", "report", ["雪山粮车盐草包"]],
+      ["yudingtusi_side2_anu_xunyuan", "report", ["军械暗弩"]],
+    ];
+    for (const [qid, sid, items] of cases) {
+      const st = q(qid).stages.find((x) => x.id === sid);
+      expect(st?.onReach?.consumeItems, `${qid}#${sid}`).toEqual(items);
+    }
+  });
+
+  it("consumeItems 真从背包扣掉——行为级（墙外青稞两袋全扣）", async () => {
+    const { resolveStageRewards, stageRewardPatches } = await import("../../domain/rules/quests/questRewards.js");
+    const st = q("yudingtusi_side3_qiangwai_qingke").stages.find((x) => x.id === "deliver");
+    const rewards = resolveStageRewards(st, ["quest_tss3_deliver"]);
+    const patches = stageRewardPatches(rewards);
+    const inv = [{ name: "梅朵的青稞粮袋" }, { name: "梅朵的青稞粮袋" }, { name: "随身干粮" }];
+    const after = patches.reduce((acc, patch) => {
+      if (patch.path !== "inv") return acc;
+      const next = patch.value(acc.inv);
+      return { ...acc, inv: next };
+    }, { inv });
+    expect(after.inv.filter((i) => i.name === "梅朵的青稞粮袋")).toHaveLength(0);
+    expect(after.inv.some((i) => i.name === "随身干粮")).toBe(true);
+  });
+});
