@@ -3,6 +3,7 @@ import {
   OVERLAY, openOverlay, useOverlay,
 } from "./store/uiStore.js";
 import { gameActions, gameStore, useGameStore } from "./store/gameStore.js";
+import { slimNpcForCache, normalizeRoomCache } from "./app/hooks/roomCacheRef.js";
 import { useSessionUi, setInputCapsule } from "./store/sessionUiStore.js";
 import OverlayHost from "./ui/OverlayHost.jsx";
 import GameLayout from "./ui/GameLayout.jsx";
@@ -152,7 +153,9 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 之后房间每次变化同步当前房进缓存——语义与原 roomMapRef 一致。
   useEffect(() => {
     const snap0 = restored?.snap;
-    gameActions.setRoomCache(snap0?.roomMap || snap0?.roomCache || {
+    // B01 读档归一化：以游走册为准清分身残影 + 旧档全量副本 slim 化（兼容路径）
+    const seededCache = normalizeRoomCache(snap0?.roomMap || snap0?.roomCache || null, snap0?.varTree);
+    gameActions.setRoomCache(seededCache || {
       [(snap0?.room || DEFAULT_PRESETS[0].room).name]: {
         items: [...(snap0?.room || DEFAULT_PRESETS[0].room).items],
         npcs: [...(snap0?.room || DEFAULT_PRESETS[0].room).npcs],
@@ -177,7 +180,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     // 读档还原后 effect 会因 room 引用变化重跑——内容与快照缓存一致时跳过写入，
     // 避免冗余 store 变更触发自动存档调度（WO-06 review）
     gameActions.setRoomCache((cache) => {
-      const entry = { items: [...room.items], npcs: [...room.npcs] };
+      // B13：缓存只存引用+本地差异（档案从池子取），体积大头在此一刀
+      const entry = { items: [...room.items], npcs: room.npcs.map((npc) => slimNpcForCache(npc)) };
       const prev = cache?.[room.name];
       if (prev && JSON.stringify(prev) === JSON.stringify(entry)) return cache || {};
       return { ...(cache || {}), [room.name]: entry };
