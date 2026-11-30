@@ -54,6 +54,8 @@ export function duelFactLine(round) {
 }
 
 export const DUEL_END_SLOT = "end";
+// B17：战利品交接白描槽——与战报同批 AI 调用产出，原位插到末条战利品账行下。
+export const DUEL_LOOT_SLOT = "loot";
 
 export function duelFactLogs(rounds, key, outcomeText) {
   const list = Array.isArray(rounds) ? rounds : [];
@@ -64,19 +66,30 @@ export function duelFactLogs(rounds, key, outcomeText) {
 }
 
 // 给 AI 的数据：只列事实，要求每回合一两句、结局一段（交代收势作结），输出 JSON
-export function buildDuelNarrationPrompt(rounds, { outcomeText = "", place = "", aftermath = "", summary = false } = {}) {
+export function buildDuelNarrationPrompt(rounds, { outcomeText = "", place = "", aftermath = "", summary = false, lootFacts = null } = {}) {
   const list = Array.isArray(rounds) ? rounds : [];
+  // B17：战利品交接白描与战报同批产出——事实（名目/银两）入 user，
+  // 输出多要一个 loot 键：一句交接收束，贴胜负情态，不改判不添新物。
+  const lootLines = [];
+  if (lootFacts) {
+    for (const item of lootFacts.items || []) lootLines.push(`· ${item.quality ? `${item.quality}品` : ""}${item.name}`);
+    if (lootFacts.money > 0) lootLines.push(`· 银两 ${lootFacts.money} 两`);
+  }
+  const lootHint = lootLines.length
+    ? "\n末尾另附「战利品」清单：另写一句交接收束（不超过四十字），交代这些东西怎么到主角手里——是对方依约递出、愿赌服输，还是倒地遗落，贴胜负情态写，名目照抄不添新物，记作 loot。\n"
+    : "";
   const sys = `你是曲措乡的说书人。下面是一场切磋已经由系统算好的逐回合结果。
 你的任务是给每回合各写一到两句描写（每回合不超过四十字），再给整场写一段结局（不超过八十字），交代双方如何收势作结、场面落回日常。
 铁律：招式名、谁伤了谁、伤多少、谁中了什么状态，一律照抄给定事实，不改判、不补造回合、不写数字以外的新战果；
 兵器和招式的样子要贴着招式名写，拳法就写拳，不要换成刀剑；白话古文的说书人口吻，句子完整，不用冒号破折号。
 ${aftermath ? "末尾另附「收尾」梗概：结局段把它写成完整的收尾描写，交代这件事怎么作结、主角怎么回归，梗概里的事实照抄不另造。" : ""}
-${summary ? "另给整场写一句客观概述（不超过三十字，白话古文，只陈述谁和谁切磋、胜负如何），记作 summary。\n" : ""}只输出一个 JSON 对象，不要任何前后缀：{"rounds":["第1回合的描写", …共${list.length}条],"ending":"结局一段"${summary ? ',"summary":"一句话概述"' : ""}}`;
+${summary ? "另给整场写一句客观概述（不超过三十字，白话古文，只陈述谁和谁切磋、胜负如何），记作 summary。\n" : ""}${lootHint}只输出一个 JSON 对象，不要任何前后缀：{"rounds":["第1回合的描写", …共${list.length}条],"ending":"结局一段"${summary ? ',"summary":"一句话概述"' : ""}${lootLines.length ? ',"loot":"交接收束一句"' : ""}}`;
   const user = [
     place ? `地点：${place}` : "",
     ...list.map((round) => duelFactLine(round)),
     `结局：${outcomeText || "未分胜负"}`,
     aftermath ? `收尾：${aftermath}` : "",
+    lootLines.length ? `战利品：\n${lootLines.join("\n")}` : "",
   ].filter(Boolean).join("\n");
   return { sys, user };
 }
@@ -97,7 +110,8 @@ export function parseDuelNarration(text, roundCount) {
   const ending = typeof data?.ending === "string" ? data.ending.trim() : "";
   if (!rounds.some(Boolean) && !ending) return null;
   const summary = typeof data?.summary === "string" ? data.summary.trim() : "";
-  return { rounds: rounds.slice(0, Math.max(0, Number(roundCount) || 0)), ending, summary };
+  const loot = typeof data?.loot === "string" ? data.loot.trim() : "";
+  return { rounds: rounds.slice(0, Math.max(0, Number(roundCount) || 0)), ending, summary, ...(loot ? { loot } : {}) };
 }
 
 // 无 API 或 AI 失败时的兜底描写：用短语池按招式拼好的句子（buildDuelReportRounds 的 text）
@@ -109,5 +123,7 @@ export function phraseNarration(rounds) {
 // 解析结果转成 backfill 的 slot → 描写：回合按下标，结局用 DUEL_END_SLOT
 export function duelNarrationSlots(narration) {
   if (!narration) return null;
-  return { ...(narration.rounds || []), [DUEL_END_SLOT]: narration.ending };
+  const slots = { ...(narration.rounds || []), [DUEL_END_SLOT]: narration.ending };
+  if (narration.loot) slots[DUEL_LOOT_SLOT] = narration.loot;
+  return slots;
 }

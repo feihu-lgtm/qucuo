@@ -1,3 +1,4 @@
+import { isArtifactFollower } from "../follower/followers.js";
 import { describe, expect, it } from "vitest";
 import {
   duelLineup, duelAllies, unlockImportedCompanion, unlockFollowerCompanion,
@@ -22,12 +23,17 @@ const recruit = (owner, cs = {}) => {
 };
 
 describe("每位冒险者的随从都随主人入队，是两个人", () => {
-  it("87 位冒险者的随从都建出独立伙伴槽，带得动的战斗数据", () => {
+  it("随从按种类分型：活物随从都建出独立伙伴槽带得动的战斗数据，器物不占同伴位", () => {
     const ownersWithFollower = ALL_OC.filter((a) => a.follower);
     expect(ownersWithFollower.length).toBe(ALL_OC.length);
     for (const owner of ownersWithFollower) {
       const cs = recruit(owner);
       const slots = Object.entries(cs).filter(([, c]) => c.servantOf);
+      if (isArtifactFollower(owner.follower.type)) {
+        // B03：器物随从（星灵铃铛这类物件）不单独占同伴位——依附主人存在
+        expect(slots, `${owner.name}的器物随从${owner.follower.name}`).toHaveLength(0);
+        continue;
+      }
       expect(slots, owner.name).toHaveLength(1);
       const [, slot] = slots[0];
       expect(slot).toMatchObject({ unlocked: true, active: false });

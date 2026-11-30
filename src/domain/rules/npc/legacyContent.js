@@ -1,5 +1,6 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { migrateCompanionState } from "../companion/companion.js";
+import { artifactFollowerIdentities } from "../follower/followers.js";
 import { ocSignatureMovesByName } from "../companion/ocKungfu.js";
 import { deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { scrubLogEntries } from "../log/logTypes.js";
@@ -110,16 +111,28 @@ function rederiveNpcList(list) {
   return next.some((n, i) => n !== list[i]) ? next : list;
 }
 
+// B03 读档归一：旧版把器物随从当人塑进房间（人声/七维/橙袍）——这类物件
+// 依附主人存在，从来不是独立 NPC，房间与房间缓存里的副本一律清出（幂等）。
+function scrubArtifactFollowers(list) {
+  if (!Array.isArray(list)) return list;
+  const artifacts = artifactFollowerIdentities();
+  if (!artifacts.length) return list;
+  const names = new Set(artifacts.map((a) => a.name));
+  const keys = new Set(artifacts.map((a) => a.key));
+  const next = list.filter((npc) => !npc || (!names.has(npc.name) && !keys.has(npc.id)));
+  return next.length === list.length ? list : next;
+}
+
 function migrateOcContent(snap) {
   let out = snap;
   const companionState = migrateCompanionState(snap.companionState);
   if (companionState !== snap.companionState) out = { ...out, companionState };
-  const roomNpcs = rederiveNpcList(snap.room?.npcs);
+  const roomNpcs = scrubArtifactFollowers(rederiveNpcList(snap.room?.npcs));
   if (roomNpcs !== snap.room?.npcs) out = { ...out, room: { ...out.room, npcs: roomNpcs } };
   if (snap.roomMap && typeof snap.roomMap === "object") {
     let roomMap = snap.roomMap;
     for (const [name, entry] of Object.entries(snap.roomMap)) {
-      const npcs = rederiveNpcList(entry?.npcs);
+      const npcs = scrubArtifactFollowers(rederiveNpcList(entry?.npcs));
       if (npcs !== entry?.npcs) roomMap = { ...roomMap, [name]: { ...entry, npcs } };
     }
     if (roomMap !== snap.roomMap) out = { ...out, roomMap };

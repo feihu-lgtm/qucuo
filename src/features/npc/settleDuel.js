@@ -108,6 +108,7 @@ export function settleNpcDuel(state, npc, {
     }
     logs.push(...battleLogs);
   }
+  const narrativeLogCount = logs.length; // B17：此后所有结算效果行一律落结算组
 
   if (working.char.pendingCombatBuff) {
     addChange(changes, working, "char", (prev) => {
@@ -161,7 +162,7 @@ export function settleNpcDuel(state, npc, {
 
   const { potGain, tierLabel } = duelPotGain(npc.levelCap, outcome);
   addChange(changes, working, "pot", updateField("pot", add("pot", potGain)));
-  logs.push({ t: "item", text: `  ✦ 与${tierLabel}高手切磋${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}` });
+  logs.push({ t: "item", text: `  ✦ 与${tierLabel}高手切磋${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
 
   // 气头上切磋定案（用户亲定产品逻辑）：不论胜负，一场打过气就消了——
   // 清除生气状态，积怒不再递减升级为强制恶斗（「打两次」根因：旧账不清，3 回合后 escalated 又触发一场）。
@@ -180,7 +181,7 @@ export function settleNpcDuel(state, npc, {
     addChange(changes, working, "varTree", (prev) => applyWrite(
       { varTree: markNpcKnown(prev || {}, npc.name) }, add(["角色", npc.name, "好感度"], affGain),
     ).state.varTree);
-    logs.push({ t: "affection", text: `  💗 与${npc.name}切磋一场，交情 +${affGain}` });
+    logs.push({ t: "affection", text: `  💗 与${npc.name}切磋一场，交情 +${affGain}`, settlePart: "affection" });
   }
 
   // WO-23A 宿敌谱结算钩子（系统账本直写，无 AI）：五势力门人切磋——
@@ -436,7 +437,7 @@ export function settleNpcDuel(state, npc, {
     const droppedItem = loot.droppedItem;
     const item = { ...droppedItem, equipped: false };
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
-    logs.push({ t: "loot", text: `⚔ 战利品 获得「${droppedItem.name}」`, item: droppedItem, source: "duel", fromNpc: npc.name });
+    logs.push({ t: "loot", text: `⚔ 战利品 获得「${droppedItem.name}」`, item: droppedItem, source: "duel", fromNpc: npc.name, settlePart: "loot" });
     addChange(changes, working, "room", (prev) => ({
       ...prev,
       npcs: markCarriedLost(prev.npcs, npc.name, droppedItem, "stolen"),
@@ -444,12 +445,12 @@ export function settleNpcDuel(state, npc, {
   }
   if (loot?.droppedMoney > 0) {
     addChange(changes, working, "char", updateField("char", add("char.money", loot.droppedMoney)));
-    logs.push({ t: "item", text: `  💰 战利品 获得银两 ${loot.droppedMoney} 两` });
+    logs.push({ t: "item", text: `  💰 战利品 获得银两 ${loot.droppedMoney} 两`, settlePart: "money", moneyAmount: loot.droppedMoney });
   }
   if (loot?.guaranteedLoot?.length) {
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, ...loot.guaranteedLoot])));
     for (const item of loot.guaranteedLoot) {
-      logs.push({ t: "item", text: `  ⚔ 战利品 取得「${item.name}」（${item.quality}）` });
+      logs.push({ t: "item", text: `  ⚔ 战利品 取得「${item.name}」（${item.quality}）`, settlePart: "loot", item });
     }
   }
 
@@ -470,7 +471,19 @@ export function settleNpcDuel(state, npc, {
     ...(state.room?.npcs || []).filter((entry) => entry.name !== npc.name).map((entry) => entry.name),
   ].map((name) => ({ name, 途径: "目击" }));
   if (factId) {
-    logs.push({ t: "affection", text: `　◈ ${state.char?.name || "你"} 切磋 ${npc.name} · 战斗结算` });
+    logs.push({ t: "affection", text: `　◈ ${state.char?.name || "你"} 切磋 ${npc.name} · 战斗结算`, settlePart: "title" });
+  }
+  // B17：一场结算一张卡——叙事块之后所有结算效果行（潜能/交情/银两/战利品/任务推进/
+  // 消气/悬赏进度）统一打 settleId 落组，免非组行夹在中间把卡截成两段；
+  // 末条战利品账行记 lootSlot 待 useDuel 挂回填 key（交接白描与战报同批产出，原位插其下）。
+  if (factId) {
+    let lastLootIdx = -1;
+    logs.forEach((entry, i) => {
+      if (i < narrativeLogCount) return;
+      entry.settleId = factId;
+      if (entry.settlePart === "loot" || entry.settlePart === "money") lastLootIdx = i;
+    });
+    if (lastLootIdx >= 0) logs[lastLootIdx].lootSlot = true;
   }
   // 小纸条与日总结原料只给 60 字：逐回合明细放得下才带上，放不下就只记几回合与胜负，
   // 绝不按字数硬截（硬截会把句子切在半截、把最要紧的胜负一起截掉）。
