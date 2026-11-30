@@ -148,22 +148,24 @@ function migrateOcContent(snap) {
 export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian", "tangmen_s3_qingchengjiuzhen"];
 
 function realignQuestStages(snap) {
-  const flags = snap.flags || [];
+  const flags = [...(snap.flags || [])];
   let questProgress = snap.questProgress;
   for (const id of LEGACY_RESTAGED_QUESTS) {
     const progress = questProgress?.[id];
     const quest = QUCUO_QUESTS.find((entry) => entry.id === id);
     if (progress?.status !== "active" || !quest?.stages?.length) continue;
-    // 取「最后一个已过段的下一段」而非「第一个没过 flag 的段」：插入新首段
-    // （如唐支3 s0_fetch 的 quest_tangs3_fetch 旧档永远不会有）时，旧档持有
-    // 后续段 flag 仍能被正确定位，不会被拉回新首段重跑腿。按序完成的任务线
-    // 两种口径同结果，香2 既有重定位不受影响。
-    let lastPassed = -1;
-    quest.stages.forEach((stage, i) => {
-      if ([].concat(stage.completionFlag).some((flag) => flags.includes(flag))) lastPassed = i;
-    });
-    const index = Math.min(lastPassed + 1, quest.stages.length - 1);
-    if (index === progress.currentStageIndex) continue;
+    // 首段插入型重排（唐支3 s0_fetch 领药段）的补旗：旧档持有后续段任一 flag
+    // 说明已领过药，补 quest_tangs3_fetch 再按「第一个未过段」重定位——否则旧档
+    // 永远缺新首段的旗，全被拉回领药段重跑腿（调度实证）。中段插入型（香2）
+    // 不补旗：插进来的擂台必须回打，「第一个未过段」口径原样保留。
+    if (id === "tangmen_s3_qingchengjiuzhen"
+      && !flags.includes("quest_tangs3_fetch")
+      && ["quest_tangs3_cure", "quest_tangs3_traitor", "quest_tangs3_a", "quest_tangs3_b"].some((flag) => flags.includes(flag))) {
+      flags.push("quest_tangs3_fetch");
+      snap = { ...snap, flags };
+    }
+    const index = quest.stages.findIndex((stage) => ![].concat(stage.completionFlag).some((flag) => flags.includes(flag)));
+    if (index < 0 || index === progress.currentStageIndex) continue;
     questProgress = { ...questProgress, [id]: { ...progress, currentStageIndex: index } };
   }
   return questProgress === snap.questProgress ? snap : { ...snap, questProgress };
