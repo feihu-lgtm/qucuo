@@ -51,8 +51,8 @@ export function describeGiftForPrompt(item) {
 const stageNeedsItem = (stage, itemName) => stage.requiresItems?.includes(itemName)
   || stage.onReach?.consumeItems?.includes(itemName)
   || stage.deliver?.item === itemName
-  || (stage.collect ? (Array.isArray(stage.collect) ? stage.collect : [stage.collect]) : []).some((entry) => entry?.item === itemName)
-  || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName));
+  || (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName)
+  || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName) || choice.deliver?.item === itemName);
 
 export function questPropHolder(state, itemName) {
   for (const quest of QUCUO_QUESTS) {

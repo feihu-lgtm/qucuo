@@ -38,3 +38,27 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
   }
   return null;
 }
+
+// 任务要件在库判定（零价刷银/softlock 根治的统一出口，Review 三轮实证收敛）：
+// 任何 active 任务当前及以后阶段还需要它（collect 要件/deliver 交付/consumeItems 消耗/
+// requiresItems 要件/choices 同级）——卖出路拒售。任务过了那一步就不再需要，
+// 留存物自然恢复可卖——不贬值、不刷银、不 softlock，三位一体。
+import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+
+const stageNeedsProp = (stage, itemName) => !!stage && (
+  stage.deliver?.item === itemName
+  || stage.requiresItems?.includes(itemName)
+  || stage.onReach?.consumeItems?.includes(itemName)
+  || (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName)
+  || stage.choices?.some((choice) => choice.deliver?.item === itemName || choice.requiresItems?.includes(itemName))
+);
+
+export function questPropNeededByProgress(questProgress, itemName, quests = QUCUO_QUESTS) {
+  for (const quest of quests) {
+    const progress = questProgress?.[quest.id];
+    if (progress?.status !== "active" || !quest.stages?.length) continue;
+    const index = progress.currentStageIndex ?? progress.stageIndex ?? 0;
+    if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
+  }
+  return null;
+}

@@ -2,7 +2,7 @@ export default { quest: {
 "heifengzhai_1_wolu_yufei": {
     id: "heifengzhai_1_wolu_yufei",
     type: "QT_TALK",
-    title: "山1·狼曲遇匪",
+    title: "狼曲遇匪",
     giver: null,
     description: "狼曲河谷狭窄处，五骑从岩壁后转出，不吆喝不亮刀。带头的三十来岁精瘦汉子左脸一道旧疤：「过路留下买路钱。两成——你要是玉泉寨的人，或者带着玉泉寨的信物，不用给。」身后四骑排成扇面，训练有素。一个年轻喽啰憋不住说「大哥，万一是假装的」，被瞪回去：「假装的人说不出玉泉寨有几头牦牛。」",
     stages: [
@@ -12,6 +12,7 @@ export default { quest: {
         playerHint: "狼曲河谷遇上黑风寨的人拦路——交钱、动手、或亮出玉泉寨的交情。",
         completionFlag: ["quest_heifengzhai1_a", "quest_heifengzhai1_b", "quest_heifengzhai1_c"],
         at: "玉泉寨·狼曲河谷",
+        requireLocation: { district: "玉泉寨", inner: "狼曲河谷" },
         choices: [
           { flag: "quest_heifengzhai1_a", label: "交钱过路", resolve: "none" },
           { flag: "quest_heifengzhai1_b", label: "交手，点到为止", resolve: "combat", combatNpc: { name: "疤脸汉子", levelCap: 2, tag: "heifengzhai_kuangdao", hostile: true } },
@@ -32,7 +33,7 @@ export default { quest: {
 "heifengzhai_2_meimeidexiaoxi": {
     id: "heifengzhai_2_meimeidexiaoxi",
     type: "QT_TALK",
-    title: "山2·妹妹的消息",
+    title: "妹妹的消息",
     giver: "卓央",
     description: "玉泉寨一户毡房外，年轻妇人卓央在晒牛粪饼，每逢生人经过会下意识停手辨认——鱼定大娘私下透露她哥在山上当山贼，每年秋天有人在她门口放一袋青稞不留名，她知道是谁。",
     requiresQuestCompleted: "heifengzhai_1_wolu_yufei",
@@ -42,14 +43,17 @@ export default { quest: {
         description: "玩家此前在寨中帮过卓玛/丹增/阿索任意两人后，卓央第三次偶遇时主动开口：「你在狼曲见过他？他脸上的疤还在不在？」自答「在，那年被巡捕营砍的，我爹就是那之后没撑住的」。她的眉眼和巴桑极像——同样浅褐色眼睛，同样抿嘴时下巴微抬。",
         playerHint: "卓央认出你去过黑风寨，听她说说她和巴桑的事。",
         completionFlag: "quest_heifengzhai2_s1",
+        requireLocation: { district: "玉泉寨" },
         onReach: { exp: 2 },
       },
       {
         id: "s2_token",
         description: "她交出半块银锁片（阿妈遗物，她和巴桑一人一半，断口是旧痕，背面刻「央」字，另半刻「桑」字），求玩家带去给巴桑看一眼，不用带话，「只让他看看，他认得」。",
-        playerHint: "带上卓央的半块银锁片，上山交给黑风寨的巴桑。",
+        playerHint: "去寨口牧场卓央的毡房外取她留下的半块银锁片，带上山交给黑风寨的巴桑。",
         completionFlag: "quest_heifengzhai2_s2",
-        onReach: { exp: 2, favorability: { "卓央": 20 }, items: [{ name: "半块银锁片", category: "misc", quality: "蓝", desc: "阿妈遗物，断口刻着「央」字，另半在巴桑那里。" }] },
+        requireLocation: { district: "玉泉寨", inner: "寨口牧场" },
+        collect: { item: "半块银锁片", at: "玉泉寨·寨口牧场", quality: "蓝", hint: "卓央毡房外石磨下压着的半块银锁片，她只留给肯带它上山的人" },
+        onReach: { exp: 2, favorability: { "卓央": 20 } },
       },
     ],
     rewardText: "此后每年秋天她不再藏起门口收到的青稞。",
@@ -57,7 +61,7 @@ export default { quest: {
 "heifengzhai_3_shangshan": {
     id: "heifengzhai_3_shangshan",
     type: "QT_TALK",
-    title: "山3·上山",
+    title: "上山",
     giver: null,
     description: "持有半块银锁片，再次进入狼曲路途。上次遭遇地点这次只有一个十五六岁少年蹲在岩壁上，看到玩家和木牌银锁片，说「巴桑哥说这几天有人会来。就是你」，带路钻进灌木遮住的羊肠小道。",
     requiresQuestCompleted: "heifengzhai_2_meimeidexiaoxi",
@@ -68,6 +72,7 @@ export default { quest: {
         playerHint: "上黑风寨去见巴桑，把银锁片交给他。",
         completionFlag: "quest_heifengzhai3_s1",
         at: "黑风寨·寨后岩洞",
+        requireLocation: { district: "黑风寨", inner: "寨后岩洞" },
         // keep：巴桑看完把银锁片还给玩家（rewardText），交付不扣背包
         deliver: { item: "半块银锁片", to: "巴桑", keep: true },
         isCgMoment: true,
@@ -79,7 +84,7 @@ export default { quest: {
 "heifengzhai_3_5_jieyao": {
     id: "heifengzhai_3_5_jieyao",
     type: "QT_TALK",
-    title: "山3.5·劫药",
+    title: "劫药",
     giver: null,
     description: "巴桑不在寨里，老人煎的药反复熬得没味——寨中几个骨伤、肺病、烟熏坏眼的老人急需药材，但土司府在熊山口设卡后药材成了管控物资，卖给山贼要追责。巴桑一个人在岩洞坐了很久，第二天带人直奔鱼定村西头药铺——管家小舅子开的、专做管控药材生意的铺子。",
     requiresQuestCompleted: "heifengzhai_3_shangshan",
@@ -91,6 +96,7 @@ export default { quest: {
         playerHint: "巴桑在药铺跟掌柜僵着——听他要什么，看你帮谁。",
         completionFlag: "quest_heifengzhai35_s1",
         at: "鱼定村·西头药铺",
+        requireLocation: { district: "鱼定村", inner: "西头药铺" },
         choices: [
           {
             flag: "quest_heifengzhai35_s1",
@@ -126,7 +132,7 @@ export default { quest: {
 "heifengzhai_4_guanjiadetongjiling": {
     id: "heifengzhai_4_guanjiadetongjiling",
     type: "QT_TALK",
-    title: "山4·管家的通缉令",
+    title: "管家的通缉令",
     giver: null,
     description: "管家得知黑风寨劫了自己小舅子的药铺，震怒——不是为了损失，是等于打了他私人的脸。他瞒着土司私雇约十五人锦官城亡命徒，准备趁夜不留活口摸上黑风寨。消息被天都镇兰姐截获，她派人给巴桑递话。",
     requiresQuestCompleted: "heifengzhai_3_5_jieyao",
@@ -138,6 +144,7 @@ export default { quest: {
         playerHint: "帮巴桑备战——布置陷阱，或去锦官城拖住亡命徒。",
         completionFlag: ["quest_heifengzhai4_s1", "quest_heifengzhai4_s1b"],
         at: "黑风寨·寨后岩洞",
+        requireLocation: { district: "黑风寨", inner: "寨后岩洞" },
         choices: [
           { flag: "quest_heifengzhai4_s1", label: "协助布置绊马索、火油陷阱", resolve: "none" },
           { flag: "quest_heifengzhai4_s1b", label: "去锦官城拖延亡命徒出发（需先过官2）", resolve: "none",
@@ -161,6 +168,7 @@ export default { quest: {
         playerHint: "回狼曲河谷,看这场伏击的结果。",
         completionFlag: "quest_heifengzhai4_s2",
         at: "玉泉寨·狼曲河谷",
+        requireLocation: { district: "玉泉寨", inner: "狼曲河谷" },
         isCgMoment: true,
         onReach: {
           exp: 4,
@@ -176,7 +184,7 @@ export default { quest: {
 "heifengzhai_5_langyanjiuzhang": {
     id: "heifengzhai_5_langyanjiuzhang",
     type: "QT_CHAIN",
-    title: "山5·狼烟旧账（收束任务）",
+    title: "狼烟旧账",
     giver: null,
     description: "巴桑请玩家进岩洞，多了一口旧木箱——十年税册，不是偷的，是黑风寨截下土司府往锦官城送的年税车队所得。册子记录十年戍边税明细：三成进管家私库，五成留土司府账面，只两成象征性上缴锦官城，锦官城从未核对过。",
     requiresQuestCompleted: "heifengzhai_4_guanjiadetongjiling",
@@ -188,6 +196,7 @@ export default { quest: {
         playerHint: "巴桑要跟你交底了，坐下听他把旧账说完。",
         completionFlag: "quest_heifengzhai5_s1",
         at: "黑风寨·寨后岩洞",
+        requireLocation: { district: "黑风寨", inner: "寨后岩洞" },
         isCgMoment: true,
         onReach: {
           exp: 5,
