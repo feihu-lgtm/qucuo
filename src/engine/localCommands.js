@@ -18,6 +18,7 @@ import { SKILL_CATALOG } from "../domain/data/kungfu/qucuoKungfu.js";
 import { pickGroundItem } from "../features/items/logic.js";
 import { autoFightQuestChoice } from "../features/quest/combatChoice.js";
 import { playLocalQuestStage } from "../features/quest/logic.js";
+import { meditate } from "../features/cultivation/logic.js";
 
 const ROOM_LOOK_COMMANDS = new Set(["看", "look", "l", "看看", "环顾", "环顾四周", "环视", "环视四周", "查看四周"]);
 
@@ -114,6 +115,11 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
     const [, name, amount] = gift;
     const npc = getPresentNpcs(state).find((entry) => entry.name === name.trim());
     return { kind: "result", localKind: "giftSilver", result: giftSilver(state, npc, Number(amount)) };
+  }
+
+  // 敲「打坐」与点打坐按钮同一条路：本地结算，不进 AI 回合，不耗时辰。
+  if (normalized === "打坐") {
+    return { kind: "result", localKind: "meditate", result: meditate(state) };
   }
 
   if (normalized === "help" || normalized === "帮助") {
