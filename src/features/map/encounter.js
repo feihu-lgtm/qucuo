@@ -63,6 +63,11 @@ export function judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, 
     quality: cEntry.quality || "白",
     desc: cEntry.hint || "",
   });
+  // 任务证物零价不收——交付前卖掉会触发补撒再刷一件，倒出无限银子（Review 实证）。
+  // 零价后 npcTrade 卖出路「不收」、势力商店 0 两，刷银闭环断根；真交付走任务通道不受影响。
+  // 须后置赋值——makeItem/makeNamedItem 会按品质或 catalog 重写价，spec 传不进去。
+  gained.sellPrice = 0;
+  gained.price = 0;
   const done = allCollected(hit.stage, [...inv, gained]);
   const note = `\n[系统裁决：玩家已采得「${hit.item}」，系统已将其收入背包。请在 output 里自然叙述采集/挖取的过程与手感（贴合本地域），但**不要**在 delta.items_add 里再加这件物品（否则会重复），也不要写"没找到""采不到"。${done ? `此物一到手，《${hit.quest.title}》本阶段所需已齐。` : `本阶段还需其余材料，可点出还差什么。`}]`;
   return { item: hit.item, gained, note };

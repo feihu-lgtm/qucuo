@@ -74,4 +74,20 @@ it("deliver 段补撒证物后 judgeCollect 不崩、品质描述来自原 colle
     expect(res.gained?.name).toBe("暗运精铁货单");
     expect(res.gained?.quality).toBeTruthy(); // 来自原 collect 条目的 quality，不是 undefined 崩出来
   });
+
+it("补撒证物零价不收——卖出刷银闭环断根（Review 实证）", async () => {
+    const { judgeCollect } = await import("../../features/map/encounter.js");
+    const { sellToNpcCarry, quoteSell } = await import("../../domain/rules/npc/npcTradeFlow.js");
+    const questProgress = { jinguancheng_zhi2_tianduanxian: { status: "active", currentStageIndex: 2, stageIndex: 2 } };
+    const room = { name: "天都镇", items: [{ name: "暗运精铁货单", id: "collect_暗运精铁货单" }] };
+    const res = judgeCollect({
+      isTalk: false, cmd: "捡起暗运精铁货单", room, innerRoomName: undefined,
+      questProgress, inv: [],
+    });
+    expect(res.gained.sellPrice).toBe(0);
+    // 卖出路拒收：报价为 0、结算不成交
+    const npc = { name: "天都香行掌柜", id: "npc_x", carriedItems: [] };
+    expect(quoteSell(npc, res.gained)).toBe(0);
+    expect(sellToNpcCarry(npc, res.gained).ok).toBe(false);
+  });
 });
