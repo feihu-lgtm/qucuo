@@ -351,3 +351,22 @@ describe("Review 四轮返修钉死", () => {
     expect(fresh.questEvidenceBackfilled).toBe(false);
   });
 });
+
+describe("Review 五轮返修钉死", () => {
+
+  it("证物典当在押——不补第二份（赎一份+补一份的双持漏洞闸死）", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const snap = {
+      questProgress: { lamamiao_1_xianghuoanying: { status: "active", currentStageIndex: 1 } },
+      inv: [],
+      // 霉米样本押在当铺：不在背包，但随时可赎——世上仍有此物
+      pledgedItems: [{ item: { name: "霉米样本" }, pledgeValue: 5 }],
+      flags: [],
+    };
+    const out = migrateLegacySnapshot(snap);
+    const names = out.inv.map((i) => i.name);
+    expect(names).not.toContain("霉米样本");
+    // 密条没当也没卖——照旧补
+    expect(names).toContain("陆福生密条");
+  });
+});

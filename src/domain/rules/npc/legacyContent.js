@@ -117,6 +117,13 @@ function backfillQuestEvidence(snap) {
   if (!questProgress || typeof questProgress !== "object") return { ...snap, questEvidenceBackfilled: true };
   const inv = Array.isArray(snap.inv) ? snap.inv : [];
   const invNames = new Set(inv.map((i) => (typeof i === "string" ? i : i?.name)).filter(Boolean));
+  // 典当在押的证物视同持有——物还在世上（随时可赎），再补一份就成了
+  // 「赎一份+补一份」的双持漏洞（白塔护法铜牌实证）。变卖掉的另当别论：
+  // 世上已无此物，一次性补发正是迁移的本职，而重复套现由一次性戳闸死。
+  for (const pledge of snap.pledgedItems || []) {
+    const n = typeof pledge?.item === "string" ? pledge.item : pledge?.item?.name;
+    if (n) invNames.add(n);
+  }
   const grants = [];
   for (const [id, progress] of Object.entries(questProgress)) {
     if (progress?.status !== "active") continue;
