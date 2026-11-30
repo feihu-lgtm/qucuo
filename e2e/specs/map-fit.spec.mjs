@@ -38,9 +38,8 @@ export default async function mapFit({ page }) {
   const tabs = page.getByRole("navigation", { name: "界面栏目" });
   await tabs.getByRole("button", { name: /^左/ }).click();
   const left = page.getByTestId("left-panel");
-  await left.getByRole("button", { name: "下一面" }).first().click();
-  const mapModule = left.locator('[data-module="map"]');
-  await mapModule.waitFor({ state: "visible" });
+  const mapModule = left.locator('[data-module="outerMap"]');
+  await mapModule.scrollIntoViewIfNeeded();
   await mapModule.getByText(/舆图·外/).click();
 
   const map = page.getByTestId("clickable-map");
@@ -90,11 +89,8 @@ export default async function mapFit({ page }) {
   await page.getByText(`${innerSave.label}（导入）`, { exact: true }).click();
   await page.getByText("锦官大车店", { exact: true }).waitFor({ state: "visible" });
   await tabs.getByRole("button", { name: /^左/ }).click();
-  const innerMapModule = left.locator('[data-module="map"]');
-  const nextFace = left.getByRole("button", { name: "下一面" }).first();
-  for (let i = 0; i < 3 && !(await innerMapModule.isVisible()); i++) await nextFace.click();
+  const innerMapModule = left.locator('[data-module="innerMap"]');
   await innerMapModule.waitFor({ state: "visible" });
-  await innerMapModule.getByText("内", { exact: true }).click();
   await innerMapModule.getByText(/村图·内/).click();
   const innerMap = page.getByTestId("clickable-map");
   const horse = innerMap.locator("svg text").filter({ hasText: /^马行$/ });

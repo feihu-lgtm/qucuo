@@ -128,6 +128,6 @@ describe("NpcsModule people lists", () => {
   });
 
   it("defaults the session store to a collapsed 不在此地 section", () => {
-    expect(sessionUiStore.getInitialState().peoplePanel).toEqual({ present: true, nearby: true, absent: false });
+    expect(sessionUiStore.getInitialState().peoplePanel).toEqual({ present: true, nearby: false, absent: false });
   });
 });

@@ -43,25 +43,36 @@ export default async function mobileTabs({ page, game, ai }) {
 
   await choose("左");
   assert.equal(await left.isVisible(), true);
-  assert.equal(await left.locator('[aria-current="true"]').innerText(), "此地");
-  assert.equal(await activeColumn(), "左 1/3");
-  const content = await left.locator(".face-content").boundingBox();
-  const touch = await page.context().newCDPSession(page);
-  const y = content.y + Math.min(100, content.height / 2);
-  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 280, y }] });
-  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 100, y }] });
-  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await touch.detach();
-  await game.waitFor(page, async () => (await activeColumn()) === "左 2/3", { message: "touch face switch" });
-  assert.equal(await left.locator('[aria-current="true"]').innerText(), "周遭");
+  // 版面改造：手机左栏上下分屏——无面孔切换，上半滚动先人物再建筑，下半锁死移动+内层图
+  assert.equal(await activeColumn(), "左");
+  assert.equal(await left.locator(".face-bar").count(), 0);
+  const scrollNpcs = left.locator('.mobile-left-scroll [data-module="npcs"]');
+  const scrollBuildings = left.locator('.mobile-left-scroll [data-module="buildings"]');
+  await scrollNpcs.waitFor({ state: "visible" });
+  await scrollBuildings.waitFor({ state: "visible" });
+  const npcsBox = await scrollNpcs.boundingBox();
+  const buildingsBox = await scrollBuildings.boundingBox();
+  assert.ok(npcsBox.y < buildingsBox.y, "人物须排在建筑之前");
+  const lock = left.locator(".mobile-left-lock");
+  await lock.locator('[data-module="exits"]').waitFor({ state: "visible" });
+  await lock.locator('[data-module="innerMap"]').waitFor({ state: "visible" });
+  const lockBox = await lock.boundingBox();
+  const scrollBox = await left.locator(".mobile-left-scroll").boundingBox();
+  assert.ok(lockBox.y >= scrollBox.y + scrollBox.height - 1, "锁死区须在滚动区之下");
+  // 锁死区不随滚动区滚动：滚动区内滚动后锁区几何不变
+  const before = await lock.boundingBox();
+  await left.locator(".mobile-left-scroll").evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(120);
+  const after = await lock.boundingBox();
+  assert.equal(before.y, after.y);
 
-  await page.waitForTimeout(550);
-  await left.locator('[data-module="buildings"]').getByRole("button").first().click();
+  await scrollBuildings.scrollIntoViewIfNeeded();
+  await scrollBuildings.getByRole("button").first().click();
   await game.waitFor(page, async () => (await activeColumn()) === "中", { message: "building opens center column" });
   await page.getByText(/现有信鸽.*每日可领/).waitFor({ state: "visible" });
   await page.getByText("关闭", { exact: true }).click();
   await choose("左");
-  assert.equal(await activeColumn(), "左 2/3");
+  assert.equal(await activeColumn(), "左");
 
   await choose("右");
   assert.equal(await right.isVisible(), true);
@@ -78,7 +89,7 @@ export default async function mobileTabs({ page, game, ai }) {
   await tabs.waitFor({ state: "visible" });
   assert.equal(await activeColumn(), rightLabel);
   await choose("左");
-  assert.equal(await activeColumn(), "左 2/3");
+  assert.equal(await activeColumn(), "左");
   await choose("中");
   const narrative = page.getByTestId("narrative-log");
   assert.equal(await narrative.evaluate(element => element.scrollHeight > element.clientHeight), true);
