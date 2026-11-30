@@ -83,13 +83,6 @@ it("deliver 证物在任务要件期内拒售——刷银/softlock 闭环断根�
     // 任务完成（无 active 进度）后不再是要件——可卖，不贬值
     expect(questPropNeededByProgress({}, "暗运精铁货单")).toBeNull();
   });
-    expect(res.gained.sellPrice).toBe(0);
-    // 卖出路拒收：报价为 0、结算不成交
-    const npc = { name: "天都香行掌柜", id: "npc_x", carriedItems: [] };
-    expect(quoteSell(npc, res.gained)).toBe(0);
-    expect(sellToNpcCarry(npc, res.gained).ok).toBe(false);
-  });
-
 it("任务要件卖闸三态行为钉死：要件在库拒售、跨任务要件拒售、非要件放行", async () => {
     const { questPropNeededByProgress } = await import("../../domain/rules/quests/legworkGate.js");
     const { judgeCollect } = await import("../../features/map/encounter.js");
