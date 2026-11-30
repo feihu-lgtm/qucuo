@@ -85,11 +85,11 @@ async function resolveQuestChoice({
   }
 
   const choiceActResult = await act(`❢ ${quest.title}：${choice.label}`, [], { forcedEvent: `${stage.description}（玩家的选择：${choice.label}）`, forcedEventNpc: quest.giver, keepUndo: true });
-  if (!choiceActResult?.ok) {
+  if (!choiceActResult?.ok || choiceActResult.narrated === false) {
     addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
     return;
   }
-  const choiceAdvanced = forceAdvanceQuest(quest, choice.flag);
+  const choiceAdvanced = forceAdvanceQuest(quest, choice.flag, { skipCaptureUndo: true });
   if (!choiceAdvanced) {
     addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
     return;
@@ -148,7 +148,7 @@ export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, force
     // 叙事先行：AI 写成了才推进发奖——此前先置旗发奖再请 AI 写，天机暂阻时
     // 任务已推进、剧情文字永久丢失、「本轮未计入」与事实不符（用户实证 4 点 2 丢）。
     const actResult = await act(
-      atRecipient ? `❢ ${quest.title}：把「${delivery.item}」交给${delivery.to}` : `❢ ${quest.title}`,
+      `❢ ${quest.title}`,
       [],
       {
         // forcedEvent 必须带上 stage.description——交付戏的主体（巴桑讲税赋
@@ -163,11 +163,11 @@ export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, force
         deliveredItems: delivery ? [delivery.item] : undefined,
       },
     );
-    if (!actResult?.ok) {
+    if (!actResult?.ok || actResult.narrated === false) {
       addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。` }]);
       return;
     }
-    const advanced = forceAdvanceQuest(quest, targetFlag);
+    const advanced = forceAdvanceQuest(quest, targetFlag, { skipCaptureUndo: true });
     if (!advanced) {
       addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
       return;
@@ -184,10 +184,10 @@ export function useQuestPanel({
 }) {
   // 返回布尔：feature 真出了 changes 才落写入口并算「推进」——闸不过/空 changes
   // 时不写状态、调用方也不得写推进日志/act（审查实证：此前无条件写）。
-  const forceAdvanceQuest = useCallback((quest, targetFlag) => {
+  const forceAdvanceQuest = useCallback((quest, targetFlag, opts) => {
     const result = forceAdvanceQuestFeature(gameStore.getState(), quest, targetFlag);
     if (!Object.keys(result.changes || {}).length) return false;
-    captureUndo();
+    if (!opts?.skipCaptureUndo) captureUndo();
     applyResult(featureCtx(), result, { feature: "quest.advance" });
     return true;
   }, [captureUndo]);

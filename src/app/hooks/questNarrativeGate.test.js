@@ -64,4 +64,30 @@ describe("叙事未落地不推进不发奖", () => {
     expect(advanced).toEqual(["q_narr_f1"]);
     expect(logs.some((l) => l.text.includes("任务推进") || l.text.includes("任务开启"))).toBe(true);
   });
+it("act 返回空叙事 narrated:false——视为天机未落，不推进可重试", async () => {
+    const { deps, logs, advanced } = setup(async () => ({ ok: true, narrated: false }));
+    await execQuestTrigger(deps, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: false });
+    expect(advanced).toHaveLength(0);
+    expect(logs.some((l) => l.text.includes("天机暂阻"))).toBe(true);
+  });
+
+  it("交付指令不带送礼句式——intake 不会把交付件当礼物转走", async () => {
+    const cmds = [];
+    const { deps } = setup(async (cmd) => { cmds.push(cmd); return { ok: true, narrated: true }; });
+    await execQuestTrigger(deps, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: false });
+    expect(cmds[0]).not.toMatch(/交给|把「/);
+  });
+
+  it("undo 快照不二次覆盖——推进时传 skipCaptureUndo（快照已在叙事前捕获）", async () => {
+    const calls = [];
+    const deps = {
+      act: async () => ({ ok: true, narrated: true }),
+      apiCfg: {},
+      addLog: () => {},
+      captureUndo: () => {},
+      forceAdvanceQuest: (quest, flag, opts) => { calls.push(opts); return true; },
+    };
+    await execQuestTrigger(deps, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: false });
+    expect(calls[0]?.skipCaptureUndo).toBe(true);
+  });
 });

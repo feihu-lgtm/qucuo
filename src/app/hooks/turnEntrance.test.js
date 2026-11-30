@@ -48,7 +48,9 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       if (key === "applyPigeonResult") expect(entries[0], key).toBe("applyResult");
       // forceAdvanceQuest 先算 feature 结果验空 changes（未推进不落写入口），
       // 推进才 captureUndo+applyResult——undo 快照是写前必备，结构白名单放行。
-      else if (key === "forceAdvanceQuest") expect(entries, key).toEqual(["captureUndo", "applyResult"]);
+      // undo 快照改由面板调用点在叙事前捕获（pre-act）——wrapper 内 capture 会
+      // 落在叙事之后、回滚重放已录场景，故此处只查写入口，快照职责上移。
+      else if (key === "forceAdvanceQuest") expect(entries, key).toEqual(["applyResult"]);
       else if (key === "handlePostSend") expect(entries, key).toEqual(["setActiveBuilding", "sendPigeonLetter"]);
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";
