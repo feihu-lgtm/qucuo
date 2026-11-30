@@ -275,10 +275,16 @@ export function useAutosave({
             skeletons[name] = sk;
             return { name, base: node.desc, exits: Object.keys(node.exits).join(","), item: sk.item, encounter: sk.encounter };
           });
+          const names = batch.map((b) => b.name);
           try {
             const r = await withAI("map.prerun", { batch }, { ai: webAi, apiCfg });
-            applySquareBatch(day, parseSquareBatch(r.text), skeletons);
-          } catch (_) { /* 单批失败静默，余格下个触发点重试 */ }
+            const stored = applySquareBatch(day, parseSquareBatch(r.text), skeletons);
+            // 不打断游戏，但要留痕：此前整批落空完全无声，回访路上碰不到路遇也查不出原因
+            const missing = names.filter((n) => !stored.includes(n));
+            if (missing.length) console.warn(`[地图预跑] 第${day + 1}日 ${missing.join("、")} 未入库（回复解析不出或被截断），下个触发点重试`);
+          } catch (err) {
+            console.warn(`[地图预跑] 第${day + 1}日 ${names.join("、")} 调用失败：${err?.message || err}，下个触发点重试`);
+          }
         }
       } finally { prerunBusyRef.current = false; }
     })();

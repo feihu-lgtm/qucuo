@@ -1,5 +1,5 @@
 import { ITEM_CATEGORY, makeItem, rollQuality } from "../../domain/rules/economy/equipment.js";
-import { rollEncounter } from "../../domain/rules/map/encounter.js";
+import { rollEncounter, encounterChance } from "../../domain/rules/map/encounter.js";
 import { rollRoadEvent, ROAD_EVENT_SHARE } from "../../domain/rules/livingWorld/roadEvents.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { detectCollectPickup, allCollected } from "../../domain/rules/quests/collect.js";
@@ -46,6 +46,16 @@ export function rollMovementEvents({
     }
   }
   return { pickupJudgment, encounterToDescribe, roadRoll };
+}
+
+// 回访已到过的据点（格子纯前端到达）时，这一程换成路遇事件的概率。
+// 格子里预埋了过路人：照原口径按 ROAD_EVENT_SHARE 换路遇。
+// 没有预埋（当天预跑没跑成、格子没掷中、或今天已遇过这位过路人）：按该节点的遭遇率
+// 乘 ROAD_EVENT_SHARE 现掷——与首访走 AI 回合时 rollMovementEvents 的路遇概率同口径。
+// 此前没有预埋就是零概率，预跑一失败，回访路上整天碰不到任何路遇。
+export function cachedArrivalRoadChance({ bakedEncounter, destName, luck = 5 }) {
+  if (!destName) return 0;
+  return bakedEncounter ? ROAD_EVENT_SHARE : encounterChance(destName, luck) * ROAD_EVENT_SHARE;
 }
 
 export function judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, inv }) {

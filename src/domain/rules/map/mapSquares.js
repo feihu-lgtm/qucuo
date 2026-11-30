@@ -65,7 +65,44 @@ export function parseSquareBatch(text) {
   try {
     const arr = JSON.parse(js);
     return Array.isArray(arr) ? arr : [];
-  } catch { return []; }
+  } catch {
+    // 整批解析不了（多半是输出被 token 上限截断在第三个据点中间）：把已经写完整的
+    // 据点对象逐个捞回来，别让一个半截对象连累整批作废。
+    return salvageCompleteObjects(i0 >= 0 ? (text || "").replace(/```json\s*|```\s*/g, "").slice(i0) : "");
+  }
+}
+
+// 从被截断的 JSON 数组文本里取出所有括号配平的顶层对象（字符串里的括号与转义不算）。
+export function salvageCompleteObjects(text) {
+  const out = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; continue; }
+    if (ch === "{") {
+      if (depth === 0) start = i;
+      depth += 1;
+    } else if (ch === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        try {
+          const obj = JSON.parse(cleanJsonString(text.slice(start, i + 1)));
+          if (obj && typeof obj === "object" && !Array.isArray(obj)) out.push(obj);
+        } catch { /* 这一段本身坏了就跳过，继续捞后面的 */ }
+        start = -1;
+      }
+    }
+  }
+  return out;
 }
 
 // 小模型没给出物件名时，从百物录按品质+类别挑一件真东西顶上，告别"X品路遇之物"
@@ -88,7 +125,9 @@ const aiText = (value) => (typeof value === "string" ? value.trim() : "");
 
 // 把 AI 写好的素材与系统掷好的骨架按据点名合并入库。
 // AI 没给名字时拾取退品质通用名（预跑失败不致命，格子照用）。
+// 返回本批真正入库的据点名，调用方据此判断这一批是否落空。
 export function applySquareBatch(day, parsed, skeletons) {
+  const stored = [];
   // 本批每个据点系统定好的过路人名字：某条目自带的路遇字段若写的是别处的过路人，
   // 那份台词归别处认领，本地不拿来兜底，免得同一句台词落到两个人身上。
   const fixedNames = new Set(Object.values(skeletons || {}).map((s) => s?.encounter?.passer?.name).filter(Boolean));
@@ -134,7 +173,9 @@ export function applySquareBatch(day, parsed, skeletons) {
       day, desc: p.desc.trim(), lookText: aiText(p.lookText), findLine: aiText(p.findLine),
       item, itemTaken: false, encounter, encounterMet: false, burned: false,
     };
+    stored.push(p.name);
   }
+  return stored;
 }
 
 // 消费一次到达：desc 每次回访都给（据点的标准到达文本），物件/路遇一次性。
