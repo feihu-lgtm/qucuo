@@ -132,7 +132,9 @@ describe("首段 collect 不死锁（未接任务采集物也落地）", () => {
     const { pendingGroundItems } = await import("../../domain/rules/quests/collect.js");
     const { getCurrentStage } = await import("../../domain/rules/quests/questEngine.js");
     const spawned = pendingGroundItems("锦官城", {
-      questProgress: {}, quests: QUCUO_QUESTS, getCurrentStage, inv: [], roomItems: [],
+      questProgress: { huanxijiao_2_biwuzhaoxian: { status: "completed" } },
+      quests: QUCUO_QUESTS, getCurrentStage, inv: [], roomItems: [],
+      flags: [], varTree: { 世界: { 势力声誉: { 欢喜教: 20 } } },
     });
     expect(spawned.some((i) => i.name === "采买的香料")).toBe(true);
   });
@@ -190,7 +192,9 @@ describe("采集物防刷钱与迁移真物", () => {
     const hit = judgeCollect({
       isTalk: false, cmd: "捡起采买的香料",
       room: { name: "锦官城", items: [{ name: "采买的香料", id: "collect_采买的香料" }] },
-      innerRoomName: null, questProgress: {}, inv: [],
+      innerRoomName: null,
+      questProgress: { huanxijiao_2_biwuzhaoxian: { status: "completed" } },
+      inv: [], flags: [], varTree: { 世界: { 势力声誉: { 欢喜教: 20 } } },
     });
     expect(hit?.gained?.sellPrice).toBe(0);
   });
