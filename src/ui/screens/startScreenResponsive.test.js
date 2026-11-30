@@ -48,7 +48,7 @@ describe("StartScreen mobile layout", () => {
     expect(block).toContain("@supports (-webkit-touch-callout: none) {");
     expect(block).toMatch(/\.character-create-root \{\s*min-height:\s*100dvh/);
     const landscape = block.slice(block.indexOf("@media (orientation: landscape) and (max-height: 500px) {"));
-    expect(landscape).toMatch(/grid-template-columns:\s*repeat\(4,/);
+    expect(landscape).toMatch(/grid-template-columns:\s*repeat\(2,/);
     expect(landscape).toMatch(/\.character-create-sub \{\s*display:\s*none/);
     const create = readFileSync(join(HERE, "CharacterCreate.jsx"), "utf-8");
     expect(create).toContain('className="character-create-title"');

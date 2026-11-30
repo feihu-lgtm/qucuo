@@ -144,7 +144,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   }
 
   return (
-    <div className="start-screen-root" style={styles.container}>
+    <div className="start-screen-root" data-theme="night" style={styles.container}>
       <div className="entry-backdrop" style={styles.backdrop} />
 
       <div className={`start-screen-content${panel ? " start-screen-panel-content" : ""}`} style={styles.content}>

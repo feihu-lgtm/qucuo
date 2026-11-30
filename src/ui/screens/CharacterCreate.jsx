@@ -18,6 +18,15 @@ import {
 
 const BASE = (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.BASE_URL) || "/";
 
+// 单选组键盘约定：方向键在选项间循环并连带选中，Home/End 跳首尾；其余键不管。
+export function radioKeyTarget(key, index, count) {
+  if (key === "ArrowRight" || key === "ArrowDown") return (index + 1) % count;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (index - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
 const GENDERS = [
   { value: "男", label: "男" },
   { value: "女", label: "女" },
@@ -67,6 +76,9 @@ export default function CharacterCreate({ onConfirm }) {
   const [bodyProfile, setBodyProfile] = useState(() =>
     applyBodyPreset(emptyBodyProfile(), getPortraitPreset("male"), { includeIntimate: true }),
   );
+  // 「换立绘连带私密层」开关放在这里：形貌步在切步时会卸载，开关若留在
+  // 子组件里，从七维点「上一步」回来就被重置成开，再换立绘会覆盖手写的私密层。
+  const [includeIntimate, setIncludeIntimate] = useState(true);
   const [special, setSpecial] = useState(baseSpecial);
   const [starterChoices, setStarterChoices] = useState([]);
   const [starterSkillId, setStarterSkillId] = useState(null);
@@ -146,7 +158,7 @@ export default function CharacterCreate({ onConfirm }) {
   };
 
   return (
-    <div className="character-create-root">
+    <div className="character-create-root" data-theme="night">
       <div className="entry-backdrop" data-dim="deep" style={backdropStyle} />
       <div className={`character-create-card${step === "appearance" ? " character-create-card--wide" : ""}`} data-step={step}>
         <div className="character-create-title">初入江湖</div>
@@ -195,13 +207,21 @@ export default function CharacterCreate({ onConfirm }) {
             <div className="character-create-field">
               <span className="entry-label" id="character-create-gender">性别</span>
               <div className="character-create-seg" role="radiogroup" aria-labelledby="character-create-gender">
-                {GENDERS.map((g) => (
+                {GENDERS.map((g, index) => (
                   <button
                     key={g.value}
                     type="button"
                     role="radio"
                     aria-checked={gender === g.value}
+                    tabIndex={gender === g.value ? 0 : -1}
                     onClick={() => setGender(g.value)}
+                    onKeyDown={(e) => {
+                      const next = radioKeyTarget(e.key, index, GENDERS.length);
+                      if (next == null) return;
+                      e.preventDefault();
+                      setGender(GENDERS[next].value);
+                      e.currentTarget.parentElement?.children[next]?.focus();
+                    }}
                   >
                     {g.label}
                   </button>
@@ -241,6 +261,8 @@ export default function CharacterCreate({ onConfirm }) {
             bodyProfile={bodyProfile}
             onSelectPortrait={handleSelectPortrait}
             onBodyChange={handleBodyChange}
+            includeIntimate={includeIntimate}
+            onIncludeIntimateChange={setIncludeIntimate}
             onBack={() => setStep("identity")}
             onContinue={continueToStats}
           />
