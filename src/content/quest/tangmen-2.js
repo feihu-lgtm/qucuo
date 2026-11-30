@@ -342,7 +342,7 @@ export default { quest: {
         completionFlag: ["quest_tangs3_a", "quest_tangs3_b"],
         choices: [
           { flag: "quest_tangs3_a", label: "毒经交还唐老太", resolve: "none" },
-          { flag: "quest_tangs3_b", label: "毒经交给玉真子", resolve: "none" },
+          { flag: "quest_tangs3_b", label: "毒经交给玉真子", resolve: "none", deliverTo: "玉真子" },
         ],
         onReach: {
           money: 220,
