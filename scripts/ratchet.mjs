@@ -401,8 +401,8 @@ export const KNOWN_MUD_RPG_HOOK_ARGS_CAP = 214;
 // 任务改制全局守卫（用户铁律「每个修过的 bug 都变成测试」的总闸）：
 //   标题不得带内部编号（官1·/花支2·/山3.5· 这类）、不得有连续两段无跑腿的点击即过段。
 // 四路内容改制并行期间先冻结现状，只降不升；全部合并后须降到 0。
-export const KNOWN_QUEST_TITLE_PREFIX_DEBT = 114;
-export const KNOWN_QUEST_NAKED_PAIR_DEBT = 27;
+export const KNOWN_QUEST_TITLE_PREFIX_DEBT = 110;
+export const KNOWN_QUEST_NAKED_PAIR_DEBT = 24;
 
 export const KNOWN_EXTERNAL_INFRA_CAP = {
   app: 16,
@@ -661,38 +661,44 @@ async function capEscalationFailures() {
 
 // 任务守卫扫描：内容表是 ES 模块，直接 dynamic import。
 // naked 段 = 无 collect/deliver/choices/requireLocation/isCgMoment 其一——纯点击即过。
-async function scanQuestGuard() {
-  const { readdirSync } = await import("node:fs");
-  const dir = "src/content/quest";
+// 纯函数：entries = [{ file, quest }]，quest 为任务对象。编号谱系含分支后缀：官2-A·投靠、山3.5·劫药 都算内部编号。
+export function scanQuestEntries(entries) {
   const out = { titleBad: 0, nakedPairs: 0, offenders: [] };
-  let files = [];
-  try { files = readdirSync(dir).filter((f) => f.endsWith(".js")); } catch { return out; }
   const seen = new Set(); // 拆件任务（-shared/-1a/-1b 与合并导出）按 quest id 去重，只计一次
-  for (const f of files) {
-    let mod;
-    // 直接拿 file URL href 当 specifier——pathname 再过 pathToFileURL 会把带空格路径二次编码
-    try { mod = await import(new URL(`../${dir}/${f}`, import.meta.url).href); } catch { continue; }
-    for (const q of Object.values(mod.default?.quest || {})) {
-      if (!q?.title) continue;
-      if (q.id && seen.has(q.id)) continue;
-      if (q.id) seen.add(q.id);
-      // 编号谱系含分支后缀：官2-A·投靠、山3.5·劫药 都算内部编号
-      if (/^.{1,5}\d+(\.\d+)?(-[A-Za-z])?·/u.test(q.title)) {
-        out.titleBad++;
-        if (out.offenders.length < 6) out.offenders.push(`${f}:${q.title}`);
-      }
-      if (q.localOnly) continue;
-      const stages = q.stages || [];
-      const naked = (st) => !(st.collect || st.deliver || st.choices?.length || st.requireLocation || st.isCgMoment);
-      for (let i = 1; i < stages.length; i++) {
-        if (naked(stages[i - 1]) && naked(stages[i])) {
-          out.nakedPairs++;
-          if (out.offenders.length < 6) out.offenders.push(`${f}:${q.id}#${stages[i].id}`);
-        }
+  for (const { file, quest: q } of entries) {
+    if (!q?.title) continue;
+    if (q.id && seen.has(q.id)) continue;
+    if (q.id) seen.add(q.id);
+    if (/^.{1,5}\d+(\.\d+)?(-[A-Za-z])?·/u.test(q.title)) {
+      out.titleBad++;
+      if (out.offenders.length < 6) out.offenders.push(`${file}:${q.title}`);
+    }
+    if (q.localOnly) continue;
+    const stages = q.stages || [];
+    const naked = (st) => !(st.collect || st.deliver || st.choices?.length || st.requireLocation || st.isCgMoment);
+    for (let i = 1; i < stages.length; i++) {
+      if (naked(stages[i - 1]) && naked(stages[i])) {
+        out.nakedPairs++;
+        if (out.offenders.length < 6) out.offenders.push(`${file}:${q.id}#${stages[i].id}`);
       }
     }
   }
   return out;
+}
+
+async function scanQuestGuard() {
+  const { readdirSync } = await import("node:fs");
+  const dir = "src/content/quest";
+  let files = [];
+  try { files = readdirSync(dir).filter((f) => f.endsWith(".js")); } catch { return { titleBad: 0, nakedPairs: 0, offenders: [] }; }
+  const entries = [];
+  for (const f of files) {
+    let mod;
+    // 直接拿 file URL href 当 specifier——pathname 再过 pathToFileURL 会把带空格路径二次编码
+    try { mod = await import(new URL(`../${dir}/${f}`, import.meta.url).href); } catch { continue; }
+    for (const q of Object.values(mod.default?.quest || {})) entries.push({ file: f, quest: q });
+  }
+  return scanQuestEntries(entries);
 }
 
 async function runRatchet() {
