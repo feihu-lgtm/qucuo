@@ -152,7 +152,7 @@ describe("玉泉寨", () => {
     const open = resolveStageRewards(q.stages[0], ["quest_yuquanzhai2_open"]);
     expect(open.money).toBe(120);
     expect(open.factionRep).toMatchObject({ 玉泉寨: 20, 鱼定村: 6, 黑风寨: 4, 鱼定土司府: -8 });
-    expect(open.items.map((item) => item.name)).toEqual(["李记商队通行牌", "账房私章抽成条"]);
+    expect(open.items.map((item) => item.name)).toEqual(["李记商队通行牌", "账房私章抽成条", "追回的商队货银"]);
     const settle = resolveStageRewards(q.stages[0], ["quest_yuquanzhai2_settle"]);
     expect(settle.money).toBe(160);
     expect(settle.factionRep).toMatchObject({ 玉泉寨: 12, 鱼定村: 2, 鱼定土司府: -2 });

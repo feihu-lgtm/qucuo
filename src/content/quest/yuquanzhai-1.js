@@ -5,7 +5,7 @@ export default { quest: {
 "yuquanzhai_1_mumutongdemaoniu": {
     id: "yuquanzhai_1_mumutongdemaoniu",
     type: "QT_RESCUE",
-    title: "玉泉寨·任务一·小牧童的牦牛",
+    title: "小牧童的牦牛",
     giver: "小牧童阿索",
     localOnly: true,
     requiresFactionRep: { 玉泉寨: 0 },
@@ -24,6 +24,7 @@ export default { quest: {
             narration: "你数出三十两拍在差役手心。差役掂了掂，把牛缰绳丢还给你：「算这户今年运气好。」" },
         ],
         onReach: {
+          items: [{ name: "白牦牛缰绳", category: "misc", quality: "白", desc: "差役丢还的白牦牛缰绳，牛角上系着褪色红布条。" }],
           byFlag: {
             quest_yuquanzhai1_fight: {
               exp: 1, money: 40, reputation: 6,
@@ -54,6 +55,8 @@ export default { quest: {
         description: "牵牛回寨路上，牦牛用角顶了你的手——「它不是顶你，它是在认人。」阿索掰半块存了两年的、母亲留下的最后一块糌粑分给你。",
         playerHint: "把白牦牛牵回玉泉寨还给阿索。",
         completionFlag: "quest_yuquanzhai1_done",
+        // 牵牛回寨须绳在手：没拦下差役夺回缰绳，寨口无牛可还。
+        requiresItems: ["白牦牛缰绳"],
         isCgMoment: true,
         onReach: { exp: 1 },
       },
@@ -66,7 +69,7 @@ export default { quest: {
 "yuquanzhai_2_liruoyoudeshangduizhang": {
     id: "yuquanzhai_2_liruoyoudeshangduizhang",
     type: "QT_TALK",
-    title: "玉泉寨·任务二·李若由的商队账",
+    title: "李若由的商队账",
     giver: "李若由",
     requiresFactionRep: { 玉泉寨: 10 },
     description: "李若由面带愁容：全寨凑了一季羊毛酥油托商队换过冬盐茶，回来的货款竟被扣掉四成。伙计支支吾吾只说「卡口抽了新税」——才旦一句点破，是管家陆福生指使天都恶汉赫连铸设的私卡。",
@@ -93,6 +96,7 @@ export default { quest: {
               items: [
                 { name: "李记商队通行牌", category: "accessory", quality: "白" },
                 { name: "账房私章抽成条", category: "misc", quality: "白" },
+                { name: "追回的商队货银", category: "misc", quality: "白", desc: "从赫连铸手里原数夺回的羊毛酥油货款，整包未拆。" },
               ],
               flags: ["perk_yuquan_xiaozhan_discount"],
             },
@@ -100,7 +104,10 @@ export default { quest: {
               exp: 2, money: 160, reputation: 3,
               favorability: { "李若由": 10 },
               factionRep: { 玉泉寨: 12, 鱼定村: 2, 鱼定土司府: -2 },
-              items: [{ name: "李记商队通行牌", category: "accessory", quality: "白" }],
+              items: [
+                { name: "李记商队通行牌", category: "accessory", quality: "白" },
+                { name: "追回的商队货银", category: "misc", quality: "白", desc: "按商界规矩七成和解的货款，整包未拆。" },
+              ],
             },
           },
         },
@@ -112,6 +119,8 @@ export default { quest: {
         description: "回玉泉小栈复命。李若由在账本末页添了一行小字：「某月某日，外乡人为我出过头。」她给你续上茶：「银子记你账上是玩笑——往后打尖，多添一碟风干牛肉不算钱。」",
         playerHint: "回玉泉小栈向李若由复命。",
         completionFlag: "quest_yuquanzhai2_done",
+        // 复命须银到手：货银没夺回带在身上，小栈里无账可销。
+        deliver: { item: "追回的商队货银", to: "李若由" },
         onReach: { exp: 1 },
       },
     ],
@@ -122,7 +131,7 @@ export default { quest: {
 "yuquanzhai_3_danzengdemabian": {
     id: "yuquanzhai_3_danzengdemabian",
     type: "QT_COLLECT",
-    title: "玉泉寨·任务三·丹增的马鞭",
+    title: "丹增的马鞭",
     giver: "丹增",
     requiresQuestCompleted: "yuquanzhai_2_liruoyoudeshangduizhang",
     requiresFactionRep: { 玉泉寨: 25 },
@@ -141,6 +150,10 @@ export default { quest: {
             narration: "一捧碎石丢向远坡，狼王竖耳扑去的空当，你已从石洼里摸出铜筹塞进怀里。丹增听了只笑：「腿比刀快，也是本事。」" },
         ],
         onReach: {
+          items: [
+            { name: "曲措公契铜筹残件", category: "misc", quality: "蓝", desc: "石洼里摸出的半枚锈铜筹，老土司曲措公契的信物。" },
+            { name: "断马蹄铁", category: "misc", quality: "白", desc: "半截断裂的马蹄铁，丹增那夜遗落在石洼的旧物。" },
+          ],
           byFlag: {
             quest_yuquanzhai3_wolf: { exp: 3, factionRep: { 玉泉寨: 5 }, flags: ["yuquan_bolang_prequal"] },
             quest_yuquanzhai3_sneak: { exp: 2 },
@@ -154,6 +167,8 @@ export default { quest: {
         description: "丹增摩挲断马蹄铁良久，第一次带你走进枯柳暗窖——窖里的藏粮和账本摊开在油灯下：「玉泉寨老了，可公道还没老。」他把藏粮与翻案之望，正式托给了你。",
         playerHint: "把铜筹与断马蹄铁带回玉泉寨交给丹增。",
         completionFlag: "quest_yuquanzhai3_done",
+        // 复命须筹在手：铜筹没从石洼取回带到蒙古包，丹增开不了暗窖。
+        deliver: { item: "曲措公契铜筹残件", to: "丹增" },
         isCgMoment: true,
         onReach: {
           exp: 2, money: 150, reputation: 6,
@@ -175,7 +190,7 @@ export default { quest: {
 "yuquanzhai_4_zhuomadeqingkejiu": {
     id: "yuquanzhai_4_zhuomadeqingkejiu",
     type: "QT_KILL",
-    title: "玉泉寨·任务四·卓玛的青稞酒（爱情线前置）",
+    title: "卓玛的青稞酒",
     giver: "卓玛",
     requiresQuestCompleted: ["zhaxi_line", "yuquanzhai_1_mumutongdemaoniu"],
     requiresFactionRep: { 玉泉寨: 30 },
@@ -235,7 +250,7 @@ export default { quest: {
 "yuquanzhai_5_gongcuohaideyueding": {
     id: "yuquanzhai_5_gongcuohaideyueding",
     type: "QT_ESCORT",
-    title: "玉泉寨·任务五·贡措海的约定（爱情线高潮）",
+    title: "贡措海的约定",
     giver: "卓玛",
     requiresQuestCompleted: ["yuquanzhai_4_zhuomadeqingkejiu", "yuquanzhai_3_danzengdemabian"],
     requiresFactionRep: { 玉泉寨: 55 },
@@ -301,7 +316,7 @@ export default { quest: {
     id: "yuquanzhai_6_langquyimeng",
     type: "QT_TALK",
     localOnly: true,
-    title: "泉6·狼曲义盟",
+    title: "狼曲义盟",
     giver: "丹增",
     requiresQuestCompleted: "yuquanzhai_5_gongcuohaideyueding",
     requiresFactionRep: { 玉泉寨: 80 },
@@ -315,6 +330,8 @@ export default { quest: {
         playerHint: "去丹增蒙古包——聚寨锣已响，寨老们在等你开口。",
         description: "蒙古包里哈那墙上挂着那根修好的马鞭。丹增开门见山：「土司府的人昨晚封了狼曲渡口。寨里没有兵，只有马、认路的人、和看你长大的眼睛。你要我们帮——先让我们信，这一仗打完，草场能回家吗？」",
         completionFlag: "quest_yuquan6_gather",
+        // 赴盟须凭铁证：税簿副页不在身上，聚寨锣前你拿什么让寨老信这一仗值得打。
+        requiresItems: ["玉泉草场税簿副页"],
       },
       {
         id: "s2_pledge",
@@ -323,6 +340,8 @@ export default { quest: {
         playerHint: "去寨场酥油茶棚，听寨老们摊出各家能出的力。",
         description: "茶棚里酥油茶滚了三遍。李若由拍板：商队驮马与账房暗线听你调遣，土司府哪天运粮、走哪条道，她的人盯着；索朗应下全寨的马掌与备用马匹；巴登阿妈备下伤药与认路的孙辈。丹增最后开口：「还差一样——你给个准话。」",
         completionFlag: "quest_yuquan6_pledge",
+        // 摊牌须持信物：老土司的曲措旧铜筹不在手，茶棚里各家不肯把底掏给你。
+        requiresItems: ["曲措旧铜筹"],
       },
       {
         id: "s3_decree",

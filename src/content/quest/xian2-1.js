@@ -15,7 +15,10 @@ export default { quest: {
         playerHint: "山道上有个遇袭的行脚僧，去看看。",
         completionFlag: "quest_xian2_6_s1",
         requireLocation: { district: "喇嘛庙", inner: "山门" },
-        onReach: { exp: 2 },
+        onReach: {
+          exp: 2,
+          items: [{ name: "火漆密信", category: "misc", quality: "蓝", tags: ["任务"], desc: "遇袭行脚僧临死塞进你手里的密信，封皮只有一枚寺里的印记——送贡措海方向，别走官道。" }],
+        },
       },
       {
         id: "s2_deliver",
@@ -23,6 +26,7 @@ export default { quest: {
         playerHint: "避开尾随，把密信送到贡措海。",
         completionFlag: "quest_xian2_6_s2",
         requireLocation: { district: "贡措海", inner: "湖畔" },
+        collect: { item: "火漆密信" },
         onReach: { exp: 3, reputation: 2, flags: ["xian2_mixin_delivered", "hint_tower_secret"] },
       },
     ],

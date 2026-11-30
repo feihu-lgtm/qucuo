@@ -184,6 +184,8 @@ export function useAutosave({
       setQuestProgress(snap.questProgress || {});
       restorePersuasionProgress(snap, setPersuasionProgress);
       setClaimedMilestones(new Set(snap.claimedMilestones || []));
+      // 补证迁移戳随档还原：不还原则下一次自动存档把它洗丢，迁移循环再造证物
+      gameActions.setQuestEvidenceBackfilled(snap.questEvidenceBackfilled || false);
       setDeposit(snap.deposit || 0);
       setDepositedAt(snap.depositedAt ?? null);
       setPledgedItems(snap.pledgedItems || []);

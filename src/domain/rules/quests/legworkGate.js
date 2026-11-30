@@ -57,12 +57,23 @@ const stageNeedsProp = (stage, itemName) => !!stage && (
   || stage.choices?.some((choice) => choice.deliver?.item === itemName || choice.requiresItems?.includes(itemName))
 );
 
+const collectNeedsProp = (stage, itemName) => !!stage
+  && (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName);
+
 export function questPropNeededByProgress(questProgress, itemName, quests = QUCUO_QUESTS) {
   for (const quest of quests) {
+    if (!quest.stages?.length) continue;
     const progress = questProgress?.[quest.id];
-    if (progress?.status !== "active" || !quest.stages?.length) continue;
-    const index = progress.currentStageIndex ?? progress.stageIndex ?? 0;
-    if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
+    if (progress?.status === "active") {
+      const index = progress.currentStageIndex ?? progress.stageIndex ?? 0;
+      if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
+      continue;
+    }
+    // 未接任务（无 progress）只闸【首段】collect 要件——采买香料实证：
+    // 未接撒物只撒首段（collect.js 未接视同 stages[0] 同口径），卖掉地上再刷才有循环；
+    // 后段要件此时根本不撒——若是别处正当得来的（白塔地宫守宫砂实证），误伤
+    // 等于封死正常战利品的出路。localOnly 无进度概念、采集物本就不提前刷，排除。
+    if (!progress && !quest.localOnly && collectNeedsProp(quest.stages[0], itemName)) return quest;
   }
   return null;
 }

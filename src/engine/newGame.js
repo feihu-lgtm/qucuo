@@ -90,6 +90,9 @@ export function buildInitialGameState(restored, seed) {
     pot: restored?.snap.pot || 0,
     flags: restored?.snap.flags || [],
     questProgress: restored?.snap.questProgress || {},
+    // 补证戳随档进初始态——漏了它，开局读档后下一次存档把戳洗成 false，
+    // 再读档迁移重跑，典当掉的证物凭空回包（典当套现循环复活）。
+    questEvidenceBackfilled: restored?.snap.questEvidenceBackfilled || false,
     persuasionProgress: restored?.snap.persuasionProgress || {},
     mapData: restored?.snap.mapData || { [DEFAULT_PRESETS[0].room.name]: { x: QUCUO_MAP[DEFAULT_PRESETS[0].room.name]?.x ?? 0, y: QUCUO_MAP[DEFAULT_PRESETS[0].room.name]?.y ?? 0 } },
     time: restored?.snap.time ?? 6,
