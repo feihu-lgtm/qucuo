@@ -3008,3 +3008,36 @@
   text-align: center;
   vertical-align: 1px;
 }
+
+/* 往来里的约会卡：左一枚「约」字方印，中间地点与时辰，右侧状态；状态色只给已到（金）与落空（朱红字） */
+.letters-rdv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--bg-raise);
+}
+.letters-rdv-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  color: var(--accent);
+  font-size: var(--fs-md);
+}
+.letters-rdv-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.letters-rdv-place { font-size: var(--fs-base); letter-spacing: 1px; color: var(--text); }
+.letters-rdv-time { font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: 1px; }
+.letters-rdv-status { flex: none; font-size: var(--fs-xs); color: var(--text-sub); }
+.letters-rdv[data-tone="arrived"] .letters-rdv-status { color: var(--warn); }
+.letters-rdv[data-tone="met"] .letters-rdv-status { color: var(--good); }
+.letters-rdv[data-tone="missed"] .letters-rdv-status { color: var(--danger-text); }
+.letters-rdv[data-tone="missed"] .letters-rdv-mark { border-color: var(--border); color: var(--text-dim); }
+.letters-thread-status[data-tone="rdv"] { color: var(--warn); }
