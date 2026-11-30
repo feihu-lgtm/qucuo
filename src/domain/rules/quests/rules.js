@@ -379,6 +379,8 @@ export const collectGroundItemsRule = {
       getCurrentStage,
       inv: state.inv || [],
       roomItems: state.room.items || [],
+      flags: state.flags || [],
+      varTree: state.varTree,
     });
     if (!pending.length) return null;
 

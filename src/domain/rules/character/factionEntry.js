@@ -72,7 +72,7 @@ export const FACTION_ENTRIES = {
     trial: {
       flag: "guan_cases_cleared",
       quest: "jinguancheng_guan1_xinren",
-      label: "当差的本钱：替都事府办妥五桩案子（官1·信任的积累）",
+      label: "当差的本钱：替都事府办妥五桩案子（「凤隐于青」）",
       hint: "柳青鸢不收没办过差的人——先帮她把手里那五桩案子了结。",
     },
     intro: "都事府值房里算盘声没停，柳青鸢抬眼看了你一眼又低回去：「公事公办。想在我手底下当差，先让我看看你办事的样子。」",
