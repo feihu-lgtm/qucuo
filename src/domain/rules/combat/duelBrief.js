@@ -102,7 +102,12 @@ export function parseDuelNarration(text, roundCount) {
 
 // 无 API 或 AI 失败时的兜底描写：用短语池按招式拼好的句子（buildDuelReportRounds 的 text）
 export function phraseNarration(rounds) {
-  const lines = (Array.isArray(rounds) ? rounds : []).map((round) => String(round?.text ?? "").trim());
+  // B10 修（I19 同一战斗结算不记两遍）：团战的 round.text 本身就是 teamText
+  // 事实行的紧凑拼装——拿它当「叙事」插回去，与系统事实行逐字撞车（第 2172/2173
+  // 条实证：sys 与 desc 说的同一段话）。单挑的 round.text 是短语池散文，兜底
+  // 有价值；团战兜底宁可不写，事实行已交代全部事实。
+  const lines = (Array.isArray(rounds) ? rounds : []).map((round) =>
+    (round?.teamLines ? "" : String(round?.text ?? "").trim()));
   return lines.some(Boolean) ? { rounds: lines, ending: "" } : null;
 }
 

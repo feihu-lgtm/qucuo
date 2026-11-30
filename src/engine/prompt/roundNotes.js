@@ -348,10 +348,19 @@ export function buildNpcContext({ convo, preset, visibleNpcs, room, cmd, isTalk,
   const attireBlock = attireLines.length
     ? `\n\n【在场人物衣着状态】（这些人被扒得几乎不剩行头，叙事要照实反映）\n${attireLines.join("\n")}`
     : "";
+  // B06 修（I11 人物有性别则叙事用对代词）：在场者性别成块注入——冒险者名册
+  // 本有 gender 字段但从不喂给说书人，素商被写「他目光如冷电」实证穿帮。
+  // 移动轮出发前名单同理灭灯（与衣着块同口径）。
+  const genderLines = (!isTalk && lockedDestName) ? [] : (visibleNpcs || [])
+    .filter((n) => n?.name && n?.gender)
+    .map((n) => `${n.name}：${n.gender}`);
+  const genderBlock = genderLines.length
+    ? `\n\n【在场人物性别】（据此用对「他/她」与体态称呼，不许错称）\n${genderLines.join("\n")}`
+    : "";
   const reunionBlock = buildReunionBlock(
     detectReunions(varTree, room.npcs, time, REUNION_GAP_THRESHOLD),
     100,
     { varTree }, // WO-25J：重逢提示优先锚定 事件录 真实经历
   );
-  return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock, reunionBlock };
+  return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock + genderBlock, reunionBlock };
 }
