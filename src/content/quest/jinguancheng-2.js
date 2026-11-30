@@ -4,7 +4,7 @@ export default { quest: {
 "jinguancheng_zhi2_tianduanxian": {
     id: "jinguancheng_zhi2_tianduanxian",
     type: "QT_MYSTERY",
-    title: "官支2·天都暗线录",
+    title: "天都暗线录",
     giver: "裴九江",
     description: "宋小乙派往天都镇盯梢的线人断了三日消息。裴九江疑心天都香行近来异动，又听说黑风寨有人频繁下山采买伤药，命你便衣潜入，查明实情。",
     requiresFactionRep: { 锦官城: 25 },
@@ -20,7 +20,8 @@ export default { quest: {
       {
         id: "s2_probe",
         description: "你潜入天都镇西市，在天都香行外围翻到欢喜教借香料商队暗运精铁的货单；后巷里一名黑风寨探子正替受了伤的宋小乙遮掩行踪。",
-        playerHint: "去天都镇天都香行外围查货单，找到失联的宋小乙。",
+        playerHint: "去天都镇天都香行外围翻到暗运精铁的货单，找到失联的宋小乙。",
+        collect: { item: "暗运精铁货单", at: "天都镇·天都香行", quality: "绿", hint: "香行外围货栈夹缝里塞着的货单，欢喜教借香料商队暗运精铁的实证" },
         completionFlag: "quest_jgzhi2_s2",
         giver: null,
         at: "天都镇·天都香行",
@@ -30,7 +31,8 @@ export default { quest: {
       {
         id: "s3_report",
         description: "回到锦官城写呈报公文，裴九江问你怎么落笔：把黑风寨放风汉子的行踪一并写上邀功，还是只报天都香行的异动，替巴桑遮去这桩官司。",
-        playerHint: "替裴九江定这份呈报怎么写。",
+        playerHint: "带着货单回巡检校场交裴九江复命，替他定这份呈报怎么写。",
+        deliver: { item: "暗运精铁货单", to: "裴九江", keep: true },
         completionFlag: ["quest_jgzhi2_hide", "quest_jgzhi2_both"],
         at: "锦官城·巡检校场·锦官武馆后院",
         choices: [
@@ -64,7 +66,7 @@ export default { quest: {
 "jinguancheng_zhi3_hongmotuming": {
     id: "jinguancheng_zhi3_hongmotuming",
     type: "QT_MYSTERY",
-    title: "官支3·红墨涂名录",
+    title: "红墨涂名录",
     giver: "沈归尘",
     description: "沈归尘整理三十年前曲措乡鱼鳞图册时，发现鱼定村与玉泉寨田界最关键的三页原档被人用蜀南秘药洗去了墨迹，官府早年人事簿上柳青鸢本名那一页也被人裁损。",
     requiresFactionRep: { 锦官城: 30 },
@@ -83,7 +85,8 @@ export default { quest: {
       {
         id: "s2_guanghan",
         description: "你按沈归尘的指点到广汉三星镇破庙，拜会丐帮察世堂的周小满，用卷宗里的田号和逃荒牧民口述的祖辈地界逐一核对，拼出了三十年地契造假的完整差额。",
-        playerHint: "去广汉破庙找周小满对账。",
+        playerHint: "去广汉破庙找周小满对账，拼出复原的田界副册。",
+        collect: { item: "田界复原副册", at: "广汉·西厢鸽舍与察世房", quality: "蓝", hint: "与周小满逐田号核对逃荒牧民口述祖辈地界后拼出的副册" },
         completionFlag: "quest_jgzhi3_s2",
         giver: null,
         at: "广汉·西厢鸽舍与察世房",
@@ -93,7 +96,8 @@ export default { quest: {
       {
         id: "s3_mole",
         description: "你顺着药水味回查锦官城暗巷与东厢，查出动卷宗手脚的是早年收过陆福生重金的孙文墨门下书办，药水出自唐门唐伯渊的私售渠道。",
-        playerHint: "回锦官城暗巷一带追查洗档的内鬼。",
+        playerHint: "回锦官城暗巷一带追查洗档的内鬼，搜出药水瓶实证。",
+        collect: { item: "洗档药水瓶", at: "锦官城·暗巷入口", quality: "绿", hint: "暗巷墙根弃置的蜀南秘药瓶，瓶底唐门私售的印记还在" },
         completionFlag: "quest_jgzhi3_s3",
         giver: null,
         at: "锦官城·暗巷入口",
@@ -103,7 +107,8 @@ export default { quest: {
       {
         id: "s4_seal",
         description: "你把复原后的田界副册交回卷宗库房。沈归尘老泪纵横，要连夜重抄两份——一份锁进都事府秘档，一份托你带给鱼定村才旦。手里还捏着那个书办的把柄，怎么处置，由你定。",
-        playerHint: "把副册交还沈归尘，定下内鬼的把柄怎么用。",
+        playerHint: "把田界复原副册交还卷宗库房的沈归尘复命，定下内鬼的把柄怎么用。",
+        deliver: { item: "田界复原副册", to: "沈归尘" },
         completionFlag: ["quest_jgzhi3_public", "quest_jgzhi3_blackmail"],
         at: "锦官城·刑名东厢·卷宗库房",
         requireLocation: { district: "锦官城", inner: "刑名东厢·卷宗库房" },
