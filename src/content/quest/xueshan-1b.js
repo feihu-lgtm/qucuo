@@ -1,7 +1,7 @@
 export default { quest: {  xueshan_4_yadi_zhenxiang: {
     id: "xueshan_4_yadi_zhenxiang",
     type: "QT_TALK",
-    title: "雪4·雪山崖底三十年",
+    title: "雪山崖底三十年",
     giver: "何雨谢",
     giverId: "resident_heyuxie",
     localOnly: true,
@@ -44,6 +44,8 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         playerHint: "携血刻残角上喇嘛庙，对质住持。",
         description: "大殿酥油灯影里，住持看到残角血刻，手中念珠啪然散落。三十年前年少目击全程却因畏惧噤声的往事，被一字一句揭开——老泪纵横间，他终于点头：「贫僧上山，亲口向何师母作证。」",
         completionFlag: "quest_x4_lama",
+        // 对质须挟证：血刻残角不在身上，住持的念珠不会落。
+        requiresItems: ["血刻地契残角"],
         onReach: {
           factionRep: { 喇嘛庙: 25 },
           favorability: { "何雨谢": 10 },
@@ -78,7 +80,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
   xueshan_5_pojie_chushan: {
     id: "xueshan_5_pojie_chushan",
     type: "QT_TALK",
-    title: "雪5·破戒出山",
+    title: "破戒出山",
     giver: "何雨谢",
     giverId: "resident_heyuxie",
     localOnly: true,
@@ -140,7 +142,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
   xueshan_side_2_hongtong_baiyuan: {
     id: "xueshan_side_2_hongtong_baiyuan",
     type: "QT_TALK",
-    title: "雪支2·红瞳与白猿",
+    title: "红瞳与白猿",
     giver: "玄女",
     giverId: "resident_xuannu",
     localOnly: true,
@@ -178,6 +180,8 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         playerHint: "回温泉，替白猿包扎，定夺腰牌的去处。",
         description: "雪岩边，玄女替白猿缠好伤，瞥见你手里的腰牌：「土司府的路引，草甸的刀。你拿它怎么办？」",
         completionFlag: ["quest_xsz2_keep", "quest_xsz2_release"],
+        // 定夺须牌在手：腰牌没从探子身上缴到，玄女问你拿什么怎么办。
+        requiresItems: ["血刀过境腰牌"],
         choices: [
           { flag: "quest_xsz2_keep", label: "把腰牌呈给何雨谢作铁证", resolve: "none", narration: "腰牌入了内堂。何雨谢看着土司府私印，许久没说话——这一条暗线，记下了。" },
           { flag: "quest_xsz2_release", label: "废武驱逐·不结死仇", resolve: "none", narration: "血刀探子瘸着腿滚下大草甸。玄女淡淡道：「也好，雪山的刀口不必见太多血。」" },
@@ -199,7 +203,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
   xueshan_side_3_shuangtian_wenjian: {
     id: "xueshan_side_3_shuangtian_wenjian",
     type: "QT_TALK",
-    title: "雪支3·霜天问剑",
+    title: "霜天问剑（雪山）",
     giver: "齐照野",
     giverId: "resident_qizhaoye",
     localOnly: true,
@@ -238,6 +242,8 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         playerHint: "回后山温泉，借热泉与玄女的寒玉真气双淬成剑。",
         description: "硫磺热泉腾起白汽，玄女一掌寒玉真气压进炉口，齐照野的铁锤落下最后一声——剑身映雪无声。",
         completionFlag: "quest_xsz3_forge",
+        // 开炉须料齐：玄冰陨铁与冰心炭缺一，齐照野的锤子落不下去。
+        requiresItems: ["玄冰陨铁", "冰心炭"],
         onReach: {
           favorability: { "玄女": 10, "齐照野": 10 },
         },

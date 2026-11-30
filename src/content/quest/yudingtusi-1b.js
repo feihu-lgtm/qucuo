@@ -3,7 +3,7 @@ import { TS, at, catalog, F, FINALE_ROOM } from "./yudingtusi-1-shared.js";
 export default { quest: {  yudingtusi_side1_paoma_yishi: {
     id: "yudingtusi_side1_paoma_yishi",
     type: "QT_TALK",
-    title: "府支1·跑马仪事",
+    title: "跑马仪事",
     giver: "桑杰朵杰",
     giverId: "resident_sangjieduojie",
     localOnly: true,
@@ -11,8 +11,20 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
     description: "跑马大会在即，锦官城的使者要来观礼。桑杰朵杰要你替他拟一份大会仪程：给锦官城看太平，给百姓看宽厚。",
     stages: [
       {
+        id: "fetch",
+        giver: null,
+        requireLocation: at("档册文书房"),
+        playerHint: "先去档册文书房，调出去年跑马大会的仪程底册。",
+        description: "文书房的架阁上积着薄灰。你去年的仪程底册压在三届粮册底下，册角还留着桑杰朵杰去年的朱批：「赏银再议。」",
+        completionFlag: "quest_tss1_fetch",
+        onReach: {
+          items: [{ name: "去年仪程底册", category: "misc", quality: "白", desc: "去年跑马大会的仪程底册，册角有桑杰朵杰的朱批。" }],
+        },
+      },
+      {
         id: "plan",
         requireLocation: at("桑杰朵杰书房"),
+        requiresItems: ["去年仪程底册"],
         playerHint: "在桑杰朵杰书房拟跑马大会的仪程：粉饰太平，或暗中给村寨留点余地。",
         description: "桑杰朵杰把一张白纸推过来：「去年的赏银少了，百姓有怨言。今年你看着办，体面要紧。」",
         completionFlag: ["quest_tss1_polish", "quest_tss1_leeway"],
@@ -36,7 +48,7 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
   yudingtusi_side2_anu_xunyuan: {
     id: "yudingtusi_side2_anu_xunyuan",
     type: "QT_TALK",
-    title: "府支2·暗弩寻源",
+    title: "暗弩寻源",
     giver: "格桑顿珠",
     giverId: "resident_gesangdunzhu",
     localOnly: true,
@@ -61,6 +73,8 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
         playerHint: "把暗弩带回护卫厅：交给格桑顿珠追查，或拿去敲陆福生一笔。",
         description: "弩臂内侧的标记被锉掉了，可机括的做法分明是唐门的手艺。经手军械采买的，只有管家陆福生。",
         completionFlag: ["quest_tss2_hand", "quest_tss2_blackmail"],
+        // 定夺须弩在手：暗弩没缴到带回来，护卫厅里无物可验。
+        requiresItems: ["军械暗弩"],
         choices: [
           { flag: "quest_tss2_hand", label: "交给格桑顿珠", resolve: "none",
             narration: "格桑顿珠翻来覆去看了半天，把弩锁进兵器架：「唐门那边，我会写信去问。这事你别声张。」" },
@@ -81,16 +95,29 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
   yudingtusi_side3_qiangwai_qingke: {
     id: "yudingtusi_side3_qiangwai_qingke",
     type: "QT_TALK",
-    title: "府支3·墙外青稞",
+    title: "墙外青稞",
     giver: "梅朵",
     giverId: "resident_meiduo",
     localOnly: true,
     description: "梅朵瞒着父亲，从府里粮仓匀出两袋青稞，要你趁夜送去玉泉寨。她说：「阿爸收得太狠了，总得有人还回去一点。」",
     stages: [
       {
+        id: "accept",
+        requireLocation: at("梅朵闺房"),
+        playerHint: "去梅朵闺房，替她领出那两袋青稞。",
+        description: "梅朵把两只小粮袋从床底拖出来，扎口的红绳系了又系：「守夜的换岗在子时，从西墙边的角门出去最近——拜托你了。」",
+        completionFlag: "quest_tss3_accept",
+        onReach: {
+          items: [
+            ...Array.from({ length: 2 }, () => ({ name: "梅朵的青稞粮袋", category: "misc", quality: "白", desc: "梅朵从府里粮仓匀出的青稞，袋口红绳系得紧紧的。" })),
+          ],
+        },
+      },
+      {
         id: "deliver",
         giver: null,
         requireLocation: at("寨门", "玉泉寨"),
+        requiresItems: ["梅朵的青稞粮袋"],
         playerHint: "把梅朵的青稞送到玉泉寨寨门：悄悄交给寨里，或掉头去跟土司府告密。",
         description: "寨门的火把下，守夜的汉子盯着你背上的粮袋，手按在刀柄上。",
         completionFlag: ["quest_tss3_deliver", "quest_tss3_report"],
@@ -114,7 +141,7 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
   yudingtusi_5_dou_dizhu: {
     id: "yudingtusi_5_dou_dizhu",
     type: "QT_TALK",
-    title: "府5·斗地主",
+    title: "斗地主",
     giver: "格桑顿珠",
     giverId: "resident_gesangdunzhu",
     localOnly: true,

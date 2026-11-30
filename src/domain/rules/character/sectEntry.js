@@ -47,7 +47,7 @@ export function checkSectEntry({ affection = 0, neigong = 0, money = 0, flags = 
     },
     {
       key: "quests",
-      label: "完成「雪1·霜阶问门」与「雪2·寒疾一碗汤」",
+      label: "完成「霜阶问门」与「寒疾一碗汤」",
       have: (SECT_ENTRY.quests || []).filter((qid) => questProgress?.[qid]?.status === "completed").length,
       need: (SECT_ENTRY.quests || []).length,
       ok: (SECT_ENTRY.quests || []).every((qid) => questProgress?.[qid]?.status === "completed"),
