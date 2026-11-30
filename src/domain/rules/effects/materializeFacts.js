@@ -397,7 +397,20 @@ export function materializeFacts(state, facts, compiledWarrants) {
           logs.push({ t: "sys", text: `  战势加护已记下（下一场战斗生效）` });
           break;
         }
-        if (!fact.attr) break;
+        if (!fact.attr) {
+          // 具名状态账本（路遇 cond 码契约接线）：flag 形状无数值语义，
+          // 记「名+到期回合+正邪」入 char.conditions——挂得上、看得见、会消退。
+          // 同名重挂刷新到期回合（不叠加条数），顺手清掉已过期条目。
+          const name = typeof fact.flag === "string" ? fact.flag.trim() : "";
+          if (!name) break;
+          const untilTurn = turn + duration;
+          const rest = (Array.isArray(char.conditions) ? char.conditions : [])
+            .filter((c) => c && c.name !== name && turn <= Number(c.untilTurn ?? 0));
+          char.conditions = [...rest, { name, untilTurn, negative: fact.negative !== false }];
+          charDirty = true;
+          logs.push({ t: "stat", text: `  状态「${name}」缠身（${duration} 回合）` });
+          break;
+        }
         const val = Math.abs(fact.val ?? fact.value ?? 1);
         const negative = fact.negative === true || (fact.val ?? fact.value ?? 1) < 0;
         // 正向：buff_<attr>+<val>_untilturn_<T>；负向伤病：buff_<attr>-<val>_untilturn_<T>
