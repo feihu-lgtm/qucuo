@@ -103,12 +103,19 @@ export function stepHourlyBeat(state, registry) {
     }
     // 激活：首激活落在 route 起点；之后沿 route ping-pong 走一步
     let entry = prev && prev.node ? { ...prev, active: true } : { node: route[0], routeIndex: 0, dir: 1, active: true };
-    let nextIndex = entry.routeIndex + entry.dir;
-    if (nextIndex >= route.length || nextIndex < 0) {
-      entry.dir = -entry.dir;
-      nextIndex = entry.routeIndex + entry.dir;
+    // 歇脚揣度：以 时辰桶+编队id 为种，约三成拍子原地歇脚不挪窝（确定性可复现）。
+    // 没有它编队步进完全同步——共线对子节奏锁死，天天同一节点同一对交手，
+    // 风声翻来覆去就那两条（玩家实测「几天不换新」的结构性根因）。
+    const hourBucketNow = Math.floor((state.time || 0) / 2);
+    const resting = prev?.node != null && hashStr(`${hourBucketNow}|${squad.id}|rest`) % 10 < 3;
+    if (!resting) {
+      let nextIndex = entry.routeIndex + entry.dir;
+      if (nextIndex >= route.length || nextIndex < 0) {
+        entry.dir = -entry.dir;
+        nextIndex = entry.routeIndex + entry.dir;
+      }
+      entry = { ...entry, routeIndex: nextIndex, node: route[nextIndex] };
     }
-    entry = { ...entry, routeIndex: nextIndex, node: route[nextIndex] };
     book[squad.id] = entry;
     activeSquads.push({ squad, entry });
   }
@@ -174,10 +181,29 @@ export function stepHourlyBeat(state, registry) {
         }
       }
       const day = Math.floor((state.time || 0) / 24);
+      // 正文分化：同一对子再交手也不能一字不差并排躺（B 系修复包风声重复条）——
+      // 败方伤势轻重由战果血量推出，措辞随 seed 变换，两行同文的情况交给展示口去重兜底。
+      const loserIds = loser ? (loser.squad.members || []).slice(0, 2) : [];
+      const loserRatios = loserIds.map((m) => {
+        const rec = hpUpdates[m] != null ? hpUpdates[m] : hpUpdates[`pool_${m}`];
+        return typeof rec === "number" ? rec : null;
+      }).filter((v) => v != null);
+      const worst = loserRatios.length ? Math.min(...loserRatios) : null;
+      const flavorSeed = hashStr(`${Math.floor(state.time || 0)}|${pick.x.squad.id}|${pick.y.squad.id}|flavor`);
+      const heavy = ["折损惨重，抬着人退了下去", "死伤惨重，连滚带爬地撤了", "折了大半人手，狼狈逃回"];
+      const mid = ["折了几人，悻悻退去", "吃了不小的亏，撂下狠话退走", "挂彩而退，颜面大损"];
+      const light = ["受了些皮肉伤，骂骂咧咧地散了", "没讨着便宜，悻悻收手", "小挫一阵，各自退开"];
+      const poolArr = worst != null && worst < 0.15 ? heavy : worst != null && worst < 0.45 ? mid : light;
+      const flavor = poolArr[flavorSeed % poolArr.length];
+      const winnerName = winner ? (winner.squad.name || winner.squad.id) : null;
+      const loserName = loser ? (loser.squad.name || loser.squad.id) : null;
+      const outcomeText = winner
+        ? `${winnerName}占了上风，${loserName}${flavor}`
+        : "两败俱伤各自退去";
       events.push({
         id: `wev_${Math.floor(state.time || 0)}_${pick.x.squad.id}_${pick.y.squad.id}`,
         day, turn: state.time || 0, kind: "编队冲突",
-        text: `${pick.node}一带，${pick.x.squad.name || pick.x.squad.id}与${pick.y.squad.name || pick.y.squad.id}遭遇交手，${winner ? `${winner.squad.name || winner.squad.id}占了上风` : "两败俱伤各自退去"}。`,
+        text: `${pick.node}一带，${pick.x.squad.name || pick.x.squad.id}与${pick.y.squad.name || pick.y.squad.id}遭遇交手，${outcomeText}。`,
         district: pick.node,
         knownDistricts: [pick.node],
         loserSquad: loser?.squad.id || null,

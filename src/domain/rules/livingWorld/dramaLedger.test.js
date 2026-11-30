@@ -56,7 +56,15 @@ describe("戏台亮账 buildDramaEntries", () => {
   });
 
   it("合并排序按回合新→旧并封顶", () => {
-    const events = Array.from({ length: 15 }, (_, i) => mkEvent({ id: `wev_${i}`, turn: i * 10 }));
+    // 用不同胜/负编队组合造 15 条异文事件——同对子重复事件按新教义本就该去重，
+    // 封顶测的是异文条目的排序与截取。
+    const squads = ["sq_chama_caravan", "sq_heifeng_raiders", "sq_tusi_patrol", "sq_xueshan_pilgrims", "sq_kagyu_doctors"];
+    const combos = [];
+    for (const w of squads) for (const l of squads) if (w !== l) combos.push([w, l]);
+    const events = Array.from({ length: 15 }, (_, i) => mkEvent({
+      id: `wev_${i}`, turn: i * 10,
+      winnerSquad: combos[i][0], loserSquad: combos[i][1],
+    }));
     const state = {
       room: { name: "打箭炉" },
       varTree: { 世界: { 事件录: events } },
@@ -64,6 +72,16 @@ describe("戏台亮账 buildDramaEntries", () => {
     const entries = buildDramaEntries(state, registry, { limit: 12 });
     expect(entries).toHaveLength(12);
     expect(entries[0].turn).toBeGreaterThan(entries[entries.length - 1].turn);
+  });
+
+  it("同文条目去重只留最新一条——一字差不并排躺", () => {
+    const state = {
+      room: { name: "打箭炉" },
+      varTree: { 世界: { 事件录: [mkEvent({ id: "wev_a", turn: 10 }), mkEvent({ id: "wev_b", turn: 20 })] } },
+    };
+    const entries = buildDramaEntries(state, registry);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].id).toBe("wev_b");
   });
 
   it("缺成员编队回落编队名直录事件原文", () => {

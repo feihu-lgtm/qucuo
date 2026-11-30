@@ -58,5 +58,15 @@ export function buildDramaEntries(state, registry, { limit = 12 } = {}) {
     entries.push(relationEntry(key, edge));
   }
   entries.sort((x, y) => (y.turn || 0) - (x.turn || 0));
+  // 同文去重：同一对编队连日交手，传闻条目逐字撞文时只留最新一条
+  //（与 getKnownEventsForDistrict 同口径——一字不差的风声不并排躺）。
+  const seenText = new Set();
+  const deduped = entries.filter((en) => {
+    if (seenText.has(en.text)) return false;
+    seenText.add(en.text);
+    return true;
+  });
+  entries.length = 0;
+  entries.push(...deduped);
   return entries.slice(0, limit);
 }
