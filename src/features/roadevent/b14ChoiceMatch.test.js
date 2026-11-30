@@ -150,8 +150,12 @@ describe("Review 六轮定论：displayLabel 照抄与截断碰撞", () => {
     expect(matchRoadEventChoice(roll, "下场一试（膂力检定·七成把握）")).toBe("fight");
     expect(matchRoadEventChoice(roll, "下场一试")).toBe("fight");
   });
-  it("手敲 label 句尾带括注剥落仍认", () => {
+  it("括注剥落废除（Review 七轮）：玩家自写括注批注不吞——「交买路钱（非我所愿）」不成交", () => {
+    const toll = { options: [{ key: "pay", label: "交买路钱" }] };
+    expect(matchRoadEventChoice(toll, "交买路钱（非我所愿）")).toBeNull();
     const roll = { options: [{ key: "fight", label: "下场一试", displayLabel: "下场一试（膂力检定·七成把握）" }] };
-    expect(matchRoadEventChoice(roll, "下场一试（七成把握）")).toBe("fight");
+    expect(matchRoadEventChoice(roll, "下场一试（七成把握）")).toBeNull();
+    // 但照抄 displayLabel 原文仍直发
+    expect(matchRoadEventChoice(roll, "下场一试（膂力检定·七成把握）")).toBe("fight");
   });
 });

@@ -33,17 +33,17 @@ export function matchRoadEventChoice(roll, cmd) {
     if (m) digitHit = ROAD_DIGIT_INDEX[m[1]] ?? null;
   }
   if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
-  // 选项原文匹配（Review 六轮定论）：只认精确照抄——label 原文、按钮上印的
-  // displayLabel 原文（带检定/成数括注），以及剥掉句尾括注后的 label 原文。
-  // 不做任何嵌句/截断猜测：嵌句猜测在否定句式上颠倒志愿（前五轮实证），
-  // 头部截断会撞真实指令（「不动」撞上「不动古物」）。玩家有按钮点击、
-  // 编号谱系、照抄原文三条确定性通道，宽严之间取永不误判。
-  const stripped = text.replace(/（[^（）]*）\s*$/, "").trim();
+  // 选项原文匹配（Review 七轮定论）：只认逐字精确照抄——label 原文或按钮上
+  // 印的 displayLabel 原文（带检定/成数括注），一字不多一字不少。不做任何
+  // 嵌句/截断/括注剥落猜测：嵌句在否定句式上颠倒志愿（前五轮实证），头部
+  // 截断撞真实指令（「不动」撞「不动古物」），括注剥落给玩家自写的括注
+  // 批注开门（「交买路钱（非我所愿）」）。玩家有按钮点击、编号谱系、
+  // 照抄原文三条确定性通道，宽严之间取永不误判。
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
     const display = String(option.displayLabel || "").trim();
-    if (label && (text === label || stripped === label)) return option.key;
-    if (display && (text === display || stripped === display)) return option.key;
+    if (label && text === label) return option.key;
+    if (display && text === display) return option.key;
   }
   return null;
 }
