@@ -95,6 +95,9 @@ export function settleNpcDuel(state, npc, {
   };
   const changes = {};
   const logs = [];
+  // 内部掷出的战利品（必掉单件/气运掉落）——loot 入参只含开战前预掷的部分，
+  // 这两路在结算里才开奖，收成名册返回给 useDuel 喂交接白描，免得旁白漏报。
+  const grantedLoot = [];
   const reportRounds = buildDuelReportRounds(battleLog);
 
   if (outcome === "win" && (npc.hostile || npc.tag === "黑风寨山贼" || state.varTree?.角色?.[npc.name]?.生气状态?.escalated) && snowQuestActive(state)) {
@@ -157,7 +160,7 @@ export function settleNpcDuel(state, npc, {
       ...prev,
       npcs: markCarriedLost(prev.npcs, npc.name, stolen, "stolen"),
     }));
-    logs.push({ t: "loot", text: `  🤫 顺手摸走了「${stolen.name}」`, item, source: "steal", fromNpc: npc.name });
+    logs.push({ t: "loot", text: `  🤫 顺手摸走了「${stolen.name}」`, item, source: "steal", fromNpc: npc.name, settlePart: "loot" });
   }
 
   const { potGain, tierLabel } = duelPotGain(npc.levelCap, outcome);
@@ -353,7 +356,8 @@ export function settleNpcDuel(state, npc, {
       desc: drop.desc,
     });
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
-    logs.push({ t: "loot", text: `✦ ${npc.name}倒地时，那件${drop.name}从他身上滑落——你捡了起来。`, item, source: "duel", fromNpc: npc.name });
+    logs.push({ t: "loot", text: `✦ ${npc.name}倒地时，那件${drop.name}从他身上滑落——你捡了起来。`, item, source: "duel", fromNpc: npc.name, settlePart: "loot" });
+    grantedLoot.push({ name: item.name, quality: item.quality });
     note = {
       text: `打赢${npc.name}，从他身上得了「${drop.name}」。`,
       owner: [{ name: npc.name, via: VIA.FIRSTHAND }],
@@ -373,7 +377,8 @@ export function settleNpcDuel(state, npc, {
           ...prev,
           npcs: markCarriedLost(prev.npcs, npc.name, dropped, "dropped"),
         }));
-        logs.push({ t: "loot", text: `✦ 一番切磋，${npc.name}的「${dropped.name}」竟落入你手（福缘所致）`, item, source: "duel", fromNpc: npc.name });
+        logs.push({ t: "loot", text: `✦ 一番切磋，${npc.name}的「${dropped.name}」竟落入你手（福缘所致）`, item, source: "duel", fromNpc: npc.name, settlePart: "loot" });
+        grantedLoot.push({ name: item.name, quality: item.quality });
       }
     }
   }
@@ -500,6 +505,7 @@ export function settleNpcDuel(state, npc, {
     ...(note ? { note } : {}),
     ...(factId ? { fact: { id: factId, 摘要: cue, 标签: "切磋", 知晓者: witnesses, currentTurn: state.time } } : {}),
     factId,
+    grantedLoot,
     cue,
     recap,
     reportRounds,

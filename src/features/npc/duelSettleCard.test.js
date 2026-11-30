@@ -42,6 +42,38 @@ describe("B17 settleId 落组", () => {
 
 });
 
+describe("B17 候补战利品三通道（必掉单件/气运掉落/闪避顺摸）", () => {
+  it("必掉单件：settlePart loot + grantedLoot 收名", () => {
+    const richFoe = { ...foe, guaranteedDrop: { name: "雪山灵芝", quality: "橙", category: "misc" } };
+    const result = settleNpcDuel(baseState(), richFoe, { outcome: "win", battleLog: [] });
+    const row = result.logs.find((l) => (l.text || "").includes("雪山灵芝"));
+    expect(row?.settlePart).toBe("loot");
+    expect(row?.settleId).toBeTruthy();
+    expect(result.grantedLoot).toEqual([{ name: "雪山灵芝", quality: "橙" }]);
+  });
+
+  it("气运掉落：rng 命中时入组入册", () => {
+    const carrier = { ...foe, carriedItems: [{ id: "c1", name: "镶金匕首", quality: "红", category: "weapon" }] };
+    const result = settleNpcDuel(baseState(), carrier, { outcome: "win", battleLog: [], rng: () => 0 });
+    const row = result.logs.find((l) => (l.text || "").includes("镶金匕首"));
+    expect(row?.settlePart).toBe("loot");
+    expect(result.grantedLoot).toEqual([{ name: "镶金匕首", quality: "红" }]);
+  });
+
+  it("闪避顺摸：行入结算组", () => {
+    const stolen = [{ id: "s1", name: "丝帕", quality: "白", category: "misc" }];
+    const result = settleNpcDuel(baseState(), foe, { outcome: "win", battleLog: [], dodgeStolenItems: stolen });
+    const row = result.logs.find((l) => (l.text || "").includes("丝帕"));
+    expect(row?.settlePart).toBe("loot");
+    expect(row?.settleId).toBeTruthy();
+  });
+
+  it("无内部开奖时 grantedLoot 为空册", () => {
+    const result = settleNpcDuel(baseState(), foe, { outcome: "win", battleLog: [] });
+    expect(result.grantedLoot).toEqual([]);
+  });
+});
+
 describe("B17 交接白描同批回填", () => {
   it("prompt 带战利品清单与 loot 键契约", () => {
     const { sys, user } = buildDuelNarrationPrompt([], {

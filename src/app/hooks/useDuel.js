@@ -197,9 +197,12 @@ export function useDuel({
       narrateDuelInBackground(key, result.reportRounds, {
         outcomeText: result.outcomeText,
         factId: result.factId,
-        lootFacts: loot ? {
-          items: [loot.droppedItem, ...(loot.guaranteedLoot || [])].filter(Boolean).map((it) => ({ name: it.name, quality: it.quality })),
-          money: loot.droppedMoney || 0,
+        lootFacts: (loot || result.grantedLoot?.length) ? {
+          items: [
+            ...(loot ? [loot.droppedItem, ...(loot.guaranteedLoot || [])].filter(Boolean).map((it) => ({ name: it.name, quality: it.quality })) : []),
+            ...(result.grantedLoot || []),
+          ],
+          money: loot?.droppedMoney || 0,
         } : null,
         place: gameStore.getState().room?.name,
         aftermath: questBranch && outcome === "win"
