@@ -11,8 +11,9 @@ const START = read("StartScreen.jsx");
 const CREATE = read("CharacterCreate.jsx");
 const BODY_STEP = read("PortraitBodyStep.jsx");
 const MOBILE_CSS = read("..", "mobile.css");
+const MAIN = read("..", "..", "main.jsx");
 
-describe("首页与创角：#735 审查回归", () => {
+describe("首页与创角：入口回归", () => {
   it("性别单选组：方向键循环换选项，Home/End 跳首尾，其余键不接管", () => {
     expect(radioKeyTarget("ArrowRight", 0, 3)).toBe(1);
     expect(radioKeyTarget("ArrowDown", 2, 3)).toBe(0);
@@ -44,5 +45,12 @@ describe("首页与创角：#735 审查回归", () => {
     const rule = block.slice(block.indexOf(".character-create-stat-grid {"));
     expect(rule.slice(0, rule.indexOf("}"))).toMatch(/repeat\(2, minmax\(0, 1fr\)\)/);
     expect(MOBILE_CSS).not.toMatch(/character-create-stat-grid \{\s*grid-template-columns: repeat\(4/);
+  });
+
+  it("斗蛐蛐暂时下线：首页菜单项标 hidden 不渲染，代码与接线保留", () => {
+    const item = START.split("\n").find((line) => line.includes('key: "quickbattle"'));
+    expect(item).toMatch(/hidden: true/);
+    expect(START).toMatch(/menuItems\.filter\(\(item\) => !item\.hidden\)/);
+    expect(MAIN).toMatch(/import\("\.\/ui\/screens\/quickBattle\/QuickBattleScreen\.jsx"\)/);
   });
 });
