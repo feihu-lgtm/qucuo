@@ -2,6 +2,7 @@ import { effectBrief } from "../../domain/rules/economy/itemEffectText.js";
 import React from "react";
 import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
+import ItemThumb from "./ItemThumb.jsx";
 
 // 切磋掉落 / 偷窃成功 / 偷师得手 三种"所得卡"——像素藏地武侠风，复用同一套
 // 卡框与排版。底图 loot_duel.webp（暖金·交叉双刀+金刚杵+莲花+余烬）/
@@ -74,6 +75,7 @@ const LOOT_CSS = `
   @keyframes lootShimmer{ 0%{ background-position:120% 0; } 100%{ background-position:-120% 0; } }
   .loot-chip{ font-size:9.5px; font-weight:700; padding:2px 8px; letter-spacing:.12em; color:var(--white);
     clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%); text-shadow:0 1px 1px rgba(0,0,0,.6); }
+  .loot-thumb{ display:flex; justify-content:center; margin:0 auto 10px; }
   .loot-rule{ height:2px; margin:10px auto; width:78%; background:linear-gradient(90deg, transparent 0, var(--qc) 50%, transparent 100%); opacity:.6; }
   .loot-stats{ display:flex; flex-wrap:wrap; justify-content:center; gap:5px 16px; font-size:11.5px; }
   .loot-stat b{ font-size:14.5px; font-weight:800; color:var(--qc-hi); margin-left:3px;
@@ -163,6 +165,10 @@ export default function LootCard({ entry }) {
               <span>{T.label}</span>
               <span style={{ opacity: .78, letterSpacing: ".08em", fontWeight: 400 }}>· {T.sub}</span>
             </div>
+
+            {!isSkill && (
+              <div className="loot-thumb"><ItemThumb item={item} size="lg" /></div>
+            )}
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
               <span className={`loot-name ${hi ? "loot-shimmer" : ""}`} style={{ color: hi ? undefined : qc }}>{showName}</span>

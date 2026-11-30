@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { effectBrief, passiveBonusBrief } from "../../domain/rules/economy/itemEffectText.js";
 import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
+import ItemThumb from "./ItemThumb.jsx";
 
 // WO-14 水墨竹简「天机落账卡」：日志项携带 receipts 时，在正文下方渲染的紧凑
 // 落账条。对照 WO-11 materializeFacts 的真实 receipt 形状：
@@ -118,46 +119,51 @@ export default function EffectReceiptCard({ receipt, onAction }) {
         letterSpacing: "0.04em",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-        <span style={{ fontSize: "var(--fs-2xs)", letterSpacing: "0.18em", opacity: 0.72 }}>{title}</span>
-        <span style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: qc }}>{payload.name || "无名"}</span>
-        <span style={{ fontSize: "var(--fs-2xs)", color: qc, border: `1px solid ${qc}`, padding: "0 6px", borderRadius: 2 }}>
-          {quality}
-        </span>
-        {!isSkill && (
-          <span style={{ fontSize: "var(--fs-2xs)", opacity: 0.65 }}>
-            {CATEGORY_LABEL[payload.category] || "杂物"}
-          </span>
-        )}
+      <div className={isSkill ? "receipt-main" : "receipt-with-thumb"}>
+        {!isSkill && <ItemThumb item={payload} size="sm" />}
+        <div className="receipt-main">
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: "var(--fs-2xs)", letterSpacing: "0.18em", opacity: 0.72 }}>{title}</span>
+            <span style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: qc }}>{payload.name || "无名"}</span>
+            <span style={{ fontSize: "var(--fs-2xs)", color: qc, border: `1px solid ${qc}`, padding: "0 6px", borderRadius: 2 }}>
+              {quality}
+            </span>
+            {!isSkill && (
+              <span style={{ fontSize: "var(--fs-2xs)", opacity: 0.65 }}>
+                {CATEGORY_LABEL[payload.category] || "杂物"}
+              </span>
+            )}
+          </div>
+          {(statLine || briefLine) && (
+            <div style={{ marginTop: 3, fontSize: "var(--fs-xs)", opacity: 0.88 }}>
+              {statLine && <span style={{ marginRight: 10 }}>{statLine}</span>}
+              {briefLine}
+            </div>
+          )}
+          {prov && (
+            <div style={{ marginTop: 2, fontSize: "var(--fs-2xs)", opacity: 0.55, fontStyle: "italic" }}>
+              {prov}
+            </div>
+          )}
+          {buttons.length > 0 && (
+            <div style={{ display: "flex", gap: 8, marginTop: 5 }}>
+              {buttons.map((b) => {
+                const used = usedOps.has(b.op);
+                return (
+                  <button
+                    key={b.op}
+                    type="button"
+                    disabled={used}
+                    onClick={() => fire(b.op)} className="receipt-action-btn" data-on={Boolean(used)} style={{ color: used ? "var(--text)" : qc, border: `1px solid ${qc}` }}
+                  >
+                    {used ? `${b.label}✓` : b.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-      {(statLine || briefLine) && (
-        <div style={{ marginTop: 3, fontSize: "var(--fs-xs)", opacity: 0.88 }}>
-          {statLine && <span style={{ marginRight: 10 }}>{statLine}</span>}
-          {briefLine}
-        </div>
-      )}
-      {prov && (
-        <div style={{ marginTop: 2, fontSize: "var(--fs-2xs)", opacity: 0.55, fontStyle: "italic" }}>
-          {prov}
-        </div>
-      )}
-      {buttons.length > 0 && (
-        <div style={{ display: "flex", gap: 8, marginTop: 5 }}>
-          {buttons.map((b) => {
-            const used = usedOps.has(b.op);
-            return (
-              <button
-                key={b.op}
-                type="button"
-                disabled={used}
-                onClick={() => fire(b.op)} className="receipt-action-btn" data-on={Boolean(used)} style={{ color: used ? "var(--text)" : qc, border: `1px solid ${qc}` }}
-              >
-                {used ? `${b.label}✓` : b.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
