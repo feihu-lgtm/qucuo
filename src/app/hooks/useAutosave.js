@@ -4,6 +4,7 @@ import { snapshotFromStore } from "../../store/persist.js";
 import { setRngState } from "../../utils/rng.js";
 import { DEFAULT_PRESETS } from "../../engine/newGame.js";
 import { gameActions, gameStore, markGameReplaced, getGameEpoch } from "../../store/gameStore.js";
+import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { autoSave, tryRestoreSave, flushLocalBackup, isCompatibleCharShape, isCompatibleRoomShape } from "../../infra/saves.js";
@@ -188,6 +189,8 @@ export function useAutosave({
       setPledgedItems(snap.pledgedItems || []);
       setCompanionState(snap.companionState || initCompanionState());
       setDungeonRun(snap.dungeonRun || null); // 地宫 checkpoint 随档还原
+      // B14 修：路遇挂起随档还原——无字段/空值一律清挂起，防上一局挂起漏进新档
+      setRoadEventPending(snap.roadEventPending || null);
       setNpcState(snap.npcState || {}); // NPC 随身交易账随档还原
       // 备料缓存随档还原（WO-24A）：老档/坏形状一律空数组——缓存宁可重备不可错植
       gameActions.setPrepSeeds(Array.isArray(snap.prepSeeds) ? snap.prepSeeds : []);
