@@ -33,9 +33,15 @@ describe("cultivation logic", () => {
     });
   });
 
-  it("does not meditate beyond the effective health cap", () => {
+  it("does not meditate beyond the effective health cap（B12：满血不写 char 不记相等气血）", () => {
     const state = makeState({ char: { hp: [116, 116] } });
-    expect(meditate(state).changes.char.hp).toEqual([116, 116]);
+    const r = meditate(state);
+    expect(r.changes.char).toBeUndefined();
+    expect(r.changes.time).toBe(state.time + 1);
+    expect(r.logs.some((l) => l.t === "stat")).toBe(false);
+    // 超顶残差（hp 超过 cap）仍会被钳回 cap——nextHp !== hp[0] 走原路
+    const over = meditate(makeState({ char: { hp: [130, 116] } }));
+    expect(over.changes.char.hp[0]).toBeLessThanOrEqual(over.changes.char.hp[1]);
   });
 
   it("trains neigong, increases the health cap, and records its fact", () => {

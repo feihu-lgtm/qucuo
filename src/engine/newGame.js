@@ -81,7 +81,9 @@ export function buildInitialGameState(restored, seed) {
     prepSeeds: Array.isArray(restored?.snap.prepSeeds) ? restored.snap.prepSeeds : [],
     inv: backfillInventoryFromCatalog(restored?.snap.inv || [...DEFAULT_PRESETS[0].inv]),
     log: restored
-      ? [...stampLogEntries([{ t: "sys", text: `── 已从上次自动存档恢复进度（${new Date(restored.snap.savedAt || Date.now()).toLocaleString()}） ──` }], restored?.snap.time ?? 6), ...restored.snap.log]
+      // B09 修（I18 日志按真实时间单调追加）：恢复提示此前插在日志最前（第 0 条），
+      // 时间线倒置。改追加在当时位置——旧日志在前，横幅压尾。
+      ? [...restored.snap.log, ...stampLogEntries([{ t: "sys", text: `── 已从上次自动存档恢复进度（${new Date(restored.snap.savedAt || Date.now()).toLocaleString()}） ──` }], restored?.snap.time ?? 6)]
       : stampLogEntries([{ t: "sys", text: `MUD引擎 · 「${CURRENT_VERSION.codename}」${CURRENT_VERSION.time} · ${DEFAULT_PRESETS[0].name}`, standalone: true }, ...DEFAULT_PRESETS[0].opening], 6),
     convo: restored?.snap.convo || [],
     exp: restored?.snap.exp || 0,
