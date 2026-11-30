@@ -145,7 +145,7 @@ function migrateOcContent(snap) {
 
 // 中间插了新阶段的任务（香2 比武招贤由 3 步扩成 6 步）：老档存的阶段序号对不上新阶段表，
 // 按已持有的 flag 重新定位到第一个还没过的阶段。新档的序号本来就等于这个位置，原样不变。
-export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian"];
+export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian", "tangmen_s3_qingchengjiuzhen"];
 
 function realignQuestStages(snap) {
   const flags = snap.flags || [];

@@ -317,6 +317,7 @@ export default { quest: {
         requireLocation: { district: "雅江", inner: "药圃" },
         playerHint: "把三转青霜散亲手送到青城药圃玉真子手上救人。",
         description: "中针的青城弟子嘴唇乌青，见了唐门的药匣还想挣起来拔剑。",
+        collect: { item: "三转青霜散", at: "蜀南唐堡·竹影正堂", quality: "蓝", hint: "药若失手毁损，回竹影正堂向唐老太再讨一副" },
         deliver: { item: "三转青霜散", to: "玉真子" },
         completionFlag: "quest_tangs3_cure",
       },
@@ -329,13 +330,14 @@ export default { quest: {
         choices: [
           { flag: "quest_tangs3_traitor", label: "拿下叛门余党", resolve: "combat", combatNpc: { name: "叛门余党", levelCap: 3, hostile: true } },
         ],
-        collect: { item: "半册毒经", at: "蜀南唐堡·试毒暗阁", quality: "蓝", hint: "叛门余党怀里揣着的那半册" },
+
       },
       {
         id: "s3_book",
         giver: null,
         playerHint: "半册毒经交还唐老太，还是交给玉真子作青城的凭据，你定。",
         description: "两派三百年的旧账，就看这半册书落到谁手里。",
+        collect: { item: "半册毒经", at: "蜀南唐堡·试毒暗阁", quality: "蓝", hint: "叛门余党怀里那半册，拿下后搜身收好" },
         deliver: { item: "半册毒经", to: "唐老太", keep: true },
         completionFlag: ["quest_tangs3_a", "quest_tangs3_b"],
         choices: [
