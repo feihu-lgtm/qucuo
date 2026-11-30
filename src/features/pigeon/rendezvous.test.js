@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { runRendezvous, sendRendezvousLetter, pendingRendezvousWith, RENDEZVOUS_TUNE } from "./rendezvous.js";
+import { runRendezvous, sendRendezvousLetter, pendingRendezvousWith, RENDEZVOUS_TUNE, decideRendezvous } from "./rendezvous.js";
+import { applyPigeonReply } from "./logic.js";
 
 const base = (over = {}) => ({
   time: 100,
@@ -31,6 +32,40 @@ describe("书信约会", () => {
     expect(next.varTree.角色.鱼丽.飞鸽[0].content).toContain("熊猫谷");
     expect(pendingRendezvousWith(next.varTree, "鱼丽")).toBeTruthy();
     expect(sendRendezvousLetter(next, "鱼丽", { district: "雅江", inner: "江门街" }).sent).toBeUndefined();
+  });
+
+  it("约信也进回信队列：回信至迟赶在赴约前到，带着系统定好的表态", () => {
+    const state = base();
+    const next = apply(state, sendRendezvousLetter(state, "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    const pending = next.varTree.世界.飞鸽待回[0];
+    expect(pending).toMatchObject({ npcName: "鱼丽", rendezvousId: next.varTree.世界.约会[0].id, rendezvous: { place: "雅江·熊猫谷", answer: "accept" } });
+    expect(pending.arriveTime).toBeLessThanOrEqual(100 + RENDEZVOUS_TUNE.travelTurns - RENDEZVOUS_TUNE.replyLeadTurns);
+  });
+
+  it("答不答应由系统先定：生气的、交情太浅的婉拒", () => {
+    expect(decideRendezvous(base(), "鱼丽").answer).toBe("accept");
+    expect(decideRendezvous(base({ varTree: { 角色: { 鱼丽: { 好感度: 5 } } } }), "鱼丽")).toEqual({ answer: "decline", reason: "stranger" });
+    expect(decideRendezvous(base({ varTree: { 角色: { 鱼丽: { 好感度: 80, 生气状态: { active: true } } } } }), "鱼丽").reason).toBe("angry");
+  });
+
+  it("回信落地：应约的记已表态；婉拒的这一约就此作罢、到点也不来", () => {
+    const ok = apply(base(), sendRendezvousLetter(base(), "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    const okLetter = ok.varTree.世界.飞鸽待回[0];
+    const okReply = applyPigeonReply({ ...ok, time: okLetter.arriveTime }, okLetter, "好，我一定到。");
+    const okTree = okReply.changes.varTree(ok.varTree);
+    expect(okTree.世界.约会[0]).toMatchObject({ replied: true, status: "pending" });
+    expect(okTree.世界.飞鸽待回).toEqual([]);
+    expect(okReply.logs.at(-1).text).toContain("应下了雅江·熊猫谷之约");
+
+    const cold = base({ varTree: { 角色: { 鱼丽: { 好感度: 5 } }, 世界: {} } });
+    const sent = apply(cold, sendRendezvousLetter(cold, "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    const letter = sent.varTree.世界.飞鸽待回[0];
+    const reply = applyPigeonReply({ ...sent, time: letter.arriveTime }, letter, "近来事忙，改日罢。");
+    const tree = reply.changes.varTree(sent.varTree);
+    expect(tree.世界.约会[0]).toMatchObject({ replied: true, status: "declined" });
+    expect(reply.logs.at(-1).text).toContain("婉拒了");
+    const later = { ...sent, varTree: tree, time: 124 };
+    expect(runRendezvous(later, { roomMap: base().roomCache })).toBeNull();
   });
 
   it("没有信鸽约不成", () => {

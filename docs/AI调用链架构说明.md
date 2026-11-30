@@ -331,6 +331,7 @@ flowchart LR
 | 噪声占比 | ≤ 60% | 噪声过半说明 mostly 人工甄别，自动放行收益不抵风险 |
 | 可对比但低覆盖类目 | 按不通过论 | `comparable>0` 且覆盖率不足不放行——宁可不放行不错放行 |
 | 全回合盲区类目 | 不可测跳过 | `comparable=0`（如 npcs 系统改写链恒 excluded）属结构性盲区，不参与门槛也不判负——否则任何真实样本永远卡死 |
+| 飞鸽回信：约信表态与两路附礼 | 待合 | `pigeon.sys`（domain/rules/prompt/calls/sideCalls.js）两处改动。①约信：书信「约会」寄出的约信进 `世界.飞鸽待回`，带 `rendezvous:{place,when,answer,reason,note}`；答不答应由 `features/pigeon/rendezvous.js` 的 `decideRendezvous` 在寄信时定死（生气→婉拒、好感不足 15→婉拒、其余应约），提示词注入「系统已定：答应赴约／婉拒（缘故）」并要求不得改口，模型只照着写回信。回信落地 `applyPigeonReply` 经 `withRendezvousAnswer` 给约会单记 `replied`，婉拒即 `declined`、到点不来。回信至迟在赴约前两个时辰到。②附礼：驿站与飞鸽两路都真带礼（itemDelivery），`gaveGift` 不再只认 postgift，飞鸽附礼写「托信鸽捎来」。回礼标记 ⟦回礼⟧ 的落账口径不变，改为挂信待领取（claimLetterGift）。 |
 
 **使用**：dev 单调用模式游玩 → 全流程日志「影子对账聚合」→ 复制聚合JSON 存盘 → `npm run shadow:report -- <文件>`；退出码 0=通过 2=不通过，可进 CI/评审附件。
 

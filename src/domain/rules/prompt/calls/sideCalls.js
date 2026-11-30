@@ -93,11 +93,18 @@ export function registerSideCalls() {
       const facts = render("@事实摘要", scope);
       const factsBlock = facts ? "你也隐约知道的近来见闻（可自然带一两句，不要生硬罗列）：\n" + facts : "";
       const legendBlock = figureIdentityLegend(`${facts || ""}\n${render("@通信.往来", scope) || ""}`, state);
-      const gaveGift = channel === "postgift" && giftName;
+      // 附礼：驿站与飞鸽两路都真带礼（itemDelivery），回信都要对礼有所表示
+      const gaveGift = !!giftName;
+      // 约信：答不答应系统已定，回信只照着表态（features/pigeon/rendezvous.js decideRendezvous）
+      const rdv = ctx.letter?.rendezvous;
+      const rdvReason = rdv?.reason === "angry" ? "你还在生主角的气" : rdv?.reason === "stranger" ? "你与主角交情尚浅" : "";
+      const rdvBlock = rdv
+        ? `这封信是主角约你在「${rdv.place}」相见，约在${rdv.when}${rdv.note ? `，信末还添了一句：${rdv.note}` : ""}。系统已定：你${rdv.answer === "accept" ? "【答应赴约】，回信要明白应下，说你会到" : `【婉拒】（${rdvReason || "你另有缘故"}），回信要明白推掉，给一个合乎你身份与处境的理由`}，不得改口、不得含糊两可。`
+        : "";
       return render(`你是武侠世界「曲措乡」中的【@npcName】@bio
 你与主角的关系：好感度 @通信.好感度/100@通信.态度。好感越低越冷淡疏离，越高越亲近热络。
 剧本背景：@scenario
-你收到主角${gaveGift ? `托驿卒捎来的信，并随信附赠了「@giftName」` : "寄来的信"}。你们此前往来的信件（须前后连贯、不自相矛盾）：
+你收到主角${gaveGift ? `${channel === "postgift" ? "托驿卒捎来" : "托信鸽捎来"}的信，并随信附赠了「@giftName」` : "寄来的信"}。${rdvBlock}你们此前往来的信件（须前后连贯、不自相矛盾）：
 @通信.往来
 @factsBlock
 @legendBlock

@@ -47,7 +47,10 @@ const RDV_STATUS = {
 
 function RendezvousCard({ rdv }) {
   if (!rdv) return null;
-  const [label, tone] = RDV_STATUS[rdv.status] || ["", ""];
+  let [label, tone] = RDV_STATUS[rdv.status] || ["", ""];
+  // 回信到之前只知道信寄出去了；回信到了才知道应没应
+  if (rdv.status === "pending") [label, tone] = rdv.replied ? ["已应约", "accepted"] : ["等回音", "pending"];
+  if (rdv.status === "declined" && rdv.replied) [label, tone] = ["婉拒了", "missed"];
   const place = rdv.inner ? `${rdv.district}·${rdv.inner}` : rdv.district;
   return (
     <div className="letters-rdv" data-tone={tone}>
@@ -141,7 +144,11 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
         <NpcAvatar name={name} size="sm" />
         <span className="letters-thread-name">{name}</span>
         {activeRdv
-          ? <span className="letters-thread-status" data-tone="rdv">{activeRdv.status === "arrived" ? `正在${activeRdv.inner || activeRdv.district}等你` : `约在${activeRdv.inner || activeRdv.district}，${getTimeStr(activeRdv.arriveAt).split("·").slice(0, 2).join("　")}到`}</span>
+          ? <span className="letters-thread-status" data-tone="rdv">{activeRdv.status === "arrived"
+            ? `正在${activeRdv.inner || activeRdv.district}等你`
+            : activeRdv.replied
+              ? `应约在${activeRdv.inner || activeRdv.district}，${getTimeStr(activeRdv.arriveAt).split("·").slice(0, 2).join("　")}到`
+              : `约在${activeRdv.inner || activeRdv.district}，等回音`}</span>
           : inTransit && <span className="letters-thread-status">信在路上，等回音</span>}
       </div>
       <div className="letters-messages">

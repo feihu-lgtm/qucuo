@@ -3037,7 +3037,8 @@
 .letters-rdv-time { font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: 1px; }
 .letters-rdv-status { flex: none; font-size: var(--fs-xs); color: var(--text-sub); }
 .letters-rdv[data-tone="arrived"] .letters-rdv-status { color: var(--warn); }
-.letters-rdv[data-tone="met"] .letters-rdv-status { color: var(--good); }
+.letters-rdv[data-tone="met"] .letters-rdv-status,
+.letters-rdv[data-tone="accepted"] .letters-rdv-status { color: var(--good); }
 .letters-rdv[data-tone="missed"] .letters-rdv-status { color: var(--danger-text); }
 .letters-rdv[data-tone="missed"] .letters-rdv-mark { border-color: var(--border); color: var(--text-dim); }
 .letters-thread-status[data-tone="rdv"] { color: var(--warn); }

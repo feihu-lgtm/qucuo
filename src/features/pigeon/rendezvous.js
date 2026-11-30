@@ -11,13 +11,26 @@ import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
 import { getDistrictAnchor, getResidentRoomForNpc } from "../../domain/rules/map/innerMap.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
+import { pigeonDelayShichen } from "./logic.js";
+import { getTimeStr } from "../../utils/mudHelpers.js";
 
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
   waitTurns: 24, // 到了等一天
   metAffection: 3,
   missedAffection: -2,
+  minAffection: 15, // 好感不到这一档（陌生）婉拒
+  replyLeadTurns: 4, // 回信至迟在赴约前两个时辰到
 };
+
+// 答不答应由系统先定（说书人只照着写回信）：生气的不来，交情太浅的婉拒，其余应约。
+export function decideRendezvous(state, npcName) {
+  const attrs = state.varTree?.角色?.[npcName] || {};
+  if (attrs.生气状态?.active) return { answer: "decline", reason: "angry" };
+  const aff = typeof attrs.好感度 === "number" ? attrs.好感度 : 0;
+  if (aff < RENDEZVOUS_TUNE.minAffection) return { answer: "decline", reason: "stranger" };
+  return { answer: "accept", reason: "" };
+}
 
 const listOf = (varTree) => (Array.isArray(varTree?.世界?.约会) ? varTree.世界.约会 : []);
 
@@ -37,12 +50,23 @@ export function sendRendezvousLetter(state, npcName, { district, inner, note = "
 
   const time = state.time || 0;
   const arriveAt = time + RENDEZVOUS_TUNE.travelTurns;
+  const decision = decideRendezvous(state, npcName);
   const entry = {
     id: `rdv_${npcName}_${time}`,
     npcName, district, inner: inner || null, note: String(note || "").trim(),
     sentAt: time, arriveAt, leaveAt: arriveAt + RENDEZVOUS_TUNE.waitTurns, status: "pending",
+    answer: decision.answer, reason: decision.reason, replied: false,
   };
   const text = `想约你一见：${placeLabel(entry)}，明日此时，我在那里等你。${entry.note ? `\n${entry.note}` : ""}`;
+  // 约信也是一封信：进飞鸽待回，对方照常回信表态（usePigeonReplies → applyPigeonReply）。
+  // 回信按路程算到达，但至迟赶在赴约前到，免得人到了信还没回。
+  const { delay, loc } = pigeonDelayShichen(state, npcName);
+  const replyAt = time + Math.max(2, Math.min(delay * 2, RENDEZVOUS_TUNE.travelTurns - RENDEZVOUS_TUNE.replyLeadTurns));
+  const pending = {
+    id: `letter_send_${npcName}_${time}`, npcName, sentContent: text, arriveTime: replyAt, npcLoc: loc, channel: "pigeon",
+    giftName: null, rendezvousId: entry.id,
+    rendezvous: { place: placeLabel(entry), when: getTimeStr(arriveAt).split("·").slice(0, 2).join(""), answer: decision.answer, reason: decision.reason, note: entry.note },
+  };
   return {
     sent: true,
     changes: {
@@ -54,12 +78,13 @@ export function sendRendezvousLetter(state, npcName, { district, inner, note = "
         chars[npcName] = { ...cur, 飞鸽: [...(cur.飞鸽 || []), { dir: "send", content: text, turn: time, rendezvousId: entry.id }] };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.约会 = [...listOf(previous), entry];
+        世界.飞鸽待回 = [...(世界.飞鸽待回 || []), pending];
         return { ...previous, 角色: chars, 世界 };
       },
     },
     logs: [
       { t: "cmd", text: `> 约「${npcName}」在${placeLabel(entry)}相见` },
-      { t: "item", text: `  🕊 约信已放飞，${npcName}约莫一日后到${placeLabel(entry)}，在那里等你一日。` },
+      { t: "item", text: `  🕊 约信已放飞，往「${loc}」，${npcName}回信表态后，约莫一日后到${placeLabel(entry)}，在那里等你一日。` },
     ],
   };
 }
@@ -142,6 +167,10 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   };
 
   for (const r of list) {
+    if (r.status === "pending" && time >= r.arriveAt && r.answer === "decline") {
+      updates.set(r.id, { status: "declined", endedAt: time });
+      continue;
+    }
     if (r.status === "pending" && time >= r.arriveAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
       const npc = angry ? null : locateNpc(state, cache, r.npcName);
@@ -209,4 +238,5 @@ export const rendezvousRule = {
     return runRendezvous(state, { roomMap: roomMap || state.roomCache || {} });
   },
 };
+
 
