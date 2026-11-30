@@ -6,7 +6,8 @@ describe("B15 随行约束注入", () => {
   it("跨据点移动：入场叙事带随行约束（非队员留原地/同行须邀同行）", () => {
     const note = buildArrivalNote({ isTalk: false, movingDir: "n", lockedDestName: "雅江", outerDepart: null, room: { name: "鱼定村" } });
     expect(note).toContain("随行约束");
-    expect(note).toContain("一律留在原地");
+    expect(note).toContain("不得写成跟随玩家同行");
+    expect(note).toContain("萍水遭遇");
     expect(note).toContain("邀同行");
   });
   it("非移动/搭话回合零注入", () => {
