@@ -211,12 +211,11 @@ export function usePrivateTalk({
       const whisperAi = createWebAi();
       const whisperStream = Boolean(apiCfg.streamEnabled && apiCfg.apiType !== "gemini");
       // B07：全知事实/召回/起居注都会点名 NPC——旁白转述时裸名同样会配错量词
-      // （「一条鱼丽」穿帮同源）。身份对照附在事实块尾巴，无人名零注入。
+      // （「一条鱼丽」穿帮同源）。身份对照独立成段随召回同生共死，无人名零注入。
       const whisperLegend = figureIdentityLegend(
         `${factsBlock || ""}\n${recallBlock || ""}\n${tallyBlock || ""}`,
         { varTree: gameStore.getState().varTree, companionState: gameStore.getState().companionState },
       );
-      const factsWithLegend = whisperLegend ? `${factsBlock || ""}\n\n${whisperLegend}` : factsBlock;
       const whisperCtx = {
         narrator,
         content,
@@ -226,7 +225,8 @@ export function usePrivateTalk({
         seaVars,
         worldState,
         snowLeopardBlock: snowLeopardHint({ questProgress, flags, cmd: content }),
-        factsBlock: factsWithLegend,
+        factsBlock,
+        legendBlock: whisperLegend,
         recallBlock,
         tallyBlock,
         narratorLoreBlock,
