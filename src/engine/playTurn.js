@@ -89,6 +89,14 @@ export async function playTurn(ctx, cmd, opts = {}) {
       turnMonitor.finish(trace, "亲密门槛拒决");
       return { ok: true, done: true, intimacyRefused: true };
     }
+    // 空叙事整回合回滚：forcedEvent 段（任务 ❢/分支）正文一个字都没写出来时
+    // 与天机暂阻同论——不收时辰、不置旗不发奖，玩家重试能重新出这一段
+    //（用户实证：接口正常但 output 空，回合照扣、剧情永久丢失）。
+    if (turnOpts.forcedEvent && !(narrated.turn?.narrativeText || "").trim()) {
+      if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
+      turnMonitor.transition(trace, PHASE.ERROR, "forcedEvent 叙事空回");
+      return { ok: false, error: new Error("天机空回——叙事一个字都没落地") };
+    }
     // WO-16D 影子对账：回合前快照切片在 commit 前捕获（store 值不可变，引用即快照）。
     const shadowPre = resolveShadowJudgeEnabled(turnCtx.apiCfg) && !turnCtx.apiCfg?.extractionEnabled && snapshot
       ? {
