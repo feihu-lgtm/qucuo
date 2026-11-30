@@ -1,6 +1,6 @@
 import { Icon } from "../../primitives/index.js";
 
-export default function AttributesModule({ char, trainNeigong, trainWaigong, trainCost, pot, effectiveSpecialNow, activeBuffs }) {
+export default function AttributesModule({ char, trainNeigong, trainWaigong, trainCost, pot, effectiveSpecialNow, activeBuffs, activeConditions = [] }) {
   const nei = char.neigong ?? 0;
   const wai = char.waigong ?? 0;
   return (
@@ -47,6 +47,15 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
           <div className="attr-buff-list">
             {activeBuffs.map((b, i) => (
               <div key={i}>药力·{b.attr}+{b.val}（余{b.remaining}）</div>
+            ))}
+          </div>
+        )}
+        {activeConditions.length > 0 && (
+          <div className="attr-buff-list">
+            {activeConditions.map((c, i) => (
+              <div key={`c${i}`} className={c.negative ? "is-condition-negative" : "is-condition-positive"}>
+                {c.negative ? "缠身" : "护持"}·{c.name}（余{c.remaining}）
+              </div>
             ))}
           </div>
         )}
