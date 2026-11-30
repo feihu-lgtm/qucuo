@@ -21,6 +21,7 @@
 // ============================================================================
 
 import { isAtQuestPlace, parseQuestPlace, questPlaceDistrict } from "./questPlace.js";
+import { isQuestGateOpen } from "./questEngine.js";
 
 // 把 collect 归一成数组，空则返回 []
 function normalizeCollect(collect) {
@@ -75,6 +76,9 @@ export function pendingGroundItems(roomName, ctx) {
     // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
     const unstarted = !prog;
     if (prog && prog.status !== "active") continue;
+    // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
+    //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
     const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     for (const c of normalizeCollect(stage && stage.collect)) {
       if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
@@ -111,6 +115,9 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
     // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
     const unstarted = !prog;
     if (prog && prog.status !== "active") continue;
+    // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
+    //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
     const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     for (const c of normalizeCollect(stage && stage.collect)) {
       if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
