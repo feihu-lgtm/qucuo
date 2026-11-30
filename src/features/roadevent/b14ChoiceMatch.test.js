@@ -95,3 +95,28 @@ describe("B14 挂起生命周期（I10）", () => {
     expect(pendingExpiry(legacy, { currentDistrict: "雅江", fresh: true })).toBe(null);
   });
 });
+
+describe("Review 回归", () => {
+  const tollRoll = { options: [
+    { key: "pay", label: "交买路钱" },
+    { key: "refuse", label: "拒不交钱" },
+    { key: "leave", label: "绕道离开" },
+  ] };
+  it("否定句不吞成交：「我不交买路钱」不匹配「交买路钱」", () => {
+    expect(matchRoadEventChoice(tollRoll, "我不交买路钱")).toBeNull();
+    expect(matchRoadEventChoice(tollRoll, "不交买路钱")).toBeNull();
+    expect(matchRoadEventChoice(tollRoll, "我偏不交买路钱，要打便打")).toBeNull();
+  });
+  it("否定句精确照抄按钮原文仍认（拒绝类选项自身含否定词）", () => {
+    expect(matchRoadEventChoice(tollRoll, "拒不交钱")).toBe("refuse");
+  });
+  it("无否定的包含匹配不受影响", () => {
+    expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe("pay");
+  });
+  it("全角句号编号可认：１．/一．/1．", () => {
+    expect(matchRoadEventChoice(tollRoll, "１．")).toBe("pay");
+    expect(matchRoadEventChoice(tollRoll, "一．")).toBe("pay");
+    expect(matchRoadEventChoice(tollRoll, "1．")).toBe("pay");
+    expect(matchRoadEventChoice(tollRoll, "选２．")).toBe("refuse");
+  });
+});

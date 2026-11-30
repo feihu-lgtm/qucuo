@@ -109,7 +109,7 @@ export async function init() {
 }
 
 // state 快照结构
-export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo, exp, pot, flags, mapData, time, narrator, varTree, claimedMilestones, questProgress, deposit, depositedAt, pledgedItems, persuasionProgress, innerRoomName, companionState, squares, roomMap, roomCache, dungeonRun, npcState, proseLineage, proseSeq, prepSeeds, rngState = null }) {
+export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo, exp, pot, flags, mapData, time, narrator, varTree, claimedMilestones, questProgress, deposit, depositedAt, pledgedItems, persuasionProgress, innerRoomName, companionState, squares, roomMap, roomCache, dungeonRun, npcState, proseLineage, proseSeq, prepSeeds, rngState = null, roadEventPending = null }) {
   return {
     version: 1,
     savedAt: Date.now(),
@@ -146,6 +146,8 @@ export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo
     // 快速通道。老存档无此字段，读档时只含当前房间，其余据点首次回访走 AI 建场，不影响兼容。
     // WO-06：store 键名为 roomCache，快照格式沿用 roomMap（读档链兼容不变）
     roomMap: roomMap || roomCache || null,
+    // 路遇可行之事挂起账（B14）：玩家未抉的抉择随档持久——老存档无此字段读档按 null 兜底。
+    roadEventPending: roadEventPending || null,
   };
 }
 

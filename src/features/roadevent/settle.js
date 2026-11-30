@@ -18,9 +18,9 @@ const ROAD_DIGIT_INDEX = {
   "一": 0, "二": 1, "三": 2,
 };
 // 前缀缀式：选/第/选第 + 编号 + 可选的 个/项/条/种/./、/。 收尾（全句须就此完结或仅余标点）
-const ROAD_PREFIXED_RE = /^(?:选|第|选第)\s*([123１２３一二三])\s*[个项条种]?\s*[.、。]?$/;
+const ROAD_PREFIXED_RE = /^(?:选|第|选第)\s*([123１２３一二三])\s*[个项条种]?\s*[.、。．]?$/;
 // 后缀缀式：编号 + ./、/。/个/项（全句须就此完结或仅余标点）
-const ROAD_SUFFIXED_RE = /^([123１２３一二三])\s*[.、。个项]\s*$/;
+const ROAD_SUFFIXED_RE = /^([123１２３一二三])\s*[.、。．个项]\s*$/;
 
 export function matchRoadEventChoice(roll, cmd) {
   if (!roll?.options?.length || !cmd) return null;
@@ -33,10 +33,14 @@ export function matchRoadEventChoice(roll, cmd) {
     if (m) digitHit = ROAD_DIGIT_INDEX[m[1]] ?? null;
   }
   if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
+  // 否定护栏（Review finding：「我不交买路钱」不能当成交钱）：含否定词的手敲句
+  // 只认精确照抄（按钮原文直达），双向模糊包含一律不猜——宁可漏匹配也不颠倒志愿。
+  const negated = /[不莫别勿休没无拒免非]/.test(text);
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
     if (!label) continue;
     if (text === label) return option.key;
+    if (negated) continue;
     if (label.length >= 2 && text.includes(label)) return option.key;
     if (text.length >= 2 && label.includes(text)) return option.key;
   }
