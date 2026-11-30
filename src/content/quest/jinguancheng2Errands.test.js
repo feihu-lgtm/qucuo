@@ -39,4 +39,25 @@ describe("锦官城支线跑腿改制", () => {
     const zhi2 = all.find((x) => x.id === "jinguancheng_zhi2_tianduanxian");
     expect(zhi2.stages[2].completionFlag).toEqual(["quest_jgzhi2_hide", "quest_jgzhi2_both"]);
   });
+it("证物护身：任务 deliver 证物不得当礼物吞掉，误失后回采集点可补回", async () => {
+    const { giftNpc } = await import("../../features/npc/exchange.js");
+    const { pendingGroundItems } = await import("../../domain/rules/quests/collect.js");
+    const { getCurrentStage } = await import("../../domain/rules/quests/questEngine.js");
+    const { QUCUO_QUESTS } = await import("../../domain/data/quests/qucuoQuests.js");
+    // 玩家在 s3_report（index 2），包里有货单——送礼给裴九江不得吞掉证物
+    const state = {
+      questProgress: { jinguancheng_zhi2_tianduanxian: { status: "active", currentStageIndex: 2, stageIndex: 2 } },
+      inv: [{ name: "暗运精铁货单" }],
+      flags: [], varTree: {},
+    };
+    const res = giftNpc(state, { name: "裴九江" }, "暗运精铁货单");
+    expect((res.logs || []).some((l) => l.text.includes("还要用的东西") || l.text.includes("没有送出"))).toBe(true);
+    // 旧存档 stranded：包里没有货单、当前段是 deliver 段——采集点应补撒货单
+    const bare = { ...state, inv: [] };
+    const spawned = pendingGroundItems("天都镇", {
+      questProgress: bare.questProgress, quests: QUCUO_QUESTS, getCurrentStage,
+      inv: [], roomItems: [], flags: [], varTree: {},
+    });
+    expect(spawned.some((it) => it.name === "暗运精铁货单")).toBe(true);
+  });
 });

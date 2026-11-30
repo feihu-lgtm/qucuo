@@ -80,7 +80,19 @@ export function pendingGroundItems(roomName, ctx) {
     //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
     if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
     const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
-    for (const c of normalizeCollect(stage && stage.collect)) {
+    // 当前段的 collect 全撒；另外当前段 deliver 要的物若是本任务某段的 collect 目标，
+    // 一并补撒——旧存档点击跳过采集段、或证物被误送/丢失后，回采集点还能补回（Review 实证）。
+    const wanted = new Set(normalizeCollect(stage && stage.collect).map((c) => c?.item).filter(Boolean));
+    const deliverItem = stage?.deliver?.item;
+    const entries = [...normalizeCollect(stage && stage.collect)];
+    if (deliverItem && !wanted.has(deliverItem)) {
+      for (const st of quest.stages || []) {
+        for (const c of normalizeCollect(st?.collect)) {
+          if (c?.item === deliverItem && !entries.some((e) => e?.item === c.item)) entries.push(c);
+        }
+      }
+    }
+    for (const c of entries) {
       if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue; // 已采过：不再刷新到地上
@@ -119,7 +131,19 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
     //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
     if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
     const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
-    for (const c of normalizeCollect(stage && stage.collect)) {
+    // 当前段的 collect 全撒；另外当前段 deliver 要的物若是本任务某段的 collect 目标，
+    // 一并补撒——旧存档点击跳过采集段、或证物被误送/丢失后，回采集点还能补回（Review 实证）。
+    const wanted = new Set(normalizeCollect(stage && stage.collect).map((c) => c?.item).filter(Boolean));
+    const deliverItem = stage?.deliver?.item;
+    const entries = [...normalizeCollect(stage && stage.collect)];
+    if (deliverItem && !wanted.has(deliverItem)) {
+      for (const st of quest.stages || []) {
+        for (const c of normalizeCollect(st?.collect)) {
+          if (c?.item === deliverItem && !entries.some((e) => e?.item === c.item)) entries.push(c);
+        }
+      }
+    }
+    for (const c of entries) {
       if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue;
