@@ -18,6 +18,7 @@ import { registerMemoryFact, normalizeMemoryText } from "./postCommit/memoryFact
 import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { burnIntimateTicket } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
+import { writeRoamLocks } from "./postCommit/roamLock.js";
 import { noteRoundCompleted } from "../../features/autosaveScheduler.js";
 import { applyPostResult } from "./postCommit/applyPostResult.js";
 import { commitPatches } from "../../domain/rules/state/applyPatches.js";
@@ -125,7 +126,7 @@ export function commitRound(d) {
     isTalk: d.isTalk, lockedDestName: d.lockedDestName, p: d.p, room: d.room,
   }));
   applyPostResult(d, emitNarrative({ p: d.p, questProgress: d.questProgress })); // 台本覆盖/切磋战报/正文/截断提示
-  applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket })); // 凭卡强开·焚卡
+  applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket || d.judgeVerdict?.intimateTicket })); // 凭卡强开·焚卡（D8：ticket 挂判官 verdict）
   applyPostResult(d, recordRumors({ p: d.p, narrativeText: d.narrativeText })); // 涌现·传闻登记
   applyPostResult(d, fixateNpcs({    // 在场名单幽灵过滤+战斗数据固化+新面孔/重逢
     p: d.p, room: d.room, innerRoomName: d.innerRoomName, narrativeText: d.narrativeText,
@@ -151,6 +152,7 @@ export function commitRound(d) {
   applyPostResult(d, commitModelFlags({  // flags_add 过滤落盘（原 commitProposalWrites 尾部内嵌）
     p: d.p, room: d.room, innerRoomName: d.innerRoomName,
     questProgress: d.questProgress,
+    cmd: d.cmd, talkTarget: d.talkTarget, activeTarget: d.activeTarget,
   }));
   // WO-13 判官管线落账：materializeFacts 的 changes 直写状态切片，
   // patches 走标准 applyPatches 落到 varTree 等路径，logs 回吐事实短句。
@@ -183,9 +185,18 @@ export function commitRound(d) {
     p: d.p, room: d.room, activeTarget: d.activeTarget,
     isTalk: d.isTalk, talkTarget: d.talkTarget, time: d.time,
     appendDayMaterial: d.appendDayMaterial,
+    innerRoomName: d.innerRoomName ?? null, refIds: d.intakeRefIds || [],
+    // 移动复合指令：事件发生在路由后目的地，目击者池/房间作用域按目的地记账
+    postRouteRoom: d.postRouteRoom || null, postRouteInnerRoom: d.postRouteInnerRoom ?? null,
+    emergedNpcName: d.p?.emergedNpcName || "",
   }));
   applyPostResult(d, markTalkAcquaintance({ isTalk: d.isTalk, talkTarget: d.talkTarget, room: d.room, p: d.p, derivedRespondedNpcs: d.derivedRespondedNpcs })); // 对话即认识
-  applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time })); // convo 条目追加 memory/turn
+  applyPostResult(d, writeRoamLocks({  // W-ROAM 十回合交互驻足锁
+    intakeTargets: d.intakeTargets, respondedNpcs: d.p?.respondedNpcs, derivedRespondedNpcs: d.derivedRespondedNpcs,
+    activeTarget: d.activeTarget, talkTarget: d.talkTarget, settleNpc: d.settleNpc,
+    presentNames: systemAcceptedNames, time: d.time,
+  }));
+  applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 
   // 回合完成登记：驱动"每 N 回合自动存档"。出错回滚的轮次不计数——
   // 状态没变，存了也是重复盘。计数收在 autosaveScheduler 模块状态（WO-06）。

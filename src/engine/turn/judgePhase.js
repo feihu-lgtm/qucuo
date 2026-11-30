@@ -5,17 +5,23 @@
 // judgeRuleBlock/routeReceipts/deferredIntents），与搬家前完全同口径。
 import { judgeTurn } from "../../domain/rules/judge/judgeTurn.js";
 import { buildCausalBudgetInput } from "../../domain/rules/judge/budgetInput.js";
-import { getInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { getInnerRoom, isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { evaluateActionCondition, conditionUnmetNote, conditionMetNote } from "../../domain/rules/judge/conditionEval.js";
 import { resolveContainerContext } from "../../domain/rules/world/containers.js";
 import { resolvePrepItemsForJudge, buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { buildIntakeUserContent, normalizeIntakeResult, synthesizeTalkIntake, shouldSkipIntakeForTalk, hasHostileHint, applyTalkTargetFallback } from "./intakeTurn.js";
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
 import { buildJudgeRuleBlock, buildGroupTalkRuleBlock } from "../../domain/rules/judge/judgeRuleBlock.js";
 import { collectDeferredIntents, deferredIntentReceipt, deferredFailureReceipt, DEFERRED_INTENT_KINDS } from "../../domain/rules/judge/deferredIntents.js";
+import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { inferAppeaseStance } from "../../domain/rules/npc/appeaseStance.js";
 import { resolveFloatingItems } from "../../domain/rules/judge/floatingRelics.js";
 import { questAdvanceCandidates } from "../../domain/rules/quests/questAdvanceCandidates.js";
 import { withAI } from "../ports/withAI.js";
+import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, resolveIntimateTarget } from "../../domain/rules/npc/intimacy.js";
+import { isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
+import { INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
+import { add, set, applyWrite } from "../../domain/rules/state/applyWrite.js";
 import { random } from "../../utils/rng.js";
 
 
@@ -63,9 +69,77 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
   // WO-16F-F4b：按钮求教 settle 进判官——learnNpcSkill 判官链下 defer（不前置扣银/加技能/
   // 写好感）才带 learnRequest；门规不过/束脩不足/legacy/特殊通道 settle 不带此键，仍排除。
   const isLearnSettle = !!isSettle && opts.settleKind === "learn_skill" && !!opts.settleNpc && !!opts.learnRequest;
+
+  const intimacyGateInfoOut = { info: null };
+  const runIntimacyGate = (actsOrNull, aiVerdict, roster = null) => {
+    // ══ D8 亲密门禁 runner：actsOrNull 为 null 表示 intake 未跑（单调用/管线外）→正则兜底。
+      // 拦截逻辑与 V5 前相同只换判意来源——拒：固定性格化拒词+扣好感+中止管线；
+      // 过：标已亲密+门槛行注入判官 notes 随定案单进主叙事；凭卡强开落 ticket 待焚。
+      {
+        const nsfwOnNow = deps.nsfwOn ?? ctx.getGameState?.()?.nsfwOn ?? false;
+        const acts = actsOrNull || [];
+        const intakeAiVerdict = aiVerdict;
+        const intimateHitNow = nsfwOnNow && (intakeAiVerdict
+          ? acts.some((a) => a?.intimate === true)
+          : isIntimateInput(cmd));
+        if (intimateHitNow) {
+          const intimateAction = acts.find((a) => a?.intimate === true) || acts[0] || {};
+          const rt = resolveIntimateTarget({
+            targetName: intimateAction.target && intimateAction.target !== "无" ? intimateAction.target : (ctx.talkTarget || deps.talkTarget || ""),
+            cmd, npcs: roster || visibleNpcsPre, convo, allNpcs: deps.room?.npcs || [],
+          });
+          const npc = (deps.room?.npcs || []).find((n) => n?.name === rt.targetName) || rt.explicitHit;
+          if (npc?.name) {
+            const vtCur = ctx.getGameState?.()?.varTree || deps.varTree || {};
+            const aff = Number(vtCur?.角色?.[npc.name]?.好感度) || 0;
+            const gate = intimacyGate(npc, aff);
+            const invNow = ctx.getGameState?.()?.inv || deps.inv || [];
+            const hasTicket = invNow.some((it) => (typeof it === "object" && it ? it.name : it) === INTIMATE_TICKET_NAME);
+            const forceIntimate = !gate.unlocked && hasTicket && !npc.beast;
+            if (!gate.unlocked && !forceIntimate) {
+              const { line, loss } = intimacyRefusal(npc);
+              const logs = [{ t: "cmd", text: `> ${cmd}` }, { t: "desc", text: `  ${line}` }];
+              if (loss > 0) {
+                const cur = aff;
+                const written = applyWrite({ varTree: vtCur, inv: invNow, char: ctx.getGameState?.()?.char || {} }, add(["角色", npc.name, "好感度"], -loss));
+                deps.setVarTree?.(written.state.varTree);
+                logs.push({ t: "affection", text: `  💗 ${npc.name} 好感度 -${loss}（${cur} → ${cur - loss}）` });
+              }
+              (deps.addLog || (() => {}))(logs);
+              trace("亲密门槛", "fail", `${npc.name} 好感 ${aff}/${gate.threshold}，${gate.forbidden ? "不受人情" : "婉拒"}（intake 判意）`);
+              return "refused";
+            }
+            // 过线/凭卡：标已亲密（凭卡烙印随 commit 焚卡一步落盘——这里只记信息）
+            if (!forceIntimate) {
+              const stamped = applyWrite({ varTree: vtCur, inv: invNow, char: ctx.getGameState?.()?.char || {} }, set(["角色", npc.name, "已亲密"], true));
+              deps.setVarTree?.(stamped.state.varTree);
+              deps.setRoom?.((r) => ({ ...r, npcs: (r?.npcs || []).map((n) => (n.name === npc.name ? { ...n, intimate: true } : n)) }));
+            }
+            intimacyGateInfoOut.info = {
+              npc: npc.name,
+              note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff),
+              ticket: forceIntimate ? npc.name : null,
+              // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。
+              threshold: gate.threshold,
+              affection: aff,
+            };
+            trace("亲密门槛", "pass", `${npc.name} 好感 ${aff}/${gate.threshold}，${forceIntimate ? "凭卡强开" : "已亲密"}（intake 判意）`);
+          }
+        }
+      }
+
+
+    return null;
+  };
+
+  // D8：单调用/管线外无 intake——正则兜底先跑一道；管线内 AI 判意在 judgeTurn 前再跑。
+  if (!(deps.apiCfg?.judgePipelineEnabled && deps.apiCfg?.extractionEnabled && (!isSettle || isAppeaseSettle || isGiftSettle || isLearnSettle) && !isGroupTalk)) {
+    if (runIntimacyGate(null, false) === "refused") return { intimacyRefused: true, stale: false };
+  }
+
   if (deps.apiCfg?.judgePipelineEnabled && deps.apiCfg?.extractionEnabled && (!isSettle || isAppeaseSettle || isGiftSettle || isLearnSettle) && !isGroupTalk) {
     try {
-      const visibleNpcs = visibleNpcsPre;
+      let visibleNpcs = visibleNpcsPre;
       // B1 任务推进候选：只能由系统 helper 现场生成——小模型挑候选、
       // 判官白名单核验，全流程无模型自编 flag 的通道。
       const liveNow = ctx.getGameState?.() || {};
@@ -81,7 +155,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       // WO-22A 容器视图：房间内容表声明 ∪ varTree 坍缩状态。
       // room.name 是据点名、innerRoomName 是内层房间（外层据点无容器清单）。
       const vtNow = deps.varTree || ctx.memory?.varTreeLatest || {};
-      const innerRoomNow = liveNow.innerRoomName ?? deps.innerRoomName ?? null;
+      let innerRoomNow = liveNow.innerRoomName ?? deps.innerRoomName ?? null;
       // WO-22B-P2：timeNow 提前到容器解析前——悬空秘宝过滤与 openContainers 的
       // hasFloating 口径同源（有未定秘宝时已坍缩容器仍列为落点）；影子同口径。
       const timeNow = getGameStateTime(ctx, deps);
@@ -90,7 +164,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         day: Math.floor(timeNow / 24) + 1,
         relicState: vtNow?.世界?.悬空秘宝,
       });
-      const { containerPlace, containerView, openContainers } = resolveContainerContext({
+      let { containerPlace, containerView, openContainers } = resolveContainerContext({
         districtName: deps.room?.name, innerRoomName: innerRoomNow, varTree: vtNow, roomDefLookup: getInnerRoom,
         hasFloating: floatingItems.length > 0,
       });
@@ -157,7 +231,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           playerInput: cmd,
           recentTurns: convo.slice(-4).map((m) => (m.role === "user" ? { user: m.content } : { engine: m.content }))
             .reduce((acc, cur) => { if (cur.user) acc.push({ user: cur.user, engine: "" }); else if (acc.length) acc[acc.length - 1].engine = cur.engine; return acc; }, []),
-          npcs: visibleNpcs,
+          npcs: visibleNpcsPre,
           entries: [],
           questCandidates,
           containers: openContainers,
@@ -170,24 +244,117 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           char: liveNow.char || deps.char || {},
           varTree: vtNow,
           prepBlock: prepMaterialBlock,
+          // W-INPUT 指代候选：convo 末条回话角色（appendConvo 落条）喂前哨
+          lastResponder: (() => {
+            // 只看最近一个 assistant 回合：中间隔了无回话的回合，再老的回话人就不是"上一轮"的了
+            const lastAssistant = [...(convo || [])].reverse().find((m) => m?.role === "assistant");
+            return Array.isArray(lastAssistant?.respondedNpcs) && lastAssistant.respondedNpcs.length
+              ? lastAssistant.respondedNpcs[0] : "";
+          })(),
         });
         // WO-16G-G2：前哨走提取链模型口径（玩家给双调用/提取链选的 extractionModel 优先），
         // 不再是主模型直传——#451 审查指出的前哨模型口径在此钉住。buildExtractionCfg 自带关思考。
         const intakeRes = await withAI("turn.intake", { userContent: intakeContent, cfg: buildExtractionCfg("INTAKE", deps.apiCfg) }, { ai, apiCfg: deps.apiCfg, throwOnError: false, epoch: String(ctx.proseEpoch ?? "default") });
         if (ctx.isStale?.()) return { stale: true };
-        intakeResult = normalizeIntakeResult(intakeRes?.data);
+        // D7 Review 修：严格 schema 校验失败（宽容中转缺 useKind 等缺省键）但正文可解析时，
+        // 回落 normalize 修复链补默认值——整张听意单不因一个可补缺省键全废。
+        let intakeRaw = intakeRes?.data;
+        if (!intakeRaw && intakeRes?.text) { try { intakeRaw = JSON.parse(intakeRes.text); } catch { /* 落 degraded */ } }
+        intakeResult = normalizeIntakeResult(intakeRaw);
+        if (intakeRaw) intakeResult.__aiIntake = true; // D8：真前哨判意标记——intimate 以布尔为准
         // S2/S2-review 补洞：模型听意 target 填「无」时与本地合成同一回填口径——
         // 显式点选优先；未点选但单人在场也落到这位唯一在场者，多人仍保持「无」。
         const soleTalkTarget = deps.talkTarget || (visibleNpcs.length === 1 ? visibleNpcs[0]?.name || "" : "");
         applyTalkTargetFallback(intakeResult, deps.talkTarget, soleTalkTarget);
       }
+      // ── D3 前置路由（管线倒挂修）──
+      // 无条件的前置动作（move/equip/use_item/take/invite）必须在 judgeTurn 之前
+      // 执行——「去后厨，到了就翻灶台」若先跑判官，人还在前堂，既判不了「到达」，
+      // 容器表也是前堂的。执行后重取现场刷新 room/innerRoomName/visibleNpcs/
+      // containerView，再把刷新后的上下文送入条件裁决与 judgeTurn。
+      const ROUTEABLE = ["equip", "use_item", "take", "invite", "move"];
+      const routeCandidates = (intakeResult.actions || []).filter((a) => ROUTEABLE.includes(a?.kind));
+      const systemMoveTurn = !!(deps.lockedDestName || ctx.lockedDestName || deps.movingDir || ctx.movingDir);
+      const preRoutes = isTalk ? [] : routeCandidates.filter((a) => {
+        if (a?.condition && a.condition !== "无") return false; // 条件动作 judgeTurn 裁后另处
+        if (systemMoveTurn && a?.kind === "move") return false;
+        return true;
+      });
+      const preReceipts = [];
+      let preInviteRejected = false;
+      let preInviteRejectedTarget = "";
+      let preMoved = false;
+      if (preRoutes.length && typeof ctx.executeJudgeRoutes === "function") {
+        try {
+          const outcome = ctx.executeJudgeRoutes(preRoutes) || null;
+          for (const r of (outcome?.receipts || []).filter(Boolean)) {
+            preReceipts.push(r);
+            if (r.kind === "invite" && !r.ok) {
+              preInviteRejected = true;
+              const inv = preRoutes.find((a) => a.kind === "invite");
+              preInviteRejectedTarget = inv?.target && inv.target !== "无" ? inv.target : "";
+            }
+            if (r.kind === "move" && r.ok) preMoved = true;
+          }
+        } catch (routeError) {
+          trace("判官管线", "fail", `前置路由结算异常（不阻断回合）：${routeError?.message || routeError}`);
+        }
+      }
+      // 刷新现场：前置路由可能已位移/用物——judgeTurn 与条件裁决必须读新现场。
+      const liveAfterRoutes = ctx.getGameState?.() || liveNow;
+      // Review 修：移动+翻箱复合指令的事件发生在目的地——把路由后房间传给 commitRound，
+      // memoryFact 的目击者池与房间作用域按目的地记账，不按出发地。
+      deps.postRouteRoom = liveAfterRoutes.room || null;
+      deps.postRouteInnerRoom = liveAfterRoutes.innerRoomName ?? null;
+      if (preReceipts.some((r) => r.kind === "move")) {
+        const newInner = liveAfterRoutes.innerRoomName ?? innerRoomNow;
+        const newRoomName = liveAfterRoutes.room?.name || deps.room?.name || "";
+        visibleNpcs = (liveAfterRoutes.room?.npcs || visibleNpcs)
+          .filter((n) => isNpcVisibleInInnerRoom(newRoomName, newInner, n));
+        innerRoomNow = newInner;
+        const reCtx = resolveContainerContext({
+          districtName: newRoomName, innerRoomName: newInner, varTree: vtNow, roomDefLookup: getInnerRoom,
+          hasFloating: floatingItems.length > 0,
+        });
+        containerPlace = reCtx.containerPlace;
+        containerView = reCtx.containerView;
+        trace("判官管线", "pass", `前置路由后现场刷新：${newRoomName}/${newInner || "外层"}，在场 ${visibleNpcs.length} 人`);
+      }
+
+      // D8：管线内 AI 判意门禁——intake 布尔为准（本地合成/降级时 __aiIntake 无标走正则兜底）。
+      {
+        const aiV = intakeResult?.__aiIntake === true;
+        if (runIntimacyGate(intakeResult?.actions || [], aiV, visibleNpcs) === "refused") return { intimacyRefused: true, stale: false };
+        // Review 修：门禁解析修正目标后回写 intimate 动作 target——judgeTurn 按
+        // a.target===gateNpc 核执行信号，intake 无证据错猜（代词幻觉）不回写会
+        // 门禁放行却签空账。只回写无 cmd 字面证据的 target；有证据的错配留原样
+        // （多对象边缘，宁可不签也不错账）。
+        if (intimacyGateInfoOut.info) {
+          const gateName = intimacyGateInfoOut.info.npc;
+          const intimateActs = (intakeResult?.actions || []).filter((a) => a?.intimate === true);
+          // Review 修：回写只在全场仅一条 intimate 动作时——多对象回合代词归属歧义，
+          // 保守不回写（宁可签空也不错账：把指向乙的动作改签到甲头上是倒贴好感）。
+          if (intimateActs.length === 1) {
+            const a = intimateActs[0];
+            if (a.target !== gateName
+              && (!a.target || a.target === "无" || !String(cmd).includes(a.target))) {
+              a.target = gateName;
+            }
+          }
+        }
+      }
+
       judgeVerdict = judgeTurn({
         turn: timeNow, day: Math.floor(timeNow / 24) + 1, place: deps.room?.name || "",
+        // V2 Review修：场所判定用前置路由刷新后的现场——移动回合后破费不在旧房间误判。
+        roomName: liveAfterRoutes?.room?.name || deps.room?.name || "",
+        innerRoomName: innerRoomNow ?? liveAfterRoutes?.innerRoomName ?? null,
         // S7 送银桥：玩家原文是金额唯一可信来源（ground truth）——
         // action.text 是模型复述不可信（Review 实证可编数），判官绝不从模型输出取钱数。
         playerInput: cmd,
+        // Review修：前置路由刷新后的在场名单——复合指令移动后不对已离场者签账。
         npcs: visibleNpcs, varTree: vtNow,
-        inv: deps.inv || [], entries: [],
+        inv: liveAfterRoutes.inv || deps.inv || [], entries: [],
         // WO-16F-F3：appease settle 听证不算纯搭话——否则 talkOnly 白名单会把
         // appease 动作整条拦掉，判官路空转、旧仲裁又已被跳过（零裁决穿帮）。
         talkOnly: (isAppeaseSettle || isGiftSettle || isLearnSettle) ? false : isTalk,
@@ -204,6 +371,25 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         // WO-16E：授信输入由 buildCausalBudgetInput 装配（runTurn/shadow 同一入口），
         // 不再硬编码 riskLevel:0——tension 读 encounter 势力字段、risk 按动作兜底、
         // 每日搜刮配额读 varTree 账本跨日归零。
+        // D3：条件裁决现场——前置路由后的位置/在场/移动事实 + 敌袭 + invite 拒收信号
+        encounter: ctx.encounter || deps.encounter || null,
+        // V8：亲密门禁放行信号透传判官——凭卡/门槛/好感定档签发好感事实；
+        // 门禁未跑或非亲密回合为 null，判官不补闸。
+        intimateCtx: intimacyGateInfoOut.info ? {
+          npc: intimacyGateInfoOut.info.npc,
+          ticket: !!intimacyGateInfoOut.info.ticket,
+          threshold: intimacyGateInfoOut.info.threshold,
+          affection: intimacyGateInfoOut.info.affection,
+        } : null,
+        conditionCtx: {
+          encounter: ctx.encounter || deps.encounter || null,
+          moved: preMoved || !!systemMoveTurn,
+          roomName: liveAfterRoutes.room?.name || deps.room?.name || "",
+          innerRoomName: innerRoomNow ?? null,
+          visibleNpcs,
+          inviteRejected: preInviteRejected,
+          inviteRejectedTarget: preInviteRejectedTarget,
+        },
         budget: buildCausalBudgetInput({
           varTree: deps.varTree || ctx.memory?.varTreeLatest || {},
           char: deps.char || liveNow.char || {},
@@ -221,9 +407,67 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         .filter((a) => a?.kind === "talk" && typeof a.target === "string" && a.target && a.target !== "无")
         .map((a) => a.target);
       deps.derivedRespondedNpcs = [...new Set(derivedTalk)];
+      // W-ROAM 驻足锁数据源：本轮听意单全部具名对象（不只 talk——送礼/求教/赔罪
+      // 都算「找过他」），commitRound 据此刻在场写 驻足锁[name]=time+10。
+      deps.intakeRefIds = Array.isArray(intakeResult.refIds) ? intakeResult.refIds : [];
+      deps.intakeTargets = [...new Set((intakeResult.actions || [])
+        .map((a) => a?.target)
+        .filter((t) => typeof t === "string" && t && t !== "无"))];
       deps.judgePipelineActive = true;
+      // D8：亲密过线——门槛行注入 notes 随定案单进主叙事；凭卡 ticket 挂 verdict 待 commit 焚。
+      // V8 Review 修：门槛行注入与凭卡焚卡都以「门禁对象的亲密动作真执行」为前提——
+      // 前提未成/执行旁落时行为未发生，卡不该没、人不该烙、门槛行不该误导叙事。
+      if (intimacyGateInfoOut.info && judgeVerdict && judgeVerdict.intimateCtxExecuted !== false) {
+        judgeVerdict.notes = [...(judgeVerdict.notes || []), intimacyGateInfoOut.info.note];
+        if (intimacyGateInfoOut.info.ticket) judgeVerdict.intimateTicket = intimacyGateInfoOut.info.ticket;
+      }
+      // D8 Review修：亲密信息双通道——verdict 之外挂 deps 兜底（单调用模式无 verdict）。
+      if (intimacyGateInfoOut.info) {
+        deps.intimatePromptNote = intimacyGateInfoOut.info.note;
+        if (intimacyGateInfoOut.info.ticket) deps.intimateTicket = intimacyGateInfoOut.info.ticket;
+      }
       deps.judgeVerdict = judgeVerdict;
       deps.causalBudget = judgeVerdict.budget;
+      // ── D3 条件路由裁决：判官跑完后，带前提的路由动作按 verdict.lastActionOutcome
+      // 与刷新现场评估——成立执行（复用同一 executor），未成立只留禁写成功批注。──
+      const condRoutes = isTalk ? [] : routeCandidates.filter((a) => {
+        if (!(a?.condition && a.condition !== "无")) return false;
+        if (systemMoveTurn && a?.kind === "move") return false;
+        return true;
+      });
+      const condReceipts = [];
+      // Review 修：裁决结果以 judgeTurn 的 conditionResults 为准——它在主循环内按
+      // 动作序评估（被拒信号只反映该动作位置之前的拒收），且 notes 已在循环内写过，
+      // 此处绝不重估（终态 lastActionOutcome 会被更晚的拒收污染）也不重写批注。
+      const condResultOf = (a) => (judgeVerdict?.conditionResults || []).find((r) => r.action === a);
+      for (const a of condRoutes) {
+        const verdict0 = condResultOf(a) || { met: false, reason: "前提未经判官裁决" };
+        if (!verdict0.met) {
+          trace("判官管线", "skip", `条件未成立不路由：${a.kind}（${a.condition}，${verdict0.reason}）`);
+          continue;
+        }
+        if (typeof ctx.executeJudgeRoutes === "function") {
+          try {
+            const outcome = ctx.executeJudgeRoutes([a]) || null;
+            condReceipts.push(...(outcome?.receipts || []).filter(Boolean));
+          } catch (routeError) {
+            trace("判官管线", "fail", `条件路由结算异常（不阻断回合）：${routeError?.message || routeError}`);
+          }
+        }
+      }
+      // D3：带前提的 duel/trade 同闸评估——批注必须在铁律块构建前进 notes。
+      const deferredCandidatesPre = (intakeResult.actions || []).filter((a) => DEFERRED_INTENT_KINDS.has(a?.kind));
+      const deferredConditioned = deferredCandidatesPre.filter((a) => a?.condition && a.condition !== "无");
+      const deferredCondPassed = [];
+      const condResultOfDef = (a) => (judgeVerdict?.conditionResults || []).find((r) => r.action === a);
+      for (const a of deferredConditioned) {
+        const verdict0 = condResultOfDef(a) || { met: false, reason: "前提未经判官裁决" };
+        if (!verdict0.met) {
+          trace("判官管线", "skip", `条件未成立不收集意向：${a.kind}（${a.condition}，${verdict0.reason}）`);
+          continue;
+        }
+        deferredCondPassed.push({ ...a, condition: "无", condition_text: "" });
+      }
       // WO-16H-H1：判官铁律块换 roadmap d.judgeRuleBlock 正文——锚点/分寸/条件券/
       // SEAL 五行 JSON 全键契约、天机券词条白名单逐券渲染、不知情者反应导引并块。
       deps.judgeRuleBlock = buildJudgeRuleBlock({
@@ -231,60 +475,19 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         playerName: (liveNow.char || deps.char)?.name || "主角",
       });
 
-      // ── WO-16F-F2a 装备/用物/拾取最小确定性路由 ──
-      // intake 三类 kind（equip/use_item/take）在叙事生成前由 app 层注入的
-      // executeJudgeRoutes 确定性结算（复用 stepEffect/applyResult 同一套账，
-      // 引擎只调句柄不反引 features）。回执摘要追加进判官铁律块——主叙事必须
-      // 照写系统已发生事实，找不到物件/结算失败的绝不许写成成功。
-      // 群聊回合根本不激活判官（上方闸门），settle/GM/单调用不受影响；
-      // executor 缺失（测试/直调）时只 trace 不签成功。
-      // 路由只执行判官当前允许机械结算的【无前提】动作：
-      // ① condition≠「无」的动作一律暂不路由——「要是没人我就捡起钥匙」不能无视前提
-      //    立刻捡，前提裁决属 WO-16F 真条件规则，此处 trace/note 留痕不抢跑（G1 interim 口径）；
-      // ② isTalk（判官 talkOnly 口径）下三类硬路由一律不执行——纯搭话回合判官白名单
-      //    本就禁止硬事实，intake 误产/混产也不能落地。
-      // S7：move 入路由——intake.direction 有效时内层移动叙事前确定性结算，
-      // 外层/无效方向回执「未结算」，叙事不得编位移。
-      const ROUTEABLE = ["equip", "use_item", "take", "invite", "move"];
-      const routeCandidates = (intakeResult.actions || []).filter((a) => ROUTEABLE.includes(a?.kind));
-      const conditioned = routeCandidates.filter((a) => a?.condition && a.condition !== "无");
-      if (conditioned.length) {
-        trace("判官管线", "skip", `前提未裁，暂不路由 ${conditioned.length} 条：${conditioned.map((a) => `${a.kind}:${a.item}`).join("、")}（待 WO-16F 真条件裁决）`);
+      // 回执统一进铁律块（前置+条件合并）
+      const allReceipts = [...preReceipts, ...condReceipts];
+      if (allReceipts.length) {
+        deps.routeReceipts = allReceipts;
+        deps.judgeRuleBlock += "\n\n【系统已结算·路由回执】以下事实已由系统确定性结算，正文必须照写，不得编造相反结果：\n"
+          + allReceipts.map((r) => `· ${r.text}`).join("\n");
+        trace("判官管线", "pass", `路由结算 ${allReceipts.filter((r) => r.ok).length}/${allReceipts.length} 成功：${allReceipts.map((r) => `${r.kind}${r.ok ? "✓" : "✗"}`).join("、")}`);
       }
-      // Review 修：本回合若已是系统移动回合（resolveIntent 锁定外层目的地/方向），
-      // 位移由移动链本身结算——judge 再路由 move 会双到达冲突（outer writeRoom 写目的地、
-      // innerMove 又进内层房）。此类回合 move 不路由，回执交给移动链自身。
-      const systemMoveTurn = !!(deps.lockedDestName || ctx.lockedDestName || deps.movingDir || ctx.movingDir);
-      // 系统移动回合只滤 move（防双到达）——其余 kind 与位移无冲突照路由（Review 修）；
-      // isTalk 维持原口径整批不路由。
-      const judgeRoutes = isTalk ? [] : routeCandidates.filter((a) => {
-        if (a?.condition && a.condition !== "无") return false;
-        if (systemMoveTurn && a?.kind === "move") return false;
-        return true;
-      });
       if (systemMoveTurn && routeCandidates.some((a) => a?.kind === "move")) {
         trace("判官管线", "skip", "系统移动回合，move 不重复路由（位移由移动链结算）");
       }
       if (isTalk && routeCandidates.length) {
         trace("判官管线", "skip", `talkOnly 回合禁止硬事实，${routeCandidates.length} 条 equip/use_item/take 不路由`);
-      }
-      if (judgeRoutes.length) {
-        if (typeof ctx.executeJudgeRoutes === "function") {
-          try {
-            const outcome = ctx.executeJudgeRoutes(judgeRoutes) || null;
-            const receipts = (outcome?.receipts || []).filter(Boolean);
-            if (receipts.length) {
-              deps.routeReceipts = receipts;
-              deps.judgeRuleBlock += "\n\n【系统已结算·路由回执】以下事实已由系统确定性结算，正文必须照写，不得编造相反结果：\n"
-                + receipts.map((r) => `· ${r.text}`).join("\n");
-              trace("判官管线", "pass", `路由结算 ${receipts.filter((r) => r.ok).length}/${receipts.length} 成功：${receipts.map((r) => `${r.kind}${r.ok ? "✓" : "✗"}`).join("、")}`);
-            }
-          } catch (routeError) {
-            trace("判官管线", "fail", `路由结算异常（不阻断回合）：${routeError?.message || routeError}`);
-          }
-        } else {
-          trace("判官管线", "warn", `equip/use_item/take 路由 ${judgeRoutes.length} 条无 executor（直调/测试环境），未结算`);
-        }
       }
 
       // ── WO-16F-F2c duel/trade 交互意向收集（叙事前只收集不执行）──
@@ -293,20 +496,16 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       // intentRouter runDeferred 接原入口。回执措辞必须是意向口径：
       // 邀战/问价，绝不写已开打/已成交。condition/talkOnly 同闸不收集。
       const deferredCandidates = (intakeResult.actions || []).filter((a) => DEFERRED_INTENT_KINDS.has(a?.kind));
-      const deferredConditioned = deferredCandidates.filter((a) => a?.condition && a.condition !== "无");
-      if (deferredConditioned.length) {
-        trace("判官管线", "skip", `前提未裁，暂不收集交互意向 ${deferredConditioned.length} 条：${deferredConditioned.map((a) => `${a.kind}:${a.target}`).join("、")}`);
-      }
       if (isTalk && deferredCandidates.length) {
         trace("判官管线", "skip", `talkOnly 回合禁止硬事实，${deferredCandidates.length} 条 duel/trade 意向不收集`);
       }
       const { intents: deferredIntents, failures: deferredFailures } = collectDeferredIntents(
-        intakeResult.actions || [], { npcs: visibleNpcs, isTalk },
+        [...(intakeResult.actions || []), ...deferredCondPassed], { npcs: visibleNpcsPre, isTalk },
       );
       if (deferredIntents.length || deferredFailures.length) {
         deps.deferredIntents = deferredIntents;
         deps.judgeRuleBlock += "\n\n【系统已受理·交互意向】以下交互意向系统已受理，正文只写意向本身，不得写成交互结果：\n"
-          + deferredIntents.map((it) => `· ${deferredIntentReceipt(it)}`).join("\n")
+          + deferredIntents.map((it) => `· ${deferredIntentReceipt(it, { angry: it.kind === "duel" && isNpcAngry(deps.varTree || ctx.getGameState?.()?.varTree, it.target) })}`).join("\n")
           + (deferredFailures.length ? `\n${deferredFailures.map((f) => `· ${deferredFailureReceipt(f)}`).join("\n")}` : "");
         trace("判官管线", "pass", `交互意向收集 ${deferredIntents.length} 条（${deferredIntents.map((it) => `${it.kind}→${it.target}`).join("、")}）${deferredFailures.length ? `，失败 ${deferredFailures.length} 条` : ""}`);
       }

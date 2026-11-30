@@ -10,6 +10,8 @@ import { buildDistantViewBlock } from "../../domain/rules/memory/daySummary.js";
 import { buildPactInjectBlock } from "../../domain/rules/judge/pactLines.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
+import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
+import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { targetLedger } from "../../domain/rules/prompt/materials/index.js";
 import { embeddingReady } from "../ports/embeddingService.js";
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
@@ -206,6 +208,9 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // 空数组也是权威在场名册（Review 修）：内层房真无人时 visibleNpcNames=[] 是事实，
   // 落 fallback 会把据点全名册当在场——别房的宿敌/契约人被写进正文背景。
   // fallback 只服务完全没传 visibleNpcNames 的直通测试路径。
+  // WO-25H 【此地局势与风声】：11 号位动态区末尾（prepPart 之前）最多 3 行——
+  // 活跃局势卡 promptHint + 已传到此地的世界事件；全空零注入保持空档形状完全一致。
+  const livingPart = buildLivingSituationBlock(d) ? `\n\n${buildLivingSituationBlock(d)}` : "";
   const pactPresentNames = Array.isArray(d.visibleNpcNames)
     ? d.visibleNpcNames
     : (d.room?.npcs || []).map((n) => n?.name);
@@ -226,7 +231,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // 正文却自由判成相反结果（本单要消灭的穿帮）。普通非判官 settle 仍不收尾章税。
   const inChatContent = d.isSettle
     ? rulesPrefix + dynPrefix + (d.snowLeopardContext || "") + (d.settleNpc ? reunionPart : "") + ledgerSuffix + angrySettleNote + (d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock : "") + "\n\n" + steerSuffix
-    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + prepPart + sealRulePart + "\n\n" + steerSuffix;
+    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + prepPart + sealRulePart + "\n\n" + steerSuffix;
   const latestUserContent = cmdSuffix + (extraNudge || "");
 
   // 10 号位 Chat History / 11 号位 In-Chat Injection / 12 号位 User's Latest Message。
@@ -363,6 +368,8 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
     let rawText = "";
     const fb = await streamWithFirstTokenFallback({
       invoke: async (onChunk) => {
+        const judgeStream = d.judgePipelineActive ? createStorytellerStream() : null;
+        let pushedLen = 0;
         const res = await withAI(
           "turn.main",
           { payload },
@@ -372,10 +379,14 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
             isStale: d.isStale,
             stream: true,
             onChunk: (_delta, fullSoFar) => {
-              if (d.judgePipelineActive) {
-                // 全量重放维持滑动缓冲（纯函数重算幂等，与原接线同一手法）
-                const judgeStream = createStorytellerStream();
-                judgeStream.push(fullSoFar);
+              if (judgeStream) {
+                const delta = typeof _delta === "string" && _delta
+                  ? _delta
+                  : (typeof fullSoFar === "string" ? fullSoFar.slice(pushedLen) : "");
+                if (delta) {
+                  pushedLen += delta.length;
+                  judgeStream.push(delta);
+                }
                 onChunk(null, judgeStream.screenText);
               } else {
                 onChunk(null, fullSoFar);
@@ -399,56 +410,63 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
       key: newBackfillKey("ftm"),
       fallback: fallbackFeed(d),
       firstTokenBudgetMs: Number.isFinite(d._firstTokenBudgetMs) ? d._firstTokenBudgetMs : firstTokenBudgetFor(effectiveCfg),
+      gameTime: () => d.getGameState?.()?.time ?? d.time,
+      placeholderImmediately: true,
     });
     if (!fb.ok && fb.error) throw fb.error;
     if (d.isStale?.() || fb.finishReason === "stale") return { rawFull: "", finishReason: "stale" };
-    if (d.judgePipelineActive) {
+    // Review 修：群聊回合（groupTalkRuleBlock）也要切尾章——否则流式群聊的合法
+    // SEAL 到不了 runTurn 校对/计量，被误记 missingSeal 压垮群聊合格率。
+    if (d.judgePipelineActive || d.groupTalkRuleBlock) {
       const split = splitStorytellerText(rawText);
       return { rawFull: split.screenText, finishReason: fb.finishReason, sealText: split.sealText, sealAnchors: split.anchors, sealed: split.sealed };
     }
     return { rawFull: rawText, finishReason: fb.finishReason };
   }
 
-  let streamLogIndex = null;
+  const streamKey = stream ? newBackfillKey("stream") : null;
   let onChunk;
   let judgeStream = null;
   let firstChunkSeen = false;
   let fbTimer = null;
   if (stream) {
-    d.addLog([{ t: "desc", text: "  ▌", streaming: true }]);
-    d.setLog(l => {
-      if (d.isStale?.()) return l;
-      streamLogIndex = l.length - 1;
-      return l;
-    });
+    d.addLog([{ t: "desc", text: "  ▌", streaming: true, fillKey: streamKey }]);
     if ((d.judgePipelineActive || d.groupTalkRuleBlock) && narrativeOnly) {
       // WO-13：判官管线的流式——⟦F⟧ 锚点实时剥除，\n---SEAL--- 后冻结屏幕。
       // WO-16H-H1：群聊尾章同走剥离（无锚点，只切 ---SEAL--- 尾章），否则尾章漏上屏。
       judgeStream = createStorytellerStream();
     }
-    // 遗留 JSON 单调用流式：同一首字超时口径，inline 过渡句写进占位行位，
-    // 首字抵达后 onChunk 按下标覆盖同位——与 fillKey 抹换同效。
+    // 遗留 JSON 单调用流式：按 fillKey 原位改写，避免并发 insertLogs/addLog 移动数组下标踩错行。
     fbTimer = setTimeout(() => {
       if (firstChunkSeen) return;
       d.setLog(l => {
-        if (d.isStale?.() || streamLogIndex == null || firstChunkSeen) return l;
+        if (d.isStale?.() || firstChunkSeen) return l;
+        const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
+        if (idx < 0) return l;
         const copy = [...l];
-        copy[streamLogIndex] = { ...copy[streamLogIndex], t: "desc", text: "  " + timeoutFallbackLine(fallbackFeed(d)) + " ▌", streaming: true, timeoutFallback: true };
+        copy[idx] = { ...copy[idx], t: "desc", text: "  " + timeoutFallbackLine(fallbackFeed(d)) + " ▌", streaming: true, timeoutFallback: true };
         return copy;
       });
     }, Number.isFinite(d._firstTokenBudgetMs) ? d._firstTokenBudgetMs : firstTokenBudgetFor(effectiveCfg));
+    let pushedLen = 0;
     onChunk = (_delta, fullSoFar) => {
       firstChunkSeen = true;
       if (judgeStream) {
-        // 以全量重放维持滑动缓冲（chunk 重放幂等：纯函数重算，成本 O(len)，可接受）
-        judgeStream = createStorytellerStream();
-        judgeStream.push(fullSoFar);
+        const delta = typeof _delta === "string" && _delta
+          ? _delta
+          : (typeof fullSoFar === "string" ? fullSoFar.slice(pushedLen) : "");
+        if (delta) {
+          pushedLen += delta.length;
+          judgeStream.push(delta);
+        }
       }
       d.setLog(l => {
-        if (d.isStale?.() || streamLogIndex == null) return l;
+        if (d.isStale?.()) return l;
+        const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
+        if (idx < 0) return l;
         const copy = [...l];
         const shown = judgeStream ? judgeStream.screenText : (narrativeOnly ? fullSoFar : fullSoFar.slice(-200));
-        copy[streamLogIndex] = { ...copy[streamLogIndex], t: "desc", text: "  " + shown + (judgeStream?.sealed ? "" : " ▌"), streaming: !judgeStream?.sealed };
+        copy[idx] = { ...copy[idx], t: "desc", text: "  " + shown + (judgeStream?.sealed ? "" : " ▌"), streaming: !judgeStream?.sealed };
         return copy;
       });
     };
@@ -478,14 +496,16 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
       // 叙事模式：把流式条目转为永久日志项（而不是移除它）。谈价 <deal> 标签仅供系统，显示时剥掉。
       const shown = text.replace(/<deal>[\s\S]*?<\/deal>/gi, "").replace(/<deal>[\s\S]*$/i, "").trim();
       d.setLog(l => {
-        if (d.isStale?.() || streamLogIndex == null) return l;
+        if (d.isStale?.()) return l;
+        const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
+        if (idx < 0) return l;
         const copy = [...l];
-        copy[streamLogIndex] = { ...copy[streamLogIndex], t: "desc", text: "  " + shown, streaming: false, streamed: true };
+        copy[idx] = { ...copy[idx], t: "desc", text: "  " + shown, streaming: false, streamed: true };
         return copy;
       });
     } else {
       // JSON 模式：移除占位条目（正式 output 会在解析后追加）
-      d.setLog(l => (d.isStale?.() || streamLogIndex == null ? l : l.filter((_, i) => i !== streamLogIndex)));
+      d.setLog(l => (d.isStale?.() ? l : (l || []).filter((e) => e?.fillKey !== streamKey)));
     }
   }
   // WO-13：判官管线下剥锚点/切尾章——rawFull 只留屏幕正文，
@@ -494,9 +514,11 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
     const split = splitStorytellerText(text);
     if (stream && narrativeOnly) {
       d.setLog(l => {
-        if (d.isStale?.() || streamLogIndex == null) return l;
+        if (d.isStale?.()) return l;
+        const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
+        if (idx < 0) return l;
         const copy = [...l];
-        copy[streamLogIndex] = { ...copy[streamLogIndex], t: "desc", text: "  " + split.screenText.trim(), streaming: false, streamed: true };
+        copy[idx] = { ...copy[idx], t: "desc", text: "  " + split.screenText.trim(), streaming: false, streamed: true };
         return copy;
       });
     }
@@ -511,3 +533,24 @@ setMainTurnAssembler((ctx) => buildMainCallPayload(ctx.extraNudge, ctx.narrative
   activePreset: getActivePreset(),
   effectivePreset: getActivePreset(),
 }));
+
+// ── WO-25H 活世界注册表（模块级单例，纯数据装配）──────────────────────────
+const LIVING_WORLD_REGISTRY = buildDefaultRegistry();
+
+// 【此地局势与风声】最多 3 行确定性文本：活跃局势卡 promptHint 优先，
+// 余量补已传播到本据点的世界事件摘要；全空返回 ""（调用方零注入）。
+export function buildLivingSituationBlock(d) {
+  const district = d?.room?.name;
+  if (!district) return "";
+  const snap = getDistrictSnapshot({ time: d.time, varTree: d.varTree }, district, LIVING_WORLD_REGISTRY);
+  const lines = [];
+  for (const sit of (snap.situations || []).slice(0, 2)) {
+    lines.push(sit.promptHint || `此地正逢「${sit.label}」。`);
+  }
+  for (const ev of (snap.events || [])) {
+    if (lines.length >= 3) break;
+    lines.push(`风声：${ev.text}`);
+  }
+  if (lines.length === 0) return "";
+  return `【此地局势与风声】\n${lines.slice(0, 3).join("\n")}`;
+}

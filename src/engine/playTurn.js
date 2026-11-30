@@ -7,6 +7,7 @@ import { narrateTurn } from "./turn/narrateTurn.js";
 import { finalizeTurn } from "./turn/finalizeTurn.js";
 import { runShadowJudge, resolveShadowJudgeEnabled } from "./act/shadow/shadowJudge.js";
 import { buildPresence } from "./prompt/index.js";
+import { dropRolledBackEntries } from "../domain/rules/log/rollbackLog.js";
 
 export const ROLLBACK_KEYS = [
   "room", "char", "dao", "skills", "inv", "exp", "pot", "flags",
@@ -33,10 +34,12 @@ function captureSnapshot(getGameState) {
     },
     rngState: getRngState(),
     squares: serializeSquares(),
+    // 回合开始时已在主栏的条目（按对象身份记）：回滚时只撤本回合新写的世界变化。
+    logEntries: new Set(Array.isArray(state.log) ? state.log : []),
   };
 }
 
-function restoreSnapshot(snapshot, getGameState, actions) {
+function restoreSnapshot(snapshot, getGameState, actions, tid) {
   for (const key of ROLLBACK_KEYS) {
     if (getGameState()[key] !== snapshot.state[key]) {
       actions[setterForKey(key)](snapshot.state[key]);
@@ -44,6 +47,10 @@ function restoreSnapshot(snapshot, getGameState, actions) {
   }
   setRngState(snapshot.rngState);
   loadSquares(snapshot.squares);
+  // 日志不整体回滚（玩家的行动行、报错、来信要留），只撤本回合写进去的进房、新人物、半截正文等。
+  const log = getGameState().log;
+  const next = dropRolledBackEntries(log, { before: snapshot.logEntries, tid });
+  if (next !== log) actions.setLog?.(next);
 }
 
 // 回合编排器：事务快照 → narrateTurn（前哨判官+主叙事+尾章校对）
@@ -71,6 +78,17 @@ export async function playTurn(ctx, cmd, opts = {}) {
     const turnOpts = { ...opts };
     const narrated = await narrateTurn(turnCtx, trace, cmd, turnOpts);
     if (narrated.stale) return stale();
+    // D8 Review修：亲密门槛拒决回合——拒词与扣好感已在判官段直写落盘，
+    // 无 turn 载荷不进 finalize/commit（否则 commitRound 缺载荷炸回合）。
+    if (narrated.intimacyRefused) {
+      // 夜班双修 Review 修：拒决回合时间照走——复合指令里用物/耗时动作在拒决前
+      // 已生效（runUseItem 把时辰账留给 commitRound），早退跳过 commit 也得把这一刻
+      // 扣了，否则物品花了效果落了时间不流。
+      // 与 commitRound 同口径：搭话回合时间免费不扣——拒的是搭话式亲密也不扣。
+      if (!(turnCtx.isTalk ?? opts.isTalk)) gameActions?.setTime?.((t) => t + 1);
+      turnMonitor.finish(trace, "亲密门槛拒决");
+      return { ok: true, done: true, intimacyRefused: true };
+    }
     // WO-16D 影子对账：回合前快照切片在 commit 前捕获（store 值不可变，引用即快照）。
     const shadowPre = resolveShadowJudgeEnabled(turnCtx.apiCfg) && !turnCtx.apiCfg?.extractionEnabled && snapshot
       ? {
@@ -123,7 +141,7 @@ export async function playTurn(ctx, cmd, opts = {}) {
     return finalized;
   } catch (error) {
     if (ctx.isStale?.()) return stale(error);
-    if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions));
+    if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
     turnMonitor.transition(trace, PHASE.ERROR, String(error));
     return { ok: false, error };
   }

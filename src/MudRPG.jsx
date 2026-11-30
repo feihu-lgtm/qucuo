@@ -3,6 +3,8 @@ import {
   OVERLAY, openOverlay, useOverlay,
 } from "./store/uiStore.js";
 import { gameActions, gameStore, useGameStore } from "./store/gameStore.js";
+import { slimNpcForCache, normalizeRoomCache } from "./app/hooks/roomCacheRef.js";
+import { useSessionUi, setInputCapsule } from "./store/sessionUiStore.js";
 import OverlayHost from "./ui/OverlayHost.jsx";
 import GameLayout from "./ui/GameLayout.jsx";
 import { useAutosave } from "./app/hooks/useAutosave.js";
@@ -40,7 +42,7 @@ import { useWorldRulesRunner } from "./app/hooks/useWorldRulesRunner.js";
 import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
-import { chromeBtn } from "./utils/theme.js";
+import { THEME_VARS, chromeBtn } from "./utils/theme.js";
 
 export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings = false, onReturnToStart } = {}) {
   const bootedForSettingsRef = useRef(initialOpenSettings);
@@ -76,6 +78,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   const questProgress = useGameStore(s => s.questProgress);
   const time = useGameStore(s => s.time);
   const narrator = useGameStore(s => s.narrator);
+  const inputCapsule = useSessionUi(s => s.inputCapsule);
   const varTree = useGameStore(s => s.varTree);
   const convo = useGameStore(s => s.convo);
   const persuasionProgress = useGameStore(s => s.persuasionProgress);
@@ -150,7 +153,9 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 之后房间每次变化同步当前房进缓存——语义与原 roomMapRef 一致。
   useEffect(() => {
     const snap0 = restored?.snap;
-    gameActions.setRoomCache(snap0?.roomMap || snap0?.roomCache || {
+    // B01 读档归一化：以游走册为准清分身残影 + 旧档全量副本 slim 化（兼容路径）
+    const seededCache = normalizeRoomCache(snap0?.roomMap || snap0?.roomCache || null, snap0?.varTree);
+    gameActions.setRoomCache(seededCache || {
       [(snap0?.room || DEFAULT_PRESETS[0].room).name]: {
         items: [...(snap0?.room || DEFAULT_PRESETS[0].room).items],
         npcs: [...(snap0?.room || DEFAULT_PRESETS[0].room).npcs],
@@ -170,13 +175,13 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   } = autosave;
   const importPreset = usePresetImport({ loadPreset, setPresets, setLog });
 
-  useEffect(() => { logEnd.current?.scrollIntoView({ behavior: "smooth" }); }, [log]);
   useEffect(() => { if (!loading) inputRef.current?.focus(); }, [loading]);
   useEffect(() => {
     // 读档还原后 effect 会因 room 引用变化重跑——内容与快照缓存一致时跳过写入，
     // 避免冗余 store 变更触发自动存档调度（WO-06 review）
     gameActions.setRoomCache((cache) => {
-      const entry = { items: [...room.items], npcs: [...room.npcs] };
+      // B13：缓存只存引用+本地差异（档案从池子取），体积大头在此一刀
+      const entry = { items: [...room.items], npcs: room.npcs.map((npc) => slimNpcForCache(npc)) };
       const prev = cache?.[room.name];
       if (prev && JSON.stringify(prev) === JSON.stringify(entry)) return cache || {};
       return { ...(cache || {}), [room.name]: entry };
@@ -354,6 +359,10 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   const onKey = createInputKeyHandler({
     composingRef, interactMode, sendPigeonLetter, pigeonTarget, input, act,
     cmdHistory, histIdx, setHistIdx, setInput,
+    // W-INPUT 一次性胶囊分流：私语/飞鸽直通、@人名仅限本条、发完即焚
+    inputCapsule, clearCapsule: () => setInputCapsule(null),
+    narratorName: narrator?.name || "旁白",
+    clearTargets: () => { setActiveTarget(null); setTalkTarget(null); },
   });
 
   const actions = {
@@ -386,7 +395,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
           <p style={{ color: "var(--red-soft)" }}>尚未配置 API 凭证</p>
           <p>打开设置，填入 API Key 或导入 Vertex AI 的 ADC JSON 文件后即可开始游戏。</p>
           <span onClick={() => openOverlay(OVERLAY.SETTINGS)} style={{ cursor: "pointer", color: "var(--accent)", padding: "6px 14px", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0, display: "inline-block", marginTop: 10 }}>⚙ 打开设置</span>
-          <button type="button" onClick={returnToStart} style={{ ...chromeBtn(ui.zoneTheme), marginTop: 10, marginLeft: 8 }}>返回主菜单</button>
+          <button type="button" onClick={returnToStart} style={{ ...chromeBtn(THEME_VARS), marginTop: 10, marginLeft: 8 }}>返回主菜单</button>
         </div>
         {overlayHost}
       </div>

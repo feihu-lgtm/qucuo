@@ -1,0 +1,1375 @@
+{
+ "_说明": "从 2026-11-29 玩家存档（第22日·第507回合，v0.12.5~0.12.8）抽出的证据片段；i 为原存档 log 下标。原存档 2.8MB 不入库。",
+ "B01_人物分身": {
+  "多处并存": {
+   "行脚僧": [
+    "鱼定村",
+    "喇嘛庙"
+   ],
+   "才旦": [
+    "鱼定村",
+    "天都镇"
+   ],
+   "愣头侠客": [
+    "鱼定村",
+    "锦官城"
+   ],
+   "老兵退伍汉": [
+    "鱼定村",
+    "锦官城"
+   ],
+   "沈弄枢": [
+    "鱼定土司",
+    "雅江"
+   ],
+   "叶轻崖": [
+    "喇嘛庙",
+    "锦官城"
+   ],
+   "聂秋红": [
+    "喇嘛庙",
+    "广汉",
+    "广汉(当前)"
+   ],
+   "街头混混": [
+    "天都镇",
+    "雅江",
+    "锦官城"
+   ],
+   "崔市隐": [
+    "锦官城",
+    "广汉",
+    "广汉(当前)"
+   ],
+   "赵雅儿": [
+    "锦官城",
+    "广汉",
+    "广汉(当前)"
+   ],
+   "萧沉戟": [
+    "锦官城",
+    "广汉",
+    "广汉(当前)"
+   ],
+   "卫紫绫": [
+    "锦官城",
+    "广汉",
+    "广汉(当前)"
+   ]
+  },
+  "游走册节选": {
+   "沈弄枢": {
+    "at": "雅江",
+    "inner": "熊猫谷",
+    "since": 438,
+    "carrySnapshot": [
+     {
+      "id": "pool_adv_shen_nongshu_oc0",
+      "name": "七星绣针匣",
+      "category": "weapon",
+      "quality": "橙",
+      "equipped": false,
+      "desc": "仿唐老太旧匣所铸的乌金机关针匣，一按机钮七枚淬寒银针呈北斗错落齐发。",
+      "named": true,
+      "durability": 220,
+      "atk": 59,
+      "buyPrice": 330,
+      "sellPrice": 165,
+      "tags": [
+       "暗器",
+       "唐门"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_shen_nongshu_oc1",
+      "name": "百面易容匣",
+      "category": "accessory",
+      "quality": "紫",
+      "equipped": false,
+      "desc": "一只分层木匣，胡胶、画笔、人皮薄胎、各色矿粉一应俱全。苏折柳提着它走过锦官城三条街，守门的官差没一个认得出同一个人。",
+      "named": true,
+      "durability": 151,
+      "buyPrice": 121,
+      "sellPrice": 61,
+      "sixDim": {
+       "智谋": 2
+      },
+      "tags": [
+       "饰品",
+       "易容",
+       "百花门"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_shen_nongshu_oc2",
+      "name": "老猎户陷阱绳",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "老猎户自编的陷阱套索，用熊山野山羊筋和牦牛尾毛。力道刚好套住虎脚踝——太紧伤筋，太松挣脱，力道要对，像跟山握手。",
+      "named": true,
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "tags": [
+       "工具",
+       "狩猎"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_shen_nongshu_oc3",
+      "name": "七星绣针匣",
+      "category": "accessory",
+      "quality": "橙",
+      "equipped": false,
+      "desc": "唐门镇身机括匣，内藏三百六十道暗器",
+      "durability": 275,
+      "buyPrice": 220,
+      "sellPrice": 110,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_shen_nongshu_oc4",
+      "name": "百面易容匣",
+      "category": "accessory",
+      "quality": "紫",
+      "equipped": false,
+      "desc": "可当刃可扣弦的精钢护指",
+      "durability": 151,
+      "buyPrice": 121,
+      "sellPrice": 61,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_shen_nongshu_oc5",
+      "name": "三星堆青铜齿轮",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "从守陵机关兽胸口硬生生挖出的核心零件",
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "name": "破军傀",
+      "type": "机关人偶",
+      "desc": "以寒铁与白骨拼凑的半人高木偶，关节藏有剧毒暴雨梨花针。",
+      "slot": "mount",
+      "sellable": false,
+      "cherish": 100,
+      "id": "pool_adv_shen_nongshu_mount",
+      "stolen": false
+     }
+    ]
+   },
+   "叶轻崖": {
+    "at": "玉泉寨",
+    "inner": "寨口牧场",
+    "since": 502
+   },
+   "聂秋红": {
+    "at": "广汉",
+    "inner": "土地庙正殿·聚义堂",
+    "since": 493,
+    "carrySnapshot": [
+     {
+      "id": "pool_adv_nie_qiuhong_oc0",
+      "name": "鹰曲长剑",
+      "category": "weapon",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "喇嘛庙藏经阁有记载的制式长剑，剑身有鹰羽纹，百年前曲措乡铁匠参照唐剑形制所铸。图谱尚在，会打的铁匠却越来越少了。",
+      "named": false,
+      "durability": 66,
+      "atk": 26,
+      "buyPrice": 129,
+      "sellPrice": 65,
+      "sixDim": {
+       "身法": 1
+      },
+      "standardIssue": true,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_nie_qiuhong_oc1",
+      "name": "青稞酒",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "卓玛泡的狼骨青稞酒，在狼骨坛里闷了三个月。“你尝一口，这是我阿爸的谢礼——但酒是我泡的”，说完把碗放桌上，没递，让你自己端。",
+      "named": true,
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "consumable": {
+       "hpRestore": 0.08
+      },
+      "tags": [
+       "酒",
+       "食品",
+       "信物"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_nie_qiuhong_oc2",
+      "name": "沉甸甸的碎银荷包",
+      "category": "accessory",
+      "quality": "绿",
+      "equipped": false,
+      "desc": "彭老四私藏的赃银荷包，从不交公。拎在手里沉甸甸的，寨规管不到这里头。",
+      "named": true,
+      "durability": 46,
+      "buyPrice": 36,
+      "sellPrice": 18,
+      "sixDim": {
+       "气运": 1
+      },
+      "tags": [
+       "饰品",
+       "赃银",
+       "黑风寨"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_nie_qiuhong_oc3",
+      "name": "紫阳松纹剑",
+      "category": "weapon",
+      "quality": "橙",
+      "equipped": false,
+      "desc": "剑身暗红，挥舞时伴随风雷之声的绝世重剑。",
+      "atk": 59,
+      "durability": 220,
+      "buyPrice": 330,
+      "sellPrice": 165,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_nie_qiuhong_oc4",
+      "name": "昆仑烈阳丹",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "补充大量内力，驱除极寒。",
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "name": "断雷",
+      "type": "剑灵",
+      "desc": "依附在昆仑重剑上的上古剑灵，化作一团若隐若现的赤色雷光。",
+      "slot": "mount",
+      "sellable": false,
+      "cherish": 100,
+      "id": "pool_adv_nie_qiuhong_mount",
+      "stolen": false
+     }
+    ]
+   },
+   "崔市隐": {
+    "at": "广汉",
+    "inner": "三星镇西口集市",
+    "since": 506
+   },
+   "赵雅儿": {
+    "at": "广汉",
+    "inner": "祭祀坑西石室·古墟秘藏阁",
+    "since": 477,
+    "carrySnapshot": [
+     {
+      "id": "pool_oc_adv_zhaoyaer_oc0",
+      "name": "迦南脂",
+      "category": "misc",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "天竺供神的树脂香，梵衍那用它炼欢喜丹。他说供神的香和控制人的药是同一种东西，区别只是用量——罗琦一直不确定这是狡辩还是禅机。",
+      "named": true,
+      "buyPrice": 33,
+      "sellPrice": 17,
+      "tags": [
+       "香料",
+       "炼丹辅料"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_zhaoyaer_oc1",
+      "name": "沉甸甸的碎银荷包",
+      "category": "accessory",
+      "quality": "绿",
+      "equipped": false,
+      "desc": "彭老四私藏的赃银荷包，从不交公。拎在手里沉甸甸的，寨规管不到这里头。",
+      "named": true,
+      "durability": 46,
+      "buyPrice": 36,
+      "sellPrice": 18,
+      "sixDim": {
+       "气运": 1
+      },
+      "tags": [
+       "饰品",
+       "赃银",
+       "黑风寨"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_zhaoyaer_oc2",
+      "name": "烟雨银蛇香囊",
+      "category": "accessory",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "烟雨青蜀锦缝的小香囊，银线盘着一条小蛇。苏小青熬夜赶的工，针脚还有点歪。",
+      "named": true,
+      "durability": 83,
+      "buyPrice": 66,
+      "sellPrice": 33,
+      "sixDim": {
+       "气运": 1
+      },
+      "tags": [
+       "饰品",
+       "信物",
+       "五仙教"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_zhaoyaer_oc3",
+      "name": "千面软皮面具",
+      "category": "accessory",
+      "quality": "紫",
+      "equipped": false,
+      "desc": "戴上后可变幻容貌形体",
+      "durability": 151,
+      "buyPrice": 121,
+      "sellPrice": 61,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_zhaoyaer_oc4",
+      "name": "流云水袖",
+      "category": "accessory",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "看似柔弱，内藏精钢丝线",
+      "durability": 83,
+      "buyPrice": 66,
+      "sellPrice": 33,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_zhaoyaer_oc5",
+      "name": "迷魂香囊",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "散发甜腻香气，闻者骨软筋麻",
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "name": "老仆阿福",
+      "type": "人",
+      "desc": "实则是赵雅儿雇来的托儿，专职配合她演戏骗人。",
+      "slot": "mount",
+      "sellable": false,
+      "cherish": 100,
+      "id": "pool_oc_adv_zhaoyaer_mount",
+      "stolen": false
+     }
+    ]
+   },
+   "萧沉戟": {
+    "at": "广汉",
+    "inner": "广汉镇",
+    "since": 450,
+    "carrySnapshot": [
+     {
+      "id": "pool_adv_xiao_chenji_oc0",
+      "name": "精钢乌木长矛",
+      "category": "weapon",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "乌木杆配精钢矛头，巡捕营伍长以上才配得上。杆子沉，抡起来带着风。",
+      "named": true,
+      "durability": 66,
+      "atk": 20,
+      "buyPrice": 99,
+      "sellPrice": 50,
+      "tags": [
+       "长兵",
+       "矛",
+       "土司府"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_xiao_chenji_oc1",
+      "name": "黑铁札片重甲",
+      "category": "armor",
+      "quality": "紫",
+      "equipped": false,
+      "desc": "一片片黑铁札叶用牛皮绳串成的重甲，是护卫厅压箱底的家当。穿上它，寻常刀剑只能刮出火星。",
+      "named": true,
+      "durability": 151,
+      "def": 26,
+      "buyPrice": 151,
+      "sellPrice": 76,
+      "tags": [
+       "衣甲",
+       "重甲",
+       "土司府"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_xiao_chenji_oc2",
+      "name": "无字木牌",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "一块巴掌大的桦木牌，两面都空白。她随身带了很多年。有人问牌子上该刻什么，她说等想好了再刻——刻上就定死了。",
+      "named": true,
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "tags": [
+       "信物",
+       "念想"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_xiao_chenji_oc3",
+      "name": "精钢乌木长矛",
+      "category": "weapon",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "军中制式重枪改铸，枪缨染满黑血",
+      "atk": 20,
+      "durability": 66,
+      "buyPrice": 99,
+      "sellPrice": 50,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_xiao_chenji_oc4",
+      "name": "黑铁札片重甲",
+      "category": "armor",
+      "quality": "紫",
+      "equipped": false,
+      "desc": "磨去官府印记的边军统领重铠",
+      "def": 26,
+      "durability": 151,
+      "buyPrice": 151,
+      "sellPrice": 76,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_adv_xiao_chenji_oc5",
+      "name": "染血的兵符残片",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "当年锦官城冤案的唯一铁证，被贴身死守",
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "name": "黑云踏雪",
+      "type": "兽",
+      "desc": "随他从死人堆里爬出来的独眼军犬，咬合力惊人，忠心护主。",
+      "slot": "mount",
+      "sellable": false,
+      "cherish": 100,
+      "id": "pool_adv_xiao_chenji_mount",
+      "stolen": false
+     }
+    ]
+   },
+   "卫紫绫": {
+    "at": "广汉",
+    "inner": "三星镇西口集市",
+    "since": 505,
+    "carrySnapshot": [
+     {
+      "id": "pool_oc_adv_wei_ziling_oc0",
+      "name": "沉甸甸的碎银荷包",
+      "category": "accessory",
+      "quality": "绿",
+      "equipped": false,
+      "desc": "彭老四私藏的赃银荷包，从不交公。拎在手里沉甸甸的，寨规管不到这里头。",
+      "named": true,
+      "durability": 46,
+      "buyPrice": 36,
+      "sellPrice": 18,
+      "sixDim": {
+       "气运": 1
+      },
+      "tags": [
+       "饰品",
+       "赃银",
+       "黑风寨"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_wei_ziling_oc1",
+      "name": "淬毒假峨眉刺",
+      "category": "misc",
+      "quality": "绿",
+      "equipped": false,
+      "desc": "一支刻着峨眉云纹的仿制峨眉刺，刺尖暗开血槽，槽里残着发蓝的寒毒。",
+      "named": true,
+      "buyPrice": 18,
+      "sellPrice": 9,
+      "tags": [
+       "任务",
+       "证物",
+       "峨眉"
+      ],
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_wei_ziling_oc2",
+      "name": "素银易容粉盒",
+      "category": "accessory",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "苏折柳亲手配的随身改妆小盒，松烟墨、凤仙花汁和人皮胶分格收着。戴上它走暗巷，连熟人都得多看两眼才敢认。",
+      "named": true,
+      "durability": 83,
+      "buyPrice": 66,
+      "sellPrice": 33,
+      "sixDim": {
+       "智谋": 1
+      },
+      "tags": [
+       "饰品",
+       "易容",
+       "百花门"
+      ],
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_wei_ziling_oc3",
+      "name": "紫绸软甲",
+      "category": "armor",
+      "quality": "紫",
+      "equipped": false,
+      "desc": "以上等蜀锦混合金丝织就的贴身软甲，轻若无物却刀枪不入。",
+      "def": 26,
+      "durability": 151,
+      "buyPrice": 151,
+      "sellPrice": 76,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_wei_ziling_oc4",
+      "name": "流星飞燕履",
+      "category": "accessory",
+      "quality": "蓝",
+      "equipped": false,
+      "desc": "鞋尖藏有暗器的轻功靴，大幅提升身法。",
+      "durability": 83,
+      "buyPrice": 66,
+      "sellPrice": 33,
+      "slot": "equipment",
+      "stolen": false
+     },
+     {
+      "id": "pool_oc_adv_wei_ziling_oc5",
+      "name": "神秘玉佩",
+      "category": "misc",
+      "quality": "白",
+      "equipped": false,
+      "desc": "刻有锦官城某大家族徽记的温润玉佩。",
+      "buyPrice": 10,
+      "sellPrice": 5,
+      "slot": "bag",
+      "stolen": false
+     },
+     {
+      "name": "阿紫",
+      "type": "兽",
+      "desc": "一只通体紫毛的灵貂，动作奇快，能寻宝探毒。",
+      "slot": "mount",
+      "sellable": false,
+      "cherish": 100,
+      "id": "pool_oc_adv_wei_ziling_mount",
+      "stolen": false
+     }
+    ]
+   }
+  },
+  "日志": [
+   {
+    "i": 2150,
+    "turn": 504,
+    "t": "sys",
+    "text": "  卫紫绫收拾行囊，往「锦官城」去了。"
+   }
+  ]
+ },
+ "B02_同伴切磋刷掉落": {
+  "日志": [
+   {
+    "i": 2164,
+    "turn": 506,
+    "t": "sys",
+    "text": "  第1回合 参昴以「傲娇哈气」击向双子星铃，双子星铃无暇他顾。两招同门相撞。双子星铃以「蓄力」击向陈虎方，陈虎方以「双子星芒剑」相抗。陈虎方占了上风。双子星铃受创369。"
+   },
+   {
+    "i": 2172,
+    "turn": 506,
+    "t": "sys",
+    "text": "  第5回合 双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。参昴占了上风。双子星铃受创678。陈虎方这一击落了空（对方已全部倒下，这一击没有目标）。双子星铃倒下。"
+   },
+   {
+    "i": 2173,
+    "turn": 506,
+    "t": "desc",
+    "text": "  双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。参昴占了上风。双子星铃受创678。；陈虎方这一击落了空（对方已全部倒下，这一击没有目标）。（双子星铃吃亏）"
+   },
+   {
+    "i": 2174,
+    "turn": 506,
+    "t": "sys",
+    "text": "  结局 你技高一筹，双子星铃抱拳认输"
+   },
+   {
+    "i": 2175,
+    "turn": 506,
+    "t": "item",
+    "text": "  ✦ 与橙袍高手切磋获胜，长了见识，潜能 +110"
+   },
+   {
+    "i": 2176,
+    "turn": 506,
+    "t": "affection",
+    "text": "  💗 与双子星铃切磋一场，交情 +4"
+   },
+   {
+    "i": 2177,
+    "turn": 506,
+    "t": "affection",
+    "text": "  💗 与参昴并肩破敌，默契渐深，好感 +3"
+   },
+   {
+    "i": 2178,
+    "turn": 506,
+    "t": "item",
+    "text": "  💰 战利品 获得银两 175 两"
+   },
+   {
+    "i": 2179,
+    "turn": 506,
+    "t": "affection",
+    "text": "　◈ 陈虎方 切磋 双子星铃 · 战斗结算"
+   }
+  ]
+ },
+ "B03_器物随从被当人": {
+  "companionState.imported_双子星铃": {
+   "unlocked": true,
+   "active": false,
+   "data": {
+    "name": "双子星铃",
+    "id": "imported_双子星铃",
+    "levelCap": 4,
+    "special": {
+     "根骨": 6,
+     "悟性": 7,
+     "体魄": 6,
+     "魅力": 8,
+     "智谋": 8,
+     "身法": 8,
+     "气运": 6
+    },
+    "waigong": 77,
+    "neigong": 77,
+    "baseAtk": 181,
+    "beast": false,
+    "profile": {
+     "moveWeights": {
+      "攻击": 0.45,
+      "防御": 0.3,
+      "状态": 0.25
+     },
+     "riskAppetite": 0.5,
+     "avoidRepeat": 0.4
+    },
+    "moveset": [
+     {
+      "id": "move_po_kong_quan",
+      "name": "破空拳",
+      "energyCost": 4,
+      "baseDamageMultiplier": 1.3,
+      "type": "攻击",
+      "quality": "蓝"
+     },
+     {
+      "id": "move_ting_feng_shi",
+      "name": "听风势",
+      "energyCost": 6,
+      "baseDamageMultiplier": 0.3,
+      "onCounterSuccessDamageRatio": 0.7,
+      "onCounterFailEnergyPenalty": 3,
+      "type": "防御",
+      "quality": "紫"
+     },
+     {
+      "id": "move_xu_li",
+      "name": "蓄力",
+      "energyCost": 3,
+      "nextAttackBonus": 0.2,
+      "type": "状态",
+      "quality": "绿"
+     },
+     {
+      "id": "move_hui_qi",
+      "name": "回气",
+      "energyCost": 0,
+      "energyRestore": 4,
+      "type": "状态",
+      "quality": "白"
+     }
+    ],
+    "brief": "一对悬在身侧的蓝紫琉璃铃铛，随主人心情闪烁微光，哈气时铃声急促。",
+    "personality": "跟随主人多年的随从，护主心切",
+    "equipAtk": 0,
+    "equipDef": 0,
+    "combatStats": {
+     "hp": [
+      1084,
+      1084
+     ],
+     "energy": [
+      10,
+      10
+     ],
+     "statusSlots": {
+      "control": null,
+      "drain": null,
+      "mark": null
+     }
+    }
+   },
+   "imported": true,
+   "label": "双子星铃",
+   "beast": false,
+   "mute": false,
+   "voice": "human",
+   "cannotSpeak": false,
+   "servantOf": "imported_参昴"
+  },
+  "日志": [
+   {
+    "i": 2155,
+    "turn": 504,
+    "t": "desc",
+    "text": "  双子星铃 一对悬在身侧的蓝紫琉璃铃铛，随主人心情闪烁微光，哈气时铃声急促。"
+   },
+   {
+    "i": 2156,
+    "turn": 504,
+    "t": "stat",
+    "text": "  双子星铃 气血 ██████████ 1084/1084"
+   },
+   {
+    "i": 2157,
+    "turn": 504,
+    "t": "stat",
+    "text": "  双子星铃 品阶 橙袍"
+   },
+   {
+    "i": 2174,
+    "turn": 506,
+    "t": "sys",
+    "text": "  结局 你技高一筹，双子星铃抱拳认输"
+   }
+  ]
+ },
+ "B04_拜师一次传三门橙品招牌": {
+  "日志": [
+   {
+    "i": 2139,
+    "turn": 503,
+    "t": "cmd",
+    "text": "> 拜参昴为师，参昴将平生所学「双子星芒剑(硬攻)、星辉剑幕(防守反击)、傲娇哈气(致乱)」倾囊相授，我凝神习得"
+   },
+   {
+    "i": 2140,
+    "turn": 503,
+    "t": "desc",
+    "text": "  你正了正衣襟，自怀中取出沉甸甸的二百四十两束脩银奉上。"
+   },
+   {
+    "i": 2143,
+    "turn": 503,
+    "t": "desc",
+    "text": "  说罢，参昴抬指轻点半空，那一对双子星铃骤然嗡鸣流转。参昴足踏罡步，身形飘忽如掠影，指尖剑诀引动两道清冽寒芒纵横刺出，将双子星芒剑的锐利进境尽数展露。未等剑势用老，参昴翻腕牵引气机，星芒流散化作一圈密不透风的冷光重嶂，正是那借力打力的星辉剑幕。紧接着参昴身形倏地逼至近前，喉间发出一声微恼的哈气低叱，神魂激荡教人莫名心神一滞。三般路数演毕，精要尽数烙入你的识海。"
+   },
+   {
+    "i": 2144,
+    "turn": 503,
+    "t": "skill",
+    "text": "  习得武学 双子星芒剑（橙）"
+   },
+   {
+    "i": 2145,
+    "turn": 503,
+    "t": "skill",
+    "text": "  习得武学 星辉剑幕（橙）"
+   },
+   {
+    "i": 2146,
+    "turn": 503,
+    "t": "skill",
+    "text": "  习得武学 傲娇哈气（橙）"
+   },
+   {
+    "i": 2147,
+    "turn": 503,
+    "t": "stat",
+    "text": "  银两 375→135"
+   },
+   {
+    "i": 2151,
+    "turn": 504,
+    "t": "sys",
+    "text": "  运起「双子星芒剑」，上阵待用。"
+   },
+   {
+    "i": 2152,
+    "turn": 504,
+    "t": "sys",
+    "text": "  运起「星辉剑幕」，上阵待用。"
+   },
+   {
+    "i": 2153,
+    "turn": 504,
+    "t": "sys",
+    "text": "  运起「傲娇哈气」，上阵待用。"
+   }
+  ],
+  "技能记录": [
+   {
+    "id": "sig_imported_参昴_攻击",
+    "name": "双子星芒剑",
+    "type": "招式",
+    "moveType": "攻击",
+    "quality": "橙",
+    "fixed": true,
+    "upgradable": false,
+    "learned": true,
+    "source": "拜师",
+    "active": true,
+    "move": {
+     "type": "攻击",
+     "energyCost": 7,
+     "baseDamageMultiplier": 1.8,
+     "doubleVsStatus": true,
+     "ignoreDefense": true,
+     "afterStatusBonus": 0.4,
+     "detonateMark": {
+      "perStackRatio": 0.4
+     },
+     "quality": "橙",
+     "archetype": "硬攻",
+     "id": "sig_imported_参昴_攻击",
+     "name": "双子星芒剑",
+     "desc": "双剑交错挥斩出蓝紫星芒，连环刺击造成高额剑气伤害",
+     "signature": true,
+     "sourceSkill": "双子星芒剑"
+    }
+   },
+   {
+    "id": "sig_imported_参昴_防御",
+    "name": "星辉剑幕",
+    "type": "招式",
+    "moveType": "防御",
+    "quality": "橙",
+    "fixed": true,
+    "upgradable": false,
+    "learned": true,
+    "source": "拜师",
+    "active": true,
+    "move": {
+     "type": "防御",
+     "energyCost": 6,
+     "baseDamageMultiplier": 0.15,
+     "onCounterSuccessDamageRatio": 1,
+     "onCounterSuccessEnergyGain": 3,
+     "onCounterFailEnergyPenalty": 4,
+     "counterStacksGrowth": 0.2,
+     "quality": "橙",
+     "archetype": "防守反击",
+     "id": "sig_imported_参昴_防御",
+     "name": "星辉剑幕",
+     "desc": "挽剑成幕凝起星光护盾格挡重击，稳固守御",
+     "signature": true,
+     "sourceSkill": "星辉剑幕"
+    }
+   },
+   {
+    "id": "sig_imported_参昴_状态",
+    "name": "傲娇哈气",
+    "type": "招式",
+    "moveType": "状态",
+    "quality": "橙",
+    "fixed": true,
+    "upgradable": false,
+    "learned": true,
+    "source": "拜师",
+    "active": true,
+    "move": {
+     "type": "状态",
+     "energyCost": 7,
+     "confuseChance": 0.7,
+     "energyDiffDamage": true,
+     "freezeEnergyRecovery": true,
+     "applyMark": {
+      "name": "内伤",
+      "stacks": 1,
+      "max": 5
+     },
+     "quality": "橙",
+     "archetype": "致乱",
+     "id": "sig_imported_参昴_状态",
+     "name": "傲娇哈气",
+     "desc": "猛然炸毛哈气震慑对手，令其陷入恐惧与混乱",
+     "signature": true,
+     "sourceSkill": "傲娇哈气"
+    }
+   }
+  ]
+ },
+ "B05_状态对象JSON泄漏": {
+  "日志": [
+   {
+    "i": 843,
+    "turn": 236,
+    "t": "desc",
+    "text": "  陈虎方刀柄一沉，刀尖上扬，以守为攻，运起了猴子偷桃，指力阴损，麻穴恰好打在鱼丽旧伤之上，新痛旧伤并发，使其立时僵直，鱼丽闭上双目，气聚丹田，仿佛陷入了老僧入定，念头刚起，鱼丽原地盘膝而坐，双手结成法印，心中默运回气，那力道似被乾坤挪移，不知去向（鱼丽 −87，鱼丽 状态 麻穴（{\"control\":{\"name\":\"麻穴\",\"turnsElapsed\":1,\"damageCounter\":1},\"drain\":null,\"mark\":null}））"
+   }
+  ]
+ },
+ "B06_房间人物缺性别": {
+  "广汉在场人物字段": [
+   "adventurer",
+   "adventurerDay",
+   "archetype",
+   "archetypeLabel",
+   "baseAtk",
+   "brief",
+   "carriedItems",
+   "carry",
+   "combatStats",
+   "equipAtk",
+   "equipDef",
+   "faction",
+   "fullBio",
+   "gender",
+   "id",
+   "innerRoom",
+   "isPoolNpc",
+   "lastRoamTurn",
+   "levelCap",
+   "moveset",
+   "name",
+   "neigong",
+   "ocAdventurer",
+   "ocWanderer",
+   "passerArt",
+   "personality",
+   "rainbow",
+   "rainbowStyle",
+   "randomPasser",
+   "special",
+   "title",
+   "tradeStyle",
+   "waigong"
+  ],
+  "误称": [
+   {
+    "i": 2149,
+    "turn": 504,
+    "t": "desc",
+    "text": "  帘栊微动，子夜的湿冷潮气随之一灌。素商挟着一身夜雨寒意跨进门槛，腰间短刃悄无声息。他目光如冷电般扫过房内犹未散尽的剑意残韵与低沉兽息，只在柜台缺齿铁算盘处略一驻足，便自顾隐向屋角阴影，未置一词。"
+   }
+  ]
+ },
+ "B07_诗经名被当物件": {
+  "日志": [
+   {
+    "i": 910,
+    "turn": 249,
+    "t": "narrator",
+    "text": "  「梅朵来信」陈虎方：\n\n听说你近来在河滩上和一条鱼丽动起手，竟还落了下风？我阿爸底下那些蠢笨兵卒听了都当笑话传，我倒觉得稀奇，特地差人打听了，才知你这几日闭门苦修倒没落下。\n\n练武归练武，别把自己关成个闷葫芦。过阵子后山平台上的跑马会可就要开了，那是我管的地盘，少不得要热闹一场。你若把筋骨磨利索了，届时不妨上山来走两趟，叫人瞧瞧你是真有本事，还是只会跟水里的活物较劲！\n\n鱼定土司府 梅朵"
+   }
+  ]
+ },
+ "B08_背包裸字符串": {
+  "inv": [
+   {
+    "id": "starter_letter",
+    "name": "赌石邀帖",
+    "category": "accessory",
+    "quality": "白",
+    "equipped": true,
+    "desc": "天都镇玉器轩温掌柜托人捎出的邀帖。纸边磨得起了毛，落款是端端正正一个「温」字：「后院料场三日一开石，路远，来不来随意，来了有茶。」——你就是揣着这张帖子走进曲措乡的。可用于向不同据点的人说明来意。",
+    "durability": 25
+   },
+   "半袋青稞",
+   {
+    "id": "starter_dagger",
+    "name": "鱼定枪",
+    "category": "weapon",
+    "quality": "白",
+    "equipped": true,
+    "desc": "鱼定村寻常猎户自制的木杆铁枪头，枪杆是熊山常见的松木，做工粗糙。",
+    "atk": 6,
+    "durability": 20
+   }
+  ]
+ },
+ "B09_恢复提示插到日志最前": {
+  "日志": [
+   {
+    "i": 0,
+    "turn": 310,
+    "t": "sys",
+    "text": "── 已从上次自动存档恢复进度（2026/11/29 12:59:20） ──"
+   },
+   {
+    "i": 1,
+    "turn": 268,
+    "t": "sys",
+    "text": "── 已从上次自动存档恢复进度（2026/11/28 21:45:53） ──"
+   },
+   {
+    "i": 2,
+    "turn": 234,
+    "t": "sys",
+    "text": "── 已从上次自动存档恢复进度（2026/11/28 21:40:02） ──"
+   },
+   {
+    "i": 3,
+    "turn": 6,
+    "t": "sys",
+    "text": "MUD引擎 · 「雪域三宗与打箭炉」2026-11-28 12:43 · 曲措乡·鱼定村"
+   }
+  ]
+ },
+ "B10_战斗结算重复记录": {
+  "日志": [
+   {
+    "i": 2172,
+    "turn": 506,
+    "t": "sys",
+    "text": "  第5回合 双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。参昴占了上风。双子星铃受创678。陈虎方这一击落了空（对方已全部倒下，这一击没有目标）。双子星铃倒下。"
+   },
+   {
+    "i": 2173,
+    "turn": 506,
+    "t": "desc",
+    "text": "  双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。参昴占了上风。双子星铃受创678。；陈虎方这一击落了空（对方已全部倒下，这一击没有目标）。（双子星铃吃亏）"
+   }
+  ]
+ },
+ "B11_潜能不足刷屏": {
+  "日志": [
+   {
+    "i": 566,
+    "turn": 173,
+    "t": "err",
+    "text": "  潜能不足，运气尚需6点潜能（现有5）"
+   },
+   {
+    "i": 567,
+    "turn": 173,
+    "t": "err",
+    "text": "  潜能不足，运气尚需6点潜能（现有5）"
+   },
+   {
+    "i": 568,
+    "turn": 173,
+    "t": "err",
+    "text": "  潜能不足，运气尚需6点潜能（现有5）"
+   },
+   {
+    "i": 569,
+    "turn": 173,
+    "t": "err",
+    "text": "  潜能不足，运气尚需6点潜能（现有5）"
+   },
+   {
+    "i": 1696,
+    "turn": 416,
+    "t": "err",
+    "text": "  潜能不足，运气尚需9点潜能（现有7）"
+   },
+   {
+    "i": 1697,
+    "turn": 416,
+    "t": "err",
+    "text": "  潜能不足，运气尚需9点潜能（现有7）"
+   },
+   {
+    "i": 1698,
+    "turn": 416,
+    "t": "err",
+    "text": "  潜能不足，运气尚需9点潜能（现有7）"
+   },
+   {
+    "i": 1699,
+    "turn": 416,
+    "t": "err",
+    "text": "  潜能不足，拆招尚需9点潜能（现有7）"
+   },
+   {
+    "i": 1700,
+    "turn": 416,
+    "t": "err",
+    "text": "  潜能不足，拆招尚需9点潜能（现有7）"
+   }
+  ]
+ },
+ "B12_满血打坐仍写回气": {
+  "日志": [
+   {
+    "i": 2134,
+    "turn": 503,
+    "t": "cmd",
+    "text": "> 打坐运功"
+   },
+   {
+    "i": 2135,
+    "turn": 503,
+    "t": "desc",
+    "text": "  你盘膝调息，气血回转了些。"
+   },
+   {
+    "i": 2136,
+    "turn": 503,
+    "t": "stat",
+    "text": "  气血 491→491"
+   }
+  ]
+ },
+ "B14_路遇选项编号与作废": {
+  "天都镇·P10": [
+   {
+    "i": 1564,
+    "turn": 395,
+    "t": "cmd",
+    "text": "> 南"
+   },
+   {
+    "i": 1565,
+    "turn": 395,
+    "t": "desc",
+    "text": "  你按着隐隐作痛的肋下创口，引着东方未明自关口向南迈下石阶，一路行至鹰曲下游的天都镇口。只见草甸边缘市镇依水而建，天都行脚楼挑着布幡，孟记铁铺的铁砧声混着香行的杂香与牲畜臊气，市声嘈杂。路旁幌子下，算命先生郭文远枯坐摊前，忽地抬起翻白的眼珠，一把搭住你的袖口。"
+   },
+   {
+    "i": 1566,
+    "turn": 395,
+    "t": "desc",
+    "text": "  郭文远低哑着嗓子道：「客官印堂发亮，三日之内必遇贵人。」他掌心朝上索要卦金，五指却在袍袖掩映下隐蔽地掐着反常的切口切指。"
+   },
+   {
+    "i": 1567,
+    "turn": 395,
+    "t": "desc",
+    "text": "  东方未明停在身侧默不作声。你此刻可行之事："
+   },
+   {
+    "i": 1568,
+    "turn": 395,
+    "t": "desc",
+    "text": "  一、下场一试，摸出碎银递入他掌心问个究竟。"
+   },
+   {
+    "i": 1569,
+    "turn": 395,
+    "t": "desc",
+    "text": "  二、旁观看破，盯准其手势当面点破暗号门道。"
+   },
+   {
+    "i": 1570,
+    "turn": 395,
+    "t": "desc",
+    "text": "  三、不凑热闹，拂袖避开径直入镇料理创口。"
+   },
+   {
+    "i": 1574,
+    "turn": 396,
+    "t": "sys",
+    "text": "  ⇢ 起身前往「打箭炉」，需行 1 程（每程一个时辰）……"
+   },
+   {
+    "i": 1575,
+    "turn": 396,
+    "t": "cmd",
+    "text": "> 北"
+   }
+  ],
+  "雅江·I13": [
+   {
+    "i": 1595,
+    "turn": 397,
+    "t": "cmd",
+    "text": "> 东"
+   },
+   {
+    "i": 1597,
+    "turn": 397,
+    "t": "desc",
+    "text": "  青衣江与岷江在此交汇，满城青竹遮映着连绵青瓦，脚下石板路终年被水汽浸得湿漉漉的。城东门口挑着青衣楼与雅纸铺的招牌，往来贩茶的脚夫正卸下竹篓歇脚。官道旁一座废弃的拜火炉余烬未熄，炉渣堆里斜插着一把烧变形的粗粝铜刀，刀身如火苗般扭曲，散着滚烫热意却不燎衣物。"
+   },
+   {
+    "i": 1598,
+    "turn": 397,
+    "t": "desc",
+    "text": "  东方未明驻足看着那堆炉渣，低声道：「这柄弯刀火性内敛，倒像是个有来历的物件。」"
+   },
+   {
+    "i": 1599,
+    "turn": 397,
+    "t": "desc",
+    "text": "  你此刻可行之事："
+   },
+   {
+    "i": 1600,
+    "turn": 397,
+    "t": "desc",
+    "text": "  一、试一试兵刃，探手握住刀柄拔出细看。"
+   },
+   {
+    "i": 1601,
+    "turn": 397,
+    "t": "desc",
+    "text": "  二、出价相购，向炉旁歇脚的脚夫打听刀主。"
+   },
+   {
+    "i": 1602,
+    "turn": 397,
+    "t": "desc",
+    "text": "  三、不问来历，收回目光径直穿城赶路。"
+   },
+   {
+    "i": 1606,
+    "turn": 398,
+    "t": "cmd",
+    "text": "> 东"
+   }
+  ]
+ },
+ "B15_非队员随行与驻足锁": {
+  "日志": [
+   {
+    "i": 1473,
+    "turn": 365,
+    "t": "sys",
+    "text": "  东方未明收拾行囊，往「打箭炉」去了。"
+   },
+   {
+    "i": 1556,
+    "turn": 394,
+    "t": "cmd",
+    "text": "> 东"
+   },
+   {
+    "i": 1557,
+    "turn": 394,
+    "t": "desc",
+    "text": "  你按着隐隐作痛的肋下创口，别过三曲汇流的界石，引着东方未明迈步朝东行去。二人穿过湿润的山雾，眼前峡谷骤然开阔，水声如滚雷般轰鸣。"
+   },
+   {
+    "i": 1559,
+    "turn": 394,
+    "t": "desc",
+    "text": "  东方未明负着那杆长矛立定在关口石牌坊下，抬眼望着城中连绵的铁匠铺烟柱，目光在翻腾的白水与巍峨的跑马山色间流转。"
+   },
+   {
+    "i": 1563,
+    "turn": 395,
+    "t": "sys",
+    "text": "  东方未明收拾行囊，往「蜀南唐堡」去了。"
+   },
+   {
+    "i": 1564,
+    "turn": 395,
+    "t": "cmd",
+    "text": "> 南"
+   },
+   {
+    "i": 1565,
+    "turn": 395,
+    "t": "desc",
+    "text": "  你按着隐隐作痛的肋下创口，引着东方未明自关口向南迈下石阶，一路行至鹰曲下游的天都镇口。只见草甸边缘市镇依水而建，天都行脚楼挑着布幡，孟记铁铺的铁砧声混着香行的杂香与牲畜臊气，市声嘈杂。路旁幌子下，算命先生郭文远枯坐摊前，忽地抬起翻白的眼珠，一把搭住你的袖口。"
+   },
+   {
+    "i": 1596,
+    "turn": 397,
+    "t": "desc",
+    "text": "  你按着隐隐作痛的肋下，引着东方未明穿出炉城东关，一路向东行入雅江地界。"
+   },
+   {
+    "i": 1608,
+    "turn": 398,
+    "t": "desc",
+    "text": "  东方未明驻足仰望高耸的城垛，抬手整了整背后的行囊，转头看向你道：「这锦官城果真是通衢重镇，气势非比寻常。」"
+   }
+  ],
+  "游走册.东方未明(存档末)": {
+   "at": "琼隆古墟",
+   "inner": "天铁矿炉坊",
+   "since": 421
+  },
+  "驻足锁": {
+   "参昴": 513,
+   "南宫煌": 513
+  },
+  "companionState键": [
+   "snowLeopard",
+   "pearl",
+   "imported_参昴",
+   "imported_双子星铃"
+  ]
+ }
+}

@@ -4,6 +4,19 @@
   font-display: swap;
 }
 
+/* ── 断点表（唯一来源，路线图 U5）────────────────────────────────
+   CSS 的 @media 不能读变量，下面的 --bp-* 只作登记；mobile.css 里每个 @media 用到的
+   宽高都必须出现在这张表里，JS 的设备判断（utils/viewport.js）取 --bp-phone-max。
+   viewport.test.js 核对这三件事。
+
+   --bp-phone-max    767px  手机：@media (max-width: 767px)；JS 的 isMobile 同此
+   --bp-tablet-min   768px  非手机：@media (min-width: 768px)
+   --bp-compact-max  768px  紧凑布局：@media (max-width: 768px)，常与 (max-height: 700px) 连用
+   --bp-short-max    700px  矮屏：@media (max-height: 700px)
+   --bp-landscape-max 500px 横屏手机：@media (orientation: landscape) and (max-height: 500px)
+
+   已知不一致（保持现状）：--bp-compact-max 是 768px，宽度恰好 768px 时紧凑布局的规则生效，
+   而 isMobile 为否。改动会改变该宽度下的显示，记作遗留项。 */
 :root {
   color-scheme: dark;
   /* GameLayout 按字号设置内联覆盖，CSS 里用来抵消 zoom。 */
@@ -11,19 +24,37 @@
   --mobile-viewport-height: 100dvh;
   --mobile-viewport-offset: 0px;
   --mobile-keyboard-height: 0px;
-  --bg: #0a0a09;
-  --bg-panel: #111110;
-  --border: #4a453c;
-  --text: #e8e4d6;
-  --text-dim: #8f8a7c;
+  /* 夜色精修色板（设计稿 §二）：夜 #0c0b09 / 栏 #13120f / 实线 #3a362e / 正文 #ece6d6 / 标签 #8c8573；
+     朱红只给主行动、当前所在、未读；青绿=增益与任务，金=人名银两贵重物，石青=说明。 */
+  --bg: #0c0b09;
+  --bg-panel: #13120f;
+  --bg-topbar: #0f0e0b;
+  --bg-item: #1b1915;
+  --bg-raise: #24211b;
+  --hairline: #25231f;
+  --card-border: #2c2924;
+  --border: #3a362e;
+  --text: #ece6d6;
+  --text-sub: #b9b19e;
+  --text-dim: #8c8573;
+  --note: #b9a68a;
   --accent: #c8323a;
   --accent-dim: #8a4a48;
+  --danger-text: #e5675c;
+  --lotus: #c99bb2;
+  --btn-primary-text: #f6efe2;
   --start-menu-card-bg: rgba(10, 8, 5, 0.25);
-  --good: #5a8a5a;
-  --warn: #d4a853;
-  --info: #8ac8b8;
-  --muted: #8a8270;
-  --font-body: "Songti SC", "STSong", "SimSun", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --good: #8fb57a;
+  --warn: #cfa95a;
+  --info: #7fa3b0;
+  --muted: #8c8573;
+  --quality-white: #d8d2c4;
+  --quality-green: #8fb57a;
+  --quality-blue: #7fa7c9;
+  --quality-purple: #a98bd0;
+  --quality-orange: #d9925a;
+  --quality-red: #e0605a;
+  --font-body: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", "NSimSun", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   /* 字号阶梯（唯一来源）：UI 里任何 font-size 都只能取这几档，不再写裸 px。
      档位与原来的高频字面量对齐，所以替换后观感基本不变；9~10px 归到 2xs。 */
   --fs-2xs: 10px;   /* 角标、状态、表格小字（原 8.5/9/9.5/10） */
@@ -47,6 +78,20 @@
   --ctl-h: 22px;
   --ctl-pad-x: 9px;
   --radius-none: 0;
+  /* 浮层层级表（唯一来源）：ModalShell 的 layer 只能取这几档。档位按现存浮层的
+     z-index 分簇定值，保住原有先后：回合状态条与提示 < 界面内覆盖层 < 大地图 < 建筑面板
+     < 设置/交易/赌石 < 人物页/见闻录/图鉴等全屏界面 < 二级弹窗与菜单 < 教程/版本历史
+     < 错误兜底。 */
+  --z-hud: 50;
+  --z-float: 60;
+  --z-float-high: 70;
+  --z-map: 100;
+  --z-building: 120;
+  --z-screen: 200;
+  --z-screen-high: 300;
+  --z-dialog: 400;
+  --z-top: 500;
+  --z-fatal: 9999;
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -191,28 +236,31 @@
   --gamble-top: #14120e;
   --gamble-za: #b07a4a;
 
-  /* 小地图定色（原字面量，不随日间模式变）：--map-locked 兼作标题框描边。 */
+  /* 大地图定色：卷轴贴图撤掉后底色是夜色，节点改为件色平块、宣纸白字、细线连线（夜色精修）。
+     --map-locked 兼作标题框描边。 */
   --map-locked: #8a6a3a;
-  --map-node-bg: #f2efe4;
-  --map-node-edge: #26221c;
-  --map-node-text: #201d18;
-  --map-path: #7a6448;
-  --map-title-text: #4a3520;
-  --map-unknown: #7a7a68;
+  --map-node-bg: #1b1915;
+  --map-node-edge: #3a362e;
+  --map-node-text: #ece6d6;
+  --map-path: #4a453b;
+  --map-title-text: #b9b19e;
+  --map-unknown: #8c8573;
+  /* 撕纸条底上的深色字（入册放置屏的 AI 荐位说明），原先借用 --map-title-text，地图改夜色后单列。 */
+  --note-paper-text: #4a3520;
 
   /* 墨拓定色（不随 data-theme="day" 切换）：原硬编码字面量本身就是定色——
      它们与随主题切换的 --text/--bg 等值相同但语义不同，日间模式下不能跟着变。 */
-  --ink-text: #e8e4d6;
-  --ink-text-dim: #8f8a7c;
-  --ink-muted: #8a8270;
-  --ink-warn: #d4a853;
-  --ink-info: #8ac8b8;
+  --ink-text: #ece6d6;
+  --ink-text-dim: #8c8573;
+  --ink-muted: #8c8573;
+  --ink-warn: #cfa95a;
+  --ink-info: #7fa3b0;
   --ink-accent: #c8323a;
   --ink-accent-dim: #8a4a48;
-  --ink-border: #4a453c;
-  --ink-good: #5a8a5a;
-  --ink-bg: #0a0a09;
-  --ink-bg-panel: #111110;
+  --ink-border: #3a362e;
+  --ink-good: #8fb57a;
+  --ink-bg: #0c0b09;
+  --ink-bg-panel: #13120f;
 
   /* 酒馆模拟定色（原字面量，不随日间模式变）。 */
   --tavern-disabled-bg: #1a1a1a;
@@ -253,6 +301,9 @@
 
   /* 设置面板定色（原字面量，不随日间模式变） */
   --ink-overlay: rgba(4,4,10,0.92);
+  --ink-overlay-soft: rgba(4,4,10,0.75);
+  --gamble-veil: rgba(5,4,2,.55);
+  --gamble-veil-deep: rgba(5,4,2,.72);
   --ink-divider: #1a1d2e;
   --ink-divider-blue: #1a2d3a;
   --ink-error-bg: #1a0e0e;
@@ -369,12 +420,12 @@
   --ink-wood-shade: #20170f;
   --ink-wood-warm: #5a3d1a;
 
-  /* 建筑屏共用外壳和按钮定色（原字面量，不随日间模式变）：--building-panel-bg 是区域主题缺 panelBg 时的底色。 */
+  /* 建筑屏共用外壳和按钮定色（原字面量，不随日间模式变）：--building-panel-bg 跟随夜色精修夜底。 */
   --building-disabled-bg: #1a1a1a;
   --building-disabled-edge: #2a2a2a;
   --building-disabled-text: #4a4a4a;
-  --building-desc: #4a4a4a;
-  --building-panel-bg: #14161f;
+  --building-desc: #6d6759;
+  --building-panel-bg: #0c0b09;
 
   /* 起居注定色（原字面量，不随日间模式变）：accent/panel 是区域主题缺值时的缺省色，routine 是只记数的日常举动。 */
   --qijuzhu-accent: #c4a86a;
@@ -438,22 +489,77 @@
   --loot-steal-banner-text: #06231c;
   --dur-fast: 120ms;
   --dur: 180ms;
+  /* 动效令牌（ui/motion.css）：时长四档、缓动两条，全站动效只取这几个。 */
+  --motion-1: 160ms;
+  --motion-2: 280ms;
+  --motion-3: 560ms;
+  --motion-4: 900ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ink: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 九宫格卷动的位移（由 .ngm[data-from] 按方向覆盖） */
+  --ngm-x: 0px;
+  --ngm-y: 0px;
   --dx: 0px;
   --dy: 0px;
-  --plate: #111110;
+  --plate: #13120f;
   --qc: #c8323a;
   --qc-glow: rgba(200, 50, 58, 0.32);
-  --qc-hi: #e8e4d6;
+  --qc-hi: #ece6d6;
   --slash-rot: rotate(0deg);
 
   /* 导卡/审改流程：选中态浅绿高亮（收录 #bce8ac #cdeebf #b4ecdc #c8dfc0 一族） */
   --ci-pick: #bce8ac;
-  /* 提示词注入块小标签 + 日志夜色调色板（随昼夜切换各收各色） */
+  /* 提示词注入块小标签 */
   --inject-worldbook: #c07a9a;
-  --log-stat: #8ab4d4;
-  --log-choice: #6aaa8a;
-  --log-affection: #f0a0c0;
-  --log-dialogue: #e8a0d8;
+
+  /* ── 中栏（江湖）颜色 · 字体 · 字号 · 排版集中配置 ──
+     修改中栏字体、字号、行距、缩进、箱内外层级与日志语义色统一改此处；
+     日间覆盖在 :root[data-theme="day"]，固定暗夜镜像在 [data-theme="night"]。 */
+  --font-center: var(--font-body);
+  --fs-center-body: var(--fs-lg);
+  --fs-center-card: var(--fs-base);
+  --fs-center-cmd: var(--fs-md);
+  --fs-center-meta: var(--fs-xs);
+  --fs-center-badge: var(--fs-2xs);
+  --lh-center-body: var(--lh-narrative);
+  --lh-center-card: var(--lh-snug);
+  --center-prose-indent: 2em;
+  /* 版心：正文组与独立行共用同一宽度（约 44 个正文字），左边界因此对齐。 */
+  --center-measure: calc(var(--fs-center-body) * 44);
+  /* 夜色精修：正文不套框，回合之间只靠分隔行；每种颜色只负责一件事——
+     系统行与行动行退到标签/次要色，人名金、旁白藕荷、任务青绿、扣减朱红字。 */
+  --center-group-bg: transparent;
+  --center-group-border: transparent;
+  --center-group-divider: #25231f;
+  --center-outside-text: var(--text-dim);
+  --center-outside-room: var(--log-room);
+  --center-letter-bg: rgba(201, 155, 178, 0.05);
+  --center-letter-border: #3a362e;
+  --center-letter-accent: #c99bb2;
+  --center-letter-body: var(--ink-text);
+  --log-sys: #8c8573;
+  --log-cmd: #b9b19e;
+  --log-desc: var(--ink-text);
+  --log-room: #b9b19e;
+  --log-item: #cfa95a;
+  --log-stat: #b9a68a;
+  --log-skill: #b9a68a;
+  --log-err: #e5675c;
+  --log-choice: #8fb57a;
+  --log-narrator: #c99bb2;
+  --log-crash: #e5675c;
+  --log-confess: #c99bb2;
+  --log-affection: #b9a68a;
+  --log-quest: #8fb57a;
+  --log-dialogue: #ece6d6;
+  /* NPC 名与好感/私聊的语义色（原 theme.js 的 ink("green") / ink("pink")），随日夜切换。 */
+  --npc-name: #cfa95a;
+  --npc-affection: #c99bb2;
+  --bp-phone-max: 767px;
+  --bp-tablet-min: 768px;
+  --bp-compact-max: 768px;
+  --bp-short-max: 700px;
+  --bp-landscape-max: 500px;
 }
 
 :root[data-font="pixel"] {
@@ -464,29 +570,128 @@
   color-scheme: light;
   --bg: #eae7dd;
   --bg-panel: #f4f2e9;
+  --bg-topbar: #ece8de;
+  --bg-item: #f0ece2;
+  --bg-raise: #e5e0d4;
+  --hairline: rgba(42, 38, 32, 0.16);
+  --card-border: rgba(42, 38, 32, 0.22);
   --border: #2a2620;
   --text: #201d18;
+  --text-sub: #4e483c;
   --text-dim: #6d6759;
+  --note: #6a5a44;
   --accent: #a8202a;
   --accent-dim: #8a4a42;
+  --danger-text: #a8202a;
+  --lotus: #8a2a6a;
+  --btn-primary-text: #f6efe2;
   --good: #2e5a2e;
   --warn: #7a5c14;
   --info: #1e4a6a;
   --muted: #5a5448;
+  --quality-white: #3d3626;
+  --quality-green: #2e5a2e;
+  --quality-blue: #1e4a6a;
+  --quality-purple: #5a3a7a;
+  --quality-orange: #8a4a12;
+  --quality-red: #a8202a;
   --plate: #f4f2e9;
   --qc-hi: #201d18;
-  /* 日志白昼调色板 */
+  /* 中栏与日志白昼调色板（与 :root / [data-theme="night"] 变量序列保持一致） */
+  /* 日间与暗夜同一套规矩（夜色精修）：正文不套框，系统行退到标签色，行动与地名用次要色，
+     对话回到正文色，数值类统一成批语色，任务青绿；只是换成宣纸底上的深墨色。 */
+  --center-group-bg: transparent;
+  --center-group-border: transparent;
+  --center-group-divider: rgba(42, 38, 32, 0.14);
+  --center-outside-text: var(--text-dim);
+  --center-outside-room: var(--log-room);
+  --center-letter-bg: rgba(122, 58, 98, 0.04);
+  --center-letter-border: rgba(42, 38, 32, 0.22);
+  --center-letter-accent: var(--log-narrator);
+  --center-letter-body: var(--text);
+  --log-sys: #6d6759;
+  --log-cmd: #4e483c;
   --log-desc: #3d3626;
-  --log-room: #1e5a6a;
+  --log-room: #4e483c;
   --log-item: #7a5410;
-  --log-skill: #5a3a7a;
-  --log-choice: #2e6a4a;
-  --log-narrator: #8a2a6a;
-  --log-affection: #a0305a;
-  --log-confess: #8a5a0a;
-  --log-quest: #8a5a0a;
-  --log-dialogue: #8a1e6a;
+  --log-stat: #6a5a44;
+  --log-skill: #6a5a44;
+  --log-err: var(--accent);
+  --log-choice: #2e5a2e;
+  --log-narrator: #7a3a62;
+  --log-crash: var(--accent);
+  --log-confess: #7a3a62;
+  --log-affection: #6a5a44;
+  --log-quest: #2e5a2e;
+  --log-dialogue: #201d18;
+  --npc-name: #8a4a2a;
+  --npc-affection: #a8524a;
+  /* 建筑面板底色日间跟随宣纸底：原先固定夜底，日间下标题与正文（深墨字）落在夜底上看不见。 */
+  --building-panel-bg: var(--bg-panel);
 }
+/* 固定暗夜的子树（开始页、开场、创角、酒馆经营、开始页的卡牌导入）：根节点写
+   data-theme="night"，这里把日间块覆盖过的变量按 :root 的暗夜值重新声明一遍，
+   全局切到日间时子树仍是暗夜。变量清单与取值由 themeTokens.test.js 锁住。 */
+[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0c0b09;
+  --bg-panel: #13120f;
+  --bg-topbar: #0f0e0b;
+  --bg-item: #1b1915;
+  --bg-raise: #24211b;
+  --hairline: #25231f;
+  --card-border: #2c2924;
+  --border: #3a362e;
+  --text: #ece6d6;
+  --text-sub: #b9b19e;
+  --text-dim: #8c8573;
+  --note: #b9a68a;
+  --accent: #c8323a;
+  --accent-dim: #8a4a48;
+  --danger-text: #e5675c;
+  --lotus: #c99bb2;
+  --btn-primary-text: #f6efe2;
+  --good: #8fb57a;
+  --warn: #cfa95a;
+  --info: #7fa3b0;
+  --muted: #8c8573;
+  --quality-white: #d8d2c4;
+  --quality-green: #8fb57a;
+  --quality-blue: #7fa7c9;
+  --quality-purple: #a98bd0;
+  --quality-orange: #d9925a;
+  --quality-red: #e0605a;
+  --plate: #13120f;
+  --qc-hi: #ece6d6;
+  --center-group-bg: transparent;
+  --center-group-border: transparent;
+  --center-group-divider: #25231f;
+  --center-outside-text: var(--text-dim);
+  --center-outside-room: var(--log-room);
+  --center-letter-bg: rgba(201, 155, 178, 0.05);
+  --center-letter-border: #3a362e;
+  --center-letter-accent: #c99bb2;
+  --center-letter-body: var(--ink-text);
+  --log-sys: #8c8573;
+  --log-cmd: #b9b19e;
+  --log-desc: var(--ink-text);
+  --log-room: #b9b19e;
+  --log-item: #cfa95a;
+  --log-stat: #b9a68a;
+  --log-skill: #b9a68a;
+  --log-err: #e5675c;
+  --log-choice: #8fb57a;
+  --log-narrator: #c99bb2;
+  --log-crash: #e5675c;
+  --log-confess: #c99bb2;
+  --log-affection: #b9a68a;
+  --log-quest: #8fb57a;
+  --log-dialogue: #ece6d6;
+  --npc-name: #cfa95a;
+  --npc-affection: #c99bb2;
+  --building-panel-bg: #0c0b09;
+}
+
 
 html,
 body {
@@ -500,53 +705,86 @@ body {
   font-family: var(--font-body);
 }
 
-div[style*="position: fixed"][style*="z-index"] {
+div[style*="position: fixed"][style*="z-index"],
+.ui-modal-root,
+.turn-status-float,
+.debug-panel-dock,
+.gamble-stage,
+.gamble-minimized-chip,
+.tutorial-overlay {
   animation: ink-overlay-in var(--dur) ease-out both;
   transform-origin: center;
 }
 
 .log-entry:not(.log-streaming):not(.log-entry-streamed) {
-  animation: ink-log-in var(--dur) ease-out both;
+  animation: ink-log-in var(--dur) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.log-entry-streamed {
+  transition: border-color 220ms ease, padding-left 220ms ease;
 }
 
 .log-streaming {
-  min-height: 5.7em;
+  border-left: 2px solid var(--accent-dim);
+  padding-left: 10px;
+  transition: border-color 180ms ease;
+}
+
+.log-stream-caret {
+  display: inline-block;
+  width: 0.48em;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.14em;
+  background: var(--accent);
+  animation: ink-caret-blink 0.9s steps(2, start) infinite;
+}
+
+.effect-receipt-card {
+  animation: ink-card-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .narrative-skeleton {
   display: grid;
   align-content: start;
-  gap: 1.05em;
-  min-height: 5.7em;
-  padding: 0.3em 0;
+  gap: 0.72em;
+  padding: 0.35em 0;
 }
 
-.narrative-skeleton span {
+.narrative-skeleton-tag {
+  color: var(--pink);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+
+.narrative-skeleton-bar {
   display: block;
-  height: 0.34em;
-  background: var(--text-dim);
-  opacity: 0.24;
-  animation: ink-skeleton-pulse 1.2s ease-in-out infinite alternate;
+  height: 0.38em;
+  background: linear-gradient(90deg, var(--border) 0%, var(--accent-dim) 45%, var(--border) 90%);
+  background-size: 220% 100%;
+  opacity: 0.38;
+  animation: ink-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
-.narrative-skeleton span:nth-child(1) {
-  width: 92%;
+.narrative-skeleton-bar:nth-of-type(1) {
+  width: 88%;
 }
 
-.narrative-skeleton span:nth-child(2) {
-  width: 76%;
-  animation-delay: 120ms;
+.narrative-skeleton-bar:nth-of-type(2) {
+  width: 72%;
+  animation-delay: 140ms;
 }
 
-.narrative-skeleton span:nth-child(3) {
-  width: 54%;
-  animation-delay: 240ms;
+.narrative-skeleton-bar:nth-of-type(3) {
+  width: 48%;
+  animation-delay: 280ms;
 }
 
 .ink-spinner-screen {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-fatal);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -577,8 +815,47 @@ div[style*="position: fixed"][style*="z-index"] {
 }
 
 @keyframes ink-log-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ink-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ink-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ink-caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+@keyframes ink-skeleton-shimmer {
+  0% { background-position: 120% 0; opacity: 0.24; }
+  50% { opacity: 0.48; }
+  100% { background-position: -120% 0; opacity: 0.24; }
 }
 
 @keyframes ink-skeleton-pulse {
@@ -632,4 +909,167 @@ div[style*="position: fixed"][style*="z-index"] {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ── ModalShell 外壳（src/ui/primitives/ModalShell.jsx）──────────────────
+   桌面端居中浮出；手机端由 mobile.css 的 .mobile-overlay-* 规则接管成全屏。 */
+.ui-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: var(--ink-overlay);
+}
+
+.ui-modal-root[data-layer="hud"] { z-index: var(--z-hud); }
+.ui-modal-root[data-layer="float"] { z-index: var(--z-float); }
+.ui-modal-root[data-layer="float-high"] { z-index: var(--z-float-high); }
+.ui-modal-root[data-layer="map"] { z-index: var(--z-map); }
+.ui-modal-root[data-layer="building"] { z-index: var(--z-building); }
+.ui-modal-root[data-layer="screen"] { z-index: var(--z-screen); }
+.ui-modal-root[data-layer="screen-high"] { z-index: var(--z-screen-high); }
+.ui-modal-root[data-layer="dialog"] { z-index: var(--z-dialog); }
+.ui-modal-root[data-layer="top"] { z-index: var(--z-top); }
+
+.ui-modal-root[data-backdrop="soft"] { background: var(--ink-overlay-soft); }
+
+.ui-modal-panel {
+  position: relative;
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-none);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-family: inherit;
+  outline: none;
+}
+
+.ui-modal-panel[data-chrome="none"] {
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.ui-modal-panel.version-history-panel {
+  font-size: var(--fs-sm);
+}
+
+.ui-modal-panel.settings-panel,
+.ui-modal-panel.music-panel,
+.ui-modal-panel.portrait-manager-panel,
+.ui-modal-panel.mobile-character-panel,
+.ui-modal-panel.character-detail-panel,
+.ui-modal-panel.body-profile-panel {
+  font-size: var(--fs-md);
+}
+
+/* 建筑面板（screens/buildings/common.jsx 的 Overlay）：标题栏自带内边距，面板不再加。 */
+.ui-modal-panel.building-panel {
+  padding: 0;
+  background: var(--building-panel-bg);
+}
+
+/* 家园面板用墨拓定色，不随日夜切换。 */
+.ui-modal-panel.homestead-panel {
+  border-color: var(--ink-border);
+  background: var(--ink-bg-panel);
+  color: var(--ink-text);
+  font-size: var(--fs-md);
+}
+
+/* 赌石舞台里的两层弹窗：暖色遮罩，放大卡片那层再加模糊。 */
+.ui-modal-root.gamble-veil { background: var(--gamble-veil); }
+.ui-modal-root.gamble-veil-deep {
+  background: var(--gamble-veil-deep);
+  backdrop-filter: blur(3px);
+}
+
+.ui-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  background: var(--bg-panel);
+}
+
+.ui-modal-title {
+  min-width: 0;
+  color: var(--accent);
+  font-size: var(--fs-base);
+}
+
+.ui-modal-close {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.ui-modal-close:hover,
+.ui-modal-close:focus-visible {
+  color: var(--accent);
+}
+
+/* ── 非模态浮层：定位与层级写在类里，组件只留随内容变化的位置值 ──────── */
+.blocked-direction-toast {
+  position: fixed;
+  left: 50%;
+  z-index: var(--z-hud);
+}
+
+.turn-status-float {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: var(--z-hud);
+}
+
+.debug-panel-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-screen-high);
+}
+
+.gamble-stage {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-screen);
+}
+
+.gamble-minimized-chip {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--z-screen);
+}
+
+/* 开场与创角是整屏页面，不是弹窗：原先就没有 z-index，这里也不给。 */
+.opening-sequence-root,
+.character-create-root {
+  position: fixed;
+  inset: 0;
+}
+
+/* 新手教程：点任意处收起的整屏导览，不是带面板的弹窗。 */
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-top);
 }

@@ -33,34 +33,52 @@ export const LETTER_TUNE = {
   maxInbox: 60,
 };
 
+import { getNpcRecentEvents } from "../../domain/rules/livingWorld/projectWorld.js";
+import { inferQuirks, purseTierOf } from "../../domain/rules/livingWorld/npcGoals.js";
+import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
+import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
+export { findNpcObject };
+
 const 世界信箱 = (previous) => previous?.世界 || {};
 
-// 名字 → 数据条目：在场名单 → 常驻人物表 → 地宫冒险者池；查不到给 {name} 裸壳。
-export function findNpcObject(state, npcName, importedRegistry = null) {
-  const imported = importedRegistry?.getImportedNpc?.(npcName) || null;
-  return (state.room?.npcs || []).find((npc) => npc.name === npcName)
-    || Object.values(RESIDENT_NPCS).flat().find((npc) => npc.name === npcName)
-    || ADVENTURER_BY_NAME[npcName]
-    || ADVENTURER_IP_BY_NAME[npcName]
-    || NPC_POOL.find((npc) => npc.name === npcName) // 游走池兜底：行脚僧等不在驻场表的 NPC 也有品阶/性情，否则裸壳 levelCap 缺失永远压不出斥责信
-    || imported // 导入角色兜底（复审）：高品阶导入 NPC 不在上述任何表，裸壳会丢斥责信
-    || { name: npcName };
-}
-
-// 送信人名单：已认识人物，滤掉兽类（不会写信）；好感越高权重越大。
+// 送信人名单：已认识人物，滤掉兽类（不会写信）与随机合成龙套（randomPasser 日抛角色——
+// 玩家一离开他们就蒸发，来信查无此人，按设计不写信）；名册 OC 冒险者游走时虽带日抛标记，
+// 但身份是永久的（ocAdventurer），照常能写；不在场的合成龙套只剩 {name} 裸壳，一并滤掉。
+// 好感越高权重越大。
 export function pickLetterSender(state, rng = Math.random) {
   const known = state.varTree?.世界?.已认识人物 || [];
   const inbox = state.varTree?.世界?.来信箱 || [];
   const candidates = known
-    .map((name) => ({ name, npc: findNpcObject(state, name), aff: Number(state.varTree?.角色?.[name]?.好感度) || 0 }))
+    .map((name) => ({ name, npc: findNpcObject(state, name, importedRegistry), aff: Number(state.varTree?.角色?.[name]?.好感度) || 0 }))
     .filter(({ name, npc }) => !npc.beast
+      && (npc.randomPasser == null || npc.ocAdventurer)
+      && Object.keys(npc).length > 1
       && !inbox.some((letter) => letter.npcName === name && state.time - letter.turn < LETTER_TUNE.senderCooldown));
   if (!candidates.length) return null;
-  const weighted = candidates.map((c) => ({ ...c, w: 1 + c.aff / 25 }));
+  // WO-25J：最近 3 天（72 格）卷入 事件录 的熟人写信权重翻倍——来信由头锚真事；
+  // 银囊窘迫是借钱飞鸽的引子，一并记进 hint 供生成与兜底消费。
+  const enriched = candidates.map((c) => {
+    const recentEvents = getNpcRecentEvents(state, c.name, 3)
+      .filter((ev) => Number.isFinite(ev?.turn) && state.time - ev.turn <= 72 && typeof ev.text === "string" && ev.text);
+    // 与 resolveLifeSlice 同口径：癖好（手痒赌徒波动最大）必须参与分档，
+    // 否则同一个人的银囊在来信与生活切片里两个说法（Review 实证）。
+    const poorPurse = purseTierOf(state.varTree, c.name, state.time, inferQuirks(c.npc || {})) === 0;
+    return { ...c, recentEvents, poorPurse };
+  });
+  const weighted = enriched.map((c) => ({ ...c, w: (1 + c.aff / 25) * (c.recentEvents.length ? 2 : 1) * (c.poorPurse ? 1.5 : 1) }));
   const total = weighted.reduce((sum, c) => sum + c.w, 0);
   let roll = rng() * total;
-  for (const c of weighted) { roll -= c.w; if (roll <= 0) return c; }
-  return weighted[weighted.length - 1];
+  let picked = weighted[weighted.length - 1];
+  for (const c of weighted) { roll -= c.w; if (roll <= 0) { picked = c; break; } }
+  return {
+    name: picked.name,
+    npc: picked.npc,
+    aff: picked.aff,
+    hint: {
+      events: picked.recentEvents.slice(0, 2).map((ev) => ev.text.replace(/。\s*$/, "")),
+      poorPurse: picked.poorPurse,
+    },
+  };
 }
 
 // 抽签入队：到点掷一次；中了挑一个写信人按距离排到达时刻，鸽子正在路上。
@@ -79,6 +97,7 @@ export function queueInboundLetter(state, rng = Math.random) {
     npcName: picked.name,
     arriveTime: state.time + delay * 2,
     sentAt: state.time,
+    ...(picked.hint && (picked.hint.events?.length || picked.hint.poorPurse) ? { hint: picked.hint } : {}),
   };
   return {
     changes: {
@@ -134,17 +153,20 @@ export function inboundFallbackLine(state, letter, rng = Math.random) {
   }
   const name = letter.npcName;
   const attrs = state.varTree?.角色?.[name] || {};
-  const npc = findNpcObject(state, name);
+  const npc = findNpcObject(state, name, importedRegistry);
   const aff = Number(attrs.好感度) || 0;
   const flirty = /媚|浪|婊|撩|妖/.test(`${npc.personality || ""}${npc.archetypeLabel || ""}${npc.brief || ""}`);
   const poor = /穷|破|落魄|乞|债|穷酸/.test(`${npc.brief || ""}${npc.personality || ""}`);
   const pool = attrs.生气状态 ? FALLBACK.grudge
     : flirty && aff >= 30 ? FALLBACK.flirty
-    : poor ? FALLBACK.poor
+    : poor || letter?.hint?.poorPurse ? FALLBACK.poor
     : aff >= 60 ? FALLBACK.warm
     : aff >= 30 ? FALLBACK.plain
     : FALLBACK.cold;
-  return pool[Math.floor(rng() * pool.length)];
+  const body = pool[Math.floor(rng() * pool.length)];
+  // WO-25J：近期真实事件作由头——兜底句也不再是空泛问候。
+  const evHead = letter?.hint?.events?.[0];
+  return evHead ? `前些日子${evHead}，一言难尽。${body}` : body;
 }
 
 // 落地成信：鸽子落下+信纸卡+入来信箱（未读）+回信鸽 +1 + 事实登记。
@@ -178,8 +200,8 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
       },
     },
     logs: [
-      { t: "item", text: `  🕊 一只信鸽落下——${npcName}捎来一封信。` },
-      { t: "narrator", text: `  「${npcName}来信」${text}` },
+      { t: "item", text: `  🕊 一只信鸽落下，${npcName}捎来一封信。`, standalone: true },
+      { t: "narrator", text: `  「${npcName}来信」${text}`, standalone: true, letterFrom: npcName, letterBody: text },
     ],
     note: opts.note === false ? undefined : {
       text: `${npcName}来信：${text.slice(0, 24)}${text.length > 24 ? "…" : ""}`,

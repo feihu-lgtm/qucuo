@@ -8,6 +8,7 @@ import { validateJsonSchema } from "../../utils/schemaValidate.js";
 import { splitCompositeInput } from "../../domain/rules/input/compositeInput.js";
 import { visibleInnerExits } from "../../domain/rules/map/innerMap.js";
 import { QUCUO_MAP, isNodeUnlocked } from "../../domain/data/map/qucuoMap.js";
+import { consumableOfItem } from "../../domain/data/items/catalogOps.js";
 
 // 组装喂给小模型的现场材料（纯函数）：
 //   最近两轮对话 + 在场角色与随身物 ID + 可引用场记板条目头。
@@ -20,10 +21,15 @@ import { QUCUO_MAP, isNodeUnlocked } from "../../domain/data/map/qucuoMap.js";
 export function buildIntakeUserContent({
   playerInput, recentTurns = [], npcs = [], entries = [], questCandidates = [], containers = [],
   room = null, innerRoomName = null, questProgress = {}, flags = [], inv = [], char = {}, varTree = {},
-  prepBlock = "",
+  prepBlock = "", lastResponder = "",
 } = {}) {
   const lines = [];
   lines.push(`玩家这句话：「${playerInput || ""}」`);
+  // W-INPUT 指代候选：上轮刚回话的角色。玩家没点名但用「他/她/你」承接上轮的，
+  // 多半指此人——只提示不强制，点名了按点名的算。
+  if (lastResponder) {
+    lines.push(`[指代候选] 上一轮回应玩家的角色是「${lastResponder}」——本句若未点名对象但用了他/她/你等指代，target 多半指此人。`);
+  }
   // 拆句 hints：借 compositeInput 现有切段口径，只做提示不物理分流
   const segments = splitCompositeInput(playerInput);
   lines.push(`[拆句提示] ${segments.length > 1 ? segments.map((seg) => `「${seg}」`).join("、") : "无"}`);
@@ -49,19 +55,34 @@ export function buildIntakeUserContent({
   const DIR_LABEL = { n: "北", s: "南", e: "东", w: "西" };
   const exitsText = Object.entries(exitMap).map(([dir, dest]) => `${dir}(${DIR_LABEL[dir] || dir}→${dest})`).join("、");
   lines.push(`[可用出口] ${exitsText || "无"}`);
+  // V2：身处内层子房时同屏拼入 [据点外出口]——出村路由不被内层出口覆写，
+  // 前哨看得见「离开本村去 X」的合法外层去向（解锁过滤与上行同口径）。
+  if (room?.name && innerRoomName && QUCUO_MAP[room.name]?.exits) {
+    const completedQuests2 = new Set(Object.entries(questProgress || {}).filter(([, p]) => p?.status === "completed" || p?.done).map(([id]) => id));
+    const outerBits = [];
+    for (const [dir, dest] of Object.entries(QUCUO_MAP[room.name].exits)) {
+      if (!isNodeUnlocked(dest, { completedQuests: completedQuests2, flags })) continue;
+      outerBits.push(`${dir}(${DIR_LABEL[dir] || dir}→${dest})`);
+    }
+    lines.push(`[据点外出口] ${outerBits.join("、") || "无"}`);
+  }
   const renderItems = (list) => (list || []).filter((it) => it && it.name)
     .map((it) => `${it.name}(${it.id || "无ID"})`).join("、");
   // 四张物件清单（同源口径）：
-  //   赠予=背包未装备物件；使用=带 consumable 形状的消耗品；
+  //   赠予=背包未装备物件；服用=带 consumable 形状的消耗品；把玩或出示=其余背包物件；
   //   拾取=地上陈设（room.items）；穿戴卸下=weapon/armor/accessory（已装备的标〔已装备〕）。
   const invList = (inv || []).filter((it) => it && typeof it === "object" && it.name);
   const giftItems = invList.filter((it) => !it.equipped);
-  const useItems = invList.filter((it) => it.consumable);
+  // D1：用物路由已按物类分流（服用/演练端详/出示）——前哨喂料必须给全背包，
+  // 否则玩家打字「亮出凭帖」「拔剑演练」时小模型抄不到 itemId。拆两行帮模型分语义。
+  const useItems = invList.filter((it) => typeof it === "object" && it && consumableOfItem(it));
+  const showItems = invList.filter((it) => !(typeof it === "object" && it && consumableOfItem(it)));
   const equipItems = invList.filter((it) => ["weapon", "armor", "accessory"].includes(it.category));
   const groundItems = (room?.items || []).filter((it) => it && it.name);
   lines.push("[可用物件]");
   lines.push(`· 赠予：${renderItems(giftItems) || "无"}`);
-  lines.push(`· 使用：${renderItems(useItems) || "无"}`);
+  lines.push(`· 服用：${renderItems(useItems) || "无"}`);
+  lines.push(`· 把玩或出示：${renderItems(showItems) || "无"}`);
   lines.push(`· 拾取：${renderItems(groundItems) || "无"}`);
   lines.push(`· 穿戴卸下：${equipItems.length ? equipItems.map((it) => `${it.name}(${it.id || "无ID"})${it.equipped ? "〔已装备〕" : ""}`).join("、") : "无"}`);
   // WO-24D：备料素材参考（自带非事实警示块头），空串零注入
@@ -100,7 +121,7 @@ export function buildIntakeUserContent({
   return lines.join("\n");
 }
 
-const INTAKE_SYS = "你是《天都·曲措》的前哨听意员。只做一件事：读完现场材料，把玩家这一句话拆成结构化听意单。不写剧情，不解释，不续写，只输出 schema 规定的扁平 JSON。\n\n一、read：不超过 40 字。先写清句中的他、她、它、这东西各指谁，再写玩家想做成什么。\n\n二、refIds：玩家提到「可引用往事」里的某件事，就填那一条的编号；没提就给空数组。\n\n三、actions：按先后顺序，拆出玩家本人此刻要做的事。没有具体动作时，只留一条 free_act。\n· text：抄玩家原话里对应的那一段，一字不改；只有一个动作就抄整句。\n· kind：从十四种里选一种。talk 交谈询问，move 赶路移动，inspect_container 翻找箱柜、尸身、草丛，take 拾取地上之物，give 赠物或送银，trade 买卖议价，steal 偷窃，duel 切磋比试，appease 赔罪道歉，learn 拜师求教，invite 邀人同行，use_item 吃喝敷药等用物，equip 穿戴卸下，free_act 以上都不是的自由行动。\n· target：只能从「在场角色与容器」里抄准确的名字；没点名或不在场，填「无」。\n· item 与 itemId：物件名从清单里选，钱写「银两」；选不出，item 填「无」，itemId 填空串。清单里带括号编号的，比如 霜牙短刀(it_8f3a)，itemId 填括号里的编号。\n· direction：move 时从「可用出口」里选 n、s、e、w；其余一律填 none。\n· condition 与 condition_text：玩家说了「要是、如果、若、万一……就」这类前提时，condition 从 遇敌、到达、被拒、其他 里选一个，condition_text 抄前提原文；没有前提，condition 选「无」，condition_text 填空串。\n· stance：看玩家这句话对对方是什么态度。sincere 诚恳恳切，clever 机敏讨巧，forceful 强硬逼迫但没有恶意，casual 随口平常，perfunctory 敷衍搪塞，hostile 辱骂、讥讽、威胁、当众羞辱。带脏字或存心让对方难堪的，一律选 hostile，不选 casual。\n· outcome：只估这个动作按常理最可能带来哪一种后果，不估数值。从 无、伤损、得财、破费、调息、修习、服用、受寒中毒、醉酒、其他 里选一个；拿不准就选「无」。\n· risk：这个动作本身有多险。闲谈、赶路选「无」；攀崖、夜闯、与人动手选「中」或「高」。\n· confidence：0 到 1 之间。十拿九稳才给 0.95 以上，拿不准就给 0.6 以下。\n\n四、proposals：只有玩家声称找到了某物、发现了线索、促成了一桩交易、借用了环境，或者让某件任务办成了，才填；否则给空数组。\n· claim：玩家声称的那件事，用他自己的话。\n· kind：find_item 找到物件，secret_clue 发现线索，social_deal 促成交易，environment_use 借用环境，quest_advance 推进任务。\n· fit：这话在此时此地有多合情理。natural 顺理成章，stretch 牵强但说得通，absurd 离谱。\n· questId 与 flag：只有 kind 为 quest_advance 时，才从「可推进任务」里原样抄写；其余一律填空串。\n\n五、清单里没有的人、物、容器和任务，一律不许写进 JSON。你只挑选，不创造。";
+const INTAKE_SYS = "你是《天都·曲措》的前哨听意员。只做一件事：读完现场材料，把玩家这一句话拆成结构化听意单。不写剧情，不解释，不续写，只输出 schema 规定的扁平 JSON。\n\n一、read：不超过 40 字。先写清句中的他、她、它、这东西各指谁，再写玩家想做成什么。\n\n二、refIds：玩家提到「可引用往事」里的某件事，就填那一条的编号；没提就给空数组。\n\n三、actions：按先后顺序，拆出玩家本人此刻要做的事。没有具体动作时，只留一条 free_act。\n· text：抄玩家原话里对应的那一段，一字不改；只有一个动作就抄整句。\n· kind：从十四种里选一种。talk 交谈询问，move 赶路移动，inspect_container 翻找箱柜、尸身、草丛（须含翻、搜、摸、撬、掀、掏一类动手翻找动词；仅打量、看看、端详而不含这些动词的句子不得判为 inspect_container），take 拾取地上之物，give 赠物或送银，trade 买卖议价、向店家或货郎打听铺子里有什么货色、要求看货架或询价（问有什么货选 trade，不选 talk），steal 偷窃，duel 切磋比试，appease 赔罪道歉，learn 拜师求教，invite 邀人同行，use_item 服用丹药酒食、把玩演练随身兵刃衣饰，或当面出示凭帖钥匙书信等随身物，equip 穿戴卸下，free_act 以上都不是的自由行动。\n· target：动作对象名。move 时若玩家说了具体地名（如回村、去喇嘛庙、去后厨），从「可用出口」箭头后的地名或玩家原话地名里抄入 target，没说地名填「无」；其余动作只能从「在场角色与容器」里抄准确名字，不在场填「无」。玩家冲「众人/各位/大家」这类复数称呼说话而没有单独点名时，target 一律填「无」，绝不绑到在场某一个人头上。\n· item 与 itemId：物件名从清单里选，钱写「银两」；选不出，item 填「无」，itemId 填空串。清单里带括号编号的，比如 霜牙短刀(it_8f3a)，itemId 填括号里的编号。\n· direction：move 时若能对应「可用出口」里的方向（含根据目的地名对应出的方向），选 n、s、e、w；对应不出填 none；非 move 一律填 none。\n· condition 与 condition_text：玩家说了「要是、如果、若、万一……就」这类前提时，condition 从 遇敌、到达、被拒、其他 里选一个，condition_text 抄前提原文；没有前提，condition 选「无」，condition_text 填空串。\n· useKind：只有 kind 是 use_item 才填。玩家要吃下、喝下、吞下、外敷、涂抹、服用选 consume；要出示、亮出、举给人看、查验、展示选 present；要把玩、演练、端详、观赏选 practice。模棱两可时看动词落在「进嘴进身」还是「给人看」——「举起酒一口下肚」是 consume，「举起酒给掌柜看瓶身」是 present。其余动作一律填空串。\n· intimate：这个动作是不是亲密或性暗示举动——搂抱、亲吻、宽衣解带、抚摸身体部位、感官描摹式调情填 true；解包袱解绳索、疗伤敷药揉伤、寻常拉扯搀扶填 false。拿不准填 false。\n· stance：看玩家这句话对对方是什么态度。sincere 诚恳恳切，clever 机敏讨巧，forceful 强硬逼迫但没有恶意，casual 随口平常，perfunctory 敷衍搪塞，hostile 辱骂、讥讽、威胁、当众羞辱。带脏字或存心让对方难堪的，一律选 hostile，不选 casual。\n· outcome：只估这个动作按常理最可能带来哪一种后果，不估数值。从 无、伤损、得财、破费、调息、修习、服用、受寒中毒、醉酒、其他 里选一个；拿不准就选「无」。在饭馆、酒肆、茶馆、客栈、商铺里点菜买酒、住店打尖、烧香打赏、请客做东这类要花钱的动作，outcome 一律填「破费」，不选「无」——后台按价扣账，叙事才不致白吃白喝。\n· risk：这个动作本身有多险。闲谈、赶路选「无」；攀崖、夜闯、与人动手选「中」或「高」。\n· confidence：0 到 1 之间。十拿九稳才给 0.95 以上，拿不准就给 0.6 以下。\n\n四、proposals：玩家声称发现了某物，或在翻找时明确点名希望能摸到某类具体物件（如看能不能摸到骨哨、旧佩、账册），或试探线索、提出带期限与酬谢的口头约定、推进任务时填入；完全泛泛而翻没提具体物件名才给空数组。\n· claim：玩家声称的那件事，用他自己的话。\n· kind：find_item 找到物件，secret_clue 发现线索，social_deal 促成交易，environment_use 借用环境，quest_advance 推进任务。\n· fit：这话在此时此地有多合情理。natural 顺理成章，stretch 牵强但说得通，absurd 离谱。\n· questId 与 flag：只有 kind 为 quest_advance 时，才从「可推进任务」里原样抄写；其余一律填空串。\n\n五、清单里没有的人、物、容器和任务，一律不许写进 JSON。你只挑选，不创造。";
 
 export function registerIntakeCalls() {
   definePrompt("block", "turn.intake.sys", {
@@ -125,6 +146,8 @@ export function registerIntakeCalls() {
     reviewDesc: "契约 B 扁平听意单：关思考 maxTokens 1024（WO-16G roadmap 口径），原生 schema 通道，本地 validateJsonSchema 复核",
     defaultMaxTokens: 1024,
     cfg: (_apiCfg, ctx) => (ctx.cfg ? { ...ctx.cfg, thinkingMode: "off" } : undefined),
+    // A1：结构化小调用显式关思考——OpenAI 兼容通道 Gemini 3 下发 reasoning_effort minimal
+    modelOptions: { disableThinking: true },
     join: "",
     matrixBlocks: ["turn.intake.sys", "turn.intake.user"],
     blocks: ["turn.intake.sys", "turn.intake.user"],
@@ -140,7 +163,7 @@ registerIntakeCalls();
 const ACTION_DEFAULTS = {
   kind: "free_act", target: "无", item: "无", itemId: "", direction: "none",
   condition: "无", condition_text: "", stance: "casual",
-  outcome: "无", risk: "无", confidence: 0, text: "",
+  outcome: "无", risk: "无", confidence: 0, text: "", useKind: "", intimate: false,
 };
 const PROPOSAL_KINDS = new Set(["find_item", "secret_clue", "social_deal", "environment_use", "quest_advance"]);
 const PROPOSAL_FITS = new Set(["natural", "stretch", "absurd"]);
@@ -240,9 +263,29 @@ export function normalizeIntakeResult(data) {
     // 不再连坐整张听意单——复合句里其余合法动作照常进判官。
     actions: (Array.isArray(data.actions) ? data.actions : [])
       .map((a) => repairEntry(a, ACTION_DEFAULTS))
-      .filter((a) => a && validateJsonSchema(a, INTAKE_JSON_SCHEMA.schema.properties.actions.items).ok),
+      .filter((a) => a && validateJsonSchema(a, INTAKE_JSON_SCHEMA.schema.properties.actions.items).ok)
+      // D7 Review 二轮修：模型漏填 condition 但 condition_text 明写前提时，
+      // 缺省「无」会让条件动作提前执行（先吃干粮再看有没有到地方）——补正「其他」。
+      .map((a) => (a.condition === "无" && typeof a.condition_text === "string" && a.condition_text.trim()
+        ? { ...a, condition: "其他" } : a)),
     proposals: (Array.isArray(data.proposals) ? data.proposals : []).map((x) => repairProposal(x)).filter(Boolean),
   };
+  // F6-T17 复数称呼脱绑：玩家冲「众人/各位/大家」说话时，模型常硬把 target 绑成
+  // 在场某个人（真机实证：众人=老孙+元朵朵，target 却写老孙，群聊坍缩成单人好感+1）。
+  // 确定性口径：动作原文里没出现 target 这个名字、却带复数称呼词的，target 一律脱绑回「无」——
+  // 真点名（原文有这个名字）不受影响；「冲老孙和大伙儿问好」target=老孙 原文有「老孙」保留。
+  // Review 修：只对搭话/自由行动脱绑——交易/赠物/求教的 target 是确定对手方，
+  // 「给大伙儿买东西」里大家是受益人不是称呼对象，误脱绑会把掌柜抹掉、交易开不了张。
+  const PLURAL_RE = /众人|各位|大家|大伙儿|大家伙|诸位|列位|各位/;
+  for (const a of clean.actions) {
+    if (!a || typeof a !== "object") continue;
+    // appease 同属社交称呼类（Review 二轮）：「向大伙儿赔不是」不该落单人消怒加好感。
+    if (!["talk", "free_act", "appease"].includes(a.kind)) continue;
+    const tgt = String(a.target || "");
+    if (tgt && tgt !== "无" && PLURAL_RE.test(a.text || "") && !(a.text || "").includes(tgt)) {
+      a.target = "无";
+    }
+  }
   if (!validateJsonSchema(clean, INTAKE_JSON_SCHEMA.schema).ok) {
     return { read: "", refIds: [], actions: [], proposals: [], degraded: true };
   }

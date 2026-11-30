@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 // WO-16F-F2a 集成测试放 app 层：engine 测试不可反引 app 模块（分层门禁），
 // app 层向下 import engine/store 合规。
 import { runTurn } from "../../engine/runTurn.js";
-import { executeJudgeRoutes } from "./judgeRoutes.js";
+import { executeJudgeRoutes, resolveMoveTarget } from "./judgeRoutes.js";
 import { initialNarratorState } from "../../domain/rules/narrator/narrator.js";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { gameActions, gameStore } from "../../store/gameStore.js";
@@ -24,7 +24,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
   it("WO-16F-F2a：判官链下打字装备/用物/拾取状态真实变化且叙事输入含回执；单调用零变化", async () => {
     const mkAction = (kind, item, text) => ({
       kind, target: "无", item, itemId: "", direction: "none", condition: "无",
-      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text,
+      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
     });
     const runOnce = async (action, apiExtra = {}) => {
       const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
@@ -97,7 +97,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
     const calls = [];
     const intakeJson = JSON.stringify({
       read: "x", refIds: [],
-      actions: [{ kind: "equip", target: "无", item: "屠龙宝刀", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "戴上屠龙宝刀" }],
+      actions: [{ kind: "equip", target: "无", item: "屠龙宝刀", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "戴上屠龙宝刀", useKind: "", intimate: false }],
       proposals: [],
     });
     const ai = {
@@ -134,8 +134,8 @@ describe("WO-16F-F2a 判官路由集成", () => {
     expect(narrative).toContain("未能如愿");
     expect(narrative).toContain("不得写成成功");
   });
-  it("条件动作/纯搭话误产一律不路由（复审 blocker 修）", async () => {
-    const runWith = async (action, { isTalk = false } = {}) => {
+  it("D3 条件动作按前提裁决路由/纯搭话误产不路由", async () => {
+    const runWith = async (action, { isTalk = false, npcs = [] } = {}) => {
       const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
       const ai = {
         async chat(messages, chatOpts) {
@@ -149,7 +149,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
         convo: [], addLog: vi.fn(), setConvo: vi.fn(),
         apiCfg: { extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, maxTokens: 4000 },
         intent: { code: "UNKNOWN", label: "无法判定" },
-        room: { name: "鱼定村", npcs: [], items: [], exits: [] },
+        room: { name: "鱼定村", npcs, items: [], exits: [] },
         inv: [], char: { hp: [80, 100], special: { 气运: 5 } }, skills: [],
         varTree, memory: { varTreeLatest: varTree, recall: { lastAiText: "" } },
         gm: false, flags: [],
@@ -159,7 +159,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
         dao: { karma: 0, jie: 0 }, questProgress: {}, companionState: {},
         time: 1, getTimeStr: () => "卯时",
         hasInnerMap: () => false, describeEquipment: () => "", describeTodayForAI: () => "",
-        visibleNpcsCount: 0, npcLoreBlockWithQuest: "",
+        visibleNpcsCount: npcs.length, npcLoreBlockWithQuest: "",
         isTalk, talkTarget: isTalk ? "才旦" : null,
         executeJudgeRoutes,
         ai,
@@ -168,7 +168,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
     };
     const mk = (patch) => ({
       kind: "take", target: "无", item: "遗落的皮靴", itemId: "", direction: "none",
-      condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "捡起遗落的皮靴",
+      condition: "无", condition_text: "", useKind: "", intimate: false, stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "捡起遗落的皮靴", useKind: "", intimate: false,
       ...patch,
     });
     const prevInv = gameStore.getState().inv;
@@ -176,9 +176,14 @@ describe("WO-16F-F2a 判官路由集成", () => {
     try {
       const seedGround = () => gameActions.setRoom({ ...(gameStore.getState().room || {}), name: "鱼定村", npcs: [], exits: [], items: [{ id: "it_g1", name: "遗落的皮靴" }] });
 
-      // ① 条件 take：「要是没人我就捡」——前提未裁，状态不变
+      // ①a D3：条件 take「要是没人」+ 场上真没人——前提成立，照常路由执行
       seedGround(); gameActions.setInv([]);
       await runWith(mk({ condition: "其他", condition_text: "要是没人" }));
+      expect((gameStore.getState().inv || []).some((it) => it?.id === "it_g1")).toBe(true);
+
+      // ①b D3：条件 take「要是没人」+ 场上有人——前提未成立，不执行且状态不变
+      seedGround(); gameActions.setInv([]);
+      await runWith(mk({ condition: "其他", condition_text: "要是没人" }), { npcs: [{ name: "才旦" }] });
       expect((gameStore.getState().inv || []).some((it) => it?.id === "it_g1")).toBe(false);
       expect((gameStore.getState().room?.items || []).some((it) => it?.id === "it_g1")).toBe(true);
 
@@ -207,6 +212,158 @@ describe("WO-16F-F2a 判官路由集成", () => {
     const ids = (gameStore.getState().inv || []).map((it) => it?.id);
     expect(ids).toEqual(["it_old"]);  // 吃的是 it_new 不是第一件
     gameActions.setInv([]);
+  });
+
+  it("A0：自由打字用物不提前扣时辰/写 convo（commitRound 统一推进）", async () => {
+    gameActions.setInv([{ id: "it1", name: "青稞酒", category: "misc", consumable: { sixDimTemp: { 体魄: 1 } } }]);
+    const timeBefore = gameStore.getState().time;
+    const convoBefore = (gameStore.getState().convo || []).length;
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "青稞酒", itemId: "it1", target: "无", text: "喝一口青稞酒" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(gameStore.getState().time).toBe(timeBefore); // 路由不提前 +1，否则双倍扣时辰
+    expect((gameStore.getState().convo || []).length).toBe(convoBefore);
+    gameActions.setInv([]);
+  });
+
+  it("D1：兵刃演练端详零状态改动且 ok（未装备带可佩挂提示）", async () => {
+    gameActions.setInv([{ id: "it_sw", name: "鱼定枪", category: "weapon", equipped: false }]);
+    const invBefore = JSON.stringify(gameStore.getState().inv);
+    const timeBefore = gameStore.getState().time;
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "鱼定枪", itemId: "it_sw", target: "无", text: "拔出鱼定枪演练几式" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(out.receipts[0].text).toContain("端详");
+    expect(out.receipts[0].text).toContain("可佩挂");
+    expect(JSON.stringify(gameStore.getState().inv)).toBe(invBefore);
+    expect(gameStore.getState().time).toBe(timeBefore);
+    gameActions.setInv([]);
+  });
+
+  it("D1：已装备兵刃演练为「随身已佩」口径", async () => {
+    gameActions.setInv([{ id: "it_sw2", name: "鱼定枪", category: "weapon", equipped: true }]);
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "鱼定枪", itemId: "it_sw2", target: "无", text: "演练鱼定枪" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(out.receipts[0].text).toContain("随身已佩");
+    expect(out.receipts[0].text).not.toContain("可佩挂");
+    gameActions.setInv([]);
+  });
+
+  it("D1 Review 修：accessory 邀帖（无数值加持）出示而非演练", async () => {
+    gameActions.setInv([{ id: "starter_letter", name: "赌石邀帖", category: "accessory", quality: "白", equipped: true, durability: 25 }]);
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "赌石邀帖", itemId: "starter_letter", target: "无", text: "亮出赌石邀帖说明来意" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(out.receipts[0].text).toContain("当场出示或查验");
+    expect(out.receipts[0].text).not.toContain("端详");
+    gameActions.setInv([]);
+  });
+
+  it("D1：凭帖钥匙杂物出示零状态改动", async () => {
+    gameActions.setInv([{ id: "it_let", name: "赌石邀帖", category: "misc" }]);
+    const invBefore = JSON.stringify(gameStore.getState().inv);
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "赌石邀帖", itemId: "it_let", target: "无", text: "亮出赌石邀帖" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(out.receipts[0].text).toContain("当场出示或查验");
+    expect(out.receipts[0].text).toContain("未签发任何额外得失事实");
+    expect(JSON.stringify(gameStore.getState().inv)).toBe(invBefore);
+    gameActions.setInv([]);
+  });
+
+  it("D1：耗材服用走消耗账（物件减少+回执服用生效）", async () => {
+    gameActions.setInv([{ id: "it_w3", name: "青稞酒", category: "misc", consumable: { sixDimTemp: { 体魄: 1 } } }]);
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "青稞酒", itemId: "it_w3", target: "无", text: "喝一口青稞酒" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(out.receipts[0].text).toContain("已服用生效");
+    expect(gameStore.getState().inv).toHaveLength(0);
+    gameActions.setInv([]);
+  });
+
+  it("F1：food 类干粮无 consumable 字段也走服用消耗账（背包-1）", async () => {
+    gameActions.setInv([{ id: "it_f1", name: "干粮", category: "food", quality: "白", equipped: false }]);
+    gameActions.setChar({ ...(gameStore.getState().char || {}), hp: [80, 100] });
+    const hpBefore = gameStore.getState().char?.hp?.[0];
+    const out = executeJudgeRoutes([{ kind: "use_item", item: "干粮", itemId: "it_f1", target: "无", text: "拿出一块干粮吃掉垫垫肚子" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(out.receipts[0].text).toContain("已服用生效");
+    expect(gameStore.getState().inv).toHaveLength(0);
+    const hpAfter = gameStore.getState().char?.hp?.[0];
+    expect(hpAfter).toBeGreaterThanOrEqual(hpBefore); // 回血生效且只经一路
+    gameActions.setInv([]);
+  });
+
+  it("F1 classifyUseItem：food 归 consumable、noCatalog 不挡食物本性、misc 钥匙仍出示", async () => {
+    const { classifyUseItem } = await import("./judgeRoutes.js");
+    const state = { inv: [] };
+    expect(classifyUseItem(state, { name: "干粮", category: "food" })).toBe("consumable");
+    expect(classifyUseItem(state, { name: "干粮", category: "food", noCatalog: true })).toBe("consumable");
+    expect(classifyUseItem(state, { name: "溪边小屋钥匙", category: "misc" })).toBe("present");
+  });
+
+  it("Review 修：明示出示意图的食物不走吞服（出示干粮仍在背包）", async () => {
+    const { classifyUseItem } = await import("./judgeRoutes.js");
+    const state = { inv: [] };
+    const food = { name: "干粮", category: "food" };
+    expect(classifyUseItem(state, food, "拿出干粮出示给店家看")).toBe("present");
+    expect(classifyUseItem(state, food, "拿出一块干粮吃掉垫垫肚子")).toBe("consumable");
+    expect(classifyUseItem(state, food, "")).toBe("consumable");
+    // Review 二轮：「举起青稞酒一口下肚」——下肚/入喉等吞服俗语压倒举起
+    expect(classifyUseItem(state, { name: "青稞酒", category: "misc", consumable: { hpRestore: 0.05 } }, "举起青稞酒一口下肚")).toBe("consumable");
+    // Review 三轮：物件名含动词用字（极品金创香膏的品）不算吞服意图
+    expect(classifyUseItem(state, { name: "极品金创香膏", category: "misc", consumable: { hpRestore: 0.05 } }, "出示极品金创香膏给掌柜看")).toBe("present");
+    // Review 四轮：外敷=消耗（抹）；剥名 artifact「塞入口袋」不误判
+    expect(classifyUseItem(state, { name: "极品金创香膏", category: "misc", consumable: { hpRestore: 0.05 } }, "举起极品金创香膏往伤口上一抹")).toBe("consumable");
+    expect(classifyUseItem(state, { name: "干粮", category: "food" }, "把干粮塞入干粮口袋给掌柜看")).toBe("present");
+  });
+
+  it("Review 修：字符串名耗材按图鉴仍可服食（背包按钮老调用）", async () => {
+    const { consumableOfItem } = await import("../../domain/data/items/catalogOps.js");
+    expect(consumableOfItem("广汉干粮")).toBeTruthy();
+    expect(consumableOfItem("不存在的物件")).toBeNull();
+  });
+
+  it("D7：intake useKind 子类优先于系统正则（涂红漆/送入口中/举起vs下肚反例）", async () => {
+    gameActions.setInv([
+      { id: "it_d7a", name: "极品金创香膏", category: "misc", consumable: { hpRestore: 0.05 } },
+      { id: "it_d7b", name: "青稞酒", category: "misc", consumable: { hpRestore: 0.05 } },
+    ]);
+    // present：涂红漆反例——正则会把涂误判 eat，intake 判 present 为准不消耗
+    let out = executeJudgeRoutes([{ kind: "use_item", item: "极品金创香膏", itemId: "it_d7a", target: "无", useKind: "present", text: "举起极品金创香膏给掌柜看瓶身上涂的红漆" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(gameStore.getState().inv.some((it) => it?.id === "it_d7a")).toBe(true);
+    // consume：送入口中——正则无 eat 动词也照吃（前哨判意为准）
+    out = executeJudgeRoutes([{ kind: "use_item", item: "青稞酒", itemId: "it_d7b", target: "无", useKind: "consume", text: "举起青稞酒一口送入口中" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(gameStore.getState().inv.some((it) => it?.id === "it_d7b")).toBe(false);
+    // consume 但物件实非耗材——失败回执不假充成功
+    gameActions.setInv([{ id: "it_d7c", name: "溪边小屋钥匙", category: "misc" }]);
+    out = executeJudgeRoutes([{ kind: "use_item", item: "溪边小屋钥匙", itemId: "it_d7c", target: "无", useKind: "consume", text: "把钥匙吞下去" }]);
+    expect(out.receipts[0].ok).toBe(false);
+    expect(gameStore.getState().inv.some((it) => it?.id === "it_d7c")).toBe(true);
+    // useKind 缺失 → 正则兜底照旧（T1 原案）
+    gameActions.setInv([{ id: "it_d7d", name: "干粮", category: "food" }]);
+    gameActions.setChar({ ...(gameStore.getState().char || {}), hp: [80, 100] });
+    out = executeJudgeRoutes([{ kind: "use_item", item: "干粮", itemId: "it_d7d", target: "无", text: "拿出一块干粮吃掉垫垫肚子" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(gameStore.getState().inv).toHaveLength(0);
+    // practice：演练兵刃零消耗
+    gameActions.setInv([{ id: "it_d7e", name: "霜牙短刀", category: "weapon" }]);
+    out = executeJudgeRoutes([{ kind: "use_item", item: "霜牙短刀", itemId: "it_d7e", target: "无", useKind: "practice", text: "拔出霜牙短刀演练几式" }]);
+    expect(out.receipts[0].ok).toBe(true);
+    expect(gameStore.getState().inv.some((it) => it?.id === "it_d7e")).toBe(true);
+    gameActions.setInv([]);
+  });
+
+  it("D1 classifyUseItem 纯函数三分流", async () => {
+    const { classifyUseItem } = await import("./judgeRoutes.js");
+    const state = { inv: [] };
+    expect(classifyUseItem(state, { name: "青稞酒", consumable: { hpDelta: 1 } })).toBe("consumable");
+    expect(classifyUseItem(state, { name: "鱼定枪", category: "weapon" })).toBe("wield");
+    expect(classifyUseItem(state, { name: "铁护甲", category: "armor" })).toBe("wield");
+    expect(classifyUseItem(state, { name: "玉佩", category: "accessory", sixDim: { 魅力: 1 } })).toBe("wield");
+    // Review 修：accessory 纸面凭帖无数值加持走出示（赌石邀帖 starter）
+    expect(classifyUseItem(state, { name: "赌石邀帖", category: "accessory", quality: "白", equipped: true, durability: 25 })).toBe("present");
+    expect(classifyUseItem(state, { name: "赌石邀帖", category: "misc" })).toBe("present");
+    expect(classifyUseItem(state, { name: "溪边小屋钥匙", category: "misc" })).toBe("present");
+    // noCatalog 盾：撞图鉴名也不吃图鉴药效
+    expect(classifyUseItem(state, { name: "青稞酒", category: "misc", noCatalog: true })).toBe("present");
   });
 
   it("名/号矛盾不动错物（Review 修）", async () => {
@@ -286,7 +443,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
     };
     const mk = (patch) => ({
       kind: "invite", target: "阿岚", item: "无", itemId: "", direction: "none",
-      condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "邀阿岚同行",
+      condition: "无", condition_text: "", useKind: "", intimate: false, stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "邀阿岚同行", useKind: "", intimate: false,
       ...patch,
     });
     const prevComp = gameStore.getState().companionState;
@@ -377,7 +534,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
 describe("S7 move 路由：内层移动确定性结算", () => {
   const mkMove = (direction, text) => ({
     kind: "move", target: "无", item: "无", itemId: "", direction, condition: "无",
-    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text,
+    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
   });
   function setupInnerRoom() {
     const prev = gameStore.getState();
@@ -417,18 +574,29 @@ describe("S7 move 路由：内层移动确定性结算", () => {
     setupInnerRoom();
     const { receipts } = executeJudgeRoutes([mkMove("none", "走走")]);
     expect(receipts[0].ok).toBe(false);
-    expect(receipts[0].text).toContain("系统未结算");
-    expect(receipts[0].text).toContain("不得写成已移动");
+    // D4：无地名无方向走「查无此地/方向不明」确定拦截文案
+    expect(receipts[0].text).toContain("系统未移动");
+    expect(receipts[0].text).toContain("严禁编造");
   });
 
-  it("无内层箱庭房间（外层方向）：不串账不位移，回执明示缺口", () => {
-    gameActions.setRoom({ name: "雪山派", npcs: [], items: [], exits: [] });
-    gameStore.setState({ innerRoomName: null });
-    const before = gameStore.getState().room?.name;
-    const { receipts } = executeJudgeRoutes([mkMove("n", "往北走")]);
-    expect(receipts[0].ok).toBe(false);
-    expect(receipts[0].text).toContain("外层");
-    expect(gameStore.getState().room?.name).toBe(before);
+  it("D4：无内层箱庭据点的外层方向移动——相邻已解锁真实位移（雪山派向北进山洞）", () => {
+    const prevCache = gameStore.getState().roomCache;
+    try {
+      gameActions.setRoom({ name: "雪山派", npcs: [], items: [], exits: ["e", "n"] });
+      gameStore.setState({ innerRoomName: null, roomCache: { 山洞: { npcs: [], items: [] } } });
+      const { receipts } = executeJudgeRoutes([mkMove("n", "往北走")]);
+      expect(receipts[0].ok).toBe(true);
+      expect(receipts[0].text).toContain("赶至「山洞」");
+      expect(gameStore.getState().room?.name).toBe("山洞");
+      // F3-T11：首访无缓存不再硬判负——合成空条目照样位移（驻场 NPC 由世界规则注入）
+      gameActions.setRoom({ name: "雪山派", npcs: [], items: [], exits: ["e", "n"] });
+      gameStore.setState({ roomCache: {} });
+      const miss = executeJudgeRoutes([mkMove("n", "往北走")]);
+      expect(miss.receipts[0].ok).toBe(true);
+      expect(gameStore.getState().room?.name).toBe("山洞");
+    } finally {
+      gameStore.setState({ roomCache: prevCache });
+    }
   });
 
   it("内层锁门不穿帮：无钥匙进溪边小屋被挡，失败回执带锁因", () => {
@@ -442,6 +610,192 @@ describe("S7 move 路由：内层移动确定性结算", () => {
       expect(gameStore.getState().innerRoomName).toBe("村口·广场"); // 原地未动
     } finally {
       gameStore.setState({ innerRoomName: prev.innerRoomName, room: prev.room, convo: prev.convo, time: prev.time });
+    }
+  });
+});
+
+describe("D4 外层自然语言移动确定性路由", () => {
+  const mkState = (over = {}) => ({
+    room: { name: "鱼定村", npcs: [], items: [], exits: ["w", "n", "s", "e"] },
+    innerRoomName: null, questProgress: {}, flags: [], inv: [], char: {}, varTree: {},
+    roomCache: { 喇嘛庙: { npcs: [], items: [] }, 大草甸: { npcs: [], items: [] }, 天龙营: { npcs: [], items: [] } },
+    ...over,
+  });
+  const mkAction = (over = {}) => ({
+    kind: "move", target: "无", item: "无", itemId: "", direction: "none", condition: "无",
+    condition_text: "", useKind: "", intimate: false, stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "", useKind: "", intimate: false,
+    ...over,
+  });
+
+
+describe("V2 出村路由防劫持与安全屋出门", () => {
+  it("身处内层输入「顺着南边离开鱼定村去大草甸」，target 被误填鱼定商号仍抵达大草甸", () => {
+    const state = mkState();
+    state.room = { ...(state.room || {}), name: "鱼定村" };
+    state.innerRoomName = "村口";
+    const r = resolveMoveTarget(state, mkAction({ target: "鱼定商号", text: "顺着南边离开鱼定村去大草甸" }));
+    expect(r.type).toBe("outer");
+    expect(r.dest).toBe("大草甸");
+  });
+  it("Review修：「大草甸营地」子串提及不劫持——查无此地而非误送大草甸", () => {
+    const state = mkState();
+    state.room = { ...(state.room || {}), name: "鱼定村" };
+    state.innerRoomName = "村口";
+    const r = resolveMoveTarget(state, mkAction({ target: "无", direction: "none", text: "我想去大草甸营地看看" }));
+    expect(r.type).not.toBe("outer");
+  });
+  it("溪边小屋「出门」正确切出（内层出口兜底不再卡原地）", () => {
+    const state = mkState();
+    state.room = { ...(state.room || {}), name: "鱼定村" };
+    state.innerRoomName = "起居室";
+    state.inv = [{ id: "k1", name: "溪边小屋钥匙" }];
+    const r = resolveMoveTarget(state, mkAction({ target: "无", direction: "none", text: "往外走出溪边小屋" }));
+    expect(["inner", "outer"]).toContain(r.type);
+    expect(r.type).not.toBe("unknown");
+  });
+});
+
+  it("target 填相邻地名反查方向 → outer", () => {
+    const r = resolveMoveTarget(mkState(), mkAction({ target: "喇嘛庙", text: "去喇嘛庙" }));
+    expect(r).toEqual({ type: "outer", dir: "n", dest: "喇嘛庙" });
+  });
+  it("direction 有效 → 直接外层解析", () => {
+    const r = resolveMoveTarget(mkState(), mkAction({ direction: "s" }));
+    expect(r).toEqual({ type: "outer", dir: "s", dest: "大草甸" });
+  });
+  it("原文提及据点名（target 无）也能提取", () => {
+    const r = resolveMoveTarget(mkState(), mkAction({ text: "我想去大草甸走走" }));
+    expect(r).toEqual({ type: "outer", dir: "s", dest: "大草甸" });
+  });
+  it("「回村」在鱼定周边映射鱼定村", () => {
+    const r = resolveMoveTarget(mkState({ room: { name: "大草甸", npcs: [], exits: [] } }), mkAction({ text: "回村" }));
+    expect(r).toEqual({ type: "outer", dir: "n", dest: "鱼定村" });
+  });
+  it("隔站不直通：天都镇在图但不相邻 → unreachable", () => {
+    const r = resolveMoveTarget(mkState(), mkAction({ target: "天都镇", text: "去天都镇" }));
+    expect(r.type).toBe("unreachable");
+    expect(r.target).toBe("天都镇");
+  });
+  it("未解锁拦截：天龙营相邻但无信物 → locked；持通行旗 → outer", () => {
+    const atMeadow = mkState({ room: { name: "大草甸", npcs: [], exits: [] } });
+    const locked = resolveMoveTarget(atMeadow, mkAction({ target: "天龙营", text: "去天龙营" }));
+    expect(locked.type).toBe("locked");
+    expect(locked.dest).toBe("天龙营");
+    const open = resolveMoveTarget(mkState({ room: { name: "大草甸", npcs: [], exits: [] }, flags: ["tianlong_pass_token"] }), mkAction({ target: "天龙营" }));
+    expect(open).toEqual({ type: "outer", dir: "w", dest: "天龙营" });
+  });
+  it("查无此地：不在图的名字 → unknown", () => {
+    const r = resolveMoveTarget(mkState(), mkAction({ target: "亚特兰蒂斯", text: "去亚特兰蒂斯" }));
+    expect(r.type).toBe("unknown");
+  });
+  it("无地名无方向 → unknown", () => {
+    const r = resolveMoveTarget(mkState(), mkAction({ text: "走走" }));
+    expect(r.type).toBe("unknown");
+  });
+
+  it("F3-T13：虚构地名+方向词 → unknown 拦截，方向词救不回来", () => {
+    const state = mkState({ innerRoomName: "村口" });
+    const r = resolveMoveTarget(state, mkAction({ target: "忘忧谷", direction: "s", text: "往南边树林深处的忘忧谷走进去探探路" }));
+    expect(r.type).toBe("unknown");
+    expect(r.target).toBe("忘忧谷");
+  });
+  it("F3-T13：target 空时方向词仍走内层拓扑（不回归）", () => {
+    const state = mkState({ innerRoomName: "村口" });
+    const r = resolveMoveTarget(state, mkAction({ direction: "s", text: "往南走" }));
+    expect(r).toEqual({ type: "inner", dir: "s" });
+  });
+  it("F3-T11：首访无 roomCache 的相邻目的地真实位移（真机：大草甸）", () => {
+    const prevRoom = gameStore.getState().room;
+    const prevCache = gameStore.getState().roomCache;
+    const prevInner = gameStore.getState().innerRoomName;
+    try {
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: ["w", "n", "s", "e"] });
+      // 首访：roomCache 没有大草甸
+      gameStore.setState({ roomCache: {}, innerRoomName: "村口" });
+      const { receipts } = executeJudgeRoutes([mkAction({ target: "大草甸", text: "顺着山路去大草甸看看" })]);
+      expect(receipts[0].ok).toBe(true);
+      expect(receipts[0].text).toContain("赶至「大草甸」");
+      expect(gameStore.getState().room?.name).toBe("大草甸");
+      // 落地骨架正确：exits/desc 取自固定地图节点
+      expect(gameStore.getState().room?.exits).toEqual(expect.arrayContaining(["n", "e", "s", "w"]));
+    } finally {
+      gameStore.setState({ roomCache: prevCache, innerRoomName: prevInner });
+      gameActions.setRoom(prevRoom);
+    }
+  });
+
+  it("Review：村口作出发点+虚构地名 → unknown，村口捷径不抢地名核验", () => {
+    const r = resolveMoveTarget(mkState({ innerRoomName: "村口" }), mkAction({ target: "忘忧谷", text: "从村口出发去忘忧谷" }));
+    expect(r.type).toBe("unknown");
+  });
+  it("Review 四轮：限定名不做子串猜测——「鱼定村·村口」不许误进「村口·广场」", () => {
+    // 溪边小屋内层出口若含「村口·广场」而无「村口」，限定名剥前缀后精确不中 → 不落 inner 误位移
+    const st = mkState({ room: { name: "鱼定村", npcs: [], items: [], exits: [] }, innerRoomName: "溪边小屋" });
+    const r = resolveMoveTarget(st, mkAction({ target: "鱼定村·村口", direction: "无", text: "回鱼定村·村口" }));
+    expect(r.type).not.toBe("inner");
+  });
+  it("Review 三轮：据点前缀限定的内层房——「喇嘛庙大殿」剥前缀进大殿北行", () => {
+    const st = mkState({ room: { name: "喇嘛庙", npcs: [], items: [], exits: [] }, innerRoomName: "山门" });
+    // 只说「去」：维持原内层移动，不开门
+    const go = resolveMoveTarget(st, mkAction({ target: "喇嘛庙大殿", direction: "无", text: "去喇嘛庙大殿" }));
+    expect(go).toEqual({ type: "inner", dir: "n" });
+    // #670 说「进」：大殿也是一座建筑，先北行到门前再开门
+    const r = resolveMoveTarget(st, mkAction({ target: "喇嘛庙大殿", direction: "无", text: "进喇嘛庙大殿" }));
+    expect(r.type).toBe("building");
+    expect(r.intent).toMatchObject({ type: "approach", dir: "n", innerRoom: "大殿" });
+  });
+  it("#670 门前说「进入断鞍古驿」→ 建筑进门；原先落 unknown 被拒", () => {
+    const st = mkState({ room: { name: "大草甸", npcs: [], items: [], exits: [] }, innerRoomName: "断鞍古驿" });
+    const r = resolveMoveTarget(st, mkAction({ target: "断鞍古驿", direction: "无", text: "进入断鞍古驿" }));
+    expect(r.type).toBe("building");
+    expect(r.intent).toMatchObject({ type: "enter" });
+    expect(r.intent.building.id).toBe("dacaodian_duanan_post");
+  });
+  it("Review 二轮：更长的新名/虚构名不许别名——「大草甸营地」「山门施药棚」unknown", () => {
+    const r1 = resolveMoveTarget(mkState(), mkAction({ target: "大草甸营地", text: "去大草甸营地" }));
+    expect(r1.type).toBe("unknown");
+  });
+  it("Review：短名唯一子串匹配——「饭馆」进老孙饭馆、「草甸」去大草甸；多义不猜", () => {
+    const inner = resolveMoveTarget(mkState({ innerRoomName: "村口" }), mkAction({ target: "饭馆", text: "去北边的饭馆" }));
+    expect(inner).toEqual({ type: "inner", dir: "n" });
+    const outer = resolveMoveTarget(mkState(), mkAction({ target: "草甸", text: "去草甸看看" }));
+    expect(outer).toEqual({ type: "outer", dir: "s", dest: "大草甸" });
+  });
+  it("executeJudgeRoutes：外层相邻已解锁真实位移且剥 time/convo；隔站/未解锁/未知三类零位移", () => {
+    const prevRoom = gameStore.getState().room;
+    const prevCache = gameStore.getState().roomCache;
+    const prevInner = gameStore.getState().innerRoomName;
+    try {
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: ["w", "n", "s", "e"] });
+      gameStore.setState({ roomCache: { 喇嘛庙: { npcs: [], items: [] } }, innerRoomName: null });
+      const timeBefore = gameStore.getState().time;
+
+      // 相邻已解锁 → 真位移到喇嘛庙
+      const ok = executeJudgeRoutes([mkAction({ target: "喇嘛庙", text: "去喇嘛庙" })]);
+      expect(ok.receipts[0].ok).toBe(true);
+      expect(ok.receipts[0].text).toContain("赶至「喇嘛庙」");
+      expect(gameStore.getState().room?.name).toBe("喇嘛庙");
+      // 剥 time/convo：路由不加时辰（commitRound 统一加）
+      expect(gameStore.getState().time).toBe(timeBefore);
+
+      // 复位后三类拦截零位移
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: ["w", "n", "s", "e"] });
+      const far = executeJudgeRoutes([mkAction({ target: "天都镇", text: "去天都镇" })]);
+      expect(far.receipts[0].ok).toBe(false);
+      expect(far.receipts[0].text).toContain("没有直通「天都镇」的道路");
+      expect(gameStore.getState().room?.name).toBe("鱼定村");
+
+      const locked = executeJudgeRoutes([mkAction({ target: "天龙营", text: "去天龙营" })]);
+      expect(locked.receipts[0].ok).toBe(false);
+      expect(gameStore.getState().room?.name).toBe("鱼定村");
+
+      const unknown = executeJudgeRoutes([mkAction({ target: "亚特兰蒂斯", text: "去亚特兰蒂斯" })]);
+      expect(unknown.receipts[0].ok).toBe(false);
+      expect(unknown.receipts[0].text).toContain("并无此去处");
+      expect(gameStore.getState().room?.name).toBe("鱼定村");
+    } finally {
+      if (prevRoom) gameActions.setRoom(prevRoom);
+      gameStore.setState({ roomCache: prevCache, innerRoomName: prevInner });
     }
   });
 });

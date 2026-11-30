@@ -26,10 +26,8 @@ describe("送礼好感确定性硬结算", () => {
     expect(result.settleOptions.settleKind).toBe("gift");
     const tree = runVarTree(result, state);
     const v = tree.角色.温掌柜.好感度;
-    // 新认识 NPC 先有初始好感（markNpcAsKnown 既有行为），好感增量记日涨账
-    const gained = tree.世界.好感日增.gained.温掌柜;
-    expect(gained).toBeGreaterThan(0);
-    expect(v).toBeGreaterThanOrEqual(gained);
+    // 日涨封顶已拆：好感直写不再有日增账——好感本身超初始基线即落账
+    expect(v).toBeGreaterThan(0);
   });
 
   it("偏好命中：取区间上沿", () => {
@@ -110,14 +108,22 @@ describe("邀同行好感钉账", () => {
       expect(tree.角色.墨团儿.好感度).toBe(45);
     }
   });
-  it("兽类伙伴跳过好感轨道", () => {
+  it("夜班双修口径：命定同伴兽（companionCandidate）有好感轨道照钉 45——雪豹 85 好感实证轨道存在", () => {
     const npc = { name: "雪团子", imported: true, companionCandidate: true, beast: true, cannotSpeak: true };
     const state = makeState({ room: { name: "曲措乡", npcs: [npc] } });
     const result = inviteCompanion(state, npc);
     if (result.settleOptions?.settleKind === "companion_invite") {
       const tree = runVarTree(result, state);
-      // 兽类不钉 45：要么无好感条目，要么只有相识初始分，绝不能到 45
-      expect(tree.角色.雪团子?.好感度 ?? 0).toBeLessThan(45);
+      expect(tree.角色.雪团子?.好感度).toBe(45);
+    }
+  });
+  it("普通兽类（非命定同伴）仍跳过好感轨道", () => {
+    const npc = { name: "大公鸡", beast: true };
+    const state = makeState({ room: { name: "曲措乡", npcs: [npc] } });
+    const result = inviteCompanion(state, npc);
+    if (result.settleOptions?.settleKind === "companion_invite") {
+      const tree = runVarTree(result, state);
+      expect(tree.角色.大公鸡?.好感度 ?? 0).toBeLessThan(45);
     }
   });
 });

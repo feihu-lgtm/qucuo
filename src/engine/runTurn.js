@@ -2,16 +2,17 @@ import { callMainOnce } from "./act/actCall.js";
 import { parseMainResponse } from "./act/parseResponse.js";
 import { step as traceStep } from "../infra/actionTrace.js";
 import { PHASE, turnMonitor } from "../infra/turnMonitor.js";
-import { runKnowledgeTurn, runRecall } from "./act/memoryLayer.js";
+import { evolveKnowledgeSync, runRecall } from "./act/memoryLayer.js";
 import { formatRecallEntries } from "./ports/recallBlock.js";
 import { buildHistBlock, histBlockSavings } from "../domain/rules/memory/histWindow.js";
 import { bindTurnAi, createWebAi } from "./ports/ai.js";
 import { assemblePrompt } from "./prompt/assemblePrompt.js";
 import { getApiModel } from "../content/apiModel.js";
 import { filterPlanDelta, filterRejectedEffects } from "../domain/rules/intent/planNotes.js";
-import { classifyError } from "../utils/apiErrors.js";
+import { classifyError, redactSecrets } from "../utils/apiErrors.js";
 import { withAI } from "./ports/withAI.js";
 import { parseGroupTalkSeal } from "../domain/rules/judge/judgeRuleBlock.js";
+import { recordSealMetric } from "./ports/releaseMetrics.js";
 import { writeTurnProse } from "./act/proseWrite.js";
 import { addProseChunks as proseChunkSink } from "./ports/recallBlock.js";
 import { runJudgePhase, getGameStateTime } from "./turn/judgePhase.js";
@@ -43,10 +44,15 @@ function retryVerdict(error, attempt) {
   return { retry: true, delayMs };
 }
 
+// 自动重试只是过程，不是结果：说明挂在回合状态灯上（turnMonitor.note），不写进主栏日志；
+// 重试成功它就自然消失，全部失败才由 useTurn 落一条报错。原文脱敏后只进全流程日志与卷宗。
 function retryNotice(error, verdict, attempt) {
-  if (!verdict.delayMs) return `  ⚠ 接口中断（${error.message || error}），正在自动重试（第 ${attempt}/${MAX_AUTO_RETRY} 次）…`;
-  return `  ⏳ 接口限流（${error.message || error}），${Math.ceil(verdict.delayMs / 1000)} 秒后自动重试（第 ${attempt}/${MAX_AUTO_RETRY} 次）…`;
+  const { line } = classifyError(error);
+  if (!verdict.delayMs) return `${line}，正在重试 ${attempt}/${MAX_AUTO_RETRY}`;
+  return `${line}，${Math.ceil(verdict.delayMs / 1000)} 秒后重试 ${attempt}/${MAX_AUTO_RETRY}`;
 }
+
+const errText = (error) => redactSecrets(error?.message || error);
 
 function withPresenceTrace(ctx) {
   if (!ctx.prompt?.buildPresence) return ctx;
@@ -110,21 +116,33 @@ async function runTurnSteps(ctx, cmd, opts) {
   const isSettle = !!opts.settle || !!ctx.isSettle;
   const contextWindow = ctx.apiCfg?.contextWindow || 16;
   const histWindow = isSettle ? 6 : isTalk ? Math.max(contextWindow, 20) : contextWindow;
-  const histSource = mainConvo.length > histWindow ? mainConvo.slice(-histWindow) : mainConvo;
-  const hist = buildHistBlock(histSource, { recentPairs: isTalk ? 3 : 2 });
-  const historySavings = histBlockSavings(histSource, { recentPairs: isTalk ? 3 : 2 });
+  const anchorStep = histWindow >= 12 ? 12 : 0;
+  const start = anchorStep
+    ? Math.floor(Math.max(0, mainConvo.length - histWindow) / anchorStep) * anchorStep
+    : Math.max(0, mainConvo.length - histWindow);
+  const histSource = mainConvo.slice(start);
+  const histOpts = {
+    recentPairs: isTalk ? 3 : 2,
+    ...(anchorStep ? { maxSummaries: Math.max(12, histWindow), anchorStep } : {}),
+  };
+  const hist = buildHistBlock(histSource, histOpts);
+  const historySavings = histBlockSavings(histSource, histOpts);
   if (historySavings.savedChars > 0) {
     traceStep(ctx._trace, "历史压缩", "info", `${historySavings.legacyChars}→${historySavings.nowChars}字（省 ${historySavings.savedChars}，约 ${Math.round(historySavings.savedChars * 1.6)} tokens）`);
   }
   const onPromptRefMissing = (paths) => traceStep(ctx._trace, "提示词引用缺失", "warn", paths.join("、"));
   const preparedPrompt = assemblePrompt(withPresenceTrace({ ...ctx, onPromptRefMissing }), cmd, opts, convo, mainConvo, hist, newConvo);
   const promptContext = { ...preparedPrompt };
-  let knowledgeTurn = null;
+  // 知识推演同步化（<1ms）：只做传播/淡忘计算，待补摘要交给 finalizeTurn 后异步回填。
+  const knowledgeTurn = ctx.memory
+    ? evolveKnowledgeSync({
+      ...ctx.memory,
+      ...(preparedPrompt.visibleNpcsForAI ? { infoDomainNpcNames: preparedPrompt.visibleNpcsForAI.map(n => n.name) } : {}),
+    })
+    : null;
   let recall = { recallInfo: null, recallBlock: "" };
-  if (ctx.memory) {
-    // 知识推演仅更新信息域，不增删 角色 键；与只读向量召回互相独立，可并行执行。
-    // 若 playTurn 在软结算阶段已提前发起只读召回，这里直接复用其 Promise。
-    const recallPromise = ctx._prefetchedRecall || runRecall({
+  const recallPromise = ctx.memory
+    ? (ctx._prefetchedRecall || runRecall({
       ...ctx.memory.recall,
       lastAiText: preparedPrompt.lastAiText || ctx.memory.recall.lastAiText,
       varTreeLatest: ctx.memory.varTreeLatest,
@@ -132,25 +150,13 @@ async function runTurnSteps(ctx, cmd, opts) {
       viewer: ctx.prompt?.char?.name || ctx.char?.name || "主角",
       currentTurn: ctx.getGameState?.()?.time ?? undefined,
       lineage: ctx.getGameState?.()?.proseLineage,
-    });
-    [knowledgeTurn, recall] = await Promise.all([
-      runKnowledgeTurn({
-        ...ctx.memory,
-        ...(preparedPrompt.visibleNpcsForAI ? { infoDomainNpcNames: preparedPrompt.visibleNpcsForAI.map(n => n.name) } : {}),
-        ai,
-      }),
-      recallPromise,
-    ]);
-    if (ctx.isStale?.()) return { stale: true };
-    if (ctx._prefetchedRecall && recall?.recallInfo) {
-      recall = formatRecallEntries(recall.recallInfo, { recentTexts: [hist] });
-    }
-  }
+    }))
+    : Promise.resolve(recall);
   const memoryDeps = {
     varTree: knowledgeTurn?.kTree,
     infoDomainBlock: knowledgeTurn?.infoDomainBlock || "",
-    recallInfo: recall.recallInfo,
-    recallBlock: recall.recallBlock,
+    recallInfo: null,
+    recallBlock: "",
   };
   const baseDeps = {
     ...(typeof ctx.callDeps === "function" ? ctx.callDeps(memoryDeps, promptContext) : (ctx.callDeps || ctx)),
@@ -172,9 +178,21 @@ async function runTurnSteps(ctx, cmd, opts) {
   const trace = (layer, status, detail, fields = {}) => traceStep(deps._trace, layer, status, detail, "domain", fields);
   const callDeps = () => ({ ...deps });
   const apiCfg = deps.apiCfg;
-  // ── WO-13 判官管线：前哨听意 → 纯函数判官 → 定案单注入主叙事（S4 拆到 turn/judgePhase.js）──
-  const judgePhaseOut = await runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cmd, ai, isTalk, isSettle, trace });
-  if (judgePhaseOut?.stale) return { stale: true };
+  // ── WO-13 判官管线与只读向量召回并行发起（runJudgePhase 不依赖 recallBlock）──
+  const [recallRaw, judgePhaseOut] = await Promise.all([
+    recallPromise,
+    runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cmd, ai, isTalk, isSettle, trace }),
+  ]);
+  if (ctx.isStale?.() || judgePhaseOut?.stale) return { stale: true };
+  // D8：亲密门槛拒决——拒词与扣好感已在判官段直写落盘，本回合就此打住不进主叙事。
+  if (judgePhaseOut?.intimacyRefused) return { intimacyRefused: true, done: true };
+  if (ctx.memory) {
+    recall = (ctx._prefetchedRecall && recallRaw?.recallInfo)
+      ? formatRecallEntries(recallRaw.recallInfo, { recentTexts: [hist] })
+      : (recallRaw || recall);
+    deps.recallInfo = recall.recallInfo;
+    deps.recallBlock = recall.recallBlock;
+  }
   let judgeVerdict = judgePhaseOut?.judgeVerdict || null;
   const isGroupTalk = !!judgePhaseOut?.isGroupTalk;
   const visibleNpcsPre = judgePhaseOut?.visibleNpcsPre || [];
@@ -211,15 +229,15 @@ async function runTurnSteps(ctx, cmd, opts) {
         if (ctx.isStale?.()) return { stale: true };
         const verdict = retryVerdict(error, attempt);
         if (verdict.retry) {
-          addLog([{ t: "sys", text: retryNotice(error, verdict, attempt) }]);
-          trace("AI调用", "fail", `主叙事第${attempt}次失败：${error.message || error}，重试`);
+          turnMonitor.note(ctx._trace, retryNotice(error, verdict, attempt));
+          trace("AI调用", "fail", `主叙事第${attempt}次失败：${errText(error)}，重试`);
           if (verdict.delayMs) {
             await (ctx.sleep || sleep)(verdict.delayMs);
             if (ctx.isStale?.()) return { stale: true };
           }
           continue;
         }
-        trace("AI调用", "fail", `主叙事${verdict.why}：${error.message || error}`);
+        trace("AI调用", "fail", `主叙事${verdict.why}：${errText(error)}`);
         throw error;
       }
     }
@@ -228,6 +246,16 @@ async function runTurnSteps(ctx, cmd, opts) {
     if (dealMatch) {
       try { dealResult = JSON.parse(dealMatch[1].replace(/[\x00-\x1f]/g, " ").trim()); } catch {}
       rawFull = rawFull.replace(/<deal>[\s\S]*?<\/deal>/gi, "").trim();
+    }
+    // V1：半句腰斩不留账——撞上限时先把正文裁回最近一个完整句尾（。！？…」），
+    // 半截句子不进 convo/落账/公屏；流式已上屏部分由警告行说明。
+    if (/length|max[_ ]?tokens|max[_ ]?output/i.test(mainFinishReason || "")) {
+      const beforeLen = rawFull.length;
+      const trimmed = rawFull.replace(/[^。！？!?.…」』")\n]{1,80}$/, "");
+      if (trimmed.length >= Math.floor(beforeLen * 0.5) && trimmed.length < beforeLen) {
+        rawFull = trimmed;
+        trace("截断检查", "pass", `半句裁尾：${beforeLen - trimmed.length} 字残句不落账`);
+      }
     }
     narrativeText = rawFull;
     if (!apiCfg.streamEnabled) {
@@ -271,15 +299,15 @@ async function runTurnSteps(ctx, cmd, opts) {
         if (ctx.isStale?.()) return { stale: true };
         const verdict = retryVerdict(error, attempt);
         if (verdict.retry) {
-          addLog([{ t: "sys", text: retryNotice(error, verdict, attempt) }]);
-          trace("AI调用", "fail", `第${attempt}次失败：${error.message || error}，重试`);
+          turnMonitor.note(ctx._trace, retryNotice(error, verdict, attempt));
+          trace("AI调用", "fail", `第${attempt}次失败：${errText(error)}，重试`);
           if (verdict.delayMs) {
             await (ctx.sleep || sleep)(verdict.delayMs);
             if (ctx.isStale?.()) return { stale: true };
           }
           continue;
         }
-        trace("AI调用", "fail", `${verdict.why}：${error.message || error}`);
+        trace("AI调用", "fail", `${verdict.why}：${errText(error)}`);
         throw error;
       }
       ({ p, mvuCommands, dealResult } = parseMainResponse(rawFull));
@@ -288,7 +316,7 @@ async function runTurnSteps(ctx, cmd, opts) {
       narrativeText = (p.output || []).join("");
       const truncated = p._truncated || /length|max[_ ]?tokens|max[_ ]?output/i.test(finishReason || "");
       if (truncated && attempt <= MAX_AUTO_RETRY) {
-        addLog([{ t: "sys", text: `  ⚠ 上一轮被接口截断，正在自动重说一遍（第 ${attempt}/${MAX_AUTO_RETRY} 次，这次会更简短）…` }]);
+        turnMonitor.note(ctx._trace, `叙事被截断，正在重说 ${attempt}/${MAX_AUTO_RETRY}`);
         continue;
       }
       if (p.output?.[0]?.startsWith("（引擎回应格式异常，原始内容）")) {
@@ -314,19 +342,44 @@ async function runTurnSteps(ctx, cmd, opts) {
 
   // ── WO-16A memory 过渡（S4 拆到 turn/judgeTail.js）──
   const judgeMemoryText = composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd });
-  if (!isSettle && !(p && p.memory) && judgeMemoryText) p = { ...p, memory: judgeMemoryText };
+  if (!isSettle && !(p && p.memory) && judgeMemoryText) {
+    p = { ...p, memory: judgeMemoryText };
+    // V8 Review 修：memory 模板源自判官首条事实时，把事实级 witnesses 一并贴给
+    // 记忆登记——闺房密事/密行只主角+对象知情，不得按全屋目击者记账。
+    // （facts 非空时 memory 必取自首条事实——composeJudgeMemory 首分支优先。）
+    const firstFactWitnesses = judgeVerdict?.facts?.[0]?.witnesses;
+    if (judgeVerdict?.facts?.length && Array.isArray(firstFactWitnesses) && firstFactWitnesses.length) {
+      p = { ...p, memoryFactWitnesses: firstFactWitnesses };
+    }
+  }
 
   // WO-16H-H1 群聊尾章校对：parseGroupTalkSeal 按在场白名单过滤——越界名字
   // 安静丢弃并记 trace，绝不进状态（群聊不改任何游戏状态，只此一键）。
-  if (isGroupTalk && deps.groupTalkRuleBlock && sealParts?.sealText) {
+  if (isGroupTalk && deps.groupTalkRuleBlock) {
+    // B0：群聊尾章计量 chain=group——有 SEAL+JSON 可解析+白名单过滤后无 dropped 才 passed；
+    // 缺尾章/坏 JSON/越界名字都 failed。群聊不写状态不变，计量只读。
     const presentNames = visibleNpcsPre.map((n) => n?.name).filter(Boolean);
-    const parsed = parseGroupTalkSeal(sealParts.sealText, presentNames);
-    for (const dropped of parsed.dropped) {
-      trace("群聊尾章", "warn", `respondedNpcs 越界名字「${dropped}」不在场，已丢弃`);
+    const sealText = sealParts?.sealText || "";
+    const parsed = parseGroupTalkSeal(sealText, presentNames);
+    if (sealText) {
+      for (const dropped of parsed.dropped) {
+        trace("群聊尾章", "warn", `respondedNpcs 越界名字「${dropped}」不在场，已丢弃`);
+      }
+      if (parsed.respondedNpcs.length) {
+        p = { ...p, respondedNpcs: parsed.respondedNpcs };
+      }
     }
-    if (parsed.respondedNpcs.length) {
-      p = { ...p, respondedNpcs: parsed.respondedNpcs };
-    }
+    recordSealMetric({
+      epoch: String(ctx.proseEpoch ?? "default"),
+      cfg: apiCfg,
+      chain: "group",
+      sealText,
+      sealData: parsed.jsonOk ? parsed.data : null,
+      warnings: [
+        ...(parsed.validationErrors || []),
+        ...(parsed.dropped.length ? [`dropped:${parsed.dropped.join("/")}`] : []),
+      ],
+    });
   }
 
   // WO-18 原文段落写挂 payload：不在这里触发——commitRound 可能抛错回滚，
@@ -360,11 +413,17 @@ async function runTurnSteps(ctx, cmd, opts) {
     pickupExtractionFailed,
     knowledgeTree: knowledgeTurn?.kTree,
     knowledgeTreeBase: knowledgeTurn ? ctx.memory.varTreeLatest : undefined,
+    pendingFactIds: knowledgeTurn?.pendingFids || [],
     recallInfo: recall.recallInfo,
     recallBlock: recall.recallBlock,
     newConvo,
     judgeEffects,
+    intimateTicket: judgeVerdict?.intimateTicket || deps.intimateTicket || null,
     derivedRespondedNpcs: deps.derivedRespondedNpcs || null,
+    intakeTargets: deps.intakeTargets || null,
+    intakeRefIds: deps.intakeRefIds || null,
+    postRouteRoom: deps.postRouteRoom || null,
+    postRouteInnerRoom: deps.postRouteInnerRoom ?? null,
     judgePipelineActive: !!deps.judgePipelineActive,
     groupTalk: !!deps.groupTalkRuleBlock,
     // WO-16F-F2c：交互意向随 turn 对象带出——finalizeTurn 无需特别处理，

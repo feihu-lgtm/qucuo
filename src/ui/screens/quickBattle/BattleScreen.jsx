@@ -1,16 +1,15 @@
 // 阶段三：对战（对峙区 + 战报流 + 操作区），含 FighterPanel/Bar/StatusChip/MoveButton。
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { QUALITY_COLOR } from "../../../domain/rules/economy/equipment.js";
 import {
   pickAiMove, resolveBattleTurn,
   nextAliveIndex, isTeamWiped,
 } from "../../../domain/rules/quickBattle/battleEngine.js";
-import { narrateTurn } from "../../../engine/ports/battleNarration.js";
-import { hasApiKey } from "../../../engine/ports/storyteller.js";
+import { narrateTurn, hasApiKey } from "../../../app/calls/screenCalls.js";
 import { explainMove, moveTypeGist } from "../../../domain/rules/economy/itemEffectText.js";
 import TextBtn from "./TextBtn.jsx";
-import { PORTRAIT, UI, tierColor, tierName, sx } from "./qbShared.js";
+import { fighterArtUrl, UI, tierColor, tierName, sx } from "./qbShared.js";
+import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 
 export default function BattleScreen({ battle, setBattle, mode, onFinish, onQuit }) {
   const ally = battle.allyTeam[battle.allyIdx];
@@ -45,6 +44,7 @@ export default function BattleScreen({ battle, setBattle, mode, onFinish, onQuit
       return {
         ...b, allyTeam, foeTeam, logs: [...b.logs, roundLog], round: b.round + 1,
         lastHit: { key: b.round + 1, toFoe: out.result.damageToB, toMe: out.result.damageToA },
+        lastMoves: { ally: { name: myMove.name, quality: myMove.quality }, foe: { name: foeMove.name, quality: foeMove.quality } },
       };
     });
 
@@ -135,12 +135,14 @@ export default function BattleScreen({ battle, setBattle, mode, onFinish, onQuit
       {/* 对峙区（签名元素）：双方立绘 + 血槽 + 飘伤害 */}
       <div className="qb-arena" style={sx.arena}>
         <FighterPanel fighter={ally} side="ally" team={battle.allyTeam} curIdx={battle.allyIdx}
+          lastMove={battle.lastMoves?.ally}
           hit={battle.lastHit ? { key: battle.lastHit.key, dmg: battle.lastHit.toMe } : null} />
         <div className="qb-vs" style={sx.arenaVs}>
           <img src={UI("burst.webp")} alt="" style={{ width: 64, opacity: 0.7 }} />
           <div style={{ fontSize: "var(--fs-xl)", color: "var(--qb-versus)", fontWeight: "bold", letterSpacing: 2 }}>斗</div>
         </div>
         <FighterPanel fighter={foe} side="foe" team={battle.foeTeam} curIdx={battle.foeIdx}
+          lastMove={battle.lastMoves?.foe}
           hit={battle.lastHit ? { key: battle.lastHit.key, dmg: battle.lastHit.toFoe } : null} />
       </div>
 
@@ -230,7 +232,7 @@ export default function BattleScreen({ battle, setBattle, mode, onFinish, onQuit
 }
 
 // 单个上场者面板：立绘/名字 + 血槽 + 气力 + 后备队伍点 + 飘伤害
-function FighterPanel({ fighter, side, team, curIdx, hit }) {
+function FighterPanel({ fighter, side, team, curIdx, hit, lastMove }) {
   const cs = fighter.combatState;
   const hpRatio = cs.hp[0] / cs.hp[1];
   const enRatio = cs.energy[0] / 10;
@@ -243,8 +245,8 @@ function FighterPanel({ fighter, side, team, curIdx, hit }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexDirection: side === "ally" ? "row" : "row-reverse" }}>
         <div className="qb-portrait" style={{ position: "relative", width: 76, height: 100, borderRadius: 0, overflow: "visible", flexShrink: 0 }}>
           <div style={{ width: "100%", height: "100%", borderRadius: 0, overflow: "hidden", border: `2px solid ${tierColor(fighter.levelCap)}`, background: "var(--qb-felt)" }}>
-            {fighter.portrait ? (
-              <img src={PORTRAIT(fighter.portrait)} alt={fighter.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center" }} />
+            {fighterArtUrl(fighter.name, fighter.portrait) ? (
+              <img src={fighterArtUrl(fighter.name, fighter.portrait)} alt={fighter.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center" }} />
             ) : (
               <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-xl)", color: tierColor(fighter.levelCap), fontWeight: "bold" }}>
                 {fighter.name.slice(0, 2)}
@@ -263,6 +265,11 @@ function FighterPanel({ fighter, side, team, curIdx, hit }) {
         <div className="qb-fighter-info" style={{ minWidth: 150, textAlign: side === "ally" ? "left" : "right" }}>
           <div style={{ fontSize: "var(--fs-lg)", color: "var(--qb-text)", fontWeight: "bold" }}>{fighter.name}</div>
           <div style={{ fontSize: "var(--fs-2xs)", color: tierColor(fighter.levelCap) }}>{tierName(fighter.levelCap)}品</div>
+          {lastMove && (
+            <div style={sx.lastMoveTag(QUALITY_COLOR[lastMove.quality] || "var(--parchment)")}>
+              「{lastMove.name}」
+            </div>
+          )}
           {/* 血槽 */}
           <div style={{ marginTop: 6 }}>
             <Bar ratio={hpRatio} color="var(--qb-hp)" bg="var(--qb-hp-track)" label={`气血 ${cs.hp[0]}/${cs.hp[1]}`} rtl={side === "foe"} />
@@ -318,14 +325,8 @@ function MoveButton({ move, usable, reason, onClick }) {
     <div className="qb-card" style={{ width: 128, height: 96 }}>
       <div className="qb-flip">
         {!flipped && <button
-          className="qb-face"
-          onClick={() => setFlipped(true)}
-          style={{
-            cursor: "pointer", textAlign: "left", padding: "8px 10px",
-            background: usable ? "rgba(20,16,10,.85)" : "rgba(10,8,5,.7)",
-            border: `2px solid ${usable ? qc : "rgba(255,255,255,.1)"}`,
-            opacity: usable ? 1 : 0.6,
-          }}
+          className="qb-face battle-screen-1"
+          onClick={() => setFlipped(true)} data-on={Boolean(usable)} style={{ border: `2px solid ${usable ? qc : "rgba(255,255,255,.1)"}` }}
         >
           <div style={{ fontSize: "var(--fs-base)", color: "var(--qb-text)", fontWeight: "bold" }}>{move.name}</div>
           <div style={{ fontSize: "var(--fs-2xs)", color: qc, marginTop: 2 }}>{move.type} · {move.quality}品 · 耗气{move.energyCost}</div>
@@ -349,15 +350,10 @@ function MoveButton({ move, usable, reason, onClick }) {
             </div>
           ))}
           <div style={{ display: "flex", gap: 6, marginTop: 6, position: "sticky", bottom: 0 }}>
-            <button onClick={() => usable && onClick()} disabled={!usable}
-              style={{ flex: 1, padding: "5px 0", fontSize: "var(--fs-xs)", fontWeight: "bold", borderRadius: 0,
-                border: "none", cursor: usable ? "pointer" : "not-allowed",
-                background: usable ? qc : "var(--qb-move-disabled-bg)", color: usable ? "var(--qb-move-button-text)" : "var(--qb-move-disabled-text)" }}>
+            <button onClick={() => usable && onClick()} disabled={!usable} className="battle-screen-2" data-on={Boolean(usable)} style={{ background: usable ? qc : "var(--qb-move-disabled-bg)" }}>
               {usable ? "⚔ 出招" : (reason || "不可用")}
             </button>
-            <button onClick={() => setFlipped(false)}
-              style={{ padding: "5px 10px", fontSize: "var(--fs-xs)", borderRadius: 0, border: `1px solid ${qc}`,
-                background: "transparent", color: qc, cursor: "pointer" }}>返回</button>
+            <button onClick={() => setFlipped(false)} className="battle-screen-3" style={{ border: `1px solid ${qc}`, color: qc }}>返回</button>
           </div>
         </div>}
       </div>

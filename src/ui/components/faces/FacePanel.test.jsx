@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import FacePanel from "../FacePanel.jsx";
 import useFaces from "./useFaces.js";
-import { ZONE_THEMES } from "../../../utils/theme.js";
+import { THEME_VARS } from "../../../utils/theme.js";
 import { addFace, removeFace, validateFacePreferences } from "./facePreferences.js";
 
 const defaults = { faces: [
@@ -15,7 +15,7 @@ const availableModules = [{ id: "alpha", label: "Alpha" }, { id: "beta", label: 
 function Demo({ editable = true, empty = false, hidden = false, swipe = true }) {
   const faces = useFaces("generic_test", { ...defaults, currentIndex: empty ? 1 : 0 }, { availableModules, editable });
   return createElement("div", null, createElement("output", null, `Example ${faces.index + 1}/${faces.count}`),
-    createElement(FacePanel, { faces, theme: ZONE_THEMES.village, label: "Example", swipe,
+    createElement(FacePanel, { faces, theme: THEME_VARS, label: "Example", swipe,
       renderModule: id => createElement("p", null, `Rendered ${id}`), isModuleVisible: () => !hidden }));
 }
 
@@ -51,20 +51,21 @@ describe("generic FacePanel", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("shows only current and adjacent labels, with one side for two faces", () => {
+  it("renders horizontal face tabs with current marked and all other faces clickable", () => {
     for (const count of [1, 2, 5]) {
       const preferences = { faces: Array.from({ length: count }, (_, index) => ({
         id: `face-${index}`, name: `Face ${index}`, modules: [],
       })), currentIndex: 0 };
       const faces = { preferences, face: preferences.faces[0], direction: 1, editable: false, rotate: () => {} };
       const html = renderToStaticMarkup(createElement(FacePanel, {
-        faces, theme: ZONE_THEMES.village, renderModule: () => null,
+        faces, theme: THEME_VARS, renderModule: () => null,
       }));
       const bar = html.match(/<nav[\s\S]*?<\/nav>/)[0];
       expect(bar).toContain('<span aria-current="true">Face 0</span>');
       expect((bar.match(/aria-label="下一面"/g) || []).length).toBe(count > 1 ? 1 : 0);
       expect((bar.match(/aria-label="上一面"/g) || []).length).toBe(count > 2 ? 1 : 0);
-      expect((bar.match(/aria-hidden="true"/g) || []).length).toBe(Math.max(0, count - 3));
+      expect((bar.match(/<button type="button"/g) || []).length).toBe(count - 1);
+      expect((bar.match(/aria-hidden="true"/g) || []).length).toBe(0);
     }
   });
 

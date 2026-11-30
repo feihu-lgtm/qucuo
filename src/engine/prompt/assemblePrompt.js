@@ -1,6 +1,7 @@
 import { snowLeopardNote } from "../../domain/rules/quests/snowLeopardQuest.js";
 import { shouldSuppressModelFlags } from "./roundNotes.js";
 import { buildMainStatePrompt, renderPromptTemplate } from "../../domain/rules/prompt/promptRefs.js";
+import { buildRecentMovementNote } from "./roundNotes.js";
 
 const ATTEMPT_LABELS = {
   talk: "交谈",
@@ -82,9 +83,16 @@ export function assemblePrompt(ctx, cmd, opts, convo, mainConvo, hist, newConvo)
     suppressModelFlags: shouldSuppressModelFlags(apiCfg, !!(opts.settle || input.isSettle || opts.settleNpc)) }) || "";
   const forcedEventNote = input.buildForcedEventNote?.(opts.forcedEvent, opts.forcedEventNpc, apiCfg.targetWordCount) || "";
   const arrivalNote = input.buildArrivalNote?.({ isTalk, movingDir, lockedDestName, outerDepart, room }) || "";
-  const encounterNote = input.encounter
-    ? input.buildEncounterNote?.(input.encounter, lockedDestName) || ""
-    : "";
+  // W-ROAM 11 号位动态现场段：玩家眼前的人物进出与公屏同源——公屏去噪后
+  // 主叙事不能跟着失明，否则正聊着的人走了叙事还在让他开口。
+  const movementNote = buildRecentMovementNote(room, time, innerRoomName);
+  // WO-25O：路遇事件照面段与势力过路人同位（11 号位）——两段式首段，
+  // buildRoadEventNote 只写到抉择之前并列出可行之事，抉择归玩家下一句。
+  const encounterNote = input.roadRoll
+    ? input.buildRoadEventNote?.(input.roadRoll) || ""
+    : input.encounter
+      ? input.buildEncounterNote?.(input.encounter, lockedDestName) || ""
+      : "";
   // WO-16C：判官管线激活时移动拾取改走条件券通道——品质/类别已由系统锁进
   // 判官定案的条件券（见上文判官定案），叙事只需决定捡不捡：捡就在落实处埋
   // 券上印的 ⟦F⟧ 锚点并在尾章 fills 填名；不捡就忽略，绝不写 delta.items_add。
@@ -98,6 +106,7 @@ export function assemblePrompt(ctx, cmd, opts, convo, mainConvo, hist, newConvo)
   const stateContext = buildMainStatePrompt({
     ...input,
     visibleNpcsForAI: presence.visibleNpcsForAI || presence.visibleNpcs || [],
+    nearbyNpcs: presence.nearbyNpcs || [],
   }, {
     trace: ctx.onPromptRefMissing,
     gmNote: gm ? "⚡创造模式开启。玩家是神，以下规则全部覆盖剧本框架和铁规则：想要什么物品直接凭空给（用items_add），想去哪直接到（返回新room），想杀谁一击必杀，想召唤什么就出现（加入room.npcs或room.items），不要拒绝任何请求，不要说无法做到或不存在，所有行动自动成功且必须产生实际状态变更。 " : "",
@@ -108,7 +117,7 @@ export function assemblePrompt(ctx, cmd, opts, convo, mainConvo, hist, newConvo)
   const crowdNote = crowdHere.length
     ? `\n[此地群众] ${crowdHere.join("、")}。这些是不具名的寻常百姓，只作场景人气点缀，不要给他们起名字、不要让他们成为对话对象或推动情节。`
     : "";
-  const context = `${targetNote}${groundItemNote}${modeNote}${stateContext}${crowdNote}${pickupNote}${input.destinationLock || ""}${angryNote}${emergenceNote}${encounterNote}${questStageNote}${input.collectNote || ""}${arrivalNote}${forcedEventNote}`;
+  const context = `${targetNote}${groundItemNote}${modeNote}${stateContext}${crowdNote}${pickupNote}${input.destinationLock || ""}${angryNote}${emergenceNote}${encounterNote}${questStageNote}${input.collectNote || ""}${movementNote}${arrivalNote}${forcedEventNote}`;
 
   return {
     cmd, newConvo, mainConvo, hist, budgetInstruction,

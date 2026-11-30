@@ -1,0 +1,1230 @@
+/* screens 目录里可点击元素的样式（路线图 U2）。原先写在内联 style 里，原样搬到这里；
+   选中/可用等状态由 data-on="true|false" 切换。main.jsx 里排在 mobile.css 之后，
+   保住原内联样式压过 mobile.css 非 !important 规则的先后。快照见 src/ui/extractedCss.snapshots.json。 */
+/* ui/screens/buildings/TransportScreen.jsx */
+.transport-mode-tab {
+  cursor: pointer;
+  padding: 4px 12px;
+  font-size: var(--fs-sm);
+  border-radius: 0;
+  border: 1px solid var(--border);
+  color: var(--bg);
+  background: var(--accent);
+}
+.transport-mode-tab[data-on="false"] {
+  color: var(--accent);
+  background: var(--bg-panel);
+}
+
+/* ui/screens/buildings/JadeShopScreen.jsx */
+.jade-item-card {
+  cursor: pointer;
+  padding: 6px 10px;
+  margin-bottom: 4px;
+  border-radius: 0;
+  display: flex;
+  justify-content: space-between;
+  border: 1px solid var(--accent);
+  background: rgba(255,255,255,0.05);
+}
+.jade-item-card[data-on="false"] {
+  border: 1px solid var(--border);
+  background: transparent;
+}
+
+/* ui/screens/buildings/HomesteadPanel.jsx */
+.homestead-feature-card {
+  cursor: pointer;
+  padding: 12px 10px;
+  border-radius: 0;
+  background: var(--bg-ink);
+  border: 1px solid var(--ink-border);
+  transition: all 0.15s;
+}
+
+/* ui/screens/buildings/GambleStoneScreen.jsx */
+.gamble-minimized-label {
+  cursor: pointer;
+  background: var(--gamble-toast-bg);
+  border: 1px solid var(--ink-brass);
+  border-radius: 0;
+  padding: 8px 14px;
+  color: var(--gold-light);
+  font-size: var(--fs-md);
+  box-shadow: 0 4px 16px rgba(0,0,0,.5);
+}
+
+/* ui/screens/buildings/GambleStoneParts.jsx */
+.gamble-pick-card {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: var(--gold-light);
+}
+.gamble-pick-card[data-on="false"] {
+  background: rgba(255,255,255,.25);
+}
+
+/* ui/screens/duel/MoveButton.jsx */
+.move-button-1 {
+  position: relative;
+  background: var(--bg);
+  border-radius: 0;
+  padding: 10px 8px;
+  text-align: center;
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.move-button-1[data-on="false"] {
+  cursor: pointer;
+  opacity: 1;
+}
+
+/* ui/screens/dungeon/DungeonScreen.jsx */
+.dungeon-screen-1 {
+  margin-top: 10px;
+  padding: 4px 14px;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ui/screens/dungeon/DungeonScreen.jsx */
+.dungeon-screen-2 {
+  margin-top: 10px;
+  padding: 4px 14px;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ui/screens/dungeon/DungeonScreen.jsx */
+.dungeon-screen-3 {
+  margin-bottom: 10px;
+  padding: 4px 14px;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ui/screens/settings/OtherTab.jsx */
+.other-tab-1 {
+  font-size: var(--fs-2xs);
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 2px 6px;
+}
+
+/* ui/screens/settings/NarratorTab.jsx */
+.narrator-tab-1 {
+  cursor: pointer;
+  text-align: center;
+  padding: 4px 2px;
+  border-radius: 0;
+  font-size: var(--fs-2xs);
+  border: 1px solid var(--border);
+  color: var(--bg-panel);
+  background: var(--accent);
+}
+.narrator-tab-1[data-on="false"] {
+  color: var(--ink-sage);
+  background: var(--bg-panel);
+}
+
+/* ui/screens/settings/MusicSettings.jsx */
+.music-settings-1 {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  font-size: var(--fs-xs);
+}
+
+/* ui/screens/settings/ModelPicker.jsx */
+.model-picker-1 {
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--bg-slate);
+  color: var(--accent);
+  background: var(--ink-select-bg);
+}
+.model-picker-1[data-on="false"] {
+  color: var(--text-dim);
+  background: transparent;
+}
+
+/* ui/screens/settings/ApiGenerationFields.jsx */
+.api-generation-fields-1 {
+  padding: 4px 10px;
+  border-radius: 0;
+  border: 1px solid var(--ink-edge-quest);
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  color: var(--bg-panel);
+  background: var(--accent);
+}
+.api-generation-fields-1[data-on="false"] {
+  color: var(--accent);
+  background: var(--bg-panel);
+}
+
+/* ui/screens/settings/ApiGenerationFields.jsx */
+.api-generation-fields-2 {
+  padding: 4px 10px;
+  border-radius: 0;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  border: 1px solid var(--ink-edge-think);
+  color: var(--bg-panel);
+  background: var(--accent);
+}
+.api-generation-fields-2[data-on="false"] {
+  color: var(--accent);
+  background: var(--bg-panel);
+}
+
+/* ui/screens/CharacterPage.jsx */
+.character-page-1 {
+  cursor: pointer;
+  color: var(--bg-panel);
+  background: var(--accent);
+  border-radius: 0;
+  padding: 8px 0;
+  text-align: center;
+  margin-bottom: 16px;
+  font-weight: bold;
+}
+
+/* ui/screens/CharacterPage.jsx */
+.character-page-2 {
+  cursor: pointer;
+  font-size: var(--fs-2xs);
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+.character-page-2[data-on="false"] {
+  border: 1px solid var(--ink-divider);
+  color: var(--text-dim);
+}
+
+/* ui/screens/CharacterPage.jsx */
+.character-page-3 {
+  font-size: var(--fs-xs);
+  color: var(--ember);
+  cursor: pointer;
+  border: 1px solid var(--gold-deep);
+  border-radius: 0;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+/* ui/screens/TradingScreen.jsx */
+.trading-screen-1 {
+  font-size: var(--fs-xs);
+  padding: 2px 10px;
+  border-radius: 0;
+  cursor: not-allowed;
+  color: var(--text-dim);
+  border: 1px solid var(--building-disabled-edge);
+}
+.trading-screen-1[data-on="false"] {
+  cursor: pointer;
+  color: var(--warn);
+  border: 1px solid var(--gold-deep);
+}
+
+/* ui/screens/TradingScreen.jsx */
+.trading-screen-2 {
+  font-size: var(--fs-xs);
+  padding: 2px 10px;
+  border-radius: 0;
+  cursor: pointer;
+  color: var(--accent);
+  border: 1px solid var(--trading-buy-edge);
+}
+.trading-screen-2[data-on="false"] {
+  cursor: not-allowed;
+  color: var(--text-dim);
+  border: 1px solid var(--building-disabled-edge);
+}
+
+/* ui/screens/TradingScreen.jsx */
+.trading-screen-3 {
+  font-size: var(--fs-xs);
+  padding: 2px 10px;
+  border-radius: 0;
+  cursor: pointer;
+  color: var(--accent);
+  border: 1px solid var(--trading-buy-edge);
+}
+.trading-screen-3[data-on="false"] {
+  cursor: not-allowed;
+  color: var(--text-dim);
+  border: 1px solid var(--building-disabled-edge);
+}
+
+/* ui/screens/TradingScreen.jsx */
+.trading-screen-4 {
+  font-size: var(--fs-sm);
+  color: var(--trading-close);
+  cursor: pointer;
+  padding: 4px 16px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+
+/* ui/screens/BugReportModal.jsx */
+.bug-report-modal-1 {
+  cursor: pointer;
+  padding: 6px 20px;
+  border-radius: 0;
+}
+
+/* ui/screens/BugReportModal.jsx */
+.bug-report-modal-2 {
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+/* ui/screens/BugReportModal.jsx */
+.bug-report-modal-3 {
+  display: block;
+  cursor: pointer;
+  margin-top: 8px;
+  padding: 5px 9px;
+}
+
+/* ui/screens/BugReportModal.jsx */
+.bug-report-modal-4 {
+  padding: 6px 20px;
+  border-radius: 0;
+  font-size: var(--fs-md);
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+.bug-report-modal-4[data-on="false"] {
+  cursor: not-allowed;
+}
+
+/* ui/screens/BodyProfilePanel.jsx */
+.body-profile-panel-1 {
+  background: var(--bg-panel);
+  border-radius: 0;
+  font-size: var(--fs-2xs);
+  padding: 2px 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ui/screens/BodyProfilePanel.jsx */
+.body-profile-panel-2 {
+  background: var(--bg-panel);
+  border-radius: 0;
+  font-size: var(--fs-2xs);
+  padding: 3px 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ui/screens/BodyProfilePanel.jsx */
+.body-profile-panel-3 {
+  background: var(--bg-panel);
+  border: 1px solid var(--body-nsfw);
+  border-radius: 0;
+  color: var(--body-nsfw);
+  font-size: var(--fs-2xs);
+  padding: 3px 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ui/screens/BodyProfilePanel.jsx */
+.body-profile-panel-4 {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 0;
+  font-size: var(--fs-sm);
+  cursor: default;
+}
+.body-profile-panel-4[data-on="false"] {
+  cursor: pointer;
+}
+
+.body-snippet-composer {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  background: rgba(0, 0, 0, 0.25);
+}
+.body-snippet-title {
+  font-size: var(--fs-2xs);
+  color: var(--body-nsfw);
+  margin-bottom: 6px;
+}
+.body-snippet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.body-snippet-tab {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  color: var(--ink-tan);
+  font-size: var(--fs-2xs);
+  padding: 2px 7px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.body-snippet-tab[data-on="true"] {
+  border-color: var(--body-nsfw);
+  color: var(--body-nsfw);
+  background: rgba(200, 90, 106, 0.14);
+}
+.body-snippet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.body-snippet-chip {
+  text-align: left;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  padding: 4px 7px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.body-snippet-chip[data-picked="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.body-intimate-preview-head {
+  color: var(--body-nsfw);
+  font-size: var(--fs-xs);
+  margin-top: 6px;
+  margin-bottom: 3px;
+}
+.body-intimate-preview-row {
+  margin-bottom: 3px;
+}
+.body-intimate-preview-label {
+  color: var(--body-nsfw);
+}
+
+/* ui/screens/quickBattle/ModePick.jsx */
+.mode-pick-1 {
+  position: relative;
+  width: clamp(140px, 42vw, 220px);
+  height: 150px;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  transition: transform .2s ease;
+  transform: translateY(-4px);
+}
+.mode-pick-1[data-on="false"] {
+  transform: none;
+}
+
+/* ui/screens/quickBattle/PickScreen.jsx */
+.pick-screen-1 {
+  flex: 1;
+  min-height: 92px;
+  padding: 10px 14px;
+  cursor: pointer;
+  background: rgba(20,16,10,.55);
+  border-radius: 0;
+  transition: border-color .2s;
+}
+
+/* ui/screens/quickBattle/PickScreen.jsx */
+.pick-screen-2 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: rgba(0,0,0,.35);
+  border-radius: 0;
+  font-size: var(--fs-sm);
+  color: var(--qb-text);
+  cursor: pointer;
+}
+
+/* ui/screens/quickBattle/BattleScreen.jsx */
+.battle-screen-1 {
+  cursor: pointer;
+  text-align: left;
+  padding: 8px 10px;
+  background: rgba(20,16,10,.85);
+  opacity: 1;
+}
+.battle-screen-1[data-on="false"] {
+  background: rgba(10,8,5,.7);
+  opacity: 0.6;
+}
+
+/* ui/screens/quickBattle/BattleScreen.jsx */
+.battle-screen-2 {
+  flex: 1;
+  padding: 5px 0;
+  font-size: var(--fs-xs);
+  font-weight: bold;
+  border-radius: 0;
+  border: none;
+  cursor: pointer;
+  color: var(--qb-move-button-text);
+}
+.battle-screen-2[data-on="false"] {
+  cursor: not-allowed;
+  color: var(--qb-move-disabled-text);
+}
+
+/* ui/screens/quickBattle/BattleScreen.jsx */
+.battle-screen-3 {
+  padding: 5px 10px;
+  font-size: var(--fs-xs);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ── 任务面板（委托人头像与插图） ── */
+.quest-empty-hint {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+.quest-group {
+  margin-bottom: 16px;
+}
+.quest-card {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+}
+.quest-card--done {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-color: var(--good);
+}
+.quest-card--done[data-negative="true"] {
+  border-color: var(--danger-text);
+}
+.quest-card--locked {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
+.quest-card-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.quest-card-title {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+.quest-card-count {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+.quest-snow-block {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  margin-bottom: 4px;
+}
+.quest-giver-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  margin-bottom: 5px;
+}
+.quest-card-desc {
+  color: var(--text-sub);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.quest-art-wrap {
+  margin-top: 8px;
+}
+.quest-art-toggle {
+  background: none;
+  border: 1px solid var(--card-border);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: var(--fs-2xs);
+  padding: 1px 7px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.quest-art-toggle:hover { color: var(--text); }
+.quest-art-banner {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  margin-top: 6px;
+  display: block;
+}
+.quest-done-title {
+  color: var(--good);
+  font-size: var(--fs-sm);
+  margin-bottom: 3px;
+}
+.quest-done-title[data-negative="true"] { color: var(--danger-text); }
+.quest-done-reward,
+.quest-locked-title,
+.quest-locked-desc {
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.quest-locked-title {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+.quest-locked-desc { color: var(--text-dim); }
+
+/* ── 人物关系与来信弹层头像 ── */
+.char-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.char-card-meta {
+  flex: 1;
+  min-width: 0;
+}
+.char-card-name {
+  color: var(--text);
+  font-size: var(--fs-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.char-card-milestone {
+  color: var(--ember);
+  font-size: var(--fs-2xs);
+}
+.char-card-aff {
+  font-size: var(--fs-xs);
+  color: var(--npc-affection);
+}
+.char-card-num {
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+  margin-top: 3px;
+  text-align: right;
+}
+.char-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.char-detail-meta {
+  flex: 1;
+  min-width: 0;
+}
+.char-detail-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.char-detail-title {
+  color: var(--npc-name);
+  font-size: var(--fs-base);
+}
+.char-detail-close {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.char-detail-aff-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.letter-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+}
+.letter-list-row[data-on="true"] {
+  border-color: var(--accent-dim);
+  background: var(--bg-panel);
+}
+.letter-list-sender {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  flex-shrink: 0;
+}
+.letter-list-sender[data-on="true"] { color: var(--text); }
+.letter-list-unread {
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+  flex-shrink: 0;
+}
+.letter-list-preview {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.letter-detail-box {
+  padding: 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+}
+.letter-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 10px;
+}
+.letter-detail-sender {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--npc-name);
+  font-size: var(--fs-sm);
+}
+.letter-detail-body {
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.letter-detail-hint {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  margin-top: 6px;
+}
+
+/* ── 夜色精修图鉴（人物 / 物品 / 武学） ── */
+.codex-shell {
+  width: 980px;
+  max-width: 96vw;
+  height: 86vh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.codex-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg-topbar);
+  flex-shrink: 0;
+}
+.codex-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.codex-title {
+  font-size: var(--fs-lg);
+  color: var(--text);
+  letter-spacing: 3px;
+}
+.codex-subtitle {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+.codex-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.codex-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.codex-tab {
+  background: none;
+  border: none;
+  padding: 4px 14px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.codex-tab[data-on="true"] {
+  background: var(--bg-raise);
+  color: var(--text);
+}
+.codex-close {
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.codex-close:hover { color: var(--text); }
+.codex-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--hairline);
+  flex-shrink: 0;
+}
+.codex-search-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 5px 10px;
+  font-size: var(--fs-sm);
+  font-family: inherit;
+  background: var(--bg-item);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 2px;
+}
+.codex-clear-btn {
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.codex-stat-count {
+  font-size: var(--fs-xs);
+  color: var(--text-sub);
+}
+.codex-chip {
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--text-sub);
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 3px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.codex-chip:hover {
+  color: var(--text);
+}
+/* 选中态不用朱红（朱红只给主行动、当前所在、未读）：抬一层底色、描边转实线、字转正文色。 */
+.codex-chip[data-on="true"] {
+  border-color: var(--text-dim);
+  color: var(--text);
+  background: var(--bg-raise);
+}
+.codex-npc-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.codex-npc-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 18px 14px;
+}
+.codex-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.codex-filter-bar {
+  padding: 10px 18px 0;
+  flex-shrink: 0;
+}
+.codex-filter-label {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+.codex-npc-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  align-content: start;
+  padding-right: 4px;
+}
+.codex-npc-card {
+  background: var(--bg-item);
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+}
+.codex-npc-card[data-on="true"] {
+  border-color: var(--npc-name);
+  background: var(--bg-raise);
+}
+.codex-npc-name {
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.codex-npc-meta {
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+}
+.codex-npc-detail {
+  width: 292px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--hairline);
+  background: var(--bg-topbar);
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+.codex-detail-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.codex-detail-name {
+  font-size: var(--fs-lg);
+  color: var(--npc-name);
+  margin-top: 10px;
+  letter-spacing: 2px;
+}
+.codex-detail-sub {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.codex-tier-pill {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  font-size: var(--fs-2xs);
+}
+.codex-detail-aff {
+  margin-bottom: 12px;
+}
+.codex-detail-aff-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-xs);
+  color: var(--good);
+  margin-bottom: 4px;
+}
+.codex-detail-bio {
+  font-size: var(--fs-sm);
+  color: var(--text-sub);
+  line-height: 1.7;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+.codex-detail-section {
+  margin-bottom: 12px;
+}
+.codex-tag-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.codex-mini-tag {
+  font-size: var(--fs-2xs);
+  padding: 2px 6px;
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  color: var(--text-sub);
+}
+.codex-ledger-item {
+  font-size: var(--fs-xs);
+  color: var(--note);
+  padding: 4px 6px;
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  margin-top: 4px;
+}
+.codex-list-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.codex-scroll-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 18px 18px;
+}
+.codex-list-summary {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.codex-skill-group {
+  font-size: var(--fs-base);
+  color: var(--npc-name);
+  margin: 14px 0 6px;
+  letter-spacing: 1px;
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
+.codex-entry-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--hairline);
+  opacity: 0.9;
+}
+.codex-entry-row[data-owned="true"] { opacity: 1; }
+.codex-entry-thumb {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  background: var(--bg-item);
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.codex-entry-thumb--svg {
+  color: var(--text-sub);
+}
+.codex-owned-mark {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: var(--fs-xs);
+  color: var(--good);
+}
+.codex-entry-main {
+  flex: 1;
+  min-width: 0;
+}
+.codex-entry-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.codex-entry-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.codex-entry-quality {
+  font-size: var(--fs-2xs);
+}
+.codex-entry-cat,
+.codex-entry-stat {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+.codex-entry-owned {
+  font-size: var(--fs-2xs);
+  color: var(--good);
+}
+.codex-entry-desc {
+  font-size: var(--fs-sm);
+  color: var(--text-sub);
+  margin-top: 3px;
+  line-height: 1.6;
+}
+.codex-entry-dist {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+.codex-entry-dist[data-special="true"] {
+  color: var(--note);
+}
+.codex-empty {
+  color: var(--text-dim);
+  text-align: center;
+  padding: 28px 0;
+  font-size: var(--fs-sm);
+}
+@media (max-width: 767px) {
+  .codex-npc-body { flex-direction: column; }
+  .codex-npc-detail {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--hairline);
+    max-height: 36vh;
+  }
+}
+
+
+/* ui/screens/dungeon/DungeonScreen.jsx — 布局与状态行（原内联样式转类，棘轮只减不增） */
+.dungeon-screen-body { padding: 14px; }
+.dungeon-screen-statbar {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.dungeon-screen-log {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+.dungeon-screen-result { font-size: var(--fs-sm); line-height: 1.8; }
+.dungeon-screen-result-title { color: var(--accent); margin-bottom: 6px; }
+.dungeon-screen-result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.dungeon-screen-btn-checkpoint {
+  padding: 4px 14px;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--accent-dim);
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+}
+.dungeon-screen-entrybar {
+  margin-bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dungeon-screen-btn-resume {
+  padding: 4px 14px;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  background: transparent;
+  cursor: pointer;
+}
+.dungeon-screen-btn-reset {
+  padding: 4px 12px;
+  font-size: var(--fs-xs);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  background: transparent;
+  cursor: pointer;
+}
+.dungeon-screen-hint { font-size: var(--fs-2xs); color: var(--text-dim); }
+
+/* ui/components/DungeonMapPanel.jsx — 地宫内层地图面板（原内联样式转类，棘轮只减不增）。
+   注：原代码 theme.gold/green/turquoise 在 THEME_VARS 中 undefined，渲染本就无色，转类忠实现状。 */
+.dungeon-map-panel {
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.dungeon-map-room-name {
+  font-size: var(--fs-md);
+  color: var(--accent);
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+.dungeon-map-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  margin-right: 6px;
+  font-size: var(--fs-xs);
+  border: 1px solid var(--border);
+  color: var(--text);
+  white-space: nowrap;
+}
+.dungeon-map-chip-head { margin-left: 8px; }
+.dungeon-map-desc { color: var(--text-dim); margin-bottom: 12px; white-space: pre-wrap; }
+.dungeon-map-entities { margin-bottom: 12px; }
+.dungeon-map-entity-group { margin-bottom: 6px; }
+.dungeon-map-label {
+  font-size: var(--fs-xs);
+  letter-spacing: 1px;
+  color: var(--accent-dim);
+  margin-bottom: 5px;
+}
+.dungeon-map-flexrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.dungeon-map-inputrow { display: flex; gap: 6px; }
+.dungeon-map-input {
+  flex: 1;
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-xs);
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  outline: none;
+}
+.dungeon-map-runstate { margin-top: 10px; font-size: var(--fs-2xs); color: var(--text-dim); }
+.dungeon-map-fog { margin-bottom: 10px; }
+.dungeon-map-fog-hint { font-size: var(--fs-2xs); color: var(--text-dim); margin-bottom: 4px; }
+.dungeon-map-fog-empty {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  opacity: 0.12;
+  background: #000;
+}
+.dungeon-map-exits { margin-bottom: 12px; }
+.dungeon-map-exits-end { margin-bottom: 14px; }
+.dungeon-map-actions { margin-bottom: 14px; }

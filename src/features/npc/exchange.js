@@ -10,6 +10,10 @@ import { getCurrentStage, isQuestGateOpen } from "../../domain/rules/quests/ques
 import { snowMedicineGift, snowMeatGift } from "../quest/snowLeopard.js";
 import { buildShopInventory, buildOcShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
 import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf } from "../../domain/rules/npc/npcTradeFlow.js";
+import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
+import { statAdjustPriceMod, statShaveRatio } from "../../domain/rules/economy/bargain.js";
+import { worldPriceNotes } from "../../domain/rules/livingWorld/buildingLens.js";
+import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { refreshDailyShop, dailyShopDayKey, promoForDay, isDailyShopNpc } from "../../domain/rules/npc/dailyShop.js";
 import { appeaseAngryNpc, recordNpcAttempt } from "./anger.js";
 import { add, applyWrite, set, updateField } from "../../domain/rules/state/applyWrite.js";
@@ -281,6 +285,7 @@ export function giftSilver(state, npc, amount, now = Date.now()) {
 
 export function tradeWithNpc(state, npc) {
   if (!npc) return { logs: [{ t: "err", text: "  此地没有这位人物。" }] };
+  if (npc.companion) return { logs: [{ t: "sys", text: `  ${npc.name}是与你同行的伙伴，不做买卖——要什么直说便是。` }] };
   if (isNpcAngry(state.varTree, npc.name)) return appeaseAngryNpc(state, npc, { kind: "trade" });
   // WO-23C6 追杀令后果：随行同伴是被该势力通缉的叛徒 → deterministic 冷遇拒绝交易。
   // 纯读追杀令账，不改任何事实；叛徒不随行（留守/未入队）则照常交易。
@@ -295,7 +300,24 @@ export function tradeWithNpc(state, npc) {
   // 经 normalizeCarryEntry 后按 slot 分区；mount 只展示，sellable=false 标「不卖」，
   // 钟爱走 quoteBuy 价档（中钟爱 3×、挚爱拒售、好感≥60 割爱 2×）。
   const affection = affectionOf(state.varTree, npc.name);
-  const sections = buildCarryShelf(npc, affection);
+  // WO-25H 活世界物价：据点快照 priceMod 叠入报价；局势原因标签随货架传给 UI
+  const snap = state.room?.name
+    ? getDistrictSnapshot({ time: state.time, varTree: state.varTree }, state.room.name, LIVING_WORLD_REGISTRY_EXCHANGE)
+    : null;
+  // WO-25L 议价：智谋/魅力削局势溢价幅度 5%~15%（受统一区间钳制），打折不加深。
+  const rawPriceMod = snap && Object.keys(snap.priceMod || {}).length > 0 ? snap.priceMod : null;
+  const bargainStats = selectEffectiveStats(state).effectiveSpecialNow || {};
+  const priceMod = rawPriceMod
+    ? statAdjustPriceMod(rawPriceMod, { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 })
+    : null;
+  // 标签按实际成交倍率写（议价削过之后），议价生效时补一条说明——与建筑商铺同一口径。
+  const priceNotes = worldPriceNotes({
+    situations: (snap?.situations || []).map((sit) => ({ id: sit.id, label: sit.label, priceMod: sit.priceMod || null })),
+    rawPriceMod, effectivePriceMod: priceMod,
+    shaveRatio: statShaveRatio({ wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 }),
+    stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
+  });
+  const sections = buildCarryShelf(npc, affection, priceMod);
   const items = flattenShelf(sections);
   // 旧独立货架（OC 货单/店档）改作「店里陈列」：保留展示但不走随身清单成交。
   const displayData = buildOcShopInventory(npc.name) || rollShopStock(npc.name, state.time) || buildShopInventory(npc.name);
@@ -313,9 +335,14 @@ export function tradeWithNpc(state, npc) {
       sellCoef: sellCoefOf(npc, affection),
       // 节气日给 UI 一个「大促」标识——折扣已在生成时折进 price，不再二次减价。
       promo: refreshed ? refreshed.promo : (isDailyShopNpc(npc) ? promoForDay(dailyShopDayKey()) : null),
+      priceNotes,
+      priceMod,
       items: [...items, ...display],
     },
     // 日更刷新落账：换货后的 room + 记了刷新日的 npcState + 吆喝日志。
     ...(refreshed ? { changes: { room: refreshed.room, npcState: refreshed.npcState }, logs: refreshed.logs } : {}),
   };
 }
+
+// WO-25H 活世界注册表（模块级单例，纯数据装配）
+const LIVING_WORLD_REGISTRY_EXCHANGE = buildDefaultRegistry();

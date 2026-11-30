@@ -7,6 +7,8 @@
 // WO-16D-M1 补四类目：vitals 气血/银两（char.hp[0]/char.money 数值增减）、skills 技能增删、
 // cultivation 修为（exp/pot 数值增量）、quest 任务推进语义投影。money 不复活大类——
 // 银两作为 vitals.money 子项随气血同列（char.money 可精确 diff，见 shadowDiff）。
+import { consumableOfItem } from "../../../domain/data/items/catalogOps.js";
+
 export const SHADOW_CATEGORIES = ["inv", "flags", "affection", "npcs", "vitals", "skills", "cultivation", "quest", "world"];
 
 export function emptyCategories() {
@@ -35,23 +37,38 @@ export { itemKey, factItemKey };
 //   use_item 吃喝敷药  → inv+vitals（消耗品扣件/回血走系统前路）
 //   take     拾取      → inv（collectGranted deterministic 拾取）
 //   invite   邀同行    → affection（同伴系统结算好感不经判官）
+// D5 豁免粒度收窄：整类豁免改「类目.子项」静态白名单——工种语义决定，
+// 绝不从快照反推实际改了哪些字段（防「漏写=豁免扩大=永远对平」自我洗白）。
+//   trade 只动银两与背包        → inv + vitals.money（hp/exp 照常对账）
+//   duel  只动气血与实战修为    → vitals.hp + cultivation.exp（money/pot 照常对账）
+//   use_item 真耗材服用         → inv + vitals.hp（money 零豁免；演练/出示分支零豁免，
+//                                 由 featureRoutedCats 的 consumable 闸把守）
 export const FEATURE_ROUTED_KIND_CATS = {
   equip: ["inv"],
-  use_item: ["inv", "vitals"],
+  use_item: ["inv", "vitals.hp"],
   take: ["inv"],
   invite: ["affection"],
   // S7 裁决：trade 属延期交互路由（runDeferred→商店 UI），判官链只受理问价/看货
   // 意向，成交发生在后续商店操作——同回合单调用直接记账不参与覆盖率对比。
-  // 粒度说明：vitals 为整类目豁免（hp+money 不可分）——与 use_item 既有先例同口径；
-  // trade 回合几乎无 hp 变动，误豁免风险可忽略，为最小正确实现。
-  trade: ["inv", "vitals"],
+  // D5 粒度收窄：vitals 整类洗白收口为 vitals.money 单子项——商店成交只动银两，
+  // hp 若变是判官真漏签或他因，必须显形。
+  trade: ["inv", "vitals.money"],
   // S7 补漏：duel 同属 DEFERRED_INTENT_KINDS 延期交互路由（deferredIntents.js:9），
   // 交锋发生在后续战斗子系统回合机——同回合单调用直写 hp/exp 不参与对比。
-  // inv 无证据受影响（战斗掉落不进当回合 inv diff），按证据不加。
-  duel: ["vitals", "cultivation"],
+  // D5 粒度收窄：vitals/cultivation 整类洗白收窄到 hp/exp 单子项——战斗不掉银两
+  // 不涨潜能，money/pot 变动照常对账显形。
+  duel: ["vitals.hp", "cultivation.exp"],
 };
 
-export function featureRoutedCats(actions = [], { npcs = [] } = {}) {
+// D1：use_item 分流后非耗材（兵刃衣饰演练/凭帖出示）零状态改动——
+// 系统路由并未动 inv/vitals，此时不得豁免，否则判官真漏签被洗成盲区。
+// consumable 口径与 consumeItem/judgeRoutes 同源（item.consumable 或未盾图鉴药效）。
+// F1：判定走 catalogOps 单一来源（含 food 类默认可食），与 consumeItem 完全同口径。
+function isConsumableItem(item) {
+  return !!consumableOfItem(item);
+}
+
+export function featureRoutedCats(actions = [], { npcs = [], inv = [] } = {}) {
   const out = new Set();
   // 在场名单兼容对象/字符串两形——visibleNpcsForAI/room.npcs 上游形状不保证，
   // 只认 n?.name 会把字符串名全滤空、trade/duel 在场受理豁免永不生效（Review 修）。
@@ -75,6 +92,17 @@ export function featureRoutedCats(actions = [], { npcs = [] } = {}) {
         deferredSlotTaken = true;
       }
       // duel 无豁免类目（战斗自成子系统），trade 未受理不豁免
+      continue;
+    }
+    if (a?.kind === "use_item") {
+      // D1：只豁免真耗材——itemId/名字在快照背包命中且具 consumable 才加豁免；
+      // 演练/出示不消耗，inv/vitals 照常参与对账。
+      const item = (inv || []).find((it) => typeof it === "object" && it && (
+        (a.itemId && it.id === a.itemId) || (!a.itemId && a.item && a.item !== "无" && it.name === a.item)
+      ));
+      if (isConsumableItem(item)) {
+        for (const cat of FEATURE_ROUTED_KIND_CATS.use_item) out.add(cat);
+      }
       continue;
     }
     for (const cat of FEATURE_ROUTED_KIND_CATS[a?.kind] || []) out.add(cat);

@@ -5,7 +5,7 @@ bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createTurnStaleCheck } from "./useUndo.js";
-import { consumeDuelRequest, narrateDuelInBackground, openDuelAfterNarration, useDuel } from "./useDuel.js";
+import { consumeDuelRequest, duelInviteLine, narrateDuelInBackground, openDuelAfterNarration, useDuel } from "./useDuel.js";
 import { GAME_KEYS, gameActions, gameStore, initGameStore } from "../../store/gameStore.js";
 import { registerRuntime, resetRuntime } from "../runtime/gameRuntime.js";
 
@@ -114,14 +114,21 @@ describe("duel battle report", () => {
     return { handlers, act, addLog, restoreStore, aiSummarizeFact };
   }
 
-  it("logs the system fact lines at once and never starts an AI turn", () => {
+    it("logs the system fact lines before settlement rewards and never starts an AI turn", () => {
     const { handlers, act, addLog, restoreStore } = setup({ canAsk: () => false });
     try {
       handlers.duelFinishHandler("win", null, [{ round: 1, teamText: "一招既定" }], null, [], null, []);
       expect(act).not.toHaveBeenCalled();
       const logs = addLog.mock.calls.flatMap(([entries]) => entries || []);
-      expect(logs).toContainEqual(expect.objectContaining({ t: "sys", text: expect.stringContaining("第1回合") }));
-      expect(logs).toContainEqual(expect.objectContaining({ t: "sys", fillSlot: "end" }));
+      const texts = logs.map((entry) => entry.text);
+      const rIdx = texts.findIndex((text) => text.includes("第1回合"));
+      const endIdx = logs.findIndex((entry) => entry.fillSlot === "end");
+      const potIdx = texts.findIndex((text) => text.includes("潜能"));
+      const settleIdx = texts.findIndex((text) => text.includes("战斗结算"));
+      expect(rIdx).toBeGreaterThan(-1);
+      expect(endIdx).toBeGreaterThan(rIdx);
+      expect(potIdx).toBeGreaterThan(endIdx);
+      expect(settleIdx).toBeGreaterThan(potIdx);
     } finally {
       restoreStore();
     }
@@ -262,5 +269,66 @@ describe("端详门槛", () => {
     } finally {
       restoreStore();
     }
+  });
+
+  it("V3 队列接续路径（skipCaptureUndo）未端详不跑说书回合、直拉切磋确认、时辰不双跳", async () => {
+    const { npc, handlers, act, setDuelPending, restoreStore } = setupGate();
+    try {
+      const timeBefore = gameStore.getState().time;
+      await handlers.handleNpcDuel(npc, { skipCaptureUndo: true });
+      // 不触发二次 act("look ...") 整轮说书
+      expect(act).not.toHaveBeenCalled();
+      // 端详纯状态落账照记
+      expect(gameStore.getState().varTree.世界.端详过人物).toContain("才旦");
+      // 直接拉起切磋确认，不中断不等二次点击
+      expect(setDuelPending).toHaveBeenCalledWith(npc);
+      // 时辰不双跳（lookNpc 特征本身不加时辰，确认无 +1/+2）
+      expect(gameStore.getState().time).toBe(timeBefore);
+    } finally {
+      restoreStore();
+    }
+  });
+
+  it("夜班急修：打字路径 autoProceedAfterLook 未端详直拉邀战且照常捕获撤销点", async () => {
+    const { npc, handlers, act, setDuelPending, restoreStore } = setupGate();
+    try {
+      await handlers.handleNpcDuel(npc, { autoProceedAfterLook: true });
+      // 不跑 act("look ...") 整轮说书（决斗队列空转复发根因：老路 return 后邀战永不落地）
+      expect(act).not.toHaveBeenCalled();
+      expect(gameStore.getState().varTree.世界.端详过人物).toContain("才旦");
+      // 邀战当回合落地——入队后必出切磋确认
+      expect(setDuelPending).toHaveBeenCalledWith(npc);
+    } finally {
+      restoreStore();
+    }
+  });
+
+  it("V3 按钮老路（无 skipCaptureUndo）保留二次确认习惯不变", async () => {
+    const { npc, handlers, act, setDuelPending, restoreStore } = setupGate();
+    try {
+      await handlers.handleNpcDuel(npc);
+      expect(act).toHaveBeenCalledWith("look caidan", expect.any(Array), expect.objectContaining({ inspect: true }));
+      expect(setDuelPending).not.toHaveBeenCalled();
+    } finally {
+      restoreStore();
+    }
+  });
+});
+
+describe("气头上邀战文案", () => {
+  it("pissed 时挑衅开打方向（不写心平气和点头应下），非 pissed 原文案不变", () => {
+    const npc = { name: "师父" };
+    expect(duelInviteLine(npc, { angry: true })).toContain("打将过来");
+    expect(duelInviteLine(npc, { angry: true })).not.toContain("点头应下");
+    expect(duelInviteLine(npc)).toContain("点头应下");
+  });
+
+  it("openDuelAfterNarration 按怒气状态分流文案", async () => {
+    const lines = [];
+    const addLog = (entries) => lines.push(...entries.map((e) => e.text));
+    initGameStore({ flags: [], inv: [], questProgress: {}, room: { name: "曲措乡", npcs: [] }, char: { name: "行旅" },
+      varTree: { 角色: { 师父: { 生气状态: { active: true, turnsLeft: 2, reason: "偷窃被察觉" } } }, 世界: {} } });
+    await openDuelAfterNarration({ addLog, setDuelPending: vi.fn(), isStale: () => false }, { name: "师父" });
+    expect(lines[0]).toContain("打将过来");
   });
 });

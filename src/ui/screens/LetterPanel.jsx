@@ -2,12 +2,13 @@ import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./buildings/common.jsx";
 import { useGameStore } from "../../store/gameStore.js";
 import { closeOverlay, OVERLAY } from "../../store/uiStore.js";
-import { setInteractMode, setPigeonTarget } from "../../store/sessionUiStore.js";
+import { setInputCapsule } from "../../store/sessionUiStore.js";
+import NpcAvatar from "../components/NpcAvatar.jsx";
 
 // 「信」面板——翻历史来信：列表 → 正文；回信沿用飞鸽路径（输入条进寄信模式）。
 const EMPTY_LETTERS = [];
 
-export default function LetterPanel({ zoneTheme, onClose, inline }) {
+export default function LetterPanel({ onClose, inline }) {
   // 空档要给稳定引用——每次新 [] 会让 zustand 选择器重渲染不止。
   const letters = useGameStore((s) => s.varTree?.世界?.来信箱 || EMPTY_LETTERS);
   const pigeons = useGameStore((s) => s.char?.pigeons || 0);
@@ -16,15 +17,14 @@ export default function LetterPanel({ zoneTheme, onClose, inline }) {
 
   const reply = (npcName) => {
     if (pigeons <= 0) return;
-    setPigeonTarget(npcName);
-    setInteractMode("pigeon");
+    setInputCapsule({ kind: "pigeon", name: npcName });
     closeOverlay(OVERLAY.LETTERS);
     onClose?.();
   };
 
   return (
-    <Overlay onClose={onClose} zoneTheme={zoneTheme} inline={inline}>
-      <Header name={`信件${letters.length ? `（${letters.length}）` : ""} · 信鸽 ${pigeons} 只`} zoneTheme={zoneTheme} onClose={onClose} />
+    <Overlay onClose={onClose} inline={inline}>
+      <Header name={`信件${letters.length ? `（${letters.length}）` : ""} · 信鸽 ${pigeons} 只`} onClose={onClose} />
       <div className="mobile-overlay-content" style={{ padding: 16 }}>
         {!letters.length && (
           <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>
@@ -37,43 +37,39 @@ export default function LetterPanel({ zoneTheme, onClose, inline }) {
               {letters.map((l) => (
                 <div key={l.id}
                   onClick={() => setOpenId(l.id)}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 8, cursor: "pointer",
-                    padding: "6px 10px", border: `1px solid ${open?.id === l.id ? zoneTheme.accentDim : zoneTheme.border}`,
-                    background: open?.id === l.id ? "var(--bg-panel)" : "transparent",
-                  }}>
-                  <span style={{ color: open?.id === l.id ? "var(--text)" : "var(--text-dim)", fontSize: "var(--fs-sm)", flexShrink: 0 }}>
+                  className="letter-list-row" data-on={Boolean(open?.id === l.id)}>
+                  <NpcAvatar name={l.npcName} size="sm" />
+                  <span className="letter-list-sender" data-on={Boolean(open?.id === l.id)}>
                     ✉ {l.npcName}
                   </span>
-                  {!l.read && <span style={{ color: zoneTheme.accentDim, fontSize: "var(--fs-2xs)" }}>未读</span>}
-                  <span style={{
-                    color: "var(--text-dim)", fontSize: "var(--fs-xs)", flex: 1,
-                    overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                  }}>{l.content}</span>
+                  {!l.read && <span className="letter-list-unread">未读</span>}
+                  <span className="letter-list-preview">{l.content}</span>
                 </div>
               ))}
             </div>
             {open && (
-              <div style={{ padding: "10px 12px", background: "var(--bg-panel)", border: `1px solid ${zoneTheme.border}` }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <span style={{ color: zoneTheme.accentDim, fontSize: "var(--fs-sm)" }}>「{open.npcName} 来信」</span>
+              <div className="letter-detail-box">
+                <div className="letter-detail-head">
+                  <span className="letter-detail-sender">
+                    <NpcAvatar name={open.npcName} size="md" />
+                    <span>「{open.npcName} 来信」</span>
+                  </span>
                   <Btn
                     label={pigeons > 0 ? "回信" : "回信（缺信鸽）"}
-                    zoneTheme={zoneTheme}
                     disabled={pigeons <= 0}
                     onClick={() => reply(open.npcName)}
                   />
                 </div>
-                <div style={{ color: "var(--text)", fontSize: "var(--fs-md)", lineHeight: 1.8, whiteSpace: "pre-wrap" }}>{open.content}</div>
+                <div className="letter-detail-body">{open.content}</div>
                 {pigeons <= 0 && (
-                  <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginTop: 6 }}>没有信鸽可回——来信时鸽子会留下一只，或去驿站买。</div>
+                  <div className="letter-detail-hint">没有信鸽可回——来信时鸽子会留下一只，或去驿站买。</div>
                 )}
               </div>
             )}
           </div>
         )}
         <div style={{ marginTop: 14, textAlign: "right" }}>
-          <Btn label="关闭" zoneTheme={zoneTheme} onClick={onClose} secondary />
+          <Btn label="关闭" onClick={onClose} secondary />
         </div>
       </div>
     </Overlay>

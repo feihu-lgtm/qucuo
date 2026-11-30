@@ -4,6 +4,7 @@ import { snapshotFromStore } from "../../store/persist.js";
 import { setRngState } from "../../utils/rng.js";
 import { DEFAULT_PRESETS } from "../../engine/newGame.js";
 import { gameActions, gameStore, markGameReplaced, getGameEpoch } from "../../store/gameStore.js";
+import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { autoSave, tryRestoreSave, flushLocalBackup, isCompatibleCharShape, isCompatibleRoomShape } from "../../infra/saves.js";
@@ -27,6 +28,7 @@ import { roadNameGuard } from "../../domain/rules/map/encounter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../calls/hookCalls.js";
+import { normalizeRoomCache } from "../../domain/rules/npc/cacheRef.js";
 
 const webAi = createWebAi();
 
@@ -97,6 +99,19 @@ export function useAutosave({
       },
     });
     schedulerRef.current = scheduler;
+    // A2：vite:preloadError 自动刷新前的兜底存档桥——注册在真正握有 snapshot/autoSave
+    // 装配的 hook 里，兜底模块本身零 import 倒挂（游戏未挂载即无状态可存，bridge 缺省跳过）。
+    if (typeof window !== "undefined") {
+      window.__qucuoAutosaveBridge = () => {
+        try {
+          // Review 修：与正常存档路径同口径——本局未玩过绝不覆盖既有自动存档
+          // （角色创建器加载失败等边界下，bridge 存的就是未游玩新局，会顶掉上一局进度）。
+          if (!getPlayedThisSession()) return;
+          const result = autoSave(snapshotFromStore({ squares: serializeSquares() }));
+          if (result?.ok) noteAutosaveSaved();
+        } catch { /* 尽力而为——刷新不该被存档失败拦住 */ }
+      };
+    }
     // WO-06：模块态进度随挂载重置——对齐旧 useRef 的每局语义，防止上一局的
     // playedThisSession 泄漏进新开局（未游玩的新档覆盖旧自动档）
     resetAutosaveProgress();
@@ -105,6 +120,7 @@ export function useAutosave({
       window.removeEventListener("keydown", arm, true);
       scheduler.dispose();
       if (schedulerRef.current === scheduler) schedulerRef.current = null;
+      if (typeof window !== "undefined") window.__qucuoAutosaveBridge = undefined;
     };
   }, []);
 
@@ -173,6 +189,8 @@ export function useAutosave({
       setPledgedItems(snap.pledgedItems || []);
       setCompanionState(snap.companionState || initCompanionState());
       setDungeonRun(snap.dungeonRun || null); // 地宫 checkpoint 随档还原
+      // B14 修：路遇挂起随档还原——无字段/空值一律清挂起，防上一局挂起漏进新档
+      setRoadEventPending(snap.roadEventPending || null);
       setNpcState(snap.npcState || {}); // NPC 随身交易账随档还原
       // 备料缓存随档还原（WO-24A）：老档/坏形状一律空数组——缓存宁可重备不可错植
       gameActions.setPrepSeeds(Array.isArray(snap.prepSeeds) ? snap.prepSeeds : []);
@@ -182,7 +200,8 @@ export function useAutosave({
       gameActions.setProseSeq(snap.proseSeq ?? 0);
       // 无条件重置客房缓存：老档无此字段时清空（否则上一局的缓存漏进新档），
       // 当前房由房间同步 effect 自愈
-      setRoomCache(snap.roomCache || snap.roomMap || {});
+      // B01 读档归一化：以游走册为准清分身 + 全量 slim（旧档兼容）
+      setRoomCache(normalizeRoomCache(snap.roomCache || snap.roomMap || {}, snap.varTree));
       if (snap.squares) loadSquares(snap.squares);
       if (snap.rngState != null) setRngState(snap.rngState);
       // 内层箱庭位置：老存档没这个字段、或存的房间已不在该据点内景里（改过地图数据），
@@ -269,8 +288,10 @@ export function useAutosave({
     const startPreset = () => {
       setPreset(p); setRoom(p.room); setChar(p.char); setDao(p.dao);
       setSkills(p.skills.map(s => ({ ...s }))); setInv([...p.inv]);
-      setLog(stampLogEntries([{ t: "sys", text: `MUD引擎 · 「${CURRENT_VERSION.codename}」${CURRENT_VERSION.time} · ${p.name}` }, ...p.opening], 6));
+      setLog(stampLogEntries([{ t: "sys", text: `MUD引擎 · 「${CURRENT_VERSION.codename}」${CURRENT_VERSION.time} · ${p.name}`, standalone: true }, ...p.opening], 6));
       setConvo([]); setExp(0); setPot(0); setFlags([]); setTime(6);
+      setQuestProgress({}); setPersuasionProgress({});
+      setInnerRoomName(hasInnerMap(p.room.name) ? getDistrictAnchor(p.room.name) : null);
       setMapData({ [p.room.name]: { x: 0, y: 0 } });
       setNarrator(initialNarratorState());
       setVarTree(prev => seedKnowledge(prev, p.知识基底, 0)); // 换预设开新局也灌基底（registerFact 幂等）

@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useRef } from "react";
-import { gameActions, gameStore, subscribeGameReplaced, getGameEpoch, isGameEpochStale, allocProseSeq } from "../../store/gameStore.js";
+import { gameActions, gameStore, subscribeGameReplaced, getGameEpoch, isGameEpochStale, allocProseSeq, commitCompanionDuoOutcome } from "../../store/gameStore.js";
+import { applyDuoOutcome } from "../../domain/rules/companion/companionBonds.js";
 import { snapshotIntentPending } from "../../store/intentPendingStore.js";
 import { applyResult } from "../../features/run.js";
 import { parseLocalCommand } from "../../engine/localCommands.js";
 import { shouldThrottleMovement } from "../../features/map/logic.js";
 import { consumeDuelRequest } from "./useDuel.js";
 import { ACTION_KINDS } from "../../domain/rules/intent/actionKinds.js";
-import { classifyError } from "../../utils/apiErrors.js";
+import { presentError } from "../../utils/apiErrors.js";
+import { turnErrorEntry } from "../../domain/rules/log/turnErrors.js";
 import { step as traceStep } from "../../infra/actionTrace.js";
 import { getTurnContext, PHASE, turnMonitor } from "../../infra/turnMonitor.js";
 import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js";
@@ -17,16 +19,18 @@ import { routeAutoInput, findLookTargetsInText } from "../../domain/rules/input/
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
 import { playTurn } from "../../engine/playTurn.js";
+import { formatRoadOptionsLine } from "../../domain/rules/livingWorld/roadEvents.js";
 import { resolveIntent } from "../../engine/turn/resolveIntent.js";
 import { createTurnContext } from "../../engine/turn/turnContext.js";
 import { executeJudgeRoutes } from "./judgeRoutes.js";
 import { settleInBackground } from "./settleBackfill.js";
 import { lookInBackground } from "./lookBackfill.js";
+import { startRoadResolution } from "./roadResolutionBackfill.js";
 import { lookNpcInBackground } from "./npcLookBackfill.js";
 import { companionChatterTick } from "../../features/npc/companionChatter.js";
 import { askStoryteller } from "../../engine/ports/storyteller.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
-import { applySquareOps, featureCtx as runtimeCtx, registerRuntime } from "../runtime/gameRuntime.js";
+import { addTurnError, applySquareOps, clearActiveTraceId, featureCtx as runtimeCtx, registerRuntime, setActiveTraceId } from "../runtime/gameRuntime.js";
 import { receiptActionResult } from "../../features/receipts/logic.js";
 import { sessionUiStore, setGambleSession } from "../../store/sessionUiStore.js";
 import { appendDayMaterial } from "./useNotes.js";
@@ -108,6 +112,7 @@ export function useTurn({
       ? parent
       : turnMonitor.start(opts.displayCmd || cmd, { raw: rawCmd, source: opts.forceLayer ? "button" : "command", parentId: parent?.id, passive: loading, commandId: "actRouter" });
     if (parent === _trace) _trace.awaitingSettlement = true;
+    setActiveTraceId(_trace.id);
     const applyLocal = (result, feature) => applyResult(runtimeCtx(), result, { turn: _trace, feature });
     let summary, result;
     try {
@@ -136,7 +141,8 @@ export function useTurn({
     // 发送前的 convo（历史一样），且流式占位用的 logIdx.current 是共享 ref，两条
     // 回调互相踩踏，表现为"日志一下出两条/重复"。用 talkBusyRef（同步 ref，不等
     // re-render）挡住极快连点；输入框允许预打字，只拦实际发送。
-    if (interactMode === "whisper") {
+    // W-INPUT：opts.whisper 是胶囊/前缀直通的单条私语，与旧 interactMode 同路。
+    if (interactMode === "whisper" || opts.whisper) {
       if (talkBusyRef.current || pendingTalks > 0) {
         addLog([{ t: "sys", text: "  旁白还在回话，稍候再说下一句。" }]);
         return;
@@ -165,7 +171,11 @@ export function useTurn({
       pending: snapshotIntentPending(),
       state: {
         ...gameStore.getState(),
-        pendingQuestBranch, activeTarget, activeGroundItem, talkTarget,
+        pendingQuestBranch,
+        // W-INPUT：@人名胶囊——仅限本条有效的 targetHint，提交即焚不粘连
+        activeTarget: opts.targetHint || activeTarget,
+        activeGroundItem,
+        talkTarget: opts.targetHint || talkTarget,
         nsfwOn, effectiveSpecialNow,
       },
       // WO-06：12 个跨层 ref 已清退，只剩调度/路由类 hook 私有 ref
@@ -182,6 +192,7 @@ export function useTurn({
         resolveInnerBlockedSummary, prerunSquares,
         traceStep,
         lookInBackground: (cmd) => lookInBackground(cmd, { addLog, setTime, setConvo, setLog, noteAction }),
+        startRoadResolution: (payload) => startRoadResolution(payload),
         // WO-06：赌石谈价语境 / 当日原料 走 store 与模块状态，经函数注入、engine 不碰 ref
         getGambleSession: () => sessionUiStore.getState().gambleSession,
         setGambleSession,
@@ -212,18 +223,18 @@ export function useTurn({
     const turnCtx = createTurnContext({ plan: resolved.plan, env });
     result = await playTurn(turnCtx, cmd, opts);
     if (result.stale) return;
+    // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
+    // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
+    if (result.ok && resolved.plan?.roadRoll) {
+      const line = formatRoadOptionsLine(resolved.plan.roadRoll);
+      if (line) addLog([{ t: "sys", text: line }]);
+    }
     if (!result.ok) {
-      const e = result.error;
-      const ec = classifyError(e);
-      traceStep(_trace, "状态写回", "fail", `异常回滚：${ec.title}`);
-      addLog([
-        { t: "err", text: `  ${ec.icon} ${ec.title}` },
-        { t: "err", text: `     ${ec.detail}` },
-        { t: "sys", text: `     ▸ ${ec.hint}` },
-        { t: "sys", text: ec.retryable === false
-          ? `     （本轮状态已整体回滚，未留下半提交脏数据；改好设置后再试）`
-          : `     （本轮状态已整体回滚，未留下半提交脏数据；可直接重试）` },
-      ]);
+      // 主栏只落一句话（同因连续失败合并计数）；分类、建议与脱敏后的原文进全流程追踪，
+      // 卷宗按 tid 取出来展开看。状态已整体回滚，这一点由「本轮未计入」交代。
+      const pe = presentError(result.error, { apiKey: apiCfg?.apiKey });
+      traceStep(_trace, "状态写回", "fail", `异常回滚：${pe.title}`, "domain", { errorKind: pe.kind, retryable: pe.retryable, errorDetail: pe.detail, hint: pe.hint });
+      addTurnError(turnErrorEntry(pe));
     }
     consumeDuelRequest(result, { opts, isStale, isTalk, interactMode: effMode, setActiveTarget, setDuelPending, trace: _trace });
     // WO-16F-F2c 交互意向消费：duel/trade 在叙事完成、事务落盘且未 stale 后才接
@@ -256,11 +267,38 @@ export function useTurn({
     // 随行同伴随机插话（评价玩家活动）：概率触发、AI 现写（无 API 兜底句），记日志 + 进记忆
     if (result.ok && !isStale()) {
       const cur = gameStore.getState();
+      // V7b 上下文补入：说书正文末尾 120 字、关键数值变化（气血/银两/得失物）、当前场景对象
+      const deltas = (result.turn?.mvuCommands || [])
+        .filter((m) => /气血|银两|物品|铜钱/.test(String(m?.path || m?.key || "")))
+        .slice(0, 4)
+        .map((m) => `${m.path || m.key}${m.op === "inc" ? (m.value > 0 ? "+" : "") + m.value : ""}`)
+        .join("，");
+      const sceneObjs = (cur.room?.objects || cur.room?.items || []).map((o) => o?.name || o).filter(Boolean).slice(0, 6).join("、");
+      // Review 修：undo 代数护栏之外补存档 epoch——读档/开新档后旧局的 bonds/心账不得写进新档。
+      const chatterEpoch = getGameEpoch();
       companionChatterTick({
         companionState: cur.companionState, roomName: cur.room?.name, state: cur,
-        activity: { text: cmd, intent: resolved.plan?.intent?.code }, ask: askStoryteller,
+        activity: {
+          text: cmd, intent: resolved.plan?.intent?.code,
+          narrative: String(result.turn?.narrativeText || "").slice(-120),
+          deltas: deltas || "", scene: sceneObjs || "",
+        },
+        ask: askStoryteller,
       }).then((c) => {
-        if (!c || isStale()) return;
+        if (!c || isStale() || isGameEpochStale(chatterEpoch)) return;
+        if (c.duo) {
+          // V7c 双人互怼：两句往来落屏+记账，bonds/心账/携物转移经纯函数核算后由 store 收口落账
+          addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
+          for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
+          if (c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer)) {
+            const live = gameStore.getState();
+            const res = applyDuoOutcome(live.companionState, live.varTree || {}, c.speakers[0], c.speakers[1], c.outcome, { time: live.time, place: cur.room?.name, aKey: c.keys?.[0] || "", bKey: c.keys?.[1] || "" });
+            commitCompanionDuoOutcome({ companionState: res.companionState, varTree: res.varTree });
+            if (res.transferRejected) addLog([{ t: "sys", text: `  ${res.transferRejected}` }]);
+            if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
+          }
+          return;
+        }
         addLog([{ t: "desc", text: `  ${c.speaker}：“${c.line}”` }]);
         jotNote({ text: `${c.speaker}见状说道：“${c.line}”`, owner: [c.speaker] });
       }).catch(() => {});
@@ -273,6 +311,7 @@ export function useTurn({
       throw error;
     } finally {
       await Promise.resolve();
+      clearActiveTraceId(_trace.id);
       if (isStale() && _trace.totalMs == null) turnMonitor.transition(_trace, PHASE.DISCARDED, "收到过期结果");
       else turnMonitor.finish(_trace, summary);
     }

@@ -4,9 +4,10 @@ import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../st
 import { applyResult } from "../../features/run.js";
 import { lookNpc, recognizeNpc, settleNpcDuel } from "../../features/npc/logic.js";
 import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
+import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration } from "../../domain/rules/combat/duelBrief.js";
+import { buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
 import { backfillInBackground, insertWhenIdle, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { createTurnStaleCheck } from "./useUndo.js";
@@ -29,12 +30,16 @@ export function consumeDuelRequest(result, {
 }
 
 // 邀战只出一行系统提示（三五十字），不再整轮请 AI 写，点完立刻弹出切磋确认。
-export function duelInviteLine(npc) {
+// 气头上（pissed）不可能是心平气和地点头应下——按用户定案走「挑衅，他正在气头上，打将过来」方向。
+export function duelInviteLine(npc, { angry = false } = {}) {
+  if (angry) {
+    return `  你一句挑衅，${npc.name}正在气头上，哪里还按捺得住——喝骂一声，起身便打将过来！`;
+  }
   return `  你向${npc.name}抱拳邀战。${npc.name}略一打量，点头应下，拉开了架势。`;
 }
 
 export async function openDuelAfterNarration({ addLog, setDuelPending, isStale }, npc) {
-  addLog([{ t: "sys", text: duelInviteLine(npc) }]);
+  addLog([{ t: "sys", text: duelInviteLine(npc, { angry: isNpcAngry(gameStore.getState().varTree, npc?.name) }) }]);
   if (isStale()) return false;
   setDuelPending(npc);
   return true;
@@ -44,14 +49,14 @@ export async function openDuelAfterNarration({ addLog, setDuelPending, isStale }
 // 没配 API 或 AI 失败时用短语池拼句兜底；返回 "ai" / "phrase" / false。
 // factId 给了就让战报同一次调用顺带写事实摘要（替代单独一次「事实摘要」调用）；
 // 战报失败或被回滚作废时不写，事实保留注册时的结构化兜底摘要。
-export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId }, {
+export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId, lootFacts }, {
   ask = askStoryteller, canAsk = hasApiKey, setLog = gameActions.setLog, retryMs, isStale,
   saveSummary = (id, text) => gameActions.setVarTreeState((prev) => setFactSummary(prev, id, text)),
 } = {}) {
   const epoch = getGameEpoch();
   const stale = () => Boolean(isStale?.()) || isGameEpochStale(epoch);
   if (stale()) return false;
-  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId });
+  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId, lootFacts });
   const roundCount = Array.isArray(rounds) ? rounds.length : 0;
   let summary = "";
   const viaAi = await backfillInBackground(key, {
@@ -93,9 +98,13 @@ export function useDuel({
   const { maybeGrantEpithets } = useNemesisEpithet({ apiCfg });
   // WO-16F-F2c：skipCaptureUndo 可选——判官链叙事后接续的交互是同一玩家回合的
   // 后续，不是新动作，绝不能覆盖本回合开头的撤销检查点；按钮老路默认照旧捕获。
-  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal = false } = {}) => applyResult(featureCtx(), async () => {
+  // V3：autoProceedAfterLook——队列/判官链接续路径下未端详目标只做纯状态落账+
+  // 简短系统提示，不再 act("look ...") 跑一整轮说书（多扣 1-2 时辰且中断流程），
+  // 随后直接 recognize+拉起切磋确认。skipCaptureUndo=true 即队列接续路径默认开启。
+  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal = false, autoProceedAfterLook = false } = {}) => applyResult(featureCtx(), async () => {
     const isStale = createTurnStaleCheck(turnGenerationRef);
     if (!skipCaptureUndo) captureUndo();
+    const autoProceed = autoProceedAfterLook || skipCaptureUndo;
     // 没端详过的人不能上来就打——先替他做「细看」这一步，看清楚了
     // 再点一次切磋才真的邀战。
     if (!isNpcLooked(gameStore.getState().varTree, npc.name)) {
@@ -103,14 +112,19 @@ export function useDuel({
       applyResult(featureCtx(), look);
       setActiveTarget(npc.name);
       addLog([{ t: "sys", text: `  动手前，你先端详了${npc.name}——掂量清楚再决定动不动手。` }]);
-      // 正在私聊/耳语里时 act 会把 look 当成对那个人说的话——端详已经记账了，
-      // 描写就免了，直接把细看结果落日志。
-      if (interactMode === "talk" || interactMode === "whisper") {
+      if (autoProceed) {
+        // V3：队列接续路径静默端详后直接邀战——端详结果落日志，不跑说书回合不中断。
         addLog(look.extraReplies || []);
+      } else {
+        // 正在私聊/耳语里时 act 会把 look 当成对那个人说的话——端详已经记账了，
+        // 描写就免了，直接把细看结果落日志。
+        if (interactMode === "talk" || interactMode === "whisper") {
+          addLog(look.extraReplies || []);
+          return;
+        }
+        await act("look " + npc.id, look.extraReplies || [], { keepUndo: true, inspect: true });
         return;
       }
-      await act("look " + npc.id, look.extraReplies || [], { keepUndo: true, inspect: true });
-      return;
     }
     applyResult(featureCtx(), recognizeNpc(gameStore.getState(), npc));
     setActiveTarget(npc.name);
@@ -156,22 +170,40 @@ export function useDuel({
     // WO-23C1：结算前后宿敌谱快照——首次入谱/tier 晋升且 epithet 空者
     // 后台排一次 AI 赐号（系统定何时赐，AI 只起名；失败静默不阻塞）。
     const rosterBefore = gameStore.getState().varTree?.世界?.宿敌谱 || {};
-    applyResult(featureCtx(), result);
-    try {
-      const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
-      maybeGrantEpithets(rosterBefore, rosterAfter);
-    } catch { /* 赐号链路异常绝不阻塞结算 */ }
-    if (result.factId && !finishedNpc) aiSummarizeFact(result.factId, result.cue);
     if (finishedNpc) {
-      // 系统事实行立刻落日志；描写在后台补，不走 act，玩家不用等。
+      // 时序对齐：切磋开场 → 逐回合战报/结局 → 战斗结算/掉落卡。
+      // 之前先 applyResult 整包落结算再追加 duelFactLogs，导致战报飞到奖励和 LootCard 下方。
       const key = newBackfillKey("duel");
-      addLog(duelFactLogs(result.reportRounds, key, result.outcomeText));
+      const factLines = duelFactLogs(result.reportRounds, key, result.outcomeText);
+      const settleLogs = Array.isArray(result.logs) ? result.logs : [];
+      const hasDuelHeader = settleLogs.length > 0 && /── 与.+切磋 ──/.test(settleLogs[0]?.text || "");
+      const orderedLogs = hasDuelHeader
+        ? [settleLogs[0], ...factLines, ...settleLogs.slice(1)]
+        : [...factLines, ...settleLogs];
+      // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，
+      // 原位插其下并随 settleId 落进同一张结算卡（无 AI/兜底短语时无白描，卡照出）。
+      for (const entry of orderedLogs) {
+        if (entry?.lootSlot) { entry.fillKey = key; entry.fillSlot = DUEL_LOOT_SLOT; }
+      }
+      applyResult(featureCtx(), { ...result, logs: [] });
+      try {
+        const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
+        maybeGrantEpithets(rosterBefore, rosterAfter);
+      } catch { /* 赐号链路异常绝不阻塞结算 */ }
+      addLog(orderedLogs);
       // 任务分支战斗打赢后，aftermath（任务数据登记的收尾梗概）交给叙事段写成
       // 结局段——玩家不只看到战况，还看到这件事怎么作结、怎么回归
       //（小牧童：牦牛认人、牵牛回寨、阿索分糌粑）。
       narrateDuelInBackground(key, result.reportRounds, {
         outcomeText: result.outcomeText,
         factId: result.factId,
+        lootFacts: (loot || result.grantedLoot?.length) ? {
+          items: [
+            ...(loot ? [loot.droppedItem, ...(loot.guaranteedLoot || [])].filter(Boolean).map((it) => ({ name: it.name, quality: it.quality })) : []),
+            ...(result.grantedLoot || []),
+          ],
+          money: loot?.droppedMoney || 0,
+        } : null,
         place: gameStore.getState().room?.name,
         aftermath: questBranch && outcome === "win"
           ? questBranch.aftermath || `这场打斗是「${questBranch.title}」的一环，写清这件事如何作结、主角如何回归。`
@@ -186,7 +218,14 @@ export function useDuel({
         owner: [{ name: finishedNpc.name, via: VIA.FIRSTHAND }],
         source: NOTE_SOURCE.DUMB,
       });
+      return;
     }
+    applyResult(featureCtx(), result);
+    try {
+      const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
+      maybeGrantEpithets(rosterBefore, rosterAfter);
+    } catch { /* 赐号链路异常绝不阻塞结算 */ }
+    if (result.factId) aiSummarizeFact(result.factId, result.cue);
   }, { feature: "duel.finish" }), [duelingNpc, pendingQuestBranch, noteAction, addLog, jotNote, aiSummarizeFact, setDuelingNpc, setPendingQuestBranch, narrator]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {

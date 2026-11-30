@@ -22,8 +22,10 @@ import { gateScenario } from "../../domain/rules/prompt/worldbook.js";
 import { describeTallyForWhisper } from "../../domain/rules/memory/tally.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { LOG_T, stampLogEntries } from "../../domain/rules/log/logTypes.js";
+import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { gameActions, gameStore, getGameEpoch } from "../../store/gameStore.js";
+import { LOG_T } from "../../domain/data/log/logTypes.js";
+import { presentError } from "../../utils/apiErrors.js";
 
 export function usePrivateTalk({
   apiCfg, nsfwOn, jotNote, noteAction, changePendingTalks,
@@ -238,20 +240,17 @@ export function usePrivateTalk({
       // 再加一次，于是前缀逐轮累积成「（旁白私聊回应）（旁白私聊回应）…」。存之前先剥干净：
       // 前缀由系统负责加，模型自己写的一律不算数。
       const stripEchoPrefix = (s) => s.replace(/^(?:\s*[（(]\s*旁白私聊回应\s*[）)])+\s*/, "");
-      let logIdx = null;
+      const streamKey = whisperStream ? `whisper-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` : null;
       let onChunk;
       if (whisperStream) {
-        addLog([{ t: "narrator", text: "  「旁白」▌", streaming: true }]);
-        setLog(l => {
-          if (isStale()) return l;
-          logIdx = l.length - 1;
-          return l;
-        });
+        addLog([{ t: "narrator", text: "  「旁白」▌", streaming: true, fillKey: streamKey }]);
         onChunk = (_delta, fullSoFar) => {
           setLog(l => {
-            if (isStale() || logIdx == null) return l;
+            if (isStale()) return l;
+            const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
+            if (idx < 0) return l;
             const copy = [...l];
-            copy[logIdx] = { ...copy[logIdx], t: LOG_T.NARRATOR, text: `  「旁白」${fullSoFar} ▌`, streaming: true };
+            copy[idx] = { ...copy[idx], t: LOG_T.NARRATOR, text: `  「旁白」${fullSoFar} ▌`, streaming: true };
             return copy;
           });
         };
@@ -276,9 +275,11 @@ export function usePrivateTalk({
       text = stripEchoPrefix((aiRes.text || "").trim()) || "……";
       if (whisperStream) {
         setLog(l => {
-          if (isStale() || logIdx == null) return l;
+          if (isStale()) return l;
+          const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
+          if (idx < 0) return l;
           const copy = [...l];
-          copy[logIdx] = { ...copy[logIdx], t: LOG_T.NARRATOR, text: `  「旁白」${text}`, streaming: false, streamed: true };
+          copy[idx] = { ...copy[idx], t: LOG_T.NARRATOR, text: `  「旁白」${text}`, streaming: false, streamed: true };
           return copy;
         });
         traceStep(_wt, "AI调用", "pass", "流式一次成功");
@@ -433,7 +434,7 @@ export function usePrivateTalk({
         const inc = Math.max(-n.affection, Math.min(affDelta, 100 - n.affection));
         if (inc !== 0) {
           const next = n.affection + inc;
-          addLog([{ t: "affection", text: `  💗 好感度 ${inc > 0 ? "+" : ""}${inc}（${n.affection} → ${next}）` }]);
+          addLog([{ t: "affection", text: `  💗 ${n.name || "旁白"}好感度 ${inc > 0 ? "+" : ""}${inc}（${n.affection} → ${next}）` }]);
           return { ...n, affection: next };
         }
         return n;
@@ -442,7 +443,7 @@ export function usePrivateTalk({
       if (isStale()) return;
       traceStep(_wt, "AI调用", "fail", `私聊失败：${e.message || e}`);
       turnMonitor.transition(_wt, PHASE.ERROR, `私聊中断（${e.message || e}）`);
-      addLog([{ t: "err", text: `  [错误] ${e.message}` }]);
+      addLog([{ t: "err", kind: presentError(e).kind, text: `  ${presentError(e).line}，这句私语没有送到。` }]);
     }
     endTrace(_wt, summary);
     noteAction("whisper");

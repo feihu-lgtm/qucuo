@@ -42,18 +42,23 @@ describe("npm 脚本引用的本地文件必须存在", () => {
 // 所以测试全绿、构建是坏的，推上去才发现。
 // 这条测试补上这个缺口：只要能 import 进来、且结构合法，语法就一定是对的。
 describe("version.js 语法与结构（防「测试全绿但构建坏了」）", () => {
-  it("懒加载历史可用、每条含 codename/time/notes[]，且 CURRENT_VERSION 指向最新一条", async () => {
+  it("懒加载历史可用、每条含 codename/time/notes[]，且 CURRENT_VERSION 指向最新一条并严格递增版本号", async () => {
     const { loadVersionHistory, CURRENT_VERSION } = await import("../utils/version.js");
+    const { compareSemver } = await import("../../scripts/bumpVersion.mjs");
+    const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
     const VERSION_HISTORY = await loadVersionHistory();
-    expect(VERSION_HISTORY.length).toBeGreaterThan(0);
+    expect(VERSION_HISTORY.length).toBeGreaterThan(1);
     for (const e of VERSION_HISTORY.slice(0, 20)) {
       expect(typeof e.codename).toBe("string");
       expect(typeof e.time).toBe("string");
       expect(Array.isArray(e.notes)).toBe(true);
     }
+    expect(CURRENT_VERSION.version).toMatch(/^v\d+\.\d+\.\d+$/);
+    expect(`v${pkg.version}`).toBe(CURRENT_VERSION.version);
     expect(CURRENT_VERSION.codename).toBe(VERSION_HISTORY[0].codename);
     expect(CURRENT_VERSION.time).toBe(VERSION_HISTORY[0].time);
     expect(CURRENT_VERSION.version).toBe(VERSION_HISTORY[0].version);
+    expect(compareSemver(VERSION_HISTORY[0].version, VERSION_HISTORY[1].version)).toBe(1);
   });
 });
 
@@ -376,38 +381,7 @@ describe("layout and overlay ctx inputs match their source shapes", () => {
       }
     }
 
-    const portraitImports = builder.match(/import\s*\{([^}]+)\}\s*from "\.\.\/domain\/rules\/companion\/portraits\.js"/)?.[1] || "";
-    const portraitExports = readFileSync("src/domain/rules/companion/portraits.js", "utf-8") + readFileSync("src/domain/rules/companion/portraitStore.js", "utf-8"); // 薄壳+转发目标
-    const layoutStart = builder.indexOf("export function buildLayoutCtx");
-    const layoutKeys = new Set(objectKeys(builder.slice(layoutStart), "return {"));
-    for (const name of ["setSnowLeopardForm", "setPearlForm"]) {
-      if (!portraitImports.split(",").map(entry => entry.trim()).includes(name)) {
-        failures.push(`${name} is not imported from portraits.js`);
-      }
-      if (!portraitExports.includes(`export function ${name}(`)) failures.push(`${name} is not exported by portraits.js`);
-      if (!layoutKeys.has(name)) failures.push(`${name} is not exposed by buildLayoutCtx`);
-    }
-
     expect(failures).toEqual([]);
   });
 
-  it("layout ctx exposes callable portrait persistence setters", async () => {
-    const { buildLayoutCtx } = await import("../app/contextBuilders.js");
-    const layout = buildLayoutCtx({
-      ui: {},
-      game: {
-        room: { name: "" }, flags: [], varTree: { 角色: {} }, innerRoomName: "",
-        narrator: { stage: "" }, inv: [], log: [],
-      },
-      overlayHost: null, autosave: {},
-      actions: {
-        questPanel: {}, pigeonHandlers: {}, duelHandlers: {}, screenHandlers: {}, buildingHandlers: {},
-        craftingAI: {}, playerActionHandlers: { enterSeaOfMind() {}, leaveSeaOfMind() {} },
-        progressionHandlers: {}, aiInspect: {},
-      },
-      activeBuffs: [], addLog() {}, jotNote() {},
-    });
-    expect(typeof layout.setSnowLeopardForm).toBe("function");
-    expect(typeof layout.setPearlForm).toBe("function");
-  });
 });

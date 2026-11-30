@@ -10,7 +10,9 @@ import { ENGINE_IDENTITY, ISOLATION, MAP_LAW, CATALOG_TAIL, buildTalkItemRule } 
 import { buildSeaOfMindRule } from "../narrator/seaOfMind.js";
 import { makeBlock } from "./tavernMapping.js";
 import { ADULT_HUMAN_FORM, isHumanFormCompanion } from "../companion/companionSlots.js";
+import { buildFirstTransformPrompt } from "../companion/companionLore.js";
 import { getPromptOverrides } from "./registry.js";
+import { loadCopy } from "../../../copy/loadCopy.js";
 
 function applyPresetControlOverrides(preset, ov) {
   if (!preset || (!ov.preset_genrules && !ov.preset_wenfeng)) return preset;
@@ -64,7 +66,8 @@ export function buildSysBase(targetWordCount, narratorState, scenario, budgetIns
   // 心灵之海（绿灯）：玩家真的在海里时才注入那套场景铁律。不在时一个字不发——
   // 这段挺长，寻常在江湖上走的轮次读它纯属浪费，且会诱导 AI 提起不该提的地方。
   const inSeaOfMind = !!opts.inSeaOfMind;
-  const wantIsolation = scope !== "move" && !isSettle;
+  // 认知隔离恒常挂在 sysBlocks（冰山缓存前缀），避免 move/settle 与 talk/full 交替击穿全量缓存。
+  const wantIsolation = true;
   // MVU（绿灯·批二）：只有"这一轮可能改好感/变量"才挂——即场上真有人。
   // 独自赶路、荒野探索、无人结算这类轮次灭灯，每轮省 717 字；
   // 创造模式(gm)强制挂（要能凭空设变量）。move 档本就无 MVU 段，不受影响。
@@ -103,11 +106,15 @@ export function buildSysBase(targetWordCount, narratorState, scenario, budgetIns
         ? ` ${o.settleNpc}平日偏爱「${o.giftInfo.preferLabel}」一类——回应对白里自然带出他对这类物件的惦记（暗示即可，禁直白报出类别名、禁清单式罗列）。`
         : "";
       if (o.giftInfo?.weight) return giftWeight(
-        "\n【赠礼反应】「@giftInfo.itemName」已由系统交付，禁重复扣除。分量：@{赠礼.分量}；反应：@{赠礼.反应}。贴合收礼人性格，不同分量禁雷同。",
+        "\n【赠礼反应】这一刻对方已经收下了「@giftInfo.itemName」，系统此刻刚完成过户，禁重复扣除、严禁写拒收退回或推辞不受。分量：@{赠礼.分量}；反应：@{赠礼.反应}。贴合收礼人性格写收下后的反应，不同分量禁雷同。",
       ) + preferHint;
-      return `\n【送礼反应铁律】「${o.giftInfo?.itemName ? o.giftInfo.itemName : "礼物"}」已由系统交付并结算完毕，禁重复扣除、禁改写收讫事实。${o.settleNpc}的反应按其自身性情与礼物分量自然写：性情冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。` + preferHint;
+      return `\n【送礼反应铁律】「${o.giftInfo?.itemName ? o.giftInfo.itemName : "礼物"}」这一刻已经收下并结算完毕（不是此前收的，就是眼下这一递），禁重复扣除、严禁写拒收、退回、推辞不受或任何未收下的情节。${o.settleNpc}的反应按其自身性情与礼物分量自然写：性情冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。` + preferHint;
     }
     if (o.settleKind === "companion_invite") {
+      if (isHumanFormCompanion(o.settleNpc) || o.firstTransform) {
+        const custom = buildFirstTransformPrompt(o.companionKey || o.settleNpc, { overrides: ov, singleCall: false });
+        if (custom) return `\n${custom}`;
+      }
       const cn = o.settleNpc || "对方";
       const speech = isHumanFormCompanion(o.settleNpc)
         ? `认主这一刻褪去兽身、化为人形（${ADULT_HUMAN_FORM}），化形后能开口说话，用言语与神情表达结伴之意`
@@ -150,6 +157,10 @@ export function buildSysBase(targetWordCount, narratorState, scenario, budgetIns
       return `\n【送礼反应铁律】${o.giftInfo?.itemName ? `「${o.giftInfo.itemName}」` : "这件礼物"}已由系统交付并结算完毕，好感改动也已由系统按礼物分量确定性落账，禁重复扣除、禁改写收讫事实。${o.settleNpc}的反应按其自身性情与礼物分量自然写：冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。\n礼物信息：品阶【${o.giftInfo?.quality || "白"}】${o.giftInfo?.categoryLabel ? `，类别「${o.giftInfo.categoryLabel}」` : ""}，描述：${o.giftInfo?.desc || "寻常物件"}。\n本轮禁输出任何好感相关 <mvu>——写了会被系统拦截，且与已落定账本重复。`;
     }
     if (o.settleKind === "companion_invite") {
+      if (isHumanFormCompanion(o.settleNpc) || o.firstTransform) {
+        const custom = buildFirstTransformPrompt(o.companionKey || o.settleNpc, { overrides: ov, singleCall: true });
+        if (custom) return `\n${custom}`;
+      }
       const cn = o.settleNpc || "对方";
       const { min, max, example } = AFFECTION_RULES.companion;
       const speech = isHumanFormCompanion(o.settleNpc)
@@ -274,10 +285,14 @@ JSON后若需维护角色/世界状态变量，另起一行独立输出 <mvu> �
   const messages = [
     makeBlock("main", `${ENGINE_IDENTITY}\n`),
     makeBlock("worldInfoBefore", presetContent),
-    makeBlock("charDescription", `玩家角色：${playerName}。气血、内外功、物品等状态由系统维护，你只叙事，不擅自改状态。`),
+    // V2：第二人称叙事禁泄存档名——存档栏位名（如 Cultivation QA）是元数据不是
+    // 角色名，正文称玩家只用「你」，严禁把存档名当第三人称写进叙事。
+    makeBlock("charDescription", `玩家角色：${playerName}。气血、内外功、物品等状态由系统维护，你只叙事，不擅自改状态。正文以第二人称「你」称玩家，严禁把存档栏位名或元数据名当作角色名写入正文。`),
     makeBlock("charPersonality", `旁白语气由给定的说书人声线控制，保持统一。`),
     makeBlock("scenario", scenarioIceberg.blue.join("\n\n")),
-    makeBlock("worldInfoAfter", `${wantIsolation ? `${ISOLATION}\n` : ""}\n\n${MAP_LAW}`),
+    // V7a：旁观者不点名/禁复读静态习性/非亲密回合禁发情模板——通用硬约束，
+    // 文案单源住 src/copy/bystanderRules.txt（copy-gate 规约）。
+    makeBlock("worldInfoAfter", `${wantIsolation ? `${ISOLATION}\n` : ""}\n\n${MAP_LAW}\n\n${loadCopy("bystanderRules.txt")}`),
     makeBlock("persona", `玩家以第一人称「我」扮演 ${playerName}，你是说书人/Gamemaster。`),
     makeBlock("exampleStart", "<START>"),
   ];

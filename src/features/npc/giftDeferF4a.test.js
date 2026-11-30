@@ -46,7 +46,8 @@ describe("giftNpc deferToJudge（先裁后落）", () => {
     expect(result.settleOptions.giftRequest).toBeUndefined();
     expect(result.changes.inv).toBeDefined();
     const tree = runVarTree(result, state);
-    expect(tree.世界.好感日增.gained.温掌柜).toBeGreaterThan(0);
+    // 日涨封顶已拆：好感直写不再有日增账——断言好感本身落账
+    expect(tree.角色.温掌柜.好感度).toBeGreaterThan(0);
   });
 
   it("生气送礼不 defer（归 F3 appease 判官路）：settleKind=appease 且无 giftRequest", () => {
@@ -99,10 +100,16 @@ describe("judgeTurn give 分支 F4a 口径", () => {
     expect(social.affectionDelta).toBeGreaterThan(0);
   });
 
-  it("拒收：零 facts，物件未易主（notes 带方向）", () => {
+  it("送礼改制：高骰也不再拒收——收礼是体面，只有气头上才拒", () => {
     const v = judgeTurn(env, mk(), { rng: () => 0.9999 });
+    expect(v.facts.filter((f) => f.op === "TRANSFER_ITEM").length).toBe(1);
+  });
+
+  it("送礼改制：气头上拒收——零 facts，物件未易主", () => {
+    const angryEnv = { ...env, varTree: { ...(env.varTree || {}), 角色: { 温掌柜: { 生气状态: { active: true } } } } };
+    const v = judgeTurn(angryEnv, mk(), { rng: () => 0 });
     expect(v.facts.filter((f) => f.op === "TRANSFER_ITEM").length).toBe(0);
-    expect(v.notes.join()).toContain("拒收");
+    expect(v.notes.join()).toContain("未易主");
   });
 
   it("兽类/无好感轨道：只签 TRANSFER_ITEM，不签好感", () => {

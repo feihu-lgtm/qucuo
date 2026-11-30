@@ -1,17 +1,16 @@
 import React from "react";
 import LootCard from "./LootCard.jsx";
 import EffectReceiptCard from "./EffectReceiptCard.jsx";
-import { LOG_T } from "../../domain/rules/log/logTypes.js";
+import NpcAvatar from "./NpcAvatar.jsx";
+import { LOG_T } from "../../domain/data/log/logTypes.js";
+import { parseDuelOpponent, splitNarrativeParagraphs } from "../panels/center/dialogueModel.js";
+
+const ARRIVE_LINE_RE = /^[\s\u3000]*你自「[^」]+」向[^，]+，来到此处。?$/;
 
 // 参照酒馆预设的视觉层级：叙述是底色，对话高亮跳出，心理*斜体*
-//
-// 日夜双色（本轮补齐）：对话粉「」和引语金 之前写死成暗夜配色，
-// WCAG对比度实测在日间米色背景下只有约1.7~1.9（需要4.5+），比暗夜正文
-// desc 的问题还严重——对话是叙事里最想让人一眼看到的内容，看不清对话
-// 反而最影响体验。保留色相基因（对话依然是粉系、引语依然是金系），
-// 拉深明度后日间对比度分别到 6.1 / 5.5，达标。
 const DIALOGUE_COLOR = { night: "var(--log-dialogue)", day: "var(--log-dialogue)" };
 const QUOTE_COLOR = { night: "var(--warn)", day: "var(--warn)" };
+const EMPTY_SPEAKERS = [];
 
 function renderMixed(text, baseColor, isDayMode) {
   if (!text) return text;
@@ -20,7 +19,7 @@ function renderMixed(text, baseColor, isDayMode) {
   // 先按「...」分割
   const segments = text.split(/(「[^」]+」)/g);
   return segments.flatMap((seg, i) => {
-    // 「」对话：亮粉加粗，最抢眼
+    // 「」对话：亮粉/亮字加粗，最抢眼
     if (seg.startsWith("「") && seg.endsWith("」")) {
       return <span key={i} style={{ color: dialogueColor, fontWeight: 600 }}>{seg}</span>;
     }
@@ -28,25 +27,19 @@ function renderMixed(text, baseColor, isDayMode) {
     const subs = seg.split(/(\*[^*]+\*|"[^"]+")/g);
     return subs.map((sub, j) => {
       if (sub.startsWith('*') && sub.endsWith('*')) {
-        // 心理描写：斜体
         return <span key={`${i}-${j}`} style={{ color: baseColor, fontStyle: "italic" }}>{sub}</span>;
       }
       if (sub.startsWith('"') && sub.endsWith('"')) {
-        // 直接引语：琥珀
         return <span key={`${i}-${j}`} style={{ color: quoteColor }}>{sub}</span>;
       }
-      // 旁白叙述：正常字体，原色
       return <span key={`${i}-${j}`} style={{ color: baseColor }}>{sub}</span>;
     });
   });
 }
 
-// WO-14：日志项携带 receipts（WO-11 判官落盘回执）时，在正文下方逐条渲染
-// 水墨竹简天机落账卡。按钮回调与条目 action 共用同一个 onAction 透传口。
+// WO-14：日志项携带 receipts（WO-11 判官落盘回执）时，在正文下方逐条渲染水墨竹简天机落账卡。
 function ReceiptStrip({ receipts, onAction }) {
   if (!Array.isArray(receipts) || receipts.length === 0) return null;
-  // 先在 JSX 外 map 成数组再插值：propsCheck 的作用域正则对 JSX 内联 map 的
-  // 嵌套括号会误吞参数名（把 (r, i) 的 r 吃掉），提出来扫得准、读着也干净。
   const cards = receipts.map((r, i) => (
     <EffectReceiptCard key={r?.factId || i} receipt={r} onAction={onAction} />
   ));
@@ -55,35 +48,301 @@ function ReceiptStrip({ receipts, onAction }) {
   );
 }
 
-export default function LogEntry({ entry, color, onAction, isDayMode = false }) {
-  // 得物卡（切磋掉落/偷窃成功/偷师得手）：整条换成像素卡渲染，不走纯文本。
-  // 偷招传的是 entry.skill（无 item），偷物传 entry.item——两者都要放行，
-  // 否则偷师得手会漏卡、退化成一行纯文本（此前正是这个 bug）。
+export function isNarrativePlaceholder(entry) {
+  if (!entry?.streaming) return false;
+  const text = (entry.text || "").trim();
+  return text === "▌" || text === "「旁白」▌";
+}
+
+export function NarrativeSkeleton({ narratorPrefix = false }) {
+  return (
+    <div className="narrative-skeleton" role="status" aria-label="叙事生成中">
+      {narratorPrefix && <span className="narrative-skeleton-tag">「旁白」</span>}
+      <span className="narrative-skeleton-bar" />
+      <span className="narrative-skeleton-bar" />
+      <span className="narrative-skeleton-bar" />
+    </div>
+  );
+}
+
+function stripLeadingSpace(text) {
+  return String(text || "").replace(/^[\s\u3000]+/, "");
+}
+
+const DUEL_BANNER_RE = /^[\s\u3000]*──\s*(.+?)\s*──[\s\u3000]*$/;
+const SETTLE_BANNER_RE = /^[\s\u3000]*◈\s*.+?·\s*战斗结算[\s\u3000]*$/;
+const LETTER_LINE_RE = /^[\s\u3000]*「([^」]+)来信」([\s\S]*)$/;
+const NARRATOR_PREFIX_RE = /^[\s\u3000]*「旁白」/;
+const escapeRe = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const NEW_FACE_RE = /^※\s*新人物出现\s+(.+?)（(.*)）$/;
+
+// 正文统一排版：每段去掉前导空白，缩进只交给样式表的 text-indent（2em），不再叠加原文里的空格。
+function proseParagraphs(text) {
+  return String(text || "").split(/\n+/).map(stripLeadingSpace).filter((p) => p.trim());
+}
+
+export default function LogEntry({
+  entry, color, onAction, isDayMode = false, onOpenLetters, onOpenJournal, onOpenSettings,
+  dialoguePortraitMode = "gutter", knownSpeakers = EMPTY_SPEAKERS, onOpenNpc, narratorPortraitSrc = null, playerAvatar = null,
+  lookName = null,
+}) {
   if (entry.t === LOG_T.LOOT && (entry.item || entry.skill)) {
     return (
-      <div className="log-entry">
+      <div className="log-entry log-entry--loot">
         <LootCard entry={entry} />
         <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
       </div>
     );
   }
-  const text = entry.text || "";
+  const rawText = entry.text || "";
   const isDesc = entry.t === LOG_T.DESC;
+  const isRoom = entry.t === LOG_T.ROOM;
+  const isCmd = entry.t === LOG_T.CMD;
+  const kindCls = isRoom
+    ? "log-entry--room"
+    : isCmd
+      ? "log-entry--cmd"
+      : isDesc
+        ? "log-entry--prose"
+        : "log-entry--fact";
+  const baseCls = entry.streaming
+    ? "log-entry log-streaming"
+    : entry.streamed
+      ? "log-entry log-entry-streamed"
+      : "log-entry";
+  const cls = `${baseCls} ${kindCls}`;
+
+  if (isNarrativePlaceholder(entry)) {
+    return (
+      <div className={cls} style={{ color }}>
+        <NarrativeSkeleton narratorPrefix={rawText.trim().startsWith("「旁白」")} />
+      </div>
+    );
+  }
+
+  // 主栏信件卡片：NPC 来信统一折成素笺信卡，附寄信人小像
+  const letterMatch = entry.t === LOG_T.NARRATOR ? rawText.match(LETTER_LINE_RE) : null;
+  if (entry.letterFrom || letterMatch) {
+    const sender = entry.letterFrom || letterMatch[1];
+    const body = (entry.letterBody ?? letterMatch?.[2] ?? rawText).trim();
+    return (
+      <div className={`${baseCls} log-letter-card log-letter-card--with-ava`}>
+        {dialoguePortraitMode !== "off" && (
+          <NpcAvatar name={sender} size="lg" onClick={onOpenNpc ? () => onOpenNpc(sender) : undefined} title={sender} />
+        )}
+        <div className="log-letter-card-main">
+          <div className="log-letter-card-head">
+            <span className="log-letter-card-sender">✉ {sender} 来信</span>
+            {onOpenLetters && (
+              <button type="button" className="log-letter-card-link" onClick={onOpenLetters}>
+                信箱
+              </button>
+            )}
+          </div>
+          <div className="log-letter-card-body">{renderMixed(body, "var(--center-letter-body)", isDayMode)}</div>
+          <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+        </div>
+      </div>
+    );
+  }
+
+  // 旁白私聊回应：按对白模式落像
+  if (entry.t === LOG_T.NARRATOR && dialoguePortraitMode !== "off" && NARRATOR_PREFIX_RE.test(rawText)) {
+    const cleanNarrator = rawText.replace(NARRATOR_PREFIX_RE, "").trim().replace(/\s*▌\s*$/, "");
+    const openNarrator = onOpenNpc ? () => onOpenNpc("旁白") : undefined;
+    if (dialoguePortraitMode === "inline") {
+      return (
+        <div className={`${cls} log-dlg-inline log-dlg-inline--lotus`} style={{ color }}>
+          <NpcAvatar name="旁白" src={narratorPortraitSrc} size="xs" lotus onClick={openNarrator} title="点名私聊旁白" />
+          <span className="log-dlg-speaker is-lotus" onClick={openNarrator}>旁白　</span>
+          <span>{renderMixed(cleanNarrator, color, isDayMode)}</span>
+          {entry.streaming && <span className="log-stream-caret" aria-hidden="true" />}
+          <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+        </div>
+      );
+    }
+    return (
+      <div className={`${cls} log-dlg-gutter log-dlg-gutter--lotus`} style={{ color }}>
+        <NpcAvatar name="旁白" src={narratorPortraitSrc} size="lg" lotus onClick={openNarrator} title="点名私聊旁白" />
+        <div className="log-dlg-gutter-body">
+          <div className="log-dlg-speaker-row">
+            <span className="log-dlg-speaker is-lotus" onClick={openNarrator}>旁白</span>
+          </div>
+          <div className="log-dlg-text">
+            {renderMixed(cleanNarrator, color, isDayMode)}
+            {entry.streaming && <span className="log-stream-caret" aria-hidden="true" />}
+          </div>
+          <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+        </div>
+      </div>
+    );
+  }
+
+  // 接口/系统故障（带 kind）
+  // 进房的「你自某处向某方，来到此处」是一行说明，不是正文：小字、标签色，不缩进（旧档按文字认）。
+  if (entry.t === LOG_T.DESC && (entry.mapNote === "arrive" || ARRIVE_LINE_RE.test(rawText))) {
+    return <div className={`${baseCls} log-map-arrive`}>{stripLeadingSpace(rawText)}</div>;
+  }
+
+  if (entry.t === LOG_T.ERR && entry.kind) {
+    const count = Number(entry.count) || 1;
+    return (
+      <div className={`${baseCls} log-turn-error`}>
+        <span className="log-turn-error-text">{stripLeadingSpace(rawText)}</span>
+        {count > 1 && <span key={count} className="log-turn-error-count">×{count}</span>}
+        <span className="log-turn-error-actions">
+          {entry.retryable === false && onOpenSettings && (
+            <button type="button" className="log-inline-link" onClick={onOpenSettings}>接口设置</button>
+          )}
+          {onOpenJournal && (
+            <button type="button" className="log-inline-link" onClick={onOpenJournal}>看卷宗</button>
+          )}
+        </span>
+      </div>
+    );
+  }
+
+  // 切磋分割条「── 与XX切磋 ──」：双方头像落于分隔标两侧
+  const duelMatch = entry.t === LOG_T.SYS ? rawText.match(DUEL_BANNER_RE) : null;
+  if (duelMatch) {
+    const opp = parseDuelOpponent(duelMatch[1]);
+    return (
+      <div className={`${cls} log-duel-banner`} style={{ color }}>
+        <span className="log-duel-rule" />
+        {dialoguePortraitMode !== "off" && opp && playerAvatar && (
+          <NpcAvatar name="你" src={playerAvatar} size="sm" />
+        )}
+        <span className="log-duel-label">{duelMatch[1]}</span>
+        {dialoguePortraitMode !== "off" && opp && (
+          <NpcAvatar name={opp} size="sm" onClick={onOpenNpc ? () => onOpenNpc(opp) : undefined} title={opp} />
+        )}
+        <span className="log-duel-rule" />
+      </div>
+    );
+  }
+
+  // 战斗结算小标题
+  if (entry.t === LOG_T.AFFECTION && SETTLE_BANNER_RE.test(rawText)) {
+    return (
+      <div className={`${cls} log-settle-banner`} style={{ color }}>
+        <span>{stripLeadingSpace(rawText)}</span>
+        <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+      </div>
+    );
+  }
+
+  // 细看卡片的头一行「名字 来历」：名字用人名色，来历用次要色，不当正文段落缩进。
+  // 只认「名字」或「名字 + 空白 + 来历」这一种形状；补写的描写（fillProse）就算以名字开头也照常落正文。
+  const lookHeadText = lookName && isDesc && !entry.fillProse ? stripLeadingSpace(rawText).trim() : "";
+  if (lookHeadText && (lookHeadText === lookName || new RegExp(`^${escapeRe(lookName)}[\\s\u3000]`).test(lookHeadText))) {
+    const brief = lookHeadText.slice(lookName.length).trim();
+    return (
+      <div className={`${baseCls} log-entry--fact log-look-head`}>
+        <span className="log-npc-name">{lookName}</span>
+        {brief && <span className="log-look-brief">{brief}</span>}
+      </div>
+    );
+  }
+
+  const trimmedForDisplay = (isRoom || isCmd)
+    ? rawText
+    : stripLeadingSpace(rawText);
+  const displayText = entry.streaming
+    ? trimmedForDisplay.replace(/\s*▌\s*$/, "")
+    : trimmedForDisplay;
+
+  // 正文叙事段落切分：只有识别到明确说话人且未切成纯文时才给对白段挂头像，其余照常居中/缩进渲染
+  if (isDesc && dialoguePortraitMode !== "off" && knownSpeakers.length > 0) {
+    const blocks = splitNarrativeParagraphs(displayText, knownSpeakers);
+    if (blocks.some((b) => b.kind === "dialogue")) {
+      return (
+        <div className={`${cls} log-dlg-group`} style={{ color }}>
+          {blocks.map((block, bi) => {
+            const isLast = bi === blocks.length - 1;
+            const caret = isLast && entry.streaming ? <span className="log-stream-caret" aria-hidden="true" /> : null;
+            if (block.kind === "dialogue") {
+              const openSp = onOpenNpc ? () => onOpenNpc(block.speaker) : undefined;
+              const cleanPara = block.text.trim();
+              if (dialoguePortraitMode === "inline") {
+                return (
+                  <div key={bi} className="log-dlg-inline">
+                    <NpcAvatar name={block.speaker} size="xs" onClick={openSp} title={block.speaker} />
+                    <span>{renderMixed(cleanPara, color, isDayMode)}{caret}</span>
+                  </div>
+                );
+              }
+              return (
+                <div key={bi} className="log-dlg-gutter">
+                  <NpcAvatar name={block.speaker} size="lg" onClick={openSp} title={`互动 · ${block.speaker}`} />
+                  <div className="log-dlg-gutter-body">
+                    <div className="log-dlg-speaker-row">
+                      <span className="log-dlg-speaker" onClick={openSp}>{block.speaker}</span>
+                    </div>
+                    <div className="log-dlg-text">
+                      {renderMixed(cleanPara, color, isDayMode)}
+                      {caret}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={bi} className="log-dlg-prose-line log-para">
+                {renderMixed(stripLeadingSpace(block.text), color, isDayMode)}
+                {caret}
+              </div>
+            );
+          })}
+          <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+        </div>
+      );
+    }
+  }
+
+  const caret = entry.streaming ? <span className="log-stream-caret" aria-hidden="true" /> : null;
+
+  // 正文：逐段落成 .log-para，段首缩进统一由样式表给。
+  if (isDesc) {
+    const paras = proseParagraphs(displayText);
+    return (
+      <div className={cls} style={{ color }}>
+        {paras.map((para, pi) => (
+          <div key={pi} className="log-para">
+            {renderMixed(para, color, isDayMode)}
+            {pi === paras.length - 1 && caret}
+          </div>
+        ))}
+        {paras.length === 0 && caret}
+        <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+      </div>
+    );
+  }
+
+  const newFace = entry.t === LOG_T.SYS ? displayText.trim().match(NEW_FACE_RE) : null;
+  const renderedContent = newFace
+    ? (
+      <>
+        ※ 新人物出现{" "}
+        {onOpenNpc
+          ? <button type="button" className="log-npc-name log-npc-link" onClick={() => onOpenNpc(newFace[1])}>{newFace[1]}</button>
+          : <span className="log-npc-name">{newFace[1]}</span>}
+        <span className="log-fact-note">（{newFace[2]}）</span>
+      </>
+    )
+    : isCmd
+      ? (() => {
+          const clean = displayText.replace(/^>\s*/, "");
+          return clean.startsWith("你") ? clean : <><span className="log-cmd-actor">你　</span>{clean}</>;
+        })()
+      : isRoom && displayText.trim()
+        ? `— ${displayText.trim()} —`
+        : displayText;
 
   return (
-    <div
-      className={entry.streaming ? "log-entry log-streaming" : entry.streamed ? "log-entry log-entry-streamed" : "log-entry"}
-      style={{
-        whiteSpace: "pre-wrap", wordBreak: "break-all", color,
-        lineHeight: "var(--lh-narrative)",
-        marginBottom: entry.t === LOG_T.ROOM ? 8 : 4,
-        fontWeight: entry.t === LOG_T.ROOM ? "bold" : "normal",
-        textIndent: isDesc ? "2em" : "0",
-        ...(entry.t === LOG_T.ROOM ? { textAlign: "center", fontSize: "0.9em", letterSpacing: "0.2em", opacity: 0.85 } : {}),
-      }}
-    >
+    <div className={cls} style={{ color }}>
       <span style={{ cursor: entry.action ? "pointer" : undefined }} onClick={entry.action ? () => onAction(entry.action) : undefined}>
-        {isDesc ? renderMixed(text, color, isDayMode) : entry.t === LOG_T.ROOM && text.trim() ? `— ${text.trim()} —` : text}
+        {renderedContent}
+        {caret}
       </span>
       <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
     </div>

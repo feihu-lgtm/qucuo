@@ -25,16 +25,9 @@ export function systemAffectionDelta(tree, npc, baseDelta, { charm = 5, time = 0
   }
   if (delta > 0) delta = Math.min(delta, 100 - base);
   if (delta <= 0) return { delta, before: base, tree, note: "好感无实质变化" };
-  const { daily } = AFFECTION_RULES.mvu;
-  const dayStamp = Math.floor((Number(time) || 0) / 24);
-  const last = tree?.世界?.好感日增;
-  const gained = last?.dayStamp === dayStamp ? { ...last.gained } : {};
-  const already = Object.hasOwn(gained, npc) ? Number(gained[npc]) || 0 : 0;
-  const remaining = Math.max(0, daily - already);
-  if (!remaining) return { delta: 0, before: base, tree, note: `${npc}今日好感已涨满 ${daily} 点` };
-  delta = Math.min(delta, remaining);
-  const withAffection = writePath(tree, ["角色", npc, "好感度"], base + delta);
-  const next = writePath(withAffection, ["世界", "好感日增"], { dayStamp, gained: { ...gained, [npc]: already + delta } });
+  // 用户钦定：日涨封顶彻底拆除——正增量不再按日限涨、不再写 世界.好感日增 账
+  // （usePrivateTalk 旁白账本另有自用读写，与本系统结算无关）。魅力修正保留。
+  const next = writePath(tree, ["角色", npc, "好感度"], base + delta);
   return { delta, before: base, tree: next, note: null };
 }
 
@@ -49,8 +42,5 @@ export function systemAffectionPin(tree, npc, target) {
 }
 
 // 无好感轨道判定口径与 commitRound 搭话跳过一致：intimacy.forbidden 或兽类。
-export function hasNoAffectionTrack(npc) {
-  // 口径与 commitRound 搭话跳过一致：intimacy.forbidden 或兽类。
-  // 「不能说话」≠无好感轨道——哑人/人形缄默伙伴仍有情感关系。
-  return !!(npc?.intimacy?.forbidden || npc?.beast);
-}
+// 实现移入 npc/npcTrack.js（叶子无依赖）——此处 re-export 保持既有调用方不破。
+export { hasNoAffectionTrack } from "../npc/npcTrack.js";

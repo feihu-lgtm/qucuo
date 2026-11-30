@@ -51,13 +51,11 @@ describe("wantMvu 绿灯：只在'这一轮可能改好感/变量'时挂 MVU 说
   });
 });
 
-describe("wantIsolation / wantCatalog 按 scope 灭灯", () => {
-  it("move 与 settle 砍掉认知隔离；full/talk 保留", () => {
-    // 契约：wantIsolation = scope!=='move' && !isSettle；移动/结算轮不挂信息域规则。
-    expect(worldInfoAfter(mk("move", false, { hasNpc: true }))).not.toContain("NPC 认知隔离");
-    expect(worldInfoAfter(mk("settle", false, { settleNpc: "温掌柜" }))).not.toContain("NPC 认知隔离");
-    expect(worldInfoAfter(mk("full", false, { hasNpc: true }))).toContain("NPC 认知隔离");
-    expect(worldInfoAfter(mk("talk", false))).toContain("NPC 认知隔离");
+describe("wantIsolation / wantCatalog 按 scope 亮灭", () => {
+  it("认知隔离常驻全部 scope（保 sysBlocks 冰山前缀缓存不被 move/settle 击穿）", () => {
+    for (const [scope, opts] of [["move", { hasNpc: true }], ["settle", { settleNpc: "温掌柜" }], ["full", { hasNpc: true }], ["talk", {}]]) {
+      expect(worldInfoAfter(mk(scope, false, opts))).toContain("NPC 认知隔离");
+    }
   });
 
   it("物件志只在 full+mayGrantItem 时挂；move/settle 一律不挂", () => {
@@ -209,7 +207,7 @@ describe("settleKind 铁律的其余分支", () => {
       settleNpc: "才旦", settleKind: "gift",
       giftInfo: { itemName: "青布", weight: { label: "薄礼", reaction: "礼貌致谢", range: [0, 1] } },
     });
-    expect(phiRules).toContain("已由系统交付，禁重复扣除");
+    expect(phiRules).toContain("禁重复扣除、严禁写拒收退回或推辞不受");
     expect(phiRules).toContain("青布");
   });
 
@@ -258,5 +256,17 @@ describe("settleKind 铁律的其余分支", () => {
     const textOff = JSON.stringify(mk("full", true).phiBlock);
     expect(textOff).toContain("写完即止");
     expect(textOff).not.toContain("---SEAL---");
+  });
+});
+
+describe("V7a 旁观者与同伴写法硬约束（村口复读根治）", () => {
+  it("worldInfoAfter 带硬约束：旁观者不点名/禁复读静态习性/非亲密禁发情模板", () => {
+    const block = worldInfoAfter(mk("full", false, { hasNpc: true }));
+    expect(block).toContain("在场旁观者默认不点名");
+    expect(block).toContain("禁止复读近两轮已经写过的静态习性");
+    expect(block).toContain("雪豹母鸡蹲发痒");
+    expect(block).toContain("珍珠低头啃草");
+    expect(block).toContain("大公鸡扑棱啄脚");
+    expect(block).toContain("发情模板");
   });
 });

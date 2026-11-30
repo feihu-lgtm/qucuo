@@ -1,6 +1,7 @@
 import React from "react";
 import { random } from "../../../utils/rng.js";
 import { useGameStore } from "../../../store/gameStore.js";
+import { useTeahouseEventTexts } from "../../../app/hooks/teahouseEvents.js";
 import { Overlay, Header, Btn } from "./common.jsx";
 
 // 茶馆：花少量银两听掌柜说话，注入随机传闻
@@ -17,7 +18,7 @@ const RUMORS = [
   "雪山派说最近开始收外门弟子，但要通过一关比试才行。",
 ];
 
-export default function TeahouseScreen({ building, char, flags, time, zoneTheme, onClose, inline, onListenRumor }) {
+export default function TeahouseScreen({ building, char, flags, time, onClose, inline, onListenRumor }) {
   const money = char.money || 0;
   const COST = 5;
   // WO-23C3：世界传闻账（宿敌争位等 deterministic 传闻）混入静态池——
@@ -25,11 +26,14 @@ export default function TeahouseScreen({ building, char, flags, time, zoneTheme,
   const worldRumors = useGameStore((s) => s.varTree?.世界?.传闻);
   const dynamicTexts = (Array.isArray(worldRumors) ? worldRumors : [])
     .map((r) => String(r?.text || "").trim()).filter(Boolean).slice(-8);
-  const pool = [...dynamicTexts, ...dynamicTexts, ...RUMORS];
+  // WO-25I：已传到本据点的世界事件（事件录按地图跳数逐日扩散）混进茶馆风声——
+  // 距离近的先听到、远隔重山的后听到。新鲜时事权重同传闻账翻倍。
+  const eventTexts = useTeahouseEventTexts(6);
+  const pool = [...dynamicTexts, ...dynamicTexts, ...eventTexts, ...eventTexts, ...RUMORS];
 
   return (
-    <Overlay onClose={onClose} zoneTheme={zoneTheme} inline={inline}>
-      <Header name={building.name} zoneTheme={zoneTheme} onClose={onClose} />
+    <Overlay onClose={onClose} inline={inline}>
+      <Header name={building.name} onClose={onClose} />
       <div style={{ padding: 16 }}>
         <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 12 }}>
           {building.desc}
@@ -40,7 +44,6 @@ export default function TeahouseScreen({ building, char, flags, time, zoneTheme,
         <Btn
           label={`听掌柜说几句（${COST}两）`}
           disabled={money < COST}
-          zoneTheme={zoneTheme}
           onClick={() => {
             const idx = Math.floor(random() * pool.length);
             onListenRumor(pool[idx], COST);

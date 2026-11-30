@@ -1,6 +1,8 @@
 // ── inspect_container 三关掷骰（S4 纯搬家：原 judgeTurn.js 第三步原样移入）──
 // 预设物 → 备料物 → 玩家 proposals（fit 档位 + 气运 + 悬空道具落点，不达标降级残页线索）。
 import { QUALITY_ORDER, FIT_GATE } from "./shared.js";
+import { computeNpcAlertness } from "../../world/containers.js";
+import { hasNoAffectionTrack } from "../../npc/npcTrack.js";
 import { resolveWarrantQuality, inferCategoryFromClaim } from "../warrantRules.js";
 import { allowedAffixesForBudget } from "../../effects/affixPointTable.js";
 
@@ -11,8 +13,26 @@ export function processInspectContainers(J, actions) {
   // WO-22B-P2：本 verdict 内已签出的悬空秘宝登记 id——同回合多容器/多行动命中时
   // 世间无第二件，第二条不得再签真品（materialize 唯一锁是落账后验，正文定案单必须先唯一）。
   const signedFloatingIds = new Set();
-  for (const action of actions) {
+  for (let action of actions) {
     if (action.kind !== "inspect_container" || talkOnly) continue;
+    // D2 坑⑥：前哨渲染带「(有主:X)」括注，小模型可能连括号抄进 target——入口先清洗
+    let targetName = String(action.target || "").replace(/[（(](?:户主|有主)[:：][^）)]+[）)]$/, "").trim();
+    // F2 真机验收修：玩家指名容器确定性命中——已坍缩容器不进前哨名单，
+    // 模型只能抄到别的容器（指名「柜台」落「货架」），坍缩账被改嫁绕过。
+    // 用玩家原话 text 扫房间容器键名：命中即改 target 到被指名那只（哪怕已坍缩——
+    // 坍缩拦截在下方照常触发「已坍缩翻不出新东西」，绝不改路由到别的容器）。
+    // 多容器命中取最长名（「柜台角落」优先于「柜台」），并列长则按声明序取先——确定性。
+    const keys = Object.keys(envelope.containers || {});
+    const text = String(action.text || "");
+    // Review 修：target 本身出现在原话（「翻翻货架旁边的柜台」target=柜台）时
+    // 信任 intake 语法解析——玩家确实指名的是它，多容器名同句不覆盖。
+    // 只有 target 不在原话（intake 因坍缩不可见而抄了别的容器）才用 text 扫描纠偏。
+    const hits = targetName && text.includes(targetName) ? [] : keys.filter((k) => k && text.includes(k));
+    if (hits.length) {
+      hits.sort((a, b) => b.length - a.length || keys.indexOf(a) - keys.indexOf(b));
+      if (hits[0] !== targetName) targetName = hits[0];
+    }
+    action = { ...action, target: targetName };
     const container = envelope.containers?.[action.target];
     // WO-22B-P2 裁决：悬空秘宝是地域级落点事件而非容器普通内容物——容器坍缩只封锁
     // 普通内容（预设/备料/天机券/通用残页），不封锁未定秘宝：有秘宝在视野时
@@ -41,6 +61,42 @@ export function processInspectContainers(J, actions) {
     collapsingThisTurn.add(action.target);
     // 已坍缩进 relicOnly 的不再重复签 COLLAPSE 事实（本就是坍缩态）。
     if (!container?.collapsed) freshCollapseThisTurn.add(action.target);
+    // ── D2 翻箱目击检定（每只容器每回合只检一次）──
+    // owner 在场：玩家身法+智谋+roll(0-5) vs computeNpcAlertness——失败被撞破记怨扣好感；
+    // owner 不在场但有旁观者在场：记「见」不扣好感（materialize 补好感建档）。
+    if (!container?.collapsed) {
+      const owner = typeof container?.owner === "string" ? container.owner : "";
+      const present = Array.isArray(J.npcs) ? J.npcs : [];
+      const ownerNpc = owner ? present.find((n) => n?.name === owner) : null;
+      if (ownerNpc) {
+        const charSpecial = envelope?.char?.special || {};
+        // Review 修：0 是合法低值（真笨拙角色），只有缺失/非数才回退 5——||5 会把 0 抬成 5 洗白失手
+        const statOr = (v) => (Number.isFinite(Number(v)) && v !== null && v !== undefined ? Number(v) : 5);
+        const playerScore = statOr(charSpecial?.身法) + statOr(charSpecial?.智谋) + Math.floor(roll() * 6);
+        if (playerScore < computeNpcAlertness(ownerNpc)) {
+          facts.push({
+            id: nextFactId(), op: "MUTATE_SOCIAL", npc: owner,
+            affectionDelta: -3, ledgerKind: "怨", reason: "当面乱翻" + targetName,
+            witnesses: ["主角", owner],
+          });
+          notes.push(`翻动「${targetName}」时手法不够利落，被在场的${owner}当场撞见，对方神色不悦（好感 -3，记怨一笔）。`);
+        } else {
+          notes.push(`趁${owner}不备悄声翻看「${targetName}」，未被察觉，正文须写出暗中遮掩的分寸，不得写对方看见。`);
+        }
+      } else if (owner) {
+        // owner 不在场——旁观者记「见」：排除 owner 本人/灵兽无好感轨道者/出战同伴
+        const witness = present.find((n) => n && n.name && n.name !== owner
+          && !hasNoAffectionTrack(n) && n.companion !== true);
+        if (witness) {
+          facts.push({
+            id: nextFactId(), op: "MUTATE_SOCIAL", npc: witness.name,
+            affectionDelta: 0, ledgerKind: "见", reason: "撞见翻动" + owner + "的" + targetName,
+            witnesses: ["主角", witness.name],
+          });
+          notes.push(`原主${owner}不在，但一旁的${witness.name}将你翻动「${targetName}」看在眼里（不扣好感，记见一笔）。`);
+        }
+      }
+    }
     // 第一关：预设物（容器剧本里写死的东西，必中）——relicOnly 跳过
     const preset = !relicOnly && Array.isArray(container?.presetItems) ? container.presetItems.filter((it) => it && !it.taken) : [];
     if (preset.length) {
@@ -153,6 +209,33 @@ export function processInspectContainers(J, actions) {
         notes.push(`${action.target}差一截——只翻出残页，真品「${floatingInScope.name}」去向线头：${floatingInScope.hint || "别处"}`);
       } else if (floatingInScope && !claimedFind && relicOnly) {
         notes.push(`${action.target}里翻不出新东西——隐约有股气机未合，似有异物未定`);
+      } else if (container?.isTemplate) {
+        // D2 模板容器兜底三档：65% 空（只坍缩）、25% 白档寻常杂物空白天机券
+        // （受今日搜刮余量约束）、10% 环境琐碎线索。显式声明剧本房维持原残页行为。
+        const rollVal = roll();
+        if (rollVal < 0.65) {
+          notes.push(`「${targetName}」翻遍了也只有积灰与寻常杂碎，并无值得入囊之物，已记坍缩。`);
+        } else if (rollVal < 0.90 && (budget.remainingDailyQuota ?? 0) > 0) {
+          const factId = nextFactId();
+          facts.push({ id: factId, op: "GRANT_ITEM", from: action.target, to: "player", witnesses: ["主角"] });
+          warrants.push({
+            warrantId: nextWarrantId(), factId, op: "GRANT_ITEM",
+            category: "misc", quality: "白",
+            pointBudget: 0,
+            allowedAffixes: [],
+            origin: { turn, day, place, fromNpc: "" },
+          });
+          notes.push(`「${targetName}」里翻出一件寻常杂物（白档空白天机券，无词条点数）`);
+        } else {
+          const clue = `${action.target}里只翻出一角残页，字迹模糊，似乎指向别处`;
+          facts.push({
+            id: nextFactId(), op: "ALTER_WORLD_SCENE", place,
+            sceneKey: place, key: "clue", value: clue,
+            detail: clue,
+            witnesses: ["主角"],
+          });
+          notes.push(`${action.target}无所获，降级为残页线索`);
+        }
       } else {
         // 不达标降级：残页线索——不给实物，只给一条往后的线头
         const clue = `${action.target}里只翻出一角残页，字迹模糊，似乎指向别处`;

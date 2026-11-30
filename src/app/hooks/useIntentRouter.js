@@ -16,6 +16,8 @@ import { formatPlanNote } from "../../domain/rules/intent/planNotes.js";
 import { createAiClassifier, INTENT_TRUNCATED } from "../../engine/intent/aiClassifier.js";
 import { splitCompositeInput } from "../../domain/rules/input/compositeInput.js";
 import { bindTurnAi, createWebAi } from "../../engine/ports/ai.js";
+import { setActiveBuilding } from "../../store/sessionUiStore.js";
+import { visibleBuildingsAt } from "../../domain/rules/map/placeIntent.js";
 
 const DIR_CMD = { 北: "n", 南: "s", 东: "e", 西: "w" };
 // 条件步「到达」匹配用的地名清单，注入 intentPendingStore（store 不反向引 domain）。
@@ -29,7 +31,12 @@ export function useIntentRouter(routerRef, {
     // 接续的交互不是新玩家动作；旧调用无第三参，行为零变化。
     function runDeferred(step, single, opts = {}) {
       const npc = findStepNpc(gameStore.getState(), step);
-      if (step.kind === ACTION_KINDS.MOVE) return act(DIR_CMD[step.direction] || step.direction, [], { keepUndo: true, intentSkip: true });
+      if (step.kind === ACTION_KINDS.MOVE && step.enterBuilding) return enterBuildingStep(step);
+      // #670：点名相邻据点的移动强制走外层，免得在有内层地图的据点里被同方向内层房截走。
+      if (step.kind === ACTION_KINDS.MOVE) {
+        const layer = step.outerDest ? { forceLayer: "outer" } : step.innerDest ? { forceLayer: "inner" } : {};
+        return act(DIR_CMD[step.direction] || step.direction, [], { keepUndo: true, intentSkip: true, ...layer });
+      }
       // BUY single 守卫：对象不在场/查无此人时不喂 null 进 handler
       if (step.kind === ACTION_KINDS.BUY && single) {
         if (!npc) {
@@ -55,10 +62,26 @@ export function useIntentRouter(routerRef, {
       }, { feature: "intent.duel" }));
     }
 
+    // #670「进某某」：建筑就在眼前直接开门；隔一间房先走到门前（内层移动是本地瞬时结算），
+    // 到了且门在眼前才开门，没走到就只留移动结果。
+    function enterBuildingStep(step) {
+      const building = step.enterBuilding;
+      const open = () => {
+        const st = gameStore.getState();
+        if (!visibleBuildingsAt(st.room?.name, st.innerRoomName).some((b) => b.id === building.id)) return;
+        setActiveBuilding(building);
+        addLog?.([{ t: "sys", text: `  你走进了「${building.name}」。` }]);
+      };
+      if (!step.innerDir) return open();
+      return Promise.resolve(act(step.innerDir, [], { keepUndo: true, intentSkip: true, forceLayer: "inner" })).then(open);
+    }
+
     // 条件步触发：走原有命令调度器排队；立即结算类照旧 stepEffect，需要交互/自由文本的走原入口。
     // beforeRoute：自动寻路途经点上应验时，排在剩余路程之前（不拖到终点才做）。
     function runTriggerStep(step) {
-      if (DEFERRED_KINDS.has(step.kind)) return runDeferred(step, true);
+      // 打字输入路径（条件步触发）autoProceedAfterLook：玩家已明写「切磋/交易」，
+      // 未端详只做静默端详直拉邀战，绝不跑整轮说书后再要玩家重输一遍（决斗队列空转复发根因）。
+      if (DEFERRED_KINDS.has(step.kind)) return runDeferred(step, true, { autoProceedAfterLook: true });
       if (step.kind === ACTION_KINDS.TALK || step.kind === ACTION_KINDS.OTHER) {
         return dispatchCommand(KIND_COMMAND[step.kind], () => act(step.text, [], { silentCmd: true, intentSkip: true, keepUndo: true }));
       }
@@ -112,7 +135,7 @@ export function useIntentRouter(routerRef, {
         });
       }
       if (!single && plan.valid.length) act(cmd, [], { intentPlan: plan, intentPlanNote: note, silentCmd: true, keepUndo: true });
-      for (const step of plan.valid) if (DEFERRED_KINDS.has(step.kind)) runDeferred(step, single);
+      for (const step of plan.valid) if (DEFERRED_KINDS.has(step.kind)) runDeferred(step, single, { autoProceedAfterLook: true });
       // 「被拒」触发在已核准步骤都派完之后才发，免得它抢走前面步骤要用的资源。
       if (plan.refused) fireTriggerStep(plan.refused, turn);
       // 前提判不进封闭集合的从句，按原文各走一趟自由行动。
@@ -140,7 +163,7 @@ export function useIntentRouter(routerRef, {
         `${gate.route} · 置信度 ${(gate.confidence * 100).toFixed(0)}% · ${gate.recognition.actions.map((a) => a.kind).join("→")}`, gate.ms);
       if (gate.route === ROUTES.FALLBACK) return false;
       turnMonitor.activate(_trace);
-      addLog([{ t: "cmd", text: `> ${cmd}` }]);
+      addLog([{ t: "cmd", text: `> ${cmd}`, tid: _trace?.id }]);
       if (gate.route === ROUTES.EXECUTE) {
         execute(cmd, gate.recognition.actions, _trace);
         return true;

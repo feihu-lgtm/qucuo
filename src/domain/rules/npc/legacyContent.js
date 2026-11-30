@@ -1,7 +1,9 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { migrateCompanionState } from "../companion/companion.js";
+import { artifactFollowerIdentities } from "../follower/followers.js";
 import { ocSignatureMovesByName } from "../companion/ocKungfu.js";
 import { deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
+import { scrubLogEntries } from "../log/logTypes.js";
 
 // 历史版本人物改名迁移表：同一个 NPC 在旧版本里叫别的名字/用别的 id 时，
 // 老存档里按旧名/旧 id 记下的数据（角色面板键、在场 NPC、roomMap、日志文本等）
@@ -12,6 +14,11 @@ import { deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 export const LEGACY_NPC_RENAMES = {
   石重岳: "厉苍龙", // 龙王·天龙教现任教主
   安世衡: "厉苍天", // 天王·前教主，被废软禁
+  // AI娘四位冒险者改用诗经二字名（id 不变）
+  "Claude娘": "秩秩",
+  "Gemini猫娘": "参昴",
+  "Grok娘": "笑敖",
+  "大肥鱼": "鱼丽",
 };
 
 // npc id → 新 npc id（resident_ 前缀的常驻人物 id，act 指令按它找人）
@@ -80,6 +87,7 @@ export function migrateLegacySnapshot(snap) {
   if (!snap || typeof snap !== "object") return snap;
   const migrated = migrateValue(snap);
   if (migrated.char && snap.char && snap.char.name != null) migrated.char.name = snap.char.name;
+  if (Array.isArray(migrated.log)) migrated.log = scrubLogEntries(migrated.log);
   return migrateOcContent(realignQuestStages(migrated));
 }
 
@@ -103,16 +111,31 @@ function rederiveNpcList(list) {
   return next.some((n, i) => n !== list[i]) ? next : list;
 }
 
+// B03 读档归一：旧版把器物随从当人塑进房间（人声/七维/橙袍）——这类物件
+// 依附主人存在，从来不是独立 NPC，房间与房间缓存里的副本一律清出（幂等）。
+function scrubArtifactFollowers(list) {
+  if (!Array.isArray(list)) return list;
+  const artifacts = artifactFollowerIdentities();
+  if (!artifacts.length) return list;
+  const names = new Set(artifacts.map((a) => a.name));
+  const keys = new Set(artifacts.map((a) => a.key));
+  // 玩家自己导入的人物卡（imported:true）哪怕与器物随从同名同 id 也不是污染——
+  // 那是玩家的资产，清掉等于读档毁卡。器物随从的污染投影走 companionNpcEntry，
+  // 永不带 imported 标记，两边不会混淆。
+  const next = list.filter((npc) => !npc || npc.imported === true || (!names.has(npc.name) && !keys.has(npc.id)));
+  return next.length === list.length ? list : next;
+}
+
 function migrateOcContent(snap) {
   let out = snap;
   const companionState = migrateCompanionState(snap.companionState);
   if (companionState !== snap.companionState) out = { ...out, companionState };
-  const roomNpcs = rederiveNpcList(snap.room?.npcs);
+  const roomNpcs = scrubArtifactFollowers(rederiveNpcList(snap.room?.npcs));
   if (roomNpcs !== snap.room?.npcs) out = { ...out, room: { ...out.room, npcs: roomNpcs } };
   if (snap.roomMap && typeof snap.roomMap === "object") {
     let roomMap = snap.roomMap;
     for (const [name, entry] of Object.entries(snap.roomMap)) {
-      const npcs = rederiveNpcList(entry?.npcs);
+      const npcs = scrubArtifactFollowers(rederiveNpcList(entry?.npcs));
       if (npcs !== entry?.npcs) roomMap = { ...roomMap, [name]: { ...entry, npcs } };
     }
     if (roomMap !== snap.roomMap) out = { ...out, roomMap };

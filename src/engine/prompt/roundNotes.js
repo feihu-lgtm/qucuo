@@ -7,8 +7,9 @@ import { hasInnerMap, getDistrictAnchor, isNpcVisibleInInnerRoom } from "../../d
 import { isAtQuestPlace } from "../../domain/rules/quests/questPlace.js";
 import { roadEncounterFor } from "../../domain/data/encounters/roadEncounters.js";
 import { getPresentNpcs } from "../../domain/rules/prompt/promptRefs.js";
-import { activeCompanion, activeCompanionKey, COMPANION_LORE, unlockedCompanions, stationedCompanions } from "../../domain/rules/companion/companion.js";
-import { formatCompanionBodyBlock } from "../../domain/rules/character/companionBodyProfiles.js";
+import { activeCompanionKey, COMPANION_LORE, unlockedCompanions, stationedCompanions, companionNpcEntry } from "../../domain/rules/companion/companion.js";
+import { formatCompanionDossierBlock } from "../../domain/rules/companion/companionLore.js";
+import { getPromptOverrides } from "../../domain/rules/prompt/registry.js";
 import { getAllResidentNpcLore } from "../../domain/data/npc/residentNpcs.js";
 import { matchNpcLore, buildNpcLoreBlock } from "../../domain/rules/prompt/worldbook.js";
 import { detectReunions, buildReunionBlock, REUNION_GAP_THRESHOLD } from "../../domain/rules/npc/npcAwareness.js";
@@ -166,7 +167,10 @@ export function buildArrivalNote({ isTalk, movingDir, lockedDestName, outerDepar
   const encounterNote = segment
     ? `\n[路途遭遇池] 此段路途为「${segment.name}」，可随机触发遭遇（至多挑一条，也可不遇，由叙事节奏与紧张度决定）：${segment.pool.map((e) => `「${e.name}」(${e.hint}${e.tag ? `，入战挂 tag「${e.tag}」` : ""})`).join("、")}。遭遇写进正文即可，不影响最终抵达的据点身份。`
     : "";
-  return `\n[入场叙事] 玩家刚抵达「${lockedDestName}」${destAnchor ? `，落脚在此地门户「${destAnchor}」` : ""}。${transitNote}请在 output 开头先给一段落地的场景速写：此地地貌气候、${bld ? `可见的建筑（如${bld}等）、` : ""}此刻在场的人物、地上有无显眼之物，让玩家一眼看清"到了什么地方、有谁、有什么"，再自然承接玩家这一步的动作。用说书人白话古文一段道来，不要罗列清单。${encounterNote}`;
+  // B15 修（I20 叙事层约束）：跨据点移动必须写明随行者仅限队伍成员——
+  // 非队员一律留在原据点，同行须走「邀同行」；说书人凭记忆让非队员一路跟是穿帮。
+  const escortNote = "\n[随行约束] 随玩家同行的只有队伍成员（已结伴的同伴与其随从）。出发地的其他人物——无论方才交情多深、聊得多投缘——不得写成跟随玩家同行、结伴同路、或在目的地又恰好出现；要同行须玩家正式邀同行。（此约束只管「跟随同行」：路途上的萍水遭遇——如遭遇池掷出的过客——是路上巧遇而非跟随，照遭遇池演绎不受此限。）";
+  return `\n[入场叙事] 玩家刚抵达「${lockedDestName}」${destAnchor ? `，落脚在此地门户「${destAnchor}」` : ""}。${transitNote}请在 output 开头先给一段落地的场景速写：此地地貌气候、${bld ? `可见的建筑（如${bld}等）、` : ""}此刻在场的人物、地上有无显眼之物，让玩家一眼看清"到了什么地方、有谁、有什么"，再自然承接玩家这一步的动作。用说书人白话古文一段道来，不要罗列清单。${encounterNote}${escortNote}`;
 }
 
 // 在场名单（纯计算 + trace）：喂给 AI 的 NPC 名单必须按当前内层房间过滤——
@@ -183,15 +187,49 @@ export function buildArrivalNote({ isTalk, movingDir, lockedDestName, outerDepar
 // 一个真实在场的角色对待，不用另开一条"伙伴专属"的叙事通道。
 export function buildPresence({ isTalk, lockedDestName, room, innerRoomName, companionState }) {
   const { npcs } = room;
-  const visibleNpcs = (!isTalk && lockedDestName)
-    ? npcs
-    : getPresentNpcs({ room, innerRoomName });
+  const movingTurn = !isTalk && lockedDestName;
+  const filtered = movingTurn ? npcs : getPresentNpcs({ room, innerRoomName });
   // 随行队友并入喂给AI的在场名单（room.npcs 只存本地人口，不写队友）。
-  // 【改成读通用出战位】此前这里写死只认雪豹，明日香入队后 AI 压根不知道她跟着，
-  // 叙事里她就凭空消失了。现在读 activeCompanion（单槽互斥，同时只有一个）。
-  const comp = activeCompanion(companionState);
-  const visibleNpcsForAI = comp?.data ? [...visibleNpcs, comp.data] : visibleNpcs;
-  return { visibleNpcs, visibleNpcsForAI };
+  // 【D6 修：全部跟随同伴】此前只并入 activeCompanion 出战位一个——多同伴格局下
+  // 未出战的跟随同伴明明形影不离，前哨/判官/主叙事却看不见，对账凭空失真。
+  // 口径与 buildPartyListBlock/peopleRoster 一致：已解锁 + 非留守即随行。
+  // 条目走 companionNpcEntry（自带 companion:true 旗标，与 D2 修同源），
+  // 翻箱目击等「排除同伴」口径人机灵兽同源。
+  const following = unlockedCompanions(companionState)
+    .filter((slot) => !companionState?.[slot.key]?.stationed)
+    .map((slot) => companionNpcEntry(companionState, slot.key, { party: true }));
+  const followingNames = new Set(following.map((n) => n.name));
+  // 同名本地条目以同伴条目为准，避免一个名字在名单里出现两次。
+  const visibleNpcs = filtered.filter((n) => !followingNames.has(n?.name));
+  const visibleNpcsForAI = following.length ? [...visibleNpcs, ...following] : visibleNpcs;
+  // 【D6 修：附近组】同据点但不在当前内层房间的本地人单独成组——既不能让模型
+  // 当他们不在场（人明明就在本据点），也不能和当前房间在场者混为一谈。
+  // 移动轮（lockedDestName）目的地内层未定，不算附近组，入场描述由 arrivalNote 负责。
+  const nearbyNpcs = movingTurn
+    ? []
+    : (npcs || []).filter((n) => n?.name && !followingNames.has(n.name)
+        && !isNpcVisibleInInnerRoom(room.name, innerRoomName, n));
+  return { visibleNpcs, visibleNpcsForAI, nearbyNpcs };
+}
+
+// W-ROAM 主叙事同源感知：roam.js 公屏去噪后，隔壁街动静不上公屏——但玩家眼前
+// 的进出必须让说书人知道，否则人会「凭空消失/出现」。读 room.recentMovements
+// （roam 世界规则写入的瞬态记录），本拍或紧邻上一拍有进出就拼一段钉进动态现场：
+// 离场者本轮严禁再写其开口搭话或接物（人已不在屋内）。
+export function buildRecentMovementNote(room, time, innerRoomName) {
+  // Review 修：记录是「移动那一刻」的玩家视野——玩家随后跟过去，旧房间的离场
+  // 不能算「离开此处」（人明明就在玩家新站的地方）。按此刻视野房再滤一遍：
+  // 进场只认 to===playerSpot，离场只认 from===playerSpot。
+  const playerSpot = innerRoomName || getDistrictAnchor(room?.name);
+  const list = (room?.recentMovements || []).filter((m) => m && (m.turn === time || m.turn === time - 1));
+  if (!list.length) return "";
+  const arrivals = [...new Set(list.filter((m) => m.kind === "arrive" && m.to === playerSpot).map((m) => m.name))];
+  const departs = [...new Set(list.filter((m) => m.kind === "depart" && m.from === playerSpot).map((m) => m.name))];
+  if (!arrivals.length && !departs.length) return "";
+  const parts = [];
+  if (arrivals.length) parts.push(`刚走入此处：${arrivals.join("、")}`);
+  if (departs.length) parts.push(`刚离开此处：${departs.join("、")}`);
+  return `\n【方才人物进出】${parts.join("；")}（已离场者本轮不在屋内，严禁再写其开口搭话或接物）。`;
 }
 
 // 随行/留守清单注入块：随行=非留守且已解锁（含出战位），留守=挂在某据点房间待唤回。
@@ -259,20 +297,25 @@ export function buildNpcContext({ convo, preset, visibleNpcs, room, cmd, isTalk,
       includeLastReply: isTalk,
     })
   );
-  // 随行伙伴（雪豹/珍珠…灵兽类）的二形态人设：伙伴不在 visibleNpcs（走 visibleNpcsForAI
-  // 单独随行），worldbook 的 matchNpcLore 匹配不到它，人设从不注入 prompt——这里单独补。
-  // 用哪套描述（兽形/人形）由玩家在外貌选择器里挑（getCompanionDescForm，入队后默认人形），选中的那套
-  // 连同身份底色一起注入；■模式且选了人形、且该伙伴有私密性情条目，才追加那段。
-  // 明日香这类本就是在场人物的伙伴不登记 COMPANION_LORE，走常规 NPC 人设，此处跳过。
+  // 随行化形同伴（雪豹→白栖雪 / 珍珠→夏明珠）全档案：遍历所有已解锁且未留守的化形同伴，
+  // 注入三字人名、当前形态、性格、武功及受 ■ 模式门控的体貌明细；接受总控台 companion_dossier 开关与文案覆盖。
   let companionLore = "";
-  const activeComp = activeCompanion(companionState);
-  if (activeComp && COMPANION_LORE[activeComp.key]) {
-    const lore = COMPANION_LORE[activeComp.key];
-    const form = companionForms[activeComp.key] || "human";
-    companionLore = `\n\n【${activeComp.label}·随行伙伴在场设定】${lore.base}`;
-    companionLore += form === "human" ? lore.human : lore.beast;
-    if (form === "human") companionLore += formatCompanionBodyBlock(activeComp.key, { nsfw: !!nsfwOn });
-    if (form === "human" && nsfwOn && lore.nsfw) companionLore += lore.nsfw;
+  const activeKey = activeCompanionKey(companionState);
+  const followingLoreSlots = unlockedCompanions(companionState)
+    .filter((slot) => !companionState?.[slot.key]?.stationed && COMPANION_LORE[slot.key]);
+  if (followingLoreSlots.length) {
+    const overrides = getPromptOverrides();
+    for (const slot of followingLoreSlots) {
+      const entry = companionState[slot.key];
+      // 存档里的形态（入队化形 / switchCompanionForm 写）为准；浏览器里的旧外貌偏好只给没有 form 字段的老档兜底。
+      const form = entry?.form || companionForms?.[slot.key] || "human";
+      companionLore += formatCompanionDossierBlock(slot.key, {
+        active: slot.key === activeKey,
+        form,
+        nsfw: !!nsfwOn,
+        overrides,
+      });
+    }
   }
   // 随行/留守队友清单：告诉 AI 谁跟在你身边、谁留在哪个房间等你——
   // 留守队友不在在场名单里（落在据点房间），不注入就会变成“凭空消失”。
@@ -309,7 +352,9 @@ export function buildNpcContext({ convo, preset, visibleNpcs, room, cmd, isTalk,
     ? `\n\n【在场人物衣着状态】（这些人被扒得几乎不剩行头，叙事要照实反映）\n${attireLines.join("\n")}`
     : "";
   const reunionBlock = buildReunionBlock(
-    detectReunions(varTree, room.npcs, time, REUNION_GAP_THRESHOLD)
+    detectReunions(varTree, room.npcs, time, REUNION_GAP_THRESHOLD),
+    100,
+    { varTree }, // WO-25J：重逢提示优先锚定 事件录 真实经历
   );
   return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock, reunionBlock };
 }

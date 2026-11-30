@@ -2,6 +2,7 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { loadConfig, saveConfig } from "../infra/apiConfig.js";
 import { readMobileColumn, writeMobileColumn } from "../utils/mobileColumn.js";
+import { isMobileViewport } from "../utils/viewport.js";
 
 const useSessionUiStore = (selector) => useStore(sessionUiStore, selector);
 
@@ -24,6 +25,9 @@ export const sessionUiStore = createStore(() => ({
   activeTarget: null,
   activeGroundItem: null,
   pigeonTarget: null,
+  // W-INPUT 一次性胶囊：{kind:"whisper"|"target"|"pigeon", name}——单条发送完成即焚，
+  // 替代旧模式按钮/选人芯片的跨回合粘连态。
+  inputCapsule: null,
   cmdHistory: [],
   histIdx: -1,
   // 模态/战斗/建筑态（PR-2B）
@@ -43,11 +47,12 @@ export const sessionUiStore = createStore(() => ({
   // 偏好设置/面板态（PR-2C）——apiCfg/uiScale/font/isDayMode/mobileColumn 带持久化
   apiCfg: loadApiCfg(),
   uiScale: (() => { const s = lsGet("wuxia_mud_ui_scale"); return s ? parseFloat(s) : 1; })(),
-  font: lsGet("wuxia_mud_ui_font") === "song" ? "song" : "pixel",
+  // 夜色精修：正文默认宋体；像素字体保留为设置里的可选项（玩家主动选过才用）。
+  font: lsGet("wuxia_mud_ui_font_v2") === "pixel" ? "pixel" : "song",
   isDayMode: lsGet("wuxia_mud_day_mode") === "1",
   nsfwOn: true,
   gm: false,
-  isMobile: typeof window !== "undefined" && window.innerWidth < 768,
+  isMobile: isMobileViewport(),
   mobileColumn: readMobileColumn(),
   mobileTopMenu: false,
   settingsInitialTab: null,
@@ -57,10 +62,17 @@ export const sessionUiStore = createStore(() => ({
   portraitTarget: null,
   // 面板本地态（PR-2D）：无 ref 耦合的纯 UI 折叠/视图开关
   collapsedGroups: new Set(),
+  // 江湖栏视图：story=正文（读故事），journal=卷宗（一行一事地查账、查错、看机器明细）
+  centerView: "story",
+  // 中栏对白头像落点：gutter=书页落像（默认），inline=行内小像，off=纯文
+  dialoguePortraitMode: (() => {
+    const v = lsGet("qucuo_dialogue_portrait_mode");
+    return v === "inline" || v === "off" ? v : "gutter";
+  })(),
   mapBig: false,
   mapView: "outer",
   // 不在此地默认收起：曾遇人物会越攒越多，把在场的人挤出视野
-  peoplePanel: { present: true, absent: false },
+  peoplePanel: { present: true, nearby: true, absent: false },
 }));
 
 // 持久化与 DOM 副作用收编进 store（原 MudRPG/useGameUi 的 useEffect）：字段真变才写回；
@@ -70,12 +82,13 @@ setDomDataset("theme", sessionUiStore.getState().isDayMode ? "day" : "night");
 sessionUiStore.subscribe((state, prev) => {
   if (state.apiCfg !== prev.apiCfg) { try { saveConfig(state.apiCfg); } catch { /* ignore */ } }
   if (state.uiScale !== prev.uiScale) lsSet("wuxia_mud_ui_scale", String(state.uiScale));
-  if (state.font !== prev.font) { lsSet("wuxia_mud_ui_font", state.font); setDomDataset("font", state.font); }
+  if (state.font !== prev.font) { lsSet("wuxia_mud_ui_font_v2", state.font); setDomDataset("font", state.font); }
   if (state.isDayMode !== prev.isDayMode) {
     lsSet("wuxia_mud_day_mode", state.isDayMode ? "1" : "0");
     setDomDataset("theme", state.isDayMode ? "day" : "night");
   }
   if (state.mobileColumn !== prev.mobileColumn) writeMobileColumn(undefined, state.mobileColumn);
+  if (state.dialoguePortraitMode !== prev.dialoguePortraitMode) lsSet("qucuo_dialogue_portrait_mode", state.dialoguePortraitMode);
 });
 
 export const useSessionUi = useSessionUiStore;
@@ -98,6 +111,7 @@ export const setTalkTarget = fieldSetter("talkTarget");
 export const setActiveTarget = fieldSetter("activeTarget");
 export const setActiveGroundItem = fieldSetter("activeGroundItem");
 export const setPigeonTarget = fieldSetter("pigeonTarget");
+export const setInputCapsule = fieldSetter("inputCapsule");
 export const setCmdHistory = fieldSetter("cmdHistory");
 export const setHistIdx = fieldSetter("histIdx");
 export const setForcedDuelNpc = fieldSetter("forcedDuelNpc");
@@ -126,6 +140,8 @@ export const setActiveItemMenu = fieldSetter("activeItemMenu");
 export const setCharacterPageTarget = fieldSetter("characterPageTarget");
 export const setPortraitTarget = fieldSetter("portraitTarget");
 export const setCollapsedGroups = fieldSetter("collapsedGroups");
+export const setCenterView = fieldSetter("centerView");
+export const setDialoguePortraitMode = fieldSetter("dialoguePortraitMode");
 export const setMapBig = fieldSetter("mapBig");
 export const setMapView = fieldSetter("mapView");
 export const setPeoplePanel = fieldSetter("peoplePanel");

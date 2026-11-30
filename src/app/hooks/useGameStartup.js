@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useInitialRestore } from "./useAutosave.js";
 import { buildInitialGameState } from "../../engine/newGame.js";
+import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { initGameStore, getGameEpoch } from "../../store/gameStore.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
 import { OVERLAY, initializeUiOverlays, toggleOverlay } from "../../store/uiStore.js";
@@ -8,6 +9,7 @@ import { attachImportedRegistry } from "../../domain/data/character/characterMil
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { getDistrictAnchor, hasInnerMap, isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { detectNewFaces, markAsSeen, updateLastSeen } from "../../domain/rules/npc/npcAwareness.js";
+import { isMobileViewport } from "../../utils/viewport.js";
 
 export function useGameStartup({ initialLoadSlotId, initialOpenSettings }) {
   const restored = useInitialRestore({ initialLoadSlotId });
@@ -27,6 +29,8 @@ export function useGameStartup({ initialLoadSlotId, initialOpenSettings }) {
 
   useState(() => {
     initGameStore(buildInitialGameState(restored));
+    // B14 修：路遇挂起随档还原（启动路径与 applySnapshot 同口径）
+    setRoadEventPending(restored?.roadEventPending || null);
     return true;
   });
   // 启动恢复后的谱系 reconcile：刷新/槽位恢复不经 applySnapshot，但 IndexedDB
@@ -37,7 +41,7 @@ export function useGameStartup({ initialLoadSlotId, initialOpenSettings }) {
     if (reconciledRef.current) return;
     reconciledRef.current = true;
     void reconcileProseLineageAfterLoad(restored?.snap || {}, { epoch: getGameEpoch() }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
   return { restored };
 }
@@ -58,7 +62,7 @@ export function useGameStartupBindings({
   useEffect(() => { timeRef.current = time; }, [time]);
   useEffect(() => {
     const onResize = () => {
-      const m = window.innerWidth < 768;
+      const m = isMobileViewport();
       setIsMobile(m);
       if (!m) setMobileTopMenu(false);
     };
@@ -103,7 +107,7 @@ export function useGameStartupOpeningFaces({
     const newFaces = detectNewFaces(varTreeRef.current, visible);
     if (newFaces.length) {
       const recordOpeningFaces = () => {
-        addLog(newFaces.map(n => ({ t: "sys", text: `  ※ 新人物出现：${n.name}（点击可细看其人）` })));
+        addLog(newFaces.map(n => ({ t: "sys", text: `  ※ 新人物出现 ${n.name}（点击可细看其人）` })));
         setVarTree(prev => markAsSeen(prev, newFaces.map(n => n.name)));
         setVarTree(prev => updateLastSeen(prev, visible.map(n => n.name), time));
       };

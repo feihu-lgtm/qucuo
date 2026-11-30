@@ -3,7 +3,6 @@ import { NNPC_STAGE } from "../domain/rules/narrator/narrator.js";
 import { narratorVars } from "../domain/rules/prompt/mvu.js";
 import { SECT_ENTRY } from "../domain/rules/character/sectEntry.js";
 import { SEA_OF_MIND, canEnterSea } from "../domain/rules/narrator/seaOfMind.js";
-import { setPearlForm, setSnowLeopardForm } from "../domain/rules/companion/portraits.js";
 import { getRngState } from "../utils/rng.js";
 import { CURRENT_VERSION } from "../utils/version.js";
 
@@ -22,7 +21,7 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
     narrator: game.narrator, setNarrator: game.setNarrator, getLiveBlockText: ui.getLiveBlockText,
     showSettings, showCharCreate, showOpening, showBody, showMusicPanel, showHomestead,
     char: game.char, setChar: game.setChar, inv: game.inv, setInv: game.setInv,
-    innerRoomName: game.innerRoomName, addLog, zoneTheme: ui.zoneTheme,
+    innerRoomName: game.innerRoomName, addLog,
     recommendOutfit: outfitAdvice.recommendOutfit, outfitState: ui.outfitState,
     handleCreateCharacter: (...args) => {
       onGameStarted?.();
@@ -32,7 +31,6 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
     handleBodyProfileChange: cardImportHandlers.handleBodyProfileChange,
     globalOverlays: {
       // isDayMode/apiCfg/activeNpcMenu/activeItemMenu/characterPageTarget 已迁 sessionUiStore。
-      zoneTheme: ui.zoneTheme,
       char: game.char, inv: game.inv, skills: game.skills,
       varTree: game.varTree, room: game.room, innerRoomName: game.innerRoomName, time: game.time,
       flags: game.flags, questProgress: game.questProgress,
@@ -88,8 +86,6 @@ export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activ
     jotNote,
     activeBuffs,
     setVarTree: game.setVarTree,
-    setSnowLeopardForm,
-    setPearlForm,
     trainCost,
     ui,
     autosave: {

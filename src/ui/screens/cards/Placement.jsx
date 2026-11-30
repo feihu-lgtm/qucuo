@@ -6,7 +6,7 @@ import { DISTRICTS } from "../../../domain/rules/cards/reviewRules.js";
 import { hasInnerMap, getPublicInnerRoomNames } from "../../../domain/rules/map/innerMap.js";
 import { buildPlacementPlan, sanitizePlacementPlan, PLAN_MAX_TOKENS } from "../../../domain/rules/cards/placementPlan.js";
 import { acquire } from "../../../domain/rules/cards/rateLimiter.js";
-import { callCardModel } from "../../../engine/ports/cardScan/scanCalls.js";
+import { callCardModel } from "../../../app/calls/screenCalls.js";
 import { normalizePlacement } from "../../../domain/rules/cards/importedRegistry.js";
 import { parseJsonLoose } from "../../../domain/rules/cards/scanPrompts.js";
 
@@ -150,7 +150,7 @@ export default function Placement({ value, onChange, accent, npc, apiCfg, why, r
         }}>
           <span style={{ fontSize: "var(--fs-2xs)", color: "var(--good)", border: "1px solid var(--skill-learned)",
           borderRadius: 0, padding: "0 4px", flexShrink: 0, }}>AI 荐位</span>
-          <span style={{ fontSize: "var(--fs-xs)", lineHeight: 1.6, color: "var(--map-title-text)" }}>{why}</span>
+          <span style={{ fontSize: "var(--fs-xs)", lineHeight: 1.6, color: "var(--note-paper-text)" }}>{why}</span>
           {rejected && (
             <span style={{ fontSize: "var(--fs-2xs)", color: "var(--qb-status-edge)" }}>
               · 它给的据点不在本作地图里，已退回不落地，请自己选

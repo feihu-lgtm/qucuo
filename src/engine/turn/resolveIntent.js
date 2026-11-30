@@ -9,11 +9,12 @@
 
 import { classifyIntent, INTENT, isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
 import { buildCompositeNote, findLookTargetsInText } from "../../domain/rules/input/compositeInput.js";
-import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote } from "../../domain/rules/npc/intimacy.js";
+import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, resolveIntimateTarget } from "../../domain/rules/npc/intimacy.js";
+import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
 import { add, set, applyWrite } from "../../domain/rules/state/applyWrite.js";
 import { findTargetedRumor } from "../../domain/rules/npc/npcEmergence.js";
-import { parseDir } from "../../utils/mudHelpers.js";
+import { isPureDirectionCmd, parseDir } from "../../utils/mudHelpers.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { serializeSquares } from "../../domain/rules/map/mapSquares.js";
 import { isRoomLookCommand, parseLocalCommand } from "../localCommands.js";
@@ -24,6 +25,9 @@ import {
   outerArrival as outerArrivalLogic,
 } from "../../features/map/logic.js";
 import { rollMovementEvents } from "../../features/map/encounter.js";
+import { getRoadEventPending, setRoadEventPending, clearRoadEventPending, isPendingFresh, pendingExpiry } from "../../features/roadevent/pending.js";
+import { rollRoadEvent, ROAD_EVENT_SHARE, formatRoadOptionLabel } from "../../domain/rules/livingWorld/roadEvents.js";
+import { matchRoadEventChoice, settleRoadEventChoice } from "../../features/roadevent/settle.js";
 import { resolveSnowInteraction } from "../../features/quest/snowLeopard.js";
 import { roadNameGuard } from "../../domain/rules/map/encounter.js";
 import { turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
@@ -43,7 +47,7 @@ export async function resolveIntent(cmd, env) {
     addLog, setInput, setCmdHistory, setHistIdx, setLoading, setWaitSecs, waitTimerRef,
     setInv, setRoom, noteAction, getGameState, gameActions, applyLocal, stopAutoTravel,
     showOuterNoExitNotice, resolveInnerBlockedSummary, prerunSquares,
-    traceStep, lookInBackground,
+    traceStep, lookInBackground, startRoadResolution,
   } = env.io;
   const clearWait = () => {
     setLoading(false);
@@ -64,56 +68,58 @@ export async function resolveIntent(cmd, env) {
 
   traceStep(_trace, "意图分类", "pass", `模式=${isTalk ? "对话" : "行动"} · 意图=${intent?.label || intent || "未知"}`);
 
-  // ── 亲密指令族（docs/设计_亲密互动好感门槛.md）──
-  // ■ 模式关掉时整族隐藏（nsfwOn=false 落回普通对话）。过没过线系统裁决：
-  // 未过线→性格化拒词+按性情扣好感；过线→标已亲密♥、prompt 注入 nsfw 段+style。
-  let intimateNote = "";
-  let intimateTicket = null; // 本轮凭卡强开的目标 NPC 名；commitRound 成功后才焚卡
-  const intimateHit = nsfwOn && (isTalk ? isIntimateInput(cmd) : intent === INTENT.INTIMATE);
-  if (intimateHit) {
-    const targetName = isTalk ? talkTarget : (talkTarget || activeTarget?.name || activeTarget);
-    const npc = (room?.npcs || []).find((n) => n.name === targetName)
-      || (room?.npcs || []).find((n) => cmd.includes(n.name));
-    if (npc?.name) {
-      const aff = Number(vt()?.角色?.[npc.name]?.好感度) || 0;
-      const gate = intimacyGate(npc, aff);
-      // 「女眷一次卡·不可拒绝」：门槛卡住且行囊有卡才启用——threshold、forbidden
-      // 一票放行（beast 除外）。门槛本来就过的不耗卡；卡只在回合成功落盘时焚，
-      // 由 commitRound 收尾消耗（中途失败/回滚不吞卡）。
-      const invNow = getGameState().inv || [];
-      const hasTicket = invNow.some((i) => (typeof i === "object" && i ? i.name : i) === INTIMATE_TICKET_NAME);
-      const forceIntimate = !gate.unlocked && hasTicket && !npc.beast;
+  // D8：亲密门禁已上移 judgePhase——判意来自 intake 布尔字段（本地合成/缺失时正则兜底），
+  // 拦截/拒词/凭卡/已亲密落账全部在判官段执行，此处不再前置拦截（双轨会误判）。
+
+  // WO-25O+B14：挂起路遇的抉择拦截——照面之后，本句命中可行之事
+  // （按钮照抄 label 直发，或手敲编号/同义）就在这里确定性结算，不占 AI 回合；
+  // 不命中不吞挂起（B14：离开本据点才作废，作废补白描交代），输入照常走原流程。
+  const pendingRoad = getRoadEventPending();
+  if (pendingRoad?.roll) {
+    // epoch 护栏：挂起后若读档/回滚换过账（gameEpoch 递增），那次照面在新账里
+    // 从未发生——挂起静默作废，绝不把旧账的奖惩落到新账上。
+    const fresh = isPendingFresh(pendingRoad, env.proseEpoch);
+    // B14 修：挂起改为「离开本据点才作废」——期间看人/搭话/翻物都不吞挂起；
+    // 作废必补一句模板白描交代（不再静默时过境迁）。
+    const currentDistrict = getGameState()?.room?.name;
+    const expiry = pendingExpiry(pendingRoad, { currentDistrict, fresh });
+    const leftDistrict = expiry === "expire-district";
+    if (leftDistrict) {
+      clearRoadEventPending();
+      applyLocal({
+        feature: "roadEvent",
+        logs: [{ t: "sys", text: "  走出了这片地界，那场路遇的机缘也就散了——当时未抉的事，就此别过。" }],
+      }, "roadEvent");
+    } else if (!fresh) {
+      clearRoadEventPending();
+    }
+    const choiceKey = (!leftDistrict && fresh) ? matchRoadEventChoice(pendingRoad.roll, cmd) : null;
+    if (choiceKey) {
+      clearRoadEventPending();
       turnMonitor.activate(_trace);
+      const settled = settleRoadEventChoice({
+        roll: pendingRoad.roll,
+        optionKey: choiceKey,
+        state: { ...getGameState() },
+        luck: char.special?.气运 ?? 5,
+      });
       setInput("");
       setCmdHistory(p => [cmd, ...p].slice(0, 50));
       setHistIdx(-1);
-      if (!gate.unlocked && !forceIntimate) {
-        const { line, loss } = intimacyRefusal(npc);
-        const logs = [{ t: "cmd", text: `> ${cmd}` }, { t: "desc", text: `  ${line}` }];
-        if (loss > 0) {
-          const cur = Number(vt()?.角色?.[npc.name]?.好感度) || 0;
-          const next = applyWrite({ ...getGameState(), varTree: vt() }, add(["角色", npc.name, "好感度"], -loss)).state.varTree;
-          gameActions.setVarTreeState(next);
-          logs.push({ t: "affection", text: `  💗 ${npc.name} 好感度 -${loss}（${cur} → ${cur - loss}）` });
-        }
-        applyLocal({ logs });
-        traceStep(_trace, "亲密门槛", "fail", `${npc.name} 好感 ${aff}/${gate.threshold}，${gate.forbidden ? "不受人情" : "婉拒"}`);
-        clearWait();
-        return { proceed: false, summary: gate.forbidden ? "亲密对象不通人情" : "亲密好感不足被婉拒" };
-      }
-      if (forceIntimate) {
-        intimateTicket = npc.name;
-        traceStep(_trace, "亲密门槛", "pass", `${npc.name} 凭「${INTIMATE_TICKET_NAME}」强开`);
-      }
-      // 过线：标已亲密（varTree 持久 + 当前房间条目挂 ♥），prompt 注入门槛行+nsfw 段+style。
-      // 凭卡强开时烙印挪到 commit 焚卡一步落盘——中断/失败的回合既不烧卡也不白送亲密。
-      if (!forceIntimate) {
-        const stamped = applyWrite({ ...getGameState(), varTree: vt() }, set(["角色", npc.name, "已亲密"], true)).state.varTree;
-        gameActions.setVarTreeState(stamped);
-        setRoom((r) => ({ ...r, npcs: (r.npcs || []).map((n) => (n.name === npc.name ? { ...n, intimate: true } : n)) }));
-      }
-      intimateNote = `\n${forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff)}`;
-      traceStep(_trace, "亲密门槛", "pass", `${npc.name} 好感 ${aff}/${gate.threshold}，已亲密`);
+      applyLocal({
+        feature: "roadEvent",
+        changes: settled.changes,
+        logs: [{ t: "cmd", text: `> ${cmd}` }, ...settled.logs],
+      }, "roadEvent");
+      // WO-25Q：确定性事实已落账，第二段说书人演绎走异步通道——叙事上屏、
+      // 尾章 SEAL 填空编译天机券。演绎不占本回合（本句本就不占 AI 回合）。
+      startRoadResolution?.({
+        roll: pendingRoad.roll,
+        outcome: settled.resolutionOutcome,
+        heldWarrants: settled.heldWarrants,
+      });
+      traceStep(_trace, "路遇结算", "pass", `${pendingRoad.roll.eventId}·${choiceKey}`);
+      return { proceed: false, summary: `路遇结算（${choiceKey}）` };
     }
   }
 
@@ -165,8 +171,8 @@ export async function resolveIntent(cmd, env) {
     setCmdHistory(p => [cmd, ...p].slice(0, 50));
     setHistIdx(-1);
     addLog([
-      { t: "sys", text: "  ▸ 方向 n/s/e/w 移动 · look 查看 · 输入框上方可切换「◈行动 / ◎对话 / ◆私聊旁白」三种模式" },
-      { t: "sys", text: "  ▸ 对话模式：只跟房间里的人说话，不移动、不消耗回合；私聊旁白：直接找旁白聊天，同样不消耗回合" },
+      { t: "sys", text: "  ▸ 方向 n/s/e/w 移动 · look 查看 · 单框直接输入即行动或搭话" },
+      { t: "sys", text: "  ▸ 输入 @ 唤起选人或飞鸽，`//`、`(( ))` 前缀直发旁白私语，均不消耗回合" },
       { t: "sys", text: "  ▸ 完整玩法说明见右上角 ⚙ 设置 →「玩法说明」" },
     ]);
     return { proceed: false };
@@ -187,7 +193,15 @@ export async function resolveIntent(cmd, env) {
   setCmdHistory(p => [cmd, ...p].slice(0, 50));
   setHistIdx(-1);
 
-  let movingDir = isTalk ? null : parseDir(cmd);
+  // W-FIX1：非纯方向短令不走 parseDir 秒结——长句/复合句置 movingDir=null 完整放行
+  // 进 runTurn 交前哨拆句与 judgeRoutes 裁决（否则「往东走进铺子里，要是到了就把
+  // 柜子翻开」后半截被 50ms 秒结吞掉，验收第 7/13 式）。按钮/罗盘 fromButton 直通。
+  // 协调裁决（过渡性安排，随单调用清退删除）：闸门只在双调用判官链生效——单调用
+  // 模式没有前哨/judgeRoutes 裁决链可接，完全维持旧行为（parseDir 裸调截胡照旧，
+  // 吞句 bug 随单模式清退一起入土，不为将死之链投新码）。
+  const dualCallEnabled = !!(apiCfg?.judgePipelineEnabled && apiCfg?.extractionEnabled);
+  const directionGateOn = dualCallEnabled && !isPureDirectionCmd(cmd, { fromButton: !!opts.fromButton });
+  let movingDir = isTalk || directionGateOn ? null : parseDir(cmd);
   pendDir = movingDir;
 
   // ── 内层箱庭移动：优先于外层大地图判定（判定在 act/innerMove.js，副作用在此执行）──
@@ -234,7 +248,7 @@ export async function resolveIntent(cmd, env) {
   if (outerLock.blocked) { movingDir = null; pendDir = null; }
   if (outerLock.outerDepart) outerDepart = outerLock.outerDepart;
 
-  const arrivalResult = !isTalk && lockedDestName
+  let arrivalResult = !isTalk && lockedDestName
     ? outerArrivalLogic(
       {
         ...getGameState(),
@@ -255,7 +269,17 @@ export async function resolveIntent(cmd, env) {
       },
     )
     : null;
-  if (arrivalResult?.cached) {
+  // WO-25O：格子预埋遭遇与现掷遭遇同权分流——预埋 encounter 命中时按
+  // ROAD_EVENT_SHARE 换路遇；换成就不能走纯前端捷径（照面要 AI 叙事），
+  // 本拍 fall through 进正常回合，由下面统一注入同一份 roadRoll。
+  let cachedForcedRoadRoll = null;
+  if (arrivalResult?.cached && arrivalResult.traceInfo?.encounter && !isTalk) {
+    const luckForRoad = char.special?.气运 ?? 5;
+    if (Math.random() < ROAD_EVENT_SHARE) {
+      cachedForcedRoadRoll = rollRoadEvent({ ...getGameState() }, lockedDestName, { rng: Math.random, luck: luckForRoad }) || null;
+    }
+  }
+  if (arrivalResult?.cached && !cachedForcedRoadRoll) {
     const traceInfo = arrivalResult.traceInfo;
     traceStep(_trace, "格子移动", "pass", `${room.name}→${lockedDestName} 格子命中，纯前端${traceInfo.hasSquareDesc ? "" : "（格子未就绪，兜底文本）"}`);
     if (traceInfo.item) {
@@ -270,19 +294,84 @@ export async function resolveIntent(cmd, env) {
     prerunSquares(); // 自愈：补齐未跑成的格子（全跑过则空转即返）
     return { proceed: false, summary: `到达 ${lockedDestName}（格子·纯前端）` };
   }
-  if (arrivalResult) applyLocal(arrivalResult, "格子移动");
+  if (arrivalResult && cachedForcedRoadRoll) {
+    // 路遇顶替格子预埋遭遇：预埋 NPC 不进房、预埋台词不上屏（格子仍 consume，
+    // 那位过路人叙事上化作了路遇的来人），其余移动/拾取/新面孔照常落账。
+    const baked = arrivalResult.traceInfo?.encounter;
+    if (baked && arrivalResult.changes?.room?.npcs) {
+      // 顶替要顶干净——预埋过路人的痕迹全部抹掉：
+      // ①room.npcs 不进房 ②台词不上屏 ③「新人物出现」公告不上屏
+      // ④曾经出现人物/上次同框回合不入账（此人压根没照面，不能进相遇史）
+      // ⑤time+1 剥离——本拍走正常叙事回合，commitRound 会统一推进，双加就跳两格
+      const bakedName = baked.name;
+      const originalVarTree = arrivalResult.changes.varTree;
+      const strippedChanges = { ...arrivalResult.changes };
+      delete strippedChanges.time; // 正常叙事回合 commitRound 统一推进，剥掉防双加
+      arrivalResult = {
+        ...arrivalResult,
+        changes: {
+          ...strippedChanges,
+          room: {
+            ...arrivalResult.changes.room,
+            npcs: arrivalResult.changes.room.npcs.filter((npc) => npc?.id !== baked.id && npc?.name !== bakedName),
+          },
+          ...(typeof originalVarTree === "function" ? {
+            varTree: (prev) => {
+              const hadEverSeen = (prev?.世界?.曾经出现人物 || []).includes(bakedName);
+              const prevLastSeen = prev?.世界?.上次同框回合?.[bakedName];
+              let tree = originalVarTree(prev);
+              const world = { ...(tree?.世界 || {}) };
+              if (!hadEverSeen && Array.isArray(world.曾经出现人物)) {
+                world.曾经出现人物 = world.曾经出现人物.filter((n) => n !== bakedName);
+              }
+              if (world.上次同框回合 && Object.prototype.hasOwnProperty.call(world.上次同框回合, bakedName)) {
+                const restored = { ...world.上次同框回合 };
+                if (prevLastSeen == null) delete restored[bakedName];
+                else restored[bakedName] = prevLastSeen;
+                world.上次同框回合 = restored;
+              }
+              return { ...(tree || {}), 世界: world };
+            },
+          } : {}),
+        },
+        logs: (arrivalResult.logs || []).filter((l) => !(l?.t === "desc" && baked.line && String(l.text || "").includes(baked.line))
+          && !(l?.t === "sys" && bakedName && String(l.text || "").includes("新人物出现") && String(l.text || "").includes(bakedName))),
+      };
+    }
+    applyLocal(arrivalResult, "格子移动");
+  } else if (arrivalResult) applyLocal(arrivalResult, "格子移动");
 
   const targetedRumor = findTargetedRumor(vt(), cmd);
 
-  const { pickupJudgment, encounterToDescribe } = rollMovementEvents({
+  const rolled = rollMovementEvents({
     isTalk,
     movingDir,
     lockedDestName,
     targetedRumor,
     luck: char.special?.气运 ?? 5,
     isTaken: roadNameGuard({ varTree: vt(), time, extraNames: (room?.npcs || []).map((npc) => npc.name) }),
+    state: { ...getGameState() },
   });
+  let { pickupJudgment, encounterToDescribe, roadRoll } = rolled;
+  if (cachedForcedRoadRoll) {
+    // 格子预埋遭遇已在分流中换成路遇：现掷结果作废，统一走同一份 roadRoll
+    roadRoll = cachedForcedRoadRoll;
+    encounterToDescribe = null;
+  }
   if (encounterToDescribe) stopAutoTravel(encounterToDescribe);
+  if (roadRoll) {
+    stopAutoTravel({ label: "路遇" });
+    setRoadEventPending({
+      roll: {
+        ...roadRoll,
+        // B14：按钮展示文案（检定属性+成功率）在挂起时一次算定——JSX 不得 import
+        // domain/rules（rulesImporters 封顶），文案同源 formatRoadOptionLabel 在此预算。
+        options: (roadRoll.options || []).map((o) => ({ ...o, displayLabel: formatRoadOptionLabel(o) })),
+      },
+      epoch: env.proseEpoch ?? null,
+      district: lockedDestName || getGameState()?.room?.name || null,
+    });
+  }
   else if (lockedDestName) intentRouterRef?.current?.fireEvent?.("arrive", { dest: lockedDestName, travelDone: !env.refs.autoTravelRef.current });
 
   // ── 采集裁决（系统层）──（判定在 act/roundNotes.js，副作用在此执行）
@@ -336,9 +425,8 @@ export async function resolveIntent(cmd, env) {
     proceed: true,
     plan: {
       intent, isTalk, isSettle, movingDir, lockedDestName, destinationLock,
-      collectNote: collectNote + (opts.intentPlanNote || "") + intimateNote,
-      encounterToDescribe, activeGroundItemForTurn, lookNpcs,
-      intimateTicket,
+      collectNote: collectNote + (opts.intentPlanNote || ""),
+      encounterToDescribe, roadRoll, activeGroundItemForTurn, lookNpcs,
       // WO-06：只读 plan 字段直传 TurnEnvelope（原跨层 ref 透传）
       pendDir, outerDepart, pickupJudgment, collectGranted,
     },

@@ -1,17 +1,21 @@
 {
   "name": "wuxia-mud",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.12.11",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "verify:fast": "node scripts/checkStrictSchemas.mjs && eslint \"src/**/*.{js,jsx}\" \"e2e/**/*.mjs\" && vitest run && npm run test:server",
-    "verify": "node scripts/checkStrictSchemas.mjs && eslint \"src/**/*.{js,jsx}\" \"e2e/**/*.mjs\" && vitest run && npm run test:server && vite build --config vite.config.pages.js",
+    "verify:fast": "node scripts/checkStrictSchemas.mjs && node scripts/checkPromptCopy.mjs && eslint \"src/**/*.{js,jsx}\" \"e2e/**/*.mjs\" && vitest run && npm run test:server",
+    "verify": "node scripts/checkStrictSchemas.mjs && node scripts/checkPromptCopy.mjs && eslint \"src/**/*.{js,jsx}\" \"e2e/**/*.mjs\" && vitest run && npm run test:server && vite build --config vite.config.pages.js",
     "ratchet": "node scripts/ratchet.mjs",
+    "copy-gate": "node scripts/checkPromptCopy.mjs",
     "docs-gate": "node scripts/checkAiChainDocs.mjs",
+    "art:prompts": "node scripts/art/buildArtPrompts.mjs",
+    "road:doc": "node scripts/roadEvents/buildRoadEventsDoc.mjs",
+    "design:prototype": "node scripts/design/buildPrototype.mjs",
     "stats": "node scripts/ratchet.mjs --stats",
     "tree": "node scripts/tree.mjs",
     "e2e": "node e2e/run.mjs",
@@ -19,7 +23,8 @@
     "test:server": "node --test server/memory-hub/hubCore.test.mjs",
     "shadow:report": "node scripts/shadowCoverageReport.mjs",
     "shadow:sample": "vitest run src/tests/shadowSampling.test.js",
-    "release:report": "node scripts/releaseReport.mjs"
+    "release:report": "node scripts/releaseReport.mjs",
+    "version:bump": "node scripts/bumpVersion.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

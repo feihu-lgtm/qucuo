@@ -84,7 +84,11 @@ describe("StartScreen mobile layout", () => {
     expect(landscape).toMatch(/\.settings-panel \{\s*width:\s*100%/);
     expect(landscape).toMatch(/\.settings-home-grid \{\s*grid-template-columns:\s*repeat\(4,/);
     const settings = readFileSync(join(HERE, "SettingsPanel.jsx"), "utf-8");
-    expect(settings).toContain("mobile-overlay-root settings-root");
+    // 设置面板套 ModalShell：根节点的 mobile-overlay-root 由外壳在默认（全屏）手机形态下加上，
+    // 这里确认它用外壳、没有关掉全屏，且根节点与面板带着 iOS 适配规则要的类。
+    expect(settings).toContain("<ModalShell");
+    expect(settings).not.toMatch(/mobile="(?:none|sheet)"/);
+    expect(settings).toContain('className="settings-root"');
     expect(settings).toContain("mobile-settings-panel settings-panel");
     expect(settings).toContain('className="settings-home-grid"');
     expect(settings).toContain('className="settings-home-card"');
@@ -107,11 +111,25 @@ describe("StartScreen mobile layout", () => {
     expect(readFileSync(join(HERE, "PortraitBodyStep.jsx"), "utf-8")).toContain("character-create-appearance-layout");
   });
 
-  it("renders bottom-right corner status with live real clock and version in StartScreen and responsive CSS", () => {
+  it("renders bottom-right corner status with live real clock and single version entry inside flex bottom bar", () => {
     const startSrc = readFileSync(join(HERE, "StartScreen.jsx"), "utf-8");
+    const stylesSrc = readFileSync(join(HERE, "startScreenStyles.js"), "utf-8");
+    expect(startSrc).toContain('className="start-screen-bottom-bar"');
     expect(startSrc).toContain('className="start-screen-corner-status"');
     expect(startSrc).toContain("<LiveClockText withDate />");
     expect(startSrc).toContain("CURRENT_VERSION.version");
+    expect(startSrc.match(/setShowVersionHistory\(true\)/g)?.length).toBe(1);
+    expect(stylesSrc).toContain("bottomBar:");
+    expect(stylesSrc).not.toMatch(/opacity:\s*disabled\s*\?\s*0\.35/);
+    expect(MOBILE_CSS).toContain(".start-screen-bottom-bar");
     expect(MOBILE_CSS).toContain(".start-screen-corner-status");
+  });
+
+  it("renders centered subtitle '—— 三条河流中的江湖 ——' aligned with the title image", () => {
+    expect(SCREEN).toContain("—— 三条河流中的江湖 ——");
+    expect(SCREEN).not.toContain("三曲交汇处的江湖");
+    expect(STYLES).toMatch(/titleBlock:\s*\{[\s\S]*?alignItems:\s*"center"[\s\S]*?textAlign:\s*"center"/);
+    expect(STYLES).toMatch(/subtitle:\s*\([^)]*\)\s*=>\s*\(\{[\s\S]*?textAlign:\s*"center"/);
+    expect(MOBILE_CSS).not.toMatch(/\.start-screen-title-image[\s\S]*?object-position:\s*left/);
   });
 });

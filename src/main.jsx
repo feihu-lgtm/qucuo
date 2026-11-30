@@ -1,6 +1,11 @@
 import { loadDefaultContent } from "./domain/rules/content/loadDefaultContent.js";
 import "./ui/tokens.css";
+import "./ui/primitives/primitives.css";
 import "./ui/mobile.css";
+import "./ui/panels/panels.css";
+import "./ui/screens/screens.css";
+import "./ui/components/components.css";
+import "./ui/motion.css";
 import React, { lazy, Suspense, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import StartScreen from "./ui/screens/StartScreen.jsx";
@@ -11,9 +16,11 @@ import { bootstrapArgonConfig } from "./infra/argonBootstrap.js";
 import { installErrorBuffer } from "./infra/errorBuffer.js";
 import { recordError } from "./infra/errorBuffer.js";
 import * as importedRegistry from "./domain/rules/cards/importedRegistry.js";
-import { getZoneTheme } from "./utils/theme.js";
 
 loadDefaultContent();
+
+import { installPreloadErrorFallback, bestEffortAutoSave } from "./app/preloadErrorFallback.js";
+if (typeof window !== "undefined") installPreloadErrorFallback({ saveSnapshot: bestEffortAutoSave });
 
 // 游戏主体单独成块：开始界面先出，空闲时预取，点「开始」时通常已下载好。
 const loadMudRPG = () => import("./MudRPG.jsx");
@@ -22,11 +29,12 @@ const QuickBattleScreen = lazy(() => import("./ui/screens/quickBattle/QuickBattl
 const TavernSimScreen = lazy(() => import("./ui/screens/tavernSim/TavernSimScreen.jsx"));
 const CardImportScreen = lazy(() => import("./ui/screens/CardImportScreen.jsx"));
 
+// 与 sessionUiStore 同口径：全站默认宋体，只有新键下显式选过像素才切到像素字体（老 pixel 缓存自然失效）。
 try {
   document.documentElement.dataset.font =
-    localStorage.getItem("wuxia_mud_ui_font") === "song" ? "song" : "pixel";
+    localStorage.getItem("wuxia_mud_ui_font_v2") === "pixel" ? "pixel" : "song";
 } catch {
-  document.documentElement.dataset.font = "pixel";
+  document.documentElement.dataset.font = "song";
 }
 
 function InkSpinner() {
@@ -128,7 +136,7 @@ function App() {
         apiCfg={loadConfig()}
         playerName="少侠"
         playerMode={cardImportPlayerMode}
-        zoneTheme={getZoneTheme("鱼定村", false)}
+        accent="var(--ink-accent)" /* 开始页固定暗夜 */
         onClose={() => {
           setInCardImport(false);
           // 「导入卡当自己」确实导入了主角卡 → 直接进新开局，CharacterCreate 会读到

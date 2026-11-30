@@ -4,6 +4,10 @@
 // 全部纯函数：不掷骰、不读时间，同输入恒同输出。
 
 import { filterEntriesForViewer, renderClapboardSection } from "./clapboard.js";
+import { normalizeLedgerEntries } from "../memory/npcLedgerCore.js";
+import { deriveAppearance } from "../npc/npcContext.js";
+import { resolveLifeSlice, renderLifeSliceLine } from "../livingWorld/npcGoals.js";
+import { getBuildingsForLocation } from "../../data/buildings/qucuoBuildings.js";
 
 // 性情关键词 → 说话禁忌（ deterministic 映射：什么性子的人吃不住什么话）。
 const TABOO_RULES = [
@@ -61,9 +65,19 @@ function warmthLine(npc, attrs) {
   }
   const anger = attrs?.生气状态;
   if (anger?.active) parts.push(`正在气头上（${anger.reason || "心有芥蒂"}）`);
-  const ledger = attrs?.旧账?.lines;
-  if (Array.isArray(ledger) && ledger.length) {
-    parts.push(`心里记着旧账：${ledger.slice(-2).join("；")}`);
+  // WO-25A 修正：账本现行字段是 心账（normalizeLedgerEntries 归一化，兼容 谊/隙/和 旧类目
+  // 与字符串条），旧账.lines 是历史错位路径永远读空。按最近 2 条恩怨类高权重渲染；
+  // 无心账的老存档回退旧账 lines 兜底，不丢旧档叙事。
+  const heartEntries = normalizeLedgerEntries(attrs?.心账);
+  const grudges = heartEntries.filter((e) => e.summary && (e.tag === "恩" || e.tag === "怨"));
+  const recent = (grudges.length ? grudges : heartEntries.filter((e) => e.summary)).slice(-2);
+  if (recent.length) {
+    parts.push(`心里记着账：${recent.map((e) => `${e.tag}——${e.summary}`).join("；")}`);
+  } else {
+    const legacy = attrs?.旧账?.lines;
+    if (Array.isArray(legacy) && legacy.length) {
+      parts.push(`心里记着旧账：${legacy.slice(-2).join("；")}`);
+    }
   }
   return parts.join("，");
 }
@@ -71,23 +85,52 @@ function warmthLine(npc, attrs) {
 // 为每位在场角色输出独立分块 { name, text }。
 // clapboardEntries 经 filterEntriesForViewer 按该角色视角过滤——raw_memory 条目的
 // 他人心理（rawText）在过滤层已被覆写成 publicText，想泄也泄不出去。
-export function buildNpcSoulFrames({ visibleNpcs = [], varTree = {}, time = 0, clapboardEntries = [], entriesBudget = 200 } = {}) {
-  return (Array.isArray(visibleNpcs) ? visibleNpcs : []).map((npc) => {
-    if (!npc?.name) return null;
+export function buildNpcSoulFrames({ visibleNpcs = [], varTree = {}, time = 0, clapboardEntries = [], entriesBudget = 200, totalBudget = Infinity, district = null, buildings = null, anchorBuilding = null } = {}) {
+  // WO-25J 此刻生活：在场者同处玩家所在据点，建筑清单纯由据点查表（显式传参优先便于测试）。
+  const venueList = Array.isArray(buildings) ? buildings : (district ? getBuildingsForLocation(district) : []);
+  const frames = [];
+  let used = 0;
+  for (const npc of (Array.isArray(visibleNpcs) ? visibleNpcs : [])) {
+    if (!npc?.name) continue;
     const attrs = varTree?.角色?.[npc.name] || {};
     const lines = [];
     const persona = personaLine(npc);
     if (persona) lines.push(persona);
-    lines.push(livelihoodLine(npc, time));
+    // WO-25J：有生活切片时顶替笼统营生句（模版 A）；无合适场子回退旧通用句。
+    // 锚定铁律（Review 修）：玩家不在建筑内（街头/野外）不给切片——在场者的位置
+    // 就是玩家眼前这间房/这片场，另指一栋楼等于同一个人两个位置。
+    const slice = anchorBuilding ? resolveLifeSlice({ npc, varTree, time, buildings: venueList, anchorBuilding }) : null;
+    const sliceLine = slice ? renderLifeSliceLine(slice, time) : null;
+    lines.push(sliceLine || livelihoodLine(npc, time));
     lines.push(warmthLine(npc, attrs));
+    // WO-25A 外观与伤势：显眼装束取 deriveAppearance（随身装备 live 源），
+    // 伤势读 varTree.世界.人物动态[name].hpRatio（离线战力记账，无记录即无恙不展开）。
+    const { gear } = deriveAppearance(npc);
+    if (gear.length) lines.push(`装束：${gear.slice(0, 2).join("、")}`);
+    const hpRatio = varTree?.世界?.人物动态?.[npc.name]?.hpRatio;
+    if (Number.isFinite(hpRatio) && hpRatio < 0.95) {
+      const word = hpRatio >= 0.7 ? "带着点轻伤" : hpRatio >= 0.4 ? "负伤不轻" : "伤势沉重";
+      lines.push(`如今${word}`);
+    }
     const visible = filterEntriesForViewer(clapboardEntries, npc.name);
     const section = renderClapboardSection(visible, entriesBudget);
     if (section) lines.push(`其所知所见：${section}`);
-    return { name: npc.name, text: `【${npc.name}】${lines.join("；")}` };
-  }).filter(Boolean);
+    const frame = { name: npc.name, text: `【${npc.name}】${lines.join("；")}` };
+    // WO-25B 全屋总预算封顶：整块取舍不截半句——人多的房间按在场序装到预算耗尽。
+    if (used + frame.text.length > totalBudget) continue;
+    frames.push(frame);
+    used += frame.text.length;
+  }
+  return frames;
 }
+
+// 生活常态约束（WO-25J 模版 A 配套短指令）：有人带「此刻生活」切片时追加在切片区末尾——
+// 字数短不进前缀缓存区，随动态切片同区出现，无人无切片零注入。
+const LIFE_CONSTRAINT = "[生活常态约束] 人物此刻各有营生、吃喝、消遣与心境，不是站在原地专等主角搭话的木桩。描写其出场或回应时，须自然接住其「此刻生活」里的动作、器物、菜酒或情绪余波；除非好感甚笃或有急事，不强行中断手里活计凑上来寒暄，主角开口或凑近时再顺势接茬。";
 
 // 渲染成提示词段落（@在场活人切片 引用值）：一人一块，块间换行。
 export function renderNpcSoulFrames(input) {
-  return buildNpcSoulFrames(input).map((f) => f.text).join("\n");
+  const body = buildNpcSoulFrames(input).map((f) => f.text).join("\n");
+  if (!body) return body;
+  return body.includes("此刻生活：") ? `${body}\n${LIFE_CONSTRAINT}` : body;
 }

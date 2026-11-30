@@ -48,7 +48,7 @@ describe("normalizeIntakeResult 本地复核", () => {
   const fullAction = {
     kind: "give", target: "才旦", item: "霜牙短刀", itemId: "it_8f3a", direction: "none",
     condition: "无", condition_text: "", stance: "casual",
-    outcome: "无", risk: "无", confidence: 0.9, text: "送刀",
+    outcome: "无", risk: "无", confidence: 0.9, text: "送刀", useKind: "", intimate: false,
   };
   const valid = {
     read: "送刀", refIds: [],
@@ -193,7 +193,8 @@ describe("buildIntakeUserContent WO-16G 喂料", () => {
     // 物件清单
     expect(text).toContain("· 赠予：");
     expect(text).toContain("霜牙短刀(it_g2)");
-    expect(text).toContain("· 使用：");
+    expect(text).toContain("· 服用：");
+    expect(text).toContain("· 把玩或出示：");
     expect(text).toContain("青稞酒(it_g1)");
     expect(text).toContain("· 拾取：");
     expect(text).toContain("遗落的皮靴(it_p1)");
@@ -254,5 +255,46 @@ describe("S2 hasHostileHint 敌意提示", () => {
   it("平常搭话不误报", () => {
     expect(hasHostileHint("掌柜的近来可好")).toBe(false);
     expect(hasHostileHint("请问去雪山怎么走")).toBe(false);
+  });
+});
+
+describe("F6-T17 复数称呼脱绑", () => {
+  const base = { read: "x", refIds: [], proposals: [] };
+  const act = (target, text) => ({
+    kind: "talk", target, item: "无", itemId: "", direction: "none", condition: "无",
+    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text,
+  });
+  it("「众人/各位」原文未点名 → target 脱绑回无", () => {
+    const r = normalizeIntakeResult({ ...base, actions: [act("老孙", "冲在场的众人拱手笑道，各位今日气色不错")] });
+    expect(r.actions[0].target).toBe("无");
+  });
+  it("原文点名 + 复数词并存 → target 保留", () => {
+    const r = normalizeIntakeResult({ ...base, actions: [act("老孙", "冲老孙和大伙儿问好")] });
+    expect(r.actions[0].target).toBe("老孙");
+  });
+  it("无复数称呼 → 不受影响", () => {
+    const r = normalizeIntakeResult({ ...base, actions: [act("老孙", "老孙你近来可好")] });
+    expect(r.actions[0].target).toBe("老孙");
+  });
+  it("Review 二轮：appease 属社交称呼类——「向大伙儿赔不是」脱绑不落单人", () => {
+    const ap = { ...act("老孙", "向大伙儿赔不是"), kind: "appease" };
+    const r = normalizeIntakeResult({ ...base, actions: [ap] });
+    expect(r.actions[0].target).toBe("无");
+  });
+  it("Review：交易/赠物动作不脱绑——「给大伙儿买」的掌柜 target 保留", () => {
+    const trade = { ...act("老孙", "掌柜的，给大伙儿来几碗面"), kind: "trade" };
+    const r = normalizeIntakeResult({ ...base, actions: [trade] });
+    expect(r.actions[0].target).toBe("老孙");
+  });
+});
+
+describe("D7 Review 二轮：condition 缺省补正", () => {
+  it("condition 漏填但 condition_text 有前提 → 补正「其他」不按无条件执行", () => {
+    const raw = { read: "x", refIds: [], proposals: [], actions: [{
+      kind: "use_item", target: "无", item: "干粮", itemId: "", direction: "none",
+      condition_text: "到了地方就", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "到了地方就吃干粮",
+    }] };
+    const r = normalizeIntakeResult(raw);
+    expect(r.actions[0]?.condition).toBe("其他");
   });
 });
