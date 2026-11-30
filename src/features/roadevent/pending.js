@@ -28,3 +28,13 @@ export function getRoadEventPending() {
 
 // React hook 不在此出口——features 层禁用非 vanilla zustand；
 // UI 侧自行 useStore(roadEventPendingStore, …) 订阅（见 RoadEventBar）。
+
+// B14 生命周期纯函数（I10 证明锚点）：挂起只在「离开本据点」或「epoch 换账」
+// 时作废——同据点内任何输入（看人/搭话/翻物）都不吞挂起。
+// 返回 "expire-district"（作废+须补白描）/ "expire-epoch"（静默作废）/ null（存续）。
+export function pendingExpiry(pending, { currentDistrict, fresh }) {
+  if (!pending?.roll) return null;
+  if (!fresh) return "expire-epoch";
+  if (pending.district && currentDistrict && pending.district !== currentDistrict) return "expire-district";
+  return null;
+}
