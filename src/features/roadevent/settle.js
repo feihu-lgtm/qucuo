@@ -33,17 +33,17 @@ export function matchRoadEventChoice(roll, cmd) {
     if (m) digitHit = ROAD_DIGIT_INDEX[m[1]] ?? null;
   }
   if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
-  // 选项原文匹配（Review 五轮打地鼠后的定论）：只认——
-  //   ① 精确照抄（按钮原文直达，含「拒不交钱」这类自带否定词的拒绝项）；
-  //   ② 输入是选项原文的头部片段（敲了半截，长度≥2）。
-  // 不做「选项原文嵌在长句里」的猜测——自然语言的否定/转折无法靠词表判定
-  // （「我不交买路钱」「交买路钱非我所愿」「是非也太多了」轮番实证），嵌句猜测
-  // 必然在某些句式上颠倒玩家志愿。长句玩家有编号谱系与按钮两条确定性通道。
+  // 选项原文匹配（Review 六轮定论）：只认精确照抄——label 原文、按钮上印的
+  // displayLabel 原文（带检定/成数括注），以及剥掉句尾括注后的 label 原文。
+  // 不做任何嵌句/截断猜测：嵌句猜测在否定句式上颠倒志愿（前五轮实证），
+  // 头部截断会撞真实指令（「不动」撞上「不动古物」）。玩家有按钮点击、
+  // 编号谱系、照抄原文三条确定性通道，宽严之间取永不误判。
+  const stripped = text.replace(/（[^（）]*）\s*$/, "").trim();
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
-    if (!label) continue;
-    if (text === label) return option.key;
-    if (text.length >= 2 && label.startsWith(text)) return option.key;
+    const display = String(option.displayLabel || "").trim();
+    if (label && (text === label || stripped === label)) return option.key;
+    if (display && (text === display || stripped === display)) return option.key;
   }
   return null;
 }

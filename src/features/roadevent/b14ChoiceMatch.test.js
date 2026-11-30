@@ -47,7 +47,7 @@ describe("B14 matchRoadEventChoice 编号写法穷举", () => {
 
   it("选项原文命中：精确照抄/敲半截（头部片段）", () => {
     expect(matchRoadEventChoice(roll, "下场一试")).toBe("main");
-    expect(matchRoadEventChoice(roll, "下场一")).toBe("main");
+    expect(matchRoadEventChoice(roll, "下场一")).toBe(null);
     expect(matchRoadEventChoice(roll, "离开")).toBe("leave");
   });
 
@@ -132,9 +132,8 @@ describe("Review 回归", () => {
   it("尾部否定「非我所愿」不吞成交", () => {
     expect(matchRoadEventChoice(tollRoll, "交买路钱非我所愿")).toBeNull();
   });
-  it("敲半截头部片段仍认（精确照抄之外的唯一宽限）", () => {
-    expect(matchRoadEventChoice(tollRoll, "交买路")).toBe("pay");
-    expect(matchRoadEventChoice(tollRoll, "拒不")).toBe("refuse");
+  it("嵌饰/截断一概不吞", () => {
+    expect(matchRoadEventChoice(tollRoll, "交买路")).toBe(null);
     expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe(null);
   });
   it("全角句号编号可认：１．/一．/1．", () => {
@@ -142,5 +141,17 @@ describe("Review 回归", () => {
     expect(matchRoadEventChoice(tollRoll, "一．")).toBe("pay");
     expect(matchRoadEventChoice(tollRoll, "1．")).toBe("pay");
     expect(matchRoadEventChoice(tollRoll, "选２．")).toBe("refuse");
+  });
+});
+
+describe("Review 六轮定论：displayLabel 照抄与截断碰撞", () => {
+  it("按钮上印的 displayLabel（带检定成数括注）照抄直发可认", () => {
+    const roll = { options: [{ key: "fight", label: "下场一试", displayLabel: "下场一试（膂力检定·七成把握）" }] };
+    expect(matchRoadEventChoice(roll, "下场一试（膂力检定·七成把握）")).toBe("fight");
+    expect(matchRoadEventChoice(roll, "下场一试")).toBe("fight");
+  });
+  it("手敲 label 句尾带括注剥落仍认", () => {
+    const roll = { options: [{ key: "fight", label: "下场一试", displayLabel: "下场一试（膂力检定·七成把握）" }] };
+    expect(matchRoadEventChoice(roll, "下场一试（七成把握）")).toBe("fight");
   });
 });
