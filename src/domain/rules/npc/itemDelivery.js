@@ -1,0 +1,115 @@
+// 物件交付：送出去的东西要真的到对方手上。
+// ---------------------------------------------------------------------------
+// 此前三处漏账：
+//   1. 当面送礼（legacy 硬结算）只有兵器、护甲、饰品会写进对方随身，青稞、钥匙、药膏
+//      之类杂物从背包扣掉就凭空消失；送给随行同伴时连兵器也落空（同伴不在 room.npcs）。
+//   2. 驿站附礼只扣背包，礼物从没进过收信人手里。
+//   3. 飞鸽附礼连背包都不扣。
+// 这里统一产出「把一件东西交到某人手上」的 changes。随身池 carriedItems 是货架、偷池与
+// 外貌共用的唯一来源，所以礼物写进它：之后能看见、能买回、也能被偷走。
+// 四种去处按顺序找：此地在场（room）→ 随行同伴（companionState）→ 别处驻场（roomCache）
+// → 游走冒险者的随身快照（游走册 carrySnapshot）。都找不到就记在 角色[名].收到的礼，不丢账。
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
+import { followingCompanionKey } from "../companion/companion.js";
+
+const GEAR = new Set(["weapon", "armor", "accessory"]);
+
+// 背包条目 → 对方随身条目：字符串条目按物件志补全；去掉玩家背包状态；装备进 equipment 槽，其余进 bag。
+export function carryEntryOf(item, npcName, now = 0) {
+  const base = typeof item === "string" ? { name: item, ...(CATALOG_INDEX[item] || {}) } : { ...item };
+  const category = base.category || "misc";
+  return {
+    ...base,
+    category,
+    quality: base.quality || "白",
+    desc: base.desc || "",
+    slot: GEAR.has(category) ? "equipment" : "bag",
+    equipped: false,
+    dropped: undefined,
+    id: base.id || `gift_${npcName}_${base.name}_${now}`,
+  };
+}
+
+const sameNpc = (npc, name) => npc?.name === name;
+const appendTo = (npc, entry) => ({ ...npc, carriedItems: [...(npc.carriedItems || []), entry] });
+
+// 在 state 里找此人现在落在哪个池子。只读，不写。
+export function locateRecipient(state, npcName) {
+  if ((state.room?.npcs || []).some((n) => sameNpc(n, npcName))) return { kind: "room" };
+  const ckey = followingCompanionKey(state.companionState, npcName);
+  if (ckey) return { kind: "companion", key: ckey };
+  for (const [district, cached] of Object.entries(state.roomCache || {})) {
+    if (district === state.room?.name) continue;
+    if ((cached?.npcs || []).some((n) => sameNpc(n, npcName))) return { kind: "roomCache", district };
+  }
+  if (state.varTree?.世界?.游走册?.[npcName]) return { kind: "wander" };
+  return { kind: "ledger" };
+}
+
+// 把 entry 交到 npcName 手上的 changes（函数式更新，叠写安全）。
+export function deliverItemChanges(state, npcName, entry) {
+  const where = locateRecipient(state, npcName);
+  if (where.kind === "room") {
+    return { where, changes: { room: (prev) => ({ ...prev, npcs: (prev?.npcs || []).map((n) => (sameNpc(n, npcName) ? appendTo(n, entry) : n)) }) } };
+  }
+  if (where.kind === "companion") {
+    return {
+      where,
+      changes: {
+        companionState: (prev) => {
+          const slot = prev?.[where.key];
+          if (!slot) return prev;
+          const data = slot.data || {};
+          return { ...prev, [where.key]: { ...slot, data: { ...data, carriedItems: [...(data.carriedItems || []), entry] } } };
+        },
+      },
+    };
+  }
+  if (where.kind === "roomCache") {
+    return {
+      where,
+      changes: {
+        roomCache: (prev) => {
+          const cached = prev?.[where.district];
+          if (!cached) return prev;
+          return { ...prev, [where.district]: { ...cached, npcs: (cached.npcs || []).map((n) => (sameNpc(n, npcName) ? appendTo(n, entry) : n)) } };
+        },
+      },
+    };
+  }
+  if (where.kind === "wander") {
+    return {
+      where,
+      changes: {
+        varTree: (prev) => {
+          const world = prev?.世界 || {};
+          const book = world.游走册 || {};
+          const cur = book[npcName];
+          if (!cur) return prev;
+          return { ...prev, 世界: { ...world, 游走册: { ...book, [npcName]: { ...cur, carrySnapshot: [...(cur.carrySnapshot || []), entry] } } } };
+        },
+      },
+    };
+  }
+  return {
+    where,
+    changes: {
+      varTree: (prev) => {
+        const chars = prev?.角色 || {};
+        const cur = chars[npcName] || {};
+        return { ...prev, 角色: { ...chars, [npcName]: { ...cur, 收到的礼: [...(cur.收到的礼 || []), entry] } } };
+      },
+    },
+  };
+}
+
+// 背包里按 id 优先、名字退化找到并摘掉这件东西。找不到返回 null。
+export function takeFromInv(inv, item) {
+  const list = inv || [];
+  const id = typeof item === "object" ? item?.id : null;
+  const name = typeof item === "string" ? item : item?.name;
+  let index = id != null ? list.findIndex((e) => typeof e === "object" && e?.id === id) : -1;
+  if (index < 0) index = list.findIndex((e) => (typeof e === "string" ? e : e?.name) === name);
+  if (index < 0) return null;
+  return { item: list[index], nextInv: [...list.slice(0, index), ...list.slice(index + 1)] };
+}

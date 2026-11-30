@@ -1,5 +1,6 @@
 // NPC 财物往来：赠礼 / 送银 / 交易。
 // 从 logic.js 按动作分组拆出——这组只管"东西和银子的来往"。
+import { carryEntryOf, deliverItemChanges } from "../../domain/rules/npc/itemDelivery.js";
 import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { huntedConflictWithNpc } from "../../domain/rules/nemesis/huntedOrders.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
@@ -223,29 +224,20 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
       changes.inv = applyWrite(state, set("inv", nextInv)).state.inv;
     }
   }
-  // 换装同步链④：玩家送出装备类条目 → NPC 当场穿上（记进他的随身装束，
-  // deriveAppearance/npcGear 立即反映，prompt 外貌段跟着变）。
-  const giftedEntry = typeof item === "object" ? item : CATALOG_INDEX[itemName];
-  const giftedCategory = giftedEntry?.category;
-  if (GIFT_GEAR_CATEGORIES.has(giftedCategory) && npc?.name) {
-    // 保留礼物全量字段（attack/defense/effect/sixDim）——不然买回来是件空壳；
-    // equipped/id 之类的玩家背包状态不带过去。
-    const worn = {
-      ...giftedEntry,
-      name: itemName, category: giftedCategory, quality: giftedEntry.quality || "白",
-      slot: "equipment", desc: giftedEntry.desc || "", equipped: false,
-      id: `gift_${npc.name}_${itemName}_${Date.now()}`,
-    };
-    changes.room = (prev) => ({
-      ...prev,
-      npcs: (prev.npcs || []).map((n) => {
-        if (n.name !== npc.name) return n;
-        // carriedItems 是唯一 live 随身源（货架/偷池都读它）——礼物写进它，
-        // 穿上能看、买回来也不是空壳。
-        return { ...n, carriedItems: [...(n.carriedItems || []), worn] };
-      }),
-    });
-    logs.push({ t: "sys", text: `  ${npc.name}换上了${itemName}。` });
+  // 礼物真正交到对方手上（itemDelivery）：此前只有兵器护甲饰品写进在场者随身，杂物扣了就没了，
+  // 送随行同伴连兵器也落空。任务交付由 forceAdvanceQuest 统一扣件，不再另记一份。
+  // 换装同步链④：装备类送到在场者手上即当场换上（deriveAppearance/npcGear 立即反映）。
+  if (!deliveredQuest && npc?.name) {
+    const entry = carryEntryOf(item, npc.name, now);
+    const delivery = deliverItemChanges(state, npc.name, entry);
+    for (const [key, update] of Object.entries(delivery.changes)) {
+      changes[key] = changes[key] ? composeUpdates(changes[key], update) : update;
+    }
+    if (GIFT_GEAR_CATEGORIES.has(entry.category) && delivery.where.kind === "room") {
+      logs.push({ t: "sys", text: `  ${npc.name}换上了${itemName}。` });
+    } else {
+      logs.push({ t: "sys", text: `  「${itemName}」已交到${npc.name}手上。` });
+    }
   }
   return {
     changes,

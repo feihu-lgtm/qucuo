@@ -10,6 +10,8 @@ import {
   recordPigeonNpcLocations,
   sendPigeonLetter,
   retryPigeonReply,
+  claimLetterGift,
+  markLettersReadFrom,
 } from "./logic.js";
 
 let previousRngState;
@@ -179,12 +181,20 @@ describe("pigeon reply logic", () => {
     });
     const result = applyPigeonReply(state, letter, "多谢厚意。⟦好感+2⟧⟦回礼:念珠|misc⟧");
     const next = result.changes.varTree(state.varTree);
-    const items = result.changes.inv(state.inv);
 
-    expect(next.角色.商人).toMatchObject({ 好感度: 51, 飞鸽: [{ gift: "念珠" }] });
+    // 回礼挂在回信上待领取，不再直接塞进背包
+    expect(result.changes.inv).toBeUndefined();
+    expect(next.角色.商人).toMatchObject({ 好感度: 51, 飞鸽: [{ gift: "念珠", giftClaimed: false }] });
+    expect(next.角色.商人.飞鸽[0].giftItem).toMatchObject({ name: "念珠", category: "misc", quality: expect.stringMatching(/^(白|绿)$/) });
     expect(next.世界.飞鸽待回).toEqual([]);
-    expect(items[0]).toMatchObject({ name: "念珠", category: "misc", quality: expect.stringMatching(/^(白|绿)$/) });
-    expect(result.logs.at(-1).text).toContain("随信附回礼");
+    expect(result.logs.at(-1).text).toContain("到书信里领取");
+
+    const claimState = makeState({ inv: [], varTree: next });
+    const claimed = claimLetterGift(claimState, "商人", 0);
+    expect(claimed.changes.inv([])[0]).toMatchObject({ name: "念珠", equipped: false });
+    expect(claimed.changes.varTree(next).角色.商人.飞鸽[0].giftClaimed).toBe(true);
+    const again = claimLetterGift(makeState({ varTree: claimed.changes.varTree(next) }), "商人", 0);
+    expect(again.changes).toBeUndefined();
   });
 
   it("removes a letter and logs a lost-mail result when AI generation fails", () => {
@@ -197,6 +207,52 @@ describe("pigeon reply logic", () => {
     expect(result.logs).toEqual([
       { t: "sys", text: "  （寄往商人的信鸽半途迷了路，这封回信终未送达。）" },
     ]);
+  });
+});
+
+describe("书信附礼真的送到", () => {
+  const tea = { id: "it_tea", name: "青城雀舌", category: "misc", quality: "绿", desc: "嫩芽" };
+
+  it("飞鸽附礼也扣背包，礼物随信在途", () => {
+    const state = makeState({ time: 4, inv: [tea, "半袋青稞"], char: { pigeons: 2 }, varTree: { 角色: {}, 世界: {} } });
+    const result = sendPigeonLetter(state, "鱼丽", "托鸽子捎点茶给你", { channel: "pigeon", gift: tea });
+    expect(result.sent).toBe(true);
+    expect(result.changes.inv(state.inv)).toEqual(["半袋青稞"]);
+    const tree = result.changes.varTree(state.varTree);
+    expect(tree.世界.飞鸽待回[0].giftItem).toMatchObject({ id: "it_tea", name: "青城雀舌", slot: "bag" });
+    expect(tree.角色.鱼丽.飞鸽[0]).toMatchObject({ dir: "send", gift: "青城雀舌" });
+  });
+
+  it("要附的礼不在包袱里就不寄", () => {
+    const state = makeState({ inv: [], char: { pigeons: 2 }, varTree: { 角色: {}, 世界: {} } });
+    expect(sendPigeonLetter(state, "鱼丽", "信", { gift: tea }).sent).toBeUndefined();
+  });
+
+  it("回信落地时附礼交到别处驻场的收信人随身（roomCache）", () => {
+    const letter = { id: "L", npcName: "鱼丽", arriveTime: 8, channel: "pigeon", giftName: "青城雀舌", giftItem: { ...tea, slot: "bag" } };
+    const state = makeState({
+      time: 8,
+      room: { name: "雅江", npcs: [] },
+      roomCache: { 鱼定村: { npcs: [{ name: "鱼丽", carriedItems: [] }] } },
+      varTree: { 角色: { 鱼丽: { 好感度: 20, 飞鸽: [] } }, 世界: { 飞鸽待回: [letter] } },
+    });
+    const result = applyPigeonReply(state, letter, "茶收到了");
+    const cache = result.changes.roomCache(state.roomCache);
+    expect(cache.鱼定村.npcs[0].carriedItems).toEqual([expect.objectContaining({ id: "it_tea", name: "青城雀舌" })]);
+    expect(result.logs.at(-1).text).toContain("已交到鱼丽手上");
+  });
+
+  it("回信的鸽子迷路，去信附的礼照样交付", () => {
+    const letter = { id: "L2", npcName: "雪豹", giftItem: { ...tea } };
+    const state = makeState({ room: { name: "鱼定村", npcs: [{ name: "雪豹", carriedItems: [] }] }, varTree: { 角色: {}, 世界: { 飞鸽待回: [letter] } } });
+    const result = failPigeonReply(state, letter);
+    expect(result.changes.room(state.room).npcs[0].carriedItems).toHaveLength(1);
+  });
+
+  it("按人已读：只清这位联系人的未读", () => {
+    const state = makeState({ varTree: { 世界: { 来信箱: [{ id: 1, npcName: "鱼丽", read: false }, { id: 2, npcName: "梅朵", read: false }] } } });
+    const tree = markLettersReadFrom(state, "鱼丽").changes.varTree(state.varTree);
+    expect(tree.世界.来信箱.map((l) => l.read)).toEqual([true, false]);
   });
 });
 

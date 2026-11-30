@@ -19,6 +19,7 @@ import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
+import LettersView from "./center/LettersView.jsx";
 import CenterFooterBar from "./center/CenterFooterBar.jsx";
 
 const TradingScreen = lazy(() => import("../screens/TradingScreen.jsx"));
@@ -41,6 +42,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   } = ui;
   const collapsedGroups = useSessionUi(s => s.collapsedGroups);
   const centerView = useSessionUi(s => s.centerView);
+  const unreadLetters = useGameStore(s => (s.varTree?.世界?.来信箱 || []).filter((l) => !l.read).length);
   const dialoguePortraitMode = useSessionUi(s => s.dialoguePortraitMode);
   const isMobile = useSessionUi(s => s.isMobile);
   const mobileColumn = useSessionUi(s => s.mobileColumn);
@@ -105,12 +107,15 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
         <span className="center-view-head">
           <span className="center-view-title" title="江湖" aria-label="江湖"><Icon name="江湖" size={17} /></span>
           <span className="center-view-switch" role="group" aria-label="江湖栏视图">
-            <button type="button" className="center-view-tab" data-on={centerView !== "journal"} aria-pressed={centerView !== "journal"} onClick={() => setCenterView("story")}>正文</button>
+            <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
             <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
+            <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
+              书信{unreadLetters > 0 ? <span className="center-view-badge">{unreadLetters}</span> : null}
+            </button>
           </span>
         </span>
         <span className="center-header-tools">
-          {centerView !== "journal" && !hideNarrative && (
+          {centerView === "story" && !hideNarrative && (
             <span className="center-portrait-switch" role="group" aria-label="中栏头像">
               {[
                 ["gutter", "书页像", "对白头像落在书页左侧"],
@@ -132,7 +137,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
               ))}
             </span>
           )}
-          {centerView !== "journal" && !hideNarrative && <span className="center-tool-sep" aria-hidden="true" />}
+          {centerView === "story" && !hideNarrative && <span className="center-tool-sep" aria-hidden="true" />}
           <TurnControls theme={THEME_VARS} loading={loading} stopRunning={turn.stopRunning} rollbackBlocked={turn.rollbackBlocked} rollbackOneStep={turn.rollbackOneStep} onMeditate={handlers.progressionHandlers?.meditate} />
           <span className="center-tool-sep" aria-hidden="true" />
           <DevControls theme={THEME_VARS} addLog={addLog} />
@@ -257,15 +262,17 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
+      <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
       <NarrativeLogFeed
-        hidden={hideNarrative || centerView === "journal"} clr={clr} isDayMode={isDayMode} act={turn.act}
+        hidden={hideNarrative || centerView === "journal" || centerView === "letters"} clr={clr} isDayMode={isDayMode} act={turn.act}
         collapsedGroups={collapsedGroups} setCollapsedGroups={setCollapsedGroups}
         loading={loading} queueCount={queueCount} pendingTalks={pendingTalks}
         inspecting={aiInspect.inspecting} logEnd={logEnd} playerAvatar={ui.playerAvatar}
         isNpcHere={(npc) => isNpcVisibleInInnerRoom(room?.name, innerRoomName, npc)}
       />
 
-      <CenterFooterBar ui={ui} turn={turn} handlers={handlers} />
+      {/* 书信有自己的写信栏，主输入栏让位，免得两个输入框同屏 */}
+      {centerView !== "letters" && <CenterFooterBar ui={ui} turn={turn} handlers={handlers} />}
     </div>
   );
 }
