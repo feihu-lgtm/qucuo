@@ -24,9 +24,9 @@ import {
   innerMove as innerMoveLogic,
   outerArrival as outerArrivalLogic,
 } from "../../features/map/logic.js";
-import { rollMovementEvents } from "../../features/map/encounter.js";
+import { rollMovementEvents, cachedArrivalRoadChance } from "../../features/map/encounter.js";
 import { getRoadEventPending, setRoadEventPending, clearRoadEventPending, isPendingFresh, pendingExpiry } from "../../features/roadevent/pending.js";
-import { rollRoadEvent, ROAD_EVENT_SHARE, formatRoadOptionLabel } from "../../domain/rules/livingWorld/roadEvents.js";
+import { rollRoadEvent, formatRoadOptionLabel } from "../../domain/rules/livingWorld/roadEvents.js";
 import { matchRoadEventChoice, settleRoadEventChoice } from "../../features/roadevent/settle.js";
 import { resolveSnowInteraction } from "../../features/quest/snowLeopard.js";
 import { roadNameGuard } from "../../domain/rules/map/encounter.js";
@@ -272,12 +272,17 @@ export async function resolveIntent(cmd, env) {
   // WO-25O：格子预埋遭遇与现掷遭遇同权分流——预埋 encounter 命中时按
   // ROAD_EVENT_SHARE 换路遇；换成就不能走纯前端捷径（照面要 AI 叙事），
   // 本拍 fall through 进正常回合，由下面统一注入同一份 roadRoll。
+  // 没有预埋（格子未就绪/没掷中/今天已遇过）时也现掷一次，见 cachedArrivalRoadChance。
   let cachedForcedRoadRoll = null;
-  if (arrivalResult?.cached && arrivalResult.traceInfo?.encounter && !isTalk) {
+  if (arrivalResult?.cached && !isTalk) {
     const luckForRoad = char.special?.气运 ?? 5;
-    if (Math.random() < ROAD_EVENT_SHARE) {
+    const bakedEncounter = arrivalResult.traceInfo?.encounter || null;
+    const roadChance = cachedArrivalRoadChance({ bakedEncounter, destName: lockedDestName, luck: luckForRoad });
+    if (Math.random() < roadChance) {
       cachedForcedRoadRoll = rollRoadEvent({ ...getGameState() }, lockedDestName, { rng: Math.random, luck: luckForRoad }) || null;
     }
+    traceStep(_trace, "路遇", cachedForcedRoadRoll ? "pass" : "skip",
+      `回访${lockedDestName}：${bakedEncounter ? "格子预埋过路人" : "格子无预埋，现掷"}，换路遇概率 ${(roadChance * 100).toFixed(0)}%${cachedForcedRoadRoll ? `，命中 ${cachedForcedRoadRoll.eventId || "路遇"}` : "，未中"}`);
   }
   if (arrivalResult?.cached && !cachedForcedRoadRoll) {
     const traceInfo = arrivalResult.traceInfo;
@@ -337,6 +342,10 @@ export async function resolveIntent(cmd, env) {
         logs: (arrivalResult.logs || []).filter((l) => !(l?.t === "desc" && baked.line && String(l.text || "").includes(baked.line))
           && !(l?.t === "sys" && bakedName && String(l.text || "").includes("新人物出现") && String(l.text || "").includes(bakedName))),
       };
+    } else if (arrivalResult.changes && Object.prototype.hasOwnProperty.call(arrivalResult.changes, "time")) {
+      // 没有预埋过路人的现掷路遇同样走正常叙事回合：time+1 交给 commitRound，剥掉防双加
+      const { time: _skipTime, ...restChanges } = arrivalResult.changes;
+      arrivalResult = { ...arrivalResult, changes: restChanges };
     }
     applyLocal(arrivalResult, "格子移动");
   } else if (arrivalResult) applyLocal(arrivalResult, "格子移动");

@@ -85,9 +85,15 @@ export function roadNameGuard({ varTree, time = 0, extraNames = [] } = {}) {
 // 掷骰：给定要进入的节点名与气运，判定本次是否触发遭遇、遇到哪一方、撞见的是谁。
 // isTaken(name) 为真的名字不用（玩家认识的人、今天的过路人）——好感度和认识记录按名字记。
 // 返回 { factionKey, faction, passer } 或 null。气运略微抬高遭遇概率。
-export function rollEncounter(destNodeName, luck = 5, { isTaken } = {}) {
+// 进入某节点时撞上过路人的概率：节点基础概率加气运微调，封顶 0.6。
+// rollEncounter 与回访据点的路遇现掷（features/map/encounter.js）共用这一个口径。
+export function encounterChance(destNodeName, luck = 5) {
   const luckBonus = Math.max(0, (luck - 5)) * 0.01; // 气运每高于5一点，+1%，封顶影响很小
-  const p = Math.min(0.6, (NODE_PROB[destNodeName] ?? DEFAULT_PROB) + luckBonus);
+  return Math.min(0.6, (NODE_PROB[destNodeName] ?? DEFAULT_PROB) + luckBonus);
+}
+
+export function rollEncounter(destNodeName, luck = 5, { isTaken } = {}) {
+  const p = encounterChance(destNodeName, luck);
   if (random() >= p) return null;
   const factionKey = pickWeighted(passerFactionsAt(destNodeName) || DEFAULT_FACTIONS, random);
   const passer = makeRoadPasser(factionKey, random, isTaken);

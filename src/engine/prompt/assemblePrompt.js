@@ -1,7 +1,7 @@
 import { snowLeopardNote } from "../../domain/rules/quests/snowLeopardQuest.js";
 import { shouldSuppressModelFlags } from "./roundNotes.js";
 import { buildMainStatePrompt, renderPromptTemplate } from "../../domain/rules/prompt/promptRefs.js";
-import { buildRecentMovementNote } from "./roundNotes.js";
+import { buildRecentMovementNote, buildAbsentPeopleNote } from "./roundNotes.js";
 
 const ATTEMPT_LABELS = {
   talk: "交谈",
@@ -86,6 +86,11 @@ export function assemblePrompt(ctx, cmd, opts, convo, mainConvo, hist, newConvo)
   // W-ROAM 11 号位动态现场段：玩家眼前的人物进出与公屏同源——公屏去噪后
   // 主叙事不能跟着失明，否则正聊着的人走了叙事还在让他开口。
   const movementNote = buildRecentMovementNote(room, time, innerRoomName);
+  // presenceGuard：近来常被提起却不在此地的熟人，点名不准写成在场（见 roundNotes.buildAbsentPeopleNote）
+  const absentPeopleNote = buildAbsentPeopleNote({
+    isTalk, lockedDestName, room, varTree, time,
+    visibleNpcsForAI: presence.visibleNpcsForAI || presence.visibleNpcs || [],
+  });
   // WO-25O：路遇事件照面段与势力过路人同位（11 号位）——两段式首段，
   // buildRoadEventNote 只写到抉择之前并列出可行之事，抉择归玩家下一句。
   const encounterNote = input.roadRoll
@@ -117,7 +122,7 @@ export function assemblePrompt(ctx, cmd, opts, convo, mainConvo, hist, newConvo)
   const crowdNote = crowdHere.length
     ? `\n[此地群众] ${crowdHere.join("、")}。这些是不具名的寻常百姓，只作场景人气点缀，不要给他们起名字、不要让他们成为对话对象或推动情节。`
     : "";
-  const context = `${targetNote}${groundItemNote}${modeNote}${stateContext}${crowdNote}${pickupNote}${input.destinationLock || ""}${angryNote}${emergenceNote}${encounterNote}${questStageNote}${input.collectNote || ""}${movementNote}${arrivalNote}${forcedEventNote}`;
+  const context = `${targetNote}${groundItemNote}${modeNote}${stateContext}${crowdNote}${pickupNote}${input.destinationLock || ""}${angryNote}${emergenceNote}${encounterNote}${questStageNote}${input.collectNote || ""}${movementNote}${absentPeopleNote}${arrivalNote}${forcedEventNote}`;
 
   return {
     cmd, newConvo, mainConvo, hist, budgetInstruction,

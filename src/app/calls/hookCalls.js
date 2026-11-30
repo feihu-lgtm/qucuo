@@ -155,8 +155,9 @@ export function registerHookCalls() {
     label: "地图预跑",
     execution: "async_background",
     route: "extraction",
-    reviewDesc: "批量写入当日据点到达/拾取文案，单批失败静默并在下次移动自愈",
-    defaultMaxTokens: 1500,
+    reviewDesc: "批量写入当日据点到达/拾取文案，单批失败记控制台警告并在下次移动自愈",
+    // 三个据点各写到达、环顾、拾取与路遇四段，中文 JSON 在 1500 处常被截断在第三个据点中间
+    defaultMaxTokens: 2400,
     cfg: (apiCfg) => buildExtractionCfg("SQUARE_PRERUN", apiCfg),
     join: "",
     blocks: ["map.prerun.sys", "map.prerun.user"],

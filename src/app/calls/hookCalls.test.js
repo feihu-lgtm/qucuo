@@ -185,7 +185,8 @@ describe("hookCalls parity with legacy requests", () => {
     }
   });
 
-  it("map.prerun matches buildSquarePrompt, buildExtractionCfg and hardcoded 1500 maxTokens", async () => {
+  // 上限从 1500 提到 2400：三个据点四段中文 JSON 在 1500 处常截断在第三个据点中间
+  it("map.prerun matches buildSquarePrompt, buildExtractionCfg and hardcoded 2400 maxTokens", async () => {
     const batch = [
       {
         name: "曲措山口",
@@ -222,7 +223,7 @@ describe("hookCalls parity with legacy requests", () => {
     expect(opts.systemPrompt).toBe(expectedReq.system);
     expect(messages).toEqual([{ role: "user", content: expectedReq.user }]);
     expect(opts.modelOptions).toEqual({
-      maxTokens: 1500,
+      maxTokens: 2400,
       callLabel: "地图预跑",
     });
   });

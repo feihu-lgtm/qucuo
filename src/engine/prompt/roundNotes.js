@@ -1,4 +1,5 @@
 import { snowLeopardNote } from "../../domain/rules/quests/snowLeopardQuest.js";
+import { salientAbsentPeople } from "../../domain/rules/npc/presenceGuard.js";
 import { collectPromptLines } from "../../domain/rules/quests/collect.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getCurrentStage, isQuestGateOpen, canBypassExclusive } from "../../domain/rules/quests/questEngine.js";
@@ -230,6 +231,25 @@ export function buildRecentMovementNote(room, time, innerRoomName) {
   if (arrivals.length) parts.push(`刚走入此处：${arrivals.join("、")}`);
   if (departs.length) parts.push(`刚离开此处：${departs.join("、")}`);
   return `\n【方才人物进出】${parts.join("；")}（已离场者本轮不在屋内，严禁再写其开口搭话或接物）。`;
+}
+
+// 不在此地的熟人（presenceGuard）：近来常被提起、系统账上却在别处的人，点名告诉说书人
+// 他们此刻不在这里——实证见 presenceGuard.js 顶部（李逍遥被写进雅江·熊猫谷）。
+// 只点被未读来信、最近日总结、两日内同框或驻足锁提起的人，没有这样的人就不注入。
+export function buildAbsentPeopleNote({ isTalk, lockedDestName, room, visibleNpcsForAI = [], varTree, time = 0 }) {
+  const here = lockedDestName || room?.name || "";
+  if (!here) return "";
+  // 移动轮 visibleNpcsForAI 是出发地名单，只取其中的随行同伴（同伴恒在玩家身边，
+  // 游走册里可能还挂着他入队前的旧落脚处，不能因此被当成不在场）。
+  const movingTurn = !isTalk && !!lockedDestName;
+  const presentNames = [
+    ...visibleNpcsForAI.filter((n) => !movingTurn || n?.companion).map((n) => n?.name),
+    ...((movingTurn ? [] : room?.npcs) || []).map((n) => n?.name),
+  ].filter(Boolean);
+  const absent = salientAbsentPeople({ varTree, here, presentNames, time });
+  if (!absent.length) return "";
+  const list = absent.map((a) => `${a.name}（眼下在${a.at}）`).join("、");
+  return `\n【不在此地的熟人】${list}：此刻都不在${here}。他们可以被提起、被想起，出现在信里或传闻里，但不得写成站在眼前、开口、动手或被看见；玩家要见他们，得自己去他们所在之处。`;
 }
 
 // 随行/留守清单注入块：随行=非留守且已解锁（含出战位），留守=挂在某据点房间待唤回。

@@ -331,6 +331,7 @@ flowchart LR
 | 噪声占比 | ≤ 60% | 噪声过半说明 mostly 人工甄别，自动放行收益不抵风险 |
 | 可对比但低覆盖类目 | 按不通过论 | `comparable>0` 且覆盖率不足不放行——宁可不放行不错放行 |
 | 全回合盲区类目 | 不可测跳过 | `comparable=0`（如 npcs 系统改写链恒 excluded）属结构性盲区，不参与门槛也不判负——否则任何真实样本永远卡死 |
+| 回访路遇现掷与在场核验 | 待合 | 两处修。**回访路遇**：已到过的据点走格子纯前端到达，此前只有格子预埋了过路人才按 `ROAD_EVENT_SHARE` 换路遇，预跑没跑成就零概率（实证存档第 25 日只跑成 1/9 批，五站回访一件路遇都没有）；现在没有预埋时按 `encounterChance(节点,气运)×ROAD_EVENT_SHARE` 现掷（`features/map/encounter.js` 的 `cachedArrivalRoadChance`，与首访 `rollMovementEvents` 同口径），命中即 fall through 进正常叙事回合并剥掉格子到达的 time+1（原先只在有预埋时剥），trace 记「路遇」一行。预跑 `map.prerun` 上限 1500→2400，`parseSquareBatch` 整批解析失败时按括号配平捞回写完整的据点（`salvageCompleteObjects`），`applySquareBatch` 返回入库名单，落空与调用失败记控制台警告。**在场核验**（`domain/rules/npc/presenceGuard.js`）：只认游走册登记在别处的熟人（同伴与本地名单除外）。提示侧 `roundNotes.buildAbsentPeopleNote` 在 11 号位动态区、人物进出段之后点名「不在此地的熟人」（只点未读来信、最近两条日总结、两日内同框或驻足锁提到的人，至多六位，没有就不注入）；落盘侧 `runTurn` 在尾章校对之后调 `stripAbsentPresence`，把名字后紧跟在场动作、名字前不是回想或转述语境的段落从 p.output、narrativeText、rawFull 一并剥掉，trace 记「在场核验」；整段正文都被剥光时不剥。实证：李逍遥游走册在锦官城、玩家在雅江·熊猫谷，到达白描末段写他倚在溪边。 |
 
 **使用**：dev 单调用模式游玩 → 全流程日志「影子对账聚合」→ 复制聚合JSON 存盘 → `npm run shadow:report -- <文件>`；退出码 0=通过 2=不通过，可进 CI/评审附件。
 
