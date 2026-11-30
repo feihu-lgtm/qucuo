@@ -63,26 +63,6 @@ export function judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, 
     quality: cEntry.quality || "白",
     desc: cEntry.hint || "",
   });
-  // 零价不收的判定（两轮 Review 实证收敛）：
-  //   a) 任何任务的任何阶段要件指向它（deliver/consumeItems/requiresItems/choices 同级，
-  //      须扫全任务表——银锁片在妹妹的消息采集、上山交付，跨任务依赖单查 hit.quest 会漏）；
-  //      卖掉=永久丢件softlock，反正要被任务吃掉/要件在手，零价不伤玩家。
-  //   b) 采集它的那段本身不会采齐自动推进（带 deliver/choices）——补撒持续，
-  //      卖一件刷一件是无限银闭环（拜帖实证）。
-  // 其余（纯 collect 自动推进段、采完留存、无后续要件——守宫砂这类）保值：
-  // 推进后不再补撒，卖一次没有下一件，不构成闭环。
-  const stageNeedsIt = (st) =>
-    st.deliver?.item === hit.item
-    || st.requiresItems?.includes(hit.item)
-    || st.onReach?.consumeItems?.includes(hit.item)
-    || st.choices?.some((choice) => choice.deliver?.item === hit.item || choice.requiresItems?.includes(hit.item));
-  const neededAnywhere = QUCUO_QUESTS.some((q) => (q.stages || []).some(stageNeedsIt));
-  const stageWontAutoAdvance = !!(hit.stage?.deliver || hit.stage?.choices?.length);
-  if (neededAnywhere || stageWontAutoAdvance) {
-    // 须后置赋值——makeItem/makeNamedItem 会按品质或 catalog 重写价，spec 传不进去。
-    gained.sellPrice = 0;
-    gained.price = 0;
-  }
   const done = allCollected(hit.stage, [...inv, gained]);
   const note = `\n[系统裁决：玩家已采得「${hit.item}」，系统已将其收入背包。请在 output 里自然叙述采集/挖取的过程与手感（贴合本地域），但**不要**在 delta.items_add 里再加这件物品（否则会重复），也不要写"没找到""采不到"。${done ? `此物一到手，《${hit.quest.title}》本阶段所需已齐。` : `本阶段还需其余材料，可点出还差什么。`}]`;
   return { item: hit.item, gained, note };
