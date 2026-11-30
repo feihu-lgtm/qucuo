@@ -1139,8 +1139,10 @@
       padding-bottom: 7px !important;
     }
 
+    /* 每行要放图标、名目、数值和两枚 36px 加减钮，四列在 667px 宽的横屏上
+       名目只剩十来像素、被减号盖住；两列才放得下。 */
     .character-create-stat-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 
     .starter-skill-card-list > button {

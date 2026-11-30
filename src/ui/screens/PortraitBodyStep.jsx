@@ -28,11 +28,12 @@ export default function PortraitBodyStep({
   bodyProfile,
   onSelectPortrait,
   onBodyChange,
+  includeIntimate,
+  onIncludeIntimateChange,
   onBack,
   onContinue,
 }) {
   const [mode, setMode] = useState("matched");
-  const [includeIntimate, setIncludeIntimate] = useState(true);
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);
   const [activePresetName, setActivePresetName] = useState(
@@ -53,7 +54,7 @@ export default function PortraitBodyStep({
   };
 
   // 只切开关：之后切立绘或套预设时才连带填私密层，不回头覆盖已改的公开层。
-  const toggleIncludeIntimate = () => setIncludeIntimate((v) => !v);
+  const toggleIncludeIntimate = () => onIncludeIntimateChange(!includeIntimate);
   const onKeyActivate = (fn) => (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); }
   };
