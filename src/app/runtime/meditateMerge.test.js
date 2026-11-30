@@ -16,7 +16,8 @@ describe("打坐经 addLog 总闸落日志", () => {
     }
     const log = gameStore.getState().log;
     expect(log).toHaveLength(3);
-    expect(log.at(-1).text).toBe("  气血 10→55（+15 +15 +15）");
+    expect(log.at(-1).text).toBe("  气血 10→55");
+    expect(log.at(-1).repeat.count).toBe(3);
     expect(log.every((l) => l.turn === time)).toBe(true);
   });
 });

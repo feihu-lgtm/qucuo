@@ -9,7 +9,7 @@ import {
 } from "../../../store/sessionUiStore.js";
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 import { NPC_ART } from "../../../domain/data/art/artManifest.js";
-import { RENDER_TEXT_BUDGET, capGroupsByText, createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText } from "./feedModel.js";
+import { RENDER_TEXT_BUDGET, capGroupsByText, createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText, repeatStack } from "./feedModel.js";
 import ArtImage from "../../components/ArtImage.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
 import { districtOfRoomLine, narratorArtUrl, placeArtUrl } from "../../art/art.js";
@@ -97,7 +97,13 @@ function renderLedgerText(text) {
 
 function LedgerRow({ entries }) {
   const items = entries.map((entry, i) => (
-    <span key={i} className="narrative-ledger-item">{renderLedgerText(ledgerText(entry))}</span>
+    <span key={i} className="narrative-ledger-item">
+      {renderLedgerText(ledgerText(entry))}
+      {/* 连着打坐：次数叠在行尾，以次数为 key 重挂，每叠一回弹一下 */}
+      {repeatStack(entry) > 0 && (
+        <span key={repeatStack(entry)} className="narrative-ledger-stack" data-testid="repeat-stack">+{repeatStack(entry)}</span>
+      )}
+    </span>
   ));
   return (
     <div className="narrative-ledger">

@@ -8,7 +8,7 @@ import { STAGES, STAGE_UP_COST } from "../../utils/mudHelpers.js";
 export const trainCost = (value) => 4 + Math.floor((value ?? 0) / 10);
 
 // 打坐不耗时辰：只回气血，不写 time——世界不动，人也不走。
-// 日志带 repeat 标记，连着打坐时由 mergeRepeatLogs 续写在同一行后面。
+// 日志带 repeat 标记，连着打坐时由 mergeRepeatLogs 并进同一行，行尾叠「+1」「+2」。
 export function meditate(state) {
   const char = state.char;
   const cap = effectiveMaxHp(char.hp[1], state.skills);
@@ -25,7 +25,7 @@ export function meditate(state) {
       note: { text: "打坐调息一回，气血本就充盈，未见增减。", source: "dumb" },
     };
   }
-  const repeat = { key: "meditate", from: char.hp[0], to: nextHp, gains: [nextHp - char.hp[0]] };
+  const repeat = { key: "meditate", from: char.hp[0], to: nextHp, count: 1 };
   return {
     changes: {
       char: updateField("char", set("char.hp", [nextHp, char.hp[1]]))(char),

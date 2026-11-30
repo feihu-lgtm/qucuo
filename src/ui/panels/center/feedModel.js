@@ -7,6 +7,8 @@
 import { getGameDay, getTimeStr } from "../../../utils/mudHelpers.js";
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 
+export { repeatStack } from "../../../domain/rules/log/repeatLogs.js";
+
 const LEDGER_TYPES = new Set([LOG_T.ITEM, LOG_T.STAT, LOG_T.AFFECTION, LOG_T.SKILL]);
 const SETTLE_BANNER_RE = /◈\s*.+?·\s*战斗结算/;
 

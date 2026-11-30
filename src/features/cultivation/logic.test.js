@@ -27,7 +27,7 @@ describe("cultivation logic", () => {
       logs: [
         { t: "cmd", text: "> 打坐运功" },
         { t: "desc", text: "  你盘膝调息，气血回转了些。" },
-        { t: "stat", text: "  气血 50→67（+17）", repeat: { key: "meditate", from: 50, to: 67, gains: [17] } },
+        { t: "stat", text: "  气血 50→67", repeat: { key: "meditate", from: 50, to: 67, count: 1 } },
       ],
       note: { text: "打坐调息一回，气血回转了些。", source: "dumb" },
     });
