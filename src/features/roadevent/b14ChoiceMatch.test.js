@@ -118,6 +118,9 @@ describe("Review 回归", () => {
     expect(matchRoadEventChoice(tollRoll, "我并非要交买路钱")).toBeNull();
     expect(matchRoadEventChoice(tollRoll, "此钱非我愿交")).toBeNull();
   });
+  it("「是非」是名词不是否定：绕路句照常匹配", () => {
+    expect(matchRoadEventChoice({ options: [{ key: "detour", label: "掉头绕路" }] }, "这地方是非多，我还是掉头绕路吧")).toBe("detour");
+  });
   it("无否定的包含匹配不受影响", () => {
     expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe("pay");
   });
