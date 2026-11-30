@@ -68,7 +68,9 @@ export function activeBuffsWithRemaining(flags, currentTurn) {
 // 读取侧统一经此滤镜：到期即消退（看不见=消退），落账侧在 materializeFacts 顺手清过期。
 export function activeConditions(conditions, currentTurn) {
   if (!Array.isArray(conditions)) return [];
-  return conditions.filter((c) => c && typeof c.name === "string" && currentTurn <= Number(c.untilTurn ?? 0));
+  return conditions
+    .filter((c) => c && typeof c.name === "string" && currentTurn <= Number(c.untilTurn ?? 0))
+    .map((c) => ({ ...c, remaining: Number(c.untilTurn ?? 0) - currentTurn }));
 }
 
 // ── ② 战前餐 buff（下一场战斗，一次性）──

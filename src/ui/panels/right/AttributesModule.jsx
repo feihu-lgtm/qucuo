@@ -53,7 +53,9 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
         {activeConditions.length > 0 && (
           <div className="attr-buff-list">
             {activeConditions.map((c, i) => (
-              <div key={`c${i}`}>状态·{c.name}</div>
+              <div key={`c${i}`} className={c.negative ? "is-condition-negative" : "is-condition-positive"}>
+                {c.negative ? "缠身" : "护持"}·{c.name}（余{c.remaining}）
+              </div>
             ))}
           </div>
         )}

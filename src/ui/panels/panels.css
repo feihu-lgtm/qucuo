@@ -2096,6 +2096,9 @@
   font-size: var(--fs-2xs);
   color: var(--good);
 }
+.attr-buff-list .is-condition-negative { color: #b8543e; }
+.attr-buff-list .is-condition-positive { color: #4e7a4e; }
+
 .attr-buff-list {
   display: flex;
   flex-direction: column;
