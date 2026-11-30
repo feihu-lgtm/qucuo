@@ -51,7 +51,13 @@ const NPC_FIELDS = [
 
 export function buildRoomNpcWithCombat(poolNpc, { existingNpc, luck = 5, trade } = {}) {
   if (existingNpc?.moveset && existingNpc?.carriedItems && existingNpc?.special && existingNpc?.combatStats) {
-    return { ...existingNpc };
+    // B13 水合：slim 缓存副本（引用+本地差异）缺池子档案键——companionCandidate/schedule/
+    // brief/personality 等被 diff 剥掉的键必须以池子打底补回，本地差异键全覆盖保持优先。
+    const base0 = toRoomNpc(poolNpc);
+    for (const key of NPC_FIELDS) {
+      if (poolNpc[key] !== undefined) base0[key] = poolNpc[key];
+    }
+    return { ...base0, ...existingNpc };
   }
   // B13 水合读取：slim 缓存副本（引用+本地差异，无档案/战斗字段）——
   // 池子重建打底后把 slim 里的差异键全覆盖回去，语义与原全量副本等价。
