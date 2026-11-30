@@ -161,6 +161,9 @@ describe("model prompt golden snapshots", () => {
         },
         世界: {
           ...extractionState.varTree.世界,
+          // B07 验收：快照里所有具名人物都必须带身份标注——才旦（人物）与鱼丽
+          // （诗经二字名，最常被当鱼的那个）都在已认识人物册里且被事实点名。
+          已认识人物: ["才旦", "鱼丽"],
           知识领域: {
             事实: {
               meeting: {
@@ -168,6 +171,12 @@ describe("model prompt golden snapshots", () => {
                 摘要: "少侠曾在鱼定村遇见才旦。",
                 标签: "相逢",
                 诞生回合: 12,
+              },
+              scuffle: {
+                id: "scuffle",
+                摘要: "鱼丽与少侠在雅江边动了手，不分胜负。",
+                标签: "切磋",
+                诞生回合: 20,
               },
             },
           },

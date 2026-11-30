@@ -17,6 +17,7 @@ import { narratorVars, setNarratorVars } from "../../domain/rules/prompt/mvu.js"
 import { buildWhisperStatePrompt, formatFactSummariesForPrompt } from "../../domain/rules/prompt/promptRefs.js";
 import { WHISPER_AFFECTION_RULES } from "../../domain/rules/state/fields.js";
 import { allFactSummaries } from "../../domain/rules/prompt/knowledge.js";
+import { figureIdentityLegend } from "../../domain/rules/prompt/calls/sideCalls.js";
 import { embeddingReady } from "../../engine/ports/embeddingService.js";
 import { gateScenario } from "../../domain/rules/prompt/worldbook.js";
 import { describeTallyForWhisper } from "../../domain/rules/memory/tally.js";
@@ -209,6 +210,13 @@ export function usePrivateTalk({
       ensureUnifiedCalls();
       const whisperAi = createWebAi();
       const whisperStream = Boolean(apiCfg.streamEnabled && apiCfg.apiType !== "gemini");
+      // B07：全知事实/召回/起居注都会点名 NPC——旁白转述时裸名同样会配错量词
+      // （「一条鱼丽」穿帮同源）。身份对照附在事实块尾巴，无人名零注入。
+      const whisperLegend = figureIdentityLegend(
+        `${factsBlock || ""}\n${recallBlock || ""}\n${tallyBlock || ""}`,
+        { varTree: gameStore.getState().varTree, companionState: gameStore.getState().companionState },
+      );
+      const factsWithLegend = whisperLegend ? `${factsBlock || ""}\n\n${whisperLegend}` : factsBlock;
       const whisperCtx = {
         narrator,
         content,
@@ -218,7 +226,7 @@ export function usePrivateTalk({
         seaVars,
         worldState,
         snowLeopardBlock: snowLeopardHint({ questProgress, flags, cmd: content }),
-        factsBlock,
+        factsBlock: factsWithLegend,
         recallBlock,
         tallyBlock,
         narratorLoreBlock,

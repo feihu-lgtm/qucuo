@@ -73,7 +73,7 @@ export function figureIdentityLegend(text, state) {
       : `${name}（人物${bits ? `，${bits}` : ""}）`);
   }
   if (!rows.length) return "";
-  return `信中提到的角色身份对照——人物是活生生的人（不是物件/鱼虫/牲口，用对人称），兽类是兽（按兽写）：${rows.join("、")}`;
+  return `提及的角色身份对照——人物是活生生的人（不是物件/鱼虫/牲口，用对人称、配人的量词），兽类是兽（按兽写）：${rows.join("、")}`;
 }
 
 export function registerSideCalls() {
