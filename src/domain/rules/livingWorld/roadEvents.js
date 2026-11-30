@@ -302,15 +302,35 @@ const describeFact = (f) => {
 export function buildRoadEventNote(roll) {
   const event = ROAD_EVENT_BY_ID[roll.eventId];
   const category = ROAD_EVENT_CATEGORIES[event.cat];
-  const opts = roll.options.map((o, i) => `${i + 1}. ${o.label}`).join("　");
   return [
     `\n[系统裁决：本次移动途中触发路遇「${category.name}·${event.name}」]`,
     ROAD_EVENT_RULES,
     category.prompt,
     `【本事件情节核】${event.seed}`,
     `【来人】${describeCast(roll.cast)}`,
-    `【这一段只写到抉择之前】写出照面与处境，停在主角要做决定的那一刻，不替主角选，不写结果。结尾列出可行之事：${opts}。`,
+    // B14 修：可行之事由系统在正文末尾固定印出（带检定属性与成功率），
+    // 说书人严禁自行列举——自列的编号与系统匹配口径必然错位（玩家实测穿帮）。
+    `【这一段只写到抉择之前】写出照面与处境，停在主角要做决定的那一刻，不替主角选，不写结果。严禁在正文里自行列举可行之事/选项/编号——选项由系统统一印出，你写了反而穿帮。`,
   ].join("\n");
+}
+
+// B14 修：可行之事系统印出行——正文末尾由系统固定印出（非说书人手写）。
+// 带检定属性与成功率（成数口径，与按钮条同一文案来源，两处绝不各写）。
+const CHENG_NUMERAL = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+export function rateToCheng(rate) {
+  if (!Number.isFinite(rate) || rate >= 100) return "必成";
+  const cheng = Math.max(1, Math.round(rate / 10));
+  return `${CHENG_NUMERAL[cheng] || cheng}成把握`;
+}
+
+export function formatRoadOptionLabel(option) {
+  if (!option?.check) return String(option?.label || "");
+  return `${option.label}（${option.check}检定·${rateToCheng(option.rate)}）`;
+}
+
+export function formatRoadOptionsLine(roll) {
+  const parts = (roll?.options || []).map((o, i) => `${i + 1}. ${formatRoadOptionLabel(o)}`);
+  return parts.length ? `  可行之事：${parts.join("　")}` : "";
 }
 
 export function buildResolutionNote(roll, outcome) {

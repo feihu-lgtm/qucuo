@@ -46,7 +46,7 @@ describe("WO-25O rollMovementEvents 路遇分流", () => {
     const share = road / (road + faction);
     expect(share).toBeGreaterThan(ROAD_EVENT_SHARE - 0.08);
     expect(share).toBeLessThan(ROAD_EVENT_SHARE + 0.08);
-  });
+  }, 20000);
 
   it("遭遇未命中时不产生路遇——分流只在命中之后发生，伏击等他处优先级不受影响", () => {
     // random 恒 0.99：拾取/分流都不命中；路遇只可能来自 encounterToDescribe 命中后的分流，

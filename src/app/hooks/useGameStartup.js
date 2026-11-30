@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useInitialRestore } from "./useAutosave.js";
 import { buildInitialGameState } from "../../engine/newGame.js";
+import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { initGameStore, getGameEpoch } from "../../store/gameStore.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
 import { OVERLAY, initializeUiOverlays, toggleOverlay } from "../../store/uiStore.js";
@@ -28,6 +29,8 @@ export function useGameStartup({ initialLoadSlotId, initialOpenSettings }) {
 
   useState(() => {
     initGameStore(buildInitialGameState(restored));
+    // B14 修：路遇挂起随档还原（启动路径与 applySnapshot 同口径）
+    setRoadEventPending(restored?.roadEventPending || null);
     return true;
   });
   // 启动恢复后的谱系 reconcile：刷新/槽位恢复不经 applySnapshot，但 IndexedDB

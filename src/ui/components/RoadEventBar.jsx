@@ -19,7 +19,7 @@ export default function RoadEventBar({ onChoose }) {
           type="button"
           onClick={() => onChoose?.(option.label)}
         >
-          {option.label}
+          {option.displayLabel || option.label}
         </Button>
       ))}
     </div>

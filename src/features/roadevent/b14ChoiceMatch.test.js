@@ -1,0 +1,97 @@
+// B14 验收：matchRoadEventChoice 编号写法有限域穷举证明 + 挂起生命周期口径
+import { describe, it, expect } from "vitest";
+import { matchRoadEventChoice } from "./settle.js";
+import { formatRoadOptionsLine, rateToCheng, formatRoadOptionLabel } from "../../domain/rules/livingWorld/roadEvents.js";
+
+const roll = {
+  eventId: "P10",
+  options: [
+    { key: "main", label: "下场一试", check: "智谋", rate: 70 },
+    { key: "alt", label: "帮忙抬货", check: null, rate: 100 },
+    { key: "leave", label: "离开", check: null, rate: 100 },
+  ],
+};
+
+// I10 有限域穷举证明：全部编号写法 × 全部三个选项位——枚举即证明。
+// 每个写法对期望命中的选项 key，错一个即为反例。
+describe("B14 matchRoadEventChoice 编号写法穷举", () => {
+  const CASES = [];
+  const DIGITS = [
+    ["1", "2", "3"],       // 阿拉伯
+    ["１", "２", "３"],    // 全角
+    ["一", "二", "三"],    // 中文
+  ];
+  const keys = ["main", "alt", "leave"];
+  // 整句直写
+  for (const digitSet of DIGITS) {
+    digitSet.forEach((d, i) => CASES.push([d, keys[i]]));
+  }
+  // 前缀缀式：选X/第X个/选第X
+  for (const [d, i] of [["1", 0], ["2", 1], ["3", 2], ["一", 0], ["二", 1], ["三", 2], ["１", 0], ["２", 1], ["３", 2]]) {
+    CASES.push([`选${d}`, keys[i]]);
+    CASES.push([`第${d}个`, keys[i]]);
+    CASES.push([`选第${d}`, keys[i]]);
+  }
+  // 后缀缀式：1. / 1、/ 1。
+  for (const [d, i] of [["1", 0], ["2", 1], ["3", 2]]) {
+    for (const suffix of [".", "、", "。", "个"]) CASES.push([`${d}${suffix}`, keys[i]]);
+  }
+  it(`穷举 ${CASES.length} 组编号写法全部命中正确选项`, () => {
+    const failures = [];
+    for (const [input, expectKey] of CASES) {
+      const got = matchRoadEventChoice(roll, input);
+      if (got !== expectKey) failures.push(`${input}→${got}(望${expectKey})`);
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it("选项原文命中：精确/双向包含", () => {
+    expect(matchRoadEventChoice(roll, "下场一试")).toBe("main");
+    expect(matchRoadEventChoice(roll, "我要下场一试")).toBe("main");
+    expect(matchRoadEventChoice(roll, "离开")).toBe("leave");
+  });
+
+  it("不吞无关输入：长句里的孤立数字与无关话不命中", () => {
+    expect(matchRoadEventChoice(roll, "走1号栈道去北门")).toBe(null);
+    expect(matchRoadEventChoice(roll, "看看算命先生")).toBe(null);
+    expect(matchRoadEventChoice(roll, "北")).toBe(null);
+    expect(matchRoadEventChoice(roll, "")).toBe(null);
+  });
+});
+
+describe("B14 系统印出行与按钮文案", () => {
+  it("印出行带检定属性与成数", () => {
+    const line = formatRoadOptionsLine(roll);
+    expect(line).toContain("1. 下场一试（智谋检定·七成把握）");
+    expect(line).toContain("2. 帮忙抬货");
+    expect(line).toContain("可行之事：");
+  });
+  it("成数换算：必成/几成", () => {
+    expect(rateToCheng(100)).toBe("必成");
+    expect(rateToCheng(70)).toBe("七成把握");
+    expect(rateToCheng(35)).toBe("四成把握");
+  });
+  it("无检定选项不带检定字样", () => {
+    expect(formatRoadOptionLabel({ label: "离开", check: null, rate: 100 })).toBe("离开");
+  });
+});
+
+// I10 生命周期：挂起只在离开据点/换账时作废（pendingExpiry 纯函数证明）
+import { pendingExpiry } from "./pending.js";
+
+describe("B14 挂起生命周期（I10）", () => {
+  const pending = { roll: { eventId: "P10" }, district: "天都镇", epoch: 5 };
+  it("同据点任何输入存续——看人/搭话不吞挂起", () => {
+    expect(pendingExpiry(pending, { currentDistrict: "天都镇", fresh: true })).toBe(null);
+  });
+  it("离开本据点作废且须补白描（expire-district）", () => {
+    expect(pendingExpiry(pending, { currentDistrict: "雅江", fresh: true })).toBe("expire-district");
+  });
+  it("epoch 换账静默作废", () => {
+    expect(pendingExpiry(pending, { currentDistrict: "天都镇", fresh: false })).toBe("expire-epoch");
+  });
+  it("老挂起无 district 字段（存档兼容）不因移动误废", () => {
+    const legacy = { roll: { eventId: "P10" }, epoch: 5 };
+    expect(pendingExpiry(legacy, { currentDistrict: "雅江", fresh: true })).toBe(null);
+  });
+});
