@@ -9,11 +9,12 @@
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
 
 // 池子溯源索引：id 与 name 双通道（缓存副本有的只带其一）
 const SOURCE_BY_ID = new Map();
 const SOURCE_BY_NAME = new Map();
-for (const list of [NPC_POOL, ...Object.values(RESIDENT_NPCS || {}), ADVENTURER_POOL_IP]) {
+for (const list of [NPC_POOL, ...Object.values(RESIDENT_NPCS || {}), ADVENTURER_POOL_IP, ADVENTURER_POOL]) {
   for (const npc of Array.isArray(list) ? list : []) {
     if (!npc) continue;
     if (npc.id && !SOURCE_BY_ID.has(npc.id)) SOURCE_BY_ID.set(npc.id, npc);
