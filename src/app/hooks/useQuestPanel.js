@@ -8,6 +8,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
 import { isQuestChoiceOpen } from "../../domain/rules/quests/questEngine.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, { questId, flag }, result) {
   return applyResult(null, () => {
@@ -54,6 +55,14 @@ async function resolveQuestChoice({
     }
   }
   captureUndo();
+  // 复命闸在所有分支（combat/persuade/script/auto）之前——带 collect/deliver 的
+  // choices 段，物没到手或人不在跟前，任何分支按钮都不该生效。
+  const earlyState = gameStore.getState();
+  const earlyBlocker = questAdvanceBlocker(earlyState, quest, stage, choice.flag);
+  if (earlyBlocker) {
+    addLog([{ t: "sys", text: earlyBlocker.text }]);
+    return;
+  }
   // 战斗分支在剧本模式下也真打，不交给叙事代判输赢。
   if (!quest.localOnly && apiCfg.questTriggerMode === "script" && !(choice.resolve === "combat" && choice.combatNpc)) {
     act(`（关于「${quest.title}」）我选择：${choice.label}`);
@@ -75,7 +84,11 @@ async function resolveQuestChoice({
     return;
   }
 
-  forceAdvanceQuest(quest, choice.flag);
+  const choiceAdvanced = forceAdvanceQuest(quest, choice.flag);
+  if (!choiceAdvanced) {
+    addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+    return;
+  }
   addLog([
     { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choice.label}` },
     { t: "sys", text: `  〔详情可查任务面板〕` },
@@ -87,10 +100,15 @@ export function useQuestPanel({
   act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,
   setActivePersuasion, captureUndo, setPersuasionProgress, setChar,
 }) {
-  const forceAdvanceQuest = useCallback((quest, targetFlag) => applyResult(featureCtx(), () => {
+  // 返回布尔：feature 真出了 changes 才落写入口并算「推进」——闸不过/空 changes
+  // 时不写状态、调用方也不得写推进日志/act（审查实证：此前无条件写）。
+  const forceAdvanceQuest = useCallback((quest, targetFlag) => {
+    const result = forceAdvanceQuestFeature(gameStore.getState(), quest, targetFlag);
+    if (!Object.keys(result.changes || {}).length) return false;
     captureUndo();
-    applyResult(featureCtx(), forceAdvanceQuestFeature(gameStore.getState(), quest, targetFlag));
-  }, { feature: "quest.advance" }), [captureUndo]);
+    applyResult(featureCtx(), result, { feature: "quest.advance" });
+    return true;
+  }, [captureUndo]);
 
   const triggerQuestFromPanel = useCallback((entry) => applyResult(featureCtx(), async () => {
     const { quest, stage, isNewlyGiven } = entry;
@@ -128,26 +146,19 @@ export function useQuestPanel({
       act(line);
       return;
     }
-    // deliver/collect 阶段不能靠点 ❢ 空推进：收件人不在场时只提示去送，
-    // 不落 flag（forceAdvanceQuest 里还有一道同样的闸）。
-    if (delivery) {
-      // room.npcs 是据点级花名册——收件人要在当前内层房间才算"在场"。
-      if (!visibleHere(delivery.to)) {
-        addLog([{
-          t: "sys",
-          text: `  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——得到他跟前再送。`,
-        }]);
-        return;
-      }
-    }
-    const collectReqs = stage.collect ? (Array.isArray(stage.collect) ? stage.collect : [stage.collect]) : [];
-    const missing = collectReqs.find((c) => c?.item && !hasItem(c.item));
-    if (missing) {
-      addLog([{ t: "sys", text: `  「${quest.title}」还差「${missing.item}」没到手${missing.at ? `——去${missing.at}取` : ""}。` }]);
+    // deliver/collect 闸与分支路共用一道（questAdvanceBlocker）——闸不过只提示，
+    // 不落旗不写推进日志；forceAdvanceQuest 里还有一道同样的闸兜底。
+    const targetFlag = Array.isArray(stage.completionFlag) ? stage.completionFlag[0] : stage.completionFlag;
+    const blocker = questAdvanceBlocker(stateNow, quest, stage, targetFlag);
+    if (blocker) {
+      addLog([{ t: "sys", text: blocker.text }]);
       return;
     }
-    const targetFlag = Array.isArray(stage.completionFlag) ? stage.completionFlag[0] : stage.completionFlag;
-    forceAdvanceQuest(quest, targetFlag);
+    const advanced = forceAdvanceQuest(quest, targetFlag);
+    if (!advanced) {
+      addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+      return;
+    }
     addLog([
       { t: "quest", text: `  ❖ ${entry.isNewlyGiven ? "任务开启" : "任务推进"} 「${quest.title}」` },
       { t: "sys", text: `  〔详情可查任务面板〕` },

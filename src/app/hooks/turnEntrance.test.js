@@ -46,6 +46,9 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       const handler = declaration.callee?.name === "useCallback" ? declaration.arguments[0] : declaration;
       const entries = calls(handler.body);
       if (key === "applyPigeonResult") expect(entries[0], key).toBe("applyResult");
+      // forceAdvanceQuest 先算 feature 结果验空 changes（未推进不落写入口），
+      // 推进才 captureUndo+applyResult——undo 快照是写前必备，结构白名单放行。
+      else if (key === "forceAdvanceQuest") expect(entries, key).toEqual(["captureUndo", "applyResult"]);
       else if (key === "handlePostSend") expect(entries, key).toEqual(["setActiveBuilding", "sendPigeonLetter"]);
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";
