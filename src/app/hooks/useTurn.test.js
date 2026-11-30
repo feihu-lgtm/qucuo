@@ -75,7 +75,7 @@ it("keeps the key inspection's estate announcement open until its narration comm
     const [outcome] = await Promise.allSettled([narration]);
     expect(playTurn.mock.calls[0][0].effectiveSpecialNow).toBe(effectiveSpecialNow);
     expect.soft(pending).toMatchObject({ phase: PHASE.AI_WAIT, background: false, model: "estate-model" });
-    expect(outcome).toEqual({ status: "fulfilled", value: undefined });
+    expect(outcome).toEqual({ status: "fulfilled", value: { ok: true, stale: false } }); // act 契约：返回成败回执，任务面板据此叙事落地后才推进发奖
     const completed = turnMonitor.getSnapshot().current;
     expect(completed.phases).toEqual([PHASE.MACHINE, PHASE.AI_WAIT, PHASE.COMMIT, PHASE.DONE]);
     expect(completed.nodes).toContainEqual(expect.objectContaining({

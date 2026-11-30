@@ -306,6 +306,9 @@ export function useTurn({
     if (isTalk) changePendingTalks(-1); else setLoading(false);
     if (waitTimerRef.current) { clearInterval(waitTimerRef.current); waitTimerRef.current = null; }
     setWaitSecs(0);
+    // 成败回执：任务面板凭它决定叙事落地后才推进发奖——天机暂阻时
+    // ok=false（状态已整体回滚），任务旗/奖励不得先行（剧情文字永久丢失的实证）。
+    return { ok: !!result?.ok, stale: !!result?.stale };
     } catch (error) {
       if (_trace.totalMs == null && !isStale()) turnMonitor.transition(_trace, PHASE.ERROR, String(error));
       throw error;

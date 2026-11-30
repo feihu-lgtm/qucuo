@@ -84,6 +84,11 @@ async function resolveQuestChoice({
     return;
   }
 
+  const choiceActResult = await act(`❢ ${quest.title}：${choice.label}`, [], { forcedEvent: `${stage.description}（玩家的选择：${choice.label}）`, forcedEventNpc: quest.giver, keepUndo: true });
+  if (!choiceActResult?.ok) {
+    addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
+    return;
+  }
   const choiceAdvanced = forceAdvanceQuest(quest, choice.flag);
   if (!choiceAdvanced) {
     addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
@@ -93,24 +98,10 @@ async function resolveQuestChoice({
     { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choice.label}` },
     { t: "sys", text: `  〔详情可查任务面板〕` },
   ]);
-  await act(`❢ ${quest.title}：${choice.label}`, [], { forcedEvent: `${stage.description}（玩家的选择：${choice.label}）`, forcedEventNpc: quest.giver, keepUndo: true });
 }
 
-export function useQuestPanel({
-  act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,
-  setActivePersuasion, captureUndo, setPersuasionProgress, setChar,
-}) {
-  // 返回布尔：feature 真出了 changes 才落写入口并算「推进」——闸不过/空 changes
-  // 时不写状态、调用方也不得写推进日志/act（审查实证：此前无条件写）。
-  const forceAdvanceQuest = useCallback((quest, targetFlag) => {
-    const result = forceAdvanceQuestFeature(gameStore.getState(), quest, targetFlag);
-    if (!Object.keys(result.changes || {}).length) return false;
-    captureUndo();
-    applyResult(featureCtx(), result, { feature: "quest.advance" });
-    return true;
-  }, [captureUndo]);
-
-  const triggerQuestFromPanel = useCallback((entry) => applyResult(featureCtx(), async () => {
+// triggerQuestFromPanel 的主体（模块级，可直测）：叙事未落地不推进不发奖。
+export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, forceAdvanceQuest }, entry) {
     const { quest, stage, isNewlyGiven } = entry;
     if (quest.localOnly) {
       captureUndo();
@@ -154,16 +145,9 @@ export function useQuestPanel({
       addLog([{ t: "sys", text: blocker.text }]);
       return;
     }
-    const advanced = forceAdvanceQuest(quest, targetFlag);
-    if (!advanced) {
-      addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
-      return;
-    }
-    addLog([
-      { t: "quest", text: `  ❖ ${entry.isNewlyGiven ? "任务开启" : "任务推进"} 「${quest.title}」` },
-      { t: "sys", text: `  〔详情可查任务面板〕` },
-    ]);
-    await act(
+    // 叙事先行：AI 写成了才推进发奖——此前先置旗发奖再请 AI 写，天机暂阻时
+    // 任务已推进、剧情文字永久丢失、「本轮未计入」与事实不符（用户实证 4 点 2 丢）。
+    const actResult = await act(
       atRecipient ? `❢ ${quest.title}：把「${delivery.item}」交给${delivery.to}` : `❢ ${quest.title}`,
       [],
       {
@@ -179,7 +163,36 @@ export function useQuestPanel({
         deliveredItems: delivery ? [delivery.item] : undefined,
       },
     );
-  }, { feature: "quest.trigger" }), [act, apiCfg, forceAdvanceQuest, addLog, captureUndo]);
+    if (!actResult?.ok) {
+      addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。` }]);
+      return;
+    }
+    const advanced = forceAdvanceQuest(quest, targetFlag);
+    if (!advanced) {
+      addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+      return;
+    }
+    addLog([
+      { t: "quest", text: `  ❖ ${entry.isNewlyGiven ? "任务开启" : "任务推进"} 「${quest.title}」` },
+      { t: "sys", text: `  〔详情可查任务面板〕` },
+    ]);
+}
+
+export function useQuestPanel({
+  act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,
+  setActivePersuasion, captureUndo, setPersuasionProgress, setChar,
+}) {
+  // 返回布尔：feature 真出了 changes 才落写入口并算「推进」——闸不过/空 changes
+  // 时不写状态、调用方也不得写推进日志/act（审查实证：此前无条件写）。
+  const forceAdvanceQuest = useCallback((quest, targetFlag) => {
+    const result = forceAdvanceQuestFeature(gameStore.getState(), quest, targetFlag);
+    if (!Object.keys(result.changes || {}).length) return false;
+    captureUndo();
+    applyResult(featureCtx(), result, { feature: "quest.advance" });
+    return true;
+  }, [captureUndo]);
+
+  const triggerQuestFromPanel = useCallback((entry) => applyResult(featureCtx(), () => execQuestTrigger({ act, apiCfg, addLog, captureUndo, forceAdvanceQuest }, entry), { feature: "quest.trigger" }), [act, apiCfg, forceAdvanceQuest, addLog, captureUndo]);
 
   const triggerQuestChoice = useCallback((entry, choice) => runQuestChoice({
     act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,
