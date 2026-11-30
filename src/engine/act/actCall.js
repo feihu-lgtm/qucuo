@@ -21,6 +21,7 @@ import { withAI } from "../ports/withAI.js";
 import { ensureUnifiedCalls, setMainTurnAssembler } from "../../domain/rules/prompt/calls/unifiedCalls.js";
 import { getPromptOverrides } from "../../domain/rules/prompt/registry.js";
 import { buildAngryNote } from "../prompt/assemblePrompt.js";
+import { figureIdentityLegend } from "../../domain/rules/prompt/calls/sideCalls.js";
 import { getApiModel } from "../../content/apiModel.js";
 import { streamWithFirstTokenFallback, newBackfillKey } from "../ports/backfill.js";
 import { timeoutFallbackLine } from "../../domain/rules/clapboard/timeoutFallback.js";
@@ -229,9 +230,22 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const prepPart = prepMaterialBlock ? `\n\n${prepMaterialBlock}` : "";
   // WO-16F-F3：判官激活的 appease settle 也必须接定案单——否则判官落了账、
   // 正文却自由判成相反结果（本单要消灭的穿帮）。普通非判官 settle 仍不收尾章税。
+  // B07 具名人物身份对照：往事召回/远景/重逢/信息域/契约宿敌/局势/备料这些块都会点名
+  // NPC——裸名进正文，模型会把「鱼丽」当一条鱼（量词穿帮实证）。提到的具名人物逐一
+  // 标注身份（人物/兽类、性别、称号），无人名零注入不污染形状。
+  // 扫描范围必须与该分支实际注入的文本一致——settle 回合不注远景/召回/信息域等块，
+  // 拿它们扫出来的对照全是不在提示词里的人，纯噪音（Review 实证）。
+  const legendScan = d.isSettle
+    ? [d.snowLeopardContext || "", d.settleNpc ? reunionPart : "", ledgerSuffix, angrySettleNote].join("\n")
+    : [distantBlock, recallPart, reunionPart, infoDomainPart, pactNemesisPart, livingPart, prepPart].join("\n");
+  const legendBlock = figureIdentityLegend(
+    legendScan,
+    { varTree: d.varTree, companionState: d.companionState },
+  );
+  const legendPart = legendBlock ? `\n\n${legendBlock}` : "";
   const inChatContent = d.isSettle
-    ? rulesPrefix + dynPrefix + (d.snowLeopardContext || "") + (d.settleNpc ? reunionPart : "") + ledgerSuffix + angrySettleNote + (d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock : "") + "\n\n" + steerSuffix
-    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + prepPart + sealRulePart + "\n\n" + steerSuffix;
+    ? rulesPrefix + dynPrefix + (d.snowLeopardContext || "") + (d.settleNpc ? reunionPart : "") + ledgerSuffix + angrySettleNote + legendPart + (d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock : "") + "\n\n" + steerSuffix
+    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + prepPart + legendPart + sealRulePart + "\n\n" + steerSuffix;
   const latestUserContent = cmdSuffix + (extraNudge || "");
 
   // 10 号位 Chat History / 11 号位 In-Chat Injection / 12 号位 User's Latest Message。

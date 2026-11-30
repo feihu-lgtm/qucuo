@@ -57,7 +57,7 @@ export function createTurnContext({ plan, env }) {
   const preActVarTree = getGameState?.()?.varTree ?? {};
 
   const callDeps = (memory = {}, prepared = {}) => ({
-    varTree: memory.varTree ?? getGameState?.()?.varTree, gm, isSettle, isTalk, intent, apiCfg, narrator, room, time,
+    varTree: memory.varTree ?? getGameState?.()?.varTree, gm, isSettle, isTalk, intent, apiCfg, narrator, room, time, companionState,
     // WO-24D 备料只读注入：单点进 callDeps，runTurn 判官喂料与 actCall 主叙事块同源；
     // 引擎层不许 import store，只能从 io.getGameState 读——缓存绝不进 varTree 事实账。
     prepSeeds: getGameState?.()?.prepSeeds, innerRoomName,
