@@ -12,9 +12,11 @@ const state = (stageIndex, status = "active") => ({
 });
 
 describe("送礼不吞任务道具", () => {
-  it("峨1 交还阶段把田契残页送给了因师太：正是 deliver 收件人，算交付不吞", () => {
+  it("峨1 交还段带 choices（处置眼线）：送礼不直通交付，归面板分支亲选（#730）", () => {
     const result = giftNpc(state(2), { name: "了因师太" }, deed, 0);
-    expect(result.deliveredQuest?.id).toBe("emei_1_xichengshiyao");
+    expect(result.deliveredQuest).toBeFalsy();
+    expect(result.changes).toBeUndefined();
+    expect(result.logs[0].text).toMatch(/西城施药.*任务面板/);
   });
 
   it("峨1 田契残页送给不相干的人：不扣物品，提示去任务面板", () => {
