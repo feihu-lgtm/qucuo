@@ -93,6 +93,77 @@ describe("券账持久化（存档窗口丢奖修复）", () => {
     expect(tree2.roadPendingWarrants).toBeUndefined();
   });
 
+  it("正常演绎完成后再走读档补结：不重发（恰好一次·顺向）", async () => {
+    const { startRoadResolution, settlePendingWarrantsAfterLoad } = await import("../../app/hooks/roadResolutionBackfill.js");
+    const idSeed = `${found.roll.eventId}_${found.roll.turn}`;
+    const tree = applyVarTree(found.state, found.settled.changes);
+    const state = { ...found.state, varTree: tree };
+    const applied = [];
+    // 演绎正常完成（无 AI 保底路径）——授予+清账一把进
+    startRoadResolution(
+      { roll: found.roll, outcome: {}, heldWarrants: found.settled.heldWarrants },
+      { getState: () => state, canAsk: () => false, apply: (r) => applied.push(r) },
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    const settleApply = applied.find((a) => a.changes && Object.keys(a.changes).length);
+    const tree2 = typeof settleApply.changes.varTree === "function" ? settleApply.changes.varTree(state.varTree) : state.varTree;
+    expect(tree2.roadPendingWarrants?.[idSeed]).toBeUndefined();
+    // 演绎完成后才读档（快照带着清账后的 varTree）——补结无 pending 不重发
+    const again = [];
+    const no = settlePendingWarrantsAfterLoad({
+      getState: () => ({ ...state, varTree: tree2 }),
+      apply: (r) => again.push(r),
+    });
+    expect(no).toBe(false);
+    expect(again).toHaveLength(0);
+  });
+
+  it("存档→继续玩到演绎完成→读回旧档：旧档补一份、不多不少（恰好一次·逆向）", async () => {
+    const { startRoadResolution, settlePendingWarrantsAfterLoad } = await import("../../app/hooks/roadResolutionBackfill.js");
+    const idSeed = `${found.roll.eventId}_${found.roll.turn}`;
+    // 旧档快照：演绎未完时的 varTree（带着 pending 券账）
+    const oldTree = JSON.parse(JSON.stringify(applyVarTree(found.state, found.settled.changes)));
+    // 新时间线：演绎正常完成（演示用，与旧档无关）
+    const applied = [];
+    startRoadResolution(
+      { roll: found.roll, outcome: {}, heldWarrants: found.settled.heldWarrants },
+      { getState: () => ({ ...found.state, varTree: oldTree }), canAsk: () => false, apply: (r) => applied.push(r) },
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    // 读回旧档：补结恰好授予一份
+    const postLoad = [];
+    settlePendingWarrantsAfterLoad({
+      getState: () => ({ ...found.state, varTree: oldTree }),
+      apply: (r) => postLoad.push(r),
+    });
+    expect(postLoad).toHaveLength(1);
+    const inv1 = typeof postLoad[0].changes.inv === "function" ? postLoad[0].changes.inv(found.state.inv) : (postLoad[0].changes.inv || []);
+    const skills1 = typeof postLoad[0].changes.skills === "function" ? postLoad[0].changes.skills(found.state.skills) : (postLoad[0].changes.skills || []);
+    const kungfu1 = typeof postLoad[0].changes.kungfu === "function" ? postLoad[0].changes.kungfu(found.state.kungfu) : (postLoad[0].changes.kungfu || []);
+    expect(inv1.length + skills1.length + kungfu1.length).toBe(found.settled.heldWarrants.length);
+    // 补完再读不再发
+    const treeAfter = typeof postLoad[0].changes.varTree === "function" ? postLoad[0].changes.varTree(oldTree) : oldTree;
+    expect(treeAfter.roadPendingWarrants?.[idSeed]).toBeUndefined();
+  });
+
+  it("补结 apply 抛错：券账不清（下次读档还能补）", async () => {
+    const { settlePendingWarrantsAfterLoad } = await import("../../app/hooks/roadResolutionBackfill.js");
+    const tree = applyVarTree(found.state, found.settled.changes);
+    const idSeed = `${found.roll.eventId}_${found.roll.turn}`;
+    const loadedState = { ...found.state, varTree: JSON.parse(JSON.stringify(tree)) };
+    // apply 爆炸——清账与授予同一把 changes，apply 不进账则券账原样还在
+    expect(() => settlePendingWarrantsAfterLoad({
+      getState: () => loadedState,
+      apply: () => { throw new Error("store exploded"); },
+    })).toThrow();
+    // 爆炸后修好通道再补：照授照清（无半账状态）
+    const retry = [];
+    const yes = settlePendingWarrantsAfterLoad({ getState: () => loadedState, apply: (r) => retry.push(r) });
+    expect(yes).toBe(true);
+    const tree2 = typeof retry[0].changes.varTree === "function" ? retry[0].changes.varTree(loadedState.varTree) : loadedState.varTree;
+    expect(tree2.roadPendingWarrants?.[idSeed]).toBeUndefined();
+  });
+
   it("正常演绎路径清账：settleWarrants 的落账 changes 同时清掉同 idSeed 记录", async () => {
     const { startRoadResolution } = await import("../../app/hooks/roadResolutionBackfill.js");
     const idSeed = `${found.roll.eventId}_${found.roll.turn}`;
