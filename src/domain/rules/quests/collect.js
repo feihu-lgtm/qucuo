@@ -141,6 +141,12 @@ export function alreadySatisfiedCollectStages(ctx) {
     if (!prog || prog.status !== "active") continue;
     const stage = getCurrentStage(quest, prog);
     if (!stage || !stage.collect) continue;
+    // 复命铁律（用户原话「回来复命才是推进」）：stage 带 deliver 时采齐只是
+    // 「东西到手」，必须到收件人跟前交付才推进——采齐当场自动推进会把复命吞掉；
+    // 带 choices 时同理——自动按 firstFlag 推进等于替玩家吞掉分支（s5 捡到拜帖
+    // 直接走「揭穿」的实证）。这两类阶段的推进归面板/复命通道，此规则跳过。
+    // 纯 collect 老任务（雪莲、燕羊胎）维持原行为：早已在身即自动推进。
+    if (stage.deliver || stage.choices?.length) continue;
     if (allCollected(stage, inv)) {
       out.push({ quest, stage, flag: firstFlag(stage) });
     }
