@@ -26,6 +26,8 @@ export function carryEntryOf(item, npcName, now = 0) {
     slot: GEAR.has(category) ? "equipment" : "bag",
     equipped: false,
     dropped: undefined,
+    // 每日摊货记号不带过去：否则把摊上买的东西送回摊主，次日刷货会把这件礼当过期货清掉。
+    dailyShop: undefined,
     id: base.id || `gift_${npcName}_${base.name}_${now}`,
   };
 }
@@ -33,10 +35,17 @@ export function carryEntryOf(item, npcName, now = 0) {
 const sameNpc = (npc, name) => npc?.name === name;
 const appendTo = (npc, entry) => ({ ...npc, carriedItems: [...(npc.carriedItems || []), entry] });
 
+function stationedCompanionKey(companionState, npcName) {
+  if (!companionState) return null;
+  const asFollowing = Object.fromEntries(Object.entries(companionState).map(([k, c]) => [k, c && typeof c === "object" && c.stationed ? { ...c, stationed: false } : c]));
+  return followingCompanionKey(asFollowing, npcName);
+}
+
 // 在 state 里找此人现在落在哪个池子。只读，不写。
 export function locateRecipient(state, npcName) {
   if ((state.room?.npcs || []).some((n) => sameNpc(n, npcName))) return { kind: "room" };
-  const ckey = followingCompanionKey(state.companionState, npcName);
+  // 留守的同伴也算：他们不在 room.npcs，也不被「跟随中」口径收录，漏了礼就凭空消失。
+  const ckey = followingCompanionKey(state.companionState, npcName) || stationedCompanionKey(state.companionState, npcName);
   if (ckey) return { kind: "companion", key: ckey };
   for (const [district, cached] of Object.entries(state.roomCache || {})) {
     if (district === state.room?.name) continue;

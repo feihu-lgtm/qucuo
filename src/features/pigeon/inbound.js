@@ -7,6 +7,7 @@ import { registerFact } from "../../domain/rules/prompt/knowledge.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { pigeonDelayShichen } from "./logic.js";
 import { filterCatalog } from "../../domain/data/items/catalogOps.js";
+import { makeNamedItem } from "../../domain/data/items/catalog.js";
 import { carryEntryOf } from "../../domain/rules/npc/itemDelivery.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { ADVENTURER_BY_NAME } from "../../domain/data/dungeon/adventurers.js";
@@ -184,7 +185,9 @@ export function rollInboundGift(state, npcName, rng = Math.random) {
   const pool = filterCatalog({ quality }).filter((e) => !e.tags?.includes("任务"));
   if (!pool.length) return null;
   const pick = pool[Math.floor(rng() * pool.length)];
-  return carryEntryOf({ ...pick, id: `letter_gift_${npcName}_${state.time || 0}` }, npcName, state.time || 0);
+  // 物件志条目只是定义：兵器护甲的攻防要 makeNamedItem 实例化才有，直接塞进背包装上是 0 攻 0 防。
+  const real = makeNamedItem(pick.name) || pick;
+  return carryEntryOf({ ...real, id: `letter_gift_${npcName}_${state.time || 0}` }, npcName, state.time || 0);
 }
 
 // 落地成信：鸽子落下+信纸卡+入来信箱（未读）+回信鸽 +1 + 事实登记。

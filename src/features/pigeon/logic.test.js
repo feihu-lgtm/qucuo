@@ -306,3 +306,49 @@ describe("Review 修：兽类不通书信系统级拒信", () => {
     expect(r.changes).toBeUndefined();
   });
 });
+
+describe("任务证物不能随信寄走", () => {
+  const prop = { id: "q1", name: "三转青霜散", category: "misc", quality: "蓝" };
+  const plain = { id: "p1", name: "青稞饼", category: "food", quality: "白" };
+  const base = (questProgress) => ({
+    time: 10, inv: [prop, plain], char: { pigeons: 3, money: 999 }, flags: ["quest_tangs3_fetch"],
+    varTree: { 角色: { 柳青鸢: { 好感度: 50 } }, 世界: {} }, room: { name: "天都镇", npcs: [] }, questProgress,
+  });
+  const active = { tangmen_s3_qingchengjiuzhen: { status: "active", currentStageIndex: 1 } };
+
+  it.each(["pigeon", "postgift"])("%s：进行中任务要交的药附不出去——不扣包、不耗鸽、不记在途", (channel) => {
+    const result = sendPigeonLetter(base(active), "柳青鸢", "见字如面", { channel, gift: prop });
+    expect(result.changes).toBeUndefined();
+    expect(result.logs[0].text).toContain("不能随信寄走");
+  });
+
+  it("按名字附礼同样拦下", () => {
+    const result = sendPigeonLetter(base(active), "柳青鸢", "见字如面", { channel: "postgift", gift: "三转青霜散" });
+    expect(result.changes).toBeUndefined();
+  });
+
+  it("同一包袱里的寻常物照寄；任务不在进行时这副药也能寄", () => {
+    expect(sendPigeonLetter(base(active), "柳青鸢", "见字如面", { channel: "postgift", gift: plain }).changes.inv).toBeTypeOf("function");
+    expect(sendPigeonLetter(base({}), "柳青鸢", "见字如面", { channel: "postgift", gift: prop }).changes.inv).toBeTypeOf("function");
+  });
+});
+
+describe("来信捎礼是能用的真东西", () => {
+  it("掷到兵器护甲时是实例化后的物件：与 makeNamedItem 同攻防，不是物件志空壳", async () => {
+    const { rollInboundGift } = await import("./inbound.js");
+    const { makeNamedItem } = await import("../../domain/data/items/catalog.js");
+    const state = { time: 5, varTree: { 角色: { 鱼丽: { 好感度: 95 } } } };
+    let seen = 0;
+    for (let pickAt = 0; pickAt < 1; pickAt += 0.01) {
+      const rolls = [0, 0, pickAt];
+      const gift = rollInboundGift(state, "鱼丽", () => rolls.shift() ?? 0);
+      if (!gift || !["weapon", "armor"].includes(gift.category)) continue;
+      const real = makeNamedItem(gift.name);
+      seen += 1;
+      expect(gift.atk ?? 0).toBe(real.atk ?? 0);
+      expect(gift.def ?? 0).toBe(real.def ?? 0);
+      expect((gift.atk ?? 0) + (gift.def ?? 0)).toBeGreaterThan(0);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});

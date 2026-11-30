@@ -4,7 +4,7 @@ export default { quest: {
   tianlong_4_xueqitunchuan: {
     id: "tianlong_4_xueqitunchuan",
     type: "QT_TALK",
-    title: "天4·血旗吞川",
+    title: "血旗吞川",
     giver: "厉苍龙",
     giverId: "resident_licanglong",
     localOnly: true,
@@ -48,6 +48,8 @@ export default { quest: {
         playerHint: "回龙王帅帐领赏。",
         description: "厉苍龙当众赐酒，敲定以曲措乡为踏板东进的军策。",
         completionFlag: "quest_tian4l_done",
+        // 领赏须呈图：曲措布防全图没缴到带回来，帅帐里无物可献。
+        requiresItems: ["曲措布防全图"],
         onReach: {
           money: 400,
           favorability: { 厉苍龙: 25, 厉天行: 20 },
@@ -64,7 +66,7 @@ export default { quest: {
   tianlong_5_baiqizhige: {
     id: "tianlong_5_baiqizhige",
     type: "QT_TALK",
-    title: "天5·天龙决变（白旗止戈）",
+    title: "天龙决变（白旗止戈）",
     giver: "厉苍天",
     giverId: "resident_licangtian",
     localOnly: true,
@@ -132,7 +134,7 @@ export default { quest: {
   tianlong_5_tieqitatu: {
     id: "tianlong_5_tieqitatu",
     type: "QT_TALK",
-    title: "天5·天龙决变（铁骑踏土）",
+    title: "天龙决变（铁骑踏土）",
     giver: "厉苍龙",
     giverId: "resident_licanglong",
     localOnly: true,

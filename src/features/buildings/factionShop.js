@@ -1,4 +1,5 @@
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
+import { questPropHolder } from "../npc/exchange.js";
 import { buildShopInventory } from "../../domain/data/shops/qucuoShops.js";
 import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
 import { factionRepCoef, factionRepOf, grantFactionRep } from "../../domain/rules/economy/factionRep.js";
@@ -305,6 +306,12 @@ export function buyFactionShopItem(state, shopKey, itemName, now = Date.now()) {
 
 // 卖出给势力商店：药堂这类「平价收药材换声誉」的铺面（shop.sellRep）。
 export function sellFactionShopItem(state, shopKey, item) {
+  // 进行中任务还要用的东西（deliver/collect 点名，如唐支3 的三转青霜散）不许卖——
+  // 卖掉后采集点会再长一件，等于无限刷钱；要断这条财路得先把任务交了。
+  const held = questPropHolder(state, item?.name ?? item);
+  if (held) {
+    return { logs: [{ t: "sys", text: `  「${item?.name ?? item}」是「${held.title}」还要用的东西，掌柜的摆手不收。` }] };
+  }
   const shop = FACTION_SHOPS[shopKey];
   const price = item.sellPrice ?? 0;
   const rep = shop?.sellRep?.items.includes(item.name)

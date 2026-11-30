@@ -49,7 +49,7 @@ export const xueshan = [
       id: "kf_shuangtian_luoxue", name: "霜天落雪剑", type: SKILL_TYPE.MOVE, quality: "橙", price: 420,
       moveType: "攻击",
       ignoreDefenseRatio: 0.25,
-      unlock: { faction: "雪山派", rep: 80, member: true, guestRep: 100, quest: ["xueshan_4_yadi_zhenxiang"], note: "需拜入雪山派且声誉 ≥ 80 + 完成「雪4·雪山崖底三十年」；客卿尊宿（声誉 ≥ 100）获何雨谢亲授" },
+      unlock: { faction: "雪山派", rep: 80, member: true, guestRep: 100, quest: ["xueshan_4_yadi_zhenxiang"], note: "需拜入雪山派且声誉 ≥ 80 + 完成「雪山崖底三十年」；客卿尊宿（声誉 ≥ 100）获何雨谢亲授" },
       desc: "呼延大侠留下的雪山正宗剑法。起手平平无奇，像大雪压枝时一声极轻的咔哒，落下来却避无可避。齐照野说，这剑不是为了杀得痛快，是为了让该停下的事停下来。",
     },
     {
@@ -57,7 +57,7 @@ export const xueshan = [
       moveType: "防御",
       passiveBonus: { maxHp: 45 },
       immuneControl: true,
-      unlock: { faction: "雪山派", rep: 100, member: true, quest: ["xueshan_5_pojie_chushan"], note: "镇派秘传：须正式拜入且完成「雪5·破戒出山」（合稿需声誉 ≥140，引擎封顶 100）" },
+      unlock: { faction: "雪山派", rep: 100, member: true, quest: ["xueshan_5_pojie_chushan"], note: "镇派秘传：须正式拜入且完成「破戒出山」（合稿需声誉 ≥140，引擎封顶 100）" },
       desc: "雪山寒岭与后山热泉阴阳相济的最高心法，外如寒玉不侵、内似温泉不竭。修到深处，百毒难入、心魔不扰，任山下风浪翻天，丹田里始终只有一潭平水。",
     },
   ];

@@ -118,6 +118,11 @@ function Thread({ name, pigeonHandlers, onBack }) {
   );
 }
 
+// 寄信结果可能是同步对象，也可能是调度层包出来的 Promise：落定且确实寄出才回调。
+export function whenSent(outcome, onSent) {
+  return Promise.resolve(outcome).then((result) => { if (result?.sent) onSent(); return !!result?.sent; });
+}
+
 // 往来对话（只吃 props，便于测试）：消息流 + 写信栏 + 附礼弹层。
 export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack, places = EMPTY, rendezvous = null, activeRdv = null, now = 0 }) {
   const [text, setText] = useState("");
@@ -133,8 +138,8 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
   const canSend = pigeons > 0 && text.trim().length > 0;
   const send = () => {
     if (!canSend) return;
-    const result = pigeonHandlers?.sendPigeonLetter?.(name, text, { channel: "pigeon", gift, fromLetters: true });
-    if (result?.sent) { setText(""); setGift(null); }
+    // 指令调度包了一层，拿回来的是 Promise：等它落定再清写信栏，否则寄出后原文和附礼还留着，再点一下就重寄。
+    whenSent(pigeonHandlers?.sendPigeonLetter?.(name, text, { channel: "pigeon", gift, fromLetters: true }), () => { setText(""); setGift(null); });
   };
 
   return (
