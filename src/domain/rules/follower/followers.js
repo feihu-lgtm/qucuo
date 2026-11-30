@@ -10,6 +10,42 @@ const FULL_POOL = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP];
 
 const TYPE_MAP = { 兽: "beast", 人: "human", 机关人偶: "golem", 剑灵: "spirit" };
 
+// ── B03 随从种类分型（单源）────────────────────────────────────────
+// 随从按种类分四路：human 人 / beast 兽 / construct 机关造物 / spirit 寄灵——
+// 四路都是「活物」战斗单位（机关造物不发声但有其形，寄灵言语飘忽）；
+// 第五路 artifact 器物：物件本身（铃铛、镜子这类悬在身侧的东西），不是人——
+//   不发声、无七维、不成战斗/切磋目标、依附主人存在、不单独占同伴位。
+// 未知类型一律保守归 artifact：宁可少一个战斗单位，不可再把物件塑成人（B03 根因：
+// 「星灵」未入映射落回人形，铃铛被当成人说话打斗）。
+export const FOLLOWER_KIND = Object.freeze({
+  人: "human",
+  兽: "beast", 灵禽: "beast", 灵兽: "beast",
+  机关人偶: "construct", 傀儡: "construct",
+  剑灵: "spirit",
+  星灵: "artifact",
+});
+
+export function followerKind(type) {
+  return FOLLOWER_KIND[type] || "artifact";
+}
+
+export function isArtifactFollower(type) {
+  return followerKind(type) === "artifact";
+}
+
+// 全池器物随从的身份清单（主人名、随从名[带主人前缀防重名]、槽位 key）——
+// 读档归一与测试共用；非器物随从不在其列。
+export function artifactFollowerIdentities() {
+  const out = [];
+  for (const owner of FULL_POOL) {
+    const f = owner?.follower;
+    if (!f?.name || !isArtifactFollower(f.type)) continue;
+    const name = isSharedFollowerName(f.name) ? `${owner.name}的${f.name}` : f.name;
+    out.push({ ownerName: owner.name, name, key: `imported_${name}` });
+  }
+  return out;
+}
+
 export function findAdventurer(ownerId) {
   return FULL_POOL.find((a) => a.id === ownerId) || null;
 }
@@ -44,7 +80,10 @@ export function summonFollower(ownerId, rng) {
   const owner = findAdventurer(ownerId);
   const raw = owner?.follower;
   if (!raw) return null;
-  const role = TYPE_MAP[raw.type] || "beast";
+  // B03：角色通路走分型单源——人/兽进战斗位，机关/寄灵挂 aura，
+  // 器物（星灵铃铛等物件）不是战斗单位，只以灵韵助主（aura），不再落回 beast。
+  const kind = followerKind(raw.type);
+  const role = kind === "human" ? "human" : kind === "beast" ? "beast" : kind === "construct" ? "golem" : kind === "spirit" ? "spirit" : "artifact";
   const p = ownerPower(owner);
 
   if (role === "beast" || role === "human") {
@@ -62,13 +101,16 @@ export function summonFollower(ownerId, rng) {
     };
   }
 
-  // golem/spirit：一次性辅助，aura 挂主人身上 1 回合
+  // golem/spirit/artifact：一次性辅助，aura 挂主人身上 1 回合
+  // （器物无人形不可进战斗位——铃铛骤响、镜光一闪，灵韵助主一瞬）。
   const aura = role === "golem"
     ? { buff: { def: 6 + p * 2 }, duration: 1, uses: 1 }
     : { buff: { atk: 4 + p * 2, hp: 8 }, duration: 1, uses: 1 };
   const kindLog = role === "golem"
     ? `${raw.name}的关节咔哒展开，替${owner.name}挡在身前。`
-    : `${raw.name}自${owner.name}身后显化虚影，灵光一闪即逝。`;
+    : role === "artifact"
+      ? `${raw.name}灵机一闪，助了${owner.name}一臂之力。`
+      : `${raw.name}自${owner.name}身后显化虚影，灵光一闪即逝。`;
   return { follower: { name: raw.name, role, aura, desc: raw.desc }, log: kindLog };
 }
 

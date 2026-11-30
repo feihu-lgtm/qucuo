@@ -27,6 +27,7 @@ export function insertBackfill(log, key, lines) {
       if (typeof entry.turn === "number") stamped.turn = entry.turn;
       if (typeof entry.day === "number") stamped.day = entry.day;
       if (entry.realTs != null) stamped.realTs = entry.realTs;
+      if (entry.settleId) stamped.settleId = entry.settleId; // B17：回填白描随账行落同一结算组
       next.push(stamped);
     }
   }
