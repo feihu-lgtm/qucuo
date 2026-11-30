@@ -1,0 +1,22 @@
+name: release-sync
+
+# main 每落一卷，release 分支自动跟进——argonmeow 更新器盯的是 release，
+# 此前靠手动推，人一忘线上就停更。串行队列防乱序回滚。
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fast-forward release to main
+        run: git push origin HEAD:refs/heads/release
