@@ -90,4 +90,34 @@ it("补撒证物零价不收——卖出刷银闭环断根（Review 实证）", 
     expect(quoteSell(npc, res.gained)).toBe(0);
     expect(sellToNpcCarry(npc, res.gained).ok).toBe(false);
   });
+
+it("零价三态行为钉死：跨任务要件/非自动推进段采品零价、纯 collect 留存物保值", async () => {
+    const { judgeCollect } = await import("../../features/map/encounter.js");
+    const { quoteSell } = await import("../../domain/rules/npc/npcTradeFlow.js");
+    const npc = { name: "收货掌柜", id: "npc_t", carriedItems: [] };
+    const pick = (questId, stageIndex, item, district) => judgeCollect({
+      isTalk: false, cmd: `捡起${item}`, innerRoomName: undefined,
+      room: { name: district, items: [{ name: item, id: `collect_${item}` }] },
+      questProgress: { [questId]: { status: "active", currentStageIndex: stageIndex, stageIndex } },
+      inv: [],
+    });
+
+    // ① 银锁片——甲任务（妹妹的消息 s2）采、乙任务（上山）交付：跨任务要件，零价
+    const clasp = pick("heifengzhai_2_meimeidexiaoxi", 1, "半块银锁片", "玉泉寨");
+    expect(clasp, "银锁片应采到").not.toBeNull();
+    expect(clasp.gained.sellPrice).toBe(0);
+    expect(clasp.gained.price).toBe(0);
+    // 端到端：零价物报价为 0、卖出被拒
+    expect(quoteSell(npc, clasp.gained)).toBe(0);
+
+    // ② 拜帖——采集段带 choices 不自动推进：零价断刷银闭环
+    const card = pick("jinguancheng_guan1_xinren", 4, "冒名者的拜帖", "锦官城");
+    expect(card, "拜帖应采到").not.toBeNull();
+    expect(card.gained.sellPrice).toBe(0);
+
+    // ③ 守宫砂——纯 collect 自动推进、无后续要件：保值不被误伤
+    const sand = pick("lanjie_line", 3, "守宫砂", "白塔");
+    expect(sand, "守宫砂应采到").not.toBeNull();
+    expect(sand.gained.sellPrice).toBeGreaterThan(0);
+  });
 });
