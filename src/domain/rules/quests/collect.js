@@ -21,6 +21,7 @@
 // ============================================================================
 
 import { isAtQuestPlace, parseQuestPlace, questPlaceDistrict } from "./questPlace.js";
+import { isQuestGateOpen } from "./questEngine.js";
 
 // 把 collect 归一成数组，空则返回 []
 function normalizeCollect(collect) {
@@ -65,24 +66,22 @@ export function firstFlag(stage) {
 //   遍历所有 active 任务的当前 stage，其 collect 里 at 命中本据点、
 //   且背包尚无、地上尚无 的那些条目 → 生成 room.items 元素。
 // 返回 [{ name, id }]。id 带任务/物名前缀，便于识别是系统注入的采集物。
-// 非 localOnly 任务尚未接下（无 progress）时，视同站在 stages[0]——
-// 首段 collect 的物必须先落在地上，玩家才拿得到、❢ 才推得动；
-// 否则「未接→不刷→采不到→接不了」死锁（采买香料首段买货曾如此）。
-// localOnly 不走 progress，永远无 collect 语义，排除。
-function stageForCollect(quest, prog, getCurrentStage) {
-  if (prog) return prog.status === "active" ? getCurrentStage(quest, prog) : null;
-  return quest.localOnly ? null : quest.stages?.[0] || null;
-}
-
 export function pendingGroundItems(roomName, ctx) {
   const { questProgress, quests, getCurrentStage, inv, roomItems } = ctx;
   const out = [];
   const seen = new Set(); // 同一据点多任务共用一件物，只注入一次
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    const stage = stageForCollect(quest, prog, getCurrentStage);
-    if (!stage) continue;
+    // 未开启但门槛已开的任务同样注入——首段即 collect 的任务（柳青鸢线实证），
+    // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
+    const unstarted = !prog;
+    if (prog && prog.status !== "active") continue;
+    // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
+    //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
+    const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     for (const c of normalizeCollect(stage && stage.collect)) {
+      if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue; // 已采过：不再刷新到地上
       if (groundHasItem(roomItems, c.item)) continue; // 地上已有：别重复
@@ -112,9 +111,16 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
   const candidates = []; // 本据点、地上真有、未采过的采集条目
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    const stage = stageForCollect(quest, prog, getCurrentStage);
-    if (!stage) continue;
+    // 未开启但门槛已开的任务同样注入——首段即 collect 的任务（柳青鸢线实证），
+    // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
+    const unstarted = !prog;
+    if (prog && prog.status !== "active") continue;
+    // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
+    //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
+    const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     for (const c of normalizeCollect(stage && stage.collect)) {
+      if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue;
       if (!groundHasItem(roomItems, c.item)) continue;
