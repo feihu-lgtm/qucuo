@@ -109,8 +109,7 @@ export default async function mobileStartSettings({ page, game }) {
   const tabs = page.getByRole("navigation", { name: "界面栏目" });
   await tabs.getByRole("button", { name: /^左/ }).click();
   const left = page.getByTestId("left-panel");
-  await left.getByRole("button", { name: "下一面" }).first().click();
-  const mapModule = left.locator('[data-module="map"]');
+  const mapModule = left.locator('[data-module="innerMap"]');
   await mapModule.waitFor({ state: "visible" });
   await mapModule.scrollIntoViewIfNeeded();
   await capture(page, "left-map.png");

@@ -52,6 +52,53 @@
     min-width: 0;
   }
 
+  /* 版面改造：手机左栏上下分屏——上半滚动（先人物再建筑），下半锁死移动+内层图 */
+  .mobile-left-split {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .mobile-left-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  .mobile-left-lock {
+    flex: 0 0 auto;
+    max-height: 50%;
+    overflow-y: auto;
+    border-top: 1px solid var(--hairline);
+    padding: 6px 10px;
+    background: var(--bg-panel);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.25);
+  }
+  .mobile-left-lock .left-exits {
+    margin-bottom: 4px;
+  }
+  .mobile-left-lock .left-exit-grid {
+    gap: 4px;
+  }
+  .mobile-left-lock .left-exit-card {
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 5px 6px;
+  }
+  .mobile-left-lock .left-thumb-img,
+  .mobile-left-lock .left-thumb-scrim {
+    display: none;
+  }
+  .mobile-left-lock .left-thumb-name {
+    font-size: var(--fs-2xs);
+  }
+  .mobile-left-lock .left-map-head {
+    padding: 2px 0;
+  }
+  .mobile-left-lock .left-map-module {
+    margin-top: 4px;
+  }
+
   .mobile-touch-target,
   .qbtn,
   .mobile-overlay-close,

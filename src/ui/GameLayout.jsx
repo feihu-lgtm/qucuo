@@ -188,7 +188,7 @@ export default function GameLayout({ layout }) {
       </div>
 
       {isMobile && <MobileTabBar theme={THEME_VARS} column={mobileColumn} onSelect={setMobileColumn}
-        leftFaces={leftFaces} rightFaces={rightFaces} />}
+        leftFaces={null} rightFaces={rightFaces} />}
 
       {mapBig && (
         <Suspense fallback={null}>
