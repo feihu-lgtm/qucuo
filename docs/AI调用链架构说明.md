@@ -177,6 +177,8 @@ flowchart LR
 
 `commitRound` 是唯一统一提交点；`companionState` patch 必须走 `setCompanionState`，不能静默丢弃。
 
+`TRANSFER_ITEM` 收礼记号：玩家背包 → 在场 NPC 的条目落进对方 `carriedItems` 时带 `gift: true`（与 `itemDelivery.carryEntryOf` 同口径）。`residentNpcRule` 换班清旧副本时，`keepGiftsAcrossRotation` 凭此记号把礼寄存到 `varTree.角色[名].收到的礼`，人再出现时按 id 去重还到身上；别处缓存已有同名副本的不寄存。NPC → 玩家、落地等其它方向不打记号。
+
 ## 5.2 当前施工状态看板
 
 | 工单 | 状态 | 当前事实 |

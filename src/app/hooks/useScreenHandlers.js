@@ -239,21 +239,19 @@ export function useScreenHandlers({
     }
   }, { feature: "npc.stealFromNpc" }), [noteAction, captureUndo]);
 
-  const giftToCharacter = useCallback((charName) => applyResult(featureCtx(), () => {
-    const { inv } = gameStore.getState();
-    if (inv.length === 0) {
-      addLog([{ t: "err", text: `  背包空空如也，没有什么可以送给${charName}的。` }]);
+  // 人物页送礼：物件由 GiftPicker 挑好传进来（不再弹浏览器原生输入框）。
+  // 对方不在此地时界面改走书信附礼，不会调到这里；这里仍兜底一句。
+  const giftToCharacter = useCallback((charName, item) => applyResult(featureCtx(), () => {
+    const state = gameStore.getState();
+    if (!item) return;
+    const npc = getPresentNpcs(state).find(({ name }) => name === charName);
+    if (!npc) {
+      addLog([{ t: "sys", text: `  ${charName}不在此地——到书信里写信附礼，礼会随信送到。` }]);
       return;
     }
-    const itemNames = inv.map(i => typeof i === "string" ? i : i.name);
-    const choice = window.prompt(`要把哪件东西送给${charName}？\n${itemNames.map((n, i) => `${i + 1}. ${n}`).join("\n")}\n\n输入序号：`);
-    const idx = parseInt(choice, 10) - 1;
-    if (isNaN(idx) || idx < 0 || idx >= itemNames.length) return;
-    const state = gameStore.getState();
-    const npc = getPresentNpcs(state).find(({ name }) => name === charName);
     captureUndo();
     setInteractMode("action");
-    applyResult(featureCtx(), giftNpc(state, npc, inv[idx]));
+    applyResult(featureCtx(), giftNpc(state, npc, item));
   }, { feature: "npc.giftToCharacter" }), [captureUndo]);
 
   const handleToggleEquip = useCallback((it) => applyResult(featureCtx(), () => {

@@ -350,6 +350,7 @@ it("keeps item use, pickup, and gifting semantics and logs", () => {
         "logs": [
           "  ✓ 你拾起「金创药」，收入囊中。",
           "  ⊙ 服下之后，气血回复 5 点，体魄暂增 1。",
+          "  「药丸」已交到侠客手上。",
         ],
         "settle": "将「药丸」赠予侠客",
       }
@@ -379,6 +380,7 @@ it("keeps the letter preview's affection and logs even if the next state has cha
           "  🕊 一只信鸽落下，侠客的回信到了。",
           "  「侠客来信」甚好",
           "  💗 侠客 好感度 +8（98 → 100）",
+          "  随信附去的「药丸」已交到侠客手上。",
         ],
         "money": 20,
       }

@@ -8,6 +8,7 @@ import { NPC_POOL, getScheduledNpcs, toRoomNpc } from "../../data/npc/npcPool.js
 import { getCrowd, getRandomPassers } from "../../data/npc/randomPassers.js";
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
 import { positionsWithFallback } from "./ocWander.js";
+import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
@@ -374,34 +375,65 @@ export const residentNpcRule = {
       }
     }
 
+    // 换班时谁的旧副本留下：
+    // W-ROAM Review 修：子夜换名单不清驻足锁未过期的过路人——玩家正找着他办事说话，
+    // 身份到期也留到锁过期后的下一次重建再离场。冒险者不保：他们按日在据点间
+    // 换防，保留旧 copy 会与新驻地的当日新身撞出同名双身——换人比锁更硬。
+    // Review 三轮修：游走池按时辰抽样——已不在当前时辰样本里的池客（非时段表
+    // 走班的）同样算离场，不然名单只进不出、越聊越膨胀；锁未过期者同例保留。
+    const keepsCopy = (npc) => {
+      if (!(npc.imported || !staleNames.has(npc.name))) return false;
+      const injectedNames = injectNameSet;
+      // Review 四轮修：随身物带 sold/stolen/dropped 痕迹的池客不按样本轮替清——
+      // 清掉重建会洗掉偷卖痕迹，同一件固定物能被重复扒第二次。
+      const hasLootHistory = Array.isArray(npc.carriedItems)
+        && npc.carriedItems.some((e) => e?.sold || e?.stolen || e?.dropped);
+      const isStalePool = npc.isPoolNpc && !Array.isArray(npc.schedule) && !hasLootHistory
+        && typeof npc.pursuitInnerRoom !== "string" && !injectedNames.has(npc.name);
+      // WO-25H Review 修：编队挪窝清代表走锁感知链——玩家正与其同屋交互
+      // （驻足锁未过期）时本拍不离场，与过路人/冒险者同一口径
+      const isDepartedSquadRep = npc.squadId && !activeSquadIdsHere.has(npc.squadId);
+      if (!isStalePasser(npc) && !isStaleAdventurer(npc) && !isStaleOcWanderer(npc) && !isStalePool && !isDepartedSquadRep) return true;
+      // 名册时代位置唯一持久，无双身风险——驻足锁对冒险者/OC 一视同仁：
+      // 锁期内就算册子挪了窝，人也留到锁过期后的下一次重建再离场。
+      return (state.varTree?.世界?.驻足锁?.[npc.name] ?? -1) > time;
+    };
+    // 换班不丢礼：离场者身上收的礼寄存到 角色[名].收到的礼，人再出现时还到身上。
+    const livesElsewhere = (name) => Object.entries(roomMap || {})
+      .some(([district, cached]) => district !== room.name && (cached?.npcs || []).some((n) => n?.name === name));
+    const giftLedger = state.varTree?.角色 || {};
+    const settleGifts = (prevNpcs) => keepGiftsAcrossRotation({
+      // 别处缓存里已有同名副本的不寄存：编队挪窝时新驻地的副本已接走旧身随身物账，
+      // 再寄存一遍会让同一件礼（哪怕已被买回）回来时多出一份。
+      departing: (prevNpcs || []).filter((npc) => !keepsCopy(npc) && !livesElsewhere(npc.name)),
+      present: injectNpcs((prevNpcs || []).filter(keepsCopy), toInject),
+      ledger: giftLedger,
+    });
+    const settled = settleGifts(room.npcs);
+    const ledgerNames = new Set([...Object.keys(settled.pending), ...settled.restored]);
+    const ledgerChanged = [...ledgerNames].some((name) =>
+      JSON.stringify(settled.pending[name] || []) !== JSON.stringify(giftLedger[name]?.收到的礼 || []));
+
     return {
       changes: {
         room: (previous) => ({
           ...previous,
-          // W-ROAM Review 修：子夜换名单不清驻足锁未过期的过路人——玩家正找着他办事说话，
-          // 身份到期也留到锁过期后的下一次重建再离场。冒险者不保：他们按日在据点间
-          // 换防，保留旧 copy 会与新驻地的当日新身撞出同名双身——换人比锁更硬。
-          // Review 三轮修：游走池按时辰抽样——已不在当前时辰样本里的池客（非时段表
-          // 走班的）同样算离场，不然名单只进不出、越聊越膨胀；锁未过期者同例保留。
-          npcs: injectNpcs((previous.npcs || []).filter((npc) => {
-            if (!(npc.imported || !staleNames.has(npc.name))) return false;
-            const injectedNames = injectNameSet;
-            // Review 四轮修：随身物带 sold/stolen/dropped 痕迹的池客不按样本轮替清——
-            // 清掉重建会洗掉偷卖痕迹，同一件固定物能被重复扒第二次。
-            const hasLootHistory = Array.isArray(npc.carriedItems)
-              && npc.carriedItems.some((e) => e?.sold || e?.stolen || e?.dropped);
-            const isStalePool = npc.isPoolNpc && !Array.isArray(npc.schedule) && !hasLootHistory
-              && typeof npc.pursuitInnerRoom !== "string" && !injectedNames.has(npc.name);
-            // WO-25H Review 修：编队挪窝清代表走锁感知链——玩家正与其同屋交互
-            // （驻足锁未过期）时本拍不离场，与过路人/冒险者同一口径
-            const isDepartedSquadRep = npc.squadId && !activeSquadIdsHere.has(npc.squadId);
-            if (!isStalePasser(npc) && !isStaleAdventurer(npc) && !isStaleOcWanderer(npc) && !isStalePool && !isDepartedSquadRep) return true;
-            // 名册时代位置唯一持久，无双身风险——驻足锁对冒险者/OC 一视同仁：
-            // 锁期内就算册子挪了窝，人也留到锁过期后的下一次重建再离场。
-            return (state.varTree?.世界?.驻足锁?.[npc.name] ?? -1) > time;
-          }), toInject),
+          npcs: settleGifts(previous.npcs).npcs,
           crowd,
         }),
+        ...(ledgerChanged ? {
+          varTree: (prev) => {
+            const chars = { ...(prev?.角色 || {}) };
+            for (const name of ledgerNames) {
+              const { 收到的礼: _old, ...rest } = chars[name] || {};
+              const owed = settled.pending[name];
+              if (owed?.length) chars[name] = { ...rest, 收到的礼: owed };
+              else if (Object.keys(rest).length) chars[name] = rest;
+              else delete chars[name];
+            }
+            return { ...prev, 角色: chars };
+          },
+        } : {}),
       },
     };
   },

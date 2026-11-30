@@ -1,3 +1,4 @@
+import { openLetters } from "../../../store/sessionUiStore.js";
 import { hasInnerMap, getResidentRoomForNpc, isNpcVisibleInInnerRoom } from "../../../domain/rules/map/innerMap.js";
 import { isNpcKnown } from "../../../domain/rules/npc/npcAwareness.js";
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
@@ -84,7 +85,7 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
   );
   const unreadLetters = useGameStore((s) => (s.varTree?.世界?.来信箱 || []).filter((l) => !l.read).length);
   const lettersEntry = (
-    <span onClick={() => openOverlay(OVERLAY.LETTERS)}
+    <span onClick={() => openLetters()}
       title="看全部来信，回信走飞鸽"
       style={{ fontSize: "var(--fs-2xs)", color: unreadLetters > 0 ? "var(--accent)" : "var(--text-dim)", flexShrink: 0, cursor: "pointer" }}>
       信{unreadLetters > 0 ? `×${unreadLetters}` : ""}

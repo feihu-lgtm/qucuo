@@ -7,6 +7,8 @@ import { registerFact } from "../../domain/rules/prompt/knowledge.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
+import { carryEntryOf, deliverItemChanges, takeFromInv } from "../../domain/rules/npc/itemDelivery.js";
+import { questPropHolder } from "../npc/exchange.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -41,10 +43,20 @@ export function recordPigeonNpcLocations(state) {
   };
 }
 
+// 附礼：opts.gift 可以是背包条目对象（按 id 寻址）或名字。飞鸽与驿站两路都真扣背包，
+// 礼物随信在途，信到之日交到收信人手上（见 applyPigeonReply / failPigeonReply）。
 export function sendPigeonLetter(state, npcName, content, opts = {}) {
   const channel = opts.channel || "pigeon";
-  const giftName = opts.gift || null;
+  const giftTaken = opts.gift ? takeFromInv(state.inv, opts.gift) : null;
+  const giftName = giftTaken ? (typeof giftTaken.item === "string" ? giftTaken.item : giftTaken.item.name) : null;
+  const giftItem = giftTaken ? carryEntryOf(giftTaken.item, npcName, state.time || 0) : null;
   const text = (content || "").trim();
+  if (opts.gift && !giftTaken) return { logs: [{ t: "sys", text: "  要附的礼已不在包袱里，信没有寄出。" }] };
+  // 进行中任务还要用的证物不能随信寄走：任务交付须当面复命，寄丢了任务就卡死（与当面送礼、势力商店同一道闸）。
+  const heldBy = giftName ? questPropHolder(state, giftName) : null;
+  if (heldBy) {
+    return { logs: [{ t: "sys", text: `  「${giftName}」是「${heldBy.title}」还要用的东西，不能随信寄走，信没有寄出。` }] };
+  }
   if (!npcName) return { logs: [{ t: "sys", text: "  未指定收信之人。" }] };
   // Review 修：兽类（村口大公鸡之流）不通书信——系统级拒信不耗鸽，防各入口漏拦。
   if (findNpcObject(state, npcName).beast) {
@@ -77,12 +89,8 @@ export function sendPigeonLetter(state, npcName, content, opts = {}) {
       ...(channel === "pigeon" ? {
         char: updateField("char", add("char.pigeons", -1)),
       } : {}),
-      ...(channel === "postgift" && giftName ? {
-        inv: updateField("inv", (previous) => {
-          const items = previous || [];
-          const index = items.findIndex((item) => (typeof item === "object" ? item.name : item) === giftName);
-          return set("inv", index === -1 ? items : [...items.slice(0, index), ...items.slice(index + 1)]);
-        }),
+      ...(giftTaken ? {
+        inv: updateField("inv", (previous) => set("inv", takeFromInv(previous, giftTaken.item)?.nextInv ?? (previous || []))),
       } : {}),
       time: state.time + 1,
       varTree: (previous) => {
@@ -90,12 +98,12 @@ export function sendPigeonLetter(state, npcName, content, opts = {}) {
         const current = chars[npcName] || {};
         chars[npcName] = {
           ...current,
-          飞鸽: [...(current.飞鸽 || []), { dir: "send", content: text, turn: state.time, gift: giftName || undefined }],
+          飞鸽: [...(current.飞鸽 || []), { dir: "send", content: text, turn: state.time, gift: giftName || undefined, ...(giftItem ? { giftItem } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.飞鸽待回 = [
           ...(世界.飞鸽待回 || []),
-          { id: factId, npcName, sentContent: text, arriveTime, npcLoc: loc, channel, giftName: giftName || null },
+          { id: factId, npcName, sentContent: text, arriveTime, npcLoc: loc, channel, giftName: giftName || null, ...(giftItem ? { giftItem } : {}) },
         ];
         return registerFact({ ...previous, 角色: chars, 世界 }, fact, state.time);
       },
@@ -182,7 +190,7 @@ export function applyPigeonReply(state, letter, responseText) {
 
   const affectionPath = ["角色", npcName, "好感度"];
   const newAff = applyWrite(state, add(affectionPath, affDelta)).finalValue;
-  const canReturnGift = channel === "postgift" && giftName;
+  const canReturnGift = !!giftName;
   const doReturnGift = canReturnGift && giftBack && newAff >= 50;
   let giftItem = null;
   if (doReturnGift) {
@@ -203,10 +211,10 @@ export function applyPigeonReply(state, letter, responseText) {
     { t: "narrator", text: `  「${npcName}来信」${reply}`, standalone: true, letterFrom: npcName, letterBody: reply },
   ];
   if (affDelta !== 0) logs.push({ t: "affection", text: `  💗 ${npcName} 好感度 ${affDelta > 0 ? "+" : ""}${affDelta}（${curAff} → ${newAff}）` });
-  if (doReturnGift) logs.push({ t: "item", text: `  🎁 随信附回礼一件：「${giftItem.name}」（${giftItem.quality}）。` });
+  if (doReturnGift) logs.push({ t: "item", text: `  🎁 随信附回礼一件：「${giftItem.name}」（${giftItem.quality}），到书信里领取。` });
   else if (canReturnGift && giftBack && newAff < 50) logs.push({ t: "sys", text: `  （${npcName}收下了礼，情谊尚浅，未便回赠。）` });
 
-  return {
+  return withSentGiftDelivered(state, letter, {
     factSummary: {
       id: replyFactId,
       cue: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `，并回赠「${giftBack.name}」` : ""}，信中大意：${reply.slice(0, 50)}`,
@@ -218,13 +226,13 @@ export function applyPigeonReply(state, letter, responseText) {
         const current = chars[npcName];
         chars[npcName] = {
           ...current,
-          飞鸽: [...(current.飞鸽 || []), { dir: "reply", content: reply, turn: arriveTime, gift: doReturnGift ? giftBack.name : undefined }],
+          // 回礼不再直接塞进背包：挂在这封回信上待领取（claimLetterGift），书信里点「领取」才到手
+          飞鸽: [...(current.飞鸽 || []), { dir: "reply", content: reply, turn: arriveTime, gift: doReturnGift ? giftBack.name : undefined, ...(giftItem ? { giftItem, giftClaimed: false } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.飞鸽待回 = (世界.飞鸽待回 || []).filter((pending) => pending.id !== id);
         return registerFact({ ...previous, 角色: chars, 世界 }, fact, arriveTime);
       },
-      ...(giftItem ? { inv: updateField("inv", (previous) => set("inv", [...(previous || []), giftItem])) } : {}),
     },
     logs,
     note: {
@@ -232,12 +240,13 @@ export function applyPigeonReply(state, letter, responseText) {
       owner: [{ name: npcName, via: VIA.FIRSTHAND }],
       source: NOTE_SOURCE.PIGEON,
     },
-  };
+  });
 }
 
-export function failPigeonReply(_state, letter) {
+export function failPigeonReply(state, letter) {
   const { npcName, id } = letter;
-  return {
+  // 迷路的是回信的鸽子：去信与附礼已经到了对方手上，礼照样交付。
+  return withSentGiftDelivered(state || {}, letter, {
     changes: {
       varTree: (previous) => {
         const 世界 = { ...(previous?.世界 || {}) };
@@ -246,5 +255,58 @@ export function failPigeonReply(_state, letter) {
       },
     },
     logs: [{ t: "sys", text: `  （寄往${npcName}的信鸽半途迷了路，这封回信终未送达。）` }],
+  });
+}
+
+// 去信附的礼在信到之日交到收信人手上：并进同一份结果的 changes，并补一行落账。
+function withSentGiftDelivered(state, letter, result) {
+  if (!letter?.giftItem || !letter.npcName) return result;
+  const delivery = deliverItemChanges(state, letter.npcName, letter.giftItem);
+  const changes = { ...(result.changes || {}) };
+  for (const [key, update] of Object.entries(delivery.changes)) {
+    const prev = changes[key];
+    changes[key] = prev ? (value) => update(prev(value)) : update;
+  }
+  return {
+    ...result,
+    changes,
+    logs: [...(result.logs || []), { t: "sys", text: `  随信附去的「${letter.giftItem.name}」已交到${letter.npcName}手上。` }],
+  };
+}
+
+// 领取书信附的礼：找 角色[npcName].飞鸽 里第 index 条、带 giftItem 且未领的那封，礼入背包并记已领。
+export function claimLetterGift(state, npcName, index) {
+  const thread = state.varTree?.角色?.[npcName]?.飞鸽 || [];
+  const entry = thread[index];
+  if (!entry?.giftItem || entry.giftClaimed !== false) return { logs: [{ t: "sys", text: "  这封信里没有待领的礼。" }] };
+  const item = { ...entry.giftItem, equipped: false };
+  return {
+    changes: {
+      inv: updateField("inv", (previous) => set("inv", [...(previous || []), item])),
+      varTree: (previous) => {
+        const chars = { ...(previous?.角色 || {}) };
+        const cur = chars[npcName] || {};
+        const list = [...(cur.飞鸽 || [])];
+        if (list[index]) list[index] = { ...list[index], giftClaimed: true };
+        chars[npcName] = { ...cur, 飞鸽: list };
+        return { ...previous, 角色: chars };
+      },
+    },
+    logs: [{ t: "item", text: `  你收下了${npcName}随信寄来的「${item.name}」（${item.quality || "白"}）。` }],
+  };
+}
+
+// 打开某位联系人的书信：只把他的来信记为已读（顶栏计数同步减）。
+export function markLettersReadFrom(state, npcName) {
+  const inbox = state.varTree?.世界?.来信箱 || [];
+  if (!inbox.some((l) => l.npcName === npcName && !l.read)) return {};
+  return {
+    changes: {
+      varTree: (previous) => {
+        const 世界 = { ...(previous?.世界 || {}) };
+        世界.来信箱 = (世界.来信箱 || []).map((l) => (l.npcName === npcName && !l.read ? { ...l, read: true } : l));
+        return { ...previous, 世界 };
+      },
+    },
   };
 }
