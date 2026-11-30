@@ -86,6 +86,7 @@ export function lifeVignetteBackfill(vignette, {
     npcB: sliceBitsOf(state, vignette.bName, buildings, anchor),
     pairRelationTag: vignette.relationTag || "",
     deterministicOutcome: vignette.outcome || "",
+    speech: vignette.speech || "",
     playerPresenceHint: "在旁处做自己的事",
     cfg: getApiCfg(),
   };
@@ -105,6 +106,8 @@ export function lifeVignetteBackfill(vignette, {
       if (!line) return false;
       // 与 roam 同款信息降级护栏：白描若连一位当事者名字都没写，宁可保留占位行。
       if (!line.includes(vignette.aName) && !line.includes(vignette.bName)) return false;
+      // 说的内容要显：白描里没有一句引语（「」『』“”），就留着保底那句带名对白，不拿概括顶替
+      if (!/[「『“]/.test(line)) return false;
       return await replaceWhenIdle(key, line, { setLog, isStale: stale });
     } catch {
       return false;

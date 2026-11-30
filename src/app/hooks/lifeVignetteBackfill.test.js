@@ -26,7 +26,7 @@ function harness(stateOver = {}, opts = {}) {
   const logWrites = [];
   let log = [{ t: "sys", text: "  阿甲与阿乙在一旁低声搭上了话……", fillKey: "vk1", fillSlot: 0 }];
   const setLog = (fn) => { log = fn(log); logWrites.push(log); };
-  const ask = vi.fn(async () => ({ text: "阿甲把碗一推，阿乙笑着又满上一杯，两人低声算起路上的行情。" }));
+  const ask = vi.fn(async () => ({ text: "阿甲把碗一推，对阿乙道：「这一路行情不对。」阿乙笑着又满上一杯。" }));
   const ok = lifeVignetteBackfill(vignette, {
     key: "vk1", triggerRoomName: "鱼定村", triggerInnerRoomName: "村口",
     getState: () => state, setLog, canAsk: () => true, ask,
@@ -58,7 +58,7 @@ describe("lifeVignetteBackfill 护栏", () => {
     const h = harness({ innerRoomName: "歇马居" }); // getState 已不在触发房
     await new Promise((r) => setTimeout(r, 30));
     expect(h.ask).not.toHaveBeenCalled();
-    expect(h.getLog()[0].text).toContain("低声搭上了话"); // 占位行原样保底
+    expect(h.getLog()[0].text).toContain("低声搭上了话"); // 占位行原样保底（夹具里的旧式占位）
   });
 
   it("离线/无 Key：不发起调用，占位行保底", async () => {
@@ -92,3 +92,12 @@ describe("Review 回归：户外房间不借别家场子的活计", () => {
     expect(ctx.npcA.activityDetail).toBe("");
   });
 });
+
+describe("lifeVignetteBackfill：白描没有引语就保留保底对白", () => {
+  it("回包只是概括（无「」）时不替换，保底那句带名对白留着", async () => {
+    const h = harness({}, { ask: vi.fn(async () => ({ text: "阿甲与阿乙低声说了几句，各自散去。" })) });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(h.getLog()[0].text).toContain("低声搭上了话"); // 夹具里的占位原样保留
+  });
+});
+

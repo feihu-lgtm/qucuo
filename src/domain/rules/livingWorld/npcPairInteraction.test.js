@@ -143,7 +143,11 @@ describe("WO-25K 微互动筛选与结算", () => {
     // 直接验证纯函数层冷却写
     const picked = pickPairVignette(fired);
     expect(picked.cooldownWrite.lastTurn).toBe(t);
-    expect(picked.line).toContain("低声搭上了话");
+    // 保底行是带名对白：说的内容要显，不再只有「低声搭上了话……」
+    expect(picked.line).not.toContain("低声搭上了话");
+    expect(picked.line).toMatch(/[「『]/);
+    expect(picked.line).toContain(picked.a.name);
+    expect(picked.speech).toBe(picked.line.trim());
   });
 });
 
@@ -165,5 +169,25 @@ describe("Review 回归：faction 在册优先", () => {
     const a = { name: "甲", brief: "行脚客", faction: "散人" };
     const b = { name: "乙", brief: "过路的", faction: "散人" };
     expect(scorePair(a, b, {}).reasons).not.toContain("同门");
+  });
+});
+
+import { vignetteSpeech } from "./npcPairInteraction.js";
+
+describe("同屋微互动：保底对白把说的内容写出来", () => {
+  it("交换风声：传话人当面把风声说出口，带两人名字", () => {
+    const line = vignetteSpeech("rumor", { a: "梅朵", b: "扎西", rumor: { from: "梅朵", to: "扎西", fact: { 摘要: "黑风寨的人昨夜下了山。" } } });
+    expect(line).toContain("梅朵");
+    expect(line).toContain("扎西");
+    expect(line).toContain("黑风寨的人昨夜下了山");
+    expect(line).toMatch(/「[^」]+」/);
+  });
+
+  it("同门、同道、旧识各有一句带名对白；癖好按同道口吻，不写成「好饕客」", () => {
+    expect(vignetteSpeech("bond", { a: "甲", b: "乙", sect: "青城派" })).toContain("青城派");
+    const quirk = vignetteSpeech("bond", { a: "甲", b: "乙", quirk: "饕客" });
+    expect(quirk).not.toContain("好饕客");
+    expect(quirk).toMatch(/寻吃食|馋嘴/);
+    expect(vignetteSpeech("bond", { a: "甲", b: "乙" })).toMatch(/「[^」]+」/);
   });
 });
