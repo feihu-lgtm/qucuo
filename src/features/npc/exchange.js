@@ -93,6 +93,9 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
     const stage = progress ? getCurrentStage(quest, progress) : quest.stages[0];
     const delivery = stage?.deliver;
     if (!delivery) continue;
+    // choices 段不走直通交付——自动按 firstFlag 推进等于替玩家吞掉分支
+    //（「归途」交腰牌直接落成投靠线的实证），分支归面板玩家亲选。
+    if (stage.choices?.length) continue;
     const toMatches = delivery.to === npc.name;
     const itemMatches = itemName === delivery.item || itemName.includes(delivery.item) || delivery.item.includes(itemName);
     if (toMatches && itemMatches) {

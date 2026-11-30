@@ -71,9 +71,13 @@ export function pendingGroundItems(roomName, ctx) {
   const seen = new Set(); // 同一据点多任务共用一件物，只注入一次
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    if (!prog || prog.status !== "active") continue;
-    const stage = getCurrentStage(quest, prog);
+    // 未开启但门槛已开的任务同样注入——首段即 collect 的任务（柳青鸢线实证），
+    // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
+    const unstarted = !prog;
+    if (prog && prog.status !== "active") continue;
+    const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     for (const c of normalizeCollect(stage && stage.collect)) {
+      if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue; // 已采过：不再刷新到地上
       if (groundHasItem(roomItems, c.item)) continue; // 地上已有：别重复
@@ -103,9 +107,13 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
   const candidates = []; // 本据点、地上真有、未采过的采集条目
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    if (!prog || prog.status !== "active") continue;
-    const stage = getCurrentStage(quest, prog);
+    // 未开启但门槛已开的任务同样注入——首段即 collect 的任务（柳青鸢线实证），
+    // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
+    const unstarted = !prog;
+    if (prog && prog.status !== "active") continue;
+    const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     for (const c of normalizeCollect(stage && stage.collect)) {
+      if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue;
       if (!groundHasItem(roomItems, c.item)) continue;

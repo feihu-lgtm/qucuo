@@ -80,8 +80,8 @@ export default { quest: {
       {
         id: "s1_choice",
         description: "在A线（投靠·还恩）与B线（中立·压制）之间做出选择——这个选择没有回头路，会正式决定锦官城在终局七方博弈里的立场。",
-        playerHint: "先去大草甸温泉寻回她上司的旧腰牌带回来——了这桩六年心结，再谈立场抉择。",
-        collect: { item: "熊曲温泉的旧腰牌", at: "大草甸·温泉", quality: "蓝", hint: "温泉边青石下压着，当年有人捡到又放回原处" },
+        playerHint: "先去大草甸熊山口寻回她上司的旧腰牌带回来——了这桩六年心结，再谈立场抉择。",
+        collect: { item: "熊曲温泉的旧腰牌", at: "大草甸·熊山口", quality: "蓝", hint: "当年温泉边捡到的人嫌不祥，挪压到熊山口青石下" },
         deliver: { item: "熊曲温泉的旧腰牌", to: "柳青鸢" },
         completionFlag: ["quest_guan2_a", "quest_guan2_b"],
         choices: [
