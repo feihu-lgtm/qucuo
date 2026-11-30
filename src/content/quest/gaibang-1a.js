@@ -4,7 +4,7 @@ export default { quest: {
   gaibang_1_yiwanxizhou: {
     id: "gaibang_1_yiwanxizhou",
     type: "QT_TALK",
-    title: "丐1·一碗稀粥",
+    title: "一碗稀粥",
     giver: "白婶",
     giverId: "resident_baishen",
     localOnly: true,
@@ -35,8 +35,9 @@ export default { quest: {
       {
         id: "porridge",
         requireLocation: at("破庙前院·粥棚与竹坪"),
-        playerHint: "帮白婶把米搬进大灶熬粥，发粥。",
+        playerHint: "把粮商丢下的糙米搬去大灶，帮白婶熬粥发粥。",
         description: "粥熬好了，排在最后的是个浑身是伤的年轻牧民，叫多吉。他捧着碗说玉泉寨被管家陆福生「虎胆抵税、明年照收」逼到了绝路。周小满在旁边默默记下他的口供，冲你点了点头。",
+        collect: { item: "粮商丢下的糙米", at: "广汉·破庙前院·粥棚与竹坪", quality: "白", hint: "粮车旁那半车刚赊来的糙米" },
         completionFlag: "quest_gb1_porridge",
         onReach: {
           money: 20,
@@ -52,7 +53,7 @@ export default { quest: {
   gaibang_2_taomindejiaoyin: {
     id: "gaibang_2_taomindejiaoyin",
     type: "QT_TALK",
-    title: "丐2·逃民的脚印",
+    title: "逃民的脚印",
     giver: "周小满",
     giverId: "resident_zhouxiaoman",
     localOnly: true,
@@ -88,12 +89,14 @@ export default { quest: {
             narration: "你在坡那头点着一堆湿草，浓烟一起，两个斥候骂骂咧咧去追。你背起阿狗，从乱草里摸出那只沾血的油布情报筒。" },
         ],
         onReach: { items: catalog("川西行路图（残）"), factionRep: { [GB]: 10 } },
+        collect: { item: "沾血的情报筒", at: "大草甸·草甸边缘", quality: "绿", hint: "乱草里那只沾血的油布筒" },
       },
       {
         id: "report",
         requireLocation: at("西厢鸽舍与察世房"),
         playerHint: "把情报筒交回周小满：先抄一份给青城派，或只交严九斤。",
         description: "筒里写着：血刀部能在大草甸安稳盘踞，竟有土司府粮车趁夜接济。严九斤看罢脸色铁青，却仍攥着酒葫芦说「必是底下狗奴才背着主子胡来」。",
+        deliver: { item: "沾血的情报筒", to: "周小满", keep: true },
         completionFlag: ["quest_gb2_share", "quest_gb2_secret"],
         choices: [
           { flag: "quest_gb2_share", label: "抄送青城派", resolve: "none",
@@ -119,7 +122,7 @@ export default { quest: {
   gaibang_3_zhangmuhedui: {
     id: "gaibang_3_zhangmuhedui",
     type: "QT_TALK",
-    title: "丐3·两本烂账",
+    title: "两本烂账",
     giver: "周小满",
     giverId: "resident_zhouxiaoman",
     localOnly: true,
@@ -140,6 +143,7 @@ export default { quest: {
         requireLocation: at("才旦家", "鱼定村"),
         playerHint: "去鱼定村才旦家核对旧界石与田契抄本。",
         description: "才旦翻出压在箱底的二十年前田契抄本，和核对单上的田界一户户对过去——七户的界石都被往里挪了。",
+        collect: { item: "二十年前田契抄本", at: "鱼定村·才旦家", quality: "绿", hint: "才旦箱底压着的那册" },
         completionFlag: "quest_gb3_caidan",
       },
       {
@@ -157,6 +161,7 @@ export default { quest: {
         requireLocation: at("草甸深处", "大草甸"),
         playerHint: "回程在大草甸深处遭土司府暗哨截杀：正面击退，或潜行取走批条。",
         description: "草里伏着几个土司府巡捕，头目怀里鼓鼓囊囊。他们察觉有人在乡外查账了。",
+        collect: { item: "土司私印批条", at: "大草甸·草甸深处", quality: "蓝", hint: "暗哨头目怀里那封盖土司私印的信" },
         completionFlag: ["quest_gb3_fight", "quest_gb3_stealth"],
         choices: [
           { flag: "quest_gb3_fight", label: "正面击退暗哨", resolve: "combat", combatNpc: { name: "土司府巡捕暗哨", levelCap: 4 } },
@@ -173,6 +178,7 @@ export default { quest: {
         requireLocation: at("西厢鸽舍与察世房"),
         playerHint: "把对账册和批条交回周小满：给锦官城柳青鸢递一份，或只留在丐帮。",
         description: "周小满把批条压在对账册上，半晌没说话。胡三爷在门口听见了，一拐砸在门框上。",
+        deliver: { item: "土司私印批条", to: "周小满", keep: true },
         completionFlag: ["quest_gb3_official", "quest_gb3_keep"],
         choices: [
           { flag: "quest_gb3_official", label: "给柳青鸢递一份", resolve: "none",
@@ -197,7 +203,7 @@ export default { quest: {
   gaibang_4_jiuenyuxinzhai: {
     id: "gaibang_4_jiuenyuxinzhai",
     type: "QT_TALK",
-    title: "丐4·旧恩与新债",
+    title: "旧恩与新债",
     giver: "严九斤",
     giverId: "resident_yanjiujin",
     localOnly: true,
@@ -257,7 +263,7 @@ export default { quest: {
   gaibang_5_shiliudagouzhen: {
     id: "gaibang_5_shiliudagouzhen",
     type: "QT_TALK",
-    title: "丐5·百棒出广汉",
+    title: "百棒出广汉",
     giver: "严九斤",
     giverId: "resident_yanjiujin",
     localOnly: true,
@@ -276,8 +282,9 @@ export default { quest: {
         id: "supply",
         giver: null,
         requireLocation: at("慈济佛堂", "锦官城"),
-        playerHint: "去锦官城峨眉剑庐的慈济佛堂，取回了因师太备下的伤药干粮。",
+        playerHint: "去锦官城慈济佛堂，把了因师太备下的伤药干粮真押运回来。",
         description: "了因师太把一摞油纸包推到你面前：「行军止血散三百包、干粮五十石。告诉严施主，这是峨眉借的，不是送的——活着回来还。」",
+        collect: { item: "峨眉军需伤药干粮", at: "锦官城·慈济佛堂", quality: "绿", hint: "慈济佛堂案上那摞油纸包" },
         completionFlag: "quest_gb5_supply",
       },
       {
@@ -295,8 +302,9 @@ export default { quest: {
         id: "intel",
         giver: null,
         requireLocation: at("西厢鸽舍与察世房"),
-        playerHint: "回广汉鸽舍，看周小满汇总的各路情报。",
+        playerHint: "把军需伤药干粮押回鸽舍交周小满入库，看他汇总的各路情报。",
         description: "周小满把一张画满炭笔记号的舆图摊在鸽笼底下：「土司府巡捕营、骑手、还有暗中从外头请来的帮手，各在哪条沟里，都在这上头了。」",
+        deliver: { item: "峨眉军需伤药干粮", to: "周小满" },
         completionFlag: "quest_gb5_intel",
       },
       {

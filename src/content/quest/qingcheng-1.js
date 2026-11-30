@@ -8,7 +8,7 @@ export default { quest: {
   qingcheng_1_taogongdao: {
     id: "qingcheng_1_taogongdao",
     type: "QT_TALK",
-    title: "青1·码头讨公道",
+    title: "码头讨公道",
     giver: "松鹤道长",
     giverId: "resident_songhe",
     localOnly: true,
@@ -44,8 +44,10 @@ export default { quest: {
       {
         id: "report",
         requireLocation: { district: "雅江", inner: "剑坪" },
-        playerHint: "押着货回剑坪，向松鹤道长复命。",
+        playerHint: "把码头上被扣的药材装箱押回剑坪，亲手交松鹤道长验货复命。",
         description: "药材整整齐齐码进山门。松鹤道长验完货单，难得地笑了一下：「货能到，就是不丢青城的脸。」",
+        collect: { item: "被扣的青城药材", at: "雅江·江门街", quality: "绿", hint: "盘老七让路后码头上封箱的三船药材" },
+        deliver: { item: "被扣的青城药材", to: "松鹤道长" },
         completionFlag: "quest_qc1_done",
         onReach: {
           money: 60,
@@ -59,7 +61,7 @@ export default { quest: {
   qingcheng_2_maoming: {
     id: "qingcheng_2_maoming",
     type: "QT_TALK",
-    title: "青2·冒名行骗",
+    title: "冒名行骗",
     giver: "玉真子",
     giverId: "resident_yuzhenzi",
     localOnly: true,
@@ -73,6 +75,7 @@ export default { quest: {
         playerHint: "在药圃找玉真子问假丹药的事。",
         description: "玉真子把一丸假丹递给你闻：丹衣裹得工整，里面掺的是河沙和硫磺。「吃倒人的那几个被抬到青衣楼了。你去看一眼，人还活着，胆气不多了。」",
         completionFlag: "quest_qc2_brief",
+        onReach: { items: [{ name: "掺沙假丹丸", category: "misc", quality: "白", desc: "丹衣工整里头掺着河沙硫磺的假丹，冒名者行骗的证物。" }] },
       },
       {
         id: "inn",
@@ -95,8 +98,10 @@ export default { quest: {
       {
         id: "report",
         requireLocation: { district: "雅江", inner: "药圃" },
-        playerHint: "回药圃，向玉真子回话。",
+        playerHint: "回药圃，把假丹证物交还玉真子并回话。",
         description: "玉真子听完，把那丸假丹碾碎了倒进药渣：「青城的脸面，要靠青城自己人捡回来。」",
+        collect: { item: "掺沙假丹丸", at: "雅江·青衣楼", quality: "白", hint: "旧档兜底：青衣楼摊位上还没收走的假丹" },
+        deliver: { item: "掺沙假丹丸", to: "玉真子" },
         completionFlag: "quest_qc2_done",
         onReach: {
           money: 80,
@@ -109,7 +114,7 @@ export default { quest: {
   qingcheng_3_jianyue: {
     id: "qingcheng_3_jianyue",
     type: "QT_TALK",
-    title: "青3·伏龙观下的三十年前剑约",
+    title: "伏龙观下的三十年前剑约",
     giver: "青霞子",
     giverId: "resident_qingxiazi",
     localOnly: true,
@@ -131,15 +136,14 @@ export default { quest: {
         playerHint: "去伏龙观，替他取回压在观下石匣里的剑谱残页。",
         description: "伏龙观的老道士听完来意，引你绕到观后，撬开一方青石：石匣里躺着半卷残页，纸色黄得发脆，题款是三十年前那场论剑的日期。",
         completionFlag: "quest_qc3_relic",
-        onReach: {
-          items: [{ name: "剑约残页", category: "misc", quality: "橙", desc: "半卷发脆的剑谱残页，题款压着三十年前伏龙观下一场论剑的日期。" }],
-        },
+        collect: { item: "剑约残页", at: "雅江·伏龙观", quality: "橙", hint: "伏龙观后青石下石匣里的半卷残页" },
       },
       {
         id: "return",
         requireLocation: { district: "雅江", inner: "练功堂" },
-        playerHint: "把剑约残页带回练功堂，交还给青霞子。",
+        playerHint: "把剑约残页带回练功堂，亲手交还给青霞子。",
         description: "青霞子把残页按在胸口，良久才放下：「他没再来，我也没能出蜀赴约。今天这页东西，青城替你收着——你的剑路，自己走远一点。」",
+        deliver: { item: "剑约残页", to: "青霞子" },
         completionFlag: "quest_qc3_done",
         onReach: {
           factionRep: { 青城派: 25 },

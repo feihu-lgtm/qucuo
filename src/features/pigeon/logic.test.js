@@ -306,3 +306,29 @@ describe("Review 修：兽类不通书信系统级拒信", () => {
     expect(r.changes).toBeUndefined();
   });
 });
+
+describe("任务证物不能随信寄走", () => {
+  const prop = { id: "q1", name: "三转青霜散", category: "misc", quality: "蓝" };
+  const plain = { id: "p1", name: "青稞饼", category: "food", quality: "白" };
+  const base = (questProgress) => ({
+    time: 10, inv: [prop, plain], char: { pigeons: 3, money: 999 }, flags: ["quest_tangs3_fetch"],
+    varTree: { 角色: { 柳青鸢: { 好感度: 50 } }, 世界: {} }, room: { name: "天都镇", npcs: [] }, questProgress,
+  });
+  const active = { tangmen_s3_qingchengjiuzhen: { status: "active", currentStageIndex: 1 } };
+
+  it.each(["pigeon", "postgift"])("%s：进行中任务要交的药附不出去——不扣包、不耗鸽、不记在途", (channel) => {
+    const result = sendPigeonLetter(base(active), "柳青鸢", "见字如面", { channel, gift: prop });
+    expect(result.changes).toBeUndefined();
+    expect(result.logs[0].text).toContain("不能随信寄走");
+  });
+
+  it("按名字附礼同样拦下", () => {
+    const result = sendPigeonLetter(base(active), "柳青鸢", "见字如面", { channel: "postgift", gift: "三转青霜散" });
+    expect(result.changes).toBeUndefined();
+  });
+
+  it("同一包袱里的寻常物照寄；任务不在进行时这副药也能寄", () => {
+    expect(sendPigeonLetter(base(active), "柳青鸢", "见字如面", { channel: "postgift", gift: plain }).changes.inv).toBeTypeOf("function");
+    expect(sendPigeonLetter(base({}), "柳青鸢", "见字如面", { channel: "postgift", gift: prop }).changes.inv).toBeTypeOf("function");
+  });
+});

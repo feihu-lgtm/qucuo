@@ -8,6 +8,7 @@ import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { carryEntryOf, deliverItemChanges, takeFromInv } from "../../domain/rules/npc/itemDelivery.js";
+import { questPropHolder } from "../npc/exchange.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -51,6 +52,11 @@ export function sendPigeonLetter(state, npcName, content, opts = {}) {
   const giftItem = giftTaken ? carryEntryOf(giftTaken.item, npcName, state.time || 0) : null;
   const text = (content || "").trim();
   if (opts.gift && !giftTaken) return { logs: [{ t: "sys", text: "  要附的礼已不在包袱里，信没有寄出。" }] };
+  // 进行中任务还要用的证物不能随信寄走：任务交付须当面复命，寄丢了任务就卡死（与当面送礼、势力商店同一道闸）。
+  const heldBy = giftName ? questPropHolder(state, giftName) : null;
+  if (heldBy) {
+    return { logs: [{ t: "sys", text: `  「${giftName}」是「${heldBy.title}」还要用的东西，不能随信寄走，信没有寄出。` }] };
+  }
   if (!npcName) return { logs: [{ t: "sys", text: "  未指定收信之人。" }] };
   // Review 修：兽类（村口大公鸡之流）不通书信——系统级拒信不耗鸽，防各入口漏拦。
   if (findNpcObject(state, npcName).beast) {

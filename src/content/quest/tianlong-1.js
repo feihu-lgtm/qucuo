@@ -2,7 +2,7 @@ export default { quest: {
   tianlong_1_caodianxueshui: {
     id: "tianlong_1_caodianxueshui",
     type: "QT_TALK",
-    title: "天1·草甸血税",
+    title: "草甸血税",
     giver: "厉天行",
     giverId: "resident_litianxing",
     localOnly: true,
@@ -27,6 +27,7 @@ export default { quest: {
               items: [
                 { name: "西域止血散", category: "misc", quality: "绿", desc: "血刀部惯用的止血散，铁锈味比药味重。" },
                 { name: "西域止血散", category: "misc", quality: "绿" },
+                { name: "血刀通行木牌", category: "misc", quality: "绿", desc: "从哨头初七尸身上摘下的通行木牌，牌面一道刀刻的深槽。" },
               ],
             },
             quest_tian1_cold: {
@@ -48,6 +49,8 @@ export default { quest: {
         playerHint: "哨卡让开了西去的路——穿过大草甸，西风隘的天龙营就在尽头。",
         description: "隘口亮起了连营的火。无论方才用的是刀口还是冷眼开的路，天龙教那道玄甲栅门，如今朝你开着。",
         completionFlag: "quest_tian1_done",
+        // 过隘须持牌：没在哨卡拿到通行木牌，玄甲栅门不为你开。
+        requiresItems: ["血刀通行木牌"],
         onReach: {
           flags: ["tianlong_invited"],
         },
