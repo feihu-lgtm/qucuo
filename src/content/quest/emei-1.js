@@ -2,7 +2,7 @@ export default { quest: {
   emei_1_xichengshiyao: {
     id: "emei_1_xichengshiyao",
     type: "QT_TALK",
-    title: "峨1·西城施药",
+    title: "西城施药",
     giver: "了因师太",
     giverId: "resident_liaoyin",
     localOnly: true,
@@ -27,15 +27,15 @@ export default { quest: {
         choices: [
           { flag: "quest_emei1_fight", label: "击退眼线", resolve: "combat", combatNpc: { name: "天龙教外围眼线", levelCap: 3 } },
         ],
-        onReach: {
-          items: [{ name: "曲措旧田契残页", category: "misc", quality: "绿", desc: "半张从老牧民贴身毡片里取出的田契，带着退墨药水的异味。" }],
-        },
+
       },
       {
         id: "report",
         requireLocation: { district: "锦官城", inner: "慈济佛堂" },
-        playerHint: "回慈济佛堂，把田契残页交给了因师太，并决定怎么处置被擒的眼线。",
+        playerHint: "回城西破庙从眼线的行囊里搜出田契残页，再回慈济佛堂交给了因师太，并决定怎么处置被擒的眼线。",
         description: "眼线招认是奉大草甸血刀部之命，截杀带出曲措消息的逃民。了因师太对着灯看那半张残页，问你被擒的人怎么办。",
+        collect: { item: "曲措旧田契残页", at: "锦官城·城西破庙", quality: "绿", hint: "被擒眼线丢在稻草堆旁的随身行囊里" },
+        deliver: { item: "曲措旧田契残页", to: "了因师太" },
         completionFlag: ["quest_emei1_official", "quest_emei1_cripple"],
         choices: [
           { flag: "quest_emei1_official", label: "交官府法办", resolve: "none", narration: "你押着眼线去官府告示栏交给柳青鸢。了因师太合掌：「守法亦是慈悲。」" },

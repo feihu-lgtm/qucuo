@@ -37,7 +37,7 @@ export default { quest: {  gaibang_join_xiaokao: {
   gaibang_s1_xujiejiuyue: {
     id: "gaibang_s1_xujiejiuyue",
     type: "QT_TALK",
-    title: "丐支1·槐下旧约",
+    title: "槐下旧约",
     giver: "哑巴七",
     giverId: "resident_yabaqi",
     localOnly: true,
@@ -62,6 +62,7 @@ export default { quest: {  gaibang_join_xiaokao: {
           { flag: "quest_gbs1_fight", label: "截杀盗墓客", resolve: "combat", combatNpc: { name: "蒙面盗墓客", levelCap: 3 } },
         ],
         onReach: { factionRep: { [GB]: 5 } },
+        collect: { item: "青铜鸟羽饰", at: "广汉·鸭子河畔", quality: "蓝", hint: "盗墓客怀里掉出的那截青铜鸟羽" },
       },
       {
         id: "return",
@@ -95,7 +96,7 @@ export default { quest: {  gaibang_join_xiaokao: {
   gaibang_s2_jianluyiyao: {
     id: "gaibang_s2_jianluyiyao",
     type: "QT_TALK",
-    title: "丐支2·剑庐借药",
+    title: "剑庐借药",
     giver: "白婶",
     giverId: "resident_baishen",
     localOnly: true,
@@ -109,13 +110,15 @@ export default { quest: {  gaibang_join_xiaokao: {
         playerHint: "在粥棚接白婶的借药帖。",
         description: "白婶写了一封盖着严九斤葫芦印的借药帖：「去锦官城峨眉剑庐找了因师太，就说三星分舵求药。」",
         completionFlag: "quest_gbs2_letter",
+        onReach: { items: [{ name: "三星借药帖", category: "misc", quality: "白", desc: "盖着严九斤葫芦印的借药帖。" }] },
       },
       {
         id: "ermei",
         giver: null,
         requireLocation: at("峨眉剑庐", "锦官城"),
-        playerHint: "去锦官城峨眉剑庐把借药帖交给了因师太。",
+        playerHint: "去锦官城峨眉剑庐把借药帖亲手交给了因师太。",
         description: "了因师太看过借药帖便应了，只托你顺手查一查：城里有人倒卖掺了假药粉的伤药，就藏在暗巷口一家黑药铺里。",
+        deliver: { item: "三星借药帖", to: "了因师太" },
         completionFlag: "quest_gbs2_ermei",
       },
       {
@@ -135,8 +138,10 @@ export default { quest: {  gaibang_join_xiaokao: {
       {
         id: "return",
         requireLocation: at("破庙前院·粥棚与竹坪"),
-        playerHint: "带着了因师太配的三箱药回广汉交给白婶。",
+        playerHint: "回了因师太处领三箱配好的药，押回广汉亲手交给白婶。",
         description: "白婶熬药救下了几个娃，当晚亲自下厨，用荷叶和沱江黄泥煨了一只正宗的三星叫化鸡给你。",
+        collect: { item: "峨眉配药三箱", at: "锦官城·慈济佛堂", quality: "绿", hint: "了因师太配好码在佛堂案下的三箱药" },
+        deliver: { item: "峨眉配药三箱", to: "白婶" },
         completionFlag: "quest_gbs2_return",
         onReach: {
           money: 40,
@@ -152,7 +157,7 @@ export default { quest: {  gaibang_join_xiaokao: {
   gaibang_s3_jiuguiduzu: {
     id: "gaibang_s3_jiuguiduzu",
     type: "QT_TALK",
-    title: "丐支3·酒鬼赌竹",
+    title: "酒鬼赌竹",
     giver: "胡三爷",
     giverId: "resident_husanye",
     localOnly: true,

@@ -10,14 +10,19 @@ const state = (stageIndex, status = "active") => ({
 });
 
 describe("送礼不吞任务道具", () => {
-  it("峨1 交还阶段把田契残页当礼物送给了因师太：不扣物品，提示去任务面板", () => {
+  it("峨1 交还阶段把田契残页送给了因师太：正是 deliver 收件人，算交付不吞", () => {
     const result = giftNpc(state(2), { name: "了因师太" }, deed, 0);
+    expect(result.deliveredQuest?.id).toBe("emei_1_xichengshiyao");
+  });
+
+  it("峨1 田契残页送给不相干的人：不扣物品，提示去任务面板", () => {
+    const result = giftNpc(state(2), { name: "杂货商人" }, deed, 0);
     expect(result.changes).toBeUndefined();
-    expect(result.logs[0].text).toMatch(/峨1·西城施药.*任务面板/);
+    expect(result.logs[0].text).toMatch(/西城施药.*任务面板/);
   });
 
   it("还没拿到道具的阶段、任务已结束时照常能送", () => {
-    expect(giftNpc(state(1), { name: "了因师太" }, deed, 0).changes.inv).toEqual([]);
+    expect(giftNpc(state(1), { name: "了因师太" }, deed, 0).changes).toBeUndefined();
     expect(giftNpc(state(2, "completed"), { name: "了因师太" }, deed, 0).changes.inv).toEqual([]);
   });
 
@@ -30,13 +35,14 @@ describe("送礼不吞任务道具", () => {
     expect(result.changes.inv).toEqual([]);
   });
 
-  it("后面阶段 requiresItems 点名要的普通货也不能送（峨3 的玄尘亲笔密函）", () => {
+  it("后面阶段 deliver 点名的密函送错人不能送，送对收件人算交付（峨3 玄尘亲笔密函）", () => {
     const letter = { id: "m1", name: "玄尘亲笔密函" };
-    const result = giftNpc({
+    const mk = () => ({
       inv: [letter], flags: [], varTree: {},
       questProgress: { emei_3_minjiangjiuyue: { status: "active", currentStageIndex: 2 } },
-    }, { name: "何雨谢" }, letter, 0);
-    expect(result.changes).toBeUndefined();
+    });
+    expect(giftNpc(mk(), { name: "杂货商人" }, letter, 0).changes).toBeUndefined();
+    expect(giftNpc(mk(), { name: "何雨谢" }, letter, 0).deliveredQuest?.id).toBe("emei_3_minjiangjiuyue");
   });
 
   it("对上当前阶段 deliver 的照常交付并推进", () => {

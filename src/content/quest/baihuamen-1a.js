@@ -3,7 +3,7 @@ export default { quest: {
   baihuamen_1_huajiufengbo: {
     id: "baihuamen_1_huajiufengbo",
     type: "QT_TALK",
-    title: "花1·花酒风波",
+    title: "花酒风波",
     giver: "小蝉",
     giverId: "resident_xiaochan",
     localOnly: true,
@@ -27,6 +27,7 @@ export default { quest: {
             quest_bh1_disarm: { favorability: { "兰姐": 5, "苏折柳": 5 }, reputation: 3 },
           },
         },
+        collect: { item: "三步醉药粉包", at: "天都镇·百花楼", quality: "绿", hint: "翻倒的乌木方桌下那撮没弹完的药粉" },
       },
       {
         id: "ask",
@@ -41,8 +42,9 @@ export default { quest: {
         id: "report",
         giver: null,
         requireLocation: { district: "天都镇", inner: "百花楼" },
-        playerHint: "回百花楼向兰姐复命。",
+        playerHint: "带着搜到的药粉回百花楼向兰姐复命。",
         description: "兰姐自二楼踱下来，暗靛苗襟上连酒星都没沾。听完回禀她冷笑一声：「死的是麻九娘的跑腿，活的是我的楼。这人情我记下了——往后这楼里你的酒，我请。」",
+        deliver: { item: "三步醉药粉包", to: "兰姐", keep: true },
         completionFlag: "quest_bh1_report",
         onReach: {
           money: 80,
@@ -61,7 +63,7 @@ export default { quest: {
   baihuamen_2_guyinganxiang: {
     id: "baihuamen_2_guyinganxiang",
     type: "QT_TALK",
-    title: "花2·蛊影暗香",
+    title: "蛊影暗香",
     giver: "阿芷",
     giverId: "resident_azhi",
     localOnly: true,
@@ -86,13 +88,15 @@ export default { quest: {
             quest_bh2_raid: { favorability: { "阿芷": 10 }, factionRep: { 鱼定土司府: -8 } },
           },
         },
+        collect: { item: "麻九娘密信残片", at: "天都镇·镇口", quality: "蓝", hint: "毒使交手间散落荒林的密信残片" },
       },
       {
         id: "report",
         giver: null,
         requireLocation: { district: "天都镇", inner: "百花楼" },
-        playerHint: "把麻九娘的密信残片与雾隐寨山图交回百花楼。",
+        playerHint: "把麻九娘的密信残片亲手交回百花楼兰姐。",
         description: "兰姐对着那张写着「雾隐寨北坛」的山图沉默了半晌，指节捏得发白。苏折柳点破陆福生借刀杀人的算盘；阿芷领你走到暖棚水井旁，掀开那块活板门——「地窖养蛊房，从今天起对你开着。」",
+        deliver: { item: "麻九娘密信残片", to: "兰姐", keep: true },
         completionFlag: "quest_bh2_report",
         onReach: {
           money: 150,
@@ -112,7 +116,7 @@ export default { quest: {
   baihuamen_side_1_tuimozhang: {
     id: "baihuamen_side_1_tuimozhang",
     type: "QT_TALK",
-    title: "花支1·退墨旧纸",
+    title: "退墨旧纸",
     giver: "苏折柳",
     giverId: "resident_suzheliu",
     localOnly: true,
@@ -139,6 +143,7 @@ export default { quest: {
           { flag: "quest_bhs1_sneak", label: "顺手牵羊·不声不响取走", resolve: "none", narration: "你混入脚夫堆里打了个转，褡裢里的瓷瓶与半张试笔草纸已进了你的袖子，马夫还在跟守城卒插科打诨。" },
           { flag: "quest_bhs1_fight", label: "拦路硬夺·缴货走人", resolve: "combat", combatNpc: { name: "陆府马夫与护卫", levelCap: 4 } },
         ],
+        collect: { item: "退墨矾水瓷瓶", at: "锦官城·城门", quality: "绿", hint: "马夫褡裢里那只裹得最严实的瓷瓶" },
       },
       {
         id: "report",
@@ -146,6 +151,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "听风雅阁" },
         playerHint: "把矾水与草纸带回听风雅阁给苏折柳化验；顺便决定要不要把唐伯渊私售的事捅给唐三少。",
         description: "苏折柳以醋淬、火焙、墨试三法验罢，把那页化验录推给你：「三十年的老宣纸，哪来的去年新矾味？陆福生这笔账，我记下了。」",
+        deliver: { item: "退墨矾水瓷瓶", to: "苏折柳" },
         completionFlag: ["quest_bhs1_report", "quest_bhs1_expose"],
         choices: [
           { flag: "quest_bhs1_report", label: "秘而不宣·铁证留在手里", resolve: "none", narration: "你收好化验录——这纸东西留着，比说出去值钱。" },
@@ -172,7 +178,7 @@ export default { quest: {
     id: "baihuamen_3_shixinyudu",
     type: "QT_TALK",
     localOnly: true,
-    title: "花3·蚀心余毒",
+    title: "蚀心余毒",
     giver: "花婆",
     requiresQuestCompleted: "baihuamen_2_guyinganxiang",
     requiresFactionRep: { 百花门: 30 },

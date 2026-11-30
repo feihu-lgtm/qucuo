@@ -4,7 +4,7 @@ export default { quest: {
   emei_2_fodaoshilian: {
     id: "emei_2_fodaoshilian",
     type: "QT_TALK",
-    title: "峨2·佛道之辩",
+    title: "佛道之辩",
     giver: "照微",
     giverId: "resident_zhaowei",
     localOnly: true,
@@ -24,8 +24,9 @@ export default { quest: {
         id: "well",
         giver: null,
         requireLocation: { district: "锦官城", inner: "城南贫民棚" },
-        playerHint: "佛门试：去城南贫民棚查清怪病，配药清井。",
+        playerHint: "佛门试：去城南贫民棚查清怪病，从井里捞出投毒的陶坛，再配药清井。",
         description: "你随了因师太挨个棚子把脉，在井底捞出半只封泥的陶坛，坛里是雾隐寨的苗疆毒瘴——不是时疫，是有人投的。你照方配药清了井，救下发热的病童。",
+        collect: { item: "封泥毒瘴陶坛", at: "锦官城·城南贫民棚", quality: "绿", hint: "贫民棚井底沉着，须俯身打捞" },
         completionFlag: "quest_emei2_well",
       },
       {
@@ -69,7 +70,7 @@ export default { quest: {
   emei_cangjian_yinjian: {
     id: "emei_cangjian_yinjian",
     type: "QT_TALK",
-    title: "峨眉·照微引荐藏剑阁",
+    title: "照微引荐藏剑阁",
     giver: "照微",
     giverId: "resident_zhaowei",
     localOnly: true,
@@ -79,10 +80,18 @@ export default { quest: {
     description: "照微收剑入鞘：「师太说，你如今进得去那扇竹屏了。」",
     stages: [
       {
-        id: "yinjian",
+        id: "yinjian_ask",
         requireLocation: { district: "锦官城", inner: "练剑坪" },
         playerHint: "到练剑坪找照微，请她引你去抄经堂后的竹屏暗门。",
-        description: "照微领你穿过抄经堂，推开后墙一扇竹屏暗门——金顶静室·藏剑阁就在门后。",
+        description: "照微收剑入鞘，领你穿过抄经堂，指着后墙一扇竹屏暗门：「进去吧，师太在里头。」",
+        completionFlag: "quest_emei_cangjian_yinjian_ask",
+      },
+      {
+        id: "yinjian",
+        giver: null,
+        requireLocation: { district: "锦官城", inner: "金顶静室·藏剑阁" },
+        playerHint: "穿过竹屏暗门，亲至金顶静室·藏剑阁。",
+        description: "竹屏之后别有洞天——金顶静室·藏剑阁，壁龛上古剑悬尘，玄尘师太在此清修。",
         completionFlag: "quest_emei_cangjian_yinjian",
         onReach: { flags: ["flag_emei_cangjian_open"] },
       },
@@ -93,7 +102,7 @@ export default { quest: {
   emei_3_minjiangjiuyue: {
     id: "emei_3_minjiangjiuyue",
     type: "QT_TALK",
-    title: "峨3·岷江旧簪",
+    title: "岷江旧簪",
     giver: "玄尘师太",
     giverId: "resident_xuanchen",
     localOnly: true,
@@ -129,8 +138,9 @@ export default { quest: {
         playerHint: "到雪山派内堂，把密函和净心露亲手交给何雨谢。",
         description: "何雨谢见信落泪：当年不是绝情不回信，是崖底惨变后身中寒毒，不得不封山自保。她把另一半旧簪和一封手书托你带回锦官城。",
         completionFlag: "quest_emei3_deliver",
+        deliver: { item: "玄尘亲笔密函", to: "何雨谢" },
         requiresItems: ["金顶净心露", "玄尘亲笔密函"],
-        onReach: { consumeItems: ["金顶净心露", "玄尘亲笔密函"], items: [item("半支青铜旧簪")] },
+        onReach: { consumeItems: ["金顶净心露"], items: [item("半支青铜旧簪")] },
       },
       {
         id: "return",
@@ -138,9 +148,9 @@ export default { quest: {
         playerHint: "回峨眉剑庐，把半支旧簪交给玄尘师太。",
         description: "两半青铜簪在灯下合上，严丝合缝。玄尘师太三十年的心结，就这么解开了。",
         completionFlag: "quest_emei3_return",
-        requiresItems: ["半支青铜旧簪"],
+        deliver: { item: "半支青铜旧簪", to: "玄尘师太" },
         onReach: {
-          consumeItems: ["半支青铜旧簪"],
+          consumeItems: [],
           money: 260,
           items: [item("合璧青铜古簪")],
           flags: ["flag_emei_xueshan_reunited"],
@@ -154,7 +164,7 @@ export default { quest: {
   emei_sub1_chaojingbashiba: {
     id: "emei_sub1_chaojingbashiba",
     type: "QT_TALK",
-    title: "峨支1·抄经第八十八天",
+    title: "抄经第八十八天",
     giver: "陈九",
     giverId: "resident_chenjiu",
     localOnly: true,
@@ -172,7 +182,7 @@ export default { quest: {
         id: "alley",
         giver: null,
         requireLocation: { district: "锦官城", inner: "暗巷入口" },
-        playerHint: "去暗巷入口揪出抢药钱的泼皮。",
+        playerHint: "去暗巷入口揪出抢药钱的泼皮，拾回他们抢走的旧银簪。",
         description: "三个泼皮蹲在巷口分钱，脚边扔着一支旧银簪。",
         completionFlag: "quest_emeisub1_alley",
         choices: [
@@ -183,8 +193,10 @@ export default { quest: {
         id: "intercede",
         giver: null,
         requireLocation: { district: "锦官城", inner: "慈济佛堂" },
-        playerHint: "把铜钱和银簪还给老妇，带着口信去慈济佛堂替陈九求情。",
+        playerHint: "带上旧银簪去慈济佛堂，当了因师太的面替陈九求情，银簪托佛堂送还老妇。",
         description: "铁莲和尚和了因师太都在佛堂，听你把来龙去脉说完。",
+        collect: { item: "旧银簪", at: "锦官城·暗巷入口", quality: "白", hint: "泼皮脚边扔着的那一支" },
+        deliver: { item: "旧银簪", to: "了因师太" },
         completionFlag: ["quest_emeisub1_waive", "quest_emeisub1_penance"],
         choices: [
           { flag: "quest_emeisub1_waive", label: "据理力争求破格", resolve: "none", narration: "了因师太笑道「护弱胜过抄经千遍」。陈九当场过关领了木剑，硬把家传的玉镇纸塞给你。" },
@@ -206,7 +218,7 @@ export default { quest: {
   emei_sub2_baiyuanshiyuan: {
     id: "emei_sub2_baiyuanshiyuan",
     type: "QT_TALK",
-    title: "峨支2·白猿试拳",
+    title: "白猿试拳",
     giver: "司徒瑛",
     giverId: "resident_situying",
     localOnly: true,
@@ -224,10 +236,9 @@ export default { quest: {
         id: "peak",
         giver: null,
         requireLocation: { district: "顶峰", inner: "绝顶" },
-        playerHint: "登上顶峰绝顶，观摩老白猿的攀援舒臂。",
+        playerHint: "登上顶峰绝顶，观摩老白猿的攀援舒臂，拾起它掰断扔下的雪松枝。",
         description: "崖壁上一道白影缩肩放臂，借着雪势一弹一抖便上了三丈。它掰断一截雪松枝扔下来，像是在笑你。",
         completionFlag: "quest_emeisub2_peak",
-        onReach: { items: [item("雪松劲枝")] },
       },
       {
         id: "spar",
@@ -238,9 +249,11 @@ export default { quest: {
         choices: [
           { flag: "quest_emeisub2_spar", label: "与司徒瑛切磋", resolve: "combat", combatNpc: { name: "司徒瑛", levelCap: 2 } },
         ],
+        collect: { item: "雪松劲枝", at: "顶峰·绝顶", quality: "绿", hint: "老白猿掰断扔下雪崖的那截" },
+        deliver: { item: "雪松劲枝", to: "司徒瑛" },
         requiresItems: ["雪松劲枝"],
         onReach: {
-          consumeItems: ["雪松劲枝"],
+          consumeItems: [],
           money: 120,
           items: [item("白猿劲松护腕")],
           favorability: { 司徒瑛: 25 },
@@ -254,7 +267,7 @@ export default { quest: {
   emei_sub3_duanzanzhuihen: {
     id: "emei_sub3_duanzanzhuihen",
     type: "QT_TALK",
-    title: "峨支3·断簪追痕",
+    title: "断簪追痕",
     giver: "簪娘",
     giverId: "resident_zanniang",
     localOnly: true,
@@ -275,6 +288,7 @@ export default { quest: {
         requireLocation: { district: "锦官城", inner: "唐门暗巷" },
         playerHint: "拿断刺去唐门暗巷找唐三少对质。",
         description: "唐三少细看工艺，脸色一沉：这是外务大管事唐伯渊背着唐老太私接的黑活，勾的是五仙教的叛徒。",
+        deliver: { item: "淬毒假峨眉刺", to: "唐三少", keep: true },
         completionFlag: ["quest_emeisub3_ledger", "quest_emeisub3_expose"],
         choices: [
           { flag: "quest_emeisub3_ledger", label: "与唐三少暗中查账", resolve: "none", narration: "你没声张。唐三少连夜誊出一份唐伯渊私通毒商的暗账副本交给你。" },
@@ -294,7 +308,7 @@ export default { quest: {
         playerHint: "去铸剑坊寻一块上等冷月玄铁。",
         description: "铸剑坊的老师傅听说是簪娘要，从炉膛后翻出一块冷月玄铁。",
         completionFlag: "quest_emeisub3_iron",
-        onReach: { items: [item("冷月玄铁")] },
+        collect: { item: "冷月玄铁", at: "锦官城·铸剑坊", quality: "蓝", hint: "铸剑坊炉膛后老师傅翻出的一块" },
       },
       {
         id: "forge",
@@ -302,9 +316,10 @@ export default { quest: {
         playerHint: "把冷月玄铁带回锻簪坊，帮簪娘连夜重锻。",
         description: "风箱拉了一夜，天亮时铁砧上躺着一对清正无毒的素影银簪刺。",
         completionFlag: "quest_emeisub3_forge",
+        deliver: { item: "冷月玄铁", to: "簪娘" },
         requiresItems: ["冷月玄铁"],
         onReach: {
-          consumeItems: ["冷月玄铁", "淬毒假峨眉刺"],
+          consumeItems: ["淬毒假峨眉刺"],
           money: 180,
           items: [item("素影银簪刺")],
           favorability: { 簪娘: 30 },
@@ -320,7 +335,7 @@ export default { quest: {
     id: "emei_4_jianchujinding",
     type: "QT_TALK",
     localOnly: true,
-    title: "峨4·剑出金顶",
+    title: "剑出金顶",
     giver: "玄尘师太",
     requiresQuestCompleted: "emei_3_minjiangjiuyue",
     requiresFactionRep: { 峨眉派: 80 },
