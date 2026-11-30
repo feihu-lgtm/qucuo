@@ -15,12 +15,21 @@ describe("B07 具名人物身份对照", () => {
     expect(legend).not.toContain("张商人");
     if (yu?.gender) expect(legend).toContain(yu.gender);
   });
-  it("兽类与查无实据者不标人物——雪豹/合成龙套不入表", () => {
-    const state = { varTree: { 世界: { 已认识人物: ["雪豹", "鱼丽"] } } };
-    // 雪豹不在池子名册 lookup 内（兽类同伴）——宁可不提也不错标人物
+  it("兽类按兽标注不误标人物；化形人形按人写", () => {
+    const state = { varTree: { 世界: { 已认识人物: ["雪豹", "鱼丽"] } }, companionState: {} };
     const legend = figureIdentityLegend("雪豹扑过去时鱼丽正在场", state);
     expect(legend).not.toContain("雪豹（人物");
     expect(legend).toContain("鱼丽（人物");
+    // 雪豹化形为人形后按人写
+    const human = figureIdentityLegend("雪豹扑过去时鱼丽正在场", { ...state, companionState: { snowLeopard: { form: "human" } } });
+    expect(human).toContain("白栖雪");
+    expect(human).toContain("按人物写");
+  });
+  it("物件名不蹭人名：七十味珍珠丸（图鉴在册）不提马珍珠", () => {
+    const state = { varTree: { 世界: { 已认识人物: ["珍珠"] } }, companionState: {} };
+    expect(figureIdentityLegend("随信附上一枚七十味珍珠丸", state)).toBe("");
+    const real = figureIdentityLegend("珍珠在棚下嚼草料", state);
+    expect(real === "" || real.includes("珍珠（兽类") || real.includes("珍珠（即")).toBe(true);
   });
   it("无具名人物或空文本零注入", () => {
     const state = { varTree: { 世界: { 已认识人物: ["鱼丽"] } } };

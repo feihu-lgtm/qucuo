@@ -1,6 +1,8 @@
 import { definePrompt, getPromptDef } from "../registry.js";
 import { buildNpcContext } from "../../npc/npcContext.js";
 import { RESIDENT_NPCS } from "../../../data/npc/residentNpcs.js";
+import { CATALOG_INDEX } from "../../../data/items/catalog.js";
+import { COMPANION_PROFILES } from "../../../data/npc/companionProfiles.js";
 import { NPC_POOL } from "../../../data/npc/npcPool.js";
 import { ADVENTURER_POOL } from "../../../data/dungeon/adventurers.js";
 import { ADVENTURER_POOL_IP } from "../../../data/dungeon/adventurersIP.js";
@@ -12,18 +14,44 @@ const FIGURE_LOOKUP = new Map(
     .filter((n) => n?.name)
     .map((n) => [n.name, n]),
 );
+// 物件名 Blank-out：人名可能是物件名的子串（马「珍珠」vs 簪子「南海珍珠簪」，
+// Review 实证）——扫描前先把图鉴物件名抹成空白，人名命中不再被物件名蹭出。
+const CATALOG_NAMES_BY_LEN = Object.keys(CATALOG_INDEX || {}).filter((n) => n.length >= 3)
+  .sort((a, b) => b.length - a.length);
+function blankCatalogItems(text) {
+  let out = text;
+  for (const itemName of CATALOG_NAMES_BY_LEN) {
+    if (out.includes(itemName)) out = out.split(itemName).join(" ".repeat(itemName.length));
+  }
+  return out;
+}
+// 化形灵兽同伴：beastName→{key, humanName}。兽形按兽写，化形人形按人写——
+// 一刀切「不拟人」会与化形场景打架（Review 实证）。
+const COMPANION_BY_BEAST = new Map(
+  Object.values(COMPANION_PROFILES || {}).map((prof) => [prof.beastName, prof]),
+);
 export function figureIdentityLegend(text, state) {
   if (!text) return "";
+  const scan = blankCatalogItems(text);
   const known = state?.varTree?.世界?.已认识人物 || [];
   const seen = new Set();
   const rows = [];
   for (const name of known) {
-    if (typeof name !== "string" || name.length < 2 || seen.has(name) || !text.includes(name)) continue;
+    if (typeof name !== "string" || name.length < 2 || seen.has(name) || !scan.includes(name)) continue;
     seen.add(name);
+    // 化形同伴优先按当前形态标注——lookup 里的 beast 底档会被形态覆盖。
+    const prof = COMPANION_BY_BEAST.get(name);
+    if (prof && state?.companionState?.[prof.key]) {
+      const form = state.companionState[prof.key]?.form;
+      if (form === "human") {
+        rows.push(`${name}（即${prof.humanName}，灵兽化形的女子，此刻是人形——按人物写、用对人称）`);
+        continue;
+      }
+      rows.push(`${name}（兽类，灵兽）`);
+      continue;
+    }
     const npc = FIGURE_LOOKUP.get(name);
-    // 查无实据（池子/名册外的合成龙套、雪豹等兽类同伴）不标注——身份不明时宁可
-    // 不提，绝不能把兽类错标成人物（Review 实证：雪豹被标「人物」后 prompt 反教
-    // 写信人不许把它当兽写）。
+    // 查无实据（池子/名册外的合成龙套）不标注——身份不明时宁缺勿错。
     if (!npc) continue;
     const bits = [npc?.gender, npc?.title || npc?.brief].filter(Boolean).join("，");
     rows.push(npc.beast
@@ -31,7 +59,7 @@ export function figureIdentityLegend(text, state) {
       : `${name}（人物${bits ? `，${bits}` : ""}）`);
   }
   if (!rows.length) return "";
-  return `信中提到的角色身份对照——人物是活生生的人（不是物件/鱼虫/牲口，用对人称），兽类是兽（按兽写，不拟人）：${rows.join("、")}`;
+  return `信中提到的角色身份对照——人物是活生生的人（不是物件/鱼虫/牲口，用对人称），兽类是兽（按兽写）：${rows.join("、")}`;
 }
 
 export function registerSideCalls() {
