@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { carryEntryOf, deliverItemChanges, keepGiftsAcrossRotation, locateRecipient, takeFromInv } from "./itemDelivery.js";
 import { companionNpcEntry, stationedNpcsFor } from "../companion/companion.js";
 import { residentNpcRule } from "./rules.js";
+import { npcLookCard } from "./npcLookBrief.js";
 import { giftNpc } from "../../../features/npc/exchange.js";
 
 const qingke = { id: "it_qk", name: "半袋青稞", category: "misc", quality: "白" };
@@ -69,10 +70,14 @@ describe("审查三修", () => {
     const next = changes.companionState(state.companionState);
     const stationed = stationedNpcsFor(next, { district: "雅江", roomId: "客栈", roomName: "客栈" });
     expect(stationed).toHaveLength(1);
-    expect(stationed[0].carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
-    expect(companionNpcEntry(next, "imported_铁伯", { party: true }).carriedItems.map((i) => i.name)).toEqual(["半袋青稞"]);
-    // 没收过礼的同伴仍是空随身，不是 undefined
-    expect(companionNpcEntry(state.companionState, "imported_铁伯").carriedItems).toEqual([]);
+    const partyEntry = companionNpcEntry(next, "imported_铁伯", { party: true });
+    for (const entry of [stationed[0], partyEntry]) {
+      expect(npcLookCard(entry).map((l) => l.text)).toContain("  收着 半袋青稞");
+      // 携物池仍不对外：切磋掉落、摸取、货架都摸不到同伴收的礼
+      expect(entry.carriedItems).toEqual([]);
+    }
+    // 没收过礼的同伴细看里没有「收着」这一行
+    expect(npcLookCard(companionNpcEntry(state.companionState, "imported_铁伯")).some((l) => l.text.includes("收着"))).toBe(false);
   });
 });
 

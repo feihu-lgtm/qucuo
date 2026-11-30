@@ -6,9 +6,12 @@ export { buildNpcContext, deriveAppearance, npcGear };
 export function npcLookCard(npc, opts = {}) {
   if (!npc?.name) return [];
   const { gear, exposure } = deriveAppearance(npc, opts);
+  // 同伴的携物池不对外（见 companionNpcEntry），收的礼走只读的 keptItems 展示。
+  const kept = [...new Set((npc.keptItems || []).map((i) => (typeof i === "string" ? i : i?.name)).filter(Boolean))];
   return [
     { t: "desc", text: `  ${npc.name}${npc.brief ? ` ${npc.brief}` : ""}` },
     gear.length ? { t: "sys", text: `  装束 ${gear.join("、")}` } : null,
+    kept.length ? { t: "sys", text: `  收着 ${kept.join("、")}` } : null,
     exposure ? { t: "sys", text: `  ⚠ ${exposure}——浑身上下再找不出一件完整的行头。` } : null,
   ].filter(Boolean);
 }
