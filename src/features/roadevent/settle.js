@@ -35,10 +35,10 @@ export function matchRoadEventChoice(roll, cmd) {
   if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
   // 否定护栏（Review finding：「我不交买路钱」不能当成交钱）：含否定词的手敲句
   // 只认精确照抄（按钮原文直达），双向模糊包含一律不猜——宁可漏匹配也不颠倒志愿。
-  // 「非」只明收「并非」一个真否定词——非常/非要/非得是加强肯定，「是非」是名词，
-  // 单字或前瞻判定全是打地鼠（Review 三轮实证）。「无」单字有误伤面（无所谓/无论
+  // 「非」只明收「并非/非我/非也」三个真否定词组——非常/非要/非得是加强肯定，
+  // 「是非」是名词，单字或前瞻判定全是打地鼠（Review 四轮实证）。「无」单字有误伤面（无所谓/无论
   // 如何），但无力/无钱/无法是真否定，权衡保留。
-  const negated = /[不莫别勿休没无拒免]|并非/.test(text);
+  const negated = /[不莫别勿休没无拒免]|并非|非我|非也/.test(text);
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
     if (!label) continue;
