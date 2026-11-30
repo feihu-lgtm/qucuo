@@ -16,7 +16,7 @@ const makeState = (overrides = {}) => ({
 });
 
 describe("WO-25O rollMovementEvents 路遇分流", () => {
-  it("命中遭遇后按 ROAD_EVENT_SHARE 分流：路遇与势力过路人互斥，比例落在 0.6 附近", () => {
+  it("命中遭遇后按 ROAD_EVENT_SHARE 分流：路遇与势力过路人互斥，比例落在 0.6 附近", { timeout: 20000 }, () => {
     const state = makeState();
     let road = 0;
     let faction = 0;

@@ -170,10 +170,11 @@ export const ocWanderRule = {
       // 没落盘过的起点正式落盘
       if (!registry[adv.name]?.at) changed = true;
 
-      // 钉死判定：驻足锁未过期，或与玩家同据点同场景（内层房间一致；
-      // 无内层地图的据点同房即同据点）。入队/留守同伴冻结，不再满世界跑。
+      // 钉死判定（B15 修：玩家规则是「我在的据点只进不出」）：驻足锁未过期，
+      // 或与玩家同据点即钉——不再要求同一内层房，同据点不同房照样不得离开。
+      // 入队/留守同伴冻结，不再满世界跑。
       const sceneOf = (e) => (e.at === district ? (e.inner || getDistrictAnchor(e.at) || null) : null);
-      const pinnedByPlayer = Boolean(district) && entry.at === district && sceneOf(entry) === playerSpot;
+      const pinnedByPlayer = Boolean(district) && entry.at === district;
       const pinnedByLock = (locks[adv.name] ?? -1) > time;
       const frozen = isCompanionUnlockedByName(companionState, adv.name);
 
