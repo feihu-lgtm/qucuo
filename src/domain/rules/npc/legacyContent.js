@@ -154,8 +154,16 @@ function realignQuestStages(snap) {
     const progress = questProgress?.[id];
     const quest = QUCUO_QUESTS.find((entry) => entry.id === id);
     if (progress?.status !== "active" || !quest?.stages?.length) continue;
-    const index = quest.stages.findIndex((stage) => ![].concat(stage.completionFlag).some((flag) => flags.includes(flag)));
-    if (index < 0 || index === progress.currentStageIndex) continue;
+    // 取「最后一个已过段的下一段」而非「第一个没过 flag 的段」：插入新首段
+    // （如唐支3 s0_fetch 的 quest_tangs3_fetch 旧档永远不会有）时，旧档持有
+    // 后续段 flag 仍能被正确定位，不会被拉回新首段重跑腿。按序完成的任务线
+    // 两种口径同结果，香2 既有重定位不受影响。
+    let lastPassed = -1;
+    quest.stages.forEach((stage, i) => {
+      if ([].concat(stage.completionFlag).some((flag) => flags.includes(flag))) lastPassed = i;
+    });
+    const index = Math.min(lastPassed + 1, quest.stages.length - 1);
+    if (index === progress.currentStageIndex) continue;
     questProgress = { ...questProgress, [id]: { ...progress, currentStageIndex: index } };
   }
   return questProgress === snap.questProgress ? snap : { ...snap, questProgress };

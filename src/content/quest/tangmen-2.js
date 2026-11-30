@@ -325,7 +325,7 @@ export default { quest: {
         id: "s2_traitor",
         giver: null,
         playerHint: "循着倒钩青针的来路，拿下当年叛出唐门的余党。",
-        description: "那人怀里揣着半册毒经，封皮上还有唐门的三瓣竹印。",
+        description: "那人熬不过刑，招出半册毒经藏在试毒暗阁的暗格里，封皮上还有唐门的三瓣竹印。",
         completionFlag: "quest_tangs3_traitor",
         choices: [
           { flag: "quest_tangs3_traitor", label: "拿下叛门余党", resolve: "combat", combatNpc: { name: "叛门余党", levelCap: 3, hostile: true } },
@@ -337,7 +337,7 @@ export default { quest: {
         giver: null,
         playerHint: "半册毒经交还唐老太，还是交给玉真子作青城的凭据，你定。",
         description: "两派三百年的旧账，就看这半册书落到谁手里。",
-        collect: { item: "半册毒经", at: "蜀南唐堡·试毒暗阁", quality: "蓝", hint: "叛门余党怀里那半册，拿下后搜身收好" },
+        collect: { item: "半册毒经", at: "蜀南唐堡·试毒暗阁", quality: "蓝", hint: "叛门余党藏在试毒暗阁暗格里的那半册" },
         deliver: { item: "半册毒经", to: "唐老太", keep: true },
         completionFlag: ["quest_tangs3_a", "quest_tangs3_b"],
         choices: [

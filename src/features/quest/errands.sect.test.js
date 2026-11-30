@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { parseLocalCommand } from "../../engine/localCommands.js";
+import { pendingGroundItems } from "../../domain/rules/quests/collect.js";
+import { getCurrentStage } from "../../domain/rules/quests/questEngine.js";
 
 const find = (id) => QUCUO_QUESTS.find((entry) => entry.id === id);
 const apply = (state, result) => ({ ...state, ...Object.fromEntries(Object.entries(result.changes || {}).map(
@@ -240,5 +242,36 @@ describe("各线真 advance 行为级：空手/收件人不在场不推进，办
     const s2 = withItem(s, "曲措旧田契残页");
     const out = advance(at(s2, "慈济佛堂", "锦官城", []), id, "交官府法办");
     expect(out.questProgress[id].status, "空名册=此地没人，不得放行").not.toBe("completed");
+  });
+});
+
+describe("唐支3 解药兜底（喝掉/毁掉可补）", () => {
+  const id = "tangmen_s3_qingchengjiuzhen";
+  const ctxFor = (state) => ({
+    questProgress: state.questProgress, quests: QUCUO_QUESTS, getCurrentStage,
+    inv: state.inv, roomItems: [], flags: state.flags, varTree: state.varTree,
+  });
+  const activeAt = (idx, flags = []) => ({
+    ...base({ 唐门: 50, 青城派: 10 }), flags: ["tangmen_2_done", ...flags],
+    questProgress: { tangmen_2_tuimoqingjiang: { status: "completed" }, [id]: { status: "active", currentStageIndex: idx } },
+  });
+
+  it("s1_cure 段包里没药：竹影正堂地上能再讨到三转青霜散", () => {
+    const out = pendingGroundItems("蜀南唐堡", ctxFor(activeAt(1, ["quest_tangs3_fetch"])));
+    const hit = out.find((entry) => entry.name === "三转青霜散");
+    expect(hit).toBeTruthy();
+    expect(hit.innerRoom).toBe("竹影正堂");
+    // 包里已有则不再刷
+    expect(pendingGroundItems("蜀南唐堡", ctxFor(withItem(activeAt(1, ["quest_tangs3_fetch"]), "三转青霜散"))).some((e) => e.name === "三转青霜散")).toBe(false);
+  });
+
+  it("补到药后仍须亲手交玉真子才推进：空手/玉真子不在场不结，交了才进叛徒段", () => {
+    const yuzhen = npcAt("雅江", "玉真子");
+    const room = (st, npcs) => at(st, "药圃", "雅江", npcs);
+    const s = activeAt(1, ["quest_tangs3_fetch"]);
+    expect(advance(room(s, [yuzhen]), id).questProgress[id].currentStageIndex).toBe(1);
+    const s2 = withItem(s, "三转青霜散");
+    expect(advance(room(s2, [{ name: "药童", id: "pool_xt" }]), id).questProgress[id].currentStageIndex).toBe(1);
+    expect(advance(room(s2, [yuzhen]), id).questProgress[id].currentStageIndex).toBe(2);
   });
 });
