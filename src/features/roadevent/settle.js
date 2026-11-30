@@ -35,7 +35,9 @@ export function matchRoadEventChoice(roll, cmd) {
   if (digitHit != null && roll.options[digitHit]) return roll.options[digitHit].key;
   // 否定护栏（Review finding：「我不交买路钱」不能当成交钱）：含否定词的手敲句
   // 只认精确照抄（按钮原文直达），双向模糊包含一律不猜——宁可漏匹配也不颠倒志愿。
-  const negated = /[不莫别勿休没无拒免非]/.test(text);
+  // 注意不收「非」——「非常想/非要」恰恰是加强语气的肯定；不收「无」的单字误伤面
+  // （无所谓/无论如何）同理可辩，但「无力/无钱/无法」是真否定，权衡保留。
+  const negated = /[不莫别勿休没无拒免]/.test(text);
   for (const option of roll.options) {
     const label = String(option.label || "").trim();
     if (!label) continue;

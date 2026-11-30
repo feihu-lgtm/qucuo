@@ -110,6 +110,10 @@ describe("Review 回归", () => {
   it("否定句精确照抄按钮原文仍认（拒绝类选项自身含否定词）", () => {
     expect(matchRoadEventChoice(tollRoll, "拒不交钱")).toBe("refuse");
   });
+  it("「非常/非要」是加强肯定不是否定：含非常二字照常匹配", () => {
+    expect(matchRoadEventChoice({ options: [{ key: "fight", label: "下场一试" }] }, "我非常想下场一试")).toBe("fight");
+    expect(matchRoadEventChoice({ options: [{ key: "pay", label: "交买路钱" }] }, "我非要交买路钱")).toBe("pay");
+  });
   it("无否定的包含匹配不受影响", () => {
     expect(matchRoadEventChoice(tollRoll, "我交买路钱吧")).toBe("pay");
   });
