@@ -83,12 +83,14 @@ export function resolveBet(contest, pickedName, bet) {
 }
 
 // 女伴同游候选：好感 ≥ 60（好感度在 varTree.角色 下）；返回 { name, masked, note, favor, ok }。
-export function companionCandidates(varTree) {
+export function companionCandidates(varTree, { flags = [] } = {}) {
   const chars = varTree?.角色 || {};
   return FESTIVAL_COMPANIONS.map((c) => {
     const favor = Number(chars[c.name]?.["好感度"]) || 0;
+    // #752 U9：requiresFlag 条件（珍珠须 pearl_humanized 化形）不满足直接不出现在候选里。
+    if (c.requiresFlag && !flags.includes(c.requiresFlag)) return { ...c, favor, ok: false, hidden: true };
     return { ...c, favor, ok: favor >= FESTIVAL_COMPANION_FAVOR };
-  });
+  }).filter((c) => !c.hidden);
 }
 
 // 夜晚剧情窗口：戌亥之交，19–22 时。
