@@ -201,4 +201,13 @@ describe("#764 Review 三条实证", () => {
     const after = (applied.npcs || []).find((n) => n.name === "说书人陈七");
     expect(!after || after.innerRoom === "说书套圈坪").toBe(true);
   });
+
+  it("R4 节后重游会场：带行窃痕迹的驻场副本也不赖着——人已回家", async () => {
+    // 玩家在会场偷过陈七（副本带 stolen 痕迹），节期过后再进后山平台——
+    // 他不该还钉在说书套圈坪（keepsCopy 此前因 loot 痕迹硬留，Review 实证）。
+    const venueCopy = { name: "说书人陈七", innerRoom: "说书套圈坪", carriedItems: [{ name: "醒木", stolen: true }] };
+    const state = mkState("后山平台", t(10, 10), [venueCopy]); // idle 第 10 天
+    const npcs = await applyRule(state, {});
+    expect(npcs.map((n) => n.name)).not.toContain("说书人陈七");
+  });
 });
