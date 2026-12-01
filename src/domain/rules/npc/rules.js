@@ -420,7 +420,9 @@ export const residentNpcRule = {
       // #764 Review 四轮实证：节期已过的驻场副本就算带行窃/礼物痕迹也不赖在会场——
       // 人回原处是设计本意；痕迹随副本寄存在会场缓存无碍（真身不再上场），
       // 行窃防二刷由 R2 的跨房缓存继承兜底。
-      if (room.name === "后山平台" && PAOMA_FESTIVAL_GUEST_NAMES.has(npc.name) && !festivalGuestRoom(npc.name, time)) return false;
+      // 例外：被约信钉在会场的人（rendezvous arrived/met）不逐——约会未见面，
+      // 人得等玩家，与 rdvAway 同源同一信号（Review 五轮实证）。
+      if (room.name === "后山平台" && PAOMA_FESTIVAL_GUEST_NAMES.has(npc.name) && !festivalGuestRoom(npc.name, time) && !rdvAwayNames.has(npc.name)) return false;
       if (!(npc.imported || !staleNames.has(npc.name))) return false;
       const injectedNames = injectNameSet;
       // Review 四轮修：随身物带 sold/stolen/dropped 痕迹的池客不按样本轮替清——

@@ -210,4 +210,14 @@ describe("#764 Review 三条实证", () => {
     const npcs = await applyRule(state, {});
     expect(npcs.map((n) => n.name)).not.toContain("说书人陈七");
   });
+
+  it("R5 约信钉在会场的人不被节后清扫误逐（Review 五轮实证）", async () => {
+    // 节期陈七应约来后山平台赴约（rendezvous arrived）——节过了约会还没见面，
+    // 人得钉在原地等玩家，不能被 keepsCopy 相位驱逐。
+    const venueCopy = { name: "说书人陈七", innerRoom: "说书套圈坪", carriedItems: [{ name: "醒木", stolen: true }] };
+    const state = mkState("后山平台", t(10, 10), [venueCopy]);
+    state.varTree = { 世界: { 约会: [{ npcName: "说书人陈七", status: "arrived" }] } };
+    const npcs = await applyRule(state, {});
+    expect(npcs.map((n) => n.name)).toContain("说书人陈七");
+  });
 });
