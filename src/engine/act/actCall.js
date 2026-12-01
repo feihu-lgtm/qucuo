@@ -8,6 +8,7 @@ import { gateBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { labelMessage, makeBlock } from "../../domain/rules/prompt/tavernMapping.js";
 import { buildDistantViewBlock } from "../../domain/rules/memory/daySummary.js";
 import { buildPactInjectBlock } from "../../domain/rules/judge/pactLines.js";
+import { buildPaomaPreHeatNote } from "../../domain/rules/festival/paomaSchedule.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -212,6 +213,10 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // WO-25H 【此地局势与风声】：11 号位动态区末尾（prepPart 之前）最多 3 行——
   // 活跃局势卡 promptHint + 已传到此地的世界事件；全空零注入保持空档形状完全一致。
   const livingPart = buildLivingSituationBlock(d) ? `\n\n${buildLivingSituationBlock(d)}` : "";
+  // #752 U6 跑马节气：筹备周/正日背景提示进 11 号位动态区（随 time 跳变不能进冰山前缀），
+  // 只作提示词交 AI 自然带进闲谈，idle 零注入不污染形状。
+  const paomaNote = buildPaomaPreHeatNote(d.time);
+  const paomaPart = paomaNote ? `\n\n${paomaNote}` : "";
   const pactPresentNames = Array.isArray(d.visibleNpcNames)
     ? d.visibleNpcNames
     : (d.room?.npcs || []).map((n) => n?.name);
@@ -245,7 +250,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const legendPart = legendBlock ? `\n\n${legendBlock}` : "";
   const inChatContent = d.isSettle
     ? rulesPrefix + dynPrefix + (d.snowLeopardContext || "") + (d.settleNpc ? reunionPart : "") + ledgerSuffix + angrySettleNote + legendPart + (d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock : "") + "\n\n" + steerSuffix
-    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + prepPart + legendPart + sealRulePart + "\n\n" + steerSuffix;
+    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + paomaPart + prepPart + legendPart + sealRulePart + "\n\n" + steerSuffix;
   const latestUserContent = cmdSuffix + (extraNudge || "");
 
   // 10 号位 Chat History / 11 号位 In-Chat Injection / 12 号位 User's Latest Message。
