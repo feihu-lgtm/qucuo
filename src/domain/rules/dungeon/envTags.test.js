@@ -79,3 +79,49 @@ describe("ENV_TAG_HANDLERS 名册七宫机制", () => {
     expect(s.envTags.tusiWatch.alert).toBe(0);
   });
 });
+
+describe("四新宫环境槽（#752 U1，只写 onEnter，递增归路由 adjustEnvMeter）", () => {
+  it("shuwangLantern：lantern.level ≥3 出先手率效果与系统行，低于 3 无事", () => {
+    const s = rs();
+    s.envTags = { lantern: { level: 2 } };
+    expect(ENV_TAG_HANDLERS.shuwangLantern.onEnter(room(), s).log).toBeNull();
+    s.envTags.lantern.level = 3;
+    const r = ENV_TAG_HANDLERS.shuwangLantern.onEnter(room(), s);
+    expect(r.effects.firstStrikeBonus).toBeGreaterThan(0);
+    expect(r.log).toContain("宫灯警戒");
+  });
+
+  it("tangPressure：pressure.level ≥4 陷阱 DC +1，低于 4 无事", () => {
+    const s = rs();
+    s.envTags = { pressure: { level: 3 } };
+    expect(ENV_TAG_HANDLERS.tangPressure.onEnter(room(), s).effects.trapDcBonus).toBeUndefined();
+    s.envTags.pressure.level = 4;
+    expect(ENV_TAG_HANDLERS.tangPressure.onEnter(room(), s).effects.trapDcBonus).toBe(1);
+  });
+
+  it("jialuoIncense：incense.level ≥4 检定受扰，低于 4 无事", () => {
+    const s = rs();
+    s.envTags = { incense: { level: 3 } };
+    expect(ENV_TAG_HANDLERS.jialuoIncense.onEnter(room(), s).log).toBeNull();
+    s.envTags.incense.level = 5;
+    expect(ENV_TAG_HANDLERS.jialuoIncense.onEnter(room(), s).effects.checkDcBonus).toBe(1);
+  });
+
+  it("marketBuzz：仅首领房且 buzz.level ≥3 回系统状态行，普通房/低热闹无事", () => {
+    const s = rs();
+    s.envTags = { buzz: { level: 4 } };
+    expect(ENV_TAG_HANDLERS.marketBuzz.onEnter(room(), s).log).toBeNull();
+    const r = ENV_TAG_HANDLERS.marketBuzz.onEnter(room({ isBoss: true }), s);
+    expect(r.log).toContain("集市热闹度 4/5");
+    s.envTags.buzz.level = 2;
+    expect(ENV_TAG_HANDLERS.marketBuzz.onEnter(room({ isBoss: true }), s).log).toBeNull();
+  });
+
+  it("四 handler 无 onAction/tick——递增只能由路由显式 adjustEnvMeter 落账", () => {
+    for (const tag of ["shuwangLantern", "tangPressure", "jialuoIncense", "marketBuzz"]) {
+      expect(ENV_TAG_HANDLERS[tag].onAction).toBeUndefined();
+      expect(ENV_TAG_HANDLERS[tag].tick).toBeUndefined();
+    }
+  });
+});
+

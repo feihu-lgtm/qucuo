@@ -1,5 +1,6 @@
 // 地宫 13×13 Universal Schema、默认文案兜底与完整校验器。
 // 让所有 8 座地宫共用一套零硬编码的数据契约与渲染/路由逻辑。
+import { CATALOG_INDEX } from "../items/catalog.js";
 
 export const UNIVERSAL_TEXT_DEFAULTS = Object.freeze({
   supplyCheckpointDesc: "一处避风干燥的隐蔽石室，可供歇脚存下进度。",
@@ -80,6 +81,71 @@ export function validateGridDungeonConfig(cfg) {
   const kinds = new Set((cfg?.eventSeeds || []).map((e) => e.kind));
   for (const k of REQUIRED_EVENT_KINDS) {
     if (!kinds.has(k)) errors.push(`${label} eventSeeds 缺 ${k}`);
+  }
+  return errors;
+}
+
+const MARKET_FAIR_EVENT_KINDS = REQUIRED_EVENT_KINDS.filter((k) => k !== "nsfw");
+
+/**
+ * 校验村口大集（kind:"marketFair"）配置——大本照旧走 validateGridDungeonConfig，本函数不动它。
+ * 与大本的差异（详设 2.2 表）：豁免招募/名器；enemies ≥8 且全部 tier 1；
+ * eventSeeds 必须不含 nsfw、其余九类齐；新增 safeMode/envMeter.max/wifeEncounters/specialtyStalls/pearlFoods 必填。
+ * @returns {string[]} 错误消息列表；空数组代表完全合规。
+ */
+export function validateMarketFairConfig(cfg) {
+  const errors = [];
+  const label = cfg?.displayName || cfg?.id || "未命名大集";
+  const reqStr = ["id", "displayName", "outerDistrict", "anchor", "bossRoom", "clearFlag", "envTag"];
+  for (const key of reqStr) {
+    if (!cfg?.[key] || typeof cfg[key] !== "string") {
+      errors.push(`${label} 缺少字符串字段 ${key}`);
+    }
+  }
+  if (cfg?.gridSize !== 13) errors.push(`${label} gridSize 必须为 13`);
+  if (!Number.isFinite(cfg?.baseTier)) errors.push(`${label} 缺少 baseTier`);
+  if (cfg?.safeMode !== true) errors.push(`${label} safeMode 必须为 true`);
+  if (!cfg?.envMeter?.tagKey || !cfg?.envMeter?.field || !cfg?.envMeter?.label) {
+    errors.push(`${label} envMeter 缺字段`);
+  } else if (!Number.isFinite(cfg.envMeter.max)) {
+    errors.push(`${label} envMeter 缺 max`);
+  }
+  if ((cfg?.prefixPool?.length ?? 0) < 6) errors.push(`${label} prefixPool 至少 6 项`);
+  if ((cfg?.suffixPool?.length ?? 0) < 6) errors.push(`${label} suffixPool 至少 6 项`);
+  if ((cfg?.descPool?.length ?? 0) < 3) errors.push(`${label} descPool 至少 3 项`);
+  if ((cfg?.exitsPool?.length ?? 0) !== 6) errors.push(`${label} exitsPool 必须恰好 6 项`);
+  if ((cfg?.puzzles?.length ?? 0) !== 3) errors.push(`${label} puzzles 必须恰好 3 道`);
+  if ((cfg?.enemies?.length ?? 0) < 8) {
+    errors.push(`${label} enemies 至少 8 名`);
+  } else if (cfg.enemies.some((e) => (typeof e === "object" ? e.tier : null) !== 1)) {
+    errors.push(`${label} enemies 必须全部 tier 1`);
+  }
+  if (!cfg?.boss?.name || !cfg?.boss?.desc) errors.push(`${label} boss 缺基础字段`);
+  if (!cfg?.merchant?.npcName || (cfg?.merchant?.goods?.length ?? 0) < 6) {
+    errors.push(`${label} merchant 货品不足 6 件`);
+  }
+  if ((cfg?.trades?.length ?? 0) < 3) errors.push(`${label} trades 至少 3 项`);
+  if ((cfg?.trapChests?.length ?? 0) < 2) errors.push(`${label} trapChests 至少 2 项`);
+  if ((cfg?.cards?.length ?? 0) !== 3) errors.push(`${label} cards 必须恰好 3 张`);
+  for (const tier of CHEST_TIERS) {
+    const pool = cfg?.chestPools?.[tier];
+    if (!pool || !pool.moneyRange || !pool.expRange || !pool.potRange || !(pool.items?.length > 0)) {
+      errors.push(`${label} chestPools.${tier} 不完整`);
+    }
+  }
+  const kinds = new Set((cfg?.eventSeeds || []).map((e) => e.kind));
+  if (kinds.has("nsfw")) errors.push(`${label} eventSeeds 不得含 nsfw（村口大集全年龄）`);
+  for (const k of MARKET_FAIR_EVENT_KINDS) {
+    if (!kinds.has(k)) errors.push(`${label} eventSeeds 缺 ${k}`);
+  }
+  if ((cfg?.wifeEncounters?.length ?? 0) < 5) errors.push(`${label} wifeEncounters 至少 5 条`);
+  if ((cfg?.specialtyStalls?.length ?? 0) < 6) errors.push(`${label} specialtyStalls 至少 6 条`);
+  if (!(cfg?.pearlFoods?.length > 0)) {
+    errors.push(`${label} pearlFoods 缺失`);
+  } else {
+    for (const name of cfg.pearlFoods) {
+      if (!CATALOG_INDEX[name]) errors.push(`${label} pearlFoods「${name}」不在 CATALOG`);
+    }
   }
   return errors;
 }

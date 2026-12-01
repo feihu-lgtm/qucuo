@@ -42,7 +42,7 @@ const takeCheckpoint = (runState) => ({
 const availableSilver = (rs) =>
   Math.max(0, (rs.charMoney || 0) + (rs.loot?.money || 0) - (rs.spentMoney || 0));
 
-function adjustEnvMeter(rs, config, delta) {
+export function adjustEnvMeter(rs, config, delta) {
   const m = config?.envMeter;
   if (!m) return rs;
   const cur = rs.envTags?.[m.tagKey]?.[m.field] || 0;

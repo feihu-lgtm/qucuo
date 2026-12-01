@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DUNGEON_DISTRICTS, DUNGEON_DISTRICTS_ALL } from "./districts.js";
 import { DUNGEON_DISTRICTS_EXTRA } from "./districtsExtra.js";
-import { validateGridDungeonConfig } from "./universalSchema.js";
+import { validateGridDungeonConfig, validateMarketFairConfig } from "./universalSchema.js";
 import { CATALOG_INDEX } from "../items/catalog.js";
 import { SKILL_CATALOG } from "../kungfu/qucuoKungfu.js";
 
@@ -46,9 +46,11 @@ describe("八宫名册配置数据", () => {
 describe("八大 13×13 地宫 Universal Schema 与真词条契约", () => {
   const GRID_DUNGEONS = Object.entries(DUNGEON_DISTRICTS_ALL).filter(([, cfg]) => cfg.gridSize === 13);
 
-  it("八座 13×13 地宫齐全且全部通过 validateGridDungeonConfig", () => {
+  it("八座 13×13 地宫齐全且全部通过校验（大集走 validateMarketFairConfig，其余走 validateGridDungeonConfig）", () => {
     expect(GRID_DUNGEONS).toHaveLength(8);
-    const allErrors = GRID_DUNGEONS.flatMap(([, cfg]) => validateGridDungeonConfig(cfg));
+    // 按 kind 分流：marketFair 用专用校验（豁免招募/名器、禁 nsfw），其余大本照旧。
+    const validate = (cfg) => (cfg.kind === "marketFair" ? validateMarketFairConfig(cfg) : validateGridDungeonConfig(cfg));
+    const allErrors = GRID_DUNGEONS.flatMap(([, cfg]) => validate(cfg));
     expect(allErrors).toEqual([]);
   });
 

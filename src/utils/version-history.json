@@ -1,5 +1,13 @@
 [
   {
+    "version": "v0.16.2",
+    "codename": "地宫底座",
+    "time": "2026-12-01 16:01",
+    "notes": [
+      "四新宫环境槽（宫灯警戒/机括蓄压/伽罗迷香/集市热闹度，只写 onEnter）+adjustEnvMeter 导出+validateMarketFairConfig+districts 按 kind 分流校验"
+    ]
+  },
+  {
     "version": "v0.16.1",
     "codename": "画风锚定 R01/L01",
     "time": "2026-12-01 14:21",
