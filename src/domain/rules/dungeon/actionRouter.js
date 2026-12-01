@@ -124,9 +124,121 @@ function chooseOption(runState, option, { attrs, rng }) {
   };
 }
 
+// ── 叙事先行 beat 注册表（大集女伴/特产摊/喂珍珠等新事件的闸与落账，纯函数）──
+// gate：过闸——闸不过返回 { refuse }（系统提示，不调 AI）；过了返回 { prompt, npcName }，
+//   prompt 是系统事实拼成的提示词事实，只许 AI 照着写、不许改数。
+// settle：重裁落账——AI 写成后由 settleBeatAction 按最新 runState 重跑 gate 再调用，
+//   扣钱/加好感/加热闹度/清房间，AI 正文进 run.log。
+// 设计稿：docs/村口大集_字段级与逻辑代码详设.md 3.2/3.4。房间产出这些选项在 U4/U5 接线。
+const wifeEncounterOf = (config, option) =>
+  (config?.wifeEncounters || []).find((w) => w.npcId === option.npcId) || null;
+
+export const BEAT_ACTIONS = {
+  wifeTreat: {
+    gate(runState, option, { config } = {}) {
+      const w = wifeEncounterOf(config, option);
+      const cost = w?.treatCost ?? option.treatCost ?? 10;
+      const npcName = option.npcName || "她";
+      // 已结事件/已清房间不得重复派发——连点两下、飞行中重进都不能再开一局（Review 实证）。
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一处已经罢了——换个摊子再逛。" };
+      }
+      if (availableSilver(runState) < cost) return { refuse: `  银两不够——请点心要 ${cost} 两，眼下凑不出。` };
+      return {
+        npcName,
+        cost,
+        prompt: `集市摊前，玩家花 ${cost} 两银子请${npcName}吃糖葫芦点心。${npcName}受了这一请，眉眼松动，与玩家多说了一会话。`,
+      };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      const w = wifeEncounterOf(config, option);
+      const cost = w?.treatCost ?? option.treatCost ?? 10;
+      // 好感按 npcId 记键（梅朵三处重名，稿子定按 ID 匹配），显示名结算时运行期反查。
+      const favorKey = option.npcId || option.npcName || "unknown";
+      let next = paySilver(runState, cost);
+      next.favorDeltas = { ...(next.favorDeltas || {}), [favorKey]: ((next.favorDeltas || {})[favorKey] || 0) + 4 };
+      next = adjustEnvMeter(next, config, +1);
+      next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+      // 不许预制正文：进得了 settle 必有 AI 正文（settleBeatAction 空正文拒落账兜底）。
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
+  wifeChat: {
+    gate(runState, option) {
+      const npcName = option.npcName || "她";
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一处已经罢了——换个摊子再逛。" };
+      }
+      return {
+        npcName,
+        prompt: `集市摊前，玩家上前与${npcName}搭话寒暄，两人就着摊前灯火说了一会子话，彼此熟络了几分。`,
+      };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      const favorKey = option.npcId || option.npcName || "unknown";
+      let next = { ...runState };
+      next.favorDeltas = { ...(next.favorDeltas || {}), [favorKey]: ((next.favorDeltas || {})[favorKey] || 0) + 2 };
+      next = adjustEnvMeter(next, config, +1);
+      next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
+};
+
+// 纯探闸（不落账）：叙事前预裁与叙事前后重裁都用它——闸过返回 { pass:true, gated }。
+export function probeBeatGate(runState, beat) {
+  const handler = BEAT_ACTIONS[beat?.kind];
+  if (!handler) return { pass: false, refuse: null };
+  const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
+  const gated = handler.gate(runState, beat?.option || {}, { config });
+  return gated.refuse ? { pass: false, refuse: gated.refuse } : { pass: true, gated };
+}
+
+// 重裁落账统一入口：按最新 runState 重跑 gate——闸不过（钱已不够、房已清）零落账；
+// 过了才调 settle 扣钱加好感。返回 { applied, runState, refuse }。
+export function settleBeatAction(runState, beat, { narratedText } = {}) {
+  const handler = BEAT_ACTIONS[beat?.kind];
+  if (!handler) return { applied: false, runState, refuse: null };
+  // 没有 AI 正文就不该落账——预制兜底句已删，空正文进 settle 等于偷渡预制（Review 实证）。
+  if (!narratedText || !String(narratedText).trim()) return { applied: false, runState, refuse: null };
+  const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
+  const gated = handler.gate(runState, beat.option || {}, { config });
+  if (gated.refuse) return { applied: false, runState, refuse: gated.refuse };
+  const next = handler.settle(runState, beat.option || {}, { config, narratedText });
+  return { applied: true, runState: next, refuse: null };
+}
+
 function handleGridOption(runState, room, ev, option, { attrs, rng }) {
   const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
   const roomName = runState.current;
+
+  // 叙事先行 beat：不改 runState——闸不过直接系统提示（不调 AI）；
+  // 闸过只出 beat 描述（提示词事实+身份指纹），AI 写成后经 settleBeatAction 重裁落账。
+  if (option.beatAction) {
+    const handler = BEAT_ACTIONS[option.beatAction];
+    if (!handler) return { runState, log: null };
+    const gated = handler.gate(runState, option, { config });
+    if (gated.refuse) {
+      const next = { ...runState, log: [...runState.log, gated.refuse] };
+      return { runState: next, log: gated.refuse };
+    }
+    return {
+      beat: {
+        kind: option.beatAction,
+        label: option.label,
+        npcName: gated.npcName || option.npcName || null,
+        costsMoney: gated.cost != null,
+        districtName: runState.displayName || runState.districtKey,
+        prompt: gated.prompt,
+        option: { ...option },
+        identity: { seed: runState.seed, room: runState.current, step: runState.step },
+      },
+    };
+  }
 
   if (option.isBossAction) {
     const b = config.boss;

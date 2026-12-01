@@ -6,6 +6,7 @@ import "../../domain/rules/prompt/calls/prepCalls.js";
 import "../../domain/rules/prompt/calls/roamCalls.js";
 import "../../domain/rules/prompt/calls/lifeCalls.js";
 import "../../domain/rules/prompt/calls/roadResolutionCalls.js";
+import "../../domain/rules/prompt/calls/beatCalls.js";
 import "../../domain/rules/memory/bookkeep.js";
 import "../../engine/ports/storyteller.js";
 import "../../engine/ports/cardScan/scanCalls.js";
