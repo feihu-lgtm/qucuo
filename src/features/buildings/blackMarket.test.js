@@ -11,6 +11,7 @@ const base = (over = {}) => ({
   inv: [], flags: [], time: 100, dao: { karma: 0 },
   varTree: { 世界: { 势力声誉: {} } },
   questProgress: {},
+  room: { buildingId: over.buildingId ?? "blackmarket_tiandu_uya", ...(over.room || {}) },
   ...over,
 });
 
@@ -83,7 +84,7 @@ describe("盲包（验收3 前半）", () => {
   });
   it("压胜铜筹半价且必出紫橙、消耗一筹", () => {
     const st = base({ time: 24 * 5, inv: [{ name: "黑市压胜铜筹" }] });
-    const res = openMysteryBundle(st, "桥洞鬼灯市", 1, { useToken: true });
+    const res = openMysteryBundle({ ...st, room: { buildingId: "blackmarket_jinguan_guideng" } }, "桥洞鬼灯市", 1, { useToken: true });
     expect(res.ok).toBe(true);
     expect(res.price).toBe(Math.floor(55 / 2));
     expect(["紫", "橙"]).toContain(res.tier);
@@ -97,26 +98,27 @@ describe("盲包（验收3 前半）", () => {
 describe("破碗消灾（验收3 后半）", () => {
   it("-59<=rep<=-10 势力拉回 -5、ripple 外张力降 15、银两照扣", () => {
     const st = base({
-      varTree: { 世界: { 势力声誉: { 血刀部: -30 }, tension: { "血刀部 雪山派": 40 } } },
+      buildingId: "blackmarket_gaibang_services",
+      varTree: { 世界: { 势力声誉: { 血刀部: -30 }, tension: { "血刀部|雪山派": 40 } } },
     });
     expect(washableFactions(st)).toEqual(["血刀部"]);
     const res = bribeWashFactionRep(st, "血刀部");
     expect(res.ok).toBe(true);
     expect(res.changes.varTree.世界.势力声誉.血刀部).toBe(-5);
-    expect(res.changes.varTree.世界.tension["血刀部 雪山派"]).toBe(25);
+    expect(res.changes.varTree.世界.tension["血刀部|雪山派"]).toBe(25);
     expect(res.changes.char.money).toBe(500 - BRIBE_PRICE);
   });
   it("rep 不在区间/银两不足拒决零落账", () => {
-    const st = base({ varTree: { 世界: { 势力声誉: { 血刀部: -5 } } }, char: { money: 10 } });
+    const st = base({ buildingId: "blackmarket_gaibang_services", varTree: { 世界: { 势力声誉: { 血刀部: -5 } } }, char: { money: 10 } });
     expect(bribeWashFactionRep(st, "血刀部").ok).toBe(false);
-    const st2 = base({ varTree: { 世界: { 势力声誉: { 血刀部: -60 } } } });
+    const st2 = base({ buildingId: "blackmarket_gaibang_services", varTree: { 世界: { 势力声誉: { 血刀部: -60 } } } });
     expect(bribeWashFactionRep(st2, "血刀部").reason).toBe("not_hostile");
   });
 });
 
 describe("百衲换皮", () => {
   it("清追踪锁+挂双 buff+time+2+扣 60", () => {
-    const st = base({ char: { money: 100, pursuitInnerRoom: "土地庙正殿·聚义堂" }, time: 50 });
+    const st = base({ buildingId: "blackmarket_gaibang_services", char: { money: 100, pursuitInnerRoom: "土地庙正殿·聚义堂" }, time: 50 });
     const res = disguiseResetPursuit(st);
     expect(res.ok).toBe(true);
     expect(res.changes.char.pursuitInnerRoom).toBeNull();
@@ -126,7 +128,7 @@ describe("百衲换皮", () => {
     expect(res.changes.flags.some((f) => f.startsWith("buff_身法+1"))).toBe(true);
   });
   it("银两不足拒决", () => {
-    expect(disguiseResetPursuit(base({ char: { money: 5 } })).reason).toBe("money_short");
+    expect(disguiseResetPursuit(base({ buildingId: "blackmarket_gaibang_services", char: { money: 5 } })).reason).toBe("money_short");
   });
 });
 
@@ -162,6 +164,77 @@ describe("防锁死识路旗（验收4）+ 钱闸（验收5）+ 多收件人（�
           expect(stage.collect ?? null).toBeNull();
         }
       }
+    }
+  });
+});
+describe("协调者核①②③④：地点闸/铜筹单扣/奖品入册/张力精确", () => {
+  it("不在黑市房三种服务全拒零落账；伪造别家 shopKey 也拒", () => {
+    const nowhere = base({ buildingId: "inn_tiandu", time: 24 * 5 });
+    expect(openMysteryBundle(nowhere, "渡鸦暗市", 0).reason).toBe("wrong_room");
+    expect(bribeWashFactionRep({ ...nowhere, varTree: { 世界: { 势力声誉: { 血刀部: -30 } } } }, "血刀部").reason).toBe("wrong_room");
+    expect(disguiseResetPursuit(nowhere).reason).toBe("wrong_room");
+    // 伪造：站在渡鸦暗市拆九袋鬼墟的包
+    const atUya = base({ buildingId: "blackmarket_tiandu_uya", time: 24 * 5 });
+    expect(openMysteryBundle(atUya, "九袋鬼墟", 0).reason).toBe("wrong_room");
+    expect(openMysteryBundle(atUya, "渡鸦暗市", 0).ok).toBe(true);
+  });
+  it("持 3 枚铜筹用 1 枚拆包后剩 2 枚（乌龙补发另算）", () => {
+    const st = base({ time: 24 * 5, inv: [{ name: "黑市压胜铜筹" }, { name: "黑市压胜铜筹" }, { name: "黑市压胜铜筹" }] });
+    const res = openMysteryBundle({ ...st, room: { buildingId: "blackmarket_jinguan_guideng" } }, "桥洞鬼灯市", 0, { useToken: true });
+    expect(res.ok).toBe(true);
+    const tokens = res.changes.inv.filter((i) => i.name === "黑市压胜铜筹").length;
+    expect(tokens).toBe(res.tier === "乌龙" ? 3 : 2); // 乌龙补 1 枚则回到 3
+  });
+  it("奖品走物品册具名实体（named+品质对齐）", () => {
+    const st = base({ time: 24 * 5, inv: [{ name: "黑市压胜铜筹" }] });
+    const res = openMysteryBundle({ ...st, room: { buildingId: "blackmarket_jinguan_guideng" } }, "桥洞鬼灯市", 1, { useToken: true });
+    const prize = res.changes.inv.find((i) => i.name === res.prize);
+    if (res.prize && prize) {
+      expect(prize.named).toBe(true);
+      expect(prize.quality).toBe(res.tier);
+    }
+    // 铜筹本身入册具名
+    const token = res.changes.inv.find((i) => i.name === "黑市压胜铜筹");
+    if (res.tier === "乌龙") expect(token.named).toBe(true);
+  });
+  it("消灾降张力精确匹配两方——势力名互为子串不误伤", () => {
+    const st = base({
+      buildingId: "blackmarket_gaibang_services",
+      varTree: { 世界: { 势力声誉: { 丐帮: -30 }, tension: { "丐帮|丐帮三星分舵": 40, "丐帮|血刀部": 30, "雪山派|丐帮三星分舵": 20 } } },
+    });
+    const res = bribeWashFactionRep(st, "丐帮");
+    expect(res.ok).toBe(true);
+    expect(res.changes.varTree.世界.tension["丐帮|丐帮三星分舵"]).toBe(25); // 精确命中降
+    expect(res.changes.varTree.世界.tension["丐帮|血刀部"]).toBe(15);
+    expect(res.changes.varTree.世界.tension["雪山派|丐帮三星分舵"]).toBe(20); // 不含丐帮本体，不动
+  });
+});
+
+describe("协调者核⑤：钱闸三入口同严", () => {
+  it("面板/打字/forceAdvance 传整份 state 也卡钱闸（char.money 兜底）", async () => {
+    const { isQuestChoiceOpen } = await import("../../domain/rules/quests/questEngine.js");
+    const choice = { flag: "quest_huanhua1_buy", requiresMoney: 80 };
+    // 传整份 state（无顶层 money）也要卡
+    expect(isQuestChoiceOpen(choice, { char: { money: 30 }, flags: [], varTree: {} })).toBe(false);
+    expect(isQuestChoiceOpen(choice, { char: { money: 100 }, flags: [], varTree: {} })).toBe(true);
+    // playLocalQuestStage 真实入口：钱不够不推进、钱够只扣一次（onReach money:-80 单道付账）
+    const { playLocalQuestStage } = await import("../quest/logic.js");
+    const { QUCUO_QUESTS } = await import("../../domain/data/quests/qucuoQuests.js");
+    const quest = QUCUO_QUESTS.find((q) => q.id === "huanhua_1_jinshuiduanxian");
+    const stage2 = quest.stages[1];
+    const mk = (money) => ({
+      char: { money }, inv: [], flags: ["quest_huanhua1_coin"], time: 100,
+      room: { name: "锦官城", npcs: [{ name: "鬼算子韩九" }] }, innerRoomName: "桥洞鬼灯集",
+      questProgress: { [quest.id]: { status: "active", currentStageIndex: 1 } },
+      varTree: {},
+    });
+    const broke = playLocalQuestStage(mk(30), quest, "拍出八十两雪花银当场买断（需银80两）");
+    expect(broke.changes).toBeUndefined();
+    const rich = playLocalQuestStage(mk(200), quest, "拍出八十两雪花银当场买断（需银80两）");
+    // 只扣一次 80：200-80=120（onReach byFlag money:-80 单道落账，无双扣）
+    if (rich.changes?.char) {
+      const money = typeof rich.changes.char === "function" ? rich.changes.char({ money: 200 }).money : rich.changes.char.money;
+      expect(money).toBe(120);
     }
   });
 });

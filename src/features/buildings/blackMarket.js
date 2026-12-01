@@ -6,6 +6,18 @@ import { BM_TOKEN_ITEM, BM_VIP_FLAG } from "../../domain/data/shops/shopCatalogB
 import { factionRepOf, applyFactionRep } from "../../domain/rules/economy/factionRep.js";
 import { adjustTension } from "../../domain/rules/conflict/tension.js";
 import { makeBuffFlag } from "../../utils/buffSystem.js";
+import { CATALOG_INDEX, makeCatalogItem } from "../../domain/data/items/catalog.js";
+
+// 建筑 → 黑市店号（协调者核①：服务必须真的站在对应黑市房里，不信 UI payload 的 shopKey）
+export const BM_BUILDING_TO_SHOP = {
+  blackmarket_tiandu_uya: "渡鸦暗市",
+  blackmarket_jinguan_guideng: "桥洞鬼灯市",
+  blackmarket_gaibang_grand: "九袋鬼墟",
+  blackmarket_gaibang_services: "摸骨换皮寮",
+};
+export function blackMarketShopAt(state) {
+  return BM_BUILDING_TO_SHOP[state?.room?.buildingId] || null;
+}
 
 const dayOf = (time) => Math.floor((time || 0) / 24);
 const hourOf = (time) => ((Math.floor(time || 0) % 24) + 24) % 24;
@@ -81,6 +93,8 @@ export function bundleOpenedIndexes(state, shopKey) {
 // ── 拆包裁决（纯函数，不落账——返回 changes 供 settle）──
 // useToken=true 需背包有黑市压胜铜筹：半价且必出紫橙；3% 乌龙自动补发 1 枚铜筹兜底。
 export function openMysteryBundle(state, shopKey, idx, { useToken = false } = {}) {
+  const atShop = blackMarketShopAt(state);
+  if (!atShop || atShop !== shopKey) return { ok: false, reason: "wrong_room" };
   const shop = QUCUO_SHOPS[shopKey];
   if (!shop?.bundle) return { ok: false, reason: "no_bundle" };
   const opened = bundleOpenedIndexes(state, shopKey);
@@ -105,7 +119,12 @@ export function openMysteryBundle(state, shopKey, idx, { useToken = false } = {}
   const pool = (shop.items || []).filter((i) => i.quality === tier && !i.nightOnly);
   const prize = tier === "乌龙" || pool.length === 0 ? null
     : pool[Math.floor(rng() * pool.length) % pool.length].name;
-  const inv2 = inv.filter((i) => (typeof i === "string" ? i : i?.name) !== "黑市压胜铜筹" || !useToken);
+  // 铜筹只扣一枚（协调者核②：filter 全删曾把 N 枚全抹掉）
+  let inv2 = inv;
+  if (useToken) {
+    const tIdx = inv.findIndex((i) => (typeof i === "string" ? i : i?.name) === "黑市压胜铜筹");
+    inv2 = tIdx === -1 ? inv : [...inv.slice(0, tIdx), ...inv.slice(tIdx + 1)];
+  }
   const grants = [];
   if (prize) grants.push(prize);
   if (tier === "乌龙") grants.push("黑市压胜铜筹"); // 防非酋兜底
@@ -115,7 +134,10 @@ export function openMysteryBundle(state, shopKey, idx, { useToken = false } = {}
     ok: true, price, tier, prize, tokenUsed: useToken,
     changes: {
       char: { ...(state.char || {}), money: money - price },
-      inv: [...inv2, ...grants.map((name) => ({ name }))],
+      inv: [...inv2, ...grants.map((name) => {
+        const entry = CATALOG_INDEX[name];
+        return entry ? { ...makeCatalogItem(entry), id: `${name}_bm_${day}_${idx}` } : { name };
+      })],
       varTree: {
         ...(state.varTree || {}),
         世界: { ...(state.varTree?.世界 || {}), 黑市盲包: { ...(state.varTree?.世界?.黑市盲包 || {}), [shopKey]: rec } },
@@ -132,6 +154,7 @@ export function washableFactions(state) {
   return Object.keys(reps).filter((f) => reps[f] <= -10 && reps[f] >= -59);
 }
 export function bribeWashFactionRep(state, faction) {
+  if (blackMarketShopAt(state) !== "摸骨换皮寮") return { ok: false, reason: "wrong_room" };
   const money = state.char?.money ?? 0;
   if (money < BRIBE_PRICE) return { ok: false, reason: "money_short", price: BRIBE_PRICE };
   const cur = factionRepOf(state.varTree, faction);
@@ -140,7 +163,9 @@ export function bribeWashFactionRep(state, faction) {
   // 张力：涉本势力的对子各降 15（floor 0）
   const tension = { ...(varTree.世界?.tension || {}) };
   for (const key of Object.keys(tension)) {
-    if (key.includes(faction)) tension[key] = Math.max(0, (tension[key] || 0) - 15);
+    // 精确匹配两方（子串 includes 曾在势力名互为子串时误伤别的对子）
+    const sides = key.split("|");
+    if (sides.includes(faction)) tension[key] = Math.max(0, (tension[key] || 0) - 15);
   }
   varTree = { ...varTree, 世界: { ...(varTree.世界 || {}), tension } };
   return {
@@ -153,6 +178,7 @@ export function bribeWashFactionRep(state, faction) {
 // 挂具名 buff 百衲易容（智谋+2 身法+1，96 回合）──
 export const DISGUISE_PRICE = 60;
 export function disguiseResetPursuit(state) {
+  if (blackMarketShopAt(state) !== "摸骨换皮寮") return { ok: false, reason: "wrong_room" };
   const money = state.char?.money ?? 0;
   if (money < DISGUISE_PRICE) return { ok: false, reason: "money_short", price: DISGUISE_PRICE };
   const time = state.time ?? 0;
