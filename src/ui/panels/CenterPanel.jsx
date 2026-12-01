@@ -67,6 +67,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   } = handlers;
 
   const char = useGameStore(s => s.char);
+  const paomaFestival = useGameStore(s => s.paomaFestival);
   const pot = useGameStore(s => s.pot);
   const exp = useGameStore(s => s.exp);
   const dao = useGameStore(s => s.dao);
@@ -275,7 +276,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
             if (!activeBuilding) return null;
             if (showBasement && (activeBuilding.type === BUILDING_TYPE.RESTAURANT || activeBuilding.type === BUILDING_TYPE.THEATER)) return null;
             const ctx = {
-              building: activeBuilding, char, time, inv, skills, flags, questProgress,
+              building: activeBuilding, char, time, inv, skills, flags, questProgress, paomaFestival,
               dao, mapData, room, innerRoomName, varTree, queueCount, effectiveSpecialNow: turn.effectiveSpecialNow,
               craftTab, tabs, isJade, runCommand, act: turn.act, captureUndo: turn.captureUndo, setDao, setChar, setInv, addLog, jotNote,
               inspectItem: aiInspect.inspectItem, setGambleStoneMinimized, gambleNegotiation,

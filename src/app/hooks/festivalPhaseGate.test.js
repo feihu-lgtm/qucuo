@@ -79,4 +79,43 @@ describe("比武擂台/子夜之变：月度相位同闸（Review 堵洞实证�
     h.handleFestivalMidnight({ title: "盗马贼夜袭" }, { kind: "fight", flag: "paoma_ziye_fight", label: "拔刀", combatNpc: { name: "贼" } });
     expect(ctx.setPendingQuestBranch).toHaveBeenCalled();
   });
+
+  it("Review F2：首届未了之战任务照挂（questId=paoma_ziye）", () => {
+    prep(30, 23);
+    const { ctx } = mkCtx();
+    const h = useBuildingHandlers(ctx);
+    h.handleFestivalMidnight({ title: "盗马贼夜袭" }, { kind: "fight", flag: "paoma_ziye_fight", label: "拔刀", combatNpc: { name: "贼" } });
+    expect(ctx.setPendingQuestBranch).toHaveBeenCalledWith(expect.objectContaining({ questId: "paoma_ziye" }));
+  });
+
+  it("Review F2：MIDNIGHT_FLAG 已立的次届——questId 置空只走权威，不再发任务赏", () => {
+    prep(30, 23);
+    gameStore.setState({ flags: ["festival_midnight_done"], questProgress: {} });
+    const { ctx } = mkCtx();
+    const h = useBuildingHandlers(ctx);
+    h.handleFestivalMidnight({ title: "盗马贼夜袭" }, { kind: "fight", flag: "paoma_ziye_fight", label: "拔刀", combatNpc: { name: "贼" } });
+    expect(ctx.setPendingQuestBranch).toHaveBeenCalledWith(expect.objectContaining({ questId: null }));
+  });
+
+  it("Review F1：避让叙事在飞——战斗拒开，不拉决斗不置旗", async () => {
+    prep(30, 23);
+    const { narrateFestivalBeat } = await import("./festivalBeat.js");
+    let release;
+    const hanging = new Promise((res) => { release = res; });
+    const beatPromise = narrateFestivalBeat({
+      kind: "midnight",
+      payload: { event: { id: "zei", title: "山贼劫会", intro: "素材" }, choice: { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" } },
+      narrateOverride: () => hanging,
+      roomName: "后山平台",
+    });
+    // 等一拍让 beat 进入叙事飞行段
+    await new Promise((res) => setTimeout(res, 20));
+    const { ctx } = mkCtx();
+    const h = useBuildingHandlers(ctx);
+    h.handleFestivalMidnight({ title: "山贼劫会" }, { kind: "fight", flag: "paoma_ziye_fight", label: "拔刀", combatNpc: { name: "贼" } });
+    expect(ctx.setDuelingNpc).not.toHaveBeenCalled();
+    expect(ctx.setPendingQuestBranch).not.toHaveBeenCalled();
+    release({ ok: false });
+    await beatPromise.catch(() => {});
+  });
 });

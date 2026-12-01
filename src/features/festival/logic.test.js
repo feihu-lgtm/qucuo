@@ -1,3 +1,4 @@
+import { seededRand } from "../../utils/seededRandom.js";
 import { describe, expect, it } from "vitest";
 import { settleEnterContest, settleInviteCompanion, settleNightTogether, probeInviteCompanion, resolveFestivalNpc, placeBet, pendingMidnightEvent, resolveMidnightYield } from "./logic.js";
 import { contestFlag, companionFlag, nightDoneFlag, MIDNIGHT_FLAG, FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
@@ -93,27 +94,106 @@ describe("跑马大会·同游与夜话", () => {
 });
 
 describe("跑马大会·子夜之变", () => {
-  it("只在子时触发、一生一次、避让走 yield 分支", () => {
+  it("只在正日子时触发；首届推任务、当届防重、避让权威 −15（U11）", () => {
     expect(pendingMidnightEvent(baseState())).toBeNull();
     const night = baseState({ time: day * 24 + 23 });
     const ev = pendingMidnightEvent(night);
     expect(ev).toBeTruthy();
     expect(ev.choices.some((c) => c.kind === "combat")).toBe(true);
-    // 已办过不再触发
-    expect(pendingMidnightEvent({ ...night, flags: [MIDNIGHT_FLAG] })).toBeNull();
-    // 任务已完成也不再触发
-    expect(pendingMidnightEvent({ ...night, questProgress: { paoma_ziye: { status: "completed" } } })).toBeNull();
+    // 当届已了（midnight[monthIndex] 有记）不再触发——C-14 防重
+    const done = { ...night, paomaFestival: { authorityScore: 60, midnight: { 1: { eventId: "zei", outcome: "yielded" } }, contests: {}, lastMonthIndex: null } };
+    expect(pendingMidnightEvent(done)).toBeNull();
 
-    const r = resolveMidnightYield(night);
+    const r = resolveMidnightYield(night, "zei");
+    // 首届：任务旗照推
     const flags = applyChange(night, "flags", r.changes.flags);
     expect(flags).toContain(MIDNIGHT_FLAG);
     expect(flags).toContain("paoma_ziye_yield");
     const qp = applyChange(night, "questProgress", r.changes.questProgress);
     expect(qp.paoma_ziye.status).toBe("completed");
-    // 威望 -8 落 varTree
+    // 权威 −15 落 paomaFestival（系统状态不是 varTree）+当届防重标记
+    expect(r.changes.paomaFestival.authorityScore).toBe(45);
+    expect(r.changes.paomaFestival.midnight[1]).toEqual({ eventId: "zei", outcome: "yielded" });
+    // 威望 -8 落 varTree（首届任务账依旧）
     const varTree = applyChange(night, "varTree", r.changes.varTree);
     expect(varTree.世界.威望).toBe(-8);
-    expect(resolveMidnightYield({ ...night, flags }).changes).toBeUndefined();
+  });
+
+  it("次届避让：不推任务只走权威账（U11 设计稿 3.6）", () => {
+    const night = baseState({
+      time: day * 24 + 23,
+      flags: [MIDNIGHT_FLAG, "paoma_ziye_yield"],
+      questProgress: { paoma_ziye: { status: "completed" } },
+    });
+    const r = resolveMidnightYield(night, "guan");
+    expect(r.changes.flags).toBeUndefined(); // 不再写任务旗
+    expect(r.changes.paomaFestival.authorityScore).toBe(45);
+    expect(r.changes.paomaFestival.midnight[1].outcome).toBe("yielded");
+  });
+
+  it("faction 加权：黑风寨声望为负 zei 权重 40（C-14）", async () => {
+    const { pickMidnightEvent } = await import("../../domain/rules/festival/rules.js");
+    const neg = { 世界: { 势力声誉: { 黑风寨: -20 } } };
+    const pos = {};
+    // rng 0.5 落点：负声望时 zei 区间变宽——多抽几次统计 zei 命中率明显上升
+    const count = (vt) => {
+      let zei = 0;
+      for (let i = 0; i < 200; i++) {
+        const ev = pickMidnightEvent({ varTree: vt, flags: [], rng: seededRand(i, "t") });
+        if (ev.id === "zei") zei++;
+      }
+      return zei;
+    };
+    expect(count(neg)).toBeGreaterThan(count(pos));
+  });
+
+  it("Review#1：同届两次胜负只记一次（midnightOutcomeChange 防重返 null）", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    const state = { time: day * 24 + 23, flags: [] };
+    const first = midnightOutcomeChange(state, "zei", "defended");
+    expect(first.paomaFestival.authorityScore).toBe(80);
+    expect(first.paomaFestival.midnight[1]).toEqual({ eventId: "zei", outcome: "defended" });
+    // 同届再触发（输了再打/重复结算）——null，不落账
+    const again = midnightOutcomeChange({ ...state, paomaFestival: first.paomaFestival }, "zei", "lost");
+    expect(again).toBeNull();
+  });
+
+  it("Review#2：prep +10 三结果同口径——护胜 60+20+10，再触发不重复", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    const state = { time: day * 24 + 23, flags: ["paoma_prep_meiduo_done"] };
+    const win = midnightOutcomeChange(state, "guan", "defended");
+    expect(win.paomaFestival.authorityScore).toBe(90); // 60+20+10
+    expect(win.paomaFestival.prepMeiduoAuthorityCredited).toBe(true);
+    // 避让同口径：次届（新一届 monthIndex=2）避让 = 90-15 不再加 10
+    const next = { time: (day + 30) * 24 + 23, flags: ["paoma_prep_meiduo_done"], paomaFestival: win.paomaFestival };
+    const yieldOut = midnightOutcomeChange(next, "zei", "yielded");
+    expect(yieldOut.paomaFestival.authorityScore).toBe(75); // 90-15，无重复 +10
+  });
+
+  it("Review#3：次届拔刀胜 +20 落账（不依赖任务态）", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    // 次届：任务已 completed、MIDNIGHT_FLAG 在——权威照落
+    const state = {
+      time: (day + 30) * 24 + 23,
+      flags: [MIDNIGHT_FLAG, "paoma_ziye_zei"],
+      questProgress: { paoma_ziye: { status: "completed" } },
+    };
+    const out = midnightOutcomeChange(state, "zei", "defended");
+    expect(out).not.toBeNull();
+    expect(out.paomaFestival.authorityScore).toBe(80); // 60+20
+    expect(out.paomaFestival.midnight[2].outcome).toBe("defended");
+  });
+
+  it("梅朵筹备权威 +10 只补记一次（U7 留下账）", async () => {
+    const { creditPrepAuthorityDue } = await import("./logic.js");
+    const state = { time: day * 24 + 8, flags: ["paoma_prep_meiduo_done"] };
+    const credited = creditPrepAuthorityDue(state);
+    expect(credited.authorityScore).toBe(70);
+    expect(credited.prepMeiduoAuthorityCredited).toBe(true);
+    // 已补记不再加
+    expect(creditPrepAuthorityDue({ ...state, paomaFestival: credited })).toBeNull();
+    // 没旗不补
+    expect(creditPrepAuthorityDue({ ...state, flags: [] })).toBeNull();
   });
 });
 

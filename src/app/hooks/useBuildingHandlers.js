@@ -50,7 +50,7 @@ import { openMysteryBundle, bribeWashFactionRep, disguiseResetPursuit, washableF
 import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
-import { narrateFestivalBeat } from "./festivalBeat.js";
+import { narrateFestivalBeat, isFestivalKindInFlight } from "./festivalBeat.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 // 风月面板 act 的换房/切档守卫（模块级可直测，与 dungeonBeat 同律）：
@@ -500,20 +500,41 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  跑马大会还没开场，夜里平平静静。" }] });
       return;
     }
-    if ((state.flags || []).includes(MIDNIGHT_FLAG) || state.questProgress?.paoma_ziye?.status === "completed") {
+    // U11 届次防重（Review #3 实证修复）：闸门看当届 midnight 记录而非一生一次的任务态——
+    // 否则首届之后战斗根本开不了，次届护会胜负权威永不落账。
+    const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
+    const fest = state.paomaFestival || { midnight: {} };
+    if ((fest.midnight || {})[monthIndex]) {
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故已经了过。" }] });
       return;
     }
-    captureUndo();
     if (choice.kind === "yield") {
-      applyResult(featureCtx(), resolveMidnightYield(state));
+      // U11：避让改走 narrativeBeat 先 AI 后落账——失败零置旗零扣权威。
+      const epoch = getGameEpoch();
+      narrateFestivalBeat({
+        kind: "midnight",
+        payload: { event, choice, innerRoomName: state.innerRoomName },
+        captureUndo,
+        isStale: () => isGameEpochStale(epoch),
+        roomName: state.room?.name,
+      });
       return;
     }
+    // Review F1：避让叙事在飞——此刻开决斗，叙事先落记 yielded，打赢也被当届防重拒掉。
+    if (isFestivalKindInFlight("midnight")) {
+      applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故正酣，稍待片刻再动手。" }] });
+      return;
+    }
+    captureUndo();
+    // Review F2：任务一生只推一回（与避让同口径 firstEditionPending）——
+    // MIDNIGHT_FLAG 已立或任务已结的届次，战斗只走权威账，questId 置空不再发任务赏。
+    const firstEditionPending = !(state.flags || []).includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+    const flagsNext = (state.flags || []).includes(MIDNIGHT_FLAG) ? (state.flags || []) : [...(state.flags || []), MIDNIGHT_FLAG];
     applyResult(featureCtx(), {
-      changes: { flags: [...(state.flags || []), MIDNIGHT_FLAG] },
+      changes: { flags: flagsNext },
       logs: [{ t: "cmd", text: `> ❢ 跑马大会·${event.title}：${choice.label}` }],
     });
-    setPendingQuestBranch({ questId: "paoma_ziye", flag: choice.flag, mode: "combat", title: `跑马大会·${event.title}`, aftermath: choice.aftermath });
+    setPendingQuestBranch({ questId: firstEditionPending ? "paoma_ziye" : null, flag: choice.flag, mode: "combat", title: `跑马大会·${event.title}`, aftermath: choice.aftermath });
     setDuelingNpc(buildQuestFoe({ flag: choice.flag, combatNpc: choice.combatNpc }));
   }, { feature: "festival.midnight" }), [captureUndo, setPendingQuestBranch, setDuelingNpc]);
 

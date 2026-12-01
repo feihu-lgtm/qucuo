@@ -180,9 +180,15 @@ export const MARKET_FAIR_CONFIG = withDungeonDefaults({
     { region: "琼隆古墟", items: [{ name: "天铁掘藏钢钎", price: 50 }], prompt: "苯门汉子卖掘藏工具" },
   ],
   neutralNpcs: [
-    { id: "npc_daji_laohu", name: "铁口老胡" },
-    { id: "npc_daji_houzi", name: "花脸猴子" },
-    { id: "npc_daji_aniu", name: "货郎阿牛" },
+    // 算命摊：12 两一签，落账潜能 +2、热闹度 +1（详设 5.6）。
+    { id: "npc_daji_laohu", name: "铁口老胡", mechanic: "divine", cost: 12,
+      prompt: "铁口老胡的算命摊前，玩家花 12 两银子求了一签。老胡眯眼掐指，胡诌里夹着一两句戳心窝的真话。" },
+    // 杂耍：10 两，落账后揭示一处出口（revealOneExit）。
+    { id: "npc_daji_houzi", name: "花脸猴子", mechanic: "tricks", cost: 10,
+      prompt: "花脸猴子的杂耍场子，玩家花 10 两银子看了全场。翻杠踩绳间，猴子凑过来低声指点了一条出集的暗道。" },
+    // 货郎：每次进集从特产池随机抽 3 件出售（按 run seed + 房名 seeded）。
+    { id: "npc_daji_aniu", name: "货郎阿牛", mechanic: "peddler",
+      prompt: "货郎阿牛的挑子前，玩家挑拣付钱。阿牛憨厚地搭着话，把货裹好递过来。" },
   ],
   pearlFoods: ["卓玛的狼骨糖", "青稞饼", "酥油茶", "冷锅鱼"],
 });

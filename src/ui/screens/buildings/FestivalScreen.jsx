@@ -30,7 +30,7 @@ function windowLabel(contest, hour) {
 const tacticRowStyle = { ...dim, display: "inline-flex", gap: 4, alignItems: "center" };
 
 export default function FestivalScreen({
-  building, char, flags, time, varTree, questProgress, onClose, inline,
+  building, char, flags, time, varTree, questProgress, paomaFestival, onClose, inline,
   onEnter, onBet, onInvite, onNight, onWubi, onMidnight,
 }) {
   const hour = time % 24;
@@ -50,7 +50,7 @@ export default function FestivalScreen({
   // 子夜之变只抽一次签（useState 惰性初始化），flag 保证一生一回。
   // 子夜抽签走 features 同源闸 pendingMidnightEvent（#752 U6 堵洞）：
   // 相位/时辰/防重同一处裁——此前屏上只查时辰+flag，非正日也出变故（Review 实证）。
-  const [midnight] = useState(() => pendingMidnightEvent({ time, flags, questProgress }));
+  const [midnight] = useState(() => pendingMidnightEvent({ time, flags, questProgress, varTree, paomaFestival }));
 
   const invitedToday = (flags || []).find((f) => f.startsWith(`festival_companion_${dayIdx}_`))
     ?.split(`festival_companion_${dayIdx}_`)[1];
@@ -147,7 +147,8 @@ export default function FestivalScreen({
         <div style={sectionTitle()}>四、子夜之变（23 时）</div>
         {midnight ? (
           <div>
-            <div style={{ ...dim, marginBottom: 8 }}>{midnight.intro}</div>
+            {/* U11：intro 只作 AI 提示词素材，不直出玩家（无预制正文律）——抉择时经 narrativeBeat 现写场景。*/}
+            <div style={{ ...dim, marginBottom: 8 }}>子夜骤变——{midnight.title}</div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {midnight.choices.map((choice) => (
                 <Btn key={choice.flag} secondary={choice.kind === "yield"}

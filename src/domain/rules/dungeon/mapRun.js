@@ -278,6 +278,22 @@ export function lookupNpcDisplayName(npcId) {
 /**
  * 13×13 房间交互水合器：按 roomKind 挂载稳定按钮与事件数据。
  */
+// 货郎阿牛本集货单：按 run seed+房名 seeded 从特产池抽 3 件——
+// 水合、gate、settle 三处同源，伪造 option 买不到货单外的货。
+export function peddlerGoods(config, seed, roomName) {
+  const allGoods = (config?.specialtyStalls || []).flatMap((st) => st.items.map((it) => ({ ...it, region: st.region })));
+  const goods = [];
+  // seed 形参传 runId（每次进图唯一）——「每次进集随机挑 3 件」跨集重抽（Review 修）；
+  // run 内 runId 恒定，水合/gate/settle 同源一致；读档 resume 保留 runId 货单不变。
+  const grng = seededRand(0, `peddler|${seed}|${roomName}`);
+  const poolCopy = [...allGoods];
+  while (goods.length < 3 && poolCopy.length) {
+    const idx = Math.floor(grng() * poolCopy.length) % poolCopy.length;
+    goods.push(poolCopy.splice(idx, 1)[0]);
+  }
+  return goods;
+}
+
 export function hydrateGridRoomEvent(runState, roomName, room, config) {
   if (!room?.roomKind) return null;
   if (room.isAnchor || room.empty) return null;
@@ -499,6 +515,33 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
 
   if (room.roomKind === "neutral") {
     if (cleared) return null;
+    // 村口大集市井三人（详设 5.6）：neutral 房按 run seed+房名 seeded 驻一位，
+    // 算命/杂耍/货郎各有 beatAction 闸，先 AI 后落账。
+    if (config.kind === "marketFair" && (config.neutralNpcs || []).length) {
+      const npc = config.neutralNpcs[Math.floor(rng() * config.neutralNpcs.length * 1000) % config.neutralNpcs.length];
+      const desc = `〔${npc.name}〕的摊子前围了几层人。`;
+      if (npc.mechanic === "divine") {
+        return { kind: "neutral", npcId: npc.id, desc, resolved: false, options: [
+          { label: `求老胡算一签（${npc.cost}两）`, beatAction: "dajiDivine", npcId: npc.id },
+          { label: "挤出去逛别处", neutralAction: "leave" },
+        ] };
+      }
+      if (npc.mechanic === "tricks") {
+        return { kind: "neutral", npcId: npc.id, desc, resolved: false, options: [
+          { label: `捧场看场杂耍（${npc.cost}两）`, beatAction: "dajiTricks", npcId: npc.id },
+          { label: "挤出去逛别处", neutralAction: "leave" },
+        ] };
+      }
+      // 货郎：从特产池按房 seeded 抽 3 件（与 gate/settle 同源 peddlerGoods）
+      const goods = peddlerGoods(config, runState.runId || runState.seed, roomName);
+      const boughtHere = runState.peddlerBought?.[roomName] || [];
+      const unsold = goods.filter((g) => !boughtHere.includes(g.name));
+      if (!unsold.length) return null; // 三件全卖完——摊子收了
+      return { kind: "neutral", npcId: npc.id, desc, resolved: false, options: [
+        ...unsold.map((g) => ({ label: `买「${g.name}」（${g.price}两）`, beatAction: "dajiPeddlerBuy", npcId: npc.id, itemName: g.name, region: g.region })),
+        { label: "看看不买", neutralAction: "leave" },
+      ] };
+    }
     const neutralSeeds = (config.eventSeeds || []).filter((s) => ["watch", "meet", "appraise", "nsfw"].includes(s.kind));
     if (!neutralSeeds.length) return null;
     const seedPick = neutralSeeds[Math.floor(rng() * neutralSeeds.length) % neutralSeeds.length];
@@ -587,6 +630,9 @@ export function startMapRun(districtKey, seed, opts = {}) {
     districtKey,
     displayName,
     seed: baseSeed,
+    // 每次进图唯一的实例号——叙事先行 beat 的身份指纹凭它区分「同 seed 同房同步数
+    // 但已是另一次进图」的陈旧回包（Review 修：退集重进后迟到的 AI 落账不再误中新 run）。
+    runId: `${baseSeed}|${Date.now()}|${Math.floor(Math.random() * 1e9)}`,
     map,
     current: startRoom,
     visited,
@@ -1021,7 +1067,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
-  "marketChampion", "pearlFed", "favorDeltas",
+  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId",
 ];
 
 export function deserializeMapRun(data) {
