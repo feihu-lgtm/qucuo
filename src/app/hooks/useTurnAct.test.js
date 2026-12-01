@@ -17,6 +17,9 @@ vi.mock("../../engine/playTurn.js", async (importOriginal) => ({
   ...await importOriginal(),
   playTurn: vi.fn(),
 }));
+vi.mock("../../features/npc/companionChatter.js", () => ({
+  companionChatterTick: vi.fn(() => Promise.resolve(null)),
+}));
 
 function useTestTurn(stateOverrides = {}, argOverrides = {}) {
   initGameStore({
@@ -239,5 +242,144 @@ describe("act 移动分支", () => {
     expect(playTurn).not.toHaveBeenCalled();
     const texts = args.addLog.mock.calls.flat(2).map(l => l && l.text).join("\n");
     expect(texts).toContain("没有去处");
+  });
+});
+
+// #776 Review 实证修复：撤销点 deferred——空输出判败回合不吃掉上一格回滚点。
+// 行为：动作 A 成功留点 → 空输出回合失败 → 槽里仍是 A 的点（撤销可回 A 之前）。
+describe("撤销点 deferred：空输出回合不吃上一格回滚点", () => {
+  // 贴 useUndo 控制器形态的 ref 背书包
+  const mkUndoRef = () => {
+    const ref = { current: null };
+    const captureUndo = vi.fn(() => {
+      const prev = ref.current;
+      const snapshot = { marker: Math.random() };
+      ref.current = snapshot;
+      return {
+        snapshot,
+        discard: () => { if (ref.current === snapshot) ref.current = prev ?? null; },
+      };
+    });
+    captureUndo.deferred = () => {
+      const snapshot = { marker: Math.random() };
+      let installed = false;
+      return {
+        snapshot,
+        install: () => { if (!installed) { installed = true; ref.current = snapshot; } },
+        discard: () => { if (!installed && ref.current === snapshot) ref.current = null; },
+      };
+    };
+    return { ref, captureUndo };
+  };
+
+  it("动作 A 成功 install 进槽；空输出失败回合 discard——槽里仍是 A 的点", async () => {
+    const { ref, captureUndo } = mkUndoRef();
+    const { act } = useTestTurn({}, { captureUndo });
+
+    // 动作 A：成功回合——撤销点 install 进槽
+    playTurn.mockResolvedValueOnce({ ok: true, turn: { narrativeText: "成了" } });
+    await act("四处看看风景", [], { schedulerManaged: true });
+    const pointA = ref.current;
+    expect(pointA).not.toBeNull();
+
+    // 空输出回合：playTurn 判败——discard，槽里仍是 A 的点
+    playTurn.mockResolvedValueOnce({ ok: false, error: new Error("天机空回") });
+    await act("再做一件没写成的事", [], { schedulerManaged: true });
+    expect(ref.current).toBe(pointA);
+  });
+
+  it("stale 回合同样 discard 不留点", async () => {
+    const { ref, captureUndo } = mkUndoRef();
+    const { act } = useTestTurn({}, { captureUndo });
+    const prevPoint = { marker: "older" };
+    ref.current = prevPoint;
+    playTurn.mockResolvedValueOnce({ ok: false, stale: true });
+    await act("过时一回也没用", [], { schedulerManaged: true });
+    expect(ref.current).toBe(prevPoint);
+  });
+});
+
+// #776 定夺：插话 duo 落账回合尾巴——在飞挂起、落定后落账、epoch 重查换档丢弃。
+describe("插话落账回合尾巴", () => {
+  const flushMicro = async (n = 8) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+
+  it("回合在飞时 duo 账挂起——空输出回滚落定后照样落账 companionState", async () => {
+    const { companionChatterTick } = await import("../../features/npc/companionChatter.js");
+    const { act } = useTestTurn({}, {});
+    // 第一回合成功，触发插话但 AI 悬挂
+    let releaseChatter;
+    companionChatterTick.mockImplementationOnce(() => new Promise((res) => { releaseChatter = res; }));
+    playTurn.mockResolvedValueOnce({ ok: true, turn: { narrativeText: "成了", mvuCommands: [] } });
+    await act("四处看看风景", [], { schedulerManaged: true });
+    expect(companionChatterTick).toHaveBeenCalled();
+
+    // 第二回合（空输出判败）在飞期间插话回来——duo 账不直落（在飞挂尾巴）
+    playTurn.mockImplementationOnce(async () => {
+      releaseChatter({
+        duo: true,
+        lines: [{ speaker: "甲", text: "嘿" }, { speaker: "乙", text: "哈" }],
+        outcome: { bondDelta: 3 },
+        speakers: ["甲", "乙"], keys: ["甲", "乙"],
+      });
+      await flushMicro();
+      // 此刻本回合尚未结束——companionState 不得被插话改写
+      expect((gameStore.getState().companionState?.bonds || undefined)).toBeUndefined();
+      return { ok: false, error: new Error("天机空回") };
+    });
+    gameStore.setState({ companionState: { members: [{ name: "甲" }, { name: "乙" }] }, varTree: { 角色: {} } });
+    await act("没写成的事", [], { schedulerManaged: true });
+    await flushMicro();
+    // 回合落定后尾巴冲刷——duo 账照落（bonds 或心账有写痕即证 applyDuoOutcome 跑过）
+    // applyDuoOutcome 真跑：bondDelta>0 会写 bonds 或至少不抛——以 store 被写为准
+    const cs = gameStore.getState().companionState;
+    expect(JSON.stringify(cs)).not.toBe(JSON.stringify({ members: [{ name: "甲" }, { name: "乙" }] }));
+  });
+
+  it("挂起期间换档——插话丢弃不落账", async () => {
+    const { companionChatterTick } = await import("../../features/npc/companionChatter.js");
+    const { act } = useTestTurn({}, {});
+    let releaseChatter;
+    companionChatterTick.mockImplementationOnce(() => new Promise((res) => { releaseChatter = res; }));
+    playTurn.mockResolvedValueOnce({ ok: true, turn: { narrativeText: "成了", mvuCommands: [] } });
+    await act("四处看看风景", [], { schedulerManaged: true });
+
+    playTurn.mockImplementationOnce(async () => {
+      releaseChatter({
+        duo: true, lines: [{ speaker: "甲", text: "嘿" }],
+        outcome: { bondDelta: 3 }, speakers: ["甲", "乙"], keys: ["甲", "乙"],
+      });
+      await flushMicro();
+      // 在飞期间换档（读档/开新档 = epoch 翻篇）
+      initGameStore({
+        flags: [], inv: [], questProgress: {}, convo: [],
+        room: { name: "曲措乡", npcs: [], items: [] },
+        char: { name: "行旅", special: { 气运: 5 } },
+        varTree: { 角色: {}, 世界: {} }, time: 6,
+        companionState: { members: [{ name: "甲" }, { name: "乙" }] },
+      });
+      return { ok: false, error: new Error("天机空回") };
+    });
+    gameStore.setState({ companionState: { members: [{ name: "甲" }, { name: "乙" }] }, varTree: { 角色: {} } });
+    await act("没写成的事", [], { schedulerManaged: true });
+    await flushMicro();
+    // 换档后尾巴丢弃——新档 companionState 不被旧局插话污染
+    expect(gameStore.getState().companionState).toEqual({ members: [{ name: "甲" }, { name: "乙" }] });
+  });
+
+  it("无回合在飞时 duo 账直落", async () => {
+    const { companionChatterTick } = await import("../../features/npc/companionChatter.js");
+    const { act } = useTestTurn({}, {});
+    companionChatterTick.mockImplementationOnce(() => Promise.resolve({
+      duo: true,
+      lines: [{ speaker: "甲", text: "嘿" }],
+      outcome: { bondDelta: 2 },
+      speakers: ["甲", "乙"], keys: ["甲", "乙"],
+    }));
+    playTurn.mockResolvedValueOnce({ ok: true, turn: { narrativeText: "成了", mvuCommands: [] } });
+    gameStore.setState({ companionState: { members: [{ name: "甲" }, { name: "乙" }] }, varTree: { 角色: {} } });
+    await act("四处看看风景", [], { schedulerManaged: true });
+    await flushMicro();
+    const cs = gameStore.getState().companionState;
+    expect(JSON.stringify(cs)).not.toBe(JSON.stringify({ members: [{ name: "甲" }, { name: "乙" }] }));
   });
 });

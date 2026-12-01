@@ -327,8 +327,23 @@ async function runTurnSteps(ctx, cmd, opts) {
   }
 
   // ── WO-13 尾章校对与落账编译（S4 拆到 turn/judgePhase.js）──
-  // 模型原文空否须在尾章补锚前定格——系统补写的事实短句不算正文（WO-27B 空正文保护据此处判决）
-  const modelProseEmpty = !(narrativeText || rawFull || "").trim();
+  // 模型原文空否须在尾章补锚前定格——系统补写的事实短句不算正文（WO-27B 空正文保护据此处判决）。
+  // 空输出判败（核心律）：⟦⟧/<标签> 只有标签没正文不算正文；_errorFill 系统捏造报错行更不算——
+  // 空串/全空白/AI 报错/只有结构化字段没正文，四种都判空。
+  // 只量 narrativeText——单调用模式 rawFull 是 JSON 原文不是正文，回退它会把
+  // output:[] 的空回合误判成有正文（实证）；双调用模式 narrativeText=rawFull 本就同文。
+  let proseMeasure = String(narrativeText || "")
+    .replace(/⟦[^⟧]*⟧/g, "").replace(/<[^>]+>/g, "").trim();
+  // Review F3 实证：双调用模式 AI 误吐纯 JSON（如 {"output":[]}）——剥不出标签但
+  // 通篇是结构化字段，一样没正文。能 JSON.parse 且不含散文 output 的按空判。
+  if (proseMeasure.startsWith("{")) {
+    try {
+      const asJson = JSON.parse(proseMeasure);
+      const jsonProse = Array.isArray(asJson?.output) ? asJson.output.join("").trim() : "";
+      if (!jsonProse) proseMeasure = "";
+    } catch { /* 不是合法 JSON——按普通文本量 */ }
+  }
+  const modelProseEmpty = !proseMeasure || !!p?._errorFill;
   const judgeTailOut = verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeText, rawFull, p, addLog, trace });
   let judgeEffects = judgeTailOut.judgeEffects;
   narrativeText = judgeTailOut.narrativeText;
@@ -407,6 +422,9 @@ async function runTurnSteps(ctx, cmd, opts) {
   })();
 
   return {
+    // 空输出判败：顶层透传——playTurn 通例守卫读它（此前只在 prosePayload 里，
+    // 真实流程根本到不了 playTurn，风月/forcedEvent 的空正文保护单靠 narrativeText 兜底）。
+    modelProseEmpty,
     prosePayload,
     p,
     mvuCommands,

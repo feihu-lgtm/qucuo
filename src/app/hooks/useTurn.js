@@ -18,7 +18,7 @@ import { classifyActCommand } from "../../engine/commands/index.js";
 import { routeAutoInput, findLookTargetsInText } from "../../domain/rules/input/compositeInput.js";
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
-import { playTurn } from "../../engine/playTurn.js";
+import { captureSnapshot, playTurn } from "../../engine/playTurn.js";
 import { formatRoadOptionsLine } from "../../domain/rules/livingWorld/roadEvents.js";
 import { resolveIntent } from "../../engine/turn/resolveIntent.js";
 import { createTurnContext } from "../../engine/turn/turnContext.js";
@@ -34,6 +34,21 @@ import { addTurnError, applySquareOps, clearActiveTraceId, featureCtx as runtime
 import { receiptActionResult } from "../../features/receipts/logic.js";
 import { sessionUiStore, setGambleSession } from "../../store/sessionUiStore.js";
 import { appendDayMaterial } from "./useNotes.js";
+
+// 插话落账回合尾巴（#776 定夺）：同伴互怼的 bonds/心账/携物转移属上一成功回合的账，
+// 但 AI 插话常在下一回合飞行中才回来——直接落会被本回合空输出回滚一起抹掉（实证）。
+// 回合在飞时挂起到尾巴队列，等本回合 commit 或回滚落定后再落；落账时按存档 epoch 重查，
+// 换档丢弃。不走 dispatchCommand（那是整条命令调度，不是状态落账），也不新开并行子系统。
+let turnsInFlight = 0;
+const duoOutcomeTail = [];
+function flushDuoOutcomeTail() {
+  if (turnsInFlight > 0 || !duoOutcomeTail.length) return;
+  while (duoOutcomeTail.length) {
+    const entry = duoOutcomeTail.shift();
+    if (isGameEpochStale(entry.epoch)) continue; // 换档丢弃
+    try { entry.apply(); } catch { /* 尾巴落账异常静默——插话账不炸回合 */ }
+  }
+}
 
 // 回合入口的 React 胶水：组 env → resolveIntent（识别/裁决）→ createTurnContext
 // → playTurn（narrateTurn → finalizeTurn）→ setState。
@@ -114,7 +129,8 @@ export function useTurn({
     if (parent === _trace) _trace.awaitingSettlement = true;
     setActiveTraceId(_trace.id);
     const applyLocal = (result, feature) => applyResult(runtimeCtx(), result, { turn: _trace, feature });
-    let summary, result;
+    let summary, result, undoHandle;
+    turnsInFlight += 1;
     try {
     const stopAutoTravel = (encounter) => {
       const hostile = Boolean(encounter?.hostile); if (!autoTravelRef.current) return void intentRouterRef?.current?.fireEvent?.("encounter", { hostile }); // 只有 hostile 路遇应验「遇敌」，手动走动同样
@@ -155,7 +171,11 @@ export function useTurn({
       await talkToNarrator(cmd, { isStale, turn: _trace });
       return;
     }
-    if (!opts.keepUndo) captureUndo(_trace);
+    // 撤销点 deferred（#776 Review 实证）：回合前捕但只在 playTurn ok 后 install——
+    // 空输出判败/异常/stale 一律 discard，上一格回滚点原样保留（不空转吃撤销链）。
+    undoHandle = !opts.keepUndo
+      ? (captureUndo.deferred ? captureUndo.deferred(_trace) : captureUndo(_trace))
+      : null;
 
     const turnEpoch = getGameEpoch();
     const env = {
@@ -200,9 +220,15 @@ export function useTurn({
       },
     };
 
+    // 事务快照在 resolveIntent 前捕（#776 Review F1/F2）：喂肉/邀伴等叙事前结算
+    // 就发生在 resolveIntent 段落——快照必须比它们早，空输出判败回滚才盖得住。
+    const preSnapshot = captureSnapshot(() => gameStore.getState());
+
     // ── 第一段：意图识别 + 前置裁决（本地命令/META/路由/移动/采集）──
     const resolved = await resolveIntent(cmd, env);
-    if (!resolved.proceed) { summary = resolved.summary; return; }
+    // proceed:false 多为本地瞬时动作（内层移动/本地命令）——状态已落且属成功，
+    // 撤销点 install 进槽（与 deferred 前旧口径一致）；纯拒止无账可撤，装点亦无害。
+    if (!resolved.proceed) { undoHandle?.install?.(); summary = resolved.summary; return; }
     const { isTalk, isSettle } = resolved.plan;
 
     // 复合句里点到名的「看X」段：行动回合照常跑，同轮插系统端详卡+后台
@@ -221,7 +247,11 @@ export function useTurn({
 
     // ── 第二~四段：软结算 → 叙事 → 落盘（playTurn 内部编排）──
     const turnCtx = createTurnContext({ plan: resolved.plan, env });
+    turnCtx.preSnapshot = preSnapshot;
     result = await playTurn(turnCtx, cmd, opts);
+    // 成败定夺撤销点：ok 才 install 进槽；失败/stale discard——上一格原样保留。
+    if (result?.ok && !result?.stale) undoHandle?.install?.();
+    else undoHandle?.discard?.();
     if (result.stale) return;
     // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
     // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
@@ -287,16 +317,25 @@ export function useTurn({
       }).then((c) => {
         if (!c || isStale() || isGameEpochStale(chatterEpoch)) return;
         if (c.duo) {
-          // V7c 双人互怼：两句往来落屏+记账，bonds/心账/携物转移经纯函数核算后由 store 收口落账
-          addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
-          for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
-          if (c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer)) {
+          // V7c 双人互怼。带状态账（bonds/心账/携物转移）时整包——台词+记账+状态——
+          // 回合在飞一起挂尾巴（Review 实证：只挂账不挂词，关页备份会存下台词丢账，
+          // 读档永久对不上）；纯嘴皮子无账可落，随时照写不进尾巴。
+          const hasOutcome = c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer);
+          const writeLines = () => {
+            addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
+            for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
+          };
+          if (!hasOutcome) { writeLines(); return; }
+          const applyOutcome = () => {
+            writeLines();
             const live = gameStore.getState();
             const res = applyDuoOutcome(live.companionState, live.varTree || {}, c.speakers[0], c.speakers[1], c.outcome, { time: live.time, place: cur.room?.name, aKey: c.keys?.[0] || "", bKey: c.keys?.[1] || "" });
             commitCompanionDuoOutcome({ companionState: res.companionState, varTree: res.varTree });
             if (res.transferRejected) addLog([{ t: "sys", text: `  ${res.transferRejected}` }]);
             if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
-          }
+          };
+          if (turnsInFlight > 0) duoOutcomeTail.push({ epoch: chatterEpoch, apply: applyOutcome });
+          else applyOutcome();
           return;
         }
         addLog([{ t: "desc", text: `  ${c.speaker}：“${c.line}”` }]);
@@ -310,9 +349,12 @@ export function useTurn({
     // ok=false（状态已整体回滚），任务旗/奖励不得先行（剧情文字永久丢失的实证）。
     return { ok: !!result?.ok, stale: !!result?.stale, narrated: !!(result?.turn?.narrativeText || "").trim() };
     } catch (error) {
+      undoHandle?.discard?.();
       if (_trace.totalMs == null && !isStale()) turnMonitor.transition(_trace, PHASE.ERROR, String(error));
       throw error;
     } finally {
+      turnsInFlight = Math.max(0, turnsInFlight - 1);
+      flushDuoOutcomeTail();
       await Promise.resolve();
       clearActiveTraceId(_trace.id);
       if (isStale() && _trace.totalMs == null) turnMonitor.transition(_trace, PHASE.DISCARDED, "收到过期结果");
