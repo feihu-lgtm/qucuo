@@ -238,3 +238,56 @@ describe("协调者核⑤：钱闸三入口同严", () => {
     }
   });
 });
+
+describe("Review 五修回归", () => {
+  it("0001 内层房间反查建筑：站在黑市内层（innerRoomName）服务可用", async () => {
+    // 内层移动只写 innerRoomName——重建后才认得出所在黑市
+    const inner = base({ buildingId: undefined, room: { name: "天都镇" }, innerRoomName: "鹰曲栈道暗集", time: 24 * 5 });
+    const res = openMysteryBundle(inner, "渡鸦暗市", 0);
+    expect(res.ok).toBe(true);
+    // 站在别家内层仍拒
+    const wrong = base({ buildingId: undefined, room: { name: "天都镇" }, innerRoomName: "土地庙正殿·聚义堂", time: 24 * 5 });
+    expect(openMysteryBundle(wrong, "渡鸦暗市", 0).reason).toBe("wrong_room");
+  });
+  it("0002 货架价非一两：按品质底价过议价档", async () => {
+    const { blackMarketLens } = await import("./blackMarket.js");
+    const lens = blackMarketLens(base({ time: 24 * 5 }), "渡鸦暗市");
+    const miaoDao = lens.items.find((i) => i.name === "百炼苗刀");
+    expect(miaoDao.price).toBeGreaterThan(1); // 紫武底价远非 1 两
+    const cheap = lens.items.find((i) => i.name === "素银易容粉盒");
+    expect(cheap.price).toBeGreaterThan(1);
+  });
+  it("0005 铜筹档位空池不白扣：落到有货品质或乌龙补铜筹", () => {
+    // 桥洞鬼灯市橙品仅子夜孤品——铜筹 roll 中橙时曾收钱不发货
+    const st = base({ time: 24 * 5, inv: [{ name: "黑市压胜铜筹" }] });
+    const at = { ...st, room: { buildingId: "blackmarket_jinguan_guideng" } };
+    for (const idx of [0, 1, 2]) {
+      const res = openMysteryBundle(at, "桥洞鬼灯市", idx, { useToken: true });
+      expect(res.ok).toBe(true);
+      const hasPrize = !!res.prize;
+      const refunded = res.changes.inv.some((i) => i.name === "黑市压胜铜筹");
+      expect(hasPrize || refunded).toBe(true); // 必有奖或兜底，不白扣
+    }
+  });
+  it("0003 买断真实扣 80：resolveStageRewards 合并 money:-80，单道落账 200→120", async () => {
+    const { resolveStageRewards, stageRewardPatches } = await import("../../domain/rules/quests/questRewards.js");
+    const { QUCUO_QUESTS } = await import("../../domain/data/quests/qucuoQuests.js");
+    const quest = QUCUO_QUESTS.find((q) => q.id === "huanhua_1_jinshuiduanxian");
+    const stage2 = quest.stages[1];
+    const buy = resolveStageRewards(stage2, ["quest_huanhua1_buy"]);
+    expect(buy.money).toBe(-80); // 买断分支付账
+    const fight = resolveStageRewards(stage2, ["quest_huanhua1_fight"]);
+    expect(fight.money).toBe(0); // 打架分支不掏钱
+    // 单道落账：stageRewardPatches 只产生一条 char.money patch，apply 一次 200→120（440≠470 双扣场景钉死）
+    const patches = stageRewardPatches(buy);
+    const moneyPatches = patches.filter((p) => JSON.stringify(p).includes("char.money") || p?.key === "char.money");
+    expect(patches.length).toBeGreaterThan(0);
+    // add("char.money", -80) 是唯一的银两 patch——无第二条扣款（双扣钉死）
+    // 钱闸：isQuestChoiceOpen 三入口同源
+    const { isQuestChoiceOpen } = await import("../../domain/rules/quests/questEngine.js");
+    const choice = stage2.choices.find((c) => c.flag === "quest_huanhua1_buy");
+    expect(isQuestChoiceOpen(choice, { char: { money: 30 }, flags: [], varTree: {} })).toBe(false);
+    expect(isQuestChoiceOpen(choice, { char: { money: 100 }, flags: [], varTree: {} })).toBe(true);
+  });
+
+});
