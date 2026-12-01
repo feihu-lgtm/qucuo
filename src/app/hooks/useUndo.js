@@ -56,6 +56,34 @@ export function createUndoController({
       };
     } catch { undoSnapshotRef.current = null; return null; }
   };
+  // deferred 变体（F3 轮二 Review 实证）：快照内容仍在 AI 前捕，但只在落账成功一刻
+  // install 进槽——叙事飞行期间槽里仍是上一格回滚点，此时按回滚正确撤销上一动作
+  // （而不是空转吃掉撤销链）；失败/drop 时根本没进槽，discard 自然无需还原。
+  const captureUndoDeferred = (turn = getTurnContext()) => {
+    try {
+      const snapshot = structuredClone(buildCurrentSnapshot());
+      const dayMaterial = snapshot ? snapshotDayMaterial() : null;
+      let installed = false;
+      return {
+        snapshot,
+        install: () => {
+          if (installed || !snapshot) return;
+          installed = true;
+          undoSnapshotRef.current = snapshot;
+          if (dayMaterial) undoDayMaterials.set(snapshot, dayMaterial);
+          if (turn) {
+            undoOwners.set(snapshot, turn.id);
+            turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
+          }
+        },
+        discard: () => {
+          // 未进槽则本就无痕；已进槽（落账已成功）不再丢弃——撤销权归玩家。
+          if (!installed && undoSnapshotRef.current === snapshot) undoSnapshotRef.current = null;
+        },
+      };
+    } catch { return null; }
+  };
+  captureUndo.deferred = captureUndoDeferred;
 
   const rollbackOneStep = () => {
     const snapshot = undoSnapshotRef.current;

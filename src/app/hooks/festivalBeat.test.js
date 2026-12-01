@@ -291,6 +291,17 @@ function mkUndoRef() {
       discard: () => { if (ref.current === snapshot) ref.current = prev ?? null; },
     };
   };
+  // 贴 useUndo 控制器形态：deferred 内容前捕、install 才进槽
+  captureUndo.deferred = () => {
+    const st = gameStore.getState();
+    const snapshot = JSON.parse(JSON.stringify({ log: st.log || [], flags: st.flags || [] }));
+    let installed = false;
+    return {
+      snapshot,
+      install: () => { if (!installed) { installed = true; ref.current = snapshot; } },
+      discard: () => {},
+    };
+  };
   return { ref, captureUndo };
 }
 
@@ -332,6 +343,28 @@ describe("F3 撤销点：festivalBeat 调用方行为", () => {
       narrateOverride: emptyNarrate, roomName: "后山平台", captureUndo,
     });
     expect(ref.current).toBe(prevPoint);
+  });
+
+  it("Review F2：叙事飞行期间槽里仍是上一格回滚点，落账成功一刻才进槽", async () => {
+    prep({ log: [] });
+    const { ref, captureUndo } = mkUndoRef();
+    const prevPoint = { log: [{ text: "上一动作" }], flags: [] };
+    ref.current = prevPoint;
+    let release;
+    const hanging = new Promise((res) => { release = res; });
+    const beatPromise = narrateFestivalBeat({
+      kind: "contest", payload: { contestId: "saima" },
+      narrateOverride: () => hanging, roomName: "后山平台", captureUndo,
+    });
+    await new Promise((res) => setTimeout(res, 20));
+    // 飞行中：槽里还是上一格——此时回滚撤销的是上一动作，不空转
+    expect(ref.current).toBe(prevPoint);
+    release({ ok: true, text: "蹄声如雷，你当先冲过彩旗。" });
+    await beatPromise;
+    // 落账成功：新点进槽，快照无正文
+    expect(ref.current).not.toBe(prevPoint);
+    expect(ref.current).not.toBeNull();
+    expect((ref.current.log || []).map((l) => l.text || "").join("")).not.toContain("蹄声如雷");
   });
 
   it("换房 drop：discard 丢弃，静默无落账无留点", async () => {
