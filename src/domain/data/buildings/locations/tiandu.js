@@ -3,6 +3,11 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 天都镇（4 种，最繁华市镇） ──
 export const tiandu = [
     {
+      id: "blackmarket_tiandu_uya", name: "渡鸦暗市", type: BUILDING_TYPE.BLACKMARKET, shopKey: "渡鸦暗市",
+      desc: "鹰曲绝壁下的背阴黑栈，缅北走私与雪域掘藏的黑货都在渡鸦铁笼底下过手。",
+    },
+
+    {
       id: "inn_tiandu", name: "天都行脚楼", type: BUILDING_TYPE.INN, innPrice: 10,
       desc: "天都镇最大的客栈，二层小楼，楼下卖酒，商贩走卒在此歇脚打听消息。",
     },
