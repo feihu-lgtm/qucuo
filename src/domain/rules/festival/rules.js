@@ -1,4 +1,5 @@
 // 跑马大会·判定规则（纯函数，不写状态）。
+import { factionRepOf } from "../economy/factionRep.js";
 import { random } from "../../../utils/rng.js";
 import {
   FESTIVAL_CONTESTS,
@@ -104,8 +105,17 @@ export function isMidnightHour(hour) {
 }
 
 // 子夜之变：三选一随机事件。
-export function pickMidnightEvent() {
-  const ids = Object.keys(MIDNIGHT_EVENTS);
-  const id = ids[Math.floor(random() * ids.length)];
-  return MIDNIGHT_EVENTS[id];
+// #752 U11 设计稿 3.6：faction 加权——只用 main 已有势力键与已有 flag。
+export function pickMidnightEvent({ varTree, flags = [], rng = random } = {}) {
+  const rep = (f) => factionRepOf(varTree, f);
+  const weights = [
+    ["guan", rep("锦官城") < 0 ? 45 : 25],
+    ["zei", rep("黑风寨") < 0 ? 40 : 15],
+    ["xie", flags.includes("huanxijiao_dushi_reconciled") ? 10 : (rep("欢喜教") < 0 ? 35 : 20)],
+  ];
+  const total = weights.reduce((a, [, w]) => a + w, 0);
+  let roll = rng() * total;
+  let picked = weights[weights.length - 1][0];
+  for (const [key, w] of weights) { roll -= w; if (roll < 0) { picked = key; break; } }
+  return MIDNIGHT_EVENTS[picked];
 }

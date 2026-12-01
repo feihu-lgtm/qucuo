@@ -16,6 +16,8 @@ import {
   settleInviteCompanion,
   probeNightTogether,
   settleNightTogether,
+  probeMidnightChoice,
+  settleMidnightChoice,
 } from "../../features/festival/logic.js";
 import {
   probeInnEvent,
@@ -33,6 +35,7 @@ const PROBES = {
   contest: (state, p) => probeEnterContest(state, p.contestId),
   invite: (state, p) => probeInviteCompanion(state, p.name),
   night: (state, p) => probeNightTogether(state, p.name),
+  midnight: (state) => probeMidnightChoice(state),
   innEvent: (state, p) => probeInnEvent(state, p),
   feed: (state) => probeFeedHorse(state),
   bath: (state) => probeInnBath(state),
@@ -41,6 +44,7 @@ const SETTLES = {
   contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
+  midnight: (state, p) => settleMidnightChoice(state, p),
   innEvent: (state, p) => settleInnEvent(state, p),
   feed: (state) => settleFeedHorse(state),
   bath: (state) => settleInnBath(state),
@@ -49,6 +53,7 @@ const SCENES = {
   contest: "后山平台·跑马场",
   invite: "后山平台·集市外围",
   night: "后山平台·夜色",
+  midnight: "后山平台·子夜",
   innEvent: "后山平台·客栈",
   feed: "后山平台·马厩后帐",
   bath: "后山平台·暖汤浴阁",

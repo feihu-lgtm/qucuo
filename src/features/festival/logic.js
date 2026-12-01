@@ -297,28 +297,114 @@ export function settleNightTogether(state, name, dayIdx) {
   };
 }
 
+
+// —— 子夜之变与土司权威（#752 U11 设计稿 3.6/1.5） ——
+// paomaFestival 是系统状态（不是 varTree，AI mvu 写不到）：权威 0..100 初始 60，
+// midnight[monthIndex] 记当届子夜 {eventId, outcome}。首届仍推 paoma_ziye（一生一次），
+// 以后各届只改权威不推任务：拔刀护会胜 +20 / 避让 −15 / 落败 −25，夹 0..100。
+export const MIDNIGHT_AUTHORITY = { defended: 20, yielded: -15, lost: -25 };
+
+export function paomaFestivalOf(state) {
+  return state.paomaFestival || { authorityScore: 60, lastMonthIndex: null, contests: {}, midnight: {} };
+}
+
+export function clampAuthority(n) {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+// 子夜结果落账形状（纯函数）：权威增减+当届防重标记。outcome: defended/yielded/lost。
+export function midnightOutcomeChange(state, eventId, outcome) {
+  const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
+  const cur = paomaFestivalOf(state);
+  const delta = MIDNIGHT_AUTHORITY[outcome] || 0;
+  const next = {
+    ...cur,
+    authorityScore: clampAuthority((cur.authorityScore ?? 60) + delta),
+    midnight: { ...(cur.midnight || {}), [monthIndex]: { eventId, outcome } },
+  };
+  return { paomaFestival: next, delta, authorityScore: next.authorityScore, monthIndex };
+}
+
+// 梅朵筹备赏（设计稿 1.3：paoma_prep_meiduo_done 到账时土司权威 +10）——
+// 旗落时未必有写口，统一在权威系统的下一个触账点补记一次（prepMeiduoAuthorityCredited 防重）。
+export function creditPrepAuthorityDue(state) {
+  const cur = paomaFestivalOf(state);
+  if (!(state.flags || []).includes("paoma_prep_meiduo_done")) return null;
+  if (cur.prepMeiduoAuthorityCredited) return null;
+  return {
+    ...cur,
+    authorityScore: clampAuthority((cur.authorityScore ?? 60) + 10),
+    prepMeiduoAuthorityCredited: true,
+  };
+}
+
 // —— 子夜之变：子时（23时）随机一事，一生只来一回 ——
-export function pendingMidnightEvent(state) {
+export function pendingMidnightEvent(state, rng) {
   if (getPaomaCycleInfo(state?.time).phase !== "active") return null;
   const flags = state.flags || [];
-  if (flags.includes(MIDNIGHT_FLAG)) return null;
-  if (state.questProgress?.paoma_ziye?.status === "completed") return null;
   if (!isMidnightHour(hourOf(state))) return null;
-  return pickMidnightEvent();
+  const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
+  const fest = paomaFestivalOf(state);
+  if ((fest.midnight || {})[monthIndex]) return null; // 当届已了（C-14 防重）
+  // 首届路径：paoma_ziye 一生一次的任务还没落——旗与完成态都查；已了则此后各届只走权威账。
+  const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+  if (!firstEditionPending && (fest.midnight || {})[monthIndex]) return null;
+  // 加权抽取 seeded by 届数——同届重裁同一桩（U9 种子化同律）。
+  const roll = rng || seededRand(0, `paomaMidnight|${monthIndex}`);
+  const rngFn = typeof roll === "function" ? roll : () => roll;
+  return pickMidnightEvent({ varTree: state.varTree, flags, rng: rngFn });
 }
 
 // 袖手旁观（避让）：直接推进 paoma_ziye 的 yield 分支。
-export function resolveMidnightYield(state) {
+export function resolveMidnightYield(state, eventId = "yield") {
   const flags = state.flags || [];
   const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
-  if (!quest || flags.includes(MIDNIGHT_FLAG)) return noOp();
-  const changes = { flags: [...flags, MIDNIGHT_FLAG] };
-  mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
+  const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+  // 权威账各届都走：避让 −15+当届防重（设计稿 3.6）；首届另推任务分支。
+  const outcome = midnightOutcomeChange(state, eventId, "yielded");
+  // 梅朵筹备 +10 若未补记，同一笔账一起落（各.marker 独立防重，权威一次夹齐）。
+  const prepCredit = creditPrepAuthorityDue(state);
+  const paomaFestival = { ...outcome.paomaFestival };
+  if (prepCredit) {
+    paomaFestival.authorityScore = clampAuthority(paomaFestival.authorityScore + 10);
+    paomaFestival.prepMeiduoAuthorityCredited = true;
+  }
+  const changes = { paomaFestival };
+  if (firstEditionPending && quest) {
+    changes.flags = [...flags, MIDNIGHT_FLAG];
+    mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
+  }
   return {
     changes,
-    logs: [{ t: "sys", text: "  【子夜之变】你没有出手。变故平息后，看热闹的人还在谈论谁没有露面。" }],
+    logs: [{ t: "sys", text: `  【子夜之变】你没有出手。土司权威 ${outcome.delta}（现 ${changes.paomaFestival.authorityScore}）。` }],
     settle: "子夜变故当头，你袖手旁观，写清人群散去后主角心里那点什么滋味",
   };
+}
+
+
+// —— 子夜 narrativeBeat 对（U11）：避让/出手抉择先 AI 后落账。
+// intro 是提示词素材绝不直出玩家（FestivalScreen 不再渲染原文）。
+export function probeMidnightChoice(state) {
+  if (getPaomaCycleInfo(state?.time).phase !== "active") return { pass: false, refuse: "跑马大会还没开场，夜里平平静静。" };
+  if (!isMidnightHour(hourOf(state))) return { pass: false, refuse: "还没到子夜。" };
+  const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
+  if ((paomaFestivalOf(state).midnight || {})[monthIndex]) return { pass: false, refuse: "变故已经了过。" };
+  if (!pendingMidnightEvent(state)) return { pass: false, refuse: "变故已经了过。" };
+  return { pass: true, monthIndex };
+}
+
+export function settleMidnightChoice(state, { event, choice } = {}) {
+  const probe = probeMidnightChoice(state);
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
+  if (choice?.kind !== "yield") return { changes: {}, logs: [] }; // combat 走决斗链，不在此落账
+  const out = resolveMidnightYield(state, event?.id || "yield");
+  const facts = [
+    `事件：跑马大会子夜之变·${event?.title || "变故"}`,
+    `引子（提示词素材，不得照抄）：${event?.intro || ""}`,
+    `玩家选择：${choice?.label || "避其锋芒"}`,
+    `土司权威 ${MIDNIGHT_AUTHORITY.yielded}（避让）`,
+  ].join("\n");
+  return { ...out, facts };
 }
 
 export { MIDNIGHT_EVENTS };

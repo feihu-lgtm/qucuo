@@ -250,6 +250,33 @@ describe("Review F2/F4 回归", () => {
   });
 });
 
+describe("子夜之变叙事先行（U11）", () => {
+  const midnightEvent = { id: "zei", title: "山贼劫会", intro: "提示词素材", choices: [{ kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" }] };
+
+  it("避让 AI 失败：零扣权威零置旗零防重", async () => {
+    prep({ time: t(30, 23) });
+    await narrateFestivalBeat({ kind: "midnight", payload: { event: midnightEvent, choice: midnightEvent.choices[0] }, narrateOverride: failNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.paomaFestival?.authorityScore ?? 60).toBe(60);
+    expect(st.flags || []).toEqual([]);
+  });
+
+  it("避让成功：权威 −15 夹账+当届防重+首届任务照推", async () => {
+    prep({ time: t(30, 23) });
+    await narrateFestivalBeat({ kind: "midnight", payload: { event: midnightEvent, choice: midnightEvent.choices[0] }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.paomaFestival.authorityScore).toBe(45);
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "zei", outcome: "yielded" });
+    expect(st.flags).toContain("paoma_ziye_yield");
+  });
+
+  it("intro 不直出玩家：FestivalScreen 无 midnight.intro 渲染（grep 守卫）", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../../ui/screens/buildings/FestivalScreen.jsx", import.meta.url), "utf8");
+    expect(src).not.toMatch(/\{midnight\.intro\}/);
+  });
+});
+
 describe("收件人节期挪位仍可交付（U7/U8 咬合）", () => {
   it("洛桑在达摩义诊棚时 deliver 收件人在场判定成立", async () => {
     const { questAdvanceBlocker } = await import("../../domain/rules/quests/legworkGate.js");

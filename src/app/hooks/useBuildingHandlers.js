@@ -435,11 +435,19 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故已经了过。" }] });
       return;
     }
-    captureUndo();
     if (choice.kind === "yield") {
-      applyResult(featureCtx(), resolveMidnightYield(state));
+      // U11：避让改走 narrativeBeat 先 AI 后落账——失败零置旗零扣权威。
+      const epoch = getGameEpoch();
+      narrateFestivalBeat({
+        kind: "midnight",
+        payload: { event, choice, innerRoomName: state.innerRoomName },
+        captureUndo,
+        isStale: () => isGameEpochStale(epoch),
+        roomName: state.room?.name,
+      });
       return;
     }
+    captureUndo();
     applyResult(featureCtx(), {
       changes: { flags: [...(state.flags || []), MIDNIGHT_FLAG] },
       logs: [{ t: "cmd", text: `> ❢ 跑马大会·${event.title}：${choice.label}` }],
