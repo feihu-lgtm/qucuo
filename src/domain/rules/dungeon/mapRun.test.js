@@ -55,7 +55,9 @@ describe("startMapRun", () => {
   });
 
   it("同 seed 逐字节一致、异 seed 图不同", () => {
-    expect(startMapRun(DK, "s1")).toEqual(startMapRun(DK, "s1"));
+    // runId 是每次进图的实例元数据（叙事陈旧闸用），不属于确定性生成内容，比对前剥掉。
+    const strip = (rs) => ({ ...rs, runId: undefined });
+    expect(strip(startMapRun(DK, "s1"))).toEqual(strip(startMapRun(DK, "s1")));
     expect(startMapRun(DK, "s1").map).not.toEqual(startMapRun(DK, "s2").map);
   });
 
@@ -93,7 +95,8 @@ describe("moveRoom", () => {
       }
       return rs;
     };
-    expect(walk("same")).toEqual(walk("same"));
+    const strip = (rs) => ({ ...rs, runId: undefined });
+    expect(strip(walk("same"))).toEqual(strip(walk("same")));
   });
 
   it("重访不重复挂事件", () => {
