@@ -170,10 +170,13 @@ export function useDuel({
         const st = gameStore.getState();
         const won = outcome === "win";
         const out = midnightOutcomeChange(st, questBranch.flag.replace("paoma_ziye_", ""), won ? "defended" : "lost");
-        applyResult(featureCtx(), {
-          changes: { paomaFestival: out.paomaFestival },
-          logs: [{ t: "sys", text: `  【子夜护会】土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}（现 ${out.authorityScore}）。` }],
-        });
+        // 判空（Review 末修）：当届已记时 out=null——同届第二场决斗跳过落账不抛错。
+        if (out) {
+          applyResult(featureCtx(), {
+            changes: { paomaFestival: out.paomaFestival },
+            logs: [{ t: "sys", text: `  【子夜护会】土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}（现 ${out.authorityScore}）。` }],
+          });
+        }
       }
     }
     noteAction("duel");
