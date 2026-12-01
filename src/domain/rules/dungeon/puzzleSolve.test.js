@@ -132,4 +132,32 @@ describe("副本谜题交互单元", () => {
     const second = settleBeatAction(first.runState, res.beat, { narratedText: "又开。" });
     expect(second.runState).toBe(first.runState);
   });
+
+  it("离房谜题作废——跨房不吃输入、不记账，原房可重来（Review 修）", async () => {
+    const { rs, cfg } = await mkPuzzleRun();
+    // 模拟玩家换房后 activePuzzle 残留
+    const moved = { ...rs, current: "另一间房" };
+    const res = routeRoomText(moved, cfg.config.items.join("、"), { attrs: { 悟性: 9 } });
+    // 不当谜题输入吃：needsAI 原样退回，且残留的 activePuzzle 被清掉
+    expect(res.done).toBeUndefined();
+    expect(res.runState.activePuzzle).toBeUndefined();
+  });
+
+  it("非大集解谜不推高危害槽——蜀王府宫灯警戒不涨（Review 修）", async () => {
+    const { SHUWANG_CRYPT_CONFIG: shu } = await import("../../data/dungeon/gridDungeonsC.js");
+    const { makePuzzle } = await import("./puzzles.js");
+    const pz = (shu.puzzles || [])[0];
+    if (!pz) return; // 该宫无谜题配置则跳过
+    const inst = makePuzzle(pz.type, pz.config);
+    const rs = {
+      seed: 1, runId: "r1", current: "墓道", step: 0, status: "exploring",
+      log: [], loot: { money: 0, exp: 0, pot: 0, items: [] },
+      activePuzzle: { instance: inst, state: inst.state, room: "墓道" },
+      envTags: { lantern: { level: 1 } }, map: { rooms: { 墓道: { roomEvent: { resolved: false } } }, gridSize: 3 },
+      districtKey: shu.key || shu.id || "shuwang",
+    };
+    const option = { puzzleRoom: "墓道" };
+    const settled = settleBeatAction(rs, { kind: "puzzleSolve", option }, { narratedText: "机关开了。", config: shu });
+    expect(settled.runState.envTags.lantern.level).toBe(1); // 不涨
+  });
 });

@@ -249,7 +249,8 @@ export const BEAT_ACTIONS = {
       if (next.map?.gridSize) {
         next.loot = mergeLoot(next.loot, { money: 20, exp: 5, pot: 8 });
       }
-      next = adjustEnvMeter(next, config, +1);
+      // 只有大集解谜加热闹度——其他宫的环境槽是警戒/灯火等危害槽，解开谜题不该推高（Review 修）。
+      if (config?.envMeter?.tagKey === "buzz") next = adjustEnvMeter(next, config, +1);
       next.log = [...next.log, narratedText];
       return next;
     },
@@ -840,7 +841,13 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
 }
 
 export function routeRoomText(runState, text, { attrs = {} } = {}) {
-  const ap = runState?.activePuzzle;
+  let ap = runState?.activePuzzle;
+  if (ap?.instance && ap.room !== runState.current) {
+    // 谜题是房内交互：离了房即作废，绝不跨房记账/误吃别的房的输入（Review 修）。
+    runState = { ...runState };
+    delete runState.activePuzzle;
+    ap = null;
+  }
   if (!ap?.instance) return { runState, log: null, needsAI: true, text };
   const input = ap.instance.parseIntent?.(text);
   if (!input) return { runState, log: null, needsAI: true, text };
@@ -851,7 +858,7 @@ export function routeRoomText(runState, text, { attrs = {} } = {}) {
     // 解开瞬间不落账也不摘谜题——只出 beat；AI 失败/空正文/丢弃时谜题原样保留可重交，
     // 只有 settle 成功才摘除 activePuzzle（失败零副作用）。
     const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
-    const gate = BEAT_ACTIONS.puzzleSolve.gate(next, { puzzleRoom: runState.current });
+    const gate = BEAT_ACTIONS.puzzleSolve.gate(next, { puzzleRoom: ap.room });
     if (gate.refuse) {
       const refuseNext = { ...next, log: [...next.log, gate.refuse] };
       return { runState: refuseNext, log: gate.refuse, done: true, fail: false };
@@ -870,7 +877,7 @@ export function routeRoomText(runState, text, { attrs = {} } = {}) {
         costsMoney: false,
         districtName: runState.displayName || runState.districtKey,
         prompt,
-        option: { puzzleRoom: runState.current, prompt },
+        option: { puzzleRoom: ap.room, prompt },
         identity: { seed: runState.seed, room: runState.current, step: runState.step, runId: runState.runId },
       },
     };

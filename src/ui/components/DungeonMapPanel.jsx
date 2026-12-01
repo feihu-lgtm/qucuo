@@ -223,7 +223,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       )}
 
       {/* 5b. 谜题交互面板：按钮与打字同口径——点击即把同样文本喂给 onText → parseIntent */}
-      {runState?.activePuzzle?.instance && (
+      {runState?.activePuzzle?.instance && runState.activePuzzle.room === runState.current && (
         <div data-part="puzzle-panel" className="dungeon-map-actions">
           <div className="dungeon-map-label">机关谜题</div>
           <div className="dungeon-map-flexrow">
