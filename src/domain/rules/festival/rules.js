@@ -41,13 +41,16 @@ export const RACE_TACTICS = {
 
 export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprint"], rodePearl = false, horseFed = false, meiduoPrepDone = false, rng }) {
   const roll = rng || random;
-  let score = (Number(special?.身法) || 5) * 4 + (Number(special?.体魄) || 5) * 2.5 + (Number(special?.气运) || 5) * 1.5;
+  // 缺失维度补 5（设计稿口径）；但真 0 就是 0——`|| 5` 会把 0 身法白送成 5，
+  // 零属性选手反而躺赢（Review 实证），用空值兜底而不是假值兜底。
+  const dim = (key) => (special?.[key] == null ? 5 : Number(special[key]) || 0);
+  let score = dim("身法") * 4 + dim("体魄") * 2.5 + dim("气运") * 1.5;
   if (rodePearl) score += 12;
   if (horseFed) score += 6;
   const segments = [];
   for (let i = 0; i < 3; i++) {
     const t = RACE_TACTICS[tactics[i]] || RACE_TACTICS.steady;
-    const rate = Math.min(95, Math.max(20, 45 + ((Number(special?.[t.stat]) || 5) - t.riskDc) * 10 + (rodePearl ? 10 : 0) + (i === 0 && meiduoPrepDone ? 10 : 0)));
+    const rate = Math.min(95, Math.max(20, 45 + (dim(t.stat) - t.riskDc) * 10 + (rodePearl ? 10 : 0) + (i === 0 && meiduoPrepDone ? 10 : 0)));
     const ok = roll() * 100 < rate;
     const delta = ok ? t.bonus : (rodePearl ? Math.ceil(t.failPenalty / 2) : t.failPenalty);
     score += delta;

@@ -158,3 +158,36 @@ describe("梅朵加成真接跑马结算（首段胜率 +10）", () => {
     expect(flags).toContain(contestFlag("saima", "enter", day));
   });
 });
+
+describe("Review 回归（#763 三条实证）", () => {
+  it("R1 相位门同源：questAdvanceCandidates  idle/正日不出首段候选，prep 出", async () => {
+    const { questAdvanceCandidates } = await import("../../domain/rules/quests/questAdvanceCandidates.js");
+    // collect 段候选需采集物已在手（引擎既有闸）——持物站在发布人跟前测相位门。
+    const base = {
+      questProgress: {}, flags: [], varTree: {}, char: {},
+      room: { name: "鱼定村", npcs: [{ name: "才旦" }] }, inv: [{ name: "筹备彩旗包" }],
+      innerRoomName: null,
+    };
+    expect(questAdvanceCandidates({ ...base, time: t(25, 10) }).some((c) => c.questId === "paoma_prep_caidan" || c.quest?.id === "paoma_prep_caidan" || JSON.stringify(c).includes("paoma_prep_caidan"))).toBe(true);
+    expect(questAdvanceCandidates({ ...base, time: t(10, 10) }).some((c) => JSON.stringify(c).includes("paoma_prep_caidan"))).toBe(false);
+    expect(questAdvanceCandidates({ ...base, time: t(30, 10) }).some((c) => JSON.stringify(c).includes("paoma_prep_caidan"))).toBe(false);
+  });
+
+  it("R2 零属性不吃兜底 5：身法/体魄 0 气运 8 不再躺赢", async () => {
+    const zeroSpecial = { 身法: 0, 体魄: 0, 气运: 8, 智谋: 0 };
+    // 基础分：0*4+0*2.5+8*1.5=12；三段全成最多 +34 = 46，断不可能 >78。
+    const r = resolveHorseRace({ special: zeroSpecial, rng: () => 0.01 });
+    expect(r.finalScore).toBeLessThanOrEqual(46);
+    expect(r.won).toBe(false);
+    // 缺失维度仍补 5：空 special 基础分 20+12.5+7.5=40 起。
+    const missing = resolveHorseRace({ special: {}, rng: () => 0.01 });
+    expect(missing.finalScore).toBeGreaterThan(r.finalScore);
+  });
+
+  it("R3 边界容差：筹备最后 1 小时交互、时钟翻过子夜重裁仍认 prep 接单", () => {
+    // 第 29 天 23 时 = t(29,23)，+1h 后第 30 天 0 时已 active。
+    const after = t(29, 23) + 1;
+    expect(isQuestGateOpen(caidan, {}, [], {}, after)).toBe(true);  // time-1 在 prep
+    expect(isQuestGateOpen(caidan, {}, [], {}, after + 1)).toBe(false); // 再往后真进 active 不容
+  });
+});
