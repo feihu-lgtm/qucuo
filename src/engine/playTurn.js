@@ -8,6 +8,7 @@ import { finalizeTurn } from "./turn/finalizeTurn.js";
 import { runShadowJudge, resolveShadowJudgeEnabled } from "./act/shadow/shadowJudge.js";
 import { buildPresence } from "./prompt/index.js";
 import { dropRolledBackEntries } from "../domain/rules/log/rollbackLog.js";
+import { getRoadEventPending, setRoadEventPending } from "../features/roadevent/pending.js";
 
 export const ROLLBACK_KEYS = [
   "room", "char", "dao", "skills", "inv", "exp", "pot", "flags",
@@ -35,6 +36,9 @@ export function captureSnapshot(getGameState) {
       // 不受 narrate 期间后台 world.prep 入库/失效污染。
       prepSeeds: state.prepSeeds,
     },
+    // Review F2 实证：路遇挂起随回合事务走——缓存抵达碰面空叙事回滚后，
+    // 目的地/行进被撤回，挂起的选择条也必须一起死，否则点选项只会被过期。
+    roadEventPending: getRoadEventPending() || null,
     rngState: getRngState(),
     squares: serializeSquares(),
     // 回合开始时已在主栏的条目（按对象身份记）：回滚时只撤本回合新写的世界变化。
@@ -50,6 +54,7 @@ function restoreSnapshot(snapshot, getGameState, actions, tid) {
   }
   setRngState(snapshot.rngState);
   loadSquares(snapshot.squares);
+  if ("roadEventPending" in snapshot) setRoadEventPending(snapshot.roadEventPending || null);
   // 日志不整体回滚（玩家的行动行、报错、来信要留），只撤本回合写进去的进房、新人物、半截正文等。
   const log = getGameState().log;
   const next = dropRolledBackEntries(log, { before: snapshot.logEntries, tid });

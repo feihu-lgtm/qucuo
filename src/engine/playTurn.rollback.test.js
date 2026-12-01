@@ -175,3 +175,32 @@ describe("空输出判败·叙事前结算覆盖（Review F1/F2）", () => {
     expect(commitRound).not.toHaveBeenCalled();
   });
 });
+
+// Review F2：路遇挂起随事务——空输出回滚连 roadEventPending 一起复原
+describe("路遇挂起随回合事务（Review F2）", () => {
+  it("抵达碰面空叙事回滚——挂起选择随快照清掉，不留死选项", async () => {
+    initGameStore(BASE);
+    const { setRoadEventPending, getRoadEventPending } = await import("../features/roadevent/pending.js");
+    setRoadEventPending(null);
+    runTurn.mockImplementation(() => {
+      setRoadEventPending({ node: "渡口", choices: ["帮忙"] });
+      return Promise.resolve({ narrativeText: "", modelProseEmpty: true });
+    });
+    const result = await playTurn(makeContext(), "赶往渡口");
+    expect(result.ok).toBe(false);
+    expect(getRoadEventPending()).toBeNull();
+    setRoadEventPending(null);
+  });
+
+  it("回合前已有挂起——回滚复原到既有挂起而不是清空", async () => {
+    initGameStore(BASE);
+    const { setRoadEventPending, getRoadEventPending } = await import("../features/roadevent/pending.js");
+    const prior = { node: "旧渡", choices: ["旧选项"] };
+    setRoadEventPending(prior);
+    runTurn.mockResolvedValue({ narrativeText: "", modelProseEmpty: true });
+    const result = await playTurn(makeContext(), "赶路");
+    expect(result.ok).toBe(false);
+    expect(getRoadEventPending()).toEqual(prior);
+    setRoadEventPending(null);
+  });
+});
