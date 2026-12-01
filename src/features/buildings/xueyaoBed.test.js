@@ -14,7 +14,7 @@ function stateIn(over = {}) {
   return {
     char: { ...baseChar, ...(over.char || {}) },
     skills: {}, inv: over.inv || [], flags: over.flags || [], time: over.time ?? 500, pot: over.pot ?? 0,
-    varTree: over.varTree || {}, room: { name: "雪山派", buildingId: over.buildingId ?? "xueyao_bed_xueshan", npcs: over.npcs || [] },
+    varTree: over.varTree || {}, room: { name: "雪山派", buildingId: over.buildingId ?? "xueyao_bed_xueshan", npcs: over.npcs ?? [{ name: "玄女", id: "resident_xuannv" }] },
     questProgress: {}, world: {},
   };
 }
@@ -28,7 +28,7 @@ describe("② 单修门槛与反噬", () => {
     expect(res.backlash).toBe(true);
     expect(res.changes.char.hp[0]).toBe(45); // 60-15
     expect(res.changes.char.conditions.some((c) => c.name === "寒噤")).toBe(true);
-    expect(res.pot).toBeUndefined(); // 无潜能账
+    expect(res.changes.pot).toBeUndefined(); // 无潜能账
     expect(JSON.stringify(res.changes)).not.toContain("xueyao_solo_day"); // 不扣日次数
     expect(res.settle).toContain("寒毒反噬");
   });
@@ -41,12 +41,12 @@ describe("② 单修门槛与反噬", () => {
     const st = stateIn();
     const res = soloMeditateOnXueyao(st);
     expect(res.backlash).toBe(false);
-    expect(res.pot).toBe(25);
+    expect(res.changes.pot).toBe(25);
     expect(res.changes.flags.some((f) => f.startsWith("buff_根骨+2_untilturn_"))).toBe(true);
     expect(res.changes.flags.some((f) => f.startsWith("buff_悟性+2_untilturn_"))).toBe(true);
     expect(res.changes.flags).toContain(`xueyao_solo_day${Math.floor(500 / 24)}`);
     const stDisciple = stateIn({ flags: ["雪山派弟子"] });
-    expect(soloMeditateOnXueyao(stDisciple).pot).toBe(35);
+    expect(soloMeditateOnXueyao(stDisciple).changes.pot).toBe(35);
   });
   it("当日冷却幂等：次日放行", () => {
     const day = Math.floor(500 / 24);
@@ -63,7 +63,7 @@ describe("② 单修门槛与反噬", () => {
 
 describe("③ 两态芯片均可点", () => {
   it("未过线正坐护法：pot+20、hpRestored、好感+3、无同契 buff", () => {
-    const st = stateIn({ varTree: { 角色: { 呼延雪: { 好感度: 30 } } } });
+    const st = stateIn({ varTree: { 角色: { 呼延雪: { 好感度: 30 } } }, npcs: [{ name: "玄女", id: "resident_xuannv" }, huyanxue] });
     const res = dualCultivateOnXueyao(st, { companionName: "呼延雪", companionProfile: huyanxue });
     expect(res.ok).toBe(true);
     expect(res.receipt.gateUnlocked).toBe(false);
@@ -73,7 +73,7 @@ describe("③ 两态芯片均可点", () => {
     expect(res.changes.flags.some((f) => f.startsWith("buff_根骨+2"))).toBe(false);
   });
   it("已过线寒榻同契：pot+45、好感+5、已亲密、瑶台同契三维 buff", () => {
-    const st = stateIn({ varTree: { 角色: { 呼延雪: { 好感度: 80 } } } });
+    const st = stateIn({ varTree: { 角色: { 呼延雪: { 好感度: 80 } } }, npcs: [{ name: "玄女", id: "resident_xuannv" }, huyanxue] });
     const res = dualCultivateOnXueyao(st, { companionName: "呼延雪", companionProfile: huyanxue });
     expect(res.receipt.gateUnlocked).toBe(true);
     expect(res.receipt.potDelta).toBe(45);
@@ -93,7 +93,7 @@ describe("④ forbidden 双路径硬拦截", () => {
     expect(view.dual.chips.some((c) => c.name === "石墩儿")).toBe(false);
   });
   it("石墩儿 dual 裁决 forbidden 拒决零落账", () => {
-    const st = stateIn({ varTree: { 角色: { 石墩儿: { 好感度: 99 } } } });
+    const st = stateIn({ varTree: { 角色: { 石墩儿: { 好感度: 99 } } }, npcs: [{ name: "玄女", id: "resident_xuannv" }, shiduner] });
     const res = dualCultivateOnXueyao(st, { companionName: "石墩儿", companionProfile: shiduner });
     expect(res.ok).toBe(false);
     expect(res.reason).toBe("forbidden");
@@ -140,7 +140,7 @@ describe("④b 打字通道：xueyao_solo 签发与 xueyao_dual 拒决", () => {
       J: {
         envelope: {
           char: { ...baseChar, ...(over.char || {}) }, inv: over.inv || [], flags: over.flags || [],
-          time: 500, pot: 0, varTree: {}, npcs: [],
+          time: 500, pot: 0, varTree: {}, npcs: [{ name: "玄女", id: "resident_xuannv" }],
           roomName: "雪山派", innerRoomName: null, buildingId: "xueyao_bed_xueshan",
         },
         facts, notes, nextFactId: () => `f${++fid}`,
@@ -176,5 +176,40 @@ describe("④b 打字通道：xueyao_solo 签发与 xueyao_dual 拒决", () => {
     handleVenueServiceTyping(J, { venueServiceKey: "xueyao_solo", kind: "free_act" });
     expect(facts).toHaveLength(0);
     expect(notes.join("")).toContain("今日");
+  });
+});
+describe("协调者核①②：守榻人在场闸+名册解析防伪", () => {
+  it("玄女不在场（room.npcs=[]）→ 三卡全拒零落账", () => {
+    const st = stateIn({ npcs: [], inv: [{ name: "千年冰魄莲" }], varTree: { 角色: { 呼延雪: { 好感度: 80 } } } });
+    expect(soloMeditateOnXueyao(st).reason).toBe("keeper_absent");
+    expect(dualCultivateOnXueyao(st, { companionName: "呼延雪" }).reason).toBe("keeper_absent");
+    expect(refineMedicineOnXueyao(st, "千年冰魄莲").reason).toBe("keeper_absent");
+    expect(soloMeditateOnXueyao(st).changes).toEqual({});
+  });
+  it("伪造 profile（不带 forbidden）邀石墩儿仍拒——名册解析不信 payload", () => {
+    const st = stateIn({
+      npcs: [{ name: "玄女", id: "resident_xuannv" }, shiduner],
+      varTree: { 角色: { 石墩儿: { 好感度: 99 } } },
+    });
+    // 攻击面：payload 递一份无 forbidden 的假档案——真实实现根本不读 payload
+    const res = dualCultivateOnXueyao(st, { companionName: "石墩儿", companionProfile: { name: "石墩儿", intimacy: {} } });
+    expect(res.ok).toBe(false);
+    expect(res.reason).toBe("forbidden");
+  });
+  it("同伴不在队不在场 → companion_absent 拒决", () => {
+    const st = stateIn({ varTree: { 角色: { 路人甲: { 好感度: 99 } } } });
+    expect(dualCultivateOnXueyao(st, { companionName: "路人甲" }).reason).toBe("companion_absent");
+  });
+});
+
+describe("Review 修：pot 入 changes 落账+hpMaxBonus 永久账", () => {
+  it("solo 成功 changes.pot 实涨（applyResult 只落 changes）", () => {
+    const res = soloMeditateOnXueyao(stateIn({ pot: 10 }));
+    expect(res.changes.pot).toBe(35);
+  });
+  it("refine 置 hpMaxBonus+5——内功突破重算不丢永久上限", () => {
+    const st = stateIn({ inv: [{ name: "千年冰魄莲" }] });
+    const res = refineMedicineOnXueyao(st, "千年冰魄莲");
+    expect(res.changes.char.hpMaxBonus).toBe(5);
   });
 });

@@ -17,6 +17,14 @@ import {
   probeNightTogether,
   settleNightTogether,
 } from "../../features/festival/logic.js";
+import {
+  probeInnEvent,
+  settleInnEvent,
+  probeFeedHorse,
+  settleFeedHorse,
+  probeInnBath,
+  settleInnBath,
+} from "../../domain/rules/festival/paomaInn.js";
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
@@ -25,16 +33,25 @@ const PROBES = {
   contest: (state, p) => probeEnterContest(state, p.contestId),
   invite: (state, p) => probeInviteCompanion(state, p.name),
   night: (state, p) => probeNightTogether(state, p.name),
+  innEvent: (state, p) => probeInnEvent(state, p),
+  feed: (state) => probeFeedHorse(state),
+  bath: (state) => probeInnBath(state),
 };
 const SETTLES = {
   contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
+  innEvent: (state, p) => settleInnEvent(state, p),
+  feed: (state) => settleFeedHorse(state),
+  bath: (state) => settleInnBath(state),
 };
 const SCENES = {
   contest: "后山平台·跑马场",
   invite: "后山平台·集市外围",
   night: "后山平台·夜色",
+  innEvent: "后山平台·客栈",
+  feed: "后山平台·马厩后帐",
+  bath: "后山平台·暖汤浴阁",
 };
 
 // kind: contest/invite/night；payload: { contestId, tactics } / { name }
@@ -98,7 +115,9 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       const text = String(out?.text || "").trim();
       const latest = gameStore.getState();
       // 换房/切档守卫：正文是写给当时那间房的，换了场景硬塞只会穿帮（dungeonBeat 同律）。
+      // 内房也算换房——点火时 payload.innerRoomName 在场则比对，走到隔壁房整条丢弃（Review F4）。
       if (isStale?.() || !latest?.room || (roomName && latest.room.name !== roomName)) return { drop: true };
+      if (payload.innerRoomName && latest.innerRoomName !== payload.innerRoomName) return { drop: true };
       if (!out?.ok || !text) return { ok: false };
       // 正文进公屏——这才是玩家看到的叙事；facts 提示词永不直接进正文。
       log([{ t: "narrator", text: `  ${text}` }]);
@@ -112,6 +131,7 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       if (Object.keys(out.changes || {}).length) {
         captureUndo?.();
         applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
+        if (out.duel) payload.onDuel?.(out.duel);
       }
     },
   });

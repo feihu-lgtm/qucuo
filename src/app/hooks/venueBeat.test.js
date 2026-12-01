@@ -134,7 +134,7 @@ describe("① 雪瑶寒榻叙事先行闸：AI 失败/空正文/切档零扣次�
   const xueyaoState = () => ({
     char: { money: 100, hp: [60, 100], neigong: 5, special: { 体魄: 5, 魅力: 5 }, conditions: [] },
     skills: {}, inv: [{ name: "千年冰魄莲" }], flags: [], time: 500, pot: 0,
-    varTree: {}, room: { name: "雪山派", buildingId: "xueyao_bed_xueshan", npcs: [] }, questProgress: {}, world: {},
+    varTree: {}, room: { name: "雪山派", buildingId: "xueyao_bed_xueshan", npcs: [{ name: "玄女", id: "resident_xuannv" }] }, questProgress: {}, world: {},
   });
   it("solo AI 失败 → 不落账（日次数/潜能分毫未动）", async () => {
     const applied = [];

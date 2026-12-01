@@ -43,7 +43,7 @@ const NPC_FIELDS = [
   "fullBio", "personality", "burdenMoveIds", "carry", "gambleBidder",
   "lockInnerRoom", "bidderKind", "companionCandidate", "guaranteedDrop",
   "portrait", "neigong", "waigong", "imported", "hostile", "faction", "gender", "randomPasser",
-  "adventurer", "adventurerDay", "ocWanderer", "rainbow", "rainbowStyle", "archetype", "archetypeLabel", "title",
+  "adventurer", "adventurerDay", "ocWanderer", "rainbow", "rainbowStyle", "archetype", "archetypeLabel", "title", "intimacy",
   "ocAdventurer", "npcRef", "tradeStyle",
   // 时段表跟人走：npc.roam 要靠它判断"此刻该去哪"，innerMap 的可见性也认它（见 isNpcVisibleInInnerRoom）
   "schedule",

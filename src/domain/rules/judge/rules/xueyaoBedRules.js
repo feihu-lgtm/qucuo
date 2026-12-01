@@ -6,6 +6,8 @@ import { loadCopy } from "../../../../copy/loadCopy.js";
 import { writePath } from "../../state/writePath.js";
 import { systemAffectionDelta } from "../../state/affection.js";
 import { intimacyGate } from "../../npc/intimacyGateLeaf.js";
+import { findNpcObject } from "../../npc/npcLookup.js";
+import { listEligibleDualCompanions } from "../../prompt/companionDualPrompt.js";
 
 const COPY = (() => {
   const raw = loadCopy("xueyaoBed.txt");
@@ -29,6 +31,12 @@ function inXueyao(state) {
   return state?.room?.buildingId === XUEYAO_BUILDING;
 }
 
+// 守榻人闸：玄女必须在场（room.npcs 同口径——空房/她不在一律拒）。《瑶榻旧寒》
+// 文本为证：「命玄女自此不再拦你进出雪瑶寒榻室」——她是这间石室的守榻人。
+function keeperPresent(state) {
+  return (state?.room?.npcs || []).some((n) => n?.name === "玄女");
+}
+
 // 暖身凭据：背包有雪域红景天拙火散，或身挂花池药浴类根骨 buff（活的）
 export function hasWarmingProtection(state) {
   const inv = state?.inv || [];
@@ -44,6 +52,7 @@ export function hasWarmingProtection(state) {
 // ── 独卧寒玉·凝神伐髓：日限 1 次、time+4；门槛不足寒毒反噬（不扣日次数） ──
 export function soloMeditateOnXueyao(state) {
   if (!inXueyao(state)) return fail("wrong_building");
+  if (!keeperPresent(state)) return fail("keeper_absent");
   const soloDayFlag = `xueyao_solo_day${dayOf(state.time)}`;
   if ((state.flags || []).includes(soloDayFlag)) return fail("daily_cooldown");
 
@@ -82,8 +91,8 @@ export function soloMeditateOnXueyao(state) {
     ok: true, backlash: false, price: 0, timeCost: 4,
     changes: {
       char: { ...state.char, conditions }, time, flags: [...flags, soloDayFlag],
+      pot: (state.pot ?? 0) + potDelta,
     },
-    pot: (state.pot ?? 0) + potDelta,
     dayFlag: soloDayFlag,
     receipt: { backlash: false, potDelta, appliedBuffName: "雪瑶清心" },
     settle: fill(COPY.xueyao_solo_surface, { pot: potDelta }),
@@ -93,9 +102,16 @@ export function soloMeditateOnXueyao(state) {
 }
 
 // ── 寒榻同契：日限 1 次、time+6；过线同契/未过线正坐护法，两态都可点 ──
-export function dualCultivateOnXueyao(state, { companionName, companionProfile } = {}) {
+export function dualCultivateOnXueyao(state, { companionName } = {}) {
   if (!inXueyao(state)) return fail("wrong_building");
+  if (!keeperPresent(state)) return fail("keeper_absent");
   if (!companionName) return fail("no_companion");
+  // 协调者核②：不信调用方递来的 profile（伪造即可绕 forbidden）——按名册/真实同伴池
+  // 现场解析档案，且同伴必须在队随行或同屋在场，两不沾拒决。
+  const eligible = listEligibleDualCompanions(state).find((c) => c.name === companionName);
+  const inRoom = (state.room?.npcs || []).find((n) => n?.name === companionName);
+  if (!eligible && !inRoom) return fail("companion_absent");
+  const companionProfile = eligible?.profile || inRoom || findNpcObject(state, companionName);
   const dualDayFlag = `xueyao_dual_day${dayOf(state.time)}`;
   if ((state.flags || []).includes(dualDayFlag)) return fail("daily_cooldown");
 
@@ -129,8 +145,8 @@ export function dualCultivateOnXueyao(state, { companionName, companionProfile }
     ok: true, price: 0, timeCost: 6,
     changes: {
       char: { ...state.char, hp }, time, flags: [...flags, dualDayFlag], varTree,
+      pot: (state.pot ?? 0) + potDelta,
     },
-    pot: (state.pot ?? 0) + potDelta,
     dayFlag: dualDayFlag,
     receipt: {
       gateUnlocked, hpRestored: true, potDelta,
@@ -146,6 +162,7 @@ export function dualCultivateOnXueyao(state, { companionName, companionProfile }
 export const XUEYAO_REFINE_ITEMS = ["雪域红景天拙火散", "千年冰魄莲", "阴阳龙凤交泰宝鉴"];
 export function refineMedicineOnXueyao(state, itemName) {
   if (!inXueyao(state)) return fail("wrong_building");
+  if (!keeperPresent(state)) return fail("keeper_absent");
   if (!XUEYAO_REFINE_ITEMS.includes(itemName)) return fail("unknown_item");
   const inv = state.inv || [];
   const has = inv.some((i) => (typeof i === "string" ? i : i?.name) === itemName);
@@ -157,6 +174,7 @@ export function refineMedicineOnXueyao(state, itemName) {
   const hp = Array.isArray(state.char?.hp) ? [...state.char.hp] : [100, 100];
   hp[1] += 5;
   hp[0] = hp[1]; // 回满
+  const hpMaxBonus = (state.char?.hpMaxBonus || 0) + 5; // 永久账：内功突破重算上限时照加
   const flags = [...(state.flags || []), flagKey];
   // 宝鉴为催化至宝不消耗；其余两味耗 1 份
   const nextInv = itemName === "阴阳龙凤交泰宝鉴"
@@ -164,7 +182,7 @@ export function refineMedicineOnXueyao(state, itemName) {
     : inv.filter((i, idx) => idx !== inv.findIndex((x) => (typeof x === "string" ? x : x?.name) === itemName));
   return {
     ok: true, price: 0, timeCost: 2,
-    changes: { char: { ...state.char, hp }, time, flags, inv: nextInv },
+    changes: { char: { ...state.char, hp, hpMaxBonus }, time, flags, inv: nextInv },
     receipt: { itemName, hpMaxDelta: 5, consumed: itemName !== "阴阳龙凤交泰宝鉴" },
     settle: fill(COPY.xueyao_refine_surface, { itemName }),
     innerSettle: fill(COPY.xueyao_refine_inner, { itemName }),
