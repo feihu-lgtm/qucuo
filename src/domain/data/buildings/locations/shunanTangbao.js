@@ -17,4 +17,8 @@ export const shunanTangbao = [
       id: "sect_entry_tangmen", name: "宗祠·入堂石", type: BUILDING_TYPE.SECT_ENTRY, sect: "唐门",
       desc: "唐家宗祠门前的入堂石，向唐老太行礼立誓、滴血入槽，便领一块玄竹弟子令。",
     },
+    {
+      id: "tangmen_tianji_pavilion", name: "唐门天机阁", type: BUILDING_TYPE.DUNGEON, dungeonId: "tangmen_tianji_pavilion",
+      desc: "千机竹林底下的水力机关总枢，泄压铜管密布如蛛网，总控天枢阁里锁着唐门失传的暴雨梨花机括。",
+    },
 ];

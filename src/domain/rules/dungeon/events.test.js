@@ -100,7 +100,8 @@ describe("resolveRoomEvent 十类处理器", () => {
       for (const s of cfg.eventSeeds || []) {
         if (s.kind === "puzzle") {
           // catalog 里的 puzzle seed 不带 puzzleType——挂本宫 puzzle 配置
-          const cfgPuzzle = DUNGEON_DISTRICTS_ALL[Object.keys(DUNGEON_DISTRICTS_ALL).find((k) => DUNGEON_DISTRICTS_ALL[k] === cfg)].puzzle;
+          const cfgFull = DUNGEON_DISTRICTS_ALL[Object.keys(DUNGEON_DISTRICTS_ALL).find((k) => DUNGEON_DISTRICTS_ALL[k] === cfg)];
+          const cfgPuzzle = cfgFull.puzzle || (cfgFull.puzzles || [])[0];
           s.puzzleType = cfgPuzzle.type; s.puzzleConfig = cfgPuzzle.config;
         }
         const r = resolveRoomEvent(s.kind, s, { attrs, rng: hiRng });

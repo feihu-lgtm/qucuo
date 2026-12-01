@@ -6,6 +6,15 @@
 
 import { resolveRoomEvent } from "./events.js";
 import { mergeLoot, calcDungeonCheckRate, buildCombatNpc } from "./internal.js";
+
+function applyFirstStrikeBonus(npc, runState) {
+  const bonus = Number(runState?.envState?.firstStrikeBonus) || 0;
+  if (!bonus || !npc) return npc;
+  const sp = { ...(npc.special || {}) };
+  sp.身法 = (Number(sp.身法) || 0) + Math.round(bonus * 10);
+  return { ...npc, special: sp };
+}
+
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
 import { getAdventurerById } from "./dungeonPool.js";
 import { rollChestRewards } from "./mapRun.js";
@@ -103,7 +112,8 @@ function chooseOption(runState, option, { attrs, rng }) {
   let success = true;
   let rate = null;
   if (option.check) {
-    rate = calcDungeonCheckRate(Number(attrs?.[option.check]) || 5, option.dc ?? 5);
+    const dcBonus = Number(runState?.envState?.checkDcBonus) || 0;
+    rate = calcDungeonCheckRate(Number(attrs?.[option.check]) || 5, (option.dc ?? 5) + dcBonus);
     success = rng() * 100 < rate;
   }
   const outcome = eff.outcome || "";
@@ -242,7 +252,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
 
   if (option.isBossAction) {
     const b = config.boss;
-    const npc = buildCombatNpc(b, `boss_${runState.districtKey}`);
+    const npc = applyFirstStrikeBonus(buildCombatNpc(b, `boss_${runState.districtKey}`), runState);
     const next = {
       ...runState,
       status: "combat",
@@ -256,20 +266,25 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
     const unlock = room.exitUnlock || { type: "check", stat: "身法", dc: 5 };
     if (unlock.type === "guard") {
       const tpl = (config.enemies || []).find((e) => e.id === unlock.enemyId) || config.enemies?.[0];
-      const npc = buildCombatNpc(tpl, `exit_${roomName}`);
+      const npc = applyFirstStrikeBonus(buildCombatNpc(tpl, `exit_${roomName}`), runState);
       const next = {
         ...runState,
         status: "combat",
         activeBattle: { npc, unlockExitRoom: roomName, reward: tpl?.reward || { money: 25, exp: 5, pot: 4 }, roomName },
         log: [...runState.log, `守在出口的「${npc.name}」拔刃拦路！`],
       };
+      if (tpl?.alarmOnFight) {
+        const bumped = adjustEnvMeter(next, config, +1);
+        return { runState: bumped, log: bumped.log[bumped.log.length - 1], combatNpc: npc };
+      }
       return { runState: next, log: next.log[next.log.length - 1], combatNpc: npc };
     }
     const hasBypass = unlock.bypassItem && (
       (runState.playerInv || []).some((i) => (i?.name || i) === unlock.bypassItem)
       || (runState.loot?.items || []).some((i) => (i?.name || i) === unlock.bypassItem)
     );
-    const rate = hasBypass ? 100 : calcDungeonCheckRate(Number(attrs?.[unlock.stat]) || 5, unlock.dc ?? 5);
+    const dcBonus = Number(runState?.envState?.checkDcBonus) || 0;
+    const rate = hasBypass ? 100 : calcDungeonCheckRate(Number(attrs?.[unlock.stat]) || 5, (unlock.dc ?? 5) + dcBonus);
     const ok = hasBypass || rng() * 100 < rate;
     if (ok) {
       let next = withRoom(runState, {
@@ -339,7 +354,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
       return { runState: next, log };
     }
     const rate = option.trapAction === "disarm"
-      ? calcDungeonCheckRate(Number(attrs?.[tc.stat]) || 5, tc.dc ?? 6)
+      ? calcDungeonCheckRate(Number(attrs?.[tc.stat]) || 5, (tc.dc ?? 6) + (Number(runState?.envState?.trapDcBonus) || 0))
       : 35;
     if (rng() * 100 < rate) {
       const items = tc.successItem ? [tc.successItem] : [];
@@ -538,7 +553,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
       return { runState: next, log: next.log[next.log.length - 1] };
     }
     if (option.advAction === "battle" && adv) {
-      const npc = buildCombatNpc({ ...adv, ocAdventurer: true, npcRef: adv.id }, `adv_${adv.id}`);
+      const npc = applyFirstStrikeBonus(buildCombatNpc({ ...adv, ocAdventurer: true, npcRef: adv.id }, `adv_${adv.id}`), runState);
       const next = {
         ...runState,
         status: "combat",
@@ -569,14 +584,6 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
     return { runState: next, log };
   }
 
-  // ② 存档点：手动记录
-  if (SAVE_LABEL.test(text) && room?.isCheckpoint) {
-    const next = { ...runState, checkpoint: takeCheckpoint(runState) };
-    const log = "在此歇脚避风，进度重新记下。";
-    next.log = [...next.log, log];
-    return { runState: next, log };
-  }
-
   const ev = room?.roomEvent;
 
   // ③ 已挂分支选项：按 label 选一项（先检查 13×13 扩展选项，再检查传统 branch options）
@@ -587,6 +594,14 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
       const gridHandled = handleGridOption(runState, room, ev, option, { attrs, rng });
       if (gridHandled) return gridHandled;
     }
+  }
+
+  // ② 存档点：手动记录（排在选项匹配之后——歇脚包扎等回复选项含「歇脚」字样，须先按选项走）
+  if (SAVE_LABEL.test(text) && room?.isCheckpoint) {
+    const next = { ...runState, checkpoint: takeCheckpoint(runState) };
+    const log = "在此歇脚避风，进度重新记下。";
+    next.log = [...next.log, log];
+    return { runState: next, log };
   }
 
   // ④ 未决房间事件：触发 resolver

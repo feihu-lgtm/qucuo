@@ -28,7 +28,25 @@ const items = {
     effect: { selfSacrifice: { hpCost: 30, damageMultiplier: 3.5 }, rebirthOnce: true },
     sixDim: { 悟性: 3 },
     desc: "一根用凤凰木芯做的长香，前任经师游历天竺边境时从一个苦行僧手中所得。苦行僧说：“这香燃三次。第一次见你想见的人，第二次听他想说的话，第三次——你自己决定要不要跟他走。”经师只敢燃过一次，藏在了荤食地下室。",
-  }
+  },
+"紫金盘龙锏": {
+    name: "紫金盘龙锏", category: "weapon", quality: "红", atkMul: 1.55,
+    effect: { ignoreDefense: true, onCounterSuccessDamageRatio: 0.5 },
+    sixDim: { 体魄: 2, 根骨: 1 },
+    desc: "前朝蜀王私铸军甲时一并铸的镇库金锏，锏身盘龙吞口，龙睛以紫金镶嵌。魏承恩守库三十年，每日以锦囊拭锏——他说锏认主，不认王朝。",
+  },
+"暴雨梨花残匣": {
+    name: "暴雨梨花残匣", category: "weapon", quality: "红", atkMul: 1.5,
+    effect: { forceFirst: true, enemyCostPenalty: { value: 2, turns: 1 } },
+    sixDim: { 身法: 2, 智谋: 1 },
+    desc: "唐门失传的暴雨梨花针匣，匣面梨花只剩半朵——另半朵在唐老太的祠堂供桌上。唐百机叛门那夜把它从总装台上拆下来，机簧声响了整整一炷香。",
+  },
+"血玉伽罗环": {
+    name: "血玉伽罗环", category: "weapon", quality: "红", atkMul: 1.45,
+    effect: { forceCrit: { multiplier: 1.6 }, onCounterSuccessEnergyGain: 2 },
+    sixDim: { 身法: 1, 悟性: 2 },
+    desc: "老坑冰种玉髓里天然沁出一线血纹的环刃，天竺香行以伽罗香养了十年。红衣阿史那说它不沾血则不亮——矿里的老矿工说，它亮过很多次。",
+  },
 };
 
 export default { item: items, itemGroup: { DIVINE_ARMS: Object.keys(items) } };
