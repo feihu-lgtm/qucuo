@@ -32,28 +32,9 @@ export const GOLDEN_EGG_POOL = [
 // 「女眷一次卡·不可拒绝」的行囊识别名——resolveIntent 亲密判门按名认卡。
 export const INTIMATE_TICKET_NAME = "女眷一次卡·不可拒绝";
 
-// 朵朵的反应分档：大奖肉疼 / 空蛋嘲笑 / 小奖得意。kind→反应档。
-export function eggTier(entry) {
-  if (!entry || entry.kind === "empty") return "empty";
-  if (entry.blush) return "blush"; // 情趣物：朵朵羞到跳脚
-  if (entry.kind === "money") return entry.amount >= 40 ? "jackpot" : "small";
-  return entry.weight <= 4 ? "jackpot" : "small";
-}
-
 // 游戏日序号：time 以小时计，24 小时一天。time 缺失按第 0 天，不让存档异常卡死签到。
 export function eggGameDay(time) {
   return Math.floor((Number.isFinite(time) ? time : 0) / 24);
-}
-
-// 加权抽一条奖池项。
-export function rollGoldenEgg(rng = Math.random) {
-  const total = GOLDEN_EGG_POOL.reduce((s, e) => s + e.weight, 0);
-  let roll = rng() * total;
-  for (const entry of GOLDEN_EGG_POOL) {
-    roll -= entry.weight;
-    if (roll < 0) return entry;
-  }
-  return GOLDEN_EGG_POOL[0];
 }
 
 // npcState 里存签到日的固定键——按玩家不按 NPC 实例，朵朵换房间也不重计。
