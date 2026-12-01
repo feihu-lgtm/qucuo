@@ -42,10 +42,16 @@ describe("格式验收", () => {
     }
   });
 
-  it("预制文字只作提示词：description 全部带（提示词）标记", () => {
+  it("任务栏出口不含「提示词」字样（#763 复核：description 会原样进 stageBrief story/goal）", async () => {
+    const { questStageBrief } = await import("../../domain/rules/quests/stageBrief.js");
     for (const q of [caidan, meiduo]) {
-      expect(q.description).toContain("（提示词）");
-      for (const stage of q.stages) expect(stage.description).toContain("（提示词）");
+      expect(q.description).not.toContain("提示词");
+      q.stages.forEach((stage, i) => {
+        expect(stage.description).not.toContain("提示词");
+        const brief = questStageBrief(q, stage, {}, i);
+        expect(brief.story, `${q.id}/${stage.id} story`).not.toContain("提示词");
+        expect(brief.goal, `${q.id}/${stage.id} goal`).not.toContain("提示词");
+      });
     }
   });
 });
