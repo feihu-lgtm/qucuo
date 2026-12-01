@@ -62,7 +62,10 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
   const candidateFlags = Array.isArray(stage.completionFlag) ? stage.completionFlag : [stage.completionFlag];
   // 分支自带的 flag 门槛不满足时，那个分支的 flag 不算数（AI 写了也不推进）
   const choiceFlags = gameState.choiceFlags || flags;
-  const closedChoice = (f) => stage.choices?.some((choice) => choice.flag === f && !isChoiceOpen(choice, choiceFlags));
+  const closedChoice = (f) => stage.choices?.some((choice) => choice.flag === f && (!isChoiceOpen(choice, choiceFlags)
+    // 钱闸同源：requiresMoney 分支余额不足时 AI 写了旗也不算数——否则零元/负银买断
+    // （候选侧与面板侧已闸，这里是最后一道，与 isQuestChoiceOpen 的 char.money 兜底同口径）。
+    || (choice.requiresMoney != null && (gameState.char?.money ?? 0) < choice.requiresMoney)));
   const hitFlags = candidateFlags.filter(f => flags.includes(f) && !closedChoice(f));
   if (!hitFlags.length) return { progress, advanced: false, justCompleted: false, completedStage: null, hitFlags: [] };
 
