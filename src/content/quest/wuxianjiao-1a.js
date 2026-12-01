@@ -2,7 +2,7 @@ export default { quest: {
   wuxianjiao_1_zilanwenjing: {
     id: "wuxianjiao_1_zilanwenjing",
     type: "QT_TALK",
-    title: "蛊1·紫岚问径",
+    title: "紫岚问径",
     giver: "苏小青",
     giverId: "resident_suxiaoqing",
     localOnly: true,
@@ -36,6 +36,7 @@ export default { quest: {
         description: "苏小青含着腌姜带你穿过毒雾：「别碰两边的藤叶，沾了要痒三天。」她解开襟口一只小香囊递过来——有了这个记号，崖壁里的吹箭就不会对准你了。",
         completionFlag: "quest_wx1_escort",
         onReach: {
+          items: [{ name: "五仙记名香囊", category: "misc", quality: "绿", desc: "苏小青襟口解下的小香囊，五仙教内层门户的记号——崖壁里的吹箭认得它。" }],
           favorability: { "苏小青": 10 },
         },
       },
@@ -46,6 +47,8 @@ export default { quest: {
         playerHint: "过紫岚藤桥往北，进五仙灵坛拜见教主龙汐月。",
         description: "青石坪上五根黑木柱盘着蛇蜈蝎蟾守宫。廊下把玩银鞭的少女抬眼一笑：「外头都说苗疆女子心狠——可我的银蛇咬人前，还会先响三声铃铛呢。小青既认你做了救命恩人，这寨子你随便走。」麻九娘在柱影里冷眼旁观，没说话。",
         completionFlag: "quest_wx1_report",
+        // 进坛须凭记号：没有苏小青的记名香囊，毒雾后的寨门不为你开。
+        requiresItems: ["五仙记名香囊"],
         onReach: {
           money: 80,
           favorability: { "龙汐月": 15 },
@@ -64,7 +67,7 @@ export default { quest: {
   wuxianjiao_2_dudianyiying: {
     id: "wuxianjiao_2_dudianyiying",
     type: "QT_TALK",
-    title: "蛊2·毒典疑影",
+    title: "毒典疑影",
     giver: "龙汐月",
     giverId: "resident_longxiyue",
     localOnly: true,
@@ -91,6 +94,8 @@ export default { quest: {
         playerHint: "去百蛊药房请乌婆婆验针。",
         description: "乌婆婆把断针凑到灯下，又蘸了点药粉一闻，脸色变了：「赤蜈腐骨散兑了唐门机括里的引子——麻九娘那一房的手笔。毒窟的铜牌在桑七身上，要进去，先过他这关。」",
         completionFlag: "quest_wx2_granny",
+        // 验针须针在手：断针不在身上，乌婆婆无物可验。
+        requiresItems: ["梅花断针证物"],
         onReach: { favorability: { "乌婆婆": 10 } },
       },
       {
@@ -100,6 +105,8 @@ export default { quest: {
         playerHint: "去听虫演武坪，从桑七手里拿下赤蜈铜牌。",
         description: "演武坪上桑七正磨刀，见你亮出断针，狼一样的眼睛眯了起来：「药房的老东西又多嘴。铜牌在我这——有本事，自己来拿。」",
         completionFlag: ["quest_wx2_fight", "quest_wx2_talk"],
+        // 问牌须亮针：断针不在手，桑七眼皮都不会抬。
+        requiresItems: ["梅花断针证物"],
         choices: [
           { flag: "quest_wx2_fight", label: "动手拿下桑七", resolve: "combat", combatNpc: { name: "桑七", levelCap: 3 } },
           { flag: "quest_wx2_talk", label: "搬出龙汐月的查案令压他", resolve: "none", narration: "你把教主的银铃令拍在桩上：「教主亲令查案，挡者同罪。」桑七掂量半晌，悻悻解下铜牌丢过来。" },
@@ -119,7 +126,13 @@ export default { quest: {
         playerHint: "持赤蜈铜牌进赤蜈毒窟，搜毒典与暗账的线索。",
         description: "毒窟深处药味呛喉，暗格里翻出一册誊抄的毒典残页和半本暗账——账上记着毒材出寨的去向，赫然有唐门与土司府的字样。",
         completionFlag: "quest_wx2_lair",
+        // 进窟须持牌：赤蜈铜牌不在身上，毒窟门口的机关不认人。
+        requiresItems: ["赤蜈铜牌"],
         onReach: {
+          items: [
+            { name: "誊抄毒典残页", category: "misc", quality: "蓝", desc: "赤蜈毒窟暗格里搜出的《万蛊毒典》誊抄残页。" },
+            { name: "毒材暗账抄页", category: "misc", quality: "蓝", desc: "半本暗账的抄页，记着毒材出寨的去向，有唐门与土司府的字样。" },
+          ],
           factionRep: { 五仙教: 8 },
         },
       },
@@ -130,6 +143,8 @@ export default { quest: {
         playerHint: "回五仙灵坛向龙汐月回禀查案所得。",
         description: "毒典残页与暗账摊在灵坛上，麻九娘柱影里的冷笑头一回收了声。龙汐月指尖敲着银鞭：「外路的针，内行的手——这事还没完，但头一桩功是你的。」",
         completionFlag: ["quest_wx2_report", "quest_wx2_mjn"],
+        // 回禀须携赃证：残页与暗账没带回灵坛，空口无凭。
+        requiresItems: ["誊抄毒典残页", "毒材暗账抄页"],
         choices: [
           { flag: "quest_wx2_report", label: "如实禀报龙汐月", resolve: "none" },
           { flag: "quest_wx2_mjn", label: "暗中把梅花断针交给麻九娘", resolve: "none", narration: "你在柱影里把断针塞进麻九娘掌心。她五指一合，笑得像条吐信的蛇：「识时务的外路人，往后有你的好处。」龙汐月远远望了你一眼，没说话。" },
@@ -152,7 +167,7 @@ export default { quest: {
   wuxianjiao_3_shijiejiuhen: {
     id: "wuxianjiao_3_shijiejiuhen",
     type: "QT_TALK",
-    title: "蛊3·世节旧恨",
+    title: "世节旧恨",
     giver: "龙汐月",
     giverId: "resident_longxiyue",
     localOnly: true,
@@ -178,6 +193,8 @@ export default { quest: {
         playerHint: "上天都镇百花楼，以绣帕为信求见兰姐。",
         description: "兰姐摩挲着绣帕上的杜鹃，眼圈红了一瞬：「师妹还留着这个……那桩下毒案，我百花门背了三十年黑锅，她们五仙教何尝不是？」话音未落，楼下传来打斗声——有人不许这趟会面安生。",
         completionFlag: "quest_wx3_meet",
+        // 求见须凭信物：绣帕不在身上，百花楼的门房不会通报。
+        requiresItems: ["蜀锦绣帕"],
         onReach: { favorability: { "龙汐月": 5 } },
       },
       {
@@ -227,7 +244,7 @@ export default { quest: {
   wuxianjiao_4_chiwujiaoyi: {
     id: "wuxianjiao_4_chiwujiaoyi",
     type: "QT_TALK",
-    title: "蛊4·赤蜈交易",
+    title: "赤蜈交易",
     giver: "龙汐月",
     giverId: "resident_longxiyue",
     localOnly: true,

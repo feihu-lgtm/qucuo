@@ -4,7 +4,7 @@ export default { quest: {
   sanxingpai_side_2_chiluhuo: {
     id: "sanxingpai_side_2_chiluhuo",
     type: "QT_TALK",
-    title: "星支2·赤炉缺炭",
+    title: "赤炉缺炭",
     giver: "樊枯",
     giverId: "resident_fanku",
     localOnly: true,
@@ -46,7 +46,7 @@ export default { quest: {
   sanxingpai_side_3_shenniaocanye: {
     id: "sanxingpai_side_3_shenniaocanye",
     type: "QT_TALK",
-    title: "星支3·太阳神鸟残片",
+    title: "太阳神鸟残片",
     giver: "姜泠",
     giverId: "resident_jiangling",
     localOnly: true,
@@ -65,7 +65,10 @@ export default { quest: {
             narration: "掌柜把金箔包进红纸里递给你，掮客在门口骂了一声走了。" },
           { flag: "quest_sxs3_fight", label: "抢在掮客前头", resolve: "combat", combatNpc: { name: "盗墓掮客", levelCap: 3 } },
         ],
-        onReach: { byFlag: { quest_sxs3_buy: { money: -80 } } },
+        onReach: {
+          items: [{ name: "神鸟金箔残片·其一", category: "misc", quality: "蓝", desc: "太阳神鸟金箔盘三残片之一，从玉器轩赎回。" }],
+          byFlag: { quest_sxs3_buy: { money: -80 } },
+        },
       },
       {
         id: "beggar",
@@ -74,7 +77,13 @@ export default { quest: {
         playerHint: "去破庙聚义堂问严九斤要第二片。",
         description: "严九斤从烟袋锅底抠出一片金箔：「三十年前一个戴面具的托我保管的，说总有人来拿。」第三片他也知道下落——在哑巴七的竹板夹层里。",
         completionFlag: "quest_sxs3_beggar",
-        onReach: { favorability: { 严九斤: 5 } },
+        onReach: {
+          items: [
+            { name: "神鸟金箔残片·其二", category: "misc", quality: "蓝", desc: "严九斤烟袋锅底抠出的那片，三十年前戴面具的人所托。" },
+            { name: "神鸟金箔残片·其三", category: "misc", quality: "蓝", desc: "从哑巴七竹板夹层里讨回的那片。" },
+          ],
+          favorability: { 严九斤: 5 },
+        },
       },
       {
         id: "weld",
@@ -83,6 +92,8 @@ export default { quest: {
         playerHint: "把三片残片带给樊枯焊合，再决定交还古墟，还是私自拿去变卖。",
         description: "樊枯用最细的金丝把三片焊在一起，十二道光芒转成一圈，四只神鸟首尾相衔。他把神鸟放在你掌心：「交给古墟，暗室为你开；拿去卖，三星派从此不认你。」",
         completionFlag: ["quest_sxs3_return", "quest_sxs3_sell"],
+        // 焊合须三片齐聚：残片没找齐带回赤炉窟，樊枯的金丝无处下手。
+        requiresItems: ["神鸟金箔残片·其一", "神鸟金箔残片·其二", "神鸟金箔残片·其三"],
         choices: [
           { flag: "quest_sxs3_return", label: "交还古墟", resolve: "none",
             narration: "你把神鸟放回樊枯手里。他摇摇头又推回来：「钥匙得在走那条路的人身上。」剩下的一缕金箔，他压进铜框给你做了块佩。" },
@@ -103,7 +114,9 @@ export default { quest: {
   sanxingpai_4_sanshinianjiushi: {
     id: "sanxingpai_4_sanshinianjiushi",
     type: "QT_TALK",
-    title: "星4·三十年前的旧客",
+    // 私卖太阳神鸟者三星派从此不认——主线整线关闭，不留「井能下、试剑开不了」的半开软锁。
+    blockedByFlags: ["sanxing_shenniao_sold"],
+    title: "三十年前的旧客",
     giver: "纵目者",
     giverId: "resident_zongmuzhe",
     localOnly: true,
@@ -126,6 +139,12 @@ export default { quest: {
         playerHint: "去古蜀石刻廊最深处，打开那只封了三十年的青铜小盒。",
         description: "盒里没有剑谱，只有一枚裂了一角的藏地老白玉佩和一张泛黄的拓片。拓片上是老土司桑杰的亲笔：他当年万里奔波，把流落雪山古道的神鸟残片送还古墟，只求「山外无欺、草场无争」。",
         completionFlag: "quest_sx4_box",
+        onReach: {
+          items: [
+            { name: "裂角老白玉佩", category: "misc", quality: "蓝", desc: "铜盒里裂了一角的藏地老白玉佩，老土司桑杰旧物。" },
+            { name: "桑杰亲笔拓片", category: "misc", quality: "蓝", desc: "泛黄的拓片，老土司亲笔：但求「山外无欺、草场无争」。" },
+          ],
+        },
       },
       {
         id: "quarrel",
@@ -157,9 +176,14 @@ export default { quest: {
         playerHint: "持太阳神鸟拨开神树底座的暗门，下归墟秘井受「纵目问心」：以己身武学击败自己的执念镜像。",
         description: "井底那块圆台亮了起来。水面里站起一个和你一模一样的人，出的是你最熟的那一招，比你快半分。",
         completionFlag: ["quest_sx4_mirror"],
+        // 暗门只认神鸟：太阳神鸟不在身上，归墟秘井的暗门拨不开。
+        requiresItems: ["太阳神鸟残片"],
         choices: [
           { flag: "quest_sx4_mirror", label: "直面执念镜像", resolve: "combat", combatNpc: { name: "纵目问心·执念镜像", levelCap: 4 } },
         ],
+        onReach: {
+          items: [{ name: "归墟井底金叶", category: "misc", quality: "蓝", desc: "执念镜像散作的一枚金叶，纵目问心的凭证。" }],
+        },
       },
       {
         id: "verdict",
@@ -167,6 +191,8 @@ export default { quest: {
         playerHint: "带着井底金叶回青铜神树下，见纵目者。",
         description: "纵目者收下你带出来的金叶，沉声道：「古墟闭门三十年，今日为你开一道缝。」他把那枚老白玉佩还到你手里：「桑杰朵杰认得这块玉。」",
         completionFlag: "quest_sx4_done",
+        // 复命须叶在手：井底金叶没带出来，纵目者不会认这趟问心。
+        requiresItems: ["归墟井底金叶"],
         onReach: {
           money: 400,
           items: catalog("老土司藏玉誓佩"),
@@ -181,7 +207,7 @@ export default { quest: {
   sanxingpai_5_jinwupowang: {
     id: "sanxingpai_5_jinwupowang",
     type: "QT_TALK",
-    title: "星5·金乌破妄",
+    title: "金乌破妄",
     giver: "纵目者",
     giverId: "resident_zongmuzhe",
     localOnly: true,
@@ -195,6 +221,8 @@ export default { quest: {
         playerHint: "在青铜神树下向纵目者递上曲措乡的战书。",
         description: "你把战书、伪契和老白玉佩一一摆在神树下的青石上。纵目者看了很久：「三星派不结江湖之盟。要我们出墟，先让我看你的剑。」",
         completionFlag: "quest_sx5_plea",
+        // 请墟须凭铁证：伪契与老白玉佩不在身上，神树下无物可摆。
+        requiresItems: ["伪造地契样本", "老土司藏玉誓佩"],
       },
       {
         id: "spar",

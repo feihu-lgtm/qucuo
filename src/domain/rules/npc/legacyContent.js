@@ -1,4 +1,5 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { makeNamedItem } from "../../data/items/catalog.js";
 import { migrateCompanionState } from "../companion/companion.js";
 import { artifactFollowerIdentities } from "../follower/followers.js";
 import { ocSignatureMovesByName } from "../companion/ocKungfu.js";
@@ -88,7 +89,73 @@ export function migrateLegacySnapshot(snap) {
   const migrated = migrateValue(snap);
   if (migrated.char && snap.char && snap.char.name != null) migrated.char.name = snap.char.name;
   if (Array.isArray(migrated.log)) migrated.log = scrubLogEntries(migrated.log);
-  return migrateOcContent(realignQuestStages(migrated));
+  return migrateOcContent(backfillQuestEvidence(realignQuestStages(migrated)));
+}
+
+// 跑腿化补证迁移（幂等）：新版给任务段加了 requiresItems/deliver 实物闸，
+// 证物由前段 onReach 发放——而旧存档里玩家早已走过发物那段，包里根本没有，
+// 复命段从此永远打不开（寺1 禀报须霉米样本+密条，旧档截完车却两手空空）。
+// 修法：扫每个进行中任务的当前段，其 requiresItems/deliver 所需的物若在背包缺失、
+// 且某个已完成段的 onReach（含 byFlag）恰好发放同名物，就把那份物补进背包。
+// 只补「发过」的物，不凭空造——collect 采集物地上可再采，不在此列。
+function stageGrantItems(stage) {
+  const out = [];
+  for (const entry of [].concat(stage?.onReach?.items || [])) if (entry?.name) out.push(entry);
+  for (const reward of Object.values(stage?.onReach?.byFlag || {})) {
+    for (const entry of [].concat(reward?.items || [])) if (entry?.name) out.push(entry);
+  }
+  return out;
+}
+
+function backfillQuestEvidence(snap) {
+  // 一次性迁移：跑过就留戳不再跑——否则玩家把补来的证物典当/变卖后，
+  // 每次读档都再补一份，当铺银两循环再造（ pawn 押在包外，包内永远缺）。
+  if (snap.questEvidenceBackfilled) return snap;
+  const questProgress = snap.questProgress;
+  // 凡跑过必落戳（含一无所获的早退）——迁移是为旧档一次性补齐设计的，
+  // 新版本里证物由 onReach 正常发放，再跑只会给卖证物的人开循环套现的门。
+  if (!questProgress || typeof questProgress !== "object") return { ...snap, questEvidenceBackfilled: true };
+  const inv = Array.isArray(snap.inv) ? snap.inv : [];
+  const invNames = new Set(inv.map((i) => (typeof i === "string" ? i : i?.name)).filter(Boolean));
+  // 典当在押的证物视同持有——物还在世上（随时可赎），再补一份就成了
+  // 「赎一份+补一份」的双持漏洞（白塔护法铜牌实证）。变卖掉的另当别论：
+  // 世上已无此物，一次性补发正是迁移的本职，而重复套现由一次性戳闸死。
+  for (const pledge of snap.pledgedItems || []) {
+    const n = typeof pledge?.item === "string" ? pledge.item : pledge?.item?.name;
+    if (n) invNames.add(n);
+  }
+  const grants = [];
+  for (const [id, progress] of Object.entries(questProgress)) {
+    if (progress?.status !== "active") continue;
+    const quest = QUCUO_QUESTS.find((entry) => entry.id === id);
+    if (!quest?.stages?.length) continue;
+    const index = progress.currentStageIndex ?? 0;
+    const stage = quest.stages[index];
+    if (!stage) continue;
+    // 扫描当前及未来各段的证物需求——不扫未来段，神鸟三残片这类
+    // 「早段发放、末段焊合才用」的证物在旧档里永远补不回来（焊合锁死实证）。
+    const needed = [];
+    for (const st of quest.stages.slice(index)) {
+      needed.push(...[].concat(st.requiresItems || []));
+      if (st.deliver?.item) needed.push(st.deliver.item);
+    }
+    if (!needed.length) continue;
+    const awarded = quest.stages.slice(0, index).flatMap(stageGrantItems);
+    for (const name of needed) {
+      if (invNames.has(name) || grants.some((g) => g.name === name)) continue;
+      const source = awarded.find((entry) => entry.name === name);
+      if (!source) continue;
+      // fromCatalog 只是引用桩——补进背包的必须是图鉴实例化后的真物，
+      // 否则没有 category/装备位，白塔护法铜牌这类饰品补了也戴不上。
+      const real = source.fromCatalog ? makeNamedItem(source.name) : null;
+      grants.push({ ...(real || source), ...(real ? {} : { category: source.category || "misc" }), id: `mig_${id}_${name}` });
+      invNames.add(name);
+    }
+  }
+  // 戳必须无条件落下——包括零补发：若玩家迁移后才走到要证物的段，
+  // 证物是新版本正常发给他的，卖掉后读档再补就成了循环套现（Review 实证链延伸）。
+  if (!grants.length) return { ...snap, questEvidenceBackfilled: true };
+  return { ...snap, inv: [...inv, ...grants], questEvidenceBackfilled: true };
 }
 
 // OC 内容迁移（幂等）：
@@ -145,15 +212,25 @@ function migrateOcContent(snap) {
 
 // 中间插了新阶段的任务（香2 比武招贤由 3 步扩成 6 步）：老档存的阶段序号对不上新阶段表，
 // 按已持有的 flag 重新定位到第一个还没过的阶段。新档的序号本来就等于这个位置，原样不变。
-export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian"];
+export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian", "tangmen_s3_qingchengjiuzhen"];
 
 function realignQuestStages(snap) {
-  const flags = snap.flags || [];
+  const flags = [...(snap.flags || [])];
   let questProgress = snap.questProgress;
   for (const id of LEGACY_RESTAGED_QUESTS) {
     const progress = questProgress?.[id];
     const quest = QUCUO_QUESTS.find((entry) => entry.id === id);
     if (progress?.status !== "active" || !quest?.stages?.length) continue;
+    // 首段插入型重排（唐支3 s0_fetch 领药段）的补旗：旧档持有后续段任一 flag
+    // 说明已领过药，补 quest_tangs3_fetch 再按「第一个未过段」重定位——否则旧档
+    // 永远缺新首段的旗，全被拉回领药段重跑腿（调度实证）。中段插入型（香2）
+    // 不补旗：插进来的擂台必须回打，「第一个未过段」口径原样保留。
+    if (id === "tangmen_s3_qingchengjiuzhen"
+      && !flags.includes("quest_tangs3_fetch")
+      && ["quest_tangs3_cure", "quest_tangs3_traitor", "quest_tangs3_a", "quest_tangs3_b"].some((flag) => flags.includes(flag))) {
+      flags.push("quest_tangs3_fetch");
+      snap = { ...snap, flags };
+    }
     const index = quest.stages.findIndex((stage) => ![].concat(stage.completionFlag).some((flag) => flags.includes(flag)));
     if (index < 0 || index === progress.currentStageIndex) continue;
     questProgress = { ...questProgress, [id]: { ...progress, currentStageIndex: index } };

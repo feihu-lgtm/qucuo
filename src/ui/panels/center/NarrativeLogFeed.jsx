@@ -1,3 +1,4 @@
+import { openLetters } from "../../../store/sessionUiStore.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import LogEntry, { NarrativeSkeleton, isNarrativePlaceholder } from "../../components/LogEntry.jsx";
 import DuelSettleCard from "../../components/DuelSettleCard.jsx";
@@ -283,7 +284,7 @@ export default function NarrativeLogFeed({
                   color={entryColor}
                   onAction={handleEntryAction}
                   isDayMode={isDayMode}
-                  onOpenLetters={() => openOverlay(OVERLAY.LETTERS)}
+                  onOpenLetters={(name) => openLetters(typeof name === "string" ? name : null)}
                   onOpenJournal={openJournal}
                   onOpenSettings={openSettings}
                   dialoguePortraitMode={dialoguePortraitMode}
@@ -405,7 +406,7 @@ export default function NarrativeLogFeed({
                             color={colorFor(entry)}
                             onAction={handleEntryAction}
                             isDayMode={isDayMode}
-                            onOpenLetters={() => openOverlay(OVERLAY.LETTERS)}
+                            onOpenLetters={(name) => openLetters(typeof name === "string" ? name : null)}
                             onOpenJournal={openJournal}
                             onOpenSettings={openSettings}
                             dialoguePortraitMode={dialoguePortraitMode}

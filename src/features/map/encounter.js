@@ -54,8 +54,9 @@ export function judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, 
     questProgress, quests: QUCUO_QUESTS, getCurrentStage, inv,
   });
   if (!hit) return null;
-  const cEntry = (Array.isArray(hit.stage.collect) ? hit.stage.collect : [hit.stage.collect])
-    .find((collect) => collect.item === hit.item) || {};
+  // 命中条目由 detectCollectPickup 一并带回——deliver 段补撒的证物不在 stage.collect 里，
+  // 回 stage.collect 找会拿到 undefined、对 undefined 取 .item 直接 TypeError（Review 实证崩溃）。
+  const cEntry = hit.entry || {};
   const gained = makeGameItem({
     name: hit.item,
     category: "misc",

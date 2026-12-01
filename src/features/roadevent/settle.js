@@ -182,6 +182,23 @@ export function settleRoadEventChoice({ roll, optionKey, state, rng = Math.rando
       : updater;
   }
 
+  // 券账持久化（存档窗口丢奖修复）：heldWarrants 随 varTree 落盘——
+  // 演绎未完时存档读档，券账仍在，读档后补结保底授予；演绎正常完成则
+  // 由 settleWarrants 同一把 changes 清账。授予与清账原子，恰好一次。
+  if (!dropped && held.length) {
+    const idSeed = `${roll.eventId}_${roll.turn}`;
+    const persistWarrants = (prev) => ({
+      ...(prev || {}),
+      roadPendingWarrants: {
+        ...(prev?.roadPendingWarrants || {}),
+        [idSeed]: { roll: { eventId: roll.eventId, turn: roll.turn }, heldWarrants: held },
+      },
+    });
+    changes.varTree = typeof changes.varTree === "function"
+      ? composeVarTreeUpdaters(changes.varTree, persistWarrants)
+      : persistWarrants;
+  }
+
   const option = roll.options?.find((o) => o.key === optionKey);
   const verdict = outcome.success == null
     ? `你就此别过「${option?.label || "离开"}」，这段路遇翻篇了。`

@@ -10,6 +10,7 @@
 // 量级足够大，应该单独验证 UI 骨架没问题之后再往里填，
 // 不然一次性塞进来出了问题不好定位是骨架错了还是逻辑错了。
 
+import GiftPicker from "./GiftPicker.jsx";
 import React, { useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import ModalShell from "../primitives/ModalShell.jsx";
@@ -62,10 +63,12 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
   if (showGiftPicker) {
     return (
       <GiftPicker
-        npc={npc}
-        inv={inv}
-        onBack={() => setShowGiftPicker(false)}
-        onConfirm={(item) => { onGift(npc, item); onClose(); }}
+        title={`送给${npc.name}`}
+        note="当面交到对方手上。"
+        inv={inv || []}
+        confirmLabel="送出"
+        onClose={() => setShowGiftPicker(false)}
+        onPick={(item) => { onGift(npc, item); onClose(); }}
       />
     );
   }
@@ -110,45 +113,5 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
         <span className="mobile-touch-target" onClick={onClose} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>取消</span>
       </div>
     </ModalShell>
-  );
-}
-
-// 送礼的物品选择子面板：从背包里挑一件送出去
-function GiftPicker({ npc, inv, onBack, onConfirm }) {
-  // 点遮罩、按 Esc 都是"返回上一层"，与原先点遮罩回到主菜单一致。
-  return (
-    <ModalShell onClose={onBack} layer="dialog" backdrop="soft" mobile="sheet" showClose={false} ariaLabel={`送给${npc.name}的物品`} panelStyle={{ width: 320, maxHeight: "70vh" }}>
-      <div style={{ color: "var(--accent)", fontSize: "var(--fs-md)", marginBottom: 12 }}>送给「{npc.name}」什么？</div>
-      <GiftPickerList onPick={onConfirm} inv={inv} />
-      <div style={{ textAlign: "center", marginTop: 12 }}>
-        <span onClick={onBack} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>← 返回</span>
-      </div>
-    </ModalShell>
-  );
-}
-
-// inv 由父组件通过 context 或 prop 传入；这里用一个占位列表渲染器，
-// 真正的背包数据在 MudRPG.jsx 里通过 props 往下传（见接入说明）
-function GiftPickerList({ onPick, inv }) {
-  const list = inv || [];
-  if (list.length === 0) {
-    return <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-sm)" }}>包袱空空，没什么拿得出手的东西</div>;
-  }
-  return (
-    <div className="mobile-action-grid mobile-action-list" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      {list.map((it, i) => {
-        const isObj = typeof it === "object";
-        const name = isObj ? it.name : it;
-        return (
-          <div
-            key={isObj ? it.id : i}
-            className="mobile-action-choice npc-gift-item"
-            onClick={() => onPick(it)}
-          >
-            {name}{isObj ? ` (${it.quality})` : ""}
-          </div>
-        );
-      })}
-    </div>
   );
 }

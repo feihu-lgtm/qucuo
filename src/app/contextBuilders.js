@@ -73,7 +73,7 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
   };
 }
 
-export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activeBuffs, addLog, jotNote }) {
+export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote }) {
   const {
     autoTravelTo, questPanel, pigeonHandlers, duelHandlers, screenHandlers,
     buildingHandlers, craftingAI, playerActionHandlers, progressionHandlers, aiInspect,
@@ -88,6 +88,7 @@ export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activ
     addLog,
     jotNote,
     activeBuffs,
+    activeConditions,
     setVarTree: game.setVarTree,
     trainCost,
     ui,

@@ -1,3 +1,4 @@
+import { openLetters } from "../../store/sessionUiStore.js";
 // 顶栏——横贯全宽的功能入口条 + 头像选择弹层。
 // ---------------------------------------------------------------------------
 // 从 MudRPG.jsx 抽出。两部分内容：
@@ -221,15 +222,16 @@ export default function TopBar({
             {isMobile ? "上报bug" : <Icon name="上报" size={17} />}
           </Button>
           {!isMobile && <span className="topbar-sep" aria-hidden="true" />}
-          {(unreadLetters > 0 || !isMobile) && (
+          {/* 书信长在中栏：手机上也常驻入口（此前没有未读就找不到），有未读再带数 */}
+          {(
             <Button
               variant="chrome"
               className={`qbtn topbar-icon-btn${unreadLetters > 0 ? " topbar-letter-unread" : ""}`}
-              onClick={() => openOverlay(OVERLAY.LETTERS)}
+              onClick={() => { openLetters(); if (isMobile) setMobileTopMenu(false); }}
               aria-label={unreadLetters > 0 ? `来信 ${unreadLetters} 封未读` : "来信"}
               title={unreadLetters > 0 ? `${unreadLetters} 封未读来信——点开查看` : "查看全部来信"}
             >
-              {isMobile ? `信×${unreadLetters}` : (
+              {isMobile ? (unreadLetters > 0 ? `书信×${unreadLetters}` : "书信") : (
                 <span className="topbar-letter-wrap">
                   <Icon name="来信" size={17} />
                   {unreadLetters > 0 && <span className="topbar-unread-dot" aria-hidden="true" />}

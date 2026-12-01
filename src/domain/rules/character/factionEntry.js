@@ -10,7 +10,7 @@ export const FACTION_ENTRIES = {
     minRep: 40, repBonus: 20, flag: "五仙教弟子",
     token: "银蛇弟子牌", gifts: ["清瘴丸", "蛇药粉"],
     quests: ["wuxianjiao_1_zilanwenjing", "wuxianjiao_2_dudianyiying"],
-    questsLabel: "完成「蛊1·紫岚问径」与「蛊2·毒典疑影」",
+    questsLabel: "完成「紫岚问径」与「毒典疑影」",
     // 合稿 7.4：饮掺麻痹散的苗家米酒，气血/内力稳住不倒，或备解毒药硬扛（硬扛会喝掉一份）。
     trial: {
       vitals: { hpRatio: 0.6, neigong: 8 }, itemTag: "解毒",
@@ -56,7 +56,7 @@ export const FACTION_ENTRIES = {
     trial: {
       flag: "heifeng_proven",
       quest: "heifengzhai_3_5_jieyao",
-      label: "投名状：替寨里办成一件实事（山3.5·劫药）",
+      label: "投名状：替寨里办成一件实事（「劫药」）",
       hint: "巴桑只收真替寨里出过力的人——先帮他把老人们的药办下来。",
     },
     intro: "岩洞里只有一块青石板摊着狼曲地形图，没有虎皮大椅。巴桑听你说完，指了指壁上的寨规：「不抢救命口粮，不伤妇孺，不碰玉泉寨的人。入伙容易，守这三条难——守得住，再谈入伙。」",
@@ -111,7 +111,7 @@ export const FACTION_ENTRIES = {
     minRep: 40, repBonus: 20, flag: "三星派弟子", minPrestige: -60,
     token: "青铜纵目令", gifts: [],
     quests: ["sanxingpai_2_sanmianjianzhen"],
-    questsLabel: "完成「星2·三面试剑」",
+    questsLabel: "完成「三面试剑」",
     trial: null,
     intro: "石案上码着一排未开眼的青铜面具，艾草炭火噼啪作响。入墟为徒，先亲手磨亮自己的面具，再向神树递三记问心剑——树顶那双纵目会替你看清自己。",
     joinLabel: "磨亮面具、递三记问心剑，拜入三星派",

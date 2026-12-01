@@ -7,7 +7,10 @@ import {
   collectPigeons as collectPigeonsLogic,
   pigeonDelayShichen as pigeonDelayShichenLogic,
   sendPigeonLetter as sendPigeonLetterLogic,
+  claimLetterGift as claimLetterGiftLogic,
+  markLettersReadFrom as markLettersReadFromLogic,
 } from "../../features/pigeon/logic.js";
+import { sendRendezvousLetter } from "../../features/pigeon/rendezvous.js";
 
 export function usePigeonHandlers({
   aiSummarizeFact, setInput, setPigeonTarget,
@@ -28,7 +31,8 @@ export function usePigeonHandlers({
     captureUndo();
     const result = sendPigeonLetterLogic(gameStore.getState(), npcName, content, opts);
     applyPigeonResult(result);
-    if (result.sent) {
+    // 从中栏「书信」写信时有自己的写信栏，不去清主输入栏和寄信模式
+    if (result.sent && !opts.fromLetters) {
       setInput("");
       setPigeonTarget(null);
       setInteractMode("action");
@@ -46,6 +50,23 @@ export function usePigeonHandlers({
     applyPigeonResult(collectPigeonsLogic(gameStore.getState(), { qty, dayIdx }));
   }, { feature: "pigeon.collect" }), [applyPigeonResult, captureUndo]);
 
+  const claimLetterGift = useCallback((npcName, index) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyPigeonResult(claimLetterGiftLogic(gameStore.getState(), npcName, index));
+  }, { feature: "pigeon.claimGift" }), [applyPigeonResult, captureUndo]);
+
+  const markLettersRead = useCallback((npcName) => applyResult(featureCtx(), () => {
+    const res = markLettersReadFromLogic(gameStore.getState(), npcName);
+    if (res.changes) applyResult(featureCtx(), res, { feature: "pigeon.lettersRead", background: true });
+  }, { feature: "pigeon.lettersRead", background: true }), []);
+
+  const sendRendezvous = useCallback((npcName, place) => applyResult(featureCtx(), () => {
+    captureUndo();
+    const result = sendRendezvousLetter(gameStore.getState(), npcName, place);
+    applyPigeonResult(result);
+    return result;
+  }, { feature: "pigeon.rendezvous" }), [applyPigeonResult, captureUndo]);
+
   const handlePostSend = useCallback(({ npcName, content, channel, gift }) => {
     setActiveBuilding(null);
     sendPigeonLetter(npcName, content, { channel, gift });
@@ -58,5 +79,8 @@ export function usePigeonHandlers({
     buyPigeon,
     handleCollectPigeons,
     handlePostSend,
+    claimLetterGift,
+    markLettersRead,
+    sendRendezvous,
   };
 }

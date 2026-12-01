@@ -13,7 +13,7 @@ const BigMapModal = lazy(() => import("./components/BigMapModal.jsx"));
 
 export default function GameLayout({ layout }) {
   const {
-    overlayHost, addLog, jotNote, activeBuffs, setVarTree,
+    overlayHost, addLog, jotNote, activeBuffs, activeConditions, setVarTree,
     trainCost,
     ui, autosave, derived, turn, handlers,
   } = layout;
@@ -178,7 +178,7 @@ export default function GameLayout({ layout }) {
           companionState={companionState} onSwitchCompanion={playerActionHandlers.handleSwitchCompanion}
           onStationCompanion={handlers.screenHandlers.handleStationCompanion}
           trainNeigong={progressionHandlers.trainNeigong} trainWaigong={progressionHandlers.trainWaigong} trainCost={trainCost}
-          effectiveSpecialNow={turn.effectiveSpecialNow} activeBuffs={activeBuffs}
+          effectiveSpecialNow={turn.effectiveSpecialNow} activeBuffs={activeBuffs} activeConditions={activeConditions}
           varTree={varTree}
           setSkills={setSkills} inspectItem={aiInspect.inspectItem} inspecting={aiInspect.inspecting}
           breakthroughSkill={progressionHandlers.breakthroughSkill}

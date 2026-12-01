@@ -136,7 +136,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 突破10"，不设上限）。反过来嵌套会让装备加成被 buff 的封顶吃掉。
   // 此前这里只有 buff 一层：装备的 sixDim 与内功轻功的 speedBonus 在面板上完全
   // 看不见（战斗里倒是通过 effectiveSpecial 生效了，两边显示对不上）。
-  const { effectiveSpecialNow, activeBuffs } = selectEffectiveStats({ char, flags, time, inv, skills });
+  const { effectiveSpecialNow, activeBuffs, activeConditions } = selectEffectiveStats({ char, flags, time, inv, skills });
 
   const autoTravelRef = useRef(false); // 自动寻路进行中标记：途中遇随机遭遇时据此硬中断剩余队列
   const lastMoveRef = useRef(0); // 移动防连点：内层移动是瞬时的(不设loading)，手抖双击会连走两步甚至穿到外层走AI，用时间戳挡住
@@ -385,7 +385,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   const overlayHost = <OverlayHost ctx={overlayCtx} apiReady={apiReady}
     onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart(); }} />;
   const layout = buildLayoutCtx({
-    ui, game, overlayHost, autosave, actions, activeBuffs, addLog, jotNote,
+    ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote,
   });
 
   if (!apiReady) {

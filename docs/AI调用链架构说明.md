@@ -122,6 +122,8 @@ flowchart LR
 - `receipts`：装备/丹药/武学卡所需的落账回执。
 - `logs`：给日志层的短句。
 
+**具名状态账本（APPLY_CONDITION 的 flag 形状，路遇 cond 码）**：`cond:名称:回合` 产出 `{op:"APPLY_CONDITION", flag, durationTurns, negative}`——无数值语义，不进 buff 旗体系，落 `char.conditions=[{name,untilTurn,negative}]`；同名重挂刷新到期回合，读取侧经 `activeConditions(conditions, turn)` 滤活（到期即消退），状态行经 `selectEffectiveStats.activeConditions` 上屏，随存档 char 整体落盘。attr/val 老形状维持 buff 旗路径不变。
+
 ### 4.4 说书人写正文
 
 职责：只吃公开事实和叙事约束，写玩家看得见的正文。不能再靠散文里的描述倒推数值。
@@ -176,6 +178,8 @@ flowchart LR
 - `logs`：事实短句。
 
 `commitRound` 是唯一统一提交点；`companionState` patch 必须走 `setCompanionState`，不能静默丢弃。
+
+`TRANSFER_ITEM` 收礼记号：玩家背包 → 在场 NPC 的条目落进对方 `carriedItems` 时带 `gift: true`（与 `itemDelivery.carryEntryOf` 同口径）。`residentNpcRule` 换班清旧副本时，`keepGiftsAcrossRotation` 凭此记号把礼寄存到 `varTree.角色[名].收到的礼`，人再出现时按 id 去重还到身上；别处缓存已有同名副本的不寄存。NPC → 玩家、落地等其它方向不打记号。
 
 ## 5.2 当前施工状态看板
 
@@ -275,6 +279,7 @@ flowchart LR
 | WO-25P 路遇事实码与落账通电 | 待合 #705 | 路遇蓝图第五节：①materializeFacts 补五组事实码——FACTION_REP（merge 更新器转发 applyFactionRep，±10 限幅+对头联动）、FACTION_TENSION（adjustTension 0-100 钳制）、ADD/CLEAR_SITUATION（据点局势卡增删，sinceDay/expireDay 与 worldPulse 同形状，同卡幂等）、SITUATION_TRIGGER（触发词化解映射表：商队到站破山道封锁、药品到埠化伤药紧俏）、COMPANION_CANDIDATE（imported 入 room.npcs+无好感账才钉初始好感）、RUMOR_HOOK（SEAL mentionedNewNpcs 非空才落传闻人物，幂等不覆盖旧账）；②buildRoadEventWritesResult 把 flagsAdd/worldEvent（kind road+actors+witnesses+knownDistricts，EVENT_CAP 截尾 id 幂等）/rosterSync（游走册同步保留 inner/carrySnapshot，守驻足锁）转 applyResult 单一写边界，零新增 varTree.世界 键。 |
 | WO-25O 路遇触发与可行之事通电 | 待合 #708 | 路遇蓝图第五节：①rollMovementEvents 命中势力过路人遭遇后按 ROAD_EVENT_SHARE(0.6) 分流改调 rollRoadEvent（池空落回原势力过路人，势力伏击判定不在此函数不受影响），roadRoll 随 plan 透传；②assemblePrompt 11 号位遭遇段分流——roadRoll 在场用 buildRoadEventNote（两段式首段只写到抉择之前+列出可行之事，oc 来人随照面带人物动态）顶替 buildEncounterNote；③roadEventPendingStore（features/roadevent，会话级 vanilla zustand 不落档）挂起照面，resolveIntent 前置拦截下一句输入——命中可行之事（按钮照抄 label 或手敲同义/序号）确定性结算不占 AI 回合，settleRoadEventChoice 合成 resolveRoadEvent+materializeFacts+buildRoadEventWritesResult 为 applyResult 形状（patches 按根切片折函数式更新器，零新增直写），不命中即时过境迁作废；④中栏 RoadEventBar 复用确认条形态三按钮，点击走 turn.act 同一输入通道，天机券具名编译归 WO-25Q。 |
 | WO-25Q 路遇两段式结算与天机券编译通电 | 待合 #编号 | 路遇蓝图第五节收官：①settleRoadEventChoice 拆 warrant 事实出同步结算——确定性事实（银两/声望/局势/事件录）同步落账照旧，GRANT_ITEM/BESTOW_SKILL 券面事实合成天机券（warrantId `rdw_事件_回合_序号` 确定性幂等，conditional:false）挂起；②新注册 road.resolution 调用（route main，异步后台）——buildResolutionNote+券键点名切片驱动说书人第二段演绎，sys 指令外置 src/copy/roadResolution.sys.txt 过 copy-gate；③roadResolutionBackfill 异步通道解析尾章 ---SEAL--- JSON fills，compileEmergentItem/compileEmergentSkill 编译成实体，materializeFacts+applyResult(background) 单一写边界落账，叙事以 narr 行上屏；④兜底链不蒸发——AI 失败/无 fill/编译失败回退 nameWarrantFacts 暂定名确定性授予，isGameEpochStale 读档护栏换账即弃；⑤旧档降级安全：无 事件录/据点局势 字段时 varTree 函数式更新器对 undefined 旧值不炸。 |
+| 券账持久化（存档窗口丢奖修复） | 待合 | settleRoadEventChoice 同步段把 heldWarrants 落 `varTree.roadPendingWarrants[idSeed]`（idSeed=`事件_回合`）随存档；settleWarrants 授予与清账复合进同一把 changes.varTree 函数式更新器一次 apply——原子进出，恰好一次（快照要么两者都没带则读档补结重授、要么都带了则无 pending 不重授）；读档补结 settlePendingWarrantsAfterLoad 在 restoreSnapshot 事务与启动 effect 两入口同步跑（fills=null 保底确定性授予，不白扣钱），状态写走 applyResult 既有入口，isStale/epoch 守卫在原异步路径不变。 |
 | WO-25B 11号位活人通电 | 施工中 | @体感态势 与 @在场活人切片 接入主状态尾段（buildMainStatePrompt 非 preview 路径追加，属 d.ctx→11 号位 inChat 动态区，严禁进 sysBlocks 前缀——actCall 测试钉死带/不带切片两跑 system 字节完全一致）；无料整段不挂不留秃头行。turnContext 组装时 buildLivingClapboardEntries({varTree,time}) 注入 scope.clapboardEntries，活人切片「其所知所见」同源取料；预算闸单人 160 字全屋 1600 封顶整块取舍。轻量模式瘦身不破：赌石独立 sys/whisper/preview 模板不含此二引用。promptRefs 钉串更新为行为变化明示。 |
 | WO-25A 活人通电第一单 | 施工中 | 活世界蓝图 Phase 0：①修 npcSoulFrame 心账读取错位——attrs?.旧账?.lines 历史路径永远读空，改 normalizeLedgerEntries(attrs?.心账) 按最近 2 条恩怨类渲染（老存档回退旧账兜底）；②活人切片补外观/伤势——deriveAppearance 显眼装束两件的格式上屏、varTree.世界.人物动态[name].hpRatio 伤势状态词（轻伤/负伤不轻/伤势沉重，>=0.95 不展开）；③新建纯函数 buildLivingClapboardEntries（clapboard/livingEntries.js）——知识领域事实→fact_index（witnesses=知晓者，不知情者过滤层天然不可见）/契约→pact（带在约·已了结·已违约状态）/宿敌谱 active→nemesis（仅本人在见证名单），visibleNpcNames 作预算闸门，冻结数组出列；不接 actCall（WO-25B 范围）。 |
 | OC-WANDER 名册游走+驻足锁（大肥鱼跑路案） | 施工中 | 用户钦定「游走 NPC 各走各的范围、与玩家同房时钉死」：①varTree.世界.游走册（fields.js 注册 ai:false）持久落盘 OC 冒险者跨据点位置 {at,inner,since}，废止按日种子重掷——子夜更替不再让人凭空蒸发；②世界规则 npc.ocWander 每时辰刻每人 5% 动身（seeded 可复现），范围=wanderRangeOf（派系就近据点集合/散人全图/wanderPrefs 钦定），吃货性情档案偏爱有饭馆酒楼据点权重×3；③铁律钉死：与玩家同内层房间（无内层图=同据点）或驻足锁未过期或已入队一律不动身；④离场/进玩家所在据点公屏短句交代去向「收拾行囊，往『X』去了」；⑤residentNpcRule 注入/清人全改名册驱动——冒险者与 IP 池 OC 按册落位、stale 只认册子除名不认日子夜签、驻足锁保护扩到冒险者/OC（位置唯一持久无双身风险）；⑥玩家视野内房间座次以 room.npcs 实际回写册子与 npc.roam 互认；日抛合成龙套按用户豁免不受此限。 |
@@ -331,6 +336,7 @@ flowchart LR
 | 噪声占比 | ≤ 60% | 噪声过半说明 mostly 人工甄别，自动放行收益不抵风险 |
 | 可对比但低覆盖类目 | 按不通过论 | `comparable>0` 且覆盖率不足不放行——宁可不放行不错放行 |
 | 全回合盲区类目 | 不可测跳过 | `comparable=0`（如 npcs 系统改写链恒 excluded）属结构性盲区，不参与门槛也不判负——否则任何真实样本永远卡死 |
+| 飞鸽回信：约信表态与两路附礼 | 待合 | `pigeon.sys`（domain/rules/prompt/calls/sideCalls.js）两处改动。①约信：书信「约会」寄出的约信进 `世界.飞鸽待回`，带 `rendezvous:{place,when,answer,reason,note}`；答不答应由 `features/pigeon/rendezvous.js` 的 `decideRendezvous` 在寄信时定死（生气→婉拒、好感不足 15→婉拒、其余应约），提示词注入「系统已定：答应赴约／婉拒（缘故）」并要求不得改口，模型只照着写回信。回信落地 `applyPigeonReply` 经 `withRendezvousAnswer` 给约会单记 `replied`，婉拒即 `declined`、到点不来。回信至迟在赴约前两个时辰到。②附礼：驿站与飞鸽两路都真带礼（itemDelivery），`gaveGift` 不再只认 postgift，飞鸽附礼写「托信鸽捎来」。回礼标记 ⟦回礼⟧ 的落账口径不变，改为挂信待领取（claimLetterGift）。 |
 
 **使用**：dev 单调用模式游玩 → 全流程日志「影子对账聚合」→ 复制聚合JSON 存盘 → `npm run shadow:report -- <文件>`；退出码 0=通过 2=不通过，可进 CI/评审附件。
 

@@ -20,7 +20,7 @@ export const lamamiao = [
       id: "kf_lama_zhongming", name: "听钟·无畏", type: SKILL_TYPE.MOVE, quality: "蓝", price: 160,
       moveType: "防御",
       onCounterSuccessEnergyGain: 4, onCounterSuccessDamageRatio: 0.35, immuneControl: true,
-      unlock: { faction: "喇嘛庙", rep: 15, member: false, quest: ["lamamiao_2_canjuanjiuhui"], note: "喇嘛庙声誉 ≥ 15，且完成主线「寺2·残卷与旧灰」" },
+      unlock: { faction: "喇嘛庙", rep: 15, member: false, quest: ["lamamiao_2_canjuanjiuhui"], note: "喇嘛庙声誉 ≥ 15，且完成主线「残卷与旧灰」" },
       desc: "与雪山「听雪」、青城「听桥」隐隐相通的一路守势。白塔古钟三十年未响，罗布桑却仍日日对着空钟练耳力——任你刀剑风声乱成一团，心中只认那一记嗡鸣，稳住下盘便顺势震回。",
     },
     {
@@ -41,14 +41,14 @@ export const lamamiao = [
       id: "kf_lama_fumo", name: "降魔杵法", type: SKILL_TYPE.MOVE, quality: "紫", price: 280,
       moveType: "攻击",
       forceCrit: { multiplier: 1.55 },
-      unlock: { faction: "喇嘛庙", rep: 80, member: false, quest: ["lamamiao_3_xuenihongzhua"], note: "喇嘛庙声誉 ≥ 80（股肱心腹），且完成主线「寺3·雪泥鸿爪」" },
+      unlock: { faction: "喇嘛庙", rep: 80, member: false, quest: ["lamamiao_3_xuenihongzhua"], note: "喇嘛庙声誉 ≥ 80（股肱心腹），且完成主线「雪泥鸿爪」" },
       desc: "白塔守塔僧团秘传的刚猛杀招，原本专配重杵使出，徒手运劲亦可化掌为杵、自上而下雷霆镇压。罗布桑说：「平日低眉是慈悲，可恶鬼上了山门，总得有人举起这根铁疙瘩。」",
     },
     {
       id: "kf_lama_budongxin", name: "不动明王禅", type: SKILL_TYPE.NEIGONG, quality: "橙", price: 480,
       moveType: "防御",
       passiveBonus: { maxHp: 45 },
-      unlock: { faction: "喇嘛庙", rep: 100, member: false, note: "喇嘛庙声誉 ≥ 140（一代尊宿，引擎封顶取 100）；或声誉 ≥ 80 且触发「寺4·地宫问心」完美心结解开" },
+      unlock: { faction: "喇嘛庙", rep: 100, member: false, note: "喇嘛庙声誉 ≥ 140（一代尊宿，引擎封顶取 100）；或声誉 ≥ 80 且触发「地宫问心」完美心结解开" },
       desc: "喇嘛庙三百年镇寺绝学，源自前任经师强巴留于白塔地宫的密传禅功。修至深处，任敌劲如雪崩压顶，周身气墙巍然如金刚石雕，非但不受惑乱控制，反将沛然佛力倒震敌手心脉。",
     },
   ];

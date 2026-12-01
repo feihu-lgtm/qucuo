@@ -1,3 +1,5 @@
+import GiftPicker from "../components/GiftPicker.jsx";
+import { openLetters } from "../../store/sessionUiStore.js";
 import React, { useState } from "react";
 import { listCharacters, npcAffectionLabel } from "../../domain/rules/prompt/mvu.js";
 import { getAvailableMilestone, getAllMilestonesForChar } from "../../domain/data/character/characterMilestones.js";
@@ -14,7 +16,7 @@ const cardStyle = {
   padding: 14, cursor: "pointer", transition: "border-color 0.2s",
 };
 
-export default function CharacterPage({ varTree, claimedMilestones, onClaimMilestone, onClose, onGift, initialSelected }) {
+export default function CharacterPage({ varTree, claimedMilestones, onClaimMilestone, onClose, onGift, inv = [], isPresent = () => true, initialSelected }) {
   // 遮罩、防拖选误关、Esc 由 ModalShell 负责。
   const [selected, setSelected] = useState(initialSelected || null); // 当前打开详情的角色名；左侧"面板"按钮可以指定直接打开谁
   const characters = listCharacters(varTree).filter(c => typeof c.attrs.好感度 === "number");
@@ -68,6 +70,9 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
           claimedMilestones={claimedMilestones}
           onClaimMilestone={onClaimMilestone}
           onGift={onGift}
+          inv={inv}
+          present={isPresent(selectedChar.name)}
+          onClosePage={onClose}
           onClose={() => setSelected(null)}
         />
       )}
@@ -75,7 +80,8 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
   );
 }
 
-function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onGift, onClose }) {
+function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onGift, inv = [], present = true, onClosePage, onClose }) {
+  const [pickingGift, setPickingGift] = useState(false);
   const affection = attrs.好感度 ?? 0;
   const allMilestones = getAllMilestonesForChar(name);
   const [viewingMilestone, setViewingMilestone] = useState(null);
@@ -120,10 +126,25 @@ function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onG
           )}
 
           <div
-            onClick={() => onGift(name)} className="character-page-1"
+            onClick={() => setPickingGift(true)} className="character-page-1"
           >
-            送礼
+            {present ? "送礼" : "寄礼"}
           </div>
+          {pickingGift && (
+            <GiftPicker
+              title={present ? `送给${name}` : `寄给${name}`}
+              note={present ? "当面交到对方手上。" : `${name}不在此地。挑好的礼会带进书信，写几句再放飞信鸽，礼随信送到。`}
+              inv={inv}
+              confirmLabel={present ? "送出" : "随信寄去"}
+              onClose={() => setPickingGift(false)}
+              onPick={(item) => {
+                setPickingGift(false);
+                if (present) { onGift(name, item); return; }
+                openLetters(name, { gift: item });
+                onClosePage?.();
+              }}
+            />
+          )}
 
           <div style={{ borderTop: "1px solid var(--ink-divider)", paddingTop: 12, marginBottom: 14 }}>
             <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent)", marginBottom: 8 }}>心账</div>

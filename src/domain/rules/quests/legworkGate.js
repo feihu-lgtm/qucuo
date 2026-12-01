@@ -29,12 +29,51 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
   }
   const delivery = stage.deliver;
   if (delivery) {
+    // 分支可点名自己的收件人（choices[].deliverTo，如毒经交唐老太或玉真子）：
+    // 交付对象随玩家选的分支走，不要求另一派的收件人也在场。
+    const chosen = targetFlag ? stage.choices?.find((entry) => entry.flag === targetFlag) : null;
+    const to = chosen?.deliverTo || delivery.to;
     if (!itemInHand(state?.inv, delivery.item)) {
-      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——先去把东西备齐。` };
+      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${to}——先去把东西备齐。` };
     }
-    if (!recipientHere(state, delivery.to)) {
-      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${delivery.to}——得到他跟前再送。` };
+    if (!recipientHere(state, to)) {
+      return { text: `  「${quest.title}」要把「${delivery.item}」亲手交给${to}——得到他跟前再送。` };
     }
+  }
+  return null;
+}
+
+// 任务要件在库判定（零价刷银/softlock 根治的统一出口，Review 三轮实证收敛）：
+// 任何 active 任务当前及以后阶段还需要它（collect 要件/deliver 交付/consumeItems 消耗/
+// requiresItems 要件/choices 同级）——卖出路拒售。任务过了那一步就不再需要，
+// 留存物自然恢复可卖——不贬值、不刷银、不 softlock，三位一体。
+import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+
+const stageNeedsProp = (stage, itemName) => !!stage && (
+  stage.deliver?.item === itemName
+  || stage.requiresItems?.includes(itemName)
+  || stage.onReach?.consumeItems?.includes(itemName)
+  || (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName)
+  || stage.choices?.some((choice) => choice.deliver?.item === itemName || choice.requiresItems?.includes(itemName))
+);
+
+const collectNeedsProp = (stage, itemName) => !!stage
+  && (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName);
+
+export function questPropNeededByProgress(questProgress, itemName, quests = QUCUO_QUESTS) {
+  for (const quest of quests) {
+    if (!quest.stages?.length) continue;
+    const progress = questProgress?.[quest.id];
+    if (progress?.status === "active") {
+      const index = progress.currentStageIndex ?? progress.stageIndex ?? 0;
+      if (quest.stages.slice(index).some((stage) => stageNeedsProp(stage, itemName))) return quest;
+      continue;
+    }
+    // 未接任务（无 progress）只闸【首段】collect 要件——采买香料实证：
+    // 未接撒物只撒首段（collect.js 未接视同 stages[0] 同口径），卖掉地上再刷才有循环；
+    // 后段要件此时根本不撒——若是别处正当得来的（白塔地宫守宫砂实证），误伤
+    // 等于封死正常战利品的出路。localOnly 无进度概念、采集物本就不提前刷，排除。
+    if (!progress && !quest.localOnly && collectNeedsProp(quest.stages[0], itemName)) return quest;
   }
   return null;
 }

@@ -547,6 +547,9 @@ export function companionNpcEntry(companionState, key, extra = {}) {
     levelCap: d.levelCap,
     ...(form ? { form, transformed: c?.transformed ?? true } : {}),
     carriedItems: [],
+    // 收到的礼正本在 data.carriedItems；携物池对切磋掉落/摸取/货架保持为空（非交互保管），
+    // 另给一份只读的 keptItems 供「细看」展示，不然送出去的礼玩家再也看不到。
+    keptItems: Array.isArray(d.carriedItems) ? d.carriedItems : [],
     ...(isMuted ? { cannotSpeak: true } : {}),
     ...extra,
   };
