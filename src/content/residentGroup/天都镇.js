@@ -335,5 +335,24 @@ export default { residentGroup: {
         { name: "粗陶茶碗", category: "misc", quality: "白" },
       ],
     },
+    {
+      name: "独眼波钦", id: "resident_duyanboqin", innerRoom: "鹰曲栈道暗集", levelCap: 3,
+      brief: "天都镇渡鸦暗市大掮客，缅北混血老马锅头",
+      archetype: "opportunist", intimacy: { forbidden: true },
+      personality: "狠辣惜字、认钱不认人，左眼蒙镶绿松石黑皮眼罩，把持天都镇一切南洋走私毒药与掘藏黑货",
+      fullBio: "缅甸掸邦与滇西混血，十年前澜沧江黑吃黑瞎了左眼后退居天都镇花池水渠下做地下总转运。现有物品志里提及的缅甸「假死药」「百炼苗刀」及三星拓碑贼「香队夹带路条」皆经过他的木栈道，每月分金母央金三成水雾遮护费。",
+      voicePrompt: {
+        cadence: "沙哑简短的滇缅马帮黑话，常拿独眼冷冷盯人钱袋，手指敲木箱上的渡鸦铁笼；表世界谈边茶毒刃，里世界冷笑着推销天竺欢喜酥与缅铃，自己绝不动情色念头。",
+      },
+      carry: [
+        { name: "百炼苗刀", category: "weapon", quality: "紫", slot: "equipment", sellable: true, cherish: 75 },
+        { name: "缅北蟒皮护胸甲", category: "armor", quality: "蓝", slot: "equipment", sellable: true, cherish: 60 },
+        { name: "黑曜石手串", category: "accessory", quality: "紫", slot: "equipment", sellable: true, cherish: 70 },
+        { name: "假死药", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 20 },
+        { name: "渡鸦黑羽", category: "misc", quality: "绿", slot: "bag", sellable: false, cherish: 90 },
+        { name: "天竺暖肌膏", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 0 },
+        { name: "风干牦牛肉", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
+      ],
+    },
   ]
 } };

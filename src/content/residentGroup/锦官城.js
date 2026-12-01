@@ -358,5 +358,24 @@ export default { residentGroup: {
         { name: "甜奶茶", category: "misc", quality: "白" },
       ],
     },
+    {
+      name: "鬼算子韩九", id: "resident_guisuanzihanjiu", innerRoom: "桥洞鬼灯集", levelCap: 3,
+      brief: "桥洞鬼灯市总牙人，北衙革职刑名老书办",
+      archetype: "opportunist", intimacy: { forbidden: true },
+      personality: "阴骘精明、说话留半截，恨透都事府孙文墨抢他肥缺，给够银子连海捕底稿都敢卖",
+      fullBio: "原北衙赃罚库二十年老书办，五年前被孙文墨拿去顶亏空案革职，遂凭满腹官场烂账在暗巷东头排水桥洞支起鬼灯市，专收差役私吞兵甲与抄家内宅流出的春宫秘器。",
+      voicePrompt: {
+        cadence: "公鸭嗓半文半白的旧衙门老吏腔，袖揣暖手铜炉，句句不离「按律当斩、折银免灾」；里世界下爱挤眉弄眼吹嘘某件春宫玉器是哪位盐运使宠妾床头抄出来的真货。",
+      },
+      carry: [
+        { name: "淬毒判官铁笔", category: "weapon", quality: "蓝", slot: "equipment", sellable: true, cherish: 60 },
+        { name: "皂青暗纹夹绸袄", category: "armor", quality: "绿", slot: "equipment", sellable: true, cherish: 45 },
+        { name: "来路不明的玉佩", category: "accessory", quality: "紫", slot: "equipment", sellable: true, cherish: 65 },
+        { name: "缺角半文钱", category: "misc", quality: "绿", slot: "bag", sellable: false, cherish: 90 },
+        { name: "见血封喉毒粉", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 15 },
+        { name: "蜀宫秘戏古卷", category: "misc", quality: "紫", slot: "bag", sellable: true, cherish: 35 },
+        { name: "锦官烧刀子", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 0 },
+      ],
+    },
   ]
 } };

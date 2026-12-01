@@ -102,7 +102,20 @@ export default { district: {
         x: -3, y: -1,
         desc: "从朗玛弦堂后厨移开挂满风干牛肋巴的木架，石阶一路向下通往花池泄水暗渠。上方汤池排出的温热药水顺着石槽轰然泻入鹰曲，漫天白汽混着硫磺与残花味，将青石埠头上的杂乱靴印冲刷得干干净净。",
         innerDesc: "从朗玛弦堂后厨移开木架沿湿滑石阶下行，上方私汤泻下的温水里犹带着几片零落格桑残瓣与花膏麝香，乳白水雾翻涌如纱，恰好替暗处低声交割违禁春药与闺房秘珍的人影掩去行藏。",
-        exits: { s: "花池前廊·朗玛弦堂" },
+        exits: { s: "花池前廊·朗玛弦堂", w: "鹰曲栈道暗集" },
+        unlockCondition: { type: "any", of: [
+          { type: "item", itemName: "渡鸦黑羽" },
+          { type: "flag", flag: "tiandu_blackmarket_known" },
+          { type: "questCompleted", questId: "huachi_1_fuhuaanqu" },
+        ] },
+      },
+      鹰曲栈道暗集: {
+        x: -4, y: -1,
+        desc: "贴着鹰曲绝壁悬空搭起的一段背阴木栈道，头顶被凸出的巨岩与花池泄下的滚滚白雾严严遮死，站在对岸官道上连半点火星都瞧不见。栈道尽头支着三顶涂了桐油的黑牦牛皮帐，木箱上蹲着一只驯熟的黑渡鸦，缅北马锅头、掘藏散人与蒙面香客用压低的嗓音交割边茶私货与缅甸奇药。",
+        innerDesc: "贴着鹰曲绝壁悬空搭起的背阴暗栈，花池流下的温热脂粉水汽将整座黑牦牛皮帐裹得湿热暧昧。木箱上除了未入册的苗刀与掘藏法器，更摆满贴着天竺梵文与缅甸花纹的琉璃春药瓶、缅铃与欢喜佛双身铜印，蒙着面纱的女香客与江湖浪子一手交银一手将催情秘物揣进贴身衣袋。",
+        exits: { e: "花池水渠暗埠" },
+        buildingId: "blackmarket_tiandu_uya",
+        residentNpcName: "独眼波钦",
         unlockCondition: { type: "any", of: [
           { type: "item", itemName: "渡鸦黑羽" },
           { type: "flag", flag: "tiandu_blackmarket_known" },
