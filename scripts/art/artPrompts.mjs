@@ -55,6 +55,7 @@ export const RUN_ORDER = [
   { step: "第四步·收尾", ids: ["M01"], note: "先确认舆图水系走向再跑，附 L01 样张。" },
   { step: "第五步·雪域人物", ids: ["R20-R25"], note: "替换 #673 雪域少年 20 张与 #679 驻场人物 30 张。附 R01 定稿整张作样张；切出后抠成透明底、头顶贴近上边，存成 public/art/npc/<人名>.webp（有损）。" },
   { step: "第六步·设计稿先备图", ids: ["R26-R28", "B21-B24"], note: "#751 风月寒榻与三大黑市、#752 四大新副本与跑马大会里的新人物、新建筑；设计落地进游戏数据后去掉 planned 标记。人物附 R01 定稿，建筑附 L01 定稿。" },
+  { step: "第七步·存量补图", ids: ["R29-R32"], note: "补 #755 守卫记下的存量缺口：看板娘元朵朵、曲措原创人物、原创冒险者随从与伙伴墨团。附 R01 定稿整张作样张；余味另附她在西蜀豆花庄的原画作样张，铁伯、笑敖与元朵朵同场时按设定比对。切出后抠成透明底存成 public/art/npc/<人名>.webp。" },
 ];
 
 const place = (id, key, subject, avoid, formatOverride) => ({
@@ -383,6 +384,55 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("洛丹嘉木", "a small novice monk of about fourteen with a shaved head, eyes closed and head tilted, listening, a sweet calm face, a maroon guardian robe with a brown wool shawl, a string of small bronze bells held up to his ear."),
     empty(),
     empty(),
+    empty(),
+    empty(),
+  ]),
+
+  // 存量补提示词（#755 守卫记下的缺口）：曲措原创人物、看板娘元朵朵、原创冒险者的随从与伙伴墨团，
+  // 照 R01 句式写，体貌、衣饰、标志物取自 adventurers*.js、companion 与任务数据。
+  // IP 改编冒险者（侠客风云传、逸剑风云决、仙剑、古剑、轩辕剑诸作的人物）及其随从、明日香不在这里出提示词。
+  // 笑敖（旧名 Grok娘）按现显示名出键，新图入库后登记为 笑敖.webp。
+  sheet("R29", "npc", "原创冒险者（四）·看板娘与鱼定村旧人", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("元朵朵", "a petite, round-faced young Han heiress of about twenty from the richest merchant family of the provincial city, big almond eyes shining with misplaced confidence, a pleased spoiled grin, hair in two looped buns, a small gold-brocade ingot-shaped cap topped with a red pompom, a high-collared narrow-sleeved Western Regions jacket of gold brocade over a gold-and-red pleated skirt, beaded jewellery, holding up a bulging silver pouch as if about to overpay."),
+    c("铁伯", "a tall, thin mechanical old servant built of iron and dark red sandalwood, a kindly carved old man's face with inset yellow-jade eyes, small brass joints showing at the neck and shoulders, a plain dark grey servant's robe over the iron frame, one hand holding out a roasted sweet potato wrapped in paper."),
+    c("余味", "a strikingly beautiful young Han swordswoman of about twenty-three, a willow-leaf face with one eyebrow raised in judgement, black hair in a high bun with an exquisitely made plain silver fish-tail hairpin set crosswise and three strands of fine silver beads hanging from it, a moon-white stand-collar short jacket over an indigo pleated skirt, a small silver fish tally at her waist, a narrow sheathed sword at her side, a pair of bamboo chopsticks lifted near her face as if weighing a dish."),
+    c("秩秩", "a lovely young woman of about twenty-one, a sect scholar-saintess, bright orange long hair with a golden sunflower ornament, a proper composed expression while the tips of her ears flush pink, a crisp sleeveless white ceremonial dress trimmed in orange and black, a thick bound law code held against her chest and a writing brush between two fingers."),
+    c("鱼丽", "a sweet fair-skinned water-spirit girl of about twenty, long hair fading from deep sea blue to pale blue with one tuft sticking up on top, a pair of translucent blue-white fin ears at the sides of her head, sleepy contented half-closed eyes, a water-blue short robe with white lace trim and a small coral-red fish charm, the tip of a light blue whale tail curling up beside her shoulder, a big bowl of white rice held in both hands."),
+    c("参昴", "a quick, proud young swordswoman of about twenty with fluffy upright cat ears, long hair fading from blue to violet, odd eyes, the left deep blue and the right bright violet, mouth open in an indignant hiss that shows a tiny fang, a fitted deep indigo star-gauze robe with silver star embroidery, a sword half drawn, a pair of small blue-violet glass bells floating beside her cheek, a cat tail curling at the edge."),
+    c("笑敖", "a lively, petite young woman of about twenty, half Western Regions and half highland, from a merchant caravan, blue eyes, honey-gold hair in two thick braids tied high at both sides with black satin bands and silver bat-shaped clasps, glancing back over her shoulder with a wicked grin that shows one small canine tooth, a knee-length black lapelled narrow-sleeved robe with gold piping and a dark crimson lining, a belt hung with small pouches, a flint bag and a wolf-bone dagger."),
+    c("老猎户", "an old village bear hunter in his sixties, lean and wiry, a sun-darkened deeply lined face, grey stubble, the calm narrowed eyes of a lifelong archer, a fur-lined dark brown hunting coat with an ochre sash, an old ironwood bow stave polished to an amber sheen held upright beside his face."),
+    c("杂货商人", "a plump middle-aged Han general-goods merchant from the provincial city, a neat small moustache and a ready salesman's smile, a dark green cotton gown under a copper-brown vest, a shallow wooden tray of sundries held at his chest with thread, needles, candles and a small hand mirror."),
+  ]),
+  sheet("R30", "npc", "原创冒险者随从（人与机关）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("铁牛", "a huge-framed mute youth of about eighteen taken in by a mountain stronghold, a broad flat honest face, a shaved head with a short tail of hair at the back, a coarse grey jacket strained over enormous shoulders, a heavy round iron shield on his back and a polished copper staff over one shoulder."),
+    c("阿赌", "a mute young page of about twelve won by his master in a bet, thin and solemn, a neat blue cotton page's jacket with a white collar, an enormous lacquered wine gourd strapped to his back with its mouth beside his cheek, a few white bone dice in his small palm."),
+    c("阿铁", "a towering mute masked strongman in his thirties, a dull iron half-mask over the upper face, bare arms crossed with old saber scars, a porter's rope harness over a sleeveless dark red tunic, a heavy pack frame rising behind his shoulders."),
+    c("招财童子", "a small account-keeping wooden puppet in the shape of a fat-cheeked child, a glossy red-lacquered face with a fixed painted smile and gold-leaf eyebrows, a tiny gilded abacus held in its jointed hands, a small brass hatch set into its chest."),
+    c("破军傀", "a half-man-tall puppet pieced together from cold dark iron and pale old bone, a skull-like bone mask with empty eye sockets, iron rivets and small needle tubes set into its shoulder joints, faint teal oxide on the metal, one bony hand raised."),
+    c("阿呆", "a hulking man remade by poison and metal, grey-green skin with dark violet vein patterns, iron plates bolted onto his shoulders and jaw, a blank empty stare, a ragged indigo vest, standing perfectly still as if waiting for an order."),
+    c("阿萨辛", "a tall Persian automaton guard of polished steel, a smooth helmet-like face with a narrow dark visor slit, fine brass filigree over the chest plates, a deep blue silk sash across one shoulder, a long curved blade held upright before it."),
+    empty(),
+    empty(),
+  ]),
+  sheet("R31", "npc", "原创冒险者随从（兽一）", BEAST_FORMAT, PORTRAIT_AVOID, [
+    c("寒魄", "a half-transparent ice-blue snow ferret that is a sword spirit, curled as if on a shoulder, faint frost crystals along its fur, pale glowing eyes."),
+    c("白术", "a young snow-white monkey of the sacred mountain, small and quick with bright curious eyes, a green bamboo herb-basket strap over one shoulder, a sprig of fresh herb in its hand."),
+    c("紫玉", "a giant python as thick as a man's thigh, glossy deep purple scales with a faint jade-green sheen, its heavy head raised in a calm coil."),
+    c("红鳞", "a venomous snake with vivid scarlet scales banded in black, wound around a forearm in a brown leather bracer, its forked tongue flicking silently."),
+    c("胭脂扣", "a slender glossy snake whose whole body looks like translucent red jade, coiled around a slim wrist, a faint pink mist drifting from its mouth."),
+    c("胭脂贼", "a snow-white masked palm civet with a jade-pale face, a long agile body and alert round dark eyes, a little earth on its paws from digging through tomb tunnels."),
+    c("赤练金雕", "a fierce golden eagle raised by a mountain stronghold, heavy hooked beak, iron-hard talons gripping a leather glove, a pair of red-dyed jesses on its legs."),
+    c("赤羽", "a fierce Western Regions saker falcon, sleek red-brown barred plumage, dark wide-set eyes, a small leather hood with a red tassel pushed back on its neck."),
+    c("踏云", "a magnificent tall horse of the southern mountains, glossy dark bay coat with a white blaze, an intelligent calm eye, a red woven bridle."),
+  ]),
+  sheet("R32", "npc", "原创冒险者随从（兽二）、剑灵与熊猫墨团", BEAST_FORMAT, PORTRAIT_AVOID, [
+    c("醉仙蝶", "a large gu butterfly with violet wings, seen from the front with wings half spread, a shimmer of pale glittering powder drifting from the wing edges."),
+    c("霜影", "a polar snow leopard of pure white fur with almost no rosettes, sharp amber eyes, the black tip of its tail curled up into the frame."),
+    c("黑云踏雪", "a massive one-eyed war dog, black coat with a white chest, a scarred muzzle and powerful jaws, an old leather collar, loyal and watchful."),
+    c("素商的青鸟", "a ghostly dark green bird spirit rising from the hilt of an ancient Shu bronze short sword, its translucent wings spread, a soft green glow."),
+    c("断雷", "a crimson thunder-light spirit coiling around the hilt of a heavy greatsword, its crackling glow faintly taking the shape of a beast's head."),
+    c("霜魄", "a pale blue sword spirit rising from an ancient broken sword fragment, a misty translucent wisp with two bright points for eyes, a cold faint glow."),
+    c("墨团", "a young giant panda that is the mountain spirit of a panda valley, round and fluffy, an innocent simple face, a thick stalk of bamboo hugged to its chest, much stronger than it knows."),
     empty(),
     empty(),
   ]),

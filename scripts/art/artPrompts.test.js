@@ -105,12 +105,12 @@ describe("art prompt templates", () => {
   it("每个常驻人物都有 R01 规格提示词（存量缺口只减不增）", () => {
     const npcKeys = keysOf("npc");
     const missing = [...getAllResidentNpcNames()].filter((name) => !npcKeys.has(name)).sort();
-    expect(missing).toEqual(["元朵朵"]);
+    expect(missing).toEqual([]);
   });
 
   it("已入库立绘却没有提示词的存量只减不增", () => {
     const npcKeys = keysOf("npc");
-    expect(NPC_ART.filter((name) => !npcKeys.has(name)).length).toBeLessThanOrEqual(139);
+    expect(NPC_ART.filter((name) => !npcKeys.has(name)).length).toBeLessThanOrEqual(108);
   });
 
   it("每个外层据点都有 L01 规格地点提示词", () => {
