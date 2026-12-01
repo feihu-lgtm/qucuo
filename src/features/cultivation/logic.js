@@ -53,8 +53,8 @@ export function trainNeigong(state) {
 
   const next = Math.min(100, current + 1);
   const tiPo = char.special?.体魄 ?? 5;
-  const oldMax = char.hp?.[1] ?? hpFromNeigong(current, tiPo);
-  const newMax = hpFromNeigong(next, tiPo);
+  const oldMax = char.hp?.[1] ?? (hpFromNeigong(current, tiPo) + (char.hpMaxBonus || 0));
+  const newMax = hpFromNeigong(next, tiPo) + (char.hpMaxBonus || 0);
   const delta = Math.max(0, newMax - oldMax);
   const newCurrentHp = Math.min(newMax, (char.hp?.[0] ?? newMax) + delta);
   const name = char.name || "主角";

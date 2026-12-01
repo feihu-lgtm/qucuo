@@ -33,6 +33,7 @@ export const DIMENSION_BY_TYPE = Object.freeze({
   jewelry: "leisure",
   hospital: "recovery",
   medicine: "recovery",
+  xueyao_bed: "recovery", // 寒榻伐髓温髓——修行疗养处
   blackmarket: "work", // 黑市是见不得光的营生，不是疗伤处——健康商贩在此谋生活，病人也不靠它治
 });
 

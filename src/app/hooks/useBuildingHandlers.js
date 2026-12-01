@@ -45,6 +45,7 @@ import { isContestOpen } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { narrateBeat } from "./narrativeBeat.js";
 import { settleBrothelService, pickHuanhuaIntelRumor } from "../../features/buildings/brothel.js";
+import { soloMeditateOnXueyao, dualCultivateOnXueyao, refineMedicineOnXueyao, xueyaoAnchorFor } from "../../features/buildings/xueyaoBed.js";
 import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
@@ -200,6 +201,46 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.venueService" }),
     });
   }, { feature: "building.venueServiceClick" }), [captureUndo]);
+
+  // WO-27C 雪瑶寒榻三卡统一入口：与风月同律——narrateBeat 先 AI 后落账，
+  // 换房/切档 venueActWithDropGuard 丢弃，失败/空正文零扣次数零发奖。
+  const handleXueyaoService = useCallback((kind, payload = null) => applyResult(featureCtx(), () => {
+    const addLog = featureCtx()?.addLog || (() => {});
+    const nsfwOn = !!sessionUiStore.getState().nsfwOn;
+    const act = featureCtx()?.act;
+    const adjudicateOf = {
+      solo: (st) => soloMeditateOnXueyao(st),
+      dual: (st) => dualCultivateOnXueyao(st, { companionName: payload?.name, companionProfile: payload?.profile }),
+      refine: (st) => refineMedicineOnXueyao(st, payload?.name || payload),
+    }[kind];
+    if (!adjudicateOf) return;
+    const labelOf = { solo: "独卧寒玉·凝神伐髓", dual: "寒榻同契", refine: "温髓炼药" }[kind];
+    const strip = (r) => {
+      if (!r) return r;
+      const { settle, innerSettle, ...rest } = r;
+      return rest;
+    };
+    return narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => adjudicateOf(gameStore.getState()),
+      narrate: async (pre) => {
+        let prompt;
+        if (kind === "dual") {
+          prompt = buildUniversalCompanionDualPrompt(gameStore.getState(),
+            { name: payload?.name, profile: payload?.profile }, "xueyao", nsfwOn, pre.receipt || {});
+          const anchor = xueyaoAnchorFor(payload?.name, nsfwOn);
+          if (anchor) prompt = `${prompt}\n【本场专属锚点（意象约束非正文）】${anchor}`;
+        } else {
+          prompt = (nsfwOn && pre.innerSettle) ? pre.innerSettle : pre.settle;
+        }
+        return venueActWithDropGuard(act, prompt || `${labelOf}`, `xueyao_${kind}`);
+      },
+      failText: "  天机暂阻——这一遭没成，次数与奇物都没动，等天时好转再试。",
+      notYetText: "  这会子还办不成这一遭。",
+      apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.xueyaoBed" }),
+    });
+  }, { feature: "building.xueyaoServiceClick" }), [captureUndo]);
 
   const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share }) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -481,6 +522,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleTravel,
     handleServiceOrder,
     handleVenueService,
+    handleXueyaoService,
     handleCook,
     handlePray,
     handleReadBook,
