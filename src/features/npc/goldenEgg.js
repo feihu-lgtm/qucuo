@@ -5,7 +5,7 @@
 // 预制句（开场两行、朵朵手写反应）只作提示词 facts，一律不直出玩家正文。
 // 概率约束（情趣物/卡券各 7.5%）仍在系统侧 rollEggSpecial，AI 只填描述与正文。
 
-import { makeNamedItem, makeItemSmart } from "../../domain/data/items/catalog.js";
+import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { makeItem, rollQuality } from "../../domain/rules/economy/equipment.js";
 import {
   GOLDEN_EGG_STATE_KEY, eggAlreadyClaimed, eggGameDay,
@@ -86,6 +86,3 @@ export function eggFact(state, label) {
   };
 }
 
-// makeNamedItem 仍被提示词 facts 链路之外的物件志实例化引用（makeItemSmart 内部），
-// 这里 re-export 兼容旧引用路径。
-export { makeNamedItem };

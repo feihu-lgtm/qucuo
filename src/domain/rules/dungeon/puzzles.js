@@ -26,6 +26,7 @@ export function makeSequenceReset(config) {
       return ["提交顺序", "查看线索"];
     },
     parseIntent(text) {
+      if (/线索|提示/.test(text)) return { kind: "hint" };
       const m = String(text).match(/[:：,，、\s]/);
       if (m || /^\S+$/.test(text.trim())) {
         const parts = text.split(/[:：,，、\s]+/).filter(Boolean);
