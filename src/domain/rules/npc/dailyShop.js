@@ -129,6 +129,12 @@ export function genPeddlerDailyStock(dayKey, { region = "天都镇", secretOpen 
  * 成功：扣 5 两（付费路）+ 置永久旗 peddler_trusted + 当场把今日暗格货注入 npc.carriedItems（去重）。
  */
 export const PEDDLER_UNLOCK_PRICE = 5;
+// AI 失败兜底文案按路径分流（复核 #762）：春点免钱路根本没花钱，不提「银两还在身上」。
+export function peddlerUnlockFailText(free) {
+  return free
+    ? "  天机暂阻——小贩把扁担一收打起了哈哈，夹层没掀成，权当白聊一场。"
+    : "  天机暂阻——小贩把扁担一收打起了哈哈，夹层没掀成，银两还在身上。";
+}
 export function unlockPeddlerSecret(state, npc, { free = false, now = new Date() } = {}) {
   const none = { changes: {}, logs: [] };
   if (!npc || !isPeddlerNpc(npc)) return none;
@@ -280,6 +286,28 @@ export function refreshDailyShop(state, npc, now = new Date()) {
   const key = npc.id ?? npc.name;
   const rec = state.npcState?.[key];
   const hasToday = (npc.carriedItems || []).some((i) => i.dailyShop === dayKey);
+  // WO-27D 小贩跨镇/暗格补货（Review #762）：游走池每个据点各生成一份实例，
+  // 「今天上过摊」严格模式会让第二镇的小贩整天空担、任务/信物解锁的暗格也要等明天。
+  // 补货口径：按当日种子重算应然货架，只补「该在而不在、且没记进 sold 台账」的条目——
+  // 同镇买空依旧不补（sold 按实例 id 记，跨镇共享同一 npcState 台账，刷不出第二件）。
+  if (isPeddlerNpc(npc) && rec?.dailyShopDay === dayKey) {
+    const want = genPeddlerDailyStock(dayKey, {
+      region: state.room?.name,
+      secretOpen: isPeddlerSecretOpen(state),
+      inv: state.inv,
+      firstDone: state?.questProgress?.blackmarket_1_powancangjin?.status === "completed",
+    }).items;
+    const presentIds = new Set((npc.carriedItems || []).map((i) => i.id));
+    const soldMap = rec?.trade?.sold || {};
+    const missing = want.filter((w) => !presentIds.has(w.id) && !soldMap[w.id]);
+    if (!missing.length) return null;
+    const carriedItems = [...(npc.carriedItems || []), ...missing];
+    const nextNpc = { ...npc, carriedItems };
+    const room = state.room
+      ? { ...state.room, npcs: (state.room.npcs || []).map((n) => (n === npc || n.id === npc.id ? nextNpc : n)) }
+      : null;
+    return { npc: nextNpc, room, npcState: state.npcState || {}, promo: null, logs: [] };
+  }
   // 今天已上过摊→null：哪怕货被买空/偷空也不回补——否则买空再开摊就是白嫖补货。
   if (rec?.dailyShopDay === dayKey) return null;
   // 今日货已在摊但台账没记上（老档/丢账）：只补记刷新日，不重复上货——

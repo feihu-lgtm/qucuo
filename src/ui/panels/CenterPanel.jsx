@@ -16,7 +16,7 @@ import {
 import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { applyTradeToNpcState, buyFromNpcCarry, sellToNpcCarry, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
-import { unlockPeddlerSecret } from "../../domain/rules/npc/dailyShop.js";
+import { unlockPeddlerSecret, peddlerUnlockFailText } from "../../domain/rules/npc/dailyShop.js";
 import { narrateBeat } from "../../app/hooks/narrativeBeat.js";
 import { tradeWithNpc } from "../../features/npc/exchange.js";
 import { loadCopy } from "../../copy/loadCopy.js";
@@ -131,7 +131,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
         forcedEventNpc: tradingShop.npcName,
         keepUndo: true,
       }),
-      failText: "  天机暂阻——小贩把扁担一收打起了哈哈，夹层没掀成，银两还在身上。",
+      failText: peddlerUnlockFailText(free),
       notYetText: "  小贩眼珠一转，笑着把话岔开了——掀夹层这事儿还没到时候。",
     });
     // 落旗成功则货架原地重开：暗格货已注入 carriedItems，交易屏快照换源

@@ -56,9 +56,14 @@ describe("日更双层货担生成幂等", () => {
     const state = { room: { name: "天都镇", npcs: [npc] }, npcState: {}, inv: [], flags: [], questProgress: {} };
     const first = refreshDailyShop(state, npc, new Date("2026-12-01T10:00:00Z"));
     expect(first).toBeTruthy();
-    // 模拟买空：carriedItems 清空但台账已记当日
+    // 模拟真实买空：货架清空且 sold 台账记下每件（真实购买路径两账同步）
+    const soldMap = Object.fromEntries(first.npc.carriedItems.filter((i) => i.dailyShop).map((i) => [i.id, true]));
+    const npcStateSold = {
+      ...first.npcState,
+      pool_pian_zi: { ...first.npcState.pool_pian_zi, trade: { sold: soldMap, bought: [] } },
+    };
     const emptied = { ...first.npc, carriedItems: [] };
-    const state2 = { ...state, npcState: first.npcState, room: { name: "天都镇", npcs: [emptied] } };
+    const state2 = { ...state, npcState: npcStateSold, room: { name: "天都镇", npcs: [emptied] } };
     expect(refreshDailyShop(state2, emptied, new Date("2026-12-01T15:00:00Z"))).toBeNull();
   });
 });
@@ -149,5 +154,76 @@ describe("《破碗藏金》首段街头自然接取", () => {
       room: { name: "天都镇", npcs: [] }, inv: [],
     });
     expect(cands.some((c) => c.questId === "blackmarket_1_powancangjin")).toBe(false);
+  });
+});
+
+// ── Review #762 四条 finding 的回归钉 ──
+describe("Review 修钉", () => {
+  it("peddlerUnlock 已注册命令表（finding 1）", async () => {
+    const { getCommand } = await import("../../../infra/commands.js");
+    expect(() => getCommand("peddlerUnlock")).not.toThrow();
+  });
+  it("西口集市有进挂碗巷的 w 出口（finding 4）", async () => {
+    const districtPack = (await import("../../../content/district/广汉.js")).default;
+    const market = districtPack.district.广汉.rooms["三星镇西口集市"];
+    expect(market.exits.w).toBe("断墙狗洞·挂碗巷");
+  });
+  it("跨镇新实例补货：同 npcState 台账下第二镇照样有货（finding 2）", () => {
+    const npcA = { ...peddler, carriedItems: [] };
+    const stateA = { room: { name: "天都镇", npcs: [npcA] }, npcState: {}, inv: [], flags: [], questProgress: {} };
+    const first = refreshDailyShop(stateA, npcA, new Date("2026-12-01T10:00:00Z"));
+    expect(first).toBeTruthy();
+    // 换镇：锦官城生成同 id 新实例（空担），台账已记当日
+    const npcB = { ...peddler, carriedItems: [] };
+    const stateB = { room: { name: "锦官城", npcs: [npcB] }, npcState: first.npcState, inv: [], flags: [], questProgress: {} };
+    const restock = refreshDailyShop(stateB, npcB, new Date("2026-12-01T15:00:00Z"));
+    expect(restock).toBeTruthy();
+    const stocked = restock.npc.carriedItems.filter((i) => i.dailyShop);
+    expect(stocked.length).toBeGreaterThanOrEqual(5); // 明屉 5 件全补（未开暗格无暗货）
+  });
+  it("买走的货跨镇不重刷（sold 台账过滤，断复制套现）", () => {
+    const npcA = { ...peddler, carriedItems: [] };
+    const stateA = { room: { name: "天都镇", npcs: [npcA] }, npcState: {}, inv: [], flags: [], questProgress: {} };
+    const first = refreshDailyShop(stateA, npcA, new Date("2026-12-01T10:00:00Z"));
+    const soldItem = first.npc.carriedItems.find((i) => i.dailyShop);
+    // 模拟台账：该件已卖（applyNpcTradeDelta 口径 sold[id]=true）
+    const npcStateSold = {
+      ...first.npcState,
+      pool_pian_zi: { ...first.npcState.pool_pian_zi, trade: { sold: { [soldItem.id]: true }, bought: [] } },
+    };
+    const npcB = { ...peddler, carriedItems: [] };
+    const stateB = { room: { name: "锦官城", npcs: [npcB] }, npcState: npcStateSold, inv: [], flags: [], questProgress: {} };
+    const restock = refreshDailyShop(stateB, npcB, new Date("2026-12-01T15:00:00Z"));
+    const ids = restock.npc.carriedItems.map((i) => i.id);
+    expect(ids).not.toContain(soldItem.id);
+    expect(ids.length).toBe(4); // 5 件明屉 - 1 件已售
+  });
+  it("任务/信物后开暗格：当日益掌补注暗货、明屉不重复（finding 3）", () => {
+    const npcA = { ...peddler, carriedItems: [] };
+    const stateA = { room: { name: "天都镇", npcs: [npcA] }, npcState: {}, inv: [], flags: [], questProgress: {} };
+    const first = refreshDailyShop(stateA, npcA, new Date("2026-12-01T10:00:00Z"));
+    expect(first.npc.carriedItems.some((i) => i.peddlerDark)).toBe(false); // 未开暗格纯明屉
+    // 玩家走完《破碗藏金》s3 拿到 peddler_trusted，同日再开交易
+    const stockedNpc = first.npc;
+    const stateOpen = {
+      room: { name: "天都镇", npcs: [stockedNpc] }, npcState: first.npcState,
+      inv: [], flags: ["peddler_trusted"], questProgress: {},
+    };
+    const restock = refreshDailyShop(stateOpen, stockedNpc, new Date("2026-12-01T15:00:00Z"));
+    expect(restock).toBeTruthy();
+    const dark = restock.npc.carriedItems.filter((i) => i.peddlerDark);
+    expect(dark.length).toBeGreaterThanOrEqual(2);
+    const surfaceIds = restock.npc.carriedItems.filter((i) => !i.peddlerDark && i.dailyShop).map((i) => i.id);
+    expect(new Set(surfaceIds).size).toBe(surfaceIds.length); // 明屉零重复
+  });
+});
+
+
+describe("failText 按 free 分流（复核修钉）", () => {
+  it("付费路提银两、春点路不提", async () => {
+    const { peddlerUnlockFailText } = await import("./dailyShop.js");
+    expect(peddlerUnlockFailText(false)).toContain("银两还在身上");
+    expect(peddlerUnlockFailText(true)).not.toContain("银两");
+    expect(peddlerUnlockFailText(true)).toContain("白聊");
   });
 });
