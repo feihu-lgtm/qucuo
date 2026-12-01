@@ -127,7 +127,11 @@ export function openMysteryBundle(state, shopKey, idx, { useToken = false } = {}
   let effTier = tier;
   let pool = (shop.items || []).filter((i) => i.quality === effTier && !i.nightOnly);
   if (effTier !== "乌龙" && pool.length === 0) {
-    pool = (shop.items || []).filter((i) => !i.nightOnly);
+    // 铜筹必出紫橙是承诺——fallback 不得降进绿蓝（否则铜筹白搭）；
+    // 非铜筹空池才放宽到全部非孤品货。
+    pool = useToken
+      ? (shop.items || []).filter((i) => (i.quality === "紫" || i.quality === "橙") && !i.nightOnly)
+      : (shop.items || []).filter((i) => !i.nightOnly);
   }
   if (effTier !== "乌龙" && pool.length === 0) effTier = "乌龙";
   const prize = effTier === "乌龙" || pool.length === 0 ? null
