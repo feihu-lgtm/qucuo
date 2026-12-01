@@ -152,8 +152,10 @@ export function useGameUi({
       // deliver 阶段收件人在场也算「这里」——不然 ❢ 只在发布人身边出现，
       // 真正该交付的地方（村2 老孙饭馆）反而没按钮，只能绕送礼菜单。
       const deliverRecipients = [stage.deliver?.to, ...(stage.choices || []).map((c) => c?.deliverTo)].filter(Boolean);
+      // 取「在场且内层可见」的收件人——名册顺序第一个可能在本据点别间内屋，
+      // 可见性检查把它滤掉后，真正站在身边的替代收件人（choices deliverTo）反而开不了交付。
       const deliverNpc = deliverRecipients.length
-        ? room.npcs?.find((n) => deliverRecipients.includes(n.name)) : null;
+        ? room.npcs?.find((n) => deliverRecipients.includes(n.name) && isVisibleInInnerRoom(room.name, innerRoomName, n)) : null;
       const rl = stage.requireLocation;
       const here = rl
         ? (!rl.district || rl.district === room.name) && (!rl.inner || rl.inner === innerRoomName)
