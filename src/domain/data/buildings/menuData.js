@@ -39,6 +39,20 @@ export const SERVICE_MENUS = {
     { name: "看折子戏", price: 10, buff: "魅力", val: 1, duration: 60, desc: "耳濡目染，举手投足之间气度自然提升。" },
     { name: "看全本大戏", price: 25, buff: "魅力", val: 2, duration: 80, desc: "整场大戏下来，言谈举止都多了几分腔调。" },
   ],
+  花池弦堂: [
+    { name: "桃花青稞酿", price: 6, buff: "魅力", val: 1, duration: 30, desc: "花池自酿的甜酒，桃花浸在青稞酒里整整一季，入口绵甜后劲足。" },
+    { name: "酥油甜茶", price: 3, buff: "体魄", val: 1, duration: 20, desc: "火塘上常年温着的酥油甜茶，驱寒暖身。" },
+  ],
+  花池药汤: [
+    { name: "藏红花药浴包", price: 8, buff: "根骨", val: 1, duration: 40, desc: "拉姆曲珍配的药浴包，红花丝混苦参，泡完筋骨松快。" },
+  ],
+  浣花舫花厅: [
+    { name: "桂花冰酿", price: 8, buff: "魅力", val: 1, duration: 40, desc: "浣花舫招牌冰酿，桂花蜜沉在井水里镇上三日，甜香清冽。" },
+    { name: "蒙顶甘露花茶", price: 10, buff: "悟性", val: 1, duration: 40, desc: "蒙顶山明前嫩芽，配着琵琶声慢慢喝，心神俱清。" },
+  ],
+  兰汤净身: [
+    { name: "玫瑰露香膏", price: 12, buff: "魅力", val: 1, duration: 50, desc: "苏绛桃调玫瑰露与牛乳，沐后抹身，香气贴骨。" },
+  ],
   粮行: [
     { name: "干粮包", price: 5, buff: "体魄", val: 1, duration: 20, desc: "压缩的行路口粮，吃了体力略有回升。" },
     { name: "高原人参", price: 40, buff: "体魄", val: 2, duration: 100, desc: "高原特产的药材，效力持久，体质明显增强。" },

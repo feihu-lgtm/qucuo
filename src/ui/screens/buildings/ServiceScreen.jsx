@@ -1,12 +1,25 @@
 import React, { useState } from "react";
 import { SERVICE_MENUS } from "../../../domain/data/buildings/menuData.js";
+import { VENUE_SERVICE_DEFS, venueServicePrice } from "../../../domain/rules/judge/rules/venueService.js";
 import { Overlay, Header, Btn } from "./common.jsx";
 
+// WO-27B 风月档面板：建筑命中 venueService 白名单时渲染档位列表。
+// 两态邀伴芯片皆可点——未过线走半价清谈态（halfPrice 标注），forbidden 硬锁不渲染。
+export function venueTiersFor(building) {
+  if (!building?.id) return [];
+  return Object.entries(VENUE_SERVICE_DEFS)
+    .filter(([, def]) => def.buildings.includes(building.id))
+    .map(([key, def]) => ({ key, def }));
+}
+
 // 饭馆/酒楼/戏楼：点菜/点单，生成 buff flag，消耗银两
-export default function ServiceScreen({ building, char, time, flags, onClose, inline, onOrder, onEnterBasement }) {
+export default function ServiceScreen({ building, char, time, flags, onClose, inline, onOrder, onEnterBasement, onVenueService, dualCompanions = [], varTree, presentNpcNames = [] }) {
   const menuKey = building.menuKey || "饭馆";
   const isRestaurant = building.type === "restaurant";
   const money = char.money || 0;
+  const venueTiers = venueTiersFor(building);
+  const stateLike = { char, flags: flags || [], time };
+  const presentSet = new Set(presentNpcNames);
 
   // 素斋地下室入口（仅 hasBasement 建筑显示）
   const menu = SERVICE_MENUS[menuKey] || [];
@@ -22,6 +35,56 @@ export default function ServiceScreen({ building, char, time, flags, onClose, in
         <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 10 }}>
           {building.desc}
         </div>
+
+        {venueTiers.length > 0 && (
+          <div className="venue-tier-list">
+            {venueTiers.map(({ key, def }) => {
+              const price = venueServicePrice(stateLike, key) ?? def.price;
+              const npcBlocked = def.requireNpc && !presentSet.has(def.requireNpc);
+              if (def.dual) {
+                return (
+                  <div key={key} className="venue-tier-card">
+                    <div className="venue-tier-head">
+                      <span className="venue-tier-name">{def.label}</span>
+                      <span className="venue-tier-price">{price} 两起</span>
+                    </div>
+                    <div className="venue-tier-desc">邀一名同屋可双修的同伴合修（每日一回）；未过线半价清谈护法。</div>
+                    <div className="venue-dual-chips">
+                      {dualCompanions.length === 0 && <span className="venue-tier-desc">同屋暂无可邀的同伴。</span>}
+                      {dualCompanions.map((c) => (
+                        <button
+                          key={c.key}
+                          type="button"
+                          className={`venue-dual-chip${c.unlocked ? "" : " venue-dual-chip-locked"}`}
+                          disabled={money < (c.unlocked ? price : Math.max(1, Math.round(price * 0.5)))}
+                          onClick={() => onVenueService?.(key, c)}
+                        >
+                          {c.name}{c.unlocked ? "·合修" : "·清谈"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <div key={key} className="venue-tier-card">
+                  <div className="venue-tier-head">
+                    <span className="venue-tier-name">{def.label}</span>
+                    <span className="venue-tier-price">{price} 两</span>
+                  </div>
+                  <div className="venue-tier-desc">
+                    {npcBlocked ? `${def.requireNpc}不在场，这档暂且办不了。` : `耗时 ${def.timeCost} 时辰`}
+                  </div>
+                  <Btn
+                    label={def.label}
+                    disabled={money < price || npcBlocked}
+                    onClick={() => onVenueService?.(key)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {visibleMenu.map(item => (
           <div key={item.name} style={{ marginBottom: 10, padding: "10px 12px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>

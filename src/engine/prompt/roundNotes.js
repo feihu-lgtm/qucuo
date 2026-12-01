@@ -360,10 +360,18 @@ export function buildNpcContext({ convo, preset, visibleNpcs, room, cmd, isTalk,
   const genderBlock = genderLines.length
     ? `\n\n【在场人物性别】（据此用对「他/她」与体态称呼，不许错称）\n${genderLines.join("\n")}`
     : "";
+  // WO-27B：在场人物 voicePrompt 口吻档案 + 当前房间风月服务白名单注入——
+  // 主叙事写台词按人物口吻，服务键供叙事对齐定案（判官已接管结算，此处只是语境）。
+  const voiceLines = (visibleNpcs || [])
+    .filter((n) => n?.name && n?.voicePrompt?.cadence)
+    .map((n) => `${n.name}：${n.voicePrompt.cadence}`);
+  const voiceBlock = voiceLines.length
+    ? `\n\n【在场人物口吻】（写台词各自守住，不得千人一腔）\n${voiceLines.join("\n")}`
+    : "";
   const reunionBlock = buildReunionBlock(
     detectReunions(varTree, room.npcs, time, REUNION_GAP_THRESHOLD),
     100,
     { varTree }, // WO-25J：重逢提示优先锚定 事件录 真实经历
   );
-  return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock + genderBlock, reunionBlock };
+  return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock + genderBlock + voiceBlock, reunionBlock };
 }
