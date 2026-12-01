@@ -54,7 +54,7 @@ export default function FestivalScreen({
 
   const invitedToday = (flags || []).find((f) => f.startsWith(`festival_companion_${dayIdx}_`))
     ?.split(`festival_companion_${dayIdx}_`)[1];
-  const companions = companionCandidates(varTree);
+  const companions = companionCandidates(varTree, { flags });
   const invitedCompanion = companions.find((c) => c.name === invitedToday);
   const nightDone = invitedToday && (flags || []).includes(nightDoneFlag(invitedToday, dayIdx));
 

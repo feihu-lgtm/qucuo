@@ -60,20 +60,29 @@ export async function narrateFestivalBeat({
   }
 }
 
+import { judgeContest } from "../../features/festival/logic.js";
+const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics });
+
 async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride }) {
+  let preJudged = null;
   const probe = PROBES[kind];
   const settle = SETTLES[kind];
   const log = addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
   return narrateBeat({
     addLog: log,
-    captureUndo,
+    // undo 快照不下传给通道（通道会在叙事前捕捉）——失败的叙事零落账，
+    // 提前捕捉会白吃掉上一格回滚点（Review 实证）。改在 apply 落账前一刻捕捉，
+    // 与重裁同一拍、依然是写前快照，语义等价。
+    captureUndo: undefined,
     adjudicate: () => {
       const state = gameStore.getState();
       const p = probe(state, payload);
       if (!p.pass) return { changes: {}, refuse: p.refuse };
-      // 预裁落账形状：settle 真跑一遍拿 facts/changes 形状——种子化 rng 保前后一致。
-      const out = settle(state, payload);
+      // 预裁一次算定：judged 成绩/胜负随 facts 进正文，apply 落账原样复用不重摇。
+      const judged = kind === "contest" ? judgeContestOnce(state, payload) : null;
+      const out = settle(state, kind === "contest" ? { ...payload, judged } : payload);
       if (!Object.keys(out.changes || {}).length) return { changes: {}, refuse: out.logs?.[0]?.text };
+      preJudged = judged;
       return { changes: out.changes, facts: out.facts };
     },
     narrate: async (pre) => {
@@ -98,9 +107,10 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
     failText: "  一时人潮嘈杂，这事没能成——什么都没发生。",
     notYetText: "  眼下办不了这件事。",
     apply: () => {
-      // 落账只在此一处：最新状态重裁 settle（闸在 probe 里再验一遍），成功才入 flags/好感/赏银。
-      const out = settle(gameStore.getState(), payload);
+      // 落账只在此一处：最新状态重验闸（settle 内 probe 重跑），成绩复用预裁不重摇。
+      const out = settle(gameStore.getState(), kind === "contest" ? { ...payload, judged: preJudged } : payload);
       if (Object.keys(out.changes || {}).length) {
+        captureUndo?.();
         applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
       }
     },
