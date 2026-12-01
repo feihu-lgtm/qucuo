@@ -86,7 +86,7 @@ export default function FestivalScreen({
                   <span style={tacticRowStyle}>
                     策略
                     {tactics.map((tc, i) => (
-                      <Btn key={i} secondary small
+                      <Btn key={i} secondary
                         label={`${"一二三"[i]}段·${TACTIC_LABELS[tc]}`}
                         onClick={() => cycleTactic(i)} />
                     ))}
