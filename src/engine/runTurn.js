@@ -332,8 +332,17 @@ async function runTurnSteps(ctx, cmd, opts) {
   // 空串/全空白/AI 报错/只有结构化字段没正文，四种都判空。
   // 只量 narrativeText——单调用模式 rawFull 是 JSON 原文不是正文，回退它会把
   // output:[] 的空回合误判成有正文（实证）；双调用模式 narrativeText=rawFull 本就同文。
-  const proseMeasure = String(narrativeText || "")
+  let proseMeasure = String(narrativeText || "")
     .replace(/⟦[^⟧]*⟧/g, "").replace(/<[^>]+>/g, "").trim();
+  // Review F3 实证：双调用模式 AI 误吐纯 JSON（如 {"output":[]}）——剥不出标签但
+  // 通篇是结构化字段，一样没正文。能 JSON.parse 且不含散文 output 的按空判。
+  if (proseMeasure.startsWith("{")) {
+    try {
+      const asJson = JSON.parse(proseMeasure);
+      const jsonProse = Array.isArray(asJson?.output) ? asJson.output.join("").trim() : "";
+      if (!jsonProse) proseMeasure = "";
+    } catch { /* 不是合法 JSON——按普通文本量 */ }
+  }
   const modelProseEmpty = !proseMeasure || !!p?._errorFill;
   const judgeTailOut = verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeText, rawFull, p, addLog, trace });
   let judgeEffects = judgeTailOut.judgeEffects;

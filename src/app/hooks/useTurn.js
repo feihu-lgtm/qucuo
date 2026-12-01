@@ -18,7 +18,7 @@ import { classifyActCommand } from "../../engine/commands/index.js";
 import { routeAutoInput, findLookTargetsInText } from "../../domain/rules/input/compositeInput.js";
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
-import { playTurn } from "../../engine/playTurn.js";
+import { captureSnapshot, playTurn } from "../../engine/playTurn.js";
 import { formatRoadOptionsLine } from "../../domain/rules/livingWorld/roadEvents.js";
 import { resolveIntent } from "../../engine/turn/resolveIntent.js";
 import { createTurnContext } from "../../engine/turn/turnContext.js";
@@ -204,9 +204,15 @@ export function useTurn({
       },
     };
 
+    // 事务快照在 resolveIntent 前捕（#776 Review F1/F2）：喂肉/邀伴等叙事前结算
+    // 就发生在 resolveIntent 段落——快照必须比它们早，空输出判败回滚才盖得住。
+    const preSnapshot = captureSnapshot(() => gameStore.getState());
+
     // ── 第一段：意图识别 + 前置裁决（本地命令/META/路由/移动/采集）──
     const resolved = await resolveIntent(cmd, env);
-    if (!resolved.proceed) { undoHandle?.discard?.(); summary = resolved.summary; return; }
+    // proceed:false 多为本地瞬时动作（内层移动/本地命令）——状态已落且属成功，
+    // 撤销点 install 进槽（与 deferred 前旧口径一致）；纯拒止无账可撤，装点亦无害。
+    if (!resolved.proceed) { undoHandle?.install?.(); summary = resolved.summary; return; }
     const { isTalk, isSettle } = resolved.plan;
 
     // 复合句里点到名的「看X」段：行动回合照常跑，同轮插系统端详卡+后台
@@ -225,6 +231,7 @@ export function useTurn({
 
     // ── 第二~四段：软结算 → 叙事 → 落盘（playTurn 内部编排）──
     const turnCtx = createTurnContext({ plan: resolved.plan, env });
+    turnCtx.preSnapshot = preSnapshot;
     result = await playTurn(turnCtx, cmd, opts);
     // 成败定夺撤销点：ok 才 install 进槽；失败/stale discard——上一格原样保留。
     if (result?.ok && !result?.stale) undoHandle?.install?.();

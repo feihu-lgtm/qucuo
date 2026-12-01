@@ -139,3 +139,39 @@ describe("WO-27B 风月服务空正文保护", () => {
     expect(commitRound).toHaveBeenCalledTimes(1);
   });
 });
+
+// #776 Review 实证三修行为测试
+describe("空输出判败·叙事前结算覆盖（Review F1/F2）", () => {
+  it("喂肉/邀伴叙事前落账——空输出回滚连 companionState/questProgress/inv 一起复原", async () => {
+    initGameStore({
+      ...BASE,
+      companionState: { members: [] },
+      questProgress: {},
+    });
+    // preSnapshot 模拟 useTurn 在 resolveIntent 前捕的点；runTurn 中途弄脏 = 喂肉落账
+    const { captureSnapshot } = await import("./playTurn.js");
+    const preSnapshot = captureSnapshot(() => gameStore.getState());
+    runTurn.mockImplementation(() => {
+      gameActions.setCompanionState({ members: ["雪豹"] });
+      gameActions.setQuestProgress({ snow: { status: "completed" } });
+      gameActions.setInv([]);
+      return Promise.resolve({ narrativeText: "", modelProseEmpty: true });
+    });
+    const ctx = makeContext();
+    ctx.preSnapshot = preSnapshot;
+    const result = await playTurn(ctx, "喂雪豹吃肉");
+    expect(result.ok).toBe(false);
+    expect(gameStore.getState().companionState).toEqual({ members: [] });
+    expect(gameStore.getState().questProgress).toEqual({});
+    expect(gameStore.getState().inv).toEqual(BASE.inv);
+    expect(gameStore.getState().time).toBe(BASE.time);
+  });
+
+  it("纯 JSON 状正文（双调用误吐 {\"output\":[]}）判空——rollback", async () => {
+    initGameStore(BASE);
+    runTurn.mockResolvedValue({ narrativeText: '{"output":[]}', modelProseEmpty: true });
+    const result = await playTurn(makeContext(), "走一步");
+    expect(result.ok).toBe(false);
+    expect(commitRound).not.toHaveBeenCalled();
+  });
+});

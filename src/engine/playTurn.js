@@ -15,6 +15,9 @@ export const ROLLBACK_KEYS = [
   // Review 修：move 路由叙事前结算内层位移后，若叙事中断/失败回滚，
   // innerRoomName 必须随快照复位——否则玩家被留在目的地白走一趟。
   "innerRoomName",
+  // #776 Review 实证：喂肉/邀伴等叙事前结算写 companionState/questProgress——
+  // 空输出判败回滚必须连这两键一起复原，否则肉花了、队友留了、任务旗推了。
+  "companionState", "questProgress",
 ];
 
 function setterForKey(key) {
@@ -22,7 +25,7 @@ function setterForKey(key) {
 }
 
 // WO-06：跨层 React ref 已清退，事务快照只留 store 状态 + rng + 格子。
-function captureSnapshot(getGameState) {
+export function captureSnapshot(getGameState) {
   const state = getGameState();
   return {
     state: {
@@ -69,7 +72,9 @@ export async function playTurn(ctx, cmd, opts = {}) {
   const getGameState = ctx.getGameState;
   const gameActions = ctx.gameActions;
   try {
-    snapshot = captureSnapshot(getGameState);
+    // useTurn 在 resolveIntent 前捕的快照优先（F1/F2 实证：喂肉/邀伴在 resolveIntent
+    // 段落就落账，快照若等 playTurn 开场才捕，空输出回滚盖不住那部分）。
+    snapshot = ctx.preSnapshot || captureSnapshot(getGameState);
     turnMonitor.add(trace, "app", "事务快照", { kind: "snapshot" });
     turnMonitor.add(trace, "feature", "engine.runTurn");
     turnMonitor.add(trace, "domain", "整理世界状态与叙事上下文");

@@ -369,7 +369,9 @@ describe("runTurn", () => {
           gameActions[setter]({ changed: key });
         }
         gameActions.setLog((previous) => [...previous, { t: "sys", text: "concurrent commit" }]);
-        gameActions.setQuestProgress({ concurrent: true });
+        // 并发见证改押 prepSeeds（非回合事务键）：questProgress 自 #776 起入 ROLLBACK_KEYS
+        // （喂肉/邀伴叙事前结算回滚覆盖实证），不能再当非回滚见证用。
+        gameActions.setPrepSeeds([{ id: "concurrent-seed", kind: "npc_plan" }]);
         loadSquares({ partial: { npcs: [], items: [] } });
         random();
         throw new Error("commit failed");
@@ -385,7 +387,7 @@ describe("runTurn", () => {
       ...before.log,
       { t: "sys", text: "concurrent commit" },
     ]);
-    expect(gameStore.getState().questProgress).toEqual({ concurrent: true });
+    expect(gameStore.getState().prepSeeds).toEqual([{ id: "concurrent-seed", kind: "npc_plan" }]);
     expect(getRngState()).toBe(rngBefore);
     expect(serializeSquares()).toEqual(squaresBefore);
     initGameStore(originalStore);
