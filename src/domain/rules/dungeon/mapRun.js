@@ -23,6 +23,9 @@ export const DUNGEON_ID_TO_DISTRICT = Object.freeze({
   tusi_inner_vault: "鱼定土司内府禁库",
   wuxian_centipede_den: "五仙百毒禁谷",
   tianlong_serpent_crypt: "摩呼罗迦蛇窟",
+  jingguan_shuwang_crypt: "蜀王府地宫",
+  tangmen_tianji_pavilion: "唐门天机阁",
+  tiandu_jialuo_jade_mine: "伽罗香玉矿",
 });
 
 // 存档迁移：名册归一前的旧 district key → 新 key。旧档里 worlds/active 带着

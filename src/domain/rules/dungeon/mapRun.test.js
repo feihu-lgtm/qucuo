@@ -493,7 +493,7 @@ describe("7 天周期 · 选入口重进 · 银两黑市 · 奖励箱 · 战斗/
 
   it("八大 13×13 地宫全部可一键生成、进图、买清警报、抽唯一神兵并正常撤退", () => {
     const gridEntries = Object.entries(DUNGEON_DISTRICTS_ALL).filter(([, cfg]) => cfg.gridSize === 13);
-    expect(gridEntries).toHaveLength(8);
+    expect(gridEntries).toHaveLength(11);
 
     for (const [dk, cfg] of gridEntries) {
       const world = ensureDungeonWorld(dk, null, { time: 0 });

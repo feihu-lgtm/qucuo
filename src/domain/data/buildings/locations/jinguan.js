@@ -143,4 +143,8 @@ export const jinguan = [
       id: "jingguan_ghost_market", name: "锦官鬼市", type: BUILDING_TYPE.DUNGEON, dungeonId: "jingguan_ghost_market",
       desc: "暗巷地窖门下藏着的地下黑市与销赃暗坊，提暗灯做买卖、黑吃黑与暗桩搏杀全在此处。",
     },
+    {
+      id: "jingguan_shuwang_crypt", name: "蜀王府地宫", type: BUILDING_TYPE.DUNGEON, dungeonId: "jingguan_shuwang_crypt",
+      desc: "前朝蜀王府地底十三进宫道，宫灯次第而列，尽头鎏金龙柱内库堆着前朝没来得及运走的府库。",
+    },
 ];

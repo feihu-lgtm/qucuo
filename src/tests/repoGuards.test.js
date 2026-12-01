@@ -411,3 +411,13 @@ describe("layout and overlay ctx inputs match their source shapes", () => {
   });
 
 });
+
+describe("版本四文件末尾换行守卫（防 rebase 丢 \n 结尾）", () => {
+  it("package.json/package-lock.json/version-current/version-history 均以换行结尾", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["package.json", "package-lock.json", "src/utils/version-current.json", "src/utils/version-history.json"]) {
+      const text = readFileSync(f, "utf8");
+      expect(text.endsWith("\n"), `${f} 缺末尾换行`).toBe(true);
+    }
+  });
+});
