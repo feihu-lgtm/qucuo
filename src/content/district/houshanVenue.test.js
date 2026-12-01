@@ -152,3 +152,53 @@ describe("C-17 行为级：residentNpcRule 真走——原驻地隐去、会场�
     expect(sjdj.innerRoom).toBe("高台观礼帐");
   });
 });
+
+describe("#764 Review 三条实证", () => {
+  const t = (day, hour) => (day - 1) * 24 + hour;
+  const mkState = (districtName, time, npcs = []) => ({
+    room: { name: districtName, npcs },
+    time, questProgress: {}, flags: [], char: { special: { 气运: 5 } },
+    companionState: {}, varTree: { 世界: {} }, innerRoomName: null,
+  });
+  const ctxStub = { importedRegistry: { getImportedForDistrict: () => [], getImportedResidentNames: () => [] } };
+  const applyRule = async (state, roomMap = {}) => {
+    const { residentNpcRule } = await import("../../domain/rules/npc/rules.js");
+    const res = residentNpcRule.run(state, { ...ctxStub, roomMap });
+    if (!res?.changes?.room) return [];
+    const applied = typeof res.changes.room === "function" ? res.changes.room(state.room) : res.changes.room;
+    return applied.npcs || [];
+  };
+
+  it("R1 节期过了回原处：会场缓存副本不挡老家重建", async () => {
+    // prep 来过会场——陈七副本缓存进 roomMap.后山平台。
+    const venueCopy = { name: "说书人陈七", innerRoom: "说书套圈坪", carriedItems: [] };
+    const roomMap = { 后山平台: { npcs: [venueCopy] } };
+    // idle 回天都镇：老家该重建他。
+    const tiandu = await applyRule(mkState("天都镇", t(10, 10)), roomMap);
+    expect(tiandu.map((n) => n.name)).toContain("说书人陈七");
+  });
+
+  it("R2 在家被偷过——赴会副本继承行窃记录，同一件不二刷", async () => {
+    // 玩家在天都行脚楼偷过陈七的醒木：缓存副本 carriedItems 已空。
+    const stolenCopy = { name: "说书人陈七", innerRoom: "天都行脚楼", carriedItems: [], special: { 体魄: 5 }, moveset: [], combatStats: {}, brief: "x" };
+    const roomMap = { 天都镇: { npcs: [stolenCopy] } };
+    const venue = await applyRule(mkState("后山平台", t(25, 10)), roomMap);
+    const chenqi = venue.find((n) => n.name === "说书人陈七");
+    expect(chenqi).toBeTruthy();
+    // 行窃记录继承：副本仍以缓存差异为准——不是满血出厂档。
+    expect((chenqi.carriedItems || []).length).toBe(0);
+  });
+
+  it("R3 驻场不挪窝：npcRoamRule 不把节期驻场当游走强挪", async () => {
+    const { npcRoamRule } = await import("../../domain/rules/npc/roam.js");
+    const guest = { name: "说书人陈七", innerRoom: "说书套圈坪" };
+    const state = mkState("后山平台", t(25, 10), [guest]);
+    const res = npcRoamRule.run(state, { importedRegistry: ctxStub.importedRegistry });
+    // 要么不出陈七的移动记录，要么整条不变——驻场必须钉在会场房间。
+    const text = JSON.stringify(res || {});
+    expect(text.includes("天都行脚楼")).toBe(false);
+    const applied = res?.changes?.room ? (typeof res.changes.room === "function" ? res.changes.room(state.room) : res.changes.room) : state.room;
+    const after = (applied.npcs || []).find((n) => n.name === "说书人陈七");
+    expect(!after || after.innerRoom === "说书套圈坪").toBe(true);
+  });
+});

@@ -11,7 +11,7 @@ import { positionsWithFallback } from "./ocWander.js";
 import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { festivalGuestRoom } from "../festival/paomaSchedule.js";
+import { festivalGuestRoom, PAOMA_FESTIVAL_GUEST_NAMES } from "../festival/paomaSchedule.js";
 import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
@@ -127,6 +127,9 @@ export const residentNpcRule = {
         .filter(([roomName]) => roomName !== room.name)
         .flatMap(([roomName, cached]) => (cached?.npcs || [])
           .filter((npc) => RELOCATED_RESIDENTS[npc.name] !== roomName)
+          // #764 Review R1 实证：节期已过的会场副本是陈旧缓存——不挡老家重建，
+          // 否则玩家离开会场后陈七们永远回不了天都行脚楼。
+          .filter((npc) => !(roomName === "后山平台" && PAOMA_FESTIVAL_GUEST_NAMES.has(npc.name) && !festivalGuestRoom(npc.name, time)))
           .map((npc) => npc.name)),
     );
     // 常驻写了 goneFlags（被处决、囚禁等），任一 flag 已立就不再出现，旧缓存里的也清掉
@@ -168,7 +171,18 @@ export const residentNpcRule = {
           .filter((npc) => festivalGuestRoom(npc?.name, time))
           .filter(notRecruited)
           .filter((npc) => !rdvAwayNames.has(npc.name))
-          .map(toRoomNpcWithCombat)
+          // #764 Review R2 实证：在家被偷过/收过礼的人赴会不能满血出厂——
+          // 全 roomMap 找同名缓存副本当 existingNpc，差异（carriedItems 等）随行。
+          .map((poolNpc) => {
+            const cachedCopy = Object.values(roomMap || {})
+              .flatMap((cached) => cached?.npcs || [])
+              .find((npc) => npc.name === poolNpc.name);
+            return buildRoomNpcWithCombat(poolNpc, {
+              existingNpc: existingByName.get(poolNpc.name) || cachedCopy,
+              luck,
+              trade: npcTradeOf(state.npcState, poolNpc),
+            });
+          })
           .map((npc) => ({ ...npc, innerRoom: festivalGuestRoom(npc.name, time) }))
       : [];
     const activeEscortTargets = ESCORT_QUESTS

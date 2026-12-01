@@ -52,6 +52,8 @@ export const PAOMA_FESTIVAL_GUESTS = [
 ];
 
 // 此人此刻是否节期驻场在外：返回会场房间名或 null。time 缺省 null 视为不在（保守不挪人）。
+export const PAOMA_FESTIVAL_GUEST_NAMES = new Set(PAOMA_FESTIVAL_GUESTS.map((g) => g.name));
+
 export function festivalGuestRoom(npcName, time) {
   if (time == null) return null;
   const guest = PAOMA_FESTIVAL_GUESTS.find((g) => g.name === npcName);
