@@ -1,0 +1,30 @@
+// 亲密门槛纯函数叶子（无依赖）：npc/intimacy.js 与 judge 链 venueService 共用同一份，
+// 防循环依赖的下沉点——任何裁决侧模块引这里，不要复制副本。
+export const ARCHETYPE_INTIMACY = {
+  lustful: 25,       // 合欢系：见人三分熟
+  opportunist: 40,   // 狡黠：有利可图就松
+  eccentric: 45,     // 奇葩怪诞：对眼缘就行（朵朵这档）
+  gentle: 55,        // 温婉：水到渠成
+  chivalrous: 65,    // 侠义：重礼数慢热
+  proud: 75,         // 冷傲：界线最高
+  devoted: 85,       // 贞烈：近乎不可
+  none: 60,          // 无 archetype 通用人
+};
+
+// intimacyGate(npc, affection) → {unlocked, threshold, style, forbidden, reason}
+export function intimacyGate(npc = {}, affection = 0) {
+  const spec = npc.intimacy || {};
+  const archKey = ARCHETYPE_INTIMACY[npc.archetype] != null ? npc.archetype : "none";
+  const threshold = spec.threshold ?? ARCHETYPE_INTIMACY[archKey];
+  if (spec.forbidden === true) {
+    return { unlocked: false, threshold, style: spec.style || null, forbidden: true, reason: "forbidden" };
+  }
+  const unlocked = Number(affection) >= threshold;
+  return {
+    unlocked,
+    threshold,
+    style: spec.style || null,
+    forbidden: false,
+    reason: unlocked ? "unlocked" : "below_threshold",
+  };
+}

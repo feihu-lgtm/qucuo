@@ -7,33 +7,11 @@ import { effectiveMaxHp } from "../../../data/kungfu/qucuoKungfu.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
 
 
-// ── 环依赖规避（judgeTurn ← venueService 不得反连 fields/applyWrite 链）：
-// writePath 与正增量好感结算在此内联同语义实现——魅力修正、四舍五入、clamp [0,100]。
-// 与 domain/rules/state/affection.js systemAffectionDelta 的正增量路径逐行对齐，改动须同步。
-function writePathLocal(node, [key, ...rest], value) {
-  const child = rest.length ? writePathLocal(node?.[key], rest, value) : value;
-  if (!Array.isArray(node)) return { ...(node && typeof node === "object" ? node : {}), [key]: child };
-  const copy = node.slice();
-  copy[key] = child;
-  return copy;
-}
-function affectionDeltaLocal(tree, npc, baseDelta, { charm = 5 } = {}) {
-  let delta = baseDelta;
-  if (delta > 0) delta *= 1 + (Math.max(0, Math.min(10, charm)) - 5) * 0.06;
-  delta = Math.round(delta);
-  const before = tree?.角色?.[npc]?.好感度;
-  const base = typeof before === "number" ? before : 0;
-  if (delta > 0) delta = Math.min(delta, 100 - base);
-  if (delta <= 0) return { delta: Math.max(0, delta), before: base, tree };
-  return { delta, before: base, tree: writePathLocal(tree, ["角色", npc, "好感度"], base + delta) };
-}
-// intimacyGate 同语义内联（forbidden 硬锁 + threshold 门槛），避免 npc/intimacy.js 链回环。
-function intimacyGateLocal(npc = {}, affection = 0) {
-  const spec = npc.intimacy || {};
-  if (spec.forbidden === true) return { unlocked: false, forbidden: true, threshold: spec.threshold ?? 0 };
-  const threshold = spec.threshold ?? 0;
-  return { unlocked: Number(affection) >= threshold, forbidden: false, threshold };
-}
+// ── 纯函数一律引叶子共用（writePath/系统好感账/亲密门槛），不复制副本：
+// 叶子无依赖故 judgeTurn ← venueService 链不回环（Review 修：副本即平行实现，违禁）。
+import { writePath } from "../../state/writePath.js";
+import { systemAffectionDelta } from "../../state/affection.js";
+import { intimacyGate } from "../../npc/intimacyGateLeaf.js";
 
 const COPY = (() => {
   const raw = loadCopy("venueService.txt");
@@ -130,7 +108,7 @@ function presentNpcNames(state) {
   return new Set((state?.room?.npcs || []).map((n) => n?.name).filter(Boolean));
 }
 
-const dayOf = (time) => Math.floor((time || 0) / 100);
+const dayOf = (time) => Math.floor((time || 0) / 24); // 游戏一天 24 时（与 npc/rules、goldenEgg 同口径）
 
 // 价格：花池 huachi_vip 8 折；浣花舫双修 huanhua_vip_patron 20 两；未过线半价另算
 export function venueServicePrice(state, key, { gateUnlocked = true } = {}) {
@@ -178,7 +156,7 @@ export function handleVenueService(state, key, opts = {}) {
     const profile = opts.companionProfile;
     if (!companionName || !profile) return fail("no_companion");
     const favor = state?.varTree?.角色?.[companionName]?.好感度 ?? 0;
-    const gate = intimacyGateLocal(profile, typeof favor === "number" ? favor : 0);
+    const gate = intimacyGate(profile, typeof favor === "number" ? favor : 0);
     if (gate.forbidden) return fail("forbidden");
     gateUnlocked = !!gate.unlocked;
   }
@@ -212,14 +190,14 @@ export function handleVenueService(state, key, opts = {}) {
   const favorRows = [];
   if (def.dual) {
     const base = gateUnlocked ? def.favorBase : def.lockedFavorBase;
-    const r = affectionDeltaLocal(varTree, companionName, base, { charm: state.char?.special?.["魅力"] ?? 5 });
+    const r = systemAffectionDelta(varTree, companionName, base, { charm: state.char?.special?.["魅力"] ?? 5 });
     varTree = r.tree;
     favorReceipts.push({ npc: companionName, delta: r.delta });
   }
   for (const f of def.favors || []) {
     const target = f.npcs.find((n) => present.has(n));
     if (!target) continue;
-    const r = affectionDeltaLocal(varTree, target, f.base, { charm: state.char?.special?.["魅力"] ?? 5 });
+    const r = systemAffectionDelta(varTree, target, f.base, { charm: state.char?.special?.["魅力"] ?? 5 });
     varTree = r.tree;
     favorReceipts.push({ npc: target, delta: r.delta });
     if (r.delta > 0) favorRows.push({ t: "affection", text: `  ✦ ${target}对你的好感 +${r.delta}` });

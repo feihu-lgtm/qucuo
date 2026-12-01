@@ -64,3 +64,67 @@ describe("③ narrateBeat 结构保证：AI 失败/空正文/闸不过零扣零�
     expect(applied[0].changes.char.money).toBe(265);
   });
 });
+import { venueActWithDropGuard } from "./useBuildingHandlers.js";
+import { gameStore, initGameStore } from "../../store/gameStore.js";
+
+describe("③ 面板 act 换房/切档守卫：飞行期间走人或读档 → drop 零扣钱", () => {
+  const roomState = (name) => ({
+    room: { name, desc: "", exits: [], npcs: [] }, char: { money: 300 }, inv: [], flags: [], time: 500, varTree: {},
+  });
+  it("act 飞行期间换房 → {drop:true}（narrateBeat 整条丢弃零落账）", async () => {
+    initGameStore(roomState("天都镇"));
+    const act = async () => {
+      gameStore.setState(roomState("锦官城")); // 叙事飞行中玩家走人
+      return { ok: true, narrated: true };
+    };
+    const r = await venueActWithDropGuard(act, "prompt", "huachi_bath");
+    expect(r.drop).toBe(true);
+  });
+  it("房间未变 → 原样透传 act 结果", async () => {
+    initGameStore(roomState("天都镇"));
+    const act = async () => ({ ok: true, narrated: true });
+    const r = await venueActWithDropGuard(act, "prompt", "huachi_bath");
+    expect(r.ok).toBe(true);
+    expect(r.drop).toBeUndefined();
+  });
+  it("drop 结果进 narrateBeat → 零 apply 零 failText（丢弃不是失败）", async () => {
+    const applied = [];
+    const logs = [];
+    await narrateBeat({
+      addLog: (l) => logs.push(...l),
+      adjudicate: () => settleBrothelService(stateIn("bath_tiandu_huachi", [lamu]), "huachi_bath"),
+      narrate: async () => ({ drop: true }),
+      failText: "  天机暂阻", notYetText: "  办不成",
+      apply: (r) => applied.push(r),
+    });
+    expect(applied).toHaveLength(0);
+    expect(logs).toHaveLength(0); // 丢弃静默——不写进新场景
+  });
+});
+
+describe("④ act(settle) 通道：失败/空正文零落账的结构证明", () => {
+  it("act 返回 ok:false → narrateBeat 零 apply（钱是 feature 账，不过手 act）", async () => {
+    const applied = [];
+    const st = stateIn("bath_tiandu_huachi", [lamu]);
+    await narrateBeat({
+      addLog: () => {},
+      adjudicate: () => settleBrothelService(st, "huachi_bath"),
+      narrate: async () => ({ ok: false, narrated: false }), // act 失败回执形状
+      failText: "  天机暂阻", notYetText: "  办不成",
+      apply: (r) => applied.push(r),
+    });
+    expect(applied).toHaveLength(0); // 钱/属性/好感/时辰全在 changes 里——不 apply 即全不变
+  });
+  it("act 返回 narrated:false（空正文）→ 同样零 apply", async () => {
+    const applied = [];
+    const st = stateIn("bath_tiandu_huachi", [lamu]);
+    await narrateBeat({
+      addLog: () => {},
+      adjudicate: () => settleBrothelService(st, "huachi_bath"),
+      narrate: async () => ({ ok: true, narrated: false }),
+      failText: "  天机暂阻", notYetText: "  办不成",
+      apply: (r) => applied.push(r),
+    });
+    expect(applied).toHaveLength(0);
+  });
+});

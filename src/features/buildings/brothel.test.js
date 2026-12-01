@@ -181,11 +181,18 @@ describe("④ 双修资格：canInviteToDual 双通道一致，forbidden 硬锁"
     const profile = { intimacy: { threshold: 30 } };
     const st = stateIn("bath_tiandu_huachi", [lamu], {
       varTree: { 角色: { 测试伴: { 好感度: 50 } } },
-      spread: { world: { lastHuachiDualDay: Math.floor(500 / 100) } },
+      spread: { world: { lastHuachiDualDay: Math.floor(500 / 24) } },
     });
     const res = handleVenueService(st, "huachi_companion_dual", { companionName: "测试伴", companionProfile: profile });
     expect(res.ok).toBe(false);
     expect(res.reason).toBe("daily_cooldown");
+    // 次日（+24 时）放行——日口径按 24 时一天，非 /100
+    const st2 = stateIn("bath_tiandu_huachi", [lamu], {
+      varTree: { 角色: { 测试伴: { 好感度: 50 } } },
+      spread: { world: { lastHuachiDualDay: Math.floor(500 / 24) }, time: 500 + 24 },
+    });
+    st2.time = 500 + 24;
+    expect(handleVenueService(st2, "huachi_companion_dual", { companionName: "测试伴", companionProfile: profile }).ok).toBe(true);
   });
 });
 

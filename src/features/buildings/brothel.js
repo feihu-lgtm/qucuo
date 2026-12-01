@@ -56,6 +56,6 @@ export function pickHuanhuaIntelRumor(state) {
     if (unread) return typeof unread === "string" ? unread : unread.text;
   }
   // 静态池按日 seed 轮换，同一日再来听到的闲话一致
-  const day = Math.floor((state?.time || 0) / 100);
+  const day = Math.floor((state?.time || 0) / 24); // 一天 24 时
   return HUANHUA_RUMOR_FALLBACK[day % HUANHUA_RUMOR_FALLBACK.length];
 }

@@ -51,6 +51,20 @@ import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/com
 import { narrateFestivalBeat } from "./festivalBeat.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
+// 风月面板 act 的换房/切档守卫（模块级可直测，与 dungeonBeat 同律）：
+// act 飞行期间玩家走人或读档——返回 {drop:true} 整条丢弃，零扣钱零发奖不写提示。
+export async function venueActWithDropGuard(act, prompt, key) {
+  const before = gameStore.getState();
+  const epoch = getGameEpoch();
+  const roomKey = `${before.room?.name || ""}|${before.innerRoomName ?? ""}`;
+  const r = await act(prompt, [], { settle: true, keepUndo: true, venueService: key });
+  const after = gameStore.getState();
+  if (isGameEpochStale(epoch)) return { drop: true };
+  if (`${after.room?.name || ""}|${after.innerRoomName ?? ""}` !== roomKey) return { drop: true };
+  return r;
+}
+
+
 export function useBuildingHandlers({ activeBuilding, setActiveBuilding, captureUndo, setPendingQuestBranch, setDuelingNpc, maybePrep }) {
   const handleBuyTangmenItem = useCallback((name, shopKey = "唐门暗器") => applyResult(featureCtx(), () => {
     const result = buyFactionShopItem(gameStore.getState(), shopKey, name);
@@ -170,7 +184,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
         if (def.intel) { o.rumorText = pickHuanhuaIntelRumor(st); }
         return settleBrothelService(st, key, o);
       },
-      narrate: (pre) => {
+      narrate: async (pre) => {
         // 双修档提示词走通用拼装器（真实 receipt 硬账头，绝不虚报）
         let prompt;
         if (def.dual) {
@@ -179,9 +193,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
         } else {
           prompt = (nsfwOn && pre.innerSettle) ? pre.innerSettle : pre.settle;
         }
-        return act(prompt || `在${def.label}消费${pre.price}两`, [], {
-          settle: true, keepUndo: true, venueService: key,
-        });
+        return venueActWithDropGuard(act, prompt || `在${def.label}消费${pre.price}两`, key);
       },
       failText: "  天机暂阻——这一档没办成，银两还在身上，等天时好转再试。",
       notYetText: "  这会子还办不成这一档。",
