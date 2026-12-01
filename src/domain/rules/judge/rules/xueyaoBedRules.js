@@ -1,0 +1,182 @@
+// 雪瑶寒榻裁决（WO-27C）：独卧伐髓/寒榻同契/温髓炼药——面板与打字同一道闸。
+// 纯函数：预裁与叙事成功后重裁共用同一入口；闸不过 changes 为空对象零落账。
+// 无银两账（寒榻非买卖）——只有日冷却/门槛/反噬/终生限次。日口径 24 时一天。
+import { makeBuffFlag } from "../../../../utils/buffSystem.js";
+import { loadCopy } from "../../../../copy/loadCopy.js";
+import { writePath } from "../../state/writePath.js";
+import { systemAffectionDelta } from "../../state/affection.js";
+import { intimacyGate } from "../../npc/intimacyGateLeaf.js";
+
+const COPY = (() => {
+  const raw = loadCopy("xueyaoBed.txt");
+  const out = {};
+  for (const part of raw.split(/^@@/m)) {
+    const line = part.trim();
+    if (!line) continue;
+    const nl = line.indexOf("\n");
+    if (nl > 0) out[line.slice(0, nl).trim()] = line.slice(nl + 1).trim();
+  }
+  return out;
+})();
+
+const fill = (tpl, slots) => String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => (slots[k] != null ? String(slots[k]) : m));
+const dayOf = (time) => Math.floor((time || 0) / 24);
+const XUEYAO_BUILDING = "xueyao_bed_xueshan";
+
+const fail = (reason, extra = {}) => ({ ok: false, reason, changes: {}, ...extra });
+
+function inXueyao(state) {
+  return state?.room?.buildingId === XUEYAO_BUILDING;
+}
+
+// 暖身凭据：背包有雪域红景天拙火散，或身挂花池药浴类根骨 buff（活的）
+export function hasWarmingProtection(state) {
+  const inv = state?.inv || [];
+  if (inv.some((i) => (typeof i === "string" ? i : i?.name) === "雪域红景天拙火散")) return true;
+  const flags = state?.flags || [];
+  const now = state?.time ?? 0;
+  return flags.some((f) => {
+    const m = typeof f === "string" && f.match(/^buff_根骨\+\d+_untilturn_(\d+)$/);
+    return m && Number(m[1]) >= now;
+  });
+}
+
+// ── 独卧寒玉·凝神伐髓：日限 1 次、time+4；门槛不足寒毒反噬（不扣日次数） ──
+export function soloMeditateOnXueyao(state) {
+  if (!inXueyao(state)) return fail("wrong_building");
+  const soloDayFlag = `xueyao_solo_day${dayOf(state.time)}`;
+  if ((state.flags || []).includes(soloDayFlag)) return fail("daily_cooldown");
+
+  const neigong = state.char?.neigong ?? 0;
+  const tibu = state.char?.special?.["体魄"] ?? 0;
+  const weak = neigong < 4 && tibu < 4 && !hasWarmingProtection(state);
+  const time = (state.time ?? 0) + 4;
+  const hp = Array.isArray(state.char?.hp) ? [...state.char.hp] : [100, 100];
+
+  if (weak) {
+    // 反噬分支：扣血不致死、挂寒噤 12 回合，不置日冷却（可备足再来）
+    const hpLoss = Math.min(15, Math.max(0, hp[0] - 1));
+    hp[0] = Math.max(1, hp[0] - hpLoss);
+    const conditions = [...(state.char?.conditions || [])].filter((c) => (c?.name || c) !== "寒噤");
+    conditions.push({ name: "寒噤", untilTurn: time + 12, negative: true });
+    return {
+      ok: true, backlash: true, price: 0, timeCost: 4,
+      changes: { char: { ...state.char, hp, conditions }, time },
+      receipt: { backlash: true, hpLoss, potDelta: 0 },
+      settle: fill(COPY.xueyao_solo_backlash_surface, { hpLoss }),
+      innerSettle: fill(COPY.xueyao_solo_backlash_inner, { hpLoss }),
+      logs: [{ t: "stat", text: `  寒毒反噬 · 气血 -${hpLoss}，寒噤缠身` }],
+    };
+  }
+
+  // 成功分支：pot+25（雪山派弟子+35），清心魔/燥火，挂雪瑶清心（根骨+2悟性+2，72）
+  const isDisciple = (state.flags || []).includes("雪山派弟子");
+  const potDelta = isDisciple ? 35 : 25;
+  const flags = [...(state.flags || [])];
+  for (const [attr, val] of [["根骨", 2], ["悟性", 2]]) {
+    const flag = makeBuffFlag(attr, val, time, 72);
+    if (!flags.includes(flag)) flags.push(flag);
+  }
+  const conditions = (state.char?.conditions || []).filter((c) => !["心魔", "燥火"].includes(c?.name || c));
+  return {
+    ok: true, backlash: false, price: 0, timeCost: 4,
+    changes: {
+      char: { ...state.char, conditions }, time, flags: [...flags, soloDayFlag],
+    },
+    pot: (state.pot ?? 0) + potDelta,
+    dayFlag: soloDayFlag,
+    receipt: { backlash: false, potDelta, appliedBuffName: "雪瑶清心" },
+    settle: fill(COPY.xueyao_solo_surface, { pot: potDelta }),
+    innerSettle: fill(COPY.xueyao_solo_inner, { pot: potDelta }),
+    logs: [{ t: "stat", text: `  独卧寒玉 · 潜能 +${potDelta}，雪瑶清心` }],
+  };
+}
+
+// ── 寒榻同契：日限 1 次、time+6；过线同契/未过线正坐护法，两态都可点 ──
+export function dualCultivateOnXueyao(state, { companionName, companionProfile } = {}) {
+  if (!inXueyao(state)) return fail("wrong_building");
+  if (!companionName) return fail("no_companion");
+  const dualDayFlag = `xueyao_dual_day${dayOf(state.time)}`;
+  if ((state.flags || []).includes(dualDayFlag)) return fail("daily_cooldown");
+
+  const favor = state.varTree?.角色?.[companionName]?.好感度;
+  const profile = companionProfile || {};
+  const gate = intimacyGate(profile, typeof favor === "number" ? favor : 0);
+  if (gate.forbidden) return fail("forbidden");
+
+  const time = (state.time ?? 0) + 6;
+  const hp = Array.isArray(state.char?.hp) ? [...state.char.hp] : [100, 100];
+  hp[0] = hp[1]; // 双方回满（receipt 记 hpRestored；同伴血气由叙事呈现不入账）
+  const gateUnlocked = gate.unlocked;
+  const potDelta = gateUnlocked ? 45 : 20;
+  const favorBase = gateUnlocked ? 5 : 3;
+
+  let varTree = state.varTree || {};
+  const favorReceipts = [];
+  const aff = systemAffectionDelta(varTree, companionName, favorBase, { charm: state.char?.special?.["魅力"] ?? 5 });
+  varTree = aff.tree;
+  favorReceipts.push({ npc: companionName, base: favorBase, delta: aff.delta });
+  if (gateUnlocked) varTree = writePath(varTree, ["角色", companionName, "已亲密"], true);
+
+  const flags = [...(state.flags || [])];
+  if (gateUnlocked) {
+    for (const [attr, val] of [["根骨", 2], ["身法", 2], ["魅力", 1]]) {
+      const flag = makeBuffFlag(attr, val, time, 96);
+      if (!flags.includes(flag)) flags.push(flag);
+    }
+  }
+  return {
+    ok: true, price: 0, timeCost: 6,
+    changes: {
+      char: { ...state.char, hp }, time, flags: [...flags, dualDayFlag], varTree,
+    },
+    pot: (state.pot ?? 0) + potDelta,
+    dayFlag: dualDayFlag,
+    receipt: {
+      gateUnlocked, hpRestored: true, potDelta,
+      actualFavorDelta: favorReceipts.reduce((a, f) => a + Math.max(0, f.delta), 0),
+      appliedBuffName: gateUnlocked ? "瑶台同契" : null,
+      favorReceipts,
+    },
+    logs: [{ t: "stat", text: `  ${gateUnlocked ? "寒榻同契" : "寒榻护法"} · ${companionName} 潜能 +${potDelta}` }],
+  };
+}
+
+// ── 温髓炼药：三味奇物各终生限 1 次、time+2；宝鉴催化不消耗，其余耗 1 份 ──
+export const XUEYAO_REFINE_ITEMS = ["雪域红景天拙火散", "千年冰魄莲", "阴阳龙凤交泰宝鉴"];
+export function refineMedicineOnXueyao(state, itemName) {
+  if (!inXueyao(state)) return fail("wrong_building");
+  if (!XUEYAO_REFINE_ITEMS.includes(itemName)) return fail("unknown_item");
+  const inv = state.inv || [];
+  const has = inv.some((i) => (typeof i === "string" ? i : i?.name) === itemName);
+  if (!has) return fail("item_missing");
+  const flagKey = `xueyao_refined_${itemName}`;
+  if ((state.flags || []).includes(flagKey)) return fail("lifetime_used");
+
+  const time = (state.time ?? 0) + 2;
+  const hp = Array.isArray(state.char?.hp) ? [...state.char.hp] : [100, 100];
+  hp[1] += 5;
+  hp[0] = hp[1]; // 回满
+  const flags = [...(state.flags || []), flagKey];
+  // 宝鉴为催化至宝不消耗；其余两味耗 1 份
+  const nextInv = itemName === "阴阳龙凤交泰宝鉴"
+    ? [...inv]
+    : inv.filter((i, idx) => idx !== inv.findIndex((x) => (typeof x === "string" ? x : x?.name) === itemName));
+  return {
+    ok: true, price: 0, timeCost: 2,
+    changes: { char: { ...state.char, hp }, time, flags, inv: nextInv },
+    receipt: { itemName, hpMaxDelta: 5, consumed: itemName !== "阴阳龙凤交泰宝鉴" },
+    settle: fill(COPY.xueyao_refine_surface, { itemName }),
+    innerSettle: fill(COPY.xueyao_refine_inner, { itemName }),
+    logs: [{ t: "stat", text: `  温髓炼药 · 「${itemName}」气血上限永久 +5` }],
+  };
+}
+
+// 雪山本门四女专属锚点（copy 只作提示词）
+export function xueyaoAnchorFor(npcName, nsfwOn) {
+  const key = {
+    呼延雪: "huyanxue", 何雨谢: "heyuxie", 玄女: "xuannv", 关晚棠: "guanwantang",
+  }[npcName];
+  if (!key) return "";
+  return COPY[`xueyao_anchor_${key}_${nsfwOn ? "inner" : "surface"}`] || "";
+}
