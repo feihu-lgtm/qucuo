@@ -134,6 +134,15 @@ describe("同游/夜话叙事先行", () => {
     await p1;
     expect(gameStore.getState().varTree.角色.梅朵.好感度).toBe(75); // 只加了一次 +5
   });
+  it("留守外地的珍珠邀不动（stationed 非空即拒）", async () => {
+    const { probeInviteCompanion } = await import("../../features/festival/logic.js");
+    prep({
+      flags: ["pearl_humanized"],
+      varTree: { 角色: { 珍珠: { 好感度: 80 } } },
+      companionState: { pearl: { unlocked: true, active: false, stationed: { district: "鱼定村", roomName: "村口" } } },
+    });
+    expect(probeInviteCompanion(gameStore.getState(), "珍珠").pass).toBe(false);
+  });
 });
 
 describe("裁决不重摇（Review 复验）", () => {

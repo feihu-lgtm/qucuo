@@ -227,7 +227,9 @@ export function probeInviteCompanion(state, name, dayIdx) {
   if (hit?.npc && intimacyGate(hit.npc, favor).forbidden) return { pass: false, refuse: `${name}避男女之嫌，不肯同游。` };
   // 珍珠化形后还须是玩家在队伙伴才邀得动。
   if (companion.npcId === "resident_pearl") {
-    const recruited = state.companionState?.pearl?.unlocked;
+    // 留守外地的珍珠邀不动：unlocked 但 stationed 非空=人在别处（Review 实证）。
+    const pearlState = state.companionState?.pearl;
+    const recruited = pearlState?.unlocked && !pearlState?.stationed;
     const partyNames = (state.party || state.companions || []).map((c) => c?.name || c);
     if (!recruited && !partyNames.some((n) => ["珍珠", "夏明珠", "哈瓦夏日"].includes(n))) {
       return { pass: false, refuse: "珍珠不在身边，邀不到她。" };
