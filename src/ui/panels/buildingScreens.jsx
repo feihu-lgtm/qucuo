@@ -25,7 +25,10 @@ import WuguanScreen from "../screens/buildings/WuguanScreen.jsx";
 import GamblingScreen from "../screens/buildings/GamblingScreen.jsx";
 import PigeonCoopScreen from "../screens/buildings/PigeonCoopScreen.jsx";
 import TransportScreen from "../screens/buildings/TransportScreen.jsx";
-import ServiceScreen from "../screens/buildings/ServiceScreen.jsx";
+import ServiceScreen, { venueTiersFor } from "../screens/buildings/ServiceScreen.jsx";
+import { listEligibleDualCompanions, canInviteToDual } from "../../domain/rules/prompt/companionDualPrompt.js";
+import { intimacyGate } from "../../domain/rules/npc/intimacy.js";
+import { gameStore } from "../../store/gameStore.js";
 import TempleScreen from "../screens/buildings/TempleScreen.jsx";
 import LibraryScreen from "../screens/buildings/LibraryScreen.jsx";
 import BankScreen from "../screens/buildings/BankScreen.jsx";
@@ -117,6 +120,16 @@ function escortScreen(c) {
   ) : null;
 }
 
+function venueServiceScreen(c) {
+  return (
+    <ServiceScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onOrder={c.handleServiceOrder}
+      onEnterBasement={c.openBasement} onVenueService={c.handleVenueService} dualCompanions={dualChipsOf(c)}
+      varTree={c.varTree} presentNpcNames={(c.room?.npcs || []).map((n) => n?.name).filter(Boolean)} />
+  );
+}
+// 风月楼所在房型（客栈/医院/茶坊）若有可售风月档位，整屏走 ServiceScreen——
+// 原类型屏没有购买入口（Review 实证：花池药汤与两档留宿在面板里根本点不到）。
+const venueOr = (fallback) => (c) => (venueTiersFor(c.building).length ? venueServiceScreen(c) : fallback(c));
 function innScreen(c) {
   return (
     <InnScreen building={c.building} char={c.char} skills={c.skills} time={c.time} varTree={c.varTree} flags={c.flags} inline
@@ -138,6 +151,20 @@ function paomaAware(base) {
   return (c) => (PAOMA_SERVICE_IDS.has(c.building?.id) ? paomaServiceScreen(c) : base(c));
 }
 
+
+// WO-27B 双态邀伴芯片：候选池走 listEligibleDualCompanions（随行+化形+亲密配置三重过滤），
+// 面板与打字同源；forbidden 在候选池已被 canInviteToDual 剔除，unlocked 决定全价/半价档。
+function dualChipsOf(c) {
+  const state = {
+    companionState: c.companionState || gameStore.getState().companionState, room: c.room, innerRoomName: c.innerRoomName,
+    varTree: c.varTree, char: c.char, flags: c.flags, inv: c.inv,
+  };
+  return listEligibleDualCompanions(state).map((entry) => {
+    const gate = intimacyGate(entry.profile, entry.favor);
+    return { key: entry.key, name: entry.name, profile: entry.profile, favor: entry.favor, unlocked: !!gate.unlocked };
+  });
+}
+
 export const BUILDING_SCREENS = {
   [BUILDING_TYPE.FESTIVAL]: (c) => (
     <FestivalScreen building={c.building} char={c.char} flags={c.flags} time={c.time} varTree={c.varTree} questProgress={c.questProgress} inline onClose={c.closeBuilding}
@@ -146,6 +173,11 @@ export const BUILDING_SCREENS = {
   ),
   [BUILDING_TYPE.INN]: paomaAware(innScreen),
   [BUILDING_TYPE.HOSPITAL]: innScreen,
+  [BUILDING_TYPE.INN]: innScreen,
+  [BUILDING_TYPE.HOSPITAL]: innScreen,
+
+[BUILDING_TYPE.INN]: venueOr(innScreen),
+  [BUILDING_TYPE.HOSPITAL]: venueOr(innScreen),
   [BUILDING_TYPE.WUGUAN]: (c) => (
     <WuguanScreen building={c.building} char={c.char} skills={c.skills} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline
       onClose={c.closeBuilding} onBuySkill={c.handleBuySkill} />
@@ -163,11 +195,13 @@ export const BUILDING_SCREENS = {
   ),
   [BUILDING_TYPE.RESTAURANT]: (c) => (
     <ServiceScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onOrder={c.handleServiceOrder}
-      onEnterBasement={c.openBasement} />
+      onEnterBasement={c.openBasement} onVenueService={c.handleVenueService} dualCompanions={dualChipsOf(c)}
+      varTree={c.varTree} presentNpcNames={(c.room?.npcs || []).map((n) => n?.name).filter(Boolean)} />
   ),
   [BUILDING_TYPE.THEATER]: (c) => (
     <ServiceScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onOrder={c.handleServiceOrder}
-      onEnterBasement={c.openBasement} />
+      onEnterBasement={c.openBasement} onVenueService={c.handleVenueService} dualCompanions={dualChipsOf(c)}
+      varTree={c.varTree} presentNpcNames={(c.room?.npcs || []).map((n) => n?.name).filter(Boolean)} />
   ),
   [BUILDING_TYPE.TEMPLE]: (c) => (
     <TempleScreen building={c.building} char={c.char} dao={c.dao} varTree={c.varTree} flags={c.flags} time={c.time} inline onClose={c.closeBuilding} onPray={c.handlePray} onClinic={c.handleClinicService} />
@@ -198,9 +232,9 @@ export const BUILDING_SCREENS = {
       negotiation={c.gambleNegotiation}
       onTalk={c.handleGambleTalk} onSettle={c.handleGambleSettle} onInspect={c.handleGambleInspect} />
   ),
-  [BUILDING_TYPE.TEAHOUSE]: (c) => (
+  [BUILDING_TYPE.TEAHOUSE]: venueOr((c) => (
     <TeahouseScreen building={c.building} char={c.char} flags={c.flags} time={c.time} inline onClose={c.closeBuilding} onListenRumor={c.handleListenRumor} />
-  ),
+  )),
   [BUILDING_TYPE.SECT_ENTRY]: (c) => (
     <SectEntryScreen building={c.building} char={c.char} flags={c.flags} varTree={c.varTree} inline
       narratorAffection={c.sectMasterAffection} questProgress={c.questProgress} onClose={c.closeBuilding} onJoinSect={c.handleJoinSect} onLeaveSect={c.handleLeaveSect} />

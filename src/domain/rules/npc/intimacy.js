@@ -2,18 +2,10 @@
 // 系统裁决过没过线，AI 只写场景：每个有名有姓的角色按 archetype 有默认线，
 // 数据层可用 intimacy{threshold,style,forbidden} 逐条覆盖。
 
-export const ARCHETYPE_INTIMACY = {
-  lustful: 25,       // 合欢系：见人三分熟
-  opportunist: 40,   // 狡黠：有利可图就松
-  eccentric: 45,     // 奇葩怪诞：对眼缘就行（朵朵这档）
-  gentle: 55,        // 温婉：水到渠成
-  chivalrous: 65,    // 侠义：重礼数慢热
-  proud: 75,         // 冷傲：界线最高
-  devoted: 85,       // 贞烈：近乎不可
-  none: 60,          // 无 archetype 通用人
-};
 
 // 拒词腔调与好感扣分按 archetype（§2）：侠义扣最狠，合欢系几乎不恼。
+export { ARCHETYPE_INTIMACY, intimacyGate } from "./intimacyGateLeaf.js";
+import { intimacyGate } from "./intimacyGateLeaf.js";
 const REFUSAL = {
   lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开："急什么，火候还没到呢。"` },
   opportunist:{ loss: [2, 4], line: (n) => `${n}眼珠一转笑着拍开你的手："想白占便宜？先拿出点诚意来。"` },
@@ -25,23 +17,6 @@ const REFUSAL = {
   none:       { loss: [2, 5], line: (n) => `${n}不悦地退开半步，眉头微蹙："你逾矩了。"` },
 };
 
-// intimacyGate(npc, affection) → {unlocked, threshold, style, forbidden, reason}
-export function intimacyGate(npc = {}, affection = 0) {
-  const spec = npc.intimacy || {};
-  const archKey = ARCHETYPE_INTIMACY[npc.archetype] != null ? npc.archetype : "none";
-  const threshold = spec.threshold ?? ARCHETYPE_INTIMACY[archKey];
-  if (spec.forbidden === true) {
-    return { unlocked: false, threshold, style: spec.style || null, forbidden: true, reason: "forbidden" };
-  }
-  const unlocked = Number(affection) >= threshold;
-  return {
-    unlocked,
-    threshold,
-    style: spec.style || null,
-    forbidden: false,
-    reason: unlocked ? "unlocked" : "below_threshold",
-  };
-}
 
 // V5（10.4-1）代词回落纯函数：targetName 空且 cmd 无显式人名时——可见非随行 NPC
 // 仅 1 人回落唯一在场者；多人且含代词回落 convo 里最后一个仍在场的说话者。

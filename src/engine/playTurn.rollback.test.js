@@ -111,3 +111,31 @@ describe("Issue #3：AI 回合失败回滚到回合开始快照", () => {
     expect(commitRound).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("WO-27B 风月服务空正文保护", () => {
+  it("判官签了 venueService 账但模型原文为空（modelProseEmpty）→ 整回合回滚零落账", async () => {
+    initGameStore(BASE);
+    const before = gameStore.getState();
+    // 尾章补锚会把 narrativeText 补成非空系统短句——保护必须以 modelProseEmpty 为准
+    runTurn.mockResolvedValue({
+      text: "成了", changes: { money: -35 },
+      venueServiceSettle: { key: "huachi_bath" }, narrativeText: "系统补锚短句", modelProseEmpty: true,
+    });
+    const result = await playTurn(makeContext(), "沐浴更衣");
+    expect(result.ok).toBe(false);
+    expect(String(result.error?.message || "")).toContain("分文未动");
+    expect(commitRound).not.toHaveBeenCalled();
+    expect(gameStore.getState().char.money).toBe(before.char.money);
+  });
+
+  it("模型正文落地（modelProseEmpty=false）→ 正常过账", async () => {
+    initGameStore(BASE);
+    runTurn.mockResolvedValue({
+      text: "成了", changes: {},
+      venueServiceSettle: { key: "huachi_bath" }, narrativeText: "汤池水汽氤氲", modelProseEmpty: false,
+    });
+    const result = await playTurn(makeContext(), "沐浴更衣");
+    expect(result.ok).not.toBe(false);
+    expect(commitRound).toHaveBeenCalledTimes(1);
+  });
+});

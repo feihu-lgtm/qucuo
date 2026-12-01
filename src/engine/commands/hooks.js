@@ -15,7 +15,7 @@ export const HOOK_ENTRIES = [
   { id: "menuEquip", hooks: { useScreenHandlers: ["handleToggleEquip"] } },
   { id: "milestoneClaim", hooks: { useScreenHandlers: ["claimMilestone"] } },
   { id: "inn", hooks: { useBuildingHandlers: ["handleBuildingInn", "handleBuildingHeal", "handleClinicService"] } },
-  { id: "generalShop", hooks: { useBuildingHandlers: ["handleGamble", "handleServiceOrder", "handleForgeCommission", "handleJadeCraft", "handleAuctionWin"] } },
+  { id: "generalShop", hooks: { useBuildingHandlers: ["handleGamble", "handleServiceOrder", "handleVenueService", "handleForgeCommission", "handleJadeCraft", "handleAuctionWin"] } },
   { id: "shopBuy", hooks: { useBuildingHandlers: ["handleBuyTangmenItem"] } },
   { id: "shopSell", hooks: { useBuildingHandlers: ["handleSellFactionItem"] } },
   { id: "carriage", hooks: { useBuildingHandlers: ["handleTravel"] } },

@@ -12,6 +12,7 @@
 import { computeCausalBudget } from "./causalBudget.js";
 import { knowsEntry, findNpc, affectionOf, personaMod, affectionMod } from "./rules/shared.js";
 import { handleFreeAct } from "./rules/freeAct.js";
+import { handleVenueServiceTyping } from "./rules/venueService.js";
 import { handleSteal } from "./rules/steal.js";
 import { handleTalk } from "./rules/talk.js";
 import { handleIntimate } from "./rules/intimate.js";
@@ -155,6 +156,9 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
     // nsfw 关门禁不跑，intake 标的 intimate  flirt 动作必须落回 talk/free_act 正路，
     // 否则调情搭话好感两头落空。
     if (action.intimate === true && J.envelope?.intimateCtx?.npc) continue;
+    // WO-27B 风月服务：intake 标了 venueServiceKey 的动作整段走统一服务闸——
+    // 无论 kind 标成什么都接管（银两不足直接拒决，绝不回退 free_act 查价链）。
+    if (action.venueServiceKey && String(action.venueServiceKey).trim()) { handleVenueServiceTyping(J, action); continue; }
     if (action.kind === "free_act") { handleFreeAct(J, action); continue; }
     if (action.kind === "steal") { handleSteal(J, action); continue; }
 
@@ -272,6 +276,7 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
   // ── 第四步：签发 JudgeVerdict（契约 C） ──
   return {
     intimateCtxExecuted,
+    venueServiceSettle: envelope.venueServiceSettle || null,
     causalTier: budget.tier,
     pacingWords: Number.isInteger(envelope.pacingWords) ? envelope.pacingWords : 320,
     facts,
@@ -308,6 +313,14 @@ export function renderJudgeVerdict(verdict) {
     } else {
       lines.push(`⟦${warrant.warrantId}⟧空白天机券 ${warrant.op}（${warrant.pointBudget} 点，待尾章填名）`);
     }
+  }
+  // WO-27B 风月服务定案：表/里预制提示词随定案单注入——里世界段仅里世界规则激活时用，
+  // 正文必须 AI 现写，严禁照抄提示词原文。
+  const vs = verdict.venueServiceSettle;
+  if (vs && (vs.settle || vs.innerSettle)) {
+    if (vs.settle) lines.push(`风月服务定案·表世界提示词：${vs.settle}`);
+    if (vs.innerSettle) lines.push(`风月服务定案·里世界提示词（仅里世界规则激活时照此意境写，否则忽略）：${vs.innerSettle}`);
+    lines.push("以上提示词是意象约束不是正文——正文必须现写，一字不得照抄。");
   }
   for (const note of verdict.notes || []) lines.push(`注：${note}`);
   return lines.join("\n");

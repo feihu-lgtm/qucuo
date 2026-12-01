@@ -1,8 +1,7 @@
 // 系统好感账本：settle 社交（送礼/求教/邀同行）的确定性好感写入。
 // 与 mvu 限幅同源的系统语义——魅力修正、0-100 clamp、每日 +12 日涨上限、
 // 无好感轨道跳过——但不含 AI 单回合 ±perTurn 限幅：系统结算是终裁，不是 AI 提案。
-import { AFFECTION_RULES } from "./fields.js";
-import { writePath } from "./applyWrite.js";
+import { writePath } from "./writePath.js";
 
 const clamp = (value, min = -Infinity, max = Infinity) => Math.max(min, Math.min(max, value));
 

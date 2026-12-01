@@ -3045,3 +3045,15 @@
 .letters-rdv[data-tone="missed"] .letters-rdv-status { color: var(--danger-text); }
 .letters-rdv[data-tone="missed"] .letters-rdv-mark { border-color: var(--border); color: var(--text-dim); }
 .letters-thread-status[data-tone="rdv"] { color: var(--warn); }
+
+/* WO-27B 风月档面板 */
+.venue-tier-list { margin-bottom: 14px; }
+.venue-tier-card { margin-bottom: 10px; padding: 10px 12px; background: var(--bg-ink); border: 1px solid var(--border); }
+.venue-tier-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.venue-tier-name { color: var(--ink-text); font-size: var(--fs-md); }
+.venue-tier-price { color: var(--gold-bright); font-size: var(--fs-sm); }
+.venue-tier-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 6px; }
+.venue-dual-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.venue-dual-chip { padding: 4px 10px; background: var(--bg-ink); color: var(--ink-text); border: 1px solid var(--border); cursor: pointer; font-size: var(--fs-xs); }
+.venue-dual-chip:disabled { opacity: 0.4; cursor: default; }
+.venue-dual-chip-locked { border-style: dashed; color: var(--ink-text-dim); }

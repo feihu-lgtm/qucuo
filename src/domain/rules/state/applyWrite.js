@@ -1,4 +1,6 @@
 import { AFFECTION_RULES, FIELD, FIELDS, readPath, statePath } from "./fields.js";
+import { writePath } from "./writePath.js";
+export { writePath };
 
 export const DANGEROUS_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const protectedPrefixes = Object.entries(FIELDS).filter(([, field]) => field.ai === false)
@@ -22,14 +24,7 @@ export function isProtectedMvuPath(path) {
   return protectedPrefixes.some((prefix) => isPrefix(prefix, parts) || isPrefix(parts, prefix));
 }
 
-export function writePath(node, [key, ...rest], value) {
-  const child = rest.length ? writePath(node?.[key], rest, value) : value;
-  if (!Array.isArray(node)) return { ...(node && typeof node === "object" ? node : {}), [key]: child };
-  const copy = node.slice();
-  if (key === "length") copy.length = child;
-  else Object.defineProperty(copy, key, { value: child, configurable: true, writable: true, enumerable: true });
-  return copy;
-}
+
 
 function mvuAffectionDelta(state, delta, npc, { charm = 5, time = 0, giftRange, talkRange, affectionSkip, turnStart, before }) {
   // 无好感轨道（intimacy.forbidden/兽类等）整轮跳过——好感不予变化，留裁决痕迹。
