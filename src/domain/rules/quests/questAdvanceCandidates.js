@@ -31,7 +31,7 @@ function flagList(completionFlag) {
   return completionFlag ? [completionFlag] : [];
 }
 
-function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [] }) {
+function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [], char }) {
   if (!stage) return [];
   // deliver 闸：收件人须此刻在场（过内层可见性），交付件须真在包里
   const deliver = stage.deliver;
@@ -86,7 +86,7 @@ export function questAdvanceCandidates({
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
     if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
-    const ctx = { room, inv, innerRoomName, questTriggerMode, flags };
+    const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char };
     if (prog?.status === "active") {
       out.push(...stageCandidates(quest, getCurrentStage(quest, prog), ctx));
     } else {
