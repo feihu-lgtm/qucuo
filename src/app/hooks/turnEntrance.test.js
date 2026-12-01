@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 const hooks = {
   useScreenHandlers: "handleNpcLook handleNpcTalk handleNpcGift handleInviteCompanion handleRecruitNemesis handleOcRecruit handleGoldenEgg handleStationCompanion handleRecallCompanion handleConsumeItem handleCollectGround handleNpcTrade handleNpcLearnSkill handleNpcSteal giftToCharacter handleToggleEquip claimMilestone",
-  useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleCook handlePray handleReadBook handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleGambleSettle handleForgeCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin",
+  useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handlePaomaInnEvent handlePaomaFeed handlePaomaBath handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleCook handlePray handleReadBook handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleGambleSettle handleForgeCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin",
   useProgressionHandlers: "confessToNarrator meditate trainNeigong trainWaigong breakthroughSkill",
   usePlayerActionHandlers: "handleComfort handleSwitchCompanion handleResolveTrauma enterSeaOfMind leaveSeaOfMind",
   usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift markLettersRead sendRendezvous",
@@ -54,7 +54,7 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       else if (key === "handlePostSend") expect(entries, key).toEqual(["setActiveBuilding", "sendPigeonLetter"]);
       // #752 U9：参赛/同游/夜话是异步叙事先行 beat——先在通道内 AI 写正文，
       // 落账在 narrateFestivalBeat 内重裁后经 applyResult 写入（dungeonBeat 同构，不可能同步进 applyResult）。
-      else if (key === "handleFestivalEnter" || key === "handleFestivalInvite" || key === "handleFestivalNight") {
+      else if (["handleFestivalEnter","handleFestivalInvite","handleFestivalNight","handlePaomaInnEvent","handlePaomaFeed","handlePaomaBath"].includes(key)) {
         expect(entries, key).toEqual(["narrateFestivalBeat"]);
       }
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {

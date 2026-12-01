@@ -279,6 +279,38 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // #752 U10 客栈赛事期事件与服务——同走 narrateFestivalBeat 先 AI 后落账。
+  const handlePaomaInnEvent = useCallback((roomName) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "innEvent",
+      payload: { roomName, onDuel: (npc) => setDuelingNpc?.(npc) },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo, setDuelingNpc]);
+
+  const handlePaomaFeed = useCallback(() => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "feed",
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
+  const handlePaomaBath = useCallback(() => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "bath",
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   const handleFestivalNight = useCallback((name) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
@@ -351,6 +383,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleFestivalNight,
     handleFestivalWubi,
     handleFestivalMidnight,
+    handlePaomaInnEvent,
+    handlePaomaFeed,
+    handlePaomaBath,
     handleBuyTangmenItem,
     handleSellFactionItem,
     handleBuildingInn,

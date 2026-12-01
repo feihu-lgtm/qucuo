@@ -17,6 +17,14 @@ import {
   probeNightTogether,
   settleNightTogether,
 } from "../../features/festival/logic.js";
+import {
+  probeInnEvent,
+  settleInnEvent,
+  probeFeedHorse,
+  settleFeedHorse,
+  probeInnBath,
+  settleInnBath,
+} from "../../domain/rules/festival/paomaInn.js";
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
@@ -25,16 +33,25 @@ const PROBES = {
   contest: (state, p) => probeEnterContest(state, p.contestId),
   invite: (state, p) => probeInviteCompanion(state, p.name),
   night: (state, p) => probeNightTogether(state, p.name),
+  innEvent: (state, p) => probeInnEvent(state, p),
+  feed: (state) => probeFeedHorse(state),
+  bath: (state) => probeInnBath(state),
 };
 const SETTLES = {
   contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
+  innEvent: (state, p) => settleInnEvent(state, p),
+  feed: (state) => settleFeedHorse(state),
+  bath: (state) => settleInnBath(state),
 };
 const SCENES = {
   contest: "后山平台·跑马场",
   invite: "后山平台·集市外围",
   night: "后山平台·夜色",
+  innEvent: "后山平台·客栈",
+  feed: "后山平台·马厩后帐",
+  bath: "后山平台·暖汤浴阁",
 };
 
 // kind: contest/invite/night；payload: { contestId, tactics } / { name }
@@ -112,6 +129,7 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       if (Object.keys(out.changes || {}).length) {
         captureUndo?.();
         applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
+        if (out.duel) payload.onDuel?.(out.duel);
       }
     },
   });

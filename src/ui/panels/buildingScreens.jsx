@@ -20,6 +20,7 @@ import BuildingWorldStrip from "../components/BuildingWorldStrip.jsx";
 import { applyWorldPriceToShopItems, lensFor, worldPriceNotes } from "../../app/buildingWorld.js";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import InnScreen from "../screens/buildings/InnScreen.jsx";
+import PaomaServiceScreen from "../screens/buildings/PaomaServiceScreen.jsx";
 import WuguanScreen from "../screens/buildings/WuguanScreen.jsx";
 import GamblingScreen from "../screens/buildings/GamblingScreen.jsx";
 import PigeonCoopScreen from "../screens/buildings/PigeonCoopScreen.jsx";
@@ -123,13 +124,27 @@ function innScreen(c) {
   );
 }
 
+
+// #752 U10：会场三服务建筑按 id 分流到 PaomaServiceScreen（先 AI 后落账通道）。
+const PAOMA_SERVICE_IDS = new Set(["inn_paoma_grand", "paoma_stable_feed", "paoma_inn_bath"]);
+function paomaServiceScreen(c) {
+  return (
+    <PaomaServiceScreen building={c.building} char={c.char} flags={c.flags} time={c.time} inv={c.inv}
+      innerRoomName={c.innerRoomName} inline onClose={c.closeBuilding}
+      onInnEvent={c.handlePaomaInnEvent} onFeed={c.handlePaomaFeed} onBath={c.handlePaomaBath} />
+  );
+}
+function paomaAware(base) {
+  return (c) => (PAOMA_SERVICE_IDS.has(c.building?.id) ? paomaServiceScreen(c) : base(c));
+}
+
 export const BUILDING_SCREENS = {
   [BUILDING_TYPE.FESTIVAL]: (c) => (
     <FestivalScreen building={c.building} char={c.char} flags={c.flags} time={c.time} varTree={c.varTree} questProgress={c.questProgress} inline onClose={c.closeBuilding}
       onEnter={c.handleFestivalEnter} onBet={c.handleFestivalBet} onInvite={c.handleFestivalInvite}
       onNight={c.handleFestivalNight} onWubi={c.handleFestivalWubi} onMidnight={c.handleFestivalMidnight} />
   ),
-  [BUILDING_TYPE.INN]: innScreen,
+  [BUILDING_TYPE.INN]: paomaAware(innScreen),
   [BUILDING_TYPE.HOSPITAL]: innScreen,
   [BUILDING_TYPE.WUGUAN]: (c) => (
     <WuguanScreen building={c.building} char={c.char} skills={c.skills} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline
@@ -225,7 +240,7 @@ for (const type of [
   BUILDING_TYPE.SHOP, BUILDING_TYPE.SMITHY, BUILDING_TYPE.ANTIQUE, BUILDING_TYPE.MEDICINE,
   BUILDING_TYPE.CLOTH, BUILDING_TYPE.GROCERY, BUILDING_TYPE.BLACKMARKET, BUILDING_TYPE.SECTSHOP,
 ]) {
-  BUILDING_SCREENS[type] = shopScreen;
+  BUILDING_SCREENS[type] = paomaAware(shopScreen);
 }
 
 function ClosedBuilding({ c, text }) {

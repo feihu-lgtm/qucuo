@@ -191,6 +191,36 @@ describe("npcId 名册解析与 forbidden 口径（U9 Review）", () => {
   });
 });
 
+describe("客栈事件与服务（U10）", () => {
+  it("客栈事件 AI 失败：零扣钱零置旗", async () => {
+    prep({ char: { name: "主角", special: { 身法: 9 }, money: 100, hp: [50, 100] }, room: { name: "后山平台", npcs: [] } });
+    await narrateFestivalBeat({ kind: "innEvent", payload: { roomName: "跑马大客栈大堂" }, narrateOverride: failNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().flags || []).toEqual([]);
+    expect(gameStore.getState().char.money).toBe(100);
+  });
+
+  it("喂料 AI 失败：不耗料不扣钱；成功：15 两+料换 fed 旗", async () => {
+    prep({ inv: [{ name: "黑豆健蹄料", quality: "白" }], char: { name: "主角", special: {}, money: 100, hp: [50, 100] } });
+    await narrateFestivalBeat({ kind: "feed", narrateOverride: failNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().char.money).toBe(100);
+    expect(gameStore.getState().inv.some((it) => it.name === "黑豆健蹄料")).toBe(true);
+    await narrateFestivalBeat({ kind: "feed", narrateOverride: okNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().char.money).toBe(85);
+    expect(gameStore.getState().inv.some((it) => it.name === "黑豆健蹄料")).toBe(false);
+    expect(gameStore.getState().flags.some((f) => f.startsWith("paoma_horse_fed_"))).toBe(true);
+  });
+
+  it("暖汤 AI 空正文：不扣钱不回血；成功：8 两回三成", async () => {
+    prep({ char: { name: "主角", special: {}, money: 100, hp: [50, 100] } });
+    await narrateFestivalBeat({ kind: "bath", narrateOverride: emptyNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().char.hp[0]).toBe(50);
+    expect(gameStore.getState().char.money).toBe(100);
+    await narrateFestivalBeat({ kind: "bath", narrateOverride: okNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().char.hp[0]).toBe(80);
+    expect(gameStore.getState().char.money).toBe(92);
+  });
+});
+
 describe("收件人节期挪位仍可交付（U7/U8 咬合）", () => {
   it("洛桑在达摩义诊棚时 deliver 收件人在场判定成立", async () => {
     const { questAdvanceBlocker } = await import("../../domain/rules/quests/legworkGate.js");

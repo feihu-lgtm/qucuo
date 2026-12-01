@@ -25,6 +25,9 @@ import {
 } from "../../domain/rules/festival/rules.js";
 import { NIGHT_SCENE_PROMPTS } from "../../domain/data/festival/nightScenes.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+// U10 转口：UI 不直引 domain/rules（层红线的棘轮只减不增）。
+export { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag } from "../../domain/rules/festival/paomaInn.js";
+export { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { seededRand } from "../../utils/seededRandom.js";
 
 // 月度相位门禁（设计稿 1.1）：只在正日（active）开闸——赛事/下注/同游/夜话/子夜都一样。
@@ -119,6 +122,7 @@ export function judgeContest(state, contestId, { tactics } = {}) {
       special: state.char?.special,
       tactics,
       meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
+      horseFed: (state.flags || []).some((fg) => fg.startsWith("paoma_horse_fed_")),
       rng: seededRand(0, `paomaRace|${getPaomaCycleInfo(state.time).monthIndex}`),
     });
     return { score: r.finalScore, win: r.won, segments: r.segments, tactics: tactics || ["steady", "inner", "sprint"] };
