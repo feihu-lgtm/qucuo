@@ -29,9 +29,14 @@ export function createUndoController({
       try { listener(); } catch {}
     }
   };
+  // 返回 discard 句柄（F3 撤销点改造）：叙事先行通道在 AI 前捕点，
+  // 失败/drop/重裁落空时丢弃——上一个回滚点原样保留，失败不留撤销点。
+  // 句柄按快照身份判等：期间若有别的动作自捕新点，discard 空转不误伤。
   const captureUndo = (turn = getTurnContext()) => {
     try {
-      undoSnapshotRef.current = structuredClone(buildCurrentSnapshot());
+      const prev = undoSnapshotRef.current;
+      const snapshot = structuredClone(buildCurrentSnapshot());
+      undoSnapshotRef.current = snapshot;
       if (undoSnapshotRef.current) {
         undoDayMaterials.set(undoSnapshotRef.current, snapshotDayMaterial());
       }
@@ -39,8 +44,46 @@ export function createUndoController({
         undoOwners.set(undoSnapshotRef.current, turn.id);
         turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
       }
-    } catch { undoSnapshotRef.current = null; }
+      return {
+        snapshot,
+        discard: () => {
+          if (undoSnapshotRef.current === snapshot) {
+            undoSnapshotRef.current = prev ?? null;
+            undoDayMaterials.delete(snapshot);
+            undoOwners.delete(snapshot);
+          }
+        },
+      };
+    } catch { undoSnapshotRef.current = null; return null; }
   };
+  // deferred 变体（F3 轮二 Review 实证）：快照内容仍在 AI 前捕，但只在落账成功一刻
+  // install 进槽——叙事飞行期间槽里仍是上一格回滚点，此时按回滚正确撤销上一动作
+  // （而不是空转吃掉撤销链）；失败/drop 时根本没进槽，discard 自然无需还原。
+  const captureUndoDeferred = (turn = getTurnContext()) => {
+    try {
+      const snapshot = structuredClone(buildCurrentSnapshot());
+      const dayMaterial = snapshot ? snapshotDayMaterial() : null;
+      let installed = false;
+      return {
+        snapshot,
+        install: () => {
+          if (installed || !snapshot) return;
+          installed = true;
+          undoSnapshotRef.current = snapshot;
+          if (dayMaterial) undoDayMaterials.set(snapshot, dayMaterial);
+          if (turn) {
+            undoOwners.set(snapshot, turn.id);
+            turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
+          }
+        },
+        discard: () => {
+          // 未进槽则本就无痕；已进槽（落账已成功）不再丢弃——撤销权归玩家。
+          if (!installed && undoSnapshotRef.current === snapshot) undoSnapshotRef.current = null;
+        },
+      };
+    } catch { return null; }
+  };
+  captureUndo.deferred = captureUndoDeferred;
 
   const rollbackOneStep = () => {
     const snapshot = undoSnapshotRef.current;
