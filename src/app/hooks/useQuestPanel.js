@@ -49,10 +49,7 @@ async function resolveQuestChoice({
     const state = gameStore.getState();
     choice = getLocalQuestStage(quest, state)?.choices?.find((entry) => entry.flag === pickedChoice.flag);
     if (!choice || !isQuestChoiceOpen(choice, state)) return;
-    if (choice.resolve !== "combat") {
-      captureUndo();
-      return applyResult(featureCtx(), playLocalQuestStage(state, quest, choice.label));
-    }
+    if (choice.resolve !== "combat") return narrateLocalStage({ act, addLog, captureUndo }, quest, choice);
   }
   captureUndo();
   // 复命闸在所有分支（combat/persuade/script/auto）之前——带 collect/deliver 的
@@ -100,13 +97,40 @@ async function resolveQuestChoice({
   ]);
 }
 
+// 本地任务同守「叙事先行」：系统先裁决能否推进，预制 narration/description
+// 只作提示词交 AI 写正文；AI 没写成就不推进不发奖，写成后按最新状态重裁再落账。
+export async function narrateLocalStage({ act, addLog, captureUndo }, quest, choice) {
+  const pre = playLocalQuestStage(gameStore.getState(), quest, choice?.label);
+  if (!pre.changes) return applyResult(featureCtx(), pre);
+  if (!Object.keys(pre.changes).length) {
+    addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+    return;
+  }
+  const stage = getLocalQuestStage(quest, gameStore.getState());
+  const delivery = stage?.deliver;
+  captureUndo();
+  const actResult = await act(`❢ ${quest.title}${choice ? `：${choice.label}` : ""}`, [], {
+    forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choice.label}）` : pre.narrationPrompt,
+    forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
+    keepUndo: true,
+    deliveredItems: delivery ? [delivery.item] : undefined,
+  });
+  if (!actResult?.ok || actResult.narrated === false) {
+    addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。` }]);
+    return;
+  }
+  const post = playLocalQuestStage(gameStore.getState(), quest, choice?.label);
+  if (!post.changes || !Object.keys(post.changes).length) {
+    addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+    return;
+  }
+  return applyResult(featureCtx(), post);
+}
+
 // triggerQuestFromPanel 的主体（模块级，可直测）：叙事未落地不推进不发奖。
 export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, forceAdvanceQuest }, entry) {
     const { quest, stage, isNewlyGiven } = entry;
-    if (quest.localOnly) {
-      captureUndo();
-      return applyResult(featureCtx(), playLocalQuestStage(gameStore.getState(), quest));
-    }
+    if (quest.localOnly) return narrateLocalStage({ act, addLog, captureUndo }, quest, null);
     // 收件人在场而发布人不在 = 玩家站在交付点上——叙事/台词都应该写交付，
     // 不是又去问发布人（村2 在老孙饭馆点 ❢ 曾让旁白演才旦的戏）。
     const stateNow = gameStore.getState();

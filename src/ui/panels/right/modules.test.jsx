@@ -131,6 +131,19 @@ describe("任务 face", () => {
     expect(html).not.toContain("关闭");
   });
 
+  it("任务栏写清本段目标、条件（逐条打勾）、剧情、要点概括，且可折叠", () => {
+    const quest = QUCUO_QUESTS.find(q => q.stages?.[0]?.collect && !Array.isArray(q.stages[0].collect));
+    const item = quest.stages[0].collect.item;
+    const progress = { [quest.id]: { status: "active", currentStageIndex: 0 } };
+    const scene = (inv) => ({ inv, room: { name: "无名之地", npcs: [] }, innerRoomName: null, char: {} });
+    const lacking = render(QuestModule, { questProgress: progress, flags: [], scene: scene([]) });
+    for (const head of ["目标", "要满足的条件", "剧情", "要点概括"]) expect(lacking).toContain(head);
+    expect(lacking).toContain("<details");
+    expect(lacking).toContain(`○ 取得「${item}」`);
+    const holding = render(QuestModule, { questProgress: progress, flags: [], scene: scene([{ name: item }]) });
+    expect(holding).toContain(`✓ 取得「${item}」`);
+  });
+
   it("inserts 任务 into a saved layout once, after the first face, keeping the selected face", () => {
     const legacy = { faces: RIGHT_FACE_DEFAULTS.faces.filter(face => face.id !== "quest"), currentIndex: 2 };
     const next = addQuestFace(legacy);
