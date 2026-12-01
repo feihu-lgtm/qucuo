@@ -137,10 +137,11 @@ describe("routeRoomText", () => {
     const fin = routeRoomText(s, "推向北", { attrs });
     expect(fin.done).toBe(true);
     expect(fin.beat?.kind).toBe("puzzleSolve");
-    expect(fin.runState.activePuzzle).toBeUndefined();
-    // 叙事先行：解开瞬间不落账，settle 后才 resolved
+    // 解开瞬间谜题保留（AI 失败可重交），settle 成功才摘除
+    expect(fin.runState.activePuzzle).toBeTruthy();
     const settled = settleBeatAction(fin.runState, fin.beat, { narratedText: "机关解开了。" });
     expect(settled.runState.map.rooms.测试房.roomEvent.resolved).toBe(true);
+    expect(settled.runState.activePuzzle).toBeUndefined();
   });
 
   it("无谜题/parseIntent 认不出：needsAI 原样退回", () => {
