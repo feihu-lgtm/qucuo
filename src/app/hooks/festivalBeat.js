@@ -27,7 +27,7 @@ const PROBES = {
   night: (state, p) => probeNightTogether(state, p.name),
 };
 const SETTLES = {
-  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics }),
+  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
 };

@@ -113,7 +113,7 @@ describe("同游/夜话叙事先行", () => {
     const { probeInviteCompanion } = await import("../../features/festival/logic.js");
     prep();
     expect(probeInviteCompanion(gameStore.getState(), "珍珠").pass).toBe(false);
-    gameStore.setState({ flags: ["pearl_humanized"], varTree: { 角色: { 珍珠: { 好感度: 80 } } }, party: [{ name: "夏明珠" }] });
+    gameStore.setState({ flags: ["pearl_humanized"], varTree: { 角色: { 珍珠: { 好感度: 80 } } }, companionState: { pearl: { unlocked: true, active: true } } });
     expect(probeInviteCompanion(gameStore.getState(), "珍珠").pass).toBe(true);
     // NIGHT_SCENE_PROMPTS 一行式提示词：不得是成品叙事句（无句号收尾长段）
     for (const line of Object.values(NIGHT_SCENE_PROMPTS)) {
@@ -133,6 +133,18 @@ describe("同游/夜话叙事先行", () => {
     resolveGate();
     await p1;
     expect(gameStore.getState().varTree.角色.梅朵.好感度).toBe(75); // 只加了一次 +5
+  });
+});
+
+describe("裁决不重摇（Review 复验）", () => {
+  it("judgedOverride 经 SETTLES 链路到 settleEnterContest：apply 不重摇", async () => {
+    const { settleEnterContest, judgeContest } = await import("../../features/festival/logic.js");
+    prep({ time: t(30, 13) }); // 射箭窗口 12–16 时
+    const state = gameStore.getState();
+    const pre = judgeContest(state, "shejian");
+    const out = settleEnterContest(state, "shejian", { judged: pre });
+    // 落账分数必须是预裁分数——正文报的与账上记的同一数字。
+    expect(out.logs[0].text).toContain(`${pre.score} 分`);
   });
 });
 
