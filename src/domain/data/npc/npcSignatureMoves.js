@@ -431,5 +431,6 @@ export const NPC_SIGNATURE_MOVES = {
     回气: { name: "虹化大圆满", desc: "身周泛起雪山虹雾，伤势与内力一息回充。" },
   },
 };
+;
 
 // 这个NPC的招式是否不可传授（野兽）。读专属表里的 unlearnable，或NPC自身的beast/unlearnable标记。

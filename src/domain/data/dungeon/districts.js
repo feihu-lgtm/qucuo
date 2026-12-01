@@ -275,10 +275,18 @@ export const DUNGEON_DISTRICTS = Object.freeze({
 });
 
 import { DUNGEON_DISTRICTS_EXTRA } from "./districtsExtra.js";
+import { SHUWANG_CRYPT_CONFIG, TANGMEN_TIANJI_CONFIG, JIALUO_JADE_MINE_CONFIG } from "./gridDungeonsC.js";
 
 // 十宫+扩展地宫合并表：生成器/run 集成消费入口。
 export const DUNGEON_DISTRICTS_ALL = Object.freeze({
   ...DUNGEON_DISTRICTS,
   ...DUNGEON_DISTRICTS_EXTRA,
   鱼定土司内府禁库: TUSI_INNER_VAULT_CONFIG,
+
+  蜀王府地宫: SHUWANG_CRYPT_CONFIG,
+
+  唐门天机阁: TANGMEN_TIANJI_CONFIG,
+
+  伽罗香玉矿: JIALUO_JADE_MINE_CONFIG,
+
 });

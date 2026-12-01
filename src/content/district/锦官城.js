@@ -273,7 +273,7 @@ export default { district: {
       永丰粮行: {
         x: 3, y: 1,
         desc: "经营粮食杂货的行铺。",
-        exits: { w: "暗巷入口" },
+        exits: { w: "暗巷入口", s: "王府枯井" },
         buildingId: "grocery2_jingguan",
       },
       锦华戏楼: {
@@ -324,6 +324,12 @@ export default { district: {
           ] },
         ] },
         // 名册外 legacy 地宫入口已清退（2026-11 名册归一）：本房保留为纯任务空间
+      },
+      王府枯井: {
+        x: 3, y: 2,
+        desc: "前朝蜀王府旧址后花园的一口枯井，井栏石狮风化只剩半张脸。井壁有道窄梯直通地底——白日里井口盖着石板，夜里总有人影出入。",
+        exits: { n: "永丰粮行" },
+        buildingId: "jingguan_shuwang_crypt",
       },
     },
   }

@@ -163,7 +163,7 @@ export default { district: {
       彩雀暗檐: {
         x: 2, y: 1,
         desc: "屋脊阴面搭着一排刷了桐油的竹笼，养着几十只滇南驯化的绿背彩雀，每日可免费领走一只传书。",
-        exits: { w: "听风雅阁" },
+        exits: { w: "听风雅阁", s: "香行后窖" },
         buildingId: "pigeon_baihua_caique",
         residentNpcName: "小蝉",
       },
@@ -198,6 +198,12 @@ export default { district: {
         exits: { n: "百花暖棚" },
         unlockCondition: { type: "flag", flag: "baihua_cellar_unlocked" },
         residentNpcName: "阿芷",
+      },
+      香行后窖: {
+        x: 2, y: 2,
+        desc: "天都香行后街的暗窖，入口藏在一排香饼货架后头。窖底一股伽罗冷香丝丝往上冒——老矿工说，那是废玉矿通风井的味道。",
+        exits: { n: "彩雀暗檐" },
+        buildingId: "tiandu_jialuo_jade_mine",
       },
     },
   }

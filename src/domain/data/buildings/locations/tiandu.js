@@ -80,4 +80,8 @@ export const tiandu = [
       id: "pigeon_baihua_caique", name: "彩雀暗檐", type: BUILDING_TYPE.PIGEON_COOP, dailyPigeons: 1,
       desc: "屋脊阴面搭着一排刷了桐油的竹笼，养着几十只滇南驯化的绿背彩雀，每日可免费领走一只传书，比官驿快马更难被截杀。",
     },
+    {
+      id: "tiandu_jialuo_jade_mine", name: "伽罗香玉矿", type: BUILDING_TYPE.DUNGEON, dungeonId: "tiandu_jialuo_jade_mine",
+      desc: "天都香行把持的老坑玉矿，伽罗浓香终年不散，矿道深处冰种矿脉总龛供着一尊红衣香玉佛。",
+    },
 ];

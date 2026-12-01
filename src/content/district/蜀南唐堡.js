@@ -64,9 +64,15 @@ export default { district: {
         x: 2, y: 0,
         desc: `　　外姓竹坞尽头一间不开窗的暗阁，墙角码着贴朱签的陶瓮，空气里有股甜腥。
 　　桌上摊着唐老太手写的方子，旁边一碗清水——进来的人先喝它，再碰别的。`,
-        exits: { w: "外姓竹坞" },
+        exits: { w: "外姓竹坞", e: "千机竹林水车坊" },
         unlockCondition: { type: "flag", flag: "quest_tang4_s1" },
         // 名册外 legacy 地宫入口已清退（2026-11 名册归一）：本房保留为纯任务空间
+      },
+      千机竹林水车坊: {
+        x: 3, y: 0,
+        desc: "千机竹林深处的水力机房，三架巨轮水车昼夜不歇，水声里混着机括转动的闷响。坊尾一口铁盖竖井，是天机阁外围匠人进出的暗道。",
+        exits: { w: "试毒暗阁" },
+        buildingId: "tangmen_tianji_pavilion",
       },
     },
   }
