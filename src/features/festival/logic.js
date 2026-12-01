@@ -316,13 +316,19 @@ export function clampAuthority(n) {
 export function midnightOutcomeChange(state, eventId, outcome) {
   const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
   const cur = paomaFestivalOf(state);
+  // 防重进本函数（Review #1）：当届已记就返回 null，调用方跳过落账——
+  // 同届输了再打/重复触发不会多次加减权威。
+  if ((cur.midnight || {})[monthIndex]) return null;
   const delta = MIDNIGHT_AUTHORITY[outcome] || 0;
+  // 梅朵筹备 +10 三种结果同口径补一次（Review #2）：prep 旗在且未补记，同账落。
+  const prepDue = (state.flags || []).includes("paoma_prep_meiduo_done") && !cur.prepMeiduoAuthorityCredited;
   const next = {
     ...cur,
-    authorityScore: clampAuthority((cur.authorityScore ?? 60) + delta),
+    authorityScore: clampAuthority((cur.authorityScore ?? 60) + delta + (prepDue ? 10 : 0)),
     midnight: { ...(cur.midnight || {}), [monthIndex]: { eventId, outcome } },
+    ...(prepDue ? { prepMeiduoAuthorityCredited: true } : {}),
   };
-  return { paomaFestival: next, delta, authorityScore: next.authorityScore, monthIndex };
+  return { paomaFestival: next, delta: delta + (prepDue ? 10 : 0), authorityScore: next.authorityScore, monthIndex };
 }
 
 // 梅朵筹备赏（设计稿 1.3：paoma_prep_meiduo_done 到账时土司权威 +10）——
@@ -348,7 +354,6 @@ export function pendingMidnightEvent(state, rng) {
   if ((fest.midnight || {})[monthIndex]) return null; // 当届已了（C-14 防重）
   // 首届路径：paoma_ziye 一生一次的任务还没落——旗与完成态都查；已了则此后各届只走权威账。
   const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
-  if (!firstEditionPending && (fest.midnight || {})[monthIndex]) return null;
   // 加权抽取 seeded by 届数——同届重裁同一桩（U9 种子化同律）。
   const roll = rng || seededRand(0, `paomaMidnight|${monthIndex}`);
   const rngFn = typeof roll === "function" ? roll : () => roll;
@@ -361,15 +366,10 @@ export function resolveMidnightYield(state, eventId = "yield") {
   const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
   const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
   // 权威账各届都走：避让 −15+当届防重（设计稿 3.6）；首届另推任务分支。
+  // midnightOutcomeChange 内含当届防重（已记返 null）与 prep +10 同口径补记。
   const outcome = midnightOutcomeChange(state, eventId, "yielded");
-  // 梅朵筹备 +10 若未补记，同一笔账一起落（各.marker 独立防重，权威一次夹齐）。
-  const prepCredit = creditPrepAuthorityDue(state);
-  const paomaFestival = { ...outcome.paomaFestival };
-  if (prepCredit) {
-    paomaFestival.authorityScore = clampAuthority(paomaFestival.authorityScore + 10);
-    paomaFestival.prepMeiduoAuthorityCredited = true;
-  }
-  const changes = { paomaFestival };
+  if (!outcome) return { changes: {}, logs: [{ t: "err", text: "  变故已经了过。" }] };
+  const changes = { paomaFestival: outcome.paomaFestival };
   if (firstEditionPending && quest) {
     changes.flags = [...flags, MIDNIGHT_FLAG];
     mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);

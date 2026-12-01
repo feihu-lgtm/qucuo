@@ -431,7 +431,11 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  跑马大会还没开场，夜里平平静静。" }] });
       return;
     }
-    if ((state.flags || []).includes(MIDNIGHT_FLAG) || state.questProgress?.paoma_ziye?.status === "completed") {
+    // U11 届次防重（Review #3 实证修复）：闸门看当届 midnight 记录而非一生一次的任务态——
+    // 否则首届之后战斗根本开不了，次届护会胜负权威永不落账。
+    const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
+    const fest = state.paomaFestival || { midnight: {} };
+    if ((fest.midnight || {})[monthIndex]) {
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故已经了过。" }] });
       return;
     }

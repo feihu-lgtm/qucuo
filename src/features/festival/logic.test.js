@@ -147,6 +147,43 @@ describe("跑马大会·子夜之变", () => {
     expect(count(neg)).toBeGreaterThan(count(pos));
   });
 
+  it("Review#1：同届两次胜负只记一次（midnightOutcomeChange 防重返 null）", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    const state = { time: day * 24 + 23, flags: [] };
+    const first = midnightOutcomeChange(state, "zei", "defended");
+    expect(first.paomaFestival.authorityScore).toBe(80);
+    expect(first.paomaFestival.midnight[1]).toEqual({ eventId: "zei", outcome: "defended" });
+    // 同届再触发（输了再打/重复结算）——null，不落账
+    const again = midnightOutcomeChange({ ...state, paomaFestival: first.paomaFestival }, "zei", "lost");
+    expect(again).toBeNull();
+  });
+
+  it("Review#2：prep +10 三结果同口径——护胜 60+20+10，再触发不重复", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    const state = { time: day * 24 + 23, flags: ["paoma_prep_meiduo_done"] };
+    const win = midnightOutcomeChange(state, "guan", "defended");
+    expect(win.paomaFestival.authorityScore).toBe(90); // 60+20+10
+    expect(win.paomaFestival.prepMeiduoAuthorityCredited).toBe(true);
+    // 避让同口径：次届（新一届 monthIndex=2）避让 = 90-15 不再加 10
+    const next = { time: (day + 30) * 24 + 23, flags: ["paoma_prep_meiduo_done"], paomaFestival: win.paomaFestival };
+    const yieldOut = midnightOutcomeChange(next, "zei", "yielded");
+    expect(yieldOut.paomaFestival.authorityScore).toBe(75); // 90-15，无重复 +10
+  });
+
+  it("Review#3：次届拔刀胜 +20 落账（不依赖任务态）", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    // 次届：任务已 completed、MIDNIGHT_FLAG 在——权威照落
+    const state = {
+      time: (day + 30) * 24 + 23,
+      flags: [MIDNIGHT_FLAG, "paoma_ziye_zei"],
+      questProgress: { paoma_ziye: { status: "completed" } },
+    };
+    const out = midnightOutcomeChange(state, "zei", "defended");
+    expect(out).not.toBeNull();
+    expect(out.paomaFestival.authorityScore).toBe(80); // 60+20
+    expect(out.paomaFestival.midnight[2].outcome).toBe("defended");
+  });
+
   it("梅朵筹备权威 +10 只补记一次（U7 留下账）", async () => {
     const { creditPrepAuthorityDue } = await import("./logic.js");
     const state = { time: day * 24 + 8, flags: ["paoma_prep_meiduo_done"] };
