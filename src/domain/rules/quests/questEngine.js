@@ -62,13 +62,17 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
   const candidateFlags = Array.isArray(stage.completionFlag) ? stage.completionFlag : [stage.completionFlag];
   // 分支自带的 flag 门槛不满足时，那个分支的 flag 不算数（AI 写了也不推进）
   const choiceFlags = gameState.choiceFlags || flags;
-  // 钱闸读回合初余额（裁决2）：事实扣款发生在本闸之前，80~159 两玩家付了钱也必须能买断。
-  // _factPay.start 是本回合首笔事实扣款前的余额；同回合（time 容差 1，翻页时序）才作数。
+  // 钱闸口径（裁决D）：可用额 = 当前余额 + 本回合付给买断对象的叙述付款（即将退回部分），
+  // 付给别人与未归因不计——等价回合初余额减去本回合其他支出。80~159 两玩家照样能买断。
   const factPay = gameState.char?._factPay;
-  const roundStartMoney = (factPay && gameState.time != null && Math.abs((factPay.turn ?? -99) - gameState.time) <= 1)
-    ? factPay.start : (gameState.char?.money ?? 0);
+  const sameRoundFactPay = (factPay && gameState.time != null && Math.abs((factPay.turn ?? -99) - gameState.time) <= 1) ? factPay : null;
+  const availableFor = (choice) => {
+    const target = choice.payTo ?? choice.deliverTo;
+    const refundable = (sameRoundFactPay && target) ? (sameRoundFactPay.byPayee?.[target] || 0) : 0;
+    return (gameState.char?.money ?? 0) + refundable;
+  };
   const closedChoice = (f) => stage.choices?.some((choice) => choice.flag === f && (!isChoiceOpen(choice, choiceFlags)
-    || (choice.requiresMoney != null && roundStartMoney < choice.requiresMoney)));
+    || (choice.requiresMoney != null && availableFor(choice) < choice.requiresMoney)));
   const hitFlags = candidateFlags.filter(f => flags.includes(f) && !closedChoice(f));
   if (!hitFlags.length) return { progress, advanced: false, justCompleted: false, completedStage: null, hitFlags: [] };
 

@@ -130,3 +130,48 @@ describe("收款人归因（裁决 2026-12-01 二裁）", () => {
     expect(nextChar.money).toBe(120); // 200-80
   });
 });
+
+describe("可用额闸（裁决D）", () => {
+  const mkMixed = (start, giftTo, giftAmt, payToHm, ) => {
+    const base = {
+      char: { money: start, hp: [100, 100], special: {} },
+      inv: [], flags: ["quest_huanhua1_coin", "quest_huanhua1_buy"], time: 100,
+      room: { name: "锦官城", npcs: [] }, innerRoomName: "桥洞鬼灯集",
+      questProgress: { [QUEST_ID]: { status: "active", currentStageIndex: 1 } },
+      varTree: {}, dao: {}, skills: [], exp: 0, pot: 0,
+    };
+    const facts = [];
+    if (giftAmt) facts.push({ id: "G1", op: "CHANGE_VITALS_SILVER", moneyDelta: -giftAmt, payee: giftTo, witnesses: ["主角", giftTo] });
+    if (payToHm) facts.push({ id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -payToHm, payee: "鬼算子韩九", witnesses: ["主角", "鬼算子韩九"] });
+    if (!facts.length) return base;
+    const out = materializeFacts(base, facts, {});
+    const nc = typeof out.changes?.char === "function" ? out.changes.char(base.char) : out.changes.char;
+    return { ...base, char: { ...base.char, ...nc } };
+  };
+  const settle = (state) => {
+    const r = questFlagRule.run(state, { getNow: () => 1700000000000 });
+    const qp = typeof r?.changes?.questProgress === "function" ? r.changes.questProgress(state.questProgress) : (r?.changes?.questProgress ?? state.questProgress);
+    const nextChar = typeof r?.changes?.char === "function" ? r.changes.char(state.char) : { ...state.char, ...(r?.changes?.char || {}) };
+    return { stage: qp?.[QUEST_ID]?.currentStageIndex, money: nextChar.money };
+  };
+  it("开局 100 送礼 50 给柳青鸢 + 买断 → 不推进、余额 50", () => {
+    const st = mkMixed(100, "柳青鸢", 50, 0);
+    expect(st.char.money).toBe(50);
+    const r = settle(st);
+    expect(r.stage).toBe(1); // 可用额 50+0 < 80 不推进
+    expect(r.money).toBe(50); // 未付韩九，无退款，余额不变
+  });
+  it("开局 200 送礼 50 + 买断 → 推进、余额 70", () => {
+    const st = mkMixed(200, "柳青鸢", 50, 0);
+    const r = settle(st);
+    expect(r.stage).toBe(2); // 可用额 150 ≥ 80
+    expect(r.money).toBe(70); // 150-80
+  });
+  it("开局 100、AI 写付韩九 80 → 推进、余额 20", () => {
+    const st = mkMixed(100, null, 0, 80);
+    expect(st.char.money).toBe(20);
+    const r = settle(st);
+    expect(r.stage).toBe(2); // 可用额 20+80=100 ≥ 80
+    expect(r.money).toBe(20); // 退 80、净扣 80
+  });
+});

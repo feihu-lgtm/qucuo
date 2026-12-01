@@ -208,9 +208,10 @@ export const questFlagRule = {
         const factPay = state.char?._factPay;
         const sameRound = factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1;
         if (curStage && sameRound) {
-          const roundStartMoney = factPay?.start ?? (state.char?.money ?? 0);
           const blockedChoice = (curStage.choices || []).find((c) => c.requiresMoney != null
-            && flags.includes(c.flag) && roundStartMoney < c.requiresMoney
+            && flags.includes(c.flag)
+            // 可用额口径（裁决D）：当前余额 + 付给买断对象的叙述付款，与 advanceQuestStages 闸同源
+            && ((state.char?.money ?? 0) + (factPay?.byPayee?.[c.payTo ?? c.deliverTo] || 0)) < c.requiresMoney
             && !flags.includes(`buyout_refund_${c.flag}`)
             // 只退付给买断对象的；未归因与他人付款不退（无对象可退则不补）
             && (factPay.byPayee?.[c.payTo ?? c.deliverTo] || 0) > 0);
