@@ -306,6 +306,11 @@ export function buyFactionShopItem(state, shopKey, itemName, now = Date.now()) {
 
 // 卖出给势力商店：药堂这类「平价收药材换声誉」的铺面（shop.sellRep）。
 export function sellFactionShopItem(state, shopKey, item) {
+  // 不可变卖物（通行信物/任务证物，unsellable）任何铺面都不收——
+  // 卖了套现事小，丢了信物黑市回程锁死事大
+  if (item?.unsellable) {
+    return { logs: [{ t: "sys", text: `  「${item?.name ?? item}」是不能见光的要紧物什，掌柜的连连摆手，死活不敢收。` }] };
+  }
   // 进行中任务还要用的东西（deliver/collect 点名，如唐支3 的三转青霜散）不许卖——
   // 卖掉后采集点会再长一件，等于无限刷钱；要断这条财路得先把任务交了。
   const held = questPropHolder(state, item?.name ?? item);

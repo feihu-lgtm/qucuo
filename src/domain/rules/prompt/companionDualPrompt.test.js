@@ -157,3 +157,50 @@ describe("buildUniversalCompanionDualPrompt 三分支", () => {
     expect(() => buildUniversalCompanionDualPrompt({}, companion, " nowhere", true, receiptOpen)).toThrow();
   });
 });
+
+// ── Review #757 三条 finding 的回归钉 ──
+describe("信物证物不可变卖链（finding 1+3）", () => {
+  it("makeNamedItem 保留 unsellable 与 sellPrice:0", async () => {
+    const { makeNamedItem } = await import("../../data/items/catalog.js");
+    for (const name of ["渡鸦黑羽", "缺角半文钱", "破碗莲花签", "州判私印与断谱", "小贩的夹层木箱"]) {
+      const it0 = makeNamedItem(name);
+      expect(it0.unsellable).toBe(true);
+      expect(it0.sellPrice).toBe(0);
+    }
+  });
+  it("势力商店拒收 unsellable", async () => {
+    const { sellFactionShopItem } = await import("../../../features/buildings/factionShop.js");
+    const { makeNamedItem } = await import("../../data/items/catalog.js");
+    const item = makeNamedItem("渡鸦黑羽");
+    const state = { inv: [item], char: { money: 10 }, questProgress: {} };
+    const r = sellFactionShopItem(state, "anyshop", item);
+    expect(r.changes).toBeUndefined();
+    expect(r.logs[0].text).toContain("不敢收");
+  });
+  it("当铺拒当 unsellable", async () => {
+    const { pledge } = await import("../../../features/bank/logic.js");
+    const { makeNamedItem } = await import("../../data/items/catalog.js");
+    const item = makeNamedItem("缺角半文钱");
+    const state = { inv: [item], char: { money: 0 }, questProgress: {}, pledgedItems: [] };
+    const r = pledge(state, item.id, 100);
+    expect(r.changes).toBeUndefined();
+    expect(r.logs[0].text).toContain("摆手不收");
+  });
+  it("两件证物带「任务」标签，飞鸽礼池/地图拾取池剔除", () => {
+    for (const name of ["州判私印与断谱", "小贩的夹层木箱"]) {
+      expect(CATALOG_INDEX[name].tags).toContain("任务");
+    }
+  });
+});
+
+describe("血刀断魂古刃流血入册（finding 2）", () => {
+  it("流血在状态注册表且 applyStatus 真入槽", async () => {
+    const { STATUS_EFFECTS, applyStatus, createEmptyStatusSlots } = await import("../combat/statusEffects.js");
+    expect(STATUS_EFFECTS["流血"]).toBeDefined();
+    expect(STATUS_EFFECTS["流血"].drainRatio).toBeGreaterThan(0);
+    const eff = CATALOG_INDEX["血刀断魂古刃"].effect.applyStatus;
+    expect(eff.name).toBe("流血");
+    const slots = applyStatus(createEmptyStatusSlots(), eff.name);
+    expect(slots.drain?.name).toBe("流血");
+  });
+});

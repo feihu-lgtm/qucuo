@@ -211,6 +211,10 @@ export function makeCatalogItem(entry) {
   // 饰品/杂物没有攻防基准，价格用基准价（饰品的价值在 effect/sixDim，不体现在攻防倍率）
   if (out.buyPrice == null) out.buyPrice = price.buyPrice;
   out.sellPrice = Math.max(1, Math.round(out.buyPrice / 2));
+  // 信物/证物类条目显式标价（0=不可变卖）与 unsellable 标记须随实例走——
+  // 丢了它们信件领奖/当铺/商店会把通行信物套现，回程锁死（Review #757）
+  if (entry.sellPrice != null) out.sellPrice = entry.sellPrice;
+  if (entry.unsellable) out.unsellable = true;
 
   // 特效（复用武学标志位，装备时叠到招式上；接线见 combat 层）
   if (entry.effect) out.effect = { ...entry.effect };

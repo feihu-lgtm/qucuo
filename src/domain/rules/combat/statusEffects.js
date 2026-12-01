@@ -51,6 +51,12 @@ export const STATUS_EFFECTS = {
     atkPenalty: 2,            // 攻击力下降
     autoExpireTurns: 4,       // 固定回合后自动解除
   },
+  流血: {
+    group: STATUS_GROUP.DRAIN,
+    drainRatio: 1 / 8,        // 每回合损失1/8最大气血（凶兵见血，与裂伤同量级、不降攻）
+    escalating: false,
+    autoExpireTurns: 4,
+  },
   点穴禁招: {
     group: STATUS_GROUP.CONTROL,
     firstStrikeHalved: true,  // 技能先手值减半（不能行动情况以外的效果，比如无法用红色技能抢先手）
