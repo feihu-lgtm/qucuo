@@ -63,8 +63,15 @@ describe("U4 大集引擎行为", () => {
     expect(res.runState.favorDeltas.resident_pearl).toBe(6);
     expect(res.runState.pearlFed).toBe(true);
     expect(res.runState.status).toBe("victory");
-    expect(res.runState.usedItems || []).not.toContain("青稞饼"); // 消耗已在 settle 内直接移除，不进 usedItems 防二次扣减
+    expect(res.runState.usedItems || []).not.toContain("青稞饼"); // loot 路径：不进 usedItems 防误扣背包同名食
     expect((res.runState.loot.items || []).includes("青稞饼")).toBe(false);
+    // 背包路径：playerInv 是 run 内快照，必须记 usedItems 结算时才真扣
+    let rsB = mkRun("feedB");
+    rsB = { ...rsB, marketChampion: true, envTags: { buzz: { level: 3 } }, loot: { money: 0, items: [] }, playerInv: ["青稞饼"] };
+    const resB = settleBeatAction(rsB, { kind: "pearlFeed", option: { food: "青稞饼" } }, { narratedText: "珍珠大嚼。" });
+    expect(resB.applied).toBe(true);
+    expect(resB.runState.usedItems).toContain("青稞饼");
+    expect((resB.runState.playerInv || []).includes("青稞饼")).toBe(false);
     // 空正文拒落账
     const res2 = settleBeatAction(rs, { kind: "pearlFeed", option: { food: "青稞饼" } }, { narratedText: "" });
     expect(res2.applied).toBe(false);

@@ -75,8 +75,10 @@ export default function DungeonScreen({
     persistActiveDungeonMapRun(mapDistrictKey, nextMapRun, { currentWorld, fallbackTime: currentTime });
   };
 
+  // legacy 未动过的判定不靠 hp 相等——超上限回血后 normalizeHp 截顶会误判成"已动过"，
+  // 把 grid 宫入口条藏掉（Review finding 修）。步数/节点/敌迎客才是玩家行为的真凭据。
   const oldRunUntouched = run.clearedNodes === 0 && !run.usedItems.length
-    && run.hp[0] === (char?.hp?.[0] ?? run.hp[0]);
+    && (run.step ?? 0) === 0 && !run.activeNode && !run.activeEnemy;
 
   useEffect(() => {
     const latest = run.log[run.log.length - 1];
@@ -253,7 +255,7 @@ export default function DungeonScreen({
       handleSettleAndClose();
       return;
     }
-    if (run.clearedNodes === 0 && !run.usedItems.length && run.hp[0] === (char?.hp?.[0] ?? run.hp[0])) {
+    if (run.clearedNodes === 0 && !run.usedItems.length && (run.step ?? 0) === 0 && !run.activeNode && !run.activeEnemy) {
       onClose?.();
       return;
     }
