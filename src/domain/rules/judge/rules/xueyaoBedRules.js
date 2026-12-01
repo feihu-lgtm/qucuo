@@ -29,14 +29,16 @@ const XUEYAO_BUILDING = "xueyao_bed_xueshan";
 const fail = (reason, extra = {}) => ({ ok: false, reason, changes: {}, ...extra });
 
 function inXueyao(state) {
-  return state?.room?.buildingId === XUEYAO_BUILDING;
+  if (state?.room?.buildingId !== XUEYAO_BUILDING) return false;
+  // 房间校验（裁决要求）：innerRoomName 在则必须是本室；缺省时 buildingId 全游戏唯一
+  // 锁定本室（它只挂在雪瑶寒榻室一间房上），打字/面板同口径。
+  if (state?.innerRoomName != null && state.innerRoomName !== "雪瑶寒榻室") return false;
+  return true;
 }
 
-// 守榻人闸：玄女必须在场（room.npcs 同口径——空房/她不在一律拒）。《瑶榻旧寒》
-// 文本为证：「命玄女自此不再拦你进出雪瑶寒榻室」——她是这间石室的守榻人。
-function keeperPresent(state) {
-  return (state?.room?.npcs || []).some((n) => n?.name === "玄女");
-}
+// 「雪瑶」是那张玉床不是人（协调者裁决 2026-12-01）：无守榻人在场要求。
+// 闸门 = 玩家真的站在雪瑶寒榻室——room.name/innerRoomName 校验（打字通道同口径，
+// venueService 重建状态时 innerRoomName 一并传入）。
 
 // 暖身凭据：背包有雪域红景天拙火散，或身挂花池药浴类根骨 buff（活的）
 export function hasWarmingProtection(state) {
@@ -51,9 +53,30 @@ export function hasWarmingProtection(state) {
 }
 
 // ── 独卧寒玉·凝神伐髓：日限 1 次、time+4；门槛不足寒毒反噬（不扣日次数） ──
+// 雪山派可双修女角色名册（设计稿 4.2：雪山派据点里已结识、非 forbidden 的雪山女角色）。
+// 石墩儿 intimacy.forbidden 硬锁天然被 intimacyGate 剔除；男性条目不在此列。
+export const XUEYAO_DUAL_NPC_IDS = ["resident_huyanxue", "resident_xuannu", "resident_guanwantang", "resident_luhanzhi"];
+
+// 统一候选池：已入队可亲密人形同伴（listEligibleDualCompanions 三重过滤）
+// ∪ 已结识（varTree 有好感记录）的雪山女角色——面板 chips 与 domain 裁决同源。
+export function listXueyaoDualCandidates(state) {
+  const out = listEligibleDualCompanions(state).map((c) => ({ ...c, source: "companion" }));
+  const tree = state?.varTree?.角色 || {};
+  for (const id of XUEYAO_DUAL_NPC_IDS) {
+    if (out.some((c) => c.name === resolveNpcById(id)?.name)) continue;
+    const entry = resolveNpcById(id);
+    if (!entry?.name) continue;
+    const rec = tree[entry.name];
+    if (!rec || typeof rec.好感度 !== "number") continue; // 未结识不列
+    const favor = rec.好感度;
+    if (intimacyGate(entry, favor).forbidden === true) continue;
+    out.push({ key: id, name: entry.name, profile: entry, favor, source: "xueshan" });
+  }
+  return out;
+}
+
 export function soloMeditateOnXueyao(state) {
   if (!inXueyao(state)) return fail("wrong_building");
-  if (!keeperPresent(state)) return fail("keeper_absent");
   const soloDayFlag = `xueyao_solo_day${dayOf(state.time)}`;
   if ((state.flags || []).includes(soloDayFlag)) return fail("daily_cooldown");
 
@@ -105,13 +128,12 @@ export function soloMeditateOnXueyao(state) {
 // ── 寒榻同契：日限 1 次、time+6；过线同契/未过线正坐护法，两态都可点 ──
 export function dualCultivateOnXueyao(state, { companionName } = {}) {
   if (!inXueyao(state)) return fail("wrong_building");
-  if (!keeperPresent(state)) return fail("keeper_absent");
   if (!companionName) return fail("no_companion");
-  // 协调者核②：不信调用方递来的 profile（伪造即可绕 forbidden）——按名册/真实同伴池
-  // 现场解析档案，且同伴必须在队随行或同屋在场，两不沾拒决。
-  const eligible = listEligibleDualCompanions(state).find((c) => c.name === companionName);
-  const inRoom = (state.room?.npcs || []).find((n) => n?.name === companionName);
-  if (!eligible && !inRoom) return fail("companion_absent");
+  // 协调者核②+裁决：不信 payload（伪造即可绕 forbidden）——候选 = 在队可亲密同伴
+  // ∪ 雪山已结识非 forbidden 女角色（设计稿 4.2），不要求同屋在场；名册解析为唯一事实源。
+  const eligible = listXueyaoDualCandidates(state).find((c) => c.name === companionName);
+  const inRoom = null;
+  if (!eligible) return fail("companion_absent");
   // 名册解析为唯一事实源（resolveNpcById——协调者指定，不另写扫描）：
   // 在队同伴取槽位档案，在场 NPC 按 id 回名册补齐 intimacy/forbidden 等真实字段。
   const rosterId = inRoom?.id || resolveNpcIdByName(companionName);
@@ -167,7 +189,6 @@ export function dualCultivateOnXueyao(state, { companionName } = {}) {
 export const XUEYAO_REFINE_ITEMS = ["雪域红景天拙火散", "千年冰魄莲", "阴阳龙凤交泰宝鉴"];
 export function refineMedicineOnXueyao(state, itemName) {
   if (!inXueyao(state)) return fail("wrong_building");
-  if (!keeperPresent(state)) return fail("keeper_absent");
   if (!XUEYAO_REFINE_ITEMS.includes(itemName)) return fail("unknown_item");
   const inv = state.inv || [];
   const has = inv.some((i) => (typeof i === "string" ? i : i?.name) === itemName);

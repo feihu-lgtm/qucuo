@@ -292,6 +292,7 @@ export function handleVenueServiceTyping(J, action) {
     time: envelope.time ?? J.turn ?? 0,
     varTree: envelope.varTree || J.varTree || {},
     room: { name: roomName, buildingId, npcs: envelope.npcs || [] },
+    innerRoomName,
     questProgress: envelope.questProgress || {},
   };
   const res = handleVenueService(state, key, {});
@@ -347,6 +348,7 @@ function handleXueyaoSoloTyping(J, action) {
     pot: envelope.pot ?? 0,
     varTree: envelope.varTree || J.varTree || {},
     room: { name: roomName, buildingId, npcs: envelope.npcs || [] },
+    innerRoomName,
     questProgress: envelope.questProgress || {},
   };
   const res = soloMeditateOnXueyao(state);

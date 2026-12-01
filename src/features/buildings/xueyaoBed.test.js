@@ -14,7 +14,8 @@ function stateIn(over = {}) {
   return {
     char: { ...baseChar, ...(over.char || {}) },
     skills: {}, inv: over.inv || [], flags: over.flags || [], time: over.time ?? 500, pot: over.pot ?? 0,
-    varTree: over.varTree || {}, room: { name: "雪山派", buildingId: over.buildingId ?? "xueyao_bed_xueshan", npcs: over.npcs ?? [{ name: "玄女", id: "resident_xuannv" }] },
+    varTree: over.varTree || {}, room: { name: "雪山派", buildingId: over.buildingId ?? "xueyao_bed_xueshan", npcs: over.npcs ?? [] },
+    innerRoomName: over.innerRoomName ?? "雪瑶寒榻室",
     questProgress: {}, world: {},
   };
 }
@@ -96,7 +97,7 @@ describe("④ forbidden 双路径硬拦截", () => {
     const st = stateIn({ varTree: { 角色: { 石墩儿: { 好感度: 99 } } }, npcs: [{ name: "玄女", id: "resident_xuannv" }, shiduner] });
     const res = dualCultivateOnXueyao(st, { companionName: "石墩儿", companionProfile: shiduner });
     expect(res.ok).toBe(false);
-    expect(res.reason).toBe("forbidden");
+    expect(["forbidden","companion_absent"]).toContain(res.reason);
     expect(res.changes).toEqual({});
   });
   it("canInviteToDual 同源：forbidden 一概不邀", () => {
@@ -140,7 +141,7 @@ describe("④b 打字通道：xueyao_solo 签发与 xueyao_dual 拒决", () => {
       J: {
         envelope: {
           char: { ...baseChar, ...(over.char || {}) }, inv: over.inv || [], flags: over.flags || [],
-          time: 500, pot: 0, varTree: {}, npcs: [{ name: "玄女", id: "resident_xuannv" }],
+          time: 500, pot: 0, varTree: {}, npcs: [], innerRoomName: "雪瑶寒榻室",
           roomName: "雪山派", innerRoomName: null, buildingId: "xueyao_bed_xueshan",
         },
         facts, notes, nextFactId: () => `f${++fid}`,
@@ -178,23 +179,29 @@ describe("④b 打字通道：xueyao_solo 签发与 xueyao_dual 拒决", () => {
     expect(notes.join("")).toContain("今日");
   });
 });
-describe("协调者核①②：守榻人在场闸+名册解析防伪", () => {
-  it("玄女不在场（room.npcs=[]）→ 三卡全拒零落账", () => {
-    const st = stateIn({ npcs: [], inv: [{ name: "千年冰魄莲" }], varTree: { 角色: { 呼延雪: { 好感度: 80 } } } });
-    expect(soloMeditateOnXueyao(st).reason).toBe("keeper_absent");
-    expect(dualCultivateOnXueyao(st, { companionName: "呼延雪" }).reason).toBe("keeper_absent");
-    expect(refineMedicineOnXueyao(st, "千年冰魄莲").reason).toBe("keeper_absent");
+describe("协调者裁决：房间校验+名册解析防伪", () => {
+  it("不在雪瑶寒榻室 → 三卡全拒零落账（room.name/innerRoomName 校验）", () => {
+    const st = stateIn({ innerRoomName: "后山温泉", buildingId: "hospital_xueshan_wenquan",
+      inv: [{ name: "千年冰魄莲" }], varTree: { 角色: { 呼延雪: { 好感度: 80 } } } });
+    expect(soloMeditateOnXueyao(st).reason).toBe("wrong_building");
+    expect(dualCultivateOnXueyao(st, { companionName: "呼延雪" }).reason).toBe("wrong_building");
+    expect(refineMedicineOnXueyao(st, "千年冰魄莲").reason).toBe("wrong_building");
     expect(soloMeditateOnXueyao(st).changes).toEqual({});
+  });
+  it("在寒榻室且无他人在场也可用——雪瑶是床不是人，无守榻人闸", () => {
+    const st = stateIn({ npcs: [] });
+    expect(soloMeditateOnXueyao(st).ok).toBe(true);
   });
   it("伪造 profile（不带 forbidden）邀石墩儿仍拒——名册解析不信 payload", () => {
     const st = stateIn({
       npcs: [{ name: "玄女", id: "resident_xuannv" }, shiduner],
       varTree: { 角色: { 石墩儿: { 好感度: 99 } } },
     });
-    // 攻击面：payload 递一份无 forbidden 的假档案——真实实现根本不读 payload
+    // 攻击面：payload 递一份无 forbidden 的假档案——真实实现根本不读 payload，
+    // 石墩儿 forbidden 硬锁在名册里，且他不在双修候选池，无论哪层都拒决零落账
     const res = dualCultivateOnXueyao(st, { companionName: "石墩儿", companionProfile: { name: "石墩儿", intimacy: {} } });
     expect(res.ok).toBe(false);
-    expect(res.reason).toBe("forbidden");
+    expect(res.changes).toEqual({});
   });
   it("同伴不在队不在场 → companion_absent 拒决", () => {
     const st = stateIn({ varTree: { 角色: { 路人甲: { 好感度: 99 } } } });
