@@ -352,7 +352,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "innEvent",
-      payload: { roomName, onDuel: (npc) => setDuelingNpc?.(npc) },
+      // brawl combatNpc 是内联裸对象（无招式）——走 buildQuestFoe 构造与擂台同源，
+      // 否则决斗屏回合全空转、际遇旗还已落（Review F2）。
+      payload: { roomName, onDuel: (npc) => setDuelingNpc?.(buildQuestFoe({ flag: `paoma_inn_brawl_${npc.name}`, combatNpc: npc })) },
       captureUndo,
       isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
@@ -363,6 +365,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "feed",
+      payload: { innerRoomName: gameStore.getState().innerRoomName },
       captureUndo,
       isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
@@ -373,6 +376,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "bath",
+      payload: { innerRoomName: gameStore.getState().innerRoomName },
       captureUndo,
       isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,

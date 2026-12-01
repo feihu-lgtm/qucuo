@@ -18,7 +18,8 @@ export default function PaomaServiceScreen({ building, char, flags, time, inv, i
   const isInn = building.id === "inn_paoma_grand";
   const isStable = building.id === "paoma_stable_feed";
   const isBath = building.id === "paoma_inn_bath";
-  const eventDone = (flags || []).includes(innEventFlag(day, innerRoomName || "跑马大客栈大堂"));
+  const eventRoom = isBath ? "客栈暖汤浴阁" : isStable ? "客栈后院大马厩" : (innerRoomName || "跑马大客栈大堂");
+  const eventDone = (flags || []).includes(innEventFlag(day, eventRoom));
   const fed = (flags || []).includes(horseFedFlag(monthIndex));
   const hasFeed = (inv || []).some((it) => it.name === INN_FEED_ITEM);
   return (
@@ -28,10 +29,12 @@ export default function PaomaServiceScreen({ building, char, flags, time, inv, i
         <p style={textStyle}>{building.desc}</p>
         <div style={dim}>银两 {money} 两{phase === "idle" ? " · 大会未开" : ""}</div>
         <div style={rowStyle}>
-          {isInn && (
-            <Btn label={eventDone ? "今日际遇已了" : "大堂里坐坐（听钟声）"}
+          {(isInn || isBath || isStable) && (
+            // Review F3：四间房各有际遇权重（设计稿 2.3）——浴阁/马厩/雅间不再只有大堂有戏。
+            // 按钮归本建筑所在内房；大堂屏按玩家当下所站内房掷（站在雅间按雅间权重）。
+            <Btn label={eventDone ? "今日际遇已了" : "坐坐看（听钟声）"}
               disabled={eventDone || phase === "idle"}
-              onClick={() => onInnEvent?.(innerRoomName || "跑马大客栈大堂")} />
+              onClick={() => onInnEvent?.(isBath ? "客栈暖汤浴阁" : isStable ? "客栈后院大马厩" : (innerRoomName || "跑马大客栈大堂"))} />
           )}
           {isStable && (
             <Btn label={fed ? "本届已喂足" : `喂料（${INN_FEED_COST}两+${INN_FEED_ITEM}）`}

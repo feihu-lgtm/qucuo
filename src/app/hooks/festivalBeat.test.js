@@ -221,6 +221,35 @@ describe("客栈事件与服务（U10）", () => {
   });
 });
 
+describe("Review F2/F4 回归", () => {
+  it("F4：换内房后叙事落地整条丢弃——零扣钱零置旗", async () => {
+    prep({ innerRoomName: "马厩后帐", inv: [{ name: "黑豆健蹄料", quality: "白" }], char: { name: "主角", special: {}, money: 100, hp: [50, 100] } });
+    const slow = async () => {
+      // 叙事飞行中玩家走去了别的内房
+      gameStore.setState({ innerRoomName: "跑马场" });
+      return { ok: true, text: "拌料声细细碎碎。" };
+    };
+    await narrateFestivalBeat({ kind: "feed", payload: { innerRoomName: "马厩后帐" }, narrateOverride: slow, roomName: "后山平台" });
+    expect(gameStore.getState().char.money).toBe(100);
+    expect(gameStore.getState().inv.some((it) => it.name === "黑豆健蹄料")).toBe(true);
+    expect(gameStore.getState().flags || []).toEqual([]);
+  });
+
+  it("F4 对照：内房不动则正常落账", async () => {
+    prep({ innerRoomName: "马厩后帐", inv: [{ name: "黑豆健蹄料", quality: "白" }], char: { name: "主角", special: {}, money: 100, hp: [50, 100] } });
+    await narrateFestivalBeat({ kind: "feed", payload: { innerRoomName: "马厩后帐" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().char.money).toBe(85);
+  });
+
+  it("F2：brawl 决斗构造走 buildQuestFoe——对手带招式不空转", async () => {
+    const { buildQuestFoe } = await import("../../features/quest/combatChoice.js");
+    const foe = buildQuestFoe({ flag: "paoma_inn_brawl_醉酒巡捕刀手", combatNpc: { name: "醉酒巡捕刀手", levelCap: 2 } });
+    expect(foe).toBeTruthy();
+    const moves = foe.moves || foe.moveset || foe.skills || [];
+    expect(Array.isArray(moves) ? moves.length : Object.keys(moves).length).toBeGreaterThan(0);
+  });
+});
+
 describe("收件人节期挪位仍可交付（U7/U8 咬合）", () => {
   it("洛桑在达摩义诊棚时 deliver 收件人在场判定成立", async () => {
     const { questAdvanceBlocker } = await import("../../domain/rules/quests/legworkGate.js");

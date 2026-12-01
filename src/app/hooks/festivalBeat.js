@@ -115,7 +115,9 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       const text = String(out?.text || "").trim();
       const latest = gameStore.getState();
       // 换房/切档守卫：正文是写给当时那间房的，换了场景硬塞只会穿帮（dungeonBeat 同律）。
+      // 内房也算换房——点火时 payload.innerRoomName 在场则比对，走到隔壁房整条丢弃（Review F4）。
       if (isStale?.() || !latest?.room || (roomName && latest.room.name !== roomName)) return { drop: true };
+      if (payload.innerRoomName && latest.innerRoomName !== payload.innerRoomName) return { drop: true };
       if (!out?.ok || !text) return { ok: false };
       // 正文进公屏——这才是玩家看到的叙事；facts 提示词永不直接进正文。
       log([{ t: "narrator", text: `  ${text}` }]);

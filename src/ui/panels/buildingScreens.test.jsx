@@ -105,3 +105,17 @@ describe("craft 双页签", () => {
     expect(el.props.children[1].type).toBe(JadeShopScreen);
   });
 });
+
+// Review F1：INN 键单注册不覆盖——inn_paoma_grand 必须走 PaomaServiceScreen 分流（含际遇按钮）。
+describe("F1/F3 客栈服务分流", () => {
+  it("inn_paoma_grand 的屏含际遇与喂料/暖汤分流、对象键无重复定义", async () => {
+    const src = (await import("node:fs")).readFileSync(new URL("./buildingScreens.jsx", import.meta.url), "utf8");
+    const innKeys = src.match(/\[BUILDING_TYPE\.INN\]/g) || [];
+    expect(innKeys.length).toBe(1);
+    const screenSrc = (await import("node:fs")).readFileSync(new URL("../screens/buildings/PaomaServiceScreen.jsx", import.meta.url), "utf8");
+    // F3：浴阁/马厩也出际遇按钮（isInn || isBath || isStable）。
+    expect(screenSrc).toContain("isInn || isBath || isStable");
+    expect(screenSrc).toContain("客栈暖汤浴阁");
+    expect(screenSrc).toContain("客栈后院大马厩");
+  });
+});

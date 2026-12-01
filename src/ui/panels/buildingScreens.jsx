@@ -171,12 +171,8 @@ export const BUILDING_SCREENS = {
       onEnter={c.handleFestivalEnter} onBet={c.handleFestivalBet} onInvite={c.handleFestivalInvite}
       onNight={c.handleFestivalNight} onWubi={c.handleFestivalWubi} onMidnight={c.handleFestivalMidnight} />
   ),
-  [BUILDING_TYPE.INN]: paomaAware(innScreen),
-  [BUILDING_TYPE.HOSPITAL]: innScreen,
-  [BUILDING_TYPE.INN]: innScreen,
-  [BUILDING_TYPE.HOSPITAL]: innScreen,
-
-[BUILDING_TYPE.INN]: venueOr(innScreen),
+  // U10 会场三建筑 id 分流（paomaAware）× WO-27B 风月服务（venueOr）——两层都裹，单键不重复（Review F1）。
+  [BUILDING_TYPE.INN]: paomaAware(venueOr(innScreen)),
   [BUILDING_TYPE.HOSPITAL]: venueOr(innScreen),
   [BUILDING_TYPE.WUGUAN]: (c) => (
     <WuguanScreen building={c.building} char={c.char} skills={c.skills} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline
