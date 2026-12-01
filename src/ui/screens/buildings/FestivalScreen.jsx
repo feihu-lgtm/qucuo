@@ -27,6 +27,8 @@ function windowLabel(contest, hour) {
   return `${contest.window[0]}–${contest.window[1]}时`;
 }
 
+const tacticRowStyle = { ...dim, display: "inline-flex", gap: 4, alignItems: "center" };
+
 export default function FestivalScreen({
   building, char, flags, time, varTree, questProgress, onClose, inline,
   onEnter, onBet, onInvite, onNight, onWubi, onMidnight,
@@ -81,7 +83,7 @@ export default function FestivalScreen({
                   disabled={entered || !open}
                   onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id, contest.id === "saima" ? tactics : undefined))} />
                 {contest.id === "saima" && !entered && (
-                  <span style={{ ...dim, display: "inline-flex", gap: 4, alignItems: "center" }}>
+                  <span style={tacticRowStyle}>
                     策略
                     {tactics.map((tc, i) => (
                       <Btn key={i} secondary small
