@@ -12,4 +12,7 @@ export const WORLD_KEYS = [
   "roomCache",
   // 后台备料缓存（WO-24A）：是缓存不是事实——世界状态一变即作废，随存档持久化但绝不进 varTree 事实账
   "prepSeeds",
+  // 跑马大会系统状态（#752 U6）：权威值/届数记录/子夜防重——varTree 是 AI 的 mvu 可写区，
+  // 这套账放系统状态与 flags 同级，AI 写不到；随存档持久化。
+  "paomaFestival",
 ];

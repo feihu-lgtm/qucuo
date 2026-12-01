@@ -140,6 +140,7 @@ export const gameActions = {
   setDepositedAt: createSetter("depositedAt"),
   setPledgedItems: createSetter("pledgedItems"),
   setPrepSeeds: createSetter("prepSeeds"),
+  setPaomaFestival: createSetter("paomaFestival"),
 };
 
 const replacedListeners = new Set();
