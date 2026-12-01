@@ -6,7 +6,7 @@ vi.mock("../../../utils/rng.js", async (importOriginal) => ({
   ...(await importOriginal()),
   random: () => 0,
 }));
-import { routeRoomAction, routeRoomText } from "./actionRouter.js";
+import { routeRoomAction, routeRoomText, adjustEnvMeter } from "./actionRouter.js";
 import { startMapRun } from "./mapRun.js";
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
 
@@ -159,5 +159,32 @@ describe("与真实地图冒烟", () => {
     const rs = startMapRun(cfg, "router-smoke", { char: { hp: [90, 100] } });
     const r = routeRoomAction(rs, "四下查看", { attrs, rng: hi });
     expect(r.runState).toBeTruthy();
+  });
+});
+
+describe("adjustEnvMeter（A-4：递增/清零/无 envMeter 原样返回）", () => {
+  const cfg = { envMeter: { tagKey: "lantern", field: "level", max: 4, label: "宫灯警戒" } };
+  const run = (envTags) => ({ seed: "t", envTags });
+
+  it("+1 递增、封顶 max", () => {
+    expect(adjustEnvMeter(run({}), cfg, 1).envTags.lantern.level).toBe(1);
+    expect(adjustEnvMeter(run({ lantern: { level: 3 } }), cfg, 1).envTags.lantern.level).toBe(4);
+    expect(adjustEnvMeter(run({ lantern: { level: 4 } }), cfg, 1).envTags.lantern.level).toBe(4);
+  });
+
+  it("delta 0 清零", () => {
+    expect(adjustEnvMeter(run({ lantern: { level: 3 } }), cfg, 0).envTags.lantern.level).toBe(0);
+  });
+
+  it("无 envMeter 的配置原样返回，不报错", () => {
+    const r = run({ lantern: { level: 2 } });
+    expect(adjustEnvMeter(r, {}, 1)).toBe(r);
+    expect(adjustEnvMeter(r, undefined, 1)).toBe(r);
+  });
+
+  it("envMeter 不写 max 默认上限 3", () => {
+    const c = { envMeter: { tagKey: "buzz", field: "level", label: "集市热闹度" } };
+    expect(adjustEnvMeter(run({ buzz: { level: 3 } }), c, 1).envTags.buzz.level).toBe(3);
+    expect(adjustEnvMeter(run({ buzz: { level: 2 } }), c, 1).envTags.buzz.level).toBe(3);
   });
 });
