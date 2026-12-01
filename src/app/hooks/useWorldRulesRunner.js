@@ -26,6 +26,7 @@ import {
   questFlagRule,
 } from "../../domain/rules/quests/rules.js";
 import { innerGroundItemsRule } from "../../domain/rules/map/rules.js";
+import { blackMarketAutoStampRule } from "../../domain/rules/world/blackMarketKnown.js";
 import { derivedMovesetRule } from "../../domain/rules/skills/rules.js";
 import {
   finishTokyoReturn,
@@ -97,6 +98,7 @@ export function useWorldRulesRunner({
         timeAdvanceRule,
         residentNpcRule,
         npcRoamRule,
+        blackMarketAutoStampRule,
         npcPairVignetteRule,
         ocWanderRule,
         stationedFavorDecayRule,
