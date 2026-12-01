@@ -36,8 +36,11 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
   // deliver 闸：收件人须此刻在场（过内层可见性），交付件须真在包里
   const deliver = stage.deliver;
   if (deliver) {
+    // 替代收件人同源：choices 的 deliverTo（柳青鸢并案彻查类）在场也算可交付——
+    // 只认 deliver.to 会让玩家站在替代收件人跟前时候选为空、对话模式交付无门。
+    const recipients = [deliver.to, ...(stage.choices || []).map((c) => c?.deliverTo)].filter(Boolean);
     const recipientHere = (room?.npcs || []).some(
-      (n) => n.name === deliver.to && isNpcVisibleInInnerRoom(room?.name, innerRoomName, n),
+      (n) => recipients.includes(n.name) && isNpcVisibleInInnerRoom(room?.name, innerRoomName, n),
     );
     if (!recipientHere || !itemInHand(inv, deliver.item)) return [];
   }
