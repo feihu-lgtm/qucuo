@@ -30,7 +30,7 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
     // 兜底校验：门槛（前置任务/声誉/威望，经 varTree）没过、任务已完结、
     // 或目标 flag 不属于当前阶段的 completionFlag 一律拒收——不然提前塞进
     // 靠后阶段的 flag 会留在 flags 里，轮到那步时被白捡完成。
-    if (!isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree)) return { changes: {} };
+    if (!isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree, state.time)) return { changes: {} };
     if (progPre && progPre.status !== "active") return { changes: {} };
     if (!flagList((progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0])?.completionFlag).includes(targetFlag)) return { changes: {} };
   }

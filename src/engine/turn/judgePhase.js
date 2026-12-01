@@ -151,6 +151,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         room: deps.room || {}, inv: liveNow.inv || deps.inv || [],
         innerRoomName: liveNow.innerRoomName ?? deps.innerRoomName ?? null,
         questTriggerMode: deps.apiCfg?.questTriggerMode || "prompt",
+        time: liveNow.time ?? deps.time,
       });
       // WO-22A 容器视图：房间内容表声明 ∪ varTree 坍缩状态。
       // room.name 是据点名、innerRoomName 是内层房间（外层据点无容器清单）。

@@ -46,14 +46,14 @@ export function shouldSuppressModelFlags(apiCfg, settleish) {
   return !!(apiCfg?.judgePipelineEnabled && apiCfg?.extractionEnabled) && !settleish;
 }
 
-export function buildQuestStageNote({ questProgress, flags, varTree, char, room, inv, visibleNpcs, convo, settleNpc, cmd, innerRoomName, questTriggerMode, suppressModelFlags }) {
+export function buildQuestStageNote({ questProgress, flags, varTree, char, room, inv, visibleNpcs, convo, settleNpc, cmd, innerRoomName, questTriggerMode, suppressModelFlags, time }) {
   const describeFlag = (f) => Array.isArray(f) ? f.map(x => `"${x}"`).join("/或") + "（按玩家实际选择的分支，只加其中一个）" : `"${f}"`;
   const noteLines = [];
   for (const quest of QUCUO_QUESTS) {
     if (!quest.stages?.length || quest.localOnly || quest.id === "snow_leopard_quest") continue;
     const prog = questProgress[quest.id];
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
-    if (!isQuestGateOpen(quest, questProgress, flags, varTree)) continue;
+    if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
     if (prog?.status === "active") {
       const stage = getCurrentStage(quest, prog);
