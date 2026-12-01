@@ -1,11 +1,11 @@
 // 三大黑市机制（WO-27E，设计稿 §6.2-6.5）：纯函数裁决，落账真理在此。
 // 议价/子夜孤品/盲包/破碗消灾/百衲换皮——UI 与打字共用，叙事先行由 hooks 层接线。
-import { seededRand } from "../../../utils/seededRandom.js";
-import { QUCUO_SHOPS } from "../../data/shops/shopCatalog.js";
-import { BM_TOKEN_ITEM, BM_VIP_FLAG } from "../../data/shops/shopCatalogBlackMarket.js";
-import { factionRepOf, applyFactionRep } from "../economy/factionRep.js";
-import { adjustTension } from "../conflict/tension.js";
-import { makeBuffFlag } from "../../../utils/buffSystem.js";
+import { seededRand } from "../../utils/seededRandom.js";
+import { QUCUO_SHOPS } from "../../domain/data/shops/shopCatalog.js";
+import { BM_TOKEN_ITEM, BM_VIP_FLAG } from "../../domain/data/shops/shopCatalogBlackMarket.js";
+import { factionRepOf, applyFactionRep } from "../../domain/rules/economy/factionRep.js";
+import { adjustTension } from "../../domain/rules/conflict/tension.js";
+import { makeBuffFlag } from "../../utils/buffSystem.js";
 
 const dayOf = (time) => Math.floor((time || 0) / 24);
 const hourOf = (time) => ((Math.floor(time || 0) % 24) + 24) % 24;
