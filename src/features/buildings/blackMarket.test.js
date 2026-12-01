@@ -291,3 +291,51 @@ describe("Review 五修回归", () => {
   });
 
 });
+
+describe("Review 二轮三修回归", () => {
+  it("0002 铜筹 fallback 不降绿蓝：摸骨换皮寮无紫橙现货→乌龙补铜筹不白扣", () => {
+    const st = base({ time: 24 * 5, inv: [{ name: "黑市压胜铜筹" }] });
+    const at = { ...st, room: { buildingId: "blackmarket_gaibang_services" } };
+    for (const idx of [0, 1, 2]) {
+      const res = openMysteryBundle(at, "摸骨换皮寮", idx, { useToken: true });
+      expect(res.ok).toBe(true);
+      if (res.prize) {
+        const q = res.changes.inv.find((i) => i.name === res.prize)?.quality;
+        expect(["紫", "橙"]).toContain(q); // 必出紫橙承诺不降级
+      } else {
+        expect(res.tier).toBe("乌龙");
+        expect(res.changes.inv.filter((i) => i.name === "黑市压胜铜筹").length).toBe(1); // 铜筹回手
+      }
+    }
+  });
+  it("0003 advanceQuestStages 钱闸：AI 写买断旗余额不足不推进、不奖励", async () => {
+    const { advanceQuestStages } = await import("../../domain/rules/quests/questEngine.js");
+    const { QUCUO_QUESTS } = await import("../../domain/data/quests/qucuoQuests.js");
+    const quest = QUCUO_QUESTS.find((q) => q.id === "huanhua_1_jinshuiduanxian");
+    const prog = { status: "active", currentStageIndex: 1 };
+    const poor = advanceQuestStages(quest, prog, { flags: ["quest_huanhua1_buy"], char: { money: 30 } });
+    expect(poor.advanced).toBe(false); // 余额不足 AI 写旗也不算
+    const rich = advanceQuestStages(quest, prog, { flags: ["quest_huanhua1_buy"], char: { money: 200 } });
+    expect(rich.advanced).toBe(true);
+  });
+  it("0004 候选 deliver 闸认替代收件人：站柳青鸢跟前交付候选不空", async () => {
+    const { questAdvanceCandidates } = await import("../../domain/rules/quests/questAdvanceCandidates.js");
+    const cands = questAdvanceCandidates({
+      questProgress: { huanhua_1_jinshuiduanxian: { status: "active", currentStageIndex: 2 } },
+      flags: ["quest_huanhua1_buy"], char: { money: 0 },
+      room: { name: "锦官城", npcs: [{ name: "柳青鸢" }] },
+      inv: [{ name: "州判私印与断谱" }],
+      questTriggerMode: "script",
+    });
+    expect(cands.some((c) => c.flag === "quest_huanhua1_qingyuan")).toBe(true);
+    // 两人都不在仍空
+    const none = questAdvanceCandidates({
+      questProgress: { huanhua_1_jinshuiduanxian: { status: "active", currentStageIndex: 2 } },
+      flags: ["quest_huanhua1_buy"], char: { money: 0 },
+      room: { name: "锦官城", npcs: [] },
+      inv: [{ name: "州判私印与断谱" }],
+      questTriggerMode: "script",
+    });
+    expect(none.length).toBe(0);
+  });
+});
