@@ -96,10 +96,14 @@ describe("narrateEggPrize（U12 先 AI 后落账）", () => {
     expect(logs.map((l) => l.text).join("")).toContain("已经开过彩");
   });
 
-  it("必开件系统强校名字；未命中时保留物硬拒", async () => {
-    // forced 命中（rng 0.01 < 0.075）：AI 起名再歪也被强校
+  it("必开件名字不符硬拒（防正文开 A 行囊收 B）；未命中时保留物硬拒", async () => {
+    // forced 命中但 AI 没照抄名字——整条不合规零落账（Review 修）
     withAIMock.impl = async () => ({ ok: true, data: { ...goodData, name: "歪名" } });
     const applied = [];
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { rng: () => 0.01 }));
+    expect(applied).toHaveLength(0);
+    // 照抄正确则落必开件
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData, name: "假阳具" } });
     await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { rng: () => 0.01 }));
     expect(applied[0].item.name).toBe("假阳具");
     // 未命中 forced（rng 0.5）但 AI 自造保留物——硬拒零落账
@@ -120,17 +124,36 @@ describe("narrateEggPrize（U12 先 AI 后落账）", () => {
 
 // ── U12 恢复的历史回归测试（按新 API 改写）──────
 describe("历史回归：forced 强校/AI 失败重开/纪元作废", () => {
-  it("命中卡券档：prompt 带 forced，回包名字被系统强校为卡券，AI 乱起名顶不了包", async () => {
+  it("命中卡券档：prompt 带 forced，AI 照抄则落卡券，乱起名整条硬拒顶不了包", async () => {
     let asked = null;
     withAIMock.impl = async (id, ctx) => {
       asked = { id, ctx };
-      return { ok: true, data: { ...goodData, name: "瞎起的名" } };
+      return { ok: true, data: { ...goodData, name: "女眷一次卡·不可拒绝" } };
     };
     const applied = [];
     await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { rng: () => 0.1 })); // 0.1 ∈ [0.075,0.15) 卡券档
     expect(asked.ctx.forced).toBe("女眷一次卡·不可拒绝");
     expect(applied[0].item.name).toBe("女眷一次卡·不可拒绝");
     expect(applied[0].fact.摘要).toContain("女眷一次卡·不可拒绝");
+    // 乱起名：名不符 = 正文也不可信，硬拒零落账（Review 修）
+    applied.length = 0;
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData, name: "瞎起的名" } });
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { rng: () => 0.1 }));
+    expect(applied).toHaveLength(0);
+  });
+
+  it("onSettled 只在落账成功回调——AI 失败/空正文不回调（大集热闹度只认成功开奖）", async () => {
+    const calls = [];
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData } });
+    await narrateEggPrize(duoduo, baseOpts([], mkState(), { onSettled: () => calls.push(1) }));
+    expect(calls).toHaveLength(1);
+    calls.length = 0;
+    withAIMock.impl = async () => ({ ok: false });
+    await narrateEggPrize(duoduo, baseOpts([], mkState(), { onSettled: () => calls.push(1) }));
+    expect(calls).toHaveLength(0);
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData, narrative: "" } });
+    await narrateEggPrize(duoduo, baseOpts([], mkState(), { onSettled: () => calls.push(1) }));
+    expect(calls).toHaveLength(0);
   });
 
   it("命中情趣物档且 AI 失败：零落账不签到、可重开——重开重掷不违规：玩家无法分辨掷档结果，无法选择性重开，成功开奖中特殊件分布仍是各 7.5%", async () => {

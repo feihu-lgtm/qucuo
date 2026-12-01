@@ -33,6 +33,7 @@ export function clearEggPrizeOpen() {
 export async function narrateEggPrize(npc, {
   captureUndo,
   addLog,
+  onSettled,
   getState = () => gameStore.getState(),
   rng = Math.random,
   ai = webAi,
@@ -71,7 +72,9 @@ export async function narrateEggPrize(npc, {
       const parsed = res?.ok ? parseEggPrize(res.data) : null;
       if (!parsed || !parsed.narrative) return { ok: false };
       let p = parsed;
-      if (forced) p = { ...p, name: forced }; // 系统强校：必开件名字一字不差
+      // 必开件：prompt 明写一字不差照抄——AI 连名字都抄错说明正文写的也不是这件，
+      // 强校名字会留下「正文开 A 行囊收 B」的矛盾（Review 修），整条按不合规硬拒零落账。
+      if (forced && p.name !== forced) return { ok: false };
       // 未命中必开档时 AI 自由开奖也不得开出两件系统保留物——硬拒，守住各 7.5% 精确口径。
       if (!forced && (p.name === EGG_SPECIAL_FAKE || p.name === INTIMATE_TICKET_NAME)) return { ok: false };
       prize = p;
@@ -82,6 +85,7 @@ export async function narrateEggPrize(npc, {
       const result = settleEggNarrative(getState(), { prize, quality, narrativeText, openingState });
       if (!result) return;
       (apply || ((r) => applyResult(featureCtx(), r, { feature: "npc.goldenEggPrize", background: true })))(result);
+      onSettled?.(); // 落账成功才回调（大集热闹度等只认成功开奖）
     },
     failText: "  金鸟扑棱棱地盘了一圈又飞走了——今日天机未至，蛋没开成，明日请早。",
     notYetText: "  金鸟一日只来一趟——今日已经开过彩了。",

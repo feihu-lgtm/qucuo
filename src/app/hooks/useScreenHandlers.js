@@ -89,7 +89,7 @@ export function useScreenHandlers({
 
   // 元朵朵·金鸟金蛋（U12 叙事先行）：点下只过闸——AI 写开蛋正文，写成按最新状态重裁
   // 才落账（奖品+签到+目击记忆）；AI 失败/空正文/drop/换档零落账、不留撤销点、不耗时。
-  const handleGoldenEgg = useCallback((npc) => applyResult(featureCtx(), () => {
+  const handleGoldenEgg = useCallback((npc, { onEggSettled } = {}) => applyResult(featureCtx(), () => {
     // 连点防重领：签到账在落账帧才写，异步窗口靠内存 pending 闸。
     if (eggPrizePending()) {
       addLog([{ t: "sys", text: "  金鸟还在路上，蛋还没开完——莫急。" }]);
@@ -106,7 +106,7 @@ export function useScreenHandlers({
       return;
     }
     markEggPrizeOpen();
-    narrateEggPrize(npc, { captureUndo, addLog }).finally(clearEggPrizeOpen);
+    narrateEggPrize(npc, { captureUndo, addLog, onSettled: onEggSettled }).finally(clearEggPrizeOpen);
   }, { feature: "npc.goldenEgg" }), [captureUndo]);
 
   // OC 冒险者四路招募：recruitOC 判门成功则 applyRecruit 落盘，失败只写系统日志
