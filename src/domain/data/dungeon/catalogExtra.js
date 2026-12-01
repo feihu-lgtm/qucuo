@@ -976,6 +976,8 @@ export const DUNGEON_CATALOG_EXTRA = Object.freeze({
     ],
     traps: [],
     events: [],
+    treasures: [],
+    rests: [],
     boss: {
       name: "魏承恩", camp: "王府旧部", role: "内库大管家", region: "巴蜀", levelCap: 4,
       desc: "守库三十年的老管家横锏挡在龙柱之前：「府库一物一钉，都是前朝的。」",
@@ -998,6 +1000,8 @@ export const DUNGEON_CATALOG_EXTRA = Object.freeze({
     ],
     traps: [],
     events: [],
+    treasures: [],
+    rests: [],
     boss: {
       name: "唐百机", camp: "唐门叛匠", role: "天机阁叛匠", region: "巴蜀", levelCap: 4,
       desc: "叛门那晚拆走暴雨梨花残匣的老匠人抬起眼：「唐门欠我的，今夜一并算。」",
@@ -1020,6 +1024,8 @@ export const DUNGEON_CATALOG_EXTRA = Object.freeze({
     ],
     traps: [],
     events: [],
+    treasures: [],
+    rests: [],
     boss: {
       name: "红衣阿史那", camp: "天竺香行", role: "香行供奉", region: "西域", levelCap: 4,
       desc: "红衣香玉供奉旋刃而立：「此矿一脉一香，皆是香行供养——外人止步。」",
