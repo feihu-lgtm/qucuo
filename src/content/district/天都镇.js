@@ -5,7 +5,7 @@ export default { district: {
       镇口: {
         x: 0, y: 0,
         desc: "鹰曲下游的市镇入口，商贩往来，市声嘈杂。石牌坊底下常年蹲着个膀大腰圆的汉子，过往商队见了他都绕着走。",
-        exits: { e: "天都行脚楼", n: "孟记铁铺", s: "百花楼", w: "天都镖局" },
+        exits: { e: "天都行脚楼", n: "孟记铁铺", s: "百花楼", w: "天都镖局", se: "香行后窖" },
         residentNpcName: "赫连铸",
       },
       天都行脚楼: {
@@ -198,6 +198,12 @@ export default { district: {
         exits: { n: "百花暖棚" },
         unlockCondition: { type: "flag", flag: "baihua_cellar_unlocked" },
         residentNpcName: "阿芷",
+      },
+      香行后窖: {
+        x: 2, y: 2,
+        desc: "天都香行后街的暗窖，入口藏在一排香饼货架后头。窖底一股伽罗冷香丝丝往上冒——老矿工说，那是废玉矿通风井的味道。",
+        exits: { nw: "镇口" },
+        buildingId: "tiandu_jialuo_jade_mine",
       },
     },
   }

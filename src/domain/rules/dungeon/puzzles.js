@@ -84,6 +84,16 @@ export function makeRecipeCraft(config) {
       if (input.kind === "craft") {
         const mats = input.materials?.length ? input.materials : state.used;
         const missing = config.recipe.materials.filter((m) => !mats.includes(m));
+        const extras = mats.filter((m) => !config.recipe.materials.includes(m));
+        if (extras.length) {
+          return {
+            done: false,
+            fail: true,
+            reset: true,
+            log: `材料不对：误投了${extras.join("、")}，药性相冲，配方作废。`,
+            state: { used: [] },
+          };
+        }
         if (missing.length) {
           return {
             done: false,

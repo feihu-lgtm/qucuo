@@ -5,7 +5,7 @@ export default { district: {
       城门: {
         x: 0, y: 0,
         desc: "曲措乡以外的门户，官道在此汇入更大的天下，往来行商、差役川流不息。",
-        exits: { e: "官道", n: "天下商行", w: "锦官武馆", s: "清风茶馆" },
+        exits: { e: "官道", n: "天下商行", w: "锦官武馆", s: "清风茶馆", se: "王府枯井" },
       },
       官道: {
         x: 1, y: 0,
@@ -273,7 +273,7 @@ export default { district: {
       永丰粮行: {
         x: 3, y: 1,
         desc: "经营粮食杂货的行铺。",
-        exits: { w: "暗巷入口" },
+        exits: { w: "暗巷入口", s: "王府枯井" },
         buildingId: "grocery2_jingguan",
       },
       锦华戏楼: {
@@ -324,6 +324,12 @@ export default { district: {
           ] },
         ] },
         // 名册外 legacy 地宫入口已清退（2026-11 名册归一）：本房保留为纯任务空间
+      },
+      王府枯井: {
+        x: 3, y: 2,
+        desc: "前朝蜀王府旧址后花园的一口枯井，井栏石狮风化只剩半张脸。井壁有道窄梯直通地底——白日里井口盖着石板，夜里总有人影出入。",
+        exits: { n: "永丰粮行", nw: "城门" },
+        buildingId: "jingguan_shuwang_crypt",
       },
     },
   }
