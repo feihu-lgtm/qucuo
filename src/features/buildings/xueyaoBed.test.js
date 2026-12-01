@@ -220,3 +220,17 @@ describe("Review 修：pot 入 changes 落账+hpMaxBonus 永久账", () => {
     expect(res.changes.char.hpMaxBonus).toBe(5);
   });
 });
+describe("Review 修：候选名册——雪山女角色对账", () => {
+  it("陆寒枝（大师兄·男）结识也不入候选；何雨谢结识后入候选", async () => {
+    const { listXueyaoDualCandidates } = await import("../../domain/rules/judge/rules/xueyaoBedRules.js");
+    const st = stateIn({ varTree: { 角色: { 陆寒枝: { 好感度: 90 }, 何雨谢: { 好感度: 65 } } } });
+    const names = listXueyaoDualCandidates(st).map((c) => c.name);
+    expect(names).not.toContain("陆寒枝");
+    expect(names).toContain("何雨谢");
+  });
+  it("何雨谢未结识（无好感记录）不入候选", async () => {
+    const { listXueyaoDualCandidates } = await import("../../domain/rules/judge/rules/xueyaoBedRules.js");
+    const names = listXueyaoDualCandidates(stateIn({ varTree: { 角色: {} } })).map((c) => c.name);
+    expect(names).not.toContain("何雨谢");
+  });
+});

@@ -55,7 +55,7 @@ export function hasWarmingProtection(state) {
 // ── 独卧寒玉·凝神伐髓：日限 1 次、time+4；门槛不足寒毒反噬（不扣日次数） ──
 // 雪山派可双修女角色名册（设计稿 4.2：雪山派据点里已结识、非 forbidden 的雪山女角色）。
 // 石墩儿 intimacy.forbidden 硬锁天然被 intimacyGate 剔除；男性条目不在此列。
-export const XUEYAO_DUAL_NPC_IDS = ["resident_huyanxue", "resident_xuannu", "resident_guanwantang", "resident_luhanzhi"];
+export const XUEYAO_DUAL_NPC_IDS = ["resident_huyanxue", "resident_xuannu", "resident_guanwantang", "resident_heyuxie"];
 
 // 统一候选池：已入队可亲密人形同伴（listEligibleDualCompanions 三重过滤）
 // ∪ 已结识（varTree 有好感记录）的雪山女角色——面板 chips 与 domain 裁决同源。
