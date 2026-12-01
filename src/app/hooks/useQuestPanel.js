@@ -9,6 +9,7 @@ import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
 import { isQuestChoiceOpen } from "../../domain/rules/quests/questEngine.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
+import { narrateBeat } from "./narrativeBeat.js";
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, { questId, flag }, result) {
   return applyResult(null, () => {
@@ -99,32 +100,23 @@ async function resolveQuestChoice({
 
 // 本地任务同守「叙事先行」：系统先裁决能否推进，预制 narration/description
 // 只作提示词交 AI 写正文；AI 没写成就不推进不发奖，写成后按最新状态重裁再落账。
+// 编排走公共通道 narrativeBeat.narrateBeat——与地宫/节日/风月同一套，不另起炉灶。
 export async function narrateLocalStage({ act, addLog, captureUndo }, quest, choice) {
-  const pre = playLocalQuestStage(gameStore.getState(), quest, choice?.label);
-  if (!pre.changes) return applyResult(featureCtx(), pre);
-  if (!Object.keys(pre.changes).length) {
-    addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
-    return;
-  }
   const stage = getLocalQuestStage(quest, gameStore.getState());
   const delivery = stage?.deliver;
-  captureUndo();
-  const actResult = await act(`❢ ${quest.title}${choice ? `：${choice.label}` : ""}`, [], {
-    forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choice.label}）` : pre.narrationPrompt,
-    forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
-    keepUndo: true,
-    deliveredItems: delivery ? [delivery.item] : undefined,
+  return narrateBeat({
+    addLog,
+    captureUndo,
+    adjudicate: () => playLocalQuestStage(gameStore.getState(), quest, choice?.label),
+    narrate: (pre) => act(`❢ ${quest.title}${choice ? `：${choice.label}` : ""}`, [], {
+      forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choice.label}）` : pre.narrationPrompt,
+      forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
+      keepUndo: true,
+      deliveredItems: delivery ? [delivery.item] : undefined,
+    }),
+    failText: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。`,
+    notYetText: `  「${quest.title}」这一步还没到时候。`,
   });
-  if (!actResult?.ok || actResult.narrated === false) {
-    addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。` }]);
-    return;
-  }
-  const post = playLocalQuestStage(gameStore.getState(), quest, choice?.label);
-  if (!post.changes || !Object.keys(post.changes).length) {
-    addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
-    return;
-  }
-  return applyResult(featureCtx(), post);
 }
 
 // triggerQuestFromPanel 的主体（模块级，可直测）：叙事未落地不推进不发奖。

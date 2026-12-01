@@ -1,0 +1,44 @@
+// 「叙事先行」beat 提示词注册——地宫事件（dungeon.beat）首开，
+// 后续节日赛事（festival.beat）、风月服务走同一套公共通道（narrativeBeat）。
+// 铁律：预制文字只作提示词事实，正文一律 AI 现写；写不出就零落账。
+import { definePrompt, getPromptDef } from "../registry.js";
+
+export function registerBeatCalls() {
+  definePrompt("block", "dungeon.beat.sys", {
+    label: "地宫事件叙事系统指令",
+    slot: "sys",
+    text: () => [
+      "你是武侠MUD《天都·曲措》的江湖说书人。",
+      "下面给你的是一桩 already 裁定的地宫事件【系统事实】——人物、花费、结果都已定死，你的任务只是把它写成有画面的正文。",
+      "写法：白话武侠，一两到三句，不超过 90 字；写动作、神态、环境细节，不许改变事实（谁在场、花多少、成没成），不许输出标题、序号、括号注释，不许许诺系统事实之外的好处。",
+    ].join("\n"),
+  });
+
+  definePrompt("block", "dungeon.beat.user", {
+    label: "地宫事件叙事任务",
+    slot: "user",
+    text: (ctx) => {
+      const beat = ctx.beat || {};
+      const lines = [
+        beat.districtName ? `地点：${beat.districtName}` : "",
+        beat.npcName ? `在场人物：${beat.npcName}` : "",
+        `系统事实：${beat.prompt || ""}`,
+        "请把这件事写成正文。",
+      ].filter(Boolean);
+      return lines.join("\n");
+    },
+  });
+
+  definePrompt("call", "dungeon.beat", {
+    group: "async",
+    label: "地宫事件叙事",
+    execution: "sync_turn",
+    route: "primary",
+    reviewDesc: "叙事先行通道：正文只许依照系统事实写，落账由系统重裁后执行，AI 失败零落账",
+    defaultMaxTokens: 1000,
+    join: "",
+    blocks: ["dungeon.beat.sys", "dungeon.beat.user"],
+  });
+}
+
+if (!getPromptDef("call", "dungeon.beat")) registerBeatCalls();

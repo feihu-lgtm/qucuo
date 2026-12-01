@@ -24,6 +24,7 @@ import { settleDungeonRun, settleMapRun } from "../../../features/dungeon/logic.
 import { applyResult } from "../../../features/run.js";
 import DungeonMapPanel from "../../components/DungeonMapPanel.jsx";
 import { narrateDungeonEvent } from "../../../app/calls/screenCalls.js";
+import { narrateDungeonBeat } from "../../../app/hooks/dungeonBeat.js";
 import { gameActions, gameStore } from "../../../store/gameStore.js";
 import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../../store/dungeonWrites.js";
 
@@ -185,6 +186,16 @@ export default function DungeonScreen({
 
   const applyMapRoute = (res, text) => {
     if (!res) return;
+    // 叙事先行 beat：路由层只过了闸、没动账——先 AI 写正文，写成按最新状态重裁落账，
+    // 失败/空正文零落账（公共通道，与本地任务同一套）。
+    if (res.beat) {
+      void narrateDungeonBeat({
+        beat: res.beat,
+        getMapRun: () => mapRunRef.current,
+        applyMapRun: updateMapRun,
+      });
+      return;
+    }
     if (res.needsAI) { act?.(text); return; }
     const next = res.runState;
     if (!next) return;
