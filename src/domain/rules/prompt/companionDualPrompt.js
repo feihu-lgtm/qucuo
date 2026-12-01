@@ -1,10 +1,6 @@
 // 全同伴双修提示词引擎（WO-27A）：候选过滤、真实回执硬账、通用提示词拼装。
 // 铁律：模板里严禁写死理论奖励——一切收益按结算纯函数返回的真实 receipt 拼硬账头，
 // 未回血/好感满上限/未发状态时绝不虚报。预制的是提示词不是正文，正文永远 AI 写。
-import { intimacyGate, ARCHETYPE_INTIMACY } from "../npc/intimacy.js";
-import { COMPANION_SLOTS } from "../companion/companionSlots.js";
-import { COMPANION_PROFILES, getCompanionProfile } from "../../data/npc/companionProfiles.js";
-import { affectionOf } from "../npc/npcTradeFlow.js";
 import { loadCopy } from "../../../copy/loadCopy.js";
 
 // ── 三地双修氛围底稿（表/里两境场景锚）──
@@ -44,52 +40,7 @@ function fillDualTemplate(tpl, slots) {
   return tpl.replace(/\{(\w+)\}/g, (m, k) => (slots[k] != null ? String(slots[k]) : m));
 }
 
-// ── 亲密资格判定（面板与打字共用同一纯函数）──
-// 仅放行显式具亲密配置的角色：profile.intimacy 存在、或可亲密 archetype 命中
-// ARCHETYPE_INTIMACY 默认表、或同伴档案具 nsfwProfile 亲密段；
-// 且 intimacyGate 不判 forbidden（intimacy.forbidden === true 硬锁的一律剔除）。
-export function canInviteToDual(profile, favor = 0) {
-  if (!profile || typeof profile !== "object") return false;
-  const hasConfig = profile.intimacy != null
-    || (profile.archetype && ARCHETYPE_INTIMACY[profile.archetype] != null)
-    || profile.nsfwProfile != null;
-  if (!hasConfig) return false;
-  return intimacyGate(profile, favor).forbidden !== true;
-}
-
-// ── 全同伴双修候选池（三重硬过滤）──
-// ① 已解锁且随行（未留守，或留守坐标恰为当前据点当前房间）；
-// ② 非纯兽态（灵兽须 human 形态）与非无灵造物（剔除 beast 无化形、mute 哑仆）；
-// ③ 过 canInviteToDual 同一闸门。
-export function listEligibleDualCompanions(state) {
-  const companionState = state?.companionState || {};
-  const roomName = state?.room?.name || "";
-  const innerRoom = state?.innerRoomName || null;
-  const out = [];
-  for (const [key, slot] of Object.entries(companionState)) {
-    if (!slot?.unlocked) continue;
-    // 随行判定：stationed 留守他处者剔除；留守正是当前房间者视为在场
-    const st = slot.stationed;
-    if (st && !(st.roomName === roomName && (st.innerRoom ?? null) === innerRoom)) continue;
-    const slotDef = COMPANION_SLOTS.find((s) => s.key === key) || {};
-    const profile = getCompanionProfile?.(key) || COMPANION_PROFILES[key] || slot.data || {};
-    // 兽态/哑仆过滤：无化形能力的 beast 槽、mute 标记、或当前形态非 human 的灵兽
-    const form = slot.form || (slotDef.humanForm ? "human" : null);
-    if (slotDef.beast && !slotDef.humanForm) continue;               // 纯兽（墨团）
-    if (slotDef.humanForm && form !== "human") continue;             // 灵兽未化人形
-    if (slot.mute === true || slotDef.mute === true) continue;       // 哑仆无灵造物
-    const merged = { ...profile, ...(slot.data || {}) };
-    const favor = affectionOf(state?.varTree, merged.humanName || merged.name || slotDef.humanName || slotDef.label);
-    if (!canInviteToDual(merged, favor)) continue;
-    out.push({
-      key,
-      name: merged.humanName || merged.name || slotDef.humanName || slotDef.label,
-      profile: merged,
-      favor,
-    });
-  }
-  return out;
-}
+export { canInviteToDual, listEligibleDualCompanions } from "../companion/companionDualEligibility.js";
 
 // ── 真实回执硬账头：有什么真实增量写什么，绝不虚报 ──
 // receipt = { gateUnlocked, silverPaid, hpRestored, actualPotDelta, actualFavorDelta, appliedBuffName }

@@ -7,7 +7,8 @@ import { writePath } from "../../state/writePath.js";
 import { systemAffectionDelta } from "../../state/affection.js";
 import { intimacyGate } from "../../npc/intimacyGateLeaf.js";
 import { findNpcObject } from "../../npc/npcLookup.js";
-import { listEligibleDualCompanions } from "../../prompt/companionDualPrompt.js";
+import { listEligibleDualCompanions } from "../../companion/companionDualEligibility.js";
+import { resolveNpcById, resolveNpcIdByName } from "../../npc/resolveNpcById.js";
 
 const COPY = (() => {
   const raw = loadCopy("xueyaoBed.txt");
@@ -111,7 +112,11 @@ export function dualCultivateOnXueyao(state, { companionName } = {}) {
   const eligible = listEligibleDualCompanions(state).find((c) => c.name === companionName);
   const inRoom = (state.room?.npcs || []).find((n) => n?.name === companionName);
   if (!eligible && !inRoom) return fail("companion_absent");
-  const companionProfile = eligible?.profile || inRoom || findNpcObject(state, companionName);
+  // 名册解析为唯一事实源（resolveNpcById——协调者指定，不另写扫描）：
+  // 在队同伴取槽位档案，在场 NPC 按 id 回名册补齐 intimacy/forbidden 等真实字段。
+  const rosterId = inRoom?.id || resolveNpcIdByName(companionName);
+  const rosterEntry = rosterId ? resolveNpcById(rosterId) : null;
+  const companionProfile = eligible?.profile || { ...(rosterEntry || {}), ...(inRoom || {}) } || findNpcObject(state, companionName);
   const dualDayFlag = `xueyao_dual_day${dayOf(state.time)}`;
   if ((state.flags || []).includes(dualDayFlag)) return fail("daily_cooldown");
 
