@@ -121,7 +121,8 @@ describe("art prompt templates", () => {
   it("设计稿先备图：人物每格写明成年年龄，键名不与现有素材撞名，也不冒用已在游戏里的人", () => {
     const planned = BATCHES.filter((b) => b.planned);
     expect(planned.length).toBeGreaterThan(0);
-    for (const batch of planned.filter((b) => b.kind === "npc")) {
+    // 成年年龄只查人像版式；兽像（村口大集的公鸡、土狗）没有年龄。
+    for (const batch of planned.filter((b) => b.kind === "npc" && b.format === PORTRAIT_FORMAT)) {
       for (const cell of batch.cells.filter((entry) => entry.keys.length)) expect(ADULT_AGE.test(cell.en), cell.keys[0]).toBe(true);
     }
     for (const kind of ["npc", "building"]) {
