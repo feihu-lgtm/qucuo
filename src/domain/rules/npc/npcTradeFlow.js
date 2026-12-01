@@ -6,6 +6,7 @@ import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { ITEM_CATEGORY } from "../economy/equipment.js";
 import { normalizeCarryEntry } from "./npcCarry.js";
 import { applyNpcTradeDelta, itemKey } from "./npcTrade.js";
+import { isPeddlerNpc } from "./dailyShop.js";
 
 /** 好感度读取口：varTree.角色[名].好感度（npcAwareness 种初值那套）。 */
 export function affectionOf(varTree, npcName) {
@@ -28,7 +29,10 @@ function isPriceGouger(npc) {
   });
 }
 export function sellCoefOf(npc, affection = 0) {
-  const base = SELL_COEF_SPECIAL[npc?.name]
+  // WO-27D：游走小贩按原价 70% 现金收赃（sellPrice 本是买价一半，×1.4 即 0.7×买价），
+  // 且收赃不问来路——武器毒药照收（违禁品收赃豁免），每笔脏钱附 dao.karma -1（见 sellToNpcCarry）。
+  const base = isPeddlerNpc(npc) ? 1.4
+    : SELL_COEF_SPECIAL[npc?.name]
     ?? (isPriceGouger(npc) ? 0.7 : 1.0);
   return affection >= 80 ? base + 0.3 : base;
 }
@@ -155,8 +159,11 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
 export function sellToNpcCarry(npc, item, { affection = 0 } = {}) {
   const price = quoteSell(npc, item, affection);
   if (!(price > 0)) return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}不收「${item?.name || "这个"}」。` }] };
+  // 撕掉日更货架标签——进了对方杂账袋就不再受每日 reconcile 上下架约束，
+  // 不然玩家今天买回昨天卖给小贩的货，会被当隔夜日更货下架（回购路断）
+  const { dailyShop: _shelvedDay, ...itemRest } = item;
   const bagEntry = {
-    ...item,
+    ...itemRest,
     id: item.id || `${npc.id}_buy_${item.name}`,
     slot: "bag", sellable: true, cherish: 0,
     // 对方转手只按实收价出——否则玩家能同一件货反复低买高卖刷银子
@@ -166,6 +173,8 @@ export function sellToNpcCarry(npc, item, { affection = 0 } = {}) {
   const nextCarriedItems = [...(npc.carriedItems || []), bagEntry];
   const delta = { bought: bagEntry };
   return { ok: true, price, entry: bagEntry, nextCarriedItems, tradeDelta: delta,
+    // 小贩收赃不问来路，单笔卖赃 dao.karma -1（调用方落账，纯函数不写状态）
+    ...(isPeddlerNpc(npc) ? { karmaDelta: -1 } : {}),
     logs: [{ t: "item", text: `  你卖出「${item.name}」，${npc.name}出 ${price} 两收下。` }] };
 }
 

@@ -57,7 +57,7 @@ export const NPC_POOL = [
   {
     id: "pool_pian_zi", name: "油嘴小贩", brief: "卖杂货的行商小贩",
     personality: "嘴甜，什么都卖，什么都敢说，有时候会带点来路不明的东西",
-    routineWeights: { 锦官城: 35, 天都镇: 40, 鱼定村: 25 },
+    routineWeights: { 天都镇: 30, 锦官城: 25, 广汉: 20, 打箭炉: 15, 鱼定村: 10 },
     timeSlot: [10, 80],
   },
   {

@@ -1822,3 +1822,10 @@
   .starter-skill-card { min-height: 0; }
   .character-create-stat-grid { grid-template-columns: 1fr; }
 }
+
+/* WO-27D 小贩货郎担掀夹层操作条（TradingScreen footer 槽） */
+.peddler-secret-bar { padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
+.peddler-secret-title { font-size: var(--fs-xs); color: var(--accent-dim); }
+.peddler-secret-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.peddler-secret-btn { cursor: pointer; padding: 6px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: var(--fs-sm); color: var(--accent); background: transparent; }
+.peddler-secret-btn[data-off="true"] { opacity: 0.45; cursor: not-allowed; }

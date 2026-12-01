@@ -105,6 +105,7 @@ const inventoryCommands = [
   ["actLocal", CATEGORY.LOCAL, "act 本地命令"],
   ["actSettle", CATEGORY.AI_TURN, "act 既定事实结算"],
   ["shopBuy", CATEGORY.LOCAL, "商店购买"],
+  ["peddlerUnlock", CATEGORY.AI_TURN, "小贩掀夹层"],
   ["shopSell", CATEGORY.LOCAL, "商店出售"],
   ["innerRoomMove", CATEGORY.MOVE, "内景移动"],
   ["mapDestination", CATEGORY.MOVE, "点击地图目的地"],
