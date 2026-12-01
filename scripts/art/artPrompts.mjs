@@ -1,11 +1,13 @@
-// 夜色精修·素材生图模板的单一数据源。
+// 夜色精修·非人物素材生图模板的单一数据源（舆图、地点、建筑、物品）。
+// 人物美术生图提示词已统一锁定并收口至 `scripts/art/r0xBaseline.json`（旧 R0x 历史基线），
+// 本文件不再保留人物 v2 画风锚、重写版 R01–R19 或 R20–R30 人物批次。
 // 画风锚、版式句、禁项只在这里写一次；docs/美术_夜色素材提示词.md 由
-// scripts/art/buildArtPrompts.mjs 从这里生成，每条提示词都拼成可整段复制的完整文本。
-// 改画风只改 STYLE_ANCHOR，再跑 `npm run art:prompts` 重新生成文档。
+// scripts/art/buildArtPrompts.mjs 从这里与 scripts/art/r0xBaseline.mjs 共同生成。
+// 改非人物画风只改 STYLE_ANCHOR，再跑 `npm run art:prompts` 重新生成文档。
 //
 // 每个格子的 keys 是切图后的文件名（不含扩展名），也是游戏里按字段查图用的键：
-// 地点按 room.name，人物按 npc.name，建筑按建筑类型键，物品按 category 加小类。
-// 一格对应多个 keys 表示几个人共用一张（如三个血刀门徒）。keys 为空数组的格子留黑。
+// 地点按 room.name，建筑按建筑类型键/建筑 id/家园设施 id，物品按 category 加小类。
+// keys 为空数组的格子留黑。
 
 export const STYLE_ANCHOR = `[STYLE ANCHOR · QUCUO INK-NIGHT v1]
 Art for a quiet Chinese wuxia text adventure set in the Sichuan–Tibetan highlands, where Han and Tibetan villages live side by side.
@@ -18,43 +20,27 @@ Always: no text, no letters, no calligraphy, no seal stamps, no signature, no wa
 
 export const REFERENCE_LINE = "Match the painting style of the attached reference image exactly.";
 
-// 人物画风锚：照 R01 定稿（#632/#633 高清抠底立绘）的实际效果写——清晰勾线、平涂、亮部足、
-// 主色加对比色。夜色锚写的是「低调、用色稀少」，用在人物上会跑出压暗、单一暖棕的图（#673、#679）。
-export const PORTRAIT_ANCHOR = `[STYLE ANCHOR · QUCUO PORTRAIT v2]
-Character portraits for a Chinese wuxia text adventure set in the Sichuan–Tibetan highlands, where Han and Tibetan people live side by side.
-Medium: hand-drawn character illustration with confident, clean ink linework and cel-style flat color with one or two soft shading steps; crisp, readable shapes.
-Color: rich, lively jewel tones. Each person has one main costume color and at least one clearly contrasting accent (for example crimson with turquoise, indigo with gold, white with copper, plum with amber), and warm natural skin tones that differ from person to person. Bright clean highlights on faces, hair, metal and beads, so the figure reads bright against the dark ground.
-Light: one soft key light from the upper left and a gentle rim light on the far side.
-Faces: full of character and clearly individual; age, face shape, build, skin, hair and expression follow each description exactly.
-Rendering: 2D illustration, no 3D render look, no photorealism, no muddy brown overall tint, no chibi.
-Always: no text, no letters, no calligraphy, no seal stamps, no signature, no watermark, no picture frame, no border, no UI elements.`;
-
-export const PORTRAIT_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters between them. Each cell holds one tight chest-up portrait: the head is large, about 40% of the cell width, the top of the hair close to the top edge of the cell, the shoulders filling the width of the cell, the body turned three-quarters. Each person holds or wears their signature object near the face or chest and has their own pose and expression; the nine people must look clearly different from each other in age, face, build, skin, hair and expression, never one repeated face. Every cell's background is flat near-black #0c0b09 so the figure can be cut out cleanly. Cells are numbered left to right, top to bottom.";
-export const BEAST_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters between them. Each cell holds one head-and-chest portrait of an animal in three-quarter view, eyes looking slightly to the left, the top of the head about 15% below the top of the cell, the chest cut by the bottom of the cell, all lit by the same soft light from the upper left. Every cell's background is flat near-black #0c0b09 and the animal's edges fade into it. Cells are numbered left to right, top to bottom.";
-export const PORTRAIT_AVOID = "[AVOID] no names, labels or any text in the cells, no seal stamps, no frames around cells, no weapon pointed at the viewer, no blood, no nudity.";
 export const PLACE_FORMAT = "[FORMAT] One landscape painting, 1536x1024, eye-level distant view. The subject sits in the middle band of the picture; the top 30% and bottom 30% are calm dark sky and dark ground so the picture can be cropped to a 2:1 banner. All edges fade into near-black #0c0b09.";
 export const BUILDING_FORMAT = "[FORMAT] One landscape sheet, 1536x1024, divided into a 2x2 grid of four equal cells (each 768x512) with thin near-black gutters. Each cell is one eye-level view of a building's front or doorway at night, the subject centered, warm lamplight from inside, dark sky and ground around it. Every cell's background fades into near-black #0c0b09. Cells are numbered left to right, top to bottom.";
 export const BUILDING_AVOID = "[AVOID] no signboards with readable characters, no text, no seal stamps, no people in close-up, no frames around cells.";
 const ITEM_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters. Each cell is a single object shown as a still life from the front, centered, filling about 60% of the cell, lit by the same soft light from the upper left. Every cell's background is flat near-black #0c0b09 and the object's edges fade into it. Cells are numbered left to right, top to bottom.";
 const ITEM_AVOID = "[AVOID] no hands or people, no text, no seal stamps, no glowing magic effects, no frames around cells, no shadows cast onto a floor.";
 
-// 素材类别：输出目录、切出来的尺寸、该类用哪张样张作参考。
+// 非人物素材类别：输出目录、切出来的尺寸、该类用哪张样张作参考。
 export const KINDS = {
   map: { label: "舆图底卷", dir: "public/art/map", grid: [1, 1], out: "1024x1024", ref: "place" },
   place: { label: "地点头图", dir: "public/art/place", grid: [1, 1], out: "1024x512", ref: "place" },
-  npc: { label: "人物小像", dir: "public/art/npc", grid: [3, 3], out: "330x330 透明底", ref: "npc", anchor: "portrait" },
   building: { label: "建筑头图", dir: "public/art/building", grid: [2, 2], out: "768x384", ref: "place" },
   item: { label: "物品类别图", dir: "public/art/item", grid: [3, 3], out: "256x256", ref: "npc" },
 };
 
-// 跑图顺序：先定调（L01、R01），再试每类第一批，再成批，最后舆图。
+// 跑图顺序：非人物继续沿用夜色锚；人物暂停新增，唯一基线见 scripts/art/r0xBaseline.json。
 export const RUN_ORDER = [
-  { step: "第一步·定调", ids: ["L01", "R01"], note: "各跑三到四次，各挑一张最满意的作样张；L01 管景，R01 管人。" },
-  { step: "第二步·试每类第一批", ids: ["B01", "I01", "R14"], note: "从这一步起附样张，并在提示词最前面加一行参考句。" },
-  { step: "第三步·成批", ids: ["L02-L25", "R02-R19", "B02-B20", "I02-I04"], note: "地点、建筑附 L01 样张；人物、物品附 R01 样张。L22-L25、B12-B20 是雪域四地（打箭炉、丹霞城、焚风渡、琼隆古墟），建筑按建筑 id 出专图。" },
+  { step: "第一步·定调（非人物）", ids: ["L01"], note: "跑三到四次挑一张最满意的作样张，L01 管地点与建筑景物。" },
+  { step: "第二步·试每类第一批", ids: ["B01", "I01"], note: "从这一步起附样张，并在提示词最前面加一行参考句。" },
+  { step: "第三步·成批（非人物）", ids: ["L02-L25", "B02-B20", "B25", "I02-I04"], note: "地点、建筑附 L01 样张；物品附 R01 历史样张。L22-L25、B12-B20 是雪域四地（打箭炉、丹霞城、焚风渡、琼隆古墟），建筑按建筑 id 出专图。" },
   { step: "第四步·收尾", ids: ["M01"], note: "先确认舆图水系走向再跑，附 L01 样张。" },
-  { step: "第五步·雪域人物", ids: ["R20-R25"], note: "替换 #673 雪域少年 20 张与 #679 驻场人物 30 张。附 R01 定稿整张作样张；切出后抠成透明底、头顶贴近上边，存成 public/art/npc/<人名>.webp（有损）。" },
-  { step: "第六步·设计稿先备图", ids: ["R26-R28", "B21-B24"], note: "#751 风月寒榻与三大黑市、#752 四大新副本与跑马大会里的新人物、新建筑；设计落地进游戏数据后去掉 planned 标记。人物附 R01 定稿，建筑附 L01 定稿。" },
+  { step: "第五步·设计稿先备图（非人物建筑）", ids: ["B21-B24"], note: "#751/#752 新建筑设计稿先备图；人物生图暂停，唯一基线见 scripts/art/r0xBaseline.json。" },
 ];
 
 const place = (id, key, subject, avoid, formatOverride) => ({
@@ -108,284 +94,6 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
   place("L23", "丹霞城", "A great walled city at night on a terrace of grey-white earth and dark red sandstone cliffs. Low streets of tenant farmers and woodblock carvers in the outer town climb toward a massive flat-roofed stone compound at the city's heart, its walls painted with broad horizontal bands of muted red, white and blue-grey. Dark barley fields surround the walls; a few lamps burn at the gate.", "[AVOID] no people in close-up, no readable carving."),
   place("L24", "焚风渡", "An old ferry crossing in a dry, warm river gorge at night, where a fast river runs between bare ochre slopes and never freezes. Yak-hide coracles are pulled up on a stony beach beside herders' cattle pens and gold panners' sluices. Halfway up the slope stands a pure white flat-roofed compound of white pillars, hundreds of white banners streaming in the wind and one great bronze fire bowl glowing.", "[AVOID] no people in close-up, no readable writing on the banners."),
   place("L25", "琼隆古墟", "A cliff-top city of black stone at night above a deep gorge. Narrow stone lanes cling to the mountainside; on the summit a flat-roofed black hall is held up by twelve square black stone pillars carved with great-bird motifs. Prayer wheels are set into the walls, smoke of burning juniper drifts over the roofs, and an iron chain bridge crosses the chasm below.", "[AVOID] no people in close-up, no swastika symbols, no readable carving."),
-
-  sheet("R01", "npc", "鱼定村与土司府（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("周铭章", "a round, shrewd middle-aged Han merchant, chief of the village trading house, easy smile, dark Shu brocade padded robe with a hidden pattern, an icy-green jade thumb ring, a closed iron-ribbed folding fan."),
-    c("泽仁", "an old Tibetan village head, deeply weathered face, worn sheepskin felt robe, holding a black ebony tobacco pipe with a brass mouthpiece."),
-    c("才旦", "a young Tibetan woman, the village's sharpest bookkeeper; dress and makeup always immaculate, a finely made silver hairpin from her late mother, calculating eyes, faint ink stains on her fingertips, plain coarse-cloth jacket."),
-    c("老孙", "a Han innkeeper in his forties who used to cook for escort caravans, thick forearms, bearskin vest, short beard, a brass porter's tag on his belt."),
-    c("鱼定大娘", "a warm-hearted old village woman, cook and matchmaker, round face, headscarf, quilted cloth jacket, a woven good-luck cord."),
-    c("梅朵", "the chieftain's daughter, a young Tibetan woman with healthy sun-tanned skin, a grin that narrows her eyes and shows white teeth, Tibetan robe with sleeves rolled high showing riding calluses on her forearms, a manor token hanging at her waist, a riding whip."),
-    c("桑杰朵杰", "the chieftain himself, a Tibetan man in his forties, unreadable expression, heavy official armor under a fine robe, a seal cord at his chest."),
-    c("管家·陆福生", "the manor's chief steward, a neat careful Han man who used to keep accounts, plain official servant's robe, a patrol tally at his belt."),
-    c("格桑顿珠", "the captain of the manor guard, a strong Tibetan warrior, bright ceremonial armor, a halberd shaft over his shoulder, a jade buckle."),
-  ]),
-  sheet("R02", "npc", "土司府（下）、喇嘛庙与白塔", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("洛桑平措", "the manor's registrar who keeps tax rolls and land deeds, a thin Tibetan scholar in an old wool robe, a bronze paperweight and a cloud-thunder bronze plaque."),
-    c("白玛次仁", "deputy commander of the patrol, Tibetan, iron-studded leather armor, a short spear."),
-    c("喇嘛庙住持", "an elderly abbot who witnessed an event thirty years ago, worn dark-red patched monastic robe, a long string of old honey-amber beads."),
-    c("达摩药堂师父", "a monastery physician skilled in Tibetan medicine and needles, a medicine-stained hemp robe, a silver needle case."),
-    c("洛桑", "a wandering monk who carries a bamboo basket and messages, patched travelling robe, a small bronze prayer wheel."),
-    c("丹巴", "the monastery cook-monk who secretly stews meat, a greasy coarse apron over his robe, a brass kitchen-god pendant, a mischievous look."),
-    c("次仁", "a young novice in the scripture library, ink-stained grey robe, cracked crystal reading glasses, bright memorising eyes."),
-    c("罗布桑", "the head guardian of the white stupa, stern and strict, a snow scar through his left eyebrow, coarse brown guardian robe, a black obsidian plaque."),
-    c("丹增", "the head of a Tibetan herders' village, missing three fingers on one hand, old riding clothes, a short hunting spear."),
-  ]),
-  sheet("R03", "npc", "玉泉寨与大草甸", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("李若由", "a young merchant's daughter who runs a small inn in a Tibetan village; plateau-red cheeks, a pair of plain silver earrings, narrowed appraising eyes, calluses from the abacus, a woollen Tibetan robe."),
-    c("扎西", "an old Tibetan herdsman, woollen robe, an old hunting fork."),
-    c("小牧童阿索", "a Tibetan herd boy about ten years old, patched little sheepskin vest, a yak-hair sling, a small turquoise bead charm."),
-    c("巴登阿妈", "an old Tibetan herb woman, thick woollen robe smelling of herbs, a saffron sachet, a pointed herb pick."),
-    c("索朗", "the village blacksmith who shoes every horse, fire-proof leather apron, wolf-sinew wrist guards, a black iron wolf-tooth pendant."),
-    c("卓玛", "a Tibetan girl with a single high ponytail, woollen robe, silver earrings, a short hunting spear."),
-    c("厉天行", "the master of a blood-blade gang, forty years old, thin, deep-set eyes, heavy leather armor, a tiger-tooth pendant, a broad cruel saber."),
-    c(["血刀门徒·初七", "血刀门徒·十三", "血刀门徒·廿三"], "a nameless gang follower known only by a number, bearskin vest, a broken blade, a yak-bone thumb ring, an empty expression."),
-    empty(),
-  ]),
-  sheet("R04", "npc", "黑风寨", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("巴桑", "the leader of a hidden mountain stronghold, an old scar across his face, hard leather caravan jacket, a stronghold token."),
-    c("卓央", "the leader's younger sister, married at the edge of the stronghold, pleated leather apron, a woven good-luck cord."),
-    c("彭措", "the captain of the practice ground, broad, a heavy back-blade saber, hard leather jacket."),
-    c("老阿雅婶", "an old woman who runs the kitchen and doubles as a folk doctor, pleated leather apron, knotted cord bracelets."),
-    c("嘎则", "a young girl who keeps a white tiger, flower-dyed cloth dress, a little bell, a tiger-tooth pendant, a lasso coiled on her shoulder."),
-    c("贡布", "second-in-command and blacksmith, once a tenant farmer, scorched leather apron, an old abacus-bead bracelet."),
-    c("旺堆", "the spymaster and keeper of a hidden store, former caravan man, sheepskin coat with double hidden pockets, a short curved dagger."),
-    c("彭老四", "a reckless fighter nicknamed Iron-Claw Hawk, black shirt with hidden iron plates, a rusty chain hook, greedy eyes."),
-    empty(),
-  ]),
-  sheet("R05", "npc", "天都镇（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("赫连铸", "a thuggish man who blocks the town gate to collect tolls, leather wrist guards, a yak-bone thumb ring, a heavy hammer."),
-    c("温掌柜", "a woman who owns the jade shop and runs the jade-gambling yard, hard leather caravan jacket, honey-amber bead bracelet, sharp knowing eyes."),
-    c("梵衍那", "an exiled Indian prince who leads a mystic sect, fine embroidered inner-court robe, a bell-vajra, a fragment of a palm-leaf sutra."),
-    c("罗琦", "the sect's sacred maiden, the prince's adopted daughter, a fragrant gauze robe, an old bronze mirror, a brocade sachet."),
-    c("老何", "an inner disciple who used to be a ferryman in Dali, porter's shoulder pads, a brass porter's tag."),
-    c("阿雅", "an inner disciple from Burma, simple militia cloth armor, a woven good-luck cord."),
-    c("桑杰", "an inner disciple from a Tibetan herders' village, woollen Tibetan robe, a short hunting spear."),
-    c("李掌柜", "the owner of the town's tea and incense house who knows everybody, an Indian cotton turban, coin-weighted collar, a gold-bead abacus."),
-    c("说书人陈七", "the resident storyteller of the town's teahouse, worn old cloth shirt, a string of copper coins, a small paper knife, animated face mid-sentence."),
-  ]),
-  sheet("R06", "npc", "天都镇（下）与雾隐寨（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("阿芷", "second-in-command of a flower sect who keeps the gu-poison cellar, tight indigo fighting clothes, a black clay golden-silkworm pendant, a short poisoned whip."),
-    c("苏折柳", "the sect's bookkeeper and master of disguise, layered blue scholar's robe, an iron-ribbed ink fan, a small box of disguise masks."),
-    c("花婆", "an old flower gardener who is also a poison doctor, batik quilted coat, a purple clay herb pot, a chipped herb trowel."),
-    c("小蝉", "a young singing girl who secretly passes messages, an orphan from a Tibetan village, goose-yellow padded jacket, a double copper flower hairpin, a woven bamboo bird whistle."),
-    c("龙汐月", "the silver-crowned leader of a southern poison sect, beautiful and ruthless, dark-teal Shu brocade dress with silver threads, an elaborate silver crown, a poison-warding pearl."),
-    c("麻九娘", "the sect's deputy leader, gloomy and suspicious, red-patterned poison-silkworm robe, a black iron centipede ring, a barbed hook."),
-    c("阿萝", "the sect's herb shopkeeper, sharp-tongued but soft-hearted, indigo herb apron, a silver toad pendant, a bamboo blowpipe."),
-    c("乌婆婆", "an old herb elder who guards the ancestral hall, faded hemp herb-drying shirt, an old jade pendant, an ebony pestle staff."),
-    c("桑七", "an outside agent of the centipede faction, rhino-hide chest guard, a red centipede bronze plaque, a southern miao saber."),
-  ]),
-  sheet("R07", "npc", "雾隐寨（下）与天龙营（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("苏小青", "a young herb-picking girl who also works at a wisteria tea stall, thick snake-proof hemp mountain clothes, a realgar charm pouch, a crescent herb hoe."),
-    c("厉苍龙", "the current Dragon King leader of a western cult, never without his black armor, dragon-patterned red-bronze war armor, a heavy black iron saber."),
-    c("厉苍天", "the former leader, deposed and imprisoned, copying sutras in a stone cell; plain white monk's robe, a jade token of truce, calm worn face."),
-    c("贺兰昭", "a female physician of the western valley, soft-hearted and protective, grey-blue cloak, a silver needle pouch."),
-    c("姬无双", "a guardian known as the Yaksha, face always veiled in black gauze, black gauze robe, a demon mask hanging at the shoulder, twin hooks."),
-    c("樊未离", "a guardian known as the Asura, always alone in a red brocade robe, a red-silk saber."),
-    c("任天翔", "a guardian known as the Garuda who commands scouts and hawk messages, camel-wool windproof cloak, a golden wing feather, an iron-feather spear."),
-    c("凌香儿", "a female guardian known as the Gandharva who leads rituals and feasts, fragrant cloud-silk dance dress, a pipa, a sachet."),
-    c("罗那", "a guardian known as the Kinnara who hides behind singing in the guest tents, camel-wool cloak, a silver-stringed instrument, a small silver bell."),
-  ]),
-  sheet("R08", "npc", "天龙营（下）与雪山派（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("罗蛇君", "a guardian known as the Mahoraga who raises snakes in a cave, python-skin soft armor, a snake-eye stone ring, a serpent staff."),
-    c("呼延雪", "the youngest female disciple of a snow-mountain sect, quiet; skin snow-white from never seeing strong sun, a plain silver hairpin shared by outer disciples, a pause-before-speaking stare, light practice clothes even in deep winter, a sword tassel."),
-    c("玄女", "a woman in white by a hot spring behind the mountain, red eyes, very few words, a white fox-fur cloak, a plain silver neck ring."),
-    c("陆寒枝", "the eldest male disciple and practice-hall instructor, strict outside and suffering inside, frost-iron chest guard over a plain cotton robe, a bronze ruler plaque."),
-    c("沈既白", "the third disciple who keeps the stores and buys supplies, dark-blue yak-hide jacket, a brass snow-pattern abacus pendant, a short sword."),
-    c("齐照野", "an old one-armed sword-keeper who has guarded the sword pavilion for thirty years, patched sheepskin coat, an old black iron key."),
-    c("穆怀青", "the second disciple who leads mountain patrols, cold outside and careful inside, snow-fox fur shoulder guard, a plain jade pendant, a thin cold-iron sword."),
-    c("关晚棠", "a female senior disciple who keeps the sect's records, plain cotton robe, cold-iron wrist guards."),
-    c("石墩儿", "the youngest boy of the sect who does the guest-house chores, round sturdy face, plain cotton robe, a pine-wood practice sword."),
-  ]),
-  sheet("R09", "npc", "雪山派（下）与雅江（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("何雨谢", "the sect master's wife; a few strands of early white hair at her temples, a gentle and considerate expression that shows quiet strain, an old string of prayer beads on her wrist, fair skin, a snow-leopard fur cloak, fingers straightening her collar."),
-    c("一清道长", "the head of a Taoist sword sect, white eyebrows, sect Taoist robe, a green bamboo staff."),
-    c("青霞子", "the former head, retired into the practice hall, Taoist robe, a pine-pattern sword, an otherworldly calm."),
-    c("持堂道人", "a handyman Taoist who keeps the practice-hall keys, plain training clothes, an old vine staff."),
-    c("青玄", "a young female sword disciple who has lost to her instructor forty-seven times, training clothes, a pine-pattern sword, stubborn eyes."),
-    c("挂单道人", "a wild wandering Taoist who sleeps on a rope bridge, shabby militia cloth armor, a peach-wood charm."),
-    c("松鹤道长", "the sword-ground instructor with a fiery temper, training clothes under a Taoist robe, a crane-cry sword."),
-    c("玉真子", "the master of the herb garden who calls swords needles, Taoist robe, a roll of thirteen needles."),
-    c("老道士", "an old gatekeeper Taoist who has swept the steps for forty years, plain clothes, a broom-worn hand, a peach-wood charm."),
-  ]),
-  sheet("R10", "npc", "雅江（下）、蜀南唐堡与唐三少", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("青衣楼老板娘", "the woman who owns an old cold-pot fish restaurant, pleated leather apron, coin-weighted collar, a tea knife."),
-    c("骡马夫", "a mule driver at the west-gate post station, oiled-canvas caravan cloak, porter's shoulder pads."),
-    c("护谷弟子", "a young sword disciple who guards a panda valley, training clothes, a pine-pattern sword."),
-    c("唐老太", "the seventy-year-old head of a hidden-weapon clan, uses an embroidery needle as a weapon, fragrant gauze robe, a black wooden case, a silver hidden-weapon pouch."),
-    c("唐伯渊", "the forty-five-year-old manager of the clan's second branch who sells hidden weapons outside, silk robe with a soft silver chest guard, a gilded mechanism fan, a jade poison ring."),
-    c("唐听竹", "a young mechanism maker whose right ear was hurt by a crossbow in childhood, leather work apron, a brass measuring-ruler pendant."),
-    c("唐仲衡", "the clan's law-enforcing elder who holds the keys to the secret archive, grey hemp robe, a ring of bronze keys, an iron poison staff."),
-    c("陈默", "a mute outsider smith who talks with a charcoal stick, thick buckskin chest guard, a wooden tablet with a broken corner."),
-    c("唐三少", "a young, quiet shopkeeper in a back-alley store, regulation soft armor, coin-weighted collar, a hidden-weapon pouch, an emei piercer."),
-  ]),
-  sheet("R11", "npc", "锦官城·峨眉", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("玄尘师太", "a sixty-year-old Buddhist nun who heads her sect, thin, eyes like a sword, plain blue robe, bodhi-seed beads."),
-    c("照微", "the sect's first disciple, twenty years old, beautiful and gentle, the fiercest sword of them all, fragrant gauze robe, a gilded silver hairpin."),
-    c("虚白道姑", "a Taoist nun who leads the sect's Taoist branch, Taoist robe, a silver prayer wheel, a charm pouch."),
-    c("了因师太", "a nun who runs the Buddha hall and teaches a calming chant, iron-mesh monastic robe, prayer beads, a peach-wood charm."),
-    c("铁莲和尚", "a monk who inherited the sect's spear, the only man copying sutras in the sword hall, iron-mesh robe, a red-tasselled spear."),
-    c("司徒瑛", "a fighter who claims descent from a white-ape grandmaster, training clothes, knotted cord bracelet, an ebony whip."),
-    c("净莲", "a receptionist nun who keeps the register and serves tea, flower-dyed cloth robe, prayer beads, an old charm."),
-    c("簪娘", "an old woman in the back yard who forges emei piercers and sells them as hairpins, leather wrist guards, a gilded silver hairpin."),
-    c("陈九", "a young male disciple on his eighty-seventh day of copying sutras who has never touched a sword, militia cloth armor, an ox-bone ring, a hopeful face."),
-  ]),
-  sheet("R12", "npc", "锦官城·官府与广汉（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("柳青鸢", "the city's chief magistrate's agent, plain blue robe, an official lady's hairpin, a private seal on a cord."),
-    c("侯敢", "head of the magistrate's runners, constable's black uniform, a regulation waist saber, a patrol tally."),
-    c("孙文墨", "a criminal-law secretary of the old school sent from the provincial capital, dark-blue satin secretary's gown, a pair of polished walnuts, an ebony iron-ribbed fan."),
-    c("裴九江", "chief constable of the northern patrol who also drills the martial school, black-iron rhino-hide armor, a bronze tiger tally, twin iron rulers."),
-    c("宋小乙", "a young constable who frequents a teahouse and runs messages west, dark-blue light uniform, a red-cord bell anklet, a light goose-feather saber."),
-    c("沈归尘", "an old archive clerk, secretary to a superior who vanished years ago, plain grey thick cotton robe, tortoiseshell reading glasses."),
-    c("纵目者", "a mysterious figure seated at the top of a bronze tree, wearing a golden bronze mask with protruding cylindrical eyes, a ritual robe, an ancient bronze mirror."),
-    c(["青铜面人·甲", "青铜面人·乙", "青铜面人·丙"], "a disciple wearing a bronze mask with protruding eyes who never speaks and answers only with the sword, regulation armor, an agate plaque."),
-    c("樊枯", "an elder who has guarded a bronze furnace for sixty years, hands full of burn scars, an asbestos apron, a red-bronze branding seal."),
-  ]),
-  sheet("R13", "npc", "广汉（下）与殷如月", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("姜泠", "a listener who walks the boundary stones outside the ruins, light hemp robe, a small bronze mirror with a sun-bird pattern, a willow-leaf bronze sword."),
-    c("严九斤", "an eight-pouch beggar elder who leads the branch, patched eight-pouch robe, a purple leather gourd at the waist, an oiled bamboo staff."),
-    c("周小满", "a five-pouch beggar who keeps the branch's intelligence ledgers, short blue jacket, a brass monocle, an iron abacus ruler."),
-    c("胡三爷", "a six-pouch law elder with one leg, an old salt-smuggler's leather vest, a black iron crutch."),
-    c("白婶", "a four-pouch woman who runs the porridge kitchen and charity house, indigo oilcloth apron, a big iron ladle."),
-    c("多吉", "a two-pouch new beggar who escaped from a Tibetan village, patched sheepskin vest, a yak-horn pendant with a broken tip."),
-    c("哑巴七", "an old three-pouch beggar who keeps the boundary pact, solitary and silent, an old straw rain cape, a small bronze bell."),
-    c("秦小鹊", "a four-pouch female beggar with a wine gourd and lotus clappers, a patched peach-pink short jacket, a string of jingling coins."),
-    c("殷如月", "a hooded envoy of a western sect who slipped into the region to look for treasure, a deep hood shading her face, a cloak, a hint of a red sash."),
-  ]),
-  sheet("R14", "npc", "走兽", BEAST_FORMAT, PORTRAIT_AVOID, [
-    c("大公鸡", "a glossy, combative village rooster, proud upright comb."),
-    c("雪豹", "a snow leopard, pure white fur with pale grey rosettes, pale blue-grey vertical-pupil eyes, an old healed wound on one forepaw visible at the bottom edge."),
-    c("珍珠", "a small pure-white pony with a gentle face, a simple rope bridle and a small saddle with Tibetan patterns."),
-    c("虎王", "a huge tiger of the hot-spring hills with hanging brows and a white-marked forehead, massive and calm."),
-    c("狼王", "a giant silver-grey one-eyed wolf of the deep grassland."),
-    c("白猿", "an old ape with pure white fur from the foot of a snow cliff, wise ancient eyes."),
-    empty(), empty(), empty(),
-  ]),
-  sheet("R15", "npc", "游走人物（一）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("张商人", "a travelling cloth merchant who has crossed the land north and south, a bolt of cloth over his shoulder."),
-    c("花嫂", "a Tibetan woman who sells tsampa, headscarf, a basket of tsampa."),
-    c("大胡子朱四", "a big-bearded caravan leader."),
-    c("刀疤镖师", "an old escort guard with a saber scar across his face."),
-    c("愣头侠客", "a young, hot-headed wanderer of the martial world."),
-    c("归隐剑客", "a recluse swordsman who no longer cares for the world."),
-    c("来访武者", "a visiting swordsman who came to spar with the snow-mountain sect."),
-    c("油嘴小贩", "a smooth-talking peddler of sundries with a pack on his back."),
-    c("乞丐老七", "a vagrant who wanders around the village."),
-  ]),
-  sheet("R16", "npc", "游走人物（二）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("戏班旦角", "a female lead of an opera troupe in stage makeup."),
-    c("落第书生", "a scholar who has failed the exams again and again, worn scholar's robe."),
-    c("杂耍艺人", "a street acrobat of the martial world."),
-    c("赶马人阿旺", "a Tibetan man who drives mules along the roads."),
-    c("行脚僧", "a wandering monk travelling everywhere."),
-    c("香客老夫人", "an elderly lady pilgrim come to fulfil a vow, holding incense."),
-    c("磕长头的朝圣者", "a Tibetan pilgrim who prostrates all the way, leather apron and wooden hand pads."),
-    c("游方道人", "a wandering Taoist of unknown sect."),
-    c("街头混混", "a petty street tough who scrapes a living in the city."),
-  ]),
-  sheet("R17", "npc", "游走人物（三）与原创冒险者（一）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("老兵退伍汉", "a discharged old soldier drifting on the roads."),
-    c("锦官差役", "a city runner who only buys raw weapon blanks."),
-    c("雪山弟子", "a young snow-mountain sect disciple who trades by barter."),
-    c("黑风寨采买", "a sturdy buyer from a mountain stronghold who pays in favours."),
-    c("苏宛", "a girl from a tea shop, a regular at the jade yard."),
-    c("兰姐", "the head of a flower sect who fled from Kunming."),
-    c("燕绾烟", "a slippery female thief among the flowers who steals treasure and hearts."),
-    c("陆濯尘", "a lone swordsman of the snow mountains, cold as frost."),
-    c("顾狂澜", "a wandering gambler with saber and wine gourd."),
-  ]),
-  sheet("R18", "npc", "原创冒险者（二）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("沈弄枢", "an eerie craftsman who takes bones apart and rebuilds puppets, sees the living as wooden dolls."),
-    c("萧沉戟", "an old soldier still in his worn armor, whose word is worth a thousand gold."),
-    c("裴炽野", "a hot-blooded boxer who fights every injustice."),
-    c("沈濯清", "a Confucian doctor who treats the poor for free."),
-    c("裴惊蛰", "a strange doctor who raises snakes and brews poison, saves or kills on a whim."),
-    c("崔市隐", "an accountant with a smile hiding a knife."),
-    c("素商", "a lone night-walker who guards ancient Shu tombs, ruthless and silent."),
-    c("厉苍山", "an old martial instructor for whom rules are above heaven, rough outside and careful inside."),
-    c("虞照夜", "a peerless female singer with a pipa that understands people."),
-  ]),
-  sheet("R19", "npc", "原创冒险者（三）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("白染霜", "an icy swordswoman who walks on snow without a trace, keeps strangers away."),
-    c("云霁微", "a charming shopkeeper whose glance always calculates."),
-    c("叶轻崖", "a bold swordsman who hates evil, sword fast as wind."),
-    c("曲幽竹", "a demoness of the southern hills covered in poisons, greedy and unpredictable."),
-    c("曲灵犀", "a candidate sacred maiden of a poison sect whose body gives off a strange fragrance."),
-    c("燕烈", "a banner-holder of a fire sect, red clothes, a fiery temper."),
-    c("白凌霜", "a swordswoman of the far western mountains searching for a rare lotus, solitary sword style."),
-    c("曲艳丝", "a gu-poison woman who moves between the white and black ways."),
-    c("聂秋红", "a fiery heroine chasing a traitor across a thousand miles, quick-tempered and hard."),
-  ]),
-
-  // 雪域人物（替换 #673 雪域少年 20 张、#679 驻场人物 30 张）：每格照 R01 句式写——
-  // 年龄段+族属与性别+身份、一处体貌记号、一个表情或动作、衣料主色加对比色、一件标志物，
-  // 全部取自游戏设定；同一张九宫格里老少、男女、胖瘦、汉藏、冷暖色错开排，防止同脸。
-  sheet("R20", "npc", "打箭炉（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("守关把总赵铁山", "a Han frontier garrison captain in his mid-forties, square heavy jaw, thick black moustache, mouth open mid-shout, a dented iron helmet pushed back, a dark indigo padded uniform under a red-lacquered lamellar vest, holding a blank tea-trade permit slip up to the light to check it."),
-    c("格桑央绒", "a young Khampa woman of about twenty-two, the bold heir of a tea-and-salt caravan, broad cheekbones, wind-reddened cheeks, a loud laughing mouth, thick braids threaded with red tassels, a sheepskin-lined leather caravan coat with crimson trim, a big red coral bead string, one hand raised to halt a caravan, the head of a black-and-tan mastiff at her side."),
-    c("炉城歌女拉姆", "a cheerful Tibetan folk singer in her early twenties, round bright face, laughing crescent eyes, one hand cupped beside her mouth mid-song, a turquoise-and-coral headdress, a sky-blue silk blouse under a black robe, a striped rainbow apron, one long braid over her shoulder."),
-    c("说书瞎子阿吉", "an old blind Han storyteller, eyes closed above a thin knowing smile, wispy white goatee, gaunt cheeks, a faded grey-green cotton gown, a small dark wooden clapper block lifted in one hand, head tilted as if listening to the room."),
-    c("马跃川", "a lean, quick young Han escort rider of about twenty, sharp narrow face with a laughing grin, a high topknot tied with a scarlet band, leather wrist guards, dust on his collar, a heavy broad-backed saber resting on his shoulder."),
-    c("锅庄大掌柜兰措", "a capable Tibetan woman in her forties who runs the biggest caravan inn, sharp knowing eyes and a half smile, hair coiled under a fox-fur hat, a deep plum silk robe with a gold brocade collar, a heavy amber and turquoise necklace, flicking through an account book with one finger."),
-    c("藏医老彭措", "a quiet old Tibetan doctor around seventy, small frame, nearly bald with a few white bristles, deep laugh lines, round brass-rimmed spectacles, a maroon robe with a sheepskin collar, holding up a small brass medicine spoon and a cloth pill pouch."),
-    c("康巴总教头·扎巴", "a massive broad-shouldered Khampa martial instructor in his mid-forties, flat broken nose, a red wool cord wound around his head, a calm heavy gaze, a sheepskin robe worn off one shoulder over a muscled arm, a thick leather wrestling belt, a heavy saber held point-down before him."),
-    c("炉城铁匠郭三", "a stocky Han blacksmith in his thirties, soot-streaked cheeks, eager wide-open eyes, sleeves rolled over scarred forearms, a scorched leather apron, gripping tongs that hold a glowing arrowhead up near his face."),
-  ]),
-  sheet("R21", "npc", "打箭炉（下）与丹霞城（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("调停客宗喀", "a composed Tibetan mediator in his fifties, long face, a neatly trimmed grey beard, measured narrow eyes, a plain slate-grey robe with three small cords of red, white and black tied at the chest, three folded agreements held between his fingers."),
-    c("朱弦", "a slim, fair-skinned young Han woman of about twenty-four, a gentle soft smile that does not reach her watchful eyes, hair in a neat low bun with a single plain iron pin, a dark teal travelling robe with a silver-grey sash, long pale fingers holding half of a bronze tally token."),
-    c("阿洛扎西", "a lanky Khampa youth of about twenty with a lazy half-lidded smile, messy shoulder-length hair under a crooked felt hat, leaning on one elbow, a coil of ox-sinew rope over his shoulder, a red coral string and a striped agate bead at his throat, battered leather caravan armor."),
-    c("收租管事·旺堆", "a pinch-faced Tibetan rent steward in his forties, thin moustache, tight-lipped frown, a small square hat, a red-white-blue striped estate sash over a plain brown robe, an abacus held up mid-click."),
-    c("白玛令仪", "a graceful young woman of about twenty-one, half Tibetan and half Han, delicate oval face, calm focused eyes, hair in two loops pinned with a paintbrush, a white robe with red and blue striped borders, a cinnabar-red brush lifted near her cheek and a roll of blank paper under her arm."),
-    c("雕版老匠人根秋", "a stubborn old woodblock carver around seventy, bushy white eyebrows in a deep frown, a short grey beard, fingertips stained cinnabar red and pine-soot black, a coarse indigo work smock, holding a carved birch printing block up to inspect it."),
-    c("赤桑多杰", "a heavy-boned young Tibetan guard of about twenty with a square face and bright fierce eyes, cropped hair, a thick neck, a red-white-blue striped robe over plain armor, a gilded bronze throwing wheel held up beside his head."),
-    c("昆·索朗坚赞", "a strict Tibetan noble official in his mid-thirties, thin straight nose, lips pressed together, neat short hair under a tall brocade hat, a deep crimson robe edged with red, white and blue bands, one hand raised palm-out as if posing a question."),
-    c("云丹梅朵", "a sharp young Tibetan noblewoman of about twenty-two, high cheekbones, one eyebrow raised in disbelief, a single heavy braid wound with gold thread, a blue-grey brocade robe with red and white stripes, a small brass balance scale held up between two fingers."),
-  ]),
-  sheet("R22", "npc", "丹霞城（下）与焚风渡（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("金轮护法·达尔巴", "a towering Tibetan guardian elder in his late fifties, huge bald head, thick grey beard, scars across both eyebrows, a crimson shawl over gold-trimmed armor, a pair of gilded bronze throwing wheels held against his chest."),
-    c("大轮法王·卓玛嘉", "a proud Tibetan woman martial grandmaster around forty, unmistakably a woman, strong straight brows, cool half-closed eyes and a faint disdainful smile, many fine braids gathered high with gold rings, a deep red and white striped robe, five small golden throwing wheels fanned in one hand."),
-    c("洛桑曲培", "a cheeky young monk of about fifteen with a shaved head and big ears, a wide grin, clapping his hands together mid-debate, a maroon robe with a red-white-blue striped shawl, a sutra book open on his forearm."),
-    c("昆·阿旺班智达", "a refined, thin Tibetan scholar in his fifties, gaunt elegant face, a wire-thin moustache, a faint amused smile, a yellow scholar's hat with long side flaps, a maroon robe, striking one palm with the other in debate."),
-    c("昆·法王丹巴坚赞", "a dignified old hierarch of about sixty-five, heavy-lidded unreadable eyes, deep lines, a long white beard, a tall red and gold ceremonial hat, layered red, white and blue brocade robes, a gilded ritual sceptre held calmly at his chest."),
-    c("摆渡老汉多吉", "a lean, sun-blackened old ferryman in his sixties, wiry neck, a gap-toothed grin, a sweat-stained dark cloth wrapped around his head, bare sinewy arms, a short wooden pole over his shoulder and a coracle rope coiled across his chest."),
-    c("牧场头人仁青", "a big, round-faced herder chief in his late thirties, ruddy cheeks, a kind simple smile, a thick neck, a white yak-hair felt coat with a fur collar, a heavy skin bag of butter hugged in both arms."),
-    c("仁杰洛布", "a slick young gold-trade gang leader of about twenty-one, a smirking sidelong look, one gold tooth, sun-bleached hair tied back, an open white yak-fur coat over a dark red shirt, a deerskin pouch of red-gold dust held up with a little spilling through his fingers."),
-    c("索央踏浪", "a quick-footed herd girl of about sixteen, freckled sun-browned face, cheeks puffed in a competitive pout, short choppy hair tied with a white ribbon, a white fur jacket, a copper short blade at her hip, one hand on the forehead of a white yak calf."),
-  ]),
-  sheet("R23", "npc", "焚风渡（下）与琼隆古墟（上）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("盘道人·白衣赤列", "a stern old gatekeeper monk in his sixties, gaunt face, long white hair loose over the shoulders, piercing eyes and a hard straight mouth, a snow-white single-layer cotton robe, one finger raised in challenge."),
-    c("拜火大迦叶·燃灯", "a fiery master in his mid-fifties, broad face, a burn scar along one eyebrow, a thick black beard streaked with grey, a white robe with copper-orange borders, firelight on his face, a short copper saber held across his chest."),
-    c("玉珍桑果", "a tall, strong young woman of about twenty-two, senior sister of a white-robed order, sharp fearless eyes, warm brown skin glowing as if with inner heat, hair cropped at the jaw, a thin white cotton robe tied at one shoulder, blowing a small bone whistle."),
-    c("拜火三迦叶·明空", "a silent ancient monk of about seventy-five, very thin, eyes closed, long white eyebrows hanging past his eyes, a white robe gone ivory with age, one ear turned forward as if listening to someone breathe."),
-    c("拜火二迦叶·灿莲", "a hot-tempered martial monk in his thirties, shaved head, flushed cheeks, eyebrows drawn together in impatience, rolling a white sleeve up over a muscled forearm, faint steam rising from the skin."),
-    c("寻访使·楚臣", "a much-travelled envoy in his forties, weather-cracked lips, crow's-feet from squinting at snowfields, a wide-brimmed felt hat, a white robe under a travel-worn fox-fur cape, a small copper reliquary box in his hands."),
-    c("转世法王·白衣少年", "a serene seventeen-year-old reincarnate master, slim and pale, a smooth youthful face, a faint distant smile, eyes lifted toward the moon, a single thin white cotton robe, one hand raised with the index finger pointing upward."),
-    c("多杰砾", "a hard-faced young treasure digger of about twenty-one, grey rock dust caked on his cheeks and hair, a cold sneer, a notch cut in one ear, black stone-plate armor, a long iron digging spike over his shoulder."),
-    c("逆行护法·琼波", "a stubborn bridge guardian in his thirties, jutting chin, arms crossed, eyebrows knitted, long black hair in one thick plait, a black felt robe with turquoise trim, a heavy dark bronze prayer wheel at his belt."),
-  ]),
-  sheet("R24", "npc", "琼隆古墟（下）", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("天铁匠首·贡布", "a soot-blackened master smith in his forties, eyes blazing white against the soot, burly arms, a black leather apron studded with iron, a lump of dark meteoric iron held up, glinting silver."),
-    c("曲珍石燕", "a wiry teenage cliff scout of about seventeen, small sharp face, a mischievous grin, a smudge of charcoal on her nose, a black feathered cap, two tight braids, a black stone-plate vest, a sketchbook and a charcoal stick in her hands."),
-    c("九乘长老·木雅仲巴", "a rigid old elder in his sixties, back straight as a pillar, long narrow face, thin pressed lips, iron-grey hair in a tight topknot, a black robe with deep blue lining, a black bronze plaque held upright before his chest."),
-    c("央青阿若", "a smiling young stone appraiser of about twenty-three with knowing eyes, a long elegant neck, hair wrapped in a black-and-turquoise headcloth, turquoise earrings, a black robe with copper buttons, a polished black stone held out on her palm."),
-    c("铁钎掘藏师·阿旺", "a sharp-eyed treasure hunter in his forties, a layer of pale ancient dust on his clothes and eyebrows, a hooked nose, a canny half grin, a leather cap with a small lamp clip, rolled sheepskin scrolls tucked under one arm."),
-    c("平措乌金", "a chubby-cheeked boy of about sixteen with a stubborn pout, close-cropped hair, flour on his hands and sleeves, a black felt vest over a dark blue shirt, a small hard barley-dough yak figure with an extra pair of ears held up in his fingers."),
-    c("九算神婆·雍措", "an old diviner woman in her sixties, a sly crooked smile, one eye squinting, a wrinkled face, long grey hair braided with knotted cords, a heavy dark robe, a scorched sheep shoulder-blade held up to look through its cracks."),
-    c("象雄大宗主·桑吉坚赞", "a very still old patriarch around seventy, dark skin, deep-set eyes as dark as the night sky, a short white beard, a tall black hat with a small golden bird crest, layered black and deep blue robes, hands folded over a black bronze sceptre."),
-    c("金翅武师·阿古顿巴", "a martial instructor in his thirties wearing a black wooden great-bird mask over the upper face, a broad grin beneath it, a strong jaw, a black robe with gold feather trim, flicking a hard barley-dough pellet up with his thumb."),
-  ]),
-  sheet("R25", "npc", "白塔与焚风渡少年", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("丹增云措", "a handsome young Khampa nobleman of about nineteen, an open, delighted face gazing up at the sky, long black hair tied with a gold band, a blue-and-white wool cloak over a maroon iron-mesh guardian robe, a short green bamboo staff, a white falcon perched on his raised forearm."),
-    c("卓嘎听雨", "a quick-witted girl of about seventeen with a playful wink, a small upturned nose, damp hair under a rain-darkened felt hood, a heavy white yak-wool cloak, a small bronze wind-bell hanging from a sword hilt held up beside her ear."),
-    c("达杰听风", "a sunburnt young rafter of about nineteen with a big goofy grin and a chipped front tooth, wet tousled hair, a thin white cotton robe hitched up and knotted, a copper blade on his back, a sleek river otter climbing onto his shoulder."),
-    c("沈照铃", "a lively young Han woman of about eighteen, quick bright eyes and a small smile, an ink smudge on her chin, hair half up with a pale green ribbon, a grey iron-mesh robe over a white inner shirt, one palm pressing a sheet of rubbing paper flat against the wind."),
-    c("洛丹嘉木", "a small novice monk of about fourteen with a shaved head, eyes closed and head tilted, listening, a sweet calm face, a maroon guardian robe with a brown wool shawl, a string of small bronze bells held up to his ear."),
-    empty(),
-    empty(),
-    empty(),
-    empty(),
-  ]),
 
   sheet("B01", "building", "客栈、饭馆、茶馆、驿站", BUILDING_FORMAT, BUILDING_AVOID, [
     c("inn", "a two-storey timber inn with a lantern over the door and a stable yard to the side."),
@@ -560,51 +268,6 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("misc-silver", "a few broken pieces of silver and a string of copper coins."),
   ]),
 
-  // —— 已落地设计稿人物（原 R26/R27 先备图，进游戏后移出 planned）——
-  { ...sheet("R29", "npc", "已落地·黑市与花池诸人", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("鬼手苏三娘", "a sharp-featured beggar-sect woman of about thirty-four with clever narrow eyes and a thin smile, hair in a neat falling-horse bun, an indigo patched but clean jacket, a lump of grey disguise clay pressed between her nimble fingers."),
-    c("钱不空", "a stout beggar-sect elder of about fifty-two with a heavy jowly face, small shrewd eyes and a broad grin, a patched robe with seven cloth pouches, a cracked rice bowl full of silver ingots in one hand."),
-    c("金母央金", "a commanding Khampa matron of about thirty-six with a broad sunlit face, sharp knowing eyes and a wry half-smile, thick braids wound with red silk and turquoise, a heavy brocade-trimmed sheepskin robe, a short silver-sheathed knife at her sash held up in one hand."),
-    c("拉姆曲珍", "a calm young bath-house healer of about twenty-one with a round gentle face and steady eyes, hair pinned up under a plain blue cloth, sleeves rolled to the elbow, holding a wooden bowl of steaming herbal water against her chest."),
-    c("达娃措姆", "a shy half-Han half-Tibetan singer of about nineteen with a delicate oval face and lowered eyes, two long braids with small silver beads, a pale green robe, a dragon-headed six-string lute held upright beside her cheek."),
-    c("燕十三娘", "a striking Sichuan river-boss woman of about forty with phoenix eyes and an amused cool smile, hair in a high knot with a gold kingfisher-feather phoenix hairpin, a dark crimson brocade jacket, a folded oar-shaped iron fan in her hand."),
-    c("苏清音", "a composed young courtesan musician of about twenty with a pale serious face and clear sad eyes, hair half up with a single white jade pin, a moon-white robe, a pear-shaped pipa held close with fingers resting on the strings."),
-    c("柳含烟", "a playful young hostess of about twenty-two with peach-blossom eyes and a teasing grin, loose glossy hair with a red silk flower, a deep rose silk jacket, a small painted wine cup raised as if proposing a drinking game."),
-    c("苏绛桃", "a bright-cheeked young maid of about nineteen with a round face and curious wide eyes, hair in two buns tied with pink ribbon, a peach-pink short jacket and apron, a bamboo basket of incense and powder boxes on her arm."),
-  ]) },
-  { ...sheet("R30", "npc", "已落地·黑市掮客", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("独眼波钦", "a weathered Burmese-Yunnan caravan smuggler of about fifty with a black leather patch over his left eye, a deeply lined brown face and a sly grin, a wrapped cloth turban, a black raven feather token held up between two fingers."),
-    c("鬼算子韩九", "a thin former yamen clerk of about forty-eight with a long sallow face, hooded calculating eyes and a wispy goatee, a faded official blue robe, an abacus held against his chest under a dim paper lantern."),
-    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
-  ]) },
-  // —— 设计稿先备图（planned）：人物照 R01 规格、建筑照 L01 规格；落地进游戏数据后删掉 planned。——
-  { ...sheet("R26", "npc", "设计稿·花池与浣花舫诸女", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    empty(),
-    empty(),
-    empty(),
-    empty(),
-    empty(),
-    empty(),
-    empty(),
-    empty(),
-    c("红衣阿史那", "a proud Western Regions swordswoman of about thirty with high cheekbones, kohl-lined amber eyes and a cold smile, a red gauze veil pushed back from dark wavy hair, a red silk armoured vest, a soft coiled sword at her waist held by the hilt."),
-  ]), planned: "#751 #752" },
-  { ...sheet("R27", "npc", "设计稿·黑市掮客与副本首领", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    empty(),
-    empty(),
-    empty(),
-    c("魏承恩", "a gaunt old palace treasury steward in his late sixties with a hawk nose, thin white beard and cold hooded eyes, a tarnished silver-scale court armour over a dark robe, a purple-gold dragon-coiled mace held upright."),
-    c("唐百机", "a wild white-haired master craftsman in his early sixties with a furrowed brow and a manic grin, steel folding bracers with spring launchers on both forearms, a brass gear wheel held up beside his face."),
-    c("铁臂王三", "a burly street performer in his late thirties with a big honest laugh, a shaved head and thick black eyebrows, a sleeveless brown vest showing huge arms, one iron-ringed forearm raised in a friendly challenge."),
-    empty(), empty(), empty(),
-  ]), planned: "#751 #752" },
-  { ...sheet("R28", "npc", "设计稿·跑马会场与大集", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("根敦", "a kind monk physician in his fifties with a shaved head, a round calm face and gentle eyes, a maroon monk robe with a yellow sash, a small leather pouch of herbal pills held in an open palm."),
-    c("阿依古丽", "a hearty innkeeper woman in her late thirties with a wide warm face, green-hazel eyes and a loud laugh, dark braids under an embroidered square cap, a red vest over a white blouse, a big copper teapot held up in one hand."),
-    c("驯马老汉", "a weathered old horse trainer in his sixties with a deeply lined brown face, a short grey beard and sharp calm eyes, a worn leather apron over a coarse robe, a horse brush in one gnarled hand."),
-    c("澡堂老婆子", "a stout old bathhouse keeper woman in her sixties with a round wrinkled face and a knowing squint, grey hair in a tight bun, a waterproof cloth smock over her dress, a string of brass bath tokens in her fist."),
-    empty(), empty(), empty(), empty(), empty(),
-  ]) },
   { ...sheet("B21", "building", "设计稿·天都镇花池与渡鸦暗市", BUILDING_FORMAT, BUILDING_AVOID, [
     c("brothel_tiandu_huachi", "a tall Tibetan stone townhouse by a river, black-framed windows glowing gold, a lamplit hall inside hung with red woven rugs and a lute leaning on a cushion."),
     c("bath_tiandu_huachi", "a white stone bathhouse courtyard with a steaming round pool, wooden buckets and herb bundles hanging under the eaves, warm light through the steam."),
@@ -631,9 +294,12 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
   ]), planned: "#752" },
 ];
 
-// 景物（舆图、地点、建筑、物品）用夜色锚，人物用人物画风锚。
+// 非人物素材（舆图、地点、建筑、物品）统一使用夜色锚；人物提示词已锁定至 scripts/art/r0xBaseline.json。
 export function anchorFor(kind) {
-  return KINDS[kind]?.anchor === "portrait" ? PORTRAIT_ANCHOR : STYLE_ANCHOR;
+  if (!KINDS[kind]) {
+    throw new Error(`Unsupported art kind in artPrompts.mjs: ${kind} (character portraits use scripts/art/r0xBaseline.mjs)`);
+  }
+  return STYLE_ANCHOR;
 }
 
 // 把一个批次拼成可整段复制给 GPT 的完整提示词。
