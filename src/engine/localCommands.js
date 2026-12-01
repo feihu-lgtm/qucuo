@@ -104,6 +104,8 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
     const quest = QUCUO_QUESTS.find((entry) => entry.localOnly && (entry.id === questMatch[1] || entry.title === questMatch[1]));
     if (quest) {
       const label = questMatch[2]?.trim();
+      // 网页端的推进要 AI 写成正文才落账（任务面板 ❢），这里不本地直推。
+      if (surface === "web") return localLines([{ t: "sys", text: `  「${quest.title}」请在任务面板点 ❢ 推进。` }]);
       const fight = surface === "cli" && autoFightQuestChoice(state, quest, label);
       return { kind: "result", localKind: "playLocalQuestStage", result: fight || playLocalQuestStage(state, quest, label) };
     }
