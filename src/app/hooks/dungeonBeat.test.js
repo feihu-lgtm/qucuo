@@ -87,7 +87,7 @@ describe("B-4 叙事先行：失败零落账，成功才落账", () => {
     });
     const rs = h.box.current;
     expect(rs.spentMoney).toBe(0);
-    expect(rs.favorDeltas?.梅朵 || 0).toBe(0);
+    expect(rs.favorDeltas?.w_test || 0).toBe(0);
     expect(rs.envTags.baita.alarm).toBe(1);
     expect(rs.clearedRooms).toHaveLength(0);
     expect(rs.log.filter((l) => l.includes("天机暂阻"))).toHaveLength(1);
@@ -113,7 +113,7 @@ describe("B-4 叙事先行：失败零落账，成功才落账", () => {
     });
     const rs = h.box.current;
     expect(rs.spentMoney).toBe(10);
-    expect(rs.favorDeltas.梅朵).toBe(4);
+    expect(rs.favorDeltas.w_test).toBe(4);
     expect(rs.envTags.baita.alarm).toBe(2);
     expect(rs.clearedRooms).toContain("套圈坪");
     expect(rs.log.some((l) => l.includes("糖葫芦咬了一口"))).toBe(true);
@@ -129,7 +129,7 @@ describe("B-4 叙事先行：失败零落账，成功才落账", () => {
     });
     const rs = h.box.current;
     expect(rs.spentMoney).toBe(0);
-    expect(rs.favorDeltas.梅朵).toBe(2);
+    expect(rs.favorDeltas.w_test).toBe(2);
     expect(rs.envTags.baita.alarm).toBe(2);
   });
 });
@@ -148,7 +148,7 @@ describe("B-5 重裁：飞行期间银两被花到不够——回来不扣不加
     });
     const rs = h.box.current;
     expect(rs.spentMoney).toBe(0);
-    expect(rs.favorDeltas?.梅朵 || 0).toBe(0);
+    expect(rs.favorDeltas?.w_test || 0).toBe(0);
     expect(rs.clearedRooms).toHaveLength(0);
     expect(rs.log.some((l) => l.includes("没成"))).toBe(true);
     expect(rs.log.some((l) => l.includes("梅朵笑了"))).toBe(false);
@@ -168,7 +168,7 @@ describe("B-6 陈旧：飞行期间换了房——整条丢弃不落账", () => 
     });
     const rs = h.box.current;
     expect(rs.spentMoney).toBe(0);
-    expect(rs.favorDeltas?.梅朵 || 0).toBe(0);
+    expect(rs.favorDeltas?.w_test || 0).toBe(0);
     expect(rs.clearedRooms).toHaveLength(0);
     expect(rs.log).toHaveLength(0); // 换房后的 run.log 一行都不添
   });
@@ -193,5 +193,74 @@ describe("settleBeatAction 直测：闸随最新状态", () => {
     const res = settleBeatAction(run, beat, { narratedText: "x" });
     expect(res.applied).toBe(false);
     expect(res.runState.spentMoney).toBe(0);
+  });
+});
+
+describe("Review 打回四修实证", () => {
+  it("并发两次只落账一次——同一 beat 飞行锁拦下第二击", async () => {
+    const h = harness(makeRun());
+    const beat = routeRoomAction(h.box.current, "请梅朵吃点心（10两）").beat;
+    let releaseFirst;
+    const firstNarrated = new Promise((resolve) => { releaseFirst = resolve; });
+    const p1 = narrateDungeonBeat({
+      beat, getMapRun: h.getMapRun, applyMapRun: h.applyMapRun,
+      narrateOverride: () => firstNarrated.then(() => ({ ok: true, text: "梅朵咬了一口糖葫芦。" })),
+    });
+    // 第一局还在飞——第二击撞锁直接丢弃
+    const p2 = narrateDungeonBeat({
+      beat, getMapRun: h.getMapRun, applyMapRun: h.applyMapRun,
+      narrateOverride: async () => ({ ok: true, text: "不该出现的第二段正文。" }),
+    });
+    const r2 = await p2;
+    expect(r2?.inFlight).toBe(true);
+    releaseFirst();
+    await p1;
+    const rs = h.box.current;
+    expect(rs.spentMoney).toBe(10); // 只扣一遍
+    expect(rs.favorDeltas.w_test).toBe(4); // 只加一遍
+    expect(rs.log.filter((l) => l.includes("糖葫芦"))).toHaveLength(1);
+    expect(rs.log.some((l) => l.includes("第二段正文"))).toBe(false);
+  });
+
+  it("事件已结后再点——gate 拒掉不出 beat（防重复派发）", async () => {
+    const h = harness(makeRun());
+    const beat = routeRoomAction(h.box.current, "请梅朵吃点心（10两）").beat;
+    await narrateDungeonBeat({
+      beat, getMapRun: h.getMapRun, applyMapRun: h.applyMapRun,
+      narrateOverride: async () => ({ ok: true, text: "梅朵笑了。" }),
+    });
+    // 房间已清——按钮随 resolved 消隐不出 beat；且重裁层同样拒落账（双保险）
+    const again = routeRoomAction(h.box.current, "请梅朵吃点心（10两）");
+    expect(again.beat).toBeUndefined();
+    const reBeat = { kind: "wifeTreat", option: { npcId: "w_test", npcName: "梅朵", treatCost: 10 } };
+    const re = settleBeatAction(h.box.current, reBeat, { narratedText: "AI 正文。" });
+    expect(re.applied).toBe(false); // 已清房间重裁闸拒——并发/重进都偷渡不了
+    expect(re.runState.spentMoney).toBe(10); // 账没动
+  });
+
+  it("settleBeatAction 空正文拒落账——预制兜底句已删，不许偷渡", () => {
+    const run = makeRun();
+    const beat = { kind: "wifeTreat", option: { npcId: "w_test", npcName: "梅朵", treatCost: 10 } };
+    const res = settleBeatAction(run, beat, { narratedText: "" });
+    expect(res.applied).toBe(false);
+    const res2 = settleBeatAction(run, beat, {});
+    expect(res2.applied).toBe(false);
+    // 正文在时正常落账，日志里就是 AI 正文本身，没有预制兜底句
+    const res3 = settleBeatAction(run, beat, { narratedText: "AI 写的这一段。" });
+    expect(res3.applied).toBe(true);
+    expect(res3.runState.log.at(-1)).toBe("AI 写的这一段。");
+  });
+
+  it("wifeChat 失败的提示不提银子（不花钱的 beat 分流提示）", async () => {
+    const h = harness(makeRun());
+    const beat = routeRoomAction(h.box.current, "上前搭话").beat;
+    expect(beat.costsMoney).toBe(false);
+    await narrateDungeonBeat({
+      beat, getMapRun: h.getMapRun, applyMapRun: h.applyMapRun,
+      narrateOverride: async () => ({ ok: false }),
+    });
+    const line = h.box.current.log.find((l) => l.includes("天机暂阻"));
+    expect(line).toBeTruthy();
+    expect(line).not.toContain("银子");
   });
 });

@@ -139,6 +139,11 @@ export const BEAT_ACTIONS = {
       const w = wifeEncounterOf(config, option);
       const cost = w?.treatCost ?? option.treatCost ?? 10;
       const npcName = option.npcName || "她";
+      // 已结事件/已清房间不得重复派发——连点两下、飞行中重进都不能再开一局（Review 实证）。
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一处已经罢了——换个摊子再逛。" };
+      }
       if (availableSilver(runState) < cost) return { refuse: `  银两不够——请点心要 ${cost} 两，眼下凑不出。` };
       return {
         npcName,
@@ -149,40 +154,57 @@ export const BEAT_ACTIONS = {
     settle(runState, option, { config, narratedText } = {}) {
       const w = wifeEncounterOf(config, option);
       const cost = w?.treatCost ?? option.treatCost ?? 10;
-      const npcName = option.npcName || "她";
+      // 好感按 npcId 记键（梅朵三处重名，稿子定按 ID 匹配），显示名结算时运行期反查。
+      const favorKey = option.npcId || option.npcName || "unknown";
       let next = paySilver(runState, cost);
-      next.favorDeltas = { ...(next.favorDeltas || {}), [npcName]: ((next.favorDeltas || {})[npcName] || 0) + 4 };
+      next.favorDeltas = { ...(next.favorDeltas || {}), [favorKey]: ((next.favorDeltas || {})[favorKey] || 0) + 4 };
       next = adjustEnvMeter(next, config, +1);
       next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
-      next.log = [...next.log, narratedText || `你请${npcName}吃了点心。`];
+      // 不许预制正文：进得了 settle 必有 AI 正文（settleBeatAction 空正文拒落账兜底）。
+      next.log = [...next.log, narratedText];
       return next;
     },
   },
   wifeChat: {
     gate(runState, option) {
       const npcName = option.npcName || "她";
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一处已经罢了——换个摊子再逛。" };
+      }
       return {
         npcName,
         prompt: `集市摊前，玩家上前与${npcName}搭话寒暄，两人就着摊前灯火说了一会子话，彼此熟络了几分。`,
       };
     },
     settle(runState, option, { config, narratedText } = {}) {
-      const npcName = option.npcName || "她";
+      const favorKey = option.npcId || option.npcName || "unknown";
       let next = { ...runState };
-      next.favorDeltas = { ...(next.favorDeltas || {}), [npcName]: ((next.favorDeltas || {})[npcName] || 0) + 2 };
+      next.favorDeltas = { ...(next.favorDeltas || {}), [favorKey]: ((next.favorDeltas || {})[favorKey] || 0) + 2 };
       next = adjustEnvMeter(next, config, +1);
       next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
-      next.log = [...next.log, narratedText || `你与${npcName}攀谈了一会。`];
+      next.log = [...next.log, narratedText];
       return next;
     },
   },
 };
+
+// 纯探闸（不落账）：叙事前预裁与叙事前后重裁都用它——闸过返回 { pass:true, gated }。
+export function probeBeatGate(runState, beat) {
+  const handler = BEAT_ACTIONS[beat?.kind];
+  if (!handler) return { pass: false, refuse: null };
+  const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
+  const gated = handler.gate(runState, beat?.option || {}, { config });
+  return gated.refuse ? { pass: false, refuse: gated.refuse } : { pass: true, gated };
+}
 
 // 重裁落账统一入口：按最新 runState 重跑 gate——闸不过（钱已不够、房已清）零落账；
 // 过了才调 settle 扣钱加好感。返回 { applied, runState, refuse }。
 export function settleBeatAction(runState, beat, { narratedText } = {}) {
   const handler = BEAT_ACTIONS[beat?.kind];
   if (!handler) return { applied: false, runState, refuse: null };
+  // 没有 AI 正文就不该落账——预制兜底句已删，空正文进 settle 等于偷渡预制（Review 实证）。
+  if (!narratedText || !String(narratedText).trim()) return { applied: false, runState, refuse: null };
   const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
   const gated = handler.gate(runState, beat.option || {}, { config });
   if (gated.refuse) return { applied: false, runState, refuse: gated.refuse };
@@ -209,6 +231,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
         kind: option.beatAction,
         label: option.label,
         npcName: gated.npcName || option.npcName || null,
+        costsMoney: gated.cost != null,
         districtName: runState.displayName || runState.districtKey,
         prompt: gated.prompt,
         option: { ...option },
