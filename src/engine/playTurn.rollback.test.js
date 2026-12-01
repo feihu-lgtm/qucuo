@@ -103,7 +103,7 @@ describe("Issue #3：AI 回合失败回滚到回合开始快照", () => {
 
   it("成功回合不回滚：runTurn 结果照常提交", async () => {
     initGameStore(BASE);
-    runTurn.mockResolvedValue({ text: "成了", changes: {} });
+    runTurn.mockResolvedValue({ text: "成了", changes: {}, narrativeText: "成了" });
 
     const result = await playTurn(makeContext(), "正常一回");
 
@@ -123,7 +123,7 @@ describe("WO-27B 风月服务空正文保护", () => {
     });
     const result = await playTurn(makeContext(), "沐浴更衣");
     expect(result.ok).toBe(false);
-    expect(String(result.error?.message || "")).toContain("分文未动");
+    expect(String(result.error?.message || "")).toContain("天机空回");
     expect(commitRound).not.toHaveBeenCalled();
     expect(gameStore.getState().char.money).toBe(before.char.money);
   });
@@ -137,5 +137,70 @@ describe("WO-27B 风月服务空正文保护", () => {
     const result = await playTurn(makeContext(), "沐浴更衣");
     expect(result.ok).not.toBe(false);
     expect(commitRound).toHaveBeenCalledTimes(1);
+  });
+});
+
+// #776 Review 实证三修行为测试
+describe("空输出判败·叙事前结算覆盖（Review F1/F2）", () => {
+  it("喂肉/邀伴叙事前落账——空输出回滚连 companionState/questProgress/inv 一起复原", async () => {
+    initGameStore({
+      ...BASE,
+      companionState: { members: [] },
+      questProgress: {},
+    });
+    // preSnapshot 模拟 useTurn 在 resolveIntent 前捕的点；runTurn 中途弄脏 = 喂肉落账
+    const { captureSnapshot } = await import("./playTurn.js");
+    const preSnapshot = captureSnapshot(() => gameStore.getState());
+    runTurn.mockImplementation(() => {
+      gameActions.setCompanionState({ members: ["雪豹"] });
+      gameActions.setQuestProgress({ snow: { status: "completed" } });
+      gameActions.setInv([]);
+      return Promise.resolve({ narrativeText: "", modelProseEmpty: true });
+    });
+    const ctx = makeContext();
+    ctx.preSnapshot = preSnapshot;
+    const result = await playTurn(ctx, "喂雪豹吃肉");
+    expect(result.ok).toBe(false);
+    expect(gameStore.getState().companionState).toEqual({ members: [] });
+    expect(gameStore.getState().questProgress).toEqual({});
+    expect(gameStore.getState().inv).toEqual(BASE.inv);
+    expect(gameStore.getState().time).toBe(BASE.time);
+  });
+
+  it("纯 JSON 状正文（双调用误吐 {\"output\":[]}）判空——rollback", async () => {
+    initGameStore(BASE);
+    runTurn.mockResolvedValue({ narrativeText: '{"output":[]}', modelProseEmpty: true });
+    const result = await playTurn(makeContext(), "走一步");
+    expect(result.ok).toBe(false);
+    expect(commitRound).not.toHaveBeenCalled();
+  });
+});
+
+// Review F2：路遇挂起随事务——空输出回滚连 roadEventPending 一起复原
+describe("路遇挂起随回合事务（Review F2）", () => {
+  it("抵达碰面空叙事回滚——挂起选择随快照清掉，不留死选项", async () => {
+    initGameStore(BASE);
+    const { setRoadEventPending, getRoadEventPending } = await import("../features/roadevent/pending.js");
+    setRoadEventPending(null);
+    runTurn.mockImplementation(() => {
+      setRoadEventPending({ node: "渡口", choices: ["帮忙"] });
+      return Promise.resolve({ narrativeText: "", modelProseEmpty: true });
+    });
+    const result = await playTurn(makeContext(), "赶往渡口");
+    expect(result.ok).toBe(false);
+    expect(getRoadEventPending()).toBeNull();
+    setRoadEventPending(null);
+  });
+
+  it("回合前已有挂起——回滚复原到既有挂起而不是清空", async () => {
+    initGameStore(BASE);
+    const { setRoadEventPending, getRoadEventPending } = await import("../features/roadevent/pending.js");
+    const prior = { node: "旧渡", choices: ["旧选项"] };
+    setRoadEventPending(prior);
+    runTurn.mockResolvedValue({ narrativeText: "", modelProseEmpty: true });
+    const result = await playTurn(makeContext(), "赶路");
+    expect(result.ok).toBe(false);
+    expect(getRoadEventPending()).toEqual(prior);
+    setRoadEventPending(null);
   });
 });
