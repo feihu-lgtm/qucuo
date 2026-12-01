@@ -556,6 +556,12 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("misc-silver", "a few broken pieces of silver and a string of copper coins."),
   ]),
 
+  // —— 已落地设计稿人物（原 R26/R27 先备图，进游戏后移出 planned）——
+  { ...sheet("R29", "npc", "已落地·黑市诸人", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("鬼手苏三娘", "a sharp-featured beggar-sect woman of about thirty-four with clever narrow eyes and a thin smile, hair in a neat falling-horse bun, an indigo patched but clean jacket, a lump of grey disguise clay pressed between her nimble fingers."),
+    c("钱不空", "a stout beggar-sect elder of about fifty-two with a heavy jowly face, small shrewd eyes and a broad grin, a patched robe with seven cloth pouches, a cracked rice bowl full of silver ingots in one hand."),
+    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
+  ]) },
   // —— 设计稿先备图（planned）：人物照 R01 规格、建筑照 L01 规格；落地进游戏数据后删掉 planned。——
   { ...sheet("R26", "npc", "设计稿·花池与浣花舫诸女", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     c("金母央金", "a commanding Khampa matron of about thirty-six with a broad sunlit face, sharp knowing eyes and a wry half-smile, thick braids wound with red silk and turquoise, a heavy brocade-trimmed sheepskin robe, a short silver-sheathed knife at her sash held up in one hand."),
@@ -565,13 +571,13 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("苏清音", "a composed young courtesan musician of about twenty with a pale serious face and clear sad eyes, hair half up with a single white jade pin, a moon-white robe, a pear-shaped pipa held close with fingers resting on the strings."),
     c("柳含烟", "a playful young hostess of about twenty-two with peach-blossom eyes and a teasing grin, loose glossy hair with a red silk flower, a deep rose silk jacket, a small painted wine cup raised as if proposing a drinking game."),
     c("苏绛桃", "a bright-cheeked young maid of about nineteen with a round face and curious wide eyes, hair in two buns tied with pink ribbon, a peach-pink short jacket and apron, a bamboo basket of incense and powder boxes on her arm."),
-    c("鬼手苏三娘", "a sharp-featured beggar-sect woman of about thirty-four with clever narrow eyes and a thin smile, hair in a neat falling-horse bun, an indigo patched but clean jacket, a lump of grey disguise clay pressed between her nimble fingers."),
+    empty(),
     c("红衣阿史那", "a proud Western Regions swordswoman of about thirty with high cheekbones, kohl-lined amber eyes and a cold smile, a red gauze veil pushed back from dark wavy hair, a red silk armoured vest, a soft coiled sword at her waist held by the hilt."),
   ]), planned: "#751 #752" },
   { ...sheet("R27", "npc", "设计稿·黑市掮客与副本首领", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     c("独眼波钦", "a weathered Burmese-Yunnan caravan smuggler of about fifty with a black leather patch over his left eye, a deeply lined brown face and a sly grin, a wrapped cloth turban, a black raven feather token held up between two fingers."),
     c("鬼算子韩九", "a thin former yamen clerk of about forty-eight with a long sallow face, hooded calculating eyes and a wispy goatee, a faded official blue robe, an abacus held against his chest under a dim paper lantern."),
-    c("钱不空", "a stout beggar-sect elder of about fifty-two with a heavy jowly face, small shrewd eyes and a broad grin, a patched robe with seven cloth pouches, a cracked rice bowl full of silver ingots in one hand."),
+    empty(),
     c("魏承恩", "a gaunt old palace treasury steward in his late sixties with a hawk nose, thin white beard and cold hooded eyes, a tarnished silver-scale court armour over a dark robe, a purple-gold dragon-coiled mace held upright."),
     c("唐百机", "a wild white-haired master craftsman in his early sixties with a furrowed brow and a manic grin, steel folding bracers with spring launchers on both forearms, a brass gear wheel held up beside his face."),
     c("铁臂王三", "a burly street performer in his late thirties with a big honest laugh, a shaved head and thick black eyebrows, a sleeveless brown vest showing huge arms, one iron-ringed forearm raised in a friendly challenge."),

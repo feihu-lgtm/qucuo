@@ -15,7 +15,7 @@ import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld
 import { statAdjustPriceMod, statShaveRatio } from "../../domain/rules/economy/bargain.js";
 import { worldPriceNotes } from "../../domain/rules/livingWorld/buildingLens.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
-import { refreshDailyShop, dailyShopDayKey, promoForDay, isDailyShopNpc } from "../../domain/rules/npc/dailyShop.js";
+import { refreshDailyShop, dailyShopDayKey, promoForDay, isDailyShopNpc, isPeddlerNpc, isPeddlerSecretOpen } from "../../domain/rules/npc/dailyShop.js";
 import { appeaseAngryNpc, recordNpcAttempt } from "./anger.js";
 import { add, applyWrite, set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { giftRange } from "../../domain/rules/state/fields.js";
@@ -336,6 +336,8 @@ export function tradeWithNpc(state, npc) {
       shopName: displayData?.shopName || `${npc.name}的随身货`,
       sections,
       sellCoef: sellCoefOf(npc, affection),
+      // WO-27D 小贩货郎担：UI footer 挂「塞看茶钱/对春点掀夹层」叙事先行按钮
+      ...(isPeddlerNpc(npc) ? { isPeddler: true, peddlerSecretOpen: isPeddlerSecretOpen(state) } : {}),
       // 节气日给 UI 一个「大促」标识——折扣已在生成时折进 price，不再二次减价。
       promo: refreshed ? refreshed.promo : (isDailyShopNpc(npc) ? promoForDay(dailyShopDayKey()) : null),
       priceNotes,
