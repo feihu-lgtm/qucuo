@@ -151,20 +151,21 @@ describe("U4 热闹度只按行为涨", () => {
 
 describe("U4 金蛋共享闸与好感结算", () => {
   it("金蛋当日已领则拒——集市与村口共用 eggAlreadyClaimed 同一条闸", async () => {
-    const { openGoldenEgg } = await import("../../../features/npc/goldenEgg.js");
+    const { gateGoldenEgg } = await import("../../../features/npc/goldenEgg.js");
     const { eggAlreadyClaimed } = await import("../../../domain/rules/npc/goldenEgg.js");
     const duoduo = { name: "元朵朵" };
     const state = { npcState: {}, time: 6, char: { special: { 气运: 5 } }, varTree: {} };
     // 第一次在「村口」领奖成功
-    const first = openGoldenEgg(state, duoduo);
-    expect(first.claimed).toBeUndefined();
+    const first = gateGoldenEgg(state, duoduo);
+    expect(first.pass).toBe(true);
     // 把签到落进 npcState（模拟 changes 应用）
     const { eggGameDay, GOLDEN_EGG_STATE_KEY } = await import("../../../domain/rules/npc/goldenEgg.js");
     const npcState2 = { ...state.npcState, [GOLDEN_EGG_STATE_KEY]: { lastDay: eggGameDay(state.time) } };
     expect(eggAlreadyClaimed(npcState2, state.time)).toBe(true);
     // 第二次在「大集」（同一 npcState/时间轴）被拒——共享闸生效
-    const second = openGoldenEgg({ ...state, npcState: npcState2 }, duoduo);
-    expect(second.claimed).toBe(true);
+    const second = gateGoldenEgg({ ...state, npcState: npcState2 }, duoduo);
+    expect(second.pass).toBe(false);
+    expect(second.alreadyClaimed).toBe(true);
   });
 
   it("settleMapRun 把 favorDeltas 写进 varTree 角色好感度；空 favorDeltas 不动 varTree 引用", async () => {
@@ -244,5 +245,20 @@ describe("U4 Review 回归——legacy 不崩/重水合喂食闸/存档键不丢
     expect(rs.marketChampion).toBe(true);
     expect(rs.pearlFed).toBe(true);
     expect(rs.favorDeltas.resident_pearl).toBe(6);
+  });
+
+  it("金蛋迟到回包的热闹度只砸原 run——退集/换宫/重进作废（Review 修）", async () => {
+    const { buzzBumpIfSameRun } = await import("./mapRun.js");
+    const mkRun = (runId) => ({ runId, map: { gridSize: 3 }, envTags: { buzz: { level: 1 } } });
+    const claim = mkRun("r1");
+    // 同 run：+1
+    const bumped = buzzBumpIfSameRun(claim, mkRun("r1"));
+    expect(bumped.envTags.buzz.level).toBe(2);
+    // 换宫/重进（runId 变了）：null 不动账
+    expect(buzzBumpIfSameRun(claim, mkRun("r2"))).toBeNull();
+    // 无 run（已退集）：null
+    expect(buzzBumpIfSameRun(claim, null)).toBeNull();
+    // claimRun 无 runId（异常档）：null
+    expect(buzzBumpIfSameRun({ map: { gridSize: 3 } }, mkRun("r1"))).toBeNull();
   });
 });
