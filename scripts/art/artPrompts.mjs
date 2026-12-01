@@ -437,6 +437,10 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
   ]),
   // 家园设施：键名 = "home-" + 设施 id（domain/rules/map/homestead.js 的 HOMESTEAD_FEATURES），
   // 同一 id 在几处家园共用一张图；garden 在四处分别叫菜畦、松院、花坛、银杏院，画成通用小庭院。
+  sheet("B25", "building", "雪瑶寒榻", BUILDING_FORMAT, BUILDING_AVOID, [
+    c("xueyao_bed", "a hidden ice-crystal stone chamber with a wide bed carved from a single block of translucent white jade, frost forming on its surface, pale silk curtains, a thin beam of daylight."),
+    empty(), empty(), empty(),
+  ]),
   sheet("B09", "building", "家园（上）", BUILDING_FORMAT, BUILDING_AVOID, [
     c("home-cooking", "a home kitchen: a clay stove with embers still glowing in the firebox, an iron wok and a copper kettle on top, a chopping board beside it."),
     c("home-wine", "a cool half-underground stone cellar behind a kitchen, clay wine jars sealed with cloth, moss on their rims."),

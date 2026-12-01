@@ -12,8 +12,8 @@ export default function XueyaoBedScreen({ building, char, onClose, inline, xueya
   return (
     <Overlay onClose={onClose} inline={inline}>
       <Header name={building.name} onClose={onClose} />
-      <div style={{ padding: 16 }}>
-        <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 12 }}>
+      <div className="xueyao-wrap">
+        <div className="xueyao-desc">
           {building.desc}
         </div>
 

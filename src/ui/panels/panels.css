@@ -3059,10 +3059,12 @@
 .venue-dual-chip-locked { border-style: dashed; color: var(--ink-text-dim); }
 
 /* WO-27C 雪瑶寒榻室 */
-.xueyao-card { border: 1px solid var(--line-soft, #3a3f4a); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: rgba(120, 160, 200, 0.04); }
+.xueyao-wrap { padding: 16px; }
+.xueyao-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 12px; }
+.xueyao-card { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: rgba(120, 160, 200, 0.04); }
 .xueyao-card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
 .xueyao-card-name { font-weight: 600; font-size: var(--fs-sm); }
 .xueyao-card-side { color: var(--ink-text-dim); font-size: var(--fs-xs); }
 .xueyao-card-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 8px; line-height: 1.6; }
-.xueyao-btn { padding: 4px 14px; border-radius: 4px; border: 1px solid var(--line-soft, #3a3f4a); background: rgba(120, 160, 200, 0.12); color: inherit; cursor: pointer; font-size: var(--fs-xs); }
+.xueyao-btn { padding: 4px 14px; border-radius: 4px; border: 1px solid var(--border); background: rgba(120, 160, 200, 0.12); color: inherit; cursor: pointer; font-size: var(--fs-xs); }
 .xueyao-btn:disabled { opacity: 0.45; cursor: default; }
