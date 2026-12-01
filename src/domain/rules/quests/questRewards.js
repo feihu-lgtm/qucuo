@@ -23,7 +23,7 @@ import { makeNamedItem } from "../../data/items/catalog.js";
 import { applyFactionRep } from "../economy/factionRep.js";
 import { SECT_MEMBER_FLAGS, defectedFlag, sectTokenOf } from "../character/factionEntry.js";
 
-function mergeRewardParts(...parts) {
+export function mergeRewardParts(...parts) {
   const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], flags: [] };
   for (const p of parts) {
     if (!p) continue;

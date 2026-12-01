@@ -62,10 +62,13 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
   const candidateFlags = Array.isArray(stage.completionFlag) ? stage.completionFlag : [stage.completionFlag];
   // 分支自带的 flag 门槛不满足时，那个分支的 flag 不算数（AI 写了也不推进）
   const choiceFlags = gameState.choiceFlags || flags;
+  // 钱闸读回合初余额（裁决2）：事实扣款发生在本闸之前，80~159 两玩家付了钱也必须能买断。
+  // _factPay.start 是本回合首笔事实扣款前的余额；同回合（time 容差 1，翻页时序）才作数。
+  const factPay = gameState.char?._factPay;
+  const roundStartMoney = (factPay && gameState.time != null && Math.abs((factPay.turn ?? -99) - gameState.time) <= 1)
+    ? factPay.start : (gameState.char?.money ?? 0);
   const closedChoice = (f) => stage.choices?.some((choice) => choice.flag === f && (!isChoiceOpen(choice, choiceFlags)
-    // 钱闸同源：requiresMoney 分支余额不足时 AI 写了旗也不算数——否则零元/负银买断
-    // （候选侧与面板侧已闸，这里是最后一道，与 isQuestChoiceOpen 的 char.money 兜底同口径）。
-    || (choice.requiresMoney != null && (gameState.char?.money ?? 0) < choice.requiresMoney)));
+    || (choice.requiresMoney != null && roundStartMoney < choice.requiresMoney)));
   const hitFlags = candidateFlags.filter(f => flags.includes(f) && !closedChoice(f));
   if (!hitFlags.length) return { progress, advanced: false, justCompleted: false, completedStage: null, hitFlags: [] };
 

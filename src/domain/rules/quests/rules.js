@@ -12,7 +12,7 @@ import {
 import { FINALE_ENDINGS, resolveEnding } from "../quests/endingResolver.js";
 import { STANCE_LABEL, finaleStanceFlag, resolveFinaleStances } from "../quests/finaleStances.js";
 import { getKeyItemState, initKeyItemTracking, transferKeyItem } from "../quests/itemTracking.js";
-import { resolveStageRewards, stageRewardPatches } from "../quests/questRewards.js";
+import { mergeRewardParts, resolveStageRewards, stageRewardPatches } from "../quests/questRewards.js";
 import { commitPatches } from "../state/applyPatches.js";
 import { makeTusiRobe, ownedSafeHouseKeys } from "../map/safeHouse.js";
 import { questPlaceDistrict } from "./questPlace.js";
@@ -129,7 +129,7 @@ export const questFlagRule = {
     const now = getNow?.() ?? Date.now();
     const flags = state.flags || [];
     const questProgress = state.questProgress || {};
-    const gameState = { flags, char: state.char || {} };
+    const gameState = { flags, char: state.char || {}, time: state.time };
     const stageQuests = QUCUO_QUESTS.filter((quest) => quest.stages?.length && !quest.localOnly);
     let next = { ...questProgress };
     let changed = false;
@@ -183,11 +183,37 @@ export const questFlagRule = {
         advancedAny = true;
         if (result.completedStage) {
           const rewards = resolveStageRewards(result.completedStage, result.hitFlags);
-          if (rewards) pendingRewards.push(rewards);
+          if (rewards) {
+            // 买断净额 reconcile（裁决1）：本回合事实已付的叙述付款全额退回，
+            // onReach 的 money:-price 成为唯一净扣——总净额恒 -price，与 AI 写没写无关。
+            const hitChoice = (result.completedStage.choices || []).find((c) => result.hitFlags.includes(c.flag) && c.requiresMoney != null);
+            const factPay = state.char?._factPay;
+            const paidOut = (factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1) ? factPay.paid : 0;
+            if (hitChoice && paidOut > 0) rewards.money = (rewards.money || 0) + paidOut;
+            pendingRewards.push(rewards);
+          }
         }
         if (result.justCompleted) {
           justCompletedIds.push(quest.id);
           break;
+        }
+      }
+      if (!advancedAny) {
+        // 回合初余额不足的买断旗：不推进，且本回合事实里叙述的付款退回（净扣 0）。
+        // marker 旗防每回合重复退款；玩家日后攒够钱再写旗仍可买断。
+        const curStage = progress.status === "active" ? getCurrentStage(quest, progress) : null;
+        const factPay = state.char?._factPay;
+        const paidOut = (factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1) ? factPay.paid : 0;
+        if (curStage && paidOut > 0) {
+          const roundStartMoney = factPay?.start ?? (state.char?.money ?? 0);
+          const blockedChoice = (curStage.choices || []).find((c) => c.requiresMoney != null
+            && flags.includes(c.flag) && roundStartMoney < c.requiresMoney
+            && !flags.includes(`buyout_refund_${c.flag}`));
+          if (blockedChoice) {
+            pendingRewards.push(mergeRewardParts({ money: paidOut, flags: [`buyout_refund_${blockedChoice.flag}`] }));
+            changed = true;
+            logs.push({ t: "sys", text: `  银两不足，「${quest.title}」这一走法没有成交，银子原数退回。` });
+          }
         }
       }
       if (advancedAny) {
