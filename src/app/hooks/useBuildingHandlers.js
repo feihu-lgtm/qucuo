@@ -47,11 +47,9 @@ import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data
 import { isContestOpen } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { narrateBeat } from "./narrativeBeat.js";
-import { settleBrothelService, pickHuanhuaIntelRumor, dualGateFor } from "../../features/buildings/brothel.js";
+import { settleBrothelService, pickHuanhuaIntelRumor } from "../../features/buildings/brothel.js";
 import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
-import { gameActions } from "../../store/gameStore.js";
-import { canInviteToDual } from "../../domain/rules/prompt/companionDualPrompt.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
@@ -144,8 +142,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   // WO-27B 风月服务面板：一律 narrateBeat 先 AI 后落账——AI 失败/空正文/切档零扣零发；
   // 预裁重裁同一道闸（settleBrothelService → domain handleVenueService 纯函数），
   // 成功后剥离 settle/innerSettle——applyResult 只落账不二次派发叙事。
-  const handleVenueService = useCallback((key, dualPick = null) => {
-    const addLog = (lines) => gameActions.setLog((prev) => [...prev, ...lines]);
+  const handleVenueService = useCallback((key, dualPick = null) => applyResult(featureCtx(), () => {
+    const addLog = featureCtx()?.addLog || (() => {});
     const def = venueServiceDefOf(key);
     if (!def) return;
     const nsfwOn = !!sessionUiStore.getState().nsfwOn;
@@ -191,7 +189,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       notYetText: "  这会子还办不成这一档。",
       apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.venueService" }),
     });
-  }, [captureUndo]);
+  }, { feature: "building.venueServiceClick" }), [captureUndo]);
 
   const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share }) => applyResult(featureCtx(), () => {
     captureUndo();

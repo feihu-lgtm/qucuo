@@ -1,7 +1,10 @@
 // 风月服务 features 层（WO-27B）：预检/结算/传闻抽取纯函数。
 // 裁决主体在 domain/rules/judge/rules/venueService.js（面板与打字同一道闸），
 // 本层只负责：面板预检展示、narrateBeat 重裁入口、浣花舫情报传闻真实抽取。
-import { handleVenueService, venueServiceDefOf, venueServicePrice } from "../../domain/rules/judge/rules/venueService.js";
+import { handleVenueService, venueServiceDefOf, venueServicePrice, VENUE_SERVICE_DEFS } from "../../domain/rules/judge/rules/venueService.js";
+
+// JSX 转口：ui 不直 import domain/rules（层级棘轮），面板数据经 features 层转一手。
+export { venueServiceDefOf, venueServicePrice, VENUE_SERVICE_DEFS };
 import { intimacyGate } from "../../domain/rules/npc/intimacy.js";
 
 // 面板预检：返回该房间可售档位及每档状态（可买/缺钱/人不在/日冷却），不做任何落账。

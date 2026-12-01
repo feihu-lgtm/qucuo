@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { SERVICE_MENUS } from "../../../domain/data/buildings/menuData.js";
-import { VENUE_SERVICE_DEFS, venueServicePrice } from "../../../domain/rules/judge/rules/venueService.js";
+import { VENUE_SERVICE_DEFS, venueServicePrice } from "../../../features/buildings/brothel.js";
 import { Overlay, Header, Btn } from "./common.jsx";
 
 // WO-27B 风月档面板：建筑命中 venueService 白名单时渲染档位列表。

@@ -557,13 +557,9 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
   ]),
 
   // —— 已落地设计稿人物（原 R26/R27 先备图，进游戏后移出 planned）——
-  { ...sheet("R29", "npc", "已落地·黑市诸人", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+  { ...sheet("R29", "npc", "已落地·黑市与花池诸人", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     c("鬼手苏三娘", "a sharp-featured beggar-sect woman of about thirty-four with clever narrow eyes and a thin smile, hair in a neat falling-horse bun, an indigo patched but clean jacket, a lump of grey disguise clay pressed between her nimble fingers."),
     c("钱不空", "a stout beggar-sect elder of about fifty-two with a heavy jowly face, small shrewd eyes and a broad grin, a patched robe with seven cloth pouches, a cracked rice bowl full of silver ingots in one hand."),
-    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
-  ]) },
-  // —— 设计稿先备图（planned）：人物照 R01 规格、建筑照 L01 规格；落地进游戏数据后删掉 planned。——
-  { ...sheet("R26", "npc", "设计稿·花池与浣花舫诸女", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     c("金母央金", "a commanding Khampa matron of about thirty-six with a broad sunlit face, sharp knowing eyes and a wry half-smile, thick braids wound with red silk and turquoise, a heavy brocade-trimmed sheepskin robe, a short silver-sheathed knife at her sash held up in one hand."),
     c("拉姆曲珍", "a calm young bath-house healer of about twenty-one with a round gentle face and steady eyes, hair pinned up under a plain blue cloth, sleeves rolled to the elbow, holding a wooden bowl of steaming herbal water against her chest."),
     c("达娃措姆", "a shy half-Han half-Tibetan singer of about nineteen with a delicate oval face and lowered eyes, two long braids with small silver beads, a pale green robe, a dragon-headed six-string lute held upright beside her cheek."),
@@ -571,6 +567,16 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("苏清音", "a composed young courtesan musician of about twenty with a pale serious face and clear sad eyes, hair half up with a single white jade pin, a moon-white robe, a pear-shaped pipa held close with fingers resting on the strings."),
     c("柳含烟", "a playful young hostess of about twenty-two with peach-blossom eyes and a teasing grin, loose glossy hair with a red silk flower, a deep rose silk jacket, a small painted wine cup raised as if proposing a drinking game."),
     c("苏绛桃", "a bright-cheeked young maid of about nineteen with a round face and curious wide eyes, hair in two buns tied with pink ribbon, a peach-pink short jacket and apron, a bamboo basket of incense and powder boxes on her arm."),
+  ]) },
+  // —— 设计稿先备图（planned）：人物照 R01 规格、建筑照 L01 规格；落地进游戏数据后删掉 planned。——
+  { ...sheet("R26", "npc", "设计稿·花池与浣花舫诸女", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    empty(),
+    empty(),
+    empty(),
+    empty(),
+    empty(),
+    empty(),
+    empty(),
     empty(),
     c("红衣阿史那", "a proud Western Regions swordswoman of about thirty with high cheekbones, kohl-lined amber eyes and a cold smile, a red gauze veil pushed back from dark wavy hair, a red silk armoured vest, a soft coiled sword at her waist held by the hilt."),
   ]), planned: "#751 #752" },
