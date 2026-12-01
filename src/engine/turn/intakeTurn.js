@@ -5,6 +5,7 @@
 import { definePrompt } from "../../domain/rules/prompt/registry.js";
 import { INTAKE_JSON_SCHEMA } from "../../domain/rules/judge/intakeSchema.js";
 import { validateJsonSchema } from "../../utils/schemaValidate.js";
+import { VENUE_SERVICE_DEFS } from "../../domain/rules/judge/rules/venueService.js";
 import { splitCompositeInput } from "../../domain/rules/input/compositeInput.js";
 import { visibleInnerExits } from "../../domain/rules/map/innerMap.js";
 import { QUCUO_MAP, isNodeUnlocked } from "../../domain/data/map/qucuoMap.js";
@@ -111,7 +112,15 @@ export function buildIntakeUserContent({
     }
   }
   if (questCandidates.length) {
-    lines.push("本回合可推进任务候选（quest_advance 只能从这里挑，禁自编 flag）：");
+    // WO-27B 风月服务白名单：当前房间建筑可售档位现场喂入——玩家明确点购时
+  // 抄键进 venueServiceKey，没点服务填空串；不在此房的键一律无效。
+  {
+    const venueKeys = (room?.buildingId ? Object.entries(VENUE_SERVICE_DEFS) : [])
+      .filter(([, def]) => def.buildings.includes(room.buildingId))
+      .map(([key, def]) => `${key}(${def.label})`);
+    lines.push(`[风月服务白名单] ${venueKeys.length ? venueKeys.join("、") : "无"}`);
+  }
+  lines.push("本回合可推进任务候选（quest_advance 只能从这里挑，禁自编 flag）：");
     for (const c of questCandidates) {
       lines.push(`· 《${c.title}》questId=${c.questId} flag=${c.flag}——${c.stageBrief}`);
     }

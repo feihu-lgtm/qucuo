@@ -46,6 +46,13 @@ import {
 import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data/festival/festivalData.js";
 import { isContestOpen } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+import { narrateBeat } from "./narrativeBeat.js";
+import { settleBrothelService, pickHuanhuaIntelRumor, dualGateFor } from "../../features/buildings/brothel.js";
+import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.js";
+import { sessionUiStore } from "../../store/sessionUiStore.js";
+import { gameActions } from "../../store/gameStore.js";
+import { canInviteToDual } from "../../domain/rules/prompt/companionDualPrompt.js";
+import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 export function useBuildingHandlers({ activeBuilding, setActiveBuilding, captureUndo, setPendingQuestBranch, setDuelingNpc, maybePrep }) {
@@ -133,6 +140,58 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo();
     applyResult(featureCtx(), orderService(gameStore.getState(), item, karmaChange));
   }, { feature: "building.serviceOrder" }), [captureUndo]);
+
+  // WO-27B 风月服务面板：一律 narrateBeat 先 AI 后落账——AI 失败/空正文/切档零扣零发；
+  // 预裁重裁同一道闸（settleBrothelService → domain handleVenueService 纯函数），
+  // 成功后剥离 settle/innerSettle——applyResult 只落账不二次派发叙事。
+  const handleVenueService = useCallback((key, dualPick = null) => {
+    const addLog = (lines) => gameActions.setLog((prev) => [...prev, ...lines]);
+    const def = venueServiceDefOf(key);
+    if (!def) return;
+    const nsfwOn = !!sessionUiStore.getState().nsfwOn;
+    const act = featureCtx()?.act;
+    const opts = {};
+    if (def.dual && dualPick) {
+      opts.companionName = dualPick.name;
+      opts.companionProfile = dualPick.profile;
+    }
+    if (def.intel) {
+      const st0 = gameStore.getState();
+      opts.rumorText = pickHuanhuaIntelRumor(st0);
+      opts.intelWin = Math.max(st0.char?.special?.["魅力"] ?? 0, st0.char?.special?.["智谋"] ?? 0) >= 6;
+    }
+    const strip = (r) => {
+      if (!r) return r;
+      const { settle, innerSettle, ...rest } = r;
+      return rest;
+    };
+    return narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => {
+        const st = gameStore.getState();
+        const o = { ...opts };
+        if (def.intel) { o.rumorText = pickHuanhuaIntelRumor(st); }
+        return settleBrothelService(st, key, o);
+      },
+      narrate: (pre) => {
+        // 双修档提示词走通用拼装器（真实 receipt 硬账头，绝不虚报）
+        let prompt;
+        if (def.dual) {
+          prompt = buildUniversalCompanionDualPrompt(gameStore.getState(),
+            { name: dualPick?.name, profile: dualPick?.profile }, def.venue, nsfwOn, pre.receipt || {});
+        } else {
+          prompt = (nsfwOn && pre.innerSettle) ? pre.innerSettle : pre.settle;
+        }
+        return act(prompt || `在${def.label}消费${pre.price}两`, [], {
+          settle: true, keepUndo: true, venueService: key,
+        });
+      },
+      failText: "  天机暂阻——这一档没办成，银两还在身上，等天时好转再试。",
+      notYetText: "  这会子还办不成这一档。",
+      apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.venueService" }),
+    });
+  }, [captureUndo]);
 
   const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share }) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -345,6 +404,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleGamble,
     handleTravel,
     handleServiceOrder,
+    handleVenueService,
     handleCook,
     handlePray,
     handleReadBook,

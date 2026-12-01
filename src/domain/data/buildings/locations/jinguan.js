@@ -2,6 +2,23 @@ import { BUILDING_TYPE } from "../buildingType.js";
 
   // ── 锦官城（20 种，乡外门户） ──
 export const jinguan = [
+    // ── 浣花舫（WO-27B 设计稿 §5.1/5.2）──
+    {
+      id: "brothel_jinguan_huanhua", name: "浣花舫·迎客花厅", type: BUILDING_TYPE.THEATER, menuKey: "浣花舫花厅",
+      desc: "三层朱漆雕花水榭横跨浣花溪岸，百盏琉璃宫灯将半江碧水照得通明，丝竹管弦混着桂花冰酿的甜香。",
+    },
+    {
+      id: "teahouse_jinguan_pipa", name: "临江琵琶榭", type: BUILDING_TYPE.TEAHOUSE,
+      desc: "探入江心的船头八角水榭，清倌头牌苏清音怀抱白玉轸琵琶独坐帘后，非雅客不得入席。",
+    },
+    {
+      id: "inn_jinguan_jiangsha", name: "浣花舫·绛纱留香阁", type: BUILDING_TYPE.INN, innPrice: 80,
+      desc: "画舫中舱二楼的宴饮绣阁，门楣皆悬染过瑞脑香的绛红纱帐，红倌穿梭席间行令劝酒。",
+    },
+    {
+      id: "bath_jinguan_lantang", name: "兰汤熏香室", type: BUILDING_TYPE.HOSPITAL, menuKey: "兰汤净身",
+      desc: "画舫尾舱的净身香堂，香柏木大浴桶浸满佩兰白芷玫瑰露，供留宿雅客沐浴熏衣。",
+    },
     {
       id: "tangmen_shop", name: "唐门暗器铺", type: BUILDING_TYPE.BLACKMARKET, shopKey: "唐门暗器",
       desc: "暗巷尽头一扇黑漆门，门上没招牌，只钉着一枚三棱带血槽的暗器当门钉。门后是唐门的外围铺面：暗器、毒药、解药都卖，不赊账，不问用途。",

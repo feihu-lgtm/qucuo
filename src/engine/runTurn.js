@@ -425,6 +425,7 @@ async function runTurnSteps(ctx, cmd, opts) {
     postRouteRoom: deps.postRouteRoom || null,
     postRouteInnerRoom: deps.postRouteInnerRoom ?? null,
     judgePipelineActive: !!deps.judgePipelineActive,
+    venueServiceSettle: judgeVerdict?.venueServiceSettle || null,
     groupTalk: !!deps.groupTalkRuleBlock,
     // WO-16F-F2c：交互意向随 turn 对象带出——finalizeTurn 无需特别处理，
     // useTurn 在 result.ok && !stale 后复用 intentRouter runDeferred 消费。

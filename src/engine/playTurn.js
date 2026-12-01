@@ -97,6 +97,13 @@ export async function playTurn(ctx, cmd, opts = {}) {
       turnMonitor.transition(trace, PHASE.ERROR, "forcedEvent 叙事空回");
       return { ok: false, error: new Error("天机空回——叙事一个字都没落地") };
     }
+    // WO-27B 风月服务空正文保护：判官签了 venueService 账的回合，AI 叙事失败或
+    // 空正文与 forcedEvent 同等中止 commitRound——绝不扣银发奖（设计稿 §2.2 硬律）。
+    if (narrated.turn?.venueServiceSettle && !(narrated.turn?.narrativeText || "").trim()) {
+      if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
+      turnMonitor.transition(trace, PHASE.ERROR, "venueService 叙事空回");
+      return { ok: false, error: new Error("天机空回——风月服务叙事未落地，分文未动") };
+    }
     // WO-16D 影子对账：回合前快照切片在 commit 前捕获（store 值不可变，引用即快照）。
     const shadowPre = resolveShadowJudgeEnabled(turnCtx.apiCfg) && !turnCtx.apiCfg?.extractionEnabled && snapshot
       ? {
