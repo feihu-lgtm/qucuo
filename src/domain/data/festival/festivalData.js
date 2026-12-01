@@ -19,7 +19,6 @@ export const FESTIVAL_CONTESTS = {
     statLine: { 身法: 5, 体魄: 3, 气运: 2 },
     rollMax: 15,
     champion: { name: "梅朵", score: 78 },
-    purse: 20,
     questFlag: "paoma_saima_win",
     winSettle: "跑马大会跑马竞技，你一路领跑到彩旗下，压过了卫冕的梅朵",
     loseSettle: "跑马大会跑马竞技，你跑到半程被梅朵甩开半个马身",
@@ -37,7 +36,6 @@ export const FESTIVAL_CONTESTS = {
     statLine: { 智谋: 4, 身法: 4, 气运: 2 },
     rollMax: 15,
     champion: { name: "老猎户", score: 72 },
-    purse: 20,
     questFlag: "paoma_shejian_win",
     winSettle: "跑马大会射箭场，你三箭连中红心，压过了老猎户",
     loseSettle: "跑马大会射箭场，你最后一箭偏出红心，输给了老猎户",
@@ -55,7 +53,6 @@ export const FESTIVAL_CONTESTS = {
     questFlag: "paoma_wubi_win",
     combatNpc: { name: "土司府骑技教头", levelCap: 4 },
     aftermath: "比武夺彩落幕，土司府当众颁出彩头，写清彩头是什么、看客怎么喝彩、主角怎么下台。",
-    purse: 40,
     bettors: [
       { name: "骑技教头", weight: 65, odds: 1.5, note: "格桑顿珠手下教出来的" },
       { name: "外乡武师", weight: 35, odds: 2.6, note: "招式杂，底盘稳" },
@@ -67,18 +64,13 @@ export const FESTIVAL_CONTESTS = {
 // masked=true 的以「蒙面/乔装」示人，名字对玩家照实写、对白里带遮掩。
 export const FESTIVAL_COMPANION_FAVOR = 60;
 export const FESTIVAL_COMPANIONS = [
-  { name: "梅朵", npcId: "resident_meiduo", note: "她才是跑马场的角儿——陪她逛，不是看她跑。" },
-  { name: "呼延雪", npcId: "resident_huyanxue", note: "雪山弟子逛世俗集市，本就是破例。" },
-  { name: "何雨谢", npcId: "resident_heyuxie", masked: true, note: "掌门师母不宜露面，蒙面同游。" },
-  { name: "才旦", npcId: "resident_caidan", note: "村长之女，同游没有阻碍，是最轻松的一条。" },
-  { name: "卓玛", npcId: "resident_zhuoma", note: "话少，看得仔细。" },
-  { name: "李若由", npcId: "resident_liruoyou", note: "商队难得歇业一天。" },
-  { name: "兰姐", npcId: "resident_lanjie", masked: true, note: "一位斗笠遮面的女客，认出她需要点眼力。" },
-  // #752 U9（设计稿 3.5）：+3 人。珍珠须已化形（pearl_humanized，main 邀入队时写入）且是伙伴——
-  // 条件由 companionCandidates 现查，不另设名单字段之外的机制。
-  { name: "元朵朵", npcId: "resident_yuanduoduo", note: "南来的小货郎娘子，头一回赶这么大的会。" },
-  { name: "苏宛", npcId: "resident_suwan", note: "浣花舫上下来的姑娘，假日里不当差。" },
-  { name: "珍珠", npcId: "companion_pearl", requiresFlag: "pearl_humanized", note: "化了形的珍珠马，头一回以人的样子赶会。" },
+  { name: "梅朵", note: "她才是跑马场的角儿——陪她逛，不是看她跑。" },
+  { name: "呼延雪", note: "雪山弟子逛世俗集市，本就是破例。" },
+  { name: "何雨谢", masked: true, note: "掌门师母不宜露面，蒙面同游。" },
+  { name: "才旦", note: "村长之女，同游没有阻碍，是最轻松的一条。" },
+  { name: "卓玛", note: "话少，看得仔细。" },
+  { name: "李若由", note: "商队难得歇业一天。" },
+  { name: "兰姐", masked: true, note: "一位斗笠遮面的女客，认出她需要点眼力。" },
 ];
 
 export function companionFlag(name, dayIdx) {
