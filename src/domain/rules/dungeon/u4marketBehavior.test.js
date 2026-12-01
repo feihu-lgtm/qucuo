@@ -60,7 +60,7 @@ describe("U4 大集引擎行为", () => {
     expect(gate2.refuse).toBeUndefined();
     const res = settleBeatAction(rs, { kind: "pearlFeed", option: { food: "青稞饼" } }, { narratedText: "珍珠就着你的手大嚼。" });
     expect(res.applied).toBe(true);
-    expect(res.runState.favorDeltas.珍珠).toBe(6);
+    expect(res.runState.favorDeltas.resident_pearl).toBe(6);
     expect(res.runState.pearlFed).toBe(true);
     expect(res.runState.status).toBe("victory");
     expect(res.runState.usedItems).toContain("青稞饼");
@@ -85,6 +85,21 @@ describe("U4 大集引擎行为", () => {
     expect(res.applied).toBe(true);
     expect(res.runState.envTags.buzz.level).toBe(1);
     expect(res.runState.loot.items.some((x) => (typeof x === "string" ? x : x?.name) === item.name)).toBe(true);
+  });
+
+  it("stallBuy 伪造 price 不生效——按册价扣钱；货不在册拒落账", () => {
+    let rs = mkRun("forge");
+    const region = MARKET_FAIR_CONFIG.specialtyStalls[0].region;
+    const item = MARKET_FAIR_CONFIG.specialtyStalls[0].items[0];
+    rs = { ...rs, loot: { money: 100, items: [] }, playerInv: [] };
+    const moneyBefore = rs.loot.money;
+    // 伪造 price:1——settle 仍按册价 item.price 扣
+    const res = settleBeatAction(rs, { kind: "stallBuy", option: { region, itemName: item.name, price: 1 } }, { narratedText: "成交。" });
+    expect(res.applied).toBe(true);
+    expect(moneyBefore - res.runState.loot.money).toBe(item.price);
+    // 货不在册——settle 原样返回（零落账）
+    const res2 = settleBeatAction(rs, { kind: "stallBuy", option: { region, itemName: "不存在的货", price: 1 } }, { narratedText: "成交。" });
+    expect(res2.runState).toBe(rs);
   });
 
   it("wifeTreat 闸与落账：按 npcId 记好感、热闹度+1、重复房拒", () => {

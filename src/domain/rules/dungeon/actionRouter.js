@@ -122,7 +122,7 @@ function chooseOption(runState, option, { attrs, rng }) {
     : `${option.label}——火候差了一线，${outcome || "没能如愿。"}`;
   let next = recordCleared(markEvent(runState, { resolved: true, options: undefined }));
   next.log = [...next.log, log];
-  // 成年向色色卡奇遇成功直接点亮对应收藏 flag
+  // 色色卡奇遇成功直接点亮对应收藏 flag
   const cardFlag = roomOf(runState)?.roomEvent?.cardFlag;
   if (success && cardFlag && eff.type === "nsfw_resolve") {
     next.unlockedCards = [...new Set([...(next.unlockedCards || []), cardFlag])];
@@ -214,7 +214,11 @@ export const BEAT_ACTIONS = {
       };
     },
     settle(runState, option, { config, narratedText } = {}) {
-      let next = paySilver(runState, option.price ?? 10);
+      // settle 与 gate 同源：按 config 重新查册价，伪造 option.price 不生效；货不在册拒落账。
+      const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
+      const it = st?.items?.find((x) => x.name === option.itemName);
+      if (!it) return runState;
+      let next = paySilver(runState, it.price);
       next.loot = mergeLoot(next.loot, { items: [option.itemName] });
       next = adjustEnvMeter(next, config, +1);
       next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
@@ -249,10 +253,10 @@ export const BEAT_ACTIONS = {
         next.playerInv = (next.playerInv || []).filter((x) => (typeof x === "string" ? x : x?.name) !== food);
       }
       next.usedItems = [...(next.usedItems || []), food];
-      next.favorDeltas = { ...(next.favorDeltas || {}), 珍珠: ((next.favorDeltas || {}).珍珠 || 0) + 6 };
+      next.favorDeltas = { ...(next.favorDeltas || {}), resident_pearl: ((next.favorDeltas || {}).resident_pearl || 0) + 6 };
       next.pearlFed = true;
       next.bossDefeated = true;
-      next.log = [...next.log, narratedText, "珍珠记住你了，回村口可以邀它同行。"];
+      next.log = [...next.log, narratedText];
       return runEnd(next, "victory").runState;
     },
   },

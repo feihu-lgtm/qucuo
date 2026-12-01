@@ -178,8 +178,8 @@ export const DUNGEON_DISTRICTS = Object.freeze({
       { id: "tc_lime_urn", title: "封泥灰粉供罐", desc: "罐口贴着褪色封条，一震便可能炸起整团生石灰呛粉。", stat: "身法", dc: 5, hpLoss: 14, successMoney: 32, successItem: { name: "高原酥油膏", category: "misc", quality: "白" } },
     ],
     cards: [
-      { flag: "cg_baita_jingfan", title: "经幡暗影", quality: "蓝", desc: "酥油迷香漫散的偏殿里，误入塔中的成年女侠倚着经幡喘息难抑，你运掌替她逼散药性后在灯影下相拥片刻。" },
-      { flag: "cg_baita_tanpen", title: "炭盆微暖", quality: "紫", desc: "寒气透骨的避风禅室中，湿透的成年女冒险者卸衣烤火，共披厚毛褐袍抵御塔底阴冷。" },
+      { flag: "cg_baita_jingfan", title: "经幡暗影", quality: "蓝", desc: "酥油迷香漫散的偏殿里，误入塔中的女侠倚着经幡喘息难抑，你运掌替她逼散药性后在灯影下相拥片刻。" },
+      { flag: "cg_baita_tanpen", title: "炭盆微暖", quality: "紫", desc: "寒气透骨的避风禅室中，湿透的女冒险者卸衣烤火，共披厚毛褐袍抵御塔底阴冷。" },
       { flag: "cg_baita_changelu", title: "禅阁破戒", quality: "橙", desc: "明王石室暗格里翻出的双修脉络工笔古卷，孤灯之下与同行女伴依式调匀气机，暗合周天。" },
     ],
     divineArm: {
@@ -255,7 +255,7 @@ export const DUNGEON_DISTRICTS = Object.freeze({
     eventSeeds: [
       { kind: "fight", desc: "护法武僧巡廊遭遇战", check: "combat", dc: 6, outcome: "胜得武学残页" },
       { kind: "event", desc: "踩中翻板跌落下层", check: "agility", dc: 6, outcome: "失败掉血" },
-      { kind: "nsfw", desc: "酥油催情香中的成年女侠客", check: "inner", dc: 5, outcome: "运功逼毒或顺势相拥", cardFlag: "cg_baita_jingfan" },
+      { kind: "nsfw", desc: "酥油催情香中的女侠客", check: "inner", dc: 5, outcome: "运功逼毒或顺势相拥", cardFlag: "cg_baita_jingfan" },
       { kind: "supply", desc: "禅房搜刮金疮药", check: null, dc: 0, outcome: "补给若干" },
       { kind: "loot", desc: "死路佛龛开出宝匣", check: "craft", dc: 7, outcome: "品阶装备" },
       { kind: "watch", desc: "暗中观察两名江湖客切磋", check: "stealth", dc: 4, outcome: "得招式感悟" },

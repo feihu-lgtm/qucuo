@@ -1,6 +1,6 @@
 // 村口大集（#752 U4）：13×13 低危趣味集市，与大本同构但豁免招募/名器、禁 nsfw。
 // 剧情句子一律是提示词素材；给玩家看的事件正文走 narrateBeat 公共叙事先行通道
-// （dungeonBeat），本文件不预制正文。无年龄字段、无年龄字样。
+// （dungeonBeat），本文件不预制正文。
 
 import { withDungeonDefaults } from "./universalSchema.js";
 

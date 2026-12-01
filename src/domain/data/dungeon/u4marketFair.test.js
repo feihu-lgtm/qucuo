@@ -48,11 +48,14 @@ describe("U4 村口大集验收", () => {
     for (const f of MARKET_FAIR_CONFIG.pearlFoods) expect(CATALOG_INDEX[f], f).toBeDefined();
   });
 
-  it("无年龄字样", () => {
-    const text = JSON.stringify(MARKET_FAIR_CONFIG);
-    expect(text.includes("成年")).toBe(false);
-    expect(text.includes("年龄")).toBe(false);
-    expect(/[0-9一二三四五六七八九十]+岁/.test(text)).toBe(false);
+  it("全部地宫配置序列化后无年龄字样", async () => {
+    const { DUNGEON_DISTRICTS_ALL } = await import("./districts.js");
+    for (const [key, cfg] of Object.entries(DUNGEON_DISTRICTS_ALL)) {
+      const text = JSON.stringify(cfg);
+      expect(text.includes("成年"), `${key} 含「成年」`).toBe(false);
+      expect(text.includes("年龄"), `${key} 含「年龄」`).toBe(false);
+      expect(/[0-9一二三四五六七八九十]+岁/.test(text), `${key} 含岁数`).toBe(false);
+    }
   });
 
   it("safeMode/pearlFinale/envMeter 契约字段", () => {
