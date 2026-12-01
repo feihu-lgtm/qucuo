@@ -312,7 +312,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           // 同步重算气血上限（复用 trainNeigong 的口径：hpFromNeigong(neigong, 体魄)）
           const tiPo = char.special?.体魄 ?? 5;
           const oldMax = char.hp?.[1] ?? hpFromNeigong(cur, tiPo);
-          const newMax = hpFromNeigong(next, tiPo);
+          const newMax = hpFromNeigong(next, tiPo) + (char.hpMaxBonus || 0);
           const delta = Math.max(0, newMax - oldMax);
           char.neigong = next;
           char.hp = [Math.min(newMax, (char.hp?.[0] ?? newMax) + delta), newMax];

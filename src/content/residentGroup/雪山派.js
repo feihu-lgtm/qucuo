@@ -2,6 +2,7 @@ export default { residentGroup: {
 雪山派: [
     {
       name: "呼延雪", id: "resident_huyanxue", levelCap: 3,
+      archetype: "proud", intimacy: { threshold: 65 },
       brief: "雪山派小师妹，好静不好动",
       personality: "话少，情绪波动很小，习惯用沉默代替回应，认定的人会异常依赖",
       carry: [
@@ -16,6 +17,7 @@ export default { residentGroup: {
     },
     {
       name: "玄女", id: "resident_xuannu", levelCap: 4,
+      intimacy: { threshold: 65, style: "空灵冷瞳·快感失焦贪婪吞吐" },
       brief: "后山温泉边的白衣女子，红瞳，话极少",
       personality: "安静，微倦，不摆架子也不亲近人。说话极少，一句是一句，从不解释。看人时是直看进去的，不带评判，也不闪躲。",
       fullBio: `雪山派后山温泉边常年有个白衣女子，短发，颜色是淡到发灰的青蓝，一双眼睛却是红的。
@@ -98,6 +100,7 @@ export default { residentGroup: {
     },
     {
       name: "关晚棠", id: "resident_guanwantang", levelCap: 3,
+      archetype: "chivalrous",
       brief: "雪山派三师姐，掌管门中书房档册",
       personality: "爽利热心，记性极好，谁欠了束脩谁借走了剑谱她都记得清清楚楚；嘴上数落人，笔下替人兜底",
       carry: [
@@ -112,6 +115,7 @@ export default { residentGroup: {
     },
     {
       name: "石墩儿", id: "resident_shiduner", levelCap: 1,
+      intimacy: { forbidden: true },
       brief: "雪山派最小的小师弟，负责客舍杂务",
       personality: "实心眼，力气大，见谁都叫师兄师姐；怕大师兄的戒尺，最馋山下带回来的松子糖",
       carry: [
@@ -126,6 +130,7 @@ export default { residentGroup: {
     },
     {
       name: "何雨谢", id: "resident_heyuxie", levelCap: 4,
+      archetype: "gentle", intimacy: { threshold: 60 },
       brief: "雪山派掌门师母",
       personality: "温和操持门派内外事务，对晚辈有天然关怀，偶尔流露疲惫",
       carry: [

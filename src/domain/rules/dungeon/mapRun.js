@@ -278,6 +278,20 @@ export function lookupNpcDisplayName(npcId) {
 /**
  * 13×13 房间交互水合器：按 roomKind 挂载稳定按钮与事件数据。
  */
+// 货郎阿牛本集货单：按 run seed+房名 seeded 从特产池抽 3 件——
+// 水合、gate、settle 三处同源，伪造 option 买不到货单外的货。
+export function peddlerGoods(config, seed, roomName) {
+  const allGoods = (config?.specialtyStalls || []).flatMap((st) => st.items.map((it) => ({ ...it, region: st.region })));
+  const goods = [];
+  const grng = seededRand(0, `peddler|${seed}|${roomName}`);
+  const poolCopy = [...allGoods];
+  while (goods.length < 3 && poolCopy.length) {
+    const idx = Math.floor(grng() * poolCopy.length) % poolCopy.length;
+    goods.push(poolCopy.splice(idx, 1)[0]);
+  }
+  return goods;
+}
+
 export function hydrateGridRoomEvent(runState, roomName, room, config) {
   if (!room?.roomKind) return null;
   if (room.isAnchor || room.empty) return null;
@@ -516,15 +530,8 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
           { label: "挤出去逛别处", neutralAction: "leave" },
         ] };
       }
-      // 货郎：从特产池按房 seeded 抽 3 件
-      const allGoods = (config.specialtyStalls || []).flatMap((st) => st.items.map((it) => ({ ...it, region: st.region })));
-      const goods = [];
-      const grng = seededRand(0, `peddler|${runState.seed}|${roomName}`);
-      const poolCopy = [...allGoods];
-      while (goods.length < 3 && poolCopy.length) {
-        const idx = Math.floor(grng() * poolCopy.length) % poolCopy.length;
-        goods.push(poolCopy.splice(idx, 1)[0]);
-      }
+      // 货郎：从特产池按房 seeded 抽 3 件（与 gate/settle 同源 peddlerGoods）
+      const goods = peddlerGoods(config, runState.seed, roomName);
       const boughtHere = runState.peddlerBought?.[roomName] || [];
       const unsold = goods.filter((g) => !boughtHere.includes(g.name));
       if (!unsold.length) return null; // 三件全卖完——摊子收了

@@ -119,6 +119,7 @@ export function buildIntakeUserContent({
     const venueKeys = (venueBuildingId ? Object.entries(VENUE_SERVICE_DEFS) : [])
       .filter(([, def]) => def.buildings.includes(venueBuildingId))
       .map(([key, def]) => `${key}(${def.label})`);
+    if (venueBuildingId === "xueyao_bed_xueshan") venueKeys.push("xueyao_solo(独卧寒玉·凝神伐髓)", "xueyao_dual(寒榻同契)");
     lines.push(`[风月服务白名单] ${venueKeys.length ? venueKeys.join("、") : "无"}`);
   }
   if (questCandidates.length) {
