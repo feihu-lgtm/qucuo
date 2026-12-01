@@ -52,6 +52,11 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       // 落在叙事之后、回滚重放已录场景，故此处只查写入口，快照职责上移。
       else if (key === "forceAdvanceQuest") expect(entries, key).toEqual(["applyResult"]);
       else if (key === "handlePostSend") expect(entries, key).toEqual(["setActiveBuilding", "sendPigeonLetter"]);
+      // #752 U9：参赛/同游/夜话是异步叙事先行 beat——先在通道内 AI 写正文，
+      // 落账在 narrateFestivalBeat 内重裁后经 applyResult 写入（dungeonBeat 同构，不可能同步进 applyResult）。
+      else if (key === "handleFestivalEnter" || key === "handleFestivalInvite" || key === "handleFestivalNight") {
+        expect(entries, key).toEqual(["narrateFestivalBeat"]);
+      }
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";
         expect(entries, key).toEqual([delegate]);

@@ -45,7 +45,12 @@ describe("跑马大会规则", () => {
     const cands = companionCandidates({ 角色: { 梅朵: { 好感度: 70 }, 才旦: { 好感度: 59 } } });
     expect(cands.find((c) => c.name === "梅朵").ok).toBe(true);
     expect(cands.find((c) => c.name === "才旦").ok).toBe(false);
-    expect(cands).toHaveLength(FESTIVAL_COMPANIONS.length);
+    // #752 U9 设计稿 3.5：珍珠需 pearl_humanized 旗，未化形不进候选册。
+    expect(cands).toHaveLength(FESTIVAL_COMPANIONS.length - 1);
+    expect(cands.find((c) => c.name === "珍珠")).toBeUndefined();
+    const withPearl = companionCandidates({ 角色: { 珍珠: { 好感度: 80 } } }, { flags: ["pearl_humanized"] });
+    expect(withPearl.find((c) => c.name === "珍珠").ok).toBe(true);
+    expect(withPearl).toHaveLength(FESTIVAL_COMPANIONS.length);
     expect(cands.find((c) => c.name === "何雨谢").masked).toBe(true);
     expect(cands.find((c) => c.name === "兰姐").masked).toBe(true);
   });

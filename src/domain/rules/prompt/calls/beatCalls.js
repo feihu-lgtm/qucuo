@@ -39,6 +39,42 @@ export function registerBeatCalls() {
     join: "",
     blocks: ["dungeon.beat.sys", "dungeon.beat.user"],
   });
+
+  definePrompt("block", "festival.beat.sys", {
+    label: "跑马大会事件叙事系统指令",
+    slot: "sys",
+    text: () => [
+      "你是武侠MUD《天都·曲措》的江湖说书人。",
+      "下面给你的是一桩已经由系统裁定的跑马大会事件【系统事实】——成绩、胜负、好感、赏钱都已定死，你的任务只是把它写成有画面的正文。",
+      "写法：白话武侠，两到四句，不超过 120 字；写动作、神态、环境细节，不许改变事实（多少分、谁赢、加多少好感），不许输出标题、序号、括号注释，不许许诺系统事实之外的好处。",
+    ].join("\n"),
+  });
+
+  definePrompt("block", "festival.beat.user", {
+    label: "跑马大会事件叙事任务",
+    slot: "user",
+    text: (ctx) => {
+      const beat = ctx.beat || {};
+      return [
+        beat.scene ? `场景：${beat.scene}` : "",
+        beat.npcName ? `在场人物：${beat.npcName}` : "",
+        `系统事实：${beat.prompt || ""}`,
+        "请把这件事写成正文。",
+      ].filter(Boolean).join("\n");
+    },
+  });
+
+  definePrompt("call", "festival.beat", {
+    group: "async",
+    label: "跑马大会事件叙事",
+    execution: "sync_pipeline",
+    route: "primary",
+    reviewDesc: "叙事先行通道：正文只许依照系统事实写，落账由系统重裁后执行，AI 失败零落账",
+    defaultMaxTokens: 1000,
+    join: "",
+    blocks: ["festival.beat.sys", "festival.beat.user"],
+  });
 }
+
 
 if (!getPromptDef("call", "dungeon.beat")) registerBeatCalls();

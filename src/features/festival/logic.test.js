@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enterContest, inviteCompanion, nightTogether, placeBet, pendingMidnightEvent, resolveMidnightYield } from "./logic.js";
+import { settleEnterContest, settleInviteCompanion, settleNightTogether, probeInviteCompanion, resolveFestivalNpc, placeBet, pendingMidnightEvent, resolveMidnightYield } from "./logic.js";
 import { contestFlag, companionFlag, nightDoneFlag, MIDNIGHT_FLAG, FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 
@@ -15,24 +15,24 @@ const applyChange = (state, key, change) =>
 
 describe("跑马大会·参赛", () => {
   it("时辰不对不开场", () => {
-    const r = enterContest(baseState({ time: day * 24 + 14 }), "saima");
-    expect(r.changes).toBeUndefined();
+    const r = settleEnterContest(baseState({ time: day * 24 + 14 }), "saima");
+    expect(Object.keys(r.changes)).toHaveLength(0);
     expect(r.logs[0].text).toContain("未开场");
   });
 
   it("参赛记分 + 每日一次 flag", () => {
     const state = baseState();
-    const r = enterContest(state, "saima");
+    const r = settleEnterContest(state, "saima");
     const flags = applyChange(state, "flags", r.changes.flags);
     expect(flags).toContain(contestFlag("saima", "enter", day));
-    // 时辰由结算段统一推，feature 不再自带 time 增量
-    expect(r.changes.time).toBeUndefined();
-    expect(enterContest({ ...state, flags }, "saima").changes).toBeUndefined();
+    // U9 Review #5：参赛耗一时辰——time+1 显式写进 changes（同游/夜话同口径），测试锁住。
+    expect(r.changes.time).toBe(state.time + 1);
+    expect(Object.keys(settleEnterContest({ ...state, flags }, "saima").changes)).toHaveLength(0);
   });
 
   it("高分夺魁：paoma_saima 完成、夺魁旗落下", () => {
     const state = baseState(); // 90 起评 + 浮动，稳超梅朵 78
-    const r = enterContest(state, "saima");
+    const r = settleEnterContest(state, "saima");
     expect(r.settle).toBe(FESTIVAL_CONTESTS.saima.winSettle);
     const flags = applyChange(state, "flags", r.changes.flags);
     expect(flags).toContain("paoma_saima_win");
@@ -58,33 +58,36 @@ describe("跑马大会·同游与夜话", () => {
   const withFavor = (favor) => baseState({ varTree: { 角色: { 梅朵: { 好感度: favor } } } });
 
   it("好感 60 才邀得动，一天一人", () => {
-    expect(inviteCompanion(withFavor(50), "梅朵").changes).toBeUndefined();
+    expect(Object.keys(settleInviteCompanion(withFavor(50), "梅朵").changes)).toHaveLength(0);
     const state = withFavor(70);
-    const r = inviteCompanion(state, "梅朵");
+    const r = settleInviteCompanion(state, "梅朵");
     const flags = applyChange(state, "flags", r.changes.flags);
     expect(flags).toContain(companionFlag("梅朵", day));
     const varTree = applyChange(state, "varTree", r.changes.varTree);
     expect(varTree.角色.梅朵.好感度).toBe(75);
     // 同日不可再邀别人
-    expect(inviteCompanion({ ...state, flags, varTree }, "才旦").changes).toBeUndefined();
+    expect(Object.keys(settleInviteCompanion({ ...state, flags, varTree }, "才旦").changes)).toHaveLength(0);
   });
 
   it("夜话：须同游过 + 戌亥时 + 固定文本 + 好感+10", () => {
     const state = withFavor(70);
-    const invited = inviteCompanion(state, "梅朵");
+    const invited = settleInviteCompanion(state, "梅朵");
     const flags = applyChange(state, "flags", invited.changes.flags);
     const night = { ...state, flags, time: day * 24 + 20 };
-    const r = nightTogether(night, "梅朵");
-    expect(r.logs[0].t).toBe("narrator");
-    expect(r.logs[0].text).toContain("马厩");
+    // #752 U9：手写成品句废除——logs 只有系统好感行，正文走 festival.beat AI 现写，
+    // 「面具」主题只作 facts 提示词（不直接进玩家正文）。
+    const r = settleNightTogether(night, "梅朵");
+    expect(r.logs[0].t).toBe("affection");
+    expect(r.facts).toContain("面具");
+    expect(r.facts).not.toContain("马厩边的帐帘");
     const varTree = applyChange(night, "varTree", r.changes.varTree);
     expect(varTree.角色.梅朵.好感度).toBe(80);
     const flags2 = applyChange(night, "flags", r.changes.flags);
     expect(flags2).toContain(nightDoneFlag("梅朵", day));
     // 没同游不能夜话
-    expect(nightTogether(baseState({ time: day * 24 + 20 }), "梅朵").changes).toBeUndefined();
+    expect(Object.keys(settleNightTogether(baseState({ time: day * 24 + 20 }), "梅朵").changes)).toHaveLength(0);
     // 白日不能夜话
-    expect(nightTogether(baseState({ flags }), "梅朵").changes).toBeUndefined();
+    expect(Object.keys(settleNightTogether(baseState({ flags }), "梅朵").changes)).toHaveLength(0);
   });
 });
 

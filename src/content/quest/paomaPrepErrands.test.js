@@ -8,7 +8,7 @@ import { isQuestGateOpen } from "../../domain/rules/quests/questEngine.js";
 import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
 import { forceAdvanceQuest } from "../../features/quest/logic.js";
 import { resolveHorseRace } from "../../domain/rules/festival/rules.js";
-import { enterContest } from "../../features/festival/logic.js";
+import { settleEnterContest } from "../../features/festival/logic.js";
 import { contestFlag } from "../../domain/data/festival/festivalData.js";
 import { seededRand } from "../../utils/seededRandom.js";
 
@@ -149,8 +149,8 @@ describe("梅朵加成真接跑马结算（首段胜率 +10）", () => {
       char: { name: "主角", special: { 身法: 9, 体魄: 9, 气运: 9, 智谋: 9 }, money: 100 },
       inv: [], flags: [], varTree: {}, questProgress: {}, skills: [],
     };
-    const r1 = enterContest(state, "saima");
-    const r2 = enterContest(state, "saima");
+    const r1 = settleEnterContest(state, "saima");
+    const r2 = settleEnterContest(state, "saima");
     expect(r1.logs[0].text).toBe(r2.logs[0].text); // 种子化：重裁不变
     const m = r1.logs[0].text.match(/你拿了 (\d+) 分/);
     expect(m).not.toBeNull();
