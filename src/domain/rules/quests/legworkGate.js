@@ -30,7 +30,7 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
   // WO-27E 铁律6：买断/花钱分支钱闸——choice.requiresMoney 不足即拦（自由打字与面板同闸）
   const chosenForMoney = targetFlag ? stage.choices?.find((entry) => entry.flag === targetFlag) : null;
   if (chosenForMoney?.requiresMoney != null && Number(state?.char?.money ?? 0) < chosenForMoney.requiresMoney) {
-    return { text: `  「${quest.title}」这一走法要备足 ${chosenForMoney.requiresMoney} 两——银钱不够，免谈。` };
+    return { text: `  银两不足——「${quest.title}」这一走法要备足${chosenForMoney.requiresMoney}两，钱不够，免谈。` };
   }
   const delivery = stage.deliver;
   if (delivery) {

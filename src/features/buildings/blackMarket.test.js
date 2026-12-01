@@ -129,3 +129,39 @@ describe("百衲换皮", () => {
     expect(disguiseResetPursuit(base({ char: { money: 5 } })).reason).toBe("money_short");
   });
 });
+
+describe("防锁死识路旗（验收4）+ 钱闸（验收5）+ 多收件人（验收6）", () => {
+  it("踏入暗市/前导暗道自动落永久识路旗，已置不重复", async () => {
+    const { blackMarketAutoStampRule } = await import("../../domain/rules/world/blackMarketKnown.js");
+    const st = { innerRoomName: "鹰曲栈道暗集", room: { name: "天都镇" }, flags: [] };
+    const res = blackMarketAutoStampRule.run(st);
+    expect(res.changes.flags).toContain("tiandu_blackmarket_known");
+    // 广汉前导挂碗巷也算
+    expect(blackMarketAutoStampRule.run({ innerRoomName: "断墙狗洞·挂碗巷", room: { name: "广汉" }, flags: [] }).changes.flags).toContain("gaibang_blackmarket_known");
+    // 已置不再动、无关房不动
+    expect(blackMarketAutoStampRule.run({ innerRoomName: "鹰曲栈道暗集", room: { name: "天都镇" }, flags: ["tiandu_blackmarket_known"] })).toBeNull();
+    expect(blackMarketAutoStampRule.run({ innerRoomName: "内堂", room: { name: "雪山派" }, flags: [] })).toBeNull();
+  });
+  it("requiresMoney：isQuestChoiceOpen 与 questAdvanceBlocker 双闸拦截零元买断", async () => {
+    const { isQuestChoiceOpen } = await import("../../domain/rules/quests/questEngine.js");
+    const { questAdvanceBlocker } = await import("../../domain/rules/quests/legworkGate.js");
+    const choice = { flag: "quest_huanhua1_buy", requiresMoney: 80 };
+    expect(isQuestChoiceOpen(choice, { money: 30 })).toBe(false);
+    expect(isQuestChoiceOpen(choice, { money: 80 })).toBe(true);
+    const stage = { completionFlag: ["quest_huanhua1_buy"], choices: [choice] };
+    const blocked = questAdvanceBlocker({ char: { money: 30 }, inv: [], room: { npcs: [] } }, { title: "锦水断弦" }, stage, "quest_huanhua1_buy");
+    expect(blocked.text).toContain("银两不足");
+    expect(questAdvanceBlocker({ char: { money: 90 }, inv: [], room: { npcs: [] } }, { title: "锦水断弦" }, stage, "quest_huanhua1_buy")).toBeNull();
+  });
+  it("战斗/买断段证物不入 collect——只经 onReach.items 发放（验收7 结构钉）", async () => {
+    const { QUCUO_QUESTS } = await import("../../domain/data/quests/qucuoQuests.js");
+    for (const qid of ["huachi_1_fuhuaanqu", "huanhua_1_jinshuiduanxian", "blackmarket_1_powancangjin"]) {
+      const q = QUCUO_QUESTS.find((x) => x.id === qid);
+      for (const stage of q.stages) {
+        if (stage.choices?.some((c) => c.resolve === "combat" || c.requiresMoney)) {
+          expect(stage.collect ?? null).toBeNull();
+        }
+      }
+    }
+  });
+});
