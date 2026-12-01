@@ -273,6 +273,10 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
         activeBattle: { npc, unlockExitRoom: roomName, reward: tpl?.reward || { money: 25, exp: 5, pot: 4 }, roomName },
         log: [...runState.log, `守在出口的「${npc.name}」拔刃拦路！`],
       };
+      if (tpl?.alarmOnFight) {
+        const bumped = adjustEnvMeter(next, config, +1);
+        return { runState: bumped, log: bumped.log[bumped.log.length - 1], combatNpc: npc };
+      }
       return { runState: next, log: next.log[next.log.length - 1], combatNpc: npc };
     }
     const hasBypass = unlock.bypassItem && (
@@ -580,14 +584,6 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
     return { runState: next, log };
   }
 
-  // ② 存档点：手动记录
-  if (SAVE_LABEL.test(text) && room?.isCheckpoint) {
-    const next = { ...runState, checkpoint: takeCheckpoint(runState) };
-    const log = "在此歇脚避风，进度重新记下。";
-    next.log = [...next.log, log];
-    return { runState: next, log };
-  }
-
   const ev = room?.roomEvent;
 
   // ③ 已挂分支选项：按 label 选一项（先检查 13×13 扩展选项，再检查传统 branch options）
@@ -598,6 +594,14 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
       const gridHandled = handleGridOption(runState, room, ev, option, { attrs, rng });
       if (gridHandled) return gridHandled;
     }
+  }
+
+  // ② 存档点：手动记录（排在选项匹配之后——歇脚包扎等回复选项含「歇脚」字样，须先按选项走）
+  if (SAVE_LABEL.test(text) && room?.isCheckpoint) {
+    const next = { ...runState, checkpoint: takeCheckpoint(runState) };
+    const log = "在此歇脚避风，进度重新记下。";
+    next.log = [...next.log, log];
+    return { runState: next, log };
   }
 
   // ④ 未决房间事件：触发 resolver

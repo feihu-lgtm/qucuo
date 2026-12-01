@@ -5,7 +5,7 @@ export default { district: {
       镇口: {
         x: 0, y: 0,
         desc: "鹰曲下游的市镇入口，商贩往来，市声嘈杂。石牌坊底下常年蹲着个膀大腰圆的汉子，过往商队见了他都绕着走。",
-        exits: { e: "天都行脚楼", n: "孟记铁铺", s: "百花楼", w: "天都镖局" },
+        exits: { e: "天都行脚楼", n: "孟记铁铺", s: "百花楼", w: "天都镖局", se: "香行后窖" },
         residentNpcName: "赫连铸",
       },
       天都行脚楼: {
@@ -163,7 +163,7 @@ export default { district: {
       彩雀暗檐: {
         x: 2, y: 1,
         desc: "屋脊阴面搭着一排刷了桐油的竹笼，养着几十只滇南驯化的绿背彩雀，每日可免费领走一只传书。",
-        exits: { w: "听风雅阁", s: "香行后窖" },
+        exits: { w: "听风雅阁" },
         buildingId: "pigeon_baihua_caique",
         residentNpcName: "小蝉",
       },
@@ -202,7 +202,7 @@ export default { district: {
       香行后窖: {
         x: 2, y: 2,
         desc: "天都香行后街的暗窖，入口藏在一排香饼货架后头。窖底一股伽罗冷香丝丝往上冒——老矿工说，那是废玉矿通风井的味道。",
-        exits: { n: "彩雀暗檐" },
+        exits: { nw: "镇口" },
         buildingId: "tiandu_jialuo_jade_mine",
       },
     },

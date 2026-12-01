@@ -91,7 +91,6 @@ describe("内层地图入口出口接线", () => {
 
   it("入口：八座旧地宫 dungeonId 全部有映射、键是旧目录真词条、值是十区真词条且能开图", () => {
     for (const [dungeonId, districtKey] of Object.entries(DUNGEON_ID_TO_DISTRICT)) {
-      if (/shuwang_crypt|tianji_pavilion|jialuo_jade_mine/.test(dungeonId)) continue; // U3 网格大本不走 legacy 旧目录
       expect(DUNGEON_CATALOG[dungeonId], `${dungeonId} 应存在于旧目录`).toBeDefined();
       const rs = startMapRun(districtKey, "entry-test");
       expect(rs.status).toBe("exploring");

@@ -49,7 +49,6 @@ export const SHUWANG_CRYPT_CONFIG = withDungeonDefaults({
     desc: "前朝蜀王府内库总管，地宫封库那夜再没出来过——如今谁碰内库，他就从龙柱阴影里走出来。",
     movesHint: "盘龙镇库锏 / 宫墙锁拿手",
     carry: [
-      { name: "紫金盘龙锏", category: "weapon", quality: "红" },
       { name: "蜀锦软甲", category: "armor", quality: "橙" },
     ],
     reward: { money: 220, exp: 40, pot: 46 },
@@ -178,7 +177,6 @@ export const SHUWANG_CRYPT_CONFIG = withDungeonDefaults({
   ],
   divineArm: {
     itemName: "紫金盘龙锏",
-    category: "weapon",
     quality: "红",
     flag: "divine_shuwang_mace",
     clueFlag: "clue_shuwang_tooth_tablet",
@@ -238,7 +236,6 @@ export const SHUWANG_CRYPT_CONFIG = withDungeonDefaults({
     boss: {
       moneyRange: [160, 220], expRange: [30, 44], potRange: [36, 54],
       items: [
-        { name: "紫金盘龙锏", category: "weapon", quality: "红" },
         { name: "蜀锦软甲", category: "armor", quality: "橙" },
         { name: "官眷诰命簪", category: "accessory", quality: "橙" },
         { name: "百炼锁子甲", category: "armor", quality: "橙" },
@@ -308,7 +305,6 @@ export const TANGMEN_TIANJI_CONFIG = withDungeonDefaults({
     desc: "十年前叛出唐堡的外姓老机师，反锁水力总闸占阁自守：「唐门欠我的，拿图纸来抵。」",
     movesHint: "暴雨星针 / 千机锁骨手",
     carry: [
-      { name: "暴雨梨花残匣", category: "weapon", quality: "红" },
       { name: "玄甲护心镜", category: "armor", quality: "紫" },
     ],
     reward: { money: 220, exp: 40, pot: 46 },
@@ -437,7 +433,6 @@ export const TANGMEN_TIANJI_CONFIG = withDungeonDefaults({
   ],
   divineArm: {
     itemName: "暴雨梨花残匣",
-    category: "weapon",
     quality: "红",
     flag: "divine_tangmen_rainbox",
     clueFlag: "clue_tangmen_water_chart",
@@ -497,7 +492,6 @@ export const TANGMEN_TIANJI_CONFIG = withDungeonDefaults({
     boss: {
       moneyRange: [160, 220], expRange: [30, 44], potRange: [36, 54],
       items: [
-        { name: "暴雨梨花残匣", category: "weapon", quality: "红" },
         { name: "玄甲护心镜", category: "armor", quality: "紫" },
         { name: "官眷诰命簪", category: "accessory", quality: "橙" },
         { name: "百炼锁子甲", category: "armor", quality: "橙" },
@@ -567,7 +561,6 @@ export const JIALUO_JADE_MINE_CONFIG = withDungeonDefaults({
     desc: "天竺香行的红衣使者，守着矿脉总龛的私香暗炉：「老坑的香与玉，都是教里的。」",
     movesHint: "天竺回旋舞 / 伽罗缠丝剑",
     carry: [
-      { name: "血玉伽罗环", category: "weapon", quality: "红" },
       { name: "欢喜法衣", category: "armor", quality: "紫" },
     ],
     reward: { money: 220, exp: 40, pot: 46 },
@@ -580,6 +573,8 @@ export const JIALUO_JADE_MINE_CONFIG = withDungeonDefaults({
       config: {
         stat: "悟性",
         dc: 6,
+        materials: ["伽罗香灰", "沉香末", "冰片霜", "蜜水"],
+        recipe: { materials: ["伽罗香灰", "沉香末", "冰片霜"], action: "调合" },
         prompt: "辨「伽罗、沉香、冰片」三性配出解香",
         successLog: "解香燃起，满室甜腻为之一清。",
       },
@@ -693,8 +688,6 @@ export const JIALUO_JADE_MINE_CONFIG = withDungeonDefaults({
   ],
   divineArm: {
     itemName: "血玉伽罗环",
-    category: "weapon",
-    quality: "红",
     flag: "divine_jialuo_ring",
     clueFlag: "clue_jialuo_old_pit",
     clueItem: "温掌柜老坑手记",
@@ -753,7 +746,6 @@ export const JIALUO_JADE_MINE_CONFIG = withDungeonDefaults({
     boss: {
       moneyRange: [160, 220], expRange: [30, 44], potRange: [36, 54],
       items: [
-        { name: "血玉伽罗环", category: "weapon", quality: "红" },
         { name: "欢喜法衣", category: "armor", quality: "紫" },
         { name: "官眷诰命簪", category: "accessory", quality: "橙" },
         { name: "百炼锁子甲", category: "armor", quality: "橙" },

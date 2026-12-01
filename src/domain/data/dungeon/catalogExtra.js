@@ -961,4 +961,71 @@ export const DUNGEON_CATALOG_EXTRA = Object.freeze({
       reward: { money: 92, exp: 10, pot: 8, items: ["土司府门客玉扣"] },
     },
   },
+
+  jingguan_shuwang_crypt: {
+    id: "jingguan_shuwang_crypt",
+    name: "蜀王府地宫",
+    district: "锦官城",
+    innerRoom: "王府枯井",
+    clearFlag: "dungeon_cleared_jingguan_shuwang_crypt",
+    subtitle: "前朝蜀王府地底十三进宫道，宫灯次第而列，尽头鎏金龙柱内库堆着前朝府库。",
+    floors: [
+      { floor: 1, name: "一层 · 仪仗废廊", stepsPerFloor: 2, tier: 2, desc: "仪仗甲械锈迹斑斑，宫灯影里尽是旧王朝回声。" },
+      { floor: 2, name: "二层 · 封库重门", stepsPerFloor: 2, tier: 2, desc: "三重铜门封死内库，门枕石上刻满前朝暗记。" },
+      { floor: 3, name: "三层 · 鎏金龙柱内库", stepsPerFloor: 2, tier: 3, desc: "龙柱盘金，老管家魏承恩柱锏而立。" },
+    ],
+    traps: [],
+    events: [],
+    boss: {
+      name: "魏承恩", camp: "王府旧部", role: "内库大管家", region: "巴蜀", levelCap: 4,
+      desc: "守库三十年的老管家横锏挡在龙柱之前：「府库一物一钉，都是前朝的。」",
+      carry: [{ name: "蜀锦软甲", category: "armor", quality: "橙" }],
+      reward: { money: 180, exp: 30, pot: 36 },
+    },
+  },
+
+  tangmen_tianji_pavilion: {
+    id: "tangmen_tianji_pavilion",
+    name: "唐门天机阁",
+    district: "蜀南唐堡",
+    innerRoom: "千机竹林水车坊",
+    clearFlag: "dungeon_cleared_tangmen_tianji_pavilion",
+    subtitle: "千机竹林底下的水力机关总枢，泄压铜管密布如蛛网。",
+    floors: [
+      { floor: 1, name: "一层 · 水车机坊", stepsPerFloor: 2, tier: 2, desc: "巨轮水车昼夜不歇，机括声里暗藏杀机。" },
+      { floor: 2, name: "二层 · 泄压铜管迷宫", stepsPerFloor: 2, tier: 2, desc: "铜管如蛛网密布，踏板下全是连弩暗槽。" },
+      { floor: 3, name: "三层 · 暴雨总控天枢阁", stepsPerFloor: 2, tier: 3, desc: "天枢阁总控台上，唐百机抚着半朵梨花残匣。" },
+    ],
+    traps: [],
+    events: [],
+    boss: {
+      name: "唐百机", camp: "唐门叛匠", role: "天机阁叛匠", region: "巴蜀", levelCap: 4,
+      desc: "叛门那晚拆走暴雨梨花残匣的老匠人抬起眼：「唐门欠我的，今夜一并算。」",
+      carry: [{ name: "玄甲护心镜", category: "armor", quality: "紫" }],
+      reward: { money: 180, exp: 30, pot: 36 },
+    },
+  },
+
+  tiandu_jialuo_jade_mine: {
+    id: "tiandu_jialuo_jade_mine",
+    name: "伽罗香玉矿",
+    district: "天都镇",
+    innerRoom: "香行后窖",
+    clearFlag: "dungeon_cleared_tiandu_jialuo_jade_mine",
+    subtitle: "天都香行把持的老坑玉矿，伽罗浓香终年不散。",
+    floors: [
+      { floor: 1, name: "一层 · 废矿斜井", stepsPerFloor: 2, tier: 2, desc: "通风井冷风倒灌，矿壁上凝着香脂。" },
+      { floor: 2, name: "二层 · 香雾迷道", stepsPerFloor: 2, tier: 2, desc: "浓香如雾，三步之外不辨人影。" },
+      { floor: 3, name: "三层 · 冰种矿脉总龛", stepsPerFloor: 2, tier: 3, desc: "冰种矿脉尽头的总龛前，红衣阿史那环刃轻旋。" },
+    ],
+    traps: [],
+    events: [],
+    boss: {
+      name: "红衣阿史那", camp: "天竺香行", role: "香行供奉", region: "西域", levelCap: 4,
+      desc: "红衣香玉供奉旋刃而立：「此矿一脉一香，皆是香行供养——外人止步。」",
+      carry: [{ name: "欢喜法衣", category: "armor", quality: "紫" }],
+      reward: { money: 180, exp: 30, pot: 36 },
+    },
+  },
 });
+
