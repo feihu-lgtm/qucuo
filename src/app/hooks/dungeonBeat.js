@@ -75,7 +75,9 @@ async function narrateDungeonBeatInner({
         && latest.current === before.current
         && latest.step === before.step
         // runId 不一致=退集重进后的另一次进图——seed/房/步数再巧合同值也是陈旧（Review 修）。
-        && (!beat.identity?.runId || latest.runId === beat.identity.runId);
+        && (!beat.identity?.runId || latest.runId === beat.identity.runId)
+        // status 变了（撤退/结算/开战）=run 已闭或情形已变，同样陈旧（Review 续修）。
+        && latest.status === before.status;
       if (isStale?.() || !sameRun) return { drop: true };
       if (!out?.ok || !text) return { ok: false };
       narratedText = text;

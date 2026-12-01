@@ -283,6 +283,8 @@ export function lookupNpcDisplayName(npcId) {
 export function peddlerGoods(config, seed, roomName) {
   const allGoods = (config?.specialtyStalls || []).flatMap((st) => st.items.map((it) => ({ ...it, region: st.region })));
   const goods = [];
+  // seed 形参传 runId（每次进图唯一）——「每次进集随机挑 3 件」跨集重抽（Review 修）；
+  // run 内 runId 恒定，水合/gate/settle 同源一致；读档 resume 保留 runId 货单不变。
   const grng = seededRand(0, `peddler|${seed}|${roomName}`);
   const poolCopy = [...allGoods];
   while (goods.length < 3 && poolCopy.length) {
@@ -531,7 +533,7 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
         ] };
       }
       // 货郎：从特产池按房 seeded 抽 3 件（与 gate/settle 同源 peddlerGoods）
-      const goods = peddlerGoods(config, runState.seed, roomName);
+      const goods = peddlerGoods(config, runState.runId || runState.seed, roomName);
       const boughtHere = runState.peddlerBought?.[roomName] || [];
       const unsold = goods.filter((g) => !boughtHere.includes(g.name));
       if (!unsold.length) return null; // 三件全卖完——摊子收了

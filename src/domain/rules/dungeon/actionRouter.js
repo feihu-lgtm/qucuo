@@ -276,7 +276,7 @@ export const BEAT_ACTIONS = {
   dajiPeddlerBuy: {
     gate(runState, option, { config } = {}) {
       // 必须是本房货郎这一集 seeded 抽中的 3 件之一——防伪造 option 买全册特产。
-      const onSale = peddlerGoods(config, runState.seed, runState.current).some((g) => g.name === option.itemName);
+      const onSale = peddlerGoods(config, runState.runId || runState.seed, runState.current).some((g) => g.name === option.itemName);
       if (!onSale) return { refuse: "  阿牛的挑子上没有这宗货。" };
       const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
       const it = st?.items?.find((x) => x.name === option.itemName);
@@ -290,7 +290,7 @@ export const BEAT_ACTIONS = {
     },
     settle(runState, option, { config, narratedText } = {}) {
       // 与 gate 同源：先核本房货单（seeded 3 件），再按 config 重查册价；不在货单/不在册拒落账。
-      const onSale = peddlerGoods(config, runState.seed, runState.current).some((g) => g.name === option.itemName);
+      const onSale = peddlerGoods(config, runState.runId || runState.seed, runState.current).some((g) => g.name === option.itemName);
       if (!onSale) return runState;
       const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
       const it = st?.items?.find((x) => x.name === option.itemName);

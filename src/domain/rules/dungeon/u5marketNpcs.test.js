@@ -72,9 +72,11 @@ describe("U5 大集市井三人", () => {
 
   it("货郎：按册价扣钱入囊、单件记账、三件卖完结房；伪造价不生效", () => {
     const scan = findNeutralRooms();
-    const stall = scan.found.dajiPeddlerBuy.ev.options.find((o) => o.beatAction === "dajiPeddlerBuy");
     let rs = mkScanRun(scan.found.dajiPeddlerBuy.seed);
     rs = { ...rs, current: scan.found.dajiPeddlerBuy.name, loot: { money: 100, items: [] } };
+    // runId 同源：货单以本 run 内水合为准（跨 run 重抽是 spec 特性）
+    const evHere = hydrateGridRoomEvent(rs, rs.current, rs.map.rooms[rs.current], MARKET_FAIR_CONFIG);
+    const stall = evHere.options.find((o) => o.beatAction === "dajiPeddlerBuy");
     const st = MARKET_FAIR_CONFIG.specialtyStalls.find((x) => x.region === stall.region);
     const realPrice = st.items.find((x) => x.name === stall.itemName).price;
     // 伪造 price:1
@@ -95,7 +97,8 @@ describe("U5 大集市井三人", () => {
     const scan = findNeutralRooms();
     let rs = mkScanRun(scan.found.dajiPeddlerBuy.seed);
     rs = { ...rs, current: scan.found.dajiPeddlerBuy.name, loot: { money: 100, items: [] } };
-    const onSaleNames = scan.found.dajiPeddlerBuy.ev.options.filter((o) => o.beatAction === "dajiPeddlerBuy").map((o) => o.itemName);
+    const evHere2 = hydrateGridRoomEvent(rs, rs.current, rs.map.rooms[rs.current], MARKET_FAIR_CONFIG);
+    const onSaleNames = evHere2.options.filter((o) => o.beatAction === "dajiPeddlerBuy").map((o) => o.itemName);
     // 找一个在特产册但不在本房货单里的货
     const offShelf = MARKET_FAIR_CONFIG.specialtyStalls.flatMap((x) => x.items.map((it) => ({ ...it, region: x.region }))).find((it) => !onSaleNames.includes(it.name));
     expect(offShelf, "册内存在货单外的货").toBeTruthy();
@@ -142,7 +145,8 @@ describe("U5 Review 回归——reveal 跳过已到出口/货郎跨集重抽/run
     const scan = findNeutralRooms();
     let rs = mkScanRun(scan.found.dajiPeddlerBuy.seed);
     rs = { ...rs, current: scan.found.dajiPeddlerBuy.name, loot: { money: 999, items: [] } };
-    const opts = scan.found.dajiPeddlerBuy.ev.options.filter((o) => o.beatAction === "dajiPeddlerBuy");
+    const evHere3 = hydrateGridRoomEvent(rs, rs.current, rs.map.rooms[rs.current], MARKET_FAIR_CONFIG);
+    const opts = evHere3.options.filter((o) => o.beatAction === "dajiPeddlerBuy");
     let cur = rs;
     for (const o of opts) {
       const r = settleBeatAction(cur, { kind: "dajiPeddlerBuy", option: o }, { narratedText: "成交。" });
