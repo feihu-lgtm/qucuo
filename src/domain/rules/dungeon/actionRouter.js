@@ -17,7 +17,7 @@ function applyFirstStrikeBonus(npc, runState) {
 
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
 import { getAdventurerById } from "./dungeonPool.js";
-import { rollChestRewards } from "./mapRun.js";
+import { rollChestRewards, runEnd } from "./mapRun.js";
 import { random } from "../../../utils/rng.js";
 
 const PICK_LABEL = /拾取|捡起|捡起来|拿走/;
@@ -122,7 +122,7 @@ function chooseOption(runState, option, { attrs, rng }) {
     : `${option.label}——火候差了一线，${outcome || "没能如愿。"}`;
   let next = recordCleared(markEvent(runState, { resolved: true, options: undefined }));
   next.log = [...next.log, log];
-  // 成年向色色卡奇遇成功直接点亮对应收藏 flag
+  // 色色卡奇遇成功直接点亮对应收藏 flag
   const cardFlag = roomOf(runState)?.roomEvent?.cardFlag;
   if (success && cardFlag && eff.type === "nsfw_resolve") {
     next.unlockedCards = [...new Set([...(next.unlockedCards || []), cardFlag])];
@@ -197,6 +197,72 @@ export const BEAT_ACTIONS = {
       return next;
     },
   },
+  stallBuy: {
+    gate(runState, option, { config } = {}) {
+      const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
+      const it = st?.items?.find((x) => x.name === option.itemName);
+      const price = it?.price ?? option.price ?? 10;
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一处已经罢了——换个摊子再逛。" };
+      }
+      if (!it) return { refuse: "  这宗货刚刚卖断了。" };
+      if (availableSilver(runState) < price) return { refuse: `  银两不够——「${option.itemName}」要 ${price} 两。` };
+      return {
+        cost: price,
+        prompt: `${option.region}特产摊前，玩家花 ${price} 两银子买下「${option.itemName}」。摊主热情吆喝，买卖两欢。`,
+      };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      // settle 与 gate 同源：按 config 重新查册价，伪造 option.price 不生效；货不在册拒落账。
+      const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
+      const it = st?.items?.find((x) => x.name === option.itemName);
+      if (!it) return runState;
+      let next = paySilver(runState, it.price);
+      next.loot = mergeLoot(next.loot, { items: [option.itemName] });
+      next = adjustEnvMeter(next, config, +1);
+      next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
+  pearlFeed: {
+    gate(runState, option, { config } = {}) {
+      if (!runState.marketChampion || runState.pearlFed) return { refuse: "  戏台上下这会儿用不上吃食。" };
+      const buzz = runState.envTags?.buzz?.level || 0;
+      if (buzz < 3) return { refuse: "  集市还不够热闹——珍珠懒得理你，先去集上转转。" };
+      const invNames = (runState.playerInv || []).map((x) => (typeof x === "string" ? x : x?.name));
+      const lootNames = (runState.loot?.items || []).map((x) => (typeof x === "string" ? x : x?.name));
+      const food = option.food && (invNames.includes(option.food) || lootNames.includes(option.food)) ? option.food : null;
+      if (!food) return { refuse: "  手上没有珍珠吃得的吃食——去集上采买一些再来。" };
+      return {
+        npcName: "珍珠",
+        prompt: `擂台头彩之后，玩家拿着${food}走到草料棚前喂小白马珍珠。珍珠凑过来就着玩家的手大嚼，鬃毛蹭着掌心，尾巴摇个不停。`,
+      };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      let next = { ...runState };
+      // 消耗一份吃食（loot 优先，背包次之）：
+      // - loot 路径直接移除即可——loot 尚未入背包，记 usedItems 会误扣背包同名食；
+      // - 背包路径 playerInv 只是 run 内快照，settleDungeonRun 不认它——必须记 usedItems
+      //   才会在结算时从真背包扣掉这份食（两路各扣一次、不多不少）。
+      const food = option.food;
+      const lootItems = [...(next.loot?.items || [])];
+      const li = lootItems.findIndex((x) => (typeof x === "string" ? x : x?.name) === food);
+      if (li >= 0) {
+        lootItems.splice(li, 1);
+        next.loot = { ...next.loot, items: lootItems };
+      } else {
+        next.playerInv = (next.playerInv || []).filter((x) => (typeof x === "string" ? x : x?.name) !== food);
+        next.usedItems = [...(next.usedItems || []), food];
+      }
+      next.favorDeltas = { ...(next.favorDeltas || {}), resident_pearl: ((next.favorDeltas || {}).resident_pearl || 0) + 6 };
+      next.pearlFed = true;
+      next.bossDefeated = true;
+      next.log = [...next.log, narratedText];
+      return runEnd(next, "victory").runState;
+    },
+  },
 };
 
 // 纯探闸（不落账）：叙事前预裁与叙事前后重裁都用它——闸过返回 { pass:true, gated }。
@@ -225,6 +291,12 @@ export function settleBeatAction(runState, beat, { narratedText } = {}) {
 function handleGridOption(runState, room, ev, option, { attrs, rng }) {
   const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
   const roomName = runState.current;
+
+  // 金蛋领取（详设 3.4）：路由只出标记——实际开奖走 main 现有 handleGoldenEgg 链，
+  // 领取成功后由界面层回调 routeRoomAction 加热闹度，这里不落任何账。
+  if (option.goldenEggClaim) {
+    return { runState, log: null, eggClaim: { npcName: config.merchant?.npcName || "元朵朵", npcId: config.merchant?.npcId } };
+  }
 
   // 叙事先行 beat：不改 runState——闸不过直接系统提示（不调 AI）；
   // 闸过只出 beat 描述（提示词事实+身份指纹），AI 写成后经 settleBeatAction 重裁落账。

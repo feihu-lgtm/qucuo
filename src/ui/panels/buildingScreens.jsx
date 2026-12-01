@@ -267,6 +267,7 @@ export const BUILDING_SCREENS = {
         captureUndo={c.captureUndo}
         runCommand={c.runCommand}
         act={c.act}
+        onGoldenEgg={c.handleGoldenEgg}
       />
     </Suspense>
   ),

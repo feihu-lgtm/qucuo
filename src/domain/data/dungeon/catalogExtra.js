@@ -1036,5 +1036,29 @@ export const DUNGEON_CATALOG_EXTRA = Object.freeze({
       reward: { money: 180, exp: 30, pot: 36 },
     },
   },
-});
 
+  yuding_market_fair: {
+    id: "yuding_market_fair",
+    name: "村口大集",
+    district: "鱼定村",
+    innerRoom: "大集彩旗牌坊",
+    clearFlag: "daji_champion",
+    subtitle: "逢集日十里八乡云集的露天大集，特产摊、金蛋、套圈、擂台头彩一应俱全。",
+    floors: [
+      { floor: 1, name: "外场 · 小吃杂货", stepsPerFloor: 2, tier: 1, desc: "烤羊肉的焦香混着糖炒栗子的甜气。" },
+      { floor: 2, name: "中场 · 特产杂耍", stepsPerFloor: 2, tier: 1, desc: "十八处地图的特产摊连排吆喝。" },
+      { floor: 3, name: "戏台 · 头彩擂台", stepsPerFloor: 2, tier: 1, desc: "铁臂王三在台上拍着胸脯叫阵。" },
+    ],
+    traps: [],
+    events: [],
+    treasures: [],
+    rests: [],
+    enemies: [],
+    boss: {
+      name: "铁臂王三", camp: "江湖卖艺", role: "擂台卖艺汉子", region: "巴蜀", levelCap: 2,
+      desc: "跑遍川藏摆友好擂台的卖艺汉子：「接俺三记铁臂拳不倒，彩头归你！」",
+      carry: [{ name: "老油青竹棒", category: "weapon", quality: "绿" }],
+      reward: { money: 40, exp: 8, pot: 8 },
+    },
+  },
+});

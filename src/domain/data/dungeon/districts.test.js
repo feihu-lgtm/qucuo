@@ -22,7 +22,7 @@ describe("八宫名册配置数据", () => {
     expect(DUNGEON_DISTRICTS_ALL["鱼定土司内府禁库"]).toBeDefined();
     // 名册唯一真源：八宫 key 与 displayName 一致
     expect(Object.keys(DUNGEON_DISTRICTS_ALL).sort()).toEqual(
-      ["白塔地宫", "断鞍古驿", "沉沙古坞", "锦官鬼市", "归墟青铜宫", "鱼定土司内府禁库", "五仙百毒禁谷", "摩呼罗迦蛇窟", "蜀王府地宫", "唐门天机阁", "伽罗香玉矿"].sort());
+      ["白塔地宫", "断鞍古驿", "沉沙古坞", "锦官鬼市", "归墟青铜宫", "鱼定土司内府禁库", "五仙百毒禁谷", "摩呼罗迦蛇窟", "蜀王府地宫", "唐门天机阁", "伽罗香玉矿", "村口大集"].sort());
   });
 
   it.each(Object.entries(ALL))("%s 字段齐整且十类落位齐全", (name, d) => {
@@ -48,7 +48,7 @@ describe("八大 13×13 地宫 Universal Schema 与真词条契约", () => {
   const GRID_DUNGEONS = Object.entries(DUNGEON_DISTRICTS_ALL).filter(([, cfg]) => cfg.gridSize === 13);
 
   it("八座 13×13 地宫齐全且全部通过校验（大集走 validateMarketFairConfig，其余走 validateGridDungeonConfig）", () => {
-    expect(GRID_DUNGEONS).toHaveLength(11);
+    expect(GRID_DUNGEONS).toHaveLength(12);
     // 按 kind 分流：marketFair 用专用校验（豁免招募/名器、禁 nsfw），其余大本照旧。
     const validate = (cfg) => (cfg.kind === "marketFair" ? validateMarketFairConfig(cfg) : validateGridDungeonConfig(cfg));
     const allErrors = GRID_DUNGEONS.flatMap(([, cfg]) => validate(cfg));
@@ -92,9 +92,9 @@ describe("八大 13×13 地宫 Universal Schema 与真词条契约", () => {
       for (const [tier, pool] of Object.entries(cfg.chestPools || {})) {
         for (const it of pool.items || []) checkItem(`${key}.chestPools.${tier}`, it);
       }
-      checkItem(`${key}.divineArm.item`, { name: cfg.divineArm.itemName, category: cfg.divineArm.category, quality: cfg.divineArm.quality });
-      checkItem(`${key}.divineArm.clue`, cfg.divineArm.clueItem);
-      checkItem(`${key}.divineArm.fallback`, cfg.divineArm.fallbackItem);
+      if (cfg.kind !== "marketFair") checkItem(`${key}.divineArm.item`, { name: cfg.divineArm.itemName, category: cfg.divineArm.category, quality: cfg.divineArm.quality });
+      if (cfg.kind !== "marketFair") checkItem(`${key}.divineArm.clue`, cfg.divineArm.clueItem);
+      if (cfg.kind !== "marketFair") checkItem(`${key}.divineArm.fallback`, cfg.divineArm.fallbackItem);
     }
 
     expect(mismatches).toEqual([]);
@@ -115,8 +115,8 @@ describe("八大 13×13 地宫 Universal Schema 与真词条契约", () => {
     for (const [key, cfg] of GRID_DUNGEONS) {
       expect(seenClearFlags.has(cfg.clearFlag), `${key} 重复 clearFlag`).toBe(false);
       seenClearFlags.add(cfg.clearFlag);
-      expect(seenDivineFlags.has(cfg.divineArm.flag), `${key} 重复 divine flag`).toBe(false);
-      seenDivineFlags.add(cfg.divineArm.flag);
+      if (cfg.kind !== "marketFair") expect(seenDivineFlags.has(cfg.divineArm.flag), `${key} 重复 divine flag`).toBe(false);
+      if (cfg.kind !== "marketFair") seenDivineFlags.add(cfg.divineArm.flag);
       for (const c of cfg.cards) {
         expect(seenCardFlags.has(c.flag), `${key} 重复 card flag`).toBe(false);
         seenCardFlags.add(c.flag);
