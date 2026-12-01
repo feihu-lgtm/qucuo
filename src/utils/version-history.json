@@ -1,10 +1,18 @@
 [
-  {
-    "version": "v0.16.2",
+    {
+    "version": "v0.16.3",
     "codename": "叙事先行通道",
-    "time": "2026-12-01 16:10",
+    "time": "2026-12-01 16:15",
     "notes": [
       "公共叙事先行通道 narrativeBeat 落地+地宫事件 dungeon.beat 首开：先 AI 后落账，失败零落账（#752 U2）"
+    ]
+  },
+  {
+    "version": "v0.16.2",
+    "codename": "地宫底座",
+    "time": "2026-12-01 16:01",
+    "notes": [
+      "四新宫环境槽（宫灯警戒/机括蓄压/伽罗迷香/集市热闹度，只写 onEnter）+adjustEnvMeter 导出+validateMarketFairConfig+districts 按 kind 分流校验"
     ]
   },
   {

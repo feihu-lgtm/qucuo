@@ -150,5 +150,46 @@ export const ENV_TAG_HANDLERS = {
     tick: () => ok(),
   },
 
+  // ── 四新宫环境槽（#752 U1）：只写 onEnter——main 只有 onEnter 有调用点（mapRun.js），
+  // 档位递增一律由路由显式调 actionRouter.js 的 adjustEnvMeter(+1)，
+  // 清零靠补给存点歇脚（checkpoint 歇脚路由）或 resetAlarm 货品，handler 不自增。 ──
+
+  // 蜀王府新宫·宫灯警戒（lantern.level 0–4）：≥3 遇敌先手率上升
+  shuwangLantern: {
+    onEnter: (room, rs) => {
+      const level = rs.envTags?.lantern?.level || 0;
+      if (level < 3) return ok();
+      return ok(`〔宫灯警戒 ${level}/4〕廊下灯影晃动，暗处的眼睛已盯上你。`, { firstStrikeBonus: 0.3 });
+    },
+  },
+
+  // 唐门千机楼·机括蓄压（pressure.level 0–5）：≥4 陷阱 DC +1
+  tangPressure: {
+    onEnter: (room, rs) => {
+      const level = rs.envTags?.pressure?.level || 0;
+      if (level < 4) return ok();
+      return ok(`〔机括蓄压 ${level}/5〕墙内齿轮咬合声越来越急，机关愈发灵敏。`, { trapDcBonus: 1 });
+    },
+  },
+
+  // 伽罗香玉矿宫·伽罗迷香（incense.level 0–5）：≥4 检定受扰
+  jialuoIncense: {
+    onEnter: (room, rs) => {
+      const level = rs.envTags?.incense?.level || 0;
+      if (level < 4) return ok();
+      return ok(`〔伽罗迷香 ${level}/5〕甜腻香气熏得你指尖发麻，心神难以凝聚。`, { checkDcBonus: 1 });
+    },
+  },
+
+  // 村口大集·集市热闹度（buzz.level 0–5）：进首领房时 ≥3 回一行系统状态，不写正文
+  marketBuzz: {
+    onEnter: (room, rs) => {
+      if (!room.isBoss) return ok();
+      const level = rs.envTags?.buzz?.level || 0;
+      if (level < 3) return ok();
+      return ok(`〔集市热闹度 ${level}/5〕`);
+    },
+  },
+
 
 };
