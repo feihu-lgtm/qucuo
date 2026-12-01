@@ -1,3 +1,4 @@
+import { getPaomaCycleInfo } from "../festival/paomaSchedule.js";
 // 任务追踪引擎
 // 任务进度独立存储在自己的状态里（不塞进 flags 那个纯字符串数组），
 // 因为任务需要结构化数据：当前进度数字、多阶段状态、完成时间等，
@@ -181,10 +182,17 @@ export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv }
   return true;
 }
 
-export function isQuestGateOpen(quest, allProgress, flags, varTree) {
+export function isQuestGateOpen(quest, allProgress, flags, varTree, time) {
   const isDone = (qid) => allProgress?.[qid]?.status === "completed";
   // 门槛只管「能不能接」：已接下的任务不因后加的前置/声誉门槛中断，只认 blockedByFlags。
   if (allProgress?.[quest.id]) return !(quest.blockedByFlags?.length && quest.blockedByFlags.some(f => flags?.includes(f)));
+  // #752 U7：跑马筹备任务只在 prep 相位可接；已接下的跨过正日照常进行（上行早退保证）。
+  // 边界容差：筹备最后一小时发起接单、回合结算时钟翻过子夜才重裁——此刻 time 已进
+  // active 但交互确在 prep 发起（Review 实证）。回合只推 1 小时，time 或 time-1 任一
+  // 落在要求相位即认，更宽的洞没有开。
+  if (quest.requiresPaomaPhase && time != null
+      && getPaomaCycleInfo(time).phase !== quest.requiresPaomaPhase
+      && getPaomaCycleInfo(time - 1).phase !== quest.requiresPaomaPhase) return false;
   if (varTree && !questGateReqs(quest, varTree, flags).every((r) => r.ok)) return false;
   if (quest.requiresQuestCompleted) {
     const list = Array.isArray(quest.requiresQuestCompleted) ? quest.requiresQuestCompleted : [quest.requiresQuestCompleted];

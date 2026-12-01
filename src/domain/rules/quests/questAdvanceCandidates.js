@@ -75,14 +75,14 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
 
 export function questAdvanceCandidates({
   questProgress = {}, flags = [], varTree = {}, char = {}, room = {}, inv = [],
-  innerRoomName = null, questTriggerMode = "prompt", quests = QUCUO_QUESTS,
+  innerRoomName = null, questTriggerMode = "prompt", quests = QUCUO_QUESTS, time,
 } = {}) {
   const out = [];
   for (const quest of quests) {
     if (!quest.stages?.length || quest.localOnly || quest.id === "snow_leopard_quest") continue;
     const prog = questProgress[quest.id];
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
-    if (!isQuestGateOpen(quest, questProgress, flags, varTree)) continue;
+    if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
     const ctx = { room, inv, innerRoomName, questTriggerMode, flags };
     if (prog?.status === "active") {
