@@ -241,3 +241,57 @@ describe("act 移动分支", () => {
     expect(texts).toContain("没有去处");
   });
 });
+
+// #776 Review 实证修复：撤销点 deferred——空输出判败回合不吃掉上一格回滚点。
+// 行为：动作 A 成功留点 → 空输出回合失败 → 槽里仍是 A 的点（撤销可回 A 之前）。
+describe("撤销点 deferred：空输出回合不吃上一格回滚点", () => {
+  // 贴 useUndo 控制器形态的 ref 背书包
+  const mkUndoRef = () => {
+    const ref = { current: null };
+    const captureUndo = vi.fn(() => {
+      const prev = ref.current;
+      const snapshot = { marker: Math.random() };
+      ref.current = snapshot;
+      return {
+        snapshot,
+        discard: () => { if (ref.current === snapshot) ref.current = prev ?? null; },
+      };
+    });
+    captureUndo.deferred = () => {
+      const snapshot = { marker: Math.random() };
+      let installed = false;
+      return {
+        snapshot,
+        install: () => { if (!installed) { installed = true; ref.current = snapshot; } },
+        discard: () => { if (!installed && ref.current === snapshot) ref.current = null; },
+      };
+    };
+    return { ref, captureUndo };
+  };
+
+  it("动作 A 成功 install 进槽；空输出失败回合 discard——槽里仍是 A 的点", async () => {
+    const { ref, captureUndo } = mkUndoRef();
+    const { act } = useTestTurn({}, { captureUndo });
+
+    // 动作 A：成功回合——撤销点 install 进槽
+    playTurn.mockResolvedValueOnce({ ok: true, turn: { narrativeText: "成了" } });
+    await act("四处看看风景", [], { schedulerManaged: true });
+    const pointA = ref.current;
+    expect(pointA).not.toBeNull();
+
+    // 空输出回合：playTurn 判败——discard，槽里仍是 A 的点
+    playTurn.mockResolvedValueOnce({ ok: false, error: new Error("天机空回") });
+    await act("再做一件没写成的事", [], { schedulerManaged: true });
+    expect(ref.current).toBe(pointA);
+  });
+
+  it("stale 回合同样 discard 不留点", async () => {
+    const { ref, captureUndo } = mkUndoRef();
+    const { act } = useTestTurn({}, { captureUndo });
+    const prevPoint = { marker: "older" };
+    ref.current = prevPoint;
+    playTurn.mockResolvedValueOnce({ ok: false, stale: true });
+    await act("过时一回也没用", [], { schedulerManaged: true });
+    expect(ref.current).toBe(prevPoint);
+  });
+});

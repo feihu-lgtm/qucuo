@@ -114,7 +114,7 @@ export function useTurn({
     if (parent === _trace) _trace.awaitingSettlement = true;
     setActiveTraceId(_trace.id);
     const applyLocal = (result, feature) => applyResult(runtimeCtx(), result, { turn: _trace, feature });
-    let summary, result;
+    let summary, result, undoHandle;
     try {
     const stopAutoTravel = (encounter) => {
       const hostile = Boolean(encounter?.hostile); if (!autoTravelRef.current) return void intentRouterRef?.current?.fireEvent?.("encounter", { hostile }); // 只有 hostile 路遇应验「遇敌」，手动走动同样
@@ -155,7 +155,11 @@ export function useTurn({
       await talkToNarrator(cmd, { isStale, turn: _trace });
       return;
     }
-    if (!opts.keepUndo) captureUndo(_trace);
+    // 撤销点 deferred（#776 Review 实证）：回合前捕但只在 playTurn ok 后 install——
+    // 空输出判败/异常/stale 一律 discard，上一格回滚点原样保留（不空转吃撤销链）。
+    undoHandle = !opts.keepUndo
+      ? (captureUndo.deferred ? captureUndo.deferred(_trace) : captureUndo(_trace))
+      : null;
 
     const turnEpoch = getGameEpoch();
     const env = {
@@ -202,7 +206,7 @@ export function useTurn({
 
     // ── 第一段：意图识别 + 前置裁决（本地命令/META/路由/移动/采集）──
     const resolved = await resolveIntent(cmd, env);
-    if (!resolved.proceed) { summary = resolved.summary; return; }
+    if (!resolved.proceed) { undoHandle?.discard?.(); summary = resolved.summary; return; }
     const { isTalk, isSettle } = resolved.plan;
 
     // 复合句里点到名的「看X」段：行动回合照常跑，同轮插系统端详卡+后台
@@ -222,6 +226,9 @@ export function useTurn({
     // ── 第二~四段：软结算 → 叙事 → 落盘（playTurn 内部编排）──
     const turnCtx = createTurnContext({ plan: resolved.plan, env });
     result = await playTurn(turnCtx, cmd, opts);
+    // 成败定夺撤销点：ok 才 install 进槽；失败/stale discard——上一格原样保留。
+    if (result?.ok && !result?.stale) undoHandle?.install?.();
+    else undoHandle?.discard?.();
     if (result.stale) return;
     // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
     // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
@@ -310,6 +317,7 @@ export function useTurn({
     // ok=false（状态已整体回滚），任务旗/奖励不得先行（剧情文字永久丢失的实证）。
     return { ok: !!result?.ok, stale: !!result?.stale, narrated: !!(result?.turn?.narrativeText || "").trim() };
     } catch (error) {
+      undoHandle?.discard?.();
       if (_trace.totalMs == null && !isStale()) turnMonitor.transition(_trace, PHASE.ERROR, String(error));
       throw error;
     } finally {
