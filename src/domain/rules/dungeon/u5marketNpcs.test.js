@@ -5,14 +5,19 @@ import { startMapRun, hydrateGridRoomEvent, moveRoom } from "./mapRun.js";
 import { BEAT_ACTIONS, settleBeatAction } from "./actionRouter.js";
 
 const mkRun = (seed = "u5") => {
-  const world = { seed: 7, map: genDungeonMap(seed, MARKET_FAIR_CONFIG) };
-  return startMapRun("村口大集", 7, { world, char: { hp: [100, 100], money: 300 } });
+  const world = { seed, map: genDungeonMap(seed, MARKET_FAIR_CONFIG) };
+  return startMapRun("村口大集", seed, { world, char: { hp: [100, 100], money: 300 } });
+};
+// 与扫描同款：map 用 `u5scan${s}` 生成、world.seed/runState.seed 用数字 s
+const mkScanRun = (s) => {
+  const world = { seed: s, map: genDungeonMap(`u5scan${s}`, MARKET_FAIR_CONFIG) };
+  return startMapRun("村口大集", s, { world, char: { hp: [100, 100], money: 300 } });
 };
 
 // 找一间驻指定 mechanic 的 neutral 房（扫 40 个种子直至三型俱全）
 const findNeutralRooms = () => {
   for (let s = 1; s < 60; s++) {
-    const world = { seed: s, map: genDungeonMap(`u5scan${s}`, MARKET_FAIR_CONFIG) };
+    const world = { seed: s, map: genDungeonMap(`u5scan${s}`, MARKET_FAIR_CONFIG) };// map 形态用字符串种子、runState.seed 用 world.seed（数字）——与真实链路 ensureDungeonWorld 一致
     const rs = startMapRun("村口大集", s, { world, char: { hp: [100, 100], money: 300 } });
     const found = {};
     for (const [name, room] of Object.entries(rs.map.rooms)) {
@@ -68,7 +73,7 @@ describe("U5 大集市井三人", () => {
   it("货郎：按册价扣钱入囊、单件记账、三件卖完结房；伪造价不生效", () => {
     const scan = findNeutralRooms();
     const stall = scan.found.dajiPeddlerBuy.ev.options.find((o) => o.beatAction === "dajiPeddlerBuy");
-    let rs = mkRun(`u5scan${scan.found.dajiPeddlerBuy.seed}`);
+    let rs = mkScanRun(scan.found.dajiPeddlerBuy.seed);
     rs = { ...rs, current: scan.found.dajiPeddlerBuy.name, loot: { money: 100, items: [] } };
     const st = MARKET_FAIR_CONFIG.specialtyStalls.find((x) => x.region === stall.region);
     const realPrice = st.items.find((x) => x.name === stall.itemName).price;
@@ -86,10 +91,25 @@ describe("U5 大集市井三人", () => {
     expect(res2.runState).toBe(rs);
   });
 
+  it("货郎货单闸：伪造非本房抽中货——gate 拒、settle 零扣钱零落账", () => {
+    const scan = findNeutralRooms();
+    let rs = mkScanRun(scan.found.dajiPeddlerBuy.seed);
+    rs = { ...rs, current: scan.found.dajiPeddlerBuy.name, loot: { money: 100, items: [] } };
+    const onSaleNames = scan.found.dajiPeddlerBuy.ev.options.filter((o) => o.beatAction === "dajiPeddlerBuy").map((o) => o.itemName);
+    // 找一个在特产册但不在本房货单里的货
+    const offShelf = MARKET_FAIR_CONFIG.specialtyStalls.flatMap((x) => x.items.map((it) => ({ ...it, region: x.region }))).find((it) => !onSaleNames.includes(it.name));
+    expect(offShelf, "册内存在货单外的货").toBeTruthy();
+    const g = BEAT_ACTIONS.dajiPeddlerBuy.gate(rs, { region: offShelf.region, itemName: offShelf.name }, { config: MARKET_FAIR_CONFIG });
+    expect(g.refuse).toBeTruthy();
+    const res = settleBeatAction(rs, { kind: "dajiPeddlerBuy", option: { region: offShelf.region, itemName: offShelf.name } }, { narratedText: "成交。" });
+    expect(res.runState).toBe(rs);
+    expect(rs.loot.money).toBe(100);
+  });
+
   it("离场类选项不写账不结房", async () => {
     const { routeRoomAction } = await import("./actionRouter.js");
     const scan = findNeutralRooms();
-    let rs = mkRun(`u5scan${scan.found.dajiDivine.seed}`);
+    let rs = mkScanRun(scan.found.dajiDivine.seed);
     rs = { ...rs, current: scan.found.dajiDivine.name };
     const room = rs.map.rooms[rs.current];
     const ev = hydrateGridRoomEvent(rs, rs.current, room, MARKET_FAIR_CONFIG);
