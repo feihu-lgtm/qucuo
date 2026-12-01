@@ -29,12 +29,12 @@ Faces: full of character and clearly individual; age, face shape, build, skin, h
 Rendering: 2D illustration, no 3D render look, no photorealism, no muddy brown overall tint, no chibi.
 Always: no text, no letters, no calligraphy, no seal stamps, no signature, no watermark, no picture frame, no border, no UI elements.`;
 
-const PORTRAIT_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters between them. Each cell holds one tight chest-up portrait: the head is large, about 40% of the cell width, the top of the hair close to the top edge of the cell, the shoulders filling the width of the cell, the body turned three-quarters. Each person holds or wears their signature object near the face or chest and has their own pose and expression; the nine people must look clearly different from each other in age, face, build, skin, hair and expression, never one repeated face. Every cell's background is flat near-black #0c0b09 so the figure can be cut out cleanly. Cells are numbered left to right, top to bottom.";
-const BEAST_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters between them. Each cell holds one head-and-chest portrait of an animal in three-quarter view, eyes looking slightly to the left, the top of the head about 15% below the top of the cell, the chest cut by the bottom of the cell, all lit by the same soft light from the upper left. Every cell's background is flat near-black #0c0b09 and the animal's edges fade into it. Cells are numbered left to right, top to bottom.";
-const PORTRAIT_AVOID = "[AVOID] no names, labels or any text in the cells, no seal stamps, no frames around cells, no weapon pointed at the viewer, no blood, no nudity.";
-const PLACE_FORMAT = "[FORMAT] One landscape painting, 1536x1024, eye-level distant view. The subject sits in the middle band of the picture; the top 30% and bottom 30% are calm dark sky and dark ground so the picture can be cropped to a 2:1 banner. All edges fade into near-black #0c0b09.";
-const BUILDING_FORMAT = "[FORMAT] One landscape sheet, 1536x1024, divided into a 2x2 grid of four equal cells (each 768x512) with thin near-black gutters. Each cell is one eye-level view of a building's front or doorway at night, the subject centered, warm lamplight from inside, dark sky and ground around it. Every cell's background fades into near-black #0c0b09. Cells are numbered left to right, top to bottom.";
-const BUILDING_AVOID = "[AVOID] no signboards with readable characters, no text, no seal stamps, no people in close-up, no frames around cells.";
+export const PORTRAIT_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters between them. Each cell holds one tight chest-up portrait: the head is large, about 40% of the cell width, the top of the hair close to the top edge of the cell, the shoulders filling the width of the cell, the body turned three-quarters. Each person holds or wears their signature object near the face or chest and has their own pose and expression; the nine people must look clearly different from each other in age, face, build, skin, hair and expression, never one repeated face. Every cell's background is flat near-black #0c0b09 so the figure can be cut out cleanly. Cells are numbered left to right, top to bottom.";
+export const BEAST_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters between them. Each cell holds one head-and-chest portrait of an animal in three-quarter view, eyes looking slightly to the left, the top of the head about 15% below the top of the cell, the chest cut by the bottom of the cell, all lit by the same soft light from the upper left. Every cell's background is flat near-black #0c0b09 and the animal's edges fade into it. Cells are numbered left to right, top to bottom.";
+export const PORTRAIT_AVOID = "[AVOID] no names, labels or any text in the cells, no seal stamps, no frames around cells, no weapon pointed at the viewer, no blood, no nudity.";
+export const PLACE_FORMAT = "[FORMAT] One landscape painting, 1536x1024, eye-level distant view. The subject sits in the middle band of the picture; the top 30% and bottom 30% are calm dark sky and dark ground so the picture can be cropped to a 2:1 banner. All edges fade into near-black #0c0b09.";
+export const BUILDING_FORMAT = "[FORMAT] One landscape sheet, 1536x1024, divided into a 2x2 grid of four equal cells (each 768x512) with thin near-black gutters. Each cell is one eye-level view of a building's front or doorway at night, the subject centered, warm lamplight from inside, dark sky and ground around it. Every cell's background fades into near-black #0c0b09. Cells are numbered left to right, top to bottom.";
+export const BUILDING_AVOID = "[AVOID] no signboards with readable characters, no text, no seal stamps, no people in close-up, no frames around cells.";
 const ITEM_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters. Each cell is a single object shown as a still life from the front, centered, filling about 60% of the cell, lit by the same soft light from the upper left. Every cell's background is flat near-black #0c0b09 and the object's edges fade into it. Cells are numbered left to right, top to bottom.";
 const ITEM_AVOID = "[AVOID] no hands or people, no text, no seal stamps, no glowing magic effects, no frames around cells, no shadows cast onto a floor.";
 
@@ -54,6 +54,7 @@ export const RUN_ORDER = [
   { step: "第三步·成批", ids: ["L02-L25", "R02-R19", "B02-B20", "I02-I04"], note: "地点、建筑附 L01 样张；人物、物品附 R01 样张。L22-L25、B12-B20 是雪域四地（打箭炉、丹霞城、焚风渡、琼隆古墟），建筑按建筑 id 出专图。" },
   { step: "第四步·收尾", ids: ["M01"], note: "先确认舆图水系走向再跑，附 L01 样张。" },
   { step: "第五步·雪域人物", ids: ["R20-R25"], note: "替换 #673 雪域少年 20 张与 #679 驻场人物 30 张。附 R01 定稿整张作样张；切出后抠成透明底、头顶贴近上边，存成 public/art/npc/<人名>.webp（有损）。" },
+  { step: "第六步·设计稿先备图", ids: ["R26-R28", "B21-B24"], note: "#751 风月寒榻与三大黑市、#752 四大新副本与跑马大会里的新人物、新建筑；设计落地进游戏数据后去掉 planned 标记。人物附 R01 定稿，建筑附 L01 定稿。" },
 ];
 
 const place = (id, key, subject, avoid, formatOverride) => ({
@@ -554,6 +555,57 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("misc-letter", "a folded invitation card with a red cord and a rolled letter."),
     c("misc-silver", "a few broken pieces of silver and a string of copper coins."),
   ]),
+
+  // —— 设计稿先备图（planned）：人物照 R01 规格、建筑照 L01 规格；落地进游戏数据后删掉 planned。——
+  { ...sheet("R26", "npc", "设计稿·花池与浣花舫诸女", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("金母央金", "a commanding Khampa matron of about thirty-six with a broad sunlit face, sharp knowing eyes and a wry half-smile, thick braids wound with red silk and turquoise, a heavy brocade-trimmed sheepskin robe, a short silver-sheathed knife at her sash held up in one hand."),
+    c("拉姆曲珍", "a calm young bath-house healer of about twenty-one with a round gentle face and steady eyes, hair pinned up under a plain blue cloth, sleeves rolled to the elbow, holding a wooden bowl of steaming herbal water against her chest."),
+    c("达娃措姆", "a shy half-Han half-Tibetan singer of about nineteen with a delicate oval face and lowered eyes, two long braids with small silver beads, a pale green robe, a dragon-headed six-string lute held upright beside her cheek."),
+    c("燕十三娘", "a striking Sichuan river-boss woman of about forty with phoenix eyes and an amused cool smile, hair in a high knot with a gold kingfisher-feather phoenix hairpin, a dark crimson brocade jacket, a folded oar-shaped iron fan in her hand."),
+    c("苏清音", "a composed young courtesan musician of about twenty with a pale serious face and clear sad eyes, hair half up with a single white jade pin, a moon-white robe, a pear-shaped pipa held close with fingers resting on the strings."),
+    c("柳含烟", "a playful young hostess of about twenty-two with peach-blossom eyes and a teasing grin, loose glossy hair with a red silk flower, a deep rose silk jacket, a small painted wine cup raised as if proposing a drinking game."),
+    c("苏绛桃", "a bright-cheeked young maid of about nineteen with a round face and curious wide eyes, hair in two buns tied with pink ribbon, a peach-pink short jacket and apron, a bamboo basket of incense and powder boxes on her arm."),
+    c("鬼手苏三娘", "a sharp-featured beggar-sect woman of about thirty-four with clever narrow eyes and a thin smile, hair in a neat falling-horse bun, an indigo patched but clean jacket, a lump of grey disguise clay pressed between her nimble fingers."),
+    c("红衣阿史那", "a proud Western Regions swordswoman of about thirty with high cheekbones, kohl-lined amber eyes and a cold smile, a red gauze veil pushed back from dark wavy hair, a red silk armoured vest, a soft coiled sword at her waist held by the hilt."),
+  ]), planned: "#751 #752" },
+  { ...sheet("R27", "npc", "设计稿·黑市掮客与副本首领", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("独眼波钦", "a weathered Burmese-Yunnan caravan smuggler of about fifty with a black leather patch over his left eye, a deeply lined brown face and a sly grin, a wrapped cloth turban, a black raven feather token held up between two fingers."),
+    c("鬼算子韩九", "a thin former yamen clerk of about forty-eight with a long sallow face, hooded calculating eyes and a wispy goatee, a faded official blue robe, an abacus held against his chest under a dim paper lantern."),
+    c("钱不空", "a stout beggar-sect elder of about fifty-two with a heavy jowly face, small shrewd eyes and a broad grin, a patched robe with seven cloth pouches, a cracked rice bowl full of silver ingots in one hand."),
+    c("魏承恩", "a gaunt old palace treasury steward in his late sixties with a hawk nose, thin white beard and cold hooded eyes, a tarnished silver-scale court armour over a dark robe, a purple-gold dragon-coiled mace held upright."),
+    c("唐百机", "a wild white-haired master craftsman in his early sixties with a furrowed brow and a manic grin, steel folding bracers with spring launchers on both forearms, a brass gear wheel held up beside his face."),
+    c("铁臂王三", "a burly street performer in his late thirties with a big honest laugh, a shaved head and thick black eyebrows, a sleeveless brown vest showing huge arms, one iron-ringed forearm raised in a friendly challenge."),
+    empty(), empty(), empty(),
+  ]), planned: "#751 #752" },
+  { ...sheet("R28", "npc", "设计稿·跑马会场与大集", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("根敦", "a kind monk physician in his fifties with a shaved head, a round calm face and gentle eyes, a maroon monk robe with a yellow sash, a small leather pouch of herbal pills held in an open palm."),
+    c("阿依古丽", "a hearty innkeeper woman in her late thirties with a wide warm face, green-hazel eyes and a loud laugh, dark braids under an embroidered square cap, a red vest over a white blouse, a big copper teapot held up in one hand."),
+    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
+  ]), planned: "#752" },
+  { ...sheet("B21", "building", "设计稿·天都镇花池与渡鸦暗市", BUILDING_FORMAT, BUILDING_AVOID, [
+    c("brothel_tiandu_huachi", "a tall Tibetan stone townhouse by a river, black-framed windows glowing gold, a lamplit hall inside hung with red woven rugs and a lute leaning on a cushion."),
+    c("bath_tiandu_huachi", "a white stone bathhouse courtyard with a steaming round pool, wooden buckets and herb bundles hanging under the eaves, warm light through the steam."),
+    c("inn_tiandu_huachi", "a small warm chamber with thick red carpets, low carved beds behind brocade curtains, a brass incense burner sending up a thin line of smoke."),
+    c("blackmarket_tiandu_uya", "a hidden plank walkway over a dark water channel under stone arches, lantern-lit stalls with oiled-paper bundles, black raven feathers pinned on a post."),
+  ]), planned: "#751" },
+  { ...sheet("B22", "building", "设计稿·锦官城浣花舫与两处黑市", BUILDING_FORMAT, BUILDING_AVOID, [
+    c("brothel_jinguan_huanhua", "a long painted pleasure boat moored at a stone embankment, curved roof hung with red lanterns, open lattice windows glowing over the black river."),
+    c("blackmarket_jinguan_guideng", "stalls under an old stone arch bridge, each lit by a single small greenish lamp, confiscated armour and wooden boxes sealed with paper strips on mats."),
+    c("blackmarket_gaibang_grand", "a wide dry well shaft opening into a huge underground chamber, patched cloth awnings over crowded stalls, rice bowls hung on ropes as shop signs."),
+    c("blackmarket_gaibang_services", "a low reed-and-plank shed behind a wine cellar, a workbench with pots of coloured clay, wigs and cloth masks on pegs, a stack of mud-sealed parcels."),
+  ]), planned: "#751" },
+  { ...sheet("B23", "building", "设计稿·四大新副本入口", BUILDING_FORMAT, BUILDING_AVOID, [
+    c("dungeon-shuwang-crypt", "a dry stone well in the ruined courtyard of a burnt palace, broken carved dragon balustrades, a faint cold light rising from deep inside the well."),
+    c("dungeon-tangmen-tianji", "a large wooden waterwheel beside a well mouth in a dense bamboo forest, bronze gears half-visible in the stonework, mist drifting between the stalks."),
+    c("dungeon-jialuo-jade-mine", "a narrow ventilation shaft behind an incense shop's back cellar, a rope ladder going down into darkness, sweet smoke curling out, chips of green jade on the ground."),
+    c("dungeon-village-market", "a festive wooden archway at a village entrance hung with coloured pennants and lanterns, rows of market stalls and a small stage beyond."),
+  ]), planned: "#752" },
+  { ...sheet("B24", "building", "设计稿·跑马大会会场", BUILDING_FORMAT, BUILDING_AVOID, [
+    c("inn_paoma_grand", "a three-storey flat-roofed stone and timber Khampa inn on a snowy slope, every window lit, horses tethered at the long front rail."),
+    c("paoma_race_track", "a long dirt racecourse across a high meadow at dusk, lines of prayer flags on poles along both sides, a wooden judges' platform at the far end."),
+    c("paoma_clinic", "a white felt tent with its flap rolled up, a low table of medicine jars and butter lamps inside, a monk's red cloak hanging by the entrance."),
+    c("paoma_games", "an open lantern-lit ground with tall pots for arrow throwing, rings piled on a table, a small storyteller's stool and drum beside a bench."),
+  ]), planned: "#752" },
 ];
 
 // 景物（舆图、地点、建筑、物品）用夜色锚，人物用人物画风锚。

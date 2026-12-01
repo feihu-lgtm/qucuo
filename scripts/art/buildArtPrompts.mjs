@@ -70,7 +70,7 @@ export function buildDoc() {
   for (const kind of Object.keys(KINDS)) {
     parts.push(`## ${KINDS[kind].label}`, "");
     for (const batch of BATCHES.filter((b) => b.kind === kind)) {
-      parts.push(`### ${batch.id} ${batch.title}`, "");
+      parts.push(`### ${batch.id} ${batch.title}${batch.planned ? `（设计稿 ${batch.planned} 先备图，待落地）` : ""}`, "");
       const roster = rosterLine(batch);
       if (roster) parts.push(roster, "");
       parts.push(fence(renderPrompt(batch)), "");
