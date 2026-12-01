@@ -53,12 +53,43 @@ function mergeChanges(changes, more) {
 }
 
 // 好感度变更：走 applyWrite 拿 0-100 截断与最终值，写进 varTree 更新函数。
+
+// —— npcId 名册解析（U9 Review）：按 ID 锁定人物，重名（梅朵三处）不错账 ——
+import { NPC_POOL } from "../../domain/data/npc/npcPool.js";
+import { ADVENTURER_POOL_IP as ADVENTURERS_IP } from "../../domain/data/dungeon/adventurersIP.js";
+import { intimacyGate } from "../../domain/rules/npc/intimacy.js";
+import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
+
+export function resolveFestivalNpc(npcId) {
+  if (!npcId) return null;
+  const poolHit = (NPC_POOL || []).find?.((n) => n.id === npcId) || NPC_POOL?.[npcId] || null;
+  if (poolHit) return { name: poolHit.name, npc: poolHit };
+  const advHit = (ADVENTURERS_IP || []).find?.((n) => n.id === npcId) || null;
+  if (advHit) return { name: advHit.name, npc: advHit };
+  for (const group of Object.values(RESIDENT_NPCS || {})) {
+    const hit = (Array.isArray(group) ? group : []).find((n) => n.id === npcId);
+    if (hit) return { name: hit.name, npc: hit };
+  }
+  return null;
+}
+
 function favorChange(state, changes, name, delta) {
   const patched = applyWrite({ ...state, varTree: state.varTree }, add(["角色", name, "好感度"], delta));
   const finalValue = patched.finalValue;
   mergeChange(changes, "varTree", (prev) =>
     applyWrite({ ...state, varTree: prev }, add(["角色", name, "好感度"], delta)).state.varTree);
   return finalValue;
+}
+
+// 按 npcId 读写好感：解析名册规范名后走 favorChange——重名人物各归各账。
+function favorChangeByNpcId(state, changes, npcId, delta) {
+  const hit = resolveFestivalNpc(npcId);
+  if (!hit) return null;
+  return { finalValue: favorChange(state, changes, hit.name, delta), canonName: hit.name, npc: hit.npc };
+}
+
+function favorOf(state, name) {
+  return Number(state.varTree?.角色?.[name]?.好感度) || 0;
 }
 
 const dayOf = (state, dayIdx) => (dayIdx ?? Math.floor((state.time || 0) / 24));
@@ -98,14 +129,16 @@ export function judgeContest(state, contestId, { tactics } = {}) {
 
 // 落账（重裁同源）：flags/任务推进/赏金。3.4 奖励口径——首次夺魁只发 onReach（任务内），
 // 以后各届夺魁只发 purse 银两，两者不叠加、不双发。
-export function settleEnterContest(state, contestId, { tactics, dayIdx } = {}) {
+export function settleEnterContest(state, contestId, { tactics, dayIdx, judged: judgedOverride } = {}) {
   const probe = probeEnterContest(state, contestId, dayIdx);
   if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
   const { contest, day, flag } = probe;
-  const judged = judgeContest(state, contestId, { tactics });
+  // 重裁只重验闸、不重摇骰：adjudicate 阶段裁定的成绩/胜负原样落账，
+  // 否则非种子项目（射箭）预裁与落账各摇一次，正文报赢账上记输（Review 实证）。
+  const judged = judgedOverride || judgeContest(state, contestId, { tactics });
   const { score, win } = judged;
   const flags = state.flags || [];
-  const changes = { flags: [...flags, flag] };
+  const changes = { flags: [...flags, flag], time: (state.time || 0) + 1 };
   const logs = [{
     t: "sys",
     text: `  【跑马大会·${contest.title}】你拿了 ${score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分${win ? "——夺魁！" : "。"}`,
@@ -139,13 +172,6 @@ function contestFactsText(contest, contestId, judged, state) {
     if ((state.flags || []).includes("paoma_prep_meiduo_done")) lines.push("梅朵赛前带你认过弯道暗桩，首段心里有底。");
   }
   return lines.join("\n");
-}
-
-// 兼容薄壳：probe+settle 一次走完（旧测试与下注外的直调路径）。
-export function enterContest(state, contestId, dayIdx) {
-  const out = settleEnterContest(state, contestId, { dayIdx });
-  if (!Object.keys(out.changes || {}).length) return { logs: out.logs };
-  return out;
 }
 
 // —— 围观下注：每场每天一注，当场开奖 ——
@@ -193,9 +219,20 @@ export function probeInviteCompanion(state, name, dayIdx) {
   const flags = state.flags || [];
   if (flags.includes(companionFlag(name, day))) return { pass: false, refuse: "今日已经邀过她了。" };
   if (flags.some((f) => f.startsWith(`festival_companion_${day}_`))) return { pass: false, refuse: "今日已有人伴游，不能贪多。" };
-  const favor = Number(state.varTree?.角色?.[name]?.好感度) || 0;
+  const hit = resolveFestivalNpc(companion.npcId);
+  const canonName = hit?.name || name;
+  const favor = favorOf(state, canonName);
   if (favor < FESTIVAL_COMPANION_FAVOR) return { pass: false, refuse: `${name}与你交情尚浅（好感 ${favor}），未必肯同游。` };
-  return { pass: true, day, companion, favor };
+  // forbidden 口径：intimacy 禁亲之人不同游（沿用现有 intimacyGate，不另起名单）。
+  if (hit?.npc && intimacyGate(hit.npc, favor).forbidden) return { pass: false, refuse: `${name}避男女之嫌，不肯同游。` };
+  // 珍珠化形后还须是玩家在队伙伴才邀得动。
+  if (companion.npcId === "resident_pearl") {
+    const partyNames = (state.party || state.companions || []).map((c) => c?.name || c);
+    if (!partyNames.some((n) => ["珍珠", "夏明珠", "哈瓦夏日"].includes(n))) {
+      return { pass: false, refuse: "珍珠不在身边，邀不到她。" };
+    }
+  }
+  return { pass: true, day, companion, favor, canonName };
 }
 
 export function settleInviteCompanion(state, name, dayIdx) {
@@ -207,7 +244,8 @@ export function settleInviteCompanion(state, name, dayIdx) {
     flags: [...flags, companionFlag(name, day)],
     time: (state.time || 0) + 1,
   };
-  const finalValue = favorChange(state, changes, name, 5);
+  const fc = favorChangeByNpcId(state, changes, companion.npcId, 5);
+  const finalValue = fc?.finalValue ?? favorOf(state, probe.canonName || name);
   const maskedNote = companion.masked ? "她以巾纱遮面，混在人堆里" : "与你并肩入市";
   return {
     changes,
@@ -221,13 +259,6 @@ export function settleInviteCompanion(state, name, dayIdx) {
   };
 }
 
-// 兼容薄壳
-export function inviteCompanion(state, name, dayIdx) {
-  const out = settleInviteCompanion(state, name, dayIdx);
-  if (!Object.keys(out.changes || {}).length) return { logs: out.logs };
-  return out;
-}
-
 // —— 夜晚剧情（#752 U9）：戌亥之交（19–22时），须当日已同游。手写成品句全废——
 // NIGHT_SCENE_PROMPTS 每人一行「面具」主题只作提示词，正文 AI 现写；
 // AI 失败/空正文不加好感、不写 nightDoneFlag（narrateFestivalBeat 编排）。
@@ -239,6 +270,10 @@ export function probeNightTogether(state, name, dayIdx) {
   const flags = state.flags || [];
   if (!isNightTalkHour(hourOf(state))) return { pass: false, refuse: "夜话要等戌亥之交（十九至二十二时）。" };
   if (!flags.includes(companionFlag(name, day))) return { pass: false, refuse: "白日里没同游，夜里不便相寻。" };
+  const nightHit = resolveFestivalNpc(FESTIVAL_COMPANIONS.find((c) => c.name === name)?.npcId);
+  if (nightHit?.npc && intimacyGate(nightHit.npc, favorOf(state, nightHit.name)).forbidden) {
+    return { pass: false, refuse: `${name}避男女之嫌，夜话不便。` };
+  }
   if (flags.includes(nightDoneFlag(name, day))) return { pass: false, refuse: "今夜已叙过，且让她安歇。" };
   return { pass: true, day };
 }
@@ -252,7 +287,9 @@ export function settleNightTogether(state, name, dayIdx) {
     flags: [...flags, nightDoneFlag(name, day)],
     time: (state.time || 0) + 1,
   };
-  const finalValue = favorChange(state, changes, name, 10);
+  const nightCompanion = FESTIVAL_COMPANIONS.find((c) => c.name === name);
+  const fc = favorChangeByNpcId(state, changes, nightCompanion?.npcId, 10);
+  const finalValue = fc?.finalValue ?? (favorOf(state, name) + 10);
   return {
     changes,
     logs: [{ t: "affection", text: `  💗 ${name} 好感度 +10（→ ${finalValue}）` }],
@@ -263,13 +300,6 @@ export function settleNightTogether(state, name, dayIdx) {
       `好感 +10（现 ${finalValue}）`,
     ].join("\n"),
   };
-}
-
-// 兼容薄壳
-export function nightTogether(state, name, dayIdx) {
-  const out = settleNightTogether(state, name, dayIdx);
-  if (!Object.keys(out.changes || {}).length) return { logs: out.logs };
-  return out;
 }
 
 // —— 子夜之变：子时（23时）随机一事，一生只来一回 ——

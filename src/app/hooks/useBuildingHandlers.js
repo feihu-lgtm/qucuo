@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
-import { gameStore } from "../../store/gameStore.js";
+import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
 import {
   buySkill as buySkillFeature,
@@ -37,16 +37,14 @@ import { buyFactionShopItem, sellFactionShopItem } from "../../features/building
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
 import {
-  enterContest as festivalEnterContest,
   placeBet as festivalPlaceBet,
-  inviteCompanion as festivalInvite,
-  nightTogether as festivalNight,
   resolveMidnightYield,
 } from "../../features/festival/logic.js";
 import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data/festival/festivalData.js";
 import { isContestOpen } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { narrateFestivalBeat } from "./festivalBeat.js";
+
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 export function useBuildingHandlers({ activeBuilding, setActiveBuilding, captureUndo, setPendingQuestBranch, setDuelingNpc, maybePrep }) {
@@ -254,10 +252,12 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   // #752 U9 叙事先行：参赛/同游/夜话全走 narrateFestivalBeat——先 AI 后落账，
   // AI 失败/空正文零扣钱零发奖零置旗；重裁/飞行锁/换房守卫都在公共通道里。
   const handleFestivalEnter = useCallback((contestId, tactics) => {
+    const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "contest",
       payload: { contestId, tactics },
       captureUndo,
+      isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
     });
   }, [captureUndo]);
@@ -269,19 +269,23 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   }, { feature: "festival.bet" }), [captureUndo]);
 
   const handleFestivalInvite = useCallback((name) => {
+    const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "invite",
       payload: { name },
       captureUndo,
+      isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
     });
   }, [captureUndo]);
 
   const handleFestivalNight = useCallback((name) => {
+    const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "night",
       payload: { name },
       captureUndo,
+      isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
     });
   }, [captureUndo]);

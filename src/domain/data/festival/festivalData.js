@@ -73,12 +73,12 @@ export const FESTIVAL_COMPANIONS = [
   { name: "才旦", npcId: "resident_caidan", note: "村长之女，同游没有阻碍，是最轻松的一条。" },
   { name: "卓玛", npcId: "resident_zhuoma", note: "话少，看得仔细。" },
   { name: "李若由", npcId: "resident_liruoyou", note: "商队难得歇业一天。" },
-  { name: "兰姐", npcId: "resident_lanjie", masked: true, note: "一位斗笠遮面的女客，认出她需要点眼力。" },
+  { name: "兰姐", npcId: "pool_lanjie", masked: true, note: "一位斗笠遮面的女客，认出她需要点眼力。" },
   // #752 U9（设计稿 3.5）：+3 人。珍珠须已化形（pearl_humanized，main 邀入队时写入）且是伙伴——
   // 条件由 companionCandidates 现查，不另设名单字段之外的机制。
-  { name: "元朵朵", npcId: "resident_yuanduoduo", note: "南来的小货郎娘子，头一回赶这么大的会。" },
-  { name: "苏宛", npcId: "resident_suwan", note: "浣花舫上下来的姑娘，假日里不当差。" },
-  { name: "珍珠", npcId: "companion_pearl", requiresFlag: "pearl_humanized", note: "化了形的珍珠马，头一回以人的样子赶会。" },
+  { name: "元朵朵", npcId: "adv_yuanduoduo", note: "南来的小货郎娘子，头一回赶这么大的会。" },
+  { name: "苏宛", npcId: "pool_bidder_suwan", note: "浣花舫上下来的姑娘，假日里不当差。" },
+  { name: "珍珠", npcId: "resident_pearl", requiresFlag: "pearl_humanized", note: "化了形的珍珠马，头一回以人的样子赶会。" },
 ];
 
 export function companionFlag(name, dayIdx) {
