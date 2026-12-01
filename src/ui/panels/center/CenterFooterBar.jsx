@@ -17,6 +17,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
   const flags = useGameStore(s => s.flags);
   const varTree = useGameStore(s => s.varTree);
   const inv = useGameStore(s => s.inv);
+  const charMoney = useGameStore(s => s.char?.money);
   const {
     availableQuestsHere,
     inputRef, composingRef,
@@ -121,7 +122,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
             <span key={entry.quest.id} className="footer-choice-group">
               <span className="footer-choice-title">{entry.quest.title}：</span>
               {entry.stage.choices
-                .filter(choice => isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv }))
+                .filter(choice => isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv, money: charMoney }))
                 .map(choice => {
                   const iconName = choice.resolve === "combat" ? "招式" : choice.resolve === "talk" ? "羁绊" : null;
                   return (

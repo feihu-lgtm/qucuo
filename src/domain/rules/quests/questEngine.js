@@ -157,7 +157,7 @@ export function isChoiceOpen(choice, flags = []) {
 // requiresFavor: { [人物]: number }（角色.<人物>.好感度，缺省 10）；
 // blockedByFlags: string[] 持有任意一个即不可选；
 // requiresItems: string[] 背包里全部要有（同名写几次就要几件；传 state.inv 才卡）。
-export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv } = {}) {
+export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv, money } = {}) {
   const isDone = (qid) => questProgress?.[qid]?.status === "completed";
   if (choice.requiresQuestCompleted) {
     const need = Array.isArray(choice.requiresQuestCompleted) ? choice.requiresQuestCompleted : [choice.requiresQuestCompleted];
@@ -174,6 +174,8 @@ export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv }
   if (Object.entries(choice.requiresFactionRep || {}).some(([faction, min]) => factionRepOf(varTree, faction) < min)) return false;
   if (!isChoiceOpen(choice, flags)) return false;
   if (Object.entries(choice.requiresFavor || {}).some(([npc, min]) => Number(varTree?.角色?.[npc]?.好感度 ?? 10) < min)) return false;
+  // WO-27E 铁律6：买断分支钱闸——银两不足绝不零元买断（money 传入才卡，与 requiresItems 同口径）
+  if (choice.requiresMoney != null && money != null && Number(money) < choice.requiresMoney) return false;
   if (inv && choice.requiresItems?.length) {
     const need = {};
     for (const name of choice.requiresItems) need[name] = (need[name] || 0) + 1;
