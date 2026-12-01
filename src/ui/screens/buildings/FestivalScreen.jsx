@@ -14,9 +14,8 @@ import {
   isContestOpen,
   companionCandidates,
   isNightTalkHour,
-  isMidnightHour,
-  pickMidnightEvent,
 } from "../../../domain/rules/festival/rules.js";
+import { pendingMidnightEvent } from "../../../features/festival/logic.js";
 
 const dim = { color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 };
 const sectionTitle = () => ({
@@ -38,11 +37,9 @@ export default function FestivalScreen({
   const [bet, setBet] = useState(10);
   const [betFor, setBetFor] = useState("saima");
   // 子夜之变只抽一次签（useState 惰性初始化），flag 保证一生一回。
-  const [midnight] = useState(() => (
-    isMidnightHour(time % 24) && !(flags || []).includes(MIDNIGHT_FLAG)
-      && questProgress?.paoma_ziye?.status !== "completed"
-      ? pickMidnightEvent() : null
-  ));
+  // 子夜抽签走 features 同源闸 pendingMidnightEvent（#752 U6 堵洞）：
+  // 相位/时辰/防重同一处裁——此前屏上只查时辰+flag，非正日也出变故（Review 实证）。
+  const [midnight] = useState(() => pendingMidnightEvent({ time, flags, questProgress }));
 
   const invitedToday = (flags || []).find((f) => f.startsWith(`festival_companion_${dayIdx}_`))
     ?.split(`festival_companion_${dayIdx}_`)[1];

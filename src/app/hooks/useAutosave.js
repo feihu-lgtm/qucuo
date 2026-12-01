@@ -55,7 +55,7 @@ export function useAutosave({
     setPreset, setRoom, setRoomCache, setChar, setDao, setSkills, setInv, setLog,
     setConvo, setExp, setPot, setFlags, setMapData, setTime, setNarrator,
     setQuestProgress, setPersuasionProgress, setClaimedMilestones, setDeposit, setDepositedAt,
-    setPledgedItems, setCompanionState, setInnerRoomName, setDungeonRun, setNpcState,
+    setPledgedItems, setCompanionState, setInnerRoomName, setDungeonRun, setNpcState, setPaomaFestival,
   } = gameActions;
   // ── 自动存档：玩家操作后防抖，AI 回合与关页兜底保留原逻辑 ──
   // 首次输入前的挂载初始化与后台预跑不算游玩，避免新开局状态覆盖旧自动档；
@@ -192,6 +192,10 @@ export function useAutosave({
       setPledgedItems(snap.pledgedItems || []);
       setCompanionState(snap.companionState || initCompanionState());
       setDungeonRun(snap.dungeonRun || null); // 地宫 checkpoint 随档还原
+      // 跑马大会系统状态随档还原（#752 U6）：老档无字段回初始形状（权威 60）。
+      setPaomaFestival(snap.paomaFestival || {
+        authorityScore: 60, lastMonthIndex: null, contests: {}, midnight: {},
+      });
       // B14 修：路遇挂起随档还原——无字段/空值一律清挂起，防上一局挂起漏进新档
       setRoadEventPending(snap.roadEventPending || null);
       setNpcState(snap.npcState || {}); // NPC 随身交易账随档还原

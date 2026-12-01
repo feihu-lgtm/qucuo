@@ -3,7 +3,7 @@ import { enterContest, inviteCompanion, nightTogether, placeBet, pendingMidnight
 import { contestFlag, companionFlag, nightDoneFlag, MIDNIGHT_FLAG, FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 
-const day = 8;
+const day = 29; // time 落在第 30 天=正日（U6 月度周期：非正日一律不开闸，见 paomaSchedule）
 const baseState = (over = {}) => ({
   time: day * 24 + 8, // 上午 8 时，跑马开场中
   char: { name: "主角", special: { 身法: 9, 体魄: 9, 气运: 9, 智谋: 9 }, money: 100 },

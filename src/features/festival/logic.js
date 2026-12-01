@@ -23,6 +23,17 @@ import {
   pickMidnightEvent,
 } from "../../domain/rules/festival/rules.js";
 import { NIGHT_SCENES } from "../../domain/data/festival/nightScenes.js";
+import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+
+// 月度相位门禁（设计稿 1.1）：只在正日（active）开闸——赛事/下注/同游/夜话/子夜都一样。
+// 不满足返回系统提示文案；满足返回 null。idle 报整天数，prep 点明筹备周。
+function paomaPhaseRefuse(state) {
+  const info = getPaomaCycleInfo(state?.time);
+  if (info.phase === "active") return null;
+  return info.phase === "prep"
+    ? `跑马大会还有 ${info.daysLeft} 天开场——眼下正是筹备周，台上还没开张。`
+    : `跑马大会还有 ${info.daysLeft} 天，眼下会场还没支起来。`;
+}
 
 const noOp = () => ({ logs: [] });
 const err = (text) => ({ logs: [{ t: "err", text: `  ${text}` }] });
@@ -55,6 +66,8 @@ const hourOf = (state) => (state.time || 0) % 24;
 export function enterContest(state, contestId, dayIdx) {
   const contest = FESTIVAL_CONTESTS[contestId];
   if (!contest || !contest.statLine) return noOp();
+  const refuse = paomaPhaseRefuse(state);
+  if (refuse) return err(refuse);
   const day = dayOf(state, dayIdx);
   const flag = contestFlag(contestId, "enter", day);
   const flags = state.flags || [];
@@ -79,6 +92,8 @@ export function enterContest(state, contestId, dayIdx) {
 export function placeBet(state, contestId, bettorName, bet, dayIdx) {
   const contest = FESTIVAL_CONTESTS[contestId];
   if (!contest) return noOp();
+  const refuseBet = paomaPhaseRefuse(state);
+  if (refuseBet) return err(refuseBet);
   if (!Number.isFinite(bet) || bet <= 0) return err("注额无效。");
   if (bet > 50) return err("庄家怕惹事，一注至多五十两。");
   if (!isContestOpen(contest, hourOf(state))) return err(`${contest.title}未开场，庄家还没支摊。`);
@@ -108,6 +123,8 @@ export function placeBet(state, contestId, bettorName, bet, dayIdx) {
 export function inviteCompanion(state, name, dayIdx) {
   const companion = FESTIVAL_COMPANIONS.find((c) => c.name === name);
   if (!companion) return noOp();
+  const refuseInvite = paomaPhaseRefuse(state);
+  if (refuseInvite) return err(refuseInvite);
   const day = dayOf(state, dayIdx);
   const flags = state.flags || [];
   if (flags.includes(companionFlag(name, day))) return err("今日已经邀过她了。");
@@ -135,6 +152,8 @@ export function inviteCompanion(state, name, dayIdx) {
 export function nightTogether(state, name, dayIdx) {
   const text = NIGHT_SCENES[name];
   if (!text) return noOp();
+  const refuseNight = paomaPhaseRefuse(state);
+  if (refuseNight) return err(refuseNight);
   const day = dayOf(state, dayIdx);
   const flags = state.flags || [];
   if (!isNightTalkHour(hourOf(state))) return err("夜话要等戌亥之交（十九至二十二时）。");
@@ -157,6 +176,7 @@ export function nightTogether(state, name, dayIdx) {
 
 // —— 子夜之变：子时（23时）随机一事，一生只来一回 ——
 export function pendingMidnightEvent(state) {
+  if (getPaomaCycleInfo(state?.time).phase !== "active") return null;
   const flags = state.flags || [];
   if (flags.includes(MIDNIGHT_FLAG)) return null;
   if (state.questProgress?.paoma_ziye?.status === "completed") return null;

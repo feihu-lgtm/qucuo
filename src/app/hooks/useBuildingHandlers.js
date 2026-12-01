@@ -45,6 +45,7 @@ import {
 } from "../../features/festival/logic.js";
 import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data/festival/festivalData.js";
 import { isContestOpen } from "../../domain/rules/festival/rules.js";
+import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 export function useBuildingHandlers({ activeBuilding, setActiveBuilding, captureUndo, setPendingQuestBranch, setDuelingNpc, maybePrep }) {
@@ -279,6 +280,12 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     const contest = FESTIVAL_CONTESTS.wubi;
     const day = Math.floor((state.time || 0) / 24);
     const flag = contestFlag("wubi", "enter", day);
+    // 月度相位同闸（#752 U6 堵洞）：非正日擂台不开——此前只查时辰，
+    // idle/prep 也能上擂拿奖（Review 实证）。
+    if (getPaomaCycleInfo(state.time).phase !== "active") {
+      applyResult(featureCtx(), { logs: [{ t: "err", text: `  跑马大会还有 ${getPaomaCycleInfo(state.time).daysLeft} 天，擂台还没支起来。` }] });
+      return;
+    }
     if (!isContestOpen(contest, (state.time || 0) % 24)) {
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  比武未开场，傍黑（十七至二十时）再来。" }] });
       return;
@@ -299,6 +306,11 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   // 子夜之变：避让直接结算 yield 分支；出手走战斗分支（旗子先落，输赢都只来一回）。
   const handleFestivalMidnight = useCallback((event, choice) => applyResult(featureCtx(), () => {
     const state = gameStore.getState();
+    // 月度相位同闸（#752 U6 堵洞）：非正日子夜无变故。
+    if (getPaomaCycleInfo(state.time).phase !== "active") {
+      applyResult(featureCtx(), { logs: [{ t: "err", text: "  跑马大会还没开场，夜里平平静静。" }] });
+      return;
+    }
     if ((state.flags || []).includes(MIDNIGHT_FLAG) || state.questProgress?.paoma_ziye?.status === "completed") {
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故已经了过。" }] });
       return;

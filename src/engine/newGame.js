@@ -90,6 +90,11 @@ export function buildInitialGameState(restored, seed) {
     pot: restored?.snap.pot || 0,
     flags: restored?.snap.flags || [],
     questProgress: restored?.snap.questProgress || {},
+    // 跑马大会系统状态（#752 U6）：权威值初始 60；读档走 useAutosave.applySnapshot，
+    // 这里是新档/buildInitial 的初始形状。
+    paomaFestival: restored?.snap.paomaFestival || {
+      authorityScore: 60, lastMonthIndex: null, contests: {}, midnight: {},
+    },
     // 补证戳随档进初始态——漏了它，开局读档后下一次存档把戳洗成 false，
     // 再读档迁移重跑，典当掉的证物凭空回包（典当套现循环复活）。
     questEvidenceBackfilled: restored?.snap.questEvidenceBackfilled || false,
