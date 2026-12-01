@@ -288,6 +288,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
               handleCollectPigeons: pigeonHandlers.handleCollectPigeons,
               buyPigeon: pigeonHandlers.buyPigeon,
               handlePostSend: pigeonHandlers.handlePostSend,
+              handleGoldenEgg: handlers?.screenHandlers?.handleGoldenEgg,
             };
             return (
               <Suspense fallback={<ScreenFallback />}>

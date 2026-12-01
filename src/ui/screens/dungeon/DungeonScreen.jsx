@@ -32,7 +32,7 @@ const DuelScreen = lazy(() => import("../DuelScreen.jsx"));
 
 export default function DungeonScreen({
   building, char, inv, skills, effectiveSpecialNow,
-  onClose, inline, addLog, jotNote, captureUndo, runCommand, act,
+  onClose, inline, addLog, jotNote, captureUndo, runCommand, act, onGoldenEgg,
 }) {
   const [run, setRun] = useState(() => createDungeonRun(building?.dungeonId, { char }));
   const [narration, setNarration] = useState("");
@@ -194,6 +194,22 @@ export default function DungeonScreen({
         getMapRun: () => mapRunRef.current,
         applyMapRun: updateMapRun,
       });
+      return;
+    }
+    // 金蛋领取（详设 3.4）：走 main 现有 handleGoldenEgg 链（共享 eggAlreadyClaimed 每日闸），
+    // 随后按领取结果给集市热闹度 +1——开奖落账全部由既有链路负责，这里只补环境槽。
+    if (res.eggClaim) {
+      if (onGoldenEgg) {
+        onGoldenEgg({ id: res.eggClaim.npcId, name: res.eggClaim.npcName });
+        // 详设 3.4：领取成功后集市热闹度 +1（内联递增与 mapRun 战斗胜利同口径，防循环依赖）
+        const rs = mapRunRef.current || mapRun;
+        const em = rs?.envMeterCfg || null;
+        const cfgTag = rs?.envMeterTag || null;
+        if (rs && rs.map?.gridSize) {
+          const cur = rs.envTags?.buzz?.level || 0;
+          updateMapRun({ ...rs, envTags: { ...(rs.envTags || {}), buzz: { ...(rs.envTags?.buzz || {}), level: Math.min(5, cur + 1) } } });
+        }
+      }
       return;
     }
     if (res.needsAI) { act?.(text); return; }

@@ -381,7 +381,16 @@ function genGridDungeonMap(seed, config) {
     assignQuota(remaining, 2 - trapCount, () => ({ roomKind: "trap_chest" }));
     trapCount = 2;
   }
-  const combatQuota = Math.max(10, Math.floor(remaining.length * 0.56));
+  // marketFair 房型配额（村口大集详设 3.1）：女伴摊 5 / 特产摊 6，safeMode 战斗配一半
+  if (config.kind === "marketFair") {
+    const wifePool = shuffleWith([...(config.wifeEncounters || [])], rng);
+    assignQuota(remaining, Math.min(5, wifePool.length), (_, i) => ({ roomKind: "wife_stall", npcId: wifePool[i].npcId }));
+    const stallPool = shuffleWith([...(config.specialtyStalls || [])], rng);
+    assignQuota(remaining, Math.min(6, stallPool.length), (_, i) => ({ roomKind: "specialty_trade", specialtyRegion: stallPool[i].region }));
+  }
+  const combatQuota = config.safeMode
+    ? Math.floor(remaining.length * 0.5)
+    : Math.max(10, Math.floor(remaining.length * 0.56));
   assignQuota(remaining, combatQuota, () => ({ roomKind: "combat" }));
   assignQuota(remaining, remaining.length, (_, i) => ({
     roomKind: "neutral",

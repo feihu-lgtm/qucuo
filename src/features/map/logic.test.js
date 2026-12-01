@@ -88,14 +88,14 @@ describe("inner movement logic", () => {
 
   it("returns logs only when an explicit inner move is blocked", () => {
     const result = innerMove(makeState({ innerRoomName: "马车行" }), {
-      direction: "s",
+      direction: "e",
       forceLayer: "inner",
-      command: "走 南",
+      command: "走 东",
     });
 
     expect(result).toEqual({
       logs: [
-        { t: "cmd", text: "> 走 南" },
+        { t: "cmd", text: "> 走 东" },
         { t: "sys", text: "  内里这个方向没有去处。" },
       ],
     });
@@ -146,9 +146,9 @@ describe("inner movement logic", () => {
 
   it("leaves non-inner directions to the outer movement path unless forced", () => {
     expect(innerMove(makeState({ innerRoomName: "马车行" }), {
-      direction: "s",
+      direction: "e",
       forceLayer: null,
-      command: "往南走",
+      command: "往东走",
     })).toBeNull();
   });
 

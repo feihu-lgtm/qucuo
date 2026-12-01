@@ -5,6 +5,10 @@
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
 import { genDungeonMap } from "./genMap.js";
 import { ENV_TAG_HANDLERS } from "./envTags.js";
+import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { NPC_POOL } from "../../data/npc/npcPool.js";
+import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
 import { rollDungeonDiveSquad, getAdventurerById } from "./dungeonPool.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { clamp, normalizeHp, mergeLoot, buildCombatNpc } from "./internal.js";
@@ -26,6 +30,7 @@ export const DUNGEON_ID_TO_DISTRICT = Object.freeze({
   jingguan_shuwang_crypt: "蜀王府地宫",
   tangmen_tianji_pavilion: "唐门天机阁",
   tiandu_jialuo_jade_mine: "伽罗香玉矿",
+  yuding_market_fair: "村口大集",
 });
 
 // 存档迁移：名册归一前的旧 district key → 新 key。旧档里 worlds/active 带着
@@ -149,9 +154,10 @@ export function syncDungeonWorld(world, runState, { time = 0 } = {}) {
   if (!world || !runState) return world;
   const day = getGameDayFromTime(time);
   const uniq = (a = [], b = []) => [...new Set([...a, ...b])];
-  const bossDefeated = Boolean(world.bossDefeated || runState.bossDefeated);
+  const isFair = runState.districtKey && (DUNGEON_DISTRICTS_ALL[runState.districtKey]?.kind === "marketFair");
+  const bossDefeated = isFair ? false : Boolean(world.bossDefeated || runState.bossDefeated);
   const bossClearedDay = world.bossClearedDay || (runState.bossDefeated ? day : null);
-  const expiresAtDay = bossDefeated ? (bossClearedDay + 7) : (day + 7);
+  const expiresAtDay = isFair ? (day + 1) : (bossDefeated ? (bossClearedDay + 7) : (day + 7));
   return {
     ...world,
     lastExitDay: day,
@@ -267,6 +273,19 @@ export function rollChestRewards(chestTier, config, {
   return out;
 }
 
+// 按 npcId 反查显示名：residentGroup / npcPool / adventurersIP 三处名册（详设 3.4 helper）。
+export function lookupNpcDisplayName(npcId) {
+  for (const arr of Object.values(RESIDENT_NPCS || {})) {
+    const hit = (Array.isArray(arr) ? arr : []).find((n) => n.id === npcId);
+    if (hit?.name) return hit.name;
+  }
+  const poolHit = (NPC_POOL || []).find?.((n) => n.id === npcId);
+  if (poolHit?.name) return poolHit.name;
+  const advHit = [...(ADVENTURER_POOL || []), ...(ADVENTURER_POOL_IP || [])].find((n) => n.id === npcId);
+  if (advHit?.name) return advHit.name;
+  return null;
+}
+
 /**
  * 13×13 房间交互水合器：按 roomKind 挂载稳定按钮与事件数据。
  */
@@ -280,6 +299,22 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
   const unlocked = (runState.unlockedExits || []).includes(roomName) || room.exitUnlocked;
 
   if (room.roomKind === "boss") {
+    // 村口大集珍珠终章（详设 3.5）：擂台已胜未喂珍珠时，首领房变成喂食闸——
+    // 必须写在 bossDefeated 判空之前，否则胜利后回房看不到喂食选项。
+    if (config.pearlFinale && runState.marketChampion && !runState.pearlFed) {
+      const buzz = runState.envTags?.buzz?.level || 0;
+      const invNames = (runState.playerInv || []).map((x) => (typeof x === "string" ? x : x?.name));
+      const lootNames = (runState.loot?.items || []).map((x) => (typeof x === "string" ? x : x?.name));
+      const food = (config.pearlFoods || []).find((n) => invNames.includes(n) || lootNames.includes(n));
+      return {
+        kind: "boss",
+        desc: `〔擂台已胜〕热闹度 ${buzz}/5｜吃食：${food || "无"}`,
+        resolved: false,
+        options: buzz >= 3 && food
+          ? [{ label: `拿${food}喂珍珠`, beatAction: "pearlFeed", food }]
+          : [{ label: "先去集上转转", leaveBossRoom: true }],
+      };
+    }
     if (runState.bossDefeated) return null;
     const b = config.boss;
     return {
@@ -351,6 +386,40 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
     };
   }
 
+  // 村口大集女伴偶遇（详设 3.4）：只存 npcId，显示名运行期反查；选项走叙事先行 beat。
+  if (room.roomKind === "wife_stall") {
+    if (cleared) return null;
+    const w = (config.wifeEncounters || []).find((x) => x.npcId === room.npcId);
+    const npcName = w ? lookupNpcDisplayName(w.npcId) : null;
+    if (!w || !npcName) return null;
+    return {
+      kind: "wife_stall", npcId: w.npcId, npcName,
+      desc: `〔摊前〕${npcName}`,
+      resolved: false,
+      options: [
+        { label: `请${npcName}吃点心（${w.treatCost}两）`, beatAction: "wifeTreat", npcId: w.npcId, npcName },
+        { label: "上前搭话", beatAction: "wifeChat", npcId: w.npcId, npcName },
+        { label: "点头走开", wifeAction: "leave" },
+      ],
+    };
+  }
+
+  // 村口大集全图特产摊（详设 3.4）：成交走叙事先行 beat，物品入 loot.items。
+  if (room.roomKind === "specialty_trade") {
+    if (cleared) return null;
+    const st = (config.specialtyStalls || []).find((x) => x.region === room.specialtyRegion);
+    if (!st) return null;
+    return {
+      kind: "specialty_trade", specialtyRegion: st.region,
+      desc: `〔${st.region}特产摊〕`,
+      resolved: false,
+      options: st.items.map((it) => ({
+        label: `买「${it.name}」（${it.price}两）`,
+        beatAction: "stallBuy", itemName: it.name, price: it.price, region: st.region,
+      })).concat([{ label: "看看不买", tradeAction: "decline" }]),
+    };
+  }
+
   if (room.roomKind === "merchant") {
     const m = config.merchant;
     if (!m) return null;
@@ -359,6 +428,7 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
       merchantBuy: g.id,
     }));
     opts.push({ label: "典售随身战利品换银两", merchantSell: true });
+    if (m.goldenEgg) opts.push({ label: "找元朵朵讨今天的金蛋", goldenEggClaim: true });
     return {
       kind: "merchant",
       desc: `${m.name}：${m.desc}`,
@@ -463,6 +533,8 @@ const CONSUMED_BY_KIND = {
   combat: (rs, name) => (rs.clearedRooms || []).includes(name),
   trade: (rs, name) => (rs.clearedRooms || []).includes(name),
   neutral: (rs, name) => (rs.clearedRooms || []).includes(name),
+  wife_stall: (rs, name) => (rs.clearedRooms || []).includes(name),
+  specialty_trade: (rs, name) => (rs.clearedRooms || []).includes(name),
 };
 
 export function isGridRoomConsumed(runState, roomName, room) {
@@ -815,6 +887,12 @@ export function applyMapBattleResult(runState, {
       clearedRooms: [...new Set([...(runState.clearedRooms || []), roomName])],
       log: [...runState.log, `击退「${battle.npc?.name || "强敌"}」，拾得战利品。`],
     };
+    // 详设 3.3：战斗胜利热闹度 +1（marketFair 环境槽显式递增，内联防循环依赖）
+    if (config?.envMeter) {
+      const em = config.envMeter;
+      const cur = next.envTags?.[em.tagKey]?.[em.field] || 0;
+      next = { ...next, envTags: { ...(next.envTags || {}), [em.tagKey]: { ...(next.envTags?.[em.tagKey] || {}), [em.field]: Math.max(0, Math.min(em.max ?? 3, cur + 1)) } } };
+    }
 
     const room = next.map.rooms[roomName];
     if (room) {
@@ -864,6 +942,13 @@ export function applyMapBattleResult(runState, {
       if (chest.notes?.length) next.log = [...next.log, ...chest.notes];
       // #667：通关画面要说清「首领已伏诛、地宫已打通、得了什么」，不能只剩件数。
       next.victoryNotes = [`镇宫首领「${battle.npc?.name || config?.boss?.name || "首领"}」伏诛，地宫已打通`, ...(chest.notes || [])];
+      // 村口大集珍珠终章（详设 3.5）：擂台胜后置 marketChampion 不收束——
+      // 回戏台喂过珍珠才 runEnd victory；bossDefeated 留 false 让首领房分支走喂食闸。
+      if (config.pearlFinale) {
+        next.marketChampion = true;
+        next.log = [...next.log, "擂台头彩到手！戏台边草料棚里的小白马珍珠正盯着你看。"];
+        return next;
+      }
       return runEnd(next, "victory").runState;
     }
 
@@ -882,6 +967,23 @@ export function applyMapBattleResult(runState, {
       usedItems: allUsed,
       activeBattle: null,
       log: [...runState.log, `脱出战圈，退回「${backRoom}」。`],
+    };
+  }
+
+  // 村口大集 safeMode（详设 3.6）：战败不出局——与撤退同路的退回分支，
+  // 气血抬到至少一半、战利品不动、状态保持 exploring；大本照旧 runEnd defeated。
+  if (config?.safeMode) {
+    const backRoom = runState.prevRoom && runState.map.rooms[runState.prevRoom]
+      ? runState.prevRoom
+      : runState.map.anchor;
+    return {
+      ...runState,
+      status: "exploring",
+      current: backRoom,
+      hp: [Math.max(syncedHp[0], Math.floor(maxHp * 0.5)), maxHp],
+      usedItems: allUsed,
+      activeBattle: null,
+      log: [...runState.log, `技不如人被扶出演武场——好心人把你搀回「${backRoom}」，塞了碗热茶。`],
     };
   }
 
