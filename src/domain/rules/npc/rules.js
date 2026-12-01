@@ -11,6 +11,7 @@ import { positionsWithFallback } from "./ocWander.js";
 import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { festivalGuestRoom, PAOMA_FESTIVAL_GUEST_NAMES } from "../festival/paomaSchedule.js";
 import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
@@ -126,6 +127,9 @@ export const residentNpcRule = {
         .filter(([roomName]) => roomName !== room.name)
         .flatMap(([roomName, cached]) => (cached?.npcs || [])
           .filter((npc) => RELOCATED_RESIDENTS[npc.name] !== roomName)
+          // #764 Review R1 实证：节期已过的会场副本是陈旧缓存——不挡老家重建，
+          // 否则玩家离开会场后陈七们永远回不了天都行脚楼。
+          .filter((npc) => !(roomName === "后山平台" && PAOMA_FESTIVAL_GUEST_NAMES.has(npc.name) && !festivalGuestRoom(npc.name, time)))
           .map((npc) => npc.name)),
     );
     // 常驻写了 goneFlags（被处决、囚禁等），任一 flag 已立就不再出现，旧缓存里的也清掉
@@ -150,12 +154,37 @@ export const residentNpcRule = {
       .map((r) => r.npcName));
     const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).filter((npc) => !rdvAwayNames.has(npc.name)).map(toRoomNpcWithCombat);
     const residentNpcs = getResidentNpcs(room.name)
+      // #752 U8 节期驻场：phase 命中时此人在会场，原驻地隐去（与约会 rdvAway 同一路数，
+      // 信号直读 paomaSchedule 同源判定，不造平行机制）。
+      .filter((npc) => !festivalGuestRoom(npc.name, time))
       .filter(notRecruited)
       .filter((npc) => !isResidentJoinedCompanion(npc, companionState))
       .filter((npc) => !isGoneResident(npc))
       .filter((npc) => !rdvAwayNames.has(npc.name))
       .filter((npc) => currentNpcNames.has(npc.name) || !cachedNpcNames.has(npc.name))
       .map(toRoomNpcWithCombat);
+    // #752 U8 节期驻场注入：后山平台各房按 PAOMA_FESTIVAL_GUESTS 会场房间请人。
+    // 数据源是原驻地 resident 档案（人名逐字对齐），innerRoom 覆写为会场房间——
+    // 在场判定 isNpcVisibleInInnerRoom 认 npc.innerRoom，天然同源。
+    const festivalGuests = room.name === "后山平台"
+      ? Object.values(RESIDENT_NPCS).flat()
+          .filter((npc) => festivalGuestRoom(npc?.name, time))
+          .filter(notRecruited)
+          .filter((npc) => !rdvAwayNames.has(npc.name))
+          // #764 Review R2 实证：在家被偷过/收过礼的人赴会不能满血出厂——
+          // 全 roomMap 找同名缓存副本当 existingNpc，差异（carriedItems 等）随行。
+          .map((poolNpc) => {
+            const cachedCopy = Object.values(roomMap || {})
+              .flatMap((cached) => cached?.npcs || [])
+              .find((npc) => npc.name === poolNpc.name);
+            return buildRoomNpcWithCombat(poolNpc, {
+              existingNpc: existingByName.get(poolNpc.name) || cachedCopy,
+              luck,
+              trade: npcTradeOf(state.npcState, poolNpc),
+            });
+          })
+          .map((npc) => ({ ...npc, innerRoom: festivalGuestRoom(npc.name, time) }))
+      : [];
     const activeEscortTargets = ESCORT_QUESTS
       .filter((quest) => (
         questProgress[quest.id]?.active
@@ -330,7 +359,7 @@ export const residentNpcRule = {
     if (livingStaleIds.size > 0) {
       for (const name of livingStaleIds) staleNames.add(name);
     }
-    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
+    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
       .filter((npc) => !livingStaleIds.has(npc.name));
     // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
     // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时
@@ -388,6 +417,12 @@ export const residentNpcRule = {
     // Review 三轮修：游走池按时辰抽样——已不在当前时辰样本里的池客（非时段表
     // 走班的）同样算离场，不然名单只进不出、越聊越膨胀；锁未过期者同例保留。
     const keepsCopy = (npc) => {
+      // #764 Review 四轮实证：节期已过的驻场副本就算带行窃/礼物痕迹也不赖在会场——
+      // 人回原处是设计本意；痕迹随副本寄存在会场缓存无碍（真身不再上场），
+      // 行窃防二刷由 R2 的跨房缓存继承兜底。
+      // 例外：被约信钉在会场的人（rendezvous arrived/met）不逐——约会未见面，
+      // 人得等玩家，与 rdvAway 同源同一信号（Review 五轮实证）。
+      if (room.name === "后山平台" && PAOMA_FESTIVAL_GUEST_NAMES.has(npc.name) && !festivalGuestRoom(npc.name, time) && !rdvAwayNames.has(npc.name)) return false;
       if (!(npc.imported || !staleNames.has(npc.name))) return false;
       const injectedNames = injectNameSet;
       // Review 四轮修：随身物带 sold/stolen/dropped 痕迹的池客不按样本轮替清——
