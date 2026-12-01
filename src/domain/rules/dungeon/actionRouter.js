@@ -233,16 +233,20 @@ export const BEAT_ACTIONS = {
     gate(runState, option) {
       const room = option.puzzleRoom || runState.current;
       if ((runState.solvedPuzzles || []).includes(room)) return { refuse: "  这道机关已经解开了。" };
+      if (runState.map?.rooms?.[room]?.roomEvent?.resolved) return { refuse: "  这道机关已经解开了。" };
       return { cost: null, prompt: option.prompt || "玩家解开了地宫机关谜题，机括轰然运转，奖赏就在眼前。" };
     },
     settle(runState, option, { config, narratedText } = {}) {
       const room = option.puzzleRoom || runState.current;
-      if ((runState.solvedPuzzles || []).includes(room)) return runState; // 重裁：同题不重复发奖
+      // 重裁：同题不重复发奖——solvedPuzzles 与 roomEvent.resolved 任一已记即原样退回
+      if ((runState.solvedPuzzles || []).includes(room)) return runState;
+      if (runState.map?.rooms?.[room]?.roomEvent?.resolved) return runState;
       let next = { ...runState };
       delete next.activePuzzle;
       next = markEvent(next, { resolved: true, options: undefined });
+      // 不分 grid 一律记账：防重只看这本账
+      next.solvedPuzzles = [...new Set([...(next.solvedPuzzles || []), room])];
       if (next.map?.gridSize) {
-        next.solvedPuzzles = [...new Set([...(next.solvedPuzzles || []), room])];
         next.loot = mergeLoot(next.loot, { money: 20, exp: 5, pot: 8 });
       }
       next = adjustEnvMeter(next, config, +1);
@@ -844,8 +848,8 @@ export function routeRoomText(runState, text, { attrs = {} } = {}) {
   const r = ap.instance.applyAction(input, ap.state, attrs);
   const next = { ...runState, log: [...runState.log, r.log] };
   if (r.done) {
-    // 解开瞬间不落账——出 beat 走 narrateBeat 先 AI 后落账（失败/空正文/换房/切档零落账）。
-    delete next.activePuzzle;
+    // 解开瞬间不落账也不摘谜题——只出 beat；AI 失败/空正文/丢弃时谜题原样保留可重交，
+    // 只有 settle 成功才摘除 activePuzzle（失败零副作用）。
     const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
     const gate = BEAT_ACTIONS.puzzleSolve.gate(next, { puzzleRoom: runState.current });
     if (gate.refuse) {
@@ -853,6 +857,7 @@ export function routeRoomText(runState, text, { attrs = {} } = {}) {
       return { runState: refuseNext, log: gate.refuse, done: true, fail: false };
     }
     const prompt = `玩家在地宫「${runState.displayName || runState.districtKey}」里解开了机关谜题（${ap.instance.prompt || "谜题"}）。写谜题解开瞬间机括运转的场景与玩家的收获感。`;
+    next.activePuzzle = { ...ap, state: r.state };
     return {
       runState: next,
       log: r.log,

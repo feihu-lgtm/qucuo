@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DIRS } from "../../utils/mudHelpers.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import { Button } from "../primitives/index.js";
@@ -116,6 +116,8 @@ function FogGrid({ runState, theme }) {
 
 export default function DungeonMapPanel({ room, runState, onMove, onAction, onText }) {
   const seqBufRef = useRef([]);
+  const puzzleKey = `${runState?.current}|${runState?.activePuzzle?.instance?.type || ""}`;
+  useEffect(() => { seqBufRef.current = []; }, [puzzleKey]);
   const theme = THEME_VARS;
   const [text, setText] = useState("");
   const exits = room?.exits || {};
@@ -225,11 +227,14 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
         <div data-part="puzzle-panel" className="dungeon-map-actions">
           <div className="dungeon-map-label">机关谜题</div>
           <div className="dungeon-map-flexrow">
-            {(runState.activePuzzle.instance.actions?.(runState.activePuzzle.state) || []).map((label, i) => (
-              <Button variant="chrome" font="native" key={i} type="button" onClick={() => onText?.(label)}>
-                {label}
-              </Button>
-            ))}
+            {(runState.activePuzzle.instance.actions?.(runState.activePuzzle.state) || [])
+              // sequenceReset 的「提交顺序」必须带顺序文本——裸按钮会落空进 AI，只留线索钮，顺序靠下方拼接钮
+              .filter((label) => !(runState.activePuzzle.instance.type === "sequenceReset" && label === "提交顺序"))
+              .map((label, i) => (
+                <Button variant="chrome" font="native" key={i} type="button" onClick={() => onText?.(label)}>
+                  {label}
+                </Button>
+              ))}
           </div>
           {runState.activePuzzle.instance.type === "sequenceReset" && (
             <div className="dungeon-map-flexrow">

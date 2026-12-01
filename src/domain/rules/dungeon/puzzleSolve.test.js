@@ -25,7 +25,7 @@ describe("副本谜题交互单元", () => {
     // 未落账：solvedPuzzles 不写、loot 不动
     expect(res.runState.solvedPuzzles || []).not.toContain(rs.current);
     expect(res.runState.loot.money).toBe(rs.loot.money);
-    expect(res.runState.activePuzzle).toBeUndefined();
+    expect(res.runState.activePuzzle).toBeTruthy(); // 谜题保留到 settle 才摘除（AI 失败可重交）
   });
 
   it("settle 落账：solvedPuzzles 记一次、loot 发放、大集热闹度+1、AI 正文进 log", async () => {
@@ -73,13 +73,63 @@ describe("副本谜题交互单元", () => {
     expect(res.runState.loot.money).toBe(rs.loot.money);
   });
 
-  it("自由文本与按钮同口径——parseIntent 吃同样的文本产出同样的 input", async () => {
+  it("按钮 actions 标签逐个 parseIntent 非空（sequenceReset 裸提交除外，由拼接钮负责）", async () => {
     const { makePuzzle } = await import("./puzzles.js");
-    const cfg = MARKET_FAIR_CONFIG.puzzles[1]; // timedAgility 套圈
+    for (const pz of MARKET_FAIR_CONFIG.puzzles) {
+      const inst = makePuzzle(pz.type, pz.config);
+      for (const label of inst.actions(inst.state)) {
+        if (pz.type === "sequenceReset" && label === "提交顺序") continue; // 面板不渲染裸提交钮
+        expect(inst.parseIntent(label), `${pz.type}:${label}`).not.toBeNull();
+      }
+    }
+  });
+
+  it("sequenceReset 点击拼接串与手打同串——routeRoomText 结果一致", async () => {
+    const { rs, cfg } = await mkPuzzleRun();
+    const typed = cfg.config.items.join("、");
+    // 面板拼接逻辑：点满 correct.length 个即 join("、") 提交——与手打同串
+    const clicked = [...cfg.config.items].join("、");
+    expect(clicked).toBe(typed);
+    const a = routeRoomText(rs, typed, { attrs: { 悟性: 9 } });
+    const b = routeRoomText(rs, clicked, { attrs: { 悟性: 9 } });
+    expect(a.done).toBe(b.done);
+    expect(a.beat?.kind).toBe(b.beat?.kind);
+  });
+
+  it("AI 失败后谜题原样保留——同房重交可再出 beat 并成功落账", async () => {
+    const { rs, cfg } = await mkPuzzleRun();
+    const res = routeRoomText(rs, cfg.config.items.join("、"), { attrs: { 悟性: 9 } });
+    // AI 失败：settleBeatAction 空正文不落账、不摘谜题
+    const dropped = settleBeatAction(res.runState, res.beat, { narratedText: "" });
+    expect(dropped.applied).toBe(false);
+    expect(dropped.runState.activePuzzle).toBeTruthy();
+    expect(dropped.runState.solvedPuzzles || []).not.toContain(rs.current);
+    // 重交同一答案：再出 beat
+    const retry = routeRoomText(dropped.runState, cfg.config.items.join("、"), { attrs: { 悟性: 9 } });
+    expect(retry.done).toBe(true);
+    expect(retry.beat?.kind).toBe("puzzleSolve");
+    const settled = settleBeatAction(retry.runState, retry.beat, { narratedText: "机关解开了。" });
+    expect(settled.applied).toBe(true);
+    expect(settled.runState.activePuzzle).toBeUndefined();
+    expect(settled.runState.solvedPuzzles).toContain(rs.current);
+  });
+
+  it("非 grid 副本 settle 也记账——二次 settle 原样返回、热闹度不重复", async () => {
+    const { makePuzzle } = await import("./puzzles.js");
+    const cfg = MARKET_FAIR_CONFIG.puzzles[0];
     const inst = makePuzzle(cfg.type, cfg.config);
-    // 按钮标签与手打同文本
-    expect(inst.parseIntent("等待时机")).toEqual(inst.parseIntent("等待时机"));
-    expect(inst.parseIntent("冲过去")?.kind).toBe("go");
-    expect(inst.parseIntent("等待时机")?.kind).toBe("wait");
+    // 非 grid runState（无 map.gridSize）
+    const rs = {
+      seed: 1, runId: "r1", current: "老殿", step: 0, status: "exploring",
+      log: [], loot: { money: 0, exp: 0, pot: 0, items: [] },
+      activePuzzle: { instance: inst, state: inst.state, room: "老殿" },
+      envTags: {}, map: { rooms: { 老殿: { roomEvent: { resolved: false } } }, gridSize: 0 },
+    };
+    const res = routeRoomText(rs, cfg.config.items.join("、"), { attrs: { 悟性: 9 } });
+    expect(res.beat?.kind).toBe("puzzleSolve");
+    const first = settleBeatAction(res.runState, res.beat, { narratedText: "开了。" });
+    expect(first.runState.solvedPuzzles).toContain("老殿");
+    const second = settleBeatAction(first.runState, res.beat, { narratedText: "又开。" });
+    expect(second.runState).toBe(first.runState);
   });
 });

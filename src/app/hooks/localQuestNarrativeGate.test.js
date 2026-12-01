@@ -117,3 +117,50 @@ describe("本地任务推进：叙事先行、正文不预制", () => {
     expect(flags()).not.toContain("lq_narr_f1");
   });
 });
+
+// F3 撤销点改造：narrateLocalStage 调用方行为——成功撤销点后无叙事、失败不留撤销点。
+describe("F3 撤销点：本地任务调用方行为", () => {
+  const mkUndoRef = () => {
+    const ref = { current: null };
+    const captureUndo = () => {
+      const prev = ref.current;
+      const snapshot = JSON.parse(JSON.stringify({ flags: gameStore.getState().flags || [] }));
+      ref.current = snapshot;
+      return {
+        snapshot,
+        discard: () => { if (ref.current === snapshot) ref.current = prev ?? null; },
+      };
+    };
+    return { ref, captureUndo };
+  };
+
+  it("成功推进：撤销点保留且捕在行动前（快照无本步旗）", async () => {
+    const { ctx } = deps(() => ({ ok: true, narrated: true }));
+    const { ref, captureUndo } = mkUndoRef();
+    ctx.captureUndo = captureUndo;
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(flags()).toContain("lq_narr_f1");
+    expect(ref.current).not.toBeNull();
+    expect(ref.current.flags).not.toContain("lq_narr_f1");
+  });
+
+  it("AI 失败：discard 丢弃本点，上一格回滚点原样保留", async () => {
+    const { ctx } = deps(() => ({ ok: false }));
+    const { ref, captureUndo } = mkUndoRef();
+    const prevPoint = { flags: ["older"] };
+    ref.current = prevPoint;
+    ctx.captureUndo = captureUndo;
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(ref.current).toBe(prevPoint);
+  });
+
+  it("空叙事 narrated:false：同样 discard 不留点", async () => {
+    const { ctx } = deps(() => ({ ok: true, narrated: false }));
+    const { ref, captureUndo } = mkUndoRef();
+    const prevPoint = { flags: [] };
+    ref.current = prevPoint;
+    ctx.captureUndo = captureUndo;
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(ref.current).toBe(prevPoint);
+  });
+});

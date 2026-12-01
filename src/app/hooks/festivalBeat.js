@@ -101,10 +101,9 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
   const log = addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
   return narrateBeat({
     addLog: log,
-    // undo 快照不下传给通道（通道会在叙事前捕捉）——失败的叙事零落账，
-    // 提前捕捉会白吃掉上一格回滚点（Review 实证）。改在 apply 落账前一刻捕捉，
-    // 与重裁同一拍、依然是写前快照，语义等价。
-    captureUndo: undefined,
+    // F3：captureUndo 下传通道——AI 前捕点，失败/drop 由通道 discard，
+    // 撤销后叙事与状态同回行动前（快照在叙事发表之前，不含正文）。
+    captureUndo,
     adjudicate: () => {
       const state = gameStore.getState();
       const p = probe(state, payload);
@@ -143,7 +142,6 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       // 落账只在此一处：最新状态重验闸（settle 内 probe 重跑），成绩复用预裁不重摇。
       const out = settle(gameStore.getState(), kind === "contest" ? { ...payload, judged: preJudged } : payload);
       if (Object.keys(out.changes || {}).length) {
-        captureUndo?.();
         applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
         if (out.duel) payload.onDuel?.(out.duel);
       }

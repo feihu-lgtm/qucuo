@@ -277,6 +277,112 @@ describe("子夜之变叙事先行（U11）", () => {
   });
 });
 
+// F3 撤销点改造行为测试：AI 前捕点（快照不含叙事）/失败不留点/drop 丢弃。
+// 模拟 createUndoController 的引用语义：captureUndo 返回 discard 句柄，按身份判等还原。
+function mkUndoRef() {
+  const ref = { current: null };
+  const captureUndo = () => {
+    const prev = ref.current;
+    const st = gameStore.getState();
+    const snapshot = JSON.parse(JSON.stringify({ log: st.log || [], flags: st.flags || [] }));
+    ref.current = snapshot;
+    return {
+      snapshot,
+      discard: () => { if (ref.current === snapshot) ref.current = prev ?? null; },
+    };
+  };
+  // 贴 useUndo 控制器形态：deferred 内容前捕、install 才进槽
+  captureUndo.deferred = () => {
+    const st = gameStore.getState();
+    const snapshot = JSON.parse(JSON.stringify({ log: st.log || [], flags: st.flags || [] }));
+    let installed = false;
+    return {
+      snapshot,
+      install: () => { if (!installed) { installed = true; ref.current = snapshot; } },
+      discard: () => {},
+    };
+  };
+  return { ref, captureUndo };
+}
+
+describe("F3 撤销点：festivalBeat 调用方行为", () => {
+  it("成功 beat：撤销点捕在叙事前——快照里无正文，撤销后叙事与状态同回行动前", async () => {
+    prep({ log: [] });
+    const { ref, captureUndo } = mkUndoRef();
+    await narrateFestivalBeat({
+      kind: "contest", payload: { contestId: "saima" },
+      narrateOverride: okNarrate, roomName: "后山平台", captureUndo,
+    });
+    expect(ref.current).not.toBeNull();
+    // 快照不含叙事正文——撤销回此点，叙事随状态一起消失
+    expect((ref.current.log || []).map((l) => l.text || "").join("")).not.toContain("蹄声如雷");
+    // 而公屏上正文确实发表过（narrator 行不写 gameStore.log 经 applyResult？——经 addLog 缺省落 store）
+    const published = (gameStore.getState().log || []).map((l) => l.text || "").join("");
+    expect(published).toContain("蹄声如雷");
+  });
+
+  it("AI 失败：discard 丢弃本点，上一格回滚点原样保留（失败不留撤销点）", async () => {
+    prep({ log: [] });
+    const { ref, captureUndo } = mkUndoRef();
+    const prevPoint = { log: [{ text: "上一格" }], flags: [] };
+    ref.current = prevPoint;
+    await narrateFestivalBeat({
+      kind: "contest", payload: { contestId: "saima" },
+      narrateOverride: failNarrate, roomName: "后山平台", captureUndo,
+    });
+    expect(ref.current).toBe(prevPoint);
+  });
+
+  it("空正文：同样 discard 不留点", async () => {
+    prep({ log: [] });
+    const { ref, captureUndo } = mkUndoRef();
+    const prevPoint = { log: [], flags: [] };
+    ref.current = prevPoint;
+    await narrateFestivalBeat({
+      kind: "contest", payload: { contestId: "saima" },
+      narrateOverride: emptyNarrate, roomName: "后山平台", captureUndo,
+    });
+    expect(ref.current).toBe(prevPoint);
+  });
+
+  it("Review F2：叙事飞行期间槽里仍是上一格回滚点，落账成功一刻才进槽", async () => {
+    prep({ log: [] });
+    const { ref, captureUndo } = mkUndoRef();
+    const prevPoint = { log: [{ text: "上一动作" }], flags: [] };
+    ref.current = prevPoint;
+    let release;
+    const hanging = new Promise((res) => { release = res; });
+    const beatPromise = narrateFestivalBeat({
+      kind: "contest", payload: { contestId: "saima" },
+      narrateOverride: () => hanging, roomName: "后山平台", captureUndo,
+    });
+    await new Promise((res) => setTimeout(res, 20));
+    // 飞行中：槽里还是上一格——此时回滚撤销的是上一动作，不空转
+    expect(ref.current).toBe(prevPoint);
+    release({ ok: true, text: "蹄声如雷，你当先冲过彩旗。" });
+    await beatPromise;
+    // 落账成功：新点进槽，快照无正文
+    expect(ref.current).not.toBe(prevPoint);
+    expect(ref.current).not.toBeNull();
+    expect((ref.current.log || []).map((l) => l.text || "").join("")).not.toContain("蹄声如雷");
+  });
+
+  it("换房 drop：discard 丢弃，静默无落账无留点", async () => {
+    prep({ log: [] });
+    const { ref, captureUndo } = mkUndoRef();
+    const swapRoom = async () => {
+      gameStore.setState({ room: { name: "别处", npcs: [] } });
+      return { ok: true, text: "写出来了" };
+    };
+    await narrateFestivalBeat({
+      kind: "contest", payload: { contestId: "saima" },
+      narrateOverride: swapRoom, roomName: "后山平台", captureUndo,
+    });
+    expect(ref.current).toBeNull();
+    expect(gameStore.getState().flags || []).toEqual([]);
+  });
+});
+
 describe("收件人节期挪位仍可交付（U7/U8 咬合）", () => {
   it("洛桑在达摩义诊棚时 deliver 收件人在场判定成立", async () => {
     const { questAdvanceBlocker } = await import("../../domain/rules/quests/legworkGate.js");
