@@ -20,6 +20,7 @@ import {
   selectDungeonNode,
   startMapRun,
 } from "../../../domain/rules/dungeon/engine.js";
+import { buzzBumpIfSameRun } from "../../../domain/rules/dungeon/mapRun.js";
 import { settleDungeonRun, settleMapRun } from "../../../features/dungeon/logic.js";
 import { applyResult } from "../../../features/run.js";
 import DungeonMapPanel from "../../components/DungeonMapPanel.jsx";
@@ -202,15 +203,16 @@ export default function DungeonScreen({
     // 随后按领取结果给集市热闹度 +1——开奖落账全部由既有链路负责，这里只补环境槽。
     if (res.eggClaim) {
       if (onGoldenEgg) {
-        onGoldenEgg({ id: res.eggClaim.npcId, name: res.eggClaim.npcName });
-        // 详设 3.4：领取成功后集市热闹度 +1（内联递增与 mapRun 战斗胜利同口径，防循环依赖）
-        const rs = mapRunRef.current || mapRun;
-        const em = rs?.envMeterCfg || null;
-        const cfgTag = rs?.envMeterTag || null;
-        if (rs && rs.map?.gridSize) {
-          const cur = rs.envTags?.buzz?.level || 0;
-          updateMapRun({ ...rs, envTags: { ...(rs.envTags || {}), buzz: { ...(rs.envTags?.buzz || {}), level: Math.min(5, cur + 1) } } });
-        }
+        // 详设 3.4：领取「成功」才给集市热闹度 +1——U12 后开奖先 AI 后落账，
+        // 失败/空正文零落账不开奖，热闹度必须等落账回调（Review 修：失败不涨）。
+        const claimRun = mapRunRef.current || mapRun;
+        onGoldenEgg({ id: res.eggClaim.npcId, name: res.eggClaim.npcName }, {
+          onEggSettled: () => {
+            // 迟到回包只砸原 run——退集/换宫/重进后 +1 作废（Review 修）
+            const bumped = buzzBumpIfSameRun(claimRun, mapRunRef.current || mapRun);
+            if (bumped) updateMapRun(bumped);
+          },
+        });
       }
       return;
     }

@@ -32,28 +32,9 @@ export const GOLDEN_EGG_POOL = [
 // 「女眷一次卡·不可拒绝」的行囊识别名——resolveIntent 亲密判门按名认卡。
 export const INTIMATE_TICKET_NAME = "女眷一次卡·不可拒绝";
 
-// 朵朵的反应分档：大奖肉疼 / 空蛋嘲笑 / 小奖得意。kind→反应档。
-export function eggTier(entry) {
-  if (!entry || entry.kind === "empty") return "empty";
-  if (entry.blush) return "blush"; // 情趣物：朵朵羞到跳脚
-  if (entry.kind === "money") return entry.amount >= 40 ? "jackpot" : "small";
-  return entry.weight <= 4 ? "jackpot" : "small";
-}
-
 // 游戏日序号：time 以小时计，24 小时一天。time 缺失按第 0 天，不让存档异常卡死签到。
 export function eggGameDay(time) {
   return Math.floor((Number.isFinite(time) ? time : 0) / 24);
-}
-
-// 加权抽一条奖池项。
-export function rollGoldenEgg(rng = Math.random) {
-  const total = GOLDEN_EGG_POOL.reduce((s, e) => s + e.weight, 0);
-  let roll = rng() * total;
-  for (const entry of GOLDEN_EGG_POOL) {
-    roll -= entry.weight;
-    if (roll < 0) return entry;
-  }
-  return GOLDEN_EGG_POOL[0];
 }
 
 // npcState 里存签到日的固定键——按玩家不按 NPC 实例，朵朵换房间也不重计。
@@ -65,10 +46,7 @@ export function eggAlreadyClaimed(npcState, time) {
   return Number.isFinite(lastDay) && lastDay === eggGameDay(time);
 }
 
-// ── 朵朵临场反应兜底 ─────────────────────────────────────────────────────
-// 有 API 时她的反应随 goldenEgg.prize 一并由 AI 写出；这里只留无 API / AI 失败时的手写句。
-
-// 无 API 兜底：按反应档各备几条手写句，随机挑。
+// ── 朵朵临场反应语气素材（只作提示词 facts，U12 律：预制句一律不直出正文）──────────
 const FALLBACK = {
   jackpot: [
     "朵朵眼睁睁看着金锭落进你掌心，小脸一垮，捂着自己的荷包直跺脚——那是她的鸟！她的金蛋！",
@@ -89,9 +67,9 @@ const FALLBACK = {
   ],
 };
 
-export function eggFallbackLine(tier, rng = Math.random) {
-  const lines = FALLBACK[tier] || FALLBACK.small;
-  return lines[Math.floor(rng() * lines.length) % lines.length];
+// 语气素材按档拼进提示词，供 AI 揣摩朵朵的神态口吻——返回值只进 prompt，不进玩家正文。
+export function eggToneFacts(tier) {
+  return (FALLBACK[tier] || FALLBACK.small).join("\n");
 }
 
 // ── AI 自由开奖（goldenEgg.prize）─────────────────────────────────────────
@@ -125,8 +103,13 @@ export function eggPrizePrompt({ quality, picks = EGG_CATALOG_PICKS, forced = nu
 系统掷定的品阶：${quality}（白、绿、蓝、紫、橙、红，由低到高）。
 ${forcedBlock}现成物件（可挑可不挑）：${picks.join("、") || "无"}
 
+场景素材（仅供参照口吻，不得照抄）：金鸟扑棱棱落在元朵朵肩头，尾羽一抖落下一颗金蛋；她先把蛋捂在怀里掂了掂，才不情不愿递过来。
+朵朵口吻素材（仅供揣摩，不得照抄）：
+${eggToneFacts("jackpot")}
+${eggToneFacts("small")}
+
 只输出 JSON：
-{"name":"物件名，不超过八个字","category":"weapon|armor|accessory|misc 四选一（兵器/护身之物/随身饰物/其余杂物）","desc":"一两句说书人描述，讲它的模样或来历","mood":"jackpot|small","reaction":"朵朵当场的反应，不超过六十字"}`;
+{"name":"物件名，不超过八个字","category":"weapon|armor|accessory|misc 四选一（兵器/护身之物/随身饰物/其余杂物）","desc":"一两句说书人描述，讲它的模样或来历","mood":"jackpot|small","reaction":"朵朵当场的反应，不超过六十字","narrative":"完整场景正文——金鸟落蛋、玩家开蛋、揭示此物、朵朵反应，三四句连贯说书人正文，这就是玩家看到的全部文字，不得出现 JSON 键名与品阶字样"}`;
   return { sys: EGG_PRIZE_SYS, user };
 }
 
@@ -136,13 +119,14 @@ export const EGG_PRIZE_SCHEMA = {
   schema: {
     type: "object",
     additionalProperties: false,
-    required: ["name", "category", "desc", "mood", "reaction"],
+    required: ["name", "category", "desc", "mood", "reaction", "narrative"],
     properties: {
       name: { type: "string" },
       category: { type: "string", enum: EGG_PRIZE_CATEGORIES },
       desc: { type: "string" },
       mood: { type: "string", enum: EGG_PRIZE_MOODS },
       reaction: { type: "string" },
+      narrative: { type: "string" },
     },
   },
 };
@@ -154,11 +138,13 @@ export function parseEggPrize(data) {
   if (!data || typeof data !== "object") return null;
   const name = stripText(data.name, 12).replace(/[「」『』"“”]/g, "");
   if (!name) return null;
+  const narrative = String(data.narrative ?? "").replace(/\r/g, "").trim().slice(0, 400);
   return {
     name,
     category: EGG_PRIZE_CATEGORIES.includes(data.category) ? data.category : "misc",
     desc: stripText(data.desc, 120),
     mood: EGG_PRIZE_MOODS.includes(data.mood) ? data.mood : "small",
     reaction: stripText(data.reaction, 120),
+    narrative,
   };
 }
