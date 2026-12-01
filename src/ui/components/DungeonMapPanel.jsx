@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DIRS } from "../../utils/mudHelpers.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import { Button } from "../primitives/index.js";
@@ -115,6 +115,7 @@ function FogGrid({ runState, theme }) {
 }
 
 export default function DungeonMapPanel({ room, runState, onMove, onAction, onText }) {
+  const seqBufRef = useRef([]);
   const theme = THEME_VARS;
   const [text, setText] = useState("");
   const exits = room?.exits || {};
@@ -216,6 +217,40 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
               </Button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* 5b. 谜题交互面板：按钮与打字同口径——点击即把同样文本喂给 onText → parseIntent */}
+      {runState?.activePuzzle?.instance && (
+        <div data-part="puzzle-panel" className="dungeon-map-actions">
+          <div className="dungeon-map-label">机关谜题</div>
+          <div className="dungeon-map-flexrow">
+            {(runState.activePuzzle.instance.actions?.(runState.activePuzzle.state) || []).map((label, i) => (
+              <Button variant="chrome" font="native" key={i} type="button" onClick={() => onText?.(label)}>
+                {label}
+              </Button>
+            ))}
+          </div>
+          {runState.activePuzzle.instance.type === "sequenceReset" && (
+            <div className="dungeon-map-flexrow">
+              {(runState.activePuzzle.state?.current || []).map((item, i) => (
+                <Button
+                  variant="chrome" font="native" key={i} type="button"
+                  onClick={() => {
+                    const buf = [...(seqBufRef.current || []), item];
+                    if (buf.length >= (runState.activePuzzle.state?.correct || []).length) {
+                      seqBufRef.current = [];
+                      onText?.(buf.join("、"));
+                    } else {
+                      seqBufRef.current = buf;
+                    }
+                  }}
+                >
+                  {item}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
