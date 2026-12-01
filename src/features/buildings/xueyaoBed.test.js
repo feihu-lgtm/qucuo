@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { soloMeditateOnXueyao, dualCultivateOnXueyao, refineMedicineOnXueyao } from "../../domain/rules/judge/rules/xueyaoBedRules.js";
 import { buildXueyaoView } from "./xueyaoBed.js";
 import { canInviteToDual } from "../../domain/rules/prompt/companionDualPrompt.js";
+import { handleVenueServiceTyping } from "../../domain/rules/judge/rules/venueService.js";
 
 const baseChar = {
   money: 100, hp: [60, 100], neigong: 5,
@@ -128,5 +129,52 @@ describe("⑤ 温髓炼药终生限次", () => {
     expect(refineMedicineOnXueyao(stateIn(), "千年冰魄莲").reason).toBe("item_missing");
     expect(refineMedicineOnXueyao(stateIn({ buildingId: "inn_xueshan", inv: [{ name: "千年冰魄莲" }] }), "千年冰魄莲").reason).toBe("wrong_building");
     expect(refineMedicineOnXueyao(stateIn({ inv: [{ name: "松子糖" }] }), "松子糖").reason).toBe("unknown_item");
+  });
+});
+describe("④b 打字通道：xueyao_solo 签发与 xueyao_dual 拒决", () => {
+  const mkJ = (over = {}) => {
+    const facts = [];
+    const notes = [];
+    let fid = 0;
+    return {
+      J: {
+        envelope: {
+          char: { ...baseChar, ...(over.char || {}) }, inv: over.inv || [], flags: over.flags || [],
+          time: 500, pot: 0, varTree: {}, npcs: [],
+          roomName: "雪山派", innerRoomName: null, buildingId: "xueyao_bed_xueshan",
+        },
+        facts, notes, nextFactId: () => `f${++fid}`,
+        money: { run: 100 },
+      },
+      facts, notes,
+    };
+  };
+  it("打字 xueyao_solo 达标签发 pot+双 buff+日戳旗，与面板同账", () => {
+    const { J, facts } = mkJ();
+    handleVenueServiceTyping(J, { venueServiceKey: "xueyao_solo", kind: "free_act" });
+    expect(facts.find((f) => f.op === "PROGRESS_CULTIVATION")?.potDelta).toBe(25);
+    expect(facts.filter((f) => f.op === "APPLY_CONDITION" && f.attr).length).toBe(2);
+    expect(facts.find((f) => f.op === "ADVANCE_QUEST")?.flag).toContain("xueyao_solo_day");
+    expect(J.envelope.venueServiceSettle?.key).toBe("xueyao_solo");
+  });
+  it("打字 xueyao_solo 弱者签反噬（hpDelta+寒噤具名状态），不签日戳", () => {
+    const { J, facts } = mkJ({ char: { neigong: 2, special: { ...baseChar.special, 体魄: 2 } } });
+    handleVenueServiceTyping(J, { venueServiceKey: "xueyao_solo", kind: "free_act" });
+    expect(facts.find((f) => f.hpDelta)?.hpDelta).toBe(-15);
+    expect(facts.find((f) => f.flag === "寒噤")?.negative).toBe(true);
+    expect(facts.some((f) => f.op === "ADVANCE_QUEST")).toBe(false);
+  });
+  it("打字 xueyao_dual 一律拒决零签发（石墩儿同此拦截）", () => {
+    const { J, facts, notes } = mkJ();
+    handleVenueServiceTyping(J, { venueServiceKey: "xueyao_dual", kind: "free_act" });
+    expect(facts).toHaveLength(0);
+    expect(notes.join("")).toContain("拒决");
+  });
+  it("日冷却当日打字拒决零签发", () => {
+    const day = Math.floor(500 / 24);
+    const { J, facts, notes } = mkJ({ flags: [`xueyao_solo_day${day}`] });
+    handleVenueServiceTyping(J, { venueServiceKey: "xueyao_solo", kind: "free_act" });
+    expect(facts).toHaveLength(0);
+    expect(notes.join("")).toContain("今日");
   });
 });

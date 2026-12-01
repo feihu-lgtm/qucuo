@@ -128,3 +128,50 @@ describe("④ act(settle) 通道：失败/空正文零落账的结构证明", ()
     expect(applied).toHaveLength(0);
   });
 });
+import { soloMeditateOnXueyao, refineMedicineOnXueyao } from "../../domain/rules/judge/rules/xueyaoBedRules.js";
+
+describe("① 雪瑶寒榻叙事先行闸：AI 失败/空正文/切档零扣次数零发奖零耗奇物", () => {
+  const xueyaoState = () => ({
+    char: { money: 100, hp: [60, 100], neigong: 5, special: { 体魄: 5, 魅力: 5 }, conditions: [] },
+    skills: {}, inv: [{ name: "千年冰魄莲" }], flags: [], time: 500, pot: 0,
+    varTree: {}, room: { name: "雪山派", buildingId: "xueyao_bed_xueshan", npcs: [] }, questProgress: {}, world: {},
+  });
+  it("solo AI 失败 → 不落账（日次数/潜能分毫未动）", async () => {
+    const applied = [];
+    const st = xueyaoState();
+    await narrateBeat({
+      addLog: () => {},
+      adjudicate: () => soloMeditateOnXueyao(st),
+      narrate: async () => ({ ok: false }),
+      failText: "  天机暂阻", notYetText: "  办不成",
+      apply: (r) => applied.push(r),
+    });
+    expect(applied).toHaveLength(0); // 不 apply 即 flags 无日戳、pot 无账——次数潜能全未动
+  });
+  it("refine 空正文 → 不落账（奇物不耗、终生旗不置）", async () => {
+    const applied = [];
+    const st = xueyaoState();
+    await narrateBeat({
+      addLog: () => {},
+      adjudicate: () => refineMedicineOnXueyao(st, "千年冰魄莲"),
+      narrate: async () => ({ ok: true, narrated: false }),
+      failText: "  天机暂阻", notYetText: "  办不成",
+      apply: (r) => applied.push(r),
+    });
+    expect(applied).toHaveLength(0);
+  });
+  it("切档 drop → 静默零落账", async () => {
+    const applied = [];
+    const logs = [];
+    const st = xueyaoState();
+    await narrateBeat({
+      addLog: (l) => logs.push(...l),
+      adjudicate: () => soloMeditateOnXueyao(st),
+      narrate: async () => ({ drop: true }),
+      failText: "  天机暂阻", notYetText: "  办不成",
+      apply: (r) => applied.push(r),
+    });
+    expect(applied).toHaveLength(0);
+    expect(logs).toHaveLength(0);
+  });
+});
