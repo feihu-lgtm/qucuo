@@ -226,6 +226,86 @@ export const BEAT_ACTIONS = {
       return next;
     },
   },
+  // 大集市井三人（详设 5.6）：算命/杂耍/货郎，全部先闸后 AI 后重裁落账。
+  dajiDivine: {
+    gate(runState, option, { config } = {}) {
+      const npc = (config?.neutralNpcs || []).find((x) => x.id === option.npcId && x.mechanic === "divine");
+      if (!npc) return { refuse: "  算命摊子这会儿没人。" };
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一签已经求过了——换个摊子再逛。" };
+      }
+      if (availableSilver(runState) < npc.cost) return { refuse: `  银两不够——求一签要 ${npc.cost} 两。` };
+      return { cost: npc.cost, npcName: npc.name, prompt: npc.prompt };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      const npc = (config?.neutralNpcs || []).find((x) => x.id === option.npcId && x.mechanic === "divine");
+      if (!npc) return runState;
+      let next = paySilver(runState, npc.cost);
+      next.loot = mergeLoot(next.loot, { pot: 2 });
+      next = adjustEnvMeter(next, config, +1);
+      next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
+  dajiTricks: {
+    gate(runState, option, { config } = {}) {
+      const npc = (config?.neutralNpcs || []).find((x) => x.id === option.npcId && x.mechanic === "tricks");
+      if (!npc) return { refuse: "  杂耍场子这会儿没开锣。" };
+      const evNow = roomOf(runState)?.roomEvent;
+      if (evNow?.resolved || (runState.clearedRooms || []).includes(runState.current)) {
+        return { refuse: "  这一场已经捧过场了——换个摊子再逛。" };
+      }
+      if (availableSilver(runState) < npc.cost) return { refuse: `  银两不够——捧场要 ${npc.cost} 两。` };
+      return { cost: npc.cost, npcName: npc.name, prompt: npc.prompt };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      const npc = (config?.neutralNpcs || []).find((x) => x.id === option.npcId && x.mechanic === "tricks");
+      if (!npc) return runState;
+      let next = paySilver(runState, npc.cost);
+      const rev = revealOneExit(next);
+      next = rev.runState;
+      if (!rev.revealedName) next.loot = mergeLoot(next.loot, { money: 15 });
+      next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
+  dajiPeddlerBuy: {
+    gate(runState, option, { config } = {}) {
+      const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
+      const it = st?.items?.find((x) => x.name === option.itemName);
+      if (!it) return { refuse: "  这宗货刚刚卖断了。" };
+      if ((runState.peddlerBought?.[runState.current] || []).includes(option.itemName)) {
+        return { refuse: "  这件已经卖出去了。" };
+      }
+      if (availableSilver(runState) < it.price) return { refuse: `  银两不够——「${option.itemName}」要 ${it.price} 两。` };
+      const npc = (config?.neutralNpcs || []).find((x) => x.mechanic === "peddler");
+      return { cost: it.price, npcName: npc?.name || "货郎阿牛", prompt: `${npc?.prompt || ""}（买下「${option.itemName}」）` };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      // 与 gate 同源按 config 重查册价；货不在册拒落账。
+      const st = (config?.specialtyStalls || []).find((x) => x.region === option.region);
+      const it = st?.items?.find((x) => x.name === option.itemName);
+      if (!it) return runState;
+      let next = paySilver(runState, it.price);
+      next.loot = mergeLoot(next.loot, { items: [option.itemName] });
+      const roomName = runState.current;
+      const bought = [...(runState.peddlerBought?.[roomName] || []), option.itemName];
+      next.peddlerBought = { ...(runState.peddlerBought || {}), [roomName]: bought };
+      // 三件都卖完才结房清账
+      const evNow = roomOf(next)?.roomEvent;
+      const remaining = (evNow?.options || []).filter((o) => o.beatAction === "dajiPeddlerBuy" && !bought.includes(o.itemName));
+      if (!remaining.length) {
+        next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+      } else {
+        next = markEvent(next, { options: (evNow?.options || []).filter((o) => !(o.beatAction === "dajiPeddlerBuy" && bought.includes(o.itemName))) });
+      }
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
   pearlFeed: {
     gate(runState, option, { config } = {}) {
       if (!runState.marketChampion || runState.pearlFed) return { refuse: "  戏台上下这会儿用不上吃食。" };
@@ -320,6 +400,12 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
         identity: { seed: runState.seed, room: runState.current, step: runState.step },
       },
     };
+  }
+
+  // 纯离场类选项（不写账、不结房——回头还能再来）：妻摊点头走开/首领房先去转转/市井摊挤出去。
+  if (option.wifeAction === "leave" || option.neutralAction === "leave" || option.leaveBossRoom) {
+    const next = { ...runState, log: [...runState.log, `${option.label}。`] };
+    return { runState: next, log: next.log[next.log.length - 1] };
   }
 
   if (option.isBossAction) {

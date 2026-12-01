@@ -499,6 +499,40 @@ export function hydrateGridRoomEvent(runState, roomName, room, config) {
 
   if (room.roomKind === "neutral") {
     if (cleared) return null;
+    // 村口大集市井三人（详设 5.6）：neutral 房按 run seed+房名 seeded 驻一位，
+    // 算命/杂耍/货郎各有 beatAction 闸，先 AI 后落账。
+    if (config.kind === "marketFair" && (config.neutralNpcs || []).length) {
+      const npc = config.neutralNpcs[Math.floor(rng() * config.neutralNpcs.length * 1000) % config.neutralNpcs.length];
+      const desc = `〔${npc.name}〕的摊子前围了几层人。`;
+      if (npc.mechanic === "divine") {
+        return { kind: "neutral", npcId: npc.id, desc, resolved: false, options: [
+          { label: `求老胡算一签（${npc.cost}两）`, beatAction: "dajiDivine", npcId: npc.id },
+          { label: "挤出去逛别处", neutralAction: "leave" },
+        ] };
+      }
+      if (npc.mechanic === "tricks") {
+        return { kind: "neutral", npcId: npc.id, desc, resolved: false, options: [
+          { label: `捧场看场杂耍（${npc.cost}两）`, beatAction: "dajiTricks", npcId: npc.id },
+          { label: "挤出去逛别处", neutralAction: "leave" },
+        ] };
+      }
+      // 货郎：从特产池按房 seeded 抽 3 件
+      const allGoods = (config.specialtyStalls || []).flatMap((st) => st.items.map((it) => ({ ...it, region: st.region })));
+      const goods = [];
+      const grng = seededRand(0, `peddler|${runState.seed}|${roomName}`);
+      const poolCopy = [...allGoods];
+      while (goods.length < 3 && poolCopy.length) {
+        const idx = Math.floor(grng() * poolCopy.length) % poolCopy.length;
+        goods.push(poolCopy.splice(idx, 1)[0]);
+      }
+      const boughtHere = runState.peddlerBought?.[roomName] || [];
+      const unsold = goods.filter((g) => !boughtHere.includes(g.name));
+      if (!unsold.length) return null; // 三件全卖完——摊子收了
+      return { kind: "neutral", npcId: npc.id, desc, resolved: false, options: [
+        ...unsold.map((g) => ({ label: `买「${g.name}」（${g.price}两）`, beatAction: "dajiPeddlerBuy", npcId: npc.id, itemName: g.name, region: g.region })),
+        { label: "看看不买", neutralAction: "leave" },
+      ] };
+    }
     const neutralSeeds = (config.eventSeeds || []).filter((s) => ["watch", "meet", "appraise", "nsfw"].includes(s.kind));
     if (!neutralSeeds.length) return null;
     const seedPick = neutralSeeds[Math.floor(rng() * neutralSeeds.length) % neutralSeeds.length];
@@ -1021,7 +1055,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
-  "marketChampion", "pearlFed", "favorDeltas",
+  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought",
 ];
 
 export function deserializeMapRun(data) {
