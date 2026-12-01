@@ -6,7 +6,7 @@ import { questFlagRule } from "./rules.js";
 const QUEST_ID = "huanhua_1_jinshuiduanxian";
 
 // 玩家已进 s2（买断/战斗分支段），flag 已写（模拟 AI 叙事回执写了买断旗）
-function mkState(startMoney, { withFact = null } = {}) {
+function mkState(startMoney, { withFact = null, payee = "鬼算子韩九" } = {}) {
   const base = {
     char: { money: startMoney, hp: [100, 100], special: {} },
     inv: [], flags: ["quest_huanhua1_coin", "quest_huanhua1_buy"], time: 100,
@@ -16,7 +16,8 @@ function mkState(startMoney, { withFact = null } = {}) {
   };
   if (withFact == null) return { state: base, factPaid: 0 };
   // 模拟 AI 叙述付款事实先落账（materializeFacts 纯函数，直读 changes.char）
-  const out = materializeFacts(base, [{ id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -withFact }], {});
+  const wit = payee ? ["主角", payee] : [];
+  const out = materializeFacts(base, [{ id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -withFact, witnesses: wit }], {});
   const nextChar = typeof out.changes?.char === "function" ? out.changes.char(base.char) : (out.changes?.char || base.char);
   return { state: { ...base, char: { ...base.char, ...nextChar } }, factPaid: withFact };
 }
@@ -72,5 +73,43 @@ describe("买断净额裁决", () => {
     // 退款额 = 实付 60（clamp 后）：char.money patch 应用到 0 上得 60
     const nextChar = typeof r.changes?.char === "function" ? r.changes.char(state.char) : { ...state.char, ...(r.changes?.char || {}) };
     expect(nextChar.money).toBe(60);
+  });
+});
+
+describe("收款人归因（裁决 2026-12-01 二裁）", () => {
+  it("同回合送礼 50 给别人+买断：送礼不退，净扣 130", () => {
+    // 先送礼 50 给柳青鸢、再买断付 80 给韩九——同回合两笔事实
+    const base = {
+      char: { money: 200, hp: [100, 100], special: {} },
+      inv: [], flags: ["quest_huanhua1_coin", "quest_huanhua1_buy"], time: 100,
+      room: { name: "锦官城", npcs: [] }, innerRoomName: "桥洞鬼灯集",
+      questProgress: { [QUEST_ID]: { status: "active", currentStageIndex: 1 } },
+      varTree: {}, dao: {}, skills: [], exp: 0, pot: 0,
+    };
+    const out = materializeFacts(base, [
+      { id: "G1", op: "CHANGE_VITALS_SILVER", moneyDelta: -50, witnesses: ["主角", "柳青鸢"] },
+      { id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -80, witnesses: ["主角", "鬼算子韩九"] },
+    ], {});
+    const nc = typeof out.changes?.char === "function" ? out.changes.char(base.char) : out.changes.char;
+    const state = { ...base, char: { ...base.char, ...nc } };
+    expect(state.char.money).toBe(70); // 事实扣 130
+    const r = questFlagRule.run(state, { getNow: () => 1700000000000 });
+    const nextChar = typeof r.changes?.char === "function" ? r.changes.char(state.char) : { ...state.char, ...(r.changes?.char || {}) };
+    // 只退付给韩九的 80；onReach -80 净扣；送礼 50 不退——最终 70+80-80=70，总净扣 130
+    expect(nextChar.money).toBe(70);
+    expect(200 - nextChar.money).toBe(130);
+  });
+  it("未归因付款不退：无 witnesses 的叙述付款留在账上", () => {
+    const { state } = mkState(200, { withFact: 80, payee: null });
+    const r = questFlagRule.run(state, { getNow: () => 1700000000000 });
+    const nextChar = typeof r.changes?.char === "function" ? r.changes.char(state.char) : { ...state.char, ...(r.changes?.char || {}) };
+    // 事实扣 80 不退 + onReach -80 → 200-160=40（未归因不退是裁决口径）
+    expect(nextChar.money).toBe(40);
+  });
+  it("付给买断对象的 120 全退、净扣 80（二裁修订）", () => {
+    const { state } = mkState(200, { withFact: 120, payee: "鬼算子韩九" });
+    const r = questFlagRule.run(state, { getNow: () => 1700000000000 });
+    const nextChar = typeof r.changes?.char === "function" ? r.changes.char(state.char) : { ...state.char, ...(r.changes?.char || {}) };
+    expect(nextChar.money).toBe(120); // 200-80
   });
 });

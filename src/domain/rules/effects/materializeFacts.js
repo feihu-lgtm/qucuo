@@ -377,8 +377,15 @@ export function materializeFacts(state, facts, compiledWarrants) {
           const next = Math.max(0, before + fact.moneyDelta);
           if (fact.moneyDelta < 0) {
             // paid 记实扣（clamp 后实际少掉的银子），不是名义值——退款才不多退。
-            const prev = char._factPay?.turn === turn ? char._factPay : { turn, start: before, paid: 0 };
-            char._factPay = { turn, start: prev.start, paid: prev.paid + (before - next) };
+            // 按收款人分账（裁决）：witnesses 里首个非「主角」作收款方，没有的归「未归因」——
+            // 买断 reconcile 只退付给买断对象的，未归因与他人一律不退。
+            const payee = (fact.witnesses || []).find((w) => w && w !== "主角") || "未归因";
+            const prev = char._factPay?.turn === turn ? char._factPay : { turn, start: before, paid: 0, byPayee: {} };
+            const actual = before - next;
+            char._factPay = {
+              turn, start: prev.start, paid: prev.paid + actual,
+              byPayee: { ...(prev.byPayee || {}), [payee]: (prev.byPayee?.[payee] || 0) + actual },
+            };
           }
           logs.push({ t: "stat", text: `  银两 ${before}→${next}` });
           char.money = next;

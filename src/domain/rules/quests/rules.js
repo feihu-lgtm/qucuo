@@ -188,7 +188,10 @@ export const questFlagRule = {
             // onReach 的 money:-price 成为唯一净扣——总净额恒 -price，与 AI 写没写无关。
             const hitChoice = (result.completedStage.choices || []).find((c) => result.hitFlags.includes(c.flag) && c.requiresMoney != null);
             const factPay = state.char?._factPay;
-            const paidOut = (factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1) ? factPay.paid : 0;
+            const sameRound = factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1;
+            // 只退付给买断对象的叙述付款（payTo ?? deliverTo）；付给别人与未归因的一律不退。
+            const buyTarget = hitChoice?.payTo ?? hitChoice?.deliverTo;
+            const paidOut = (sameRound && buyTarget) ? (factPay.byPayee?.[buyTarget] || 0) : 0;
             if (hitChoice && paidOut > 0) rewards.money = (rewards.money || 0) + paidOut;
             pendingRewards.push(rewards);
           }
@@ -203,12 +206,15 @@ export const questFlagRule = {
         // marker 旗防每回合重复退款；玩家日后攒够钱再写旗仍可买断。
         const curStage = progress.status === "active" ? getCurrentStage(quest, progress) : null;
         const factPay = state.char?._factPay;
-        const paidOut = (factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1) ? factPay.paid : 0;
-        if (curStage && paidOut > 0) {
+        const sameRound = factPay && state.time != null && Math.abs((factPay.turn ?? -99) - state.time) <= 1;
+        if (curStage && sameRound) {
           const roundStartMoney = factPay?.start ?? (state.char?.money ?? 0);
           const blockedChoice = (curStage.choices || []).find((c) => c.requiresMoney != null
             && flags.includes(c.flag) && roundStartMoney < c.requiresMoney
-            && !flags.includes(`buyout_refund_${c.flag}`));
+            && !flags.includes(`buyout_refund_${c.flag}`)
+            // 只退付给买断对象的；未归因与他人付款不退（无对象可退则不补）
+            && (factPay.byPayee?.[c.payTo ?? c.deliverTo] || 0) > 0);
+          const paidOut = blockedChoice ? (factPay.byPayee?.[blockedChoice.payTo ?? blockedChoice.deliverTo] || 0) : 0;
           if (blockedChoice) {
             pendingRewards.push(mergeRewardParts({ money: paidOut, flags: [`buyout_refund_${blockedChoice.flag}`] }));
             changed = true;

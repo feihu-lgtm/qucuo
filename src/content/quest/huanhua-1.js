@@ -33,6 +33,7 @@ export default { quest: {
             label: "拍出八十两雪花银当场买断（需银80两）",
             resolve: "none",
             requiresMoney: 80,
+            payTo: "鬼算子韩九",
             narration: "【提示词要点】抢在暗桩进门前拍出八十两银，韩九收银交付装有州判私印与断谱的油布小匣，熄灯引玩家由水门撤离。",
           },
           {
