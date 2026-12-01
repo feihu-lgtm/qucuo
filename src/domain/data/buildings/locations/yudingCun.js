@@ -58,4 +58,8 @@ export const yudingCun = [
       id: "chest_xibian", name: "溪边小屋·库房", type: BUILDING_TYPE.CHEST, house: "溪边小屋",
       desc: "起居室床底那只铁皮包角的旧木箱。开张时里头已备下一套食材调味料——是这屋子原先的主人留下的家底。",
     },
+    {
+      id: "yuding_market_fair", name: "村口大集", type: BUILDING_TYPE.DUNGEON, dungeonId: "yuding_market_fair",
+      desc: "逢集日十里八乡云集的 13×13 露天大集，特产摊、金蛋、套圈、擂台头彩一应俱全——战败也不出局，图个热闹。",
+    },
 ];

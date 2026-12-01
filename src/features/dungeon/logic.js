@@ -12,6 +12,14 @@ import { makeItem, ITEM_CATEGORY } from "../../domain/rules/economy/equipment.js
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { LOG_T } from "../../domain/data/log/logTypes.js";
+import { applyWrite, add } from "../../domain/rules/state/applyWrite.js";
+import { lookupNpcDisplayName } from "../../domain/rules/dungeon/mapRun.js";
+
+// 与 features/festival/logic.js 同款：把 varTree 更新函数合进 changes（详设 3.7）。
+function mergeChange(changes, key, update) {
+  const prev = changes?.[key];
+  return { ...(changes || {}), [key]: (base) => update(typeof prev === "function" ? prev(base) : (prev ?? base)) };
+}
 
 const lootItemName = (entry) => (typeof entry === "string" ? entry : entry?.name);
 
@@ -200,6 +208,21 @@ export function settleMapRun(state, mapRun, opts = {}) {
       res.logs.push({ t: LOG_T.SYS, text: `  ★ 「${adv.name}」随你走出地宫，正式入队！` });
     }
     res.changes.companionState = comp;
+  }
+
+  // 村口大集好感结算（详设 3.7）：favorDeltas 逐键写进 varTree 角色好感度——
+  // 键是 npcId 的先反查显示名（梅朵三处重名按 ID 记键），珍珠直接按 beastName。
+  if (mapRun.favorDeltas && Object.keys(mapRun.favorDeltas).length) {
+    for (const [key, delta] of Object.entries(mapRun.favorDeltas)) {
+      const name = key.startsWith("resident_") || key.startsWith("pool_") || key.startsWith("adv_")
+        ? (lookupNpcDisplayName(key) || key)
+        : key;
+      const patched = applyWrite({ ...state, varTree: state.varTree }, add(["角色", name, "好感度"], delta));
+      const finalVal = patched.state?.varTree?.角色?.[name]?.好感度;
+      res.changes = mergeChange(res.changes, "varTree", (prev) =>
+        applyWrite({ ...state, varTree: prev }, add(["角色", name, "好感度"], delta)).state.varTree);
+      res.logs.push({ t: LOG_T.SYS, text: `  ♥ ${name}对你的好感 +${delta}${finalVal != null ? `（现 ${finalVal}）` : ""}` });
+    }
   }
 
   // 持久化 7 天地宫世界状态（保留已解锁入口、已开箱、迷雾与冒险者）

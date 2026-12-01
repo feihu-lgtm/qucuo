@@ -177,9 +177,9 @@ export const DUANAN_POST_CONFIG = withDungeonDefaults({
     { id: "tc_rotten_chest", title: "渗灰风化马具箱", desc: "箱盖长满草甸毒藓尘灰，猛掀必然呛入肺腑。", stat: "身法", dc: 5, hpLoss: 14, successMoney: 34, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "扬起陈年毒藓粉迷眼呛喉" },
   ],
   cards: [
-    { flag: "cg_duanan_caoduo", title: "草垛避风", quality: "蓝", desc: "风雪横扫塌棚的傍晚，负伤的成年女镖师与你并肩蜷在干草垛深处，替她拔出箭头敷药后靠在一起取暖。" },
-    { flag: "cg_duanan_jiufang", title: "残驿烈酒", quality: "紫", desc: "马夫地窖里翻出半坛陈年烧刀子，衣衫湿透的成年女侠饮罢脸颊泛红，与你在油灯下卸下外甲喘息相贴。" },
-    { flag: "cg_duanan_zhangpeng", title: "夜帐卸甲", quality: "橙", desc: "截获黑货后避进上风口暖帐，成年女同行替你理散缠绕的皮带扣，长夜荒原外风声萧瑟而帐内炽热。" },
+    { flag: "cg_duanan_caoduo", title: "草垛避风", quality: "蓝", desc: "风雪横扫塌棚的傍晚，负伤的女镖师与你并肩蜷在干草垛深处，替她拔出箭头敷药后靠在一起取暖。" },
+    { flag: "cg_duanan_jiufang", title: "残驿烈酒", quality: "紫", desc: "马夫地窖里翻出半坛陈年烧刀子，衣衫湿透的女侠饮罢脸颊泛红，与你在油灯下卸下外甲喘息相贴。" },
+    { flag: "cg_duanan_zhangpeng", title: "夜帐卸甲", quality: "橙", desc: "截获黑货后避进上风口暖帐，女同行替你理散缠绕的皮带扣，长夜荒原外风声萧瑟而帐内炽热。" },
   ],
   divineArm: {
     itemName: "百炼玄铁大刀",
@@ -258,7 +258,7 @@ export const DUANAN_POST_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "残马棚下各方劫匪狭路火并", check: "combat", dc: 6, outcome: "趁胜捡取遗包" },
     { kind: "event", desc: "枯草暗坑塌陷摔进粮槽", check: "agility", dc: 6, outcome: "翻身落稳避开断木" },
-    { kind: "nsfw", desc: "避风草垛内负伤的成年女镖师", check: "inner", dc: 5, outcome: "替她逼出寒气后相拥取暖", cardFlag: "cg_duanan_caoduo" },
+    { kind: "nsfw", desc: "避风草垛内负伤的女镖师", check: "inner", dc: 5, outcome: "替她逼出寒气后相拥取暖", cardFlag: "cg_duanan_caoduo" },
     { kind: "supply", desc: "驿卒灶台翻出干净干粮与伤药", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "死路军马槽底撬出封蜡银匣", check: "craft", dc: 7, outcome: "军饷装备" },
     { kind: "watch", desc: "暗处观望血刀徒与黑风探子拼刀", check: "stealth", dc: 4, outcome: "摸清两派刀路" },
@@ -443,9 +443,9 @@ export const CHENSHA_DOCK_CONFIG = withDungeonDefaults({
     { id: "tc_flood_box", title: "沉底泄压闸柜", desc: "打开盖板便可能顶破侧壁水囊喷出急流砸伤筋骨。", stat: "身法", dc: 5, hpLoss: 14, successMoney: 34, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "高压水柱喷出将人掀翻撞石" },
   ],
   cards: [
-    { flag: "cg_chensha_zhufa", title: "雨夜竹筏", quality: "蓝", desc: "暴雨封死水道夜泊礁洞，衣裙尽湿的成年峨眉女侠借来外袍擦身，暖火旁手指相触久久未松。" },
-    { flag: "cg_chensha_shuige", title: "水阁烘衣", quality: "紫", desc: "古坞避风阁楼内生起干燥松炭，同行的成年女剑客赤足踩在青石板上，共披道袍吐纳调息。" },
-    { flag: "cg_chensha_longgu", title: "沉船共息", quality: "橙", desc: "龙骨舱夹层水流声外轰鸣如雷，逼仄木榻上与成年女同伴运功行脉解寒，呼吸彻底交融。" },
+    { flag: "cg_chensha_zhufa", title: "雨夜竹筏", quality: "蓝", desc: "暴雨封死水道夜泊礁洞，衣裙尽湿的峨眉女侠借来外袍擦身，暖火旁手指相触久久未松。" },
+    { flag: "cg_chensha_shuige", title: "水阁烘衣", quality: "紫", desc: "古坞避风阁楼内生起干燥松炭，同行的女剑客赤足踩在青石板上，共披道袍吐纳调息。" },
+    { flag: "cg_chensha_longgu", title: "沉船共息", quality: "橙", desc: "龙骨舱夹层水流声外轰鸣如雷，逼仄木榻上与女同伴运功行脉解寒，呼吸彻底交融。" },
   ],
   divineArm: {
     itemName: "寒锋七星剑",
@@ -525,7 +525,7 @@ export const CHENSHA_DOCK_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "水栈狭桥遇盐帮暗哨拦路", check: "combat", dc: 6, outcome: "击退搜取货包" },
     { kind: "event", desc: "朽木栈桥突然踩穿半寸", check: "agility", dc: 6, outcome: "凌空点桩跃回石沿" },
-    { kind: "nsfw", desc: "雨夜避潮石穴中的成年女剑客", check: "inner", dc: 5, outcome: "运转内息驱湿寒相拥", cardFlag: "cg_chensha_zhufa" },
+    { kind: "nsfw", desc: "雨夜避潮石穴中的女剑客", check: "inner", dc: 5, outcome: "运转内息驱湿寒相拥", cardFlag: "cg_chensha_zhufa" },
     { kind: "supply", desc: "堤坝高台发现干净泉眼与干布", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "朽船舱底掘出沉水货箱", check: "craft", dc: 7, outcome: "沉船宝物" },
     { kind: "watch", desc: "蹲在横梁上看青城与唐门抢图交手", check: "stealth", dc: 4, outcome: "偷师破招思路" },
@@ -709,9 +709,9 @@ export const JINGGUAN_GHOST_MARKET_CONFIG = withDungeonDefaults({
     { id: "tc_scale_chest", title: "暗扣过秤箱", desc: "看似普通的杂货木匣底下接着沉重铜锤机关。", stat: "身法", dc: 5, hpLoss: 14, successMoney: 36, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "机簧砸伤虎口飞溅石灰粉" },
   ],
   cards: [
-    { flag: "cg_guishi_andeng", title: "暗灯试妆", quality: "蓝", desc: "幽暗耳房内替避险的成年百花楼女侠整理微乱发簪，微弱灯焰照亮她半解领口的锁骨与眼波。" },
-    { flag: "cg_guishi_dangpu", title: "典当密室", quality: "紫", desc: "逃过黑市暗哨后挤进狭小当铺内间，成年女同伴气喘微弱倚着绸缎包袱，共度片刻温存喘息。" },
-    { flag: "cg_guishi_jinzhang", title: "红纱销账", quality: "橙", desc: "偏厅锦纱幔后算清前尘密账，盛装成年女掌柜笑吟吟解开束腰银链，烛影长晃半夜。" },
+    { flag: "cg_guishi_andeng", title: "暗灯试妆", quality: "蓝", desc: "幽暗耳房内替避险的百花楼女侠整理微乱发簪，微弱灯焰照亮她半解领口的锁骨与眼波。" },
+    { flag: "cg_guishi_dangpu", title: "典当密室", quality: "紫", desc: "逃过黑市暗哨后挤进狭小当铺内间，女同伴气喘微弱倚着绸缎包袱，共度片刻温存喘息。" },
+    { flag: "cg_guishi_jinzhang", title: "红纱销账", quality: "橙", desc: "偏厅锦纱幔后算清前尘密账，盛装女掌柜笑吟吟解开束腰银链，烛影长晃半夜。" },
   ],
   divineArm: {
     itemName: "点睛乌金鞭",
@@ -792,7 +792,7 @@ export const JINGGUAN_GHOST_MARKET_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "黑摊灯影外撞破截胡匪徒争利", check: "combat", dc: 6, outcome: "击倒清点战利" },
     { kind: "event", desc: "暗巷地砖突然翻起藏着尖刺", check: "agility", dc: 6, outcome: "灵巧拧身踩实边沿" },
-    { kind: "nsfw", desc: "半掩耳房里替避险的成年百花女侠整理行装", check: "inner", dc: 5, outcome: "压住心跳避开巡夜相拥片刻", cardFlag: "cg_guishi_andeng" },
+    { kind: "nsfw", desc: "半掩耳房里替避险的百花女侠整理行装", check: "inner", dc: 5, outcome: "压住心跳避开巡夜相拥片刻", cardFlag: "cg_guishi_andeng" },
     { kind: "supply", desc: "茶水夹间翻出苦丁凉茶与伤药包", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "死胡同撬开无人认领的死当铁匣", check: "craft", dc: 7, outcome: "绝当奇珍" },
     { kind: "watch", desc: "隔着当铺木格偷听两路线人接头", check: "stealth", dc: 4, outcome: "摸清暗庄内幕" },
