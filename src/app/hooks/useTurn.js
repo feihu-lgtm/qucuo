@@ -35,6 +35,21 @@ import { receiptActionResult } from "../../features/receipts/logic.js";
 import { sessionUiStore, setGambleSession } from "../../store/sessionUiStore.js";
 import { appendDayMaterial } from "./useNotes.js";
 
+// 插话落账回合尾巴（#776 定夺）：同伴互怼的 bonds/心账/携物转移属上一成功回合的账，
+// 但 AI 插话常在下一回合飞行中才回来——直接落会被本回合空输出回滚一起抹掉（实证）。
+// 回合在飞时挂起到尾巴队列，等本回合 commit 或回滚落定后再落；落账时按存档 epoch 重查，
+// 换档丢弃。不走 dispatchCommand（那是整条命令调度，不是状态落账），也不新开并行子系统。
+let turnsInFlight = 0;
+const duoOutcomeTail = [];
+function flushDuoOutcomeTail() {
+  if (turnsInFlight > 0 || !duoOutcomeTail.length) return;
+  while (duoOutcomeTail.length) {
+    const entry = duoOutcomeTail.shift();
+    if (isGameEpochStale(entry.epoch)) continue; // 换档丢弃
+    try { entry.apply(); } catch { /* 尾巴落账异常静默——插话账不炸回合 */ }
+  }
+}
+
 // 回合入口的 React 胶水：组 env → resolveIntent（识别/裁决）→ createTurnContext
 // → playTurn（narrateTurn → finalizeTurn）→ setState。
 // 例外路径（不进四段）：whisper 私聊旁白走 talkToNarrator 旁路；本地命令、
@@ -115,6 +130,7 @@ export function useTurn({
     setActiveTraceId(_trace.id);
     const applyLocal = (result, feature) => applyResult(runtimeCtx(), result, { turn: _trace, feature });
     let summary, result, undoHandle;
+    turnsInFlight += 1;
     try {
     const stopAutoTravel = (encounter) => {
       const hostile = Boolean(encounter?.hostile); if (!autoTravelRef.current) return void intentRouterRef?.current?.fireEvent?.("encounter", { hostile }); // 只有 hostile 路遇应验「遇敌」，手动走动同样
@@ -301,15 +317,20 @@ export function useTurn({
       }).then((c) => {
         if (!c || isStale() || isGameEpochStale(chatterEpoch)) return;
         if (c.duo) {
-          // V7c 双人互怼：两句往来落屏+记账，bonds/心账/携物转移经纯函数核算后由 store 收口落账
+          // V7c 双人互怼：两句往来落屏+记账（说屏/进记忆不进回合事务，随时可写）；
+          // bonds/心账/携物转移是状态账——回合在飞挂尾巴，commit/回滚落定后按 epoch 重查再落。
           addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
           for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
           if (c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer)) {
-            const live = gameStore.getState();
-            const res = applyDuoOutcome(live.companionState, live.varTree || {}, c.speakers[0], c.speakers[1], c.outcome, { time: live.time, place: cur.room?.name, aKey: c.keys?.[0] || "", bKey: c.keys?.[1] || "" });
-            commitCompanionDuoOutcome({ companionState: res.companionState, varTree: res.varTree });
-            if (res.transferRejected) addLog([{ t: "sys", text: `  ${res.transferRejected}` }]);
-            if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
+            const applyOutcome = () => {
+              const live = gameStore.getState();
+              const res = applyDuoOutcome(live.companionState, live.varTree || {}, c.speakers[0], c.speakers[1], c.outcome, { time: live.time, place: cur.room?.name, aKey: c.keys?.[0] || "", bKey: c.keys?.[1] || "" });
+              commitCompanionDuoOutcome({ companionState: res.companionState, varTree: res.varTree });
+              if (res.transferRejected) addLog([{ t: "sys", text: `  ${res.transferRejected}` }]);
+              if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
+            };
+            if (turnsInFlight > 0) duoOutcomeTail.push({ epoch: chatterEpoch, apply: applyOutcome });
+            else applyOutcome();
           }
           return;
         }
@@ -328,6 +349,8 @@ export function useTurn({
       if (_trace.totalMs == null && !isStale()) turnMonitor.transition(_trace, PHASE.ERROR, String(error));
       throw error;
     } finally {
+      turnsInFlight = Math.max(0, turnsInFlight - 1);
+      flushDuoOutcomeTail();
       await Promise.resolve();
       clearActiveTraceId(_trace.id);
       if (isStale() && _trace.totalMs == null) turnMonitor.transition(_trace, PHASE.DISCARDED, "收到过期结果");
