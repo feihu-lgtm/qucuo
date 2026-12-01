@@ -109,7 +109,7 @@ export async function init() {
 }
 
 // state 快照结构
-export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo, exp, pot, flags, mapData, time, narrator, varTree, claimedMilestones, questProgress, deposit, depositedAt, pledgedItems, persuasionProgress, innerRoomName, companionState, squares, roomMap, roomCache, dungeonRun, npcState, proseLineage, proseSeq, prepSeeds, rngState = null }) {
+export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo, exp, pot, flags, mapData, time, narrator, varTree, claimedMilestones, questProgress, questEvidenceBackfilled, deposit, depositedAt, pledgedItems, persuasionProgress, innerRoomName, companionState, squares, roomMap, roomCache, dungeonRun, npcState, proseLineage, proseSeq, prepSeeds, rngState = null, roadEventPending = null }) {
   return {
     version: 1,
     savedAt: Date.now(),
@@ -128,6 +128,9 @@ export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo
     innerRoomName: innerRoomName ?? null,
     claimedMilestones: claimedMilestones ? Array.from(claimedMilestones) : [],
     questProgress: questProgress || {},
+    // 补证迁移一次性戳：必须落盘——否则读档后戳丢、迁移再跑一遍，
+    // 典当/变卖的证物每次读档重新铸出（典当套现循环的 Review 实证）。
+    questEvidenceBackfilled: questEvidenceBackfilled || false,
     deposit: deposit || 0, depositedAt: depositedAt || null, pledgedItems: pledgedItems || [],
     persuasionProgress: persuasionProgress || {},
     // 伙伴系统（本轮新增）：雪豹的解锁/出战状态。老存档没有这个字段，读档时由
@@ -146,6 +149,8 @@ export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo
     // 快速通道。老存档无此字段，读档时只含当前房间，其余据点首次回访走 AI 建场，不影响兼容。
     // WO-06：store 键名为 roomCache，快照格式沿用 roomMap（读档链兼容不变）
     roomMap: roomMap || roomCache || null,
+    // 路遇可行之事挂起账（B14）：玩家未抉的抉择随档持久——老存档无此字段读档按 null 兜底。
+    roadEventPending: roadEventPending || null,
   };
 }
 

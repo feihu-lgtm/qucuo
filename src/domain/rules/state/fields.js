@@ -6,6 +6,15 @@ import { renderDiegeticState } from "../clapboard/diegeticState.js";
 import { renderNpcSoulFrames } from "../clapboard/npcSoulFrame.js";
 import { renderJudgeVerdict, renderCausalBudget } from "../judge/judgeTurn.js";
 
+// WO-25J 切片锚：玩家当前内层房间关联的建筑对象（村口/广场这类无 buildingId 的户外房为 null）。
+function soulAnchorBuilding(s) {
+  const district = s.room?.name;
+  if (!district || typeof s.innerRoomName !== "string") return null;
+  const bid = getBuildingIdForInnerRoom(district, s.innerRoomName);
+  if (!bid) return null;
+  return (getBuildingsForLocation(district) || []).find((b) => b.id === bid) || null;
+}
+
 export function formatFactSummariesForPrompt(facts) {
   return facts.map((fact) => `· （${getTimeStr(fact.诞生回合 || 0)}）${fact.摘要}${fact.标签 ? `〔${fact.标签}〕` : ""}`).join("\n");
 }
@@ -79,6 +88,8 @@ function npcAttrs(scope) {
 
 import { priceForQuality, QUALITY } from "../economy/equipment.js";
 import { SERVICE_MENUS } from "../../data/buildings/menuData.js";
+import { getBuildingIdForInnerRoom } from "../map/innerMap.js";
+import { getBuildingsForLocation } from "../../data/buildings/qucuoBuildings.js";
 import { getGroundItems } from "../map/groundScope.js";
 
 const signed = (value) => value > 0 ? "+" + value : String(value);
@@ -212,6 +223,7 @@ export const FIELDS = Object.freeze({
   [FIELD.factionRep]: { label: "势力声誉", default: 0, min: -100, max: 100, ai: true, maxDelta: 10,
     scale: "玩家与一方势力的关系；替该势力办成事、护其人可加3~10，坏其大事、伤其门人同量扣减。" },
   "varTree.世界.驻足锁.**": { label: "NPC交互驻足锁", ai: false },
+  "varTree.世界.游走册.**": { label: "OC冒险者游走位置册", ai: false },
   "varTree.世界.旁白.**": { label: "旁白个人线", ai: false },
   "varTree.世界.好感日增.**": { label: "好感日增账本", ai: false },
   "varTree.世界.起居注.**": { label: "起居注", ai: false, refs: {
@@ -231,12 +243,26 @@ export const FIELDS = Object.freeze({
     "体感态势": (s) => renderDiegeticState({ char: s.char, inv: s.inv, time: s.time }),
   } },
   "clapboard.npcSoulFrames": { label: "在场活人切片", readOnly: true, refs: {
+    // WO-25B 预算闸：单人心账切片 160 字、全屋总预算 1600 封顶，人多房间不 token 膨胀。
+    // 在场名单优先取 visibleNpcsForAI——buildPresence 已把随行同伴并入并做过内层房过滤，
+    // 同伴随行在场却不上活人切片的缺口由此闭合；缺该键时（测试/直调）回退本地过滤口径。
     "在场活人切片": (s) => renderNpcSoulFrames({
-      visibleNpcs: (s.room?.npcs || []).filter((npc) =>
-        typeof s.innerRoomName !== "string" || isNpcVisibleInInnerRoom(s.room?.name, s.innerRoomName, npc)),
+      visibleNpcs: (Array.isArray(s.visibleNpcsForAI) ? s.visibleNpcsForAI : (s.room?.npcs || []))
+        // 移动轮 buildPresence 跳过内层房过滤（目的地内层未定），visibleNpcsForAI 会混入
+        // 出发据点别屋的人——状态渲染时玩家明明还在出发地内层房，别屋人不算在场。
+        // 故无论名单来源都再过一道内层房闸；随行同伴形影不离，凭 companion 旗标豁免。
+        .filter((npc) => npc?.companion
+          || typeof s.innerRoomName !== "string"
+          || isNpcVisibleInInnerRoom(s.room?.name, s.innerRoomName, npc)),
       varTree: s.varTree,
       time: s.time,
       clapboardEntries: s.clapboardEntries,
+      entriesBudget: 160,
+      totalBudget: 1600,
+      // WO-25J 此刻生活切片：在场者与玩家同据点，据点建筑清单喂给 npcGoals 分配活计
+      district: s.room?.name || null,
+      // 锚定玩家所在建筑（内层房 buildingId 关联）；街头/野外无锚不给切片
+      anchorBuilding: soulAnchorBuilding(s),
     }),
   } },
   "judge.verdict": {
@@ -254,19 +280,9 @@ export const FIELDS = Object.freeze({
   } },
 });
 
-export function readPath(value, parts) {
-  for (const part of parts) {
-    if (value == null || !Object.hasOwn(value, part)) return undefined;
-    value = value[part];
-  }
-  return value;
-}
-
-const VAR_ROOTS = new Set(["角色", "世界", "主角"]);
-export function statePath(path) {
-  const parts = Array.isArray(path) ? path : path.split(".");
-  return VAR_ROOTS.has(parts[0]) ? ["varTree", ...parts] : parts;
-}
+// readPath/statePath 已拆入叶子模块 paths.js（拆循环依赖），此处转出保旧引用不破。
+export { readPath, statePath } from "./paths.js";
+import { readPath, statePath } from "./paths.js";
 
 const refs = new Map(Object.entries(FIELDS).flatMap(([path, field]) =>
   Object.entries(field.refs || {}).map(([ref, format]) => [ref, { path, field, format }])));

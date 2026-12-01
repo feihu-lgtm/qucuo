@@ -9,11 +9,15 @@ import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { Suspense, lazy } from "react";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
+import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
 import { buildShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
 import { factionShopOffer, factionShopOutlet, isFactionShop } from "../../features/buildings/factionShop.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { buildingClosedReason } from "../../domain/rules/economy/strongholdGate.js";
+import { buildingArtUrl } from "../art/art.js";
 import TradingScreen from "../screens/TradingScreen.jsx";
+import BuildingWorldStrip from "../components/BuildingWorldStrip.jsx";
+import { applyWorldPriceToShopItems, lensFor, worldPriceNotes } from "../../app/buildingWorld.js";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import InnScreen from "../screens/buildings/InnScreen.jsx";
 import WuguanScreen from "../screens/buildings/WuguanScreen.jsx";
@@ -39,6 +43,7 @@ import FestivalScreen from "../screens/buildings/FestivalScreen.jsx";
 import { Button } from "../primitives/index.js";
 
 const DungeonScreen = lazy(() => import("../screens/dungeon/DungeonScreen.jsx"));
+const DEDICATED_ART_ONLY = { byType: {} };
 
 // 既卖现货又接定制的铺子（SHOP 族 + craft 字段）：现货/定制页签切换。
 function shopWithCraftScreen(c, shopData, trading) {
@@ -59,10 +64,17 @@ function shopScreen(c) {
   const isKarma = shopData.currency === "karma";
   const factionShop = isFactionShop(c.building.shopKey)
     ? factionShopOffer(c.building.shopKey, c.varTree, factionShopOutlet(c.building.shopKey, c.building.id), c.flags) : null;
+  // 建筑接入活世界（打样）：普通银两商铺按据点局势物价 + 议价改价，标签写实际倍率。
+  // 门派商铺、功德商铺另有成交路线（不按 buyPrice 扣钱），暂不改价，见 docs/建筑接入活世界工单.md。
+  const worldPriced = !factionShop && !isKarma;
+  const world = worldPriced ? lensFor({ time: c.time, varTree: c.varTree, room: c.room, innerRoomName: c.innerRoomName }, c.building, c.effectiveSpecialNow || {}) : null;
   const trading = (
     <TradingScreen inline queueCount={c.queueCount}
+      buildingArtSrc={buildingArtUrl(c.building, DEDICATED_ART_ONLY)}
+      worldStrip={<BuildingWorldStrip building={c.building} />}
+      priceNotes={world ? worldPriceNotes(world) : []}
       shopName={factionShop ? `${c.building.name}${factionShop.closed ? `（${factionShop.closed}）` : ""}` : shopData.shopName}
-      shopItems={factionShop ? factionShop.items : shopData.items}
+      shopItems={factionShop ? factionShop.items : applyWorldPriceToShopItems(shopData.items, world?.effectivePriceMod)}
       playerInv={c.inv} playerMoney={isKarma ? (c.dao.karma || 0) : (c.char.money || 0)}
       currencyName={isKarma ? "功德" : "银两"} currencyUnit={isKarma ? "点" : "两"} canSell={!isKarma}
       headerContent={c.building.craft ? c.tabs("mobile-trading-tabs-header") : null}
@@ -72,7 +84,7 @@ function shopScreen(c) {
         : (item) => c.runCommand("shopBuy", () => { if (isKarma) { if ((c.dao.karma||0)<item.buyPrice) return; c.captureUndo(); c.setDao(d=>({...d,karma:d.karma-item.buyPrice})); } else { if ((c.char.money||0)<item.buyPrice) return; c.captureUndo(); c.setChar(ch=>({...ch,money:ch.money-item.buyPrice})); if (shopData.karmaLoss) c.setDao(d=>({...d,karma:(d.karma||0)-shopData.karmaLoss})); } c.setInv(prev=>[...prev,{...item,id:`${item.name}_${Date.now()}`,equipped:false}]); c.addLog([{t:"item",text:`  购得「${item.name}」（${item.quality}），花费${item.buyPrice}${isKarma?"功德":"两"}。`}]); c.jotNote({ text:`购得「${item.name}」，花${item.buyPrice}${isKarma?"功德":"两"}。`, source: NOTE_SOURCE.DUMB }); })}
       onSell={factionShop
         ? (item) => c.runCommand("shopSell", () => { if (item.equipped) return; c.handleSellFactionItem(item, c.building.shopKey); })
-        : (item) => c.runCommand("shopSell", () => { if (item.equipped||isKarma) return; c.captureUndo(); c.setInv(prev=>prev.filter(i=>(typeof i==="object"?i.id:i)!==item.id)); c.setChar(ch=>({...ch,money:(ch.money||0)+item.sellPrice})); c.addLog([{t:"item",text:`  卖出「${item.name}」，得${item.sellPrice}两。`}]); c.jotNote({ text:`卖出「${item.name}」，得银${item.sellPrice}两。`, source: NOTE_SOURCE.DUMB }); })}
+        : (item) => c.runCommand("shopSell", () => { if (item.equipped||isKarma) return;const qh=questPropNeededByProgress(c.questProgress,item?.name);if(qh){c.addLog([{t:"sys",text:`  「${item.name}」是「${qh.title}」还要用的东西，掌柜的摆手不收——先紧着任务用。`}]);return;} c.captureUndo(); c.setInv(prev=>prev.filter(i=>(typeof i==="object"?i.id:i)!==item.id)); c.setChar(ch=>({...ch,money:(ch.money||0)+item.sellPrice})); c.addLog([{t:"item",text:`  卖出「${item.name}」，得${item.sellPrice}两。`}]); c.jotNote({ text:`卖出「${item.name}」，得银${item.sellPrice}两。`, source: NOTE_SOURCE.DUMB }); })}
     />
   );
   return shopWithCraftScreen(c, shopData, trading);
@@ -99,7 +111,7 @@ function escortScreen(c) {
       playerInv={c.inv} playerMoney={c.char.money||0} playerWit={c.effectiveSpecialNow?.智谋 ?? 5} repCoef={factionShopCoef(c.varTree, c.building.district ?? c.room?.name)} onInspect={c.inspectItem}
       onClose={c.closeBuilding}
       onBuy={(item)=>c.runCommand("shopBuy",()=>{if((c.char.money||0)<item.buyPrice)return;c.captureUndo();c.setChar(ch=>({...ch,money:ch.money-item.buyPrice}));c.setInv(prev=>[...prev,{...item,id:`${item.name}_${Date.now()}`,equipped:false}]);c.addLog([{t:"item",text:`  购得「${item.name}」，花费${item.buyPrice}两。`}]); c.jotNote({ text:`购得「${item.name}」，花${item.buyPrice}两。`, source: NOTE_SOURCE.DUMB });})}
-      onSell={(item)=>c.runCommand("shopSell",()=>{if(item.equipped)return;c.captureUndo();c.setInv(prev=>prev.filter(i=>(typeof i==="object"?i.id:i)!==item.id));c.setChar(ch=>({...ch,money:(ch.money||0)+item.sellPrice}));c.addLog([{t:"item",text:`  卖出「${item.name}」，得${item.sellPrice}两。`}]); c.jotNote({ text:`卖出「${item.name}」，得银${item.sellPrice}两。`, source: NOTE_SOURCE.DUMB });})}
+      onSell={(item)=>c.runCommand("shopSell",()=>{if(item.equipped)return;const qh=questPropNeededByProgress(c.questProgress,item?.name);if(qh){c.addLog([{t:"sys",text:`  「${item.name}」是「${qh.title}」还要用的东西，掌柜的摆手不收——先紧着任务用。`}]);return;}c.captureUndo();c.setInv(prev=>prev.filter(i=>(typeof i==="object"?i.id:i)!==item.id));c.setChar(ch=>({...ch,money:(ch.money||0)+item.sellPrice}));c.addLog([{t:"item",text:`  卖出「${item.name}」，得${item.sellPrice}两。`}]); c.jotNote({ text:`卖出「${item.name}」，得银${item.sellPrice}两。`, source: NOTE_SOURCE.DUMB });})}
     />
   ) : null;
 }

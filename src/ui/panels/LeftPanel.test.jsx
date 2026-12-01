@@ -43,30 +43,26 @@ describe("left faces", () => {
     expect(html).toContain('aria-label="天地面切换"');
   });
 
-  it("renders the second face (周遭) with building thumbnails and inner nine-grid map", () => {
+  it("renders the second face (人物·周遭合并) with NPCs first then buildings and inner nine-grid map", () => {
     const getItem = vi.fn(() => JSON.stringify({ ...LEFT_FACE_DEFAULTS, currentIndex: 1 }));
     vi.stubGlobal("window", { localStorage: { getItem } });
     const html = renderToStaticMarkup(createElement(Demo, props));
     expect(getItem).toHaveBeenCalledWith("qucuo_left_faces");
     expect(LEFT_FACE_PREF_KEY).toBe("qucuo_left_faces");
+    // 合并面：人物仍是主角——npcs 模块排在建筑之前
+    expect(html.indexOf('data-module="npcs"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-module="buildings"')).toBeGreaterThan(html.indexOf('data-module="npcs"'));
+    expect(html).toContain("角色面板");
     expect(html).toContain("此地建筑");
     expect(html).toContain("art/building/pigeon_coop.webp");
     expect(html).toContain("村图·内");
     expect(html).not.toContain("舆图·外");
-    expect(html).not.toContain("角色面板");
+    // 合并后只剩两面，没有第三面
+    expect(LEFT_FACE_DEFAULTS.faces.length).toBe(2);
+    expect(LEFT_FACE_DEFAULTS.faces[1].modules).toEqual(["npcs", "buildings", "homestead", "innerMap"]);
   });
 
-  it("renders the third face (人物) with NPCs only", () => {
-    const getItem = vi.fn(() => JSON.stringify({ ...LEFT_FACE_DEFAULTS, currentIndex: 2 }));
-    vi.stubGlobal("window", { localStorage: { getItem } });
-    const html = renderToStaticMarkup(createElement(Demo, props));
-    expect(html).toContain("角色面板");
-    expect(html).not.toContain("此地建筑");
-    expect(html).not.toContain("舆图·外");
-    expect(html).not.toContain("村图·内");
-  });
-
-  it("migrates legacy two-face stored left preferences to the three-face layout while preserving single-face test fixtures", () => {
+  it("migrates legacy three-face and fixture preferences to the merged two-face layout preserving the on-people intent", () => {
     const legacy = {
       faces: [
         { id: "here", name: "此地", modules: ["location", "exits", "homestead"] },
@@ -76,11 +72,19 @@ describe("left faces", () => {
     };
     expect(migrateLeftFaces(legacy)).toEqual({ ...LEFT_FACE_DEFAULTS, currentIndex: 1 });
 
+    // 单面 fixture（e2e 用：周遭-only 为让人物 upfront）迁到合并人物面，人物仍然 upfront
     const singleFaceFixture = {
       faces: [{ id: "surroundings", name: "周遭", modules: ["npcs"] }],
       currentIndex: 0,
     };
-    expect(migrateLeftFaces(singleFaceFixture)).toEqual(singleFaceFixture);
+    expect(migrateLeftFaces(singleFaceFixture)).toEqual({ ...LEFT_FACE_DEFAULTS, currentIndex: 1 });
+
+    // 当时停在「此地」面的落在此地
+    const onHere = { faces: [{ id: "here", name: "此地", modules: ["location"] }], currentIndex: 0 };
+    expect(migrateLeftFaces(onHere)).toEqual({ ...LEFT_FACE_DEFAULTS, currentIndex: 0 });
+
+    // 已是合并新布局原样不动
+    expect(migrateLeftFaces(LEFT_FACE_DEFAULTS)).toEqual(LEFT_FACE_DEFAULTS);
   });
 
   it("falls back to the default face when stored preferences are corrupt or unavailable", () => {

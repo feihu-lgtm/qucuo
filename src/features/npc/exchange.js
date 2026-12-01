@@ -1,5 +1,6 @@
 // NPC 财物往来：赠礼 / 送银 / 交易。
 // 从 logic.js 按动作分组拆出——这组只管"东西和银子的来往"。
+import { carryEntryOf, deliverItemChanges } from "../../domain/rules/npc/itemDelivery.js";
 import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { huntedConflictWithNpc } from "../../domain/rules/nemesis/huntedOrders.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
@@ -10,6 +11,10 @@ import { getCurrentStage, isQuestGateOpen } from "../../domain/rules/quests/ques
 import { snowMedicineGift, snowMeatGift } from "../quest/snowLeopard.js";
 import { buildShopInventory, buildOcShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
 import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf } from "../../domain/rules/npc/npcTradeFlow.js";
+import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
+import { statAdjustPriceMod, statShaveRatio } from "../../domain/rules/economy/bargain.js";
+import { worldPriceNotes } from "../../domain/rules/livingWorld/buildingLens.js";
+import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { refreshDailyShop, dailyShopDayKey, promoForDay, isDailyShopNpc } from "../../domain/rules/npc/dailyShop.js";
 import { appeaseAngryNpc, recordNpcAttempt } from "./anger.js";
 import { add, applyWrite, set, updateField } from "../../domain/rules/state/applyWrite.js";
@@ -46,9 +51,11 @@ export function describeGiftForPrompt(item) {
 // 否则物品被扣、任务却不推进。fromCatalog 的是铁莲子这类普通货，照常能送——除非后面阶段点名要它。
 const stageNeedsItem = (stage, itemName) => stage.requiresItems?.includes(itemName)
   || stage.onReach?.consumeItems?.includes(itemName)
-  || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName));
+  || stage.deliver?.item === itemName
+  || (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName)
+  || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName) || choice.deliver?.item === itemName);
 
-function questPropHolder(state, itemName) {
+export function questPropHolder(state, itemName) {
   for (const quest of QUCUO_QUESTS) {
     const progress = state.questProgress?.[quest.id];
     if (progress?.status !== "active" || !quest.stages?.length) continue;
@@ -89,6 +96,9 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
     const stage = progress ? getCurrentStage(quest, progress) : quest.stages[0];
     const delivery = stage?.deliver;
     if (!delivery) continue;
+    // choices 段不走直通交付——自动按 firstFlag 推进等于替玩家吞掉分支
+    //（「归途」交腰牌直接落成投靠线的实证），分支归面板玩家亲选。
+    if (stage.choices?.length) continue;
     const toMatches = delivery.to === npc.name;
     const itemMatches = itemName === delivery.item || itemName.includes(delivery.item) || delivery.item.includes(itemName);
     if (toMatches && itemMatches) {
@@ -193,7 +203,13 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
     logs.push({ t: "affection", text: `  ✦ ${turnIn.log}（${turnIn.faction}声誉 +${turnIn.rep}）` });
   }
   if (deliveredQuest) {
-    const advancement = forceAdvanceQuest(state, deliveredQuest.quest, deliveredQuest.flag, now);
+    // 交付闸以 room.npcs 在场为准；而本路是「当面把东西递给 npc」——收件人
+    // 由交互本身保证在场（合成态/名册暂缺时 room.npcs 可能不含他），注入后再过闸。
+    const giftedName = npc?.name;
+    const stateForAdvance = giftedName && !(state.room?.npcs || []).some((n) => n.name === giftedName)
+      ? { ...state, room: { ...(state.room || {}), npcs: [...(state.room?.npcs || []), { name: giftedName }] } }
+      : state;
+    const advancement = forceAdvanceQuest(stateForAdvance, deliveredQuest.quest, deliveredQuest.flag, now);
     if (Object.keys(advancement.changes).length) {
       for (const [key, update] of Object.entries(advancement.changes)) {
         changes[key] = (key === "varTree" || key === "inv") && changes[key]
@@ -210,29 +226,20 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
       changes.inv = applyWrite(state, set("inv", nextInv)).state.inv;
     }
   }
-  // 换装同步链④：玩家送出装备类条目 → NPC 当场穿上（记进他的随身装束，
-  // deriveAppearance/npcGear 立即反映，prompt 外貌段跟着变）。
-  const giftedEntry = typeof item === "object" ? item : CATALOG_INDEX[itemName];
-  const giftedCategory = giftedEntry?.category;
-  if (GIFT_GEAR_CATEGORIES.has(giftedCategory) && npc?.name) {
-    // 保留礼物全量字段（attack/defense/effect/sixDim）——不然买回来是件空壳；
-    // equipped/id 之类的玩家背包状态不带过去。
-    const worn = {
-      ...giftedEntry,
-      name: itemName, category: giftedCategory, quality: giftedEntry.quality || "白",
-      slot: "equipment", desc: giftedEntry.desc || "", equipped: false,
-      id: `gift_${npc.name}_${itemName}_${Date.now()}`,
-    };
-    changes.room = (prev) => ({
-      ...prev,
-      npcs: (prev.npcs || []).map((n) => {
-        if (n.name !== npc.name) return n;
-        // carriedItems 是唯一 live 随身源（货架/偷池都读它）——礼物写进它，
-        // 穿上能看、买回来也不是空壳。
-        return { ...n, carriedItems: [...(n.carriedItems || []), worn] };
-      }),
-    });
-    logs.push({ t: "sys", text: `  ${npc.name}换上了${itemName}。` });
+  // 礼物真正交到对方手上（itemDelivery）：此前只有兵器护甲饰品写进在场者随身，杂物扣了就没了，
+  // 送随行同伴连兵器也落空。任务交付由 forceAdvanceQuest 统一扣件，不再另记一份。
+  // 换装同步链④：装备类送到在场者手上即当场换上（deriveAppearance/npcGear 立即反映）。
+  if (!deliveredQuest && npc?.name) {
+    const entry = carryEntryOf(item, npc.name, now);
+    const delivery = deliverItemChanges(state, npc.name, entry);
+    for (const [key, update] of Object.entries(delivery.changes)) {
+      changes[key] = changes[key] ? composeUpdates(changes[key], update) : update;
+    }
+    if (GIFT_GEAR_CATEGORIES.has(entry.category) && delivery.where.kind === "room") {
+      logs.push({ t: "sys", text: `  ${npc.name}换上了${itemName}。` });
+    } else {
+      logs.push({ t: "sys", text: `  「${itemName}」已交到${npc.name}手上。` });
+    }
   }
   return {
     changes,
@@ -296,7 +303,24 @@ export function tradeWithNpc(state, npc) {
   // 经 normalizeCarryEntry 后按 slot 分区；mount 只展示，sellable=false 标「不卖」，
   // 钟爱走 quoteBuy 价档（中钟爱 3×、挚爱拒售、好感≥60 割爱 2×）。
   const affection = affectionOf(state.varTree, npc.name);
-  const sections = buildCarryShelf(npc, affection);
+  // WO-25H 活世界物价：据点快照 priceMod 叠入报价；局势原因标签随货架传给 UI
+  const snap = state.room?.name
+    ? getDistrictSnapshot({ time: state.time, varTree: state.varTree }, state.room.name, LIVING_WORLD_REGISTRY_EXCHANGE)
+    : null;
+  // WO-25L 议价：智谋/魅力削局势溢价幅度 5%~15%（受统一区间钳制），打折不加深。
+  const rawPriceMod = snap && Object.keys(snap.priceMod || {}).length > 0 ? snap.priceMod : null;
+  const bargainStats = selectEffectiveStats(state).effectiveSpecialNow || {};
+  const priceMod = rawPriceMod
+    ? statAdjustPriceMod(rawPriceMod, { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 })
+    : null;
+  // 标签按实际成交倍率写（议价削过之后），议价生效时补一条说明——与建筑商铺同一口径。
+  const priceNotes = worldPriceNotes({
+    situations: (snap?.situations || []).map((sit) => ({ id: sit.id, label: sit.label, priceMod: sit.priceMod || null })),
+    rawPriceMod, effectivePriceMod: priceMod,
+    shaveRatio: statShaveRatio({ wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 }),
+    stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
+  });
+  const sections = buildCarryShelf(npc, affection, priceMod);
   const items = flattenShelf(sections);
   // 旧独立货架（OC 货单/店档）改作「店里陈列」：保留展示但不走随身清单成交。
   const displayData = buildOcShopInventory(npc.name) || rollShopStock(npc.name, state.time) || buildShopInventory(npc.name);
@@ -314,9 +338,14 @@ export function tradeWithNpc(state, npc) {
       sellCoef: sellCoefOf(npc, affection),
       // 节气日给 UI 一个「大促」标识——折扣已在生成时折进 price，不再二次减价。
       promo: refreshed ? refreshed.promo : (isDailyShopNpc(npc) ? promoForDay(dailyShopDayKey()) : null),
+      priceNotes,
+      priceMod,
       items: [...items, ...display],
     },
     // 日更刷新落账：换货后的 room + 记了刷新日的 npcState + 吆喝日志。
     ...(refreshed ? { changes: { room: refreshed.room, npcState: refreshed.npcState }, logs: refreshed.logs } : {}),
   };
 }
+
+// WO-25H 活世界注册表（模块级单例，纯数据装配）
+const LIVING_WORLD_REGISTRY_EXCHANGE = buildDefaultRegistry();

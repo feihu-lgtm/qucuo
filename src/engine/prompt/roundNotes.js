@@ -167,7 +167,10 @@ export function buildArrivalNote({ isTalk, movingDir, lockedDestName, outerDepar
   const encounterNote = segment
     ? `\n[路途遭遇池] 此段路途为「${segment.name}」，可随机触发遭遇（至多挑一条，也可不遇，由叙事节奏与紧张度决定）：${segment.pool.map((e) => `「${e.name}」(${e.hint}${e.tag ? `，入战挂 tag「${e.tag}」` : ""})`).join("、")}。遭遇写进正文即可，不影响最终抵达的据点身份。`
     : "";
-  return `\n[入场叙事] 玩家刚抵达「${lockedDestName}」${destAnchor ? `，落脚在此地门户「${destAnchor}」` : ""}。${transitNote}请在 output 开头先给一段落地的场景速写：此地地貌气候、${bld ? `可见的建筑（如${bld}等）、` : ""}此刻在场的人物、地上有无显眼之物，让玩家一眼看清"到了什么地方、有谁、有什么"，再自然承接玩家这一步的动作。用说书人白话古文一段道来，不要罗列清单。${encounterNote}`;
+  // B15 修（I20 叙事层约束）：跨据点移动必须写明随行者仅限队伍成员——
+  // 非队员一律留在原据点，同行须走「邀同行」；说书人凭记忆让非队员一路跟是穿帮。
+  const escortNote = "\n[随行约束] 随玩家同行的只有队伍成员（已结伴的同伴与其随从）。出发地的其他人物——无论方才交情多深、聊得多投缘——不得写成跟随玩家同行、结伴同路、或在目的地又恰好出现；要同行须玩家正式邀同行。（此约束只管「跟随同行」：路途上的萍水遭遇——如遭遇池掷出的过客——是路上巧遇而非跟随，照遭遇池演绎不受此限。）";
+  return `\n[入场叙事] 玩家刚抵达「${lockedDestName}」${destAnchor ? `，落脚在此地门户「${destAnchor}」` : ""}。${transitNote}请在 output 开头先给一段落地的场景速写：此地地貌气候、${bld ? `可见的建筑（如${bld}等）、` : ""}此刻在场的人物、地上有无显眼之物，让玩家一眼看清"到了什么地方、有谁、有什么"，再自然承接玩家这一步的动作。用说书人白话古文一段道来，不要罗列清单。${encounterNote}${escortNote}`;
 }
 
 // 在场名单（纯计算 + trace）：喂给 AI 的 NPC 名单必须按当前内层房间过滤——
@@ -348,8 +351,19 @@ export function buildNpcContext({ convo, preset, visibleNpcs, room, cmd, isTalk,
   const attireBlock = attireLines.length
     ? `\n\n【在场人物衣着状态】（这些人被扒得几乎不剩行头，叙事要照实反映）\n${attireLines.join("\n")}`
     : "";
+  // B06 修（I11 人物有性别则叙事用对代词）：在场者性别成块注入——冒险者名册
+  // 本有 gender 字段但从不喂给说书人，素商被写「他目光如冷电」实证穿帮。
+  // 移动轮出发前名单同理灭灯（与衣着块同口径）。
+  const genderLines = (!isTalk && lockedDestName) ? [] : (visibleNpcs || [])
+    .filter((n) => n?.name && n?.gender)
+    .map((n) => `${n.name}：${n.gender}`);
+  const genderBlock = genderLines.length
+    ? `\n\n【在场人物性别】（据此用对「他/她」与体态称呼，不许错称）\n${genderLines.join("\n")}`
+    : "";
   const reunionBlock = buildReunionBlock(
-    detectReunions(varTree, room.npcs, time, REUNION_GAP_THRESHOLD)
+    detectReunions(varTree, room.npcs, time, REUNION_GAP_THRESHOLD),
+    100,
+    { varTree }, // WO-25J：重逢提示优先锚定 事件录 真实经历
   );
-  return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock, reunionBlock };
+  return { lastAiText, npcLoreBlockWithQuest: npcLoreBlock + companionLore + questStatusBlock + partyListBlock + attireBlock + genderBlock, reunionBlock };
 }

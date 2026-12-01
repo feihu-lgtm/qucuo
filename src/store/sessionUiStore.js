@@ -4,6 +4,9 @@ import { loadConfig, saveConfig } from "../infra/apiConfig.js";
 import { readMobileColumn, writeMobileColumn } from "../utils/mobileColumn.js";
 import { isMobileViewport } from "../utils/viewport.js";
 
+// 人物栏分组默认：在场展开、在附近/不在此地默认折叠（小狐狸钦定「每次默认折」）
+export const PEOPLE_PANEL_DEFAULTS = { present: true, nearby: false, absent: false };
+
 const useSessionUiStore = (selector) => useStore(sessionUiStore, selector);
 
 // node 环境（vitest/CLI 单测）没有 localStorage/document，全部包 try。
@@ -63,7 +66,9 @@ export const sessionUiStore = createStore(() => ({
   // 面板本地态（PR-2D）：无 ref 耦合的纯 UI 折叠/视图开关
   collapsedGroups: new Set(),
   // 江湖栏视图：story=正文（读故事），journal=卷宗（一行一事地查账、查错、看机器明细）
-  centerView: "story",
+  centerView: "story", // story 正文 / journal 卷宗 / letters 书信
+  letterContact: null, // 书信视图里点开的联系人；null 时停在通讯录
+  letterGiftDraft: null, // 从人物页「送礼」转来的附礼草稿（背包条目）
   // 中栏对白头像落点：gutter=书页落像（默认），inline=行内小像，off=纯文
   dialoguePortraitMode: (() => {
     const v = lsGet("qucuo_dialogue_portrait_mode");
@@ -72,7 +77,7 @@ export const sessionUiStore = createStore(() => ({
   mapBig: false,
   mapView: "outer",
   // 不在此地默认收起：曾遇人物会越攒越多，把在场的人挤出视野
-  peoplePanel: { present: true, nearby: true, absent: false },
+  peoplePanel: { ...PEOPLE_PANEL_DEFAULTS },
 }));
 
 // 持久化与 DOM 副作用收编进 store（原 MudRPG/useGameUi 的 useEffect）：字段真变才写回；
@@ -141,6 +146,16 @@ export const setCharacterPageTarget = fieldSetter("characterPageTarget");
 export const setPortraitTarget = fieldSetter("portraitTarget");
 export const setCollapsedGroups = fieldSetter("collapsedGroups");
 export const setCenterView = fieldSetter("centerView");
+export const setLetterContact = fieldSetter("letterContact");
+// 打开中栏「书信」：可直接点开某位联系人（name），附礼草稿（gift）随之带进写信栏。
+// 手机上中栏可能被切走，顺手切回中栏——书信就长在中栏里，不再是浮在上面的弹层。
+export const openLetters = (name = null, { gift = null } = {}) => sessionUiStore.setState((state) => ({
+  ...state,
+  centerView: "letters",
+  letterContact: name ?? state.letterContact ?? null,
+  letterGiftDraft: gift,
+  mobileColumn: "center",
+}));
 export const setDialoguePortraitMode = fieldSetter("dialoguePortraitMode");
 export const setMapBig = fieldSetter("mapBig");
 export const setMapView = fieldSetter("mapView");

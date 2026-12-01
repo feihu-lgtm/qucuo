@@ -32,7 +32,7 @@ describe("shouldRecognize", () => {
   });
 
   it("skips quest steps whose event the system already decided", () => {
-    expect(shouldRecognize(cfg, "❢ 村3·藏汉两姓的婚事", { forcedEvent: "鱼定大娘拉住你", keepUndo: true })).toBe(false);
+    expect(shouldRecognize(cfg, "❢ 藏汉两姓的婚事", { forcedEvent: "鱼定大娘拉住你", keepUndo: true })).toBe(false);
   });
 
   it("WO-16G-G2 裁决A：判官链激活时整链绕过 intent.classify，单调用老路不受影响", () => {

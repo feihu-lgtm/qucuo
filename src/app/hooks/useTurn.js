@@ -19,11 +19,13 @@ import { routeAutoInput, findLookTargetsInText } from "../../domain/rules/input/
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
 import { playTurn } from "../../engine/playTurn.js";
+import { formatRoadOptionsLine } from "../../domain/rules/livingWorld/roadEvents.js";
 import { resolveIntent } from "../../engine/turn/resolveIntent.js";
 import { createTurnContext } from "../../engine/turn/turnContext.js";
 import { executeJudgeRoutes } from "./judgeRoutes.js";
 import { settleInBackground } from "./settleBackfill.js";
 import { lookInBackground } from "./lookBackfill.js";
+import { startRoadResolution } from "./roadResolutionBackfill.js";
 import { lookNpcInBackground } from "./npcLookBackfill.js";
 import { companionChatterTick } from "../../features/npc/companionChatter.js";
 import { askStoryteller } from "../../engine/ports/storyteller.js";
@@ -190,6 +192,7 @@ export function useTurn({
         resolveInnerBlockedSummary, prerunSquares,
         traceStep,
         lookInBackground: (cmd) => lookInBackground(cmd, { addLog, setTime, setConvo, setLog, noteAction }),
+        startRoadResolution: (payload) => startRoadResolution(payload),
         // WO-06：赌石谈价语境 / 当日原料 走 store 与模块状态，经函数注入、engine 不碰 ref
         getGambleSession: () => sessionUiStore.getState().gambleSession,
         setGambleSession,
@@ -220,6 +223,12 @@ export function useTurn({
     const turnCtx = createTurnContext({ plan: resolved.plan, env });
     result = await playTurn(turnCtx, cmd, opts);
     if (result.stale) return;
+    // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
+    // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
+    if (result.ok && resolved.plan?.roadRoll) {
+      const line = formatRoadOptionsLine(resolved.plan.roadRoll);
+      if (line) addLog([{ t: "sys", text: line }]);
+    }
     if (!result.ok) {
       // 主栏只落一句话（同因连续失败合并计数）；分类、建议与脱敏后的原文进全流程追踪，
       // 卷宗按 tid 取出来展开看。状态已整体回滚，这一点由「本轮未计入」交代。
@@ -297,6 +306,9 @@ export function useTurn({
     if (isTalk) changePendingTalks(-1); else setLoading(false);
     if (waitTimerRef.current) { clearInterval(waitTimerRef.current); waitTimerRef.current = null; }
     setWaitSecs(0);
+    // 成败回执：任务面板凭它决定叙事落地后才推进发奖——天机暂阻时
+    // ok=false（状态已整体回滚），任务旗/奖励不得先行（剧情文字永久丢失的实证）。
+    return { ok: !!result?.ok, stale: !!result?.stale, narrated: !!(result?.turn?.narrativeText || "").trim() };
     } catch (error) {
       if (_trace.totalMs == null && !isStale()) turnMonitor.transition(_trace, PHASE.ERROR, String(error));
       throw error;

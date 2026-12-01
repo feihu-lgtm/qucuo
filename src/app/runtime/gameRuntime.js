@@ -3,6 +3,7 @@
 import { gameActions, gameStore } from "../../store/gameStore.js";
 import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
+import { mergeRepeatLogs } from "../../domain/rules/log/repeatLogs.js";
 import { appendTurnError } from "../../domain/rules/log/turnErrors.js";
 
 // 当前回合的追踪编号（turnMonitor 的 turn id）。useTurn / 行动识别在回合开始时登记，
@@ -14,10 +15,25 @@ const withTraceId = (lines) => (activeTraceId && Array.isArray(lines)
   ? lines.map((line) => (line && typeof line === "object" && line.tid == null ? { ...line, tid: activeTraceId } : line))
   : lines);
 
+// B11 修（I19 同一回合内不出现完全相同的错误日志）：按钮连点/重复结算
+// 会把同一句 err 连刷 3–5 条（潜能不足实证）。在总闸处按「同时刻+t+text」去重——
+// 只收 err 一类：sys 不行，help 这类玩家主动重输的指令回应本就句句相同，
+// 去重会让第二次输入石沉大海（Review 实证）；desc/stat/cmd 不动（连出同文本招式合法）。
+const isDedupable = (line) => line && typeof line === "object" && line.t === "err";
 export const addLog = (lines) => {
   const time = gameStore.getState().time;
   const list = Array.isArray(lines) ? lines : (lines ? [lines] : []);
-  return gameActions.setLog((prev) => [...(prev || []), ...stampLogEntries(withTraceId(list), time)]);
+  const stamped = stampLogEntries(withTraceId(list), time);
+  return gameActions.setLog((prev) => {
+    const merged = mergeRepeatLogs(prev || [], stamped);
+    if (merged) return merged;
+    const out = [...(prev || [])];
+    for (const line of stamped) {
+      if (isDedupable(line) && out.some((e) => isDedupable(e) && e.t === line.t && e.text === line.text && e.turn === line.turn)) continue;
+      out.push(line);
+    }
+    return out;
+  });
 };
 
 // 回合失败：主栏只落一句话，同因连续失败合并成一条并计数（规则见 turnErrors.js）。

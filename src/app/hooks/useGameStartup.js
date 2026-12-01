@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useInitialRestore } from "./useAutosave.js";
 import { buildInitialGameState } from "../../engine/newGame.js";
+import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { initGameStore, getGameEpoch } from "../../store/gameStore.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
+import { settlePendingWarrantsAfterLoad } from "./roadResolutionBackfill.js";
 import { OVERLAY, initializeUiOverlays, toggleOverlay } from "../../store/uiStore.js";
 import { attachImportedRegistry } from "../../domain/data/character/characterMilestones.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
@@ -28,6 +30,8 @@ export function useGameStartup({ initialLoadSlotId, initialOpenSettings }) {
 
   useState(() => {
     initGameStore(buildInitialGameState(restored));
+    // B14 修：路遇挂起随档还原（启动路径与 applySnapshot 同口径）
+    setRoadEventPending(restored?.roadEventPending || null);
     return true;
   });
   // 启动恢复后的谱系 reconcile：刷新/槽位恢复不经 applySnapshot，但 IndexedDB
@@ -38,7 +42,9 @@ export function useGameStartup({ initialLoadSlotId, initialOpenSettings }) {
     if (reconciledRef.current) return;
     reconciledRef.current = true;
     void reconcileProseLineageAfterLoad(restored?.snap || {}, { epoch: getGameEpoch() }).catch(() => {});
-     
+    // 存档窗口丢奖补结（启动路径与 applySnapshot 同口径）：varTree 挂着
+    // 未结天机券则同步保底授予+清账，恰好一次，状态写走 applyResult 既有入口。
+    try { settlePendingWarrantsAfterLoad(); } catch { /* 补结失败不挡启动 */ }
   }, []);
   return { restored };
 }

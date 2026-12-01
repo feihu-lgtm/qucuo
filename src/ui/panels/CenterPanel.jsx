@@ -1,6 +1,8 @@
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
+import RoadEventBar from "../components/RoadEventBar.jsx";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
+import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
 import { DevControls, TurnControls } from "./TopBar.jsx";
 import { Icon } from "../primitives/index.js";
 import { THEME_VARS, chromeBtn } from "../../utils/theme.js";
@@ -18,6 +20,7 @@ import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
+import LettersView from "./center/LettersView.jsx";
 import CenterFooterBar from "./center/CenterFooterBar.jsx";
 
 const TradingScreen = lazy(() => import("../screens/TradingScreen.jsx"));
@@ -40,6 +43,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   } = ui;
   const collapsedGroups = useSessionUi(s => s.collapsedGroups);
   const centerView = useSessionUi(s => s.centerView);
+  const unreadLetters = useGameStore(s => (s.varTree?.世界?.来信箱 || []).filter((l) => !l.read).length);
   const dialoguePortraitMode = useSessionUi(s => s.dialoguePortraitMode);
   const isMobile = useSessionUi(s => s.isMobile);
   const mobileColumn = useSessionUi(s => s.mobileColumn);
@@ -104,12 +108,15 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
         <span className="center-view-head">
           <span className="center-view-title" title="江湖" aria-label="江湖"><Icon name="江湖" size={17} /></span>
           <span className="center-view-switch" role="group" aria-label="江湖栏视图">
-            <button type="button" className="center-view-tab" data-on={centerView !== "journal"} aria-pressed={centerView !== "journal"} onClick={() => setCenterView("story")}>正文</button>
+            <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
             <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
+            <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
+              书信{unreadLetters > 0 ? <span className="center-view-badge">{unreadLetters}</span> : null}
+            </button>
           </span>
         </span>
         <span className="center-header-tools">
-          {centerView !== "journal" && !hideNarrative && (
+          {centerView === "story" && !hideNarrative && (
             <span className="center-portrait-switch" role="group" aria-label="中栏头像">
               {[
                 ["gutter", "书页像", "对白头像落在书页左侧"],
@@ -131,7 +138,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
               ))}
             </span>
           )}
-          {centerView !== "journal" && !hideNarrative && <span className="center-tool-sep" aria-hidden="true" />}
+          {centerView === "story" && !hideNarrative && <span className="center-tool-sep" aria-hidden="true" />}
           <TurnControls theme={THEME_VARS} loading={loading} stopRunning={turn.stopRunning} rollbackBlocked={turn.rollbackBlocked} rollbackOneStep={turn.rollbackOneStep} onMeditate={handlers.progressionHandlers?.meditate} />
           <span className="center-tool-sep" aria-hidden="true" />
           <DevControls theme={THEME_VARS} addLog={addLog} />
@@ -163,6 +170,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       <IntentConfirmBar />
+      <RoadEventBar onChoose={(label) => turn.act(label)} />
       {duelPending && (
         <div className="center-confirm-bar center-confirm-bar--duel">
           <span className="center-confirm-text">{duelPending.lethal
@@ -240,11 +248,11 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
           )}
           {tradingShop && (
             <Suspense fallback={<ScreenFallback />}>
-              <TradingScreen inline queueCount={queueCount} shopName={tradingShop.shopName} shopItems={tradingShop.items}
+              <TradingScreen inline queueCount={queueCount} shopName={tradingShop.shopName} shopItems={tradingShop.items} priceNotes={tradingShop.priceNotes}
                 playerInv={inv} playerMoney={char.money || 0} playerWit={turn.effectiveSpecialNow?.智谋 ?? 5} repCoef={factionShopCoef(varTree, tradingShop.district ?? room?.name)} onInspect={aiInspect.inspectItem}
                 onClose={() => setTradingShop(null)}
-                onBuy={(item) => runCommand("shopBuy", () => { if (item.displayOnly || item.notForSale) return; const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? buyFromNpcCarry(npc, item, { affection: aff, money: char.money || 0 }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setChar(c => ({ ...c, money: c.money - res.price })); setInv(prev => [...prev, { ...item, id: resolveBuyInId(item, prev), equipped: false }]); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } addLog(res.logs || [{ t: "item", text: `  你花费${res.price}两，购得「${item.name}」。` }]); jotNote({ text: `购得「${item.name}」，花${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
-                onSell={(item) => runCommand("shopSell", () => { if (item.equipped) return; const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? sellToNpcCarry(npc, item, { affection: aff }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setInv(prev => prev.filter(i => (typeof i === "object" ? i.id : i) !== item.id)); setChar(c => ({ ...c, money: (c.money || 0) + res.price })); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } addLog(res.logs || [{ t: "item", text: `  你卖出「${item.name}」，得银两${res.price}两。` }]); jotNote({ text: `卖出「${item.name}」，得银${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
+                onBuy={(item) => runCommand("shopBuy", () => { if (item.displayOnly || item.notForSale) return; const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? buyFromNpcCarry(npc, item, { affection: aff, money: char.money || 0, priceMod: tradingShop.priceMod || null }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setChar(c => ({ ...c, money: c.money - res.price })); setInv(prev => [...prev, { ...item, id: resolveBuyInId(item, prev), equipped: false }]); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } addLog(res.logs || [{ t: "item", text: `  你花费${res.price}两，购得「${item.name}」。` }]); jotNote({ text: `购得「${item.name}」，花${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
+                onSell={(item) => runCommand("shopSell", () => { if (item.equipped) return; const questHeld = questPropNeededByProgress(questProgress, item?.name); if (questHeld) { addLog([{ t: "sys", text: `  「${item.name}」是「${questHeld.title}」还要用的东西，掌柜的摆手不收——先紧着任务用。` }]); return; } const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? sellToNpcCarry(npc, item, { affection: aff }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setInv(prev => prev.filter(i => (typeof i === "object" ? i.id : i) !== item.id)); setChar(c => ({ ...c, money: (c.money || 0) + res.price })); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } addLog(res.logs || [{ t: "item", text: `  你卖出「${item.name}」，得银两${res.price}两。` }]); jotNote({ text: `卖出「${item.name}」，得银${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
                 carrySections={tradingShop.sections}
                 sellCoef={tradingShop.sellCoef}
                 promo={tradingShop.promo}
@@ -255,15 +263,17 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
+      <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
       <NarrativeLogFeed
-        hidden={hideNarrative || centerView === "journal"} clr={clr} isDayMode={isDayMode} act={turn.act}
+        hidden={hideNarrative || centerView === "journal" || centerView === "letters"} clr={clr} isDayMode={isDayMode} act={turn.act}
         collapsedGroups={collapsedGroups} setCollapsedGroups={setCollapsedGroups}
         loading={loading} queueCount={queueCount} pendingTalks={pendingTalks}
         inspecting={aiInspect.inspecting} logEnd={logEnd} playerAvatar={ui.playerAvatar}
         isNpcHere={(npc) => isNpcVisibleInInnerRoom(room?.name, innerRoomName, npc)}
       />
 
-      <CenterFooterBar ui={ui} turn={turn} handlers={handlers} />
+      {/* 书信有自己的写信栏，主输入栏让位，免得两个输入框同屏 */}
+      {centerView !== "letters" && <CenterFooterBar ui={ui} turn={turn} handlers={handlers} />}
     </div>
   );
 }

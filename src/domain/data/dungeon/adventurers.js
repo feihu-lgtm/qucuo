@@ -1,10 +1,11 @@
-// 二十二位原创武侠 OC 炫彩冒险者池（第一批：12 改名 + 10 新增，照 docs/设定_OC冒险者_改名随从武学商店.md 落地）。
+// 原创武侠 OC 炫彩冒险者池（首批二十二位及雪域十位）。
 // 既会按日随机游走刷新于世界各地据点，也会在地宫深处与玩家狭路相逢（可帮、可不管、可能反水抢宝）。
 // carry/stealables.equipment 名目全部取自 CATALOG_INDEX 真实词条（文档虚构名目已换近义实物，品阶以词条为准）。
 
 import { QUCUO_MAP } from "../map/qucuoMap.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { random } from "../../../utils/rng.js";
+import { SNOWLAND_ADVENTURERS } from "./adventurersSnowland.js";
 
 const EXCLUDED_DISTRICTS = new Set([
   "心灵之海", "第三新东京市", "白塔", "山洞", "顶峰",
@@ -187,6 +188,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "拆解古墓机关锁，给死人化妆并装上提线木偶关节。　　**交易风格**：不要寻常金银，只收罕见金属齿轮、异兽骨骼或活体试药人。",
       "tradeStyle": "不要寻常金银，只收罕见金属齿轮、异兽骨骼或活体试药人。",
       "nsfw": "苍白清隽的病态脸庞，神色痴迷；胸乳娇小玲珑，乳晕浅淡；腰肢纤细单薄，肋骨隐现；臀部小巧紧实，弧度青涩；私处白虎无毛，嫩穴粉白紧致，宛如精密机括；双足瘦削冰凉，青筋微显，趾尖泛粉。 指尖关节、侧腰与G点极为敏感。被触碰时会像失控的傀儡般剧烈痉挛，喉间溢出破碎喘息，痴迷地观察交合部位。",
+      "intimacy": { "threshold": 50, "style": "诡谲疏离" },
       "follower": { "type": "机关人偶", "name": "破军傀", "desc": "以寒铁与白骨拼凑的半人高木偶，关节藏有剧毒暴雨梨花针。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "唐门",
@@ -503,6 +505,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "倒挂在房梁或古树阴影中闭目养神，用舌尖舔舐匕首上的血槽。　　**交易风格**：从不开口讨价还价，把看中的东西拿走，留下自认为等值的金银或情报。",
       "tradeStyle": "从不开口讨价还价，把看中的东西拿走，留下自认为等值的金银或情报。",
       "nsfw": "因痛觉迟钝而追求极致的窒息感与束缚，喜被伴侣用玄铁链反绑双手掐住脖颈后入狠干，在濒死的缺氧晕眩中夹紧花穴痉挛泄身。",
+      "intimacy": { "threshold": 55, "style": "沉默直接" },
       "follower": { "type": "剑灵", "name": "青鸟", "desc": "寄宿在古蜀青铜短剑中的幽绿残魂，能在黑暗中为主人指引生路。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "三星堆",
@@ -665,6 +668,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "喜欢在深夜的雪峰上抚琴，或收集形态各异的冰晶。　　**交易风格**：态度冷漠，绝不讨价还价，看中便买，不卖即走。",
       "tradeStyle": "态度冷漠，绝不讨价还价，看中便买，不卖即走。",
       "nsfw": "清冷绝俗的冰雪玉容不苟言笑，常年习武令她那对雪乳丰挺且极具弹性；盈盈一握的柳腰不堪一击般纤细，其下却连着浑圆紧致、饱满微翘的雪臀；修长双腿间，一处幽穴花唇粉嫩紧闭，透着冷香；足衣褪去后，一双玉足骨肉匀称，足趾如剥壳水红菱般晶莹剔透。 看似冰冷不可侵犯，实则耳廓与颈侧极不耐热气撩拨。腰眼处的敏感神经一旦被温热掌心反复摩挲，便会双腿发软；幽壶极浅，受不得重碾猛捣，稍有大动作便会失神痉挛，吐出大股寒气与蜜液。",
+      "intimacy": { "threshold": 70, "style": "冰冷寡言" },
       "follower": {
         "type": "剑灵",
         "name": "寒魄",
@@ -771,6 +775,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "保养宝剑，以及在空旷的草场上纵马狂飙。　　**交易风格**：爽快利落，最烦弯弯绕绕，只要价钱公道直接给钱拿货。",
       "tradeStyle": "爽快利落，最烦弯弯绕绕，只要价钱公道直接给钱拿货。",
       "nsfw": "英气勃勃的俊俏脸庞不施粉黛，因常年练武，胸部紧实挺拔而不坠；柔韧有力的劲腰没有一丝赘肉，隐隐可见马甲线；结实紧翘的臀部包裹在侠客劲装下，双腿修长笔挺；神秘的幽穴因未经人事而紧致粉红，穴口平整；双足骨肉匀称，脚背因为练轻功而有着优美的足弓。 看似英朗，实则身体极其敏感。后颈的棘突被指腹按压时会引得全身轻颤；腹部平坦的肌肉在被温热呼吸喷洒时会本能地紧绷，花壶内壁敏锐异常，些许的深浅摩擦便会让她卸去全部剑意，只能无助地夹紧双腿。",
+      "intimacy": { "threshold": 60, "style": "飒爽坦荡" },
       "follower": { "type": "兽", "name": "踏云", "desc": "一匹神骏异常的大理苍山马，极通人性，能在危急时刻踢飞敌人。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "点苍剑派",
@@ -928,6 +933,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "擦拭自己的弯刀，以及在篝火旁唱粗犷的西域战歌。　　**交易风格**：痛快爽利，不屑于讨价还价，遇到看顺眼的人甚至会半买半送，对奸商则会拔刀相向。",
       "tradeStyle": "痛快爽利，不屑于讨价还价，遇到看顺眼的人甚至会半买半送，对奸商则会拔刀相向。",
       "nsfw": "五官深邃英挺，带着异域风情，小麦色的肌肤紧致充满野性；长期练武使得她的双乳呈现出水滴状的健美，乳肉结实弹性极佳，挺立的红梅宛如熟透的浆果；马甲线清晰可见的窄腰充满了爆发力；臀大肌紧实上翘，如同母豹般充满张力；阴户紧致结实，花瓣呈现健康的肉粉色，内里肉壁褶皱极多，夹绞力惊人；常年奔波的双足略带薄茧，脚型却匀称修长，透着一股健康的力量美。 她的敏感点在锁骨下方与尾椎骨。每当被抚摸这两处，她英气的脸上便会泛起难耐的红晕，强健的双腿会不由自主地夹紧，发出压抑的闷哼。",
+      "intimacy": { "threshold": 55, "style": "烈火直率" },
       "follower": { "type": "兽", "name": "赤羽", "desc": "一只凶悍的西域猎隼，视野极广，能从高空俯冲啄瞎敌人双眼。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "明教武学",
@@ -982,6 +988,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "独坐高处听风雪声，或是擦拭随身佩剑。　　**交易风格**：极不耐烦，价格合适便扔钱拿货，多说一句都会拔剑。",
       "tradeStyle": "极不耐烦，价格合适便扔钱拿货，多说一句都会拔剑。",
       "nsfw": "生着一张清冷出尘的瓜子脸，双峰在白衣下挺拔傲立、轮廓优美。盈盈一握的楚腰没有一丝赘肉，臀部紧实而圆润。花穴色泽宛如雪中绽放的粉梅，干净且紧致，双足更是晶莹剔透，连脚趾都如玉雕般完美无瑕。 最受不得别人呼出的热气喷洒在敏感的耳垂上；大腿内侧的软肉一旦被轻轻摩挲，便会双腿发软；玉趾对碰触极为敏感，揉捏脚心能让她瞬间破防喘息。",
+      "intimacy": { "threshold": 65, "style": "孤清含蓄" },
       "follower": { "type": "兽", "name": "霜影", "desc": "一头通体雪白、唯有尾尖带黑的极地雪豹，步履轻盈，目光锐利。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "天山剑法",
@@ -1086,6 +1093,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "找人切磋武艺，或者坐在篝火旁痛饮烈酒。　　**交易风格**：爽快直接，不屑于讨价还价，只要看对眼了甚至愿意倒贴。",
       "tradeStyle": "爽快直接，不屑于讨价还价，只要看对眼了甚至愿意倒贴。",
       "nsfw": "生着英气勃勃的剑眉星目，胸脯结实饱满充满弹性，腰腹间有清晰紧致的马甲线，长腿丰臀充满武人的爆发力与肉感。私处紧致，毛发修剪得很短，双足足弓高挑，肌肉线条匀称有力，充满了健康野性的美感。 颈侧的动脉处一旦被亲吻舔舐，会让她浑身战栗失去力气；膝盖后侧的腘窝异常敏感，被抚摸时大腿会下意识地夹紧；粗糙的指腹摩擦她平坦结实的肚脐周围也会引发强烈的喘息。",
+      "intimacy": { "threshold": 60, "style": "刚烈护短" },
       "follower": { "type": "剑灵", "name": "断雷", "desc": "依附在昆仑重剑上的上古剑灵，化作一团若隐若现的赤色雷光。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "昆仑烈阳功",
@@ -1137,6 +1145,7 @@ export const ADVENTURER_POOL = Object.freeze([
       "hobby": "深夜清点自己搜刮来的金银珠宝与古籍，欣赏宝石的反光。　　**交易风格**：极其吝啬，最爱空手套白狼，交易时总想把对方底裤都骗走。",
       "tradeStyle": "极其吝啬，最爱空手套白狼，交易时总想把对方底裤都骗走。",
       "nsfw": "面罩下隐藏着异域深邃的五官，双乳白皙浑圆，在薄纱下若隐若现。腰肢纤细且点缀着一颗红宝石脐环，蜜桃臀微翘，走动间惹火至极。幽谷紧致粉嫩泛着诱人的水光，纤纤玉足套着金丝脚链，铃铛随着步伐叮当响。 最受不了对肚脐四周以及那颗脐环的拨弄把玩；深邃立体的耳廓若是被含弄，她会娇软地求饶；大腿根部的细嫩肌肤被轻拢慢捻时，常常让她立刻湿透。",
+      "intimacy": { "threshold": 40, "style": "妖冶算计" },
       "follower": { "type": "机关人偶", "name": "阿萨辛", "desc": "高大的波斯机关傀儡，精钢打造，沉默而致命的护卫。", "slot": "mount", "sellable": false, "cherish": 100 , "intimacy": { "forbidden": true } },
       "kungfu": {
         "school": "圣火心法",
@@ -1168,7 +1177,8 @@ export const ADVENTURER_POOL = Object.freeze([
         { "name": "滇南醒神香", "category": "misc", "quality": "绿", "slot": "bag" },
         { "name": "苗银暗器囊", "category": "accessory", "quality": "蓝", "slot": "equipment" }
       ]
-    }
+    },
+  ...SNOWLAND_ADVENTURERS,
 ]);
 
 export const ADVENTURER_BY_NAME = Object.freeze(
@@ -1183,7 +1193,7 @@ function getActiveWorldDistricts() {
   return Object.keys(QUCUO_MAP).filter((name) => !EXCLUDED_DISTRICTS.has(name));
 }
 
-// 每天把 22 位冒险者按确定性种子分布到世界各地据点（同一天每人只落在一个据点，跨天自动换城）。
+// 没有固定落脚据点的原创冒险者按日种子游走；有落脚据点的由驻场规则注入。
 export function getWorldAdventurers(districtName, time = 0) {
   if (!districtName || EXCLUDED_DISTRICTS.has(districtName) || !QUCUO_MAP[districtName]) return [];
   const districts = getActiveWorldDistricts();
@@ -1192,6 +1202,7 @@ export function getWorldAdventurers(districtName, time = 0) {
   const dayIdx = Math.floor((time ?? 0) / 24);
   const matched = [];
   for (const adv of ADVENTURER_POOL) {
+    if (adv.homeDistrict) continue;
     const rng = seededRand(dayIdx, `world_adv_${adv.id}`);
     const targetDistrict = districts[Math.floor(rng() * districts.length) % districts.length];
     if (targetDistrict === districtName) {

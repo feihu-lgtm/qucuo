@@ -1,5 +1,80 @@
 import { definePrompt, getPromptDef } from "../registry.js";
 import { buildNpcContext } from "../../npc/npcContext.js";
+import { RESIDENT_NPCS } from "../../../data/npc/residentNpcs.js";
+import { CATALOG_INDEX } from "../../../data/items/catalog.js";
+import { COMPANION_PROFILES } from "../../../data/npc/companionProfiles.js";
+import { NPC_POOL } from "../../../data/npc/npcPool.js";
+import { ADVENTURER_POOL } from "../../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../../data/dungeon/adventurersIP.js";
+
+// B07 修：来信/旁白里具名人物裸名出现，模型把「鱼丽」当一条鱼（「和一条鱼丽动起手」
+// 实证穿帮）。提示词注入人物身份对照表——提到的具名人物都是人不是物件鱼虫。
+const FIGURE_LOOKUP = new Map(
+  [...Object.values(RESIDENT_NPCS).flat(), ...NPC_POOL, ...ADVENTURER_POOL, ...ADVENTURER_POOL_IP]
+    .filter((n) => n?.name)
+    .map((n) => [n.name, n]),
+);
+// 物件名 Blank-out：人名可能是物件名的子串（马「珍珠」vs 簪子「南海珍珠簪」，
+// Review 实证）——扫描前先把图鉴物件名抹成空白，人名命中不再被物件名蹭出。
+const CATALOG_NAMES_BY_LEN = Object.keys(CATALOG_INDEX || {}).filter((n) => n.length >= 3)
+  .sort((a, b) => b.length - a.length);
+function blankCatalogItems(text) {
+  let out = text;
+  for (const itemName of CATALOG_NAMES_BY_LEN) {
+    if (out.includes(itemName)) out = out.split(itemName).join(" ".repeat(itemName.length));
+  }
+  return out;
+}
+// 化形灵兽同伴：beastName→{key, humanName}。兽形按兽写，化形人形按人写——
+// 一刀切「不拟人」会与化形场景打架（Review 实证）。
+const COMPANION_BY_BEAST = new Map(
+  Object.values(COMPANION_PROFILES || {}).map((prof) => [prof.beastName, prof]),
+);
+export function figureIdentityLegend(text, state) {
+  if (!text) return "";
+  const scan = blankCatalogItems(text);
+  const known = state?.varTree?.世界?.已认识人物 || [];
+  const seen = new Set();
+  const rows = [];
+  // 化形同伴的人名（白栖雪/夏明珠）独立成候选——入队账只记兽名，但化形后
+  // 叙事与书信都用人名，只扫兽名会漏（Review 实证）。
+  const candidates = [...known];
+  for (const prof of Object.values(COMPANION_PROFILES || {})) {
+    if (prof?.humanName && state?.companionState?.[prof.key]?.unlocked && !candidates.includes(prof.humanName)) {
+      candidates.push(prof.humanName);
+    }
+  }
+  for (const name of candidates) {
+    if (typeof name !== "string" || name.length < 2 || seen.has(name) || !scan.includes(name)) continue;
+    seen.add(name);
+    // 人名直接命中化形同伴：反查 profile 按人形标注
+    const byHuman = Object.values(COMPANION_PROFILES || {}).find((prof) => prof?.humanName === name);
+    if (byHuman && state?.companionState?.[byHuman.key]?.unlocked) {
+      rows.push(`${name}（${byHuman.beastName}化形的女子，灵兽人形——按人物写、用对人称）`);
+      continue;
+    }
+    // 化形同伴优先按当前形态标注——lookup 里的 beast 底档会被形态覆盖。
+    const prof = COMPANION_BY_BEAST.get(name);
+    if (prof && state?.companionState?.[prof.key]?.unlocked) {
+      const form = state.companionState[prof.key]?.form;
+      if (form === "human") {
+        rows.push(`${name}（即${prof.humanName}，灵兽化形的女子，此刻是人形——按人物写、用对人称）`);
+        continue;
+      }
+      rows.push(`${name}（兽类，灵兽）`);
+      continue;
+    }
+    const npc = FIGURE_LOOKUP.get(name);
+    // 查无实据（池子/名册外的合成龙套）不标注——身份不明时宁缺勿错。
+    if (!npc) continue;
+    const bits = [npc?.gender, npc?.title || npc?.brief].filter(Boolean).join("，");
+    rows.push(npc.beast
+      ? `${name}（兽类${bits ? `，${bits}` : ""}）`
+      : `${name}（人物${bits ? `，${bits}` : ""}）`);
+  }
+  if (!rows.length) return "";
+  return `提及的角色身份对照——人物是活生生的人（不是物件/鱼虫/牲口，用对人称、配人的量词），兽类是兽（按兽写）：${rows.join("、")}`;
+}
 
 export function registerSideCalls() {
   definePrompt("block", "pigeon.sys", {
@@ -17,17 +92,26 @@ export function registerSideCalls() {
       const scope = { ...state, npcName, bio, scenario: preset.scenario || "", promptRefOptions: { factLimit: 12 } };
       const facts = render("@事实摘要", scope);
       const factsBlock = facts ? "你也隐约知道的近来见闻（可自然带一两句，不要生硬罗列）：\n" + facts : "";
-      const gaveGift = channel === "postgift" && giftName;
+      const legendBlock = figureIdentityLegend(`${facts || ""}\n${render("@通信.往来", scope) || ""}`, state);
+      // 附礼：驿站与飞鸽两路都真带礼（itemDelivery），回信都要对礼有所表示
+      const gaveGift = !!giftName;
+      // 约信：答不答应系统已定，回信只照着表态（features/pigeon/rendezvous.js decideRendezvous）
+      const rdv = ctx.letter?.rendezvous;
+      const rdvReason = rdv?.reason === "angry" ? "你还在生主角的气" : rdv?.reason === "stranger" ? "你与主角交情尚浅" : "";
+      const rdvBlock = rdv
+        ? `这封信是主角约你在「${rdv.place}」相见，约在${rdv.when}${rdv.note ? `，信末还添了一句：${rdv.note}` : ""}。系统已定：你${rdv.answer === "accept" ? "【答应赴约】，回信要明白应下，说你会到" : `【婉拒】（${rdvReason || "你另有缘故"}），回信要明白推掉，给一个合乎你身份与处境的理由`}，不得改口、不得含糊两可。`
+        : "";
       return render(`你是武侠世界「曲措乡」中的【@npcName】@bio
 你与主角的关系：好感度 @通信.好感度/100@通信.态度。好感越低越冷淡疏离，越高越亲近热络。
 剧本背景：@scenario
-你收到主角${gaveGift ? `托驿卒捎来的信，并随信附赠了「@giftName」` : "寄来的信"}。你们此前往来的信件（须前后连贯、不自相矛盾）：
+你收到主角${gaveGift ? `${channel === "postgift" ? "托驿卒捎来" : "托信鸽捎来"}的信，并随信附赠了「@giftName」` : "寄来的信"}。${rdvBlock}你们此前往来的信件（须前后连贯、不自相矛盾）：
 @通信.往来
 @factsBlock
+@legendBlock
 请以【@npcName】的口吻，用白话古文书信体写回信。只写正文（可含简短落款），约 80–160 字，关系冷淡则简短公事甚至推拒、亲厚则温言絮语${gaveGift ? "；收了礼要有所表示（谢或却）" : ""}。
 正文后另起附两个隐藏标记（系统读走、玩家看不到，不要在正文提）：
 ① ⟦好感X⟧：X 为整数，表示这次通信${gaveGift ? "与收礼" : ""}让你对主角好感升降多少。@{尺度.飞鸽}
-${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼（类别取 weapon/armor/accessory/misc 之一），从你身份/处境合理拿得出手的东西里挑一件（如僧人回赠念珠、猎户回赠兽皮、富贵者回赠玉器）；不想回或拿不出就整条省略。" : "（这次不涉及回礼，无需第二个标记。）"}`, { ...scope, factsBlock, giftName });
+${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼（类别取 weapon/armor/accessory/misc 之一），从你身份/处境合理拿得出手的东西里挑一件（如僧人回赠念珠、猎户回赠兽皮、富贵者回赠玉器）；不想回或拿不出就整条省略。" : "（这次不涉及回礼，无需第二个标记。）"}`, { ...scope, factsBlock, legendBlock, giftName });
     },
   });
 
@@ -68,10 +152,14 @@ ${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼
         npcCtx.exposure ? `此刻${npcCtx.exposure}` : "",
         // 台账是写信人（NPC）视角：sold=他卖给主角、bought=他从主角手里收下。
         bought || sold ? `与主角的买卖往来：你卖给他 ${sold} 件、从他手里买走 ${bought} 件` : "",
+        // WO-25J：近期真实事件与银囊窘迫——写信由头锚定系统真账，不编空泛近况。
+        ctx.letter?.hint?.events?.length ? `你近日卷入的事：${ctx.letter.hint.events.join("；")}` : "",
+        ctx.letter?.hint?.poorPurse ? "你近来银囊窘迫，手头紧得很" : "",
       ].filter(Boolean).join("；") || "近况平平";
       const scope = { ...state, npcName, bio: npcCtx.bio, scenario: preset.scenario || "", promptRefOptions: { factLimit: 12 } };
       const facts = render("@事实摘要", scope);
       const factsBlock = facts ? "你与主角的共同记忆与近来见闻（自然带一两句，不要生硬罗列）：\n" + facts : "";
+      const legendBlock = figureIdentityLegend(`${facts || ""}\n${render("@通信.往来", scope) || ""}\n${(ctx.letter?.hint?.events || []).join("；")}`, state);
       // WO-22B-P4a：契约信（pactMeta 非空）换「这封信是为一桩约定而写」块，
       // 替换原「心血来潮」段——违约后收到闲谈的叙事错位由这里消除。
       // 非契约信 pactView 为 null，走原心血来潮段一字不变。
@@ -94,8 +182,9 @@ ${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼
 你们此前往来的信件（须前后连贯、不自相矛盾）：
 @通信.往来
 @factsBlock
+@legendBlock
 @写信缘起
-请以【@npcName】的口吻，用白话古文书信体写信。只写正文（可含简短落款），约 80–160 字。`, { ...scope, factsBlock, 近况, 写信缘起 });
+请以【@npcName】的口吻，用白话古文书信体写信。只写正文（可含简短落款），约 80–160 字。`, { ...scope, factsBlock, legendBlock, 近况, 写信缘起 });
     },
   });
 

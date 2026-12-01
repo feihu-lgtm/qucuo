@@ -51,10 +51,34 @@ export default function LeftPanel(props) {
     const Component = MODULES[id];
     return <Component {...props} loading={loading} onGoOuter={onGoOuter} />;
   };
+  // 手机窄屏（小狐狸钦定）：不分面不滑动——上半屏滚动区先人物再建筑（家园/位置/外图殿后），
+  // 下半屏锁死移动（邻近地点）+内层小地图，不随内容滚动。桌面端布局不动，仍走面孔切换。
+  if (isMobile) {
+    const scrollIds = ["npcs", "buildings", "homestead", "location", "outerMap"];
+    const lockIds = ["exits", "innerMap"];
+    return (
+      <div
+        data-testid="left-panel"
+        className={`left-panel-col mobile-left-split${mobileColumn !== "left" ? " mobile-col-hidden" : ""}`}
+        data-mobile="true"
+      >
+        <div className="mobile-left-scroll">
+          {scrollIds.filter(isModuleVisible).map(id => (
+            <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
+          ))}
+        </div>
+        <div className="mobile-left-lock">
+          {lockIds.filter(isModuleVisible).map(id => (
+            <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       data-testid="left-panel"
-      className={`left-panel-col${isMobile && mobileColumn !== "left" ? " mobile-col-hidden" : ""}`}
+      className="left-panel-col"
       data-mobile={Boolean(isMobile)}
     >
       <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}

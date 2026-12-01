@@ -27,7 +27,7 @@ const win = (state, id, flag) => {
 };
 const names = (state) => state.inv.map((item) => item.name);
 
-describe("峨2·佛道之辩", () => {
+describe("佛道之辩（原峨2）", () => {
   const id = "emei_2_fodaoshilian";
   const quest = find(id);
   const zhaowei = resident("锦官城", "照微");
@@ -35,6 +35,10 @@ describe("峨2·佛道之辩", () => {
   const start = (reps = { 峨眉派: 15 }, extra = {}) => at(base(reps, { questProgress: done1, ...extra }), "锦官城", "练剑坪", [zhaowei]);
   const toVerdict = (extra) => {
     let s = advance(start(undefined, extra), id);
+    // 佛门试：井底陶坛没捞到手，点 ❢ 不推进
+    const dry = advance(at(s, "锦官城", "城南贫民棚"), id);
+    expect(dry.questProgress[id]?.currentStageIndex ?? 0).toBeLessThan(2);
+    s = { ...s, inv: [...s.inv, { name: "封泥毒瘴陶坛" }] };
     s = advance(at(s, "锦官城", "城南贫民棚"), id);
     s = win(at(s, "锦官城", "练剑坪", [zhaowei]), id, "quest_emei2_spar");
     return at(s, "锦官城", "峨眉剑庐");
@@ -81,13 +85,17 @@ describe("藏剑阁", () => {
 
   it("照微 introduces A/B players once 峨眉 rep reaches 40", () => {
     expect(getLocalQuestStage(quest, s(39))).toBeNull();
-    expect(getLocalQuestStage(quest, s(40, ["flag_emei_cangjian_open"]))).toBeNull();
-    const next = advance(s(40), "emei_cangjian_yinjian");
+    // blockedByFlags 已移除（引路中段发开门旗，自锁死结）——带旗仍可见，靠完成态防重办
+    expect(getLocalQuestStage(quest, s(40, ["flag_emei_cangjian_open"]))).toBeTruthy();
+    const asked = advance(s(40), "emei_cangjian_yinjian");
+    // 照微亲手推开竹屏暗门：引路完成即开门（否则 yinjian 段永远进不去——Review 死锁单）
+    expect(asked.flags).toContain("flag_emei_cangjian_open");
+    const next = advance(at(asked, "锦官城", "金顶静室·藏剑阁"), "emei_cangjian_yinjian");
     expect(next.flags).toContain("flag_emei_cangjian_open");
   });
 });
 
-describe("峨3·岷江旧簪", () => {
+describe("岷江旧簪（原峨3）", () => {
   const id = "emei_3_minjiangjiuyue";
   const quest = find(id);
   const xuanchen = resident("锦官城", "玄尘师太");
@@ -108,8 +116,13 @@ describe("峨3·岷江旧簪", () => {
     s = win(at(s, "雅江", "西城门"), id, "quest_emei3_ambush");
     const drank = { ...s, inv: s.inv.filter((entry) => entry.name !== "金顶净心露") };
     expect(getLocalQuestStage(quest, at(drank, "雪山派", "内堂"))).toBeNull();
-    s = advance(at(s, "雪山派", "内堂"), id);
+    const heyuxie = resident("雪山派", "何雨谢");
+    // 收件人不在场（内堂是别人）：不推进
+    const noRecv = advance(at(s, "雪山派", "内堂", [{ id: "x", name: "雪山弟子", imported: false }]), id);
+    expect(noRecv.questProgress[id].currentStageIndex).toBe(2);
+    s = advance(at(s, "雪山派", "内堂", [heyuxie]), id);
     expect(names(s)).toEqual(["半支青铜旧簪"]);
+    // 空手回剑庐：旧簪已被收走重铸前不会凭空复命（此处簪在包里，直接复命）
     s = advance(at(s, "锦官城", "峨眉剑庐", [xuanchen]), id);
     expect(s.questProgress[id].status).toBe("completed");
     expect(names(s)).toEqual(["合璧青铜古簪"]);
@@ -123,7 +136,11 @@ describe("峨眉支线", () => {
     const id = "emei_sub1_chaojingbashiba";
     let s = advance(at(base(), "锦官城", "抄经堂", [resident("锦官城", "陈九")]), id);
     s = win(at(s, "锦官城", "暗巷入口"), id, "quest_emeisub1_alley");
-    s = advance(at(s, "锦官城", "慈济佛堂"), id, "据理力争求破格");
+    // 没拾回银簪：求情不推进
+    const bare = advance(at(s, "锦官城", "慈济佛堂"), id, "据理力争求破格");
+    expect(bare.questProgress[id].currentStageIndex).toBe(2);
+    s = { ...s, inv: [...s.inv, { name: "旧银簪" }] };
+    s = advance(at(s, "锦官城", "慈济佛堂", [resident("锦官城", "了因师太")]), id, "据理力争求破格");
     expect(s.questProgress[id].status).toBe("completed");
     expect(s.char.money).toBe(50);
     expect(names(s)).toContain("旧玉镇纸");
@@ -136,7 +153,12 @@ describe("峨眉支线", () => {
     expect(getLocalQuestStage(find(id), at(base({ 峨眉派: 14 }), "锦官城", "白猿台", [situ]))).toBeNull();
     let s = advance(at(base({ 峨眉派: 15 }), "锦官城", "白猿台", [situ]), id);
     s = advance(at(s, "顶峰", "绝顶"), id);
-    expect(names(s)).toEqual(["雪松劲枝"]);
+    // 绝顶观摩后松枝在地上而非直接入包——须拾取
+    expect(names(s)).not.toContain("雪松劲枝");
+    // 空手回白猿台：切磋 flags 不落（deliver 闸）
+    const emptySpar = win(at(s, "锦官城", "白猿台", [situ]), id, "quest_emeisub2_spar");
+    expect(emptySpar.questProgress[id].currentStageIndex).toBe(2);
+    s = { ...s, inv: [...s.inv, { name: "雪松劲枝" }] };
     s = win(at(s, "锦官城", "白猿台", [situ]), id, "quest_emeisub2_spar");
     expect(s.questProgress[id].status).toBe("completed");
     expect(names(s)).toEqual(["白猿劲松护腕"]);
@@ -147,9 +169,16 @@ describe("峨眉支线", () => {
     const id = "emei_sub3_duanzanzhuihen";
     const zan = resident("锦官城", "簪娘");
     let s = advance(at(base({ 峨眉派: 40 }), "锦官城", "锻簪坊", [zan]), id);
-    s = advance(at(s, "锦官城", "唐门暗巷"), id, "与唐三少暗中查账");
+    s = advance(at(s, "锦官城", "唐门暗巷", [resident("锦官城", "唐三少")]), id, "与唐三少暗中查账");
     expect(s.varTree.世界.势力声誉).toEqual({ 峨眉派: 40, 唐门: 5 });
+    // 玄铁没到手：铸剑坊阶段不推进
+    const noIron = advance(at(s, "锦官城", "铸剑坊"), id);
+    expect(noIron.questProgress[id].currentStageIndex).toBe(2);
+    s = { ...s, inv: [...s.inv, { name: "冷月玄铁" }] };
     s = advance(at(s, "锦官城", "铸剑坊"), id);
+    // 玄铁须亲手交簪娘：她不在场不推进
+    const noZan = advance(at(s, "锦官城", "锻簪坊", [{ id: "x", name: "学徒", imported: false }]), id);
+    expect(noZan.questProgress[id].currentStageIndex).toBe(3);
     s = advance(at(s, "锦官城", "锻簪坊", [zan]), id);
     expect(s.questProgress[id].status).toBe("completed");
     expect(names(s)).toEqual(["唐伯渊私账副本", "素影银簪刺"]);

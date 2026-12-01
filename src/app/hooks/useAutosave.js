@@ -4,11 +4,13 @@ import { snapshotFromStore } from "../../store/persist.js";
 import { setRngState } from "../../utils/rng.js";
 import { DEFAULT_PRESETS } from "../../engine/newGame.js";
 import { gameActions, gameStore, markGameReplaced, getGameEpoch } from "../../store/gameStore.js";
+import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { autoSave, tryRestoreSave, flushLocalBackup, isCompatibleCharShape, isCompatibleRoomShape } from "../../infra/saves.js";
 import { statsForQuality } from "../../domain/rules/economy/equipment.js";
 import { migrateLegacySnapshot } from "../../domain/rules/npc/legacyContent.js";
+import { settlePendingWarrantsAfterLoad } from "./roadResolutionBackfill.js";
 import { initialNarratorState, migrateNarratorState } from "../../domain/rules/narrator/narrator.js";
 import { backfillInventoryFromCatalog } from "../../domain/data/items/catalog.js";
 import { generateNpcMoveset } from "../../domain/rules/npc/npcGeneration.js";
@@ -27,6 +29,7 @@ import { roadNameGuard } from "../../domain/rules/map/encounter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../calls/hookCalls.js";
+import { normalizeRoomCache } from "../../domain/rules/npc/cacheRef.js";
 
 const webAi = createWebAi();
 
@@ -182,11 +185,15 @@ export function useAutosave({
       setQuestProgress(snap.questProgress || {});
       restorePersuasionProgress(snap, setPersuasionProgress);
       setClaimedMilestones(new Set(snap.claimedMilestones || []));
+      // 补证迁移戳随档还原：不还原则下一次自动存档把它洗丢，迁移循环再造证物
+      gameActions.setQuestEvidenceBackfilled(snap.questEvidenceBackfilled || false);
       setDeposit(snap.deposit || 0);
       setDepositedAt(snap.depositedAt ?? null);
       setPledgedItems(snap.pledgedItems || []);
       setCompanionState(snap.companionState || initCompanionState());
       setDungeonRun(snap.dungeonRun || null); // 地宫 checkpoint 随档还原
+      // B14 修：路遇挂起随档还原——无字段/空值一律清挂起，防上一局挂起漏进新档
+      setRoadEventPending(snap.roadEventPending || null);
       setNpcState(snap.npcState || {}); // NPC 随身交易账随档还原
       // 备料缓存随档还原（WO-24A）：老档/坏形状一律空数组——缓存宁可重备不可错植
       gameActions.setPrepSeeds(Array.isArray(snap.prepSeeds) ? snap.prepSeeds : []);
@@ -196,7 +203,8 @@ export function useAutosave({
       gameActions.setProseSeq(snap.proseSeq ?? 0);
       // 无条件重置客房缓存：老档无此字段时清空（否则上一局的缓存漏进新档），
       // 当前房由房间同步 effect 自愈
-      setRoomCache(snap.roomCache || snap.roomMap || {});
+      // B01 读档归一化：以游走册为准清分身 + 全量 slim（旧档兼容）
+      setRoomCache(normalizeRoomCache(snap.roomCache || snap.roomMap || {}, snap.varTree));
       if (snap.squares) loadSquares(snap.squares);
       if (snap.rngState != null) setRngState(snap.rngState);
       // 内层箱庭位置：老存档没这个字段、或存的房间已不在该据点内景里（改过地图数据），
@@ -209,6 +217,9 @@ export function useAutosave({
         setInnerRoomName(restoredInnerRoomName);
       }
       markGameReplaced();
+      // 存档窗口丢奖补结： varTree 挂着未结天机券（演绎未完时存了档）——
+      // 同步保底授予+清账，恰好一次。状态写走 applyResult 既有入口。
+      try { settlePendingWarrantsAfterLoad(); } catch { /* 补结失败不挡读档 */ }
       closeOverlay(OVERLAY.SETTINGS);
     };
     const scheduler = schedulerRef.current;

@@ -134,8 +134,8 @@ export default function LogEntry({
           <div className="log-letter-card-head">
             <span className="log-letter-card-sender">✉ {sender} 来信</span>
             {onOpenLetters && (
-              <button type="button" className="log-letter-card-link" onClick={onOpenLetters}>
-                信箱
+              <button type="button" className="log-letter-card-link" onClick={() => onOpenLetters(sender)}>
+                书信
               </button>
             )}
           </div>

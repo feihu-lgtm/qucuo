@@ -67,10 +67,10 @@ describe("backfillInventoryFromCatalog", () => {
     }
   });
 
-  it("混杂纯字符串道具的背包不会报错，字符串项原样保留", () => {
+  it("混杂纯字符串道具的背包不会报错（B08：字符串项读档归一化为物件，I02）", () => {
     const inv = ["一枚铜钱", { id: "y1", name: "不存在的名字" }];
     const migrated = backfillInventoryFromCatalog(inv);
-    expect(migrated[0]).toBe("一枚铜钱");
+    expect(migrated[0]).toMatchObject({ id: "legacy_str_0_一枚铜钱", name: "一枚铜钱", category: "misc" });
     expect(migrated[1]).toEqual({ id: "y1", name: "不存在的名字" });
   });
 

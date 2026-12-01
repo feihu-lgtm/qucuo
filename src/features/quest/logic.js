@@ -7,6 +7,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { getLocalQuestStage, isLocalQuestStageFlag } from "../../domain/rules/quests/localStages.js";
+import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
 
 const noOpResult = () => ({ logs: [] });
 const invalidAmountResult = () => ({ logs: [{ t: "err", text: "  数额无效" }] });
@@ -21,25 +22,36 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
   const stage = quest.localOnly && getLocalQuestStage(quest, state);
   if (quest.localOnly && !isLocalQuestStageFlag(stage, targetFlag)) return { changes: {} };
   let deliverToConsume = null;
+  const progPre = state.questProgress?.[quest.id];
+  const curStage = quest.localOnly
+    ? (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0])
+    : null;
   if (!quest.localOnly) {
     // 兜底校验：门槛（前置任务/声誉/威望，经 varTree）没过、任务已完结、
     // 或目标 flag 不属于当前阶段的 completionFlag 一律拒收——不然提前塞进
     // 靠后阶段的 flag 会留在 flags 里，轮到那步时被白捡完成。
     if (!isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree)) return { changes: {} };
-    const prog = state.questProgress?.[quest.id];
-    if (prog && prog.status !== "active") return { changes: {} };
-    const cur = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
-    if (!flagList(cur?.completionFlag).includes(targetFlag)) return { changes: {} };
-    // 实物校验：deliver 阶段要玩家手里真有这件东西、收件人此刻在场；
-    // collect 阶段要采集物都已在包里。❢ 面板、送礼、决斗分支都过这道闸，
-    // 空手点按钮或隔空交物一律拒收（村2 曾空手 ❢ 直接置旗）。
+    if (progPre && progPre.status !== "active") return { changes: {} };
+    if (!flagList((progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0])?.completionFlag).includes(targetFlag)) return { changes: {} };
+  }
+  // 实物校验（localOnly 与非 local 同口径）：deliver 阶段要玩家手里真有这件东西、
+  // 收件人此刻在场；collect 阶段要采集物都已在包里。❢ 面板、送礼、决斗分支都过
+  // 这道闸，空手点按钮或隔空交物一律拒收（村2 曾空手 ❢ 直接置旗）。
+  {
+    const cur = quest.localOnly ? curStage : (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0]);
     const delivery = cur?.deliver;
     if (delivery) {
+      // 分支可点名自己的收件人（choices[].deliverTo）——交付对象随分支走，
+      // 与 legworkGate 的 ❢ 闸同口径。
+      const chosen = cur.choices?.find((entry) => entry.flag === targetFlag);
+      const deliverRecipient = chosen?.deliverTo || delivery.to;
       // room.npcs 是据点级花名册，得再过一道内层在场判定——不然在发布人家
       // 隔空把东西"送"给镇子另一头的收件人也算数（村2 糌粑→老孙曾如此）。
       const roomNpcs = state.room?.npcs;
-      const targetHere = !roomNpcs?.length || roomNpcs.some(
-        (n) => n.name === delivery.to && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n),
+      // 空数组=此地真没人（收件人必不在场），不得放行；只有名册缺失（undefined）
+      // 才按数据不全从宽——空数组洞开曾让「发布人不在场点 ❢ 也推进」成案。
+      const targetHere = !Array.isArray(roomNpcs) || roomNpcs.some(
+        (n) => n.name === deliverRecipient && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n),
       );
       if (invIndexOf(state.inv, delivery.item) === -1 || !targetHere) return { changes: {} };
       // keep：剧情里对方看完把东西还回来（霜天月/银锁片），交付不扣背包。
@@ -172,6 +184,11 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   const stage = getLocalQuestStage(quest, state);
   const error = (text) => ({ logs: [{ t: "sys", text }] });
   if (!stage) return error("此处没有可推进的任务阶段，或尚未满足门槛。");
+  // 复命闸与 ❢ 面板/分支按钮同出一源（#732 legworkGate）：collect 未齐件、
+  // deliver 空手或收件人不在场，都只提示不推进——真去某地办事、回发布人跟前复命。
+  const choicePre = stage.choices?.find((entry) => entry.label === choiceLabel);
+  const blocked = questAdvanceBlocker(state, quest, stage, choicePre?.flag);
+  if (blocked) return error(blocked.text);
   const choice = stage.choices?.find((entry) => entry.label === choiceLabel);
   if (stage.choices && !choice) return error(`可选：${stage.choices.filter((entry) => entry.resolve === "none").map((entry) => entry.label).join(" / ")}`);
   if (choice && !isQuestChoiceOpen(choice, state)) return error(`「${choice.label}」的条件还不满足。`);
@@ -181,9 +198,12 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   if (special.length && !special.some(([key, min]) => (state.char?.special?.[key] || 0) >= min)) {
     return error(`此分支须${special.map(([key, min]) => `${key} ≥ ${min}`).join("或")}。`);
   }
+  // 不许预制正文：narration/description 只作提示词（narrationPrompt）交给 AI
+  // 演绎，日志只落系统行；由调用方先请 AI 写成正文、写成了才落 changes。
   return {
     ...forceAdvanceQuest(state, quest, choice?.flag ?? stage.completionFlag, now),
-    logs: [{ t: "quest", text: choice?.narration ?? stage.description }],
+    narrationPrompt: choice?.narration ?? stage.description,
+    logs: [{ t: "quest", text: `  ❖ 任务推进 「${quest.title}」${choice ? `——你选择：${choice.label}` : ""}` }],
   };
 }
 

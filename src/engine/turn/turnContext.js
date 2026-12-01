@@ -6,6 +6,7 @@
 // IntentConfirmBar/useIntentRouter/CLI 读取，属跨界引用，见 PR 标注）。
 
 import { createPromptContext } from "../prompt/index.js";
+import { buildLivingClapboardEntries } from "../../domain/rules/clapboard/livingEntries.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { COMPANION_LORE, stationedNpcsFor } from "../../domain/rules/companion/companion.js";
 import { getCompanionDescForm } from "../../domain/rules/companion/companionForms.js";
@@ -56,7 +57,7 @@ export function createTurnContext({ plan, env }) {
   const preActVarTree = getGameState?.()?.varTree ?? {};
 
   const callDeps = (memory = {}, prepared = {}) => ({
-    varTree: memory.varTree ?? getGameState?.()?.varTree, gm, isSettle, isTalk, intent, apiCfg, narrator, room, time,
+    varTree: memory.varTree ?? getGameState?.()?.varTree, gm, isSettle, isTalk, intent, apiCfg, narrator, room, time, companionState,
     // WO-24D 备料只读注入：单点进 callDeps，runTurn 判官喂料与 actCall 主叙事块同源；
     // 引擎层不许 import store，只能从 io.getGameState 读——缓存绝不进 varTree 事实账。
     prepSeeds: getGameState?.()?.prepSeeds, innerRoomName,
@@ -82,6 +83,7 @@ export function createTurnContext({ plan, env }) {
     gm,
     innerRoomName,
     encounter: plan.encounterToDescribe || null,
+    roadRoll: plan.roadRoll || null,
     isTalk,
     isSettle,
     isStale,
@@ -96,9 +98,13 @@ export function createTurnContext({ plan, env }) {
     prompt: createPromptContext({
       room, char, inv, skills, dao, flags, questProgress, pendingQuestBranch,
       varTree: preActVarTree, time, preset, companionState, nsfwOn, activeTarget, activeGroundItem: activeGroundItemForTurn, isTalk,
+      // WO-25B 活人通电：知识领域/契约/宿敌谱三本账规范化成场记板条目进 scope——
+      // @在场活人切片 的「其所知所见」层与各 NPC 视角过滤同源取料；轻量模式
+      // （赌石独立 sys/whisper/preview 模板）不含此引用，按既定开关保持瘦身。
+      clapboardEntries: buildLivingClapboardEntries({ varTree: preActVarTree, time }),
       gm, movingDir, lockedDestName, outerDepart, innerRoomName, apiCfg,
       destinationLock, pickupJudgment, categoryLabel: CATEGORY_LABEL,
-      encounter: plan.encounterToDescribe, collectNote, intent,
+      encounter: plan.encounterToDescribe, roadRoll: plan.roadRoll || null, collectNote, intent,
       npcState: getGameState?.()?.npcState,
       timeForToday: getGameState?.()?.time,
     }, {

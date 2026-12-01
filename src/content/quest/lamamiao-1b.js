@@ -2,7 +2,7 @@ export default { quest: {
   lamamiao_5_zhongmingsanshinian: {
     id: "lamamiao_5_zhongmingsanshinian",
     type: "QT_TALK",
-    title: "寺5·钟鸣三十年",
+    title: "钟鸣三十年",
     giver: "喇嘛庙住持",
     giverId: "resident_lama_abbot",
     localOnly: true,
@@ -36,6 +36,8 @@ export default { quest: {
         playerHint: "护送住持冲上白塔，在塔身檐廊击退伏击。",
         description: "塔阶上伏着陆福生的心腹与蒙面毒弩手。罗布桑横杵挡在住持身前：「施主，死守塔阶！」",
         completionFlag: "quest_lama5_ambush",
+        // 护法之责须证在身：没在西厢受领白塔护法铜牌，塔阶上调不动守塔僧众。
+        requiresItems: ["白塔护法铜牌"],
         choices: [
           { flag: "quest_lama5_ambush", label: "死守塔阶", resolve: "combat", combatNpc: { name: "陆福生心腹毒弩手", levelCap: 5 } },
         ],
@@ -64,7 +66,7 @@ export default { quest: {
   lamamiao_side_1_xueshancaoyao: {
     id: "lamamiao_side_1_xueshancaoyao",
     type: "QT_TALK",
-    title: "药1·风雪采药行",
+    title: "风雪采药行",
     giver: "达摩药堂师父",
     giverId: "resident_yaotang_shifu",
     localOnly: true,
@@ -77,6 +79,9 @@ export default { quest: {
         playerHint: "在达摩药堂接下根敦的药篓。",
         description: "根敦把一只空药篓塞给你：「五株霜雪紫草，两朵天山雪莲。少一株，玉泉寨就多一个冻僵的。」",
         completionFlag: "quest_lamay1_accept",
+        onReach: {
+          items: [{ name: "空药篓", category: "misc", quality: "白", desc: "根敦塞给你的藤编药篓，等着装五株紫草、两朵雪莲。" }],
+        },
       },
       {
         id: "pass",
@@ -85,11 +90,17 @@ export default { quest: {
         playerHint: "去大草甸熊山口采齐草药。",
         description: "药篓装满返程时，你撞见两名血刀门徒正在抢玉泉寨老牧民的药马。",
         completionFlag: ["quest_lamay1_fight", "quest_lamay1_evade"],
+        // 采药须持篓入山：空药篓不在身上，熊山口的草药带不回来。
+        requiresItems: ["空药篓"],
         choices: [
           { flag: "quest_lamay1_fight", label: "挺身击退血刀门徒", resolve: "combat", combatNpc: { name: "血刀门徒", levelCap: 3 } },
           { flag: "quest_lamay1_evade", label: "智取避战救人", resolve: "none", narration: "你把一包药粉扬进风里，喊了声「雪崩」。两个血刀门徒抬头的工夫，老牧民已经牵着药马钻进了山坳。" },
         ],
         onReach: {
+          items: [
+            ...Array.from({ length: 5 }, () => ({ name: "霜雪紫草", category: "misc", quality: "白", desc: "熊山口雪线边采的紫草，叶背凝霜。" })),
+            ...Array.from({ length: 2 }, () => ({ name: "天山雪莲", category: "misc", quality: "绿", desc: "熊山口岩缝里采的雪莲，驱寒圣药。" })),
+          ],
           byFlag: {
             quest_lamay1_fight: { factionRep: { 天龙教: -5 } },
           },
@@ -101,6 +112,8 @@ export default { quest: {
         playerHint: "把草药带回达摩药堂交给根敦。",
         description: "根敦连夜煎出三大桶驱寒药汤，托你顺路送一桶去玉泉寨交给丹增。",
         completionFlag: ["flag_lamay1_share", "flag_lamay1_stock"],
+        // 复命须药在手：紫草雪莲没采齐带回，根敦那桶药汤煎不出来。
+        requiresItems: ["霜雪紫草", "天山雪莲"],
         choices: [
           { flag: "flag_lamay1_share", label: "先分半数草药给玉泉寨急救", resolve: "none", narration: "你先把半篓草药送去玉泉寨。根敦不但不怪，反倒拍着你肩膀：「懂得变通，比懂药性要紧。」" },
           { flag: "flag_lamay1_stock", label: "全部带回药堂按价入库", resolve: "none", narration: "根敦按价把草药入了库，多给了你一份药钱。" },
@@ -125,7 +138,7 @@ export default { quest: {
   lamamiao_side_2_jiumenraodao: {
     id: "lamamiao_side_2_jiumenraodao",
     type: "QT_TALK",
-    title: "塔1·绕塔之人",
+    title: "绕塔之人",
     giver: "洛桑",
     giverId: "resident_luosang",
     localOnly: true,
@@ -138,6 +151,9 @@ export default { quest: {
         playerHint: "在山门听洛桑说那盏鎏金油灯。",
         description: "洛桑从背篓里摸出那盏鎏金小油灯，灯底刻着几行天竺古文与大理梵字。",
         completionFlag: "quest_lamat1_lamp",
+        onReach: {
+          items: [{ name: "天竺鎏金小油灯", category: "misc", quality: "蓝", desc: "白塔北角拾得的鎏金小油灯，灯底刻着天竺古文与大理梵字。" }],
+        },
       },
       {
         id: "read",
@@ -146,6 +162,8 @@ export default { quest: {
         playerHint: "把油灯带去藏经阁，请次仁翻译灯底的字。",
         description: "次仁译出来，是一段向大理一位渡海入藏的苦行老僧致歉的偈语——梵衍那流亡大理时曾蒙喇嘛庙早年云游的长老救过性命，后来走上聚财谋反的邪路，自惭无颜面对佛塔。",
         completionFlag: "quest_lamat1_read",
+        // 译字须持灯：灯不在手里，次仁无可译之物。
+        requiresItems: ["天竺鎏金小油灯"],
       },
       {
         id: "probe",
@@ -154,12 +172,14 @@ export default { quest: {
         playerHint: "持灯去天都镇天都香行试探。",
         description: "罗琦看见那盏灯，脸色变了。她证实了这段旧缘，又压低声音求你：别把教主的软肋捅给锦官城官府。",
         completionFlag: "quest_lamat1_probe",
+        // 试探须持灯：空口无凭，罗琦不会认。
+        requiresItems: ["天竺鎏金小油灯"],
       },
       {
         id: "decide",
         giver: null,
-        requireLocation: { district: "白塔", inner: "塔基" },
-        playerHint: "回白塔塔基，决定这盏油灯与背后的情报怎么处置。",
+        requireLocation: { district: "白塔", inner: "塔基石柱前院" },
+        playerHint: "回白塔塔基石柱前院，决定这盏油灯与背后的情报怎么处置。",
         description: "风从塔顶吹下来，油灯的鎏金在你手里发烫。",
         completionFlag: ["flag_lamat1_return", "flag_lamat1_official", "flag_lamat1_smash"],
         choices: [
@@ -185,7 +205,7 @@ export default { quest: {
   lamamiao_side_3_dixiayaorou: {
     id: "lamamiao_side_3_dixiayaorou",
     type: "QT_TALK",
-    title: "斋1·灶下余温",
+    title: "灶下余温",
     giver: "丹巴",
     giverId: "resident_danba",
     localOnly: true,
@@ -209,6 +229,11 @@ export default { quest: {
         playerHint: "下山去鱼定村老孙饭馆取两包掩味的重料松茸干。",
         description: "你在村口撞见鱼定大娘带着几个瘦骨嶙峋的逃税孤儿往山腰走——丹巴地窖里十锅肉汤，自己只喝一碗，其余九碗半夜全提下山给了挨饿的孩子和孤寡老人。",
         completionFlag: "quest_lamaz1_fetch",
+        onReach: {
+          items: [
+            ...Array.from({ length: 2 }, () => ({ name: "重料松茸干", category: "misc", quality: "白", desc: "老孙饭馆柜上取的重料松茸干，香气霸道，最压膻味。" })),
+          ],
+        },
       },
       {
         id: "confront",
@@ -217,6 +242,8 @@ export default { quest: {
         playerHint: "回素斋，罗布桑带着戒律僧来质问丹巴破戒食荤。",
         description: "罗布桑把降魔杵往灶台边一顿：「丹巴，你可知罪？」",
         completionFlag: ["flag_lamaz1_truth", "flag_lamaz1_cover"],
+        // 回寺须货在手：松茸干没取回来，无论遮掩还是坦白，这趟差都不算办完。
+        requiresItems: ["重料松茸干"],
         choices: [
           { flag: "flag_lamaz1_truth", label: "说出救济孤儿的实情", resolve: "none", narration: "罗布桑听完沉默半晌，罚丹巴抄经三十遍，却默许以后冬月可在山门外支锅施肉粥。" },
           { flag: "flag_lamaz1_cover", label: "用重料松茸糊弄过关", resolve: "none", narration: "松茸的香盖住了羊膻，罗布桑嗅了两下，拂袖走了。丹巴感激涕零，塞给你一把祖传厨刀和一包私房银子。" },

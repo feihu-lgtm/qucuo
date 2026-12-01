@@ -10,7 +10,7 @@ export const FACTION_ENTRIES = {
     minRep: 40, repBonus: 20, flag: "五仙教弟子",
     token: "银蛇弟子牌", gifts: ["清瘴丸", "蛇药粉"],
     quests: ["wuxianjiao_1_zilanwenjing", "wuxianjiao_2_dudianyiying"],
-    questsLabel: "完成「蛊1·紫岚问径」与「蛊2·毒典疑影」",
+    questsLabel: "完成「紫岚问径」与「毒典疑影」",
     // 合稿 7.4：饮掺麻痹散的苗家米酒，气血/内力稳住不倒，或备解毒药硬扛（硬扛会喝掉一份）。
     trial: {
       vitals: { hpRatio: 0.6, neigong: 8 }, itemTag: "解毒",
@@ -56,7 +56,7 @@ export const FACTION_ENTRIES = {
     trial: {
       flag: "heifeng_proven",
       quest: "heifengzhai_3_5_jieyao",
-      label: "投名状：替寨里办成一件实事（山3.5·劫药）",
+      label: "投名状：替寨里办成一件实事（「劫药」）",
       hint: "巴桑只收真替寨里出过力的人——先帮他把老人们的药办下来。",
     },
     intro: "岩洞里只有一块青石板摊着狼曲地形图，没有虎皮大椅。巴桑听你说完，指了指壁上的寨规：「不抢救命口粮，不伤妇孺，不碰玉泉寨的人。入伙容易，守这三条难——守得住，再谈入伙。」",
@@ -72,7 +72,7 @@ export const FACTION_ENTRIES = {
     trial: {
       flag: "guan_cases_cleared",
       quest: "jinguancheng_guan1_xinren",
-      label: "当差的本钱：替都事府办妥五桩案子（官1·信任的积累）",
+      label: "当差的本钱：替都事府办妥五桩案子（「凤隐于青」）",
       hint: "柳青鸢不收没办过差的人——先帮她把手里那五桩案子了结。",
     },
     intro: "都事府值房里算盘声没停，柳青鸢抬眼看了你一眼又低回去：「公事公办。想在我手底下当差，先让我看看你办事的样子。」",
@@ -111,10 +111,34 @@ export const FACTION_ENTRIES = {
     minRep: 40, repBonus: 20, flag: "三星派弟子", minPrestige: -60,
     token: "青铜纵目令", gifts: [],
     quests: ["sanxingpai_2_sanmianjianzhen"],
-    questsLabel: "完成「星2·三面试剑」",
+    questsLabel: "完成「三面试剑」",
     trial: null,
     intro: "石案上码着一排未开眼的青铜面具，艾草炭火噼啪作响。入墟为徒，先亲手磨亮自己的面具，再向神树递三记问心剑——树顶那双纵目会替你看清自己。",
     joinLabel: "磨亮面具、递三记问心剑，拜入三星派",
+  },
+  萨迦世家: {
+    sect: "萨迦世家", master: "昆·索朗坚赞", buildingId: "sect_entry_sajia",
+    minRep: 40, repBonus: 20, flag: "萨迦世家弟子",
+    token: "萨迦三色护法牌", gifts: ["萨迦金铜飞轮", "三色花纹法袍"],
+    trial: null,
+    intro: "红白蓝三色花墙正门下，昆·索朗坚赞端坐石案之后：「我萨迦半门派半衙门，重契约、讲因明。先论理，后论剑，你可愿受这三色门规？」",
+    joinLabel: "立约因明，拜入萨迦世家",
+  },
+  噶举山人: {
+    sect: "噶举山人", master: "盘道人·白衣赤列", buildingId: "sect_entry_gaju",
+    minRep: 40, repBonus: 20, flag: "噶举山人弟子",
+    token: "白幡口传信物", gifts: ["噶举单层白布衣", "辟寒火珠"],
+    trial: null,
+    intro: "百幡白石山门前焚风猎猎。白衣赤列隔着青铜火盆抬眼看你：「噶举不留纸质秘籍，只讲师徒口耳相传。踏进此门，先答一声你心里认谁为师。」",
+    joinLabel: "答礼受戒，拜入噶举山人",
+  },
+  古象雄苯门: {
+    sect: "古象雄苯门", master: "九乘长老·木雅仲巴", buildingId: "sect_entry_benmen",
+    minRep: 40, repBonus: 20, flag: "古象雄苯门弟子",
+    token: "左旋雍仲黑铜牌", gifts: ["黑木琼鸟面具", "天铁掘藏钢钎"],
+    trial: null,
+    intro: "左旋雍仲正门十八具黑铜经轮逆时针缓缓转动。木雅仲巴抚着黑石方柱：「世人皆顺转而行，唯我古象雄逆流不屈。拨动左旋经轮，便认了这黑石山门。」",
+    joinLabel: "逆转经轮，拜入古象雄苯门",
   },
 };
 

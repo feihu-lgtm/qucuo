@@ -6,10 +6,56 @@ import { questArtUrl } from "../art/art.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { SNOW_QUEST_ID, SNOW_SPIRITS, snowSpiritCount } from "../../domain/rules/quests/snowLeopardQuest.js";
 import { getCurrentStage } from "../../domain/rules/quests/questEngine.js";
+import { questStageBrief } from "../../domain/rules/quests/stageBrief.js";
+import { useGameStore } from "../../store/gameStore.js";
+
+// 本阶段说明：目标、要满足的条件默认展开；剧情、要点概括默认收起。每块都可点标题折叠。
+function StageBrief({ brief }) {
+  const met = brief.conditions.filter((entry) => entry.met).length;
+  return (
+    <div className="quest-brief">
+      <details className="quest-brief-sec" open>
+        <summary>目标</summary>
+        <div className="quest-card-desc">{brief.goal}</div>
+      </details>
+      {brief.conditions.length > 0 && (
+        <details className="quest-brief-sec" open>
+          <summary>要满足的条件（{met}/{brief.conditions.length}）</summary>
+          <ul className="quest-brief-conds">
+            {brief.conditions.map((entry) => (
+              <li key={entry.label} data-met={entry.met}>
+                {entry.met ? "✓" : "○"} {entry.label}
+                {entry.hint && <div className="quest-brief-hint">{entry.hint}</div>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {brief.story && (
+        <details className="quest-brief-sec">
+          <summary>剧情</summary>
+          <div className="quest-card-desc">{brief.story}</div>
+        </details>
+      )}
+      <details className="quest-brief-sec">
+        <summary>要点概括</summary>
+        <ul className="quest-brief-summary">
+          {brief.summary.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      </details>
+    </div>
+  );
+}
 
 // 任务面板——分三组：进行中 / 已完成 / 被锁定（互斥线用），附带委托人小像与任务插图。
-export function QuestList({ questProgress, flags = [] }) {
+export function QuestList({ questProgress, flags = [], scene }) {
   const [hiddenArt, setHiddenArt] = useState({});
+  const inv = useGameStore((s) => s.inv);
+  const room = useGameStore((s) => s.room);
+  const innerRoomName = useGameStore((s) => s.innerRoomName);
+  const char = useGameStore((s) => s.char);
+  const varTree = useGameStore((s) => s.varTree);
+  const here = scene || { inv, room, innerRoomName, char, flags, questProgress, varTree };
   const stageQuests = QUCUO_QUESTS.filter(q => q.stages?.length);
   const active = stageQuests.filter(q => questProgress[q.id]?.status === "active");
   const completed = stageQuests.filter(q => questProgress[q.id]?.status === "completed");
@@ -31,11 +77,11 @@ export function QuestList({ questProgress, flags = [] }) {
             const art = questArtUrl(q.id);
             const artOpen = art && !hiddenArt[q.id];
             return (
-              <div key={q.id} className="quest-card">
-                <div className="quest-card-head">
+              <details key={q.id} className="quest-card" open>
+                <summary className="quest-card-head">
                   <span className="quest-card-title">{q.title}</span>
                   <span className="quest-card-count">{idx}/{q.stages.length}</span>
-                </div>
+                </summary>
                 {q.id === SNOW_QUEST_ID && (
                   <div className="quest-snow-block">
                     <div>{stage?.title} · {snowSpiritCount(flags)}/5</div>
@@ -49,7 +95,7 @@ export function QuestList({ questProgress, flags = [] }) {
                     <span>委托人：{q.giver}</span>
                   </div>
                 )}
-                {stage && <div className="quest-card-desc">{stage.playerHint ?? stage.description}</div>}
+                {stage && <StageBrief brief={questStageBrief(q, stage, here, idx - 1)} />}
                 {art && (
                   <div className="quest-art-wrap">
                     <button
@@ -62,7 +108,7 @@ export function QuestList({ questProgress, flags = [] }) {
                     {artOpen && <img src={art} alt={q.title} className="quest-art-banner" loading="lazy" />}
                   </div>
                 )}
-              </div>
+              </details>
             );
           })}
         </div>

@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale, useGameStore } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
-import { applyInboundLetter, dueInboundLetters, findNpcObject, inboundFallbackLine, markAllLettersRead } from "../../features/pigeon/inbound.js";
+import { applyInboundLetter, dueInboundLetters, findNpcObject, inboundFallbackLine, rollInboundGift } from "../../features/pigeon/inbound.js";
+import { random } from "../../utils/rng.js";
 import { pactLetterView } from "../../features/pigeon/pactLetter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../../domain/rules/prompt/calls/sideCalls.js";
+import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { turnMonitor } from "../../infra/turnMonitor.js";
-import { OVERLAY, useOverlay } from "../../store/uiStore.js";
 import { playLetterChime } from "../../infra/sfx.js";
 
 const webAi = createWebAi();
@@ -19,13 +20,12 @@ export function useNpcLetters({ apiCfg }) {
   const processing = useRef(new Set());
   const time = useGameStore((s) => s.time);
   const varTree = useGameStore((s) => s.varTree);
-  const lettersOpen = useOverlay(OVERLAY.LETTERS);
 
   const deliverLetter = useCallback(async (letter) => {
     const epoch = getGameEpoch();
     const isStale = () => isGameEpochStale(epoch);
     const state = gameStore.getState();
-    const npc = findNpcObject(state, letter.npcName);
+    const npc = findNpcObject(state, letter.npcName, importedRegistry);
     let text = null;
     try {
       const { ok, text: aiText } = await withAI("pigeon.inbound", {
@@ -49,7 +49,8 @@ export function useNpcLetters({ apiCfg }) {
     const stillPending = (latestState.varTree?.世界?.来信待发 || []).some((l) => l.id === letter.id);
     if (!stillPending) return;
     if (!text?.trim()) text = inboundFallbackLine(latestState, letter);
-    applyResult(featureCtx(), applyInboundLetter(latestState, letter, text), { feature: "pigeon.inbound", background: true });
+    const giftItem = rollInboundGift(latestState, letter.npcName, random);
+    applyResult(featureCtx(), applyInboundLetter(latestState, letter, text, { giftItem }), { feature: "pigeon.inbound", background: true });
     playLetterChime();
   }, [apiCfg]);
 
@@ -59,10 +60,5 @@ export function useNpcLetters({ apiCfg }) {
     due.forEach((l) => { processing.current.add(l.id); deliverLetter(l); });
   }, [time, varTree, deliverLetter]);
 
-  // 打开「信」面板：全部未读清零（顶栏计数同步消失）
-  useEffect(() => {
-    if (!lettersOpen) return;
-    const res = markAllLettersRead(gameStore.getState());
-    if (res.changes) applyResult(featureCtx(), res, { feature: "pigeon.lettersRead", background: true });
-  }, [lettersOpen]);
+  // 已读改为按联系人：在中栏「书信」里点开谁，谁的来信才记已读（LettersView → markLettersReadFrom）。
 }

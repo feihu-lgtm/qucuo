@@ -137,7 +137,10 @@ describe("model prompt golden snapshots", () => {
   it.each([
     { name: "with-gift", channel: "postgift", giftName: "青布" },
     { name: "ordinary-letter", channel: "letter", giftName: "" },
-  ])("captures pigeon prompt: $name", ({ name, channel, giftName }) => {
+    { name: "pigeon-gift", channel: "pigeon", giftName: "青布" },
+    { name: "rendezvous-accept", channel: "pigeon", giftName: "", rendezvous: { place: "雅江·熊猫谷", when: "第27日辰初", answer: "accept", reason: "", note: "带上鱼竿" } },
+    { name: "rendezvous-decline", channel: "pigeon", giftName: "", rendezvous: { place: "雅江·熊猫谷", when: "第27日辰初", answer: "decline", reason: "stranger", note: "" } },
+  ])("captures pigeon prompt: $name", ({ name, channel, giftName, rendezvous }) => {
     const state = {
       ...extractionState,
       room: {
@@ -161,6 +164,9 @@ describe("model prompt golden snapshots", () => {
         },
         世界: {
           ...extractionState.varTree.世界,
+          // B07 验收：快照里所有具名人物都必须带身份标注——才旦（人物）与鱼丽
+          // （诗经二字名，最常被当鱼的那个）都在已认识人物册里且被事实点名。
+          已认识人物: ["才旦", "鱼丽"],
           知识领域: {
             事实: {
               meeting: {
@@ -169,6 +175,12 @@ describe("model prompt golden snapshots", () => {
                 标签: "相逢",
                 诞生回合: 12,
               },
+              scuffle: {
+                id: "scuffle",
+                摘要: "鱼丽与少侠在雅江边动了手，不分胜负。",
+                标签: "切磋",
+                诞生回合: 20,
+              },
             },
           },
         },
@@ -176,7 +188,7 @@ describe("model prompt golden snapshots", () => {
     };
     const prompt = buildPrompt("pigeon.reply", {
       state,
-      letter: { npcName: "才旦", giftName, channel },
+      letter: { npcName: "才旦", giftName, channel, ...(rendezvous ? { rendezvous } : {}) },
       preset: { scenario: "曲措乡多山临水。" },
     }).system;
     expect(prompt).toMatchSnapshot(`pigeon ${name}`);

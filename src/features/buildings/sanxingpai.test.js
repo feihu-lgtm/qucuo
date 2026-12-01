@@ -63,7 +63,9 @@ describe("三星派", () => {
     expect(getLocalQuestStage(trial, state(15, { ...opened, innerRoomName: "祭祀坑·碎铜坪" }))?.id).toBe("first");
     const sunbird = quests.find((quest) => quest.id === "sanxingpai_side_3_shenniaocanye");
     const atWeld = { questProgress: { [sunbird.id]: { status: "active", currentStageIndex: 2 } }, innerRoomName: "铸铜地窖·赤炉窟" };
-    expect(getLocalQuestStage(sunbird, state(30, atWeld))?.id).toBe("weld");
+    const shards = ["神鸟金箔残片·其一", "神鸟金箔残片·其二", "神鸟金箔残片·其三"].map((name) => ({ name }));
+    expect(getLocalQuestStage(sunbird, state(30, atWeld))).toBeNull();
+    expect(getLocalQuestStage(sunbird, state(30, { ...atWeld, inv: shards }))?.id).toBe("weld");
   });
 
   it("every shop, carry and quest item resolves in the catalog", () => {

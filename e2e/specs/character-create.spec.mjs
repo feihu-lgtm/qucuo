@@ -22,10 +22,29 @@ export default async function characterCreate({ page, game }) {
   await page.getByText("新建角色", { exact: true }).click();
   await page.getByText("少侠名讳", { exact: true }).waitFor();
   await page.locator(".character-create-card input").first().fill("QA少侠");
-  await page.getByRole("button", { name: "下一步：选立绘与体貌 ▸" }).click();
-  await page.getByRole("button", { name: "下一步：分配七维 ▸" }).click();
-  const continueButton = page.getByRole("button", { name: "选好了 ▸" });
-  await page.getByText("七维分配 · 尚余 20 点", { exact: true }).waitFor();
+  // 性别三段是单选组：方向键要能换选项，焦点跟着走（#735 审查：原先只能点）。
+  const genderGroup = page.getByRole("radiogroup");
+  await genderGroup.getByRole("radio", { name: "男" }).focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await genderGroup.getByRole("radio", { name: "女" }).getAttribute("aria-checked"), "true");
+  assert.equal(await genderGroup.locator(":focus").innerText(), "女");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await genderGroup.getByRole("radio", { name: "男" }).getAttribute("aria-checked"), "true");
+  // 白天模式下首页与创角仍是固定暗夜（#735 审查：白字卷题压在米色板上看不清）。
+  assert.equal(await page.locator(".character-create-root").getAttribute("data-theme"), "night");
+  await page.getByRole("button", { name: "下一步：选立绘与体貌" }).click();
+  // 关掉「连带私密层」后去七维再点上一步回来，开关不能被重置成开
+  // （#735 审查：重置后再换立绘会覆盖手写的私密层）。
+  const intimateSwitch = page.getByRole("switch", { name: "换立绘或模板时连带私密层" });
+  assert.equal(await intimateSwitch.getAttribute("aria-checked"), "true");
+  await intimateSwitch.click();
+  assert.equal(await intimateSwitch.getAttribute("aria-checked"), "false");
+  await page.getByRole("button", { name: "下一步：分配七维" }).click();
+  await page.getByRole("button", { name: "上一步", exact: true }).click();
+  assert.equal(await intimateSwitch.getAttribute("aria-checked"), "false");
+  await page.getByRole("button", { name: "下一步：分配七维" }).click();
+  const continueButton = page.getByRole("button", { name: "选好了" });
+  await page.getByText("尚余 20 点", { exact: true }).waitFor();
   assert.equal(await continueButton.isDisabled(), true);
   if (process.env.QA_SCREENSHOT_PATH) {
     await page.screenshot({ path: process.env.QA_SCREENSHOT_PATH });
@@ -36,7 +55,7 @@ export default async function characterCreate({ page, game }) {
   const firstCard = page.locator(".starter-skill-card-list > button").first();
   const skillName = await firstCard.locator("span").first().innerText();
   await firstCard.click();
-  await page.getByRole("button", { name: "踏入曲措乡 ▸" }).click();
+  await page.getByRole("button", { name: "踏入曲措乡" }).click();
   await page.locator(".opening-sequence-root").click();
   await page.locator(".opening-sequence-root").click();
   await page.locator(".game-input").waitFor();

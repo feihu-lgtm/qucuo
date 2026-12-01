@@ -62,6 +62,17 @@ export function activeBuffsWithRemaining(flags, currentTurn) {
   return out;
 }
 
+// ── ③ 具名状态账本（路遇 cond 码：风寒/腰背酸痛/气血通畅…）──
+// 与七维 buff 不同：具名状态无数值语义，只记「叫什么、何时消退、正邪」，
+// 存 char.conditions = [{name, untilTurn, negative}]——untilTurn 与 buff 同单位（回合序号）。
+// 读取侧统一经此滤镜：到期即消退（看不见=消退），落账侧在 materializeFacts 顺手清过期。
+export function activeConditions(conditions, currentTurn) {
+  if (!Array.isArray(conditions)) return [];
+  return conditions
+    .filter((c) => c && typeof c.name === "string" && currentTurn <= Number(c.untilTurn ?? 0))
+    .map((c) => ({ ...c, remaining: Number(c.untilTurn ?? 0) - currentTurn }));
+}
+
 // ── ② 战前餐 buff（下一场战斗，一次性）──
 // pendingCombatBuff 字段（都可累加，吃多份叠加）：
 //   waigong    外功加成（进战斗后叠到玩家 baseAtk 的外功里，攻击更重）

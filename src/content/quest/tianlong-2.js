@@ -3,7 +3,7 @@ export default { quest: {
   tianlong_z1_yechaxiyan: {
     id: "tianlong_z1_yechaxiyan",
     type: "QT_TALK",
-    title: "天支1·夜叉夜宴",
+    title: "夜叉夜宴",
     giver: "姬无双",
     giverId: "resident_jiwushuang",
     localOnly: true,
@@ -28,7 +28,10 @@ export default { quest: {
           { flag: "quest_tlz1_seize", label: "当场擒下来接头的信使", resolve: "combat", combatNpc: { name: "土司府密使", levelCap: 3 } },
           { flag: "quest_tlz1_trail", label: "放信使走，跟到暗道口", resolve: "none", narration: "你装醉伏在案上，等信使出帐再跟上去。他绕过军需坊，在一块松动的地板前停住，掀开就钻了下去——底下是一条斜阶，风里有陈粮的味道。" },
         ],
-        onReach: { flags: ["tianlong_anliang_unlocked"] },
+        onReach: {
+          items: [{ name: "夹密曲谱", category: "misc", quality: "蓝", desc: "纳兰露儿袖里递出去的一卷曲谱，谱里夹着土司府粮车进出暗道的时辰。" }],
+          flags: ["tianlong_anliang_unlocked"],
+        },
       },
       {
         id: "report",
@@ -36,6 +39,8 @@ export default { quest: {
         playerHint: "回夜叉罗刹帐，决定要不要把纳兰露儿的真身告诉姬无双。",
         description: "曲谱里夹着的不是天龙教的军情，是土司府粮车进出暗道的时辰。纳兰露儿拦住你，摘下银铃：她真名罗那，是八部的紧那罗，替天王旧部盯着这条粮道。姬无双在帐里等你回话。",
         completionFlag: ["quest_tlz1_tell", "quest_tlz1_hide"],
+        // 回话须持证：曲谱没拿到手，姬无双的帐前你拿什么交差。
+        requiresItems: ["夹密曲谱"],
         choices: [
           { flag: "quest_tlz1_tell", label: "如实禀报，说出罗那的真身", resolve: "none", narration: "姬无双听完把葡萄皮放下，笑了：「紧那罗啊……难怪。」她把一张夜叉密札推给你，「你办事稳，夜叉部记你一份。」" },
           { flag: "quest_tlz1_hide", label: "只报粮道，替罗那瞒下真身", resolve: "none", narration: "你只说了粮道和土司府。姬无双盯了你很久，忽然笑出声：「会替人藏秘密的，才配知道秘密。」她没再问，罗那那边却托人送来一串银铃。" },
@@ -55,7 +60,7 @@ export default { quest: {
   tianlong_z2_xiuluogong: {
     id: "tianlong_z2_xiuluogong",
     type: "QT_TALK",
-    title: "天支2·修罗三阵",
+    title: "修罗三阵",
     giver: "樊未离",
     giverId: "resident_fanweili",
     localOnly: true,
@@ -72,7 +77,10 @@ export default { quest: {
         choices: [
           { flag: "quest_tlz2_trial", label: "踏进修罗三阵", resolve: "combat", combatNpc: { name: "樊未离", id: "resident_fanweili", levelCap: 5 } },
         ],
-        onReach: { flags: ["tianlong_shishi_unlocked"], favorability: { 樊未离: 10 } },
+        onReach: {
+          items: [{ name: "断崖石室铜钥", category: "misc", quality: "蓝", desc: "樊未离给的断崖石室钥匙，铜柄上刻着修罗纹。" }],
+          flags: ["tianlong_shishi_unlocked"], favorability: { 樊未离: 10 },
+        },
       },
       {
         id: "cell",
@@ -81,6 +89,8 @@ export default { quest: {
         playerHint: "拿樊未离给的钥匙开断崖石室，替她见天王厉苍天一面。",
         description: "石门开了。厉苍天坐在长明灯下抄经，听你说是修罗宫来的，笔停了很久。「她还记着那一场。」他问你：修罗宫要的是什么？",
         completionFlag: ["quest_tlz2_rise", "quest_tlz2_rest"],
+        // 开门须持钥：铜钥不在身上，断崖石室的石门纹丝不动。
+        requiresItems: ["断崖石室铜钥"],
         choices: [
           { flag: "quest_tlz2_rise", label: "替樊未离问一句：天王还肯不肯出这扇门", resolve: "none", narration: "厉苍天合上经卷：「告诉她，门是从外头锁的，可人是从里头不肯走。等她想清楚为什么要我出去，再来问。」他把一页手抄的止戈经交给你。" },
           { flag: "quest_tlz2_rest", label: "劝天王死心，修罗宫不该为旧事再动刀", resolve: "none", narration: "厉苍天笑了一下，像松了口气：「她要是肯听你这句，修罗宫就不会死人。」他让你把一枚旧天王印带给她，算作当年那一场的了结。" },

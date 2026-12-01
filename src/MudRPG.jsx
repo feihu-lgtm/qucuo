@@ -3,6 +3,7 @@ import {
   OVERLAY, openOverlay, useOverlay,
 } from "./store/uiStore.js";
 import { gameActions, gameStore, useGameStore } from "./store/gameStore.js";
+import { slimNpcForCache, normalizeRoomCache } from "./app/hooks/roomCacheRef.js";
 import { useSessionUi, setInputCapsule } from "./store/sessionUiStore.js";
 import OverlayHost from "./ui/OverlayHost.jsx";
 import GameLayout from "./ui/GameLayout.jsx";
@@ -135,7 +136,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 突破10"，不设上限）。反过来嵌套会让装备加成被 buff 的封顶吃掉。
   // 此前这里只有 buff 一层：装备的 sixDim 与内功轻功的 speedBonus 在面板上完全
   // 看不见（战斗里倒是通过 effectiveSpecial 生效了，两边显示对不上）。
-  const { effectiveSpecialNow, activeBuffs } = selectEffectiveStats({ char, flags, time, inv, skills });
+  const { effectiveSpecialNow, activeBuffs, activeConditions } = selectEffectiveStats({ char, flags, time, inv, skills });
 
   const autoTravelRef = useRef(false); // 自动寻路进行中标记：途中遇随机遭遇时据此硬中断剩余队列
   const lastMoveRef = useRef(0); // 移动防连点：内层移动是瞬时的(不设loading)，手抖双击会连走两步甚至穿到外层走AI，用时间戳挡住
@@ -152,7 +153,9 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 之后房间每次变化同步当前房进缓存——语义与原 roomMapRef 一致。
   useEffect(() => {
     const snap0 = restored?.snap;
-    gameActions.setRoomCache(snap0?.roomMap || snap0?.roomCache || {
+    // B01 读档归一化：以游走册为准清分身残影 + 旧档全量副本 slim 化（兼容路径）
+    const seededCache = normalizeRoomCache(snap0?.roomMap || snap0?.roomCache || null, snap0?.varTree);
+    gameActions.setRoomCache(seededCache || {
       [(snap0?.room || DEFAULT_PRESETS[0].room).name]: {
         items: [...(snap0?.room || DEFAULT_PRESETS[0].room).items],
         npcs: [...(snap0?.room || DEFAULT_PRESETS[0].room).npcs],
@@ -177,7 +180,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     // 读档还原后 effect 会因 room 引用变化重跑——内容与快照缓存一致时跳过写入，
     // 避免冗余 store 变更触发自动存档调度（WO-06 review）
     gameActions.setRoomCache((cache) => {
-      const entry = { items: [...room.items], npcs: [...room.npcs] };
+      // B13：缓存只存引用+本地差异（档案从池子取），体积大头在此一刀
+      const entry = { items: [...room.items], npcs: room.npcs.map((npc) => slimNpcForCache(npc)) };
       const prev = cache?.[room.name];
       if (prev && JSON.stringify(prev) === JSON.stringify(entry)) return cache || {};
       return { ...(cache || {}), [room.name]: entry };
@@ -381,7 +385,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   const overlayHost = <OverlayHost ctx={overlayCtx} apiReady={apiReady}
     onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart(); }} />;
   const layout = buildLayoutCtx({
-    ui, game, overlayHost, autosave, actions, activeBuffs, addLog, jotNote,
+    ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote,
   });
 
   if (!apiReady) {

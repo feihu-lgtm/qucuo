@@ -20,6 +20,8 @@
 // 已迁到 ModalShell 的弹层同档之间靠 DOM 顺序决定上下，所以这张表的顺序不能随意调。
 import { Fragment, lazy, Suspense, useCallback } from "react";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { getWorldOverview } from "../../domain/rules/livingWorld/projectWorld.js";
+import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { listCharacters } from "../../domain/rules/prompt/mvu.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { getPipelineEntries, getTraceLog } from "../../infra/actionTrace.js";
@@ -27,6 +29,9 @@ import { duelLineup, isCompanionUnlockedByName } from "../../domain/rules/compan
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { ocMenuRoutes } from "../../features/npc/ocRecruit.js";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
+
+// WO-25F 江湖局势仪：活世界注册表单例——纯数据装配，零状态写入
+const LIVING_WORLD_REGISTRY = buildDefaultRegistry();
 import NpcActionMenu from "../components/NpcActionMenu.jsx";
 import ItemActionMenu from "../components/ItemActionMenu.jsx";
 import { awakenableWeapons } from "../../domain/rules/items/itemAwaken.js";
@@ -41,7 +46,6 @@ const TutorialOverlay = lazy(() => import("../screens/TutorialOverlay.jsx"));
 const VersionHistoryPanel = lazy(() => import("../screens/VersionHistoryPanel.jsx"));
 const CharacterPage = lazy(() => import("../screens/CharacterPage.jsx"));
 const QuestLogScreen = lazy(() => import("../screens/QuestLogScreen.jsx"));
-const LetterPanel = lazy(() => import("../screens/LetterPanel.jsx"));
 const PactPanel = lazy(() => import("../screens/PactPanel.jsx"));
 const LoreScreen = lazy(() => import("../screens/LoreScreen.jsx"));
 const QijuzhuScreen = lazy(() => import("../screens/QijuzhuScreen.jsx"));
@@ -83,7 +87,6 @@ export default function GlobalOverlays({
   const showCharacterPage = useOverlay(OVERLAY.CHARACTER_PAGE);
   const showCardImport = useOverlay(OVERLAY.CARD_IMPORT);
   const showQuestLog = useOverlay(OVERLAY.QUEST_LOG);
-  const showLetters = useOverlay(OVERLAY.LETTERS);
   const showPacts = useOverlay(OVERLAY.PACTS);
   const showLore = useOverlay(OVERLAY.LORE);
   const showQijuzhu = useOverlay(OVERLAY.QIJUZHU);
@@ -121,6 +124,8 @@ export default function GlobalOverlays({
         claimedMilestones={claimedMilestones}
         onClaimMilestone={claimMilestone}
         onGift={giftToCharacter}
+        inv={inv}
+        isPresent={(name) => (room.npcs || []).some((npc) => npc.name === name && isNpcVisibleInInnerRoom(room.name, innerRoomName, npc))}
         initialSelected={characterPageTarget}
         onClose={() => { closeOverlay(OVERLAY.CHARACTER_PAGE); setCharacterPageTarget(null); }}
       />
@@ -129,11 +134,6 @@ export default function GlobalOverlays({
       <QuestLogScreen
         questProgress={questProgress} flags={flags}
         onClose={() => closeOverlay(OVERLAY.QUEST_LOG)}
-      />
-    )},
-    { show: showLetters, render: () => (
-      <LetterPanel
-        onClose={() => closeOverlay(OVERLAY.LETTERS)}
       />
     )},
     { show: showPacts, render: () => (
@@ -147,6 +147,7 @@ export default function GlobalOverlays({
         varTree={varTree}
         time={time}
         turnToStr={getTimeStr}
+        worldOverview={getWorldOverview({ varTree, time, room }, LIVING_WORLD_REGISTRY)}
         onClose={() => closeOverlay(OVERLAY.LORE)}
       />
     )},

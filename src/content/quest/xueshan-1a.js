@@ -2,7 +2,7 @@ export default { quest: {
   xueshan_1_shuangjie_wenmen: {
     id: "xueshan_1_shuangjie_wenmen",
     type: "QT_TALK",
-    title: "雪1·霜阶问门",
+    title: "霜阶问门",
     giver: "陆寒枝",
     giverId: "resident_luhanzhi",
     localOnly: true,
@@ -30,6 +30,7 @@ export default { quest: {
           { flag: "quest_xs1_fight", label: "硬护脚夫·动手赶差", resolve: "combat", combatNpc: { name: "鱼定土司府差役", levelCap: 3 } },
         ],
         onReach: {
+          items: [{ name: "雪山粮车盐草包", category: "misc", quality: "白", desc: "脚夫骡车上卸下的盐巴草药包，沈既白等着入库的那批。" }],
           byFlag: {
             quest_xs1_pay: { money: -30, flags: ["xueshan_q1_kept_rule"], favorability: { "陆寒枝": 15, "沈既白": -5 }, factionRep: { 雪山派: 20 } },
             quest_xs1_fight: { flags: ["xueshan_q1_helped_villager"], favorability: { "沈既白": 15, "陆寒枝": -5 }, factionRep: { 雪山派: 15, 鱼定村: 10, 鱼定土司府: -5 } },
@@ -43,7 +44,10 @@ export default { quest: {
         playerHint: "跟粮车回雪山练功堂复命。",
         description: "粮车进了练功堂，陆寒枝听完来龙去脉，抱剑沉默半晌：「……尘事止此碑没拦你，是山门欠你一个人情。」沈既白已经把热姜茶端了过来。",
         completionFlag: "quest_xs1_report",
+        // 复命须货在手：盐草包没随粮车带上山，练功堂里无账可销。
+        requiresItems: ["雪山粮车盐草包"],
         onReach: {
+          consumeItems: ["雪山粮车盐草包"],
           money: 80,
           items: [{ name: "雪山姜枣干粮", fromCatalog: true }, { name: "雪山姜枣干粮", fromCatalog: true }],
         },
@@ -54,7 +58,7 @@ export default { quest: {
   xueshan_2_hanji_tang: {
     id: "xueshan_2_hanji_tang",
     type: "QT_TALK",
-    title: "雪2·寒疾一碗汤",
+    title: "寒疾一碗汤",
     giver: "呼延雪",
     giverId: "resident_huyanxue",
     localOnly: true,
@@ -78,7 +82,10 @@ export default { quest: {
         playerHint: "把雪莲送去呼延雪居所。",
         description: "呼延雪接过雪莲时指尖都在抖，转身就去小灶上煎药。药香漫出来时她忽然说：「温泉那位姐姐……她或许知道师母的病怎么治。你要去见她吗？我替你引路。」",
         completionFlag: "quest_xs2_wenquan",
+        // 送药须莲在手：寒泉雪莲没采到带回来，小灶上煎不出那碗药。
+        requiresItems: ["寒泉雪莲"],
         onReach: {
+          consumeItems: ["寒泉雪莲"],
           flags: ["xueshan_wenquan_unlocked"],
           favorability: { "呼延雪": 20, "何雨谢": 10 },
         },
@@ -113,7 +120,7 @@ export default { quest: {
   xueshan_side_1_xuelian_jishi: {
     id: "xueshan_side_1_xuelian_jishi",
     type: "QT_TALK",
-    title: "雪支1·雪线采药与山下米",
+    title: "雪线采药与山下米",
     giver: "沈既白",
     giverId: "resident_shenjibai",
     localOnly: true,
@@ -141,6 +148,7 @@ export default { quest: {
           { flag: "quest_xsz1_tax", label: "走大路·照章纳税运全粮", resolve: "none", requiresMoney: 60, narration: "你们按章程缴了六十两过卡「雪岭税」。差役验完税票懒洋洋挥手放行，糙米一粒不少全数运上了山。" },
         ],
         onReach: {
+          items: [{ name: "鱼定糙米背架", category: "misc", quality: "白", desc: "才旦老汉装上背架的糙米，商坊粮缸指着它过冬。" }],
           byFlag: {
             quest_xsz1_secret: { factionRep: { 雪山派: 10, 鱼定村: 10, 玉泉寨: 8, 鱼定土司府: -6 }, favorability: { "沈既白": 15 } },
             quest_xsz1_tax: { money: -60, factionRep: { 雪山派: 12, 鱼定土司府: 5 }, favorability: { "陆寒枝": 10, "沈既白": -5 } },
@@ -154,7 +162,10 @@ export default { quest: {
         playerHint: "回门派商坊交差。",
         description: "糙米入了库，沈既白在账本上记了一笔，又从暗格里摸出一只寒铁护腕塞给你：「别嫌薄——走山路的人，护腕比面子重要。」",
         completionFlag: "quest_xsz1_report",
+        // 交差须粮在手：糙米没运回商坊入库，账本上记不了这一笔。
+        requiresItems: ["鱼定糙米背架"],
         onReach: {
+          consumeItems: ["鱼定糙米背架"],
           money: 100,
           items: [{ name: "寒铁护腕", fromCatalog: true }, { name: "雪山炒面干粮", fromCatalog: true }, { name: "雪山炒面干粮", fromCatalog: true }, { name: "雪山炒面干粮", fromCatalog: true }],
         },
@@ -166,7 +177,7 @@ export default { quest: {
   xueshan_3_emei_jiushu: {
     id: "xueshan_3_emei_jiushu",
     type: "QT_TALK",
-    title: "雪3·峨眉旧书与青城约",
+    title: "峨眉旧书与青城约",
     giver: "齐照野",
     giverId: "resident_qizhaoye",
     localOnly: true,
@@ -183,7 +194,7 @@ export default { quest: {
         completionFlag: "quest_x3_entrusted",
         onReach: {
           flags: ["xueshan_sword_pavilion_unlocked"],
-          items: [{ name: "峨眉青玉佩", fromCatalog: true }],
+          items: [{ name: "峨眉青玉佩", fromCatalog: true }, { name: "雪山旧剑谱", category: "misc", quality: "蓝", desc: "齐照野托付的雪山旧剑谱，末页有三十年前论剑落款。" }],
           favorability: { "齐照野": 15 },
         },
       },
@@ -194,6 +205,8 @@ export default { quest: {
         playerHint: "携雪山旧剑谱去雅江青城山练功堂，求见青霞子。",
         description: "青城山练功堂竹影如海。青霞子翻到旧剑谱末页的论剑落款，沉默良久，取笔写下一纸手书：「桑杰大侠生前曾密函青城，说曲措地契生变、恐有家贼。这话，我替雪山记了三十年。」",
         completionFlag: ["quest_x3_qing_full", "quest_x3_qing_quick"],
+        // 求见须携谱：雪山旧剑谱不在身上，青霞子认不出你是替谁跑腿的。
+        requiresItems: ["雪山旧剑谱"],
         choices: [
           { flag: "quest_x3_qing_full", label: "细问当年密函始末", resolve: "none", narration: "你听完青霞子讲完那段旧事，把《青城论剑旧证》仔细收进怀里——下一站，锦官城峨眉剑庐。" },
           { flag: "quest_x3_qing_quick", label: "拿了手书便起身", resolve: "none", narration: "青霞子也不多留：「去罢，峨眉那一站，你自己掂量。」" },
@@ -210,6 +223,8 @@ export default { quest: {
         playerHint: "去锦官城峨眉剑庐，以青玉佩为信物求证玄尘师太。",
         description: "峨眉剑庐青砖冷肃。守门弟子见了青玉佩上的剑痕，躬身引你入内。玄尘师太抚着玉佩旧痕长叹：「何师妹的寒疾，三十年了……雪山若有难，峨眉绝不坐视。」",
         completionFlag: ["quest_x3_emei_meet", "quest_x3_emei_relay"],
+        // 入门须凭信：青玉佩不在身上，剑庐守门弟子不会放你进。
+        requiresItems: ["峨眉青玉佩"],
         choices: [
           { flag: "quest_x3_emei_meet", label: "当面求教三十年前旧谊", resolve: "none", narration: "玄尘师太亲赠峨眉秘药清心冰露与求援玉牌：「告诉她，峨眉剑庐欠她一句问好。」" },
           { flag: "quest_x3_emei_relay", label: "托大弟子照微转呈信物", resolve: "none", narration: "照微接过青玉佩，只点了点头：「师太自会明白。」——双宗旧谊，你未能尽数求证。" },
@@ -228,6 +243,8 @@ export default { quest: {
         playerHint: "回寒玉旧剑阁，向齐照野复命。",
         description: "两派铁证摊在寒玉石案上，齐照野独臂拄剑，许久没有说话。末了老人低声道：「原来崖底那一夜，不是土司背盟这么简单……师母该知道真相了。」",
         completionFlag: "quest_x3_report",
+        // 复命须证在手：青城论剑旧证没带回来，寒玉石案上无铁证可摊。
+        requiresItems: ["青城论剑旧证"],
         onReach: {
           money: 260,
           factionRep: { 雪山派: 25, 鱼定土司府: -8 },

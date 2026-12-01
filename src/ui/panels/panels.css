@@ -1001,6 +1001,11 @@
 .building-art {
   margin: 0 0 12px;
 }
+.building-art--centered {
+  flex-shrink: 0;
+  align-self: center;
+  width: min(100%, 360px);
+}
 .building-art img {
   display: block;
   width: 100%;
@@ -2091,6 +2096,9 @@
   font-size: var(--fs-2xs);
   color: var(--good);
 }
+.attr-buff-list .is-condition-negative { color: #b8543e; }
+.attr-buff-list .is-condition-positive { color: #4e7a4e; }
+
 .attr-buff-list {
   display: flex;
   flex-direction: column;
@@ -2829,3 +2837,211 @@
     min-width: 48px;
   }
 }
+
+/* ── 书信（中栏 LettersView）：左通讯录、右往来对话、底部写信栏；手机单栏切换 ──
+   夜色精修：栏色板子、一像素细线；我寄出的信靠右、件色底，对方的信靠左、带小像；
+   朱红只给「领取」「放飞信鸽」这两个主行动与当前联系人。 */
+.letters-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  border-top: 1px solid var(--hairline);
+}
+.letters-contacts {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--hairline);
+  background: var(--bg-panel);
+}
+.letters-contacts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+.letters-contact-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.letters-contact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: none;
+  border-left: 2px solid transparent;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.letters-contact:hover { background: var(--bg-raise); }
+.letters-contact[aria-current="true"] { border-left-color: var(--accent); background: var(--bg-raise); }
+.letters-contact:focus-visible { outline: 1px solid var(--text-sub); outline-offset: -1px; }
+.letters-contact-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.letters-contact-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.letters-contact-name { font-size: var(--fs-base); color: var(--warn); letter-spacing: 1px; white-space: nowrap; }
+.letters-contact-time { margin-left: auto; font-size: var(--fs-2xs); color: var(--text-dim); white-space: nowrap; }
+.letters-contact-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.letters-contact-preview[data-silent] { color: var(--text-dim); }
+.letters-tag {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: var(--fs-2xs);
+  line-height: 16px;
+  color: var(--text-dim);
+}
+.letters-tag[data-tone="unread"] { min-width: 16px; border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); text-align: center; }
+.letters-tag[data-tone="gift"] { border-color: var(--warn); color: var(--warn); }
+
+.letters-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.letters-thread--placeholder { align-items: center; justify-content: center; }
+.letters-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+.letters-thread-head .letters-back { display: none; }
+.letters-thread-name { font-size: var(--fs-lg); letter-spacing: 2px; color: var(--warn); }
+.letters-thread-status { margin-left: auto; font-size: var(--fs-xs); color: var(--text-dim); }
+.letters-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+.letters-empty { padding: 16px; color: var(--text-dim); font-size: var(--fs-sm); line-height: var(--lh-normal); }
+.letters-msg { display: flex; align-items: flex-start; gap: 8px; max-width: min(560px, 86%); }
+.letters-msg[data-mine] { align-self: flex-end; flex-direction: row-reverse; }
+.letters-bubble {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  background: var(--bg-panel);
+}
+.letters-msg[data-mine] .letters-bubble { background: var(--bg-item); border-color: var(--border); }
+.letters-bubble-meta { margin-bottom: 4px; font-size: var(--fs-2xs); letter-spacing: 1px; color: var(--text-dim); }
+.letters-bubble-body { font-size: var(--fs-base); line-height: var(--lh-narrative); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.letters-gift {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.letters-gift-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; font-size: var(--fs-sm); }
+.letters-gift-label { font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: 1px; }
+.letters-gift-done { font-size: var(--fs-2xs); color: var(--text-dim); }
+.letters-gift-text { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-dim); }
+
+.letters-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--hairline);
+  background: var(--bg-topbar);
+}
+.letters-composer-gift { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--text-sub); }
+.letters-composer-gift > .entry-btn { margin-left: auto; }
+.letters-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--bg-item);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+  resize: vertical;
+  outline: none;
+}
+.letters-input:focus { border-color: var(--text-sub); }
+.letters-input::placeholder { color: var(--text-dim); }
+.letters-composer-bar { display: flex; align-items: center; gap: 10px; }
+.letters-composer-hint { flex: 1 1 auto; font-size: var(--fs-xs); color: var(--text-dim); }
+
+@media (max-width: 767px) {
+  .letters-view { grid-template-columns: minmax(0, 1fr); }
+  .letters-view[data-open] .letters-contacts { display: none; }
+  .letters-view:not([data-open]) .letters-thread { display: none; }
+  .letters-contacts { border-right: none; }
+  .letters-thread-head .letters-back { display: inline-flex; }
+  .letters-messages { padding: 12px; }
+  .letters-msg { max-width: 92%; }
+  .letters-input { font-size: 16px; }
+  .letters-composer { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+}
+.center-view-badge {
+  display: inline-block;
+  min-width: 14px;
+  margin-left: 4px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  font-size: var(--fs-2xs);
+  line-height: 14px;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+/* 往来里的约会卡：左一枚「约」字方印，中间地点与时辰，右侧状态；状态色只给已到（金）与落空（朱红字） */
+.letters-rdv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--bg-raise);
+}
+.letters-rdv-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  color: var(--accent);
+  font-size: var(--fs-md);
+}
+.letters-rdv-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.letters-rdv-place { font-size: var(--fs-base); letter-spacing: 1px; color: var(--text); }
+.letters-rdv-time { font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: 1px; }
+.letters-rdv-status { flex: none; font-size: var(--fs-xs); color: var(--text-sub); }
+.letters-rdv[data-tone="arrived"] .letters-rdv-status { color: var(--warn); }
+.letters-rdv[data-tone="met"] .letters-rdv-status,
+.letters-rdv[data-tone="accepted"] .letters-rdv-status { color: var(--good); }
+.letters-rdv[data-tone="missed"] .letters-rdv-status { color: var(--danger-text); }
+.letters-rdv[data-tone="missed"] .letters-rdv-mark { border-color: var(--border); color: var(--text-dim); }
+.letters-thread-status[data-tone="rdv"] { color: var(--warn); }

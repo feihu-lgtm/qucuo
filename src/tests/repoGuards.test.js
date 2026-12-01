@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { execFileSync } from "node:child_process";
 
 // 仓库级杂项守卫（原 docsTree.test.js；手写文件树门禁已删，改由 `npm run tree` 实时打印）。
 // 剩下的都是「构建与常规测试都抓不到」的断链类检查：
@@ -59,6 +60,31 @@ describe("version.js 语法与结构（防「测试全绿但构建坏了」）",
     expect(CURRENT_VERSION.time).toBe(VERSION_HISTORY[0].time);
     expect(CURRENT_VERSION.version).toBe(VERSION_HISTORY[0].version);
     expect(compareSemver(VERSION_HISTORY[0].version, VERSION_HISTORY[1].version)).toBe(1);
+  });
+});
+
+// 版本记录只增不减 + 依赖目录不入库。
+// 【为什么需要】#738 在 worktree 里把 node_modules 做成软链后 `git add -A`——
+// .gitignore 写的是 `node_modules/`（只匹配目录），软链被当普通文件提交进了 main；
+// 同一晚 #732 解冲突时把 version-history.json 从 3012 行重写成 430 行，老记录全丢，
+// 而上面的守卫只看顶部两条，照样全绿。
+describe("版本记录与依赖目录的入库守卫", () => {
+  it("版本记录不被截断：条数不低于 288（写这条守卫时的条数），最早一条还在", () => {
+    const history = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
+    expect(history.length).toBeGreaterThanOrEqual(288);
+    expect(history.at(-1).codename).toBe("曲措乡");
+  });
+
+  it(".gitignore 的 node_modules 不带尾斜杠（软链也要忽略），且未被 git 跟踪", () => {
+    const lines = readFileSync(".gitignore", "utf-8").split(/\r?\n/);
+    expect(lines).toContain("node_modules");
+    let tracked = "";
+    try {
+      tracked = execFileSync("git", ["ls-files", "--", "node_modules"], { encoding: "utf-8" });
+    } catch {
+      return; // 不在 git 检出里（如打包产物）时只查 .gitignore
+    }
+    expect(tracked.trim()).toBe("");
   });
 });
 

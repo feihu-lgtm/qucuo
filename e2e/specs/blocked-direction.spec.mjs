@@ -16,11 +16,9 @@ export default async function blockedDirection({ page, ai, game }) {
   const tabs = page.getByRole("navigation", { name: "界面栏目" });
   await tabs.getByRole("button", { name: /^左/ }).click();
   const left = page.getByTestId("left-panel");
-  await left.getByRole("button", { name: "下一面" }).first().click();
-  const mapModule = left.locator('[data-module="map"]');
+  const mapModule = left.locator('[data-module="innerMap"]');
   await mapModule.waitFor({ state: "visible" });
   await mapModule.scrollIntoViewIfNeeded();
-  await mapModule.getByText("内", { exact: true }).click();
   const innerBlocked = mapModule.locator('.mobile-mini-map [aria-label$="不通"]');
   await innerBlocked.first().waitFor({ state: "visible" });
   assert.ok(await innerBlocked.count() > 0);
@@ -32,8 +30,9 @@ export default async function blockedDirection({ page, ai, game }) {
   assert.equal(mainRequests(), requestCount);
   await toast.click();
 
-  await mapModule.getByText("外", { exact: true }).click();
-  const grid = mapModule.locator(".mobile-mini-map");
+  const outerMapModule = left.locator('[data-module="outerMap"]');
+  await outerMapModule.scrollIntoViewIfNeeded();
+  const grid = outerMapModule.locator(".mobile-mini-map");
   const blocked = grid.locator('[aria-label$="不通"]');
   await blocked.first().waitFor({ state: "visible" });
   assert.ok(await blocked.count() > 0);

@@ -5,6 +5,7 @@ import { SECT_ENTRY } from "../domain/rules/character/sectEntry.js";
 import { SEA_OF_MIND, canEnterSea } from "../domain/rules/narrator/seaOfMind.js";
 import { getRngState } from "../utils/rng.js";
 import { CURRENT_VERSION } from "../utils/version.js";
+import { PEOPLE_PANEL_DEFAULTS, setPeoplePanel } from "../store/sessionUiStore.js";
 
 export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, addLog, effectiveSpecialNow, onGameStarted }) {
   const { showSettings, showCharCreate, showOpening, showBody, showMusicPanel, showHomestead } = overlayState;
@@ -15,6 +16,8 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
     buildCurrentSnapshot: autosave.buildCurrentSnapshot,
     applySnapshot: (...args) => {
       const result = autosave.applySnapshot(...args);
+      // 读档即新局：人物栏折叠组回归默认（在附近/不在此地默认折，不跨档记忆）
+      setPeoplePanel({ ...PEOPLE_PANEL_DEFAULTS });
       onGameStarted?.();
       return result;
     }, varTree: game.varTree, setVarTree: game.setVarTree,
@@ -70,7 +73,7 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
   };
 }
 
-export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activeBuffs, addLog, jotNote }) {
+export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote }) {
   const {
     autoTravelTo, questPanel, pigeonHandlers, duelHandlers, screenHandlers,
     buildingHandlers, craftingAI, playerActionHandlers, progressionHandlers, aiInspect,
@@ -85,6 +88,7 @@ export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activ
     addLog,
     jotNote,
     activeBuffs,
+    activeConditions,
     setVarTree: game.setVarTree,
     trainCost,
     ui,

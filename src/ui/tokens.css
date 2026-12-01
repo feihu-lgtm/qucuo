@@ -55,6 +55,8 @@
   --quality-orange: #d9925a;
   --quality-red: #e0605a;
   --font-body: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", "NSimSun", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  /* 批语与说书人旁白用楷体（设计稿 §二「正文宋体、批语楷体」），先用系统楷体，内置霞鹜文楷后替换首位。 */
+  --font-note: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", serif;
   /* 字号阶梯（唯一来源）：UI 里任何 font-size 都只能取这几档，不再写裸 px。
      档位与原来的高频字面量对齐，所以替换后观感基本不变；9~10px 归到 2xs。 */
   --fs-2xs: 10px;   /* 角标、状态、表格小字（原 8.5/9/9.5/10） */
@@ -505,6 +507,8 @@
   --qc: #c8323a;
   --qc-glow: rgba(200, 50, 58, 0.32);
   --qc-hi: #ece6d6;
+  /* 物品缩略图的品阶色：.item-thumb 按 data-quality 覆盖 */
+  --thumb-qc: var(--text-dim);
   --slash-rot: rotate(0deg);
 
   /* 导卡/审改流程：选中态浅绿高亮（收录 #bce8ac #cdeebf #b4ecdc #c8dfc0 一族） */

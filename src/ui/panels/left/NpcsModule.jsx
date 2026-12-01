@@ -1,3 +1,4 @@
+import { openLetters } from "../../../store/sessionUiStore.js";
 import { hasInnerMap, getResidentRoomForNpc, isNpcVisibleInInnerRoom } from "../../../domain/rules/map/innerMap.js";
 import { isNpcKnown } from "../../../domain/rules/npc/npcAwareness.js";
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
@@ -44,6 +45,13 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
   const header = (label, count, key, color, rightContent) => (
     <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xs)", marginBottom: 4 }}>
       <span onClick={() => setPeoplePanel(p => ({ ...p, [key]: !p[key] }))}
+        role="button" tabIndex={0}
+        aria-expanded={Boolean(peoplePanel[key])}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          setPeoplePanel(p => ({ ...p, [key]: !p[key] }));
+        }}
         style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", userSelect: "none", flex: 1 }}>
         <span style={{ color: "var(--text-dim)", fontSize: "var(--fs-2xs)" }}>{peoplePanel[key] ? "▾" : "▸"}</span>
         <span style={{ color }}>{label}</span>
@@ -77,7 +85,7 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
   );
   const unreadLetters = useGameStore((s) => (s.varTree?.世界?.来信箱 || []).filter((l) => !l.read).length);
   const lettersEntry = (
-    <span onClick={() => openOverlay(OVERLAY.LETTERS)}
+    <span onClick={() => openLetters()}
       title="看全部来信，回信走飞鸽"
       style={{ fontSize: "var(--fs-2xs)", color: unreadLetters > 0 ? "var(--accent)" : "var(--text-dim)", flexShrink: 0, cursor: "pointer" }}>
       信{unreadLetters > 0 ? `×${unreadLetters}` : ""}

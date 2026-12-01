@@ -6,9 +6,12 @@ import { npcTradeOf } from "../npc/npcTrade.js";
 import { mapDescriptionToGenParams } from "../../data/npc/npcDescriptionMapping.js";
 import { NPC_POOL, getScheduledNpcs, toRoomNpc } from "../../data/npc/npcPool.js";
 import { getCrowd, getRandomPassers } from "../../data/npc/randomPassers.js";
-import { getWorldAdventurers } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
+import { positionsWithFallback } from "./ocWander.js";
+import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { parseQuestPlace, questPlaceDistrict } from "../quests/questPlace.js";
@@ -39,7 +42,7 @@ const NPC_FIELDS = [
   "fullBio", "personality", "burdenMoveIds", "carry", "gambleBidder",
   "lockInnerRoom", "bidderKind", "companionCandidate", "guaranteedDrop",
   "portrait", "neigong", "waigong", "imported", "hostile", "faction", "gender", "randomPasser",
-  "adventurer", "adventurerDay", "rainbow", "rainbowStyle", "archetype", "archetypeLabel", "title",
+  "adventurer", "adventurerDay", "ocWanderer", "rainbow", "rainbowStyle", "archetype", "archetypeLabel", "title",
   "ocAdventurer", "npcRef", "tradeStyle",
   // 时段表跟人走：npc.roam 要靠它判断"此刻该去哪"，innerMap 的可见性也认它（见 isNpcVisibleInInnerRoom）
   "schedule",
@@ -48,9 +51,23 @@ const NPC_FIELDS = [
 ];
 
 export function buildRoomNpcWithCombat(poolNpc, { existingNpc, luck = 5, trade } = {}) {
-  if (existingNpc?.moveset && existingNpc?.carriedItems && existingNpc?.special && existingNpc?.combatStats) {
-    return { ...existingNpc };
+  // B13 水合：slim 缓存副本（引用+本地差异）缺池子档案键——**先以池子打底补回再判完备**。
+  // 关键：special 等键与池子相同会被 diff 剥掉，直接对 existingNpc 判四键会把战斗完备的
+  // slim 副本误判为不完备，触发重随 combatData——气血/招式/随身物痕迹全丢（Review 实证）。
+  let cached = existingNpc;
+  if (cached) {
+    const base0 = toRoomNpc(poolNpc);
+    for (const key of NPC_FIELDS) {
+      if (poolNpc[key] !== undefined) base0[key] = poolNpc[key];
+    }
+    cached = { ...base0, ...existingNpc };
   }
+  if (cached?.moveset && cached?.carriedItems && cached?.special && cached?.combatStats) {
+    return { ...cached };
+  }
+  // B13 水合读取：slim 缓存副本（引用+本地差异，无档案/战斗字段）——
+  // 池子重建打底后把 slim 里的差异键全覆盖回去，语义与原全量副本等价。
+  const isSlimRef = existingNpc && !existingNpc.moveset && !existingNpc.combatStats;
   const base = toRoomNpc(poolNpc);
   for (const key of NPC_FIELDS) {
     if (poolNpc[key] !== undefined) base[key] = poolNpc[key];
@@ -59,11 +76,18 @@ export function buildRoomNpcWithCombat(poolNpc, { existingNpc, luck = 5, trade }
     `${poolNpc.name || ""} ${poolNpc.brief || ""} ${poolNpc.personality || ""}`,
   );
   const levelCap = poolNpc.levelCap ?? inferred.levelCap;
-  return ensureNpcCombatData(base, { luck, levelCap, trade });
+  const built = ensureNpcCombatData(base, { luck, levelCap, trade });
+  if (isSlimRef) return { ...built, ...existingNpc };
+  return built;
 }
 
 // 迁过据点的常驻 → 原据点。旧存档还把人缓存在原据点：进新据点照样请到，回原据点把人清掉
 const RELOCATED_RESIDENTS = { 唐老太: "锦官城", 说书人陈七: "天都镇" };
+
+// WO-25H 内容索引：覆写增员/编队成员按 id 查实（查无实据不投放，绝不编造）
+const CONTENT_LOOKUP_BY_ID = new Map(
+  [...Object.values(RESIDENT_NPCS).flat(), ...NPC_POOL].filter((n) => n?.id).map((n) => [n.id, n]),
+);
 
 export const residentNpcRule = {
   id: "npc.residents",
@@ -79,8 +103,18 @@ export const residentNpcRule = {
     // W-ROAM：驻足锁本身也是名单过滤输入——锁过期后下一次重建（任何交互写锁都会
     // 触发 deps 变化）把身份到期的昨日过客清走，不会赖到子夜。
     state.varTree?.世界?.驻足锁,
+    // 游走册即 OC 冒险者位置真源：有人挪窝/进出本据点都要触发重建
+    state.varTree?.世界?.游走册,
+    // WO-25H 活世界：编队册/据点局势/势力账/人物动态/旗号变动都可能改写驻场
+    state.varTree?.世界?.编队册,
+    state.varTree?.世界?.据点局势,
+    state.varTree?.世界?.tension,
+    state.varTree?.世界?.势力战力,
+    state.varTree?.世界?.势力声誉,
+    state.varTree?.世界?.人物动态,
+    state.varTree?.世界?.旗号,
   ],
-  run(state, { importedRegistry, roomMap, companionState = state.companionState }) {
+  run(state, { importedRegistry, roomMap, companionState = state.companionState, livingWorldRegistry = null }) {
     const { room, time, questProgress = {}, flags = [], char } = state;
     if (!room?.name) return null;
     const dayIdx = Math.floor(time / 24);
@@ -109,11 +143,17 @@ export const residentNpcRule = {
 
     const recruitedNames = recruitedNemesisNames(state.varTree);
     const notRecruited = (npc) => !recruitedNames.has(npc?.name);
-    const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).map(toRoomNpcWithCombat);
+    // 赴约在外不重建：人钉在约会地（rendezvous arrived/met），游走池/老家日更名单再注入一个
+    // 就是两地双身（Review 实证）。信号直接读约会单，与 rendezvous.js 同源不造平行机制。
+    const rdvAwayNames = new Set((state.varTree?.世界?.约会 || [])
+      .filter((r) => r.status === "arrived" || r.status === "met")
+      .map((r) => r.npcName));
+    const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).filter((npc) => !rdvAwayNames.has(npc.name)).map(toRoomNpcWithCombat);
     const residentNpcs = getResidentNpcs(room.name)
       .filter(notRecruited)
       .filter((npc) => !isResidentJoinedCompanion(npc, companionState))
       .filter((npc) => !isGoneResident(npc))
+      .filter((npc) => !rdvAwayNames.has(npc.name))
       .filter((npc) => currentNpcNames.has(npc.name) || !cachedNpcNames.has(npc.name))
       .map(toRoomNpcWithCombat);
     const activeEscortTargets = ESCORT_QUESTS
@@ -176,15 +216,26 @@ export const residentNpcRule = {
     const varTree = state.varTree || {};
     // 已入队/留守的冒险者不再刷世界版（跟 importedNpcs 同一道闸）：
     // 招募后房间里会同时存在"世界版陌生人"和"留守队友"两个同名身。
-    const worldAdventurers = getWorldAdventurers(room.name, time)
+    // 名册归一（大肥鱼跑路案）：游走 OC 位置以持久游走册为唯一真源，
+    // 不再按日种子重掷——子夜更替不会让人凭空蒸发。
+    const wanderPositions = positionsWithFallback(state.varTree?.世界?.游走册, time);
+    const worldAdventurers = ADVENTURER_POOL
+      .filter((adv) => !adv.homeDistrict && wanderPositions[adv.name]?.at === room.name)
+      .map((adv) => ({ ...adv, adventurer: true, adventurerDay: dayIdx }))
       .filter(notRecruited)
       .filter((adv) => !isCompanionUnlockedByName(companionState, adv.name))
       .map((adv) => {
         const existing = existingByName.get(adv.name);
-        return buildRoomNpcWithCombat(adv, { existingNpc: existing?.adventurerDay === dayIdx ? existing : undefined, luck, trade: npcTradeOf(state.npcState, adv) });
+        const npc = buildRoomNpcWithCombat(adv, { existingNpc: existing, luck, trade: npcTradeOf(state.npcState, adv) });
+        // 新来者按册落座；已在房的老人保留 roam 走出来的实际座次（册子由 ocWander 回写同步）
+        if (!existing && wanderPositions[adv.name]?.inner) npc.innerRoom = wanderPositions[adv.name].inner;
+        // 无活副本时按册上随身物快照补回——偷/卖/扔痕迹跨据点不重置（防重复扒窃）
+        if (!existing && wanderPositions[adv.name]?.carrySnapshot) npc.carriedItems = wanderPositions[adv.name].carrySnapshot.map((item) => ({ ...item }));
+        return npc;
       });
     const advRosterNames = new Set(worldAdventurers.map((npc) => npc.name));
-    const isStaleAdventurer = (npc) => npc?.adventurerDay != null && (npc.adventurerDay !== dayIdx || !advRosterNames.has(npc.name));
+    // 名册时代：冒险者不随子夜换班——只有册子上人已不在本据点（roster 除名）才算离场
+    const isStaleAdventurer = (npc) => npc?.adventurerDay != null && !advRosterNames.has(npc.name);
     const hasStaleAdventurers = (room.npcs || []).some(isStaleAdventurer);
 
     const passerReserved = new Set([
@@ -194,18 +245,112 @@ export const residentNpcRule = {
       ...importedNpcs.map((npc) => npc.name),
       ...advRosterNames,
     ]);
-    const passers = getRandomPassers(room.name, time, passerReserved).filter(notRecruited)
+    const passers = getRandomPassers(room.name, time, passerReserved, wanderPositions)
+      .filter(notRecruited)
+      // 名册 OC 是本尊、不再吃撞名回避——已入队/留守的同伴必须显式滤掉，
+      // 不然房间里同时存在「世界版陌生人」和「留守队友」两个同名身（与冒险者层同一道闸）
+      .filter((passer) => !isCompanionUnlockedByName(companionState, passer.name))
       .map((passer) => {
         const existing = existingByName.get(passer.name);
-        const npc = buildRoomNpcWithCombat(passer, { existingNpc: existing?.randomPasser === dayIdx ? existing : undefined, luck, trade: npcTradeOf(state.npcState, passer) });
+        const reuse = existing && (existing.randomPasser === dayIdx || existing.ocWanderer) ? existing : undefined;
+        const npc = buildRoomNpcWithCombat(passer, { existingNpc: reuse, luck, trade: npcTradeOf(state.npcState, passer) });
         if (passer.passerArt) npc.passerArt = passer.passerArt;
+        // OC 游走者无活副本时按册上随身物快照补回（与冒险者层同一防扒口径）
+        if (!reuse && passer.ocWanderer && wanderPositions[passer.name]?.carrySnapshot) {
+          npc.carriedItems = wanderPositions[passer.name].carrySnapshot.map((item) => ({ ...item }));
+        }
         return npc;
       });
     // 不在今天这份名单里的过路人一律清掉：隔天的，或名额被新导入角色卡顶替、重抽后换下的
     const rosterNames = new Set(passers.map((npc) => npc.name));
     const isStalePasser = (npc) => npc?.randomPasser != null && (npc.randomPasser !== dayIdx || !rosterNames.has(npc.name));
-    const hasStalePassers = (room.npcs || []).some(isStalePasser);
-    const toInject = [...poolNpcs, ...residentNpcs, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers];
+    // 名册 OC 游走者：不认日子夜签，只认册子除名
+    const isStaleOcWanderer = (npc) => npc?.ocWanderer && !rosterNames.has(npc.name);
+    const hasStalePassers = (room.npcs || []).some((npc) => isStalePasser(npc) || isStaleOcWanderer(npc));
+    // ── WO-25H 活世界驻场层：据点覆写增删 + 离线编队代表上线（ Kenshi 式：
+    // 只在离境重返/跨日重建时切换，绝不当着玩家面闪变——本规则恰好在那些时刻重建）。
+    let livingToInject = [];
+    const livingStaleIds = new Set(); // 覆写 removeResidents 要清的名字
+    const activeSquadIdsHere = new Set(); // 本据点在场编队（修：提升作用域供过滤器闭包用）
+    if (livingWorldRegistry) {
+      const snap = getDistrictSnapshot(state, room.name, livingWorldRegistry);
+      const removedIds = new Set((snap.override?.removeResidents || []));
+      // 覆写剔除：按 id 或名字命中都要清（覆盖在册/已在房两路）
+      for (const npc of [...poolNpcs, ...residentNpcs]) {
+        if (removedIds.has(npc.id) || removedIds.has(npc.poolId)) {
+          livingStaleIds.add(npc.name);
+        }
+      }
+      for (const npc of room.npcs || []) {
+        if (removedIds.has(npc.id) || removedIds.has(npc.poolId)) livingStaleIds.add(npc.name);
+      }
+      // 覆写新增驻场
+      for (const addId of snap.override?.addResidents || []) {
+        const found = CONTENT_LOOKUP_BY_ID.get(addId);
+        if (!found) continue;
+        const existing = existingByName.get(found.name);
+        const built = buildRoomNpcWithCombat(found, { existingNpc: existing, luck, trade: npcTradeOf(state.npcState, found) });
+        built.livingOverride = snap.override.overrideId;
+        livingToInject.push(built);
+      }
+      // 离线编队代表上线：编队正经过本据点 → 首位成员实体化（带 squadId 账，
+      // 编队挪窝后下一拍重建即清走；玩家与该编队同处一内层房时本拍不清——驻足锁同口径）。
+      for (const sq of snap.squads || []) {
+        activeSquadIdsHere.add(sq.id);
+        const decl = livingWorldRegistry.roamingSquads.find((x) => x.id === sq.id);
+        const memberId = decl?.members?.[0];
+        const found = memberId && CONTENT_LOOKUP_BY_ID.get(memberId);
+        if (!found) continue;
+        // Review 修：代表仍锁在上一个据点（房间缓存里有他）时本拍不在新驻地投放——
+        // 否则同一 NPC 同时站在两个据点（锁期副本+新驻地副本）。锁过期后旧身清走、
+        // 下一拍重建自然补上，玩家无感。
+        // 只有锁影真被驻足锁钉着才跳过——房间缓存只刷玩家到访的据点，无锁的
+        // 陈影不该拦住编队在新驻地上线（Review 修，不然商队永远搁浅在路上）
+        if (cachedNpcNames.has(found.name) && (state.varTree?.世界?.驻足锁?.[found.name] ?? -1) > time) continue;
+        // Review 修：跨据点挪窝要接住旧身的随身物账——缓存里的 sold/stolen/dropped
+        // 痕迹是已扒事实，newbuild 重掷会让同一批货被重复扒第二次
+        let existing = existingByName.get(found.name);
+        let cachedCrossDistrict = false;
+        if (!existing) {
+          for (const [cachedName, cached] of Object.entries(roomMap || {})) {
+            if (cachedName === room.name) continue;
+            const hit = (cached?.npcs || []).find((n) => n.name === found.name);
+            if (hit) { existing = hit; cachedCrossDistrict = true; break; }
+          }
+        }
+        const built = buildRoomNpcWithCombat(found, { existingNpc: existing, luck, trade: npcTradeOf(state.npcState, found) });
+        // Review 修：跨据点接旧身时 innerRoom 是旧据点的房名——新据点没这间房
+        // 的话人在每一间都不可见。剥掉让后段 seeded 分房重新派位。
+        if (cachedCrossDistrict) delete built.innerRoom;
+        built.squadId = sq.id;
+        built.squadName = sq.name;
+        livingToInject.push(built);
+      }
+    }
+    if (livingStaleIds.size > 0) {
+      for (const name of livingStaleIds) staleNames.add(name);
+    }
+    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
+      .filter((npc) => !livingStaleIds.has(npc.name));
+    // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
+    // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时
+    // 留住的是无账版，编队挪窝后离场清理认不出他（Review 修）
+    const seenNames = new Set();
+    const toInject = [];
+    for (const npc of toInjectRaw) {
+      if (seenNames.has(npc.name)) {
+        if (npc.squadId) {
+          const kept = toInject.find((x) => x.name === npc.name);
+          if (kept && !kept.squadId) {
+            kept.squadId = npc.squadId;
+            kept.squadName = npc.squadName;
+          }
+        }
+        continue;
+      }
+      seenNames.add(npc.name);
+      toInject.push(npc);
+    }
     const injectNameSet = new Set(toInject.map((npc) => npc.name));
     // 不具名群众：按天固定，有内层地图的分散到各公共房间
     const crowdRooms = hasInnerMap(room.name) ? getPublicInnerRoomNames(room.name) : [];
@@ -236,29 +381,65 @@ export const residentNpcRule = {
       }
     }
 
+    // 换班时谁的旧副本留下：
+    // W-ROAM Review 修：子夜换名单不清驻足锁未过期的过路人——玩家正找着他办事说话，
+    // 身份到期也留到锁过期后的下一次重建再离场。冒险者不保：他们按日在据点间
+    // 换防，保留旧 copy 会与新驻地的当日新身撞出同名双身——换人比锁更硬。
+    // Review 三轮修：游走池按时辰抽样——已不在当前时辰样本里的池客（非时段表
+    // 走班的）同样算离场，不然名单只进不出、越聊越膨胀；锁未过期者同例保留。
+    const keepsCopy = (npc) => {
+      if (!(npc.imported || !staleNames.has(npc.name))) return false;
+      const injectedNames = injectNameSet;
+      // Review 四轮修：随身物带 sold/stolen/dropped 痕迹的池客不按样本轮替清——
+      // 清掉重建会洗掉偷卖痕迹，同一件固定物能被重复扒第二次。
+      const hasLootHistory = Array.isArray(npc.carriedItems)
+        && npc.carriedItems.some((e) => e?.sold || e?.stolen || e?.dropped);
+      const isStalePool = npc.isPoolNpc && !Array.isArray(npc.schedule) && !hasLootHistory
+        && typeof npc.pursuitInnerRoom !== "string" && !injectedNames.has(npc.name);
+      // WO-25H Review 修：编队挪窝清代表走锁感知链——玩家正与其同屋交互
+      // （驻足锁未过期）时本拍不离场，与过路人/冒险者同一口径
+      const isDepartedSquadRep = npc.squadId && !activeSquadIdsHere.has(npc.squadId);
+      if (!isStalePasser(npc) && !isStaleAdventurer(npc) && !isStaleOcWanderer(npc) && !isStalePool && !isDepartedSquadRep) return true;
+      // 名册时代位置唯一持久，无双身风险——驻足锁对冒险者/OC 一视同仁：
+      // 锁期内就算册子挪了窝，人也留到锁过期后的下一次重建再离场。
+      return (state.varTree?.世界?.驻足锁?.[npc.name] ?? -1) > time;
+    };
+    // 换班不丢礼：离场者身上收的礼寄存到 角色[名].收到的礼，人再出现时还到身上。
+    const livesElsewhere = (name) => Object.entries(roomMap || {})
+      .some(([district, cached]) => district !== room.name && (cached?.npcs || []).some((n) => n?.name === name));
+    const giftLedger = state.varTree?.角色 || {};
+    const settleGifts = (prevNpcs) => keepGiftsAcrossRotation({
+      // 别处缓存里已有同名副本的不寄存：编队挪窝时新驻地的副本已接走旧身随身物账，
+      // 再寄存一遍会让同一件礼（哪怕已被买回）回来时多出一份。
+      departing: (prevNpcs || []).filter((npc) => !keepsCopy(npc) && !livesElsewhere(npc.name)),
+      present: injectNpcs((prevNpcs || []).filter(keepsCopy), toInject),
+      ledger: giftLedger,
+    });
+    const settled = settleGifts(room.npcs);
+    const ledgerNames = new Set([...Object.keys(settled.pending), ...settled.restored]);
+    const ledgerChanged = [...ledgerNames].some((name) =>
+      JSON.stringify(settled.pending[name] || []) !== JSON.stringify(giftLedger[name]?.收到的礼 || []));
+
     return {
       changes: {
         room: (previous) => ({
           ...previous,
-          // W-ROAM Review 修：子夜换名单不清驻足锁未过期的过路人——玩家正找着他办事说话，
-          // 身份到期也留到锁过期后的下一次重建再离场。冒险者不保：他们按日在据点间
-          // 换防，保留旧 copy 会与新驻地的当日新身撞出同名双身——换人比锁更硬。
-          // Review 三轮修：游走池按时辰抽样——已不在当前时辰样本里的池客（非时段表
-          // 走班的）同样算离场，不然名单只进不出、越聊越膨胀；锁未过期者同例保留。
-          npcs: injectNpcs((previous.npcs || []).filter((npc) => {
-            if (!(npc.imported || !staleNames.has(npc.name))) return false;
-            const injectedNames = injectNameSet;
-            // Review 四轮修：随身物带 sold/stolen/dropped 痕迹的池客不按样本轮替清——
-            // 清掉重建会洗掉偷卖痕迹，同一件固定物能被重复扒第二次。
-            const hasLootHistory = Array.isArray(npc.carriedItems)
-              && npc.carriedItems.some((e) => e?.sold || e?.stolen || e?.dropped);
-            const isStalePool = npc.isPoolNpc && !Array.isArray(npc.schedule) && !hasLootHistory
-              && typeof npc.pursuitInnerRoom !== "string" && !injectedNames.has(npc.name);
-            if (!isStalePasser(npc) && !isStaleAdventurer(npc) && !isStalePool) return true;
-            return npc.adventurerDay == null && (state.varTree?.世界?.驻足锁?.[npc.name] ?? -1) > time;
-          }), toInject),
+          npcs: settleGifts(previous.npcs).npcs,
           crowd,
         }),
+        ...(ledgerChanged ? {
+          varTree: (prev) => {
+            const chars = { ...(prev?.角色 || {}) };
+            for (const name of ledgerNames) {
+              const { 收到的礼: _old, ...rest } = chars[name] || {};
+              const owed = settled.pending[name];
+              if (owed?.length) chars[name] = { ...rest, 收到的礼: owed };
+              else if (Object.keys(rest).length) chars[name] = rest;
+              else delete chars[name];
+            }
+            return { ...prev, 角色: chars };
+          },
+        } : {}),
       },
     };
   },

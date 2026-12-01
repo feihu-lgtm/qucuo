@@ -21,6 +21,7 @@
 // ============================================================================
 
 import { isAtQuestPlace, parseQuestPlace, questPlaceDistrict } from "./questPlace.js";
+import { isQuestGateOpen } from "./questEngine.js";
 
 // 把 collect 归一成数组，空则返回 []
 function normalizeCollect(collect) {
@@ -71,9 +72,28 @@ export function pendingGroundItems(roomName, ctx) {
   const seen = new Set(); // 同一据点多任务共用一件物，只注入一次
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    if (!prog || prog.status !== "active") continue;
-    const stage = getCurrentStage(quest, prog);
-    for (const c of normalizeCollect(stage && stage.collect)) {
+    // 未开启但门槛已开的任务同样注入——首段即 collect 的任务（柳青鸢线实证），
+    // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
+    const unstarted = !prog;
+    if (prog && prog.status !== "active") continue;
+    // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
+    //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
+    const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
+    // 当前段的 collect 全撒；另外当前段 deliver 要的物若是本任务某段的 collect 目标，
+    // 一并补撒——旧存档点击跳过采集段、或证物被误送/丢失后，回采集点还能补回（Review 实证）。
+    const wanted = new Set(normalizeCollect(stage && stage.collect).map((c) => c?.item).filter(Boolean));
+    const deliverItem = stage?.deliver?.item;
+    const entries = [...normalizeCollect(stage && stage.collect)];
+    if (deliverItem && !wanted.has(deliverItem)) {
+      for (const st of quest.stages || []) {
+        for (const c of normalizeCollect(st?.collect)) {
+          if (c?.item === deliverItem && !entries.some((e) => e?.item === c.item)) entries.push(c);
+        }
+      }
+    }
+    for (const c of entries) {
+      if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue; // 已采过：不再刷新到地上
       if (groundHasItem(roomItems, c.item)) continue; // 地上已有：别重复
@@ -103,13 +123,32 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
   const candidates = []; // 本据点、地上真有、未采过的采集条目
   for (const quest of quests) {
     const prog = questProgress[quest.id];
-    if (!prog || prog.status !== "active") continue;
-    const stage = getCurrentStage(quest, prog);
-    for (const c of normalizeCollect(stage && stage.collect)) {
+    // 未开启但门槛已开的任务同样注入——首段即 collect 的任务（柳青鸢线实证），
+    // 物不上地玩家永远凑不齐件、任务永远开不了（死锁）。
+    const unstarted = !prog;
+    if (prog && prog.status !== "active") continue;
+    // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
+    //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
+    const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
+    // 当前段的 collect 全撒；另外当前段 deliver 要的物若是本任务某段的 collect 目标，
+    // 一并补撒——旧存档点击跳过采集段、或证物被误送/丢失后，回采集点还能补回（Review 实证）。
+    const wanted = new Set(normalizeCollect(stage && stage.collect).map((c) => c?.item).filter(Boolean));
+    const deliverItem = stage?.deliver?.item;
+    const entries = [...normalizeCollect(stage && stage.collect)];
+    if (deliverItem && !wanted.has(deliverItem)) {
+      for (const st of quest.stages || []) {
+        for (const c of normalizeCollect(st?.collect)) {
+          if (c?.item === deliverItem && !entries.some((e) => e?.item === c.item)) entries.push(c);
+        }
+      }
+    }
+    for (const c of entries) {
+      if (unstarted && quest.giver == null && !stage?.at) continue; // 无发布人无锚点的未开启任务不提前撒物
       if (questPlaceDistrict(c.at) !== roomName) continue;
       if (invHasItem(inv, c.item)) continue;
       if (!groundHasItem(roomItems, c.item)) continue;
-      candidates.push({ quest, stage, item: c.item });
+      candidates.push({ quest, stage, item: c.item, entry: c });
     }
   }
   if (!candidates.length) return null;
@@ -141,6 +180,12 @@ export function alreadySatisfiedCollectStages(ctx) {
     if (!prog || prog.status !== "active") continue;
     const stage = getCurrentStage(quest, prog);
     if (!stage || !stage.collect) continue;
+    // 复命铁律（用户原话「回来复命才是推进」）：stage 带 deliver 时采齐只是
+    // 「东西到手」，必须到收件人跟前交付才推进——采齐当场自动推进会把复命吞掉；
+    // 带 choices 时同理——自动按 firstFlag 推进等于替玩家吞掉分支（s5 捡到拜帖
+    // 直接走「揭穿」的实证）。这两类阶段的推进归面板/复命通道，此规则跳过。
+    // 纯 collect 老任务（雪莲、燕羊胎）维持原行为：早已在身即自动推进。
+    if (stage.deliver || stage.choices?.length) continue;
     if (allCollected(stage, inv)) {
       out.push({ quest, stage, flag: firstFlag(stage) });
     }

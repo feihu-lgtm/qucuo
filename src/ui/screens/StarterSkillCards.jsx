@@ -1,10 +1,18 @@
+// 创角第四步：起手武功三选一。三张件色卡，选中那张描朱红细线；
+// 卡上按武学门类或招式路数配线描图标（设计稿：每门武学不单独配图标，按路数显示）。
+// 名字必须是卡里第一个 span：e2e 按它读出所选武功，再去武学栏里核对。
 import React from "react";
 import { deriveMoveFromSkill } from "../../domain/rules/npc/npcGeneration.js";
 import { explainMove, moveTypeGist, passiveBonusBrief } from "../../domain/rules/economy/itemEffectText.js";
 import { SKILL_TYPE } from "../../domain/data/kungfu/qucuoKungfu.js";
+import { Icon } from "../primitives/index.js";
 
 function typeLabel(skill) {
-  return skill.type === SKILL_TYPE.MOVE ? `招式·${skill.moveType}` : skill.type;
+  return skill.type === SKILL_TYPE.MOVE ? `招式　${skill.moveType}` : skill.type;
+}
+
+function iconName(skill) {
+  return skill.type === SKILL_TYPE.MOVE ? (skill.moveType || "招式") : skill.type;
 }
 
 function effectLine(skill) {
@@ -14,36 +22,41 @@ function effectLine(skill) {
   return lines[0]?.text || moveTypeGist(move);
 }
 
-export default function StarterSkillCards({ skills, selectedId, rerolls, onSelect, onReroll, onConfirm, theme }) {
+export default function StarterSkillCards({ skills, selectedId, rerolls, onSelect, onReroll, onConfirm }) {
   return (
     <>
-      <div style={{ color: theme.accent, textAlign: "center", marginBottom: 10 }}>初始武功 · 三选一</div>
-      <div className="starter-skill-card-list" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 7 }}>
+      <div className="character-create-section-head">
+        <span className="entry-label">起手武功</span>
+        <span className="character-create-section-meta">三选一</span>
+      </div>
+      <div className="starter-skill-card-list">
         {skills.map((skill) => (
           <button
             type="button"
             key={skill.id}
+            className="starter-skill-card"
             aria-pressed={selectedId === skill.id}
             onClick={() => onSelect(skill.id)}
-            style={{
-              minWidth: 0, minHeight: 140, textAlign: "left", padding: 8, cursor: "pointer",
-              color: theme.text, background: selectedId === skill.id ? `color-mix(in srgb, ${theme.accent} 13.3%, transparent)` : theme.bgPanel,
-              border: `1px solid ${selectedId === skill.id ? theme.accent : theme.border}`,
-            }}
           >
-            <span style={{ display: "block", color: theme.accent, fontWeight: "bold", fontSize: "var(--fs-md)" }}>{skill.name}</span>
-            <span style={{ display: "block", margin: "5px 0", fontSize: "var(--fs-2xs)", color: theme.textDim }}>{typeLabel(skill)} · {skill.quality}</span>
-            <span style={{ display: "block", fontSize: "var(--fs-2xs)", lineHeight: 1.5 }}>{effectLine(skill)}</span>
-            <span style={{ display: "block", marginTop: 5, fontSize: "var(--fs-2xs)", lineHeight: 1.5, color: theme.textDim }}>{skill.desc}</span>
+            <span className="starter-skill-name">{skill.name}</span>
+            <span className="starter-skill-meta">
+              <Icon name={iconName(skill)} size={14} />
+              <span>{typeLabel(skill)}</span>
+              <span className="q" data-quality={skill.quality}>{skill.quality}</span>
+            </span>
+            <span className="starter-skill-effect">{effectLine(skill)}</span>
+            <span className="starter-skill-desc">{skill.desc}</span>
           </button>
         ))}
       </div>
-      <button type="button" onClick={onReroll} disabled={rerolls <= 0} style={{ width: "100%", marginTop: 9, padding: 8, border: `1px solid ${theme.border}`, background: theme.bgPanel, color: theme.text, opacity: rerolls > 0 ? 1 : 0.4, cursor: rerolls > 0 ? "pointer" : "not-allowed" }}>
-        重抽（剩 {rerolls}）
-      </button>
-      <button type="button" onClick={onConfirm} disabled={!selectedId} style={{ width: "100%", marginTop: 9, padding: "11px 0", border: `1px solid ${theme.accent}`, background: theme.accent, color: theme.bg, fontWeight: "bold", letterSpacing: 2, opacity: selectedId ? 1 : 0.4, cursor: selectedId ? "pointer" : "not-allowed" }}>
-        踏入曲措乡 ▸
-      </button>
+      <div className="character-create-actions">
+        <button type="button" className="entry-btn" data-block="" onClick={onReroll} disabled={rerolls <= 0}>
+          重抽　剩 {rerolls} 次
+        </button>
+        <button type="button" className="entry-btn" data-variant="primary" data-block="" onClick={onConfirm} disabled={!selectedId}>
+          踏入曲措乡
+        </button>
+      </div>
     </>
   );
 }

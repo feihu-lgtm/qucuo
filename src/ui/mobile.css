@@ -14,15 +14,16 @@
     padding: 22px 12px !important;
   }
 
+  /* 手机上起手武功改为单列（screens.css），卡片按内容高；七维也改单列 */
   .starter-skill-card-list > button {
-    padding: 6px !important;
-    min-height: 190px !important;
+    padding: 10px 12px !important;
+    min-height: 0 !important;
     overflow-wrap: anywhere;
   }
 
   .character-create-stat-grid > div {
-    gap: 3px !important;
-    padding: 4px !important;
+    gap: 8px !important;
+    padding: 6px 0 !important;
   }
 
   html,
@@ -50,6 +51,59 @@
   .mobile-game-columns {
     width: 100%;
     min-width: 0;
+  }
+
+  /* 版面改造：手机左栏上下分屏——上半滚动（先人物再建筑），下半锁死移动+内层图 */
+  .mobile-left-split {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .mobile-left-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  .mobile-left-lock {
+    flex: 0 0 auto;
+    max-height: 50%;
+    overflow-y: auto;
+    border-top: 1px solid var(--hairline);
+    padding: 6px 10px;
+    background: var(--bg-panel);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.25);
+  }
+  .mobile-left-lock .left-exits {
+    margin-bottom: 4px;
+  }
+  .mobile-left-lock .left-exit-grid {
+    gap: 4px;
+  }
+  .mobile-left-lock .left-exit-card {
+    min-height: 0;
+    aspect-ratio: auto;
+    padding: 5px 6px;
+  }
+  .mobile-left-lock .left-thumb-img,
+  .mobile-left-lock .left-thumb-scrim {
+    display: none;
+  }
+  .mobile-left-lock .left-thumb-dir {
+    position: static;
+    margin-right: 4px;
+    flex-shrink: 0;
+    background: transparent;
+  }
+  .mobile-left-lock .left-thumb-name {
+    font-size: var(--fs-2xs);
+  }
+  .mobile-left-lock .left-map-head {
+    padding: 2px 0;
+  }
+  .mobile-left-lock .left-map-module {
+    margin-top: 4px;
   }
 
   .mobile-touch-target,
@@ -1085,8 +1139,10 @@
       padding-bottom: 7px !important;
     }
 
+    /* 每行要放图标、名目、数值和两枚 36px 加减钮，四列在 667px 宽的横屏上
+       名目只剩十来像素、被减号盖住；两列才放得下。 */
     .character-create-stat-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
 
     .starter-skill-card-list > button {

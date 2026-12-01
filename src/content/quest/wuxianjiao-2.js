@@ -4,7 +4,7 @@ export default { quest: {
     id: "wuxianjiao_side_2_ext_yaofang",
     type: "QT_TALK",
     localOnly: true,
-    title: "蛊支2·赤焰压寒方",
+    title: "赤焰压寒方",
     giver: "何雨谢",
     giverId: "resident_heyuxie",
     requiresQuestCompleted: "wuxianjiao_side_2_xueshanhanlu",

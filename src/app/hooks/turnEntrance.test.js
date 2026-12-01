@@ -7,7 +7,7 @@ const hooks = {
   useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleCook handlePray handleReadBook handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleGambleSettle handleForgeCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin",
   useProgressionHandlers: "confessToNarrator meditate trainNeigong trainWaigong breakthroughSkill",
   usePlayerActionHandlers: "handleComfort handleSwitchCompanion handleResolveTrauma enterSeaOfMind leaveSeaOfMind",
-  usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend",
+  usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift markLettersRead sendRendezvous",
   useCardImportHandlers: "handleImportNpcs handleImportPlayer handleImportWorld handleCreateCharacter handleOpeningFinish handleBodyProfileChange",
   useDuel: "handleNpcDuel confirmDuel cancelDuel duelFinishHandler resetDuel",
   useQuestPanel: "forceAdvanceQuest triggerQuestFromPanel triggerQuestChoice savePersuasionProgress finishPersuasion",
@@ -46,6 +46,11 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       const handler = declaration.callee?.name === "useCallback" ? declaration.arguments[0] : declaration;
       const entries = calls(handler.body);
       if (key === "applyPigeonResult") expect(entries[0], key).toBe("applyResult");
+      // forceAdvanceQuest 先算 feature 结果验空 changes（未推进不落写入口），
+      // 推进才 captureUndo+applyResult——undo 快照是写前必备，结构白名单放行。
+      // undo 快照改由面板调用点在叙事前捕获（pre-act）——wrapper 内 capture 会
+      // 落在叙事之后、回滚重放已录场景，故此处只查写入口，快照职责上移。
+      else if (key === "forceAdvanceQuest") expect(entries, key).toEqual(["applyResult"]);
       else if (key === "handlePostSend") expect(entries, key).toEqual(["setActiveBuilding", "sendPigeonLetter"]);
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";

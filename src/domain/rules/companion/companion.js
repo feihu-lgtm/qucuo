@@ -12,7 +12,7 @@
 //   不会每次战斗都不一样（跟 npcGeneration.js"出生固化"同一个哲学）。
 // - 战力走统一战力曲线（atkFromWaigong/hpFromNeigong），蓝档(levelCap=2)，
 import { generateNpcAttributes, getTierPower, hpFromNeigong, deriveSignatureMoveset } from "../npc/npcGeneration.js";
-import { findAdventurerByName, isSharedFollowerName } from "../follower/followers.js";
+import { findAdventurerByName, isSharedFollowerName, isArtifactFollower } from "../follower/followers.js";
 import { ocSignatureMoves } from "./ocKungfu.js";
 import { deriveMovesetFromSig, generateNpcMoveset } from "../npc/npcMovesets.js";
 import { createEmptyStatusSlots } from "../combat/statusEffects.js";
@@ -195,6 +195,9 @@ export function createFollowerCompanion(owner) {
 export function unlockFollowerCompanion(companionState, owner) {
   const f = owner?.follower;
   if (!f?.name) return companionState;
+  // B03：器物随从（星灵铃铛这类物件）不单独占同伴位——它依附主人存在，
+  // 不发声、无七维、不成战斗/切磋目标；主人的档案里自有它的身影。
+  if (isArtifactFollower(f.type)) return companionState;
   const ownerKey = importedCompanionKey(owner.name);
   if (!companionState?.[ownerKey]?.unlocked) return companionState;
   const key = followerKey(owner);
@@ -271,6 +274,16 @@ function hydrateBuiltinHumanFormSlot(entry, profile) {
 export function migrateCompanionState(companionState) {
   if (!companionState || typeof companionState !== "object") return companionState;
   let next = companionState;
+  // B03 读档归一：器物随从槽是旧版把物件当人塑出来的污染——拆槽，幂等。
+  for (const [key, entry] of Object.entries(companionState)) {
+    if (!entry?.servantOf) continue;
+    const ownerName = String(entry.servantOf).replace(/^imported_/, "");
+    const owner = findAdventurerByName(ownerName);
+    if (owner?.follower && isArtifactFollower(owner.follower.type) && key in next) {
+      const { [key]: _dropped, ...rest } = next;
+      next = rest;
+    }
+  }
   for (const [key, profile] of Object.entries(COMPANION_PROFILES)) {
     const cur = next[key];
     const updated = hydrateBuiltinHumanFormSlot(cur, profile);
@@ -534,6 +547,9 @@ export function companionNpcEntry(companionState, key, extra = {}) {
     levelCap: d.levelCap,
     ...(form ? { form, transformed: c?.transformed ?? true } : {}),
     carriedItems: [],
+    // 收到的礼正本在 data.carriedItems；携物池对切磋掉落/摸取/货架保持为空（非交互保管），
+    // 另给一份只读的 keptItems 供「细看」展示，不然送出去的礼玩家再也看不到。
+    keptItems: Array.isArray(d.carriedItems) ? d.carriedItems : [],
     ...(isMuted ? { cannotSpeak: true } : {}),
     ...extra,
   };

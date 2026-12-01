@@ -1,4 +1,5 @@
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
+import { questPropHolder } from "../npc/exchange.js";
 import { buildShopInventory } from "../../domain/data/shops/qucuoShops.js";
 import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
 import { factionRepCoef, factionRepOf, grantFactionRep } from "../../domain/rules/economy/factionRep.js";
@@ -180,6 +181,30 @@ const FACTION_SHOPS = {
     hostileItems: ["玫瑰花酿", "祛瘴花茶"],
     coldItems: ["玫瑰花酿", "祛瘴花茶", "苗银花簪刺"],
   },
+  外姓护法堂: {
+    faction: "萨迦世家", idPrefix: "sajia_purchase",
+    outlets: { sectshop_sajia: "vault" },
+    nowhere: "须到丹霞城外姓护法堂才能买萨迦世家的法器。",
+    banned: "达尔巴把金铜飞轮往案上一扣：「萨迦不与死敌交易。」",
+    hostileClosed: {},
+    hostileQualities: ["白", "绿"],
+  },
+  四大八小盘道廊: {
+    faction: "噶举山人", idPrefix: "gaju_purchase",
+    outlets: { sectshop_gaju: "vault" },
+    nowhere: "须到焚风渡四大八小盘道廊才能买噶举山人的器物。",
+    banned: "楚臣合上木匣：「白门盘道廊不接你的来意，下山吧。」",
+    hostileClosed: {},
+    hostileQualities: ["白", "绿"],
+  },
+  掘藏奇珍阁: {
+    faction: "古象雄苯门", idPrefix: "benmen_purchase",
+    outlets: { sectshop_benmen: "vault" },
+    nowhere: "须到琼隆古墟掘藏奇珍阁才能买苯门的天铁秘物。",
+    banned: "阿旺把掘藏钢钎往门槛前一插：「黑门的东西，不给外贼。」",
+    hostileClosed: {},
+    hostileQualities: ["白", "绿"],
+  },
 };
 
 export const isFactionShop = (shopKey) => !!FACTION_SHOPS[shopKey];
@@ -281,6 +306,12 @@ export function buyFactionShopItem(state, shopKey, itemName, now = Date.now()) {
 
 // 卖出给势力商店：药堂这类「平价收药材换声誉」的铺面（shop.sellRep）。
 export function sellFactionShopItem(state, shopKey, item) {
+  // 进行中任务还要用的东西（deliver/collect 点名，如唐支3 的三转青霜散）不许卖——
+  // 卖掉后采集点会再长一件，等于无限刷钱；要断这条财路得先把任务交了。
+  const held = questPropHolder(state, item?.name ?? item);
+  if (held) {
+    return { logs: [{ t: "sys", text: `  「${item?.name ?? item}」是「${held.title}」还要用的东西，掌柜的摆手不收。` }] };
+  }
   const shop = FACTION_SHOPS[shopKey];
   const price = item.sellPrice ?? 0;
   const rep = shop?.sellRep?.items.includes(item.name)

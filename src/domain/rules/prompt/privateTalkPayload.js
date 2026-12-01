@@ -39,6 +39,7 @@ export function buildPrivateTalkPayload({
   snowLeopardBlock,
   factsBlock,
   recallBlock,
+  legendBlock = "",
   tallyBlock,
   narratorLoreBlock,
   bodyWhisperText,
@@ -52,6 +53,9 @@ export function buildPrivateTalkPayload({
   const trace = (paths) => promptRefEvents.push(paths);
 
   const recallPart = pickOverride(ov, "recall", recallBlock);
+  // B07 身份对照独立成段：不依附 factsBlock——心海分支与 facts 灭灯时 facts 整段消失，
+  // 但 recall 仍在且照样点名，对照必须与召回同生共死（Review 实证）。
+  const legendPart = legendBlock ? `\n\n${legendBlock}` : "";
   const lengthPart = appendOverride(
     ov,
     "whisper_length",
@@ -60,7 +64,7 @@ export function buildPrivateTalkPayload({
 
   let systemPrompt;
   if (inSeaNow) {
-    systemPrompt = `${seaDialoguePrompt({ stage: narrator.stage, comfort: seaVars.comfort, spokenKeys: seaVars.knots || [], STAGES: narratorStage })}${recallPart}\n${lengthPart}`;
+    systemPrompt = `${seaDialoguePrompt({ stage: narrator.stage, comfort: seaVars.comfort, spokenKeys: seaVars.knots || [], STAGES: narratorStage })}${recallPart}${legendPart}\n${lengthPart}`;
   } else {
     const ctxPart = appendOverride(ov, "whisper_ctx", buildNarratorWhisperContext(narrator.affection));
     const voicePart = appendOverride(ov, "voice", narratorVoicePrompt(narrator, trace));
@@ -74,7 +78,7 @@ export function buildPrivateTalkPayload({
     const scenarioBody = pickOverride(ov, "whisper_scenario", whisperGateText);
     const scenarioPart = scenarioBody ? `\n\n剧本背景设定：${scenarioBody}` : "";
     const head = [ctxPart, voicePart].filter(Boolean).join("\n");
-    const middle = `${worldPart}${snowLeopardBlock}${factsPart}${recallPart}${tallyPart}${lorePart}${bodyPart}${topicPart}${questPart}`;
+    const middle = `${worldPart}${snowLeopardBlock}${factsPart}${recallPart}${legendPart}${tallyPart}${lorePart}${bodyPart}${topicPart}${questPart}`;
     systemPrompt = `${head}\n\n${middle}${scenarioPart}\n${lengthPart}`;
   }
 

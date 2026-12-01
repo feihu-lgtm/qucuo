@@ -2,7 +2,7 @@
 import { CATALOG_INDEX } from "../../../data/items/catalog.js";
 import { hasNoAffectionTrack } from "../../npc/npcTrack.js";
 import { giftPreference, computeGiftWeight } from "../../npc/giftWeight.js";
-import { personaMod, affectionMod } from "./shared.js";
+
 import { isNpcAngry } from "../../combat/stealSystem.js";
 
 // ── 送银判官桥（S7 放行洞最小修）──
@@ -145,32 +145,37 @@ export function handleGive(J, action, npc, aff, stanceMod) {
     notes.push(`所赠之物「${action.item || action.itemId || "未名"}」不在囊中，赠礼不签发`);
     return;
   }
-  const prefer = giftPreference(npc);
-  const preferHit = prefer && itemObj?.category === prefer ? 0.15 : 0;
-  const weight = itemObj ? computeGiftWeight(npc, itemObj) : null;
-  const weightMod = weight?.ratio >= 2 ? 0.15 : weight?.ratio >= 1 ? 0.05 : -0.05;
-  const score = 0.55 + personaMod(npc.personality) + affectionMod(aff) + preferHit + weightMod + stanceMod;
-  if (roll() < Math.max(0.05, Math.min(0.95, score))) {
-    J.accept.value = true;
-    facts.push({
-      id: nextFactId(), op: "TRANSFER_ITEM",
-      itemId: (item && typeof item === "object" ? item.id : null) || action.itemId || "",
-      itemName: itemObj?.name || action.itemId || "礼物",
-      from: "player", to: npc.name, witnesses: ["主角", npc.name],
-    });
-    // WO-16F-F4a：无好感轨道对象（兽类/intimacy.forbidden）只收物不涨好感——
-    // 与 legacy giftNpc 的 hasNoAffectionTrack 口径一致（谓词内联同 talk 分支，防循环依赖）。
-    if (!hasNoAffectionTrack(npc)) {
-      facts.push({
-        id: nextFactId(), op: "MUTATE_SOCIAL", npc: npc.name,
-        affectionDelta: weight?.ratio >= 2 ? 6 : weight?.ratio >= 1 ? 4 : 2,
-        ledgerKind: "恩", reason: `赠${itemObj?.name || "礼"}`, witnesses: ["主角", npc.name],
-      });
-    }
-  } else {
-    // 拒收不产扣物事实——物件还在玩家身上，彻底消灭错账
-    notes.push(`${npc.name}拒收${itemObj?.name || "礼物"}，物件未易主`);
-    // D3：置拒收信号——紧随其后的 condition「被拒」动作据此触发
+  // ── 送礼改制（玩家钦定）：江湖人收礼是体面，不再掷骰平白拒礼。
+  // 唯一拒收情形：对方正在气头上——物件不动、零好感，与送银桥同口径。
+  if (isNpcAngry(J.varTree, npc.name)) {
+    notes.push(`${npc.name}正在气头上，把${itemObj?.name || "礼物"}推了回来，物件未易主`);
     if (J.lastActionOutcome) { J.lastActionOutcome.rejected = true; J.lastActionOutcome.kind = "give"; J.lastActionOutcome.target = npc.name; }
+    return;
+  }
+  J.accept.value = true;
+  facts.push({
+    id: nextFactId(), op: "TRANSFER_ITEM",
+    itemId: (item && typeof item === "object" ? item.id : null) || action.itemId || "",
+    itemName: itemObj?.name || action.itemId || "礼物",
+    from: "player", to: npc.name, witnesses: ["主角", npc.name],
+  });
+  // WO-16F-F4a：无好感轨道对象（兽类/intimacy.forbidden）只收物不涨好感——
+  // 与 legacy giftNpc 的 hasNoAffectionTrack 口径一致（谓词内联同 talk 分支，防循环依赖）。
+  if (!hasNoAffectionTrack(npc)) {
+    // 好感分量：品阶打底（白1/绿2/蓝4/紫7/橙10，红同橙），无品阶物件按价位带
+    // （薄礼1/寻常2/厚礼4/重金6）；偏好命中 +2；ratio<1 薄礼减半（向下取整保底1），
+    // ratio>=2 不再额外加——分量已在品阶/价位里体现。
+    const QUALITY_DELTA = { 白: 1, 绿: 2, 蓝: 4, 紫: 7, 橙: 10, 红: 10 };
+    const BAND_DELTA = { 薄礼: 1, 寻常: 2, 厚礼: 4, 重金: 6 };
+    const weight = itemObj ? computeGiftWeight(npc, itemObj) : null;
+    let delta = QUALITY_DELTA[itemObj?.quality] ?? BAND_DELTA[weight?.label] ?? 1;
+    const prefer = giftPreference(npc);
+    if (prefer && itemObj?.category === prefer) delta += 2;
+    if ((weight?.actualRatio ?? 1) < 1) delta = Math.max(1, Math.floor(delta / 2));
+    facts.push({
+      id: nextFactId(), op: "MUTATE_SOCIAL", npc: npc.name,
+      affectionDelta: delta,
+      ledgerKind: "恩", reason: `赠${itemObj?.name || "礼"}`, witnesses: ["主角", npc.name],
+    });
   }
 }
