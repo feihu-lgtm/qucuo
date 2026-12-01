@@ -405,15 +405,17 @@ export default function DungeonScreen({
                 )}
               </div>
             )}
-            <DungeonNodeView
-              run={run}
-              effectiveSpecialNow={effectiveSpecialNow}
-              narration={narration}
-              onSelectNode={handleSelectNode}
-              onChoose={handleChoose}
-              onRetreat={() => setRun((prev) => retreatDungeonRun(prev))}
-              onSettleClose={handleSettleAndClose}
-            />
+            {!mapDistrictKey && (
+              <DungeonNodeView
+                run={run}
+                effectiveSpecialNow={effectiveSpecialNow}
+                narration={narration}
+                onSelectNode={handleSelectNode}
+                onChoose={handleChoose}
+                onRetreat={() => setRun((prev) => retreatDungeonRun(prev))}
+                onSettleClose={handleSettleAndClose}
+              />
+            )}
           </>
         )}
 
