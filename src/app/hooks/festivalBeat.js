@@ -16,6 +16,8 @@ import {
   settleInviteCompanion,
   probeNightTogether,
   settleNightTogether,
+  probeMidnightChoice,
+  settleMidnightChoice,
 } from "../../features/festival/logic.js";
 import {
   probeInnEvent,
@@ -28,11 +30,19 @@ import {
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
+const inFlightKinds = new Set();
+
+// 跨路径竞态守卫（Review F1）：避让叙事在飞时，战斗路径必须拒开——
+// 否则叙事先落账记了 yielded，决斗打赢也被当届防重拒掉，白挨 −15。
+export function isFestivalKindInFlight(kind) {
+  return inFlightKinds.has(kind);
+}
 
 const PROBES = {
   contest: (state, p) => probeEnterContest(state, p.contestId),
   invite: (state, p) => probeInviteCompanion(state, p.name),
   night: (state, p) => probeNightTogether(state, p.name),
+  midnight: (state) => probeMidnightChoice(state),
   innEvent: (state, p) => probeInnEvent(state, p),
   feed: (state) => probeFeedHorse(state),
   bath: (state) => probeInnBath(state),
@@ -41,6 +51,7 @@ const SETTLES = {
   contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
+  midnight: (state, p) => settleMidnightChoice(state, p),
   innEvent: (state, p) => settleInnEvent(state, p),
   feed: (state) => settleFeedHorse(state),
   bath: (state) => settleInnBath(state),
@@ -49,6 +60,7 @@ const SCENES = {
   contest: "后山平台·跑马场",
   invite: "后山平台·集市外围",
   night: "后山平台·夜色",
+  midnight: "后山平台·子夜",
   innEvent: "后山平台·客栈",
   feed: "后山平台·马厩后帐",
   bath: "后山平台·暖汤浴阁",
@@ -70,10 +82,12 @@ export async function narrateFestivalBeat({
   const key = [kind, payload.contestId || payload.name || "", Math.floor((gameStore.getState().time || 0) / 24)].join("|");
   if (inFlightBeats.has(key)) return { ok: false, inFlight: true };
   inFlightBeats.add(key);
+  inFlightKinds.add(kind);
   try {
     return await narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride });
   } finally {
     inFlightBeats.delete(key);
+    inFlightKinds.delete(kind);
   }
 }
 
