@@ -1,0 +1,119 @@
+// 不许预制正文：本地任务（localOnly）推进也要 AI 写成正文才落账——
+// 预制 narration/description 只作提示词进 forcedEvent，不得直接打进正文。
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { gameStore } from "../../store/gameStore.js";
+import { playLocalQuestStage } from "../../features/quest/logic.js";
+import { bindTurnRuntime } from "../../features/turnRuntime.js";
+import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
+
+bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
+
+vi.mock("react", async (importOriginal) => ({
+  ...await importOriginal(),
+  useCallback: (fn) => fn,
+  useMemo: (fn) => fn(),
+  useState: (value) => [value, vi.fn()],
+  useRef: (current) => ({ current }),
+  useEffect: vi.fn(),
+}));
+
+const { execQuestTrigger, runQuestChoice } = await import("./useQuestPanel.js");
+
+const PREFAB = "唐三少拨开算盘冷笑一声——这段预制描写只许当提示词";
+const PICK = "预制分支叙述：你翻窗而入";
+const QUEST = {
+  id: "lq_narr_test", title: "暗巷来客", giver: "唐三少", localOnly: true,
+  stages: [
+    { id: "s1", description: PREFAB, completionFlag: "lq_narr_f1", onReach: { exp: 2 } },
+    {
+      id: "s2", description: "第二段", completionFlag: ["lq_narr_f2"],
+      choices: [{ label: "翻窗", flag: "lq_narr_f2", narration: PICK, resolve: "none" }],
+    },
+  ],
+};
+
+function deps(actImpl) {
+  const logs = [];
+  const cmds = [];
+  return {
+    logs, cmds,
+    ctx: {
+      act: async (cmd, _a, opts) => { cmds.push({ cmd, opts }); return actImpl(); },
+      apiCfg: {},
+      addLog: (lines) => logs.push(...lines),
+      captureUndo: () => {},
+      forceAdvanceQuest: () => { throw new Error("本地任务不走非本地推进"); },
+      setPendingQuestBranch: vi.fn(), setDuelingNpc: vi.fn(), setActivePersuasion: vi.fn(),
+    },
+  };
+}
+
+const flags = () => gameStore.getState().flags || [];
+const allText = (logs) => logs.map((line) => line.text).join("\n");
+
+beforeEach(() => {
+  gameStore.setState({
+    questProgress: {},
+    inv: [],
+    flags: [],
+    room: { name: "锦官城", npcs: [{ name: "唐三少" }] },
+    innerRoomName: null,
+    varTree: {},
+    char: { money: 100 },
+  });
+});
+
+describe("本地任务推进：叙事先行、正文不预制", () => {
+  it("playLocalQuestStage 不把预制描写打进日志，只交出提示词", () => {
+    const result = playLocalQuestStage(gameStore.getState(), QUEST);
+    expect(result.narrationPrompt).toBe(PREFAB);
+    expect(allText(result.logs)).not.toContain(PREFAB);
+  });
+
+  it("AI 天机暂阻——不推进、不落旗、预制描写不进正文", async () => {
+    const { ctx, logs, cmds } = deps(() => ({ ok: false }));
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(cmds).toHaveLength(1);
+    expect(flags()).not.toContain("lq_narr_f1");
+    expect(gameStore.getState().questProgress.lq_narr_test).toBeUndefined();
+    expect(allText(logs)).toContain("天机暂阻");
+    expect(allText(logs)).not.toContain(PREFAB);
+  });
+
+  it("空叙事 narrated:false 同样不推进", async () => {
+    const { ctx } = deps(() => ({ ok: true, narrated: false }));
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(flags()).not.toContain("lq_narr_f1");
+  });
+
+  it("AI 写成——预制描写只进 forcedEvent 提示词，推进落旗", async () => {
+    const { ctx, logs, cmds } = deps(() => ({ ok: true, narrated: true }));
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(cmds[0].opts.forcedEvent).toContain(PREFAB);
+    expect(cmds[0].opts.forcedEventNpc).toBe("唐三少");
+    expect(flags()).toContain("lq_narr_f1");
+    expect(allText(logs)).not.toContain(PREFAB);
+  });
+
+  it("分支 narration 同样只作提示词，AI 失败不推进", async () => {
+    gameStore.setState({ flags: ["lq_narr_f1"], questProgress: { lq_narr_test: { questId: "lq_narr_test", status: "active", currentStageIndex: 1 } } });
+    const fail = deps(() => ({ ok: false }));
+    await runQuestChoice(fail.ctx, { quest: QUEST, stage: QUEST.stages[1] }, QUEST.stages[1].choices[0]);
+    expect(flags()).not.toContain("lq_narr_f2");
+    expect(allText(fail.logs)).not.toContain(PICK);
+
+    const ok = deps(() => ({ ok: true, narrated: true }));
+    await runQuestChoice(ok.ctx, { quest: QUEST, stage: QUEST.stages[1] }, QUEST.stages[1].choices[0]);
+    expect(ok.cmds[0].opts.forcedEvent).toContain(PICK);
+    expect(flags()).toContain("lq_narr_f2");
+    expect(allText(ok.logs)).not.toContain(PICK);
+  });
+
+  it("闸不过（发布人不在场）——不请 AI、不推进", async () => {
+    gameStore.setState({ room: { name: "锦官城", npcs: [] } });
+    const { ctx, cmds } = deps(() => ({ ok: true, narrated: true }));
+    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[0], isNewlyGiven: true });
+    expect(cmds).toHaveLength(0);
+    expect(flags()).not.toContain("lq_narr_f1");
+  });
+});

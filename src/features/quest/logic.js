@@ -198,9 +198,12 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   if (special.length && !special.some(([key, min]) => (state.char?.special?.[key] || 0) >= min)) {
     return error(`此分支须${special.map(([key, min]) => `${key} ≥ ${min}`).join("或")}。`);
   }
+  // 不许预制正文：narration/description 只作提示词（narrationPrompt）交给 AI
+  // 演绎，日志只落系统行；由调用方先请 AI 写成正文、写成了才落 changes。
   return {
     ...forceAdvanceQuest(state, quest, choice?.flag ?? stage.completionFlag, now),
-    logs: [{ t: "quest", text: choice?.narration ?? stage.description }],
+    narrationPrompt: choice?.narration ?? stage.description,
+    logs: [{ t: "quest", text: `  ❖ 任务推进 「${quest.title}」${choice ? `——你选择：${choice.label}` : ""}` }],
   };
 }
 
