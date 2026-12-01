@@ -1,0 +1,118 @@
+// 跑马大会「叙事先行」——走公共通道 narrativeBeat.narrateBeat，与地宫同套不另起（统一律）。
+// 序：probe 纯探闸 → undo 快照 → withAI("festival.beat") 写正文 → isStale/换房守卫 →
+// 最新状态重裁 settle → applyResult 落账。AI 失败/空正文零落账（不置旗、不加好感、不发赏），
+// 切档/换房整条丢弃。同一 beat 飞行锁防连点双扣（Review 实证口径与 dungeonBeat 同）。
+import { narrateBeat } from "./narrativeBeat.js";
+import { applyResult } from "../../features/run.js";
+import { featureCtx } from "../runtime/gameRuntime.js";
+import { gameStore } from "../../store/gameStore.js";
+import { withAI } from "../../engine/ports/withAI.js";
+import { createWebAi } from "../../engine/ports/ai.js";
+import { sessionUiStore } from "../../store/sessionUiStore.js";
+import {
+  probeEnterContest,
+  settleEnterContest,
+  probeInviteCompanion,
+  settleInviteCompanion,
+  probeNightTogether,
+  settleNightTogether,
+} from "../../features/festival/logic.js";
+
+const webAi = createWebAi();
+const inFlightBeats = new Set();
+
+const PROBES = {
+  contest: (state, p) => probeEnterContest(state, p.contestId),
+  invite: (state, p) => probeInviteCompanion(state, p.name),
+  night: (state, p) => probeNightTogether(state, p.name),
+};
+const SETTLES = {
+  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
+  invite: (state, p) => settleInviteCompanion(state, p.name),
+  night: (state, p) => settleNightTogether(state, p.name),
+};
+const SCENES = {
+  contest: "后山平台·跑马场",
+  invite: "后山平台·集市外围",
+  night: "后山平台·夜色",
+};
+
+// kind: contest/invite/night；payload: { contestId, tactics } / { name }
+// onNarrated: AI 正文落地回调（写进公屏叙事流），测试可注入 narrateOverride 接管 AI。
+export async function narrateFestivalBeat({
+  kind,
+  payload = {},
+  addLog,
+  captureUndo,
+  roomName,
+  ai = webAi,
+  apiCfg = sessionUiStore.getState().apiCfg,
+  isStale,
+  narrateOverride,
+}) {
+  const key = [kind, payload.contestId || payload.name || "", Math.floor((gameStore.getState().time || 0) / 24)].join("|");
+  if (inFlightBeats.has(key)) return { ok: false, inFlight: true };
+  inFlightBeats.add(key);
+  try {
+    return await narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride });
+  } finally {
+    inFlightBeats.delete(key);
+  }
+}
+
+import { judgeContest } from "../../features/festival/logic.js";
+const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics });
+
+async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride }) {
+  let preJudged = null;
+  const probe = PROBES[kind];
+  const settle = SETTLES[kind];
+  const log = addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
+  return narrateBeat({
+    addLog: log,
+    // undo 快照不下传给通道（通道会在叙事前捕捉）——失败的叙事零落账，
+    // 提前捕捉会白吃掉上一格回滚点（Review 实证）。改在 apply 落账前一刻捕捉，
+    // 与重裁同一拍、依然是写前快照，语义等价。
+    captureUndo: undefined,
+    adjudicate: () => {
+      const state = gameStore.getState();
+      const p = probe(state, payload);
+      if (!p.pass) return { changes: {}, refuse: p.refuse };
+      // 预裁一次算定：judged 成绩/胜负随 facts 进正文，apply 落账原样复用不重摇。
+      const judged = kind === "contest" ? judgeContestOnce(state, payload) : null;
+      const out = settle(state, kind === "contest" ? { ...payload, judged } : payload);
+      if (!Object.keys(out.changes || {}).length) return { changes: {}, refuse: out.logs?.[0]?.text };
+      preJudged = judged;
+      return { changes: out.changes, facts: out.facts };
+    },
+    narrate: async (pre) => {
+      const before = gameStore.getState();
+      const beat = {
+        scene: SCENES[kind],
+        npcName: payload.name || null,
+        prompt: pre.facts || "",
+      };
+      const out = narrateOverride
+        ? await narrateOverride(beat)
+        : await withAI("festival.beat", { beat }, { ai, apiCfg, isStale, throwOnError: false });
+      const text = String(out?.text || "").trim();
+      const latest = gameStore.getState();
+      // 换房/切档守卫：正文是写给当时那间房的，换了场景硬塞只会穿帮（dungeonBeat 同律）。
+      if (isStale?.() || !latest?.room || (roomName && latest.room.name !== roomName)) return { drop: true };
+      if (!out?.ok || !text) return { ok: false };
+      // 正文进公屏——这才是玩家看到的叙事；facts 提示词永不直接进正文。
+      log([{ t: "narrator", text: `  ${text}` }]);
+      return { ok: true };
+    },
+    failText: "  一时人潮嘈杂，这事没能成——什么都没发生。",
+    notYetText: "  眼下办不了这件事。",
+    apply: () => {
+      // 落账只在此一处：最新状态重验闸（settle 内 probe 重跑），成绩复用预裁不重摇。
+      const out = settle(gameStore.getState(), kind === "contest" ? { ...payload, judged: preJudged } : payload);
+      if (Object.keys(out.changes || {}).length) {
+        captureUndo?.();
+        applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
+      }
+    },
+  });
+}
