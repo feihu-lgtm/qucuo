@@ -292,4 +292,20 @@ describe("reconcile 三向对齐（二轮 Review）", () => {
     const re = refreshDailyShop(st, npcB, new Date("2026-12-01T15:00:00Z"));
     expect(re.npc.carriedItems.some((i) => i.id === victim.id)).toBe(false);
   });
+it("玩家把昨日买的小贩货卖回去，入袋撕 dailyShop 标签不被隔夜下架（finding 1）", () => {
+    // 昨日买进的日更货（id/标签原样），今日卖回小贩
+    const yesterday = { id: "peddler_ds_2026-11-30_0", name: "青稞饼", price: 2, sellPrice: 1, dailyShop: "2026-11-30", sellable: true };
+    const npc = { ...peddler, carriedItems: [] };
+    const sell = sellToNpcCarry(npc, yesterday, {});
+    expect(sell.ok).toBe(true);
+    const inBag = sell.nextCarriedItems.find((i) => i.name === "青稞饼");
+    expect(inBag).toBeTruthy();
+    expect(inBag.dailyShop).toBeUndefined(); // 撕标签——杂账货不受日更闸约束
+    // 次日 reconcile 不得把它当隔夜日更货下架——回购路不断
+    const withBag = { ...npc, carriedItems: sell.nextCarriedItems };
+    const state = { room: { name: "天都镇", npcs: [withBag] }, npcState: {}, inv: [], flags: [], questProgress: {} };
+    const re = refreshDailyShop(state, withBag, new Date("2026-12-01T15:00:00Z"));
+    const carried = (re?.npc || withBag).carriedItems;
+    expect(carried.some((i) => i.name === "青稞饼" && !i.dailyShop)).toBe(true);
+  });
 });

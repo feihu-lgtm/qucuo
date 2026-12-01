@@ -159,8 +159,11 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
 export function sellToNpcCarry(npc, item, { affection = 0 } = {}) {
   const price = quoteSell(npc, item, affection);
   if (!(price > 0)) return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}不收「${item?.name || "这个"}」。` }] };
+  // 撕掉日更货架标签——进了对方杂账袋就不再受每日 reconcile 上下架约束，
+  // 不然玩家今天买回昨天卖给小贩的货，会被当隔夜日更货下架（回购路断）
+  const { dailyShop: _shelvedDay, ...itemRest } = item;
   const bagEntry = {
-    ...item,
+    ...itemRest,
     id: item.id || `${npc.id}_buy_${item.name}`,
     slot: "bag", sellable: true, cherish: 0,
     // 对方转手只按实收价出——否则玩家能同一件货反复低买高卖刷银子
