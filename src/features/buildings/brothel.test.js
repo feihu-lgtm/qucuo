@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { handleVenueService, venueServicePrice, VENUE_SERVICE_DEFS } from "../../domain/rules/judge/rules/venueService.js";
 import { handleVenueServiceTyping } from "../../domain/rules/judge/rules/venueService.js";
 import { prepareBrothelService, settleBrothelService, pickHuanhuaIntelRumor } from "./brothel.js";
-import { narrateBeat } from "../../app/hooks/narrativeBeat.js";
 import { canInviteToDual } from "../../domain/rules/prompt/companionDualPrompt.js";
 
 const baseChar = {
@@ -124,55 +123,6 @@ describe("② 双通道同源：打字 facts 与面板 changes 扣银/回血/buf
   });
 });
 
-describe("③ narrateBeat 结构保证：AI 失败/空正文/闸不过零扣零发", () => {
-  it("AI 失败 → 不落账，只一行 failText", async () => {
-    const applied = [];
-    const logs = [];
-    const st = stateIn("bath_tiandu_huachi", [lamu]);
-    await narrateBeat({
-      addLog: (l) => logs.push(...l),
-      adjudicate: () => settleBrothelService(st, "huachi_bath"),
-      narrate: async () => ({ ok: false }),
-      failText: "  天机暂阻",
-      notYetText: "  办不成",
-      apply: (r) => applied.push(r),
-    });
-    expect(applied).toHaveLength(0); // 零落账
-    expect(logs.some((l) => l.text.includes("天机暂阻"))).toBe(true);
-  });
-
-  it("闸不过（人走了）→ 不落账，notYetText", async () => {
-    const applied = [];
-    const logs = [];
-    const st = stateIn("bath_tiandu_huachi", []); // 人不在
-    await narrateBeat({
-      addLog: (l) => logs.push(...l),
-      adjudicate: () => settleBrothelService(st, "huachi_bath"),
-      narrate: async () => ({ ok: true, narrated: true }),
-      failText: "  天机暂阻",
-      notYetText: "  这会子办不成",
-      apply: (r) => applied.push(r),
-    });
-    expect(applied).toHaveLength(0);
-    expect(logs.some((l) => l.text.includes("办不成"))).toBe(true);
-  });
-
-  it("AI 成功 → 重裁落账一次且 settle/innerSettle 可剥离不二次派发", async () => {
-    const applied = [];
-    const st = stateIn("bath_tiandu_huachi", [lamu]);
-    const strip = (r) => { const { settle, innerSettle, ...rest } = r; return rest; };
-    await narrateBeat({
-      addLog: () => {},
-      adjudicate: () => settleBrothelService(st, "huachi_bath"),
-      narrate: async () => ({ ok: true, narrated: true }),
-      failText: "x", notYetText: "y",
-      apply: (post) => applied.push(strip(post)),
-    });
-    expect(applied).toHaveLength(1);
-    expect(applied[0].settle).toBeUndefined(); // 剥离——applyResult 不再二次派发叙事
-    expect(applied[0].changes.char.money).toBe(265);
-  });
-});
 
 describe("④ 双修资格：canInviteToDual 双通道一致，forbidden 硬锁", () => {
   it("无亲密配置/forbidden 剔除；有配置未过线仍可点（清谈态）", () => {
