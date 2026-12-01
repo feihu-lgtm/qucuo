@@ -35,11 +35,6 @@ export function settleBrothelService(state, key, opts = {}) {
 
 // 同伴资格复核（双修芯片两态皆可点，但 forbidden 硬锁双通道拦截）：
 // 返回 { forbidden, unlocked }——forbidden 一律拒；unlocked 决定全价双修还是半价清谈。
-export function dualGateFor(profile, favor) {
-  const gate = intimacyGate(profile, favor || 0);
-  return { forbidden: !!gate.forbidden, unlocked: !!gate.unlocked };
-}
-
 // ── 浣花舫情报：从真实世界事件账抽一条锦官风声 ──
 // 优先 varTree.世界.传闻 里锦官相关未读条目；枯竭后走静态江湖边角料池
 // （静态池也是提示词素材，不是系统剧透——全是已发生的世界底色）。
