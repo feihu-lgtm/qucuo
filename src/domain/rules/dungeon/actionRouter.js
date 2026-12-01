@@ -242,7 +242,8 @@ export const BEAT_ACTIONS = {
     },
     settle(runState, option, { config, narratedText } = {}) {
       let next = { ...runState };
-      // 消耗一份吃食（loot 优先，背包次之），记入 usedItems
+      // 消耗一份吃食（loot 优先，背包次之）。两条路径都在这里直接移除——
+      // 不进 usedItems，否则 settleDungeonRun 会按名再扣一次背包同名食（Review finding 修）。
       const food = option.food;
       const lootItems = [...(next.loot?.items || [])];
       const li = lootItems.findIndex((x) => (typeof x === "string" ? x : x?.name) === food);
@@ -252,7 +253,6 @@ export const BEAT_ACTIONS = {
       } else {
         next.playerInv = (next.playerInv || []).filter((x) => (typeof x === "string" ? x : x?.name) !== food);
       }
-      next.usedItems = [...(next.usedItems || []), food];
       next.favorDeltas = { ...(next.favorDeltas || {}), resident_pearl: ((next.favorDeltas || {}).resident_pearl || 0) + 6 };
       next.pearlFed = true;
       next.bossDefeated = true;

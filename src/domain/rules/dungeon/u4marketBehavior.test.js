@@ -63,7 +63,8 @@ describe("U4 大集引擎行为", () => {
     expect(res.runState.favorDeltas.resident_pearl).toBe(6);
     expect(res.runState.pearlFed).toBe(true);
     expect(res.runState.status).toBe("victory");
-    expect(res.runState.usedItems).toContain("青稞饼");
+    expect(res.runState.usedItems || []).not.toContain("青稞饼"); // 消耗已在 settle 内直接移除，不进 usedItems 防二次扣减
+    expect((res.runState.loot.items || []).includes("青稞饼")).toBe(false);
     // 空正文拒落账
     const res2 = settleBeatAction(rs, { kind: "pearlFeed", option: { food: "青稞饼" } }, { narratedText: "" });
     expect(res2.applied).toBe(false);
@@ -181,5 +182,60 @@ describe("U4 金蛋共享闸与好感结算", () => {
     const tree2 = typeof res2.changes?.varTree === "function" ? res2.changes.varTree(state.varTree) : res2.changes?.varTree;
     expect(tree2?.角色?.梅朵?.好感度 ?? 10).toBe(10);
     expect(res2.logs.some((l) => l.text.includes("好感"))).toBe(false);
+  });
+});
+
+describe("U4 Review 回归——legacy 不崩/重水合喂食闸/存档键不丢", () => {
+  it("legacy createDungeonRun 空池不崩（grid 宫通用）", async () => {
+    const { createDungeonRun } = await import("./engine.js");
+    const r = createDungeonRun("yuding_market_fair", { char: { hp: [100, 100] } });
+    expect(r).toBeTruthy();
+    expect(Array.isArray(r.choices)).toBe(true);
+  });
+
+  it("擂台胜后回首领房重水合出喂食闸（resolved 战斗事件不留存）", async () => {
+    const { genDungeonMap } = await import("./genMap.js");
+    const { startMapRun, moveRoom, hydrateGridRoomEvent } = await import("./mapRun.js");
+    const world = { seed: 7, map: genDungeonMap("u4-pearl-rehyd", MARKET_FAIR_CONFIG) };
+    let rs = startMapRun("村口大集", 7, { world, char: { hp: [100, 100], money: 300 } });
+    // 模拟：首领房战斗已 resolved，擂台胜置 marketChampion
+    const bossRoom = Object.keys(rs.map.rooms).find((k) => rs.map.rooms[k].roomKind === "boss");
+    rs = {
+      ...rs,
+      marketChampion: true,
+      envTags: { buzz: { level: 3 } },
+      loot: { money: 0, items: ["青稞饼"] },
+      map: {
+        ...rs.map,
+        rooms: { ...rs.map.rooms, [bossRoom]: { ...rs.map.rooms[bossRoom], roomEvent: { kind: "boss", resolved: true, options: [] } } },
+      },
+    };
+    // 走两步移动触发重水合路径：直接调 hydrateGridRoomEvent 验证闸仍在
+    const ev = hydrateGridRoomEvent(rs, bossRoom, rs.map.rooms[bossRoom], MARKET_FAIR_CONFIG);
+    expect(ev.options.some((o) => o.beatAction === "pearlFeed")).toBe(true);
+    // moveRoom 进首领房：pearlPending 重水合覆盖 resolved 事件
+    const neighbor = Object.entries(rs.map.rooms).find(([, r]) => (r.exits || {}) && Object.values(r.exits || {}).includes(bossRoom));
+    if (neighbor) {
+      rs = { ...rs, current: neighbor[0], status: "exploring" };
+      const dir = Object.entries(neighbor[1].exits).find(([, t]) => t === bossRoom)?.[0];
+      const rs2 = moveRoom(rs, dir).runState;
+      const evNow = rs2.map.rooms[bossRoom].roomEvent;
+      expect(evNow?.resolved).toBe(false);
+      expect(evNow?.options?.some((o) => o.beatAction === "pearlFeed" || o.leaveBossRoom)).toBe(true);
+    }
+  });
+
+  it("deserializeMapRun 保留 marketChampion/pearlFed/favorDeltas", async () => {
+    const { deserializeMapRun } = await import("./mapRun.js");
+    const data = {
+      districtKey: "村口大集", seed: 1,
+      map: { anchor: "a", rooms: { a: { desc: "x", exits: {} } } },
+      current: "a", marketChampion: true, pearlFed: true,
+      favorDeltas: { resident_pearl: 6 }, hp: [80, 100],
+    };
+    const rs = deserializeMapRun(data);
+    expect(rs.marketChampion).toBe(true);
+    expect(rs.pearlFed).toBe(true);
+    expect(rs.favorDeltas.resident_pearl).toBe(6);
   });
 });

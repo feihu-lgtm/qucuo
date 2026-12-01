@@ -5,10 +5,7 @@
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
 import { genDungeonMap } from "./genMap.js";
 import { ENV_TAG_HANDLERS } from "./envTags.js";
-import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { NPC_POOL } from "../../data/npc/npcPool.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { resolveNpcById } from "../npc/resolveNpcById.js";
 import { rollDungeonDiveSquad, getAdventurerById } from "./dungeonPool.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { clamp, normalizeHp, mergeLoot, buildCombatNpc } from "./internal.js";
@@ -273,17 +270,9 @@ export function rollChestRewards(chestTier, config, {
   return out;
 }
 
-// 按 npcId 反查显示名：residentGroup / npcPool / adventurersIP 三处名册（详设 3.4 helper）。
+// 按 npcId 反查显示名——转口唯一名册扫描 resolveNpcById（#768），本文件不再自扫。
 export function lookupNpcDisplayName(npcId) {
-  for (const arr of Object.values(RESIDENT_NPCS || {})) {
-    const hit = (Array.isArray(arr) ? arr : []).find((n) => n.id === npcId);
-    if (hit?.name) return hit.name;
-  }
-  const poolHit = (NPC_POOL || []).find?.((n) => n.id === npcId);
-  if (poolHit?.name) return poolHit.name;
-  const advHit = [...(ADVENTURER_POOL || []), ...(ADVENTURER_POOL_IP || [])].find((n) => n.id === npcId);
-  if (advHit?.name) return advHit.name;
-  return null;
+  return resolveNpcById(npcId)?.name || null;
 }
 
 /**
@@ -769,7 +758,10 @@ export function moveRoom(runState, dir) {
   const existingTarget = next.map.rooms[target];
   if (existingTarget.roomKind) {
     const stale = isStaleGridEvent(next, target, existingTarget);
-    if (!existingTarget.roomEvent || stale) {
+    // 珍珠终章：擂台已胜未喂食时首领房须重水合出喂食闸——战斗后房内留着 resolved 事件，
+    // 不重水合回房永远看不到喂珍珠选项（Review finding 修）。
+    const pearlPending = config?.pearlFinale && next.marketChampion && !next.pearlFed && existingTarget.roomKind === "boss";
+    if (!existingTarget.roomEvent || stale || pearlPending) {
       const ev = hydrateGridRoomEvent(next, target, existingTarget, config);
       if (ev || stale) {
         next.map = {
@@ -1029,6 +1021,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
+  "marketChampion", "pearlFed", "favorDeltas",
 ];
 
 export function deserializeMapRun(data) {

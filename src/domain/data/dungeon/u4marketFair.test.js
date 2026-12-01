@@ -65,3 +65,14 @@ describe("U4 村口大集验收", () => {
     expect(MARKET_FAIR_CONFIG.enemies.every((e) => e.tier === 1)).toBe(true);
   });
 });
+
+describe("U4 名册扫描唯一源一致性", () => {
+  it("lookupNpcDisplayName 与 resolveNpcById 同果——大集全部 npcId 一致", async () => {
+    const { lookupNpcDisplayName } = await import("../../rules/dungeon/mapRun.js");
+    const { resolveNpcById } = await import("../../rules/npc/resolveNpcById.js");
+    const ids = [...MARKET_FAIR_CONFIG.wifeEncounters.map((w) => w.npcId), MARKET_FAIR_CONFIG.merchant.npcId, "resident_pearl"];
+    for (const id of ids) {
+      expect(lookupNpcDisplayName(id), id).toBe(resolveNpcById(id)?.name || null);
+    }
+  });
+});
