@@ -6,7 +6,7 @@ vi.mock("../../../utils/rng.js", async (importOriginal) => ({
   ...(await importOriginal()),
   random: () => 0,
 }));
-import { routeRoomAction, routeRoomText, adjustEnvMeter } from "./actionRouter.js";
+import { settleBeatAction,  routeRoomAction, routeRoomText, adjustEnvMeter } from "./actionRouter.js";
 import { startMapRun } from "./mapRun.js";
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
 
@@ -130,14 +130,18 @@ describe("routeRoomText", () => {
     expect(r1.log).toContain("石像");
   });
 
-  it("谜题解完：activePuzzle 摘除、事件 resolved", () => {
+  it("谜题解完：activePuzzle 摘除、出 puzzleSolve beat、settle 后事件 resolved", () => {
     const rs = mkRun(puzzleEvent);
     let s = routeRoomAction(rs, "解谜", { attrs, rng: hi }).runState;
     s = routeRoomText(s, "推向北", { attrs }).runState;
     const fin = routeRoomText(s, "推向北", { attrs });
     expect(fin.done).toBe(true);
-    expect(fin.runState.activePuzzle).toBeUndefined();
-    expect(fin.runState.map.rooms.测试房.roomEvent.resolved).toBe(true);
+    expect(fin.beat?.kind).toBe("puzzleSolve");
+    // 解开瞬间谜题保留（AI 失败可重交），settle 成功才摘除
+    expect(fin.runState.activePuzzle).toBeTruthy();
+    const settled = settleBeatAction(fin.runState, fin.beat, { narratedText: "机关解开了。" });
+    expect(settled.runState.map.rooms.测试房.roomEvent.resolved).toBe(true);
+    expect(settled.runState.activePuzzle).toBeUndefined();
   });
 
   it("无谜题/parseIntent 认不出：needsAI 原样退回", () => {
