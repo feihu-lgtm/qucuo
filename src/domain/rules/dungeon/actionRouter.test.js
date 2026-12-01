@@ -188,4 +188,3 @@ describe("adjustEnvMeter（A-4：递增/清零/无 envMeter 原样返回）", ()
     expect(adjustEnvMeter(run({ buzz: { level: 2 } }), c, 1).envTags.buzz.level).toBe(3);
   });
 });
-
