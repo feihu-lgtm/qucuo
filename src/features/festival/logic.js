@@ -16,6 +16,7 @@ import {
 } from "../../domain/data/festival/festivalData.js";
 import {
   contestResult,
+  resolveHorseRace,
   isContestOpen,
   resolveBet,
   isNightTalkHour,
@@ -24,6 +25,7 @@ import {
 } from "../../domain/rules/festival/rules.js";
 import { NIGHT_SCENES } from "../../domain/data/festival/nightScenes.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+import { seededRand } from "../../utils/seededRandom.js";
 
 // 月度相位门禁（设计稿 1.1）：只在正日（active）开闸——赛事/下注/同游/夜话/子夜都一样。
 // 不满足返回系统提示文案；满足返回 null。idle 报整天数，prep 点明筹备周。
@@ -74,7 +76,18 @@ export function enterContest(state, contestId, dayIdx) {
   if (flags.includes(flag)) return err(`今日${contest.title}已比过，明日再来。`);
   if (!isContestOpen(contest, hourOf(state))) return err(`${contest.title}未开场，候着时辰再来。`);
 
-  const { score, win } = contestResult(state.char, contest);
+  // #752 U7：跑马走三段裁决 resolveHorseRace（设计稿 3.1）——种子化 rng 保重裁稳定；
+  // paoma_prep_meiduo_done 首段胜率 +10（梅朵带你认过弯道暗桩）。其余赛事仍走单滚 contestResult。
+  const { score, win } = contestId === "saima"
+    ? (() => {
+      const r = resolveHorseRace({
+        special: state.char?.special,
+        meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
+        rng: seededRand(0, `paomaRace|${getPaomaCycleInfo(state.time).monthIndex}`),
+      });
+      return { score: r.finalScore, win: r.won };
+    })()
+    : contestResult(state.char, contest);
   // 时辰由结算段统一 +1（settleInBackground），这里不再重复推时间。
   const changes = { flags: [...flags, flag] };
   const logs = [{

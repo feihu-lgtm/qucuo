@@ -29,6 +29,34 @@ export function contestResult(char, contest) {
 }
 
 // 下注开奖：按权重抽赢家，押中得 bet*odds。
+
+// #752 跑马三段（设计稿 3.1 原样）：结构化段落结果交 AI 写，不预制句子。
+// meiduoPrepDone（paoma_prep_meiduo_done）只加首段胜率 +10——梅朵赛前并辔试跑
+// 把弯道的碎瓦暗桩都带你认过一遍。
+export const RACE_TACTICS = {
+  inner: { stat: "身法", riskDc: 6, bonus: 14, failPenalty: -8 },
+  steady: { stat: "体魄", riskDc: 4, bonus: 8, failPenalty: -2 },
+  sprint: { stat: "气运", riskDc: 5, bonus: 12, failPenalty: -5 },
+};
+
+export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprint"], rodePearl = false, horseFed = false, meiduoPrepDone = false, rng }) {
+  const roll = rng || random;
+  let score = (Number(special?.身法) || 5) * 4 + (Number(special?.体魄) || 5) * 2.5 + (Number(special?.气运) || 5) * 1.5;
+  if (rodePearl) score += 12;
+  if (horseFed) score += 6;
+  const segments = [];
+  for (let i = 0; i < 3; i++) {
+    const t = RACE_TACTICS[tactics[i]] || RACE_TACTICS.steady;
+    const rate = Math.min(95, Math.max(20, 45 + ((Number(special?.[t.stat]) || 5) - t.riskDc) * 10 + (rodePearl ? 10 : 0) + (i === 0 && meiduoPrepDone ? 10 : 0)));
+    const ok = roll() * 100 < rate;
+    const delta = ok ? t.bonus : (rodePearl ? Math.ceil(t.failPenalty / 2) : t.failPenalty);
+    score += delta;
+    segments.push({ index: i, tactic: tactics[i], ok, delta });
+  }
+  const finalScore = Math.min(100, Math.max(10, Math.round(score)));
+  return { finalScore, won: finalScore > FESTIVAL_CONTESTS.saima.champion.score, segments };
+}
+
 export function pickBetWinner(contest) {
   const bettors = contest.bettors || [];
   const total = bettors.reduce((s, b) => s + b.weight, 0);
