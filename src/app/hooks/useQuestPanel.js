@@ -82,7 +82,7 @@ async function resolveQuestChoice({
     return;
   }
 
-  const choiceActResult = await act(`❢ ${quest.title}：${choice.label}`, [], { forcedEvent: `${stage.description}（玩家的选择：${choice.label}）`, forcedEventNpc: quest.giver, keepUndo: true });
+  const choiceActResult = await act(`❢ ${quest.title}：${choice.label}`, [], { forcedEvent: `${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choice.label}）`, forcedEventNpc: choice.deliverTo || quest.giver, keepUndo: true });
   if (!choiceActResult?.ok || choiceActResult.narrated === false) {
     addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
     return;

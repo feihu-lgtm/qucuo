@@ -151,7 +151,9 @@ export function useGameUi({
       // 不在场，玩家也要能在这里撞上该撞的事；没到地点前 giver 在旁也不展开。
       // deliver 阶段收件人在场也算「这里」——不然 ❢ 只在发布人身边出现，
       // 真正该交付的地方（村2 老孙饭馆）反而没按钮，只能绕送礼菜单。
-      const deliverNpc = stage.deliver?.to ? room.npcs?.find((n) => n.name === stage.deliver.to) : null;
+      const deliverRecipients = [stage.deliver?.to, ...(stage.choices || []).map((c) => c?.deliverTo)].filter(Boolean);
+      const deliverNpc = deliverRecipients.length
+        ? room.npcs?.find((n) => deliverRecipients.includes(n.name)) : null;
       const rl = stage.requireLocation;
       const here = rl
         ? (!rl.district || rl.district === room.name) && (!rl.inner || rl.inner === innerRoomName)

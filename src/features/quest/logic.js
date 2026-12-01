@@ -143,6 +143,12 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
       return idx === -1 ? prevInv : [...prevInv.slice(0, idx), ...prevInv.slice(idx + 1)];
     });
   }
+  // WO-27E 铁律6：买断分支实扣银——过闸（isQuestChoiceOpen/questAdvanceBlocker）
+  // 只在钱够时放行，此处与任务推进同一笔落账，绝不零元买断；未推进不扣。
+  const advancedNow = progress !== state.questProgress?.[quest.id];
+  if (choice?.requiresMoney && advancedNow) {
+    charUpdates.push((prevChar) => ({ ...prevChar, money: Math.max(0, (prevChar.money || 0) - choice.requiresMoney) }));
+  }
   if (invUpdates.length) {
     changes.inv = (prev) => invUpdates.reduce(
       (value, update) => typeof update === "function" ? update(value) : update,
