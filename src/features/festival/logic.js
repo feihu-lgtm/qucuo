@@ -58,23 +58,10 @@ function mergeChanges(changes, more) {
 // 好感度变更：走 applyWrite 拿 0-100 截断与最终值，写进 varTree 更新函数。
 
 // —— npcId 名册解析（U9 Review）：按 ID 锁定人物，重名（梅朵三处）不错账 ——
-import { NPC_POOL } from "../../domain/data/npc/npcPool.js";
-import { ADVENTURER_POOL_IP as ADVENTURERS_IP } from "../../domain/data/dungeon/adventurersIP.js";
+import { resolveNpcById } from "../../domain/rules/npc/resolveNpcById.js";
 import { intimacyGate } from "../../domain/rules/npc/intimacy.js";
-import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 
-export function resolveFestivalNpc(npcId) {
-  if (!npcId) return null;
-  const poolHit = (NPC_POOL || []).find?.((n) => n.id === npcId) || NPC_POOL?.[npcId] || null;
-  if (poolHit) return { name: poolHit.name, npc: poolHit };
-  const advHit = (ADVENTURERS_IP || []).find?.((n) => n.id === npcId) || null;
-  if (advHit) return { name: advHit.name, npc: advHit };
-  for (const group of Object.values(RESIDENT_NPCS || {})) {
-    const hit = (Array.isArray(group) ? group : []).find((n) => n.id === npcId);
-    if (hit) return { name: hit.name, npc: hit };
-  }
-  return null;
-}
+export const resolveFestivalNpc = resolveNpcById;
 
 function favorChange(state, changes, name, delta) {
   const patched = applyWrite({ ...state, varTree: state.varTree }, add(["角色", name, "好感度"], delta));

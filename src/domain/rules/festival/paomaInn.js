@@ -3,24 +3,11 @@
 // AI 失败/空正文/换房/切档零扣零发（通道保证）；事件骰子 seededRand(day+room) 保重裁同一件事。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { intimacyGate } from "../npc/intimacy.js";
-import { NPC_POOL } from "../../data/npc/npcPool.js";
-import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { ADVENTURER_POOL_IP as ADVENTURERS_IP_RAW } from "../../data/dungeon/adventurersIP.js";
+import { resolveNpcById, resolveNpcIdByName } from "../npc/resolveNpcById.js";
 
-const ADVENTURERS_IP = ADVENTURERS_IP_RAW || [];
-// npcId → 名册条目（domain 同源版，与 features/festival/logic.js resolveFestivalNpc 同一数据）。
-export function resolveInnNpc(npcId) {
-  if (!npcId) return null;
-  const poolHit = (NPC_POOL || []).find?.((n) => n.id === npcId) || null;
-  if (poolHit) return poolHit;
-  const advHit = (ADVENTURERS_IP || []).find?.((n) => n.id === npcId) || null;
-  if (advHit) return advHit;
-  for (const group of Object.values(RESIDENT_NPCS || {})) {
-    const hit = (Array.isArray(group) ? group : []).find((n) => n.id === npcId);
-    if (hit) return hit;
-  }
-  return null;
-}
+// 转口唯一实现（Review：名册解析不许平行副本）。
+export const resolveInnNpc = resolveNpcById;
+
 import { getPaomaCycleInfo } from "./paomaSchedule.js";
 import { CATALOG_INDEX, makeCatalogItem } from "../../data/items/catalog.js";
 import { applyWrite, add } from "../state/applyWrite.js";
@@ -69,7 +56,13 @@ export function rollPaomaInnEvent({ roomName, daysLeft, presentNpcs = [], varTre
     const eligible = presentNpcs.filter((npc) => !npc.beast && !npc.imported
       && intimacyGate(npc, Number(varTree?.角色?.[npc.name]?.好感度) || 0).unlocked);
     if (!eligible.length) kind = "commerce";
-    else return { kind, npcId: eligible[Math.floor(roll() * eligible.length)].id, roomName, daysLeft };
+    else {
+      const picked = eligible[Math.floor(roll() * eligible.length)];
+      // room 条目不一定带 id——缺了就按名字从同源名册反查补齐（Review 实证）。
+      const npcId = picked.id || resolveNpcIdByName(picked.name);
+      if (!npcId) kind = "commerce";
+      else return { kind, npcId, roomName, daysLeft };
+    }
   }
   const pool = INN_EVENT_POOL[kind];
   return { kind, ...pool[Math.floor(roll() * pool.length)], roomName, daysLeft };

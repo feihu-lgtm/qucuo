@@ -74,6 +74,25 @@ describe("客栈事件落账（C-12）", () => {
   });
 });
 
+describe("名册解析单源（Review 去重）", () => {
+  it("两个入口解析结果完全一致；缺 id 在场条目也能拿到 npcId", async () => {
+    const { resolveInnNpc, rollPaomaInnEvent } = await import("./paomaInn.js");
+    const { resolveNpcById, resolveNpcIdByName } = await import("../npc/resolveNpcById.js");
+    for (const id of ["resident_meiduo", "pool_lanjie", "adv_yuanduoduo", "resident_pearl", "pool_bidder_suwan"]) {
+      expect(resolveInnNpc(id)?.name).toBe(resolveNpcById(id)?.name);
+    }
+    // 反查：按名字补 id
+    expect(resolveNpcIdByName("元朵朵")).toBe("adv_yuanduoduo");
+    // romance 选人：room 条目只有 name/intimacy 无 id—— rng 逼 romance，应经名册反查补上 npcId
+    const npcs = [{ name: "梅朵", intimacy: { threshold: 50 } }]; // 无 id！
+    const varTree = { 角色: { 梅朵: { 好感度: 90 } } };
+    const rng = () => 0.95;
+    const ev = rollPaomaInnEvent({ roomName: "客栈二楼雅间", daysLeft: 0, presentNpcs: npcs, varTree, rng });
+    expect(ev.kind).toBe("romance");
+    expect(ev.npcId).toBe("resident_meiduo");
+  });
+});
+
 describe("Review 五处修复", () => {
   it("romance 落账：按 npcId 解析规范名好感 +5（相见甚欢不是假话）", () => {
     // 在场梅朵好感 90 过门槛——雅间 rng 逼出 romance
