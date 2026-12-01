@@ -575,15 +575,12 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("魏承恩", "a gaunt old palace treasury steward in his late sixties with a hawk nose, thin white beard and cold hooded eyes, a tarnished silver-scale court armour over a dark robe, a purple-gold dragon-coiled mace held upright."),
     c("唐百机", "a wild white-haired master craftsman in his early sixties with a furrowed brow and a manic grin, steel folding bracers with spring launchers on both forearms, a brass gear wheel held up beside his face."),
     c("铁臂王三", "a burly street performer in his late thirties with a big honest laugh, a shaved head and thick black eyebrows, a sleeveless brown vest showing huge arms, one iron-ringed forearm raised in a friendly challenge."),
-    c("陆福生", "a smooth-faced chieftain's house steward in his fifties with a soft plump face, narrow smiling eyes and a thin moustache, a dark silk robe with a fur collar, an account ledger and brush tucked under one arm."),
-    c("阿旺", "a lean Khampa mule driver in his early thirties with a sun-darkened face, a red-tasselled braid wrapped around his head and a cheerful gap-toothed smile, a rough sheepskin robe off one shoulder, a block of pressed tea brick held up in both hands."),
-    c("陈七", "a lively old storyteller in his sixties with a long grey beard, bright twinkling eyes and an open mouth mid-story, a worn grey scholar's robe, a wooden clapper block raised in one hand."),
+    empty(), empty(), empty(),
   ]), planned: "#751 #752" },
   { ...sheet("R28", "npc", "设计稿·跑马会场与大集", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     c("根敦", "a kind monk physician in his fifties with a shaved head, a round calm face and gentle eyes, a maroon monk robe with a yellow sash, a small leather pouch of herbal pills held in an open palm."),
     c("阿依古丽", "a hearty innkeeper woman in her late thirties with a wide warm face, green-hazel eyes and a loud laugh, dark braids under an embroidered square cap, a red vest over a white blouse, a big copper teapot held up in one hand."),
-    c("Gemini猫娘", "a mischievous young cat-eared woman in her early twenties with a small sharp face, large gold-green eyes and a toothy grin, short silver-white hair with soft grey cat ears, a dark blue short jacket, a pair of bamboo chopsticks with a fish dumpling held up to her mouth."),
-    empty(), empty(), empty(), empty(), empty(), empty(),
+    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
   ]), planned: "#752" },
   { ...sheet("B21", "building", "设计稿·天都镇花池与渡鸦暗市", BUILDING_FORMAT, BUILDING_AVOID, [
     c("brothel_tiandu_huachi", "a tall Tibetan stone townhouse by a river, black-framed windows glowing gold, a lamplit hall inside hung with red woven rugs and a lute leaning on a cushion."),

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BATCHES, BEAST_FORMAT, BUILDING_FORMAT, KINDS, PLACE_FORMAT, PORTRAIT_AVOID, PORTRAIT_FORMAT, anchorFor, renderPrompt } from "./artPrompts.mjs";
 import { NPC_ART } from "../../src/domain/data/art/artManifest.js";
 import { getAllResidentNpcNames } from "../../src/domain/data/npc/residentNpcs.js";
+import { LEGACY_NPC_RENAMES } from "../../src/domain/rules/npc/legacyContent.js";
 import { DOC_PATH, buildDoc } from "./buildArtPrompts.mjs";
 import { BUILDING_TYPE } from "../../src/domain/data/buildings/qucuoBuildings.js";
 import { HOMESTEAD_FEATURES } from "../../src/domain/rules/map/homestead.js";
@@ -129,5 +130,11 @@ describe("art prompt templates", () => {
     }
     const residents = getAllResidentNpcNames();
     for (const key of keysOf("npc", { planned: true })) expect(residents.has(key), `${key} 已进游戏，去掉 planned`).toBe(false);
+    // 头像按显示名精确取图：不许用改名前的旧名（Gemini猫娘→参昴），也不许把已有人物去掉头衔另画一张（说书人陈七≠陈七）。
+    const known = [...residents, ...NPC_ART, ...keysOf("npc", { planned: false })];
+    for (const key of keysOf("npc", { planned: true })) {
+      expect(LEGACY_NPC_RENAMES[key], `${key} 已改名为 ${LEGACY_NPC_RENAMES[key]}`).toBeUndefined();
+      expect(known.filter((name) => name !== key && name.includes(key)), `${key} 已有其人`).toEqual([]);
+    }
   });
 });
