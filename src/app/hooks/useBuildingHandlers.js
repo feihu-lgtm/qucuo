@@ -347,6 +347,42 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // #752 U10 客栈赛事期事件与服务——同走 narrateFestivalBeat 先 AI 后落账。
+  const handlePaomaInnEvent = useCallback((roomName) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "innEvent",
+      // brawl combatNpc 是内联裸对象（无招式）——走 buildQuestFoe 构造与擂台同源，
+      // 否则决斗屏回合全空转、际遇旗还已落（Review F2）。
+      payload: { roomName, onDuel: (npc) => setDuelingNpc?.(buildQuestFoe({ flag: `paoma_inn_brawl_${npc.name}`, combatNpc: npc })) },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo, setDuelingNpc]);
+
+  const handlePaomaFeed = useCallback(() => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "feed",
+      payload: { innerRoomName: gameStore.getState().innerRoomName },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
+  const handlePaomaBath = useCallback(() => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "bath",
+      payload: { innerRoomName: gameStore.getState().innerRoomName },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   const handleFestivalNight = useCallback((name) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
@@ -419,6 +455,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleFestivalNight,
     handleFestivalWubi,
     handleFestivalMidnight,
+    handlePaomaInnEvent,
+    handlePaomaFeed,
+    handlePaomaBath,
     handleBuyTangmenItem,
     handleSellFactionItem,
     handleBuildingInn,
