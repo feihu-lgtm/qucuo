@@ -123,6 +123,9 @@ export function eggPrizePrompt({ quality, picks = EGG_CATALOG_PICKS, forced = nu
 ${forcedBlock}现成物件（可挑可不挑）：${picks.join("、") || "无"}
 
 场景素材（仅供参照口吻，不得照抄）：金鸟扑棱棱落在元朵朵肩头，尾羽一抖落下一颗金蛋；她先把蛋捂在怀里掂了掂，才不情不愿递过来。
+朵朵口吻素材（仅供揣摩，不得照抄）：
+${eggToneFacts("jackpot")}
+${eggToneFacts("small")}
 
 只输出 JSON：
 {"name":"物件名，不超过八个字","category":"weapon|armor|accessory|misc 四选一（兵器/护身之物/随身饰物/其余杂物）","desc":"一两句说书人描述，讲它的模样或来历","mood":"jackpot|small","reaction":"朵朵当场的反应，不超过六十字","narrative":"完整场景正文——金鸟落蛋、玩家开蛋、揭示此物、朵朵反应，三四句连贯说书人正文，这就是玩家看到的全部文字，不得出现 JSON 键名与品阶字样"}`;
