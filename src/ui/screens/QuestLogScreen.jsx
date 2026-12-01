@@ -54,7 +54,8 @@ export function QuestList({ questProgress, flags = [], scene }) {
   const room = useGameStore((s) => s.room);
   const innerRoomName = useGameStore((s) => s.innerRoomName);
   const char = useGameStore((s) => s.char);
-  const here = scene || { inv, room, innerRoomName, char, flags };
+  const varTree = useGameStore((s) => s.varTree);
+  const here = scene || { inv, room, innerRoomName, char, flags, questProgress, varTree };
   const stageQuests = QUCUO_QUESTS.filter(q => q.stages?.length);
   const active = stageQuests.filter(q => questProgress[q.id]?.status === "active");
   const completed = stageQuests.filter(q => questProgress[q.id]?.status === "completed");

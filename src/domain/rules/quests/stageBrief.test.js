@@ -66,6 +66,40 @@ describe("questStageBrief", () => {
     expect(questStageConditions(quest, stage, { flags: [] })).toEqual([{ label: "子夜留在跑马场", met: false, event: true }]);
     expect(questStageConditions(quest, stage, { flags: ["ev_done"] })[0].met).toBe(true);
     const fork = { ...stage, choices: [{ label: "出手" }, { label: "袖手" }] };
-    expect(questStageConditions(quest, fork, {})[0].label).toBe("在任务面板选一条路：出手 / 袖手");
+    const cond = questStageConditions(quest, fork, {})[0];
+    expect(cond.label).toBe("至少一条路走得通：出手 / 袖手");
+    expect(cond.met).toBe(true);
+  });
+
+  const questById = (id) => QUCUO_QUESTS.find((q) => q.id === id);
+  const stageOf = (quest, id) => quest.stages.find((stage) => stage.id === id);
+
+  it("分支要东西时写明谁锁着：寒疾一碗汤没带驱寒膏，药堂方那条标「需带着」", () => {
+    const quest = questById("xueshan_2_hanji_tang");
+    const stage = quest.stages.find((s) => s.choices?.some((c) => c.requiresItems?.includes("达摩驱寒膏")));
+    const at = { room: { name: "雪山派", npcs: [] }, innerRoomName: "内堂", inv: [], flags: [] };
+    const branch = questStageConditions(quest, stage, at).find((c) => c.label.startsWith("至少一条路"));
+    expect(branch.hint).toContain("照喇嘛庙达摩药堂的温补方调理（需带着「达摩驱寒膏」）");
+    expect(questStageBrief(quest, stage, at).summary.some((line) => line.includes("（需带着「达摩驱寒膏」）"))).toBe(true);
+    const withSalve = { ...at, inv: [{ name: "达摩驱寒膏" }] };
+    expect(questStageConditions(quest, stage, withSalve).find((c) => c.label.startsWith("至少一条路")).hint).toBeUndefined();
+  });
+
+  it("雪豹第一段看七灵占五，不看站在村口", () => {
+    const quest = questById("snow_leopard_quest");
+    const stage = stageOf(quest, "s1");
+    const atGate = { room: { name: "鱼定村", npcs: [] }, innerRoomName: "村口", flags: [] };
+    expect(questStageConditions(quest, stage, atGate)).toEqual([expect.objectContaining({ label: "七样灵性占得五样（0/5）", met: false })]);
+    const five = ["meat", "scratch", "village", "strength", "duel"].map((k) => `snow_spirit_${k}`);
+    expect(questStageConditions(quest, stage, { flags: five })[0]).toMatchObject({ label: "七样灵性占得五样（5/5）", met: true });
+  });
+
+  it("分支酬劳照实际落账算：赤炉缺炭选冷炭净得 90 两", () => {
+    const quest = questById("sanxingpai_side_2_chiluhuo");
+    const stage = quest.stages.find((s) => s.onReach?.byFlag?.quest_sxs2_cold);
+    const cold = stage.choices.find((c) => c.flag === "quest_sxs2_cold");
+    const line = questStageBrief(quest, stage, {}).summary.find((l) => l.includes(`「${cold.label}」`));
+    expect(line).toContain("90两");
+    expect(line).not.toContain("150两");
   });
 });
