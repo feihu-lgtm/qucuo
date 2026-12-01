@@ -317,21 +317,25 @@ export function useTurn({
       }).then((c) => {
         if (!c || isStale() || isGameEpochStale(chatterEpoch)) return;
         if (c.duo) {
-          // V7c 双人互怼：两句往来落屏+记账（说屏/进记忆不进回合事务，随时可写）；
-          // bonds/心账/携物转移是状态账——回合在飞挂尾巴，commit/回滚落定后按 epoch 重查再落。
-          addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
-          for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
-          if (c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer)) {
-            const applyOutcome = () => {
-              const live = gameStore.getState();
-              const res = applyDuoOutcome(live.companionState, live.varTree || {}, c.speakers[0], c.speakers[1], c.outcome, { time: live.time, place: cur.room?.name, aKey: c.keys?.[0] || "", bKey: c.keys?.[1] || "" });
-              commitCompanionDuoOutcome({ companionState: res.companionState, varTree: res.varTree });
-              if (res.transferRejected) addLog([{ t: "sys", text: `  ${res.transferRejected}` }]);
-              if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
-            };
-            if (turnsInFlight > 0) duoOutcomeTail.push({ epoch: chatterEpoch, apply: applyOutcome });
-            else applyOutcome();
-          }
+          // V7c 双人互怼。带状态账（bonds/心账/携物转移）时整包——台词+记账+状态——
+          // 回合在飞一起挂尾巴（Review 实证：只挂账不挂词，关页备份会存下台词丢账，
+          // 读档永久对不上）；纯嘴皮子无账可落，随时照写不进尾巴。
+          const hasOutcome = c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer);
+          const writeLines = () => {
+            addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
+            for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
+          };
+          if (!hasOutcome) { writeLines(); return; }
+          const applyOutcome = () => {
+            writeLines();
+            const live = gameStore.getState();
+            const res = applyDuoOutcome(live.companionState, live.varTree || {}, c.speakers[0], c.speakers[1], c.outcome, { time: live.time, place: cur.room?.name, aKey: c.keys?.[0] || "", bKey: c.keys?.[1] || "" });
+            commitCompanionDuoOutcome({ companionState: res.companionState, varTree: res.varTree });
+            if (res.transferRejected) addLog([{ t: "sys", text: `  ${res.transferRejected}` }]);
+            if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
+          };
+          if (turnsInFlight > 0) duoOutcomeTail.push({ epoch: chatterEpoch, apply: applyOutcome });
+          else applyOutcome();
           return;
         }
         addLog([{ t: "desc", text: `  ${c.speaker}：“${c.line}”` }]);
