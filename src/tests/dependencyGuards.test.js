@@ -73,6 +73,10 @@ const ENTRY_WHITELIST = new Set([
   "domain/rules/livingWorld/worldRegistry.js",
   // WO-25N 前半截路遇 400 件数据入库：纯数据先落库不接线（工单明确机制归后半截），
   // WO-25N 后半截/WO-25O 机制迁入与 encounter 接线后从此名单摘掉。
+  // WO-27A 风月黑市基座：双修提示词引擎与表里双轨工具先落库（拆分清单明确前置基座），
+  // WO-27B/C/D/E 服务面板与商店接线后从此名单摘掉。
+  "domain/rules/prompt/companionDualPrompt.js",
+  "domain/rules/world/dualCopy.js",
   "domain/data/roadEvents/index.js",
   "domain/data/livingWorld/index.js",
   // WO-25D 世界状态求值与覆写裁决：纯函数先落库，WO-25E/F 脉冲与投影接线后从此名单摘掉。
