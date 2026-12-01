@@ -41,3 +41,23 @@ export const PAOMA_TOWN_RUMORS = [
   "有人说欢喜教的舞姬要在大会上献艺，帐篷营盘都香了几分。",
   "有人说土司小姐梅朵今年要亲自下场试马，不让须眉。",
 ];
+
+// #752 U8 节期驻场（设计稿 2.1）：phase 落在 phases 里时，名单上的人出现在
+// 会场房间、并从原驻地隐去；节期一过回原处。名单只收 main 已有的人，人名逐字对齐。
+// 洛桑 phases 按稿子「节期驻场」= prep+active；桑杰朵杰只限正日。
+export const PAOMA_FESTIVAL_GUESTS = [
+  { name: "说书人陈七", homeDistrict: "天都镇", festivalRoom: "说书套圈坪", phases: ["prep", "active"] },
+  { name: "洛桑", homeDistrict: "喇嘛庙", festivalRoom: "达摩义诊棚", phases: ["prep", "active"] },
+  { name: "桑杰朵杰", homeDistrict: "鱼定土司", festivalRoom: "高台观礼帐", phases: ["active"] },
+];
+
+// 此人此刻是否节期驻场在外：返回会场房间名或 null。time 缺省 null 视为不在（保守不挪人）。
+export const PAOMA_FESTIVAL_GUEST_NAMES = new Set(PAOMA_FESTIVAL_GUESTS.map((g) => g.name));
+
+export function festivalGuestRoom(npcName, time) {
+  if (time == null) return null;
+  const guest = PAOMA_FESTIVAL_GUESTS.find((g) => g.name === npcName);
+  if (!guest) return null;
+  const { phase } = getPaomaCycleInfo(time);
+  return guest.phases.includes(phase) ? guest.festivalRoom : null;
+}

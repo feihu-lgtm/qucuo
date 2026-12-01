@@ -586,8 +586,10 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
   { ...sheet("R28", "npc", "设计稿·跑马会场与大集", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     c("根敦", "a kind monk physician in his fifties with a shaved head, a round calm face and gentle eyes, a maroon monk robe with a yellow sash, a small leather pouch of herbal pills held in an open palm."),
     c("阿依古丽", "a hearty innkeeper woman in her late thirties with a wide warm face, green-hazel eyes and a loud laugh, dark braids under an embroidered square cap, a red vest over a white blouse, a big copper teapot held up in one hand."),
-    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
-  ]), planned: "#752" },
+    c("驯马老汉", "a weathered old horse trainer in his sixties with a deeply lined brown face, a short grey beard and sharp calm eyes, a worn leather apron over a coarse robe, a horse brush in one gnarled hand."),
+    c("澡堂老婆子", "a stout old bathhouse keeper woman in her sixties with a round wrinkled face and a knowing squint, grey hair in a tight bun, a waterproof cloth smock over her dress, a string of brass bath tokens in her fist."),
+    empty(), empty(), empty(), empty(), empty(),
+  ]) },
   { ...sheet("B21", "building", "设计稿·天都镇花池与渡鸦暗市", BUILDING_FORMAT, BUILDING_AVOID, [
     c("brothel_tiandu_huachi", "a tall Tibetan stone townhouse by a river, black-framed windows glowing gold, a lamplit hall inside hung with red woven rugs and a lute leaning on a cushion."),
     c("bath_tiandu_huachi", "a white stone bathhouse courtyard with a steaming round pool, wooden buckets and herb bundles hanging under the eaves, warm light through the steam."),
