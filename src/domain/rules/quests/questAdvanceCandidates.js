@@ -56,7 +56,9 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
   // 分支前提门槛：choice 自带的前置条件（requiresFlags 等）未满足时该分支旗不进候选——
   // questEngine advanceQuestStages 本来就用 isChoiceOpen 拒收关门分支，候选不能先漏出去。
   const closedFlags = new Set((stage.choices || [])
-    .filter((choice) => choice.flag && !isChoiceOpen(choice, flags))
+    .filter((choice) => choice.flag && (!isChoiceOpen(choice, flags)
+      // 钱闸同源：requiresMoney 分支在 script 模式候选里也得看余额，否则零元买断
+      || (choice.requiresMoney != null && (char?.money ?? 0) < choice.requiresMoney)))
     .map((choice) => choice.flag));
   return flagList(stage.completionFlag)
     .filter((flag) => !combatFlags.has(flag) && !closedFlags.has(flag))

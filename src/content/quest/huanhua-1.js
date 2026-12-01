@@ -46,7 +46,9 @@ export default { quest: {
         onReach: {
           items: [{ name: "州判私印与断谱", fromCatalog: true }],
           byFlag: {
-                        quest_huanhua1_fight: { reputation: 4 },
+            // 买断分支在此付账（requiresMoney 只闸不扣，onReach 单道落账防双扣）
+            quest_huanhua1_buy: { money: -80 },
+            quest_huanhua1_fight: { reputation: 4 },
           },
         },
       },
