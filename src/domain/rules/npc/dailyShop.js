@@ -88,7 +88,7 @@ export function genPeddlerDarkStock(dayKey, region = "天都镇", { inv = [], fi
     const inst = makeNamedItem(token.name) || { name: token.name, category: "misc", quality: "绿" };
     items.push({
       ...inst,
-      id: `peddler_token_${dayKey}`,
+      id: `peddler_token_${dayKey}_${token.name}`,
       slot: "bag", sellable: true, cherish: 0,
       price: token.price,
       dailyShop: dayKey,
@@ -286,27 +286,49 @@ export function refreshDailyShop(state, npc, now = new Date()) {
   const key = npc.id ?? npc.name;
   const rec = state.npcState?.[key];
   const hasToday = (npc.carriedItems || []).some((i) => i.dailyShop === dayKey);
-  // WO-27D 小贩跨镇/暗格补货（Review #762）：游走池每个据点各生成一份实例，
-  // 「今天上过摊」严格模式会让第二镇的小贩整天空担、任务/信物解锁的暗格也要等明天。
-  // 补货口径：按当日种子重算应然货架，只补「该在而不在、且没记进 sold 台账」的条目——
-  // 同镇买空依旧不补（sold 按实例 id 记，跨镇共享同一 npcState 台账，刷不出第二件）。
-  if (isPeddlerNpc(npc) && rec?.dailyShopDay === dayKey) {
+  // WO-27D 小贩货架 reconcile（Review #762 二轮四条同根）：游走池每个据点各生成一份实例，
+  // 每次开市都按当日种子重算应然货架并三向对齐——
+  //   ① 隔夜日更货一律下架（不然昨天今天两批货同摊卖）；
+  //   ② sold 台账/玩家包里 stolen_ 前缀对应件一律下架（不然甲镇买过/偷过的，乙镇缓存实例还能复购）；
+  //   ③ 该在而不在且未售未偷的按种子补进（跨镇新实例、暗格后开当日生效）；
+  // 同镇买空依旧不补——sold 按确定性 id 记，种子重算的同名同 id 件被台账滤掉。
+  if (isPeddlerNpc(npc)) {
     const want = genPeddlerDailyStock(dayKey, {
       region: state.room?.name,
       secretOpen: isPeddlerSecretOpen(state),
       inv: state.inv,
       firstDone: state?.questProgress?.blackmarket_1_powancangjin?.status === "completed",
     }).items;
-    const presentIds = new Set((npc.carriedItems || []).map((i) => i.id));
     const soldMap = rec?.trade?.sold || {};
-    const missing = want.filter((w) => !presentIds.has(w.id) && !soldMap[w.id]);
-    if (!missing.length) return null;
-    const carriedItems = [...(npc.carriedItems || []), ...missing];
+    const invNow = state.inv || [];
+    const wasStolen = (wid) => invNow.some((e) => (
+      typeof e === "object" && typeof e?.id === "string" && e.id.startsWith(`stolen_${wid}_`)
+    ));
+    const offShelf = (i) => !!soldMap[i.id] || wasStolen(i.id);
+    const kept = (npc.carriedItems || []).filter((i) => {
+      if (!i.dailyShop) return true;                    // 玩家卖给他的杂账货不动
+      if (i.dailyShop !== dayKey) return false;         // ① 隔夜下架
+      if (offShelf(i)) return false;                    // ② 已售/被偷下架
+      return true;
+    });
+    const presentIds = new Set(kept.map((i) => i.id));
+    const missing = want.filter((w) => !presentIds.has(w.id) && !soldMap[w.id] && !wasStolen(w.id));
+    const changed = kept.length !== (npc.carriedItems || []).length || missing.length > 0;
+    const needLedger = rec?.dailyShopDay !== dayKey;
+    if (!changed && !needLedger) return null;
+    const carriedItems = [...kept, ...missing];
     const nextNpc = { ...npc, carriedItems };
     const room = state.room
       ? { ...state.room, npcs: (state.room.npcs || []).map((n) => (n === npc || n.id === npc.id ? nextNpc : n)) }
       : null;
-    return { npc: nextNpc, room, npcState: state.npcState || {}, promo: null, logs: [] };
+    const npcState = {
+      ...(state.npcState || {}),
+      [key]: { ...(rec || {}), name: npc.name, dailyShopDay: dayKey },
+    };
+    const logs = needLedger
+      ? [{ t: "sys", text: `  ${npc.name}把扁担往肩上一颠，拨浪鼓摇得脆响——今日新货上担。` }]
+      : [];
+    return { npc: nextNpc, room, npcState, promo: null, logs };
   }
   // 今天已上过摊→null：哪怕货被买空/偷空也不回补——否则买空再开摊就是白嫖补货。
   if (rec?.dailyShopDay === dayKey) return null;
@@ -321,14 +343,7 @@ export function refreshDailyShop(state, npc, now = new Date()) {
       logs: [],
     };
   }
-  const { items, promo } = isPeddlerNpc(npc)
-    ? { items: genPeddlerDailyStock(dayKey, {
-        region: state.room?.name,
-        secretOpen: isPeddlerSecretOpen(state),
-        inv: state.inv,
-        firstDone: state?.questProgress?.blackmarket_1_powancangjin?.status === "completed",
-      }).items, promo: null }
-    : genDailyStock(dayKey, key);
+  const { items, promo } = genDailyStock(dayKey, key);
   const carriedItems = [...(npc.carriedItems || []).filter((i) => !i.dailyShop), ...items];
   const nextNpc = { ...npc, carriedItems };
   const room = state.room

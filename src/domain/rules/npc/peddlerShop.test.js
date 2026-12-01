@@ -227,3 +227,69 @@ describe("failText 按 free 分流（复核修钉）", () => {
     expect(peddlerUnlockFailText(true)).toContain("白聊");
   });
 });
+
+// ── Review #762 二轮四条复购/复制面的回归钉 ──
+describe("reconcile 三向对齐（二轮 Review）", () => {
+  const DAY1 = new Date("2026-12-01T10:00:00Z");
+  const mkPeddler = () => ({ ...peddler, carriedItems: [] });
+  const stockDay1 = () => {
+    const npcA = mkPeddler();
+    const st = { room: { name: "天都镇", npcs: [npcA] }, npcState: {}, inv: [], flags: [], questProgress: {} };
+    return { first: refreshDailyShop(st, npcA, DAY1), npcA };
+  };
+  it("甲镇未买的货在乙镇买掉后，回甲镇开市即下架不可复购（finding 1）", () => {
+    const { first } = stockDay1();
+    const stockedA = first.npc; // 甲镇实例留有全部货
+    const victim = stockedA.carriedItems.find((i) => i.dailyShop);
+    // 乙镇买走 victim：sold 台账记 id
+    const npcStateSold = {
+      ...first.npcState,
+      pool_pian_zi: { ...first.npcState.pool_pian_zi, trade: { sold: { [victim.id]: true }, bought: [] } },
+    };
+    // 回甲镇：实例仍带 victim（缓存），开市 reconcile 应把它下架
+    const stateBack = { room: { name: "天都镇", npcs: [stockedA] }, npcState: npcStateSold, inv: [], flags: [], questProgress: {} };
+    const re = refreshDailyShop(stateBack, stockedA, new Date("2026-12-01T16:00:00Z"));
+    expect(re).toBeTruthy();
+    expect(re.npc.carriedItems.some((i) => i.id === victim.id)).toBe(false);
+  });
+  it("不同区域信物 id 不撞：买过渡鸦黑羽不妨碍同日锦官刷缺角半文钱（finding 2）", () => {
+    const a = genPeddlerDarkStock("2026-12-01", "天都镇");
+    const b = genPeddlerDarkStock("2026-12-01", "锦官城");
+    const ta = a.find((i) => i.name === "渡鸦黑羽");
+    const tb = b.find((i) => i.name === "缺角半文钱");
+    expect(ta.id).not.toBe(tb.id);
+    // 台账记渡鸦黑羽已售，锦官开市暗格仍补半文钱
+    const npcB = mkPeddler();
+    const st = {
+      room: { name: "锦官城", npcs: [npcB] },
+      npcState: { pool_pian_zi: { name: "油嘴小贩", dailyShopDay: "2026-12-01", trade: { sold: { [ta.id]: true }, bought: [] } } },
+      inv: [], flags: ["peddler_trusted"], questProgress: {},
+    };
+    const re = refreshDailyShop(st, npcB, new Date("2026-12-01T15:00:00Z"));
+    expect(re.npc.carriedItems.some((i) => i.name === "缺角半文钱")).toBe(true);
+  });
+  it("隔夜货开市即下架，不与今日货同摊（finding 3）", () => {
+    const { first } = stockDay1();
+    const staleNpc = first.npc; // 还是 12-01 的货
+    const npcStateDay1 = first.npcState;
+    // 次日来到此镇：reconcile 应清掉昨天全部日更货、只留今天这批
+    const st = { room: { name: "天都镇", npcs: [staleNpc] }, npcState: npcStateDay1, inv: [], flags: [], questProgress: {} };
+    const re = refreshDailyShop(st, staleNpc, new Date("2026-12-02T09:00:00Z"));
+    expect(re).toBeTruthy();
+    const days = new Set(re.npc.carriedItems.filter((i) => i.dailyShop).map((i) => i.dailyShop));
+    expect([...days]).toEqual(["2026-12-02"]);
+  });
+  it("被偷的货凭玩家包里 stolen_ 前缀销账，跨镇不再刷（finding 4）", () => {
+    const { first } = stockDay1();
+    const victim = first.npc.carriedItems.find((i) => i.dailyShop);
+    // 玩家在甲镇偷走 victim：包里多了 stolen_<id>_<ts>，乙镇新实例补货应跳过
+    const stolenInst = { name: victim.name, id: `stolen_${victim.id}_1700000000000` };
+    const npcB = mkPeddler();
+    const st = {
+      room: { name: "锦官城", npcs: [npcB] }, npcState: first.npcState,
+      inv: [stolenInst], flags: [], questProgress: {},
+    };
+    const re = refreshDailyShop(st, npcB, new Date("2026-12-01T15:00:00Z"));
+    expect(re.npc.carriedItems.some((i) => i.id === victim.id)).toBe(false);
+  });
+});
