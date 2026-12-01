@@ -122,7 +122,8 @@ export function judgeContest(state, contestId, { tactics } = {}) {
       special: state.char?.special,
       tactics,
       meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
-      horseFed: (state.flags || []).some((fg) => fg.startsWith("paoma_horse_fed_")),
+      // 只认本届（Review #1）：跨届喂过不算——往届旗是别的 monthIndex。
+      horseFed: (state.flags || []).includes(`paoma_horse_fed_${getPaomaCycleInfo(state.time).monthIndex}`),
       rng: seededRand(0, `paomaRace|${getPaomaCycleInfo(state.time).monthIndex}`),
     });
     return { score: r.finalScore, win: r.won, segments: r.segments, tactics: tactics || ["steady", "inner", "sprint"] };

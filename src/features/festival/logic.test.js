@@ -13,6 +13,7 @@ const baseState = (over = {}) => ({
 const applyChange = (state, key, change) =>
   typeof change === "function" ? change(state[key] ?? undefined) : change;
 
+// 前置：跨届 horseFed 不认（Review #1）——插在参赛块前
 describe("跑马大会·参赛", () => {
   it("时辰不对不开场", () => {
     const r = settleEnterContest(baseState({ time: day * 24 + 14 }), "saima");
@@ -113,5 +114,20 @@ describe("跑马大会·子夜之变", () => {
     const varTree = applyChange(night, "varTree", r.changes.varTree);
     expect(varTree.世界.威望).toBe(-8);
     expect(resolveMidnightYield({ ...night, flags }).changes).toBeUndefined();
+  });
+});
+
+
+describe("horseFed 届次锁定（Review #1）", () => {
+  it("上一届喂过、本届没喂 → 不加成", async () => {
+    const { judgeContest } = await import("./logic.js");
+    const base = { ...baseState(), char: { name: "主角", special: { 身法: 5, 体魄: 5, 气运: 5, 智谋: 5 } } };
+    // 往届旗 monthIndex=0；当前第 30 天 monthIndex=1（30 天一届）
+    const stale = { ...base, flags: ["paoma_horse_fed_0"] };
+    const a = judgeContest(stale, "saima", { tactics: ["steady", "steady", "steady"] });
+    const b = judgeContest({ ...base, flags: [] }, "saima", { tactics: ["steady", "steady", "steady"] });
+    expect(a.score).toBe(b.score); // 往届旗零加成
+    const fed = judgeContest({ ...base, flags: ["paoma_horse_fed_1"] }, "saima", { tactics: ["steady", "steady", "steady"] });
+    expect(fed.score).toBe(b.score + 6); // 本届旗 +6
   });
 });

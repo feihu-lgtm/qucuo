@@ -3,7 +3,27 @@
 // AI 失败/空正文/换房/切档零扣零发（通道保证）；事件骰子 seededRand(day+room) 保重裁同一件事。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { intimacyGate } from "../npc/intimacy.js";
+import { NPC_POOL } from "../../data/npc/npcPool.js";
+import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { ADVENTURER_POOL_IP as ADVENTURERS_IP_RAW } from "../../data/dungeon/adventurersIP.js";
+
+const ADVENTURERS_IP = ADVENTURERS_IP_RAW || [];
+// npcId → 名册条目（domain 同源版，与 features/festival/logic.js resolveFestivalNpc 同一数据）。
+export function resolveInnNpc(npcId) {
+  if (!npcId) return null;
+  const poolHit = (NPC_POOL || []).find?.((n) => n.id === npcId) || null;
+  if (poolHit) return poolHit;
+  const advHit = (ADVENTURERS_IP || []).find?.((n) => n.id === npcId) || null;
+  if (advHit) return advHit;
+  for (const group of Object.values(RESIDENT_NPCS || {})) {
+    const hit = (Array.isArray(group) ? group : []).find((n) => n.id === npcId);
+    if (hit) return hit;
+  }
+  return null;
+}
 import { getPaomaCycleInfo } from "./paomaSchedule.js";
+import { CATALOG_INDEX, makeCatalogItem } from "../../data/items/catalog.js";
+import { applyWrite, add } from "../state/applyWrite.js";
 
 export const INN_FEED_COST = 15;
 export const INN_BATH_COST = 8;
@@ -90,9 +110,18 @@ export function settleInnEvent(state, { roomName } = {}) {
   const char = { ...(state.char || {}) };
 
   if (event.kind === "romance") {
-    const npc = (state.room?.npcs || []).find((n) => n.id === event.npcId);
-    facts.push(`${npc?.name || "一位故人"}与玩家在${roomName}相逢，灯下把盏，相见甚欢。`);
-    facts.push(`提示：只写相逢情景与神态，好感变化由系统另记，正文不许提具体数字。`);
+    // 名册解析：room.npcs 条目不一定带 id/全字段——按 npcId 名册锁定本人（Review #3）。
+    const rosterHit = resolveInnNpc(event.npcId);
+    const inRoom = (state.room?.npcs || []).find((n) => n.id === event.npcId);
+    const canonName = rosterHit?.name || inRoom?.name || null;
+    if (!canonName) return { changes: {}, logs: [{ t: "err", text: "  阴差阳错，没能搭上话。" }] };
+    // 好感按 npcId 规范名记账 +5（Review #2：相见甚欢真落账，走现有写入口）。
+    const patched = applyWrite({ ...state, varTree: state.varTree }, add(["角色", canonName, "好感度"], 5));
+    const finalValue = patched.finalValue;
+    changes.varTree = (prev) => applyWrite({ ...state, varTree: prev }, add(["角色", canonName, "好感度"], 5)).state.varTree;
+    facts.push(`${canonName}与玩家在${roomName}相逢，灯下把盏，相见甚欢。`);
+    facts.push(`好感 +5（现 ${finalValue}）——系统已记，正文不许提具体数字。`);
+    logs.push({ t: "affection", text: `  💗 ${canonName} 好感度 +5（→ ${finalValue}）` });
   } else {
     facts.push(event.fact);
     if (event.moneyDelta) {
@@ -110,7 +139,9 @@ export function settleInnEvent(state, { roomName } = {}) {
       logs.push({ t: "sys", text: `  【客栈际遇】花销 ${event.moneyCost} 两。` });
     }
     if (event.grantItem) {
-      changes.inv = (prev) => [...(prev || state.inv || []), { name: event.grantItem, quality: "白" }];
+      const entry = CATALOG_INDEX[event.grantItem];
+      const item = entry ? makeCatalogItem(entry) : { name: event.grantItem, quality: "绿" };
+      changes.inv = (prev) => [...(prev || state.inv || []), item];
       facts.push(`得 ${event.grantItem}`);
     }
     if (event.grantFlag) {
@@ -123,7 +154,6 @@ export function settleInnEvent(state, { roomName } = {}) {
   if (event.combatNpc) {
     // brawl：正文落定后由通道触发决斗（combatNpc 内联，走 main 决斗屏）。
     out.duel = event.combatNpc;
-    facts && null;
   }
   return out;
 }

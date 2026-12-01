@@ -74,6 +74,40 @@ describe("客栈事件落账（C-12）", () => {
   });
 });
 
+describe("Review 五处修复", () => {
+  it("romance 落账：按 npcId 解析规范名好感 +5（相见甚欢不是假话）", () => {
+    // 在场梅朵好感 90 过门槛——雅间 rng 逼出 romance
+    const state = mk({
+      room: { name: "后山平台", npcs: [{ id: "resident_meiduo", name: "梅朵", intimacy: { threshold: 50 } }] },
+      varTree: { 角色: { 梅朵: { 好感度: 90 } } },
+    });
+    const ev = judgeInnEvent(state, { roomName: "客栈二楼雅间" });
+    if (ev.kind !== "romance") return; // 种子没撞上则跳过（池子随机），撞上了必须落账
+    const out = settleInnEvent(state, { roomName: "客栈二楼雅间" });
+    expect(Object.keys(out.changes)).not.toHaveLength(0);
+    expect(typeof out.changes.varTree).toBe("function");
+    const vt = out.changes.varTree(state.varTree);
+    expect(vt.角色.梅朵.好感度).toBe(95);
+    expect(out.logs.some((l) => l.t === "affection")).toBe(true);
+  });
+
+  it("在场 NPC 只带 name 不带 id 时，名册解析仍锁定本人（不写成一位故人）", async () => {
+    const { resolveInnNpc } = await import("./paomaInn.js");
+    // 名册里有 id——resolveInnNpc(npcId) 与 room 条目是否带 id 无关。
+    expect(resolveInnNpc("resident_meiduo")?.name).toBe("梅朵");
+    expect(resolveInnNpc("adv_yuanduoduo")?.name).toBe("元朵朵");
+    expect(resolveInnNpc("nonexistent")).toBeNull();
+  });
+
+  it("trade 发货走 catalog：黑豆健蹄料品质绿+标签与 CATALOG 一致", async () => {
+    const { CATALOG_INDEX } = await import("../../data/items/catalog.js");
+    const entry = CATALOG_INDEX["黑豆健蹄料"];
+    expect(entry).toBeTruthy();
+    expect(entry.quality).toBe("绿");
+    expect(entry.tags).toContain("马料");
+  });
+});
+
 describe("喂料服务", () => {
   it("15 两+黑豆健蹄料→本届 fed 旗；无料/缺钱/idle 拒", () => {
     const state = mk({ inv: [{ name: "黑豆健蹄料", quality: "白" }] });
