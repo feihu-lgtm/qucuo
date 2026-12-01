@@ -1095,6 +1095,18 @@ export function deserializeMapRun(data) {
   return reconcileGridRoomEvents(base);
 }
 
+// 大集金蛋落账回调的热闹度递增（Review 修）：只在「此刻的 run 还是领奖那条 run」时生效——
+// 玩家退集换了别的宫（或撤退重进 runId 变了），迟到的 +1 不得砸进新宫/新集。
+export function buzzBumpIfSameRun(claimRun, currentRun) {
+  if (!claimRun?.runId || !currentRun || currentRun.runId !== claimRun.runId) return null;
+  if (!currentRun.map?.gridSize) return null;
+  const cur = currentRun.envTags?.buzz?.level || 0;
+  return {
+    ...currentRun,
+    envTags: { ...(currentRun.envTags || {}), buzz: { ...(currentRun.envTags?.buzz || {}), level: Math.min(5, cur + 1) } },
+  };
+}
+
 export function retreatRun(runState) {
   if (runState.status !== "exploring") return { runState, settledLoot: null, log: null };
   const next = { ...runState, status: "retreated" };

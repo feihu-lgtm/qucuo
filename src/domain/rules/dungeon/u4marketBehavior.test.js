@@ -246,4 +246,19 @@ describe("U4 Review 回归——legacy 不崩/重水合喂食闸/存档键不丢
     expect(rs.pearlFed).toBe(true);
     expect(rs.favorDeltas.resident_pearl).toBe(6);
   });
+
+  it("金蛋迟到回包的热闹度只砸原 run——退集/换宫/重进作废（Review 修）", async () => {
+    const { buzzBumpIfSameRun } = await import("./mapRun.js");
+    const mkRun = (runId) => ({ runId, map: { gridSize: 3 }, envTags: { buzz: { level: 1 } } });
+    const claim = mkRun("r1");
+    // 同 run：+1
+    const bumped = buzzBumpIfSameRun(claim, mkRun("r1"));
+    expect(bumped.envTags.buzz.level).toBe(2);
+    // 换宫/重进（runId 变了）：null 不动账
+    expect(buzzBumpIfSameRun(claim, mkRun("r2"))).toBeNull();
+    // 无 run（已退集）：null
+    expect(buzzBumpIfSameRun(claim, null)).toBeNull();
+    // claimRun 无 runId（异常档）：null
+    expect(buzzBumpIfSameRun({ map: { gridSize: 3 } }, mkRun("r1"))).toBeNull();
+  });
 });
