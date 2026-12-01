@@ -657,3 +657,71 @@ describe("runTurn", () => {
     expect(turn.pendingFactIds).toEqual(["f_pending"]);
   });
 });
+
+// ── 空输出判败（核心律派工单）：空串/全空白/AI 报错/只有结构化字段或标签没正文——
+// 整回合回滚：时辰不动、状态不动、commitRound 不进、ok:false。对照组：正常正文照过。
+describe("空输出判败（核心律）", () => {
+  const GAME_KEYS_SEED = () => {
+    const initialStore = {};
+    initialStore.room = { name: "石阶", exits: [], npcs: [], items: [] };
+    initialStore.char = { name: "测试主角", hp: [10, 10], special: {} };
+    initialStore.varTree = { 角色: {}, 世界: {}, 主角: {} };
+    initialStore.time = 41;
+    initialStore.pot = 7;
+    initialStore.log = [];
+    initGameStore(initialStore);
+  };
+
+  const runCase = async (reply) => {
+    GAME_KEYS_SEED();
+    const committed = vi.fn(() => ({}));
+    const ctx = createPlayTurnContext(createMockAi([reply]), () => committed());
+    const before = gameStore.getState().time;
+    const result = await playTurn(ctx, "探索石阶");
+    return { result, committed, timeAfter: gameStore.getState().time, timeBefore: before };
+  };
+
+  it("空串 output:[] —— 判败：时辰不动、不 commit、ok:false", async () => {
+    const { result, timeAfter, timeBefore } = await runCase('{"output":[],"memory":"x"}');
+    expect(result.ok).toBe(false);
+    expect(String(result.error?.message || "")).toContain("天机空回");
+    expect(timeAfter).toBe(timeBefore);
+  });
+
+  it("全空白 output —— 同样判败不耗时", async () => {
+    const { result, timeAfter, timeBefore } = await runCase('{"output":["   "]}');
+    expect(result.ok).toBe(false);
+    expect(timeAfter).toBe(timeBefore);
+  });
+
+  it("AI 报错（chat 抛错）—— 判败回滚不耗时", async () => {
+    GAME_KEYS_SEED();
+    const committed = vi.fn(() => ({}));
+    const ai = { chat: vi.fn(() => Promise.reject(new Error("接口爆炸"))) };
+    const ctx = createPlayTurnContext(ai, () => committed());
+    ctx.apiCfg = { ...ctx.apiCfg, maxRetries: 0 };
+    const before = gameStore.getState().time;
+    const result = await playTurn(ctx, "探索石阶");
+    expect(result.ok).toBe(false);
+    expect(gameStore.getState().time).toBe(before);
+    expect(committed).not.toHaveBeenCalled();
+  });
+
+  it("只有结构化字段没正文（无 output 键）—— 判败不耗时", async () => {
+    const { result, timeAfter, timeBefore } = await runCase('{"memory":"只有字段","delta":{"pot":3}}');
+    expect(result.ok).toBe(false);
+    expect(timeAfter).toBe(timeBefore);
+    expect(gameStore.getState().pot).not.toBe(3);
+  });
+
+  it("只有标签没正文 —— 判败不耗时", async () => {
+    const { result, timeAfter, timeBefore } = await runCase('{"output":["⟦好感+3⟧"]}');
+    expect(result.ok).toBe(false);
+    expect(timeAfter).toBe(timeBefore);
+  });
+
+  it("对照：正常正文 —— 照过账", async () => {
+    const { result } = await runCase('{"output":["石阶旁的草叶轻轻摇动。"]}');
+    expect(result.ok).not.toBe(false);
+  });
+});

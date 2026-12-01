@@ -89,20 +89,18 @@ export async function playTurn(ctx, cmd, opts = {}) {
       turnMonitor.finish(trace, "亲密门槛拒决");
       return { ok: true, done: true, intimacyRefused: true };
     }
-    // 空叙事整回合回滚：forcedEvent 段（任务 ❢/分支）正文一个字都没写出来时
-    // 与天机暂阻同论——不收时辰、不置旗不发奖，玩家重试能重新出这一段
-    //（用户实证：接口正常但 output 空，回合照扣、剧情永久丢失）。
-    if (turnOpts.forcedEvent && (narrated.turn?.modelProseEmpty ?? !(narrated.turn?.narrativeText || "").trim())) {
+    // 空输出判败（核心律「AI 失败或空输出不推进、不耗时、不发奖」，派工定夺单）：
+    // 一切回合——空串/全空白/AI 报错/只有结构化字段或标签没正文——整体回滚，
+    // 时辰、状态、奖励、物品、旗一律不动；状态快照复原故也不留撤销点。
+    // forcedEvent/风月曾是点状特例，今收口为通例（保留分众提示方便定位）。
+    const proseEmpty = narrated.turn?.modelProseEmpty ?? !(narrated.turn?.narrativeText || "").trim();
+    if (proseEmpty) {
       if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
-      turnMonitor.transition(trace, PHASE.ERROR, "forcedEvent 叙事空回");
-      return { ok: false, error: new Error("天机空回——叙事一个字都没落地") };
-    }
-    // WO-27B 风月服务空正文保护：判官签了 venueService 账的回合，AI 叙事失败或
-    // 空正文与 forcedEvent 同等中止 commitRound——绝不扣银发奖（设计稿 §2.2 硬律）。
-    if (narrated.turn?.venueServiceSettle && (narrated.turn?.modelProseEmpty ?? !(narrated.turn?.narrativeText || "").trim())) {
-      if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
-      turnMonitor.transition(trace, PHASE.ERROR, "venueService 叙事空回");
-      return { ok: false, error: new Error("天机空回——风月服务叙事未落地，分文未动") };
+      const why = turnOpts.forcedEvent ? "forcedEvent 叙事空回"
+        : narrated.turn?.venueServiceSettle ? "venueService 叙事空回"
+        : "叙事空回";
+      turnMonitor.transition(trace, PHASE.ERROR, why);
+      return { ok: false, error: new Error("天机空回——叙事一个字都没落地，时辰未动、分毫未取，可再试一次") };
     }
     // WO-16D 影子对账：回合前快照切片在 commit 前捕获（store 值不可变，引用即快照）。
     const shadowPre = resolveShadowJudgeEnabled(turnCtx.apiCfg) && !turnCtx.apiCfg?.extractionEnabled && snapshot

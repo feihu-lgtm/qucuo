@@ -49,9 +49,10 @@ export const parseMainResponse = (rawText) => {
       if (clean && !looksLikeBrokenJson) {
         parsed = { output: clean.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 6) };
       } else if (clean) {
-        parsed = { output: [`（引擎回应格式异常，原始内容）${clean.slice(0, 300)}`] };
+        // _errorFill：系统捏造的报错行不是正文——空输出判败口径（核心律）把它当空。
+        parsed = { output: [`（引擎回应格式异常，原始内容）${clean.slice(0, 300)}`], _errorFill: true };
       } else {
-        parsed = { output: ["（旁白一时语塞，似是被这荒僻之地的信号阻隔——可重新输入试试，或打开「📋 Pipeline」查看这次请求究竟发生了什么）"] };
+        parsed = { output: ["（旁白一时语塞，似是被这荒僻之地的信号阻隔——可重新输入试试，或打开「📋 Pipeline」查看这次请求究竟发生了什么）"], _errorFill: true };
       }
     }
   }

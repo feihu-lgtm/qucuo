@@ -103,7 +103,7 @@ describe("Issue #3：AI 回合失败回滚到回合开始快照", () => {
 
   it("成功回合不回滚：runTurn 结果照常提交", async () => {
     initGameStore(BASE);
-    runTurn.mockResolvedValue({ text: "成了", changes: {} });
+    runTurn.mockResolvedValue({ text: "成了", changes: {}, narrativeText: "成了" });
 
     const result = await playTurn(makeContext(), "正常一回");
 
@@ -123,7 +123,7 @@ describe("WO-27B 风月服务空正文保护", () => {
     });
     const result = await playTurn(makeContext(), "沐浴更衣");
     expect(result.ok).toBe(false);
-    expect(String(result.error?.message || "")).toContain("分文未动");
+    expect(String(result.error?.message || "")).toContain("天机空回");
     expect(commitRound).not.toHaveBeenCalled();
     expect(gameStore.getState().char.money).toBe(before.char.money);
   });
