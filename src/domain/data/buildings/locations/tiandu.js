@@ -55,6 +55,19 @@ export const tiandu = [
       id: "chest_shanbie", name: "山间别墅·库房", type: BUILDING_TYPE.CHEST, house: "山间别墅",
       desc: "二楼主卧那只大衣柜，空得很，正好放东西。柜底也备着一套食材家底。",
     },
+    // ── 花池（WO-27B 设计稿 §3.2）──
+    {
+      id: "brothel_tiandu_huachi", name: "花池·朗玛弦堂", type: BUILDING_TYPE.THEATER, menuKey: "花池弦堂",
+      desc: "临鹰曲的二层康巴石木大院，六弦扎念琴与康巴古调昼夜不歇，火塘边马帮汉子与过客同坐。",
+    },
+    {
+      id: "bath_tiandu_huachi", name: "花池·白石花汤池", type: BUILDING_TYPE.HOSPITAL, menuKey: "花池药汤",
+      desc: "顺地热泉眼凿出的九曲白麻石大池，格桑花瓣与藏红花药袋浮满水面，行路冻僵的筋骨一浸便松。",
+    },
+    {
+      id: "inn_tiandu_huachi", name: "花池·红毯藏香暖阁", type: BUILDING_TYPE.INN, innPrice: 68,
+      desc: "悬挑鹰曲河岸之上的西厢暖阁，三寸羊毛卡垫与雪羊绒被，最宜听涛安睡。",
+    },
     // ── 百花门（东街百花楼，合稿·建筑列表 2.2） ──
     {
       id: "rest_baihualou", name: "百花楼·前厅酒肆", type: BUILDING_TYPE.RESTAURANT, menuKey: "饭馆",
