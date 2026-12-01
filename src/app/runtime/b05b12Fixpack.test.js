@@ -31,7 +31,7 @@ describe("B12 满血打坐（不记相等气血变动）", () => {
     expect(r.logs.some((l) => l.t === "stat")).toBe(false);
     expect(r.logs.every((l) => !String(l.text).includes("气血回转"))).toBe(true);
     expect(r.changes.char).toBeUndefined();
-    expect(r.changes.time).toBe(7);
+    expect(r.changes.time).toBeUndefined();
   });
   it("残血：照旧回血记 stat", () => {
     const r = meditate({ ...base, char: { ...base.char, hp: [50, 100] } });

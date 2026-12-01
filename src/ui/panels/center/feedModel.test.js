@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, isSystemFailure, ledgerText } from "./feedModel.js";
+import { createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, isSystemFailure, ledgerText, RENDER_TEXT_BUDGET, capGroupsByText } from "./feedModel.js";
 
 describe("时辰戳只标变化", () => {
   it("换时辰写全，同一时辰只写回合号，时间没走不写", () => {
@@ -102,5 +102,31 @@ describe("进场横幅", () => {
     expect(arrive({ t: "desc", text: "  正文" })).toBeNull();
     expect(arrive({ t: "room", text: "    天都镇（马车）" })).toBe("天都镇");
     expect(arrive({ t: "room", text: "    鱼定村" })).toBe("鱼定村");
+  });
+});
+
+describe("主栏渲染文本量上限", () => {
+  const group = (n) => ({ cmd: { t: "cmd", text: "> 走" }, replies: [{ t: "desc", text: "字".repeat(n) }] });
+
+  it("总字数没超上限：全部渲染", () => {
+    const groups = [group(100), group(100)];
+    expect(capGroupsByText(groups, 1000)).toEqual({ groups, hiddenCount: 0 });
+  });
+
+  it("超了上限：只留最近的整组，更早的计入 hiddenCount", () => {
+    const groups = [group(400), group(400), group(400), group(400)];
+    const capped = capGroupsByText(groups, 1000);
+    expect(capped.groups).toEqual(groups.slice(2));
+    expect(capped.hiddenCount).toBe(2);
+  });
+
+  it("最新一组自己就超上限也照样渲染", () => {
+    const groups = [group(10), group(5000)];
+    expect(capGroupsByText(groups, 1000)).toEqual({ groups: groups.slice(1), hiddenCount: 1 });
+  });
+
+  it("地名等独立行也计字数；默认上限是 3 万字", () => {
+    const groups = [{ standalone: { t: "room", text: "字".repeat(RENDER_TEXT_BUDGET) } }, group(10)];
+    expect(capGroupsByText(groups).hiddenCount).toBe(1);
   });
 });

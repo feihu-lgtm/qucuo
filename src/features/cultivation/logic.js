@@ -2,10 +2,13 @@ import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { SKILL_CATALOG, effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { isSkillBreakthroughLocked } from "../../domain/rules/economy/skillUnlock.js";
 import { hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
+import { formatMeditateStat } from "../../domain/rules/log/repeatLogs.js";
 import { STAGES, STAGE_UP_COST } from "../../utils/mudHelpers.js";
 
 export const trainCost = (value) => 4 + Math.floor((value ?? 0) / 10);
 
+// 打坐不耗时辰：只回气血，不写 time——世界不动，人也不走。
+// 日志带 repeat 标记，连着打坐时由 mergeRepeatLogs 并进同一行，行尾叠「+1」「+2」。
 export function meditate(state) {
   const char = state.char;
   const cap = effectiveMaxHp(char.hp[1], state.skills);
@@ -14,23 +17,23 @@ export function meditate(state) {
   // B12 修：满血打坐不写「气血回转」也不记相等的气血变动（491→491 穿帮）。
   if (nextHp === char.hp[0]) {
     return {
-      changes: { time: state.time + 1 },
+      changes: {},
       logs: [
         { t: "cmd", text: "> 打坐运功" },
-        { t: "desc", text: "  你盘膝调息，只觉气血充盈、经络通畅，已无进益余地。" },
+        { t: "desc", text: "  你盘膝调息，只觉气血充盈、经络通畅，已无进益余地。", repeat: { key: "meditate", full: true } },
       ],
       note: { text: "打坐调息一回，气血本就充盈，未见增减。", source: "dumb" },
     };
   }
+  const repeat = { key: "meditate", from: char.hp[0], to: nextHp, count: 1 };
   return {
     changes: {
       char: updateField("char", set("char.hp", [nextHp, char.hp[1]]))(char),
-      time: state.time + 1,
     },
     logs: [
       { t: "cmd", text: "> 打坐运功" },
       { t: "desc", text: "  你盘膝调息，气血回转了些。" },
-      { t: "stat", text: `  气血 ${char.hp[0]}→${nextHp}` },
+      { t: "stat", text: formatMeditateStat(repeat), repeat },
     ],
     note: { text: "打坐调息一回，气血回转了些。", source: "dumb" },
   };

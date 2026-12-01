@@ -71,15 +71,15 @@ describe("Issue #3 状态/存档往返（本地操作 → 快照 → 读档一�
     expect(restored.char.money).toBe(before.char.money);
   });
 
-  it("打坐：时间推进、气血回复，读档一致", () => {
+  it("打坐：不耗时辰、气血回复，读档一致", () => {
     freshGame({ char: { ...PRESET.char, hp: [10, 100] }, time: 7 });
     applyResult(ctx, meditate(gameStore.getState()));
 
-    expect(gameStore.getState().time).toBe(8);
+    expect(gameStore.getState().time).toBe(7);
     expect(gameStore.getState().char.hp[0]).toBeGreaterThan(10);
 
     const restored = roundtrip();
-    expect(restored.time).toBe(8);
+    expect(restored.time).toBe(7);
     expect(restored.char.hp).toEqual(gameStore.getState().char.hp);
   });
 

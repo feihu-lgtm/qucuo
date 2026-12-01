@@ -59,7 +59,7 @@ export function TurnControls({ theme, loading, stopRunning, rollbackBlocked, rol
           className={`mobile-touch-target topbar-icon-btn${loading ? " topbar-btn-disabled" : ""}`}
           aria-disabled={loading}
           aria-label="打坐"
-          title={loading ? "本回合生成中，结束后才能打坐" : "打坐运功：消耗 1 回合，恢复部分气血（也可输入「打坐」）"}
+          title={loading ? "本回合生成中，结束后才能打坐" : "打坐运功：不耗时辰，恢复部分气血（也可输入「打坐」）"}
         >
           <Icon name="打坐" size={15} />
         </Button>

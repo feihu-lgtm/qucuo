@@ -18,6 +18,7 @@ import { SKILL_CATALOG } from "../domain/data/kungfu/qucuoKungfu.js";
 import { pickGroundItem } from "../features/items/logic.js";
 import { autoFightQuestChoice } from "../features/quest/combatChoice.js";
 import { playLocalQuestStage } from "../features/quest/logic.js";
+import { meditate } from "../features/cultivation/logic.js";
 
 const ROOM_LOOK_COMMANDS = new Set(["看", "look", "l", "看看", "环顾", "环顾四周", "环视", "环视四周", "查看四周"]);
 
@@ -116,6 +117,11 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
     return { kind: "result", localKind: "giftSilver", result: giftSilver(state, npc, Number(amount)) };
   }
 
+  // 敲「打坐」与点打坐按钮同一条路：本地结算，不进 AI 回合，不耗时辰；note 让起居注照记一笔。
+  if (normalized === "打坐") {
+    return { kind: "result", localKind: "meditate", result: meditate(state), note: "meditate" };
+  }
+
   if (normalized === "help" || normalized === "帮助") {
     if (surface === "web") {
       return localLines([
@@ -143,7 +149,7 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
       { t: "sys", text: "  practice <武功>  运功修炼" },
       { t: "sys", text: "  单框合一：直接输入即行动或搭话；@ 选人或飞鸽、`//`、`(( ))` 旁白私语不耗回合" },
       { t: "sys", text: "  对话模式下只能和房间里的人说话，不能移动或战斗" },
-      { t: "sys", text: "  ⊙ 打坐：消耗1回合，恢复部分气血" },
+      { t: "sys", text: "  ⊙ 打坐：不耗时辰，恢复部分气血" },
       { t: "sys", text: "  hp/状态  i/背包  skills/武功" },
       { t: "sys", text: "  或输入任意动作，引擎会处理。" },
     ]);

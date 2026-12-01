@@ -105,6 +105,26 @@
 .narrative-ledger-item:nth-child(4) { animation-delay: 240ms; }
 .narrative-ledger-item:nth-child(n+5) { animation-delay: 320ms; }
 
+/* 连着打坐的次数徽标：每叠一回，从下方弹上来再落定（组件以次数为 key 重挂） */
+.narrative-ledger-stack {
+  display: inline-block;
+  margin-left: 0.5em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  color: var(--good);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  transform-origin: center bottom;
+  animation: motion-stack var(--motion-3) var(--ease-out) both;
+}
+@keyframes motion-stack {
+  0% { opacity: 0; transform: translateY(0.6em) scale(0.6); }
+  60% { opacity: 1; transform: translateY(-0.15em) scale(1.25); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* 报错：一句话淡入；次数变了，数字弹一下（组件以次数为 key 重挂） */
 .log-turn-error { animation: motion-fade var(--motion-2) ease-out both; }
 .log-turn-error-count {
