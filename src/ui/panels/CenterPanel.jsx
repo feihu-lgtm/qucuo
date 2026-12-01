@@ -16,6 +16,11 @@ import {
 import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { applyTradeToNpcState, buyFromNpcCarry, sellToNpcCarry, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
+import { unlockPeddlerSecret } from "../../domain/rules/npc/dailyShop.js";
+import { narrateBeat } from "../../app/hooks/narrativeBeat.js";
+import { tradeWithNpc } from "../../features/npc/exchange.js";
+import { loadCopy } from "../../copy/loadCopy.js";
+import { gameStore } from "../../store/gameStore.js";
 import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
@@ -53,6 +58,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   const duelPending = useSessionUi(s => s.duelPending);
   const activeBuilding = useSessionUi(s => s.activeBuilding);
   const tradingShop = useSessionUi(s => s.tradingShop);
+  const nsfwOn = useSessionUi(s => s.nsfwOn);
   const buildingPanelMinimized = useSessionUi(s => s.buildingPanelMinimized);
   const gambleNegotiation = useSessionUi(s => s.gambleNegotiation);
   const {
@@ -101,6 +107,55 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   const showDebug = useOverlay(OVERLAY.DEBUG);
   const showBasement = useOverlay(OVERLAY.BASEMENT);
   const hideNarrative = Boolean((activeBuilding || tradingShop) && !buildingPanelMinimized);
+
+  // WO-27D 小贩掀夹层：公共叙事先行通道（narrativeBeat）——过闸→AI 演抽夹板→重裁→成功才扣银置旗。
+  const unlockPeddler = (free) => runCommand("peddlerUnlock", async () => {
+    const liveNpc = () => {
+      const st = gameStore.getState();
+      return (st.room?.npcs || []).find((n) => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName);
+    };
+    if (!liveNpc()) { addLog([{ t: "sys", text: "  对方已经不在此地了。" }]); return; }
+    const section = loadCopy("peddlerUnlock.txt").split(/^@@/m).map((x) => x.trim())
+      .find((x) => x.startsWith(nsfwOn ? "inner" : "surface"));
+    const paidClause = free ? "凭机敏切口对上行规" : "塞了5两看茶钱";
+    const promptText = (section || "").replace(/^\w+\n/, "").replace("{paidClause}", paidClause);
+    await narrateBeat({
+      addLog,
+      captureUndo: turn.captureUndo,
+      adjudicate: () => {
+        const cur = liveNpc();
+        return cur ? unlockPeddlerSecret(gameStore.getState(), cur, { free }) : { changes: {}, logs: [] };
+      },
+      narrate: () => turn.act("掀开小贩货担夹层", [], {
+        forcedEvent: promptText,
+        forcedEventNpc: tradingShop.npcName,
+        keepUndo: true,
+      }),
+      failText: "  天机暂阻——小贩把扁担一收打起了哈哈，夹层没掀成，银两还在身上。",
+      notYetText: "  小贩眼珠一转，笑着把话岔开了——掀夹层这事儿还没到时候。",
+    });
+    // 落旗成功则货架原地重开：暗格货已注入 carriedItems，交易屏快照换源
+    const st = gameStore.getState();
+    if ((st.flags || []).includes("peddler_trusted")) {
+      const cur = liveNpc();
+      if (cur) {
+        const reopened = tradeWithNpc(st, cur);
+        if (reopened.shop) setTradingShop(reopened.shop);
+      }
+    }
+  });
+  const peddlerBar = tradingShop?.isPeddler && !tradingShop?.peddlerSecretOpen ? (
+    <div className="peddler-secret-bar">
+      <div className="peddler-secret-title">小贩的扁担沉甸甸的，面上却只有糖饼杂货——夹层底下怕是另有乾坤。</div>
+      <div className="peddler-secret-actions">
+        <span className="peddler-secret-btn" data-off={(char.money || 0) < 5 ? "true" : "false"}
+          onClick={() => { if ((char.money || 0) >= 5) unlockPeddler(false); }}>【塞 5 两看茶钱·掀开夹层】</span>
+        {((turn.effectiveSpecialNow?.智谋 ?? 5) >= 6 || (turn.effectiveSpecialNow?.魅力 ?? 5) >= 6) && (
+          <span className="peddler-secret-btn" onClick={() => unlockPeddler(true)}>【对江湖春点·免钱验看】</span>
+        )}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className={`center-panel-col${isMobile && mobileColumn !== "center" ? " mobile-col-hidden" : ""}`} data-mobile={Boolean(isMobile)}>
@@ -252,7 +307,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
                 playerInv={inv} playerMoney={char.money || 0} playerWit={turn.effectiveSpecialNow?.智谋 ?? 5} repCoef={factionShopCoef(varTree, tradingShop.district ?? room?.name)} onInspect={aiInspect.inspectItem}
                 onClose={() => setTradingShop(null)}
                 onBuy={(item) => runCommand("shopBuy", () => { if (item.displayOnly || item.notForSale) return; const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? buyFromNpcCarry(npc, item, { affection: aff, money: char.money || 0, priceMod: tradingShop.priceMod || null }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setChar(c => ({ ...c, money: c.money - res.price })); setInv(prev => [...prev, { ...item, id: resolveBuyInId(item, prev), equipped: false }]); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } addLog(res.logs || [{ t: "item", text: `  你花费${res.price}两，购得「${item.name}」。` }]); jotNote({ text: `购得「${item.name}」，花${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
-                onSell={(item) => runCommand("shopSell", () => { if (item.equipped) return; const questHeld = questPropNeededByProgress(questProgress, item?.name); if (questHeld) { addLog([{ t: "sys", text: `  「${item.name}」是「${questHeld.title}」还要用的东西，掌柜的摆手不收——先紧着任务用。` }]); return; } const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? sellToNpcCarry(npc, item, { affection: aff }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setInv(prev => prev.filter(i => (typeof i === "object" ? i.id : i) !== item.id)); setChar(c => ({ ...c, money: (c.money || 0) + res.price })); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } addLog(res.logs || [{ t: "item", text: `  你卖出「${item.name}」，得银两${res.price}两。` }]); jotNote({ text: `卖出「${item.name}」，得银${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
+                onSell={(item) => runCommand("shopSell", () => { if (item.equipped) return; const questHeld = questPropNeededByProgress(questProgress, item?.name); if (questHeld) { addLog([{ t: "sys", text: `  「${item.name}」是「${questHeld.title}」还要用的东西，掌柜的摆手不收——先紧着任务用。` }]); return; } const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const npc = (room?.npcs || []).find(n => (tradingShop.npcId && n.id === tradingShop.npcId) || n.name === tradingShop.npcName); const res = npc ? sellToNpcCarry(npc, item, { affection: aff }) : { ok: false, logs: [{ t: "sys", text: "  对方已经不在此地了。" }] }; if (!res.ok) { if (res.logs) addLog(res.logs); return; } turn.captureUndo(); setInv(prev => prev.filter(i => (typeof i === "object" ? i.id : i) !== item.id)); setChar(c => ({ ...c, money: (c.money || 0) + res.price })); if (npc && res.nextCarriedItems) { const key = npc.id ?? npc.name; setRoom(r => ({ ...r, npcs: r.npcs.map(n => n === npc || n.id === npc.id ? { ...n, carriedItems: res.nextCarriedItems } : n) })); setNpcState(s => applyTradeToNpcState(s, npc, res.tradeDelta)); } if (res.karmaDelta) setDao(d => ({ ...(d || {}), karma: ((d?.karma || 0) + res.karmaDelta) })); addLog(res.logs || [{ t: "item", text: `  你卖出「${item.name}」，得银两${res.price}两。` }]); jotNote({ text: `卖出「${item.name}」，得银${res.price}两。`, source: NOTE_SOURCE.DUMB }); })}
+                footer={peddlerBar}
                 carrySections={tradingShop.sections}
                 sellCoef={tradingShop.sellCoef}
                 promo={tradingShop.promo}

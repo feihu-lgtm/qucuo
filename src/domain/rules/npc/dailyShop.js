@@ -3,10 +3,158 @@
 // 复用随身交易的货架/买入/偷窃/出场固化全链路，不另起交易系统。
 // 纯函数无 IO：刷新产出 changes{room,npcState} 由调用方落账。
 import { seededRand } from "../../../utils/seededRandom.js";
+import { CATALOG_INDEX, catalogBuyPrice, makeNamedItem } from "../../data/items/catalog.js";
 
 // 目前只元朵朵一摊；日后加摊主往这里登记即可。
 const DAILY_SHOP_NPCS = new Set(["元朵朵"]);
-export const isDailyShopNpc = (npc) => !!(npc && DAILY_SHOP_NPCS.has(npc.name));
+
+// WO-27D 游走小贩（油嘴小贩/赶路小行商）纳入同一日更管线——货郎担分明屉+暗格两层。
+export const isPeddlerNpc = (npc) => !!(npc && (npc.name === "油嘴小贩" || npc.role === "赶路小行商"));
+export const isDailyShopNpc = (npc) => !!(npc && (DAILY_SHOP_NPCS.has(npc.name) || isPeddlerNpc(npc)));
+
+// ── 小贩货郎担「明屉 + 暗格」（设计稿 §6.1，表里同物同效、零平行系统）──
+// 三大黑市通行信物名单（isPeddlerSecretOpen 与暗格刷信物共用一份口径）。
+export const BLACK_MARKET_TOKENS = ["渡鸦黑羽", "缺角半文钱", "破碗莲花签"];
+export function hasAnyBlackMarketToken(inv) {
+  return (inv || []).some((entry) => {
+    const n = typeof entry === "string" ? entry : entry?.name;
+    return n && BLACK_MARKET_TOKENS.some((t) => n === t || n.includes(t));
+  });
+}
+
+/** 暗格开启判定：熟客旗 / 破碗藏金完成 / 身怀任一黑市信物，三有一即开。 */
+export function isPeddlerSecretOpen(state) {
+  if ((state?.flags || []).includes("peddler_trusted")) return true;
+  if (state?.questProgress?.blackmarket_1_powancangjin?.status === "completed") return true;
+  return hasAnyBlackMarketToken(state?.inv);
+}
+
+// 明屉平价现货池：青稞饼/松子糖/桂花糖/金疮药/铜钱压襟/薄荷醒神叶（设计稿 §6.1.2 点名六样）。
+const PEDDLER_SURFACE_POOL = [
+  { name: "青稞饼", desc: "牦牛粪火烤的青稞面饼，揣怀里三天还软和。", price: 2, consumable: { hpRestore: 0.06 } },
+  { name: "松子糖", desc: "岷江松子熬的麦芽糖，黏牙但香。", price: 3, consumable: { hpRestore: 0.04 } },
+  { name: "桂花糖", desc: "锦官桂花井糖，小贩说是府里流出来的手艺。", price: 4, consumable: { hpRestore: 0.04 } },
+  { name: "金疮药", desc: "刀伤剑伤一抹就收口，行路人常备。", price: 8, consumable: { hpRestore: 0.15 } },
+  { name: "铜钱压襟", desc: "五枚乾隆通宝串的压襟，压袍角也压邪。", price: 6 },
+  { name: "薄荷醒神叶", desc: "嚼一片脑门清凉，赶夜路不犯困。", price: 3, consumable: { hpRestore: 0.03 } },
+];
+// 暗格流散暗货池：五件皆 catalog 在册（WO-27A/旧暗巷），按 85 折出。
+const PEDDLER_DARK_NAMES = ["天竺暖肌膏", "假死药", "铁蒺藜暗器", "鹅梨帐中香饼", "北衙空白路引"];
+const DARK_DISCOUNT = 0.85;
+// 区域→就近黑市引路信物（设计稿 §6.1.2：曲措/天都/打箭炉→渡鸦黑羽，锦官/雅江→缺角半文钱，
+// 广汉或已完成首单→破碗莲花签）。未列名的边僻据点按天都圈就近给渡鸦黑羽。
+const PEDDLER_TOKEN_BY_REGION = {
+  天都镇: { name: "渡鸦黑羽", price: 12 },
+  曲措: { name: "渡鸦黑羽", price: 12 },
+  打箭炉: { name: "渡鸦黑羽", price: 12 },
+  锦官城: { name: "缺角半文钱", price: 12 },
+  雅江: { name: "缺角半文钱", price: 12 },
+  广汉: { name: "破碗莲花签", price: 15 },
+};
+export function peddlerTokenForRegion(region, { firstDone = false } = {}) {
+  if (region === "广汉" || firstDone) return { name: "破碗莲花签", price: 15 };
+  return PEDDLER_TOKEN_BY_REGION[region] || { name: "渡鸦黑羽", price: 12 };
+}
+
+const peddlerDayIdx = (dayKey) => Math.floor(Date.parse(`${dayKey}T00:00:00Z`) / 86400000);
+
+/** 暗格层货品（独立导出：掀夹层当场注入与每日刷新共用同一份种子口径）。
+ *  2 件 85 折流散暗货（catalog 实例化，数值同效）+ 1 枚区域信物；背包已有同名信物跳过不刷。 */
+export function genPeddlerDarkStock(dayKey, region = "天都镇", { inv = [], firstDone = false } = {}) {
+  const rng = seededRand(peddlerDayIdx(dayKey), "小贩暗格");
+  const idx = new Set();
+  while (idx.size < 2) idx.add(Math.floor(rng() * PEDDLER_DARK_NAMES.length));
+  const dark = [...idx].map((i, k) => {
+    const name = PEDDLER_DARK_NAMES[i];
+    const inst = makeNamedItem(name) || { name, category: "misc", quality: "蓝" };
+    const base = catalogBuyPrice(CATALOG_INDEX[name]) || 10;
+    const price = Math.max(1, Math.round(base * DARK_DISCOUNT));
+    return {
+      ...inst,
+      id: `peddler_dark_${dayKey}_${k}`,
+      slot: "bag", sellable: true, cherish: 0,
+      price,
+      dailyShop: dayKey,
+      peddlerDark: true,
+    };
+  });
+  const token = peddlerTokenForRegion(region, { firstDone });
+  const hasToken = (inv || []).some((e) => {
+    const n = typeof e === "string" ? e : e?.name;
+    return n === token.name || n?.includes(token.name);
+  });
+  const items = [...dark];
+  if (!hasToken) {
+    const inst = makeNamedItem(token.name) || { name: token.name, category: "misc", quality: "绿" };
+    items.push({
+      ...inst,
+      id: `peddler_token_${dayKey}`,
+      slot: "bag", sellable: true, cherish: 0,
+      price: token.price,
+      dailyShop: dayKey,
+      peddlerDark: true,
+    });
+  }
+  return items;
+}
+
+/**
+ * 小贩当日货担：明屉 5 件平价现货（必出，无门槛）；secretOpen 时同批挂暗格 2+1。
+ * 同日同种子幂等—— seeded 可重放，买空不补（refreshDailyShop 的 dailyShopDay 闸）。
+ */
+export function genPeddlerDailyStock(dayKey, { region = "天都镇", secretOpen = false, inv = [], firstDone = false } = {}) {
+  const rng = seededRand(peddlerDayIdx(dayKey), "小贩明屉");
+  const idx = new Set();
+  while (idx.size < Math.min(5, PEDDLER_SURFACE_POOL.length)) idx.add(Math.floor(rng() * PEDDLER_SURFACE_POOL.length));
+  const surface = [...idx].map((i, k) => {
+    const g = PEDDLER_SURFACE_POOL[i];
+    return {
+      ...g,
+      id: `peddler_ds_${dayKey}_${k}`,
+      category: "misc", quality: "白",
+      slot: "bag", sellable: true, cherish: 0,
+      price: g.price,
+      sellPrice: Math.max(1, Math.round(g.price / 2)),
+      dailyShop: dayKey,
+    };
+  });
+  const dark = secretOpen ? genPeddlerDarkStock(dayKey, region, { inv, firstDone }) : [];
+  return { items: [...surface, ...dark] };
+}
+
+/**
+ * 掀夹层落账（纯函数，叙事先行通道的重裁 adjudicate）：
+ * free=春点免钱（智谋/魅力≥6 才准调用方传 true）或 paid=5 两；预裁/重裁同一闸——
+ * 银两不够、旗已落、NPC 不在场都返回空 changes，AI 失败后绝不扣钱置旗。
+ * 成功：扣 5 两（付费路）+ 置永久旗 peddler_trusted + 当场把今日暗格货注入 npc.carriedItems（去重）。
+ */
+export const PEDDLER_UNLOCK_PRICE = 5;
+export function unlockPeddlerSecret(state, npc, { free = false, now = new Date() } = {}) {
+  const none = { changes: {}, logs: [] };
+  if (!npc || !isPeddlerNpc(npc)) return none;
+  if (isPeddlerSecretOpen(state)) return none; // 已开无需再掀
+  const paid = free ? 0 : PEDDLER_UNLOCK_PRICE;
+  if ((state?.char?.money || 0) < paid) return none;
+  if (!(state?.room?.npcs || []).some((n) => n === npc || n.id === npc.id)) return none;
+  const dayKey = dailyShopDayKey(now);
+  const dark = genPeddlerDarkStock(dayKey, state.room?.name, {
+    inv: state.inv,
+    firstDone: state?.questProgress?.blackmarket_1_powancangjin?.status === "completed",
+  });
+  const existing = new Set((npc.carriedItems || []).map((i) => i.id));
+  const inject = dark.filter((d) => !existing.has(d.id));
+  const nextNpc = { ...npc, carriedItems: [...(npc.carriedItems || []), ...inject] };
+  const room = { ...state.room, npcs: state.room.npcs.map((n) => (n === npc || n.id === npc.id ? nextNpc : n)) };
+  return {
+    changes: {
+      char: { ...(state.char || {}), money: (state.char?.money || 0) - paid },
+      flags: [...(state.flags || []), "peddler_trusted"],
+      room,
+    },
+    paid,
+    logs: [],
+  };
+}
 
 /** UTC+8 自然日「YYYY-MM-DD」——换日即换货。 */
 export function dailyShopDayKey(now = new Date()) {
@@ -145,7 +293,14 @@ export function refreshDailyShop(state, npc, now = new Date()) {
       logs: [],
     };
   }
-  const { items, promo } = genDailyStock(dayKey, key);
+  const { items, promo } = isPeddlerNpc(npc)
+    ? { items: genPeddlerDailyStock(dayKey, {
+        region: state.room?.name,
+        secretOpen: isPeddlerSecretOpen(state),
+        inv: state.inv,
+        firstDone: state?.questProgress?.blackmarket_1_powancangjin?.status === "completed",
+      }).items, promo: null }
+    : genDailyStock(dayKey, key);
   const carriedItems = [...(npc.carriedItems || []).filter((i) => !i.dailyShop), ...items];
   const nextNpc = { ...npc, carriedItems };
   const room = state.room
@@ -156,7 +311,9 @@ export function refreshDailyShop(state, npc, now = new Date()) {
     [key]: { ...(rec || {}), name: npc.name, dailyShopDay: dayKey },
   };
   const logs = [
-    { t: "sys", text: `  铁伯推着叮叮车吱呀停下，${npc.name}掀开布帘吆喝——今日新货上摊。` },
+    isPeddlerNpc(npc)
+      ? { t: "sys", text: `  ${npc.name}把扁担往肩上一颠，拨浪鼓摇得脆响——今日新货上担。` }
+      : { t: "sys", text: `  铁伯推着叮叮车吱呀停下，${npc.name}掀开布帘吆喝——今日新货上摊。` },
     ...(promo ? [{ t: "sys", text: `  节气大促·${promo.term}：特供上架，摊上货色统统七折！` }] : []),
   ];
   return { npc: nextNpc, room, npcState, promo, logs };
