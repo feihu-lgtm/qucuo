@@ -171,9 +171,9 @@ export const SHUWANG_CRYPT_CONFIG = withDungeonDefaults({
     { id: "tc_shuwang_oiljar", title: "火油封泥贡罐", desc: "贡罐封泥下压着引火机簧，起猛了火油四溅。", stat: "身法", dc: 6, hpLoss: 15, successMoney: 38, successItem: { name: "藏红花活血丸", category: "misc", quality: "绿" }, failText: "火油沿手臂烧上来" },
   ],
   cards: [
-    { flag: "cg_shuwang_jinjiao", title: "金窖灯影", quality: "蓝", desc: "金银窖避哨时与成年江湖女客挤在贡箱后，灯影晃过她解开的衣领。" },
-    { flag: "cg_shuwang_shujin", title: "蜀锦贡箱", quality: "紫", desc: "藏画室里成年女伴倚着蜀锦贡箱喘息未定，共度片刻温存。" },
-    { flag: "cg_shuwang_longzhu", title: "龙柱深宵", quality: "橙", desc: "鎏金龙柱内侧暗龛里，盛装成年女客笑着解下腰间丝绦，更声遥遥。" },
+    { flag: "cg_shuwang_jinjiao", title: "金窖灯影", quality: "蓝", desc: "金银窖避哨时与江湖女客挤在贡箱后，灯影晃过她解开的衣领。" },
+    { flag: "cg_shuwang_shujin", title: "蜀锦贡箱", quality: "紫", desc: "藏画室里女伴倚着蜀锦贡箱喘息未定，共度片刻温存。" },
+    { flag: "cg_shuwang_longzhu", title: "龙柱深宵", quality: "橙", desc: "鎏金龙柱内侧暗龛里，盛装女客笑着解下腰间丝绦，更声遥遥。" },
   ],
   divineArm: {
     itemName: "紫金盘龙锏",
@@ -252,7 +252,7 @@ export const SHUWANG_CRYPT_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "甲仗库外撞上夺甲黑道火并", check: "combat", dc: 6, outcome: "击退清点甲片" },
     { kind: "event", desc: "金砖地面暗藏翻板机关", check: "agility", dc: 6, outcome: "拧身踩实金砖边沿" },
-    { kind: "nsfw", desc: "藏画室避哨时替避险的成年江湖女客拢好散开的发髻", check: "inner", dc: 5, outcome: "屏息相拥躲过巡灯", cardFlag: "cg_shuwang_jinjiao" },
+    { kind: "nsfw", desc: "藏画室避哨时替避险的江湖女客拢好散开的发髻", check: "inner", dc: 5, outcome: "屏息相拥躲过巡灯", cardFlag: "cg_shuwang_jinjiao" },
     { kind: "supply", desc: "侍卫换班房寻得凉茶与伤药包", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "夹墙里撬出前朝封窖的贡匣", check: "craft", dc: 7, outcome: "封窖奇珍" },
     { kind: "watch", desc: "伏在龙柱后听两路寻宝人接头", check: "stealth", dc: 4, outcome: "摸清各方来路" },
@@ -427,9 +427,9 @@ export const TANGMEN_TIANJI_CONFIG = withDungeonDefaults({
     { id: "tc_tangji_kuxing", title: "苦杏毒粉双底箱", desc: "双底木箱夹层灌满苦杏毒粉，掀猛了粉雾扑面。", stat: "身法", dc: 6, hpLoss: 15, successMoney: 38, successItem: { name: "百草解瘴散", category: "misc", quality: "蓝" }, failText: "苦杏毒粉呛进咽喉" },
   ],
   cards: [
-    { flag: "cg_tangmen_chunsheng", title: "春笋竹影", quality: "蓝", desc: "竹影廊下避哨时与成年江湖女客背靠背，听她呼吸渐乱。" },
-    { flag: "cg_tangmen_zhuying", title: "竹坞夜雨", quality: "紫", desc: "配药窖避雨，成年女伴湿透的衣衫贴在肩头，灯下相视无言。" },
-    { flag: "cg_tangmen_tianji", title: "天枢深宵", quality: "橙", desc: "天枢阁机括声里，盛装成年女客笑着解开袖扣，水声彻夜。" },
+    { flag: "cg_tangmen_chunsheng", title: "春笋竹影", quality: "蓝", desc: "竹影廊下避哨时与江湖女客背靠背，听她呼吸渐乱。" },
+    { flag: "cg_tangmen_zhuying", title: "竹坞夜雨", quality: "紫", desc: "配药窖避雨，女伴湿透的衣衫贴在肩头，灯下相视无言。" },
+    { flag: "cg_tangmen_tianji", title: "天枢深宵", quality: "橙", desc: "天枢阁机括声里，盛装女客笑着解开袖扣，水声彻夜。" },
   ],
   divineArm: {
     itemName: "暴雨梨花残匣",
@@ -508,7 +508,7 @@ export const TANGMEN_TIANJI_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "试弩房外撞上抢图纸的黑道", check: "combat", dc: 6, outcome: "击退捡起零件" },
     { kind: "event", desc: "齿轮廊地面暗簧骤起", check: "agility", dc: 6, outcome: "踩簧缝侧身避过" },
-    { kind: "nsfw", desc: "配药窖避哨时替避险的成年江湖女客掩好散乱衣领", check: "inner", dc: 5, outcome: "屏息相拥躲过巡查", cardFlag: "cg_tangmen_chunsheng" },
+    { kind: "nsfw", desc: "配药窖避哨时替避险的江湖女客掩好散乱衣领", check: "inner", dc: 5, outcome: "屏息相拥躲过巡查", cardFlag: "cg_tangmen_chunsheng" },
     { kind: "supply", desc: "换班歇脚室寻得温水与伤药", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "滑轮井底撬出报废的机括珍件", check: "craft", dc: 7, outcome: "机括珍件" },
     { kind: "watch", desc: "伏在水闸室听两派人接头论图", check: "stealth", dc: 4, outcome: "摸清图谱下落" },
@@ -682,9 +682,9 @@ export const JIALUO_JADE_MINE_CONFIG = withDungeonDefaults({
     { id: "tc_jialuo_fakejade", title: "塌方假玉石箱", desc: "看着像藏玉的石箱，底下接着塌方机簧。", stat: "身法", dc: 5, hpLoss: 14, successMoney: 36, successItem: { name: "藏红花活血丸", category: "misc", quality: "绿" }, failText: "碎石塌方砸将下来" },
   ],
   cards: [
-    { flag: "cg_jialuo_xiangwu", title: "香雾绮罗", quality: "蓝", desc: "熏香窖避哨时与成年江湖女客挤在红纱帘后，香雾里呼吸渐沉。" },
-    { flag: "cg_jialuo_yaochi", title: "药池温汤", quality: "紫", desc: "药池边成年女伴湿发贴着颈侧，水汽氤氲里相视无言。" },
-    { flag: "cg_jialuo_hongsha", title: "红纱深宵", quality: "橙", desc: "秘龛红纱帐里，盛装成年女客笑着解下腕上玉串，更声不闻。" },
+    { flag: "cg_jialuo_xiangwu", title: "香雾绮罗", quality: "蓝", desc: "熏香窖避哨时与江湖女客挤在红纱帘后，香雾里呼吸渐沉。" },
+    { flag: "cg_jialuo_yaochi", title: "药池温汤", quality: "紫", desc: "药池边女伴湿发贴着颈侧，水汽氤氲里相视无言。" },
+    { flag: "cg_jialuo_hongsha", title: "红纱深宵", quality: "橙", desc: "秘龛红纱帐里，盛装女客笑着解下腕上玉串，更声不闻。" },
   ],
   divineArm: {
     itemName: "血玉伽罗环",
@@ -762,7 +762,7 @@ export const JIALUO_JADE_MINE_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "选石厅外撞上抢原石的矿匪", check: "combat", dc: 6, outcome: "击退捡起石皮" },
     { kind: "event", desc: "矿道顶板裂缝簌簌落石", check: "agility", dc: 6, outcome: "贴壁避开落石" },
-    { kind: "nsfw", desc: "秘龛避哨时替避险的成年江湖女客拢好红纱帘", check: "inner", dc: 5, outcome: "屏息相拥躲过巡灯", cardFlag: "cg_jialuo_xiangwu" },
+    { kind: "nsfw", desc: "秘龛避哨时替避险的江湖女客拢好红纱帘", check: "inner", dc: 5, outcome: "屏息相拥躲过巡灯", cardFlag: "cg_jialuo_xiangwu" },
     { kind: "supply", desc: "歇脚石窝寻得清泉与伤药", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "藏银室撬出私矿的银锭与原石", check: "craft", dc: 7, outcome: "私矿横财" },
     { kind: "watch", desc: "伏在熏香窖外听香行与教中议价", check: "stealth", dc: 4, outcome: "摸清私香来路" },

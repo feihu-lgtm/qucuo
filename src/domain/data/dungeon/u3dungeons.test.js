@@ -82,3 +82,14 @@ describe("U3 三座大本验收", () => {
     }
   });
 });
+
+describe("U3 追加守卫", () => {
+  it("新三宫配置序列化后不含「成年」「年龄」「岁」字样", () => {
+    for (const k of KEYS) {
+      const text = JSON.stringify(DUNGEON_DISTRICTS_ALL[k]);
+      expect(text.includes("成年"), `${k} 含成年`).toBe(false);
+      expect(text.includes("年龄"), `${k} 含年龄`).toBe(false);
+      expect(/[0-9一二三四五六七八九十]+岁/.test(text), `${k} 含岁数`).toBe(false);
+    }
+  });
+});
