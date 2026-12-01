@@ -11,6 +11,7 @@ import { positionsWithFallback } from "./ocWander.js";
 import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { festivalGuestRoom } from "../festival/paomaSchedule.js";
 import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
@@ -150,12 +151,26 @@ export const residentNpcRule = {
       .map((r) => r.npcName));
     const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).filter((npc) => !rdvAwayNames.has(npc.name)).map(toRoomNpcWithCombat);
     const residentNpcs = getResidentNpcs(room.name)
+      // #752 U8 节期驻场：phase 命中时此人在会场，原驻地隐去（与约会 rdvAway 同一路数，
+      // 信号直读 paomaSchedule 同源判定，不造平行机制）。
+      .filter((npc) => !festivalGuestRoom(npc.name, time))
       .filter(notRecruited)
       .filter((npc) => !isResidentJoinedCompanion(npc, companionState))
       .filter((npc) => !isGoneResident(npc))
       .filter((npc) => !rdvAwayNames.has(npc.name))
       .filter((npc) => currentNpcNames.has(npc.name) || !cachedNpcNames.has(npc.name))
       .map(toRoomNpcWithCombat);
+    // #752 U8 节期驻场注入：后山平台各房按 PAOMA_FESTIVAL_GUESTS 会场房间请人。
+    // 数据源是原驻地 resident 档案（人名逐字对齐），innerRoom 覆写为会场房间——
+    // 在场判定 isNpcVisibleInInnerRoom 认 npc.innerRoom，天然同源。
+    const festivalGuests = room.name === "后山平台"
+      ? Object.values(RESIDENT_NPCS).flat()
+          .filter((npc) => festivalGuestRoom(npc?.name, time))
+          .filter(notRecruited)
+          .filter((npc) => !rdvAwayNames.has(npc.name))
+          .map(toRoomNpcWithCombat)
+          .map((npc) => ({ ...npc, innerRoom: festivalGuestRoom(npc.name, time) }))
+      : [];
     const activeEscortTargets = ESCORT_QUESTS
       .filter((quest) => (
         questProgress[quest.id]?.active
@@ -330,7 +345,7 @@ export const residentNpcRule = {
     if (livingStaleIds.size > 0) {
       for (const name of livingStaleIds) staleNames.add(name);
     }
-    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
+    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
       .filter((npc) => !livingStaleIds.has(npc.name));
     // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
     // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时

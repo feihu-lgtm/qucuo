@@ -49,6 +49,7 @@ import pack52 from "./item/xueshan-1.js";
 import pack53 from "./residentGroup/天龙营.js";
 import pack54 from "./district/天龙营.js";
 import residentDajianlu from "./residentGroup/打箭炉.js";
+import residentHoushan from "./residentGroup/后山平台.js";
 import districtDajianlu from "./district/打箭炉.js";
 import residentDanxiacheng from "./residentGroup/丹霞城.js";
 import districtDanxiacheng from "./district/丹霞城.js";
@@ -114,5 +115,5 @@ export const DEFAULT_CONTENT_PACKS = [
   pack42, pack43, pack44, pack45, pack46, pack47, pack48, pack49, pack50, pack51,
   pack52, pack53, pack54, pack55, pack56, tangmenItems, yudingItems, pack57, lamaItems, tianlongItems, qingchengItems, residentsFillItems, paomaItems, snowlandSectsItems, brothelBmItems,
   residentDajianlu, districtDajianlu, residentDanxiacheng, districtDanxiacheng, residentFenfengdu, districtFenfengdu, residentQionglong, districtQionglong,
-  residentBaita,
+  residentBaita, residentHoushan,
 ];
