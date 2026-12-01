@@ -267,8 +267,21 @@ export default { district: {
       锦官鬼市入口: {
         x: 2, y: 2,
         desc: "暗巷拐角一扇不起眼的生铁地窖小门，门缝漏出潮湿炭火与低声喊价，地下便是锦官城三教九流混迹的黑市暗坊。",
-        exits: { nw: "暗巷入口" },
+        exits: { nw: "暗巷入口", s: "桥洞鬼灯集" },
         buildingId: "jingguan_ghost_market",
+      },
+      桥洞鬼灯集: {
+        x: 2, y: 3,
+        desc: "顺着暗巷排水石拱钻进老城墙根下的废弃桥洞，潮湿青苔壁上挂着七八盏掺了铜绿粉的惨碧油灯。水渠边支着一溜黑布矮摊，北衙差役偷摸倒卖的罚没兵甲、破落勋贵夜里典当的传家古玉、还有文渊书肆不敢摆上台面的禁毁孤本，全在鬼算子韩九那把包浆象牙算盘底下过手。",
+        innerDesc: "老城墙根下的幽深石拱桥洞里惨碧鬼灯摇曳，黑布矮摊上除了官仓流出的赃物兵刃，更摆着一摞摞从获罪高官内宅抄出来的春宫秘册、白玉秘卵、官眷贴身熏香软缎与催春香饼。白日里道貌岸然的城中富户与师爷，入夜都罩着黑纱斗笠来此淘换闺房重器。",
+        exits: { n: "锦官鬼市入口" },
+        buildingId: "blackmarket_jinguan_guideng",
+        residentNpcName: "鬼算子韩九",
+        unlockCondition: { type: "any", of: [
+          { type: "item", itemName: "缺角半文钱" },
+          { type: "flag", flag: "jinguan_blackmarket_known" },
+          { type: "questCompleted", questId: "huanhua_1_jinshuiduanxian" },
+        ] },
       },
       永丰粮行: {
         x: 3, y: 1,

@@ -31,13 +31,16 @@ function flagList(completionFlag) {
   return completionFlag ? [completionFlag] : [];
 }
 
-function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [] }) {
+function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [], char }) {
   if (!stage) return [];
   // deliver 闸：收件人须此刻在场（过内层可见性），交付件须真在包里
   const deliver = stage.deliver;
   if (deliver) {
+    // 替代收件人同源：choices 的 deliverTo（柳青鸢并案彻查类）在场也算可交付——
+    // 只认 deliver.to 会让玩家站在替代收件人跟前时候选为空、对话模式交付无门。
+    const recipients = [deliver.to, ...(stage.choices || []).map((c) => c?.deliverTo)].filter(Boolean);
     const recipientHere = (room?.npcs || []).some(
-      (n) => n.name === deliver.to && isNpcVisibleInInnerRoom(room?.name, innerRoomName, n),
+      (n) => recipients.includes(n.name) && isNpcVisibleInInnerRoom(room?.name, innerRoomName, n),
     );
     if (!recipientHere || !itemInHand(inv, deliver.item)) return [];
   }
@@ -56,7 +59,9 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
   // 分支前提门槛：choice 自带的前置条件（requiresFlags 等）未满足时该分支旗不进候选——
   // questEngine advanceQuestStages 本来就用 isChoiceOpen 拒收关门分支，候选不能先漏出去。
   const closedFlags = new Set((stage.choices || [])
-    .filter((choice) => choice.flag && !isChoiceOpen(choice, flags))
+    .filter((choice) => choice.flag && (!isChoiceOpen(choice, flags)
+      // 钱闸同源：requiresMoney 分支在 script 模式候选里也得看余额，否则零元买断
+      || (choice.requiresMoney != null && (char?.money ?? 0) < choice.requiresMoney)))
     .map((choice) => choice.flag));
   return flagList(stage.completionFlag)
     .filter((flag) => !combatFlags.has(flag) && !closedFlags.has(flag))
@@ -84,7 +89,7 @@ export function questAdvanceCandidates({
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
     if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
-    const ctx = { room, inv, innerRoomName, questTriggerMode, flags };
+    const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char };
     if (prog?.status === "active") {
       out.push(...stageCandidates(quest, getCurrentStage(quest, prog), ctx));
     } else {

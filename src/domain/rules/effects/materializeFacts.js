@@ -371,8 +371,25 @@ export function materializeFacts(state, facts, compiledWarrants) {
           logs.push({ t: "stat", text: `  气血 ${prevHp}→${next}` });
         }
         if (fact.moneyDelta && char) {
-          const next = Math.max(0, (char.money ?? 0) + fact.moneyDelta);
-          logs.push({ t: "stat", text: `  银两 ${char.money ?? 0}→${next}` });
+          // 买断净额账本（裁决：总净额恒定为系统定价，与 AI 写没写/写多少无关）——
+          // 负向 moneyDelta 累计进 _factPay：turn 内首笔记回合初余额 start，paid 累加实扣。
+          const before = char.money ?? 0;
+          const next = Math.max(0, before + fact.moneyDelta);
+          if (fact.moneyDelta < 0) {
+            // paid 记实扣（clamp 后实际少掉的银子），不是名义值——退款才不多退。
+            // 按收款人分账（裁决）：witnesses 里首个非「主角」作收款方，没有的归「未归因」——
+            // 买断 reconcile 只退付给买断对象的，未归因与他人一律不退。
+            // 只认事实显式对象字段（payee/npc/target），取不到归「未归因」——
+            // witnesses 是目击者不是收款人，顺序也不保证，绝不拿来猜（协调者二裁）。
+            const payee = fact.payee ?? fact.npc ?? fact.target ?? "未归因";
+            const prev = char._factPay?.turn === turn ? char._factPay : { turn, start: before, paid: 0, byPayee: {} };
+            const actual = before - next;
+            char._factPay = {
+              turn, start: prev.start, paid: prev.paid + actual,
+              byPayee: { ...(prev.byPayee || {}), [payee]: (prev.byPayee?.[payee] || 0) + actual },
+            };
+          }
+          logs.push({ t: "stat", text: `  银两 ${before}→${next}` });
           char.money = next;
           charDirty = true;
         }

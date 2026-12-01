@@ -572,6 +572,11 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("柳含烟", "a playful young hostess of about twenty-two with peach-blossom eyes and a teasing grin, loose glossy hair with a red silk flower, a deep rose silk jacket, a small painted wine cup raised as if proposing a drinking game."),
     c("苏绛桃", "a bright-cheeked young maid of about nineteen with a round face and curious wide eyes, hair in two buns tied with pink ribbon, a peach-pink short jacket and apron, a bamboo basket of incense and powder boxes on her arm."),
   ]) },
+  { ...sheet("R30", "npc", "已落地·黑市掮客", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
+    c("独眼波钦", "a weathered Burmese-Yunnan caravan smuggler of about fifty with a black leather patch over his left eye, a deeply lined brown face and a sly grin, a wrapped cloth turban, a black raven feather token held up between two fingers."),
+    c("鬼算子韩九", "a thin former yamen clerk of about forty-eight with a long sallow face, hooded calculating eyes and a wispy goatee, a faded official blue robe, an abacus held against his chest under a dim paper lantern."),
+    empty(), empty(), empty(), empty(), empty(), empty(), empty(),
+  ]) },
   // —— 设计稿先备图（planned）：人物照 R01 规格、建筑照 L01 规格；落地进游戏数据后删掉 planned。——
   { ...sheet("R26", "npc", "设计稿·花池与浣花舫诸女", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
     empty(),
@@ -585,8 +590,8 @@ Water is slate water-blue (#7fa3b0) and is the only clearly colored element. Gra
     c("红衣阿史那", "a proud Western Regions swordswoman of about thirty with high cheekbones, kohl-lined amber eyes and a cold smile, a red gauze veil pushed back from dark wavy hair, a red silk armoured vest, a soft coiled sword at her waist held by the hilt."),
   ]), planned: "#751 #752" },
   { ...sheet("R27", "npc", "设计稿·黑市掮客与副本首领", PORTRAIT_FORMAT, PORTRAIT_AVOID, [
-    c("独眼波钦", "a weathered Burmese-Yunnan caravan smuggler of about fifty with a black leather patch over his left eye, a deeply lined brown face and a sly grin, a wrapped cloth turban, a black raven feather token held up between two fingers."),
-    c("鬼算子韩九", "a thin former yamen clerk of about forty-eight with a long sallow face, hooded calculating eyes and a wispy goatee, a faded official blue robe, an abacus held against his chest under a dim paper lantern."),
+    empty(),
+    empty(),
     empty(),
     c("魏承恩", "a gaunt old palace treasury steward in his late sixties with a hawk nose, thin white beard and cold hooded eyes, a tarnished silver-scale court armour over a dark robe, a purple-gold dragon-coiled mace held upright."),
     c("唐百机", "a wild white-haired master craftsman in his early sixties with a furrowed brow and a manic grin, steel folding bracers with spring launchers on both forearms, a brass gear wheel held up beside his face."),

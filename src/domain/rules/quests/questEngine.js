@@ -62,7 +62,17 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
   const candidateFlags = Array.isArray(stage.completionFlag) ? stage.completionFlag : [stage.completionFlag];
   // 分支自带的 flag 门槛不满足时，那个分支的 flag 不算数（AI 写了也不推进）
   const choiceFlags = gameState.choiceFlags || flags;
-  const closedChoice = (f) => stage.choices?.some((choice) => choice.flag === f && !isChoiceOpen(choice, choiceFlags));
+  // 钱闸口径（裁决D）：可用额 = 当前余额 + 本回合付给买断对象的叙述付款（即将退回部分），
+  // 付给别人与未归因不计——等价回合初余额减去本回合其他支出。80~159 两玩家照样能买断。
+  const factPay = gameState.char?._factPay;
+  const sameRoundFactPay = (factPay && gameState.time != null && Math.abs((factPay.turn ?? -99) - gameState.time) <= 1) ? factPay : null;
+  const availableFor = (choice) => {
+    const target = choice.payTo ?? choice.deliverTo;
+    const refundable = (sameRoundFactPay && target) ? (sameRoundFactPay.byPayee?.[target] || 0) : 0;
+    return (gameState.char?.money ?? 0) + refundable;
+  };
+  const closedChoice = (f) => stage.choices?.some((choice) => choice.flag === f && (!isChoiceOpen(choice, choiceFlags)
+    || (choice.requiresMoney != null && availableFor(choice) < choice.requiresMoney)));
   const hitFlags = candidateFlags.filter(f => flags.includes(f) && !closedChoice(f));
   if (!hitFlags.length) return { progress, advanced: false, justCompleted: false, completedStage: null, hitFlags: [] };
 
@@ -157,7 +167,7 @@ export function isChoiceOpen(choice, flags = []) {
 // requiresFavor: { [人物]: number }（角色.<人物>.好感度，缺省 10）；
 // blockedByFlags: string[] 持有任意一个即不可选；
 // requiresItems: string[] 背包里全部要有（同名写几次就要几件；传 state.inv 才卡）。
-export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv } = {}) {
+export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv, money, char } = {}) {
   const isDone = (qid) => questProgress?.[qid]?.status === "completed";
   if (choice.requiresQuestCompleted) {
     const need = Array.isArray(choice.requiresQuestCompleted) ? choice.requiresQuestCompleted : [choice.requiresQuestCompleted];
@@ -174,6 +184,11 @@ export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv }
   if (Object.entries(choice.requiresFactionRep || {}).some(([faction, min]) => factionRepOf(varTree, faction) < min)) return false;
   if (!isChoiceOpen(choice, flags)) return false;
   if (Object.entries(choice.requiresFavor || {}).some(([npc, min]) => Number(varTree?.角色?.[npc]?.好感度 ?? 10) < min)) return false;
+  // WO-27E 铁律6：买断分支钱闸——银两不足绝不零元买断（money 传入才卡，与 requiresItems 同口径）
+  // money 未显式传时回退读 char.money——combatChoice/logic/useQuestPanel 等传整份 state 的
+  // 调用方靠这一兜住（协调者核⑤：三条入口同闸，漏传即零元买断洞开）。
+  const effectiveMoney = money ?? char?.money;
+  if (choice.requiresMoney != null && effectiveMoney != null && Number(effectiveMoney) < choice.requiresMoney) return false;
   if (inv && choice.requiresItems?.length) {
     const need = {};
     for (const name of choice.requiresItems) need[name] = (need[name] || 0) + 1;

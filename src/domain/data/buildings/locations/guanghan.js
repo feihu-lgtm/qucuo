@@ -3,6 +3,15 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 广汉·丐帮三星分舵（合稿·丐帮 2.3）+ 广汉镇中立驿站（合稿·丐帮修订建议 2） ──
 export const guanghan = [
     {
+      id: "blackmarket_gaibang_grand", name: "九袋鬼墟", type: BUILDING_TYPE.BLACKMARKET, shopKey: "九袋鬼墟",
+      desc: "前汉十丈旱井里的川藏第一大黑市，一百零八盏破碗牛油灯下无物不卖——除了孩童、救灾粮与弟兄命。",
+    },
+    {
+      id: "blackmarket_gaibang_services", name: "摸骨换皮寮", type: BUILDING_TYPE.BLACKMARKET, shopKey: "摸骨换皮寮",
+      desc: "旱井南窟的泥团暗拍与换皮秘寮，苏三娘十指翻飞，通缉要犯也能换张脸走出广汉。",
+    },
+
+    {
       id: "teahouse_gaibang_chashi", name: "察世茶棚", type: BUILDING_TYPE.TEAHOUSE,
       desc: "镇口老槐树下搭的一顶破油布棚，粗瓷大碗盛着三分茶叶七分沫的川北老荫茶。茶不值两文钱，但花点碎银聊上几句，雅江到雪山的马蹄声都能听个七七八八。",
     },

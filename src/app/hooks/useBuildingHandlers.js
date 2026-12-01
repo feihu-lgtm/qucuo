@@ -46,6 +46,7 @@ import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js"
 import { narrateBeat } from "./narrativeBeat.js";
 import { settleBrothelService, pickHuanhuaIntelRumor } from "../../features/buildings/brothel.js";
 import { soloMeditateOnXueyao, dualCultivateOnXueyao, refineMedicineOnXueyao, xueyaoAnchorFor } from "../../features/buildings/xueyaoBed.js";
+import { openMysteryBundle, bribeWashFactionRep, disguiseResetPursuit, washableFactions } from "../../features/buildings/blackMarket.js";
 import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
@@ -241,6 +242,33 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.xueyaoBed" }),
     });
   }, { feature: "building.xueyaoServiceClick" }), [captureUndo]);
+
+  // WO-27E：黑市盲包/破碗消灾/百衲换皮——narrateBeat 先 AI 后落账，AI 失败零扣零发
+  const handleBlackMarketService = useCallback((kind, payload = null) => applyResult(featureCtx(), () => {
+    const addLog = featureCtx()?.addLog || (() => {});
+    const act = featureCtx()?.act;
+    const adjudicateOf = {
+      bundle: (st) => openMysteryBundle(st, payload?.shopKey, payload?.idx ?? 0, { useToken: !!payload?.useToken }),
+      bribe: (st) => bribeWashFactionRep(st, payload?.faction),
+      disguise: (st) => disguiseResetPursuit(st),
+    }[kind];
+    if (!adjudicateOf) return;
+    const labelOf = { bundle: "付银拆封摸骨盲包", bribe: "破碗消灾·买酒平事", disguise: "百衲换皮·改换形容" }[kind];
+    const strip = (r) => {
+      if (!r) return r;
+      const { settle, innerSettle, ...rest } = r;
+      return rest;
+    };
+    return narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => adjudicateOf(gameStore.getState()),
+      narrate: async () => venueActWithDropGuard(act, `【黑市服务·${labelOf}】（按真实回执写本场经过，不得虚报战果）`, `blackmarket_${kind}`),
+      failText: "  天机暂阻——这一遭没成，银两与铜筹都没动，等天时好转再试。",
+      notYetText: "  这会子还办不成这一遭。",
+      apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.blackMarket" }),
+    });
+  }, { feature: "building.blackMarketServiceClick" }), [captureUndo]);
 
   const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share }) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -532,6 +560,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleServiceOrder,
     handleVenueService,
     handleXueyaoService,
+    handleBlackMarketService,
     handleCook,
     handlePray,
     handleReadBook,

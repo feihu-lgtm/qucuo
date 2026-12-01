@@ -10,6 +10,8 @@ import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { Suspense, lazy } from "react";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
+import { blackMarketLens, dailyBundles, bundleOpenedIndexes, washableFactions, BRIBE_PRICE, DISGUISE_PRICE } from "../../features/buildings/blackMarket.js";
+import { QUCUO_SHOPS } from "../../domain/data/shops/shopCatalog.js";
 import { buildShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
 import { factionShopOffer, factionShopOutlet, isFactionShop } from "../../features/buildings/factionShop.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
@@ -64,9 +66,15 @@ function shopWithCraftScreen(c, shopData, trading) {
   );
 }
 
+const BM_SHOP_KEYS = new Set(["渡鸦暗市", "桥洞鬼灯市", "九袋鬼墟", "摸骨换皮寮"]);
+
 function shopScreen(c) {
   const shopData = rollShopStock(c.building.shopKey, c.time) || buildShopInventory(c.building.shopKey);
   if (!shopData) return null;
+  // WO-27E：三大黑市透镜——议价三档/子夜孤品/阶梯销赃（设计稿 §6.2）
+  const bmLens = BM_SHOP_KEYS.has(c.building.shopKey)
+    ? blackMarketLens({ char: c.char, inv: c.inv, flags: c.flags, dao: c.dao, varTree: c.varTree, time: c.time, questProgress: c.questProgress }, c.building.shopKey)
+    : null;
   const isKarma = shopData.currency === "karma";
   const factionShop = isFactionShop(c.building.shopKey)
     ? factionShopOffer(c.building.shopKey, c.varTree, factionShopOutlet(c.building.shopKey, c.building.id), c.flags) : null;
@@ -78,12 +86,52 @@ function shopScreen(c) {
     <TradingScreen inline queueCount={c.queueCount}
       buildingArtSrc={buildingArtUrl(c.building, DEDICATED_ART_ONLY)}
       worldStrip={<BuildingWorldStrip building={c.building} />}
-      priceNotes={world ? worldPriceNotes(world) : []}
+      priceNotes={[...(world ? worldPriceNotes(world) : []), ...(bmLens ? [...new Set(bmLens.items.map((i) => i.priceBadge).filter(Boolean))] : [])]}
       shopName={factionShop ? `${c.building.name}${factionShop.closed ? `（${factionShop.closed}）` : ""}` : shopData.shopName}
-      shopItems={factionShop ? factionShop.items : applyWorldPriceToShopItems(shopData.items, world?.effectivePriceMod)}
+      shopItems={factionShop ? factionShop.items : (() => {
+        const priced = applyWorldPriceToShopItems(shopData.items, world?.effectivePriceMod);
+        if (!bmLens) return priced;
+        // 黑市透镜按货名覆盖：议价后买价 + 子夜孤品白昼锁（notForSale 灰标）
+        return priced.map((it) => {
+          const bm = bmLens.items.find((x) => x.name === it.name);
+          if (!bm) return it;
+          return { ...it, buyPrice: bm.price || it.buyPrice, notForSale: bm.notForSale || it.notForSale, nightHint: bm.nightHint };
+        });
+      })()}
       playerInv={c.inv} playerMoney={isKarma ? (c.dao.karma || 0) : (c.char.money || 0)}
       currencyName={isKarma ? "功德" : "银两"} currencyUnit={isKarma ? "点" : "两"} canSell={!isKarma}
       headerContent={c.building.craft ? c.tabs("mobile-trading-tabs-header") : null}
+      sellCoef={bmLens?.sellCoef ?? 1}
+      footer={bmLens ? (
+        <div className="bm-footer">
+          {/* 每日三只摸骨盲包（§6.2.4）：包名+实付价+拆封钮；有压胜铜筹可半价保底 */}
+          {bmLens.bundle && dailyBundles({ time: c.time }, c.building.shopKey).map((b) => {
+            const opened = bundleOpenedIndexes({ time: c.time, varTree: c.varTree }, c.building.shopKey).includes(b.idx);
+            const hasToken = (c.inv || []).some((i) => (typeof i === "string" ? i : i?.name) === "黑市压胜铜筹");
+            return (
+              <span key={b.idx} className="bm-bundle">
+                <Button variant="chrome" font="native" type="button" disabled={opened}
+                  onClick={() => c.handleBlackMarketService?.("bundle", { shopKey: c.building.shopKey, idx: b.idx, useToken: hasToken })}>
+                  {opened ? "已拆封" : `拆《${b.name}》${hasToken ? Math.floor(b.price / 2) : b.price}两${hasToken ? "（铜筹半价）" : ""}`}
+                </Button>
+              </span>
+            );
+          })}
+          {/* 换皮寮两门绝活（§6.5）：破碗消灾按交恶势力出钮、百衲换皮 */}
+          {c.building.shopKey === "摸骨换皮寮" && washableFactions({ varTree: c.varTree }).map((f) => (
+            <Button key={f} variant="chrome" font="native" type="button"
+              onClick={() => c.handleBlackMarketService?.("bribe", { faction: f })}>
+              破碗消灾·平{f}（{BRIBE_PRICE}两）
+            </Button>
+          ))}
+          {c.building.shopKey === "摸骨换皮寮" && (
+            <Button variant="chrome" font="native" type="button"
+              onClick={() => c.handleBlackMarketService?.("disguise", {})}>
+              百衲换皮（{DISGUISE_PRICE}两）
+            </Button>
+          )}
+        </div>
+      ) : null}
       playerWit={c.effectiveSpecialNow?.智谋 ?? 5} repCoef={factionShop ? factionShop.coef : isKarma ? 1 : factionShopCoef(c.varTree, c.building.district ?? c.room?.name)} onClose={c.closeBuilding} onInspect={c.inspectItem}
       onBuy={factionShop
         ? (item) => c.handleBuyTangmenItem(item.name, c.building.shopKey)

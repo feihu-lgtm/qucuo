@@ -2,6 +2,11 @@ import { BUILDING_TYPE } from "../buildingType.js";
 
   // ── 锦官城（20 种，乡外门户） ──
 export const jinguan = [
+    {
+      id: "blackmarket_jinguan_guideng", name: "桥洞鬼灯市", type: BUILDING_TYPE.BLACKMARKET, shopKey: "桥洞鬼灯市",
+      desc: "老城墙根桥洞里的鬼灯黑摊，北衙罚没兵甲与抄家秘宝在象牙算盘底下过手。",
+    },
+
     // ── 浣花舫（WO-27B 设计稿 §5.1/5.2）──
     {
       id: "brothel_jinguan_huanhua", name: "浣花舫·迎客花厅", type: BUILDING_TYPE.THEATER, menuKey: "浣花舫花厅",
