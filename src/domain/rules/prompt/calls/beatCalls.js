@@ -32,7 +32,7 @@ export function registerBeatCalls() {
   definePrompt("call", "dungeon.beat", {
     group: "async",
     label: "地宫事件叙事",
-    execution: "sync_turn",
+    execution: "sync_pipeline",
     route: "primary",
     reviewDesc: "叙事先行通道：正文只许依照系统事实写，落账由系统重裁后执行，AI 失败零落账",
     defaultMaxTokens: 1000,
