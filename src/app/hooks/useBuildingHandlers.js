@@ -49,7 +49,7 @@ import { soloMeditateOnXueyao, dualCultivateOnXueyao, refineMedicineOnXueyao, xu
 import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
-import { narrateFestivalBeat } from "./festivalBeat.js";
+import { narrateFestivalBeat, isFestivalKindInFlight } from "./festivalBeat.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 // 风月面板 act 的换房/切档守卫（模块级可直测，与 dungeonBeat 同律）：
@@ -492,12 +492,21 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       });
       return;
     }
+    // Review F1：避让叙事在飞——此刻开决斗，叙事先落记 yielded，打赢也被当届防重拒掉。
+    if (isFestivalKindInFlight("midnight")) {
+      applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故正酣，稍待片刻再动手。" }] });
+      return;
+    }
     captureUndo();
+    // Review F2：任务一生只推一回（与避让同口径 firstEditionPending）——
+    // MIDNIGHT_FLAG 已立或任务已结的届次，战斗只走权威账，questId 置空不再发任务赏。
+    const firstEditionPending = !(state.flags || []).includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+    const flagsNext = (state.flags || []).includes(MIDNIGHT_FLAG) ? (state.flags || []) : [...(state.flags || []), MIDNIGHT_FLAG];
     applyResult(featureCtx(), {
-      changes: { flags: [...(state.flags || []), MIDNIGHT_FLAG] },
+      changes: { flags: flagsNext },
       logs: [{ t: "cmd", text: `> ❢ 跑马大会·${event.title}：${choice.label}` }],
     });
-    setPendingQuestBranch({ questId: "paoma_ziye", flag: choice.flag, mode: "combat", title: `跑马大会·${event.title}`, aftermath: choice.aftermath });
+    setPendingQuestBranch({ questId: firstEditionPending ? "paoma_ziye" : null, flag: choice.flag, mode: "combat", title: `跑马大会·${event.title}`, aftermath: choice.aftermath });
     setDuelingNpc(buildQuestFoe({ flag: choice.flag, combatNpc: choice.combatNpc }));
   }, { feature: "festival.midnight" }), [captureUndo, setPendingQuestBranch, setDuelingNpc]);
 

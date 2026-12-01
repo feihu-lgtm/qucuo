@@ -30,6 +30,13 @@ import {
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
+const inFlightKinds = new Set();
+
+// 跨路径竞态守卫（Review F1）：避让叙事在飞时，战斗路径必须拒开——
+// 否则叙事先落账记了 yielded，决斗打赢也被当届防重拒掉，白挨 −15。
+export function isFestivalKindInFlight(kind) {
+  return inFlightKinds.has(kind);
+}
 
 const PROBES = {
   contest: (state, p) => probeEnterContest(state, p.contestId),
@@ -75,10 +82,12 @@ export async function narrateFestivalBeat({
   const key = [kind, payload.contestId || payload.name || "", Math.floor((gameStore.getState().time || 0) / 24)].join("|");
   if (inFlightBeats.has(key)) return { ok: false, inFlight: true };
   inFlightBeats.add(key);
+  inFlightKinds.add(kind);
   try {
     return await narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride });
   } finally {
     inFlightBeats.delete(key);
+    inFlightKinds.delete(kind);
   }
 }
 
