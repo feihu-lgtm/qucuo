@@ -1,10 +1,18 @@
 [
     {
-    "version": "v0.16.3",
+    "version": "v0.16.4",
     "codename": "叙事先行通道",
     "time": "2026-12-01 16:15",
     "notes": [
       "公共叙事先行通道 narrativeBeat 落地+地宫事件 dungeon.beat 首开：先 AI 后落账，失败零落账（#752 U2）"
+    ]
+  },
+  {
+    "version": "v0.16.3",
+    "codename": "风月黑市基座",
+    "time": "2026-12-01 16:13",
+    "notes": [
+      "WO-27A 68件入册+双修引擎+双轨工具+innerSettle"
     ]
   },
   {

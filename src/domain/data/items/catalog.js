@@ -158,6 +158,7 @@ export const QINGCHENG_QUEST = getContent("itemGroup", "QINGCHENG_QUEST").map(id
 export const RESIDENT_FILL_GOODS = getContent("itemGroup", "RESIDENT_FILL_GOODS").map(id => getContent("item", id));
 // 跑马大会具名物（named，跑马集市铺货 + 比武彩头仪卫戟）
 export const PAOMA_GOODS = getContent("itemGroup", "PAOMA_GOODS").map(id => getContent("item", id));
+export const BROTHEL_BM_GOODS = getContent("itemGroup", "BROTHEL_BM_GOODS").map(id => getContent("item", id));
 // 雪域三宗（萨迦/噶举/苯门）与打箭炉具名物
 export const SNOWLAND_SECTS_GOODS = getContent("itemGroup", "SNOWLAND_SECTS_GOODS").map(id => getContent("item", id));
 
@@ -210,6 +211,10 @@ export function makeCatalogItem(entry) {
   // 饰品/杂物没有攻防基准，价格用基准价（饰品的价值在 effect/sixDim，不体现在攻防倍率）
   if (out.buyPrice == null) out.buyPrice = price.buyPrice;
   out.sellPrice = Math.max(1, Math.round(out.buyPrice / 2));
+  // 信物/证物类条目显式标价（0=不可变卖）与 unsellable 标记须随实例走——
+  // 丢了它们信件领奖/当铺/商店会把通行信物套现，回程锁死（Review #757）
+  if (entry.sellPrice != null) out.sellPrice = entry.sellPrice;
+  if (entry.unsellable) out.unsellable = true;
 
   // 特效（复用武学标志位，装备时叠到招式上；接线见 combat 层）
   if (entry.effect) out.effect = { ...entry.effect };
@@ -246,6 +251,7 @@ export const CATALOG = [
   ...QINGCHENG_QUEST,      // 青城派任务物与奖励（named）
   ...RESIDENT_FILL_GOODS,    // 合稿补驻场人物（黑风寨、锦官城）的随身物
   ...SNOWLAND_SECTS_GOODS,   // 雪域三宗与打箭炉具名物
+  ...BROTHEL_BM_GOODS,         // 风月寒榻与三大黑市具名物（WO-27A，表里同效）
 ];
 
 // name → 条目，供"按名取物"（任务发放具名物品、商店铺货、AI 引用时反查数值）

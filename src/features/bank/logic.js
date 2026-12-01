@@ -53,6 +53,10 @@ export function pledge(state, itemId, pledgeValue) {
     typeof entry === "object" && entry?.id === itemId
   ));
   if (!item) return { logs: [] };
+  // 不可变卖物（通行信物/任务证物）拒当——与卖货闸同口径
+  if (item.unsellable) {
+    return { logs: [{ t: "sys", text: `  「${item.name}」是不能见光的要紧物什，朝奉摆手不收。` }] };
+  }
   // 任务要件拒当——当了出包采集点会再刷一件，反复质押是无限银（与卖货闸同口径）
   if (questPropNeededByProgress(state?.questProgress, item.name)) {
     return { logs: [{ t: "sys", text: `  「${item.name}」是任务还要用的东西，朝奉摆手不收——先紧着任务用。` }] };
