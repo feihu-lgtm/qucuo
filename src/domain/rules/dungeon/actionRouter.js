@@ -227,6 +227,34 @@ export const BEAT_ACTIONS = {
       return next;
     },
   },
+  // 谜题解开（副本谜题交互单元）：解开瞬间只出 beat——AI 写成后重裁落账；
+  // 同一题只记一次（solvedPuzzles 账），大集解谜落账热闹度 +1。
+  puzzleSolve: {
+    gate(runState, option) {
+      const room = option.puzzleRoom || runState.current;
+      if ((runState.solvedPuzzles || []).includes(room)) return { refuse: "  这道机关已经解开了。" };
+      if (runState.map?.rooms?.[room]?.roomEvent?.resolved) return { refuse: "  这道机关已经解开了。" };
+      return { cost: null, prompt: option.prompt || "玩家解开了地宫机关谜题，机括轰然运转，奖赏就在眼前。" };
+    },
+    settle(runState, option, { config, narratedText } = {}) {
+      const room = option.puzzleRoom || runState.current;
+      // 重裁：同题不重复发奖——solvedPuzzles 与 roomEvent.resolved 任一已记即原样退回
+      if ((runState.solvedPuzzles || []).includes(room)) return runState;
+      if (runState.map?.rooms?.[room]?.roomEvent?.resolved) return runState;
+      let next = { ...runState };
+      delete next.activePuzzle;
+      next = markEvent(next, { resolved: true, options: undefined });
+      // 不分 grid 一律记账：防重只看这本账
+      next.solvedPuzzles = [...new Set([...(next.solvedPuzzles || []), room])];
+      if (next.map?.gridSize) {
+        next.loot = mergeLoot(next.loot, { money: 20, exp: 5, pot: 8 });
+      }
+      // 只有大集解谜加热闹度——其他宫的环境槽是警戒/灯火等危害槽，解开谜题不该推高（Review 修）。
+      if (config?.envMeter?.tagKey === "buzz") next = adjustEnvMeter(next, config, +1);
+      next.log = [...next.log, narratedText];
+      return next;
+    },
+  },
   // 大集市井三人（详设 5.6）：算命/杂耍/货郎，全部先闸后 AI 后重裁落账。
   dajiDivine: {
     gate(runState, option, { config } = {}) {
@@ -813,7 +841,13 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
 }
 
 export function routeRoomText(runState, text, { attrs = {} } = {}) {
-  const ap = runState?.activePuzzle;
+  let ap = runState?.activePuzzle;
+  if (ap?.instance && ap.room !== runState.current) {
+    // 谜题是房内交互：离了房即作废，绝不跨房记账/误吃别的房的输入（Review 修）。
+    runState = { ...runState };
+    delete runState.activePuzzle;
+    ap = null;
+  }
   if (!ap?.instance) return { runState, log: null, needsAI: true, text };
   const input = ap.instance.parseIntent?.(text);
   if (!input) return { runState, log: null, needsAI: true, text };
@@ -821,13 +855,32 @@ export function routeRoomText(runState, text, { attrs = {} } = {}) {
   const r = ap.instance.applyAction(input, ap.state, attrs);
   const next = { ...runState, log: [...runState.log, r.log] };
   if (r.done) {
-    delete next.activePuzzle;
-    let doneNext = markEvent(next, { resolved: true, options: undefined });
-    if (doneNext.map?.gridSize) {
-      doneNext.solvedPuzzles = [...new Set([...(doneNext.solvedPuzzles || []), runState.current])];
-      doneNext.loot = mergeLoot(doneNext.loot, { money: 20, exp: 5, pot: 8 });
+    // 解开瞬间不落账也不摘谜题——只出 beat；AI 失败/空正文/丢弃时谜题原样保留可重交，
+    // 只有 settle 成功才摘除 activePuzzle（失败零副作用）。
+    const config = DUNGEON_DISTRICTS_ALL[runState.districtKey] || {};
+    const gate = BEAT_ACTIONS.puzzleSolve.gate(next, { puzzleRoom: ap.room });
+    if (gate.refuse) {
+      const refuseNext = { ...next, log: [...next.log, gate.refuse] };
+      return { runState: refuseNext, log: gate.refuse, done: true, fail: false };
     }
-    return { runState: doneNext, log: r.log, done: true, fail: !!r.fail };
+    const prompt = `玩家在地宫「${runState.displayName || runState.districtKey}」里解开了机关谜题（${ap.instance.prompt || "谜题"}）。写谜题解开瞬间机括运转的场景与玩家的收获感。`;
+    next.activePuzzle = { ...ap, state: r.state };
+    return {
+      runState: next,
+      log: r.log,
+      done: true,
+      fail: false,
+      beat: {
+        kind: "puzzleSolve",
+        label: "解开谜题",
+        npcName: null,
+        costsMoney: false,
+        districtName: runState.displayName || runState.districtKey,
+        prompt,
+        option: { puzzleRoom: ap.room, prompt },
+        identity: { seed: runState.seed, room: runState.current, step: runState.step, runId: runState.runId },
+      },
+    };
   }
   next.activePuzzle = { ...ap, state: r.state };
   return { runState: next, log: r.log, done: false, fail: !!r.fail };
