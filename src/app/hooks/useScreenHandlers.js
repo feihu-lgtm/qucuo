@@ -15,8 +15,8 @@ import {
 import { inviteCompanion } from "../../features/npc/inviteCompanion.js";
 import { recruitOC, applyRecruit, hirePriceFor } from "../../features/npc/ocRecruit.js";
 import { recruitNemesis } from "../../features/npc/recruitNemesis.js";
-import { openGoldenEgg } from "../../features/npc/goldenEgg.js";
-import { eggPrizePending, markEggPrizeOpen, runEggPrize } from "./eggBackfill.js";
+import { gateGoldenEgg } from "../../features/npc/goldenEgg.js";
+import { eggPrizePending, markEggPrizeOpen, clearEggPrizeOpen, narrateEggPrize } from "./eggBackfill.js";
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { stationCompanion, unstationCompanion } from "../../domain/rules/companion/companion.js";
 import { companionReunionLine } from "../../features/npc/companionChatter.js";
@@ -87,24 +87,26 @@ export function useScreenHandlers({
     applyResult(featureCtx(), result);
   }, { feature: "npc.recruitNemesis" }), [captureUndo]);
 
-  // 元朵朵·金鸟金蛋：开场两行与签到日立刻落定（防连点重领），奖品由 AI 在系统掷定的品阶里
-  // 自由随机后补到；无 API / AI 失败退回加权奖池。回包落账走 applyResult 统一边界。
+  // 元朵朵·金鸟金蛋（U12 叙事先行）：点下只过闸——AI 写开蛋正文，写成按最新状态重裁
+  // 才落账（奖品+签到+目击记忆）；AI 失败/空正文/drop/换档零落账、不留撤销点、不耗时。
   const handleGoldenEgg = useCallback((npc) => applyResult(featureCtx(), () => {
-    // 连点防重领：签到账后移到奖品落账帧（Review 修①），异步窗口靠内存 pending 闸。
+    // 连点防重领：签到账在落账帧才写，异步窗口靠内存 pending 闸。
     if (eggPrizePending()) {
       addLog([{ t: "sys", text: "  金鸟还在路上，蛋还没开完——莫急。" }]);
       return;
     }
-    const opened = openGoldenEgg(gameStore.getState(), npc);
-    if (opened.changes) captureUndo();
+    const gate = gateGoldenEgg(gameStore.getState(), npc);
     setActiveTarget(npc.name);
-    applyResult(featureCtx(), opened);
-    if (opened.quality) {
-      markEggPrizeOpen();
-      runEggPrize(opened.quality, {
-        apply: (result) => applyResult(featureCtx(), result, { feature: "npc.goldenEggPrize", background: true }),
-      });
+    if (!gate.pass) {
+      if (gate.alreadyClaimed) {
+        addLog([{ t: "sys", text: "  金鸟一日只来一趟——今日已经开过彩了，明儿请早。" }]);
+      } else if (gate.refuse) {
+        addLog([{ t: "err", text: gate.refuse }]);
+      }
+      return;
     }
+    markEggPrizeOpen();
+    narrateEggPrize(npc, { captureUndo, addLog }).finally(clearEggPrizeOpen);
   }, { feature: "npc.goldenEgg" }), [captureUndo]);
 
   // OC 冒险者四路招募：recruitOC 判门成功则 applyRecruit 落盘，失败只写系统日志

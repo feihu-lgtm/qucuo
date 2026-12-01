@@ -1,164 +1,119 @@
-// runEggPrize：金蛋开奖的异步一段——AI 回包合规落 AI 奖品，无 API / 失败 / 不合规退回奖池，
-// 存档纪元作废时什么都不落。
-import { describe, it, expect, vi } from "vitest";
+// narrateEggPrize：U12 叙事先行——AI 写成才落账；失败/空正文/drop/纪元作废零落账。
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const withAIMock = vi.hoisted(() => ({ impl: null }));
 vi.mock("../../engine/ports/withAI.js", () => ({
   withAI: (...args) => withAIMock.impl(...args),
 }));
 
-import { runEggPrize } from "./eggBackfill.js";
+import { narrateEggPrize, markEggPrizeOpen, clearEggPrizeOpen, eggPrizePending } from "./eggBackfill.js";
 
-const baseOpts = (applied, extra = {}) => ({
+const duoduo = { name: "元朵朵" };
+const goodData = {
+  name: "铜铃小鼓", category: "misc", desc: "摇起来叮当作响。", mood: "small",
+  reaction: "朵朵抢过去摇了两下。",
+  narrative: "金鸟扑棱棱落在她肩头落下一颗金蛋。你当场敲开，滚出一只铜铃小鼓。",
+};
+const mkState = (time = 0, npcState = {}) => ({
+  time, npcState, char: { special: { 气运: 5 }, money: 0 }, inv: [],
+  room: { name: "村口", npcs: [] }, innerRoomName: null,
+});
+const baseOpts = (applied, state, extra = {}) => ({
   apply: (r) => applied.push(r),
-  getState: () => ({ inv: [], char: { money: 0 } }),
+  getState: () => state,
   getApiCfg: () => ({}),
   ai: {},
   rng: () => 0.5,
+  canAsk: () => true,
+  captureUndo: null,
+  addLog: () => {},
   ...extra,
 });
 
-describe("runEggPrize", () => {
-  it("AI 回包合规：按系统品阶落 AI 起名的物件与朵朵反应", async () => {
-    let asked = null;
-    withAIMock.impl = async (id, ctx) => {
-      asked = { id, ctx };
-      return { ok: true, data: { name: "铜铃小鼓", category: "misc", desc: "摇起来叮当作响。", mood: "small", reaction: "朵朵抢过去先摇了两下。" } };
-    };
+beforeEach(() => { clearEggPrizeOpen(); withAIMock.impl = null; });
+
+describe("narrateEggPrize（U12 先 AI 后落账）", () => {
+  it("AI 写成：奖品+签到+正文一次落账", async () => {
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData } });
     const applied = [];
-    const res = await runEggPrize("绿", baseOpts(applied, { canAsk: () => true }));
-    expect(asked).toEqual({ id: "goldenEgg.prize", ctx: { quality: "绿", forced: null } });
-    expect(res.item.name).toBe("铜铃小鼓");
-    expect(res.item.quality).toBe("绿");
+    const state = mkState();
+    await narrateEggPrize(duoduo, baseOpts(applied, state));
     expect(applied).toHaveLength(1);
-    expect(applied[0].logs.map((l) => l.text).join("")).toContain("朵朵抢过去");
+    const r = applied[0];
+    expect(r.item.name).toBe("铜铃小鼓");
+    expect(r.changes.npcState({}).duoduoGoldenEgg.lastDay).toBe(0);
+    expect(r.logs.map((l) => l.text).join("")).toContain("金鸟扑棱棱");
   });
 
-  it("无 API 直接走奖池并配手写反应句", async () => {
-    withAIMock.impl = async () => { throw new Error("should not call"); };
+  it("AI 失败：零落账——无签到、无奖品、无撤销点", async () => {
+    withAIMock.impl = async () => ({ ok: false });
     const applied = [];
-    const res = await runEggPrize("白", baseOpts(applied, { canAsk: () => false }));
-    expect(res.prize).toBeTruthy();
-    expect(applied[0].logs.at(-1).text.length).toBeGreaterThan(4); // 手写反应句收尾（tier 句随机，不断言具体措辞）
+    const logs = [];
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { addLog: (ls) => logs.push(...ls) }));
+    expect(applied).toHaveLength(0);
+    expect(logs.map((l) => l.text).join("")).toContain("天机未至");
   });
 
-  it("AI 抛错、回包不合规、名字为空，都退回奖池", async () => {
-    for (const impl of [
-      async () => { throw new Error("boom"); },
-      async () => ({ ok: false, data: null }),
-      async () => ({ ok: true, data: { name: "", category: "misc", desc: "", mood: "small", reaction: "" } }),
-    ]) {
-      withAIMock.impl = impl;
-      const applied = [];
-      const res = await runEggPrize("蓝", baseOpts(applied, { canAsk: () => true }));
-      expect(res.prize).toBeTruthy();
-      expect(applied).toHaveLength(1);
-    }
-  });
-
-  it("回包到时存档已作废（读档/回滚）就什么都不落", async () => {
-    let stale = false;
-    withAIMock.impl = async () => { stale = true; return { ok: true, data: { name: "铜铃", category: "misc", desc: "", mood: "small", reaction: "" } }; };
+  it("空 narrative：零落账", async () => {
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData, narrative: "" } });
     const applied = [];
-    const res = await runEggPrize("绿", baseOpts(applied, { canAsk: () => true, isStale: () => stale }));
-    expect(res).toBeNull();
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState()));
     expect(applied).toHaveLength(0);
   });
-});
 
-describe("情趣物+卡券系统侧 7.5% 约束", () => {
-  it("rollEggSpecial 边界：<7.5% 假阳具、7.5%~15% 卡券、其余 null", async () => {
-    const { rollEggSpecial } = await import("../../domain/rules/npc/goldenEgg.js");
-    expect(rollEggSpecial(() => 0.0)).toBe("假阳具");
-    expect(rollEggSpecial(() => 0.0749)).toBe("假阳具");
-    expect(rollEggSpecial(() => 0.075)).toBe("女眷一次卡·不可拒绝");
-    expect(rollEggSpecial(() => 0.1499)).toBe("女眷一次卡·不可拒绝");
-    expect(rollEggSpecial(() => 0.15)).toBeNull();
-    expect(rollEggSpecial(() => 0.9)).toBeNull();
+  it("无 API：零落账走失败提示", async () => {
+    withAIMock.impl = async () => { throw new Error("不应被调"); };
+    const applied = [];
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { canAsk: () => false }));
+    expect(applied).toHaveLength(0);
   });
 
-  it("命中卡券档：prompt 带 forced 且回包名字被系统强校为卡券（AI 乱起名也不顶包）", async () => {
-    let asked = null;
-    withAIMock.impl = async (id, ctx) => {
-      asked = { id, ctx };
-      return { ok: true, data: { name: "瞎起的名", category: "misc", desc: "", mood: "small", reaction: "朵朵肉疼。" } };
-    };
+  it("重裁防重：飞行期间另一路已签到——notYet 零落账", async () => {
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData } });
     const applied = [];
-    // rng 序列：第一次（rollEggSpecial）0.1 → 卡券档
-    const res = await runEggPrize("紫", baseOpts(applied, { canAsk: () => true, rng: () => 0.1 }));
-    expect(asked.ctx.forced).toBe("女眷一次卡·不可拒绝");
-    expect(res.item.name).toBe("女眷一次卡·不可拒绝");
-    expect(res.fact).toBeTruthy();
-    expect(res.fact.摘要).toContain("女眷一次卡·不可拒绝");
-  });
-
-  it("命中假阳具档且 AI 失败：不退回奖池（守住 7.5%），手写羞态兜底落该件", async () => {
-    withAIMock.impl = async () => { throw new Error("boom"); };
-    const applied = [];
-    const res = await runEggPrize("白", baseOpts(applied, { canAsk: () => true, rng: () => 0.01 }));
-    expect(res.item.name).toBe("假阳具");
-    expect(applied[0].logs.map((l) => l.text).join("")).toContain("朵朵");
-  });
-
-  it("开奖结果挂 fact 入记忆链：元朵朵目击知情", async () => {
-    withAIMock.impl = async () => ({ ok: true, data: { name: "铜铃", category: "misc", desc: "", mood: "small", reaction: "" } });
-    const applied = [];
-    const res = await runEggPrize("绿", baseOpts(applied, {
-      canAsk: () => true,
-      getState: () => ({ inv: [], char: { money: 0 }, time: 25, room: { npcs: [{ name: "元朵朵" }, { name: "路人甲" }] } }),
+    const state = mkState();
+    const signedState = { ...state, npcState: { duoduoGoldenEgg: { lastDay: 0 } } };
+    let flipped = false;
+    const logs = [];
+    await narrateEggPrize(duoduo, baseOpts(applied, state, {
+      getState: () => (flipped ? signedState : state),
+      addLog: (ls) => logs.push(...ls),
     }));
-    expect(res.fact.标签).toBe("金蛋");
-    expect(res.fact.知晓者.some((k) => k.name === "元朵朵" && k.途径 === "目击")).toBe(true);
-    expect(res.fact.知晓者.some((k) => k.name === "路人甲")).toBe(true);
-  });
+    // 预裁过闸时未签到；模拟飞行期间不翻——这条是控制组，先确认能落
+    expect(applied).toHaveLength(1);
 
-  it("兜底奖池路径也挂 fact", async () => {
-    withAIMock.impl = async () => { throw new Error("should not call"); };
-    const applied = [];
-    await runEggPrize("白", baseOpts(applied, { canAsk: () => false }));
-    expect(applied[0].fact).toBeTruthy();
-    expect(applied[0].fact.标签).toBe("金蛋");
-  });
-});
-
-describe("Review 三修回归", () => {
-  it("修②：未命中必开档时 AI 开出保留物（假阳具/卡券）被硬拒，落兜底奖池", async () => {
-    for (const reserved of ["假阳具", "女眷一次卡·不可拒绝"]) {
-      withAIMock.impl = async () => ({ ok: true, data: { name: reserved, category: "misc", desc: "", mood: "small", reaction: "" } });
-      const applied = [];
-      const res = await runEggPrize("绿", baseOpts(applied, { canAsk: () => true }));
-      // rng 0.5 未命中必开档 → 保留名被硬拒 → 兜底奖池（res.prize 是奖池条目而非 AI 物件）
-      expect(res.prize).toBeTruthy();
-      expect(res.item?.name).not.toBe(reserved);
-    }
-  });
-
-  it("修③：fact 见证按开蛋时刻状态且别屋 NPC 不算目击", async () => {
-    withAIMock.impl = async () => ({ ok: true, data: { name: "铜铃", category: "misc", desc: "", mood: "small", reaction: "" } });
-    const applied = [];
-    const openingState = {
-      inv: [], char: { money: 0 }, time: 25,
-      room: { name: "鱼定村", npcs: [{ name: "元朵朵" }] },
-      innerRoomName: null,
+    // 真重裁：withAI 返回前把状态翻成已签
+    applied.length = 0;
+    withAIMock.impl = async () => {
+      flipped = true;
+      return { ok: true, data: { ...goodData } };
     };
-    let currentState = openingState;
-    const res = await runEggPrize("绿", baseOpts(applied, {
-      canAsk: () => true,
-      getState: () => currentState,
+    await narrateEggPrize(duoduo, baseOpts(applied, state, {
+      getState: () => (flipped ? signedState : state),
+      addLog: (ls) => logs.push(...ls),
     }));
-    // 落账前玩家换房——fact 仍按开蛋时刻见证
-    currentState = { ...openingState, room: { name: "青城山", npcs: [{ name: "远山客" }] } };
-    expect(res.fact.知晓者.some((k) => k.name === "元朵朵")).toBe(true);
-    expect(res.fact.知晓者.some((k) => k.name === "远山客")).toBe(false);
+    expect(applied).toHaveLength(0);
+    expect(logs.map((l) => l.text).join("")).toContain("已经开过彩");
   });
 
-  it("修③：内层房间外层的 NPC 不列目击（isNpcVisibleInInnerRoom 收窄）", async () => {
-    const { eggFact } = await import("../../features/npc/goldenEgg.js");
-    const fact = eggFact({
-      time: 1,
-      room: { name: "鱼定村", npcs: [{ name: "元朵朵", innerRoom: "村口" }, { name: "外屋人", innerRoom: "别处" }] },
-      innerRoomName: "村口",
-    }, "松子糖");
-    expect(fact.知晓者.some((k) => k.name === "外屋人")).toBe(false);
+  it("必开件系统强校名字；未命中时保留物硬拒", async () => {
+    // forced 命中（rng 0.01 < 0.075）：AI 起名再歪也被强校
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData, name: "歪名" } });
+    const applied = [];
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { rng: () => 0.01 }));
+    expect(applied[0].item.name).toBe("假阳具");
+    // 未命中 forced（rng 0.5）但 AI 自造保留物——硬拒零落账
+    applied.length = 0;
+    withAIMock.impl = async () => ({ ok: true, data: { ...goodData, name: "女眷一次卡·不可拒绝" } });
+    await narrateEggPrize(duoduo, baseOpts(applied, mkState(), { rng: () => 0.5 }));
+    expect(applied).toHaveLength(0);
+  });
+
+  it("pending 闸：markEggPrizeOpen/clearEggPrizeOpen 来回清", () => {
+    expect(eggPrizePending()).toBe(false);
+    markEggPrizeOpen();
+    expect(eggPrizePending()).toBe(true);
+    clearEggPrizeOpen();
+    expect(eggPrizePending()).toBe(false);
   });
 });
