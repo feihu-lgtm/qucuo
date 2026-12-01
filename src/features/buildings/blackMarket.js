@@ -7,6 +7,8 @@ import { factionRepOf, applyFactionRep } from "../../domain/rules/economy/factio
 import { adjustTension } from "../../domain/rules/conflict/tension.js";
 import { makeBuffFlag } from "../../utils/buffSystem.js";
 import { CATALOG_INDEX, makeCatalogItem } from "../../domain/data/items/catalog.js";
+import { getBuildingIdForInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { priceForQuality } from "../../domain/rules/economy/equipment.js";
 
 // 建筑 → 黑市店号（协调者核①：服务必须真的站在对应黑市房里，不信 UI payload 的 shopKey）
 export const BM_BUILDING_TO_SHOP = {
@@ -16,7 +18,12 @@ export const BM_BUILDING_TO_SHOP = {
   blackmarket_gaibang_services: "摸骨换皮寮",
 };
 export function blackMarketShopAt(state) {
-  return BM_BUILDING_TO_SHOP[state?.room?.buildingId] || null;
+  // 内层移动只写 innerRoomName 不写 room.buildingId——与 intakeTurn 同口径重建：
+  // 在内层按 innerRoomName 反查所属建筑，外层才信 room.buildingId。
+  const buildingId = state?.innerRoomName
+    ? getBuildingIdForInnerRoom(state?.room?.name, state.innerRoomName)
+    : state?.room?.buildingId;
+  return BM_BUILDING_TO_SHOP[buildingId] || null;
 }
 
 const dayOf = (time) => Math.floor((time || 0) / 24);
@@ -54,7 +61,7 @@ export function blackMarketLens(state, shopKey) {
   if (!shop) return null;
   const nightOpen = isNightContrabandOpen(state.time);
   const items = (shop.items || []).map((cfg) => {
-    const base = cfg.price ?? 0;
+    const base = cfg.price ?? priceForQuality(cfg.category, cfg.quality)?.buyPrice ?? 0;
     const q = quoteBlackMarketPrice(state, shopKey, base);
     const nightLocked = cfg.nightOnly === true && !nightOpen;
     return {
@@ -115,9 +122,15 @@ export function openMysteryBundle(state, shopKey, idx, { useToken = false } = {}
   const total = Object.values(w).reduce((a, x) => a + x, 0);
   let roll = rng() * total, tier = "乌龙";
   for (const [k, v] of Object.entries(w)) { roll -= v; if (roll <= 0) { tier = k; break; } }
-  // 奖池：同店货单中对应品质的非孤品货，乌龙无货
-  const pool = (shop.items || []).filter((i) => i.quality === tier && !i.nightOnly);
-  const prize = tier === "乌龙" || pool.length === 0 ? null
+  // 奖池：同店货单中对应品质的非孤品货；该品质空池时放宽到全部非孤品货
+  // （铜筹必出紫橙而店内橙品全是子夜孤品时，曾收钱不发货），再空按乌龙兜底补铜筹。
+  let effTier = tier;
+  let pool = (shop.items || []).filter((i) => i.quality === effTier && !i.nightOnly);
+  if (effTier !== "乌龙" && pool.length === 0) {
+    pool = (shop.items || []).filter((i) => !i.nightOnly);
+  }
+  if (effTier !== "乌龙" && pool.length === 0) effTier = "乌龙";
+  const prize = effTier === "乌龙" || pool.length === 0 ? null
     : pool[Math.floor(rng() * pool.length) % pool.length].name;
   // 铜筹只扣一枚（协调者核②：filter 全删曾把 N 枚全抹掉）
   let inv2 = inv;
@@ -127,11 +140,11 @@ export function openMysteryBundle(state, shopKey, idx, { useToken = false } = {}
   }
   const grants = [];
   if (prize) grants.push(prize);
-  if (tier === "乌龙") grants.push("黑市压胜铜筹"); // 防非酋兜底
+  if (effTier === "乌龙") grants.push("黑市压胜铜筹"); // 防非酋兜底
   const day = dayOf(state.time);
   const rec = { day, opened: [...opened, idx] };
   return {
-    ok: true, price, tier, prize, tokenUsed: useToken,
+    ok: true, price, tier: effTier, prize, tokenUsed: useToken,
     changes: {
       char: { ...(state.char || {}), money: money - price },
       inv: [...inv2, ...grants.map((name) => {
