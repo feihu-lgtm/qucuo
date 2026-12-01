@@ -29,9 +29,14 @@ export function createUndoController({
       try { listener(); } catch {}
     }
   };
+  // 返回 discard 句柄（F3 撤销点改造）：叙事先行通道在 AI 前捕点，
+  // 失败/drop/重裁落空时丢弃——上一个回滚点原样保留，失败不留撤销点。
+  // 句柄按快照身份判等：期间若有别的动作自捕新点，discard 空转不误伤。
   const captureUndo = (turn = getTurnContext()) => {
     try {
-      undoSnapshotRef.current = structuredClone(buildCurrentSnapshot());
+      const prev = undoSnapshotRef.current;
+      const snapshot = structuredClone(buildCurrentSnapshot());
+      undoSnapshotRef.current = snapshot;
       if (undoSnapshotRef.current) {
         undoDayMaterials.set(undoSnapshotRef.current, snapshotDayMaterial());
       }
@@ -39,7 +44,17 @@ export function createUndoController({
         undoOwners.set(undoSnapshotRef.current, turn.id);
         turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
       }
-    } catch { undoSnapshotRef.current = null; }
+      return {
+        snapshot,
+        discard: () => {
+          if (undoSnapshotRef.current === snapshot) {
+            undoSnapshotRef.current = prev ?? null;
+            undoDayMaterials.delete(snapshot);
+            undoOwners.delete(snapshot);
+          }
+        },
+      };
+    } catch { undoSnapshotRef.current = null; return null; }
   };
 
   const rollbackOneStep = () => {

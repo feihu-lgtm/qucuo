@@ -27,19 +27,22 @@ export async function narrateBeat({
     addLog([{ t: "sys", text: notYetText }]);
     return;
   }
-  // undo 快照在叙事前捕获——叙事走 keepUndo 不自捕，回滚点是玩家动手之前。
-  captureUndo?.();
+  // undo 快照在叙事前捕获（F3）——回滚点是玩家动手之前，撤销后叙事与状态同回行动前。
+  // 失败/drop/重裁落空：discard 丢弃这个点，上一格回滚点原样保留（失败不留撤销点）。
+  const undoHandle = captureUndo?.();
   const r = await narrate(pre);
   // drop：叙事飞行期间切档/对象已陈旧（换了房、退了屏）——整条丢弃，
   // 不落账也不写系统提示（写进新场景只会让玩家摸不着头脑）。
-  if (r?.drop) return;
+  if (r?.drop) { undoHandle?.discard?.(); return; }
   if (!r?.ok || r.narrated === false) {
+    undoHandle?.discard?.();
     addLog([{ t: "sys", text: failText }]);
     return;
   }
   // 最新状态重裁——叙事飞行期间状态可能已变（钱被花掉、人走茶凉），闸按当下重算。
   const post = adjudicate();
   if (!post.changes || !Object.keys(post.changes).length) {
+    undoHandle?.discard?.();
     addLog([{ t: "sys", text: notYetText }]);
     return;
   }
