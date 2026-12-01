@@ -17,7 +17,7 @@ function mkState(startMoney, { withFact = null, payee = "鬼算子韩九" } = {}
   if (withFact == null) return { state: base, factPaid: 0 };
   // 模拟 AI 叙述付款事实先落账（materializeFacts 纯函数，直读 changes.char）
   const wit = payee ? ["主角", payee] : [];
-  const out = materializeFacts(base, [{ id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -withFact, witnesses: wit }], {});
+  const out = materializeFacts(base, [{ id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -withFact, payee, witnesses: wit }], {});
   const nextChar = typeof out.changes?.char === "function" ? out.changes.char(base.char) : (out.changes?.char || base.char);
   return { state: { ...base, char: { ...base.char, ...nextChar } }, factPaid: withFact };
 }
@@ -87,8 +87,9 @@ describe("收款人归因（裁决 2026-12-01 二裁）", () => {
       varTree: {}, dao: {}, skills: [], exp: 0, pot: 0,
     };
     const out = materializeFacts(base, [
-      { id: "G1", op: "CHANGE_VITALS_SILVER", moneyDelta: -50, witnesses: ["主角", "柳青鸢"] },
-      { id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -80, witnesses: ["主角", "鬼算子韩九"] },
+      // witnesses 顺序韩九在前——见证顺序不得干扰归因，50 必须仍归柳青鸢（协调者钉的案子）
+      { id: "G1", op: "CHANGE_VITALS_SILVER", moneyDelta: -50, payee: "柳青鸢", witnesses: ["主角", "鬼算子韩九", "柳青鸢"] },
+      { id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -80, payee: "鬼算子韩九", witnesses: ["主角", "鬼算子韩九", "柳青鸢"] },
     ], {});
     const nc = typeof out.changes?.char === "function" ? out.changes.char(base.char) : out.changes.char;
     const state = { ...base, char: { ...base.char, ...nc } };
@@ -98,6 +99,22 @@ describe("收款人归因（裁决 2026-12-01 二裁）", () => {
     // 只退付给韩九的 80；onReach -80 净扣；送礼 50 不退——最终 70+80-80=70，总净扣 130
     expect(nextChar.money).toBe(70);
     expect(200 - nextChar.money).toBe(130);
+  });
+  it("仅 witnesses 无显式 payee 也算未归因不退", () => {
+    const base = {
+      char: { money: 200, hp: [100, 100], special: {} },
+      inv: [], flags: ["quest_huanhua1_coin", "quest_huanhua1_buy"], time: 100,
+      room: { name: "锦官城", npcs: [] }, innerRoomName: "桥洞鬼灯集",
+      questProgress: { [QUEST_ID]: { status: "active", currentStageIndex: 1 } },
+      varTree: {}, dao: {}, skills: [], exp: 0, pot: 0,
+    };
+    // witnesses 里明明有韩九，但没有显式 payee——不许拿 witnesses 猜
+    const out = materializeFacts(base, [{ id: "P1", op: "CHANGE_VITALS_SILVER", moneyDelta: -80, witnesses: ["主角", "鬼算子韩九"] }], {});
+    const nc = typeof out.changes?.char === "function" ? out.changes.char(base.char) : out.changes.char;
+    const st = { ...base, char: { ...base.char, ...nc } };
+    const r = questFlagRule.run(st, { getNow: () => 1700000000000 });
+    const nextChar = typeof r.changes?.char === "function" ? r.changes.char(st.char) : { ...st.char, ...(r.changes?.char || {}) };
+    expect(nextChar.money).toBe(40); // 80 不退 + onReach -80
   });
   it("未归因付款不退：无 witnesses 的叙述付款留在账上", () => {
     const { state } = mkState(200, { withFact: 80, payee: null });

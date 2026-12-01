@@ -28,6 +28,7 @@ export function handleLearn(J, action, npc, aff, stanceMod) {
     if (Number.isFinite(lreq.totalPrice) && lreq.totalPrice > 0) {
       facts.push({
         id: nextFactId(), op: "CHANGE_VITALS_SILVER", moneyDelta: -lreq.totalPrice,
+        payee: npc.name, // 显式收款方（买断净额归因用）
         detail: `束脩银${lreq.totalPrice}两`, witnesses: ["主角", npc.name],
       });
     }

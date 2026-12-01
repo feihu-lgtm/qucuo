@@ -379,7 +379,9 @@ export function materializeFacts(state, facts, compiledWarrants) {
             // paid 记实扣（clamp 后实际少掉的银子），不是名义值——退款才不多退。
             // 按收款人分账（裁决）：witnesses 里首个非「主角」作收款方，没有的归「未归因」——
             // 买断 reconcile 只退付给买断对象的，未归因与他人一律不退。
-            const payee = (fact.witnesses || []).find((w) => w && w !== "主角") || "未归因";
+            // 只认事实显式对象字段（payee/npc/target），取不到归「未归因」——
+            // witnesses 是目击者不是收款人，顺序也不保证，绝不拿来猜（协调者二裁）。
+            const payee = fact.payee ?? fact.npc ?? fact.target ?? "未归因";
             const prev = char._factPay?.turn === turn ? char._factPay : { turn, start: before, paid: 0, byPayee: {} };
             const actual = before - next;
             char._factPay = {
