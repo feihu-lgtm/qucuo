@@ -105,6 +105,26 @@ describe("② 双通道同源：打字 facts 与面板 changes 扣银/回血/buf
     expect(J.envelope.venueServiceSettle?.settle).toContain("【已定硬账");
   });
 
+  it("一回合连签两档按滚动余额裁决——开局余额够任一档、不够两档，第二档拒决", () => {
+    const facts = [];
+    const notes = [];
+    let fid = 0;
+    const J = {
+      envelope: {
+        char: { ...baseChar, money: 40 }, inv: [], flags: [], time: 500, varTree: {},
+        npcs: [lamu], roomName: "天都镇", innerRoomName: "白石花汤池", buildingId: "bath_tiandu_huachi",
+      },
+      facts, notes, nextFactId: () => `f${++fid}`,
+      money: { run: 40 },
+    };
+    handleVenueServiceTyping(J, { venueServiceKey: "huachi_bath", kind: "free_act" });
+    expect(facts.some((f) => f.moneyDelta === -35)).toBe(true); // 第一档过
+    const factsAfterFirst = facts.length;
+    handleVenueServiceTyping(J, { venueServiceKey: "huachi_bath", kind: "free_act" });
+    expect(facts).toHaveLength(factsAfterFirst); // 第二档零签发——35>5 超支拒决
+    expect(notes.join("")).toContain("银两不足");
+  });
+
   it("银两不足 typing 直接拒决，不回退 free_act", () => {
     const facts = [];
     const notes = [];

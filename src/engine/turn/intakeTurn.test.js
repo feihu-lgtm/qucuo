@@ -36,6 +36,19 @@ describe("buildIntakeUserContent 现场喂料", () => {
     expect(text).toContain("呼延雪将断念剑拍在石桌上");
   });
 
+  it("风月服务白名单与任务候选无关——无候选也喂，按建筑过滤键", () => {
+    const text = buildIntakeUserContent({
+      playerInput: "沐浴",
+      questCandidates: [],
+      room: { name: "天都镇", buildingId: "bath_tiandu_huachi" },
+    });
+    expect(text).toContain("[风月服务白名单]");
+    expect(text).toContain("huachi_bath");
+    expect(text).not.toContain("huanhua_pipa"); // 别家建筑的键不出现
+    const empty = buildIntakeUserContent({ playerInput: "看看", questCandidates: [], room: { name: "鱼定村" } });
+    expect(empty).toContain("[风月服务白名单] 无");
+  });
+
   it("空输入不崩，占位段落不硬塞", () => {
     const text = buildIntakeUserContent({ playerInput: "看看" });
     expect(text).toContain("看看");

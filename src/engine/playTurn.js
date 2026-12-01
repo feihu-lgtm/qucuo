@@ -92,14 +92,14 @@ export async function playTurn(ctx, cmd, opts = {}) {
     // 空叙事整回合回滚：forcedEvent 段（任务 ❢/分支）正文一个字都没写出来时
     // 与天机暂阻同论——不收时辰、不置旗不发奖，玩家重试能重新出这一段
     //（用户实证：接口正常但 output 空，回合照扣、剧情永久丢失）。
-    if (turnOpts.forcedEvent && !(narrated.turn?.narrativeText || "").trim()) {
+    if (turnOpts.forcedEvent && (narrated.turn?.modelProseEmpty ?? !(narrated.turn?.narrativeText || "").trim())) {
       if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
       turnMonitor.transition(trace, PHASE.ERROR, "forcedEvent 叙事空回");
       return { ok: false, error: new Error("天机空回——叙事一个字都没落地") };
     }
     // WO-27B 风月服务空正文保护：判官签了 venueService 账的回合，AI 叙事失败或
     // 空正文与 forcedEvent 同等中止 commitRound——绝不扣银发奖（设计稿 §2.2 硬律）。
-    if (narrated.turn?.venueServiceSettle && !(narrated.turn?.narrativeText || "").trim()) {
+    if (narrated.turn?.venueServiceSettle && (narrated.turn?.modelProseEmpty ?? !(narrated.turn?.narrativeText || "").trim())) {
       if (snapshot) withTurnContext(trace, () => restoreSnapshot(snapshot, getGameState, gameActions, trace.id));
       turnMonitor.transition(trace, PHASE.ERROR, "venueService 叙事空回");
       return { ok: false, error: new Error("天机空回——风月服务叙事未落地，分文未动") };

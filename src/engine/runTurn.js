@@ -327,6 +327,8 @@ async function runTurnSteps(ctx, cmd, opts) {
   }
 
   // ── WO-13 尾章校对与落账编译（S4 拆到 turn/judgePhase.js）──
+  // 模型原文空否须在尾章补锚前定格——系统补写的事实短句不算正文（WO-27B 空正文保护据此处判决）
+  const modelProseEmpty = !(narrativeText || rawFull || "").trim();
   const judgeTailOut = verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeText, rawFull, p, addLog, trace });
   let judgeEffects = judgeTailOut.judgeEffects;
   narrativeText = judgeTailOut.narrativeText;
@@ -389,6 +391,7 @@ async function runTurnSteps(ctx, cmd, opts) {
     const liveNow = ctx.getGameState?.() || {};
     const roomNow = liveNow.room || deps.room || {};
     return {
+      modelProseEmpty,
       narrativeText,
       turn: getGameStateTime(ctx, deps),
       location: roomNow.name || "",

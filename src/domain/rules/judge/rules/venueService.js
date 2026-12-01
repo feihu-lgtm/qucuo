@@ -299,8 +299,12 @@ export function handleVenueServiceTyping(J, action) {
   const roomName = envelope.roomName || envelope.place || "";
   const innerRoomName = envelope.innerRoomName ?? null;
   const buildingId = innerRoomName ? getBuildingIdForInnerRoom(roomName, innerRoomName) : (envelope.buildingId || null);
+  // money.run 是回合内滚动余额（freeAct/give 同口径）：上一笔服务/破费已扣减在内，
+  // 以它为准裁决可防「一回合连点两档、各按开局余额过闸」的超支签发。
+  const charIn = { ...(envelope.char || {}) };
+  if (typeof J.money?.run === "number") charIn.money = J.money.run;
   const state = {
-    char: envelope.char || {},
+    char: charIn,
     skills: envelope.skills,
     inv: envelope.inv || [],
     flags: envelope.flags || [],
