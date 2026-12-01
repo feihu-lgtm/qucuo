@@ -9,7 +9,7 @@ const padStyle = { padding: 16 };
 const textStyle = { color: "var(--text)", marginBottom: 12, fontSize: "var(--fs-md)" };
 const rowStyle = { display: "flex", gap: 8, flexWrap: "wrap" };
 
-export default function PaomaServiceScreen({ building, char, flags, time, inv, innerRoomName, inline, onClose, onInnEvent, onFeed, onBath }) {
+export default function PaomaServiceScreen({ building, char, flags, time, inv, innerRoomName, inline, onClose, onInnEvent, onFeed, onBath, onRest }) {
   const day = Math.floor((time || 0) / 24);
   const phase = getPaomaCycleInfo(time).phase;
   const monthIndex = getPaomaCycleInfo(time).monthIndex;
@@ -45,6 +45,17 @@ export default function PaomaServiceScreen({ building, char, flags, time, inv, i
             <Btn label={`泡暖汤（${INN_BATH_COST}两）`}
               disabled={phase === "idle" || money < INN_BATH_COST}
               onClick={() => onBath?.()} />
+          )}
+          {isInn && (
+            // Review：际遇屏不能把住宿功能顶掉——普通/上等客房同 InnScreen 口径补上。
+            <>
+              <Btn label={`普通客房（${building.innPrice || 10}两）`}
+                disabled={money < (building.innPrice || 10)}
+                onClick={() => onRest?.(building.innPrice || 10, "普通客房")} />
+              <Btn label={`上等厢房（${(building.innPrice || 10) * 3}两）`}
+                disabled={money < (building.innPrice || 10) * 3}
+                onClick={() => onRest?.((building.innPrice || 10) * 3, "上等厢房")} />
+            </>
           )}
           <Btn secondary label="关闭" onClick={onClose} />
         </div>

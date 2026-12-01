@@ -144,7 +144,7 @@ function paomaServiceScreen(c) {
   return (
     <PaomaServiceScreen building={c.building} char={c.char} flags={c.flags} time={c.time} inv={c.inv}
       innerRoomName={c.innerRoomName} inline onClose={c.closeBuilding}
-      onInnEvent={c.handlePaomaInnEvent} onFeed={c.handlePaomaFeed} onBath={c.handlePaomaBath} />
+      onInnEvent={c.handlePaomaInnEvent} onFeed={c.handlePaomaFeed} onBath={c.handlePaomaBath} onRest={c.handleBuildingInn} />
   );
 }
 function paomaAware(base) {

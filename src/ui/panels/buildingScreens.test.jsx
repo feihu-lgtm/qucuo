@@ -117,5 +117,8 @@ describe("F1/F3 客栈服务分流", () => {
     expect(screenSrc).toContain("isInn || isBath || isStable");
     expect(screenSrc).toContain("客栈暖汤浴阁");
     expect(screenSrc).toContain("客栈后院大马厩");
+    // 住宿控件不回缺：普通客房/上等厢房与大客栈同在。
+    expect(screenSrc).toContain("普通客房");
+    expect(screenSrc).toContain("上等厢房");
   });
 });
