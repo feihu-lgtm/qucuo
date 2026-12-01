@@ -26,6 +26,8 @@ import GamblingScreen from "../screens/buildings/GamblingScreen.jsx";
 import PigeonCoopScreen from "../screens/buildings/PigeonCoopScreen.jsx";
 import TransportScreen from "../screens/buildings/TransportScreen.jsx";
 import ServiceScreen, { venueTiersFor } from "../screens/buildings/ServiceScreen.jsx";
+import XueyaoBedScreen from "../screens/buildings/XueyaoBedScreen.jsx";
+import { buildXueyaoView } from "../../features/buildings/xueyaoBed.js";
 import { listEligibleDualCompanions, canInviteToDual } from "../../domain/rules/prompt/companionDualPrompt.js";
 import { intimacyGate } from "../../domain/rules/npc/intimacy.js";
 import { gameStore } from "../../store/gameStore.js";
@@ -198,6 +200,11 @@ export const BUILDING_SCREENS = {
     <ServiceScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onOrder={c.handleServiceOrder}
       onEnterBasement={c.openBasement} onVenueService={c.handleVenueService} dualCompanions={dualChipsOf(c)}
       varTree={c.varTree} presentNpcNames={(c.room?.npcs || []).map((n) => n?.name).filter(Boolean)} />
+  ),
+  [BUILDING_TYPE.XUEYAO_BED]: (c) => (
+    <XueyaoBedScreen building={c.building} char={c.char} inline onClose={c.closeBuilding}
+      xueyaoView={buildXueyaoView({ ...gameStore.getState(), room: c.room })}
+      onXueyaoService={c.handleXueyaoService} />
   ),
   [BUILDING_TYPE.TEMPLE]: (c) => (
     <TempleScreen building={c.building} char={c.char} dao={c.dao} varTree={c.varTree} flags={c.flags} time={c.time} inline onClose={c.closeBuilding} onPray={c.handlePray} onClinic={c.handleClinicService} />

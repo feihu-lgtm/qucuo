@@ -31,6 +31,10 @@ export const xueshan = [
       desc: "雪崖裂隙间涌出的滚烫硫磺热泉，白雾终年不散，浸入半炷香便能逼出深骨寒毒与内外暗伤。何雨谢立了规矩：一炷香便得起身，再泡下去补的是懒，不是气。",
     },
     {
+      id: "xueyao_bed_xueshan", name: "雪瑶寒榻", type: BUILDING_TYPE.XUEYAO_BED,
+      desc: "整块昆仑雪瑶玉雕就的宽榻，外寒澈骨而内蕴地脉微温——独卧可凝神伐髓，与倾心之人同榻另有造化。",
+    },
+    {
       id: "library_xueshan", name: "寒玉旧剑阁", type: BUILDING_TYPE.LIBRARY,
       desc: "深藏内堂后壁的寒玉暗阁，木架上封存着雪山百年剑论、川西正道旧函与三十年前的未完手札。落灰极厚，却处处擦拭得没有半点潮霉。",
     },

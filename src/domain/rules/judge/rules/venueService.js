@@ -265,10 +265,13 @@ export function handleVenueService(state, key, opts = {}) {
 // 签发走判官 facts 流水线：CHANGE_VITALS_SILVER/APPLY_CONDITION/MUTATE_SOCIAL，
 // 与面板 handleVenueService 同源同闸——扣银/回血/buff/好感分毫不差。
 import { getBuildingIdForInnerRoom } from "../../map/innerMap.js";
+import { soloMeditateOnXueyao } from "./xueyaoBedRules.js";
 
 export function handleVenueServiceTyping(J, action) {
   const { envelope, facts, notes, nextFactId } = J;
   const key = String(action.venueServiceKey || "").trim();
+  if (key === "xueyao_dual") { notes.push("寒榻同契须在同榻同伴跟前面板点邀——口说无凭，拒决"); return; }
+  if (key === "xueyao_solo") { handleXueyaoSoloTyping(J, action); return; }
   const def = venueServiceDefOf(key);
   if (!def) { notes.push(`风月服务键「${key}」不在白名单，拒决`); return; }
   if (def.dual) { notes.push("双修须在同屋同伴跟前面板点邀——口说无凭，拒决"); return; }
@@ -289,6 +292,7 @@ export function handleVenueServiceTyping(J, action) {
     time: envelope.time ?? J.turn ?? 0,
     varTree: envelope.varTree || J.varTree || {},
     room: { name: roomName, buildingId, npcs: envelope.npcs || [] },
+    innerRoomName,
     questProgress: envelope.questProgress || {},
   };
   const res = handleVenueService(state, key, {});
@@ -327,4 +331,45 @@ export function handleVenueServiceTyping(J, action) {
     J.envelope.venueServiceSettle = { settle: res.settle || null, innerSettle: res.innerSettle || null, key };
   }
   notes.push(`风月服务「${def.label}」签发：-${res.price} 两`);
+}
+
+// ── 雪瑶独卧打字通道：与面板同一道闸（soloMeditateOnXueyao 纯函数），拒决零签发 ──
+function handleXueyaoSoloTyping(J, action) {
+  const { envelope, facts, notes, nextFactId } = J;
+  const roomName = envelope.roomName || envelope.place || "";
+  const innerRoomName = envelope.innerRoomName ?? null;
+  const buildingId = innerRoomName ? getBuildingIdForInnerRoom(roomName, innerRoomName) : (envelope.buildingId || null);
+  const state = {
+    char: envelope.char || {},
+    skills: envelope.skills,
+    inv: envelope.inv || [],
+    flags: envelope.flags || [],
+    time: envelope.time ?? J.turn ?? 0,
+    pot: envelope.pot ?? 0,
+    varTree: envelope.varTree || J.varTree || {},
+    room: { name: roomName, buildingId, npcs: envelope.npcs || [] },
+    innerRoomName,
+    questProgress: envelope.questProgress || {},
+  };
+  const res = soloMeditateOnXueyao(state);
+  if (!res.ok) {
+    const why = {
+      wrong_building: "此处没有雪瑶寒榻",
+      daily_cooldown: "今日已在寒榻上运过一回功",
+    }[res.reason] || "条件未备";
+    notes.push(`雪瑶独卧拒决：${why}——不扣次数、不回退自由行动`);
+    return;
+  }
+  const wit = ["主角", "玄女"];
+  if (res.backlash) {
+    facts.push({ id: nextFactId(), op: "CHANGE_VITALS_SILVER", hpDelta: -res.receipt.hpLoss, witnesses: wit });
+    facts.push({ id: nextFactId(), op: "APPLY_CONDITION", flag: "寒噤", durationTurns: 12, negative: true, witnesses: wit });
+  } else {
+    facts.push({ id: nextFactId(), op: "PROGRESS_CULTIVATION", potDelta: res.receipt.potDelta, witnesses: wit });
+    for (const [attr, val] of [["根骨", 2], ["悟性", 2]]) {
+      facts.push({ id: nextFactId(), op: "APPLY_CONDITION", attr, val, durationTurns: 72, negative: false, witnesses: wit });
+    }
+    facts.push({ id: nextFactId(), op: "ADVANCE_QUEST", questId: "xueyao_solo", questTitle: "雪瑶独卧", flag: res.dayFlag, witnesses: wit });
+  }
+  envelope.venueServiceSettle = { settle: res.settle, innerSettle: res.innerSettle, key: "xueyao_solo" };
 }
