@@ -5,6 +5,7 @@ import { pickRandom, floorInfo } from "./internal.js";
 import { buildAdventurerNode } from "./adventurers.js";
 
 export function buildEnemyForFloor(cfg, tier, nodeKey) {
+  if (!(cfg.enemies || []).length) return null; // 名册外 legacy 条目（grid 宫）敌池为空
   const pool = cfg.enemies.filter((e) => (e.levelCap ?? 1) <= tier);
   const template = pickRandom(pool.length ? pool : cfg.enemies);
   return {
@@ -32,17 +33,21 @@ export function buildBossNode(cfg) {
 export function buildPoolNode(cfg, type, keyPrefix) {
   if (type === DUNGEON_NODE_TYPE.TRAP) {
     const t = pickRandom(cfg.traps);
+    if (!t) return null;
     return { type, nodeId: `${keyPrefix}_${t.id}`, title: `机关 · ${t.title}`, desc: t.desc, choices: t.choices };
   }
   if (type === DUNGEON_NODE_TYPE.EVENT) {
     const e = pickRandom(cfg.events);
+    if (!e) return null;
     return { type, nodeId: `${keyPrefix}_${e.id}`, title: `奇遇 · ${e.title}`, desc: e.desc, choices: e.choices };
   }
   if (type === DUNGEON_NODE_TYPE.TREASURE) {
     const tr = pickRandom(cfg.treasures);
+    if (!tr) return null;
     return { type, nodeId: `${keyPrefix}_${tr.id}`, title: `秘宝 · ${tr.title}`, desc: tr.desc, choices: tr.choices };
   }
   const r = pickRandom(cfg.rests);
+  if (!r) return null;
   return { type: DUNGEON_NODE_TYPE.REST, nodeId: `${keyPrefix}_${r.id}`, title: `休整 · ${r.title}`, desc: r.desc, choices: r.choices };
 }
 
@@ -71,5 +76,6 @@ export function generateChoices(cfg, floorNum, step, metAdventurers = [], lootMo
     return buildPoolNode(cfg, t, `${prefix}_${suffix}`);
   };
 
-  return [makeOne(firstType, "a"), makeOne(secondType, "b")];
+  // 名册外 legacy 条目（grid 大本/大集）各池为空——buildXxx 返回 null 时滤除，防开屏即崩。
+  return [makeOne(firstType, "a"), makeOne(secondType, "b")].filter(Boolean);
 }

@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe("地宫配置表与基础初始化", () => {
   it("八座名册地宫节点流与原创 OC 冒险者的掉落/随身物品均存在于 CATALOG_INDEX", () => {
-    expect(Object.keys(DUNGEON_CATALOG)).toHaveLength(11);
+    expect(Object.keys(DUNGEON_CATALOG)).toHaveLength(12);
     expect(new Set(ADVENTURER_POOL.map((a) => a.name)).size).toBe(ADVENTURER_POOL.length);
 
     const names = new Set();

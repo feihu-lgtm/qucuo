@@ -179,8 +179,8 @@ export const GUIXU_BRONZE_PALACE_CONFIG = withDungeonDefaults({
     { id: "tc_steam_urn", title: "高压赤炉铜罐", desc: "连着地火热气的封泥铜罐，猛启必然喷出高温浊气。", stat: "身法", dc: 6, hpLoss: 15, successMoney: 38, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "灼热蒸汽直扑胸口" },
   ],
   cards: [
-    { flag: "cg_guixu_chilu", title: "赤炉炙影", quality: "蓝", desc: "暖意融融的铸工密室里，身着薄衫的成年三星女侠擦拭额前热汗，与你借热炭烘干濡湿衣襟。" },
-    { flag: "cg_guixu_tongjing", title: "铜镜照影", quality: "紫", desc: "青铜古镜映出两人交叠身影，脱去重甲护腕的成年女同伴自背后贴紧肩头交换温暖气息。" },
+    { flag: "cg_guixu_chilu", title: "赤炉炙影", quality: "蓝", desc: "暖意融融的铸工密室里，身着薄衫的三星女侠擦拭额前热汗，与你借热炭烘干濡湿衣襟。" },
+    { flag: "cg_guixu_tongjing", title: "铜镜照影", quality: "紫", desc: "青铜古镜映出两人交叠身影，脱去重甲护腕的女同伴自背后贴紧肩头交换温暖气息。" },
     { flag: "cg_guixu_shenshu", title: "古殿解甲", quality: "橙", desc: "躲过长老巡查后避入绝密神树静室，古铜灯下共解护肩丝绦，长夜吐纳间缠绵难止。" },
   ],
   divineArm: {
@@ -261,7 +261,7 @@ export const GUIXU_BRONZE_PALACE_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "赤炉廊道遇守宫重铜门人截查", check: "combat", dc: 6, outcome: "击退搜取铜件" },
     { kind: "event", desc: "青铜廊桥忽然断落半截铁索", check: "agility", dc: 6, outcome: "抓稳铜环飞身落台" },
-    { kind: "nsfw", desc: "避入暖铸室烘干衣衫的成年三星女侠", check: "inner", dc: 5, outcome: "借炉火热意相拥调息", cardFlag: "cg_guixu_chilu" },
+    { kind: "nsfw", desc: "避入暖铸室烘干衣衫的三星女侠", check: "inner", dc: 5, outcome: "借炉火热意相拥调息", cardFlag: "cg_guixu_chilu" },
     { kind: "supply", desc: "工匠歇脚台找到山泉铜盂与油膏", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "死胡同撬出埋藏的古蜀铸铜宝匣", check: "craft", dc: 7, outcome: "古蜀重器" },
     { kind: "watch", desc: "屏息看唐门探子拆解古机括暗失", check: "stealth", dc: 4, outcome: "识破摆锤死角" },
@@ -445,9 +445,9 @@ export const TUSI_INNER_VAULT_CONFIG = withDungeonDefaults({
     { id: "tc_lime_bag", title: "夹墙生石灰暗袋", desc: "开盖力度不对便会戳破箱顶石灰袋呛迷双眼。", stat: "身法", dc: 5, hpLoss: 14, successMoney: 35, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "生石灰扑面引发呛咳惊动走廊" },
   ],
   cards: [
-    { flag: "cg_tusi_zhangfang", title: "暗账烛火", quality: "蓝", desc: "夜半熄灯的档案夹室中，扮作差役的成年雪山女剑客与你同挤在案下翻核旧账，气息咫尺相闻。" },
-    { flag: "cg_tusi_silao", title: "私牢解缚", quality: "紫", desc: "撬开私牢铁链救出被困的成年江湖女伴，替她揉散捆绳勒痕后，她在暗光里主动靠入怀中。" },
-    { flag: "cg_tusi_neiku", title: "暖阁窃契", quality: "橙", desc: "潜入内库暖帐取契惊动外廊巡卒，危急间与同行的成年女同伴覆被掩息紧拥，心跳如擂鼓。" },
+    { flag: "cg_tusi_zhangfang", title: "暗账烛火", quality: "蓝", desc: "夜半熄灯的档案夹室中，扮作差役的雪山女剑客与你同挤在案下翻核旧账，气息咫尺相闻。" },
+    { flag: "cg_tusi_silao", title: "私牢解缚", quality: "紫", desc: "撬开私牢铁链救出被困的江湖女伴，替她揉散捆绳勒痕后，她在暗光里主动靠入怀中。" },
+    { flag: "cg_tusi_neiku", title: "暖阁窃契", quality: "橙", desc: "潜入内库暖帐取契惊动外廊巡卒，危急间与同行的女同伴覆被掩息紧拥，心跳如擂鼓。" },
   ],
   divineArm: {
     itemName: "官铸镇仓槊",
@@ -526,7 +526,7 @@ export const TUSI_INNER_VAULT_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "仓库铁栏外巡捕兵举火迎面撞上", check: "combat", dc: 6, outcome: "放倒搜查身上令牌" },
     { kind: "event", desc: "踩中巡夜警铃铜线", check: "agility", dc: 6, outcome: "半空垫步剪断丝线" },
-    { kind: "nsfw", desc: "躲进暗档间核对旧账的成年雪山女侠", check: "inner", dc: 5, outcome: "捂唇共避外廊巡更", cardFlag: "cg_tusi_zhangfang" },
+    { kind: "nsfw", desc: "躲进暗档间核对旧账的雪山女侠", check: "inner", dc: 5, outcome: "捂唇共避外廊巡更", cardFlag: "cg_tusi_zhangfang" },
     { kind: "supply", desc: "值夜房柜角翻出兵备伤药与青稞饼", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "铁栏夹仓内撬出封蜡银税匣", check: "craft", dc: 7, outcome: "内库私藏" },
     { kind: "watch", desc: "趴上账房横梁看管家心腹与巡兵交割", check: "stealth", dc: 4, outcome: "掌握换防时间" },
@@ -711,9 +711,9 @@ export const WUXIAN_POISON_VALLEY_CONFIG = withDungeonDefaults({
     { id: "tc_spore_urn", title: "封蜡迷雾陶药瓮", desc: "掀盖不当会让闷在瓮底的高浓度药粉炸开。", stat: "身法", dc: 6, hpLoss: 15, successMoney: 38, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "烈性迷雾扑面呛得头晕眼花" },
   ],
   cards: [
-    { flag: "cg_wuxian_yaoyu", title: "药浴驱瘴", quality: "蓝", desc: "山涧热药木桶内散着辛辣青草蒸汽，肩头染毒的成年女伴卸去外衣共入药汤，你运掌替她揉化淤青。" },
-    { flag: "cg_wuxian_diaojiao", title: "吊脚听雨", quality: "紫", desc: "暮雨敲打竹屋芭蕉叶，躲过五仙巡哨的成年女侠披着单薄苗裙坐在床沿，长夜潮湿而胸口温热。" },
-    { flag: "cg_wuxian_shiyao", title: "竹阁试香", quality: "橙", desc: "清幽无毒的秘阁暖榻上燃着安神佩兰，已成同行的成年女子将发髻轻散在肩，唇息相渡共消乏意。" },
+    { flag: "cg_wuxian_yaoyu", title: "药浴驱瘴", quality: "蓝", desc: "山涧热药木桶内散着辛辣青草蒸汽，肩头染毒的女伴卸去外衣共入药汤，你运掌替她揉化淤青。" },
+    { flag: "cg_wuxian_diaojiao", title: "吊脚听雨", quality: "紫", desc: "暮雨敲打竹屋芭蕉叶，躲过五仙巡哨的女侠披着单薄苗裙坐在床沿，长夜潮湿而胸口温热。" },
+    { flag: "cg_wuxian_shiyao", title: "竹阁试香", quality: "橙", desc: "清幽无毒的秘阁暖榻上燃着安神佩兰，已成同行的女子将发髻轻散在肩，唇息相渡共消乏意。" },
   ],
   divineArm: {
     itemName: "银鳞圣母鞭",
@@ -793,7 +793,7 @@ export const WUXIAN_POISON_VALLEY_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "竹棚外遇五仙护谷卫士拦截搜检", check: "combat", dc: 6, outcome: "击退夺得草药包" },
     { kind: "event", desc: "湿滑山石暗沟渗出毒醋酸水", check: "agility", dc: 6, outcome: "踏藤跃上干岩" },
-    { kind: "nsfw", desc: "躲入药浴山洞驱毒的成年女同行", check: "inner", dc: 5, outcome: "运掌逼散紫雾后温存相拥", cardFlag: "cg_wuxian_yaoyu" },
+    { kind: "nsfw", desc: "躲入药浴山洞驱毒的女同行", check: "inner", dc: 5, outcome: "运掌逼散紫雾后温存相拥", cardFlag: "cg_wuxian_yaoyu" },
     { kind: "supply", desc: "岩隙泉眼采到新鲜防瘴紫苏草", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "毒藤棚后翻出密封黑陶药匣", check: "craft", dc: 7, outcome: "谷中秘藏" },
     { kind: "watch", desc: "隐身竹叶后偷看唐门客与药徒斗智", check: "stealth", dc: 4, outcome: "看破吹箭伏点" },
@@ -978,9 +978,9 @@ export const TIANLONG_SERPENT_CAVE_CONFIG = withDungeonDefaults({
     { id: "tc_smoke_urn", title: "封皮石灰火药瓮", desc: "猛砸开关就会震破里头混了辣椒粉的防盗硝烟袋。", stat: "身法", dc: 6, hpLoss: 15, successMoney: 40, successItem: { name: "高原酥油膏", category: "misc", quality: "白" }, failText: "辣粉石灰漫散呛肺遮眼" },
   ],
   cards: [
-    { flag: "cg_tianlong_shaku", title: "沙窟疗伤", quality: "蓝", desc: "冷风沙壁拐角，受伤的成年天龙女弟子借微光卸下左肩玄甲皮带，你亲手敷上酥油伤膏后轻拥安抚。" },
-    { flag: "cg_tianlong_leitai", title: "擂后饮酒", quality: "紫", desc: "熬过铁笼混战退入干燥休息帐内，满颊余热的成年女侠客与你同饮烈奶酒，热意直透四肢。" },
-    { flag: "cg_tianlong_manglian", title: "蟒帘密约", quality: "橙", desc: "深处巨型蟒皮幔帐隔断外部喧嚣，同行的成年女高手卸兵解襟，在毛毡软榻共枕抵御沙夜孤寒。" },
+    { flag: "cg_tianlong_shaku", title: "沙窟疗伤", quality: "蓝", desc: "冷风沙壁拐角，受伤的天龙女弟子借微光卸下左肩玄甲皮带，你亲手敷上酥油伤膏后轻拥安抚。" },
+    { flag: "cg_tianlong_leitai", title: "擂后饮酒", quality: "紫", desc: "熬过铁笼混战退入干燥休息帐内，满颊余热的女侠客与你同饮烈奶酒，热意直透四肢。" },
+    { flag: "cg_tianlong_manglian", title: "蟒帘密约", quality: "橙", desc: "深处巨型蟒皮幔帐隔断外部喧嚣，同行的女高手卸兵解襟，在毛毡软榻共枕抵御沙夜孤寒。" },
   ],
   divineArm: {
     itemName: "镔铁破阵斧",
@@ -1058,7 +1058,7 @@ export const TIANLONG_SERPENT_CAVE_CONFIG = withDungeonDefaults({
   eventSeeds: [
     { kind: "fight", desc: "演武砂池遇天龙守卫提刀试招", check: "combat", dc: 6, outcome: "放倒夺得赏牌" },
     { kind: "event", desc: "壁内连弩暗槽滑开", check: "agility", dc: 6, outcome: "急伏翻身避开冷箭" },
-    { kind: "nsfw", desc: "拐角休息棚内卸甲敷药的成年天龙女弟子", check: "inner", dc: 5, outcome: "替她抹药揉肩借温相拥", cardFlag: "cg_tianlong_shaku" },
+    { kind: "nsfw", desc: "拐角休息棚内卸甲敷药的天龙女弟子", check: "inner", dc: 5, outcome: "替她抹药揉肩借温相拥", cardFlag: "cg_tianlong_shaku" },
     { kind: "supply", desc: "备场区架子上找到清水与风干肉脯", check: null, dc: 0, outcome: "补给若干" },
     { kind: "loot", desc: "死胡同擂角撬出战利奖赏匣", check: "craft", dc: 7, outcome: "沙窟藏品" },
     { kind: "watch", desc: "高台后暗中观摩铁笼赌斗拆招", check: "stealth", dc: 4, outcome: "记下教头出招习惯" },
