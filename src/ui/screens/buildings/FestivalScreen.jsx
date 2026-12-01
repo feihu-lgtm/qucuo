@@ -35,6 +35,15 @@ export default function FestivalScreen({
   const dayIdx = Math.floor(time / 24);
   const money = char.money || 0;
   const [bet, setBet] = useState(10);
+  // #752 U9 跑马三段策略：内道抢弯（身法·险）/稳扎稳打（体魄·稳）/末段冲刺（气运·搏）。
+  const TACTIC_LABELS = { steady: "稳", inner: "抢", sprint: "冲" };
+  const [tactics, setTactics] = useState(["steady", "inner", "sprint"]);
+  const cycleTactic = (i) => setTactics((prev) => {
+    const order = ["steady", "inner", "sprint"];
+    const next = [...prev];
+    next[i] = order[(order.indexOf(prev[i]) + 1) % order.length];
+    return next;
+  });
   const [betFor, setBetFor] = useState("saima");
   // 子夜之变只抽一次签（useState 惰性初始化），flag 保证一生一回。
   // 子夜抽签走 features 同源闸 pendingMidnightEvent（#752 U6 堵洞）：
@@ -70,7 +79,17 @@ export default function FestivalScreen({
                 <Btn
                   label={entered ? "今日已比过" : isFight ? "上擂台" : "报名参加"}
                   disabled={entered || !open}
-                  onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id))} />
+                  onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id, contest.id === "saima" ? tactics : undefined))} />
+                {contest.id === "saima" && !entered && (
+                  <span style={{ ...dim, display: "inline-flex", gap: 4, alignItems: "center" }}>
+                    策略
+                    {tactics.map((tc, i) => (
+                      <Btn key={i} secondary small
+                        label={`${"一二三"[i]}段·${TACTIC_LABELS[tc]}`}
+                        onClick={() => cycleTactic(i)} />
+                    ))}
+                  </span>
+                )}
                 <Btn secondary
                   label={betted ? "今日已下注" : `下注${bet}两`}
                   disabled={betted || !open}

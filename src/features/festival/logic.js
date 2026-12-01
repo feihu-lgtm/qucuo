@@ -23,7 +23,7 @@ import {
   isMidnightHour,
   pickMidnightEvent,
 } from "../../domain/rules/festival/rules.js";
-import { NIGHT_SCENES } from "../../domain/data/festival/nightScenes.js";
+import { NIGHT_SCENE_PROMPTS } from "../../domain/data/festival/nightScenes.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { seededRand } from "../../utils/seededRandom.js";
 
@@ -65,40 +65,87 @@ const dayOf = (state, dayIdx) => (dayIdx ?? Math.floor((state.time || 0) / 24));
 const hourOf = (state) => (state.time || 0) % 24;
 
 // —— 赛事参赛（跑马/射箭，比分线制；比武走 combat 不在这） ——
-export function enterContest(state, contestId, dayIdx) {
+// —— 参赛（#752 U9 叙事先行重构）：probe 纯探闸、settle 纯落账，facts 只作 AI 提示词。
+// 落账顺序倒置：先 AI 写比赛经过（segments 结构化数据进提示词）→ 成功才按最新状态
+// 重裁落账；AI 失败/空正文不写参赛 flag、不推进任务、不发奖（narrateFestivalBeat 编排）。
+export function probeEnterContest(state, contestId, dayIdx) {
   const contest = FESTIVAL_CONTESTS[contestId];
-  if (!contest || !contest.statLine) return noOp();
+  if (!contest || !contest.statLine) return { pass: false, refuse: "这项赛事今年没开。" };
   const refuse = paomaPhaseRefuse(state);
-  if (refuse) return err(refuse);
+  if (refuse) return { pass: false, refuse };
   const day = dayOf(state, dayIdx);
   const flag = contestFlag(contestId, "enter", day);
-  const flags = state.flags || [];
-  if (flags.includes(flag)) return err(`今日${contest.title}已比过，明日再来。`);
-  if (!isContestOpen(contest, hourOf(state))) return err(`${contest.title}未开场，候着时辰再来。`);
+  if ((state.flags || []).includes(flag)) return { pass: false, refuse: `今日${contest.title}已比过，明日再来。` };
+  if (!isContestOpen(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}未开场，候着时辰再来。` };
+  return { pass: true, day, flag, contest };
+}
 
-  // #752 U7：跑马走三段裁决 resolveHorseRace（设计稿 3.1）——种子化 rng 保重裁稳定；
-  // paoma_prep_meiduo_done 首段胜率 +10（梅朵带你认过弯道暗桩）。其余赛事仍走单滚 contestResult。
-  const { score, win } = contestId === "saima"
-    ? (() => {
-      const r = resolveHorseRace({
-        special: state.char?.special,
-        meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
-        rng: seededRand(0, `paomaRace|${getPaomaCycleInfo(state.time).monthIndex}`),
-      });
-      return { score: r.finalScore, win: r.won };
-    })()
-    : contestResult(state.char, contest);
-  // 时辰由结算段统一 +1（settleInBackground），这里不再重复推时间。
+// 结构化裁决事实：赛马走三段（种子化重裁稳定）；其余赛事单滚。tactics 由 UI 三段策略选择传入。
+export function judgeContest(state, contestId, { tactics } = {}) {
+  const contest = FESTIVAL_CONTESTS[contestId];
+  if (contestId === "saima") {
+    const r = resolveHorseRace({
+      special: state.char?.special,
+      tactics,
+      meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
+      rng: seededRand(0, `paomaRace|${getPaomaCycleInfo(state.time).monthIndex}`),
+    });
+    return { score: r.finalScore, win: r.won, segments: r.segments, tactics: tactics || ["steady", "inner", "sprint"] };
+  }
+  const { score, win } = contestResult(state.char, contest);
+  return { score, win, segments: null };
+}
+
+// 落账（重裁同源）：flags/任务推进/赏金。3.4 奖励口径——首次夺魁只发 onReach（任务内），
+// 以后各届夺魁只发 purse 银两，两者不叠加、不双发。
+export function settleEnterContest(state, contestId, { tactics, dayIdx } = {}) {
+  const probe = probeEnterContest(state, contestId, dayIdx);
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
+  const { contest, day, flag } = probe;
+  const judged = judgeContest(state, contestId, { tactics });
+  const { score, win } = judged;
+  const flags = state.flags || [];
   const changes = { flags: [...flags, flag] };
   const logs = [{
     t: "sys",
-    text: `  【跑马大会·${contest.title}】你拿了 ${score} 分，魁首${contest.champion.name} ${contest.champion.score} 分${win ? "——夺魁！" : "。"}`,
+    text: `  【跑马大会·${contest.title}】你拿了 ${score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分${win ? "——夺魁！" : "。"}`,
   }];
-  if (!win) return { changes, logs, settle: contest.loseSettle };
-
+  const facts = contestFactsText(contest, contestId, judged, state);
+  if (!win) return { changes, logs, settle: contest.loseSettle, facts };
+  // 首次夺魁：onReach 经任务链发（forceAdvanceQuest），不叠加 purse；
+  // 任务已完成后各届再夺魁：只发 purse 银两。
   const quest = QUCUO_QUESTS.find((q) => q.id === `paoma_${contestId}`);
-  if (quest) mergeChanges(changes, forceAdvanceQuest(state, quest, contest.questFlag, Date.now()).changes);
-  return { changes, logs, settle: contest.winSettle };
+  const questDone = state.questProgress?.[`paoma_${contestId}`]?.status === "completed";
+  if (quest && !questDone) {
+    mergeChanges(changes, forceAdvanceQuest(state, quest, contest.questFlag, Date.now()).changes);
+  } else if (contest.purse) {
+    changes.char = { ...state.char, money: (state.char?.money || 0) + contest.purse };
+    logs.push({ t: "sys", text: `  【跑马大会·${contest.title}】再夺魁首，赏银 ${contest.purse} 两。` });
+  }
+  return { changes, logs, settle: contest.winSettle, facts };
+}
+
+// 事实提示词：只作 AI 写正文的素材，绝不直接进玩家正文（统一律）。
+function contestFactsText(contest, contestId, judged, state) {
+  const lines = [
+    `赛事：${contest.title}（跑马大会正日）`,
+    `玩家成绩 ${judged.score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分，结果：${judged.win ? "夺魁" : "未夺魁"}`,
+  ];
+  if (judged.segments) {
+    const names = { inner: "内道抢弯", steady: "稳扎稳打", sprint: "末段冲刺" };
+    judged.segments.forEach((seg) => {
+      lines.push(`第${seg.index + 1}段（${names[seg.tactic] || seg.tactic}）：${seg.ok ? "跑开了" : "被压住了"}（${seg.delta >= 0 ? "+" : ""}${seg.delta} 分）`);
+    });
+    if ((state.flags || []).includes("paoma_prep_meiduo_done")) lines.push("梅朵赛前带你认过弯道暗桩，首段心里有底。");
+  }
+  return lines.join("\n");
+}
+
+// 兼容薄壳：probe+settle 一次走完（旧测试与下注外的直调路径）。
+export function enterContest(state, contestId, dayIdx) {
+  const out = settleEnterContest(state, contestId, { dayIdx });
+  if (!Object.keys(out.changes || {}).length) return { logs: out.logs };
+  return out;
 }
 
 // —— 围观下注：每场每天一注，当场开奖 ——
@@ -132,47 +179,75 @@ export function placeBet(state, contestId, bettorName, bet, dayIdx) {
   };
 }
 
-// —— 女伴同游：好感 ≥60，一天一人 ——
-export function inviteCompanion(state, name, dayIdx) {
+// —— 女伴同游（#752 U9 叙事先行）：好感 ≥60，一天一人。预制 narrator 句已剥除——
+// 玩家看到的同游正文由 festival.beat AI 现写，facts 只作提示词；AI 失败不置旗不加好感。
+export function probeInviteCompanion(state, name, dayIdx) {
   const companion = FESTIVAL_COMPANIONS.find((c) => c.name === name);
-  if (!companion) return noOp();
+  if (!companion) return { pass: false, refuse: null, missing: true };
   const refuseInvite = paomaPhaseRefuse(state);
-  if (refuseInvite) return err(refuseInvite);
+  if (refuseInvite) return { pass: false, refuse: refuseInvite };
+  if (companion.requiresFlag && !(state.flags || []).includes(companion.requiresFlag)) {
+    return { pass: false, refuse: "她眼下还不是能邀来同游的样子。" };
+  }
   const day = dayOf(state, dayIdx);
   const flags = state.flags || [];
-  if (flags.includes(companionFlag(name, day))) return err("今日已经邀过她了。");
-  if (flags.some((f) => f.startsWith(`festival_companion_${day}_`))) return err("今日已有人伴游，不能贪多。");
+  if (flags.includes(companionFlag(name, day))) return { pass: false, refuse: "今日已经邀过她了。" };
+  if (flags.some((f) => f.startsWith(`festival_companion_${day}_`))) return { pass: false, refuse: "今日已有人伴游，不能贪多。" };
   const favor = Number(state.varTree?.角色?.[name]?.好感度) || 0;
-  if (favor < FESTIVAL_COMPANION_FAVOR) return err(`${name}与你交情尚浅（好感 ${favor}），未必肯同游。`);
+  if (favor < FESTIVAL_COMPANION_FAVOR) return { pass: false, refuse: `${name}与你交情尚浅（好感 ${favor}），未必肯同游。` };
+  return { pass: true, day, companion, favor };
+}
 
+export function settleInviteCompanion(state, name, dayIdx) {
+  const probe = probeInviteCompanion(state, name, dayIdx);
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
+  const { day, companion } = probe;
+  const flags = state.flags || [];
   const changes = {
     flags: [...flags, companionFlag(name, day)],
     time: (state.time || 0) + 1,
   };
   const finalValue = favorChange(state, changes, name, 5);
-  const maskedNote = companion.masked ? "（她以巾纱遮面，混在人堆里）" : "";
+  const maskedNote = companion.masked ? "她以巾纱遮面，混在人堆里" : "与你并肩入市";
   return {
     changes,
-    logs: [
-      { t: "sys", text: `  【同游】${name}应了你的邀约${maskedNote}，随你逛集市。（好感 +5 → ${finalValue}）` },
-      { t: "narrator", text: `  ${name}应了你的邀约${maskedNote}。集市人挤人，她走在你半步之后，看灯、看摊、也看你。` },
-    ],
+    logs: [{ t: "sys", text: `  【同游】${name}应了你的邀约。（好感 +5 → ${finalValue}）` }],
+    facts: [
+      `事件：跑马大会同游`,
+      `${name}应了玩家的邀约，${maskedNote}，一道逛集市。`,
+      companion.note ? `其人：${companion.note}` : "",
+      `好感 +5（现 ${finalValue}）`,
+    ].filter(Boolean).join("\n"),
   };
 }
 
+// 兼容薄壳
+export function inviteCompanion(state, name, dayIdx) {
+  const out = settleInviteCompanion(state, name, dayIdx);
+  if (!Object.keys(out.changes || {}).length) return { logs: out.logs };
+  return out;
+}
 
-// —— 夜晚剧情：固定文本，戌亥之交（19–22时），须当日晚间已同游 ——
-export function nightTogether(state, name, dayIdx) {
-  const text = NIGHT_SCENES[name];
-  if (!text) return noOp();
+// —— 夜晚剧情（#752 U9）：戌亥之交（19–22时），须当日已同游。手写成品句全废——
+// NIGHT_SCENE_PROMPTS 每人一行「面具」主题只作提示词，正文 AI 现写；
+// AI 失败/空正文不加好感、不写 nightDoneFlag（narrateFestivalBeat 编排）。
+export function probeNightTogether(state, name, dayIdx) {
+  if (!NIGHT_SCENE_PROMPTS[name]) return { pass: false, refuse: null, missing: true };
   const refuseNight = paomaPhaseRefuse(state);
-  if (refuseNight) return err(refuseNight);
+  if (refuseNight) return { pass: false, refuse: refuseNight };
   const day = dayOf(state, dayIdx);
   const flags = state.flags || [];
-  if (!isNightTalkHour(hourOf(state))) return err("夜话要等戌亥之交（十九至二十二时）。");
-  if (!flags.includes(companionFlag(name, day))) return err("白日里没同游，夜里不便相寻。");
-  if (flags.includes(nightDoneFlag(name, day))) return err("今夜已叙过，且让她安歇。");
+  if (!isNightTalkHour(hourOf(state))) return { pass: false, refuse: "夜话要等戌亥之交（十九至二十二时）。" };
+  if (!flags.includes(companionFlag(name, day))) return { pass: false, refuse: "白日里没同游，夜里不便相寻。" };
+  if (flags.includes(nightDoneFlag(name, day))) return { pass: false, refuse: "今夜已叙过，且让她安歇。" };
+  return { pass: true, day };
+}
 
+export function settleNightTogether(state, name, dayIdx) {
+  const probe = probeNightTogether(state, name, dayIdx);
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
+  const { day } = probe;
+  const flags = state.flags || [];
   const changes = {
     flags: [...flags, nightDoneFlag(name, day)],
     time: (state.time || 0) + 1,
@@ -180,11 +255,21 @@ export function nightTogether(state, name, dayIdx) {
   const finalValue = favorChange(state, changes, name, 10);
   return {
     changes,
-    logs: [
-      { t: "narrator", text: `  ${text}` },
-      { t: "affection", text: `  💗 ${name} 好感度 +10（→ ${finalValue}）` },
-    ],
+    logs: [{ t: "affection", text: `  💗 ${name} 好感度 +10（→ ${finalValue}）` }],
+    facts: [
+      `事件：跑马大会夜话`,
+      `入夜，玩家与${name}独处叙话。`,
+      `提示（面具主题，只作素材不得照抄）：${NIGHT_SCENE_PROMPTS[name]}`,
+      `好感 +10（现 ${finalValue}）`,
+    ].join("\n"),
   };
+}
+
+// 兼容薄壳
+export function nightTogether(state, name, dayIdx) {
+  const out = settleNightTogether(state, name, dayIdx);
+  if (!Object.keys(out.changes || {}).length) return { logs: out.logs };
+  return out;
 }
 
 // —— 子夜之变：子时（23时）随机一事，一生只来一回 ——

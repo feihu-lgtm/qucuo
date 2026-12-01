@@ -74,9 +74,12 @@ describe("跑马大会·同游与夜话", () => {
     const invited = inviteCompanion(state, "梅朵");
     const flags = applyChange(state, "flags", invited.changes.flags);
     const night = { ...state, flags, time: day * 24 + 20 };
+    // #752 U9：手写成品句废除——logs 只有系统好感行，正文走 festival.beat AI 现写，
+    // 「面具」主题只作 facts 提示词（不直接进玩家正文）。
     const r = nightTogether(night, "梅朵");
-    expect(r.logs[0].t).toBe("narrator");
-    expect(r.logs[0].text).toContain("马厩");
+    expect(r.logs[0].t).toBe("affection");
+    expect(r.facts).toContain("面具");
+    expect(r.facts).not.toContain("马厩边的帐帘");
     const varTree = applyChange(night, "varTree", r.changes.varTree);
     expect(varTree.角色.梅朵.好感度).toBe(80);
     const flags2 = applyChange(night, "flags", r.changes.flags);

@@ -46,6 +46,7 @@ import {
 import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data/festival/festivalData.js";
 import { isContestOpen } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+import { narrateFestivalBeat } from "./festivalBeat.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 export function useBuildingHandlers({ activeBuilding, setActiveBuilding, captureUndo, setPendingQuestBranch, setDuelingNpc, maybePrep }) {
@@ -250,11 +251,16 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), auctionWin(gameStore.getState(), finalPrice));
   }, { feature: "building.auctionWin" }), [captureUndo]);
 
-  const handleFestivalEnter = useCallback((contestId) => applyResult(featureCtx(), () => {
-    const result = festivalEnterContest(gameStore.getState(), contestId);
-    if (result.changes) captureUndo();
-    applyResult(featureCtx(), result);
-  }, { feature: "festival.enter" }), [captureUndo]);
+  // #752 U9 叙事先行：参赛/同游/夜话全走 narrateFestivalBeat——先 AI 后落账，
+  // AI 失败/空正文零扣钱零发奖零置旗；重裁/飞行锁/换房守卫都在公共通道里。
+  const handleFestivalEnter = useCallback((contestId, tactics) => {
+    narrateFestivalBeat({
+      kind: "contest",
+      payload: { contestId, tactics },
+      captureUndo,
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
 
   const handleFestivalBet = useCallback((contestId, bettorName, bet) => applyResult(featureCtx(), () => {
     const result = festivalPlaceBet(gameStore.getState(), contestId, bettorName, bet);
@@ -262,17 +268,23 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), result);
   }, { feature: "festival.bet" }), [captureUndo]);
 
-  const handleFestivalInvite = useCallback((name) => applyResult(featureCtx(), () => {
-    const result = festivalInvite(gameStore.getState(), name);
-    if (result.changes) captureUndo();
-    applyResult(featureCtx(), result);
-  }, { feature: "festival.invite" }), [captureUndo]);
+  const handleFestivalInvite = useCallback((name) => {
+    narrateFestivalBeat({
+      kind: "invite",
+      payload: { name },
+      captureUndo,
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
 
-  const handleFestivalNight = useCallback((name) => applyResult(featureCtx(), () => {
-    const result = festivalNight(gameStore.getState(), name);
-    if (result.changes) captureUndo();
-    applyResult(featureCtx(), result);
-  }, { feature: "festival.night" }), [captureUndo]);
+  const handleFestivalNight = useCallback((name) => {
+    narrateFestivalBeat({
+      kind: "night",
+      payload: { name },
+      captureUndo,
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
 
   // 比武擂台：走任务 pendingQuestBranch + 切磋链路，打赢 settleNpcDuel 自动发奖。
   const handleFestivalWubi = useCallback(() => applyResult(featureCtx(), () => {
