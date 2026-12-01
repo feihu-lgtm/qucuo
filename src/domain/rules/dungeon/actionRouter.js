@@ -75,7 +75,8 @@ function paySilver(rs, cost) {
 
 function revealOneExit(runState) {
   const exits = runState.map?.exitRooms || [];
-  const revealed = new Set([...(runState.revealedExits || []), ...(runState.unlockedExits || [])]);
+  // 已到过的出口在雾图上本就可见——「揭示」它们零信息，视同已揭示跳过（Review 修）。
+  const revealed = new Set([...(runState.revealedExits || []), ...(runState.unlockedExits || []), ...(runState.visited || [])]);
   const nextExit = exits.find((name) => !revealed.has(name));
   if (!nextExit) return { runState, revealedName: null };
   const r = runState.map.rooms[nextExit];
@@ -299,11 +300,12 @@ export const BEAT_ACTIONS = {
       const roomName = runState.current;
       const bought = [...(runState.peddlerBought?.[roomName] || []), option.itemName];
       next.peddlerBought = { ...(runState.peddlerBought || {}), [roomName]: bought };
-      // 三件都卖完才结房清账
+      // 货郎库存按「每次进集」重抽（详设 5.6）——卖完只结本 run 内事件，不 recordCleared：
+      // clearedRooms 会随 syncDungeonWorld 跨 run 持久，结房会让下集摊子死锁（Review 修）。
       const evNow = roomOf(next)?.roomEvent;
       const remaining = (evNow?.options || []).filter((o) => o.beatAction === "dajiPeddlerBuy" && !bought.includes(o.itemName));
       if (!remaining.length) {
-        next = recordCleared(markEvent(next, { resolved: true, options: undefined }));
+        next = markEvent(next, { resolved: true, options: undefined });
       } else {
         next = markEvent(next, { options: (evNow?.options || []).filter((o) => !(o.beatAction === "dajiPeddlerBuy" && bought.includes(o.itemName))) });
       }
@@ -402,7 +404,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
         districtName: runState.displayName || runState.districtKey,
         prompt: gated.prompt,
         option: { ...option },
-        identity: { seed: runState.seed, room: runState.current, step: runState.step },
+        identity: { seed: runState.seed, room: runState.current, step: runState.step, runId: runState.runId },
       },
     };
   }

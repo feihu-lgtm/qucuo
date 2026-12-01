@@ -73,7 +73,9 @@ async function narrateDungeonBeatInner({
       const sameRun = !!latest
         && latest.seed === before.seed
         && latest.current === before.current
-        && latest.step === before.step;
+        && latest.step === before.step
+        // runId 不一致=退集重进后的另一次进图——seed/房/步数再巧合同值也是陈旧（Review 修）。
+        && (!beat.identity?.runId || latest.runId === beat.identity.runId);
       if (isStale?.() || !sameRun) return { drop: true };
       if (!out?.ok || !text) return { ok: false };
       narratedText = text;

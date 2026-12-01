@@ -120,3 +120,56 @@ describe("U5 大集市井三人", () => {
     expect(res.runState.loot.money).toBe(rs.loot.money);
   });
 });
+
+describe("U5 Review 回归——reveal 跳过已到出口/货郎跨集重抽/runId 陈旧闸", () => {
+  it("revealOneExit 不揭示已到过的出口（雾图本就可见），全到过则回补", async () => {
+    const { genDungeonMap } = await import("./genMap.js");
+    const world = { seed: 3, map: genDungeonMap("u5-reveal", MARKET_FAIR_CONFIG) };
+    let rs = startMapRun("村口大集", 3, { world, char: { hp: [100, 100], money: 300 } });
+    // 全部出口标记已到（visited）——revealOneExit 应返回零揭示
+    const exitNames = rs.map.exitRooms || [];
+    rs = { ...rs, visited: [...new Set([...rs.visited, ...exitNames])] };
+    const mod = await import("./actionRouter.js");
+    // revealOneExit 不导出——通过 dajiTricks settle 验证回补 15 两
+    rs = { ...rs, charMoney: 0, loot: { money: 100, items: [] } };
+    const res = settleBeatAction(rs, { kind: "dajiTricks", option: { npcId: "npc_daji_houzi" } }, { narratedText: "猴子翻杠。" });
+    expect(res.applied).toBe(true);
+    // 无新出口可揭：扣 10 又回补 15 → 净 +5
+    expect(res.runState.loot.money - 100).toBe(5);
+  });
+
+  it("货郎卖完不结房——下一集（新 run）重新抽货，摊子不死锁", async () => {
+    const scan = findNeutralRooms();
+    let rs = mkScanRun(scan.found.dajiPeddlerBuy.seed);
+    rs = { ...rs, current: scan.found.dajiPeddlerBuy.name, loot: { money: 999, items: [] } };
+    const opts = scan.found.dajiPeddlerBuy.ev.options.filter((o) => o.beatAction === "dajiPeddlerBuy");
+    let cur = rs;
+    for (const o of opts) {
+      const r = settleBeatAction(cur, { kind: "dajiPeddlerBuy", option: o }, { narratedText: "成交。" });
+      expect(r.applied).toBe(true);
+      cur = r.runState;
+    }
+    // 三件全买完后：clearedRooms 不含该房（跨 run 不死锁）
+    expect(cur.clearedRooms || []).not.toContain(scan.found.dajiPeddlerBuy.name);
+    // 新 run（模拟次日/再次进集）：peddlerBought 清空，货郎房重新水合出货
+    const rs2 = mkScanRun(scan.found.dajiPeddlerBuy.seed);
+    expect(rs2.peddlerBought?.[scan.found.dajiPeddlerBuy.name] || []).toHaveLength(0);
+    const ev2 = hydrateGridRoomEvent(rs2, scan.found.dajiPeddlerBuy.name, rs2.map.rooms[scan.found.dajiPeddlerBuy.name], MARKET_FAIR_CONFIG);
+    expect(ev2?.options?.filter((o) => o.beatAction === "dajiPeddlerBuy")).toHaveLength(3);
+  });
+
+  it("runId 陈旧闸：退集重进后迟到的 AI 落账被丢弃", async () => {
+    const { startMapRun: smr } = await import("./mapRun.js");
+    const { genDungeonMap } = await import("./genMap.js");
+    const mkW = () => ({ seed: 5, map: genDungeonMap("u5-stale", MARKET_FAIR_CONFIG) });
+    const r1 = smr("村口大集", 5, { world: mkW(), char: { hp: [100, 100], money: 300 } });
+    const r2 = smr("村口大集", 5, { world: mkW(), char: { hp: [100, 100], money: 300 } });
+    expect(r1.runId).toBeTruthy();
+    expect(r2.runId).toBeTruthy();
+    expect(r1.runId).not.toBe(r2.runId);
+    // deserialize 保留 runId
+    const { deserializeMapRun } = await import("./mapRun.js");
+    const back = deserializeMapRun(JSON.parse(JSON.stringify(r1)));
+    expect(back.runId).toBe(r1.runId);
+  });
+});

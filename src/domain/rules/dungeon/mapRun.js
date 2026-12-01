@@ -628,6 +628,9 @@ export function startMapRun(districtKey, seed, opts = {}) {
     districtKey,
     displayName,
     seed: baseSeed,
+    // 每次进图唯一的实例号——叙事先行 beat 的身份指纹凭它区分「同 seed 同房同步数
+    // 但已是另一次进图」的陈旧回包（Review 修：退集重进后迟到的 AI 落账不再误中新 run）。
+    runId: `${baseSeed}|${Date.now()}|${Math.floor(Math.random() * 1e9)}`,
     map,
     current: startRoom,
     visited,
@@ -1062,7 +1065,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
-  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought",
+  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId",
 ];
 
 export function deserializeMapRun(data) {
