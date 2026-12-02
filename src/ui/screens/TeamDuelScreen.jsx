@@ -20,6 +20,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../domain/rules/nemesis/nemesisEngine.js";
 import { rollBattleLoot } from "../../domain/rules/npc/npcGeneration.js";
+import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { MoveButton, MoveInspect, TYPE_ICON } from "./DuelScreen.jsx";
 import TeamUnitCard from "./duel/TeamUnitCard.jsx";
@@ -195,7 +196,10 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
   const handleClose = () => {
     // 掉落只从主敌（enemies[0]）身上roll——跟1v1同一个 rollBattleLoot；
     // draw 按"罢手"处理（外层 outcome 三分支：win/lose/其他=不了了之）。
-    const loot = outcome === "win" ? rollBattleLoot(excludeDodgeStolenItems(enemies[0], dodgeStolenItems)) : null;
+    // B16：普通切磋不夺物，生死战/宿敌/敌对局照掉。
+    const loot = outcome === "win" && duelSpoilsAllowed(gameStore.getState(), enemies[0], { lethal: !!enemies[0]?.lethal })
+      ? rollBattleLoot(excludeDodgeStolenItems(enemies[0], dodgeStolenItems))
+      : null;
     const battleLog = rounds.flatMap(r => r.lines.map(l => ({ ...l, round: r.round, teamText: l.text, narration: null })));
     // 永久成长型招式的威力累积在玩家单位的 movesetLocal 里，回传外层持久化
     // （跟 DuelScreen 第四参同一约定）；2v2 v1 暂无战斗内道具栏，usedItems 恒空。

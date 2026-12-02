@@ -10,6 +10,8 @@ import { cherishHearts } from "../../domain/rules/npc/npcCarry.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 import ArtImage from "../components/ArtImage.jsx";
 import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
+import { useSessionUi } from "../../store/sessionUiStore.js";
+import { pickLayerText } from "../../app/buildingWorld.js";
 
 // WO-25H 物价标签/大促共用徽标样式（模块常量化——不新增内联 style 债务）
 const BADGE_STYLE = { fontSize: "var(--fs-2xs)", padding: "1px 6px", border: "1px solid var(--gold-bright)", color: "var(--gold-bright)", borderRadius: 2 };
@@ -40,6 +42,14 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
   // 可选底栏内容（如镖局的护镖任务板）：嵌在交易面板内部，移动端 fixed 全屏下也可见。
   footer,
 }) {
+  // 表里双轨（WO-27A）：■模式下货名/端详文换 inner 层——只换展示，不换身份。
+  // name 是身份键（onBuy 入包、inspect 缓存键、黑市透镜比对都按表层名走），
+  // 里层名只在渲染处露面；同物同效，数值/归属不动。
+  const nsfwOn = useSessionUi((s) => s.nsfwOn);
+  const layerDesc = (it) => {
+    const desc = pickLayerText(it, "desc", nsfwOn);
+    return desc !== it?.desc ? { ...it, desc } : it;
+  };
   const sellableItems = playerInv.filter(i => typeof i === "object" && i.sellPrice > 0);
   const displayItems = carrySections ? shopItems.filter(i => i.displayOnly) : shopItems;
 
@@ -140,9 +150,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
                         }}>
                           <div style={{ fontSize: "var(--fs-sm)" }}>
                             <span className="mobile-touch-target"
-                              onClick={() => onInspect?.("item", entry.name, null, entry)}
+                              onClick={() => onInspect?.("item", entry.name, null, layerDesc(entry))}
                               style={{ color: QUALITY_COLOR[entry.quality] || "var(--text)", cursor: onInspect ? "pointer" : "default", textDecoration: onInspect ? "underline" : "none", textDecorationStyle: "dotted" }}
-                            >{entry.name}</span>
+                            >{pickLayerText(entry, "name", nsfwOn)}</span>
                             {hearts && <span style={{ color: "var(--pink)", marginLeft: 4, fontSize: "var(--fs-2xs)" }} title={`钟爱 ${entry.cherish}`}>{hearts}</span>}
                             {!notForSale && <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>{entry.buyPrice}{currencyUnit}</span>}
                             {entry.quoteMode === "geai" && <span style={{ color: "var(--clay)", marginLeft: 4, fontSize: "var(--fs-2xs)" }}>割爱</span>}
@@ -179,9 +189,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
               }}>
                 <div style={{ fontSize: "var(--fs-sm)" }}>
                   <span className="mobile-touch-target"
-                    onClick={() => onInspect?.("item", item.name, null, item)}
+                    onClick={() => onInspect?.("item", item.name, null, layerDesc(item))}
                     style={{ color: QUALITY_COLOR[item.quality] || "var(--text)", cursor: onInspect ? "pointer" : "default", textDecoration: onInspect ? "underline" : "none", textDecorationStyle: "dotted" }}
-                  >{item.name}</span>
+                  >{pickLayerText(item, "name", nsfwOn)}</span>
                   {item.cherish >= 50 && <span title={`钟爱 ${item.cherish}`} style={{ marginLeft: 4, fontSize: "var(--fs-2xs)", color: "var(--red-soft)" }}>♥</span>}
                   {item.displayOnly
                     ? <span style={{ color: "var(--text-dim)", marginLeft: 6, fontSize: "var(--fs-xs)" }}>陈列 {item.buyPrice ?? "—"}{currencyUnit}</span>
@@ -191,7 +201,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
                   {discounted && <span style={{ color: "var(--text-dim)", marginLeft: 6, fontSize: "var(--fs-xs)" }}>原价{item.buyPrice}</span>}
                 </div>
                 {notForSale
-                  ? <span style={{ fontSize: "var(--fs-xs)", padding: "2px 10px", color: "var(--text-dim)", border: "1px solid var(--building-disabled-edge)", borderRadius: 0, cursor: "default" }}>{item.displayOnly ? "陈列" : "不卖"}</span>
+                  ? <span style={{ fontSize: "var(--fs-xs)", padding: "2px 10px", color: "var(--text-dim)", border: "1px solid var(--building-disabled-edge)", borderRadius: 0, cursor: "default" }}>{item.displayOnly ? "陈列" : (item.nightHint || "不卖")}</span>
                   : <span className="mobile-touch-target trading-screen-3"
                     onClick={() => canAfford && onBuy({ ...item, buyPrice: payPrice })} data-on={Boolean(canAfford)}
                     title={canAfford ? "购买" : `${currencyName}不足`}

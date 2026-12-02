@@ -77,7 +77,7 @@ export const FESTIVAL_COMPANIONS = [
   // #752 U9（设计稿 3.5）：+3 人。珍珠须已化形（pearl_humanized，main 邀入队时写入）且是伙伴——
   // 条件由 companionCandidates 现查，不另设名单字段之外的机制。
   { name: "元朵朵", npcId: "adv_yuanduoduo", note: "南来的小货郎娘子，头一回赶这么大的会。" },
-  { name: "苏宛", npcId: "pool_bidder_suwan", note: "浣花舫上下来的姑娘，假日里不当差。" },
+  { name: "苏宛", npcId: "pool_bidder_suwan", note: "苏记茶货铺的姑娘，料场里的熟客。" },
   { name: "珍珠", npcId: "resident_pearl", requiresFlag: "pearl_humanized", note: "化了形的珍珠马，头一回以人的样子赶会。" },
 ];
 

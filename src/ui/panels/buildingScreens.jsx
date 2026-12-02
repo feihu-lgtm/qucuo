@@ -19,7 +19,7 @@ import { buildingClosedReason } from "../../domain/rules/economy/strongholdGate.
 import { buildingArtUrl } from "../art/art.js";
 import TradingScreen from "../screens/TradingScreen.jsx";
 import BuildingWorldStrip from "../components/BuildingWorldStrip.jsx";
-import { applyWorldPriceToShopItems, lensFor, worldPriceNotes } from "../../app/buildingWorld.js";
+import { applyWorldPriceToShopItems, lensFor, worldPriceNotes, paomaMarketPriceMod } from "../../app/buildingWorld.js";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import InnScreen from "../screens/buildings/InnScreen.jsx";
 import PaomaServiceScreen from "../screens/buildings/PaomaServiceScreen.jsx";
@@ -82,11 +82,14 @@ function shopScreen(c) {
   // 门派商铺、功德商铺另有成交路线（不按 buyPrice 扣钱），暂不改价，见 docs/建筑接入活世界工单.md。
   const worldPriced = !factionShop && !isKarma;
   const world = worldPriced ? lensFor({ time: c.time, varTree: c.varTree, room: c.room, innerRoomName: c.innerRoomName }, c.building, c.effectiveSpecialNow || {}) : null;
+  // paoma_caidan_discount 死旗消费点：大会彩蛋「彩旗情面」让跑马集市全场八折，
+  // 乘进 repCoef——TradingScreen 的显示价与 onBuy 实付同源，两边自动一致。
+  const paomaMod = c.building.shopKey === "跑马集市" ? paomaMarketPriceMod(c.flags) : 1;
   const trading = (
     <TradingScreen inline queueCount={c.queueCount}
       buildingArtSrc={buildingArtUrl(c.building, DEDICATED_ART_ONLY)}
       worldStrip={<BuildingWorldStrip building={c.building} />}
-      priceNotes={[...(world ? worldPriceNotes(world) : []), ...(bmLens ? [...new Set(bmLens.items.map((i) => i.priceBadge).filter(Boolean))] : [])]}
+      priceNotes={[...(world ? worldPriceNotes(world) : []), ...(bmLens ? [...new Set(bmLens.items.map((i) => i.priceBadge).filter(Boolean))] : []), ...(paomaMod < 1 ? ["彩旗情面·全场八折"] : [])]}
       shopName={factionShop ? `${c.building.name}${factionShop.closed ? `（${factionShop.closed}）` : ""}` : shopData.shopName}
       shopItems={factionShop ? factionShop.items : (() => {
         const priced = applyWorldPriceToShopItems(shopData.items, world?.effectivePriceMod);
@@ -132,7 +135,7 @@ function shopScreen(c) {
           )}
         </div>
       ) : null}
-      playerWit={c.effectiveSpecialNow?.智谋 ?? 5} repCoef={factionShop ? factionShop.coef : isKarma ? 1 : factionShopCoef(c.varTree, c.building.district ?? c.room?.name)} onClose={c.closeBuilding} onInspect={c.inspectItem}
+      playerWit={c.effectiveSpecialNow?.智谋 ?? 5} repCoef={(factionShop ? factionShop.coef : isKarma ? 1 : factionShopCoef(c.varTree, c.building.district ?? c.room?.name)) * paomaMod} onClose={c.closeBuilding} onInspect={c.inspectItem}
       onBuy={factionShop
         ? (item) => c.handleBuyTangmenItem(item.name, c.building.shopKey)
         : (item) => c.runCommand("shopBuy", () => { if (isKarma) { if ((c.dao.karma||0)<item.buyPrice) return; c.captureUndo(); c.setDao(d=>({...d,karma:d.karma-item.buyPrice})); } else { if ((c.char.money||0)<item.buyPrice) return; c.captureUndo(); c.setChar(ch=>({...ch,money:ch.money-item.buyPrice})); if (shopData.karmaLoss) c.setDao(d=>({...d,karma:(d.karma||0)-shopData.karmaLoss})); } c.setInv(prev=>[...prev,{...item,id:`${item.name}_${Date.now()}`,equipped:false}]); c.addLog([{t:"item",text:`  购得「${item.name}」（${item.quality}），花费${item.buyPrice}${isKarma?"功德":"两"}。`}]); c.jotNote({ text:`购得「${item.name}」，花${item.buyPrice}${isKarma?"功德":"两"}。`, source: NOTE_SOURCE.DUMB }); })}

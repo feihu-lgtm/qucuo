@@ -122,3 +122,28 @@ describe("F1/F3 客栈服务分流", () => {
     expect(screenSrc).toContain("上等厢房");
   });
 });
+
+// paoma_caidan_discount 死旗消费点（第1波止血包）：跑马集市全场八折——
+// 旗标到手后 repCoef 乘 0.8（显示价与实付同源），未到手原价。
+describe("跑马集市彩蛋八折", () => {
+  const paomaCtx = (flags) => makeCtx({
+    building: { type: BUILDING_TYPE.SHOP, name: "跑马集市", shopKey: "跑马集市" },
+    flags,
+  });
+
+  it("有 paoma_caidan_discount 旗标时 repCoef 八折并挂彩旗情面标签", () => {
+    const el = BUILDING_SCREENS[BUILDING_TYPE.SHOP](paomaCtx(["paoma_caidan_discount"]));
+    expect(el.props.repCoef).toBeCloseTo(0.8);
+    expect(el.props.priceNotes).toContain("彩旗情面·全场八折");
+  });
+
+  it("无旗标原价，别家商铺也不吃这面彩旗", () => {
+    expect(BUILDING_SCREENS[BUILDING_TYPE.SHOP](paomaCtx([])).props.repCoef).toBe(1);
+    const other = BUILDING_SCREENS[BUILDING_TYPE.SHOP](makeCtx({
+      building: { type: BUILDING_TYPE.SHOP, name: "雪域珍宝行", shopKey: "雪域珍宝行" },
+      flags: ["paoma_caidan_discount"],
+    }));
+    expect(other.props.repCoef).toBe(1);
+    expect(other.props.priceNotes).not.toContain("彩旗情面·全场八折");
+  });
+});
