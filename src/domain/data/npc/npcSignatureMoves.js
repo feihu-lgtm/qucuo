@@ -455,7 +455,7 @@ export const NPC_SIGNATURE_MOVES = {
     状态: { archetype: "蓄势", name: "抱拳喝彩", desc: "朝四下一抱拳先自喝彩，气势越喝越足，下一拳必沉三分。" },
     回气: { name: "灌口烧刀", desc: "仰脖灌一口烧刀子，抹抹嘴，气血都热乎起来。" },
   },
-  阿依古丽: { // 后山平台跑马大客栈掌柜·levelCap3（id 以 main resident_ayiguli 为准）
+  阿依古丽: { // 后山平台跑马大客栈掌柜·levelCap2（id 以 main resident_ayiguli 为准）
     攻击: { archetype: "硬攻", name: "算盘飞刀", desc: "算盘珠子还没拨完，袖里飞刀先到了——客栈老板娘算账算账，算的都是要害。" },
     防御: { archetype: "防守反击", name: "迎客撤步", desc: "笑脸迎客的身段往侧里一撤，来力扑个空，她顺手还你一记。" },
     状态: { archetype: "致乱", name: "翻倍账单", desc: "劈头一句『打碎三张桌子，翻倍赔！』，听得人心里发虚手就软了。" },
