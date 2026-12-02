@@ -41,11 +41,14 @@ describe("duelSpoilsAllowed 判据", () => {
     expect(duelSpoilsAllowed(afterForcedDuel, { ...carrier, forcedHostile: true })).toBe(true);
   });
 
-  it("地宫遭遇 npc 标 hostile 走敌对局", async () => {
+  it("地宫遭遇 npc 标 hostile 走敌对局；spar:true 友好局不盖戳", async () => {
     const { buildCombatNpc } = await import("../../domain/rules/dungeon/internal.js");
     const foe = buildCombatNpc({ id: "x1", name: "守门武僧", levelCap: 3 }, "exit_佛堂");
     expect(foe.hostile).toBe(true);
     expect(duelSpoilsAllowed(baseState(), foe)).toBe(true);
+    const buddy = buildCombatNpc({ id: "daji_tiebo", name: "铁伯（切磋）", spar: true, levelCap: 1 }, "evt");
+    expect(buddy.hostile).toBe(false);
+    expect(duelSpoilsAllowed(baseState(), buddy)).toBe(false);
   });
 });
 
