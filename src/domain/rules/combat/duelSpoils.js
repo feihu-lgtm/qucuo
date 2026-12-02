@@ -9,6 +9,10 @@ import { isActiveNemesisNpc } from "../nemesis/nemesisEngine.js";
 
 export function duelSpoilsAllowed(state, npc, { lethal = false } = {}) {
   if (!npc?.name) return false;
+  // spar 是数据侧明写的「点到为止」声明（如黑风寨「交手，点到为止」、擂台比武、
+  // 门派试炼切磋）——对手哪怕数据上是敌对者，这场架的性质也是不伤和气的比试，
+  // 显式声明高于一切敌对标，不夺物。
+  if (npc.spar) return false;
   if (lethal || npc.lethal) return true;
   if (npc.hostile || npc.tag || npc.forcedHostile) return true;
   if (isActiveNemesisNpc(state?.varTree, npc)) return true;

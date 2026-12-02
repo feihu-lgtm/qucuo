@@ -53,7 +53,7 @@ export const FESTIVAL_CONTESTS = {
     window: [17, 20],
     desc: "傍晚的擂台比武，土司当众看彩。点到为止，不是生死局。",
     questFlag: "paoma_wubi_win",
-    combatNpc: { name: "土司府骑技教头", levelCap: 4 },
+    combatNpc: { name: "土司府骑技教头", levelCap: 4, spar: true },
     aftermath: "比武夺彩落幕，土司府当众颁出彩头，写清彩头是什么、看客怎么喝彩、主角怎么下台。",
     purse: 40,
     bettors: [

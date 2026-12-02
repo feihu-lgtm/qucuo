@@ -20,7 +20,7 @@ import { npcArtUrl } from "../art/art.js";
 // 会伤和气的动作：标题用朱红字提醒（夜色精修：朱红只给要紧处，其余动作用正文色）。
 const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
 
-export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null }) {
+export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 点头像放大立绘（人物栏点头像时直接以放大态打开）；没有立绘的人物只有印章，不放大。
   const portraitUrl = npcArtUrl(npc);
@@ -30,10 +30,8 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
   // 尚未解锁时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
   // （细看/送礼/拜师/偷窃仍然对已入队的雪豹开放；切磋自 B02 起对自己人收着，见下）。
   const canInvite = (!!npc.companionCandidate || !!npc.imported) && !companionUnlocked && (npc.name !== "雪豹" || flags.includes("snow_leopard_trusted"));
-  // B02：自己人不切磋——队伍同伴（companion）、已解锁同伴名册（companionUnlocked）、
-  // 随从（servantOf）都在列。不无声隐藏，照生死战惯例给 deterministic 原因。
-  const ownTeam = Boolean(npc.companion || npc.servantOf || companionUnlocked);
-  const sparBlockReason = ownTeam ? "自己人在列，比划拳脚伤和气——这场切磋免了。" : null;
+  // B02：自己人不切磋——判据在 companion.js ownTeamSparBlock，由上层算好经 prop
+  // 传入（照 lethalBlockReason 惯例）。不无声隐藏，给 deterministic 原因。
 
   const ACTIONS = [
     { key: "look", label: "细看", desc: "端详其人", available: true, onClick: () => { onLook(npc); onClose(); } },

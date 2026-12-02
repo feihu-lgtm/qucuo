@@ -20,7 +20,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../domain/rules/nemesis/nemesisEngine.js";
 import { rollBattleLoot } from "../../domain/rules/npc/npcGeneration.js";
-import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
+import { duelSpoilsAllowed } from "../../app/combatWorld.js";
 import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { MoveButton, MoveInspect, TYPE_ICON } from "./DuelScreen.jsx";
 import TeamUnitCard from "./duel/TeamUnitCard.jsx";

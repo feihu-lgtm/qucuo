@@ -109,9 +109,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
             }}>
               <div style={{ fontSize: "var(--fs-sm)" }}>
                 <span className="mobile-touch-target"
-                  onClick={() => onInspect?.("item", item.name, null, item)}
+                  onClick={() => onInspect?.("item", item.name, layerExtra(item), layerDesc(item))}
                   style={{ color: QUALITY_COLOR[item.quality] || "var(--text)", cursor: onInspect ? "pointer" : "default", textDecoration: onInspect ? "underline" : "none", textDecorationStyle: "dotted" }}
-                >{item.name}</span>
+                >{pickLayerText(item, "name", nsfwOn)}</span>
                 {item.equipped && <span style={{ color: "var(--good)", marginLeft: 4 }}>[已装备]</span>}
                 <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>售 {Math.max(1, Math.round(item.sellPrice * sellCoef))}{currencyUnit}</span>
               </div>

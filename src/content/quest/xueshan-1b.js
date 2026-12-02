@@ -96,7 +96,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         description: "木桩阵前，陆寒枝铁鞘重剑出鞘：「你要雪山为山下拼命，就先让我看看你的命够不够硬。」",
         completionFlag: "quest_x5_lu",
         choices: [
-          { flag: "quest_x5_lu", label: "登台与陆寒枝切磋", resolve: "combat", combatNpc: { name: "陆寒枝", levelCap: 4 } },
+          { flag: "quest_x5_lu", label: "登台与陆寒枝切磋", resolve: "combat", combatNpc: { name: "陆寒枝", levelCap: 4, spar: true } },
         ],
         onReach: { favorability: { "陆寒枝": 15 } },
       },
@@ -108,7 +108,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         description: "内堂烛火不动，何雨谢解下北墙无鞘旧剑：「三剑。守得住本心，雪山随你下山。」",
         completionFlag: "quest_x5_he",
         choices: [
-          { flag: "quest_x5_he", label: "接问心三剑", resolve: "combat", combatNpc: { name: "何雨谢", levelCap: 5 } },
+          { flag: "quest_x5_he", label: "接问心三剑", resolve: "combat", combatNpc: { name: "何雨谢", levelCap: 5, spar: true } },
         ],
         onReach: { favorability: { "何雨谢": 15 } },
       },

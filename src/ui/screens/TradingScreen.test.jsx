@@ -6,7 +6,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import TradingScreen from "./TradingScreen.jsx";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
-import { buildShopInventory } from "../../domain/data/shops/qucuoShops.js";
 import { vi } from "vitest";
 
 // renderToStaticMarkup 走的是 useSyncExternalStore 的 getInitialState 快照——
@@ -18,10 +17,33 @@ vi.mock("../../store/sessionUiStore.js", async (importOriginal) => {
 
 const GOODS = [
   { name: "天竺暖肌膏", category: "misc", quality: "蓝", buyPrice: 60, sellPrice: 30,
+    desc: "天竺暖肌膏：温养肌肤的表层描述。",
     innerName: "天竺欢喜酥", innerDesc: "天竺欢喜酥：蜜蜡色膏体带着异香。" },
   { name: "孔雀胆封喉吹箭", category: "weapon", quality: "紫", buyPrice: 500,
     notForSale: true, nightHint: "鬼灯未燃·入夜开柜" },
 ];
+
+// vnode 遍历：TradingScreen(props) 直调得到可点 vnode 树（useSessionUi 已换同步读）。
+function* walk(node) {
+  if (node == null || typeof node !== "object") return;
+  if (Array.isArray(node)) { for (const n of node) yield* walk(n); return; }
+  yield node;
+  yield* walk(node.props?.children);
+}
+function textOf(node) {
+  let out = "";
+  const rec = (n) => {
+    if (n == null || n === false || n === true) return;
+    if (typeof n === "string" || typeof n === "number") { out += n; return; }
+    if (Array.isArray(n)) { n.forEach(rec); return; }
+    rec(n.props?.children);
+  };
+  rec(node);
+  return out;
+}
+// 显示文本为 label 且可点（onClick）的货名 span——即玩家真实点击的那个目标。
+const clickable = (vnode, label) => [...walk(vnode)].find((n) =>
+  typeof n.props?.onClick === "function" && textOf(n) === label);
 
 const render = (props = {}) => renderToStaticMarkup(createElement(TradingScreen, {
   inline: true, shopName: "渡鸦暗市", shopItems: GOODS, playerInv: [], playerMoney: 500,
@@ -45,17 +67,36 @@ describe("表里双轨翻牌", () => {
     expect(html).not.toContain("天竺欢喜酥");
   });
 
-  it("随身份键走表层名：inspect 参数不受换层影响", () => {
+  it("真点击端详：名字传表层身份键，extra 与描述随显示层", () => {
+    const props = { inline: true, shopName: "渡鸦暗市", shopItems: GOODS, playerInv: [],
+      playerMoney: 500, playerWit: 5, repCoef: 1, onBuy: () => {}, onSell: () => {},
+      onClose: () => {}, onInspect: vi.fn() };
+
+    // ■模式：界面显示里层名，点它——inspect 仍收表层名 + 分层标记 + 里层描述。
     sessionUiStore.setState({ nsfwOn: true });
-    let inspected = null;
-    render({ onInspect: (kind, name, extra, item) => { inspected = { name, desc: item.desc }; } });
-    // 渲染期无法点按——直接验证传给 inspect 的对象拼装：layerDesc 只翻 desc。
-    // 用断言 HTML 已覆盖名称换层；这里补一条数据侧断言。
-    const inv = buildShopInventory("渡鸦暗市");
-    const gao = inv.items.find((i) => i.name === "天竺暖肌膏");
-    expect(gao.innerName).toBe("天竺欢喜酥");
-    expect(gao.innerDesc).toContain("欢喜酥");
-    expect(inspected).toBeNull();
+    const vnodeOn = TradingScreen(props);
+    const spanOn = clickable(vnodeOn, "天竺欢喜酥");
+    expect(spanOn).toBeTruthy();
+    spanOn.props.onClick();
+    expect(props.onInspect).toHaveBeenCalledTimes(1);
+    const [kindOn, nameOn, extraOn, itemOn] = props.onInspect.mock.calls[0];
+    expect(kindOn).toBe("item");
+    expect(nameOn).toBe("天竺暖肌膏");
+    expect(extraOn).toBe("里");
+    expect(itemOn.desc).toBe(GOODS[0].innerDesc);
+
+    // 表层模式：同一件货 extra 为 null、描述表层——两端详缓存不串层。
+    props.onInspect.mockClear();
+    sessionUiStore.setState({ nsfwOn: false });
+    const vnodeOff = TradingScreen(props);
+    const spanOff = clickable(vnodeOff, "天竺暖肌膏");
+    expect(spanOff).toBeTruthy();
+    spanOff.props.onClick();
+    const [kindOff, nameOff, extraOff, itemOff] = props.onInspect.mock.calls[0];
+    expect(kindOff).toBe("item");
+    expect(nameOff).toBe("天竺暖肌膏");
+    expect(extraOff).toBeNull();
+    expect(itemOff.desc).toBe(GOODS[0].desc);
   });
 });
 

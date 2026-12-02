@@ -90,3 +90,59 @@ describe("生死战/敌对战斗照旧掉落", () => {
     expect(result.logs.some((l) => (l.text || "").includes("镶金匕首"))).toBe(true);
   });
 });
+
+// 「交手，点到为止」型剧情战（Review 必改 3）：数据侧 spar:true 显式声明
+// 高于一切敌对标——疤脸汉子 hostile+tag 俱全，但这局性质是比试，不夺物。
+describe("点到为止的剧情战（spar 标记）", () => {
+  it("heifengzhai-1「交手，点到为止」：敌对数据但赢局不夺物夺银", async () => {
+    const { buildQuestFoe } = await import("../quest/combatChoice.js");
+    const { default: quest } = await import("../../content/quest/heifengzhai-1.js");
+    const choice = quest.quest["heifengzhai_1_wolu_yufei"].stages[0].choices
+      .find((c) => c.flag === "quest_heifengzhai1_b");
+    const foe = buildQuestFoe(choice, 1);
+    expect(foe.hostile).toBe(true);
+    expect(foe.spar).toBe(true);
+    expect(duelSpoilsAllowed(baseState(), foe)).toBe(false);
+    const result = settleNpcDuel(baseState(), foe, { outcome: "win", loot: LOOT, battleLog: [] });
+    expect(settlePart(result, "loot")).toHaveLength(0);
+    expect(settlePart(result, "money")).toHaveLength(0);
+    expect(applied(result, "char", baseState().char).money).toBe(200);
+  });
+
+  it("spar 显式声明压过 lethal 选项——点到为止不可翻脸夺物", () => {
+    expect(duelSpoilsAllowed(baseState(), { ...carrier, spar: true }, { lethal: true })).toBe(false);
+  });
+});
+
+// 强制开战 vs 事后复战（Review 必补测试）：戳只活在当次决斗实例上。
+describe("强制开战与事后切磋", () => {
+  it("强制开战赢了照掉落；事后同一人普通切磋不掉落", () => {
+    const forced = { ...carrier, forcedHostile: true };
+    const win = settleNpcDuel(baseState(), forced, { outcome: "win", loot: LOOT, battleLog: [] });
+    expect(settlePart(win, "loot").length).toBeGreaterThan(0);
+    expect(applied(win, "char", baseState().char).money).toBe(343);
+    const again = settleNpcDuel(baseState(), carrier, { outcome: "win", loot: LOOT, battleLog: [] });
+    expect(settlePart(again, "loot")).toHaveLength(0);
+    expect(applied(again, "char", baseState().char).money).toBe(200);
+  });
+});
+
+// 2v2 与地宫（Review 必补测试）：友好局不掉、敌对局照掉——两条路径同走
+// settleNpcDuel，闸只看 npc 标记不看 1v1/2v2 来源。
+describe("2v2 友好局与地宫 boss", () => {
+  it("2v2 友好局赢了不掉落", () => {
+    const result = settleNpcDuel(baseState(), carrier, { outcome: "win", loot: LOOT, battleLog: [] });
+    expect(settlePart(result, "loot")).toHaveLength(0);
+    expect(applied(result, "char", baseState().char).money).toBe(200);
+  });
+
+  it("地宫 boss（buildCombatNpc 产物标 hostile）赢了照常进收获", async () => {
+    const { buildCombatNpc } = await import("../../domain/rules/dungeon/internal.js");
+    const boss = buildCombatNpc({ id: "boss1", name: "地宫护法", levelCap: 4 }, "exit_佛堂");
+    const result = settleNpcDuel(baseState(), boss, { outcome: "win", loot: LOOT, battleLog: [] });
+    expect(settlePart(result, "loot").length).toBeGreaterThan(0);
+    expect(applied(result, "inv", []).map((i) => i.name)).toEqual(
+      expect.arrayContaining(["神鸟金纹剑", "虎胆"]));
+    expect(applied(result, "char", baseState().char).money).toBe(343);
+  });
+});

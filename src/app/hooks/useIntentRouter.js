@@ -6,6 +6,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { setIntentPending, armIntentTriggers, fireIntentTriggers, expireIntentTriggers } from "../../store/intentPendingStore.js";
 import { turnMonitor, getTurnContext } from "../../infra/turnMonitor.js";
 import { applyResult } from "../../features/run.js";
+import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { recognizeNpc, tradeWithNpc } from "../../features/npc/logic.js";
 import { ACTION_KINDS, KIND_COMMAND } from "../../domain/rules/intent/actionKinds.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
@@ -56,6 +57,12 @@ export function useIntentRouter(routerRef, {
       if (step.kind !== ACTION_KINDS.DUEL || !npc) return undefined;
       if (single) return handleNpcDuel(npc, opts);
       return dispatchCommand(KIND_COMMAND[step.kind], () => applyResult(featureCtx(), () => {
+        // B02：与 handleNpcDuel 同一把尺——多步意图直设 duelPending 也别漏自己人。
+        const sparBlock = opts?.lethal ? null : ownTeamSparBlock(gameStore.getState(), npc);
+        if (sparBlock) {
+          addLog?.([{ t: "sys", text: `  ${sparBlock}` }]);
+          return;
+        }
         applyResult(featureCtx(), recognizeNpc(gameStore.getState(), npc));
         setActiveTarget(npc.name);
         setDuelPending(npc);

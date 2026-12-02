@@ -88,3 +88,25 @@ describe("夜班急修：打字路径 deferred 决斗不再空转", () => {
     expect(handleNpcDuel.mock.calls[0][1]).toEqual(expect.objectContaining({ autoProceedAfterLook: true }));
   });
 });
+
+describe("B02 自己人不切磋（意图路由多步路径）", () => {
+  it("多步 DUEL 直设 duelPending 的路同样拦同伴：出提示、不开打", () => {
+    const setDuelPending = vi.fn();
+    const addLog = vi.fn();
+    initGameStore({
+      flags: [], inv: [], questProgress: {},
+      room: { name: "曲措乡", npcs: [{ name: "白栖雪", companion: true }] },
+      char: { name: "行旅" },
+    });
+    const routerRef = { current: null };
+    useIntentRouter(routerRef, {
+      apiCfg: {}, act: vi.fn(), addLog, dispatchCommand: vi.fn((k, fn) => fn?.()),
+      handleNpcDuel: vi.fn(), handleNpcTrade: vi.fn(), setActiveTarget: vi.fn(),
+      setDuelPending, setTradingShop: vi.fn(),
+    });
+    routerRef.current.runDeferred({ kind: "切磋", target: "白栖雪" }, false, {});
+    expect(setDuelPending).not.toHaveBeenCalled();
+    const texts = addLog.mock.calls.flatMap(([entries]) => entries || []).map((e) => e.text);
+    expect(texts.some((t) => t.includes("免了"))).toBe(true);
+  });
+});

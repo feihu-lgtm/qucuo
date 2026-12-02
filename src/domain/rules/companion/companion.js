@@ -563,3 +563,17 @@ export function stationedNpcsFor(companionState, { district, roomId, roomName } 
     .filter(c => c.stationed?.district === district && (c.stationed?.roomId === roomId || (roomName && c.stationed?.roomName === roomName)))
     .map(c => companionNpcEntry(companionState, c.key, { stationed: true }));
 }
+
+export const OWN_TEAM_SPAR_REASON = "自己人在列，比划拳脚伤和气——这场切磋免了。";
+
+// B02：自己人不切磋的统一判据——队伍同伴（companion）、随从（servantOf）、
+// 已解锁同伴名册（按名回查 companionState）。打字切磋路径拿到的 npc 是
+// room.npcs 原始对象，不带 companion 标志，得按名查名册——与菜单侧
+// companionUnlocked 是同一把尺。
+export function ownTeamSparBlock(state, npc) {
+  if (!npc?.name) return null;
+  if (npc.companion || npc.servantOf || isCompanionUnlockedByName(state?.companionState, npc.name)) {
+    return OWN_TEAM_SPAR_REASON;
+  }
+  return null;
+}

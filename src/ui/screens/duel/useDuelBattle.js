@@ -10,7 +10,7 @@ import { decideNpcMove } from "../../../domain/rules/combat/aiDecision.js";
 import { getDefaultProfile } from "../../../domain/rules/combat/personalityProfile.js";
 import { createEmptyStatusSlots, applyStatus, applyMark, dispelControlDrain } from "../../../domain/rules/combat/statusEffects.js";
 import { rollBattleLoot, atkFromWaigong } from "../../../domain/rules/npc/npcGeneration.js";
-import { duelSpoilsAllowed } from "../../../domain/rules/combat/duelSpoils.js";
+import { duelSpoilsAllowed } from "../../../app/combatWorld.js";
 import { gameStore } from "../../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../../domain/rules/nemesis/nemesisEngine.js";
