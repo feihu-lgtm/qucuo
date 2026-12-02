@@ -44,6 +44,8 @@ export function buildCombatNpc(tpl, prefix) {
   return ensureNpcCombatData({
     id: `${prefix}_${tpl.id}`,
     name: tpl.name,
+    // 地宫遭遇都是敌对战斗（B16 战利品门槛靠 hostile 认——无标记会被当切磋断掉落）
+    hostile: true,
     role: tpl.role || tpl.title || "江湖旅人",
     region: tpl.region || "中原",
     levelCap: tpl.levelCap ?? 2,

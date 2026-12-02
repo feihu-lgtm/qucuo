@@ -27,13 +27,25 @@ describe("duelSpoilsAllowed 判据", () => {
   it("普通切磋对象一律 false", () => {
     expect(duelSpoilsAllowed(baseState(), carrier)).toBe(false);
   });
-  it("生死战 / 敌对 / 悬赏 tag / 惹毛 escalated 各自 true", () => {
+  it("生死战 / 敌对 / 悬赏 tag / 强制开战戳各自 true", () => {
     expect(duelSpoilsAllowed(baseState(), carrier, { lethal: true })).toBe(true);
     expect(duelSpoilsAllowed(baseState(), { ...carrier, lethal: true })).toBe(true);
     expect(duelSpoilsAllowed(baseState(), { ...carrier, hostile: true })).toBe(true);
     expect(duelSpoilsAllowed(baseState(), { ...carrier, tag: "黑风寨山贼" })).toBe(true);
-    const angry = { ...baseState(), varTree: { 角色: { 素商: { 生气状态: { escalated: true } } } } };
-    expect(duelSpoilsAllowed(angry, carrier)).toBe(true);
+    expect(duelSpoilsAllowed(baseState(), { ...carrier, forcedHostile: true })).toBe(true);
+  });
+
+  it("积怒 escalated 残留不污染复战——戳只盖在当次决斗实例上", () => {
+    const afterForcedDuel = { ...baseState(), varTree: { 角色: { 素商: { 生气状态: { active: false, escalated: true, resolvedBy: "combat" } } } } };
+    expect(duelSpoilsAllowed(afterForcedDuel, carrier)).toBe(false);
+    expect(duelSpoilsAllowed(afterForcedDuel, { ...carrier, forcedHostile: true })).toBe(true);
+  });
+
+  it("地宫遭遇 npc 标 hostile 走敌对局", async () => {
+    const { buildCombatNpc } = await import("../../domain/rules/dungeon/internal.js");
+    const foe = buildCombatNpc({ id: "x1", name: "守门武僧", levelCap: 3 }, "exit_佛堂");
+    expect(foe.hostile).toBe(true);
+    expect(duelSpoilsAllowed(baseState(), foe)).toBe(true);
   });
 });
 

@@ -50,6 +50,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
     const desc = pickLayerText(it, "desc", nsfwOn);
     return desc !== it?.desc ? { ...it, desc } : it;
   };
+  // 端详缓存键不含 desc——双轨物品在 ■ 模式必须带分层标记进 key，
+  // 不然会命中表层模式留下的旧端详文（inspectCache.buildKey 的 extra 槽）。
+  const layerExtra = (it) => (nsfwOn && (it?.innerName != null || it?.innerDesc != null) ? "里" : null);
   const sellableItems = playerInv.filter(i => typeof i === "object" && i.sellPrice > 0);
   const displayItems = carrySections ? shopItems.filter(i => i.displayOnly) : shopItems;
 
@@ -150,7 +153,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
                         }}>
                           <div style={{ fontSize: "var(--fs-sm)" }}>
                             <span className="mobile-touch-target"
-                              onClick={() => onInspect?.("item", entry.name, null, layerDesc(entry))}
+                              onClick={() => onInspect?.("item", entry.name, layerExtra(entry), layerDesc(entry))}
                               style={{ color: QUALITY_COLOR[entry.quality] || "var(--text)", cursor: onInspect ? "pointer" : "default", textDecoration: onInspect ? "underline" : "none", textDecorationStyle: "dotted" }}
                             >{pickLayerText(entry, "name", nsfwOn)}</span>
                             {hearts && <span style={{ color: "var(--pink)", marginLeft: 4, fontSize: "var(--fs-2xs)" }} title={`钟爱 ${entry.cherish}`}>{hearts}</span>}
@@ -189,7 +192,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
               }}>
                 <div style={{ fontSize: "var(--fs-sm)" }}>
                   <span className="mobile-touch-target"
-                    onClick={() => onInspect?.("item", item.name, null, layerDesc(item))}
+                    onClick={() => onInspect?.("item", item.name, layerExtra(item), layerDesc(item))}
                     style={{ color: QUALITY_COLOR[item.quality] || "var(--text)", cursor: onInspect ? "pointer" : "default", textDecoration: onInspect ? "underline" : "none", textDecorationStyle: "dotted" }}
                   >{pickLayerText(item, "name", nsfwOn)}</span>
                   {item.cherish >= 50 && <span title={`钟爱 ${item.cherish}`} style={{ marginLeft: 4, fontSize: "var(--fs-2xs)", color: "var(--red-soft)" }}>♥</span>}

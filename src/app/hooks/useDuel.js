@@ -85,7 +85,10 @@ export async function narrateDuelInBackground(key, rounds, { outcomeText, place,
 export function useForcedDuelNpc({ forcedDuelNpc, setDuelingNpc, setForcedDuelNpc }) {
   useEffect(() => {
     if (forcedDuelNpc) {
-      setDuelingNpc(forcedDuelNpc);
+      // B16：伏击/积怒寻仇等强制开战一律敌对——在汇入口给决斗实例盖 forcedHostile 戳。
+      // 戳只活在 duelingNpc 这份展开复制上，房间里的 npc 本体不受影响，
+      // 事后从菜单再找他切磋仍是点到为止的友好局。
+      setDuelingNpc({ ...forcedDuelNpc, forcedHostile: true });
       setForcedDuelNpc(null);
     }
   }, [forcedDuelNpc]);
