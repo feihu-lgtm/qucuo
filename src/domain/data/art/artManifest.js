@@ -172,6 +172,50 @@ export const NPC_ART = Object.freeze([
   "逆行护法·琼波", "天铁匠首·贡布", "九乘长老·木雅仲巴", "铁钎掘藏师·阿旺", "九算神婆·雍措", "象雄大宗主·桑吉坚赞", "金翅武师·阿古顿巴",
 ]);
 
+// 立绘变体：同一 NPC 按节气/生辰/情境换用的替换立绘，文件放 public/art/npc/<名字>·<键>.webp。
+// 键 NPC 显示名 → 变体键 → 文件名；默认主立绘仍是 NPC_ART 里的同名文件，查不到变体自动回落。
+// 变体怎么挑见 domain/rules/npc/npcArtVariant.js；变体文件名不登记进 NPC_ART（它们不是独立 NPC）。
+export const NPC_ART_VARIANTS = Object.freeze({
+  "元朵朵": Object.freeze({
+    "立春": "元朵朵·立春",
+    "雨水": "元朵朵·雨水",
+    "惊蛰": "元朵朵·惊蛰",
+    "春分": "元朵朵·春分",
+    "清明": "元朵朵·清明",
+    "谷雨": "元朵朵·谷雨",
+    "立夏": "元朵朵·立夏",
+    "小满": "元朵朵·小满",
+    "芒种": "元朵朵·芒种",
+    "夏至": "元朵朵·夏至",
+    "小暑": "元朵朵·小暑",
+    "大暑": "元朵朵·大暑",
+    "立秋": "元朵朵·立秋",
+    "处暑": "元朵朵·处暑",
+    "白露": "元朵朵·白露",
+    "秋分": "元朵朵·秋分",
+    "寒露": "元朵朵·寒露",
+    "霜降": "元朵朵·霜降",
+    "立冬": "元朵朵·立冬",
+    "小雪": "元朵朵·小雪",
+    "大雪": "元朵朵·大雪",
+    "冬至": "元朵朵·冬至",
+    "小寒": "元朵朵·小寒",
+    "大寒": "元朵朵·大寒",
+    "生辰": "元朵朵·生辰",
+    "军装": "元朵朵·军装",
+    "盛唐": "元朵朵·盛唐",
+    "娘娘装": "元朵朵·娘娘装",
+    "男友衣": "元朵朵·男友衣",
+    "西洋宫装": "元朵朵·西洋宫装",
+    "游侠": "元朵朵·游侠",
+    "水着": "元朵朵·水着",
+    "夸聪明": "元朵朵·夸聪明",
+    "一贫如洗": "元朵朵·一贫如洗",
+    "第一桶金": "元朵朵·第一桶金",
+    "深夜温柔": "元朵朵·深夜温柔",
+  }),
+});
+
 export const ITEM_ART = Object.freeze(["accessory-beads","accessory-charm","accessory-fang","accessory-hairpin","accessory-jade","accessory-mirror","accessory-ring","accessory-sachet","accessory-token","armor-apron","armor-cloth","armor-fur","armor-guard","armor-heavy","armor-leather","armor-monk","armor-soft","armor-taoist","misc-food","misc-herb","misc-key","misc-letter","misc-pill","misc-silver","misc-sutra","misc-talisman","misc-wine","weapon-crossbow","weapon-dagger","weapon-hammer","weapon-hidden","weapon-saber","weapon-spear","weapon-staff","weapon-sword","weapon-whip"]);
 
 export const ITEM_NAME_ART = Object.freeze({

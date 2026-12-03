@@ -12,11 +12,13 @@ import {
   ITEM_NAME_ART,
   MAP_ART,
   NPC_ART,
+  NPC_ART_VARIANTS,
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
+import { npcArtVariantContext, npcArtVariantKey } from "../../domain/rules/npc/npcArtVariant.js";
 
 const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const BASE = `${ROOT}art/`;
@@ -58,13 +60,24 @@ export function districtOfRoomLine(text) {
   return name ? name.split("·")[0].trim() : "";
 }
 
-export function npcArtUrl(npcOrName, uploadedPortraits = null) {
+// variantKey：NPC_ART_VARIANTS 的变体键（见 domain/rules/npc/npcArtVariant.js），
+// 命中时用变体文件顶替默认主立绘；玩家上传立绘仍然最优先。
+export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null) {
   const name = typeof npcOrName === "string" ? npcOrName : npcOrName?.name;
   if (!name) return null;
   if (uploadedPortraits && uploadedPortraits[name]) return uploadedPortraits[name];
+  const variantFile = variantKey && NPC_ART_VARIANTS[name]?.[variantKey];
+  if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
   if (NPC_ART_SET.has(name)) return `${BASE}npc/${encodeURIComponent(name)}.webp`;
   if (npcOrName?.passerArt) return `${BASE}passer/${encodeURIComponent(npcOrName.passerArt)}.webp`;
   return null;
+}
+
+// NpcAvatar 用的整包解析：在场身份配像 > 变体表（节气/生辰/情境）> 默认主立绘。
+// 棘轮口径里 .jsx 不许直引 domain/rules，取数与挑变体收在这个 .js 助手。
+export function npcDisplayArtUrl(name, roomNpc, state) {
+  const variant = name ? npcArtVariantKey(name, npcArtVariantContext(name, state)) : null;
+  return npcArtUrl(roomNpc?.passerArt ? roomNpc : name, null, variant);
 }
 
 export function narratorArtUrl(affection = 0) {
