@@ -1886,3 +1886,13 @@
 .world-rule-origin { color: var(--ink-moss); font-size: var(--fs-2xs); margin-top: 3px; }
 .world-opera-title { color: var(--gold-bright); font-size: var(--fs-sm); margin-bottom: 2px; }
 .world-opera-line { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 8px; }
+
+/* WO-26C 动态悬赏卡片（与既有固定悬赏卡片同色系，类承载不写内联） */
+.world-bounty-card { margin-bottom: 10px; padding: 10px 12px; background: var(--bg-ink); border-radius: 0; border: 1px solid var(--border); }
+.world-bounty-card-active { padding: 8px 10px; background: var(--bounty-card-bg); border-radius: 0; border: 1px solid var(--bounty-card-edge); margin-bottom: 8px; }
+.world-bounty-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.world-bounty-title { color: var(--ink-text); font-size: var(--fs-md); }
+.world-bounty-reward { color: var(--ink-fern); font-size: var(--fs-sm); }
+.world-bounty-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 4px; }
+.world-bounty-active-title { color: var(--ink-warn); font-size: var(--fs-sm); }
+.world-bounty-section { color: var(--accent-dim); font-size: var(--fs-xs); margin-bottom: 8px; }

@@ -12,6 +12,7 @@ export function tuitionMod(lens) {
 
 /** 学费实价：底价乘倍率，至少 1 两。显示与结算同调。 */
 export function tuitionPrice(basePrice, lens) {
+  if (!basePrice) return 0; // 参悟/免费武学不进倍率，免费的东西不能涨出价钱
   return Math.max(1, Math.round(basePrice * tuitionMod(lens)));
 }
 

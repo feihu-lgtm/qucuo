@@ -46,7 +46,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
           const cur = prog?.count || 0;
           const need = q.requiredCount || 1;
           return (
-            <div key={q.id} style={{ padding: "8px 10px", background: "var(--bounty-card-bg)", borderRadius: 0, border: "1px solid var(--bounty-card-edge)", marginBottom: 8 }}>
+            <div key={q.id} className="world-bounty-card-active">
               <div style={{ color: "var(--ink-warn)", fontSize: "var(--fs-sm)" }}>{q.title}</div>
               <div style={{ color: "var(--bounty-progress)", fontSize: "var(--fs-xs)" }}>进度：{cur}/{need}</div>
             </div>
@@ -55,10 +55,10 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
 
         {dynBounties.length > 0 && (
           <>
-            <div style={{ color: "var(--accent-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 }}>动态悬赏：</div>
+            <div className="world-bounty-section">动态悬赏：</div>
             {dynActive.map(b => (
-              <div key={b.id} style={{ padding: "8px 10px", background: "var(--bounty-card-bg)", borderRadius: 0, border: "1px solid var(--bounty-card-edge)", marginBottom: 8 }}>
-                <div style={{ color: "var(--ink-warn)", fontSize: "var(--fs-sm)" }}>{b.title}</div>
+              <div key={b.id} className="world-bounty-card-active">
+                <div className="world-bounty-active-title">{b.title}</div>
                 <div className="world-rule-origin">{b.origin}</div>
                 {raiderBountyClaimable(b, squadBook)
                   ? <Btn label="领取赏金" onClick={() => onClaimDynamicBounty && onClaimDynamicBounty(b)} />
@@ -66,12 +66,9 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
               </div>
             ))}
             {dynAvailable.map(b => (
-              <div key={b.id} style={{ marginBottom: 10, padding: "10px 12px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                  <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{b.title}</span>
-                  <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>{b.reward} 两 +{b.karmaBonus}功德</span>
-                </div>
-                <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 4 }}>{b.desc}</div>
+              <div key={b.id} className="world-bounty-card">
+                <div className="world-bounty-head"><span className="world-bounty-title">{b.title}</span><span className="world-bounty-reward">{b.reward} 两 +{b.karmaBonus}功德</span></div>
+                <div className="world-bounty-desc">{b.desc}</div>
                 <div className="world-rule-origin">{b.origin}</div>
                 <Btn label="接受" onClick={() => onAcceptDynamicBounty && onAcceptDynamicBounty(b)} />
               </div>
@@ -82,7 +79,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
           可接任务（{available.length}）：
         </div>
         {available.map(q => (
-          <div key={q.id} style={{ marginBottom: 10, padding: "10px 12px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
+          <div key={q.id} className="world-bounty-card">
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
               <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{q.title}</span>
               <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>{q.reward} 两 +{q.karmaBonus}功德</span>

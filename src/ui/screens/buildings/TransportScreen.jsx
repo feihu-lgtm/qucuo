@@ -77,23 +77,7 @@ export default function TransportScreen({
         {tab === "ride" && (
           <>
             <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 10 }}>选择目的地（不经过随机遭遇，直接抵达）：</div>
-            {destinations.length === 0 && <div style={{ color: "var(--ink-text-dim)" }}>没有可乘车前往的据点。</div>}
-            {destinations.map(dest => {
-              const rs = routeStates[dest] || { open: true, price: getPriceForDest(dest), reason: null };
-              const price = rs.price;
-              return (
-                <div key={dest} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, padding: "8px 10px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
-                  <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-sm)" }}>
-                    {dest}
-                    {rs.reason && <span className="world-rule-reason">{rs.reason}</span>}
-                  </span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ color: "var(--gold-bright)", fontSize: "var(--fs-xs)" }}>{price} 两</span>
-                    <Btn label="前往" disabled={!rs.open || money < price} onClick={() => onTravel(dest, price)} />
-                  </div>
-                </div>
-              );
-            })}
+            <RideRows destinations={destinations} routeStates={routeStates} money={money} onTravel={onTravel} />
           </>
         )}
 
@@ -150,5 +134,30 @@ export default function TransportScreen({
         <div style={{ color: "var(--building-desc)", fontSize: "var(--fs-2xs)", marginTop: 12 }}>{building.desc}</div>
       </div>
     </Overlay>
+  );
+}
+
+// 车马目的地行列表（从 TransportScreen 抽出纯渲染，界面测试直挂——行内样式与原来逐字一致）
+export function RideRows({ destinations, routeStates, money, onTravel }) {
+  return (
+    <>
+      {destinations.length === 0 && <div style={{ color: "var(--ink-text-dim)" }}>没有可乘车前往的据点。</div>}
+      {destinations.map(dest => {
+        const rs = routeStates[dest] || { open: true, price: getPriceForDest(dest), reason: null };
+        const price = rs.price;
+        return (
+          <div key={dest} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, padding: "8px 10px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
+            <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-sm)" }}>
+              {dest}
+              {rs.reason && <span className="world-rule-reason">{rs.reason}</span>}
+            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ color: "var(--gold-bright)", fontSize: "var(--fs-xs)" }}>{price} 两</span>
+              <Btn label="前往" disabled={!rs.open || money < price} onClick={() => onTravel(dest, price)} />
+            </div>
+          </div>
+        );
+      })}
+    </>
   );
 }
