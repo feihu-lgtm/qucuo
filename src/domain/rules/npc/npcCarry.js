@@ -117,6 +117,8 @@ const EQUIP_CAT = [
   [/刀|剑|鞭|爪|钩|匕|刃|杖|弓|锤|锏|枪|矛|戟|槊|棍|叉|斧|钺|判官笔|判官|飞针|袖箭|弩|暗器|铁扇/, ITEM_CATEGORY.WEAPON],
 ];
 function ocEquipCat(name) {
+  // 弓弦是弓的备件不是弓——"备用弓弦"含"弓"字但绝不能当兵刃装备（不然绿品空弦白嫖 12 攻）。
+  if (/弓弦/.test(name)) return ITEM_CATEGORY.ACCESSORY;
   for (const [re, cat] of EQUIP_CAT) if (re.test(name)) return cat;
   return ITEM_CATEGORY.ACCESSORY;
 }

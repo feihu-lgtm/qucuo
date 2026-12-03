@@ -102,10 +102,11 @@ export function ocSignatureMoves(adv) {
   return sig;
 }
 
-// 显式专属表优先：NPC_SIGNATURE_MOVES 里配过四槽的 OC，入队伙伴与房间对手用同一份显式槽——
-// 不然同一个人当对手是一套招、入队变另一套（自动派生把 4 招硬挤 3 槽还会丢招）。
+// 入队伙伴与 ocSignatureMoves 同一口径：显式表只在自愈条件（自动派生丢招且显式表
+// 全覆盖池内招名）成立时生效。不能无条件优先——姬无双/樊未离的显式表是对手向的老底子，
+// 不含池卡上的 红莲业火/凤翼天翔，无条件优先会让入队伙伴丢了人设卡上的招。
 export function ocSignatureMovesPreferred(adv) {
-  return (adv?.name && NPC_SIGNATURE_MOVES[adv.name]) || ocSignatureMoves(adv);
+  return ocSignatureMoves(adv);
 }
 
 // FIXED_OC_REGISTRY 同进查阅：开局绑定 OC 的四槽派生与池内 OC 同口径，但他本人不在任何随机池。

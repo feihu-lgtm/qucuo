@@ -111,3 +111,28 @@ describe("随从白翎兽口径", () => {
     expect(followerKind(feihu.follower.type)).toBe("beast");
   });
 });
+
+// ── v0.24.15 Review 回归：两条修过的 bug 各配一条锁 ─────────────────
+describe("Review 回归——入队不丢池卡招/弓弦不当兵刃", () => {
+  it("姬无双/樊未离入队（preferred 路径）保留池卡招 红莲业火/凤翼天翔——显式表不含池招时不许顶掉", () => {
+    for (const [nm, mv] of [["姬无双", "红莲业火"], ["樊未离", "凤翼天翔"]]) {
+      const adv = ADVENTURER_POOL_IP.find((a) => a.name === nm);
+      expect(adv, nm).toBeTruthy();
+      const names = Object.values(ocSignatureMovesPreferred(adv)).map((x) => x?.name);
+      expect(names, `${nm} 入队招组须含 ${mv}`).toContain(mv);
+    }
+  });
+
+  it("陈飞狐入队仍用显式四槽（自愈条件成立：自动派生丢招+显式全覆盖）", () => {
+    expect(ocSignatureMovesPreferred(feihu)).toBe(NPC_SIGNATURE_MOVES["陈飞狐"]);
+  });
+
+  it("备用弓弦落地为饰品而非兵刃——弓弦是备件不是弓", async () => {
+    const { ocCarryItems } = await import("../../rules/npc/npcCarry.js");
+    const items = ocCarryItems(feihu, { id: "test_feihu", name: "陈飞狐", rainbowStyle: feihu.rainbowStyle });
+    const bowstring = items.find((it) => it.name === "备用弓弦");
+    expect(bowstring).toBeTruthy();
+    expect(bowstring.category).not.toBe("weapon");
+    expect(bowstring.atk || 0).toBe(0);
+  });
+});
