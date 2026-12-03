@@ -50,7 +50,7 @@ describe("huanxiArena 初五擂台", () => {
     expect(settleArenaBout(DAY5, {}, npc, { outcome: "lose" })).toBeNull();
     // 已胜过的重复战零发不重复记
     const m = arenaMonthIndex(DAY5);
-    const tree = { 世界: { 欢喜擂: { [`m${m}`]: { wins: ["s1"] } } } };
+    const tree = { 世界: { 欢喜擂: { [`m${m}`]: { wins: ["s1"], paid: ["s1"] } } } };
     const dup = settleArenaBout(DAY5, tree, npc, { outcome: "win" });
     expect(dup.repeat).toBe(true);
     expect(dup.repGain).toBe(0);
@@ -124,5 +124,29 @@ describe("P2-8 Review 修：boss 月结一次 + 落败断连胜", () => {
     expect(arenaLossPatch(DAY5, {}, npc)).toBeNull();
     expect(arenaLossPatch(DAY6, fullTree, npc)).toBeNull();
     expect(arenaLossPatch(DAY5, fullTree, { name: "路人" })).toBeNull();
+  });
+});
+
+describe("P2-8 Review 四轮修：连胜账与已付账分离（防重复刷彩头）", () => {
+  it("胜→负→再胜同一对手：彩头零重付但连胜照计", async () => {
+    const { arenaLossPatch } = await import("./huanxiArena.js");
+    const m = arenaMonthIndex(DAY5);
+    const npc1 = { name: "初五擂·愣头侠客", arenaBout: "s1" };
+    // 胜 s1：付 20 两
+    const w1 = settleArenaBout(DAY5, {}, npc1, { outcome: "win" });
+    expect(w1.money).toBe(20);
+    // 负 s2：连胜清零但 paid 账留
+    const tree1 = { 世界: { 欢喜擂: { [`m${m}`]: { wins: w1.ledgerPatch.wins, paid: w1.ledgerPatch.paid } } } };
+    const loss = arenaLossPatch(DAY5, tree1, { arenaBout: "s2" });
+    expect(loss.wins).toEqual([]);
+    expect(loss.paid).toEqual(["s1"]);
+    // 再胜 s1：零彩头（当月已结）但连胜账 +1
+    const tree2 = { 世界: { 欢喜擂: { [`m${m}`]: { wins: loss.wins, paid: loss.paid } } } };
+    const w2 = settleArenaBout(DAY5, tree2, npc1, { outcome: "win" });
+    expect(w2.repeat).toBe(true);
+    expect(w2.money).toBe(0);
+    expect(w2.repGain).toBe(0);
+    expect(w2.ledgerPatch.wins).toEqual(["s1"]);
+    expect(w2.ledgerPatch.paid).toEqual(["s1"]);
   });
 });

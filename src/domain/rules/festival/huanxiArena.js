@@ -63,14 +63,24 @@ export function settleArenaBout(time, varTree, npc, { outcome } = {}) {
   const key = `m${m}`;
   const ledger = varTree?.世界?.欢喜擂?.[key] || {};
   const wins = new Set(ledger.wins || []);
-  if (wins.has(bout.key)) return { repeat: true, repGain: 0, money: 0, items: [], logs: [], ledgerPatch: null };
+  // Review 四轮修：wins 是「当前连胜」账（落败清零），paid 是「已付彩头」账（当月不回头）——
+  // 两账分离，不然胜→负→再胜能把同一份彩头重复领一遍。
+  const paid = new Set(ledger.paid || ledger.wins || []); // 无 paid 的是升级前旧账：那些胜场都已付过
+  const alreadyPaid = paid.has(bout.key);
   wins.add(bout.key);
+  paid.add(bout.key);
+  const ledgerPatch = { key, wins: [...wins], paid: [...paid], bossWon: ledger.bossWon || false };
+  if (alreadyPaid) {
+    return { repeat: true, repGain: 0, money: 0, items: [],
+      logs: [{ t: "sys", text: `  【初五擂】再胜 ${npc.name.replace(/^初五擂·/, "")}——彩头当月已结，连胜账 +1。` }],
+      ledgerPatch };
+  }
   return {
     repGain: 2,
     money: bout.prizeMoney,
     items: [],
     logs: [{ t: "sys", text: `  【初五擂】胜 ${npc.name.replace(/^初五擂·/, "")}——彩头 ${bout.prizeMoney} 两，欢喜教声誉 +2。` }],
-    ledgerPatch: { key, wins: [...wins], bossWon: ledger.bossWon || false },
+    ledgerPatch,
   };
 }
 
@@ -81,7 +91,7 @@ export function arenaLossPatch(time, varTree, npc) {
   const key = `m${m}`;
   const ledger = varTree?.世界?.欢喜擂?.[key] || {};
   if (!(ledger.wins || []).length) return null;
-  return { key, wins: [], bossWon: ledger.bossWon || false };
+  return { key, wins: [], paid: ledger.paid || [], bossWon: ledger.bossWon || false };
 }
 
 // 罗琦 boss 战结算：首胜一次性大奖（安神檀香×2 + 100 两 + 声誉 +10），

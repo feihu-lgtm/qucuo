@@ -331,7 +331,7 @@ export function settleNpcDuel(state, npc, {
           ...tree,
           世界: {
             ...(tree.世界 || {}),
-            欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [loss.key]: { wins: loss.wins, bossWon: loss.bossWon } },
+            欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [loss.key]: { wins: loss.wins, paid: loss.paid || [], bossWon: loss.bossWon } },
           },
         };
       });
@@ -358,7 +358,7 @@ export function settleNpcDuel(state, npc, {
             ...tree,
             世界: {
               ...(tree.世界 || {}),
-              欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [bout.ledgerPatch.key]: { wins: bout.ledgerPatch.wins, bossWon: bout.ledgerPatch.bossWon } },
+              欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [bout.ledgerPatch.key]: { wins: bout.ledgerPatch.wins, paid: bout.ledgerPatch.paid || [], bossWon: bout.ledgerPatch.bossWon } },
             },
           };
         });
@@ -401,7 +401,7 @@ export function settleNpcDuel(state, npc, {
           ...tree,
           世界: {
             ...(tree.世界 || {}),
-            欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [bossKey]: { wins: cur.wins || [], bossWon: true } },
+            欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [bossKey]: { wins: cur.wins || [], paid: cur.paid || [], bossWon: true } },
           },
         };
       });
