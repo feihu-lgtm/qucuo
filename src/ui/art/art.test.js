@@ -53,6 +53,13 @@ describe("按字段查图", () => {
     expect(npcArtUrl("元朵朵", { 元朵朵: "data:image/png;base64,abc" })).toBe("data:image/png;base64,abc");
   });
 
+  it("立绘变体键命中时换用变体文件，未命中/未登记回默认主立绘", () => {
+    expect(decodeURIComponent(npcArtUrl("元朵朵", null, "冬至"))).toBe("/art/npc/元朵朵·冬至.webp");
+    expect(decodeURIComponent(npcArtUrl("元朵朵", null, "不存在的键"))).toBe("/art/npc/元朵朵.webp");
+    expect(decodeURIComponent(npcArtUrl("卓玛", null, "冬至"))).toBe("/art/npc/卓玛.webp");
+    expect(npcArtUrl("元朵朵", { 元朵朵: "data:image/png;base64,abc" }, "冬至")).toBe("data:image/png;base64,abc");
+  });
+
   it("uses generated role art without treating random names as curated characters", () => {
     const npc = { name: "韩石头", passerArt: "passer-mountain-hunter" };
     expect(npcArtUrl(npc)).toMatch(/art\/passer\/passer-mountain-hunter\.webp$/);
