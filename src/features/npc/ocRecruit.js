@@ -211,6 +211,18 @@ export function sanitizeChildhoodName(input, fallback = "许明月") {
   return cleaned;
 }
 
+// 青梅竹马开局好感：同巷滚大的交情，一入局就是 80。
+export const CHILDHOOD_START_FAVOR = 80;
+
+// 开局好感落档（纯函数）：按玩家实际称呼键控 varTree.角色[名].好感度，队伍面板与提示词同读此处。
+export function withChildhoodFavor(varTree, displayName) {
+  const chars = varTree?.角色 || {};
+  return {
+    ...(varTree || {}),
+    角色: { ...chars, [displayName]: { ...(chars[displayName] || {}), 好感度: CHILDHOOD_START_FAVOR } },
+  };
+}
+
 // 开局入队件（纯函数，不写状态）：返回 {companionState, flag, displayName} 供创建边界
 // 在同一个 applyResult 事务里落盘。不走 recruitOC——childhood 路是「局中再邀」语义
 //（撞车守卫、在场移除、airtemp 好感 pinning），开局零门槛绑定直接入槽；
@@ -230,7 +242,7 @@ export function childhoodStarterEffect(companionState, adv, customName) {
       ...companionState,
       [key]: { ...cur, bondRoute: "childhood", canonId: adv.id, canonName: adv.name },
     };
-    return { companionState: adopted, flag, displayName };
+    return withChildhoodFollower(adopted, adv, displayName, flag);
   }
   const npc = {
     name: displayName,
@@ -242,5 +254,12 @@ export function childhoodStarterEffect(companionState, adv, customName) {
   if (next[key]) {
     next = { ...next, [key]: { ...next[key], bondRoute: "childhood", canonId: adv.id, canonName: adv.name } };
   }
-  return { companionState: next, flag, displayName };
+  return withChildhoodFollower(next, adv, displayName, flag);
+}
+
+// 随从跟主人一并入队（同 recruitOC）；槽位按玩家实际称呼挂主人，改了名也认得是谁的随从。
+function withChildhoodFollower(companionState, adv, displayName, flag) {
+  const next = unlockFollowerCompanion(companionState, { ...adv, name: displayName });
+  const followerName = next !== companionState ? adv.follower.name : null;
+  return { companionState: next, flag, displayName, followerName };
 }
