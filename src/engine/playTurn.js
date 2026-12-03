@@ -19,6 +19,8 @@ export const ROLLBACK_KEYS = [
   // #776 Review 实证：喂肉/邀伴等叙事前结算写 companionState/questProgress——
   // 空输出判败回滚必须连这两键一起复原，否则肉花了、队友留了、任务旗推了。
   "companionState", "questProgress",
+  // 批语快照随回合事务：空输出回滚/中途失败连它一起复原，不留错位批语
+  "roundNotes",
 ];
 
 function setterForKey(key) {

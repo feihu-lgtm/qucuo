@@ -43,6 +43,7 @@ export const gameStore = createStore(() => ({
   depositedAt: undefined,
   pledgedItems: undefined,
   prepSeeds: undefined,
+  roundNotes: undefined,
 }));
 
 const createSetter = (key) => (next) => gameStore.setState((state) => ({
@@ -122,6 +123,7 @@ export const gameActions = {
   setNpcState: createSetter("npcState"),
   setRoomCache: createSetter("roomCache"),
   setTime: createSetter("time"),
+  setRoundNotes: createSetter("roundNotes"),
   setProseLineage: createSetter("proseLineage"),
   setProseSeq: createSetter("proseSeq"),
   setLog: createSetter("log"),

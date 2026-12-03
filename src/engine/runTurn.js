@@ -455,6 +455,14 @@ async function runTurnSteps(ctx, cmd, opts) {
     postRouteRoom: deps.postRouteRoom || null,
     postRouteInnerRoom: deps.postRouteInnerRoom ?? null,
     judgePipelineActive: !!deps.judgePipelineActive,
+    // 批语快照数源（夜色精修 §三）：判官定案/授信/听意摘要只读透传 commitRound，
+    // 裁剪在 domain/rules/annote——不进提示词、不写叙事句。
+    roundNoteSrc: deps.judgePipelineActive ? {
+      verdict: judgeVerdict || null,
+      budget: deps.causalBudget || null,
+      intake: deps.intakeResult || null,
+      visibleNpcNames: visibleNpcsPre.map((n) => n?.name).filter(Boolean).slice(0, 6),
+    } : null,
     venueServiceSettle: judgeVerdict?.venueServiceSettle || null,
     groupTalk: !!deps.groupTalkRuleBlock,
     // WO-16F-F2c：交互意向随 turn 对象带出——finalizeTurn 无需特别处理，
