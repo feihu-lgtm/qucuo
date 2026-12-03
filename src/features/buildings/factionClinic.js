@@ -7,6 +7,8 @@
 // 唐门试毒药庐：采毒草、送修机括的日常委托（耗两个时辰）+5；声誉 ≥ 40 免诊金。
 // 各处声誉 ≤ -20 都拒诊。
 import { factionRepOf, formatRepChanges, grantFactionRep } from "../../domain/rules/economy/factionRep.js";
+import { worldLensForState } from "./worldLens.js";
+import { templeBlessing, almsGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
 
 export const FACTION_CLINICS = {
   hospital_emei_fotang: {
@@ -95,7 +97,10 @@ export function doClinicService(state, buildingId) {
   if (clinicWeekFull(buildingId, state)) return { logs: [{ t: "sys", text: "  这七日里出的力已经够了，过些日子再来。" }] };
   if ((state.char.money || 0) < clinic.cost) return { logs: [{ t: "sys", text: `  需${clinic.cost}两，银两不够。` }] };
   const week = clinic.weekCap ? weekGained(clinic, state) : 0;
-  const gain = { [clinic.faction]: clinic.weekCap ? Math.min(clinic.rep, clinic.weekCap - week) : clinic.rep };
+  // WO-26D：香客盈门时布施功德更厚（结算侧以当下局势重算）——只作用于捐钱捐物的布施类（cost>0）
+  const blessing = templeBlessing(worldLensForState(state));
+  const baseRep = clinic.cost > 0 ? almsGain(clinic.rep, blessing.effectMult) : clinic.rep;
+  const gain = { [clinic.faction]: clinic.weekCap ? Math.min(baseRep, clinic.weekCap - week) : baseRep };
   const { applied } = grantFactionRep(state.varTree, gain);
   const prestige = Number(state.varTree?.世界?.威望) || 0;
   const nextPrestige = Math.min(100, prestige + clinic.prestige);

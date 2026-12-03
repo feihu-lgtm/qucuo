@@ -278,7 +278,7 @@ describe("undo controller", () => { it("keeps the real pickup undo point when a 
       roomMapRef.current.鱼定村 = { items: ["在地物"], npcs: ["在场人"] };
       applyResult({ gameActions }, travelByCarriage(gameStore.getState(), "喇嘛庙", 10, { roomMap: roomMapRef.current }));
       expect(gameStore.getState().room.name).toBe("喇嘛庙");
-      expect(gameStore.getState().char.money).toBe(90);
+      expect(gameStore.getState().char.money).toBe(95); // WO-26B 起结算按当下局势重算实价（喇嘛庙车资底价 5），不信调用方传入的旧价 10
 
       harness.controller.rollbackOneStep();
       expect(gameStore.getState().room.name).toBe("鱼定村");

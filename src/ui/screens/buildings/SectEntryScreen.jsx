@@ -4,15 +4,27 @@ import { SECT_ENTRY, checkSectEntry } from "../../../domain/rules/character/sect
 import FactionEntryScreen, { LeaveSectButton } from "./FactionEntryScreen.jsx";
 import { FACTION_ENTRIES, SECT_MEMBER_FLAGS } from "../../../domain/rules/character/factionEntry.js";
 import { factionRepOf } from "../../../domain/rules/economy/factionRep.js";
+import { sectGateForState } from "../../../app/buildingWorld.js";
+import { useGameStore, gameStore } from "../../../store/gameStore.js";
+import { selectEffectiveStats } from "../../../features/stats/logic.js";
 
 // 拜师堂——雪山派入门。挂在内堂（何雨谢坐镇处）。
 // 结算全在系统这边做完（扣束脩、发令牌、写身份 flag），AI 只负责把这件既成事实
 // 写成一段像样的叙事，与送礼/拜师学艺同一套"结算+act陈述"范式。
 export default function SectEntryScreen({ building, char, narratorAffection, flags, varTree, questProgress, onClose, inline, onJoinSect, onLeaveSect }) {
+  // WO-26E：山门态度随张力与江湖戒严转冷（显示与 joinSect 结算同调 sectGate）——钩子须在 early return 前
+  const room = useGameStore((st) => st.room);
+  const innerRoomName = useGameStore((st) => st.innerRoomName);
+  const time = useGameStore((st) => st.time);
   const entry = FACTION_ENTRIES[building?.sect];
   if (entry) {
     return <FactionEntryScreen entry={entry} building={building} char={char} flags={flags} varTree={varTree} questProgress={questProgress} inline onClose={onClose} onJoinSect={onJoinSect} onLeaveSect={onLeaveSect} />;
   }
+  const gate = sectGateForState(
+    { room, innerRoomName, varTree, time, flags },
+    SECT_ENTRY.sect,
+    selectEffectiveStats(gameStore.getState()).effectiveSpecialNow || char?.special || {},
+  );
   const status = checkSectEntry({
     affection: narratorAffection,
     neigong: char.neigong ?? 0,
@@ -59,7 +71,8 @@ export default function SectEntryScreen({ building, char, narratorAffection, fla
               ))}
             </div>
 
-            {status.eligible ? (
+            {gate.reason && <div className="world-rule-note">{gate.reason}</div>}
+            {status.eligible && !gate.cold ? (
               <Btn label={`奉上束脩，拜入${SECT_ENTRY.sect}（-${SECT_ENTRY.tuition}两）`}
                 onClick={onJoinSect} />
             ) : (

@@ -3,7 +3,8 @@ import { SERVICE_MENUS } from "../../../domain/data/buildings/menuData.js";
 import { VENUE_SERVICE_DEFS, venueServicePrice } from "../../../features/buildings/brothel.js";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { useSessionUi } from "../../../store/sessionUiStore.js";
-import { pickLayerText } from "../../../app/buildingWorld.js";
+import { pickLayerText, dailyOpera, dishPrice, restaurantMenuLike } from "../../../app/buildingWorld.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 
 // WO-27B 风月档面板：建筑命中 venueService 白名单时渲染档位列表。
 // 两态邀伴芯片皆可点——未过线走半价清谈态（halfPrice 标注），forbidden 硬锁不渲染。
@@ -21,6 +22,12 @@ export default function ServiceScreen({ building, char, time, flags, onClose, in
   const menuKey = building.menuKey || "饭馆";
   const isRestaurant = building.type === "restaurant";
   const money = char.money || 0;
+  // WO-26F：戏园今日戏目取材近事；酒楼菜价随粮米平价（显示与结算同调 restaurantPriceMod/dishPrice）
+  const lens = useBuildingLens(building);
+  const isOpera = menuKey === "戏楼" || building.type === "theater";
+  const opera = isOpera ? dailyOpera(lens) : null;
+  const restaurantLike = restaurantMenuLike(building);
+  const priceOf = (base) => (restaurantLike ? dishPrice(base, lens) : base);
   const venueTiers = venueTiersFor(building);
   const stateLike = { char, flags: flags || [], time };
   const presentSet = new Set(presentNpcNames);
@@ -91,11 +98,17 @@ export default function ServiceScreen({ building, char, time, flags, onClose, in
           </div>
         )}
 
+        {opera && (
+          <div style={{ marginBottom: 12 }}>
+            <div className="world-opera-title">今日戏目 {opera.title}</div>
+            <div className="world-opera-line">{opera.line}</div>
+          </div>
+        )}
         {visibleMenu.map(item => (
           <div key={item.name} style={{ marginBottom: 10, padding: "10px 12px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
               <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{item.name}</span>
-              <span style={{ color: "var(--gold-bright)", fontSize: "var(--fs-sm)" }}>{item.price} 两</span>
+              <span style={{ color: "var(--gold-bright)", fontSize: "var(--fs-sm)" }}>{priceOf(item.price)} 两</span>
             </div>
             <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 6 }}>{item.desc}</div>
             <div style={{ color: "var(--service-hint)", fontSize: "var(--fs-2xs)", marginBottom: 6 }}>
@@ -103,7 +116,7 @@ export default function ServiceScreen({ building, char, time, flags, onClose, in
             </div>
             <Btn
               label={`点${item.name}`}
-              disabled={money < item.price}
+              disabled={money < priceOf(item.price)}
               onClick={() => onOrder(item)}
             />
           </div>
