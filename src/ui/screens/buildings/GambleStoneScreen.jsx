@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { random } from "../../../utils/rng.js";
 import {
   CHANG_KOU, SKINS, GRADE,
-  birthStone, cutSlot, rollBidders, readSkinClue,
+  birthStone, cutSlot, rollBidders, readSkinClue, suwanWink, spotShill,
 } from "../../../domain/rules/economy/gambleStone.js";
 import {
   S, UI, GS_CSS, CHANG_KOU_KEYS, SLOT_LABEL, topBtn,
@@ -14,7 +14,7 @@ import {
 } from "./GambleStoneParts.jsx";
 import { useViewport } from "../../hooks/useViewport.js";
 
-export default function GambleStoneScreen({ building, char, time, onClose, roomNpcs = [], onTalk, onSettle, onInspect, onMinimizeChange, negotiation = {} }) {
+export default function GambleStoneScreen({ building, char, time, onClose, roomNpcs = [], onTalk, onSettle, onInspect, onMinimizeChange, negotiation = {}, suwanFavor = 0, playerSpecial }) {
   const luck = (char.special?.气运) ?? 5;
   const money = char.money || 0;
   const hourNow = ((time % 24) + 24) % 24;
@@ -108,6 +108,13 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
       return { ...p, npc, offer, negotiated: nego[p.name] !== undefined };
     })
     .filter(Boolean);
+  // 局中局只是信息层：使眼色/识破读已骰定的真相，不改报价与成交。
+  const [spotted, setSpotted] = useState({}); // 识破结果缓存 {stoneId: text}，同石不重骰
+  const intel = [...suwanWink(stone, bidders, suwanFavor), ...(stone && spotted[stone.id] ? [spotted[stone.id]] : [])];
+  function doSpot() {
+    if (!stone || closed || !bidders.length || spotted[stone.id]) return;
+    setSpotted((prev) => ({ ...prev, [stone.id]: spotShill(stone, bidders, playerSpecial || char.special).text }));
+  }
   const topBidder = bidders.filter((b) => b.offer > 0).sort((a, b) => b.offer - a.offer)[0];
 
   function offerLabel(b) {
@@ -179,9 +186,13 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
           <span style={{ color: "var(--ink-brass)", fontSize: "var(--fs-sm)", marginLeft: 8 }}>
             {changKouLabel} · {skinLabel} · 已开{opened}刀{opened >= 1 ? "（悬停卡牌看行情，点卡成交或谈价）" : (bought ? "（点石头或下方按钮开刀）" : `（此料买价 ${stone?.price || 0} 两，落第一刀即买下切开）`)}
           </span>
+          {intel.map((line) => <span key={line} className="gs-intel">{line}</span>)}
           {buyWarn && <span style={{ color: "var(--ink-rose)", fontSize: "var(--fs-sm)", marginLeft: 10 }}>{buyWarn}</span>}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
+          {!closed && bidders.length > 0 && (
+            <button onClick={doSpot} disabled={!!spotted[stone?.id]} style={topBtn}>识破做局</button>
+          )}
           <button onClick={minimizeTable} style={topBtn}>最小化 ▬</button>
           <button onClick={onClose} style={topBtn}>离场 ✕</button>
         </div>

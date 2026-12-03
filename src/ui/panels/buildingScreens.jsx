@@ -283,7 +283,7 @@ export const BUILDING_SCREENS = {
     <GambleStoneScreen building={c.building} char={c.char} time={c.time}
       onMinimizeChange={c.setGambleStoneMinimized} onClose={c.closeBuilding}
       roomNpcs={(c.room.npcs || []).filter(n => (n.gambleBidder || n.name === "兰姐" || n.name === "温掌柜") && isNpcVisibleInInnerRoom(c.room.name, c.innerRoomName, n))}
-      negotiation={c.gambleNegotiation}
+      negotiation={c.gambleNegotiation} suwanFavor={c.varTree?.角色?.苏宛?.好感度} playerSpecial={c.effectiveSpecialNow}
       onTalk={c.handleGambleTalk} onSettle={c.handleGambleSettle} onInspect={c.handleGambleInspect} />
   ),
   [BUILDING_TYPE.TEAHOUSE]: venueOr((c) => (

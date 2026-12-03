@@ -5,6 +5,7 @@
 import { createRng, random } from "../../../utils/rng.js";
 import { QUALITY } from "./equipment.js";
 import { DEAL_MULTIPLIER } from "../state/fields.js";
+import { attributeCheck } from "../checks/attributeCheck.js";
 
 // ---------- 基础：可复现随机（出生固化用） ----------
 // mulberry32：给一个种子，产出确定性的伪随机序列。同一石头同一种子 → 每次结果一致。
@@ -192,13 +193,60 @@ export const BIDDER_TYPES = {
     bio: "出价最低，但加一句人情债——巴桑哥记着，下次去黑风寨不用通报。" },
   caidan: { name: "才旦", mult: 0.7, cash: 4000, kind: "cash",
     bio: "鱼定村长之女，替村里置办石料，账算得滴水不漏。嘴上永远贬低你的窗口，但她肯出价=石里有货（反向信号最可信）。" },
-  suwan: { name: "苏宛", mult: 0.85, cash: 4500, kind: "cash",
+  suwan: { name: "苏宛", mult: 0.85, cash: 4500, kind: "cash", shillable: true,
     bio: "苏记茶货铺的姑娘，温掌柜的干侄女。出价爽快嘴又甜，只是抬起价来有点蹊跷——像是替姑母的场子暖局。" },
   lanjie: { name: "兰姐", mult: 0.85, cash: 12000, kind: "condition", rare: true,
     bio: "百花门主，出价未必最高，带附加条件——料我要了，打磨费我出，另请你喝桂花酿。附加条件有时比银子值钱。" },
   wen: { name: "温掌柜", mult: 0.55, cash: 999999, kind: "boss",
     bio: "料场庄家、回收兜底。价低于市面但照单全收——「裂了的料有裂了的用处，天底下没有真废的东西，只有不认账的人。」" },
 };
+
+// 报价/托儿共用的石头身份键：有 _seed 按种子，旧石头无 _seed 退回 id。
+function quoteKeyOf(stone) {
+  return stone._seed == null ? stone.id : `stone_${stone._seed.toString(36)}`;
+}
+
+// ---------- 托儿（局中局，只是信息层：不改报价、不改成交） ----------
+// 独立 rng 流（键带 |shill），与报价流互不消费——加了托儿，原报价骰值一分不变。
+// 同一块石头无论开几刀，谁是托始终固定。
+export const SHILL_RATE = 0.6;
+export function shillKeysOf(stone) {
+  if (!stone) return [];
+  const rng = makeRng(seedFromString(quoteKeyOf(stone) + "|shill"));
+  return Object.entries(BIDDER_TYPES)
+    .filter(([, t]) => t.shillable)
+    .filter(() => rng() < SHILL_RATE)
+    .map(([key]) => key);
+}
+
+// ---------- 使眼色（苏宛好感到档，只透露 seededRand 已骰定的真相） ----------
+// 只给机制提示，不改任何骰值；苏宛不在竞价名单里就没有眼色可使。
+export const WINK_SHILL_FAVOR = 30;
+export const WINK_SLOT_FAVOR = 60;
+const shillLine = (bidders) => {
+  const names = bidders.filter((b) => b.isShill).map((b) => b.name);
+  return names.length ? `托是${names.join("、")}` : "这一局没人做托";
+};
+export function suwanWink(stone, bidders = [], favor = 0) {
+  if (!stone || !bidders.some((b) => b.key === "suwan")) return [];
+  const have = Number(favor) || 0;
+  const hints = [];
+  if (have >= WINK_SHILL_FAVOR) hints.push(`苏宛示意：${shillLine(bidders)}`);
+  const unopened = stone.slots.map((slot, idx) => ({ slot, idx })).filter(({ slot }) => !slot.opened);
+  if (have >= WINK_SLOT_FAVOR && unopened.length) {
+    const good = unopened.filter(({ slot }) => slot.grade === "chun" && !slot.crack).map(({ idx }) => idx + 1);
+    hints.push(good.length ? `苏宛示意：第 ${good.join("、")} 格有料` : "苏宛示意：剩下的料位没料");
+  }
+  return hints;
+}
+
+// ---------- 识破做局（通用 attributeCheck·智谋，种子绑石头：同一块石头重看不重骰） ----------
+export const SPOT_SHILL_DC = 6;
+export function spotShill(stone, bidders = [], attrs = {}) {
+  if (!stone) return null;
+  const check = attributeCheck(attrs, "智谋", { dc: SPOT_SHILL_DC, seed: `${quoteKeyOf(stone)}|识破` });
+  return { ...check, text: check.success ? `识破做局：${shillLine(bidders)}` : "识破做局：没看出门道" };
+}
 
 // Deal-or-No-Deal 式定价地基：基准 = 剩余期望 × 折价系数
 function biddingBase(stone) {
@@ -216,8 +264,9 @@ function biddingBase(stone) {
 export function rollBidders(stone, luck = 5) {
   const base = biddingBase(stone);
   // 用出生种子固定报价，实例 ID 只用于隔离每桌的议价记录。
-  const quoteKey = stone._seed == null ? stone.id : `stone_${stone._seed.toString(36)}`;
+  const quoteKey = quoteKeyOf(stone);
   const rng = makeRng(seedFromString(quoteKey + "|" + stone.slots.filter(s => s.opened).length));
+  const shills = shillKeysOf(stone);
   const app = appraiseStone(stone);
   const out = [];
   for (const [key, t] of Object.entries(BIDDER_TYPES)) {
@@ -233,7 +282,7 @@ export function rollBidders(stone, luck = 5) {
       key, name: t.name, avatar: t.avatar, kind: t.kind, bio: t.bio,
       offer: t.kind === "noise" ? 0 : offer,
       cash: t.cash,
-      isShill: false, // 识破做局暂搁，先留字段
+      isShill: shills.includes(key),
     });
   }
   // 见裂压价：整块有裂时，cash 型买家报价打折
