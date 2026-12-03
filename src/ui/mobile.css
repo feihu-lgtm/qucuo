@@ -891,6 +891,11 @@
     font-size: 16px !important;
   }
 
+  /* 形貌页是左右两栏，沿用 420 宽会把右栏挤成竖条（矮屏桌面同样命中本段） */
+  .character-create-card--wide {
+    width: min(880px, 100%) !important;
+  }
+
   .opening-sequence-dots {
     top: max(16px, env(safe-area-inset-top)) !important;
   }
@@ -1011,7 +1016,7 @@
 @media (min-width: 768px) {
   .character-create-appearance-layout {
     display: grid;
-    grid-template-columns: 1.05fr 1fr;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     gap: 16px;
     align-items: start;
   }
@@ -1112,7 +1117,7 @@
 
     .character-create-appearance-layout {
       display: grid !important;
-      grid-template-columns: 1.05fr 1fr;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
       gap: 12px !important;
       align-items: start;
     }
