@@ -127,3 +127,44 @@ describe("childhoodStarterEffect 开局入队件", () => {
     expect(Object.keys({})).toHaveLength(0);
   });
 });
+
+describe("改名碰撞守卫（Review 三修）", () => {
+  it("正典 OC 名预留：改名「元朵朵」回退默认名，不继承她的按名判门通道", () => {
+    expect(sanitizeChildhoodName("元朵朵")).toBe("许明月");
+    expect(sanitizeChildhoodName("史燕")).toBe("许明月");
+    // 正典名本身（默认名）不受阻
+    expect(sanitizeChildhoodName("许明月")).toBe("许明月");
+  });
+
+  it("撞名回退：开局同行伙伴占了自定义名槽位，童年件回退正典名入队", async () => {
+    const { unlockImportedCompanion } = await import("../../domain/rules/companion/companion.js");
+    let state = unlockImportedCompanion({}, { name: "阿月", levelCap: 2, brief: "x", signatureMoves: null });
+    const eff = childhoodStarterEffect(state, adv, "阿月");
+    expect(eff.displayName).toBe("许明月");
+    expect(eff.companionState.imported_许明月?.unlocked).toBe(true);
+    expect(eff.companionState.imported_阿月?.unlocked).toBe(true);
+    expect(eff.companionState.imported_阿月.bondRoute).toBeUndefined();
+  });
+
+  it("正典名也被占：领养现有槽不顶数据，补 childhood 绑定与溯源", async () => {
+    const { unlockImportedCompanion } = await import("../../domain/rules/companion/companion.js");
+    let state = unlockImportedCompanion({}, { name: "许明月", levelCap: 1, brief: "卡入册同名", signatureMoves: null });
+    const before = state.imported_许明月.data;
+    const eff = childhoodStarterEffect(state, adv, "");
+    const slot = eff.companionState.imported_许明月;
+    expect(slot.bondRoute).toBe("childhood");
+    expect(slot.canonId).toBe("adv_xu_mingyue");
+    expect(slot.data).toBe(before); // 原数据未被顶掉
+  });
+
+  it("读档迁移不改写 childhood 槽的名字：label/data 全保（含旧名 token 的昵称）", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const eff = childhoodStarterEffect({}, adv, "小石重岳");
+    const snapshot = { companionState: eff.companionState };
+    const migrated = migrateLegacySnapshot(snapshot);
+    const key = "imported_小石重岳";
+    expect(migrated.companionState[key]).toBeTruthy();
+    expect(migrated.companionState[key].label).toBe("小石重岳");
+    expect(migrated.companionState[key].data.name).toBe("小石重岳");
+  });
+});
