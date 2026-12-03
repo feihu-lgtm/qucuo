@@ -75,6 +75,19 @@ describe("版本记录与依赖目录的入库守卫", () => {
     expect(history.at(-1).codename).toBe("曲措乡");
   });
 
+  // #786 解冲突时把同一批 238 条旧记录又追加了两遍（334 条变 809 条），截断守卫只看条数下限，照样全绿。
+  it("版本记录无重复条目：version+codename+time 三元组唯一", () => {
+    const history = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
+    const seen = new Map();
+    const dups = [];
+    history.forEach((entry, i) => {
+      const key = `${entry.version ?? ""}|${entry.codename ?? ""}|${entry.time ?? ""}`;
+      if (seen.has(key)) dups.push(`${seen.get(key)}/${i} ${key}`);
+      else seen.set(key, i);
+    });
+    expect(dups).toEqual([]);
+  });
+
   it(".gitignore 的 node_modules 不带尾斜杠（软链也要忽略），且未被 git 跟踪", () => {
     const lines = readFileSync(".gitignore", "utf-8").split(/\r?\n/);
     expect(lines).toContain("node_modules");
