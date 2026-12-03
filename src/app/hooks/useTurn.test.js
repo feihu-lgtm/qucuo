@@ -190,3 +190,42 @@ it("WO-16F-F2c：result 不 ok / 无 deferredIntents 时不消费", async () => 
     turnMonitor.clear();
   }
 });
+
+it("B02：判官侧 turnRefused 早退不装撤销点、解除 loading 且不消费 deferredIntents/noteAction", async () => {
+  const runDeferred = vi.fn();
+  const routerFn = Object.assign(vi.fn(), { runDeferred });
+  const intentRouterRef = { current: routerFn };
+  const install = vi.fn();
+  const discard = vi.fn();
+  const captureUndo = Object.assign(vi.fn(), { deferred: vi.fn(() => ({ install, discard })) });
+  const setLoading = vi.fn();
+  const noteAction = vi.fn();
+  initGameStore({ flags: [], inv: [], questProgress: {}, room: { name: "曲措乡", npcs: [] }, char: { name: "行旅" }, time: 17 });
+  const waitTimerRef = { current: null };
+  const commands = createScheduler();
+  const hooks = useTurn({
+    ...gameStore.getState(), apiCfg: {}, preset: {}, convo: [], addLog: vi.fn(),
+    effectiveSpecialNow: {}, onTurnsInvalidated: vi.fn(() => vi.fn()), captureUndo,
+    waitTimerRef, turnGenerationRef: { current: 0 }, dispatchCommand: commands.dispatch,
+    pendDirRef: {}, outerDepartRef: {}, pickupJudgmentRef: {}, collectGrantedRef: {},
+    varTreeRef: { current: {} }, timeRef: { current: 17 },
+    setInput: vi.fn(), setCmdHistory: vi.fn(), setHistIdx: vi.fn(), setLoading,
+    setWaitSecs: vi.fn(), noteAction, intentRouterRef,
+  });
+  playTurn.mockImplementation(async () => ({
+    ok: true, done: true, turnRefused: true, refuseKind: "own_team_spar",
+  }));
+  try {
+    const out = await hooks.act("跟白栖雪切磋", [], {});
+    expect(out).toEqual({ ok: true, stale: false, narrated: false, turnRefused: true });
+    expect(discard).toHaveBeenCalledTimes(1);
+    expect(install).not.toHaveBeenCalled();
+    expect(setLoading).toHaveBeenLastCalledWith(false);
+    expect(noteAction).not.toHaveBeenCalled();
+    expect(runDeferred).not.toHaveBeenCalled();
+    expect(gameStore.getState().time).toBe(17);
+  } finally {
+    clearInterval(waitTimerRef.current);
+    turnMonitor.clear();
+  }
+});

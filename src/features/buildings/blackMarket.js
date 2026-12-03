@@ -69,7 +69,7 @@ export function blackMarketLens(state, shopKey) {
       price: q.price,
       priceBadge: q.badge,
       notForSale: nightLocked || cfg.notForSale === true,
-      nightHint: nightLocked ? "鬼灯未燃" : null,
+      nightHint: nightLocked ? "鬼灯未燃·入夜开柜" : null,
     };
   });
   return { items, sellCoef: shop.sellCoef ?? 1.0, bundle: shop.bundle || null };

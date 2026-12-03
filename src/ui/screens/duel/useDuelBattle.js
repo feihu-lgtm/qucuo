@@ -10,6 +10,7 @@ import { decideNpcMove } from "../../../domain/rules/combat/aiDecision.js";
 import { getDefaultProfile } from "../../../domain/rules/combat/personalityProfile.js";
 import { createEmptyStatusSlots, applyStatus, applyMark, dispelControlDrain } from "../../../domain/rules/combat/statusEffects.js";
 import { rollBattleLoot, atkFromWaigong } from "../../../domain/rules/npc/npcGeneration.js";
+import { duelSpoilsAllowed } from "../../../app/combatWorld.js";
 import { gameStore } from "../../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../../domain/rules/nemesis/nemesisEngine.js";
@@ -362,7 +363,10 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
     // 赢了才有掉落——参照参考实现里"战斗结束把结果摘要抛给外层容器"的思路，
     // 这里不在DuelScreen内部直接改玩家的钱/背包（DuelScreen不该知道MudRPG的
     // 完整状态结构），只计算掉落内容，交给外层的onFinish去真正应用状态变更。
-    const loot = outcome === "win" ? rollBattleLoot(excludeDodgeStolenItems(npc, dodgeStolenItems)) : null;
+    // B16：普通切磋点到为止不掉东西——只给生死战/宿敌/敌对局预掷战利品。
+    const loot = outcome === "win" && duelSpoilsAllowed(gameStore.getState(), npc, { lethal: !!npc.lethal })
+      ? rollBattleLoot(excludeDodgeStolenItems(npc, dodgeStolenItems))
+      : null;
 
     // 完整战报交给外层——MudRPG.jsx 有 apiCfg/callModel，由它异步请求AI写总结
     // （谁在第几回合用了什么招、最后怎么分出胜负），不在这里裁决文字内容。

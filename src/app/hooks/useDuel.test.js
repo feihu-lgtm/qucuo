@@ -230,17 +230,19 @@ describe("narrateDuelInBackground", () => {
 });
 
 describe("端详门槛", () => {
-  function setupGate() {
-    const npc = { name: "才旦", id: "caidan", levelCap: 1 };
+  function setupGate(storeOverrides = {}, npcInit) {
+    const npc = npcInit || { name: "才旦", id: "caidan", levelCap: 1 };
     const restoreStore = freshStore({
       room: { name: "鱼定村", npcs: [npc], items: [] },
       char: { name: "测试主角", hp: [10, 10] },
       varTree: { 角色: {}, 世界: {} },
       pot: 0, inv: [], skills: [], flags: [], questProgress: {}, time: 1, log: [],
+      ...storeOverrides,
     });
     const addLog = vi.fn();
     const act = vi.fn();
     const setDuelPending = vi.fn();
+    const captureUndo = vi.fn();
     registerRuntime({ setVarTree: gameActions.setVarTreeState, addLog });
     const handlers = {};
     function Harness() {
@@ -248,13 +250,13 @@ describe("端详门槛", () => {
         act, addLog, duelPending: null,
         setActiveTarget: vi.fn(), setDuelPending, setDuelingNpc: vi.fn(),
         duelingNpc: null, pendingQuestBranch: null, noteAction: vi.fn(), jotNote: vi.fn(),
-        aiSummarizeFact: vi.fn(), setPendingQuestBranch: vi.fn(), captureUndo: vi.fn(),
+        aiSummarizeFact: vi.fn(), setPendingQuestBranch: vi.fn(), captureUndo,
         turnGenerationRef: { current: 0 }, narrator: { canAsk: () => false },
       }));
       return null;
     }
     renderToStaticMarkup(createElement(Harness));
-    return { npc, handlers, act, setDuelPending, restoreStore };
+    return { npc, handlers, act, addLog, setDuelPending, captureUndo, restoreStore };
   }
 
   it("looks at an un-looked NPC instead of opening the duel, then duels on the next click", async () => {
@@ -330,5 +332,75 @@ describe("气头上邀战文案", () => {
       varTree: { 角色: { 师父: { 生气状态: { active: true, turnsLeft: 2, reason: "偷窃被察觉" } } }, 世界: {} } });
     await openDuelAfterNarration({ addLog, setDuelPending: vi.fn(), isStale: () => false }, { name: "师父" });
     expect(lines[0]).toContain("打将过来");
+  });
+});
+
+// B02 自己人不切磋（Review「先改再合」）：打字路径绕过菜单置灰，汇入口
+// handleNpcDuel 用 ownTeamSparBlock 同一把尺再拦——只出提示，不落账、不开打。
+describe("B02 打字路径拒打自己人", () => {
+  function setupBlock(storeOverrides, npcInit) {
+    const npc = npcInit;
+    const restoreStore = freshStore({
+      room: { name: "鱼定村", npcs: [npc], items: [] },
+      char: { name: "测试主角", hp: [10, 10] },
+      varTree: { 角色: {}, 世界: {} },
+      pot: 0, inv: [], skills: [], flags: [], questProgress: {}, time: 1, log: [],
+      ...storeOverrides,
+    });
+    const addLog = vi.fn();
+    const act = vi.fn();
+    const setDuelPending = vi.fn();
+    const captureUndo = vi.fn();
+    registerRuntime({ setVarTree: gameActions.setVarTreeState, addLog });
+    const handlers = {};
+    function Harness() {
+      Object.assign(handlers, useDuel({
+        act, addLog, duelPending: null,
+        setActiveTarget: vi.fn(), setDuelPending, setDuelingNpc: vi.fn(),
+        duelingNpc: null, pendingQuestBranch: null, noteAction: vi.fn(), jotNote: vi.fn(),
+        aiSummarizeFact: vi.fn(), setPendingQuestBranch: vi.fn(), captureUndo,
+        turnGenerationRef: { current: 0 }, narrator: { canAsk: () => false },
+      }));
+      return null;
+    }
+    renderToStaticMarkup(createElement(Harness));
+    return { npc, handlers, act, addLog, setDuelPending, captureUndo, restoreStore };
+  }
+
+  const expectRefused = async ({ npc, handlers, act, addLog, setDuelPending, captureUndo }) => {
+    await handlers.handleNpcDuel(npc);
+    expect(setDuelPending).not.toHaveBeenCalled();
+    expect(act).not.toHaveBeenCalled();
+    expect(captureUndo).not.toHaveBeenCalled();
+    const texts = addLog.mock.calls.flatMap(([entries]) => entries || []).map((e) => e.text);
+    expect(texts.some((t) => t.includes("免了"))).toBe(true);
+    expect(texts.some((t) => t.includes(npc.name))).toBe(false);
+    // 拒打不落账：连「端详」这一步都不能记。
+    expect(gameStore.getState().varTree?.世界?.端详过人物 || []).not.toContain(npc.name);
+  };
+
+  it("队伍同伴（companion 标志）被拒", async () => {
+    const env = setupBlock({}, { name: "白栖雪", id: "bqx", levelCap: 4, companion: true });
+    try { await expectRefused(env); } finally { env.restoreStore(); }
+  });
+
+  it("随从（servantOf）被拒", async () => {
+    const env = setupBlock({}, { name: "随从阿四", id: "sc4", levelCap: 2, servantOf: "元朵朵" });
+    try { await expectRefused(env); } finally { env.restoreStore(); }
+  });
+
+  it("room.npcs 原始对象无标志时按名回查已解锁名册（珍珠）", async () => {
+    const env = setupBlock(
+      { companionState: { pearl: { unlocked: true, data: { name: "珍珠" } } } },
+      { name: "珍珠", id: "pearl_room", levelCap: 3 });
+    try { await expectRefused(env); } finally { env.restoreStore(); }
+  });
+
+  it("名册未解锁的同名普通人不受影响（对照）", async () => {
+    const env = setupBlock({}, { name: "才旦", id: "caidan", levelCap: 1 });
+    try {
+      await env.handlers.handleNpcDuel(env.npc, { skipCaptureUndo: true });
+      expect(env.setDuelPending).toHaveBeenCalledWith(env.npc);
+    } finally { env.restoreStore(); }
   });
 });

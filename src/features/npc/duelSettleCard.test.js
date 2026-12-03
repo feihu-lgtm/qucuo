@@ -9,7 +9,8 @@ const baseState = () => ({
   room: { name: "打箭炉", npcs: [{ name: "素商" }] },
   inv: [], skills: [], flags: [], questProgress: {}, varTree: {}, pot: 0, time: 100,
 });
-const foe = { name: "素商", id: "npc_sushang", levelCap: 4 };
+// B16 起普通切磋不夺物——本文件的结算卡用例都以敌对局为前提，foe 标 hostile。
+const foe = { name: "素商", id: "npc_sushang", levelCap: 4, hostile: true };
 const loot = {
   droppedItem: { id: "it_x1", name: "神鸟金纹剑", quality: "橙", category: "weapon" },
   droppedMoney: 143,

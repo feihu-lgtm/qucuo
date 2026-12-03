@@ -51,7 +51,7 @@ describe("子夜孤品开关（验收2）", () => {
     const day = blackMarketLens(base({ time: 24 * 4 + 12 }), "渡鸦暗市");
     const nightItem = day.items.find((i) => i.name === "孔雀胆封喉吹箭");
     expect(nightItem.notForSale).toBe(true);
-    expect(nightItem.nightHint).toBe("鬼灯未燃");
+    expect(nightItem.nightHint).toBe("鬼灯未燃·入夜开柜");
     const night = blackMarketLens(base({ time: 24 * 4 + 20 }), "渡鸦暗市");
     expect(night.items.find((i) => i.name === "孔雀胆封喉吹箭").notForSale).toBe(false);
   });
@@ -337,5 +337,18 @@ describe("Review 二轮三修回归", () => {
       questTriggerMode: "script",
     });
     expect(none.length).toBe(0);
+  });
+});
+
+describe("表里双轨 inner 字段随货走（P0-2 止血）", () => {
+  it("buildShopInventory 把 catalog 的 innerName/innerDesc 落到铺货实例", async () => {
+    const { buildShopInventory } = await import("../../domain/data/shops/qucuoShops.js");
+    const inv = buildShopInventory("渡鸦暗市");
+    const gao = inv.items.find((i) => i.name === "天竺暖肌膏");
+    expect(gao.innerName).toBe("天竺欢喜酥");
+    expect(gao.innerDesc).toContain("欢喜酥");
+    // 非双轨货不带 inner 字段
+    const dao = inv.items.find((i) => i.name === "百炼苗刀");
+    expect(dao.innerName).toBeUndefined();
   });
 });

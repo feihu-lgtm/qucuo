@@ -223,6 +223,10 @@ export function makeCatalogItem(entry) {
   // 消耗品即时效果（食物 buff 系统接通后生效）
   if (entry.consumable) out.consumable = { ...entry.consumable };
   if (entry.tags) out.tags = [...entry.tags];
+  // 表里双轨：innerName/innerDesc 等 inner* 字段随实例走，展示层按 nsfwOn 换层
+  for (const key of Object.keys(entry)) {
+    if (/^inner[A-Z]/.test(key)) out[key] = entry[key];
+  }
 
   return out;
 }

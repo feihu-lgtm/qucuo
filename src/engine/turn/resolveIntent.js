@@ -401,11 +401,13 @@ export async function resolveIntent(cmd, env) {
   // WO-16C-snow：自由文本「给雪豹挠痒/喂雪豹吃肉」确定性替代层——
   // 双调用判官链里旧提取断档，改由系统在叙事前经统一边界落定（否定/假设/
   // 询问不误触发、无肉不触发、flag 已有不重复），prompt 只接"已结算"说明。
+  let snowSettled = false;
   if (!isTalk && !isSettle) {
     const snowHit = resolveSnowInteraction({
       questProgress, flags, inv, room, innerRoomName, char,
     }, cmd);
     if (snowHit) {
+      snowSettled = true;
       applyLocal({ changes: snowHit.changes, logs: snowHit.logs }, "snowInteraction");
       collectNote += snowHit.note;
     }
@@ -427,7 +429,7 @@ export async function resolveIntent(cmd, env) {
     plan: {
       intent, isTalk, isSettle, movingDir, lockedDestName, destinationLock,
       collectNote: collectNote + (opts.intentPlanNote || ""),
-      encounterToDescribe, roadRoll, activeGroundItemForTurn, lookNpcs,
+      encounterToDescribe, roadRoll, activeGroundItemForTurn, lookNpcs, snowSettled,
       // WO-06：只读 plan 字段直传 TurnEnvelope（原跨层 ref 透传）
       pendDir, outerDepart, pickupJudgment, collectGranted,
     },

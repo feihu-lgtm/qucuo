@@ -178,7 +178,7 @@ export default { quest: {  gaibang_join_xiaokao: {
         playerHint: "第一桩：胜过多吉。",
         description: "多吉攥着牧羊青竹棍上了桩，脸涨得通红。",
         completionFlag: "quest_gbs3_duoji",
-        choices: [{ flag: "quest_gbs3_duoji", label: "与多吉过招", resolve: "combat", combatNpc: { name: "多吉", levelCap: 1 } }],
+        choices: [{ flag: "quest_gbs3_duoji", label: "与多吉过招", resolve: "combat", combatNpc: { name: "多吉", levelCap: 1, spar: true } }],
         onReach: { factionRep: { [GB]: 5 } },
       },
       {
@@ -188,7 +188,7 @@ export default { quest: {  gaibang_join_xiaokao: {
         playerHint: "第二桩：过周小满这一关。",
         description: "周小满推了推缺腿的铜框镜，把铁算盘尺横在胸前：「我不跟你拼力气，只跟你算步数。」",
         completionFlag: "quest_gbs3_zhou",
-        choices: [{ flag: "quest_gbs3_zhou", label: "与周小满过招", resolve: "combat", combatNpc: { name: "周小满", levelCap: 3 } }],
+        choices: [{ flag: "quest_gbs3_zhou", label: "与周小满过招", resolve: "combat", combatNpc: { name: "周小满", levelCap: 3, spar: true } }],
         onReach: { factionRep: { [GB]: 5 } },
       },
       {

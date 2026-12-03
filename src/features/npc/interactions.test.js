@@ -366,10 +366,12 @@ describe("NPC duel settlement logic", () => {
       room: { name: "玉泉寨", npcs: [] },
       time: 12,
     });
+    // B16 起普通切磋不夺物——本用例要验随身物掉落通道，对手标 hostile 走敌对局。
     const sparNpc = {
       name: "师父",
       id: "master",
       levelCap: 1,
+      hostile: true,
       guaranteedDrop: { name: "旧玉佩", category: "accessory", quality: "白" },
       carriedItems: [{ id: "carry-1", name: "铜铃", category: "misc", quality: "白" }],
     };
@@ -396,7 +398,8 @@ describe("NPC duel settlement logic", () => {
   });
 
   it("settles a loss without victory-only loot and preserves the exact battle outcome text", () => {
-    const result = settleNpcDuel(makeState(), { name: "师父", levelCap: 1 }, {
+    // B16 闸：loot 入账要过 duelSpoilsAllowed——本用例验"传入 loot 照实应用"，标 hostile。
+    const result = settleNpcDuel(makeState(), { name: "师父", levelCap: 1, hostile: true }, {
       outcome: "lose",
       loot: { droppedMoney: 5 },
       usedItems: ["丹药"],

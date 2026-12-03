@@ -255,6 +255,8 @@ export function normalizeCarryEntry(_npc, entry = {}) {
     // 价：明写优先；catalog 真货取定价；编外条目按品阶推算（mount 不卖，价可空）
     price: entry.price ?? CATALOG_INDEX[name]?.buyPrice
       ?? (category ? makeItem({ name, category, quality }).buyPrice : null),
+    // 表里双轨：catalog 条目的 inner* 字段随随身物走，交易屏按档位换层
+    ...(catEntry ? Object.fromEntries(Object.entries(catEntry).filter(([k]) => /^inner[A-Z]/.test(k))) : {}),
   };
 }
 

@@ -20,7 +20,9 @@ import { factionRepDeltas } from "../../domain/rules/economy/factionRep.js";
 import { recordNemesisDuel, scarFromBattleLog, nemesisFactionOf, findNemesisEntry } from "../../domain/rules/nemesis/nemesisEngine.js";
 import { recordWeaponVictory } from "../../domain/rules/items/itemAwaken.js";
 import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
+import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
+import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 // 一场切磋占用的游戏时间（time 一格 = 一小时），由系统直接加，不经过 AI
@@ -99,6 +101,9 @@ export function settleNpcDuel(state, npc, {
   // 这两路在结算里才开奖，收成名册返回给 useDuel 喂交接白描，免得旁白漏报。
   const grantedLoot = [];
   const reportRounds = buildDuelReportRounds(battleLog);
+  // B16：普通切磋不夺物夺钱——预掷 loot 与随身物随机掉落都只发生在
+  // 生死战/宿敌战/敌对战斗；guaranteedDrop 是剧情信物，不在此闸内。
+  const spoilsOk = duelSpoilsAllowed(working, npc, { lethal });
 
   if (outcome === "win" && (npc.hostile || npc.tag === "黑风寨山贼" || state.varTree?.角色?.[npc.name]?.生气状态?.escalated) && snowQuestActive(state)) {
     addChange(changes, working, "flags", updateField("flags", (f) => set("flags", [...new Set([...f, "snow_spirit_duel"])])));
@@ -127,7 +132,18 @@ export function settleNpcDuel(state, npc, {
   if (pendingQuestBranch?.mode === "combat" && npc.questBranchFlag === pendingQuestBranch.flag) {
     if (outcome === "win") {
       const quest = QUCUO_QUESTS.find((entry) => entry.id === pendingQuestBranch.questId);
-      if (quest) {
+      const wubi = FESTIVAL_CONTESTS.wubi;
+      // 跑马大会·擂台夺彩：首胜走任务 onReach 奖励（80 两+仪卫戟）；战前任务已完成则二刷只发 wubi.purse（40 两），
+      // 与跑马/射箭同口径不叠加，且因教头带 spar:true 继续抑制个人随身掉落。
+      const isWubiRepeat = pendingQuestBranch.questId === "paoma_wubi"
+        && pendingQuestBranch.flag === wubi?.questFlag
+        && (state.questProgress?.paoma_wubi?.status === "completed" || (state.flags || []).includes(wubi.questFlag));
+      if (isWubiRepeat) {
+        if (wubi.purse > 0) {
+          addChange(changes, working, "char", updateField("char", add("char.money", wubi.purse)));
+          logs.push({ t: "sys", text: `  【跑马大会·${wubi.title}】再夺魁首，赏银 ${wubi.purse} 两。` });
+        }
+      } else if (quest) {
         appendQuestAdvancement(working, changes, quest, pendingQuestBranch.flag, now);
         logs.push({ t: "affection", text: `  ✓ 你打退了他们，「${quest.title}」推进。` });
       }
@@ -365,7 +381,7 @@ export function settleNpcDuel(state, npc, {
     };
   }
 
-  if (outcome === "win" && npc.name && !npc.tag) {
+  if (outcome === "win" && npc.name && !npc.tag && spoilsOk) {
     const pool = (npc.carriedItems || []).filter((item) => !item.stolen && !item.dropped && !(dodgeStolenItems || []).some((stolen) => stolen.id ? item.id === stolen.id || (!item.id && item.name === stolen.name) : item.name === stolen.name));
     if (pool.length) {
       const dropChance = duelDropChance(working.char.special?.气运 ?? 5);
@@ -438,7 +454,7 @@ export function settleNpcDuel(state, npc, {
     }
   }
 
-  if (loot?.droppedItem) {
+  if (spoilsOk && loot?.droppedItem) {
     const droppedItem = loot.droppedItem;
     const item = { ...droppedItem, equipped: false };
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
@@ -448,11 +464,11 @@ export function settleNpcDuel(state, npc, {
       npcs: markCarriedLost(prev.npcs, npc.name, droppedItem, "stolen"),
     }));
   }
-  if (loot?.droppedMoney > 0) {
+  if (spoilsOk && loot?.droppedMoney > 0) {
     addChange(changes, working, "char", updateField("char", add("char.money", loot.droppedMoney)));
     logs.push({ t: "item", text: `  💰 战利品 获得银两 ${loot.droppedMoney} 两`, settlePart: "money", moneyAmount: loot.droppedMoney });
   }
-  if (loot?.guaranteedLoot?.length) {
+  if (spoilsOk && loot?.guaranteedLoot?.length) {
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, ...loot.guaranteedLoot])));
     for (const item of loot.guaranteedLoot) {
       logs.push({ t: "item", text: `  ⚔ 战利品 取得「${item.name}」（${item.quality}）`, settlePart: "loot", item });
