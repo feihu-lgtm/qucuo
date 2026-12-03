@@ -100,6 +100,31 @@ describe("任务交付去重：quest_advance 命中 deliver 候选时压制同�
   });
 });
 
+describe("本回合已确定性结算的交付件（envelope.deliveredItems）：同物 give 一律压制", () => {
+  const env = {
+    turn: 5, day: 1, place: "雅江",
+    npcs: [{ name: "墨团", beast: true, companionCandidate: true }], varTree: {},
+    inv: [{ id: "s1", name: "熊猫笋" }, { id: "s2", name: "熊猫笋" }, { id: "w1", name: "美酒" }], budget: {},
+  };
+  const giveShoot = { read: "", refIds: [], actions: [{ kind: "give", target: "墨团", itemId: "s1", direction: "none", stance: "sincere" }], proposals: [] };
+  it("分支按钮被读成送礼：零 TRANSFER_ITEM、零赠礼好感，只留交付通道批注", () => {
+    const v = judgeTurn({ ...env, deliveredItems: ["熊猫笋"] }, giveShoot, { rng: () => 0.1 });
+    expect(v.facts.some((f) => f.op === "TRANSFER_ITEM")).toBe(false);
+    expect(v.facts.some((f) => f.op === "MUTATE_SOCIAL" && f.reason?.includes("赠"))).toBe(false);
+    expect(v.notes.join()).toContain("交付通道");
+  });
+  it("没有 deliveredItems 时照常送礼（压制只认本回合结算件）", () => {
+    const v = judgeTurn(env, giveShoot, { rng: () => 0.1 });
+    expect(v.facts.some((f) => f.op === "TRANSFER_ITEM")).toBe(true);
+  });
+  it("非结算件的 give 不压制", () => {
+    const v = judgeTurn({ ...env, deliveredItems: ["熊猫笋"] }, {
+      ...giveShoot, actions: [{ kind: "give", target: "墨团", itemId: "w1", direction: "none", stance: "sincere" }],
+    }, { rng: () => 0.1 });
+    expect(v.facts.some((f) => f.op === "TRANSFER_ITEM" && f.itemName === "美酒")).toBe(true);
+  });
+});
+
 describe("ADVANCE_QUEST → materializeFacts → questFlagRule 接管链", () => {
   const QUEST = {
     id: "q_test", title: "考验", giver: "老孙",
