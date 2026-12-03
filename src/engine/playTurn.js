@@ -99,6 +99,11 @@ export async function playTurn(ctx, cmd, opts = {}) {
       turnMonitor.finish(trace, "亲密门槛拒决");
       return { ok: true, done: true, intimacyRefused: true };
     }
+    if (narrated.turnRefused) {
+      // B02 无动作拒决（如判官提前拦截纯同伴切磋）：不进主叙事、不进 commitRound、不消耗游戏时间。
+      turnMonitor.finish(trace, narrated.refuseReason || "回合拒决");
+      return { ok: true, done: true, turnRefused: true, refuseKind: narrated.refuseKind, refuseReason: narrated.refuseReason };
+    }
     // 空输出判败（核心律「AI 失败或空输出不推进、不耗时、不发奖」，派工定夺单）：
     // 一切回合——空串/全空白/AI 报错/只有结构化字段或标签没正文——整体回滚，
     // 时辰、状态、奖励、物品、旗一律不动；状态快照复原故也不留撤销点。

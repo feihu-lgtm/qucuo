@@ -13,6 +13,7 @@ import { buildIntakeUserContent, normalizeIntakeResult, synthesizeTalkIntake, sh
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
 import { buildJudgeRuleBlock, buildGroupTalkRuleBlock } from "../../domain/rules/judge/judgeRuleBlock.js";
 import { collectDeferredIntents, deferredIntentReceipt, deferredFailureReceipt, DEFERRED_INTENT_KINDS } from "../../domain/rules/judge/deferredIntents.js";
+import { OWN_TEAM_SPAR_REASON } from "../../domain/rules/companion/companion.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { inferAppeaseStance } from "../../domain/rules/npc/appeaseStance.js";
 import { resolveFloatingItems } from "../../domain/rules/judge/floatingRelics.js";
@@ -500,14 +501,52 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       if (isTalk && deferredCandidates.length) {
         trace("判官管线", "skip", `talkOnly 回合禁止硬事实，${deferredCandidates.length} 条 duel/trade 意向不收集`);
       }
+      const companionStateNow = liveAfterRoutes.companionState ?? liveNow.companionState ?? deps.companionState ?? ctx.prompt?.companionState;
+      const deferredNpcs = preMoved
+        ? [...visibleNpcs, ...visibleNpcsPre.filter((n) => (n?.companion || n?.party) && !visibleNpcs.some((v) => v?.name === n.name))]
+        : visibleNpcsPre;
       const { intents: deferredIntents, failures: deferredFailures } = collectDeferredIntents(
-        [...(intakeResult.actions || []), ...deferredCondPassed], { npcs: visibleNpcsPre, isTalk },
+        [...(intakeResult.actions || []), ...deferredCondPassed],
+        { npcs: deferredNpcs, isTalk, companionState: companionStateNow },
       );
+      // B02 判官侧前置拦截：若本回合仅有被拦的同伴切磋意图（无其余合法动作/路由/事实/移动/采集），
+      // 直接按无动作拒决早退——只落系统提示，不进主叙事、不进 commitRound、不消耗 1 时辰游戏时间；
+      // 混合动作回合继续走主叙事并保留其余合法动作，同伴切磋只进失败回执且不入 deferredIntents。
+      const ownTeamSparFailures = deferredFailures.filter((f) => f.blocked === "own_team_spar");
+      const blockedSparTargets = new Set(ownTeamSparFailures.map((f) => f.target));
+      const allIntakeActions = intakeResult.actions || [];
+      const onlyBlockedOwnTeamSpar = ownTeamSparFailures.length > 0
+        && deferredIntents.length === 0
+        && deferredFailures.length === ownTeamSparFailures.length
+        && allReceipts.length === 0
+        && !(judgeVerdict?.facts?.length)
+        && !(judgeVerdict?.warrants?.length)
+        && !judgeVerdict?.venueServiceSettle
+        && !systemMoveTurn
+        && !(deps.collectGranted?.length || ctx.collectGranted?.length)
+        && !(deps.lookNpcs?.length || ctx.lookNpcs?.length)
+        && !ctx.snowSettled
+        && !(ctx.encounter || deps.encounter || ctx.roadRoll)
+        && !intimacyGateInfoOut.info
+        && !(intakeResult.proposals?.length)
+        && allIntakeActions.length > 0
+        && allIntakeActions.every((a) => a?.kind === "duel" && blockedSparTargets.has(a?.target));
+      if (onlyBlockedOwnTeamSpar) {
+        const sparBlockReason = ownTeamSparFailures[0]?.reason || OWN_TEAM_SPAR_REASON;
+        (deps.addLog || (() => {}))([{ t: "sys", text: `  ${sparBlockReason}` }]);
+        trace("判官管线", "skip", `同伴切磋拦截（无其他动作，直接拒决不耗时）：${ownTeamSparFailures.map((f) => f.target).join("、")}`);
+        return { turnRefused: true, refuseKind: "own_team_spar", refuseReason: sparBlockReason, stale: false };
+      }
       if (deferredIntents.length || deferredFailures.length) {
         deps.deferredIntents = deferredIntents;
-        deps.judgeRuleBlock += "\n\n【系统已受理·交互意向】以下交互意向系统已受理，正文只写意向本身，不得写成交互结果：\n"
-          + deferredIntents.map((it) => `· ${deferredIntentReceipt(it, { angry: it.kind === "duel" && isNpcAngry(deps.varTree || ctx.getGameState?.()?.varTree, it.target) })}`).join("\n")
-          + (deferredFailures.length ? `\n${deferredFailures.map((f) => `· ${deferredFailureReceipt(f)}`).join("\n")}` : "");
+        const receiptLines = [
+          ...deferredIntents.map((it) => `· ${deferredIntentReceipt(it, { angry: it.kind === "duel" && isNpcAngry(deps.varTree || ctx.getGameState?.()?.varTree, it.target) })}`),
+          ...deferredFailures.map((f) => `· ${deferredFailureReceipt(f)}`),
+        ];
+        const heading = deferredIntents.length
+          ? "【系统已受理·交互意向】以下交互意向系统已受理，正文只写意向本身，不得写成交互结果：\n"
+          : "【系统核验·交互意向】以下交互意向未获受理，正文不得写成已发起或已交互：\n";
+        deps.judgeRuleBlock += `\n\n${heading}${receiptLines.join("\n")}`;
         trace("判官管线", "pass", `交互意向收集 ${deferredIntents.length} 条（${deferredIntents.map((it) => `${it.kind}→${it.target}`).join("、")}）${deferredFailures.length ? `，失败 ${deferredFailures.length} 条` : ""}`);
       }
       trace("判官管线", "pass", `intake ${intakeResult.actions?.length || 0} 动作/${intakeResult.proposals?.length || 0} 提议 → facts ${judgeVerdict.facts.length} 条/warrants ${judgeVerdict.warrants.length} 张（tier ${judgeVerdict.causalTier}）`, {

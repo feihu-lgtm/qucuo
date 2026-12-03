@@ -146,3 +146,96 @@ describe("2v2 友好局与地宫 boss", () => {
     expect(applied(result, "char", baseState().char).money).toBe(343);
   });
 });
+
+// PR #780 Devin Review 回归：跑马大会·擂台夺彩首胜走任务奖、二刷发 wubi.purse（40 两），
+// 且因教头带 spar:true 始终抑制教头个人随身掉落与 rollBattleLoot。
+describe("跑马大会·擂台夺彩（首胜 vs 二刷）", () => {
+  const wubiBranch = () => ({
+    questId: "paoma_wubi",
+    flag: "paoma_wubi_win",
+    mode: "combat",
+    title: "跑马大会·擂台夺彩",
+  });
+
+  it("首胜走 paoma_wubi 任务奖励（80 两+仪卫戟），不叠加 40 两赏银且抑制教头随身掉落", async () => {
+    const { FESTIVAL_CONTESTS } = await import("../../domain/data/festival/festivalData.js");
+    const { buildQuestFoe } = await import("../quest/combatChoice.js");
+    const foe = {
+      ...buildQuestFoe({ flag: FESTIVAL_CONTESTS.wubi.questFlag, combatNpc: FESTIVAL_CONTESTS.wubi.combatNpc }),
+      carriedItems: [{ id: "c_wubi", name: "教头腰牌", quality: "蓝", category: "misc" }],
+    };
+    expect(foe.spar).toBe(true);
+    expect(duelSpoilsAllowed(baseState(), foe)).toBe(false);
+
+    const st = baseState();
+    const result = settleNpcDuel(st, foe, {
+      outcome: "win",
+      loot: LOOT,
+      battleLog: [],
+      pendingQuestBranch: wubiBranch(),
+      rng: () => 0,
+    });
+    const nextChar = applied(result, "char", st.char);
+    const nextInv = applied(result, "inv", st.inv);
+    const nextFlags = applied(result, "flags", st.flags);
+    const nextQp = applied(result, "questProgress", st.questProgress);
+
+    // 首胜只发任务 onReach 的 80 两与土司府仪卫戟，不叠加 purse 40 两，不掉 LOOT/随身物
+    expect(nextChar.money).toBe(280);
+    expect(nextInv.map((i) => i.name)).toContain("土司府仪卫戟");
+    expect(nextInv.map((i) => i.name)).not.toContain("神鸟金纹剑");
+    expect(nextInv.map((i) => i.name)).not.toContain("教头腰牌");
+    expect(nextFlags).toContain("paoma_wubi_win");
+    expect(nextQp.paoma_wubi?.status).toBe("completed");
+    expect(result.logs.some((l) => (l.text || "").includes("再夺魁首"))).toBe(false);
+  });
+
+  it("二刷（战前 paoma_wubi 已完成）赢局发放 FESTIVAL_CONTESTS.wubi.purse（40 两），不重发戟且抑制随身掉落", async () => {
+    const { FESTIVAL_CONTESTS } = await import("../../domain/data/festival/festivalData.js");
+    const { buildQuestFoe } = await import("../quest/combatChoice.js");
+    const foe = {
+      ...buildQuestFoe({ flag: FESTIVAL_CONTESTS.wubi.questFlag, combatNpc: FESTIVAL_CONTESTS.wubi.combatNpc }),
+      carriedItems: [{ id: "c_wubi", name: "教头腰牌", quality: "蓝", category: "misc" }],
+    };
+    const st = {
+      ...baseState(),
+      flags: ["paoma_wubi_win"],
+      questProgress: { paoma_wubi: { status: "completed", currentStageIndex: 1 } },
+    };
+    const result = settleNpcDuel(st, foe, {
+      outcome: "win",
+      loot: LOOT,
+      battleLog: [],
+      pendingQuestBranch: wubiBranch(),
+      rng: () => 0,
+    });
+    const nextChar = applied(result, "char", st.char);
+    const nextInv = applied(result, "inv", st.inv);
+
+    expect(nextChar.money).toBe(200 + FESTIVAL_CONTESTS.wubi.purse);
+    expect(nextInv).toHaveLength(0);
+    expect(settlePart(result, "loot")).toHaveLength(0);
+    expect(settlePart(result, "money")).toHaveLength(0);
+    expect(result.logs.some((l) => (l.text || "").includes(`再夺魁首，赏银 ${FESTIVAL_CONTESTS.wubi.purse} 两`))).toBe(true);
+    expect(result.logs.some((l) => (l.text || "").includes("推进"))).toBe(false);
+  });
+
+  it("二刷败局不发放赏银", async () => {
+    const { FESTIVAL_CONTESTS } = await import("../../domain/data/festival/festivalData.js");
+    const { buildQuestFoe } = await import("../quest/combatChoice.js");
+    const foe = buildQuestFoe({ flag: FESTIVAL_CONTESTS.wubi.questFlag, combatNpc: FESTIVAL_CONTESTS.wubi.combatNpc });
+    const st = {
+      ...baseState(),
+      flags: ["paoma_wubi_win"],
+      questProgress: { paoma_wubi: { status: "completed", currentStageIndex: 1 } },
+    };
+    const result = settleNpcDuel(st, foe, {
+      outcome: "lose",
+      loot: LOOT,
+      battleLog: [],
+      pendingQuestBranch: wubiBranch(),
+    });
+    expect(applied(result, "char", st.char).money).toBe(200);
+    expect(result.logs.some((l) => (l.text || "").includes("再夺魁首"))).toBe(false);
+  });
+});

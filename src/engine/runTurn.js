@@ -186,6 +186,15 @@ async function runTurnSteps(ctx, cmd, opts) {
   if (ctx.isStale?.() || judgePhaseOut?.stale) return { stale: true };
   // D8：亲密门槛拒决——拒词与扣好感已在判官段直写落盘，本回合就此打住不进主叙事。
   if (judgePhaseOut?.intimacyRefused) return { intimacyRefused: true, done: true };
+  // B02：判官侧无动作拒决（如纯同伴切磋）——提示已直写，不进主叙事、不消耗游戏时间。
+  if (judgePhaseOut?.turnRefused) {
+    return {
+      turnRefused: true,
+      refuseKind: judgePhaseOut.refuseKind,
+      refuseReason: judgePhaseOut.refuseReason,
+      done: true,
+    };
+  }
   if (ctx.memory) {
     recall = (ctx._prefetchedRecall && recallRaw?.recallInfo)
       ? formatRecallEntries(recallRaw.recallInfo, { recentTexts: [hist] })
