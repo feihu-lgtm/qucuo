@@ -111,6 +111,25 @@ describe("StartScreen mobile layout", () => {
     expect(readFileSync(join(HERE, "PortraitBodyStep.jsx"), "utf-8")).toContain("character-create-appearance-layout");
   });
 
+  // 回归：矮屏桌面（高 ≤700）与 768 宽同时命中两栏布局和 420 宽卡片，右栏被挤成竖条。
+  it("keeps the two-column appearance step wide enough under the 768px / short-height card cap", () => {
+    const narrowAt = MOBILE_CSS.indexOf(".character-create-card {\n    width: min(420px, 100%) !important;");
+    const capAt = MOBILE_CSS.lastIndexOf("@media (max-width: 768px), (max-height: 700px) {", narrowAt);
+    expect(capAt).toBeGreaterThan(-1);
+    const capBlock = MOBILE_CSS.slice(capAt, MOBILE_CSS.indexOf("\n}\n", capAt));
+    expect(capBlock).toMatch(/\.character-create-card \{\s*width:\s*min\(420px/);
+    expect(capBlock).toMatch(/\.character-create-card--wide \{\s*width:\s*min\(880px, 100%\) !important;/);
+    expect(capBlock.indexOf(".character-create-card--wide")).toBeGreaterThan(capBlock.indexOf(".character-create-card {"));
+
+    const screens = readFileSync(join(HERE, "screens.css"), "utf-8");
+    expect(screens).toMatch(/\.character-create-card--wide \{ width: min\(880px, 94vw\)/);
+    const tabsAt = screens.indexOf(".character-create-mode-tabs > button {");
+    expect(screens.slice(tabsAt, screens.indexOf("}", tabsAt))).toContain("white-space: nowrap;");
+    expect(screens).toMatch(/\.character-create-mode-tabs \{[^}]*flex-wrap: wrap;/);
+    expect(screens).toMatch(/\.character-create-switch-row \{[^}]*flex-wrap: wrap;/);
+    expect(screens).toMatch(/\.character-create-switch-row > \.entry-switch \{ flex: 1 1 13em; min-width: 0; \}/);
+  });
+
   it("renders bottom-right corner status with live real clock and single version entry inside flex bottom bar", () => {
     const startSrc = readFileSync(join(HERE, "StartScreen.jsx"), "utf-8");
     const stylesSrc = readFileSync(join(HERE, "startScreenStyles.js"), "utf-8");
