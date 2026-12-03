@@ -27,6 +27,11 @@ export function radioKeyTarget(key, index, count) {
   return null;
 }
 
+// 勾选才带 payload；名字原样上送——trim/截字/回退清洗全在 features 纯函数里做（UI 只传值）。
+function childhoodPayload(checked, name) {
+  return checked ? { checked: true, id: "adv_xu_mingyue", name } : null;
+}
+
 const GENDERS = [
   { value: "男", label: "男" },
   { value: "女", label: "女" },
@@ -83,6 +88,9 @@ export default function CharacterCreate({ onConfirm }) {
   const [starterChoices, setStarterChoices] = useState([]);
   const [starterSkillId, setStarterSkillId] = useState(null);
   const [rerolls, setRerolls] = useState(3);
+  // 单 B「青梅竹马同行」：勾选后同乡神偷开局零门槛随行入队（不占常规 OC 池），可改称呼。
+  const [childhoodChecked, setChildhoodChecked] = useState(false);
+  const [childhoodName, setChildhoodName] = useState("");
 
   const finalGender = gender === "其他" ? (customGender.trim() || "其他") : gender;
   const canConfirm = name.trim().length > 0;
@@ -92,7 +100,7 @@ export default function CharacterCreate({ onConfirm }) {
     const fromCard = useCard && pending ? pending : null;
     clearPendingPlayerCard();
     if (fromCard) {
-      onConfirm({ name: name.trim(), gender: finalGender, fromCard, special: undefined, starterSkillId: undefined });
+      onConfirm({ name: name.trim(), gender: finalGender, fromCard, special: undefined, starterSkillId: undefined, childhood: childhoodPayload(childhoodChecked, childhoodName) });
       return;
     }
     if (!portraitTouched) {
@@ -140,6 +148,7 @@ export default function CharacterCreate({ onConfirm }) {
       starterSkillId,
       bodyProfile,
       portraitUrl: portraitPresetUrl(portrait, BASE),
+      childhood: childhoodPayload(childhoodChecked, childhoodName),
     });
   };
 
@@ -240,6 +249,33 @@ export default function CharacterCreate({ onConfirm }) {
                 />
               </label>
             )}
+
+            <div className="character-create-field">
+              <span className="entry-label">同乡</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={childhoodChecked}
+                className="entry-switch"
+                onClick={() => setChildhoodChecked((v) => !v)}
+              >
+                <span className="entry-switch-track" aria-hidden="true" />
+                青梅竹马同行
+              </button>
+              {childhoodChecked && (
+                <>
+                  <div className="character-create-cardbox-info">
+                    勾选后，曲措乡同乡神偷「许明月」开局零门槛随行入队（不占常规 OC 池），可改称呼。
+                  </div>
+                  <input
+                    className="character-create-input"
+                    value={childhoodName}
+                    onChange={(e) => setChildhoodName(e.target.value.slice(0, 12))}
+                    placeholder="许明月（留空用默认名，最多十二字）"
+                  />
+                </>
+              )}
+            </div>
 
             <button
               type="button"
