@@ -18,7 +18,7 @@ import {
   ROOM_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
-import { npcArtVariantContext, npcArtVariantKey } from "../../domain/rules/npc/npcArtVariant.js";
+import { npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
 
 const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const BASE = `${ROOT}art/`;
@@ -76,9 +76,9 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
 // NpcAvatar 用的整包解析：在场身份配像 > 变体表（节气/生辰/情境）> 默认主立绘。
 // 棘轮口径里 .jsx 不许直引 domain/rules，取数与挑变体收在这个 .js 助手。
 export function npcDisplayArtUrl(name, roomNpc, state) {
-  // 化形同伴（雪豹→白栖雪/珍珠→夏明珠）：记录里的 displayName 才是当前形态真名——
-  // 变体与主立绘都按它解析，化形前 displayName 落在兽名（无变体表，自然不出人形换装）。
-  const display = roomNpc?.displayName || name;
+  // 化形同伴按 companionState 真实形态解析（resolveFormArtName，companionMeta 同口径）——
+  // 不管传入的是兽名还是人名、也不管 roomNpc 带不带字段，都落到当前形态真名。
+  const display = resolveFormArtName(roomNpc?.displayName || name, state?.companionState);
   const variant = display ? npcArtVariantKey(display, npcArtVariantContext(display, state)) : null;
   return npcArtUrl(roomNpc?.passerArt ? roomNpc : display, null, variant);
 }

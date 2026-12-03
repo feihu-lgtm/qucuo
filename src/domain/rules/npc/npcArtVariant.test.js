@@ -166,17 +166,24 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
       expect(now).toBe(was);
     }
   });
-  it("化形两态解析：化形后节气/显式变体命中，化形前不出人形换装", async () => {
+  it("化形两态解析：真实同伴链路（migrateCompanionState）三态", async () => {
     const { npcDisplayArtUrl } = await import("../../../ui/art/art.js");
-    const day = (1 - 1) * 24 + 12; // 立春首日正午：time 12 → day1 → term 立春
-    const human = { name: "雪豹", displayName: "白栖雪" };
-    const urlHuman = npcDisplayArtUrl("雪豹", human, { time: 12, varTree: {}, companionState: {} });
-    expect(urlHuman).toContain(encodeURIComponent("白栖雪·立春"));
-    const urlOverride = npcDisplayArtUrl("雪豹", human, { time: 12, varTree: { 角色: { 白栖雪: { 立绘: "温泉" } } }, companionState: {} });
-    expect(urlOverride).toContain(encodeURIComponent("白栖雪·温泉"));
-    const beast = { name: "雪豹", displayName: "雪豹" };
-    const urlBeast = npcDisplayArtUrl("雪豹", beast, { time: 12, varTree: {}, companionState: {} });
-    expect(urlBeast).not.toContain("白栖雪");
-    expect(urlBeast).toContain(encodeURIComponent("雪豹"));
+    const { migrateCompanionState } = await import("../companion/companion.js");
+    // 人形态：入队 unlocked+form human
+    const csHuman = migrateCompanionState({ snowLeopard: { unlocked: true, form: "human", humanName: "白栖雪", data: { name: "白栖雪", id: "x", levelCap: 4 } } });
+    const stateH = { time: 12, varTree: {}, companionState: csHuman };
+    // 无论传兽名还是人名都解到节气图（time12=第1天=立春）
+    expect(npcDisplayArtUrl("雪豹", null, stateH)).toContain(encodeURIComponent("白栖雪·立春"));
+    expect(npcDisplayArtUrl("白栖雪", null, stateH)).toContain(encodeURIComponent("白栖雪·立春"));
+    // override 温泉
+    const stateO = { ...stateH, varTree: { 角色: { 白栖雪: { 立绘: "温泉" } } } };
+    expect(npcDisplayArtUrl("雪豹", null, stateO)).toContain(encodeURIComponent("白栖雪·温泉"));
+    // 兽形态：form beast——出原图不出人形换装
+    const csBeast = migrateCompanionState({ snowLeopard: { unlocked: true, form: "beast", humanName: "白栖雪", data: { name: "雪豹", id: "x", levelCap: 4 } } });
+    const urlB = npcDisplayArtUrl("雪豹", null, { time: 12, varTree: {}, companionState: csBeast });
+    expect(urlB).toContain(encodeURIComponent("雪豹"));
+    expect(urlB).not.toContain("白栖雪");
+    expect(urlB).not.toContain("立春");
   });
+
 });

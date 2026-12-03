@@ -10,7 +10,8 @@
 //   ③ 节气：默认层，按游戏日数推近似节气（与 diegeticState 同一算法）
 import { NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
-import { activeCompanion } from "../companion/companion.js";
+import { activeCompanion, companionMeta } from "../companion/companion.js";
+import { COMPANION_SLOTS } from "../companion/companionSlots.js";
 
 // 元朵朵生辰：游戏年第 76 天（谷雨首日，茶娘装那一格对应的节气开头）。
 // 游戏年 = 24 节气 × 15 天 = 360 天，dayOfYear = (游戏日-1) % 360 + 1。
@@ -36,6 +37,18 @@ export function npcArtVariantContext(name, state = {}) {
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
     override: state?.varTree?.角色?.[name]?.立绘 || null,
   };
+}
+
+// 化形同伴真名解析（不新造字段）：传入名命中槽位任一别名（兽名/人名/别名表）时，
+// 按 companionState 真实形态（companionMeta 同口径：form/transformed）取当前形态名——
+// 人形得 humanName、兽形得 beastName；非化形槽位或查无此名原样返回。
+export function resolveFormArtName(name, companionState) {
+  if (!name) return name;
+  const slot = COMPANION_SLOTS.find((s) => s.humanForm
+    && (s.label === name || s.beastName === name || s.humanName === name || (s.aliases || []).includes(name)));
+  if (!slot) return name;
+  const meta = companionMeta(companionState, slot.key);
+  return meta.displayName || name;
 }
 
 // 挑变体键；name 没登记变体表或没有命中条件时返回 null。
