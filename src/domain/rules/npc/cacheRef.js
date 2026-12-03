@@ -8,13 +8,14 @@
 // 池子查无此人（导入 OC、合成龙套等）→ 全量保留，不动一根汗毛。
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
 
 // 池子溯源索引：id 与 name 双通道（缓存副本有的只带其一）
 const SOURCE_BY_ID = new Map();
 const SOURCE_BY_NAME = new Map();
-for (const list of [NPC_POOL, ...Object.values(RESIDENT_NPCS || {}), ADVENTURER_POOL_IP, ADVENTURER_POOL]) {
+// FIXED_OC_REGISTRY 只进查阅不进池：许明月这类开局绑定 OC 在随机/游走池查无此人，但按名按 id 要能溯源。
+for (const list of [NPC_POOL, ...Object.values(RESIDENT_NPCS || {}), ADVENTURER_POOL_IP, ADVENTURER_POOL, FIXED_OC_REGISTRY]) {
   for (const npc of Array.isArray(list) ? list : []) {
     if (!npc) continue;
     if (npc.id && !SOURCE_BY_ID.has(npc.id)) SOURCE_BY_ID.set(npc.id, npc);

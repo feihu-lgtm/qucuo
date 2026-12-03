@@ -192,3 +192,32 @@ function followerSettleNote(follower) {
   const kind = follower.type ? `随从${follower.type}` : "随从";
   return `；${kind}${follower.name}（${follower.desc || follower.type}）也随主人一并入队，从此同在队中`;
 }
+
+// ── 开局「青梅竹马同行」（单 B）────────────────────────────────────────────
+// 名字清洗纯函数：trim、截 12 字、空值（含全空格）回退默认名。UI 只传原值，清洗在这做。
+export function sanitizeChildhoodName(input, fallback = "许明月") {
+  const cleaned = String(input ?? "").trim().slice(0, 12).trim();
+  return cleaned || fallback;
+}
+
+// 开局入队件（纯函数，不写状态）：返回 {companionState, flag, displayName} 供创建边界
+// 在同一个 applyResult 事务里落盘。不走 recruitOC——childhood 路是「局中再邀」语义
+//（撞车守卫、在场移除、airtemp 好感 pinning），开局零门槛绑定直接入槽；
+// bondRoute=childhood 终身绑定不可解雇（PR 说明口径，解雇通道落成时认这个标记）。
+// canonId/canonName 记注册表真身：玩家改名后按 id 仍能溯源 carry/立绘/身份对照。
+export function childhoodStarterEffect(companionState, adv, customName) {
+  if (!adv?.id) return null;
+  const displayName = sanitizeChildhoodName(customName, adv.name);
+  const npc = {
+    name: displayName,
+    levelCap: adv.levelCap,
+    brief: adv.brief || adv.fullBio || adv.title,
+    signatureMoves: ocSignatureMoves(adv),
+  };
+  let next = unlockImportedCompanion(companionState || {}, npc);
+  const key = `imported_${displayName}`;
+  if (next[key]) {
+    next = { ...next, [key]: { ...next[key], bondRoute: "childhood", canonId: adv.id, canonName: adv.name } };
+  }
+  return { companionState: next, flag: `${OC_CHILDHOOD_PREFIX}${adv.id}`, displayName };
+}

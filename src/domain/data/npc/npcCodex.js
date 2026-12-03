@@ -4,7 +4,7 @@
 import { RESIDENT_NPCS } from "./residentNpcs.js";
 import { NPC_POOL } from "./npcPool.js";
 import { ADVENTURER_POOL } from "../dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../dungeon/adventurersIP.js";
 import { NPC_ART } from "../art/artManifest.js";
 import { COMPANION_PROFILES } from "./companionProfiles.js";
 
@@ -83,7 +83,7 @@ export function getNpcCodexEntries() {
     upsert(npc.name, npc);
   }
 
-  for (const adv of [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP]) {
+  for (const adv of [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY]) {
     upsert(adv.name, {
       region: adv.homeDistrict || "江湖游侠",
       brief: adv.brief || "",
