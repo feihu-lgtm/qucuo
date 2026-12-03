@@ -11,7 +11,7 @@
 // ============================================================================
 
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
 
 // 槽位优先序（同分时先来先占）：沿用旧约定「首招攻击，其次状态，再次防御」，
 // 招名描述都判不出倾向的 OC（只有招名没有描述）行为与旧版一致。
@@ -90,7 +90,8 @@ export function ocSignatureMoves(adv) {
   return sig;
 }
 
-const OC_BY_NAME = new Map([...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].map((a) => [a.name, a]));
+// FIXED_OC_REGISTRY 同进查阅：开局绑定 OC 的四槽派生与池内 OC 同口径，但他本人不在任何随机池。
+const OC_BY_NAME = new Map([...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY].map((a) => [a.name, a]));
 
 // 按名字查 OC 的专属出招表（房间里的 OC 本人当对手时用）。不是 OC 或没写招式 → null。
 export function ocSignatureMovesByName(name) {
