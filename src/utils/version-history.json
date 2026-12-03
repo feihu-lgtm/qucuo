@@ -1,5 +1,13 @@
 [
   {
+    "version": "v0.24.1",
+    "codename": "连续性动效首波",
+    "time": "2026-12-04 02:02",
+    "notes": [
+      "reduced-motion 校准+NoticeToast 动效+FacePanel 墨线——连续性动效首波前端改造"
+    ]
+  },
+  {
     "version": "v0.24.0",
     "codename": "首页中英切换",
     "time": "2026-12-04 01:37",

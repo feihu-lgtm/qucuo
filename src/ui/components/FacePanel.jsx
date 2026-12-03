@@ -1,12 +1,20 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { chromeBtn } from "../../utils/theme.js";
 import FaceContent from "./faces/FaceContent.jsx";
 import FaceEditor from "./faces/FaceEditor.jsx";
 import useFaceNavigation from "./faces/useFaceNavigation.js";
+import { currentMarker, slideMarker } from "../motion/flip.js";
 import "./faces/faces.css";
 
 const visible = () => true;
 const unblocked = () => false;
+// 选定墨线的基准宽度（px），须与 faces.css 中 .face-label-ink 的 width 一致。
+const INK_BASE = 100;
+
+function currentLabelBox(labels) {
+  const cur = labels?.querySelector(".face-label-current");
+  return cur ? { x: cur.offsetLeft, w: cur.offsetWidth } : null;
+}
 
 export default function FacePanel({ faces, theme, renderModule, isMobile = false, swipe = true,
   isModuleVisible = visible, isKeyboardBlocked = unblocked, label = "面板", className = "" }) {
@@ -18,14 +26,50 @@ export default function FacePanel({ faces, theme, renderModule, isMobile = false
   const panelId = `${instanceId}-${face.id}`;
   const modules = face.modules.filter(isModuleVisible);
   useFaceNavigation({ isMobile, editing, contentRef, rotate, enableKeyboard, isKeyboardBlocked, swipe });
+
+  // 选定墨线（模式 g）：切面时从旧标签滑到新标签；编排中、首次挂载只静态落位。
+  const labelsRef = useRef(null);
+  const inkRef = useRef(null);
+  const inkIndexRef = useRef(null);
+  useLayoutEffect(() => {
+    const labels = labelsRef.current;
+    const ink = inkRef.current;
+    if (!labels || !ink) return;
+    const next = currentLabelBox(labels);
+    if (!next) {
+      labels.removeAttribute("data-ink");
+      return;
+    }
+    const index = preferences.currentIndex;
+    const moved = inkIndexRef.current !== null && inkIndexRef.current !== index && !editing;
+    const prev = moved ? currentMarker(ink, INK_BASE) : null;
+    slideMarker(ink, prev, next, { base: INK_BASE, animate: moved });
+    labels.setAttribute("data-ink", "on");
+    inkIndexRef.current = index;
+  }, [preferences.currentIndex, preferences.faces, editing]);
+
+  // 栏宽或字体变化（含窗口 resize）只静态重算，不做动画。
+  useEffect(() => {
+    const labels = labelsRef.current;
+    const ink = inkRef.current;
+    if (!labels || !ink || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => {
+      const next = currentLabelBox(labels);
+      if (next) slideMarker(ink, null, next, { base: INK_BASE, animate: false });
+    });
+    observer.observe(labels);
+    for (const child of labels.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [preferences.faces]);
   return (
     <div className={`face-panel ${className}`}>
       <nav className="face-bar" aria-label={`${label}面切换`}>
-        <div className="face-labels" role="group" aria-label={`${label}各面`}>
+        <div className="face-labels" role="group" aria-label={`${label}各面`} ref={labelsRef}>
           {preferences.faces.map((item, index) => (
             <FaceLabel key={item.id} item={item} index={index} preferences={preferences}
               instanceId={instanceId} rotate={rotate} select={select} />
           ))}
+          <span className="face-label-ink" ref={inkRef} aria-hidden="true" />
         </div>
         <div className="face-controls">
           {editable && <button type="button" aria-label="编排" title="编排" aria-expanded={editing}

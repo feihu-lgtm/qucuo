@@ -65,7 +65,8 @@ describe("generic FacePanel", () => {
       expect((bar.match(/aria-label="下一面"/g) || []).length).toBe(count > 1 ? 1 : 0);
       expect((bar.match(/aria-label="上一面"/g) || []).length).toBe(count > 2 ? 1 : 0);
       expect((bar.match(/<button type="button"/g) || []).length).toBe(count - 1);
-      expect((bar.match(/aria-hidden="true"/g) || []).length).toBe(0);
+      // 连续性动效首波：墨线（face-label-ink）是 aria-hidden 的装饰元素，每面栏恒定 1 处
+      expect((bar.match(/aria-hidden="true"/g) || []).length).toBe(1);
     }
   });
 

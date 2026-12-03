@@ -314,6 +314,11 @@
   --ink-faint: #3a3a2a;
   --ink-dim-deep: #3a3830;
   --ink-sage: #6a7a72;
+  /* 运行时动态变量的静态兜底：JS 经 setProperty 覆写（NoticeToast 的 --toast-top、FacePanel 墨线的 --ink-x/--ink-s），
+     未覆写时回退 0，也让 tokens 守卫的 var() 引用闭合一一对应。 */
+  --toast-top: 0px;
+  --ink-x: 0px;
+  --ink-s: 0;
   --ink-select-bg: #1a2a2a;
   --ink-edge-panel: #2a2a3a;
   --ink-edge-quest: #2a2d3a;
@@ -498,6 +503,16 @@
   --motion-4: 900ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-ink: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 空间结构层令牌（motion.css §11）：与上面四档 --motion-* 并存，互不替代。
+     数值为桌面端（约为移动端的 2/3），移动端在下方 (pointer: coarse) 段覆盖。 */
+  --ease-continuity: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-inplace: cubic-bezier(0.45, 0, 0.55, 1);
+  --cont-full: 380ms;
+  --cont-menu: 280ms;
+  --cont-pill: 280ms;
+  --cont-move: 240ms;
+  --cont-stagger: 25ms;
+  --cont-rm: 150ms;
   /* 九宫格卷动的位移（由 .ngm[data-from] 按方向覆盖） */
   --ngm-x: 0px;
   --ngm-y: 0px;
@@ -904,15 +919,80 @@ div[style*="position: fixed"][style*="z-index"],
   background-image: linear-gradient(90deg, #34d399, #22d3ee, #a7f3d0, #60a5fa, #34d399);
 }
 
+/* 空间结构层时长随输入方式切换（触屏更长）；断点切换本身不做动画。 */
+@media (pointer: coarse) {
+  :root {
+    --cont-full: 560ms;
+    --cont-menu: 420ms;
+    --cont-pill: 420ms;
+    --cont-move: 320ms;
+  }
+}
+
+/* 减少动态效果：三层。
+   第一层是安全网，未登记的动画/过渡一律压平（沿用原语义并去掉延迟）；
+   第二层把无限循环与装饰性动势显式停掉，保证光标等不会变成高频闪烁；
+   第三层是真实的状态变化，保留 --cont-rm 的纯淡入（无位移、无缩放、无模糊、无推镜）。
+   类选择器特异度高于 *，故第三层的 !important 胜过第一层。 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
+
+  .log-stream-caret,
+  .topbar-status-pill.is-active .topbar-status-dot,
+  .adventurer-rainbow,
+  .narrative-skeleton-bar,
+  .ink-spinner,
+  .art--enter .art-caption-name,
+  .art--enter .art-caption-sub,
+  .art--enter .art-caption-rule,
+  .narrative-ledger-stack,
+  .log-turn-error-count {
+    animation: none !important;
+  }
+
+  .ui-modal-root,
+  .ui-modal-root > .ui-modal-panel,
+  .log-entry:not(.log-streaming):not(.log-entry-streamed),
+  .log-entry--prose:not(.log-streaming):not(.log-entry-streamed),
+  .narrative-ledger,
+  .narrative-ledger-item,
+  .effect-receipt-card,
+  .log-entry--loot,
+  .loot-card,
+  .log-turn-error,
+  .art--enter img,
+  .art--thumb img,
+  .art--panel img,
+  .ngm[data-from] .ngm-cell,
+  .journal,
+  .journal-detail,
+  .face-content,
+  .blocked-direction-toast {
+    animation: cont-rm-fade var(--cont-rm) linear both !important;
+  }
+
+  .blocked-direction-toast[data-leaving] {
+    animation: cont-rm-fade-out var(--cont-rm) linear forwards !important;
+  }
+}
+
+@keyframes cont-rm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cont-rm-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 /* ── ModalShell 外壳（src/ui/primitives/ModalShell.jsx）──────────────────
@@ -1034,6 +1114,29 @@ div[style*="position: fixed"][style*="z-index"],
   position: fixed;
   left: 50%;
   z-index: var(--z-hud);
+  /* 随顶栏高度变化的 top 由 NoticeToast 经 setProperty 写入 --toast-top，组件不再写内联样式。 */
+  top: var(--toast-top, 0px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(92vw, 420px);
+  box-sizing: border-box;
+  padding: 9px 14px;
+  white-space: pre-line;
+  text-align: center;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+  animation: blocked-notice-in var(--motion-1) ease-out both;
+}
+
+/* 离场：原地淡出，时长取菜单档的 30%（旧有独享内容在前 30% 内淡出）；离场中不接点击，下层照常可点。 */
+.blocked-direction-toast[data-leaving] {
+  animation: blocked-notice-out calc(var(--cont-menu) * 0.3) linear forwards;
+  pointer-events: none;
 }
 
 .turn-status-float {

@@ -1,15 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { clearNotice, useNotice } from "../../store/uiStore.js";
 
+const SHOW_MS = 2500;
+// 离场兜底：animationend 未触发（节点被移走、动画被外部规则停掉）时，最迟这么久后照常清除。
+const LEAVE_FALLBACK_MS = 600;
+
 export default function NoticeToast() {
   const notice = useNotice();
-  const [top, setTop] = useState(0);
+  const id = notice?.id;
+  const ref = useRef(null);
+  const [leavingId, setLeavingId] = useState(null);
+  const leaving = id != null && leavingId === id;
 
-  useEffect(() => {
+  // 定位、层级、外观与进退场都在 tokens.css 的 .blocked-direction-toast；这里只把随顶栏高度变化的
+  // top 写进 --toast-top（在绘制前写入，首帧即到位，不再经 state 重渲染）。
+  useLayoutEffect(() => {
     if (!notice) return undefined;
     const bar = document.querySelector(".mobile-top-row");
-    const updateTop = () => setTop(Math.ceil((bar?.getBoundingClientRect().bottom || 0) + 8));
+    const updateTop = () => {
+      const top = Math.ceil((bar?.getBoundingClientRect().bottom || 0) + 8);
+      ref.current?.style.setProperty("--toast-top", `${top}px`);
+    };
     updateTop();
     const observer = bar && typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateTop) : null;
     observer?.observe(bar);
@@ -23,38 +35,45 @@ export default function NoticeToast() {
       viewport?.removeEventListener("resize", updateTop);
       viewport?.removeEventListener("scroll", updateTop);
     };
-  }, [notice?.id]);
+  }, [id]);
 
+  // 到时先进入离场，不直接清除。
   useEffect(() => {
     if (!notice) return undefined;
-    const timer = setTimeout(() => clearNotice(notice.id), 2500);
+    const timer = setTimeout(() => setLeavingId(notice.id), SHOW_MS);
     return () => clearTimeout(timer);
-  }, [notice?.id]);
+  }, [id]);
+
+  // 离场兜底。新提示到来时 id 变化，本条离场随之作废。
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const timer = setTimeout(() => clearNotice(id), LEAVE_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, id]);
 
   if (!notice || typeof document === "undefined") return null;
+
+  const onAnimationEnd = (event) => {
+    if (!leaving || event.target !== event.currentTarget) return;
+    if (event.animationName === "blocked-notice-out" || event.animationName === "cont-rm-fade-out") {
+      clearNotice(notice.id);
+    }
+  };
+
   return createPortal(
-    <>
-      <style>{`@keyframes blocked-notice-in{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}@media(prefers-reduced-motion:reduce){.blocked-direction-toast{animation:none!important}}`}</style>
-      <button
-        type="button"
-        role="status"
-        aria-live="polite"
-        className="blocked-direction-toast"
-        onClick={() => clearNotice(notice.id)}
-        style={{
-          // 定位与层级在 tokens.css 的 .blocked-direction-toast（--z-hud），这里只留随顶栏高度变化的 top。
-          top, transform: "translateX(-50%)",
-          width: "max-content", maxWidth: "min(92vw, 420px)", boxSizing: "border-box",
-          padding: "9px 14px", whiteSpace: "pre-line", textAlign: "center",
-          background: "var(--bg-panel)", border: `1px solid var(--border)`,
-          borderLeft: `3px solid var(--accent)`, color: "var(--text)",
-          font: "inherit", lineHeight: 1.5, cursor: "pointer",
-          animation: "blocked-notice-in 160ms ease-out",
-        }}
-      >
-        {notice.text}
-      </button>
-    </>,
+    <button
+      key={notice.id}
+      ref={ref}
+      type="button"
+      role="status"
+      aria-live="polite"
+      className="blocked-direction-toast"
+      data-leaving={leaving ? "true" : undefined}
+      onClick={() => setLeavingId(notice.id)}
+      onAnimationEnd={onAnimationEnd}
+    >
+      {notice.text}
+    </button>,
     document.body,
   );
 }
