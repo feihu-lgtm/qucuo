@@ -223,8 +223,15 @@ export const NPC_POOL = [
 当牵线人：碰到赌红了眼的客人，她递杯茶、聊两句，不着痕迹把人引去玉器轩"看看成品散散心"。
 料场是她的猎场。她也下场竞价，出价爽快嘴又甜，只是有时抬价抬得蹊跷——懂行的都咂摸出味来：
 这姑娘是在替姑母的场子暖局。可她从头到尾没说过一句假话，你挑不出她半点错处。`,
-    routineWeights: { 天都镇: 100 }, timeSlot: [0, 23], levelCap: 1,
-    gambleBidder: true, lockInnerRoom: "玉石料场", bidderKind: "cash",
+    // 同镇两地、单一实体（照兰姐先例）：白天(8-17)在玉石料场竞价，入夜回苏记茶货铺。
+    // 不进 RESIDENT_NPCS——同据点同名驻场会让游走池把她滤掉；好感/心账同一「苏宛」键。
+    schedule: [
+      { slot: [8, 18], weights: { 天都镇: 100 }, lockInnerRoom: "玉石料场" },
+      { slot: [18, 24], weights: { 天都镇: 100 }, lockInnerRoom: "苏记茶货铺" },
+      { slot: [0, 8], weights: { 天都镇: 100 }, lockInnerRoom: "苏记茶货铺" },
+    ],
+    homeGuaranteed: true,
+    levelCap: 1, gambleBidder: true, bidderKind: "cash",
     carry: [{ name: "今年的春尖普洱", category: "misc", quality: "绿" }],
   },
   // ── 兰姐（百花门主·游走特殊：白天赌石坊竞价，入夜回百花楼坐镇）──
