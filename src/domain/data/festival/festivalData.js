@@ -21,8 +21,6 @@ export const FESTIVAL_CONTESTS = {
     champion: { name: "梅朵", score: 78 },
     purse: 20,
     questFlag: "paoma_saima_win",
-    winSettle: "跑马大会跑马竞技，你一路领跑到彩旗下，压过了卫冕的梅朵",
-    loseSettle: "跑马大会跑马竞技，你跑到半程被梅朵甩开半个马身",
     bettors: [
       { name: "梅朵", weight: 60, odds: 1.5, note: "卫冕骑手，年年压场" },
       { name: "丹增", weight: 25, odds: 2.4, note: "玉泉寨老驯马手" },
@@ -39,8 +37,6 @@ export const FESTIVAL_CONTESTS = {
     champion: { name: "老猎户", score: 72 },
     purse: 20,
     questFlag: "paoma_shejian_win",
-    winSettle: "跑马大会射箭场，你三箭连中红心，压过了老猎户",
-    loseSettle: "跑马大会射箭场，你最后一箭偏出红心，输给了老猎户",
     bettors: [
       { name: "老猎户", weight: 50, odds: 1.8, note: "打了一辈子熊瞎子" },
       { name: "才旦", weight: 30, odds: 2.6, note: "村长之女，臂力不大眼力狠" },
@@ -80,6 +76,38 @@ export const FESTIVAL_COMPANIONS = [
   { name: "苏宛", npcId: "pool_bidder_suwan", note: "苏记茶货铺的姑娘，料场里的熟客。" },
   { name: "珍珠", npcId: "resident_pearl", requiresFlag: "pearl_humanized", note: "化了形的珍珠马，头一回以人的样子赶会。" },
 ];
+
+// 比武加赛三教头（设计稿 3.3）：正赛胜出且土司权威 ≥ 60 时抽一人加赛。
+// 三教头为擂台 combatNpc（同骑技教头同型，非名册人物）；门派归属全部用 main 已有势力键。
+// 赢了发对应势力声誉 +5 与一件 main 现有物（焚风渡/丹霞城货架在售品）。
+export const PAOMA_BONUS_AUTHORITY_MIN = 60;
+export const PAOMA_BONUS_TRAINERS = [
+  {
+    key: "kangba",
+    combatNpc: { name: "打箭炉康巴教头", levelCap: 4, spar: true },
+    faction: "鱼定土司府",
+    rewardItem: { name: "康巴厚背重刀", category: "weapon", quality: "绿" },
+    note: "康巴汉子为土司府捧场，加赛一场不分生死。",
+  },
+  {
+    key: "sakya",
+    combatNpc: { name: "萨迦五轮弟子", levelCap: 4, spar: true },
+    faction: "萨迦世家",
+    rewardItem: { name: "萨迦三色护法牌", category: "accessory", quality: "绿" },
+    note: "丹霞城萨迦世家遣弟子赴会，拳脚上见真章。",
+  },
+  {
+    key: "kagyu",
+    combatNpc: { name: "噶举白衣刀客", levelCap: 4, spar: true },
+    faction: "噶举山人",
+    rewardItem: { name: "火焰铜刀", category: "weapon", quality: "蓝" },
+    note: "焚风渡噶举山人的白衣刀客，刀快话少。",
+  },
+];
+// 每届只加赛一场：paoma_bonus_${monthIndex}。
+export function paomaBonusFlag(monthIndex) {
+  return `paoma_bonus_${monthIndex}`;
+}
 
 export function companionFlag(name, dayIdx) {
   return `festival_companion_${dayIdx}_${name}`;

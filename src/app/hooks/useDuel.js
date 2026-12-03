@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
-import { midnightOutcomeChange } from "../../features/festival/logic.js";
+import { midnightOutcomeChange, paomaBonusDuelOffer, settlePaomaBonusDuel } from "../../features/festival/logic.js";
+import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { applyResult } from "../../features/run.js";
 import { lookNpc, recognizeNpc, settleNpcDuel } from "../../features/npc/logic.js";
 import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
@@ -190,8 +191,24 @@ export function useDuel({
         }
       }
     }
+    // 比武加赛（设计稿 3.3）：正赛夺魁且土司权威够 → 抽一教头真打一场，每届一场。
+    // 加赛旗在开场即落（防连点/刷奖）；对手走 buildQuestFoe 同链，按钮不绕过真打。
+    let bonusNpc = null;
+    if (questBranch?.flag === "paoma_wubi_win" && outcome === "win") {
+      const offer = paomaBonusDuelOffer(gameStore.getState());
+      if (offer) {
+        applyResult(featureCtx(), {
+          changes: { flags: [...(gameStore.getState().flags || []), offer.flag] },
+          logs: [{ t: "sys", text: `  【加赛】${offer.trainer.combatNpc.name}翻身上了擂台——土司面前，再讨一场彩头！` }],
+        });
+        bonusNpc = {
+          ...buildQuestFoe({ flag: `paoma_bonus_${offer.trainer.key}`, combatNpc: offer.trainer.combatNpc }),
+          paomaBonusKey: offer.trainer.key,
+        };
+      }
+    }
     noteAction("duel");
-    setDuelingNpc(null);
+    setDuelingNpc(bonusNpc);
     // WO-23C1：结算前后宿敌谱快照——首次入谱/tier 晋升且 epithet 空者
     // 后台排一次 AI 赐号（系统定何时赐，AI 只起名；失败静默不阻塞）。
     const rosterBefore = gameStore.getState().varTree?.世界?.宿敌谱 || {};
@@ -243,6 +260,13 @@ export function useDuel({
         owner: [{ name: finishedNpc.name, via: VIA.FIRSTHAND }],
         source: NOTE_SOURCE.DUMB,
       });
+      // 加赛收尾：打赢发对应势力声誉+奖品入包，打输零落账。旗未落（绕过路径）不发。
+      if (finishedNpc?.paomaBonusKey) {
+        const bonusOut = settlePaomaBonusDuel(gameStore.getState(), finishedNpc.paomaBonusKey, outcome);
+        if (Object.keys(bonusOut.changes || {}).length || bonusOut.logs?.length) {
+          applyResult(featureCtx(), { changes: bonusOut.changes, logs: bonusOut.logs });
+        }
+      }
       return;
     }
     applyResult(featureCtx(), result);

@@ -388,11 +388,11 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
 
   // #752 U9 叙事先行：参赛/同游/夜话全走 narrateFestivalBeat——先 AI 后落账，
   // AI 失败/空正文零扣钱零发奖零置旗；重裁/飞行锁/换房守卫都在公共通道里。
-  const handleFestivalEnter = useCallback((contestId, tactics) => {
+  const handleFestivalEnter = useCallback((contestId, tactics, mode) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "contest",
-      payload: { contestId, tactics },
+      payload: { contestId, tactics, mode },
       captureUndo,
       isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
