@@ -1,13 +1,17 @@
 import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
 import { renderPromptTemplate } from "../../domain/rules/prompt/promptRefs.js";
+import { worldLensForState } from "../buildings/worldLens.js";
+import { bankRateMult, pawnPledgeQuote, pawnRedeemQuote } from "../../domain/rules/livingWorld/buildingRules/finance.js";
 
-export function withdrawalSummary(state) {
+// rateMult：局势利率微调（≤±10%，见 buildingRules/finance.js），缺省 1 与改前一致。
+// 结算路径不传——withdraw 内部以当下局势重算，界面显示也只作预览。
+export function withdrawalSummary(state, { rateMult = 1 } = {}) {
   const elapsed = state.depositedAt != null
     ? Math.floor((state.time - state.depositedAt) / 24)
     : 0;
   const interest = state.deposit > 0
-    ? Math.floor(state.deposit * (Math.pow(1.02, elapsed) - 1))
+    ? Math.floor(state.deposit * (Math.pow(1.02 * rateMult, elapsed) - 1))
     : 0;
   return { elapsed, interest, total: state.deposit + interest };
 }
@@ -34,8 +38,10 @@ export function deposit(state, amount) {
   };
 }
 
-export function withdraw(state) {
-  const { total } = withdrawalSummary(state);
+export function withdraw(state, { district } = {}) {
+  // 结算当下重算利率倍率，不信任界面传入的旧报价
+  const rateMult = bankRateMult(worldLensForState(state, district));
+  const { total } = withdrawalSummary(state, { rateMult });
   return {
     changes: {
       deposit: 0,
@@ -47,8 +53,7 @@ export function withdraw(state) {
   };
 }
 
-export function pledge(state, itemId, pledgeValue) {
-  if (!Number.isFinite(pledgeValue) || pledgeValue <= 0) return invalidAmountResult();
+export function pledge(state, itemId, pledgeValue, { district } = {}) {
   const item = (state.inv || []).find((entry) => (
     typeof entry === "object" && entry?.id === itemId
   ));
@@ -62,6 +67,10 @@ export function pledge(state, itemId, pledgeValue) {
     return { logs: [{ t: "sys", text: `  「${item.name}」是任务还要用的东西，朝奉摆手不收——先紧着任务用。` }] };
   }
 
+  // 收当价以当下局势重算（质押价 = 卖价 × 0.8 × 收当倍率），不信任界面传入的旧价
+  pledgeValue = pawnPledgeQuote(item, worldLensForState(state, district));
+  if (!Number.isFinite(pledgeValue) || pledgeValue <= 0) return invalidAmountResult();
+
   return {
     changes: {
       inv: applyWrite(state, set("inv", state.inv.filter((entry) => (typeof entry === "object" ? entry.id : entry) !== item.id))).state.inv,
@@ -73,11 +82,13 @@ export function pledge(state, itemId, pledgeValue) {
   };
 }
 
-export function redeem(state, index, redeemCost) {
-  if (!Number.isFinite(redeemCost) || redeemCost <= 0) return invalidAmountResult();
-  if ((state.char.money || 0) < redeemCost) return { logs: [] };
+export function redeem(state, index, redeemCost, { district } = {}) {
   const pledged = state.pledgedItems?.[index];
   if (!pledged) return { logs: [] };
+  // 赎金以当下局势重算，不信任界面传入的旧价
+  redeemCost = pawnRedeemQuote(pledged.pledgeValue, worldLensForState(state, district));
+  if (!Number.isFinite(redeemCost) || redeemCost <= 0) return invalidAmountResult();
+  if ((state.char.money || 0) < redeemCost) return { logs: [] };
 
   return {
     changes: {

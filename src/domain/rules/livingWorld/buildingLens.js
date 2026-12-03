@@ -15,7 +15,7 @@ const CATEGORY_LABEL = Object.freeze({
 });
 
 const EMPTY_LENS = Object.freeze({
-  district: null, situations: [], rumors: [], people: [],
+  district: null, situations: [], rumors: [], events: [], people: [],
   rawPriceMod: null, effectivePriceMod: null, shaveRatio: 0, stats: { wit: 5, charm: 5 },
 });
 
@@ -35,14 +35,17 @@ export function buildingLens(state, building, { registry, stats = {} } = {}) {
   const rawPriceMod = Object.keys(snap.priceMod || {}).length ? snap.priceMod : null;
   const effectivePriceMod = rawPriceMod ? statAdjustPriceMod(rawPriceMod, { wit, charm }) : null;
   const situations = (snap.situations || []).map((s) => ({ id: s.id, label: s.label, hint: s.promptHint || "", priceMod: s.priceMod || null }));
-  const rumors = getKnownEventsForDistrict(world, district, 3)
+  const knownEvents = getKnownEventsForDistrict(world, district, 5);
+  const rumors = knownEvents.slice(0, 3)
     .map((e) => e.summary || e.text || e.title || "")
     .filter(Boolean);
+  // 事件录原对象：拍卖/戏园等工单要按事件类型做玩法差异（透镜补 events，规矩见工单）
+  const events = knownEvents;
   const here = state?.room?.name === district ? state.room.npcs || [] : [];
   const people = here
     .filter((n) => n && !n.beast && isNpcVisibleInInnerRoom(district, state?.innerRoomName, n))
     .map((n) => ({ name: n.name, title: n.title || n.role || "", squadName: n.squadName || null, npc: n }));
-  return { district, situations, rumors, people, rawPriceMod, effectivePriceMod, shaveRatio: statShaveRatio({ wit, charm }), stats: { wit, charm } };
+  return { district, situations, rumors, events, people, rawPriceMod, effectivePriceMod, shaveRatio: statShaveRatio({ wit, charm }), stats: { wit, charm } };
 }
 
 export function lensIsEmpty(lens) {

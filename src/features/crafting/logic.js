@@ -3,6 +3,8 @@ import { ITEM_CATEGORY, makeItem } from "../../domain/rules/economy/equipment.js
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { CHANG_KOU, JADE_TIERS } from "../../domain/rules/economy/gambleStone.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
+import { worldLensForState } from "../buildings/worldLens.js";
+import { craftQuote } from "../../domain/rules/livingWorld/buildingRules/craft.js";
 
 const noOpResult = () => ({ logs: [] });
 const invalidAmountResult = () => ({ logs: [{ t: "err", text: "  数额无效" }] });
@@ -108,9 +110,11 @@ export function settleGambleStone(state, res, now = Date.now()) {
   return noOpResult();
 }
 
-export function commissionForge(state, { chosen, luck, currentTime = state.time, cost, threeFields } = {}) {
+export function commissionForge(state, { chosen, luck, currentTime = state.time, cost: baseCost, threeFields, district } = {}) {
   if (!chosen?.name) return noOpResult();
-  if (!isPositiveAmount(cost)) return invalidAmountResult();
+  if (!isPositiveAmount(baseCost)) return invalidAmountResult();
+  // 工料价以当下局势重算（茶马云集 -10%），不信任界面传入的旧报价
+  const cost = craftQuote(baseCost, worldLensForState(state, district));
   if ((state.char.money || 0) < cost) return noOpResult();
 
   const spec = {

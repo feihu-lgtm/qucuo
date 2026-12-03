@@ -5,11 +5,19 @@ import {
   initAuction, openAuction, playerBid, abandonAuction, nextBidAmount,
 } from "../../../domain/rules/economy/auction.js";
 import { invHasItemNamed } from "../../../domain/rules/map/safeHouse.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { auctionExtraLotEvents } from "../../../app/buildingWorld.js";
+import { AUCTION_EXTRA_LOT } from "../../../features/auction/logic.js";
 
 // 宝丰拍卖行——锦官城，聚宝当铺隔壁。目前只拍一件东西：衔尾蛇门环（蜀王庄钥匙）。
 // 竞价状态机在 ../auction.js（纯函数、可测），这里只管画和收结果。
 // 拍到之后由 onWin 交给 MudRPG 做结算（扣银、入袋、写日志、交给 AI 叙事）。
-export default function AuctionScreen({ building, char, inv, onClose, inline, onWin }) {
+export default function AuctionScreen({ building, char, inv, onClose, inline, onWin, onExtraWin }) {
+  const lens = useBuildingLens(building);
+  // WO-26H：掘藏/古墟类事件传到本据点后多一件加拍，来由只注事件标题（事实标签）
+  const extraEvents = auctionExtraLotEvents(lens);
+  const extraLot = extraEvents.length ? { ...AUCTION_EXTRA_LOT, origin: extraEvents[0].origin } : null;
+  const extraOwned = extraLot ? invHasItemNamed(inv, extraLot.name) : true;
   const [st, setSt] = useState(initAuction);
   const [err, setErr] = useState(null);
   const settledRef = useRef(false); // 防止 StrictMode 双跑 / 连点导致重复结算
@@ -42,6 +50,19 @@ export default function AuctionScreen({ building, char, inv, onClose, inline, on
     <Overlay onClose={onClose} inline={inline}>
       <Header name={building?.name || "宝丰拍卖行"} onClose={onClose} />
       <div style={{ padding: "14px 16px", fontSize: "var(--fs-md)", lineHeight: 1.85, color: "var(--text)" }}>
+
+        {extraLot && !extraOwned && (
+          <div className="auction-extra-lot">
+            <div className="auction-extra-title">
+              【加拍】{extraLot.name}　<span className="auction-extra-quality">{extraLot.quality}档</span>
+            </div>
+            <div className="auction-extra-desc">{extraLot.desc}</div>
+            {extraLot.origin && (
+              <div className="auction-extra-origin">来由：{extraLot.origin}</div>
+            )}
+            <Btn label={`一口价 ${extraLot.price} 两`} disabled={money < extraLot.price} onClick={() => onExtraWin?.(extraLot.price, extraLot.origin)} />
+          </div>
+        )}
 
         {owned ? (
           <div style={{ color: "var(--text-dim)" }}>

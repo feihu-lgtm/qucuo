@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { pawnPledgeQuote, pawnRedeemQuote, pawnNote } from "../../../app/buildingWorld.js";
 
 // 当铺：质押物品换银两，可以赎回
 export default function PawnScreen({ building, char, inv, pledgedItems, onClose, inline, onPledge, onRedeem }) {
@@ -8,6 +10,8 @@ export default function PawnScreen({ building, char, inv, pledgedItems, onClose,
   const money = char.money || 0;
 
   const pawnable = inv.filter(i => typeof i === "object" && !i.equipped && i.sellPrice);
+  const lens = useBuildingLens(building);
+  const note = pawnNote(lens);
 
   return (
     <Overlay onClose={onClose} inline={inline}>
@@ -23,14 +27,14 @@ export default function PawnScreen({ building, char, inv, pledgedItems, onClose,
       </div>
       <div style={{ padding: 16 }}>
         <div style={{ color: "var(--ink-text-dim)", marginBottom: 12, fontSize: "var(--fs-xs)" }}>
-          银两 {money} 两 · 质押价 = 卖价 × 0.8，赎金 = 质押价 × 1.1
+          银两 {money} 两 · 质押价 = 卖价 × 0.8，赎金 = 质押价 × 1.1{note ? ` · ${note}` : ""}
         </div>
 
         {tab === "pledge" && (
           pawnable.length === 0
             ? <div style={{ color: "var(--ink-text-dim)" }}>背包里没有可质押的物品。</div>
             : pawnable.map(item => {
-              const pledgeValue = Math.floor(item.sellPrice * 0.8);
+              const pledgeValue = pawnPledgeQuote(item, lens);
               return (
                 <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, padding: "8px 10px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
                   <div>
@@ -50,7 +54,7 @@ export default function PawnScreen({ building, char, inv, pledgedItems, onClose,
           pledgedItems.length === 0
             ? <div style={{ color: "var(--ink-text-dim)" }}>没有质押中的物品。</div>
             : pledgedItems.map((p, i) => {
-              const redeemCost = Math.floor(p.pledgeValue * 1.1);
+              const redeemCost = pawnRedeemQuote(p.pledgeValue, lens);
               return (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, padding: "8px 10px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
                   <div>

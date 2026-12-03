@@ -294,7 +294,7 @@ export const BUILDING_SCREENS = {
       narratorAffection={c.sectMasterAffection} questProgress={c.questProgress} onClose={c.closeBuilding} onJoinSect={c.handleJoinSect} onLeaveSect={c.handleLeaveSect} />
   ),
   [BUILDING_TYPE.AUCTION]: (c) => (
-    <AuctionScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onWin={c.handleAuctionWin} />
+    <AuctionScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onWin={c.handleAuctionWin} onExtraWin={c.handleAuctionExtraWin} />
   ),
   [BUILDING_TYPE.KITCHEN]: (c) => (
     <CookingScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onCook={c.handleCook} />

@@ -1829,3 +1829,36 @@
 .peddler-secret-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .peddler-secret-btn { cursor: pointer; padding: 6px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: var(--fs-sm); color: var(--accent); background: transparent; }
 .peddler-secret-btn[data-off="true"] { opacity: 0.45; cursor: not-allowed; }
+
+/* 建筑接入活世界：局势价格说明行与拍卖加拍区（替代内联样式，ratchet 只减不增） */
+.world-price-note {
+  color: var(--ink-text-dim);
+  margin-bottom: 8px;
+  font-size: var(--fs-xs);
+}
+.auction-extra-lot {
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: rgba(255,255,255,.02);
+}
+.auction-extra-title {
+  color: var(--violet);
+  font-size: var(--fs-md);
+  margin-bottom: 4px;
+}
+.auction-extra-quality {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+.auction-extra-desc {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  margin-bottom: 4px;
+}
+.auction-extra-origin {
+  color: var(--ink-text-dim);
+  font-size: var(--fs-2xs);
+  margin-bottom: 6px;
+}

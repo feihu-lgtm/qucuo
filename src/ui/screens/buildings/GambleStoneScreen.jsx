@@ -13,6 +13,8 @@ import {
   StoneVisual, BidderFan, BidderCarousel, SkinModal, SelCardModal, PanelBtn,
 } from "./GambleStoneParts.jsx";
 import { useViewport } from "../../hooks/useViewport.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { gambleStoneSupply, marketNote } from "../../../app/buildingWorld.js";
 
 export default function GambleStoneScreen({ building, char, time, onClose, roomNpcs = [], onTalk, onSettle, onInspect, onMinimizeChange, negotiation = {} }) {
   const luck = (char.special?.气运) ?? 5;
@@ -21,11 +23,21 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
   const isNight = hourNow >= 18 || hourNow < 6; // 背景按游戏时辰昼夜切换
 
   // 每日三石（进场固化；开刀真相出生即定，AI 全程读不到）
+  // WO-26H：茶马云集时货源 +1 块、毛料价随商路 -10%——价在生成时定型，
+  // 显示与实付同取 stone.price，天然同源。
+  const lens = useBuildingLens(building);
+  const supply = gambleStoneSupply(lens);
+  const supplyNote = marketNote(lens);
   const [dailyStones] = useState(() => {
     const picks = [];
-    for (let i = 0; i < 3; i++) {
+    const count = 3 + (supply.tierBonus || 0);
+    for (let i = 0; i < count; i++) {
       const ck = CHANG_KOU_KEYS[Math.floor(random() * CHANG_KOU_KEYS.length)];
-      picks.push(birthStone(ck, luck, `${char.name || "guest"}|${time}|${i}`));
+      const stone = birthStone(ck, luck, `${char.name || "guest"}|${time}|${i}`);
+      if (supply.priceMod && supply.priceMod !== 1) {
+        stone.price = Math.max(1, Math.round(stone.price * supply.priceMod));
+      }
+      picks.push(stone);
     }
     return picks;
   });
