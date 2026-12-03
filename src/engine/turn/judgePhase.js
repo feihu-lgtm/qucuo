@@ -365,6 +365,8 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         containers: containerView,
         containerPlace,
         questCandidates,
+        // 本回合确定性结算的交付件（❢ 本地任务 deliver 分支）：判官不得再按送礼转走同物。
+        deliveredItems: opts.deliveredItems || null,
         pickupJudgment: deps.pickupJudgment || null,
         // WO-22B-P2 悬空秘宝注入：与容器解析同一次计算——地域+现世日+唯一锁过滤，
         // 非合规地域/未到 earliestDay/已落定（placed）一律不注入，第三关复用现有掷骰。
