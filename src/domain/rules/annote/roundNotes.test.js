@@ -5,7 +5,7 @@ import { BRIEF_CLASSES, ROUND_NOTES_CAP, appendRoundNote, buildRoundNote } from 
 
 const baseBefore = {
   varTree: { 角色: { 张三: { 好感度: 10, 心账: 2 } } },
-  exp: 5, pot: 2, char: { money: 100, hp: 80, maxHp: 100 },
+  exp: 5, pot: 2, char: { money: 100, hp: [80, 100] },
   companionState: {}, time: 10, inv: [],
 };
 const baseAfter = {
@@ -68,6 +68,31 @@ describe("buildRoundNote：略批只出真实差值", () => {
   });
 });
 
+describe("气血批语用真实 char 结构（hp 为 [当前,上限] 数组，presets/qucuo.js 形态）", () => {
+  const realChar = { name: "少侠", hp: [80, 100], neigong: 5, waigong: 8, money: 150, special: { 体魄: 5 } };
+
+  test("受伤：hp[0] 下降出「气血」条，前→后真实", () => {
+    const before = { ...baseBefore, time: 10, char: { ...realChar } };
+    const after = { ...baseBefore, time: 10, char: { ...realChar, hp: [55, 100] } };
+    const note = buildRoundNote({ before, after, src: {} });
+    const row = note.brief.find((n) => n.label === "气血");
+    expect(row).toMatchObject({ cls: "数值", from: 80, to: 55 });
+  });
+
+  test("治疗：hp[0] 回升同样出条", () => {
+    const before = { ...baseBefore, time: 10, char: { ...realChar, hp: [40, 100] } };
+    const after = { ...baseBefore, time: 10, char: { ...realChar, hp: [80, 100] } };
+    const note = buildRoundNote({ before, after, src: {} });
+    expect(note.brief.find((n) => n.label === "气血")).toMatchObject({ from: 40, to: 80 });
+  });
+
+  test("详批体感取 hp[0]/hp[1] 不再恒 null", () => {
+    const after = { ...baseBefore, time: 11, char: { ...realChar } };
+    const note = buildRoundNote({ before: { ...baseBefore, char: { ...realChar } }, after, src: {} });
+    expect(note.detail["体感"]).toMatchObject({ hp: 80, maxHp: 100 });
+  });
+});
+
 describe("buildRoundNote：详批只装真实数据", () => {
   const src = {
     verdict: {
@@ -86,7 +111,7 @@ describe("buildRoundNote：详批只装真实数据", () => {
     expect(note.detail["听意"].actions[0]).toMatchObject({ kind: "gift", target: "张三" });
     expect(note.detail["定案"]).toMatchObject({ causalTier: 2, warrantsCount: 1 });
     expect(note.detail["授信"]).toMatchObject({ tierCap: 2 });
-    expect(note.detail["体感"]).toMatchObject({ hp: 80, money: 100 });
+    expect(note.detail["体感"]).toMatchObject({ hp: 80, maxHp: 100, money: 100 });
     expect(note.detail["活人"][0]).toMatchObject({ name: "张三", favor: 15 });
     expect(note.detail["知晓"][0].witnesses).toEqual(["李四", "王五"]);
   });

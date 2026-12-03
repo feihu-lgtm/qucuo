@@ -64,8 +64,8 @@ function playerStatDiff(before, after) {
     ["经验", before?.exp, after?.exp],
     ["潜能", before?.pot, after?.pot],
     ["银两", before?.char?.money, after?.char?.money],
-    ["气血", before?.char?.hp, after?.char?.hp],
-    ["内力", before?.char?.mp, after?.char?.mp],
+    // char.hp 真实形态是 [当前, 上限] 数组（presets/qucuo.js），内力无此字段不入账。
+    ["气血", before?.char?.hp?.[0], after?.char?.hp?.[0]],
   ];
   const notes = [];
   for (const [label, a, b] of rows) {
@@ -132,9 +132,10 @@ function diegeticSnapshot(after) {
   const char = after?.char || {};
   const inv = Array.isArray(after?.inv) ? after.inv : [];
   const attire = inv.filter((it) => it?.equipped || it?.worn).map((it) => it?.name || it?.label).filter(Boolean).slice(0, 4);
+  const hpArr = Array.isArray(char.hp) ? char.hp : [];
   return {
-    hp: isNum(char.hp) ? char.hp : null,
-    maxHp: isNum(char.maxHp) ? char.maxHp : null,
+    hp: isNum(hpArr[0]) ? hpArr[0] : null,
+    maxHp: isNum(hpArr[1]) ? hpArr[1] : null,
     money: isNum(char.money) ? char.money : null,
     attire,
     time: isNum(after?.time) ? after.time : null,
