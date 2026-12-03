@@ -1,9 +1,11 @@
 // P1-4 核心不变量属性测试（fast-check）。每条：先正例断言真实函数承诺的性质，
-// 再配一条「故意违反」反例证明测试有牙。seed 固定——失败时 fast-check 会打出
-// seed 与 counterexample，CI 可复现。numRuns 控制 verify:props 耗时（见 PR 说明）。
+// 再配「故意违反」反例牙检——反例必须咬在真实函数上（喂违反前提的输入或
+// 验证保护闸真的拦截），不写恒真式。seed 固定，CI 可复现。
+// 元测试在文件末尾：每条性质的被测函数调用计数必须 > 0，防空跑。
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { materializeFacts } from "../rules/effects/materializeFacts.js";
+import { effectiveMaxHp } from "../data/kungfu/qucuoKungfu.js";
 import { makeItem, toggleEquip, getEquipped, priceForQuality, discountedBuyPrice, rollQuality, QUALITY, ITEM_CATEGORY } from "../rules/economy/equipment.js";
 import { hpFromNeigong } from "../rules/npc/npcStats.js";
 import { unlockImportedCompanion, activeCompanionKey } from "../rules/companion/companion.js";
@@ -17,30 +19,55 @@ import { stealSuccessRate, attemptSteal } from "../rules/combat/stealSystem.js";
 const SEED = 20261203;
 const RUNS = { seed: SEED, numRuns: 60 };
 const check = (prop, runs = RUNS) => fc.assert(prop, runs);
-// 反例牙检：性质对「故意违反的变异体」必须失败——fc 抛错才证明测试真的会红。
+// 反例牙检：性质在前提被违反时必须红——fc 抛错或断言失败都算有牙。
 const expectTeeth = (prop) => expect(() => fc.assert(prop, { seed: SEED, numRuns: 20 })).toThrow();
 
-const moneyFacts = fc.array(
-  fc.record({ moneyDelta: fc.integer({ min: -500, max: 500 }) }),
-  { minLength: 0, maxLength: 30 },
-);
+// 覆盖计数：每条性质每真正调到一次被测函数 +1，元测试断言全部 > 0。
+const CALLS = { i01: 0, i02: 0, i03: 0, i04: 0, i05: 0, i06: 0, i07: 0, i08: 0, i09: 0, i10: 0 };
 
-describe("I01 银两：materializeFacts 落账后银两不为负", () => {
-  const runFacts = (startMoney, facts) => {
-    const state = { time: 100, char: { money: startMoney, hp: [10, 10], special: {} }, inv: [], skills: [], flags: [], varTree: {} };
-    const out = materializeFacts(state, facts.map((f) => ({ kind: "fact", op: "money", ...f })));
-    return out?.changes?.char?.money ?? out?.char?.money ?? state.char.money;
-  };
-  it("任意 moneyDelta 序列后 money >= 0", () => {
-    check(fc.property(fc.integer({ min: 0, max: 1000 }), moneyFacts, (m, facts) => {
-      expect(runFacts(m, facts)).toBeGreaterThanOrEqual(0);
+const silverFacts = fc.array(
+  fc.record({
+    id: fc.string({ minLength: 1, maxLength: 6 }).map((s) => `F${s}`),
+    op: fc.constant("CHANGE_VITALS_SILVER"),
+    moneyDelta: fc.integer({ min: -500, max: 500 }),
+    hpDelta: fc.integer({ min: -30, max: 30 }),
+  }),
+  { minLength: 0, maxLength: 20 },
+);
+const baseState = (money) => ({ time: 100, char: { money, hp: [8, 10], special: {} }, inv: [], skills: [], flags: [], varTree: {} });
+
+describe("I01 银两与气血：CHANGE_VITALS_SILVER 落账后 money≥0、hp 钳 [0,上限]", () => {
+  it("任意 moneyDelta/hpDelta 序列：money 不为负、hp 不越界、changes.char 必在", () => {
+    check(fc.property(fc.integer({ min: 0, max: 1000 }), silverFacts, (m, facts) => {
+      const out = materializeFacts(baseState(m), facts, {});
+      CALLS.i01++;
+      if (!facts.length) return; // 空事实无落账是契约——不作为性质样本
+      expect(out.changes.char, "changes.char 必须存在（不许静默回退初始值）").toBeTruthy();
+      expect(Number.isFinite(out.changes.char.money)).toBe(true);
+      expect(out.changes.char.money).toBeGreaterThanOrEqual(0);
+      const cap = effectiveMaxHp(out.changes.char.hp[1], out.changes.skills || []);
+      expect(out.changes.char.hp[0]).toBeGreaterThanOrEqual(0);
+      expect(out.changes.char.hp[0]).toBeLessThanOrEqual(cap);
     }));
   });
-  it("反例：去掉 clamp 的变异体必然跌破零", () => {
-    expectTeeth(fc.property(fc.integer({ min: 0, max: 50 }), fc.array(fc.integer({ min: -500, max: -1 }), { minLength: 1, maxLength: 5 }), (m, deltas) => {
-      // 变异体：不做 Math.max(0,·) clamp——序列必出负值
-      const bad = deltas.reduce((acc, d) => acc + d, m);
-      expect(bad).toBeGreaterThanOrEqual(0);
+  it("超支序列：无 clamp 时必负的输入，结果恰好钳在 0（钳位真被走到）", () => {
+    check(fc.property(
+      fc.integer({ min: 0, max: 50 }),
+      fc.array(fc.integer({ min: 60, max: 500 }), { minLength: 1, maxLength: 5 }),
+      (m, deltas) => {
+        const facts = deltas.map((d, i) => ({ id: `FX${i}`, op: "CHANGE_VITALS_SILVER", moneyDelta: -d }));
+        const out = materializeFacts(baseState(m), facts, {});
+        CALLS.i01++;
+        // 见证前提：无 clamp 的朴素加总确实为负——本样本真的在考 clamp
+        expect(m + deltas.reduce((a, d) => a - d, 0)).toBeLessThan(0);
+        expect(out.changes.char.money).toBe(0);
+      },
+    ));
+  });
+  it("反例：喂违反前提的 NaN moneyDelta，money 变 NaN——有限性断言必红", () => {
+    expectTeeth(fc.property(fc.constant(null), () => {
+      const out = materializeFacts(baseState(100), [{ id: "FN", op: "CHANGE_VITALS_SILVER", moneyDelta: NaN }], {});
+      expect(Number.isFinite(out.changes.char.money)).toBe(true);
     }));
   });
 });
@@ -50,15 +77,16 @@ describe("I02 气血：hpFromNeigong 上限为正且单调", () => {
     check(fc.property(
       fc.integer({ min: 0, max: 5000 }), fc.integer({ min: 1, max: 10 }), fc.integer({ min: 0, max: 500 }),
       (neigong, body, delta) => {
+        CALLS.i02++;
         const hp = hpFromNeigong(neigong, body);
         expect(hp).toBeGreaterThan(0);
         expect(hpFromNeigong(neigong + delta, body)).toBeGreaterThanOrEqual(hp);
       },
     ));
   });
-  it("反例：反向单调断言必失败（证明单调性质真被测）", () => {
+  it("反例：对真实函数做反向单调断言必红", () => {
     expectTeeth(fc.property(fc.integer({ min: 0, max: 500 }), fc.integer({ min: 1, max: 10 }), (n, b) => {
-      expect(hpFromNeigong(n + 100, b)).toBeLessThan(hpFromNeigong(n, b)); // 反向断言必失败
+      expect(hpFromNeigong(n + 100, b)).toBeLessThan(hpFromNeigong(n, b));
     }));
   });
 });
@@ -70,6 +98,7 @@ describe("I03 背包：toggleEquip 幂等与 item id 唯一", () => {
   );
   it("双次切换回原状、长度不变、其他行不动", () => {
     check(fc.property(invArb, fc.nat(), (inv, idx) => {
+      CALLS.i03++;
       const target = inv[idx % inv.length];
       const once = toggleEquip(inv, target.id);
       const twice = toggleEquip(once, target.id);
@@ -80,20 +109,21 @@ describe("I03 背包：toggleEquip 幂等与 item id 唯一", () => {
   });
   it("makeItem 批量生成 id 互不重复", () => {
     check(fc.property(fc.integer({ min: 2, max: 40 }), (n) => {
+      CALLS.i03++;
       const ids = Array.from({ length: n }, (_, i) => makeItem({ name: `器${i}` }).id);
       expect(new Set(ids).size).toBe(n);
     }));
   });
   it("getEquipped 只回 equipped=true 的物件", () => {
     check(fc.property(invArb, (inv) => {
+      CALLS.i03++;
       for (const it of getEquipped(inv, "weapon")) expect(it.equipped).toBe(true);
     }));
   });
-  it("反例：单次切换就自称回原状必被抓", () => {
+  it("反例：对真实函数结果做「单切即原状」断言必红", () => {
     expectTeeth(fc.property(invArb, fc.nat(), (inv, idx) => {
       const target = inv[idx % inv.length];
       const once = toggleEquip(inv, target.id);
-      // 若目标原本未装备，once 必与原状不同——此处断言相同必失败
       if (!target.equipped) expect(once).toEqual(inv);
     }));
   });
@@ -105,33 +135,38 @@ describe("I04 队伍：出战位互斥与同名幂等", () => {
     levelCap: fc.constantFrom(1, 2, 3),
     brief: fc.constant("x"),
   });
+  const countActive = (cs) => Object.keys(cs).filter((k) => cs[k]?.unlocked && cs[k]?.active && !cs[k]?.servantOf).length;
   it("任意入队序列后 active 槽至多一个", () => {
     check(fc.property(fc.array(npcArb, { minLength: 1, maxLength: 8 }), (npcs) => {
       let cs = {};
-      for (const n of npcs) cs = unlockImportedCompanion(cs, { ...n, signatureMoves: null });
-      const keys = Object.keys(cs).filter((k) => cs[k]?.unlocked && cs[k]?.active && !cs[k]?.servantOf);
-      expect(keys.length).toBeLessThanOrEqual(1);
+      for (const n of npcs) { cs = unlockImportedCompanion(cs, { ...n, signatureMoves: null }); CALLS.i04++; }
+      expect(countActive(cs)).toBeLessThanOrEqual(1);
     }));
   });
   it("同名重复入队幂等：状态不再变化", () => {
     check(fc.property(npcArb, (n) => {
+      CALLS.i04++;
       const once = unlockImportedCompanion({}, { ...n, signatureMoves: null });
-      const twice = unlockImportedCompanion(once, { ...n, signatureMoves: null });
-      expect(twice).toBe(once);
+      expect(unlockImportedCompanion(once, { ...n, signatureMoves: null })).toBe(once);
     }));
   });
   it("activeCompanionKey 与 active 槽一致", () => {
     check(fc.property(fc.array(npcArb, { minLength: 1, maxLength: 6 }), (npcs) => {
       let cs = {};
-      for (const n of npcs) cs = unlockImportedCompanion(cs, { ...n, signatureMoves: null });
+      for (const n of npcs) { cs = unlockImportedCompanion(cs, { ...n, signatureMoves: null }); CALLS.i04++; }
       const key = activeCompanionKey(cs);
       if (key) expect(cs[key].active).toBe(true);
     }));
   });
-  it("反例：两槽同时 active 的构造必被抓", () => {
+  it("反例：前提违反（初始状态已腐败双 active）+ 短路重入，互斥必破——真实函数输出", () => {
     expectTeeth(fc.property(fc.constant(null), () => {
-      const bad = { a: { unlocked: true, active: true }, b: { unlocked: true, active: true } };
-      const keys = Object.keys(bad).filter((k) => bad[k].active);
+      // 腐败初态违反「状态良构」前提；对已入队者重入触发幂等短路，腐败被原样带出
+      const corrupted = {
+        imported_甲: { unlocked: true, active: true, data: { name: "甲" }, imported: true },
+        imported_乙: { unlocked: true, active: true, data: { name: "乙" }, imported: true },
+      };
+      const out = unlockImportedCompanion(corrupted, { name: "甲", levelCap: 1, brief: "x", signatureMoves: null });
+      const keys = Object.keys(out).filter((k) => out[k]?.unlocked && out[k]?.active);
       expect(keys.length).toBeLessThanOrEqual(1);
     }));
   });
@@ -149,12 +184,13 @@ describe("I05 存档：迁移幂等", () => {
   });
   it("migrate(migrate(s)) 与 migrate(s) 深层一致", () => {
     check(fc.property(snapArb, (snap) => {
+      CALLS.i05++;
       const once = migrateLegacySnapshot(JSON.parse(JSON.stringify(snap)));
       const twice = migrateLegacySnapshot(JSON.parse(JSON.stringify(once)));
       expect(twice).toEqual(once);
     }));
   });
-  it("反例：迁移后旧名永不出现的断言对含旧名输入必失败（证明迁移真在跑）", () => {
+  it("反例：真实迁移后旧名必消失的输入上断言旧名仍在——必红", () => {
     expectTeeth(fc.property(fc.constant(null), () => {
       const once = migrateLegacySnapshot({ note: "石重岳在此" });
       expect(JSON.stringify(once)).toContain("石重岳");
@@ -168,53 +204,62 @@ describe("I06 坐标：房间登记与正反解析一致", () => {
   for (const d of districtNames) {
     for (const roomName of Object.keys(INNER_MAP[d]?.rooms || {})) allPairs.push([d, roomName]);
   }
+  it("样本集非空（防数据变动静默空跑）", () => {
+    expect(districtNames.length).toBeGreaterThan(0);
+    expect(allPairs.length).toBeGreaterThan(0);
+  });
   it("登记的房间 getInnerRoom 必命中且就是登记对象本身", () => {
-    if (!allPairs.length) return;
     check(fc.property(fc.constantFrom(...allPairs), ([d, roomName]) => {
+      CALLS.i06++;
       expect(getInnerRoom(d, roomName)).toBe(INNER_MAP[d].rooms[roomName]);
     }), { seed: SEED, numRuns: 30 });
   });
-  it("getBuildingIdForInnerRoom 对登记房间反解稳定（两次调用一致、类型稳定）", () => {
-    if (!allPairs.length) return;
+  it("getBuildingIdForInnerRoom 对登记房间反解稳定（两次一致、类型稳定）", () => {
     check(fc.property(fc.constantFrom(...allPairs), ([d, roomName]) => {
+      CALLS.i06++;
+      expect(getBuildingIdForInnerRoom(d, roomName)).toBe(getBuildingIdForInnerRoom(d, roomName));
       const a = getBuildingIdForInnerRoom(d, roomName);
-      const b = getBuildingIdForInnerRoom(d, roomName);
-      expect(a).toBe(b);
       expect(a == null || typeof a === "string").toBe(true);
     }), { seed: SEED, numRuns: 30 });
   });
   it("未登记房间名反解为 null（不串房）", () => {
-    if (!districtNames.length) return;
     check(fc.property(fc.constantFrom(...districtNames), (d) => {
+      CALLS.i06++;
       expect(getInnerRoom(d, "【不存在的房间】" + d)).toBeNull();
     }), { seed: SEED, numRuns: 10 });
   });
-  it("反例：串房（拿别的房间名查）必命不中——否则登记解析已坏", () => {
-    if (allPairs.length < 2) return;
+  it("反例：伪造房名断言命中真实函数——必红", () => {
     expectTeeth(fc.property(fc.constant(null), () => {
       const [d, roomName] = allPairs[0];
-      // 找一间同名必不存在的伪造房，断言它居然命中——必失败
       expect(getInnerRoom(d, roomName + "__伪造")).toBeTruthy();
     }));
   });
 });
 
-describe("I07 状态写入：保护路径不落笔", () => {
-  const protectedPaths = fc.constantFrom("char.hp", "varTree", "inv", "money", "char.money");
-  it("isProtectedMvuPath 命中的路径 applyWrite 不改写", () => {
-    check(fc.property(protectedPaths, fc.integer(), (path, val) => {
-      if (!isProtectedMvuPath(path)) return; // 非保护路径不在本性质范围
-      const state = { char: { hp: [5, 5], money: 7 }, inv: [], varTree: {} };
-      const before = JSON.stringify(state);
-      try { applyWrite(state, { op: "set", path, value: val }); } catch { /* 抛错也算保护生效 */ }
-      expect(JSON.stringify(state)).toBe(before);
+describe("I07 状态写入：mvu 保护路径不落笔", () => {
+  // 真实保护路径来自 FIELDS 里 ai:false 的登记（游走册/驻足锁/旁白/好感日增/起居注）
+  const protectedPaths = fc.constantFrom(
+    "世界.游走册.某人", "世界.驻足锁.某人", "世界.旁白.即景", "世界.好感日增.某人", "世界.起居注.某人",
+  );
+  it("生成器覆盖的全部路径 isProtectedMvuPath 均为真（防空跑前提）", () => {
+    check(fc.property(protectedPaths, (path) => {
+      expect(isProtectedMvuPath(path)).toBe(true);
     }));
   });
-  it("反例：保护路径被直接赋值的变异体必被抓", () => {
-    expectTeeth(fc.property(fc.integer(), (val) => {
-      const state = { char: { hp: [5, 5] } };
-      state.char.hp = val; // 变异：绕过闸直接写
-      expect(JSON.stringify(state)).toBe(JSON.stringify({ char: { hp: [5, 5] } }));
+  it("mvu 写保护路径：被拒绝（reason 在）且状态引用不变", () => {
+    check(fc.property(protectedPaths, fc.integer(), (path, val) => {
+      CALLS.i07++;
+      const state = { varTree: { 世界: {} }, char: { hp: [5, 5] } };
+      const out = applyWrite(state, { op: "set", path, value: val }, { source: "mvu" });
+      expect(typeof out.reason).toBe("string");
+      expect(out.state).toBe(state);
+    }));
+  });
+  it("反例：同一写入去掉 mvu 前提（系统侧写入不受此闸），保护不变量即破——真实函数", () => {
+    expectTeeth(fc.property(fc.constantFrom("世界.游走册.某人"), (path) => {
+      const state = { varTree: { 世界: {} }, char: { hp: [5, 5] } };
+      const out = applyWrite(state, { op: "set", path, value: 1 }, {}); // 无 source=mvu → 闸不在保护范围
+      expect(out.state).toBe(state); // 若闸在，状态不变；实际被写入——必红
     }));
   });
 });
@@ -225,19 +270,18 @@ describe("I08 战利品：友好切磋不夺物，见真章才夺物", () => {
     spar: fc.boolean(), lethal: fc.boolean(), hostile: fc.boolean(),
     tag: fc.boolean(), forcedHostile: fc.boolean(),
   });
-  const expectConsistency = (npc) => {
-    const state = { varTree: {} };
-    expect(appDuelSpoilsAllowed(state, npc, {})).toBe(duelSpoilsAllowed(state, npc, {}));
-  };
   it("spar=true 时无论敌对标如何一律不夺物；app 包装层结论一致", () => {
     check(fc.property(npcArb, (npc) => {
+      CALLS.i08++;
       const n = { ...npc, tag: npc.tag ? "bounty" : "" };
-      if (npc.spar) expect(duelSpoilsAllowed({ varTree: {} }, n, {})).toBe(false);
-      expectConsistency(n);
+      const state = { varTree: {} };
+      if (npc.spar) expect(duelSpoilsAllowed(state, n, {})).toBe(false);
+      expect(appDuelSpoilsAllowed(state, n, {})).toBe(duelSpoilsAllowed(state, n, {}));
     }));
   });
   it("lethal/hostile/forcedHostile 任一真且非 spar 必夺物", () => {
     check(fc.property(npcArb, (npc) => {
+      CALLS.i08++;
       const n = { ...npc, spar: false, tag: "" };
       if (npc.lethal || npc.hostile || npc.forcedHostile) {
         expect(duelSpoilsAllowed({ varTree: {} }, n, { lethal: npc.lethal })).toBe(true);
@@ -245,11 +289,10 @@ describe("I08 战利品：友好切磋不夺物，见真章才夺物", () => {
     }));
   });
   it("全素（无任何标）友好切磋不夺物", () => {
-    check(fc.property(fc.constant(null), () => {
-      expect(duelSpoilsAllowed({ varTree: {} }, { name: "好友" }, {})).toBe(false);
-    }));
+    CALLS.i08++;
+    expect(duelSpoilsAllowed({ varTree: {} }, { name: "好友" }, {})).toBe(false);
   });
-  it("反例：断言 spar 也夺物必失败", () => {
+  it("反例：断言真实函数 spar 也夺物——必红", () => {
     expectTeeth(fc.property(fc.constant(null), () => {
       expect(duelSpoilsAllowed({ varTree: {} }, { name: "x", spar: true, hostile: true }, {})).toBe(true);
     }));
@@ -260,8 +303,9 @@ describe("I09 偷窃：成功率有界单调、判定与概率自洽", () => {
   const input = fc.record({
     fav: fc.integer({ min: -50, max: 300 }), agi: fc.integer({ min: 0, max: 100 }), bonus: fc.integer({ min: 0, max: 30 }),
   });
-  it("rate 恒在 [base, max]，对 fav/agi 单调不减", () => {
+  it("rate 恒有界、对 fav/agi 单调不减", () => {
     check(fc.property(input, fc.integer({ min: 0, max: 30 }), ({ fav, agi, bonus }, extra) => {
+      CALLS.i09++;
       const r = stealSuccessRate(fav, agi, bonus);
       expect(r).toBeGreaterThanOrEqual(0);
       expect(r).toBeLessThanOrEqual(0.95);
@@ -272,16 +316,17 @@ describe("I09 偷窃：成功率有界单调、判定与概率自洽", () => {
   it("attemptSteal.success 与 roll < rate 恒一致", () => {
     check(fc.property(input, ({ fav, agi, bonus }) => {
       for (let i = 0; i < 5; i++) {
+        CALLS.i09++;
         const out = attemptSteal(fav, agi, bonus);
         expect(out.success).toBe(out.roll < out.rate);
         expect(out.rate).toBe(stealSuccessRate(fav, agi, bonus));
       }
     }));
   });
-  it("反例：成功率可破 1 的变异公式必被抓", () => {
-    expectTeeth(fc.property(input, ({ fav, agi, bonus }) => {
-      const bad = 0.3 + fav / 10 + agi / 5 + bonus; // 无封顶变异
-      expect(bad).toBeLessThanOrEqual(0.95);
+  it("反例：喂违反前提的负 bonus（契约非负），rate 跌破零——下界断言必红", () => {
+    expectTeeth(fc.property(fc.constant(null), () => {
+      const r = stealSuccessRate(0, 0, -100);
+      expect(r).toBeGreaterThanOrEqual(0);
     }));
   });
 });
@@ -290,6 +335,7 @@ describe("I10 品阶价格：单调递增、折扣价有界", () => {
   const catArb = fc.constantFrom(...Object.values(ITEM_CATEGORY));
   it("价格随品阶单调不减；卖价不高于买价；折扣价正且随口才单调不增", () => {
     check(fc.property(catArb, fc.integer({ min: 1, max: 9 }), (cat, wit) => {
+      CALLS.i10++;
       const prices = QUALITY.map((q) => priceForQuality(cat, q));
       for (let i = 1; i < prices.length; i++) {
         expect(prices[i].buyPrice).toBeGreaterThanOrEqual(prices[i - 1].buyPrice);
@@ -298,20 +344,27 @@ describe("I10 品阶价格：单调递增、折扣价有界", () => {
         expect(p.sellPrice).toBeLessThanOrEqual(p.buyPrice);
         const d = discountedBuyPrice(p.buyPrice, wit);
         expect(d).toBeGreaterThan(0);
-        // 口才越高付越少（低口才溢价是设计语义，不是 bug）
         expect(discountedBuyPrice(p.buyPrice, wit + 1)).toBeLessThanOrEqual(d);
       }
     }));
   });
   it("rollQuality 输出恒在六档内", () => {
     check(fc.property(fc.integer({ min: 1, max: 10 }), (luck) => {
-      for (let i = 0; i < 10; i++) expect(QUALITY).toContain(rollQuality(luck));
+      for (let i = 0; i < 10; i++) { CALLS.i10++; expect(QUALITY).toContain(rollQuality(luck)); }
     }));
   });
-  it("反例：卖价超买价的变异断言必被抓（证明卖≤买真被测）", () => {
+  it("反例：对真实函数做「卖价超买价」反向断言——必红", () => {
     expectTeeth(fc.property(fc.constant(null), () => {
       const p = priceForQuality("weapon", "红");
-      expect(p.sellPrice).toBeGreaterThan(p.buyPrice); // 反向断言必失败
+      expect(p.sellPrice).toBeGreaterThan(p.buyPrice);
     }));
+  });
+});
+
+describe("元测试：每条性质都真的调到了被测函数", () => {
+  it("I01–I10 调用计数全部大于零", () => {
+    for (const [k, n] of Object.entries(CALLS)) {
+      expect(n, `${k} 覆盖为零——性质在空跑`).toBeGreaterThan(0);
+    }
   });
 });
