@@ -314,11 +314,13 @@
   --ink-faint: #3a3a2a;
   --ink-dim-deep: #3a3830;
   --ink-sage: #6a7a72;
-  /* 运行时动态变量的静态兜底：JS 经 setProperty 覆写（NoticeToast 的 --toast-top、FacePanel 墨线的 --ink-x/--ink-s），
-     未覆写时回退 0，也让 tokens 守卫的 var() 引用闭合一一对应。 */
+  /* 运行时动态变量的静态兜底：JS 经 setProperty 覆写（NoticeToast 的 --toast-top、FacePanel 墨线的 --ink-x/--ink-s、
+     ModalShell 锚点展开的 --cont-ox/--cont-oy），未覆写时回退 0 或居中，也让 tokens 守卫的 var() 引用闭合一一对应。 */
   --toast-top: 0px;
   --ink-x: 0px;
   --ink-s: 0;
+  --cont-ox: 50%;
+  --cont-oy: 50%;
   --ink-select-bg: #1a2a2a;
   --ink-edge-panel: #2a2a3a;
   --ink-edge-quest: #2a2d3a;
@@ -981,6 +983,17 @@ div[style*="position: fixed"][style*="z-index"],
   }
 
   .blocked-direction-toast[data-leaving] {
+    animation: cont-rm-fade-out var(--cont-rm) linear forwards !important;
+  }
+
+  .narrative-group-body > .narrative-reply-slot[data-restored],
+  .narrative-standalone[data-restored],
+  .ui-modal-panel[data-morph] > * {
+    animation: cont-rm-fade var(--cont-rm) linear both !important;
+  }
+
+  .narrative-group-body[data-leaving],
+  .ui-modal-root[data-leaving] {
     animation: cont-rm-fade-out var(--cont-rm) linear forwards !important;
   }
 }

@@ -4,9 +4,10 @@
 //   ·「此地之物」里地上物的名字        → 地上物：查看 / 采摘
 // 送人/卖掉需要"指定房间里的人"——本面板内嵌一个房间NPC选择器（picker）。
 // 一切结算仍走父组件传进来的确定性 handler，本组件只负责选择与转交，不自行改状态。
-import React, { useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
-import ModalShell from "../primitives/ModalShell.jsx";
+import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
+import { beginPanelMorph, finishPanelMorph } from "../motion/flip.js";
 import ItemIcon from "./ItemIcon.jsx";
 import { itemArtUrl } from "../art/art.js";
 
@@ -17,6 +18,9 @@ export default function ItemActionMenu({
   awakenReady = false, onInscribe,
 }) {
   const [picker, setPicker] = useState(null); // null | "give" | "sell"
+  // 主菜单与选人子页同壳换页（模式 b）：外框揭示 + 新内容后半程淡入。
+  const openPicker = (event, next) => { beginPanelMorph(event?.currentTarget); setPicker(next); };
+  useLayoutEffect(() => { finishPanelMorph(); }, [picker]);
   // 物品实物图：菜单抬头放一枚，点一下放大；从包袱/装备的图标点进来时直接以放大态打开。
   const hasArt = Boolean(itemArtUrl(item));
   const [zoom, setZoom] = useState(Boolean(initialZoom && hasArt));
@@ -65,7 +69,7 @@ export default function ItemActionMenu({
           </div>
         )}
         <div style={{ textAlign: "center", marginTop: 14 }}>
-          <span className="mobile-touch-target" onClick={() => setPicker(null)} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>返回</span>
+          <span className="mobile-touch-target" onClick={(event) => openPicker(event, null)} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>返回</span>
         </div>
       </ModalShell>
     );
@@ -87,8 +91,8 @@ export default function ItemActionMenu({
         canEquip
           ? { key: "equip", label: equipped ? "卸下" : "穿戴", desc: equipped ? "解下此物" : (statLabel ? `装备（${statLabel}）` : "装备此物"), enabled: !!onEquip, onClick: () => { if (onEquip) { onEquip(item); onClose(); } } }
           : { key: "eat", label: "服食", desc: "当场服用", enabled: canConsume, onClick: () => { if (canConsume) { onConsume(item); onClose(); } } },
-        { key: "give", label: "送人", desc: "赠予此地之人", enabled: roomNpcs.length > 0, onClick: () => { if (roomNpcs.length) setPicker("give"); } },
-        { key: "sell", label: "卖掉", desc: "卖给此地商家", enabled: merchantsHere.length > 0, onClick: () => { if (merchantsHere.length) setPicker("sell"); } },
+        { key: "give", label: "送人", desc: "赠予此地之人", enabled: roomNpcs.length > 0, onClick: (event) => { if (roomNpcs.length) openPicker(event, "give"); } },
+        { key: "sell", label: "卖掉", desc: "卖给此地商家", enabled: merchantsHere.length > 0, onClick: (event) => { if (merchantsHere.length) openPicker(event, "sell"); } },
       ];
 
   return (
@@ -122,7 +126,7 @@ export default function ItemActionMenu({
         ))}
       </div>
       <div style={{ textAlign: "center", marginTop: 14 }}>
-        <span className="mobile-touch-target" onClick={onClose} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>取消</span>
+        <ModalCancel className="mobile-touch-target" onClick={onClose} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>取消</ModalCancel>
       </div>
     </ModalShell>
   );
