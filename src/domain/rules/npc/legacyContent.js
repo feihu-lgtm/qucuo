@@ -1,7 +1,7 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { makeNamedItem } from "../../data/items/catalog.js";
 import { migrateCompanionState } from "../companion/companion.js";
-import { artifactFollowerIdentities } from "../follower/followers.js";
+import { artifactFollowerIdentities, findAdventurerByName } from "../follower/followers.js";
 import { ocSignatureMovesByName } from "../companion/ocKungfu.js";
 import { deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { scrubLogEntries } from "../log/logTypes.js";
@@ -190,8 +190,26 @@ function rederiveOcMoveset(npc) {
 
 function rederiveNpcList(list) {
   if (!Array.isArray(list)) return list;
-  const next = list.map(rederiveOcMoveset);
+  const next = list.map(rederiveOcMoveset).map(refreshFollowerCarry);
   return next.some((n, i) => n !== list[i]) ? next : list;
+}
+
+// Review 修（v0.24.14 银鱼符→苗沧溟）：存档房间/缓存里的主人 NPC 随身物带着旧随从的
+// mount 条目——货架展示与对白语境都读这份账。换角后按现行 follower 数据刷新名/类/描，
+// 其余字段（stolen/cherish/id）原样保留，幂等。
+function refreshFollowerCarry(npc) {
+  if (!npc?.name || !Array.isArray(npc.carriedItems)) return npc;
+  const owner = findAdventurerByName(npc.name);
+  const f = owner?.follower;
+  if (!f?.name) return npc;
+  let changed = false;
+  const carriedItems = npc.carriedItems.map((item) => {
+    if (item?.slot !== "mount") return item;
+    if (item.name === f.name && item.type === f.type && item.desc === f.desc) return item;
+    changed = true;
+    return { ...item, name: f.name, type: f.type, desc: f.desc };
+  });
+  return changed ? { ...npc, carriedItems } : npc;
 }
 
 // B03 读档归一：旧版把器物随从当人塑进房间（人声/七维/橙袍）——这类物件

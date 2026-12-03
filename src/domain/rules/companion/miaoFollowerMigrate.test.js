@@ -61,3 +61,44 @@ describe("v0.24.14 银鱼符→苗沧溟 随从槽迁移", () => {
     }
   });
 });
+
+describe("Review 修：换角编制过户 + 随身物刷新", () => {
+  it("随行旧随从换角后新随从照随行（active 过户），留守照留守", () => {
+    const active = migrateCompanionState(oldSaveSlot());
+    expect(active.imported_苗沧溟.active).toBe(true);
+    // 留守过户
+    const stationedSave = oldSaveSlot();
+    stationedSave.imported_银鱼符 = {
+      ...stationedSave.imported_银鱼符,
+      active: false,
+      stationed: { at: "鱼定村", note: "留守" },
+    };
+    const stationed = migrateCompanionState(stationedSave);
+    expect(stationed.imported_苗沧溟.stationed?.at).toBe("鱼定村");
+  });
+
+  it("房间存档里余味随身物的银鱼符 mount 条目刷新为苗沧溟，其余字段保留", async () => {
+    const { migrateLegacySnapshot } = await import("../npc/legacyContent.js");
+    const snap = {
+      room: {
+        name: "鱼定村",
+        npcs: [{
+          name: "余味", id: "adv_yu_wei",
+          carriedItems: [
+            { name: "银鱼符", type: "剑灵", desc: "旧描", slot: "mount", sellable: false, cherish: 100, id: "adv_yu_wei_mount", stolen: false },
+            { name: "大理苍山剑", slot: "equipment", id: "x1" },
+          ],
+        }],
+      },
+    };
+    const out = migrateLegacySnapshot(snap) || snap;
+    const yuwei = out.room.npcs.find((n) => n.name === "余味");
+    const mount = yuwei.carriedItems.find((i) => i.slot === "mount");
+    expect(mount.name).toBe("苗沧溟");
+    expect(mount.type).toBe("雪山剑客");
+    expect(mount.id).toBe("adv_yu_wei_mount");
+    expect(mount.cherish).toBe(100);
+    // 非 mount 条目不动
+    expect(yuwei.carriedItems.find((i) => i.id === "x1").name).toBe("大理苍山剑");
+  });
+});
