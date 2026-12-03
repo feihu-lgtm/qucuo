@@ -471,3 +471,11 @@ CI 有硬门禁：`npm run docs-gate` 会读取 PR 相对 base 的文件清单�
 | B07 身份对照全通道扩覆 | 待合 | 来信两通道之外扩覆其余点名 NPC 的 AI 调用口：主叙事 actCall 11 号位动态区（召回/远景/重逢/信息域/契约宿敌/局势/备料各块扫描，注入位置 prepPart 后、尾章指引前，settle 分支同规）、旁白私聊 factsBlock 尾部（全知事实+召回+起居注扫描）；表头中性化「提及的角色身份对照」并加量词铁律（配人的量词）；无人名零注入形状不变。验收：来信快照测试具名人物（才旦/鱼丽）全带身份标注。 |
 | 打坐不耗时辰+连打并行 | 待合 | `meditate()` 不再写 `time`（世界不随打坐推进）；输入框敲「打坐」由 `parseLocalCommand` 解析为本地 `meditate` 结果，`resolveIntent` 落地后按结果上的 `note` 调 `noteAction`，不进 AI 回合——AI 调用链与回合管线本身行为不变。打坐日志带结构化 `repeat` 字段，`addLog` 总闸经 `mergeRepeatLogs` 把连续打坐并进同一条气血行（count 递增，主栏行尾叠「+N」），不解析文字。主栏渲染按 `capGroupsByText` 只画最近三万字，日志数据不删。 |
 | 判官侧提前拦截同伴切磋（B02） | 待合 #780 | `collectDeferredIntents` 增 `companionState` 参，在判官侧收集 `duel` 意向时提前过 `ownTeamSparBlock`——命中自己人/随从/已解锁同伴不入 `deferredIntents`，改记 `failures`（`blocked:"own_team_spar"`）。`runJudgePhase` 判定本回合仅有被拦的同伴切磋且无其余动作/路由/事实/移动/采集时，直写系统提示并经 `runTurn`/`narrateTurn`/`playTurn` 透传 `turnRefused:true` 无动作拒决早退——不调主叙事、不进 `commitRound`、不扣 1 时辰游戏时间、`useTurn` 丢弃撤销点并清 loading；混合动作回合继续走主叙事并保留其余合法动作，同伴切磋只进失败回执。`handleNpcDuel` 与 `useIntentRouter` 保留兜底拦截。 |
+## 5.4 回合批语快照链（夜色精修 §三/§四）
+
+commitRound 事务尾部新增批语落盘：**只读**判官定案单/授信/听意摘要（`roundNoteSrc`，runTurn 在 judgePipelineActive 时透传，不进提示词）与回合前后状态切片真实差值，经纯函数 `domain/rules/annote/roundNotes.js` 合成批语条写入 gameStore `roundNotes[turn]`（键=回合前 time，与日志条 stamp 对齐）。要点：
+
+- **同事务**：`roundNotes` 入 `ROLLBACK_KEYS`（playTurn captureSnapshot/restoreSnapshot）与 `GAME_KEYS`（persist snapshotFromStore）——空输出回滚、中途失败、撤销、读档换档时批语随状态一起复原/带走，无残留无错位。
+- **有界**：`appendRoundNote` 按 `ROUND_NOTES_CAP`（60）裁最旧回合，存档不无界增长。
+- **只批真实数据**：略批七类全部来自 varTree/经验/潜能/银两/队友前后差值与 verdict facts 结构化字段，格式「类名 + 数值（前→后）」；详批的听意/定案/授信/体感/活人是 verdict/budget/intake/状态切片的数据裁剪。全链不调模型、不写成品叙事句；无变化不出条（brief 全空且无判官摘要时整回合不落批语）。
+- **UI 三档**：`sessionUiStore.annoteMode`（off/brief/detail，localStorage 持久化）驱动江湖栏批语栏——合=不显示、略=七类、详=加八类；桌面右侧 240px 楷体栏按回合对齐，悬停提亮正文；手机收进回合下「批 · N」展开。

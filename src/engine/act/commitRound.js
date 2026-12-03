@@ -22,6 +22,7 @@ import { writeRoamLocks } from "./postCommit/roamLock.js";
 import { noteRoundCompleted } from "../../features/autosaveScheduler.js";
 import { applyPostResult } from "./postCommit/applyPostResult.js";
 import { commitPatches } from "../../domain/rules/state/applyPatches.js";
+import { appendRoundNote, buildRoundNote } from "../../domain/rules/annote/roundNotes.js";
 
 // 两阶段 pipeline 的提交段：把本轮解析结果（d.p / d.mvuCommands / d.dealResult）
 // 写回世界状态；提交失败由 playTurn 还原事务快照。
@@ -30,6 +31,12 @@ import { commitPatches } from "../../domain/rules/state/applyPatches.js";
 // 其余每类后置处理按原顺序委托给 postCommit/ 下的一文件一职责模块，
 // 入参/时机/副作用与拆分前逐行等价。
 export function commitRound(d) {
+  // 批语快照（夜色精修 §三）：入口捕回合前切片引用（store 不可变即快照），
+  // 尾部与判官/听意摘要合成批语条写 roundNotes——同事务落盘，回滚连它一起复原。
+  const roundNoteBefore = d.roundNoteSrc ? (() => {
+    const s = d.getGameState?.() || {};
+    return { varTree: s.varTree, exp: s.exp, pot: s.pot, char: s.char, companionState: s.companionState, time: s.time };
+  })() : null;
   // memory 归一须在 postCommit 链之前：writeMemoryNote/appendDayMaterial/
   // registerMemoryFact 都消费 d.p.memory，数组/对象形态必须在这里统一成字符串，
   // 不能只藏在 registerMemoryFact 内部（否则先跑的消费口仍拿到数组）。
@@ -198,6 +205,20 @@ export function commitRound(d) {
   }));
   applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 
+  if (roundNoteBefore && d.setRoundNotes) {
+    const after = d.getGameState?.() || {};
+    const note = buildRoundNote({
+      before: roundNoteBefore,
+      after: { varTree: after.varTree, exp: after.exp, pot: after.pot, char: after.char, companionState: after.companionState, time: after.time, inv: after.inv },
+      src: d.roundNoteSrc,
+      isTalk: d.isTalk,
+    });
+    // 键用回合前时辰——与日志条 stamp（同为回合前 time）对齐，批语栏按回合对得齐。
+    const noteTurn = Number.isFinite(roundNoteBefore.time) ? roundNoteBefore.time : after.time;
+    if (note && Number.isFinite(noteTurn)) {
+      applyPostResult(d, { changes: { roundNotes: (prev) => appendRoundNote(prev, noteTurn, note) } });
+    }
+  }
   // 回合完成登记：驱动"每 N 回合自动存档"。出错回滚的轮次不计数——
   // 状态没变，存了也是重复盘。计数收在 autosaveScheduler 模块状态（WO-06）。
   noteRoundCompleted();

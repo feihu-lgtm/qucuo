@@ -11,7 +11,7 @@ import { OVERLAY, closeOverlay, openOverlay, useOverlay } from "../../store/uiSt
 import { gameActions, useGameStore } from "../../store/gameStore.js";
 import {
   useSessionUi, setInteractMode, setActiveBuilding, setTradingShop,
-  setBuildingPanelMinimized, setCollapsedGroups, setCenterView, setDialoguePortraitMode,
+  setBuildingPanelMinimized, setCollapsedGroups, setCenterView, setDialoguePortraitMode, setAnnoteMode,
 } from "../../store/sessionUiStore.js";
 import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
@@ -50,6 +50,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   const centerView = useSessionUi(s => s.centerView);
   const unreadLetters = useGameStore(s => (s.varTree?.世界?.来信箱 || []).filter((l) => !l.read).length);
   const dialoguePortraitMode = useSessionUi(s => s.dialoguePortraitMode);
+  const annoteMode = useSessionUi(s => s.annoteMode || "brief");
   const isMobile = useSessionUi(s => s.isMobile);
   const mobileColumn = useSessionUi(s => s.mobileColumn);
   const loading = useSessionUi(s => s.loading);
@@ -191,6 +192,22 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
                 >
                   <Icon name={label} size={15} />
                 </button>
+              ))}
+            </span>
+          )}
+          {centerView === "story" && !hideNarrative && (
+            <span className="center-portrait-switch" role="group" aria-label="批语栏档位">
+              {[["off", "合"], ["brief", "略"], ["detail", "详"]].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="center-portrait-tab"
+                  data-on={annoteMode === key}
+                  aria-pressed={annoteMode === key}
+                  aria-label={`批语·${label}`}
+                  title={`批语栏·${label}${key === "off" ? "：不显示" : key === "brief" ? "：好感/心账/数值/队友/事实/威望/起居" : "：略批全类加听意/定案/授信/体感/活人等"}`}
+                  onClick={() => setAnnoteMode(key)}
+                >{label}</button>
               ))}
             </span>
           )}
