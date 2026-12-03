@@ -33,7 +33,7 @@ export const tiandu = [
       desc: "欢喜堂正殿主龛，供奉着梵衍那从天竺一路背来的黑铜旧神。罗琦私下说这不过是教主小时候拜惯了的家神，可在酥油灯影里静坐一炷香，倒真能平复几分心头躁火。",
     },
     {
-      id: "chest_xianghangkufang", name: "欢喜堂库房", type: BUILDING_TYPE.CHEST, house: "欢喜堂库房", emptyStock: true,
+      id: "chest_xianghangkufang", name: "欢喜堂库房", type: BUILDING_TYPE.SECTSHOP, shopKey: "欢喜库房",
       desc: "后院角门边的干燥木屋，终年飘着辛辣的防虫樟脑味，专供内院弟子存放私物与换洗行囊。",
     },
     {

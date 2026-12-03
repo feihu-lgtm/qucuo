@@ -1,11 +1,11 @@
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { appeaseAngryNpc } from "./anger.js";
-import { companionKeyByName, unlockImportedCompanion, unlockPearl, unlockSnowLeopard } from "../../domain/rules/companion/companion.js";
+import { companionInviteBlock, companionKeyByName, unlockImportedCompanion, unlockPanda, unlockPearl, unlockSnowLeopard } from "../../domain/rules/companion/companion.js";
 import { setCompanionDescForm } from "../../domain/rules/companion/companionForms.js";
 import { getCompanionProfile } from "../../domain/data/npc/companionProfiles.js";
 import { markNpcAsKnown as markNpcKnown } from "../../domain/rules/npc/npcAwareness.js";
 import { removeNpc } from "../../domain/rules/npc/roomNpcs.js";
-import { SNOW_QUEST_ID, SNOW_TRUSTED, SNOW_INVITED } from "../../domain/rules/quests/snowLeopardQuest.js";
+import { SNOW_QUEST_ID, SNOW_INVITED } from "../../domain/rules/quests/snowLeopardQuest.js";
 import { createQuestProgress } from "../../domain/rules/quests/questEngine.js";
 import { npcBusyInQuest } from "./ocRecruit.js";
 import { systemAffectionPin, hasNoAffectionTrack } from "../../domain/rules/state/affection.js";
@@ -20,13 +20,13 @@ export function inviteCompanion(state, npc, ctx = {}) {
   if (busyQuest) return { logs: [{ t: "sys", text: `  ${npc.name}眼下有事缠身（${busyQuest}），不便同行。` }] };
   const key = companionKeyByName(npc.name);
   let companionState = state.companionState || {};
-  if (key === "snowLeopard" && companionState.snowLeopard?.unlocked) return {};
-  if (key === "snowLeopard" && !(state.flags || []).includes(SNOW_TRUSTED)) {
-    return { logs: [{ t: "sys", text: "  雪豹偏过头去，不肯随行。山川之灵尚未认你。" }] };
-  }
+  if ((key === "snowLeopard" || key === "panda") && companionState[key]?.unlocked) return {};
+  const trustBlock = companionInviteBlock(state.flags, npc.name);
+  if (trustBlock) return { logs: [{ t: "sys", text: trustBlock }] };
   const now = ctx.getNow?.() ?? Date.now();
   if (key === "snowLeopard") companionState = unlockSnowLeopard(companionState, { now });
   else if (key === "pearl") companionState = unlockPearl(companionState, { now });
+  else if (key === "panda") companionState = unlockPanda(companionState);
   else if (npc.imported) companionState = unlockImportedCompanion(companionState, npc);
   else return {};
 

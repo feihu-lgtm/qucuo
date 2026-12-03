@@ -37,6 +37,12 @@ function renameText(s) {
   return out;
 }
 
+// 同伴槽键迁名：只认 imported_<旧名> 精确撞名；玩家昵称只是含旧名 token 的不迁。
+function renameSlotKey(k) {
+  return k.startsWith("imported_") && Object.hasOwn(ALL_RENAMES, k.slice("imported_".length))
+    ? `imported_${ALL_RENAMES[k.slice("imported_".length)]}` : k;
+}
+
 function migrateValue(v) {
   if (typeof v === "string") return renameText(v);
   if (Array.isArray(v)) return v.map(migrateValue);
@@ -54,16 +60,16 @@ function migrateValue(v) {
     if (v.imported === true && !isCanonCompanionSlot) {
       const out = {};
       for (const [k, val] of Object.entries(v)) {
-        out[k] = (k === "name" || k === "id" || k === "label" || k === "data") ? val : migrateValue(val);
+        // servantOf 是主人的槽键，跟槽键同一套迁名规则，否则主人槽保留昵称而随从链接被改字、读档断链。
+        out[k] = (k === "name" || k === "id" || k === "label" || k === "data") ? val
+          : (k === "servantOf" && typeof val === "string") ? renameSlotKey(val) : migrateValue(val);
       }
       return out;
     }
     const out = {};
     for (const [k, val] of Object.entries(v)) {
       // 只认自有键——继承属性（toString 之类）不是迁名条目，否则键名被拼成函数源码。
-      const nk = (Object.hasOwn(ALL_RENAMES, k) ? ALL_RENAMES[k] : null)
-        ?? (k.startsWith("imported_") && Object.hasOwn(ALL_RENAMES, k.slice("imported_".length))
-          ? `imported_${ALL_RENAMES[k.slice("imported_".length)]}` : k);
+      const nk = (Object.hasOwn(ALL_RENAMES, k) ? ALL_RENAMES[k] : null) ?? renameSlotKey(k);
       const mv = migrateValue(val);
       // 老存档里新旧名并存（同名人物两边各有一条记录）时以新名为准，
       // 另一边的条目只补缺失字段，不丢数据。两个方向都要兜：旧键先到、

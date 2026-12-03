@@ -7,7 +7,7 @@ import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js"
 import { deriveMovesetFromSkills, hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
 import { STARTER_SKILLS } from "../../domain/data/kungfu/starterKungfu.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
-import { childhoodStarterEffect } from "../../features/npc/ocRecruit.js";
+import { childhoodStarterEffect, withChildhoodFavor } from "../../features/npc/ocRecruit.js";
 import { FIXED_OC_BY_ID } from "../../domain/data/dungeon/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
@@ -134,7 +134,10 @@ export function useCardImportHandlers({
         if (eff) {
           setFlags((prev) => ((prev || []).includes(eff.flag) ? prev : [...(prev || []), eff.flag]));
           setCompanionState(eff.companionState);
-          addLog([{ t: "sys", text: `  （${eff.displayName}随行入队）` }]);
+          applyResult(featureCtx(), {
+            changes: { varTree: (t) => withChildhoodFavor(t, eff.displayName) },
+          }, { feature: "cards.childhoodFavor" });
+          addLog([{ t: "sys", text: `  （${eff.displayName}随行入队${eff.followerName ? `，随从${eff.followerName}同行` : ""}）` }]);
         }
       }
       markGameReplaced();

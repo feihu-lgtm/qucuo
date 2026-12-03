@@ -24,7 +24,7 @@ const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
 // 菜单态面板宽度；送礼态改用 GiftPicker 自己的 .gift-picker-panel 版式。
 const MENU_PANEL = { width: 340 };
 
-export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
+export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
   useLayoutEffect(() => { finishPanelMorph(); }, [showGiftPicker]);
@@ -32,10 +32,10 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
   const portraitUrl = npcDisplayArtUrl(npc?.name, npc, gameStore.getState());
   const [zoom, setZoom] = useState(Boolean(initialZoom && portraitUrl));
   const isMerchant = !!QUCUO_SHOPS[npc.name] || hasOcShop(npc.name);
-  // 伙伴候选（目前只有雪豹）：官方六件套之外单独一个"邀请入队"按钮，只在
-  // 尚未解锁时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
+  // 伙伴候选（雪豹/墨团等）：官方六件套之外单独一个"邀请入队"按钮，只在
+  // 尚未解锁且已认人（inviteBlocked 由上层按 companionInviteBlock 算好）时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
   // （细看/送礼/拜师/偷窃仍然对已入队的雪豹开放；切磋自 B02 起对自己人收着，见下）。
-  const canInvite = (!!npc.companionCandidate || !!npc.imported) && !companionUnlocked && (npc.name !== "雪豹" || flags.includes("snow_leopard_trusted"));
+  const canInvite = (!!npc.companionCandidate || !!npc.imported) && !companionUnlocked && !inviteBlocked;
   // B02：自己人不切磋——判据在 companion.js ownTeamSparBlock，由上层算好经 prop
   // 传入（照 lethalBlockReason 惯例）。不无声隐藏，给 deterministic 原因。
 

@@ -12,6 +12,7 @@ import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { festivalGuestRoom, PAOMA_FESTIVAL_GUEST_NAMES } from "../festival/paomaSchedule.js";
+import { arenaRoster, isArenaDay, ARENA_DISTRICT, ARENA_INNER } from "../festival/huanxiArena.js";
 import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
@@ -113,6 +114,8 @@ export const residentNpcRule = {
     state.varTree?.世界?.势力战力,
     state.varTree?.世界?.势力声誉,
     state.varTree?.世界?.人物动态,
+    // P2-8：欢喜擂连胜账也是注入名册输入——胜过的人下次重建不再上台
+    state.varTree?.世界?.欢喜擂,
     state.varTree?.世界?.旗号,
   ],
   run(state, { importedRegistry, roomMap, companionState = state.companionState, livingWorldRegistry = null }) {
@@ -372,7 +375,22 @@ export const residentNpcRule = {
     if (livingStaleIds.size > 0) {
       for (const name of livingStaleIds) staleNames.add(name);
     }
-    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...scheduledHomeNpcs, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
+    // P2-8 欢喜教每月初五擂台：初五当天把未过手的对手注入天都镇（落座香行前院），
+    // 非初五或已胜过的不再上台——副本有 arenaBout 戳即按名册清场。
+    const arenaNpcs = (room.name === ARENA_DISTRICT ? arenaRoster(time, state.varTree) : [])
+      .map((o) => {
+        const existing = existingByName.get(o.name);
+        const npc = buildRoomNpcWithCombat(o, { existingNpc: existing, luck });
+        // buildRoomNpcWithCombat 只过 NPC_FIELDS——擂台戳与切磋口径须补回，不然结算认不出
+        npc.arenaBout = o.arenaBout;
+        npc.spar = true;
+        npc.hostile = false;
+        npc.innerRoom = ARENA_INNER;
+        return npc;
+      });
+    const arenaRosterNames = new Set(arenaNpcs.map((npc) => npc.name));
+    const isStaleArenaNpc = (npc) => npc?.arenaBout != null && !arenaRosterNames.has(npc.name);
+    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...scheduledHomeNpcs, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject, ...arenaNpcs]
       .filter((npc) => !livingStaleIds.has(npc.name));
     // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
     // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时
@@ -402,7 +420,8 @@ export const residentNpcRule = {
       return { label, innerRoom: crowdRooms[Math.floor(rng() * crowdRooms.length)] };
     });
     const crowdChanged = JSON.stringify(room.crowd || []) !== JSON.stringify(crowd);
-    if (!toInject.length && !staleNames.size && !hasStalePassers && !hasStaleAdventurers && !crowdChanged) return null;
+    const hasStaleArena = (room.npcs || []).some(isStaleArenaNpc);
+    if (!toInject.length && !staleNames.size && !hasStalePassers && !hasStaleAdventurers && !crowdChanged && !hasStaleArena) return null;
 
     if (hasInnerMap(room.name)) {
       const rooms = getPublicInnerRoomNames(room.name);
@@ -447,7 +466,7 @@ export const residentNpcRule = {
       // WO-25H Review 修：编队挪窝清代表走锁感知链——玩家正与其同屋交互
       // （驻足锁未过期）时本拍不离场，与过路人/冒险者同一口径
       const isDepartedSquadRep = npc.squadId && !activeSquadIdsHere.has(npc.squadId);
-      if (!isStalePasser(npc) && !isStaleAdventurer(npc) && !isStaleOcWanderer(npc) && !isStalePool && !isDepartedSquadRep) return true;
+      if (!isStalePasser(npc) && !isStaleAdventurer(npc) && !isStaleOcWanderer(npc) && !isStalePool && !isDepartedSquadRep && !isStaleArenaNpc(npc)) return true;
       // 名册时代位置唯一持久，无双身风险——驻足锁对冒险者/OC 一视同仁：
       // 锁期内就算册子挪了窝，人也留到锁过期后的下一次重建再离场。
       return (state.varTree?.世界?.驻足锁?.[npc.name] ?? -1) > time;
