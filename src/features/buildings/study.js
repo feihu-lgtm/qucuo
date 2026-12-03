@@ -58,3 +58,33 @@ export function listenToRumor(state, rumor, cost) {
     settle: `在茶馆花${cost}两，听掌柜低声说了个传闻：「${rumor}」${extra}`,
   };
 }
+
+// ── WO-26K 近事抄本：读重大事件辑录得少量潜能，未传到本据点的一件标为已知 ──
+import { chronicleCopyEntries, CHRONICLE_COPY_POT } from "../../domain/rules/livingWorld/buildingRules/library.js";
+
+export function readChronicleCopy(state) {
+  const district = state?.room?.name;
+  if (!district) return noOpResult();
+  const { known, unknown } = chronicleCopyEntries(state, district);
+  if (!known.length && !unknown.length) return noOpResult();
+  const fresh = unknown[0] || null;
+  const titles = [...unknown, ...known].slice(0, 3)
+    .map((ev) => `${ev.district || "江湖"}${(ev.text || ev.summary || "").replace(/。\s*$/, "")}`)
+    .filter(Boolean);
+  return {
+    changes: {
+      char: (previous) => ({ ...previous, pot: (previous.pot || 0) + CHRONICLE_COPY_POT }),
+      ...(fresh ? {
+        varTree: (previous) => {
+          const 世界 = { ...(previous?.世界 || {}) };
+          世界.事件录 = (世界.事件录 || []).map((ev) => (ev.id === fresh.id && !(ev.knownDistricts || []).includes(district)
+            ? { ...ev, knownDistricts: [...(ev.knownDistricts || []), district] }
+            : ev));
+          return { ...previous, 世界 };
+        },
+      } : {}),
+    },
+    settle: `翻看「近事抄本」，辑录了近来${titles.length}件大事：${titles.join("；")}。读后对江湖局势了然几分（潜能 +${CHRONICLE_COPY_POT}）`
+      + (fresh ? "，其中一桩新鲜事也就此传开了。" : "。"),
+  };
+}
