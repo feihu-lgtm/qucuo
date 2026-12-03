@@ -61,6 +61,9 @@ function slotScores(move, index) {
 export function ocSignatureMoves(adv) {
   const moves = (Array.isArray(adv?.kungfu?.moves) ? adv.kungfu.moves : []).filter((m) => m?.name);
   if (!moves.length) return null;
+  // 自愈式优选：自动派生最多攻/状/防三槽（疗伤需回血语义），招多于可落槽时必丢招——
+  // 此时若 NPC_SIGNATURE_MOVES 显式表存在且全覆盖池内招名，以显式表为准（v0.24.15 陈飞狐四招案）。
+  // 自动派生能全落的人（含 1–3 招的姬无双/樊未离、招意分槽设计的陈狐飞/福贵）行为不变。
 
   const candidates = [];
   moves.forEach((m, i) => {
@@ -87,6 +90,14 @@ export function ocSignatureMoves(adv) {
   }
   for (const slot of ["攻击", "防御", "状态"]) {
     if (!sig[slot]) sig[slot] = { ...DEFAULT_SLOT[slot] };
+  }
+  const explicit = adv?.name ? NPC_SIGNATURE_MOVES[adv.name] : null;
+  if (explicit) {
+    const slotted = new Set(Object.values(sig).map((x) => x?.name));
+    const dropped = moves.some((m) => !slotted.has(m.name));
+    const explicitNames = new Set(Object.values(explicit).filter((v) => v?.name).map((v) => v.name));
+    const coversAll = moves.every((m) => explicitNames.has(m.name));
+    if (dropped && coversAll) return explicit;
   }
   return sig;
 }

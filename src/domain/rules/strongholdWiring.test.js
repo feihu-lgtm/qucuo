@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { RESIDENT_NPCS } from "../data/npc/residentNpcs.js";
+import { RESIDENT_NPCS, getAllResidentNpcNames } from "../data/npc/residentNpcs.js";
 import { NPC_POOL } from "../data/npc/npcPool.js";
 import { QUCUO_MAP } from "../data/map/qucuoMap.js";
 import { INNER_MAP } from "./map/innerMap.js";
@@ -54,7 +54,7 @@ describe("有内层箱庭的据点必须有常驻NPC（防「盖了城没放人�
   const LEGACY_DANGLING_ROOM_NPC = new Set(["杂货商人", "老猎户", "兰姐"]); // 都事·柳青鸢 已修
 
   it("innerMap 里每个 residentNpcName 都能在常驻NPC表里找到本人", () => {
-    const known = new Set(allResidents().map(n => n.name));
+    const known = new Set([...allResidents().map(n => n.name), ...getAllResidentNpcNames()]); // 含 OC_HOME——homeDistrict 冒险者按设计即驻场（陈飞狐案）
     // 地宫/大集 boss 与配招小怪走的是副本注入出场路径，不进常驻表——
     // 招式随副本 spawn 生效，不算挂空气。把他们的名册并进 known。
     const DUNGEON_CONFIGS = [SHUWANG_CRYPT_CONFIG, TANGMEN_TIANJI_CONFIG, JIALUO_JADE_MINE_CONFIG, MARKET_FAIR_CONFIG];
@@ -198,7 +198,7 @@ describe("专属招式不能挂在空气上", () => {
     // 历史欠账：这五位在雅江之前就只有招式没有常驻登记（多为游走/事件型出场，
     // 走的是 npcPool 或剧情注入，不一定要进常驻表）。先挂账，别让它掩盖新的漏登记。
     const LEGACY_ORPHAN = new Set(["明日香", "行脚僧", "兰姐", "来访武者", "老猎户"]);
-    const known = new Set(allResidents().map(n => n.name));
+    const known = new Set([...allResidents().map(n => n.name), ...getAllResidentNpcNames()]); // 含 OC_HOME——homeDistrict 冒险者按设计即驻场（陈飞狐案）
     // 地宫/大集 boss 与配招小怪走的是副本注入出场路径，不进常驻表——
     // 招式随副本 spawn 生效，不算挂空气。把他们的名册并进 known。
     const DUNGEON_CONFIGS = [SHUWANG_CRYPT_CONFIG, TANGMEN_TIANJI_CONFIG, JIALUO_JADE_MINE_CONFIG, MARKET_FAIR_CONFIG];
