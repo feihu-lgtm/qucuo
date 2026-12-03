@@ -17,7 +17,7 @@ function ChaojingPanel({ char, flags, time, onChaojing }) {
   );
 }
 
-export default function LibraryScreen({ building, char, skills, flags, time, onClose, inline, onReadBook, onBuyBook, onChaojing }) {
+export default function LibraryScreen({ building, char, skills, flags, time, chronicleCopy, onClose, inline, onReadBook, onReadChronicle, onBuyBook, onChaojing }) {
   const [tab, setTab] = useState("free");
   const money = char.money || 0;
   const isBookshop = building.id?.includes("jingguan");
@@ -41,6 +41,16 @@ export default function LibraryScreen({ building, char, skills, flags, time, onC
         )}
         <div style={{ color: "var(--ink-text-dim)", marginBottom: 12, fontSize: "var(--fs-xs)" }}>银两 {money} 两</div>
 
+        {tab === "free" && chronicleCopy && (
+          <div className="lib-book-card">
+            <div className="lib-book-name">{chronicleCopy.name}</div>
+            <div className="lib-book-desc">{chronicleCopy.desc}</div>
+            {(chronicleCopy.titles || []).map((t, i) => (
+              <div key={i} className="lib-book-line">· {t}</div>
+            ))}
+            <Btn label="阅读" onClick={() => onReadChronicle?.()} />
+          </div>
+        )}
         {tab === "free" && FREE_BOOKS.map(book => (
           <div key={book.id} style={{ marginBottom: 10, padding: "10px 12px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
             <div style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)", marginBottom: 4 }}>{book.name}</div>

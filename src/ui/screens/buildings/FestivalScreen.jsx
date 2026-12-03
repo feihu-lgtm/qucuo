@@ -16,6 +16,8 @@ import {
   isNightTalkHour,
 } from "../../../domain/rules/festival/rules.js";
 import { pendingMidnightEvent } from "../../../features/festival/logic.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { festivalBetCap, festivalNote } from "../../../app/buildingWorld.js";
 
 const dim = { color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 };
 const sectionTitle = () => ({
@@ -53,6 +55,10 @@ export default function FestivalScreen({
   // 子夜抽签走 features 同源闸 pendingMidnightEvent（#752 U6 堵洞）：
   // 相位/时辰/防重同一处裁——此前屏上只查时辰+flag，非正日也出变故（Review 实证）。
   const [midnight] = useState(() => pendingMidnightEvent({ time, flags, questProgress, varTree, paomaFestival }));
+  // WO-26M：人流/茶马局势抬注上热盘口——显示与结算同一透镜口径。
+  const lens = useBuildingLens(building);
+  const betCap = festivalBetCap(lens);
+  const crowdNote = festivalNote(lens);
 
   const invitedToday = (flags || []).find((f) => f.startsWith(`festival_companion_${dayIdx}_`))
     ?.split(`festival_companion_${dayIdx}_`)[1];
@@ -65,6 +71,7 @@ export default function FestivalScreen({
       <Header name={building.name} onClose={onClose} />
       <div style={{ padding: 16 }}>
         <div style={dim}>银两 {money} 两 · 现在 {hour} 时 · {building.desc}</div>
+        {crowdNote ? <div style={dim}>{crowdNote}</div> : null}
 
         <div style={sectionTitle()}>一、节目单</div>
         {Object.values(FESTIVAL_CONTESTS).map((contest) => {
@@ -113,10 +120,10 @@ export default function FestivalScreen({
                 <div style={{ marginTop: 6 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                     <span style={{ fontSize: "var(--fs-xs)", color: "var(--ink-text-dim)" }}>注额</span>
-                    <input type="number" value={bet} min={1} max={Math.min(50, money)}
-                      onChange={(e) => setBet(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                    <input type="number" value={bet} min={1} max={Math.min(betCap, money)}
+                      onChange={(e) => setBet(Math.max(1, Math.min(betCap, Number(e.target.value) || 1)))}
                       style={{ width: 60, background: "var(--bg-ink)", border: `1px solid var(--border)`, color: "var(--ink-text)", fontSize: "var(--fs-xs)", padding: "2px 4px" }} />
-                    <span style={{ fontSize: "var(--fs-xs)", color: "var(--ink-text-dim)" }}>两（≤50，押谁点谁）</span>
+                    <span style={{ fontSize: "var(--fs-xs)", color: "var(--ink-text-dim)" }}>两（≤{betCap}，押谁点谁）</span>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {contest.bettors.map((b) => (

@@ -110,14 +110,16 @@ export function pickBetWinner(contest) {
   return bettors[bettors.length - 1];
 }
 
-export function resolveBet(contest, pickedName, bet) {
+export function resolveBet(contest, pickedName, bet, oddsMult = 1) {
   const winner = pickBetWinner(contest);
   const win = winner.name === pickedName;
   const pick = (contest.bettors || []).find((b) => b.name === pickedName);
+  // WO-26M：人流局势热盘口，赔率乘盘口热度（无局势恒 1，赔付与改前一致）。
+  const mult = Number.isFinite(oddsMult) && oddsMult > 0 ? oddsMult : 1;
   return {
     winner: winner.name,
     win,
-    payout: win ? Math.round(bet * (pick?.odds || 1)) : 0,
+    payout: win ? Math.round(bet * (pick?.odds || 1) * mult) : 0,
   };
 }
 
