@@ -7,7 +7,7 @@ import { INGREDIENT_LORE } from "../../domain/rules/economy/cooking.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
 import { templeBlessing, prayGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
-import { restaurantPriceMod, operaSpreadEvent } from "../../domain/rules/livingWorld/buildingRules/venue.js";
+import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/rules/livingWorld/buildingRules/venue.js";
 import { grantFactionRep } from "../../domain/rules/economy/factionRep.js";
 import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
@@ -39,7 +39,7 @@ export function orderService(state, item, karmaChange = 0, { restaurant = false,
     flags: [...(state.flags || []), makeBuffFlag(item.buff, item.val, state.time, item.duration)],
   };
   // WO-26F：看戏即听了一回风声——把当日戏目所本的事件扩散标记加到本据点
-  if (opera) {
+  if (opera && isOperaItem(item)) {
     const district = state.room?.name;
     const ev = operaSpreadEvent(lens);
     if (ev && district && !(ev.knownDistricts || []).includes(district)) {

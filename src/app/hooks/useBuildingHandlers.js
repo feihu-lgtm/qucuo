@@ -157,7 +157,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     // WO-26F：酒楼菜价随粮米平价、戏园看戏传风声——由建筑类型/菜单键判定，结算侧按当下局势重算
     const b = activeBuilding;
     const restaurant = restaurantMenuLike(b);
-    const opera = b?.menuKey === "戏楼" || b?.type === "theater";
+    const opera = b?.menuKey === "戏楼" || b?.type === "theater"; // 场所级；条目级（看戏才算、茶水不算）由 orderService 单源判定（Review 0004）
     applyResult(featureCtx(), orderService(gameStore.getState(), item, karmaChange, { restaurant, opera }));
   }, { feature: "building.serviceOrder" }), [captureUndo, activeBuilding]);
 

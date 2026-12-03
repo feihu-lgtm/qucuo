@@ -183,6 +183,13 @@ describe("WO-26F 菜价与看戏传风声", () => {
     const next = r.changes.varTree(st.varTree);
     expect(next.世界.事件录[0].knownDistricts).toContain("打箭炉");
   });
+  it("戏楼买茶水酒食：不算看戏不传风声（Review 0004 回归）", () => {
+    const ev = { id: "ev_tea1", kind: "编队冲突", text: "黑风寨游骑劫了商队", turn: 1, knownDistricts: ["大草甸"] };
+    const st = base({ 世界: { 据点局势: {}, 事件录: [ev] } });
+    const r = orderService(st, { name: "青城老酒", price: 6, buff: "体魄", val: 1, duration: 30 }, 0, { opera: true });
+    expect(r.changes.varTree).toBeUndefined();
+    expect((st.varTree.世界.事件录[0].knownDistricts)).toEqual(["大草甸"]);
+  });
   it("不看戏：事件不扩散（回归）", () => {
     const ev = { id: "ev_opera2", kind: "编队冲突", text: "x", turn: 1, knownDistricts: ["大草甸"] };
     const st = base({ 世界: { 据点局势: {}, 事件录: [ev] } });
