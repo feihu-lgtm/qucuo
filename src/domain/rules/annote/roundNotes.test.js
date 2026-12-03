@@ -175,6 +175,20 @@ describe("appendRoundNote：cap 裁剪与覆盖", () => {
     expect(notes[5].brief.length).toBe(ROUND_NOTE_ROWS_CAP);
   });
 
+  test("同时辰两笔定案 facts 拼接不丢（Review 回归）", () => {
+    let notes = {};
+    notes = appendRoundNote(notes, 5, {
+      brief: [], detail: { "定案": { causalTier: 1, facts: [{ id: "f1", kind: "xfer" }], warrantsCount: 1 } },
+    });
+    notes = appendRoundNote(notes, 5, {
+      brief: [], detail: { "定案": { causalTier: 2, facts: [{ id: "f2", kind: "gift" }], warrantsCount: 1 } },
+    });
+    const v = notes[5].detail["定案"];
+    expect(v.facts.map((f) => f.id)).toEqual(["f1", "f2"]);
+    expect(v.warrantsCount).toBe(2);
+    expect(v.causalTier).toBe(2);
+  });
+
   test("null note 不写、非法 turn 不写", () => {
     expect(appendRoundNote({}, 3, null)).toEqual({});
     expect(appendRoundNote({}, NaN, { brief: [{}], detail: {} })).toEqual({});

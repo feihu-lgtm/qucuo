@@ -196,6 +196,14 @@ function mergeDetail(base = {}, add = {}) {
       out[k] = { ...v, actions: [...out[k].actions, ...v.actions].slice(-12) };
     } else if (k === "知晓" && Array.isArray(out[k]) && Array.isArray(v)) {
       out[k] = [...out[k], ...v].slice(-8);
+    } else if (k === "定案" && out[k] && v) {
+      // 同时辰多笔定案：facts/warrants 是事件账必须拼接（否则早前的facts被顶没），
+      // causalTier/notes 取最新——它们是当回合判定口径而非累加账。
+      out[k] = {
+        ...v,
+        facts: [...(out[k].facts || []), ...(v.facts || [])].slice(-10),
+        warrantsCount: (out[k].warrantsCount || 0) + (v.warrantsCount || 0),
+      };
     } else {
       out[k] = v;
     }
