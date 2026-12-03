@@ -3,7 +3,7 @@ import { createAutosaveScheduler, noteAutosaveSaved, resetAutosaveProgress, getR
 import { snapshotFromStore } from "../../store/persist.js";
 import { setRngState } from "../../utils/rng.js";
 import { DEFAULT_PRESETS } from "../../engine/newGame.js";
-import { gameActions, gameStore, markGameReplaced, getGameEpoch } from "../../store/gameStore.js";
+import { gameActions, gameStore, markGameReplaced, getGameEpoch, restoreRoundNotesSnapshot } from "../../store/gameStore.js";
 import { setRoadEventPending } from "../../features/roadevent/pending.js";
 import { reconcileProseLineageAfterLoad } from "./proseReconcile.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
@@ -204,7 +204,7 @@ export function useAutosave({
       // 原文段落谱系随档还原：逐字段 set 不经 GAME_KEYS 自动恢复，必须显式拷回；
       // 老档无字段时置 undefined/0，交给 reconcile 建根。
       gameActions.setProseLineage(snap.proseLineage ?? undefined);
-      gameActions.setRoundNotes(snap.roundNotes && typeof snap.roundNotes === "object" ? snap.roundNotes : {});
+      restoreRoundNotesSnapshot(snap);
       gameActions.setProseSeq(snap.proseSeq ?? 0);
       // 无条件重置客房缓存：老档无此字段时清空（否则上一局的缓存漏进新档），
       // 当前房由房间同步 effect 自愈

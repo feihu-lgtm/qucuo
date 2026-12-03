@@ -46,7 +46,7 @@ describe("roundNotes 事务与持久化接线", () => {
 
   test("读档 applySnapshot 恢复 roundNotes（Review 0001 回归·源码守卫）", () => {
     const src = fs.readFileSync("src/app/hooks/useAutosave.js", "utf8");
-    expect(src).toContain("setRoundNotes(snap.roundNotes");
+    expect(src).toContain("restoreRoundNotesSnapshot(snap)");
   });
 
   test("off 档不渲染批语栏（Review 0004 回归·源码守卫）", () => {
