@@ -53,6 +53,7 @@ export async function narrateEggPrize(npc, {
   return narrateBeat({
     addLog,
     captureUndo,
+    pureNarration: true,
     adjudicate: () => {
       // 预裁与叙事飞行后的重裁同此一闸：今日已领（含异步期间另一路落账）即落空。
       const g = gateGoldenEgg(getState(), npc);

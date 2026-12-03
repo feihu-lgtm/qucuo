@@ -4,6 +4,8 @@ import { turnMonitor } from "../../infra/turnMonitor.js";
 import { playTurn } from "../../engine/playTurn.js";
 import { loadSquares } from "../../domain/rules/map/mapSquares.js";
 import { useTurn } from "./useTurn.js";
+import { createUndoController } from "./useUndo.js";
+import { narrateBeat, UNDO_CLEARED_TEXT } from "./narrativeBeat.js";
 
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal(),
@@ -381,5 +383,63 @@ describe("插话落账回合尾巴", () => {
     await flushMicro();
     const cs = gameStore.getState().companionState;
     expect(JSON.stringify(cs)).not.toBe(JSON.stringify({ members: [{ name: "甲" }, { name: "乙" }] }));
+  });
+});
+
+describe("回合中途停止/抛错后 deferred 句柄必结：下一次 beat 撤销点照常装上", () => {
+  const mkController = () => {
+    let st = { flags: [] };
+    const undoSnapshotRef = { current: null };
+    const noop = () => {};
+    const { captureUndo, rollbackOneStep } = createUndoController({
+      undoSnapshotRef,
+      buildCurrentSnapshot: () => st,
+      applySnapshot: (snap) => { st = structuredClone(snap); },
+      addLog: noop,
+      setQueueCount: noop, autoTravelRef: { current: false }, queueTimerRef: { current: null },
+      setDuelPending: noop, setDuelingNpc: noop, setActiveBuilding: noop,
+      pendingTalksRef: { current: 0 }, changePendingTalks: noop, talkBusyRef: { current: false },
+      setLoading: noop, waitTimerRef: { current: null }, setWaitSecs: noop, turnGenerationRef: { current: 0 },
+    });
+    const beat = async () => {
+      const addLog = vi.fn();
+      await narrateBeat({
+        addLog, captureUndo, pureNarration: true,
+        adjudicate: () => (st.flags.includes("beat") ? { changes: {} } : { changes: { beat: 1 } }),
+        narrate: async () => ({ ok: true }),
+        apply: () => { st = { ...st, flags: [...st.flags, "beat"] }; },
+      });
+      return addLog;
+    };
+    return { captureUndo, rollbackOneStep, beat, get: () => st };
+  };
+
+  it.each([
+    ["playTurn 抛错", () => Promise.reject(new Error("boom"))],
+    ["停止生成后 stale 返回", () => Promise.resolve({ ok: false, stale: true })],
+    ["空输出判败", () => Promise.resolve({ ok: false, error: new Error("天机空回") })],
+  ])("%s", async (_label, outcome) => {
+    const c = mkController();
+    const { act } = useTestTurn({}, { captureUndo: c.captureUndo });
+    playTurn.mockImplementationOnce(outcome);
+    await act("做一件没成的事", [], { schedulerManaged: true }).catch(() => {});
+    const addLog = await c.beat();
+    expect(addLog).not.toHaveBeenCalledWith([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    expect(c.rollbackOneStep()).toBe(true);
+    expect(c.get().flags).toEqual([]);
+  });
+
+  it("beat 重裁抛错：句柄同样结掉，下一次 beat 照常可撤", async () => {
+    const c = mkController();
+    let calls = 0;
+    await expect(narrateBeat({
+      addLog: vi.fn(), captureUndo: c.captureUndo, pureNarration: true,
+      adjudicate: () => { calls += 1; if (calls > 1) throw new Error("重裁炸了"); return { changes: { x: 1 } }; },
+      narrate: async () => ({ ok: true }),
+      apply: () => {},
+    })).rejects.toThrow("重裁炸了");
+    const addLog = await c.beat();
+    expect(addLog).not.toHaveBeenCalledWith([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    expect(c.rollbackOneStep()).toBe(true);
   });
 });
