@@ -16,7 +16,6 @@ const ctx = (over = {}) => ({
   dayOfYear: 1,
   term: "立春",
   affection: 0,
-  money: 50,
   isActiveCompanion: false,
   override: null,
   ...over,
@@ -48,7 +47,7 @@ describe("npcArtVariantKey · 元朵朵", () => {
   });
 
   it("生辰日换生辰装，优先级高于一切情境", () => {
-    const c = ctx({ dayOfYear: DUODUO_BIRTHDAY_DOY, affection: 90, money: 500, isActiveCompanion: true });
+    const c = ctx({ dayOfYear: DUODUO_BIRTHDAY_DOY, affection: 90, isActiveCompanion: true });
     expect(npcArtVariantKey(DUO, c)).toBe("生辰");
   });
 
@@ -69,12 +68,14 @@ describe("npcArtVariantKey · 元朵朵", () => {
     expect(npcArtVariantKey(DUO, ctx({ isActiveCompanion: true, hour: 2, affection: 40 }))).toBe("深夜温柔");
   });
 
-  it("囊中羞涩 → 一贫如洗；囊中肥实 → 第一桶金；好感顶格 → 夸聪明", () => {
-    expect(npcArtVariantKey(DUO, ctx({ money: 4 }))).toBe("一贫如洗");
-    expect(npcArtVariantKey(DUO, ctx({ money: 5 }))).toBe("立春");
-    expect(npcArtVariantKey(DUO, ctx({ money: 100 }))).toBe("第一桶金");
-    expect(npcArtVariantKey(DUO, ctx({ money: 50, affection: 80 }))).toBe("夸聪明");
-    expect(npcArtVariantKey(DUO, ctx({ money: 50, affection: 79 }))).toBe("立春");
+  it("好感/银两常驻达标不压节气：高情感与戏装 8 格仅走显式指定", () => {
+    // 拍板口径：取消夸聪明/第一桶金/一贫如洗的常驻数值自动判断，
+    // 游戏后期好感顶格、时段不落亲昵窗时照常按节气换装。
+    expect(npcArtVariantKey(DUO, ctx({ affection: 100, term: "冬至" }))).toBe("冬至");
+    expect(npcArtVariantKey(DUO, ctx({ affection: 80 }))).toBe("立春");
+    for (const key of ["军装", "盛唐", "娘娘装", "西洋宫装", "水着", "夸聪明", "一贫如洗", "第一桶金"]) {
+      expect(npcArtVariantKey(DUO, ctx({ override: key })), key).toBe(key);
+    }
   });
 });
 
@@ -91,15 +92,13 @@ describe("npcArtVariantContext · state 取数", () => {
     expect(solarTermOfDay(361)).toBe("立春");
   });
 
-  it("好感度/银两/显式指定/出战位都读得到", () => {
+  it("好感度/显式指定/出战位都读得到", () => {
     const s = state({
-      char: { money: 120 },
       varTree: { 角色: { 元朵朵: { 好感度: 55, 立绘: "军装" } } },
       companionState: { adv_duo: { unlocked: true, active: true, data: { name: "元朵朵" }, label: "元朵朵" } },
     });
     const c = npcArtVariantContext(DUO, s);
     expect(c.affection).toBe(55);
-    expect(c.money).toBe(120);
     expect(c.override).toBe("军装");
     expect(c.isActiveCompanion).toBe(true);
     expect(npcArtVariantKey(DUO, c)).toBe("军装");

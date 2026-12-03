@@ -2,9 +2,11 @@
 // 挑不中返回 null，调用方回落 NPC_ART 默认主立绘。纯函数，不读 store。
 //
 // 变体键分三层，优先级从高到低：
-//   ① 显式指定：varTree 角色.立绘 或 ctx.override（剧情/调试可直接点名任一变体，
-//     军装/盛唐/娘娘装/西洋宫装/水着这类换装格目前只走这条通道）
-//   ② 情境：生辰/子夜/清晨/出战/穷富/好感 驱动的情绪装
+//   ① 显式指定：varTree 角色.立绘 或 ctx.override（剧情/事件/调试可直接点名
+//     任一变体；军装/盛唐/娘娘装/西洋宫装/水着/夸聪明/一贫如洗/第一桶金
+//     这 8 格只走这条通道——不设常驻数值自动判断，免得游戏中后期好感或
+//     银两常驻达标后永久压死 24 节气日常换装）
+//   ② 情境：生辰/子夜/清晨/出战位 驱动的限时装
 //   ③ 节气：默认层，按游戏日数推近似节气（与 diegeticState 同一算法）
 import { NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
@@ -16,8 +18,6 @@ export const DUODUO_BIRTHDAY_DOY = 76;
 
 // 她过亲密门槛（intimacy.threshold=40）后，夜里与清晨才换亲昵装。
 const INTIMATE_AFFECTION = 40;
-// 「夸聪明」白天心情装的好感线：被夸上天是她最飘的状态。
-const PRAISED_AFFECTION = 80;
 
 export function solarTermOfDay(day) {
   const d = Math.max(1, Math.floor(Number(day) || 1));
@@ -33,7 +33,6 @@ export function npcArtVariantContext(name, state = {}) {
     dayOfYear: ((day - 1) % 360) + 1,
     term: solarTermOfDay(day),
     affection: Number(state?.varTree?.角色?.[name]?.好感度) || 0,
-    money: Number(state?.char?.money) || 0,
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
     override: state?.varTree?.角色?.[name]?.立绘 || null,
   };
@@ -52,10 +51,6 @@ export function npcArtVariantKey(name, ctx = {}) {
   if (aff >= INTIMATE_AFFECTION && (hour >= 23 || hour < 5) && has("深夜温柔")) return "深夜温柔";
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";
   if (ctx.isActiveCompanion && has("游侠")) return "游侠";
-  const money = Number(ctx.money);
-  if (Number.isFinite(money) && money < 5 && has("一贫如洗")) return "一贫如洗";
-  if (Number.isFinite(money) && money >= 100 && has("第一桶金")) return "第一桶金";
-  if (aff >= PRAISED_AFFECTION && has("夸聪明")) return "夸聪明";
   if (ctx.term && has(ctx.term)) return ctx.term;
   return null;
 }
