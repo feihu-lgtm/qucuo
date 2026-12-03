@@ -234,6 +234,7 @@ export const residentNpcRule = {
     const scheduledHomeNpcs = NPC_POOL
       .filter((npc) => npc.homeGuaranteed && Array.isArray(npc.schedule))
       .filter(notRecruited)
+      .filter((npc) => !rdvAwayNames.has(npc.name))
       .flatMap((npc) => {
         const seg = npc.schedule.find((slot) => hourNow >= slot.slot[0] && hourNow < slot.slot[1]);
         if (!seg?.weights?.[room.name] || !seg.lockInnerRoom || seg.lockInnerRoom !== getResidentRoomForNpc(room.name, npc.name)) return [];
