@@ -75,42 +75,20 @@ describe("版本记录与依赖目录的入库守卫", () => {
     expect(history.at(-1).codename).toBe("曲措乡");
   });
 
-  it("版本记录无重复条目（versioned 严格唯一；无 version 按 codename+time 不得比 main 多）——合并解坏防回归", () => {
+  // #786 解冲突时把同一批 238 条旧记录又追加了两遍（334 条变 809 条），截断守卫只看条数下限，照样全绿。
+  it("版本记录无重复条目：version+codename+time 三元组唯一", () => {
     const history = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
-    // 有 version 的条目：version 必须严格唯一，没有任何例外。
-    const vSeen = new Set();
-    const vDup = [];
-    for (const entry of history) {
-      if (!entry.version) continue;
-      if (vSeen.has(entry.version)) vDup.push(entry.version);
-      vSeen.add(entry.version);
-    }
-    expect(vDup).toEqual([]);
-    // 无 version 的存量条目（main 里本就有同 codename+time 的遗产）：不得比 main 的同键计数多——
-    // 合并解坏会把整段旧记录再 append 一遍，计数翻倍即破。
-    const countOf = (list) => {
-      const m = new Map();
-      for (const e of list) {
-        if (e.version) continue;
-        const k = `${e.codename}@${e.time}`;
-        m.set(k, (m.get(k) || 0) + 1);
-      }
-      return m;
-    };
-    const mine = countOf(history);
-    let mainCounts = new Map();
-    try {
-      const mainText = execFileSync("git", ["show", "origin/main:src/utils/version-history.json"], { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
-      mainCounts = countOf(JSON.parse(mainText));
-    } catch { return; } // 无 origin/main 时只查 version 唯一性
-    const extra = [];
-    for (const [k, n] of mine) {
-      if (n > (mainCounts.get(k) || 0)) extra.push(`${k} ×${n}（main ×${mainCounts.get(k) || 0}）`);
-    }
-    expect(extra).toEqual([]);
+    const seen = new Map();
+    const dups = [];
+    history.forEach((entry, i) => {
+      const key = `${entry.version ?? ""}|${entry.codename ?? ""}|${entry.time ?? ""}`;
+      if (seen.has(key)) dups.push(`${seen.get(key)}/${i} ${key}`);
+      else seen.set(key, i);
+    });
+    expect(dups).toEqual([]);
   });
 
-  it("版本记录相对 main 只允许顶部新增（不动存量条目顺序与内容）", () => {
+  it("版本记录相对 main 只允许顶部新增（main 的去重条目一条不少、顺序不变）", () => {
     let mainText = "";
     try {
       mainText = execFileSync("git", ["show", "origin/main:src/utils/version-history.json"], { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
@@ -122,7 +100,8 @@ describe("版本记录与依赖目录的入库守卫", () => {
     const main = JSON.parse(mainText);
     // 主侧每条都在且相对顺序不变——用主侧序列做子序列匹配（顶部新增不影响子序列）。
     const keys = (list) => list.map((e) => `${e.version || ""}|${e.codename || ""}|${e.time || ""}|${(e.notes || []).join("")}`);
-    const mainKeys = keys(main);
+    // main 自身若带重复条目（#786 曾塞进三遍），按首次出现去重后再比——允许清重复，不允许删真记录。
+    const mainKeys = [...new Set(keys(main))];
     const mineKeys = keys(mine);
     let at = 0;
     for (const k of mineKeys) {
