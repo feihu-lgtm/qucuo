@@ -48,7 +48,7 @@ const PROBES = {
   bath: (state) => probeInnBath(state),
 };
 const SETTLES = {
-  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, judged: p.judged }),
+  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, mode: p.mode, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
   midnight: (state, p) => settleMidnightChoice(state, p),
@@ -92,7 +92,7 @@ export async function narrateFestivalBeat({
 }
 
 import { judgeContest } from "../../features/festival/logic.js";
-const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics });
+const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics, mode: payload.mode });
 
 async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride }) {
   let preJudged = null;

@@ -61,6 +61,44 @@ export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprin
   return { finalScore, won: finalScore > FESTIVAL_CONTESTS.saima.champion.score, segments };
 }
 
+// 射箭三箭（设计稿 3.2）：每箭随机风向；读风模式风偏被悟性抵消，发力模式吃体魄加成但风偏全吃。
+// 每箭只返回 {arrowScore,ring,wind} 结构化数据交 AI 写正文，不预制句子；rng 可注入，重裁稳定。
+export const ARCHERY_WINDS = [
+  { key: "无风", drift: 0 },
+  { key: "微风", drift: 4 },
+  { key: "侧风", drift: 8 },
+  { key: "劲风", drift: 12 },
+];
+export const ARCHERY_MODES = {
+  read: { key: "read", label: "读风" },
+  power: { key: "power", label: "发力" },
+};
+
+export function resolveArcheryRound({ special, mode = "read", rng } = {}) {
+  const roll = rng || random;
+  const dim = (key) => (special?.[key] == null ? 5 : Number(special[key]) || 0);
+  const arrows = [];
+  let total = 0;
+  for (let i = 0; i < 3; i++) {
+    const wind = ARCHERY_WINDS[Math.floor(roll() * ARCHERY_WINDS.length)] || ARCHERY_WINDS[0];
+    // 读风：悟性高者提前看破风路，风偏被抵消；发力：体魄加成但风怎么吹就怎么偏。
+    const mitigation = mode === "read" ? dim("悟性") * 2 : 0;
+    const powerBonus = mode === "power" ? dim("体魄") * 1.5 : 0;
+    const base = dim("智谋") * 1.5 + dim("身法") * 1.5 + powerBonus;
+    const driftHit = Math.max(0, wind.drift - mitigation);
+    const arrowScore = Math.max(0, Math.round(Math.min(40, base + roll() * 12 - driftHit)));
+    total += arrowScore;
+    arrows.push({
+      index: i,
+      wind: wind.key,
+      arrowScore,
+      ring: arrowScore >= 32 ? "红心" : arrowScore >= 22 ? "内环" : arrowScore >= 10 ? "外环" : "脱靶",
+    });
+  }
+  const finalScore = Math.min(100, total);
+  return { finalScore, won: finalScore > FESTIVAL_CONTESTS.shejian.champion.score, arrows, mode };
+}
+
 export function pickBetWinner(contest) {
   const bettors = contest.bettors || [];
   const total = bettors.reduce((s, b) => s + b.weight, 0);

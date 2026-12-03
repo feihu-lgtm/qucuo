@@ -8,7 +8,7 @@ import { gateBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { labelMessage, makeBlock } from "../../domain/rules/prompt/tavernMapping.js";
 import { buildDistantViewBlock } from "../../domain/rules/memory/daySummary.js";
 import { buildPactInjectBlock } from "../../domain/rules/judge/pactLines.js";
-import { buildPaomaPreHeatNote } from "../../domain/rules/festival/paomaSchedule.js";
+import { buildPaomaPreHeatNote, buildPaomaRumorNote, buildPaomaArrivalNote } from "../../domain/rules/festival/paomaSchedule.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -215,7 +215,13 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const livingPart = buildLivingSituationBlock(d) ? `\n\n${buildLivingSituationBlock(d)}` : "";
   // #752 U6 跑马节气：筹备周/正日背景提示进 11 号位动态区（随 time 跳变不能进冰山前缀），
   // 只作提示词交 AI 自然带进闲谈，idle 零注入不污染形状。
-  const paomaNote = buildPaomaPreHeatNote(d.time);
+  // P1-2：街谈（筹备/正日每日一条）与客栈/营盘逐日入驻提示词同口径注入——
+  // 全部只作提示词素材，抽取按天种子化同回合稳定；idle 或非客栈房零注入不污染形状。
+  const paomaNote = [
+    buildPaomaPreHeatNote(d.time),
+    buildPaomaRumorNote(d.time),
+    buildPaomaArrivalNote(d.time, d.innerRoomName || d.room?.name),
+  ].filter(Boolean).join("\n");
   const paomaPart = paomaNote ? `\n\n${paomaNote}` : "";
   const pactPresentNames = Array.isArray(d.visibleNpcNames)
     ? d.visibleNpcNames

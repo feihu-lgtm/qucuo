@@ -17,6 +17,8 @@ import {
 import {
   contestResult,
   resolveHorseRace,
+  resolveArcheryRound,
+  ARCHERY_MODES,
   isContestOpen,
   resolveBet,
   isNightTalkHour,
@@ -102,8 +104,17 @@ export function probeEnterContest(state, contestId, dayIdx) {
 }
 
 // 结构化裁决事实：赛马走三段（种子化重裁稳定）；其余赛事单滚。tactics 由 UI 三段策略选择传入。
-export function judgeContest(state, contestId, { tactics } = {}) {
+export function judgeContest(state, contestId, { tactics, mode } = {}) {
   const contest = FESTIVAL_CONTESTS[contestId];
+  if (contestId === "shejian") {
+    // 射箭三箭风向（设计稿 3.2）：种子化重裁稳定——预裁与落账同一份成绩不重摇。
+    const r = resolveArcheryRound({
+      special: state.char?.special,
+      mode: ARCHERY_MODES[mode] ? mode : "read",
+      rng: seededRand(0, `paomaArchery|${getPaomaCycleInfo(state.time).monthIndex}`),
+    });
+    return { score: r.finalScore, win: r.won, segments: null, arrows: r.arrows, mode: r.mode };
+  }
   if (contestId === "saima") {
     const r = resolveHorseRace({
       special: state.char?.special,
@@ -121,13 +132,13 @@ export function judgeContest(state, contestId, { tactics } = {}) {
 
 // 落账（重裁同源）：flags/任务推进/赏金。3.4 奖励口径——首次夺魁只发 onReach（任务内），
 // 以后各届夺魁只发 purse 银两，两者不叠加、不双发。
-export function settleEnterContest(state, contestId, { tactics, dayIdx, judged: judgedOverride } = {}) {
+export function settleEnterContest(state, contestId, { tactics, mode, dayIdx, judged: judgedOverride } = {}) {
   const probe = probeEnterContest(state, contestId, dayIdx);
   if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
   const { contest, day, flag } = probe;
   // 重裁只重验闸、不重摇骰：adjudicate 阶段裁定的成绩/胜负原样落账，
   // 否则非种子项目（射箭）预裁与落账各摇一次，正文报赢账上记输（Review 实证）。
-  const judged = judgedOverride || judgeContest(state, contestId, { tactics });
+  const judged = judgedOverride || judgeContest(state, contestId, { tactics, mode });
   const { score, win } = judged;
   const flags = state.flags || [];
   const changes = { flags: [...flags, flag], time: (state.time || 0) + 1 };
@@ -136,7 +147,8 @@ export function settleEnterContest(state, contestId, { tactics, dayIdx, judged: 
     text: `  【跑马大会·${contest.title}】你拿了 ${score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分${win ? "——夺魁！" : "。"}`,
   }];
   const facts = contestFactsText(contest, contestId, judged, state);
-  if (!win) return { changes, logs, settle: contest.loseSettle, facts };
+  // 预制成品句（winSettle/loseSettle）已废——事实全部走 facts 提示词交 AI 写，不再直出玩家正文。
+  if (!win) return { changes, logs, facts };
   // 首次夺魁：onReach 经任务链发（forceAdvanceQuest），不叠加 purse；
   // 任务已完成后各届再夺魁：只发 purse 银两。
   const quest = QUCUO_QUESTS.find((q) => q.id === `paoma_${contestId}`);
@@ -147,7 +159,7 @@ export function settleEnterContest(state, contestId, { tactics, dayIdx, judged: 
     changes.char = { ...state.char, money: (state.char?.money || 0) + contest.purse };
     logs.push({ t: "sys", text: `  【跑马大会·${contest.title}】再夺魁首，赏银 ${contest.purse} 两。` });
   }
-  return { changes, logs, settle: contest.winSettle, facts };
+  return { changes, logs, facts };
 }
 
 // 事实提示词：只作 AI 写正文的素材，绝不直接进玩家正文（统一律）。
@@ -162,6 +174,12 @@ function contestFactsText(contest, contestId, judged, state) {
       lines.push(`第${seg.index + 1}段（${names[seg.tactic] || seg.tactic}）：${seg.ok ? "跑开了" : "被压住了"}（${seg.delta >= 0 ? "+" : ""}${seg.delta} 分）`);
     });
     if ((state.flags || []).includes("paoma_prep_meiduo_done")) lines.push("梅朵赛前带你认过弯道暗桩，首段心里有底。");
+  }
+  if (judged.arrows) {
+    lines.push(`射法：${judged.mode === "power" ? "发力硬射" : "读风缓引"}`);
+    judged.arrows.forEach((a) => {
+      lines.push(`第${a.index + 1}箭：${a.wind}，${a.ring}（${a.arrowScore} 分）`);
+    });
   }
   return lines.join("\n");
 }
@@ -408,3 +426,60 @@ export function settleMidnightChoice(state, { event, choice } = {}) {
 }
 
 export { MIDNIGHT_EVENTS };
+
+// —— 比武加赛三教头（设计稿 3.3） ——
+// 正赛胜出且土司权威 ≥ 60 时抽一人加赛，抽取种子化（同届重裁同一人）。
+// 三教头是擂台 combatNpc（非名册人物，同骑技教头同型）；门派全用 main 已有势力键；
+// 每届只加赛一场（paoma_bonus_${monthIndex}），赢了发对应势力声誉 +5 与一件 main 现有物。
+import {
+  PAOMA_BONUS_TRAINERS,
+  PAOMA_BONUS_AUTHORITY_MIN,
+  paomaBonusFlag,
+} from "../../domain/data/festival/festivalData.js";
+import { applyFactionRep, factionRepOf } from "../../domain/rules/economy/factionRep.js";
+import "../../domain/rules/content/loadDefaultContent.js";
+import { getContent } from "../../domain/rules/content/registry.js";
+import { makeCatalogItem } from "../../domain/data/items/catalog.js";
+
+export function paomaBonusDuelOffer(state) {
+  const info = getPaomaCycleInfo(state?.time);
+  if (info.phase !== "active") return null;
+  const flag = paomaBonusFlag(info.monthIndex);
+  if ((state.flags || []).includes(flag)) return null;
+  const authority = paomaFestivalOf(state).authorityScore ?? 60;
+  if (authority < PAOMA_BONUS_AUTHORITY_MIN) return null;
+  const rng = seededRand(0, `paomaBonus|${info.monthIndex}`);
+  const trainer = PAOMA_BONUS_TRAINERS[Math.floor(rng() * PAOMA_BONUS_TRAINERS.length)];
+  return { trainer, flag, monthIndex: info.monthIndex };
+}
+
+// 加赛落账（纯函数）：赢 → 声誉 +5+奖品入包；输 → 零落账。
+// changes 全走函数式更新（forceAdvanceQuest 同律），不重裁不重发。
+export function settlePaomaBonusDuel(state, trainerKey, outcome) {
+  const trainer = PAOMA_BONUS_TRAINERS.find((t) => t.key === trainerKey);
+  if (!trainer) return { changes: {}, logs: [] };
+  const info = getPaomaCycleInfo(state?.time);
+  const flag = paomaBonusFlag(info.monthIndex);
+  // 加赛旗未落（没真打过这场加赛）不发奖——按钮/打字绕过路径堵死。
+  if (!(state.flags || []).includes(flag)) return { changes: {}, logs: [] };
+  // 纯机制提示不含成品叙事（Review 口径）：动作/神态/对白一律走 AI 叙事通道，sys 行只记账。
+  if (outcome !== "win") return { changes: {}, logs: [{ t: "sys", text: "  【加赛】未胜，无奖。" }] };
+  // 奖品按名从内容注册表取完整条目（main 现有物权威属性），找不到不发并报错。
+  const entry = getContent("item", trainer.rewardItemName);
+  if (!entry) {
+    return { changes: {}, logs: [{ t: "err", text: `  【加赛】奖品「${trainer.rewardItemName}」不在物品册，未发。` }] };
+  }
+  const changes = {
+    // 走 makeCatalogItem 实例化：带 id/攻防/耐久/价——裸 entry 入包会没 id 没 atk，
+    // 装备切换把同批无 id 奖品当一件（Review 实证）。
+    inv: (prev) => [...(prev || []), makeCatalogItem(entry)],
+    varTree: (prev) => applyFactionRep(prev, { [trainer.faction]: 5 }),
+  };
+  const repAfter = factionRepOf(applyFactionRep(state.varTree || {}, { [trainer.faction]: 5 }), trainer.faction);
+  return {
+    changes,
+    logs: [
+      { t: "sys", text: `  【加赛】${trainer.faction}声誉 +5（现 ${repAfter}），获得 ${entry.name}。` },
+    ],
+  };
+}

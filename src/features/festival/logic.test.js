@@ -35,7 +35,10 @@ describe("跑马大会·参赛", () => {
   it("高分夺魁：paoma_saima 完成、夺魁旗落下", () => {
     const state = baseState(); // 90 起评 + 浮动，稳超梅朵 78
     const r = settleEnterContest(state, "saima");
-    expect(r.settle).toBe(FESTIVAL_CONTESTS.saima.winSettle);
+    // P1-2：预制成品 winSettle/loseSettle 句已废（统一律只许预制提示词）——
+    // settle 字段不再返回，胜负事实全走 facts 提示词交 AI 写。
+    expect(r.settle).toBeUndefined();
+    expect(r.facts).toContain("跑马");
     const flags = applyChange(state, "flags", r.changes.flags);
     expect(flags).toContain("paoma_saima_win");
     const qp = applyChange(state, "questProgress", r.changes.questProgress);

@@ -47,6 +47,8 @@ export default function FestivalScreen({
     return next;
   });
   const [betFor, setBetFor] = useState("saima");
+  // 射箭射法（设计稿 3.2）：读风（悟性抵风偏）/发力（体魄加成、风偏全吃）。
+  const [archeryMode, setArcheryMode] = useState("read");
   // 子夜之变只抽一次签（useState 惰性初始化），flag 保证一生一回。
   // 子夜抽签走 features 同源闸 pendingMidnightEvent（#752 U6 堵洞）：
   // 相位/时辰/防重同一处裁——此前屏上只查时辰+flag，非正日也出变故（Review 实证）。
@@ -81,7 +83,17 @@ export default function FestivalScreen({
                 <Btn
                   label={entered ? "今日已比过" : isFight ? "上擂台" : "报名参加"}
                   disabled={entered || !open}
-                  onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id, contest.id === "saima" ? tactics : undefined))} />
+                  onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id, contest.id === "saima" ? tactics : undefined, contest.id === "shejian" ? archeryMode : undefined))} />
+                {contest.id === "shejian" && !entered && (
+                  <span style={tacticRowStyle}>
+                    射法
+                    {["read", "power"].map((m) => (
+                      <Btn key={m} secondary
+                        label={`${m === archeryMode ? "●" : "○"}${m === "read" ? "读风" : "发力"}`}
+                        onClick={() => setArcheryMode(m)} />
+                    ))}
+                  </span>
+                )}
                 {contest.id === "saima" && !entered && (
                   <span style={tacticRowStyle}>
                     策略
