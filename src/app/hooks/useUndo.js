@@ -112,6 +112,8 @@ export function createUndoController({
           }
           return mode;
         },
+        // 只撤在飞登记、不动槽：调用方 finally 兜底，任何退出路径都不留常驻句柄。
+        release: () => { pendingHandles.delete(handle); },
         discard: () => {
           pendingHandles.delete(handle);
           // 未进槽则本就无痕；已进槽（落账已成功）不再丢弃——撤销权归玩家。

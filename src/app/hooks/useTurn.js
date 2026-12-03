@@ -359,6 +359,7 @@ export function useTurn({
       if (_trace.totalMs == null && !isStale()) turnMonitor.transition(_trace, PHASE.ERROR, String(error));
       throw error;
     } finally {
+      undoHandle?.release?.();
       turnsInFlight = Math.max(0, turnsInFlight - 1);
       flushDuoOutcomeTail();
       await Promise.resolve();

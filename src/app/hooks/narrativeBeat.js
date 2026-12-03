@@ -37,30 +37,32 @@ export async function narrateBeat({
   // 飞行期间别的动作改写过槽/别的事务在飞：install 按保守判定改捕落账前快照或清槽（见 useUndo）。
   const capture = captureUndo?.deferred || captureUndo;
   const undoHandle = capture ? capture() : null;
-  let r;
+  // finally release 兜底撤在飞登记（含抛错）；不动槽。
   try {
-    r = await narrate(pre);
+    const r = await narrate(pre);
+    // drop：叙事飞行期间切档/对象已陈旧（换了房、退了屏）——整条丢弃，
+    // 不落账也不写系统提示（写进新场景只会让玩家摸不着头脑）。
+    if (r?.drop) { undoHandle?.discard?.(); return; }
+    if (!r?.ok || r.narrated === false) {
+      undoHandle?.discard?.();
+      addLog([{ t: "sys", text: failText }]);
+      return;
+    }
+    // 最新状态重裁——叙事飞行期间状态可能已变（钱被花掉、人走茶凉），闸按当下重算。
+    const post = adjudicate();
+    if (!post.changes || !Object.keys(post.changes).length) {
+      undoHandle?.discard?.();
+      addLog([{ t: "sys", text: notYetText }]);
+      return;
+    }
+    const undoMode = undoHandle?.install?.({ isolate: true, pureNarration });
+    const out = (apply || ((res) => applyResult(featureCtx(), res)))(post);
+    if (undoMode === "cleared") addLog([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    return out;
   } catch (error) {
     undoHandle?.discard?.();
     throw error;
+  } finally {
+    undoHandle?.release?.();
   }
-  // drop：叙事飞行期间切档/对象已陈旧（换了房、退了屏）——整条丢弃，
-  // 不落账也不写系统提示（写进新场景只会让玩家摸不着头脑）。
-  if (r?.drop) { undoHandle?.discard?.(); return; }
-  if (!r?.ok || r.narrated === false) {
-    undoHandle?.discard?.();
-    addLog([{ t: "sys", text: failText }]);
-    return;
-  }
-  // 最新状态重裁——叙事飞行期间状态可能已变（钱被花掉、人走茶凉），闸按当下重算。
-  const post = adjudicate();
-  if (!post.changes || !Object.keys(post.changes).length) {
-    undoHandle?.discard?.();
-    addLog([{ t: "sys", text: notYetText }]);
-    return;
-  }
-  const undoMode = undoHandle?.install?.({ isolate: true, pureNarration });
-  const out = (apply || ((res) => applyResult(featureCtx(), res)))(post);
-  if (undoMode === "cleared") addLog([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
-  return out;
 }
