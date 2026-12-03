@@ -5,7 +5,9 @@ import { FIXED_OC_REGISTRY, FIXED_OC_BY_ID, ADVENTURER_POOL_IP } from "../../dom
 import { ADVENTURER_POOL } from "../../domain/data/dungeon/adventurers.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { ocSignatureMoves } from "../../domain/rules/companion/ocKungfu.js";
-import { sanitizeChildhoodName, childhoodStarterEffect, OC_CHILDHOOD_PREFIX } from "./ocRecruit.js";
+import { sanitizeChildhoodName, childhoodStarterEffect, OC_CHILDHOOD_PREFIX, CHILDHOOD_START_FAVOR, withChildhoodFavor } from "./ocRecruit.js";
+import { readFileSync } from "node:fs";
+import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 
 const adv = FIXED_OC_BY_ID.adv_xu_mingyue;
 
@@ -190,6 +192,124 @@ describe("改名碰撞守卫（Review 三修）", () => {
     expect(slot.label).toBe("toString");
     expect(slot.data.name).toBe("toString");
     // 键未被拼成函数源码
-    expect(Object.keys(migrated.companionState)).toEqual(["imported_toString"]);
+    expect(Object.keys(migrated.companionState)).toEqual(["imported_toString", `imported_${adv.follower.name}`]);
+  });
+});
+
+// 回归：许明月字段与标准冒险者（IP 池）同构——键名与顺序一致、嵌套条目同形。
+describe("许明月字段对齐标准冒险者", () => {
+  const shape = (a) => ({
+    moves: [...new Set(a.kungfu.moves.flatMap((m) => Object.keys(m)))].sort().join("/"),
+    kungfu: Object.keys(a.kungfu).sort().join("+"),
+    shop: Object.keys(a.shop).sort().join("+"),
+    goods: [...new Set(a.shop.goods.map((g) => typeof g))].join("|"),
+    carry: [...new Set(a.carry.map((c) => Object.keys(c).sort().join("+")))],
+    equipment: [...new Set(a.stealables.equipment.map((c) => Object.keys(c).sort().join("+")))],
+    sundries: [...new Set(a.stealables.sundries.map((c) => Object.keys(c).sort().join("+")))],
+  });
+  // 标准件：IP 池里全员都有的键，按池里的顺序（可选键 intimacy/homeDistrict 只部分人有，不计）
+  const universal = Object.keys(ADVENTURER_POOL_IP[0]).filter((k) => ADVENTURER_POOL_IP.every((a) => k in a));
+
+  it("键名与顺序与 IP 池标准件一致", () => {
+    expect(universal.length).toBeGreaterThanOrEqual(24);
+    expect(Object.keys(adv).filter((k) => universal.includes(k))).toEqual(universal);
+    expect(Object.keys(adv).filter((k) => !universal.includes(k))).toEqual([]);
+  });
+
+  it("嵌套条目同形：招式/铺子/随身/可偷物与 IP 池多数一致", () => {
+    const mine = shape(adv);
+    const majority = (key) => {
+      const tally = new Map();
+      for (const a of ADVENTURER_POOL_IP) for (const v of [].concat(shape(a)[key])) tally.set(v, (tally.get(v) || 0) + 1);
+      return [...tally.entries()].sort((x, y) => y[1] - x[1])[0][0];
+    };
+    for (const key of ["moves", "kungfu", "shop", "goods"]) expect(mine[key], key).toBe(majority(key));
+    for (const key of ["carry", "equipment", "sundries"]) expect(mine[key], key).toEqual([majority(key)]);
+    expect(typeof adv.stealBias).toBe("number");
+    expect(typeof adv.rainbow).toBe("boolean");
+    expect(adv.nsfw === null || typeof adv.nsfw === "string").toBe(true);
+  });
+
+  it("除 nsfw 外无 null 字段；随从与池里随从同形、名字不撞", () => {
+    for (const [k, v] of Object.entries(adv)) {
+      if (k === "nsfw") continue;
+      expect(v, k).not.toBeNull();
+    }
+    const fShape = (f) => Object.keys(f).sort().join("+");
+    const tally = new Map();
+    for (const a of ADVENTURER_POOL_IP) tally.set(fShape(a.follower), (tally.get(fShape(a.follower)) || 0) + 1);
+    expect(fShape(adv.follower)).toBe([...tally.entries()].sort((x, y) => y[1] - x[1])[0][0]);
+    expect(adv.follower.intimacy).toEqual({ forbidden: true });
+    const others = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].map((a) => a.follower?.name);
+    expect(others).not.toContain(adv.follower.name);
+  });
+});
+
+// 回归：青梅竹马开局随从跟主人一并入队，改了称呼也挂在主人槽下。
+describe("青梅竹马开局随从", () => {
+  it("默认名：主人与随从两槽，随从挂主人、不占出战位", () => {
+    const eff = childhoodStarterEffect({}, adv, "");
+    const f = eff.companionState[`imported_${adv.follower.name}`];
+    expect(eff.followerName).toBe(adv.follower.name);
+    expect(f.unlocked).toBe(true);
+    expect(f.active).toBe(false);
+    expect(f.beast).toBe(true);
+    expect(f.servantOf).toBe("imported_许明月");
+  });
+
+  it("自定义称呼：随从挂在新称呼的主人槽下", () => {
+    const eff = childhoodStarterEffect({}, adv, "阿月");
+    expect(eff.companionState[`imported_${adv.follower.name}`].servantOf).toBe("imported_阿月");
+  });
+
+  it("称呼撞驻场人物或随从名回退默认名：好感账与随从槽不串人（Review 修）", () => {
+    const resident = Object.values(RESIDENT_NPCS).flat().find((r) => r?.name)?.name;
+    expect(sanitizeChildhoodName(resident, adv.name)).toBe(adv.name);
+    expect(sanitizeChildhoodName(adv.follower.name, adv.name)).toBe(adv.name);
+    const eff = childhoodStarterEffect({}, adv, adv.follower.name);
+    expect(eff.displayName).toBe(adv.name);
+    expect(eff.followerName).toBe(adv.follower.name);
+  });
+
+  it("昵称含旧名 token：读档后随从仍挂得上主人槽（Review 修）", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const { LEGACY_NPC_RENAMES } = await import("../../domain/rules/npc/legacyContent.js");
+    const nick = `小${Object.keys(LEGACY_NPC_RENAMES)[0]}`;
+    const eff = childhoodStarterEffect({}, adv, nick);
+    const migrated = migrateLegacySnapshot({ companionState: eff.companionState }).companionState;
+    const fox = migrated[`imported_${adv.follower.name}`];
+    expect(migrated[fox.servantOf]?.unlocked).toBe(true);
+    expect(fox.servantOf).toBe(`imported_${nick}`);
+  });
+
+  it("随从已在队：不重建、不改数据", () => {
+    const first = childhoodStarterEffect({}, adv, "");
+    const again = childhoodStarterEffect(first.companionState, adv, "");
+    expect(again.companionState[`imported_${adv.follower.name}`]).toBe(first.companionState[`imported_${adv.follower.name}`]);
+    expect(again.followerName).toBeNull();
+  });
+});
+
+// 回归：青梅竹马开局好感 80，按玩家实际称呼落档，不动别人的好感。
+describe("青梅竹马开局好感", () => {
+  it("开局好感为 80", () => {
+    expect(CHILDHOOD_START_FAVOR).toBe(80);
+  });
+
+  it("按称呼写 varTree.角色[名].好感度，保留其余字段与其他人", () => {
+    const before = { 角色: { 阿月: { 关系: "同乡" }, 史燕: { 好感度: 12 } }, 世界: { 天气: "雪" } };
+    const after = withChildhoodFavor(before, "阿月");
+    expect(after.角色.阿月).toEqual({ 关系: "同乡", 好感度: 80 });
+    expect(after.角色.史燕).toEqual({ 好感度: 12 });
+    expect(after.世界).toEqual({ 天气: "雪" });
+    expect(before.角色.阿月).toEqual({ 关系: "同乡" });
+    expect(withChildhoodFavor(undefined, "许明月").角色.许明月.好感度).toBe(80);
+  });
+
+  it("创角边界在入队同一处经 applyResult 落好感，不直写 setVarTree", () => {
+    const src = readFileSync(new URL("../../app/hooks/useCardImportHandlers.js", import.meta.url), "utf-8");
+    const branch = src.slice(src.indexOf("if (childhood?.checked)"), src.indexOf("markGameReplaced();", src.indexOf("if (childhood?.checked)")));
+    expect(branch).toMatch(/applyResult\(featureCtx\(\), \{\s*changes: \{ varTree: \(t\) => withChildhoodFavor\(t, eff\.displayName\) \}/);
+    expect(branch).not.toContain("setVarTree");
   });
 });
