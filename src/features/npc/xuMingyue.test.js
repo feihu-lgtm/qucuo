@@ -7,6 +7,7 @@ import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { ocSignatureMoves } from "../../domain/rules/companion/ocKungfu.js";
 import { sanitizeChildhoodName, childhoodStarterEffect, OC_CHILDHOOD_PREFIX, CHILDHOOD_START_FAVOR, withChildhoodFavor } from "./ocRecruit.js";
 import { readFileSync } from "node:fs";
+import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 
 const adv = FIXED_OC_BY_ID.adv_xu_mingyue;
 
@@ -259,6 +260,26 @@ describe("青梅竹马开局随从", () => {
   it("自定义称呼：随从挂在新称呼的主人槽下", () => {
     const eff = childhoodStarterEffect({}, adv, "阿月");
     expect(eff.companionState[`imported_${adv.follower.name}`].servantOf).toBe("imported_阿月");
+  });
+
+  it("称呼撞驻场人物或随从名回退默认名：好感账与随从槽不串人（Review 修）", () => {
+    const resident = Object.values(RESIDENT_NPCS).flat().find((r) => r?.name)?.name;
+    expect(sanitizeChildhoodName(resident, adv.name)).toBe(adv.name);
+    expect(sanitizeChildhoodName(adv.follower.name, adv.name)).toBe(adv.name);
+    const eff = childhoodStarterEffect({}, adv, adv.follower.name);
+    expect(eff.displayName).toBe(adv.name);
+    expect(eff.followerName).toBe(adv.follower.name);
+  });
+
+  it("昵称含旧名 token：读档后随从仍挂得上主人槽（Review 修）", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const { LEGACY_NPC_RENAMES } = await import("../../domain/rules/npc/legacyContent.js");
+    const nick = `小${Object.keys(LEGACY_NPC_RENAMES)[0]}`;
+    const eff = childhoodStarterEffect({}, adv, nick);
+    const migrated = migrateLegacySnapshot({ companionState: eff.companionState }).companionState;
+    const fox = migrated[`imported_${adv.follower.name}`];
+    expect(migrated[fox.servantOf]?.unlocked).toBe(true);
+    expect(fox.servantOf).toBe(`imported_${nick}`);
   });
 
   it("随从已在队：不重建、不改数据", () => {
