@@ -199,7 +199,7 @@ export function useDuel({
       if (offer) {
         applyResult(featureCtx(), {
           changes: { flags: [...(gameStore.getState().flags || []), offer.flag] },
-          logs: [{ t: "sys", text: `  【加赛】${offer.trainer.combatNpc.name}翻身上了擂台——土司面前，再讨一场彩头！` }],
+          logs: [{ t: "sys", text: `  【加赛】对手：${offer.trainer.combatNpc.name}。` }],
         });
         bonusNpc = {
           ...buildQuestFoe({ flag: `paoma_bonus_${offer.trainer.key}`, combatNpc: offer.trainer.combatNpc }),
@@ -208,7 +208,15 @@ export function useDuel({
       }
     }
     noteAction("duel");
-    setDuelingNpc(bonusNpc);
+    // 加赛另起一场：主擂台先卸载（null），下一拍再开新擂——同帧换人复用挂载中的
+    // DuelScreen，其内部仍是上场已结算状态，再点关闭会拿旧战报二次结算、未打先发奖（Review 实证）。
+    setDuelingNpc(null);
+    if (bonusNpc) {
+      const epoch = getGameEpoch();
+      setTimeout(() => {
+        if (!isGameEpochStale(epoch)) setDuelingNpc(bonusNpc);
+      }, 0);
+    }
     // WO-23C1：结算前后宿敌谱快照——首次入谱/tier 晋升且 epithet 空者
     // 后台排一次 AI 赐号（系统定何时赐，AI 只起名；失败静默不阻塞）。
     const rosterBefore = gameStore.getState().varTree?.世界?.宿敌谱 || {};
