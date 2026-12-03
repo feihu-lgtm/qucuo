@@ -36,6 +36,11 @@ export function buildingLens(state, building, { registry, stats = {} } = {}) {
   const effectivePriceMod = rawPriceMod ? statAdjustPriceMod(rawPriceMod, { wit, charm }) : null;
   const situations = (snap.situations || []).map((s) => ({ id: s.id, label: s.label, hint: s.promptHint || "", priceMod: s.priceMod || null }));
   const knownEvents = getKnownEventsForDistrict(world, district, 5);
+  // 戏园/书坊等要「还没传到本地」的世界事件：同一套排序去重，但不按 knownDistricts 过滤
+  const allEvents = (world.varTree?.世界?.事件录 || [])
+    .slice()
+    .sort((a, b) => (b.turn || 0) - (a.turn || 0))
+    .slice(0, 5);
   const rumors = knownEvents.slice(0, 3)
     .map((e) => e.summary || e.text || e.title || "")
     .filter(Boolean);
@@ -45,7 +50,7 @@ export function buildingLens(state, building, { registry, stats = {} } = {}) {
   const people = here
     .filter((n) => n && !n.beast && isNpcVisibleInInnerRoom(district, state?.innerRoomName, n))
     .map((n) => ({ name: n.name, title: n.title || n.role || "", squadName: n.squadName || null, npc: n }));
-  return { district, situations, rumors, events, people, rawPriceMod, effectivePriceMod, shaveRatio: statShaveRatio({ wit, charm }), stats: { wit, charm } };
+  return { district, situations, rumors, events, worldEvents: allEvents, people, rawPriceMod, effectivePriceMod, shaveRatio: statShaveRatio({ wit, charm }), stats: { wit, charm } };
 }
 
 export function lensIsEmpty(lens) {
