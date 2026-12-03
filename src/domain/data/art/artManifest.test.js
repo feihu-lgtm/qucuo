@@ -8,6 +8,7 @@ import {
   ITEM_NAME_ART,
   MAP_ART,
   NPC_ART,
+  NPC_ART_VARIANTS,
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
@@ -80,10 +81,21 @@ describe("美术素材登记表", () => {
     }
   });
 
+  it("立绘变体表：只给已有主立绘的 NPC 配变体，文件名为「名字·键」且都在 public/art/npc", () => {
+    for (const [npc, variants] of Object.entries(NPC_ART_VARIANTS)) {
+      expect(NPC_ART.includes(npc), `${npc} 无默认主立绘`).toBe(true);
+      for (const [key, file] of Object.entries(variants)) {
+        expect(file, `${npc}·${key}`).toBe(`${npc}·${key}`);
+        expect(existsSync(webpFile("npc", file)), file).toBe(true);
+      }
+    }
+  });
+
   it("覆盖率硬门禁：public/art/npc 与 quest 目录里每张图都必须登记——有图未登记即缺口", () => {
     const npcFiles = readdirSync("public/art/npc").filter((f) => f.endsWith(".webp")).map((f) => f.slice(0, -5));
     const questFiles = readdirSync("public/art/quest").filter((f) => f.endsWith(".webp")).map((f) => f.slice(0, -5));
-    for (const f of npcFiles) expect(NPC_ART.includes(f), `npc/${f} 有图未登记`).toBe(true);
+    const variantFiles = new Set(Object.values(NPC_ART_VARIANTS).flatMap((t) => Object.values(t)));
+    for (const f of npcFiles) expect(NPC_ART.includes(f) || variantFiles.has(f), `npc/${f} 有图未登记`).toBe(true);
     for (const f of questFiles) expect(QUEST_ART.includes(f), `quest/${f} 有图未登记`).toBe(true);
   });
 

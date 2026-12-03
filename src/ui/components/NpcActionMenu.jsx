@@ -15,7 +15,8 @@ import React, { useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "./NpcAvatar.jsx";
-import { npcArtUrl } from "../art/art.js";
+import { npcDisplayArtUrl } from "../art/art.js";
+import { gameStore } from "../../store/gameStore.js";
 
 // 会伤和气的动作：标题用朱红字提醒（夜色精修：朱红只给要紧处，其余动作用正文色）。
 const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
@@ -23,7 +24,7 @@ const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
 export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 点头像放大立绘（人物栏点头像时直接以放大态打开）；没有立绘的人物只有印章，不放大。
-  const portraitUrl = npcArtUrl(npc);
+  const portraitUrl = npcDisplayArtUrl(npc?.name, npc, gameStore.getState());
   const [zoom, setZoom] = useState(Boolean(initialZoom && portraitUrl));
   const isMerchant = !!QUCUO_SHOPS[npc.name] || hasOcShop(npc.name);
   // 伙伴候选（目前只有雪豹）：官方六件套之外单独一个"邀请入队"按钮，只在
