@@ -8,10 +8,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import NpcActionMenu from "./NpcActionMenu.jsx";
 import { OWN_TEAM_SPAR_REASON } from "../../domain/rules/companion/companion.js";
 
-// 直调组件拿可点 vnode（照 useIntentRouter.test 的 react 替身）：useState 回初值。
+// 直调组件拿可点 vnode（照 useIntentRouter.test 的 react 替身）：useState 回初值；
+// 同壳切换的 useLayoutEffect 只量 DOM，直调时无 DOM 可量，用空函数替身。
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal(),
   useState: (v) => [v, vi.fn()],
+  useLayoutEffect: () => {},
 }));
 
 const noop = () => {};

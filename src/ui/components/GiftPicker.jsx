@@ -3,6 +3,7 @@
 // 不用浏览器原生的输入框。note 给一句说明（如对方不在此地时改为随信寄去）。
 import React, { useState } from "react";
 import { ModalShell } from "../primitives/index.js";
+import { ModalCancel } from "../primitives/ModalShell.jsx";
 import ItemThumb from "./ItemThumb.jsx";
 
 const CATEGORY_LABEL = { weapon: "兵器", armor: "护甲", accessory: "饰品", misc: "杂物", food: "食物" };
@@ -11,7 +12,8 @@ function keyOf(item, i) {
   return typeof item === "object" && item?.id != null ? item.id : `${typeof item === "string" ? item : item?.name}-${i}`;
 }
 
-export default function GiftPicker({ title, note, inv = [], confirmLabel = "送出", onPick, onClose }) {
+// bare：只渲染面板内容、不套外壳——由已经开着的外壳（如 NpcActionMenu）同壳换页，避免遮罩与面板重放。
+export default function GiftPicker({ title, note, inv = [], confirmLabel = "送出", onPick, onClose, bare = false }) {
   const [pickedKey, setPickedKey] = useState(null);
   const rows = inv.map((item, i) => {
     const obj = typeof item === "object" && item ? item : { name: String(item) };
@@ -19,8 +21,8 @@ export default function GiftPicker({ title, note, inv = [], confirmLabel = "送�
   });
   const picked = rows.find((r) => r.key === pickedKey) || null;
 
-  return (
-    <ModalShell onClose={onClose} layer="dialog" backdrop="soft" mobile="sheet" showClose={false} ariaLabel={title} panelClassName="gift-picker-panel">
+  const body = (
+    <>
       <div className="gift-picker-head">
         <div className="gift-picker-title">{title}</div>
         {note && <div className="gift-picker-note">{note}</div>}
@@ -51,11 +53,20 @@ export default function GiftPicker({ title, note, inv = [], confirmLabel = "送�
         </div>
       )}
       <div className="gift-picker-actions">
-        <button type="button" className="entry-btn" onClick={onClose}>取消</button>
+        {bare
+          ? <button type="button" className="entry-btn" onClick={onClose}>取消</button>
+          : <ModalCancel as="button" type="button" className="entry-btn" onClick={onClose}>取消</ModalCancel>}
         <button type="button" className="entry-btn" data-variant="primary" disabled={!picked} onClick={() => picked && onPick(picked.item)}>
           {picked ? `${confirmLabel}「${picked.obj.name}」` : confirmLabel}
         </button>
       </div>
+    </>
+  );
+
+  if (bare) return body;
+  return (
+    <ModalShell onClose={onClose} layer="dialog" backdrop="soft" mobile="sheet" showClose={false} ariaLabel={title} panelClassName="gift-picker-panel">
+      {body}
     </ModalShell>
   );
 }
