@@ -41,19 +41,29 @@ function migrateValue(v) {
   if (typeof v === "string") return renameText(v);
   if (Array.isArray(v)) return v.map(migrateValue);
   if (v && typeof v === "object") {
-    // 导入人物卡（玩家自己导的角色）不是游戏内 NPC：name/id 原样保留，
+    // 导入人物卡（玩家自己导的角色）不是游戏内 NPC：name/id/label/data 原样保留，
     // 卡还在 importedRegistry 单独册子里，迁名会让它和注册表里的本尊分身。
     // 其余字段照常迁——卡里引用了游戏内旧名的文本（如「石重岳的徒弟」）仍要改。
-    if (v.imported === true) {
+    // 名字精确撞上迁名表旧名的 imported 条目（如在局内招募的正典 OC 大肥鱼）是游戏内
+    // 人物本人——必须随世界一起迁新名，否则同伴名册与世界记录分裂（旧名在场/新名缺席）。
+    // 玩家自定义昵称（如「小石重岳」）只是含 token 不是精确撞名，仍走豁免保留。
+        // 仅同伴槽（unlocked+data 形状）才按正典随迁——玩家导的人物卡即使精确撞旧名也保留，
+    // 卡与注册表本尊分身的豁免语义不变（既有测试锁定）。
+    const isCanonCompanionSlot = v.unlocked === true && v.data
+      && typeof (v.name ?? v.label) === "string" && Object.hasOwn(ALL_RENAMES, v.name ?? v.label);
+    if (v.imported === true && !isCanonCompanionSlot) {
       const out = {};
       for (const [k, val] of Object.entries(v)) {
-        out[k] = (k === "name" || k === "id") ? val : migrateValue(val);
+        out[k] = (k === "name" || k === "id" || k === "label" || k === "data") ? val : migrateValue(val);
       }
       return out;
     }
     const out = {};
     for (const [k, val] of Object.entries(v)) {
-      const nk = ALL_RENAMES[k] ?? k;
+      // 只认自有键——继承属性（toString 之类）不是迁名条目，否则键名被拼成函数源码。
+      const nk = (Object.hasOwn(ALL_RENAMES, k) ? ALL_RENAMES[k] : null)
+        ?? (k.startsWith("imported_") && Object.hasOwn(ALL_RENAMES, k.slice("imported_".length))
+          ? `imported_${ALL_RENAMES[k.slice("imported_".length)]}` : k);
       const mv = migrateValue(val);
       // 老存档里新旧名并存（同名人物两边各有一条记录）时以新名为准，
       // 另一边的条目只补缺失字段，不丢数据。两个方向都要兜：旧键先到、

@@ -6,7 +6,7 @@ import { makeNamedItem, CATALOG_INDEX } from "../../data/items/catalog.js";
 import { ITEM_DISTRIBUTION } from "../../data/items/distribution.js";
 import { ROLE_CARRY, levelCapToRole, regionOf } from "../../data/items/regionMap.js";
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
 
 // 曲措乡随身物品命名池：按品质档位分组，风格贴合藏汉边境的日常物件质感，
 // 不再是"XX的随身物件"这种毫无信息量的占位符——玩家拿到手的东西得有名字、
@@ -100,7 +100,7 @@ const ROLE_TROPHY = {
 // carry 里的 CATALOG_INDEX 真词条照旧按具名货出。命中 OC 直接整批返回，
 // 不再走 role×region 随机池——人设写的私物不能换成地摊货。
 export const OC_BY_NAME = Object.fromEntries(
-  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].map((adv) => [adv.name, adv]),
+  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY].map((adv) => [adv.name, adv]),
 );
 // 名字撞车分辨：OC 数据里的人可能同时是某地驻场 NPC（姬无双/樊未离）。
 // 只有确认为 OC 实例——游走层标 ocAdventurer、地宫遭遇标 npcRef、或整张
