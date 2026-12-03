@@ -40,6 +40,23 @@
       <p class="startup-caption">山河入卷，稍候片刻</p>
       <div class="startup-progress" aria-hidden="true"></div>
     </div>
+    <script>
+      // 载入画面先于 React 出现，这里按首页语言选择（src/ui/i18n/entryCopy.js，同一个 key）换文字。
+      (function () {
+        var lang = null;
+        try { lang = localStorage.getItem("qucuo.entryLang"); } catch (e) { /* 存储不可用就按浏览器语言 */ }
+        if (lang !== "zh" && lang !== "en") {
+          var nav = String(navigator.language || "").toLowerCase();
+          lang = !nav || nav.indexOf("zh") === 0 ? "zh" : "en";
+        }
+        if (lang !== "en") return;
+        document.documentElement.lang = "en";
+        var splash = document.getElementById("startup-splash");
+        var caption = splash && splash.querySelector(".startup-caption");
+        if (splash) splash.setAttribute("aria-label", "Qucuo is loading");
+        if (caption) caption.textContent = "The mountains and rivers are entering the scroll. A moment, please.";
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

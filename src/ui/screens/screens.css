@@ -1485,6 +1485,23 @@
   color: var(--text-dim);
 }
 .start-screen-footer-separator { width: 1px; height: 10px; background: var(--border); }
+/* 首页中英切换（i18n/entryCopy.js）：当前语言不加下划线、用正文色，另一个保持链接样式 */
+.start-screen-lang-switch { display: inline-flex; align-items: center; gap: 4px; }
+.start-screen-lang-switch .start-screen-link[data-active] { color: var(--ink-text); border-bottom-color: transparent; cursor: default; }
+/* 英文模式才出现：游戏简介与覆盖范围说明，跟副题一样居中、压低一档 */
+.start-screen-intro,
+.start-screen-scope-note {
+  margin: 8px 0 0;
+  max-width: 34em;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  letter-spacing: 0.2px;
+  text-align: center;
+  color: var(--text-sub);
+}
+.start-screen-scope-note { color: var(--text-dim); font-style: italic; }
+/* 版本历史弹窗英文模式的顶部说明：日志本身是中文 */
+.version-history-lang-note { margin-bottom: 12px; color: var(--text-dim); font-size: var(--fs-xs); line-height: 1.6; }
 .start-screen-link {
   padding: 0 0 1px;
   border: none;

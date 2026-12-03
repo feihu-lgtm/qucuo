@@ -13,6 +13,7 @@ import { submitBugReport } from "../../infra/bugReport.js";
 import { CURRENT_VERSION } from "../../utils/version.js";
 import { getRngState } from "../../utils/rng.js";
 import { buildModalDebugBundle, getSelectedBugReportTurns } from "./bugReportDebugBundle.js";
+import { BUG_REPORT_COPY } from "../i18n/entryCopy.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 
 const EMPTY_DEBUG_SOURCES = Object.freeze({ version: CURRENT_VERSION, rngState: getRngState });
@@ -35,7 +36,9 @@ function downloadFailedReport(report, apiConfig) {
 //   label: "第N回合 · 玩家指令摘要"；preview: 纯文本预览（展开时显示）；entries: 该回合原始日志条目
 // pipelineCount: pipeline 后台日志条数（0 则不显示总开关）
 // getExtraPayload: 返回 { gameState }（对话/pipeline 由本组件按勾选自行组装）
+// lang 只由开始界面传入；游戏内不传，默认中文。按回合勾选、行动记录两块只在游戏内出现，保持中文。
 export default function BugReportModal({
+  lang = "zh",
   turns = [], actionTrees = [], pipelineData = null, getGameState, debugSources = EMPTY_DEBUG_SOURCES,
   onClose, isDayMode = false,
 }) {
@@ -48,6 +51,7 @@ export default function BugReportModal({
   const [failedReport, setFailedReport] = useState(null);
   const [includeDebugBundle, setIncludeDebugBundle] = useState(true);
   // 默认全选所有回合（用 index 集合）；展开查看的回合
+  const tx = BUG_REPORT_COPY[lang] || BUG_REPORT_COPY.zh;
   const [selectedTurns, setSelectedTurns] = useState(() => new Set(turns.map((_, i) => i)));
   const [expandedTurn, setExpandedTurn] = useState(null);
   const [includeActionTrees, setIncludeActionTrees] = useState(false);
@@ -121,40 +125,40 @@ export default function BugReportModal({
     // 原先在遮罩上按下即关闭，现在走外壳的防拖选判定：按下和松开都在遮罩上才关。
   return (
     // 有三个文本框，原先也没有 Esc 关闭，误按会丢掉已写的内容，所以不开 Esc。
-    <ModalShell onClose={onClose} layer="dialog" showClose={false} closeOnEsc={false} ariaLabel="上报 Bug · 意见信箱"
+    <ModalShell onClose={onClose} layer="dialog" showClose={false} closeOnEsc={false} ariaLabel={tx.aria}
       rootStyle={{ background: C.overlay, padding: 16 }}
       panelClassName="mobile-report-panel"
       panelStyle={{ width: 440, maxWidth: "94vw", maxHeight: "88vh", background: C.panel, border: `1px solid ${C.border}`, padding: "22px 24px", color: C.text }}>
       <div className="mobile-overlay-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, background: C.panel }}>
-        <div style={{ fontSize: "var(--fs-lg)", fontWeight: "bold", color: C.accent, marginBottom: 4 }}>🐞 上报 Bug · 意见信箱</div>
-        <span className="mobile-overlay-close" onClick={onClose} aria-label="关闭上报窗口" style={{ cursor: "pointer", fontSize: "var(--fs-xl)", color: C.dim }}>✕</span>
+        <div style={{ fontSize: "var(--fs-lg)", fontWeight: "bold", color: C.accent, marginBottom: 4 }}>{tx.title}</div>
+        <span className="mobile-overlay-close" onClick={onClose} aria-label={tx.closeAria} style={{ cursor: "pointer", fontSize: "var(--fs-xl)", color: C.dim }}>✕</span>
       </div>
       <div style={{ fontSize: "var(--fs-sm)", color: C.dim, marginBottom: 16, lineHeight: 1.7 }}>
-        遇到问题、想要的功能、任何想说的，都可以留在这里。
+        {tx.intro}{tx.englishWelcome && <> {tx.englishWelcome}</>}
       </div>
 
       {result?.ok ? (
         <div style={{ textAlign: "center", padding: "24px 0" }}>
-          <div style={{ fontSize: "var(--fs-base)", color: "var(--bug-ok)", marginBottom: 8 }}>✓ 已收到，多谢！</div>
-          <div style={{ fontSize: "var(--fs-sm)", color: C.dim, marginBottom: result.pipelineWarning ? 6 : 18 }}>你的反馈已送达开发者，会尽快看到。</div>
+          <div style={{ fontSize: "var(--fs-base)", color: "var(--bug-ok)", marginBottom: 8 }}>{tx.okTitle}</div>
+          <div style={{ fontSize: "var(--fs-sm)", color: C.dim, marginBottom: result.pipelineWarning ? 6 : 18 }}>{tx.okBody}</div>
           {result.pipelineWarning && (
             <div style={{ fontSize: "var(--fs-xs)", color: "var(--bug-warn)", marginBottom: 18 }}>{result.pipelineWarning}</div>
           )}
-          <span onClick={onClose} className="bug-report-modal-1" style={{ border: `1px solid ${C.border}`, color: C.text }}>关闭</span>
+          <span onClick={onClose} className="bug-report-modal-1" style={{ border: `1px solid ${C.border}`, color: C.text }}>{tx.close}</span>
         </div>
       ) : (
         <>
           <div style={{ marginBottom: 12 }}>
-            <div style={labelStyle}>描述遇到的 Bug（可选）</div>
-            <textarea value={bugDesc} onChange={e => setBugDesc(e.target.value)} rows={2} placeholder="比如：从A箱庭走到B，新人物没刷新…" style={inputStyle} />
+            <div style={labelStyle}>{tx.bugLabel}</div>
+            <textarea value={bugDesc} onChange={e => setBugDesc(e.target.value)} rows={2} placeholder={tx.bugPh} style={inputStyle} />
           </div>
           <div style={{ marginBottom: 12 }}>
-            <div style={labelStyle}>想加的功能（可选）</div>
-            <textarea value={featureWish} onChange={e => setFeatureWish(e.target.value)} rows={2} placeholder="希望游戏加点什么…" style={inputStyle} />
+            <div style={labelStyle}>{tx.featLabel}</div>
+            <textarea value={featureWish} onChange={e => setFeatureWish(e.target.value)} rows={2} placeholder={tx.featPh} style={inputStyle} />
           </div>
           <div style={{ marginBottom: 14 }}>
-            <div style={labelStyle}>任何意见建议（可选）</div>
-            <textarea value={misc} onChange={e => setMisc(e.target.value)} rows={2} placeholder="吐槽、夸奖、随便说…" style={inputStyle} />
+            <div style={labelStyle}>{tx.miscLabel}</div>
+            <textarea value={misc} onChange={e => setMisc(e.target.value)} rows={2} placeholder={tx.miscPh} style={inputStyle} />
           </div>
 
           {/* 选择附带的聊天记录（按回合勾选，可展开看内容）——仅游戏内有 turns */}
@@ -190,7 +194,7 @@ export default function BugReportModal({
           <div style={{ marginBottom: 14, padding: "8px 10px", border: `1px solid ${C.border}` }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: "var(--fs-sm)", color: C.text }}>
               <input type="checkbox" checked={includeDebugBundle} onChange={e => setIncludeDebugBundle(e.target.checked)} />
-              <span>附带调试包（存档、游戏日志、错误；对话和行动记录按勾选附带）</span>
+              <span>{tx.bundle}</span>
             </label>
             {actionTrees.length > 0 && (
               <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontSize: "var(--fs-sm)", color: C.dim }}>
@@ -199,9 +203,9 @@ export default function BugReportModal({
               </label>
             )}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 7, fontSize: "var(--fs-xs)", color: C.dim }}>
-              <span>调试包大小：{formattedBundleSize}</span>
+              <span>{tx.bundleSize}{formattedBundleSize}</span>
               <button type="button" onClick={() => downloadDebugBundle(debugBundle)} className="bug-report-modal-2" style={{ color: C.text, background: C.inputBg, border: `1px solid ${C.border}` }}>
-                仅下载调试包
+                {tx.bundleDownload}
               </button>
             </div>
           </div>
@@ -210,32 +214,31 @@ export default function BugReportModal({
           <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer", padding: "10px 12px", background: dark ? "rgba(212,168,83,0.08)" : "rgba(138,90,18,0.06)", borderRadius: 0, marginBottom: 14 }}>
             <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
             <span style={{ fontSize: "var(--fs-sm)", color: C.dim, lineHeight: 1.7 }}>
-              我同意在提交时，将<b style={{ color: C.text }}>本局的聊天/游戏记录</b>一并发送给开发者用于排查问题。
-              这些记录<b style={{ color: C.text }}>仅用于 debug</b>，不收集你的任何其他数据（不涉及账号、位置、设备指纹等）。
+              {tx.consentA}<b style={{ color: C.text }}>{tx.consentB}</b>{tx.consentC}<b style={{ color: C.text }}>{tx.consentD}</b>{tx.consentE}
             </span>
           </label>
 
           {result && !result.ok && (
             <div style={{ fontSize: "var(--fs-sm)", color: "var(--bug-error)", marginBottom: 10, lineHeight: 1.6 }}>
-              提交失败：{result.error}
+              {tx.failed}{result.error}
               {failedReport && (
                 <button type="button" onClick={() => {
                   const config = typeof debugSources?.apiConfig === "function" ? debugSources.apiConfig() : debugSources?.apiConfig;
                   downloadFailedReport(failedReport, config);
                 }} className="bug-report-modal-3" style={{ color: C.text, background: C.inputBg, border: `1px solid ${C.border}` }}>
-                  下载未提交报告
+                  {tx.downloadFailed}
                 </button>
               )}
             </div>
           )}
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, alignItems: "center" }}>
-            <span onClick={onClose} style={{ cursor: "pointer", fontSize: "var(--fs-sm)", color: C.dim, padding: "6px 14px" }}>取消</span>
+            <span onClick={onClose} style={{ cursor: "pointer", fontSize: "var(--fs-sm)", color: C.dim, padding: "6px 14px" }}>{tx.cancel}</span>
             <span
               onClick={submit} className="bug-report-modal-4" data-on={Boolean(agreed && !sending)} style={{ background: agreed && !sending ? C.accent : (dark ? "var(--border)" : "var(--bug-button-off-light)"), color: agreed && !sending ? (dark ? "var(--bug-button-text-dark)" : "var(--white)") : C.dim }}
-            >{sending ? "上传中…" : "提交"}</span>
+            >{sending ? tx.sending : tx.submit}</span>
           </div>
-          {!agreed && <div style={{ fontSize: "var(--fs-xs)", color: C.dim, textAlign: "right", marginTop: 6 }}>需先勾选同意才能提交</div>}
+          {!agreed && <div style={{ fontSize: "var(--fs-xs)", color: C.dim, textAlign: "right", marginTop: 6 }}>{tx.needConsent}</div>}
         </>
       )}
     </ModalShell>
