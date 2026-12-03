@@ -21,6 +21,8 @@ export function createUndoController({
     turnInvalidationListeners.add(listener);
     return () => turnInvalidationListeners.delete(listener);
   };
+  // 撤销槽改写计数：deferred 句柄据此判断飞行期间是否有别的动作进出过槽。
+  let slotRev = 0;
   const invalidateTurns = () => {
     turnGenerationRef.current += 1;
     const listeners = [...turnInvalidationListeners];
@@ -37,6 +39,7 @@ export function createUndoController({
       const prev = undoSnapshotRef.current;
       const snapshot = structuredClone(buildCurrentSnapshot());
       undoSnapshotRef.current = snapshot;
+      slotRev += 1;
       if (undoSnapshotRef.current) {
         undoDayMaterials.set(undoSnapshotRef.current, snapshotDayMaterial());
       }
@@ -49,30 +52,46 @@ export function createUndoController({
         discard: () => {
           if (undoSnapshotRef.current === snapshot) {
             undoSnapshotRef.current = prev ?? null;
+            slotRev += 1;
             undoDayMaterials.delete(snapshot);
             undoOwners.delete(snapshot);
           }
         },
       };
-    } catch { undoSnapshotRef.current = null; return null; }
+    } catch { undoSnapshotRef.current = null; slotRev += 1; return null; }
   };
   // deferred 变体（F3 轮二 Review 实证）：快照内容仍在 AI 前捕，但只在落账成功一刻
   // install 进槽——叙事飞行期间槽里仍是上一格回滚点，此时按回滚正确撤销上一动作
   // （而不是空转吃掉撤销链）；失败/drop 时根本没进槽，discard 自然无需还原。
+  // install({ isolate:true })：调用方保证此刻在本动作落账之前（narrateBeat）。飞行期间
+  // 槽被别的动作改写过，则前捕快照会连带撤掉那些动作——改捕当下（落账前）快照进槽，
+  // 撤销只撤本动作的落账。
   const captureUndoDeferred = (turn = getTurnContext()) => {
     try {
       const snapshot = structuredClone(buildCurrentSnapshot());
       const dayMaterial = snapshot ? snapshotDayMaterial() : null;
+      const revAtCapture = slotRev;
       let installed = false;
       return {
         snapshot,
-        install: () => {
+        install: ({ isolate = false } = {}) => {
           if (installed || !snapshot) return;
           installed = true;
-          undoSnapshotRef.current = snapshot;
-          if (dayMaterial) undoDayMaterials.set(snapshot, dayMaterial);
+          const interleaved = isolate && slotRev !== revAtCapture;
+          let point = snapshot;
+          let pointMaterial = dayMaterial;
+          if (interleaved) {
+            try {
+              point = structuredClone(buildCurrentSnapshot());
+              pointMaterial = point ? snapshotDayMaterial() : null;
+            } catch { point = null; pointMaterial = null; }
+          }
+          undoSnapshotRef.current = point;
+          slotRev += 1;
+          if (!point) return;
+          if (pointMaterial) undoDayMaterials.set(point, pointMaterial);
           if (turn) {
-            undoOwners.set(snapshot, turn.id);
+            undoOwners.set(point, turn.id);
             turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
           }
         },
@@ -112,6 +131,7 @@ export function createUndoController({
     }
     if (undoDayMaterials.has(snapshot)) restoreDayMaterial(undoDayMaterials.get(snapshot));
     undoSnapshotRef.current = null;
+    slotRev += 1;
     setActiveBuilding(null);
     clearCommandQueue();
     setQueueCount(0);

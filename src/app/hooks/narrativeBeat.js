@@ -30,6 +30,7 @@ export async function narrateBeat({
   // undo 快照在叙事前捕获（F3）——回滚点内容是玩家动手之前，撤销后叙事与状态同回行动前。
   // 优先 deferred 变体：内容照前捕，但只在落账成功一刻进槽——飞行期间回滚仍撤销上一动作，
   // 失败/drop/重裁落空根本没进槽（与 discard 等价）；无 deferred 的旧 captureUndo 走 discard 兜底。
+  // 飞行期间别的动作改写过槽：install 改捕落账前快照，撤销只撤本 beat 落账，不吞那些动作。
   const capture = captureUndo?.deferred || captureUndo;
   const undoHandle = capture ? capture() : null;
   const r = await narrate(pre);
@@ -48,6 +49,6 @@ export async function narrateBeat({
     addLog([{ t: "sys", text: notYetText }]);
     return;
   }
-  undoHandle?.install?.();
+  undoHandle?.install?.({ isolate: true });
   return (apply || ((res) => applyResult(featureCtx(), res)))(post);
 }
