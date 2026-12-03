@@ -76,8 +76,11 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
 // NpcAvatar 用的整包解析：在场身份配像 > 变体表（节气/生辰/情境）> 默认主立绘。
 // 棘轮口径里 .jsx 不许直引 domain/rules，取数与挑变体收在这个 .js 助手。
 export function npcDisplayArtUrl(name, roomNpc, state) {
-  const variant = name ? npcArtVariantKey(name, npcArtVariantContext(name, state)) : null;
-  return npcArtUrl(roomNpc?.passerArt ? roomNpc : name, null, variant);
+  // 化形同伴（雪豹→白栖雪/珍珠→夏明珠）：记录里的 displayName 才是当前形态真名——
+  // 变体与主立绘都按它解析，化形前 displayName 落在兽名（无变体表，自然不出人形换装）。
+  const display = roomNpc?.displayName || name;
+  const variant = display ? npcArtVariantKey(display, npcArtVariantContext(display, state)) : null;
+  return npcArtUrl(roomNpc?.passerArt ? roomNpc : display, null, variant);
 }
 
 export function narratorArtUrl(affection = 0) {
