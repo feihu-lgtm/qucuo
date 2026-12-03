@@ -75,6 +75,62 @@ describe("版本记录与依赖目录的入库守卫", () => {
     expect(history.at(-1).codename).toBe("曲措乡");
   });
 
+  it("版本记录无重复条目（versioned 严格唯一；无 version 按 codename+time 不得比 main 多）——合并解坏防回归", () => {
+    const history = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
+    // 有 version 的条目：version 必须严格唯一，没有任何例外。
+    const vSeen = new Set();
+    const vDup = [];
+    for (const entry of history) {
+      if (!entry.version) continue;
+      if (vSeen.has(entry.version)) vDup.push(entry.version);
+      vSeen.add(entry.version);
+    }
+    expect(vDup).toEqual([]);
+    // 无 version 的存量条目（main 里本就有同 codename+time 的遗产）：不得比 main 的同键计数多——
+    // 合并解坏会把整段旧记录再 append 一遍，计数翻倍即破。
+    const countOf = (list) => {
+      const m = new Map();
+      for (const e of list) {
+        if (e.version) continue;
+        const k = `${e.codename}@${e.time}`;
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+      return m;
+    };
+    const mine = countOf(history);
+    let mainCounts = new Map();
+    try {
+      const mainText = execFileSync("git", ["show", "origin/main:src/utils/version-history.json"], { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
+      mainCounts = countOf(JSON.parse(mainText));
+    } catch { return; } // 无 origin/main 时只查 version 唯一性
+    const extra = [];
+    for (const [k, n] of mine) {
+      if (n > (mainCounts.get(k) || 0)) extra.push(`${k} ×${n}（main ×${mainCounts.get(k) || 0}）`);
+    }
+    expect(extra).toEqual([]);
+  });
+
+  it("版本记录相对 main 只允许顶部新增（不动存量条目顺序与内容）", () => {
+    let mainText = "";
+    try {
+      mainText = execFileSync("git", ["show", "origin/main:src/utils/version-history.json"], { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
+    } catch {
+      return; // 无 origin/main（浅克隆/打包产物）时跳过，CI PR 检出一定有
+    }
+    if (!mainText.trim()) return;
+    const mine = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
+    const main = JSON.parse(mainText);
+    // 主侧每条都在且相对顺序不变——用主侧序列做子序列匹配（顶部新增不影响子序列）。
+    const keys = (list) => list.map((e) => `${e.version || ""}|${e.codename || ""}|${e.time || ""}|${(e.notes || []).join("")}`);
+    const mainKeys = keys(main);
+    const mineKeys = keys(mine);
+    let at = 0;
+    for (const k of mineKeys) {
+      if (k === mainKeys[at]) at += 1;
+    }
+    expect(at, `main ${mainKeys.length} 条里只按序消化了 ${at} 条——存量被改动或插入中间`).toBe(mainKeys.length);
+  });
+
   it(".gitignore 的 node_modules 不带尾斜杠（软链也要忽略），且未被 git 跟踪", () => {
     const lines = readFileSync(".gitignore", "utf-8").split(/\r?\n/);
     expect(lines).toContain("node_modules");

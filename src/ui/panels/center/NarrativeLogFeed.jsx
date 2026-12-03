@@ -6,11 +6,12 @@ import { formatRealDateTime, getGameDay, getTimeStr } from "../../../utils/mudHe
 import { useGameStore } from "../../../store/gameStore.js";
 import { openOverlay, OVERLAY, showNotice } from "../../../store/uiStore.js";
 import {
-  useSessionUi, setActiveNpcMenu, setCenterView, setCharacterPageTarget, setInputCapsule,
+  useSessionUi, setActiveNpcMenu, setCenterView, setCharacterPageTarget, setInputCapsule, setAnnoteMode,
 } from "../../../store/sessionUiStore.js";
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 import { NPC_ART } from "../../../domain/data/art/artManifest.js";
 import { RENDER_TEXT_BUDGET, capGroupsByText, createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText, repeatStack } from "./feedModel.js";
+import AnnoteBlock, { annoteCount } from "./AnnoteBlock.jsx";
 import ArtImage from "../../components/ArtImage.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
 import { districtOfRoomLine, narratorArtUrl, placeArtUrl } from "../../art/art.js";
@@ -122,10 +123,13 @@ export default function NarrativeLogFeed({
   isNpcHere = () => true,
 }) {
   const log = useGameStore(s => s?.log) || [];
+  const roundNotes = useGameStore(s => s?.roundNotes);
+  const annoteMode = useSessionUi(s => s?.annoteMode || "brief");
   const room = useGameStore(s => s?.room);
   const varTree = useGameStore(s => s?.varTree);
   const narratorAffection = useGameStore(s => s?.narrator?.affection ?? 0);
   const dialoguePortraitMode = useSessionUi(s => s?.dialoguePortraitMode || "gutter");
+  const isMobile = useSessionUi(s => s?.isMobile);
   const knownSpeakers = useMemo(() => {
     const set = new Set(NPC_ART);
     for (const npc of room?.npcs || []) if (npc?.name) set.add(npc.name);
@@ -198,6 +202,8 @@ export default function NarrativeLogFeed({
   const [renderBudget, setRenderBudget] = useState(RENDER_TEXT_BUDGET);
   const { groups: shownGroups, hiddenCount } = capGroupsByText(foldFailedRuns(groups), renderBudget);
 
+  // 批语栏：同一回合多组只落一次（键对齐见 commitRound 回合前 time）
+  const annoteSeenTurns = new Set();
   let lastCommandIndex = -1;
   for (let i = log.length - 1; i >= 0; i -= 1) {
     if (log[i].t === LOG_T.CMD) { lastCommandIndex = i; break; }
@@ -322,6 +328,17 @@ export default function NarrativeLogFeed({
         }) : undefined;
 
         let trackedTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
+        const groupTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
+        const annoteNote = annoteMode !== "off" && !annoteSeenTurns.has(groupTurn) && groupTurn != null ? roundNotes?.[groupTurn] : null;
+        if (annoteNote) annoteSeenTurns.add(groupTurn);
+        const annoteN = annoteCount(annoteNote, annoteMode);
+        const annoteKey = `annote:${cmdIdx}`;
+        const annoteOpen = collapsedGroups.has(annoteKey);
+        const toggleAnnote = () => setCollapsedGroups(prev => {
+          const next = new Set(prev);
+          if (next.has(annoteKey)) next.delete(annoteKey); else next.add(annoteKey);
+          return next;
+        });
         const headerMark = turnEntry && (g.cmd || g.replies.length > 0) ? markClock(turnEntry) : null;
         const units = groupReplies(visibleReplies);
         const lookName = lookTargetOf(g.cmd, knownSpeakers);
@@ -432,6 +449,34 @@ export default function NarrativeLogFeed({
                   );
                 })()}
                 {isActiveGroup && showSkeleton && <NarrativeSkeleton key={`skel-${groupKey}`} />}
+              </div>
+            )}
+            {annoteNote && annoteN > 0 && (
+              <div className="annote-rail">
+                {isMobile ? (
+                  <>
+                    <span className="annote-mobile-bar">
+                      <button type="button" className="annote-toggle log-inline-link" onClick={toggleAnnote}>
+                        {annoteOpen ? "收起批语" : `批 · ${annoteN}`}
+                      </button>
+                      <span className="annote-mobile-modes" role="group" aria-label="批语栏档位">
+                        {[["off", "合"], ["brief", "略"], ["detail", "详"]].map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className="annote-mode-tab"
+                            data-on={annoteMode === key}
+                            aria-pressed={annoteMode === key}
+                            onClick={() => setAnnoteMode(key)}
+                          >{label}</button>
+                        ))}
+                      </span>
+                    </span>
+                    {annoteOpen && <AnnoteBlock note={annoteNote} mode={annoteMode} />}
+                  </>
+                ) : (
+                  <AnnoteBlock note={annoteNote} mode={annoteMode} />
+                )}
               </div>
             )}
           </div>

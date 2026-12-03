@@ -39,6 +39,7 @@ export const CUT_POS = {
 // ① drop-shadow 的 filter 放在带 preserve-3d 的元素上会强制 flat 化、背面永远出不来——阴影只能挂外壳 .gs-tilt；
 // ② 父层 scale 过渡 + 子层 rotateY 过渡分开跑会被合成器卡在中途——放大与翻转必须合并在 .gs-flip 同一个 transform 里过渡。
 export const GS_CSS = `
+  .gs-intel{ color:var(--gold-light); font-size:var(--fs-sm); margin-left:10px; }
   .gs-seat:hover{ z-index:200 !important; }
   .gs-tilt{ transform-origin:50% 80%; filter:drop-shadow(0 8px 16px rgba(0,0,0,.65)); }
   .gs-flip{ position:relative; width:100%; aspect-ratio:941/1672; transform-origin:50% 80%;

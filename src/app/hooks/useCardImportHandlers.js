@@ -7,6 +7,8 @@ import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js"
 import { deriveMovesetFromSkills, hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
 import { STARTER_SKILLS } from "../../domain/data/kungfu/starterKungfu.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
+import { childhoodStarterEffect } from "../../features/npc/ocRecruit.js";
+import { FIXED_OC_BY_ID } from "../../domain/data/dungeon/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 
@@ -14,7 +16,7 @@ export function useCardImportHandlers({
   setVarTree, schedulerRef,
 }) {
   // Store 直读（路线一）：char/skills/inv/companionState/log 的写全走 gameActions。
-  const { setChar, setSkills, setInv, setCompanionState, setLog } = gameActions;
+  const { setChar, setSkills, setInv, setCompanionState, setLog, setFlags } = gameActions;
   const addLog = (lines) => setLog((p) => [...p, ...stampLogEntries(lines, gameStore.getState().time)]);
   const handleImportNpcs = useCallback((npcs) => applyResult(featureCtx(), () => {
     const n = importedRegistry.registerImported(npcs, {});
@@ -73,7 +75,7 @@ export function useCardImportHandlers({
     if (n) addLog([{ t: "sys", text: `  ${n} 条地理与规矩已入册，提到时自会浮现。` }]);
   }, { feature: "cards.importWorld" }), [addLog]);
 
-  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, bodyProfile, portraitUrl }) => applyResult(featureCtx(), () => {
+  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, bodyProfile, portraitUrl, childhood }) => applyResult(featureCtx(), () => {
     const starterSkill = !fromCard && STARTER_SKILLS.find((skill) => skill.id === starterSkillId);
     const initialSkills = starterSkill ? [{
       ...starterSkill, level: 1, exp: 0, maxExp: 100, stage: "入门",
@@ -121,6 +123,18 @@ export function useCardImportHandlers({
         if (npcData) {
           setCompanionState(prev => unlockImportedCompanion(prev, npcData));
           addLog([{ t: "sys", text: `  （开局同行「${starterName}」已随队）` }]);
+        }
+      }
+      // 单 B「青梅竹马同行」：旗与入队同一事务落这份新档（本函数即创角边界，全程同步无
+      // await，markGameReplaced 收尾换代——写不到旧档）。不走 recruitOC（局中再邀语义），
+      // 直接 childhoodStarterEffect 入槽 bondRoute=childhood 终身绑定；提示只报机制无成品叙事。
+      if (childhood?.checked) {
+        const adv = FIXED_OC_BY_ID[childhood.id] || FIXED_OC_BY_ID.adv_xu_mingyue;
+        const eff = adv && childhoodStarterEffect(gameStore.getState().companionState, adv, childhood.name);
+        if (eff) {
+          setFlags((prev) => ((prev || []).includes(eff.flag) ? prev : [...(prev || []), eff.flag]));
+          setCompanionState(eff.companionState);
+          addLog([{ t: "sys", text: `  （${eff.displayName}随行入队）` }]);
         }
       }
       markGameReplaced();

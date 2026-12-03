@@ -5,12 +5,12 @@ import { CATALOG_INDEX } from "../../../data/items/catalog.js";
 import { COMPANION_PROFILES } from "../../../data/npc/companionProfiles.js";
 import { NPC_POOL } from "../../../data/npc/npcPool.js";
 import { ADVENTURER_POOL } from "../../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../../data/dungeon/adventurersIP.js";
 
 // B07 修：来信/旁白里具名人物裸名出现，模型把「鱼丽」当一条鱼（「和一条鱼丽动起手」
 // 实证穿帮）。提示词注入人物身份对照表——提到的具名人物都是人不是物件鱼虫。
 const FIGURE_LOOKUP = new Map(
-  [...Object.values(RESIDENT_NPCS).flat(), ...NPC_POOL, ...ADVENTURER_POOL, ...ADVENTURER_POOL_IP]
+  [...Object.values(RESIDENT_NPCS).flat(), ...NPC_POOL, ...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY]
     .filter((n) => n?.name)
     .map((n) => [n.name, n]),
 );
