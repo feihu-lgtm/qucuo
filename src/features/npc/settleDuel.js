@@ -16,6 +16,7 @@ import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { add, applyWrite, set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { forceAdvanceQuest } from "../quest/logic.js";
 import { sectSparRepGain, SECT_SPARS } from "../../domain/rules/economy/sectSpar.js";
+import { settleArenaBout, settleArenaBoss } from "../../domain/rules/festival/huanxiArena.js";
 import { factionRepDeltas } from "../../domain/rules/economy/factionRep.js";
 import { recordNemesisDuel, scarFromBattleLog, nemesisFactionOf, findNemesisEntry } from "../../domain/rules/nemesis/nemesisEngine.js";
 import { recordWeaponVictory } from "../../domain/rules/items/itemAwaken.js";
@@ -316,6 +317,66 @@ export function settleNpcDuel(state, npc, {
           npcs: (prev?.npcs || []).filter((n) => n?.name !== npc.name),
         }));
       }
+    }
+  }
+
+  // P2-8 初五擂台：打擂者（arenaBout 戳）与圣女罗琦的 boss 战走系统账——
+  // 彩头银两/声誉/首胜大奖在此落账；连胜三场后罗琦才认账（bossOpen 闸门在域内）。
+  if (outcome === "win" && npc?.arenaBout) {
+    const bout = settleArenaBout(state.time || 0, working.varTree, npc, { outcome });
+    if (bout && !bout.repeat) {
+      if (bout.repGain) {
+        for (const [faction, delta] of Object.entries(factionRepDeltas({ 欢喜教: bout.repGain }, working.varTree))) {
+          addChange(changes, working, "varTree", (prev) => applyWrite(
+            { varTree: prev || {} }, add(["世界", "势力声誉", faction], delta),
+          ).state.varTree);
+        }
+      }
+      if (bout.money) {
+        addChange(changes, working, "char", updateField("char", add("char.money", bout.money)));
+      }
+      if (bout.ledgerPatch) {
+        addChange(changes, working, "varTree", (prev) => {
+          const tree = prev || {};
+          return {
+            ...tree,
+            世界: {
+              ...(tree.世界 || {}),
+              欢喜擂: { ...(tree.世界?.欢喜擂 || {}), [bout.ledgerPatch.key]: { wins: bout.ledgerPatch.wins, bossWon: bout.ledgerPatch.bossWon } },
+            },
+          };
+        });
+      }
+      logs.push(...bout.logs.map((l) => ({ ...l, settlePart: "arena" })));
+      // 打擂者胜负即离场：胜过的不再上台，名册重建自然清走；当场也撤下避免再战
+      if (Array.isArray(working.room?.npcs)) {
+        addChange(changes, working, "room", (prev) => ({
+          ...(prev || {}),
+          npcs: (prev?.npcs || []).filter((n) => n?.name !== npc.name),
+        }));
+      }
+    }
+  }
+  if (outcome === "win" && npc && npc.name === "罗琦") {
+    const boss = settleArenaBoss(state.time || 0, working.varTree, working.flags || state.flags || [], npc, { outcome });
+    if (boss) {
+      if (boss.repGain) {
+        for (const [faction, delta] of Object.entries(factionRepDeltas({ 欢喜教: boss.repGain }, working.varTree))) {
+          addChange(changes, working, "varTree", (prev) => applyWrite(
+            { varTree: prev || {} }, add(["世界", "势力声誉", faction], delta),
+          ).state.varTree);
+        }
+      }
+      if (boss.money) {
+        addChange(changes, working, "char", updateField("char", add("char.money", boss.money)));
+      }
+      if (boss.items.length) {
+        addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...(Array.isArray(prev) ? prev : []), ...boss.items])));
+      }
+      if (boss.firstFlag) {
+        addChange(changes, working, "flags", updateField("flags", set("flags", [...(working.flags || []), boss.firstFlag])));
+      }
+      logs.push(...boss.logs.map((l) => ({ ...l, settlePart: "arena" })));
     }
   }
 

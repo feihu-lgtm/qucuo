@@ -27,6 +27,15 @@ const FACTION_SHOPS = {
     // 合稿「唐门·七、1」加分行为 1：暗器铺/唐堡内库累计大额消费，每满 300 两 +3，上限 3 次。
     spendBonus: { per: 300, rep: 3, times: 3 },
   },
+  // 欢喜堂库房（P2-8）：购买制照青城——声誉门槛+银两；交恶只摆绿品加价，死敌拒售。
+  欢喜库房: {
+    faction: "欢喜教", idPrefix: "huanxi_purchase",
+    outlets: { chest_xianghangkufang: "vault" },
+    nowhere: "须到天都镇欢喜堂库房才能买欢喜教的香料秘货。",
+    banned: "守库香女收了灯：「欢喜教不做死敌的生意。」",
+    hostileClosed: {},
+    hostileQualities: ["绿"],
+  },
   青城商坊: {
     faction: "青城派", idPrefix: "qingcheng_purchase",
     outlets: { sectshop_yajiang: "vault" },
