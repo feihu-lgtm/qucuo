@@ -92,6 +92,8 @@ export function stepHourlyBeat(state, registry) {
   const book = { ...(world.编队册 || {}) };
   const activeSquads = [];
 
+  const arrivalEffects = []; // 编队到站效果（onArrive），随事件录同链落地
+  const earlyPowerDelta = {}; // 到站 boostPower（与冲突 powerDelta 合并）
   for (const squad of registry?.roamingSquads || []) {
     const route = squad.route || [];
     if (route.length < 2) continue;
@@ -118,12 +120,35 @@ export function stepHourlyBeat(state, registry) {
     }
     book[squad.id] = entry;
     activeSquads.push({ squad, entry });
+    // 到站账：编队挪进新节点触发 onArrive（clearSituation/addTargetSituation/boostPower）——
+    // 注册表校验早认这三个键，但此前没有任何地方消费，茶马帮到站不生云集、
+    // 行医队到站不解狼嚎，全是死数据。到站效果借事件录落地（与冲突局势同一条激活链）。
+    const arrived = prev?.node !== entry.node;
+    if (arrived && squad.onArrive && (squad.onArrive.clearSituation || squad.onArrive.addTargetSituation || squad.onArrive.boostPower)) {
+      const arrFlavorSeed = hashStr(`${Math.floor(state.time || 0)}|${squad.id}|${entry.node}|arr`);
+      const arrPool = [
+        `${squad.name || squad.id}抵达${entry.node}，驮队进了场。`,
+        `${squad.name || squad.id}到了${entry.node}，街口一阵忙活。`,
+        `${squad.name || squad.id}一行人马进了${entry.node}。`,
+        `${entry.node}来了${squad.name || squad.id}，铃铛一路响。`,
+      ];
+      arrivalEffects.push({
+        id: `wev_arr_${Math.floor(state.time || 0)}_${squad.id}_${entry.node}`,
+        day: Math.floor((state.time || 0) / 24), turn: state.time || 0, kind: "编队到站",
+        text: arrPool[arrFlavorSeed % arrPool.length],
+        district: entry.node,
+        knownDistricts: [entry.node],
+        addTargetSituation: squad.onArrive.addTargetSituation || null,
+        clearSituation: squad.onArrive.clearSituation || null,
+      });
+      if (squad.onArrive.boostPower) earlyPowerDelta[squad.faction] = (earlyPowerDelta[squad.faction] || 0) + squad.onArrive.boostPower;
+    }
   }
 
   // 冲突检测：同节点敌对编队张力 >= 70 → 每节拍最多抽样一场（确定性）
   const events = [];
   const hpUpdates = {}; // npcId -> hpRatio
-  const powerDelta = {}; // faction -> delta
+  const powerDelta = { ...earlyPowerDelta }; // faction -> delta（含到站 boostPower）
   const tensionDeltas = []; // [a, b, delta]
   const byNode = new Map();
   for (const item of activeSquads) {
@@ -215,7 +240,7 @@ export function stepHourlyBeat(state, registry) {
       });
     }
   }
-  return { squadBook: book, events, hpUpdates, powerDelta, tensionDeltas };
+  return { squadBook: book, events: [...arrivalEffects, ...events], hpUpdates, powerDelta, tensionDeltas };
 }
 
 // 跨日节拍：过期局势移除/张力回落/战力稳态恢复/事件扩散 1 跳。
@@ -311,6 +336,12 @@ function stepSingleBeat(state, registry) {
                   cards.push({ id: sit.id, sinceDay: ev.day, expireDay: ev.day + (sit.durationDays || 3), sourceEventId: ev.id });
                   boards[ev.district] = cards;
                 }
+              }
+              // 到站清局：onArrive.clearSituation（茶马帮到站解伤药紧俏、行医队到站解狼嚎）
+              for (const sitId of [].concat(ev.clearSituation || []).filter(Boolean)) {
+                const cards = (boards[ev.district] || []).filter((c) => c.id !== sitId);
+                if (cards.length) boards[ev.district] = cards;
+                else delete boards[ev.district];
               }
             }
             w.据点局势 = boards;

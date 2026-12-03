@@ -11,7 +11,7 @@ export function withdrawalSummary(state, { rateMult = 1 } = {}) {
     ? Math.floor((state.time - state.depositedAt) / 24)
     : 0;
   const interest = state.deposit > 0
-    ? Math.floor(state.deposit * (Math.pow(1.02 * rateMult, elapsed) - 1))
+    ? Math.floor(state.deposit * (Math.pow(1 + 0.02 * rateMult, elapsed) - 1))
     : 0;
   return { elapsed, interest, total: state.deposit + interest };
 }

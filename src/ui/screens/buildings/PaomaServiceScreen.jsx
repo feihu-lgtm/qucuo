@@ -3,6 +3,8 @@ import React from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { getPaomaCycleInfo } from "../../../features/festival/logic.js";
 import { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag } from "../../../features/festival/logic.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { serviceQuote, INN_SERVICE_CAT } from "../../../app/buildingWorld.js";
 
 const dimMarginStyle = { color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginTop: 8 };
 const padStyle = { padding: 16 };
@@ -10,6 +12,11 @@ const textStyle = { color: "var(--text)", marginBottom: 12, fontSize: "var(--fs-
 const rowStyle = { display: "flex", gap: 8, flexWrap: "wrap" };
 
 export default function PaomaServiceScreen({ building, char, flags, time, inv, innerRoomName, inline, onClose, onInnEvent, onFeed, onBath, onRest }) {
+  // 住宿显价与 restAtInn 结算同源：这里只加局势倍率做展示，结算以当下局势重算
+  const lens = useBuildingLens(building);
+  const innBase = building.innPrice || 10;
+  const restCost = serviceQuote(innBase, lens, INN_SERVICE_CAT.rest);
+  const superCost = serviceQuote(innBase * 3, lens, INN_SERVICE_CAT.rest);
   const day = Math.floor((time || 0) / 24);
   const phase = getPaomaCycleInfo(time).phase;
   const monthIndex = getPaomaCycleInfo(time).monthIndex;
@@ -49,12 +56,12 @@ export default function PaomaServiceScreen({ building, char, flags, time, inv, i
           {isInn && (
             // Review：际遇屏不能把住宿功能顶掉——普通/上等客房同 InnScreen 口径补上。
             <>
-              <Btn label={`普通客房（${building.innPrice || 10}两）`}
-                disabled={money < (building.innPrice || 10)}
-                onClick={() => onRest?.(building.innPrice || 10, "普通客房")} />
-              <Btn label={`上等厢房（${(building.innPrice || 10) * 3}两）`}
-                disabled={money < (building.innPrice || 10) * 3}
-                onClick={() => onRest?.((building.innPrice || 10) * 3, "上等厢房")} />
+              <Btn label={`普通客房（${restCost}两）`}
+                disabled={money < restCost}
+                onClick={() => onRest?.(innBase, "普通客房")} />
+              <Btn label={`上等厢房（${superCost}两）`}
+                disabled={money < superCost}
+                onClick={() => onRest?.(innBase * 3, "上等厢房")} />
             </>
           )}
           <Btn secondary label="关闭" onClick={onClose} />

@@ -162,7 +162,7 @@ export const qucuoCorePack = {
       when: { not: ["ws_dajianlu_blockade"] },
       members: ["pool_zhang_shang", "pool_dao_scar"],
       combatPower: 40,
-      onArrive: { clearSituation: "sit_herb_shortage", boostPower: 2 },
+      onArrive: { clearSituation: "sit_herb_shortage", boostPower: 2, addTargetSituation: ["sit_tea_horse_fair"] },
       onDefeated: { addTargetSituation: ["sit_road_blockade", "sit_herb_shortage"], tensionDelta: 12 },
     },
     {
