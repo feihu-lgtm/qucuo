@@ -71,6 +71,9 @@ function Bubble({ msg, name, onClaim, rendezvous }) {
       {!msg.fromMe && <NpcAvatar name={name} size="sm" />}
       <div className="letters-bubble">
         <div className="letters-bubble-meta">{kindLabel}　{getTimeStr(msg.turn).split("·").slice(0, 2).join("　")}</div>
+        {!msg.fromMe && msg.causeEvents?.length > 0 && (
+          <div className="letters-cause">为何来信：前些日子{msg.causeEvents[0]}。</div>
+        )}
         <div className="letters-bubble-body">{msg.content}</div>
         {msg.rendezvousId && <RendezvousCard rdv={rendezvous?.[msg.rendezvousId]} />}
         {msg.giftItem && (

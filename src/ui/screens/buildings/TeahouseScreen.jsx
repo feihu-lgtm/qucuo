@@ -2,6 +2,7 @@ import React from "react";
 import { random } from "../../../utils/rng.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import { useTeahouseEventTexts } from "../../../app/hooks/teahouseEvents.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { Overlay, Header, Btn } from "./common.jsx";
 
 // 茶馆：花少量银两听掌柜说话，注入随机传闻
@@ -29,7 +30,15 @@ export default function TeahouseScreen({ building, char, flags, time, onClose, i
   // WO-25I：已传到本据点的世界事件（事件录按地图跳数逐日扩散）混进茶馆风声——
   // 距离近的先听到、远隔重山的后听到。新鲜时事权重同传闻账翻倍。
   const eventTexts = useTeahouseEventTexts(6);
-  const pool = [...dynamicTexts, ...dynamicTexts, ...eventTexts, ...eventTexts, ...RUMORS];
+  // WO-26N 对齐共用条：共用条（BuildingWorldStrip）已把本据点风声免费摆在标题栏——
+  // 同一条文字花钱再听一遍就是重复，听掌柜池里先剔除与共用条逐字相同的条目；
+  // 打探的智谋分级（listenToRumor 里 wit>=6/8 的追加）不变。
+  const lens = useBuildingLens(building);
+  const stripTexts = new Set((lens?.rumors || []).map((t) => String(t).trim()).filter(Boolean));
+  const dedup = (texts) => texts.filter((t) => !stripTexts.has(String(t).trim()));
+  const heardDynamic = dedup(dynamicTexts);
+  const heardEvents = dedup(eventTexts);
+  const pool = [...heardDynamic, ...heardDynamic, ...heardEvents, ...heardEvents, ...RUMORS];
 
   return (
     <Overlay onClose={onClose} inline={inline}>
