@@ -190,6 +190,9 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
           {buyWarn && <span style={{ color: "var(--ink-rose)", fontSize: "var(--fs-sm)", marginLeft: 10 }}>{buyWarn}</span>}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
+          {!closed && bidders.length > 0 && (
+            <button onClick={doSpot} disabled={!!spotted[stone?.id]} style={topBtn}>识破做局</button>
+          )}
           <button onClick={minimizeTable} style={topBtn}>最小化 ▬</button>
           <button onClick={onClose} style={topBtn}>离场 ✕</button>
         </div>
@@ -255,11 +258,6 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
             </PanelBtn>
           );
         })}
-        {!closed && bidders.length > 0 && (
-          <PanelBtn img={UI("bar_wood.webp")} kind="wood" disabled={!!spotted[stone?.id]} onClick={doSpot}>
-            识破做局
-          </PanelBtn>
-        )}
         <div style={{ width: 10 }} />
         {!closed && topBidder && (
           <PanelBtn img={UI("bar_paper.webp")} kind="paper" big onClick={() => sellTo(topBidder)}>
