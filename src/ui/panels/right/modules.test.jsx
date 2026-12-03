@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -158,5 +159,22 @@ describe("任务 face", () => {
     expect(migrateRightFaces(legacy, storage).faces).toHaveLength(6);
     expect(store.get(QUEST_FACE_MIGRATION_KEY)).toBe("1");
     expect(migrateRightFaces(legacy, storage)).toBe(legacy);
+  });
+});
+
+// 回归：队伍行里下拉框按最长选项撑宽，把名字卡挤成细竖条、头像压出卡外、名字竖排。
+describe("队伍行布局", () => {
+  const css = readFileSync(new URL("../panels.css", import.meta.url), "utf-8");
+  const rule = (sel) => {
+    const at = css.indexOf(`${sel} {`);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  it("行可换行，名字卡留底宽，下拉框可收缩，详字钮不收缩", () => {
+    expect(rule(".team-row")).toContain("flex-wrap: wrap;");
+    expect(rule(".team-portrait-card")).toContain("flex: 1 1 9em;");
+    expect(rule(".team-portrait-card")).toContain("min-width: min(9em, 100%);");
+    expect(rule(".team-station-select")).toMatch(/flex: 1 1 6em;[\s\S]*min-width: 0;[\s\S]*max-width: 100%;/);
+    expect(rule(".team-detail-btn")).toMatch(/flex: none;[\s\S]*white-space: nowrap;/);
+    expect(rule(".npc-ava")).toContain("flex-shrink: 0;");
   });
 });

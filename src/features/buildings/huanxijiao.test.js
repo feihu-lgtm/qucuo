@@ -68,7 +68,7 @@ describe("欢喜教", () => {
     expect(room("伽罗旧神殿").exits.w).toBe("欢喜堂");
     expect(isInnerExitUnlocked(room("伽罗旧神殿").unlockCondition, { questProgress: done("huanxijiao_1_xiangzhongyi") })).toBe(false);
     expect(isInnerExitUnlocked(room("伽罗旧神殿").unlockCondition, { questProgress: done("huanxijiao_2_biwuzhaoxian") })).toBe(true);
-    expect(at("莲花廊")).toMatchObject({ id: "chest_xianghangkufang", type: "chest", house: "欢喜堂库房", emptyStock: true });
+    expect(at("莲花廊")).toMatchObject({ id: "chest_xianghangkufang", type: "sectshop", shopKey: "欢喜库房" });
     expect(isInnerExitUnlocked(room("莲花廊").unlockCondition, { varTree: rep(39) })).toBe(false);
     expect(isInnerExitUnlocked(room("莲花廊").unlockCondition, { flags: ["欢喜教弟子"], varTree: rep(10) })).toBe(true);
   });

@@ -11,26 +11,31 @@
 // 不然一次性塞进来出了问题不好定位是骨架错了还是逻辑错了。
 
 import GiftPicker from "./GiftPicker.jsx";
-import React, { useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
-import ModalShell from "../primitives/ModalShell.jsx";
+import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
+import { beginPanelMorph, finishPanelMorph } from "../motion/flip.js";
 import NpcAvatar from "./NpcAvatar.jsx";
 import { npcDisplayArtUrl } from "../art/art.js";
 import { gameStore } from "../../store/gameStore.js";
 
 // 会伤和气的动作：标题用朱红字提醒（夜色精修：朱红只给要紧处，其余动作用正文色）。
 const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
+// 菜单态面板宽度；送礼态改用 GiftPicker 自己的 .gift-picker-panel 版式。
+const MENU_PANEL = { width: 340 };
 
-export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
+export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   const [showGiftPicker, setShowGiftPicker] = useState(false);
+  // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
+  useLayoutEffect(() => { finishPanelMorph(); }, [showGiftPicker]);
   // 点头像放大立绘（人物栏点头像时直接以放大态打开）；没有立绘的人物只有印章，不放大。
   const portraitUrl = npcDisplayArtUrl(npc?.name, npc, gameStore.getState());
   const [zoom, setZoom] = useState(Boolean(initialZoom && portraitUrl));
   const isMerchant = !!QUCUO_SHOPS[npc.name] || hasOcShop(npc.name);
-  // 伙伴候选（目前只有雪豹）：官方六件套之外单独一个"邀请入队"按钮，只在
-  // 尚未解锁时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
+  // 伙伴候选（雪豹/墨团等）：官方六件套之外单独一个"邀请入队"按钮，只在
+  // 尚未解锁且已认人（inviteBlocked 由上层按 companionInviteBlock 算好）时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
   // （细看/送礼/拜师/偷窃仍然对已入队的雪豹开放；切磋自 B02 起对自己人收着，见下）。
-  const canInvite = (!!npc.companionCandidate || !!npc.imported) && !companionUnlocked && (npc.name !== "雪豹" || flags.includes("snow_leopard_trusted"));
+  const canInvite = (!!npc.companionCandidate || !!npc.imported) && !companionUnlocked && !inviteBlocked;
   // B02：自己人不切磋——判据在 companion.js ownTeamSparBlock，由上层算好经 prop
   // 传入（照 lethalBlockReason 惯例）。不无声隐藏，给 deterministic 原因。
 
@@ -48,7 +53,7 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
     }] : []),
     { key: "steal", label: "偷窃", desc: "趁其不备，顺手牵羊", available: true, onClick: () => onSteal(npc) },
     { key: "talk", label: "对话", desc: "上前搭话", available: true, onClick: () => { onTalk(npc); onClose(); } },
-    { key: "gift", label: "送礼", desc: "赠人以物，结个善缘", available: true, onClick: () => setShowGiftPicker(true) },
+    { key: "gift", label: "送礼", desc: "赠人以物，结个善缘", available: true, onClick: (event) => { beginPanelMorph(event?.currentTarget); setShowGiftPicker(true); } },
     { key: "learn", label: "拜师", desc: "求教一身本事", available: true, onClick: () => { onLearnSkill(npc); onClose(); } },
     ...(isMerchant ? [{ key: "trade", label: "交易", desc: "买卖货品", available: true, onClick: () => { onTrade(npc); onClose(); } }] : []),
     ...(canInvite ? [{ key: "invite", label: "邀请入队", desc: "结为同行的伙伴", available: true, onClick: () => { onInviteCompanion(npc); onClose(); } }] : []),
@@ -63,21 +68,29 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
     ...(npc.stationed && npc.companion ? [{ key: "recall", label: "跟上我", desc: "唤回身边，结伴同行", available: true, onClick: () => { onRecallCompanion?.(npc); onClose(); } }] : []),
   ];
 
-  if (showGiftPicker) {
-    return (
-      <GiftPicker
-        title={`送给${npc.name}`}
-        note="当面交到对方手上。"
-        inv={inv || []}
-        confirmLabel="送出"
-        onClose={() => setShowGiftPicker(false)}
-        onPick={(item) => { onGift(npc, item); onClose(); }}
-      />
-    );
-  }
+  const backToMenu = (event) => { beginPanelMorph(event?.currentTarget); setShowGiftPicker(false); };
 
+  // 送礼态与菜单态共用同一个外壳：Esc/点遮罩在送礼态是“返回菜单”，不播收回。
   return (
-    <ModalShell onClose={onClose} layer="dialog" backdrop="soft" mobile="sheet" showClose={false} ariaLabel={`与${npc.name}互动`} panelStyle={{ width: 340 }}>
+    <ModalShell
+      onClose={showGiftPicker ? () => setShowGiftPicker(false) : onClose}
+      exitAnimation={!showGiftPicker}
+      layer="dialog" backdrop="soft" mobile="sheet" showClose={false}
+      ariaLabel={showGiftPicker ? `送给${npc.name}` : `与${npc.name}互动`}
+      panelClassName={showGiftPicker ? "gift-picker-panel" : ""}
+      panelStyle={showGiftPicker ? undefined : MENU_PANEL}
+    >
+      {showGiftPicker ? (
+        <GiftPicker
+          bare
+          title={`送给${npc.name}`}
+          note="当面交到对方手上。"
+          inv={inv || []}
+          confirmLabel="送出"
+          onClose={backToMenu}
+          onPick={(item) => { onGift(npc, item); onClose(); }}
+        />
+      ) : (<>
       {zoom && (
         <button type="button" className="npc-menu-portrait" onClick={() => setZoom(false)} title="收起立绘" aria-label={`收起${npc.name}的立绘`}>
           <img src={portraitUrl} alt={npc.name} />
@@ -113,8 +126,9 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
       </div>
 
       <div style={{ textAlign: "center", marginTop: 14 }}>
-        <span className="mobile-touch-target" onClick={onClose} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>取消</span>
+        <ModalCancel className="mobile-touch-target" onClick={onClose} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>取消</ModalCancel>
       </div>
+      </>)}
     </ModalShell>
   );
 }

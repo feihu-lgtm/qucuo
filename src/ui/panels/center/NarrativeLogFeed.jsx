@@ -1,5 +1,5 @@
 import { openLetters } from "../../../store/sessionUiStore.js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import LogEntry, { NarrativeSkeleton, isNarrativePlaceholder } from "../../components/LogEntry.jsx";
 import DuelSettleCard from "../../components/DuelSettleCard.jsx";
 import { formatRealDateTime, getGameDay, getTimeStr } from "../../../utils/mudHelpers.js";
@@ -15,6 +15,15 @@ import AnnoteBlock, { annoteCount } from "./AnnoteBlock.jsx";
 import ArtImage from "../../components/ArtImage.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
 import { districtOfRoomLine, narratorArtUrl, placeArtUrl } from "../../art/art.js";
+import { capture, consumeCapture, measure, play } from "../../motion/flip.js";
+import { EASE_INPLACE } from "../../motion/prefs.js";
+import { isRestored, isStreamingNow, markRestored, pickSiblingsAfter } from "../../motion/feedMotion.js";
+
+// 折叠离场的兜底时长：animationend 未触发时最迟这么久照常提交折叠。
+const COLLAPSE_FALLBACK_MS = 500;
+const flipKey = (gk) => `feed-group:${gk}`;
+// 正常为 cont-body-out；减少动态效果下 tokens.css 换成 cont-rm-fade-out。
+const LEAVE_ANIMATIONS = new Set(["cont-body-out", "cont-rm-fade-out"]);
 
 // 对象级稳定 React Key：彻底避免在流式占位/插入地名/后台补写时因数组下标左移右移，
 // 导致 React 错认兄弟节点、重播入场动画或把行跳飞。
@@ -162,6 +171,50 @@ export default function NarrativeLogFeed({
   const nearBottomRef = useRef(true);
   const prevLenRef = useRef(0);
 
+  // ── 折叠与展开的连续性（模式 h）──
+  // mountedEntries：本次提交里已挂载的条目对象；展开时只把“此刻没挂着”的条目登记为恢复，
+  // 被恢复的槽位挂 data-restored，motion.css §11 让它整体后半程淡入、不重播叙事层入场动画。
+  const renderedEntries = new Set();
+  const mountedEntriesRef = useRef(new Set());
+  const pendingFlipRef = useRef([]);
+  const [leavingKey, setLeavingKey] = useState(null);
+  const leavingCommitRef = useRef(null);
+
+  useLayoutEffect(() => {
+    mountedEntriesRef.current = renderedEntries;
+    const keys = pendingFlipRef.current;
+    if (!keys.length) return;
+    pendingFlipRef.current = [];
+    const feed = feedRef.current;
+    if (!feed) return;
+    const byKey = new Map();
+    for (const el of feed.querySelectorAll(":scope > [data-gk]")) byKey.set(el.dataset.gk, el);
+    for (const key of keys) {
+      const el = byKey.get(key);
+      const first = consumeCapture(flipKey(key));
+      if (el && first) play(el, first, { token: "--cont-move", easing: EASE_INPLACE });
+    }
+  });
+
+  useEffect(() => {
+    if (!leavingKey) return undefined;
+    const timer = setTimeout(() => leavingCommitRef.current?.(), COLLAPSE_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [leavingKey]);
+
+  // 点击前记下被点组之后、可视区内兄弟（组与独立行）的位置；流式中或加载中一律不做位移。
+  const captureSiblings = (clickedKey) => {
+    const feed = feedRef.current;
+    if (!feed || isStreamingNow(log, loading)) return;
+    const els = [...feed.querySelectorAll(":scope > [data-gk]")];
+    const view = measure(feed);
+    const picked = pickSiblingsAfter(els.map((el) => ({ key: el.dataset.gk, rect: measure(el) })), clickedKey, view);
+    const byKey = new Map(els.map((el) => [el.dataset.gk, el]));
+    for (const key of picked) capture(flipKey(key), byKey.get(key));
+    pendingFlipRef.current = picked;
+  };
+  const restoreUnmounted = (entries) => markRestored(entries, mountedEntriesRef.current);
+
   const handleScroll = () => {
     const el = feedRef.current;
     if (!el) return;
@@ -247,7 +300,7 @@ export default function NarrativeLogFeed({
     <div ref={feedRef} onScroll={handleScroll} data-testid="narrative-log" style={{ display: hidden ? "none" : "block", flex: 1, padding: "20px 32px", overflowY: "auto", overflowX: "hidden", fontFamily: "var(--font-center)", fontSize: "var(--fs-center-body)", lineHeight: "var(--lh-narrative)", letterSpacing: "0.3px" }}>
       {hiddenCount > 0 && (
         <div className="narrative-folded" data-testid="narrative-earlier">
-          <button type="button" className="log-inline-link" onClick={() => setRenderBudget((b) => b + RENDER_TEXT_BUDGET)}>
+          <button type="button" className="log-inline-link" onClick={() => { restoreUnmounted(log); setRenderBudget((b) => b + RENDER_TEXT_BUDGET); }}>
             展开更早的记录（还有 {hiddenCount} 段）
           </button>
         </div>
@@ -255,6 +308,7 @@ export default function NarrativeLogFeed({
       {shownGroups.map((g, gi) => {
         if (g.standalone) {
           const entry = g.standalone;
+          renderedEntries.add(entry);
           const isRoom = entry.t === LOG_T.ROOM;
           const isLetter = isLetterEntry(entry);
           const hasText = Boolean(entry.text?.trim());
@@ -278,6 +332,8 @@ export default function NarrativeLogFeed({
             <div
               key={getEntryRenderKey(entry, `standalone-${gi}`)}
               className={standaloneCls}
+              data-gk={getEntryRenderKey(entry, `standalone-${gi}`)}
+              data-restored={isRestored(entry) ? "true" : undefined}
             >
               {arrivalSrc && (
                 <div className="narrative-arrival">
@@ -321,11 +377,43 @@ export default function NarrativeLogFeed({
           : (g.replies[0] ? `orphan-${getStableUid(g.replies[0])}` : `group-${gi}`);
         const isActiveGroup = Boolean(g.cmd && g.cmd === lastCommand);
         const headerDivided = !collapsed && shouldDivideGroupHeader(g, isActiveGroup, showSkeleton);
-        const toggleCollapse = canCollapse ? () => setCollapsedGroups(prev => {
-          const next = new Set(prev);
-          if (next.has(cmdIdx)) next.delete(cmdIdx); else next.add(cmdIdx);
-          return next;
-        }) : undefined;
+        const commitToggle = () => {
+          leavingCommitRef.current = null;
+          setLeavingKey(null);
+          setCollapsedGroups(prev => {
+            const next = new Set(prev);
+            if (next.has(cmdIdx)) next.delete(cmdIdx); else next.add(cmdIdx);
+            return next;
+          });
+        };
+        const isLeaving = leavingKey === groupKey;
+        // 展开：先登记恢复条目、记下兄弟位置，再提交。
+        // 折叠：正文先在 30% 时长内淡出（data-leaving），animationend 后再提交；离场中再点即撤销。
+        // 流式中或加载中：直接提交，不做离场与位移（恢复登记照做）。
+        const toggleCollapse = canCollapse ? () => {
+          if (isLeaving) {
+            leavingCommitRef.current = null;
+            setLeavingKey(null);
+            return;
+          }
+          if (collapsed) {
+            restoreUnmounted(visibleReplies);
+            captureSiblings(groupKey);
+            commitToggle();
+            return;
+          }
+          if (isStreamingNow(log, loading)) {
+            commitToggle();
+            return;
+          }
+          captureSiblings(groupKey);
+          leavingCommitRef.current = () => { captureSiblings(groupKey); commitToggle(); };
+          setLeavingKey(groupKey);
+        } : undefined;
+        const onBodyAnimationEnd = (event) => {
+          if (!isLeaving || event.target !== event.currentTarget || !LEAVE_ANIMATIONS.has(event.animationName)) return;
+          leavingCommitRef.current?.();
+        };
 
         let trackedTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
         const groupTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
@@ -355,7 +443,7 @@ export default function NarrativeLogFeed({
         ));
 
         return (
-          <div key={groupKey} className="narrative-group">
+          <div key={groupKey} className="narrative-group" data-gk={groupKey}>
             {foldedList.length > 0 && (
               <div className="narrative-folded">
                 <button type="button" className="log-inline-link" onClick={toggleFold}>
@@ -392,7 +480,8 @@ export default function NarrativeLogFeed({
               </div>
             )}
             {!collapsed && (visibleReplies.length > 0 || (isActiveGroup && showSkeleton)) && (
-              <div className={g.cmd ? "narrative-group-body narrative-group-body--indented" : "narrative-group-body"}>
+              <div className={g.cmd ? "narrative-group-body narrative-group-body--indented" : "narrative-group-body"}
+                data-leaving={isLeaving ? "true" : undefined} onAnimationEnd={onBodyAnimationEnd}>
                 {(() => {
                   // 立绘只包住细看那一回合：同组后面换了回合（切磋、搭话接在后头）的行回到版心左边界。
                   let lookRowCount = units.length;
@@ -405,8 +494,11 @@ export default function NarrativeLogFeed({
                   const showDivider = Boolean(dividerMark) || (isLetterRow && ri > 0 && entry?.realTs != null);
                   if (entryTurn !== null) trackedTurn = entryTurn;
                   if ((turnChanged || showDivider) && ri < lookRowCount) lookRowCount = ri;
+                  const unitEntries = unit.kind === "ledger" || unit.kind === "settle" ? unit.entries : [entry];
+                  for (const e of unitEntries) if (e && typeof e === "object") renderedEntries.add(e);
                   return (
-                    <div key={getEntryRenderKey(entry, `reply-${groupKey}`)} className="narrative-reply-slot">
+                    <div key={getEntryRenderKey(entry, `reply-${groupKey}`)} className="narrative-reply-slot"
+                      data-restored={isRestored(entry) ? "true" : undefined}>
                       {showDivider && (
                         <div className="narrative-time-divider">
                           <span className="narrative-time-divider-line" />

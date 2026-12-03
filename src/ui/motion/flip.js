@@ -143,3 +143,60 @@ export function slideMarker(el, prev, next, {
     id: `${ANIMATION_PREFIX}marker`,
   });
 }
+
+// ── 弹窗面板同壳换页（Top 10 第 5 项，模式 b）────────────────────────────
+// 外壳 ModalShell 的面板节点不变，只换内容。面板变大时用 clip-path: inset() 从旧矩形揭示到新矩形
+// （只触发重绘、不触发布局，是规范登记的唯一例外）；变小时不裁切，只让新内容淡入。
+
+const MORPH_KEY = "modal-panel-morph";
+let morphPanel = null;
+
+export function revealInsets(first, last) {
+  if (!first || !last) return null;
+  const top = Math.max(0, first.top - last.top);
+  const left = Math.max(0, first.left - last.left);
+  const right = Math.max(0, (last.left + last.width) - (first.left + first.width));
+  const bottom = Math.max(0, (last.top + last.height) - (first.top + first.height));
+  if (top + left + right + bottom < 1) return null;
+  return { top, right, bottom, left };
+}
+
+export function revealFrom(panel, first, { win } = {}) {
+  if (!panel || typeof panel.animate !== "function" || !first) return null;
+  if (reducedMotion(win)) return null;
+  const insets = revealInsets(first, measure(panel));
+  if (!insets) return null;
+  const duration = durationOf("--cont-menu", { win });
+  if (duration <= 0) return null;
+  const { top, right, bottom, left } = insets;
+  return panel.animate(
+    [
+      { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)` },
+      { clipPath: "inset(0px 0px 0px 0px)" },
+    ],
+    { duration, easing: EASE_CONTINUITY, id: `${ANIMATION_PREFIX}reveal` },
+  );
+}
+
+// 在点击处理函数里调用：从触发元素找到所在面板，记下旧矩形。
+export function beginPanelMorph(fromEl) {
+  const panel = fromEl && typeof fromEl.closest === "function" ? fromEl.closest(".ui-modal-panel") : null;
+  if (!panel) return null;
+  capture(MORPH_KEY, panel);
+  morphPanel = panel;
+  return panel;
+}
+
+// 在 useLayoutEffect 里调用：新内容已提交、尚未绘制。给面板打 data-morph 让新内容在后半程淡入，
+// 并在面板变大时做外框揭示。没有 begin 过（首次挂载、Esc 返回）则什么都不做。
+export function finishPanelMorph({ win } = {}) {
+  const panel = morphPanel;
+  morphPanel = null;
+  if (!panel || panel.isConnected === false) return null;
+  const first = consumeCapture(MORPH_KEY);
+  if (!first) return null;
+  if (typeof panel.removeAttribute === "function") panel.removeAttribute("data-morph");
+  void panel.offsetWidth; // 先清再设，保证连续换页时淡入能重新开始
+  if (typeof panel.setAttribute === "function") panel.setAttribute("data-morph", "on");
+  return revealFrom(panel, first, { win });
+}
