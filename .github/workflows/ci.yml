@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run docs-gate
       - run: npm run verify
+      - run: npm run verify:props
       - run: npm run ratchet
         env:
           # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵
