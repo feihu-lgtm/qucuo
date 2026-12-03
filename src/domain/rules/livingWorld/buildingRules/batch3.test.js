@@ -10,6 +10,7 @@ import { placeBet } from "../../../../features/festival/logic.js";
 import { applyInboundLetter } from "../../../../features/pigeon/inbound.js";
 import { threadOf } from "../../letters/threads.js";
 import { FESTIVAL_CONTESTS } from "../../../data/festival/festivalData.js";
+import { stepLivingWorld } from "../worldPulse.js";
 
 const registry = buildDefaultRegistry();
 const lensOf = (situations, district = "打箭炉") => buildingLens(
@@ -177,5 +178,67 @@ describe("WO-26L 来信来由", () => {
     expect(vt.世界.来信箱[0].causeEvents).toBeUndefined();
     expect(vt.角色.桑杰.飞鸽[0].causeEvents).toBeUndefined();
     expect(r.logs.some((l) => l.text.includes("为何来信"))).toBe(false);
+  });
+});
+
+// ── WO-26M 节庆 A 案：pilgrim 编队签发链（Review 0002 修复的行为锁） ──
+function simulateDays(days) {
+  let state = { time: 0, varTree: { 世界: {} } };
+  const snaps = [];
+  for (let d = 1; d <= days; d += 1) {
+    const r = stepLivingWorld({ ...state, time: d * 24 }, registry);
+    if (r) state = { ...state, time: d * 24, varTree: r.changes.varTree(state.varTree) };
+    else state = { ...state, time: d * 24 };
+    snaps.push({ day: d, state });
+  }
+  return snaps;
+}
+
+describe("WO-26M A案 编队签发链", () => {
+  const snaps = simulateDays(20);
+
+  it("转山客潮真签发：出现的节点必是仪仗队路线节点，且卡在编队脚下（真到达才签发）", () => {
+    let seen = 0;
+    for (const { state } of snaps) {
+      const boards = state.varTree?.世界?.据点局势 || {};
+      for (const [node, cards] of Object.entries(boards)) {
+        if (!(cards || []).some((c) => c.id === "sit_pilgrim_crowded")) continue;
+        seen += 1;
+        expect(["丹霞城", "喇嘛庙", "白塔", "后山平台"]).toContain(node);
+        // 离站收市同口径：卡只躺在编队当前所在节点
+        expect(state.varTree.世界.编队册?.sq_sakya_procession?.node).toBe(node);
+      }
+    }
+    expect(seen).toBeGreaterThan(0); // 二十天里仪仗队一直在走，客潮不可能一天都不生
+  });
+
+  it("香客盈门真签发：只落雪山弟子游历队路线三站", () => {
+    let seen = 0;
+    for (const { state } of snaps) {
+      const boards = state.varTree?.世界?.据点局势 || {};
+      for (const [node, cards] of Object.entries(boards)) {
+        if (!(cards || []).some((c) => c.id === "sit_pilgrim_flow")) continue;
+        seen += 1;
+        expect(["大草甸", "鱼定村", "喇嘛庙"]).toContain(node);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("局势在才抬倍率：仪仗队站后山平台时节庆注上抬高，平时 50", () => {
+    // 逐日扫到仪仗队正在后山平台的一天——路线四站 ping-pong，二十天内必到
+    const hit = snaps.find(({ state }) => state.varTree?.世界?.编队册?.sq_sakya_procession?.node === "后山平台");
+    expect(hit, "20 天模拟内仪仗队应到过后山平台").toBeTruthy();
+    const cards = hit.state.varTree.世界.据点局势?.["后山平台"] || [];
+    expect(cards.some((c) => c.id === "sit_pilgrim_crowded")).toBe(true);
+    const lens = buildingLens(
+      { time: hit.state.time, varTree: hit.state.varTree, room: { name: "后山平台", npcs: [] }, innerRoomName: null },
+      { district: "后山平台" },
+      { registry, stats: { 智谋: 5, 魅力: 5 } },
+    );
+    expect(festivalBetCap(lens)).toBe(Math.round(50 * 1.25));
+    expect(festivalOddsMult(lens)).toBeGreaterThan(1);
+    // 对照：没有客潮卡的节点倍率恒 1
+    expect(festivalBetCap(lensOf([], "后山平台"))).toBe(50);
   });
 });
