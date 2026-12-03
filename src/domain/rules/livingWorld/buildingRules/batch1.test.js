@@ -215,10 +215,12 @@ describe("Review 返工补强：利率公式/到站生命周期/医馆结算不�
       varTree: { 世界: { 据点局势: { 打箭炉: [{ id: "sit_herb_shortage", sinceDay: 9, expireDay: 12 }] }, 编队册: {}, tension: {} } },
     };
     const out = stepHourlyBeat(state, registry);
-    const arrivals = out.events.filter((e) => e.kind === "编队到站" && e.id.includes("sq_chama_caravan"));
+    // 到/离站效果走 boardEffects 侧通道，不进事件录（防挤掉路遇冷却账）
+    const arrivals = (out.boardEffects || []).filter((e) => e.squadId === "sq_chama_caravan" && e.addSituation);
     expect(arrivals.length).toBe(1);
-    expect([].concat(arrivals[0].addTargetSituation)).toContain("sit_tea_horse_fair");
+    expect([].concat(arrivals[0].addSituation)).toContain("sit_tea_horse_fair");
     expect(arrivals[0].clearSituation).toBe("sit_herb_shortage");
     expect(arrivals[0].district).toBe(out.squadBook.sq_chama_caravan.node); // 到站节点与位置账一致
+    expect((out.events || []).filter((e) => e.kind === "编队到站")).toEqual([]);
   });
 });

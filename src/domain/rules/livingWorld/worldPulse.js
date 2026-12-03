@@ -92,7 +92,7 @@ export function stepHourlyBeat(state, registry) {
   const book = { ...(world.编队册 || {}) };
   const activeSquads = [];
 
-  const arrivalEffects = []; // 编队到站效果（onArrive），随事件录同链落地
+  const boardEffects = []; // 编队到/离站局势效果（onArrive）——侧通道直落局势板，不进事件录
   const earlyPowerDelta = {}; // 到站 boostPower（与冲突 powerDelta 合并）
   for (const squad of registry?.roamingSquads || []) {
     const route = squad.route || [];
@@ -120,27 +120,29 @@ export function stepHourlyBeat(state, registry) {
     }
     book[squad.id] = entry;
     activeSquads.push({ squad, entry });
-    // 到站账：编队挪进新节点触发 onArrive（clearSituation/addTargetSituation/boostPower）——
+    // 到/离站账：编队挪进新节点触发 onArrive，离开旧节点收走它带来的市集——
     // 注册表校验早认这三个键，但此前没有任何地方消费，茶马帮到站不生云集、
-    // 行医队到站不解狼嚎，全是死数据。到站效果借事件录落地（与冲突局势同一条激活链）。
+    // 行医队到站不解狼嚎，全是死数据。效果走 boardEffects 侧通道直落局势板，
+    // 不进事件录——不然整点到达的流水账会把路遇冷却记录挤出 EVENT_CAP 窗口（Review 实证）。
     const arrived = prev?.node !== entry.node;
     if (arrived && squad.onArrive && (squad.onArrive.clearSituation || squad.onArrive.addTargetSituation || squad.onArrive.boostPower)) {
-      const arrFlavorSeed = hashStr(`${Math.floor(state.time || 0)}|${squad.id}|${entry.node}|arr`);
-      const arrPool = [
-        `${squad.name || squad.id}抵达${entry.node}，驮队进了场。`,
-        `${squad.name || squad.id}到了${entry.node}，街口一阵忙活。`,
-        `${squad.name || squad.id}一行人马进了${entry.node}。`,
-        `${entry.node}来了${squad.name || squad.id}，铃铛一路响。`,
-      ];
-      arrivalEffects.push({
-        id: `wev_arr_${Math.floor(state.time || 0)}_${squad.id}_${entry.node}`,
-        day: Math.floor((state.time || 0) / 24), turn: state.time || 0, kind: "编队到站",
-        text: arrPool[arrFlavorSeed % arrPool.length],
+      boardEffects.push({
         district: entry.node,
-        knownDistricts: [entry.node],
-        addTargetSituation: squad.onArrive.addTargetSituation || null,
+        addSituation: squad.onArrive.addTargetSituation || null,
         clearSituation: squad.onArrive.clearSituation || null,
+        day: Math.floor((state.time || 0) / 24),
+        squadId: squad.id,
       });
+      // 离站收市：商队离开的旧节点，它带来的市集（onArrive.add 的局势卡）随之散去
+      if (prev?.node && squad.onArrive.addTargetSituation) {
+        boardEffects.push({
+          district: prev.node,
+          addSituation: null,
+          clearSituation: squad.onArrive.addTargetSituation,
+          day: Math.floor((state.time || 0) / 24),
+          squadId: squad.id,
+        });
+      }
       if (squad.onArrive.boostPower) earlyPowerDelta[squad.faction] = (earlyPowerDelta[squad.faction] || 0) + squad.onArrive.boostPower;
     }
   }
@@ -240,7 +242,7 @@ export function stepHourlyBeat(state, registry) {
       });
     }
   }
-  return { squadBook: book, events: [...arrivalEffects, ...events], hpUpdates, powerDelta, tensionDeltas };
+  return { squadBook: book, events, boardEffects, hpUpdates, powerDelta, tensionDeltas };
 }
 
 // 跨日节拍：过期局势移除/张力回落/战力稳态恢复/事件扩散 1 跳。
@@ -321,6 +323,27 @@ function stepSingleBeat(state, registry) {
             tension = adjustTension(tension, a, b, delta);
           }
           w.tension = tension;
+          // 编队到/离站局势效果：侧通道直落局势板，不写事件录
+          if (hourly.boardEffects?.length) {
+            const boards = { ...(w.据点局势 || {}) };
+            for (const eff of hourly.boardEffects) {
+              for (const sitId of [].concat(eff.addSituation || []).filter(Boolean)) {
+                const sit = registry?.situations?.find((x) => x.id === sitId);
+                if (!sit) continue;
+                const cards = [...(boards[eff.district] || [])];
+                if (!cards.some((c) => c.id === sit.id)) {
+                  cards.push({ id: sit.id, sinceDay: eff.day, expireDay: eff.day + (sit.durationDays || 3), sourceEventId: `arr_${eff.squadId}` });
+                  boards[eff.district] = cards;
+                }
+              }
+              for (const sitId of [].concat(eff.clearSituation || []).filter(Boolean)) {
+                const cards = (boards[eff.district] || []).filter((c) => c.id !== sitId);
+                if (cards.length) boards[eff.district] = cards;
+                else delete boards[eff.district];
+              }
+            }
+            w.据点局势 = boards;
+          }
           if (hourly.events.length > 0) {
             const prevEvents = Array.isArray(w.事件录) ? w.事件录 : [];
             const ids = new Set(prevEvents.map((e) => e?.id));
