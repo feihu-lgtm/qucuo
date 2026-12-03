@@ -25,7 +25,7 @@ import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { listCharacters } from "../../domain/rules/prompt/mvu.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { getPipelineEntries, getTraceLog } from "../../infra/actionTrace.js";
-import { duelLineup, isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
+import { duelLineup, isCompanionUnlockedByName, ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { ocMenuRoutes } from "../../features/npc/ocRecruit.js";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
@@ -212,6 +212,7 @@ export default function GlobalOverlays({
         flags={flags} companionUnlocked={isCompanionUnlockedByName(companionState, activeNpcMenu.name)}
         nemesisActive={isActiveNemesisNpc(varTree, activeNpcMenu)}
         lethalBlockReason={nemesisLethalBlockReason({ varTree, questProgress }, activeNpcMenu)}
+        sparBlockReason={ownTeamSparBlock({ companionState }, activeNpcMenu)}
       />
     )},
     { show: activeItemMenu, render: () => (

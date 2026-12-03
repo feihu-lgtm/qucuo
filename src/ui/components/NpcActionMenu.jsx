@@ -15,25 +15,28 @@ import React, { useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "./NpcAvatar.jsx";
-import { npcArtUrl } from "../art/art.js";
+import { npcDisplayArtUrl } from "../art/art.js";
+import { gameStore } from "../../store/gameStore.js";
 
 // 会伤和气的动作：标题用朱红字提醒（夜色精修：朱红只给要紧处，其余动作用正文色）。
 const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
 
-export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null }) {
+export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, flags = [], ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 点头像放大立绘（人物栏点头像时直接以放大态打开）；没有立绘的人物只有印章，不放大。
-  const portraitUrl = npcArtUrl(npc);
+  const portraitUrl = npcDisplayArtUrl(npc?.name, npc, gameStore.getState());
   const [zoom, setZoom] = useState(Boolean(initialZoom && portraitUrl));
   const isMerchant = !!QUCUO_SHOPS[npc.name] || hasOcShop(npc.name);
   // 伙伴候选（目前只有雪豹）：官方六件套之外单独一个"邀请入队"按钮，只在
   // 尚未解锁时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
-  // （细看/切磋/送礼/拜师/偷窃仍然对已入队的雪豹开放，不因为入队而消失）。
+  // （细看/送礼/拜师/偷窃仍然对已入队的雪豹开放；切磋自 B02 起对自己人收着，见下）。
   const canInvite = (!!npc.companionCandidate || !!npc.imported) && !companionUnlocked && (npc.name !== "雪豹" || flags.includes("snow_leopard_trusted"));
+  // B02：自己人不切磋——判据在 companion.js ownTeamSparBlock，由上层算好经 prop
+  // 传入（照 lethalBlockReason 惯例）。不无声隐藏，给 deterministic 原因。
 
   const ACTIONS = [
     { key: "look", label: "细看", desc: "端详其人", available: true, onClick: () => { onLook(npc); onClose(); } },
-    { key: "duel", label: "切磋", desc: "以武会友，点到为止", available: true, onClick: () => { onDuel(npc); onClose(); } },
+    { key: "duel", label: "切磋", desc: sparBlockReason || "以武会友，点到为止", available: !sparBlockReason, onClick: sparBlockReason ? () => {} : () => { onDuel(npc); onClose(); } },
     // WO-23C2d：生死战显式入口——只对 active 宿敌出现，文案明写「也决生死」。
     // WO-23C7：任务关键/过客宿敌入口禁用给 deterministic 原因，不隐藏无声——
     // available:false 时 onClick 置空，菜单只剩一句解释。

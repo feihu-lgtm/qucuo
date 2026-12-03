@@ -119,3 +119,11 @@ export function pickMidnightEvent({ varTree, flags = [], rng = random } = {}) {
   for (const [key, w] of weights) { roll -= w; if (roll < 0) { picked = key; break; } }
   return MIDNIGHT_EVENTS[picked];
 }
+
+// 跑马大会彩蛋旗「paoma_caidan_discount」：拿到彩旗情面后跑马集市全场八折。
+// 旗标在 paomadahui-1 任务 onReach 里写一次，消费点只此一处——shopScreen 给
+// 「跑马集市」的 repCoef 乘上这份情面（TradingScreen 里实付=折后价，显示实付一致）。
+export const PAOMA_CAIDAN_PRICE_MOD = 0.8;
+export function paomaMarketPriceMod(flags) {
+  return (flags || []).includes("paoma_caidan_discount") ? PAOMA_CAIDAN_PRICE_MOD : 1;
+}

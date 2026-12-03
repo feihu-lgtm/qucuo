@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { npcArtUrl } from "../art/art.js";
+import { npcDisplayArtUrl } from "../art/art.js";
 import { gameStore } from "../../store/gameStore.js";
 
 // 统一人物头像框（夜色精修 · 镂空水墨底）：
@@ -19,8 +19,10 @@ export default function NpcAvatar({
   // 只传名字时，在场npc若挂着身份配像（passerArt，如税吏→tax-clerk）要带上——
   // 否则路人脸在细看卡/对话 gutters 全部漏成单字印章。
   // 快照读取而非 hook 订阅：头像随父级重渲自然刷新，也兼容测试里直接展开组件的用法。
-  const roomNpc = (gameStore.getState()?.room?.npcs || []).find((n) => n?.name === name);
-  const url = src || npcArtUrl(roomNpc?.passerArt ? roomNpc : name);
+  const state = gameStore.getState();
+  const roomNpc = (state?.room?.npcs || []).find((n) => n?.name === name);
+  // 登记过变体表的 NPC（目前只元朵朵）按节气/生辰/情境换立绘；未登记名字内部直接回默认。
+  const url = src || npcDisplayArtUrl(name, roomNpc, state);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

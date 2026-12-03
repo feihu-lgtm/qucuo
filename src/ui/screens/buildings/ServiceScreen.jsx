@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { SERVICE_MENUS } from "../../../domain/data/buildings/menuData.js";
 import { VENUE_SERVICE_DEFS, venueServicePrice } from "../../../features/buildings/brothel.js";
 import { Overlay, Header, Btn } from "./common.jsx";
+import { useSessionUi } from "../../../store/sessionUiStore.js";
+import { pickLayerText } from "../../../app/buildingWorld.js";
 
 // WO-27B 风月档面板：建筑命中 venueService 白名单时渲染档位列表。
 // 两态邀伴芯片皆可点——未过线走半价清谈态（halfPrice 标注），forbidden 硬锁不渲染。
@@ -14,6 +16,8 @@ export function venueTiersFor(building) {
 
 // 饭馆/酒楼/戏楼：点菜/点单，生成 buff flag，消耗银两
 export default function ServiceScreen({ building, char, time, flags, onClose, inline, onOrder, onEnterBasement, onVenueService, dualCompanions = [], varTree, presentNpcNames = [] }) {
+  // 表里双轨（WO-27A）：■模式下档位名换 innerLabel，数值/解锁条件不变。
+  const nsfwOn = useSessionUi((s) => s.nsfwOn);
   const menuKey = building.menuKey || "饭馆";
   const isRestaurant = building.type === "restaurant";
   const money = char.money || 0;
@@ -41,11 +45,12 @@ export default function ServiceScreen({ building, char, time, flags, onClose, in
             {venueTiers.map(({ key, def }) => {
               const price = venueServicePrice(stateLike, key) ?? def.price;
               const npcBlocked = def.requireNpc && !presentSet.has(def.requireNpc);
+              const tierLabel = pickLayerText(def, "label", nsfwOn);
               if (def.dual) {
                 return (
                   <div key={key} className="venue-tier-card">
                     <div className="venue-tier-head">
-                      <span className="venue-tier-name">{def.label}</span>
+                      <span className="venue-tier-name">{tierLabel}</span>
                       <span className="venue-tier-price">{price} 两起</span>
                     </div>
                     <div className="venue-tier-desc">邀一名同屋可双修的同伴合修（每日一回）；未过线半价清谈护法。</div>
@@ -69,14 +74,14 @@ export default function ServiceScreen({ building, char, time, flags, onClose, in
               return (
                 <div key={key} className="venue-tier-card">
                   <div className="venue-tier-head">
-                    <span className="venue-tier-name">{def.label}</span>
+                    <span className="venue-tier-name">{tierLabel}</span>
                     <span className="venue-tier-price">{price} 两</span>
                   </div>
                   <div className="venue-tier-desc">
                     {npcBlocked ? `${def.requireNpc}不在场，这档暂且办不了。` : `耗时 ${def.timeCost} 时辰`}
                   </div>
                   <Btn
-                    label={def.label}
+                    label={tierLabel}
                     disabled={money < price || npcBlocked}
                     onClick={() => onVenueService?.(key)}
                   />

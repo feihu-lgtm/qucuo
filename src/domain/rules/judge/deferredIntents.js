@@ -4,18 +4,28 @@
 // 只能在叙事完成后由 app 层复用 intentRouter runDeferred 接原入口。
 // 本模块只做收集与预校验，输出最小形状 {kind,target,text}，domain 不 import app/features。
 
+import { ownTeamSparBlock } from "../companion/companion.js";
+
 export const DEFERRED_INTENT_KINDS = new Set(["duel", "trade"]);
 
 // 从 intake actions 收集交互意向：
 //   · condition≠「无」不收（前提未裁，与路由同闸）
 //   · target 必须在场且不是「无」（不在场写失败回执原因）
+//   · duel 提前过 ownTeamSparBlock（自己人切磋不进 intents，写 blocked:"own_team_spar" 供判官早退不耗时）
 //   · 同 kind+target 去重留首条
 // 返回 { intents, failures }——failures 供回执写「未能如愿」，绝不静默。
-export function collectDeferredIntents(actions = [], { npcs = [], isTalk = false } = {}) {
+export function collectDeferredIntents(actions = [], { npcs = [], isTalk = false, companionState } = {}) {
   const intents = [];
   const failures = [];
   if (isTalk) return { intents, failures };
-  const present = new Set((npcs || []).map((n) => n?.name).filter(Boolean));
+  const npcByName = new Map();
+  for (const n of npcs || []) {
+    if (!n?.name) continue;
+    const prev = npcByName.get(n.name);
+    if (!prev || (!prev.companion && !prev.servantOf && (n.companion || n.servantOf))) {
+      npcByName.set(n.name, n);
+    }
+  }
   const seen = new Set();
   for (const action of actions || []) {
     if (!DEFERRED_INTENT_KINDS.has(action?.kind)) continue;
@@ -25,13 +35,21 @@ export function collectDeferredIntents(actions = [], { npcs = [], isTalk = false
       failures.push({ kind: action.kind, reason: "没有明确的对象" });
       continue;
     }
-    if (!present.has(target)) {
+    const targetNpc = npcByName.get(target);
+    if (!targetNpc) {
       failures.push({ kind: action.kind, target, reason: `${target}不在场` });
       continue;
     }
     const key = `${action.kind}|${target}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    if (action.kind === "duel") {
+      const sparBlock = ownTeamSparBlock({ companionState }, targetNpc);
+      if (sparBlock) {
+        failures.push({ kind: action.kind, target, reason: sparBlock, blocked: "own_team_spar" });
+        continue;
+      }
+    }
     intents.push({ kind: action.kind, target, text: String(action.text || "") });
   }
   return { intents, failures };

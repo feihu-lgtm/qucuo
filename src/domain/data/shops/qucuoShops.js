@@ -13,6 +13,9 @@ export function buildShopInventory(shopKey) {
     items: shop.items.map(cfg => ({
       ...makeItem({ name: cfg.name, category: cfg.category, quality: cfg.quality }),
       ...(CATALOG_INDEX[cfg.name]?.consumable ? { consumable: CATALOG_INDEX[cfg.name].consumable } : {}),
+      // 表里双轨：catalog 条目的 desc/inner* 字段落到铺货实例，黑市里层文案才不丢
+      ...(CATALOG_INDEX[cfg.name]?.desc ? { desc: CATALOG_INDEX[cfg.name].desc } : {}),
+      ...(CATALOG_INDEX[cfg.name] ? Object.fromEntries(Object.entries(CATALOG_INDEX[cfg.name]).filter(([k]) => /^inner[A-Z]/.test(k))) : {}),
       ...(cfg.minRep == null ? {} : { minRep: cfg.minRep }),
       ...(cfg.member ? { member: true } : {}),
       ...(cfg.limitOnce ? { limitOnce: cfg.limitOnce } : {}),

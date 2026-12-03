@@ -76,6 +76,7 @@ export const BUILDING_ART = Object.freeze({
   theater: "theater",
   transport: "transport",
   wuguan: "wuguan",
+  xueyao_bed: "xueyao_bed",
 });
 
 export const BUILDING_ID_ART = Object.freeze({
@@ -143,12 +144,14 @@ export const ROOM_ART = Object.freeze({
   }),
 });
 
-// 家园设施图：蜀王庄书房（library）尚未跑图，查不到时设施卡片保留原样。
+// 家园设施图：HOMESTEAD_FEATURES 的设施 id → 文件名；library 与 BUILDING_ART 的
+// 建筑类型 library 共用同一张图（清单 art/building/library.webp）。没登记的不显示图。
 export const HOME_ART = Object.freeze({
   cooking: "home-cooking",
   fireplace: "home-fireplace",
   garden: "home-garden",
   guqin: "home-guqin",
+  library: "library",
   meditation: "home-meditation",
   study: "home-study",
   telescope: "home-telescope",
@@ -159,8 +162,8 @@ export const HOME_ART = Object.freeze({
 export const MAP_ART = "qucuo";
 
 export const NPC_ART = Object.freeze([
-  "一清道长","七彩","上官虹","东方未明","严九斤","丹增","丹巴","乌婆婆","乌鸦","乐无异","乞丐老七","了因师太","于小雪","云天河","云无月","云霁微","秩秩","参昴","鱼丽","仙音","仙音的青鸟","任天翔","任清璇","何雨谢","侯敢","元朵朵","兰姐","关晚棠","净莲","凌香儿","凤鸣","刀疤镖师","北洛","卓央","卓玛","南宫煌","卫紫绫","厉天行","厉苍天","厉苍山","厉苍龙","史燕","叶轻崖","司徒瑛","吕仙儿","周小满","周铭章","呼延雪","哑奴","哑巴七","唐三少","唐仲衡","唐伯渊","唐听竹","唐老太","唐雪见","商葶苧","喇嘛庙住持","嘎则","墨团","墨童","多吉","大公鸡","大桃子","大胡子朱四","太岁","姜云凡","姜泠","姬无双","孙文墨","宋小乙","寒魄","小哼","小牧童阿索","小石头","小虎煞","小蝉","小野猪","山寨喽啰","崔市隐","巴桑","巴登阿妈","幽光灵蛾","张商人","归隐剑客","彭措","彭老四","影奴","愣头侠客","戏班旦角","才旦","扎西","护谷弟子","抱剑童子","拓跋玉儿","招财童子","持堂道人","挂单道人","探路灵鼠","断雷","无名暗卫","无尘","旺堆","明日香","景天","曲幽竹","曲灵犀","曲艳丝","木人桩改","杂耍艺人","杂货商人","李掌柜","李若由","李逍遥","来访武者","松鹤道长","林月如","柳梦璃","柳青鸢","柷敔灵卵","格桑顿珠","桑七","桑杰","桑杰朵杰","梅朵","梵衍那","楚绘","樊未离","樊枯","次仁","欧阳雪","段履霜","殷如月","江小彤","沈弄枢","沈归尘","沈既白","沈湘芸","沈澜","沈濯清","油嘴小贩","泽仁","洛桑","洛桑平措","温掌柜","游方道人","灵蛇","照微","燕未还","燕烈","燕绾烟","狼王","玄女","玄尘师太","玄甲赤骥","玉真子","王小虎","王蓉","珍珠","瑶姬","白凌霜","白婶","白术","白染霜","白猿","白玛次仁","百里屠苏","石墩儿","破军傀","磕长头的朝圣者","秦小鹊","秦红殇","穆怀青","符鬼","管家·陆福生","簪娘","素商","素商的青鸟","索朗","紫灵梦貘","紫玉","紫萱","红莲","红葵","红鳞","纪纹","纵目者","罗布桑","罗琦","罗蛇君","罗那","老仆阿福","老何","老兵退伍汉","老孙","老猎户","老道士","老阿雅婶","老齐","聂秋红","肉包","胡三爷","胭脂扣","胭脂贼","花婆","花嫂","花楹","苍青","苏宛","苏小青","苏折柳","荀杳杳","荆棘","药王幽魂","药童小九","萧沉戟","落第书生","蓝婷","薇霓","虎王","虚白道姑","虞照夜","血刀门徒·初七","血刀门徒·十三","血刀门徒·廿三","行脚僧","街头混混","裴九江","裴惊蛰","裴炽野","说书人陈七","谷月轩","贡布","贺兰昭","赤瞳貂","赤碳","赤练","赤练金雕","赤羽","赫连铸","赵灵儿","赵雅儿","赶马人阿旺","越今朝","越祈","踏云","达摩药堂师父","醉仙蝶","醉花","采药童子","金冠灵蛇","铁伯","铁牛","铁莲和尚","锦官力士","锦官差役","闻人羽","阿呆","阿奴","阿紫","阿翔","阿芷","阿萝","阿萨辛","阿财","阿赌","阿铁","阿雅","阿飞","陆寒枝","陆濯尘","陈九","陈靖仇","陈默","隐龙卫","雪女之影","雪山弟子","雪山银豹","雪豹","霜华剑魄","霜影","霜魄","青玄","青衣楼老板娘","青铜偃甲","青铜面人·丙","青铜面人·乙","青铜面人·甲","青霞子","韩菱纱","顾狂澜","风吹雪","风晴雪","食蛊鸟","馋鸡偃甲","香客老夫人","骡马夫","魇兽幼体","鱼定大娘","麻九娘","黑云踏雪","黑风寨采买","黑骨","齐丽","齐照野","龙汐月","龙葵",
-  "Grok娘", "余味",
+  "一清道长","七彩","上官虹","东方未明","严九斤","丹增","丹巴","乌婆婆","乌鸦","乐无异","乞丐老七","了因师太","于小雪","云天河","云无月","云霁微","秩秩","参昴","鱼丽","仙音","仙音的青鸟","任天翔","任清璇","何雨谢","侯敢","元朵朵","兰姐","关晚棠","净莲","凌香儿","凤鸣","刀疤镖师","北洛","卓央","卓玛","南宫煌","卫紫绫","厉天行","厉苍天","厉苍山","厉苍龙","史燕","叶轻崖","司徒瑛","吕仙儿","周小满","周铭章","呼延雪","哑奴","哑巴七","唐三少","唐仲衡","唐伯渊","唐听竹","唐老太","唐雪见","商葶苧","喇嘛庙住持","嘎则","墨团","墨童","多吉","大公鸡","大桃子","大胡子朱四","太岁","姜云凡","姜泠","姬无双","孙文墨","宋小乙","寒魄","小哼","小牧童阿索","小石头","小虎煞","小蝉","小野猪","山寨喽啰","崔市隐","巴桑","巴登阿妈","幽光灵蛾","张商人","归隐剑客","彭措","彭老四","影奴","愣头侠客","戏班旦角","才旦","扎西","护谷弟子","抱剑童子","拓跋玉儿","招财童子","持堂道人","挂单道人","探路灵鼠","断雷","无名暗卫","无尘","旺堆","明日香","景天","曲幽竹","曲灵犀","曲艳丝","木人桩改","杂耍艺人","杂货商人","李掌柜","李若由","李逍遥","来访武者","松鹤道长","林月如","柳梦璃","柳青鸢","柷敔灵卵","格桑顿珠","桑七","桑杰","桑杰朵杰","梅朵","梵衍那","楚绘","樊未离","樊枯","次仁","欧阳雪","段履霜","殷如月","江小彤","沈弄枢","沈归尘","沈既白","沈湘芸","沈澜","沈濯清","油嘴小贩","泽仁","洛桑","洛桑平措","温掌柜","游方道人","灵蛇","照微","燕未还","燕烈","燕绾烟","狼王","玄女","玄尘师太","玄甲赤骥","玉真子","王小虎","王蓉","珍珠","瑶姬","白凌霜","白婶","白术","白染霜","白猿","白玛次仁","百里屠苏","石墩儿","破军傀","磕长头的朝圣者","秦小鹊","秦红殇","穆怀青","符鬼","管家·陆福生","簪娘","素商","素商的青鸟","索朗","紫灵梦貘","紫玉","紫萱","红莲","红葵","红鳞","纪纹","纵目者","罗布桑","罗琦","罗蛇君","罗那","老仆阿福","老何","老兵退伍汉","老孙","老猎户","老道士","老阿雅婶","老齐","聂秋红","肉包","胡三爷","胭脂扣","胭脂贼","花婆","花嫂","花楹","苍青","苏宛","苏小青","苏折柳","荀杳杳","荆棘","药王幽魂","药童小九","萧沉戟","落第书生","蓝婷","薇霓","虎王","虚白道姑","虞照夜","血刀门徒·初七","血刀门徒·十三","血刀门徒·廿三","行脚僧","街头混混","裴九江","裴惊蛰","裴炽野","说书人陈七","谷月轩","贡布","贺兰昭","赤瞳貂","赤碳","赤练","赤练金雕","赤羽","赫连铸","赵灵儿","赵雅儿","赶马人阿旺","越今朝","越祈","踏云","达摩药堂师父","醉仙蝶","醉花","采药童子","金冠灵蛇","铁伯","铁牛","铁莲和尚","锦官力士","锦官差役","闻人羽","阿呆","阿奴","阿紫","阿翔","阿芷","阿萝","阿萨辛","阿财","阿赌","阿铁","阿雅","阿飞","陆寒枝","陆濯尘","陈九","陈靖仇","陈默","隐龙卫","雪女之影","雪山弟子","雪山银豹","雪豹","霜华剑魄","霜影","霜魄","青玄","青衣楼老板娘","青铜偃甲","青铜面人·丙","青铜面人·乙","青铜面人·甲","青霞子","韩菱纱","顾狂澜","风吹雪","风晴雪","食蛊鸟","馋鸡偃甲","香客老夫人","骡马夫","魇兽幼体","鱼定大娘","麻九娘","黑云踏雪","黑风寨采买","黑骨","齐丽","齐照野","龙汐月","龙葵","柳含烟","金母央金","拉姆曲珍","达娃措姆","燕十三娘","苏清音","苏绛桃","鬼手苏三娘","白栖雪","夏明珠","红衣阿史那","欢喜堂护院武者","红纱魅影护法","天竺弯刀武僧","百花采香女侠","提炉散香使","百花金蚕暗卫","私挖盗玉悍客","赌石疯魔矿匪","老矿把头周瘸子","峨眉清魔弟子","锦官城便衣查税探","百花女侠","六扇门追银捕快","噶举白衣云游客","小香童","雪山查案剑客","私挖客","独眼波钦","受伤的六扇门暗探","钱不空","魏承恩","鬼算子韩九","落魄盗墓客","老石匠赵哑巴","当铺朝奉","残甲持戟卫","执灯巡库老卒","峨眉护宝女侠","蜀王亲卫校尉","青城寻卷剑客","北衙铁尺总捕","都事府清查密探","唐门撬锁巧手","六扇门守渠暗桩","锦官黑市盗宝贼","唐百机","五仙女客","鬼市截胡悍匪","独行拆锁飞贼","萨迦追档红衣使","断指老木匠鲁叔","天龙夺甲护法","唐门外姓伤兵","百机学徒暗哨","唐门千机女刺客","水闸连弩手","机关木人操偶师","天机淬毒铁卫","峨眉破邪女侠","唐堡外姓执法手","青城拆机剑客","唐堡巡阁机括手","五仙偷方采毒客","铁臂王三","套近乎的糖画师","铁口老胡","花脸猴子","换山货的牧民","货郎阿牛","收旧货的货郎","顺手牵羊小毛贼","喝高了的酒蒙子","占道赖账恶霸","江湖卖膏药骗子","嘴硬的年轻愣头侠","玉泉寨赶集摔跤壮汉","黑风寨乔装买盐小喽啰","村口霸道大公鸡","抢肉包子的野土狗王","踏峡骢","追风獒","巡江獭","踏雪犊","黑羽燕","穿云隼","日轮雀","探岩铁鼹","小鱼干傀儡","黑曜小犬","双子星铃","银鱼符","丹青引","听雨铃","阿依古丽","丐帮三星探路汉","驯马老汉","锦官黑市收图客","澡堂老婆子","萨迦工巧明学者","阿墨",
+  "笑敖", "余味",
   "阿洛扎西", "朱弦", "马跃川", "格桑央绒",
   "洛桑曲培", "云丹梅朵", "赤桑多杰", "白玛令仪",
   "仁杰洛布", "玉珍桑果", "达杰听风", "索央踏浪",
@@ -171,6 +174,108 @@ export const NPC_ART = Object.freeze([
   "摆渡老汉多吉", "牧场头人仁青", "盘道人·白衣赤列", "拜火大迦叶·燃灯", "拜火三迦叶·明空", "寻访使·楚臣", "转世法王·白衣少年", "拜火二迦叶·灿莲",
   "逆行护法·琼波", "天铁匠首·贡布", "九乘长老·木雅仲巴", "铁钎掘藏师·阿旺", "九算神婆·雍措", "象雄大宗主·桑吉坚赞", "金翅武师·阿古顿巴",
 ]);
+
+// 立绘变体：同一 NPC 按节气/生辰/情境换用的替换立绘，文件放 public/art/npc/<名字>·<键>.webp。
+// 键 NPC 显示名 → 变体键 → 文件名；默认主立绘仍是 NPC_ART 里的同名文件，查不到变体自动回落。
+// 变体怎么挑见 domain/rules/npc/npcArtVariant.js；变体文件名不登记进 NPC_ART（它们不是独立 NPC）。
+export const NPC_ART_VARIANTS = Object.freeze({
+  "白栖雪": Object.freeze({
+    "立春": "白栖雪·立春",
+    "雨水": "白栖雪·雨水",
+    "惊蛰": "白栖雪·惊蛰",
+    "春分": "白栖雪·春分",
+    "清明": "白栖雪·清明",
+    "谷雨": "白栖雪·谷雨",
+    "立夏": "白栖雪·立夏",
+    "小满": "白栖雪·小满",
+    "芒种": "白栖雪·芒种",
+    "夏至": "白栖雪·夏至",
+    "小暑": "白栖雪·小暑",
+    "大暑": "白栖雪·大暑",
+    "立秋": "白栖雪·立秋",
+    "处暑": "白栖雪·处暑",
+    "白露": "白栖雪·白露",
+    "秋分": "白栖雪·秋分",
+    "寒露": "白栖雪·寒露",
+    "霜降": "白栖雪·霜降",
+    "立冬": "白栖雪·立冬",
+    "小雪": "白栖雪·小雪",
+    "大雪": "白栖雪·大雪",
+    "冬至": "白栖雪·冬至",
+    "小寒": "白栖雪·小寒",
+    "大寒": "白栖雪·大寒",
+    "睡衣": "白栖雪·睡衣",
+    "温泉": "白栖雪·温泉",
+    "雪夜": "白栖雪·雪夜",
+  }),
+  "夏明珠": Object.freeze({
+    "立春": "夏明珠·立春",
+    "雨水": "夏明珠·雨水",
+    "惊蛰": "夏明珠·惊蛰",
+    "春分": "夏明珠·春分",
+    "清明": "夏明珠·清明",
+    "谷雨": "夏明珠·谷雨",
+    "立夏": "夏明珠·立夏",
+    "小满": "夏明珠·小满",
+    "芒种": "夏明珠·芒种",
+    "夏至": "夏明珠·夏至",
+    "小暑": "夏明珠·小暑",
+    "大暑": "夏明珠·大暑",
+    "立秋": "夏明珠·立秋",
+    "处暑": "夏明珠·处暑",
+    "白露": "夏明珠·白露",
+    "秋分": "夏明珠·秋分",
+    "寒露": "夏明珠·寒露",
+    "霜降": "夏明珠·霜降",
+    "立冬": "夏明珠·立冬",
+    "小雪": "夏明珠·小雪",
+    "大雪": "夏明珠·大雪",
+    "冬至": "夏明珠·冬至",
+    "小寒": "夏明珠·小寒",
+    "大寒": "夏明珠·大寒",
+    "睡衣": "夏明珠·睡衣",
+    "温泉": "夏明珠·温泉",
+    "雪夜": "夏明珠·雪夜",
+  }),
+  "元朵朵": Object.freeze({
+    "立春": "元朵朵·立春",
+    "雨水": "元朵朵·雨水",
+    "惊蛰": "元朵朵·惊蛰",
+    "春分": "元朵朵·春分",
+    "清明": "元朵朵·清明",
+    "谷雨": "元朵朵·谷雨",
+    "立夏": "元朵朵·立夏",
+    "小满": "元朵朵·小满",
+    "芒种": "元朵朵·芒种",
+    "夏至": "元朵朵·夏至",
+    "小暑": "元朵朵·小暑",
+    "大暑": "元朵朵·大暑",
+    "立秋": "元朵朵·立秋",
+    "处暑": "元朵朵·处暑",
+    "白露": "元朵朵·白露",
+    "秋分": "元朵朵·秋分",
+    "寒露": "元朵朵·寒露",
+    "霜降": "元朵朵·霜降",
+    "立冬": "元朵朵·立冬",
+    "小雪": "元朵朵·小雪",
+    "大雪": "元朵朵·大雪",
+    "冬至": "元朵朵·冬至",
+    "小寒": "元朵朵·小寒",
+    "大寒": "元朵朵·大寒",
+    "生辰": "元朵朵·生辰",
+    "军装": "元朵朵·军装",
+    "盛唐": "元朵朵·盛唐",
+    "娘娘装": "元朵朵·娘娘装",
+    "男友衣": "元朵朵·男友衣",
+    "西洋宫装": "元朵朵·西洋宫装",
+    "游侠": "元朵朵·游侠",
+    "水着": "元朵朵·水着",
+    "夸聪明": "元朵朵·夸聪明",
+    "一贫如洗": "元朵朵·一贫如洗",
+    "第一桶金": "元朵朵·第一桶金",
+    "深夜温柔": "元朵朵·深夜温柔",
+  }),
+});
 
 export const ITEM_ART = Object.freeze(["accessory-beads","accessory-charm","accessory-fang","accessory-hairpin","accessory-jade","accessory-mirror","accessory-ring","accessory-sachet","accessory-token","armor-apron","armor-cloth","armor-fur","armor-guard","armor-heavy","armor-leather","armor-monk","armor-soft","armor-taoist","misc-food","misc-herb","misc-key","misc-letter","misc-pill","misc-silver","misc-sutra","misc-talisman","misc-wine","weapon-crossbow","weapon-dagger","weapon-hammer","weapon-hidden","weapon-saber","weapon-spear","weapon-staff","weapon-sword","weapon-whip"]);
 
@@ -212,4 +317,4 @@ export const ITEM_NAME_ART = Object.freeze({
   "中阴还魂散": "中阴还魂散",
 });
 
-export const QUEST_ART = Object.freeze(["baihuamen_1_huajiufengbo","baihuamen_2_guyinganxiang","baihuamen_3_shixinyudu","baihuamen_4_wuxianjiuan","baihuamen_5_hualuotusi","baihuamen_rank_yinmeiling","baihuamen_rank_zunke","baihuamen_side_1_tuimozhang","baihuamen_side_2_shishuzudecha","baihuamen_side_3_duanyucaique","bounty_bandit","bounty_daluma","bounty_wolves3","divine_budongmingwang","divine_dizang","divine_huxiao","divine_niepanyin","divine_shuangtianyue","emei_1_xichengshiyao","emei_2_fodaoshilian","emei_3_minjiangjiuyue","emei_4_jianchujinding","emei_cangjian_yinjian","emei_sub1_chaojingbashiba","emei_sub2_baiyuanshiyuan","emei_sub3_duanzanzhuihen","eq_awang_tiandu","eq_lama_xingjiao","eq_lizhang_tiandu","eq_zhangshang_yuquan","eq_zhuoma_goncuo","eq_zhusi_yiding","finale_neutral_baihua","finale_neutral_huanxi","finale_neutral_lama","finale_neutral_xueshan","gaibang_1_yiwanxizhou","gaibang_2_taomindejiaoyin","gaibang_3_zhangmuhedui","gaibang_4_jiuenyuxinzhai","gaibang_5_shiliudagouzhen","gaibang_join_xiaokao","gaibang_s1_xujiejiuyue","gaibang_s2_jianluyiyao","gaibang_s3_jiuguiduzu","gaze_1_mitu","gaze_2_xiashan","gaze_3_buhuan","he_yuxie_line","heifengzhai_1_wolu_yufei","heifengzhai_2_meimeidexiaoxi","heifengzhai_3_5_jieyao","heifengzhai_3_shangshan","heifengzhai_4_guanjiadetongjiling","heifengzhai_5_langyanjiuzhang","hidden_all_collect_line","huanxijiao_1_xiangzhongyi","huanxijiao_2_biwuzhaoxian","huanxijiao_3_guanjiadetanzi","huanxijiao_4_jinguanchengdeanxian","huanxijiao_5_guanjiadetuxi","huanxijiao_6_juezhanqianye","huanxijiao_6a_bangguanjia","huanxijiao_6b_bangfanyanna","huanxijiao_dive_1_caimaixiangliao","huanxijiao_dive_2_paomahuideyaoqing","huanxijiao_dive_3_gongyangyishi","huanxijiao_dive_4_yaobobiandegushi","huanxijiao_dive_5_dizidegusi","hunter_learn_quest","jinguancheng_guan1_xinren","jinguancheng_guan2_guitu","jinguancheng_guan2a_toukao","jinguancheng_guan2b_zhongli","jinguancheng_zhi2_tianduanxian","jinguancheng_zhi3_hongmotuming","lamamiao_1_xianghuoanying","lamamiao_2_canjuanjiuhui","lamamiao_3_xuenihongzhua","lamamiao_4_digongwenxin","lamamiao_5_zhongmingsanshinian","lamamiao_side_1_xueshancaoyao","lamamiao_side_2_jiumenraodao","lamamiao_side_3_dixiayaorou","lanjie_line","paoma_saima","paoma_shejian","paoma_wubi","paoma_ziye","qingcheng_1_taogongdao","qingcheng_2_maoming","qingcheng_3_jianyue","qingcheng_4_shanmen_jueze","qingcheng_5_songfeng_xidu","qingcheng_side1_sishibabai","qingcheng_side2_yijianweizhen","qingcheng_side3_taijiechen","sanxingpai_1_xujiejiuyue","sanxingpai_2_sanmianjianzhen","sanxingpai_3_tongyinxuanji","sanxingpai_4_sanshinianjiushi","sanxingpai_5_jinwupowang","sanxingpai_side_1_xuwaijiuyao","sanxingpai_side_2_chiluhuo","sanxingpai_side_3_shenniaocanye","snow_leopard_quest","tangmen_1_anxianglaike","tangmen_2_tuimoqingjiang","tangmen_3_zhulintingfeng","tangmen_4_wuxianhuohuan","tangmen_5_jiaguichujian","tangmen_s1_yajiangtieyin","tangmen_s2_duanertingji","tangmen_s3_qingchengjiuzhen","tianlong_1_caodianxueshui","tianlong_2_xifengruying","tianlong_3_shishixunzong","tianlong_4_xueqitunchuan","tianlong_4_zhigeanhuo","tianlong_5_baiqizhige","tianlong_5_tieqitatu","tianlong_z1_yechaxiyan","tianlong_z2_xiuluogong","tigerside_16_fenzang","tigerside_17_qinshi","tigerside_18_heidian","tigerside_19_yirong","tigerside_20_fengkou","tusiline_2_xueshan_dizi","tusiline_3_zuihua","tusiline_4_husong","tusiline_5_daifu","tutorial_four_estates","village1_lubujianbuping","village2_jieshixiajiu","village3_zanghan_hunshi","village4_zahuoshangren_jinhuonan","village5_laolieshu_chuanren","village6_jieshichongli","wuxianjiao_1_zilanwenjing","wuxianjiao_2_dudianyiying","wuxianjiao_3_shijiejiuhen","wuxianjiao_4_chiwujiaoyi","wuxianjiao_5_yingguandingtan","wuxianjiao_side_1_shujinxiangnang","wuxianjiao_side_2_ext_yaofang","wuxianjiao_side_2_xueshanhanlu","wuxianjiao_side_3_shigujianghu","xian2_10_yinju","xian2_6_mixin","xian2_7_jiadiqi","xian2_8_tingyu","xian2_9_yupei","xueshan_1_shuangjie_wenmen","xueshan_2_hanji_tang","xueshan_3_emei_jiushu","xueshan_4_yadi_zhenxiang","xueshan_5_pojie_chushan","xueshan_side_1_xuelian_jishi","xueshan_side_2_hongtong_baiyuan","xueshan_side_3_shuangtian_wenjian","yudingcun_side1_yushan_chuhuan","yudingcun_side2_shuangshui_ka","yudingcun_side3_ye_song_chaomian","yudingtusi_1_xunshan_cuiliang","yudingtusi_2_caodian_anliang","yudingtusi_3_jiuqi_canyin","yudingtusi_4_gushu_wenxin","yudingtusi_5_dou_dizhu","yudingtusi_side1_paoma_yishi","yudingtusi_side2_anu_xunyuan","yudingtusi_side3_qiangwai_qingke","yuquanzhai_1_mumutongdemaoniu","yuquanzhai_2_liruoyoudeshangduizhang","yuquanzhai_3_danzengdemabian","yuquanzhai_4_zhuomadeqingkejiu","yuquanzhai_5_gongcuohaideyueding","yuquanzhai_6_langquyimeng","zhaxi_line"]);
+export const QUEST_ART = Object.freeze(["baihuamen_1_huajiufengbo","baihuamen_2_guyinganxiang","baihuamen_3_shixinyudu","baihuamen_4_wuxianjiuan","baihuamen_5_hualuotusi","baihuamen_rank_yinmeiling","baihuamen_rank_zunke","baihuamen_side_1_tuimozhang","baihuamen_side_2_shishuzudecha","baihuamen_side_3_duanyucaique","blackmarket_1_powancangjin","bounty_bandit","bounty_daluma","bounty_wolves3","divine_budongmingwang","divine_dizang","divine_huxiao","divine_niepanyin","divine_shuangtianyue","emei_1_xichengshiyao","emei_2_fodaoshilian","emei_3_minjiangjiuyue","emei_4_jianchujinding","emei_cangjian_yinjian","emei_sub1_chaojingbashiba","emei_sub2_baiyuanshiyuan","emei_sub3_duanzanzhuihen","eq_awang_tiandu","eq_lama_xingjiao","eq_lizhang_tiandu","eq_zhangshang_yuquan","eq_zhuoma_goncuo","eq_zhusi_yiding","finale_neutral_baihua","finale_neutral_huanxi","finale_neutral_lama","finale_neutral_xueshan","gaibang_1_yiwanxizhou","gaibang_2_taomindejiaoyin","gaibang_3_zhangmuhedui","gaibang_4_jiuenyuxinzhai","gaibang_5_shiliudagouzhen","gaibang_join_xiaokao","gaibang_s1_xujiejiuyue","gaibang_s2_jianluyiyao","gaibang_s3_jiuguiduzu","gaze_1_mitu","gaze_2_xiashan","gaze_3_buhuan","he_yuxie_line","heifengzhai_1_wolu_yufei","heifengzhai_2_meimeidexiaoxi","heifengzhai_3_5_jieyao","heifengzhai_3_shangshan","heifengzhai_4_guanjiadetongjiling","heifengzhai_5_langyanjiuzhang","hidden_all_collect_line","huachi_1_fuhuaanqu","huanhua_1_jinshuiduanxian","huanxijiao_1_xiangzhongyi","huanxijiao_2_biwuzhaoxian","huanxijiao_3_guanjiadetanzi","huanxijiao_4_jinguanchengdeanxian","huanxijiao_5_guanjiadetuxi","huanxijiao_6_juezhanqianye","huanxijiao_6a_bangguanjia","huanxijiao_6b_bangfanyanna","huanxijiao_dive_1_caimaixiangliao","huanxijiao_dive_2_paomahuideyaoqing","huanxijiao_dive_3_gongyangyishi","huanxijiao_dive_4_yaobobiandegushi","huanxijiao_dive_5_dizidegusi","hunter_learn_quest","jinguancheng_guan1_xinren","jinguancheng_guan2_guitu","jinguancheng_guan2a_toukao","jinguancheng_guan2b_zhongli","jinguancheng_zhi2_tianduanxian","jinguancheng_zhi3_hongmotuming","lamamiao_1_xianghuoanying","lamamiao_2_canjuanjiuhui","lamamiao_3_xuenihongzhua","lamamiao_4_digongwenxin","lamamiao_5_zhongmingsanshinian","lamamiao_side_1_xueshancaoyao","lamamiao_side_2_jiumenraodao","lamamiao_side_3_dixiayaorou","lanjie_line","paoma_prep_caidan","paoma_prep_meiduo","paoma_saima","paoma_shejian","paoma_wubi","paoma_ziye","qingcheng_1_taogongdao","qingcheng_2_maoming","qingcheng_3_jianyue","qingcheng_4_shanmen_jueze","qingcheng_5_songfeng_xidu","qingcheng_side1_sishibabai","qingcheng_side2_yijianweizhen","qingcheng_side3_taijiechen","sanxingpai_1_xujiejiuyue","sanxingpai_2_sanmianjianzhen","sanxingpai_3_tongyinxuanji","sanxingpai_4_sanshinianjiushi","sanxingpai_5_jinwupowang","sanxingpai_side_1_xuwaijiuyao","sanxingpai_side_2_chiluhuo","sanxingpai_side_3_shenniaocanye","snow_leopard_quest","tangmen_1_anxianglaike","tangmen_2_tuimoqingjiang","tangmen_3_zhulintingfeng","tangmen_4_wuxianhuohuan","tangmen_5_jiaguichujian","tangmen_s1_yajiangtieyin","tangmen_s2_duanertingji","tangmen_s3_qingchengjiuzhen","tianlong_1_caodianxueshui","tianlong_2_xifengruying","tianlong_3_shishixunzong","tianlong_4_xueqitunchuan","tianlong_4_zhigeanhuo","tianlong_5_baiqizhige","tianlong_5_tieqitatu","tianlong_z1_yechaxiyan","tianlong_z2_xiuluogong","tigerside_16_fenzang","tigerside_17_qinshi","tigerside_18_heidian","tigerside_19_yirong","tigerside_20_fengkou","tusiline_2_xueshan_dizi","tusiline_3_zuihua","tusiline_4_husong","tusiline_5_daifu","tutorial_four_estates","village1_lubujianbuping","village2_jieshixiajiu","village3_zanghan_hunshi","village4_zahuoshangren_jinhuonan","village5_laolieshu_chuanren","village6_jieshichongli","wuxianjiao_1_zilanwenjing","wuxianjiao_2_dudianyiying","wuxianjiao_3_shijiejiuhen","wuxianjiao_4_chiwujiaoyi","wuxianjiao_5_yingguandingtan","wuxianjiao_side_1_shujinxiangnang","wuxianjiao_side_2_ext_yaofang","wuxianjiao_side_2_xueshanhanlu","wuxianjiao_side_3_shigujianghu","xian2_10_yinju","xian2_6_mixin","xian2_7_jiadiqi","xian2_8_tingyu","xian2_9_yupei","xueshan_1_shuangjie_wenmen","xueshan_2_hanji_tang","xueshan_3_emei_jiushu","xueshan_4_yadi_zhenxiang","xueshan_5_pojie_chushan","xueshan_side_1_xuelian_jishi","xueshan_side_2_hongtong_baiyuan","xueshan_side_3_shuangtian_wenjian","xueshan_xueyao_jiuhan","yudingcun_side1_yushan_chuhuan","yudingcun_side2_shuangshui_ka","yudingcun_side3_ye_song_chaomian","yudingtusi_1_xunshan_cuiliang","yudingtusi_2_caodian_anliang","yudingtusi_3_jiuqi_canyin","yudingtusi_4_gushu_wenxin","yudingtusi_5_dou_dizhu","yudingtusi_side1_paoma_yishi","yudingtusi_side2_anu_xunyuan","yudingtusi_side3_qiangwai_qingke","yuquanzhai_1_mumutongdemaoniu","yuquanzhai_2_liruoyoudeshangduizhang","yuquanzhai_3_danzengdemabian","yuquanzhai_4_zhuomadeqingkejiu","yuquanzhai_5_gongcuohaideyueding","yuquanzhai_6_langquyimeng","zhaxi_line"]);

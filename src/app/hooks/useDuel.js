@@ -14,6 +14,7 @@ import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
+import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 
 export function consumeDuelRequest(result, {
   opts = {}, isStale, isTalk, interactMode, recognize,
@@ -85,7 +86,10 @@ export async function narrateDuelInBackground(key, rounds, { outcomeText, place,
 export function useForcedDuelNpc({ forcedDuelNpc, setDuelingNpc, setForcedDuelNpc }) {
   useEffect(() => {
     if (forcedDuelNpc) {
-      setDuelingNpc(forcedDuelNpc);
+      // B16：伏击/积怒寻仇等强制开战一律敌对——在汇入口给决斗实例盖 forcedHostile 戳。
+      // 戳只活在 duelingNpc 这份展开复制上，房间里的 npc 本体不受影响，
+      // 事后从菜单再找他切磋仍是点到为止的友好局。
+      setDuelingNpc({ ...forcedDuelNpc, forcedHostile: true });
       setForcedDuelNpc(null);
     }
   }, [forcedDuelNpc]);
@@ -104,6 +108,13 @@ export function useDuel({
   // 随后直接 recognize+拉起切磋确认。skipCaptureUndo=true 即队列接续路径默认开启。
   const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal = false, autoProceedAfterLook = false } = {}) => applyResult(featureCtx(), async () => {
     const isStale = createTurnStaleCheck(turnGenerationRef);
+    // B02：自己人不切磋——菜单侧已置灰并给原因，打字路径绕过菜单，在汇入口处
+    // 同一把尺再拦一次：只出提示，不落账、不开打。
+    const sparBlock = lethal ? null : ownTeamSparBlock(gameStore.getState(), npc);
+    if (sparBlock) {
+      addLog([{ t: "sys", text: `  ${sparBlock}` }]);
+      return;
+    }
     if (!skipCaptureUndo) captureUndo();
     const autoProceed = autoProceedAfterLook || skipCaptureUndo;
     // 没端详过的人不能上来就打——先替他做「细看」这一步，看清楚了

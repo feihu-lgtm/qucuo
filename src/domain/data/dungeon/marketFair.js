@@ -89,8 +89,8 @@ export const MARKET_FAIR_CONFIG = withDungeonDefaults({
     { id: "daji_quack", name: "江湖卖膏药骗子", camp: "市集闲杂", role: "骗子", region: "巴蜀", tier: 1, levelCap: 1, desc: "摇着串铃包治百病的江湖骗子。", carry: [{ name: "高原酥油膏", category: "misc", quality: "白" }], reward: { money: 16, exp: 3, pot: 2 } },
     { id: "daji_greenhorn", name: "嘴硬的年轻愣头侠", camp: "市集闲杂", role: "愣头青", region: "巴蜀", tier: 1, levelCap: 1, desc: "初出茅庐嘴上不饶人的年轻侠客。", carry: [{ name: "柳叶小刀", category: "weapon", quality: "绿" }], reward: { money: 10, exp: 4, pot: 3 } },
     { id: "daji_dogking", name: "抢肉包子的野土狗王", camp: "市集闲杂", role: "野犬", region: "巴蜀", tier: 1, levelCap: 1, desc: "领着七八条野狗专抢吃食的狗王。", carry: [{ name: "青稞饼", category: "misc", quality: "白" }], reward: { money: 6, exp: 3, pot: 2 } },
-    { id: "daji_tiebo", name: "铁伯（切磋）", camp: "市集闲杂", role: "老铁匠", region: "巴蜀", tier: 1, levelCap: 1, desc: "手痒想找人搭把手的老铁匠，纯属友好切磋。", carry: [{ name: "老油青竹棒", category: "weapon", quality: "紫" }], reward: { money: 8, exp: 5, pot: 4 } },
-    { id: "daji_wrestler", name: "玉泉寨赶集摔跤壮汉", camp: "玉泉寨", role: "摔跤手", region: "巴蜀", tier: 1, levelCap: 1, desc: "赶集散场前非要摔一场助兴的壮汉。", carry: [{ name: "牦牛奶酪", category: "misc", quality: "绿" }], reward: { money: 12, exp: 4, pot: 3 } },
+    { id: "daji_tiebo", name: "铁伯（切磋）", camp: "市集闲杂", role: "老铁匠", region: "巴蜀", tier: 1, levelCap: 1, spar: true, desc: "手痒想找人搭把手的老铁匠，纯属友好切磋。", carry: [{ name: "老油青竹棒", category: "weapon", quality: "紫" }], reward: { money: 8, exp: 5, pot: 4 } },
+    { id: "daji_wrestler", name: "玉泉寨赶集摔跤壮汉", camp: "玉泉寨", role: "摔跤手", region: "巴蜀", tier: 1, levelCap: 1, spar: true, desc: "赶集散场前非要摔一场助兴的壮汉。", carry: [{ name: "牦牛奶酪", category: "misc", quality: "绿" }], reward: { money: 12, exp: 4, pot: 3 } },
     { id: "daji_heifeng_lackey", name: "黑风寨乔装买盐小喽啰", camp: "黑风寨", role: "喽啰", region: "巴蜀", tier: 1, levelCap: 1, desc: "奉寨主命下山买盐、顺手想捞点油水的小喽啰。", carry: [{ name: "狼骨匕", category: "weapon", quality: "绿" }], reward: { money: 15, exp: 4, pot: 3 } },
   ],
   boss: {

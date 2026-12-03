@@ -747,7 +747,7 @@ function advanceAdventurersAndCheck(nextRun, targetRoom) {
     const options = isRecruitable
       ? [
           { label: `相邀结伴·${encountered.name}`, advAction: "recruit", advId: encountered.advId },
-          { label: `切磋试招·${encountered.name}`, advAction: "battle", advId: encountered.advId },
+          { label: `切磋试招·${encountered.name}`, advAction: "battle", advId: encountered.advId, spar: true },
           { label: "抱拳别过", advAction: "leave", advId: encountered.advId },
         ]
       : [

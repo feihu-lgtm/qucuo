@@ -245,7 +245,8 @@ it("keeps duel addChange ordering, counted removals, affection, silver and logs"
   state.varTree.角色.师父 = { 好感度: 98 };
   state.char.pendingCombatBuff = { duration: 1 };
   const loot = { id: "l1", name: "剑谱", quality: "绿", equipped: false };
-  const duel = settleNpcDuel(state, { name: "师父", levelCap: 1 }, {
+  // B16 起普通切磋不夺物——本用例要验银两/战利品落账，对手标 hostile 走敌对局。
+  const duel = settleNpcDuel(state, { name: "师父", levelCap: 1, hostile: true }, {
     outcome: "win", remainingHp: [-1, 40], usedItems: ["药丸"], loot: { droppedMoney: 5, guaranteedLoot: [loot] },
     grownMoveset: [{ name: "新招" }],
   });

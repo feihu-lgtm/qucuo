@@ -202,7 +202,7 @@ export default { quest: {
         description: "第一关文斗问心，第三关在寒石阵中静守不动明王印三息；第二关，罗布桑提杵立在石阶尽头：「接我十招。」",
         completionFlag: "quest_lama4_trial",
         choices: [
-          { flag: "quest_lama4_trial", label: "与守塔僧团过招", resolve: "combat", combatNpc: { name: "白塔守塔护法僧", levelCap: 4 } },
+          { flag: "quest_lama4_trial", label: "与守塔僧团过招", resolve: "combat", combatNpc: { name: "白塔守塔护法僧", levelCap: 4, spar: true } },
         ],
       },
       {

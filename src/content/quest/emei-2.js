@@ -36,7 +36,7 @@ export default { quest: {
         description: "虚白道姑立在坪边：「不必死战，守住阵脚或破她剑势即可。」",
         completionFlag: "quest_emei2_spar",
         choices: [
-          { flag: "quest_emei2_spar", label: "与照微切磋", resolve: "combat", combatNpc: { name: "照微", levelCap: 4 } },
+          { flag: "quest_emei2_spar", label: "与照微切磋", resolve: "combat", combatNpc: { name: "照微", levelCap: 4, spar: true } },
         ],
       },
       {
@@ -246,7 +246,7 @@ export default { quest: {
         description: "司徒瑛看你演完，两眼放光：「来，过两手！」",
         completionFlag: "quest_emeisub2_spar",
         choices: [
-          { flag: "quest_emeisub2_spar", label: "与司徒瑛切磋", resolve: "combat", combatNpc: { name: "司徒瑛", levelCap: 2 } },
+          { flag: "quest_emeisub2_spar", label: "与司徒瑛切磋", resolve: "combat", combatNpc: { name: "司徒瑛", levelCap: 2, spar: true } },
         ],
         collect: { item: "雪松劲枝", at: "顶峰·绝顶", quality: "绿", hint: "老白猿掰断扔下雪崖的那截" },
         deliver: { item: "雪松劲枝", to: "司徒瑛" },
@@ -359,7 +359,7 @@ export default { quest: {
         description: "青石坪上，照微的剑走回风拂柳，铁莲的枪走降魔六合，一柔一刚织成密不透风的合击阵。「破得开，峨眉的剑才肯听你说话。」",
         completionFlag: ["quest_emei4_battle"],
         choices: [
-          { flag: "quest_emei4_battle", label: "堂堂正正破阵", resolve: "combat", combatNpc: { name: "剑枪合击阵·照微与铁莲和尚", levelCap: 4 } },
+          { flag: "quest_emei4_battle", label: "堂堂正正破阵", resolve: "combat", combatNpc: { name: "剑枪合击阵·照微与铁莲和尚", levelCap: 4, spar: true } },
         ],
       },
       {

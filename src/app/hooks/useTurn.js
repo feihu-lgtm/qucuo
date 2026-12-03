@@ -249,10 +249,16 @@ export function useTurn({
     const turnCtx = createTurnContext({ plan: resolved.plan, env });
     turnCtx.preSnapshot = preSnapshot;
     result = await playTurn(turnCtx, cmd, opts);
-    // 成败定夺撤销点：ok 才 install 进槽；失败/stale discard——上一格原样保留。
-    if (result?.ok && !result?.stale) undoHandle?.install?.();
+    // 成败定夺撤销点：ok 且非无动作拒决才 install 进槽；失败/stale/turnRefused discard——上一格原样保留。
+    if (result?.ok && !result?.stale && !result?.turnRefused) undoHandle?.install?.();
     else undoHandle?.discard?.();
     if (result.stale) return;
+    if (result?.turnRefused) {
+      if (isTalk) changePendingTalks(-1); else setLoading(false);
+      if (waitTimerRef.current) { clearInterval(waitTimerRef.current); waitTimerRef.current = null; }
+      setWaitSecs(0);
+      return { ok: true, stale: false, narrated: false, turnRefused: true };
+    }
     // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
     // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
     if (result.ok && resolved.plan?.roadRoll) {

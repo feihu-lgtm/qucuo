@@ -53,7 +53,7 @@ export const FESTIVAL_CONTESTS = {
     window: [17, 20],
     desc: "傍晚的擂台比武，土司当众看彩。点到为止，不是生死局。",
     questFlag: "paoma_wubi_win",
-    combatNpc: { name: "土司府骑技教头", levelCap: 4 },
+    combatNpc: { name: "土司府骑技教头", levelCap: 4, spar: true },
     aftermath: "比武夺彩落幕，土司府当众颁出彩头，写清彩头是什么、看客怎么喝彩、主角怎么下台。",
     purse: 40,
     bettors: [
@@ -77,7 +77,7 @@ export const FESTIVAL_COMPANIONS = [
   // #752 U9（设计稿 3.5）：+3 人。珍珠须已化形（pearl_humanized，main 邀入队时写入）且是伙伴——
   // 条件由 companionCandidates 现查，不另设名单字段之外的机制。
   { name: "元朵朵", npcId: "adv_yuanduoduo", note: "南来的小货郎娘子，头一回赶这么大的会。" },
-  { name: "苏宛", npcId: "pool_bidder_suwan", note: "浣花舫上下来的姑娘，假日里不当差。" },
+  { name: "苏宛", npcId: "pool_bidder_suwan", note: "苏记茶货铺的姑娘，料场里的熟客。" },
   { name: "珍珠", npcId: "resident_pearl", requiresFlag: "pearl_humanized", note: "化了形的珍珠马，头一回以人的样子赶会。" },
 ];
 

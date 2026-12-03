@@ -11,5 +11,6 @@ export async function narrateTurn(ctx, trace, cmd, turnOpts) {
   // 顶层，narrateTurn 包一层 {turn} 后 playTurn 读不到，拒决回合漏进 finalize 无载荷
   // 炸回合整体回滚（连拒词与扣好感都抹掉）。透传让 playTurn 早退收口。
   if (turn.intimacyRefused) return { turn, intimacyRefused: true };
+  if (turn.turnRefused) return { turn, turnRefused: true, refuseKind: turn.refuseKind, refuseReason: turn.refuseReason };
   return { turn };
 }

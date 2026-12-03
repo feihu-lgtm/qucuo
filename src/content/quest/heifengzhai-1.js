@@ -15,7 +15,7 @@ export default { quest: {
         requireLocation: { district: "玉泉寨", inner: "狼曲河谷" },
         choices: [
           { flag: "quest_heifengzhai1_a", label: "交钱过路", resolve: "none" },
-          { flag: "quest_heifengzhai1_b", label: "交手，点到为止", resolve: "combat", combatNpc: { name: "疤脸汉子", levelCap: 2, tag: "heifengzhai_kuangdao", hostile: true } },
+          { flag: "quest_heifengzhai1_b", label: "交手，点到为止", resolve: "combat", combatNpc: { name: "疤脸汉子", levelCap: 2, tag: "heifengzhai_kuangdao", hostile: true, spar: true } },
           { flag: "quest_heifengzhai1_c", label: "亮出玉泉寨相关信物", resolve: "none", requiresAnyOf: ["zhaxi_line", "yuquanzhai_3_danzengdemabian"] },
         ],
         isCgMoment: true,

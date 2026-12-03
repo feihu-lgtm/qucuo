@@ -746,7 +746,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
       return { runState: next, log: next.log[next.log.length - 1] };
     }
     if (option.advAction === "battle" && adv) {
-      const npc = applyFirstStrikeBonus(buildCombatNpc({ ...adv, ocAdventurer: true, npcRef: adv.id }, `adv_${adv.id}`), runState);
+      const npc = applyFirstStrikeBonus(buildCombatNpc({ ...adv, ocAdventurer: true, npcRef: adv.id, spar: option.spar === true }, `adv_${adv.id}`), runState);
       const next = {
         ...runState,
         status: "combat",
