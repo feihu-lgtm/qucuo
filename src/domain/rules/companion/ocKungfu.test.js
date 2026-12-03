@@ -30,6 +30,18 @@ describe("OC kungfu.moves → 招式槽", () => {
     }
   });
 
+  it("陈狐飞/福贵：控场招进状态槽、格挡招进防御槽、回血招进疗伤槽", () => {
+    const hu = ocSignatureMoves(ADVENTURER_POOL_IP.find((a) => a.name === "陈狐飞"));
+    expect(hu.攻击.name).toBe("虎步极八刀·猛虎下山");
+    expect(hu.状态.name).toBe("锦毛花虎");
+    expect(hu.防御.name).toBe("醉无极·借风");
+    const fu = ocSignatureMoves(ADVENTURER_POOL_IP.find((a) => a.name === "福贵"));
+    expect(fu.攻击.name).toBe("烈火烹油");
+    expect(fu.状态.name).toBe("通感断食性");
+    expect(fu.防御.name).toBe("铜勺点穴");
+    expect(fu.疗伤.name).toBe("盐梅和羹");
+  });
+
   it("明写回血的招进疗伤槽", () => {
     const sig = ocSignatureMoves({ kungfu: { moves: [{ name: "玉手回春", desc: "激发神树之气，恢复自身与同伴气血" }] } });
     expect(sig.疗伤.name).toBe("玉手回春");
