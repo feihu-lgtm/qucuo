@@ -1,4 +1,5 @@
-// 合稿·黑风寨、锦官城「三、人物」补驻场角色的随身物（武器/护甲/饰品照合稿原文）。
+// 合稿·黑风寨、锦官城「三、人物」补驻场角色的随身物（武器/护甲/饰品照合稿原文）；
+// 另补冒险者陈狐飞、福贵的随身物（adventurersIP 的 carry 必须取自物品目录）。
 const items = {
 "百炼锻铁锤": { name: "百炼锻铁锤", category: "weapon", quality: "蓝", tags: ["钝器", "锤", "黑风寨"], desc: "贡布那柄十二斤重的铁锤，既打刀剑亦破重甲。他说谁把刀口冲着玉泉寨的穷老乡，先吃这一锤。" },
 "焦边熟牛皮围裙": { name: "焦边熟牛皮围裙", category: "armor", quality: "绿", tags: ["衣甲", "黑风寨"], desc: "铁棚里穿了多年的熟牛皮围裙，边上全是火星烫出的焦痕。厚实耐劈，挡得住寻常流矢。" },
@@ -21,5 +22,11 @@ const items = {
 "紫檀铜头戒尺": { name: "紫檀铜头戒尺", category: "weapon", quality: "白", tags: ["短兵", "尺", "锦官"], desc: "卷宗阁老吏沈归尘的紫檀戒尺，铜包头，专敲乱碰卷宗者的手背。" },
 "素灰加厚棉袍": { name: "素灰加厚棉袍", category: "armor", quality: "白", tags: ["衣甲", "锦官"], desc: "素灰色的加厚棉袍，沾着旧纸尘埃与松烟墨香，抵御卷宗库的阴寒。" },
 "玳瑁老花镜": { name: "玳瑁老花镜", category: "accessory", quality: "蓝", sixDim: { 智谋: 1 }, tags: ["饰品", "锦官"], desc: "磨损严重的玳瑁圆框眼镜。沈归尘戴着它鉴定古籍、契约真伪，看纸看了一辈子。" },
+"霜叶陨铁刀": { name: "霜叶陨铁刀", category: "weapon", quality: "橙", tags: ["长兵", "刀", "锦官"], desc: "以天外陨铁锻成的长刀，刀身有霜叶状暗纹，出鞘时寒气逼人。" },
+"天厨阁厨刀": { name: "天厨阁厨刀", category: "weapon", quality: "紫", tags: ["短兵", "刀", "锦官"], desc: "乌木柄厨刀，刀身薄而沉，切菜轻巧，临敌也不输寻常刀剑。" },
+"铜勺": { name: "铜勺", category: "weapon", quality: "蓝", tags: ["钝器", "勺", "锦官"], desc: "一柄厚重的紫铜大勺，可舀汤，也可格挡、敲打穴位。" },
+"花拂的香囊": { name: "花拂的香囊", category: "accessory", quality: "蓝", sixDim: { 魅力: 1 }, tags: ["饰品", "念想", "锦官"], desc: "绣着一枝桂花的旧香囊，边角已经磨毛。" },
+"百味囊": { name: "百味囊", category: "misc", quality: "绿", tags: ["调料", "锦官"], desc: "分格的布囊，装着盐、乌梅、花椒、陈皮等数十种调料。" },
+"一串糖葫芦": { name: "一串糖葫芦", category: "misc", quality: "白", tags: ["食品", "零嘴", "锦官"], consumable: { hpRestore: 0.06, energyRestore: 1 }, desc: "山楂裹了一层亮晶晶的糖衣，串成一串。" },
 };
 export default { item: items, itemGroup: { RESIDENT_FILL_GOODS: Object.keys(items) } };
