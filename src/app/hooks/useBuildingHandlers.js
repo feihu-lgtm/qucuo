@@ -96,6 +96,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), healAtHospital(gameStore.getState(), {
       cost,
       healAmt,
+      healPerLiang: activeBuilding?.healPerLiang || 3,
       buildingName: activeBuilding?.name,
       buildingId: activeBuilding?.id,
     }));

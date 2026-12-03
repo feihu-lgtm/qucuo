@@ -181,3 +181,44 @@ describe("WO-26H 拍卖与赌石：货源随局势", () => {
     expect(Array.isArray(lens.events)).toBe(true);
   });
 });
+
+describe("Review 返工补强：利率公式/到站生命周期/医馆结算不信旧价", () => {
+  it("F1：利率微调只作用于利率本身——+10% 上限时日息 2.2%，不是复利基数放大", () => {
+    // 存 100 两 1 天，倍率 1.1：利息 = floor(100 × (1.022^1 - 1)) = 2（而非扭曲后的 12）
+    const shown = withdrawalSummary({ time: 33, deposit: 100, depositedAt: 9 }, { rateMult: 1.1 });
+    expect(shown.interest).toBe(2);
+    expect(shown.total).toBe(102);
+    // 倍率 0.9 不吃本金：total >= deposit 恒成立
+    const low = withdrawalSummary({ time: 33, deposit: 100, depositedAt: 9 }, { rateMult: 0.9 });
+    expect(low.total).toBeGreaterThanOrEqual(100);
+  });
+
+  it("c) 医馆结算：UI 传旧价/乱价一律不生效，按当下气血缺口与局势内部重算", async () => {
+    const vt = worldOf(HERB);
+    const lens = lensOf(HERB);
+    const state = charState(vt); // hp 50/100 → 缺口 50 → base = ceil(50/3) = 17
+    const base = 17;
+    const authoritative = serviceQuote(base, lens, INN_SERVICE_CAT.heal);
+    // UI 传一个过时价 999——结算不认，按现算 authoritative 扣
+    const r = healAtHospital(state, { cost: 999, healAmt: 50, healPerLiang: 3, buildingName: "济世医馆" });
+    expect(r.changes.char.money).toBe(1000 - authoritative);
+    // 无局势回归：缺口 50 按 17 两整
+    const quiet = healAtHospital(charState({}), { cost: 999, healAmt: 50, healPerLiang: 3, buildingName: "济世医馆" });
+    expect(quiet.changes.char.money).toBe(1000 - 17);
+  });
+
+  it("F3：茶马帮挪进新节点触发到站账——茶马云集上板、伤药紧俏化解", async () => {
+    const { stepHourlyBeat } = await import("../worldPulse.js");
+    // 首激活落在路线起点打箭炉，prev 无位置账视为到站——确定性，不碰歇脚概率
+    const state = {
+      time: 24 * 10 + 4,
+      varTree: { 世界: { 据点局势: { 打箭炉: [{ id: "sit_herb_shortage", sinceDay: 9, expireDay: 12 }] }, 编队册: {}, tension: {} } },
+    };
+    const out = stepHourlyBeat(state, registry);
+    const arrivals = out.events.filter((e) => e.kind === "编队到站" && e.id.includes("sq_chama_caravan"));
+    expect(arrivals.length).toBe(1);
+    expect([].concat(arrivals[0].addTargetSituation)).toContain("sit_tea_horse_fair");
+    expect(arrivals[0].clearSituation).toBe("sit_herb_shortage");
+    expect(arrivals[0].district).toBe(out.squadBook.sq_chama_caravan.node); // 到站节点与位置账一致
+  });
+});

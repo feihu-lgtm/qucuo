@@ -48,7 +48,7 @@ export default function InnScreen({ building, char, skills, time, varTree, flags
           )}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {care !== "refuse" && (
-              <Btn label={care === "free" ? "免费诊治" : `回满（${healCost}两）`} disabled={money < price || missing <= 0} onClick={() => onHeal(cost, missing, "解毒治疗")} />
+              <Btn label={care === "free" ? "免费诊治" : `回满（${healCost}两）`} disabled={money < price || missing <= 0} onClick={() => onHeal(healCost, missing, "解毒治疗")} />
             )}
             {clinic && care !== "refuse" && (
               <Btn label={clinicDone ? clinic.done : clinic.label} disabled={clinicDone || money < clinic.cost} onClick={onClinic} />

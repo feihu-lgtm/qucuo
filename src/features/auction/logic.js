@@ -45,10 +45,10 @@ export function auctionExtraWin(state, { price, origin } = {}) {
       inv: updateField("inv", (inv) => set("inv", [...inv, lot])),
     },
     logs: [
-      { t: "sys", text: `  （以${price}两拍得加拍物件「${AUCTION_EXTRA_LOT.name}」${originPart}）` },
+      { t: "sys", text: `  （加拍成交：「${AUCTION_EXTRA_LOT.name}」${price}两${originPart}）` },
       { t: "loot", text: `✦ 得「${AUCTION_EXTRA_LOT.name}」`, item: lot, source: "auction" },
     ],
     note: { text: `在拍卖行以${price}两拍得加拍物件「${AUCTION_EXTRA_LOT.name}」。`, source: NOTE_SOURCE.NARRATIVE },
-    settle: `在拍卖行以${price}两拍下加拍的「${AUCTION_EXTRA_LOT.name}」，伙计用红布包好递到手上`,
+    settle: `拍得「${AUCTION_EXTRA_LOT.name}」，花费${price}两`,
   };
 }

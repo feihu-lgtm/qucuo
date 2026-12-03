@@ -42,7 +42,10 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
     return picks;
   });
 
-  const [selIdx] = useState(0);                 // 进场即上桌第一块
+  // 毛料可换着看：每日几块都上桌，点顶栏序号切换（此前 selIdx 焊死 0，
+  // 第二三块永远不 reachable，茶马云集 +1 块更是死货源——Review F4）。
+  const [selIdx, setSelIdx] = useState(0);        // 进场即上桌第一块
+  const [boughtIds, setBoughtIds] = useState({});  // 每块料各自记买下状态
   const stone = selIdx != null ? dailyStones[selIdx] : null;
   const [closed, setClosed] = useState(false);
   const [tick, setTick] = useState(0);          // 开刀动画结束后固化刷新
@@ -66,7 +69,8 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
   const { isPortraitPhone: portraitPhone } = useViewport();
   const [skinOpen, setSkinOpen] = useState(false);
   const [skinLoading, setSkinLoading] = useState(false);
-  const [bought, setBought] = useState(false);  // 是否已花钱买下当前这块料（第一刀=买下）
+  const bought = Boolean(stone && boughtIds[stone.id]); // 是否已花钱买下当前这块料（第一刀=买下）
+  const setBought = (v) => setBoughtIds((prev) => (stone ? { ...prev, [stone.id]: v } : prev));
   const [buyWarn, setBuyWarn] = useState("");    // 钱不够买石头时的提示
 
   // 开一刀（系统裁决，AI 不参与）——揭晓真相瞬间写死，动画只是把结果演出来
@@ -194,6 +198,11 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
           {buyWarn && <span style={{ color: "var(--ink-rose)", fontSize: "var(--fs-sm)", marginLeft: 10 }}>{buyWarn}</span>}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
+          {dailyStones.map((stk, i) => (
+            <button key={stk.id} onClick={() => { setSelIdx(i); setSelCard(null); setCutFx(null); }} style={topBtn}>
+              {i === selIdx ? "◉" : "○"} 料{["一", "二", "三", "四"][i] || i + 1}
+            </button>
+          ))}
           <button onClick={minimizeTable} style={topBtn}>最小化 ▬</button>
           <button onClick={onClose} style={topBtn}>离场 ✕</button>
         </div>

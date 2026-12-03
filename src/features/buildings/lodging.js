@@ -39,11 +39,13 @@ export function hospitalQuote(state, healPerLiang = 3) {
   return { maxHp, missing, cost: Math.ceil(missing / healPerLiang) };
 }
 
-export function healAtHospital(state, { cost: quoted, healAmt, buildingName, buildingId, district }) {
+export function healAtHospital(state, { cost: quoted, healAmt, healPerLiang, buildingName, buildingId, district }) {
   const care = clinicCare(state.varTree, buildingId);
   if (care === "refuse") return noOpResult();
-  // 门派善缘免诊治金不收钱；收费时按当下局势重算，不信界面旧报价
-  const cost = care === "free" ? 0 : worldServiceCost(state, quoted, INN_SERVICE_CAT.heal, district);
+  // 结算权威价全内部现算：原价由 hospitalQuote 按当前气血缺口重算、倍率按当下局势，
+  // 不信界面传入的任何报价（旧价、乱传价一律不生效）；缺 healPerLiang 时退回兼容口径。
+  const base = Number.isFinite(healPerLiang) ? hospitalQuote(state, healPerLiang).cost : quoted;
+  const cost = care === "free" ? 0 : worldServiceCost(state, base, INN_SERVICE_CAT.heal, district);
   if ((care !== "free" && !isPositiveAmount(cost)) || !isPositiveAmount(healAmt)) return invalidAmountResult();
   if ((state.char.money || 0) < cost) return noOpResult();
 
