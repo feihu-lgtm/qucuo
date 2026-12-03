@@ -97,3 +97,32 @@ describe("huanxiArena 初五擂台", () => {
     expect(Math.max(...ARENA_LADDER.map((o) => o.levelCap))).toBeLessThan(4);
   });
 });
+
+describe("P2-8 Review 修：boss 月结一次 + 落败断连胜", () => {
+  const m = arenaMonthIndex(DAY5);
+  const fullTree = { 世界: { 欢喜擂: { [`m${m}`]: { wins: ["s1", "s2", "s3"] } } } };
+  const luoqi = { name: "罗琦", id: "resident_luoqi" };
+
+  it("当月已赢过罗琦再挑战零发（每月只结一次账）", async () => {
+    const tree = { 世界: { 欢喜擂: { [`m${m}`]: { wins: ["s1", "s2", "s3"], bossWon: true } } } };
+    expect(settleArenaBoss(DAY5, tree, [], luoqi, { outcome: "win" })).toBeNull();
+    // 次月新账：bossWon 不带过去，可再赢（只给声誉+5，因首胜旗在）
+    const nextMonth = 24 * (4 + 30);
+    const tree2 = { 世界: { 欢喜擂: { [`m${arenaMonthIndex(nextMonth)}`]: { wins: ["s1", "s2", "s3"] } } } };
+    const r = settleArenaBoss(nextMonth, tree2, ["huanxi_arena_boss_first"], luoqi, { outcome: "win" });
+    expect(r.repGain).toBe(5);
+    expect(r.money).toBe(0);
+  });
+
+  it("arenaLossPatch 落败清零当月连胜，未开赛零操作", async () => {
+    const { arenaLossPatch } = await import("./huanxiArena.js");
+    const npc = { arenaBout: "s2" };
+    const r = arenaLossPatch(DAY5, fullTree, npc);
+    expect(r.wins).toEqual([]);
+    expect(r.key).toBe(`m${m}`);
+    // 无胜场零操作；非初五零操作；非擂台 NPC 零操作
+    expect(arenaLossPatch(DAY5, {}, npc)).toBeNull();
+    expect(arenaLossPatch(DAY6, fullTree, npc)).toBeNull();
+    expect(arenaLossPatch(DAY5, fullTree, { name: "路人" })).toBeNull();
+  });
+});

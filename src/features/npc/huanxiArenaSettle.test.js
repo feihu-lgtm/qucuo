@@ -51,3 +51,35 @@ describe("P2-8 初五擂台结算", () => {
     expect(invChange).toBeTruthy();
   });
 });
+
+describe("P2-8 Review 修：月结一次+落败断连胜（集成）", () => {
+  const luoqi = { name: "罗琦", id: "resident_luoqi", levelCap: 4, spar: true, hostile: false };
+  const fullTree = () => ({ 世界: { 欢喜擂: { m1: { wins: ["s1", "s2", "s3"] } } } });
+
+  it("胜罗琦后 bossWon 落账——当月再赢零发", () => {
+    const state = baseState();
+    state.varTree = fullTree();
+    state.room = { name: "天都镇", npcs: [{ name: "罗琦" }] };
+    const r = settleNpcDuel(state, luoqi, { outcome: "win", battleLog: [] });
+    // varTree 变化函数叠加执行后应含 bossWon——直接验证日志大奖在
+    expect(r.logs.some((l) => (l.text || "").includes("你胜了罗琦"))).toBe(true);
+    // 用已落账的状态再胜一次：零发
+    const state2 = baseState();
+    state2.varTree = { 世界: { 欢喜擂: { m1: { wins: ["s1", "s2", "s3"], bossWon: true } } } };
+    state2.room = { name: "天都镇", npcs: [{ name: "罗琦" }] };
+    const r2 = settleNpcDuel(state2, luoqi, { outcome: "win", battleLog: [] });
+    // sectSpar 日常切磋声誉是既有系统（日额度制），与擂台账正交——这里只断言擂台账零发
+    expect(r2.logs.some((l) => (l.text || "").includes("彩头"))).toBe(false);
+    expect(r2.logs.some((l) => (l.text || "").includes("再胜罗琦"))).toBe(false);
+    expect(r2.logs.some((l) => (l.text || "").includes("安神檀香"))).toBe(false);
+  });
+
+  it("输给打擂者：连胜清零提示+账落空", () => {
+    const state = baseState();
+    state.varTree = { 世界: { 欢喜擂: { m1: { wins: ["s1"] } } } };
+    state.room = { name: "天都镇", npcs: [{ name: "初五擂·擒拿好手" }] };
+    const bout2 = { name: "初五擂·擒拿好手", levelCap: 2, spar: true, arenaBout: "s2", hostile: false };
+    const r = settleNpcDuel(state, bout2, { outcome: "lose", battleLog: [] });
+    expect(r.logs.some((l) => (l.text || "").includes("连胜清零"))).toBe(true);
+  });
+});

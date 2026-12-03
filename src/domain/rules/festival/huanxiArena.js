@@ -74,11 +74,25 @@ export function settleArenaBout(time, varTree, npc, { outcome } = {}) {
   };
 }
 
+// 落败断连胜（Review 修）：输给任何打擂者，当月连胜账清零重来——「连胜三场」字面即连续。
+export function arenaLossPatch(time, varTree, npc) {
+  if (!isArenaDay(time) || !npc?.arenaBout) return null;
+  const m = arenaMonthIndex(time);
+  const key = `m${m}`;
+  const ledger = varTree?.世界?.欢喜擂?.[key] || {};
+  if (!(ledger.wins || []).length) return null;
+  return { key, wins: [], bossWon: ledger.bossWon || false };
+}
+
 // 罗琦 boss 战结算：首胜一次性大奖（安神檀香×2 + 100 两 + 声誉 +10），
 // 之后每月再赢只给声誉 +5（裁定 C）。记 flag huanxi_arena_boss_first 一次性。
 export function settleArenaBoss(time, varTree, flags, npc, { outcome } = {}) {
   if (!isArenaDay(time) || outcome !== "win" || npc?.name !== ARENA_BOSS.name) return null;
   if (!bossOpen(time, varTree)) return null;
+  // 当月已赢过罗琦：本月账已结，再挑战零发（裁定 C「每月可挑战」——每月只结一次）
+  const m = arenaMonthIndex(time);
+  const ledger = varTree?.世界?.欢喜擂?.[`m${m}`] || {};
+  if (ledger.bossWon) return null;
   const first = !(flags || []).includes("huanxi_arena_boss_first");
   const items = first
     ? [makeCatalogItem({ name: "安神檀香", category: "misc", quality: "绿" }),

@@ -10,6 +10,7 @@ import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { autoSave, tryRestoreSave, flushLocalBackup, isCompatibleCharShape, isCompatibleRoomShape } from "../../infra/saves.js";
 import { statsForQuality } from "../../domain/rules/economy/equipment.js";
 import { migrateLegacySnapshot } from "../../domain/rules/npc/legacyContent.js";
+import { migrateHuanxiVaultChest } from "../../domain/rules/map/homestead.js";
 import { settlePendingWarrantsAfterLoad } from "./roadResolutionBackfill.js";
 import { initialNarratorState, migrateNarratorState } from "../../domain/rules/narrator/narrator.js";
 import { backfillInventoryFromCatalog } from "../../domain/data/items/catalog.js";
@@ -42,6 +43,7 @@ export function useInitialRestore({ initialLoadSlotId }) {
   // 重读存档、重调 loadSquares——把 consumeArrival 已消费的一次性格子
   // （拾取/路遇）重置回未消费，回访还能再拿一遍。
   return useMemo(() => {
+    migrateHuanxiVaultChest(); // P2-8：欢喜堂库房改购买制前的寄存物迁回溪边小屋（幂等）
     const restored = initialLoadSlotId === "new" ? null : tryRestoreSave(DEFAULT_PRESETS, initialLoadSlotId, { statsForQuality, migrateSnapshot: migrateLegacySnapshot });
     if (restored?.snap?.squares) loadSquares(restored.snap.squares);
     return restored;
