@@ -1,5 +1,13 @@
 [
   {
+    "version": "v0.23.2",
+    "codename": "四新副本内层美术",
+    "time": "2026-12-03 15:18",
+    "notes": [
+      "四新副本内层美术与常规缺图入库（xueyao_bed/library/QUEST_ART 六张，rebase 至 v0.23.x）"
+    ]
+  },
+  {
     "version": "v0.23.1",
     "codename": "止血包与复审修正",
     "time": "2026-12-03 14:37",
