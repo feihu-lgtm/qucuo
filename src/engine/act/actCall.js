@@ -9,6 +9,7 @@ import { labelMessage, makeBlock } from "../../domain/rules/prompt/tavernMapping
 import { buildDistantViewBlock } from "../../domain/rules/memory/daySummary.js";
 import { buildPactInjectBlock } from "../../domain/rules/judge/pactLines.js";
 import { buildPaomaPreHeatNote, buildPaomaRumorNote, buildPaomaArrivalNote } from "../../domain/rules/festival/paomaSchedule.js";
+import { buildArenaNote } from "../../domain/rules/festival/huanxiArena.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -221,6 +222,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
     buildPaomaPreHeatNote(d.time),
     buildPaomaRumorNote(d.time),
     buildPaomaArrivalNote(d.time, d.innerRoomName || d.room?.name),
+    buildArenaNote(d.time),
   ].filter(Boolean).join("\n");
   const paomaPart = paomaNote ? `\n\n${paomaNote}` : "";
   const pactPresentNames = Array.isArray(d.visibleNpcNames)
