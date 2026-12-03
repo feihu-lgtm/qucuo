@@ -180,4 +180,16 @@ describe("改名碰撞守卫（Review 三修）", () => {
     expect(slot.data.name).toBe("鱼丽");
     expect(slot.data.id).toBe("imported_鱼丽");
   });
+
+  it("原型链污染不入表：昵称 toString 的槽键位与名字原样保留", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const eff = childhoodStarterEffect({}, adv, "toString");
+    const migrated = migrateLegacySnapshot({ companionState: eff.companionState });
+    const slot = migrated.companionState.imported_toString;
+    expect(slot?.unlocked).toBe(true);
+    expect(slot.label).toBe("toString");
+    expect(slot.data.name).toBe("toString");
+    // 键未被拼成函数源码
+    expect(Object.keys(migrated.companionState)).toEqual(["imported_toString"]);
+  });
 });

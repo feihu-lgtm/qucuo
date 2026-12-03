@@ -50,7 +50,7 @@ function migrateValue(v) {
         // 仅同伴槽（unlocked+data 形状）才按正典随迁——玩家导的人物卡即使精确撞旧名也保留，
     // 卡与注册表本尊分身的豁免语义不变（既有测试锁定）。
     const isCanonCompanionSlot = v.unlocked === true && v.data
-      && typeof (v.name ?? v.label) === "string" && ALL_RENAMES[v.name ?? v.label];
+      && typeof (v.name ?? v.label) === "string" && Object.hasOwn(ALL_RENAMES, v.name ?? v.label);
     if (v.imported === true && !isCanonCompanionSlot) {
       const out = {};
       for (const [k, val] of Object.entries(v)) {
@@ -60,8 +60,9 @@ function migrateValue(v) {
     }
     const out = {};
     for (const [k, val] of Object.entries(v)) {
-      const nk = ALL_RENAMES[k]
-        ?? (k.startsWith("imported_") && ALL_RENAMES[k.slice("imported_".length)]
+      // 只认自有键——继承属性（toString 之类）不是迁名条目，否则键名被拼成函数源码。
+      const nk = (Object.hasOwn(ALL_RENAMES, k) ? ALL_RENAMES[k] : null)
+        ?? (k.startsWith("imported_") && Object.hasOwn(ALL_RENAMES, k.slice("imported_".length))
           ? `imported_${ALL_RENAMES[k.slice("imported_".length)]}` : k);
       const mv = migrateValue(val);
       // 老存档里新旧名并存（同名人物两边各有一条记录）时以新名为准，
