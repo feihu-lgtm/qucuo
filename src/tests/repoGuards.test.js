@@ -99,9 +99,7 @@ describe("版本记录与依赖目录的入库守卫", () => {
     const mine = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
     const main = JSON.parse(mainText);
     // 主侧每条都在且相对顺序不变——用主侧序列做子序列匹配（顶部新增不影响子序列）。
-    // 早期记录的 notes 是字符串不是数组（2026-07 前后旧格式），统一成字符串再比，不然本地有 origin/main 时直接 TypeError。
-    const notesText = (n) => (Array.isArray(n) ? n.join("") : String(n || ""));
-    const keys = (list) => list.map((e) => `${e.version || ""}|${e.codename || ""}|${e.time || ""}|${notesText(e.notes)}`);
+    const keys = (list) => list.map((e) => `${e.version || ""}|${e.codename || ""}|${e.time || ""}|${(Array.isArray(e.notes) ? e.notes.join("") : e.notes || "")}`);
     // main 自身若带重复条目（#786 曾塞进三遍），按首次出现去重后再比——允许清重复，不允许删真记录。
     const mainKeys = [...new Set(keys(main))];
     const mineKeys = keys(mine);
