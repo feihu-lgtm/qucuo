@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { narrateBeat } from "./narrativeBeat.js";
+import { narrateBeat, UNDO_CLEARED_TEXT } from "./narrativeBeat.js";
 import { createTurnStaleCheck, createUndoController } from "./useUndo.js";
 
 // 叙事飞行期撤销隔离：beat 落账进撤销槽时不得吞掉飞行期间的其他合法动作。
 function harness() {
-  let state = { money: 100, flags: [], log: [] };
+  let state = { money: 100, flags: [], log: [], items: 3, hour: 0 };
   const undoSnapshotRef = { current: null };
   const turnGenerationRef = { current: 0 };
   const noop = () => {};
@@ -25,16 +25,18 @@ function harness() {
     state = { ...state, money: state.money - cost, flags: [...state.flags, flag] };
   };
   // 一个挂起的 beat：叙事写正文后等放行，成功则按最新状态落账
-  const startBeat = (flag, { reward = 10, outcome = { ok: true }, isStale } = {}) => {
+  // wholeRound：叙事本身是整回合 act（任务/小贩/黑市）——飞行中已推进时辰
+  const startBeat = (flag, { reward = 10, outcome = { ok: true }, isStale, wholeRound = false } = {}) => {
     let release;
     const gate = new Promise((res) => { release = res; });
     const addLog = vi.fn();
     const done = narrateBeat({
       addLog,
       captureUndo,
+      pureNarration: !wholeRound,
       adjudicate: () => (state.flags.includes(flag) ? { changes: {} } : { changes: { [flag]: 1 } }),
       narrate: async () => {
-        state = { ...state, log: [...state.log, `${flag}正文`] };
+        state = { ...state, log: [...state.log, `${flag}正文`], hour: state.hour + (wholeRound ? 1 : 0) };
         const r = await gate;
         if (isStale?.()) return { drop: true };
         return r;
@@ -45,7 +47,13 @@ function harness() {
     });
     return { done, release: (r = outcome) => release(r), addLog };
   };
-  return { get, captureUndo, rollbackOneStep, otherAction, startBeat, undoSnapshotRef, turnGenerationRef };
+  // 另一回合在飞：deferred 捕点后先预扣物品，叙事落空时只把物品退回（同 playTurn 空回滚）
+  const startTurn = () => {
+    const handle = captureUndo.deferred();
+    state = { ...state, items: state.items - 1 };
+    return { failBack: () => { state = { ...state, items: state.items + 1 }; handle.discard(); } };
+  };
+  return { get, captureUndo, startTurn, rollbackOneStep, otherAction, startBeat, undoSnapshotRef, turnGenerationRef };
 }
 
 describe("narrateBeat 撤销隔离", () => {
@@ -56,7 +64,7 @@ describe("narrateBeat 撤销隔离", () => {
     await b.done;
     expect(h.get()).toMatchObject({ money: 110, flags: ["beat"], log: ["beat正文"] });
     expect(h.rollbackOneStep()).toBe(true);
-    expect(h.get()).toEqual({ money: 100, flags: [], log: [] });
+    expect(h.get()).toMatchObject({ money: 100, flags: [], log: [] });
   });
 
   it("飞行期并发动作：撤销 beat 只撤 beat 的落账，不吞并发动作", async () => {
@@ -80,6 +88,7 @@ describe("narrateBeat 撤销隔离", () => {
     b1.release();
     await b1.done;
     expect(h.get().flags).toEqual(["b2", "b1"]);
+    expect(b2.addLog).toHaveBeenCalledWith([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
     expect(h.rollbackOneStep()).toBe(true);
     expect(h.get().flags).toEqual(["b2"]);
     expect(h.get().money).toBe(105);
@@ -119,7 +128,7 @@ describe("narrateBeat 撤销隔离", () => {
     b.release();
     await b.done;
     expect(b.addLog).not.toHaveBeenCalled();
-    expect(h.get()).toEqual({ money: 100, flags: [], log: [] });
+    expect(h.get()).toMatchObject({ money: 100, flags: [], log: [] });
     expect(h.undoSnapshotRef.current).toBeNull();
   });
 
@@ -132,5 +141,66 @@ describe("narrateBeat 撤销隔离", () => {
     await b.done;
     expect(b.addLog).toHaveBeenCalledWith([{ t: "sys", text: "未到" }]);
     expect(h.undoSnapshotRef.current).toBe(slot);
+  });
+
+  it("另一回合飞行中金蛋落账→那回合空回滚：不可单独撤销，撤销不重复扣物品", async () => {
+    const h = harness();
+    const turn = h.startTurn();
+    const egg = h.startBeat("egg");
+    egg.release();
+    await egg.done;
+    turn.failBack();
+    expect(egg.addLog).toHaveBeenCalledWith([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    expect(h.undoSnapshotRef.current).toBeNull();
+    expect(h.rollbackOneStep()).toBe(false);
+    expect(h.get()).toMatchObject({ items: 3, flags: ["egg"] });
+  });
+
+  it("金蛋飞行中另一回合开跑并空回滚：同样清槽，物品数不变", async () => {
+    const h = harness();
+    const egg = h.startBeat("egg");
+    const turn = h.startTurn();
+    h.otherAction("A", 30);
+    egg.release();
+    await egg.done;
+    turn.failBack();
+    expect(h.rollbackOneStep()).toBe(false);
+    expect(h.get()).toMatchObject({ items: 3, flags: ["A", "egg"] });
+  });
+
+  it("整回合 act 型 beat 冲突：清槽并提示，撤销不只撤半截（时辰与落账都留）", async () => {
+    const h = harness();
+    const b = h.startBeat("quest", { wholeRound: true });
+    h.otherAction("A", 30);
+    b.release();
+    await b.done;
+    expect(b.addLog).toHaveBeenCalledWith([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    expect(h.rollbackOneStep()).toBe(false);
+    expect(h.get()).toMatchObject({ flags: ["A", "quest"], hour: 1, money: 80 });
+  });
+
+  it("整回合 act 型 beat 无冲突：仍按 F3 撤回行动前（时辰、正文、落账同回）", async () => {
+    const h = harness();
+    const b = h.startBeat("quest", { wholeRound: true });
+    b.release();
+    await b.done;
+    expect(b.addLog).not.toHaveBeenCalled();
+    expect(h.rollbackOneStep()).toBe(true);
+    expect(h.get()).toMatchObject({ flags: [], hour: 0, log: [], money: 100 });
+  });
+
+  it("叙事抛错：句柄释放，不留在飞登记，后续 beat 照常可撤", async () => {
+    const h = harness();
+    await expect(narrateBeat({
+      addLog: vi.fn(), captureUndo: h.captureUndo, pureNarration: true,
+      adjudicate: () => ({ changes: { x: 1 } }),
+      narrate: async () => { throw new Error("boom"); },
+      apply: () => {},
+    })).rejects.toThrow("boom");
+    const b = h.startBeat("beat");
+    b.release();
+    await b.done;
+    expect(b.addLog).not.toHaveBeenCalled();
+    expect(h.rollbackOneStep()).toBe(true);
   });
 });

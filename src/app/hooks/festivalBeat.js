@@ -101,6 +101,7 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
   const log = addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
   return narrateBeat({
     addLog: log,
+    pureNarration: true,
     // F3：captureUndo 下传通道——AI 前捕点，失败/drop 由通道 discard，
     // 撤销后叙事与状态同回行动前（快照在叙事发表之前，不含正文）。
     captureUndo,

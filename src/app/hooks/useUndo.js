@@ -23,6 +23,10 @@ export function createUndoController({
   };
   // 撤销槽改写计数：deferred 句柄据此判断飞行期间是否有别的动作进出过槽。
   let slotRev = 0;
+  // 未结的 deferred 句柄（在飞回合/beat）：其间当下状态可能是半截事务。
+  const pendingHandles = new Set();
+  const othersInFlight = (self) => [...pendingHandles].some((h) => h !== self)
+    || Boolean(talkBusyRef?.current) || (pendingTalksRef?.current || 0) > 0;
   const invalidateTurns = () => {
     turnGenerationRef.current += 1;
     const listeners = [...turnInvalidationListeners];
@@ -63,43 +67,59 @@ export function createUndoController({
   // deferred 变体（F3 轮二 Review 实证）：快照内容仍在 AI 前捕，但只在落账成功一刻
   // install 进槽——叙事飞行期间槽里仍是上一格回滚点，此时按回滚正确撤销上一动作
   // （而不是空转吃掉撤销链）；失败/drop 时根本没进槽，discard 自然无需还原。
-  // install({ isolate:true })：调用方保证此刻在本动作落账之前（narrateBeat）。飞行期间
-  // 槽被别的动作改写过，则前捕快照会连带撤掉那些动作——改捕当下（落账前）快照进槽，
-  // 撤销只撤本动作的落账。
+  // install({ isolate:true, pureNarration })：调用方保证此刻在本动作落账之前（narrateBeat），
+  // 返回 "pre"/"fresh"/"cleared"。判定保守，判不清一律清槽（本步不可撤，不装错点）：
+  // - 槽未被改写、捕点与落账时都无别的在飞事务 → 装 AI 前快照（F3 原口径）；
+  // - 槽被别的动作改写过、仍无在飞事务、且叙事只调 AI 不写账（pureNarration）→
+  //   改捕当下（落账前）快照，撤销只撤本动作落账，不吞飞行期间的其他动作；
+  // - 其余（别的回合/beat 在飞=当下可能是半截状态；叙事本身是整回合已推进时辰）→ 清槽。
   const captureUndoDeferred = (turn = getTurnContext()) => {
     try {
       const snapshot = structuredClone(buildCurrentSnapshot());
       const dayMaterial = snapshot ? snapshotDayMaterial() : null;
       const revAtCapture = slotRev;
       let installed = false;
-      return {
+      const handle = {
         snapshot,
-        install: ({ isolate = false } = {}) => {
-          if (installed || !snapshot) return;
+        install: ({ isolate = false, pureNarration = false } = {}) => {
+          pendingHandles.delete(handle);
+          if (installed || !snapshot) return null;
           installed = true;
-          const interleaved = isolate && slotRev !== revAtCapture;
           let point = snapshot;
           let pointMaterial = dayMaterial;
-          if (interleaved) {
+          let mode = "pre";
+          if (isolate) {
+            const interleaved = slotRev !== revAtCapture;
+            const unsafe = busyAtCapture || othersInFlight(handle);
+            if (unsafe || (interleaved && !pureNarration)) mode = "cleared";
+            else if (interleaved) mode = "fresh";
+          }
+          if (mode === "fresh") {
             try {
               point = structuredClone(buildCurrentSnapshot());
               pointMaterial = point ? snapshotDayMaterial() : null;
-            } catch { point = null; pointMaterial = null; }
+            } catch { mode = "cleared"; }
           }
+          if (mode === "cleared") { point = null; pointMaterial = null; }
           undoSnapshotRef.current = point;
           slotRev += 1;
-          if (!point) return;
+          if (!point) return mode;
           if (pointMaterial) undoDayMaterials.set(point, pointMaterial);
           if (turn) {
             undoOwners.set(point, turn.id);
             turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
           }
+          return mode;
         },
         discard: () => {
+          pendingHandles.delete(handle);
           // 未进槽则本就无痕；已进槽（落账已成功）不再丢弃——撤销权归玩家。
           if (!installed && undoSnapshotRef.current === snapshot) undoSnapshotRef.current = null;
         },
       };
+      const busyAtCapture = othersInFlight(handle);
+      pendingHandles.add(handle);
+      return handle;
     } catch { return null; }
   };
   captureUndo.deferred = captureUndoDeferred;

@@ -7,10 +7,13 @@
 import { applyResult } from "../../features/run.js";
 import { featureCtx } from "../runtime/gameRuntime.js";
 
+export const UNDO_CLEARED_TEXT = "  这一步与期间的其他操作交错，无法单独撤销。";
+
 // adjudicate: () => feature result（用最新状态纯函数重裁，返回 { changes, logs?, narrationPrompt? }）
 // narrate:    (pre) => Promise<{ ok, narrated? }> —— 调用方决定走 act（整回合）还是 withAI（beat）
 // failText:   AI 失败/空正文时的系统提示；notYetText: 重裁落空时的系统提示
 // apply:      可选覆盖落账方式（测试用）；默认 applyResult(featureCtx(), post)
+// pureNarration: narrate 只调 AI、不经 act 整回合写账（金蛋/节日）——撤销隔离可用当下快照
 export async function narrateBeat({
   addLog,
   captureUndo,
@@ -19,6 +22,7 @@ export async function narrateBeat({
   failText,
   notYetText,
   apply,
+  pureNarration = false,
 }) {
   const pre = adjudicate();
   // feature 自报「无闸可守」（changes 字段缺失）——按 feature 自己的结果直接落，不拦。
@@ -30,10 +34,16 @@ export async function narrateBeat({
   // undo 快照在叙事前捕获（F3）——回滚点内容是玩家动手之前，撤销后叙事与状态同回行动前。
   // 优先 deferred 变体：内容照前捕，但只在落账成功一刻进槽——飞行期间回滚仍撤销上一动作，
   // 失败/drop/重裁落空根本没进槽（与 discard 等价）；无 deferred 的旧 captureUndo 走 discard 兜底。
-  // 飞行期间别的动作改写过槽：install 改捕落账前快照，撤销只撤本 beat 落账，不吞那些动作。
+  // 飞行期间别的动作改写过槽/别的事务在飞：install 按保守判定改捕落账前快照或清槽（见 useUndo）。
   const capture = captureUndo?.deferred || captureUndo;
   const undoHandle = capture ? capture() : null;
-  const r = await narrate(pre);
+  let r;
+  try {
+    r = await narrate(pre);
+  } catch (error) {
+    undoHandle?.discard?.();
+    throw error;
+  }
   // drop：叙事飞行期间切档/对象已陈旧（换了房、退了屏）——整条丢弃，
   // 不落账也不写系统提示（写进新场景只会让玩家摸不着头脑）。
   if (r?.drop) { undoHandle?.discard?.(); return; }
@@ -49,6 +59,8 @@ export async function narrateBeat({
     addLog([{ t: "sys", text: notYetText }]);
     return;
   }
-  undoHandle?.install?.({ isolate: true });
-  return (apply || ((res) => applyResult(featureCtx(), res)))(post);
+  const undoMode = undoHandle?.install?.({ isolate: true, pureNarration });
+  const out = (apply || ((res) => applyResult(featureCtx(), res)))(post);
+  if (undoMode === "cleared") addLog([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+  return out;
 }
