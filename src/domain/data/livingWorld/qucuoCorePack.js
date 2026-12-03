@@ -194,6 +194,9 @@ export const qucuoCorePack = {
       route: ["大草甸", "鱼定村", "喇嘛庙"],
       members: ["pool_shi_sheng", "pool_xi_ban"],
       combatPower: 38,
+      // WO-26M 节庆 A 案：香客盈门不再是无签发源的死数据——游历队进香所到之处人潮随至，
+      // 离站由既有「离站收市」机制自动收走（worldPulse boardEffects 同口径）。
+      onArrive: { addTargetSituation: ["sit_pilgrim_flow"] },
       onDefeated: { tensionDelta: 8 },
     },
   ],

@@ -13,6 +13,7 @@ import {
   orderService,
   pray as prayFeature,
   readBook as readBookFeature,
+  readChronicleCopy as readChronicleCopyFeature,
   restAtInn,
   travelByCarriage,
 } from "../../features/buildings/logic.js";
@@ -307,6 +308,14 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     if (result?.settle) maybePrep?.("reading"); // WO-24C：读书成功（hook 内 8 秒空档闸）
   }, { feature: "building.readBook" }), [captureUndo, maybePrep]);
 
+  // WO-26K 近事抄本：读重大事件辑录得潜能，未传到本据点的一件标为已知（features 内重裁防重）。
+  const handleReadChronicle = useCallback(() => applyResult(featureCtx(), () => {
+    captureUndo();
+    const result = readChronicleCopyFeature(gameStore.getState());
+    applyResult(featureCtx(), result);
+    if (result?.settle) maybePrep?.("reading");
+  }, { feature: "building.readChronicle" }), [captureUndo, maybePrep]);
+
   const handleBuyBook = useCallback((book) => applyResult(featureCtx(), () => {
     captureUndo();
     applyResult(featureCtx(), buyBookFeature(gameStore.getState(), book));
@@ -587,6 +596,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleCook,
     handlePray,
     handleReadBook,
+    handleReadChronicle,
     handleBuyBook,
     handleDeposit,
     handleWithdraw,

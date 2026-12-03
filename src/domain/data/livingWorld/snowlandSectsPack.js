@@ -156,9 +156,11 @@ export const snowlandSectsPack = {
       name: "萨迦仪仗队",
       faction: "萨迦世家",
       role: "pilgrim",
-      route: ["丹霞城", "喇嘛庙", "白塔"],
+      // WO-26M 节庆 A 案：转山路线延到后山平台（跑马会场所在），仪仗队到处转山客潮随至。
+      route: ["丹霞城", "喇嘛庙", "白塔", "后山平台"],
       members: ["pool_you_seng", "pool_xiang_ke"],
       combatPower: 48,
+      onArrive: { addTargetSituation: ["sit_pilgrim_crowded"] },
       onDefeated: { tensionDelta: 14 },
     },
     {

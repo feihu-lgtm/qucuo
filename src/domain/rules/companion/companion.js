@@ -275,12 +275,25 @@ function hydrateBuiltinHumanFormSlot(entry, profile) {
 export function migrateCompanionState(companionState) {
   if (!companionState || typeof companionState !== "object") return companionState;
   let next = companionState;
+  const retiredFollowerCarryover = new Map();
   // B03 读档归一：器物随从槽是旧版把物件当人塑出来的污染——拆槽，幂等。
   for (const [key, entry] of Object.entries(companionState)) {
     if (!entry?.servantOf) continue;
     const ownerName = String(entry.servantOf).replace(/^imported_/, "");
     const owner = findAdventurerByName(ownerName);
     if (owner?.follower && isArtifactFollower(owner.follower.type) && key in next) {
+      const { [key]: _dropped, ...rest } = next;
+      next = rest;
+      continue;
+    }
+    // 随从换角迁移（v0.24.14 银鱼符→苗沧溟）：槽上随从名与主人现行随从不符即旧角残槽——
+    // 拆槽后由下方 unlockFollowerCompanion 按新数据重建，老档不断档也不留双随从。
+    // Review 修：拆槽前接住 active/stationed——随行/留守编制随换角过户，不留空战斗位、不丢岗。
+    const curName = owner?.follower?.name;
+    const slotName = entry.label || entry.data?.name || key.replace(/^imported_/, "");
+    if (owner?.follower && curName && slotName !== curName && !isSharedFollowerName(curName)
+        && key in next && slotName !== `${ownerName}的${curName}`) {
+      retiredFollowerCarryover.set(ownerName, { active: entry.active === true, stationed: entry.stationed || null });
       const { [key]: _dropped, ...rest } = next;
       next = rest;
     }
@@ -303,10 +316,24 @@ export function migrateCompanionState(companionState) {
     const withServant = unlockFollowerCompanion(next, adv);
     if (withServant !== next) {
       const servantKey = followerKey(adv);
-      const stationed = next[key].stationed;
-      next = stationed
-        ? { ...withServant, [servantKey]: { ...withServant[servantKey], stationed: { ...stationed } } }
-        : withServant;
+      const carryover = retiredFollowerCarryover.get(adv.name);
+      // 换角过户优先：旧随从的随行/留守编制原样继承；无过户才照老规矩继承主人留守
+      if (carryover) {
+        const slot = withServant[servantKey];
+        next = {
+          ...withServant,
+          [servantKey]: {
+            ...slot,
+            ...(carryover.active ? { active: true } : {}),
+            ...(carryover.stationed ? { stationed: { ...carryover.stationed } } : {}),
+          },
+        };
+      } else {
+        const stationed = next[key].stationed;
+        next = stationed
+          ? { ...withServant, [servantKey]: { ...withServant[servantKey], stationed: { ...stationed } } }
+          : withServant;
+      }
     }
   }
   return next;
