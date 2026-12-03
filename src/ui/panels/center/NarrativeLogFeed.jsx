@@ -6,7 +6,7 @@ import { formatRealDateTime, getGameDay, getTimeStr } from "../../../utils/mudHe
 import { useGameStore } from "../../../store/gameStore.js";
 import { openOverlay, OVERLAY, showNotice } from "../../../store/uiStore.js";
 import {
-  useSessionUi, setActiveNpcMenu, setCenterView, setCharacterPageTarget, setInputCapsule,
+  useSessionUi, setActiveNpcMenu, setCenterView, setCharacterPageTarget, setInputCapsule, setAnnoteMode,
 } from "../../../store/sessionUiStore.js";
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 import { NPC_ART } from "../../../domain/data/art/artManifest.js";
@@ -329,7 +329,7 @@ export default function NarrativeLogFeed({
 
         let trackedTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
         const groupTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
-        const annoteNote = !annoteSeenTurns.has(groupTurn) && groupTurn != null ? roundNotes?.[groupTurn] : null;
+        const annoteNote = annoteMode !== "off" && !annoteSeenTurns.has(groupTurn) && groupTurn != null ? roundNotes?.[groupTurn] : null;
         if (annoteNote) annoteSeenTurns.add(groupTurn);
         const annoteN = annoteCount(annoteNote, annoteMode);
         const annoteKey = `annote:${cmdIdx}`;
@@ -455,9 +455,23 @@ export default function NarrativeLogFeed({
               <div className="annote-rail">
                 {isMobile ? (
                   <>
-                    <button type="button" className="annote-toggle log-inline-link" onClick={toggleAnnote}>
-                      {annoteOpen ? "收起批语" : `批 · ${annoteN}`}
-                    </button>
+                    <span className="annote-mobile-bar">
+                      <button type="button" className="annote-toggle log-inline-link" onClick={toggleAnnote}>
+                        {annoteOpen ? "收起批语" : `批 · ${annoteN}`}
+                      </button>
+                      <span className="annote-mobile-modes" role="group" aria-label="批语栏档位">
+                        {[["off", "合"], ["brief", "略"], ["detail", "详"]].map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className="annote-mode-tab"
+                            data-on={annoteMode === key}
+                            aria-pressed={annoteMode === key}
+                            onClick={() => setAnnoteMode(key)}
+                          >{label}</button>
+                        ))}
+                      </span>
+                    </span>
                     {annoteOpen && <AnnoteBlock note={annoteNote} mode={annoteMode} />}
                   </>
                 ) : (

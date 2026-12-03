@@ -131,12 +131,23 @@ describe("appendRoundNote：cap 裁剪与覆盖", () => {
     expect(notes[ROUND_NOTES_CAP + 10]).toBeDefined();
   });
 
-  test("同 turn 覆盖不重复（回滚重打同回合不错位）", () => {
+  test("同 turn 合并不顶没（免费搭话与动作同时辰两条都留）", () => {
     let notes = {};
     notes = appendRoundNote(notes, 5, { brief: [{ cls: "数值", label: "经验", from: 0, to: 1 }], detail: {} });
     notes = appendRoundNote(notes, 5, { brief: [{ cls: "好感", label: "张三.好感度", from: 1, to: 2 }], detail: {} });
     expect(Object.keys(notes).length).toBe(1);
-    expect(notes[5].brief[0].cls).toBe("好感");
+    expect(notes[5].brief.length).toBe(2);
+    expect(notes[5].brief[0].cls).toBe("数值");
+    expect(notes[5].brief[1].cls).toBe("好感");
+  });
+
+  test("同 turn 合并有上限（连打免费动作不无界膨胀）", async () => {
+    const { ROUND_NOTE_ROWS_CAP } = await import("./roundNotes.js");
+    let notes = {};
+    for (let i = 0; i < ROUND_NOTE_ROWS_CAP + 5; i++) {
+      notes = appendRoundNote(notes, 5, { brief: [{ cls: "好感", label: "张三.好感度", from: i, to: i + 1 }], detail: {} });
+    }
+    expect(notes[5].brief.length).toBe(ROUND_NOTE_ROWS_CAP);
   });
 
   test("null note 不写、非法 turn 不写", () => {

@@ -204,6 +204,7 @@ export function useAutosave({
       // 原文段落谱系随档还原：逐字段 set 不经 GAME_KEYS 自动恢复，必须显式拷回；
       // 老档无字段时置 undefined/0，交给 reconcile 建根。
       gameActions.setProseLineage(snap.proseLineage ?? undefined);
+      gameActions.setRoundNotes(snap.roundNotes && typeof snap.roundNotes === "object" ? snap.roundNotes : {});
       gameActions.setProseSeq(snap.proseSeq ?? 0);
       // 无条件重置客房缓存：老档无此字段时清空（否则上一局的缓存漏进新档），
       // 当前房由房间同步 effect 自愈

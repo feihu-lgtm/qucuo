@@ -3145,3 +3145,27 @@
     padding-right: 0;
   }
 }
+
+.annote-mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.annote-mobile-modes {
+  display: inline-flex;
+  gap: 4px;
+}
+.annote-mode-tab {
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.annote-mode-tab[data-on="true"] {
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}

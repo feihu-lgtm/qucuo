@@ -184,10 +184,37 @@ export function buildRoundNote({ before, after, src = {}, isTalk = false }) {
   return { brief, detail };
 }
 
+// 单回合批语条数上限：同一时辰免费动作（搭话/端详）可连打多轮，
+// 合并也不能让一回合的批语无界膨胀。
+export const ROUND_NOTE_ROWS_CAP = 24;
+
+function mergeDetail(base = {}, add = {}) {
+  const out = { ...base };
+  for (const [k, v] of Object.entries(add || {})) {
+    if (k === "听意" && out[k]?.actions && v?.actions) {
+      out[k] = { ...v, actions: [...out[k].actions, ...v.actions].slice(-12) };
+    } else if (k === "知晓" && Array.isArray(out[k]) && Array.isArray(v)) {
+      out[k] = [...out[k], ...v].slice(-8);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function mergeNote(base, add) {
+  return {
+    brief: [...(base?.brief || []), ...(add?.brief || [])].slice(-ROUND_NOTE_ROWS_CAP),
+    detail: mergeDetail(base?.detail, add?.detail),
+  };
+}
+
 // 追加一回合批语并按 ROUND_NOTES_CAP 裁剪最旧（turn 键序数值升序）。
+// 同时辰多回合（免费搭话不耗时）合并进同键而不是覆盖——否则先打的那条批语被顶没。
 export function appendRoundNote(prev, turn, note) {
   if (!note || !Number.isFinite(turn)) return prev || {};
-  const next = { ...(prev || {}), [turn]: note };
+  const merged = prev?.[turn] ? mergeNote(prev[turn], note) : note;
+  const next = { ...(prev || {}), [turn]: merged };
   const keys = Object.keys(next).map(Number).sort((a, b) => a - b);
   if (keys.length <= ROUND_NOTES_CAP) return next;
   const drop = keys.slice(0, keys.length - ROUND_NOTES_CAP);

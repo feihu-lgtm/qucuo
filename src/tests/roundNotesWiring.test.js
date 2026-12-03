@@ -33,6 +33,33 @@ describe("roundNotes 事务与持久化接线", () => {
     expect(fin).toContain("commitRound");
   });
 
+  test("存档 buildSnapshot 携带 roundNotes（Review 0001 回归）", async () => {
+    const { buildSnapshot } = await import("../infra/saves.js");
+    const snap = buildSnapshot({
+      preset: { id: "x", name: "x" }, room: {}, char: {}, roundNotes: { 25: { brief: [], detail: {} } },
+    });
+    expect(snap.roundNotes).toEqual({ 25: { brief: [], detail: {} } });
+    // 老档无此字段按空表兜底
+    const legacy = buildSnapshot({ preset: { id: "x", name: "x" }, room: {}, char: {} });
+    expect(legacy.roundNotes).toEqual({});
+  });
+
+  test("读档 applySnapshot 恢复 roundNotes（Review 0001 回归·源码守卫）", () => {
+    const src = fs.readFileSync("src/app/hooks/useAutosave.js", "utf8");
+    expect(src).toContain("setRoundNotes(snap.roundNotes");
+  });
+
+  test("off 档不渲染批语栏（Review 0004 回归·源码守卫）", () => {
+    const src = fs.readFileSync("src/ui/panels/center/NarrativeLogFeed.jsx", "utf8");
+    expect(src).toContain('annoteMode !== "off"');
+  });
+
+  test("手机端批语行内有三档切换（Review 0003 回归·源码守卫）", () => {
+    const src = fs.readFileSync("src/ui/panels/center/NarrativeLogFeed.jsx", "utf8");
+    expect(src).toContain("annote-mobile-modes");
+    expect(src).toContain("setAnnoteMode");
+  });
+
   test("批语栏样式走 CSS 类不留内联 style（AnnoteBlock）", () => {
     const src = fs.readFileSync("src/ui/panels/center/AnnoteBlock.jsx", "utf8");
     expect(src).not.toMatch(/style=\{/);
