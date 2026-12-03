@@ -187,6 +187,8 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   // 复命闸与 ❢ 面板/分支按钮同出一源（#732 legworkGate）：collect 未齐件、
   // deliver 空手或收件人不在场，都只提示不推进——真去某地办事、回发布人跟前复命。
   const choicePre = stage.choices?.find((entry) => entry.label === choiceLabel);
+  // 不过关的分支（rejectHint）：只回一行系统提示，不请 AI、不置旗、不扣不发。
+  if (choicePre?.rejectHint && !flagList(stage.completionFlag).includes(choicePre.flag)) return error(choicePre.rejectHint);
   const blocked = questAdvanceBlocker(state, quest, stage, choicePre?.flag);
   if (blocked) return error(blocked.text);
   const choice = stage.choices?.find((entry) => entry.label === choiceLabel);

@@ -27,6 +27,9 @@ export function getLocalQuestStage(quest, state) {
     npc.name === quest.giver && !npc.imported
     && (!quest.giverId || npc.id === quest.giverId || npc.id === `pool_${quest.giverId}`)
     && isNpcVisibleInInnerRoom(room.name, innerRoomName, npc))) return null;
+  // 段级好感门槛：读现有好感（角色.<人物>.好感度，缺省 10，与分支 requiresFavor 同口径）——
+  // 不到档整段不现身，❢/送礼/分支/快捷输入任何入口都推不动。
+  if (Object.entries(stage.requiresFavor || {}).some(([npc, min]) => Number(state.varTree?.角色?.[npc]?.好感度 ?? 10) < min)) return null;
   if (stage.requiresItems?.some((name) => !state.inv?.some((item) => item?.name === name))) return null;
   const requirement = stage.requiresShopSpendOrItem;
   if (requirement && !(state.char?.shopSpend?.[requirement.shopKey] >= requirement.amount)
