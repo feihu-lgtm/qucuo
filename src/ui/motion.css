@@ -1,7 +1,8 @@
 /* ── 动效（设计稿·夜色精修 §六）────────────────────────────────────────────
    原则：动效只在「发生了事情」的那一刻出现，平时界面是静的；没有盖章、弹跳、无限闪烁。
-   时长四档、缓动两条，全文件只取这几个令牌。系统设了「减少动态效果」时，tokens.css 末尾的
-   全局规则把所有动画与过渡压到 0.01ms，这里不再逐条重复。
+   时长四档、缓动两条，全文件只取这几个令牌。系统设了「减少动态效果」时，tokens.css 的
+   三层规则接管：未登记的动画压到 0.01ms，无限循环与装饰动势停掉，真实状态变化只留
+   --cont-rm（150ms）纯淡入。新增动效若属于后两类，须同步登记到那里。
    本文件在 main.jsx 里最后引入，覆盖各处零散的旧动效。 */
 /* 时长与缓动令牌定义在 tokens.css（--motion-1…4、--ease-out、--ease-ink）。 */
 
@@ -283,4 +284,18 @@
 .narrative-skeleton-bar {
   background: linear-gradient(90deg, var(--border) 0%, color-mix(in srgb, var(--text) 30%, var(--border)) 45%, var(--border) 90%);
   background-size: 220% 100%;
+}
+
+/* ── 11. 空间结构层：被操作的元素从旧状态形变到新状态，不消失重现 ──
+   令牌：--cont-full / --cont-menu / --cont-pill / --cont-move / --cont-stagger / --ease-continuity / --ease-inplace（tokens.css）。
+   只动 transform 与 opacity；几何值由 src/ui/motion/*.js 经 setProperty 或 Element.animate 写入，JSX 不写内联样式。 */
+
+/* 拦路提示（NoticeToast）：进场从上方 4px 落下，离场原地淡出 */
+@keyframes blocked-notice-in {
+  from { opacity: 0; transform: translate(-50%, -4px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes blocked-notice-out {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to { opacity: 0; transform: translate(-50%, 0); }
 }

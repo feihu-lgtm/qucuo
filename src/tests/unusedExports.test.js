@@ -14,6 +14,8 @@ const KEEP = {
   // WO-25N 前半截：id 索引表现有消费方在 scripts/roadEvents staging（不入扫描），
   // 机制迁入 src 后即被引用，届时摘出 KEEP。
   "domain/data/roadEvents/index.js:ROAD_EVENT_BY_ID": "WO-25N 后半截机制迁入后由 resolveRoadEvent 引用",
+  // 连续性动效首波：原位缓动原语随首批落库，工单明确首批只接墨线/通知，后续波次接线后摘出 KEEP。
+  "ui/motion/prefs.js:EASE_INPLACE": "连续性动效后续波次消费",
 };
 
 function listFiles(dir) {

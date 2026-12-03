@@ -19,6 +19,7 @@
 }
 
 .face-labels {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 14px;
@@ -31,6 +32,23 @@
   color: var(--text-dim);
 }
 .face-labels::-webkit-scrollbar { display: none; }
+
+/* 选定墨线：全栏唯一一条，切面时从旧标签滑到新标签（模式 g）。
+   位置与宽度由 FacePanel 经 setProperty 写 --ink-x（px）与 --ink-s（宽度 / 100）；
+   墨线就位后 .face-labels 带 data-ink="on"，原下划线隐去；脚本未运行时保留原下划线作降级。 */
+.face-label-ink {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: translateX(var(--ink-x, 0px)) scaleX(var(--ink-s, 0));
+  pointer-events: none;
+}
+.face-labels:not([data-ink="on"]) .face-label-ink { visibility: hidden; }
+.face-labels[data-ink="on"] .face-label-current { border-bottom-color: transparent; }
 
 .face-label {
   flex: 0 0 auto;
@@ -143,8 +161,8 @@
   font-size: 12.5px;
   line-height: 1.8;
   word-break: break-word;
-  animation-duration: 180ms;
-  animation-timing-function: ease-out;
+  animation-duration: var(--cont-move);
+  animation-timing-function: var(--ease-continuity);
 }
 
 .face-forward { animation-name: face-forward; }
@@ -191,8 +209,8 @@
   to { opacity: 1; transform: none; }
 }
 
+/* 减少动态效果：.face-content 由 tokens.css 第三层改为 150ms 纯淡入，这里只停过渡。 */
 @media (prefers-reduced-motion: reduce) {
-  .face-content { animation: none; }
   .face-edge { transition: none; }
   .face-label { transition: none; }
 }

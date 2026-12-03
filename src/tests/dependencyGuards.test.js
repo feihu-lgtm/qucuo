@@ -78,6 +78,10 @@ const ENTRY_WHITELIST = new Set([
   "domain/rules/prompt/companionDualPrompt.js",
   "domain/rules/world/dualCopy.js",
   "domain/data/roadEvents/index.js",
+  // 连续性动效首波：anchor/viewTransition 原语先落库（工单 A/B/C 明确首批不接消费方），
+  // 后续波次接线后从此名单摘掉。
+  "ui/motion/anchor.js",
+  "ui/motion/viewTransition.js",
   "domain/data/livingWorld/index.js",
   // WO-25D 世界状态求值与覆写裁决：纯函数先落库，WO-25E/F 脉冲与投影接线后从此名单摘掉。
   "domain/rules/livingWorld/evalWorld.js",
