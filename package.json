@@ -24,7 +24,8 @@
     "shadow:report": "node scripts/shadowCoverageReport.mjs",
     "shadow:sample": "vitest run src/tests/shadowSampling.test.js",
     "release:report": "node scripts/releaseReport.mjs",
-    "version:bump": "node scripts/bumpVersion.mjs"
+    "version:bump": "node scripts/bumpVersion.mjs",
+    "verify:props": "vitest run --config vite.config.props.js"
   },
   "dependencies": {
     "react": "^19.3.1",
