@@ -109,7 +109,7 @@ export async function init() {
 }
 
 // state 快照结构
-export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo, exp, pot, flags, mapData, time, narrator, varTree, claimedMilestones, questProgress, questEvidenceBackfilled, deposit, depositedAt, pledgedItems, persuasionProgress, innerRoomName, companionState, squares, roomMap, roomCache, dungeonRun, npcState, proseLineage, proseSeq, prepSeeds, paomaFestival, rngState = null, roadEventPending = null }) {
+export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo, exp, pot, flags, mapData, time, narrator, varTree, claimedMilestones, questProgress, questEvidenceBackfilled, deposit, depositedAt, pledgedItems, persuasionProgress, innerRoomName, companionState, squares, roomMap, roomCache, dungeonRun, npcState, proseLineage, proseSeq, prepSeeds, paomaFestival, rngState = null, roadEventPending = null, roundNotes }) {
   return {
     version: 1,
     savedAt: Date.now(),
@@ -154,6 +154,9 @@ export function buildSnapshot({ preset, room, char, dao, skills, inv, log, convo
     roomMap: roomMap || roomCache || null,
     // 路遇可行之事挂起账（B14）：玩家未抉的抉择随档持久——老存档无此字段读档按 null 兜底。
     roadEventPending: roadEventPending || null,
+    // 回合批语快照（夜色精修 §三）：随档走，appendRoundNote 已按 ROUND_NOTES_CAP 裁剪有界；
+    // 老存档无此字段读档按空表兜底。
+    roundNotes: roundNotes || {},
   };
 }
 

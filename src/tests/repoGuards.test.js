@@ -88,6 +88,28 @@ describe("版本记录与依赖目录的入库守卫", () => {
     expect(dups).toEqual([]);
   });
 
+  it("版本记录相对 main 只允许顶部新增（main 的去重条目一条不少、顺序不变）", () => {
+    let mainText = "";
+    try {
+      mainText = execFileSync("git", ["show", "origin/main:src/utils/version-history.json"], { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] });
+    } catch {
+      return; // 无 origin/main（浅克隆/打包产物）时跳过，CI PR 检出一定有
+    }
+    if (!mainText.trim()) return;
+    const mine = JSON.parse(readFileSync("src/utils/version-history.json", "utf-8"));
+    const main = JSON.parse(mainText);
+    // 主侧每条都在且相对顺序不变——用主侧序列做子序列匹配（顶部新增不影响子序列）。
+    const keys = (list) => list.map((e) => `${e.version || ""}|${e.codename || ""}|${e.time || ""}|${(e.notes || []).join("")}`);
+    // main 自身若带重复条目（#786 曾塞进三遍），按首次出现去重后再比——允许清重复，不允许删真记录。
+    const mainKeys = [...new Set(keys(main))];
+    const mineKeys = keys(mine);
+    let at = 0;
+    for (const k of mineKeys) {
+      if (k === mainKeys[at]) at += 1;
+    }
+    expect(at, `main ${mainKeys.length} 条里只按序消化了 ${at} 条——存量被改动或插入中间`).toBe(mainKeys.length);
+  });
+
   it(".gitignore 的 node_modules 不带尾斜杠（软链也要忽略），且未被 git 跟踪", () => {
     const lines = readFileSync(".gitignore", "utf-8").split(/\r?\n/);
     expect(lines).toContain("node_modules");

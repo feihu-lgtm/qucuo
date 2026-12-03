@@ -430,6 +430,8 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       }
       deps.judgeVerdict = judgeVerdict;
       deps.causalBudget = judgeVerdict.budget;
+      // 批语快照数源：听意单摘要随 deps 透传（commitRound 只读裁剪，不进提示词）
+      deps.intakeResult = intakeResult;
       // ── D3 条件路由裁决：判官跑完后，带前提的路由动作按 verdict.lastActionOutcome
       // 与刷新现场评估——成立执行（复用同一 executor），未成立只留禁写成功批注。──
       const condRoutes = isTalk ? [] : routeCandidates.filter((a) => {

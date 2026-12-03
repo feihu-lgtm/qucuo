@@ -142,6 +142,7 @@ export function createTurnContext({ plan, env }) {
         postRouteRoom: turnResult.postRouteRoom || null,
         postRouteInnerRoom: turnResult.postRouteInnerRoom ?? null,
         judgePipelineActive: turnResult.judgePipelineActive || false,
+        roundNoteSrc: turnResult.roundNoteSrc || null,
         intimateTicket,
         pickupExtractionFailed: turnResult.pickupExtractionFailed,
         cmd: env.cmd,
@@ -158,6 +159,7 @@ export function createTurnContext({ plan, env }) {
         appendDayMaterial: io.appendDayMaterial,
         setVarTree, setRoom, setGambleNegotiation, setInv, setChar, setDao, setExp, setPot,
         setSkills, setFlags: io.setFlags, setMapData, setTime, setPendingQuestBranch, setConvo, setCompanionState: io.setCompanionState, setClaimedMilestones: io.setClaimedMilestones,
+        setRoundNotes: io.setRoundNotes || gameActions?.setRoundNotes,
       }),
   };
 }
