@@ -12,6 +12,7 @@
 
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
 import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
+import { NPC_SIGNATURE_MOVES } from "../../data/npc/npcSignatureMoves.js";
 
 // 槽位优先序（同分时先来先占）：沿用旧约定「首招攻击，其次状态，再次防御」，
 // 招名描述都判不出倾向的 OC（只有招名没有描述）行为与旧版一致。
@@ -60,6 +61,9 @@ function slotScores(move, index) {
 export function ocSignatureMoves(adv) {
   const moves = (Array.isArray(adv?.kungfu?.moves) ? adv.kungfu.moves : []).filter((m) => m?.name);
   if (!moves.length) return null;
+  // 自愈式优选：自动派生最多攻/状/防三槽（疗伤需回血语义），招多于可落槽时必丢招——
+  // 此时若 NPC_SIGNATURE_MOVES 显式表存在且全覆盖池内招名，以显式表为准（v0.24.15 陈飞狐四招案）。
+  // 自动派生能全落的人（含 1–3 招的姬无双/樊未离、招意分槽设计的陈狐飞/福贵）行为不变。
 
   const candidates = [];
   moves.forEach((m, i) => {
@@ -87,7 +91,22 @@ export function ocSignatureMoves(adv) {
   for (const slot of ["攻击", "防御", "状态"]) {
     if (!sig[slot]) sig[slot] = { ...DEFAULT_SLOT[slot] };
   }
+  const explicit = adv?.name ? NPC_SIGNATURE_MOVES[adv.name] : null;
+  if (explicit) {
+    const slotted = new Set(Object.values(sig).map((x) => x?.name));
+    const dropped = moves.some((m) => !slotted.has(m.name));
+    const explicitNames = new Set(Object.values(explicit).filter((v) => v?.name).map((v) => v.name));
+    const coversAll = moves.every((m) => explicitNames.has(m.name));
+    if (dropped && coversAll) return explicit;
+  }
   return sig;
+}
+
+// 入队伙伴与 ocSignatureMoves 同一口径：显式表只在自愈条件（自动派生丢招且显式表
+// 全覆盖池内招名）成立时生效。不能无条件优先——姬无双/樊未离的显式表是对手向的老底子，
+// 不含池卡上的 红莲业火/凤翼天翔，无条件优先会让入队伙伴丢了人设卡上的招。
+export function ocSignatureMovesPreferred(adv) {
+  return ocSignatureMoves(adv);
 }
 
 // FIXED_OC_REGISTRY 同进查阅：开局绑定 OC 的四槽派生与池内 OC 同口径，但他本人不在任何随机池。
