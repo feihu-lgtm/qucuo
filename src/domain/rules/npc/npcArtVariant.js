@@ -47,6 +47,9 @@ export function resolveFormArtName(name, companionState) {
   const slot = COMPANION_SLOTS.find((s) => s.humanForm
     && (s.label === name || s.beastName === name || s.humanName === name || (s.aliases || []).includes(name)));
   if (!slot) return name;
+  // 未入队的化形槽位保持传名不变（野生雪豹不是白栖雪）——companionMeta 缺省 form 朝人形，
+  // 那是已入队槽位的口径；美术解析必须先看 unlocked。
+  if (!companionState?.[slot.key]?.unlocked) return name;
   const meta = companionMeta(companionState, slot.key);
   return meta.displayName || name;
 }
