@@ -100,11 +100,18 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
     .map((p) => questCandidatesPre.find((c) => c.questId === p.questId && c.flag === p.flag))
     .filter((c) => c?.deliver)
     .map((c) => c.deliver);
-  const isDeliverGive = (action, item) => deliverClaims.some((d) => {
-    if (action.target !== d.to) return false;
+  // 本回合已由确定性通道结算的交付件（本地任务 ❢ deliver 分支，见 narrateLocalStage）：
+  // 分支按钮文字进判官时可能被 intake 读成送礼——同物赠礼一律压制，否则判官先转走
+  // 交付件，任务重裁查无此物（最后一件丢了不推进）或再扣一件（双扣）。
+  const settledDeliveries = (Array.isArray(envelope.deliveredItems) ? envelope.deliveredItems : [])
+    .filter((w) => typeof w === "string" && w);
+  const nameMatches = (iname, want) => iname === want || iname.includes(want) || want.includes(iname);
+  const isDeliverGive = (action, item) => {
     const iname = item?.name || action.itemId || "";
-    return !!iname && (iname === d.item || iname.includes(d.item) || d.item.includes(iname));
-  });
+    if (!iname) return false;
+    if (settledDeliveries.some((w) => nameMatches(iname, w))) return true;
+    return deliverClaims.some((d) => action.target === d.to && nameMatches(iname, d.item));
+  };
   // WO-16A 搭话开闸：talkOnly 回合（纯搭话）判官只产小额社交事实——
   // 严禁因搭话误搬物品：give/inspect_container 等硬事实整条拦截，只留 notes 痕迹。
   const talkOnly = !!envelope.talkOnly;
