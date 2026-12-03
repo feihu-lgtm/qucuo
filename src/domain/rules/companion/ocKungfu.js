@@ -12,6 +12,7 @@
 
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
 import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
+import { NPC_SIGNATURE_MOVES } from "../../data/npc/npcSignatureMoves.js";
 
 // 槽位优先序（同分时先来先占）：沿用旧约定「首招攻击，其次状态，再次防御」，
 // 招名描述都判不出倾向的 OC（只有招名没有描述）行为与旧版一致。
@@ -88,6 +89,12 @@ export function ocSignatureMoves(adv) {
     if (!sig[slot]) sig[slot] = { ...DEFAULT_SLOT[slot] };
   }
   return sig;
+}
+
+// 显式专属表优先：NPC_SIGNATURE_MOVES 里配过四槽的 OC，入队伙伴与房间对手用同一份显式槽——
+// 不然同一个人当对手是一套招、入队变另一套（自动派生把 4 招硬挤 3 槽还会丢招）。
+export function ocSignatureMovesPreferred(adv) {
+  return (adv?.name && NPC_SIGNATURE_MOVES[adv.name]) || ocSignatureMoves(adv);
 }
 
 // FIXED_OC_REGISTRY 同进查阅：开局绑定 OC 的四槽派生与池内 OC 同口径，但他本人不在任何随机池。

@@ -48,7 +48,7 @@ describe("FIXED_OC_REGISTRY 数据校验（与池条目同套）", () => {
   it("不占池：随机池/游走池数据源查无此人", async () => {
     expect(ADVENTURER_POOL.some((a) => a.id === "adv_xu_mingyue" || a.name === "许明月")).toBe(false);
     expect(ADVENTURER_POOL_IP.some((a) => a.id === "adv_xu_mingyue" || a.name === "许明月")).toBe(false);
-    expect(ADVENTURER_POOL_IP).toHaveLength(60);
+    expect(ADVENTURER_POOL_IP).toHaveLength(61);
     // 随机池消费方聚合口径同样查无
     const dungeonPool = await import("../../domain/rules/dungeon/dungeonPool.js");
     const ocWander = await import("../../domain/rules/npc/ocWander.js");

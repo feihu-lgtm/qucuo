@@ -156,6 +156,7 @@ export const TIANLONG_BABU = getContent("itemGroup", "TIANLONG_BABU").map(id => 
 // 青城派青4/青5/青支任务物与奖励（named）
 export const QINGCHENG_QUEST = getContent("itemGroup", "QINGCHENG_QUEST").map(id => getContent("item", id));
 export const RESIDENT_FILL_GOODS = getContent("itemGroup", "RESIDENT_FILL_GOODS").map(id => getContent("item", id));
+export const FEIHU_GOODS = getContent("itemGroup", "FEIHU_GOODS").map(id => getContent("item", id));
 // 跑马大会具名物（named，跑马集市铺货 + 比武彩头仪卫戟）
 export const PAOMA_GOODS = getContent("itemGroup", "PAOMA_GOODS").map(id => getContent("item", id));
 export const BROTHEL_BM_GOODS = getContent("itemGroup", "BROTHEL_BM_GOODS").map(id => getContent("item", id));
@@ -254,6 +255,7 @@ export const CATALOG = [
   ...TIANLONG_BABU,        // 天龙八部护法具名物（named，护法随身物+支线奖励）
   ...QINGCHENG_QUEST,      // 青城派任务物与奖励（named）
   ...RESIDENT_FILL_GOODS,    // 合稿补驻场人物（黑风寨、锦官城）的随身物
+  ...FEIHU_GOODS,            // 陈飞狐随身具名物（祁连角弓/狼皮箭囊/铜扣皮护臂）
   ...SNOWLAND_SECTS_GOODS,   // 雪域三宗与打箭炉具名物
   ...BROTHEL_BM_GOODS,         // 风月寒榻与三大黑市具名物（WO-27A，表里同效）
 ];

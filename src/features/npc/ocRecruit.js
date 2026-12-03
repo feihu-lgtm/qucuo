@@ -9,7 +9,7 @@
 
 import { allContent } from "../../domain/rules/content/registry.js";
 import { unlockImportedCompanion, unlockFollowerCompanion } from "../../domain/rules/companion/companion.js";
-import { ocSignatureMoves } from "../../domain/rules/companion/ocKungfu.js";
+import { ocSignatureMovesPreferred } from "../../domain/rules/companion/ocKungfu.js";
 import { markNpcAsKnown } from "../../domain/rules/npc/npcAwareness.js";
 import { systemAffectionPin, hasNoAffectionTrack } from "../../domain/rules/state/affection.js";
 import { AFFECTION_RULES } from "../../domain/rules/state/fields.js";
@@ -144,7 +144,7 @@ export function recruitOC(state, adventurer, route, ctx = {}) {
     name: adventurer.name,
     levelCap: adventurer.levelCap,
     brief: adventurer.brief || adventurer.fullBio || adventurer.title,
-    signatureMoves: ocSignatureMoves(adventurer),
+    signatureMoves: ocSignatureMovesPreferred(adventurer),
   };
   // 主人的随从（铁伯、阿财、醉花……）作为另一个伙伴一并入队，主人仍是出战位
   const withOwner = unlockImportedCompanion(state?.companionState || {}, npc);
@@ -253,7 +253,7 @@ export function childhoodStarterEffect(companionState, adv, customName) {
     name: displayName,
     levelCap: adv.levelCap,
     brief: adv.brief || adv.fullBio || adv.title,
-    signatureMoves: ocSignatureMoves(adv),
+    signatureMoves: ocSignatureMovesPreferred(adv),
   };
   let next = unlockImportedCompanion(companionState || {}, npc);
   if (next[key]) {

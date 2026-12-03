@@ -13,7 +13,7 @@
 // - 战力走统一战力曲线（atkFromWaigong/hpFromNeigong），蓝档(levelCap=2)，
 import { generateNpcAttributes, getTierPower, hpFromNeigong, deriveSignatureMoveset } from "../npc/npcGeneration.js";
 import { findAdventurerByName, isSharedFollowerName, isArtifactFollower } from "../follower/followers.js";
-import { ocSignatureMoves } from "./ocKungfu.js";
+import { ocSignatureMoves, ocSignatureMovesPreferred } from "./ocKungfu.js";
 import { deriveMovesetFromSig, generateNpcMoveset } from "../npc/npcMovesets.js";
 import { createEmptyStatusSlots } from "../combat/statusEffects.js";
 import { COMPANION_SLOTS } from "./companionSlots.js";
@@ -294,7 +294,7 @@ export function migrateCompanionState(companionState) {
     if (!entry?.imported || !entry.unlocked || !entry.data || entry.servantOf) continue;
     const adv = findAdventurerByName(entry.label || entry.data.name);
     if (!adv) continue;
-    const sig = ocSignatureMoves(adv);
+    const sig = ocSignatureMovesPreferred(adv);
     const d = entry.data;
     if (sig && d.ocMovesRev !== OC_MOVES_REV) {
       const shape = { name: d.name, id: d.id, levelCap: d.levelCap, special: d.special, waigong: d.waigong, neigong: d.neigong, baseAtk: d.baseAtk };
