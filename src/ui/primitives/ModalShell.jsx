@@ -99,6 +99,8 @@ export default function ModalShell({
     }
     leavingRef.current = true;
     setLeaving(true);
+    // 离场动画期间面板内焦点让出：否则焦点停在「送出」之类按钮上，回车仍会触发动作（取消后照样送礼扣物）。
+    if (panel.contains(document.activeElement)) document.activeElement.blur();
     const options = exitOptions();
     let animation = null;
     let done = false;

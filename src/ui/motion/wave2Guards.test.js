@@ -54,6 +54,8 @@ describe("第 6 项：ModalShell", () => {
   const src = read("primitives/ModalShell.jsx");
   it("锚点与收回只对 soft 生效，其余外壳仍直接用 onClose", () => {
     expect(src).toMatch(/const closeFor = soft \? requestClose : onClose;/);
+    // 回归（Review）：离场中焦点留在面板按钮上，回车仍会送礼——收回开始即让出焦点。
+    expect(src).toMatch(/setLeaving\(true\);\s*\/\/[^\n]*\n\s*if \(panel\.contains\(document\.activeElement\)\) document\.activeElement\.blur\(\);/);
     expect(src).toMatch(/shouldAnchor\(\{ backdrop \}\)/);
     expect(src).toMatch(/if \(soft\) requestClose\(\);\s*else onCloseRef\.current\(\);/);
   });
