@@ -10,6 +10,7 @@ import { forceAdvanceQuest, playLocalQuestStage } from "../../features/quest/log
 import { inviteCompanion } from "../../features/npc/inviteCompanion.js";
 import { activeCompanionKey, companionInviteBlock, companionKeyByName, companionNpcEntry, MOTUAN_TRUSTED, unlockAsuka, unlockPanda } from "../../domain/rules/companion/companion.js";
 import { isResidentJoinedCompanion } from "../../domain/rules/npc/rules.js";
+import { hasNoAffectionTrack } from "../../domain/rules/npc/npcTrack.js";
 import { migrateLegacySnapshot } from "../../domain/rules/npc/legacyContent.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
@@ -202,5 +203,13 @@ describe("出战位互斥", () => {
     const next = unlockAsuka(withPanda);
     expect(next.panda.active).toBe(false);
     expect(activeCompanionKey(next)).toBe("asuka");
+  });
+});
+
+describe("入队后好感轨道", () => {
+  it("入队后的墨团同伴条目仍有好感轨道（送礼能涨好感）", () => {
+    const entry = companionNpcEntry(unlockPanda({}), "panda");
+    expect(entry.name).toBe("墨团");
+    expect(hasNoAffectionTrack(entry)).toBe(false);
   });
 });

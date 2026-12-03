@@ -193,6 +193,9 @@ export function createPanda() {
   return {
     ...npcShape,
     beast: true,
+    // 命定同伴：入队后的同伴条目带上它，hasNoAffectionTrack 才不把墨团当普通野兽（送礼照样涨好感）。
+    companionCandidate: true,
+    affectionable: true,
     profile: PANDA_PROFILE,
     moveset,
     brief: "雅江熊猫谷的熊猫，一身黑白，力大无穷而不自知",
