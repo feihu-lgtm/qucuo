@@ -14,7 +14,7 @@ import {
 } from "./GambleStoneParts.jsx";
 import { useViewport } from "../../hooks/useViewport.js";
 
-export default function GambleStoneScreen({ building, char, time, onClose, roomNpcs = [], onTalk, onSettle, onInspect, onMinimizeChange, negotiation = {}, suwanFavor = 0 }) {
+export default function GambleStoneScreen({ building, char, time, onClose, roomNpcs = [], onTalk, onSettle, onInspect, onMinimizeChange, negotiation = {}, suwanFavor = 0, playerSpecial }) {
   const luck = (char.special?.气运) ?? 5;
   const money = char.money || 0;
   const hourNow = ((time % 24) + 24) % 24;
@@ -113,7 +113,7 @@ export default function GambleStoneScreen({ building, char, time, onClose, roomN
   const intel = [...suwanWink(stone, bidders, suwanFavor), ...(stone && spotted[stone.id] ? [spotted[stone.id]] : [])];
   function doSpot() {
     if (!stone || closed || !bidders.length || spotted[stone.id]) return;
-    setSpotted((prev) => ({ ...prev, [stone.id]: spotShill(stone, bidders, char.special).text }));
+    setSpotted((prev) => ({ ...prev, [stone.id]: spotShill(stone, bidders, playerSpecial || char.special).text }));
   }
   const topBidder = bidders.filter((b) => b.offer > 0).sort((a, b) => b.offer - a.offer)[0];
 
