@@ -79,28 +79,28 @@ export const FESTIVAL_COMPANIONS = [
 
 // 比武加赛三教头（设计稿 3.3）：正赛胜出且土司权威 ≥ 60 时抽一人加赛。
 // 三教头为擂台 combatNpc（同骑技教头同型，非名册人物）；门派归属全部用 main 已有势力键。
-// 赢了发对应势力声誉 +5 与一件 main 现有物（焚风渡/丹霞城货架在售品）。
+// 赢了发对应势力声誉 +5 与一件 main 现有物——rewardItemName 按名从内容注册表取完整条目，不手写桩。
 export const PAOMA_BONUS_AUTHORITY_MIN = 60;
 export const PAOMA_BONUS_TRAINERS = [
   {
     key: "kangba",
     combatNpc: { name: "打箭炉康巴教头", levelCap: 4, spar: true },
     faction: "鱼定土司府",
-    rewardItem: { name: "康巴厚背重刀", category: "weapon", quality: "绿" },
+    rewardItemName: "康巴厚背重刀",
     note: "康巴汉子为土司府捧场，加赛一场不分生死。",
   },
   {
     key: "sakya",
     combatNpc: { name: "萨迦五轮弟子", levelCap: 4, spar: true },
     faction: "萨迦世家",
-    rewardItem: { name: "萨迦三色护法牌", category: "accessory", quality: "绿" },
+    rewardItemName: "萨迦三色护法牌",
     note: "丹霞城萨迦世家遣弟子赴会，拳脚上见真章。",
   },
   {
     key: "kagyu",
     combatNpc: { name: "噶举白衣刀客", levelCap: 4, spar: true },
     faction: "噶举山人",
-    rewardItem: { name: "火焰铜刀", category: "weapon", quality: "蓝" },
+    rewardItemName: "火焰铜刀",
     note: "焚风渡噶举山人的白衣刀客，刀快话少。",
   },
 ];
