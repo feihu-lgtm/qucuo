@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef } from "react";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
-import { clearNextReplaceAsUndo, gameActions, gameStore, markNextReplaceAsUndo } from "../../store/gameStore.js";
+import { clearNextReplaceAsUndo, gameActions, gameStore, getGameEpoch, isGameEpochStale, markNextReplaceAsUndo } from "../../store/gameStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { restoreDayMaterial, snapshotDayMaterial } from "./useNotes.js";
 
@@ -24,8 +24,10 @@ export function createUndoController({
   // 撤销槽改写计数：deferred 句柄据此判断飞行期间是否有别的动作进出过槽。
   let slotRev = 0;
   // 未结的 deferred 句柄（在飞回合/beat）：其间当下状态可能是半截事务。
-  const pendingHandles = new Set();
-  const othersInFlight = (self) => [...pendingHandles].some((h) => h !== self)
+  // 回滚/停止生成/读档作废的句柄回来只会 drop，不算在飞。
+  const pendingHandles = new Map();
+  const othersInFlight = (self) => [...pendingHandles].some(([h, at]) => h !== self
+      && at.generation === turnGenerationRef.current && !isGameEpochStale(at.epoch))
     || Boolean(talkBusyRef?.current) || (pendingTalksRef?.current || 0) > 0;
   const invalidateTurns = () => {
     turnGenerationRef.current += 1;
@@ -118,7 +120,7 @@ export function createUndoController({
         },
       };
       const busyAtCapture = othersInFlight(handle);
-      pendingHandles.add(handle);
+      pendingHandles.set(handle, { generation: turnGenerationRef.current, epoch: getGameEpoch() });
       return handle;
     } catch { return null; }
   };

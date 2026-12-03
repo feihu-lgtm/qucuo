@@ -203,4 +203,20 @@ describe("narrateBeat 撤销隔离", () => {
     expect(b.addLog).not.toHaveBeenCalled();
     expect(h.rollbackOneStep()).toBe(true);
   });
+
+  it("作废的在飞 beat 不算在飞：回滚后新 beat 照常可撤", async () => {
+    const h = harness();
+    h.otherAction("A", 30);
+    const stale = h.startBeat("old", { isStale: createTurnStaleCheck(h.turnGenerationRef) });
+    expect(h.rollbackOneStep()).toBe(true);
+    const b = h.startBeat("beat");
+    b.release();
+    await b.done;
+    expect(b.addLog).not.toHaveBeenCalled();
+    expect(h.rollbackOneStep()).toBe(true);
+    expect(h.get().flags).toEqual([]);
+    stale.release();
+    await stale.done;
+    expect(h.get().flags).toEqual([]);
+  });
 });
