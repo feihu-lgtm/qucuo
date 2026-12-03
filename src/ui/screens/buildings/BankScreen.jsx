@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { withdrawalSummary } from "../../../features/bank/logic.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { bankRateMult, bankNote } from "../../../app/buildingWorld.js";
 
 // 钱庄：存取银两，每24时间单位生息2%
 export default function BankScreen({ building, char, time, deposit, depositedAt, onClose, inline, onDeposit, onWithdraw }) {
@@ -8,14 +10,18 @@ export default function BankScreen({ building, char, time, deposit, depositedAt,
   const [mode, setMode] = useState("deposit");
   const money = char.money || 0;
 
-  const { elapsed, interest, total: totalWithdraw } = withdrawalSummary({ time, deposit, depositedAt });
+  const lens = useBuildingLens(building);
+  const rateMult = bankRateMult(lens);
+  const rateNote = bankNote(lens);
+  // 预览按当下局势倍率；结算时钱庄以当下局势重算（见 features/bank/logic.js withdraw）
+  const { elapsed, interest, total: totalWithdraw } = withdrawalSummary({ time, deposit, depositedAt }, { rateMult });
 
   return (
     <Overlay onClose={onClose} inline={inline}>
       <Header name="永盛钱庄" onClose={onClose} />
       <div style={{ padding: 16 }}>
         <div style={{ color: "var(--ink-text-dim)", marginBottom: 12, fontSize: "var(--fs-xs)" }}>
-          银两 {money} 两 · 存款 {deposit} 两 · 利息 +{interest} 两（存入以来过了 {elapsed} 天，利率2%/天）
+          银两 {money} 两 · 存款 {deposit} 两 · 利息 +{interest} 两（存入以来过了 {elapsed} 天，利率{Math.round(2 * rateMult * 100) / 100}%/天{rateNote ? ` · ${rateNote}` : ""}）
         </div>
 
         <div style={{ display: "flex", gap: 0, marginBottom: 12, borderBottom: `1px solid var(--border)` }}>

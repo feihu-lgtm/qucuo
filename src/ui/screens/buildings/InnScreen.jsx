@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { hospitalQuote } from "../../../features/buildings/logic.js";
 import { clinicCare, clinicDoneToday, clinicOf } from "../../../features/buildings/factionClinic.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { serviceQuote, INN_SERVICE_CAT, worldPriceNotes } from "../../../app/buildingWorld.js";
 
 // 客栈：花银两住宿，气血回满，时间推进24单位（一天）
 // 医馆（type=hospital）：按 healPerLiang 换算回血，回到含内功被动的有效气血上限
@@ -17,10 +19,16 @@ export default function InnScreen({ building, char, skills, time, varTree, flags
   const hp = char.hp[0];
   const money = char.money || 0;
   const { maxHp, missing, cost } = hospitalQuote({ char, skills }, healPerLiang);
+  const lens = useBuildingLens(building);
+  // 显示与结算同源：base 为原价，这里只加局势倍率；结算时以当下局势重算（见 lodging.js）
+  const healCost = serviceQuote(cost, lens, INN_SERVICE_CAT.heal);
+  const restCost = serviceQuote(innPrice, lens, INN_SERVICE_CAT.rest);
+  const superCost = serviceQuote(superPrice, lens, INN_SERVICE_CAT.rest);
+  const priceNotes = worldPriceNotes(lens);
 
   if (isHospital) {
     const care = clinicCare(varTree, building.id);
-    const price = care === "free" ? 0 : cost;
+    const price = care === "free" ? 0 : healCost;
     const clinic = clinicOf(building.id);
     const clinicDone = clinicDoneToday(building.id, { flags, time });
     return (
@@ -33,11 +41,14 @@ export default function InnScreen({ building, char, skills, time, varTree, flags
           </div>
           <div style={{ color: "var(--ink-text)", marginBottom: 8 }}>
             {care === "refuse" ? clinic.refuse
-              : care === "free" ? `与${clinic.faction}善缘深厚，免收诊金` : `回满需花 ${cost} 两`}
+              : care === "free" ? `与${clinic.faction}善缘深厚，免收诊金` : `回满需花 ${healCost} 两`}
           </div>
+          {priceNotes.length > 0 && (
+            <div className="world-price-note">{priceNotes.join("；")}</div>
+          )}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             {care !== "refuse" && (
-              <Btn label={care === "free" ? "免费诊治" : `回满（${cost}两）`} disabled={money < price || missing <= 0} onClick={() => onHeal(price, missing, "解毒治疗")} />
+              <Btn label={care === "free" ? "免费诊治" : `回满（${healCost}两）`} disabled={money < price || missing <= 0} onClick={() => onHeal(healCost, missing, "解毒治疗")} />
             )}
             {clinic && care !== "refuse" && (
               <Btn label={clinicDone ? clinic.done : clinic.label} disabled={clinicDone || money < clinic.cost} onClick={onClinic} />
@@ -59,15 +70,18 @@ export default function InnScreen({ building, char, skills, time, varTree, flags
         <div style={{ color: "var(--ink-text-dim)", marginBottom: 16 }}>
           气血 {hp}/{maxHp} · 银两 {money} 两
         </div>
+        {priceNotes.length > 0 && (
+          <div className="world-price-note">{priceNotes.join("；")}</div>
+        )}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Btn
-            label={`普通客房（${innPrice}两）`}
-            disabled={money < innPrice}
+            label={`普通客房（${restCost}两）`}
+            disabled={money < restCost}
             onClick={() => onRest(innPrice, "普通客房")}
           />
           <Btn
-            label={`上等厢房（${superPrice}两）`}
-            disabled={money < superPrice}
+            label={`上等厢房（${superCost}两）`}
+            disabled={money < superCost}
             onClick={() => onRest(superPrice, "上等厢房")}
           />
           {innDeed && clinicCare(varTree, building.id) !== "refuse" && (
