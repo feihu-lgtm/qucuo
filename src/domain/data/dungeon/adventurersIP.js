@@ -2924,6 +2924,3 @@ export const FIXED_OC_REGISTRY = Object.freeze([
 export const FIXED_OC_BY_ID = Object.freeze(
   Object.fromEntries(FIXED_OC_REGISTRY.map((adv) => [adv.id, adv])),
 );
-export const FIXED_OC_BY_NAME = Object.freeze(
-  Object.fromEntries(FIXED_OC_REGISTRY.map((adv) => [adv.name, adv])),
-);
