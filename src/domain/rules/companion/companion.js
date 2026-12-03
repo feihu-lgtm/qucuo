@@ -21,8 +21,9 @@ import { COMPANION_PROFILES, HUMAN_PROFILE_REV, resolveCompanionKeyByAlias } fro
 export { initCompanionState } from "./companionState.js";
 export { COMPANION_SLOTS } from "./companionSlots.js";
 export { SNOW_LEOPARD_PROFILE, createSnowLeopard, unlockSnowLeopard, isSnowLeopardAvailable,
-         PEARL_PROFILE, createPearl, unlockPearl, createAsuka, unlockAsuka, isAsukaAvailable }
+         PEARL_PROFILE, createPearl, unlockPearl, PANDA_PROFILE, createPanda, unlockPanda, createAsuka, unlockAsuka, isAsukaAvailable }
   from "./companionAnimals.js";
+export { companionInviteBlock, MOTUAN_QUEST_ID, MOTUAN_TRUSTED } from "./companionInvite.js";
 export { COMPANION_DESC_FORMS, COMPANION_LORE } from "./companionLore.js";
 
 // ── 出战位：同时只带一个 ─────────────────────────────────────────────
