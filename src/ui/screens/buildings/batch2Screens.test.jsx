@@ -106,7 +106,7 @@ describe("赏金榜屏：动态悬赏来由与领取", () => {
   const building = { id: "bounty_test", type: "bounty", name: "赏金榜", desc: "", district: DISTRICT };
   it("劫掠事件传到本据点后出现动态悬赏并写来由", () => {
     withWorld([], {
-      事件录: [{ id: "ev_raid1", kind: "编队冲突", text: "黑风寨游骑劫了过路商队，伤了人", turn: 249, knownDistricts: [DISTRICT] }],
+      事件录: [{ id: "ev_raid1", kind: "road", category: "J", summary: "黑风敲诈·道左伏兵", turn: 249, knownDistricts: [DISTRICT] }],
     });
     const html = renderToStaticMarkup(createElement(BountyScreen, {
       building, flags: [], questProgress: {}, onClose: () => {}, inline: true,

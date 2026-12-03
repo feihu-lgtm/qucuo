@@ -60,8 +60,8 @@ describe("WO-26C 赏金榜动态悬赏", () => {
   });
   it("商队等非 raider 不出悬赏；劫掠事件生成查案悬赏且总数封顶 2", () => {
     const events = [
-      { id: "e1", kind: "编队冲突", text: "黑风寨游骑劫了过路商队", district: "大草甸" },
-      { id: "e2", kind: "编队冲突", text: "又一桩劫掠伤民之事", district: "玉泉寨" },
+      { id: "e1", kind: "编队冲突", text: "大草甸一带，黑风寨游骑与康巴茶马帮遭遇交手", district: "大草甸", loserSquad: "sq_chama", winnerSquad: "sq_heifeng_raiders" },
+      { id: "e2", kind: "编队冲突", text: "又一桩交手", district: "玉泉寨", loserSquad: "sq_heifeng_raiders", winnerSquad: "sq_chama" },
     ];
     const bs = dynamicBounties(lens([], events), {}, registry);
     expect(bs.length).toBeLessThanOrEqual(2);
@@ -124,5 +124,39 @@ describe("WO-26F 戏园与酒楼", () => {
   });
   it("粮米平价：菜价下调一成", () => {
     expect(dishPrice(22, lens(["sit_grain_cheap"]))).toBe(20); // 22*0.9=19.8→20
+  });
+});
+
+describe("WO-26C Review 回归：结构化劫掠判定与通缉范围", () => {
+  const registry = { roamingSquads: [
+    { id: "sq_heifeng_raiders", name: "黑风寨游骑", role: "raider", faction: "黑风寨", route: ["黑风寨", "玉泉寨", "大草甸"] },
+    { id: "sq_chama", name: "康巴茶马帮", role: "caravan", route: ["鱼定村"] },
+  ] };
+  it("编队冲突正文不含劫字但涉 raider 编队：仍出查案悬赏（0002 回归）", () => {
+    const ev = { id: "ev_clash", kind: "编队冲突", text: "大草甸一带，黑风寨游骑与康巴茶马帮遭遇交手，黑风寨游骑占了上风。", district: "大草甸", loserSquad: "sq_chama", winnerSquad: "sq_heifeng_raiders" };
+    const bs = dynamicBounties(lens([], [ev]), {}, registry);
+    expect(bs.some((b) => b.eventId === "ev_clash")).toBe(true);
+  });
+  it("路遇黑风敲诈（类目 J 无正文只有 summary）：出查案悬赏；美人邂逅不出（0002 回归）", () => {
+    const raid = { id: "road_j", kind: "road", category: "J", summary: "黑风敲诈·道左伏兵", district: "大草甸" };
+    const romance = { id: "road_d", kind: "road", category: "D", summary: "美人邂逅·溪边浣衣", district: "大草甸" };
+    expect(dynamicBounties(lens([], [raid]), {}, registry).some((b) => b.eventId === "road_j")).toBe(true);
+    expect(dynamicBounties(lens([], [romance]), {}, registry)).toEqual([]);
+  });
+  it("马匪游到大草甸：两步内的打箭炉/鱼定土司张榜；缩回黑风寨深处不贴（0001 回归）", () => {
+    const atMeadow = { sq_heifeng_raiders: { node: "大草甸" } };
+    expect(dynamicBounties({ ...lens(), district: "打箭炉" }, atMeadow, registry).some((b) => b.squadId)).toBe(true);
+    expect(dynamicBounties({ ...lens(), district: "鱼定土司" }, atMeadow, registry).some((b) => b.squadId)).toBe(true);
+    const deep = { sq_heifeng_raiders: { node: "黑风寨" } };
+    expect(dynamicBounties({ ...lens(), district: "打箭炉" }, deep, registry)).toEqual([]);
+  });
+});
+
+describe("WO-26F Review 回归：路遇戏目梗概取 summary（0005）", () => {
+  it("road 事件无 text：梗概不落「新编一段：road」而取 summary", () => {
+    const ev = { id: "road_x", kind: "road", category: "J", summary: "黑风敲诈·道左伏兵", turn: 5, knownDistricts: ["鱼定村"] };
+    const opera = dailyOpera(lens([], [ev]));
+    expect(opera.line).toContain("黑风敲诈");
+    expect(opera.line).not.toContain("road");
   });
 });
