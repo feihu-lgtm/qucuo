@@ -1,6 +1,6 @@
 import { isCompanionUnlockedByName, companionKeyByName } from "../companion/companion.js";
 import { OC_BY_NAME } from "./npcCarry.js";
-import { hasInnerMap, getInnerRoomNames, getPublicInnerRoomNames } from "../map/innerMap.js";
+import { hasInnerMap, getInnerRoomNames, getPublicInnerRoomNames, getResidentRoomForNpc } from "../map/innerMap.js";
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { npcTradeOf } from "../npc/npcTrade.js";
 import { mapDescriptionToGenParams } from "../../data/npc/npcDescriptionMapping.js";
@@ -229,6 +229,18 @@ export const residentNpcRule = {
             }),
         ]
       : [];
+    // 时段表里标了 homeGuaranteed 的游走池人物（苏宛），此刻该回本据点自家房间（房间 residentNpcName 指名）时保底出场，
+    // 不吃当日抽样——她是茶货铺的主人，情感线后两段要她在铺子里。
+    const scheduledHomeNpcs = NPC_POOL
+      .filter((npc) => npc.homeGuaranteed && Array.isArray(npc.schedule))
+      .filter(notRecruited)
+      .flatMap((npc) => {
+        const seg = npc.schedule.find((slot) => hourNow >= slot.slot[0] && hourNow < slot.slot[1]);
+        if (!seg?.weights?.[room.name] || !seg.lockInnerRoom || seg.lockInnerRoom !== getResidentRoomForNpc(room.name, npc.name)) return [];
+        const resident = toRoomNpcWithCombat(npc);
+        resident.lockInnerRoom = seg.lockInnerRoom;
+        return [resident];
+      });
     const importedNpcs = importedRegistry.getImportedForDistrict(
       room.name,
       time,
@@ -359,7 +371,7 @@ export const residentNpcRule = {
     if (livingStaleIds.size > 0) {
       for (const name of livingStaleIds) staleNames.add(name);
     }
-    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
+    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...scheduledHomeNpcs, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject]
       .filter((npc) => !livingStaleIds.has(npc.name));
     // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
     // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时

@@ -65,6 +65,24 @@ describe("苏宛同镇两地：单一实体、按时段", () => {
     expect(spotAt(23)).toBe("苏记茶货铺");
   });
 
+  it("入夜进天都镇，苏宛每天都在苏记茶货铺（不吃当日抽样），白天每天都在料场", async () => {
+    const { residentNpcRule } = await import("../../domain/rules/npc/rules.js");
+    const ctx = { importedRegistry: { getImportedForDistrict: () => [], getImportedResidentNames: () => [] } };
+    const spotOn = (time) => {
+      const state = { room: { name: "天都镇", npcs: [] }, time, questProgress: {}, flags: [], char: { special: { 气运: 5 } }, companionState: {}, varTree: { 世界: {} }, innerRoomName: null };
+      const res = residentNpcRule.run(state, ctx);
+      const npcs = typeof res?.changes?.room === "function" ? res.changes.room(state.room).npcs : res?.changes?.room?.npcs || [];
+      const su = npcs.filter((n) => n.name === "苏宛");
+      expect(su.length).toBeLessThanOrEqual(1);
+      return su[0]?.lockInnerRoom ?? null;
+    };
+    for (let day = 0; day < 40; day++) {
+      expect(spotOn(day * 24 + 20)).toBe("苏记茶货铺");
+      expect(spotOn(day * 24 + 3)).toBe("苏记茶货铺");
+      expect(spotOn(day * 24 + 10)).toBe("玉石料场");
+    }
+  });
+
   it("同一时刻只在一处可见", () => {
     for (const where of ["玉石料场", "苏记茶货铺"]) {
       const npc = suwanAt(where);

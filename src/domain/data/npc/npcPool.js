@@ -230,6 +230,7 @@ export const NPC_POOL = [
       { slot: [18, 24], weights: { 天都镇: 100 }, lockInnerRoom: "苏记茶货铺" },
       { slot: [0, 8], weights: { 天都镇: 100 }, lockInnerRoom: "苏记茶货铺" },
     ],
+    homeGuaranteed: true,
     levelCap: 1, gambleBidder: true, bidderKind: "cash",
     carry: [{ name: "今年的春尖普洱", category: "misc", quality: "绿" }],
   },
