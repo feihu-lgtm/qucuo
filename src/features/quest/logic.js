@@ -260,19 +260,19 @@ export function acceptDynamicBounty(state, bountyRef) {
   if (!bounty) return noOpResult();
   if ((state.flags || []).includes(`quest_done_${bounty.id}`) || state.questProgress?.[bounty.id]?.active) return noOpResult();
   return {
-    changes: { questProgress: { ...(state.questProgress || {}), [bounty.id]: { active: true, count: 0 } } },
+    // 接时把复命所需快照存进 questProgress——事件老化出透镜、编队除名后仍能按所接之榜复命（Review 0001）
+    changes: { questProgress: { ...(state.questProgress || {}), [bounty.id]: { active: true, count: 0, snapshot: { title: bounty.title, reward: bounty.reward, karmaBonus: bounty.karmaBonus, squadId: bounty.squadId || null, faction: bounty.faction || null } } } },
     settle: `接下悬赏「${bounty.title}」`,
   };
 }
 
 export function claimDynamicBounty(state, bountyRef) {
   const world = state.varTree?.世界 || {};
-  const bounty = dynamicBounties(worldLensForState(state), world.编队册 || {}, dynRegistry())
-    .find((b) => b.id === bountyRef?.id);
-  // 编队被剿后编队册上除名，生成函数可能已不含它——用快照兜底：已接的悬赏按 id 领
   const progress = state.questProgress?.[bountyRef?.id];
   if (!progress?.active) return noOpResult();
-  const target = bounty || (String(bountyRef?.id).startsWith("dynb_sq") ? { id: bountyRef.id, title: bountyRef.title || "缉拿悬赏", reward: 60, karmaBonus: 4, squadId: String(bountyRef.id).slice(5), faction: bountyRef.faction } : null);
+  // 复命以接时快照为准（真凶编队在接榜时已指认）；编队被剿除名后生成函数已不含它，快照是唯一正源
+  const snap = progress.snapshot || {};
+  const target = { id: bountyRef?.id, title: snap.title || bountyRef?.title || "缉拿悬赏", reward: snap.reward ?? 60, karmaBonus: snap.karmaBonus ?? 4, squadId: snap.squadId || bountyRef?.squadId || null, faction: snap.faction || bountyRef?.faction };
   if (!target?.squadId || !raiderBountyClaimable(target, world.编队册 || {})) return noOpResult();
   if (!Number.isFinite(target.reward) || target.reward < 0) return invalidAmountResult();
   // 写回走既有出口：张力用 adjustTension（匪势与本地官府之间缓和），不新增世界键

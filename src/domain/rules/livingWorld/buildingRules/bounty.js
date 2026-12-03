@@ -5,8 +5,9 @@ const RAIDER_BOUNTY_REWARD = 60;
 const RAIDER_BOUNTY_KARMA = 4;
 const MAX_DYNAMIC = 2;
 const RAID_EVENT = /劫|掠|马匪|袭村|伤民|敲诈/;
-// 路遇里算「劫掠伤民」的类目：J 黑风敲诈 / N 势力摩擦 / S 旧债仇怨（按类目判定，不猜正文措辞）
-const RAID_ROAD_CATS = new Set(["J", "N", "S"]);
+// 路遇里算「劫掠伤民」的类目：只有 J 黑风敲诈是不含糊的剪径劫掠——N 势力摩擦里有茶盐纠纷这类商事口舌、
+// S 旧债仇怨是私怨报复，都不算劫掠伤民，不收（Review 0002：茶与盐谈崩不应上缉拿榜）
+const RAID_ROAD_CATS = new Set(["J"]);
 
 /** 结构化判定劫掠伤民类事件：编队冲突看有无 raider 编队涉入；路遇看类目；兜底才看文本关键词。 */
 export function isRaidEvent(ev, registry) {
@@ -20,6 +21,22 @@ export function isRaidEvent(ev, registry) {
     return RAID_ROAD_CATS.has(ev.category) || RAID_EVENT.test(ev.summary || "");
   }
   return RAID_EVENT.test(`${ev.text || ""}${ev.summary || ""}`);
+}
+
+/** 事件对应的行凶编队：编队冲突取 raider 一方；路遇黑风敲诈（J）按「黑风寨」匪籍认队。认不出就 null。 */
+export function culpritSquadForEvent(ev, registry) {
+  const squads = registry?.roamingSquads || [];
+  if (ev?.kind === "编队冲突") {
+    for (const id of [ev.winnerSquad, ev.loserSquad]) {
+      const sq = squads.find((x) => x.id === id);
+      if (sq?.role === "raider") return sq;
+    }
+    return null;
+  }
+  if ((ev?.kind === "road" || ev?.type === "road") && ev?.category === "J") {
+    return squads.find((x) => x.role === "raider" && x.faction === "黑风寨") || null;
+  }
+  return null;
 }
 
 // 通缉令的张贴范围：编队当前位置的两步以内（沿地图出口邻接）才算「在本据点一带」。
@@ -79,11 +96,14 @@ export function dynamicBounties(lens, squadBook = {}, registry) {
     });
     seen.add(squad.id);
   }
-  // 2) 已传到本地的劫掠伤民类事件 → 查案悬赏（不占编队名额，总数仍封顶 2）
+  // 2) 已传到本地的劫掠伤民类事件 → 查案悬赏（不占编队名额，总数仍封顶 2）。
+  // 铁律对齐：悬赏必须真动作、回去复命才推进——指认不出行凶编队的事件没有复命路径，宁可不出（Review 0001）
   for (const ev of lens?.events || []) {
     if (out.length >= MAX_DYNAMIC) break;
     if (!isRaidEvent(ev, registry)) continue;
     if (out.some((b) => b.eventId === ev.id)) continue;
+    const culprit = culpritSquadForEvent(ev, registry);
+    if (!culprit) continue;
     out.push({
       id: `dynb_ev_${ev.id}`,
       title: `追查${ev.district || "邻地"}劫案`,
@@ -92,6 +112,8 @@ export function dynamicBounties(lens, squadBook = {}, registry) {
       karmaBonus: 3,
       origin: `来由：${ev.text || ev.summary || ev.kind || "劫掠传闻"}`,
       eventId: ev.id,
+      squadId: culprit.id,
+      faction: culprit.faction,
     });
   }
   return out.slice(0, MAX_DYNAMIC);

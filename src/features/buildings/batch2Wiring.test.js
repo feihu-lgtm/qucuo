@@ -76,7 +76,7 @@ describe("WO-26C 动态悬赏接领", () => {
   it("编队被剿（册上除名）后：领赏得钱得功德、张力按规则缓和", () => {
     const acceptState = base(vtRaiders, {
       room: { name: "大草甸", npcs: [] },
-      questProgress: { dynb_sq_heifeng_raiders: { active: true, count: 0 } },
+      questProgress: { dynb_sq_heifeng_raiders: { active: true, count: 0, snapshot: { title: "缉拿黑风寨游骑", reward: 60, karmaBonus: 4, squadId: "sq_heifeng_raiders", faction: "黑风寨" } } },
     });
     // 编队册已空（被剿）——领赏时透镜与册都重算
     const emptyBook = { 世界: { 据点局势: {}, 编队册: {}, tension: { "大草甸|黑风寨": 10 } } };
@@ -90,7 +90,7 @@ describe("WO-26C 动态悬赏接领", () => {
   it("编队未被剿：不可领", () => {
     const st = base(vtRaiders, {
       room: { name: "大草甸", npcs: [] },
-      questProgress: { dynb_sq_heifeng_raiders: { active: true, count: 0 } },
+      questProgress: { dynb_sq_heifeng_raiders: { active: true, count: 0, snapshot: { title: "缉拿黑风寨游骑", reward: 60, karmaBonus: 4, squadId: "sq_heifeng_raiders", faction: "黑风寨" } } },
     });
     expect(claimDynamicBounty(st, { id: "dynb_sq_heifeng_raiders" }).changes).toBeUndefined();
   });

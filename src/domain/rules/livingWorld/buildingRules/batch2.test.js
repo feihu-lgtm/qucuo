@@ -143,6 +143,19 @@ describe("WO-26C Review 回归：结构化劫掠判定与通缉范围", () => {
     expect(dynamicBounties(lens([], [raid]), {}, registry).some((b) => b.eventId === "road_j")).toBe(true);
     expect(dynamicBounties(lens([], [romance]), {}, registry)).toEqual([]);
   });
+  it("茶与盐谈崩（N 类商事口舌）不算劫掠不出悬赏（Review 0002 回归）", () => {
+    const dispute = { id: "road_n14", kind: "road", category: "N", summary: "势力摩擦·茶与盐", district: "打箭炉" };
+    expect(dynamicBounties(lens([], [dispute]), {}, registry)).toEqual([]);
+  });
+  it("事件悬赏指认真凶编队带 squadId——有复命路径（Review 0001 回归）；认不出凶手的事件不出", () => {
+    const raid = { id: "road_j1", kind: "road", category: "J", summary: "黑风敲诈·道左伏兵", district: "大草甸" };
+    const bs = dynamicBounties(lens([], [raid]), {}, registry);
+    expect(bs[0]?.squadId).toBe("sq_heifeng_raiders");
+    expect(bs[0]?.faction).toBe("黑风寨");
+    // 无凶可指的劫掠措辞旧事件（无任何编队线索）不出悬赏
+    const clueless = { id: "ev_old", kind: "传闻", text: "听说有劫匪伤了人", district: "大草甸" };
+    expect(dynamicBounties(lens([], [clueless]), {}, registry).some((b) => b.eventId === "ev_old")).toBe(false);
+  });
   it("马匪游到大草甸：两步内的打箭炉/鱼定土司张榜；缩回黑风寨深处不贴（0001 回归）", () => {
     const atMeadow = { sq_heifeng_raiders: { node: "大草甸" } };
     expect(dynamicBounties({ ...lens(), district: "打箭炉" }, atMeadow, registry).some((b) => b.squadId)).toBe(true);
