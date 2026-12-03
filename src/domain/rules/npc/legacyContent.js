@@ -47,7 +47,11 @@ function migrateValue(v) {
     // 名字精确撞上迁名表旧名的 imported 条目（如在局内招募的正典 OC 大肥鱼）是游戏内
     // 人物本人——必须随世界一起迁新名，否则同伴名册与世界记录分裂（旧名在场/新名缺席）。
     // 玩家自定义昵称（如「小石重岳」）只是含 token 不是精确撞名，仍走豁免保留。
-    if (v.imported === true && !(typeof (v.name ?? v.label) === "string" && ALL_RENAMES[v.name ?? v.label])) {
+        // 仅同伴槽（unlocked+data 形状）才按正典随迁——玩家导的人物卡即使精确撞旧名也保留，
+    // 卡与注册表本尊分身的豁免语义不变（既有测试锁定）。
+    const isCanonCompanionSlot = v.unlocked === true && v.data
+      && typeof (v.name ?? v.label) === "string" && ALL_RENAMES[v.name ?? v.label];
+    if (v.imported === true && !isCanonCompanionSlot) {
       const out = {};
       for (const [k, val] of Object.entries(v)) {
         out[k] = (k === "name" || k === "id" || k === "label" || k === "data") ? val : migrateValue(val);
