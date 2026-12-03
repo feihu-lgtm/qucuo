@@ -73,7 +73,7 @@ export function readChronicleCopy(state) {
     .filter(Boolean);
   return {
     changes: {
-      char: (previous) => ({ ...previous, pot: (previous.pot || 0) + CHRONICLE_COPY_POT }),
+      pot: (previous) => (previous || 0) + CHRONICLE_COPY_POT,
       ...(fresh ? {
         varTree: (previous) => {
           const 世界 = { ...(previous?.世界 || {}) };

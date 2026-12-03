@@ -122,16 +122,17 @@ describe("WO-26K 书坊近事抄本", () => {
     const state = libState([MAJOR_EVENT]);
     const r1 = readChronicleCopy(state);
     expect(r1.settle).toContain("近事抄本");
-    const pot1 = typeof r1.changes.char === "function" ? r1.changes.char(state.char).pot : r1.changes.char.pot;
-    expect(pot1).toBe(CHRONICLE_COPY_POT);
+    // 潜能是顶层 state.pot（cultivation 花销同源），不是 char.pot——0001 回归锁
+    expect(typeof r1.changes.pot).toBe("function");
+    expect(r1.changes.pot(state.pot || 0)).toBe(CHRONICLE_COPY_POT);
+    expect(r1.changes.char).toBeUndefined();
     const vt1 = r1.changes.varTree(state.varTree);
     expect(vt1.世界.事件录[0].knownDistricts).toContain("打箭炉");
     // 再读：已知后 varTree 不再变（无 unknown），潜能照得（温故）
     const state2 = { ...state, varTree: vt1 };
     const r2 = readChronicleCopy(state2);
     expect(r2.changes.varTree).toBeUndefined();
-    const pot2 = typeof r2.changes.char === "function" ? r2.changes.char(state2.char).pot : r2.changes.char.pot;
-    expect(pot2).toBe(CHRONICLE_COPY_POT);
+    expect(r2.changes.pot(state2.pot || 0)).toBe(CHRONICLE_COPY_POT);
   });
 
   it("无事件时 readChronicleCopy 零落账；普通读书不受影响", () => {
