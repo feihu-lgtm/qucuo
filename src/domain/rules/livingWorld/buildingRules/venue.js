@@ -25,9 +25,14 @@ export function dailyOpera(lens) {
   if (!core) return null;
   return {
     title: `「${core}」`,
-    line: `新编一段：${ev.text || ev.kind}`.slice(0, 40),
+    line: `新编一段：${ev.text || ev.summary || ev.kind}`.slice(0, 40),
     eventId: ev.id,
   };
+}
+
+// 看戏类条目判定：名字含「戏」的观赏条目（看折子戏）才算看戏——在戏楼买茶水吃食不算看戏，不传风声
+export function isOperaItem(item) {
+  return typeof item?.name === "string" && item.name.includes("戏");
 }
 
 // 哪些建筑算「酒楼/饭馆」菜式经营（戏楼不算）——界面与结算共用这一个判定，不许两份平行口径

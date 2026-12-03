@@ -20,7 +20,7 @@ export { routeStatus, routePrice, escortNotice } from "../domain/rules/livingWor
 export { dynamicBounties, raiderBountyClaimable } from "../domain/rules/livingWorld/buildingRules/bounty.js";
 export { templeBlessing, prayGain, almsGain } from "../domain/rules/livingWorld/buildingRules/temple.js";
 export { tuitionMod, tuitionPrice, wuguanNote, sectGate } from "../domain/rules/livingWorld/buildingRules/sect.js";
-export { dailyOpera, restaurantPriceMod, dishPrice, restaurantMenuLike } from "../domain/rules/livingWorld/buildingRules/venue.js";
+export { dailyOpera, restaurantPriceMod, dishPrice, restaurantMenuLike, isOperaItem, operaSpreadEvent } from "../domain/rules/livingWorld/buildingRules/venue.js";
 import { dynamicBounties as dynBountiesRule } from "../domain/rules/livingWorld/buildingRules/bounty.js";
 import { sectGate as sectGateRule } from "../domain/rules/livingWorld/buildingRules/sect.js";
 import { getTension } from "../domain/rules/conflict/tension.js";
