@@ -44,7 +44,10 @@ function migrateValue(v) {
     // 导入人物卡（玩家自己导的角色）不是游戏内 NPC：name/id/label/data 原样保留，
     // 卡还在 importedRegistry 单独册子里，迁名会让它和注册表里的本尊分身。
     // 其余字段照常迁——卡里引用了游戏内旧名的文本（如「石重岳的徒弟」）仍要改。
-    if (v.imported === true) {
+    // 名字精确撞上迁名表旧名的 imported 条目（如在局内招募的正典 OC 大肥鱼）是游戏内
+    // 人物本人——必须随世界一起迁新名，否则同伴名册与世界记录分裂（旧名在场/新名缺席）。
+    // 玩家自定义昵称（如「小石重岳」）只是含 token 不是精确撞名，仍走豁免保留。
+    if (v.imported === true && !(typeof (v.name ?? v.label) === "string" && ALL_RENAMES[v.name ?? v.label])) {
       const out = {};
       for (const [k, val] of Object.entries(v)) {
         out[k] = (k === "name" || k === "id" || k === "label" || k === "data") ? val : migrateValue(val);
@@ -53,7 +56,9 @@ function migrateValue(v) {
     }
     const out = {};
     for (const [k, val] of Object.entries(v)) {
-      const nk = ALL_RENAMES[k] ?? k;
+      const nk = ALL_RENAMES[k]
+        ?? (k.startsWith("imported_") && ALL_RENAMES[k.slice("imported_".length)]
+          ? `imported_${ALL_RENAMES[k.slice("imported_".length)]}` : k);
       const mv = migrateValue(val);
       // 老存档里新旧名并存（同名人物两边各有一条记录）时以新名为准，
       // 另一边的条目只补缺失字段，不丢数据。两个方向都要兜：旧键先到、

@@ -167,4 +167,17 @@ describe("改名碰撞守卫（Review 三修）", () => {
     expect(migrated.companionState[key].label).toBe("小石重岳");
     expect(migrated.companionState[key].data.name).toBe("小石重岳");
   });
+
+  it("正典名同伴随世界迁新名：大肥鱼槽整槽变鱼丽（键/label/data 一致）", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const { unlockImportedCompanion } = await import("../../domain/rules/companion/companion.js");
+    const state = unlockImportedCompanion({}, { name: "大肥鱼", levelCap: 2, brief: "x", signatureMoves: null });
+    const migrated = migrateLegacySnapshot({ companionState: state });
+    expect(migrated.companionState.imported_大肥鱼).toBeUndefined();
+    const slot = migrated.companionState.imported_鱼丽;
+    expect(slot?.unlocked).toBe(true);
+    expect(slot.label).toBe("鱼丽");
+    expect(slot.data.name).toBe("鱼丽");
+    expect(slot.data.id).toBe("imported_鱼丽");
+  });
 });
