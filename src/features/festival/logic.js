@@ -437,6 +437,9 @@ import {
   paomaBonusFlag,
 } from "../../domain/data/festival/festivalData.js";
 import { applyFactionRep, factionRepOf } from "../../domain/rules/economy/factionRep.js";
+import "../../domain/rules/content/loadDefaultContent.js";
+import { getContent } from "../../domain/rules/content/registry.js";
+import { makeCatalogItem } from "../../domain/data/items/catalog.js";
 
 export function paomaBonusDuelOffer(state) {
   const info = getPaomaCycleInfo(state?.time);
@@ -459,17 +462,24 @@ export function settlePaomaBonusDuel(state, trainerKey, outcome) {
   const flag = paomaBonusFlag(info.monthIndex);
   // 加赛旗未落（没真打过这场加赛）不发奖——按钮/打字绕过路径堵死。
   if (!(state.flags || []).includes(flag)) return { changes: {}, logs: [] };
-  if (outcome !== "win") return { changes: {}, logs: [{ t: "sys", text: `  【加赛】${trainer.combatNpc.name}收势抱拳——承让。` }] };
-  const item = trainer.rewardItem;
+  // 纯机制提示不含成品叙事（Review 口径）：动作/神态/对白一律走 AI 叙事通道，sys 行只记账。
+  if (outcome !== "win") return { changes: {}, logs: [{ t: "sys", text: "  【加赛】未胜，无奖。" }] };
+  // 奖品按名从内容注册表取完整条目（main 现有物权威属性），找不到不发并报错。
+  const entry = getContent("item", trainer.rewardItemName);
+  if (!entry) {
+    return { changes: {}, logs: [{ t: "err", text: `  【加赛】奖品「${trainer.rewardItemName}」不在物品册，未发。` }] };
+  }
   const changes = {
-    inv: (prev) => [...(prev || []), { ...item }],
+    // 走 makeCatalogItem 实例化：带 id/攻防/耐久/价——裸 entry 入包会没 id 没 atk，
+    // 装备切换把同批无 id 奖品当一件（Review 实证）。
+    inv: (prev) => [...(prev || []), makeCatalogItem(entry)],
     varTree: (prev) => applyFactionRep(prev, { [trainer.faction]: 5 }),
   };
   const repAfter = factionRepOf(applyFactionRep(state.varTree || {}, { [trainer.faction]: 5 }), trainer.faction);
   return {
     changes,
     logs: [
-      { t: "sys", text: `  【加赛夺彩】你压过了${trainer.combatNpc.name}，${trainer.faction}声誉 +5（现 ${repAfter}），${item.name}入手。` },
+      { t: "sys", text: `  【加赛】${trainer.faction}声誉 +5（现 ${repAfter}），获得 ${entry.name}。` },
     ],
   };
 }

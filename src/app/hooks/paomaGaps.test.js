@@ -135,7 +135,7 @@ describe("比武加赛三教头（设计稿 3.3）", () => {
     const names = FACTIONS.map((f) => f.name);
     for (const tr of PAOMA_BONUS_TRAINERS) {
       expect(names).toContain(tr.faction);
-      expect(tr.rewardItem.name).toBeTruthy();
+      expect(tr.rewardItemName).toBeTruthy();
     }
   });
 
@@ -146,7 +146,7 @@ describe("比武加赛三教头（设计稿 3.3）", () => {
     expect(gameStore.getState().inv).toEqual([]);
   });
 
-  it("打赢：声誉 +5、奖品入包、只发一次", () => {
+  it("打赢：声誉 +5、奖品入包且与物品册条目逐字段一致", async () => {
     const trainer = PAOMA_BONUS_TRAINERS[0];
     prep({ time: t(30, 18), flags: [paomaBonusFlag(1)] });
     const before = factionRepOf(gameStore.getState().varTree, trainer.faction);
@@ -156,7 +156,48 @@ describe("比武加赛三教头（设计稿 3.3）", () => {
     const nextVar = out.changes.varTree(s.varTree);
     const nextInv = out.changes.inv(s.inv);
     expect(factionRepOf(nextVar, trainer.faction)).toBe(before + 5);
-    expect(nextInv.some((it) => it.name === trainer.rewardItem.name)).toBe(true);
+    const { getContent } = await import("../../domain/rules/content/registry.js");
+    const catalogEntry = getContent("item", trainer.rewardItemName);
+    expect(catalogEntry).toBeTruthy();
+    const granted = nextInv.find((it) => it.name === trainer.rewardItemName);
+    // 实例由目录条目实例化：同根数值（描述/品质/类别/攻防倍率换算后的 atk 或饰品 effect），
+    // 且带唯一 id 与耐久——裸 entry 入包会没 id 没 atk、装备切换把同批奖品当一件（Review 实证）。
+    expect(granted).toBeTruthy();
+    expect(granted.id).toBeTruthy();
+    expect(granted.quality).toBe(catalogEntry.quality);
+    expect(granted.category).toBe(catalogEntry.category);
+    expect(granted.desc).toBe(catalogEntry.desc);
+    if (catalogEntry.category === "weapon") expect(granted.atk).toBeGreaterThan(0);
+    if (catalogEntry.effect) expect(granted.effect).toEqual(catalogEntry.effect);
+  });
+
+  it("三教头奖品名全部能在物品册命中（找不到即断发）", async () => {
+    const { getContent } = await import("../../domain/rules/content/registry.js");
+    for (const tr of PAOMA_BONUS_TRAINERS) {
+      expect(getContent("item", tr.rewardItemName), tr.rewardItemName).toBeTruthy();
+    }
+  });
+
+  it("sys 行纯机制守卫：加赛相关系统行不含动作/神态/对白成品叙事", async () => {
+    prep({ time: t(30, 18), flags: [paomaBonusFlag(1)] });
+    const win = settlePaomaBonusDuel(gameStore.getState(), "kangba", "win");
+    const lose = settlePaomaBonusDuel(gameStore.getState(), "kangba", "lose");
+    const lines = [...win.logs, ...lose.logs].map((l) => l.text);
+    for (const text of lines) {
+      expect(text).not.toMatch(/翻身|抱拳|承让|压过|喝彩|一笑|点头|说道|喝道/);
+    }
+    expect(lose.logs[0].text).toBe("  【加赛】未胜，无奖。");
+    // useDuel 开场行同口径守卫：静态读源码，加赛 sys 行不许夹成品叙事。
+    const src = (await import("node:fs")).readFileSync(new URL("./useDuel.js", import.meta.url), "utf8");
+    const bonusLines = src.split("\n").filter((l) => l.includes("【加赛】"));
+    for (const line of bonusLines) {
+      expect(line).not.toMatch(/翻身|抱拳|承让|喝彩|一笑/);
+    }
+    expect(bonusLines.length).toBeGreaterThan(0);
+    // 加赛另起守卫：主擂台先卸（setDuelingNpc(null)）再延时开新擂——同帧换人会复用
+    // 挂载中的已结算屏造成二次结算/未打先发奖（Review BUG 实证口径）。
+    expect(src).toContain("setDuelingNpc(null);");
+    expect(src).toMatch(/setTimeout\(\(\) => \{[\s\S]{0,120}setDuelingNpc\(bonusNpc\)/);
   });
 
   it("打输：零奖励零落账", () => {
