@@ -19,7 +19,7 @@ import { buildingClosedReason } from "../../domain/rules/economy/strongholdGate.
 import { buildingArtUrl } from "../art/art.js";
 import TradingScreen from "../screens/TradingScreen.jsx";
 import BuildingWorldStrip from "../components/BuildingWorldStrip.jsx";
-import { applyWorldPriceToShopItems, lensFor, worldPriceNotes, paomaMarketPriceMod } from "../../app/buildingWorld.js";
+import { applyWorldPriceToShopItems, lensFor, worldPriceNotes, paomaMarketPriceMod, chronicleCopyBook } from "../../app/buildingWorld.js";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import InnScreen from "../screens/buildings/InnScreen.jsx";
 import PaomaServiceScreen from "../screens/buildings/PaomaServiceScreen.jsx";
@@ -262,7 +262,8 @@ export const BUILDING_SCREENS = {
   ),
   [BUILDING_TYPE.LIBRARY]: (c) => (
     <LibraryScreen building={c.building} char={c.char} skills={c.skills} flags={c.flags} time={c.time} inline
-      onClose={c.closeBuilding} onReadBook={c.handleReadBook} onBuyBook={c.handleBuyBook} onChaojing={c.handleChaojing} />
+      chronicleCopy={chronicleCopyBook({ time: c.time, varTree: c.varTree }, c.room?.name || c.building.district)}
+      onClose={c.closeBuilding} onReadBook={c.handleReadBook} onReadChronicle={c.handleReadChronicle} onBuyBook={c.handleBuyBook} onChaojing={c.handleChaojing} />
   ),
   [BUILDING_TYPE.BANK]: (c) => (
     <BankScreen building={c.building} char={c.char} time={c.time} deposit={c.deposit} depositedAt={c.depositedAt} inline onClose={c.closeBuilding} onDeposit={c.handleDeposit} onWithdraw={c.handleWithdraw} />
@@ -271,7 +272,7 @@ export const BUILDING_SCREENS = {
     <PawnScreen building={c.building} char={c.char} inv={c.inv} pledgedItems={c.pledgedItems} inline onClose={c.closeBuilding} onPledge={c.handlePledge} onRedeem={c.handleRedeem} />
   ),
   [BUILDING_TYPE.BOUNTY]: (c) => (
-    <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} />
+    <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} />
   ),
   [BUILDING_TYPE.FORGE]: (c) => (
     <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onDesign={c.handleForgeDesign} />

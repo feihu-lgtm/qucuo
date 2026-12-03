@@ -3,6 +3,8 @@
 import { makeSkillEntry } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { skillPrice, skillUnlockStatus } from "../../domain/rules/economy/skillUnlock.js";
 import { invalidAmountResult, noOpResult } from "./helpers.js";
+import { worldLensForState } from "./worldLens.js";
+import { tuitionPrice } from "../../domain/rules/livingWorld/buildingRules/sect.js";
 import { hostileClosureOf, strongholdBan } from "../../domain/rules/economy/strongholdGate.js";
 import { getBuildingIdForInnerRoom } from "../../domain/rules/map/innerMap.js";
 
@@ -15,7 +17,8 @@ export function buySkill(state, catalogItem) {
   if (closure) return { logs: [{ t: "sys", text: `  ${closure.closed}` }] };
 
   const unlock = skillUnlockStatus(state, catalogItem);
-  const price = skillPrice(state, catalogItem);
+  // WO-26E：江湖戒严学费上浮——结算侧以当下局势重算，与界面显示同调 tuitionPrice，不信旧报价
+  const price = tuitionPrice(skillPrice(state, catalogItem), worldLensForState(state));
   if (!unlock.ok) return { logs: [{ t: "sys", text: `  「${catalogItem.name}」尚不可学：${unlock.reason}` }] };
 
   if (catalogItem.insight) {

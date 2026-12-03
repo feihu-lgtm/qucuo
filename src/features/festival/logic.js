@@ -31,6 +31,11 @@ import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js"
 export { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag } from "../../domain/rules/festival/paomaInn.js";
 export { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { seededRand } from "../../utils/seededRandom.js";
+import { buildingLens } from "../../domain/rules/livingWorld/buildingLens.js";
+import { festivalBetCap, festivalOddsMult } from "../../domain/rules/livingWorld/buildingRules/festival.js";
+import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
+
+const FESTIVAL_LENS_REGISTRY = buildDefaultRegistry();
 
 // 月度相位门禁（设计稿 1.1）：只在正日（active）开闸——赛事/下注/同游/夜话/子夜都一样。
 // 不满足返回系统提示文案；满足返回 null。idle 报整天数，prep 点明筹备周。
@@ -191,7 +196,15 @@ export function placeBet(state, contestId, bettorName, bet, dayIdx) {
   const refuseBet = paomaPhaseRefuse(state);
   if (refuseBet) return err(refuseBet);
   if (!Number.isFinite(bet) || bet <= 0) return err("注额无效。");
-  if (bet > 50) return err("庄家怕惹事，一注至多五十两。");
+  // WO-26M：人流/茶马局势热盘口，注上抬高、赔率乘热度（无局势恒 50 与 1，与改前一致）。
+  const betLens = buildingLens(
+    { time: state?.time, varTree: state?.varTree, room: state?.room, innerRoomName: state?.innerRoomName },
+    { district: state?.room?.name },
+    { registry: FESTIVAL_LENS_REGISTRY, stats: {} },
+  );
+  const cap = festivalBetCap(betLens);
+  if (bet > cap) return err(cap > 50 ? `人潮涌着盘口，一注至多${cap}两。` : "庄家怕惹事，一注至多五十两。");
+  const oddsMult = festivalOddsMult(betLens);
   if (!isContestOpen(contest, hourOf(state))) return err(`${contest.title}未开场，庄家还没支摊。`);
   const day = dayOf(state, dayIdx);
   const flag = contestFlag(contestId, "bet", day);
@@ -200,7 +213,7 @@ export function placeBet(state, contestId, bettorName, bet, dayIdx) {
   if (!(contest.bettors || []).some((b) => b.name === bettorName)) return noOp();
   if ((state.char?.money || 0) < bet) return err("银子不够下注。");
 
-  const { winner, win, payout } = resolveBet(contest, bettorName, bet);
+  const { winner, win, payout } = resolveBet(contest, bettorName, bet, oddsMult);
   const changes = {
     flags: [...flags, flag],
     char: { ...state.char, money: (state.char.money || 0) - bet + payout },

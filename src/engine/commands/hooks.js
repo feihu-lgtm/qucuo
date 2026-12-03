@@ -21,12 +21,12 @@ export const HOOK_ENTRIES = [
   { id: "carriage", hooks: { useBuildingHandlers: ["handleTravel"] } },
   { id: "homeCooking", hooks: { useBuildingHandlers: ["handleCook"] } },
   { id: "prayer", hooks: { useBuildingHandlers: ["handlePray"] } },
-  { id: "book", hooks: { useBuildingHandlers: ["handleReadBook", "handleBuyBook", "handleChaojing"] } },
+  { id: "book", hooks: { useBuildingHandlers: ["handleReadBook", "handleReadChronicle", "handleBuyBook", "handleChaojing"] } },
   { id: "bank", hooks: { useBuildingHandlers: ["handleDeposit", "handleWithdraw", "handlePledge", "handleRedeem"] } },
   {
     id: "questChoice",
     hooks: {
-      useBuildingHandlers: ["handleAcceptEscort", "handleAcceptBounty", "handleClaimBounty", "handleJoinSect", "handleLeaveSect"],
+      useBuildingHandlers: ["handleAcceptEscort", "handleAcceptBounty", "handleClaimBounty", "handleAcceptDynamicBounty", "handleClaimDynamicBounty", "handleJoinSect", "handleLeaveSect"],
       useQuestPanel: ["forceAdvanceQuest", "triggerQuestFromPanel", "triggerQuestChoice"],
     },
   },

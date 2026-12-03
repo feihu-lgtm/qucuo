@@ -5,6 +5,9 @@ import { effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { makeBuffFlag } from "../../utils/buffSystem.js";
 import { INGREDIENT_LORE } from "../../domain/rules/economy/cooking.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
+import { worldLensForState } from "./worldLens.js";
+import { templeBlessing, prayGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
+import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/rules/livingWorld/buildingRules/venue.js";
 import { grantFactionRep } from "../../domain/rules/economy/factionRep.js";
 import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
@@ -21,22 +24,38 @@ export const SHARE_KITCHENS = {
 
 export function shareKitchenOf(buildingId) { return SHARE_KITCHENS[buildingId] || null; }
 
-export function orderService(state, item, karmaChange = 0) {
+export function orderService(state, item, karmaChange = 0, { restaurant = false, opera = false } = {}) {
   if (!item || !isPositiveAmount(item.price) || !Number.isFinite(karmaChange)) {
     return item ? invalidAmountResult() : noOpResult();
   }
-  if ((state.char.money || 0) < item.price) return noOpResult();
+  // WO-26F：酒楼菜价按当下局势重算（粮米平价下调），不信界面传入的旧价；与显示同调 restaurantPriceMod
+  let price = item.price;
+  const lens = worldLensForState(state);
+  if (restaurant) price = Math.max(1, Math.round(item.price * restaurantPriceMod(lens)));
+  if ((state.char.money || 0) < price) return noOpResult();
 
   const changes = {
-    char: { ...state.char, money: (state.char.money || 0) - item.price },
+    char: { ...state.char, money: (state.char.money || 0) - price },
     flags: [...(state.flags || []), makeBuffFlag(item.buff, item.val, state.time, item.duration)],
   };
+  // WO-26F：看戏即听了一回风声——把当日戏目所本的事件扩散标记加到本据点
+  if (opera && isOperaItem(item)) {
+    const district = state.room?.name;
+    const ev = operaSpreadEvent(lens);
+    if (ev && district && !(ev.knownDistricts || []).includes(district)) {
+      changes.varTree = (prev) => {
+        const w = prev?.世界 || {};
+        const events = (w.事件录 || []).map((e) => (e.id === ev.id ? { ...e, knownDistricts: [...(e.knownDistricts || []), district] } : e));
+        return { ...(prev || {}), 世界: { ...w, 事件录: events } };
+      };
+    }
+  }
   if (karmaChange !== 0) {
     changes.dao = { ...(state.dao || {}), karma: ((state.dao || {}).karma || 0) + karmaChange };
   }
   return {
     changes,
-    settle: `点了${item.name}，花费${item.price}两`,
+    settle: `点了${item.name}，花费${price}两`,
   };
 }
 
@@ -110,6 +129,9 @@ export function pray(state, karmaPerPray = 10) {
   if (!available.length) return noOpResult();
 
   const attr = available[Math.floor(random() * available.length)];
+  // WO-26D：香客盈门时祈福更灵，一次涨的点数按倍率取整（结算侧以当下局势重算）
+  const gain = prayGain(templeBlessing(worldLensForState(state)).effectMult);
+  const applied = Math.min(10, (state.char.special?.[attr] ?? 0) + gain) - (state.char.special?.[attr] ?? 0);
   return {
     changes: {
       dao: { ...state.dao, karma: state.dao.karma - karmaPerPray },
@@ -117,10 +139,10 @@ export function pray(state, karmaPerPray = 10) {
         ...state.char,
         special: {
           ...state.char.special,
-          [attr]: Math.min(10, (state.char.special?.[attr] ?? 0) + 1),
+          [attr]: Math.min(10, (state.char.special?.[attr] ?? 0) + gain),
         },
       },
     },
-    settle: `在佛前虔诚跪拜，消耗${karmaPerPray}功德，${attr}提升了1点`,
+    settle: `在佛前虔诚跪拜，消耗${karmaPerPray}功德，${attr}提升了${applied}点`,
   };
 }

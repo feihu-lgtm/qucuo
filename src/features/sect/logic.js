@@ -9,6 +9,9 @@ import { getBuildingIdForInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
 import { learnRange } from "../../domain/rules/state/fields.js";
 import { selectEffectiveStats } from "../stats/logic.js";
+import { worldLensForState } from "../buildings/worldLens.js";
+import { sectGate } from "../../domain/rules/livingWorld/buildingRules/sect.js";
+import { getTension } from "../../domain/rules/conflict/tension.js";
 
 // WO-16B：入门拜师走 learn_skill settle——提示词已声明授业好感系统定格，
 // 这里按绝学档（isMaster）deterministic 补账，与 learnNpcSkill 同口径。
@@ -54,9 +57,26 @@ function joinFactionSect(state, entry, now = Date.now()) {
   };
 }
 
+// WO-26E：玩家所属势力与目标山门的张力（0 表示无门派/无张力）
+function sectTensionWithPlayer(state, targetSect) {
+  const playerSect = Object.entries(SECT_MEMBER_FLAGS).find(([, flag]) => (state.flags || []).includes(flag))?.[0] ?? null;
+  if (!playerSect || !targetSect || playerSect === targetSect) return 0;
+  return getTension(state.varTree?.世界?.tension, playerSect, targetSect);
+}
+
+function sectWorldGate(state, targetSect) {
+  return sectGate(worldLensForState(state), sectTensionWithPlayer(state, targetSect));
+}
+
 export function joinSect(state) {
   const entry = factionEntryForBuilding(getBuildingIdForInnerRoom(state.room?.name, state.innerRoomName));
-  if (entry) return joinFactionSect(state, entry);
+  if (entry) {
+    const gate = sectWorldGate(state, entry.sect);
+    if (gate.cold) return { logs: [{ t: "sys", text: `  ${gate.reason}。` }] };
+    return joinFactionSect(state, entry);
+  }
+  const snowGate = sectWorldGate(state, SECT_ENTRY.sect);
+  if (snowGate.cold) return { logs: [{ t: "sys", text: `  ${snowGate.reason}。` }] };
   if (hasDefected(state.flags, SECT_ENTRY.sect)) return { logs: [{ t: "sys", text: `  你曾叛出${SECT_ENTRY.sect}，门墙永闭，不再收留。` }] };
   const otherSect = Object.entries(SECT_MEMBER_FLAGS).find(([sect, flag]) => sect !== SECT_ENTRY.sect && (state.flags || []).includes(flag))?.[0] ?? null;
   const status = checkSectEntry({
