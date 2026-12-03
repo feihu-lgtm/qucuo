@@ -109,9 +109,10 @@ import blackmarket1 from "./quest/blackmarket-1.js";
 import huachi1 from "./quest/huachi-1.js";
 import xueyao1 from "./quest/xueyao-1.js";
 import huanhua1 from "./quest/huanhua-1.js";
+import suwanBond from "./quest/suwan-bond.js";
 
 export const DEFAULT_CONTENT_PACKS = [
-  quest0, quest1, quest2, quest3, quest4, quest5, quest6, jinguancheng2, quest7, quest8, tangmen, wuxianjiao, emei, emei2, gaibang, xueshan, qingcheng, qingcheng2, tianlong, tianlong2, tianlong3, finaleNeutral, yudingtusi, baihuamen, tangmen2, yudingcun, sanxingpai, lamamiao, baihuamen2, wuxianjiao2, paomadahui, tusiline, xian2side, tigerside, blackmarket1, huachi1, xueyao1, huanhua1,
+  quest0, quest1, quest2, quest3, quest4, quest5, quest6, jinguancheng2, quest7, quest8, tangmen, wuxianjiao, emei, emei2, gaibang, xueshan, qingcheng, qingcheng2, tianlong, tianlong2, tianlong3, finaleNeutral, yudingtusi, baihuamen, tangmen2, yudingcun, sanxingpai, lamamiao, baihuamen2, wuxianjiao2, paomadahui, tusiline, xian2side, tigerside, blackmarket1, huachi1, xueyao1, huanhua1, suwanBond,
   pack5, pack6, pack7, pack8, pack9, pack10, pack11, pack12, pack13, pack14,
   pack15, pack16, pack17, pack18, pack19, pack20, pack21, pack22, pack23,
   pack24, pack25, pack26, pack27, pack28, pack29, pack30, pack31, pack32,

@@ -43,6 +43,7 @@ export const gameStore = createStore(() => ({
   depositedAt: undefined,
   pledgedItems: undefined,
   prepSeeds: undefined,
+  roundNotes: undefined,
 }));
 
 const createSetter = (key) => (next) => gameStore.setState((state) => ({
@@ -67,6 +68,12 @@ export function allocProseSeq(count) {
   const start = (Number.isFinite(norm.proseSeq) ? norm.proseSeq : 0) + 1;
   gameActions.setProseSeq(start - 1 + count);
   return { branchId: head?.b || "", startSeq: start };
+}
+
+// 批语快照读档恢复收口（夜色精修 §三）：app/hooks 不新增 gameActions 直写点，
+// 与谱系簿记同例收口 store 层。老档无此字段按空表兜底。
+export function restoreRoundNotesSnapshot(snap) {
+  gameActions.setRoundNotes(snap?.roundNotes && typeof snap.roundNotes === "object" ? snap.roundNotes : {});
 }
 
 // 谱系规范化写回（reconcile 用）：缺谱系补建根分支，返回 { created, lineage }。
@@ -122,6 +129,7 @@ export const gameActions = {
   setNpcState: createSetter("npcState"),
   setRoomCache: createSetter("roomCache"),
   setTime: createSetter("time"),
+  setRoundNotes: createSetter("roundNotes"),
   setProseLineage: createSetter("proseLineage"),
   setProseSeq: createSetter("proseSeq"),
   setLog: createSetter("log"),

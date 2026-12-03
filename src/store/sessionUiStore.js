@@ -74,6 +74,11 @@ export const sessionUiStore = createStore(() => ({
     const v = lsGet("qucuo_dialogue_portrait_mode");
     return v === "inline" || v === "off" ? v : "gutter";
   })(),
+  // 批语栏档位（夜色精修 §四）：off=合不显示 / brief=略七类 / detail=详全类
+  annoteMode: (() => {
+    const v = lsGet("qucuo_annote_mode");
+    return v === "off" || v === "detail" ? v : "brief";
+  })(),
   mapBig: false,
   mapView: "outer",
   // 不在此地默认收起：曾遇人物会越攒越多，把在场的人挤出视野
@@ -94,6 +99,7 @@ sessionUiStore.subscribe((state, prev) => {
   }
   if (state.mobileColumn !== prev.mobileColumn) writeMobileColumn(undefined, state.mobileColumn);
   if (state.dialoguePortraitMode !== prev.dialoguePortraitMode) lsSet("qucuo_dialogue_portrait_mode", state.dialoguePortraitMode);
+  if (state.annoteMode !== prev.annoteMode) lsSet("qucuo_annote_mode", state.annoteMode);
 });
 
 export const useSessionUi = useSessionUiStore;
@@ -138,6 +144,7 @@ export const setNsfwOn = fieldSetter("nsfwOn");
 export const setGm = fieldSetter("gm");
 export const setIsMobile = fieldSetter("isMobile");
 export const setMobileColumn = fieldSetter("mobileColumn");
+export const setAnnoteMode = fieldSetter("annoteMode");
 export const setMobileTopMenu = fieldSetter("mobileTopMenu");
 export const setSettingsInitialTab = fieldSetter("settingsInitialTab");
 export const setActiveNpcMenu = fieldSetter("activeNpcMenu");

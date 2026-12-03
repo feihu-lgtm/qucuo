@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { RESIDENT_NPCS } from "../data/npc/residentNpcs.js";
+import { NPC_POOL } from "../data/npc/npcPool.js";
 import { QUCUO_MAP } from "../data/map/qucuoMap.js";
 import { INNER_MAP } from "./map/innerMap.js";
 import { BUILDINGS_BY_LOCATION } from "../data/buildings/qucuoBuildings.js";
@@ -65,7 +66,9 @@ describe("有内层箱庭的据点必须有常驻NPC（防「盖了城没放人�
     for (const [d, m] of Object.entries(INNER_MAP)) {
       for (const [roomName, room] of Object.entries(m.rooms || {})) {
         const who = room.residentNpcName;
-        if (who && !known.has(who) && !LEGACY_DANGLING_ROOM_NPC.has(who)) dangling.push(`${d}·${roomName} 要「${who}」，但常驻NPC表里没有此人`);
+        // 游走池里按 schedule 定时回到本房的人（苏宛：白天料场、入夜回茶货铺）由时段表出场，不进常驻表。
+        const scheduled = NPC_POOL.some(n => n.name === who && n.schedule?.some(seg => seg.weights?.[d] && seg.lockInnerRoom === roomName));
+        if (who && !known.has(who) && !scheduled && !LEGACY_DANGLING_ROOM_NPC.has(who)) dangling.push(`${d}·${roomName} 要「${who}」，但常驻NPC表里没有此人`);
       }
     }
     expect(dangling, `内层房间指名要人，但 residentNpcs.js 里查无此人：\n  ${dangling.join("\n  ")}`).toEqual([]);

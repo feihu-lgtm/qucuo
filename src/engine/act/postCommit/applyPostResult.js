@@ -31,6 +31,7 @@ export function applyPostResult(d, out) {
       gambleNegotiation: d.setGambleNegotiation, pendingQuestBranch: d.setPendingQuestBranch,
       claimedMilestones: d.setClaimedMilestones,
       gambleSession: d.setGambleSession,
+      roundNotes: d.setRoundNotes,
     };
     for (const [key, value] of Object.entries(out.changes)) setters[key]?.(value);
   }
