@@ -8,6 +8,7 @@ import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
 import { forceAdvanceQuest, playLocalQuestStage } from "../../features/quest/logic.js";
 import { inviteCompanion } from "../../features/npc/inviteCompanion.js";
+import { giftNpc } from "../../features/npc/exchange.js";
 import { activeCompanionKey, companionInviteBlock, companionKeyByName, companionNpcEntry, MOTUAN_TRUSTED, unlockAsuka, unlockPanda } from "../../domain/rules/companion/companion.js";
 import { isResidentJoinedCompanion } from "../../domain/rules/npc/rules.js";
 import { hasNoAffectionTrack } from "../../domain/rules/npc/npcTrack.js";
@@ -59,12 +60,12 @@ describe("任务每段的真实条件", () => {
   it("喂笋：背包里没有熊猫笋、或墨团不在跟前都推不动；有笋且在场才过，扣掉一根", () => {
     const flags = ["quest_motuan_heard"];
     const empty = mkState({ stage: 1, flags });
-    expect(playLocalQuestStage(empty, QUEST, undefined).changes).toBeUndefined();
+    expect(playLocalQuestStage(empty, QUEST, "把熊猫笋递给它").changes).toBeUndefined();
     expect(forceAdvanceQuest(empty, QUEST, "quest_motuan_fed").changes).toEqual({});
     const away = mkState({ stage: 1, flags, inv: [SHOOT], npcs: [{ ...GUARD, innerRoom: "熊猫谷" }] });
     expect(forceAdvanceQuest(away, QUEST, "quest_motuan_fed").changes).toEqual({});
     const ok = mkState({ stage: 1, flags, inv: [SHOOT, { ...SHOOT }] });
-    const after = applyChanges(ok, playLocalQuestStage(ok, QUEST, undefined).changes);
+    const after = applyChanges(ok, playLocalQuestStage(ok, QUEST, "把熊猫笋递给它").changes);
     expect(after.flags).toContain("quest_motuan_fed");
     expect(shoots(after.inv)).toBe(1);
     expect(after.questProgress.motuan_recruit.currentStageIndex).toBe(2);
@@ -148,6 +149,8 @@ describe("叙事先行：AI 失败/空输出零推进、零扣笋", () => {
     };
   };
   const fedState = () => mkState({ stage: 1, flags: ["quest_motuan_heard"], inv: [SHOOT] });
+  const fedStage = QUEST.stages[1];
+  const feed = fedStage.choices.find((c) => c.label === "把熊猫笋递给它");
   const trustStage = QUEST.stages[2];
   const squat = trustStage.choices.find((c) => c.label === "蹲下陪它啃笋");
   const hug = trustStage.choices.find((c) => c.label === "强抱它走");
@@ -156,7 +159,7 @@ describe("叙事先行：AI 失败/空输出零推进、零扣笋", () => {
   for (const [label, impl] of [["失败", () => ({ ok: false })], ["空输出", () => ({ ok: true, narrated: false })]]) {
     it(`AI ${label}：喂笋段不推进、不扣笋`, async () => {
       const { ctx, logs } = deps(impl);
-      await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[1], isNewlyGiven: false });
+      await runQuestChoice(ctx, { quest: QUEST, stage: fedStage }, feed);
       const s = gameStore.getState();
       expect(s.flags).not.toContain("quest_motuan_fed");
       expect(shoots(s.inv)).toBe(1);
@@ -177,13 +180,31 @@ describe("叙事先行：AI 失败/空输出零推进、零扣笋", () => {
 
   it("AI 写成：预制要点只进提示词，扣一根笋并推进", async () => {
     const { ctx, cmds, logs } = deps(() => ({ ok: true, narrated: true }));
-    await execQuestTrigger(ctx, { quest: QUEST, stage: QUEST.stages[1], isNewlyGiven: false });
+    await runQuestChoice(ctx, { quest: QUEST, stage: fedStage }, feed);
     const s = gameStore.getState();
-    expect(cmds[0].opts.forcedEvent).toContain(QUEST.stages[1].description);
+    expect(cmds[0].opts.forcedEvent).toContain(feed.narration);
     expect(cmds[0].opts.deliveredItems).toEqual(["熊猫笋"]);
-    expect(logs.map((l) => l.text).join("\n")).not.toContain(QUEST.stages[1].description);
+    expect(logs.map((l) => l.text).join("\n")).not.toContain(feed.narration);
     expect(s.flags).toContain("quest_motuan_fed");
     expect(shoots(s.inv)).toBe(0);
+  });
+
+  it("❢ 直接点喂笋段（不选分支）不推进、不扣笋", async () => {
+    const { ctx, cmds } = deps(() => ({ ok: true, narrated: true }));
+    await execQuestTrigger(ctx, { quest: QUEST, stage: fedStage, isNewlyGiven: false });
+    const s = gameStore.getState();
+    expect(cmds).toHaveLength(0);
+    expect(s.flags).not.toContain("quest_motuan_fed");
+    expect(shoots(s.inv)).toBe(1);
+  });
+
+  it("送礼菜单递熊猫笋绕不过叙事：不推进、不扣笋", () => {
+    const state = fedState();
+    const r = giftNpc(state, MOTUAN, SHOOT, 1);
+    const after = applyChanges(state, r.changes);
+    expect(after.flags).not.toContain("quest_motuan_fed");
+    expect(shoots(after.inv)).toBe(1);
+    expect(after.questProgress.motuan_recruit.currentStageIndex).toBe(1);
   });
 
   it("强抱它走：不请 AI、不推进、不扣不发", async () => {
