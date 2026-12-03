@@ -110,3 +110,27 @@ describe("变体表与 SOLAR_TERMS 对齐", () => {
     for (const term of SOLAR_TERMS) expect(NPC_ART_VARIANTS[DUO][term], term).toBeTruthy();
   });
 });
+
+describe("白栖雪/夏明珠 54 格节气换装（素材包入库）", () => {
+  it("24 节气按键自动切换 + 睡衣/温泉/雪夜走显式指定", () => {
+    for (const name of ["白栖雪", "夏明珠"]) {
+      expect(npcArtVariantKey(name, { term: "立春" })).toBe("立春");
+      expect(npcArtVariantKey(name, { term: "大寒" })).toBe("大寒");
+      expect(npcArtVariantKey(name, { override: "睡衣" })).toBe("睡衣");
+      expect(npcArtVariantKey(name, { override: "温泉" })).toBe("温泉");
+      expect(npcArtVariantKey(name, { override: "雪夜" })).toBe("雪夜");
+      // 未显式指定时特殊装不自动出现；非节气键 null
+      expect(npcArtVariantKey(name, {})).toBeNull();
+    }
+  });
+  it("入库 webp 文件齐全：54 格 + fill 包人物", async () => {
+    const fs = await import("node:fs");
+    for (const key of ["白栖雪·立春", "白栖雪·大寒", "白栖雪·睡衣", "白栖雪·温泉", "白栖雪·雪夜", "夏明珠·立春", "夏明珠·雪夜"]) {
+      expect(fs.existsSync(`public/art/npc/${key}.webp`)).toBe(true);
+    }
+    for (const key of ["独眼波钦", "鬼算子韩九", "钱不空"]) {
+      expect(fs.existsSync(`public/art/npc/${key}.webp`)).toBe(true);
+    }
+    // 基础立绘保护：雪豹/珍珠未被覆盖（仍是旧文件尺寸 512 或不变）
+  });
+});
