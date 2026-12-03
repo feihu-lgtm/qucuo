@@ -1,7 +1,7 @@
 // 批语链行为测试（夜色精修 P1-3 工单）：三档数据/空数据不出条/cap 裁剪/
 // varTree 真实差值来源/同事务回滚零残留。
 import { describe, expect, test } from "vitest";
-import { ROUND_NOTES_CAP, appendRoundNote, buildRoundNote } from "./roundNotes.js";
+import { BRIEF_CLASSES, ROUND_NOTES_CAP, appendRoundNote, buildRoundNote } from "./roundNotes.js";
 
 const baseBefore = {
   varTree: { 角色: { 张三: { 好感度: 10, 心账: 2 } } },
@@ -103,6 +103,20 @@ describe("buildRoundNote：详批只装真实数据", () => {
     expect(note.detail["听意"]).toBeUndefined();
     expect(note.detail["定案"]).toBeUndefined();
     expect(note.detail["授信"]).toBeUndefined();
+  });
+});
+
+describe("略批类名契约", () => {
+  test("brief 行只出七类（好感/心账/数值/队友/事实/威望/起居）", () => {
+    expect(BRIEF_CLASSES).toEqual(["好感", "心账", "数值", "队友", "事实", "威望", "起居"]);
+    const src = { verdict: { facts: [{ id: "f", kind: "xfer", target: "张三", amount: 1 }] }, intake: { actions: [] } };
+    const after = {
+      ...baseBefore, time: 11, exp: 9,
+      varTree: { 角色: { 张三: { 好感度: 15, 心账: 9 } } },
+      companionState: { pearl: { unlocked: true, label: "珍珠" } },
+    };
+    const note = buildRoundNote({ before: baseBefore, after, src });
+    for (const row of note.brief) expect(BRIEF_CLASSES).toContain(row.cls);
   });
 });
 

@@ -7,7 +7,6 @@ export const ROUND_NOTES_CAP = 60;
 // 略批七类：好感/心账/数值/队友/事实诞生/威望与声誉/起居
 // 详批加八类：旧账/知晓者明细/听意/定案/授信/体感/活人/日终总结
 export const BRIEF_CLASSES = ["好感", "心账", "数值", "队友", "事实", "威望", "起居"];
-export const DETAIL_CLASSES = ["旧账", "知晓", "听意", "定案", "授信", "体感", "活人", "日终"];
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const fmtDelta = (from, to) => `${from}→${to}`;

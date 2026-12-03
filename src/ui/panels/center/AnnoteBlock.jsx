@@ -2,10 +2,6 @@
 // 差值（前→后）与判官/听意/场记摘要，楷体、两字类名起头、数字增减照色板上色。
 // 数据源只有一个：gameStore.roundNotes[turn]（commitRound 同事务落盘）。
 
-import { useGameStore } from "../../../store/gameStore.js";
-import { useSessionUi } from "../../../store/sessionUiStore.js";
-
-const BRIEF_SET = new Set(["好感", "心账", "数值", "队友", "事实", "威望", "起居"]);
 
 function Delta({ from, to }) {
   if (typeof from !== "number" || typeof to !== "number") return null;
@@ -96,17 +92,10 @@ function DetailRows({ detail }) {
   return rows.length ? <>{rows}</> : null;
 }
 
-export function useAnnoteForTurn(turn) {
-  const roundNotes = useGameStore((s) => s.roundNotes);
-  const annoteMode = useSessionUi((s) => s.annoteMode);
-  if (annoteMode === "off" || !Number.isFinite(turn)) return null;
-  return roundNotes?.[turn] || null;
-}
-
 // count 给手机端「批 · N」用：档内实际会渲染的行数。
 export function annoteCount(note, mode) {
   if (!note) return 0;
-  const brief = (note.brief || []).filter((n) => BRIEF_SET.has(n.cls));
+  const brief = note.brief || [];
   if (mode !== "detail") return brief.length;
   let extra = 0;
   const d = note.detail || {};
@@ -121,7 +110,7 @@ export function annoteCount(note, mode) {
 
 export default function AnnoteBlock({ note, mode, onHover }) {
   if (!note || mode === "off") return null;
-  const brief = (note.brief || []).filter((n) => BRIEF_SET.has(n.cls));
+  const brief = note.brief || [];
   if (!brief.length && !(mode === "detail" && note.detail && Object.keys(note.detail).length)) return null;
   return (
     <div
