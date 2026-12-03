@@ -40,4 +40,12 @@ describe("start screen 中 / EN switch", () => {
     expect(brEn).toContain("Report a Bug");
     expect(brEn).toContain("Feedback in English is welcome.");
   });
+
+  it("英文版本历史弹窗的可视关闭文案是英文，不再出现「× 关闭」", () => {
+    const vhEn = renderToStaticMarkup(createElement(VersionHistoryPanel, { onClose: () => {}, lang: "en" }));
+    expect(vhEn).toContain("× Close");
+    expect(vhEn).not.toContain("× 关闭");
+    const vhZh = renderToStaticMarkup(createElement(VersionHistoryPanel, { onClose: () => {} }));
+    expect(vhZh).toContain("× 关闭");
+  });
 });

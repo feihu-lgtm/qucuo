@@ -33,6 +33,7 @@ export default function VersionHistoryPanel({ onClose, accentDim = "var(--accent
       title={t.title}
       onClose={onClose}
       closeLabel={t.close}
+      closeText={t.closeText}
       layer="top"
       panelClassName="version-history-panel"
       panelStyle={{ width: 420, maxHeight: "80vh" }}

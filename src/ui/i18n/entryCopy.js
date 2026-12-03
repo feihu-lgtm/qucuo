@@ -96,11 +96,12 @@ export const ENTRY_COPY = {
 };
 
 export const VERSION_PANEL_COPY = {
-  zh: { title: "版本历史", current: "当前版本", close: "关闭版本历史", note: null },
+  zh: { title: "版本历史", current: "当前版本", close: "关闭版本历史", closeText: "× 关闭", note: null },
   en: {
     title: "Version History",
     current: "current",
     close: "Close version history",
+    closeText: "× Close",
     note: "The changelog itself is written in Chinese. In each entry the first line summarises the release.",
   },
 };
