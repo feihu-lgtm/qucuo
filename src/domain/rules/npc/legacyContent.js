@@ -41,13 +41,13 @@ function migrateValue(v) {
   if (typeof v === "string") return renameText(v);
   if (Array.isArray(v)) return v.map(migrateValue);
   if (v && typeof v === "object") {
-    // 导入人物卡（玩家自己导的角色）不是游戏内 NPC：name/id 原样保留，
+    // 导入人物卡（玩家自己导的角色）不是游戏内 NPC：name/id/label/data 原样保留，
     // 卡还在 importedRegistry 单独册子里，迁名会让它和注册表里的本尊分身。
     // 其余字段照常迁——卡里引用了游戏内旧名的文本（如「石重岳的徒弟」）仍要改。
     if (v.imported === true) {
       const out = {};
       for (const [k, val] of Object.entries(v)) {
-        out[k] = (k === "name" || k === "id") ? val : migrateValue(val);
+        out[k] = (k === "name" || k === "id" || k === "label" || k === "data") ? val : migrateValue(val);
       }
       return out;
     }
