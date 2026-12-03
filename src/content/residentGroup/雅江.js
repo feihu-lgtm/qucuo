@@ -142,6 +142,16 @@ export default { residentGroup: {
       ],
     },
     {
+      name: "墨团", innerRoom: "熊猫谷", id: "resident_motuan", levelCap: 3,
+      beast: true, cannotSpeak: true, companionCandidate: true, affectionable: true,
+      brief: "熊猫谷里一身黑白的熊猫，抱着竹子不撒手",
+      personality: "不急、不闪、不取巧，见生人先啃完手里的笋再说；力气大得自己都不知道",
+      fullBio: `熊猫谷护谷弟子都认得它，叫它墨团——一身黑白，眼圈墨得像打翻了砚台。
+它前些日子从谷里溜出去，一路晃到东城门码头，吓散了一船商客，是护谷弟子把它领回来的。
+回谷以后它不肯吃东西，也不认人，整日抱着一根竹子蹲在谷口。
+它不通人言，喜怒全看动作：蹭你衣角是认你，背过身去是不理你。`,
+    },
+    {
       name: "护谷弟子", id: "resident_huguidizi", levelCap: 2,
       brief: "熊猫谷值守的青城弟子",
       personality: "见人先讲规矩：别喂、别追、别捡它挑剩的笋；讲完自己蹲下来看熊猫看半个时辰",

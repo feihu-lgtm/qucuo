@@ -198,6 +198,22 @@ export const shopsA = {
   // 雅纸铺（雅江）。此前 qucuoBuildings.js 里 shop_yajiang 写了 shopKey: "雅纸铺"，
   // 但这张货池表里没有这个键——玩家进雅纸铺是一间空店。
   // 货品按设计稿第十节：竹青宣 + 竹编器 + 日用，另配青城道门装备（三清殿在这座城）。
+  欢喜库房: {
+    shopName: "欢喜堂库房",
+    items: [
+      { name: "安神檀香", category: ITEM_CATEGORY.MISC, quality: "绿", minRep: -59 },
+      { name: "叫花百草跌打泥", category: ITEM_CATEGORY.MISC, quality: "绿", minRep: 0 },
+      { name: "天竺暖肌膏", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 10 },
+      { name: "三息醉香粉", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 15 },
+      { name: "迷迭醉香", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 15, member: true },
+      { name: "百花软筋粉", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 20, member: true },
+      { name: "素银易容粉盒", category: ITEM_CATEGORY.ACCESSORY, quality: "蓝", minRep: 25 },
+      { name: "西域锁脉金丝软绳", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 30, member: true },
+      { name: "雪域红景天拙火散", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 40 },
+      { name: "百花净毒露", category: ITEM_CATEGORY.MISC, quality: "紫", minRep: 60, member: true },
+      { name: "蜀宫秘戏古卷", category: ITEM_CATEGORY.MISC, quality: "紫", minRep: 80, member: true, limitOnce: "huanxi_vault_scroll" },
+    ],
+  },
   青城商坊: {
     shopName: "青城商坊",
     items: [
