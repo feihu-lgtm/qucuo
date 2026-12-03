@@ -265,7 +265,7 @@ export function unlockAsuka(companionState) {
   const cur = companionState?.asuka;
   if (cur?.unlocked && cur?.data) return companionState;
   return {
-    ...companionState,
+    ...deactivateOtherSlots(companionState, "asuka"),
     asuka: { unlocked: true, active: true, data: createAsuka() },
     snowLeopard: { ...(companionState?.snowLeopard || { unlocked: false, active: false, data: null }), active: false },
   };

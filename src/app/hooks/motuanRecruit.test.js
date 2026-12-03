@@ -8,7 +8,7 @@ import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
 import { forceAdvanceQuest, playLocalQuestStage } from "../../features/quest/logic.js";
 import { inviteCompanion } from "../../features/npc/inviteCompanion.js";
-import { companionInviteBlock, companionKeyByName, MOTUAN_TRUSTED } from "../../domain/rules/companion/companion.js";
+import { activeCompanionKey, companionInviteBlock, companionKeyByName, companionNpcEntry, MOTUAN_TRUSTED, unlockAsuka, unlockPanda } from "../../domain/rules/companion/companion.js";
 import { isResidentJoinedCompanion } from "../../domain/rules/npc/rules.js";
 import { migrateLegacySnapshot } from "../../domain/rules/npc/legacyContent.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
@@ -193,5 +193,14 @@ describe("叙事先行：AI 失败/空输出零推进、零扣笋", () => {
     expect(cmds).toHaveLength(0);
     expect(s.flags).not.toContain("quest_motuan_forced");
     expect(shoots(s.inv)).toBe(1);
+  });
+});
+
+describe("出战位互斥", () => {
+  it("墨团在出战位时明日香入队，接管出战位", () => {
+    const withPanda = unlockPanda({});
+    const next = unlockAsuka(withPanda);
+    expect(next.panda.active).toBe(false);
+    expect(activeCompanionKey(next)).toBe("asuka");
   });
 });
