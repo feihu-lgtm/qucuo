@@ -126,8 +126,11 @@ describe("StartScreen mobile layout", () => {
   });
 
   it("renders centered subtitle '—— 三条河流中的江湖 ——' aligned with the title image", () => {
-    expect(SCREEN).toContain("—— 三条河流中的江湖 ——");
-    expect(SCREEN).not.toContain("三曲交汇处的江湖");
+    // 副题文案随首页中英切换移进 i18n/entryCopy.js，StartScreen 经 t.subtitle 渲染
+    const COPY = readFileSync(join(HERE, "..", "i18n", "entryCopy.js"), "utf-8");
+    expect(COPY).toContain("—— 三条河流中的江湖 ——");
+    expect(COPY).not.toContain("三曲交汇处的江湖");
+    expect(SCREEN).toContain("{t.subtitle}");
     expect(STYLES).toMatch(/titleBlock:\s*\{[\s\S]*?alignItems:\s*"center"[\s\S]*?textAlign:\s*"center"/);
     expect(STYLES).toMatch(/subtitle:\s*\([^)]*\)\s*=>\s*\(\{[\s\S]*?textAlign:\s*"center"/);
     expect(MOBILE_CSS).not.toMatch(/\.start-screen-title-image[\s\S]*?object-position:\s*left/);
