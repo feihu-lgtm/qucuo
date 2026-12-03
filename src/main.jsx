@@ -1,4 +1,5 @@
 import { loadDefaultContent } from "./domain/rules/content/loadDefaultContent.js";
+import "./ui/fonts-lxgw.css";
 import "./ui/tokens.css";
 import "./ui/primitives/primitives.css";
 import "./ui/mobile.css";

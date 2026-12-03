@@ -55,8 +55,8 @@
   --quality-orange: #d9925a;
   --quality-red: #e0605a;
   --font-body: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", "NSimSun", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
-  /* 批语与说书人旁白用楷体（设计稿 §二「正文宋体、批语楷体」），先用系统楷体，内置霞鹜文楷后替换首位。 */
-  --font-note: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", serif;
+  /* 批语与说书人旁白用楷体（设计稿 §二「正文宋体、批语楷体」）：霞鹜文楷 Lite 网络字体（unicode-range 分片按需加载），回退系统楷体。 */
+  --font-note: "LXGW WenKai Lite", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", serif;
   /* 字号阶梯（唯一来源）：UI 里任何 font-size 都只能取这几档，不再写裸 px。
      档位与原来的高频字面量对齐，所以替换后观感基本不变；9~10px 归到 2xs。 */
   --fs-2xs: 10px;   /* 角标、状态、表格小字（原 8.5/9/9.5/10） */
