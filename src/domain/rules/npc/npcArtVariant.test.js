@@ -145,6 +145,10 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
       expect(artSet.has(k), `${k} 未登记`).toBe(true);
       expect(fs.existsSync(`public/art/npc/${k}.webp`), `${k} 缺文件`).toBe(true);
     }
+    for (const k2 of ["柳含烟","金母央金","拉姆曲珍","达娃措姆","燕十三娘","苏清音","苏绛桃","鬼手苏三娘"]) {
+      expect(artSet.has(k2), `${k2} 未登记`).toBe(true);
+      expect(fs.existsSync(`public/art/npc/${k2}.webp`), `${k2} 缺文件`).toBe(true);
+    }
     const TERMS = "立春 雨水 惊蛰 春分 清明 谷雨 立夏 小满 芒种 夏至 小暑 大暑 立秋 处暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至 小寒 大寒".split(" ");
     for (const char of ["白栖雪", "夏明珠"]) {
       for (const k of [...TERMS, "睡衣", "温泉", "雪夜"]) {
