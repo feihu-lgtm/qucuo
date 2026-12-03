@@ -311,15 +311,17 @@ it("keeps HP healing, training stats, and the ordered player logs", () => {
 });
 
 it("keeps all bank money changes, matching legacy item IDs and silent logs", () => {
-  let state = { ...baseState(), deposit: 0, pledgedItems: [], inv: [{ id: "stone", name: "石头" }, "stone"] };
+  // WO-26I 起当价/赎金一律按卖价重算（质押价 = 卖价×0.8、赎金 = 质押价×1.1），
+  // 不再信界面传入价：石头卖价 5 → 当 4 两、赎 4 两（无局势倍率 1）。
+  let state = { ...baseState(), deposit: 0, pledgedItems: [], inv: [{ id: "stone", name: "石头", sellPrice: 5 }, "stone"] };
   const actions = [(s) => deposit(s, 9), withdraw, (s) => pledge(s, "stone", 4), (s) => redeem(s, 0, 5)];
   const steps = actions.map((action) => {
     const result = action(state);
     state = applyChanges(state, result);
     return [state.char.money, state.deposit, state.inv.length, result.logs];
   });
-  expect(steps).toEqual([[21, 9, 2, []], [30, 0, 2, []], [34, 0, 0, []], [29, 0, 1, []]]);
-  expect(state.inv).toEqual([{ id: "stone", name: "石头", equipped: false }]);
+  expect(steps).toEqual([[21, 9, 2, []], [30, 0, 2, []], [34, 0, 0, []], [30, 0, 1, []]]);
+  expect(state.inv).toEqual([{ id: "stone", name: "石头", sellPrice: 5, equipped: false }]);
 });
 
 it("keeps item use, pickup, and gifting semantics and logs", () => {

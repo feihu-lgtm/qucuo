@@ -32,7 +32,7 @@ import {
   withdraw as withdrawFeature,
 } from "../../features/bank/logic.js";
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
-import { auctionWin } from "../../features/auction/logic.js";
+import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -96,6 +96,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), healAtHospital(gameStore.getState(), {
       cost,
       healAmt,
+      healPerLiang: activeBuilding?.healPerLiang || 3,
       buildingName: activeBuilding?.name,
       buildingId: activeBuilding?.id,
     }));
@@ -386,6 +387,11 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), auctionWin(gameStore.getState(), finalPrice));
   }, { feature: "building.auctionWin" }), [captureUndo]);
 
+  const handleAuctionExtraWin = useCallback((price, origin) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyResult(featureCtx(), auctionExtraWin(gameStore.getState(), { price, origin }));
+  }, { feature: "building.auctionExtraWin" }), [captureUndo]);
+
   // #752 U9 叙事先行：参赛/同游/夜话全走 narrateFestivalBeat——先 AI 后落账，
   // AI 失败/空正文零扣钱零发奖零置旗；重裁/飞行锁/换房守卫都在公共通道里。
   const handleFestivalEnter = useCallback((contestId, tactics, mode) => {
@@ -579,5 +585,6 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleJoinSect,
     handleLeaveSect,
     handleAuctionWin,
+  handleAuctionExtraWin,
   };
 }

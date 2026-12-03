@@ -1,6 +1,8 @@
 import { effectBrief } from "../../../domain/rules/economy/itemEffectText.js";
 import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { craftQuote, craftNote } from "../../../app/buildingWorld.js";
 
 // 铁匠铺/铸剑坊：拿料定制。玩家填【材料/类别/要求】三栏 → 点"求个方案"→ 小模型出 3 个候选
 // 成品(名字/类别/词条/描述) → 三选一 → 选定才扣定金下单 → 约24时辰后自动送货入袋。
@@ -18,6 +20,10 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
   const money = char.money || 0;
   const luck = (char.special?.气运) ?? 5;
   const FORGE_COST = 120;
+  const lens = useBuildingLens(building);
+  // 显示与结算同源：界面显示局势调整后的工料价，结算时以当下局势重算（crafting/logic.js）
+  const forgeCostNow = craftQuote(FORGE_COST, lens);
+  const forgeNote = craftNote(lens);
 
   // 是否有在造订单。打好后主循环自动送货入袋，不再有取件态，只看 pending。
   const pendingFlag = flags.find(f => f.startsWith("forge_pending_"));
@@ -43,7 +49,7 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
   }
 
   function chooseCandidate(c) {
-    if (money < FORGE_COST) return;
+    if (money < forgeCostNow) return;
     onCommission?.(c, luck, time, FORGE_COST, { material, requirement });
     // 选定即下单，面板交给 pending 态（onCommission 内部会加 pending flag，父组件重渲染后
     // pendingFlag 生效）；这里顺手清掉候选，避免残留。
@@ -56,7 +62,7 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
       <div style={{ padding: 16 }}>
         <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 12 }}>{building.desc}</div>
         <div style={{ color: "var(--ink-text-dim)", marginBottom: 12, fontSize: "var(--fs-xs)" }}>
-          银两 {money} 两 · 气运 {luck}/10 · 定制费 {FORGE_COST} 两 · 预估品阶 <span style={{ color: QUAL_COLOR[previewQuality] }}>{previewQuality}</span>（以交付为准，有浮动）
+          银两 {money} 两 · 气运 {luck}/10 · 定制费 {forgeCostNow} 两{forgeNote ? `（${forgeNote}）` : ""} · 预估品阶 <span style={{ color: QUAL_COLOR[previewQuality] }}>{previewQuality}</span>（以交付为准，有浮动）
         </div>
 
         {pendingFlag && (() => {
@@ -88,13 +94,13 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
             <input value={requirement} onChange={e => setRequirement(e.target.value)} placeholder="锋利、破甲…" style={inputStyle} />
             <Btn label={designing ? "铁匠正琢磨样式……" : "请铁匠出方案"} disabled={designing} onClick={doDesign} />
             {designErr && <div style={{ color: "var(--ink-rose)", fontSize: "var(--fs-xs)", marginTop: 8 }}>{designErr}</div>}
-            <div style={{ color: "var(--forge-hint)", fontSize: "var(--fs-2xs)", marginTop: 10 }}>出方案不花钱，选定一件才付 {FORGE_COST} 两定金。约 24 时辰后打成、伙计送货上门。</div>
+            <div style={{ color: "var(--forge-hint)", fontSize: "var(--fs-2xs)", marginTop: 10 }}>出方案不花钱，选定一件才付 {forgeCostNow} 两定金。约 24 时辰后打成、伙计送货上门。</div>
           </>
         )}
 
         {!pendingFlag && candidates && (
           <>
-            <div style={{ color: "var(--ink-text)", fontSize: "var(--fs-sm)", marginBottom: 10 }}>铁匠给出三个样式，选一件定下（付 {FORGE_COST} 两定金）。</div>
+            <div style={{ color: "var(--ink-text)", fontSize: "var(--fs-sm)", marginBottom: 10 }}>铁匠给出三个样式，选一件定下（付 {forgeCostNow} 两定金）。</div>
             {candidates.map((c, i) => {
               const eff = effectBrief(c.effect, c.sixDim);
               return (
@@ -105,7 +111,7 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
                   </div>
                   {eff && <div style={{ color: "var(--ink-sky-soft)", fontSize: "var(--fs-xs)", marginBottom: 4 }}>词条：{eff}</div>}
                   {c.desc && <div style={{ color: "var(--ink-stone-dim)", fontSize: "var(--fs-xs)", marginBottom: 8, lineHeight: 1.5 }}>{c.desc}</div>}
-                  <Btn label={money < FORGE_COST ? "银两不足" : `选这件（${FORGE_COST}两）`} disabled={money < FORGE_COST} onClick={() => chooseCandidate(c)} />
+                  <Btn label={money < forgeCostNow ? "银两不足" : `选这件（${forgeCostNow}两）`} disabled={money < forgeCostNow} onClick={() => chooseCandidate(c)} />
                 </div>
               );
             })}

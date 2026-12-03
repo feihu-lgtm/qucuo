@@ -3,9 +3,19 @@
 import { effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { clinicCare } from "./factionClinic.js";
+import { worldLensForState } from "./worldLens.js";
+import { serviceQuote, INN_SERVICE_CAT } from "../../domain/rules/livingWorld/buildingRules/inn.js";
 
-export function restAtInn(state, { cost, roomType, buildingName }) {
-  if (!isPositiveAmount(cost)) return invalidAmountResult();
+// 结算当下重算局势价：base 为原价，district 缺省取当前据点。
+function worldServiceCost(state, base, cat, district) {
+  if (!Number.isFinite(base) || base <= 0) return base;
+  const lens = worldLensForState(state, district);
+  return serviceQuote(base, lens, cat);
+}
+
+export function restAtInn(state, { cost: baseCost, roomType, buildingName, district }) {
+  if (!isPositiveAmount(baseCost)) return invalidAmountResult();
+  const cost = worldServiceCost(state, baseCost, INN_SERVICE_CAT.rest, district);
   if ((state.char.money || 0) < cost) return noOpResult();
 
   return {
@@ -29,10 +39,13 @@ export function hospitalQuote(state, healPerLiang = 3) {
   return { maxHp, missing, cost: Math.ceil(missing / healPerLiang) };
 }
 
-export function healAtHospital(state, { cost: quoted, healAmt, buildingName, buildingId }) {
+export function healAtHospital(state, { cost: quoted, healAmt, healPerLiang, buildingName, buildingId, district }) {
   const care = clinicCare(state.varTree, buildingId);
   if (care === "refuse") return noOpResult();
-  const cost = care === "free" ? 0 : quoted;
+  // 结算权威价全内部现算：原价由 hospitalQuote 按当前气血缺口重算、倍率按当下局势，
+  // 不信界面传入的任何报价（旧价、乱传价一律不生效）；缺 healPerLiang 时退回兼容口径。
+  const base = Number.isFinite(healPerLiang) ? hospitalQuote(state, healPerLiang).cost : quoted;
+  const cost = care === "free" ? 0 : worldServiceCost(state, base, INN_SERVICE_CAT.heal, district);
   if ((care !== "free" && !isPositiveAmount(cost)) || !isPositiveAmount(healAmt)) return invalidAmountResult();
   if ((state.char.money || 0) < cost) return noOpResult();
 

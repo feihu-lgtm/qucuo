@@ -68,10 +68,13 @@ describe("bank logic", () => {
     });
     expect(deposit(makeState(), -50)).toEqual(invalidResult);
     expect(deposit(makeState(), Number.NaN)).toEqual(invalidResult);
-    expect(pledge(makeState(), "jade", 0)).toEqual(invalidResult);
-    expect(pledge(makeState(), "jade", Number.POSITIVE_INFINITY)).toEqual(invalidResult);
-    expect(redeem(redeemable, 0, -88)).toEqual(invalidResult);
-    expect(redeem(redeemable, 0, "88")).toEqual(invalidResult);
+    // 收当/赎当价一律以当下局势重算，界面传入的旧价不再被信任（连无效值也不影响成交口径）
+    expect(pledge(makeState(), "jade", 0).changes.char.money).toBeGreaterThan(0);
+    expect(redeem(redeemable, 0, -88).changes).toBeTruthy();
+    expect(redeem(redeemable, 0, "88").changes).toBeTruthy();
+    // 物品本身没有卖价时重算得 0，仍属数额无效
+    const noPrice = { ...item, sellPrice: 0 };
+    expect(pledge(makeState({ inv: [noPrice] }), "jade", 50)).toEqual(invalidResult);
   });
 
   it("computes the same whole-day interest shown in the bank UI", () => {
