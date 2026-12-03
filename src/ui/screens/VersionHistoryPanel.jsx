@@ -15,8 +15,11 @@
 import React, { useEffect, useState } from "react";
 import { loadVersionHistory } from "../../utils/version.js";
 import ModalShell from "../primitives/ModalShell.jsx";
+import { VERSION_PANEL_COPY } from "../i18n/entryCopy.js";
 
-export default function VersionHistoryPanel({ onClose, accentDim = "var(--accent)" }) {
+// lang 只由开始界面传入；游戏内页不传，默认中文。条目本身（代号、notes）始终是中文原文。
+export default function VersionHistoryPanel({ onClose, accentDim = "var(--accent)", lang = "zh" }) {
+  const t = VERSION_PANEL_COPY[lang] || VERSION_PANEL_COPY.zh;
   // 485KB 的完整历史不进主包：弹窗点开才动态 import。
   const [history, setHistory] = useState(null);
   useEffect(() => {
@@ -27,16 +30,18 @@ export default function VersionHistoryPanel({ onClose, accentDim = "var(--accent
   const VERSION_HISTORY = history || [];
   return (
     <ModalShell
-      title="版本历史"
+      title={t.title}
       onClose={onClose}
-      closeLabel="关闭版本历史"
+      closeLabel={t.close}
+      closeText={t.closeText}
       layer="top"
       panelClassName="version-history-panel"
       panelStyle={{ width: 420, maxHeight: "80vh" }}
     >
+      {t.note && <div className="version-history-lang-note">{t.note}</div>}
       {VERSION_HISTORY.map((v, i) => (
         <div key={i} style={{ marginBottom: 12, paddingBottom: 12, borderBottom: i < VERSION_HISTORY.length - 1 ? "1px solid var(--bg-slate)" : "none" }}>
-          <div style={{ color: i === 0 ? "var(--pink)" : "var(--ink-text)", fontSize: "var(--fs-md)" }}>{v.version ? `${v.version} ` : ""}「{v.codename}」{i === 0 && <span style={{ color: accentDim, fontSize: "var(--fs-2xs)" }}> · 当前版本</span>}</div>
+          <div style={{ color: i === 0 ? "var(--pink)" : "var(--ink-text)", fontSize: "var(--fs-md)" }}>{v.version ? `${v.version} ` : ""}「{v.codename}」{i === 0 && <span style={{ color: accentDim, fontSize: "var(--fs-2xs)" }}> · {t.current}</span>}</div>
           <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 4 }}>{v.time}</div>
           {/* notes 两种写法都认：数组=一行一条逐行列出（长条目请写数组）；
               字符串=老写法，整段显示。数组里以 ①②③ 或 一、二、开头的行

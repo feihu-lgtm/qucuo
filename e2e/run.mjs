@@ -25,8 +25,10 @@ try {
   browser = await chromium.launch({ headless: true });
   for (const file of specFiles) {
     const name = basename(file, ".spec.mjs");
-    const { default: spec, viewport = { width: 1440, height: 900 } } = await import(pathToFileURL(file).href);
-    const context = await browser.newContext({ viewport });
+    const { default: spec, viewport = { width: 1440, height: 900 }, locale = "zh-CN" } = await import(pathToFileURL(file).href);
+    // 首页中英切换后非 zh 浏览器首屏即英文；既有规格全部按中文游戏写，默认锁 zh-CN，
+    // 单个 spec 可 export locale 覆盖（如 entry-language 用 en-US 验英文首屏）。
+    const context = await browser.newContext({ viewport, locale });
     const page = await context.newPage();
     const errors = [];
     page.on("console", (message) => {

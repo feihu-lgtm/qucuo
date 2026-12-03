@@ -10,6 +10,8 @@ import { registerVisit } from "../../infra/visitorCount.js";
 import { CURRENT_VERSION } from "../../utils/version.js";
 import LiveClockText from "../components/LiveClockText.jsx";
 import { styles } from "./startScreenStyles.js";
+import { ENTRY_COPY } from "../i18n/entryCopy.js";
+import { useEntryLang } from "../i18n/useEntryLang.js";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
@@ -17,22 +19,25 @@ const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || "/";
 
-function TitleBlock() {
+function TitleBlock({ t }) {
   return (
     <header className="start-screen-title" style={styles.titleBlock}>
-      <img src={`${BASE}title_tianducuo_v3.webp`} alt="天都曲措" className="start-screen-title-image" />
-      <div className="entry-note start-screen-subtitle" style={styles.subtitle()}>—— 三条河流中的江湖 ——</div>
+      <img src={`${BASE}title_tianducuo_v3.webp`} alt={t.titleAlt} className="start-screen-title-image" />
+      <div className="entry-note start-screen-subtitle" style={styles.subtitle()}>{t.subtitle}</div>
+      {/* 英文模式才有：一句话说明游戏是什么，一句话说明英文只覆盖到哪里 */}
+      {t.intro && <p className="start-screen-intro">{t.intro}</p>}
+      {t.scopeNote && <p className="start-screen-scope-note" data-testid="entry-lang-scope">{t.scopeNote}</p>}
     </header>
   );
 }
 
-function SubPanel({ title, onBack, children }) {
+function SubPanel({ title, backLabel, onBack, children }) {
   return (
     <div className="start-screen-load-panel" style={styles.loadPanel}>
       <div className="entry-label start-screen-panel-title">{title}</div>
       <div className="start-screen-load-panel-list">{children}</div>
       <button type="button" className="entry-btn start-screen-back-button" data-variant="text" onClick={onBack}>
-        返回
+        {backLabel}
       </button>
     </div>
   );
@@ -56,6 +61,9 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   // 访客计数（图个乐呵）：借 Supabase 当账本（见 visitorCount.js）。服务挂了、超时或被墙时
   // 数字保持 null，页脚那一段静默不显示，绝不拖累游戏本身。
   const [visitStats, setVisitStats] = useState({ visitors: null, hits: null });
+  // 首页中英切换：只翻入口外壳，游戏正文仍是中文（见 i18n/entryCopy.js 顶部说明）
+  const [lang, setLang] = useEntryLang();
+  const t = ENTRY_COPY[lang];
 
   useEffect(() => {
     setHasAutoSave(!!loadAutoSave());
@@ -72,21 +80,21 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const hasAnySave = hasAutoSave || slotCount > 0;
 
   const menuItems = [
-    { key: "start", label: "开始游戏", sub: "踏入曲措乡", action: () => setPanel("start"), always: true, primary: true },
+    { key: "start", label: t.start, sub: t.startSub, action: () => setPanel("start"), always: true, primary: true },
     {
       key: "load",
-      label: "加载游戏",
-      sub: hasAnySave ? `${slotCount + (hasAutoSave ? 1 : 0)} 份存档` : "暂无存档",
+      label: t.load,
+      sub: hasAnySave ? t.saves(slotCount + (hasAutoSave ? 1 : 0)) : t.noSaves,
       action: () => setPanel("load"),
       always: hasAnySave,
     },
     // 斗蛐蛐、酒馆经营（醉三江）和角色入册暂时从首页关掉：hidden 只是不渲染，功能代码都在，删掉 hidden 即恢复。
-    { key: "quickbattle", label: "斗蛐蛐", sub: "快速切磋，自选阵容", action: onQuickBattle, always: true, hidden: true },
-    { key: "tavernsim", label: "酒馆经营", sub: "开间醉三江，看店自转，日进斗金", action: onTavernSim, always: true, hidden: true },
+    { key: "quickbattle", label: t.quickBattle, sub: t.quickBattleSub, action: onQuickBattle, always: true, hidden: true },
+    { key: "tavernsim", label: t.tavernSim, sub: t.tavernSimSub, action: onTavernSim, always: true, hidden: true },
     // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。
-    { key: "cards", label: "角色入册", sub: "导入外部角色卡成江湖人物", action: onOpenCardImport, always: true, hidden: true },
-    { key: "settings", label: "设置", sub: "接口、显示与存档管理", action: onOpenSettings, always: true },
-    { key: "exit", label: "退出", sub: "合上此卷", action: onExit, always: true },
+    { key: "cards", label: t.cards, sub: t.cardsSub, action: onOpenCardImport, always: true, hidden: true },
+    { key: "settings", label: t.settings, sub: t.settingsSub, action: onOpenSettings, always: true },
+    { key: "exit", label: t.exit, sub: t.exitSub, action: onExit, always: true },
   ];
 
   const hasVisitLine = visitStats.hits != null || visitStats.todayActive != null;
@@ -94,21 +102,21 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   let body;
   if (panel === "start") {
     body = (
-      <SubPanel title="新的旅程" onBack={() => setPanel(null)}>
-        <PanelItem label="新建角色" meta="从头创建你的少侠" onClick={() => { setPanel(null); onStart(); }} />
+      <SubPanel title={t.newJourney} backLabel={t.back} onBack={() => setPanel(null)}>
+        <PanelItem label={t.newChar} meta={t.newCharSub} onClick={() => { setPanel(null); onStart(); }} />
         <PanelItem
-          label="导入角色卡当自己"
-          meta="依次看教程、选主角、设主角（AI 扫描技能装备）、逐个调配 NPC、选同伴"
+          label={t.importSelf}
+          meta={t.importSelfSub}
           onClick={() => { setPanel(null); onStartImportSelf?.(); }}
         />
       </SubPanel>
     );
   } else if (panel === "load") {
     body = (
-      <SubPanel title="选择存档" onBack={() => setPanel(null)}>
+      <SubPanel title={t.chooseSave} backLabel={t.back} onBack={() => setPanel(null)}>
         {hasAutoSave && (
           // null 约定为「读取自动存档」，main.jsx 里转成 "auto"
-          <PanelItem label="自动存档" meta="最近一次行动后" onClick={() => onLoadSlot(null)} />
+          <PanelItem label={t.autoSave} meta={t.autoSaveSub} onClick={() => onLoadSlot(null)} />
         )}
         {slots.map((s) => (
           <PanelItem
@@ -122,7 +130,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
     );
   } else {
     body = (
-      <nav className="start-screen-menu" aria-label="主菜单">
+      <nav className="start-screen-menu" aria-label={t.menuAria}>
         {menuItems.filter((item) => !item.hidden).map((item) => {
           const disabled = !item.always;
           return (
@@ -148,42 +156,48 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       <div className="entry-backdrop" style={styles.backdrop} />
 
       <div className={`start-screen-content${panel ? " start-screen-panel-content" : ""}`} style={styles.content}>
-        <TitleBlock />
+        <TitleBlock t={t} />
         {body}
 
         <div className="start-screen-bottom-bar" style={styles.bottomBar}>
           <div className="start-screen-footer">
-            <span>天都·曲措　文字江湖引擎</span>
+            <span>{t.engine}</span>
             <span className="start-screen-footer-separator" aria-hidden="true" />
             <a className="start-screen-link" href="https://github.com/feihu-lgtm/qucuo" target="_blank" rel="noopener noreferrer">
-              开源代码
+              {t.source}
             </a>
             <span className="start-screen-footer-separator" aria-hidden="true" />
             <button type="button" className="start-screen-link" onClick={() => setShowBugReport(true)}>
-              意见信箱与报错
+              {t.feedback}
             </button>
             {hasVisitLine && (
               <>
                 <span className="start-screen-footer-separator" aria-hidden="true" />
                 <span>
-                  {visitStats.hits != null && `共有 ${visitStats.hits.toLocaleString()} 人次踏足曲措乡`}
-                  {visitStats.hits != null && visitStats.todayActive != null && "，"}
-                  {visitStats.todayActive != null && `今日 ${visitStats.todayActive.toLocaleString()} 位侠客登录`}
+                  {visitStats.hits != null && t.visits(visitStats.hits.toLocaleString())}
+                  {visitStats.hits != null && visitStats.todayActive != null && t.visitJoin}
+                  {visitStats.todayActive != null && t.today(visitStats.todayActive.toLocaleString())}
                 </span>
               </>
             )}
           </div>
 
           <div className="start-screen-corner-status">
-            <span>现实时间 <LiveClockText withDate /></span>
+            <span>{t.realTime} <LiveClockText withDate /></span>
             <button
               type="button"
               className="start-screen-link"
               onClick={() => setShowVersionHistory(true)}
-              title={`当前版本「${CURRENT_VERSION.codename}」，点击查看版本历史`}
+              title={t.versionTitle(CURRENT_VERSION.codename)}
             >
-              版本 {CURRENT_VERSION.version}　{CURRENT_VERSION.time}
+              {t.version} {CURRENT_VERSION.version}　{CURRENT_VERSION.time}{lang === "en" ? " (UTC+8)" : ""}
             </button>
+            {/* 语言切换：与「开源代码」同款文字链接，不用旗帜、图标或 emoji */}
+            <span className="start-screen-lang-switch" role="group" aria-label={t.langSwitchAria} title={t.langSwitchTitle}>
+              <button type="button" className="start-screen-link" aria-pressed={lang === "zh"} data-active={lang === "zh" ? "" : undefined} onClick={() => setLang("zh")} lang="zh-CN">中</button>
+              <span aria-hidden="true">/</span>
+              <button type="button" className="start-screen-link" aria-pressed={lang === "en"} data-active={lang === "en" ? "" : undefined} onClick={() => setLang("en")} lang="en">EN</button>
+            </span>
           </div>
         </div>
       </div>
@@ -191,6 +205,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       {showBugReport && (
         <Suspense fallback={null}>
           <BugReportModal
+            lang={lang}
             turns={[]}
             pipelineData={null}
             getGameState={() => null}
@@ -201,7 +216,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
 
       {showVersionHistory && (
         <Suspense fallback={null}>
-          <VersionHistoryPanel onClose={() => setShowVersionHistory(false)} accentDim={theme.accentDim} />
+          <VersionHistoryPanel lang={lang} onClose={() => setShowVersionHistory(false)} accentDim={theme.accentDim} />
         </Suspense>
       )}
     </div>
