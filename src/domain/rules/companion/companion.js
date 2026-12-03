@@ -283,6 +283,16 @@ export function migrateCompanionState(companionState) {
     if (owner?.follower && isArtifactFollower(owner.follower.type) && key in next) {
       const { [key]: _dropped, ...rest } = next;
       next = rest;
+      continue;
+    }
+    // 随从换角迁移（v0.24.14 银鱼符→苗沧溟）：槽上随从名与主人现行随从不符即旧角残槽——
+    // 拆槽后由下方 unlockFollowerCompanion 按新数据重建，老档不断档也不留双随从。
+    const curName = owner?.follower?.name;
+    const slotName = entry.label || entry.data?.name || key.replace(/^imported_/, "");
+    if (owner?.follower && curName && slotName !== curName && !isSharedFollowerName(curName)
+        && key in next && slotName !== `${ownerName}的${curName}`) {
+      const { [key]: _dropped, ...rest } = next;
+      next = rest;
     }
   }
   for (const [key, profile] of Object.entries(COMPANION_PROFILES)) {

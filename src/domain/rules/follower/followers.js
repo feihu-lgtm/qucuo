@@ -23,6 +23,7 @@ export const FOLLOWER_KIND = Object.freeze({
   兽: "beast", 灵禽: "beast", 灵兽: "beast",
   机关人偶: "construct", 傀儡: "construct",
   剑灵: "spirit",
+  雪山剑客: "human", // 苗沧溟（余味随从）——人形守护剑客，不归 artifact
   星灵: "artifact",
 });
 
