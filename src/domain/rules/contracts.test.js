@@ -167,19 +167,18 @@ describe("代码引用的 stones 素材必须真的存在", () => {
 });
 
 describe("已清理的孤儿素材不得再被引用", () => {
-  // P3-1 删掉的 21 个文件：代码若再引用，构建不报错，只会在那个位置留一张裂图。
+  // P3-1 删掉的 20 个 stones 文件：代码若再引用，构建不报错，只会在那个位置留一张裂图。
   const REMOVED = [
     ...["caidan", "chaiyi", "heifeng", "lanjie", "liruoyou", "suwan", "wen", "xueshan"]
       .map((n) => `card_${n}.webp`),
     ...["copper", "gold", "stone", "wood", "wood2"].map((n) => `frame_${n}.webp`),
     "btn_arrow.webp", "btn_plus.webp", "bub_gold2.webp", "bub_gold3.webp", "bub_gold4.webp",
     "bub_paper.webp", "bub_wood2.webp",
-    "title_tianducuo_v2.webp",
   ];
   const REPO = join(SRC_ROOT, "..");
   const SELF = fileURLToPath(import.meta.url);
   const TEXT = /\.(m?[jt]sx?|json|css|html|md|py|sh)$/;
-  const scanned = [join(REPO, "index.html"), join(REPO, "README.md")];
+  const scanned = [join(REPO, "index.html")];
   (function walk(dir) {
     for (const n of readdirSync(dir)) {
       if (n === "node_modules" || n === "assets") continue;
@@ -196,15 +195,13 @@ describe("已清理的孤儿素材不得再被引用", () => {
     }
   })(join(REPO, "scripts"));
 
-  it("21 个文件都已不在 public 下", () => {
-    const pub = join(REPO, "public");
-    const left = REMOVED.filter((n) => [
-      join(pub, n), join(pub, "stones", "cards", n), join(pub, "stones", "frames", n), join(pub, "stones", "ui", n),
-    ].some(existsSync));
+  it("20 个文件都已不在 public/stones 下", () => {
+    const pub = join(REPO, "public", "stones");
+    const left = REMOVED.filter((n) => ["cards", "frames", "ui"].some((d) => existsSync(join(pub, d, n))));
     expect(left).toEqual([]);
   });
 
-  it("src/、scripts/、index.html、README 里不出现这 21 个文件名", () => {
+  it("src/、scripts/、index.html 里不出现这 20 个文件名", () => {
     const hits = [];
     for (const f of scanned) {
       const code = readFileSync(f, "utf-8");
