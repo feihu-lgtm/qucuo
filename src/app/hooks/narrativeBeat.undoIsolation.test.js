@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { narrateBeat, UNDO_CLEARED_TEXT } from "./narrativeBeat.js";
 import { createTurnStaleCheck, createUndoController } from "./useUndo.js";
+import { markGameReplaced } from "../../store/gameStore.js";
 
 // 叙事飞行期撤销隔离：beat 落账进撤销槽时不得吞掉飞行期间的其他合法动作。
 function harness() {
@@ -8,10 +9,10 @@ function harness() {
   const undoSnapshotRef = { current: null };
   const turnGenerationRef = { current: 0 };
   const noop = () => {};
-  const { captureUndo, rollbackOneStep } = createUndoController({
+  const { captureUndo, rollbackOneStep, invalidateTurns } = createUndoController({
     undoSnapshotRef,
     buildCurrentSnapshot: () => state,
-    applySnapshot: (snap) => { state = structuredClone(snap); },
+    applySnapshot: (snap) => { state = structuredClone(snap); markGameReplaced(); },
     addLog: noop,
     setQueueCount: noop, autoTravelRef: { current: false }, queueTimerRef: { current: null },
     setDuelPending: noop, setDuelingNpc: noop, setActiveBuilding: noop,
@@ -53,7 +54,7 @@ function harness() {
     state = { ...state, items: state.items - 1 };
     return { failBack: () => { state = { ...state, items: state.items + 1 }; handle.discard(); } };
   };
-  return { get, captureUndo, startTurn, rollbackOneStep, otherAction, startBeat, undoSnapshotRef, turnGenerationRef };
+  return { get, captureUndo, startTurn, invalidateTurns, rollbackOneStep, otherAction, startBeat, undoSnapshotRef, turnGenerationRef };
 }
 
 describe("narrateBeat 撤销隔离", () => {
@@ -204,7 +205,7 @@ describe("narrateBeat 撤销隔离", () => {
     expect(h.rollbackOneStep()).toBe(true);
   });
 
-  it("作废的在飞 beat 不算在飞：回滚后新 beat 照常可撤", async () => {
+  it("回滚换档后旧档在飞 beat 不算在飞：新 beat 照常可撤", async () => {
     const h = harness();
     h.otherAction("A", 30);
     const stale = h.startBeat("old", { isStale: createTurnStaleCheck(h.turnGenerationRef) });
@@ -218,5 +219,17 @@ describe("narrateBeat 撤销隔离", () => {
     stale.release();
     await stale.done;
     expect(h.get().flags).toEqual([]);
+  });
+
+  it("停止生成后回合预扣仍在：金蛋落账照算在飞并清槽，撤销不回吐那份预扣", async () => {
+    const h = harness();
+    const egg = h.startBeat("egg");
+    h.startTurn();
+    h.invalidateTurns();
+    egg.release();
+    await egg.done;
+    expect(egg.addLog).toHaveBeenCalledWith([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    expect(h.rollbackOneStep()).toBe(false);
+    expect(h.get()).toMatchObject({ items: 2, flags: ["egg"] });
   });
 });

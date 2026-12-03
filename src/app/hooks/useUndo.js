@@ -24,10 +24,9 @@ export function createUndoController({
   // 撤销槽改写计数：deferred 句柄据此判断飞行期间是否有别的动作进出过槽。
   let slotRev = 0;
   // 未结的 deferred 句柄（在飞回合/beat）：其间当下状态可能是半截事务。
-  // 回滚/停止生成/读档作废的句柄回来只会 drop，不算在飞。
+  // 整局已换（读档/回滚换档）的句柄不算在飞；停止生成只作废回合、预扣等写入仍在，照算在飞。
   const pendingHandles = new Map();
-  const othersInFlight = (self) => [...pendingHandles].some(([h, at]) => h !== self
-      && at.generation === turnGenerationRef.current && !isGameEpochStale(at.epoch))
+  const othersInFlight = (self) => [...pendingHandles].some(([h, epoch]) => h !== self && !isGameEpochStale(epoch))
     || Boolean(talkBusyRef?.current) || (pendingTalksRef?.current || 0) > 0;
   const invalidateTurns = () => {
     turnGenerationRef.current += 1;
@@ -120,7 +119,7 @@ export function createUndoController({
         },
       };
       const busyAtCapture = othersInFlight(handle);
-      pendingHandles.set(handle, { generation: turnGenerationRef.current, epoch: getGameEpoch() });
+      pendingHandles.set(handle, getGameEpoch());
       return handle;
     } catch { return null; }
   };
