@@ -20,6 +20,7 @@ vi.mock("react", async (importOriginal) => {
     // 这里把组件当普通函数展开、不经过 React 渲染，副作用不在检查范围内；
     // ModalShell 挂载时登记弹窗栈和键盘监听，用空函数替身。
     useEffect: () => {},
+    useLayoutEffect: () => {},
   };
   return { ...mocked, default: mocked };
 });

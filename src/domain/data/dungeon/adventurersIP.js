@@ -2894,7 +2894,7 @@ export const FIXED_OC_REGISTRY = Object.freeze([
     likes: "青稞酒配风干肉，热闹摊子上的烤串",
     hobby: "收捡各式锁头与钢丝，雪夜里独上高坡看星",
     tradeStyle: "认人情不认死价，谈得拢顺手还倒贴盘缠",
-    follower: null,
+    follower: { type: "兽", name: "银尾", desc: "雪线上捡来的银狐，尾尖一撮雪白，惯替主人叼钥匙、望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "雪线盗门",
       moves: [

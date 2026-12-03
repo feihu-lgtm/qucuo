@@ -25,7 +25,7 @@ import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { listCharacters } from "../../domain/rules/prompt/mvu.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { getPipelineEntries, getTraceLog } from "../../infra/actionTrace.js";
-import { duelLineup, isCompanionUnlockedByName, ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
+import { companionInviteBlock, duelLineup, isCompanionUnlockedByName, ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { ocMenuRoutes } from "../../features/npc/ocRecruit.js";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
@@ -209,7 +209,8 @@ export default function GlobalOverlays({
         onRecallCompanion={handleRecallCompanion}
         onGoldenEgg={handleGoldenEgg}
         ocRoutes={OC_BY_NAME[activeNpcMenu.name] ? ocMenuRoutes({ flags, varTree, companionState }, OC_BY_NAME[activeNpcMenu.name]) : []}
-        flags={flags} companionUnlocked={isCompanionUnlockedByName(companionState, activeNpcMenu.name)}
+        companionUnlocked={isCompanionUnlockedByName(companionState, activeNpcMenu.name)}
+        inviteBlocked={!!companionInviteBlock(flags, activeNpcMenu.name)}
         nemesisActive={isActiveNemesisNpc(varTree, activeNpcMenu)}
         lethalBlockReason={nemesisLethalBlockReason({ varTree, questProgress }, activeNpcMenu)}
         sparBlockReason={ownTeamSparBlock({ companionState }, activeNpcMenu)}

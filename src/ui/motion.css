@@ -211,7 +211,10 @@
 .npc-action-card:active,
 .codex-chip:active,
 .journal-chip:active { transform: scale(0.97); }
-.npc-action-card:hover { transform: translateY(-2px); }
+/* 悬停不移位（桌面）：只提亮边线，按下仍有 0.97 的回应。 */
+@media (hover: hover) {
+  .npc-action-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+}
 
 /* 卷宗：切过去时整块淡入，展开详情时下滑 */
 .journal { animation: motion-fade var(--motion-2) ease-out both; }
@@ -298,4 +301,84 @@
 @keyframes blocked-notice-out {
   from { opacity: 1; transform: translate(-50%, 0); }
   to { opacity: 0; transform: translate(-50%, 0); }
+}
+
+/* 主栏折叠与展开（NarrativeLogFeed，模式 h）：
+   恢复显示的旧条目（data-restored）整体在后半程淡入，内部叙事层入场动画一律不重播；
+   折叠时正文先在 30% 时长内淡出（data-leaving），随后提交折叠，兄弟组由 flip.js 平移让位。 */
+.narrative-group-body > .narrative-reply-slot[data-restored],
+.narrative-standalone[data-restored] {
+  animation: cont-restore var(--cont-move) linear both;
+}
+.narrative-group-body > .narrative-reply-slot[data-restored] *,
+.narrative-standalone[data-restored] * {
+  animation: none !important;
+}
+.narrative-group-body[data-leaving] {
+  animation: cont-body-out calc(var(--cont-move) * 0.3) linear forwards;
+  pointer-events: none;
+}
+@keyframes cont-restore {
+  0%, 50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes cont-body-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 软遮罩短菜单（ModalShell backdrop="soft"，桌面端，模式 f）：
+   面板从触发处（--cont-ox / --cont-oy）展开，面板本体前 25% 即不透明，不透底字；
+   选项在展开过半后按 --cont-stagger 依次淡入；取消时外壳经 Element.animate 沿原路收回。 */
+.ui-modal-root > .ui-modal-panel[data-anchor] {
+  transform-origin: var(--cont-ox, 50%) var(--cont-oy, 50%);
+  animation: cont-panel-anchor var(--cont-menu) var(--ease-continuity) both;
+}
+.ui-modal-panel[data-anchor] .mobile-action-grid > *,
+.ui-modal-panel[data-anchor] .gift-picker-list > * {
+  animation: cont-item-in var(--cont-menu) linear both;
+}
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(2),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(2) { animation-delay: calc(var(--cont-stagger) * 1); }
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(3),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(3) { animation-delay: calc(var(--cont-stagger) * 2); }
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(4),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(4) { animation-delay: calc(var(--cont-stagger) * 3); }
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(5),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(5) { animation-delay: calc(var(--cont-stagger) * 4); }
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(6),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(6) { animation-delay: calc(var(--cont-stagger) * 5); }
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(7),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(7) { animation-delay: calc(var(--cont-stagger) * 6); }
+.ui-modal-panel[data-anchor] .mobile-action-grid > :nth-child(n+8),
+.ui-modal-panel[data-anchor] .gift-picker-list > :nth-child(n+8) { animation-delay: calc(var(--cont-stagger) * 7); }
+.ui-modal-root[data-leaving] {
+  animation: cont-backdrop-out calc(var(--cont-menu) * 0.75) linear forwards;
+  pointer-events: none;
+}
+.ui-modal-root[data-leaving] > .ui-modal-panel > * {
+  animation: cont-content-out calc(var(--cont-menu) * 0.225) linear forwards;
+}
+@keyframes cont-panel-anchor {
+  0% { opacity: 0; transform: scale(0.92); }
+  25% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cont-item-in {
+  0%, 50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes cont-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes cont-content-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 弹窗同壳换页（NpcActionMenu→GiftPicker、ItemActionMenu 子页，模式 b）：
+   新内容在后半程淡入；面板变大时外框由 flip.js 以 clip-path 揭示（唯一登记的非 transform 例外）。 */
+.ui-modal-panel[data-morph] > * {
+  animation: cont-item-in var(--cont-menu) linear both;
 }

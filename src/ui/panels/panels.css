@@ -141,8 +141,9 @@
 
 /* ui/panels/right/TeamModule.jsx（设计稿·夜色精修换装第二批） */
 .team-portrait-card {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 9em;
+  /* 名字卡至少留 9 字宽：下拉框按最长选项撑宽时先整枚换行，不把卡片挤成竖条 */
+  min-width: min(9em, 100%);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -161,6 +162,8 @@
 
 /* ui/panels/right/TeamModule.jsx */
 .team-detail-btn {
+  flex: none;
+  white-space: nowrap;
   cursor: pointer;
   font-size: var(--fs-2xs);
   color: var(--text-sub);
@@ -2334,6 +2337,7 @@
 
 .team-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
@@ -2372,6 +2376,10 @@
   color: var(--text-dim);
 }
 .team-station-select {
+  flex: 1 1 6em;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
   background: var(--bg-item);
   border: 1px solid var(--card-border);
   color: var(--text-sub);

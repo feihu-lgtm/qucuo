@@ -190,7 +190,8 @@ describe("resident NPC world rule", () => {
     // WO-23C4：过滤所读状态进 deps——companionState/宿敌谱变化必须触发重算
     // 游走册（OC 位置真源）亦在 deps 末位
     // WO-25H 活世界七个账本键进 deps 末段（编队册/据点局势/tension/势力战力/势力声誉/人物动态/旗号）
-    expect(deps).toEqual(["鱼定村", 0, {}, [], 0, {}, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
+    // P2-8：欢喜擂连胜账进 deps 末位——胜过的人下次重建不再上台
+    expect(deps).toEqual(["鱼定村", 0, {}, [], 0, {}, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
   });
 });
 
@@ -291,5 +292,45 @@ describe("名册 Review 修：OC 本尊不受认识排斥 + 随身物快照防�
     const her = npcs.find((n) => n.name === "史燕");
     expect(her, "册上在册须刷出").toBeTruthy();
     expect(her.carriedItems.some((e) => e?.name === "银簪子" && e?.stolen)).toBe(true);
+  });
+});
+
+describe("P2-8 初五擂台注入", () => {
+  const tiandu = (time) => ({
+    char: { special: { 气运: 5 } },
+    companionState: {}, flags: [], importedVer: 0, questProgress: {},
+    room: { name: "天都镇", npcs: [] }, time, varTree: {},
+  });
+
+  it("初五当天三名打擂者注入天都镇、落座天都香行", () => {
+    const result = residentNpcRule.run(tiandu(24 * 4), { importedRegistry });
+    expect(result).toBeTruthy();
+    const npcs = result.changes.room({ name: "天都镇", npcs: [] }).npcs;
+    const arena = npcs.filter((n) => n.arenaBout);
+    expect(arena.map((n) => n.arenaBout).sort()).toEqual(["s1", "s2", "s3"]);
+    expect(arena.every((n) => n.innerRoom === "天都香行")).toBe(true);
+    expect(arena.every((n) => n.spar === true && n.hostile === false)).toBe(true);
+  });
+
+  it("非初五零注入；已胜过的不再上台", () => {
+    const off = residentNpcRule.run(tiandu(24 * 3), { importedRegistry });
+    const offNpcs = off ? off.changes.room({ name: "天都镇", npcs: [] }).npcs : [];
+    expect(offNpcs.filter((n) => n.arenaBout)).toEqual([]);
+    // 连胜账有 s1：名册剩 s2/s3
+    const state = tiandu(24 * 4);
+    state.varTree = { 世界: { 欢喜擂: { m1: { wins: ["s1"] } } } };
+    const result = residentNpcRule.run(state, { importedRegistry });
+    const npcs = result.changes.room({ name: "天都镇", npcs: [] }).npcs;
+    expect(npcs.filter((n) => n.arenaBout).map((n) => n.arenaBout).sort()).toEqual(["s2", "s3"]);
+  });
+
+  it("隔日重建时昨日擂台副本被清走", () => {
+    const state = tiandu(24 * 5);
+    state.room.npcs = [{ name: "初五擂·愣头侠客", arenaBout: "s1", spar: true }];
+    const result = residentNpcRule.run(state, { importedRegistry });
+    if (result) {
+      const npcs = result.changes.room(state.room).npcs;
+      expect(npcs.some((n) => n.arenaBout)).toBe(false);
+    }
   });
 });

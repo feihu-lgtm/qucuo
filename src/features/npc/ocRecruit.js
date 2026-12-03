@@ -17,6 +17,7 @@ import { removeNpc } from "../../domain/rules/npc/roomNpcs.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ADVENTURER_POOL } from "../../domain/data/dungeon/adventurers.js";
 import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../domain/data/dungeon/adventurersIP.js";
+import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 
 export const OC_FAVOR_THRESHOLD = 60;
 export const HIRE_PRICE_PER_CAP = 80;
@@ -196,11 +197,15 @@ function followerSettleNote(follower) {
 }
 
 // ── 开局「青梅竹马同行」（单 B）────────────────────────────────────────────
-// 正典 OC 名册（随机池+IP 池+固定登记表）——玩家自定义称呼不许占用：
-// 撞正典名会连名带姓继承别人的名字门槛通道（如元朵朵金鸟金蛋按名判门），一律回退默认名。
-const RESERVED_CANON_NAMES = new Set(
-  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY].map((a) => a.name),
-);
+// 正典名册（随机池+IP 池+固定登记表的 OC 与随从、各据点驻场人物）——玩家自定义称呼不许占用：
+// 撞名会连名带姓继承别人的名字门槛通道（如元朵朵金鸟金蛋按名判门）、好感账（varTree.角色 按名键控）
+// 与同伴槽（随从槽同样按名键控），一律回退默认名。
+const CANON_OCS = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY];
+const RESERVED_CANON_NAMES = new Set([
+  ...CANON_OCS.map((a) => a.name),
+  ...CANON_OCS.map((a) => a.follower?.name).filter(Boolean),
+  ...Object.values(RESIDENT_NPCS).flat().map((r) => r?.name).filter(Boolean),
+]);
 
 // 名字清洗纯函数：trim、截 12 字、空值（含全空格）回退默认名；撞正典 OC 名也回退。
 // UI 只传原值，清洗在这做。
@@ -209,6 +214,18 @@ export function sanitizeChildhoodName(input, fallback = "许明月") {
   if (!cleaned) return fallback;
   if (cleaned !== fallback && RESERVED_CANON_NAMES.has(cleaned)) return fallback;
   return cleaned;
+}
+
+// 青梅竹马开局好感：同巷滚大的交情，一入局就是 80。
+export const CHILDHOOD_START_FAVOR = 80;
+
+// 开局好感落档（纯函数）：按玩家实际称呼键控 varTree.角色[名].好感度，队伍面板与提示词同读此处。
+export function withChildhoodFavor(varTree, displayName) {
+  const chars = varTree?.角色 || {};
+  return {
+    ...(varTree || {}),
+    角色: { ...chars, [displayName]: { ...(chars[displayName] || {}), 好感度: CHILDHOOD_START_FAVOR } },
+  };
 }
 
 // 开局入队件（纯函数，不写状态）：返回 {companionState, flag, displayName} 供创建边界
@@ -230,7 +247,7 @@ export function childhoodStarterEffect(companionState, adv, customName) {
       ...companionState,
       [key]: { ...cur, bondRoute: "childhood", canonId: adv.id, canonName: adv.name },
     };
-    return { companionState: adopted, flag, displayName };
+    return withChildhoodFollower(adopted, adv, displayName, flag);
   }
   const npc = {
     name: displayName,
@@ -242,5 +259,12 @@ export function childhoodStarterEffect(companionState, adv, customName) {
   if (next[key]) {
     next = { ...next, [key]: { ...next[key], bondRoute: "childhood", canonId: adv.id, canonName: adv.name } };
   }
-  return { companionState: next, flag, displayName };
+  return withChildhoodFollower(next, adv, displayName, flag);
+}
+
+// 随从跟主人一并入队（同 recruitOC）；槽位按玩家实际称呼挂主人，改了名也认得是谁的随从。
+function withChildhoodFollower(companionState, adv, displayName, flag) {
+  const next = unlockFollowerCompanion(companionState, { ...adv, name: displayName });
+  const followerName = next !== companionState ? adv.follower.name : null;
+  return { companionState: next, flag, displayName, followerName };
 }

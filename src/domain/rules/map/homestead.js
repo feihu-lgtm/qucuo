@@ -194,6 +194,25 @@ export function saveChest(roomName, items) {
   localStorage.setItem(`qucuo_chest_${roomName}`, JSON.stringify(items));
 }
 
+// P2-8 Review 修：欢喜堂库房由寄存箱改购买制势力商店后，玩家早前寄存的物件不能 stranded——
+// 一次性迁到溪边小屋库房（同是库房、不限容量），原键清空防止重复迁移。幂等：迁过/空箱都是零操作。
+export function migrateHuanxiVaultChest() {
+  try {
+    const raw = localStorage.getItem("qucuo_chest_欢喜堂库房");
+    if (raw === null) return { migrated: 0 };
+    const items = JSON.parse(raw || "[]");
+    if (!Array.isArray(items) || !items.length) {
+      localStorage.removeItem("qucuo_chest_欢喜堂库房");
+      return { migrated: 0 };
+    }
+    const homeRaw = localStorage.getItem("qucuo_chest_溪边小屋");
+    const home = homeRaw === null ? defaultChestStock() : JSON.parse(homeRaw || "[]");
+    localStorage.setItem("qucuo_chest_溪边小屋", JSON.stringify([...home, ...items]));
+    localStorage.removeItem("qucuo_chest_欢喜堂库房");
+    return { migrated: items.length };
+  } catch { return { migrated: 0 }; }
+}
+
 export function loadWineCellar(roomName) {
   roomName = homesteadHouseOf(roomName) || roomName;
   try {

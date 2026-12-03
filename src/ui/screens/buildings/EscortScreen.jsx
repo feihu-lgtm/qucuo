@@ -1,10 +1,14 @@
 import React from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { ESCORT_QUESTS } from "../../../domain/data/quests/escortQuests.js";
+import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
+import { escortNotice } from "../../../app/buildingWorld.js";
 export { ESCORT_QUESTS } from "../../../domain/data/quests/escortQuests.js";
 
 export default function EscortScreen({ building, char, flags, questProgress, currentRoom, onClose, inline, onAcceptEscort, time }) {
   const money = char.money || 0;
+  // WO-26B：山道封锁期间镖局暂停接新镖（显示与结算同调 escortNotice）
+  const gate = escortNotice(useBuildingLens(building));
 
   // 过滤：只显示从当前据点出发的任务，且未接取也未完成的
   const available = ESCORT_QUESTS.filter(q => {
@@ -55,6 +59,7 @@ export default function EscortScreen({ building, char, flags, questProgress, cur
           </div>
         )}
 
+        {!gate.open && <div className="world-rule-note">{gate.reason}</div>}
         {available.map(q => (
           <div key={q.id} style={{ marginBottom: 10, padding: "10px 12px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
@@ -65,7 +70,7 @@ export default function EscortScreen({ building, char, flags, questProgress, cur
             <div style={{ color: "var(--escort-hint)", fontSize: "var(--fs-2xs)", marginBottom: 8 }}>
               → 前往 {q.targetLocation} · 找 {q.targetNpc} 完成交货
             </div>
-            <Btn label="接受任务" onClick={() => onAcceptEscort(q)} />
+            <Btn label="接受任务" disabled={!gate.open} onClick={() => onAcceptEscort(q)} />
           </div>
         ))}
       </div>

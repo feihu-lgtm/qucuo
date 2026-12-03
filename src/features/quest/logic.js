@@ -1,3 +1,8 @@
+import { worldLensForState } from "../buildings/worldLens.js";
+import { escortNotice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
+import { dynamicBounties, raiderBountyClaimable } from "../../domain/rules/livingWorld/buildingRules/bounty.js";
+import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
+import { adjustTension } from "../../domain/rules/conflict/tension.js";
 import { ESCORT_QUESTS } from "../../domain/data/quests/escortQuests.js";
 import { BOUNTY_QUESTS } from "../../domain/data/quests/bountyQuests.js";
 import { advanceQuestStages, createQuestProgress, getCurrentStage, isChoiceOpen, isQuestChoiceOpen, isQuestGateOpen, lockExclusiveSiblings } from "../../domain/rules/quests/questEngine.js";
@@ -215,6 +220,9 @@ export function acceptEscort(state, questRef) {
   const quest = ESCORT_QUESTS.find((entry) => entry.id === questRef?.id);
   if (!quest) return noOpResult();
   if (quest.fromLocations && !quest.fromLocations.includes(state.room?.name)) return noOpResult();
+  // WO-26B：山道封锁期间镖局不接新镖（结算侧以当下局势重查，不信界面）
+  const escortGate = escortNotice(worldLensForState(state));
+  if (!escortGate.open) return { logs: [{ t: "sys", text: `  ${escortGate.reason}。` }] };
   if ((state.flags || []).includes(escortDoneFlag(quest, state.time)) || state.questProgress?.[quest.id]?.active) {
     return noOpResult();
   }
@@ -239,6 +247,49 @@ export function acceptBounty(state, questRef) {
       questProgress: { ...(state.questProgress || {}), [quest.id]: { active: true, count: 0 } },
     },
     settle: `接下悬赏「${quest.title}」`,
+  };
+}
+
+// WO-26C 动态悬赏：接领都按当下透镜与编队册重算，不信界面传入的旧快照。
+const dynRegistry = () => buildDefaultRegistry();
+
+export function acceptDynamicBounty(state, bountyRef) {
+  const world = state.varTree?.世界 || {};
+  const bounty = dynamicBounties(worldLensForState(state), world.编队册 || {}, dynRegistry())
+    .find((b) => b.id === bountyRef?.id);
+  if (!bounty) return noOpResult();
+  if ((state.flags || []).includes(`quest_done_${bounty.id}`) || state.questProgress?.[bounty.id]?.active) return noOpResult();
+  return {
+    // 接时把复命所需快照存进 questProgress——事件老化出透镜、编队除名后仍能按所接之榜复命（Review 0001）
+    changes: { questProgress: { ...(state.questProgress || {}), [bounty.id]: { active: true, count: 0, snapshot: { title: bounty.title, reward: bounty.reward, karmaBonus: bounty.karmaBonus, squadId: bounty.squadId || null, faction: bounty.faction || null } } } },
+    settle: `接下悬赏「${bounty.title}」`,
+  };
+}
+
+export function claimDynamicBounty(state, bountyRef) {
+  const world = state.varTree?.世界 || {};
+  const progress = state.questProgress?.[bountyRef?.id];
+  if (!progress?.active) return noOpResult();
+  // 复命以接时快照为准（真凶编队在接榜时已指认）；编队被剿除名后生成函数已不含它，快照是唯一正源
+  const snap = progress.snapshot || {};
+  const target = { id: bountyRef?.id, title: snap.title || bountyRef?.title || "缉拿悬赏", reward: snap.reward ?? 60, karmaBonus: snap.karmaBonus ?? 4, squadId: snap.squadId || bountyRef?.squadId || null, faction: snap.faction || bountyRef?.faction };
+  if (!target?.squadId || !raiderBountyClaimable(target, world.编队册 || {})) return noOpResult();
+  if (!Number.isFinite(target.reward) || target.reward < 0) return invalidAmountResult();
+  // 写回走既有出口：张力用 adjustTension（匪势与本地官府之间缓和），不新增世界键
+  const faction = target.faction || "黑风寨";
+  const district = state.room?.name || "鱼定村";
+  return {
+    changes: {
+      questProgress: { ...(state.questProgress || {}), [target.id]: { active: false } },
+      flags: [...(state.flags || []), `quest_done_${target.id}`],
+      char: { ...state.char, money: (state.char.money || 0) + target.reward },
+      dao: { ...(state.dao || {}), karma: ((state.dao || {}).karma || 0) + (target.karmaBonus || 0) },
+      varTree: (prev) => {
+        const w = prev?.世界 || {};
+        return { ...(prev || {}), 世界: { ...w, tension: adjustTension(w.tension || {}, faction, district, -6) } };
+      },
+    },
+    settle: `回来交付悬赏「${target.title}」，领取赏金${target.reward}两`,
   };
 }
 

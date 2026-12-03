@@ -1,3 +1,4 @@
+import { restaurantMenuLike } from "../buildingWorld.js";
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
@@ -24,6 +25,8 @@ import {
 import {
   acceptBounty,
   acceptEscort,
+  acceptDynamicBounty,
+  claimDynamicBounty,
   claimBounty,
 } from "../../features/quest/logic.js";
 import {
@@ -152,8 +155,12 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
 
   const handleServiceOrder = useCallback((item, karmaChange = 0) => applyResult(featureCtx(), () => {
     captureUndo();
-    applyResult(featureCtx(), orderService(gameStore.getState(), item, karmaChange));
-  }, { feature: "building.serviceOrder" }), [captureUndo]);
+    // WO-26F：酒楼菜价随粮米平价、戏园看戏传风声——由建筑类型/菜单键判定，结算侧按当下局势重算
+    const b = activeBuilding;
+    const restaurant = restaurantMenuLike(b);
+    const opera = b?.menuKey === "戏楼" || b?.type === "theater"; // 场所级；条目级（看戏才算、茶水不算）由 orderService 单源判定（Review 0004）
+    applyResult(featureCtx(), orderService(gameStore.getState(), item, karmaChange, { restaurant, opera }));
+  }, { feature: "building.serviceOrder" }), [captureUndo, activeBuilding]);
 
   // WO-27B 风月服务面板：一律 narrateBeat 先 AI 后落账——AI 失败/空正文/切档零扣零发；
   // 预裁重裁同一道闸（settleBrothelService → domain handleVenueService 纯函数），
@@ -340,6 +347,16 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo();
     applyResult(featureCtx(), acceptEscort(gameStore.getState(), quest));
   }, { feature: "building.acceptEscort" }), [captureUndo]);
+
+  const handleAcceptDynamicBounty = useCallback((quest) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyResult(featureCtx(), acceptDynamicBounty(gameStore.getState(), quest));
+  }, { feature: "building.acceptDynamicBounty" }), [captureUndo]);
+
+  const handleClaimDynamicBounty = useCallback((quest) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyResult(featureCtx(), claimDynamicBounty(gameStore.getState(), quest));
+  }, { feature: "building.claimDynamicBounty" }), [captureUndo]);
 
   const handleAcceptBounty = useCallback((quest) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -588,6 +605,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleAcceptEscort,
     handleAcceptBounty,
     handleClaimBounty,
+    handleAcceptDynamicBounty,
+    handleClaimDynamicBounty,
     handleGambleSettle,
     handleForgeCommission,
     handleJadeCraft,
