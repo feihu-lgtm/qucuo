@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
-import { midnightOutcomeChange } from "../../features/festival/logic.js";
+import { midnightOutcomeChange, paomaBonusDuelOffer, settlePaomaBonusDuel } from "../../features/festival/logic.js";
+import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { applyResult } from "../../features/run.js";
 import { lookNpc, recognizeNpc, settleNpcDuel } from "../../features/npc/logic.js";
 import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
@@ -190,8 +191,32 @@ export function useDuel({
         }
       }
     }
+    // 比武加赛（设计稿 3.3）：正赛夺魁且土司权威够 → 抽一教头真打一场，每届一场。
+    // 加赛旗在开场即落（防连点/刷奖）；对手走 buildQuestFoe 同链，按钮不绕过真打。
+    let bonusNpc = null;
+    if (questBranch?.flag === "paoma_wubi_win" && outcome === "win") {
+      const offer = paomaBonusDuelOffer(gameStore.getState());
+      if (offer) {
+        applyResult(featureCtx(), {
+          changes: { flags: [...(gameStore.getState().flags || []), offer.flag] },
+          logs: [{ t: "sys", text: `  【加赛】对手：${offer.trainer.combatNpc.name}。` }],
+        });
+        bonusNpc = {
+          ...buildQuestFoe({ flag: `paoma_bonus_${offer.trainer.key}`, combatNpc: offer.trainer.combatNpc }),
+          paomaBonusKey: offer.trainer.key,
+        };
+      }
+    }
     noteAction("duel");
+    // 加赛另起一场：主擂台先卸载（null），下一拍再开新擂——同帧换人复用挂载中的
+    // DuelScreen，其内部仍是上场已结算状态，再点关闭会拿旧战报二次结算、未打先发奖（Review 实证）。
     setDuelingNpc(null);
+    if (bonusNpc) {
+      const epoch = getGameEpoch();
+      setTimeout(() => {
+        if (!isGameEpochStale(epoch)) setDuelingNpc(bonusNpc);
+      }, 0);
+    }
     // WO-23C1：结算前后宿敌谱快照——首次入谱/tier 晋升且 epithet 空者
     // 后台排一次 AI 赐号（系统定何时赐，AI 只起名；失败静默不阻塞）。
     const rosterBefore = gameStore.getState().varTree?.世界?.宿敌谱 || {};
@@ -243,6 +268,13 @@ export function useDuel({
         owner: [{ name: finishedNpc.name, via: VIA.FIRSTHAND }],
         source: NOTE_SOURCE.DUMB,
       });
+      // 加赛收尾：打赢发对应势力声誉+奖品入包，打输零落账。旗未落（绕过路径）不发。
+      if (finishedNpc?.paomaBonusKey) {
+        const bonusOut = settlePaomaBonusDuel(gameStore.getState(), finishedNpc.paomaBonusKey, outcome);
+        if (Object.keys(bonusOut.changes || {}).length || bonusOut.logs?.length) {
+          applyResult(featureCtx(), { changes: bonusOut.changes, logs: bonusOut.logs });
+        }
+      }
       return;
     }
     applyResult(featureCtx(), result);
