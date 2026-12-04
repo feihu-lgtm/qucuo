@@ -130,7 +130,11 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
           <img src={portraitUrl} alt={npc.name} />
         </button>
       )}
-      {portraitUrl && !zoom && <div className="npc-menu-art-tier"><ArtTierToggle /></div>}
+      {portraitUrl && (
+        <div className="npc-menu-art-tier" data-zoom={zoom || undefined} onClick={(e) => e.stopPropagation()}>
+          <ArtTierToggle />
+        </div>
+      )}
       <div className="npc-menu-head">
         {!zoom && (
           <NpcAvatar
