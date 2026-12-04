@@ -31,9 +31,12 @@ function resolveBase() {
 }
 
 export function changedFiles(base) {
-  const tracked = tryGit(["diff", "--name-only", "--diff-filter=ACMR", base]) || "";
-  const untracked = tryGit(["ls-files", "--others", "--exclude-standard"]) || "";
-  const files = [...new Set([...tracked.split("\n"), ...untracked.split("\n")].filter(Boolean))];
+  // -z NUL 分隔：默认 quoting 会把中文文件名转成 "\351\261\244..." 八进制转义，
+  // existsSync 对转义形全部落空——中文文件名占大半的本仓会被静默漏测（Review 实证）。
+  const tracked = tryGit(["diff", "--name-only", "-z", "--diff-filter=ACMR", base]) || "";
+  const untracked = tryGit(["ls-files", "-z", "--others", "--exclude-standard"]) || "";
+  const split = (x) => x.split("\0").filter(Boolean);
+  const files = [...new Set([...split(tracked), ...split(untracked)])];
   return files.filter((f) => existsSync(f));
 }
 
@@ -63,10 +66,16 @@ async function main() {
   const guardFiles = [...GUARD_TESTS];
   if (files.some((f) => f.startsWith("public/art/"))) guardFiles.push(ART_GUARD);
 
+  // harness 级文件（vite 配置/测试基建脚本/package.json）改动=全部测试都可能受牵连，
+  // 但它们不在 SRC_RE 的 related 输入里——检出即全量回落，不许只跑白名单（Review 实证）。
+  const HARNESS_RE = /^(vite\.config[^/]*\.js|scripts\/(verifyFast|verifyFastLight|verifyAll|verifyAllLight|classifyTests|runParallel)\.mjs|package\.json|package-lock\.json)$/;
+  const harnessHit = files.filter((f) => HARNESS_RE.test(f));
+
   // ── lane-test 命令组装 ──
   let testArgs;
   let testMode;
-  if (!resolved) {
+  if (!resolved || harnessHit.length) {
+    if (harnessHit.length) log(`harness 级变更 ${harnessHit.length} 个（${harnessHit.slice(0, 3).join("、")}）——vitest 全量回落`);
     testArgs = ["vitest", "run", "--passWithNoTests"];
     testMode = "全量回落";
   } else {
