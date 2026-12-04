@@ -36,9 +36,10 @@ import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
 
 export const RESIDENT_NPCS = Object.fromEntries(contentEntries("residentGroup"));
 
-// OC 冒险者可带 homeDistrict 字段：该据点视其为本体驻场（不入游走权重），
-// 例：元朵朵 homeDistrict=鱼定村，她永远出现在村里，身世仍写锦官出身。
-const OC_HOME = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((a) => a.homeDistrict);
+// OC 冒险者常驻=显式 homeResident 标记（v0.24.16 起）：有 homeDistrict 不再是常驻的
+// 充分条件——homeDistrict 是「老家锚点」，游走者照样有老家；只有显式 homeResident:true
+// 的才视其为本体驻场（不入游走权重）。例：元朵朵永远在村里，身世仍写锦官出身。
+const OC_HOME = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((a) => a.homeDistrict && a.homeResident);
 
 export function getResidentNpcs(districtName) {
   const oc = OC_HOME.filter((a) => a.homeDistrict === districtName);

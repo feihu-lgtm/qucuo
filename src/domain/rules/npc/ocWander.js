@@ -42,12 +42,13 @@ export const OC_MOVE_CHANCE = 0.05;
 const FOODIE_RE = /吃|馋|酒|饭|肉|饕|食/;
 const EATERY_RE = /楼|客栈|食|酒|茶|饭|厨|锅庄/;
 
-// 全部游走 OC：两池合册，有固定落脚据点（homeDistrict）的不在游走之列；
-// 挂名常驻身份的（姬无双/樊未离——驻场表里的永久居民）也不是游走者，
+// 全部游走 OC：两池合册。v0.24.16 起 homeDistrict 是「老家锚点」不再移出游走池——
+// 游走者也有老家，游走以锚点为心；只有显式 homeResident:true 的常驻者不游走；
+// 挂名驻场身份的（姬无双/樊未离——驻场表里的永久居民）也不是游走者，
 // 否则驻所之外还会刷出第二个游走身（Review 实证：姬无双在大草甸分身）。
 const RESIDENT_NAMES = new Set(getAllResidentNpcNames());
 export const WANDERING_OCS = Object.freeze(
-  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((adv) => !adv.homeDistrict && !RESIDENT_NAMES.has(adv.name)),
+  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((adv) => !adv.homeResident && !RESIDENT_NAMES.has(adv.name)),
 );
 
 const ACTIVE_DISTRICTS = Object.freeze(
@@ -59,7 +60,10 @@ function districtHasEatery(district) {
   return (getBuildingsForLocation(district) || []).some((b) => EATERY_RE.test(b?.name || b?.label || ""));
 }
 
-// 这名冒险者的活动范围（据点集合）：派系就近落点，无处落脚的纯随机全图
+// 这名冒险者的活动范围（据点集合）：homeDistrict 锚点有效时锚点必在范围内
+// （权重见 wanderWeightOf——锚点×4 偏心老家），其余按派系就近铺开；
+// 锚点不可达/非活跃据点（白塔这类游走豁免区）时派系就近 fallback；
+// 无处落脚的散人纯随机全图。
 export function wanderRangeOf(adv) {
   if (Array.isArray(adv?.wanderPrefs?.districts) && adv.wanderPrefs.districts.length) {
     const chosen = adv.wanderPrefs.districts.filter((d) => ACTIVE_DISTRICTS.includes(d));
@@ -67,14 +71,20 @@ export function wanderRangeOf(adv) {
   }
   const near = ocNearFaction(adv);
   const ranged = ACTIVE_DISTRICTS.filter((d) => NODE_PASSERS[d].factions.some(([f]) => f === near));
-  return ranged.length ? ranged : [...ACTIVE_DISTRICTS];
+  const base = ranged.length ? [...ranged] : [...ACTIVE_DISTRICTS];
+  const anchor = adv?.homeDistrict;
+  if (anchor && ACTIVE_DISTRICTS.includes(anchor) && !base.includes(anchor)) base.unshift(anchor);
+  return base;
 }
 
-// 目的地权重：吃货偏爱有吃喝处的据点（×3），其余一律平等
+// 目的地权重：老家锚点 ×4（游走以锚点为心），吃货偏爱有吃喝处的据点（×3），其余一律平等
+const ANCHOR_WEIGHT = 4;
 export function wanderWeightOf(adv, district) {
+  let w = 1;
+  if (adv?.homeDistrict && district === adv.homeDistrict) w *= ANCHOR_WEIGHT;
   const foodie = FOODIE_RE.test(`${adv?.brief || ""} ${adv?.personality || ""}`);
-  if (foodie && districtHasEatery(district)) return 3;
-  return 1;
+  if (foodie && districtHasEatery(district)) w *= 3;
+  return w;
 }
 
 // 在据点内层公共房间里挑一间落座；无内层地图的据点返回 null（外层活动）

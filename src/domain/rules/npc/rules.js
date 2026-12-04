@@ -265,7 +265,7 @@ export const residentNpcRule = {
     // 不再按日种子重掷——子夜更替不会让人凭空蒸发。
     const wanderPositions = positionsWithFallback(state.varTree?.世界?.游走册, time);
     const worldAdventurers = ADVENTURER_POOL
-      .filter((adv) => !adv.homeDistrict && wanderPositions[adv.name]?.at === room.name)
+      .filter((adv) => !adv.homeResident && wanderPositions[adv.name]?.at === room.name)
       .map((adv) => ({ ...adv, adventurer: true, adventurerDay: dayIdx }))
       .filter(notRecruited)
       .filter((adv) => !isCompanionUnlockedByName(companionState, adv.name))
