@@ -36,7 +36,7 @@ export default function PortraitBodyStep({
   onBack,
   onContinue,
 }) {
-  const liteArt = useArtTier() !== "normal"; // v3 档对无 V3 预设回退清凉版
+  const artTier = useArtTier(); // 三档直传：v3 有 V3 用 V3、无则清凉、再无常服
   const [mode, setMode] = useState("matched");
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);
@@ -132,7 +132,7 @@ export default function PortraitBodyStep({
                   onClick={() => pickPortrait(preset)}
                   className="character-create-portrait-btn"
                 >
-                  <img src={portraitPresetUrl(preset, base, { lite: liteArt })} alt={preset.name} />
+                  <img src={portraitPresetUrl(preset, base, { tier: artTier })} alt={preset.name} />
                   <span className="character-create-portrait-name">{preset.name}</span>
                 </button>
               );

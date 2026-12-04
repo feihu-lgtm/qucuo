@@ -15,7 +15,7 @@ import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "../components/NpcAvatar.jsx";
 import ArtTierToggle from "../components/ArtTierToggle.jsx";
 import ItemIcon from "../components/ItemIcon.jsx";
-import { useLiteArt } from "../../store/sessionUiStore.js";
+import { useArtTier } from "../../store/sessionUiStore.js";
 
 const REGION_DISTRICTS = (() => {
   const m = {};
@@ -59,7 +59,7 @@ const Q_FILTERS = ["全部", ...QUALITY];
 const SRC_TABS = [MOVE_SOURCE.WUGUAN, MOVE_SOURCE.SIGNATURE, MOVE_SOURCE.STANDARD, MOVE_SOURCE.BURDEN];
 
 export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose }) {
-  useLiteArt(); // v0.24.18：订阅轻量版开关，切换即时重绘本组件立绘
+  useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const [tab, setTab] = useState("npc"); // npc | item | skill
   const [srcTab, setSrcTab] = useState(MOVE_SOURCE.WUGUAN);
   const [catFilter, setCatFilter] = useState("all");

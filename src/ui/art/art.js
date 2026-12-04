@@ -5,6 +5,7 @@
 //   内层房间图独立展示，不替换固定的外层据点头图。
 //   人物/物品/任务小图统一使用 public/art/{npc,item,quest}/*.webp（高分辨抠底/裁切版）。
 import { sessionUiStore } from "../../store/sessionUiStore.js";
+import { gameStore } from "../../store/gameStore.js";
 import {
   BUILDING_ART,
   BUILDING_ID_ART,
@@ -68,14 +69,25 @@ export function districtOfRoomLine(text) {
 // 命中时用变体文件顶替默认主立绘；玩家上传立绘仍然最优先。
 export { playerArtUrl } from "../../app/art/playerArtUrl.js";
 
+const sessionStoreTier = () => sessionUiStore.getState().artTier;
+
 export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null) {
   const name = typeof npcOrName === "string" ? npcOrName : npcOrName?.name;
   if (!name) return null;
   if (uploadedPortraits && uploadedPortraits[name]) return uploadedPortraits[name];
   const variantFile = variantKey && NPC_ART_VARIANTS[name]?.[variantKey];
   if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
-  const artTier = sessionUiStore.getState().artTier;
+  const artTier = sessionStoreTier();
   // v0.24.20 三档回退链：v3 档有 V3 图用 V3，无 V3（男侠/未登记）落清凉，再无落常服。
+  // 登记了 v3蒙眼 池的 NPC（元朵朵）在漏斗内按游戏日轮换池内姿态——无显式 variant 时
+  // 图鉴/按名直取处同样拿到 v3 池，不用各消费点各写；显式 variantKey（含 override 链）仍最优先。
+  if (artTier === "v3" && NPC_ART_VARIANTS[name]?.["v3蒙眼1"]) {
+    const time = Number(gameStore.getState()?.time) || 0;
+    const dayOfYear = ((Math.floor(time / 24) + 1 - 1) % 360) + 1;
+    const rot = ((dayOfYear - 1) % 9) + 1;
+    const poolFile = NPC_ART_VARIANTS[name][`v3蒙眼${rot}`];
+    if (poolFile) return `${BASE}npc/${encodeURIComponent(poolFile)}.webp`;
+  }
   if (artTier === "v3" && NPC_ART_V3_SET.has(name)) {
     return `${BASE}npc/${encodeURIComponent(name + "·v3")}.webp`;
   }

@@ -4,7 +4,7 @@ import { DUNGEON_NODE_TYPE } from "../../../domain/data/dungeon/catalog.js";
 import { calcDungeonCheckRate, computeSettledLoot } from "../../../domain/rules/dungeon/engine.js";
 import { Button } from "../../primitives/index.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
-import { useLiteArt } from "../../../store/sessionUiStore.js";
+import { useArtTier } from "../../../store/sessionUiStore.js";
 
 const NODE_BADGE = {
   [DUNGEON_NODE_TYPE.TRAP]: "机关",
@@ -44,7 +44,7 @@ export default function DungeonNodeView({
   run, effectiveSpecialNow, narration,
   onSelectNode, onChoose, onRetreat, onSettleClose,
 }) {
-  useLiteArt(); // v0.24.18：订阅轻量版开关，切换即时重绘本组件立绘
+  useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   if (run.status === "victory" || run.status === "retreated" || run.status === "defeated") {
     const settled = computeSettledLoot(run);
     const title = run.status === "victory"

@@ -202,3 +202,74 @@ describe("36 张 V3 切图边缘无串格亮带", () => {
     expect(offenders, offenders.slice(0, 5).join("；")).toEqual([]);
   }, 120000);
 });
+
+// ══ v0.24.20 复核修补（协调者两令 + Review 0001-0003）══
+import { portraitPresetUrl, HERO54_PORTRAIT_PRESETS } from "../../domain/rules/character/bodyPresets.js";
+import { playerArtUrl } from "../../app/art/playerArtUrl.js";
+import { gameStore } from "../../store/gameStore.js";
+
+describe("玩家侧 v3 接档（Review 0002/0003）", () => {
+  const female = HERO54_PORTRAIT_PRESETS.find((p) => p.artNpc === "雨水·青箬笠");
+  const male = HERO54_PORTRAIT_PRESETS.find((p) => p.artNpc === "立春·折柳剑");
+
+  it("27 女侠预设全部带 v3File 且文件落盘", () => {
+    const withV3 = HERO54_PORTRAIT_PRESETS.filter((p) => p.v3File);
+    expect(withV3.length).toBe(27);
+    const files = readdirSync("public/art/npc");
+    for (const p of withV3) expect(files.includes(p.v3File), p.v3File).toBe(true);
+  });
+
+  it("portraitPresetUrl 三档：v3 档女侠取 v3、男侠回退 lite、lite 档取 lite、normal 常服", () => {
+    expect(decodeURIComponent(portraitPresetUrl(female, "/", { tier: "v3" }))).toContain("雨水·青箬笠·v3.webp");
+    expect(decodeURIComponent(portraitPresetUrl(male, "/", { tier: "v3" }))).toContain("立春·折柳剑·lite.webp");
+    expect(decodeURIComponent(portraitPresetUrl(female, "/", { tier: "lite" }))).toContain("雨水·青箬笠·lite.webp");
+    expect(decodeURIComponent(portraitPresetUrl(female, "/", { tier: "normal" }))).toContain("雨水·青箬笠.webp");
+    expect(decodeURIComponent(portraitPresetUrl(female, "/", { tier: "normal" }))).not.toContain("·lite");
+    // 旧参 lite 布尔兼容
+    expect(decodeURIComponent(portraitPresetUrl(female, "/", { lite: true }))).toContain("·lite.webp");
+  });
+
+  it("playerArtUrl 三档：v3 档女侠·v3、男侠·lite；lite 档 lite；normal 原样；自定义路径不动", () => {
+    const encF = encodeURIComponent("雨水·青箬笠");
+    const encM = encodeURIComponent("立春·折柳剑");
+    sessionUiStore.setState({ artTier: "v3" });
+    expect(decodeURIComponent(playerArtUrl(`/art/npc/${encF}.webp`))).toContain("雨水·青箬笠·v3.webp");
+    expect(decodeURIComponent(playerArtUrl(`/art/npc/${encM}.webp`))).toContain("立春·折柳剑·lite.webp");
+    sessionUiStore.setState({ artTier: "lite" });
+    expect(decodeURIComponent(playerArtUrl(`/art/npc/${encF}.webp`))).toContain("雨水·青箬笠·lite.webp");
+    sessionUiStore.setState({ artTier: "normal" });
+    expect(playerArtUrl(`/art/npc/${encF}.webp`)).toBe(`/art/npc/${encF}.webp`);
+    sessionUiStore.setState({ artTier: "v3" });
+    expect(playerArtUrl("data:image/png;base64,xx")).toBe("data:image/png;base64,xx");
+    sessionUiStore.setState({ artTier: "normal" });
+  });
+});
+
+describe("npcArtUrl 漏斗内化元朵朵 v3 池（协调者令 2）", () => {
+  it("v3 档无显式 variant 时按游戏日轮换返回 v3蒙眼N", () => {
+    sessionUiStore.setState({ artTier: "v3" });
+    gameStore.setState({ time: 0 }); // day1 → doy1 → v3蒙眼1
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
+    gameStore.setState({ time: 24 * 8 }); // day9 → v3蒙眼9
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼9.webp");
+    gameStore.setState({ time: 24 * 9 }); // day10 回环 → v3蒙眼1
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
+    gameStore.setState({ time: 0 });
+    sessionUiStore.setState({ artTier: "normal" });
+  });
+
+  it("normal/lite 档不进 v3 池", () => {
+    gameStore.setState({ time: 0 });
+    sessionUiStore.setState({ artTier: "lite" });
+    expect(npcArtUrl("元朵朵")).not.toContain("v3蒙眼");
+    sessionUiStore.setState({ artTier: "normal" });
+    expect(npcArtUrl("元朵朵")).not.toContain("v3蒙眼");
+  });
+
+  it("显式 variantKey（override 链）仍最优先", () => {
+    sessionUiStore.setState({ artTier: "v3" });
+    gameStore.setState({ time: 0 });
+    expect(decodeURIComponent(npcArtUrl("元朵朵", null, "军装"))).toContain("元朵朵·军装.webp");
+    sessionUiStore.setState({ artTier: "normal" });
+  });
+});
