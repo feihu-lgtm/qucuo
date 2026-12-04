@@ -132,6 +132,21 @@ describe("机制零漂移：补字段不改既有裁决", () => {
     }
   });
 
+  it("签名招分槽语义正确：防御/闪避招落防御槽（Review BUG——effect 键曾不被读取）", async () => {
+    const { ocSignatureMoves } = await import("../../rules/companion/ocKungfu.js");
+    const cases = [
+      ["玉泉寨", "卓玛", "闪身避让"],
+      ["雪山派", "穆怀青", "巡山索敌步"],
+      ["玉泉寨", "小牧童阿索", "满地乱滚"],
+      ["黑风寨", "旺堆", "滑身脱战"],
+    ];
+    for (const [dist, name, move] of cases) {
+      const npc = ALL.find((x) => x.dist === dist && x.npc.name === name).npc;
+      const sig = ocSignatureMoves(npc);
+      expect(sig["防御"]?.name, `${name} 的「${move}」应落防御槽`).toBe(move);
+    }
+  });
+
   it("实战行为：随机抽 6 人跑一轮战斗结算，无异常/undefined/NaN", () => {
     const picks = ["呼延雪", "格桑顿珠", "卓玛", "彭老四", "丹巴", "陈默"];
     for (const name of picks) {

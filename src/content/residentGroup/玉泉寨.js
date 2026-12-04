@@ -76,7 +76,7 @@ export default { residentGroup: {
       intimacy: { threshold: 60 },
       lifeHistory: "寨口牧场放牧的小牧童，父母早亡，靠寨里人接济长大。淘气但机灵，牦牛走丢会急哭，吹得一口好口哨。寨里大人出远门，他总追着问外面的市镇是什么模样。", fullBio: "寨口牧场放牧的小牧童，父母早亡，靠寨里人接济长大。淘气但机灵，牦牛走丢会急哭，吹得一口好口哨。寨里大人出远门，他总追着问外面的市镇是什么模样。",
       likes: "糖块、口哨、牦牛群的头牛", hobby: "吹口哨、扔石子、数天上的鹰", tradeStyle: "拿放羊换糖，一勺酥油茶也能高兴半天",
-      kungfu: { school: "无门无派", moves: [{ "name": "石子飞打", "effect": "放羊练出的石子，专打膝盖脚踝" }, { "name": "满地乱滚", "effect": "小孩子家满地翻滚，滑不留手" }] },
+      kungfu: { school: "无门无派", moves: [{ "name": "石子飞打", "effect": "放羊练出的石子，专打膝盖脚踝" }, { "name": "满地乱滚", "effect": "小孩子家满地翻滚闪避，滑不留手难被击中" }] },
       stealables: { equipment: [{ "name": "牛毛编织抛石索", "quality": "白", "desc": "小牧童阿索随身的家当", "slot": "equipment" },{ "name": "补丁小羊皮坎肩", "quality": "白", "desc": "小牧童阿索随身的家当", "slot": "equipment" }], sundries: [{ "name": "牦牛粪饼", "desc": "小牧童阿索随身带着的", "slot": "bag" }] },
 
       carry: [
@@ -142,7 +142,7 @@ export default { residentGroup: {
       intimacy: { threshold: 60 },
       lifeHistory: "扎西之女，梳一条单马尾，是寨里后生里最出挑的姑娘。直爽大方却不轻易求人，对外来人先戒备后交心。放牛、挤奶、打酥油样样拿得起，心里藏着一桩不敢说与阿爸听的心事。", fullBio: "扎西之女，梳一条单马尾，是寨里后生里最出挑的姑娘。直爽大方却不轻易求人，对外来人先戒备后交心。放牛、挤奶、打酥油样样拿得起，心里藏着一桩不敢说与阿爸听的心事。",
       likes: "干净的水泉、诚实的人、自家的牦牛群", hobby: "打酥油、编辫子、在泉边洗衣裳", tradeStyle: "拿酥油奶渣换东西，实在价钱",
-      kungfu: { school: "无门无派", moves: [{ "name": "牧鞭抽击", "effect": "牧鞭抽得又准又狠" }, { "name": "闪身避让", "effect": "山地里长大的灵活身法" }] },
+      kungfu: { school: "无门无派", moves: [{ "name": "牧鞭抽击", "effect": "牧鞭抽得又准又狠" }, { "name": "闪身避让", "effect": "身法灵动，闪避来招守身周全" }] },
       stealables: { equipment: [{ "name": "狼曲短猎矛", "quality": "白", "desc": "卓玛随身的家当", "slot": "equipment" },{ "name": "氆氇藏袍", "quality": "绿", "desc": "卓玛随身的家当", "slot": "equipment" }], sundries: [{ "name": "牦牛奶酪", "desc": "卓玛随身带着的", "slot": "bag" }] },
 
       carry: [

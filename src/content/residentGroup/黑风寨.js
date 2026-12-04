@@ -179,7 +179,7 @@ export default { residentGroup: {
       intimacy: { threshold: 60 },
       lifeHistory: "黑风寨眼线头目兼暗库管事，马帮出身。嘴碎精明，滑不留手，看似贪财怕死，实则死忠于救过他命的巴桑。寨外三教九流的消息，没有比他耳朵更灵的。", fullBio: "黑风寨眼线头目兼暗库管事，马帮出身。嘴碎精明，滑不留手，看似贪财怕死，实则死忠于救过他命的巴桑。寨外三教九流的消息，没有比他耳朵更灵的。",
       likes: "灵通的消息、稳妥的退路、巴桑的赏识", hobby: "打听各路风声、清点暗库、跟人套话", tradeStyle: "消息有价，看人开价",
-      kungfu: { school: "马帮把式", moves: [{ "name": "袖中短刺", "effect": "袖中藏刺，出手阴快" }, { "name": "滑身脱战", "effect": "滑不留手，说没就没" }] },
+      kungfu: { school: "马帮把式", moves: [{ "name": "袖中短刺", "effect": "袖中藏刺，出手阴快" }, { "name": "滑身脱战", "effect": "滑不留手，闪避脱战说没就没" }] },
       stealables: { equipment: [{ "name": "马帮短弯匕", "quality": "绿", "desc": "旺堆随身的家当", "slot": "equipment" },{ "name": "双层暗袋羊皮袄", "quality": "绿", "desc": "旺堆随身的家当", "slot": "equipment" }], sundries: [{ "name": "黑风寨土烧", "desc": "旺堆随身带着的", "slot": "bag" }] },
 
       carry: [

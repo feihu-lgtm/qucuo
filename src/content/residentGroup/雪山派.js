@@ -158,7 +158,7 @@ export default { residentGroup: {
       kungfu: {
         "school": "雪山派",
         "moves": [
-        { "name": "独臂回风剑", "effect": "独臂使出的回风快剑，快到只见残影" },
+        { "name": "独臂回风剑", "effect": "独臂使出的回风快剑，剑势如回风护盾，快到只见残影" },
         { "name": "守阁十三击", "effect": "三十年守出来的杀人剑，招招老旧狠辣" }
         ]
       },
@@ -194,7 +194,7 @@ export default { residentGroup: {
         "school": "雪山派",
         "moves": [
         { "name": "听雪剑式", "effect": "闻风辨位后发先至，风雪中无敌手" },
-        { "name": "巡山索敌步", "effect": "踏雪无痕，追击与巡哨皆宜" }
+        { "name": "巡山索敌步", "effect": "踏雪无痕，守身闪避与巡哨皆宜" }
         ]
       },
       stealables: {
