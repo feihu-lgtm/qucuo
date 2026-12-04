@@ -5,7 +5,7 @@
 // 两 lane 并行，任一失败整体非零退出并点名（runParallel）。
 // 红线：基线解析失败绝不静默退化成 0 测试——lane-test 回落全量 vitest，并打印响亮证据行。
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { runParallel } from "./runParallel.mjs";
 
 const t0 = Date.now();
@@ -41,16 +41,12 @@ export function changedFiles(base) {
 }
 
 const LINT_RE = /^(src\/.*\.(js|jsx)|e2e\/.*\.mjs)$/;
-const SRC_RE = /^(src|scripts)\/.*\.(js|jsx|mjs)$/;
+// src/** 任意扩展名都喂 related——.json/.snap 也是测试依赖（协调者修1）；
+// .snap 变更另映射同名测试文件直接纳入（snap 本身不被任何文件 import，related 分析不到）。
+const SRC_RE = /^(src|scripts)\//;
 // 静态守卫白名单：无论变更什么都必跑——它们守的是仓库级红线而非单文件行为。
 const GUARD_TESTS = ["src/tests/repoGuards.test.js", "src/boundary.test.js", "src/tests/dependencyGuards.test.js"];
 const ART_GUARD = "src/ui/art/hero54EdgeGuard.test.js";
-
-function lightLaneScript(lintFiles) {
-  // 串行轻量检查打包成一个 node -e 进程组太贵——直接生成 shell 串行参数交给 runParallel 单任务。
-  // 这里用串行子脚本文件更直观：见 verifyFastLight.mjs
-  return lintFiles;
-}
 
 async function main() {
   const resolved = resolveBase();
@@ -63,6 +59,13 @@ async function main() {
 
   const lintFiles = files.filter((f) => LINT_RE.test(f));
   const relatedInputs = files.filter((f) => SRC_RE.test(f));
+  for (const f of files) {
+    if (f.endsWith(".snap")) {
+      // __snapshots__/x.test.js.snap → x.test.js；存在即纳入直跑
+      const base = f.replace(/__snapshots__\//, "").replace(/\.snap$/, "");
+      if (existsSync(base) && !relatedInputs.includes(base)) relatedInputs.push(base);
+    }
+  }
   const guardFiles = [...GUARD_TESTS];
   if (files.some((f) => f.startsWith("public/art/"))) guardFiles.push(ART_GUARD);
 
@@ -74,15 +77,17 @@ async function main() {
   // ── lane-test 命令组装 ──
   let testArgs;
   let testMode;
+  // 防陈旧证据：先删 JSON 报告——vitest 早期崩溃时若读到上次计数就是假证据（协调者修3）。
+  try { unlinkSync(".vitest-fast-report.json"); } catch { /* 不存在正好 */ }
+  const REPORTER_ARGS = ["--reporter=default", "--reporter=json", "--outputFile=.vitest-fast-report.json"];
   if (!resolved || harnessHit.length) {
     if (harnessHit.length) log(`harness 级变更 ${harnessHit.length} 个（${harnessHit.slice(0, 3).join("、")}）——vitest 全量回落`);
-    testArgs = ["vitest", "run", "--passWithNoTests"];
+    testArgs = ["vitest", "run", "--passWithNoTests", ...REPORTER_ARGS];
     testMode = "全量回落";
   } else {
     // 单进程：related 对源码参数做静态引用分析、对测试文件参数直接纳入——
     // 守卫因此必然执行（不经过 --changed 的交集过滤）。
-    testArgs = ["vitest", "related", ...relatedInputs, ...guardFiles, "--passWithNoTests",
-      "--reporter=default", "--reporter=json", "--outputFile=.vitest-fast-report.json"];
+    testArgs = ["vitest", "related", ...relatedInputs, ...guardFiles, "--passWithNoTests", ...REPORTER_ARGS];
     testMode = `related 变更${relatedInputs.length}+守卫${guardFiles.length}`;
   }
   log(`lane-test: vitest ${testMode}；lane-light: schemas/copy/eslint${lintFiles.length ? `(变更${lintFiles.length})` : ""}/server/ratchet 并行`);
@@ -127,6 +132,12 @@ async function main() {
   const affectedLine = clean.match(/Affected\s+(.+)/);
   log(`vitest 证据：${filesLine ? `Test Files ${filesLine[1].trim()}` : "无"}${affectedLine ? `，Affected ${affectedLine[1].trim()}` : ""}；守卫计数 ${evidence.join(" | ")}`);
 
+  // 守卫硬门槛（协调者修2）：非全量模式下任一守卫未执行或 0 测=门禁失效，必须失败。
+  const guardMissing = evidence.filter((e) => e.includes("未执行") || /: 0 tests/.test(e));
+  if (!testMode.includes("全量") && guardMissing.length) {
+    console.error(`[verify:fast] 守卫白名单未全部执行：${guardMissing.join("、")}——拒绝放行`);
+    process.exit(1);
+  }
   if (failed.length) {
     console.error(`[verify:fast] 失败 ${failed.length} 个并行子任务：${failed.map((f) => f.label).join("、")}`);
     process.exit(1);

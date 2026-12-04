@@ -26,6 +26,29 @@ describe("verifyFast 变更文件解析", () => {
     });
   });
 
+  it("related 输入面：src/** 任意扩展名（.json 不丢），.snap 映射同名测试纳入（协调者修1）", () => {
+    const src = readFileSync("scripts/verifyFast.mjs", "utf8");
+    // SRC_RE 不得再限定扩展名
+    const m = src.match(/SRC_RE = \/(.+)\/;/);
+    expect(m, "SRC_RE 存在").toBeTruthy();
+    const re = new RegExp(m[1]);
+    expect(re.test("src/utils/version-current.json")).toBe(true);
+    expect(re.test("src/content/district/鱼定村.js")).toBe(true);
+    expect(re.test("src/x.snap")).toBe(true);
+    expect(re.test("docs/护栏.md")).toBe(false);
+    // .snap→同名测试映射逻辑存在
+    expect(src).toMatch(/\.endsWith\("\.snap"\)/);
+    expect(src).toMatch(/replace\(/);
+  });
+
+  it("守卫硬门槛逻辑存在：非全量模式守卫未执行或 0 测必须 exit 1（协调者修2）", () => {
+    const src = readFileSync("scripts/verifyFast.mjs", "utf8");
+    expect(src).toMatch(/未全部执行/);
+    expect(src).toMatch(/process\.exit\(1\)/);
+    // JSON 报告运行前先删防陈旧（协调者修3）
+    expect(src).toMatch(/unlinkSync\("\.vitest-fast-report\.json"\)/);
+  });
+
   it("harness 级文件正则命中 vite 配置与测试基建（检出即全量回落）", () => {
     const src = readFileSync("scripts/verifyFast.mjs", "utf8");
     const m = src.match(/HARNESS_RE = \/(.+)\//);
