@@ -39,11 +39,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "分水鸳鸯刺",
-            desc: "袖中双刺交错分刺敌两臂水路要穴"
+            slot: "攻击",
+                        desc: "袖中双刺交错分刺敌两臂水路要穴"
           },
           {
             name: "浪里翻身",
-            desc: "水匪练出的翻浪身法，贴地一滚卸开来势"
+            slot: "防御",
+                        desc: "水匪练出的翻浪身法，贴地一滚卸开来势"
           }
         ]
       },
@@ -100,11 +102,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "轮指破空",
-            desc: "轮指急扫弦音化刃，声浪震敌耳膜"
+            slot: "攻击",
+                        desc: "轮指急扫弦音化刃，声浪震敌耳膜"
           },
           {
             name: "抱月回锋",
-            desc: "怀抱琵琶旋身回护，琴身巧挡来招"
+            slot: "防御",
+                        desc: "怀抱琵琶旋身回护，琴身巧挡来招"
           }
         ]
       },
@@ -161,11 +165,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "醉眼迷花",
-            desc: "媚眼如丝巧笑嫣然，扰得敌心神一荡"
+            slot: "攻击",
+                        desc: "媚眼如丝巧笑嫣然，扰得敌心神一荡"
           },
           {
             name: "柳腰风摆",
-            desc: "腰肢款摆如风拂柳，轻飘飘让开来招"
+            slot: "防御",
+                        desc: "腰肢款摆如风拂柳，轻飘飘让开来招"
           }
         ]
       },
@@ -222,11 +228,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "香雾障目",
-            desc: "扬出一把香粉扑敌眼鼻，呛人泪目"
+            slot: "攻击",
+                        desc: "扬出一把香粉扑敌眼鼻，呛人泪目"
           },
           {
             name: "篮底游身",
-            desc: "提篮错步游走，小巧身法滑不溜手"
+            slot: "防御",
+                        desc: "提篮错步游走，小巧身法滑不溜手"
           }
         ]
       },
@@ -277,11 +285,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "袖箭连珠",
-            desc: "袖中机括连发袖箭，快如闪电"
+            slot: "攻击",
+                        desc: "袖中机括连发袖箭，快如闪电"
           },
           {
             name: "案后移形",
-            desc: "错步绕至案后，借铺面摆设避敌锋芒"
+            slot: "防御",
+                        desc: "错步绕至案后，借铺面摆设避敌锋芒"
           }
         ]
       },
@@ -507,11 +517,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "普善慈航指",
-            desc: "指力绵里藏针，点敌麻穴令其劲散"
+            slot: "攻击",
+                        desc: "指力绵里藏针，点敌麻穴令其劲散"
           },
           {
             name: "佛堂回身",
-            desc: "礼佛躬身般的圆融身法，侧身化开来势"
+            slot: "防御",
+                        desc: "礼佛躬身般的圆融身法，侧身化开来势"
           }
         ]
       },
@@ -562,11 +574,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "铁莲贯甲枪",
-            desc: "大枪直进如莲花怒放，穿甲裂盾之势"
+            slot: "攻击",
+                        desc: "大枪直进如莲花怒放，穿甲裂盾之势"
           },
           {
             name: "枪栏铁壁",
-            desc: "横枪栏架如铁壁合围，泼水不进"
+            slot: "防御",
+                        desc: "横枪栏架如铁壁合围，泼水不进"
           }
         ]
       },
@@ -611,11 +625,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "通臂猿击",
-            desc: "双臂如猿长舒，拳出意外方位防不胜防"
+            slot: "攻击",
+                        desc: "双臂如猿长舒，拳出意外方位防不胜防"
           },
           {
             name: "白猿攀枝",
-            desc: "身法如猿攀援，纵跃闪避灵活之极"
+            slot: "防御",
+                        desc: "身法如猿攀援，纵跃闪避灵活之极"
           }
         ]
       },
@@ -660,11 +676,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "拂尘缠腕",
-            desc: "拂尘如灵蛇缠敌手腕，夺其兵刃"
+            slot: "攻击",
+                        desc: "拂尘如灵蛇缠敌手腕，夺其兵刃"
           },
           {
             name: "莲步轻移",
-            desc: "知客迎送的轻稳步子，进退之间让开来锋"
+            slot: "防御",
+                        desc: "知客迎送的轻稳步子，进退之间让开来锋"
           }
         ]
       },
@@ -709,11 +727,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "双刺流星",
-            desc: "双手峨眉刺翻飞如流星赶月"
+            slot: "攻击",
+                        desc: "双手峨眉刺翻飞如流星赶月"
           },
           {
             name: "砧前稳身",
-            desc: "铁砧前练就的稳身功，硬架来袭"
+            slot: "防御",
+                        desc: "铁砧前练就的稳身功，硬架来袭"
           }
         ]
       },
@@ -758,11 +778,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "笔架山镇",
-            desc: "抄经练出的腕力，以笔架山镇纸之势压敌兵刃"
+            slot: "攻击",
+                        desc: "抄经练出的腕力，以笔架山镇纸之势压敌兵刃"
           },
           {
             name: "经卷障目",
-            desc: "抖开经卷遮挡视线，趁机退避"
+            slot: "防御",
+                        desc: "抖开经卷遮挡视线，趁机退避"
           }
         ]
       },
@@ -837,19 +859,19 @@ export default { residentGroup: {
         moves: [
           {
             name: "一剑光寒",
-            desc: "拔剑只一道寒光，快得教人看不清何时出鞘，孤冷如霜。"
+                        desc: "拔剑只一道寒光，快得教人看不清何时出鞘，孤冷如霜。"
           },
           {
             name: "静水流深",
-            desc: "不见其守，力来则化，深不可测，土司都要忌她三分。"
+                        desc: "不见其守，力来则化，深不可测，土司都要忌她三分。"
           },
           {
             name: "千里搜魂",
-            desc: "一缕剑意锁住对方心神，如影随形挥之不去。"
+                        desc: "一缕剑意锁住对方心神，如影随形挥之不去。"
           },
           {
             name: "敛息观澜",
-            desc: "垂目敛息，静观风浪，气息暗中回复。"
+                        desc: "垂目敛息，静观风浪，气息暗中回复。"
           }
         ]
       },
@@ -903,11 +925,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "军阵劈杀",
-            desc: "军镇练出的劈杀术，大开大合一往无前"
+            slot: "攻击",
+                        desc: "军镇练出的劈杀术，大开大合一往无前"
           },
           {
             name: "瘸步铁闸",
-            desc: "拖着瘸腿仍如铁闸守门，寸步不让"
+            slot: "防御",
+                        desc: "拖着瘸腿仍如铁闸守门，寸步不让"
           }
         ]
       },
@@ -958,11 +982,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "铁尺点穴",
-            desc: "师爷铁尺点打穴位，文吏也有三分武"
+            slot: "攻击",
+                        desc: "师爷铁尺点打穴位，文吏也有三分武"
           },
           {
             name: "官袍滑步",
-            desc: "官袍一撩滑步退避，官场练出的闪身功夫"
+            slot: "防御",
+                        desc: "官袍一撩滑步退避，官场练出的闪身功夫"
           }
         ]
       },
@@ -1013,11 +1039,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "捕风捉影",
-            desc: "缉捕练出的擒拿手法，锁敌关节快准狠"
+            slot: "攻击",
+                        desc: "缉捕练出的擒拿手法，锁敌关节快准狠"
           },
           {
             name: "铁尺横拦",
-            desc: "铁尺横拦硬架，公门硬功不闪不避"
+            slot: "防御",
+                        desc: "铁尺横拦硬架，公门硬功不闪不避"
           }
         ]
       },
@@ -1068,11 +1096,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "雁翎快斩",
-            desc: "雁翎短刀快斩，攻势凌厉一往无前"
+            slot: "攻击",
+                        desc: "雁翎短刀快斩，攻势凌厉一往无前"
           },
           {
             name: "茶棚滑步",
-            desc: "茶棚市井练出的滑步，人堆里穿梭自如"
+            slot: "防御",
+                        desc: "茶棚市井练出的滑步，人堆里穿梭自如"
           }
         ]
       },
@@ -1127,11 +1157,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "戒尺镇纸",
-            desc: "紫檀戒尺镇纸般压下，沉稳有力"
+            slot: "攻击",
+                        desc: "紫檀戒尺镇纸般压下，沉稳有力"
           },
           {
             name: "架阁闪身",
-            desc: "卷宗架间练出的窄身法，侧闪避让"
+            slot: "防御",
+                        desc: "卷宗架间练出的窄身法，侧闪避让"
           }
         ]
       },
@@ -1183,11 +1215,13 @@ export default { residentGroup: {
         moves: [
           {
             name: "铁笔穿喉",
-            desc: "判官铁笔直刺咽喉，阴狠毒辣"
+            slot: "攻击",
+                        desc: "判官铁笔直刺咽喉，阴狠毒辣"
           },
           {
             name: "桥洞潜影",
-            desc: "桥洞暗处练出的潜身功夫，阴影里一缩就没"
+            slot: "防御",
+                        desc: "桥洞暗处练出的潜身功夫，阴影里一缩就没"
           }
         ]
       },

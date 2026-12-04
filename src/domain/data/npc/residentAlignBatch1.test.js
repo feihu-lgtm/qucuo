@@ -16,6 +16,7 @@ import { intimacyGate } from "../../rules/npc/intimacyGateLeaf.js";
 import { resolveTurn } from "../../rules/combat/resolveTurn.js";
 import { isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 import { buildRoomNpcWithCombat } from "../../rules/npc/rules.js";
+import { ocSignatureMoves } from "../../rules/companion/ocKungfu.js";
 
 const GROUPS = { 鱼定村: yuding.residentGroup.鱼定村, 天都镇: tiandu.residentGroup.天都镇, 锦官城: jinguan.residentGroup.锦官城 };
 const ALL = Object.entries(GROUPS).flatMap(([town, list]) => list.map((npc) => ({ town, npc })));
@@ -530,6 +531,22 @@ describe("房间 NPC 机制通路（Review 0001/0002）", () => {
       const ownNames = hit.npc.kungfu.moves.map((mv) => mv.name);
       const moveNames = (built.moveset || []).map((m) => m.name);
       expect(moveNames.some((n) => ownNames.includes(n)), `${name} 房间招组无签名招: ${moveNames.join("/")}`).toBe(true);
+    }
+  });
+
+  it("非表内 35 人：kungfu 两招按声明 slot 落槽（Review：守招不得挤进状态/攻击槽）", () => {
+    const MIRRORED = new Set(["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠"]);
+    for (const { npc } of ALL) {
+      if (MIRRORED.has(npc.name)) continue;
+      const sig = ocSignatureMoves(npc);
+      expect(sig, npc.name).toBeTruthy();
+      for (const mv of npc.kungfu.moves) {
+        expect(["攻击", "防御"].includes(mv.slot), `${npc.name}.${mv.name} slot 标注`).toBe(true);
+        const landed = Object.entries(sig).find(([, v]) => v?.name === mv.name)?.[0];
+        expect(landed, `${npc.name}.${mv.name} 落槽`).toBe(mv.slot);
+      }
+      // 防御槽必须是作者守招，不得吃通用保底「架招守御」
+      expect(sig["防御"]?.name, `${npc.name} 防御槽被保底占位`).not.toBe("架招守御");
     }
   });
 
