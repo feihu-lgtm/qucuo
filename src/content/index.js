@@ -58,6 +58,7 @@ import districtFenfengdu from "./district/焚风渡.js";
 import residentQionglong from "./residentGroup/琼隆古墟.js";
 import districtQionglong from "./district/琼隆古墟.js";
 import residentBaita from "./residentGroup/白塔.js";
+import { FENGYUE_RESIDENTS } from "./residentGroup/风月所.js";
 import pack55 from "./item/tusi-1.js";
 import lamaItems from "./item/lama-1.js";
 import pack56 from "./item/baihua-1.js";
@@ -114,11 +115,17 @@ import huanhua1 from "./quest/huanhua-1.js";
 import suwanBond from "./quest/suwan-bond.js";
 import motuanRecruit from "./quest/motuan-recruit.js";
 
+// 风月所九人（Item #36）独立成表，并进天都镇/锦官城驻场组，原文件不动。
+const withFengyue = (pack) => ({
+  ...pack,
+  residentGroup: Object.fromEntries(Object.entries(pack.residentGroup).map(([k, list]) => [k, [...list, ...(FENGYUE_RESIDENTS[k] || [])]])),
+});
+
 export const DEFAULT_CONTENT_PACKS = [
   quest0, quest1, quest2, quest3, quest4, quest5, quest6, jinguancheng2, quest7, quest8, tangmen, wuxianjiao, emei, emei2, gaibang, xueshan, qingcheng, qingcheng2, tianlong, tianlong2, tianlong3, finaleNeutral, yudingtusi, baihuamen, tangmen2, yudingcun, sanxingpai, lamamiao, baihuamen2, wuxianjiao2, paomadahui, tusiline, xian2side, tigerside, blackmarket1, huachi1, xueyao1, huanhua1, suwanBond, motuanRecruit,
   pack5, pack6, pack7, pack8, pack9, pack10, pack11, pack12, pack13, pack14,
-  pack15, pack16, pack17, pack18, pack19, pack20, pack21, pack22, pack23,
-  pack24, pack25, pack26, pack27, pack28, pack29, pack30, pack31, pack32,
+  pack15, pack16, pack17, pack18, pack19, pack20, pack21, pack22, withFengyue(pack23),
+  pack24, pack25, withFengyue(pack26), pack27, pack28, pack29, pack30, pack31, pack32,
   pack33, pack34, pack35, pack36, pack37, pack38, pack39, pack40, pack41,
   pack42, pack43, pack44, pack45, pack46, pack47, pack48, pack49, pack50, pack51,
   pack52, pack53, pack54, pack55, pack56, tangmenItems, yudingItems, pack57, lamaItems, tianlongItems, qingchengItems, residentsFillItems, feihuItems, hero54Items, paomaItems, snowlandSectsItems, brothelBmItems,
