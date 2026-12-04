@@ -14,7 +14,9 @@ import GiftPicker from "./GiftPicker.jsx";
 import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
-import { beginPanelMorph, finishPanelMorph } from "../motion/flip.js";
+import {
+  beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
+} from "../motion/flip.js";
 import NpcAvatar from "./NpcAvatar.jsx";
 import { npcDisplayArtUrl } from "../art/art.js";
 import { gameStore } from "../../store/gameStore.js";
@@ -24,6 +26,9 @@ const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
 // 菜单态面板宽度；送礼态改用 GiftPicker 自己的 .gift-picker-panel 版式。
 const MENU_PANEL = { width: 340 };
 
+// 放大/收起时点中的面板：事件里记下、提交后的 useLayoutEffect 里取走（同一时刻只开一张菜单）。
+let zoomPanel = null;
+
 export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
@@ -31,6 +36,32 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
   // 点头像放大立绘（人物栏点头像时直接以放大态打开）；没有立绘的人物只有印章，不放大。
   const portraitUrl = npcDisplayArtUrl(npc?.name, npc, gameStore.getState());
   const [zoom, setZoom] = useState(Boolean(initialZoom && portraitUrl));
+  // 头像↔立绘（模式 b）：两者是不同节点，按“旧图矩形→新图矩形”等比接力；名牌文字与下方操作让位平移，
+  // 面板变高时外框揭示。以放大态打开时不播。
+  const toggleZoom = (event, next) => {
+    const src = event?.currentTarget;
+    const panel = src?.closest?.(".ui-modal-panel") || null;
+    zoomPanel = panel;
+    if (panel) {
+      capture("npc-zoom-panel", panel);
+      capture("npc-zoom-art", src.querySelector("img") || src);
+      const head = panel.querySelector(".npc-menu-head");
+      captureList("npc-zoom-follow", [panel.querySelector(".npc-menu-head-text"), ...withFollowing(head?.nextElementSibling)]);
+    }
+    setZoom(next);
+  };
+  useLayoutEffect(() => {
+    const panel = zoomPanel;
+    zoomPanel = null;
+    if (!panel) return;
+    const target = zoom
+      ? panel.querySelector(".npc-menu-portrait img")
+      : panel.querySelector(".npc-menu-head > .npc-ava .npc-ava-img") || panel.querySelector(".npc-menu-head > .npc-ava");
+    const first = consumeCapture("npc-zoom-art");
+    if (target && first) play(target, first, { token: "--cont-menu", uniform: true });
+    playList("npc-zoom-follow", { token: "--cont-menu" });
+    revealFrom(panel, consumeCapture("npc-zoom-panel"));
+  }, [zoom]);
   const isMerchant = !!QUCUO_SHOPS[npc.name] || hasOcShop(npc.name);
   // 伙伴候选（雪豹/墨团等）：官方六件套之外单独一个"邀请入队"按钮，只在
   // 尚未解锁且已认人（inviteBlocked 由上层按 companionInviteBlock 算好）时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
@@ -92,7 +123,7 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
         />
       ) : (<>
       {zoom && (
-        <button type="button" className="npc-menu-portrait" onClick={() => setZoom(false)} title="收起立绘" aria-label={`收起${npc.name}的立绘`}>
+        <button type="button" className="npc-menu-portrait" onClick={(event) => toggleZoom(event, false)} title="收起立绘" aria-label={`收起${npc.name}的立绘`}>
           <img src={portraitUrl} alt={npc.name} />
         </button>
       )}
@@ -102,7 +133,7 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
             name={npc.name}
             src={portraitUrl}
             size="lg"
-            onClick={portraitUrl ? () => setZoom(true) : undefined}
+            onClick={portraitUrl ? (event) => toggleZoom(event, true) : undefined}
             title={portraitUrl ? "放大立绘" : undefined}
           />
         )}

@@ -55,11 +55,13 @@ export function isNegligible(inv, epsilon = 0.5) {
     && Math.abs(inv.sx - 1) < 0.005 && Math.abs(inv.sy - 1) < 0.005;
 }
 
-export function play(el, first, { token = "--cont-move", easing = EASE_CONTINUITY, keyboard = false, win } = {}) {
+// uniform：等比缩放（取宽度比），用于头像↔立绘这类长宽比不同的共享图，避免途中拉伸变形。
+export function play(el, first, { token = "--cont-move", easing = EASE_CONTINUITY, keyboard = false, win, uniform = false } = {}) {
   if (!el || typeof el.animate !== "function" || !first) return null;
   for (const animation of runningContinuity(el)) animation.cancel();
   const last = measure(el);
-  const inv = invert(first, last);
+  const raw = invert(first, last);
+  const inv = raw && uniform ? { ...raw, sy: raw.sx } : raw;
   if (isNegligible(inv)) return null;
   const duration = durationOf(token, { keyboard, win });
   if (duration <= 0) return null;
@@ -199,4 +201,37 @@ export function finishPanelMorph({ win } = {}) {
   void panel.offsetWidth; // 先清再设，保证连续换页时淡入能重新开始
   if (typeof panel.setAttribute === "function") panel.setAttribute("data-morph", "on");
   return revealFrom(panel, first, { win });
+}
+
+// ── 一组元素的 FLIP（卡片展开时让位的兄弟、头像所在行的文字）──────────────────
+// captureList 在事件处理函数里量一组元素的当前视觉矩形；playList 在 useLayoutEffect 里对仍在文档中的元素逐个 play。
+
+const lists = new Map();
+
+export function captureList(key, elements, now = Date.now()) {
+  const items = [];
+  for (const el of elements || []) {
+    if (!el) continue;
+    const rect = takeOver(el);
+    if (rect) items.push([el, rect]);
+  }
+  lists.set(key, { items, at: now });
+  return items.length;
+}
+
+export function playList(key, options = {}, ttl = 600, now = Date.now()) {
+  const entry = lists.get(key);
+  lists.delete(key);
+  if (!entry || now - entry.at > ttl) return [];
+  return entry.items
+    .filter(([el]) => el.isConnected !== false)
+    .map(([el, first]) => play(el, first, options))
+    .filter(Boolean);
+}
+
+// 元素与其后的所有兄弟。
+export function withFollowing(el) {
+  const out = [];
+  for (let node = el; node; node = node.nextElementSibling) out.push(node);
+  return out;
 }

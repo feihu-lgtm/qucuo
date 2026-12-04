@@ -7,9 +7,14 @@
 import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
-import { beginPanelMorph, finishPanelMorph } from "../motion/flip.js";
+import {
+  beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
+} from "../motion/flip.js";
 import ItemIcon from "./ItemIcon.jsx";
 import { itemArtUrl } from "../art/art.js";
+
+// 放大/收起时点中的面板：事件里记下、提交后的 useLayoutEffect 里取走（同一时刻只开一张菜单）。
+let zoomPanel = null;
 
 export default function ItemActionMenu({
   item, mode = "inventory", roomNpcs = [], initialZoom = false,
@@ -24,6 +29,29 @@ export default function ItemActionMenu({
   // 物品实物图：菜单抬头放一枚，点一下放大；从包袱/装备的图标点进来时直接以放大态打开。
   const hasArt = Boolean(itemArtUrl(item));
   const [zoom, setZoom] = useState(Boolean(initialZoom && hasArt));
+  // 放大/收起（模式 b）：图从小图矩形等比缩放到大图矩形，下方标题与操作让位平移，
+  // 面板变高时外框揭示；以放大态打开时不播。
+  const toggleZoom = (event) => {
+    const btn = event?.currentTarget;
+    const panel = btn?.closest?.(".ui-modal-panel") || null;
+    zoomPanel = panel;
+    if (panel) {
+      capture("item-zoom-panel", panel);
+      capture("item-zoom-art", btn.querySelector(".item-art") || btn);
+      captureList("item-zoom-follow", withFollowing(btn.nextElementSibling));
+    }
+    setZoom((z) => !z);
+  };
+  useLayoutEffect(() => {
+    const panel = zoomPanel;
+    zoomPanel = null;
+    if (!panel) return;
+    const art = panel.querySelector(".item-menu-art .item-art") || panel.querySelector(".item-menu-art");
+    const first = consumeCapture("item-zoom-art");
+    if (art && first) play(art, first, { token: "--cont-menu", uniform: true });
+    playList("item-zoom-follow", { token: "--cont-menu" });
+    revealFrom(panel, consumeCapture("item-zoom-panel"));
+  }, [zoom]);
   const name = typeof item === "object" ? item.name : item;
   const quality = typeof item === "object" ? item.quality : null;
   // 可装备判定：武器/护甲/饰品三类。右栏「装备」区本来就能点着穿脱，但玩家捡到一件甲
@@ -102,7 +130,7 @@ export default function ItemActionMenu({
           type="button"
           className="item-menu-art"
           data-zoom={zoom}
-          onClick={() => setZoom((z) => !z)}
+          onClick={toggleZoom}
           title={zoom ? "收起" : "放大看看"}
           aria-label={zoom ? `收起${name}的图` : `放大${name}的图`}
         >

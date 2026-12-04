@@ -1163,6 +1163,27 @@
   color: var(--text-dim);
   line-height: 1.6;
 }
+/* 日志尾窗（模式 h）：行以全量日志的绝对下标为键，新行进来时旧行由 flip.js 上移一行，
+   新行在后半程淡入，被挤出的最上一行以幽灵行原位上移淡出；容器裁掉越界部分。 */
+.dungeon-screen-log[data-tail] {
+  position: relative;
+  overflow: hidden;
+}
+.dungeon-screen-log[data-tail] > [data-new] {
+  animation: cont-item-in var(--cont-move) linear both;
+}
+.dungeon-screen-log-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--ghost-top, 0px);
+  pointer-events: none;
+  animation: cont-tail-out var(--cont-move) var(--ease-inplace) forwards;
+}
+@keyframes cont-tail-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-100%); }
+}
 .dungeon-screen-result { font-size: var(--fs-sm); line-height: 1.8; }
 .dungeon-screen-result-title { color: var(--accent); margin-bottom: 6px; }
 .dungeon-screen-result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -1251,6 +1272,29 @@
 .dungeon-map-runstate { margin-top: 10px; font-size: var(--fs-2xs); color: var(--text-dim); }
 .dungeon-map-fog { margin-bottom: 10px; }
 .dungeon-map-fog-hint { font-size: var(--fs-2xs); color: var(--text-dim); margin-bottom: 4px; }
+/* 迷雾格当前格游标（motion.css §11 空间结构层，模式 h）：全图唯一一枚描边方框，
+   位置由 DungeonMapPanel 经 setProperty 写 --fx/--fy；同图换格时以 transform 过渡滑行，
+   首帧与换图挂 data-static 静态落位。格子底色随之过渡，内联样式值变化同样触发过渡。 */
+.dungeon-map-fog-grid { position: relative; }
+.dungeon-map-fog-cell {
+  transition: background-color var(--motion-1) ease, color var(--motion-1) ease, border-color var(--motion-1) ease;
+}
+.dungeon-map-fog-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  pointer-events: none;
+  visibility: hidden;
+  transform: translate(var(--fx, 0px), var(--fy, 0px));
+  transition: transform var(--cont-move) var(--ease-inplace);
+}
+.dungeon-map-fog-cursor[data-on] { visibility: visible; }
+.dungeon-map-fog-cursor[data-static] { transition: none; }
 .dungeon-map-fog-empty {
   width: 18px;
   height: 18px;
