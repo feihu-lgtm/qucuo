@@ -11,6 +11,7 @@ import { intimacyGate } from "../../rules/npc/intimacyGateLeaf.js";
 import { deriveSignatureMoveset } from "../../rules/npc/npcMovesets.js";
 import { NPC_SIGNATURE_MOVES } from "./npcSignatureMoves.js";
 import { decideNpcMove } from "../../rules/combat/aiDecision.js";
+import { buildRoomNpcWithCombat } from "../../rules/npc/rules.js";
 import { resolveTurn } from "../../rules/combat/resolveTurn.js";
 import { collectShopItemNames, isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 import xueshan from "../../../content/residentGroup/雪山派.js";
@@ -135,7 +136,9 @@ describe("机制零漂移：补字段不改既有裁决", () => {
     const picks = ["呼延雪", "格桑顿珠", "卓玛", "彭老四", "丹巴", "陈默"];
     for (const name of picks) {
       const found = ALL.find((x) => x.npc.name === name);
-      const npc = { ...found.npc };
+      // 经房间 NPC 构建链（BUG 回归：kungfu 须在 NPC_FIELDS 抄录清单，否则战斗永远拿不到签名招）
+      const npc = buildRoomNpcWithCombat(found.npc, {});
+      expect(npc.kungfu, `${name} 房间 NPC 丢了 kungfu`).toBeTruthy();
       const ms = deriveSignatureMoveset(npc);
       const arr = Array.isArray(ms) ? ms : ms.moves;
       const prof = { moveWeights: { 攻击: 0.5, 防御: 0.25, 状态: 0.25 }, riskAppetite: 0.5, avoidRepeat: 0.2 };
