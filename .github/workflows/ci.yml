@@ -32,27 +32,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+      # 提速第三批实测：node_modules 按 lockfile 哈希整包缓存——命中即跳过 npm ci；
+      # 未命中才 ci。与 setup-node 的 npm 缓存+必跑 npm ci 对比墙钟（PR 正文贴）。
+      - uses: actions/cache@v4
+        id: nm-cache
+        with:
+          path: node_modules
+          key: nm-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
       - run: npm ci
+        if: steps.nm-cache.outputs.cache-hit != 'true'
+      - name: npm ci 跳过证据
+        if: steps.nm-cache.outputs.cache-hit == 'true'
+        run: echo "node_modules 缓存命中，跳过 npm ci"
       - run: npm run docs-gate
       # 双轨（提速第二批）：PR 跑快轨（verify:fast=schemas+copy+变更eslint+vitest --changed+守卫白名单+ratchet）
       # + verify:props + Pages 构建；push:main 跑完整全量 verify（含全量 vitest 与 Pages 构建）后再部署。
-      - name: PR 快轨（verify:fast + verify:props + Pages 构建）
+      - name: PR 快轨（verify:fast ∥ verify:props ∥ Pages 构建 三任务并行）
         if: github.event_name == 'pull_request'
         env:
           RATCHET_BASE_REF: ""
         run: |
-          npm run verify:fast
-          npm run verify:props
-          DEPLOY_BASE=/qucuo/ npx vite build --config vite.config.pages.js
-      - name: main/手动 全量回归（verify 含 Pages 构建）
-        if: github.event_name != 'pull_request'
-        run: npm run verify
-      - name: main/手动 verify:props + ratchet 基线锚定
+          node scripts/runParallel.mjs             -- verify-fast=npm run verify:fast             -- verify-props=npm run verify:props             -- pages-build=env DEPLOY_BASE=/qucuo/ npx vite build --config vite.config.pages.js
+      # main 全量并行：verify 本身已四 lane 并行（vitest/eslint/构建/轻量），
+      # props 与 ratchet 再与其并行一支——任一失败非零退出并点名。
+      - name: main/手动 全量回归并行（verify ∥ verify:props ∥ ratchet）
         if: github.event_name != 'pull_request'
         run: |
-          npm run verify:props
-          npm run ratchet
+          node scripts/runParallel.mjs             -- verify=npm run verify             -- verify-props=npm run verify:props             -- ratchet=npm run ratchet
         env:
           # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵。
           # 注意 pull_request synchronize 事件其实也会带 before（=PR 前次 head）——

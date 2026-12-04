@@ -46,6 +46,8 @@ export function classifyTestFile(path) {
   // 会漏给同 worker 后续文件——全绿只是顺序侥幸，一律隔离。
   if (/\bvi\.(spyOn|useFakeTimers|stubGlobal|stubEnv)\b/.test(src)) return "stateful";
   if (/^[ \t]*globalThis\.[A-Za-z_$][\w$]*\s*=[^=]/m.test(src)) return "stateful";
+  // setSeed 重置全局 rng 流：不隔离则同 worker 后续文件吃到的随机序列被改写（协调者 aside②）。
+  if (/\bsetSeed\s*\(/.test(src)) return "stateful";
   return "logic";
 }
 
