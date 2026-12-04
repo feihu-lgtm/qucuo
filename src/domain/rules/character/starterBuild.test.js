@@ -102,3 +102,21 @@ describe("v0.24.22 选武学主辅修校验", () => {
     expect(findStarterSkill("kf_start_yeqiu").name).toBe("野球拳");
   });
 });
+
+describe("v0.24.22 Devin Review #813 回归", () => {
+  it("首次进入选武学才抽卡，退回再进沿用原牌", async () => {
+    const { starterChoicesOnEnter } = await import("./starterBuild.js");
+    let draws = 0;
+    const draw = () => { draws += 1; return ["a", "b", "c"]; };
+    const first = starterChoicesOnEnter([], draw);
+    expect(starterChoicesOnEnter(first, draw)).toBe(first);
+    expect(draws).toBe(1);
+  });
+
+  it("选太极吐纳功开局满血：当前值含被动，hp[1] 只记基础上限", async () => {
+    const { starterHp } = await import("./starterBuild.js");
+    const skills = starterSkillEntries({ mainId: "kf_classic_sixiang", auxId: "kf_classic_taiji" });
+    expect(starterHp(70, skills)).toEqual([82, 70]);
+    expect(starterHp(70, starterSkillEntries({ mainId: "kf_classic_sixiang" }))).toEqual([70, 70]);
+  });
+});

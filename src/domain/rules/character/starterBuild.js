@@ -2,6 +2,7 @@ import { random } from "../../../utils/rng.js";
 import { STARTER_SKILLS } from "../../data/kungfu/starterKungfu.js";
 import { CLASSIC_SKILL_BY_ID } from "../../data/kungfu/classicKungfu.js";
 import { SKILL_TYPE } from "../../data/kungfu/skillType.js";
+import { effectiveMaxHp } from "../../data/kungfu/qucuoKungfu.js";
 import { SPECIAL_KEYS } from "../../data/character/specialKeys.js";
 
 const SPECIAL_BASE = 0;
@@ -88,4 +89,14 @@ export function starterSkillEntries({ mainId, auxId } = {}) {
       ...skill, level: 1, exp: 0, maxExp: 100, stage: "入门",
       active: true, source: "开局", upgradable: true,
     }));
+}
+
+// 进入选武学步：只在首次进入时抽三张乡野杂学；从七维退回再进来沿用已抽的牌（重抽次数只在 rerollSkills 里扣）。
+export function starterChoicesOnEnter(current, draw = drawStarterSkills) {
+  return Array.isArray(current) && current.length ? current : draw();
+}
+
+// 新建手动角色的开局气血：当前值按含内功被动的有效上限补满，hp[1] 仍只记自身修为（被动一律派生，免得战斗/治疗重复叠加）。
+export function starterHp(baseMaxHp, skills) {
+  return [effectiveMaxHp(baseMaxHp, skills), baseMaxHp];
 }

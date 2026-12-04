@@ -5,7 +5,7 @@ import { applyResult } from "../../features/run.js";
 import { applyCharacterCard } from "../../features/character/logic.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { deriveMovesetFromSkills, hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
-import { starterSkillEntries } from "../../domain/rules/character/starterBuild.js";
+import { starterHp, starterSkillEntries } from "../../domain/rules/character/starterBuild.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
 import { childhoodStarterEffect, withChildhoodFavor } from "../../features/npc/ocRecruit.js";
 import { FIXED_OC_BY_ID } from "../../domain/data/dungeon/adventurersIP.js";
@@ -94,8 +94,8 @@ export function useCardImportHandlers({
         } else if (special && initialSkills) {
           next.special = { ...special };
           if (bodyProfile) next.bodyProfile = { ...(c.bodyProfile || {}), ...bodyProfile };
-          const maxHp = hpFromNeigong(next.neigong ?? 5, special.体魄);
-          next.hp = [maxHp, maxHp];
+          // 当前气血按含内功被动（如太极吐纳功 +12）的有效上限补满，hp[1] 只记基础上限（Devin Review #813）。
+          next.hp = starterHp(hpFromNeigong(next.neigong ?? 5, special.体魄), initialSkills);
           next.moveset = deriveMovesetFromSkills(initialSkills);
         }
         // 新角色自带头像标识：开局选的立绘记在本存档里，不去动别的存档共用的头像偏好。

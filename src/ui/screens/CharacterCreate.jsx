@@ -5,7 +5,7 @@
 import React, { useState } from "react";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
-import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, starterChoicesOnEnter, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
 import { getHero54Profile } from "../../domain/rules/character/hero54Profile.js";
 import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.js";
 import StatAllocator from "./StatAllocator.jsx";
@@ -129,9 +129,8 @@ export default function CharacterCreate({ onConfirm }) {
 
   const continueToSkills = () => {
     if (remainingSpecialPoints(special) !== 0) return;
-    setStarterChoices(drawStarterSkills());
-    setStarterSkillId(null);
-    setStarterAuxId(null);
+    // 首次进入才抽卡；从七维退回再进来保留已抽的牌与主修/辅修（Devin Review #813）。
+    setStarterChoices((current) => starterChoicesOnEnter(current));
     setStep("skills");
   };
 
