@@ -3,7 +3,7 @@ import { ADVENTURER_POOL } from "./adventurers.js";
 import { ADVENTURER_POOL_IP } from "./adventurersIP.js";
 import { QUCUO_MAP } from "../map/qucuoMap.js";
 import { getResidentNpcs } from "../npc/residentNpcs.js";
-import { WANDERING_OCS, wanderRangeOf, positionsWithFallback, ocWanderRule } from "../../rules/npc/ocWander.js";
+import { WANDERING_OCS, wanderRangeOf, wanderWeightOf, positionsWithFallback, ocWanderRule } from "../../rules/npc/ocWander.js";
 
 // v0.24.16 主人拍板 A 案：homeDistrict = 老家锚点（游走者也有老家），
 // 显式 homeResident 才是常驻。硬守卫：全员有有效归属、外层注入链覆盖全员。
@@ -122,5 +122,51 @@ describe("冒险者 homeDistrict 全量归属硬守卫（v0.24.16）", () => {
       expect(adv.homeDistrict, name).toBe(home);
       expect(getResidentNpcs(home).map((n) => n.name)).toContain(name);
     }
+  });
+});
+
+// Review 实证回归（v0.24.16 晋升迁移三条）——主人律法：出过的 bug 一律变测试
+describe("晋升常驻迁移回归（Review 0001/0002/0003）", () => {
+  it("0001：晋升者冻结条目不瘦身——carrySnapshot 偷/卖/扔痕迹随常驻交接", () => {
+    // 萧沉戟晋升常驻，旧册里带着被扒过的随身快照
+    const resident = ALL_ADVENTURERS.find((a) => a.homeResident && a.name === "萧沉戟");
+    expect(resident).toBeTruthy();
+    const snap = [{ id: "fixed_xiao_blade", name: "沉戟刀" }];
+    const registry = { 萧沉戟: { at: "雅江", inner: null, since: 10, carrySnapshot: snap } };
+    let varTree = { 世界: { 游走册: registry } };
+    const start = { time: 0, room: { name: "锦官城", npcs: [] }, varTree };
+    const result = ocWanderRule.run({ ...start, time: 5, varTree }, { previousDeps: [4], companionState: {} });
+    if (result?.changes?.varTree) varTree = result.changes.varTree(varTree);
+    const kept = varTree.世界.游走册.萧沉戟;
+    expect(kept, "常驻者冻结条目被瘦身冲掉").toBeTruthy();
+    expect(kept.carrySnapshot).toEqual(snap);
+  });
+
+  it("0002：normalizeRoomCache 清晋升者非老家残影、留老家副本", async () => {
+    const { normalizeRoomCache } = await import("../../rules/npc/cacheRef.js");
+    const cache = {
+      雅江: { npcs: [{ name: "萧沉戟", carriedItems: [] }] },
+      锦官城: { npcs: [{ name: "萧沉戟", carriedItems: [] }] },
+    };
+    const out = normalizeRoomCache(cache, {});
+    expect(out.雅江.npcs.some((n) => n.name === "萧沉戟"), "雅江残影未清").toBe(false);
+    expect(out.锦官城.npcs.some((n) => n.name === "萧沉戟"), "老家副本误清").toBe(true);
+  });
+
+  it("0003：双据点范围者锚点偏向生效——不再强制对半钟摆", () => {
+    // 燕绾烟 faction 百花→天都镇锚点；构造双据点范围检定留步率
+    const yan = WANDERING_OCS.find((a) => wanderRangeOf(a).length <= 3 && wanderRangeOf(a).includes(a.homeDistrict));
+    expect(yan, "需有双/三据点锚点游走者").toBeTruthy();
+    const range = wanderRangeOf(yan);
+    const home = yan.homeDistrict;
+    // 直接核算留步概率权重：在老家时 stayWeight 占比 = 锚点权重/(总权重)
+    const wHome = wanderWeightOf(yan, home);
+    const wOther = range.filter((d) => d !== home).map((d) => wanderWeightOf(yan, d));
+    const totalAtHome = wHome + wOther.reduce((a, b) => a + b, 0);
+    // 锚点×4 ⇒ 在老家留步率 ≥ 4/(4+2·n) 显著高于对半钟摆的 0
+    expect(wHome / totalAtHome).toBeGreaterThan(0.5);
+    // 在外时归家权重占比同样过半 → 净效果偏向锚点
+    const totalAway = wHome + wOther.reduce((a, b) => a + b, 0);
+    expect(wHome / totalAway).toBeGreaterThan(0.4);
   });
 });

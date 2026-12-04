@@ -124,13 +124,20 @@ export function positionsWithFallback(registry, time = 0) {
   return out;
 }
 
-// 加权抽一个目的地（排除当前所在据点；范围只剩一处时不挪窝）
+// 加权抽一个目的地。v0.24.16 锚点语义：现址也入候选——重抽中现址即留步（返回 null），
+// 否则双据点范围者被强制对半钟摆、锚点权重永远不生效（Review 实证：燕绾烟两处各半）。
+// 锚点×4 在老家时 4/5 留步、在外时 4/5 归家——「游走以锚点为心」由此成立。
 function pickDestination(adv, fromAt, rng) {
-  const range = wanderRangeOf(adv).filter((d) => d !== fromAt);
+  const full = wanderRangeOf(adv);
+  const range = full.filter((d) => d !== fromAt);
   if (!range.length) return null;
+  // 现址在范围内才有留步资格（历史册子记位可能在范围外——那必须挪）
+  const stayWeight = full.includes(fromAt) ? wanderWeightOf(adv, fromAt) : 0;
   const weights = range.map((d) => wanderWeightOf(adv, d));
-  const total = weights.reduce((s, w) => s + w, 0);
+  const total = weights.reduce((s, w) => s + w, 0) + stayWeight;
   let r = rng() * total;
+  if (r < stayWeight) return null; // 留步
+  r -= stayWeight;
   for (let i = 0; i < range.length; i++) {
     r -= weights[i];
     if (r < 0) return range[i];
@@ -219,9 +226,18 @@ export const ocWanderRule = {
       next[adv.name] = entry;
     }
 
-    // 册子瘦身：池子里已经没有的名字（改名/下架）不留在账上
+    // 册子瘦身：池子里已经没有的名字（改名/下架）不留在账上。
+    // 例外：新晋常驻者（homeResident 晋升）的条目冻结保留——carrySnapshot 是偷/卖/扔
+    // 痕迹唯一真源，驻场注入链凭它交接随身物，删了就是晋升即洗白（Review 实证）。
+    const ocResidentNames = new Set(
+      [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((a) => a.homeResident).map((a) => a.name),
+    );
     for (const name of Object.keys(registry)) {
-      if (!WANDERING_OCS.some((adv) => adv.name === name)) changed = true;
+      if (!WANDERING_OCS.some((adv) => adv.name === name) && !ocResidentNames.has(name)) changed = true;
+    }
+    // 常驻者冻结条目随迁：位置不再推进（不入游走循环），carrySnapshot 永驻供驻场链交接
+    for (const name of ocResidentNames) {
+      if (registry[name]?.at && !next[name]) next[name] = registry[name];
     }
 
     if (!changed && evictions.length === 0) return null;
