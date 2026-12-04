@@ -113,8 +113,6 @@ sessionUiStore.subscribe((state, prev) => {
 export const useSessionUi = useSessionUiStore;
 // 立绘「轻量版」开关订阅钩子：立绘消费组件挂一行即随开关即时重绘（v0.24.18）
 export const useArtTier = () => useSessionUiStore((s) => s.artTier);
-// liteArt 语义=「非常服档」：lite 与 v3 都算（v3 对无 V3 图者回退清凉版）。
-export const useLiteArt = () => useSessionUiStore((s) => s.artTier !== "normal");
 
 // 模块建仓早于主菜单：开局时回读一遍 localStorage，对齐主菜单上可能改过的 API 配置。
 export const refreshApiCfg = () => sessionUiStore.setState({ apiCfg: loadApiCfg() });
