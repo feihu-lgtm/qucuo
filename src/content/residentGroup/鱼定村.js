@@ -13,6 +13,57 @@ export default { residentGroup: {
         { name: "酥油炒面", category: "misc", quality: "白" },
         { name: "青稞酒", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "茶马掌柜",
+      archetype: "opportunist",
+      archetypeLabel: "精明",
+      faction: "鱼定村",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "早年随马帮在茶马古道上跑腿记账，攒下第一笔本钱后盘下鱼定商号。这些年明里收山货换茶盐，暗里在土司与锦官城两边押注分利，商号柜底的暗账比明账厚出三倍。",
+      likes: "滚烫的酥油茶与成都来的细点，最烦别人动他柜上的算盘",
+      hobby: "夜深人静时独自对账，把碎银按成色分成小堆",
+      tradeStyle: "笑脸迎人，价钱咬死不含糊，熟客才肯赊账",
+      kungfu: {
+        school: "鱼定商号",
+        moves: [
+          {
+            name: "算珠点穴",
+            desc: "甩出算珠击打敌手腕穴位，干扰其出招节奏"
+          },
+          {
+            name: "柜台身法",
+            desc: "侧身如绕柜滑步，借势卸开来袭劲力"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "铁骨湘妃折扇",
+            quality: "绿",
+            desc: "扇骨精铁打造，开合间可点穴格挡",
+            slot: "equipment"
+          },
+          {
+            name: "冰种翡翠扳指",
+            quality: "蓝",
+            desc: "水头十足的老坑翡翠，商帮身份的象征",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "雅江细盐包",
+            desc: "茶马古道硬通货，一包能换半张羊皮",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "早年随马帮在茶马古道上跑腿记账，攒下第一笔本钱后盘下鱼定商号。这些年明里收山货换茶盐，暗里在土司与锦官城两边押注分利，商号柜底的暗账比明账厚出三倍。",
     },
     {
       name: "泽仁", id: "resident_zeren", levelCap: 3,
@@ -27,6 +78,57 @@ export default { residentGroup: {
         { name: "酥油炒面", category: "misc", quality: "白" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "老村长",
+      archetype: "gentle",
+      archetypeLabel: "隐忍",
+      faction: "鱼定村",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "自父辈手里接下乡约铜印，带着村民在土司与商帮的夹缝里讨生活。当年老土司倒下那一夜他在场，真账册至今缝在他炕头的羊皮褥子里，连女儿才旦也只知一半。",
+      likes: "旱烟锅里烧得透亮的烟叶，开春头一场化雪水",
+      hobby: "蹲在村口磨那杆黑檀烟杆，看牦牛群过河",
+      tradeStyle: "不大会讲价，拿村产换东西只求公道的本分老人",
+      kungfu: {
+        school: "鱼定村",
+        moves: [
+          {
+            name: "烟杆点穴",
+            desc: "黑檀烟杆戳点敌手臂麻筋，令其劲道一滞"
+          },
+          {
+            name: "青石蹲守",
+            desc: "沉腰坐胯如村口青石，稳稳架开来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "黑檀铜嘴旱烟杆",
+            quality: "绿",
+            desc: "老土司赏下的烟杆，铜嘴包浆乌亮",
+            slot: "equipment"
+          },
+          {
+            name: "老土司赐村正铜印",
+            quality: "紫",
+            desc: "鱼定村乡约权力的信物，印泥未干过几回",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "旧界石泥拓",
+            desc: "村界古石的拓片，土司争地时最硬的凭据",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "自父辈手里接下乡约铜印，带着村民在土司与商帮的夹缝里讨生活。当年老土司倒下那一夜他在场，真账册至今缝在他炕头的羊皮褥子里，连女儿才旦也只知一半。",
     },
     {
       name: "才旦", innerRoom: "才旦家", id: "resident_caidan", levelCap: 1, archetype: "gentle",
@@ -41,6 +143,56 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
         { name: "止血散", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "小账房",
+      archetypeLabel: "灵慧",
+      faction: "鱼定村",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 55
+      },
+      lifeHistory: "自小跟着父亲泽仁认字算账，村里各家各户的粮账、商号的流水都在她肚子里。土司差役来催捐时她出面应对，账目做得滴水不漏，暗地里替父亲抄过几页真账册的副本。",
+      likes: "薄荷脑清凉气，细算之后一笔轧平的痛快",
+      hobby: "把收支誊成小册，在页脚画谁也看不懂的小记号",
+      tradeStyle: "讨价还价寸厘必争，却从不占糊涂人的便宜",
+      kungfu: {
+        school: "鱼定村",
+        moves: [
+          {
+            name: "笔走龙蛇",
+            desc: "竹笔疾点敌虎口，逼得对方兵刃脱手一颤"
+          },
+          {
+            name: "账台侧闪",
+            desc: "像让开翻倒的账台一般侧身卸力"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "鱼定猎刀",
+            quality: "白",
+            desc: "村里猎人常用的剥皮短刀",
+            slot: "equipment"
+          },
+          {
+            name: "村社护佑结",
+            quality: "白",
+            desc: "村人编结的护身绳结，针脚细密",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "才旦的薄荷脑",
+            desc: "她常备提神的薄荷脑，气凉沁鼻",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "自小跟着父亲泽仁认字算账，村里各家各户的粮账、商号的流水都在她肚子里。土司差役来催捐时她出面应对，账目做得滴水不漏，暗地里替父亲抄过几页真账册的副本。",
     },
     {
       name: "老孙", innerRoom: "老孙饭馆", id: "resident_laosun", levelCap: 1,
@@ -55,6 +207,57 @@ export default { residentGroup: {
         { name: "青稞酒", category: "misc", quality: "白" },
         { name: "牦牛粪饼", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "饭馆掌柜",
+      archetype: "gentle",
+      archetypeLabel: "憨厚",
+      faction: "鱼定村",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "年轻时随镖队走南闯北押镖跑腿，入赘鱼定村后被岳父嫌弃拿不出手，一咬牙盘下这间小饭馆，一口大锅颠了十几年，硬生生把生意外乡人做成了村里离不开的老孙。",
+      likes: "滚锅里翻腾的鱼汤面，客人抹嘴喊添汤的动静",
+      hobby: "打烊后拿剩菜炒一盘下酒，自斟自饮哼川北小调",
+      tradeStyle: "老实买卖不还价，多给一文都要追出去退还",
+      kungfu: {
+        school: "鱼定村",
+        moves: [
+          {
+            name: "颠勺连云",
+            desc: "勺影翻飞泼出热油星子，烫得敌人睁不开眼"
+          },
+          {
+            name: "灶台稳架",
+            desc: "双脚钉地如老灶台，硬架正面来招"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "市集杀猪刀",
+            quality: "白",
+            desc: "厚重趁手的屠刀，切骨如切菜",
+            slot: "equipment"
+          },
+          {
+            name: "熊皮坎肩",
+            quality: "绿",
+            desc: "猎户换给他的老熊皮坎肩，挡风御寒",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "熊曲鱼汤面",
+            desc: "老孙招牌，奶白汤头一碗下肚寒气尽消",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "年轻时随镖队走南闯北押镖跑腿，入赘鱼定村后被岳父嫌弃拿不出手，一咬牙盘下这间小饭馆，一口大锅颠了十几年，硬生生把生意外乡人做成了村里离不开的老孙。",
     },
     {
       name: "鱼定大娘", id: "resident_yudingdaniang", levelCap: 1,
@@ -69,6 +272,57 @@ export default { residentGroup: {
         { name: "甜奶茶", category: "misc", quality: "白" },
         { name: "牦牛骨髓粉", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "活地图",
+      archetype: "gentle",
+      archetypeLabel: "热肠",
+      faction: "鱼定村",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "娘家在藏地、婆家在汉村，一辈子在曲措乡两头跑，谁家红白喜事都少不得她张罗。如今腿脚不如从前，转行做媒说合，儿子小孙的婚事成了她最大的心病。",
+      likes: "甜奶茶与娃娃们的笑声，最恨人分藏汉彼此",
+      hobby: "纳鞋底时打听各家消息，心里记着一本人情账",
+      tradeStyle: "以物易物讲个人情，算不清账也不恼",
+      kungfu: {
+        school: "鱼定村",
+        moves: [
+          {
+            name: "柴斧劈风",
+            desc: "常年劈柴练出的大力劈砍，势沉力猛"
+          },
+          {
+            name: "灶间闪避",
+            desc: "在窄灶间转身的灵活步子，侧身让过来锋"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "熊山柴斧",
+            quality: "白",
+            desc: "劈了十几年柴的老斧子，斧刃磨得雪亮",
+            slot: "equipment"
+          },
+          {
+            name: "乡勇布甲",
+            quality: "白",
+            desc: "村里乡勇的粗布甲，浆洗得发硬",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "艾草止血贴",
+            desc: "她自制的艾草贴，村里人磕磕碰碰都来找她讨",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "娘家在藏地、婆家在汉村，一辈子在曲措乡两头跑，谁家红白喜事都少不得她张罗。如今腿脚不如从前，转行做媒说合，儿子小孙的婚事成了她最大的心病。",
     },
     {
       name: "大公鸡", innerRoom: "村口", id: "resident_dagongji", levelCap: 1,
@@ -84,6 +338,51 @@ export default { residentGroup: {
         { name: "熊山松茸", category: "misc", quality: "白" },
         { name: "狼曲冷水鱼", category: "misc", quality: "白" },
       ],
+      gender: "雄",
+      title: "村口霸王",
+      archetype: "eccentric",
+      archetypeLabel: "好斗",
+      faction: "散人",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "孵自村口老槐下一窝野蛋，打小在村里横着走，啄退过偷鸡的黄鼠狼，也被看门狗追得满村飞。如今盘踞村口，自认是这方地界的话事人。",
+      likes: "谷粒与清晨头一缕日头，最恨有人抢它的食盆",
+      hobby: "站在柴垛顶上伸长脖子打鸣，巡视地盘",
+      tradeStyle: "不换东西，撒把谷子它才许你进村",
+      kungfu: {
+        school: "散人",
+        moves: [
+          {
+            name: "铁喙疾啄",
+            desc: "尖喙如雨点般啄向敌面门手背"
+          },
+          {
+            name: "扑翅迷眼",
+            desc: "扑棱翅膀扬起尘土，扰乱敌视线"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "乡勇木棓",
+            quality: "白",
+            desc: "不知谁家丢的木棓，被它占作领地界桩",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "金蛋",
+            desc: "一枚沉甸甸的金蛋，不知它从哪儿刨出来的",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "孵自村口老槐下一窝野蛋，打小在村里横着走，啄退过偷鸡的黄鼠狼，也被看门狗追得满村飞。如今盘踞村口，自认是这方地界的话事人。",
     },
     {
       name: "雪豹", innerRoom: "村口", id: "resident_snow_leopard", levelCap: 2,
@@ -104,6 +403,37 @@ export default { residentGroup: {
 它随玩家入队那一刻便化为人形女子「白栖雪」——年满二十二岁的成年女子，相貌、身段、
 言谈口吻都是成年人；化形后能开口说话，兽形与人形随心意切换。（化形后的全档案、武功与
 私密性情见随行伙伴设定，此处不表。）`,
+      gender: "雌",
+      title: "雪线灵兽",
+      archetype: "proud",
+      archetypeLabel: "孤高",
+      faction: "散人",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "自雪线之上独行下山，前爪的旧伤是冰川裂隙里留下的。它不走商道不入深山，偏在村口青石长卧，像是在等一个注定要来的人。",
+      likes: "雪水浸过的生肉与冬日正午的暖阳",
+      hobby: "卧在青石上眯眼晒太阳，尾巴尖轻轻拍石面",
+      tradeStyle: "不食嗟来之食，只接受亲手递上的敬重",
+      kungfu: {
+        school: "散人",
+        moves: [
+          {
+            name: "雪影扑杀",
+            desc: "化作一道白影凌空扑击，利爪锁喉"
+          },
+          {
+            name: "冰岩卸力",
+            desc: "贴地滑开半尺，如冰岩滑落让过来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [],
+        sundries: []
+      },
     },
     {
       name: "珍珠", innerRoom: "村口", id: "resident_pearl", levelCap: 2,
@@ -136,6 +466,50 @@ export default { residentGroup: {
 化形：它随玩家入队那一刻便化为人形女子「夏明珠」——年满二十岁的成年女子，相貌、
 身段、言谈口吻都是成年人；化形后能开口说话，性子依旧惫懒贪吃，马形与人形随心意切换。
 （化形后的全档案、武功与私密性情见随行伙伴设定，此处不表。）`,
+      gender: "雌",
+      title: "白马懒仙",
+      archetype: "gentle",
+      archetypeLabel: "惫懒",
+      faction: "散人",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "生在村外草坡的马群里，因一身白毛被相中留下，却对奔驰毫无兴致，只愿低头啃草。村里人都说它是白瞎了一身好脚力，它也不恼，照旧卧倒晒太阳。",
+      likes: "头茬苜蓿与加了盐的青稞精料",
+      hobby: "找片向阳草坡就地躺平，四蹄朝天晒太阳",
+      tradeStyle: "一把精料就能换来它一天好脸色",
+      kungfu: {
+        school: "散人",
+        moves: [
+          {
+            name: "惊蹄连环",
+            desc: "奋起双蹄连环踢蹬，势大力沉"
+          },
+          {
+            name: "白影错身",
+            desc: "撒开四蹄斜里一冲，快得只剩一道白影"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "珍珠的缰绳",
+            quality: "蓝",
+            desc: "编着银丝的软缰绳，是给它特制的",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "一袋青稞精料",
+            desc: "拌了盐的精料，马儿闻到就走不动道",
+            slot: "bag"
+          }
+        ]
+      },
     },
   ]
 } };

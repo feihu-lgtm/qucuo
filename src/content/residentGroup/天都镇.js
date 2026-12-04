@@ -24,6 +24,52 @@ export default { residentGroup: {
         { name: "风干牦牛肉", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
         { name: "金疮药", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "花池金母",
+      archetypeLabel: "豪爽",
+      faction: "花池",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      lifeHistory: "年轻时随丈夫跑打箭炉茶马大帮，雪崩夺了丈夫性命，她单骑把二十匹驮茶骡赶回天都镇。后来在镇西盘下石楼辟出花池，与罗琦、兰姐三分地下风月，后厨石阶下还替独眼波钦遮着暗市水渠口。",
+      likes: "滚烫的酥油茶与手拨老蜜蜡珠串的踏实感",
+      hobby: "打烊后坐在池边擦她那柄珊瑚鞘腰刀",
+      tradeStyle: "明码标价不吃亏，讲规矩的客人她倒贴酒也情愿",
+      kungfu: {
+        school: "花池",
+        moves: [
+          {
+            name: "康巴回马刀",
+            desc: "回身旋斩一记狠刀，势如锅庄旋步"
+          },
+          {
+            name: "锅庄卸势",
+            desc: "踏着锅庄舞步错身，把来势引进空门"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "康巴珊瑚鞘腰刀",
+            quality: "蓝",
+            desc: "珊瑚镶鞘的康巴腰刀，女当家从不离身",
+            slot: "equipment"
+          },
+          {
+            name: "九眼老玛瑙蜜蜡串",
+            quality: "紫",
+            desc: "九眼天珠配老蜜蜡，她亡夫留下的念想",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "花池桃花青稞酿",
+            desc: "花池自酿的桃花青稞，后劲绵软",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "拉姆曲珍", id: "resident_lamuquzhen", innerRoom: "白石花汤池", levelCap: 2,
@@ -49,6 +95,52 @@ export default { residentGroup: {
         { name: "甜奶茶", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
         { name: "松子糖", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "侍汤头牌",
+      archetypeLabel: "热辣",
+      faction: "花池",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      lifeHistory: "玉泉寨下游牧户出身，家中遭雪灾后签活契进花池做侍汤花娘。幼时随老藏医认过三年草药经络，如今一手药浴推拿在花池独一份，分账四成，干得比谁都自在。",
+      likes: "山下捎来的松子糖与泡得发烫的池水",
+      hobby: "研配新的药浴方子，拿自己手臂试膏",
+      tradeStyle: "推拿按钟点收银子，顺眼的人多送半个时辰",
+      kungfu: {
+        school: "花池",
+        moves: [
+          {
+            name: "认穴推拿手",
+            desc: "指尖认穴极准，点按敌臂弯麻筋令其脱力"
+          },
+          {
+            name: "水上滑步",
+            desc: "踏着池边湿石的轻巧步子，滑身闪开来招"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "藏银刮痧短刺",
+            quality: "绿",
+            desc: "藏银打磨的刮痧短刺，亦可防身",
+            slot: "equipment"
+          },
+          {
+            name: "红珊瑚绿松石耳坠",
+            quality: "蓝",
+            desc: "珊瑚配绿松石的耳坠，水汽里养得温润",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "天竺暖肌膏",
+            desc: "天竺方子调的暖肌膏，推拿必备",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "达娃措姆", id: "resident_dawacuomu", innerRoom: "红毯藏香暖阁", levelCap: 2,
@@ -74,6 +166,52 @@ export default { residentGroup: {
         { name: "桂花糖", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
         { name: "薄荷醒神叶", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "扎念清倌",
+      archetypeLabel: "清纯",
+      faction: "花池",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      lifeHistory: "打箭炉来的汉藏混血歌女，抱一把桑木扎念琴投奔花池。金母惜她嗓音干净许她挂清倌牌，只卖弦歌。暖阁窄窗正对鹰曲暗渠，夜里的怪影与灯影她都看在眼里。",
+      likes: "桂花糖与雪后初晴的琴声回音",
+      hobby: "深夜对窗练新调，给琴弦抹松脂",
+      tradeStyle: "点曲按支收钱，听出真心欣赏的不肯收",
+      kungfu: {
+        school: "花池",
+        moves: [
+          {
+            name: "弦音扰神",
+            desc: "急拨琴弦发出刺耳锐音，扰敌心神"
+          },
+          {
+            name: "抱琴侧避",
+            desc: "怀抱琴身旋步侧避，护琴亦护己"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "桑木六弦扎念琴",
+            quality: "蓝",
+            desc: "桑木雕龙头的六弦扎念，她的命根子",
+            slot: "equipment"
+          },
+          {
+            name: "银丝编织护踝铃",
+            quality: "绿",
+            desc: "银丝小铃护踝，舞步里叮当作响",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "洁白献礼哈达",
+            desc: "客人敬她的哈达，叠得整整齐齐",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "赫连铸", id: "resident_helianzhu", levelCap: 2,
@@ -102,6 +240,56 @@ export default { residentGroup: {
       // 既难受又莫名其妙。
       guaranteedDrop: { name: "银灰色钥匙", category: "misc", quality: "蓝",
         desc: "从赫连铸脖子上搜出来的。材质不是铜也不是铁，摸上去始终冰凉，表面有极细的纹路，凑近看像某种没见过的文字。他说这是从天上掉下来的。" },
+      gender: "男",
+      title: "镇口恶汉",
+      archetype: "opportunist",
+      archetypeLabel: "跋扈",
+      faction: "散人",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "外乡流浪来的壮汉，仗着膀大腰圆在镇口石牌坊下蹲了三年，收商队过路费为生。三年前雷雨夜拾得一把银灰色钥匙，从此当成命根子挂在脖子上，做梦都指望靠它发横财。",
+      likes: "劣质烧刀子与旁人敢怒不敢言的脸色",
+      hobby: "蹲牌坊下磨他那柄开山锤，数钱袋里的碎银",
+      tradeStyle: "欺行霸市坐地起价，见硬茬立刻缩头",
+      kungfu: {
+        school: "散人",
+        moves: [
+          {
+            name: "开山裂石",
+            desc: "抡圆开山锤当头砸下，力大势沉"
+          },
+          {
+            name: "赖皮滚地",
+            desc: "撒泼滚地闪避，狼狈却实用"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "开山锤",
+            quality: "蓝",
+            desc: "沉甸甸的开山大锤，锤头崩了几个口子",
+            slot: "equipment"
+          },
+          {
+            name: "牛皮护腕",
+            quality: "绿",
+            desc: "厚实牛皮护腕，挡过几回刀",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "过路费钱袋",
+            desc: "沉甸甸的碎银钱袋，都是他讹来的",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "温掌柜", id: "resident_wenzhanggui", levelCap: 2,
@@ -126,6 +314,46 @@ export default { residentGroup: {
         { name: "核桃糕", category: "misc", quality: "蓝" },
         { name: "假死药", category: "misc", quality: "蓝" },
       ],
+      gender: "女",
+      title: "玉器庄家",
+      archetype: "opportunist",
+      archetypeLabel: "精明",
+      faction: "玉器轩",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "大理城玉器行东家之女，随商队来天都镇接手分号，一守十余年。明面做玉器生意，暗里赌石坊才是真营生，全镇玉石流通都与她沾边，与干侄女苏宛在赌石坊与玉器轩之间做局牵线。",
+      likes: "小紫砂壶里温着的黄酒，好胚料上手的第一触感",
+      hobby: "打烊后拿碎料练眼力，一块石头翻三圈断成色",
+      tradeStyle: "回收从不拒收但价压得低，裂料也有裂料的价",
+      kungfu: {
+        school: "玉器轩",
+        moves: [
+          {
+            name: "指风点穴",
+            desc: "常年鉴玉练出的稳准指力，点敌腕脉"
+          },
+          {
+            name: "圈椅流云",
+            desc: "懒起身却快错步，如猫般滑开来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "天都短匕", quality: "白", desc: "天都镇市井常见的护身短匕，鞘上刻着摊主自家记号。买的人多半不为杀人，为的是走夜路心里有个底。", slot: "equipment" },
+          { name: "马帮硬皮褂", quality: "绿", desc: "鹰曲马帮走高原的耐磨皮褂，桐油反复浸过，硬挺得能挂在墙上立着。褂子越旧越值钱——旧，说明主人跑了很多趟还活着。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官烧刀子",
+            desc: "她待客用的烈酒，后劲冲脑",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "梵衍那", innerRoom: "香行内堂", id: "resident_fanyanna", levelCap: 3,
@@ -160,6 +388,46 @@ export default { residentGroup: {
 是——梵衍那与都事柳青鸢失踪多年的上司，调查线索存在交集，柳青鸢因此
 投鼠忌器、不敢真动欢喜教。他不以拳脚斗人，六十余岁的身手靠的是异域
 秘术与摄心之法，紫档的分量在"谋"与"术"，不在力。`,
+      gender: "男",
+      title: "流亡教主",
+      archetype: "gentle",
+      archetypeLabel: "慈祥",
+      faction: "欢喜教",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "天竺小邦王子出身，被叔父篡位后流亡，在大理住十年、缅甸住五年，辗转来到天都镇。以故乡为号，明面开香料铺，暗里是欢喜教教主，心心念念攒钱回乡。",
+      likes: "天竺香料与五种语言里藏着的老故事",
+      hobby: "数私房账算回乡盘缠，擦拭旧王印的仿品",
+      tradeStyle: "香料买卖公道，募捐化缘却滔滔不绝",
+      kungfu: {
+        school: "欢喜教",
+        moves: [
+          {
+            name: "梵音抚顶",
+            desc: "诵咒抚顶作势，暗藏一缕暗劲震敌心神"
+          },
+          {
+            name: "白袍退步",
+            desc: "宽袍一拂向后飘退，卸开来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "梵铃杵", quality: "紫", desc: "梵衍那从天竺带来的旧物，杵身刻梵文六字，摇起来铃声沉得不像铜。铃响之处，对手真气一滞，欢喜堂弟子起誓时左手按杵，铃不响则誓不成。", slot: "equipment" },
+          { name: "欢喜堂内院锦襕", quality: "紫", desc: "欢喜堂内院弟子统一的暗红锦襕，比礼服素，日常穿。锦线里掺了极细的香丝，穿久了自己闻不出，别人一近身先恍神半瞬——罗琦说这是梵衍那的主意，她不喜欢。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "天竺暖肌膏",
+            desc: "天竺配方秘膏，也是他香料生意的招牌",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "罗琦", id: "resident_luoqi", levelCap: 4,
@@ -194,6 +462,46 @@ export default { residentGroup: {
 
 情感线：罗琦是跑马大会女伴候选之一，含 30／60 档的情感线（五个
 "深入了解"任务 + 四选一结局分支），与梅朵、呼延雪等同级别对待。`,
+      gender: "女",
+      title: "欢喜圣女",
+      archetype: "opportunist",
+      archetypeLabel: "精明",
+      faction: "欢喜教",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "母亲是天竺人与大理白族混血，幼时被梵衍那收养，读书经商识人都是他教的。豆蔻之年便能谈香料生意，如今是欢喜教实际管事，香堂大小决策多半出自她手。",
+      likes: "账目清明与教众安稳，恨人当面提「软肋」二字",
+      hobby: "核对香堂流水，给来闹事的人茶里添料",
+      tradeStyle: "谈生意寸步不让，却肯给穷教众赊香油钱",
+      kungfu: {
+        school: "欢喜教",
+        moves: [
+          {
+            name: "袖里藏针",
+            desc: "袖中暗针激射敌手背，见血封喉倒不至于，麻痒难免"
+          },
+          {
+            name: "香雾迷踪",
+            desc: "扬手撒出一把香粉迷眼，借机退开"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "锦官精铁剑", quality: "蓝", desc: "锦官城铸剑坊的镇坊之作——不是一把，是“这一批”，每把剑脊都有坊号戳记。买的时候要认戳记，没戳记的多半是仿的。", slot: "equipment" },
+          { name: "百香纱衣", quality: "蓝", desc: "罗琦的防身之物，在百花引香料里浸过四十九天，刀砍上来先闻到一股异香，近身者神思一晃。她不喜欢穿——说穿上像裹了一层别人的味道。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "天竺暖肌膏",
+            desc: "香堂常备的药膏，活血暖肌",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "老何", innerRoom: "香行内堂", id: "resident_laohe", levelCap: 2,
@@ -208,6 +516,47 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
         { name: "甘草解毒汤", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "摆渡教徒",
+      archetype: "devoted",
+      archetypeLabel: "笃实",
+      faction: "欢喜教",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "大理摆渡人出身，半生在水上讨生活，落难时得梵衍那收留，从此把欢喜教当命。如今在内院做些洒扫守夜的杂事，话不多，交代的事从没出过差错。",
+      likes: "一碗热汤与檐下听雨的清静",
+      hobby: "修补旧船桨，给香堂水缸一担担挑水",
+      tradeStyle: "不做买卖，帮人出力换顿热饭就知足",
+      kungfu: {
+        school: "欢喜教",
+        moves: [
+          {
+            name: "撑篙横扫",
+            desc: "摆渡练出的臂力，横扫如撑篙拨水"
+          },
+          {
+            name: "船头稳扎",
+            desc: "双脚如钉船头，晃而不倒稳架来招"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "天都短匕", quality: "白", desc: "天都镇市井常见的护身短匕，鞘上刻着摊主自家记号。买的人多半不为杀人，为的是走夜路心里有个底。", slot: "equipment" },
+          { name: "脚夫护肩", quality: "白", desc: "天都镇脚行统一发的皮护肩，扛货压出来的包浆比铠甲还厚。江湖人拿它当轻甲使——图的是不起眼，混在人堆里没人多看一眼。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "酥油茶",
+            desc: "他保温壶里的酥油茶，总给夜归人留一碗",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "大理摆渡人出身，半生在水上讨生活，落难时得梵衍那收留，从此把欢喜教当命。如今在内院做些洒扫守夜的杂事，话不多，交代的事从没出过差错。",
     },
     {
       name: "阿雅", innerRoom: "香行内堂", id: "resident_ayabuddhist", levelCap: 1,
@@ -222,6 +571,47 @@ export default { residentGroup: {
         { name: "蛇药", category: "misc", quality: "绿" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "缅裔教徒",
+      archetype: "gentle",
+      archetypeLabel: "灵巧",
+      faction: "欢喜教",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "缅甸出身的孤女，被贩卖途中得梵衍那赎身，自此把这份恩情记在心里。在内院跟着罗琦学做事，手脚伶俐，最会察言观色，香堂里谁都喜欢她。",
+      likes: "罗琦赏的丝绸头绳与缅甸风味的酸果",
+      hobby: "学制香丸，把香灰捏成小动物形状",
+      tradeStyle: "替香堂跑腿买东西，砍价砍得又甜又狠",
+      kungfu: {
+        school: "欢喜教",
+        moves: [
+          {
+            name: "灵猫扑蝶",
+            desc: "身法轻灵扑击，如猫戏蝶般难捉摸"
+          },
+          {
+            name: "纤腰侧闪",
+            desc: "腰身一扭贴身滑开，轻巧避过来锋"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "天都短匕", quality: "白", desc: "天都镇市井常见的护身短匕，鞘上刻着摊主自家记号。买的人多半不为杀人，为的是走夜路心里有个底。", slot: "equipment" },
+          { name: "乡勇布甲", quality: "白", desc: "团练发的粗麻缝棉甲，前襟一块补丁摞补丁。挡不住刀，挡得住冷——多数乡勇一辈子只指望它挡冷。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "桂花糖",
+            desc: "她口袋里常备的桂花糖，哄孩子也哄自己",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "缅甸出身的孤女，被贩卖途中得梵衍那赎身，自此把这份恩情记在心里。在内院跟着罗琦学做事，手脚伶俐，最会察言观色，香堂里谁都喜欢她。",
     },
     {
       name: "桑杰", innerRoom: "香行内堂", id: "resident_sangjie_neiyuan", levelCap: 1,
@@ -236,6 +626,47 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
         { name: "止血散", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "带伤教徒",
+      archetype: "devoted",
+      archetypeLabel: "坚忍",
+      faction: "欢喜教",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "玉泉寨牧民出身，曾被诬陷偷牛打了个半死扔进雪沟，是梵衍那路过救回一条命。养好伤后他留在内院，重活累活抢着干，从不多说一个谢字，恩情全在力气里还。",
+      likes: "火塘边的暖意与结结实实睡一觉",
+      hobby: "劈柴搬石，把满身力气使在正处",
+      tradeStyle: "出力换食宿，给多少拿多少从不开口争",
+      kungfu: {
+        school: "欢喜教",
+        moves: [
+          {
+            name: "牦牛冲撞",
+            desc: "埋头沉肩猛撞，如牦牛般势不可当"
+          },
+          {
+            name: "雪沟熬力",
+            desc: "雪沟里熬出的硬功，咬牙硬抗来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "狼曲短猎矛", quality: "白", desc: "玉泉寨牧民防狼用的短矛，矛尖是旧马蹄铁打扁磨出来的。牧民说扎狼要扎脖子，扎身上它还能咬你一口。", slot: "equipment" },
+          { name: "氆氇藏袍", quality: "绿", desc: "玉泉寨牧民日常穿着，牦牛毛粗呢，厚实挡风。袍摆常年沾着草屑和牛粪味——牧民说这是“干净的味道”，裹着它，风雪里也能慢慢缓过一口气。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "风干牦牛肉",
+            desc: "他自己风干的牦牛肉，揣在怀里舍不得吃",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "玉泉寨牧民出身，曾被诬陷偷牛打了个半死扔进雪沟，是梵衍那路过救回一条命。养好伤后他留在内院，重活累活抢着干，从不多说一个谢字，恩情全在力气里还。",
     },
     {
       name: "李掌柜", id: "resident_lizhanggui", levelCap: 2,
@@ -258,6 +689,46 @@ export default { residentGroup: {
 多到让人以为他什么都肯说；真问到内堂和后院，他就笑着把话头岔回茶叶上。
 欢喜教的第一条线头由他放出去：看中的人，他会压低声音指一条路——去行脚楼要
 地字号房，夜里听听隔壁后墙的动静。`,
+      gender: "男",
+      title: "香行掌柜",
+      archetype: "opportunist",
+      archetypeLabel: "练达",
+      faction: "欢喜教",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "早年跑锦官城到天都镇的茶叶生意，三条官道的茶馆客栈镖局都混了脸熟。后来被梵衍那请来坐天都香行的柜台，明面账目与来往生客都从他手里过，什么该引什么该挡，他心里门儿清。",
+      likes: "头春新茶与南来北往的新鲜传闻",
+      hobby: "焙茶试火候，给熟客留上好的茶砖",
+      tradeStyle: "茶叶买卖爽快，搭嘴卖消息却只字不漏真章",
+      kungfu: {
+        school: "欢喜教",
+        moves: [
+          {
+            name: "茶烟迷眼",
+            desc: "扬手泼出滚烫茶烟，烫扰敌眼目"
+          },
+          {
+            name: "柜台转圜",
+            desc: "绕着柜台游走的圆熟身法，处处留余地"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "金珠算盘", quality: "蓝", desc: "锦官城永盛钱庄老掌柜的遗物，每颗算珠都是铜胎鎏金。拨起来声音清脆，砸在人身上也是同一个声音——算得清账，也算得准人。", slot: "equipment" },
+          { name: "天竺棉布缠头", quality: "白", desc: "天竺流亡人惯裹的长条棉布缠头,一圈圈绕上七八尺,挡日头也挡风沙。缠得好的能垫一垫闷棍,缠不好的自己先绊倒。异乡人认这个,老远看缠头的绕法就知是不是同乡。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "参须茶包",
+            desc: "参须配老茶的茶包，补气提神",
+            slot: "bag"
+          }
+        ]
+      },
     },
     // ── 百花门（东街百花楼，合稿·人物档案） ──
     {
@@ -273,6 +744,47 @@ export default { residentGroup: {
         { name: "金疮药", category: "misc", quality: "白" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "蛊房主事",
+      archetype: "proud",
+      archetypeLabel: "冷硬",
+      faction: "百花门",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "亲妹惨死于麻九娘追兵之手，她带着一身蛊术投奔百花楼，兰姐收留了她。如今司掌地窖蛊房，凡事以楼里姐妹活命为第一铁律，外人再难走进她心里半步。",
+      likes: "蛊房里安静的虫鸣与兰姐一句放心",
+      hobby: "饲蛊配药，在陶罐上刻只有她懂的记号",
+      tradeStyle: "蛊药换重金，交情不够的给多少也不卖",
+      kungfu: {
+        school: "百花门",
+        moves: [
+          {
+            name: "蛊影迷踪",
+            desc: "袖中蛊虫飞出扰乱敌视听，纠缠不休"
+          },
+          {
+            name: "寒窖护体",
+            desc: "常年蛊房练出的阴柔卸力劲，化开正面猛击"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "乌骨淬毒短鞭", quality: "蓝", desc: "浸过苗疆蛇胆的牛筋短鞭，乌黑发亮，出鞭无声。阿芷的规矩是先缠手腕再问话——被缠上的人一般来不及回答。", slot: "equipment" },
+          { name: "靛布紧身劲装", quality: "绿", desc: "靛蓝粗麻缝的紧身劲装，耐磨耐刮，袖口缝着三个暗袋，分装蛊粉、解药和一小包干粮。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "见血封喉毒粉",
+            desc: "蛊房秘制毒粉，非卖品，防身保命用",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "亲妹惨死于麻九娘追兵之手，她带着一身蛊术投奔百花楼，兰姐收留了她。如今司掌地窖蛊房，凡事以楼里姐妹活命为第一铁律，外人再难走进她心里半步。",
     },
     {
       name: "苏折柳", id: "resident_suzheliu", levelCap: 3,
@@ -287,6 +799,47 @@ export default { residentGroup: {
         { name: "天竺粗香饼", category: "misc", quality: "白" },
         { name: "薄荷醒神叶", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "假面账房",
+      archetype: "eccentric",
+      archetypeLabel: "惫懒",
+      faction: "百花门",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "蜀南落魄书生，被土司府逼得家破人亡，一路流浪进百花楼做了账房。如今兼管听风雅阁，练就一手易容验契的绝活，誓要用账本和假脸替底层人算真账。",
+      likes: "半砚陈墨与理直气壮躲懒的午后",
+      hobby: "调配易容膏，对着镜子扮各色人等取乐",
+      tradeStyle: "账本上一文不让，私下肯替苦主做假账翻案",
+      kungfu: {
+        school: "百花门",
+        moves: [
+          {
+            name: "铁笔横掼",
+            desc: "账房铁笔横扫，快而刁钻专打关节"
+          },
+          {
+            name: "案后缩身",
+            desc: "往案下一缩身法滑溜，让正面来势扑空"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "点墨铁骨扇", quality: "蓝", desc: "苏折柳的折扇，扇骨是空心的熟铁管，藏着一排细针。摇起来斯斯文文，合起来点穴戳喉都行。", slot: "equipment" },
+          { name: "青布双层儒衫", quality: "绿", desc: "洗得泛白却一尘不染的青布长衫，夹层衬着薄牛皮——账房先生也要防暗箭和山风。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官文思膏",
+            desc: "提神醒脑的文思膏，熬夜对账必备",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "蜀南落魄书生，被土司府逼得家破人亡，一路流浪进百花楼做了账房。如今兼管听风雅阁，练就一手易容验契的绝活，誓要用账本和假脸替底层人算真账。",
     },
     {
       name: "花婆", id: "resident_huapo", levelCap: 3,
@@ -301,6 +854,47 @@ export default { residentGroup: {
         { name: "雪山接骨膏", category: "misc", quality: "蓝" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "暖棚毒医",
+      archetype: "gentle",
+      archetypeLabel: "慈絮",
+      faction: "百花门",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "一辈子与花草药石打交道，医毒同源于她是一体两面。如今离不得火气，便在百花暖棚养花、花医静室坐堂，最恨拿毒蛊欺凌无辜，见人受伤总忍不住边骂边往人嘴里塞苦药。",
+      likes: "新焙的药香与暖棚里第一朵打苞的花",
+      hobby: "嫁接花苗，把毒性烈的花草单辟一畦养着",
+      tradeStyle: "看病抓药随缘收钱，穷人来倒贴药材也情愿",
+      kungfu: {
+        school: "百花门",
+        moves: [
+          {
+            name: "药粉扑面",
+            desc: "一把麻沸药粉扑面，令人手脚发软"
+          },
+          {
+            name: "老藤盘根",
+            desc: "下盘如老藤盘根般稳，任你推拉不动摇"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "缺口药铲", quality: "绿", desc: "花婆挖了三十年毒根的熟铁小铲，刃口崩了好几个口子，反倒自带麻痹药性——「铲比人老，毒比铲老」。", slot: "equipment" },
+          { name: "蜡染厚棉衲", quality: "绿", desc: "花婆穿了半辈子的蜡染厚棉衲，常年熏着百草烟气，虫蚁绕着走，泼上来的毒汤也挂不住。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "金疮药",
+            desc: "她亲手配的金疮药，止血生肌见效快",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "一辈子与花草药石打交道，医毒同源于她是一体两面。如今离不得火气，便在百花暖棚养花、花医静室坐堂，最恨拿毒蛊欺凌无辜，见人受伤总忍不住边骂边往人嘴里塞苦药。",
     },
     {
       name: "小蝉", id: "resident_xiaochan", levelCap: 1,
@@ -315,6 +909,47 @@ export default { residentGroup: {
         { name: "松子糖", category: "misc", quality: "白" },
         { name: "酥油茶", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "暗檐传讯",
+      archetype: "gentle",
+      archetypeLabel: "机灵",
+      faction: "百花门",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "玉泉寨遭祸成了遗孤，流浪到天都镇被百花楼收留。如今前厅当歌女，暗里做暗檐传讯手，记性过目不忘，哪家客人说了什么醉话她都能一字不差学出来，一心守住这个收留她的家。",
+      likes: "姐妹们分的蜜饯与传完信后的踏实觉",
+      hobby: "学檐下雀叫，把听到的趣事编进小曲儿里哼",
+      tradeStyle: "不传消息换钱，但一杯甜酒能换她一个好脸色",
+      kungfu: {
+        school: "百花门",
+        moves: [
+          {
+            name: "檐燕穿帘",
+            desc: "身法轻疾如檐燕穿帘，绕至敌侧翼偷袭"
+          },
+          {
+            name: "雀步轻移",
+            desc: "脚尖点地雀步轻移，滑不留手难擒拿"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "双股铜花簪", quality: "白", desc: "看着是廉价彩珠簪子，拔下来尖得很。小蝉攒了三个月工钱买的——「歌女也得有件趁手的」。", slot: "equipment" },
+          { name: "鹅黄夹棉短袄", quality: "白", desc: "鹅黄色对襟夹棉短袄，针脚细密，袖口暗缝了一层软革护腕，是小蝉过冬兼防身的宝贝。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "松子糖",
+            desc: "姐妹们爱分她的松子糖，兜里总有几颗",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "玉泉寨遭祸成了遗孤，流浪到天都镇被百花楼收留。如今前厅当歌女，暗里做暗檐传讯手，记性过目不忘，哪家客人说了什么醉话她都能一字不差学出来，一心守住这个收留她的家。",
     },
     {
       name: "说书人陈七", innerRoom: "天都行脚楼", id: "resident_chenqi", levelCap: 1,
@@ -334,13 +969,53 @@ export default { residentGroup: {
         { name: "誊抄的话本残页", category: "misc", quality: "绿" },
         { name: "粗陶茶碗", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "行脚说书",
+      archetype: "eccentric",
+      archetypeLabel: "诙谐",
+      faction: "散人",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "早年跟着马帮跑遍川西，官面匪窝帐底都听过一耳朵。如今在行脚楼驻场说书，一把旧折扇半块醒木，段子里半真半假，连他自己也分不清哪句是听来的哪句是编的。",
+      likes: "醒木拍下满堂彩与添茶钱的铜板声",
+      hobby: "收集各路传闻，真货假货搅在一起编新段子",
+      tradeStyle: "一段书一碗茶钱，想听要紧处得先添钱",
+      kungfu: {
+        school: "散人",
+        moves: [
+          {
+            name: "醒木镇堂",
+            desc: "醒木当头拍下，气势先声夺人"
+          },
+          {
+            name: "扇底滑步",
+            desc: "折扇一掩错步滑开，说学逗唱里的身法"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "裁纸小刀", quality: "白", desc: "一柄裁纸修书页用的小刀，刃口两指长，比筷子粗不了多少。陈七拿它裁话本纸、削果核，真遇上事它连吓唬人都嫌小。", slot: "equipment" },
+          { name: "说书人旧布衫", quality: "白", desc: "一件洗得发灰的青布长衫，袖口磨出了边。说书人立场子就靠这身行头——不新，但永远浆洗得干净。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官烧刀子",
+            desc: "他说书前必咪一口的烧刀子，润嗓壮胆",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "独眼波钦", id: "resident_duyanboqin", innerRoom: "鹰曲栈道暗集", levelCap: 3,
       brief: "天都镇渡鸦暗市大掮客，缅北混血老马锅头",
       archetype: "opportunist", intimacy: { forbidden: true },
       personality: "狠辣惜字、认钱不认人，左眼蒙镶绿松石黑皮眼罩，把持天都镇一切南洋走私毒药与掘藏黑货",
-      fullBio: "缅甸掸邦与滇西混血，十年前澜沧江黑吃黑瞎了左眼后退居天都镇花池水渠下做地下总转运。现有物品志里提及的缅甸「假死药」「百炼苗刀」及三星拓碑贼「香队夹带路条」皆经过他的木栈道，每月分金母央金三成水雾遮护费。",
+      fullBio: "缅甸掸邦与滇西混血，十年前澜沧江一场黑货火并里瞎了左眼后退居天都镇花池水渠下做地下总转运。现有物品志里提及的缅甸「假死药」「百炼苗刀」及三星拓碑贼「香队夹带路条」皆经过他的木栈道，每月分金母央金三成水雾遮护费。",
       voicePrompt: {
         cadence: "沙哑简短的滇缅马帮黑话，常拿独眼冷冷盯人钱袋，手指敲木箱上的渡鸦铁笼；表世界谈边茶毒刃，里世界冷笑着推销天竺欢喜酥与缅铃，自己绝不动情色念头。",
       },
@@ -353,6 +1028,42 @@ export default { residentGroup: {
         { name: "天竺暖肌膏", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 0 },
         { name: "风干牦牛肉", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "男",
+      title: "渡鸦掮客",
+      archetypeLabel: "狠辣",
+      faction: "渡鸦暗市",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      lifeHistory: "缅甸掸邦与滇西混血，早年跑南洋走私线，十年前澜沧江一场黑货火并里瞎了左眼。退居天都镇在花池水渠下做起地下总转运，南洋毒药掘藏黑货都过他的木栈道，每月分金母三成遮护费。",
+      likes: "硬邦邦的金锭与守口如瓶的生意伙伴",
+      hobby: "盘他那枚绿松石眼罩，擦拭缅刀上的旧血槽",
+      tradeStyle: "认钱不认人，价钱说一不二，赊欠免谈",
+      kungfu: {
+        school: "渡鸦暗市",
+        moves: [
+          {
+            name: "缅刀回风",
+            desc: "百炼苗刀回旋斩击，狠辣刁钻"
+          },
+          {
+            name: "栈道迷踪",
+            desc: "暗渠栈道练出的诡步，斜里一闪没了踪影"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "百炼苗刀", quality: "紫", desc: "天都镇黑市从苗疆流出来的百炼长刀，刀身窄而微弧，刀背留着一道锻造时的锤印。黑市贩子说苗刀淬的是牛血，砍人时刀刃会发出一声极细的嗡鸣。", slot: "equipment" },
+          { name: "缅北蟒皮护胸甲", quality: "蓝", desc: "缅北巨蟒皮制的护胸甲，鳞纹细密泛着幽光，又轻又韧，是马锅头过瘴区的保命皮。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "见血封喉毒粉",
+            desc: "缅甸走私来的剧毒，黑市价千金",
+            slot: "bag"
+          }
+        ]
+      },
     },
   ]
 } };

@@ -24,6 +24,42 @@ export default { residentGroup: {
         { name: "锦官续命丹", category: "misc", quality: "紫", slot: "bag", sellable: true, cherish: 30 },
         { name: "核桃糕", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "浣花瓢把",
+      archetypeLabel: "玲珑",
+      faction: "浣花舫",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      lifeHistory: "原是岷江女水匪头领「浪里飞燕」，纵横水路十余载。后借招安拿半船沉银盘下浣花舫金盆洗手，明里做画舫生意，暗里黑白两道的脏事都经她手遮过，如今的锦官城没人不卖她三分薄面。",
+      likes: "赤金点翠钗与江雾未散时的头锅江水鱼",
+      hobby: "盘数舫上的暗账，给鸳鸯刺淬新油",
+      tradeStyle: "场面上的生意滴水不漏，私底下的人情账另算",
+      kungfu: {
+        school: "浣花舫",
+        moves: [
+          {
+            name: "分水鸳鸯刺",
+            desc: "袖中双刺交错分刺敌两臂水路要穴"
+          },
+          {
+            name: "浪里翻身",
+            desc: "水匪练出的翻浪身法，贴地一滚卸开来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "分水鸳鸯刺", quality: "蓝", desc: "一对分水鸳鸯刺，刺身细长的水战短兵，燕十三娘江上护身的家伙，双刺在手如鸳鸯交颈。", slot: "equipment" },
+          { name: "紫金蜀锦织花褙子", quality: "紫", desc: "紫金线织的蜀锦褙子，花色富丽，是浣花舫女东家待客的体面。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官续命丹",
+            desc: "舫上备着救急的续命丹，黑市难得的硬货",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "苏清音", id: "resident_suqingyin", innerRoom: "临江琵琶榭", levelCap: 3,
@@ -49,6 +85,42 @@ export default { residentGroup: {
         { name: "锦官文思膏", category: "misc", quality: "绿", slot: "bag", sellable: true, cherish: 0 },
         { name: "薄荷醒神叶", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "琵琶魁首",
+      archetypeLabel: "清冷",
+      faction: "浣花舫",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      lifeHistory: "原蜀南州判之女，父亲卷入边饷旧案死于狱中，家产抄没。她被燕十三娘赎下挂清倌头牌，攒够五百两便可脱籍，暗里一直在查父亲失落的私印与断谱下落。",
+      likes: "冰弦上泛出的一线金铁声与雪夜安静的琵琶谱",
+      hobby: "深夜校谱改谱，把心里话都藏进轮指里",
+      tradeStyle: "点曲价高不二价，懂弦中意的另当别论",
+      kungfu: {
+        school: "浣花舫",
+        moves: [
+          {
+            name: "轮指破空",
+            desc: "轮指急扫弦音化刃，声浪震敌耳膜"
+          },
+          {
+            name: "抱月回锋",
+            desc: "怀抱琵琶旋身回护，琴身巧挡来招"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "白玉轸凤尾琵琶", quality: "紫", desc: "白玉轸凤尾头的琵琶，音色清越如珠落玉盘，苏清音赖此一曲成名锦官城。", slot: "equipment" },
+          { name: "月华蝉翼素纱裙", quality: "蓝", desc: "月白色蝉翼纱裙，薄如晨雾，灯下看恍若月华织就。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官文思膏",
+            desc: "抄谱熬夜用的文思膏，清香醒神",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "柳含烟", id: "resident_liuhanyan", innerRoom: "绛纱留香阁", levelCap: 2,
@@ -74,6 +146,42 @@ export default { residentGroup: {
         { name: "桂花糖", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
         { name: "玫瑰花酿", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "红倌酒令",
+      archetypeLabel: "娇媚",
+      faction: "浣花舫",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      lifeHistory: "嘉州水乡出身，自小美名在外，入浣花舫后成了点牌第一的红倌。投壶猜枚酒令无一不精，恩客枕边的秘闻听了一肚子，银钱与姐妹情分却算得比谁都清。",
+      likes: "三杯下肚的桂花酿与投壶连中的彩头",
+      hobby: "收集恩客酒后吐的真话，分门别类记在心里",
+      tradeStyle: "陪酒明码标价，想听真话那得再加钱",
+      kungfu: {
+        school: "浣花舫",
+        moves: [
+          {
+            name: "醉眼迷花",
+            desc: "媚眼如丝巧笑嫣然，扰得敌心神一荡"
+          },
+          {
+            name: "柳腰风摆",
+            desc: "腰肢款摆如风拂柳，轻飘飘让开来招"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "鎏金藏针美人扇", quality: "蓝", desc: "鎏金美人扇，扇骨里藏着三根淬过麻药的细针，柳含烟笑盈盈摇着的从来不是摆设。", slot: "equipment" },
+          { name: "绛纱留仙软烟裙", quality: "蓝", desc: "绛色软烟罗裁的留仙裙，行走时如烟流动，故名留仙。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官烧刀子",
+            desc: "她陪客用的烧刀子，杯中常客",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "苏绛桃", id: "resident_sujiangtao", innerRoom: "兰汤熏香室", levelCap: 1,
@@ -99,6 +207,42 @@ export default { residentGroup: {
         { name: "桂花糖", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
         { name: "薄荷醒神叶", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "女",
+      title: "兰汤侍女",
+      archetypeLabel: "乖巧",
+      faction: "浣花舫",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      lifeHistory: "燕十三娘远房表侄女，入舫两年专管尾舱兰汤与脂粉采买。每逢三八入夜提竹篮走后门，替姐姐们采买不入明账的闺房物件，舫里上上下下都把她当自家小妹疼。",
+      likes: "新调的香膏与姐姐们塞给她的零嘴",
+      hobby: "调熏香配比，拿花瓣在腕上试香",
+      tradeStyle: "采买精打细算，小贩休想多赚她一文",
+      kungfu: {
+        school: "浣花舫",
+        moves: [
+          {
+            name: "香雾障目",
+            desc: "扬出一把香粉扑敌眼鼻，呛人泪目"
+          },
+          {
+            name: "篮底游身",
+            desc: "提篮错步游走，小巧身法滑不溜手"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "修香黄铜小剪", quality: "白", desc: "修剪香饼灯芯的黄铜小剪，兰汤熏香室的家什，剪口包浆油亮。", slot: "equipment" },
+          { name: "桃粉比甲窄袖襦", quality: "绿", desc: "桃粉色比甲配窄袖襦衣，是浣花舫小丫头的齐整穿戴。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "天竺暖肌膏",
+            desc: "她替姐姐们采买的暖肌膏，香室常备",
+            slot: "bag"
+          }
+        ]
+      },
     },
     // ── 唐门外堂（驻锦官城·暗巷）；家主唐老太在蜀南唐堡 ──
     {
@@ -114,6 +258,47 @@ export default { residentGroup: {
         { name: "蛇药", category: "misc", quality: "绿" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "暗巷掌柜",
+      archetype: "proud",
+      archetypeLabel: "寡言",
+      faction: "唐门",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "蜀南唐堡出来的旁支子弟，因不肯卷入本家内斗，自请外放锦官城守这间暗巷铺面。铺里卖的尽是唐门精巧机关，他话少手稳，找钱从不多找一文也不少找一文。",
+      likes: "机关簧片咬合的脆响与无人打扰的清静",
+      hobby: "拆解保养铺里的暗器样品，给机括上油",
+      tradeStyle: "价钱贴在那儿，照价付钱交货两清",
+      kungfu: {
+        school: "唐门",
+        moves: [
+          {
+            name: "袖箭连珠",
+            desc: "袖中机括连发袖箭，快如闪电"
+          },
+          {
+            name: "案后移形",
+            desc: "错步绕至案后，借铺面摆设避敌锋芒"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "峨眉刺", quality: "蓝", desc: "百花楼的姑娘防身用的短刺，刺身细如蜂针，尾部套在指尖旋转如花。兰姐说峨眉刺不是用来杀人的——是用来划衣服的，划破比刺穿更让人怕。", slot: "equipment" },
+          { name: "锦官制式软甲", quality: "蓝", desc: "都事府差役标配，内衬百层棉纸叠压，外罩青布。柳青鸢上任后重改版型——旧版卡腋下，拔刀慢一拍；新版挨了刀还能顺势反手一记。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "见血封喉毒粉",
+            desc: "唐门秘制毒粉，铺里最压箱底的货色",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "蜀南唐堡出来的旁支子弟，因不肯卷入本家内斗，自请外放锦官城守这间暗巷铺面。铺里卖的尽是唐门精巧机关，他话少手稳，找钱从不多找一文也不少找一文。",
     },
     // ── 峨眉派（驻锦官城·峨眉剑庐）──
     // 掌门与大弟子的名字按要求换过：设计稿原写「灭绝师太」「周芷若」，是《倚天》
@@ -132,6 +317,41 @@ export default { residentGroup: {
         { name: "薄荷醒神叶", category: "misc", quality: "白" },
         { name: "止血散", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "峨眉掌门",
+      archetype: "proud",
+      archetypeLabel: "严苛",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "执掌峨眉多年，一手剑法定西南武林牛耳。她不信人只信剑，对弟子严苛到刻薄，唯独在佛前会长跪不起，跪完出来照旧不认账，门派上下又敬又怕。",
+      likes: "剑刃映出的冷光与佛堂里一炷清香",
+      hobby: "拂拭佩剑试剑石，在佛前长跪默诵",
+      tradeStyle: "门派不缺香火钱，外物难动她分毫",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "峨眉金顶剑",
+            desc: "剑势凌冽如金顶晨光，一剑封喉之威"
+          },
+          {
+            name: "莲台守心",
+            desc: "剑随身走如莲台不动，绵密守御无懈可击"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "峨眉刺", quality: "蓝", desc: "百花楼的姑娘防身用的短刺，刺身细如蜂针，尾部套在指尖旋转如花。兰姐说峨眉刺不是用来杀人的——是用来划衣服的，划破比刺穿更让人怕。", slot: "equipment" },
+          { name: "青布长衫", quality: "橙", desc: "柳青鸢穿了六年的旧衣，袖口拆过三回线。上司送她时说“做了官不用天天穿官袍——脱了官袍，才知道百姓要什么”。不挡刀，却让人不忍向你落刀。", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "执掌峨眉多年，一手剑法定西南武林牛耳。她不信人只信剑，对弟子严苛到刻薄，唯独在佛前会长跪不起，跪完出来照旧不认账，门派上下又敬又怕。",
     },
     {
       name: "照微", innerRoom: "峨眉剑庐", id: "resident_zhaowei", levelCap: 4,
@@ -146,6 +366,41 @@ export default { residentGroup: {
         { name: "核桃糕", category: "misc", quality: "蓝" },
         { name: "金疮药", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "峨眉首徒",
+      archetype: "proud",
+      archetypeLabel: "柔狠",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "峨眉大弟子，剑术同辈无敌。她笑着说话时剑已出鞘，自己也不觉有何不妥——师门教诲「先客气的人先死」，她把这句话练进了骨头里。",
+      likes: "胜过同门后师父淡淡的一个点头",
+      hobby: "对镜练剑，把笑容与剑光合在一处练",
+      tradeStyle: "不收银钱，想请她出手得拿人情来换",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "笑里藏剑",
+            desc: "笑意盈盈间剑光暴起，快绝无匹"
+          },
+          {
+            name: "回风拂柳剑",
+            desc: "剑走轻灵回风拂柳，拨开来锋顺势反刺"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "峨眉刺", quality: "蓝", desc: "百花楼的姑娘防身用的短刺，刺身细如蜂针，尾部套在指尖旋转如花。兰姐说峨眉刺不是用来杀人的——是用来划衣服的，划破比刺穿更让人怕。", slot: "equipment" },
+          { name: "松纹剑", quality: "蓝", desc: "雪山派弟子人手一柄的制式长剑，剑身有天然松木纹理，不是刻意锻造——是雪山寒铁淬雪水时自然凝结的纹路。剑穗分五色，呼延雪那柄系的是白色。", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "峨眉大弟子，剑术同辈无敌。她笑着说话时剑已出鞘，自己也不觉有何不妥——师门教诲「先客气的人先死」，她把这句话练进了骨头里。",
     },
     {
       name: "虚白道姑", innerRoom: "峨眉剑庐", id: "resident_xubai", levelCap: 4,
@@ -160,6 +415,41 @@ export default { residentGroup: {
         { name: "薄荷醒神叶", category: "misc", quality: "白" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "道门当家",
+      archetype: "gentle",
+      archetypeLabel: "迟缓",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "站十二庄第九庄廿二年，是峨眉道门辈分最深的当家。与玄尘师太共事三十年没红过脸也没真同意过她一件事，慢吞吞的性子里藏着谁也挪不动的定力。",
+      likes: "慢火煎的草药汤与无人催促的清晨",
+      hobby: "站桩练气，一站就是半日不动",
+      tradeStyle: "凡事慢慢商量，急不得也催不动",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "九庄混元桩",
+            desc: "廿年庄功蓄力一击，后发先至势沉如山"
+          },
+          {
+            name: "混元卸力",
+            desc: "庄功圆融，来者劲力如泥牛入海"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "松纹剑", quality: "蓝", desc: "雪山派弟子人手一柄的制式长剑，剑身有天然松木纹理，不是刻意锻造——是雪山寒铁淬雪水时自然凝结的纹路。剑穗分五色，呼延雪那柄系的是白色。", slot: "equipment" },
+          { name: "青城道袍", quality: "蓝", desc: "三清殿道士的常服，靛青粗布，交领右衽，袖口收得极窄——青城派讲究袖不带风，免得剑意被袖子带偏。下摆有一圈竹叶暗纹。", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "站十二庄第九庄廿二年，是峨眉道门辈分最深的当家。与玄尘师太共事三十年没红过脸也没真同意过她一件事，慢吞吞的性子里藏着谁也挪不动的定力。",
     },
     {
       name: "了因师太", innerRoom: "峨眉剑庐", id: "resident_liaoyin", levelCap: 3,
@@ -174,6 +464,47 @@ export default { residentGroup: {
         { name: "三七活血散", category: "misc", quality: "绿" },
         { name: "金疮药", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "佛堂医僧",
+      archetype: "gentle",
+      archetypeLabel: "心软",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "执掌峨眉佛堂，教清心普善咒济世，城里郎中也来听她讲医理。她话密心软，谁受伤都先骂一顿再包扎，却从不肯收郎中的学费——「你们治的人比我多」。",
+      likes: "病人褪了病色的脸与佛堂氤氲的檀香",
+      hobby: "抄写医方咒文，给穷人备免费的药包",
+      tradeStyle: "问诊随缘布施，穷人看病分文不取",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "普善慈航指",
+            desc: "指力绵里藏针，点敌麻穴令其劲散"
+          },
+          {
+            name: "佛堂回身",
+            desc: "礼佛躬身般的圆融身法，侧身化开来势"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "峨眉刺", quality: "蓝", desc: "百花楼的姑娘防身用的短刺，刺身细如蜂针，尾部套在指尖旋转如花。兰姐说峨眉刺不是用来杀人的——是用来划衣服的，划破比刺穿更让人怕。", slot: "equipment" },
+          { name: "铁网僧袍", quality: "蓝", desc: "白塔守塔僧的制式僧袍，夹层衬细铁网。袍子重，夏天穿不住——但地宫阴冷，铁网常年冰凉，穿久了反而觉得那层凉意是护身符。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "金疮药",
+            desc: "佛堂常备的金疮药，施舍伤者无数",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "执掌峨眉佛堂，教清心普善咒济世，城里郎中也来听她讲医理。她话密心软，谁受伤都先骂一顿再包扎，却从不肯收郎中的学费——「你们治的人比我多」。",
     },
     {
       name: "铁莲和尚", innerRoom: "峨眉剑庐", id: "resident_tielian", levelCap: 3,
@@ -188,6 +519,41 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
         { name: "止血散", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "峨眉枪僧",
+      archetype: "devoted",
+      archetypeLabel: "沉闷",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "剑庐里唯一抄经入武的男僧，峨眉枪法唯一的传人。一天说不了十句话，说的多半是「让开」，手中枪杆磨得发亮，握处一层包浆，是他十年如一日的功课。",
+      likes: "枪杆包浆的温润手感与抄完一页经的清净",
+      hobby: "擦枪杆磨枪头，在院子里一遍遍走枪",
+      tradeStyle: "不收谢礼，施主随喜他便合掌回礼",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "铁莲贯甲枪",
+            desc: "大枪直进如莲花怒放，穿甲裂盾之势"
+          },
+          {
+            name: "枪栏铁壁",
+            desc: "横枪栏架如铁壁合围，泼水不进"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "红缨枪", quality: "绿", desc: "黑风寨马队人手一杆，枪尖磨得锃亮，红缨被风吹雨打褪成灰白。巴桑那杆的红缨是他阿妈出嫁时扎头的红布——他从未对人说过，但每次擦枪都先擦红缨。", slot: "equipment" },
+          { name: "点钢枪", quality: "紫", desc: "锦官城武馆的教头用枪，枪尖是百炼钢反复折叠锻打的，枪杆是老白蜡木。枪尖点地时枪杆会颤，颤到第三下才停——教头说这颤劲是活的。", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "剑庐里唯一抄经入武的男僧，峨眉枪法唯一的传人。一天说不了十句话，说的多半是「让开」，手中枪杆磨得发亮，握处一层包浆，是他十年如一日的功课。",
     },
     {
       name: "司徒瑛", innerRoom: "峨眉剑庐", id: "resident_situying", levelCap: 2,
@@ -202,6 +568,41 @@ export default { residentGroup: {
         { name: "熊山野蜂蜜", category: "misc", quality: "绿" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "通臂拳痴",
+      archetype: "eccentric",
+      archetypeLabel: "跳脱",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "自称白猿祖师司徒玄空后人，练得一手好通臂拳。那个「后人」身份谁也没查证过，她自己讲了三个版本，跳脱坐不住，说起拳来手舞足蹈，是门派里的活宝。",
+      likes: "与人过招切磋的热闹与白猿献果的传说",
+      hobby: "模仿猿猴动作创拳，给同门演示新招",
+      tradeStyle: "不按常规出牌，以物易物还得看她心情",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "通臂猿击",
+            desc: "双臂如猿长舒，拳出意外方位防不胜防"
+          },
+          {
+            name: "白猿攀枝",
+            desc: "身法如猿攀援，纵跃闪避灵活之极"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "乌木鞭", quality: "绿", desc: "熊山老乌木削的软鞭，鞭身有天然的木节凸起，抽出去时木节划过空气发出呜呜声。老猎户说这鞭子打人比打兽疼——木节硌骨头。", slot: "equipment" },
+          { name: "青城练气服", quality: "绿", desc: "剑坪上练剑的弟子穿的短打，比道袍利索，洗得发白。松鹤道长说穿这个摔了不心疼——「道袍摔破了要自己缝，缝一晚上，比摔疼。」", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "自称白猿祖师司徒玄空后人，练得一手好通臂拳。那个「后人」身份谁也没查证过，她自己讲了三个版本，跳脱坐不住，说起拳来手舞足蹈，是门派里的活宝。",
     },
     {
       name: "净莲", innerRoom: "峨眉剑庐", id: "resident_jinglian", levelCap: 2,
@@ -216,6 +617,41 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
         { name: "止血散", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "知客尼",
+      archetype: "gentle",
+      archetypeLabel: "缜密",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "峨眉知客尼，管进出登记与茶水，待客客气得滴水不漏。她记性极好，三个月前客人说过的话都能一字不差复述，迎来送往间不动声色地记着山门的一本明白账。",
+      likes: "登记册上工整的小楷与斟茶不洒的手稳",
+      hobby: "整理来客名册，默记各门各派的行止",
+      tradeStyle: "门规之内有求必应，门规之外滴水不进",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "拂尘缠腕",
+            desc: "拂尘如灵蛇缠敌手腕，夺其兵刃"
+          },
+          {
+            name: "莲步轻移",
+            desc: "知客迎送的轻稳步子，进退之间让开来锋"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "峨眉刺", quality: "蓝", desc: "百花楼的姑娘防身用的短刺，刺身细如蜂针，尾部套在指尖旋转如花。兰姐说峨眉刺不是用来杀人的——是用来划衣服的，划破比刺穿更让人怕。", slot: "equipment" },
+          { name: "格桑花染布衣", quality: "绿", desc: "嘎则自己染的衣裳，用后山格桑花瓣捣汁上色。染三次才染出淡紫，一下雨就掉色，掉到最后变成粉白——她说更好看。穿着它，运气也软软的。", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "峨眉知客尼，管进出登记与茶水，待客客气得滴水不漏。她记性极好，三个月前客人说过的话都能一字不差复述，迎来送往间不动声色地记着山门的一本明白账。",
     },
     {
       name: "簪娘", innerRoom: "峨眉剑庐", id: "resident_zanniang", levelCap: 2,
@@ -230,6 +666,41 @@ export default { residentGroup: {
         { name: "孟记铁铺烫伤膏", category: "misc", quality: "白" },
         { name: "青稞酒", category: "misc", quality: "白" },
       ],
+      gender: "女",
+      title: "铸刺老妇",
+      archetype: "eccentric",
+      archetypeLabel: "倔辣",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "剑庐后院打峨眉刺的老匠人，打了一辈子铁，耳朵背嘴不饶人。她给女弟子打的刺都比制式短半寸——「插头上得好看」，一边锉钢一边骂，手艺却是西南一绝。",
+      likes: "好钢淬火时的青烟与女弟子们戴上刺的笑模样",
+      hobby: "锻打峨眉刺，给刺柄錾上细密花纹",
+      tradeStyle: "手艺钱一分不让，看顺眼的后生肯多送一根",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "双刺流星",
+            desc: "双手峨眉刺翻飞如流星赶月"
+          },
+          {
+            name: "砧前稳身",
+            desc: "铁砧前练就的稳身功，硬架来袭"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "峨眉刺", quality: "蓝", desc: "百花楼的姑娘防身用的短刺，刺身细如蜂针，尾部套在指尖旋转如花。兰姐说峨眉刺不是用来杀人的——是用来划衣服的，划破比刺穿更让人怕。", slot: "equipment" },
+          { name: "市集杀猪刀", quality: "白", desc: "天都镇铁铺按斤称着卖的宽背厚刀，本是杀年猪用的。江湖人图它便宜结实，磨一磨也能开脸——就是拔出来时总带着一股洗不掉的油腥。", slot: "equipment" }
+        ],
+        sundries: []
+      },
+      fullBio: "剑庐后院打峨眉刺的老匠人，打了一辈子铁，耳朵背嘴不饶人。她给女弟子打的刺都比制式短半寸——「插头上得好看」，一边锉钢一边骂，手艺却是西南一绝。",
     },
     {
       name: "陈九", innerRoom: "峨眉剑庐", id: "resident_chenjiu", levelCap: 0,
@@ -244,6 +715,47 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
         { name: "酥油茶", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "抄经弟子",
+      archetype: "gentle",
+      archetypeLabel: "苦闷",
+      faction: "峨眉派",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "慕名投师峨眉的男弟子，进门至今抄经抄到第八十七天还没获准上校场。抄错一个字重来一页，他见人就问「还有几天」，问了八十七回，苦着脸却一天也没真懈怠。",
+      likes: "抄完一页无误的松快与梦里摸到剑柄的感觉",
+      hobby: "练字磨墨，偷偷比划师兄们练剑的姿势",
+      tradeStyle: "没有交易可做，替人抄信写联换点零嘴",
+      kungfu: {
+        school: "峨眉派",
+        moves: [
+          {
+            name: "笔架山镇",
+            desc: "抄经练出的腕力，以笔架山镇纸之势压敌兵刃"
+          },
+          {
+            name: "经卷障目",
+            desc: "抖开经卷遮挡视线，趁机退避"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "乡勇木棓", quality: "白", desc: "曲措乡各村团练发下来的枣木短棒，一头烤硬熏黑。谁家都有一根，白天赶牦牛，夜里守寨门——打不死人，但能把偷粮的手打肿三天。", slot: "equipment" },
+          { name: "乡勇布甲", quality: "白", desc: "团练发的粗麻缝棉甲，前襟一块补丁摞补丁。挡不住刀，挡得住冷——多数乡勇一辈子只指望它挡冷。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "贝叶抄经纸",
+            desc: "他抄经用的贝叶纸，一页都不能糟蹋",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "慕名投师峨眉的男弟子，进门至今抄经抄到第八十七天还没获准上校场。抄错一个字重来一页，他见人就问「还有几天」，问了八十七回，苦着脸却一天也没真懈怠。",
     },
     {
       name: "柳青鸢", id: "resident_liuqingyuan", levelCap: 5,
@@ -282,6 +794,46 @@ export default { residentGroup: {
 终局定位：终局任务「归途」有二选一分支（投靠官府／保持
 中立）。若被说服保持中立，官府不再浑水摸鱼；若选中立线，柳青鸢会
 推动终局之后任命梅朵代管曲措乡。`,
+      gender: "女",
+      title: "锦官都事",
+      archetype: "opportunist",
+      archetypeLabel: "圆滑",
+      faction: "锦官城",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "锦官城都事，官府派驻此地的代理人。手腕圆滑，对土司、喇嘛庙、雪山派、欢喜教各留一手分寸，公务身份下藏着六年未破的私人执念——上司失踪之谜，线索指向那年跑马会。",
+      likes: "案头一杯菊花茶与各方卖她面子的分寸感",
+      hobby: "翻旧卷宗比对笔迹，夜里私查失踪旧案",
+      tradeStyle: "官府人不做买卖，人情往来却是她的硬通货",
+      kungfu: {
+        school: "锦官城",
+        moves: [
+          {
+            name: "官威镇喝",
+            desc: "一声官威镇喝，气势压敌半头"
+          },
+          {
+            name: "青鸢回旋",
+            desc: "身法如鸢回旋，轻巧避实就虚"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "青鸢", quality: "橙", desc: "柳青鸢的随身软鞭，鞭梢系一枚青铜鸢鸟，甩出去时鸟喙会叼住目标——被缠上的人手脚发滞，出招愈发迟涩。她练鞭时抽断三棵柳树，从此院里只剩柏。", slot: "equipment" },
+          { name: "青鸢尾", quality: "橙", desc: "柳青鸢亲手磨的飞刀三柄，形如鸢尾花瓣，刀脊刻着她名字里的“鸢”字。三柄藏在官袍袖口、腰间、靴筒——老兵说她的上司失踪后她开始随身带刀，不是防人，是防自己某天会忘了查下去。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "柳青鸢的菊花茶",
+            desc: "她案头常备的菊花茶，清火明目",
+            slot: "bag"
+          }
+        ]
+      },
     },
     {
       name: "侯敢", id: "resident_hougan", levelCap: 3,
@@ -300,6 +852,46 @@ export default { residentGroup: {
 编入锦官城差役班后一路做到班头——柳青鸢用他，就因为他记账比打人还
 细：兵备库里一把腰刀进出一文钱都要落册。他常说自己不会做官，只会
 看门，「门看好了，城里才睡得着」。`,
+      gender: "男",
+      title: "差役班头",
+      archetype: "chivalrous",
+      archetypeLabel: "耿直",
+      faction: "锦官城",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "北边军镇退下来的老卒，左腿受过骑兵重创落了瘸。编入差役班一路做到班头，记账比打人还细，发卖官仓货只认册子不认人，护短是真护短，城里营房离了他转不动。",
+      likes: "账册上齐整的墨迹与营房里弟兄们的鼾声",
+      hobby: "清点兵备库，给腰刀箭矢挨个上油保养",
+      tradeStyle: "官仓货只认册子不讲价，私下肯替弟兄垫钱",
+      kungfu: {
+        school: "锦官城",
+        moves: [
+          {
+            name: "军阵劈杀",
+            desc: "军镇练出的劈杀术，大开大合一往无前"
+          },
+          {
+            name: "瘸步铁闸",
+            desc: "拖着瘸腿仍如铁闸守门，寸步不让"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "巡捕营制式腰刀", quality: "绿", desc: "土司府巡捕营统一配发，刀鞘烙着编号，握把缠红漆布。制式归制式，二十把里总有三五把是以次充好的私铸货——认得出的老兵会挑刀柄不晃的那把。", slot: "equipment" },
+          { name: "锦官巡街棍", quality: "白", desc: "锦官城差役配发的红漆硬木棍，漆面磨得斑驳。打人不见血、留得住活口——差役说这是规矩，也是本事。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官烧刀子",
+            desc: "营房夜里御寒的烧刀子，班头藏了一坛",
+            slot: "bag"
+          }
+        ]
+      },
     },
     // 合稿·锦官城「三、人物」原创角色补驻场。
     {
@@ -315,6 +907,47 @@ export default { residentGroup: {
         { name: "锦官烧刀子", category: "misc", quality: "蓝" },
         { name: "参须茶包", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "刑名师爷",
+      archetype: "opportunist",
+      archetypeLabel: "世故",
+      faction: "锦官城",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "省城派来的旧派文吏，在都事府做刑名师爷多年。表面唯唯诺诺，背地里迷信官场资历，屡屡向省城递密折催收曲措乡税卡，是柳青鸢身边一条笑里藏针的老狐。",
+      likes: "省城来的文书印信与酒席上的一声「老资历」",
+      hobby: "写密折练书法，收集官员升迁调补的小道消息",
+      tradeStyle: "不收明面上的银子，办事讲究一个「意思到了」",
+      kungfu: {
+        school: "锦官城",
+        moves: [
+          {
+            name: "铁尺点穴",
+            desc: "师爷铁尺点打穴位，文吏也有三分武"
+          },
+          {
+            name: "官袍滑步",
+            desc: "官袍一撩滑步退避，官场练出的闪身功夫"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "乌木铁骨折扇", quality: "绿", desc: "孙文墨的乌木折扇，扇骨夹铁，聊以防身。平日只拿来指点案卷。", slot: "equipment" },
+          { name: "藏青缎面师爷长衫", quality: "绿", desc: "刑名师爷的藏青缎面长衫，内袋极多，善藏文书和密折。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "锦官文思膏",
+            desc: "写折子必备的文思膏，省城同僚都用这个",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "省城派来的旧派文吏，在都事府做刑名师爷多年。表面唯唯诺诺，背地里迷信官场资历，屡屡向省城递密折催收曲措乡税卡，是柳青鸢身边一条笑里藏针的老狐。",
     },
     {
       name: "裴九江", innerRoom: "巡检校场·锦官武馆后院", id: "resident_peijiujiang", levelCap: 3,
@@ -329,6 +962,47 @@ export default { residentGroup: {
         { name: "熊山续骨膏", category: "misc", quality: "绿" },
         { name: "酥油茶", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "巡检总捕",
+      archetype: "chivalrous",
+      archetypeLabel: "刚正",
+      faction: "锦官城",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "锦官北巡检司总捕头，兼管武馆校场操练。刚正务实厌恶油滑，多年缉捕生涯里恨血刀部入骨，独对黑风寨巴桑存三分敬意——那是打出来的惺惺相惜。",
+      likes: "校场上整齐的操练声与案犯落网的痛快",
+      hobby: "擦拭捕头铁尺，给校场新兵纠正架势",
+      tradeStyle: "公门人不取分文，谢礼一概回绝",
+      kungfu: {
+        school: "锦官城",
+        moves: [
+          {
+            name: "捕风捉影",
+            desc: "缉捕练出的擒拿手法，锁敌关节快准狠"
+          },
+          {
+            name: "铁尺横拦",
+            desc: "铁尺横拦硬架，公门硬功不闪不避"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "熟铜双铁尺", quality: "蓝", desc: "裴九江腰间那对熟铜短铁尺，磨得发亮，专破刀剑、锁拿筋脉。", slot: "equipment" },
+          { name: "巡检玄铁犀皮甲", quality: "蓝", desc: "巡检司官造的犀皮甲，内嵌玄铁片，做工精良。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "熊山续骨膏",
+            desc: "缉捕跌打常备的续骨膏，疗效极佳",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "锦官北巡检司总捕头，兼管武馆校场操练。刚正务实厌恶油滑，多年缉捕生涯里恨血刀部入骨，独对黑风寨巴桑存三分敬意——那是打出来的惺惺相惜。",
     },
     {
       name: "宋小乙", innerRoom: "清风茶馆", id: "resident_songxiaoyi", levelCap: 1,
@@ -343,6 +1017,51 @@ export default { residentGroup: {
         { name: "参须茶包", category: "misc", quality: "白" },
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "快班捕快",
+      archetype: "gentle",
+      archetypeLabel: "热络",
+      faction: "锦官城",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "快班年轻捕快，清风茶馆的常客，跑西路传信最多。热心嘴碎贪吃好凑热闹，查案盯梢却比猎犬还敏锐，极崇拜柳青鸢与裴九江，一心想攒够资历进巡检司快班。",
+      likes: "茶馆里的酱牛肉与破案后班头的一句夸",
+      hobby: "琢磨盯梢跟踪的门道，收集各路小道消息",
+      tradeStyle: "公差不做买卖，蹭顿茶饭倒是很乐意",
+      kungfu: {
+        school: "锦官城",
+        moves: [
+          {
+            name: "雁翎快斩",
+            desc: "雁翎短刀快斩，年轻气盛攻势凌厉"
+          },
+          {
+            name: "茶棚滑步",
+            desc: "茶棚市井练出的滑步，人堆里穿梭自如"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "轻铁雁翎短刀",
+            quality: "白",
+            desc: "快班制式雁翎短刀，轻巧趁手",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "锦官烧刀子",
+            desc: "盯梢夜里驱寒的烧刀子",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "快班年轻捕快，清风茶馆的常客，跑西路传信最多。热心嘴碎贪吃好凑热闹，查案盯梢却比猎犬还敏锐，极崇拜柳青鸢与裴九江，一心想攒够资历进巡检司快班。",
     },
     {
       name: "沈归尘", innerRoom: "刑名东厢·卷宗库房", id: "resident_shenguichen", levelCap: 2,
@@ -357,6 +1076,47 @@ export default { residentGroup: {
         { name: "酥油茶", category: "misc", quality: "白" },
         { name: "甜奶茶", category: "misc", quality: "白" },
       ],
+      gender: "男",
+      title: "卷宗老吏",
+      archetype: "devoted",
+      archetypeLabel: "古板",
+      faction: "锦官城",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "都事府卷宗阁老吏，原是旧年失踪上司的书办。过目不忘，对人冷淡却对每一页纸敬若神明，上司失踪后他守着卷宗阁不肯挪窝，坚信白纸黑字里藏着真相。",
+      likes: "陈年纸墨的霉香与一页对得上号的卷宗",
+      hobby: "修补虫蛀的旧卷宗，给每册档案做索引",
+      tradeStyle: "卷宗不外卖，熟人查档得按规矩登记",
+      kungfu: {
+        school: "锦官城",
+        moves: [
+          {
+            name: "戒尺镇纸",
+            desc: "紫檀戒尺镇纸般压下，沉稳有力"
+          },
+          {
+            name: "架阁闪身",
+            desc: "卷宗架间练出的窄身法，侧闪避让"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          { name: "紫檀铜头戒尺", quality: "白", desc: "卷宗阁老吏沈归尘的紫檀戒尺，铜包头，专敲乱碰卷宗者的手背。", slot: "equipment" },
+          { name: "素灰加厚棉袍", quality: "白", desc: "素灰色的加厚棉袍，沾着旧纸尘埃与松烟墨香，抵御卷宗库的阴寒。", slot: "equipment" }
+        ],
+        sundries: [
+          {
+            name: "贝叶抄经纸",
+            desc: "他修补卷宗用的贝叶纸，纸质坚韧",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "都事府卷宗阁老吏，原是旧年失踪上司的书办。过目不忘，对人冷淡却对每一页纸敬若神明，上司失踪后他守着卷宗阁不肯挪窝，坚信白纸黑字里藏着真相。",
     },
     {
       name: "鬼算子韩九", id: "resident_guisuanzihanjiu", innerRoom: "桥洞鬼灯集", levelCap: 3,
@@ -376,6 +1136,46 @@ export default { residentGroup: {
         { name: "蜀宫秘戏古卷", category: "misc", quality: "紫", slot: "bag", sellable: true, cherish: 35 },
         { name: "锦官烧刀子", category: "misc", quality: "蓝", slot: "bag", sellable: true, cherish: 0 },
       ],
+      gender: "男",
+      title: "鬼灯牙人",
+      archetypeLabel: "阴骘",
+      faction: "鬼灯市",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      lifeHistory: "原北衙赃罚库二十年老书办，被孙文墨拿去顶亏空案革职。遂凭满腹官场烂账在排水桥洞支起鬼灯市，专收差役私吞兵甲与抄家流出的秘器，给够银子连海捕底稿都敢卖。",
+      likes: "赃罚库里学来的鉴宝眼力与蒙头数银子的夜晚",
+      hobby: "鉴定来路不明的古董，给每件黑货编暗码",
+      tradeStyle: "黑货按成色开价，交情不值钱，消息另计价",
+      kungfu: {
+        school: "鬼灯市",
+        moves: [
+          {
+            name: "铁笔穿喉",
+            desc: "判官铁笔直刺咽喉，阴狠毒辣"
+          },
+          {
+            name: "桥洞潜影",
+            desc: "桥洞暗处练出的潜身功夫，阴影里一缩就没"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "淬毒判官铁笔",
+            quality: "蓝",
+            desc: "淬毒判官笔，韩九吃饭的家伙什",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "缺角半文钱",
+            desc: "鬼灯市的记账信物，半个铜板缺一角",
+            slot: "bag"
+          }
+        ]
+      },
     },
   ]
 } };
