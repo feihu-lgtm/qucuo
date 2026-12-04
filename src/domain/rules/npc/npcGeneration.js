@@ -13,7 +13,7 @@
 
 import { random } from "../../../utils/rng.js";
 import { makeItem, ITEM_CATEGORY } from "../economy/equipment.js";
-import { makeItemSmart } from "../../data/items/catalog.js";
+import { makeItemSmart, CATALOG_INDEX } from "../../data/items/catalog.js";
 import { generateNpcAttributes, getTierPower, generateNpcCombatStats } from "./npcStats.js";
 import { generateNpcMoveset, deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { isOcNpc, OC_BY_NAME, ocCarryItems, rollNpcCarry } from "./npcCarry.js";
@@ -76,8 +76,16 @@ export function ensureNpcCombatData(npc, options = {}) {
       const pushStealable = (spec, qualityFallback) => {
         if (!spec?.name || have.has(spec.name)) return;
         have.add(spec.name);
+        // 类目/品阶以名录词条为准（Review：equipment 件落成 MISC 就不能装备了）——
+        // makeItemSmart 对具名货本来就以 catalog 覆写，这里显式取词条只是让
+        // 非名录兜底件也走同一个入口，行为不变。
+        const catEntry = CATALOG_INDEX[spec.name];
         carriedItems.push({
-          ...makeGameItem({ name: spec.name, category: ITEM_CATEGORY.MISC, quality: spec.quality || qualityFallback }),
+          ...makeGameItem({
+            name: spec.name,
+            category: catEntry?.category || ITEM_CATEGORY.MISC,
+            quality: catEntry?.quality || spec.quality || qualityFallback,
+          }),
           ...(spec.desc ? { desc: spec.desc } : {}),
           id: `${npc.id}_st${extra++}`,
           stolen: false,

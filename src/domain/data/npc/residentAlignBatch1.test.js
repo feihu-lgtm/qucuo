@@ -559,4 +559,20 @@ describe("房间 NPC 机制通路（Review 0001/0002）", () => {
       expect(names.filter((n) => n === e.name).length, `${e.name} 重复落地`).toBe(1);
     }
   });
+
+  it("落地件类目/品阶与 CATALOG_INDEX 一致（Review 补①：equipment 不成杂物）", () => {
+    for (const { npc } of ALL) {
+      if (!Array.isArray(npc.carry) || !npc.stealables) continue;
+      const built = buildRoomNpcWithCombat(npc, { luck: 5 });
+      const byName = new Map((built.carriedItems || []).map((it) => [it.name, it]));
+      for (const spec of [...(npc.stealables.equipment || []), ...(npc.stealables.sundries || [])]) {
+        const entry = CATALOG_INDEX[spec.name];
+        if (!entry) continue; // 名录命中另有专测
+        const landed = byName.get(spec.name);
+        expect(landed, `${npc.name}.${spec.name} 未落地`).toBeTruthy();
+        expect(landed.category, `${npc.name}.${spec.name} 类目`).toBe(entry.category);
+        expect(landed.quality, `${npc.name}.${spec.name} 品阶`).toBe(entry.quality);
+      }
+    }
+  });
 });
