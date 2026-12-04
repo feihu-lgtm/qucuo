@@ -2,6 +2,7 @@
 // ============================================================================
 // 为什么单拎一个文件：OC 数据卡写的是 kungfu:{school, moves:[{name,desc}]}，
 // 但战斗引擎只认 deriveMovesetFromSig 的 slot 形 {攻击/防御/状态/疗伤:{name,desc,archetype?}}。
+// 冒险者/常驻卡面的招式描述写 effect 键（adventurers.js 口径），读取时 desc||effect 双兼容。
 // 这份翻译同时被两条路用：
 //   ① 入队伙伴（companion.createImportedCompanion → 团战/切磋队友）
 //   ② 房间里的 OC 本人当对手（npcMovesets.deriveSignatureMoveset 的兜底）
@@ -41,11 +42,17 @@ const DEFAULT_SLOT = {
   状态: { name: "虚实相扰", desc: "虚晃一招，扰乱对手的节奏。" },
 };
 
+// 否定/清除语境剥离：「解除中毒」「免疫控制」「打断毒咒」「驱散致盲」里的
+// 状态词不是本招施加的效果，而是被本招清除/抵御的对象——评分前先剥掉，
+// 否则解毒招会被判成施毒、免控守势会被判成控制招。
+const stripNegated = (text) =>
+  text.replace(/(解除|祛除|驱散|清除|化解|免疫|抵御|打断|反弹|防住|防御|防止)[^，。；、]{0,8}?(中毒|毒咒|毒|蛊|封穴|点穴|致乱|混乱|眩晕|控制|沉睡|睡眠|致盲|麻痹|减速|定身|冰封|恐惧|燃烧|流血)/g, "$1");
+
 const scoreOf = (text, slot) => (text.match(KEYWORDS[slot]) || []).length;
 
 // 每招对每个槽的得分；首招对攻击槽 +0.5（"首招作攻击"的老约定，描述含糊时仍偏攻击）
 function slotScores(move, index) {
-  const text = `${move.name || ""}${move.desc || ""}`;
+  const text = stripNegated(`${move.name || ""}${move.desc || move.effect || ""}`);
   const scores = {};
   for (const slot of SLOT_ORDER) scores[slot] = scoreOf(text, slot);
   if (index === 0) scores.攻击 += 0.5;
@@ -80,9 +87,9 @@ export function ocSignatureMoves(adv) {
   for (const { i, slot } of candidates) {
     if (used.has(i) || sig[slot]) continue;
     const m = moves[i];
-    const entry = { name: m.name, desc: m.desc };
+    const entry = { name: m.name, desc: m.desc || m.effect };
     if (slot === "状态") {
-      const hit = STATUS_ARCHETYPES.find(([re]) => re.test(`${m.name}${m.desc || ""}`));
+      const hit = STATUS_ARCHETYPES.find(([re]) => re.test(stripNegated(`${m.name}${m.desc || m.effect || ""}`)));
       if (hit) entry.archetype = hit[1];
     }
     sig[slot] = entry;
