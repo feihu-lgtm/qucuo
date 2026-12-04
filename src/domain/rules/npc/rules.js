@@ -165,7 +165,15 @@ export const residentNpcRule = {
       .filter((npc) => !isGoneResident(npc))
       .filter((npc) => !rdvAwayNames.has(npc.name))
       .filter((npc) => currentNpcNames.has(npc.name) || !cachedNpcNames.has(npc.name))
-      .map(toRoomNpcWithCombat);
+      .map(toRoomNpcWithCombat)
+      // v0.24.16 晋升常驻交接：游走册里冻结的 carrySnapshot（偷/卖/扔痕迹）随迁身物
+      // 带入驻场身，否则晋升即洗白、被扒过的固定物重复再生（Review 实证）。
+      .map((npc) => {
+        if (npc?.homeResident && wanderPositions[npc.name]?.carrySnapshot && !existingByName.get(npc.name)?.carriedItems) {
+          return { ...npc, carriedItems: wanderPositions[npc.name].carrySnapshot.map((item) => ({ ...item })) };
+        }
+        return npc;
+      });
     // #752 U8 节期驻场注入：后山平台各房按 PAOMA_FESTIVAL_GUESTS 会场房间请人。
     // 数据源是原驻地 resident 档案（人名逐字对齐），innerRoom 覆写为会场房间——
     // 在场判定 isNpcVisibleInInnerRoom 认 npc.innerRoom，天然同源。
@@ -265,7 +273,7 @@ export const residentNpcRule = {
     // 不再按日种子重掷——子夜更替不会让人凭空蒸发。
     const wanderPositions = positionsWithFallback(state.varTree?.世界?.游走册, time);
     const worldAdventurers = ADVENTURER_POOL
-      .filter((adv) => !adv.homeDistrict && wanderPositions[adv.name]?.at === room.name)
+      .filter((adv) => !adv.homeResident && wanderPositions[adv.name]?.at === room.name)
       .map((adv) => ({ ...adv, adventurer: true, adventurerDay: dayIdx }))
       .filter(notRecruited)
       .filter((adv) => !isCompanionUnlockedByName(companionState, adv.name))

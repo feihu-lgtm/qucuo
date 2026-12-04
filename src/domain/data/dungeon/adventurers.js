@@ -15,6 +15,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_yan_wanyan",
       "name": "燕绾烟",
+    homeDistrict: "天都镇",
       "title": "梁上偷香",
       "archetype": "opportunist",
       "archetypeLabel": "狡黠",
@@ -67,6 +68,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_lu_zhuochen",
       "name": "陆濯尘",
+    homeDistrict: "雪山派",
       "title": "孤鸿照雪",
       "archetype": "chivalrous",
       "archetypeLabel": "侠义",
@@ -119,6 +121,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_gu_kuanglan",
       "name": "顾狂澜",
+    homeDistrict: "丹霞城",
       "title": "醉斩春风",
       "archetype": "greedy",
       "archetypeLabel": "贪财",
@@ -171,6 +174,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_shen_nongshu",
       "name": "沈弄枢",
+    homeDistrict: "蜀南唐堡",
+    homeResident: true,
       "title": "鬼手裁骨",
       "archetype": "eccentric",
       "archetypeLabel": "怪杰",
@@ -224,6 +229,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_xiao_chenji",
       "name": "萧沉戟",
+    homeDistrict: "锦官城",
+    homeResident: true,
       "title": "铁衣镇岳",
       "archetype": "chivalrous",
       "archetypeLabel": "侠义",
@@ -276,6 +283,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_pei_chiye",
       "name": "裴炽野",
+    homeDistrict: "黑风寨",
+    homeResident: true,
       "title": "焚天赤拳",
       "archetype": "chivalrous",
       "archetypeLabel": "侠义",
@@ -328,6 +337,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_shen_zhuoqing",
       "name": "沈濯清",
+    homeDistrict: "锦官城",
       "title": "渡厄青囊",
       "archetype": "chivalrous",
       "archetypeLabel": "侠义",
@@ -381,6 +391,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_pei_jingzhe",
       "name": "裴惊蛰",
+    homeDistrict: "雾隐寨",
+    homeResident: true,
       "title": "碧落蛇君",
       "archetype": "eccentric",
       "archetypeLabel": "怪杰",
@@ -434,6 +446,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_cui_shiyin",
       "name": "崔市隐",
+    homeDistrict: "锦官城",
+    homeResident: true,
       "title": "铁算阎罗",
       "archetype": "greedy",
       "archetypeLabel": "贪财",
@@ -488,6 +502,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_su_shang",
       "name": "素商",
+    homeDistrict: "广汉",
+    homeResident: true,
       "title": "踏月无痕",
       "archetype": "opportunist",
       "archetypeLabel": "狡黠",
@@ -543,6 +559,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_li_cangshan",
       "name": "厉苍山",
+    homeDistrict: "黑风寨",
+    homeResident: true,
       "title": "折戟镇岳",
       "archetype": "chivalrous",
       "archetypeLabel": "侠义",
@@ -596,6 +614,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_yu_zhaoye",
       "name": "虞照夜",
+    homeDistrict: "天都镇",
+    homeResident: true,
       "title": "绛唇听风",
       "archetype": "opportunist",
       "archetypeLabel": "狡黠",
@@ -651,6 +671,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_bai_ranshuang",
       "name": "白染霜",
+    homeDistrict: "焚风渡",
       "title": "碎雪辞幽",
       "archetype": "eccentric",
       "archetypeLabel": "孤僻绝尘",
@@ -705,7 +726,9 @@ export const ADVENTURER_POOL = Object.freeze([
     },
 {
       "id": "adv_yun_jiwei",
-      "name": "云霁微", "intimacy": {  threshold: 35, style: "清冷矜持" },
+      "name": "云霁微",
+    homeDistrict: "玉泉寨",
+    homeResident: true, "intimacy": {  threshold: 35, style: "清冷矜持" },
       "title": "暮雨撩云",
       "archetype": "opportunist",
       "archetypeLabel": "见风使舵",
@@ -758,6 +781,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_ye_qingya",
       "name": "叶轻崖",
+    homeDistrict: "打箭炉",
       "title": "剑动流岚",
       "archetype": "chivalrous",
       "archetypeLabel": "行侠仗义",
@@ -810,6 +834,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_qu_youzhu",
       "name": "曲幽竹",
+    homeDistrict: "雾隐寨",
       "title": "碧影盘丝",
       "archetype": "greedy",
       "archetypeLabel": "贪得无厌",
@@ -861,7 +886,9 @@ export const ADVENTURER_POOL = Object.freeze([
     },
 {
       "id": "adv_qu_lingxi",
-      "name": "曲灵犀", "intimacy": {  threshold: 30, style: "灵巧狡黠" },
+      "name": "曲灵犀",
+    homeDistrict: "雾隐寨",
+    homeResident: true, "intimacy": {  threshold: 30, style: "灵巧狡黠" },
       "title": "幻海幽昙",
       "archetype": "opportunist",
       "archetypeLabel": "诡谲难测",
@@ -916,6 +943,8 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_yan_lie",
       "name": "燕烈",
+    homeDistrict: "焚风渡",
+    homeResident: true,
       "title": "焚天红莲",
       "archetype": "chivalrous",
       "archetypeLabel": "嫉恶如仇",
@@ -971,6 +1000,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_bai_lingshuang",
       "name": "白凌霜",
+    homeDistrict: "焚风渡",
       "title": "飞雪落梅",
       "archetype": "eccentric",
       "archetypeLabel": "孤高冷傲",
@@ -1023,7 +1053,8 @@ export const ADVENTURER_POOL = Object.freeze([
     },
 {
       "id": "adv_qu_yansi",
-      "name": "曲艳丝", "intimacy": {  threshold: 25, style: "冶艳撩人" },
+      "name": "曲艳丝",
+    homeDistrict: "雾隐寨", "intimacy": {  threshold: 25, style: "冶艳撩人" },
       "title": "蛊影千幻",
       "archetype": "opportunist",
       "archetypeLabel": "见风使舵",
@@ -1076,6 +1107,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_nie_qiuhong",
       "name": "聂秋红",
+    homeDistrict: "丹霞城",
       "title": "惊雷掠日",
       "archetype": "chivalrous",
       "archetypeLabel": "豪侠仗义",
@@ -1128,6 +1160,7 @@ export const ADVENTURER_POOL = Object.freeze([
 {
       "id": "adv_yin_ruyue",
       "name": "殷如月",
+    homeDistrict: "焚风渡",
       "title": "焚天圣女",
       "archetype": "greedy",
       "archetypeLabel": "贪得无厌",
@@ -1202,7 +1235,7 @@ export function getWorldAdventurers(districtName, time = 0) {
   const dayIdx = Math.floor((time ?? 0) / 24);
   const matched = [];
   for (const adv of ADVENTURER_POOL) {
-    if (adv.homeDistrict) continue;
+    if (adv.homeResident) continue;
     const rng = seededRand(dayIdx, `world_adv_${adv.id}`);
     const targetDistrict = districts[Math.floor(rng() * districts.length) % districts.length];
     if (targetDistrict === districtName) {

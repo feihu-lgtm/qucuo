@@ -42,12 +42,13 @@ export const OC_MOVE_CHANCE = 0.05;
 const FOODIE_RE = /吃|馋|酒|饭|肉|饕|食/;
 const EATERY_RE = /楼|客栈|食|酒|茶|饭|厨|锅庄/;
 
-// 全部游走 OC：两池合册，有固定落脚据点（homeDistrict）的不在游走之列；
-// 挂名常驻身份的（姬无双/樊未离——驻场表里的永久居民）也不是游走者，
+// 全部游走 OC：两池合册。v0.24.16 起 homeDistrict 是「老家锚点」不再移出游走池——
+// 游走者也有老家，游走以锚点为心；只有显式 homeResident:true 的常驻者不游走；
+// 挂名驻场身份的（姬无双/樊未离——驻场表里的永久居民）也不是游走者，
 // 否则驻所之外还会刷出第二个游走身（Review 实证：姬无双在大草甸分身）。
 const RESIDENT_NAMES = new Set(getAllResidentNpcNames());
 export const WANDERING_OCS = Object.freeze(
-  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((adv) => !adv.homeDistrict && !RESIDENT_NAMES.has(adv.name)),
+  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((adv) => !adv.homeResident && !RESIDENT_NAMES.has(adv.name)),
 );
 
 const ACTIVE_DISTRICTS = Object.freeze(
@@ -59,7 +60,10 @@ function districtHasEatery(district) {
   return (getBuildingsForLocation(district) || []).some((b) => EATERY_RE.test(b?.name || b?.label || ""));
 }
 
-// 这名冒险者的活动范围（据点集合）：派系就近落点，无处落脚的纯随机全图
+// 这名冒险者的活动范围（据点集合）：homeDistrict 锚点有效时锚点必在范围内
+// （权重见 wanderWeightOf——锚点×4 偏心老家），其余按派系就近铺开；
+// 锚点不可达/非活跃据点（白塔这类游走豁免区）时派系就近 fallback；
+// 无处落脚的散人纯随机全图。
 export function wanderRangeOf(adv) {
   if (Array.isArray(adv?.wanderPrefs?.districts) && adv.wanderPrefs.districts.length) {
     const chosen = adv.wanderPrefs.districts.filter((d) => ACTIVE_DISTRICTS.includes(d));
@@ -67,14 +71,20 @@ export function wanderRangeOf(adv) {
   }
   const near = ocNearFaction(adv);
   const ranged = ACTIVE_DISTRICTS.filter((d) => NODE_PASSERS[d].factions.some(([f]) => f === near));
-  return ranged.length ? ranged : [...ACTIVE_DISTRICTS];
+  const base = ranged.length ? [...ranged] : [...ACTIVE_DISTRICTS];
+  const anchor = adv?.homeDistrict;
+  if (anchor && ACTIVE_DISTRICTS.includes(anchor) && !base.includes(anchor)) base.unshift(anchor);
+  return base;
 }
 
-// 目的地权重：吃货偏爱有吃喝处的据点（×3），其余一律平等
+// 目的地权重：老家锚点 ×4（游走以锚点为心），吃货偏爱有吃喝处的据点（×3），其余一律平等
+const ANCHOR_WEIGHT = 4;
 export function wanderWeightOf(adv, district) {
+  let w = 1;
+  if (adv?.homeDistrict && district === adv.homeDistrict) w *= ANCHOR_WEIGHT;
   const foodie = FOODIE_RE.test(`${adv?.brief || ""} ${adv?.personality || ""}`);
-  if (foodie && districtHasEatery(district)) return 3;
-  return 1;
+  if (foodie && districtHasEatery(district)) w *= 3;
+  return w;
 }
 
 // 在据点内层公共房间里挑一间落座；无内层地图的据点返回 null（外层活动）
@@ -114,13 +124,20 @@ export function positionsWithFallback(registry, time = 0) {
   return out;
 }
 
-// 加权抽一个目的地（排除当前所在据点；范围只剩一处时不挪窝）
+// 加权抽一个目的地。v0.24.16 锚点语义：现址也入候选——重抽中现址即留步（返回 null），
+// 否则双据点范围者被强制对半钟摆、锚点权重永远不生效（Review 实证：燕绾烟两处各半）。
+// 锚点×4 在老家时 4/5 留步、在外时 4/5 归家——「游走以锚点为心」由此成立。
 function pickDestination(adv, fromAt, rng) {
-  const range = wanderRangeOf(adv).filter((d) => d !== fromAt);
+  const full = wanderRangeOf(adv);
+  const range = full.filter((d) => d !== fromAt);
   if (!range.length) return null;
+  // 现址在范围内才有留步资格（历史册子记位可能在范围外——那必须挪）
+  const stayWeight = full.includes(fromAt) ? wanderWeightOf(adv, fromAt) : 0;
   const weights = range.map((d) => wanderWeightOf(adv, d));
-  const total = weights.reduce((s, w) => s + w, 0);
+  const total = weights.reduce((s, w) => s + w, 0) + stayWeight;
   let r = rng() * total;
+  if (r < stayWeight) return null; // 留步
+  r -= stayWeight;
   for (let i = 0; i < range.length; i++) {
     r -= weights[i];
     if (r < 0) return range[i];
@@ -209,9 +226,23 @@ export const ocWanderRule = {
       next[adv.name] = entry;
     }
 
-    // 册子瘦身：池子里已经没有的名字（改名/下架）不留在账上
+    // 册子瘦身：池子里已经没有的名字（改名/下架）不留在账上。
+    // 例外：新晋常驻者（homeResident 晋升）的条目冻结保留——carrySnapshot 是偷/卖/扔
+    // 痕迹唯一真源，驻场注入链凭它交接随身物，删了就是晋升即洗白（Review 实证）。
+    const ocResidentNames = new Set(
+      [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((a) => a.homeResident).map((a) => a.name),
+    );
     for (const name of Object.keys(registry)) {
-      if (!WANDERING_OCS.some((adv) => adv.name === name)) changed = true;
+      if (!WANDERING_OCS.some((adv) => adv.name === name) && !ocResidentNames.has(name)) changed = true;
+    }
+    // 常驻者冻结条目随迁：位置不再推进（不入游走循环），carrySnapshot 永驻供驻场链交接。
+    // at 重写为老家——人如今驻场在老家，留旧游荡记位会让读档归一化把老家副本当分身清掉、
+    // 搬家后的随身物变动全丢（Review 0003 实证）。
+    for (const name of ocResidentNames) {
+      if (registry[name]?.at && !next[name]) {
+        const home = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].find((a) => a.name === name)?.homeDistrict;
+        next[name] = { ...registry[name], at: home || registry[name].at };
+      }
     }
 
     if (!changed && evictions.length === 0) return null;

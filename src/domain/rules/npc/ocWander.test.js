@@ -36,8 +36,8 @@ describe("OC 冒险者名册游走（大肥鱼跑路案）", () => {
     expect(range).toContain("鱼定村");
     expect(range).not.toContain("锦官城");
     expect(range).not.toContain("天龙营");
-    // 嘴馋性情 → 有吃喝处的据点权重 3，没有的 1
-    expect(wanderWeightOf(yu, "鱼定村")).toBe(3); // 老孙饭馆
+    // v0.24.16 锚点语义：鱼定村是她老家锚点（×4），叠加嘴馋偏爱吃喝处（×3）= 12
+    expect(wanderWeightOf(yu, "鱼定村")).toBe(12); // 锚点×4 · 老孙饭馆×3
     expect(wanderWeightOf(yu, "鱼定土司")).toBe(1);
   });
 

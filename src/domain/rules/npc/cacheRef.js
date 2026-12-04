@@ -57,6 +57,11 @@ export function hydrateCachedNpc(slim) {
   return { ...src, ...slim };
 }
 
+// OC 常驻者 → 老家据点映射（晋升迁移判定用）
+const OC_RESIDENT_HOME = Object.fromEntries(
+  [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((a) => a.homeResident && a.homeDistrict).map((a) => [a.name, a.homeDistrict]),
+);
+
 // B01+B13 读档归一化（纯函数）：
 // ① 游走册权威去分身——在册 OC 只许出现在册子记位的据点缓存，其余副本清掉
 // ② 全量 slim——体积降半以上（I16）
@@ -64,6 +69,9 @@ export function hydrateCachedNpc(slim) {
 export function normalizeRoomCache(cache, varTree) {
   if (!cache || typeof cache !== "object") return cache;
   const registry = varTree?.世界?.游走册 || {};
+  const rdvAway = new Set((varTree?.世界?.约会 || [])
+    .filter((r) => r.status === "arrived" || r.status === "met")
+    .map((r) => r.npcName));
   const out = {};
   for (const [district, entry] of Object.entries(cache)) {
     if (!entry?.npcs) { out[district] = entry; continue; }
@@ -71,6 +79,12 @@ export function normalizeRoomCache(cache, varTree) {
       const at = npc?.name && registry[npc.name]?.at;
       // 在册且册子记位不是本据点 → 是分身残影，清掉
       if (at && at !== district) return false;
+      // v0.24.16 晋升常驻迁移：homeResident 者如今在老家驻场，旧档里游荡期
+      // 落在别处的缓存副本全是残影——不清则驻场注入链视缓存为权威、老家永远刷不出
+      // （Review 实证）。老家房内的副本保留（位置本就正确）。
+      // 赴约在外例外：约会单 arrived/met 的人钉在约会地，清了缓存副本玩家到了
+      // 见不着人、约会反被记成已完成（Review 0002 实证）——信号直读约会单不造平行机制。
+      if (npc?.name && OC_RESIDENT_HOME[npc.name] && OC_RESIDENT_HOME[npc.name] !== district && !rdvAway.has(npc.name)) return false;
       return true;
     });
     out[district] = { ...entry, npcs: npcs.map((npc) => slimNpcForCache(npc)) };

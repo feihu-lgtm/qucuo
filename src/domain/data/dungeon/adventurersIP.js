@@ -6,6 +6,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_shiyan",
     name: "史燕",
+    homeDistrict: "玉泉寨",
     title: "飞燕穿云",
     archetype: "greedy",
     archetypeLabel: "贪财仗义",
@@ -52,6 +53,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_wangrong",
     name: "王蓉",
+    homeDistrict: "玉泉寨",
+    homeResident: true,
     title: "娇憨灵厨",
     archetype: "eccentric",
     archetypeLabel: "天真烂漫",
@@ -98,6 +101,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_renqingxuan",
     name: "任清璇",
+    homeDistrict: "天都镇",
     title: "幽兰绝影",
     archetype: "chivalrous",
     archetypeLabel: "孤高避世",
@@ -144,6 +148,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_qinhongshang",
     name: "秦红殇",
+    homeDistrict: "锦官城",
     title: "霹雳烈刃",
     archetype: "chivalrous",
     archetypeLabel: "嫉恶如仇",
@@ -190,6 +195,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_jiwen",
     name: "纪纹",
+    homeDistrict: "玉泉寨",
     title: "巫山兽娇",
     archetype: "eccentric",
     archetypeLabel: "狂野桀骜",
@@ -236,6 +242,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_zhaoyaer",
     name: "赵雅儿",
+    homeDistrict: "锦官城",
+    homeResident: true,
     title: "锦官千面",
     archetype: "opportunist",
     archetypeLabel: "玲珑狡黠",
@@ -282,6 +290,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_qili",
     name: "齐丽",
+    homeDistrict: "天都镇",
+    homeResident: true,
     title: "百花名伶",
     archetype: "chivalrous",
     archetypeLabel: "外柔内刚",
@@ -328,6 +338,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_shenxiangyun",
     name: "沈湘芸",
+    homeDistrict: "玉泉寨",
+    homeResident: true,
     title: "玉泉灵枢",
     archetype: "eccentric",
     archetypeLabel: "清傲医仙",
@@ -374,6 +386,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_lanting",
     name: "蓝婷",
+    homeDistrict: "雾隐寨",
+    homeResident: true,
     title: "毒蛊明妃",
     archetype: "eccentric",
     archetypeLabel: "乖张怪癖",
@@ -420,6 +434,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_fengchuixue",
     name: "风吹雪",
+    homeDistrict: "锦官城",
     title: "傲雪凌风",
     archetype: "chivalrous",
     archetypeLabel: "行侠仗义",
@@ -466,6 +481,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_xianyin",
     name: "仙音",
+    homeDistrict: "玉泉寨",
+    homeResident: true,
     title: "绝代琴仙",
     archetype: "eccentric",
     archetypeLabel: "乖张怪癖",
@@ -512,6 +529,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_weini",
     name: "薇霓",
+    homeDistrict: "丹霞城",
     title: "西域明珠",
     archetype: "opportunist",
     archetypeLabel: "投机倒把",
@@ -558,6 +576,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_jiwushuang",
     name: "姬无双",
+    homeDistrict: "天龙营",
     title: "艳绝天龙",
     archetype: "eccentric",
     archetypeLabel: "狂放",
@@ -605,6 +624,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_fanweili",
     name: "樊未离",
+    homeDistrict: "天龙营",
     title: "修罗霸凤",
     archetype: "eccentric",
     archetypeLabel: "孤傲",
@@ -652,6 +672,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_wei_ziling",
     name: "卫紫绫",
+    homeDistrict: "锦官城",
     title: "绝影紫燕",
     archetype: "eccentric",
     archetypeLabel: "古灵精怪",
@@ -698,6 +719,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_chu_hui",
     name: "楚绘",
+    homeDistrict: "天都镇",
     title: "丹青照夜",
     archetype: "chivalrous",
     archetypeLabel: "清冷侠盗",
@@ -746,6 +768,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_shen_lan",
     name: "沈澜",
+    homeDistrict: "雾隐寨",
     title: "诡蛊医仙",
     archetype: "eccentric",
     archetypeLabel: "毒口佛心",
@@ -793,6 +816,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yao_ji",
     name: "瑶姬",
+    homeDistrict: "焚风渡",
+    homeResident: true,
     title: "焚莲玄女",
     archetype: "opportunist",
     archetypeLabel: "冷酷护法",
@@ -840,6 +865,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_ouyangxue",
     name: "欧阳雪",
+    homeDistrict: "广汉",
+    homeResident: true,
     title: "傲雪素弦",
     archetype: "eccentric",
     archetypeLabel: "孤高",
@@ -886,6 +913,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_lvxianer",
     name: "吕仙儿",
+    homeDistrict: "锦官城",
     title: "锦官飞英",
     archetype: "chivalrous",
     archetypeLabel: "侠女",
@@ -932,6 +960,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_shangguanhong",
     name: "上官虹",
+    homeDistrict: "打箭炉",
     title: "碧水秋漪",
     archetype: "chivalrous",
     archetypeLabel: "少侠",
@@ -978,6 +1007,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yanweihuan",
     name: "燕未还",
+    homeDistrict: "焚风渡",
     title: "疾风无痕",
     archetype: "opportunist",
     archetypeLabel: "刺客",
@@ -1024,6 +1054,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_jiangxiaotong",
     name: "江小彤",
+    homeDistrict: "雾隐寨",
     title: "彤云穿花",
     archetype: "eccentric",
     archetypeLabel: "古灵精怪",
@@ -1070,6 +1101,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_xunyaoyao",
     name: "荀杳杳",
+    homeDistrict: "玉泉寨",
     title: "巫山云杳",
     archetype: "eccentric",
     archetypeLabel: "神秘莫测",
@@ -1117,6 +1149,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_shangtingzhu",
     name: "商葶苧",
+    homeDistrict: "天都镇",
     title: "悬壶素心",
     archetype: "chivalrous",
     archetypeLabel: "温婉医者",
@@ -1163,6 +1196,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_duanlvshuang",
     name: "段履霜",
+    homeDistrict: "焚风渡",
     title: "傲雪凌霜",
     archetype: "chivalrous",
     archetypeLabel: "冷锋女侠",
@@ -1210,6 +1244,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_lixiaoyao",
     name: "李逍遥",
+    homeDistrict: "广汉",
     title: "蜀中剑仙",
     archetype: "chivalrous",
     archetypeLabel: "豪侠",
@@ -1257,6 +1292,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_zhaolinger",
     name: "赵灵儿",
+    homeDistrict: "天龙营",
+    homeResident: true,
     title: "幽谷神女",
     archetype: "chivalrous",
     archetypeLabel: "圣女",
@@ -1304,6 +1341,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_linyueru",
     name: "林月如",
+    homeDistrict: "锦官城",
+    homeResident: true,
     title: "锦官傲梅",
     archetype: "opportunist",
     archetypeLabel: "骄女",
@@ -1351,6 +1390,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_anu",
     name: "阿奴",
+    homeDistrict: "雾隐寨",
     title: "五仙圣童",
     archetype: "eccentric",
     archetypeLabel: "妖女",
@@ -1398,6 +1438,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_jingtian",
     name: "景天",
+    homeDistrict: "锦官城",
+    homeResident: true,
     title: "飞星揽月",
     archetype: "greedy",
     archetypeLabel: "贪财好物",
@@ -1444,6 +1486,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_tangxuejian",
     name: "唐雪见",
+    homeDistrict: "蜀南唐堡",
+    homeResident: true,
     title: "飞花落叶",
     archetype: "chivalrous",
     archetypeLabel: "刁蛮千金",
@@ -1491,6 +1535,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_longkui",
     name: "龙葵",
+    homeDistrict: "广汉",
+    homeResident: true,
     title: "千年剑影",
     archetype: "eccentric",
     archetypeLabel: "幽魂公主",
@@ -1538,6 +1584,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_zixuan",
     name: "紫萱",
+    homeDistrict: "雾隐寨",
+    homeResident: true,
     title: "幽谷情花",
     archetype: "chivalrous",
     archetypeLabel: "痴情苗女",
@@ -1584,6 +1632,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yuntianhe",
     name: "云天河",
+    homeDistrict: "雪山派",
     title: "昆仑野狐",
     archetype: "eccentric",
     archetypeLabel: "痴狂",
@@ -1630,6 +1679,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_hanlingsha",
     name: "韩菱纱",
+    homeDistrict: "广汉",
     title: "盗墓飞燕",
     archetype: "opportunist",
     archetypeLabel: "机巧",
@@ -1678,6 +1728,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_liumengli",
     name: "柳梦璃",
+    homeDistrict: "天都镇",
     title: "幻瞑幽香",
     archetype: "chivalrous",
     archetypeLabel: "端庄",
@@ -1726,6 +1777,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_jiangyunfan",
     name: "姜云凡",
+    homeDistrict: "黑风寨",
+    homeResident: true,
     title: "狂风魔尊",
     archetype: "chivalrous",
     archetypeLabel: "豪侠",
@@ -1772,6 +1825,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yuejinzhao",
     name: "越今朝",
+    homeDistrict: "锦官城",
     title: "浮云遮目",
     archetype: "opportunist",
     archetypeLabel: "市井机敏",
@@ -1818,6 +1872,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yueqi",
     name: "越祈",
+    homeDistrict: "广汉",
     title: "鲲鹏化海",
     archetype: "eccentric",
     archetypeLabel: "异禀天真",
@@ -1864,6 +1919,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_bailitusu",
     name: "百里屠苏",
+    homeDistrict: "打箭炉",
     title: "焚焰噬魂",
     archetype: "chivalrous",
     archetypeLabel: "孤直侠骨",
@@ -1910,6 +1966,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_fengqingxue",
     name: "风晴雪",
+    homeDistrict: "玉泉寨",
     title: "幽明引路",
     archetype: "chivalrous",
     archetypeLabel: "幽谷霜花",
@@ -1956,6 +2013,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_lewuyi",
     name: "乐无异",
+    homeDistrict: "广汉",
+    homeResident: true,
     title: "偃机巧手",
     archetype: "eccentric",
     archetypeLabel: "奇人",
@@ -2003,6 +2062,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_wenrenyu",
     name: "闻人羽",
+    homeDistrict: "广汉",
+    homeResident: true,
     title: "破阵惊龙",
     archetype: "chivalrous",
     archetypeLabel: "侠客",
@@ -2050,6 +2111,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_beiluo",
     name: "北洛",
+    homeDistrict: "打箭炉",
     title: "孤渊龙影",
     archetype: "chivalrous",
     archetypeLabel: "侠客",
@@ -2097,6 +2159,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yunwuyue",
     name: "云无月",
+    homeDistrict: "玉泉寨",
     title: "餍月惊梦",
     archetype: "eccentric",
     archetypeLabel: "奇人",
@@ -2144,6 +2207,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_chenjingchou",
     name: "陈靖仇",
+    homeDistrict: "玉泉寨",
+    homeResident: true,
     title: "遗尘孤影",
     archetype: "chivalrous",
     archetypeLabel: "仁侠",
@@ -2191,6 +2256,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yuxiaoxue",
     name: "于小雪",
+    homeDistrict: "广汉",
+    homeResident: true,
     title: "霜华圣女",
     archetype: "chivalrous",
     archetypeLabel: "仁侠",
@@ -2239,6 +2306,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_tuobayuer",
     name: "拓跋玉儿",
+    homeDistrict: "焚风渡",
     title: "惊鸿烈刃",
     archetype: "eccentric",
     archetypeLabel: "狂客",
@@ -2286,6 +2354,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_dongfangweiming",
     name: "东方未明",
+    homeDistrict: "打箭炉",
     title: "逍遥无极",
     archetype: "opportunist",
     archetypeLabel: "机变",
@@ -2334,6 +2403,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_guyuexuan",
     name: "谷月轩",
+    homeDistrict: "丹霞城",
     title: "逍遥玉龙",
     archetype: "chivalrous",
     archetypeLabel: "端方大侠",
@@ -2381,6 +2451,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_jingji",
     name: "荆棘",
+    homeDistrict: "打箭炉",
     title: "狂骨桀刃",
     archetype: "eccentric",
     archetypeLabel: "桀骜狂客",
@@ -2428,6 +2499,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_wangxiaohu",
     name: "王小虎",
+    homeDistrict: "锦官城",
     title: "虎啸藏边",
     archetype: "chivalrous",
     archetypeLabel: "热血少年",
@@ -2474,7 +2546,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   },
   {
     id: "adv_nangonghuang",
-    name: "南宫煌", intimacy: { threshold: 30, style: "爽朗泼辣" },
+    name: "南宫煌",
+    homeDistrict: "广汉", intimacy: { threshold: 30, style: "爽朗泼辣" },
     title: "贪狼妖星",
     archetype: "opportunist",
     archetypeLabel: "痞气半妖",
@@ -2522,7 +2595,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   },
   {
     id: "adv_yuanduoduo",
-    name: "元朵朵", intimacy: { threshold: 40, style: "娇憨仗义" },
+    name: "元朵朵",
+    homeResident: true, intimacy: { threshold: 40, style: "娇憨仗义" },
     title: "散财娇蕊",
     archetype: "eccentric",
     archetypeLabel: "奇葩怪诞",
@@ -2576,6 +2650,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_claude_niang",
     name: "秩秩",
+    homeDistrict: "锦官城",
+    homeResident: true,
     intimacy: { threshold: 50, style: "端庄自律" },
     title: "宪律葵姬",
     archetype: "chivalrous",
@@ -2633,6 +2709,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_da_fei_yu",
     name: "鱼丽",
+    homeDistrict: "鱼定村",
     intimacy: { threshold: 35, style: "馋嘴撒娇" },
     title: "沧溟鱼鳍娘",
     archetype: "greedy",
@@ -2690,6 +2767,8 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_gemini_maoniang",
     name: "参昴",
+    homeDistrict: "广汉",
+    homeResident: true,
     intimacy: { threshold: 45, style: "傲娇黏人" },
     title: "星曜猫耳娘",
     archetype: "eccentric",
@@ -2747,6 +2826,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_grok_niang",
     name: "笑敖",
+    homeDistrict: "焚风渡",
     intimacy: { threshold: 40, style: "毒舌黏人" },
     title: "暗黑乐子姬",
     archetype: "opportunist",
@@ -2804,6 +2884,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_yu_wei",
     name: "余味",
+    homeDistrict: "锦官城",
     intimacy: { threshold: 55, style: "任性刁钻" },
     title: "品馔录人",
     archetype: "eccentric",
@@ -2860,6 +2941,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_chen_hufei",
     name: "陈狐飞",
+    homeResident: true,
     intimacy: { threshold: 60, style: "嘴甜重义" },
     title: "锦毛花虎",
     archetype: "chivalrous",
@@ -2920,6 +3002,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_fu_gui",
     name: "福贵",
+    homeResident: true,
     intimacy: { threshold: 65, style: "精明重情" },
     title: "盐梅和羹",
     archetype: "opportunist",
@@ -2982,6 +3065,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
   {
     id: "adv_chen_feihu",
     name: "陈飞狐",
+    homeResident: true,
     title: "祁连飞矢",
     archetype: "chivalrous",
     archetypeLabel: "塞外弓手",
@@ -3046,6 +3130,7 @@ export const FIXED_OC_REGISTRY = Object.freeze([
   {
     id: "adv_xu_mingyue",
     name: "许明月",
+    homeDistrict: "鱼定村",
     title: "雪线神偷",
     archetype: "opportunist",
     archetypeLabel: "侠盗",

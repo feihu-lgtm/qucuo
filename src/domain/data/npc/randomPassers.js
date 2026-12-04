@@ -161,7 +161,7 @@ export function ocWanderersAt(locationName, dayIdx, isTaken = () => false) {
   const cfg = NODE_PASSERS[locationName];
   if (!cfg) return [];
   const near = Object.fromEntries(cfg.factions);
-  const candidates = OC_POOL.filter((adv) => !adv.homeDistrict && near[ocNearFaction(adv)] != null && !isTaken(adv.name));
+  const candidates = OC_POOL.filter((adv) => !adv.homeResident && near[ocNearFaction(adv)] != null && !isTaken(adv.name));
   if (!candidates.length) return [];
   const rng = seededRand(dayIdx, `ocWander|${locationName}`);
   if (rng() >= OC_WANDER_RATE) return [];
@@ -251,7 +251,7 @@ function passersAt(locationName, dayIdx, used, isTaken, ocPositions = null) {
     ? ADVENTURER_POOL_IP
         // 名册 OC 是本尊唯一身：玩家认识他之后照样刷出（好感正主就是他），
         // 不适用日抛龙套的撞名回避——Reviewer 实证：认识后 isTaken 永久排斥致其人间蒸发
-        .filter((adv) => !adv.homeDistrict && ocPositions[adv.name]?.at === locationName)
+        .filter((adv) => !adv.homeResident && ocPositions[adv.name]?.at === locationName)
         .map((adv) => ({
           id: `oc_${adv.id}`,
           name: adv.name,
