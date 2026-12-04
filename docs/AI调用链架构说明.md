@@ -59,6 +59,7 @@ WO-15 起这就是线上主回路：**旧状态提取层（turn.extraction/extra
 | 原生结构化输出 | 已落地 | OpenAI/Gemini/Anthropic 各有原生 schema 通道；`intent.classify`、`narrator.affinity`、劝服、锻造设计已接入。开放对象在 strict 通道回退 `json_object`，但本地 schema 校验仍跑。**strict 静态门禁**：`scripts/checkStrictSchemas.mjs` 接入 verify:fast——走 strict 通道的 schema 每层 properties 键必须全入 required、禁止联合类型（`["string","null"]` 式可选一律改空串/枚举哨兵，如 persuasion.hit 用 `""` 表未命中）；`strictCompatible:false` 仅限开放词条对象（forge.design）显式豁免，不得作默认逃避；含 `definePrompt("call")` 的模块清单门禁自检，新模块漏登记直接失败。 |
 | 流式与缓存观测 | 已落地 | Gemini 原生 SSE；OpenAI/Anthropic/Gemini 都采集 token/cache 命中；dev proxy 逐块转发。 |
 | 冰山提示词 | 已落地 | `turn.main` 分成稳定前缀 `sysBlocks` 与动态聊天材料，稳定部分不因房间/人物/好感变化而改写。 |
+| WIRE-1 上线消息整形 | 待合 | `apiTransport.toWireMessages` 是所有消息上线前的最后一道整形：①只留 role/content，`makeBlock` 带出的 tavernBlock/tavernLabel 元数据不再进 HTTP 请求体；②折叠尾部 assistant——13 号位 PHI 原是 assistant 角色的最后一条消息（真 prefill），Claude 4.6 起全系拒收以 assistant 结尾的请求，经 OpenAI 兼容网关同样拒收，而默认配置正是 anthropic/claude-sonnet-4-6。现 Anthropic 直连恒折叠、OpenAI 兼容通道按模型名识别 Claude 时折叠，形状声明并进最后一条 user 末尾；位置在历史之后，冰山前缀与 [前情提要] 缓存断点字节不变。Vertex 沿用 prepareVertexMessages 既有口径；Gemini 原生通道未动。提示词组装侧（13 号位仍以 assistant 角色产出）不改，TraceViewer 视图照旧。 |
 | 场记板 Clapboard | 已落地 | 事实条目有实体 ID、类别、见证者、`rawText/publicText` 双文本；NPC 只能看见自己见证过且允许公开的内容。 |
 | 体感态势与活人切片 | 已落地 | `@体感态势` 把气血/内外功/衣装/钱袋转成感官描述；`@在场活人切片` 按 NPC 分块写性情、状态、所见。 |
 | 架构说明 CI 门禁 | 已落地 | `npm run docs-gate` 在 CI 前置执行；改动调用链关键文件而未同 PR 更新本文会失败。 |
