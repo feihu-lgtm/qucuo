@@ -20,6 +20,8 @@ import {
 import NpcAvatar from "./NpcAvatar.jsx";
 import { npcDisplayArtUrl } from "../art/art.js";
 import { gameStore } from "../../store/gameStore.js";
+import { useLiteArt } from "../../store/sessionUiStore.js";
+import ArtTierToggle from "./ArtTierToggle.jsx";
 
 // 会伤和气的动作：标题用朱红字提醒（夜色精修：朱红只给要紧处，其余动作用正文色）。
 const DANGER_ACTIONS = new Set(["steal", "lethalDuel"]);
@@ -30,6 +32,7 @@ const MENU_PANEL = { width: 340 };
 let zoomPanel = null;
 
 export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
+  useLiteArt(); // v0.24.18：订阅轻量版开关，切换即时重绘本组件立绘
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
   useLayoutEffect(() => { finishPanelMorph(); }, [showGiftPicker]);
@@ -127,6 +130,7 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
           <img src={portraitUrl} alt={npc.name} />
         </button>
       )}
+      {portraitUrl && !zoom && <div className="npc-menu-art-tier"><ArtTierToggle /></div>}
       <div className="npc-menu-head">
         {!zoom && (
           <NpcAvatar

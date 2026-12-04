@@ -15,7 +15,8 @@ import {
   portraitPresetUrl,
 } from "../../domain/rules/character/bodyPresets.js";
 import { maskText, previewText } from "../format/bodyProfile.js";
-import { useSessionUi } from "../../store/sessionUiStore.js";
+import { useArtTier } from "../../store/sessionUiStore.js";
+import ArtTierToggle from "../components/ArtTierToggle.jsx";
 import BodySnippetComposer from "../components/BodySnippetComposer.jsx";
 
 const MODES = [
@@ -35,7 +36,7 @@ export default function PortraitBodyStep({
   onBack,
   onContinue,
 }) {
-  const liteArt = useSessionUi((s) => s.liteArt);
+  const liteArt = useArtTier() === "lite";
   const [mode, setMode] = useState("matched");
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);
@@ -117,6 +118,7 @@ export default function PortraitBodyStep({
         <div className="character-create-portrait-col">
           <div className="character-create-section-head">
             <span className="entry-label">选定立绘</span>
+            <ArtTierToggle />
             <span className="character-create-section-meta">{selectedPortrait.name}</span>
           </div>
           <div className="character-create-portrait-grid">

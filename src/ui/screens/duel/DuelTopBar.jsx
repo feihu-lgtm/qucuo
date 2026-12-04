@@ -5,8 +5,10 @@ import { HpBar, EnergyDots } from "./DuelBars.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
 import { styles } from "./duelShared.js";
 import { THEME_VARS } from "../../../utils/theme.js";
+import { useLiteArt } from "../../../store/sessionUiStore.js";
 
 export default function DuelTopBar({ npc, playerHp, playerEnergy, npcHp, npcEnergy, round }) {
+  useLiteArt(); // v0.24.18：订阅轻量版开关，切换即时重绘本组件立绘
   const playerHpPct = (playerHp[0] / playerHp[1]) * 100;
   const npcHpPct = (npcHp[0] / npcHp[1]) * 100;
   return (

@@ -393,7 +393,9 @@ export function defaultPortraitIdForGender(gender) {
 }
 
 export function getPortraitPreset(id) {
-  return PLAYER_PORTRAIT_PRESETS.find((item) => item.id === id) || PLAYER_PORTRAIT_PRESETS[0];
+  return PLAYER_PORTRAIT_PRESETS.find((item) => item.id === id)
+    || HERO54_PORTRAIT_PRESETS.find((item) => item.id === id)
+    || PLAYER_PORTRAIT_PRESETS[0];
 }
 
 

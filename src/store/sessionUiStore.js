@@ -53,8 +53,13 @@ export const sessionUiStore = createStore(() => ({
   // 夜色精修：正文默认宋体；像素字体保留为设置里的可选项（玩家主动选过才用）。
   font: lsGet("wuxia_mud_ui_font_v2") === "pixel" ? "pixel" : "song",
   isDayMode: lsGet("wuxia_mud_day_mode") === "1",
-  // v0.24.18 全局「轻量版」立绘开关：开则npc立绘优先取 <名字>·lite.webp
-  liteArt: lsGet("wuxia_mud_lite_art") === "1",
+  // v0.24.18 全局立绘档位：normal=常服 / lite=轻量版（npc 立绘优先取 <名字>·lite.webp）。
+  // 字符串可扩展（v0.24.20 拟增第三档）；旧版布尔存根 "1"/"0" 兼容读入。
+  artTier: (() => {
+    const raw = lsGet("wuxia_mud_lite_art");
+    if (raw === "lite" || raw === "normal") return raw;
+    return raw === "1" ? "lite" : "normal";
+  })(),
   nsfwOn: true,
   gm: false,
   isMobile: isMobileViewport(),
@@ -97,15 +102,18 @@ sessionUiStore.subscribe((state, prev) => {
   if (state.font !== prev.font) { lsSet("wuxia_mud_ui_font_v2", state.font); setDomDataset("font", state.font); }
   if (state.isDayMode !== prev.isDayMode) {
     lsSet("wuxia_mud_day_mode", state.isDayMode ? "1" : "0");
-    lsSet("wuxia_mud_lite_art", state.liteArt ? "1" : "0");
     setDomDataset("theme", state.isDayMode ? "day" : "night");
   }
+  if (state.artTier !== prev.artTier) lsSet("wuxia_mud_lite_art", state.artTier);
   if (state.mobileColumn !== prev.mobileColumn) writeMobileColumn(undefined, state.mobileColumn);
   if (state.dialoguePortraitMode !== prev.dialoguePortraitMode) lsSet("qucuo_dialogue_portrait_mode", state.dialoguePortraitMode);
   if (state.annoteMode !== prev.annoteMode) lsSet("qucuo_annote_mode", state.annoteMode);
 });
 
 export const useSessionUi = useSessionUiStore;
+// 立绘「轻量版」开关订阅钩子：立绘消费组件挂一行即随开关即时重绘（v0.24.18）
+export const useArtTier = () => useSessionUiStore((s) => s.artTier);
+export const useLiteArt = () => useSessionUiStore((s) => s.artTier === "lite");
 
 // 模块建仓早于主菜单：开局时回读一遍 localStorage，对齐主菜单上可能改过的 API 配置。
 export const refreshApiCfg = () => sessionUiStore.setState({ apiCfg: loadApiCfg() });
@@ -143,7 +151,12 @@ export const setApiCfg = fieldSetter("apiCfg");
 export const setUiScale = fieldSetter("uiScale");
 export const setFont = fieldSetter("font");
 export const setIsDayMode = fieldSetter("isDayMode");
-export const setLiteArt = fieldSetter("liteArt");
+export const setArtTier = fieldSetter("artTier");
+// 两档期便捷切换：normal ↔ lite；v0.24.20 三档后此助手按序轮换。
+export const toggleArtTier = () => {
+  const cur = sessionUiStore.getState().artTier;
+  sessionUiStore.setState({ artTier: cur === "lite" ? "normal" : "lite" });
+};
 export const setNsfwOn = fieldSetter("nsfwOn");
 export const setGm = fieldSetter("gm");
 export const setIsMobile = fieldSetter("isMobile");

@@ -65,13 +65,15 @@ export function districtOfRoomLine(text) {
 
 // variantKey：NPC_ART_VARIANTS 的变体键（见 domain/rules/npc/npcArtVariant.js），
 // 命中时用变体文件顶替默认主立绘；玩家上传立绘仍然最优先。
+export { playerArtUrl } from "../../app/art/playerArtUrl.js";
+
 export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null) {
   const name = typeof npcOrName === "string" ? npcOrName : npcOrName?.name;
   if (!name) return null;
   if (uploadedPortraits && uploadedPortraits[name]) return uploadedPortraits[name];
   const variantFile = variantKey && NPC_ART_VARIANTS[name]?.[variantKey];
   if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
-  if (sessionUiStore.getState().liteArt && NPC_ART_LITE_SET.has(name)) {
+  if (sessionUiStore.getState().artTier === "lite" && NPC_ART_LITE_SET.has(name)) {
     return `${BASE}npc/${encodeURIComponent(name + "·lite")}.webp`;
   }
   if (NPC_ART_SET.has(name)) return `${BASE}npc/${encodeURIComponent(name)}.webp`;

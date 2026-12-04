@@ -1,12 +1,11 @@
 import React from "react";
 import MusicSettings from "./MusicSettings.jsx";
-import { useSessionUi, setNsfwOn, setLiteArt } from "../../../store/sessionUiStore.js";
+import { useSessionUi, setNsfwOn } from "../../../store/sessionUiStore.js";
 import { Button } from "../../primitives/index.js";
 
 // 其他 tab：字号 / 字体 / 音乐 / NSFW 低频开关（W-INPUT：底栏按钮撤销，默认恒 true 收此处兜底）。
 export default function OtherTab({ uiScale, setUiScale, font, setFont }) {
   const nsfwOn = useSessionUi(s => s.nsfwOn);
-  const liteArt = useSessionUi(s => s.liteArt);
   return (
     <div>
       <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 10 }}>显示与其他设置。</div>
@@ -31,17 +30,6 @@ export default function OtherTab({ uiScale, setUiScale, font, setFont }) {
       </div>
 
       <MusicSettings />
-
-      <div className="other-tab-row">
-        <span className="other-tab-label">轻量版立绘</span>
-        <Button variant="chrome" active={liteArt}
-          type="button"
-          aria-pressed={liteArt}
-          data-settings-lite-art="true"
-          onClick={() => setLiteArt(v => !v)}
-        >{liteArt ? "已开启" : "已关闭"}</Button>
-        <span className="other-tab-hint">开后侠客立绘换用轻量版；无轻量版的角色照旧</span>
-      </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, padding: "8px 10px", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0 }}>
         <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", flexShrink: 0 }}>NSFW</span>

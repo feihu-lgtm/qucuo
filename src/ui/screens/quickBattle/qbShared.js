@@ -3,7 +3,7 @@
 // 的 --qb-* 语义变量（值原样，见 tokens.css 斗蛐蛐一节）。
 
 import { QUALITY } from "../../../domain/rules/economy/equipment.js";
-import { npcArtUrl } from "../../art/art.js";
+import {npcArtUrl, playerArtUrl } from "../../art/art.js";
 import { resolveCardPortrait } from "../../../domain/rules/companion/portraits.js";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 
@@ -24,7 +24,7 @@ export const PORTRAIT = (v) => {
 
 // 立绘统一查图：优先 artManifest 登记的 npc/<name>.webp（302 张全库），
 // 落空再退 bidders/full 老八张，都没有返回 null 由调用方用品阶色占位。
-export const fighterArtUrl = (name, portrait) => npcArtUrl(name) || (portrait ? PORTRAIT(portrait) : null);
+export const fighterArtUrl = (name, portrait) => npcArtUrl(name) || (portrait ? playerArtUrl(PORTRAIT(portrait)) : null);
 
 // 品阶→档位色（复用装备那套 QUALITY_COLOR）；levelCap 0-5 直接映射 QUALITY 索引
 export const tierColor = (levelCap) => QUALITY_COLOR[QUALITY[Math.max(0, Math.min(5, levelCap))]] || "var(--ink-text)";
