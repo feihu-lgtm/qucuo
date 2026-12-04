@@ -3130,6 +3130,7 @@ export const FIXED_OC_REGISTRY = Object.freeze([
   {
     id: "adv_xu_mingyue",
     name: "许明月",
+    homeDistrict: "鱼定村",
     title: "雪线神偷",
     archetype: "opportunist",
     archetypeLabel: "侠盗",

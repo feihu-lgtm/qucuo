@@ -326,7 +326,8 @@ describe("地宫随机冒险者遭遇与世界刷新", () => {
     // 名册时代（大肥鱼跑路案）：注入以持久游走册为准，不再按日种子重掷。
     // getWorldAdventurers 旧日种子函数仅留作路遇等瞬态兜底，不再是房间注入真源。
     const positions = positionsWithFallback(null, 6);
-    const baseWanderers = ADVENTURER_POOL.filter((a) => !a.homeDistrict);
+    // v0.24.16 锚点语义：游走者判定从 homeDistrict 改为显式 homeResident 排除
+    const baseWanderers = ADVENTURER_POOL.filter((a) => !a.homeResident);
     const hostDistrict = Object.keys(QUCUO_MAP).find((d) => baseWanderers.some((a) => positions[a.name]?.at === d));
     expect(hostDistrict, "须有名册落在某据点的冒险者").toBeTruthy();
     const expectedNames = baseWanderers.filter((a) => positions[a.name]?.at === hostDistrict).map((a) => a.name).sort();
