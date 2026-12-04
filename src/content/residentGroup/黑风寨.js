@@ -7,7 +7,7 @@ export default { residentGroup: {
       gender: "男", title: "疤面寨主", archetype: "chivalrous", archetypeLabel: "沉稳",
       faction: "黑风寨", homeDistrict: "黑风寨", homeResident: true,
       intimacy: { threshold: 60 },
-      lifeHistory: "黑风寨首领，脸上有道旧疤，是年轻时替人挡下横祸留下的。沉稳克制，寨规立得严，对手下心软。当年被土司府逼得落草，旧账一直记在心里，却从不在弟兄们面前失了分寸。",
+      lifeHistory: "黑风寨首领，脸上有道旧疤，是当年替人挡下横祸留下的。沉稳克制，寨规立得严，对手下心软。当年被土司府逼得落草，旧账一直记在心里，却从不在弟兄们面前失了分寸。",
       likes: "守规矩的人、清汤面、操练场上出汗的弟兄", hobby: "巡寨、磨刀、夜里独自看谷口的灯火", tradeStyle: "寨里的东西不外卖，救急可以商量",
       kungfu: { school: "黑风寨刀路", moves: [ { "name": "亢龙有悔", "effect": "寨主一掌轰出，刚极而后收，威势惊人。" }, { "name": "盘根错节", "effect": "扎根不退的守势，越缠越紧。" }, { "name": "擒龙控鹤", "effect": "大擒拿手一把锁住对手劲道。" }, { "name": "踞寨养锐", "effect": "盘踞歇力，养精蓄锐。" } ] },
       stealables: { equipment: [{ "name": "黑风断刃", "quality": "绿", "desc": "巴桑随身的家当", "slot": "equipment" },{ "name": "红缨枪", "quality": "绿", "desc": "巴桑随身的家当", "slot": "equipment" }], sundries: [{ "name": "黑风寨土烧", "desc": "巴桑随身带着的", "slot": "bag" }] },
@@ -23,7 +23,7 @@ export default { residentGroup: {
         { name: "熊山续骨膏", category: "misc", quality: "绿" },
       ],
       fullBio: `出身与旧账（总纲第五章·黑风寨）：巴桑原本是玉泉寨一户普通牧民家的
-次子。那年家里的牦牛被土司府差役牵走抵税，父亲当场气病，不到半年过世。
+次子。那年家里的牦牛被土司府差役牵走抵税，父亲当场气病，不足半载离世。
 巴桑没有走告官、也没有忍气吞声，他上了山，纠集了七八个跟他一样被逼到
 绝境的人。第一次下山"借"回来的东西，只够全寨人吃三个月的糌粑。这笔
 十年前戍边税逼死父亲的旧账，是他与土司府（尤其是管家）不共戴天的
