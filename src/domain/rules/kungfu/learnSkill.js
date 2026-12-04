@@ -34,11 +34,22 @@ const SIGNATURE_MOVE_TEACH_BASE_PRICE = 80;
 // 从某个 NPC 身上取出玩家还没学过的"可学招列表"——同时供拜师和偷师复用，
 // 避免同一段过滤逻辑写两份、以后改一处漏一处。
 // mode: "signature"（专属招，教高手时用）| "generic"（通用招池白档，教平民时用）
-function collectLearnableMoves(npc, mode, skills, char) {
-  const have = new Set([
-    ...skills.map(s => s.id),
-    ...(char.moveset || []).map(m => m.id),
+export function collectLearnableMoves(npc, mode, skills, char) {
+  // 已学判定按招式身份（招名+品阶）而非 hero+slot（v0.24.19 Review 0003/0005 口径）：
+  // 槽位 id 会因换代招顶位撞车——同 id 不同名（换代招）视为未学；同名同品即同一招不该重复学，
+  // 同名不同品（如通用补位招 拼力一击 随 levelCap 分阶）是不同招、可再学。
+  // 任一侧缺品阶时回退纯名匹配（旧档/他源招式可能无 quality 字段），否则同名不同品不互挡
+  const moveKey = (m) => (m?.name ? `${m.name}|${m.quality || "白"}` : null);
+  const bareName = (m) => m?.name || null;
+  const haveKeys = new Set([
+    ...skills.map(moveKey).filter(Boolean),
+    ...(char.moveset || []).map(moveKey).filter(Boolean),
   ]);
+  const haveBare = new Set([
+    ...skills.filter((s) => s?.name && !s.quality).map(bareName),
+    ...(char.moveset || []).filter((m) => m?.name && !m.quality).map(bareName),
+  ]);
+  const isKnown = (m) => haveKeys.has(moveKey(m)) || (m?.name ? haveBare.has(m.name) : false);
 
   if (mode === "signature") {
     // 以 NPC 身上实机固化的 moveset 为准（专属招 deriveSignatureMoveset 有登记的走专属，
@@ -53,7 +64,7 @@ function collectLearnableMoves(npc, mode, skills, char) {
       .filter(m => (m.type === MOVE_TYPE.ATTACK || m.type === MOVE_TYPE.DEFENSE || m.type === MOVE_TYPE.STATUS)
         && m.archetype !== "回气" && m.id !== "move_hui_qi"
         && !m.burden && !m.allInDamage && !m.selfSacrifice && !m.permanentGrowthOnUse && !m.lowHpBonus);
-    return teachMoves.filter(m => !have.has(m.id));
+    return teachMoves.filter(m => !isKnown(m));
   }
 
   // generic：通用招池白档三招（攻/防/状态），江湖人人都能学的基本功
@@ -62,7 +73,7 @@ function collectLearnableMoves(npc, mode, skills, char) {
     { ...MOVE_POOL["白"][MOVE_TYPE.DEFENSE], type: MOVE_TYPE.DEFENSE, quality: "白" },
     { ...MOVE_POOL["白"][MOVE_TYPE.STATUS], type: MOVE_TYPE.STATUS, quality: "白" },
   ];
-  return genericMoves.filter(m => !have.has(m.id));
+  return genericMoves.filter(m => !isKnown(m));
 }
 
 // ── 渠道一：拜师（高手教专属招 / 平民教通用招，同一套折价逻辑，基础价不同）──
@@ -151,7 +162,7 @@ export function tryStealFrom(npc, varTree, skills, char, agility = 0, now = Date
 
   // 判定成功，再决定这次偷到的是招式还是物品
   const stealableMoves = collectLearnableMoves(npc, "signature", skills, char);
-  const stealableItems = (npc.carriedItems || []).filter(it => !it.stolen && it.slot !== "mount");
+  const stealableItems = (npc.carriedItems || []).filter(it => !it.stolen && !it.dropped && it.slot !== "mount");
   const outcome = pickStealOutcome(stealableMoves.length > 0, stealableItems.length > 0);
 
   if (outcome === "move") {

@@ -31,6 +31,7 @@ import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { getBuildingsForLocation } from "../../data/buildings/qucuoBuildings.js";
 import { getDistrictAnchor, getPublicInnerRoomNames, hasInnerMap } from "../map/innerMap.js";
 import { isCompanionUnlockedByName } from "../companion/companion.js";
+import { carryDefSig, reconcileCarrySnapshot } from "./npcCarry.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 const EXCLUDED_DISTRICTS = new Set(["心灵之海", "第三新东京市", "白塔", "山洞", "顶峰"]);
@@ -179,8 +180,9 @@ export const ocWanderRule = {
       const carrier = present || (roomMap?.[entry.at]?.npcs || []).find((npc) => npc?.name === adv.name);
       if (carrier?.carriedItems?.length) {
         const snapshot = carrier.carriedItems.map((item) => ({ ...item }));
-        if (JSON.stringify(snapshot) !== JSON.stringify(entry.carrySnapshot || null)) {
-          entry = { ...entry, carrySnapshot: snapshot };
+        const defSig = carryDefSig(adv);
+        if (JSON.stringify(snapshot) !== JSON.stringify(entry.carrySnapshot || null) || entry.carrySnapshotSig !== defSig) {
+          entry = { ...entry, carrySnapshot: snapshot, carrySnapshotSig: defSig };
           changed = true;
         }
       }
