@@ -17,7 +17,8 @@ import {
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
-, NPC_ART_LITE} from "../../domain/data/art/artManifest.js";
+  NPC_ART_LITE,
+} from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
 
