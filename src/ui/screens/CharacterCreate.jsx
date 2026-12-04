@@ -5,7 +5,9 @@
 import React, { useState } from "react";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
-import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial } from "../../domain/rules/character/starterBuild.js";
+import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, starterChoicesOnEnter, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { getHero54Profile } from "../../domain/rules/character/hero54Profile.js";
+import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.js";
 import StatAllocator from "./StatAllocator.jsx";
 import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
@@ -88,6 +90,7 @@ export default function CharacterCreate({ onConfirm }) {
   const [special, setSpecial] = useState(baseSpecial);
   const [starterChoices, setStarterChoices] = useState([]);
   const [starterSkillId, setStarterSkillId] = useState(null);
+  const [starterAuxId, setStarterAuxId] = useState(null);
   const [rerolls, setRerolls] = useState(3);
   // 单 B「青梅竹马同行」：勾选后同乡神偷开局零门槛随行入队（不占常规 OC 池），可改称呼。
   const [childhoodChecked, setChildhoodChecked] = useState(false);
@@ -126,27 +129,37 @@ export default function CharacterCreate({ onConfirm }) {
 
   const continueToSkills = () => {
     if (remainingSpecialPoints(special) !== 0) return;
-    setStarterChoices(drawStarterSkills());
-    setStarterSkillId(null);
+    // 首次进入才抽卡；从七维退回再进来保留已抽的牌与主修/辅修（Devin Review #813）。
+    setStarterChoices((current) => starterChoicesOnEnter(current));
     setStep("skills");
   };
 
   const rerollSkills = () => {
     if (rerolls <= 0) return;
-    setStarterChoices(drawStarterSkills(undefined, starterChoices.map((skill) => skill.id)));
-    setStarterSkillId(null);
+    const oldIds = new Set(starterChoices.map((skill) => skill.id));
+    setStarterChoices(drawStarterSkills(undefined, [...oldIds]));
+    // 只清掉落在被重抽那三张上的选择；正统武学的选择不受重抽影响。
+    setStarterSkillId((id) => (oldIds.has(id) ? null : id));
+    setStarterAuxId((id) => (oldIds.has(id) ? null : id));
     setRerolls((count) => count - 1);
   };
 
+  const heroProfile = getHero54Profile(selectedPortraitId);
+
   const confirmBuild = () => {
-    if (!starterSkillId) return;
+    const offeredIds = [...starterChoices, ...CLASSIC_STARTER_SKILLS].map((skill) => skill.id);
+    const verdict = validateStarterPicks({ mainId: starterSkillId, auxId: starterAuxId }, offeredIds);
+    if (!verdict.ok) return;
     const portrait = getPortraitPreset(selectedPortraitId);
     onConfirm({
       name: name.trim(),
       gender: finalGender,
       fromCard: null,
       special,
-      starterSkillId,
+      starterSkillId: verdict.mainId,
+      starterAuxSkillId: verdict.auxId,
+      // 54 侠客立绘 = 认这位侠客的随身装备开局；旧八张立绘不带。
+      starterCarry: heroProfile?.carry || null,
       bodyProfile,
       // 存档只记常服路径——lite 与否是显示期偏好，切换开关要对已建角色即时生效（v0.24.18 Review）
       portraitUrl: portraitPresetUrl(portrait, BASE, { lite: false }),
@@ -321,9 +334,13 @@ export default function CharacterCreate({ onConfirm }) {
           <StarterSkillCards
             skills={starterChoices}
             selectedId={starterSkillId}
+            auxId={starterAuxId}
+            profile={heroProfile}
             rerolls={rerolls}
             onSelect={setStarterSkillId}
+            onSelectAux={setStarterAuxId}
             onReroll={rerollSkills}
+            onBack={() => setStep("stats")}
             onConfirm={confirmBuild}
           />
         )}

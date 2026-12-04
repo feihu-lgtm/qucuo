@@ -12,8 +12,11 @@ import {
   HERO54_PORTRAIT_PRESETS,
   appendBodyTag,
   applyBodyPreset,
+  getPortraitPreset,
   portraitPresetUrl,
 } from "../../domain/rules/character/bodyPresets.js";
+import { getHero54Profile } from "../../domain/rules/character/hero54Profile.js";
+import Hero54ProfileCard from "./Hero54ProfileCard.jsx";
 import { maskText, previewText } from "../format/bodyProfile.js";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import ArtTierToggle from "../components/ArtTierToggle.jsx";
@@ -41,10 +44,12 @@ export default function PortraitBodyStep({
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);
   const [activePresetName, setActivePresetName] = useState(
-    () => (PLAYER_PORTRAIT_PRESETS.find((item) => item.id === selectedPortraitId) || PLAYER_PORTRAIT_PRESETS[0]).name,
+    () => getPortraitPreset(selectedPortraitId).name,
   );
 
-  const selectedPortrait = PLAYER_PORTRAIT_PRESETS.find((item) => item.id === selectedPortraitId) || PLAYER_PORTRAIT_PRESETS[0];
+  // 双表查找：选中 54 侠客时不能退回第一张旧立绘（v0.24.22 修：此前只查八张旧立绘，名字与 tag 全读错）。
+  const selectedPortrait = getPortraitPreset(selectedPortraitId);
+  const heroProfile = getHero54Profile(selectedPortraitId);
   const filled = bodyProfileFilled(bodyProfile);
 
   const pickPortrait = (preset) => {
@@ -176,6 +181,7 @@ export default function PortraitBodyStep({
                   <span>当前体貌</span>
                   <span>{activePresetName}（{selectedPortrait.tag}）</span>
                 </div>
+                {heroProfile && <Hero54ProfileCard profile={heroProfile} />}
                 {PUBLIC_FIELDS.map((field) => (
                   <div key={field.key} className="character-create-body-line">
                     <span>{field.label}</span>
