@@ -151,7 +151,7 @@ rollQuality(luck) 按此分布抽一档品质。
 - `src/residentNpcs.js` — 鱼定大娘转正进鱼定村驻场。
 - `src/quests/qucuoQuests.js` — 村1 s2 加 requireLocation。
 - `src/main.jsx` — 存档改为每次先进 StartScreen。
-- `docs/交接_lazy整改与赌石系统.md` — 本文档。
+- `docs/_archive/交接_lazy整改与赌石系统.md` — 本文档。
 
 **赌石系统：一字未写代码，全在本文档 §3。**
 

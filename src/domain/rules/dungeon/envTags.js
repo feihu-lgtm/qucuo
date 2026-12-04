@@ -1,4 +1,4 @@
-// 十宫环境机制（设计_地宫内层地图.md §B「专属机制」的引擎化）
+// 十宫环境机制（docs/_archive/设计_地宫内层地图.md §B「专属机制」的引擎化）
 // 每个 handler 统一签名，全部由地宫 run 层按房间 envTag 驱动：
 //   onEnter(room, runState)  —— 进入带该 envTag 的房间时
 //   onAction(action, runState) —— 玩家在该宫内执行指令/战斗事件时

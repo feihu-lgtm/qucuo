@@ -261,7 +261,7 @@ export function rollNpcCarry(npc, { luck = 5, levelCap = 0, region } = {}) {
   return result;
 }
 
-// ── 随身交易 schema（docs/设计_NPC随身交易.md §1）──────────────────
+// ── 随身交易 schema（docs/_archive/设计_NPC随身交易.md §1）──────────────────
 // carry/stealables/follower 条目统一归一化为
 // {name, category, quality, slot, sellable, price, cherish}：
 // slot 三档 equipment=身上装备 / bag=包袱杂物 / mount=坐骑随从（铁伯这类也算）。

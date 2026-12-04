@@ -46,7 +46,7 @@ export function buildSysBase(targetWordCount, narratorState, scenario, budgetIns
   //   "settle" 结算叙事——系统已把钱扣完/物入袋/flag置好，AI 只把这件既定事实演成叙事，
   //          对状态无任何裁量权。故砍掉「物件志」「认知隔离」「全量schema」，schema 缩成
   //          {output,memory}；MVU 仅在该轮确实牵涉某个 NPC（送礼/拜师等）时才挂。
-  //          详见 docs/开发_挂载分级与蓝绿灯设计.md §三。
+  //          详见 docs/_archive/开发_挂载分级与蓝绿灯设计.md §三。
   //   "move" 移动到达——AI 只需读场景写到达叙事，不发物品、无 NPC 对白博弈，
   //          故砍掉「物件志」「认知隔离」，并改用只含 room 字段的精简 schema。
   //   "talk" 对话——保留认知隔离（对白要守信息域），砍掉物件志（对话一般不发物品）。

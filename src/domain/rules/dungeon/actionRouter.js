@@ -140,7 +140,7 @@ function chooseOption(runState, option, { attrs, rng }) {
 //   prompt 是系统事实拼成的提示词事实，只许 AI 照着写、不许改数。
 // settle：重裁落账——AI 写成后由 settleBeatAction 按最新 runState 重跑 gate 再调用，
 //   扣钱/加好感/加热闹度/清房间，AI 正文进 run.log。
-// 设计稿：docs/村口大集_字段级与逻辑代码详设.md 3.2/3.4。房间产出这些选项在 U4/U5 接线。
+// 设计稿：docs/_archive/村口大集_字段级与逻辑代码详设.md 3.2/3.4。房间产出这些选项在 U4/U5 接线。
 const wifeEncounterOf = (config, option) =>
   (config?.wifeEncounters || []).find((w) => w.npcId === option.npcId) || null;
 

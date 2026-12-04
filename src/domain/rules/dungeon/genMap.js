@@ -1,4 +1,4 @@
-// 地宫随机内层地图生成器（docs/设计_地宫内层地图.md §A-1）
+// 地宫随机内层地图生成器（docs/_archive/设计_地宫内层地图.md §A-1）
 // 产出的 rooms 与 innerMap.js 的 district.rooms 完全同构：
 //   rooms[房名] = { desc, exits:{n/s/e/w/u/d:目标房名}, residentNpcName?, unlockCondition? }
 // 另打地宫自有标记：isAnchor / isBoss / isTreasure / empty / envTag / roomEvent（预留位）。

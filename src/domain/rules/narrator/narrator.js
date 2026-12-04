@@ -16,7 +16,7 @@ export const NNPC_STAGE = {
   // migrateNarratorState 遇到它一律归一到 FLIRTING。不复用这个名字表示
   // "在海里创伤发作"，是因为它的旧文风分支还在下面，复用会串味。
   CRASHED: "crashed",
-  // ── 心灵之海创伤线（见 narratorQuest.js / docs/旁白明日香线_设计与实现.md）──
+  // ── 心灵之海创伤线（见 narratorQuest.js / docs/_archive/旁白明日香线_设计与实现.md）──
   SPIRIT: "spirit",             // 入海·别墅之外：情绪不对但压得住
   SEA_CRASHED: "sea_crashed",   // 别墅客厅：往事涌回、爆发、拒绝接触
   RESOLVED: "resolved",         // 三结说尽 + 内核点破 + 承诺

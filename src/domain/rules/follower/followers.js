@@ -1,4 +1,4 @@
-// 随从系统（设计_地宫内层地图.md §A-2 OC 入宫 · 数据层 76 人 OC 的 follower 字段落地）
+// 随从系统（docs/_archive/设计_地宫内层地图.md §A-2 OC 入宫 · 数据层 76 人 OC 的 follower 字段落地）
 // follower 原样读数据层结构 {type:"兽"|"人"|"机关人偶"|"剑灵", name, desc}，本文件不改数据层。
 // 映射：兽→beast / 人→human / 机关人偶→golem / 剑灵→spirit。
 // 纯函数无 IO：rng 由调用方传 seeded 函数。

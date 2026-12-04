@@ -1,4 +1,4 @@
-// 十宫配置数据（设计稿 docs/设计_地宫内层地图.md B 节，3.1pro 写实版 v4）。
+// 十宫配置数据（设计稿 docs/_archive/设计_地宫内层地图.md B 节，3.1pro 写实版 v4）。
 // 字段约定（genMap.js / envTags.js / puzzles.js 消费）：
 //   anchor: 入口锚点房名；prefixPool/suffixPool: 房名前后缀库；descPool: desc 模板（{name} 插值）
 //   envTag: ENV_TAG_HANDLERS 键名；puzzle: {type: sequenceReset|recipeCraft|pushPull|timedAgility, config}

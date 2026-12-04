@@ -237,7 +237,7 @@ export function lockExclusiveSiblings(allProgress, quests, completedQuestId) {
 
 // 隐藏全收集线的"绕过互斥锁"判定，单独写一个函数，不复用普通互斥逻辑。
 // "学识"="悟性"、"福缘"="气运" 别名映射，总纲第八章8.2节第5条已拍板确定，
-// 不新增属性维度（见 曲措乡_总纲_v3.md 第七章7.2/第八章8.2）
+// 不新增属性维度（见 docs/_archive/曲措乡_总纲_v3.md 第七章7.2/第八章8.2）
 export function canBypassExclusive(gameState) {
   const xueshi = gameState.char?.special?.悟性 ?? 0; // 学识 = 悟性（别名）
   const fuyuan = gameState.char?.special?.气运 ?? 0;  // 福缘 = 气运（别名）

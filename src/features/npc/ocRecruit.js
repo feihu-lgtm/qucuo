@@ -1,4 +1,4 @@
-// OC 冒险者入队判定层（docs/设计_OC入队与留守.md 二节）。
+// OC 冒险者入队判定层（docs/_archive/设计_OC入队与留守.md 二节）。
 // 四座桥同一个归宿：unlockImportedCompanion —— AI 负责演议价对话，系统只做门槛裁决：
 //   hire      出价 ≥ levelCap×HIRE_PRICE_PER_CAP（tradeStyle 不收钱的免谈）
 //   quest     轻量人情完成旗 oc_favor_done_<id>（giver/objective 名单标记，走 flags 通道）

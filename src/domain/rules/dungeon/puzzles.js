@@ -1,4 +1,4 @@
-// 地宫谜题四模板引擎（设计稿 docs/设计_地宫内层地图.md A 节）：
+// 地宫谜题四模板引擎（设计稿 docs/_archive/设计_地宫内层地图.md A 节）：
 //   sequenceReset 序列复位 / recipeCraft 配方合成 / pushPull 力量推拉 / timedAgility 时机敏捷。
 // 每个 make 工厂产出统一接口：
 //   { type, prompt, actions(state), applyAction(input, state, attrs) -> {done,fail,reset,log,state} }

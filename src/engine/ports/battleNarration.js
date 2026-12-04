@@ -1,5 +1,5 @@
 // 斗蛐蛐战报 · AI 说书增强（可选，装 key 才有）
-// 契合 duel-system-design.md 第四节的设计：回合胜负是纯 resolveTurn 数值裁决，
+// 契合 docs/_archive/duel-system-design.md 第四节的设计：回合胜负是纯 resolveTurn 数值裁决，
 // AI 完全不参与判定，只在结算之后把"谁用了什么招、克制关系、伤害数字"这些
 // 已经算死的结构化结果，包装成一段符合双方性格的说书人文字。
 //

@@ -8,7 +8,7 @@ import { getImportedSignatureMoves } from "../cards/importedRegistry.js";
 import { ocSignatureMoves, ocSignatureMovesByName } from "../companion/ocKungfu.js";
 import { resolveArchetype } from "../combat/moveArchetypes.js";
 
-// 每个品质档位对应的技能范例池，跟 duel-system-design.md 里的表格一一对应。
+// 每个品质档位对应的技能范例池，跟 docs/_archive/duel-system-design.md 里的表格一一对应。
 // 实际生产环境这份池子应该更丰富（每个类型每个品质多几个候选，避免所有NPC技能撞车），
 // 这里先给每格一个代表性技能，验证机制通得通，池子后续可以随时扩充不影响生成逻辑。
 export const MOVE_POOL = {

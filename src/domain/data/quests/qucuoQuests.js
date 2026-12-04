@@ -2,7 +2,7 @@ import "../../rules/content/loadDefaultContent.js";
 import { allContent, contentEntries } from "../../rules/content/registry.js";
 // 曲措乡剧情任务定义
 // 这里是手写的任务数据，跟角色小传绑在一起维护，翻译自
-// docs/曲措乡_总纲_v3.md 第二章/第五章。每个 stage 的 description 保留
+// docs/_archive/曲措乡_总纲_v3.md 第二章/第五章。每个 stage 的 description 保留
 // 源文档里具体的台词、动作、物件细节——AI 靠这段文字生成玩家看到的正文，
 // 一句空洞的情节摘要（"分别说服两位父亲"）会让AI写出没有灵魂的通用文本，
 // 所以宁可写长，也要把「」里的原话和关键动作留住。

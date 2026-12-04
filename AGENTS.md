@@ -1,53 +1,25 @@
-# QuCuo (天都·曲措) Agent Engineering Rules
+# 曲措 · 编码代理规则
 
-Read this file first before modifying any code. Source code and CI gates are the single source of truth; archived documents in `docs/_archive/` are historical only.
+源码、测试与 CI 门禁是唯一事实源。先读本文件，再按 `docs/架构指针图.md` 找文件。`docs/_archive/` 是历史设计、交接与提示词归档，不代表现行口径，非必要不读。
 
-## 1. Five Non-Negotiable Architectural Rules
+## 命令（交付前全部通过，零跳过）
 
-1. **Single AI Gateway (`withAI`)**
-   All new AI calls must be declared via `definePrompt` and invoked through `src/engine/ports/withAI.js`. Do not add new direct `callModel`, `callModelStream`, or `ai.chat` calls anywhere in `src/ui/`, `src/app/`, `src/features/`, or `src/engine/`. Existing legacy callers are capped in `scripts/ratchet.mjs` (`KNOWN_DIRECT_AI_CALL_DEBT`) and may only decrease.
+- `npm run verify:fast`：PR 迭代快轨（schemas、copy-gate、变更文件 ESLint、`vitest --changed`、静态守卫、test:server、ratchet）。基线解析失败会回落全量。
+- `npm run verify`：全量 ESLint + Vitest + Pages 构建，与 CI 一致。`npm run verify:props`：属性测试。
+- `npm run ratchet`：架构红线与债务上限，只减不增；`npm run ratchet:tighten` 收紧回写。
+- `npm run docs-gate`：必读文本预算与指针校验。`npm run stats`：现行指标。
 
-2. **Single State-Write Boundary (`commitRound` / `features/run`)**
-   Turn state mutations belong in `src/engine/act/commitRound.js`. Feature transitions belong in pure `src/features/` functions dispatched via `applyResult` in `src/features/run.js`. Never add new direct `setVarTree`, `setVarTreeState`, or `gameActions.set*` calls inside `src/ui/`, `src/app/hooks/`, or `src/features/`. Existing legacy sites are capped in `scripts/ratchet.mjs` (`KNOWN_STATE_WRITE_DEBT`) and may only decrease.
+## 硬规则
 
-3. **Mandatory Async Stale and Epoch Guards**
-   Every async AI call or background task (`withAI`, backfill, pigeon delivery, summary, reunion line) must check `isStale()` or verify save/pending identity after `await` before applying logs, `convo`, `varTree`, or `gameStore` updates. Never capture `gameStore.getState()` before `await` and apply updates against that stale snapshot afterward.
+1. **版本四文件禁改**：日常 PR 不得修改 `package.json`、`package-lock.json`、`src/utils/version-current.json`、`src/utils/version-history.json`。版本只由收工的单次 Release PR 用 `npm run version:bump` 发号，`src/tests/repoGuards.test.js` 校验一致性与严格递增。
+2. **单一 AI 网关**：新 AI 调用用 definePrompt 声明并经 `src/engine/ports/withAI.js` 发出；旧直调由 `scripts/ratchet.mjs` 封顶。
+3. **单一写入边界**：回合状态只经 `src/engine/act/commitRound.js` 写；功能转移是 `src/features/` 纯函数，经 `src/features/run.js` 的 applyResult 派发；旧直写由 ratchet 封顶。
+4. **层级方向**：entry/debug/ui → app/store → features/engine → domain/core/utils → infra/content，只许向下依赖，ESLint 与 ratchet 执法。
+5. **异步护栏（无机器执法，必须自觉）**：任何 await 之后，先过 isStale() 或核对存档与待办身份，再写日志、convo、varTree 或 gameStore；禁止在 await 前截取 gameStore 快照、之后据此回写。
+6. **不建平行子系统**：扩展 companion、npcTrade 与统一提示词/上下文助手，不为单屏另造 NPC 上下文片段。
+7. **必读文本预算**：本文件加 `docs/架构指针图.md` 合计不超过 15 KB，反引号路径必须真实存在，`npm run docs-gate` 硬拦截。能写成 lint、测试或类型的规则，转成代码后删文。
 
-4. **Unified NPC Context and No Parallel Duplicate Subsystems**
-   Extend existing `companion`, `npcTrade`, and unified prompt/context helpers instead of creating parallel subsystems or hand-rolling separate NPC context snippets per screen or hook.
+## 流程
 
-5. **AI 调用链说明同步**
-   `docs/AI调用链架构说明.md` 是 AI 调用线的活文档。改动 AI 调用入口、回合管线、事实落盘、状态写入口、提示词冰山、结构化输出契约、判官/场记板/十二律时，必须在同一 PR 更新该文档。CI 的 `npm run docs-gate` 在 PR 与 push 上下文缺文档只警告不阻断（v0.x 提速口径）；唯一硬拦截是非 PR 上下文文档残留「本 PR」草稿字样。
-
-6. **版本号持续递增（自 v0.3.0 起）与版本四文件禁改令**
-   - **日常开发 PR 严禁修改版本四文件**：`package.json`、`package-lock.json`、`src/utils/version-current.json`、`src/utils/version-history.json`。版本统一由每天收工的单次 Release PR 执行 `version:bump` 发号。
-   - Demo 期（v0.x）不要求为内部字段演进写跨细版本旧档热迁移（只保核心存档不炸与银两/气血/装备/状态不变量）。
-   - Devin Review 拦截的崩溃、错账、功能失效必修；低优先级 nit/旧档兜底意见最多返工 1 轮，其余标 (aside) 放行留后续单。
-   - 历史版本号规则（供 Release PR 遵循）：
-   每次面向玩家的发版或更新版本记录时，必须递增语义化版本号（修复升 `patch`、新功能升 `minor`、大改版升 `major`），不得复用上一条版本号。使用 `npm run version:bump -- patch --codename "<标题>" --note "<条目>"` 同步更新 `package.json`、`package-lock.json`、`src/utils/version-current.json` 与 `src/utils/version-history.json`。`repoGuards.test.js` 会校验三处版本号一致且顶部版本严格大于上一条。
-
-## 2. Layer Boundaries
-
-Import direction flows strictly downward:
-
-```text
-entry / debug / ui -> app / store -> features / engine -> domain / core / utils -> infra / content
-```
-
-Additional hard rules enforced by ESLint and `scripts/ratchet.mjs`:
-- `features/` must not import `engine/` or `infra/`.
-- `domain/` must not import `ui/`, `app/`, or `infra/`.
-- `store/` must not import `ui/`.
-- `engine/act/` must not read or write `.current` React refs.
-- `src/ui/` must not import `callModel` or `callModelStream`.
-
-## 3. Mandatory Verification Before Finishing
-
-Every PR or local change must pass all checks with zero skipped tests:
-
-- `npm run verify:fast` 真快轨（PR 迭代用）：schemas + copy-gate + 变更文件 eslint + `vitest --changed`(merge-base origin/main) + 静态守卫白名单（repoGuards/boundary/dependencyGuards，改动命中 public/art/** 追加 hero54EdgeGuard）+ test:server + ratchet。基线解析失败时回落全量并打印证据，绝不静默 0 测试。全量回归用 `npm run verify`。
-- `npm run verify` runs ESLint, Vitest, and the production Pages build (matches CI).
-- `npm run ratchet` enforces all architectural red lines and debt ceilings (matches CI). 结构棘轮低于上限只告警不阻断，周度用 `npm run ratchet:tighten` 一键收紧回写。
-- `npm run stats` prints current metrics (`largeFiles`, `externalInfraImports`, `mudRpgHookArgs`, `directAiCalls`, `directStateWrites`).
-
-See `docs/护栏.md` for details on the CI checks and ratchet ceilings.
+- 只开 PR，不自行合并。Devin Review 拦截的崩溃、错账、功能失效必修；nit 与旧档兜底意见最多返工一轮。
+- Demo 期（v0.x）不要求跨细版本旧档热迁移，只保核心存档不炸，以及银两、气血、装备、状态不变量。

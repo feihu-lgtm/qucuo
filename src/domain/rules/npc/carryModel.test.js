@@ -1,4 +1,4 @@
-// 随身交易 schema（docs/设计_NPC随身交易.md §1）：normalizeCarryEntry 归一化 + §1.2 默认推导表。
+// 随身交易 schema（docs/_archive/设计_NPC随身交易.md §1）：normalizeCarryEntry 归一化 + §1.2 默认推导表。
 import { describe, expect, it } from "vitest";
 import { normalizeCarryEntry, rollNpcCarry } from "./npcCarry.js";
 import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";

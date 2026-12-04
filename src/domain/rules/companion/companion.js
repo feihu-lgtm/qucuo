@@ -468,7 +468,7 @@ export function setActiveCompanion(companionState, key) {
   return next;
 }
 
-// ── 留守（docs/设计_OC入队与留守.md 三节）─────────────────────────────
+// ── 留守（docs/_archive/设计_OC入队与留守.md 三节）─────────────────────────────
 // 条目加 stationed: null | {district, roomId, roomName}。null=随行跟队注入上下文；
 // 有值=留在指定房间、落进该房间 npcs 可被对话唤回。active 出战队友不设留守——
 // 出战位只有一个，留守 active 等于出站位空转，调用方先 setActiveCompanion 换人。

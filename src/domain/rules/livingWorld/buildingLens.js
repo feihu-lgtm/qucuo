@@ -2,7 +2,7 @@
 // ------------------------------------------------------------------
 // 读：据点快照（生效局势卡、物价倍率）、已传到本据点的风声、此刻在这间房里的人。
 // 算：议价后的实际物价倍率（智谋、魅力削局势溢价，口径同 economy/bargain.js）。
-// 不写任何状态；建筑各自的玩法差异（停运、悬赏、祈福加成……）见 docs/建筑接入活世界工单.md，
+// 不写任何状态；建筑各自的玩法差异（停运、悬赏、祈福加成……）见 docs/_archive/建筑接入活世界工单.md，
 // 一律写成读透镜的小纯函数，不在界面里各自去读 varTree。
 import { getDistrictSnapshot, getKnownEventsForDistrict } from "./projectWorld.js";
 import { statAdjustPriceMod, statShaveRatio } from "../economy/bargain.js";
