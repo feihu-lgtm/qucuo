@@ -1,6 +1,6 @@
 import { seededRand } from "../../../utils/seededRandom.js";
 // 跑马大会·月度周期（唯一算法出处——所有调用方都只用 getPaomaCycleInfo 算届数/相位）。
-// 设计稿：docs/跑马大会_完整升级与代码级设计稿.md 1.1/1.2。
+// 设计稿：docs/_archive/跑马大会_完整升级与代码级设计稿.md 1.1/1.2。
 // day 的算法与 mapRun.js 的 getGameDayFromTime 一致（time//24+1），子夜不跨 24 点。
 export const PAOMA_CYCLE_DAYS = 30;     // 第 30、60、90… 天是正日
 export const PAOMA_PREP_LEAD_DAYS = 7;  // 正日前 7 天（第 23–29 天）是筹备周

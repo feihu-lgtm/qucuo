@@ -52,7 +52,7 @@ export default function OpeningSequence({ onFinish, playerName }) {
   return (
     <div className="opening-sequence-root" style={styles.container} onClick={advance}>
       {/* 缺图兜底：public/intro-1.webp 与 intro-2.webp 由作者自行投放（提示词见
-          docs/开场图提示词.md）。没投放时不显示破图图标——降级成一层渐变底，
+          docs/_archive/开场图提示词.md）。没投放时不显示破图图标——降级成一层渐变底，
           文案照样读得清，开场流程不受影响。此前是裸 <img> 无 onError，
           而这两个文件仓库里从来没有过，等于开场必然显示两次破图。 */}
       {!imgErr[index] ? (

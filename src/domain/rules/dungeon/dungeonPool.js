@@ -1,4 +1,4 @@
-// OC 入宫挂接（设计_地宫内层地图.md §A-2「OC 冒险者三种身份」）
+// OC 入宫挂接（docs/_archive/设计_地宫内层地图.md §A-2「OC 冒险者三种身份」）
 // 游荡同房触发 snatch 25-35% / 守死路宝箱 / 藏隐藏房可雇佣，
 // 按各宫 adventurerFactions 加权抽池，seeded 可重放；纯函数无 IO。
 

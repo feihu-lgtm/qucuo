@@ -3,7 +3,7 @@ import { DEFAULT_CALL_TOKEN_LIMITS, CALL_TOKEN_LIMIT_MAX } from "../../../infra/
 import { affectionLabel, AFFECTION_TIERS, affectionTier } from "../../../domain/rules/narrator/narrator.js";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
-// 旁白 tab（docs/旁白系统_黑客帝国支线设计.md §八.1）：
+// 旁白 tab（docs/_archive/旁白系统_黑客帝国支线设计.md §八.1）：
 // 把此前散落各处的旁白可调项收拢到一处：好感度与阶段原本只有调试面板里
 // 一个裸数字框，私聊篇幅/token 上限原本写死在代码里，专属世界书是新增的。
 export default function NarratorTab({ cfg, patch, narrator, setNarrator }) {

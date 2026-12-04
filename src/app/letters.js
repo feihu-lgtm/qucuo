@@ -1,5 +1,5 @@
 // 书信视图的取数入口：界面经这里读通讯录与往来对话，不直接 import domain/rules
-// （ratchet 的 ui.rulesImporters 只减不增，见 docs/建筑接入活世界工单.md 同款做法）。
+// （ratchet 的 ui.rulesImporters 只减不增，见 docs/_archive/建筑接入活世界工单.md 同款做法）。
 import { useMemo } from "react";
 import { useGameStore } from "../store/gameStore.js";
 import { buildContacts, threadOf } from "../domain/rules/letters/threads.js";

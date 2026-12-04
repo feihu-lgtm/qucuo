@@ -1,5 +1,5 @@
 // A3 影子判官阶段计数与导出前收口（纯观测·dev 限定）
-// 口径定义（与 docs/AI调用链架构说明.md 同步）：
+// 口径定义（以本文件与 shadow 测试为准；历史出处 docs/_archive/AI调用链架构说明.md）：
 //   shadowStarted   影子任务进入 runShadowJudge 计数（含随即因开关/双调用短路返回的——
 //                   这两种在进计数前已排除，见 instrumented 入口顺序）
 //   intakeStarted   进入 intake 阶段（含本地合成路径——合成即完成，不调 AI）

@@ -65,7 +65,7 @@ function canonicalJson(value) {
 const VALID_PREDICATES = new Set([
   "npcStatus", "factionTensionGte", "factionPowerLte", "factionRepGte",
   "districtOwner", "flag", "questDone", "season", "situationActive", "worldState",
-  // WO-25N 路遇扩展谓词（docs/路遇随机事件设计.md §九）
+  // WO-25N 路遇扩展谓词（docs/_archive/路遇随机事件设计.md §九）
   "statGte", "rumorKnown", "knownEventsHere",
 ]);
 

@@ -1,4 +1,4 @@
-// 亲密互动·按人设的好感门槛（docs/设计_亲密互动好感门槛.md）。
+// 亲密互动·按人设的好感门槛（docs/_archive/设计_亲密互动好感门槛.md）。
 // 系统裁决过没过线，AI 只写场景：每个有名有姓的角色按 archetype 有默认线，
 // 数据层可用 intimacy{threshold,style,forbidden} 逐条覆盖。
 

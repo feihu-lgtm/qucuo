@@ -1,6 +1,6 @@
 // WO-16D-1 影子对账覆盖率摘要（纯函数·只读观测）
 // 输入 shadowAggregates(epoch) 聚合形状，输出覆盖率/字段分布/噪声占比与放行阈值评估。
-// 口径定义（与 docs/AI调用链架构说明.md 一致）：
+// 口径定义（以本文件与 shadow 测试为准；历史出处 docs/_archive/AI调用链架构说明.md）：
 //   comparable(cat) = turns - excluded[cat]        该类目本轮可对比的回合数
 //   coverageRate    = 1 - single_only/comparable   判官对单调用实际生效账目的覆盖率
 //   gapRate         = single_only/comparable       漏判率（放行核心门槛）

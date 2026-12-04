@@ -10,7 +10,7 @@
 //   resolveRoadEvent    第二段：掷检定，奖励码解析成事实。
 //   buildResolutionNote 第二段提示词：已定事实 + 天机券填空。
 //   roadEventWrites     结算后要落账的东西：flags、WorldEvent、游走册同步。
-// 现阶段放在 scripts/ 下供审阅与校验，接线时整体移入 src/domain（见 docs/路遇随机事件设计.md）。
+// 现阶段放在 scripts/ 下供审阅与校验，接线时整体移入 src/domain（见 docs/_archive/路遇随机事件设计.md）。
 import {
   ROAD_EVENTS, ROAD_EVENT_BY_ID, ROAD_EVENT_CATEGORIES, PLACE_TAGS, ROAD_EVENT_RULES, livingAffinity,
 } from "./index.js";

@@ -1,4 +1,4 @@
-// NPC 随身交易·持久化域（设计稿 docs/设计_NPC随身交易.md §3）：
+// NPC 随身交易·持久化域（设计稿 docs/_archive/设计_NPC随身交易.md §3）：
 // 存进存档的 npcState 按 NPC id 记 { trade: { sold: {itemId:true}, bought: [item快照] } }。
 // 买走的从对方 carriedItems 划走、卖出的记进对方行囊——货随人走闭环，
 // 与 stolen（被偷）/ dropped（切磋掉落）三态互斥：一件货只有一个归宿。

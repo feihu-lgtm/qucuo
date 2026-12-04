@@ -1,4 +1,4 @@
-// 地宫房间事件 resolver（设计稿 docs/设计_地宫内层地图.md A 节 · 十类互动）。
+// 地宫房间事件 resolver（设计稿 docs/_archive/设计_地宫内层地图.md A 节 · 十类互动）。
 // 消费 districts.js / districtsExtra.js 的 eventSeeds：{kind, desc, check, dc, outcome}。
 // 纯函数无 IO：属性走 attrs[check]、当前战利品走 loot、随机源走 rng（() => [0,1)，默认全局 random）。
 // 返回骨架 {log, effects, lootDelta, combatNpc?, branch?, nsfwBranch?}——只给确定性结构与 log 骨架，

@@ -79,7 +79,7 @@ function shopScreen(c) {
   const factionShop = isFactionShop(c.building.shopKey)
     ? factionShopOffer(c.building.shopKey, c.varTree, factionShopOutlet(c.building.shopKey, c.building.id), c.flags) : null;
   // 建筑接入活世界（打样）：普通银两商铺按据点局势物价 + 议价改价，标签写实际倍率。
-  // 门派商铺、功德商铺另有成交路线（不按 buyPrice 扣钱），暂不改价，见 docs/建筑接入活世界工单.md。
+  // 门派商铺、功德商铺另有成交路线（不按 buyPrice 扣钱），暂不改价，见 docs/_archive/建筑接入活世界工单.md。
   const worldPriced = !factionShop && !isKarma;
   const world = worldPriced ? lensFor({ time: c.time, varTree: c.varTree, room: c.room, innerRoomName: c.innerRoomName }, c.building, c.effectiveSpecialNow || {}) : null;
   // paoma_caidan_discount 死旗消费点：大会彩蛋「彩旗情面」让跑马集市全场八折，

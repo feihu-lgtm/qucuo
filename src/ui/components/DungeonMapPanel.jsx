@@ -4,7 +4,7 @@ import { THEME_VARS } from "../../utils/theme.js";
 import { Button } from "../primitives/index.js";
 import { placeCursor, shouldSlideCursor } from "../motion/dungeonMotion.js";
 
-// 地宫内层地图房间面板（docs/设计_地宫内层地图.md §A 呈现顺序）。
+// 地宫内层地图房间面板（docs/_archive/设计_地宫内层地图.md §A 呈现顺序）。
 // 纯受控组件：不读 domain/store 状态，接线方传入 room/runState 与三个回调。
 const DIR_KEYS = ["n", "s", "e", "w", "u", "d"];
 

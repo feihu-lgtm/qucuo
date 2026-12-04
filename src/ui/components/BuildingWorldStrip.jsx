@@ -1,4 +1,4 @@
-// 建筑屏共用的「此地活世界」条：此地局势、风声、此间人物。打样见 docs/建筑接入活世界工单.md。
+// 建筑屏共用的「此地活世界」条：此地局势、风声、此间人物。打样见 docs/_archive/建筑接入活世界工单.md。
 // 只挂两处：建筑标题栏（screens/buildings/common.jsx 的 Header，28 个建筑屏共用）与交易屏（商铺）。
 // 展示与取数分开：BuildingWorldStripView 只吃透镜，便于测试；默认导出负责取透镜与点人物开互动菜单。
 import { useBuildingLens } from "../../app/hooks/useBuildingLens.js";

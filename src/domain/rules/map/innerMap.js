@@ -25,7 +25,7 @@ import { contentEntries } from "../content/registry.js";
 // （不是"存在但打不开"，是"根本不呈现"），避免玩家瞎猜隐藏地名。判定逻辑见
 // isInnerExitUnlocked()，复用与外层 unlockCondition 相同的判定语义。
 //
-// 【地宫房间扩展字段】（设计_地宫内层地图.md §A，全部由 dungeon/genMap.js
+// 【地宫房间扩展字段】（docs/_archive/设计_地宫内层地图.md §A，全部由 dungeon/genMap.js
 // 或各宫内容包产出，均为可选、缺省视为普通房间）：
 //   roomEvent: 房间事件预留位——十类互动（打架/事件/补给/开奖/观战/冒险者/
 //     鉴定/解密/检查点/色）的落点描述对象，由 run 层裁决消费。

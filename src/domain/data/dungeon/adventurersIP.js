@@ -1,5 +1,5 @@
 // IP 改编冒险者池（第三批 · 侠客正传14女 / 前传3女 / 逸剑9女 / 历代主角28人，共 54 位）+ OC 元朵朵 + AI娘三位（秩秩、鱼丽、参昴）+ 笑敖 + 余味 + 陈狐飞 + 福贵。
-// 逐条源自 docs/设定_OC冒险者_改名随从武学商店.md「第三批」节；
+// 逐条源自 docs/_archive/设定_OC冒险者_改名随从武学商店.md「第三批」节；
 // carry 全部取自 CATALOG_INDEX 真实词条（文档俗称按近义实物替换），随身体现各人江湖习气。
 
 export const ADVENTURER_POOL_IP = Object.freeze([
