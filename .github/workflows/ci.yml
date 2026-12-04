@@ -39,9 +39,11 @@ jobs:
       - run: npm run verify:props
       - run: npm run ratchet
         env:
-          # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵
-          # （pull_request 事件此值为空串，ratchet 候选链自动回落目标分支/origin/main）
-          RATCHET_BASE_REF: ${{ github.event.before }}
+          # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵。
+          # 注意 pull_request synchronize 事件其实也会带 before（=PR 前次 head）——
+          # 若照传则比对对象变成 PR 自己的旧 head，多 commit 递进抬限会蒙混过关；
+          # 故仅 push 事件传值，PR 事件显式置空串让候选链回落目标分支/origin/main。
+          RATCHET_BASE_REF: ${{ github.event_name == 'push' && github.event.before || '' }}
       - name: Upload Pages artifact
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v3
