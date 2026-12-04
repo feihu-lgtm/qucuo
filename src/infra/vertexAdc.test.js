@@ -150,7 +150,9 @@ describe("Vertex ADC", () => {
     vi.stubGlobal("fetch", fetch);
     const ai = createWebAi({ getVertexHeaders: async () => ({ Authorization: "Bearer test-token" }) });
     const provider = apiType === API_TYPES.VERTEX ? "vertex" : "custom";
-    const cfg = { ...defaultConfig(), provider, apiType, vertexProject: "test-project", apiKey: "test-key" };
+    // WIRE-1：默认配置的模型名是 Claude，OpenAI 兼容通道会对它折叠尾部 assistant；
+    // 这里钉一个非 Claude 模型，验证非 Claude 的 OpenAI 兼容通道仍原样透传。
+    const cfg = { ...defaultConfig(), provider, apiType, model: "deepseek-chat", vertexProject: "test-project", apiKey: "test-key" };
     const history = [{ role: "assistant", content: "上一回合" }, { role: "user", content: "探索石阶" }];
     const messages = [...history, ...tail.map(content => ({ role: "assistant", content }))];
     const original = structuredClone(messages);
@@ -159,6 +161,18 @@ describe("Vertex ADC", () => {
     if (continuation) expected.push({ role: "user", content: "（请直接接着下面这段继续写，不要重复）\n" + continuation });
     expect(JSON.parse(fetch.mock.calls[0][1].body).messages).toEqual([{ role: "system", content: "叙述" }, ...expected]);
     expect(messages).toEqual(original);
+  });
+
+  it("folds the assistant tail into the last user turn when an OpenAI-compatible gateway serves Claude (WIRE-1)", async () => {
+    const fetch = vi.fn(async () => Response.json({ choices: [{ message: { content: "曲措" } }] }));
+    vi.stubGlobal("fetch", fetch);
+    const ai = createWebAi({ getVertexHeaders: async () => ({ Authorization: "Bearer test-token" }) });
+    const cfg = { ...defaultConfig(), provider: "custom", apiType: API_TYPES.OPENAI, model: "anthropic/claude-sonnet-5-5", apiKey: "test-key" };
+    await ai.chat([{ role: "user", content: "探索石阶" }, { role: "assistant", content: "续写正文：" }], { cfg, systemPrompt: "叙述" });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).messages).toEqual([
+      { role: "system", content: "叙述" },
+      { role: "user", content: "探索石阶\n\n续写正文：" },
+    ]);
   });
 
   it("reuses the monitored JSON and streaming paths without a proxy or credential-bearing config", async () => {

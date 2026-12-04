@@ -144,6 +144,39 @@ export function formatBlock(b) {
 }
 
 
+// 上线前的最后一道消息整形（WIRE-1）：
+//   ① 只留 role/content——makeBlock 带出的 tavernBlock/tavernLabel 是给 TraceViewer
+//      看的元数据，不该出现在 HTTP 请求体里（Anthropic 消息对象按白名单校验）。
+//   ② 折叠尾部 assistant：13 号位 PHI 是 assistant 角色的最后一条消息（真 prefill）。
+//      Claude 4.6 起全系拒收以 assistant 结尾的请求（400：must end with a user
+//      message），经 OpenAI 兼容网关转发同样拒收。折叠后形状声明并进最后一条 user
+//      的末尾——它在历史之后，不碰冰山前缀，也不改动缓存断点位置。
+//   Vertex 通道沿用 prepareVertexMessages 的既有口径，这里不重复处理。
+const CLAUDE_MODEL_RE = /claude/i;
+export function needsPrefillFold(apiType, model) {
+  return apiType === API_TYPES.ANTHROPIC || CLAUDE_MODEL_RE.test(String(model || ""));
+}
+export function toWireMessages(messages, { foldTrailingAssistant = false } = {}) {
+  const plain = (Array.isArray(messages) ? messages : []).map((m) => ({ role: m.role, content: m.content }));
+  if (!foldTrailingAssistant) return plain;
+  let end = plain.length;
+  while (end > 0 && plain[end - 1].role === "assistant") end -= 1;
+  if (end === plain.length) return plain;
+  const tail = plain.slice(end)
+    .map((m) => (typeof m.content === "string" ? m.content : ""))
+    .filter((t) => t.trim())
+    .join("\n");
+  const head = plain.slice(0, end);
+  if (!tail) return head;
+  const last = head[head.length - 1];
+  if (last?.role === "user" && typeof last.content === "string") {
+    head[head.length - 1] = { ...last, content: `${last.content}\n\n${tail}` };
+  } else {
+    head.push({ role: "user", content: tail });
+  }
+  return head;
+}
+
 export const isOpenAICompatible = type => [API_TYPES.OPENAI, API_TYPES.QWEN, API_TYPES.VERTEX].includes(type);
 
 export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = false) {
@@ -160,7 +193,7 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
   const body = {
     model: getApiModel(cfg), [tokenField]: clampMaxTokensForProvider(maxTokens, cfg, provider),
     temperature: opts.temperature ?? cfg.temperature,
-    messages: [...system.map(content => ({ role: "system", content })), ...(vertex ? vertex.prepareVertexMessages(messages) : messages)],
+    messages: [...system.map(content => ({ role: "system", content })), ...(vertex ? vertex.prepareVertexMessages(messages) : toWireMessages(messages, { foldTrailingAssistant: needsPrefillFold(cfg.apiType, getApiModel(cfg)) }))],
   };
   if (stream) Object.assign(body, { stream: true, stream_options: { include_usage: true } });
   for (const [option, field] of [["topP", "top_p"], ["frequencyPenalty", "frequency_penalty"], ["presencePenalty", "presence_penalty"]]) {
@@ -234,7 +267,7 @@ export function buildAnthropicRequest(cfg, systemPrompt, messages, opts = {}, st
     model: cfg.model,
     [provider.maxTokensField]: maxOutputTokens,
     ...(system ? { system } : {}),
-    messages: buildAnthropicMessages(messages),
+    messages: buildAnthropicMessages(toWireMessages(messages, { foldTrailingAssistant: true })),
     ...(stream ? { stream: true } : {}),
   };
   // Opus 4.8（及未来同类"自适应采样"模型）直接拒绝任何采样参数——传了就 400。
