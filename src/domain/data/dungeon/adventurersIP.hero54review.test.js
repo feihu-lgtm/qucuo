@@ -4,7 +4,7 @@ import { ADVENTURER_POOL_IP } from "./adventurersIP.js";
 import { ocSignatureMoves } from "../../rules/companion/ocKungfu.js";
 import { reconcileCarrySnapshot, carryDefSig, ocCarryItems } from "../../rules/npc/npcCarry.js";
 import { deriveMovesetFromSig } from "../../rules/npc/npcMovesets.js";
-import { collectLearnableMoves } from "../../rules/kungfu/learnSkill.js";
+import { collectLearnableMoves, tryStealFrom } from "../../rules/kungfu/learnSkill.js";
 
 const find = (n) => ADVENTURER_POOL_IP.find((a) => a.name === n);
 
@@ -145,6 +145,24 @@ describe("Review 二轮：0001 礼物保留/0003 已售不补/0004 品阶模板�
     const out = reconcileCarrySnapshot(adv, [sword], { npcId: adv.id });
     const kept = out.find((i) => i.name === "青锋剑");
     expect(kept.dropped).toBe(true);
+  });
+  it("四轮 0002 dropped（被捡）件不可再偷——偷取过滤与货架同口径", () => {
+    const base = ocCarryItems(adv, { id: adv.id, name: adv.name });
+    const sword = { ...base.find((i) => i.name === "青锋剑"), dropped: true };
+    const npc = { name: adv.name, carriedItems: [sword], moveset: [] };
+    // 好感/敏捷拉满也无法命中 dropped 件——候选池为空即无物品可偷
+    // 对照：未 dropped 的同款可偷；dropped 后物品候选池为空，outcome 永不落 item
+    const npcLive = { ...npc, carriedItems: [{ ...sword, dropped: false }] };
+    let liveItemSeen = false;
+    for (let i = 0; i < 200; i++) {
+      const rr = tryStealFrom(npcLive, { 角色: { [adv.name]: { 好感度: 100 } } }, [], { moveset: [] }, 99);
+      if (rr.success && rr.outcome === "item") { liveItemSeen = true; break; }
+    }
+    expect(liveItemSeen).toBe(true); // 对照组证明物品路径可达
+    for (let i = 0; i < 200; i++) {
+      const r = tryStealFrom(npc, { 角色: { [adv.name]: { 好感度: 100 } } }, [], { moveset: [] }, 99);
+      if (r.success) expect(r.outcome).not.toBe("item"); // dropped 件永不入偷取候选
+    }
   });
   it("0006 铃音惑敌类招落状态槽不落攻击槽", () => {
     const sig = ocSignatureMoves(find("霜蹄铃"));
