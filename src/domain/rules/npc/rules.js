@@ -46,6 +46,10 @@ const NPC_FIELDS = [
   "portrait", "neigong", "waigong", "imported", "hostile", "faction", "gender", "randomPasser",
   "adventurer", "adventurerDay", "ocWanderer", "rainbow", "rainbowStyle", "archetype", "archetypeLabel", "title", "intimacy",
   "ocAdventurer", "npcRef", "tradeStyle", "kungfu",
+  // 字段对齐批一增量：stealables 必须随房间副本走——所见即所得落地（npcGeneration
+  // 把它并进 carriedItems）读的是房间 NPC；likes/hobby/lifeHistory/homeResident 刻意不抄
+  // （驻场重建/inferQuirks 牵连超本批范围），AI 上下文消费走池档案直读。
+  "stealables",
   // 时段表跟人走：npc.roam 要靠它判断"此刻该去哪"，innerMap 的可见性也认它（见 isNpcVisibleInInnerRoom）
   "schedule",
   // W-ROAM 最小步距节流时间戳：驻场重刷时不能丢，丢了等于每刻都重新计步距

@@ -53,6 +53,7 @@ const ENTRY_WHITELIST = new Set([
   "debug/debug-gamble.jsx",
   "debug/debug-item.jsx",
   "tests/mockRef.js",
+
   // 任务物守卫纯函数 helper：仅供三批常驻对齐测试静态 import（vitest 专用，扫盘型不进运行时），
   // 测试文件在零入度图里不算消费方，故入白名单。
   "tests/questItemGuard.js",

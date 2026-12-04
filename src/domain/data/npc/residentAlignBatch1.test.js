@@ -14,6 +14,8 @@ import { inferQuirks } from "../../rules/livingWorld/npcGoals.js";
 import { deriveSignatureMoveset } from "../../rules/npc/npcMovesets.js";
 import { intimacyGate } from "../../rules/npc/intimacyGateLeaf.js";
 import { resolveTurn } from "../../rules/combat/resolveTurn.js";
+import { isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
+import { buildRoomNpcWithCombat } from "../../rules/npc/rules.js";
 
 const GROUPS = { 鱼定村: yuding.residentGroup.鱼定村, 天都镇: tiandu.residentGroup.天都镇, 锦官城: jinguan.residentGroup.锦官城 };
 const ALL = Object.entries(GROUPS).flatMap(([town, list]) => list.map((npc) => ({ town, npc })));
@@ -385,7 +387,7 @@ const BEFORE = {
   }
 };
 
-const AGE_RE = /岁|少年|少女|年幼|童年|年纪|幼小/;
+const AGE_RE = /岁|少年|少女|年幼|童年|年纪|幼小|年轻|幼时|豆蔻/;
 const NEED = ["gender", "title", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle"];
 
 describe("全角色字段对齐·第一批 字段齐备与 bespoke", () => {
@@ -414,6 +416,9 @@ describe("全角色字段对齐·第一批 字段齐备与 bespoke", () => {
     for (const { npc } of ALL) {
       for (const key of ["lifeHistory", "likes", "hobby", "tradeStyle", "title"]) {
         expect(AGE_RE.test(String(npc[key] || "")), `${npc.name}.${key}`).toBe(false);
+      }
+      for (const mv of npc.kungfu?.moves || []) {
+        expect(AGE_RE.test(String(mv.desc || "")), `${npc.name}.kungfu.${mv.name}`).toBe(false);
       }
     }
   });
@@ -491,6 +496,67 @@ describe("kungfu 签名招组落地（预期行为变化，派工批 ①②）",
         expect(Number.isFinite(result.damageToB), `${name} damageToB`).toBe(true);
         expect(result.moveNameB).toBe(sigMove.name);
       }
+    }
+  });
+});
+
+describe("任务物守卫（stealables 零命中，核心律法：复命才推进）", () => {
+  it("正例防空转：旧界石泥拓/缺角半文钱/青鸢/雅江细盐包 判任务专属，风干牦牛肉豁免", () => {
+    expect(isQuestExclusiveItem("旧界石泥拓")).toBe(true);
+    expect(isQuestExclusiveItem("缺角半文钱")).toBe(true);
+    expect(isQuestExclusiveItem("青鸢")).toBe(true);
+    expect(isQuestExclusiveItem("雅江细盐包")).toBe(true);
+    expect(isQuestExclusiveItem("风干牦牛肉")).toBe(false);
+  });
+
+  it("本批 46 人 stealables 零任务专属物（装备+杂物全扫）", () => {
+    for (const { npc } of ALL) {
+      for (const grp of ["equipment", "sundries"]) {
+        for (const it of npc.stealables?.[grp] || []) {
+          expect(isQuestExclusiveItem(it.name), `${npc.name}.${grp}.${it.name}`).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe("房间 NPC 机制通路（Review 0001/0002）", () => {
+  it("buildRoomNpcWithCombat 保留 kungfu，实战招组出自本门签名招", () => {
+    const samples = ["周铭章", "赫连铸", "玄尘师太", "宋小乙"];
+    for (const name of samples) {
+      const hit = ALL.find(({ npc }) => npc.name === name);
+      const built = buildRoomNpcWithCombat(hit.npc, { luck: 5 });
+      expect(built.kungfu, `${name} kungfu 未随 NPC_FIELDS 进房间`).toBeTruthy();
+      const ownNames = hit.npc.kungfu.moves.map((mv) => mv.name);
+      const moveNames = (built.moveset || []).map((m) => m.name);
+      expect(moveNames.some((n) => ownNames.includes(n)), `${name} 房间招组无签名招: ${moveNames.join("/")}`).toBe(true);
+    }
+  });
+
+  it("NPC_SIGNATURE_MOVES 在册 11 人：kungfu 镜像不顶招，有/无 kungfu 招组逐字节一致", () => {
+    const mirrored = ["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠"];
+    for (const name of mirrored) {
+      const hit = ALL.find(({ npc }) => npc.name === name);
+      expect(hit, `${name} 在本批`).toBeTruthy();
+      const withKf = buildRoomNpcWithCombat(hit.npc, { luck: 5 });
+      const stripped = { ...hit.npc };
+      delete stripped.kungfu;
+      const withoutKf = buildRoomNpcWithCombat(stripped, { luck: 5 });
+      const strip = (ms) => (ms || []).map((m) => ({ ...m }));
+      expect(JSON.stringify(strip(withKf.moveset)), `${name} 招组被 kungfu 顶掉`).toBe(JSON.stringify(strip(withoutKf.moveset)));
+    }
+  });
+
+  it("stealables 私物落地进 carriedItems（Review 0002：所见即所得，不是空口家产）", () => {
+    // 温掌柜：stealables 杂物原样进背包；与 carry 同名的装备件不重复落地
+    const wen = ALL.find(({ npc }) => npc.name === "温掌柜");
+    const built = buildRoomNpcWithCombat(wen.npc, { luck: 5 });
+    const names = (built.carriedItems || []).map((it) => it.name);
+    for (const d of wen.npc.stealables.sundries || []) {
+      expect(names, `温掌柜缺 ${d.name}`).toContain(d.name);
+    }
+    for (const e of wen.npc.stealables.equipment || []) {
+      expect(names.filter((n) => n === e.name).length, `${e.name} 重复落地`).toBe(1);
     }
   });
 });

@@ -67,6 +67,25 @@ export function ensureNpcCombatData(npc, options = {}) {
       id: `${npc.id}_ci${i}`,
       stolen: false,
     }));
+    // 字段对齐批一（Review 0002）：常驻 stealables 私物同批落地——不进背包就只存在于
+    // AI 上下文，等于谎报家产。与 carry 同名的不重复落地（equipment 多为 carry 兵刃护甲
+    // 的复刻）；杂物件继承名录类目品阶，装备件按 stealables 声明品阶。
+    if (npc.stealables) {
+      const have = new Set(carriedItems.map((it) => it.name));
+      let extra = 0;
+      const pushStealable = (spec, qualityFallback) => {
+        if (!spec?.name || have.has(spec.name)) return;
+        have.add(spec.name);
+        carriedItems.push({
+          ...makeGameItem({ name: spec.name, category: ITEM_CATEGORY.MISC, quality: spec.quality || qualityFallback }),
+          ...(spec.desc ? { desc: spec.desc } : {}),
+          id: `${npc.id}_st${extra++}`,
+          stolen: false,
+        });
+      };
+      for (const e of npc.stealables.equipment || []) pushStealable(e, "绿");
+      for (const d of npc.stealables.sundries || []) pushStealable(d, "白");
+    }
   } else {
     // 四池随身物：按 role×region×levelCap 抽 catalog 真货（替代旧匿名池）
     carriedItems = rollNpcCarry(npc, { ...options, levelCap });
