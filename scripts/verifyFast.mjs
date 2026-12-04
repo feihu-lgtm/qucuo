@@ -134,4 +134,6 @@ async function main() {
   log(`全部通过，墙钟 ${elapsed()}s`);
 }
 
-main();
+// 入口守卫：verifyFast.test.mjs 只 import changedFiles——无守卫会在全量套件里
+// 递归引爆整套验证（Review 实证），main 只在直接执行时跑。
+if (process.argv[1] && process.argv[1].endsWith("verifyFast.mjs")) main();
