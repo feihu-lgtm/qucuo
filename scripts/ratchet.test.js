@@ -93,24 +93,29 @@ describe("checkUiStructure（前端结构统一棘轮：只减不增，降了必
   const caps = { overlayFiles: 3, inlineStyles: 10 };
 
   it("与上限持平时通过", () => {
-    expect(checkUiStructure({ overlayFiles: ["a", "b", "c"], inlineStyles: 10 }, caps)).toEqual([]);
+    const { failures, warnings } = checkUiStructure({ overlayFiles: ["a", "b", "c"], inlineStyles: 10 }, caps);
+    expect(failures).toEqual([]);
+    expect(warnings).toEqual([]);
   });
 
   it("超过上限即失败", () => {
-    const failures = checkUiStructure({ overlayFiles: ["a", "b", "c", "d"], inlineStyles: 10 }, caps);
+    const { failures } = checkUiStructure({ overlayFiles: ["a", "b", "c", "d"], inlineStyles: 10 }, caps);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain("超过上限 3");
   });
 
-  it("低于上限也失败，并提示把上限改成新值", () => {
-    const failures = checkUiStructure({ overlayFiles: ["a", "b", "c"], inlineStyles: 7 }, caps);
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toContain("KNOWN_UI_STRUCTURE_CAP.inlineStyles 从 10 改为 7");
+  it("低于上限只告警不失败，并提示跑 ratchet:tighten 收紧", () => {
+    const { failures, warnings } = checkUiStructure({ overlayFiles: ["a", "b", "c"], inlineStyles: 7 }, caps);
+    expect(failures).toEqual([]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("ratchet:tighten");
+    expect(warnings[0]).toContain("inlineStyles");
   });
 
-  it("当前仓库的五个数恰好等于登记的上限", () => {
+  it("当前仓库的五个数不超过登记的上限（低于只告警）", () => {
     const { metrics } = collectRatchetMetrics();
-    expect(checkUiStructure(metrics.uiStructure)).toEqual([]);
+    const { failures } = checkUiStructure(metrics.uiStructure);
+    expect(failures).toEqual([]);
     expect(Object.keys(KNOWN_UI_STRUCTURE_CAP).sort()).toEqual(
       ["inlineStyles", "overlayFiles", "portsImporters", "rulesImporters", "zoneThemeFiles"],
     );

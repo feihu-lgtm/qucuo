@@ -435,9 +435,12 @@ function uiStructureValue(value) {
   return Array.isArray(value) ? value.length : value;
 }
 
+// actual > cap 仍是硬失败（只减不增）；actual < cap 降级为告警——
+// 周度收紧走 npm run ratchet:tighten 一键回写，不再拦在每次 PR 上。
 export function checkUiStructure(uiStructure, caps = KNOWN_UI_STRUCTURE_CAP) {
   const failures = [];
-  if (!uiStructure) return failures;
+  const warnings = [];
+  if (!uiStructure) return { failures, warnings };
   for (const [key, cap] of Object.entries(caps)) {
     const actual = uiStructureValue(uiStructure[key]);
     if (actual === undefined) continue;
@@ -445,10 +448,10 @@ export function checkUiStructure(uiStructure, caps = KNOWN_UI_STRUCTURE_CAP) {
     if (actual > cap) {
       failures.push(`${label}: ${actual}，超过上限 ${cap}（只减不增）`);
     } else if (actual < cap) {
-      failures.push(`${label}: 已降到 ${actual}，请在本 PR 把 KNOWN_UI_STRUCTURE_CAP.${key} 从 ${cap} 改为 ${actual}`);
+      warnings.push(`${label}: 已降到 ${actual}，可跑 npm run ratchet:tighten 把 KNOWN_UI_STRUCTURE_CAP.${key} 从 ${cap} 收紧为 ${actual}`);
     }
   }
-  return failures;
+  return { failures, warnings };
 }
 
 // 路线甲硬红线：React ref 已赶出 engine/act，任何 .current 读写都不许回来。
@@ -510,14 +513,17 @@ export function checkLayerRedLines(metrics, questGuard = { titleBad: 0, nakedPai
   if ((metrics.mudRpgHookArgs ?? 0) > KNOWN_MUD_RPG_HOOK_ARGS_CAP) {
     failures.push(`MudRPG hook 参数数: ${metrics.mudRpgHookArgs}，超过存量上限 ${KNOWN_MUD_RPG_HOOK_ARGS_CAP}（只减不增）`);
   }
-  failures.push(...checkUiStructure(metrics.uiStructure));
+  const uiRes = checkUiStructure(metrics.uiStructure);
+  failures.push(...uiRes.failures);
+  const uiWarnings = uiRes.warnings;
   if (questGuard.titleBad > KNOWN_QUEST_TITLE_PREFIX_DEBT) {
     failures.push(`任务标题内部编号: ${questGuard.titleBad} 条，超过存量上限 ${KNOWN_QUEST_TITLE_PREFIX_DEBT}（只减不增）`);
   }
   if (questGuard.nakedPairs > KNOWN_QUEST_NAKED_PAIR_DEBT) {
     failures.push(`任务连续裸点段: ${questGuard.nakedPairs} 处，超过存量上限 ${KNOWN_QUEST_NAKED_PAIR_DEBT}（只减不增）`);
   }
-  return { ok: failures.length === 0, failures };
+  const warnings = [...uiWarnings];
+  return { ok: failures.length === 0, failures, warnings };
 }
 
 export function formatStats(metrics) {
@@ -711,10 +717,11 @@ async function runRatchet() {
   }
 
   const questGuard = await scanQuestGuard();
-  const { failures } = checkLayerRedLines(metrics, questGuard);
+  const { failures, warnings } = checkLayerRedLines(metrics, questGuard);
   const escalation = await capEscalationFailures();
   failures.push(...escalation.failures);
   if (escalation.note) console.log(`Note: ${escalation.note}`);
+  printLines("告警（不阻断，周度 ratchet:tighten 收紧）", warnings);
   printLines("Layer red-line violations", failures);
   if (!failures.length) console.log("Ratchet passed.");
   else process.exitCode = 1;

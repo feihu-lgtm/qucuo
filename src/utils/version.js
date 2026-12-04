@@ -23,6 +23,11 @@ import CURRENT_VERSION from "./version-current.json" with { type: "json" };
 
 export { CURRENT_VERSION };
 
+// 构建指纹（vite define 注入；vitest 走同一 vite 管线也有，裸 node/兜底为 "dev"）。
+// 展示形如 v0.24.21+30f9f62，与 CURRENT_VERSION.version 互不干扰。
+// eslint-disable-next-line no-undef
+export const BUILD_SHA = typeof __BUILD_SHA__ === "string" ? __BUILD_SHA__ : "dev";
+
 // 完整版本历史：点开版本历史弹窗时再加载，避免 485KB JSON 静态打进主包。
 export async function loadVersionHistory() {
   const mod = await import("./version-history.json");

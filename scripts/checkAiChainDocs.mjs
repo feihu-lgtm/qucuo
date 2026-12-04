@@ -83,6 +83,15 @@ function main() {
     else console.log("AI 调用链文档门禁：通过（本轮未触碰调用链关键文件）");
     return;
   }
+  // v0.x 提速改造：PR 迭代期触链未更文档降级为非阻断警告（止血解锁）——
+  // 文档欠账由合入前的 main 上下文（push/非 PR）硬拦截兜底，那时必须补齐或写明不变。
+  if (prContext) {
+    console.warn("AI 调用链文档门禁：警告（PR 上下文不阻断）");
+    console.warn("本轮改动了调用链关键文件：");
+    for (const file of result.watched) console.warn(`  - ${file}`);
+    console.warn(`缺少同轮更新：${DOC_PATH}——合入 main 前请补齐，push 上下文仍是硬拦截。`);
+    return;
+  }
   console.error("AI 调用链文档门禁：失败");
   console.error("本轮改动了调用链关键文件：");
   for (const file of result.watched) console.error(`  - ${file}`);

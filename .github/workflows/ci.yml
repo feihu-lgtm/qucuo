@@ -1,20 +1,37 @@
 name: CI
 
+# v0.x 提速改造（第一批·止血解锁）：
+# - 单轨 verify 跑全量（含 pages 构建），main 推送后由 needs: verify 的下游接力部署/同步，
+#   消除旧 deploy.yml / release-sync.yml 重复全量测试与「未过 CI 抢推 release」倒挂。
+# - PR 并发取消（同 PR 新 push 作废旧跑）；push: main 不取消防乱序。
+# - checkout 用 filter: blob:none 部分克隆提速，PR 额外补拉 base_ref 保 merge-base 完整
+#   （ratchet 抬升比对与 repoGuards 的 git show origin/main:... 依赖它）。
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    # 每日 04:20 UTC 跑一次 shadow 抽样（不阻塞主干：独立 job，成败不影响 verify）
+    - cron: "20 4 * * *"
 
-permissions:
-  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+      - name: Fetch PR base ref（保 merge-base 完整）
+        if: github.event_name == 'pull_request'
+        run: git fetch --filter=blob:none origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -28,3 +45,60 @@ jobs:
           # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵
           # （pull_request 事件此值为空串，ratchet 候选链自动回落目标分支/origin/main）
           RATCHET_BASE_REF: ${{ github.event.before }}
+      - name: Upload Pages artifact
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy-pages:
+    needs: verify
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  release-sync:
+    needs: verify
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    # main 每落一卷，release 分支跟进——argonmeow 更新器盯 release；
+    # 串行队列防乱序回滚。verify 全绿才轮到本 job，未过 CI 抢推的洞已堵。
+    concurrency:
+      group: release-sync
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward release to main
+        # 不把 release 抓到本地，git 无法判定快进必拒推（首跑即翻车实录）
+        run: |
+          git fetch origin +refs/heads/release:refs/remotes/origin/release
+          git push origin HEAD:refs/heads/release
+
+  shadow-sample:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run shadow:sample

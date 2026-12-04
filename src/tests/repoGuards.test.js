@@ -132,10 +132,21 @@ describe("版本记录与依赖目录的入库守卫", () => {
 // 现已让 CI 也跑 vitest，并加 `npm run verify` 与 CI 完全同构。
 // 这条测试钉住"两边不许再分叉"——CI 改了命令，本地脚本必须跟上。
 describe("CI 与 npm run verify 同构（防两边分叉各留盲区）", () => {
-  it("CI 既跑测试又跑构建", () => {
-    const yml = readFileSync(".github/workflows/deploy.yml", "utf-8");
-    expect(yml, "CI 必须跑 vitest").toMatch(/vitest run/);
-    expect(yml, "CI 必须跑 pages 配置的构建").toMatch(/vite build --config vite\.config\.pages\.js/);
+  it("CI 既跑测试又跑构建，pages 部署与 release 同步都挂在 verify 之后（v0.x 提速改造）", () => {
+    const yml = readFileSync(".github/workflows/ci.yml", "utf-8");
+    // ci.yml 跑 npm run verify——而 verify 本身被下一条测试钉死含 vitest run+vite build，
+    // 两处合起来等价于"CI 必须跑测试与构建"；直写 vitest run 的裸露步骤也算命中。
+    expect(yml, "CI 必须跑 vitest").toMatch(/(vitest run|npm run verify)/);
+    expect(yml, "CI 必须跑 pages 配置的构建").toMatch(/(vite build --config vite\.config\.pages\.js|npm run verify)/);
+    // 部署与 release 同步不许绕过 verify 单跑——旧 deploy.yml/release-sync.yml
+    // 独立监听 push:main 重复全量测试且未过 CI 抢推 release 的倒挂已消除。
+    expect(yml, "deploy-pages 必须 needs verify").toMatch(/deploy-pages:[\s\S]*?needs: verify/);
+    expect(yml, "release-sync 必须 needs verify").toMatch(/release-sync:[\s\S]*?needs: verify/);
+  });
+
+  it("旧独立部署/同步工作流已停用（防重复全量测试与未过 CI 抢推 release）", () => {
+    expect(existsSync(".github/workflows/deploy.yml"), "deploy.yml 应已移除").toBe(false);
+    expect(existsSync(".github/workflows/release-sync.yml"), "release-sync.yml 应已移除").toBe(false);
   });
 
   it("npm run verify 跑的就是 CI 那两步", () => {
