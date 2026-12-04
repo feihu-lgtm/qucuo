@@ -57,7 +57,7 @@ export const sessionUiStore = createStore(() => ({
   // 字符串可扩展（v0.24.20 拟增第三档）；旧版布尔存根 "1"/"0" 兼容读入。
   artTier: (() => {
     const raw = lsGet("wuxia_mud_lite_art");
-    if (raw === "lite" || raw === "normal") return raw;
+    if (raw === "lite" || raw === "normal" || raw === "v3") return raw;
     return raw === "1" ? "lite" : "normal";
   })(),
   nsfwOn: true,
@@ -113,7 +113,6 @@ sessionUiStore.subscribe((state, prev) => {
 export const useSessionUi = useSessionUiStore;
 // 立绘「轻量版」开关订阅钩子：立绘消费组件挂一行即随开关即时重绘（v0.24.18）
 export const useArtTier = () => useSessionUiStore((s) => s.artTier);
-export const useLiteArt = () => useSessionUiStore((s) => s.artTier === "lite");
 
 // 模块建仓早于主菜单：开局时回读一遍 localStorage，对齐主菜单上可能改过的 API 配置。
 export const refreshApiCfg = () => sessionUiStore.setState({ apiCfg: loadApiCfg() });
@@ -152,10 +151,14 @@ export const setUiScale = fieldSetter("uiScale");
 export const setFont = fieldSetter("font");
 export const setIsDayMode = fieldSetter("isDayMode");
 export const setArtTier = fieldSetter("artTier");
-// 两档期便捷切换：normal ↔ lite；v0.24.20 三档后此助手按序轮换。
+// v0.24.20 三档循环：常服 normal → 清凉 lite → 更清凉 v3 → 回常服。
+export const ART_TIER_ORDER = Object.freeze(["normal", "lite", "v3"]);
+export const ART_TIER_LABELS = Object.freeze({ normal: "常服", lite: "清凉", v3: "更清凉" });
 export const toggleArtTier = () => {
   const cur = sessionUiStore.getState().artTier;
-  sessionUiStore.setState({ artTier: cur === "lite" ? "normal" : "lite" });
+  const idx = ART_TIER_ORDER.indexOf(cur);
+  const next = ART_TIER_ORDER[(idx + 1) % ART_TIER_ORDER.length];
+  sessionUiStore.setState({ artTier: next });
 };
 export const setNsfwOn = fieldSetter("nsfwOn");
 export const setGm = fieldSetter("gm");

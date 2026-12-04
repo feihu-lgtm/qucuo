@@ -262,6 +262,15 @@ export const NPC_ART_VARIANTS = Object.freeze({
     "冬至": "元朵朵·冬至",
     "小寒": "元朵朵·小寒",
     "大寒": "元朵朵·大寒",
+    "v3蒙眼1": "元朵朵·v3蒙眼1",
+    "v3蒙眼2": "元朵朵·v3蒙眼2",
+    "v3蒙眼3": "元朵朵·v3蒙眼3",
+    "v3蒙眼4": "元朵朵·v3蒙眼4",
+    "v3蒙眼5": "元朵朵·v3蒙眼5",
+    "v3蒙眼6": "元朵朵·v3蒙眼6",
+    "v3蒙眼7": "元朵朵·v3蒙眼7",
+    "v3蒙眼8": "元朵朵·v3蒙眼8",
+    "v3蒙眼9": "元朵朵·v3蒙眼9",
     "生辰": "元朵朵·生辰",
     "军装": "元朵朵·军装",
     "盛唐": "元朵朵·盛唐",
@@ -318,6 +327,22 @@ export const ITEM_NAME_ART = Object.freeze({
 });
 
 export const QUEST_ART = Object.freeze(["baihuamen_1_huajiufengbo","baihuamen_2_guyinganxiang","baihuamen_3_shixinyudu","baihuamen_4_wuxianjiuan","baihuamen_5_hualuotusi","baihuamen_rank_yinmeiling","baihuamen_rank_zunke","baihuamen_side_1_tuimozhang","baihuamen_side_2_shishuzudecha","baihuamen_side_3_duanyucaique","blackmarket_1_powancangjin","bounty_bandit","bounty_daluma","bounty_wolves3","divine_budongmingwang","divine_dizang","divine_huxiao","divine_niepanyin","divine_shuangtianyue","emei_1_xichengshiyao","emei_2_fodaoshilian","emei_3_minjiangjiuyue","emei_4_jianchujinding","emei_cangjian_yinjian","emei_sub1_chaojingbashiba","emei_sub2_baiyuanshiyuan","emei_sub3_duanzanzhuihen","eq_awang_tiandu","eq_lama_xingjiao","eq_lizhang_tiandu","eq_zhangshang_yuquan","eq_zhuoma_goncuo","eq_zhusi_yiding","finale_neutral_baihua","finale_neutral_huanxi","finale_neutral_lama","finale_neutral_xueshan","gaibang_1_yiwanxizhou","gaibang_2_taomindejiaoyin","gaibang_3_zhangmuhedui","gaibang_4_jiuenyuxinzhai","gaibang_5_shiliudagouzhen","gaibang_join_xiaokao","gaibang_s1_xujiejiuyue","gaibang_s2_jianluyiyao","gaibang_s3_jiuguiduzu","gaze_1_mitu","gaze_2_xiashan","gaze_3_buhuan","he_yuxie_line","heifengzhai_1_wolu_yufei","heifengzhai_2_meimeidexiaoxi","heifengzhai_3_5_jieyao","heifengzhai_3_shangshan","heifengzhai_4_guanjiadetongjiling","heifengzhai_5_langyanjiuzhang","hidden_all_collect_line","huachi_1_fuhuaanqu","huanhua_1_jinshuiduanxian","huanxijiao_1_xiangzhongyi","huanxijiao_2_biwuzhaoxian","huanxijiao_3_guanjiadetanzi","huanxijiao_4_jinguanchengdeanxian","huanxijiao_5_guanjiadetuxi","huanxijiao_6_juezhanqianye","huanxijiao_6a_bangguanjia","huanxijiao_6b_bangfanyanna","huanxijiao_dive_1_caimaixiangliao","huanxijiao_dive_2_paomahuideyaoqing","huanxijiao_dive_3_gongyangyishi","huanxijiao_dive_4_yaobobiandegushi","huanxijiao_dive_5_dizidegusi","hunter_learn_quest","jinguancheng_guan1_xinren","jinguancheng_guan2_guitu","jinguancheng_guan2a_toukao","jinguancheng_guan2b_zhongli","jinguancheng_zhi2_tianduanxian","jinguancheng_zhi3_hongmotuming","lamamiao_1_xianghuoanying","lamamiao_2_canjuanjiuhui","lamamiao_3_xuenihongzhua","lamamiao_4_digongwenxin","lamamiao_5_zhongmingsanshinian","lamamiao_side_1_xueshancaoyao","lamamiao_side_2_jiumenraodao","lamamiao_side_3_dixiayaorou","lanjie_line","paoma_prep_caidan","paoma_prep_meiduo","paoma_saima","paoma_shejian","paoma_wubi","paoma_ziye","qingcheng_1_taogongdao","qingcheng_2_maoming","qingcheng_3_jianyue","qingcheng_4_shanmen_jueze","qingcheng_5_songfeng_xidu","qingcheng_side1_sishibabai","qingcheng_side2_yijianweizhen","qingcheng_side3_taijiechen","sanxingpai_1_xujiejiuyue","sanxingpai_2_sanmianjianzhen","sanxingpai_3_tongyinxuanji","sanxingpai_4_sanshinianjiushi","sanxingpai_5_jinwupowang","sanxingpai_side_1_xuwaijiuyao","sanxingpai_side_2_chiluhuo","sanxingpai_side_3_shenniaocanye","snow_leopard_quest","tangmen_1_anxianglaike","tangmen_2_tuimoqingjiang","tangmen_3_zhulintingfeng","tangmen_4_wuxianhuohuan","tangmen_5_jiaguichujian","tangmen_s1_yajiangtieyin","tangmen_s2_duanertingji","tangmen_s3_qingchengjiuzhen","tianlong_1_caodianxueshui","tianlong_2_xifengruying","tianlong_3_shishixunzong","tianlong_4_xueqitunchuan","tianlong_4_zhigeanhuo","tianlong_5_baiqizhige","tianlong_5_tieqitatu","tianlong_z1_yechaxiyan","tianlong_z2_xiuluogong","tigerside_16_fenzang","tigerside_17_qinshi","tigerside_18_heidian","tigerside_19_yirong","tigerside_20_fengkou","tusiline_2_xueshan_dizi","tusiline_3_zuihua","tusiline_4_husong","tusiline_5_daifu","tutorial_four_estates","village1_lubujianbuping","village2_jieshixiajiu","village3_zanghan_hunshi","village4_zahuoshangren_jinhuonan","village5_laolieshu_chuanren","village6_jieshichongli","wuxianjiao_1_zilanwenjing","wuxianjiao_2_dudianyiying","wuxianjiao_3_shijiejiuhen","wuxianjiao_4_chiwujiaoyi","wuxianjiao_5_yingguandingtan","wuxianjiao_side_1_shujinxiangnang","wuxianjiao_side_2_ext_yaofang","wuxianjiao_side_2_xueshanhanlu","wuxianjiao_side_3_shigujianghu","xian2_10_yinju","xian2_6_mixin","xian2_7_jiadiqi","xian2_8_tingyu","xian2_9_yupei","xueshan_1_shuangjie_wenmen","xueshan_2_hanji_tang","xueshan_3_emei_jiushu","xueshan_4_yadi_zhenxiang","xueshan_5_pojie_chushan","xueshan_side_1_xuelian_jishi","xueshan_side_2_hongtong_baiyuan","xueshan_side_3_shuangtian_wenjian","xueshan_xueyao_jiuhan","yudingcun_side1_yushan_chuhuan","yudingcun_side2_shuangshui_ka","yudingcun_side3_ye_song_chaomian","yudingtusi_1_xunshan_cuiliang","yudingtusi_2_caodian_anliang","yudingtusi_3_jiuqi_canyin","yudingtusi_4_gushu_wenxin","yudingtusi_5_dou_dizhu","yudingtusi_side1_paoma_yishi","yudingtusi_side2_anu_xunyuan","yudingtusi_side3_qiangwai_qingke","yuquanzhai_1_mumutongdemaoniu","yuquanzhai_2_liruoyoudeshangduizhang","yuquanzhai_3_danzengdemabian","yuquanzhai_4_zhuomadeqingkejiu","yuquanzhai_5_gongcuohaideyueding","yuquanzhai_6_langquyimeng","zhaxi_line"]);
+
+// v0.24.20「更清凉」V3 立绘名册：27 位女侠有 <名字>·v3.webp，三档开关到 v3 时顶替；
+// 男侠与未登记者按回退链落清凉/常服（art.js 漏斗）。
+export const NPC_ART_V3 = Object.freeze([
+  "雨水·青箬笠", "春分·玄鸟戟", "谷雨·雀舌刃", "小满·浮金算", "夏至·胡旋刃", "大暑·流火鞭", "处暑·苍山铃", "秋分·锦瑟摇", "霜降·朔风刀",
+  "小雪·迦楼罗", "冬至·琉璃灯", "大寒·北海鲸", "摩尼珠", "照雪刃", "浣花针", "山鬼谣", "曼陀罗", "浪淘沙",
+  "瑶池玉", "玄水盾", "楼兰沙", "雪满弓", "翠微刃", "优昙华", "采绿谣", "寒星铳", "琉璃瞳",
+]);
+export const NPC_ART_V3_SET = new Set(NPC_ART_V3);
+
+// 元朵朵 V3 红金蒙眼 9 姿态变体池（键稳定，全部轮换展示）
+export const YUANDUODUO_V3_BLINDFOLD = Object.freeze([
+  "元朵朵·v3蒙眼1", "元朵朵·v3蒙眼2", "元朵朵·v3蒙眼3",
+  "元朵朵·v3蒙眼4", "元朵朵·v3蒙眼5", "元朵朵·v3蒙眼6",
+  "元朵朵·v3蒙眼7", "元朵朵·v3蒙眼8", "元朵朵·v3蒙眼9",
+]);
 
 // v0.24.18 全局「轻量版」立绘名册：登记者有 <名字>·lite.webp，开关开时在 art.js 漏斗顶替主立绘
 export const NPC_ART_LITE = Object.freeze([

@@ -9,6 +9,7 @@ import {
   MAP_ART,
   NPC_ART,
   NPC_ART_VARIANTS, NPC_ART_LITE,
+  NPC_ART_V3,
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
@@ -96,7 +97,8 @@ describe("美术素材登记表", () => {
     const questFiles = readdirSync("public/art/quest").filter((f) => f.endsWith(".webp")).map((f) => f.slice(0, -5));
     const variantFiles = new Set(Object.values(NPC_ART_VARIANTS).flatMap((t) => Object.values(t)));
     const liteFiles = new Set(NPC_ART_LITE.map((n) => `${n}·lite`));
-    for (const f of npcFiles) expect(NPC_ART.includes(f) || variantFiles.has(f) || liteFiles.has(f), `npc/${f} 有图未登记`).toBe(true);
+    const v3Files = new Set(NPC_ART_V3.map((n) => `${n}·v3`));
+    for (const f of npcFiles) expect(NPC_ART.includes(f) || variantFiles.has(f) || liteFiles.has(f) || v3Files.has(f), `npc/${f} 有图未登记`).toBe(true);
     for (const f of questFiles) expect(QUEST_ART.includes(f), `quest/${f} 有图未登记`).toBe(true);
   });
 

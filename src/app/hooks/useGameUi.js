@@ -17,7 +17,7 @@ import {useSessionUi, sessionUiStore, setInput, setLoading, setWaitSecs, setPend
   setApiCfg, setUiScale, setFont, setIsDayMode, setNsfwOn, setGm, setIsMobile,
   setMobileColumn, setMobileTopMenu, setSettingsInitialTab,
   setActiveNpcMenu, setActiveItemMenu, setCharacterPageTarget, setPortraitTarget,
-  refreshApiCfg, useLiteArt } from "../../store/sessionUiStore.js";
+  refreshApiCfg, useArtTier } from "../../store/sessionUiStore.js";
 import { playerArtUrl } from "../art/playerArtUrl.js";
 import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 import { isAtQuestPlace } from "../../domain/rules/quests/questPlace.js";
@@ -78,7 +78,7 @@ export function useGameUi({
     setIsMobile(isMobileViewport());
   }, []);
   const [outfitState, setOutfitState] = useState({ loading: false, picks: [], error: "" });
-  const liteArt = useLiteArt();
+  const liteArt = useArtTier(); // 档位（三档）作 memo 依赖：切档即时重算玩家立绘
   const pigeonTarget = useSessionUi(s => s.pigeonTarget);
   const activeNpcMenu = useSessionUi(s => s.activeNpcMenu);
   const activeItemMenu = useSessionUi(s => s.activeItemMenu);
