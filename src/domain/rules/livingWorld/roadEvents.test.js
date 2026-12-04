@@ -29,11 +29,13 @@ describe("路遇事件数据", () => {
     expect(ROAD_EVENT_SHARE).toBe(0.6);
   });
 
-  it("20 类各 20 件，共 400 件，编号连续且唯一", () => {
+  it("20 类各不少于 20 件、编号自 01 连续且唯一（脆计数已改下限口径）", () => {
     expect(CATEGORY_KEYS).toHaveLength(20);
-    expect(ROAD_EVENTS).toHaveLength(400);
+    expect(ROAD_EVENTS.length).toBeGreaterThanOrEqual(400);
     for (const k of CATEGORY_KEYS) {
-      expect(ROAD_EVENTS.filter((e) => e.cat === k).map((e) => e.id), k).toEqual(Array.from({ length: 20 }, (_, i) => `${k}${String(i + 1).padStart(2, "0")}`));
+      const idsInCat = ROAD_EVENTS.filter((e) => e.cat === k).map((e) => e.id);
+      expect(idsInCat.length, `${k} 类不足 20 件`).toBeGreaterThanOrEqual(20);
+      expect(idsInCat, `${k} 类编号须自 01 连续`).toEqual(Array.from({ length: idsInCat.length }, (_, i) => `${k}${String(i + 1).padStart(2, "0")}`));
     }
   });
 

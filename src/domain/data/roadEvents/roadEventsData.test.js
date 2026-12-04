@@ -53,7 +53,9 @@ const rewardCodesOf = (e) => [e.win, e.lose, e.alt].join("|").split("|").filter(
 describe("路遇事件数据入库校验", () => {
   it("20 类各 20 件共 400 件，编号连续唯一，字段齐备", () => {
     expect(CATEGORY_KEYS).toHaveLength(20);
-    expect(ROAD_EVENTS).toHaveLength(400);
+    // 计数不设硬顶（脆计数已按「结构/唯一性/下限」口径改写）：每类不少于 20 件、
+    // 编号自 01 连续不间断，新增条目（如熊山/狼曲补表）自然增长，不设精确总数。
+    expect(ROAD_EVENTS.length).toBeGreaterThanOrEqual(400);
     const ids = new Set();
     for (const e of ROAD_EVENTS) {
       expect(ids.has(e.id), e.id).toBe(false);
@@ -67,8 +69,10 @@ describe("路遇事件数据入库校验", () => {
       expect(Array.isArray(e.where)).toBe(true);
     }
     for (const k of CATEGORY_KEYS) {
-      expect(ROAD_EVENTS.filter((e) => e.cat === k).map((e) => e.id), k).toEqual(
-        Array.from({ length: 20 }, (_, i) => `${k}${String(i + 1).padStart(2, "0")}`),
+      const idsInCat = ROAD_EVENTS.filter((e) => e.cat === k).map((e) => e.id);
+      expect(idsInCat.length, `${k} 类不足 20 件`).toBeGreaterThanOrEqual(20);
+      expect(idsInCat, `${k} 类编号须自 01 连续`).toEqual(
+        Array.from({ length: idsInCat.length }, (_, i) => `${k}${String(i + 1).padStart(2, "0")}`),
       );
     }
   });
