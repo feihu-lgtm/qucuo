@@ -4,6 +4,24 @@ export default { residentGroup: {
       name: "梅朵", id: "resident_meiduo", levelCap: 3,
       brief: "鱼定土司之女，外向直接",
       personality: "敢说敢做，讨厌拐弯抹角，对父亲的一些做法不满，仗义护友",
+      gender: "女", title: "土司府明珠", archetype: "proud", archetypeLabel: "明快",
+      faction: "鱼定土司府", homeDistrict: "鱼定土司", homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "鱼定土司之女，从小在马背上长大，性子像高原的日头一样直来直去。对父亲府里一些做法看不惯，常借跑马出府透气。待朋友极仗义，认准的人她可以跟整个府顶着干。",
+      likes: "烈马、直话、不绕弯的人", hobby: "跑马、驯马、跟马帮的人混在一处", tradeStyle: "不擅讲价，看不惯讹人",
+      kungfu: {
+        "school": "鱼定土司府",
+        "moves": [ { "name": "飞龙在天", "effect": "一记凌厉直取，如飞龙腾空。" }, { "name": "关门拒虎", "effect": "门户一闭，来势尽挡在外。" }, { "name": "兰花拂穴", "effect": "指法轻盈如兰花拂过，点其要穴。" }, { "name": "提缰歇鞍", "effect": "勒马歇鞍，喘匀了气。" } ]
+      },
+      stealables: {
+        "equipment": [
+        { "name": "马帮护商弩", "quality": "绿", "desc": "马帮护商用的轻弩", "slot": "equipment" },
+        { "name": "梅朵的马鞭", "quality": "蓝", "desc": "她的旧鞭，鞭梢磨得油亮", "slot": "equipment" }
+        ],
+        "sundries": [
+        { "name": "手抓羊肉", "desc": "手抓羊肉，她的最爱，常分人一半", "slot": "bag" }
+        ]
+      },
       carry: [
         { name: "马帮护商弩", category: "weapon", quality: "绿" },
         { name: "马帮硬皮褂", category: "armor", quality: "绿" },
@@ -77,6 +95,24 @@ export default { residentGroup: {
 终局定位：真相大白之后，桑杰朵杰得知自己父亲当年的真实死因和本意
 （或选择继续掩盖真相、狗急跳墙），矛盾正式激化为一场对抗现任土司的
 终局战，玩家需要团结曲措乡境内七方势力共同对抗他。`,
+      gender: "男", title: "藏锋土司", archetype: "eccentric", archetypeLabel: "深沉",
+      faction: "鱼定土司府", homeDistrict: "鱼定土司", homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "鱼定土司本人，一身真本事传自其父桑杰大侠，对外始终维持战力不高的表象。账要算清楚也要留人情，惯于把一切都合理化。深居府中，谷地大小事务却无一不晓。",
+      likes: "齐整的账、安静的书房、知进退的人", hobby: "盘账、临帖、独自擦拭祖传兵刃", tradeStyle: "从不亲自谈钱，自有管家出面",
+      kungfu: {
+        "school": "鱼定土司府",
+        "moves": [ { "name": "须弥山掌", "effect": "看似缓推一掌，掌风里裹着须弥压顶之势，深藏不露尽在一收一放。" }, { "name": "如如不动", "effect": "佛堂参出的桩功，千钧来力我自岿然，后发之势尽数反震——此即听桥。" }, { "name": "无相劫指", "effect": "看不见的指劲隔空点来，搅乱对手心神气机。" }, { "name": "端坐纳息", "effect": "阖目端坐，一呼一吸间真气自还。" } ]
+      },
+      stealables: {
+        "equipment": [
+        { "name": "官铸镇仓槊", "quality": "红", "desc": "官铸重槊，桑杰家传", "slot": "equipment" },
+        { "name": "土司印信", "quality": "紫", "desc": "鱼定土司的印信，谷地通行", "slot": "equipment" }
+        ],
+        "sundries": [
+        { "name": "七十味珍珠丸", "desc": "藏地名药，府中常备", "slot": "bag" }
+        ]
+      },
       carry: [
         { name: "官铸镇仓槊", category: "weapon", quality: "红" },
         { name: "官铸镇边重铠", category: "armor", quality: "红" },
@@ -92,6 +128,24 @@ export default { residentGroup: {
       name: "管家·陆福生", id: "resident_luofusheng", levelCap: 2,
       brief: "土司府总管家，账房出身",
       personality: "文官做派，精于算账，丧子之后行事再不留余地",
+      gender: "男", title: "铁面账房", archetype: "opportunist", archetypeLabel: "精算",
+      faction: "鱼定土司府", homeDistrict: "鱼定土司", homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "土司府总管家，账房出身，文官做派。丧子之后行事再不留余地，府里上下对他又敬又惧。账册在他手里比什么家伙都利，土司的半壁江山是他一笔一笔算出来的。", fullBio: "土司府总管家，账房出身，文官做派。丧子之后行事再不留余地，府里上下对他又敬又惧。账册在他手里比什么家伙都利，土司的半壁江山是他一笔一笔算出来的。",
+      likes: "分毫不差的账、规矩、热茶", hobby: "核账、打算盘、整理卷宗", tradeStyle: "分毫必争，账面从不含糊",
+      kungfu: {
+        "school": "无门无派",
+        "moves": [ { "name": "倒行逆施", "effect": "不按常理出手，专挑你顾不上的地方下阴招。" }, { "name": "云封雾锁", "effect": "守得密不透风，看不清虚实。" }, { "name": "透骨打穴", "effect": "指力透骨点穴，抬高对方运气的滞涩。" }, { "name": "屏息凝算", "effect": "屏息盘算，气息暗匀。" } ]
+      },
+      stealables: {
+        "equipment": [
+        { "name": "巡捕营腰牌", "quality": "绿", "desc": "府中行走的信物", "slot": "equipment" },
+        { "name": "锦官巡街棍", "quality": "白", "desc": "随身短棍，早年行走所用", "slot": "equipment" }
+        ],
+        "sundries": [
+        { "name": "参须茶包", "desc": "提神参茶，账房熬夜常备", "slot": "bag" }
+        ]
+      },
       carry: [
         { name: "锦官巡街棍", category: "weapon", quality: "白" },
         { name: "巡捕营皂隶衣", category: "armor", quality: "绿" },
@@ -107,6 +161,24 @@ export default { residentGroup: {
       brief: "土司府护卫头子，统领骑手与巡捕营",
       personality: "对桑杰朵杰是私人知遇之恩而非对土司身份效忠，讲究干净",
       levelCap: 4,
+      gender: "男", title: "干净统领", archetype: "chivalrous", archetypeLabel: "忠直",
+      faction: "鱼定土司府", homeDistrict: "鱼定土司", homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "土司府护卫头子，统领骑手与巡捕营。对桑杰朵杰是私人知遇之恩而非对土司身份效忠。讲究干净，脏活不接，办差办案都要落在明处。骑手们服他，一半因为本事，一半因为他从不亏人。", fullBio: "土司府护卫头子，统领骑手与巡捕营。对桑杰朵杰是私人知遇之恩而非对土司身份效忠。讲究干净，脏活不接，办差办案都要落在明处。骑手们服他，一半因为本事，一半因为他从不亏人。",
+      likes: "干净的差事、好马、守诺的人", hobby: "练骑射、养护卫队的马、清点兵器架", tradeStyle: "不接头私活，府里的饷银够用",
+      kungfu: {
+        "school": "鱼定土司府",
+        "moves": [ { "name": "大伏魔拳", "effect": "护卫统领的刚猛拳法，一击直取门户。" }, { "name": "固若金汤", "effect": "列阵般的守势，稳如铁桶，硬闯者反被震回。" }, { "name": "龙爪锁喉", "effect": "擒拿手锁住对手要穴，教他真气一时提不上来。" }, { "name": "整军归息", "effect": "如整队列般收拢气息。" } ]
+      },
+      stealables: {
+        "equipment": [
+        { "name": "土司府仪卫戟", "quality": "橙", "desc": "仪卫重戟，统领身份", "slot": "equipment" },
+        { "name": "土司府仪卫明光铠", "quality": "橙", "desc": "明光铠，巡捕营统领的甲", "slot": "equipment" }
+        ],
+        "sundries": [
+        { "name": "熊山续骨膏", "desc": "熊山产的续骨膏，骑手常备", "slot": "bag" }
+        ]
+      },
       carry: [
         { name: "土司府仪卫戟", category: "weapon", quality: "橙" },
         { name: "土司府仪卫明光铠", category: "armor", quality: "橙" },
@@ -121,6 +193,27 @@ export default { residentGroup: {
       name: "洛桑平措", id: "resident_luosangpingcuo", levelCap: 2,
       brief: "土司府档册文书房主簿，管税册地契",
       personality: "谨小慎微，记性极好，对账目一丝不苟；心里清楚府上有几本账见不得光，平日装聋作哑，只在夜里对着酥油灯叹气",
+      gender: "男", title: "灯影主簿", archetype: "gentle", archetypeLabel: "谨慎",
+      faction: "鱼定土司府", homeDistrict: "鱼定土司", homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "土司府档册文书房主簿，管税册地契。谨小慎微，记性极好，对账目一丝不苟。心里清楚府上有几本账见不得光，平日装聋作哑，只在夜里对着酥油灯叹气。",
+      likes: "准确的档册、安静的夜里、旧纸的味道", hobby: "抄录、核对旧契、给档册做索引", tradeStyle: "经手的文书分文照章，不敢错也不许错",
+      kungfu: {
+        "school": "无门无派",
+        "moves": [
+        { "name": "镇纸一击", "effect": "情急时抡起铜镇纸，也不算全无防身" },
+        { "name": "伏案闪避", "effect": "伏案多年练就的缩身躲闪" }
+        ]
+      },
+      stealables: {
+        "equipment": [
+        { "name": "主簿铜镇纸", "quality": "白", "desc": "压卷宗的铜镇纸，沉手", "slot": "equipment" },
+        { "name": "土司府云雷铜牌", "quality": "绿", "desc": "文书房行走铜牌", "slot": "equipment" }
+        ],
+        "sundries": [
+        { "name": "官造青稞干粮", "desc": "官造干粮，文书房的份例", "slot": "bag" }
+        ]
+      },
       carry: [
         { name: "主簿铜镇纸", category: "weapon", quality: "白" },
         { name: "旧羊毛长袍", category: "armor", quality: "白" },
@@ -140,6 +233,27 @@ export default { residentGroup: {
       name: "白玛次仁", id: "resident_baimaciren", levelCap: 3,
       brief: "巡捕营副统领，格桑顿珠的副手",
       personality: "年轻气盛，想立功想得发疯，办差手黑；嘴上最敬格桑顿珠，心里嫌他太讲究「干净」",
+      gender: "男", title: "急功副手", archetype: "opportunist", archetypeLabel: "锐进",
+      faction: "鱼定土司府", homeDistrict: "鱼定土司", homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "巡捕营副统领，格桑顿珠的副手。想立功想得发疯，办差手黑，嘴上最敬格桑顿珠，心里嫌他太讲究干净。只要上面一句话，他可以连夜翻遍整个谷地。",
+      likes: "功劳、提拔、雷厉风行", hobby: "操练手下、研究缉捕路子、打听府里风向", tradeStyle: "不收黑钱，只认功劳",
+      kungfu: {
+        "school": "鱼定土司府",
+        "moves": [
+        { "name": "短矛突刺", "effect": "制式短矛突刺，快而狠" },
+        { "name": "巡捕擒拿", "effect": "缉捕擒拿手法，专拿关节" }
+        ]
+      },
+      stealables: {
+        "equipment": [
+        { "name": "巡捕制式短矛", "quality": "白", "desc": "巡捕营制式短矛", "slot": "equipment" },
+        { "name": "巡边牛皮镶铁甲", "quality": "绿", "desc": "镶铁皮的巡边甲", "slot": "equipment" }
+        ],
+        "sundries": [
+        { "name": "藏红花活血膏", "desc": "藏红花配的活血膏", "slot": "bag" }
+        ]
+      },
       carry: [
         { name: "巡捕制式短矛", category: "weapon", quality: "白" },
         { name: "巡边牛皮镶铁甲", category: "armor", quality: "绿" },
