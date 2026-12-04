@@ -235,9 +235,14 @@ export const ocWanderRule = {
     for (const name of Object.keys(registry)) {
       if (!WANDERING_OCS.some((adv) => adv.name === name) && !ocResidentNames.has(name)) changed = true;
     }
-    // 常驻者冻结条目随迁：位置不再推进（不入游走循环），carrySnapshot 永驻供驻场链交接
+    // 常驻者冻结条目随迁：位置不再推进（不入游走循环），carrySnapshot 永驻供驻场链交接。
+    // at 重写为老家——人如今驻场在老家，留旧游荡记位会让读档归一化把老家副本当分身清掉、
+    // 搬家后的随身物变动全丢（Review 0003 实证）。
     for (const name of ocResidentNames) {
-      if (registry[name]?.at && !next[name]) next[name] = registry[name];
+      if (registry[name]?.at && !next[name]) {
+        const home = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].find((a) => a.name === name)?.homeDistrict;
+        next[name] = { ...registry[name], at: home || registry[name].at };
+      }
     }
 
     if (!changed && evictions.length === 0) return null;

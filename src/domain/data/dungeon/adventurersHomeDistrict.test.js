@@ -151,6 +151,19 @@ describe("晋升常驻迁移回归（Review 0001/0002/0003）", () => {
     const out = normalizeRoomCache(cache, {});
     expect(out.雅江.npcs.some((n) => n.name === "萧沉戟"), "雅江残影未清").toBe(false);
     expect(out.锦官城.npcs.some((n) => n.name === "萧沉戟"), "老家副本误清").toBe(true);
+    // Review 0002 回归：赴约在外（arrived/met）的常驻者约会地副本不许清
+    const rdvTree = { 世界: { 约会: [{ npcName: "萧沉戟", status: "arrived" }] } };
+    const out2 = normalizeRoomCache({ 雅江: { npcs: [{ name: "萧沉戟" }] } }, rdvTree);
+    expect(out2.雅江.npcs.some((n) => n.name === "萧沉戟"), "赴约副本被误清").toBe(true);
+  });
+
+  it("0003：晋升者冻结条目 at 重写为老家——读档归一化不再误清老家驻场副本", () => {
+    const registry = { 萧沉戟: { at: "雅江", inner: null, since: 10, carrySnapshot: [] } };
+    let varTree = { 世界: { 游走册: registry } };
+    const start = { time: 0, room: { name: "锦官城", npcs: [] }, varTree };
+    const result = ocWanderRule.run({ ...start, time: 5, varTree }, { previousDeps: [4], companionState: {} });
+    if (result?.changes?.varTree) varTree = result.changes.varTree(varTree);
+    expect(varTree.世界.游走册.萧沉戟.at, "冻结条目记位未随驻场重写").toBe("锦官城");
   });
 
   it("0003：双据点范围者锚点偏向生效——不再强制对半钟摆", () => {
