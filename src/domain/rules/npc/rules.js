@@ -327,7 +327,8 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
   const oc = OC_BY_NAME[advLike?.name];
   if (!oc) return snap;
   if (carryDefSig(oc) === wanderEntry?.carrySnapshotSig) return snap;
-  return reconcileCarrySnapshot(oc, snap, { soldKeys: trade?.sold || {}, npcId: advLike?.id });
+  const boughtKeys = Object.fromEntries((Array.isArray(trade?.bought) ? trade.bought : []).filter((b) => b?.id).map((b) => [b.id, true]));
+  return reconcileCarrySnapshot(oc, snap, { soldKeys: trade?.sold || {}, boughtKeys, npcId: advLike?.id });
 }
 
 // ── WO-25H 活世界驻场层：据点覆写增删 + 离线编队代表上线（ Kenshi 式：

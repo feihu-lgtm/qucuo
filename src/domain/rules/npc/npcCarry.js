@@ -138,7 +138,7 @@ export function carryDefSig(oc) {
 // 生成件 id 形（`${npcId}_oc\d`/`_item_\d`/`_mount`/`_trophy`）——不此形的是外来件
 // （玩家赠礼经 itemDelivery 写入，id 是礼物原 id），对账时一律保留（Review 0001）。
 const GENERATED_ID_TAIL = /(_oc\d+|_item_\d+|_mount|_trophy)$/;
-export function reconcileCarrySnapshot(oc, snapshot, { soldKeys, npcId } = {}) {
+export function reconcileCarrySnapshot(oc, snapshot, { soldKeys, boughtKeys, npcId } = {}) {
   if (!oc || !Array.isArray(snapshot)) return snapshot;
   const base = ocCarryItems(oc, { id: npcId || oc.id || oc.name, name: oc.name });
   const snapNames = new Set(snapshot.map((i) => i?.name));
@@ -146,8 +146,10 @@ export function reconcileCarrySnapshot(oc, snapshot, { soldKeys, npcId } = {}) {
   const out = [];
   for (const item of snapshot) {
     if (!item?.name) continue;
-    if (item.stolen) { out.push(item); continue; }        // 被偷痕迹保留（占位防复活）
+    if (item.stolen || item.dropped) { out.push(item); continue; } // 被偷/被捡痕迹保留（占位防复活，Review 三轮 0003）
     if (item.id && !GENERATED_ID_TAIL.test(item.id)) { out.push(item); continue; } // 赠礼等外来件保留
+    // 玩家卖回给原主的件（台账 bought 在记）：实收价/品阶是玩家交易痕迹，不以模板重刷（Review 三轮 0002）
+    if (item.id && boughtKeys && boughtKeys[item.id]) { out.push(item); continue; }
     const tmpl = baseByName.get(item.name);
     if (tmpl) {
       // 仍在定义中：品阶/描述等以模板为准（换代降档旧件不留高品阶，Review 0004），痕迹字段保留

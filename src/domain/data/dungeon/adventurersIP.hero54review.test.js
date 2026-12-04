@@ -131,6 +131,21 @@ describe("Review 二轮：0001 礼物保留/0003 已售不补/0004 品阶模板�
     const learnable3 = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: ms }, "signature", skills2, {});
     expect(learnable3.map((m) => m.name)).not.toContain("折柳分风");
   });
+  it("三轮 0002 玩家卖回原主的件原样保留（实收价不被模板重刷）", () => {
+    const base = ocCarryItems(adv, { id: adv.id, name: adv.name });
+    const sword = base.find((i) => i.name === "青锋剑");
+    const soldBack = { ...sword, price: 33, sellable: true, cherish: 0 }; // 玩家卖回，台帐记实收价
+    const out = reconcileCarrySnapshot(adv, [soldBack], { boughtKeys: { [sword.id]: true }, npcId: adv.id });
+    const kept = out.find((i) => i.name === "青锋剑");
+    expect(kept.price).toBe(33);
+  });
+  it("三轮 0003 dropped 痕迹与 stolen 同待遇——被捡件不重刷上架", () => {
+    const base = ocCarryItems(adv, { id: adv.id, name: adv.name });
+    const sword = { ...base.find((i) => i.name === "青锋剑"), dropped: true };
+    const out = reconcileCarrySnapshot(adv, [sword], { npcId: adv.id });
+    const kept = out.find((i) => i.name === "青锋剑");
+    expect(kept.dropped).toBe(true);
+  });
   it("0006 铃音惑敌类招落状态槽不落攻击槽", () => {
     const sig = ocSignatureMoves(find("霜蹄铃"));
     expect(sig["状态"]?.name).toBe("马铃惊敌");
