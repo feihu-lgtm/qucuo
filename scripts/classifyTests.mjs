@@ -41,6 +41,11 @@ export function classifyTestFile(path) {
   // 调它们的就是在操作共享模块单例，isolate:false 下跨文件互串
   // （实测 releaseMetricsPersist 计数被同 worker 兄弟文件污染）。
   if (/\b_(reset|set)[A-Za-z]*(ForTest|EnabledForTest|StorageForTest)\b/.test(src)) return "stateful";
+  // 替身/假时钟/全局污染者（协调者阻断修）：vi.spyOn 的 mock、useFakeTimers 的假时钟、
+  // stubGlobal/stubEnv 与直接 globalThis.X = 赋值在 isolate:false 下都不会自动还原，
+  // 会漏给同 worker 后续文件——全绿只是顺序侥幸，一律隔离。
+  if (/\bvi\.(spyOn|useFakeTimers|stubGlobal|stubEnv)\b/.test(src)) return "stateful";
+  if (/^[ \t]*globalThis\.[A-Za-z_$][\w$]*\s*=[^=]/m.test(src)) return "stateful";
   return "logic";
 }
 

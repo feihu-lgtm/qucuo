@@ -24,4 +24,28 @@ describe("classifyTests 分层分类器", () => {
     // 纯数据测试必在 logic
     expect(logic).toContain("src/tests/repoGuards.test.js");
   });
+
+  it("替身/假时钟/全局污染者必在 stateful（协调者阻断修：漏替身会串同 worker 后续文件）", async () => {
+    const { logic, stateful } = classifyAll();
+    const inLogic = new Set(logic);
+    // 全仓扫描：凡含这些模式的文件绝不允许留在 logic 层
+    const { readdirSync, statSync, readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const bad = [];
+    const walk = (dir) => {
+      for (const n of readdirSync(dir)) {
+        if (["node_modules", "e2e", "server", "invariants", "dist", ".git"].includes(n)) continue;
+        const p = join(dir, n);
+        if (statSync(p).isDirectory()) { walk(p); continue; }
+        if (!/\.test\.(js|jsx|mjs)$/.test(n)) continue;
+        const src = readFileSync(p, "utf8");
+        if (/\bvi\.(spyOn|useFakeTimers|stubGlobal|stubEnv)\b/.test(src) || /^[ \t]*globalThis\.[A-Za-z_$][\w$]*\s*=[^=]/m.test(src)) {
+          if (inLogic.has(p)) bad.push(p);
+        }
+      }
+    };
+    walk("src"); walk("scripts");
+    expect(bad, `漏网污染者: ${bad.join(",")}`).toEqual([]);
+    expect(stateful.length).toBeGreaterThan(100);
+  });
 });
