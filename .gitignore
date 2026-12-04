@@ -8,3 +8,5 @@ dist/
 # WO-16D-2 影子采样产物（本地再生，不进库）
 shadow-report.json
 shadow-report-summary.json
+# verify:fast 的 vitest JSON reporter 落盘残件（守卫计数证据用，每次覆盖）
+.vitest-fast-report.json

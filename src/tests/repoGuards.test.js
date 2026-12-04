@@ -155,8 +155,8 @@ describe("CI 与 npm run verify 同构（防两边分叉各留盲区）", () => 
     // deploy-pages 与 release-sync 必须 needs: verify——全量绿是部署与 release 快进的前置
     expect(ci).toMatch(/deploy-pages:[\s\S]*?needs: verify/);
     expect(ci).toMatch(/release-sync:[\s\S]*?needs: verify/);
-    // 快轨不许顶替全量：非 PR 事件必须有 npm run verify 全量步骤
-    expect(ci).toMatch(/event_name != 'pull_request'[\s\S]*?run: npm run verify\b/);
+    // 快轨不许顶替全量：非 PR 事件必须并行跑全量 verify（runParallel 的 verify lane）
+    expect(ci).toMatch(/event_name != 'pull_request'[\s\S]*?-- verify=npm run verify/);
   });
 
   it("shadow 慢抽样独立成轨，不占 ci.yml（PR 不多 skipped 检查、schedule 不空带 verify）", () => {
@@ -169,11 +169,16 @@ describe("CI 与 npm run verify 同构（防两边分叉各留盲区）", () => 
     expect(shadow).toMatch(/shadow:sample/);
   });
 
-  it("npm run verify 跑的就是 CI 那两步", () => {
+  it("npm run verify 并行全量四 lane 齐（vitest/eslint/构建/轻量）", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
-    const v = pkg.scripts?.verify || "";
-    expect(v).toMatch(/vitest run/);
-    expect(v).toMatch(/vite build --config vite\.config\.pages\.js/);
+    expect(pkg.scripts?.verify).toMatch(/verifyAll\.mjs/);
+    const va = readFileSync("scripts/verifyAll.mjs", "utf-8");
+    // 四 lane 一个不许少——少一条 lane 就是一类门禁静默失踪
+    expect(va).toMatch(/vitest-full/);
+    expect(va).toMatch(/eslint-full/);
+    expect(va).toMatch(/pages-build/);
+    expect(va).toMatch(/vitest", "run"/);
+    expect(va).toMatch(/vite", "build", "--config", "vite\.config\.pages\.js"/);
   });
 
   it("pages 配置的 base 是子路径（否则 Pages 上白屏）", () => {
