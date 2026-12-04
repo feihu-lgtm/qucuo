@@ -30,7 +30,7 @@ export default { residentGroup: {
           { name: "太阳神鸟小铜镜", quality: "蓝", desc: "映着日光能照出神树影子的小镜", slot: "equipment" },
         ],
         sundries: [
-          { name: "青铜纵目令", desc: "守树人世代相传的纵目令，铜面早磨平了", slot: "bag" },
+          { name: "天竺赤陶油灯", desc: "夜里照看神树的赤陶油灯，灯芯从不让灭", slot: "bag" },
           { name: "归墟凝神丹", desc: "坐在树顶整夜不眠时含一粒", slot: "bag" },
         ],
       },
@@ -77,7 +77,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "河滩碎陶片", desc: "从东门外河滩捡回的陶片，他留着当记数", slot: "bag" },
-          { name: "古蜀艾草宁神香", desc: "守夜时点的香，驱蚊也安神", slot: "bag" },
+          { name: "滇南安神香", desc: "守坑熬夜时点的安神香，烟气熏得面具发黑", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -118,12 +118,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "青铜纵目面具", quality: "紫", desc: "她那副面具的纵目比别人多刻了一道纹", slot: "equipment" },
+          { name: "来路不明的玉佩", quality: "紫", desc: "从西坑淤泥里摸出的玉佩，来路他自己也说不清", slot: "equipment" },
           { name: "双鱼暖玉佩", quality: "蓝", desc: "面具下贴身戴着的玉佩，从不给人看", slot: "equipment" },
         ],
         sundries: [
           { name: "青铜残片", desc: "她清点时发现编号对不上的一片残片", slot: "bag" },
-          { name: "三星青竹袋", desc: "守西坑时装干粮和火种的青竹袋", slot: "bag" },
+          { name: "熊山猎户餐", desc: "守西坑时揣着的干粮，凉了也照吃", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -307,8 +307,8 @@ export default { residentGroup: {
           { name: "磨损藏银火镰", quality: "紫", desc: "老土司桑杰当年赏他的火镰，磨得发亮", slot: "equipment" },
         ],
         sundries: [
-          { name: "前朝蜀王牙牌", desc: "收账收来的旧牙牌，他拿来压桌角", slot: "bag" },
-          { name: "蜜蜡残珠", desc: "早年讨饭时捡的半串蜜蜡，散了只剩几颗", slot: "bag" },
+          { name: "黑市压胜铜筹", desc: "收账收来的压胜铜筹，他拿来压桌角", slot: "bag" },
+          { name: "青城老酒", desc: "讨饭那些年就爱喝的老酒，葫芦里总剩一口", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -353,7 +353,7 @@ export default { residentGroup: {
           { name: "黄铜雪纹算盘坠", quality: "绿", desc: "算盘上掉下来的坠子，她串在腰带上", slot: "equipment" },
         ],
         sundries: [
-          { name: "唐堡水力总图", desc: "不知从哪抄来的水力图，她当宝贝卷着", slot: "bag" },
+          { name: "锦官文思膏", desc: "夜里对账犯困时抹在太阳穴的文思膏", slot: "bag" },
           { name: "摸金犀角照影灯", desc: "夜里查账用的小灯，罩子是犀角磨的", slot: "bag" },
         ],
       },
@@ -379,8 +379,8 @@ export default { residentGroup: {
       faction: "丐帮",
       homeDistrict: "广汉",
       homeResident: true,
-      lifeHistory: "他年轻时在盐帮当打手，一条腿就是在那时被仇家打断的，后来投了丐帮，做了执法长老。他看不得欺压穷苦人，竹坪上骂得震天响。",
-      fullBio: "他年轻时在盐帮当打手，一条腿就是在那时被仇家打断的，后来投了丐帮，做了执法长老。他看不得欺压穷苦人，竹坪上骂得震天响。他嘴硬心软，夜里会默默把自己的破棉袄盖在流民娃身上；谁在粥棚插队，他的拐杖第一个落下去。",
+      lifeHistory: "他早年在盐帮当打手，一条腿就是在那时被仇家打断的，后来投了丐帮，做了执法长老。他看不得欺压穷苦人，竹坪上骂得震天响。",
+      fullBio: "他早年在盐帮当打手，一条腿就是在那时被仇家打断的，后来投了丐帮，做了执法长老。他看不得欺压穷苦人，竹坪上骂得震天响。他嘴硬心软，夜里会默默把自己的破棉袄盖在流民娃身上；谁在粥棚插队，他的拐杖第一个落下去。",
       likes: "守规矩的弟子、粥棚里排好的长队、一碗热姜汤",
       hobby: "拄着拐在竹坪上来回巡视，挨个检查弟子的棒法",
       tradeStyle: "执法不讲价；私下里却常拿自己的口粮去换药，给受伤的弟子",
@@ -492,7 +492,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "流亡凭证", desc: "逃出玉泉寨时托人写的凭证", slot: "bag" },
-          { name: "老坑碎石样本", desc: "从玉泉寨逃出来时顺手揣的碎石", slot: "bag" },
+          { name: "寒岭冻伤膏", desc: "逃下山那夜冻坏了手，膏子一直带着", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -537,8 +537,8 @@ export default { residentGroup: {
           { name: "旧护身符", quality: "绿", desc: "他戴了很多年的护身符，看不出来历", slot: "equipment" },
         ],
         sundries: [
-          { name: "千机竹符", desc: "墟界守约的暗号竹符，刻纹只有他看得懂", slot: "bag" },
-          { name: "曲措乡界石拓片", desc: "一张发黄的界石拓片", slot: "bag" },
+          { name: "半块醒木", desc: "墟界说书人落下的半块醒木，他拍桌代替开口", slot: "bag" },
+          { name: "旧折扇", desc: "扇面字迹早磨光了，他拿来比划手势", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -624,7 +624,7 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "九袋鬼墟压井金筹", quality: "橙", desc: "鬼墟总瓢把子的金筹，见筹如见人", slot: "equipment" },
+          { name: "帝王绿玉观音", quality: "橙", desc: "赌桌上赢来的玉观音，他说是镇赌运的", slot: "equipment" },
           { name: "旧铜算盘珠手串", quality: "白", desc: "当铺时用旧的算盘珠串成的手串", slot: "equipment" },
         ],
         sundries: [

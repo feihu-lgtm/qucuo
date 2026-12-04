@@ -29,7 +29,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "冻不化的霜花", desc: "崖底潭边采的霜花，它捧在手里不化", slot: "bag" },
-          { name: "温泉边的青石子", desc: "它最爱的一颗圆石，被摸得发亮", slot: "bag" },
+          { name: "雪莲幼苗", desc: "崖缝里刨出的雪莲苗，它捧着不肯撒手", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },

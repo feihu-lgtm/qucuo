@@ -75,7 +75,7 @@ export default { residentGroup: {
           { name: "翡翠毒液扳指", quality: "紫", desc: "扳指里藏着一滴剧毒，握手就能下毒", slot: "equipment" },
         ],
         sundries: [
-          { name: "苗疆蛊母", desc: "她亲手喂大的蛊母，谁也不许碰", slot: "bag" },
+          { name: "金蚕解厄丹", desc: "养蛊的人自己也得备着的解厄丹", slot: "bag" },
           { name: "孔雀胆封喉吹箭", desc: "袖里那支吹箭，见血就封喉", slot: "bag" },
         ],
       },
@@ -210,11 +210,11 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "青铜戒尺牌", quality: "绿", desc: "外事执事认人的铜牌", slot: "equipment" },
+          { name: "冰种翡翠扳指", quality: "蓝", desc: "谈硬事时套在拇指上的扳指", slot: "equipment" },
           { name: "沉甸甸的碎银荷包", quality: "绿", desc: "腰间常挂的荷包，里头碎银叮当响", slot: "equipment" },
         ],
         sundries: [
-          { name: "狂战丸", desc: "替麻九娘办硬事时才吃", slot: "bag" },
+          { name: "熊山活血药膏", desc: "办完硬事回来敷的活血药膏", slot: "bag" },
           { name: "缅甸蛇酒", desc: "走南路带回来的蛇酒，泡了三年", slot: "bag" },
         ],
       },

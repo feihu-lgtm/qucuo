@@ -336,7 +336,7 @@ export const NPC_POOL = [
         { name: "旧护身符", quality: "绿", desc: "他从不离身的旧护身符", slot: "equipment" },
       ],
       sundries: [
-        { name: "莲纹铜牌", desc: "庙里求来的铜牌，饿极了也没舍得当", slot: "bag" },
+        { name: "牦牛粪饼", desc: "讨来的粪饼，冬夜里烧来取暖", slot: "bag" },
         { name: "百味囊", desc: "讨来的零碎吃食都塞这个囊里", slot: "bag" },
       ],
     },
@@ -524,7 +524,7 @@ export const NPC_POOL = [
         { name: "铜铃竹哨", quality: "绿", desc: "头羊脖子上的铜铃", slot: "equipment" },
       ],
       sundries: [
-        { name: "格桑花籽", desc: "他收集的格桑花籽", slot: "bag" },
+        { name: "熊山野蜂蜜", desc: "放牛时掏的野蜂蜜，抹在手指上舔", slot: "bag" },
         { name: "松子糖", desc: "过客给他的糖", slot: "bag" },
       ],
     },
@@ -557,7 +557,7 @@ export const NPC_POOL = [
     },
     stealables: {
       equipment: [
-        { name: "松石小坠", quality: "绿", desc: "年轻时陪嫁的小坠子，一直戴着", slot: "equipment" },
+        { name: "松石小坠", quality: "绿", desc: "早年陪嫁的小坠子，一直戴着", slot: "equipment" },
         { name: "村社护佑结", quality: "白", desc: "村社分的护佑结，她给自己也留了一个", slot: "equipment" },
       ],
       sundries: [
@@ -714,7 +714,7 @@ export const NPC_POOL = [
       ],
       sundries: [
         { name: "青城柏香符", desc: "他画的符", slot: "bag" },
-        { name: "无字木牌", desc: "他说能看出字的木牌", slot: "bag" },
+        { name: "甘草解毒汤", desc: "云游路上煎的甘草汤，装在竹筒里", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -789,7 +789,7 @@ export const NPC_POOL = [
         { name: "老兵烟斗", quality: "白", desc: "他歇脚时抽的烟斗", slot: "equipment" },
       ],
       sundries: [
-        { name: "前朝铜符腰牌", desc: "他留着的旧腰牌", slot: "bag" },
+        { name: "三七活血散", desc: "旧伤阴天发作时服的活血散", slot: "bag" },
         { name: "官造青稞干粮", desc: "军中带出来的干粮", slot: "bag" },
       ],
     },
@@ -1044,7 +1044,7 @@ export const NPC_POOL = [
       ],
       sundries: [
         { name: "蒙顶甘露花茶", desc: "苏记茶货铺的新货", slot: "bag" },
-        { name: "温掌柜老坑手记", desc: "干姑母给她的手记", slot: "bag" },
+        { name: "酥油曲奇", desc: "铺子里待客的酥油曲奇，她自己偷吃得最多", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },

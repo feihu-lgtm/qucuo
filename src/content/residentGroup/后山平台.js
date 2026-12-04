@@ -119,8 +119,8 @@ export default { residentGroup: {
           { name: "铜钱压襟", quality: "白", desc: "压衣襟的铜钱，据说是第一位客人付的浴资", slot: "equipment" },
         ],
         sundries: [
-          { name: "温泉边的青石子", desc: "她垫在门槛下的石子，常说能镇住水汽", slot: "bag" },
-          { name: "安神檀香", desc: "浴阁里点的香，客人多时燃两支", slot: "bag" },
+          { name: "孟记铁铺烫伤膏", desc: "烧水烫了手就抹一层的烫伤膏", slot: "bag" },
+          { name: "苍洱桂花油", desc: "给澡客梳头时抹的桂花油", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },

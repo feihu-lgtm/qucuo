@@ -25,7 +25,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "白幡口传信物", quality: "绿", desc: "白门托他沿河传话用的信物", slot: "equipment" },
+        { name: "防瘴紫苏囊", quality: "绿", desc: "摆渡时挂在船头的紫苏囊，江雾大时闻着醒神", slot: "equipment" },
         { name: "脚夫护肩", quality: "白", desc: "撑篙时垫肩的旧护肩", slot: "equipment" },
       ],
       sundries: [
@@ -118,7 +118,7 @@ export default { residentGroup: {
     stealables: {
       equipment: [
         { name: "辟寒火珠", quality: "蓝", desc: "守山门时握在掌心御寒的火珠", slot: "equipment" },
-        { name: "白幡口传信物", quality: "绿", desc: "他准备赠给过关来客的信物", slot: "equipment" },
+        { name: "守塔僧的念珠", quality: "绿", desc: "盘道时一颗颗捻过的念珠", slot: "equipment" },
       ],
       sundries: [
         { name: "雪莲清毒丸", desc: "山门备着的清毒丸", slot: "bag" },
@@ -255,7 +255,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "白幡口传信物", quality: "绿", desc: "口传弟子出师时由他亲手交付的信物", slot: "equipment" },
+        { name: "燕羊胎石", quality: "绿", desc: "拜火坛前供过的胎石，摸着还有余温", slot: "equipment" },
         { name: "辟寒火珠", quality: "蓝", desc: "石室里放在炉边的火珠", slot: "equipment" },
       ],
       sundries: [
@@ -301,7 +301,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "白幡口传信物", quality: "绿", desc: "会盟信物中最常用的一枚", slot: "equipment" },
+        { name: "绣纹荷包", quality: "绿", desc: "寻访路上装盘缠的荷包，针脚是渡口人缝的", slot: "equipment" },
         { name: "白牦牛毛暖氅", quality: "绿", desc: "踏雪寻访时穿的暖氅", slot: "equipment" },
       ],
       sundries: [
@@ -347,7 +347,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "白幡口传信物", quality: "绿", desc: "转世掌门亲赠的信物", slot: "equipment" },
+        { name: "羊脂玉平安扣", quality: "绿", desc: "寻访使替他系上的平安扣，他从不解下", slot: "equipment" },
         { name: "辟寒火珠", quality: "蓝", desc: "他立于断崖时握着的火珠", slot: "equipment" },
       ],
       sundries: [
@@ -436,7 +436,7 @@ export default { residentGroup: {
     stealables: {
       equipment: [
         { name: "辟寒火珠", quality: "蓝", desc: "大师姐随身的火珠", slot: "equipment" },
-        { name: "白幡口传信物", quality: "绿", desc: "她代师父转交师弟妹的信物", slot: "equipment" },
+        { name: "双鱼佩兰香囊", quality: "绿", desc: "莲座下修行时佩着的兰香囊", slot: "equipment" },
       ],
       sundries: [
         { name: "焚风辟寒丹", desc: "给初练拙火的师弟妹备的丹药", slot: "bag" },

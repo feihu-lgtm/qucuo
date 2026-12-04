@@ -223,7 +223,7 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "修罗宫主印", quality: "紫", desc: "修罗宫宫主的印信", slot: "equipment" },
+          { name: "赤金点翠凤头钗", quality: "紫", desc: "红衣发间那支点翠凤钗，簪尖磨得极利", slot: "equipment" },
           { name: "迦楼罗金翅羽", quality: "蓝", desc: "她从任天翔那里赢来的金翅羽", slot: "equipment" },
         ],
         sundries: [

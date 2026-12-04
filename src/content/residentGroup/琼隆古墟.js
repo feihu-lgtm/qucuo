@@ -25,7 +25,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "左旋雍仲黑铜牌", quality: "绿", desc: "守桥护法的黑铜牌", slot: "equipment" },
+        { name: "银铃护腕", quality: "蓝", desc: "逆着转山时腕上的银铃护腕，一步一响", slot: "equipment" },
         { name: "象雄黑石片甲", quality: "蓝", desc: "他守桥时穿的黑石片甲", slot: "equipment" },
       ],
       sundries: [
@@ -117,7 +117,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "左旋雍仲黑铜牌", quality: "绿", desc: "王院大执事的黑铜牌", slot: "equipment" },
+        { name: "包浆双龙核桃", quality: "蓝", desc: "讲九乘法时在掌心盘的核桃，包浆油亮", slot: "equipment" },
         { name: "黑门法王氅", quality: "紫", desc: "传戒时披的法王氅", slot: "equipment" },
       ],
       sundries: [
@@ -344,7 +344,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "左旋雍仲黑铜牌", quality: "绿", desc: "苯门子弟的黑铜牌", slot: "equipment" },
+        { name: "藏银避瘴符", quality: "蓝", desc: "下古墟地宫前系在腕上的避瘴符", slot: "equipment" },
         { name: "象雄黑石片甲", quality: "蓝", desc: "守庄房时穿的片甲", slot: "equipment" },
       ],
       sundries: [

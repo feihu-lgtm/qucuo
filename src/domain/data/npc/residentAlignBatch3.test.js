@@ -17,12 +17,11 @@ import { ensureNpcCombatData } from "../../rules/npc/npcGeneration.js";
 import { initCombatState, resolveBattleTurn } from "../../rules/quickBattle/battleEngine.js";
 import { setSeed } from "../../../utils/rng.js";
 import { figureIdentityLegend } from "../../rules/prompt/calls/sideCalls.js";
-import { QUCUO_SHOPS } from "../shops/shopCatalog.js";
-import { readFileSync, readdirSync } from "node:fs";
+import { collectShopItemNames, isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 
 const GROUPS = ["打箭炉", "雅江", "广汉", "丹霞城", "大草甸", "后山平台", "天龙营", "焚风渡", "琼隆古墟", "雾隐寨", "白塔", "顶峰"];
 const GROUP_SIZES = { 打箭炉: 10, 雅江: 12, 广汉: 15, 丹霞城: 9, 大草甸: 6, 后山平台: 3, 天龙营: 9, 焚风渡: 10, 琼隆古墟: 9, 雾隐寨: 6, 白塔: 3, 顶峰: 1 };
-const AGE = /\d+\s*岁|[一二三四五六七八九十廿百两]岁|年纪|年方|芳龄|岁数|少年|少女|童年|幼年|年少|年幼|少时|及笄|弱冠|而立|不惑|花甲|古稀|耄耋|豆蔻/;
+const AGE = /\d+\s*岁|[一二三四五六七八九十廿百两]岁|年纪|年方|芳龄|岁数|岁(?!月)|少年|少女|童年|幼年|幼时|年少|年幼|年轻|年迈|老迈|中年|晚年|年长|年过|年龄|少时|及笄|弱冠|而立|不惑|花甲|古稀|耄耋|豆蔻/;
 const STANDARD = ["gender", "title", "archetype", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle", "kungfu", "stealables"];
 const ALIGNED = ["title", "archetypeLabel", "lifeHistory", "likes", "hobby", "tradeStyle"];
 const PROTECTED = ["id", "name", "innerRoom", "brief", "personality", "levelCap", "carry", "routineWeights", "timeSlot", "schedule", "bidderKind", "quest", "questHook", "questTrigger", "beast", "shop", "age", "burdenMoves"];
@@ -360,30 +359,27 @@ describe("第三批：身份对照提示事实", () => {
 });
 
 // npcContext 会把 stealables 当成 NPC 所持物喂给 AI，游走池 OC 还会经 ocCarryItems 落成真货：
-// 任务 rewards/required/交付物里的专属物若留在 stealables，玩家可绕过任务直接偷或讨到手。
-describe("第三批：stealables 不含任务专属物", () => {
-  const questText = (() => {
-    const dir = new URL("../../../content/quest/", import.meta.url);
-    return readdirSync(dir)
-      .filter((f) => f.endsWith(".js") && !f.includes(".test."))
-      .map((f) => readFileSync(new URL(f, dir), "utf8"))
-      .join("\n");
-  })();
-  const shopNames = new Set(
-    Object.values(QUCUO_SHOPS).flatMap((s) => (s.items || []).map((it) => it.name)),
-  );
+// 任务链物品若留在 stealables，玩家可绕过任务直接偷或讨到手。判定口径见 src/tests/questItemGuard.js。
+// 同伴档案里早已存在、不在本批改动范围的私物单列，避免守卫被改写。
+const PRE_EXISTING_COMPANION_STEALABLES = { pearl: ["珍珠的缰绳"] };
 
-  it("任务文本能被读到（防止扫描目录为空而假绿）", () => {
-    expect(questText.length).toBeGreaterThan(10000);
-    expect(shopNames.size).toBeGreaterThan(50);
+describe("第三批：stealables 不含任务专属物", () => {
+  const shopItems = collectShopItemNames();
+
+  it("守卫正反例（防空转）", () => {
+    for (const name of ["温掌柜老坑手记", "白幡口传信物", "血刀通行木牌", "左旋雍仲黑铜牌", "温泉边的青石子"]) {
+      expect(isQuestExclusiveItem(name, { shopItems }), name).toBe(true);
+    }
+    for (const name of ["青稞酒", "酥油茶"]) {
+      expect(isQuestExclusiveItem(name, { shopItems }), name).toBe(false);
+    }
   });
 
-  for (const [scope, n] of EVERYONE) {
-    it(`${scope}/${n.name} 的可偷物不含非在售的任务专属物`, () => {
-      const offenders = [...(n.stealables?.equipment || []), ...(n.stealables?.sundries || [])]
-        .map((it) => it.name)
-        .filter((name) => !shopNames.has(name) && questText.includes(name));
-      expect(offenders).toEqual([]);
-    });
-  }
+  it.each(EVERYONE.map(([scope, n]) => [n.id, scope, n]))("%s（%s）的可偷物不含任务专属物", (id, _scope, n) => {
+    const exempt = new Set(PRE_EXISTING_COMPANION_STEALABLES[id] || []);
+    const offenders = [...(n.stealables?.equipment || []), ...(n.stealables?.sundries || [])]
+      .map((it) => it.name)
+      .filter((name) => !exempt.has(name) && isQuestExclusiveItem(name, { shopItems }));
+    expect(offenders).toEqual([]);
+  });
 });

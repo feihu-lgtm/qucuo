@@ -30,7 +30,7 @@ export default { residentGroup: {
           { name: "狼牙护心铜镜", quality: "紫", desc: "护心镜上留着三道刀印，都是他亲手砍的", slot: "equipment" },
         ],
         sundries: [
-          { name: "血刀信物", desc: "门下出入营地认的那块信物", slot: "bag" },
+          { name: "虎骨酒", desc: "刀口舔血的人，每晚只喝一口虎骨酒", slot: "bag" },
           { name: "五步断肠散", desc: "刀上抹的药，门里只有他有", slot: "bag" },
         ],
       },
@@ -127,7 +127,7 @@ export default { residentGroup: {
           { name: "牦牛骨扳指", quality: "白", desc: "放羊时戴的骨扳指，一直没摘", slot: "equipment" },
         ],
         sundries: [
-          { name: "格桑花籽", desc: "随身揣着的花籽，说要种在营地边", slot: "bag" },
+          { name: "熊山猎哨", desc: "放牧时吹的猎哨，入了门只敢夜里摸一摸", slot: "bag" },
           { name: "牦牛奶疙瘩", desc: "放牧时偷揣的奶疙瘩，含一天不化", slot: "bag" },
         ],
       },
@@ -227,7 +227,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "虎王牙", desc: "换下来的一颗旧牙，卡在温泉石缝里", slot: "bag" },
-          { name: "温泉边的青石子", desc: "它最常趴着的那块岩石旁的石子", slot: "bag" },
+          { name: "狼曲冷水鱼", desc: "从温泉下游叼回来的冷水鱼，还没吃完", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -269,7 +269,7 @@ export default { residentGroup: {
           { name: "黑铁狼牙吊坠", quality: "绿", desc: "一位猎户的遗物，被它叼在嘴里很久", slot: "equipment" },
         ],
         sundries: [
-          { name: "狼王牙", desc: "它在缠斗中崩掉的一颗獠牙", slot: "bag" },
+          { name: "雪山雪鸡肉", desc: "叼回窝里的半只雪鸡，留给狼群", slot: "bag" },
           { name: "老猎户陷阱绳", desc: "当年套过它前腿的陷阱绳，被它咬断", slot: "bag" },
         ],
       },

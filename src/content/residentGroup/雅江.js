@@ -169,7 +169,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "熊山续骨膏", desc: "她摔伤时敷的续骨膏", slot: "bag" },
-          { name: "桂花糖", desc: "输一场罚自己不许吃，糖一直攒着没动", slot: "bag" },
+          { name: "蜜渍青梅", desc: "输一场罚自己不许吃，青梅一直攒着没动", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },

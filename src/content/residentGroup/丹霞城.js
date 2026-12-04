@@ -260,7 +260,7 @@ export default { residentGroup: {
       ],
       sundries: [
         { name: "七十味珍珠丸", desc: "武馆里备着的珍贵丸药", slot: "bag" },
-        { name: "藏红花活血膏", desc: "练功后擦用的活血膏", slot: "bag" },
+        { name: "雪莲清心丸", desc: "法王入定前服一粒的清心丸", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
