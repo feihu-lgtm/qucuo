@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 // Devin Review #813：选武学页点「上一步」回七维再进来，已抽的乡野杂学与主修/辅修都要保留，也不能白送一次重抽。
+// flaky 根因（#815 合并后 CI 偶发）：乡野杂学池含轻功「驴打滚」——首卡若抽中它，
+// 主修=轻功与辅修「踏雪无痕」(轻功) 类型冲突，校验不过导致「踏入曲措乡」随机性禁用。
+// 修法：进选武学步前用游戏内建 setSeed 桩定抽卡随机源（种子 42 首卡=野球拳/招式），全程确定性。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import CharacterCreate from "./CharacterCreate.jsx";
+import { setSeed } from "../../utils/rng.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,6 +32,7 @@ describe("创角·选武学退回再进保留选择", () => {
     act(() => btn("下一步：分配七维").click());
     act(() => btn("随机").click());
     const toSkills = () => btn("选好了");
+    setSeed(42); // 桩定抽卡随机源：种子 42 首卡=野球拳(招式)，不与轻功辅修冲突
     act(() => toSkills().click());
 
     const before = [...folkNames()].map((n) => n.textContent);

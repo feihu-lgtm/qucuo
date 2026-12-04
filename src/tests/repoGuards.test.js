@@ -149,6 +149,16 @@ describe("CI 与 npm run verify 同构（防两边分叉各留盲区）", () => 
     expect(existsSync(".github/workflows/release-sync.yml"), "release-sync.yml 应已移除").toBe(false);
   });
 
+  it("CI 双轨：PR 快轨含 verify:fast/verify:props/Pages 构建，push:main 跑全量 verify 后才部署", () => {
+    const ci = readFileSync(".github/workflows/ci.yml", "utf-8");
+    expect(ci).toMatch(/npm run verify:fast/);
+    // deploy-pages 与 release-sync 必须 needs: verify——全量绿是部署与 release 快进的前置
+    expect(ci).toMatch(/deploy-pages:[\s\S]*?needs: verify/);
+    expect(ci).toMatch(/release-sync:[\s\S]*?needs: verify/);
+    // 快轨不许顶替全量：非 PR 事件必须有 npm run verify 全量步骤
+    expect(ci).toMatch(/event_name != 'pull_request'[\s\S]*?run: npm run verify\b/);
+  });
+
   it("shadow 慢抽样独立成轨，不占 ci.yml（PR 不多 skipped 检查、schedule 不空带 verify）", () => {
     const ci = readFileSync(".github/workflows/ci.yml", "utf-8");
     expect(ci.includes("shadow-sample"), "ci.yml 不应再挂 shadow-sample job").toBe(false);

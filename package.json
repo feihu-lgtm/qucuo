@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "verify:fast": "node scripts/checkStrictSchemas.mjs && node scripts/checkPromptCopy.mjs && eslint \"src/**/*.{js,jsx}\" \"e2e/**/*.mjs\" && vitest run && npm run test:server",
+    "verify:fast": "node scripts/verifyFast.mjs",
     "verify": "node scripts/checkStrictSchemas.mjs && node scripts/checkPromptCopy.mjs && eslint \"src/**/*.{js,jsx}\" \"e2e/**/*.mjs\" && vitest run && npm run test:server && vite build --config vite.config.pages.js",
     "ratchet": "node scripts/ratchet.mjs",
     "copy-gate": "node scripts/checkPromptCopy.mjs",
