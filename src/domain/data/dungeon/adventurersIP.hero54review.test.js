@@ -131,8 +131,10 @@ describe("Review 二轮：0001 礼物保留/0003 已售不补/0004 品阶模板�
     const learnable3 = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: ms }, "signature", skills2, {});
     expect(learnable3.map((m) => m.name)).not.toContain("折柳分风");
   });
-  it("0006 马铃惊敌（干扰）落状态槽不落攻击槽", () => {
+  it("0006 铃音惑敌类招落状态槽不落攻击槽", () => {
     const sig = ocSignatureMoves(find("霜蹄铃"));
     expect(sig["状态"]?.name).toBe("马铃惊敌");
+    const sig2 = ocSignatureMoves(find("楼兰沙"));
+    expect(sig2["状态"]?.name).toBe("沙铃惑神");
   });
 });

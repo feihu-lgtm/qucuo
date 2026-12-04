@@ -5233,7 +5233,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
       school: "明教",
       moves: [
         { name: "金纱绕影", desc: "层叠薄纱飘起将身形挡在幕后，敌招难辨虚实" },
-        { name: "沙铃惑神", desc: "轻踢脚踝金铃扰人定力" },
+        { name: "沙铃惑神", desc: "摇铃散沙干扰敌心神，铃音渺渺难辨虚实" },
       ],
     },
     stealables: {
