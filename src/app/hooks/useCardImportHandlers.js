@@ -5,7 +5,7 @@ import { applyResult } from "../../features/run.js";
 import { applyCharacterCard } from "../../features/character/logic.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { deriveMovesetFromSkills, hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
-import { STARTER_SKILLS } from "../../domain/data/kungfu/starterKungfu.js";
+import { starterSkillEntries } from "../../domain/rules/character/starterBuild.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
 import { childhoodStarterEffect, withChildhoodFavor } from "../../features/npc/ocRecruit.js";
 import { FIXED_OC_BY_ID } from "../../domain/data/dungeon/adventurersIP.js";
@@ -75,12 +75,10 @@ export function useCardImportHandlers({
     if (n) addLog([{ t: "sys", text: `  ${n} 条地理与规矩已入册，提到时自会浮现。` }]);
   }, { feature: "cards.importWorld" }), [addLog]);
 
-  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, bodyProfile, portraitUrl, childhood }) => applyResult(featureCtx(), () => {
-    const starterSkill = !fromCard && STARTER_SKILLS.find((skill) => skill.id === starterSkillId);
-    const initialSkills = starterSkill ? [{
-      ...starterSkill, level: 1, exp: 0, maxExp: 100, stage: "入门",
-      active: true, source: "开局", upgradable: true,
-    }] : null;
+  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood }) => applyResult(featureCtx(), () => {
+    // v0.24.22：主修 + 可选辅修；正统通用武学与乡野杂学同走 findStarterSkill，查不到的 id 不落档。
+    const starterEntries = fromCard ? [] : starterSkillEntries({ mainId: starterSkillId, auxId: starterAuxSkillId });
+    const initialSkills = starterEntries.length && starterEntries[0].id === starterSkillId ? starterEntries : null;
     const createCharacter = () => {
       setChar(c => {
         const next = { ...c, name, gender };
@@ -115,6 +113,10 @@ export function useCardImportHandlers({
         }
       } else if (initialSkills) {
         setSkills(initialSkills);
+        // 54 侠客预设的随身装备：与入册角色卡同一条落包/上身路径，兵刃护身各上身品阶最高的一件。
+        if (Array.isArray(starterCarry) && starterCarry.length) {
+          applyResult(featureCtx(), applyCharacterCard(gameStore.getState(), { carry: starterCarry }, "hero_"));
+        }
       }
       const starterName = importedRegistry.getPendingStarterCompanion();
       if (starterName) {

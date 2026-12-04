@@ -1591,8 +1591,9 @@
 }
 .character-create-card--wide { width: min(880px, 94vw); padding: 24px 28px 26px; }
 /* 七维两列、武功三卡在 440 宽里太挤，这两步放宽一档 */
-.character-create-card[data-step="stats"],
-.character-create-card[data-step="skills"] { width: min(560px, 92vw); }
+.character-create-card[data-step="stats"] { width: min(560px, 92vw); }
+/* v0.24.22 选武学：装备栏 + 门类筛选 + 分组卡，放到与形貌步同宽 */
+.character-create-card[data-step="skills"] { width: min(880px, 94vw); }
 .character-create-title { font-size: var(--fs-xl); font-weight: 500; letter-spacing: 6px; }
 .character-create-sub {
   margin: 6px 0 20px;
@@ -1741,6 +1742,30 @@
 .starter-skill-meta .ui-icon { color: var(--text-sub); }
 .starter-skill-effect { color: var(--text-sub); font-size: var(--fs-xs); line-height: var(--lh-snug); }
 .starter-skill-desc { color: var(--text-dim); font-size: var(--fs-2xs); line-height: var(--lh-snug); }
+/* v0.24.22 选武学：随身装备栏、已选条、门类筛选、分组与推荐标记 */
+.starter-equip { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; padding: 10px 12px; border: 1px solid var(--card-border); background: var(--bg-raise); }
+.starter-equip-head { display: flex; align-items: center; gap: 6px; color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: 2px; }
+.starter-equip-who { margin-left: auto; color: var(--text-dim); letter-spacing: 1px; }
+.starter-equip-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+.starter-equip-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.starter-equip-name { font-size: var(--fs-sm); letter-spacing: 1px; }
+.starter-equip-cat { color: var(--text-dim); font-size: var(--fs-2xs); }
+.starter-equip-desc { flex-basis: 100%; color: var(--text-dim); font-size: var(--fs-2xs); line-height: var(--lh-snug); }
+.starter-equip-note, .starter-equip-fit { color: var(--text-dim); font-size: var(--fs-2xs); line-height: var(--lh-snug); }
+.starter-equip-fit { color: var(--text-sub); }
+.starter-pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.starter-pick-warn { color: var(--accent); font-size: var(--fs-2xs); }
+.starter-filter-row { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 2px; }
+.starter-filter-row .entry-chip { flex: none; }
+.starter-filter-row .entry-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+.starter-skill-scroll { display: flex; flex-direction: column; gap: 12px; max-height: min(52vh, 520px); overflow-y: auto; padding-right: 2px; }
+.starter-skill-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: 2px; }
+.starter-skill-moves { color: var(--text-sub); font-size: var(--fs-2xs); letter-spacing: 1px; }
+.starter-skill-badge { padding: 0 4px; border: 1px solid var(--card-border); color: var(--text-sub); font-size: var(--fs-2xs); }
+.starter-skill-badge[data-state="on"] { border-color: var(--accent); color: var(--accent); }
+.starter-skill-card[data-recommended] { border-color: var(--text-dim); }
+.starter-skill-card[aria-pressed="true"][data-slot="aux"] { border-style: dashed; }
+.starter-skill-card[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
 .q[data-quality="白"] { color: var(--quality-white); }
 .q[data-quality="绿"] { color: var(--quality-green); }
 .q[data-quality="蓝"] { color: var(--quality-blue); }
@@ -1886,6 +1911,10 @@
 @media (max-width: 767px) {
   .starter-skill-card-list { grid-template-columns: 1fr; }
   .starter-skill-card { min-height: 0; }
+  .starter-skill-scroll { max-height: none; overflow: visible; }
+  .starter-equip-list { grid-template-columns: 1fr; }
+  .starter-equip-who { margin-left: 0; flex-basis: 100%; }
+  .starter-equip-head { flex-wrap: wrap; }
   .character-create-stat-grid { grid-template-columns: 1fr; }
 }
 
@@ -1967,3 +1996,9 @@
   border-color: var(--accent);
 }
 .art-tier-toggle:hover { color: var(--text); }
+
+/* v0.24.22 形貌步·54 侠客档案卡 */
+.hero54-profile { display: flex; flex-direction: column; margin: 6px 0 10px; }
+.hero54-profile-brief { margin-bottom: 4px; color: var(--text-sub); font-family: var(--font-note); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.hero54-profile-bio summary { cursor: pointer; color: var(--text-sub); font-size: var(--fs-xs); padding: 6px 0; }
+.hero54-profile-bio p { margin: 0; color: var(--text-dim); font-size: var(--fs-2xs); line-height: var(--lh-snug); }
