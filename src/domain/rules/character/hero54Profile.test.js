@@ -1,3 +1,6 @@
+import { buildHero54BodyProfile, resolvePortraitBodyPreset, defaultSelectablePortraitIdForGender } from "./hero54Profile.js";
+import { BODY_FIELDS, PUBLIC_FIELDS, emptyBodyProfile } from "./bodyProfile.js";
+import { applyBodyPreset } from "./bodyPresets.js";
 // v0.24.22 五十四侠客：捏人预设与冒险者池字段挂载、初始装备、初始功法映射。
 import { describe, expect, it } from "vitest";
 import { HERO54_PORTRAIT_PRESETS } from "./bodyPresets.js";
@@ -75,5 +78,64 @@ describe("54 侠客双表挂载（v0.24.22）", () => {
       const carried = new Set(profile.carry.map((i) => (typeof i === "string" ? i : i.name)));
       for (const item of profile.equipment) expect(carried.has(item.name)).toBe(true);
     }
+  });
+});
+
+describe("54 侠客体貌 12 项与选人对齐", () => {
+  const MALE_WORDS = /胡茬|短须|胡须|阳具|鸡巴|蛋蛋|囊袋|喉结|公狗腰/;
+  const FEMALE_WORDS = /双乳|酥胸|乳晕|花穴|嫩穴|花唇|抹胸|蜜水/;
+  const women = HERO54_PORTRAIT_PRESETS.filter((p) => p.defaultGender === "女");
+  const men = HERO54_PORTRAIT_PRESETS.filter((p) => p.defaultGender === "男");
+
+  it("男女各 27 位，每人 12 项都有字且各不相同", () => {
+    expect(women).toHaveLength(27);
+    expect(men).toHaveLength(27);
+    const seen = new Set();
+    for (const preset of HERO54_PORTRAIT_PRESETS) {
+      const body = buildHero54BodyProfile(preset);
+      for (const f of BODY_FIELDS) expect(String(body[f.key] || "").trim(), `${preset.name}.${f.key}`).toBeTruthy();
+      seen.add(JSON.stringify(body));
+    }
+    expect(seen.size).toBe(54);
+  });
+
+  it("女侠 12 项绝无男性字眼，公开 7 项不漏私密描写；私密层取自专属 nsfw", () => {
+    for (const preset of women) {
+      const body = buildHero54BodyProfile(preset);
+      for (const f of BODY_FIELDS) expect(body[f.key], `${preset.name}.${f.key}`).not.toMatch(MALE_WORDS);
+      const adv = ADVENTURER_IP_BY_NAME[preset.artNpc];
+      const nsfwHead = String(adv.nsfw).slice(0, 12);
+      for (const f of PUBLIC_FIELDS) expect(body[f.key], `${preset.name}.${f.key}`).not.toContain(nsfwHead);
+      expect(body.intimate.slice(0, 12)).toBe(nsfwHead.replace(/喉结/g, "颈侧"));
+    }
+  });
+
+  it("男侠 12 项绝无女性字眼", () => {
+    for (const preset of men) {
+      const body = buildHero54BodyProfile(preset);
+      for (const f of BODY_FIELDS) expect(body[f.key], `${preset.name}.${f.key}`).not.toMatch(FEMALE_WORDS);
+    }
+  });
+
+  it("雪满弓（h54_43）是女侠，体貌照她的弓与羊毛袄写", () => {
+    const body = buildHero54BodyProfile("h54_43");
+    expect(HERO54_PORTRAIT_PRESETS.find((p) => p.id === "h54_43").defaultGender).toBe("女");
+    expect(body.clothing).toContain("牛角反曲弓");
+    expect(body.scars).toContain("弓弦");
+  });
+
+  it("从立春·折柳剑切到雪满弓，12 项整份替换、不留男侠字段", () => {
+    const first = applyBodyPreset(emptyBodyProfile(), resolvePortraitBodyPreset("h54_01"), { includeIntimate: true });
+    const next = applyBodyPreset(first, resolvePortraitBodyPreset("h54_43"), { includeIntimate: true });
+    expect(next).toEqual(applyBodyPreset(emptyBodyProfile(), resolvePortraitBodyPreset("h54_43"), { includeIntimate: true }));
+    for (const f of BODY_FIELDS) expect(next[f.key]).not.toBe(first[f.key]);
+    for (const f of BODY_FIELDS) expect(next[f.key]).not.toMatch(MALE_WORDS);
+  });
+
+  it("旧立绘 id 回落 getPortraitPreset；默认可选立绘按性别", () => {
+    expect(resolvePortraitBodyPreset("male").id).toBe("male");
+    expect(defaultSelectablePortraitIdForGender("女")).toBe("h54_02");
+    expect(defaultSelectablePortraitIdForGender("男")).toBe("h54_01");
+    expect(defaultSelectablePortraitIdForGender("其他")).toBe("h54_01");
   });
 });

@@ -1,14 +1,12 @@
-// 创角第二步：选立绘与体貌。左边八张开局立绘，右边三种体貌来源（随立绘、预设库拼凑、自行编辑）。
+// 创角第二步：选立绘与体貌。左边 54 位侠客正方形立绘（旧八张默认图已下架，可点「放大」看大图），右边三种体貌来源（随立绘、预设库拼凑、自行编辑）。
 // 夜色精修：标签页是一排文字、当前项下一条朱红短线；体貌逐行列出、行间一像素细线；
 // 可拼入的短句做成签。样式在 screens.css 的「夜色精修·首页与创角」段。
 import React, { useState } from "react";
 import { BODY_LAYER, INTIMATE_FIELDS, PUBLIC_FIELDS, bodyProfileFilled } from "../../domain/rules/character/bodyProfile.js";
 import {
-  ALL_BODY_PRESETS,
   BODY_PRESETS,
   BODY_SNIPPET_GROUPS,
   BODY_TAG_POOL,
-  PLAYER_PORTRAIT_PRESETS,
   HERO54_PORTRAIT_PRESETS,
   appendBodyTag,
   applyBodyPreset,
@@ -17,6 +15,7 @@ import {
 } from "../../domain/rules/character/bodyPresets.js";
 import { getHero54Profile } from "../../domain/rules/character/hero54Profile.js";
 import Hero54ProfileCard from "./Hero54ProfileCard.jsx";
+import ImageLightbox from "./ImageLightbox.jsx";
 import { maskText, previewText } from "../format/bodyProfile.js";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import ArtTierToggle from "../components/ArtTierToggle.jsx";
@@ -43,6 +42,7 @@ export default function PortraitBodyStep({
   const [mode, setMode] = useState("matched");
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);
+  const [zoomIndex, setZoomIndex] = useState(null);
   const [activePresetName, setActivePresetName] = useState(
     () => getPortraitPreset(selectedPortraitId).name,
   );
@@ -52,7 +52,24 @@ export default function PortraitBodyStep({
   const heroProfile = getHero54Profile(selectedPortraitId);
   const filled = bodyProfileFilled(bodyProfile);
 
+  const heroIndexOf = (id) => HERO54_PORTRAIT_PRESETS.findIndex((p) => p.id === id);
+  const zoomItems = HERO54_PORTRAIT_PRESETS.map((preset) => ({
+    id: preset.id,
+    url: portraitPresetUrl(preset, base, { tier: artTier }),
+    title: preset.name,
+    subtitle: preset.tag,
+    source: "五十四侠客",
+    variants: [
+      { key: "normal", label: "常服", url: portraitPresetUrl(preset, base, { tier: "normal" }) },
+      { key: "lite", label: "清凉", url: portraitPresetUrl(preset, base, { tier: "lite" }) },
+      { key: "v3", label: "更清凉", url: portraitPresetUrl(preset, base, { tier: "v3" }) },
+    ].filter((v, i, all) => all.findIndex((x) => x.url === v.url) === i),
+  }));
+  const openZoom = (id) => { const i = heroIndexOf(id); if (i >= 0) setZoomIndex(i); };
+
   const pickPortrait = (preset) => {
+    // 再点一次已选中的立绘卡：直接放大预览。
+    if (preset.id === selectedPortraitId) { openZoom(preset.id); return; }
     setActivePresetName(preset.name);
     onSelectPortrait(preset, { includeIntimate });
   };
@@ -119,7 +136,7 @@ export default function PortraitBodyStep({
   return (
     <div className="character-create-appearance">
       <div className="character-create-appearance-layout">
-        {/* 左 / 上：8 张开局立绘 */}
+        {/* 左 / 上：54 位侠客正方形立绘 */}
         <div className="character-create-portrait-col">
           <div className="character-create-section-head">
             <span className="entry-label">选定立绘</span>
@@ -127,19 +144,28 @@ export default function PortraitBodyStep({
             <span className="character-create-section-meta">{selectedPortrait.name}</span>
           </div>
           <div className="character-create-portrait-grid">
-            {[...PLAYER_PORTRAIT_PRESETS, ...HERO54_PORTRAIT_PRESETS].map((preset) => {
+            {HERO54_PORTRAIT_PRESETS.map((preset) => {
               const active = preset.id === selectedPortraitId;
               return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => pickPortrait(preset)}
-                  className="character-create-portrait-btn"
-                >
-                  <img src={portraitPresetUrl(preset, base, { tier: artTier })} alt={preset.name} />
-                  <span className="character-create-portrait-name">{preset.name}</span>
-                </button>
+                <div key={preset.id} className="character-create-portrait-cell">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => pickPortrait(preset)}
+                    className="character-create-portrait-btn"
+                  >
+                    <img src={portraitPresetUrl(preset, base, { tier: artTier })} alt={preset.name} loading="lazy" decoding="async" />
+                    <span className="character-create-portrait-name">{preset.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="character-create-portrait-zoom"
+                    aria-label={`放大查看${preset.name}`}
+                    onClick={(event) => { event.stopPropagation(); openZoom(preset.id); }}
+                  >
+                    ⤢
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -177,6 +203,16 @@ export default function PortraitBodyStep({
           <div className="character-create-body-scroll">
             {mode === "matched" && (
               <>
+                {heroIndexOf(selectedPortrait.id) >= 0 && (
+                  <button
+                    type="button"
+                    className="character-create-selected-preview"
+                    aria-label={`放大查看${selectedPortrait.name}`}
+                    onClick={() => openZoom(selectedPortrait.id)}
+                  >
+                    <img src={portraitPresetUrl(selectedPortrait, base, { tier: artTier })} alt={`${selectedPortrait.name}预览`} />
+                  </button>
+                )}
                 <div className="character-create-body-line">
                   <span>当前体貌</span>
                   <span>{activePresetName}（{selectedPortrait.tag}）</span>
@@ -213,9 +249,9 @@ export default function PortraitBodyStep({
                   onBodyChange={onBodyChange}
                 />
                 <div className="character-create-body-caption">
-                  或整套套用　八张立绘体貌与 {BODY_PRESETS.length} 套江湖模板
+                  或整套套用　{BODY_PRESETS.length} 套江湖模板
                 </div>
-                {ALL_BODY_PRESETS.map((preset) => {
+                {BODY_PRESETS.map((preset) => {
                   const chosen = activePresetName === preset.name;
                   return (
                     <div key={preset.id} className="character-create-preset" data-chosen={chosen ? "" : undefined}>
@@ -258,6 +294,23 @@ export default function PortraitBodyStep({
           </div>
         </div>
       </div>
+
+      {zoomIndex != null && (
+        <ImageLightbox
+          items={zoomItems}
+          index={zoomIndex}
+          onIndexChange={setZoomIndex}
+          onClose={() => setZoomIndex(null)}
+          headerExtra={<ArtTierToggle />}
+          actionLabel="选定此人"
+          onAction={(_item, i) => {
+            const preset = HERO54_PORTRAIT_PRESETS[i];
+            setActivePresetName(preset.name);
+            onSelectPortrait(preset, { includeIntimate });
+            setZoomIndex(null);
+          }}
+        />
+      )}
 
       <div className="character-create-step-actions">
         <button type="button" className="entry-btn" onClick={onBack}>上一步</button>

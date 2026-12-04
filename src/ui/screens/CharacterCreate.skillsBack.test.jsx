@@ -34,6 +34,9 @@ describe("创角·选武学退回再进保留选择", () => {
     const toSkills = () => btn("选好了");
     setSeed(42); // 桩定抽卡随机源：种子 42 首卡=野球拳(招式)，不与轻功辅修冲突
     act(() => toSkills().click());
+    // 默认立绘已是 54 侠客，选武学页默认停在「推荐」；切到「全部」看乡野杂学。
+    const showAll = () => act(() => [...host.querySelectorAll(".starter-filter-row button")].find((b) => b.textContent === "全部").click());
+    showAll();
 
     const before = [...folkNames()].map((n) => n.textContent);
     expect(before).toHaveLength(3);
@@ -47,6 +50,7 @@ describe("创角·选武学退回再进保留选择", () => {
 
     act(() => btn("上一步").click());
     act(() => toSkills().click());
+    showAll();
 
     expect([...folkNames()].map((n) => n.textContent)).toEqual(before);
     expect(host.querySelector('[data-slot="main"] .starter-skill-name').textContent).toBe(mainName);

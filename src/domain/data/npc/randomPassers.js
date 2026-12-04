@@ -24,7 +24,7 @@ const MIAO_FEMALE = ["阿朵", "阿妹", "阿香", "阿银", "阿娇", "阿翠"]
 
 // role: 身份；level: [下限, 上限] 品阶；culture: han | tibetan | miao；gender: 男 | 女（不写则随机）
 // art: 不随姓名变化的立绘文件词干；没有固定性别的身份另分 -male / -female。
-const ROLES = {
+export const PASSER_ROLES = {
   鱼定土司府: [
     { role: "巡丁", art: "manor-patrol", level: [1, 2], culture: "tibetan", gender: "男", personality: "仗着土司府的腰牌横着走，见了外乡人先盘问来路" },
     { role: "税吏", art: "tax-clerk", level: [0, 1], culture: "han", gender: "男", personality: "算盘不离手，嘴上客气，心里只记谁欠了几分租子" },
@@ -234,7 +234,7 @@ function passersAt(locationName, dayIdx, used, isTaken, ocPositions = null) {
   const out = [];
   for (let i = 0; i < count; i++) {
     const faction = pickWeighted(cfg.factions, rng);
-    const role = pick(ROLES[faction], rng);
+    const role = pick(PASSER_ROLES[faction], rng);
     const gender = role.gender || (rng() < 0.5 ? "男" : "女");
     const culture = role.culture || pick(["han", "han", "tibetan"], rng);
     let name = makeName(culture, gender, rng);
@@ -283,7 +283,7 @@ function passersAt(locationName, dayIdx, used, isTaken, ocPositions = null) {
 
 // ── 移动途中的路遇：与过路人共用势力权重、身份池和姓名库 ──
 export const passerFactionsAt = (locationName) => NODE_PASSERS[locationName]?.factions || null;
-export const passerRolesOf = (faction) => ROLES[faction] || ROLES.散人;
+export const passerRolesOf = (faction) => PASSER_ROLES[faction] || PASSER_ROLES.散人;
 
 // 给定势力造一个路上撞见的具名人（rng 由调用方给；isTaken 撞名就重抽，抽不开返回 null）
 export function makeRoadPasser(faction, rng, isTaken = () => false) {

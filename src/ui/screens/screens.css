@@ -1777,8 +1777,10 @@
 .character-create-portrait-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-height: min(52vh, 460px); overflow-y: auto; }
 .character-create-portrait-btn {
   position: relative;
+  display: block;
+  width: 100%;
   padding: 0;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border: 1px solid var(--card-border);
   border-radius: 2px;
@@ -1787,7 +1789,7 @@
 }
 .character-create-portrait-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .character-create-portrait-btn:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 2px; }
-.character-create-portrait-btn > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.character-create-portrait-btn > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .character-create-portrait-name {
   position: absolute;
   left: 0;
@@ -2002,3 +2004,75 @@
 .hero54-profile-brief { margin-bottom: 4px; color: var(--text-sub); font-family: var(--font-note); font-size: var(--fs-sm); line-height: var(--lh-snug); }
 .hero54-profile-bio summary { cursor: pointer; color: var(--text-sub); font-size: var(--fs-xs); padding: 6px 0; }
 .hero54-profile-bio p { margin: 0; color: var(--text-dim); font-size: var(--fs-2xs); line-height: var(--lh-snug); }
+
+/* 选人 54 侠客正方形网格：卡片右上角「放大」，右侧详情头一张可点放大的当前侠客小图 */
+.character-create-portrait-cell { position: relative; min-width: 0; }
+.character-create-portrait-zoom {
+  position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0;
+  border: 1px solid var(--card-border); border-radius: 2px; background: var(--ink-overlay-soft);
+  color: var(--text); font-size: var(--fs-xs); line-height: 1; cursor: pointer; opacity: 0.75;
+}
+.character-create-portrait-zoom:hover, .character-create-portrait-zoom:focus-visible { opacity: 1; border-color: var(--accent); }
+.character-create-selected-preview {
+  display: block; width: 72px; aspect-ratio: 1 / 1; margin: 0 0 8px; padding: 0; overflow: hidden;
+  border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); cursor: zoom-in;
+}
+.character-create-selected-preview > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
+/* 全图图鉴（开局「图鉴」）——夜色 */
+.gallery-panel { width: min(1120px, 96vw); max-height: 92vh; display: flex; flex-direction: column; }
+.gallery-head-extra { display: inline-flex; align-items: center; gap: 10px; }
+.gallery-total { color: var(--text-dim); font-size: var(--fs-xs); letter-spacing: 1px; }
+.gallery-toolbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.gallery-search {
+  width: 100%; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--card-border); border-radius: 2px;
+  background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm);
+}
+.gallery-search:focus-visible { outline: 1px solid var(--accent); }
+.gallery-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.gallery-tabs .entry-chip { flex: none; }
+.gallery-tabs .entry-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+.gallery-tab-count { margin-left: 4px; color: var(--text-dim); font-size: var(--fs-2xs); }
+.gallery-status, .gallery-empty { color: var(--text-dim); font-size: var(--fs-2xs); margin-bottom: 6px; }
+.gallery-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px;
+  margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; flex: 1 1 auto;
+}
+.gallery-cell { min-width: 0; }
+.gallery-thumb {
+  position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; overflow: hidden;
+  border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); cursor: zoom-in;
+}
+.gallery-thumb:hover, .gallery-thumb:focus-visible { border-color: var(--accent); }
+.gallery-thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.gallery-thumb-name {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: var(--ink-overlay-soft); color: var(--text-sub); font-size: var(--fs-2xs); text-align: left;
+}
+.gallery-more { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+
+/* 共享大图灯箱 */
+.image-lightbox-panel { width: min(1080px, 96vw); max-height: 94vh; display: flex; flex-direction: column; }
+.image-lightbox-body { display: flex; align-items: center; gap: 8px; min-height: 0; flex: 1 1 auto; }
+.image-lightbox-figure { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.image-lightbox-img { display: block; max-width: 100%; max-height: 72vh; object-fit: contain; }
+.image-lightbox-caption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; color: var(--text-dim); font-size: var(--fs-2xs); }
+.image-lightbox-source { color: var(--text-sub); }
+.image-lightbox-count { letter-spacing: 1px; }
+.image-lightbox-nav {
+  flex: none; width: 36px; height: 56px; padding: 0; border: 1px solid var(--card-border); border-radius: 2px;
+  background: var(--bg-item); color: var(--text); font-size: var(--fs-xl); cursor: pointer;
+}
+.image-lightbox-nav:disabled { opacity: 0.35; cursor: default; }
+.image-lightbox-nav:hover:not(:disabled) { border-color: var(--accent); }
+.image-lightbox-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.image-lightbox-variants { display: flex; flex-wrap: wrap; gap: 6px; }
+.image-lightbox-variants .entry-chip[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+
+@media (max-width: 767px) {
+  .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .gallery-panel, .image-lightbox-panel { width: 100%; max-height: none; }
+  .image-lightbox-img { max-height: 60dvh; }
+  .image-lightbox-nav { width: 28px; height: 44px; }
+  .character-create-portrait-zoom { width: 26px; height: 26px; opacity: 0.9; }
+}
