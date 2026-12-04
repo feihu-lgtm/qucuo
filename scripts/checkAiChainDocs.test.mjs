@@ -2,7 +2,7 @@
 //   硬拦截=必读文本超预算 / 指针路径不存在 / 非 PR 上下文残留「本 PR」；
 //   触链未更新指针图只警告 exit 0（v0.x 提速口径不变）。
 import { describe, expect, it } from "vitest";
-import { DOC_PATH, REQUIRED_TEXT_BUDGET_BYTES, decideDocsGate, evaluateChangedFiles, extractPointers } from "./checkAiChainDocs.mjs";
+import { DOC_PATH, REQUIRED_TEXT_BUDGET_BYTES, decideDocsGate, evaluateChangedFiles, extractPointers, findMissingPointers } from "./checkAiChainDocs.mjs";
 
 describe("decideDocsGate", () => {
   it("PR 上下文触链未更新指针图=警告 exit 0", () => {
@@ -47,5 +47,31 @@ describe("evaluateChangedFiles / extractPointers", () => {
   it("只抽仓库根目录下带扩展名或以 / 结尾的反引号路径，去重", () => {
     const text = "见 `src/engine/runTurn.js`、`docs/_archive/`、`npm run verify`、`commitRound`，再见 `src/engine/runTurn.js`。";
     expect(extractPointers(text)).toEqual(["src/engine/runTurn.js", "docs/_archive/"]);
+  });
+});
+
+describe("根级文件指针（Devin Review：Docs gate skips root-file pointers）", () => {
+  it("抽出根级 dotfile 与带扩展名的根级文件，子目录路径照旧", () => {
+    const text = "Devin 由 `.devinignore` 不索引；禁改 `package.json`、`package-lock.json`；规则见 `AGENTS.md`，配置 `vite.config.js`，指针图 `docs/架构指针图.md`，拒读 `.claude/settings.json`。";
+    expect(extractPointers(text)).toEqual([
+      ".devinignore", "package.json", "package-lock.json", "AGENTS.md", "vite.config.js", "docs/架构指针图.md", ".claude/settings.json",
+    ]);
+  });
+
+  it("命令、裸符号与带点号的非文件标识符不算路径", () => {
+    const text = "`npm run verify`、`npm run verify:fast`、`vitest --changed`、`commitRound`、`isStale()`、`turn.intake`、`roam.reaction`、`life.vignette`、`v0.x`";
+    expect(extractPointers(text)).toEqual([]);
+  });
+
+  it("端到端：根级文件缺失 → findMissingPointers 报出 → decideDocsGate 硬拦截", () => {
+    const entries = [
+      { file: "AGENTS.md", text: "禁改 `package.json` 与 `package-lock.json`，命令 `npm run verify`。" },
+      { file: DOC_PATH, text: "Devin 由 `.devinignore` 不索引，`commitRound` 是写入边界。" },
+    ];
+    const gone = new Set([".devinignore", "package.json"]);
+    const missingPointers = findMissingPointers(entries, (p) => !gone.has(p));
+    expect(missingPointers).toEqual([`AGENTS.md → package.json`, `${DOC_PATH} → .devinignore`]);
+    expect(decideDocsGate({ missingPointers })).toEqual({ verdict: "fail-pointer", exitCode: 1 });
+    expect(decideDocsGate({ missingPointers: findMissingPointers(entries, () => true) }).verdict).toBe("pass");
   });
 });

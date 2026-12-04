@@ -33,8 +33,16 @@ const WATCHED_PATHS = [
 ];
 
 const TEST_FILE = /\.test\.jsx?$/;
-// 反引号里以这些根目录开头、带扩展名或以 / 结尾的才算仓库路径指针。
-const POINTER_RE = /`((?:src|scripts|server|docs|e2e|\.github|\.claude)\/[^`\s]*?(?:\.[A-Za-z0-9]+|\/))`/g;
+// 反引号里的整段内容满足以下三种形状之一，才算仓库路径指针：
+//   ① 以这些根目录开头、带扩展名或以 / 结尾的子目录路径；
+//   ② 仓库根级 dotfile（如 .devinignore）；
+//   ③ 带白名单扩展名的根级文件（如 package.json、AGENTS.md）。
+// 命令（npm run verify）、裸符号（commitRound、isStale()）与带点号的非文件标识符
+// （turn.intake、roam.reaction、v0.x）都不满足，不会被误抽。
+const SUBDIR_POINTER = String.raw`(?:src|scripts|server|docs|e2e|\.github|\.claude)\/[^\x60\s]*?(?:\.[A-Za-z0-9]+|\/)`;
+const ROOT_DOTFILE = String.raw`\.[A-Za-z0-9][A-Za-z0-9._-]*`;
+const ROOT_FILE = String.raw`[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:json|md|mjs|cjs|js|jsx|ts|tsx|yml|yaml|toml|html|css|txt|lock|sh)`;
+const POINTER_RE = new RegExp(`\x60(${SUBDIR_POINTER}|${ROOT_DOTFILE}|${ROOT_FILE})\x60`, "g");
 
 function runGit(args) {
   return execFileSync("git", ["-c", "core.quotePath=false", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
@@ -67,6 +75,13 @@ export function extractPointers(text) {
   const out = [];
   for (const m of String(text || "").matchAll(POINTER_RE)) if (!out.includes(m[1])) out.push(m[1]);
   return out;
+}
+
+// 逐份必读文本抽指针并校验存在性（纯函数，存在性判断可注入，供单测串联）。
+// entries: [{ file, text }]；返回「文件 → 指针」形式的缺失清单。
+export function findMissingPointers(entries, pathExists = existsSync) {
+  return (entries || []).flatMap(({ file, text }) =>
+    extractPointers(text).filter((ptr) => !pathExists(ptr)).map((ptr) => `${file} → ${ptr}`));
 }
 
 // 门禁决策纯函数（单测直接覆盖）。
@@ -106,7 +121,7 @@ function main() {
   const missingTexts = REQUIRED_TEXTS.filter((p) => !existsSync(p));
   const missingPointers = [
     ...missingTexts,
-    ...present.flatMap((p) => extractPointers(readFileSync(p, "utf8")).filter((ptr) => !existsSync(ptr)).map((ptr) => `${p} → ${ptr}`)),
+    ...findMissingPointers(present.map((file) => ({ file, text: readFileSync(file, "utf8") }))),
   ];
   const decision = decideDocsGate({
     watched: result.watched,
