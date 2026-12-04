@@ -45,6 +45,13 @@ const IMPORTED_COMPANION_PROFILE = {
   avoidRepeat: 0.4,
 };
 
+// 兽伴（路遇结缘的白虎/狼王/白马等）：纯野兽本能、不通人语——与随从「兽」 preset 同谱。
+const BEAST_COMPANION_PROFILE = {
+  moveWeights: { 攻击: 0.55, 防御: 0.2, 状态: 0.25 },
+  riskAppetite: 0.6,
+  avoidRepeat: 0.3,
+};
+
 function importedCompanionKey(name) {
   return `imported_${name}`;
 }
@@ -73,10 +80,11 @@ export function createImportedCompanion(npc) {
     ? deriveMovesetFromSig(npcShape, npc.signatureMoves, { levelCap })
     : (deriveSignatureMoveset(npcShape, { levelCap }) || generateNpcMoveset(npcShape, { levelCap }));
 
+  const isBeast = npc?.beast === true;
   return {
     ...npcShape,
-    beast: false,
-    profile: IMPORTED_COMPANION_PROFILE,
+    beast: isBeast,
+    profile: isBeast ? BEAST_COMPANION_PROFILE : IMPORTED_COMPANION_PROFILE,
     moveset,
     ...(npc.signatureMoves ? { ocMovesRev: OC_MOVES_REV } : {}),
     brief: npc.brief || npc.name,
@@ -93,7 +101,7 @@ export function unlockImportedCompanion(companionState, npc) {
   if (cur?.unlocked && cur?.data) return companionState;
   const next = {
     ...companionState,
-    [key]: { unlocked: true, active: true, data: createImportedCompanion(npc), imported: true, label: npc.name, beast: false },
+    [key]: { unlocked: true, active: true, data: createImportedCompanion(npc), imported: true, label: npc.name, beast: npc?.beast === true },
   };
   for (const k of allCompanionKeys(next)) {
     if (k !== key && next[k]) next[k] = { ...next[k], active: false };
@@ -571,6 +579,9 @@ export function companionNpcEntry(companionState, key, extra = {}) {
     id: key,
     companion: true,
     beast: !!(meta.beast || c?.beast),
+    // 命定兽伴归真：路遇结缘入队的兽（白虎/狼王/白马等）在房中时本是 companionCandidate，
+    // 入队后 entries 丢旗会被 npcTrack 判成野生兽——礼物照收不涨好感（错账）。入队即是命定同伴，补回。
+    ...(meta.beast || c?.beast ? { companionCandidate: true } : {}),
     brief: d.brief || meta.label,
     levelCap: d.levelCap,
     ...(form ? { form, transformed: c?.transformed ?? true } : {}),

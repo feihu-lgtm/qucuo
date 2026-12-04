@@ -53,7 +53,9 @@ const rewardCodesOf = (e) => [e.win, e.lose, e.alt].join("|").split("|").filter(
 describe("路遇事件数据入库校验", () => {
   it("20 类各 20 件共 400 件，编号连续唯一，字段齐备", () => {
     expect(CATEGORY_KEYS).toHaveLength(20);
-    expect(ROAD_EVENTS).toHaveLength(400);
+    // 计数不设硬顶（脆计数已按「结构/唯一性/下限」口径改写）：每类不少于 20 件、
+    // 编号自 01 连续不间断，新增条目（如熊山/狼曲补表）自然增长，不设精确总数。
+    expect(ROAD_EVENTS.length).toBeGreaterThanOrEqual(400);
     const ids = new Set();
     for (const e of ROAD_EVENTS) {
       expect(ids.has(e.id), e.id).toBe(false);
@@ -67,8 +69,10 @@ describe("路遇事件数据入库校验", () => {
       expect(Array.isArray(e.where)).toBe(true);
     }
     for (const k of CATEGORY_KEYS) {
-      expect(ROAD_EVENTS.filter((e) => e.cat === k).map((e) => e.id), k).toEqual(
-        Array.from({ length: 20 }, (_, i) => `${k}${String(i + 1).padStart(2, "0")}`),
+      const idsInCat = ROAD_EVENTS.filter((e) => e.cat === k).map((e) => e.id);
+      expect(idsInCat.length, `${k} 类不足 20 件`).toBeGreaterThanOrEqual(20);
+      expect(idsInCat, `${k} 类编号须自 01 连续`).toEqual(
+        Array.from({ length: idsInCat.length }, (_, i) => `${k}${String(i + 1).padStart(2, "0")}`),
       );
     }
   });
@@ -122,8 +126,8 @@ describe("路遇事件数据入库校验", () => {
         expect(WANDERING_OCS.length, "游走冒险者池非空").toBeGreaterThan(0);
         continue;
       }
-      // 势力:身份:性别:年纪——势力必须在册，过路人姓名库得有该势力的角色池
-      expect(parts.length, `${e.id} cast 段数`).toBe(4);
+      // 势力:身份:性别[:年纪]——年纪段可省（零年龄红线：新条目一律不写），势力必须在册，过路人姓名库得有该势力的角色池
+      expect([3, 4].includes(parts.length), `${e.id} cast 段数`).toBe(true);
       expect(PASSER_FACTIONS.has(parts[0]), `${e.id} 未知势力 ${parts[0]}`).toBe(true);
       expect(["男", "女"].includes(parts[2]), `${e.id} 性别`).toBe(true);
       expect(passerRolesOf(parts[0]).length, `${e.id} ${parts[0]} 角色池`).toBeGreaterThan(0);

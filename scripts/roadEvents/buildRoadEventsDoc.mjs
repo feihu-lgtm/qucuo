@@ -45,7 +45,7 @@ const cell = (s) => String(s).replace(/\|/g, "／").replace(/\n/g, " ");
 
 export function buildDoc() {
   const parts = [
-    "# 路遇随机事件全集（400 件）",
+    "# 路遇随机事件全集（" + ROAD_EVENTS.length + " 件）",
     "",
     "> 本文件由 `scripts/roadEvents/buildRoadEventsDoc.mjs` 从 `scripts/roadEvents/` 的数据源生成，不要手改；改完数据跑 `npm run road:doc`。设计说明见 [路遇随机事件设计.md](路遇随机事件设计.md)。",
     "",
