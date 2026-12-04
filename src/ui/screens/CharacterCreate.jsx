@@ -3,6 +3,7 @@
 // 题下一句说书人的话用楷体。样式在 screens.css 的「夜色精修·首页与创角」段。
 // 名讳写入 char.name（替换原「陈狐飞」），性别写入 char.gender（后续注入每轮 user prompt）。
 import React, { useState } from "react";
+import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
 import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial } from "../../domain/rules/character/starterBuild.js";
 import StatAllocator from "./StatAllocator.jsx";
@@ -147,7 +148,8 @@ export default function CharacterCreate({ onConfirm }) {
       special,
       starterSkillId,
       bodyProfile,
-      portraitUrl: portraitPresetUrl(portrait, BASE),
+      // 存档只记常服路径——lite 与否是显示期偏好，切换开关要对已建角色即时生效（v0.24.18 Review）
+      portraitUrl: portraitPresetUrl(portrait, BASE, { lite: false }),
       childhood: childhoodPayload(childhoodChecked, childhoodName),
     });
   };

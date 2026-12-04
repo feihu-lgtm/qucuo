@@ -13,7 +13,9 @@ import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
 import { Icon } from "../primitives/index.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "../components/NpcAvatar.jsx";
+import ArtTierToggle from "../components/ArtTierToggle.jsx";
 import ItemIcon from "../components/ItemIcon.jsx";
+import { useLiteArt } from "../../store/sessionUiStore.js";
 
 const REGION_DISTRICTS = (() => {
   const m = {};
@@ -57,6 +59,7 @@ const Q_FILTERS = ["全部", ...QUALITY];
 const SRC_TABS = [MOVE_SOURCE.WUGUAN, MOVE_SOURCE.SIGNATURE, MOVE_SOURCE.STANDARD, MOVE_SOURCE.BURDEN];
 
 export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose }) {
+  useLiteArt(); // v0.24.18：订阅轻量版开关，切换即时重绘本组件立绘
   const [tab, setTab] = useState("npc"); // npc | item | skill
   const [srcTab, setSrcTab] = useState(MOVE_SOURCE.WUGUAN);
   const [catFilter, setCatFilter] = useState("all");
@@ -148,6 +151,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
           <span className="codex-subtitle">曲措乡人情风物与武学全录</span>
         </div>
         <div className="codex-header-actions">
+          <ArtTierToggle />
           <div className="codex-tabs" role="tablist" aria-label="图鉴分类">
             <button type="button" className="codex-tab" data-on={tab === "npc"} onClick={() => setTab("npc")}>人物</button>
             <button type="button" className="codex-tab" data-on={tab === "item"} onClick={() => setTab("item")}>物品</button>

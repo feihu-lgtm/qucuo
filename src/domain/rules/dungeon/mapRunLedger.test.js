@@ -44,8 +44,12 @@ function goTo(runState, target) {
 }
 
 // 找一间挂着事件、且能安全走到的指定类型房
-function findRoomWithEvent(world, kind) {
+// v0.24.18：池子扩编后种子小队构成随池变，账本测试不该被池构成绑架。
+// 内源事件型房间（chest→loot / combat→fight）用 dropSquad 清空小队拿到确定事件；
+// neutral 房无内源事件、本就靠同行遭遇生成，保留小队（来者是谁不影响账本断言）。
+function findRoomWithEvent(world, kind, { dropSquad = false } = {}) {
   const base = startMapRun(DK, "s", { char: CHAR, world });
+  if (dropSquad) base.adventurers = [];
   for (const [name, room] of Object.entries(base.map.rooms)) {
     if (room.roomKind !== kind) continue;
     const rs = goTo(base, name);
@@ -86,7 +90,7 @@ describe("地宫消耗账本（#669）", () => {
 
   it("13×13 遭遇战开打不结清：脱出战圈后敌人仍在，可再迎战；得胜后才记账", () => {
     const world = ensureDungeonWorld(DK, null, { time: 0 });
-    const found = findRoomWithEvent(world, "combat");
+    const found = findRoomWithEvent(world, "combat", { dropSquad: true });
     expect(found).toBeTruthy();
     const label = found.rs.map.rooms[found.name].roomEvent.options[0].label;
     const fight = routeRoomAction(found.rs, label, { attrs: {} }).runState;
@@ -106,7 +110,7 @@ describe("地宫消耗账本（#669）", () => {
 
   it("账本已记消耗、视图仍挂旧事件时：读档与进房都按账本校正", () => {
     const world = ensureDungeonWorld(DK, null, { time: 0 });
-    const found = findRoomWithEvent(world, "chest");
+    const found = findRoomWithEvent(world, "chest", { dropSquad: true });
     expect(found).toBeTruthy();
     // 人为造出「账本已开箱、视图未结清」的旧档
     const stale = { ...found.rs, openedChests: [...(found.rs.openedChests || []), found.name] };
@@ -126,7 +130,7 @@ describe("地宫消耗账本（#669）", () => {
 
   it("检查点回档只回滚位置与收获，开过的箱子不能再开一次", () => {
     const world = ensureDungeonWorld(DK, null, { time: 0 });
-    const found = findRoomWithEvent(world, "chest");
+    const found = findRoomWithEvent(world, "chest", { dropSquad: true });
     expect(found).toBeTruthy();
     // 在开箱前留一份检查点快照（与 moveRoom 落检查点同形）
     const withCheckpoint = {

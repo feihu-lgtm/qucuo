@@ -48,7 +48,7 @@ describe("FIXED_OC_REGISTRY 数据校验（与池条目同套）", () => {
   it("不占池：随机池/游走池数据源查无此人", async () => {
     expect(ADVENTURER_POOL.some((a) => a.id === "adv_xu_mingyue" || a.name === "许明月")).toBe(false);
     expect(ADVENTURER_POOL_IP.some((a) => a.id === "adv_xu_mingyue" || a.name === "许明月")).toBe(false);
-    expect(ADVENTURER_POOL_IP).toHaveLength(63);
+    expect(ADVENTURER_POOL_IP).toHaveLength(117); // v0.24.18 +54 侠客
     // 随机池消费方聚合口径同样查无
     const dungeonPool = await import("../../domain/rules/dungeon/dungeonPool.js");
     const ocWander = await import("../../domain/rules/npc/ocWander.js");
@@ -235,7 +235,7 @@ describe("许明月字段对齐标准冒险者", () => {
       if (k === "nsfw") continue;
       expect(v, k).not.toBeNull();
     }
-    const fShape = (f) => Object.keys(f).sort().join("+");
+    const fShape = (f) => (f ? Object.keys(f).sort().join("+") : "<无随从>"); // v0.24.18 起池里有无随从者
     const tally = new Map();
     for (const a of ADVENTURER_POOL_IP) tally.set(fShape(a.follower), (tally.get(fShape(a.follower)) || 0) + 1);
     expect(fShape(adv.follower)).toBe([...tally.entries()].sort((x, y) => y[1] - x[1])[0][0]);

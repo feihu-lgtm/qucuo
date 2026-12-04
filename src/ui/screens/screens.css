@@ -1749,7 +1749,7 @@
 .q[data-quality="红"] { color: var(--quality-red); }
 
 /* 立绘与体貌 */
-.character-create-portrait-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.character-create-portrait-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-height: min(52vh, 460px); overflow-y: auto; }
 .character-create-portrait-btn {
   position: relative;
   padding: 0;
@@ -1945,3 +1945,25 @@
 .world-bounty-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 4px; }
 .world-bounty-active-title { color: var(--ink-warn); font-size: var(--fs-sm); }
 .world-bounty-section { color: var(--accent-dim); font-size: var(--fs-xs); margin-bottom: 8px; }
+
+/* v0.24.18 设置行通用样式（轻量版立绘开关等）——新增设置行一律走类，不再加 inline style */
+.other-tab-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 10px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 0; }
+.other-tab-label { font-size: var(--fs-xs); color: var(--text-dim); flex-shrink: 0; }
+.other-tab-hint { font-size: var(--fs-2xs); color: var(--text-dim); }
+
+/* v0.24.18 立绘档位切换钮：常服/轻量版，仅挂立绘展示与选择处 */
+.art-tier-toggle {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  padding: 2px 10px;
+  cursor: pointer;
+  line-height: 1.6;
+}
+.art-tier-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.art-tier-toggle:hover { color: var(--text); }

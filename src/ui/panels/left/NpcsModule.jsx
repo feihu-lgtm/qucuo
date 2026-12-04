@@ -1,4 +1,4 @@
-import { openLetters } from "../../../store/sessionUiStore.js";
+import {openLetters, useLiteArt } from "../../../store/sessionUiStore.js";
 import { hasInnerMap, getResidentRoomForNpc, isNpcVisibleInInnerRoom } from "../../../domain/rules/map/innerMap.js";
 import { isNpcKnown } from "../../../domain/rules/npc/npcAwareness.js";
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
@@ -23,6 +23,7 @@ function adventurerClass(npcOrName) {
 }
 
 export default function NpcsModule({ room, innerRoomName, varTree, char, addLog, inputRef, uiGreen, uiPink }) {
+  useLiteArt(); // v0.24.18：订阅轻量版开关，切换即时重绘本组件立绘
   const pigeonTarget = useSessionUi(s => s.pigeonTarget);
   const peoplePanel = useSessionUi(s => s.peoplePanel);
   const showDebug = useOverlay(OVERLAY.DEBUG);

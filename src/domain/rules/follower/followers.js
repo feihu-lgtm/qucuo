@@ -20,7 +20,7 @@ const TYPE_MAP = { 兽: "beast", 人: "human", 机关人偶: "golem", 剑灵: "s
 // 「星灵」未入映射落回人形，铃铛被当成人说话打斗）。
 export const FOLLOWER_KIND = Object.freeze({
   人: "human",
-  兽: "beast", 灵禽: "beast", 灵兽: "beast",
+  兽: "beast", 禽: "beast", 灵禽: "beast", 灵兽: "beast",
   机关人偶: "construct", 傀儡: "construct",
   剑灵: "spirit",
   雪山剑客: "human", // 苗沧溟（余味随从）——人形守护剑客，不归 artifact

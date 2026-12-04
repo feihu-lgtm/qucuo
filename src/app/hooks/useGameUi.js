@@ -8,8 +8,7 @@ import { getZoneName } from "../../utils/theme.js";
 import { isNpcVisibleInInnerRoom as isVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { loadPortraits } from "../../domain/rules/companion/portraits.js";
 import { usePromptInspector } from "./ui/usePromptInspector.js";
-import {
-  useSessionUi, sessionUiStore, setInput, setLoading, setWaitSecs, setPendingTalks,
+import {useSessionUi, sessionUiStore, setInput, setLoading, setWaitSecs, setPendingTalks,
   setQueueCount, setInteractMode, setTalkTarget, setActiveTarget, setActiveGroundItem,
   setPigeonTarget, setCmdHistory, setHistIdx,
   setForcedDuelNpc, setDuelingNpc, setDuelPending, setPendingQuestBranch,
@@ -18,8 +17,8 @@ import {
   setApiCfg, setUiScale, setFont, setIsDayMode, setNsfwOn, setGm, setIsMobile,
   setMobileColumn, setMobileTopMenu, setSettingsInitialTab,
   setActiveNpcMenu, setActiveItemMenu, setCharacterPageTarget, setPortraitTarget,
-  refreshApiCfg,
-} from "../../store/sessionUiStore.js";
+  refreshApiCfg, useLiteArt } from "../../store/sessionUiStore.js";
+import { playerArtUrl } from "../art/playerArtUrl.js";
 import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 import { isAtQuestPlace } from "../../domain/rules/quests/questPlace.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
@@ -79,6 +78,7 @@ export function useGameUi({
     setIsMobile(isMobileViewport());
   }, []);
   const [outfitState, setOutfitState] = useState({ loading: false, picks: [], error: "" });
+  const liteArt = useLiteArt();
   const pigeonTarget = useSessionUi(s => s.pigeonTarget);
   const activeNpcMenu = useSessionUi(s => s.activeNpcMenu);
   const activeItemMenu = useSessionUi(s => s.activeItemMenu);
@@ -92,8 +92,10 @@ export function useGameUi({
     try { stored = localStorage.getItem(avatarKey) || ""; } catch { /* ignore */ }
     // 「恢复默认（按性别）」记成 AVATAR_GENDER_DEFAULT：不再回落到开局立绘，直接按性别默认图显示。
     if (stored === AVATAR_GENDER_DEFAULT) return "";
-    return stored || (char?.avatarId ? char?.portrait || "" : "");
-  }, [avatarKey, avatarRev, char?.avatarId, char?.portrait]);
+    if (stored) return stored; // 玩家自定义上传不走 lite 替换
+    // v0.24.18：存档常服路径经漏斗按开关解析 lite——切开关玩家自己的立绘即时跟着变
+    return char?.avatarId ? playerArtUrl(char?.portrait || "") : "";
+  }, [avatarKey, avatarRev, char?.avatarId, char?.portrait, liteArt]);
   const setPlayerAvatarCustom = useCallback((src) => {
     try {
       if (src) localStorage.setItem(avatarKey, src);

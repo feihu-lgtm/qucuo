@@ -4,6 +4,7 @@
 //   建筑图只出现在打开的建筑面板顶部：先查个别建筑专图，再查类型图。
 //   内层房间图独立展示，不替换固定的外层据点头图。
 //   人物/物品/任务小图统一使用 public/art/{npc,item,quest}/*.webp（高分辨抠底/裁切版）。
+import { sessionUiStore } from "../../store/sessionUiStore.js";
 import {
   BUILDING_ART,
   BUILDING_ID_ART,
@@ -16,6 +17,7 @@ import {
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
+  NPC_ART_LITE,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
@@ -24,6 +26,7 @@ const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const BASE = `${ROOT}art/`;
 
 const NPC_ART_SET = new Set(NPC_ART);
+const NPC_ART_LITE_SET = new Set(NPC_ART_LITE);
 const ITEM_ART_SET = new Set(ITEM_ART);
 const QUEST_ART_SET = new Set(QUEST_ART);
 
@@ -62,12 +65,17 @@ export function districtOfRoomLine(text) {
 
 // variantKey：NPC_ART_VARIANTS 的变体键（见 domain/rules/npc/npcArtVariant.js），
 // 命中时用变体文件顶替默认主立绘；玩家上传立绘仍然最优先。
+export { playerArtUrl } from "../../app/art/playerArtUrl.js";
+
 export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null) {
   const name = typeof npcOrName === "string" ? npcOrName : npcOrName?.name;
   if (!name) return null;
   if (uploadedPortraits && uploadedPortraits[name]) return uploadedPortraits[name];
   const variantFile = variantKey && NPC_ART_VARIANTS[name]?.[variantKey];
   if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
+  if (sessionUiStore.getState().artTier === "lite" && NPC_ART_LITE_SET.has(name)) {
+    return `${BASE}npc/${encodeURIComponent(name + "·lite")}.webp`;
+  }
   if (NPC_ART_SET.has(name)) return `${BASE}npc/${encodeURIComponent(name)}.webp`;
   if (npcOrName?.passerArt) return `${BASE}passer/${encodeURIComponent(npcOrName.passerArt)}.webp`;
   return null;

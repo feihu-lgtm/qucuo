@@ -3196,3 +3196,10 @@
 .lib-book-name { color: var(--ink-text); font-size: var(--fs-md); margin-bottom: 4px; }
 .lib-book-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 6px; }
 .lib-book-line { color: var(--ink-text-dim); font-size: var(--fs-2xs); margin-bottom: 2px; }
+
+/* v0.24.18 立绘档位钮托条：立绘卡与放大预览共用 */
+.npc-menu-art-tier {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px 0;
+}

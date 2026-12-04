@@ -393,10 +393,77 @@ export function defaultPortraitIdForGender(gender) {
 }
 
 export function getPortraitPreset(id) {
-  return PLAYER_PORTRAIT_PRESETS.find((item) => item.id === id) || PLAYER_PORTRAIT_PRESETS[0];
+  return PLAYER_PORTRAIT_PRESETS.find((item) => item.id === id)
+    || HERO54_PORTRAIT_PRESETS.find((item) => item.id === id)
+    || PLAYER_PORTRAIT_PRESETS[0];
 }
 
-export function portraitPresetUrl(preset, base = "/") {
+
+// v0.24.18 五十四侠客双版本立绘捏人预设：图在 public/art/npc/（artNpc 标记走 npc 路径），
+// 无 profile —— 私密与体貌绑定留 v0.24.19，applyBodyPreset 对无 profile 预设天然安全跳过。
+export const HERO54_PORTRAIT_PRESETS = Object.freeze([
+  Object.freeze({ id: "h54_01", artNpc: "立春·折柳剑", file: "立春·折柳剑.webp", liteFile: "立春·折柳剑·lite.webp", name: "立春·折柳剑", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_02", artNpc: "雨水·青箬笠", file: "雨水·青箬笠.webp", liteFile: "雨水·青箬笠·lite.webp", name: "雨水·青箬笠", defaultGender: "女", tag: "女 · 暗器" }),
+  Object.freeze({ id: "h54_03", artNpc: "惊蛰·丰隆环", file: "惊蛰·丰隆环.webp", liteFile: "惊蛰·丰隆环·lite.webp", name: "惊蛰·丰隆环", defaultGender: "男", tag: "男 · 铜环" }),
+  Object.freeze({ id: "h54_04", artNpc: "春分·玄鸟戟", file: "春分·玄鸟戟.webp", liteFile: "春分·玄鸟戟·lite.webp", name: "春分·玄鸟戟", defaultGender: "女", tag: "女 · 长戟" }),
+  Object.freeze({ id: "h54_05", artNpc: "清明·杏雨伞", file: "清明·杏雨伞.webp", liteFile: "清明·杏雨伞·lite.webp", name: "清明·杏雨伞", defaultGender: "男", tag: "男 · 伞剑" }),
+  Object.freeze({ id: "h54_06", artNpc: "谷雨·雀舌刃", file: "谷雨·雀舌刃.webp", liteFile: "谷雨·雀舌刃·lite.webp", name: "谷雨·雀舌刃", defaultGender: "女", tag: "女 · 短刃" }),
+  Object.freeze({ id: "h54_07", artNpc: "立夏·沧海蛟", file: "立夏·沧海蛟.webp", liteFile: "立夏·沧海蛟·lite.webp", name: "立夏·沧海蛟", defaultGender: "男", tag: "男 · 长枪" }),
+  Object.freeze({ id: "h54_08", artNpc: "小满·浮金算", file: "小满·浮金算.webp", liteFile: "小满·浮金算·lite.webp", name: "小满·浮金算", defaultGender: "女", tag: "女 · 算盘" }),
+  Object.freeze({ id: "h54_09", artNpc: "芒种·麦秋刀", file: "芒种·麦秋刀.webp", liteFile: "芒种·麦秋刀·lite.webp", name: "芒种·麦秋刀", defaultGender: "男", tag: "男 · 刀客" }),
+  Object.freeze({ id: "h54_10", artNpc: "夏至·胡旋刃", file: "夏至·胡旋刃.webp", liteFile: "夏至·胡旋刃·lite.webp", name: "夏至·胡旋刃", defaultGender: "女", tag: "女 · 弯刀" }),
+  Object.freeze({ id: "h54_11", artNpc: "小暑·湘妃扇", file: "小暑·湘妃扇.webp", liteFile: "小暑·湘妃扇·lite.webp", name: "小暑·湘妃扇", defaultGender: "男", tag: "男 · 折扇" }),
+  Object.freeze({ id: "h54_12", artNpc: "大暑·流火鞭", file: "大暑·流火鞭.webp", liteFile: "大暑·流火鞭·lite.webp", name: "大暑·流火鞭", defaultGender: "女", tag: "女 · 长鞭" }),
+  Object.freeze({ id: "h54_13", artNpc: "立秋·霜雁刀", file: "立秋·霜雁刀.webp", liteFile: "立秋·霜雁刀·lite.webp", name: "立秋·霜雁刀", defaultGender: "男", tag: "男 · 刀客" }),
+  Object.freeze({ id: "h54_14", artNpc: "处暑·苍山铃", file: "处暑·苍山铃.webp", liteFile: "处暑·苍山铃·lite.webp", name: "处暑·苍山铃", defaultGender: "女", tag: "女 · 铃索" }),
+  Object.freeze({ id: "h54_15", artNpc: "白露·蒹葭露", file: "白露·蒹葭露.webp", liteFile: "白露·蒹葭露·lite.webp", name: "白露·蒹葭露", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_16", artNpc: "秋分·锦瑟摇", file: "秋分·锦瑟摇.webp", liteFile: "秋分·锦瑟摇·lite.webp", name: "秋分·锦瑟摇", defaultGender: "女", tag: "女 · 暗器" }),
+  Object.freeze({ id: "h54_17", artNpc: "寒露·惊鸿箭", file: "寒露·惊鸿箭.webp", liteFile: "寒露·惊鸿箭·lite.webp", name: "寒露·惊鸿箭", defaultGender: "男", tag: "男 · 弓箭" }),
+  Object.freeze({ id: "h54_18", artNpc: "霜降·朔风刀", file: "霜降·朔风刀.webp", liteFile: "霜降·朔风刀·lite.webp", name: "霜降·朔风刀", defaultGender: "女", tag: "女 · 刀客" }),
+  Object.freeze({ id: "h54_19", artNpc: "立冬·玄熊裘", file: "立冬·玄熊裘.webp", liteFile: "立冬·玄熊裘·lite.webp", name: "立冬·玄熊裘", defaultGender: "男", tag: "男 · 掌法" }),
+  Object.freeze({ id: "h54_20", artNpc: "小雪·迦楼罗", file: "小雪·迦楼罗.webp", liteFile: "小雪·迦楼罗·lite.webp", name: "小雪·迦楼罗", defaultGender: "女", tag: "女 · 爪法" }),
+  Object.freeze({ id: "h54_21", artNpc: "大雪·天狼刃", file: "大雪·天狼刃.webp", liteFile: "大雪·天狼刃·lite.webp", name: "大雪·天狼刃", defaultGender: "男", tag: "男 · 刀客" }),
+  Object.freeze({ id: "h54_22", artNpc: "冬至·琉璃灯", file: "冬至·琉璃灯.webp", liteFile: "冬至·琉璃灯·lite.webp", name: "冬至·琉璃灯", defaultGender: "女", tag: "女 · 暗器" }),
+  Object.freeze({ id: "h54_23", artNpc: "小寒·疏影枝", file: "小寒·疏影枝.webp", liteFile: "小寒·疏影枝·lite.webp", name: "小寒·疏影枝", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_24", artNpc: "大寒·北海鲸", file: "大寒·北海鲸.webp", liteFile: "大寒·北海鲸·lite.webp", name: "大寒·北海鲸", defaultGender: "女", tag: "女 · 重剑" }),
+  Object.freeze({ id: "h54_25", artNpc: "折多雪", file: "折多雪.webp", liteFile: "折多雪·lite.webp", name: "折多雪", defaultGender: "男", tag: "男 · 刀客" }),
+  Object.freeze({ id: "h54_26", artNpc: "摩尼珠", file: "摩尼珠.webp", liteFile: "摩尼珠·lite.webp", name: "摩尼珠", defaultGender: "女", tag: "女 · 念珠" }),
+  Object.freeze({ id: "h54_27", artNpc: "霜蹄铃", file: "霜蹄铃.webp", liteFile: "霜蹄铃·lite.webp", name: "霜蹄铃", defaultGender: "男", tag: "男 · 链锤" }),
+  Object.freeze({ id: "h54_28", artNpc: "照雪刃", file: "照雪刃.webp", liteFile: "照雪刃·lite.webp", name: "照雪刃", defaultGender: "女", tag: "女 · 刀客" }),
+  Object.freeze({ id: "h54_29", artNpc: "玄翎甲", file: "玄翎甲.webp", liteFile: "玄翎甲·lite.webp", name: "玄翎甲", defaultGender: "男", tag: "男 · 枪盾" }),
+  Object.freeze({ id: "h54_30", artNpc: "浣花针", file: "浣花针.webp", liteFile: "浣花针·lite.webp", name: "浣花针", defaultGender: "女", tag: "女 · 飞针" }),
+  Object.freeze({ id: "h54_31", artNpc: "鹤鸣皋", file: "鹤鸣皋.webp", liteFile: "鹤鸣皋·lite.webp", name: "鹤鸣皋", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_32", artNpc: "山鬼谣", file: "山鬼谣.webp", liteFile: "山鬼谣·lite.webp", name: "山鬼谣", defaultGender: "女", tag: "女 · 爪法" }),
+  Object.freeze({ id: "h54_33", artNpc: "沧浪客", file: "沧浪客.webp", liteFile: "沧浪客·lite.webp", name: "沧浪客", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_34", artNpc: "曼陀罗", file: "曼陀罗.webp", liteFile: "曼陀罗·lite.webp", name: "曼陀罗", defaultGender: "女", tag: "女 · 毒掌" }),
+  Object.freeze({ id: "h54_35", artNpc: "薜荔客", file: "薜荔客.webp", liteFile: "薜荔客·lite.webp", name: "薜荔客", defaultGender: "男", tag: "男 · 软鞭" }),
+  Object.freeze({ id: "h54_36", artNpc: "浪淘沙", file: "浪淘沙.webp", liteFile: "浪淘沙·lite.webp", name: "浪淘沙", defaultGender: "女", tag: "女 · 刀客" }),
+  Object.freeze({ id: "h54_37", artNpc: "瑶池玉", file: "瑶池玉.webp", liteFile: "瑶池玉·lite.webp", name: "瑶池玉", defaultGender: "女", tag: "女 · 剑器" }),
+  Object.freeze({ id: "h54_38", artNpc: "贺兰霜", file: "贺兰霜.webp", liteFile: "贺兰霜·lite.webp", name: "贺兰霜", defaultGender: "男", tag: "男 · 刀客" }),
+  Object.freeze({ id: "h54_39", artNpc: "玄水盾", file: "玄水盾.webp", liteFile: "玄水盾·lite.webp", name: "玄水盾", defaultGender: "女", tag: "女 · 盾法" }),
+  Object.freeze({ id: "h54_40", artNpc: "朱明火", file: "朱明火.webp", liteFile: "朱明火·lite.webp", name: "朱明火", defaultGender: "男", tag: "男 · 刀客" }),
+  Object.freeze({ id: "h54_41", artNpc: "楼兰沙", file: "楼兰沙.webp", liteFile: "楼兰沙·lite.webp", name: "楼兰沙", defaultGender: "女", tag: "女 · 弯刀" }),
+  Object.freeze({ id: "h54_42", artNpc: "紧那罗", file: "紧那罗.webp", liteFile: "紧那罗·lite.webp", name: "紧那罗", defaultGender: "男", tag: "男 · 乐武" }),
+  Object.freeze({ id: "h54_43", artNpc: "雪满弓", file: "雪满弓.webp", liteFile: "雪满弓·lite.webp", name: "雪满弓", defaultGender: "女", tag: "女 · 弓箭" }),
+  Object.freeze({ id: "h54_44", artNpc: "玉门霜", file: "玉门霜.webp", liteFile: "玉门霜·lite.webp", name: "玉门霜", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_45", artNpc: "浮屠影", file: "浮屠影.webp", liteFile: "浮屠影·lite.webp", name: "浮屠影", defaultGender: "男", tag: "男 · 掌法" }),
+  Object.freeze({ id: "h54_46", artNpc: "翠微刃", file: "翠微刃.webp", liteFile: "翠微刃·lite.webp", name: "翠微刃", defaultGender: "女", tag: "女 · 短刃" }),
+  Object.freeze({ id: "h54_47", artNpc: "优昙华", file: "优昙华.webp", liteFile: "优昙华·lite.webp", name: "优昙华", defaultGender: "女", tag: "女 · 拂尘" }),
+  Object.freeze({ id: "h54_48", artNpc: "须弥客", file: "须弥客.webp", liteFile: "须弥客·lite.webp", name: "须弥客", defaultGender: "男", tag: "男 · 拳法" }),
+  Object.freeze({ id: "h54_49", artNpc: "采绿谣", file: "采绿谣.webp", liteFile: "采绿谣·lite.webp", name: "采绿谣", defaultGender: "女", tag: "女 · 暗器" }),
+  Object.freeze({ id: "h54_50", artNpc: "玄冥斧", file: "玄冥斧.webp", liteFile: "玄冥斧·lite.webp", name: "玄冥斧", defaultGender: "男", tag: "男 · 巨斧" }),
+  Object.freeze({ id: "h54_51", artNpc: "寒星铳", file: "寒星铳.webp", liteFile: "寒星铳·lite.webp", name: "寒星铳", defaultGender: "女", tag: "女 · 火铳" }),
+  Object.freeze({ id: "h54_52", artNpc: "银羽剑", file: "银羽剑.webp", liteFile: "银羽剑·lite.webp", name: "银羽剑", defaultGender: "男", tag: "男 · 剑客" }),
+  Object.freeze({ id: "h54_53", artNpc: "琉璃瞳", file: "琉璃瞳.webp", liteFile: "琉璃瞳·lite.webp", name: "琉璃瞳", defaultGender: "女", tag: "女 · 瞳术" }),
+  Object.freeze({ id: "h54_54", artNpc: "怒海铳", file: "怒海铳.webp", liteFile: "怒海铳·lite.webp", name: "怒海铳", defaultGender: "男", tag: "男 · 火铳" }),
+]);
+
+// artNpc 预设走 public/art/npc/ 路径；lite 开时优先 liteFile（54 侠客双版本）。
+export function portraitPresetUrl(preset, base = "/", { lite = false } = {}) {
+  if (preset?.artNpc) {
+    const file = lite && preset.liteFile ? preset.liteFile : preset.file;
+    return `${base}art/npc/${encodeURIComponent(file)}`;
+  }
   return `${base}portraits/player/${preset.file}`;
 }
 

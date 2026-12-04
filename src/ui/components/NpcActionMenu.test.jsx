@@ -16,6 +16,13 @@ vi.mock("react", async (importOriginal) => ({
   useLayoutEffect: () => {},
 }));
 
+// v0.24.18：组件订阅了 zustand 立绘档位钩子（useLiteArt），直调用例里替身成固定值——
+// 开关联动行为另有渲染级专测（liteArtRender.test.jsx），本套件只测切磋禁用的断言对象。
+vi.mock("../../store/sessionUiStore.js", async (importOriginal) => ({
+  ...await importOriginal(),
+  useLiteArt: () => false,
+}));
+
 const noop = () => {};
 const menu = (props = {}) => renderToStaticMarkup(createElement(NpcActionMenu, {
   npc: { name: "素商", brief: "夜泊的琴师" }, inv: [],
