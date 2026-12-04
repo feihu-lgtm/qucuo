@@ -23,7 +23,8 @@ const mkRegistry = () => {
   return registry;
 };
 
-const mkState = (world = {}) => ({ time: 0, varTree: { 世界: { 旗号: { f: true }, ...world } } });
+// DUAL-1：旗号走顶层 state.flags 真账，不再放 世界.旗号。
+const mkState = (world = {}) => ({ time: 0, flags: ["f"], varTree: { 世界: { ...world } } });
 
 describe("WO-25F projectWorld", () => {
   it("getDistrictSnapshot：覆写/局势卡/物价钳制/在场编队/已传事件", () => {

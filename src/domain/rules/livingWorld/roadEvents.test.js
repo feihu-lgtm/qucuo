@@ -144,8 +144,11 @@ describe("对接活世界蓝图", () => {
     expect(evalWhen({ type: "factionTensionGte", faction: "青城派", value: 60 }, day())).toBe(true);
     expect(evalWhen({ type: "situationActive", id: "sit_herb_shortage", district: "天都镇" },
       withWorld({ 据点局势: { 天都镇: [{ id: "sit_herb_shortage", expireDay: 35 }] } }))).toBe(true);
-    expect(evalWhen({ type: "flag", flag: "test_flag" }, withWorld({ 旗号: { test_flag: true } }))).toBe(true);
-    expect(evalWhen({ type: "questDone", quest: "q_main" }, withWorld({ 任务册: { q_main: { done: true } } }))).toBe(true);
+    // DUAL-1：旗号与任务完成只认顶层真账；旧账面 世界.旗号 / 世界.任务册 不再成立。
+    expect(evalWhen({ type: "flag", flag: "test_flag" }, { ...day(), flags: ["test_flag"] })).toBe(true);
+    expect(evalWhen({ type: "flag", flag: "test_flag" }, withWorld({ 旗号: { test_flag: true } }))).toBe(false);
+    expect(evalWhen({ type: "questDone", quest: "q_main" }, { ...day(), questProgress: { q_main: { status: "completed" } } })).toBe(true);
+    expect(evalWhen({ type: "questDone", quest: "q_main" }, withWorld({ 任务册: { q_main: { done: true } } }))).toBe(false);
     expect(evalWhen({ type: "无此谓词" }, day())).toBe(false); // evalWorld 内核口径：未知谓词不成立，静态校验在 validateWorldPacks
   });
 

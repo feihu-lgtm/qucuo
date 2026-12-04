@@ -7,8 +7,8 @@
 //   factionPowerLte  世界.势力战力[faction]（无记录视为满血 100）
 //   factionRepGte    世界.势力声誉[faction]（无记录视为 0）
 //   districtOwner    世界.据点归属[district]（纯账面读取，覆写裁决不走这里防循环）
-//   flag             世界.旗号[flag] 真值
-//   questDone        世界.任务册[quest].done 真值
+//   flag             顶层 state.flags 数组含该旗号（DUAL-1 单账，不再读 世界.旗号）
+//   questDone        顶层 state.questProgress[quest].status === "completed"（DUAL-1 单账，不再读 世界.任务册）
 //   season           由 time/calendar.js 推算：四季各 6 节气 90 天，360 天一年（day 0 立春）
 //   situationActive  世界.据点局势 任意据点含该局势 id（可配 district 收窄）
 //   worldState       引用另一条世界状态断言（静态校验保证无环，这里做防环兜底）
@@ -53,14 +53,13 @@ export function evalPredicate(pred, state, ctx = {}) {
       return world.据点归属?.[pred.district] === pred.faction;
     }
     case "flag": {
-      // WO-25N 兼容双账：顶层 state.flags 数组（运行时真账）与 varTree.世界.旗号（旧账面）。
-      if ((state?.flags || []).includes(pred.flag)) return true;
-      return Boolean(world.旗号?.[pred.flag]);
+      // DUAL-1 单账：只认顶层 state.flags 数组（运行时真账）。旧账面 世界.旗号 全仓无写入方，已不再回落。
+      return (state?.flags || []).includes(pred.flag);
     }
     case "questDone": {
-      // 真实记账在顶层 state.questProgress[qid].status==="completed"（questEngine），兼留旧账面路径。
-      if (state?.questProgress?.[pred.quest]?.status === "completed") return true;
-      return Boolean(world.任务册?.[pred.quest]?.done);
+      // DUAL-1 单账：只认 questEngine 记在顶层 state.questProgress[qid] 的 status==="completed"；
+      // 旧账面 世界.任务册 全仓无写入方，已不再回落。
+      return state?.questProgress?.[pred.quest]?.status === "completed";
     }
     case "season": {
       const now = currentSeason(state);

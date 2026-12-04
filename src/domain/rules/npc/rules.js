@@ -111,7 +111,7 @@ export const residentNpcRule = {
     state.varTree?.世界?.驻足锁,
     // 游走册即 OC 冒险者位置真源：有人挪窝/进出本据点都要触发重建
     state.varTree?.世界?.游走册,
-    // WO-25H 活世界：编队册/据点局势/势力账/人物动态/旗号变动都可能改写驻场
+    // WO-25H 活世界：编队册/据点局势/势力账/人物动态变动都可能改写驻场（旗号走上方 state.flags，DUAL-1 已无 世界.旗号 账面）
     state.varTree?.世界?.编队册,
     state.varTree?.世界?.据点局势,
     state.varTree?.世界?.tension,
@@ -120,7 +120,6 @@ export const residentNpcRule = {
     state.varTree?.世界?.人物动态,
     // P2-8：欢喜擂连胜账也是注入名册输入——胜过的人下次重建不再上台
     state.varTree?.世界?.欢喜擂,
-    state.varTree?.世界?.旗号,
   ],
   run(state, { importedRegistry, roomMap, companionState = state.companionState, livingWorldRegistry = null }) {
     const { room, time, questProgress = {}, flags = [], char } = state;
