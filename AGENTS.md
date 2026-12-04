@@ -45,7 +45,7 @@ Additional hard rules enforced by ESLint and `scripts/ratchet.mjs`:
 
 Every PR or local change must pass all checks with zero skipped tests:
 
-- `npm run verify:fast` runs ESLint and Vitest locally.
+- `npm run verify:fast` 真快轨（PR 迭代用）：schemas + copy-gate + 变更文件 eslint + `vitest --changed`(merge-base origin/main) + 静态守卫白名单（repoGuards/boundary/dependencyGuards，改动命中 public/art/** 追加 hero54EdgeGuard）+ test:server + ratchet。基线解析失败时回落全量并打印证据，绝不静默 0 测试。全量回归用 `npm run verify`。
 - `npm run verify` runs ESLint, Vitest, and the production Pages build (matches CI).
 - `npm run ratchet` enforces all architectural red lines and debt ceilings (matches CI). 结构棘轮低于上限只告警不阻断，周度用 `npm run ratchet:tighten` 一键收紧回写。
 - `npm run stats` prints current metrics (`largeFiles`, `externalInfraImports`, `mudRpgHookArgs`, `directAiCalls`, `directStateWrites`).

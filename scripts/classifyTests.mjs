@@ -25,6 +25,22 @@ export function classifyTestFile(path) {
   if (src.includes("@vitest-environment jsdom")) return "stateful";
   if (/\bvi\.mock\s*\(/.test(src)) return "stateful";
   if (/\b(gameStore|uiStore)\b/.test(src)) return "stateful";
+  // 注册表摧毁者：resetPromptRegistryForTest 会清空共享 TABLES——
+  // isolate:false 下同 worker 的后续文件再 getPromptDef 全是 null（实测 4 败 2 文件），必须隔离。
+  if (/^[^/\n]*\bresetPromptRegistryForTest\b/m.test(src) && !src.trimStart().startsWith("//")) {
+    // 宽进：注释里提到也隔离——宁可错判方向永远是 stateful
+    if (/import[^\n]*resetPromptRegistryForTest|resetPromptRegistryForTest\s*\(/.test(src)) return "stateful";
+  }
+  // fake-indexeddb 是全局单例：isolate:false 下同 worker 所有文件共用一个内存库，
+  // 段落/存档计数互串（实测 savesFileDriver 计数失败）——凡是碰它的都隔离。
+  if (src.includes("fake-indexeddb")) return "stateful";
+  // defineContent 直接往共享内容注册表加条目——registry 自测会污染
+  // contentEquality 的全表深等比对（实测多出一个 quest），调用者一律隔离。
+  if (/\bdefineContent\s*\(/.test(src)) return "stateful";
+  // 测试专用单例注入/重置钩子（_resetXxx / _setXxxForTest / _setXxxEnabledForTest）——
+  // 调它们的就是在操作共享模块单例，isolate:false 下跨文件互串
+  // （实测 releaseMetricsPersist 计数被同 worker 兄弟文件污染）。
+  if (/\b_(reset|set)[A-Za-z]*(ForTest|EnabledForTest|StorageForTest)\b/.test(src)) return "stateful";
   return "logic";
 }
 
