@@ -1357,3 +1357,27 @@
 html[data-keyboard-open] .mobile-tab-bar {
   display: none;
 }
+
+/* 栏目选定胶囊（motion.css §11 空间结构层，模式 g）：全栏唯一一枚，位置与宽度由 MobileTabBar 经
+   setProperty 写 --pill-x / --pill-s（宽度 / 100）/ --pill-y / --pill-h；换栏时 flip.js 播放滑动。
+   胶囊就位后隐去被选按钮自带的底色与描边，文字仍取选中色，按钮叠在胶囊之上。 */
+.mobile-tab-bar { position: relative; }
+.mobile-tab-bar > button { position: relative; z-index: 1; }
+.mobile-tab-pill {
+  position: absolute;
+  left: 0;
+  top: var(--pill-y, 0px);
+  width: 100px;
+  height: var(--pill-h, 29px);
+  box-sizing: border-box;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  transform-origin: left center;
+  transform: translateX(var(--pill-x, 0px)) scaleX(var(--pill-s, 0));
+  pointer-events: none;
+}
+.mobile-tab-bar:not([data-pill="on"]) > .mobile-tab-pill { visibility: hidden; }
+.mobile-tab-bar[data-pill="on"] > .ui-btn[data-variant="chrome"][aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+}

@@ -1,5 +1,5 @@
 // 通用地宫探索主屏：本地推演层节点，战斗时懒加载 DuelScreen，离开时统一原子落盘。
-import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Overlay, Header } from "../buildings/common.jsx";
 import DungeonNodeView from "./DungeonNodeView.jsx";
 import {
@@ -24,12 +24,84 @@ import { buzzBumpIfSameRun } from "../../../domain/rules/dungeon/mapRun.js";
 import { settleDungeonRun, settleMapRun } from "../../../features/dungeon/logic.js";
 import { applyResult } from "../../../features/run.js";
 import DungeonMapPanel from "../../components/DungeonMapPanel.jsx";
+import { measure, play } from "../../motion/flip.js";
+import { EASE_INPLACE } from "../../motion/prefs.js";
+import { droppedRows, isTailReset, tailRows } from "../../motion/dungeonMotion.js";
 import { narrateDungeonEvent } from "../../../app/calls/screenCalls.js";
 import { narrateDungeonBeat } from "../../../app/hooks/dungeonBeat.js";
 import { gameActions, gameStore } from "../../../store/gameStore.js";
 import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../../store/dungeonWrites.js";
 
 const DuelScreen = lazy(() => import("../DuelScreen.jsx"));
+
+// 日志尾窗（Top 10 第 9 项，模式 h）：只显示最后 5 行。行以全量日志的绝对下标为键，
+// 新行进来时旧行从原位置上移一行（flip.js），新行后半程淡入，被挤出的最上一行留作幽灵行原位上移淡出。
+// 日志换新（重开一趟）时静态替换。幽灵行只是界面状态，不写回游戏状态。
+const TAIL_SIZE = 5;
+const GHOST_FALLBACK_MS = 600;
+
+function DungeonLogTail({ lines }) {
+  const rows = tailRows(lines, TAIL_SIZE);
+  const boxRef = useRef(null);
+  const prevRowsRef = useRef(null);
+  const topsRef = useRef(new Map());
+  const [ghosts, setGhosts] = useState([]);
+  const prevIndexes = prevRowsRef.current ? new Set(prevRowsRef.current.map((r) => r.index)) : null;
+  const rowsKey = rows.map((r) => r.index).join(",");
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const prev = prevRowsRef.current;
+    const reset = isTailReset(prev, rows);
+    const dropped = reset ? [] : droppedRows(prev, rows);
+    const oldTops = reset ? new Map() : topsRef.current;
+    const nextTops = new Map();
+    for (const el of box.querySelectorAll(":scope > [data-li]")) {
+      const li = Number(el.dataset.li);
+      const top = el.offsetTop;
+      nextTops.set(li, top);
+      const before = oldTops.get(li);
+      if (before == null || before === top) continue;
+      const now = measure(el);
+      if (now) play(el, { ...now, top: now.top + (before - top) }, { token: "--cont-move", easing: EASE_INPLACE });
+    }
+    if (dropped.length) {
+      setGhosts((g) => [...g, ...dropped.map((r) => ({ ...r, top: oldTops.get(r.index) ?? 0 }))]);
+    }
+    topsRef.current = nextTops;
+    prevRowsRef.current = rows;
+  }, [rowsKey]);
+
+  useEffect(() => {
+    if (!ghosts.length) return undefined;
+    const timer = setTimeout(() => setGhosts([]), GHOST_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [ghosts.length]);
+
+  if (!rows.length) return null;
+  const dropGhost = (index) => setGhosts((g) => g.filter((x) => x.index !== index));
+  return (
+    <div className="dungeon-screen-log" data-tail="on" ref={boxRef}>
+      {ghosts.map((g) => (
+        <div
+          key={`ghost-${g.index}`}
+          className="dungeon-screen-log-ghost"
+          aria-hidden="true"
+          ref={(el) => { el?.style.setProperty("--ghost-top", `${g.top}px`); }}
+          onAnimationEnd={() => dropGhost(g.index)}
+        >
+          · {g.line}
+        </div>
+      ))}
+      {rows.map((r) => (
+        <div key={r.index} data-li={r.index} data-new={prevIndexes && !prevIndexes.has(r.index) ? "true" : undefined}>
+          · {r.line}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function DungeonScreen({
   building, char, inv, skills, effectiveSpecialNow,
@@ -326,11 +398,7 @@ export default function DungeonScreen({
                 </button>
               )}
               {mapRun.log.length > 0 && (
-                <div className="dungeon-screen-log">
-                  {mapRun.log.slice(-5).map((line, i) => (
-                    <div key={i}>· {line}</div>
-                  ))}
-                </div>
+                <DungeonLogTail lines={mapRun.log} />
               )}
             </>
           ) : (
@@ -424,11 +492,7 @@ export default function DungeonScreen({
         )}
 
         {!mapRun && run.log.length > 0 && (
-          <div className="dungeon-screen-log">
-            {run.log.slice(-5).map((line, i) => (
-              <div key={i}>· {line}</div>
-            ))}
-          </div>
+          <DungeonLogTail lines={run.log} />
         )}
       </div>
 

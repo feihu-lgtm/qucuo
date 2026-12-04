@@ -315,12 +315,20 @@
   --ink-dim-deep: #3a3830;
   --ink-sage: #6a7a72;
   /* 运行时动态变量的静态兜底：JS 经 setProperty 覆写（NoticeToast 的 --toast-top、FacePanel 墨线的 --ink-x/--ink-s、
-     ModalShell 锚点展开的 --cont-ox/--cont-oy），未覆写时回退 0 或居中，也让 tokens 守卫的 var() 引用闭合一一对应。 */
+     ModalShell 锚点展开的 --cont-ox/--cont-oy、迷雾格游标的 --fx/--fy、栏目胶囊的 --pill-x/--pill-s/--pill-y/--pill-h、
+     地宫日志幽灵行的 --ghost-top），未覆写时回退 0 或居中，也让 tokens 守卫的 var() 引用闭合一一对应。 */
   --toast-top: 0px;
   --ink-x: 0px;
   --ink-s: 0;
   --cont-ox: 50%;
   --cont-oy: 50%;
+  --fx: 0px;
+  --fy: 0px;
+  --pill-x: 0px;
+  --pill-s: 0;
+  --pill-y: 0px;
+  --pill-h: 29px;
+  --ghost-top: 0px;
   --ink-select-bg: #1a2a2a;
   --ink-edge-panel: #2a2a3a;
   --ink-edge-quest: #2a2d3a;

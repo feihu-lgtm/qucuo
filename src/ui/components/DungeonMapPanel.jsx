@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DIRS } from "../../utils/mudHelpers.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import { Button } from "../primitives/index.js";
+import { placeCursor, shouldSlideCursor } from "../motion/dungeonMotion.js";
 
 // 地宫内层地图房间面板（docs/设计_地宫内层地图.md §A 呈现顺序）。
 // 纯受控组件：不读 domain/store 状态，接线方传入 room/runState 与三个回调。
@@ -24,6 +25,24 @@ const KIND_GLYPH = {
 function FogGrid({ runState, theme }) {
   const size = runState?.map?.gridSize;
   const rooms = runState?.map?.rooms;
+  // 当前格游标（模式 h）：全图唯一一枚，同图换格时从旧格滑到新格；新旧格底色同时过渡。
+  const gridRef = useRef(null);
+  const cursorRef = useRef(null);
+  const lastPlaceRef = useRef(null);
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const cursor = cursorRef.current;
+    if (!grid || !cursor) return;
+    const cell = grid.querySelector("[data-cur]");
+    if (!cell) {
+      cursor.removeAttribute("data-on");
+      lastPlaceRef.current = null;
+      return;
+    }
+    const next = { map: runState?.map, current: runState?.current };
+    placeCursor(cursor, { x: cell.offsetLeft, y: cell.offsetTop }, shouldSlideCursor(lastPlaceRef.current, next));
+    lastPlaceRef.current = next;
+  });
   if (!size || !rooms) return null;
 
   const visited = new Set(runState.visited || []);
@@ -43,7 +62,7 @@ function FogGrid({ runState, theme }) {
       <div className="dungeon-map-fog-hint">
         内层平面迷雾（{size}×{size} · @当前 / ?未知路 / 出已探出口 · 中心待探）
       </div>
-      <div style={{
+      <div ref={gridRef} className="dungeon-map-fog-grid" style={{
         display: "grid",
         gridTemplateColumns: `repeat(${size}, 18px)`,
         gap: 2,
@@ -98,6 +117,8 @@ function FogGrid({ runState, theme }) {
           return (
             <span
               key={idx}
+              className="dungeon-map-fog-cell"
+              data-cur={isCur ? "true" : undefined}
               title={isVis || isRev ? name : isAdj ? "???" : ""}
               style={{
                 width: 18, height: 18, display: "inline-flex", alignItems: "center", justifyContent: "center",
@@ -109,6 +130,7 @@ function FogGrid({ runState, theme }) {
             </span>
           );
         })}
+        <span ref={cursorRef} className="dungeon-map-fog-cursor" aria-hidden="true" />
       </div>
     </div>
   );
