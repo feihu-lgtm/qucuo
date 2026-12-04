@@ -31,3 +31,25 @@ describe("applyShortCallOpenAI", () => {
     expect(qwen).toEqual({ model: "qwen-plus" });
   });
 });
+
+describe("WIRE-1B Vertex 短调用压档", () => {
+  it("主设置 high 时，Vertex 3.x/4.x 短调用覆盖为最低安全档，不再带 high 出去", () => {
+    for (const [m, want] of [["google/gemini-3.8-flash", "low"], ["google/gemini-3.7-flash", "low"], ["google/gemini-3.1-pro-preview", "low"],
+      ["google/gemini-3-flash-preview", "minimal"], ["google/gemini-4-argon", "low"], ["google/gemini-4-carbon", "low"]]) {
+      const body = { model: m };
+      applyThinkingOpenAI(body, { thinkingMode: "high" }, VERTEX, vertex, { disableThinking: true });
+      expect(body.reasoning_effort).toBe(want);
+      expect(body).not.toHaveProperty("extra_body");
+    }
+  });
+
+  it("2.5 仍走 thinking_budget；普通调用不受短调用口径影响", () => {
+    const pro = { model: "google/gemini-2.5-pro" };
+    applyThinkingOpenAI(pro, { thinkingMode: "high" }, VERTEX, vertex, { disableThinking: true });
+    expect(pro).not.toHaveProperty("reasoning_effort");
+    expect(pro.extra_body.google.thinking_config.thinking_budget).toBe(128);
+    const normal = { model: "google/gemini-3.8-flash" };
+    applyThinkingOpenAI(normal, { thinkingMode: "high" }, VERTEX, vertex);
+    expect(normal.reasoning_effort).toBe("high");
+  });
+});

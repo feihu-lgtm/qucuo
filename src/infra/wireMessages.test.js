@@ -1,6 +1,6 @@
 // WIRE-1：上线消息整形——只留 role/content + 折叠尾部 assistant（Claude 4.6+ 拒收 prefill）。
-import { describe, expect, it } from "vitest";
-import { buildAnthropicRequest, needsPrefillFold, toWireMessages } from "./apiTransport.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildAnthropicRequest, buildGeminiRequest, callModel, needsPrefillFold, toWireMessages } from "./apiTransport.js";
 import { API_TYPES } from "./providers.js";
 
 const block = (role, content, key) => ({ role, content, tavernBlock: key, tavernLabel: `L-${key}` });
@@ -59,5 +59,34 @@ describe("buildAnthropicRequest 不再以 assistant 收尾", () => {
     expect(JSON.stringify(body.messages)).not.toContain("tavernBlock");
     expect(Array.isArray(body.messages[0].content)).toBe(true);
     expect(body.messages[0].content[0].cache_control).toEqual({ type: "ephemeral" });
+  });
+});
+
+describe("WIRE-1B Gemini 尾消息折叠与 thought 块过滤", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const geminiCfg = { provider: "gemini", apiType: API_TYPES.GEMINI, apiKey: "k", maxTokens: 1024, temperature: 0.8 };
+
+  it("needsPrefillFold：Gemini 原生恒折叠；兼容中转按模型名含 claude/gemini 折叠；deepseek 不动", () => {
+    expect(needsPrefillFold(API_TYPES.GEMINI, "anything")).toBe(true);
+    for (const m of ["google/gemini-3.8-flash", "gemini-2.5-pro", "opencode-go/gemini-4-carbon"]) expect(needsPrefillFold(API_TYPES.OPENAI, m)).toBe(true);
+    expect(needsPrefillFold(API_TYPES.OPENAI, "deepseek-chat")).toBe(false);
+  });
+
+  it("buildGeminiRequest 不再以 role:model 收尾，PHI 并进最后一条 user，元数据不上线", () => {
+    for (const model of ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-3.8-flash", "gemini-4-carbon"]) {
+      const { body } = buildGeminiRequest({ ...geminiCfg, model }, "系统", turn, {}, false);
+      expect(body.contents.at(-1).role).toBe("user");
+      expect(body.contents).toHaveLength(3);
+      expect(body.contents.at(-1).parts[0].text).toContain("回溯玩家输入「四下打量」");
+      expect(JSON.stringify(body.contents)).not.toContain("tavern");
+    }
+  });
+
+  it("非流式 Gemini 收包过滤 thought 分片，思考总结不混进正文", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      candidates: [{ content: { parts: [{ text: "先想想……", thought: true }, { text: "雪山派" }, { text: "到了。" }] }, finishReason: "STOP" }],
+    })));
+    const res = await callModel({ ...geminiCfg, model: "gemini-3.8-flash" }, "系统", [{ role: "user", content: "走" }]);
+    expect(res.text).toBe("雪山派到了。");
   });
 });

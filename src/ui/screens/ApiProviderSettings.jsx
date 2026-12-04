@@ -12,7 +12,11 @@ const VERTEX_MODELS = [
   ["google/gemini-3.1-pro-preview"],
   ["google/gemini-3.5-flash-lite"],
   ["google/gemini-3.1-flash-lite"],
+  ["google/gemini-2.5-flash"],
+  ["google/gemini-2.5-pro"],
+  ["google/gemini-4-argon", "需开通 Gemini 4 额度"],
   ["google/gemini-4-hydrogen", "需开通 Gemini 4 额度"],
+  ["google/gemini-4-carbon", "需开通 Gemini 4 额度"],
 ];
 
 export function ApiSettingsGroup({ title, expanded, onToggle, children }) {

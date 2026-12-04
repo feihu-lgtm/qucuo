@@ -3,7 +3,7 @@ import { API_TYPES, callModel, callModelStream, defaultConfig, listModels, testC
 import { classifyError } from "../utils/apiErrors.js";
 import { buildVertexEndpoint, vertexReasoningEffort } from "./vertexAdc.js";
 import {
-  isDefaultEndpoint, migrateProvider, providerApiType, PROVIDERS,
+  geminiMinThinkingLevel, isDefaultEndpoint, migrateProvider, providerApiType, PROVIDERS,
 } from "./providers.js";
 
 const responseBody = protocol => {
@@ -91,7 +91,8 @@ function expectThinking(provider, off, high, model) {
     expect(high.thinking).toEqual({ type: "enabled", budget_tokens: 8192 });
     expect(high).not.toHaveProperty("temperature");
   } else if (provider.thinking === "gemini") {
-    expect(off.generationConfig).not.toHaveProperty("thinkingConfig");
+    // WIRE-1B：3.x/4.x 思考关也显式下最低安全档，省略会被服务端默认高思考吃光输出。
+    expect(off.generationConfig.thinkingConfig).toEqual({ thinkingLevel: geminiMinThinkingLevel(model) });
     expect(high.generationConfig.thinkingConfig).toEqual({ thinkingLevel: "high" });
   } else if (provider.thinking === "vertex") {
     expect(off.reasoning_effort).toBe(vertexReasoningEffort(model, "off"));
@@ -399,14 +400,14 @@ describe("schema response_format 分支选择（WO-03）", () => {
 });
 
 describe("A1 Gemini 3 OpenAI 兼容通道显式思考档", () => {
-  it("custom+openai 协议 gemini-3.8-flash：思考关=minimal、下发 reasoning_effort、无双参数", async () => {
+  it("custom+openai 协议 gemini-3.8-flash：思考关=low（minimal 实测 400）、下发 reasoning_effort、无双参数", async () => {
     const { applyThinkingOpenAI, PROVIDERS } = await import("./providers.js");
     for (const pid of ["custom", "openai"]) {
       const provider = { ...PROVIDERS[pid], id: pid, thinking: "openai-effort" };
-      // 思考关 → minimal
+      // 思考关 → 该型号最低安全档（3.8 flash 为 low）
       const body = { model: "gemini-3.8-flash" };
       applyThinkingOpenAI(body, { model: "gemini-3.8-flash", thinkingMode: "off" }, provider, null, {});
-      expect(body.reasoning_effort).toBe("minimal");
+      expect(body.reasoning_effort).toBe("low");
       expect(body.extra_body).toBeUndefined();
       // 档位透传 low/medium/high
       for (const [mode, want] of [["low", "low"], ["medium", "medium"], ["high", "high"]]) {
@@ -417,15 +418,19 @@ describe("A1 Gemini 3 OpenAI 兼容通道显式思考档", () => {
       // google/ 前缀归一
       const b3 = { model: "google/gemini-3.8-flash" };
       applyThinkingOpenAI(b3, { model: "google/gemini-3.8-flash", thinkingMode: "off" }, provider, null, {});
-      expect(b3.reasoning_effort).toBe("minimal");
+      expect(b3.reasoning_effort).toBe("low");
+      // 支持 minimal 的 3 flash preview 仍下 minimal
+      const b4 = { model: "gemini-3-flash-preview" };
+      applyThinkingOpenAI(b4, { model: "gemini-3-flash-preview", thinkingMode: "off" }, provider, null, {});
+      expect(b4.reasoning_effort).toBe("minimal");
     }
   });
-  it("disableThinking 短调用：Gemini 3 下发 minimal；非 Gemini 模型请求体不变", async () => {
+  it("disableThinking 短调用：Gemini 下发最低安全档；非 Gemini 模型请求体不变", async () => {
     const { applyThinkingOpenAI, applyShortCallOpenAI, PROVIDERS } = await import("./providers.js");
     const provider = { ...PROVIDERS.custom, id: "custom", thinking: "openai-effort" };
     const b = { model: "gemini-3.8-flash" };
     applyShortCallOpenAI(b, provider, { disableThinking: true });
-    expect(b.reasoning_effort).toBe("minimal");
+    expect(b.reasoning_effort).toBe("low");
     expect(b.extra_body?.google?.thinking_config).toBeUndefined();
     // 非 gemini-3 不下发
     const b2 = { model: "gpt-4o-mini" };
@@ -446,5 +451,32 @@ describe("A1 Gemini 3 OpenAI 兼容通道显式思考档", () => {
     const on = { model: "gemini-3.8-flash", messages: [] };
     applyThinkingOpenAI(on, { model: "gemini-3.8-flash", thinkingMode: "medium" }, provider, null, {});
     expect(on).toMatchSnapshot();
+  });
+});
+
+describe("WIRE-1B OpenAI 兼容通道全谱系", () => {
+  const custom = { ...PROVIDERS.custom, id: "custom", thinking: "openai-effort" };
+  it("2.5 与 4.x 也显式下发 reasoning_effort，思考关落 low，绝不发 minimal 或 none", async () => {
+    const { applyThinkingOpenAI } = await import("./providers.js");
+    for (const m of ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-carbon", "opencode-go/gemini-4-carbon"]) {
+      const off = { model: m };
+      applyThinkingOpenAI(off, { model: m, thinkingMode: "off" }, custom, null, {});
+      expect(off.reasoning_effort).toBe("low");
+      expect(off).not.toHaveProperty("extra_body");
+      const high = { model: m };
+      applyThinkingOpenAI(high, { model: m, thinkingMode: "high" }, custom, null, {});
+      expect(high.reasoning_effort).toBe("high");
+    }
+  });
+
+  it("OpenRouter 守 body.reasoning 契约，不被 Gemini 口径覆盖（主链与短调用都不下 reasoning_effort）", async () => {
+    const { applyThinkingOpenAI } = await import("./providers.js");
+    const openrouter = { ...PROVIDERS.openrouter, id: "openrouter", thinking: "openai-effort" };
+    const off = { model: "google/gemini-4-carbon" };
+    applyThinkingOpenAI(off, { model: "google/gemini-4-carbon", thinkingMode: "off" }, openrouter, null, { disableThinking: true });
+    expect(off).toEqual({ model: "google/gemini-4-carbon", reasoning: { exclude: true } });
+    const on = { model: "google/gemini-3.8-flash" };
+    applyThinkingOpenAI(on, { model: "google/gemini-3.8-flash", thinkingMode: "medium" }, openrouter, null, {});
+    expect(on).toEqual({ model: "google/gemini-3.8-flash", reasoning: { exclude: false, effort: "medium" } });
   });
 });

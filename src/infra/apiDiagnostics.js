@@ -93,7 +93,7 @@ async function requestStream(cfg, systemPrompt, messages, onChunk, opts) {
       await rejectNonStream(res, "Gemini 流式调用", url);
       await sse(res, (eventData) => {
         const parts = eventData.candidates?.[0]?.content?.parts;
-        const delta = parts?.map(p => p.text || "").join("") || "";
+        const delta = parts?.filter((p) => !p?.thought).map((p) => p?.text || "").join("") || "";
         if (delta) { full += delta; onChunk(delta, full); }
         if (eventData.candidates?.[0]?.finishReason) finishReason = eventData.candidates[0].finishReason;
         if (eventData.usageMetadata) usage = eventData.usageMetadata;
