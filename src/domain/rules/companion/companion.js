@@ -579,6 +579,9 @@ export function companionNpcEntry(companionState, key, extra = {}) {
     id: key,
     companion: true,
     beast: !!(meta.beast || c?.beast),
+    // 命定兽伴归真：路遇结缘入队的兽（白虎/狼王/白马等）在房中时本是 companionCandidate，
+    // 入队后 entries 丢旗会被 npcTrack 判成野生兽——礼物照收不涨好感（错账）。入队即是命定同伴，补回。
+    ...(meta.beast || c?.beast ? { companionCandidate: true } : {}),
     brief: d.brief || meta.label,
     levelCap: d.levelCap,
     ...(form ? { form, transformed: c?.transformed ?? true } : {}),

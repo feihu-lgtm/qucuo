@@ -171,6 +171,18 @@ describe("熊山/狼曲遭遇表 · 兽伴入队归真（Review BUG 修）", () 
   });
 });
 
+
+  it("入队兽伴的房内条目仍保好感轨道（礼物不落野生兽错账）", async () => {
+    const { unlockImportedCompanion, companionNpcEntry } = await import("../../rules/companion/companion.js");
+    const { hasNoAffectionTrack } = await import("../../rules/npc/npcTrack.js");
+    const state = unlockImportedCompanion({}, { name: "白虎", beast: true, role: "兽伴", levelCap: 3 });
+    const entry = companionNpcEntry(state, "imported_白虎");
+    expect(entry.beast).toBe(true);
+    expect(entry.companionCandidate, "入队兽伴须保命定同伴旗").toBe(true);
+    expect(hasNoAffectionTrack(entry), "入队兽伴不得被判无好感轨道").toBe(false);
+    // 野生兽对照：无 candidate 旗的普通兽仍无轨道
+    expect(hasNoAffectionTrack({ beast: true, name: "野鸡" })).toBe(true);
+  });
 describe("熊山/狼曲遭遇表 · 零年龄红线", () => {
   it("J21–J24 新条目 cast 不含年纪段", () => {
     for (const id of LANGQU_IDS) {
