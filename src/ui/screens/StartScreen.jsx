@@ -104,11 +104,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
     body = (
       <SubPanel title={t.newJourney} backLabel={t.back} onBack={() => setPanel(null)}>
         <PanelItem label={t.newChar} meta={t.newCharSub} onClick={() => { setPanel(null); onStart(); }} />
-        <PanelItem
-          label={t.importSelf}
-          meta={t.importSelfSub}
-          onClick={() => { setPanel(null); onStartImportSelf?.(); }}
-        />
+        {/* v0.24.21 「导入角色卡」功能下架：入口撤除，底层解析/旧档兼容保留 */}
       </SubPanel>
     );
   } else if (panel === "load") {

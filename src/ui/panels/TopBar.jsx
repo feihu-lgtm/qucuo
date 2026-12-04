@@ -170,7 +170,6 @@ export default function TopBar({
           {isMobile && <DevControls theme={THEME_VARS} addLog={addLog} inMenu />}
           {isMobile && <Button variant="chrome" className="qbtn" onClick={() => openOverlay(OVERLAY.TRACE)}>日志</Button>}
           {[
-            ["入册", "角色入册：把外部角色卡导进曲措乡（快捷键 I）", () => openOverlay(OVERLAY.CARD_IMPORT)],
             ["图鉴", "百物·武学总览：看全所有物品与武学的介绍、品阶、效果", () => openOverlay(OVERLAY.CODEX)],
             ["日志", "全流程日志", () => openOverlay(OVERLAY.TRACE)],
             ["存档", "存档", () => openSettings("saves")],
