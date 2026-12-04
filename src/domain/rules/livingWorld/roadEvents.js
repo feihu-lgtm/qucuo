@@ -50,7 +50,7 @@ export function isRomanceEligible(oc) {
   return !MINOR_AGE_RE.test(text);
 }
 
-// 「oc:女:亲密:百花门」→ 人物槽；「势力:身份:性别:年纪」→ 身份来人；「传闻」；auto → 无来人。
+// 「oc:女:亲密:百花门」→ 人物槽；「势力:身份:性别[:年纪]」→ 身份来人（年纪段可省，省则提示词不拼岁数——新条目一律不写年纪）；「传闻」；auto → 无来人。
 export function parseCast(cast) {
   if (!cast || cast === "auto") return null;
   if (cast === "传闻") return { kind: "rumor" };
@@ -273,7 +273,7 @@ function describeCast(cast) {
     const stateNote = cast.lifeHint ? `（此刻状态：${cast.lifeHint}）` : "";
     return `来人系统已定：游走冒险者${cast.name}（${cast.title}，${cast.brief}）${stateNote}。样貌、口吻、性子与随身之物一律照此人档案写，把情节核里的处境安到此人身上；照抄名字，加入 room.npcs，不要改名。`;
   }
-  const who = `${cast.faction === "散人" ? "无门无派" : `隶属【${cast.faction}】`}的${cast.role}，${cast.gender}，${cast.age}岁上下${cast.squadId ? "，是此刻途经此地的编队中人" : ""}`;
+  const who = `${cast.faction === "散人" ? "无门无派" : `隶属【${cast.faction}】`}的${cast.role}，${cast.gender}${cast.age ? `，${cast.age}岁上下` : ""}${cast.squadId ? "，是此刻途经此地的编队中人" : ""}`;
   return cast.name ? `来人系统已定：${cast.name}，${who}。照抄名字，加入 room.npcs，不要改名。` : `来人系统已定：${who}。名字由你起，须合其身份与地域，避开已认识的人。`;
 }
 

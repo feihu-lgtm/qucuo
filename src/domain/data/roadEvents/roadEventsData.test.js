@@ -126,8 +126,8 @@ describe("路遇事件数据入库校验", () => {
         expect(WANDERING_OCS.length, "游走冒险者池非空").toBeGreaterThan(0);
         continue;
       }
-      // 势力:身份:性别:年纪——势力必须在册，过路人姓名库得有该势力的角色池
-      expect(parts.length, `${e.id} cast 段数`).toBe(4);
+      // 势力:身份:性别[:年纪]——年纪段可省（零年龄红线：新条目一律不写），势力必须在册，过路人姓名库得有该势力的角色池
+      expect([3, 4].includes(parts.length), `${e.id} cast 段数`).toBe(true);
       expect(PASSER_FACTIONS.has(parts[0]), `${e.id} 未知势力 ${parts[0]}`).toBe(true);
       expect(["男", "女"].includes(parts[2]), `${e.id} 性别`).toBe(true);
       expect(passerRolesOf(parts[0]).length, `${e.id} ${parts[0]} 角色池`).toBeGreaterThan(0);

@@ -15,7 +15,7 @@ export const EVENTS_XIONGSHAN = [
     { check: "悟性", dc: 8, win: "beast:白虎:兽伴|stat:气运+1", lose: "hp:-18|cond:胆寒:2", alt: "clue", tier: 3, once: true }),
   ev("L24", "雪狐引路", "大草甸|鱼定村", "一只雪狐在熊山口的岔道上三步一停，回头看主角跟不跟；它走的方向隐约有一座被雪埋了半边的废弃猎人窝棚。",
     { check: "气运", dc: 6, win: "clue|item:饰品:roll", lose: "silver:-5", alt: "pot:+5" }),
-  ev("L25", "吊睛虎王", "大草甸|鱼定村", "熊山口深处虎啸震得松涛齐伏，一头吊睛白额虎王踏石而出，比寻常虎大出一圈，传说中它的虎胆可献雪山派换门派看重、可自服强身、亦可入药——三条路由人自选，先得活下来。",
+  ev("L25", "吊睛虎王", "大草甸|鱼定村", "熊山口深处虎啸震得松涛齐伏，一头吊睛白额虎王踏石而出，比寻常虎大出一圈，山民传说它的虎胆是世上难求的至宝，先得活下来再谈别的。",
     { check: "体魄", dc: 9, win: "item:杂物:roll+1|stat:体魄+1|clue", lose: "hp:-20|cond:虎啸余悸:3", alt: "clue", tier: 3, once: true }),
   ev("L26", "银灰独眼狼王", "大草甸", "大草甸深处，一头银灰色的独眼老狼王领着三两头狼远远缀着，它不嚎也不冲，只把主角往一片低洼地逼——老狼认得猎套，它在借人开路。",
     { check: "智谋", dc: 8, win: "beast:银灰独眼狼王:兽伴", lose: "hp:-16", alt: "exp:+10", tier: 2, once: true }),
@@ -27,11 +27,11 @@ export const EVENTS_XIONGSHAN = [
 
 export const EVENTS_LANGQU = [
   ev("J21", "狼曲河谷的游哨", "大草甸|玉泉寨", "狼曲河谷的隘口石上坐着两个黑风寨巡山人，抱着刀烤火，见有客过路便起身盘问来去；他们按寨规只求财不伤命，更不碰妇孺，口气硬，眼神却在掂量主角的行囊与兵刃。",
-    { cast: "黑风寨:巡山人:男:三十", check: "体魄", dc: 7, win: "rep:黑风寨+3|exp:+15", lose: "hp:-10|silver:-15", alt: "silver:-12|clue" }),
+    { cast: "黑风寨:巡山人:男", check: "体魄", dc: 7, win: "rep:黑风寨+3|exp:+15", lose: "hp:-10|silver:-15", alt: "silver:-12|clue" }),
   ev("J22", "熟脸游哨", "大草甸|玉泉寨", "狼曲河谷的游哨认出主角是在寨里挂过号的熟脸，远远就收刀抱拳，让开隘口还压低声音递了句寨里近来的风声。",
-    { cast: "黑风寨:巡山人:男:二十八", check: null, win: "clue|aff:+10|rep:黑风寨+2", alt: "clue", when: { type: "factionRepGte", faction: "黑风寨", value: 10 } }),
+    { cast: "黑风寨:巡山人:男", check: null, win: "clue|aff:+10|rep:黑风寨+2", alt: "clue", when: { type: "factionRepGte", faction: "黑风寨", value: 10 } }),
   ev("J23", "交恶盯梢", "大草甸|玉泉寨", "狼曲河谷里几个黑风寨巡山人认出了主角这张与寨里有旧怨的脸，不动手也不放行，只不远不近地缀着，隘口处另有两人抱着刀候着，等主角先露出怯意。",
-    { cast: "黑风寨:巡山人:男:三十二", check: "体魄", dc: 8, win: "exp:+20|rep:黑风寨+2", lose: "hp:-14|silver:-10", alt: "silver:-15|cond:被盯梢:2", when: { not: [{ type: "factionRepGte", faction: "黑风寨", value: -10 }] } }),
+    { cast: "黑风寨:巡山人:男", check: "体魄", dc: 8, win: "exp:+20|rep:黑风寨+2", lose: "hp:-14|silver:-10", alt: "silver:-15|cond:被盯梢:2", when: { not: [{ type: "factionRepGte", faction: "黑风寨", value: -10 }] } }),
   ev("J24", "巡山人的示警", "大草甸|玉泉寨", "一个黑风寨巡山人背着一捆箭从坡上下来，拦住主角说前头河谷夜里刚出过狼群，寨里有规矩：生面孔死在狼曲河谷，寨主要扣他们的钱粮。",
-    { cast: "黑风寨:巡山人:男:三十五", check: "魅力", dc: 6, win: "clue|rep:黑风寨+2", lose: "cond:被盯梢:1", alt: "clue" }),
+    { cast: "黑风寨:巡山人:男", check: "魅力", dc: 6, win: "clue|rep:黑风寨+2", lose: "cond:被盯梢:1", alt: "clue" }),
 ];

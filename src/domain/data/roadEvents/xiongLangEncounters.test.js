@@ -79,7 +79,7 @@ describe("熊山/狼曲遭遇表 · 按路线与条件命中", () => {
   });
 });
 
-describe("熊山/狼曲遭遇表 · AI 失败零状态与结算解耦", () => {
+describe("熊山/狼曲遭遇表 · 结算与旁白解耦（WO-25Q 既有链路如实测）", () => {
   const fixedRng = () => 0.01; // 必成
   const roll = (id) => ({
     eventId: id, destNode: "大草甸", day: 30, turn: 720,
@@ -96,7 +96,9 @@ describe("熊山/狼曲遭遇表 · AI 失败零状态与结算解耦", () => {
     }
   });
 
-  it("离开选项零事实——AI 空输出/玩家抽身时银两、气血、物品、时间一律不动", () => {
+  // 口径如实（Review 退回修正）：本条测的是 leave 选项零事实。现链路为 WO-25Q 设计——
+  // 确定性事实先落账、说书人演绎异步后发，AI 失败不回滚已落事实（既有设计，另立单）。
+  it("离开选项零事实——抽身时银两、气血、物品、时间一律不动", () => {
     for (const id of [...XIONG_IDS, ...LANGQU_IDS]) {
       const out = resolveRoadEvent(roll(id), "leave", makeState(), { rng: fixedRng });
       expect(out.facts, `${id} leave 须零事实`).toEqual([]);
@@ -121,6 +123,59 @@ describe("熊山/狼曲遭遇表 · AI 失败零状态与结算解耦", () => {
     for (const id of ["L23", "L25", "L26", "L27"]) {
       expect(ROAD_EVENT_BY_ID[id].once, id).toBe(true);
     }
+  });
+});
+
+
+
+describe("熊山/狼曲遭遇表 · 天机券挂账（AI 未演绎不直接入背包）", () => {
+  it("item: 券在结算时只进 roadPendingWarrants 挂账，背包零直接授予", async () => {
+    const { settleRoadEventChoice } = await import("../../../features/roadevent/settle.js");
+    const roll = {
+      eventId: "L21", destNode: "大草甸", day: 30, turn: 720,
+      cast: null,
+      options: [
+        { key: "main", label: "近前周旋" },
+        { key: "alt", label: "以食诱之" },
+        { key: "leave", label: "悄然退开" },
+      ],
+    };
+    // rng 必成 → win 含 item:杂物:roll 天机券
+    const settled = settleRoadEventChoice({ roll, optionKey: "main", state: makeState(), rng: () => 0.01, luck: 5 });
+    expect(settled.heldWarrants.length, "win 应挂起至少一张天机券").toBeGreaterThan(0);
+    // varTree 更新器须把券账写进 roadPendingWarrants（演绎/读档后补结的凭据）
+    expect(typeof settled.changes.varTree).toBe("function");
+    const vt = settled.changes.varTree({});
+    expect(vt.roadPendingWarrants?.L21_720?.heldWarrants?.length).toBeGreaterThan(0);
+    // 背包直授通道零发生：plain facts 里不得有 GRANT_ITEM（券已被 synthesize 摘出挂账）
+    const grantLogs = (settled.logs || []).filter((l) => /收入背包|获得「/.test(l?.text || ""));
+    expect(grantLogs, "AI 未演绎前不得有实物入背包日志").toEqual([]);
+  });
+});
+
+describe("熊山/狼曲遭遇表 · 零年龄红线", () => {
+  it("J21–J24 新条目 cast 不含年纪段", () => {
+    for (const id of LANGQU_IDS) {
+      const cast = ROAD_EVENT_BY_ID[id].cast || "";
+      const parts = cast.split(":");
+      expect(parts.length, `${id} cast=${cast} 不得带年纪段`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("年纪缺省时提示词不拼「岁上下」、无 undefined", async () => {
+    const { parseCast } = await import("../../rules/livingWorld/roadEvents.js");
+    const slot = parseCast("黑风寨:巡山人:男");
+    expect(slot.age).toBeUndefined();
+    // describe 拼接逻辑复刻：age 缺省则不出现岁字（对 roadEvents.js:276 行为的契约测试）
+    const { buildRoadEventNote } = await import("../../rules/livingWorld/roadEvents.js");
+    const note = buildRoadEventNote({
+      eventId: "J21", destNode: "大草甸", day: 30, turn: 720,
+      cast: { kind: "role", faction: "黑风寨", role: "巡山人", gender: "男", name: "测试哨" },
+      situations: [], options: [],
+    }, makeState());
+    const text = typeof note === "string" ? note : JSON.stringify(note);
+    expect(text).not.toContain("undefined");
+    expect(text).not.toContain("岁上下");
   });
 });
 
