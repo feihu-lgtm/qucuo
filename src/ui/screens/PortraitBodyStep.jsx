@@ -9,11 +9,13 @@ import {
   BODY_SNIPPET_GROUPS,
   BODY_TAG_POOL,
   PLAYER_PORTRAIT_PRESETS,
+  HERO54_PORTRAIT_PRESETS,
   appendBodyTag,
   applyBodyPreset,
   portraitPresetUrl,
 } from "../../domain/rules/character/bodyPresets.js";
 import { maskText, previewText } from "../format/bodyProfile.js";
+import { useSessionUi } from "../../store/sessionUiStore.js";
 import BodySnippetComposer from "../components/BodySnippetComposer.jsx";
 
 const MODES = [
@@ -33,6 +35,7 @@ export default function PortraitBodyStep({
   onBack,
   onContinue,
 }) {
+  const liteArt = useSessionUi((s) => s.liteArt);
   const [mode, setMode] = useState("matched");
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);
@@ -117,7 +120,7 @@ export default function PortraitBodyStep({
             <span className="character-create-section-meta">{selectedPortrait.name}</span>
           </div>
           <div className="character-create-portrait-grid">
-            {PLAYER_PORTRAIT_PRESETS.map((preset) => {
+            {[...PLAYER_PORTRAIT_PRESETS, ...HERO54_PORTRAIT_PRESETS].map((preset) => {
               const active = preset.id === selectedPortraitId;
               return (
                 <button
@@ -127,7 +130,7 @@ export default function PortraitBodyStep({
                   onClick={() => pickPortrait(preset)}
                   className="character-create-portrait-btn"
                 >
-                  <img src={portraitPresetUrl(preset, base)} alt={preset.name} />
+                  <img src={portraitPresetUrl(preset, base, { lite: liteArt })} alt={preset.name} />
                   <span className="character-create-portrait-name">{preset.name}</span>
                 </button>
               );

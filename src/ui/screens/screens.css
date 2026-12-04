@@ -1945,3 +1945,8 @@
 .world-bounty-desc { color: var(--ink-text-dim); font-size: var(--fs-xs); margin-bottom: 4px; }
 .world-bounty-active-title { color: var(--ink-warn); font-size: var(--fs-sm); }
 .world-bounty-section { color: var(--accent-dim); font-size: var(--fs-xs); margin-bottom: 8px; }
+
+/* v0.24.18 设置行通用样式（轻量版立绘开关等）——新增设置行一律走类，不再加 inline style */
+.other-tab-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 10px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 0; }
+.other-tab-label { font-size: var(--fs-xs); color: var(--text-dim); flex-shrink: 0; }
+.other-tab-hint { font-size: var(--fs-2xs); color: var(--text-dim); }
