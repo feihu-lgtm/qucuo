@@ -9,14 +9,14 @@ const REQUIRED_SCALAR = [
 ];
 
 describe("adventurersIP —— IP 改编第三批 54 人 + OC 元朵朵 + AI娘 4 人 + 余味 + 陈狐飞/福贵", () => {
-  it("共 63 人，id 形如 adv_* 且全局唯一，姓名唯一", () => {
-    expect(ADVENTURER_POOL_IP).toHaveLength(63);
+  it("共 117 人（v0.24.18 起），id 形如 adv_* 且全局唯一，姓名唯一", () => {
+    expect(ADVENTURER_POOL_IP).toHaveLength(117); // v0.24.18 +54 侠客
     const ids = ADVENTURER_POOL_IP.map((a) => a.id);
-    expect(new Set(ids).size).toBe(63);
+    expect(new Set(ids).size).toBe(117);
     for (const id of ids) expect(id).toMatch(/^adv_[a-z_]+$/);
     const names = ADVENTURER_POOL_IP.map((a) => a.name);
-    expect(new Set(names).size).toBe(63);
-    expect(Object.keys(ADVENTURER_IP_BY_NAME)).toHaveLength(63);
+    expect(new Set(names).size).toBe(117);
+    expect(Object.keys(ADVENTURER_IP_BY_NAME)).toHaveLength(117);
   });
 
   it.each(ADVENTURER_POOL_IP.map((a) => [a.name, a]))("%s 标量字段齐备", (_n, adv) => {
