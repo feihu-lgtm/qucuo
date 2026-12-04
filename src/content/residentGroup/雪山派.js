@@ -62,7 +62,7 @@ export default { residentGroup: {
         { "name": "雪山冰蚕丝", "quality": "橙", "desc": "雪山冰蚕所吐，刀剑难断", "slot": "equipment" }
         ],
         "sundries": [
-        { "name": "温泉边的青石子", "desc": "温泉边拾的圆润青石，捂得温热", "slot": "bag" }
+        { "name": "冻不化的霜花", "desc": "玄女随身带着的", "slot": "bag" }
         ]
       },
       carry: [
@@ -95,7 +95,7 @@ export default { residentGroup: {
       stealables: {
         "equipment": [
         { "name": "钝锋寒铁剑", "quality": "蓝", "desc": "剑锋磨钝的寒铁剑，教习不用利器", "slot": "equipment" },
-        { "name": "青铜戒尺牌", "quality": "绿", "desc": "练功堂的信物，见牌如见教习", "slot": "equipment" }
+        { "name": "雪山霜铁护心衣", "quality": "蓝", "desc": "陆寒枝随身的家当", "slot": "equipment" }
         ],
         "sundries": [
         { "name": "寒岭冻伤膏", "desc": "陆寒枝随身带着的", "slot": "bag" }

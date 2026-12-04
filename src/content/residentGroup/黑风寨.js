@@ -58,7 +58,7 @@ export default { residentGroup: {
       lifeHistory: "巴桑之妹，嫁在寨子边缘。话不多，一心惦记着哥哥，怕给他惹麻烦。收东西时手会抖，寨里人都知道她胆子小，也都护着她。", fullBio: "巴桑之妹，嫁在寨子边缘。话不多，一心惦记着哥哥，怕给他惹麻烦。收东西时手会抖，寨里人都知道她胆子小，也都护着她。",
       likes: "安稳日子、哥哥的平安、针线活", hobby: "缝补、腌菜、看寨口的云", tradeStyle: "针线上的活换些零碎，从不计较",
       kungfu: { school: "无门无派", moves: [{ "name": "慌乱挥挡", "effect": "急了胡乱挥挡，不成章法" }, { "name": "惊呼求援", "effect": "一声惊呼，寨里汉子闻声便至" }] },
-      stealables: { equipment: [{ "name": "鱼定猎刀", "quality": "白", "desc": "卓央随身的家当", "slot": "equipment" },{ "name": "百褶皮围", "quality": "白", "desc": "卓央随身的家当", "slot": "equipment" }], sundries: [{ "name": "格桑花籽", "desc": "卓央随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "鱼定猎刀", "quality": "白", "desc": "卓央随身的家当", "slot": "equipment" },{ "name": "百褶皮围", "quality": "白", "desc": "卓央随身的家当", "slot": "equipment" }], sundries: [{ "name": "牦牛骨髓粉", "desc": "卓央随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "鱼定猎刀", category: "weapon", quality: "白" },
@@ -134,7 +134,7 @@ export default { residentGroup: {
       lifeHistory: "养着一只白虎的少女，性子像山里的风一样天真直接。跟雪团寸步不离，对外人先戒备后依赖。寨里人对她又敬又怕，只有她拿老虎当大猫养。", fullBio: "养着一只白虎的少女，性子像山里的风一样天真直接。跟雪团寸步不离，对外人先戒备后依赖。寨里人对她又敬又怕，只有她拿老虎当大猫养。",
       likes: "雪团、山里的花、给她带新玩意儿的人", hobby: "跟雪团玩、采花、数老虎的胡子", tradeStyle: "不懂买卖，拿山里捡的东西换好玩的",
       kungfu: { school: "无门无派", moves: [ { "name": "旋风扫叶", "effect": "带一身野劲横扫，招式稚拙却狠。" }, { "name": "抱残守缺", "effect": "护着雪团往后缩，谁近前谁挨爪。" }, { "name": "虎爪绝户", "effect": "雪团一声低吼扑抓，扰人心神。" }, { "name": "抱豹小憩", "effect": "搂着雪团喂几口肉干，自己顺势喘匀。" } ] },
-      stealables: { equipment: [{ "name": "大草甸套索", "quality": "白", "desc": "嘎则随身的家当", "slot": "equipment" },{ "name": "格桑花染布衣", "quality": "绿", "desc": "嘎则随身的家当", "slot": "equipment" }], sundries: [{ "name": "桂花糖", "desc": "嘎则随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "大草甸套索", "quality": "白", "desc": "嘎则随身的家当", "slot": "equipment" },{ "name": "格桑花染布衣", "quality": "绿", "desc": "嘎则随身的家当", "slot": "equipment" }], sundries: [{ "name": "虎糖草", "desc": "嘎则随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "大草甸套索", category: "weapon", quality: "白" },

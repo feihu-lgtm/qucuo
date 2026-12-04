@@ -156,13 +156,19 @@ describe("机制零漂移：补字段不改既有裁决", () => {
 
 describe("stealables 不得含任务专属物（防绕过任务偷取）", () => {
   it("quest/** 递归扫（name/c()/「」三口径）减在售豁免：本批 stealables 零命中", async () => {
-    const { collectQuestItemNames, collectShopItemNames, isQuestExclusiveItem } = await import("./questItemGuard.js");
-    const questItems = collectQuestItemNames();
+    const { collectShopItemNames, isQuestExclusiveItem } = await import("../../../tests/questItemGuard.js");
     const shopItems = collectShopItemNames();
-    expect(questItems.size).toBeGreaterThan(200);
+    expect(shopItems.size).toBeGreaterThan(50);
+    // 正例锁（防守卫空转）：六件任务专属必判 true，在售通货必判 false
+    for (const n of ["旧界石泥拓", "玄铁旧剑阁钥", "土司印信", "土司府云雷铜牌", "小牧童的口哨", "缺角半文钱"]) {
+      expect(isQuestExclusiveItem(n, { shopItems }), `正例「${n}」应判任务专属`).toBe(true);
+    }
+    for (const n of ["青稞酒", "松子糖"]) {
+      expect(isQuestExclusiveItem(n, { shopItems }), `负例「${n}」在售应豁免`).toBe(false);
+    }
     for (const { dist, npc } of ALL) {
       for (const it of [...npc.stealables.equipment, ...npc.stealables.sundries]) {
-        expect(isQuestExclusiveItem(it.name, { questItems, shopItems }), `${dist}/${npc.name} stealables 含任务专属物「${it.name}」`).toBe(false);
+        expect(isQuestExclusiveItem(it.name, { shopItems }), `${dist}/${npc.name} stealables 含任务专属物「${it.name}」`).toBe(false);
       }
     }
   });
