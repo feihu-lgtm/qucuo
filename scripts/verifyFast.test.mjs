@@ -44,7 +44,9 @@ describe("verifyFast 变更文件解析", () => {
   it("守卫硬门槛逻辑存在：非全量模式守卫未执行或 0 测必须 exit 1（协调者修2）", () => {
     const src = readFileSync("scripts/verifyFast.mjs", "utf8");
     expect(src).toMatch(/未全部执行/);
-    expect(src).toMatch(/process\.exit\(1\)/);
+    // 非零退出改走 process.exitCode（P0 fix-main-verify-ci）：直接 process.exit() 会截断 CI 管道里未排空的日志。
+    expect(src).toMatch(/process\.exitCode = 1/);
+    expect(src).not.toMatch(/process\.exit\(/);
     // JSON 报告运行前先删防陈旧（协调者修3）
     expect(src).toMatch(/unlinkSync\("\.vitest-fast-report\.json"\)/);
     // skipped 不计入守卫执行数（Review 实证：全跳过会冒充执行）

@@ -207,11 +207,6 @@ export function isGeminiLevelThinkingModel(model) {
   return /^gemini-(?:3(?:\.\d+)?|4(?:\.\d+)?)(?:-|$)/i.test(normalizeGeminiModelId(model));
 }
 
-// 旧名保留：现有调用方与单测仍按「Gemini 3」称呼，口径已扩到 3.x / 4.x。
-export function isGemini3Model(model) {
-  return isGeminiLevelThinkingModel(model);
-}
-
 // 关思考时的最低安全档：只有实测支持 minimal 的 3 / 3.5 / 3.6 flash 与 3.1 / 3.5 flash-lite
 // 返回 minimal；3.7 / 3.8 flash、各 pro、全系 4.x、2.5 与未知新型号一律 low（minimal 会 400）。
 export function geminiMinThinkingLevel(model) {

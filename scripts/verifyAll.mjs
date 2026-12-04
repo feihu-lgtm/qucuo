@@ -1,6 +1,7 @@
 // 全量回归（提速第三批并行化）：npm run verify 的实现——
 // 四条 lane 并行：vitest 全量 / eslint 全量 / Pages 构建 / 轻量串行(schemas+copy+test:server)。
 // 任一失败整体非零退出并点名；日志按 lane 整段回放。
+// 只设 process.exitCode 不调 process.exit()：回放日志动辄上百 KB，CI 管道异步写未排空就退出会截断报错。
 import { runParallel } from "./runParallel.mjs";
 
 const t0 = Date.now();
@@ -17,6 +18,7 @@ for (const [label, out] of outputs) {
 }
 if (failed.length) {
   console.error(`[verify] 失败 ${failed.length} 个并行子任务：${failed.map((f) => f.label).join("、")}`);
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  console.log(`[verify] 全部通过，墙钟 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }
-console.log(`[verify] 全部通过，墙钟 ${((Date.now() - t0) / 1000).toFixed(1)}s`);

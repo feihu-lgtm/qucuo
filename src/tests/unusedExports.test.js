@@ -41,7 +41,9 @@ it("has no export that nothing references", () => {
     }
   }
   expect(unused).toEqual([]);
-});
+  // 全仓文本扫描单跑约 3 秒；verify 四条 lane 并行争 CPU 时会越过默认 5 秒超时，
+  // 以超时假失败盖住真报错（P0 fix-main-verify-ci 实测）。放宽到 30 秒，断言不变。
+}, 30000);
 
 it("every KEEP entry still exists", () => {
   for (const key of Object.keys(KEEP)) {

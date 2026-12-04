@@ -140,11 +140,13 @@ async function main() {
   const guardMissing = evidence.filter((e) => e.includes("未执行") || /: 0 tests/.test(e));
   if (!testMode.includes("全量") && guardMissing.length) {
     console.error(`[verify:fast] 守卫白名单未全部执行：${guardMissing.join("、")}——拒绝放行`);
-    process.exit(1);
+    process.exitCode = 1; // 只设退出码、不立即结束进程：CI 管道里未排空的回放日志会被截断
+    return;
   }
   if (failed.length) {
     console.error(`[verify:fast] 失败 ${failed.length} 个并行子任务：${failed.map((f) => f.label).join("、")}`);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
   log(`全部通过，墙钟 ${elapsed()}s`);
 }
