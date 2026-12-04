@@ -120,7 +120,6 @@ describe("v0.24.19 五十四侠客字段表逐人落地", () => {
       expect(adv[k]).not.toMatch(/待后续补录|尚无定数|元话术/);
       expect(adv[k], `${name}.${k} 年龄措辞`).not.toMatch(AGE_WORDS);
     }
-    expect(adv.fullBio).toBe(adv.lifeHistory);
     if (gender === "女") {
       expect(adv.nsfw, name).toBeTruthy();
       expect(adv.nsfw).not.toMatch(AGE_WORDS);
@@ -133,5 +132,51 @@ describe("v0.24.19 五十四侠客字段表逐人落地", () => {
     const advs = HERO54.map(([n]) => ADVENTURER_POOL_IP.find((a) => a.name === n));
     expect(new Set(advs.map((a) => a.personality)).size).toBe(54);
     expect(new Set(advs.map((a) => a.fullBio)).size).toBe(54);
+  });
+});
+
+describe("v0.24.19 抽查返工锁定——style 分化/随从 desc 两两不同/personality 首句逐人不同/lifeHistory 经历线独立", () => {
+  const advs = HERO54.map(([n]) => ADVENTURER_POOL_IP.find((a) => a.name === n));
+
+  it("intimacy.style 不全相同且与各人 archetype 相符", () => {
+    const STYLE_POOL = {
+      chivalrous: ["重礼慢热", "坦荡端方", "发乎情止乎礼", "克己守礼"],
+      bold: ["直来直去", "热烈粗放", "敢爱敢恨", "豪快不羁"],
+      scholar: ["含蓄温吞", "斯文慢热", "清雅自持", "温润克制"],
+      lively: ["俏皮主动", "灵动娇俏", "活泼大胆", "娇憨黏人"],
+      opportunist: ["精明里带真", "半真半玩笑", "看人也看利", "爽利不交浅言深"],
+    };
+    const styles = new Set();
+    for (const adv of advs) {
+      expect(adv.intimacy?.style, adv.name).toBeTruthy();
+      expect(STYLE_POOL[adv.archetype], `${adv.name} style 须属 ${adv.archetype}`).toContain(adv.intimacy.style);
+      styles.add(adv.intimacy.style);
+    }
+    expect(styles.size).toBeGreaterThan(1);
+  });
+
+  it("随从 desc 54 人两两不同", () => {
+    const descs = advs.map((a) => a.follower.desc);
+    expect(new Set(descs).size).toBe(54);
+    // 随从名/钟爱/不可售等其余字段不动
+    for (const adv of advs) {
+      expect(adv.follower.cherish).toBe(100);
+      expect(adv.follower.sellable).toBe(false);
+    }
+  });
+
+  it("personality 首句（首句截止于；或。）54 人两两不同", () => {
+    const firsts = advs.map((a) => a.personality.split(/[；。]/)[0]);
+    expect(new Set(firsts).size).toBe(54);
+  });
+
+  it("lifeHistory 为独立经历线：≠fullBio、54 人两两不同、无年龄措辞", () => {
+    const lhs = advs.map((a) => a.lifeHistory);
+    expect(new Set(lhs).size).toBe(54);
+    for (const adv of advs) {
+      expect(adv.lifeHistory).not.toBe(adv.fullBio);
+      expect(adv.lifeHistory.length).toBeGreaterThan(40);
+      expect(adv.lifeHistory, adv.name).not.toMatch(AGE_WORDS);
+    }
   });
 });

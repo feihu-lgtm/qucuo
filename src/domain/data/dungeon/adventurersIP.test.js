@@ -66,9 +66,17 @@ describe("adventurersIP —— IP 改编第三批 54 人 + OC 元朵朵 + AI娘 
     }
   });
 
-  it("fullBio 与 lifeHistory 一致（文档生平原文落地）", () => {
+  it("fullBio 与 lifeHistory 一致（文档生平原文落地；v0.24.19 起 54 侠客 lifeHistory 为独立经历线除外）", () => {
+    const HERO54 = new Set(["立春·折柳剑", "雨水·青箬笠", "惊蛰·丰隆环", "春分·玄鸟戟", "清明·杏雨伞", "谷雨·雀舌刃", "立夏·沧海蛟", "小满·浮金算", "芒种·麦秋刀", "夏至·胡旋刃", "小暑·湘妃扇", "大暑·流火鞭", "立秋·霜雁刀", "处暑·苍山铃", "白露·蒹葭露", "秋分·锦瑟摇", "寒露·惊鸿箭", "霜降·朔风刀", "立冬·玄熊裘", "小雪·迦楼罗", "大雪·天狼刃", "冬至·琉璃灯", "小寒·疏影枝", "大寒·北海鲸", "折多雪", "摩尼珠", "霜蹄铃", "照雪刃", "玄翎甲", "浣花针", "鹤鸣皋", "山鬼谣", "沧浪客", "曼陀罗", "薜荔客", "浪淘沙", "瑶池玉", "贺兰霜", "玄水盾", "朱明火", "楼兰沙", "紧那罗", "雪满弓", "玉门霜", "浮屠影", "翠微刃", "优昙华", "须弥客", "采绿谣", "玄冥斧", "寒星铳", "银羽剑", "琉璃瞳", "怒海铳"]);
     for (const adv of ADVENTURER_POOL_IP) {
-      expect(adv.fullBio).toBe(adv.lifeHistory);
+      if (HERO54.has(adv.name)) {
+        // 新口径：经历线独立成文，两文皆须齐备且不得雷同
+        expect(adv.fullBio).toBeTruthy();
+        expect(adv.lifeHistory, adv.name).toBeTruthy();
+        expect(adv.lifeHistory).not.toBe(adv.fullBio);
+      } else {
+        expect(adv.fullBio).toBe(adv.lifeHistory);
+      }
     }
   });
 

@@ -122,6 +122,37 @@ function ocEquipCat(name) {
   for (const [re, cat] of EQUIP_CAT) if (re.test(name)) return cat;
   return ITEM_CATEGORY.ACCESSORY;
 }
+// ── 快照对账（v0.24.19 Review 0002）──
+// carrySnapshot 是派生缓存、池定义才是正源：定义换代（如 v0.24.18 占位装 → v0.24.19 字段表装）
+// 后旧快照整批顶掉新装。按物品稳定身份（name）对账：未被玩家动过且已不在定义的剔除，
+// 定义新增而快照缺的补入，stolen 等痕迹原样保留——被偷走的不复活（痕迹仍在快照里占着名）。
+// 指纹只按池定义计算（carry+stealables 全部名称排序），与玩家动作无关。
+export function carryDefSig(oc) {
+  const names = [
+    ...(oc?.carry || []).map((c) => c.name),
+    ...(oc?.stealables?.equipment || []).map((e) => e.name),
+    ...(oc?.stealables?.sundries || []).map((d) => d.name),
+  ];
+  return names.sort().join("|");
+}
+export function reconcileCarrySnapshot(oc, snapshot) {
+  if (!oc || !Array.isArray(snapshot)) return snapshot;
+  const base = ocCarryItems(oc, { id: `recon_${oc.id || oc.name}`, name: oc.name });
+  const snapNames = new Set(snapshot.map((i) => i?.name));
+  const baseNames = new Set(base.map((i) => i?.name));
+  const out = [];
+  for (const item of snapshot) {
+    if (!item?.name) continue;
+    if (item.stolen) { out.push(item); continue; }        // 被偷痕迹保留（占位防复活）
+    if (baseNames.has(item.name)) out.push(item);          // 仍在定义中保留
+    // 否则：未被动过却已不在定义 → 剔除（换代旧件）
+  }
+  for (const b of base) {
+    if (!snapNames.has(b.name)) out.push({ ...b });        // 定义新增补入
+  }
+  return out;
+}
+
 export function ocCarryItems(oc, npc) {
   const items = [];
   let i = 0;
