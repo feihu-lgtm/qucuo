@@ -3140,7 +3140,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "折柳剑门",
       moves: [
@@ -3189,7 +3189,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "青箬笠门",
       moves: [
@@ -3238,7 +3238,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "丰隆环门",
       moves: [
@@ -3287,7 +3287,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "玄鸟戟门",
       moves: [
@@ -3336,7 +3336,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "杏雨伞门",
       moves: [
@@ -3385,7 +3385,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "雀舌刃门",
       moves: [
@@ -3434,7 +3434,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "沧海蛟门",
       moves: [
@@ -3483,7 +3483,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "浮金算门",
       moves: [
@@ -3532,7 +3532,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "麦秋刀门",
       moves: [
@@ -3581,7 +3581,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "胡旋刃门",
       moves: [
@@ -3630,7 +3630,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "湘妃扇门",
       moves: [
@@ -3679,7 +3679,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "流火鞭门",
       moves: [
@@ -3728,7 +3728,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "霜雁刀门",
       moves: [
@@ -3777,7 +3777,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "苍山铃门",
       moves: [
@@ -3826,7 +3826,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "蒹葭露门",
       moves: [
@@ -3875,7 +3875,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "锦瑟摇门",
       moves: [
@@ -3924,7 +3924,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "惊鸿箭门",
       moves: [
@@ -3973,7 +3973,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "朔风刀门",
       moves: [
@@ -4022,7 +4022,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "玄熊裘门",
       moves: [
@@ -4071,7 +4071,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "迦楼罗门",
       moves: [
@@ -4120,7 +4120,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "天狼刃门",
       moves: [
@@ -4169,7 +4169,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "琉璃灯门",
       moves: [
@@ -4218,7 +4218,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "疏影枝门",
       moves: [
@@ -4267,7 +4267,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "北海鲸门",
       moves: [
@@ -4316,7 +4316,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "多雪门",
       moves: [
@@ -4365,7 +4365,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "尼珠门",
       moves: [
@@ -4414,7 +4414,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "蹄铃门",
       moves: [
@@ -4463,7 +4463,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "雪刃门",
       moves: [
@@ -4512,7 +4512,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "翎甲门",
       moves: [
@@ -4561,7 +4561,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "花针门",
       moves: [
@@ -4610,7 +4610,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "鸣皋门",
       moves: [
@@ -4659,7 +4659,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "鬼谣门",
       moves: [
@@ -4708,7 +4708,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "浪客门",
       moves: [
@@ -4757,7 +4757,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "陀罗门",
       moves: [
@@ -4806,7 +4806,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "荔客门",
       moves: [
@@ -4855,7 +4855,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "淘沙门",
       moves: [
@@ -4904,7 +4904,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "池玉门",
       moves: [
@@ -4953,7 +4953,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "兰霜门",
       moves: [
@@ -5002,7 +5002,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "水盾门",
       moves: [
@@ -5051,7 +5051,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "明火门",
       moves: [
@@ -5100,7 +5100,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "兰沙门",
       moves: [
@@ -5149,7 +5149,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "那罗门",
       moves: [
@@ -5198,7 +5198,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "满弓门",
       moves: [
@@ -5247,7 +5247,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "门霜门",
       moves: [
@@ -5296,7 +5296,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "小小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "屠影门",
       moves: [
@@ -5345,7 +5345,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "阿白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "微刃门",
       moves: [
@@ -5394,7 +5394,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "昙华门",
       moves: [
@@ -5443,7 +5443,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "弥客门",
       moves: [
@@ -5492,7 +5492,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿雪", desc: "机灵小巧，专替主人钻洞探路", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "绿谣门",
       moves: [
@@ -5541,7 +5541,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小灰", desc: "目力极锐，盘旋高空替主人望风", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "冥斧门",
       moves: [
@@ -5590,7 +5590,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿小", desc: "手脚麻利，擅长顺手牵羊又讨人喜爱", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "星铳门",
       moves: [
@@ -5639,7 +5639,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小白", desc: "通人性，能为主人衔来远处的小物件", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "羽剑门",
       moves: [
@@ -5688,7 +5688,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "兽", name: "阿赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "兽", name: "阿赤", desc: "毛色如火，夜里替主人暖脚放哨", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "璃瞳门",
       moves: [
@@ -5737,7 +5737,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     likes: "好酒、直性子人、热闹的集市",
     hobby: "游方走路、看人比试、拾掇随身家伙",
     tradeStyle: "公平交易，不坑生客，熟客让三分",
-    follower: { type: "禽", name: "小雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 80, intimacy: { forbidden: true } },
+    follower: { type: "禽", name: "小雪", desc: "飞得又快又稳，替主人传递短笺", slot: "mount", sellable: false, cherish: 100, intimacy: { forbidden: true } },
     kungfu: {
       school: "海铳门",
       moves: [
