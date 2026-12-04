@@ -117,7 +117,11 @@ async function main() {
   let jsonCounts = null;
   try {
     const report = JSON.parse(readFileSync(".vitest-fast-report.json", "utf8"));
-    jsonCounts = new Map((report.testResults || []).map((t) => [t.name, (t.assertionResults || []).length]));
+    // 只计非 skipped——全跳过的守卫等于没跑（repo 铁律零跳过，Review 实证计数会虚胖）
+    jsonCounts = new Map((report.testResults || []).map((t) => [
+      t.name,
+      (t.assertionResults || []).filter((a) => a.status !== "skipped").length,
+    ]));
   } catch { /* 极早期失败时无报告 */ }
   for (const g of guardFiles) {
     let hit = null;

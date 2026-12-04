@@ -47,6 +47,8 @@ describe("verifyFast 变更文件解析", () => {
     expect(src).toMatch(/process\.exit\(1\)/);
     // JSON 报告运行前先删防陈旧（协调者修3）
     expect(src).toMatch(/unlinkSync\("\.vitest-fast-report\.json"\)/);
+    // skipped 不计入守卫执行数（Review 实证：全跳过会冒充执行）
+    expect(src).toMatch(/status !== "skipped"/);
   });
 
   it("harness 级文件正则命中 vite 配置与测试基建（检出即全量回落）", () => {
