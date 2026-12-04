@@ -25,12 +25,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "白塔护法铜牌", quality: "紫", desc: "护塔僧团首座才佩的铜牌，背面刻着师父法名", slot: "equipment" },
-          { name: "前任经师舍利护符", quality: "紫", desc: "贴身藏着的舍利护符，从不示人", slot: "equipment" },
+          { name: "藏银经轮", quality: "紫", desc: "守塔首座随身的小经轮，转柄磨得发亮", slot: "equipment" },
+          { name: "鸡足山贝叶经残片", quality: "紫", desc: "前任经师留下的贝叶残片", slot: "equipment" },
         ],
         sundries: [
-          { name: "焦边功德录残页", desc: "当年护塔那夜烧剩的功德录，他留着提醒自己", slot: "bag" },
-          { name: "转经铜钥", desc: "开塔心经阁的铜钥，日夜系在腰间", slot: "bag" },
+          { name: "守塔僧金疮药", desc: "塔上风雪刮伤手时自己敷", slot: "bag" },
+          { name: "喇嘛庙罗汉面", desc: "下塔化缘那天带回来的一份面", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -73,7 +73,7 @@ export default { residentGroup: {
         { name: "风铃铜转经筒", quality: "绿", desc: "挂在亭柱上的转经筒，每转一圈铃响一次", slot: "equipment" },
       ],
       sundries: [
-        { name: "安魂香", desc: "石亭里常年燃着的香，守夜时点上", slot: "bag" },
+        { name: "鸡足山贝叶露", desc: "布铜铃阵前滴一滴在掌心", slot: "bag" },
         { name: "西厢禅房铜钥匙", desc: "他偷偷配的一把钥匙，常溜去禅房找糖", slot: "bag" },
       ],
     },
@@ -115,7 +115,7 @@ export default { residentGroup: {
     stealables: {
       equipment: [
         { name: "八思巴玉印拓片", quality: "紫", desc: "她亲手拓下的玉印，墨色均匀，是师门出师的凭证", slot: "equipment" },
-        { name: "旧玉镇纸", quality: "绿", desc: "压拓片用的玉镇纸，边角磨得圆润", slot: "equipment" },
+        { name: "裂纹水晶老花镜", quality: "绿", desc: "整理旧拓时戴的老花镜，镜片裂了没换", slot: "equipment" },
       ],
       sundries: [
         { name: "朱砂印经残卷", desc: "师父传下的印经残卷，背面写着几行口诀", slot: "bag" },

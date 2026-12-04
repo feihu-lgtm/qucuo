@@ -30,8 +30,8 @@ export default { residentGroup: {
           { name: "太阳神鸟小铜镜", quality: "蓝", desc: "映着日光能照出神树影子的小镜", slot: "equipment" },
         ],
         sundries: [
-          { name: "太阳神鸟残片", desc: "从神树枝头剥落的金箔残片", slot: "bag" },
-          { name: "青铜鸟羽饰", desc: "挂在树顶的一枚羽饰，风一吹就轻响", slot: "bag" },
+          { name: "青铜纵目令", desc: "守树人世代相传的纵目令，铜面早磨平了", slot: "bag" },
+          { name: "归墟凝神丹", desc: "坐在树顶整夜不眠时含一粒", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -123,7 +123,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "青铜残片", desc: "她清点时发现编号对不上的一片残片", slot: "bag" },
-          { name: "古蜀驱寒药包", desc: "夜里下坑前必喝的驱寒药", slot: "bag" },
+          { name: "三星青竹袋", desc: "守西坑时装干粮和火种的青竹袋", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -164,12 +164,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "神鸟金箔佩", quality: "紫", desc: "守北岸的金箔佩，夜里映着河光", slot: "equipment" },
+          { name: "古铜镜佩", quality: "紫", desc: "面具下另挂一枚铜镜佩，据说能照出偷树的人", slot: "equipment" },
           { name: "红绳桃核串", quality: "白", desc: "不知谁送他的桃核串，戴在面具系带上", slot: "equipment" },
         ],
         sundries: [
           { name: "河滩碎陶片", desc: "他拼图案用的陶片，包在布里随身带着", slot: "bag" },
-          { name: "青铜鸟羽饰", desc: "河滩上捡到的鸟羽饰，他一直想拼回原处", slot: "bag" },
+          { name: "紫阳清心散", desc: "守河滩夜露重，他靠这个压住咳嗽", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -211,11 +211,11 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "赤炉青铜护腕", quality: "蓝", desc: "他亲手铸的护腕，内侧刻着炉温刻度", slot: "equipment" },
+          { name: "青铜宗祠钥匙串", quality: "蓝", desc: "赤炉后院那串钥匙，六十年没离过身", slot: "equipment" },
           { name: "古蜀赤铜火印", quality: "紫", desc: "赤炉长老的火印，只在修补神树时才用", slot: "equipment" },
         ],
         sundries: [
-          { name: "冰心炭", desc: "压在炉底的好炭，火力最稳", slot: "bag" },
+          { name: "巴登跌打接骨膏", desc: "满手烫疤都靠这个膏子压着", slot: "bag" },
           { name: "青铜残片", desc: "从神树上剥落、等着他重铸的残片", slot: "bag" },
         ],
       },
@@ -261,8 +261,8 @@ export default { residentGroup: {
           { name: "青铜纵目护符", quality: "蓝", desc: "出墟前长老给的护符，嘱咐她别走太远", slot: "equipment" },
         ],
         sundries: [
-          { name: "古蜀驱寒药包", desc: "送给丐帮兄弟的驱寒药", slot: "bag" },
-          { name: "暗记草条", desc: "她在界碑边留暗号用的草条", slot: "bag" },
+          { name: "驱寒老姜酒", desc: "界碑一带风硬，他随身一小壶姜酒", slot: "bag" },
+          { name: "醒神草药茶", desc: "听风一夜靠这包草药茶顶着", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -303,12 +303,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "八袋长老令", quality: "紫", desc: "丐帮八袋长老的令牌", slot: "equipment" },
+          { name: "紫皮闷倒驴葫芦", quality: "紫", desc: "腰上那只紫皮葫芦，分舵弟子都认得", slot: "equipment" },
           { name: "磨损藏银火镰", quality: "紫", desc: "老土司桑杰当年赏他的火镰，磨得发亮", slot: "equipment" },
         ],
         sundries: [
-          { name: "土司私兵夜袭令牌", desc: "他私下查到的一块令牌，怀疑土司府有人冒名作乱", slot: "bag" },
-          { name: "三十年前褪墨旧账抄本", desc: "替老土司翻案用的旧账抄本", slot: "bag" },
+          { name: "前朝蜀王牙牌", desc: "收账收来的旧牙牌，他拿来压桌角", slot: "bag" },
+          { name: "蜜蜡残珠", desc: "早年讨饭时捡的半串蜜蜡，散了只剩几颗", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -350,11 +350,11 @@ export default { residentGroup: {
       stealables: {
         equipment: [
           { name: "铜框单边镜", quality: "蓝", desc: "她比对账册时戴的单片镜", slot: "equipment" },
-          { name: "驯化信雀哨", quality: "绿", desc: "召唤鸽舍信鸽用的哨子", slot: "equipment" },
+          { name: "黄铜雪纹算盘坠", quality: "绿", desc: "算盘上掉下来的坠子，她串在腰带上", slot: "equipment" },
         ],
         sundries: [
-          { name: "对账铁证抄本", desc: "她拼出来的一份对账铁证", slot: "bag" },
-          { name: "双份税单抄本", desc: "她怀疑有人做了两本税账的证据", slot: "bag" },
+          { name: "唐堡水力总图", desc: "不知从哪抄来的水力图，她当宝贝卷着", slot: "bag" },
+          { name: "摸金犀角照影灯", desc: "夜里查账用的小灯，罩子是犀角磨的", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -399,8 +399,8 @@ export default { residentGroup: {
           { name: "老兵的护腕", quality: "绿", desc: "盐帮时戴的护腕，他一直没换", slot: "equipment" },
         ],
         sundries: [
-          { name: "跌打酒", desc: "替弟子揉伤用的跌打酒", slot: "bag" },
-          { name: "陆福生私通粮单副本", desc: "他从盐帮旧识那里弄来的粮单副本", slot: "bag" },
+          { name: "叫花百草跌打泥", desc: "断腿发作时自己敷的百草泥", slot: "bag" },
+          { name: "锦官烧刀子", desc: "执法前要喝两口，执法后再喝两口", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -445,8 +445,8 @@ export default { residentGroup: {
           { name: "黄铜灶王护身坠", quality: "绿", desc: "挂在灶台边的灶王坠，她说能保粥不糊", slot: "equipment" },
         ],
         sundries: [
-          { name: "全村粮药契凭", desc: "逃民们托她保管的粮药契", slot: "bag" },
-          { name: "大娘红糖炒面", desc: "她自己炒的红糖炒面，给体弱的孩子", slot: "bag" },
+          { name: "锦官续命丹", desc: "义坊留着救急的丹药，轻易不动", slot: "bag" },
+          { name: "广汉大锅盔", desc: "粥棚分剩的锅盔，她揣着路上吃", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -492,7 +492,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "流亡凭证", desc: "逃出玉泉寨时托人写的凭证", slot: "bag" },
-          { name: "旧界石泥拓", desc: "他偷偷拓下的玉泉寨界石，留着当念想", slot: "bag" },
+          { name: "老坑碎石样本", desc: "从玉泉寨逃出来时顺手揣的碎石", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -537,7 +537,7 @@ export default { residentGroup: {
           { name: "旧护身符", quality: "绿", desc: "他戴了很多年的护身符，看不出来历", slot: "equipment" },
         ],
         sundries: [
-          { name: "残纹竹板", desc: "他敲断的上一块竹板，舍不得扔", slot: "bag" },
+          { name: "千机竹符", desc: "墟界守约的暗号竹符，刻纹只有他看得懂", slot: "bag" },
           { name: "曲措乡界石拓片", desc: "一张发黄的界石拓片", slot: "bag" },
         ],
       },
@@ -584,7 +584,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "莲花落竹板", desc: "她最宝贝的那副竹板", slot: "bag" },
-          { name: "蜀锦绣帕", desc: "从绣楼带出来的绣帕，背面绣着她的小名", slot: "bag" },
+          { name: "花池桃花青稞酿", desc: "葫芦里换过三回酒，这回是桃花酿", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -628,8 +628,8 @@ export default { residentGroup: {
           { name: "旧铜算盘珠手串", quality: "白", desc: "当铺时用旧的算盘珠串成的手串", slot: "equipment" },
         ],
         sundries: [
-          { name: "伪造地契样本", desc: "鬼墟里收来、用来教弟子辨假的地契", slot: "bag" },
-          { name: "唐伯渊货单", desc: "他暗中记下的一份可疑货单", slot: "bag" },
+          { name: "乌金开锁钢丝囊", desc: "鬼墟赌包开锁的家伙，卷成一小囊", slot: "bag" },
+          { name: "假死药", desc: "给输红眼的赌客备的药，吃了像死人", slot: "bag" },
         ],
       },
       brief: "丐帮七袋暗账长老，九袋鬼墟总瓢把子",
@@ -674,11 +674,11 @@ export default { residentGroup: {
       stealables: {
         equipment: [
           { name: "百面易容匣", quality: "紫", desc: "装着上百张面具的易容匣", slot: "equipment" },
-          { name: "人皮易容薄胎", quality: "蓝", desc: "她最得意的一张薄胎面具", slot: "equipment" },
+          { name: "素银易容粉盒", quality: "蓝", desc: "换皮寮里最常开的那只粉盒", slot: "equipment" },
         ],
         sundries: [
-          { name: "唐门退墨药水", desc: "换皮消灾时用来退掉旧墨迹的药水", slot: "bag" },
-          { name: "古蜀真伪验印镜", desc: "她辨古董真伪用的铜镜", slot: "bag" },
+          { name: "桃花鱼鳔换颜胶", desc: "贴脸的鱼鳔胶，一盒能换三张脸", slot: "bag" },
+          { name: "八荒残页·打狗古谱", desc: "赌桌上押来的残页，她看不懂也不肯出手", slot: "bag" },
         ],
       },
       brief: "丐帮六袋净衣巧手，执掌鬼墟赌包与换皮消灾",

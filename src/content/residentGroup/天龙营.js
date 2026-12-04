@@ -30,7 +30,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "天龙弟子令", desc: "分发给新入教弟子的令牌", slot: "bag" },
-          { name: "曲措布防全图", desc: "他私藏的一份布防图", slot: "bag" },
+          { name: "天都大力丸", desc: "玄甲底下常备的大力丸", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -71,11 +71,11 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "旧天王印", quality: "紫", desc: "他被废前的天王印", slot: "equipment" },
+          { name: "百八老蜜蜡念珠", quality: "紫", desc: "囚在石室里抄经时数的那串念珠", slot: "equipment" },
           { name: "止戈玉令", quality: "橙", desc: "前代天王的玉令，他一直没有交出去", slot: "equipment" },
         ],
         sundries: [
-          { name: "手抄止戈经", desc: "他亲手抄的止戈经", slot: "bag" },
+          { name: "天竺粗香饼", desc: "抄经点的香饼，廉价得呛人", slot: "bag" },
           { name: "八部天龙经", desc: "石室里唯一的一部经书", slot: "bag" },
         ],
       },
@@ -164,10 +164,10 @@ export default { residentGroup: {
       stealables: {
         equipment: [
           { name: "夜叉鬼面", quality: "紫", desc: "夜叉部护法的鬼面", slot: "equipment" },
-          { name: "黑金密使符", quality: "紫", desc: "夜叉部密使的信符", slot: "equipment" },
+          { name: "黑曜石手串", quality: "紫", desc: "黑纱下露出的那串黑曜石", slot: "equipment" },
         ],
         sundries: [
-          { name: "夜叉密札", desc: "夜叉部送来的一份密札", slot: "bag" },
+          { name: "见血封喉毒粉", desc: "夜叉行事只带这一包", slot: "bag" },
           { name: "三息醉香粉", desc: "她惯用的迷香", slot: "bag" },
         ],
       },
@@ -228,7 +228,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "修罗焚心香", desc: "修罗宫独有的香", slot: "bag" },
-          { name: "寒毒方略", desc: "修罗宫秘传的一卷寒毒方略", slot: "bag" },
+          { name: "百花软筋粉", desc: "红衣里袖口藏的软筋粉", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -376,12 +376,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "纳兰银铃", quality: "蓝", desc: "她化名时戴的银铃", slot: "equipment" },
+          { name: "格桑铃", quality: "蓝", desc: "唱曲时系在腕上的小铃", slot: "equipment" },
           { name: "银丝编织护踝铃", quality: "绿", desc: "她跳舞时戴的护踝铃", slot: "equipment" },
         ],
         sundries: [
           { name: "紧那罗曲谱", desc: "紧那罗部秘传的曲谱", slot: "bag" },
-          { name: "天竺安神香", desc: "客帐里常点的香", slot: "bag" },
+          { name: "云南沉水香块", desc: "客帐里点的香，掩住一身药气", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },

@@ -29,7 +29,7 @@ export default { residentGroup: {
         { name: "旧铜算盘珠手串", quality: "白", desc: "算租粮用的算盘珠串成的手串", slot: "equipment" },
       ],
       sundries: [
-        { name: "双份税单抄本", desc: "他私下誊抄的租粮账，怕上头查账时对不上", slot: "bag" },
+        { name: "贡措海盐", desc: "收租收来的盐，按斗折粮", slot: "bag" },
         { name: "三曲炒面干粮袋", desc: "下溪卡收租时带的干粮", slot: "bag" },
       ],
     },
@@ -210,7 +210,7 @@ export default { residentGroup: {
     stealables: {
       equipment: [
         { name: "八思巴玉印拓片", quality: "紫", desc: "大学者的身份凭证", slot: "equipment" },
-        { name: "天竺沉香念珠", quality: "蓝", desc: "辩经时手里转的念珠", slot: "equipment" },
+        { name: "老山檀香护心珠", quality: "蓝", desc: "辩经时捻的那串檀香珠", slot: "equipment" },
       ],
       sundries: [
         { name: "天麻提气散", desc: "辩经太久时提神用的药散", slot: "bag" },
@@ -306,7 +306,7 @@ export default { residentGroup: {
       ],
       sundries: [
         { name: "七十味珍珠丸", desc: "法王殿中常备的丸药", slot: "bag" },
-        { name: "老土司真地契原件", desc: "他手里握着的一份地契原件，谁也不知道他打算怎么用", slot: "bag" },
+        { name: "老参酥油茶", desc: "法王每日一盏的老参酥油茶", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -344,7 +344,7 @@ export default { residentGroup: {
     },
     stealables: {
       equipment: [
-        { name: "天竺沉香念珠", quality: "蓝", desc: "师父送他的念珠", slot: "equipment" },
+        { name: "净莲木鱼坠", quality: "蓝", desc: "击掌三问前要先敲一敲的木鱼坠", slot: "equipment" },
         { name: "萨迦三色护法牌", quality: "绿", desc: "辩经坛弟子的护法牌", slot: "equipment" },
       ],
       sundries: [
@@ -392,7 +392,7 @@ export default { residentGroup: {
         { name: "萨迦三色护法牌", quality: "绿", desc: "外务少当家的护法牌", slot: "equipment" },
       ],
       sundries: [
-        { name: "双份税单抄本", desc: "她查出来的一份做了手脚的税单", slot: "bag" },
+        { name: "西域锁脉金丝软绳", desc: "护仓铁卫教她的那根金丝软绳", slot: "bag" },
         { name: "甜奶茶", desc: "庄仓里常备的一壶奶茶", slot: "bag" },
       ],
     },

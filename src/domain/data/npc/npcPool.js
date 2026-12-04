@@ -35,8 +35,8 @@ export const NPC_POOL = [
         { name: "精铁护腕", quality: "绿", desc: "背布样磨肩时戴的护腕", slot: "equipment" },
       ],
       sundries: [
-        { name: "蜀锦绣帕", desc: "随身带的布样", slot: "bag" },
-        { name: "广汉细棉布", desc: "一卷准备卖给熟客的细棉布", slot: "bag" },
+        { name: "大集状元红绸", desc: "压箱底的一匹红绸，说要卖给办喜事的人家", slot: "bag" },
+        { name: "马帮醒神油", desc: "赶长路时抹太阳穴的醒神油", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -259,7 +259,7 @@ export const NPC_POOL = [
       ],
       sundries: [
         { name: "天麻提气散", desc: "切磋前服的药散", slot: "bag" },
-        { name: "雪山炒面干粮", desc: "上山时带的干粮", slot: "bag" },
+        { name: "狼曲酥油炒面", desc: "上山前在狼曲镇买的炒面", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -299,7 +299,7 @@ export const NPC_POOL = [
         { name: "红绳铜哨", quality: "绿", desc: "招揽客人用的铜哨", slot: "equipment" },
       ],
       sundries: [
-        { name: "小贩的夹层木箱", desc: "藏稀罕货的夹层木箱", slot: "bag" },
+        { name: "核桃糕", desc: "担子上卖剩的核桃糕，自己先吃两块", slot: "bag" },
         { name: "半张欠条", desc: "不知谁欠他的半张欠条", slot: "bag" },
       ],
     },
@@ -332,12 +332,12 @@ export const NPC_POOL = [
     },
     stealables: {
       equipment: [
-        { name: "半块银锁片", quality: "绿", desc: "他贴身藏着的半块银锁片", slot: "equipment" },
+        { name: "旧银长命锁", quality: "绿", desc: "不知从哪捡的长命锁，他说是自己小时候的", slot: "equipment" },
         { name: "旧护身符", quality: "绿", desc: "他从不离身的旧护身符", slot: "equipment" },
       ],
       sundries: [
-        { name: "破碗莲花签", desc: "他讨饭用的破碗里的签", slot: "bag" },
-        { name: "缺角半文钱", desc: "他留着的半文钱", slot: "bag" },
+        { name: "莲纹铜牌", desc: "庙里求来的铜牌，饿极了也没舍得当", slot: "bag" },
+        { name: "百味囊", desc: "讨来的零碎吃食都塞这个囊里", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -370,7 +370,7 @@ export const NPC_POOL = [
     stealables: {
       equipment: [
         { name: "赤金步摇", quality: "绿", desc: "她上台时戴的步摇", slot: "equipment" },
-        { name: "铃铛", quality: "蓝", desc: "她水袖上缝的铃铛", slot: "equipment" },
+        { name: "云锦香囊", quality: "蓝", desc: "上台前挂在衣襟里的香囊", slot: "equipment" },
       ],
       sundries: [
         { name: "鹅梨帐中香饼", desc: "她房里点的香饼", slot: "bag" },
@@ -406,7 +406,7 @@ export const NPC_POOL = [
     },
     stealables: {
       equipment: [
-        { name: "青鸢私印", quality: "蓝", desc: "他刻的私印", slot: "equipment" },
+        { name: "青玉断纹琴轸佩", quality: "蓝", desc: "典当了琴，只留下这枚琴轸佩", slot: "equipment" },
         { name: "铜框单边镜", quality: "蓝", desc: "他读书时戴的单片镜", slot: "equipment" },
       ],
       sundries: [
@@ -557,12 +557,12 @@ export const NPC_POOL = [
     },
     stealables: {
       equipment: [
-        { name: "半块银锁片", quality: "绿", desc: "她压箱底的银锁片", slot: "equipment" },
-        { name: "红线", quality: "白", desc: "她给人牵线用的红线", slot: "equipment" },
+        { name: "松石小坠", quality: "绿", desc: "年轻时陪嫁的小坠子，一直戴着", slot: "equipment" },
+        { name: "村社护佑结", quality: "白", desc: "村社分的护佑结，她给自己也留了一个", slot: "equipment" },
       ],
       sundries: [
-        { name: "大娘红糖炒面", desc: "她亲手炒的红糖炒面", slot: "bag" },
-        { name: "大娘秘制酥油茶壶", desc: "她的宝贝茶壶", slot: "bag" },
+        { name: "一串糖葫芦", desc: "给村口孩子买的糖葫芦，总多买一串", slot: "bag" },
+        { name: "老阿雅婶的止咳散", desc: "咳起来没完，药是邻居给的", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -638,7 +638,7 @@ export const NPC_POOL = [
         { name: "旧护身符", quality: "绿", desc: "她从寺里求来的护身符", slot: "equipment" },
       ],
       sundries: [
-        { name: "安息香", desc: "她还愿时点的香", slot: "bag" },
+        { name: "藏红花药浴包", desc: "还愿路上备的药浴包，夜里泡脚", slot: "bag" },
         { name: "洁白献礼哈达", desc: "她献给佛前的哈达", slot: "bag" },
       ],
     },
@@ -710,7 +710,7 @@ export const NPC_POOL = [
     stealables: {
       equipment: [
         { name: "桃木平安牌", quality: "白", desc: "他卖给人的平安牌", slot: "equipment" },
-        { name: "青鸢私印", quality: "蓝", desc: "他不知从哪得来的私印", slot: "equipment" },
+        { name: "灵芝玉如意", quality: "蓝", desc: "云游路上人家谢的玉如意，他随手挂着", slot: "equipment" },
       ],
       sundries: [
         { name: "青城柏香符", desc: "他画的符", slot: "bag" },
@@ -875,7 +875,7 @@ export const NPC_POOL = [
       ],
       sundries: [
         { name: "雅州边茶砖", desc: "替村里采买的茶砖", slot: "bag" },
-        { name: "对账铁证抄本", desc: "她抄的一份对账凭据", slot: "bag" },
+        { name: "才旦的薄荷脑", desc: "看账看久了往太阳穴抹一点", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },
@@ -960,7 +960,7 @@ export const NPC_POOL = [
       ],
       sundries: [
         { name: "雪山当归丸", desc: "他用来交换的丹药", slot: "bag" },
-        { name: "雪山炒面干粮", desc: "下山带的干粮", slot: "bag" },
+        { name: "雪山派晨练餐", desc: "换货换来的干粮，还是晨练那份口味", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },

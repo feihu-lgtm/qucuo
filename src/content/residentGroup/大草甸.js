@@ -30,8 +30,8 @@ export default { residentGroup: {
           { name: "狼牙护心铜镜", quality: "紫", desc: "护心镜上留着三道刀印，都是他亲手砍的", slot: "equipment" },
         ],
         sundries: [
-          { name: "血刀通行木牌", desc: "门下出入营地的木牌，编号从初一排到卅", slot: "bag" },
-          { name: "血刀暗粮密信", desc: "写给草甸边几户牧民的密信，催他们交粮", slot: "bag" },
+          { name: "血刀信物", desc: "门下出入营地认的那块信物", slot: "bag" },
+          { name: "五步断肠散", desc: "刀上抹的药，门里只有他有", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -75,10 +75,10 @@ export default { residentGroup: {
       stealables: {
         equipment: [
           { name: "黑铁狼牙吊坠", quality: "绿", desc: "门主赏的狼牙吊坠，他挂在脖子上从不摘", slot: "equipment" },
-          { name: "狼筋护腕", quality: "绿", desc: "用狼筋缠成的护腕，勒得手腕发紫", slot: "equipment" },
+          { name: "结绳护腕串", quality: "绿", desc: "自己用筋绳编的护腕，勒得手腕发紫", slot: "equipment" },
         ],
         sundries: [
-          { name: "血刀断刃", desc: "入门那天领的第一把断刃，已经缺了三个口", slot: "bag" },
+          { name: "铁蒺藜暗器", desc: "入门发的一把铁蒺藜，撒出去从不捡", slot: "bag" },
           { name: "官造青稞干粮", desc: "从过路商队手里抢来的干粮，舍不得一次用完", slot: "bag" },
         ],
       },
@@ -128,7 +128,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "格桑花籽", desc: "随身揣着的花籽，说要种在营地边", slot: "bag" },
-          { name: "小牧童的口哨", desc: "放羊时吹的口哨，现在只敢夜里偷偷吹", slot: "bag" },
+          { name: "牦牛奶疙瘩", desc: "放牧时偷揣的奶疙瘩，含一天不化", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -177,8 +177,8 @@ export default { residentGroup: {
           { name: "老兵的护腕", quality: "绿", desc: "从死去同伴手上解下来的护腕", slot: "equipment" },
         ],
         sundries: [
-          { name: "血刀过境腰牌", desc: "营里给他的过境牌，他想凭它混进锦官城", slot: "bag" },
-          { name: "川西行路图（残）", desc: "那趟镖的路线图，被血浸过一角", slot: "bag" },
+          { name: "大草甸野蜂蜜", desc: "过境时从草甸树洞掏的蜂蜜", slot: "bag" },
+          { name: "高原红景天", desc: "走长路备的红景天，嚼着不喘", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -222,11 +222,11 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "虎乳牙", quality: "蓝", desc: "猎户传说中从它幼崽身上掉下的乳牙", slot: "equipment" },
-          { name: "老猎户的狼牙护符", quality: "蓝", desc: "一位老猎户留在温泉边的护符，被它叼回了洞", slot: "equipment" },
+          { name: "巡检铜虎腰牌", quality: "蓝", desc: "不知哪个巡检丢在温泉边的铜腰牌", slot: "equipment" },
+          { name: "玳瑁老花镜", quality: "蓝", desc: "镜腿咬断了一边，不知原主去了哪里", slot: "equipment" },
         ],
         sundries: [
-          { name: "虎王筋", desc: "它蜕下的旧筋，坚韧如皮绳", slot: "bag" },
+          { name: "虎王牙", desc: "换下来的一颗旧牙，卡在温泉石缝里", slot: "bag" },
           { name: "温泉边的青石子", desc: "它最常趴着的那块岩石旁的石子", slot: "bag" },
         ],
       },

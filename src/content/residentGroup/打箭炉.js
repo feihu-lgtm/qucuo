@@ -441,7 +441,7 @@ export default { residentGroup: {
       ],
       sundries: [
         { name: "雅州边茶砖", desc: "驿栈里给刀客暖身的茶砖", slot: "bag" },
-        { name: "酥油茶", desc: "等人时喝的酥油茶", slot: "bag" },
+        { name: "粗陶茶碗", desc: "柜台下那只豁口茶碗，接头的人认碗不认人", slot: "bag" },
       ],
     },
     intimacy: { threshold: 60 },

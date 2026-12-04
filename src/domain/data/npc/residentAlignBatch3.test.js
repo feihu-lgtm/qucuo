@@ -17,6 +17,8 @@ import { ensureNpcCombatData } from "../../rules/npc/npcGeneration.js";
 import { initCombatState, resolveBattleTurn } from "../../rules/quickBattle/battleEngine.js";
 import { setSeed } from "../../../utils/rng.js";
 import { figureIdentityLegend } from "../../rules/prompt/calls/sideCalls.js";
+import { QUCUO_SHOPS } from "../shops/shopCatalog.js";
+import { readFileSync, readdirSync } from "node:fs";
 
 const GROUPS = ["打箭炉", "雅江", "广汉", "丹霞城", "大草甸", "后山平台", "天龙营", "焚风渡", "琼隆古墟", "雾隐寨", "白塔", "顶峰"];
 const GROUP_SIZES = { 打箭炉: 10, 雅江: 12, 广汉: 15, 丹霞城: 9, 大草甸: 6, 后山平台: 3, 天龙营: 9, 焚风渡: 10, 琼隆古墟: 9, 雾隐寨: 6, 白塔: 3, 顶峰: 1 };
@@ -173,6 +175,7 @@ const ROWS = [
 const ALL = ROWS.map(([, n]) => n);
 const DISTRICTS = new Set(Object.keys(RESIDENT_NPCS));
 const sigNames = (n) => deriveSignatureMoveset(n)?.map((m) => m.name).join("|") ?? null;
+const EVERYONE = [...ROWS, ...Object.entries(COMPANION_PROFILES).map(([k, c]) => ["companion", { ...c, id: k }])];
 const NEW_SIG = ALL.filter((n) => BEFORE[n.id][5] === null);
 
 describe("第三批：名册与快照覆盖", () => {
@@ -354,4 +357,33 @@ describe("第三批：身份对照提示事实", () => {
     expect(legend).toContain("采买");
     expect(legend).toContain("石料");
   });
+});
+
+// npcContext 会把 stealables 当成 NPC 所持物喂给 AI，游走池 OC 还会经 ocCarryItems 落成真货：
+// 任务 rewards/required/交付物里的专属物若留在 stealables，玩家可绕过任务直接偷或讨到手。
+describe("第三批：stealables 不含任务专属物", () => {
+  const questText = (() => {
+    const dir = new URL("../../../content/quest/", import.meta.url);
+    return readdirSync(dir)
+      .filter((f) => f.endsWith(".js") && !f.includes(".test."))
+      .map((f) => readFileSync(new URL(f, dir), "utf8"))
+      .join("\n");
+  })();
+  const shopNames = new Set(
+    Object.values(QUCUO_SHOPS).flatMap((s) => (s.items || []).map((it) => it.name)),
+  );
+
+  it("任务文本能被读到（防止扫描目录为空而假绿）", () => {
+    expect(questText.length).toBeGreaterThan(10000);
+    expect(shopNames.size).toBeGreaterThan(50);
+  });
+
+  for (const [scope, n] of EVERYONE) {
+    it(`${scope}/${n.name} 的可偷物不含非在售的任务专属物`, () => {
+      const offenders = [...(n.stealables?.equipment || []), ...(n.stealables?.sundries || [])]
+        .map((it) => it.name)
+        .filter((name) => !shopNames.has(name) && questText.includes(name));
+      expect(offenders).toEqual([]);
+    });
+  }
 });

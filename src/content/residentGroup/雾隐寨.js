@@ -29,7 +29,7 @@ export default { residentGroup: {
           { name: "苗银花丝耳坠", quality: "蓝", desc: "她最喜欢的一对耳坠，银丝细得像蛛网", slot: "equipment" },
         ],
         sundries: [
-          { name: "半枚教主青银令", desc: "另半枚在先代圣母手里，合起来才能调动全教", slot: "bag" },
+          { name: "孔雀胆酒", desc: "银冠教主的酒，别人喝一口就倒", slot: "bag" },
           { name: "百花蛊香囊", desc: "贴身的香囊，里头养着一只认主的小蛊", slot: "bag" },
         ],
       },
@@ -71,12 +71,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "赤蜈毒王冠", quality: "橙", desc: "她私下打造的冠，只在赤蜈堂里戴给心腹看", slot: "equipment" },
+          { name: "金蚕母蛊囊", quality: "橙", desc: "赤蜈派首领的蛊囊，养着一只母蛊", slot: "equipment" },
           { name: "翡翠毒液扳指", quality: "紫", desc: "扳指里藏着一滴剧毒，握手就能下毒", slot: "equipment" },
         ],
         sundries: [
-          { name: "麻九娘三方毒账", desc: "记着她与外头三方势力往来的毒账", slot: "bag" },
-          { name: "赤蜈血令", desc: "赤蜈派调人的血令，见令如见首领", slot: "bag" },
+          { name: "苗疆蛊母", desc: "她亲手喂大的蛊母，谁也不许碰", slot: "bag" },
+          { name: "孔雀胆封喉吹箭", desc: "袖里那支吹箭，见血就封喉", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -122,7 +122,7 @@ export default { residentGroup: {
           { name: "苗银暗器囊", quality: "蓝", desc: "装吹箭的小囊，绣着她自己的名字", slot: "equipment" },
         ],
         sundries: [
-          { name: "碧背蟾涎", desc: "药房里珍藏的蟾涎，治瘴毒用", slot: "bag" },
+          { name: "蛇药", desc: "药房里配的蛇药，嘴毒心软的那种软", slot: "bag" },
           { name: "蛇药粉", desc: "随身带的蛇药，见人被咬就撒", slot: "bag" },
         ],
       },
@@ -164,12 +164,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "百草老玉佩", quality: "紫", desc: "历代百草长老相传的玉佩", slot: "equipment" },
+          { name: "紫泥百草壶", quality: "紫", desc: "煎了几十年百草的紫泥壶", slot: "equipment" },
           { name: "藏银银针囊", quality: "蓝", desc: "装着一套银针，针尾刻着百草纹", slot: "equipment" },
         ],
         sundries: [
-          { name: "百草续命膏", desc: "她亲手熬的续命膏，只给重伤者", slot: "bag" },
-          { name: "紫叶七星草", desc: "殿后自种的药草，晒干了随身带着", slot: "bag" },
+          { name: "雪山当归", desc: "祖灵殿药柜里最贵的一味", slot: "bag" },
+          { name: "虎糖草", desc: "守殿夜里嚼的甜草根", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -210,12 +210,12 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "赤蜈铜牌", quality: "绿", desc: "赤蜈派外事执事的铜牌", slot: "equipment" },
+          { name: "青铜戒尺牌", quality: "绿", desc: "外事执事认人的铜牌", slot: "equipment" },
           { name: "沉甸甸的碎银荷包", quality: "绿", desc: "腰间常挂的荷包，里头碎银叮当响", slot: "equipment" },
         ],
         sundries: [
-          { name: "赤蜈暗账", desc: "他替麻九娘记的暗账，另抄了一份留作保命", slot: "bag" },
-          { name: "雾隐寨秘道残图", desc: "他偷画的秘道图，跑路时要用", slot: "bag" },
+          { name: "狂战丸", desc: "替麻九娘办硬事时才吃", slot: "bag" },
+          { name: "缅甸蛇酒", desc: "走南路带回来的蛇酒，泡了三年", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -256,11 +256,11 @@ export default { residentGroup: {
       },
       stealables: {
         equipment: [
-          { name: "防瘴紫苏囊", quality: "绿", desc: "她自己缝的紫苏囊，进瘴林必带", slot: "equipment" },
+          { name: "藏红花香囊", quality: "绿", desc: "采药时挂在腰上的香囊", slot: "equipment" },
           { name: "雄黄平安荷包", quality: "绿", desc: "教主赏她的荷包，她舍不得用", slot: "equipment" },
         ],
         sundries: [
-          { name: "紫叶七星草", desc: "刚采下的七星草，准备拿去药房", slot: "bag" },
+          { name: "山阴清瘴丹", desc: "进瘴地前含一粒", slot: "bag" },
           { name: "祛瘴花茶", desc: "她在茶棚学会的花茶，常分给迷路的人", slot: "bag" },
         ],
       },

@@ -169,7 +169,7 @@ export default { residentGroup: {
         ],
         sundries: [
           { name: "熊山续骨膏", desc: "她摔伤时敷的续骨膏", slot: "bag" },
-          { name: "熊猫笋", desc: "熊猫谷弟子送她的笋", slot: "bag" },
+          { name: "桂花糖", desc: "输一场罚自己不许吃，糖一直攒着没动", slot: "bag" },
         ],
       },
       intimacy: { threshold: 60 },
@@ -489,7 +489,7 @@ export default { residentGroup: {
           { name: "旧护身符", quality: "绿", desc: "护谷弟子系在它竹窝边的旧护身符", slot: "equipment" },
         ],
         sundries: [
-          { name: "熊猫笋", desc: "它抱着不撒手的熊猫笋", slot: "bag" },
+          { name: "熊山松茸", desc: "它从竹林边刨出来的松茸，啃一口就丢着玩", slot: "bag" },
           { name: "竹叶青蛇胆", desc: "它在竹林里扒出来的蛇胆", slot: "bag" },
         ],
       },
@@ -531,7 +531,7 @@ export default { residentGroup: {
           { name: "青城练气服", quality: "绿", desc: "值守时穿的练气服", slot: "equipment" },
         ],
         sundries: [
-          { name: "熊猫笋", desc: "他收着的熊猫笋", slot: "bag" },
+          { name: "艾草止血贴", desc: "给熊猫换竹席时划破手，随身带着这个", slot: "bag" },
           { name: "金疮药", desc: "被熊猫抓伤时敷的药", slot: "bag" },
         ],
       },

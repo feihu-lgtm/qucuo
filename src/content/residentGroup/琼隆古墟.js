@@ -259,7 +259,7 @@ export default { residentGroup: {
         { name: "左旋黑铜转经轮", quality: "蓝", desc: "卜算前转的黑铜转经轮", slot: "equipment" },
       ],
       sundries: [
-        { name: "安魂香", desc: "卜算楼里常点的香", slot: "bag" },
+        { name: "达摩清心丸", desc: "炙骨占卜前要先服一粒", slot: "bag" },
         { name: "中阴还魂散", desc: "她备着给求卦人压惊的药散", slot: "bag" },
       ],
     },

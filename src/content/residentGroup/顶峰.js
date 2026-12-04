@@ -28,7 +28,7 @@ export default { residentGroup: {
           { name: "冷水鱼骨坠", quality: "白", desc: "它在潭底捞鱼留下的骨头，自己串在藤上", slot: "equipment" },
         ],
         sundries: [
-          { name: "雪猿灵桃", desc: "崖壁背阴处采下的桃子，舍不得吃藏着", slot: "bag" },
+          { name: "冻不化的霜花", desc: "崖底潭边采的霜花，它捧在手里不化", slot: "bag" },
           { name: "温泉边的青石子", desc: "它最爱的一颗圆石，被摸得发亮", slot: "bag" },
         ],
       },
