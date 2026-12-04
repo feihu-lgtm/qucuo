@@ -135,20 +135,31 @@ export function carryDefSig(oc) {
   ];
   return names.sort().join("|");
 }
-export function reconcileCarrySnapshot(oc, snapshot) {
+// 生成件 id 形（`${npcId}_oc\d`/`_item_\d`/`_mount`/`_trophy`）——不此形的是外来件
+// （玩家赠礼经 itemDelivery 写入，id 是礼物原 id），对账时一律保留（Review 0001）。
+const GENERATED_ID_TAIL = /(_oc\d+|_item_\d+|_mount|_trophy)$/;
+export function reconcileCarrySnapshot(oc, snapshot, { soldKeys, npcId } = {}) {
   if (!oc || !Array.isArray(snapshot)) return snapshot;
-  const base = ocCarryItems(oc, { id: `recon_${oc.id || oc.name}`, name: oc.name });
+  const base = ocCarryItems(oc, { id: npcId || oc.id || oc.name, name: oc.name });
   const snapNames = new Set(snapshot.map((i) => i?.name));
-  const baseNames = new Set(base.map((i) => i?.name));
+  const baseByName = new Map(base.map((i) => [i.name, i]));
   const out = [];
   for (const item of snapshot) {
     if (!item?.name) continue;
     if (item.stolen) { out.push(item); continue; }        // 被偷痕迹保留（占位防复活）
-    if (baseNames.has(item.name)) out.push(item);          // 仍在定义中保留
+    if (item.id && !GENERATED_ID_TAIL.test(item.id)) { out.push(item); continue; } // 赠礼等外来件保留
+    const tmpl = baseByName.get(item.name);
+    if (tmpl) {
+      // 仍在定义中：品阶/描述等以模板为准（换代降档旧件不留高品阶，Review 0004），痕迹字段保留
+      out.push({ ...tmpl, ...Object.fromEntries(Object.entries(item).filter(([k]) => ["stolen", "id"].includes(k))) });
+    }
     // 否则：未被动过却已不在定义 → 剔除（换代旧件）
   }
   for (const b of base) {
-    if (!snapNames.has(b.name)) out.push({ ...b });        // 定义新增补入
+    if (snapNames.has(b.name)) continue;
+    // 玩家买走过的库存不因换代对账重新上架（Review 0003）：sold 按生成 id 记，正源同口径
+    if (soldKeys && b.id && soldKeys[b.id]) continue;
+    out.push({ ...b });                                    // 定义新增补入
   }
   return out;
 }

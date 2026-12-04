@@ -85,7 +85,8 @@ export function stealFromNpc(state, npc, { now = Date.now() } = {}) {
   }
 
   return {
-    changes: { skills: (prev) => prev.some((skill) => skill.id === result.skill.id) ? prev : [...prev, result.skill] },
+    // 落账判重同 collectLearnableMoves 口径：按招名不按 id——换代招与旧招同槽 id 撞车，按 id 判重会把新招吞掉
+    changes: { skills: (prev) => prev.some((skill) => skill.name === result.skill.name && (skill.quality || "白") === (result.skill.quality || "白")) ? prev : [...prev, result.skill] },
     logs: [
       { t: "cmd", text: `> 偷窃 ${npc.name}` },
       { t: "desc", text: `  你悄然窥破${npc.name}出手的门道，趁其不备，竟将「${result.move.name}」这一手偷学了去！` },

@@ -170,7 +170,7 @@ export const residentNpcRule = {
       // 带入驻场身，否则晋升即洗白、被扒过的固定物重复再生（Review 实证）。
       .map((npc) => {
         if (npc?.homeResident && wanderPositions[npc.name]?.carrySnapshot && !existingByName.get(npc.name)?.carriedItems) {
-          return { ...npc, carriedItems: snapshotCarryFor(npc, wanderPositions[npc.name]) };
+          return { ...npc, carriedItems: snapshotCarryFor(npc, wanderPositions[npc.name], npcTradeOf(state.npcState, npc)) };
         }
         return npc;
       });
@@ -283,7 +283,7 @@ export const residentNpcRule = {
         // 新来者按册落座；已在房的老人保留 roam 走出来的实际座次（册子由 ocWander 回写同步）
         if (!existing && wanderPositions[adv.name]?.inner) npc.innerRoom = wanderPositions[adv.name].inner;
         // 无活副本时按册上随身物快照补回——偷/卖/扔痕迹跨据点不重置（防重复扒窃）
-        if (!existing && wanderPositions[adv.name]?.carrySnapshot) npc.carriedItems = snapshotCarryFor(adv, wanderPositions[adv.name]);
+        if (!existing && wanderPositions[adv.name]?.carrySnapshot) npc.carriedItems = snapshotCarryFor(adv, wanderPositions[adv.name], npcTradeOf(state.npcState, adv));
         return npc;
       });
     const advRosterNames = new Set(worldAdventurers.map((npc) => npc.name));
@@ -310,7 +310,7 @@ export const residentNpcRule = {
         if (passer.passerArt) npc.passerArt = passer.passerArt;
         // OC 游走者无活副本时按册上随身物快照补回（与冒险者层同一防扒口径）
         if (!reuse && passer.ocWanderer && wanderPositions[passer.name]?.carrySnapshot) {
-          npc.carriedItems = snapshotCarryFor(passer, wanderPositions[passer.name]);
+          npc.carriedItems = snapshotCarryFor(passer, wanderPositions[passer.name], npcTradeOf(state.npcState, passer));
         }
         return npc;
       });
@@ -322,11 +322,12 @@ export const residentNpcRule = {
     const hasStalePassers = (room.npcs || []).some((npc) => isStalePasser(npc) || isStaleOcWanderer(npc));
     // v0.24.19 Review 0002：快照与池定义对账——指纹相符照用快照（偷/卖/扔痕迹不动），
 // 指纹不符（定义换代或旧档无指纹）按物品名对账：剔除换代旧件、补入新增、stolen 痕迹保留不复活。
-function snapshotCarryFor(advLike, wanderEntry) {
+function snapshotCarryFor(advLike, wanderEntry, trade) {
   const snap = (wanderEntry?.carrySnapshot || []).map((item) => ({ ...item }));
   const oc = OC_BY_NAME[advLike?.name];
   if (!oc) return snap;
-  return carryDefSig(oc) === wanderEntry?.carrySnapshotSig ? snap : reconcileCarrySnapshot(oc, snap);
+  if (carryDefSig(oc) === wanderEntry?.carrySnapshotSig) return snap;
+  return reconcileCarrySnapshot(oc, snap, { soldKeys: trade?.sold || {}, npcId: advLike?.id });
 }
 
 // ── WO-25H 活世界驻场层：据点覆写增删 + 离线编队代表上线（ Kenshi 式：

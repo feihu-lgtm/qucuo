@@ -116,9 +116,7 @@ export function deriveMovesetFromSig(npc, sig, { levelCap } = {}) {
       ...(custom.effects || {}), // 可选：覆盖/追加独门效果
       quality,
       archetype: archetypeId,
-      // id 含招名（v0.24.19 Review 0003）：同名招即同一身份，换代招不再是同一个 id——
-      // 旧档已学旧招（老格式 sig_uid_槽位）不与新招撞 id，新招可学可偷，旧招保留不复活。
-      id: custom.id || (custom.name ? `sig_${uid}_${slotKey}_${custom.name}` : `sig_${uid}_${slotKey}`),
+      id: custom.id || `sig_${uid}_${slotKey}`,
       name: custom.name || archetypeId, // 专属名字，没填退回原型名
       desc: custom.desc,
       signature: true,

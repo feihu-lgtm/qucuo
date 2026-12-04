@@ -4504,7 +4504,7 @@ export const ADVENTURER_POOL_IP = Object.freeze([
     kungfu: {
       school: "古道会",
       moves: [
-        { name: "马铃惊敌", desc: "甩动铜铃扰乱视线" },
+        { name: "马铃惊敌", desc: "甩动铜铃干扰敌视线，铃音乱耳难辨来势" },
         { name: "背架护背", desc: "借茶砖架硬挡身后偷袭" },
       ],
     },

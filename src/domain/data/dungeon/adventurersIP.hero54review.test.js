@@ -57,24 +57,82 @@ describe("Review 0002：v0.24.18 形态旧快照对账", () => {
 });
 
 describe("Review 0003：换代招可学、旧招不复活、同名不重复", () => {
-  it("招 id 含招名——同槽换代不再是同一身份", () => {
+  it("招 id 保持 sig_uid_slot 不变——旧档已学招 id 不变（主人裁定只改判定不改 id）", () => {
     const adv = find("立春·折柳剑");
     const sig = ocSignatureMoves(adv);
     const ms = deriveMovesetFromSig({ id: adv.id, name: adv.name, levelCap: adv.levelCap }, sig, { levelCap: adv.levelCap });
     const atk = ms.find((m) => m.name === "折柳分风");
-    expect(atk.id).toContain("折柳分风");
-    // 旧档已学旧招（老格式 id sig_<uid>_攻击、名 折柳剑诀）不挡新招
+    expect(atk.id).toBe(`sig_${adv.id}_攻击`);
+    // 非 54 人 NPC 同理：陈飞狐的招 id 也是槽位格式
+    const cfh = find("陈飞狐");
+    const ms2 = deriveMovesetFromSig({ id: cfh.id, name: cfh.name, levelCap: cfh.levelCap }, ocSignatureMoves(cfh), { levelCap: cfh.levelCap });
+    expect(ms2.find((m) => m.name === "连珠三矢").id).toBe(`sig_${cfh.id}_攻击`);
+  });
+  it("旧档已学旧招（同 id 不同名）→换代新招可学可偷", () => {
+    const adv = find("立春·折柳剑");
+    const sig = ocSignatureMoves(adv);
+    const ms = deriveMovesetFromSig({ id: adv.id, name: adv.name, levelCap: adv.levelCap }, sig, { levelCap: adv.levelCap });
+    // 旧档：玩家已学 折柳剑诀，id 与新招完全相同（同槽撞车）——按名判定仍视为未学
     const skills = [{ id: `sig_${adv.id}_攻击`, name: "折柳剑诀" }];
     const learnable = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: ms }, "signature", skills, {});
     expect(learnable.map((m) => m.name)).toContain("折柳分风");
   });
+
   it("同名招按身份判已学——学过的不重复出现", () => {
     const adv = find("立春·折柳剑");
     const sig = ocSignatureMoves(adv);
     const ms = deriveMovesetFromSig({ id: adv.id, name: adv.name, levelCap: adv.levelCap }, sig, { levelCap: adv.levelCap });
     const learned = ms.find((m) => m.name === "折柳分风");
-    const skills = [{ id: learned.id, name: "折柳分风" }];
+    const skills = [{ id: learned.id, name: "折柳分风", quality: learned.quality }];
     const learnable = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: ms }, "signature", skills, {});
     expect(learnable.map((m) => m.name)).not.toContain("折柳分风");
+  });
+});
+
+describe("Review 二轮：0001 礼物保留/0003 已售不补/0004 品阶模板为准/0005 同名不同品/0006 落槽", () => {
+  const adv = find("立春·折柳剑");
+  it("0001 赠礼（外来 id 件）对账不丢", () => {
+    const legacy = [
+      { name: "青稞酒", id: "x_oc0", slot: "bag", stolen: false },
+      { name: "江湖急救包", id: "gift_abc123", slot: "bag", stolen: false }, // 玩家送的礼
+    ];
+    const out = reconcileCarrySnapshot(adv, legacy);
+    expect(out.map((i) => i.name)).toContain("江湖急救包");
+    expect(out.map((i) => i.name)).not.toContain("青稞酒");
+  });
+  it("0003 玩家买走过的库存不因对账重新上架", () => {
+    const base = ocCarryItems(adv, { id: adv.id, name: adv.name });
+    const sword = base.find((i) => i.name === "青锋剑");
+    // 快照缺青锋剑（被买走），sold 按其生成 id 记账
+    const legacyNoSword = base.filter((i) => i.name !== "青锋剑").map((i) => ({ ...i }));
+    const out = reconcileCarrySnapshot(adv, legacyNoSword, { soldKeys: { [sword.id]: true }, npcId: adv.id });
+    expect(out.map((i) => i.name)).not.toContain("青锋剑");
+    // 无 sold 记录的对照组：补入（定义新增语义）
+    const out2 = reconcileCarrySnapshot(adv, [{ name: "青稞酒", id: "x_oc0", slot: "bag" }], { npcId: adv.id });
+    expect(out2.map((i) => i.name)).toContain("青锋剑");
+  });
+  it("0004 同名不同品阶旧件以模板为准（紫随身符→绿）", () => {
+    const legacy = [{ name: "折柳剑随身符", id: "x_oc2", quality: "紫", slot: "equipment", stolen: false }];
+    const out = reconcileCarrySnapshot(adv, legacy, { npcId: adv.id });
+    const t = out.find((i) => i.name === "折柳剑随身符");
+    expect(t.quality).toBe("绿");
+  });
+  it("0005 同名不同品的通用招不互挡——学过白档拼力一击仍可学高品阶同名招", () => {
+    const sig = ocSignatureMoves(adv);
+    const ms = deriveMovesetFromSig({ id: adv.id, name: adv.name, levelCap: adv.levelCap }, sig, { levelCap: adv.levelCap });
+    const skills = [{ id: "sig_other_攻击", name: "拼力一击", quality: "白" }];
+    const learnable = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: ms }, "signature", skills, {});
+    // 折柳剑 moveset 无拼力一击（两招皆落槽），但若有同名高品阶招不应被白档挡住——用直接构造验证
+    const msFake = [...ms, { id: "sig_x_攻击", name: "拼力一击", quality: "紫", type: ms[0].type }];
+    const learnable2 = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: msFake }, "signature", skills, {});
+    expect(learnable2.filter((m) => m.name === "拼力一击").map((m) => m.quality)).toContain("紫");
+    // 同名同品仍判已学不重复
+    const skills2 = [{ id: "z", name: "折柳分风", quality: ms.find((m) => m.name === "折柳分风").quality }];
+    const learnable3 = collectLearnableMoves({ name: adv.name, levelCap: adv.levelCap, moveset: ms }, "signature", skills2, {});
+    expect(learnable3.map((m) => m.name)).not.toContain("折柳分风");
+  });
+  it("0006 马铃惊敌（干扰）落状态槽不落攻击槽", () => {
+    const sig = ocSignatureMoves(find("霜蹄铃"));
+    expect(sig["状态"]?.name).toBe("马铃惊敌");
   });
 });

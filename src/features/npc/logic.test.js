@@ -187,7 +187,7 @@ describe("NPC skill-learning logic", () => {
 
   it("reports when all eligible moves are already learned", () => {
     const result = learnNpcSkill(makeState({
-      skills: [{ id: "move_teaching_palm" }],
+      skills: [{ id: "move_teaching_palm", name: "掌法", quality: "白" }],
     }), npc);
 
     expect(result).toEqual({
