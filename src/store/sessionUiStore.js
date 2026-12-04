@@ -53,6 +53,8 @@ export const sessionUiStore = createStore(() => ({
   // 夜色精修：正文默认宋体；像素字体保留为设置里的可选项（玩家主动选过才用）。
   font: lsGet("wuxia_mud_ui_font_v2") === "pixel" ? "pixel" : "song",
   isDayMode: lsGet("wuxia_mud_day_mode") === "1",
+  // v0.24.18 全局「轻量版」立绘开关：开则npc立绘优先取 <名字>·lite.webp
+  liteArt: lsGet("wuxia_mud_lite_art") === "1",
   nsfwOn: true,
   gm: false,
   isMobile: isMobileViewport(),
@@ -95,6 +97,7 @@ sessionUiStore.subscribe((state, prev) => {
   if (state.font !== prev.font) { lsSet("wuxia_mud_ui_font_v2", state.font); setDomDataset("font", state.font); }
   if (state.isDayMode !== prev.isDayMode) {
     lsSet("wuxia_mud_day_mode", state.isDayMode ? "1" : "0");
+    lsSet("wuxia_mud_lite_art", state.liteArt ? "1" : "0");
     setDomDataset("theme", state.isDayMode ? "day" : "night");
   }
   if (state.mobileColumn !== prev.mobileColumn) writeMobileColumn(undefined, state.mobileColumn);
@@ -140,6 +143,7 @@ export const setApiCfg = fieldSetter("apiCfg");
 export const setUiScale = fieldSetter("uiScale");
 export const setFont = fieldSetter("font");
 export const setIsDayMode = fieldSetter("isDayMode");
+export const setLiteArt = fieldSetter("liteArt");
 export const setNsfwOn = fieldSetter("nsfwOn");
 export const setGm = fieldSetter("gm");
 export const setIsMobile = fieldSetter("isMobile");
