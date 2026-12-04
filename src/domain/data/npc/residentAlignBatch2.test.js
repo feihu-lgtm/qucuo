@@ -12,6 +12,7 @@ import { deriveSignatureMoveset } from "../../rules/npc/npcMovesets.js";
 import { NPC_SIGNATURE_MOVES } from "./npcSignatureMoves.js";
 import { decideNpcMove } from "../../rules/combat/aiDecision.js";
 import { resolveTurn } from "../../rules/combat/resolveTurn.js";
+import { collectShopItemNames, isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 import xueshan from "../../../content/residentGroup/雪山派.js";
 import tusi from "../../../content/residentGroup/鱼定土司.js";
 import yuquan from "../../../content/residentGroup/玉泉寨.js";
@@ -156,7 +157,6 @@ describe("机制零漂移：补字段不改既有裁决", () => {
 
 describe("stealables 不得含任务专属物（防绕过任务偷取）", () => {
   it("quest/** 递归扫（name/c()/「」三口径）减在售豁免：本批 stealables 零命中", async () => {
-    const { collectShopItemNames, isQuestExclusiveItem } = await import("../../../tests/questItemGuard.js");
     const shopItems = collectShopItemNames();
     expect(shopItems.size).toBeGreaterThan(50);
     // 正例锁（防守卫空转）：六件任务专属必判 true，在售通货必判 false
