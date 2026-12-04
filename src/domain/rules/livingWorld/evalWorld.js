@@ -9,19 +9,20 @@
 //   districtOwner    世界.据点归属[district]（纯账面读取，覆写裁决不走这里防循环）
 //   flag             世界.旗号[flag] 真值
 //   questDone        世界.任务册[quest].done 真值
-//   season           由 state.time 游戏日推算：每 30 天一季，春夏秋冬循环（day 0 起为春）
+//   season           由 time/calendar.js 推算：四季各 6 节气 90 天，360 天一年（day 0 立春）
 //   situationActive  世界.据点局势 任意据点含该局势 id（可配 district 收窄）
 //   worldState       引用另一条世界状态断言（静态校验保证无环，这里做防环兜底）
 
 import { factionTensionProxy, getTension } from "../conflict/tension.js";
+import { calendarOf } from "../time/calendar.js";
 
 function worldOf(state) {
   return state?.varTree?.世界 || state?.世界 || {};
 }
 
+// 季节口径归 CAL-1 历法唯一出处：四季各 6 个节气 / 90 天，第 0 天立春。
 export function currentSeason(state) {
-  const day = Math.floor((state?.time ?? 0) / 24);
-  return ["春", "夏", "秋", "冬"][Math.floor(day / 30) % 4];
+  return calendarOf(state?.time ?? 0).season;
 }
 
 // 单谓词求值。ctx.activeStates 供 worldState 谓词查已决议结果（可选）。

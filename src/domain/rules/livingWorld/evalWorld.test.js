@@ -38,9 +38,12 @@ describe("WO-25D evalPredicate", () => {
     expect(evalPredicate({ type: "situationActive", id: "sit_herb_shortage", district: "鱼定村" }, state)).toBe(false);
   });
 
-  it("season：每 30 天一季", () => {
+  it("season：CAL-1 口径，四季各 90 天，360 天一年", () => {
     expect(currentSeason(mkState({}, 0))).toBe("春");
-    expect(currentSeason(mkState({}, 30 * 24))).toBe("夏");
+    expect(currentSeason(mkState({}, 89 * 24))).toBe("春");
+    expect(currentSeason(mkState({}, 90 * 24))).toBe("夏");
+    expect(currentSeason(mkState({}, 270 * 24))).toBe("冬");
+    expect(currentSeason(mkState({}, 360 * 24))).toBe("春");
     expect(evalPredicate({ type: "season", in: ["春"] }, mkState({}, 0))).toBe(true);
     expect(evalPredicate({ type: "season", in: ["冬"] }, mkState({}, 0))).toBe(false);
   });
