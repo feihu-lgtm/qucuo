@@ -1,20 +1,34 @@
 name: CI
 
+# v0.x 提速改造（第一批·止血解锁）：
+# - 单轨 verify 跑全量（含 pages 构建），main 推送后由 needs: verify 的下游接力部署/同步，
+#   消除旧 deploy.yml / release-sync.yml 重复全量测试与「未过 CI 抢推 release」倒挂。
+# - PR 并发取消（同 PR 新 push 作废旧跑）；push: main 不取消防乱序。
+# - checkout 用 filter: blob:none 部分克隆提速，PR 额外补拉 base_ref 保 merge-base 完整
+#   （ratchet 抬升比对与 repoGuards 的 git show origin/main:... 依赖它）。
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
-permissions:
-  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
+      - name: Fetch PR base ref（保 merge-base 完整）
+        if: github.event_name == 'pull_request'
+        run: git fetch --filter=blob:none origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -25,6 +39,61 @@ jobs:
       - run: npm run verify:props
       - run: npm run ratchet
         env:
-          # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵
-          # （pull_request 事件此值为空串，ratchet 候选链自动回落目标分支/origin/main）
-          RATCHET_BASE_REF: ${{ github.event.before }}
+          # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵。
+          # 注意 pull_request synchronize 事件其实也会带 before（=PR 前次 head）——
+          # 若照传则比对对象变成 PR 自己的旧 head，多 commit 递进抬限会蒙混过关；
+          # 故仅 push 事件传值，PR 事件显式置空串让候选链回落目标分支/origin/main。
+          RATCHET_BASE_REF: ${{ github.event_name == 'push' && github.event.before || '' }}
+      - name: Upload Pages artifact
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy-pages:
+    needs: verify
+    # 只从 main 发布——workflow_dispatch 在特性分支上跑也不许把分支包推上线（Review 0001）
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # 串行部署防乱序：两次 main 推送时旧包不得盖新包
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  release-sync:
+    needs: verify
+    # 只从 main 同步——workflow_dispatch 在特性分支上跑也不许把分支推上 release（Review 0001）
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+    # main 每落一卷，release 分支跟进——argonmeow 更新器盯 release；
+    # 串行队列防乱序回滚。verify 全绿才轮到本 job，未过 CI 抢推的洞已堵。
+    concurrency:
+      group: release-sync
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward release to main
+        # 不把 release 抓到本地，git 无法判定快进必拒推（首跑即翻车实录）。
+        # 两次 main 推送的 verify 完成顺序可能颠倒：较旧的 HEAD 推 release 必被拒成红——
+        # 推前先判 HEAD 是否已是 origin/release 祖先（即较新同步已完成），是则干净跳过。
+        run: |
+          git fetch origin +refs/heads/release:refs/remotes/origin/release
+          if git merge-base --is-ancestor HEAD origin/release; then
+            echo "HEAD 已含在 origin/release 中（较新推送已完成同步），跳过。"
+          else
+            git push origin HEAD:refs/heads/release
+          fi

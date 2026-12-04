@@ -13,7 +13,7 @@ import { openLetters } from "../../store/sessionUiStore.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import React, { useState, useEffect } from "react";
 import ModalShell from "../primitives/ModalShell.jsx";
-import { CURRENT_VERSION } from "../../utils/version.js";
+import { CURRENT_VERSION, BUILD_SHA } from "../../utils/version.js";
 import { getState as getMusicState, subscribe as subscribeMusic } from "../../infra/musicPlayer.js";
 import { OVERLAY, closeOverlay, openOverlay, toggleOverlay, useOverlay } from "../../store/uiStore.js";
 import { useGameStore } from "../../store/gameStore.js";
@@ -100,8 +100,9 @@ export function DevControls({ theme, addLog, inMenu = false }) {
 }
 
 export function VersionHistoryButton({ theme, compact = false }) {
-  const fullLabel = CURRENT_VERSION.version ? `${CURRENT_VERSION.version} · ${CURRENT_VERSION.time}` : CURRENT_VERSION.time;
-  const label = compact ? (CURRENT_VERSION.version || CURRENT_VERSION.time) : fullLabel;
+  const shaSuffix = BUILD_SHA && BUILD_SHA !== "dev" ? `+${BUILD_SHA}` : "";
+  const fullLabel = CURRENT_VERSION.version ? `${CURRENT_VERSION.version}${shaSuffix} · ${CURRENT_VERSION.time}` : CURRENT_VERSION.time;
+  const label = compact ? `${CURRENT_VERSION.version || CURRENT_VERSION.time}${shaSuffix}` : fullLabel;
   return <Button variant="chrome" active={false} type="button" className={compact ? "topbar-version-btn" : undefined} onClick={() => openOverlay(OVERLAY.VERSION_HISTORY)} title={`当前版本「${CURRENT_VERSION.codename}」(${CURRENT_VERSION.time}) · 点击查看版本历史目录`}>{label}</Button>;
 }
 
