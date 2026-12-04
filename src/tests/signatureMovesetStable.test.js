@@ -44,3 +44,25 @@ describe("signatureMovesetStable 跨批守卫：内置表 NPC 加 kungfu 后输�
     console.log(`[signatureMovesetStable] 校验 ${inTable.length} 名表内带 kungfu NPC 输出一致`);
   });
 });
+
+describe("ocSignatureMoves 分槽语义守卫（否定/清除语境不得误判）", () => {
+  it("解毒/疗伤招不施毒、免控守势不落状态、远程射招落攻击", async () => {
+    const { ocSignatureMoves } = await import("../domain/rules/companion/ocKungfu.js");
+    const { ADVENTURER_POOL } = await import("../domain/data/dungeon/adventurers.js");
+    const byName = (n) => ADVENTURER_POOL.find((x) => x.name === n);
+    // 白凌霜「天山融雪功」恢复气血+解除中毒——应落疗伤槽，绝不可施毒
+    const bls = ocSignatureMoves(byName("白凌霜"));
+    expect(bls["疗伤"]?.name).toBe("天山融雪功");
+    expect(bls["疗伤"]?.archetype ?? "").not.toBe("施毒");
+    // 裴炽野「金刚怒目吼」打断敌方毒咒——不得带施毒原型
+    const pcy = ocSignatureMoves(byName("裴炽野"));
+    for (const v of Object.values(pcy)) expect(v.archetype ?? "").not.toBe("施毒");
+    // 聂秋红「昆仑罡气」免疫控制——应落防御槽而非状态
+    const nqh = ocSignatureMoves(byName("聂秋红"));
+    expect(nqh["防御"]?.name).toBe("昆仑罡气");
+    // 唐听竹「机簧弩射」远程射击——应落攻击槽
+    const tg = (await import("../content/residentGroup/蜀南唐堡.js")).default.residentGroup["蜀南唐堡"];
+    const tt = ocSignatureMoves(tg.find((x) => x.name === "唐听竹"));
+    expect(tt["攻击"]?.name).toBe("机簧弩射");
+  });
+});

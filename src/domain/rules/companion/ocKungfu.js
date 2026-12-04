@@ -25,7 +25,7 @@ const KEYWORDS = {
   疗伤: /回春|疗伤|回血|治愈|恢复[^，。]{0,6}(气血|生命)/g,
   防御: /防|挡|盾|招架|格挡|护体|护盾|庇|守|免疫|蹲|反弹|反击|闪避|回锋|不动|垒|无敌|佑/g,
   状态: /迷|惑|致乱|混乱|眩晕|控制|封穴|点穴|降低|削弱|沉睡|睡眠|致盲|麻痹|减速|蛊|毒|缚|定身|冰封|幻|魇|恐惧|干扰|疲劳|提升|蓄|爆发|倍/g,
-  攻击: /击|伤害|斩|打|刺|掌|拳|剑|刀|枪|踢|劈|砍|镖|针|钉|箭|鞭|镰|戟|棍|斧|杀|破|崩|噬|撕裂/g,
+  攻击: /击|伤害|斩|打|刺|掌|拳|剑|刀|枪|踢|劈|砍|镖|针|钉|箭|射|弩|鞭|镰|戟|棍|斧|杀|破|崩|噬|撕裂/g,
 };
 
 // 状态槽按描述挑更贴切的原型（同档位数值由原型×品阶决定，招名/描述由 OC 数据决定）
@@ -42,11 +42,17 @@ const DEFAULT_SLOT = {
   状态: { name: "虚实相扰", desc: "虚晃一招，扰乱对手的节奏。" },
 };
 
+// 否定/清除语境剥离：「解除中毒」「免疫控制」「打断毒咒」「驱散致盲」里的
+// 状态词不是本招施加的效果，而是被本招清除/抵御的对象——评分前先剥掉，
+// 否则解毒招会被判成施毒、免控守势会被判成控制招。
+const stripNegated = (text) =>
+  text.replace(/(解除?|祛除?|驱散?|清除?|化解?|免疫|抵御|打断|反弹?|防)[^，。；、]{0,8}?(中毒|毒咒|毒|蛊|封穴|点穴|致乱|混乱|眩晕|控制|沉睡|睡眠|致盲|麻痹|减速|定身|冰封|恐惧|燃烧|流血)/g, "$1");
+
 const scoreOf = (text, slot) => (text.match(KEYWORDS[slot]) || []).length;
 
 // 每招对每个槽的得分；首招对攻击槽 +0.5（"首招作攻击"的老约定，描述含糊时仍偏攻击）
 function slotScores(move, index) {
-  const text = `${move.name || ""}${move.desc || move.effect || ""}`;
+  const text = stripNegated(`${move.name || ""}${move.desc || move.effect || ""}`);
   const scores = {};
   for (const slot of SLOT_ORDER) scores[slot] = scoreOf(text, slot);
   if (index === 0) scores.攻击 += 0.5;
@@ -83,7 +89,7 @@ export function ocSignatureMoves(adv) {
     const m = moves[i];
     const entry = { name: m.name, desc: m.desc || m.effect };
     if (slot === "状态") {
-      const hit = STATUS_ARCHETYPES.find(([re]) => re.test(`${m.name}${m.desc || m.effect || ""}`));
+      const hit = STATUS_ARCHETYPES.find(([re]) => re.test(stripNegated(`${m.name}${m.desc || m.effect || ""}`)));
       if (hit) entry.archetype = hit[1];
     }
     sig[slot] = entry;
