@@ -21,14 +21,18 @@ export default function Hero54ProfileCard({ profile }) {
           <span>{profile[key]}</span>
         </div>
       ) : null))}
-      <div className="character-create-body-line">
-        <span>随身</span>
-        <span>{equipment.length ? equipment.join("、") : "兵刃尚未入册"}</span>
-      </div>
-      <div className="character-create-body-line">
-        <span>开局武学</span>
-        <span>{kungfu.join("、") || "未配"}</span>
-      </div>
+      {equipment.length > 0 && (
+        <div className="character-create-body-line">
+          <span>随身</span>
+          <span>{equipment.join("、")}</span>
+        </div>
+      )}
+      {kungfu.length > 0 && (
+        <div className="character-create-body-line">
+          <span>开局武学</span>
+          <span>{kungfu.join("、")}</span>
+        </div>
+      )}
       {profile.lifeHistory && (
         <details className="hero54-profile-bio">
           <summary>生平</summary>
