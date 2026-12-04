@@ -55,8 +55,13 @@ describe("轻量版开关渲染级即时生效（v0.24.18）", () => {
     act(() => { btn.click(); });
     expect(img().getAttribute("src")).not.toBe(before);
     expect(img().getAttribute("src")).toContain(encodeURIComponent("立春·折柳剑·lite") + ".webp");
-    expect(btn.textContent).toBe("轻量版");
+    expect(btn.textContent).toBe("清凉");
+    // v0.24.20 三档：再点进 v3——立春·折柳剑无 V3 图，回退清凉版不动；再点回常服
     act(() => { btn.click(); });
+    expect(btn.textContent).toBe("更清凉");
+    expect(img().getAttribute("src")).toContain(encodeURIComponent("立春·折柳剑·lite") + ".webp");
+    act(() => { btn.click(); });
+    expect(btn.textContent).toBe("常服");
     expect(img().getAttribute("src")).toBe(before);
   });
 

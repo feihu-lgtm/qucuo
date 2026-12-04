@@ -61,6 +61,13 @@ export function npcArtVariantKey(name, ctx = {}) {
   const has = (k) => Object.hasOwn(table, k);
 
   if (ctx.override && has(ctx.override)) return ctx.override;
+  // v0.24.20 立绘档位「更清凉」(artTier="v3")：登记了 V3 蒙眼池的 NPC 按游戏日轮换池内姿态，
+  // 压过情境/节气层（玩家显式推到最清凉档），唯显式 override 仍在最上。
+  if (ctx.artTier === "v3" && has("v3蒙眼1")) {
+    const rot = ((Math.max(1, Math.floor(Number(ctx.dayOfYear) || 1)) - 1) % 9) + 1;
+    const key = `v3蒙眼${rot}`;
+    if (has(key)) return key;
+  }
   if (name === "元朵朵" && ctx.dayOfYear === DUODUO_BIRTHDAY_DOY) return "生辰";
   const aff = Number(ctx.affection) || 0;
   const hour = Number(ctx.hour) || 0;

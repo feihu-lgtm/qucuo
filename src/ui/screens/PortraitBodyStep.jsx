@@ -36,7 +36,7 @@ export default function PortraitBodyStep({
   onBack,
   onContinue,
 }) {
-  const liteArt = useArtTier() === "lite";
+  const liteArt = useArtTier() !== "normal"; // v3 档对无 V3 预设回退清凉版
   const [mode, setMode] = useState("matched");
   const [showIntimateEdit, setShowIntimateEdit] = useState(true);
   const [editingKey, setEditingKey] = useState(null);

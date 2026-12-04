@@ -18,6 +18,7 @@ import {
   QUEST_ART,
   ROOM_ART,
   NPC_ART_LITE,
+  NPC_ART_V3_SET,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
@@ -73,7 +74,12 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
   if (uploadedPortraits && uploadedPortraits[name]) return uploadedPortraits[name];
   const variantFile = variantKey && NPC_ART_VARIANTS[name]?.[variantKey];
   if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
-  if (sessionUiStore.getState().artTier === "lite" && NPC_ART_LITE_SET.has(name)) {
+  const artTier = sessionUiStore.getState().artTier;
+  // v0.24.20 三档回退链：v3 档有 V3 图用 V3，无 V3（男侠/未登记）落清凉，再无落常服。
+  if (artTier === "v3" && NPC_ART_V3_SET.has(name)) {
+    return `${BASE}npc/${encodeURIComponent(name + "·v3")}.webp`;
+  }
+  if ((artTier === "lite" || artTier === "v3") && NPC_ART_LITE_SET.has(name)) {
     return `${BASE}npc/${encodeURIComponent(name + "·lite")}.webp`;
   }
   if (NPC_ART_SET.has(name)) return `${BASE}npc/${encodeURIComponent(name)}.webp`;
@@ -87,7 +93,9 @@ export function npcDisplayArtUrl(name, roomNpc, state) {
   // 化形同伴按 companionState 真实形态解析（resolveFormArtName，companionMeta 同口径）——
   // 不管传入的是兽名还是人名、也不管 roomNpc 带不带字段，都落到当前形态真名。
   const display = resolveFormArtName(roomNpc?.displayName || name, state?.companionState);
-  const variant = display ? npcArtVariantKey(display, npcArtVariantContext(display, state)) : null;
+  const artTierNow = sessionUiStore.getState().artTier;
+  const variantCtx = display ? { ...npcArtVariantContext(display, state), artTier: artTierNow } : null;
+  const variant = display ? npcArtVariantKey(display, variantCtx) : null;
   return npcArtUrl(roomNpc?.passerArt ? roomNpc : display, null, variant);
 }
 
