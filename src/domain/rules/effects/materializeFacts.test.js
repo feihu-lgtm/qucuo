@@ -171,6 +171,23 @@ describe("materializeFacts 十二律覆盖矩阵", () => {
     expect(out.changes.skills).toBeUndefined(); // 无变化不出 changes
   });
 
+  it("BESTOW_SKILL fact.skills 直落：同 id 异名（换代招）照授，同名同品幂等跳过（Review 三轮 0001）", () => {
+    const old = { id: "sig_adv_x_攻击", name: "旧招", quality: "绿", type: "外功" };
+    const state = { ...baseState(), skills: [old] };
+    // 换代招：id 撞旧招但名不同——定价端列为可学，此处必须照授（否则花了钱没学到）
+    const out = materializeFacts(state, [{ id: "Fx", op: "BESTOW_SKILL", skills: [
+      { id: "sig_adv_x_攻击", name: "新招", quality: "绿", type: "外功" },
+    ] }], {});
+    expect(out.changes.skills.filter((s) => s.name === "新招")).toHaveLength(1);
+    expect(out.changes.skills.some((s) => s.name === "旧招")).toBe(true); // 旧招保留
+    // 同名同品重放：幂等跳过不重复
+    const state2 = { ...baseState(), skills: [{ id: "z", name: "新招", quality: "绿" }] };
+    const out2 = materializeFacts(state2, [{ id: "Fy", op: "BESTOW_SKILL", skills: [
+      { id: "sig_adv_x_攻击", name: "新招", quality: "绿", type: "外功" },
+    ] }], {});
+    expect(out2.changes.skills?.filter((s) => s.name === "新招") || []).toHaveLength(0);
+  });
+
   it("PROGRESS_CULTIVATION：neigong 增加同步重算气血上限；stage 推进", () => {
     const state = baseState();
     const out = materializeFacts(state, [

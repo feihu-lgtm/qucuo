@@ -258,10 +258,13 @@ export function materializeFacts(state, facts, compiledWarrants) {
         if (Array.isArray(fact.skills) && fact.skills.length) {
           for (const raw of fact.skills) {
             if (!raw || typeof raw !== "object" || !raw.name) continue;
-            // 只按 id 幂等（Review 修）：tryLearnFromMaster 按 move id 定价——同名异 id
-            // 的招 legacy 也照收照授（重复条目），若此处按名跳过会出现「花了钱没学到」；
-            // 同 id 跳过足够保证同一事实重放幂等。
-            if (raw.id ? skills.some((sk) => sk.id === raw.id) : skills.some((sk) => sk.name === raw.name)) continue;
+            // 幂等身份与 collectLearnableMoves 同口径（v0.24.19 Review 三轮 0001）：
+            // 招名+品阶为招式身份——同 id 异名（换代招）是另一招，照授不误（定价端已按此口径
+            // 把它列为可学，此处若按 id 跳过会「花了钱没学到」）；同名同品才是同一招，
+            // 跳过足够保证同一事实重放幂等。任一侧缺品阶回退纯名匹配。
+            const dupSkill = (sk) => sk?.name === raw.name
+              && (!sk.quality || !raw.quality || sk.quality === raw.quality);
+            if (skills.some(dupSkill)) continue;
             const entry = { ...raw };
             if (entry.active) {
               const routeKey = entry.moveType || entry.type;

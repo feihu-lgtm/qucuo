@@ -81,6 +81,7 @@ import tangmen2 from "./quest/tangmen-2.js";
 import tangmenItems from "./item/tangmen-1.js";
 import residentsFillItems from "./item/residents-fill-1.js";
 import feihuItems from "./item/feihu-1.js";
+import hero54Items from "./item/hero54-1.js";
 import snowlandSectsItems from "./item/snowland-sects-1.js";
 import wuxianjiao from "./quest/wuxianjiao-1.js";
 import emei from "./quest/emei-1.js";
@@ -120,7 +121,7 @@ export const DEFAULT_CONTENT_PACKS = [
   pack24, pack25, pack26, pack27, pack28, pack29, pack30, pack31, pack32,
   pack33, pack34, pack35, pack36, pack37, pack38, pack39, pack40, pack41,
   pack42, pack43, pack44, pack45, pack46, pack47, pack48, pack49, pack50, pack51,
-  pack52, pack53, pack54, pack55, pack56, tangmenItems, yudingItems, pack57, lamaItems, tianlongItems, qingchengItems, residentsFillItems, feihuItems, paomaItems, snowlandSectsItems, brothelBmItems,
+  pack52, pack53, pack54, pack55, pack56, tangmenItems, yudingItems, pack57, lamaItems, tianlongItems, qingchengItems, residentsFillItems, feihuItems, hero54Items, paomaItems, snowlandSectsItems, brothelBmItems,
   residentDajianlu, districtDajianlu, residentDanxiacheng, districtDanxiacheng, residentFenfengdu, districtFenfengdu, residentQionglong, districtQionglong,
   residentBaita, residentHoushan,
 ];

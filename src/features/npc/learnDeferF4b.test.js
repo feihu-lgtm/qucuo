@@ -140,18 +140,27 @@ describe("judgeTurn learn 直签转写（learnRequest）", () => {
     expect((v.notes || []).join("")).toContain("束脩不足");
   });
 
-  it("同名异 id 照授不误跳过——定价按 id，跳过也只按 id（Review 修）", () => {
+  it("同名招按 名+品阶 身份幂等——已学同名（缺品阶回退纯名）跳过不重复收授（v0.24.19 口径）", () => {
+    // 定价端 collectLearnableMoves 同口径：同名（缺品阶回退纯名）判已学、不列为可学不定价；
+    // 此处跳过与之对齐，不会出现「花了钱没学到」。
     const state = makeState({ skills: [{ id: "kf_other", name: "太祖长拳", type: "外功" }] });
     const facts = [{
       id: "F1_1", op: "BESTOW_SKILL", npc: "老拳师",
       skills: [{ id: "mv_taizu", name: "太祖长拳", type: "外功", quality: "绿" }],
     }];
     const r = materializeFacts(state, facts, []);
-    // 同名异 id：照授（与 legacy/定价同语义）——两条共存
-    expect((r.changes?.skills || []).filter((s) => s.name === "太祖长拳")).toHaveLength(2);
-    // 同 id 才幂等跳过
-    const r2 = materializeFacts({ ...state, skills: r.changes.skills }, facts, []);
+    expect(r.changes?.skills).toBeUndefined(); // 同名（已学缺品阶→纯名命中）幂等跳过
+    // 同 id 同招重放亦幂等
+    const state2 = makeState({ skills: [{ id: "mv_taizu", name: "太祖长拳", type: "外功", quality: "绿" }] });
+    const r2 = materializeFacts(state2, facts, []);
     expect(r2.changes?.skills).toBeUndefined();
+    // 异名同 id（换代招）照授——定价端列为可学的必须落到实处
+    const facts2 = [{
+      id: "F1_2", op: "BESTOW_SKILL", npc: "老拳师",
+      skills: [{ id: "mv_taizu", name: "太祖新拳", type: "外功", quality: "绿" }],
+    }];
+    const r3 = materializeFacts(state2, facts2, []);
+    expect((r3.changes?.skills || []).filter((s) => s.name === "太祖新拳")).toHaveLength(1);
   });
 
 });
