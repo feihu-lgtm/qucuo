@@ -65,4 +65,19 @@ describe("ocSignatureMoves 分槽语义守卫（否定/清除语境不得误判�
     const tt = ocSignatureMoves(tg.find((x) => x.name === "唐听竹"));
     expect(tt["攻击"]?.name).toBe("机簧弩射");
   });
+  it("反例锁：主动施毒/单字「化」动词不触发剥离", async () => {
+    const { ocSignatureMoves } = await import("../domain/rules/companion/ocKungfu.js");
+    const { ADVENTURER_POOL } = await import("../domain/data/dungeon/adventurers.js");
+    // 裴惊蛰「碧血化尸功：化尸功引爆敌方体内毒」——「化」是招式本身而非清除动词，施毒原型不许丢
+    const pjz = ocSignatureMoves(ADVENTURER_POOL.find((x) => x.name === "裴惊蛰"));
+    expect(pjz["状态"]?.name).toBe("碧血化尸功");
+    expect(pjz["状态"]?.archetype).toBe("施毒");
+    expect(pjz["防御"]?.name).not.toBe("碧血化尸功");
+    // 合成反例：「防不胜防的剧毒」——防+不胜是攻势描述，不是抵御行为，仍判施毒
+    const syn = ocSignatureMoves({ name: "试", kungfu: { school: "试", moves: [
+      { name: "毒砂漫天", effect: "他若防守严密便改用毒砂，剧毒顺势侵体" },
+    ] } });
+    const hit = Object.values(syn).some((v) => (v.archetype ?? "") === "施毒");
+    expect(hit, "单字「防」不触发剥离——主动施毒仍应判施毒").toBe(true);
+  });
 });

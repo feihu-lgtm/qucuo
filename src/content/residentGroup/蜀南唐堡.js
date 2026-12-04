@@ -54,7 +54,7 @@ export default { residentGroup: {
       intimacy: { threshold: 60 },
       lifeHistory: "唐门机关师，当年试弩伤了右耳，从此只听一边。寡言倔强，只认机括不认人情。对唐三少敬重，对二房的私账看不过眼，堡里精巧的机关多半出自她的手。", fullBio: "唐门机关师，当年试弩伤了右耳，从此只听一边。寡言倔强，只认机括不认人情。对唐三少敬重，对二房的私账看不过眼，堡里精巧的机关多半出自她的手。",
       likes: "精巧的机簧、安静的工棚、懂行的知音", hobby: "拆解机括、画簧片图样、养一只信鸽", tradeStyle: "机关活按工论价，偷工减料的活不接",
-      kungfu: { school: "唐门", moves: [{ "name": "机簧弩射", "effect": "袖珍机弩连发，精巧致命" }, { "name": "簧片封穴", "effect": "簧片弹出打穴，声微力透" }] },
+      kungfu: { school: "唐门", moves: [{ "name": "机簧弩射", "effect": "袖珍机弩连发，箭箭精巧致命" }, { "name": "簧片封穴", "effect": "簧片弹出打穴，声微力透" }] },
       stealables: { equipment: [{ "name": "机括子母弩", "quality": "蓝", "desc": "唐听竹随身的家当", "slot": "equipment" },{ "name": "牛皮防溅工匠围裙", "quality": "蓝", "desc": "唐听竹随身的家当", "slot": "equipment" }], sundries: [{ "name": "蛇药", "desc": "唐听竹随身带着的", "slot": "bag" }] },
 
       carry: [
