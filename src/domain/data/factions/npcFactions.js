@@ -20,6 +20,12 @@ export const FACTION = {
   SAJIA: "萨迦世家",
   GAJU: "噶举山人",
   BENMEN: "古象雄苯门",
+  // FAC-1 拍板升格的曲措本地驻地势力（侠客池以此四名挂靠，不再归散人）。
+  // 驻场成员与基线张力尚未登记：MEMBERS / TENSION_PAIRS 待各自内容单补齐。
+  DAJIANLU: "打箭炉",
+  PAOMASHAN: "跑马山",
+  KANGBA_MABANG: "康巴马帮",
+  KANGBA_WUMENG: "康巴武盟",
 };
 
 const F = FACTION;

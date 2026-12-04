@@ -22,6 +22,12 @@ export const FACTIONS = Object.freeze([
   { name: "萨迦世家", districts: ["丹霞城"], foes: [] },
   { name: "噶举山人", districts: ["焚风渡"], foes: [] },
   { name: "古象雄苯门", districts: ["琼隆古墟"], foes: [] },
+  // FAC-1 拍板升格的曲措本地驻地势力：打箭炉坐镇同名据点（此前无主），
+  // 跑马山/康巴马帮/康巴武盟暂无外层节点可坐镇；敌对关系待各自内容单定稿。
+  { name: "打箭炉", districts: ["打箭炉"], foes: [] },
+  { name: "跑马山", districts: [], foes: [] },
+  { name: "康巴马帮", districts: [], foes: [] },
+  { name: "康巴武盟", districts: [], foes: [] },
 ]);
 
 export const FACTION_NAMES = Object.freeze(FACTIONS.map((faction) => faction.name));
