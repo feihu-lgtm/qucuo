@@ -52,6 +52,16 @@ export function evaluateChangedFiles(files, { docExists = true } = {}) {
   return { watched, docUpdated, pass: watched.length === 0 || docUpdated };
 }
 
+// 门禁决策纯函数（单测直接覆盖）：
+//   - 唯一硬拦截：非 PR 上下文文档残留草稿字「本 PR」（exit 1）
+//   - 触链缺文档：PR 与 push（及本地）上下文一律只警告（exit 0）——
+//     v0.x 提速改造口径：PR 绿合后 main 红的倒挂不可接受，文档欠账靠评审与定期清理兜底。
+export function decideDocsGate({ watched = [], docUpdated = false, docHasDraft = false, prContext = false }) {
+  if (!prContext && docHasDraft) return { verdict: "fail-draft", exitCode: 1 };
+  if (watched.length === 0 || docUpdated) return { verdict: "pass", exitCode: 0 };
+  return { verdict: "warn-missing", exitCode: 0 };
+}
+
 function changedFiles({ base, head }) {
   if (base) return runGit(["diff", "--name-only", `${base}...${head}`]);
   if (process.env.GITHUB_BASE_REF) {
@@ -72,32 +82,27 @@ function main() {
   const files = changedFiles(args);
   const result = evaluateChangedFiles(files, { docExists: existsSync(DOC_PATH) });
   const prContext = Boolean(args.base || process.env.GITHUB_BASE_REF);
-  if (!prContext && existsSync(DOC_PATH) && readFileSync(DOC_PATH, "utf8").includes("本 PR")) {
+  const decision = decideDocsGate({
+    watched: result.watched,
+    docUpdated: result.docUpdated,
+    docHasDraft: existsSync(DOC_PATH) && readFileSync(DOC_PATH, "utf8").includes("本 PR"),
+    prContext,
+  });
+  if (decision.verdict === "fail-draft") {
     console.error("AI 调用链文档门禁：失败");
     console.error("main/非 PR 上下文中的架构说明不得残留状态草稿「本 PR」。");
     console.error("请按 git 历史改成“已合并 #编号”；仍在开的 PR 写“待合 #编号”。");
-    process.exit(1);
+    process.exit(decision.exitCode);
   }
-  if (result.pass) {
-    if (result.watched.length) console.log("AI 调用链文档门禁：通过（架构说明已随本轮更新）");
-    else console.log("AI 调用链文档门禁：通过（本轮未触碰调用链关键文件）");
-    return;
-  }
-  // v0.x 提速改造：PR 迭代期触链未更文档降级为非阻断警告（止血解锁）——
-  // 文档欠账由合入前的 main 上下文（push/非 PR）硬拦截兜底，那时必须补齐或写明不变。
-  if (prContext) {
-    console.warn("AI 调用链文档门禁：警告（PR 上下文不阻断）");
+  if (decision.verdict === "warn-missing") {
+    console.warn("AI 调用链文档门禁：警告（不阻断）");
     console.warn("本轮改动了调用链关键文件：");
     for (const file of result.watched) console.warn(`  - ${file}`);
-    console.warn(`缺少同轮更新：${DOC_PATH}——合入 main 前请补齐，push 上下文仍是硬拦截。`);
+    console.warn(`缺少同轮更新：${DOC_PATH}——请尽快补齐；v0.x 提速期 PR 与 push 上下文均不阻断。`);
     return;
   }
-  console.error("AI 调用链文档门禁：失败");
-  console.error("本轮改动了调用链关键文件：");
-  for (const file of result.watched) console.error(`  - ${file}`);
-  console.error(`但缺少同轮更新：${DOC_PATH}`);
-  console.error("请在同一 PR 至少补一行当前状态/契约变化；若确认无架构变化，也写明“本次行为不变”。");
-  process.exit(1);
+  if (result.watched.length) console.log("AI 调用链文档门禁：通过（架构说明已随本轮更新）");
+  else console.log("AI 调用链文档门禁：通过（本轮未触碰调用链关键文件）");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

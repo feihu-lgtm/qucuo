@@ -149,6 +149,16 @@ describe("CI 与 npm run verify 同构（防两边分叉各留盲区）", () => 
     expect(existsSync(".github/workflows/release-sync.yml"), "release-sync.yml 应已移除").toBe(false);
   });
 
+  it("shadow 慢抽样独立成轨，不占 ci.yml（PR 不多 skipped 检查、schedule 不空带 verify）", () => {
+    const ci = readFileSync(".github/workflows/ci.yml", "utf-8");
+    expect(ci.includes("shadow-sample"), "ci.yml 不应再挂 shadow-sample job").toBe(false);
+    expect(ci.includes("schedule:"), "ci.yml 不应再有 schedule 触发").toBe(false);
+    const shadow = readFileSync(".github/workflows/shadow.yml", "utf-8");
+    expect(shadow).toMatch(/schedule:/);
+    expect(shadow).toMatch(/workflow_dispatch/);
+    expect(shadow).toMatch(/shadow:sample/);
+  });
+
   it("npm run verify 跑的就是 CI 那两步", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
     const v = pkg.scripts?.verify || "";

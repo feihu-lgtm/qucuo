@@ -17,7 +17,7 @@ Read this file first before modifying any code. Source code and CI gates are the
    Extend existing `companion`, `npcTrade`, and unified prompt/context helpers instead of creating parallel subsystems or hand-rolling separate NPC context snippets per screen or hook.
 
 5. **AI 调用链说明同步**
-   `docs/AI调用链架构说明.md` 是 AI 调用线的活文档。改动 AI 调用入口、回合管线、事实落盘、状态写入口、提示词冰山、结构化输出契约、判官/场记板/十二律时，必须在同一 PR 更新该文档。CI 的 `npm run docs-gate` 是硬门禁：触碰调用链关键文件而未同 PR 更新文档会失败。
+   `docs/AI调用链架构说明.md` 是 AI 调用线的活文档。改动 AI 调用入口、回合管线、事实落盘、状态写入口、提示词冰山、结构化输出契约、判官/场记板/十二律时，必须在同一 PR 更新该文档。CI 的 `npm run docs-gate` 在 PR 与 push 上下文缺文档只警告不阻断（v0.x 提速口径）；唯一硬拦截是非 PR 上下文文档残留「本 PR」草稿字样。
 
 6. **版本号持续递增（自 v0.3.0 起）与版本四文件禁改令**
    - **日常开发 PR 严禁修改版本四文件**：`package.json`、`package-lock.json`、`src/utils/version-current.json`、`src/utils/version-history.json`。版本统一由每天收工的单次 Release PR 执行 `version:bump` 发号。
@@ -47,7 +47,7 @@ Every PR or local change must pass all checks with zero skipped tests:
 
 - `npm run verify:fast` runs ESLint and Vitest locally.
 - `npm run verify` runs ESLint, Vitest, and the production Pages build (matches CI).
-- `npm run ratchet` enforces all architectural red lines and debt ceilings (matches CI).
+- `npm run ratchet` enforces all architectural red lines and debt ceilings (matches CI). 结构棘轮低于上限只告警不阻断，周度用 `npm run ratchet:tighten` 一键收紧回写。
 - `npm run stats` prints current metrics (`largeFiles`, `externalInfraImports`, `mudRpgHookArgs`, `directAiCalls`, `directStateWrites`).
 
 See `docs/护栏.md` for details on the CI checks and ratchet ceilings.

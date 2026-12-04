@@ -11,9 +11,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    # 每日 04:20 UTC 跑一次 shadow 抽样（不阻塞主干：独立 job，成败不影响 verify）
-    - cron: "20 4 * * *"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -53,11 +50,16 @@ jobs:
 
   deploy-pages:
     needs: verify
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    # 只从 main 发布——workflow_dispatch 在特性分支上跑也不许把分支包推上线（Review 0001）
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
       pages: write
       id-token: write
+    # 串行部署防乱序：两次 main 推送时旧包不得盖新包
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -68,7 +70,8 @@ jobs:
 
   release-sync:
     needs: verify
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    # 只从 main 同步——workflow_dispatch 在特性分支上跑也不许把分支推上 release（Review 0001）
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: write
     # main 每落一卷，release 分支跟进——argonmeow 更新器盯 release；
@@ -82,23 +85,13 @@ jobs:
         with:
           fetch-depth: 0
       - name: Fast-forward release to main
-        # 不把 release 抓到本地，git 无法判定快进必拒推（首跑即翻车实录）
+        # 不把 release 抓到本地，git 无法判定快进必拒推（首跑即翻车实录）。
+        # 两次 main 推送的 verify 完成顺序可能颠倒：较旧的 HEAD 推 release 必被拒成红——
+        # 推前先判 HEAD 是否已是 origin/release 祖先（即较新同步已完成），是则干净跳过。
         run: |
           git fetch origin +refs/heads/release:refs/remotes/origin/release
-          git push origin HEAD:refs/heads/release
-
-  shadow-sample:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          filter: blob:none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run shadow:sample
+          if git merge-base --is-ancestor HEAD origin/release; then
+            echo "HEAD 已含在 origin/release 中（较新推送已完成同步），跳过。"
+          else
+            git push origin HEAD:refs/heads/release
+          fi

@@ -1,0 +1,25 @@
+name: shadow-sample
+
+# v0.x 提速改造：慢抽样（约 18 秒+写 shadow-report）独立成轨——
+# 不挂 ci.yml（否则每个 PR 多一个 skipped 检查、schedule 还空带一遍 verify）。
+on:
+  schedule:
+    - cron: "20 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shadow-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run shadow:sample
