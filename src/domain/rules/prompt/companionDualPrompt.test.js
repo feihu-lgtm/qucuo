@@ -85,8 +85,8 @@ describe("formatDualReceiptFact 真实回执不虚报", () => {
 
 describe("68 件入册物品表里同效", () => {
   const names = Object.values(CATALOG_INDEX).filter((e) => e && BROTHEL_NAMES.has(e.name)).map((e) => e.name);
-  it("68 件全部入册 CATALOG_INDEX", () => {
-    expect(names.length).toBe(68);
+  it("68 件全部入册 CATALOG_INDEX（守下限：入册只增不减，删一件即红）", () => {
+    expect(names.length).toBeGreaterThanOrEqual(68);
   });
   it("表里两态底层数值 100% 恒等；hpRestore 均在 (0,1]", () => {
     for (const name of names) {

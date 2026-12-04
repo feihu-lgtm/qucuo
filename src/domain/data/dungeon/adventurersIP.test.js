@@ -9,14 +9,16 @@ const REQUIRED_SCALAR = [
 ];
 
 describe("adventurersIP —— IP 改编第三批 54 人 + OC 元朵朵 + AI娘 4 人 + 余味 + 陈狐飞/福贵", () => {
-  it("共 117 人（v0.24.18 起），id 形如 adv_* 且全局唯一，姓名唯一", () => {
-    expect(ADVENTURER_POOL_IP).toHaveLength(117); // v0.24.18 +54 侠客
+  it("池人数下限 117（v0.24.18 起只增不减），id 形如 adv_* 且全局唯一，姓名唯一", () => {
+    // 脆计数治理：人数会随 OC/侠客入库增长，硬编码等于号会让每次加人都翻红——
+    // 改守下限+自洽唯一性（这才是 117 断言当年守的语义：池不缩水、无重号）。
+    expect(ADVENTURER_POOL_IP.length).toBeGreaterThanOrEqual(117);
     const ids = ADVENTURER_POOL_IP.map((a) => a.id);
-    expect(new Set(ids).size).toBe(117);
+    expect(new Set(ids).size).toBe(ADVENTURER_POOL_IP.length);
     for (const id of ids) expect(id).toMatch(/^adv_[a-z_]+$/);
     const names = ADVENTURER_POOL_IP.map((a) => a.name);
-    expect(new Set(names).size).toBe(117);
-    expect(Object.keys(ADVENTURER_IP_BY_NAME)).toHaveLength(117);
+    expect(new Set(names).size).toBe(ADVENTURER_POOL_IP.length);
+    expect(Object.keys(ADVENTURER_IP_BY_NAME)).toHaveLength(ADVENTURER_POOL_IP.length);
   });
 
   it.each(ADVENTURER_POOL_IP.map((a) => [a.name, a]))("%s 标量字段齐备", (_n, adv) => {

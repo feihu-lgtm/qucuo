@@ -35,9 +35,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run docs-gate
-      - run: npm run verify
-      - run: npm run verify:props
-      - run: npm run ratchet
+      # 双轨（提速第二批）：PR 跑快轨（verify:fast=schemas+copy+变更eslint+vitest --changed+守卫白名单+ratchet）
+      # + verify:props + Pages 构建；push:main 跑完整全量 verify（含全量 vitest 与 Pages 构建）后再部署。
+      - name: PR 快轨（verify:fast + verify:props + Pages 构建）
+        if: github.event_name == 'pull_request'
+        env:
+          RATCHET_BASE_REF: ""
+        run: |
+          npm run verify:fast
+          npm run verify:props
+          DEPLOY_BASE=/qucuo/ npx vite build --config vite.config.pages.js
+      - name: main/手动 全量回归（verify 含 Pages 构建）
+        if: github.event_name != 'pull_request'
+        run: npm run verify
+      - name: main/手动 verify:props + ratchet 基线锚定
+        if: github.event_name != 'pull_request'
+        run: |
+          npm run verify:props
+          npm run ratchet
         env:
           # push 事件传推送前 tip——直推 main 抬上限与基线自比自蒙混的洞由此堵。
           # 注意 pull_request synchronize 事件其实也会带 before（=PR 前次 head）——
