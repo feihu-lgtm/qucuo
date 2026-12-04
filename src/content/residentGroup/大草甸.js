@@ -64,7 +64,7 @@ export default { residentGroup: {
       hobby: "蹲在营门口用石头在地上刻编号，刻满了就抹掉重来",
       tradeStyle: "门主没发话前什么都不卖；私下里肯拿营里的旧兵刃换几块干粮",
       kungfu: {
-        school: "血刀门入门刀",
+        school: "血刀门入门刀·抢攻诀",
         moves: [
           { name: "断刃抢攻", desc: "断刃贴身抢攻，专找空门" },
           { name: "营门截路", desc: "横身截住去路，逼对手正面硬拼" },
@@ -113,7 +113,7 @@ export default { residentGroup: {
       hobby: "在营地后头用草叶编羊，编好一只放一只",
       tradeStyle: "不懂讨价，给什么收什么；只是谁要买他编的草羊，他死活不卖",
       kungfu: {
-        school: "血刀门入门刀",
+        school: "血刀门入门刀·笑刃诀",
         moves: [
           { name: "乱刃劈砍", desc: "不讲章法乱劈一气，反倒难以招架" },
           { name: "放羊鞭腿", desc: "放羊练出的长腿横扫，踢人膝弯" },
@@ -163,7 +163,7 @@ export default { residentGroup: {
       hobby: "把劫镖那夜的路线在沙地上一遍遍画出来",
       tradeStyle: "锱铢必较，换东西必先看清成色；只肯跟锦官城来的人多说两句",
       kungfu: {
-        school: "血刀门入门刀",
+        school: "血刀门入门刀·回马诀",
         moves: [
           { name: "镖师回马", desc: "学自镖局的回马斩，佯退猛回" },
           { name: "记仇连斩", desc: "认准一人连斩不休" },
