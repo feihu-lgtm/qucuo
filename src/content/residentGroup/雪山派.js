@@ -98,7 +98,7 @@ export default { residentGroup: {
         { "name": "青铜戒尺牌", "quality": "绿", "desc": "练功堂的信物，见牌如见教习", "slot": "equipment" }
         ],
         "sundries": [
-        { "name": "雪山姜枣干粮", "desc": "姜枣压的干粮，巡夜人御寒用", "slot": "bag" }
+        { "name": "寒岭冻伤膏", "desc": "陆寒枝随身带着的", "slot": "bag" }
         ]
       },
       carry: [
@@ -165,7 +165,7 @@ export default { residentGroup: {
       stealables: {
         "equipment": [
         { "name": "独臂乌铁拐剑", "quality": "紫", "desc": "乌铁打的拐剑，单手使的开山老物", "slot": "equipment" },
-        { "name": "玄铁旧剑阁钥", "quality": "蓝", "desc": "剑阁钥匙，三十年没离过身", "slot": "equipment" }
+        { "name": "补丁羊皮老衲袄", "quality": "绿", "desc": "齐照野随身的家当", "slot": "equipment" }
         ],
         "sundries": [
         { "name": "寒岭冻伤膏", "desc": "剑阁阴寒，老者手上全是冻裂", "slot": "bag" }
@@ -203,7 +203,7 @@ export default { residentGroup: {
         { "name": "雪狐绒护肩", "quality": "紫", "desc": "雪狐绒护肩，巡山御寒的老伙计", "slot": "equipment" }
         ],
         "sundries": [
-        { "name": "雪山灵芝膏", "desc": "雪山灵芝熬的膏，治内伤", "slot": "bag" }
+        { "name": "寒岭冻伤膏", "desc": "穆怀青随身带着的", "slot": "bag" }
         ]
       },
       carry: [
@@ -236,7 +236,7 @@ export default { residentGroup: {
       stealables: {
         "equipment": [
         { "name": "折雪短剑", "quality": "绿", "desc": "她的佩剑，剑穗系着一小枚书签", "slot": "equipment" },
-        { "name": "寒铁护腕", "quality": "绿", "desc": "抄书人也戴护腕，防的是半夜急召", "slot": "equipment" }
+        { "name": "雪山素棉袍", "quality": "绿", "desc": "关晚棠随身的家当", "slot": "equipment" }
         ],
         "sundries": [
         { "name": "松子糖", "desc": "数落师弟妹时分的糖，打一巴掌给个甜枣", "slot": "bag" }

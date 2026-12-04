@@ -33,7 +33,7 @@ export default { residentGroup: {
       lifeHistory: "唐门二房掌事，掌唐堡对外暗器出货。笑脸迎人、圆滑周到，背地里精于算计。看不起外姓工匠，一心想撇开唐老太另立门户，私账做了一本又一本。", fullBio: "唐门二房掌事，掌唐堡对外暗器出货。笑脸迎人、圆滑周到，背地里精于算计。看不起外姓工匠，一心想撇开唐老太另立门户，私账做了一本又一本。",
       likes: "厚利、门路、会说话的人", hobby: "盘账、结交客商、暗中拉拢堡内人手", tradeStyle: "面上大方，底下算盘极精",
       kungfu: { school: "唐门", moves: [{ "name": "袖箭三叠", "effect": "袖中三连箭，防不胜防" }, { "name": "笑脸诱敌", "effect": "笑着拱手，暗器已从袖底飞出" }] },
-      stealables: { equipment: [{ "name": "鎏金机关折扇", "quality": "紫", "desc": "唐伯渊随身的家当", "slot": "equipment" },{ "name": "杭绸软银护心袍", "quality": "紫", "desc": "唐伯渊随身的家当", "slot": "equipment" }], sundries: [{ "name": "毒蝎粉", "desc": "唐伯渊随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "翡翠毒液扳指", "quality": "紫", "desc": "唐伯渊随身的家当", "slot": "equipment" },{ "name": "杭绸软银护心袍", "quality": "紫", "desc": "唐伯渊随身的家当", "slot": "equipment" }], sundries: [{ "name": "假死药", "desc": "唐伯渊随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "鎏金机关折扇", category: "weapon", quality: "紫" },
@@ -55,7 +55,7 @@ export default { residentGroup: {
       lifeHistory: "唐门年轻机关师，幼年试弩伤了右耳，从此只听一边。寡言倔强，只认机括不认人情。对唐三少敬重，对二房的私账看不过眼，堡里精巧的机关多半出自她的手。", fullBio: "唐门年轻机关师，幼年试弩伤了右耳，从此只听一边。寡言倔强，只认机括不认人情。对唐三少敬重，对二房的私账看不过眼，堡里精巧的机关多半出自她的手。",
       likes: "精巧的机簧、安静的工棚、懂行的知音", hobby: "拆解机括、画簧片图样、养一只信鸽", tradeStyle: "机关活按工论价，偷工减料的活不接",
       kungfu: { school: "唐门", moves: [{ "name": "机簧弩射", "effect": "袖珍机弩连发，精巧致命" }, { "name": "簧片封穴", "effect": "簧片弹出打穴，声微力透" }] },
-      stealables: { equipment: [{ "name": "机括子母弩", "quality": "蓝", "desc": "唐听竹随身的家当", "slot": "equipment" },{ "name": "牛皮防溅工匠围裙", "quality": "蓝", "desc": "唐听竹随身的家当", "slot": "equipment" }], sundries: [{ "name": "铁莲子", "desc": "唐听竹随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "机括子母弩", "quality": "蓝", "desc": "唐听竹随身的家当", "slot": "equipment" },{ "name": "牛皮防溅工匠围裙", "quality": "蓝", "desc": "唐听竹随身的家当", "slot": "equipment" }], sundries: [{ "name": "蛇药", "desc": "唐听竹随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "机括子母弩", category: "weapon", quality: "蓝" },
@@ -77,7 +77,7 @@ export default { residentGroup: {
       lifeHistory: "唐门执法长老，掌宗谱机密楼钥匙。古板守规，一字一句按宗规办事，不偏本家也不偏外姓，只认账本。堡里人背后叫他铁尺，他听了也不恼，说尺就该是铁的。", fullBio: "唐门执法长老，掌宗谱机密楼钥匙。古板守规，一字一句按宗规办事，不偏本家也不偏外姓，只认账本。堡里人背后叫他铁尺，他听了也不恼，说尺就该是铁的。",
       likes: "宗规、齐整的账目、认错的晚辈", hobby: "核对宗谱、擦拭量罚的铁尺、巡视机密楼", tradeStyle: "堡务开支按例核销，一分不差",
       kungfu: { school: "唐门", moves: [{ "name": "铁尺量罪", "effect": "铁尺打穴，分寸极准" }, { "name": "宗规镇场", "effect": "一声喝报宗规，气场上先压人三分" }] },
-      stealables: { equipment: [{ "name": "乌铁毒药杖", "quality": "紫", "desc": "唐仲衡随身的家当", "slot": "equipment" },{ "name": "灰葛长老道袍", "quality": "蓝", "desc": "唐仲衡随身的家当", "slot": "equipment" }], sundries: [{ "name": "熊胆解毒丸", "desc": "唐仲衡随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "乌铁毒药杖", "quality": "紫", "desc": "唐仲衡随身的家当", "slot": "equipment" },{ "name": "灰葛长老道袍", "quality": "蓝", "desc": "唐仲衡随身的家当", "slot": "equipment" }], sundries: [{ "name": "蛇药", "desc": "唐仲衡随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "乌铁毒药杖", category: "weapon", quality: "紫" },
@@ -99,7 +99,7 @@ export default { residentGroup: {
       lifeHistory: "外姓锻匠阿哑，口不能言，靠炭笔说话。沉默坚忍，手艺极精，堡里好铁器多出自他的炉子。吃过本家冒功的亏，信公道不信人情，炭条写字比谁的嘴都硬气。", fullBio: "外姓锻匠阿哑，口不能言，靠炭笔说话。沉默坚忍，手艺极精，堡里好铁器多出自他的炉子。吃过本家冒功的亏，信公道不信人情，炭条写字比谁的嘴都硬气。",
       likes: "好铁、公道、懂他炭笔字的人", hobby: "锻打、磨刃、用炭笔在墙上记账", tradeStyle: "手艺钱明码标价，赖账的再不往来",
       kungfu: { school: "铁匠把式", moves: [{ "name": "锻锤重击", "effect": "锻锤抡圆，千锤百炼的臂力" }, { "name": "钳锁手腕", "effect": "火钳锁腕，精准如钳工件" }] },
-      stealables: { equipment: [{ "name": "淬火锻铁锤", "quality": "蓝", "desc": "陈默随身的家当", "slot": "equipment" },{ "name": "厚麂皮护胸甲", "quality": "绿", "desc": "陈默随身的家当", "slot": "equipment" }], sundries: [{ "name": "铁莲子", "desc": "陈默随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "淬火锻铁锤", "quality": "蓝", "desc": "陈默随身的家当", "slot": "equipment" },{ "name": "厚麂皮护胸甲", "quality": "绿", "desc": "陈默随身的家当", "slot": "equipment" }], sundries: [{ "name": "蛇药", "desc": "陈默随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "淬火锻铁锤", category: "weapon", quality: "蓝" },

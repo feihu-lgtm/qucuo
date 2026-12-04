@@ -77,7 +77,7 @@ export default { residentGroup: {
       lifeHistory: "寨口牧场放牧的小牧童，父母早亡，靠寨里人接济长大。淘气但机灵，牦牛走丢会急哭，吹得一口好口哨。寨里大人出远门，他总追着问外面的市镇是什么模样。", fullBio: "寨口牧场放牧的小牧童，父母早亡，靠寨里人接济长大。淘气但机灵，牦牛走丢会急哭，吹得一口好口哨。寨里大人出远门，他总追着问外面的市镇是什么模样。",
       likes: "糖块、口哨、牦牛群的头牛", hobby: "吹口哨、扔石子、数天上的鹰", tradeStyle: "拿放羊换糖，一勺酥油茶也能高兴半天",
       kungfu: { school: "无门无派", moves: [{ "name": "石子飞打", "effect": "放羊练出的石子，专打膝盖脚踝" }, { "name": "满地乱滚", "effect": "小孩子家满地翻滚，滑不留手" }] },
-      stealables: { equipment: [{ "name": "牛毛编织抛石索", "quality": "白", "desc": "小牧童阿索随身的家当", "slot": "equipment" },{ "name": "补丁小羊皮坎肩", "quality": "白", "desc": "小牧童阿索随身的家当", "slot": "equipment" }], sundries: [{ "name": "小牧童的口哨", "desc": "小牧童阿索随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "牛毛编织抛石索", "quality": "白", "desc": "小牧童阿索随身的家当", "slot": "equipment" },{ "name": "补丁小羊皮坎肩", "quality": "白", "desc": "小牧童阿索随身的家当", "slot": "equipment" }], sundries: [{ "name": "牦牛粪饼", "desc": "小牧童阿索随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "牛毛编织抛石索", category: "weapon", quality: "白" },
@@ -121,7 +121,7 @@ export default { residentGroup: {
       lifeHistory: "寨门铁作棚的铁匠，给全寨打马掌。闷头打铁的汉子，信锤子不信嘴皮子，打得一手好牧刀。铁作棚的火一年四季不熄，他说火一熄，寨子的骨头就软了。", fullBio: "寨门铁作棚的铁匠，给全寨打马掌。闷头打铁的汉子，信锤子不信嘴皮子，打得一手好牧刀。铁作棚的火一年四季不熄，他说火一熄，寨子的骨头就软了。",
       likes: "好铁、旺火、懂行的主顾", hobby: "打刀、淬刀、收好铁料", tradeStyle: "好铁好价，手艺钱一文不让",
       kungfu: { school: "铁匠把式", moves: [{ "name": "抡锤重击", "effect": "打铁的重锤抡开，挡者披靡" }, { "name": "火钳锁拿", "effect": "火钳锁拿手腕，烫且狠" }] },
-      stealables: { equipment: [{ "name": "重打马掌锻铁锤", "quality": "白", "desc": "索朗随身的家当", "slot": "equipment" },{ "name": "防火厚牛皮围裙甲", "quality": "绿", "desc": "索朗随身的家当", "slot": "equipment" }], sundries: [{ "name": "风干牦牛肉", "desc": "索朗随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "重打马掌锻铁锤", "quality": "白", "desc": "索朗随身的家当", "slot": "equipment" },{ "name": "防火厚牛皮围裙甲", "quality": "绿", "desc": "索朗随身的家当", "slot": "equipment" }], sundries: [{ "name": "青稞酒", "desc": "索朗随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "重打马掌锻铁锤", category: "weapon", quality: "白" },

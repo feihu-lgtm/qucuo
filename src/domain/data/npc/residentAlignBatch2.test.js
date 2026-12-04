@@ -153,3 +153,22 @@ describe("机制零漂移：补字段不改既有裁决", () => {
     }
   });
 });
+
+describe("stealables 不得含任务专属物（防绕过任务偷取）", () => {
+  it("扫 src/content/quest/** 物品名：本批 stealables 零命中", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const qdir = path.join(process.cwd(), "src/content/quest");
+    const questItems = new Set();
+    for (const f of fs.readdirSync(qdir).filter((x) => x.endsWith(".js") && !x.endsWith(".test.js"))) {
+      const src = fs.readFileSync(path.join(qdir, f), "utf8");
+      for (const m of src.matchAll(/name:\s*["']([^"']+)["']/g)) questItems.add(m[1]);
+    }
+    expect(questItems.size).toBeGreaterThan(50);
+    for (const { dist, npc } of ALL) {
+      for (const it of [...npc.stealables.equipment, ...npc.stealables.sundries]) {
+        expect(questItems.has(it.name), `${dist}/${npc.name} stealables 含任务物「${it.name}」`).toBe(false);
+      }
+    }
+  });
+});

@@ -36,7 +36,7 @@ export default { residentGroup: {
       lifeHistory: "达摩药堂坐堂医师根敦，兼通藏医与针石。嘴硬心软、不问政事、极重医德。对土司管家的银子嗤之以鼻，对穷牧民与重伤浪客一视同仁，谁在药堂动武就拿药杵往外轰。", fullBio: "达摩药堂坐堂医师根敦，兼通藏医与针石。嘴硬心软、不问政事、极重医德。对土司管家的银子嗤之以鼻，对穷牧民与重伤浪客一视同仁，谁在药堂动武就拿药杵往外轰。",
       likes: "珍本医书、听话的病人、清净的药堂", hobby: "研药、针灸练手、整理医案", tradeStyle: "药金看人家境，富人一个子儿不少收",
       kungfu: { school: "藏医药医", moves: [ { "name": "神门刺穴", "effect": "医家反用其术，专挑对手气门空虚时一指点在死穴。" }, { "name": "借力打力", "effect": "诊脉的巧劲，隔着来势便知虚实，卸力再反打。" }, { "name": "分筋错骨", "effect": "点住经脉错开筋骨，教对方续不上真气。" }, { "name": "导引归元", "effect": "以导引之法行气归元。" } ] },
-      stealables: { equipment: [{ "name": "沉铁药杵", "quality": "蓝", "desc": "达摩药堂师父随身的家当", "slot": "equipment" },{ "name": "药渍麻布僧袍", "quality": "绿", "desc": "达摩药堂师父随身的家当", "slot": "equipment" }], sundries: [{ "name": "雪莲清毒丸", "desc": "达摩药堂师父随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "沉铁药杵", "quality": "蓝", "desc": "达摩药堂师父随身的家当", "slot": "equipment" },{ "name": "药渍麻布僧袍", "quality": "绿", "desc": "达摩药堂师父随身的家当", "slot": "equipment" }], sundries: [{ "name": "雪山当归丸", "desc": "达摩药堂师父随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "沉铁药杵", category: "weapon", quality: "蓝" },
@@ -84,7 +84,7 @@ export default { residentGroup: {
       lifeHistory: "喇嘛庙典座僧，管素斋灶房却暗炖肉汤。贪嘴护食、市井油滑、实则古道热肠。嘴上天天哭穷算菜钱，暗地里拿地窖炖的肉汤救过十几个冬夜快饿死的孩子。", fullBio: "喇嘛庙典座僧，管素斋灶房却暗炖肉汤。贪嘴护食、市井油滑、实则古道热肠。嘴上天天哭穷算菜钱，暗地里拿地窖炖的肉汤救过十几个冬夜快饿死的孩子。",
       likes: "灶上的肉汤、嘴甜的娃娃、秋收的好粮", hobby: "炖肉、哭穷、给饿肚子的孩子塞糌粑", tradeStyle: "菜钱算得精细，面子上的账从不含糊",
       kungfu: { school: "喇嘛庙佛法", moves: [{ "name": "铁勺翻飞", "effect": "掌勺的手劲，铁勺翻飞如使短棍" }, { "name": "滚汤退敌", "effect": "一锅热汤在手，谁敢近前" }] },
-      stealables: { equipment: [{ "name": "厚背切菜禅刀", "quality": "绿", "desc": "丹巴随身的家当", "slot": "equipment" },{ "name": "油腻粗布围裙僧衣", "quality": "白", "desc": "丹巴随身的家当", "slot": "equipment" }], sundries: [{ "name": "秘制雪山羊汤锅", "desc": "丹巴随身带着的", "slot": "bag" }] },
+      stealables: { equipment: [{ "name": "厚背切菜禅刀", "quality": "绿", "desc": "丹巴随身的家当", "slot": "equipment" },{ "name": "油腻粗布围裙僧衣", "quality": "白", "desc": "丹巴随身的家当", "slot": "equipment" }], sundries: [{ "name": "酥油茶", "desc": "丹巴随身带着的", "slot": "bag" }] },
 
       carry: [
         { name: "厚背切菜禅刀", category: "weapon", quality: "绿" },

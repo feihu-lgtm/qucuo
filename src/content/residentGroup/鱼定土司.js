@@ -107,7 +107,7 @@ export default { residentGroup: {
       stealables: {
         "equipment": [
         { "name": "官铸镇仓槊", "quality": "红", "desc": "官铸重槊，桑杰家传", "slot": "equipment" },
-        { "name": "土司印信", "quality": "紫", "desc": "鱼定土司的印信，谷地通行", "slot": "equipment" }
+        { "name": "官铸镇边重铠", "quality": "红", "desc": "桑杰朵杰随身的家当", "slot": "equipment" }
         ],
         "sundries": [
         { "name": "七十味珍珠丸", "desc": "藏地名药，府中常备", "slot": "bag" }
@@ -172,7 +172,7 @@ export default { residentGroup: {
       },
       stealables: {
         "equipment": [
-        { "name": "土司府仪卫戟", "quality": "橙", "desc": "仪卫重戟，统领身份", "slot": "equipment" },
+        { "name": "土司府门客玉扣", "quality": "紫", "desc": "格桑顿珠随身的家当", "slot": "equipment" },
         { "name": "土司府仪卫明光铠", "quality": "橙", "desc": "明光铠，巡捕营统领的甲", "slot": "equipment" }
         ],
         "sundries": [
@@ -208,7 +208,7 @@ export default { residentGroup: {
       stealables: {
         "equipment": [
         { "name": "主簿铜镇纸", "quality": "白", "desc": "压卷宗的铜镇纸，沉手", "slot": "equipment" },
-        { "name": "土司府云雷铜牌", "quality": "绿", "desc": "文书房行走铜牌", "slot": "equipment" }
+        { "name": "旧羊毛长袍", "quality": "白", "desc": "洛桑平措随身的家当", "slot": "equipment" }
         ],
         "sundries": [
         { "name": "官造青稞干粮", "desc": "官造干粮，文书房的份例", "slot": "bag" }
@@ -251,7 +251,7 @@ export default { residentGroup: {
         { "name": "巡边牛皮镶铁甲", "quality": "绿", "desc": "镶铁皮的巡边甲", "slot": "equipment" }
         ],
         "sundries": [
-        { "name": "藏红花活血膏", "desc": "藏红花配的活血膏", "slot": "bag" }
+        { "name": "官造青稞干粮", "desc": "白玛次仁随身带着的", "slot": "bag" }
         ]
       },
       carry: [
