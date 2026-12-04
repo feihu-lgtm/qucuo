@@ -13,7 +13,7 @@
 
 import { random } from "../../../utils/rng.js";
 import { makeItem, ITEM_CATEGORY } from "../economy/equipment.js";
-import { makeItemSmart } from "../../data/items/catalog.js";
+import { makeItemSmart, CATALOG_INDEX } from "../../data/items/catalog.js";
 import { generateNpcAttributes, getTierPower, generateNpcCombatStats } from "./npcStats.js";
 import { generateNpcMoveset, deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { isOcNpc, OC_BY_NAME, ocCarryItems, rollNpcCarry } from "./npcCarry.js";
@@ -67,6 +67,33 @@ export function ensureNpcCombatData(npc, options = {}) {
       id: `${npc.id}_ci${i}`,
       stolen: false,
     }));
+    // 字段对齐批一（Review 0002）：常驻 stealables 私物同批落地——不进背包就只存在于
+    // AI 上下文，等于谎报家产。与 carry 同名的不重复落地（equipment 多为 carry 兵刃护甲
+    // 的复刻）；杂物件继承名录类目品阶，装备件按 stealables 声明品阶。
+    if (npc.stealables) {
+      const have = new Set(carriedItems.map((it) => it.name));
+      let extra = 0;
+      const pushStealable = (spec, qualityFallback) => {
+        if (!spec?.name || have.has(spec.name)) return;
+        have.add(spec.name);
+        // 类目/品阶以名录词条为准（Review：equipment 件落成 MISC 就不能装备了）——
+        // makeItemSmart 对具名货本来就以 catalog 覆写，这里显式取词条只是让
+        // 非名录兜底件也走同一个入口，行为不变。
+        const catEntry = CATALOG_INDEX[spec.name];
+        carriedItems.push({
+          ...makeGameItem({
+            name: spec.name,
+            category: catEntry?.category || ITEM_CATEGORY.MISC,
+            quality: catEntry?.quality || spec.quality || qualityFallback,
+          }),
+          ...(spec.desc ? { desc: spec.desc } : {}),
+          id: `${npc.id}_st${extra++}`,
+          stolen: false,
+        });
+      };
+      for (const e of npc.stealables.equipment || []) pushStealable(e, "绿");
+      for (const d of npc.stealables.sundries || []) pushStealable(d, "白");
+    }
   } else {
     // 四池随身物：按 role×region×levelCap 抽 catalog 真货（替代旧匿名池）
     carriedItems = rollNpcCarry(npc, { ...options, levelCap });

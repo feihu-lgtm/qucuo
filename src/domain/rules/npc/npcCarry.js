@@ -173,11 +173,15 @@ export function ocCarryItems(oc, npc) {
     const it = makeNamedItem(c.name);
     if (it) items.push({ ...it, slot: c.slot, cherish: c.cherish, sellable: c.sellable, price: c.price, id: `${npc.id}_oc${i++}`, stolen: false });
   }
+  // 按名去重（跨批守卫②）：stealables 与 carry 同名的件以 carry 具名真货为准——
+  // 燕绾烟的紫岚织锦甲/百花刺两写曾落地成双（Review 实证），同名两件被偷/卖账会对不上。
   for (const e of oc.stealables?.equipment || []) {
+    if (items.some((x) => x.name === e.name)) continue;
     const it = makeItem({ name: e.name, category: ocEquipCat(e.name), quality: e.quality || "绿" });
     items.push({ ...it, desc: e.desc, slot: e.slot, cherish: e.cherish, sellable: e.sellable, price: e.price, id: `${npc.id}_oc${i++}`, stolen: false });
   }
   for (const d of oc.stealables?.sundries || []) {
+    if (items.some((x) => x.name === d.name)) continue;
     const it = makeItem({ name: d.name, category: ITEM_CATEGORY.MISC, quality: "白" });
     items.push({ ...it, desc: d.desc, slot: d.slot, cherish: d.cherish, sellable: d.sellable, price: d.price, id: `${npc.id}_oc${i++}`, stolen: false });
   }

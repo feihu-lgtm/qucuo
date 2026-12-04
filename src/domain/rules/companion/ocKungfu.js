@@ -84,15 +84,25 @@ export function ocSignatureMoves(adv) {
 
   const sig = {};
   const used = new Set();
-  for (const { i, slot } of candidates) {
-    if (used.has(i) || sig[slot]) continue;
-    const m = moves[i];
+  const buildEntry = (m, slot) => {
     const entry = { name: m.name, desc: m.desc || m.effect };
     if (slot === "状态") {
       const hit = STATUS_ARCHETYPES.find(([re]) => re.test(stripNegated(`${m.name}${m.desc || m.effect || ""}`)));
       if (hit) entry.archetype = hit[1];
     }
-    sig[slot] = entry;
+    return entry;
+  };
+  // 显式 slot 优先（字段对齐批一 Review：两招套「攻+守」自动落槽把守招挤进状态/攻击槽、
+  // 防御槽吃通用保底——招名描述的关键词评分对「柜台身法/账台侧闪」这类闪守招必然失灵，
+  // 作者在数据里最知道这招是干什么的，声明即权威，未声明的招仍走关键词评分）。
+  moves.forEach((m, i) => {
+    if (!m.slot || !SLOT_ORDER.includes(m.slot) || sig[m.slot] || used.has(i)) return;
+    sig[m.slot] = buildEntry(m, m.slot);
+    used.add(i);
+  });
+  for (const { i, slot } of candidates) {
+    if (used.has(i) || sig[slot]) continue;
+    sig[slot] = buildEntry(moves[i], slot);
     used.add(i);
   }
   for (const slot of ["攻击", "防御", "状态"]) {
