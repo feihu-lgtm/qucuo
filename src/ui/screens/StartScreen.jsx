@@ -15,6 +15,7 @@ import { useEntryLang } from "../i18n/useEntryLang.js";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
+const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
 
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || "/";
@@ -56,6 +57,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const [hasAutoSave, setHasAutoSave] = useState(false);
   const [showBugReport, setShowBugReport] = useState(false); // 意见信箱/上报bug
   const [showVersionHistory, setShowVersionHistory] = useState(false); // 版本日志，与内页共用 VersionHistoryPanel 与 version.js
+  const [showGallery, setShowGallery] = useState(false); // 全图图鉴（懒加载）
   const [slots, setSlots] = useState([]);
   const [panel, setPanel] = useState(null); // null 主菜单 / "start" 开局二选一 / "load" 选存档
   // 访客计数（图个乐呵）：借 Supabase 当账本（见 visitorCount.js）。服务挂了、超时或被墙时
@@ -93,6 +95,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
     { key: "tavernsim", label: t.tavernSim, sub: t.tavernSimSub, action: onTavernSim, always: true, hidden: true },
     // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。
     { key: "cards", label: t.cards, sub: t.cardsSub, action: onOpenCardImport, always: true, hidden: true },
+    { key: "gallery", label: t.gallery, sub: t.gallerySub, action: () => setShowGallery(true), always: true },
     { key: "settings", label: t.settings, sub: t.settingsSub, action: onOpenSettings, always: true },
     { key: "exit", label: t.exit, sub: t.exitSub, action: onExit, always: true },
   ];
@@ -207,6 +210,12 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
             getGameState={() => null}
             onClose={() => setShowBugReport(false)}
           />
+        </Suspense>
+      )}
+
+      {showGallery && (
+        <Suspense fallback={null}>
+          <ArtGalleryModal onClose={() => setShowGallery(false)} />
         </Suspense>
       )}
 

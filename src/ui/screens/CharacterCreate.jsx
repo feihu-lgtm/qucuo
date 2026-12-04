@@ -6,7 +6,7 @@ import React, { useState } from "react";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
 import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, starterChoicesOnEnter, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
-import { getHero54Profile } from "../../domain/rules/character/hero54Profile.js";
+import { defaultSelectablePortraitIdForGender, getHero54Profile, resolvePortraitBodyPreset } from "../../domain/rules/character/hero54Profile.js";
 import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.js";
 import StatAllocator from "./StatAllocator.jsx";
 import StarterSkillCards from "./StarterSkillCards.jsx";
@@ -14,7 +14,6 @@ import PortraitBodyStep from "./PortraitBodyStep.jsx";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import {
   applyBodyPreset,
-  defaultPortraitIdForGender,
   getPortraitPreset,
   portraitPresetUrl,
 } from "../../domain/rules/character/bodyPresets.js";
@@ -76,13 +75,13 @@ export default function CharacterCreate({ onConfirm }) {
   const [gender, setGender] = useState("男");
   const [customGender, setCustomGender] = useState("");
   const [step, setStep] = useState("identity");
-  const [selectedPortraitId, setSelectedPortraitId] = useState("male");
+  const [selectedPortraitId, setSelectedPortraitId] = useState(() => defaultSelectablePortraitIdForGender("男"));
   const [portraitTouched, setPortraitTouched] = useState(false);
   // 手改体貌或从预设库套用也算动过，回头改名字时不能把草稿冲掉。
   const [bodyTouched, setBodyTouched] = useState(false);
   const handleBodyChange = (next) => { setBodyTouched(true); setBodyProfile(next); };
   const [bodyProfile, setBodyProfile] = useState(() =>
-    applyBodyPreset(emptyBodyProfile(), getPortraitPreset("male"), { includeIntimate: true }),
+    applyBodyPreset(emptyBodyProfile(), resolvePortraitBodyPreset(defaultSelectablePortraitIdForGender("男")), { includeIntimate: true }),
   );
   // 「换立绘连带私密层」开关放在这里：形貌步在切步时会卸载，开关若留在
   // 子组件里，从七维点「上一步」回来就被重置成开，再换立绘会覆盖手写的私密层。
@@ -108,10 +107,10 @@ export default function CharacterCreate({ onConfirm }) {
       return;
     }
     if (!portraitTouched) {
-      const defId = defaultPortraitIdForGender(gender);
+      const defId = defaultSelectablePortraitIdForGender(gender);
       setSelectedPortraitId(defId);
       if (!bodyTouched) {
-        setBodyProfile(applyBodyPreset(emptyBodyProfile(), getPortraitPreset(defId), { includeIntimate: true }));
+        setBodyProfile(applyBodyPreset(emptyBodyProfile(), resolvePortraitBodyPreset(defId), { includeIntimate: true }));
       }
     }
     setStep("appearance");
@@ -120,7 +119,9 @@ export default function CharacterCreate({ onConfirm }) {
   const handleSelectPortrait = (preset, { includeIntimate = true } = {}) => {
     setPortraitTouched(true);
     setSelectedPortraitId(preset.id);
-    setBodyProfile((prev) => applyBodyPreset(prev, preset, { includeIntimate }));
+    // 54 侠客挂整份 12 项体貌；性别跟立绘走（选雪满弓即切「女」），不再留着上一位男侠的字段。
+    setBodyProfile((prev) => applyBodyPreset(prev, resolvePortraitBodyPreset(preset), { includeIntimate }));
+    if (preset.defaultGender === "男" || preset.defaultGender === "女") setGender(preset.defaultGender);
   };
 
   const continueToStats = () => {

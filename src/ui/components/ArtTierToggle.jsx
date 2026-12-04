@@ -20,3 +20,6 @@ export default function ArtTierToggle() {
     </button>
   );
 }
+
+// 图鉴等不直连 store 的画面读当前档位用（三档：normal / lite / v3）。
+export const useGalleryTier = useArtTier;
