@@ -54,17 +54,19 @@ describe("熊山/狼曲遭遇表 · 按路线与条件命中", () => {
   it("狼曲游哨在进大草甸/玉泉寨时入池，声誉分档互斥", () => {
     for (const node of ["大草甸", "玉泉寨"]) {
       const neutral = eligibleEvents(makeState({ rep: 0 }), node).map((e) => e.id);
-      expect(neutral, `${node} 中立含 J21`).toContain("J21");
+      expect(neutral, `${node} 中立含 J21`).toContain("J21"); // rep=0 在中立窗口 [-10,10) 内
       expect(neutral).toContain("J24");
       expect(neutral, "中立不含熟脸 J22").not.toContain("J22");
       expect(neutral, "中立不含交恶 J23").not.toContain("J23");
 
       const friendly = eligibleEvents(makeState({ rep: 15 }), node).map((e) => e.id);
       expect(friendly, "交好含熟脸 J22").toContain("J22");
+      expect(friendly, "交好不再被盘查收买路钱 J21").not.toContain("J21");
       expect(friendly, "交好不含交恶 J23").not.toContain("J23");
 
       const hostile = eligibleEvents(makeState({ rep: -30 }), node).map((e) => e.id);
       expect(hostile, "交恶含盯梢 J23").toContain("J23");
+      expect(hostile, "交恶不走中立盘查 J21").not.toContain("J21");
       expect(hostile, "交恶不含熟脸 J22").not.toContain("J22");
     }
     const tiandu = eligibleEvents(makeState({ rep: 15 }), "天都镇").map((e) => e.id);
@@ -150,6 +152,22 @@ describe("熊山/狼曲遭遇表 · 天机券挂账（AI 未演绎不直接入�
     // 背包直授通道零发生：plain facts 里不得有 GRANT_ITEM（券已被 synthesize 摘出挂账）
     const grantLogs = (settled.logs || []).filter((l) => /收入背包|获得「/.test(l?.text || ""));
     expect(grantLogs, "AI 未演绎前不得有实物入背包日志").toEqual([]);
+  });
+});
+
+
+describe("熊山/狼曲遭遇表 · 兽伴入队归真（Review BUG 修）", () => {
+  it("beast NPC 入队保兽籍：beast 标记与野兽战斗性格，不套人档", async () => {
+    const { unlockImportedCompanion } = await import("../../rules/companion/companion.js");
+    const next = unlockImportedCompanion({}, { name: "白虎", beast: true, role: "兽伴", levelCap: 3 });
+    const key = "imported_白虎";
+    expect(next[key].beast, "槽位 beast 标记").toBe(true);
+    expect(next[key].data.beast, "战斗数据 beast").toBe(true);
+    expect(next[key].data.profile.moveWeights.攻击).toBeCloseTo(0.55);
+    // 人档对照：普通 NPC 不受影响
+    const human = unlockImportedCompanion({}, { name: "测试人", levelCap: 3 });
+    expect(human.imported_测试人.data.beast).toBe(false);
+    expect(human.imported_测试人.data.profile.moveWeights.攻击).toBeCloseTo(0.45);
   });
 });
 

@@ -27,7 +27,7 @@ export const EVENTS_XIONGSHAN = [
 
 export const EVENTS_LANGQU = [
   ev("J21", "狼曲河谷的游哨", "大草甸|玉泉寨", "狼曲河谷的隘口石上坐着两个黑风寨巡山人，抱着刀烤火，见有客过路便起身盘问来去；他们按寨规只求财不伤命，更不碰妇孺，口气硬，眼神却在掂量主角的行囊与兵刃。",
-    { cast: "黑风寨:巡山人:男", check: "体魄", dc: 7, win: "rep:黑风寨+3|exp:+15", lose: "hp:-10|silver:-15", alt: "silver:-12|clue" }),
+    { cast: "黑风寨:巡山人:男", check: "体魄", dc: 7, win: "rep:黑风寨+3|exp:+15", lose: "hp:-10|silver:-15", alt: "silver:-12|clue", when: { all: [{ type: "factionRepGte", faction: "黑风寨", value: -10 }, { not: [{ type: "factionRepGte", faction: "黑风寨", value: 10 }] }] } }),
   ev("J22", "熟脸游哨", "大草甸|玉泉寨", "狼曲河谷的游哨认出主角是在寨里挂过号的熟脸，远远就收刀抱拳，让开隘口还压低声音递了句寨里近来的风声。",
     { cast: "黑风寨:巡山人:男", check: null, win: "clue|aff:+10|rep:黑风寨+2", alt: "clue", when: { type: "factionRepGte", faction: "黑风寨", value: 10 } }),
   ev("J23", "交恶盯梢", "大草甸|玉泉寨", "狼曲河谷里几个黑风寨巡山人认出了主角这张与寨里有旧怨的脸，不动手也不放行，只不远不近地缀着，隘口处另有两人抱着刀候着，等主角先露出怯意。",
