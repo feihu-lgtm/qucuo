@@ -7,7 +7,8 @@ import { hasApiKey as tavernHasCredentials } from "../engine/ports/storyteller.j
 import { hasApiKey as battleHasCredentials } from "../engine/ports/storyteller.js";
 import { API_TYPES, defaultConfig, importVertexCredential, loadConfig, saveConfig } from "./apiConfig.js";
 import { buildDebugBundle } from "./debugBundle.js";
-import { buildVertexEndpoint, createVertexAuth, parseVertexAdc, vertexDefaultProject } from "./vertexAdc.js";
+import { buildVertexEndpoint, createVertexAuth, parseVertexAdc, prepareVertexMessages, vertexDefaultProject, vertexReasoningEffort } from "./vertexAdc.js";
+import { geminiMinThinkingLevel } from "./providers.js";
 
 const tokenUrl = "https://oauth2.googleapis.com/token";
 const authorizedUser = {
@@ -228,5 +229,31 @@ describe("Vertex ADC", () => {
     getItem.mockClear();
     expect(buildDebugBundle().model).toBe(vertexModel);
     expect(getItem).not.toHaveBeenCalledWith(privateEntry[0]);
+  });
+});
+
+describe("WIRE-1B vertexReasoningEffort", () => {
+  it("显式档位透传；关思考与非法档一律取 providers.geminiMinThinkingLevel", () => {
+    for (const m of ["google/gemini-3.8-flash", "google/gemini-3-flash-preview", "google/gemini-4-carbon", "google/gemini-2.5-flash"]) {
+      for (const e of ["low", "medium", "high"]) expect(vertexReasoningEffort(m, e)).toBe(e);
+      for (const e of ["off", "minimal", undefined]) expect(vertexReasoningEffort(m, e)).toBe(geminiMinThinkingLevel(m));
+    }
+    expect(vertexReasoningEffort("google/gemini-3.7-flash", "off")).toBe("low");
+    expect(vertexReasoningEffort("google/gemini-3.5-flash", "off")).toBe("minimal");
+  });
+
+  it("Vertex 通道上线消息剥 tavern 元数据，提示语折叠口径不变", async () => {
+    const fetch = vi.fn(async () => Response.json({ choices: [{ message: { content: "曲措" } }] }));
+    vi.stubGlobal("fetch", fetch);
+    const ai = createWebAi({ getVertexHeaders: async () => ({ Authorization: "Bearer test-token" }) });
+    const cfg = { ...defaultConfig(), provider: "vertex", apiType: API_TYPES.VERTEX, vertexProject: "test-project", apiKey: "test-key" };
+    const messages = [
+      { role: "user", content: "探索石阶", tavernBlock: "latestUser", tavernLabel: "L" },
+      { role: "assistant", content: "续写正文：", tavernBlock: "phi", tavernLabel: "P" },
+    ];
+    await ai.chat(messages, { cfg, systemPrompt: "叙述" });
+    const sent = JSON.parse(fetch.mock.calls[0][1].body).messages;
+    expect(JSON.stringify(sent)).not.toContain("tavern");
+    expect(sent.slice(1)).toEqual(prepareVertexMessages(messages).map(({ role, content }) => ({ role, content })));
   });
 });

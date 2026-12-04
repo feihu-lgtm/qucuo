@@ -1,3 +1,4 @@
+import { geminiMinThinkingLevel } from "./providers.js";
 import { parseRetryAfter } from "./retryAfter.js";
 import { BLOCKED_CREDENTIAL, scrubCredentialPatterns } from "./textRedaction.js";
 
@@ -6,16 +7,9 @@ const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
 const RSA = "RSASSA-PKCS1-v1_5";
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
 
-const VERTEX_OFF_EFFORT = [
-  [/^gemini-4-hydrogen$/, "low"],
-  [/^gemini-3(?:\.[56])?-flash(?:-preview)?$/, "minimal"],
-  [/^gemini-3\.[15]-flash-lite(?:-preview)?$/, "minimal"],
-];
-
+// 关思考档的唯一真相源在 providers.geminiMinThinkingLevel（WIRE-1B）。
 export function vertexReasoningEffort(model, effort) {
-  if (["low", "medium", "high"].includes(effort)) return effort;
-  const modelId = String(model).replace(/^google\//, "");
-  return VERTEX_OFF_EFFORT.find(([pattern]) => pattern.test(modelId))?.[1] ?? "low";
+  return ["low", "medium", "high"].includes(effort) ? effort : geminiMinThinkingLevel(model);
 }
 
 export function prepareVertexMessages(messages) {

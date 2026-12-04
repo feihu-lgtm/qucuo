@@ -68,3 +68,18 @@ describe("W-FIX3 cachedTokens 缓存计数字段兼容", () => {
     expect(node?.cachedTokens).toBe(0);
   });
 });
+
+describe("WIRE-1B Gemini 原生 thoughtsTokenCount 回退", () => {
+  it("usage 无 completion_tokens_details 时读 thoughtsTokenCount 判短调用思考超标", async () => {
+    const turn = turnMonitor.start("测试");
+    await observeAi(
+      [{ role: "user", content: "hi" }],
+      { cfg: { model: "gemini-3.8-flash" }, modelOptions: { disableThinking: true } },
+      async () => ({ text: "ok", usage: { promptTokenCount: 10, candidatesTokenCount: 2, thoughtsTokenCount: 420 }, finishReason: "STOP", raw: { id: "call-g" } }),
+    );
+    turnMonitor.finish(turn);
+    const nodes = warningNodes();
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0]).toMatchObject({ model: "gemini-3.8-flash", reasoningTokens: 420 });
+  });
+});

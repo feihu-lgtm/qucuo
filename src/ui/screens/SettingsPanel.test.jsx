@@ -42,9 +42,13 @@ describe("SettingsPanel provider models", () => {
     expect([...options.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)<\/option>/g)].map(([, id]) => id)).toEqual([
       "google/gemini-3.8-flash", "google/gemini-3.7-flash", "google/gemini-3.6-flash",
       "google/gemini-3.5-flash", "google/gemini-3-flash-preview", "google/gemini-3.1-pro-preview",
-      "google/gemini-3.5-flash-lite", "google/gemini-3.1-flash-lite", "google/gemini-4-hydrogen",
+      "google/gemini-3.5-flash-lite", "google/gemini-3.1-flash-lite", "google/gemini-2.5-flash",
+      "google/gemini-2.5-pro", "google/gemini-4-argon", "google/gemini-4-hydrogen", "google/gemini-4-carbon",
     ]);
-    expect(options).toContain(">google/gemini-4-hydrogen（需开通 Gemini 4 额度）</option>");
+    for (const id of ["google/gemini-4-argon", "google/gemini-4-hydrogen", "google/gemini-4-carbon"]) {
+      expect(options).toContain(`>${id}（需开通 Gemini 4 额度）</option>`);
+    }
+    expect(options).toContain(">google/gemini-2.5-pro</option>");
     expect(render({ apiType: "openai" }, "api")).not.toContain('id="vertex-model-preset"');
   });
 

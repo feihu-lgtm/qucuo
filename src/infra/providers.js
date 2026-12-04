@@ -20,14 +20,14 @@ export const PROVIDERS = {
     id: "gemini", label: "Google Gemini", protocol: "gemini",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/models", altEndpoints: [],
     auth: "query-key", extraHeaders: {}, thinking: "gemini", maxTokensField: "max_tokens",
-    maxTokensCap: null, corsProxyRequired: false, models: ["gemini-3.7-flash", "gemini-2.5-flash"],
+    maxTokensCap: null, corsProxyRequired: false, models: ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3-flash-preview", "gemini-3.1-pro-preview", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-carbon"],
   },
   vertex: {
     id: "vertex", label: "Vertex AI", protocol: "vertex",
     endpoint: "https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/endpoints/openapi/chat/completions",
     altEndpoints: [], auth: "adc", extraHeaders: {}, thinking: "vertex",
     maxTokensField: "max_tokens", maxTokensCap: null, corsProxyRequired: false,
-    models: ["gemini-3.7-flash", "gemini-2.5-flash"],
+    models: ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3-flash-preview", "gemini-3.1-pro-preview", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-carbon"],
   },
   openrouter: OPENAI("openrouter", "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", {
     extraHeaders: { "HTTP-Referer": "https://feihu-lgtm.github.io/qucuo/", "X-Title": "曲措乡" },
@@ -192,10 +192,33 @@ function thinkingEffort(cfg) {
 
 const THINKING_BUDGET_BY_MODE = { low: 512, medium: 2048, high: 8192 };
 
-// A1：Gemini 3 判定（去 google/ 前缀后 gemini-3 开头）——OpenAI 兼容通道
-// 显式思考档的唯一识别口径，custom/openai 中转与官方通道同吃。
+// WIRE-1B：Gemini 型号识别的唯一口径。先去空白、剥掉任意多层服务商前缀
+// （google/、google-vertex/、opencode-go/、aistudio/pg/ 等），再按版本分档：
+//   2.5 走 thinkingBudget；3.x / 4.x 走 thinkingLevel（原生）或 reasoning_effort（兼容）。
+export function normalizeGeminiModelId(model) {
+  return String(model || "").trim().replace(/^(?:[\w.-]+\/)+/, "");
+}
+
+export function isGemini25Model(model) {
+  return /^gemini-2\.5(?:-|$)/i.test(normalizeGeminiModelId(model));
+}
+
+export function isGeminiLevelThinkingModel(model) {
+  return /^gemini-(?:3(?:\.\d+)?|4(?:\.\d+)?)(?:-|$)/i.test(normalizeGeminiModelId(model));
+}
+
+// 旧名保留：现有调用方与单测仍按「Gemini 3」称呼，口径已扩到 3.x / 4.x。
 export function isGemini3Model(model) {
-  return /^gemini-3/i.test(String(model || "").replace(/^google\//, ""));
+  return isGeminiLevelThinkingModel(model);
+}
+
+// 关思考时的最低安全档：只有实测支持 minimal 的 3 / 3.5 / 3.6 flash 与 3.1 / 3.5 flash-lite
+// 返回 minimal；3.7 / 3.8 flash、各 pro、全系 4.x、2.5 与未知新型号一律 low（minimal 会 400）。
+export function geminiMinThinkingLevel(model) {
+  const id = normalizeGeminiModelId(model);
+  return /^gemini-3(?:\.[56])?-flash(?:-preview)?$/i.test(id) || /^gemini-3\.[15]-flash-lite(?:-preview)?$/i.test(id)
+    ? "minimal"
+    : "low";
 }
 
 function supportsOpenAIReasoning(model) {
@@ -221,14 +244,15 @@ export function applyThinkingOpenAI(body, cfg, provider, vertex, opts = {}) {
       body.thinking = { type: enabled ? "enabled" : "disabled" };
       break;
     case "openai-effort":
-      // A1：Gemini 3 走 OpenAI 兼容协议必须显式下发 reasoning_effort——
-      // 不识别的中转默认档会狂烧思考 token（前哨中位 217）。思考关=minimal，
-      // 其余按设置 low/medium/high；绝不同时下 extra_body.google.thinking_config。
-      if (isGemini3Model(cfg.model)) {
-        body.reasoning_effort = enabled ? effort : "minimal";
-        delete body.extra_body;
-      } else if (provider.id === "openrouter") {
+      // OpenRouter 守自己的 body.reasoning 契约，先判，不被 Gemini 口径覆盖。
+      // A1 / WIRE-1B：Gemini 2.5 至 4.x 走 OpenAI 兼容协议必须显式下发 reasoning_effort——
+      // 不识别的中转默认档会狂烧思考 token。思考关=该型号最低安全档（绝不发 minimal 给不支持的型号，
+      // 也绝不发 none）；绝不同时下 extra_body.google.thinking_config。
+      if (provider.id === "openrouter") {
         body.reasoning = enabled ? { exclude: false, effort } : { exclude: true };
+      } else if (isGeminiLevelThinkingModel(cfg.model || body.model) || isGemini25Model(cfg.model || body.model)) {
+        body.reasoning_effort = enabled ? effort : geminiMinThinkingLevel(cfg.model || body.model);
+        delete body.extra_body;
       } else if (enabled && (
         supportsOpenAIReasoning(cfg.model) ||
         (provider.id === "custom" && /^koboldcpp\/.+$/i.test(cfg.model || ""))
@@ -248,15 +272,22 @@ export function applyThinkingOpenAI(body, cfg, provider, vertex, opts = {}) {
 const JSON_MODE_PROVIDERS = new Set(["vertex", "openai", "deepseek"]);
 
 export function applyShortCallOpenAI(body, provider, opts = {}) {
-  const model = String(body.model || "").replace(/^google\//, "");
-  // A1：短调用关思考——Gemini 3 在 OpenAI 兼容通道下发 reasoning_effort minimal，
-  // 与 thinking 主链互不叠加（主链 delete extra_body，此处不下 extra_body）。
-  if (opts.disableThinking && provider.thinking === "openai-effort" && isGemini3Model(model)) {
-    body.reasoning_effort = "minimal";
+  const model = normalizeGeminiModelId(body.model);
+  const gemini = isGeminiLevelThinkingModel(model) || isGemini25Model(model);
+  // 短调用关思考：Gemini 在 OpenAI 兼容通道压到该型号最低安全档，与主链互不叠加
+  // （主链 delete extra_body，此处不下 extra_body）；OpenRouter 守自己的契约不动。
+  if (opts.disableThinking && provider.thinking === "openai-effort" && provider.id !== "openrouter" && gemini) {
+    body.reasoning_effort = geminiMinThinkingLevel(model);
   }
-  if (opts.disableThinking && provider.thinking === "vertex" && /^gemini-2\.5/i.test(model)) {
-    delete body.reasoning_effort;
-    body.extra_body = { google: { thinking_config: { thinking_budget: /pro/i.test(model) ? 128 : 0, include_thoughts: false } } };
+  // Vertex：2.5 用 thinking_budget 关思考（2.5 Pro 下限 128）；3.x / 4.x 必须覆盖主链档位，
+  // 否则主设置 high 时短调用照带 reasoning_effort=high 出去。
+  if (opts.disableThinking && provider.thinking === "vertex") {
+    if (isGemini25Model(model)) {
+      delete body.reasoning_effort;
+      body.extra_body = { google: { thinking_config: { thinking_budget: /pro/i.test(model) ? 128 : 0, include_thoughts: false } } };
+    } else {
+      body.reasoning_effort = geminiMinThinkingLevel(model);
+    }
   }
   if (opts.jsonOnly && JSON_MODE_PROVIDERS.has(provider.id)) body.response_format = { type: "json_object" };
   // 原生结构化输出：文档确认支持 json_schema 的三家挂 strict schema；其余兼容服务商退回 json_object。
@@ -275,26 +306,26 @@ export function applyShortCallOpenAI(body, provider, opts = {}) {
   }
 }
 
+// WIRE-1B 原生 generateContent 的思考配置：
+//   3.x / 4.x：恒下发 thinkingLevel——关思考时取最低安全档，省略会被服务端默认高思考吃光输出；
+//   2.5：thinkingBudget，2.5 Pro 下限 128（传 0 会 400），思考关时也兜底下限；
+//   更早型号（2.0 等）：思考关且无显式预算时不注入 thinkingConfig，免老模型 400。
 export function applyThinkingGemini(genConfig, cfg, opts = {}) {
-  const model = cfg.model || "";
-  if (opts?.disableThinking) {
-    if (/^gemini-3/i.test(model)) {
-      genConfig.thinkingConfig = { thinkingLevel: /flash/i.test(model) ? "minimal" : "low" };
-    } else {
-      const minBudget = /gemini-2\.5-pro/i.test(model) ? 128 : 0;
-      const budget = opts.thinkingBudget !== undefined ? Math.max(minBudget, Number(opts.thinkingBudget) || 0) : minBudget;
-      genConfig.thinkingConfig = { thinkingBudget: budget };
-    }
-    return;
-  }
+  const id = normalizeGeminiModelId(cfg.model);
   const mode = cfg.thinkingMode || "off";
   const effort = thinkingEffort(cfg);
-  if (/^gemini-3/i.test(model)) {
-    if (effort === "off") return;
-    genConfig.thinkingConfig = { thinkingLevel: effort };
-  } else {
-    const budget = mode === "custom" ? Math.max(0, Number(cfg.thinkingBudget) || 0) : THINKING_BUDGET_BY_MODE[mode] || 0;
-    genConfig.thinkingConfig = { thinkingBudget: budget };
+  const explicit = opts?.thinkingBudget !== undefined;
+  const rawBudget = mode === "custom" ? Math.max(0, Number(cfg.thinkingBudget) || 0) : THINKING_BUDGET_BY_MODE[mode] || 0;
+  if (isGeminiLevelThinkingModel(id)) {
+    genConfig.thinkingConfig = { thinkingLevel: opts?.disableThinking || effort === "off" ? geminiMinThinkingLevel(id) : effort };
+  } else if (isGemini25Model(id)) {
+    const minBudget = /pro/i.test(id) ? 128 : 0;
+    const budget = opts?.disableThinking ? (explicit ? Number(opts.thinkingBudget) || 0 : minBudget) : rawBudget;
+    genConfig.thinkingConfig = { thinkingBudget: Math.max(minBudget, budget) };
+  } else if (explicit) {
+    genConfig.thinkingConfig = { thinkingBudget: Math.max(0, Number(opts.thinkingBudget) || 0) };
+  } else if (!opts?.disableThinking && mode !== "off") {
+    genConfig.thinkingConfig = { thinkingBudget: rawBudget };
   }
 }
 

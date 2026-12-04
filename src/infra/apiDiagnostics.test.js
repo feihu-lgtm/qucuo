@@ -54,6 +54,18 @@ describe("callModelStream Gemini 原生 SSE", () => {
     expect(result.usage?.cachedContentTokenCount).toBe(80);
   });
 
+  it("WIRE-1B：流式 SSE 过滤 thought 分片，思考总结不混进正文与增量回调", async () => {
+    vi.stubGlobal("fetch", async () => sseResponse([
+      { candidates: [{ content: { parts: [{ text: "思考中……", thought: true }] } }] },
+      { candidates: [{ content: { parts: [{ text: "雪山", thought: false }, { text: "推演", thought: true }] } }] },
+      { candidates: [{ content: { parts: [{ text: "派到了。" }] }, finishReason: "STOP" }] },
+    ]));
+    const chunks = [];
+    const result = await callModelStream(geminiCfg, "系统", [{ role: "user", content: "你好" }], (delta) => chunks.push(delta));
+    expect(chunks.filter(Boolean)).toEqual(["雪山", "派到了。"]);
+    expect(result.text).toBe("雪山派到了。");
+  });
+
   it("系统提示通过原生 systemInstruction 下发（与非流式 Gemini 一致）", async () => {
     const bodies = [];
     vi.stubGlobal("fetch", async (_url, opts) => {

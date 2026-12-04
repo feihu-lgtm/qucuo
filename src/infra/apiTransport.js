@@ -151,10 +151,12 @@ export function formatBlock(b) {
 //      Claude 4.6 起全系拒收以 assistant 结尾的请求（400：must end with a user
 //      message），经 OpenAI 兼容网关转发同样拒收。折叠后形状声明并进最后一条 user
 //      的末尾——它在历史之后，不碰冰山前缀，也不改动缓存断点位置。
-//   Vertex 通道沿用 prepareVertexMessages 的既有口径，这里不重复处理。
-const CLAUDE_MODEL_RE = /claude/i;
+//   Vertex 通道沿用 prepareVertexMessages 的既有提示语口径，外面再包一层 toWireMessages 剥元数据。
+// WIRE-1B：Gemini 原生通道同折叠（3.7 / 3.8 flash 带尾部 model 轮直接 400，3 flash preview 静默零字）；
+// OpenAI 兼容中转下模型名含 claude 或 gemini 的同样折叠，其余模型（deepseek-chat 等）不动。
+const FOLD_MODEL_RE = /(?:claude|gemini)/i;
 export function needsPrefillFold(apiType, model) {
-  return apiType === API_TYPES.ANTHROPIC || CLAUDE_MODEL_RE.test(String(model || ""));
+  return apiType === API_TYPES.ANTHROPIC || apiType === API_TYPES.GEMINI || FOLD_MODEL_RE.test(String(model || ""));
 }
 export function toWireMessages(messages, { foldTrailingAssistant = false } = {}) {
   const plain = (Array.isArray(messages) ? messages : []).map((m) => ({ role: m.role, content: m.content }));
@@ -193,7 +195,7 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
   const body = {
     model: getApiModel(cfg), [tokenField]: clampMaxTokensForProvider(maxTokens, cfg, provider),
     temperature: opts.temperature ?? cfg.temperature,
-    messages: [...system.map(content => ({ role: "system", content })), ...(vertex ? vertex.prepareVertexMessages(messages) : toWireMessages(messages, { foldTrailingAssistant: needsPrefillFold(cfg.apiType, getApiModel(cfg)) }))],
+    messages: [...system.map(content => ({ role: "system", content })), ...(vertex ? toWireMessages(vertex.prepareVertexMessages(messages)) : toWireMessages(messages, { foldTrailingAssistant: needsPrefillFold(cfg.apiType, getApiModel(cfg)) }))],
   };
   if (stream) Object.assign(body, { stream: true, stream_options: { include_usage: true } });
   for (const [option, field] of [["topP", "top_p"], ["frequencyPenalty", "frequency_penalty"], ["presencePenalty", "presence_penalty"]]) {
@@ -297,7 +299,7 @@ export function buildGeminiRequest(cfg, systemPrompt, messages, opts = {}, strea
   const base = normalizeGeminiBase(cfg.endpoint || provider.endpoint);
   const action = stream ? "streamGenerateContent?alt=sse&" : "generateContent?";
   const url = withProxy(`${base}/${encodeURIComponent(cfg.model)}:${action}key=${encodeURIComponent(cfg.apiKey)}`, cfg);
-  const contents = messages.map((m) => ({
+  const contents = toWireMessages(messages, { foldTrailingAssistant: true }).map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
@@ -374,7 +376,7 @@ async function requestModel(cfg, systemPrompt, messages, opts) {
       });
       raw = await readJsonOrThrow(res, "Gemini 调用", url);
       if (raw.error) throw new Error(raw.error.message || "Gemini API 错误");
-      text = stripReasoning(raw.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "");
+      text = stripReasoning(raw.candidates?.[0]?.content?.parts?.filter((p) => !p?.thought).map((p) => p?.text || "").join("") || "");
       finishReason = raw.candidates?.[0]?.finishReason;
       usage = raw.usageMetadata;
 
