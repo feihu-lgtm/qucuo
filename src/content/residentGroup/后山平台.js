@@ -2,6 +2,36 @@ export default { residentGroup: {
 后山平台: [
     {
       name: "驯马老汉", id: "resident_xunmalaohan", levelCap: 2, gender: "男",
+      title: "跑马场马厩驯马师",
+      archetype: "chivalrous",
+      archetypeLabel: "寡言公道",
+      faction: "散人",
+      homeDistrict: "后山平台",
+      homeResident: true,
+      lifeHistory: "他早年给马帮当头号驯马手，跟着驮队走遍茶马古道，马帮散伙那年他牵回了最后一匹老马。此后他守在跑马场马厩后帐，喂料钉掌，凭一眼马蹄印断定哪匹压得住弯道。",
+      likes: "蹄声齐整的好马、晒干的苜蓿草、说话算数的骑手",
+      hobby: "半夜去马厩挨个摸马腿，听马喘气断冷暖",
+      tradeStyle: "看马收钱一口价，不讲情面也不多要；马不好他直说，劝你别买比劝你买还多",
+      kungfu: {
+        school: "马帮驯马棍法",
+        moves: [
+          { name: "竹节扫蹄", desc: "竹节棍贴地横扫，专打下盘" },
+          { name: "勒缰锁臂", desc: "以缰绳手法缠臂锁腕，令敌失衡" },
+          { name: "牵马让步", desc: "侧身避开冲撞，借力卸劲" },
+          { name: "老汉吐纳", desc: "深吸慢吐，稳住气血回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "狼皮箭囊", quality: "绿", desc: "他挂在帐柱上的旧箭囊，装的全是钉马掌的铁钉", slot: "equipment" },
+          { name: "梅朵的马鞭", quality: "蓝", desc: "一位骑手托他保管的马鞭，至今没来取", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "晒干的苜蓿草", desc: "兜里常揣着一把，见马就喂", slot: "bag" },
+          { name: "一袋青稞精料", desc: "留给病马的细料，不轻易拿出来", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       innerRoom: "马厩后帐",
       brief: "马厩后帐的驯马老汉，一眼断马",
       personality: "话少手稳，一辈子跟马打交道，看马比看人准。收钱公道，最恨人往赛道上撒碎瓦。",
@@ -18,6 +48,36 @@ export default { residentGroup: {
     },
     {
       name: "阿依古丽", id: "resident_ayiguli", levelCap: 2, gender: "女",
+      title: "跑马大客栈掌柜",
+      archetype: "opportunist",
+      archetypeLabel: "精明泼辣",
+      faction: "跑马大客栈",
+      homeDistrict: "后山平台",
+      homeResident: true,
+      lifeHistory: "她在大会开幕前抢盖起跑马大客栈，十几张条桌的帐目全记在心里，算盘不过是拨给客人看的。南来北往的客商常在她柜台前讨价还价，她顺势把各路行情记下，客栈大堂就成了会场里最灵通的去处。",
+      likes: "现银结账的客人、热腾腾的奶茶、生意兴隆的跑马季",
+      hobby: "打烊后对着灯把一年的房账从头默算一遍",
+      tradeStyle: "房价随大会人流涨落，明码标价；熟客赊账可以，但欠条要按手印，到期上门讨",
+      kungfu: {
+        school: "客栈护场刀",
+        moves: [
+          { name: "算盘飞刀", desc: "算盘珠子还没拨完，袖里飞刀先到了——客栈老板娘算账算账，算的都是要害。" },
+          { name: "迎客撤步", desc: "笑脸迎客的身段往侧里一撤，来力扑个空，她顺手还你一记。" },
+          { name: "翻倍账单", desc: "劈头一句『打碎三张桌子，翻倍赔！』，听得人心里发虚手就软了。" },
+          { name: "小酌压惊", desc: "抄起柜上小酒抿一口压压惊，气定神闲。" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "缺齿黄杨算盘", quality: "蓝", desc: "柜台上那把算盘，缺的那颗齿是砸赖账客砸掉的", slot: "equipment" },
+          { name: "红珊瑚绿松石耳坠", quality: "蓝", desc: "她出嫁时娘家给的耳坠，招呼贵客才戴", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "过路费钱袋", desc: "收房钱用的钱袋，袋口缝了三道线", slot: "bag" },
+          { name: "半张欠条", desc: "某位客商赖下的欠条，她一直留着等人上门", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       innerRoom: "跑马大客栈大堂",
       brief: "跑马大客栈掌柜，嗓门比算盘响",
       personality: "爽利泼辣，算盘打得精，待客却热乎。南来北往的客商她都记得住脸，谁欠了房钱谁也赖不掉。",
@@ -34,6 +94,36 @@ export default { residentGroup: {
     },
     {
       name: "澡堂老婆子", id: "resident_zaotanglaopozi", levelCap: 1, gender: "女",
+      title: "暖汤浴阁守门人",
+      archetype: "eccentric",
+      archetypeLabel: "规矩古怪",
+      faction: "跑马大客栈",
+      homeDistrict: "后山平台",
+      homeResident: true,
+      lifeHistory: "暖汤浴阁的池子是她看着砌起来的，她认定这温泉水治腰疼也治嘴硬。她坐在浴阁门口收牌子，规矩是先付钱后解衣，来者是谁都一样。",
+      likes: "按规矩排队的客人、温泉边光滑的石子、一壶浓酽的茶",
+      hobby: "守着门口数进出的浴牌，顺手给每块牌子上油",
+      tradeStyle: "浴资分文不让，消息却论斤卖：先听你出什么价，再决定告诉你几分",
+      kungfu: {
+        school: "浴阁守门杖",
+        moves: [
+          { name: "青竹敲膝", desc: "竹棍敲膝窝，令人腿软跪地" },
+          { name: "热汤泼面", desc: "抄瓢泼出滚汤，烫得敌人睁不开眼" },
+          { name: "门槛立身", desc: "立在门槛上寸步不让，挡下来人冲撞" },
+          { name: "泡汤舒筋", desc: "泡一回热汤，筋骨松快回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "红绳铜铃脚环", quality: "白", desc: "她脚踝上的铜铃，进出浴阁一步一响", slot: "equipment" },
+          { name: "铜钱压襟", quality: "白", desc: "压衣襟的铜钱，据说是第一位客人付的浴资", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "孟记铁铺烫伤膏", desc: "烧水烫了手就抹一层的烫伤膏", slot: "bag" },
+          { name: "苍洱桂花油", desc: "给澡客梳头时抹的桂花油", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       innerRoom: "客栈暖汤浴阁",
       brief: "暖汤浴阁守门的老婆子",
       personality: "慢吞吞，规矩大：先付钱后解衣，谁来都一样。嘴碎，泡澡的人说什么她都听着，转头就当闲聊卖给下一位。",

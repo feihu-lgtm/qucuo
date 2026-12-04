@@ -3,6 +3,38 @@ export default { residentGroup: {
     // ── 三星派（青铜神树下·不收徒不设铺面）──
     {
       name: "纵目者", innerRoom: "青铜神树下", id: "resident_zongmuzhe", levelCap: 5,
+      gender: "男",
+      title: "青铜神树守树人",
+      archetype: "proud",
+      archetypeLabel: "默坐如神",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "三星派历代只有一人能坐上青铜神树顶端，他是这一代被选中的那个，从此金色面具再没摘下过。派中弟子只知他每逢日出睁眼一次，其余时辰都在树顶静坐。",
+      fullBio: "三星派历代只有一人能坐上青铜神树顶端，他是这一代被选中的那个，从此金色面具再没摘下过。派中弟子只知他每逢日出睁眼一次，其余时辰都在树顶静坐。你靠近三步他便睁眼，睁眼之后仍不说话；三星派弟子相信，只要他还坐在树顶，古墟的门就不会被外人推开。",
+      likes: "日出时照在神树上的第一缕光、无人打扰的静坐、青铜器上的旧纹",
+      hobby: "对着太阳神鸟的方位静坐，一坐就是整日",
+      tradeStyle: "从不交易；古墟之物一件也不外流，想从他手里拿东西，只能先过他那一关",
+      kungfu: {
+        school: "纵目神树秘传",
+        moves: [
+          { name: "纵目·穿", desc: "他看了你一眼。不是用剑看的，是用眼睛。然后剑到了。你不确定他是什么时候拔的剑。" },
+          { name: "青铜壁", desc: "他不动。你的剑砍在他身上，像砍在青铜器上，震手。他三千年来一直这样。" },
+          { name: "古蜀凝视", desc: "面具上的纵目凸出来。你看见了不该看见的东西：三千年前的祭祀、活人、火。你忘了自己在打架。" },
+          { name: "归墟", desc: "他闭上眼。像一尊青铜器被放回坑里。三息后，他又是新的了。" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "古蜀赤铜火印", quality: "紫", desc: "神树顶端世代相传的火印，按在青铜上会留下鸟纹", slot: "equipment" },
+          { name: "太阳神鸟小铜镜", quality: "蓝", desc: "映着日光能照出神树影子的小镜", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "天竺赤陶油灯", desc: "夜里照看神树的赤陶油灯，灯芯从不让灭", slot: "bag" },
+          { name: "归墟凝神丹", desc: "坐在树顶整夜不眠时含一粒", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "青铜神树最顶端坐着的人，面具是金色的",
       personality: "不动，也不说话；你靠近三步，他睁眼。睁眼之后仍然不说话",
       carry: [
@@ -17,6 +49,38 @@ export default { residentGroup: {
     },
     {
       name: "青铜面人·甲", innerRoom: "三星堆遗址", id: "resident_qingtong_jia", levelCap: 3,
+      gender: "男",
+      title: "三星派青铜面人·守遗址东门",
+      archetype: "chivalrous",
+      archetypeLabel: "守约无言",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他是三人中最早戴上面具的一个，守在遗址东门，专拦想翻进祭祀坑的盗掘客。败给来人时，他把面具留在地上就走，第二天又戴着新面具回来。",
+      fullBio: "他是三人中最早戴上面具的一个，守在遗址东门，专拦想翻进祭祀坑的盗掘客。败给来人时，他把面具留在地上就走，第二天又戴着新面具回来。他从不先出手，只在来人越过界石时拔剑；据说他左手虎口有一道铸铜时留下的烫疤。",
+      likes: "擦得锃亮的面具、守住的界石、日落前的安静",
+      hobby: "用河沙一遍遍磨亮面具上的纵目",
+      tradeStyle: "不做买卖；若有人归还从遗址流出的青铜残片，他会以一块驱寒药包回礼",
+      kungfu: {
+        school: "青铜面人剑阵·甲",
+        moves: [
+          { name: "纵目直刺", desc: "面具后双目一凝，剑锋直刺咽喉" },
+          { name: "东门守势", desc: "立于门洞横剑而守，硬挡来招" },
+          { name: "青铜慑魂", desc: "面具纵目直逼，令敌心神恍惚" },
+          { name: "铜面调息", desc: "屏息静立，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "青铜纵目护符", quality: "蓝", desc: "东门守卫的护符，背面刻着一个甲字", slot: "equipment" },
+          { name: "缠丝玛瑙牌", quality: "绿", desc: "入派时领的玛瑙牌，牌上缠着三道红丝", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "河滩碎陶片", desc: "从东门外河滩捡回的陶片，他留着当记数", slot: "bag" },
+          { name: "滇南安神香", desc: "守坑熬夜时点的安神香，烟气熏得面具发黑", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "戴青铜面具的三星派弟子，不说话只以剑应答",
       personality: "摘了面具谁也不认识谁；败了就走，面具留在地上，里头是空的",
       carry: [
@@ -31,6 +95,38 @@ export default { residentGroup: {
     },
     {
       name: "青铜面人·乙", innerRoom: "三星堆遗址", id: "resident_qingtong_yi", levelCap: 3,
+      gender: "女",
+      title: "三星派青铜面人·守遗址西坑",
+      archetype: "proud",
+      archetypeLabel: "冷面寡言",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "面具之下是三人中唯一的女子，派中只有纵目者知道她的来历。她守着遗址西侧的祭祀坑，夜里会下坑清点每一件出土的器物。",
+      fullBio: "面具之下是三人中唯一的女子，派中只有纵目者知道她的来历。她守着遗址西侧的祭祀坑，夜里会下坑清点每一件出土的器物。她出手比甲更快，败了也从不回头看一眼；坑里少一件器物，她能连追三天三夜。",
+      likes: "月光下的祭祀坑、器物齐整的清点册、身手利落的对手",
+      hobby: "半夜下坑用软刷清扫青铜器上的泥土",
+      tradeStyle: "不卖任何东西；若有人拿坑里流出的器物来换，她只问一句来路，答错了便拔剑",
+      kungfu: {
+        school: "青铜面人剑阵·乙",
+        moves: [
+          { name: "西坑疾斩", desc: "剑走偏锋，侧斩手腕" },
+          { name: "坑沿回旋", desc: "沿坑沿旋身闪避，卸开来势" },
+          { name: "纵目迷神", desc: "面具反光晃眼，令敌目眩" },
+          { name: "坑底吐纳", desc: "伏身坑底调息，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "来路不明的玉佩", quality: "紫", desc: "从西坑淤泥里摸出的玉佩，来路他自己也说不清", slot: "equipment" },
+          { name: "双鱼暖玉佩", quality: "蓝", desc: "面具下贴身戴着的玉佩，从不给人看", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "青铜残片", desc: "她清点时发现编号对不上的一片残片", slot: "bag" },
+          { name: "熊山猎户餐", desc: "守西坑时揣着的干粮，凉了也照吃", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "戴青铜面具的三星派弟子，不说话只以剑应答",
       personality: "摘了面具谁也不认识谁；败了就走，面具留在地上，里头是空的",
       carry: [
@@ -45,6 +141,38 @@ export default { residentGroup: {
     },
     {
       name: "青铜面人·丙", innerRoom: "三星堆遗址", id: "resident_qingtong_bing", levelCap: 3,
+      gender: "男",
+      title: "三星派青铜面人·守河滩北岸",
+      archetype: "eccentric",
+      archetypeLabel: "沉默古怪",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他是三人中最晚入派的，被派去守鸭子河北岸的河滩，专看有没有人在夜里偷偷挖沙。他不爱站岗，总在河滩上把碎陶片拼成奇怪的图案。",
+      fullBio: "他是三人中最晚入派的，被派去守鸭子河北岸的河滩，专看有没有人在夜里偷偷挖沙。他不爱站岗，总在河滩上把碎陶片拼成奇怪的图案。旁人都说他面具后头是空的，因为谁也没听过他喘气；可孩童往河里扔石头，他会悄悄把石头捡回来摆好。",
+      likes: "河滩上形状古怪的陶片、雨后涨水的鸭子河、拼好的图案",
+      hobby: "在河滩上把碎陶片拼成神鸟与纵目的模样",
+      tradeStyle: "不做买卖；拿一块他没见过的陶片来，他会默默递给你一块他拼剩的",
+      kungfu: {
+        school: "青铜面人剑阵·丙",
+        moves: [
+          { name: "河滩斜挑", desc: "剑尖挑起河沙斜刺面门" },
+          { name: "沙雾遁形", desc: "扬沙迷眼，令敌看不清方位" },
+          { name: "岸石借力", desc: "踏着河石闪身避开来招" },
+          { name: "临水调息", desc: "蹲在水边调匀气息，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "古铜镜佩", quality: "紫", desc: "面具下另挂一枚铜镜佩，据说能照出偷树的人", slot: "equipment" },
+          { name: "红绳桃核串", quality: "白", desc: "不知谁送他的桃核串，戴在面具系带上", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "河滩碎陶片", desc: "他拼图案用的陶片，包在布里随身带着", slot: "bag" },
+          { name: "紫阳清心散", desc: "守河滩夜露重，他靠这个压住咳嗽", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "戴青铜面具的三星派弟子，不说话只以剑应答",
       personality: "摘了面具谁也不认识谁；败了就走，面具留在地上，里头是空的",
       carry: [
@@ -60,6 +188,38 @@ export default { residentGroup: {
     // ── 丐帮三星分舵（破庙一带；合稿·丐帮第 3 节）──
     {
       name: "樊枯", innerRoom: "铸铜地窖·赤炉窟", id: "resident_fanku", levelCap: 4,
+      gender: "男",
+      title: "三星派赤炉长老",
+      archetype: "proud",
+      archetypeLabel: "固执匠心",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他守着地窖里的赤炉，一辈子只做一件事：照古法铸铜，修补神树上剥落的枝叶。满手烫疤都是炉火留下的，他说每一道疤都对应着神树上的一片铜叶。",
+      fullBio: "他守着地窖里的赤炉，一辈子只做一件事：照古法铸铜，修补神树上剥落的枝叶。满手烫疤都是炉火留下的，他说每一道疤都对应着神树上的一片铜叶。他认定古墟的东西一件也不能流出去，对外人冷若冰霜；可谁肯替神树出力，他就舍得把压箱底的家当掏出来。",
+      likes: "炉火正旺的赤炉、合金配比正好的铜水、肯吃苦的帮手",
+      hobby: "半夜守在炉边听铜水翻滚的声音，判断火候",
+      tradeStyle: "绝不卖古墟里的器物；肯替他搬炭鼓风的人，他亲手打一件小铜器相赠",
+      kungfu: {
+        school: "赤炉铸铜锤法",
+        moves: [
+          { name: "赤炉重锤", desc: "铸铜锤当头砸下，力沉如山" },
+          { name: "炉火燎面", desc: "抓起炉灰泼出，烫得敌人睁不开眼" },
+          { name: "石棉围裙", desc: "火浣石棉围裙一挡，硬受来招" },
+          { name: "炉边歇息", desc: "坐在炉边喝口热水，回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "青铜宗祠钥匙串", quality: "蓝", desc: "赤炉后院那串钥匙，六十年没离过身", slot: "equipment" },
+          { name: "古蜀赤铜火印", quality: "紫", desc: "赤炉长老的火印，只在修补神树时才用", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "巴登跌打接骨膏", desc: "满手烫疤都靠这个膏子压着", slot: "bag" },
+          { name: "青铜残片", desc: "从神树上剥落、等着他重铸的残片", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "三星派赤炉长老，守铜炉六十年满手烫疤",
       personality: "寡言固执、手艺至上；认定古墟的东西一件也不能流出去，对外人冷，对肯替神树出力的人却舍得掏家底",
       carry: [
@@ -74,6 +234,38 @@ export default { residentGroup: {
     },
     {
       name: "姜泠", innerRoom: "鸭子河畔", id: "resident_jiangling", levelCap: 3,
+      gender: "女",
+      title: "三星派墟外听风人",
+      archetype: "gentle",
+      archetypeLabel: "机敏清冷",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "她是三星派里少有主张与外界往来的人，常年在鸭子河畔的界碑一带走动。她替古墟与丐帮之间传话，看人先听脚步声，听完再决定开不开口。",
+      fullBio: "她是三星派里少有主张与外界往来的人，常年在鸭子河畔的界碑一带走动。她替古墟与丐帮之间传话，看人先听脚步声，听完再决定开不开口。派中长老嫌她走得太远，她却说古墟要活下去，就得知道外面的世道；她记得每一个走过界碑的人的脚步。",
+      likes: "河畔清晨的薄雾、能听懂她暗语的人、新鲜的驱寒药包",
+      hobby: "坐在界碑上闭眼听来往行人的脚步，猜他们从哪里来",
+      tradeStyle: "只做以物换话的交易：外面的近况换古墟的药草，从不收银两",
+      kungfu: {
+        school: "墟外听风剑",
+        moves: [
+          { name: "柳叶青铜刺", desc: "柳叶剑轻刺，专点要穴" },
+          { name: "听步截路", desc: "听准脚步抢先截住去路" },
+          { name: "青麻随风", desc: "青麻衫随风一飘，闪开来招" },
+          { name: "神鸟镜息", desc: "对镜调息，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "太阳神鸟小铜镜", quality: "蓝", desc: "她用来对暗号的小铜镜", slot: "equipment" },
+          { name: "青铜纵目护符", quality: "蓝", desc: "出墟前长老给的护符，嘱咐她别走太远", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "驱寒老姜酒", desc: "界碑一带风硬，他随身一小壶姜酒", slot: "bag" },
+          { name: "醒神草药茶", desc: "听风一夜靠这包草药茶顶着", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "三星派墟外听风人，常年在界碑一带走动",
       personality: "机敏清冷、心思细；主张三星派该和外面打交道，常替古墟和丐帮之间传话，看人先听脚步声",
       carry: [
@@ -88,6 +280,38 @@ export default { residentGroup: {
     },
     {
       name: "严九斤", innerRoom: "土地庙正殿·聚义堂", id: "resident_yanjiujin", levelCap: 4,
+      gender: "男",
+      title: "丐帮八袋长老·广汉分舵主",
+      archetype: "chivalrous",
+      archetypeLabel: "豪爽护短",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他早年流落川西时受过老土司桑杰一饭一裘之恩，此后在丐帮里一路做到八袋长老，执掌广汉分舵。他把恩义看得比命还重，至今不信桑杰之子会害民。",
+      fullBio: "他早年流落川西时受过老土司桑杰一饭一裘之恩，此后在丐帮里一路做到八袋长老，执掌广汉分舵。他把恩义看得比命还重，至今不信桑杰之子会害民。他平时醉眼惺忪，认准了是非却寸步不让；分舵里上百号叫花子，他个个叫得出名字。",
+      likes: "紫皮葫芦、肯讲义气的人、分舵里热腾腾的粥棚",
+      hobby: "在土地庙聚义堂里给弟子们讲当年的旧恩旧怨",
+      tradeStyle: "丐帮的东西不卖，只送给落难的人；要跟他做买卖，先说清楚是为谁",
+      kungfu: {
+        school: "丐帮打狗棒法",
+        moves: [
+          { name: "老油棒劈", desc: "老油青竹棒当头劈下，力大势沉" },
+          { name: "棒缠绊足", desc: "棒头一缠一绊，令敌失足" },
+          { name: "葫芦护身", desc: "抡起紫皮葫芦挡开来招" },
+          { name: "醉卧回气", desc: "往地上一躺打个盹，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "紫皮闷倒驴葫芦", quality: "紫", desc: "腰上那只紫皮葫芦，分舵弟子都认得", slot: "equipment" },
+          { name: "磨损藏银火镰", quality: "紫", desc: "老土司桑杰当年赏他的火镰，磨得发亮", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "黑市压胜铜筹", desc: "收账收来的压胜铜筹，他拿来压桌角", slot: "bag" },
+          { name: "青城老酒", desc: "讨饭那些年就爱喝的老酒，葫芦里总剩一口", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮八袋长老兼分舵主，腰挂紫皮葫芦",
       personality: "外粗内细、豪爽护短，把恩义看得比命重；平时醉眼惺忪，认准了是非便寸步不让。三十年前受老土司桑杰一饭一裘之恩，至今不信其子会害民",
       carry: [
@@ -102,6 +326,38 @@ export default { residentGroup: {
     },
     {
       name: "周小满", innerRoom: "西厢鸽舍与察世房", id: "resident_zhouxiaoman", levelCap: 3,
+      gender: "女",
+      title: "丐帮察世堂五袋弟子",
+      archetype: "gentle",
+      archetypeLabel: "博闻强记",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "她原是锦官城一家账房的学徒，东家因假账吃了官司，她流落街头被严九斤收进丐帮。她在察世堂总管分舵的情报账目，最擅长从残缺账册里拼出真相。",
+      fullBio: "她原是锦官城一家账房的学徒，东家因假账吃了官司，她流落街头被严九斤收进丐帮。她在察世堂总管分舵的情报账目，最擅长从残缺账册里拼出真相。她温和风趣，却对造假账和糟蹋粮食的人近乎偏执地厌恶；西厢鸽舍的每一只信鸽她都认得。",
+      likes: "对得上的账、鸽舍里信鸽归巢、热乎的锅盔",
+      hobby: "夜里在察世房对着油灯比对各路账册",
+      tradeStyle: "账目分毫不差，情报按轻重论价；对穷苦人求助，她一文不收",
+      kungfu: {
+        school: "察世堂算盘手",
+        moves: [
+          { name: "算盘尺击", desc: "铁算盘尺横击手腕" },
+          { name: "珠落迷眼", desc: "弹出算盘珠打向双眼，令敌目眩" },
+          { name: "单镜看破", desc: "铜框单镜一照，看破来招闪身避开" },
+          { name: "鸽舍调息", desc: "听着鸽鸣调匀呼吸，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "铜框单边镜", quality: "蓝", desc: "她比对账册时戴的单片镜", slot: "equipment" },
+          { name: "黄铜雪纹算盘坠", quality: "绿", desc: "算盘上掉下来的坠子，她串在腰带上", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "锦官文思膏", desc: "夜里对账犯困时抹在太阳穴的文思膏", slot: "bag" },
+          { name: "摸金犀角照影灯", desc: "夜里查账用的小灯，罩子是犀角磨的", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮察世堂五袋弟子，总管分舵情报账目",
       personality: "博闻强记、敏锐机警，极擅从市井流言和残缺账册里拼出真相；温和风趣，偏对造假账和糟蹋粮食近乎偏执地厌恶",
       carry: [
@@ -116,6 +372,38 @@ export default { residentGroup: {
     },
     {
       name: "胡三爷", innerRoom: "破庙前院·粥棚与竹坪", id: "resident_husanye", levelCap: 3,
+      gender: "男",
+      title: "丐帮六袋执法长老",
+      archetype: "chivalrous",
+      archetypeLabel: "火爆护弱",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他早年在盐帮当打手，一条腿就是在那时被仇家打断的，后来投了丐帮，做了执法长老。他看不得欺压穷苦人，竹坪上骂得震天响。",
+      fullBio: "他早年在盐帮当打手，一条腿就是在那时被仇家打断的，后来投了丐帮，做了执法长老。他看不得欺压穷苦人，竹坪上骂得震天响。他嘴硬心软，夜里会默默把自己的破棉袄盖在流民娃身上；谁在粥棚插队，他的拐杖第一个落下去。",
+      likes: "守规矩的弟子、粥棚里排好的长队、一碗热姜汤",
+      hobby: "拄着拐在竹坪上来回巡视，挨个检查弟子的棒法",
+      tradeStyle: "执法不讲价；私下里却常拿自己的口粮去换药，给受伤的弟子",
+      kungfu: {
+        school: "丐帮执法拐",
+        moves: [
+          { name: "铁拐横扫", desc: "乌铁拐横扫下盘" },
+          { name: "拐头点穴", desc: "拐头直点肩井，令敌手臂酸麻" },
+          { name: "独脚稳桩", desc: "单腿立定，硬挡来招" },
+          { name: "姜汤回暖", desc: "灌一口热姜汤，回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "红绳铜哨", quality: "绿", desc: "执法时吹的铜哨，一响全坪肃静", slot: "equipment" },
+          { name: "老兵的护腕", quality: "绿", desc: "盐帮时戴的护腕，他一直没换", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "叫花百草跌打泥", desc: "断腿发作时自己敷的百草泥", slot: "bag" },
+          { name: "锦官烧刀子", desc: "执法前要喝两口，执法后再喝两口", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮六袋执法长老，断腿拄乌铁枣木拐",
       personality: "脾气火爆、疾恶如仇、嘴硬心软；看不得欺压穷苦人，竹坪上骂得震天响，夜里却默默给流民娃盖自己的破棉袄",
       carry: [
@@ -130,6 +418,38 @@ export default { residentGroup: {
     },
     {
       name: "白婶", innerRoom: "破庙前院·粥棚与竹坪", id: "resident_baishen", levelCap: 2,
+      gender: "女",
+      title: "丐帮净衣派四袋管事",
+      archetype: "gentle",
+      archetypeLabel: "精明持家",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "她原是广汉城里一户米铺的掌柜娘子，铺子毁于战乱后带着几个伙计投了丐帮净衣派。如今她执掌粥棚与义坊，把上百号叫花子与逃民当自家孩子管。",
+      fullBio: "她原是广汉城里一户米铺的掌柜娘子，铺子毁于战乱后带着几个伙计投了丐帮净衣派。如今她执掌粥棚与义坊，把上百号叫花子与逃民当自家孩子管。她算账一文不让，可见谁饿极了，又会悄悄往碗底多压两勺稠米；她嘴上骂得厉害，心里比谁都软。",
+      likes: "满锅稠粥、对得上的米账、孩子们吃饱的样子",
+      hobby: "半夜熬粥时把明天的米量一勺勺算好",
+      tradeStyle: "义坊的东西按本钱卖给穷人，卖给富户则加三成，加的钱全进粥棚",
+      kungfu: {
+        school: "粥棚掌勺功",
+        moves: [
+          { name: "铁勺敲头", desc: "铁柄大汤勺当头一敲" },
+          { name: "热粥泼面", desc: "舀起滚粥泼出，烫得敌人连退" },
+          { name: "围裙护身", desc: "油布围裙一甩挡开来招" },
+          { name: "灶边歇息", desc: "坐在灶边喘口气，回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "缺齿黄杨算盘", quality: "蓝", desc: "粥棚记账用的算盘", slot: "equipment" },
+          { name: "黄铜灶王护身坠", quality: "绿", desc: "挂在灶台边的灶王坠，她说能保粥不糊", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "锦官续命丹", desc: "义坊留着救急的丹药，轻易不动", slot: "bag" },
+          { name: "广汉大锅盔", desc: "粥棚分剩的锅盔，她揣着路上吃", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮净衣派四袋管事，执掌粥棚与义坊",
       personality: "刀子嘴豆腐心、精明持家；把上百号叫花子与逃民当自家孩子管，算账一文不让，见谁饿极了又悄悄往碗底多压两勺稠米",
       carry: [
@@ -144,6 +464,38 @@ export default { residentGroup: {
     },
     {
       name: "多吉", innerRoom: "破庙前院·粥棚与竹坪", id: "resident_duoji", levelCap: 1,
+      gender: "男",
+      title: "丐帮二袋新弟子",
+      archetype: "chivalrous",
+      archetypeLabel: "质朴倔强",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他原是玉泉寨的牧民，因不堪土司管家陆福生的盘剥连夜逃出寨子，一路讨饭到了广汉。严九斤收留了他，他便入了丐帮，成了二袋弟子。",
+      fullBio: "他原是玉泉寨的牧民，因不堪土司管家陆福生的盘剥连夜逃出寨子，一路讨饭到了广汉。严九斤收留了他，他便入了丐帮，成了二袋弟子。他初学棒法笨拙，却有高原汉子咬死不松口的狠劲；他心里一直牵挂着玉泉寨的乡亲，盼着有一天能回去。",
+      likes: "家乡的酥油茶、玉泉寨的雪山、肯听他讲家乡的人",
+      hobby: "在竹坪角落一遍遍练最基础的棒法",
+      tradeStyle: "身无长物，只拿力气换口粮；谁能带他回玉泉寨的近况，他什么活都肯干",
+      kungfu: {
+        school: "丐帮入门棒法",
+        moves: [
+          { name: "青竹直捅", desc: "青竹棍直捅胸口" },
+          { name: "牧羊绊腿", desc: "放牧练出的绊腿，令敌失衡" },
+          { name: "倔牛硬顶", desc: "咬牙硬扛来招" },
+          { name: "高原深呼吸", desc: "深吸一口气，回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "断耳牦牛角坠", quality: "绿", desc: "从家里带出来的唯一物件", slot: "equipment" },
+          { name: "绿松石护身小珠", quality: "白", desc: "阿妈临别时塞给他的护身珠", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "流亡凭证", desc: "逃出玉泉寨时托人写的凭证", slot: "bag" },
+          { name: "寒岭冻伤膏", desc: "逃下山那夜冻坏了手，膏子一直带着", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮二袋新弟子，原是玉泉寨逃出的汉子",
       personality: "质朴倔强、重情重义，恨透了土司管家陆福生，牵挂玉泉寨乡亲；初学棒法笨拙，却有高原汉子咬死不松口的狠劲",
       carry: [
@@ -158,6 +510,38 @@ export default { residentGroup: {
     },
     {
       name: "哑巴七", innerRoom: "三星镇西口集市", id: "resident_yabaqi", levelCap: 3,
+      gender: "男",
+      title: "丐帮三袋老乞·墟界守约人",
+      archetype: "proud",
+      archetypeLabel: "孤僻洞察",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他坐在三星镇西口集市上已经很多年，丐帮与三星派之间的守约就由他看着。他不理银两与名声，只凭一个人的呼吸、脚步和眼神判断心性。",
+      fullBio: "他坐在三星镇西口集市上已经很多年，丐帮与三星派之间的守约就由他看着。他不理银两与名声，只凭一个人的呼吸、脚步和眼神判断心性。他从不开口，只用膝头那块青竹板笃笃轻敲：敲一下是放行，敲三下是警告；谁坏了墟界的约，他会一直跟到那人离开广汉。",
+      likes: "守约的人、集市清晨的冷清、青竹板敲出的回声",
+      hobby: "坐在集市口用青竹板敲出只有他自己懂的节拍",
+      tradeStyle: "不做买卖；拿一块古墟流出的残片还给他，他敲一下竹板，算是认了你这个人",
+      kungfu: {
+        school: "墟界守约竹板",
+        moves: [
+          { name: "竹板点穴", desc: "青竹板疾点穴道" },
+          { name: "笃笃乱心", desc: "竹板急敲，扰乱心神" },
+          { name: "蓑衣挡身", desc: "旧蓑衣一抖，挡开来招" },
+          { name: "静坐回气", desc: "闭目静坐，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "青铜小铃", quality: "紫", desc: "三星派当年交给丐帮守约人的信物", slot: "equipment" },
+          { name: "旧护身符", quality: "绿", desc: "他戴了很多年的护身符，看不出来历", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "半块醒木", desc: "墟界说书人落下的半块醒木，他拍桌代替开口", slot: "bag" },
+          { name: "旧折扇", desc: "扇面字迹早磨光了，他拿来比划手势", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮三袋老乞兼墟界守约人，孤僻寡言",
       personality: "沉默孤僻、洞察人心，不理银两与名声，只凭一个人的呼吸、脚步和眼神判断心性；不说话，只用膝头青竹板笃笃轻敲",
       carry: [
@@ -172,6 +556,38 @@ export default { residentGroup: {
     },
     {
       name: "秦小鹊", innerRoom: "三星镇西口集市", id: "resident_qinxiaoque", levelCap: 3,
+      gender: "女",
+      title: "丐帮四袋女弟子",
+      archetype: "eccentric",
+      archetypeLabel: "洒脱爽利",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "她本是锦官城绣楼里长大的姑娘，嫌楼里规矩闷，偷跑出来跟着叫花子走江湖，后来干脆入了丐帮。她说走就走、拿得起放得下，输了也笑。",
+      fullBio: "她本是锦官城绣楼里长大的姑娘，嫌楼里规矩闷，偷跑出来跟着叫花子走江湖，后来干脆入了丐帮。她说走就走、拿得起放得下，输了也笑。她见不得恃强凌弱，打抱不平时比谁都快，打不过就拉人一起跑；腰间那副莲花竹板，是她跟一位老乞学的手艺。",
+      likes: "热闹的集市、莲花落竹板、说走就走的远路",
+      hobby: "在集市上敲着莲花竹板给孩子们逗乐",
+      tradeStyle: "爽快不赖账，价钱随口说，觉得你顺眼就便宜一半",
+      kungfu: {
+        school: "丐帮鹊尾棍法",
+        moves: [
+          { name: "鹊尾连点", desc: "竹节棍连点三下，快如雀啄" },
+          { name: "竹板乱心", desc: "莲花竹板一敲，扰得敌人心慌" },
+          { name: "拉人就跑", desc: "拽着同伴闪身躲开来招" },
+          { name: "集市歇脚", desc: "找个墙根坐下喘口气，回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "响铃铜钱串", quality: "绿", desc: "她挂在腰间的铜钱串，走起路来叮当响", slot: "equipment" },
+          { name: "竹编彩雀哨", quality: "绿", desc: "集市上买来的雀哨，常吹着玩", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "莲花落竹板", desc: "她最宝贝的那副竹板", slot: "bag" },
+          { name: "花池桃花青稞酿", desc: "葫芦里换过三回酒，这回是桃花酿", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "丐帮四袋女弟子，腰挂酒葫芦与莲花竹板",
       personality: "洒脱爽利、爱笑爱闹，说走就走、拿得起放得下；嫌锦官城绣楼里的规矩闷，偷跑出来跟着叫花子走江湖。好酒好赌却从不赖账，输了也笑；见不得恃强凌弱，打抱不平时比谁都快，打不过就拉人一起跑",
       carry: [
@@ -187,6 +603,35 @@ export default { residentGroup: {
     // ── 九袋鬼墟常驻头领（设计稿 §6.5，WO-27D 保《破碗藏金》可达先立档案）──
     {
       name: "钱不空", innerRoom: "百衲鬼墟·万货旱井", id: "resident_qianbukong", levelCap: 4,
+      gender: "男",
+      title: "丐帮七袋暗账长老·九袋鬼墟总瓢把子",
+      archetypeLabel: "笑面算尽",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "他原是渝州朝天门一家大当铺的朝奉，东家遭贪官构陷，他亲手烧了假账投入丐帮净衣派。如今他与周小满一暗一明撑起分舵钱袋子，在鬼墟里赚五成脏银贴补地面的粥棚。",
+      likes: "对得上的暗账、鬼墟里规矩的买家、粥棚收到的银两",
+      hobby: "在万货旱井里拨着铜算盘，把一天的暗账算到分毫",
+      tradeStyle: "鬼墟交易抽五成，明码实价，从不反悔；坏规矩的买家永远进不了鬼墟",
+      kungfu: {
+        school: "暗账铜算盘",
+        moves: [
+          { name: "铜算盘砸骨", desc: "二十八斤铜算盘砸向琵琶骨" },
+          { name: "珠算迷阵", desc: "算盘珠乱弹，扰得敌人眼花" },
+          { name: "旱井藏身", desc: "闪身躲进旱井暗格，避开来招" },
+          { name: "拨珠定神", desc: "拨着算盘调匀气息，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "帝王绿玉观音", quality: "橙", desc: "赌桌上赢来的玉观音，他说是镇赌运的", slot: "equipment" },
+          { name: "旧铜算盘珠手串", quality: "白", desc: "当铺时用旧的算盘珠串成的手串", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "乌金开锁钢丝囊", desc: "鬼墟赌包开锁的家伙，卷成一小囊", slot: "bag" },
+          { name: "假死药", desc: "给输红眼的赌客备的药，吃了像死人", slot: "bag" },
+        ],
+      },
       brief: "丐帮七袋暗账长老，九袋鬼墟总瓢把子",
       archetype: "opportunist",
       intimacy: { forbidden: true },
@@ -207,6 +652,35 @@ export default { residentGroup: {
     },
     {
       name: "鬼手苏三娘", innerRoom: "摸骨暗拍棚·换皮寮", id: "resident_guishoususanniang", levelCap: 3,
+      gender: "女",
+      title: "丐帮六袋净衣巧手·鬼墟换皮寮主",
+      archetypeLabel: "风骚泼辣",
+      faction: "丐帮",
+      homeDistrict: "广汉",
+      homeResident: true,
+      lifeHistory: "她出身川北易容世家，外嫁后夫家死于血刀游骑，被严九斤收进丐帮。她执掌鬼墟的赌包与换皮消灾，隔三寸黄泥能摸出古董的朝代。",
+      likes: "手艺好的工匠、俊俏后生、一言九鼎的买家",
+      hobby: "夜里在换皮寮里对着铜镜试戴新做的面具",
+      tradeStyle: "换皮消灾按险论价，收了钱绝不留尾；古董真伪她摸一下就报价，不容还价",
+      kungfu: {
+        school: "鬼手易容功",
+        moves: [
+          { name: "鬼手摸骨", desc: "一摸一捏，卸人关节" },
+          { name: "换皮迷眼", desc: "瞬间换上面具，令敌认错人恍惚失神" },
+          { name: "暗拍藏身", desc: "闪进暗拍棚帘后避开来招" },
+          { name: "铜镜定神", desc: "对镜理妆调匀气息，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "百面易容匣", quality: "紫", desc: "装着上百张面具的易容匣", slot: "equipment" },
+          { name: "素银易容粉盒", quality: "蓝", desc: "换皮寮里最常开的那只粉盒", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "桃花鱼鳔换颜胶", desc: "贴脸的鱼鳔胶，一盒能换三张脸", slot: "bag" },
+          { name: "八荒残页·打狗古谱", desc: "赌桌上押来的残页，她看不懂也不肯出手", slot: "bag" },
+        ],
+      },
       brief: "丐帮六袋净衣巧手，执掌鬼墟赌包与换皮消灾",
       archetype: "lustful",
       intimacy: { threshold: 35, style: "泼辣熟妇·换皮寮跨坐失神浪叫还要" },

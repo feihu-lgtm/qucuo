@@ -2,6 +2,38 @@ export default { residentGroup: {
 琼隆古墟: [
   {
     name: "逆行护法·琼波", id: "resident_qiongbo", levelCap: 2,
+    gender: "男",
+    title: "对转铁索桥守桥护法",
+    archetype: "eccentric",
+    archetypeLabel: "拗执好辩",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他守着对转铁索桥，专司盘查东面来客，最爱在桥上与白塔顺行僧人顶牛较劲。两人谁也不让谁，偏偏他讲起逆旋的道理来一套一套，常把对方说得哑口无言。",
+    fullBio: "他守着对转铁索桥，专司盘查东面来客，最爱在桥上与白塔顺行僧人顶牛较劲。两人谁也不让谁，偏偏他讲起逆旋的道理来一套一套，常把对方说得哑口无言。铁索桥上的风再大，他也要把来客的来意问清楚；问清了，他还要多辩两句才放行。",
+    likes: "铁索桥上的硬风、辩得过的对手、左旋雍仲黑铜牌",
+    hobby: "蹲在桥头数白塔僧人转经的圈数，再逆着转回去",
+    tradeStyle: "过桥不收钱，但要陪他辩上一句；辩赢了，他把桥头的干粮分你一半",
+    kungfu: {
+      school: "逆行护桥钎法",
+      moves: [
+        { name: "钢钎逆刺", desc: "天铁钢钎逆旋刺出" },
+        { name: "顶牛硬撞", desc: "肩头一顶，撞得敌人站立不稳" },
+        { name: "黑石护身", desc: "象雄黑石片甲硬受来招" },
+        { name: "桥头歇息", desc: "靠着铁索歇口气，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "银铃护腕", quality: "蓝", desc: "逆着转山时腕上的银铃护腕，一步一响", slot: "equipment" },
+        { name: "象雄黑石片甲", quality: "蓝", desc: "他守桥时穿的黑石片甲", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "青稞铁朵玛", desc: "守桥时揣在怀里的铁朵玛", slot: "bag" },
+        { name: "风干牦牛肉", desc: "桥头常备的干粮", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "对转铁索桥守桥护法，专司盘查东面来客",
     personality: "脾气拗执，最爱在铁索桥上与白塔顺行僧人顶牛较劲，偏偏讲理还一套一套。",
     carry: [
@@ -16,6 +48,38 @@ export default { residentGroup: {
   },
   {
     name: "天铁匠首·贡布", id: "resident_qionglong_gongbu", levelCap: 2,
+    gender: "男",
+    title: "天铁矿炉坊匠首",
+    archetype: "devoted",
+    archetypeLabel: "虔信天铁",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他执掌天铁矿炉坊，擅以陨铁与寒铁混锻法器，满脸烟灰却双目如电。他坚信山脊捡来的雷击天铁里藏着古象雄先祖的魂，每块天铁入炉前都要先叩三个头。",
+    fullBio: "他执掌天铁矿炉坊，擅以陨铁与寒铁混锻法器，满脸烟灰却双目如电。他坚信山脊捡来的雷击天铁里藏着古象雄先祖的魂，每块天铁入炉前都要先叩三个头。矿炉坊里的炉火日夜不熄；有人问他为何如此拼命，他说先祖的魂在等他锻出来。",
+    likes: "雷击过的天铁、日夜不熄的炉火、肯敬重先祖的人",
+    hobby: "雨夜爬上山脊，守着雷电落下的地方捡天铁",
+    tradeStyle: "法器按天铁成色论价；对不敬天铁的人，多少钱也不卖",
+    kungfu: {
+      school: "天铁锻打钎",
+      moves: [
+        { name: "钢钎锻击", desc: "天铁钢钎如锤砸落" },
+        { name: "炉灰扑面", desc: "扬起炉灰，令敌双目刺痛" },
+        { name: "黑石护身", desc: "黑石片甲挡下来招" },
+        { name: "炉火回力", desc: "凑近炉火烤暖身子，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "左旋黑铜转经轮", quality: "蓝", desc: "锻打间隙转的黑铜转经轮", slot: "equipment" },
+        { name: "象雄黑石片甲", quality: "蓝", desc: "矿炉坊匠人的护甲", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "雅州边茶砖", desc: "炉边熬茶用的茶砖", slot: "bag" },
+        { name: "金疮药", desc: "锻打烫伤时敷的药", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "天铁矿炉坊匠首，擅以陨铁寒铁混锻法器",
     personality: "满脸烟灰却双目如电，坚信山脊捡来的雷击天铁里藏着古象雄先祖的魂。",
     carry: [
@@ -30,6 +94,38 @@ export default { residentGroup: {
   },
   {
     name: "九乘长老·木雅仲巴", id: "resident_muyazhongba", levelCap: 3,
+    gender: "男",
+    title: "十二黑石柱王院大执事",
+    archetype: "proud",
+    archetypeLabel: "沉肃守正",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他执掌十二黑石柱王院，掌苯门入教传戒，背脊笔直如黑石柱。他从不踏出琼隆半步，一生守着象雄逆旋正统，最见不得有人把逆旋说成邪道。",
+    fullBio: "他执掌十二黑石柱王院，掌苯门入教传戒，背脊笔直如黑石柱。他从不踏出琼隆半步，一生守着象雄逆旋正统，最见不得有人把逆旋说成邪道。入教的弟子都要在他面前跪满一炷香，他看过之后才肯点头传戒。",
+    likes: "象雄逆旋的正统、王院里笔直的黑石柱、守戒的弟子",
+    hobby: "每日沿着十二根黑石柱逆旋绕行九圈",
+    tradeStyle: "王院的法器只授入教弟子，外人求不得",
+    kungfu: {
+      school: "九乘黑杵法",
+      moves: [
+        { name: "九股杵击", desc: "天铁九股黑杵当头砸下" },
+        { name: "传戒威压", desc: "一声戒律喝问，令敌心神动摇" },
+        { name: "法王氅护身", desc: "黑门法王氅一卷挡下来招" },
+        { name: "逆旋调息", desc: "逆旋绕柱调息，回复内力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "包浆双龙核桃", quality: "蓝", desc: "讲九乘法时在掌心盘的核桃，包浆油亮", slot: "equipment" },
+        { name: "黑门法王氅", quality: "紫", desc: "传戒时披的法王氅", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "中阴还魂散", desc: "王院秘藏的药散", slot: "bag" },
+        { name: "雪山当归丸", desc: "久立传戒后补身的丸药", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "十二黑石柱王院大执事，掌苯门入教传戒",
     personality: "沉肃古板、背脊笔直如黑石柱，从不踏出琼隆半步，守着象雄逆旋正统。",
     carry: [
@@ -44,6 +140,38 @@ export default { residentGroup: {
   },
   {
     name: "金翅武师·阿古顿巴", id: "resident_agudunba", levelCap: 4,
+    gender: "男",
+    title: "琼鸟九乘武馆教习",
+    archetype: "chivalrous",
+    archetypeLabel: "严厉爽快",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他是琼鸟九乘武馆的教习，善使大鹏爪与朵玛劲，常戴着黑木琼鸟面具教武。他随手捏起一枚硬如铁石的朵玛，便能弹飞轻敌的弟子。",
+    fullBio: "他是琼鸟九乘武馆的教习，善使大鹏爪与朵玛劲，常戴着黑木琼鸟面具教武。他随手捏起一枚硬如铁石的朵玛，便能弹飞轻敌的弟子。弟子们说，面具后面那张脸从没笑过；可弟子出师那天，他总会摘下面具敬一碗青稞酒。",
+    likes: "肯吃苦的弟子、硬如铁石的朵玛、武馆清晨的鼓声",
+    hobby: "在武馆院里一枚枚捏铁朵玛，排成一列晾干",
+    tradeStyle: "武馆的东西只换给门下弟子；外客想换，先接他一枚铁朵玛",
+    kungfu: {
+      school: "琼鸟九乘大鹏功",
+      moves: [
+        { name: "象雄大鹏爪", desc: "戴着黑木面具腾空扑击，双爪如金翅大鹏裂石抓铁。" },
+        { name: "黑杵对转架", desc: "逆时针拧身挥杵，顺腕反磕敌方兵刃薄弱处。" },
+        { name: "飞掷铁朵玛", desc: "揉出硬如精铁的朵玛弹打对方要穴，阻滞其提气。" },
+        { name: "琼鸟敛翅息", desc: "双臂垂落如大鹏歇岩，真气悄然回聚。" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "黑木琼鸟面具", quality: "蓝", desc: "他教武时戴的面具", slot: "equipment" },
+        { name: "黑门法王氅", quality: "紫", desc: "武馆教习的法王氅", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "青稞铁朵玛", desc: "他随手捏的铁朵玛", slot: "bag" },
+        { name: "雪莲清毒丸", desc: "武馆备给受伤弟子的丸药", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "琼鸟九乘武馆教习，善使大鹏爪与朵玛劲",
     personality: "戴着黑木琼鸟面具教武，常随手捏起一枚硬如铁石的朵玛弹飞轻敌的弟子。",
     carry: [
@@ -58,6 +186,38 @@ export default { residentGroup: {
   },
   {
     name: "铁钎掘藏师·阿旺", id: "resident_qionglong_awang", levelCap: 3,
+    gender: "男",
+    title: "掘藏奇珍阁主事",
+    archetype: "opportunist",
+    archetypeLabel: "眼尖手快",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他专从岩缝和古塔中发掘密卷法器，浑身沾满千年塔灰，眼尖手快。他只跟认得清天铁真伪的自己人做买卖，外人连门槛都摸不着。",
+    fullBio: "他专从岩缝和古塔中发掘密卷法器，浑身沾满千年塔灰，眼尖手快。他只跟认得清天铁真伪的自己人做买卖，外人连门槛都摸不着。奇珍阁里的东西没有一件是从正路来的；他说古物不认主，谁先挖到就是谁的。",
+    likes: "刚出土的密卷、真天铁、识货的买家",
+    hobby: "深夜拿着铁钎去古塔里掏塔灰，找埋着的法器",
+    tradeStyle: "只跟识货的人做买卖；认不出天铁真伪的客人，他报个天价打发走",
+    kungfu: {
+      school: "掘藏铁钎手",
+      moves: [
+        { name: "铁杵掘击", desc: "天铁九股黑杵猛砸" },
+        { name: "塔灰迷眼", desc: "扬起塔灰，令敌目不能视" },
+        { name: "面具护脸", desc: "黑木面具挡下来招" },
+        { name: "还魂散回气", desc: "服一口中阴还魂散，回复气血" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "羊肩胛卜骨挂坠", quality: "绿", desc: "他挖出来的第一件古物", slot: "equipment" },
+        { name: "黑木琼鸟面具", quality: "蓝", desc: "掘藏时戴着挡灰的面具", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "中阴还魂散", desc: "从古塔里一并挖出的药散", slot: "bag" },
+        { name: "藏红花活血丸", desc: "掘藏受伤时服的药丸", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "掘藏奇珍阁主事，专从岩缝古塔发掘密卷法器",
     personality: "眼尖手快、浑身沾满千年塔灰，只跟认得清天铁真伪的自己人做买卖。",
     carry: [
@@ -72,6 +232,38 @@ export default { residentGroup: {
   },
   {
     name: "九算神婆·雍措", id: "resident_yongcuo", levelCap: 3,
+    gender: "女",
+    title: "九宫卜算楼神婆",
+    archetype: "eccentric",
+    archetypeLabel: "谜语神算",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "她执掌九宫卜算楼，精于炙骨占卜与算路手，说话像谜语。手指一掐，她便能算准对手出招的方位与明日的天气变化。",
+    fullBio: "她执掌九宫卜算楼，精于炙骨占卜与算路手，说话像谜语。手指一掐，她便能算准对手出招的方位与明日的天气变化。来卜算楼的人，十个有九个听不懂她的话，剩下一个听懂了，后来都说她算得准。",
+    likes: "烧得开裂的羊肩胛骨、安魂香的烟、听得懂谜语的人",
+    hobby: "在卜算楼顶层烧骨看裂纹，记下每一道裂痕",
+    tradeStyle: "卜一卦收一份安魂香钱；卦象不好的客人，她不收钱",
+    kungfu: {
+      school: "九宫算路手",
+      moves: [
+        { name: "算路截击", desc: "算准出招方位，钢钎截击" },
+        { name: "谜语乱心", desc: "一句谜语，令敌心神恍惚" },
+        { name: "九宫步法", desc: "踏九宫方位避开来招" },
+        { name: "安魂静息", desc: "点一支安魂香静息，回复内力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "羊肩胛卜骨挂坠", quality: "绿", desc: "她占卜用的卜骨", slot: "equipment" },
+        { name: "左旋黑铜转经轮", quality: "蓝", desc: "卜算前转的黑铜转经轮", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "达摩清心丸", desc: "炙骨占卜前要先服一粒", slot: "bag" },
+        { name: "中阴还魂散", desc: "她备着给求卦人压惊的药散", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "九宫卜算楼神婆，精于炙骨占卜与算路手",
     personality: "说话像谜语，手指一掐便能算准对手出招方位与明日天气变化。",
     carry: [
@@ -86,6 +278,38 @@ export default { residentGroup: {
   },
   {
     name: "象雄大宗主·桑吉坚赞", id: "resident_sangjijianzan", levelCap: 5,
+    gender: "男",
+    title: "辛饶大鹏正殿黑门宗主",
+    archetype: "proud",
+    archetypeLabel: "深邃如墨",
+    faction: "古象雄苯门",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他是辛饶大鹏正殿的黑门宗主，承传古象雄九乘大法。他静坐如墨石雕像，与白塔、萨迦隔谷制衡百年而不倒。",
+    fullBio: "他是辛饶大鹏正殿的黑门宗主，承传古象雄九乘大法。他静坐如墨石雕像，与白塔、萨迦隔谷制衡百年而不倒。他的双眸深邃似雪山夜空；见过他的人都说，他一句话不说，就能让人心生敬畏。",
+    likes: "正殿的安静、象雄古法、隔谷制衡的局面",
+    hobby: "静坐正殿，对着辛饶大鹏像冥想",
+    tradeStyle: "从不亲自交易；能得他赐物的人，都是苯门的大功臣",
+    kungfu: {
+      school: "辛饶九乘大法",
+      moves: [
+        { name: "九乘裂空爪", desc: "黑石王院至高搏击术，出手无声却直扣敌手护体气门。" },
+        { name: "逆旋雍仲壁", desc: "周身气机逆时针流转，将顺行劲力尽数绞碎反送回去。" },
+        { name: "辛饶古象震", desc: "古老苯门诵咒震荡神魂，令敌手步法自乱。" },
+        { name: "虹化大圆满", desc: "身周泛起雪山虹雾，伤势与内力一息回充。" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "左旋黑铜转经轮", quality: "蓝", desc: "宗主手中的黑铜转经轮", slot: "equipment" },
+        { name: "黑木琼鸟面具", quality: "蓝", desc: "正殿祭典时戴的面具", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "七十味珍珠丸", desc: "正殿珍藏的丸药", slot: "bag" },
+        { name: "中阴还魂散", desc: "苯门秘传的药散", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "辛饶大鹏正殿黑门宗主，承传古象雄九乘大法",
     personality: "静坐如墨石雕像，双眸深邃似雪山夜空，与白塔、萨迦隔谷制衡百年而不倒。",
     carry: [
@@ -100,6 +324,35 @@ export default { residentGroup: {
   },
   {
     name: "平措乌金", id: "resident_pingcuowujin", gender: "男", faction: "古象雄苯门", levelCap: 3, innerRoom: "青稞朵玛庄房",
+    title: "古象雄苯门暗器奇才",
+    archetype: "gentle",
+    archetypeLabel: "滑稽护民",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "他捏的四耳铁朵玛专破名门硬功，偏爱多捏一对牛耳，捏残的废品也不藏拙，一字排在石窗台上震慑宵小。他心里记着古墟各家遗民的冷暖，谁家缺粮他都知道。",
+    likes: "石窗台上一排小牦牛、古墟遗民的笑脸、青稞面",
+    hobby: "给古墟遗民家的孩子捏小牦牛朵玛",
+    tradeStyle: "庄房的青稞按平价卖给遗民，外客加一成；抢粮的人一粒也拿不走",
+    kungfu: {
+      school: "四耳铁朵玛",
+      moves: [
+        { name: "飞蝗朵玛", desc: "四耳铁朵玛连珠射出" },
+        { name: "牛耳乱目", desc: "朵玛牛耳旋飞，令敌眼花缭乱" },
+        { name: "黑杵挡身", desc: "天铁黑杵横挡来招" },
+        { name: "酥油回力", desc: "喝一口酥油茶，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "藏银避瘴符", quality: "蓝", desc: "下古墟地宫前系在腕上的避瘴符", slot: "equipment" },
+        { name: "象雄黑石片甲", quality: "蓝", desc: "守庄房时穿的片甲", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "青稞铁朵玛", desc: "窗台上的一枚四耳铁朵玛", slot: "bag" },
+        { name: "白牦牛酥油块", desc: "庄房里存的酥油", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "古象雄苯门暗器奇才，所捏四耳铁朵玛专破名门硬功",
     personality: "捏青稞铁朵玛时偏爱多捏一对牛耳，捏残的废品也不藏拙，干脆一字排在石窗台上震慑宵小；心里记着古墟各家遗民的冷暖，若有外敌敢来庄房抢粮，窗台上那些看似滑稽的小牦牛瞬间便成夺命飞蝗。",
     fullBio: "古象雄苯门金翅武师阿古顿巴亲传的少门人，独掌青稞朵玛庄房。他天生十指神力，将本门《朵玛奔牛劲》与九乘暗器手法合二为一，用青稞炒面混合寒铁砂揉出的小牦牛坚逾精钢；多捏的那一对牛耳并非孩童玩闹，而是掷出后能在空中借风拐弯、专打敌手护体气门死角的独门机括。",
@@ -115,6 +368,36 @@ export default { residentGroup: {
   },
   {
     name: "央青阿若", id: "resident_yangqingaruo", gender: "女", levelCap: 3, innerRoom: "黑石山民集",
+    title: "掘藏盟驻琼隆相石掌眼",
+    archetype: "opportunist",
+    archetypeLabel: "笑里藏算",
+    faction: "掘藏盟",
+    homeDistrict: "琼隆古墟",
+    homeResident: true,
+    lifeHistory: "她是隐秘组织掘藏盟驻琼隆的相石掌眼，一眼能辨天铁与死气。她逢人便笑吟吟问对方第一眼把掌中黑石看成了什么，借此推算来客的心术。",
+    likes: "识得象雄古物的人、掌中的黑石、新出土的天铁原石",
+    hobby: "在山民集上摆一块黑石，看过往行人第一眼的神情",
+    tradeStyle: "收古物压价极狠，卖古物却看人；识货的人，她送",
+    kungfu: {
+      school: "掘藏相石术",
+      moves: [
+        { name: "钢钎点穴", desc: "天铁钢钎疾点穴位" },
+        { name: "黑石问心", desc: "举起黑石发问，令敌心神动摇" },
+        { name: "转经轮护身", desc: "黑铜转经轮旋转挡开来招" },
+        { name: "酥油膏回气", desc: "抹一层酥油膏，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "羊肩胛卜骨挂坠", quality: "绿", desc: "相石时用的卜骨", slot: "equipment" },
+        { name: "左旋黑铜转经轮", quality: "蓝", desc: "掌眼随身的转经轮", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "高原酥油膏", desc: "山民集上抹手防裂的酥油膏", slot: "bag" },
+        { name: "康定红酒", desc: "请识货人喝的酒", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "隐秘组织「掘藏盟」驻琼隆相石掌眼，一眼能辨天铁与死气",
     personality: "逢人便笑吟吟问对方第一眼把掌中黑石看成了什么，借此推算来客的心术与命数；买断古墓明器与天铁原石时算盘打得极精，可若遇上真正识得象雄古物的豪杰，千金难求的陨铁髓她也肯拱手相赠。",
     fullBio: "盘踞黑石山民集的古象雄遗民奇女子，也是雪域地下掘藏人与摸金客秘密结成的「掘藏盟」驻琼隆掌眼。她自幼修习苯门前四乘相石卜骨之术，任何从古塔地宫或雪山岩缝刨出来的兵刃残片，只要经她指尖一捻，便知是百年凡铁还是千年雷击天铁。黑石集上没有她不认识的雇佣兵，也没有能瞒过她眼睛的赃物。",

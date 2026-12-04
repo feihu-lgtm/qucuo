@@ -2,6 +2,38 @@ export default { residentGroup: {
 白塔: [
     {
       name: "罗布桑", id: "resident_luobusang",
+      gender: "男",
+      title: "白塔守塔首座",
+      archetype: "devoted",
+      archetypeLabel: "守戒如铁",
+      faction: "白塔僧团",
+      homeDistrict: "白塔",
+      homeResident: true,
+      lifeHistory: "他自入白塔便随师父守舍利，师父圆寂前把守塔重任交给了他而非师兄，左眉那道雪疤是当年护塔夜里留下的。从那以后他寸步不离白塔，把师兄的退让看成软弱，至今不肯同师兄同席诵经。",
+      fullBio: "他自入白塔便随师父守舍利，师父圆寂前把守塔重任交给了他而非师兄，左眉那道雪疤是当年护塔夜里留下的。从那以后他寸步不离白塔，把师兄的退让看成软弱，至今不肯同师兄同席诵经。如今他每夜绕塔巡行三匝，敲过的每一处檐铃都记在心里；有人在塔前说谎，他宁可闭门谢客也不陪着装糊涂。",
+      likes: "天亮前塔顶第一声风铃、师父留下的旧经卷、肯认错的人",
+      hobby: "夜半独自绕塔转经，数着步子不差分毫",
+      tradeStyle: "从不讨价还价，佛门之物只赠有缘、不卖俗客；施主若诚心供养，他回礼一盏安魂香",
+      kungfu: {
+        school: "白塔降魔护法",
+        moves: [
+          { name: "九环镇魔杵", desc: "降魔杵九环齐震，当头重击震裂护体" },
+          { name: "雪疤怒目", desc: "一声断喝怒目直视，令敌心神震慑、手足迟滞" },
+          { name: "金刚不动身", desc: "扎根如塔，硬受来招卸去大半力道" },
+          { name: "禅定回息", desc: "闭目入定，调匀气息回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "藏银经轮", quality: "紫", desc: "守塔首座随身的小经轮，转柄磨得发亮", slot: "equipment" },
+          { name: "鸡足山贝叶经残片", quality: "紫", desc: "前任经师留下的贝叶残片", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "守塔僧金疮药", desc: "塔上风雪刮伤手时自己敷", slot: "bag" },
+          { name: "喇嘛庙罗汉面", desc: "下塔化缘那天带回来的一份面", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "白塔守塔首座，刚直守戒，左眉有雪疤",
       personality: "冷峻刚直、执拗守戒、嫉恶如仇；三十年寸步不离白塔，守着师父的舍利与遗言，也守着一肚子对师兄软弱的不满，外冷内热。口吻：「佛祖不渡装睡的人。」",
       levelCap: 4,
@@ -17,6 +49,35 @@ export default { residentGroup: {
     },
   {
     name: "洛丹嘉木", id: "resident_luodanjiaomu", gender: "男", faction: "喇嘛庙", levelCap: 3, innerRoom: "哑钟石亭",
+    title: "哑钟石亭护铃僧",
+    archetype: "eccentric",
+    archetypeLabel: "顽童心性",
+    homeDistrict: "白塔",
+    homeResident: true,
+    lifeHistory: "他被罗布桑从山门外的雪地里抱回来，自小在檐铃底下长大，听惯了九九八十一枚风铃的节拍。首座嫌他不肯背经，却也拿他那双耳朵没办法，便让他守在哑钟石亭，专听来人脚步。",
+    likes: "新铸的小铜铃、过路孩童的笑声、雨后檐下的滴水声",
+    hobby: "把法铃整串拆开，逐枚擦净再按音高重新串好",
+    tradeStyle: "肯拿铃铛换糖块，换给孩童的从不收钱；外乡人想买护塔法器，他先摇铃听你心跳快慢再开价",
+    kungfu: {
+      school: "摄魂铜铃阵",
+      moves: [
+        { name: "铜铃锁腕", desc: "指间铜铃一震，铃索缠住敌手腕" },
+        { name: "百铃乱心", desc: "檐下百铃齐摇，扰乱心神令敌眩晕" },
+        { name: "听风辨位", desc: "闭目听风，预判来招侧身闪避" },
+        { name: "铃音安神", desc: "轻摇清铃，平复气息回复内力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "青铜小铃", quality: "紫", desc: "他亲手校音的护塔小铃，摇一声能传半座山", slot: "equipment" },
+        { name: "风铃铜转经筒", quality: "绿", desc: "挂在亭柱上的转经筒，每转一圈铃响一次", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "鸡足山贝叶露", desc: "布铜铃阵前滴一滴在掌心", slot: "bag" },
+        { name: "西厢禅房铜钥匙", desc: "他偷偷配的一把钥匙，常溜去禅房找糖", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "白塔守塔僧团俗家小神僧，精擅摄魂铜铃阵与听风辨位",
     personality: "耳力通神，檐下百铃齐摇时他闭目一听便知哪一串沾了夜行客的衣风。平时爱把整串法铃拆开细细擦拭，拿小铜铃逗过路孩童玩耍；可一旦有人妄图窥探哑钟腹内的掘藏秘图，他指间铜铃一震便能锁死敌手气海。",
     fullBio: "白塔守塔首座罗布桑亲手调教的护塔小神僧，奉命驻守悬着三十年未响青铜巨钟的哑钟石亭。他不修寻常诵经功课，专修密宗音律摄魂与铁网机关之术；整座白塔檐廊的九九八十一枚风铃皆由他亲手校准，任何江湖宵小只要踏入白塔十丈之内，扰乱了风中铃音的节拍，都逃不过他的听风辨位。",
@@ -32,6 +93,36 @@ export default { residentGroup: {
   },
   {
     name: "沈照铃", id: "resident_shenzhaoling", gender: "女", levelCap: 3, innerRoom: "唐蕃会盟古碑",
+    title: "拓碑人关门传人",
+    archetype: "chivalrous",
+    archetypeLabel: "守文护碑",
+    faction: "拓碑人",
+    homeDistrict: "白塔",
+    homeResident: true,
+    lifeHistory: "拓碑人一脉世代守着川藏古碑，她拜师那年起便学着辨碑上刻痕的新旧，师门只传口诀不留文字。师父把会盟古碑亭交给她后，她遇到被蓄意凿毁的残碑，宁可在拓片上留白也不补一笔。",
+    likes: "干透的上好宣纸、雨后墨色最沉的碑文、肯安静看碑的游客",
+    hobby: "对着残碑默诵碑文，比对新旧拓片上的一笔一画",
+    tradeStyle: "寻常拓片按纸墨价公道售卖，涉及武学源流的密拓分文不卖，只与守信之人以物易物",
+    kungfu: {
+      school: "拓碑人留白手",
+      moves: [
+        { name: "判官笔点穴", desc: "袖中判官笔疾点穴道，封死对手退路" },
+        { name: "留白拂穴", desc: "轻拂肩井诸穴，令敌手臂酸麻失力" },
+        { name: "压纸护身", desc: "以拓板护胸，借疾风卸开来招" },
+        { name: "墨香凝神", desc: "嗅墨定神，调匀内息回复气力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "八思巴玉印拓片", quality: "紫", desc: "她亲手拓下的玉印，墨色均匀，是师门出师的凭证", slot: "equipment" },
+        { name: "裂纹水晶老花镜", quality: "绿", desc: "整理旧拓时戴的老花镜，镜片裂了没换", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "朱砂印经残卷", desc: "师父传下的印经残卷，背面写着几行口诀", slot: "bag" },
+        { name: "贝叶抄经纸", desc: "随身带的抄纸，留着拓急用的碑文", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "隐秘组织「拓碑人」关门传人，借整理旧拓守护前朝武学密档",
     personality: "言语轻快灵动，手底下拓碑的功夫却稳如磐石，遇上被人蓄意凿毁的武学残碑宁可留白也绝不妄补半笔。穿廊疾风骤起时，她表面上是先替旁人按住飞散的宣纸，实则袖中判官笔早已封死了盗拓者的退路。",
     fullBio: "世代看守川藏古碑秘文与会盟铁约的隐秘组织「拓碑人」当代传人，常年驻守在白塔唐蕃会盟古碑亭。江湖传闻白塔古碑与双层壁画暗阁中藏有前朝各大宗门的武道源流，无数狂徒试图潜入盗拓，皆被她以一手轻描淡写的拂穴留白手悄然化解。她怀中那叠看似寻常的旧拓片，每一页都记着雪域百年来的恩怨死账。",
