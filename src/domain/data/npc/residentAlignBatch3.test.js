@@ -16,6 +16,7 @@ import { intimacyGate, ARCHETYPE_INTIMACY } from "../../rules/npc/intimacyGateLe
 import { ensureNpcCombatData } from "../../rules/npc/npcGeneration.js";
 import { initCombatState, resolveBattleTurn } from "../../rules/quickBattle/battleEngine.js";
 import { setSeed } from "../../../utils/rng.js";
+import { figureIdentityLegend } from "../../rules/prompt/calls/sideCalls.js";
 
 const GROUPS = ["打箭炉", "雅江", "广汉", "丹霞城", "大草甸", "后山平台", "天龙营", "焚风渡", "琼隆古墟", "雾隐寨", "白塔", "顶峰"];
 const GROUP_SIZES = { 打箭炉: 10, 雅江: 12, 广汉: 15, 丹霞城: 9, 大草甸: 6, 后山平台: 3, 天龙营: 9, 焚风渡: 10, 琼隆古墟: 9, 雾隐寨: 6, 白塔: 3, 顶峰: 1 };
@@ -341,5 +342,16 @@ describe("第三批：新签名招组实战一轮", () => {
         expect(String(line)).not.toMatch(/undefined|NaN/);
       }
     }
+  });
+});
+
+// 飞鸽回信的「身份对照」取 gender + (title || brief)：title 顶替 brief 后，
+// 才旦的任务职责（yiding-1 替村里采买石料）不得从提示词里丢失。
+describe("第三批：身份对照提示事实", () => {
+  it("才旦的飞鸽身份行保留性别与采买石料的职责", () => {
+    const legend = figureIdentityLegend("才旦回信", { varTree: { 世界: { 已认识人物: ["才旦"] } } });
+    expect(legend).toContain("才旦（人物，女，");
+    expect(legend).toContain("采买");
+    expect(legend).toContain("石料");
   });
 });

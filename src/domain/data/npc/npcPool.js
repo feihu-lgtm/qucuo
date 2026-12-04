@@ -850,7 +850,7 @@ export const NPC_POOL = [
   {
     id: "pool_bidder_caidan", name: "才旦", brief: "鱼定村年轻账房，替村里采买石料",
     gender: "女",
-    title: "鱼定村账房",
+    title: "替鱼定村采买石料的账房",
     archetype: "opportunist",
     archetypeLabel: "心计缜密",
     faction: "鱼定村",
