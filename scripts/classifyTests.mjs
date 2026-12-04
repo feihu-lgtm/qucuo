@@ -45,9 +45,20 @@ export function classifyTestFile(path) {
 }
 
 export function classifyAll(root = process.cwd()) {
-  const files = [...walk(join(root, "src")), ...walk(join(root, "scripts"))].sort();
+  // 仓库根目录的散件测试（如 vite.config.test.js cors-proxy 套件）也不能漏——
+  // 只浅扫根目录一层，目录递归仍只走 src/scripts（Review 实证漏过它）。
+  const rootFiles = readdirSync(root)
+    .filter((name) => /\.test\.(js|jsx|mjs)$/.test(name))
+    .map((name) => name);
+  const files = [...rootFiles, ...walk(join(root, "src")), ...walk(join(root, "scripts"))].sort();
   const logic = [], stateful = [];
-  for (const f of files) (classifyTestFile(f) === "logic" ? logic : stateful).push(f);
+  for (const f of files) {
+    // 统一成 root 相对路径 + 正斜杠——vitest include 的 glob 语义要求正斜杠，
+    // Windows 的 path join 反斜杠会让 glob 全失配（Review 实证）。
+    const rel = f.startsWith(root) ? f.slice(root.length).replace(/^[\/]+/, "") : f;
+    const normalized = rel.replace(/\\/g, "/");
+    (classifyTestFile(f) === "logic" ? logic : stateful).push(normalized);
+  }
   return { logic, stateful, total: files.length };
 }
 

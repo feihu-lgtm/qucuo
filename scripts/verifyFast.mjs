@@ -12,7 +12,8 @@ const log = (msg) => console.log(`[verify:fast ${elapsed()}s] ${msg}`);
 
 function run(cmd, args, label) {
   log(`${label} 开始`);
-  execFileSync(cmd, args, { stdio: "inherit", cwd: process.cwd() });
+  // Windows 上 npx/npm 是 .cmd 批处理垫片，不走 shell 起不来（Review 实证）。
+  execFileSync(cmd, args, { stdio: "inherit", cwd: process.cwd(), shell: process.platform === "win32" });
   log(`${label} 通过`);
 }
 
