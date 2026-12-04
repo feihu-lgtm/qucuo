@@ -2,6 +2,38 @@ export default { residentGroup: {
 打箭炉: [
   {
     name: "守关把总赵铁山", id: "resident_zhaotieshan", levelCap: 2,
+    gender: "男",
+    title: "炉城东关守关把总",
+    archetype: "chivalrous",
+    archetypeLabel: "按章办事",
+    faction: "炉城东关巡捕营",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他守着炉城东关，查验茶引与马帮进出，嗓门洪亮得能压过折多河的水声。持正规茶引的商旅他客气有加，夹带私铁私盐的走私客他一个也不放过。",
+    fullBio: "他守着炉城东关，查验茶引与马帮进出，嗓门洪亮得能压过折多河的水声。持正规茶引的商旅他客气有加，夹带私铁私盐的走私客他一个也不放过。东关的马帮都知道，赵把总的章程比关门还硬；可谁家骡子在关前累倒，他也会叫兵丁帮着卸货。",
+    likes: "齐全的茶引、整齐的关前队伍、按时换岗的兵丁",
+    hobby: "傍晚在关楼上对着账册核对当日进出的马帮",
+    tradeStyle: "关税照章收取，一文不多一文不少；查出私货当场充公，不收贿赂",
+    kungfu: {
+      school: "巡捕营腰刀",
+      moves: [
+        { name: "腰刀劈关", desc: "制式腰刀当头劈下" },
+        { name: "关前喝问", desc: "一声厉喝，令敌心虚失措" },
+        { name: "标兵甲护身", desc: "标兵甲硬受来招" },
+        { name: "风干肉回力", desc: "嚼一口风干牦牛肉，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "巡捕营腰牌", quality: "绿", desc: "守关把总的腰牌", slot: "equipment" },
+        { name: "锦官坊标兵甲", quality: "蓝", desc: "守关时穿的标兵甲", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "止血散", desc: "关前查货时备着的止血散", slot: "bag" },
+        { name: "风干牦牛肉", desc: "关楼上的干粮", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "炉城东关守关把总，查验茶引与马帮进出",
     personality: "嗓门洪亮、按章办事，对持正规茶引的商旅客气有加，对夹带私铁私盐的走私客毫不手软。",
     carry: [
@@ -16,6 +48,38 @@ export default { residentGroup: {
   },
   {
     name: "炉城铁匠郭三", id: "resident_guosan", levelCap: 2,
+    gender: "男",
+    title: "武侯造箭坊掌炉匠人",
+    archetype: "devoted",
+    archetypeLabel: "直爽痴铁",
+    faction: "武侯造箭坊",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他守着造箭坊的水车风箱，专打重箭与密宗法器。谈起打铁火候和雪域天铁，他就两眼放光，能拉着人讲到风箱停了都不歇。",
+    fullBio: "他守着造箭坊的水车风箱，专打重箭与密宗法器。谈起打铁火候和雪域天铁，他就两眼放光，能拉着人讲到风箱停了都不歇。造箭坊里的重箭一支支都是他亲手开刃；箭头上那道细纹，是他认自己活计的记号。",
+    likes: "水车转得稳的风箱、雪域天铁、肯听他讲火候的人",
+    hobby: "夜里守着炉火试新的淬火法子",
+    tradeStyle: "重箭按支论价，法器看料定价；肯带来雪域天铁的客人，他少收三成工钱",
+    kungfu: {
+      school: "武侯重弩",
+      moves: [
+        { name: "破甲重弩", desc: "重弩连发，专破护甲" },
+        { name: "火星迸射", desc: "锤击铁砧迸出火星，令敌目眩" },
+        { name: "牛皮护身", desc: "牛皮马帮甲挡下来招" },
+        { name: "金疮药回气", desc: "敷一层金疮药，回复气血" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "脚夫铜牌", quality: "白", desc: "他早年进城做脚夫时领的铜牌", slot: "equipment" },
+        { name: "康巴牛皮马帮甲", quality: "绿", desc: "打铁时穿的牛皮甲", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "金疮药", desc: "打铁烫伤时敷的药", slot: "bag" },
+        { name: "青稞饼", desc: "风箱旁的干粮", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "武侯造箭坊掌炉匠人，专打重箭与密宗法器",
     personality: "常年守着水车风箱，脾气直爽，谈起打铁火候和雪域天铁就两眼放光。",
     carry: [
@@ -30,6 +94,38 @@ export default { residentGroup: {
   },
   {
     name: "说书瞎子阿吉", id: "resident_aji", levelCap: 1,
+    gender: "男",
+    title: "长青春茶馆盲眼说书人",
+    archetype: "eccentric",
+    archetypeLabel: "耳聪心明",
+    faction: "长青春茶馆",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他双目虽盲却耳聪心明，在长青春茶馆说书，醒木一拍便能把花、白、黑三门百年恩怨讲得活灵活现。来往客商说过的每一句话，他都记在心里。",
+    fullBio: "他双目虽盲却耳聪心明，在长青春茶馆说书，醒木一拍便能把花、白、黑三门百年恩怨讲得活灵活现。来往客商说过的每一句话，他都记在心里。有人说阿吉什么都看不见，也有人说他什么都看得见；三门里有谁换了掌事，他总是第一个知道。",
+    likes: "醒木一响后的安静、客人凑近的脚步声、新鲜的旧闻",
+    hobby: "散场后坐在空堂里一遍遍默背三门旧事",
+    tradeStyle: "书钱随客人给，多少不论；想听三门秘闻，得拿一段新鲜事来换",
+    kungfu: {
+      school: "醒木棓法",
+      moves: [
+        { name: "醒木一拍", desc: "木棓一拍震人耳鼓" },
+        { name: "故事乱心", desc: "讲出一段旧事，令敌心神恍惚" },
+        { name: "听风辨位", desc: "侧耳听风避开来招" },
+        { name: "炒面回力", desc: "吃一口酥油炒面，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "菩提子手串", quality: "白", desc: "说书时手里捻的菩提子手串", slot: "equipment" },
+        { name: "脚夫护肩", quality: "白", desc: "他坐堂时垫背的旧护肩", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "酥油炒面", desc: "茶馆伙计每日给他留的一碗炒面", slot: "bag" },
+        { name: "藏青稞健脾散", desc: "他常备的健脾散", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "长青春茶馆盲眼说书人，通晓三宗旧闻",
     personality: "双目虽盲却耳聪心明，醒木一拍便能把花、白、黑三门百年恩怨讲得活灵活现。",
     carry: [
@@ -44,6 +140,38 @@ export default { residentGroup: {
   },
   {
     name: "康巴总教头·扎巴", id: "resident_zhaba", levelCap: 4,
+    gender: "男",
+    title: "跑马山武馆总教头",
+    archetype: "chivalrous",
+    archetypeLabel: "沉稳硬朗",
+    faction: "跑马山武馆",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他是跑马山武馆的总教头，专授康巴刀马硬功。收徒不论汉藏出身，只看骨头硬不硬、刀稳不稳。",
+    fullBio: "他是跑马山武馆的总教头，专授康巴刀马硬功。收徒不论汉藏出身，只看骨头硬不硬、刀稳不稳。他肩宽背厚、眼神沉稳；武馆里摔倒的弟子，他从不扶，只等对方自己爬起来再教下一招。",
+    likes: "骨头硬的弟子、跑马山的晨风、稳如磐石的刀",
+    hobby: "清晨骑马绕跑马山一圈再回武馆开课",
+    tradeStyle: "武馆的东西不卖，只赠给出师的弟子",
+    kungfu: {
+      school: "康巴刀马硬功",
+      moves: [
+        { name: "折多断浪斩", desc: "阔背重刀斜劈而下，刀风里带着折多河白水的咆哮声。" },
+        { name: "盘羊顶角", desc: "沉肩稳马抗住来招，顺势以刀背反震敌腕。" },
+        { name: "跑马踏桩", desc: "双足踩实石板蓄力，下一刀重若奔马撞阵。" },
+        { name: "炉火吐纳", desc: "长吸一口高原冷气，胸腹如风箱鼓荡回元。" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "九眼天珠", quality: "紫", desc: "总教头的护身天珠", slot: "equipment" },
+        { name: "康定红珊瑚串", quality: "蓝", desc: "武馆祭山时戴的珊瑚串", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "焚风辟寒丹", desc: "冬日练刀时服的辟寒丹", slot: "bag" },
+        { name: "雪山当归丸", desc: "给受伤弟子补身的丸药", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "跑马山武馆总教头，专授康巴刀马硬功",
     personality: "肩宽背厚、眼神沉稳，收徒不论汉藏出身，只看骨头硬不硬、刀稳不稳。",
     carry: [
@@ -58,6 +186,38 @@ export default { residentGroup: {
   },
   {
     name: "炉城歌女拉姆", id: "resident_lamu", levelCap: 1,
+    gender: "女",
+    title: "溜溜云亭歌女",
+    archetype: "gentle",
+    archetypeLabel: "开朗大方",
+    faction: "溜溜云亭",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "她是溜溜云亭的歌女，嗓音清亮穿云，最喜欢站在亭边对着折多河对歌。炉城诸多风雅趣事，她都能随口讲上几段。",
+    fullBio: "她是溜溜云亭的歌女，嗓音清亮穿云，最喜欢站在亭边对着折多河对歌。炉城诸多风雅趣事，她都能随口讲上几段。云亭的客人说，拉姆一开口，折多河的水都要慢下来听。",
+    likes: "对歌对得好的人、折多河的水声、云亭里的晚霞",
+    hobby: "黄昏时站在云亭边对着河对岸唱歌",
+    tradeStyle: "唱一曲随客人赏，不赏也唱；想听她讲炉城风雅事，请她吃一盘烤羊腿就行",
+    kungfu: {
+      school: "云亭市集刀",
+      moves: [
+        { name: "快刀切肉", desc: "市集杀猪刀快切" },
+        { name: "穿云高歌", desc: "一声高歌震人心神" },
+        { name: "皮褂护身", desc: "马帮硬皮褂挡下来招" },
+        { name: "炒面回力", desc: "吃一口酥油炒面，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "藏银錾花镯", quality: "绿", desc: "她唱歌时戴的银镯", slot: "equipment" },
+        { name: "马帮硬皮褂", quality: "绿", desc: "夜里在云亭上御寒的皮褂", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "酥油炒面", desc: "云亭里常备的炒面", slot: "bag" },
+        { name: "雅州边茶砖", desc: "客人送她的茶砖", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "溜溜云亭歌女，歌声清亮穿云",
     personality: "性子开朗大方，最喜欢站在云亭边对着折多河对歌，知晓炉城诸多风雅趣事。",
     carry: [
@@ -72,6 +232,38 @@ export default { residentGroup: {
   },
   {
     name: "锅庄大掌柜兰措", id: "resident_lancuo", levelCap: 2,
+    gender: "女",
+    title: "大锅庄总号女掌柜",
+    archetype: "opportunist",
+    archetypeLabel: "八面玲珑",
+    faction: "大锅庄总号",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "她执掌大锅庄总号的茶马大宗往来，干练利落、八面玲珑，账本与茶引过目不忘。连雪域三宗的管事来谈生意，也要给她三分薄面。",
+    fullBio: "她执掌大锅庄总号的茶马大宗往来，干练利落、八面玲珑，账本与茶引过目不忘。连雪域三宗的管事来谈生意，也要给她三分薄面。锅庄里每一驮茶砖、每一袋沙金的来去，她都记在心里；没人能在她面前把账做花。",
+    likes: "对得上的账本、大宗交易落定、守信的马帮",
+    hobby: "夜里在锅庄后堂一边拨算盘一边核茶引",
+    tradeStyle: "大宗买卖讲信用，价格公道但不让步；守信的老主顾，她给赊账",
+    kungfu: {
+      school: "锅庄护商弩",
+      moves: [
+        { name: "护商连弩", desc: "马帮护商弩连发" },
+        { name: "算盘乱心", desc: "报出一串账目，令敌头昏脑涨" },
+        { name: "皮褂护身", desc: "马帮硬皮褂挡下来招" },
+        { name: "沙金回气", desc: "摸一摸沙金袋定神，回复内力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "康定红珊瑚串", quality: "蓝", desc: "锅庄女掌柜的珊瑚串", slot: "equipment" },
+        { name: "马帮路引", quality: "绿", desc: "她亲手签发的马帮路引", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "狼曲沙金袋", desc: "锅庄里收的沙金", slot: "bag" },
+        { name: "雅州边茶砖", desc: "锅庄库房里最好的茶砖", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "大锅庄总号女掌柜，执掌茶马大宗往来",
     personality: "干练利落、八面玲珑，账本与茶引过目不忘，连雪域三宗管事也要给她三分薄面。",
     carry: [
@@ -86,6 +278,38 @@ export default { residentGroup: {
   },
   {
     name: "藏医老彭措", id: "resident_laopengcuo", levelCap: 2,
+    gender: "男",
+    title: "番市皮毛街坐堂藏医",
+    archetype: "gentle",
+    archetypeLabel: "少言精准",
+    faction: "番市藏医坐堂",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他在番市皮毛街坐堂行医，擅治刀创与寒症，话不多但下药准。药箱里总备着给走茶马古道冻伤脚夫的平价驱寒膏。",
+    fullBio: "他在番市皮毛街坐堂行医，擅治刀创与寒症，话不多但下药准。药箱里总备着给走茶马古道冻伤脚夫的平价驱寒膏。脚夫们说，彭措医生开的药，三服必见效；他自己却说，是脚夫们命硬。",
+    likes: "痊愈的病人、晒干的草药、安静的诊室",
+    hobby: "在诊室后院晾晒草药，一株株分拣",
+    tradeStyle: "药按工本收钱，冻伤的脚夫只收半价",
+    kungfu: {
+      school: "藏医刀法",
+      moves: [
+        { name: "腰刀点穴", desc: "制式腰刀刀背点穴" },
+        { name: "药香迷神", desc: "撒出药粉，令敌昏昏欲睡" },
+        { name: "牛皮护身", desc: "牛皮马帮甲挡下来招" },
+        { name: "驱寒膏回气", desc: "抹一层达摩驱寒膏，回复气血" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "雪山问心珠", quality: "蓝", desc: "他诊脉时握在手里的问心珠", slot: "equipment" },
+        { name: "康巴牛皮马帮甲", quality: "绿", desc: "出诊时穿的牛皮甲", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "达摩驱寒膏", desc: "给冻伤脚夫的平价驱寒膏", slot: "bag" },
+        { name: "高原酥油膏", desc: "诊室里常备的酥油膏", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "番市皮毛街坐堂老藏医，擅治刀创寒症",
     personality: "话不多、下药准，药箱里总备着给走茶马古道冻伤脚夫的平价驱寒膏。",
     carry: [
@@ -100,6 +324,38 @@ export default { residentGroup: {
   },
   {
     name: "调停客宗喀", id: "resident_zongka", levelCap: 3,
+    gender: "男",
+    title: "三宗会馆中立调停人",
+    archetype: "proud",
+    archetypeLabel: "字斟句酌",
+    faction: "三宗会馆",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他是三宗会馆的中立调停人，专理三门纠纷与悬赏，不偏袒花、白、黑任何一宗。他靠着三份铁律维持打箭炉的停战默契，说话字斟句酌。",
+    fullBio: "他是三宗会馆的中立调停人，专理三门纠纷与悬赏，不偏袒花、白、黑任何一宗。他靠着三份铁律维持打箭炉的停战默契，说话字斟句酌。三宗的人吵到他面前，他只问一句「铁律怎么写」，吵的人就都闭了嘴。",
+    likes: "三宗的停战默契、写得清楚的铁律、守信的人",
+    hobby: "在会馆里一字一字誊抄三份铁律",
+    tradeStyle: "调停只收会馆规费，不收私礼",
+    kungfu: {
+      school: "三宗调停剑",
+      moves: [
+        { name: "三宗截脉剑", desc: "不抢先攻，专等对手招式换气露隙时一剑刺出。" },
+        { name: "花白黑合璧", desc: "圆转化解各路奇招，来力越大卸得越干净。" },
+        { name: "停战戒尺", desc: "剑脊轻点对方肘腕要穴，逼得双方不得不再退三步。" },
+        { name: "品茶定息", desc: "退步敛剑，呼吸绵长如茶烟不绝。" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "九眼天珠", quality: "紫", desc: "调停人的护身天珠", slot: "equipment" },
+        { name: "康定红珊瑚串", quality: "蓝", desc: "会馆议事时戴的珊瑚串", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "藏经阁线香", desc: "会馆议事时点的香", slot: "bag" },
+        { name: "七十味珍珠丸", desc: "会馆珍藏的丸药", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "三宗会馆中立调停人，专理三门纠纷悬赏",
     personality: "不偏袒花白黑任何一宗，说话字斟句酌，靠着三份铁律维持打箭炉的停战默契。",
     carry: [
@@ -114,6 +370,36 @@ export default { residentGroup: {
   },
   {
     name: "阿洛扎西", id: "resident_aluozhaxi", gender: "男", levelCap: 3, innerRoom: "折多索桥",
+    title: "跑马山武馆挂名的马帮少帮主",
+    archetype: "eccentric",
+    archetypeLabel: "懒散机敏",
+    faction: "跑马山马帮",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "他是跑马山武馆挂名的马帮少帮主，一手飞索刀法独步折多急涧。平时他懒洋洋靠着桥头栏杆数河里的白浪，谁喊他一声便笑着报个错数。",
+    likes: "桥头的栏杆、折多河的白浪、平安过桥的镖马",
+    hobby: "靠着桥头栏杆数河里的白浪",
+    tradeStyle: "马帮的生意交给账房，他只管护镖；托他护镖的人，先请他喝一碗康定红酒",
+    kungfu: {
+      school: "折多飞索刀",
+      moves: [
+        { name: "飞索缠腕", desc: "牛筋飞索缠住手腕" },
+        { name: "重刀横斩", desc: "厚背重刀横斩" },
+        { name: "桥头翻身", desc: "翻身跃过栏杆避开来招" },
+        { name: "酥油膏回气", desc: "抹一层酥油膏，回复体力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "康定红珊瑚串", quality: "蓝", desc: "少帮主的珊瑚串", slot: "equipment" },
+        { name: "九眼天珠", quality: "紫", desc: "马帮世代相传的天珠", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "康定红酒", desc: "护镖前喝的红酒", slot: "bag" },
+        { name: "高原酥油膏", desc: "过急涧时抹手防裂的酥油膏", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "跑马山武馆挂名的马帮少帮主，一手飞索刀法独步折多急涧",
     personality: "眼快手稳，平时懒洋洋靠着桥头栏杆数河里白浪，谁喊他一声便笑着报个错数；可一旦过桥的镖马失蹄、暗处有响箭破空，他甩出的牛筋飞索永远比刀光更快。",
     fullBio: "康巴茶马大帮「雪岭帮」的少帮主，也是跑马山总教头扎巴最偏爱的关门少侠。放着大锅庄的少东家不做，偏爱整日守在折多索桥头跟过往脚夫混在一起。明面上是替人扶驮看绳，实则是替马帮盯死炉城东关进出的各路江湖客。那一手把百斤边茶砖当羽箭接住的卸力功夫，得自《折多劈水刀》的贴身巧劲。",
@@ -129,6 +415,36 @@ export default { residentGroup: {
   },
   {
     name: "朱弦", id: "resident_zhuxian", gender: "女", levelCap: 3, innerRoom: "榷茶官栈",
+    title: "断弦楼主事",
+    archetype: "devoted",
+    archetypeLabel: "轻软守约",
+    faction: "断弦楼",
+    homeDistrict: "打箭炉",
+    homeResident: true,
+    lifeHistory: "她是榷茶官栈暗桩「断弦楼」的主事，执掌川藏黑白两道的悬赏密信。她语调轻软，从不拿官面上的假时辰糊弄新入行的刀客。",
+    likes: "按时回来的刀客、驿栈的灯火、合得上的合符",
+    hobby: "在驿栈灯下擦拭半枚合符",
+    tradeStyle: "悬赏按死契规矩结算，一文不扣；违约的刀客，她永不再用",
+    kungfu: {
+      school: "断弦楼剑法",
+      moves: [
+        { name: "精铁剑刺", desc: "锦官精铁剑疾刺" },
+        { name: "铁算夹指", desc: "铁算指一夹，令敌兵器脱手" },
+        { name: "软甲护身", desc: "锦官制式软甲挡下来招" },
+        { name: "问心珠定神", desc: "握住问心珠定神，回复内力" },
+      ],
+    },
+    stealables: {
+      equipment: [
+        { name: "雪山问心珠", quality: "蓝", desc: "她在灯下等人时握着的问心珠", slot: "equipment" },
+        { name: "马帮路引", quality: "绿", desc: "发给接契刀客的路引", slot: "equipment" },
+      ],
+      sundries: [
+        { name: "雅州边茶砖", desc: "驿栈里给刀客暖身的茶砖", slot: "bag" },
+        { name: "酥油茶", desc: "等人时喝的酥油茶", slot: "bag" },
+      ],
+    },
+    intimacy: { threshold: 60 },
     brief: "榷茶官栈暗桩「断弦楼」主事，执掌川藏黑白两道悬赏密信",
     personality: "语调轻软，从不拿官面上的假时辰糊弄新入行的刀客；谁接了她的死契密信迟迟未归，她便在驿栈灯下攥着半枚合符等到天明，一双铁算指能轻易夹断偷窥者的腕骨。",
     fullBio: "表面是打箭炉榷茶官栈分拣信袋、核对马班的年轻女管事，真实身份却是川藏隐秘组织「断弦楼」驻炉城的主事。川西至雪域三宗的每一封江湖悬赏、死契密报与买命路引，都要从她那双白皙纤细的手里过一遍。她熟知整条茶马古道哪处峡谷有伏兵、哪座渡口能销赃，只要她不点头，哪怕是一品高手也别想在官栈借到一匹快马。",

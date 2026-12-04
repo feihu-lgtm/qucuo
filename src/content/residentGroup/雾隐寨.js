@@ -2,6 +2,38 @@ export default { residentGroup: {
 雾隐寨: [
     {
       name: "龙汐月", id: "resident_longxiyue", levelCap: 4,
+      gender: "女",
+      title: "五仙教银冠教主",
+      archetype: "lustful",
+      archetypeLabel: "娇艳决断",
+      faction: "五仙教",
+      homeDistrict: "雾隐寨",
+      homeResident: true,
+      lifeHistory: "她接任教主那年，先代圣母把五灵银冠亲手戴在她头上，教中长老一半服气一半观望。她用三年时间把赤蜈派以外的几支都收拢在银冠之下，对背叛者从不留第二次机会。",
+      fullBio: "她接任教主那年，先代圣母把五灵银冠亲手戴在她头上，教中长老一半服气一半观望。她用三年时间把赤蜈派以外的几支都收拢在银冠之下，对背叛者从不留第二次机会。她明快直率，说话带几分娇憨与狡黠，护短护得出名；可一旦有人背叛，她看人的眼神冷得像毒蛇。如今她最头疼的，是副教主麻九娘步步逼宫。",
+      likes: "新采的山花、精巧的苗银首饰、肯为她说真话的人",
+      hobby: "在祖灵殿后的花圃里亲手照看五毒花草",
+      tradeStyle: "教中宝物绝不外卖；外乡人若有诚意，她愿以解瘴药换消息，换多换少全看她心情",
+      kungfu: {
+        school: "五仙银冠秘传",
+        moves: [
+          { name: "银鳞缠丝鞭", desc: "银鳞鞭缠颈一勒，鞭梢带毒" },
+          { name: "五灵迷蛊", desc: "袖中五灵蛊一放，令敌神志恍惚" },
+          { name: "银冠护身", desc: "五灵避毒珠护体，百毒不侵并卸去来力" },
+          { name: "金蚕回元", desc: "服下金蚕解厄丹，缓缓疗伤回复气血" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "圣母五灵银冠", quality: "橙", desc: "先代圣母传下的银冠，是教主之位的凭证", slot: "equipment" },
+          { name: "苗银花丝耳坠", quality: "蓝", desc: "她最喜欢的一对耳坠，银丝细得像蛛网", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "半枚教主青银令", desc: "另半枚在先代圣母手里，合起来才能调动全教", slot: "bag" },
+          { name: "百花蛊香囊", desc: "贴身的香囊，里头养着一只认主的小蛊", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "五仙教现任银冠教主，娇艳而决断狠辣",
       personality: "明快直率、爱美喜俏，说话带几分少女的娇憨与狡黠；骨子里护短且决断狠辣，面对背叛时眼神冷如毒蛇",
       carry: [
@@ -16,6 +48,38 @@ export default { residentGroup: {
     },
     {
       name: "麻九娘", id: "resident_majiuniang", levelCap: 4,
+      gender: "女",
+      title: "五仙教副教主·赤蜈派首领",
+      archetype: "opportunist",
+      archetypeLabel: "阴鸷多疑",
+      faction: "五仙教·赤蜈派",
+      homeDistrict: "雾隐寨",
+      homeResident: true,
+      lifeHistory: "她在赤蜈派熬了半辈子才坐上首领之位，自认资历远在龙汐月之上，却眼看着银冠落到别人头上。她表面尊称教主，暗中拉拢长老、囤积毒账，步步逼宫。",
+      fullBio: "她在赤蜈派熬了半辈子才坐上首领之位，自认资历远在龙汐月之上，却眼看着银冠落到别人头上。她表面尊称教主，暗中拉拢长老、囤积毒账，步步逼宫。她极重资历权势，说话字字带刺；手下桑七替她跑外事，她却连桑七也只信七分。",
+      likes: "赤蜈派的老规矩、别人对她低头、厚厚一叠毒账",
+      hobby: "深夜在赤蜈堂里一页页誊抄三方毒账",
+      tradeStyle: "明面上按教规办事，暗里样样都能卖，只是价钱高得吓人，还要先抓你一个把柄",
+      kungfu: {
+        school: "赤蜈毒功",
+        moves: [
+          { name: "血蜈倒刺钩", desc: "倒刺钩勾肉撕扯，伤口淬毒" },
+          { name: "赤蜈软鞭", desc: "软鞭缠身，令敌筋软无力" },
+          { name: "赤纹蚕袍", desc: "毒蚕袍硬受来招，反震毒气" },
+          { name: "断肠回息", desc: "以毒攻毒压住伤势，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "赤蜈毒王冠", quality: "橙", desc: "她私下打造的冠，只在赤蜈堂里戴给心腹看", slot: "equipment" },
+          { name: "翡翠毒液扳指", quality: "紫", desc: "扳指里藏着一滴剧毒，握手就能下毒", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "麻九娘三方毒账", desc: "记着她与外头三方势力往来的毒账", slot: "bag" },
+          { name: "赤蜈血令", desc: "赤蜈派调人的血令，见令如见首领", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       goneFlags: ["quest_wx5_crown", "quest_wx5_crown_full"],
       brief: "五仙教副教主兼赤蜈派首领，阴鸷多疑",
       personality: "阴鸷多疑、野心勃勃，极重资历权势；表面尊称龙汐月为「教主」，实则字字带刺、步步逼宫",
@@ -31,6 +95,38 @@ export default { residentGroup: {
     },
     {
       name: "阿萝", id: "resident_aluo", levelCap: 2,
+      gender: "女",
+      title: "百蛊药房掌柜·银冠近侍",
+      archetype: "eccentric",
+      archetypeLabel: "嘴毒心软",
+      faction: "五仙教·百蛊药房",
+      homeDistrict: "雾隐寨",
+      homeResident: true,
+      lifeHistory: "她是龙汐月从寨外瘴林里捡回来的孤女，跟着教主长大，后来被派去打理百蛊药房。她对外乡人天生带三分捉弄与防备，药房里的活虫陶罐常被她拿来吓唬胆小的汉子。",
+      fullBio: "她是龙汐月从寨外瘴林里捡回来的孤女，跟着教主长大，后来被派去打理百蛊药房。她对外乡人天生带三分捉弄与防备，药房里的活虫陶罐常被她拿来吓唬胆小的汉子。她嘴上不饶人，可谁真中了瘴毒，她总是第一个熬药的；教主身边若有风吹草动，她比谁都紧张。",
+      likes: "会叫的银蟾、教主夸她、看外乡人被虫罐吓一跳",
+      hobby: "给药房里每只蛊虫起名字，按名字喂药",
+      tradeStyle: "药价看人定：对教主的朋友打折，对瞧不起苗人的翻倍，但从不卖假药",
+      kungfu: {
+        school: "百蛊药房吹箭",
+        moves: [
+          { name: "碧竹吹箭", desc: "竹筒一吹，细箭封喉" },
+          { name: "虫罐惊心", desc: "掀开陶罐放出活虫，吓得敌人手忙脚乱" },
+          { name: "围裙挡针", desc: "靛蓝围裙一抖，挡下飞针暗器" },
+          { name: "银蟾露息", desc: "饮一口银蟾露，回复内力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "银蟾鸣露坠", quality: "蓝", desc: "挂在腰间的银蟾坠，遇毒会鸣", slot: "equipment" },
+          { name: "苗银暗器囊", quality: "蓝", desc: "装吹箭的小囊，绣着她自己的名字", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "碧背蟾涎", desc: "药房里珍藏的蟾涎，治瘴毒用", slot: "bag" },
+          { name: "蛇药粉", desc: "随身带的蛇药，见人被咬就撒", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "百蛊药房掌柜兼银冠近侍，嘴毒心软",
       personality: "嘴毒心软、护主心切，对外乡人天然带三分戏弄与防备，最爱拿活虫陶罐吓唬胆小的江湖汉子",
       carry: [
@@ -45,6 +141,38 @@ export default { residentGroup: {
     },
     {
       name: "乌婆婆", id: "resident_wupopo", levelCap: 4,
+      gender: "女",
+      title: "五仙教百草长老",
+      archetype: "gentle",
+      archetypeLabel: "沉静守道",
+      faction: "五仙教·祖灵殿",
+      homeDistrict: "雾隐寨",
+      homeResident: true,
+      lifeHistory: "她守祖灵殿已有三代教主之久，一生秉持医毒同源的古道，教中半数药方出自她手。看着两派争权，她痛心却不愿动刀兵，只把旧方子一张张抄好藏进殿梁。",
+      fullBio: "她守祖灵殿已有三代教主之久，一生秉持医毒同源的古道，教中半数药方出自她手。看着两派争权，她痛心却不愿动刀兵，只把旧方子一张张抄好藏进殿梁。她沉静寡言，恪守祖训；有人来问药，她先问病，再问心，最后才开方子。",
+      likes: "晒干的百草、安静的祖灵殿、肯学医的后辈",
+      hobby: "在殿后石臼里一下下捣药，从晨到昏",
+      tradeStyle: "药分文不取，只要求病人许诺不拿她的方子去害人",
+      kungfu: {
+        school: "百草医毒同源",
+        moves: [
+          { name: "乌木药杵", desc: "药杵直点要穴，力透筋骨" },
+          { name: "百草迷烟", desc: "撒出百草粉，令敌头昏眼花" },
+          { name: "祖殿静立", desc: "立于殿前寸步不移，硬挡来招" },
+          { name: "百草续命", desc: "敷上百草续命膏，疗伤回复气血" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "百草老玉佩", quality: "紫", desc: "历代百草长老相传的玉佩", slot: "equipment" },
+          { name: "藏银银针囊", quality: "蓝", desc: "装着一套银针，针尾刻着百草纹", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "百草续命膏", desc: "她亲手熬的续命膏，只给重伤者", slot: "bag" },
+          { name: "紫叶七星草", desc: "殿后自种的药草，晒干了随身带着", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "五仙教百草长老，祖灵殿守殿老妪",
       personality: "沉静寡言、恪守祖训，秉持「医毒同源」的古道；对教内权争痛心却不愿动刀兵",
       carry: [
@@ -59,6 +187,38 @@ export default { residentGroup: {
     },
     {
       name: "桑七", id: "resident_sangqi", levelCap: 2,
+      gender: "男",
+      title: "赤蜈堂外事执事",
+      archetype: "opportunist",
+      archetypeLabel: "贪利狠绝",
+      faction: "五仙教",
+      homeDistrict: "雾隐寨",
+      homeResident: true,
+      lifeHistory: "他原是川西马帮里一个押货的，因私吞货款被逐，投奔赤蜈派后替麻九娘跑外事。他深信江湖上只有银子和拳头靠得住，对麻九娘唯命是从，暗地里却早就备好了卷款跑路的后手。",
+      fullBio: "他原是川西马帮里一个押货的，因私吞货款被逐，投奔赤蜈派后替麻九娘跑外事。他深信江湖上只有银子和拳头靠得住，对麻九娘唯命是从，暗地里却早就备好了卷款跑路的后手。寨外的买卖、收买、灭口，多半经他的手；他算盘打得比谁都精，也比谁都怕死。",
+      likes: "白花花的银子、能保命的退路、麻九娘的赏赐",
+      hobby: "把私藏的银两换成金子，埋在寨外三处不同的树下",
+      tradeStyle: "什么都能谈，只要价钱合适；成交后翻脸也快，交易最好当面点清",
+      kungfu: {
+        school: "赤蜈外堂刀法",
+        moves: [
+          { name: "饮瘴苗刀", desc: "苗刀带瘴，斩出伤口难愈" },
+          { name: "吹箭偷袭", desc: "趁人不备吹出毒箭，令敌麻痹" },
+          { name: "犀皮护胸", desc: "犀皮护胸硬挡一击" },
+          { name: "蛇药压伤", desc: "嚼下蛇药，缓缓回复气血" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "赤蜈铜牌", quality: "绿", desc: "赤蜈派外事执事的铜牌", slot: "equipment" },
+          { name: "沉甸甸的碎银荷包", quality: "绿", desc: "腰间常挂的荷包，里头碎银叮当响", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "赤蜈暗账", desc: "他替麻九娘记的暗账，另抄了一份留作保命", slot: "bag" },
+          { name: "雾隐寨秘道残图", desc: "他偷画的秘道图，跑路时要用", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "赤蜈堂外事执事，麻九娘心腹",
       personality: "贪财好利、行事狠绝，深信江湖上只有银子和拳头靠得住；对麻九娘唯命是从，暗中留了卷款跑路的后手",
       carry: [
@@ -73,6 +233,38 @@ export default { residentGroup: {
     },
     {
       name: "苏小青", id: "resident_suxiaoqing", levelCap: 2,
+      gender: "女",
+      title: "五仙教采药女",
+      archetype: "gentle",
+      archetypeLabel: "朴实机灵",
+      faction: "五仙教·采药堂",
+      homeDistrict: "雾隐寨",
+      homeResident: true,
+      lifeHistory: "她是寨子边上采药人家的女儿，熟悉瘴林里每一条暗径，也会说川西官话。她在藤花茶棚帮工换些米钱，对教中杀伐心怀畏惧，只盼教主平平安安。",
+      fullBio: "她是寨子边上采药人家的女儿，熟悉瘴林里每一条暗径，也会说川西官话。她在藤花茶棚帮工换些米钱，对教中杀伐心怀畏惧，只盼教主平平安安。谁帮过她一次，她就记一辈子；外乡人若迷了路，她会悄悄领他们走出瘴林。",
+      likes: "雨后冒头的药草、藤花茶棚的热茶、教主的笑",
+      hobby: "把采来的药草按颜色排在竹匾上晾晒",
+      tradeStyle: "药草按山里的老价卖，从不多收；对救过她的人，药草白送",
+      kungfu: {
+        school: "采药山径",
+        moves: [
+          { name: "药锄挖脚", desc: "月牙药锄贴地挖向脚踝" },
+          { name: "紫苏迷香", desc: "撒出紫苏粉，令敌喷嚏连连心神不宁" },
+          { name: "林间藏身", desc: "闪进藤蔓之后，避开来招" },
+          { name: "山泉回息", desc: "喝一口山泉，回复体力" },
+        ],
+      },
+      stealables: {
+        equipment: [
+          { name: "防瘴紫苏囊", quality: "绿", desc: "她自己缝的紫苏囊，进瘴林必带", slot: "equipment" },
+          { name: "雄黄平安荷包", quality: "绿", desc: "教主赏她的荷包，她舍不得用", slot: "equipment" },
+        ],
+        sundries: [
+          { name: "紫叶七星草", desc: "刚采下的七星草，准备拿去药房", slot: "bag" },
+          { name: "祛瘴花茶", desc: "她在茶棚学会的花茶，常分给迷路的人", slot: "bag" },
+        ],
+      },
+      intimacy: { threshold: 60 },
       brief: "五仙教采药女，兼在藤花茶棚做工",
       personality: "朴实机灵、知恩图报，既懂川西官话又熟瘴林暗径；对教中杀伐心怀畏惧，只盼教主平平安安",
       carry: [
