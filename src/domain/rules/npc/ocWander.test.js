@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ocWanderRule, positionsWithFallback, wanderRangeOf, wanderWeightOf, WANDERING_OCS } from "./ocWander.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 
 const OC_BY_NAME = Object.fromEntries([...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].map((a) => [a.name, a]));
 const yu = OC_BY_NAME.鱼丽;

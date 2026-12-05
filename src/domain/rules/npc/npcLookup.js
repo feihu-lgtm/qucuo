@@ -2,8 +2,8 @@
 // 查不到给 {name} 裸壳。原在 features/pigeon/inbound.js——飞鸽回信 prompt（domain 层）
 // 也要用，下移 domain 消灭层逆向。（importedRegistry 由调用方注入，本层不碰 infra。）
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { ADVENTURER_BY_NAME } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_IP_BY_NAME } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_BY_NAME } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_IP_BY_NAME } from "../../data/adventurers/adventurersIP.js";
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 
 export function findNpcObject(state, npcName, importedRegistry = null) {

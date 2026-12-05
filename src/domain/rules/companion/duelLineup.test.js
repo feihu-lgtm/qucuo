@@ -8,8 +8,8 @@ import {
 import { ocSignatureMoves } from "./ocKungfu.js";
 import { buildEnemyUnit, buildLeopardUnit } from "../combat/teamUnits.js";
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 
 const ALL_OC = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP];
 const byName = (name) => ALL_OC.find((a) => a.name === name);

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { slimNpcForCache, hydrateCachedNpc, normalizeRoomCache, poolSourceOf } from "./cacheRef.js";
 import { NPC_POOL } from "../../data/npc/npcPool.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { getRngState, setRngState } from "../../../utils/rng.js";
 import { residentNpcRule } from "./rules.js";
 
@@ -156,7 +156,7 @@ it("迁移随迁：carrySnapshot 不被 wholesale 替换抹掉", async () => {
 });
 
 it("原版冒险者池入溯源：ADVENTURER_POOL 成员档案可 slim", async () => {
-  const { ADVENTURER_POOL } = await import("../../data/dungeon/adventurers.js");
+  const { ADVENTURER_POOL } = await import("../../data/adventurers/adventurers.js");
   const adv = ADVENTURER_POOL[0];
   const full = { ...adv, carriedItems: [{ id: "x" }] };
   const slim = slimNpcForCache(full);

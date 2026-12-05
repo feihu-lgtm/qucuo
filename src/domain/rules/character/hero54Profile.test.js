@@ -7,7 +7,7 @@ import { HERO54_PORTRAIT_PRESETS } from "./bodyPresets.js";
 import {
   HERO54_PROFILE_FIELDS, getHero54Profile, starterEquipmentFromCarry, weaponKindForPreset,
 } from "./hero54Profile.js";
-import { ADVENTURER_IP_BY_NAME } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_IP_BY_NAME } from "../../data/adventurers/adventurersIP.js";
 import { CLASSIC_SKILL_BY_ID } from "../../data/kungfu/classicKungfu.js";
 import { SKILL_TYPE } from "../../data/kungfu/skillType.js";
 

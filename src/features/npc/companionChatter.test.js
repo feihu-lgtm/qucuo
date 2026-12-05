@@ -251,8 +251,8 @@ describe("companionReunionLine：留守时长+好感演开口第一句", () => {
 describe("冒险者和随从入队后两个人都会插话", () => {
   it("主人与随从都在插话池里，开口方式按随从类型", async () => {
     const { unlockImportedCompanion, unlockFollowerCompanion } = await import("../../domain/rules/companion/companion.js");
-    const { ADVENTURER_POOL } = await import("../../domain/data/dungeon/adventurers.js");
-    const { ADVENTURER_POOL_IP } = await import("../../domain/data/dungeon/adventurersIP.js");
+    const { ADVENTURER_POOL } = await import("../../domain/data/adventurers/adventurers.js");
+    const { ADVENTURER_POOL_IP } = await import("../../domain/data/adventurers/adventurersIP.js");
     const pool = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP];
     const voices = {};
     for (const followerName of ["铁伯", "阿财", "哑奴", "醉花"]) {

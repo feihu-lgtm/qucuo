@@ -6,6 +6,7 @@ import TradingScreen from "../screens/TradingScreen.jsx";
 import EscortScreen from "../screens/buildings/EscortScreen.jsx";
 import ForgeScreen from "../screens/buildings/ForgeScreen.jsx";
 import JadeShopScreen from "../screens/buildings/JadeShopScreen.jsx";
+import { dungeonPlugin } from "../plugins/dungeonPlugin.js";
 
 vi.mock("../../domain/data/shops/qucuoShops.js", () => ({
   rollShopStock: vi.fn(() => null),
@@ -31,7 +32,8 @@ function makeCtx(overrides = {}) {
 
 // 契约：每种 BUILDING_TYPE 都在映射表里有登记，漏登记会在 CenterPanel 静默渲染空白。
 describe("BUILDING_SCREENS 覆盖", () => {
-  it.each(Object.values(BUILDING_TYPE))("registers a screen for type %s", (type) => {
+  // DUNGEON-1：地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时 DUNGEON 不挂屏幕，其余类型照常必挂。
+  it.each(Object.values(BUILDING_TYPE).filter((t) => t !== BUILDING_TYPE.DUNGEON || dungeonPlugin.enabled))("registers a screen for type %s", (type) => {
     expect(BUILDING_SCREENS[type], type).toBeTypeOf("function");
   });
 

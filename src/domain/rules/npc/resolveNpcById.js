@@ -2,7 +2,7 @@
 // 重名人物（梅朵三处）按 ID 锁定不错账。features/app 层一律转口本函数，不得另写扫描。
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { ADVENTURER_POOL_IP as ADVENTURERS_IP_RAW } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP as ADVENTURERS_IP_RAW } from "../../data/adventurers/adventurersIP.js";
 
 const ADVENTURERS_IP = ADVENTURERS_IP_RAW || [];
 

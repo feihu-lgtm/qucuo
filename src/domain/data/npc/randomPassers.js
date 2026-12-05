@@ -7,8 +7,8 @@
 import { seededRand } from "../../../utils/seededRandom.js";
 import { NPC_POOL } from "./npcPool.js";
 import { getAllResidentNpcNames, getResidentNpcs } from "./residentNpcs.js";
-import { ADVENTURER_POOL } from "../dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../adventurers/adventurersIP.js";
 
 const MIN_PRESENT = 15;
 const SMALL_PLACES = new Set(["山洞", "顶峰"]);

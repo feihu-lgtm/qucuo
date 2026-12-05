@@ -5,7 +5,7 @@
 // 这里按 preset.artNpc === adventurer.name 一一对上，把字段整份读出来，UI 一律走这里，不再各自拼。
 import { HERO54_PORTRAIT_PRESETS, getPortraitPreset } from "./bodyPresets.js";
 import { HERO54_BODY_TEXT, INTIMACY_HABIT } from "./hero54Body.js";
-import { ADVENTURER_IP_BY_NAME } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_IP_BY_NAME } from "../../data/adventurers/adventurersIP.js";
 import { CLASSIC_SKILL_BY_ID, WEAPON_KIND } from "../../data/kungfu/classicKungfu.js";
 
 // 捏人页与冒险者池共用的字段清单；nsfw 照挂（null 也挂），由 UI 决定是否展示。

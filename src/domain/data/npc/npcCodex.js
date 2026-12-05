@@ -3,8 +3,8 @@
 // 只暴露展示字段（不含任何规则计算），供图鉴面板读取。
 import { RESIDENT_NPCS } from "./residentNpcs.js";
 import { NPC_POOL } from "./npcPool.js";
-import { ADVENTURER_POOL } from "../dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../adventurers/adventurersIP.js";
 import { NPC_ART } from "../art/artManifest.js";
 import { COMPANION_PROFILES } from "./companionProfiles.js";
 

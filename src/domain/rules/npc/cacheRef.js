@@ -8,8 +8,8 @@
 // 池子查无此人（导入 OC、合成龙套等）→ 全量保留，不动一根汗毛。
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
-import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/adventurers/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 
 // 池子溯源索引：id 与 name 双通道（缓存副本有的只带其一）
 const SOURCE_BY_ID = new Map();

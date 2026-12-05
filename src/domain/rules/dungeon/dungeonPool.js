@@ -3,8 +3,8 @@
 // 按各宫 adventurerFactions 加权抽池，seeded 可重放；纯函数无 IO。
 
 import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";

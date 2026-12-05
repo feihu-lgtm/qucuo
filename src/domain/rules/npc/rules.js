@@ -6,7 +6,7 @@ import { npcTradeOf } from "../npc/npcTrade.js";
 import { mapDescriptionToGenParams } from "../../data/npc/npcDescriptionMapping.js";
 import { NPC_POOL, getScheduledNpcs, toRoomNpc } from "../../data/npc/npcPool.js";
 import { getCrowd, getRandomPassers } from "../../data/npc/randomPassers.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { positionsWithFallback } from "./ocWander.js";
 import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "../npc/roomNpcs.js";

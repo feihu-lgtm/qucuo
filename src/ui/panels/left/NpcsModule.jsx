@@ -7,7 +7,7 @@ import {
   useSessionUi, setInputCapsule,
   setActiveNpcMenu, setCharacterPageTarget, setPeoplePanel,
 } from "../../../store/sessionUiStore.js";
-import { ADVENTURER_BY_NAME, isAdventurerName } from "../../../domain/data/dungeon/adventurers.js";
+import { ADVENTURER_BY_NAME, isAdventurerName } from "../../../domain/data/adventurers/adventurers.js";
 import { partitionPeople } from "./peopleRoster.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import NpcAngerLine from "../NpcAngerLine.jsx";

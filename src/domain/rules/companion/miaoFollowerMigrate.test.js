@@ -39,7 +39,7 @@ describe("v0.24.14 银鱼符→苗沧溟 随从槽迁移", () => {
   });
 
   it("余味 follower 数据不带 intimacy.forbidden（spec：允许正常好感互动）", async () => {
-    const { ADVENTURER_POOL_IP } = await import("../../data/dungeon/adventurersIP.js");
+    const { ADVENTURER_POOL_IP } = await import("../../data/adventurers/adventurersIP.js");
     const yuwei = ADVENTURER_POOL_IP.find((a) => a.id === "adv_yu_wei");
     expect(yuwei.follower.name).toBe("苗沧溟");
     expect(yuwei.follower.type).toBe("雪山剑客");

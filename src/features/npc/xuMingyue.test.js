@@ -1,8 +1,8 @@
 // 单 B「青梅竹马同行」许明月行为验收：登记表不占池、查阅点命中、名字清洗、
 // 开局入队件纯函数形状、与开局同行伙伴共存、四槽派生。
 import { describe, it, expect } from "vitest";
-import { FIXED_OC_REGISTRY, FIXED_OC_BY_ID, ADVENTURER_POOL_IP } from "../../domain/data/dungeon/adventurersIP.js";
-import { ADVENTURER_POOL } from "../../domain/data/dungeon/adventurers.js";
+import { FIXED_OC_REGISTRY, FIXED_OC_BY_ID, ADVENTURER_POOL_IP } from "../../domain/data/adventurers/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../domain/data/adventurers/adventurers.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { ocSignatureMoves } from "../../domain/rules/companion/ocKungfu.js";
 import { sanitizeChildhoodName, childhoodStarterEffect, OC_CHILDHOOD_PREFIX, CHILDHOOD_START_FAVOR, withChildhoodFavor } from "./ocRecruit.js";

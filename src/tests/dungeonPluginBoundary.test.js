@@ -1,0 +1,93 @@
+// DUNGEON-1 地宫插件边界守卫：主干不得直连地宫内部实现；地宫冻结新增主干耦合。
+//   A. 主干生产代码 → 地宫：只许经门面 ui/plugins/dungeonPlugin.js。
+//   B. 主干测试 → 地宫内部：冻结在 CORE_TESTS_CROSSING，只减不增（随后续迁移批单搬进插件）。
+//   C. 地宫生产代码 → 主干：冻结在 PLUGIN_CORE_DEPS，只减不增；新增依赖须先改契约。
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, normalize, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const SRC = normalize(join(import.meta.dirname, ".."));
+const DUNGEON_PLUGIN_PATHS = [
+  "domain/data/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
+  "app/hooks/dungeonBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
+];
+const FACADE = "ui/plugins/dungeonPlugin.js";
+
+const CORE_TESTS_CROSSING = [
+  "app/hooks/dungeonBeat.test.js", "domain/data/npc/npcSignatureMoves.newfive.test.js", "domain/rules/npc/ocWiring.test.js",
+  "domain/rules/strongholdWiring.test.js", "features/npc/duelSpoils.test.js", "features/npc/xuMingyue.test.js",
+  "ui/components/DungeonMapPanel.test.jsx", "ui/motion/dungeonMotion.test.js", "ui/panels/left/snowlandCast.test.js",
+];
+
+const PLUGIN_CORE_DEPS = [
+  "app/calls/screenCalls.js", "app/hooks/narrativeBeat.js", "domain/data/adventurers/adventurers.js",
+  "domain/data/adventurers/adventurersIP.js", "domain/data/items/catalog.js", "domain/data/log/logTypes.js",
+  "domain/data/map/qucuoMap.js", "domain/rules/checks/percentCheckRate.js", "domain/rules/companion/companion.js",
+  "domain/rules/companion/ocKungfu.js", "domain/rules/economy/equipment.js", "domain/rules/follower/followers.js",
+  "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
+  "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
+  "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
+  "ui/motion/prefs.js", "ui/primitives/index.js", "ui/screens/DuelScreen.jsx", "ui/screens/buildings/common.jsx",
+  "utils/mudHelpers.js", "utils/rng.js", "utils/seededRandom.js", "utils/theme.js",
+];
+
+const isPlugin = (rel) => DUNGEON_PLUGIN_PATHS.some((p) => rel === p || rel.startsWith(p));
+const isTest = (rel) => /\.test\.jsx?$/.test(rel);
+
+function listFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return e.name === "node_modules" ? [] : listFiles(p);
+    return /\.(js|jsx)$/.test(e.name) ? [p] : [];
+  });
+}
+
+const SPEC_RE = /(?:from\s*|import\(\s*|import\s+)["'](\.{1,2}\/[^"']+)["']/g;
+function buildEdges() {
+  const files = listFiles(SRC);
+  const known = new Set(files);
+  const resolve = (from, spec) => {
+    const base = normalize(join(dirname(from), spec));
+    return [base, `${base}.js`, `${base}.jsx`, join(base, "index.js")].find((c) => known.has(c)) || null;
+  };
+  const edges = [];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(SPEC_RE)) {
+      const target = resolve(file, m[1]);
+      if (target) edges.push([relative(SRC, file), relative(SRC, target)]);
+    }
+  }
+  return edges;
+}
+
+describe("DUNGEON-1 地宫插件边界", () => {
+  const edges = buildEdges();
+
+  it("A：主干生产代码只经门面接地宫", () => {
+    const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));
+    expect(crossing).toEqual([]);
+  });
+
+  it("门面只懒加载地宫屏幕入口", () => {
+    const facadeTargets = edges.filter(([from]) => from === FACADE).map(([, to]) => to);
+    expect(facadeTargets).toEqual(["ui/screens/dungeon/DungeonScreen.jsx"]);
+  });
+
+  it("B：越界的主干测试冻结，只减不增", () => {
+    const crossing = [...new Set(edges.filter(([from, to]) => !isPlugin(from) && isTest(from) && isPlugin(to)).map(([from]) => from))];
+    expect(crossing.filter((f) => !CORE_TESTS_CROSSING.includes(f))).toEqual([]);
+  });
+
+  it("C：地宫对主干的依赖冻结，只减不增", () => {
+    const deps = [...new Set(edges.filter(([from, to]) => isPlugin(from) && !isTest(from) && !isPlugin(to)).map(([, to]) => to))];
+    expect(deps.filter((d) => !PLUGIN_CORE_DEPS.includes(d))).toEqual([]);
+  });
+
+  it("冻结清单不留陈账：清单里的条目必须仍然存在对应的越界", () => {
+    const testCross = new Set(edges.filter(([from, to]) => !isPlugin(from) && isTest(from) && isPlugin(to)).map(([from]) => from));
+    const pluginDeps = new Set(edges.filter(([from, to]) => isPlugin(from) && !isTest(from) && !isPlugin(to)).map(([, to]) => to));
+    expect(CORE_TESTS_CROSSING.filter((f) => !testCross.has(f))).toEqual([]);
+    expect(PLUGIN_CORE_DEPS.filter((d) => !pluginDeps.has(d))).toEqual([]);
+  });
+});

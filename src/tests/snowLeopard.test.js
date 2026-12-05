@@ -222,7 +222,7 @@ describe("和出战伙伴本人打是 1v1", () => {
 
   it("并肩破敌好感记给真正上场的伙伴，不再写死雪豹；铁伯这类 mute 随从不涨", async () => {
     const { unlockImportedCompanion, unlockFollowerCompanion } = await import("../domain/rules/companion/companion.js");
-    const { ADVENTURER_POOL_IP } = await import("../domain/data/dungeon/adventurersIP.js");
+    const { ADVENTURER_POOL_IP } = await import("../domain/data/adventurers/adventurersIP.js");
     const { TEAMWORK_GAIN } = await import("../domain/rules/combat/duelSettleMath.js");
     const duoduo = ADVENTURER_POOL_IP.find((a) => a.name === "元朵朵");
     const companionState = unlockFollowerCompanion(unlockImportedCompanion({}, { name: "元朵朵", levelCap: 1 }), duoduo);

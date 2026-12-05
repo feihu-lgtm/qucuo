@@ -15,8 +15,8 @@ import { systemAffectionPin, hasNoAffectionTrack } from "../../domain/rules/stat
 import { AFFECTION_RULES } from "../../domain/rules/state/fields.js";
 import { removeNpc } from "../../domain/rules/npc/roomNpcs.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
-import { ADVENTURER_POOL } from "../../domain/data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../domain/data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../domain/data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../domain/data/adventurers/adventurersIP.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 
 export const OC_FAVOR_THRESHOLD = 60;
