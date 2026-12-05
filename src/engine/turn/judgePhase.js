@@ -13,6 +13,7 @@ import { buildIntakeUserContent, normalizeIntakeResult, synthesizeTalkIntake, sh
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
 import { buildJudgeRuleBlock, buildGroupTalkRuleBlock } from "../../domain/rules/judge/judgeRuleBlock.js";
 import { collectDeferredIntents, deferredIntentReceipt, deferredFailureReceipt, DEFERRED_INTENT_KINDS } from "../../domain/rules/judge/deferredIntents.js";
+import { tradeIntentReceipt } from "../../features/npc/verbalBuy.js"; // SHOP-1 交易回执按货架实价
 import { OWN_TEAM_SPAR_REASON } from "../../domain/rules/companion/companion.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { inferAppeaseStance } from "../../domain/rules/npc/appeaseStance.js";
@@ -497,8 +498,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       }
 
       // ── WO-16F-F2c duel/trade 交互意向收集（叙事前只收集不执行）──
-      // 战斗/商店是交互式子系统，绝不能叙事前开战/开市。收集结果挂 turn 对象
-      // deferredIntents，由 useTurn 在 playTurn resolve 且未 stale 后复用
+      // 战斗/商店是交互式子系统，绝不能叙事前开战/开市。收集结果挂 turn 对象 deferredIntents，由 useTurn 在 playTurn resolve 且未 stale 后复用
       // intentRouter runDeferred 接原入口。回执措辞必须是意向口径：
       // 邀战/问价，绝不写已开打/已成交。condition/talkOnly 同闸不收集。
       const deferredCandidates = (intakeResult.actions || []).filter((a) => DEFERRED_INTENT_KINDS.has(a?.kind));
@@ -544,11 +544,11 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       if (deferredIntents.length || deferredFailures.length) {
         deps.deferredIntents = deferredIntents;
         const receiptLines = [
-          ...deferredIntents.map((it) => `· ${deferredIntentReceipt(it, { angry: it.kind === "duel" && isNpcAngry(deps.varTree || ctx.getGameState?.()?.varTree, it.target) })}`),
+          ...deferredIntents.map((it) => `· ${it.kind === "trade" ? tradeIntentReceipt(ctx.getGameState?.() || {}, deferredNpcs, it) : deferredIntentReceipt(it, { angry: it.kind === "duel" && isNpcAngry(deps.varTree || ctx.getGameState?.()?.varTree, it.target) })}`),
           ...deferredFailures.map((f) => `· ${deferredFailureReceipt(f)}`),
         ];
         const heading = deferredIntents.length
-          ? "【系统已受理·交互意向】以下交互意向系统已受理，正文只写意向本身，不得写成交互结果：\n"
+          ? "【系统已受理·交互意向】以下交互意向系统已受理，除注明「系统已成交」的买卖外，正文只写意向本身，不得写成交互结果：\n"
           : "【系统核验·交互意向】以下交互意向未获受理，正文不得写成已发起或已交互：\n";
         deps.judgeRuleBlock += `\n\n${heading}${receiptLines.join("\n")}`;
         trace("判官管线", "pass", `交互意向收集 ${deferredIntents.length} 条（${deferredIntents.map((it) => `${it.kind}→${it.target}`).join("、")}）${deferredFailures.length ? `，失败 ${deferredFailures.length} 条` : ""}`);

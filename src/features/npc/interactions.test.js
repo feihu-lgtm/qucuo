@@ -227,13 +227,13 @@ describe("NPC trade and companion invitation logic", () => {
     expect(tradeWithNpc({ ...makeState(), room: { name: "黑风寨" } }, { name: "杂货商人" }).shop.district).toBe("黑风寨");
   });
 
-  it("refuses missing NPCs and NPCs without a shop", () => {
+  it("refuses missing NPCs; SHOP-1 起身无长物的路人也有按身份刷新的今日货", () => {
     expect(tradeWithNpc(makeState(), null)).toEqual({
       logs: [{ t: "err", text: "  此地没有这位人物。" }],
     });
-    expect(tradeWithNpc(makeState(), { name: "路人" })).toEqual({
-      logs: [{ t: "sys", text: "  路人摆摆手，「身无长物，没什么好交易的。」" }],
-    });
+    const { shop } = tradeWithNpc(makeState(), { name: "路人" });
+    expect(shop.items.length).toBeGreaterThan(0);
+    expect(shop.items.every((i) => i.stock && i.qty > 0 && i.buyPrice > 0)).toBe(true);
   });
 
   it("unlocks an eligible companion with a settlement and removal updater", () => {

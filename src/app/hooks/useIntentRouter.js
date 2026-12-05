@@ -8,6 +8,7 @@ import { turnMonitor, getTurnContext } from "../../infra/turnMonitor.js";
 import { applyResult } from "../../features/run.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { recognizeNpc, tradeWithNpc } from "../../features/npc/logic.js";
+import { settleVerbalPurchase } from "../../features/npc/verbalBuy.js";
 import { ACTION_KINDS, KIND_COMMAND } from "../../domain/rules/intent/actionKinds.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { ROUTES, describeAction } from "../../domain/rules/intent/gate.js";
@@ -38,6 +39,9 @@ export function useIntentRouter(routerRef, {
         const layer = step.outerDest ? { forceLayer: "outer" } : step.innerDest ? { forceLayer: "inner" } : {};
         return act(DIR_CMD[step.direction] || step.direction, [], { keepUndo: true, intentSkip: true, ...layer });
       }
+      // SHOP-1 口述买东西：说得出要买什么且货架有、钱够，直接成交，不再开交易面板
+      const verbal = step.kind === ACTION_KINDS.BUY && npc ? settleVerbalPurchase(gameStore.getState(), npc, step.text) : null;
+      if (verbal) return dispatchCommand(KIND_COMMAND[step.kind], () => applyResult(featureCtx(), verbal, { feature: "npc.verbalBuy" }));
       // BUY single 守卫：对象不在场/查无此人时不喂 null 进 handler
       if (step.kind === ACTION_KINDS.BUY && single) {
         if (!npc) {

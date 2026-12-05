@@ -18,6 +18,7 @@ import { deriveMovesetFromSig, generateNpcMoveset } from "../npc/npcMovesets.js"
 import { createEmptyStatusSlots } from "../combat/statusEffects.js";
 import { COMPANION_SLOTS } from "./companionSlots.js";
 import { COMPANION_PROFILES, HUMAN_PROFILE_REV, resolveCompanionKeyByAlias } from "../../data/npc/companionProfiles.js";
+import { foeFollowerUnits } from "../follower/followerDuel.js";
 export { initCompanionState } from "./companionState.js";
 export { COMPANION_SLOTS } from "./companionSlots.js";
 export { SNOW_LEOPARD_PROFILE, createSnowLeopard, unlockSnowLeopard, isSnowLeopardAvailable,
@@ -410,11 +411,10 @@ export function duelAllies(companionState, foe) {
   return lead ? [lead] : [];
 }
 
-// 切磋阵容：1v1 还是团战由这里统一裁决。己方有出战伙伴走团战（玩家+出战伙伴 vs 对手），
-// 玩家独自上阵打 1v1（DuelScreen，保住战斗道具栏）。对手的随从不跟着下场。
+// 切磋阵容：己方=玩家+出战伙伴，敌方=对手+其随从（followerDuel.js）；任一边多于一人走团战，否则 1v1。
 export function duelLineup(companionState, foe) {
-  const allies = duelAllies(companionState, foe);
-  return { allies, enemies: [foe], team: allies.length > 0 };
+  const allies = duelAllies(companionState, foe), enemies = [foe, ...foeFollowerUnits(foe).filter((u) => !followingCompanionKey(companionState, u.name))];
+  return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };
 }
 
 // 已解锁的候选（供 UI 列出可切换的队友）。返回 {key,label,beast}，形状同 COMPANION_SLOTS。

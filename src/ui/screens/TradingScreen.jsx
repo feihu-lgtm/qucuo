@@ -54,7 +54,8 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
   // 不然会命中表层模式留下的旧端详文（inspectCache.buildKey 的 extra 槽）。
   const layerExtra = (it) => (nsfwOn && (it?.innerName != null || it?.innerDesc != null) ? "里" : null);
   const sellableItems = playerInv.filter(i => typeof i === "object" && i.sellPrice > 0);
-  const displayItems = carrySections ? shopItems.filter(i => i.displayOnly) : shopItems;
+  // SHOP-1：今日货（stock）与旧陈列同在随身分区之下渲染，可买、带余量。
+  const displayItems = carrySections ? shopItems.filter(i => i.displayOnly || i.stock) : shopItems;
 
   // 内嵌（所有现存调用方都是 inline）时铺在中栏里；浮出时由 ModalShell 负责遮罩与层级。
   const outer = { borderTop: `1px solid var(--border)`, background: "var(--building-panel-bg)", height: "100%", minHeight: 0, display: "flex", flexDirection: "column" };
@@ -174,7 +175,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
               })}
             </div>
           )}
-          {displayItems.length > 0 && <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent-dim)", marginBottom: 8 }}>{carrySections ? "店里陈列" : "商店货品"}</div>}
+          {displayItems.length > 0 && <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent-dim)", marginBottom: 8 }}>{carrySections ? "今日货" : "商店货品"}</div>}
           {displayItems.map((item, i) => {
             // 智谋折扣：显示折后价，实付也是折后价。折扣时在现价后标「原价」——不用删除线，
             // 像素字体里横线正好压在 8/6/9 的腰上，划掉的 18 会被看成 10。
@@ -202,6 +203,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
                       ? null
                       : <span style={{ color: discounted ? "var(--clay)" : "var(--ink-text-dim)", marginLeft: 6 }}>{payPrice}{currencyUnit}</span>}
                   {discounted && <span style={{ color: "var(--text-dim)", marginLeft: 6, fontSize: "var(--fs-xs)" }}>原价{item.buyPrice}</span>}
+                  {item.stock && <span className="trading-screen-qty">余{item.qty}</span>}
                 </div>
                 {notForSale
                   ? <span style={{ fontSize: "var(--fs-xs)", padding: "2px 10px", color: "var(--text-dim)", border: "1px solid var(--building-disabled-edge)", borderRadius: 0, cursor: "default" }}>{item.displayOnly ? "陈列" : (item.nightHint || "不卖")}</span>
