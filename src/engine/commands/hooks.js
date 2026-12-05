@@ -44,7 +44,7 @@ export const HOOK_ENTRIES = [
   { id: "pigeonLetter", hooks: { usePigeonHandlers: ["pigeonDelayShichen", "sendPigeonLetter", "buyPigeon", "handleCollectPigeons", "handlePostSend", "claimLetterGift", "markLettersRead", "sendRendezvous"] } },
   { id: "pigeonReply", hooks: { usePigeonHandlers: ["applyPigeonResult"] } },
   { id: "persuasionTurn", hooks: { useQuestPanel: ["savePersuasionProgress", "finishPersuasion"] } },
-  { id: "duel", hooks: { useDuel: ["handleNpcDuel", "confirmDuel", "cancelDuel", "duelFinishHandler", "resetDuel"] } },
+  { id: "duel", hooks: { useDuel: ["handleNpcDuel", "confirmDuel", "cancelDuel", "duelFinishHandler", "resetDuel", "handleCrimeChoice"] } },
   { id: "companionSwitch", hooks: { usePlayerActionHandlers: ["handleSwitchCompanion"] } },
   { id: "cardImport", hooks: { useCardImportHandlers: ["handleImportNpcs", "handleImportPlayer", "handleImportWorld"] } },
   { id: "characterCreation", hooks: { useCardImportHandlers: ["handleCreateCharacter", "handleOpeningFinish"] } },
