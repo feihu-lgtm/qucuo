@@ -264,7 +264,7 @@ describe("I07 状态写入：mvu 保护路径不落笔", () => {
   });
 });
 
-describe("I08 战利品：友好切磋不夺物，见真章才夺物", () => {
+describe("I08 战利品：切磋与见真章同口径（赢了就夺），只有 spar 声明的比试不夺物", () => {
   const npcArb = fc.record({
     name: fc.constant("靶子"),
     spar: fc.boolean(), lethal: fc.boolean(), hostile: fc.boolean(),
@@ -288,9 +288,9 @@ describe("I08 战利品：友好切磋不夺物，见真章才夺物", () => {
       }
     }));
   });
-  it("全素（无任何标）友好切磋不夺物", () => {
+  it("全素（无任何标）的普通切磋也夺物（BATTLE-1 主人口径）", () => {
     CALLS.i08++;
-    expect(duelSpoilsAllowed({ varTree: {} }, { name: "好友" }, {})).toBe(false);
+    expect(duelSpoilsAllowed({ varTree: {} }, { name: "好友" }, {})).toBe(true);
   });
   it("反例：断言真实函数 spar 也夺物——必红", () => {
     expectTeeth(fc.property(fc.constant(null), () => {

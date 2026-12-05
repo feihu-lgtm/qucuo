@@ -1,6 +1,7 @@
 import { snowLeopardRule } from "../../features/quest/snowLeopard.js";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map/ambush.js";
+import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
 import { useEffect, useRef, useState } from "react";
 import { createCoalescedCheck, createWorldRules } from "../../engine/worldRules.js";
 import { timeAdvanceRule } from "../../domain/rules/time/rules.js";
@@ -116,6 +117,7 @@ export function useWorldRulesRunner({
         snowLeopardRule,
         factionAmbushRule,
         factionRoomAmbushRule,
+        streetCrimeRule,
         estateStartRule,
         estateAnnouncementRule,
         estateProgressRule,

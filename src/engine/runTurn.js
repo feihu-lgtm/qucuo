@@ -107,7 +107,7 @@ export async function runTurn(ctx, cmd, opts = {}) {
 async function runTurnSteps(ctx, cmd, opts) {
   const ai = bindTurnAi(ctx.ai || createWebAi(), ctx._trace);
   const convo = ctx.convo || [];
-  const newConvo = [...convo, { role: "user", content: cmd }];
+  const newConvo = [...convo, { role: "user", content: opts?.displayCmd || cmd }];
   const mainConvo = newConvo.filter((message) => !(
     typeof message.content === "string"
     && (message.content.startsWith("（私聊）") || message.content.startsWith("（旁白私聊回应）"))
