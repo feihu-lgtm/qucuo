@@ -383,6 +383,7 @@ it("keeps the letter preview's affection and logs even if the next state has cha
           "  🕊 一只信鸽落下，侠客的回信到了。",
           "  「侠客来信」甚好",
           "  💗 侠客 好感度 +8（98 → 100）",
+          "  （侠客收下了礼，没有回赠。）",
           "  随信附去的「药丸」已交到侠客手上。",
         ],
         "money": 20,
