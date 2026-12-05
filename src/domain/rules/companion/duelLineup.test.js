@@ -121,3 +121,12 @@ describe("留守各管各的", () => {
     expect(stationCompanion(tieActive, "imported_元朵朵", { roomName: "客栈" }).imported_元朵朵.stationed).toBeTruthy();
   });
 });
+
+describe("BATTLE-2 助纣为虐：临时盟友", () => {
+  it("对手带 extraAllies 时，这些人站到你这边，走团战", () => {
+    const foe = { name: "老孙", extraAllies: [{ name: "泼皮刘三" }] };
+    const lineup = duelLineup({}, foe);
+    expect(lineup.allies.map((a) => a.data.name)).toEqual(["泼皮刘三"]);
+    expect(lineup.team).toBe(true);
+  });
+});

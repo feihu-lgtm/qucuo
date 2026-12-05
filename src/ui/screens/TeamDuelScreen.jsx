@@ -27,8 +27,10 @@ import TeamUnitCard from "./duel/TeamUnitCard.jsx";
 import { styles } from "./duel/teamDuelStyles.js";
 import { addTeamDodgeStealNotes, excludeDodgeStolenItems, useDuelDodgeSteal } from "./useDuelDodgeSteal.js";
 import { THEME_VARS } from "../../utils/theme.js";
-import { isQuietMove } from "../../domain/rules/combat/moveVerb.js";
+import { formatClashFact, teamEventToClash } from "../../domain/rules/combat/clashFact.js";
+import { fightKindOf } from "../../domain/rules/combat/fightKind.js";
 export default function TeamDuelScreen({ enemies, companions = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
+  const fightKind = fightKindOf(enemies[0], { varTree: gameStore.getState().varTree }); // 倒下的说法按性质分流
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
   // moveMul 在出招时叠进攻击招倍率——见下方 pickMoveForUnit）。
   const combatBuff = resolveCombatBuff(pendingCombatBuff);
@@ -156,23 +158,17 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
       // MudRPG onFinish 的逐回合系统日志和AI整场战报都直接复用这行文字）
       const lines = turnLog.map(e => {
         addTeamDodgeStealNotes([e], playerUnit.id, playerIntent?.move, { id: enemyUnits[0]?.id, carriedItems: enemies[0]?.carriedItems }, tryStealOnDodge);
-        // BATTLE-1 战报行：「谁以什么招打谁，谁怎么招架，打中多少/反被震伤多少」，玩家一律称「你」，
-        // 回气守势这类不伤人的招写「运起」；不再出「占了上风」「同门相撞」这类系统用语。
-        const who = (u) => (u?.id === playerUnit.id ? "你" : u?.name);
-        if (e.skipped) return { ...e, text: `${who(e.actor)}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
-        const { actor, target, result } = e;
-        const quiet = isQuietMove(actor.move);
-        const parry = target.move ? `，${who(target)}以「${target.move.name}」招架` : `，${who(target)}来不及招架`;
-        const hits = [result.damageToB > 0 ? `打中${who(target)}${result.damageToB}点` : null, result.damageToA > 0 ? `${quiet ? "被趁隙打了" : "反被震伤"}${result.damageToA}点` : null].filter(Boolean).join("，");
-        const redirect = e.targetRedirected ? "（原目标已倒，转打此人）" : "";
-        const rename = (n) => (n === actor.name ? who(actor) : n === target.name ? who(target) : n);
+        // BATTLE-2 交叉动作矩阵：每个分句都有主语、玩家恒称「你」、倒下紧跟致命一击；
+        // text 带点数给玩家先看，promptFact 去数留档位喂说书人（clashFact.js）。
+        const isPlayer = (u) => u?.id === playerUnit.id, isAlly = (u) => allyUnits.some((x) => x.id === u?.id);
+        const fact = formatClashFact(teamEventToClash(e, isPlayer, isAlly), { fightKind });
+        if (e.skipped) return { ...e, text: fact.placeholder, promptFact: fact.promptFact, notes: [], statusLog: [] };
+        const who = (u) => (isPlayer(u) ? "你" : u?.name);
+        const rename = (n) => (n === e.actor.name ? who(e.actor) : n === e.target.name ? who(e.target) : n);
         return {
-          ...e, result: { ...result, nameA: who(actor), nameB: who(target), worseName: rename(result.worseName) },
-          notes: result.notes,
-          statusLog: [...result.statusLogA, ...result.statusLogB],
-          text: quiet
-            ? `${who(actor)}运起「${actor.move.name}」${hits ? `，${hits}` : ""}。`
-            : `${who(actor)}以「${actor.move.name}」打${who(target)}${redirect}${parry}，${hits || (target.move ? "被化解了" : "没打中")}。`,
+          ...e, result: { ...e.result, nameA: who(e.actor), nameB: who(e.target), worseName: rename(e.result.worseName) },
+          notes: e.result.notes, statusLog: [...e.result.statusLogA, ...e.result.statusLogB],
+          text: fact.placeholder, promptFact: fact.promptFact,
         };
       });
       setRounds(prev => [...prev, { round, lines }]);

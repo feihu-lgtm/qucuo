@@ -3217,3 +3217,19 @@
   justify-content: flex-end;
   padding: 4px 8px 0;
 }
+
+/* BATTLE-2「查招式账」：战报描写回填后收起的带数事实行 */
+.duel-ledger-fold {
+  margin: 4px 0 2px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+.duel-ledger-fold-summary {
+  cursor: pointer;
+  letter-spacing: 2px;
+  color: var(--text-sub);
+}
+.duel-ledger-fold-line {
+  padding-left: 1em;
+  line-height: 1.7;
+}

@@ -22,6 +22,7 @@ import { recordNemesisDuel, scarFromBattleLog, nemesisFactionOf, findNemesisEntr
 import { recordWeaponVictory } from "../../domain/rules/items/itemAwaken.js";
 import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
+import { FIGHT_WORD, fightKindOf } from "../../domain/rules/combat/fightKind.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 
@@ -86,16 +87,11 @@ export function settleNpcDuel(state, npc, {
 } = {}) {
   if (!npc) return {};
   const working = {
-    ...state,
-    char: state.char || {},
-    room: state.room || {},
-    inv: state.inv || [],
-    skills: state.skills || [],
-    flags: state.flags || [],
-    questProgress: state.questProgress || {},
-    varTree: state.varTree || {},
-    pot: state.pot || 0,
+    ...state, char: state.char || {}, room: state.room || {}, inv: state.inv || [], skills: state.skills || [],
+    flags: state.flags || [], questProgress: state.questProgress || {}, varTree: state.varTree || {}, pot: state.pot || 0,
   };
+  // BATTLE-2 性质语义锁：抬头、结局词、交情只认这一处（生死战与敌对局不抱拳、不加交情）
+  const kind = fightKindOf(npc, { lethal, varTree: state.varTree }), word = FIGHT_WORD[kind];
   const changes = {};
   const logs = [];
   // 内部掷出的战利品（必掉单件/气运掉落）——loot 入参只含开战前预掷的部分，
@@ -111,7 +107,7 @@ export function settleNpcDuel(state, npc, {
   }
   if (Array.isArray(battleLog) && battleLog.length) {
     const foe = npc.name || "对手";
-    const battleLogs = [{ t: "sys", text: `　── 与${foe}切磋 ──` }];
+    const battleLogs = [{ t: "sys", text: `　── 与${foe}${word} ──` }];
     if (!reportFollows) {
       battleLogs.push(...reportRounds.map((entry) => ({ t: "desc", text: `  第${entry.round}回合 ${entry.text}` })));
     }
@@ -182,7 +178,7 @@ export function settleNpcDuel(state, npc, {
 
   const { potGain, tierLabel } = duelPotGain(npc.levelCap, outcome);
   addChange(changes, working, "pot", updateField("pot", add("pot", potGain)));
-  logs.push({ t: "item", text: `  ✦ 与${tierLabel}高手切磋${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
+  logs.push({ t: "item", text: `  ✦ 与${tierLabel}高手${word}${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
 
   // 气头上切磋定案（用户亲定产品逻辑）：不论胜负，一场打过气就消了——
   // 清除生气状态，积怒不再递减升级为强制恶斗（「打两次」根因：旧账不清，3 回合后 escalated 又触发一场）。
@@ -197,11 +193,11 @@ export function settleNpcDuel(state, npc, {
   }
 
   if (npc.name && !npc.tag) {
-    const affGain = duelAffGain(outcome);
+    const affGain = kind === "spar" ? duelAffGain(outcome) : 0; // 生死战、敌对局不加交情，但照样算认识
     addChange(changes, working, "varTree", (prev) => applyWrite(
       { varTree: markNpcKnown(prev || {}, npc.name) }, add(["角色", npc.name, "好感度"], affGain),
     ).state.varTree);
-    logs.push({ t: "affection", text: `  💗 与${npc.name}切磋一场，交情 +${affGain}`, settlePart: "affection" });
+    if (affGain) logs.push({ t: "affection", text: `  💗 与${npc.name}切磋一场，交情 +${affGain}`, settlePart: "affection" });
   }
 
   // WO-23A 宿敌谱结算钩子（系统账本直写，无 AI）：五势力门人切磋——
@@ -569,20 +565,20 @@ export function settleNpcDuel(state, npc, {
 
   const recap = recapBattleLog(battleLog);
   const outcomeText = outcome === "win"
-    ? `你技高一筹，${npc.name}抱拳认输`
+    ? (kind === "spar" ? `你技高一筹，${npc.name}抱拳认输` : `${npc.name}${kind === "lethal" ? "气绝身亡" : "倒地不起"}，此战你胜`)
     : outcome === "lose"
-      ? `你技逊一筹，向${npc.name}抱拳致意`
-      : `这场切磋不了了之，收招罢手`;
+      ? (kind === "spar" ? `你技逊一筹，向${npc.name}抱拳致意` : "你重伤倒地，此战落败")
+      : `这场${word}不了了之，收招罢手`;
   const factId = outcome ? `duel_${npc.name}_${state.time}` : null;
   const cue = outcome
-    ? `主角与${npc.name}切磋比武，结果主角${outcome === "win" ? "技高一筹取胜" : "落于下风告负"}`
+    ? `主角与${npc.name}${word}，结果主角${outcome === "win" ? "技高一筹取胜" : "落于下风告负"}`
     : null;
   const witnesses = [
     npc.name,
     ...(state.room?.npcs || []).filter((entry) => entry.name !== npc.name).map((entry) => entry.name),
   ].map((name) => ({ name, 途径: "目击" }));
   if (factId) {
-    logs.push({ t: "affection", text: `　◈ ${state.char?.name || "你"} 切磋 ${npc.name} · 战斗结算`, settlePart: "title" });
+    logs.push({ t: "affection", text: `　◈ 你 ${word} ${npc.name} · 战斗结算`, settlePart: "title" });
   }
   // B17：一场结算一张卡——叙事块之后所有结算效果行（潜能/交情/银两/战利品/任务推进/
   // 消气/悬赏进度）统一打 settleId 落组，免非组行夹在中间把卡截成两段；
@@ -600,16 +596,16 @@ export function settleNpcDuel(state, npc, {
   // 绝不按字数硬截（硬截会把句子切在半截、把最要紧的胜负一起截掉）。
   const verdict = outcome === "win" ? "终获胜" : outcome === "lose" ? "落败" : "未分胜负";
   const roundCount = reportRounds.length ? `${reportRounds.length}回合` : "";
-  const detailedNote = recap ? `在${state.room?.name}与${npc.name}切磋，${recap.replace(/；/g, "、")}，${verdict}。` : "";
+  const detailedNote = recap ? `在${state.room?.name}与${npc.name}${word}，${recap.replace(/；/g, "、")}，${verdict}。` : "";
   const recapNote = detailedNote && detailedNote.length <= RECAP_NOTE_MAX
     ? detailedNote
-    : `在${state.room?.name}与${npc.name}切磋${roundCount}，${verdict}。`;
+    : `在${state.room?.name}与${npc.name}${word}${roundCount}，${verdict}。`;
 
   return {
     changes,
     logs,
     ...(note ? { note } : {}),
-    ...(factId ? { fact: { id: factId, 摘要: cue, 标签: "切磋", 知晓者: witnesses, currentTurn: state.time } } : {}),
+    ...(factId ? { fact: { id: factId, 摘要: cue, 标签: word, 知晓者: witnesses, currentTurn: state.time } } : {}),
     factId,
     grantedLoot,
     cue,

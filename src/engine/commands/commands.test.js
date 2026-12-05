@@ -52,8 +52,8 @@ describe("命令注册表", () => {
   });
 
   it("duel 组全部映射到 duel 命令", () => {
-    // 契约：useDuel 五个 handler 都走 duel（原 commandScheduler.test.js 断言）。
-    expect(Object.values(HOOK_COMMANDS.useDuel)).toEqual(["duel", "duel", "duel", "duel", "duel"]);
+    // 契约：useDuel 六个 handler 都走 duel（原 commandScheduler.test.js 断言；BATTLE-2 加市井恶行抉择）。
+    expect(Object.values(HOOK_COMMANDS.useDuel)).toEqual(["duel", "duel", "duel", "duel", "duel", "duel"]);
   });
 
   it("每个返回的 handler 键都映射到已注册命令", () => {

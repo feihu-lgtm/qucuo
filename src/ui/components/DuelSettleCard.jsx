@@ -143,3 +143,16 @@ export default function DuelSettleCard({ entries = [] }) {
     </div>
   );
 }
+
+// BATTLE-2「查招式账」：战报描写回填后，带精确点数的事实行收在这里，默认收起，想核对点数随时点开。
+export function DuelLedgerFold({ entries = [] }) {
+  if (!entries.length) return null;
+  return (
+    <details className="duel-ledger-fold">
+      <summary className="duel-ledger-fold-summary">查招式账</summary>
+      {entries.map((e, i) => (
+        <div key={i} className="duel-ledger-fold-line">{String(e.text || "").trim()}</div>
+      ))}
+    </details>
+  );
+}

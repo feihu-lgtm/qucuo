@@ -33,6 +33,13 @@ export function ledgerText(entry) {
 export function groupReplies(replies) {
   const units = [];
   for (const entry of replies || []) {
+    // BATTLE-2：描写回填后收起的带数事实行（查招式账），连着的合成一个 fold 单元
+    if (entry?.ledgerFold) {
+      const last = units[units.length - 1];
+      if (last?.kind === "fold" && last.foldKey === entry.fillKey) last.entries.push(entry);
+      else units.push({ kind: "fold", foldKey: entry.fillKey, entries: [entry] });
+      continue;
+    }
     if (entry?.settleId) {
       const last = units[units.length - 1];
       if (last?.kind === "settle" && last.settleId === entry.settleId) last.entries.push(entry);

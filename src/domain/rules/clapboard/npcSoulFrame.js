@@ -65,6 +65,7 @@ function warmthLine(npc, attrs) {
   }
   const anger = attrs?.生气状态;
   if (anger?.active) parts.push(`正在气头上（${anger.reason || "心有芥蒂"}）`);
+  if (Array.isArray(attrs?.仇人) && attrs.仇人.length) parts.push(`与${attrs.仇人.slice(-3).join("、")}结了仇`); // BATTLE-2 市井恶行结下的仇
   // WO-25A 修正：账本现行字段是 心账（normalizeLedgerEntries 归一化，兼容 谊/隙/和 旧类目
   // 与字符串条），旧账.lines 是历史错位路径永远读空。按最近 2 条恩怨类高权重渲染；
   // 无心账的老存档回退旧账 lines 兜底，不丢旧档叙事。
