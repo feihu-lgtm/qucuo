@@ -210,9 +210,8 @@ export function formatDuelDisplayLine(entry, { round = 1 } = {}) {
 }
 
 function teamRound(entries, round) {
-  const teamText = entries.map((entry) => entry.teamText).filter(Boolean).join("；");
-  const worse = [...new Set(entries.map((entry) => entry.result?.worseName).filter((name) => name && name !== "平手"))];
-  const text = `${teamText}${worse.length ? `（${worse.join("、")}吃亏）` : ""}`;
+  // BATTLE-2：废除「（某某吃亏）」括号短语——每条 teamText 已是主谓宾齐全的交锋事实句。
+  const text = entries.map((entry) => entry.teamText).filter(Boolean).join("；");
   return {
     round,
     text,

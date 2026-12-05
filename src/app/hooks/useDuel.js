@@ -9,7 +9,9 @@ import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT, DUEL_RESULT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { vitalityTier } from "../../domain/rules/combat/vitalityScale.js";
+import { fightKindOf } from "../../features/npc/settleDuel.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { backfillInBackground, insertWhenIdle, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
@@ -17,7 +19,8 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
-import { activeCrimeOf, closeCrime } from "../../domain/rules/livingWorld/streetCrime.js";
+import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene } from "../../domain/rules/livingWorld/streetCrime.js";
+import { narrateCrimeInBackground } from "./crimeNarration.js";
 
 export function consumeDuelRequest(result, {
   opts = {}, isStale, isTalk, interactMode, recognize,
@@ -54,14 +57,14 @@ export async function openDuelAfterNarration({ addLog, setDuelPending, isStale }
 // 没配 API 或 AI 失败时用短语池拼句兜底；返回 "ai" / "phrase" / false。
 // factId 给了就让战报同一次调用顺带写事实摘要（替代单独一次「事实摘要」调用）；
 // 战报失败或被回滚作废时不写，事实保留注册时的结构化兜底摘要。
-export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId, lootFacts, lethal = false }, {
+export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId, lootFacts, lethal = false, fightKind, personas = [], resultFact = "" }, {
   ask = askStoryteller, canAsk = hasApiKey, setLog = gameActions.setLog, retryMs, isStale,
   saveSummary = (id, text) => gameActions.setVarTreeState((prev) => setFactSummary(prev, id, text)),
 } = {}) {
   const epoch = getGameEpoch();
   const stale = () => Boolean(isStale?.()) || isGameEpochStale(epoch);
   if (stale()) return false;
-  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId, lootFacts, lethal });
+  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId, lootFacts, lethal, fightKind, personas, resultFact });
   const roundCount = Array.isArray(rounds) ? rounds.length : 0;
   let summary = "";
   const viaAi = await backfillInBackground(key, {
@@ -69,7 +72,7 @@ export async function narrateDuelInBackground(key, rounds, { outcomeText, place,
     isStale: stale,
     setLog,
     // BATTLE-1：战报要写得有画面，温度在全局设置上调高一档（各厂商上限内钳制，见 storyteller.warmTemperature）
-    ask: () => ask(sys, user, { callLabel: lethal ? "生死战报" : "切磋战报", maxTokens: 1400, warmth: 0.2 }),
+    ask: () => ask(sys, user, { callLabel: lethal ? "生死战报" : "切磋战报", maxTokens: 2000, warmth: 0.2 }),
     parse: (text) => {
       const narration = parseDuelNarration(text, roundCount);
       summary = narration?.summary || "";
@@ -110,10 +113,12 @@ export function useDuel({
   // V3：autoProceedAfterLook——队列/判官链接续路径下未端详目标只做纯状态落账+
   // 简短系统提示，不再 act("look ...") 跑一整轮说书（多扣 1-2 时辰且中断流程），
   // 随后直接 recognize+拉起切磋确认。skipCaptureUndo=true 即队列接续路径默认开启。
-  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false } = {}) => applyResult(featureCtx(), async () => {
+  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false, abetCrimeId = null, abetAlly = null } = {}) => applyResult(featureCtx(), async () => {
     const isStale = createTurnStaleCheck(turnGenerationRef);
     // BATTLE-1：对正在行凶的人出手就是见义勇为——一律生死相搏，可以下杀手
-    const crime = activeCrimeOf(gameStore.getState(), npc.name);
+    // BATTLE-2 助纣为虐：对受害者出手，行凶者站到你这边二打一，同样生死相搏
+    const abetCrime = abetCrimeId ? activeCrimeById(gameStore.getState(), abetCrimeId) : null;
+    const crime = abetCrime || activeCrimeOf(gameStore.getState(), npc.name);
     const lethal = lethalOpt || !!crime;
     // B02：自己人不切磋——菜单侧已置灰并给原因，打字路径绕过菜单，在汇入口处
     // 同一把尺再拦一次：只出提示，不落账、不开打。
@@ -150,7 +155,12 @@ export function useDuel({
     setActiveTarget(npc.name);
     // WO-23C2d：生死战 lethal 意图沿 duelPending 对象传递——
     // 展开复制不污染原 npc 对象，普通切磋 lethal 恒 false 零串场。
-    await openDuelAfterNarration({ addLog, setDuelPending, isStale }, lethal ? { ...npc, lethal: true, ...(crime ? { crimeId: crime.id } : {}) } : npc);
+    const crimeTag = crime ? {
+      crimeId: crime.id,
+      crimeRole: abetCrime ? CRIME_CHOICES.ABET : CRIME_CHOICES.BRAVE,
+      ...(abetCrime && abetAlly ? { abetAlly: ensureNpcCombatData(abetAlly) } : {}),
+    } : {};
+    await openDuelAfterNarration({ addLog, setDuelPending, isStale }, lethal ? { ...npc, lethal: true, ...crimeTag } : npc);
   }, { feature: "npc.duel" }), [act, addLog, captureUndo, interactMode, setActiveTarget, setDuelPending, turnGenerationRef]);
 
   const confirmDuel = useCallback(() => applyResult(featureCtx(), () => {
@@ -233,13 +243,18 @@ export function useDuel({
       const key = newBackfillKey("duel");
       const factLines = duelFactLogs(result.reportRounds, key, result.outcomeText, { lethal: !!finishedNpc?.lethal });
       const settleLogs = Array.isArray(result.logs) ? result.logs : [];
-      const hasDuelHeader = settleLogs.length > 0 && /── 与.+切磋 ──/.test(settleLogs[0]?.text || "");
+      const hasDuelHeader = settleLogs.length > 0 && /── 与.+(切磋|恶战|生死相搏) ──/.test(settleLogs[0]?.text || "");
       // 战果单独成段，压在整场最后：胜负、你的气血、银两与掉落（普通切磋不论彩头）
       const spoils = duelSpoilsAllowed(gameStore.getState(), finishedNpc, { lethal: !!finishedNpc?.lethal }) ? {
         money: loot?.droppedMoney || 0,
         items: [loot?.droppedItem, ...(loot?.guaranteedLoot || [])].filter(Boolean).map((it) => it.name).concat((result.grantedLoot || []).map((it) => it.name)),
       } : null;
-      const resultLine = battleResultLine({ outcome, foeName: finishedNpc.name, lethal: !!finishedNpc?.lethal, remainingHp, spoils });
+      const fightKind = fightKindOf(finishedNpc, { lethal: !!finishedNpc?.lethal });
+      const resultLine = { ...battleResultLine({ outcome, foeName: finishedNpc.name, fightKind, remainingHp, spoils }), fillKey: key, fillSlot: DUEL_RESULT_SLOT };
+      // 战果喂说书人去数字：胜负 + 你的体态档位 + 缴获名目（银两数额可写）
+      const vit = Array.isArray(remainingHp) ? vitalityTier(remainingHp[0], remainingHp[1], { isPlayer: true, fightKind }).tag : "";
+      const resultFact = `${outcome === "win" ? "你胜" : outcome === "lose" ? "你败" : "未分胜负"}${vit ? `，你此刻${vit}` : ""}${spoils && outcome === "win" ? `，${[spoils.money > 0 ? `缴获银两${spoils.money}两` : "", ...(spoils.items || []).map((n) => `「${n}」`)].filter(Boolean).join("、") || "对方身上没搜出什么"}` : ""}`;
+      const persona = [finishedNpc.name, finishedNpc.title, finishedNpc.brief].filter(Boolean).join("，").slice(0, 25);
       const orderedLogs = hasDuelHeader
         ? [settleLogs[0], ...factLines, ...settleLogs.slice(1), resultLine]
         : [...factLines, ...settleLogs, resultLine];
@@ -249,14 +264,20 @@ export function useDuel({
         if (entry?.lootSlot) { entry.fillKey = key; entry.fillSlot = DUEL_LOOT_SLOT; }
       }
       applyResult(featureCtx(), { ...result, logs: [] });
-      // BATTLE-1 见义勇为收场：赢了救下受害者（好感、善缘），输了行凶者扬长而去
-      const crimeNow = finishedNpc.crimeId ? activeCrimeOf(gameStore.getState(), finishedNpc.name) : null;
-      if (crimeNow?.id === finishedNpc.crimeId) applyResult(featureCtx(), closeCrime(gameStore.getState(), crimeNow, { outcome: outcome === "win" ? "win" : "lose" }));
       try {
         const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
         maybeGrantEpithets(rosterBefore, rosterAfter);
       } catch { /* 赐号链路异常绝不阻塞结算 */ }
       addLog(orderedLogs);
+      // BATTLE-2 时序锁：抬头 < 回合 < 结局 < 战果 < 结算 < 恶行收尾——收尾压在战报日志之后
+      const crimeNow = finishedNpc.crimeId ? activeCrimeById(gameStore.getState(), finishedNpc.crimeId) : null;
+      if (crimeNow) {
+        const won = outcome === "win";
+        const role = finishedNpc.crimeRole === CRIME_CHOICES.ABET ? "abet" : "brave";
+        const closed = closeCrime(gameStore.getState(), crimeNow, { outcome: `${role}_${won ? "win" : "lose"}` });
+        applyResult(featureCtx(), closed);
+        narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+      }
       // 任务分支战斗打赢后，aftermath（任务数据登记的收尾梗概）交给叙事段写成
       // 结局段——玩家不只看到战况，还看到这件事怎么作结、怎么回归
       //（小牧童：牦牛认人、牵牛回寨、阿索分糌粑）。
@@ -272,6 +293,9 @@ export function useDuel({
         } : null,
         place: [gameStore.getState().room?.name, gameStore.getState().innerRoomName].filter(Boolean).join("·"),
         lethal: !!finishedNpc?.lethal,
+        fightKind,
+        personas: [persona],
+        resultFact,
         aftermath: questBranch && outcome === "win"
           ? questBranch.aftermath || `这场打斗是「${questBranch.title}」的一环，写清这件事如何作结、主角如何回归。`
           : "",
@@ -300,12 +324,27 @@ export function useDuel({
       maybeGrantEpithets(rosterBefore, rosterAfter);
     } catch { /* 赐号链路异常绝不阻塞结算 */ }
     if (result.factId) aiSummarizeFact(result.factId, result.cue);
-  }, { feature: "duel.finish" }), [duelingNpc, pendingQuestBranch, noteAction, addLog, jotNote, aiSummarizeFact, setDuelingNpc, setPendingQuestBranch, narrator]);
+  }, { feature: "duel.finish" }), [duelingNpc, pendingQuestBranch, noteAction, addLog, jotNote, aiSummarizeFact, setDuelingNpc, setPendingQuestBranch, narrator, apiCfg]);
+
+  // BATTLE-2 三路抉择：见义勇为 1v1、袖手旁观双方自己打、助纣为虐 2v1，三条路都打一架收场。
+  const chooseCrime = useCallback((choice) => applyResult(featureCtx(), () => {
+    const scene = crimeScene(gameStore.getState());
+    if (!scene) return;
+    if (choice === CRIME_CHOICES.BRAVE) {
+      handleNpcDuel(scene.perpNpc, { lethal: true, autoProceedAfterLook: true });
+    } else if (choice === CRIME_CHOICES.ABET) {
+      if (scene.canAbet) handleNpcDuel(scene.victimNpc, { lethal: true, autoProceedAfterLook: true, abetCrimeId: scene.active.id, abetAlly: scene.perpNpc });
+    } else if (choice === CRIME_CHOICES.STANDBY) {
+      const closed = closeCrime(gameStore.getState(), scene.active, { outcome: "standby" });
+      applyResult(featureCtx(), closed);
+      narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+    }
+  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
     setPendingQuestBranch(null);
   }, { feature: "duel.reset" }), [setDuelingNpc, setPendingQuestBranch]);
 
-  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel };
+  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime };
 }

@@ -1,111 +1,157 @@
-// BATTLE-1 市井恶行：从在场 NPC 里挑行凶者与受害者；未成年人可受害但必然自己脱身、不行凶、不卷入调戏欺辱；同伴不卷入。
+// BATTLE-2 市井恶行：严格坏人池 + 无坏人时现生成过路恶徒；零预制正文；三路抉择都打一架收场并结仇。
 import { describe, expect, it } from "vitest";
-import { activeCrimeOf, closeCrime, CRIME_COOLDOWN_HOURS, CRIME_TYPES, maybeStartCrime, streetCrimeRule } from "./streetCrime.js";
+import {
+  activeCrimeOf, closeCrime, crimeGrudgesOf, crimeScene, CRIME_COOLDOWN_HOURS, CRIME_TYPES,
+  isVillain, maybeStartCrime, standbyBout, streetCrimeRule,
+} from "./streetCrime.js";
 
 const npc = (name, extra = {}) => ({ name, ...extra });
-const ROOM = {
-  name: "鱼定村",
-  npcs: [
-    npc("泼皮刘三", { brief: "村里的泼皮无赖", archetype: "greedy", gender: "男" }),
-    npc("老孙", { archetype: "gentle", gender: "男" }),
-    npc("卓嘎梅朵", { gender: "女" }),
-    npc("小牧童阿索", { brief: "放牦牛的小牧童", gender: "男" }),
-    npc("夏明珠", { companion: true, gender: "女" }),
-  ],
-};
-const mk = (time, over = {}) => ({ time, room: ROOM, innerRoomName: null, varTree: { 角色: {}, 世界: {} }, dao: { karma: 0 }, ...over });
-const apply = (state, res) => ({ ...state, varTree: res.changes.varTree(state.varTree), ...(res.changes.dao ? { dao: res.changes.dao } : {}) });
+const GOOD = [
+  npc("云无月", { title: "锦官城千金", brief: "幽纱法袍的女子", gender: "女", levelCap: 6 }),
+  npc("老孙", { archetype: "gentle", gender: "男", brief: "良善居民，爱喝两口" }),
+  npc("卓嘎梅朵", { gender: "女" }),
+  npc("小牧童阿索", { brief: "放牦牛的小牧童", gender: "男" }),
+  npc("夏明珠", { companion: true, gender: "女" }),
+];
+const VILLAIN = npc("泼皮刘三", { brief: "村里的泼皮无赖", archetype: "greedy", gender: "男", levelCap: 1 });
+const roomOf = (npcs, name = "锦官城") => ({ name, npcs });
+const mk = (time, room) => ({ time, room, innerRoomName: null, varTree: { 角色: {}, 世界: {} }, dao: { karma: 0 } });
+const apply = (state, res) => ({
+  ...state,
+  varTree: res.changes.varTree(state.varTree),
+  ...(res.changes.room ? { room: res.changes.room(state.room) } : {}),
+  ...(res.changes.dao ? { dao: res.changes.dao } : {}),
+});
 
-function firstCrime(from = 0, over = {}) {
-  for (let t = from; t < from + 2000; t += 1) {
-    const res = maybeStartCrime(mk(t, over));
+function firstCrime(room, from = 0) {
+  for (let t = from; t < from + 3000; t += 1) {
+    const res = maybeStartCrime(mk(t, room));
     if (res) return { t, res };
   }
   return null;
 }
 
-describe("起恶行", () => {
-  it("按种子随机发生；都来自在场者，同伴不卷入，未成年人不行凶、不卷入调戏欺辱", () => {
-    const seen = new Set();
-    const victims = new Set();
+describe("坏人池硬过滤", () => {
+  it("良民、千金、侠客、孩子不是坏人；泼皮、悬赏在身、暗流中人是", () => {
+    for (const n of GOOD) expect(isVillain(n)).toBe(false);
+    expect(isVillain(npc("某侠", { archetype: "chivalrous", brief: "曾是贼" }))).toBe(false);
+    expect(isVillain(VILLAIN)).toBe(true);
+    expect(isVillain(npc("某甲", { bounty: 50 }))).toBe(true);
+    expect(isVillain(npc("某乙", { hostile: true }))).toBe(true);
+    expect(isVillain(npc("某丙", { hostile: true, spar: true }))).toBe(false);
+  });
+
+  it("眼前有坏人：行凶者恒是他，云无月与老孙零误选", () => {
     let from = 0;
-    for (let i = 0; i < 40; i += 1) {
-      const hit = firstCrime(from);
-      expect(hit).not.toBeNull();
-      const active = apply(mk(hit.t), hit.res).varTree.世界.市井恶行.active;
-      expect(["泼皮刘三", "老孙", "卓嘎梅朵"]).toContain(active.perp);
-      expect(["泼皮刘三", "老孙", "卓嘎梅朵", "小牧童阿索"]).toContain(active.victim);
-      expect(active.perp).not.toBe(active.victim);
-      if (active.type === "harass") expect(active.victim).toBe("卓嘎梅朵");
+    for (let i = 0; i < 30; i += 1) {
+      const hit = firstCrime(roomOf([VILLAIN, ...GOOD]), from);
+      const active = apply(mk(hit.t, roomOf([VILLAIN, ...GOOD])), hit.res).varTree.世界.市井恶行.active;
+      expect(active.perp).toBe("泼皮刘三");
+      expect(["云无月", "老孙", "卓嘎梅朵", "小牧童阿索"]).toContain(active.victim);
+      if (active.type === "harass") expect(["云无月", "卓嘎梅朵"]).toContain(active.victim);
       expect(!!active.minorVictim).toBe(active.victim === "小牧童阿索");
-      victims.add(active.victim);
-      seen.add(active.perp);
-      expect(hit.res.logs[0].text).toMatch(/^ {2}⚠ 【/);
-      expect(hit.res.logs[1].text).toContain("见义勇为");
       from = hit.t + 1;
     }
-    expect(seen.has("泼皮刘三")).toBe(true); // 泼皮身份加权，最常行凶
-    expect(victims.has("小牧童阿索")).toBe(true);
   });
 
-  it("未成年受害者有惊无险：袖手旁观或出手落败，都是自己脱身", () => {
-    let hit = null;
-    for (let from = 0; from < 20000 && !hit; ) {
-      const h = firstCrime(from);
-      if (!h) break;
-      if (apply(mk(h.t), h.res).varTree.世界.市井恶行.active.minorVictim) hit = h;
-      from = h.t + 1;
+  it("眼前没有坏人：现生成过路恶徒注入房间，名号是暗流俗称加绰号，良民一个都不行凶", () => {
+    let from = 0;
+    for (let i = 0; i < 30; i += 1) {
+      const room = roomOf(GOOD);
+      const hit = firstCrime(room, from);
+      expect(hit).not.toBeNull();
+      const next = apply(mk(hit.t, room), hit.res);
+      const active = next.varTree.世界.市井恶行.active;
+      expect(active.transient).toBe(true);
+      expect(GOOD.map((n) => n.name)).not.toContain(active.perp);
+      expect(active.perp).toMatch(/^(歪签子|歪道士|赖壳宝|骚胚子)·/);
+      const outlaw = next.room.npcs.find((n) => n.name === active.perp);
+      expect(outlaw).toMatchObject({ transientOutlaw: true, villain: true });
+      expect(outlaw.levelCap).toBeGreaterThan(0);
+      expect(outlaw.carry.length).toBeGreaterThan(0);
+      from = hit.t + 1;
     }
-    expect(hit).not.toBeNull();
-    const st = apply(mk(hit.t), hit.res);
-    const active = st.varTree.世界.市井恶行.active;
-    for (const outcome of ["ignored", "lose"]) {
-      const text = closeCrime(st, active, { outcome }).logs[0].text;
-      expect(text).toContain("小牧童阿索");
-      expect(text).toMatch(/跑|溜|钻|挣开|没追/);
-      expect(text).not.toContain("没能逃过");
-    }
-  });
-
-  it("同一据点冷却期内不再起；已有恶行未了不再起", () => {
-    const hit = firstCrime();
-    const st = apply(mk(hit.t), hit.res);
-    expect(maybeStartCrime({ ...st, time: hit.t + 1 })).toBeNull();
-    const cleared = apply(st, closeCrime(st, st.varTree.世界.市井恶行.active, { outcome: "win" }));
-    for (let t = hit.t + 1; t < hit.t + CRIME_COOLDOWN_HOURS; t += 1) expect(maybeStartCrime({ ...cleared, time: t })).toBeNull();
-  });
-
-  it("在场不足两人不起", () => {
-    expect(firstCrime(0, { room: { name: "鱼定村", npcs: [npc("泼皮刘三")] } })).toBeNull();
-  });
-
-  it("六类恶行文案齐全", () => {
-    expect(CRIME_TYPES.map((c) => c.label)).toEqual(["泼皮滋事", "拦路抢劫", "欺压良民", "调戏欺辱", "扒窃", "强买强卖"]);
   });
 });
 
-describe("收场", () => {
-  it("袖手旁观到期：恶行得逞、写进事件录传成风声", () => {
-    const hit = firstCrime();
-    const st = apply(mk(hit.t), hit.res);
-    const active = st.varTree.世界.市井恶行.active;
-    expect(streetCrimeRule.run({ ...st, time: active.until - 1 })).toBeNull();
-    const done = streetCrimeRule.run({ ...st, time: active.until });
-    const after = apply({ ...st, time: active.until }, done);
+describe("现场零预制正文", () => {
+  it("开场只落一行系统标头并挂回填槽，正文交说书人", () => {
+    const hit = firstCrime(roomOf([VILLAIN, ...GOOD]));
+    expect(hit.res.logs).toHaveLength(1);
+    expect(hit.res.logs[0].text).toMatch(/⚠ 市井恶行·.+：泼皮刘三　/);
+    expect(hit.res.logs[0].fillKey).toBe(hit.res.crimeNarration.key);
+    expect(hit.res.crimeNarration.request.user).toContain("泼皮刘三");
+    expect(hit.res.crimeNarration.request.sys).toContain("八十到一百四十字");
+    for (const c of CRIME_TYPES) {
+      expect(c.start).toBeUndefined();
+      expect(c.ignored).toBeUndefined();
+      expect(typeof c.seedCue("甲", "乙")).toBe("string");
+    }
+  });
+});
+
+describe("三路收场与结仇", () => {
+  const room = roomOf([VILLAIN, ...GOOD]);
+  const started = () => {
+    const hit = firstCrime(room);
+    return apply(mk(hit.t, room), hit.res);
+  };
+
+  it("见义勇为得胜：受害者好感 +8、善缘 +5，即刻收场并结仇", () => {
+    const s = started();
+    const active = s.varTree.世界.市井恶行.active;
+    const after = apply(s, closeCrime(s, active, { outcome: "brave_win" }));
     expect(after.varTree.世界.市井恶行.active).toBeNull();
-    expect(after.varTree.世界.事件录.at(-1)).toMatchObject({ kind: "市井恶行", district: "鱼定村", knownDistricts: ["鱼定村"] });
+    expect(after.varTree.角色[active.victim].好感度).toBe(8);
+    expect(after.dao.karma).toBe(5);
+    expect(crimeGrudgesOf(after, "泼皮刘三")).toContain(active.victim);
+    expect(after.varTree.世界.事件录.at(-1).text).toContain("结了仇");
   });
 
-  it("见义勇为得胜：受害者好感 +8、善缘 +5；落败：行凶者扬长而去", () => {
-    const hit = firstCrime();
-    const st = apply(mk(hit.t), hit.res);
-    const active = st.varTree.世界.市井恶行.active;
-    expect(activeCrimeOf(st, active.perp)).toBe(active);
-    expect(activeCrimeOf({ ...st, room: { name: "打箭炉" } }, active.perp)).toBeNull();
-    const won = apply(st, closeCrime(st, active, { outcome: "win" }));
-    expect(won.varTree.角色[active.victim].好感度).toBe(8);
-    expect(won.dao.karma).toBe(5);
-    const lost = closeCrime(st, active, { outcome: "lose" });
-    expect(lost.logs[0].text).toContain("扬长而去");
+  it("助纣为虐：受害者好感 −20 且记恨，善缘 −5", () => {
+    const s = started();
+    const active = s.varTree.世界.市井恶行.active;
+    const after = apply(s, closeCrime(s, active, { outcome: "abet_win" }));
+    expect(after.varTree.角色[active.victim]).toMatchObject({ 好感度: -20, 记恨: true });
+    expect(after.varTree.角色.泼皮刘三.好感度).toBe(6);
+    expect(after.dao.karma).toBe(-5);
+    expect(after.varTree.世界.市井恶行.active).toBeNull();
+  });
+
+  it("袖手旁观：双方自己打，确定性结算；未成年受害者必自己脱身", () => {
+    const a = { id: "x", perp: "泼皮刘三", victim: "老孙", since: 3 };
+    expect(standbyBout(a, { perpNpc: VILLAIN, victimNpc: GOOD[1] })).toEqual(standbyBout(a, { perpNpc: VILLAIN, victimNpc: GOOD[1] }));
+    expect(standbyBout({ ...a, minorVictim: true }).winner).toBe("victim");
+    const strong = standbyBout({ ...a, victim: "云无月" }, { perpNpc: VILLAIN, victimNpc: GOOD[0] });
+    expect(strong.winner).toBe("victim");
+  });
+
+  it("超时未选按袖手旁观收场；过路恶徒事了离场", () => {
+    const r = roomOf(GOOD);
+    const hit = firstCrime(r);
+    const s = apply(mk(hit.t, r), hit.res);
+    const active = s.varTree.世界.市井恶行.active;
+    const late = { ...s, time: active.until };
+    const res = streetCrimeRule.run(late, {});
+    const after = apply(late, res);
+    expect(after.varTree.世界.市井恶行.active).toBeNull();
+    expect(after.room.npcs.some((n) => n.name === active.perp)).toBe(false);
+    expect(res.logs[0].text).toContain("你袖手旁观");
+  });
+
+  it("三路抉择的现场：未成年受害者禁用助纣为虐", () => {
+    const s = started();
+    const scene = crimeScene(s);
+    expect(scene.perpNpc.name).toBe("泼皮刘三");
+    expect(scene.canAbet).toBe(!s.varTree.世界.市井恶行.active.minorVictim);
+    expect(activeCrimeOf(s, "泼皮刘三")).not.toBeNull();
+  });
+
+  it("冷却期内同地不再起；已有恶行未了不再起", () => {
+    const s = started();
+    expect(maybeStartCrime(s)).toBeNull();
+    const t = s.time;
+    const closed = apply(s, closeCrime(s, s.varTree.世界.市井恶行.active, {}));
+    for (let dt = 0; dt < CRIME_COOLDOWN_HOURS; dt += 1) expect(maybeStartCrime({ ...closed, time: t + dt })).toBeNull();
   });
 });

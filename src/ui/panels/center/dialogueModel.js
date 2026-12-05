@@ -73,6 +73,6 @@ function detectDialogueSpeaker(trimmed, candidates) {
 
 export function parseDuelOpponent(bannerLabel) {
   const s = String(bannerLabel || "").trim();
-  const m = s.match(/^与\s*(.+?)\s*切磋$/);
+  const m = s.match(/^与\s*(.+?)\s*(?:切磋|恶战|生死相搏)$/);
   return m ? m[1].trim() : null;
 }

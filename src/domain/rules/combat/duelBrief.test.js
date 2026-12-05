@@ -40,16 +40,21 @@ describe("duelFactLine", () => {
 describe("duel narration", () => {
   it("prompt carries the facts and asks for JSON", () => {
     const { sys, user } = buildDuelNarrationPrompt([round], { outcomeText: "你胜", place: "鱼定村" });
-    expect(user).toContain("你以「野球拳」打老孙92点");
+    // BATTLE-2 去数字：user 只给档位不给点数；四槽 JSON 含 result
+    expect(user).toContain("你以「野球拳」攻向老孙");
+    expect(user).not.toMatch(/\d+点|余\d/);
     expect(sys).toContain('"ending"');
-    expect(sys).toContain("一口鲜血");
+    expect(sys).toContain('"result"');
+    expect(sys).toContain("严禁在正文里出现任何气血点数或伤害数字");
     expect(sys).toContain("玩家一律写「你」");
+    expect(sys).not.toContain("吃亏");
   });
 
   it("切磋结局写认输、生死战结局写断气；带收尾梗概", () => {
-    expect(buildDuelNarrationPrompt([round], { lethal: true }).sys).toContain("倒下的一方是死了");
+    expect(buildDuelNarrationPrompt([round], { lethal: true }).sys).toContain("敌方倒下写气绝身亡，你倒下恒写重伤倒地，严禁写抱拳致意");
+    expect(buildDuelNarrationPrompt([round], { fightKind: "hostile" }).sys).toContain("严禁写抱拳致意");
     const { sys, user } = buildDuelNarrationPrompt([round], { outcomeText: "你胜", place: "大草甸", aftermath: "赶走野狼后牵牛回寨，阿索分了半块糌粑。" });
-    expect(sys).toContain("赶紧抱拳认输");
+    expect(sys).toContain("可以抱拳认输或致意");
     expect(sys).toContain("收尾");
     expect(user).toContain("收尾：赶走野狼后牵牛回寨");
   });
