@@ -9,9 +9,10 @@ import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { battleResultFacts, battleResultLine, buildDuelNarrationPrompt, castBriefsOf, duelFactLogs, duelNarrationSlots, lastHpOf, parseDuelNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { fightKindOf } from "../../domain/rules/combat/fightKind.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
-import { backfillInBackground, insertWhenIdle, newBackfillKey } from "../../engine/ports/backfill.js";
+import { backfillInBackground, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
@@ -55,14 +56,14 @@ export async function openDuelAfterNarration({ addLog, setDuelPending, isStale }
 // 没配 API 或 AI 失败时用短语池拼句兜底；返回 "ai" / "phrase" / false。
 // factId 给了就让战报同一次调用顺带写事实摘要（替代单独一次「事实摘要」调用）；
 // 战报失败或被回滚作废时不写，事实保留注册时的结构化兜底摘要。
-export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId, lootFacts, lethal = false }, {
+export async function narrateDuelInBackground(key, rounds, { outcomeText, place, aftermath, factId, lootFacts, lethal = false, fightKind = lethal ? "lethal" : "spar", resultFacts = "", castBriefs = [] }, {
   ask = askStoryteller, canAsk = hasApiKey, setLog = gameActions.setLog, retryMs, isStale,
   saveSummary = (id, text) => gameActions.setVarTreeState((prev) => setFactSummary(prev, id, text)),
 } = {}) {
   const epoch = getGameEpoch();
   const stale = () => Boolean(isStale?.()) || isGameEpochStale(epoch);
   if (stale()) return false;
-  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId, lootFacts, lethal });
+  const { sys, user } = buildDuelNarrationPrompt(rounds, { outcomeText, place, aftermath, summary: !!factId, lootFacts, fightKind, resultFacts, castBriefs });
   const roundCount = Array.isArray(rounds) ? rounds.length : 0;
   let summary = "";
   const viaAi = await backfillInBackground(key, {
@@ -70,7 +71,7 @@ export async function narrateDuelInBackground(key, rounds, { outcomeText, place,
     isStale: stale,
     setLog,
     // BATTLE-1：战报要写得有画面，温度在全局设置上调高一档（各厂商上限内钳制，见 storyteller.warmTemperature）
-    ask: () => ask(sys, user, { callLabel: lethal ? "生死战报" : "切磋战报", maxTokens: 1400, warmth: 0.2 }),
+    ask: () => ask(sys, user, { callLabel: fightKind === "lethal" ? "生死战报" : fightKind === "hostile" ? "恶战战报" : "切磋战报", maxTokens: 2000, warmth: 0.2 }),
     parse: (text) => {
       const narration = parseDuelNarration(text, roundCount);
       summary = narration?.summary || "";
@@ -83,9 +84,8 @@ export async function narrateDuelInBackground(key, rounds, { outcomeText, place,
     if (factId && summary) saveSummary(factId, summary);
     return "ai";
   }
-  const lines = duelNarrationSlots(phraseNarration(rounds));
-  if (!lines) return false;
-  return (await insertWhenIdle(key, lines, { setLog, isStale: stale, retryMs })) && "phrase";
+  // BATTLE-2：AI 没写成就保留占位事实行（新版主谓宾、带点数），不再拼「某某吃亏」
+  return false;
 }
 
 export function useForcedDuelNpc({ forcedDuelNpc, setDuelingNpc, setForcedDuelNpc }) {
@@ -152,7 +152,7 @@ export function useDuel({
     // WO-23C2d：生死战 lethal 意图沿 duelPending 对象传递——
     // 展开复制不污染原 npc 对象，普通切磋 lethal 恒 false 零串场。
     // BATTLE-2「助纣为虐」：对手是受害者，行凶者临时站到你这边，二打一
-    const duelNpc = crimeAbet ? { ...npc, crimeId: crimeAbet.id, crimeRole: "abet", extraAllies: crimeAbet.allies }
+    const duelNpc = crimeAbet ? { ...npc, lethal: true, crimeId: crimeAbet.id, crimeRole: "abet", extraAllies: crimeAbet.allies }
       : lethal ? { ...npc, lethal: true, ...(crime ? { crimeId: crime.id } : {}) } : npc;
     await openDuelAfterNarration({ addLog, setDuelPending, isStale }, duelNpc);
   }, { feature: "npc.duel" }), [act, addLog, captureUndo, interactMode, setActiveTarget, setDuelPending, turnGenerationRef]);
@@ -235,36 +235,35 @@ export function useDuel({
       // 时序对齐：切磋开场 → 逐回合战报/结局 → 战斗结算/掉落卡。
       // 之前先 applyResult 整包落结算再追加 duelFactLogs，导致战报飞到奖励和 LootCard 下方。
       const key = newBackfillKey("duel");
-      const factLines = duelFactLogs(result.reportRounds, key, result.outcomeText, { lethal: !!finishedNpc?.lethal });
+      // BATTLE-2 六步铁序：抬头 → 逐回合 → 结局收势 → 战果 → 结算账 → 事后余波（市井恶行等，最后才落）
+      const fightKind = fightKindOf(finishedNpc, { varTree: gameStore.getState().varTree });
+      const factLines = duelFactLogs(result.reportRounds, key, result.outcomeText, { fightKind });
       const settleLogs = Array.isArray(result.logs) ? result.logs : [];
-      const hasDuelHeader = settleLogs.length > 0 && /── 与.+切磋 ──/.test(settleLogs[0]?.text || "");
-      // 战果单独成段，压在整场最后：胜负、你的气血、银两与掉落（普通切磋不论彩头）
+      const hasDuelHeader = settleLogs.length > 0 && /── 与.+(切磋|交锋|生死相搏) ──/.test(settleLogs[0]?.text || "");
       const spoils = duelSpoilsAllowed(gameStore.getState(), finishedNpc, { lethal: !!finishedNpc?.lethal }) ? {
         money: loot?.droppedMoney || 0,
         items: [loot?.droppedItem, ...(loot?.guaranteedLoot || [])].filter(Boolean).map((it) => it.name).concat((result.grantedLoot || []).map((it) => it.name)),
       } : null;
-      const resultLine = battleResultLine({ outcome, foeName: finishedNpc.name, lethal: !!finishedNpc?.lethal, remainingHp, spoils });
+      const resultLine = { ...battleResultLine({ outcome, foeName: finishedNpc.name, fightKind, remainingHp, spoils }), fillKey: key };
       const orderedLogs = hasDuelHeader
-        ? [settleLogs[0], ...factLines, ...settleLogs.slice(1), resultLine]
-        : [...factLines, ...settleLogs, resultLine];
-      // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，
-      // 原位插其下并随 settleId 落进同一张结算卡（无 AI/兜底短语时无白描，卡照出）。
+        ? [settleLogs[0], ...factLines, resultLine, ...settleLogs.slice(1)]
+        : [...factLines, resultLine, ...settleLogs];
+      // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，原位插其下并随 settleId 落进同一张结算卡。
       for (const entry of orderedLogs) {
         if (entry?.lootSlot) { entry.fillKey = key; entry.fillSlot = DUEL_LOOT_SLOT; }
       }
       applyResult(featureCtx(), { ...result, logs: [] });
-      // BATTLE-1 见义勇为收场：赢了救下受害者（好感、善缘），输了行凶者扬长而去
-      const crimeNow = finishedNpc.crimeId ? activeCrimeHere(gameStore.getState()) : null;
-      const abet = finishedNpc.crimeRole === "abet";
-      if (crimeNow?.id === finishedNpc.crimeId) applyResult(featureCtx(), closeCrime(gameStore.getState(), crimeNow, { outcome: `${abet ? "abet" : ""}${outcome === "win" ? (abet ? "Win" : "win") : (abet ? "Lose" : "lose")}` }));
       try {
         const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
         maybeGrantEpithets(rosterBefore, rosterAfter);
       } catch { /* 赐号链路异常绝不阻塞结算 */ }
       addLog(orderedLogs);
+      // 第六步：事后余波压在战报与结算账之后——市井恶行收场（结仇、人情、事件录）
+      const crimeNow = finishedNpc.crimeId ? activeCrimeHere(gameStore.getState()) : null;
+      const abet = finishedNpc.crimeRole === "abet";
+      if (crimeNow?.id === finishedNpc.crimeId) applyResult(featureCtx(), closeCrime(gameStore.getState(), crimeNow, { outcome: `${abet ? "abet" : ""}${outcome === "win" ? (abet ? "Win" : "win") : (abet ? "Lose" : "lose")}` }));
       // 任务分支战斗打赢后，aftermath（任务数据登记的收尾梗概）交给叙事段写成
-      // 结局段——玩家不只看到战况，还看到这件事怎么作结、怎么回归
-      //（小牧童：牦牛认人、牵牛回寨、阿索分糌粑）。
+      // 结局段——玩家不只看到战况，还看到这件事怎么作结、怎么回归。
       narrateDuelInBackground(key, result.reportRounds, {
         outcomeText: result.outcomeText,
         factId: result.factId,
@@ -276,7 +275,9 @@ export function useDuel({
           money: loot?.droppedMoney || 0,
         } : null,
         place: [gameStore.getState().room?.name, gameStore.getState().innerRoomName].filter(Boolean).join("·"),
-        lethal: !!finishedNpc?.lethal,
+        fightKind,
+        resultFacts: battleResultFacts({ outcome, foeName: finishedNpc.name, fightKind, remainingHp, spoils, foeHp: lastHpOf(battleLog, finishedNpc.name) }),
+        castBriefs: castBriefsOf(gameStore.getState(), battleLog, finishedNpc),
         aftermath: questBranch && outcome === "win"
           ? questBranch.aftermath || `这场打斗是「${questBranch.title}」的一环，写清这件事如何作结、主角如何回归。`
           : "",

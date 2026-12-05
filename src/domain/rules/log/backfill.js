@@ -15,22 +15,33 @@ export function tagBackfill(entries, key) {
 }
 
 // lines：{ [slot]: "描写" }，或按 slot 下标排的数组
+// BATTLE-2：带 foldOnFill 的事实行一旦有了描写，就让位给描写，自己收进紧随其后的「查招式账」块（ledgerFold）。
 export function insertBackfill(log, key, lines) {
   if (!Array.isArray(log) || !lines || !log.some((entry) => entry?.fillKey === key && !entry.fillProse)) return log;
   if (log.some((entry) => entry?.fillKey === key && entry.fillProse)) return log;
   const next = [];
+  const folded = [];
+  let foldAt = -1;
   for (const entry of log) {
-    next.push(entry);
-    if (entry?.fillKey !== key) continue;
+    if (entry?.fillKey !== key) { next.push(entry); continue; }
     const line = typeof lines[entry.fillSlot] === "string" ? lines[entry.fillSlot].trim() : "";
+    let stamped = null;
     if (line) {
-      const stamped = { t: LOG_T.DESC, text: `  ${tidyProse(line)}`, fillKey: key, fillProse: true };
+      stamped = { t: LOG_T.DESC, text: `  ${tidyProse(line)}`, fillKey: key, fillProse: true };
       if (typeof entry.turn === "number") stamped.turn = entry.turn;
       if (typeof entry.day === "number") stamped.day = entry.day;
       if (entry.realTs != null) stamped.realTs = entry.realTs;
       if (entry.settleId) stamped.settleId = entry.settleId; // B17：回填白描随账行落同一结算组
-      next.push(stamped);
     }
+    if (entry.foldOnFill && stamped) {
+      next.push(stamped);
+      folded.push({ ...entry, ledgerFold: true });
+    } else {
+      next.push(entry);
+      if (stamped) next.push(stamped);
+    }
+    if (entry.foldOnFill) foldAt = next.length;
   }
+  if (folded.length) next.splice(foldAt, 0, ...folded);
   return next;
 }

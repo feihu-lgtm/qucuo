@@ -160,10 +160,14 @@ describe("duel battle report", () => {
       gameActions.setLog((log) => [...log, { t: "cmd", text: "> 下一场" }]);
       release('{"rounds":["拳风扑面，才旦侧身不及。"],"ending":"才旦抱拳认输。"}');
       await vi.waitFor(() => expect(gameStore.getState().log.some((entry) => entry.fillProse)).toBe(true));
-      const texts = gameStore.getState().log.map((entry) => entry.text.trim());
-      const round = texts.findIndex((text) => text.startsWith("第1回合"));
-      expect(texts[round + 1]).toBe("拳风扑面，才旦侧身不及。");
+      // BATTLE-2：描写原位替换占位行，带数事实行收进紧随其后的「查招式账」块
+      const log = gameStore.getState().log;
+      const texts = log.map((entry) => entry.text.trim());
+      expect(texts.indexOf("拳风扑面，才旦侧身不及。")).toBeLessThan(texts.indexOf("才旦抱拳认输。"));
       expect(texts.indexOf("才旦抱拳认输。")).toBeLessThan(texts.indexOf("> 下一场"));
+      const folded = log.filter((entry) => entry.ledgerFold).map((entry) => entry.text.trim());
+      expect(folded[0]).toMatch(/^第1回合/);
+      expect(texts.indexOf(folded[0])).toBeGreaterThan(texts.indexOf("才旦抱拳认输。"));
     } finally {
       restoreStore();
     }
@@ -181,30 +185,12 @@ describe("narrateDuelInBackground", () => {
     expect(setLog).not.toHaveBeenCalled();
   });
 
-  it("falls back to phrase-pool lines without an API key", async () => {
-    const setLog = vi.fn();
-    const ask = vi.fn();
-    await expect(narrateDuelInBackground("k", rounds, { outcomeText: "胜" }, { canAsk: () => false, ask, setLog })).resolves.toBe("phrase");
-    expect(ask).not.toHaveBeenCalled();
-    expect(applied(setLog).map((entry) => entry.text)).toEqual(["  第1回合", "  你一拳直捣中宫，老孙侧身没能卸开", "  结局 胜"]);
-  });
-
-  it("falls back to phrase-pool lines when the AI call throws", async () => {
-    const setLog = vi.fn();
-    await expect(narrateDuelInBackground("k", rounds, {}, { canAsk: () => true, ask: async () => { throw new Error("down"); }, setLog })).resolves.toBe("phrase");
-    expect(applied(setLog)[1].fillProse).toBe(true);
-  });
-
-  it("waits for a live stream before inserting phrase-pool lines", async () => {
-    let log = [...factLog, { t: "desc", text: "  ▌", streaming: true }];
-    let calls = 0;
-    const setLog = (fn) => {
-      if (++calls === 2) log = log.map((entry) => ({ ...entry, streaming: false }));
-      log = fn(log);
-    };
-    await expect(narrateDuelInBackground("k", rounds, {}, { canAsk: () => false, setLog, retryMs: 0 })).resolves.toBe("phrase");
-    expect(calls).toBe(2);
-    expect(log.map((entry) => entry.text)).toEqual(["  第1回合", "  你一拳直捣中宫，老孙侧身没能卸开", "  结局 胜", "  ▌"]);
+  it("AI 没配或失败时保留占位事实行，不再拼短语或「某某吃亏」", async () => {
+    for (const opts of [{ canAsk: () => false }, { canAsk: () => true, ask: async () => { throw new Error("down"); } }]) {
+      const setLog = vi.fn();
+      await expect(narrateDuelInBackground("k", rounds, { outcomeText: "胜" }, { ...opts, setLog })).resolves.toBe(false);
+      expect(setLog).not.toHaveBeenCalled();
+    }
   });
 
   it("saves the fact summary from the same reply", async () => {
