@@ -163,14 +163,14 @@ export function duelNarrationSlots(narration) {
 }
 
 // 战果（BATTLE-1 续）：整场打完后单独一段，交代胜负、你的气血、银两与掉落。
-// spoils=null 表示这局不论彩头（普通切磋）；生死战/敌对局给 { money, items }。
+// spoils=null 表示数据侧明写点到为止的比试（擂台/试炼）；其余一律给 { money, items }。
 export function battleResultLine({ outcome, foeName = "对手", lethal = false, remainingHp = null, spoils = null } = {}) {
   const verdict = outcome === "win"
     ? `你胜，${foeName}${lethal ? "气绝身亡" : "抱拳认输"}`
     : outcome === "lose" ? `你败了，${lethal ? "被打得重伤倒地" : `向${foeName}抱拳认输`}` : "双方未分胜负";
   const hp = Array.isArray(remainingHp) ? `你余气血${Math.max(0, remainingHp[0])}/${remainingHp[1]}。` : "";
   let gain = "";
-  if (!spoils) gain = "切磋点到为止，不论彩头：没有银两进出，也不掉对方的东西。";
+  if (!spoils) gain = "这是点到为止的比试，按赛规另有赏格，不夺对方的银两与东西。";
   else if (outcome === "win") {
     const parts = [spoils.money > 0 ? `银两${spoils.money}两` : "", ...(spoils.items || []).map((n) => `「${n}」`)].filter(Boolean);
     gain = parts.length ? `缴获${parts.join("、")}。` : `${foeName}身上没搜出什么。`;

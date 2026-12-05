@@ -6,7 +6,7 @@ import { MoveButton } from "./MoveButton.jsx";
 import { TYPE_ICON, styles } from "./duelShared.js";
 import { THEME_VARS } from "../../../utils/theme.js";
 
-// 胜负标语与收尾按钮按战斗性质分档（#667）：切磋是点到为止；地宫遭遇战与镇宫首领战
+// 胜负标语与收尾按钮按战斗性质分档（#667）：切磋是点到为止（不伤人命，但赢了照样有战利品）；地宫遭遇战与镇宫首领战
 // 是真打，赢了即清场/通关——沿用「切磋已分胜负」会让玩家以为没打出结果。
 export const DUEL_WORDING = Object.freeze({
   spar: { win: "◆ 切磋已分胜负", lose: "◆ 你落败了", end: "结束切磋", close: "关闭" },

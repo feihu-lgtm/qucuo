@@ -1,4 +1,4 @@
-// B16 友好切磋不夺物：战利品门槛 duelSpoilsAllowed + settleNpcDuel 的三闸行为。
+// 战利品门槛：BATTLE-1 起普通切磋与生死战/敌对局完全对齐（赢了照掉），只有数据侧 spar「点到为止」的比试不夺物。
 import { describe, it, expect } from "vitest";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { settleNpcDuel } from "./settleDuel.js";
@@ -24,8 +24,9 @@ const settlePart = (result, part) => result.logs.filter((l) => l.settlePart === 
 const applied = (result, key, prev) => (result.changes?.[key] ? result.changes[key](prev) : prev);
 
 describe("duelSpoilsAllowed 判据", () => {
-  it("普通切磋对象一律 false", () => {
-    expect(duelSpoilsAllowed(baseState(), carrier)).toBe(false);
+  it("普通切磋对象也 true（与生死战/敌对局对齐）", () => {
+    expect(duelSpoilsAllowed(baseState(), carrier)).toBe(true);
+    expect(duelSpoilsAllowed(baseState(), null)).toBe(false);
   });
   it("生死战 / 敌对 / 悬赏 tag / 强制开战戳各自 true", () => {
     expect(duelSpoilsAllowed(baseState(), carrier, { lethal: true })).toBe(true);
@@ -35,10 +36,10 @@ describe("duelSpoilsAllowed 判据", () => {
     expect(duelSpoilsAllowed(baseState(), { ...carrier, forcedHostile: true })).toBe(true);
   });
 
-  it("积怒 escalated 残留不污染复战——戳只盖在当次决斗实例上", () => {
+  it("积怒残留与否都照掉——门槛只认 spar 声明", () => {
     const afterForcedDuel = { ...baseState(), varTree: { 角色: { 素商: { 生气状态: { active: false, escalated: true, resolvedBy: "combat" } } } } };
-    expect(duelSpoilsAllowed(afterForcedDuel, carrier)).toBe(false);
-    expect(duelSpoilsAllowed(afterForcedDuel, { ...carrier, forcedHostile: true })).toBe(true);
+    expect(duelSpoilsAllowed(afterForcedDuel, carrier)).toBe(true);
+    expect(duelSpoilsAllowed(afterForcedDuel, { ...carrier, spar: true })).toBe(false);
   });
 
   it("地宫遭遇 npc 标 hostile 走敌对局；spar:true 友好局不盖戳", async () => {
@@ -52,19 +53,22 @@ describe("duelSpoilsAllowed 判据", () => {
   });
 });
 
-describe("普通切磋不掉落", () => {
-  it("赢局+传入 loot 也不入账：背包/银两原样，无 loot/money 账行", () => {
+describe("普通切磋赢了照掉（与生死战对齐）", () => {
+  it("赢局 loot 三条通道入账：物品进包、银两到手、有 loot/money 账行", () => {
     const result = settleNpcDuel(baseState(), carrier, { outcome: "win", loot: LOOT, battleLog: [] });
-    expect(settlePart(result, "loot")).toHaveLength(0);
-    expect(settlePart(result, "money")).toHaveLength(0);
-    expect(applied(result, "inv", [])).toHaveLength(0);
-    expect(applied(result, "char", baseState().char).money).toBe(200);
+    expect(applied(result, "inv", []).map((i) => i.name)).toEqual(expect.arrayContaining(["神鸟金纹剑", "虎胆"]));
+    expect(applied(result, "char", baseState().char).money).toBe(343);
+    expect(settlePart(result, "money")).toHaveLength(1);
   });
 
-  it("随身物随机掉落闸也关上：rng 必中也不掉", () => {
+  it("随身物随机掉落也开：rng 必中就掉", () => {
     const result = settleNpcDuel(baseState(), carrier, { outcome: "win", battleLog: [], rng: () => 0 });
-    expect(result.logs.some((l) => (l.text || "").includes("镶金匕首"))).toBe(false);
-    expect(result.grantedLoot).toEqual([]);
+    expect(result.logs.some((l) => (l.text || "").includes("镶金匕首"))).toBe(true);
+  });
+
+  it("输了不掉对方的东西", () => {
+    const result = settleNpcDuel(baseState(), carrier, { outcome: "lose", loot: LOOT, battleLog: [] });
+    expect(settlePart(result, "money")).toHaveLength(0);
   });
 });
 
@@ -116,24 +120,22 @@ describe("点到为止的剧情战（spar 标记）", () => {
 
 // 强制开战 vs 事后复战（Review 必补测试）：戳只活在当次决斗实例上。
 describe("强制开战与事后切磋", () => {
-  it("强制开战赢了照掉落；事后同一人普通切磋不掉落", () => {
+  it("强制开战与事后同一人的普通切磋，赢了都掉", () => {
     const forced = { ...carrier, forcedHostile: true };
     const win = settleNpcDuel(baseState(), forced, { outcome: "win", loot: LOOT, battleLog: [] });
     expect(settlePart(win, "loot").length).toBeGreaterThan(0);
     expect(applied(win, "char", baseState().char).money).toBe(343);
     const again = settleNpcDuel(baseState(), carrier, { outcome: "win", loot: LOOT, battleLog: [] });
-    expect(settlePart(again, "loot")).toHaveLength(0);
-    expect(applied(again, "char", baseState().char).money).toBe(200);
+    expect(applied(again, "char", baseState().char).money).toBe(343);
   });
 });
 
 // 2v2 与地宫（Review 必补测试）：友好局不掉、敌对局照掉——两条路径同走
 // settleNpcDuel，闸只看 npc 标记不看 1v1/2v2 来源。
 describe("2v2 友好局与地宫 boss", () => {
-  it("2v2 友好局赢了不掉落", () => {
+  it("2v2 切磋赢了照掉（闸只看 spar 声明，不看 1v1/2v2）", () => {
     const result = settleNpcDuel(baseState(), carrier, { outcome: "win", loot: LOOT, battleLog: [] });
-    expect(settlePart(result, "loot")).toHaveLength(0);
-    expect(applied(result, "char", baseState().char).money).toBe(200);
+    expect(applied(result, "char", baseState().char).money).toBe(343);
   });
 
   it("地宫 boss（buildCombatNpc 产物标 hostile）赢了照常进收获", async () => {

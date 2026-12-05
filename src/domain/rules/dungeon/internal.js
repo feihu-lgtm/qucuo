@@ -47,6 +47,7 @@ export function buildCombatNpc(tpl, prefix) {
     // 地宫遭遇默认敌对战斗（B16 战利品门槛靠 hostile 认——无标记会被当切磋断掉落）；
     // tpl 明写 spar:true 的是友好试招（市集铁伯、可招募江湖客的切磋试招），不盖 hostile。
     hostile: tpl.spar !== true,
+    ...(tpl.spar === true ? { spar: true } : {}), // 点到为止的试招：战利品门槛认 spar 不夺物（BATTLE-1）
     role: tpl.role || tpl.title || "江湖旅人",
     region: tpl.region || "中原",
     levelCap: tpl.levelCap ?? 2,

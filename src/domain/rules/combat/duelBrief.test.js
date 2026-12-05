@@ -75,9 +75,10 @@ describe("duel narration", () => {
 });
 
 describe("战果一段", () => {
-  it("切磋：胜负与气血，明说不论彩头", () => {
-    expect(battleResultLine({ outcome: "win", foeName: "元朵朵", remainingHp: [120, 254], spoils: null }).text)
-      .toBe("  【战果】你胜，元朵朵抱拳认输。你余气血120/254。切磋点到为止，不论彩头：没有银两进出，也不掉对方的东西。");
+  it("切磋赢了照列缴获；数据侧点到为止的比试才明说不夺物", () => {
+    expect(battleResultLine({ outcome: "win", foeName: "元朵朵", remainingHp: [120, 254], spoils: { money: 28, items: ["元宝金冠襦装"] } }).text)
+      .toBe("  【战果】你胜，元朵朵抱拳认输。你余气血120/254。缴获银两28两、「元宝金冠襦装」。");
+    expect(battleResultLine({ outcome: "win", foeName: "罗琦", spoils: null }).text).toContain("按赛规另有赏格");
     expect(battleResultLine({ outcome: "lose", foeName: "荀杳杳", remainingHp: [0, 98] }).text).toContain("你败了，向荀杳杳抱拳认输");
   });
 

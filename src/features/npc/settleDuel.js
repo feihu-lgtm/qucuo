@@ -104,7 +104,7 @@ export function settleNpcDuel(state, npc, {
   const reportRounds = buildDuelReportRounds(battleLog);
   // B16：普通切磋不夺物夺钱——预掷 loot 与随身物随机掉落都只发生在
   // 生死战/宿敌战/敌对战斗；guaranteedDrop 是剧情信物，不在此闸内。
-  const spoilsOk = duelSpoilsAllowed(working, npc, { lethal });
+  const spoilsOk = outcome === "win" && duelSpoilsAllowed(working, npc, { lethal }); // 只有赢家拿战利品
 
   if (outcome === "win" && (npc.hostile || npc.tag === "黑风寨山贼" || state.varTree?.角色?.[npc.name]?.生气状态?.escalated) && snowQuestActive(state)) {
     addChange(changes, working, "flags", updateField("flags", (f) => set("flags", [...new Set([...f, "snow_spirit_duel"])])));
