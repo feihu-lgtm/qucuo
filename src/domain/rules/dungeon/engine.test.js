@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DUNGEON_CATALOG, DUNGEON_NODE_TYPE, getDungeonConfig } from "../../data/dungeon/catalog.js";
+import { DUNGEON_CATALOG, DUNGEON_NODE_TYPE, getDungeonConfig } from "../../../plugins/dungeon/data/catalog.js";
 import { ADVENTURER_POOL, getWorldAdventurers, isAdventurerName } from "../../data/adventurers/adventurers.js";
 import { positionsWithFallback } from "../npc/ocWander.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";

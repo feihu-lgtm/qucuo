@@ -1,6 +1,6 @@
 // 地宫节点裁决：探索推进 + 冒险者交互 + 普通节点选项结算。
 
-import { DUNGEON_NODE_TYPE, getDungeonConfig } from "../../data/dungeon/catalog.js";
+import { DUNGEON_NODE_TYPE, getDungeonConfig } from "../../../plugins/dungeon/data/catalog.js";
 import { random } from "../../../utils/rng.js";
 import { clamp, floorInfo, mergeLoot, buildCombatNpc, calcDungeonCheckRate } from "./internal.js";
 import { generateChoices } from "./nodes.js";

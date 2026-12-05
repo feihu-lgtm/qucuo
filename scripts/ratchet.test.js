@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkCapEscalation, loadCapExemptions, checkLayerRedLines, checkUiStructure, collectRatchetMetrics, extractImportSpecifiers, formatStats, KNOWN_LAYER_DEBT, KNOWN_UI_STRUCTURE_CAP } from "./ratchet.mjs";
+import { checkCapEscalation, loadCapExemptions, checkLayerRedLines, checkUiStructure, collectRatchetMetrics, extractImportSpecifiers, formatStats, KNOWN_LAYER_DEBT, KNOWN_UI_STRUCTURE_CAP, layerFor, PLUGIN_SUBLAYER } from "./ratchet.mjs";
 
 describe("extractImportSpecifiers", () => {
   it("ignores line and block comments without treating comment markers in strings as comments", () => {
@@ -152,5 +152,22 @@ describe("U0 Review 修：caps 抬升拦截", () => {
   it("基线没有的新键/新对象不受限；基线模块缺失零拦截", () => {
     expect(checkCapEscalation({})).toHaveLength(0);
     expect(checkCapEscalation(null)).toHaveLength(0);
+  });
+});
+
+describe("DUNGEON-2 插件根目录分层", () => {
+  it("plugins/<插件>/<子层>/ 按主干同名层计；未登记子层归 plugins", () => {
+    expect(PLUGIN_SUBLAYER).toMatchObject({ data: "domain", rules: "domain", features: "features", ui: "ui", app: "app", store: "store" });
+    expect(layerFor("/r/src", "/r/src/plugins/dungeon/data/marketFair.js")).toBe("domain");
+    expect(layerFor("/r/src", "/r/src/plugins/dungeon/ui/X.jsx")).toBe("ui");
+    expect(layerFor("/r/src", "/r/src/plugins/dungeon/misc/x.js")).toBe("plugins");
+    expect(layerFor("/r/src", "/r/src/domain/rules/a.js")).toBe("domain");
+  });
+
+  it("插件文件落在未登记子层时红线失败；现仓库为零", () => {
+    const failed = checkLayerRedLines({ layerViolations: {}, pluginLayerGaps: ["plugins/dungeon/misc/x.js"] });
+    expect(failed.ok).toBe(false);
+    expect(failed.failures[0]).toContain("plugins/dungeon/misc/x.js");
+    expect(collectRatchetMetrics().metrics.pluginLayerGaps).toEqual([]);
   });
 });

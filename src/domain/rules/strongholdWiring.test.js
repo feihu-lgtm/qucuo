@@ -10,8 +10,11 @@ import { SKILL_CATALOG } from "../data/kungfu/qucuoKungfu.js";
 import { NPC_SIGNATURE_MOVES } from "../data/npc/npcSignatureMoves.js";
 import { CATALOG_INDEX } from "../data/items/catalog.js";
 import { EFFECT_CN } from "./economy/itemEffectText.js";
-import { SHUWANG_CRYPT_CONFIG, TANGMEN_TIANJI_CONFIG, JIALUO_JADE_MINE_CONFIG } from "../data/dungeon/gridDungeonsC.js";
-import { MARKET_FAIR_CONFIG } from "../data/dungeon/marketFair.js";
+import { createDungeonPlugin } from "../../ui/plugins/dungeonPlugin.js";
+
+// DUNGEON-2：地宫/大集 boss 与配招小怪走副本注入出场路径，不进常驻表。名册经插件门面
+// 懒加载（显式启用，与运行时开关无关——这是静态数据完整性检查，不是运行时行为）。
+const { DUNGEON_NPC_NAMES } = await createDungeonPlugin({ enabled: true }).loadRoster();
 
 // 【这一整份测试是「雅江据点半接线」逼出来的】
 // 雅江落地时写了：外层节点、内层14房、6建筑、青城武学4门、NPC专属招式、特产食品、
@@ -56,12 +59,8 @@ describe("有内层箱庭的据点必须有常驻NPC（防「盖了城没放人�
   it("innerMap 里每个 residentNpcName 都能在常驻NPC表里找到本人", () => {
     const known = new Set([...allResidents().map(n => n.name), ...getAllResidentNpcNames()]); // 含 OC_HOME——homeDistrict 冒险者按设计即驻场（陈飞狐案）
     // 地宫/大集 boss 与配招小怪走的是副本注入出场路径，不进常驻表——
-    // 招式随副本 spawn 生效，不算挂空气。把他们的名册并进 known。
-    const DUNGEON_CONFIGS = [SHUWANG_CRYPT_CONFIG, TANGMEN_TIANJI_CONFIG, JIALUO_JADE_MINE_CONFIG, MARKET_FAIR_CONFIG];
-    for (const cfg of DUNGEON_CONFIGS) {
-      if (cfg?.boss?.name) known.add(cfg.boss.name);
-      for (const n of cfg?.npcs || []) if (n?.name) known.add(n.name);
-    }
+    // 招式随副本 spawn 生效，不算挂空气。把插件名册并进 known。
+    for (const name of DUNGEON_NPC_NAMES) known.add(name);
     const dangling = [];
     for (const [d, m] of Object.entries(INNER_MAP)) {
       for (const [roomName, room] of Object.entries(m.rooms || {})) {
@@ -200,12 +199,8 @@ describe("专属招式不能挂在空气上", () => {
     const LEGACY_ORPHAN = new Set(["明日香", "行脚僧", "兰姐", "来访武者", "老猎户"]);
     const known = new Set([...allResidents().map(n => n.name), ...getAllResidentNpcNames()]); // 含 OC_HOME——homeDistrict 冒险者按设计即驻场（陈飞狐案）
     // 地宫/大集 boss 与配招小怪走的是副本注入出场路径，不进常驻表——
-    // 招式随副本 spawn 生效，不算挂空气。把他们的名册并进 known。
-    const DUNGEON_CONFIGS = [SHUWANG_CRYPT_CONFIG, TANGMEN_TIANJI_CONFIG, JIALUO_JADE_MINE_CONFIG, MARKET_FAIR_CONFIG];
-    for (const cfg of DUNGEON_CONFIGS) {
-      if (cfg?.boss?.name) known.add(cfg.boss.name);
-      for (const n of cfg?.npcs || []) if (n?.name) known.add(n.name);
-    }
+    // 招式随副本 spawn 生效，不算挂空气。把插件名册并进 known。
+    for (const name of DUNGEON_NPC_NAMES) known.add(name);
     const orphan = Object.keys(NPC_SIGNATURE_MOVES).filter(name => {
       if (known.has(name) || LEGACY_ORPHAN.has(name)) return false;
       return NPC_SIGNATURE_MOVES[name]?.unlearnable !== true; // 野兽另有出场路径

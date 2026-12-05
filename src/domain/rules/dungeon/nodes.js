@@ -1,6 +1,6 @@
 // 地宫楼层节点生成：战斗/首领/机关/奇遇/秘宝/休整/冒险者 七类节点的构建与抽选。
 
-import { DUNGEON_NODE_TYPE } from "../../data/dungeon/catalog.js";
+import { DUNGEON_NODE_TYPE } from "../../../plugins/dungeon/data/catalog.js";
 import { pickRandom, floorInfo } from "./internal.js";
 import { buildAdventurerNode } from "./adventurers.js";
 

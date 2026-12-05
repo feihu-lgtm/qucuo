@@ -49,7 +49,7 @@ export function collectShopItemNames(root = path.join(process.cwd(), "src")) {
       if (/shopCatalog.*\.js$/.test(f) && !f.endsWith(".test.js")) scanFile(path.join(shopsDir, f));
     }
   }
-  scanFile(path.join(root, "domain/data/dungeon/marketFair.js"));
+  scanFile(path.join(root, "plugins/dungeon/data/marketFair.js"));
   scanFile(path.join(root, "content/dungeon/marketFair.js"));
   return names;
 }

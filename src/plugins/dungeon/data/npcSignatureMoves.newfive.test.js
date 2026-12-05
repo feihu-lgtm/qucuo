@@ -1,8 +1,8 @@
 // 新单 A 验收行为测试：五人各有四招、键与 boss/人物一致、
 // 走战斗取招路径（deriveSignatureMoveset）拿到专属四招而非兜底随机招。
 import { describe, expect, it } from "vitest";
-import { NPC_SIGNATURE_MOVES, SIGNATURE_SLOT_KEYS } from "./npcSignatureMoves.js";
-import { deriveSignatureMoveset } from "../../rules/npc/npcMovesets.js";
+import { NPC_SIGNATURE_MOVES, SIGNATURE_SLOT_KEYS } from "../../../domain/data/npc/npcSignatureMoves.js";
+import { deriveSignatureMoveset } from "../../../domain/rules/npc/npcMovesets.js";
 
 const FIVE = [
   { name: "魏承恩", levelCap: 4, moves: ["盘龙镇库锏", "宫墙铁壁", "内侍锁拿", "御前敛息"] },
@@ -38,10 +38,10 @@ describe("新单 A：五人专属四招", () => {
   }
 
   it("boss 名册键与专属表键一致：config 里的 boss.name 都能在专属表命中", async () => {
-    const { NPC_SIGNATURE_MOVES: table } = await import("./npcSignatureMoves.js");
+    const { NPC_SIGNATURE_MOVES: table } = await import("../../../domain/data/npc/npcSignatureMoves.js");
     // 地宫三段 config 与村口大集 boss 名字逐字对齐专属表键
-    const gridC = await import("../dungeon/gridDungeonsC.js");
-    const fair = await import("../dungeon/marketFair.js");
+    const gridC = await import("./gridDungeonsC.js");
+    const fair = await import("./marketFair.js");
     const bossNames = [];
     for (const mod of [gridC, fair]) {
       const cfgs = Object.values(mod).filter((v) => v && typeof v === "object");

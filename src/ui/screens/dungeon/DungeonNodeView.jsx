@@ -1,6 +1,6 @@
 // 地宫节点展示与选项渲染（纯展示，零全局 store 依赖）。
 import React from "react";
-import { DUNGEON_NODE_TYPE } from "../../../domain/data/dungeon/catalog.js";
+import { DUNGEON_NODE_TYPE } from "../../../plugins/dungeon/data/catalog.js";
 import { calcDungeonCheckRate, computeSettledLoot } from "../../../domain/rules/dungeon/engine.js";
 import { Button } from "../../primitives/index.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";

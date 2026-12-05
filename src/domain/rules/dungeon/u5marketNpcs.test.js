@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARKET_FAIR_CONFIG } from "../../data/dungeon/marketFair.js";
+import { MARKET_FAIR_CONFIG } from "../../../plugins/dungeon/data/marketFair.js";
 import { genDungeonMap } from "./genMap.js";
 import { startMapRun, hydrateGridRoomEvent, moveRoom } from "./mapRun.js";
 import { BEAT_ACTIONS, settleBeatAction } from "./actionRouter.js";

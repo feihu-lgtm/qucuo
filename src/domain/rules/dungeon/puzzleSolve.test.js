@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARKET_FAIR_CONFIG } from "../../data/dungeon/marketFair.js";
+import { MARKET_FAIR_CONFIG } from "../../../plugins/dungeon/data/marketFair.js";
 import { genDungeonMap } from "./genMap.js";
 import { startMapRun, hydrateGridRoomEvent } from "./mapRun.js";
 import { routeRoomText, settleBeatAction, BEAT_ACTIONS } from "./actionRouter.js";
@@ -144,7 +144,7 @@ describe("副本谜题交互单元", () => {
   });
 
   it("非大集解谜不推高危害槽——蜀王府宫灯警戒不涨（Review 修）", async () => {
-    const { SHUWANG_CRYPT_CONFIG: shu } = await import("../../data/dungeon/gridDungeonsC.js");
+    const { SHUWANG_CRYPT_CONFIG: shu } = await import("../../../plugins/dungeon/data/gridDungeonsC.js");
     const { makePuzzle } = await import("./puzzles.js");
     const pz = (shu.puzzles || [])[0];
     if (!pz) return; // 该宫无谜题配置则跳过

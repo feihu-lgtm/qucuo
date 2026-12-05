@@ -9,7 +9,7 @@ import {
   startMapRun,
 } from "../../domain/rules/dungeon/mapRun.js";
 import { routeRoomAction } from "../../domain/rules/dungeon/actionRouter.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../domain/data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../plugins/dungeon/data/districts.js";
 import { settleMapRun } from "./logic.js";
 
 const DK = "断鞍古驿";

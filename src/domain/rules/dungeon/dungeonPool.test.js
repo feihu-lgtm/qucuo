@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { pickDungeonAdventurers, genAdventurerEncounter, calcAdventurerDiveProb, rollDungeonDiveSquad } from "./dungeonPool.js";
 import { genDungeonMap } from "./genMap.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { seededRand } from "../../../utils/seededRandom.js";

@@ -1,6 +1,6 @@
 // 地宫 OC 冒险者：节点生成 + 抢劫/反水夺取的纯构建器（不含选择裁决，裁决在 resolve.js）。
 
-import { DUNGEON_NODE_TYPE } from "../../data/dungeon/catalog.js";
+import { DUNGEON_NODE_TYPE } from "../../../plugins/dungeon/data/catalog.js";
 import { ADVENTURER_POOL, pickDungeonAdventurer } from "../../data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { random } from "../../../utils/rng.js";

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DUNGEON_DISTRICTS, DUNGEON_DISTRICTS_ALL } from "./districts.js";
 import { DUNGEON_DISTRICTS_EXTRA } from "./districtsExtra.js";
 import { validateGridDungeonConfig, validateMarketFairConfig } from "./universalSchema.js";
-import { CATALOG_INDEX } from "../items/catalog.js";
-import { SKILL_CATALOG } from "../kungfu/qucuoKungfu.js";
+import { CATALOG_INDEX } from "../../../domain/data/items/catalog.js";
+import { SKILL_CATALOG } from "../../../domain/data/kungfu/qucuoKungfu.js";
 
 const ALL = { ...DUNGEON_DISTRICTS, ...DUNGEON_DISTRICTS_EXTRA };
 const KINDS = ["fight", "event", "nsfw", "supply", "loot", "watch", "meet", "appraise", "puzzle", "checkpoint"];

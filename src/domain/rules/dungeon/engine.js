@@ -3,7 +3,7 @@
 // 拆分后本文件留主件：run 生命周期（建/选/战/撤/结算）+ 公共口中转；
 // 节点生成在 nodes.js、冒险者交互在 adventurers.js、节点裁决在 resolve.js、内部件在 internal.js。
 
-import { DUNGEON_NODE_TYPE, getDungeonConfig } from "../../data/dungeon/catalog.js";
+import { DUNGEON_NODE_TYPE, getDungeonConfig } from "../../../plugins/dungeon/data/catalog.js";
 import { clamp, normalizeHp, floorInfo, mergeLoot, buildCombatNpc } from "./internal.js";
 import { generateChoices } from "./nodes.js";
 import { advanceExploring } from "./resolve.js";
@@ -207,7 +207,7 @@ export function computeSettledLoot(run) {
     items: [...(run.loot?.items || [])],
   };
 }
-export { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+export { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 
 // 亲密互动·好感门槛（docs/_archive/设计_亲密互动好感门槛.md）
 export { intimacyGate, intimacyRefusal, intimacyPromptNote, ARCHETYPE_INTIMACY, stationedFavorDecayRule } from "../npc/intimacy.js";
