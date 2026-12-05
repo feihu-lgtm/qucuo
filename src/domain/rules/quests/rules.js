@@ -320,7 +320,8 @@ export const estateStartRule = {
   },
 };
 
-const ESTATE_ANNOUNCEMENT = "玩家摩挲着溪边小屋钥匙柄上那截褪色的红绳，忽然意识到：曲措乡境内有四栋落了锁的房子，四把钥匙散在四条路上，门后藏着无数的宝藏与秘密——一个有趣的营生浮上心头。请写一两句白话古文点拨：有个有趣的任务出现了，不妨点开任务面板看看。不要替玩家做决定。";
+// 静默结算（不回显成玩家指令）：只让说书人用第二人称写出心头浮起的这桩营生，不提任何界面字眼。
+const ESTATE_ANNOUNCEMENT = "你摩挲着溪边小屋钥匙柄上那截褪色的红绳，忽然想到曲措乡境内还有四栋落了锁的房子，四把钥匙散在四条路上，门后藏着宝藏与秘密。请用第二人称「你」写一两句白话古文，写这桩营生在你心头浮起；不要提任务、面板、按钮这类字眼，不要称「客官」，不要替玩家做决定。";
 const ESTATE_COMPLETION = "玩家集齐了曲措乡四栋房子的钥匙——溪边小屋、山间别墅、弟子别院、蜀王庄，四份家产尽握在手。正当此时，有人捧来一套土司礼服相赠。请写两三句白话古文：四宅齐备、在曲措乡站稳脚跟的滋味，以及换上土司礼服那一刻的体面与感慨。";
 
 export const estateAnnouncementRule = {
@@ -346,6 +347,7 @@ export const estateAnnouncementRule = {
         },
       },
       settle: ESTATE_ANNOUNCEMENT,
+      settleOptions: { silentCmd: true },
     };
   },
 };

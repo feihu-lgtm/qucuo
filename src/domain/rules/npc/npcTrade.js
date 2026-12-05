@@ -25,7 +25,7 @@ export function applyNpcTradeDelta(trade = EMPTY_TRADE, delta = {}) {
     // 是甲刃还是糕点」只有快照答得出（attireExposure 的扒空证据看这里）。
     // 老档里已存的 true 值照常读（truthy 语义不变）。
     const snap = {};
-    for (const k of ["name", "category", "slot"]) {
+    for (const k of ["name", "category", "slot", "quality"]) {
       if (delta.sold?.[k] != null) snap[k] = delta.sold[k];
     }
     next.sold[soldKey] = Object.keys(snap).length ? snap : true;

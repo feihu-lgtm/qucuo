@@ -3107,6 +3107,20 @@
 .narrative-group:has(.annote-rail) .narrative-group-header {
   padding-right: 252px;
 }
+/* 版心不够宽（窄窗口/分屏）时批语不再占右栏，改排在本回合正文下方，正文始终整幅 */
+@media (max-width: 1280px) {
+  .annote-rail {
+    position: static;
+    width: auto;
+    border-left: none;
+    border-top: 1px solid var(--hairline);
+    margin-top: 6px;
+  }
+  .narrative-group:has(.annote-rail) .narrative-group-body,
+  .narrative-group:has(.annote-rail) .narrative-group-header {
+    padding-right: 0;
+  }
+}
 .annote-block {
   display: flex;
   flex-direction: column;

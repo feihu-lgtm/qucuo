@@ -99,7 +99,7 @@ describe("bodyPresets & companion humanized body profiles", () => {
 
     const humanSfw = buildNpcContext({ ...baseArgs, nsfwOn: false, companionForms: { pearl: "human" } });
     expect(humanSfw.npcLoreBlockWithQuest).toContain("化形体貌明细");
-    expect(humanSfw.npcLoreBlockWithQuest).toContain("一米六八");
+    expect(humanSfw.npcLoreBlockWithQuest).toContain("身量修长");
     expect(humanSfw.npcLoreBlockWithQuest).not.toContain("敏感处");
 
     const humanNsfw = buildNpcContext({ ...baseArgs, nsfwOn: true, companionForms: { pearl: "human" } });

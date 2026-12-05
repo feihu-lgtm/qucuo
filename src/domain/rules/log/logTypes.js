@@ -2,6 +2,7 @@
 // 集合与盖时间戳的规则。
 import { LOG_T } from "../../data/log/logTypes.js";
 import { redactSecrets } from "../../../utils/apiErrors.js";
+import { PROSE_LOG_TYPES, tidyProse } from "./tidyProse.js";
 
 export const LOG_TYPES = new Set(Object.values(LOG_T));
 
@@ -16,6 +17,8 @@ export function stampLogEntries(entries, gameTime, realTs = Date.now()) {
   return entries.map((entry) => {
     if (!entry || typeof entry !== "object") return entry;
     const next = { ...entry };
+    // 8.33 描写与书信正文统一过一遍排版清洗（缩进前缀保留）
+    if (PROSE_LOG_TYPES.has(next.t) && typeof next.text === "string") next.text = tidyProse(next.text);
     if (validTime) {
       if (typeof next.turn !== "number") next.turn = gameTime;
       if (typeof next.day !== "number") next.day = day;

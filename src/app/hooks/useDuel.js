@@ -130,18 +130,19 @@ export function useDuel({
       const look = lookNpc(gameStore.getState(), npc);
       applyResult(featureCtx(), look);
       setActiveTarget(npc.name);
-      addLog([{ t: "sys", text: `  动手前，你先端详了${npc.name}——掂量清楚再决定动不动手。` }]);
+      // 5.20：提示行跟在「> 看 某某」之后，不抢在指令前面
+      const lookLogs = [{ t: "sys", text: `  动手前，你先端详了${npc.name}——掂量清楚再决定动不动手。` }, ...(look.extraReplies || [])];
       if (autoProceed) {
         // V3：队列接续路径静默端详后直接邀战——端详结果落日志，不跑说书回合不中断。
-        addLog(look.extraReplies || []);
+        addLog(lookLogs);
       } else {
         // 正在私聊/耳语里时 act 会把 look 当成对那个人说的话——端详已经记账了，
         // 描写就免了，直接把细看结果落日志。
         if (interactMode === "talk" || interactMode === "whisper") {
-          addLog(look.extraReplies || []);
+          addLog(lookLogs);
           return;
         }
-        await act("look " + npc.id, look.extraReplies || [], { keepUndo: true, inspect: true, displayCmd: `看 ${npc.name}` });
+        await act("look " + npc.id, lookLogs, { keepUndo: true, inspect: true, displayCmd: `看 ${npc.name}` });
         return;
       }
     }

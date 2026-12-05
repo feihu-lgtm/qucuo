@@ -158,7 +158,7 @@ export function pickPairVignette(state) {
     kind: settled.kind,
     outcome: settled.outcome,
     relationTag: settled.relationTag,
-    line: `  ${best.a.name}与${best.b.name}在一旁低声搭上了话……`,
+    line: `  ${best.a.name}与${best.b.name}凑在一旁，低声说了几句话。`,
     writeWorld: settled.writeWorld,
     // STAGE-1：冷却账顺带记下最近一幕的既成事实，主回合 11 号位【本刻舞台余光】只读它
     // （同房、本拍或上一拍才注入），不再起 life.vignette 后台调用。

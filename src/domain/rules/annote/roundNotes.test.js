@@ -116,11 +116,22 @@ describe("buildRoundNote：详批只装真实数据", () => {
     expect(note.detail["知晓"][0].witnesses).toEqual(["李四", "王五"]);
   });
 
-  test("事实诞生进略批（kind/target/amount 数据行）", () => {
+  test("认不出的事实码不出条（不再落「事实 xfer」这类占位）", () => {
     const note = buildRoundNote({ before: baseBefore, after: baseAfter, src });
-    const row = note.brief.find((n) => n.cls === "事实");
-    expect(row.text).toContain("xfer");
-    expect(row.text).toContain("张三");
+    expect(note.brief.some((n) => n.cls === "事实")).toBe(false);
+  });
+
+  test("事实码译成人话：物件易手 霜牙短刀 → 才旦", () => {
+    const facts = [{ id: "F1", op: "TRANSFER_ITEM", itemName: "霜牙短刀", from: "player", to: "才旦" }, { id: "F2", op: "GRANT_ITEM", itemName: "骨哨", to: "player" }];
+    const note = buildRoundNote({ before: baseBefore, after: baseAfter, src: { verdict: { facts } } });
+    expect(note.brief.filter((n) => n.cls === "事实").map((n) => n.text)).toEqual(["物件易手 霜牙短刀 → 才旦", "得物 骨哨 → 你"]);
+  });
+
+  test("时辰条写真实时辰，不露内部计数", () => {
+    const note = buildRoundNote({ before: { ...baseBefore, time: 170 }, after: { ...baseAfter, time: 171 }, src: {} });
+    const row = note.brief.find((n) => n.cls === "起居");
+    expect(row.text).toMatch(/^第8日·.+ → 第8日·.+$/);
+    expect(row.text).not.toContain("170");
   });
 
   test("无 verdict/intake 时详批对应类缺席而非空壳", () => {

@@ -2,6 +2,8 @@
 // 真实数据生成，格式「类名 + 事实/数值（前→后）」。不写成品叙事句、不调模型；
 // 无变化不出条。随档走但有上限——只保留最近 ROUND_NOTES_CAP 回合，存档不无界增长。
 
+import { getTimeStr } from "../../../utils/mudHelpers.js";
+
 export const ROUND_NOTES_CAP = 60;
 
 // 略批七类：好感/心账/数值/队友/事实诞生/威望与声誉/起居
@@ -75,20 +77,30 @@ function playerStatDiff(before, after) {
   return notes;
 }
 
-// 事实诞生：判官签发 facts 是结构化数据（kind/target/数值），只取数据字段。
+// 事实诞生：判官签发的 facts 按事实码（op）译成人话——「物件易手 霜牙短刀 → 才旦」，
+// 认不出的事实码不出条（原先落成「事实 F42_1」「事实 事实」这类毫无意义的占位）。
+const FACT_OP_LABEL = {
+  TRANSFER_ITEM: "物件易手", GRANT_ITEM: "得物", CHANGE_VITALS_SILVER: "银两气血", MUTATE_SOCIAL: "人情",
+  APPLY_CONDITION: "状态", PROGRESS_CULTIVATION: "修为", BESTOW_SKILL: "传艺", ADVANCE_QUEST: "任务",
+  ALTER_WORLD_SCENE: "场景", COLLAPSE_CONTAINER: "开箱", BIND_OR_SETTLE_PACT: "约定",
+};
 function factNotes(facts) {
-  return (facts || []).slice(0, 6).map((f) => ({
-    cls: "事实",
-    label: f.kind || f.id || "事实",
-    text: [f.kind, f.target || f.who || "", isNum(f.amount) ? `${f.amount}` : ""].filter(Boolean).join(" ").trim() || f.id || "事实",
-  }));
+  return (facts || []).slice(0, 6).map((f) => {
+    const label = FACT_OP_LABEL[f?.op || f?.kind];
+    if (!label) return null;
+    const what = f.itemName || f.skillName || f.npc || f.target || f.who || "";
+    const to = f.to && f.to !== "player" ? ` → ${f.to}` : f.to === "player" ? " → 你" : "";
+    return { cls: "事实", label, text: `${label}${what ? ` ${what}` : ""}${to}` };
+  }).filter(Boolean);
 }
 
 // 起居：时辰跨段（作息/就寝等系统账若写进 flags/varTree 此处只读真实差值）——
 // 目前真实数据源是时辰本身推进，单列一条「时辰 前→后」。
 function timeNote(beforeTime, afterTime) {
   if (!isNum(beforeTime) || !isNum(afterTime) || beforeTime === afterTime) return null;
-  return { cls: "起居", label: "时辰", from: beforeTime, to: afterTime, text: `时辰 ${fmtDelta(beforeTime, afterTime)}` };
+  // 显示真实时辰（第8日·寅时→卯时），不再露游戏内部的时辰计数（170→171）
+  const clock = (t) => getTimeStr(t).split("·").slice(0, 2).join("·");
+  return { cls: "起居", label: "时辰", text: `${clock(beforeTime)} → ${clock(afterTime)}` };
 }
 
 function trimIntake(intake) {

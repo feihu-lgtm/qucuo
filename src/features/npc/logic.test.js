@@ -181,7 +181,7 @@ describe("NPC skill-learning logic", () => {
     const result = learnNpcSkill(makeState({ char: { money: 79 } }), npc);
 
     expect(result).toEqual({
-      logs: [{ t: "sys", text: "  师父愿意传授，但束脩需银80两（现有79两），你银两不够，一时难以成行。" }],
+      logs: [{ t: "sys", text: "  师父愿意传授，但束脩需银80两（现有79两），你银两不够，这回拜不成师。" }],
     });
   });
 

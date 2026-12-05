@@ -118,7 +118,10 @@ describe("quest trigger world rules", () => {
       .toEqual(["tutorial_estate_started"]);
 
     const state = { flags: ["tutorial_estate_started"], inv: [], questProgress: {} };
-    expect(estateAnnouncementRule.run(state, { getNow: () => 10 })?.settle).toContain("有趣的任务");
+    const announced = estateAnnouncementRule.run(state, { getNow: () => 10 });
+    expect(announced?.settle).toContain("这桩营生在你心头浮起");
+    expect(announced?.settle).toContain("不要提任务、面板、按钮");
+    expect(announced?.settleOptions).toEqual({ silentCmd: true });
     expect(estateAnnouncementRule.run({
       ...state,
       flags: [...state.flags, "tutorial_estate_announced"],

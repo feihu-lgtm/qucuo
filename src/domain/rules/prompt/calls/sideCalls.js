@@ -1,4 +1,7 @@
 import { definePrompt, getPromptDef } from "../registry.js";
+import { getTimeStr } from "../../../../utils/mudHelpers.js";
+import { isPoliteNpc } from "../../npc/manners.js";
+import { loadCopy } from "../../../../copy/loadCopy.js";
 import { buildNpcContext } from "../../npc/npcContext.js";
 import { RESIDENT_NPCS } from "../../../data/npc/residentNpcs.js";
 import { CATALOG_INDEX } from "../../../data/items/catalog.js";
@@ -77,6 +80,10 @@ export function figureIdentityLegend(text, state) {
 }
 
 export function registerSideCalls() {
+// 7.26-7.28 书信守则（文案外置 src/copy/letterRules.txt）：今日几时、往事时间词、不编造人事、信里约的事附约定标记。
+const LETTER_RULES = loadCopy("letterRules.txt").trim();
+const letterRules = (state) => LETTER_RULES.replace("{today}", getTimeStr(state.time || 0));
+
   definePrompt("block", "pigeon.sys", {
     label: "飞鸽回信系统指令",
     slot: "sys",
@@ -98,6 +105,8 @@ export function registerSideCalls() {
       // 约信：答不答应系统已定，回信只照着表态（features/pigeon/rendezvous.js decideRendezvous）
       const rdv = ctx.letter?.rendezvous;
       const rdvReason = rdv?.reason === "angry" ? "你还在生主角的气" : rdv?.reason === "stranger" ? "你与主角交情尚浅" : "";
+      const polite = isPoliteNpc(npcObj);
+      const giftRule = gaveGift ? (polite ? "你是知礼的人，收了礼一定要回一件，回礼标记必须写。" : "你不讲究这些礼数，回不回礼看你的心情和交情。") : "";
       const rdvBlock = rdv
         ? `这封信是主角约你在「${rdv.place}」相见，约在${rdv.when}${rdv.note ? `，信末还添了一句：${rdv.note}` : ""}。系统已定：你${rdv.answer === "accept" ? "【答应赴约】，回信要明白应下，说你会到" : `【婉拒】（${rdvReason || "你另有缘故"}），回信要明白推掉，给一个合乎你身份与处境的理由`}，不得改口、不得含糊两可。`
         : "";
@@ -108,10 +117,11 @@ export function registerSideCalls() {
 @通信.往来
 @factsBlock
 @legendBlock
-请以【@npcName】的口吻，用白话古文书信体写回信。只写正文（可含简短落款），约 80–160 字，关系冷淡则简短公事甚至推拒、亲厚则温言絮语${gaveGift ? "；收了礼要有所表示（谢或却）" : ""}。
+@letterRules
+请以【@npcName】的口吻，用白话古文书信体写回信。只写正文（可含简短落款），约 80–160 字，关系冷淡则简短公事甚至推拒、亲厚则温言絮语${gaveGift ? `；收了礼要有所表示（谢或却）。${giftRule}正文里说要送什么，就必须附回礼标记；不附标记就不要在正文里许诺送东西` : ""}。
 正文后另起附两个隐藏标记（系统读走、玩家看不到，不要在正文提）：
 ① ⟦好感X⟧：X 为整数，表示这次通信${gaveGift ? "与收礼" : ""}让你对主角好感升降多少。@{尺度.飞鸽}
-${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼（类别取 weapon/armor/accessory/misc 之一），从你身份/处境合理拿得出手的东西里挑一件（如僧人回赠念珠、猎户回赠兽皮、富贵者回赠玉器）；不想回或拿不出就整条省略。" : "（这次不涉及回礼，无需第二个标记。）"}`, { ...scope, factsBlock, legendBlock, giftName });
+${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "若你确实想回赠一件礼"}（类别取 weapon/armor/accessory/misc 之一），从你身份/处境合理拿得出手的东西里挑一件（如僧人回赠念珠、猎户回赠兽皮、富贵者回赠玉器）${polite ? "，这条必写" : "；不想回或拿不出就整条省略"}。` : "（这次不涉及回礼，无需第二个标记。）"}`, { ...scope, factsBlock, legendBlock, giftName, letterRules: letterRules(state) });
     },
   });
 
@@ -184,7 +194,8 @@ ${gaveGift ? "② ⟦回礼:物品名|类别⟧：若你确实想回赠一件礼
 @factsBlock
 @legendBlock
 @写信缘起
-请以【@npcName】的口吻，用白话古文书信体写信。只写正文（可含简短落款），约 80–160 字。`, { ...scope, factsBlock, legendBlock, 近况, 写信缘起 });
+@letterRules
+请以【@npcName】的口吻，用白话古文书信体写信。只写正文（可含简短落款），约 80–160 字。不要在信里许诺随信送东西（随信的东西由系统另给）。`, { ...scope, factsBlock, legendBlock, 近况, 写信缘起, letterRules: letterRules(state) });
     },
   });
 

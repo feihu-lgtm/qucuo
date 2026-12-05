@@ -19,7 +19,8 @@ export function useCommandScheduler({ addLog, setQueueCount }) {
       },
       onQueue: (command, position) => {
         const label = command.meta.displayText || command.label;
-        addLogRef.current([{ t: "sys", text: `  ⏳ 「${label}」已入队（排队中 ${position}）`, standalone: true }]);
+        // 只在前面确实还有事没办完时提示，且不露命令名这类内部用语
+        if (position > 1) addLogRef.current([{ t: "sys", text: `  （前面还有${position - 1}件事没办完，稍候。）`, standalone: true }]);
       },
     });
   }

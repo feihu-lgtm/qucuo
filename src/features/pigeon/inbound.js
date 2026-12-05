@@ -38,6 +38,7 @@ export const LETTER_TUNE = {
 
 import { getNpcRecentEvents } from "../../domain/rules/livingWorld/projectWorld.js";
 import { inferQuirks, purseTierOf } from "../../domain/rules/livingWorld/npcGoals.js";
+import { parsePromise, promiseFromLetter } from "./letterPromises.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 export { findNpcObject };
@@ -193,9 +194,12 @@ export function rollInboundGift(state, npcName, rng = Math.random) {
 // 落地成信：鸽子落下+信纸卡+入来信箱（未读）+回信鸽 +1 + 事实登记。
 // opts.giftItem：随信捎来的礼（rollInboundGift 掷出），挂在这封信上待领取。
 export function applyInboundLetter(state, letter, content, opts = {}) {
-  const text = String(content || "").replace(/⟦[^⟧]*⟧/g, "").trim()
-    || "（信纸上字迹潦草，辨不出写了什么。）";
   const { npcName, id } = letter;
+  // 7.26：信里约了什么（即使是说书人编的）落成真约会与事实
+  const { meet, cleaned } = parsePromise(content);
+  const promise = meet ? promiseFromLetter(state, npcName, meet, { at: letter.arriveTime }) : null;
+  const text = cleaned.replace(/⟦[^⟧]*⟧/g, "").trim()
+    || "（信纸上字迹潦草，辨不出写了什么。）";
   const fact = {
     id,
     摘要: `${npcName}来信问候${state.char?.name || "主角"}。`,
@@ -221,7 +225,8 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
           { id, npcName, content: text, turn: letter.arriveTime, read: false, ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
-        return registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);
+        const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);
+        return promise ? registerFact(promise.varTree(next), promise.fact, letter.arriveTime) : next;
       },
     },
     logs: [
@@ -229,6 +234,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
       { t: "item", text: `  🕊 一只信鸽落下，${npcName}捎来一封信。`, standalone: true },
       { t: "narrator", text: `  「${npcName}来信」${text}`, standalone: true, letterFrom: npcName, letterBody: text },
       ...(opts.giftItem ? [{ t: "item", text: `  🎁 随信捎来「${opts.giftItem.name}」（${opts.giftItem.quality}），到书信里领取。` }] : []),
+      ...(promise ? promise.logs : []),
     ],
     note: opts.note === false ? undefined : {
       text: `${npcName}来信：${text.slice(0, 24)}${text.length > 24 ? "…" : ""}`,

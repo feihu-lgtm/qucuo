@@ -1,6 +1,5 @@
 // WO-11 十二律世界事实落盘引擎：把判官杀青的铁案 facts（契约 C 十二律事实码）
-// 一次性编译成可落盘的状态写指令。纯函数——不碰 store、不碰 Date.now/Math.random，
-// 同一 (state, facts, compiledWarrants) 输入必得同一输出，可重放可对账。
+// 一次性编译成可落盘的状态写指令。纯函数（不碰 store/Date.now/Math.random），同一输入必得同一输出，可重放可对账。
 //
 // 输入：
 //   state             状态袋快照 { inv, room, char, skills, exp, pot, dao, flags, time, varTree, claimedMilestones, companionState, ... }
@@ -33,6 +32,7 @@ import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { applyFactionRep } from "../economy/factionRep.js";
 import { adjustTension } from "../conflict/tension.js";
 import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
+import { displayNameOf } from "../companion/displayName.js";
 
 const PLAYER = "player";
 
@@ -224,8 +224,8 @@ export function materializeFacts(state, facts, compiledWarrants) {
             } else room.items.push({ ...moving, dropped: undefined, equipped: false }); // 目标不在场：落地上，不丢事实
           }
         }
-        const fromLabel = loc.pool === "inv" ? "你" : loc.pool === "ground" ? "地上" : room.npcs[loc.npcIndex]?.name || "某人";
-        const toLabel = fact.to === PLAYER ? "你" : fact.to === "ground" || fact.to === "room" ? "地上" : fact.to;
+        const fromLabel = loc.pool === "inv" ? "你" : loc.pool === "ground" ? "地上" : displayNameOf(state.companionState, room.npcs[loc.npcIndex]?.name) || "某人";
+        const toLabel = fact.to === PLAYER ? "你" : fact.to === "ground" || fact.to === "room" ? "地上" : displayNameOf(state.companionState, fact.to);
         logs.push({ t: "sys", text: `  ${moving.name}：${fromLabel} → ${toLabel}` });
         break;
       }
@@ -492,7 +492,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
               // （judgePhase 拒止扣好感同一条），不新写措辞；日涨封顶括注一句。
               // 心账落条不上屏——记忆层不混数值层。
               const sign = result.delta > 0 ? "+" : "";
-              logs.push({ t: "affection", text: `  💗 ${fact.npc} 好感度 ${sign}${result.delta}（${result.before} → ${next}）` });
+              logs.push({ t: "affection", text: `  💗 ${displayNameOf(state.companionState, fact.npc)} 好感度 ${sign}${result.delta}（${result.before} → ${next}）` });
               patches.push({ op: "set", path: ["varTree", "角色", fact.npc, "好感度"], value: next, factId: fact.id });
             }
 

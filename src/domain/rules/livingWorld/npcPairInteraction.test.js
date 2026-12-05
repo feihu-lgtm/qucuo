@@ -143,7 +143,7 @@ describe("WO-25K 微互动筛选与结算", () => {
     // 直接验证纯函数层冷却写
     const picked = pickPairVignette(fired);
     expect(picked.cooldownWrite.lastTurn).toBe(t);
-    expect(picked.line).toContain("低声搭上了话");
+    expect(picked.line).toContain("低声说了几句话。");
   });
 
   it("STAGE-1：冷却账记下最近一幕的既成事实，供主回合【本刻舞台余光】只读", () => {

@@ -277,7 +277,7 @@ export function schemaKeyFor(view) {
 // summary说明。跟 MudRPG.jsx buildSysBase 里的真实拼装逻辑保持同构，
 // 仅供展示用途，不参与实际游戏逻辑。
 // ============================================================================
-const GIFT_EXAMPLE = { itemName: "无主的青锋剑", quality: "绿", categoryLabel: "武器",
+const GIFT_EXAMPLE = { itemName: "旧青锋剑", quality: "绿", categoryLabel: "武器",
   desc: "村口土里半掩着的一把青锋剑，剑身还算齐整，不知是哪位过路侠客遗落的。",
   range: [4, 6], suggestedDelta: 5 };
 const GIFT_EXAMPLE_NPC = "才旦";

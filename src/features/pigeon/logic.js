@@ -9,6 +9,7 @@ import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { carryEntryOf, deliverItemChanges, takeFromInv } from "../../domain/rules/npc/itemDelivery.js";
 import { questPropHolder } from "../npc/exchange.js";
+import { fallbackReturnGift, isPoliteNpc, parsePromise, promiseFromLetter } from "./letterPromises.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -183,15 +184,21 @@ export function applyPigeonReply(state, letter, responseText) {
   const affectionMatch = reply.match(/⟦好感\s*([+-]?\d+)\s*⟧/);
   if (affectionMatch) affDelta = Math.max(AFFECTION_RULES.pigeon.min, Math.min(AFFECTION_RULES.pigeon.max, parseInt(affectionMatch[1], 10) || 0));
   const giftMatch = reply.match(/⟦回礼[:：]\s*([^|｜⟧]+)[|｜]\s*(weapon|armor|accessory|misc)\s*⟧/);
-  const giftBack = giftMatch
+  const taggedGift = giftMatch
     ? { name: giftMatch[1].trim(), category: giftMatch[2].trim() }
     : null;
   reply = reply.replace(/⟦好感\s*[+-]?\d+\s*⟧/g, "").replace(/⟦回礼[:：][^⟧]*⟧/g, "").trim();
+  // 7.26：信里约的事落成真约会；回礼按性情——知礼的人收礼必回，不讲礼数的看交情
+  const { meet, cleaned } = parsePromise(reply);
+  reply = cleaned;
+  const polite = isPoliteNpc(findNpcObject(state, npcName));
 
   const affectionPath = ["角色", npcName, "好感度"];
   const newAff = applyWrite(state, add(affectionPath, affDelta)).finalValue;
   const canReturnGift = !!giftName;
-  const doReturnGift = canReturnGift && giftBack && newAff >= 50;
+  const giftBack = taggedGift || (canReturnGift && polite ? fallbackReturnGift(state, npcName) : null);
+  const doReturnGift = !!(canReturnGift && giftBack && (polite || newAff >= 50));
+  const promise = meet ? promiseFromLetter(state, npcName, meet, { at: arriveTime }) : null;
   let giftItem = null;
   if (doReturnGift) {
     const pool = newAff >= 90 ? ["蓝", "紫"] : newAff >= 70 ? ["绿", "蓝"] : ["白", "绿"];
@@ -212,7 +219,8 @@ export function applyPigeonReply(state, letter, responseText) {
   ];
   if (affDelta !== 0) logs.push({ t: "affection", text: `  💗 ${npcName} 好感度 ${affDelta > 0 ? "+" : ""}${affDelta}（${curAff} → ${newAff}）` });
   if (doReturnGift) logs.push({ t: "item", text: `  🎁 随信附回礼一件：「${giftItem.name}」（${giftItem.quality}），到书信里领取。` });
-  else if (canReturnGift && giftBack && newAff < 50) logs.push({ t: "sys", text: `  （${npcName}收下了礼，情谊尚浅，未便回赠。）` });
+  else if (canReturnGift) logs.push({ t: "sys", text: `  （${npcName}收下了礼，没有回赠。）` });
+  if (promise) logs.push(...promise.logs);
 
   return withRendezvousAnswer(letter, withSentGiftDelivered(state, letter, {
     factSummary: {
@@ -231,7 +239,8 @@ export function applyPigeonReply(state, letter, responseText) {
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.飞鸽待回 = (世界.飞鸽待回 || []).filter((pending) => pending.id !== id);
-        return registerFact({ ...previous, 角色: chars, 世界 }, fact, arriveTime);
+        const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, arriveTime);
+        return promise ? registerFact(promise.varTree(next), promise.fact, arriveTime) : next;
       },
     },
     logs,
