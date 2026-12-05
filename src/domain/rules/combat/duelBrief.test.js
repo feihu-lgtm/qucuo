@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDuelNarrationPrompt, duelFactLine, duelFactLogs, duelNarrationSlots, parseDuelNarration } from "./duelBrief.js";
+import { battleResultLine, buildDuelNarrationPrompt, duelFactLine, duelFactLogs, duelNarrationSlots, parseDuelNarration } from "./duelBrief.js";
 import { insertBackfill } from "../log/backfill.js";
 
 const round = {
@@ -10,12 +10,17 @@ const round = {
 };
 
 describe("duelFactLine", () => {
-  it("states only moves and numbers", () => {
-    expect(duelFactLine(round)).toBe("第1回合 野球拳对回气，老孙−92");
+  it("写成「谁以什么招打谁多少点」，玩家一律称「你」（名字是数字也不会读反）", () => {
+    expect(duelFactLine(round)).toBe("第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。");
+    const numeric = { ...round, result: { ...round.result, nameA: "123", damageToA: 41 } };
+    expect(duelFactLine(numeric)).toBe("第1回合 你以「野球拳」打老孙92点；老孙以「回气」打你41点。");
   });
 
-  it("says no damage plainly", () => {
-    expect(duelFactLine({ ...round, result: { nameA: "甲", nameB: "乙" } })).toBe("第1回合 野球拳对回气，未分高下");
+  it("没伤到人就直说没打中；倒下单独成句，生死战写气绝身亡", () => {
+    expect(duelFactLine({ ...round, result: { nameA: "甲", nameB: "乙" } })).toBe("第1回合 你以「野球拳」出手，没打中；乙运起「回气」。");
+    const ko = { ...round, result: { ...round.result, hpAfterB: [0, 100] } };
+    expect(duelFactLine(ko)).toBe("第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。老孙倒下了。");
+    expect(duelFactLine(ko, { lethal: true })).toBe("第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。老孙气绝身亡。");
   });
 
   it("gives team rounds the real moves, damage and who fell", () => {
@@ -28,20 +33,23 @@ describe("duelFactLine", () => {
         },
       ],
     });
-    expect(line).toBe("第6回合 谷月轩以「磐石桩」击向陈虎方，陈虎方以「野球拳」相抗。谷月轩占了上风。陈虎方受创9。陈虎方又受状态伤4。陈虎方倒下。");
+    expect(line).toBe("第6回合 谷月轩以「磐石桩」击向陈虎方，陈虎方以「野球拳」相抗。谷月轩占了上风。陈虎方受创9。陈虎方又受状态伤4。陈虎方倒下了。");
   });
 });
 
 describe("duel narration", () => {
   it("prompt carries the facts and asks for JSON", () => {
     const { sys, user } = buildDuelNarrationPrompt([round], { outcomeText: "你胜", place: "鱼定村" });
-    expect(user).toContain("野球拳对回气，老孙−92");
+    expect(user).toContain("你以「野球拳」打老孙92点");
     expect(sys).toContain('"ending"');
+    expect(sys).toContain("一口鲜血");
+    expect(sys).toContain("玩家一律写「你」");
   });
 
-  it("asks for a 收势作结 ending and carries the aftermath outline when given", () => {
+  it("切磋结局写认输、生死战结局写断气；带收尾梗概", () => {
+    expect(buildDuelNarrationPrompt([round], { lethal: true }).sys).toContain("倒下的一方是死了");
     const { sys, user } = buildDuelNarrationPrompt([round], { outcomeText: "你胜", place: "大草甸", aftermath: "赶走野狼后牵牛回寨，阿索分了半块糌粑。" });
-    expect(sys).toContain("收势作结");
+    expect(sys).toContain("赶紧抱拳认输");
     expect(sys).toContain("收尾");
     expect(user).toContain("收尾：赶走野狼后牵牛回寨");
   });
@@ -61,7 +69,33 @@ describe("duel narration", () => {
   it("inserts prose right under its system row and skips a rolled-back duel", () => {
     const log = [{ t: "cmd", text: "> 切磋" }, ...duelFactLogs([round], "k1", "你胜"), { t: "cmd", text: "> 下一场" }];
     const next = insertBackfill(log, "k1", duelNarrationSlots({ rounds: ["拳到。"], ending: "老孙认输。" }));
-    expect(next.map((entry) => entry.text.trim())).toEqual(["> 切磋", "第1回合 野球拳对回气，老孙−92", "拳到。", "结局 你胜", "老孙认输。", "> 下一场"]);
+    expect(next.map((entry) => entry.text.trim())).toEqual(["> 切磋", "第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。", "拳到。", "结局 你胜", "老孙认输。", "> 下一场"]);
     expect(insertBackfill(log, "gone", duelNarrationSlots({ rounds: ["x"], ending: "y" }))).toBe(log);
+  });
+});
+
+describe("战果一段", () => {
+  it("切磋赢了照列缴获；数据侧点到为止的比试才明说不夺物", () => {
+    expect(battleResultLine({ outcome: "win", foeName: "元朵朵", remainingHp: [120, 254], spoils: { money: 28, items: ["元宝金冠襦装"] } }).text)
+      .toBe("  【战果】你胜，元朵朵抱拳认输。你余气血120/254。缴获银两28两、「元宝金冠襦装」。");
+    expect(battleResultLine({ outcome: "win", foeName: "罗琦", spoils: null }).text).toContain("按赛规另有赏格");
+    expect(battleResultLine({ outcome: "lose", foeName: "荀杳杳", remainingHp: [0, 98] }).text).toContain("你败了，向荀杳杳抱拳认输");
+  });
+
+  it("生死战：气绝身亡、列出缴获的银两与东西；没东西也说清", () => {
+    const line = battleResultLine({ outcome: "win", foeName: "泼皮刘三", lethal: true, remainingHp: [80, 200], spoils: { money: 36, items: ["市集杀猪刀"] } });
+    expect(line.text).toBe("  【战果】你胜，泼皮刘三气绝身亡。你余气血80/200。缴获银两36两、「市集杀猪刀」。");
+    expect(battleResultLine({ outcome: "win", foeName: "甲", lethal: true, spoils: { money: 0, items: [] } }).text).toContain("甲身上没搜出什么");
+  });
+
+  it("伏雪憩息、低头干饭这类回气招写运起，不写打谁", () => {
+    const r = { round: 2, playerMove: { name: "漫天花雨", type: "攻击" }, npcMove: { name: "伏雪憩息", slot: "回气", type: "状态" }, result: { nameB: "雪豹", damageToB: 46 } };
+    expect(duelFactLine(r)).toBe("第2回合 你以「漫天花雨」打雪豹46点；雪豹运起「伏雪憩息」。");
+  });
+
+  it("提示词写明结局主语照结局行、地点不泛化", () => {
+    const { sys } = buildDuelNarrationPrompt([], { place: "鱼定村·老孙饭馆" });
+    expect(sys).toContain("不得颠倒主语");
+    expect(sys).toContain("不要泛化成村口、街头");
   });
 });

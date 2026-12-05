@@ -4,7 +4,7 @@ import React from "react";
 
 export default function MudRoundLog({ entry, npcName }) {
   const result = entry.result;
-  const matchupText = result.matchup === "A" ? "你占了上风" : result.matchup === "B" ? `${npcName}占了上风` : "两招同门相撞";
+  const matchupText = result.matchup === "A" ? "你占了先手" : result.matchup === "B" ? `${npcName}占了先手` : "两招相抵";
   return (
     <div style={{ marginBottom: 10 }}>
       <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent)" }}>▸ 第 {entry.round} 回合</div>

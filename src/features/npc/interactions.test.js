@@ -398,7 +398,7 @@ describe("NPC duel settlement logic", () => {
   });
 
   it("settles a loss without victory-only loot and preserves the exact battle outcome text", () => {
-    // B16 闸：loot 入账要过 duelSpoilsAllowed——本用例验"传入 loot 照实应用"，标 hostile。
+    // BATTLE-1：只有赢家拿战利品——败局哪怕调用方误传了 loot 也不入账。
     const result = settleNpcDuel(makeState(), { name: "师父", levelCap: 1, hostile: true }, {
       outcome: "lose",
       loot: { droppedMoney: 5 },
@@ -406,7 +406,7 @@ describe("NPC duel settlement logic", () => {
       now: 123,
     });
 
-    expect(result.changes.char({ money: 0, hp: [50, 50] }).money).toBe(5);
+    expect(result.changes.char ? result.changes.char({ money: 0, hp: [50, 50] }).money : 0).toBe(0);
     expect(result.changes.inv(["丹药"])).toEqual([]);
     expect(result.outcomeText).toBe("你技逊一筹，向师父抱拳致意");
     expect(result.logs.at(-1).text).toBe("　◈ 你 切磋 师父 · 战斗结算");

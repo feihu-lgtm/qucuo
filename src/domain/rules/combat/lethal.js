@@ -20,6 +20,14 @@ export function lethalVerdict({ outcome, lethal = false, spare = false, nemesisA
   return { status, fakeDeadCandidate: status === "dying" && nemesisActive };
 }
 
+// 已死或垂死的人（生死簿 dying/dead，及尚未重逢的假死者）：驻场与游走名单都不再出现。
+export function slainNames(varTree) {
+  const book = varTree?.世界?.生死 || {};
+  return new Set(Object.entries(book)
+    .filter(([, e]) => e && !e.returnedAt && (e.status === "dying" || e.status === "dead" || e.fakeDead))
+    .map(([name]) => name));
+}
+
 // 生死簿记账（纯函数不原地改；无账返回 null）。
 // 幂等：同 turn 同 npc 重复结算不覆盖（补刀/救治时序留后续工单）。
 export function recordLethalOutcome(book, npc, verdict, { turn = 0, place = "" } = {}) {

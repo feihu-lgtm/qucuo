@@ -191,7 +191,7 @@ describe("resident NPC world rule", () => {
     // 游走册（OC 位置真源）亦在 deps 末位
     // WO-25H 活世界六个账本键进 deps 末段（编队册/据点局势/tension/势力战力/势力声誉/人物动态）；DUAL-1 起旗号只走 state.flags
     // P2-8：欢喜擂连胜账进 deps 末位——胜过的人下次重建不再上台
-    expect(deps).toEqual(["鱼定村", 0, {}, [], 0, {}, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
+    expect(deps).toEqual(["鱼定村", 0, {}, [], 0, {}, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
   });
 });
 
