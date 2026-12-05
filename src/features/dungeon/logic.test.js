@@ -5,7 +5,7 @@ import {
   runEnd,
   startMapRun,
 } from "../../domain/rules/dungeon/engine.js";
-import { DUNGEON_CATALOG } from "../../domain/data/dungeon/catalog.js";
+import { DUNGEON_CATALOG } from "../../plugins/dungeon/data/catalog.js";
 import { settleDungeonRun, settleMapRun } from "./logic.js";
 
 describe("settleDungeonRun", () => {

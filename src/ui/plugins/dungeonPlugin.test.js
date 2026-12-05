@@ -21,6 +21,13 @@ describe("地宫插件门面", () => {
     expect(typeof mod.default).toBe("function");
   });
 
+  it("名册入口：禁用时为 null，启用时给出副本出场名单（boss 与配招小怪）", async () => {
+    expect(createDungeonPlugin({ enabled: false }).loadRoster).toBeNull();
+    const { DUNGEON_NPC_NAMES } = await createDungeonPlugin({ enabled: true }).loadRoster();
+    expect(DUNGEON_NPC_NAMES).toEqual(expect.arrayContaining(["魏承恩", "唐百机", "红衣阿史那", "铁臂王三"]));
+    expect(new Set(DUNGEON_NPC_NAMES).size).toBe(DUNGEON_NPC_NAMES.length);
+  });
+
   it("禁用插件后建筑屏不挂 DUNGEON，其余建筑屏照常", async () => {
     vi.stubEnv("VITE_QUCUO_DISABLE_DUNGEON", "1");
     vi.resetModules();

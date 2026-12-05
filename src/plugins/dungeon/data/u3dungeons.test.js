@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DUNGEON_DISTRICTS_ALL } from "./districts.js";
 import { validateGridDungeonConfig } from "./universalSchema.js";
-import { DUNGEON_ID_TO_DISTRICT, normalizeDungeonStore } from "../../rules/dungeon/mapRun.js";
-import { adjustEnvMeter } from "../../rules/dungeon/actionRouter.js";
-import { ENV_TAG_HANDLERS } from "../../rules/dungeon/envTags.js";
-import { CATALOG_INDEX } from "../items/catalog.js";
+import { DUNGEON_ID_TO_DISTRICT, normalizeDungeonStore } from "../../../domain/rules/dungeon/mapRun.js";
+import { adjustEnvMeter } from "../../../domain/rules/dungeon/actionRouter.js";
+import { ENV_TAG_HANDLERS } from "../../../domain/rules/dungeon/envTags.js";
+import { CATALOG_INDEX } from "../../../domain/data/items/catalog.js";
 
 const KEYS = ["蜀王府地宫", "唐门天机阁", "伽罗香玉矿"];
 const IDS = { 蜀王府地宫: "jingguan_shuwang_crypt", 唐门天机阁: "tangmen_tianji_pavilion", 伽罗香玉矿: "tiandu_jialuo_jade_mine" };

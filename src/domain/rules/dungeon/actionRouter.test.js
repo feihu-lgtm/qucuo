@@ -8,7 +8,7 @@ vi.mock("../../../utils/rng.js", async (importOriginal) => ({
 }));
 import { settleBeatAction,  routeRoomAction, routeRoomText, adjustEnvMeter } from "./actionRouter.js";
 import { startMapRun } from "./mapRun.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 
 const hi = () => 0;
 const attrs = { craft: 10, wisdom: 10, strength: 10, agility: 10 };

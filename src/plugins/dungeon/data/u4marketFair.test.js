@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { MARKET_FAIR_CONFIG } from "./marketFair.js";
 import { validateMarketFairConfig, validateGridDungeonConfig } from "./universalSchema.js";
 import { DUNGEON_DISTRICTS_ALL } from "./districts.js";
-import { genDungeonMap } from "../../rules/dungeon/genMap.js";
-import { CATALOG_INDEX } from "../items/catalog.js";
-import { lookupNpcDisplayName } from "../../rules/dungeon/mapRun.js";
+import { genDungeonMap } from "../../../domain/rules/dungeon/genMap.js";
+import { CATALOG_INDEX } from "../../../domain/data/items/catalog.js";
+import { lookupNpcDisplayName } from "../../../domain/rules/dungeon/mapRun.js";
 
 describe("U4 村口大集验收", () => {
   it("A1 配额：50 种子每种房型齐全、wife 5、stall 6、trap≤2、trade 2", () => {
@@ -68,8 +68,8 @@ describe("U4 村口大集验收", () => {
 
 describe("U4 名册扫描唯一源一致性", () => {
   it("lookupNpcDisplayName 与 resolveNpcById 同果——大集全部 npcId 一致", async () => {
-    const { lookupNpcDisplayName } = await import("../../rules/dungeon/mapRun.js");
-    const { resolveNpcById } = await import("../../rules/npc/resolveNpcById.js");
+    const { lookupNpcDisplayName } = await import("../../../domain/rules/dungeon/mapRun.js");
+    const { resolveNpcById } = await import("../../../domain/rules/npc/resolveNpcById.js");
     const ids = [...MARKET_FAIR_CONFIG.wifeEncounters.map((w) => w.npcId), MARKET_FAIR_CONFIG.merchant.npcId, "resident_pearl"];
     for (const id of ids) {
       expect(lookupNpcDisplayName(id), id).toBe(resolveNpcById(id)?.name || null);

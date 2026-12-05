@@ -8,14 +8,16 @@ import { describe, expect, it } from "vitest";
 
 const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
-  "domain/data/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
+  // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
+  "plugins/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
   "app/hooks/dungeonBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
 
 const CORE_TESTS_CROSSING = [
-  "app/hooks/dungeonBeat.test.js", "domain/data/npc/npcSignatureMoves.newfive.test.js", "domain/rules/npc/ocWiring.test.js",
-  "domain/rules/strongholdWiring.test.js", "features/npc/duelSpoils.test.js", "features/npc/xuMingyue.test.js",
+  // DUNGEON-2：npcSignatureMoves.newfive.test.js 随数据迁入插件，strongholdWiring.test.js 改走门面名册，9 → 7。
+  "app/hooks/dungeonBeat.test.js", "domain/rules/npc/ocWiring.test.js",
+  "features/npc/duelSpoils.test.js", "features/npc/xuMingyue.test.js",
   "ui/components/DungeonMapPanel.test.jsx", "ui/motion/dungeonMotion.test.js", "ui/panels/left/snowlandCast.test.js",
 ];
 
@@ -69,9 +71,9 @@ describe("DUNGEON-1 地宫插件边界", () => {
     expect(crossing).toEqual([]);
   });
 
-  it("门面只懒加载地宫屏幕入口", () => {
+  it("门面只懒加载两个声明入口：地宫屏幕与对外名册", () => {
     const facadeTargets = edges.filter(([from]) => from === FACADE).map(([, to]) => to);
-    expect(facadeTargets).toEqual(["ui/screens/dungeon/DungeonScreen.jsx"]);
+    expect(facadeTargets).toEqual(["ui/screens/dungeon/DungeonScreen.jsx", "plugins/dungeon/data/roster.js"]);
   });
 
   it("B：越界的主干测试冻结，只减不增", () => {

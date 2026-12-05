@@ -1,7 +1,7 @@
 // 地宫房间事件 resolver 契约测试：十 kind 各一路径 + 检定失败分支。
 import { describe, expect, it } from "vitest";
 import { resolveRoomEvent, ROOM_EVENT_KINDS } from "./events.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 
 const hiRng = () => 0;      // 检定必过
 const loRng = () => 0.999;  // 检定必挂（最高 95% 也够不着）

@@ -4,7 +4,7 @@
 
 import { computeSettledLoot } from "../../domain/rules/dungeon/engine.js";
 import { normalizeDungeonStore, syncDungeonWorld } from "../../domain/rules/dungeon/mapRun.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../domain/data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../plugins/dungeon/data/districts.js";
 import { getAdventurerById } from "../../domain/rules/dungeon/dungeonPool.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
 import { ocSignatureMoves } from "../../domain/rules/companion/ocKungfu.js";

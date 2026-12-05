@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MARKET_FAIR_CONFIG } from "../../data/dungeon/marketFair.js";
+import { MARKET_FAIR_CONFIG } from "../../../plugins/dungeon/data/marketFair.js";
 import { genDungeonMap } from "./genMap.js";
 import { startMapRun, applyMapBattleResult, syncDungeonWorld, hydrateGridRoomEvent } from "./mapRun.js";
 import { BEAT_ACTIONS, settleBeatAction } from "./actionRouter.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 
 const mkRun = (seed = "u4b") => {
   const rs = startMapRun("村口大集", seed);
@@ -133,7 +133,7 @@ describe("U4 热闹度只按行为涨", () => {
   it("仅进房/移动不涨热闹度——envTags 引用不变", async () => {
     const { genDungeonMap } = await import("./genMap.js");
     const { startMapRun, moveRoom } = await import("./mapRun.js");
-    const { MARKET_FAIR_CONFIG } = await import("../../data/dungeon/marketFair.js");
+    const { MARKET_FAIR_CONFIG } = await import("../../../plugins/dungeon/data/marketFair.js");
     const world = { seed: 4242, map: genDungeonMap("u4-buzz-test", MARKET_FAIR_CONFIG) };
     const rs = startMapRun("村口大集", 4242, { world, char: { hp: [100, 100], money: 300 } });
     const before = rs.envTags;

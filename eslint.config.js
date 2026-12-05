@@ -52,7 +52,7 @@ export default [
     },
   },
   {
-    files: ["src/engine/**/*.{js,jsx}", "src/features/**/*.{js,jsx}"],
+    files: ["src/engine/**/*.{js,jsx}", "src/features/**/*.{js,jsx}", "src/plugins/*/features/**/*.{js,jsx}"],
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [{
@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    files: ["src/features/**/*.{js,jsx}"],
+    files: ["src/features/**/*.{js,jsx}", "src/plugins/*/features/**/*.{js,jsx}"],
     ignores: ["**/*.{test,spec}.{js,jsx}"],
     rules: {
       "no-restricted-imports": ["error", {
@@ -75,7 +75,8 @@ export default [
     },
   },
   {
-    files: ["src/domain/**/*.{js,jsx}"],
+    // 插件根目录 src/plugins/<插件>/<子层>/ 与主干同名层同规（DUNGEON-2，口径同 scripts/ratchet.mjs PLUGIN_SUBLAYER）。
+    files: ["src/domain/**/*.{js,jsx}", "src/plugins/*/data/**/*.{js,jsx}", "src/plugins/*/rules/**/*.{js,jsx}"],
     ignores: ["**/*.{test,spec}.{js,jsx}"],
     rules: {
       "no-restricted-imports": ["error", {
@@ -87,7 +88,7 @@ export default [
     },
   },
   {
-    files: ["src/store/**/*.{js,jsx}"],
+    files: ["src/store/**/*.{js,jsx}", "src/plugins/*/store/**/*.{js,jsx}"],
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [{
@@ -98,7 +99,7 @@ export default [
     },
   },
   {
-    files: ["src/ui/**/*.{js,jsx}"],
+    files: ["src/ui/**/*.{js,jsx}", "src/plugins/*/ui/**/*.{js,jsx}"],
     ignores: ["**/*.{test,spec}.{js,jsx}"],
     rules: {
       "no-restricted-imports": ["error", {

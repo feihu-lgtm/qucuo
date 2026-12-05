@@ -1,6 +1,6 @@
 // 地宫 13×13 Universal Schema、默认文案兜底与完整校验器。
 // 让所有 8 座地宫共用一套零硬编码的数据契约与渲染/路由逻辑。
-import { CATALOG_INDEX } from "../items/catalog.js";
+import { CATALOG_INDEX } from "../../../domain/data/items/catalog.js";
 
 export const UNIVERSAL_TEXT_DEFAULTS = Object.freeze({
   supplyCheckpointDesc: "一处避风干燥的隐蔽石室，可供歇脚存下进度。",

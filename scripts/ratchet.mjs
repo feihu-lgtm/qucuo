@@ -112,10 +112,19 @@ function resolveRelativeImport(importer, specifier, srcRoot) {
   });
 }
 
-function layerFor(srcRoot, path) {
-  const segment = relativePath(srcRoot, path).split("/")[0];
+// 插件根目录 src/plugins/<插件>/<子层>/（DUNGEON-2 起）：子层按主干同名层计分层，
+// 插件内部同样受分层红线约束。未登记的子层归 "plugins"——它不在 LAYER_ORDER 里会被静默跳过，
+// 所以 pluginLayerGaps 单独把这类文件报出来，checkLayerRedLines 零容忍。
+export const PLUGIN_SUBLAYER = Object.freeze({
+  data: "domain", rules: "domain", features: "features", ui: "ui", app: "app", store: "store",
+});
+
+export function layerFor(srcRoot, path) {
+  const parts = relativePath(srcRoot, path).split("/");
+  const segment = parts[0];
   // src 根目录下的文件（main.jsx 这类入口）没有目录层，归到入口层。
   if (/\.(?:js|jsx)$/.test(segment)) return "entry";
+  if (segment === "plugins") return PLUGIN_SUBLAYER[parts[2]] ?? "plugins";
   return segment;
 }
 
@@ -187,7 +196,7 @@ function countLargeFiles(files, srcRoot) {
   for (const file of files) {
     const rel = relativePath(srcRoot, file);
     // 纯静态内容/数据表豁免 400 行统计，避免为了行数指标把配置表强行对半切 A/B。
-    if (rel.startsWith("content/") || rel.startsWith("domain/data/")) continue;
+    if (rel.startsWith("content/") || rel.startsWith("domain/data/") || /^plugins\/[^/]+\/data\//.test(rel)) continue;
     const lines = countLines(readFileSync(file, "utf8"));
     if (lines > 400) largeFiles[rel] = lines;
   }
@@ -378,6 +387,8 @@ export function collectRatchetMetrics(repoRoot = REPO_ROOT) {
       directAiCalls: countDirectAiCalls(sourceFiles, srcRoot),
       directStateWrites: countDirectStateWrites(sourceFiles, srcRoot),
       ...countUiStructure(sourceFiles, srcRoot),
+      pluginLayerGaps: allFiles.map((file) => relativePath(srcRoot, file))
+        .filter((rel) => rel.startsWith("plugins/") && layerFor(srcRoot, join(srcRoot, rel)) === "plugins"),
     },
     notes: [bundle.note],
   };
@@ -479,6 +490,9 @@ function checkCapMap(failures, actualMap, capMap, formatUnexpected, formatExceed
 
 export function checkLayerRedLines(metrics, questGuard = { titleBad: 0, nakedPairs: 0 }) {
   const failures = [];
+  if (metrics.pluginLayerGaps?.length) {
+    failures.push(`插件文件不在已登记子层（${Object.keys(PLUGIN_SUBLAYER).join("/")}）下，分层红线会漏检: ${metrics.pluginLayerGaps.join("、")}`);
+  }
   if (metrics.actRefCurrent) {
     failures.push(`engine/act .current 读写: ${metrics.actRefCurrent} 处（红线 0 容忍）`);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 import {
   applyMapBattleResult,
   deserializeMapRun,

@@ -15,7 +15,7 @@ function applyFirstStrikeBonus(npc, runState) {
   return { ...npc, special: sp };
 }
 
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 import { getAdventurerById } from "./dungeonPool.js";
 import { rollChestRewards, runEnd, peddlerGoods } from "./mapRun.js";
 import { random } from "../../../utils/rng.js";

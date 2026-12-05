@@ -5,7 +5,7 @@
 // B-6 陈旧——AI 返回之前换了房，结果丢弃不落账。
 import { describe, expect, it } from "vitest";
 import { routeRoomAction, settleBeatAction } from "../../domain/rules/dungeon/actionRouter.js";
-import { DUNGEON_DISTRICTS_ALL } from "../../domain/data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../plugins/dungeon/data/districts.js";
 import { narrateDungeonBeat } from "./dungeonBeat.js";
 
 // 名册是冻结对象——测试借用真实据点「白塔地宫」（envMeter 铜铃警戒 max 3），

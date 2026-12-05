@@ -2,7 +2,7 @@
 // 纯函数无 IO：每次调用吃上一份 runState、吐出新的不可变快照；
 // 同 seed + 同操作序列 → 逐字节一致（不调全局 random）。
 
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 import { genDungeonMap } from "./genMap.js";
 import { ENV_TAG_HANDLERS } from "./envTags.js";
 import { resolveNpcById } from "../npc/resolveNpcById.js";

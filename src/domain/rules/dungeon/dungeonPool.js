@@ -2,7 +2,7 @@
 // 游荡同房触发 snatch 25-35% / 守死路宝箱 / 藏隐藏房可雇佣，
 // 按各宫 adventurerFactions 加权抽池，seeded 可重放；纯函数无 IO。
 
-import { DUNGEON_DISTRICTS_ALL } from "../../data/dungeon/districts.js";
+import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { seededRand } from "../../../utils/seededRandom.js";
