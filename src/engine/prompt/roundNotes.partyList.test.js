@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPartyListBlock } from "./roundNotes.js";
 import { unlockImportedCompanion, unlockFollowerCompanion, stationCompanion } from "../../domain/rules/companion/companion.js";
-import { ADVENTURER_POOL_IP } from "../../domain/data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP } from "../../domain/data/adventurers/adventurersIP.js";
 
 const ADV = { name: "小鱼儿", levelCap: 3 };
 

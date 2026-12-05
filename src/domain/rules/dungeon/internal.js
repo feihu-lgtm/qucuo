@@ -59,8 +59,5 @@ export function buildCombatNpc(tpl, prefix) {
   }, { levelCap: tpl.levelCap ?? 2 });
 }
 
-// 七维检定成功率公式（纯函数，同时供 UI 展示预估概率）。
-export function calcDungeonCheckRate(statValue, dc = 5) {
-  const val = Number(statValue) || 5;
-  return clamp(Math.round(35 + (val - dc) * 12), 15, 95);
-}
+// 检定率口径已上提主干 checks/percentCheckRate.js（DUNGEON-1）；地宫内部沿用旧名。
+export { calcPercentCheckRate as calcDungeonCheckRate } from "../checks/percentCheckRate.js";

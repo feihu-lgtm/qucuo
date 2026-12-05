@@ -8,8 +8,8 @@ import { migrateLegacySnapshot } from "../npc/legacyContent.js";
 import { generateNpcMoveset } from "../npc/npcMovesets.js";
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { MOVE_TYPE } from "../combat/moveTypes.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 
 const DUODUO = ADVENTURER_POOL_IP.find((a) => a.name === "元朵朵");
 

@@ -5,8 +5,8 @@ import { rollQuality, QUALITY, makeItem, ITEM_CATEGORY } from "../economy/equipm
 import { makeNamedItem, CATALOG_INDEX } from "../../data/items/catalog.js";
 import { ITEM_DISTRIBUTION } from "../../data/items/distribution.js";
 import { ROLE_CARRY, levelCapToRole, regionOf } from "../../data/items/regionMap.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/adventurers/adventurersIP.js";
 
 // 曲措乡随身物品命名池：按品质档位分组，风格贴合藏汉边境的日常物件质感，
 // 不再是"XX的随身物件"这种毫无信息量的占位符——玩家拿到手的东西得有名字、
@@ -273,7 +273,7 @@ const CARRY_MANUAL_RE = /秘籍|剑谱|拳谱|刀谱|枪谱|心法|真经|秘录
 // ── 随身交易读取层（D 单三分区 + E 单换装同步链）──────────────────
 // 纯数据：归一化后的随身条目、三分区、♥密度、外露度。domain 层，
 // 供 features（买卖链）与 ui（交易面板/look 卡）共用，不反向依赖 features。
-import { ADVENTURER_BY_NAME } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_BY_NAME } from "../../data/adventurers/adventurers.js";
 
 const GEAR_CATS = new Set([ITEM_CATEGORY.WEAPON, ITEM_CATEGORY.ARMOR, ITEM_CATEGORY.ACCESSORY]);
 

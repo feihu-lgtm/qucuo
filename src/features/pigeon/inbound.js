@@ -10,8 +10,8 @@ import { filterCatalog } from "../../domain/data/items/catalogOps.js";
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
 import { carryEntryOf } from "../../domain/rules/npc/itemDelivery.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
-import { ADVENTURER_BY_NAME } from "../../domain/data/dungeon/adventurers.js";
-import { ADVENTURER_IP_BY_NAME } from "../../domain/data/dungeon/adventurersIP.js";
+import { ADVENTURER_BY_NAME } from "../../domain/data/adventurers/adventurers.js";
+import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurersIP.js";
 import { NPC_POOL } from "../../domain/data/npc/npcPool.js";
 
 // 可调参数：每 12 格（6 时辰，一日 24 格）抽一次；45% 中；同一写信人 48 格（2 日）

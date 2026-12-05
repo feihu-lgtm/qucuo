@@ -3,8 +3,8 @@
 // 映射：兽→beast / 人→human / 机关人偶→golem / 剑灵→spirit。
 // 纯函数无 IO：rng 由调用方传 seeded 函数。
 
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/adventurers/adventurersIP.js";
 
 // FIXED_OC_REGISTRY 只作查阅（主人数据溯源）——随从生成按主人名查表，不进任何随机池。
 const FULL_POOL = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY];

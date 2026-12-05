@@ -8,7 +8,7 @@ import { deriveMovesetFromSkills, hpFromNeigong } from "../../domain/rules/npc/n
 import { starterHp, starterSkillEntries } from "../../domain/rules/character/starterBuild.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
 import { childhoodStarterEffect, withChildhoodFavor } from "../../features/npc/ocRecruit.js";
-import { FIXED_OC_BY_ID } from "../../domain/data/dungeon/adventurersIP.js";
+import { FIXED_OC_BY_ID } from "../../domain/data/adventurers/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 

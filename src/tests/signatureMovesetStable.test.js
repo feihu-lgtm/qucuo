@@ -48,7 +48,7 @@ describe("signatureMovesetStable 跨批守卫：内置表 NPC 加 kungfu 后输�
 describe("ocSignatureMoves 分槽语义守卫（否定/清除语境不得误判）", () => {
   it("解毒/疗伤招不施毒、免控守势不落状态、远程射招落攻击", async () => {
     const { ocSignatureMoves } = await import("../domain/rules/companion/ocKungfu.js");
-    const { ADVENTURER_POOL } = await import("../domain/data/dungeon/adventurers.js");
+    const { ADVENTURER_POOL } = await import("../domain/data/adventurers/adventurers.js");
     const byName = (n) => ADVENTURER_POOL.find((x) => x.name === n);
     // 白凌霜「天山融雪功」恢复气血+解除中毒——应落疗伤槽，绝不可施毒
     const bls = ocSignatureMoves(byName("白凌霜"));
@@ -67,7 +67,7 @@ describe("ocSignatureMoves 分槽语义守卫（否定/清除语境不得误判�
   });
   it("反例锁：主动施毒/单字「化」动词不触发剥离", async () => {
     const { ocSignatureMoves } = await import("../domain/rules/companion/ocKungfu.js");
-    const { ADVENTURER_POOL } = await import("../domain/data/dungeon/adventurers.js");
+    const { ADVENTURER_POOL } = await import("../domain/data/adventurers/adventurers.js");
     // 裴惊蛰「碧血化尸功：化尸功引爆敌方体内毒」——「化」是招式本身而非清除动词，施毒原型不许丢
     const pjz = ocSignatureMoves(ADVENTURER_POOL.find((x) => x.name === "裴惊蛰"));
     expect(pjz["状态"]?.name).toBe("碧血化尸功");

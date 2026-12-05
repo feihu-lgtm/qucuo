@@ -1,7 +1,7 @@
 // B07：来信提示词具名人物身份标注——「鱼丽」不得再被当一条鱼
 import { describe, it, expect } from "vitest";
 import { figureIdentityLegend } from "./calls/sideCalls.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 
 describe("B07 具名人物身份对照", () => {
   it("事实文本提到的已认识人物逐一带身份标注（鱼丽=人物不是鱼）", () => {

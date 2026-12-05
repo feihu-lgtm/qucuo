@@ -6,8 +6,8 @@
 import { describe, it, expect } from "vitest";
 import { isQuestExclusiveItem } from "./questItemGuard.js";
 import { NPC_POOL } from "../domain/data/npc/npcPool.js";
-import { ADVENTURER_POOL } from "../domain/data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../domain/data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../domain/data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../domain/data/adventurers/adventurersIP.js";
 import { ocCarryItems } from "../domain/rules/npc/npcCarry.js";
 import fs from "node:fs";
 import path from "node:path";

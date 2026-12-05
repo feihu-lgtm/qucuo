@@ -23,8 +23,8 @@
 //      挪过的人，册子跟着走，钉死判定才不会拿旧座次误事。
 //   7. 日抛 randomPasser 合成龙套不受此限——他们本来就是过客（用户原话豁免）。
 
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { NODE_PASSERS, ocNearFaction } from "../../data/npc/randomPassers.js";
 import { getAllResidentNpcNames } from "../../data/npc/residentNpcs.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";

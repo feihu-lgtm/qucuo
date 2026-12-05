@@ -1,7 +1,7 @@
 // FAC-1 侠客池势力标签全覆盖守卫：每个 faction 要么挂靠驻地势力，要么明确登记为散人。
 import { describe, expect, it } from "vitest";
-import { ADVENTURER_POOL } from "../dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../adventurers/adventurersIP.js";
 import { FACTION } from "../factions/npcFactions.js";
 import { OC_FACTION_NEAR, OC_SCATTERED_FACTIONS, ocNearFaction } from "./randomPassers.js";
 

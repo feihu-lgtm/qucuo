@@ -31,8 +31,8 @@ import { contentEntries } from "../../rules/content/registry.js";
 // 具名物优先用 catalog 里有主的（掉出来有来历），缺口从制式通货池补。
 // 品质不超 levelCap 对应档（白0/绿1/蓝2/紫3/橙4/红5）。
 
-import { ADVENTURER_POOL } from "../dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../adventurers/adventurersIP.js";
 
 export const RESIDENT_NPCS = Object.fromEntries(contentEntries("residentGroup"));
 

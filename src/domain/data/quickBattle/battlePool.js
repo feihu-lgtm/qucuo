@@ -5,7 +5,7 @@
 // 玩家存档状态，是一次性、无副作用的"沙盘推演"。
 
 import { NPC_POOL } from "../npc/npcPool.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP } from "../adventurers/adventurersIP.js";
 import { RESIDENT_NPCS } from "../npc/residentNpcs.js";
 import { ensureNpcCombatData } from "../../rules/npc/npcGeneration.js";
 import { getDefaultProfile } from "../../rules/combat/personalityProfile.js";

@@ -11,8 +11,8 @@
 // 现在两条路共用这里：按招名+描述判断是攻/防/状态/疗伤，再落到对应槽。
 // ============================================================================
 
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/adventurers/adventurersIP.js";
 import { NPC_SIGNATURE_MOVES } from "../../data/npc/npcSignatureMoves.js";
 
 // 槽位优先序（同分时先来先占）：沿用旧约定「首招攻击，其次状态，再次防御」，

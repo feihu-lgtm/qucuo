@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 import { followerKind, isArtifactFollower, artifactFollowerIdentities } from "../follower/followers.js";
 import { unlockFollowerCompanion, migrateCompanionState } from "./companion.js";
 import { migrateLegacySnapshot } from "../npc/legacyContent.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 
 const ownerOf = (name) => ADVENTURER_POOL_IP.find((a) => a.name === name);
 

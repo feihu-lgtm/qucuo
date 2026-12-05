@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getAllBattleCandidates, buildBattleFighter } from "./battlePool.js";
 import { initCombatState } from "../../rules/quickBattle/battleEngine.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP } from "../adventurers/adventurersIP.js";
 
 describe("斗蛐蛐阵容池扩编", () => {
   it("OC 冒险者全量入池并单列一组（pool:oc）", () => {

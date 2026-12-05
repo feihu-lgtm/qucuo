@@ -32,8 +32,8 @@ export function buildShopInventory(shopKey) {
 //       + items/catalog.js（makeNamedItem 取具名货吃专属数值）。
 // ============================================================================
 import { ITEM_DISTRIBUTION } from "../items/distribution.js";
-import { ADVENTURER_POOL } from "../dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../adventurers/adventurersIP.js";
 import { SHOP_PROFILE, TIER_PROFILE } from "../items/regionMap.js";
 import { CATALOG_INDEX, makeNamedItem } from "../items/catalog.js";
 

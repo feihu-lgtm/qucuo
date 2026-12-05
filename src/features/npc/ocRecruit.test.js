@@ -9,7 +9,7 @@ import {
 } from "../../domain/rules/companion/companion.js";
 import { inviteCompanion } from "./inviteCompanion.js";
 import { buildLeopardUnit } from "../../domain/rules/combat/teamUnits.js";
-import { ADVENTURER_POOL_IP } from "../../domain/data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL_IP } from "../../domain/data/adventurers/adventurersIP.js";
 
 const ADVENTURER = {
   id: "adv_xiaoyuer",

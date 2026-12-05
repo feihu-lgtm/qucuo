@@ -15,7 +15,7 @@
 import {
   ROAD_EVENTS, ROAD_EVENT_BY_ID, ROAD_EVENT_CATEGORIES, PLACE_TAGS, ROAD_EVENT_RULES, livingAffinity,
 } from "../../data/roadEvents/index.js";
-import { calcDungeonCheckRate } from "../dungeon/internal.js";
+import { calcPercentCheckRate } from "../checks/percentCheckRate.js";
 import { QUALITY } from "../economy/equipment.js";
 import { WANDERING_OCS, wanderRangeOf } from "../npc/ocWander.js";
 import { ocNearFaction, makeRoadPasser } from "../../data/npc/randomPassers.js";
@@ -163,7 +163,7 @@ export function rollRoadEvent(state, destNode, { rng = Math.random, luck = statO
     situations: snapshot.situations,
     options: [
       { key: "main", label: category.options.main, check: event.check, dc: event.dc,
-        rate: event.check ? calcDungeonCheckRate(statOf(state, event.check), event.dc) : 100 },
+        rate: event.check ? calcPercentCheckRate(statOf(state, event.check), event.dc) : 100 },
       { key: "alt", label: category.options.alt, check: null, rate: 100 },
       { key: "leave", label: category.options.leave, check: null, rate: 100 },
     ],
@@ -230,7 +230,7 @@ export function resolveRoadEvent(roll, optionKey, state, { rng = Math.random, lu
   const ctx = { cast: roll.cast, destNode: roll.destNode, luck, rng };
   if (optionKey === "leave") return { optionKey, success: null, facts: [] };
   if (optionKey === "alt") return { optionKey, success: true, facts: [...parseRewardCodes(event.alt, ctx), ...feudTension(event, "alt", true)] };
-  const rate = event.check ? calcDungeonCheckRate(statOf(state, event.check), event.dc) : 100;
+  const rate = event.check ? calcPercentCheckRate(statOf(state, event.check), event.dc) : 100;
   const success = rng() * 100 < rate;
   return { optionKey, success, rate, facts: [...parseRewardCodes(success ? event.win : event.lose, ctx), ...feudTension(event, "main", success)] };
 }

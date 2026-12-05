@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { summonFollower, followerEffectInCombat, followerLeaveChance, dismissFollower, findAdventurer } from "./followers.js";
-import { ADVENTURER_POOL } from "../../data/dungeon/adventurers.js";
-import { ADVENTURER_POOL_IP } from "../../data/dungeon/adventurersIP.js";
+import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 const FULL = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP];

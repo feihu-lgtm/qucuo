@@ -8,6 +8,7 @@
 import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { Suspense, lazy } from "react";
+import { dungeonPlugin } from "../plugins/dungeonPlugin.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
 import { blackMarketLens, dailyBundles, bundleOpenedIndexes, washableFactions, BRIBE_PRICE, DISGUISE_PRICE } from "../../features/buildings/blackMarket.js";
@@ -50,7 +51,8 @@ import ChestScreen from "../screens/buildings/ChestScreen.jsx";
 import FestivalScreen from "../screens/buildings/FestivalScreen.jsx";
 import { Button } from "../primitives/index.js";
 
-const DungeonScreen = lazy(() => import("../screens/dungeon/DungeonScreen.jsx"));
+// DUNGEON-1：地宫只经插件门面懒加载；插件禁用时不挂 DUNGEON 屏幕。
+const DungeonScreen = dungeonPlugin.loadScreen ? lazy(dungeonPlugin.loadScreen) : null;
 const DEDICATED_ART_ONLY = { byType: {} };
 
 // 既卖现货又接定制的铺子（SHOP 族 + craft 字段）：现货/定制页签切换。
@@ -304,7 +306,7 @@ export const BUILDING_SCREENS = {
     <ChestScreen building={c.building} inv={c.inv} setInv={c.setInv} inline onClose={c.closeBuilding} />
   ),
   [BUILDING_TYPE.ESCORT]: escortScreen,
-  [BUILDING_TYPE.DUNGEON]: (c) => (
+  ...(DungeonScreen ? { [BUILDING_TYPE.DUNGEON]: (c) => (
     <Suspense fallback={null}>
       <DungeonScreen
         building={c.building}
@@ -322,7 +324,7 @@ export const BUILDING_SCREENS = {
         onGoldenEgg={c.handleGoldenEgg}
       />
     </Suspense>
-  ),
+  ) } : {}),
 };
 
 // 现货商店族：8 种商店类型共用同一块 TradingScreen（含 craft 定制页签）。

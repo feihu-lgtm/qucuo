@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { NPC_ART } from "./artManifest.js";
 import { npcArtUrl } from "../../../ui/art/art.js";
-import { FIXED_OC_REGISTRY } from "../dungeon/adventurersIP.js";
+import { FIXED_OC_REGISTRY } from "../adventurers/adventurersIP.js";
 
 describe("许明月立绘挂回", () => {
   it("NPC_ART 登记且文件在 public/art/npc（RIFF WebP 不是 PNG）", () => {
