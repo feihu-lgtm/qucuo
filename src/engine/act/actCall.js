@@ -11,6 +11,7 @@ import { buildPactInjectBlock } from "../../domain/rules/judge/pactLines.js";
 import { buildPaomaPreHeatNote, buildPaomaRumorNote, buildPaomaArrivalNote } from "../../domain/rules/festival/paomaSchedule.js";
 import { buildArenaNote } from "../../domain/rules/festival/huanxiArena.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
+import { applyDynamicInjectBudget, buildStageGlowBlock } from "../../domain/rules/prompt/stageGlow.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -211,9 +212,6 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // 空数组也是权威在场名册（Review 修）：内层房真无人时 visibleNpcNames=[] 是事实，
   // 落 fallback 会把据点全名册当在场——别房的宿敌/契约人被写进正文背景。
   // fallback 只服务完全没传 visibleNpcNames 的直通测试路径。
-  // WO-25H 【此地局势与风声】：11 号位动态区末尾（prepPart 之前）最多 3 行——
-  // 活跃局势卡 promptHint + 已传到此地的世界事件；全空零注入保持空档形状完全一致。
-  const livingPart = buildLivingSituationBlock(d) ? `\n\n${buildLivingSituationBlock(d)}` : "";
   // #752 U6 跑马节气：筹备周/正日背景提示进 11 号位动态区（随 time 跳变不能进冰山前缀），
   // 只作提示词交 AI 自然带进闲谈，idle 零注入不污染形状。
   // P1-2：街谈（筹备/正日每日一条）与客栈/营盘逐日入驻提示词同口径注入——
@@ -228,19 +226,21 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const pactPresentNames = Array.isArray(d.visibleNpcNames)
     ? d.visibleNpcNames
     : (d.room?.npcs || []).map((n) => n?.name);
-  const pactBlock = buildPactInjectBlock(d.varTree, pactPresentNames, d.time);
-  // WO-23B ⑨宿敌谱半块：确定性文本行，只列在场且 active 的谱中人物（最多 3 条，
-  // 含势力/tier/绰号/显著旧伤≤2/结仇强度），fakeDead/settled 不入；无谱中人物零注入。
-  // 与契约半块共用同一名册口径；两块各自独立为空，互不影响形状。
-  const nemesisBlock = buildNemesisInjectBlock(d.varTree, pactPresentNames);
-  const pactNemesisPart = [pactBlock, nemesisBlock].filter(Boolean).map((b) => `\n\n${b}`).join("");
-  // WO-24D ⑨后半·备料素材块：只读 prepSeeds 缓存的确定性文本行，块头钉死
-  // 「不是既定事实，可用可不用」——素材绝不变成事实；无有效备料零注入不污染形状。
-  const prepMaterialBlock = buildPrepMaterialBlock(
-    { room: d.room || {}, innerRoomName: d.innerRoomName ?? null, time: d.time, varTree: d.varTree || {} },
-    d.prepSeeds,
-  );
-  const prepPart = prepMaterialBlock ? `\n\n${prepMaterialBlock}` : "";
+  // 契约/宿敌（同一名册口径）、此地局势与风声、本刻舞台余光（STAGE-1）、备料素材（块头钉死非事实）
+  // 五块全是确定性文本，经 applyDynamicInjectBudget 共享 11 号位总字数（优先级见 stageGlow.js）。
+  const inject = applyDynamicInjectBudget({
+    pact: buildPactInjectBlock(d.varTree, pactPresentNames, d.time),
+    nemesis: buildNemesisInjectBlock(d.varTree, pactPresentNames),
+    living: buildLivingSituationBlock(d),
+    glow: buildStageGlowBlock(d),
+    prep: buildPrepMaterialBlock(
+      { room: d.room || {}, innerRoomName: d.innerRoomName ?? null, time: d.time, varTree: d.varTree || {} },
+      d.prepSeeds,
+    ),
+  });
+  const partOf = (text) => (text ? `\n\n${text}` : "");
+  const pactNemesisPart = partOf(inject.pact) + partOf(inject.nemesis);
+  const [livingPart, glowPart, prepPart] = [partOf(inject.living), partOf(inject.glow), partOf(inject.prep)];
   // WO-16F-F3：判官激活的 appease settle 也必须接定案单——否则判官落了账、
   // 正文却自由判成相反结果（本单要消灭的穿帮）。普通非判官 settle 仍不收尾章税。
   // B07 具名人物身份对照：往事召回/远景/重逢/信息域/契约宿敌/局势/备料这些块都会点名
@@ -250,7 +250,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // 拿它们扫出来的对照全是不在提示词里的人，纯噪音（Review 实证）。
   const legendScan = d.isSettle
     ? [d.snowLeopardContext || "", d.settleNpc ? reunionPart : "", ledgerSuffix, angrySettleNote].join("\n")
-    : [distantBlock, recallPart, reunionPart, infoDomainPart, pactNemesisPart, livingPart, prepPart].join("\n");
+    : [distantBlock, recallPart, reunionPart, infoDomainPart, pactNemesisPart, livingPart, glowPart, prepPart].join("\n");
   const legendBlock = figureIdentityLegend(
     legendScan,
     { varTree: d.varTree, companionState: d.companionState },
@@ -258,7 +258,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const legendPart = legendBlock ? `\n\n${legendBlock}` : "";
   const inChatContent = d.isSettle
     ? rulesPrefix + dynPrefix + (d.snowLeopardContext || "") + (d.settleNpc ? reunionPart : "") + ledgerSuffix + angrySettleNote + legendPart + (d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock : "") + "\n\n" + steerSuffix
-    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + paomaPart + prepPart + legendPart + sealRulePart + "\n\n" + steerSuffix;
+    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + glowPart + paomaPart + prepPart + legendPart + sealRulePart + "\n\n" + steerSuffix;
   const latestUserContent = cmdSuffix + (extraNudge || "");
 
   // 10 号位 Chat History / 11 号位 In-Chat Injection / 12 号位 User's Latest Message。
