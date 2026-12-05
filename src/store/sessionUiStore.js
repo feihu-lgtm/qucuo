@@ -84,7 +84,8 @@ export const sessionUiStore = createStore(() => ({
   // 批语栏档位（夜色精修 §四）：off=合不显示 / brief=略七类 / detail=详全类
   annoteMode: (() => {
     const v = lsGet("qucuo_annote_mode");
-    return v === "off" || v === "detail" ? v : "brief";
+    // 默认收起：批语栏要占正文右侧一栏，需要时再在设置里打开
+    return v === "brief" || v === "detail" ? v : "off";
   })(),
   mapBig: false,
   mapView: "outer",
