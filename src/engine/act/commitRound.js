@@ -16,6 +16,7 @@ import { emitChoices } from "./postCommit/choices.js";
 import { writeMemoryNote } from "./postCommit/memoryNote.js";
 import { registerMemoryFact, normalizeMemoryText } from "./postCommit/memoryFact.js";
 import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
+import { warmTalkAffection } from "./postCommit/talkWarmth.js";
 import { burnIntimateTicket } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
@@ -198,6 +199,7 @@ export function commitRound(d) {
     emergedNpcName: d.p?.emergedNpcName || "",
   }));
   applyPostResult(d, markTalkAcquaintance({ isTalk: d.isTalk, talkTarget: d.talkTarget, room: d.room, p: d.p, derivedRespondedNpcs: d.derivedRespondedNpcs })); // 对话即认识
+  applyPostResult(d, warmTalkAffection({ isTalk: d.isTalk, talkTarget: d.talkTarget, room: d.room, p: d.p, derivedRespondedNpcs: d.derivedRespondedNpcs, judgeVerdict: d.judgeVerdict, time: d.time, charm: d.char?.special?.魅力, companionState: d.getGameState?.()?.companionState, varTree: d.getGameState?.()?.varTree })); // 自然对话也涨好感
   applyPostResult(d, writeRoamLocks({  // W-ROAM 十回合交互驻足锁
     intakeTargets: d.intakeTargets, respondedNpcs: d.p?.respondedNpcs, derivedRespondedNpcs: d.derivedRespondedNpcs,
     activeTarget: d.activeTarget, talkTarget: d.talkTarget, settleNpc: d.settleNpc,
