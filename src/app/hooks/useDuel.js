@@ -254,7 +254,7 @@ export function useDuel({
       // 战果喂说书人去数字：胜负 + 你的体态档位 + 缴获名目（银两数额可写）
       const vit = Array.isArray(remainingHp) ? vitalityTier(remainingHp[0], remainingHp[1], { isPlayer: true, fightKind }).tag : "";
       const resultFact = `${outcome === "win" ? "你胜" : outcome === "lose" ? "你败" : "未分胜负"}${vit ? `，你此刻${vit}` : ""}${spoils && outcome === "win" ? `，${[spoils.money > 0 ? `缴获银两${spoils.money}两` : "", ...(spoils.items || []).map((n) => `「${n}」`)].filter(Boolean).join("、") || "对方身上没搜出什么"}` : ""}`;
-      const persona = [finishedNpc.name, finishedNpc.title, finishedNpc.brief].filter(Boolean).join("，").slice(0, 25);
+      const persona = `${finishedNpc.name}：${(finishedNpc.look || [finishedNpc.title, finishedNpc.brief].filter(Boolean).join("，")).slice(0, 25)}`;
       const orderedLogs = hasDuelHeader
         ? [settleLogs[0], ...factLines, ...settleLogs.slice(1), resultLine]
         : [...factLines, ...settleLogs, resultLine];

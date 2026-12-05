@@ -70,6 +70,8 @@ describe("坏人池硬过滤", () => {
       expect(outlaw).toMatchObject({ transientOutlaw: true, villain: true });
       expect(outlaw.levelCap).toBeGreaterThan(0);
       expect(outlaw.carry.length).toBeGreaterThan(0);
+      expect(outlaw.lookId).toMatch(/^V\d{2}$/);
+      expect(hit.res.crimeNarration.request.user).toContain(`外貌${outlaw.look}`);
       from = hit.t + 1;
     }
   });

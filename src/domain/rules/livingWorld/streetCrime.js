@@ -10,6 +10,7 @@ import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { calendarOf } from "../time/calendar.js";
 import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
 import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
+import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
 
 // seedCue 是喂给说书人的结构化事实，不是成品正文。
 export const CRIME_TYPES = Object.freeze([
@@ -66,6 +67,8 @@ const withLedger = (fn) => (prev) => {
 // 过路恶徒：暗流俗称 + 姓氏/藏名 + 方言绰号，带等级与随身物，战斗数据开打时按常规补齐。
 export function makeTransientOutlaw(group, { rng, district, time, taken = new Set() }) {
   const pool = namePoolOf(group);
+  // 坏人形象预设：外貌钩子喂说书人，lookId 对应立绘 public/art/outlaw/<id>.webp
+  const look = pickOne(outlawLooksOf(group.id), rng);
   for (let i = 0; i < 12; i += 1) {
     const name = `${group.label}·${pickOne(pool.surnames, rng)}${pickOne(pool.nicknames, rng)}`;
     if (taken.has(name)) continue;
@@ -74,7 +77,8 @@ export function makeTransientOutlaw(group, { rng, district, time, taken = new Se
       name,
       title: `${group.label}（${group.kind}）`,
       brief: `${group.kind}，${group.lore}`,
-      gender: "男",
+      gender: look?.gender || "男",
+      ...(look ? { look: look.look, lookId: look.id } : {}),
       levelCap: group.levelCap,
       outlawGroup: group.id,
       transientOutlaw: true,
@@ -114,7 +118,7 @@ const backfillKeyOf = (active) => `crime:${active.id}`;
 export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "" } = {}) {
   const type = CRIME_BY_ID[active?.type];
   const group = OUTLAW_BY_ID[active?.outlaw];
-  const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
+  const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
   const sys = phase === "start"
     ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${active?.minorVictim ? "受害者是孩子，只写险境，不写伤害细节。" : ""}${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，不写任何数字。只输出正文。`
     : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号。只输出正文。`;
