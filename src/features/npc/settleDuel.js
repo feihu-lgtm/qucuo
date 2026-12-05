@@ -79,12 +79,30 @@ function recapBattleLog(battleLog) {
   }).join("；");
 }
 
+// BATTLE-2 战斗性质语义锁：spar 点到为止切磋；hostile 敌对强战（伏击、寻仇、敌对者）；lethal 生死相搏。
+export const FIGHT_WORD = Object.freeze({ spar: "切磋", hostile: "恶战", lethal: "生死相搏" });
+export function fightKindOf(npc, { lethal = false } = {}) {
+  if (lethal || npc?.lethal) return "lethal";
+  if (npc?.forcedHostile || (npc?.hostile && !npc?.spar)) return "hostile";
+  return "spar";
+}
+export function duelOutcomeText(outcome, name, fightKind = "spar") {
+  if (fightKind === "lethal") {
+    return outcome === "win" ? `你取胜，${name}气绝身亡` : outcome === "lose" ? `你落败，重伤倒地` : "这场生死相搏未分胜负";
+  }
+  if (fightKind === "hostile") {
+    return outcome === "win" ? `你取胜，${name}重伤倒地` : outcome === "lose" ? `你落败，重伤倒地` : "这场恶战未分胜负，各自退避";
+  }
+  return outcome === "win" ? `你技高一筹，${name}抱拳认输` : outcome === "lose" ? `你技逊一筹，向${name}抱拳致意` : "这场切磋不了了之，收招罢手";
+}
+
 export function settleNpcDuel(state, npc, {
   outcome, loot, battleLog, grownMoveset, usedItems, remainingHp, dodgeStolenItems, pendingQuestBranch,
   lethal = false, spare = false,
   reportFollows = false, now = Date.now(), rng = random, createRespawnNpc,
 } = {}) {
   if (!npc) return {};
+  const fightKind = fightKindOf(npc, { lethal });
   const working = {
     ...state,
     char: state.char || {},
@@ -111,7 +129,7 @@ export function settleNpcDuel(state, npc, {
   }
   if (Array.isArray(battleLog) && battleLog.length) {
     const foe = npc.name || "对手";
-    const battleLogs = [{ t: "sys", text: `　── 与${foe}切磋 ──` }];
+    const battleLogs = [{ t: "sys", text: `　── 与${foe}${FIGHT_WORD[fightKind]} ──` }];
     if (!reportFollows) {
       battleLogs.push(...reportRounds.map((entry) => ({ t: "desc", text: `  第${entry.round}回合 ${entry.text}` })));
     }
@@ -196,12 +214,15 @@ export function settleNpcDuel(state, npc, {
     logs.push({ t: "sys", text: `  一场打过，${npc.name}胸口的恶气也撒了出去，不再与你计较。` });
   }
 
-  if (npc.name && !npc.tag) {
+  // BATTLE-2 语义锁：只有点到为止的切磋涨交情；恶战与生死相搏不涨。
+  if (npc.name && !npc.tag && fightKind === "spar") {
     const affGain = duelAffGain(outcome);
     addChange(changes, working, "varTree", (prev) => applyWrite(
       { varTree: markNpcKnown(prev || {}, npc.name) }, add(["角色", npc.name, "好感度"], affGain),
     ).state.varTree);
     logs.push({ t: "affection", text: `  💗 与${npc.name}切磋一场，交情 +${affGain}`, settlePart: "affection" });
+  } else if (npc.name && !npc.tag) {
+    addChange(changes, working, "varTree", (prev) => markNpcKnown(prev || {}, npc.name));
   }
 
   // WO-23A 宿敌谱结算钩子（系统账本直写，无 AI）：五势力门人切磋——
@@ -568,21 +589,17 @@ export function settleNpcDuel(state, npc, {
   if (outcome) addChange(changes, working, "time", updateField("time", add("time", DUEL_HOURS)));
 
   const recap = recapBattleLog(battleLog);
-  const outcomeText = outcome === "win"
-    ? `你技高一筹，${npc.name}抱拳认输`
-    : outcome === "lose"
-      ? `你技逊一筹，向${npc.name}抱拳致意`
-      : `这场切磋不了了之，收招罢手`;
+  const outcomeText = duelOutcomeText(outcome, npc.name, fightKind);
   const factId = outcome ? `duel_${npc.name}_${state.time}` : null;
   const cue = outcome
-    ? `主角与${npc.name}切磋比武，结果主角${outcome === "win" ? "技高一筹取胜" : "落于下风告负"}`
+    ? `主角与${npc.name}${FIGHT_WORD[fightKind]}，结果主角${outcome === "win" ? "技高一筹取胜" : "落于下风告负"}`
     : null;
   const witnesses = [
     npc.name,
     ...(state.room?.npcs || []).filter((entry) => entry.name !== npc.name).map((entry) => entry.name),
   ].map((name) => ({ name, 途径: "目击" }));
   if (factId) {
-    logs.push({ t: "affection", text: `　◈ ${state.char?.name || "你"} 切磋 ${npc.name} · 战斗结算`, settlePart: "title" });
+    logs.push({ t: "affection", text: `　◈ 你 ${FIGHT_WORD[fightKind]} ${npc.name} · 战斗结算`, settlePart: "title" });
   }
   // B17：一场结算一张卡——叙事块之后所有结算效果行（潜能/交情/银两/战利品/任务推进/
   // 消气/悬赏进度）统一打 settleId 落组，免非组行夹在中间把卡截成两段；

@@ -3,14 +3,13 @@ import { describe, it, expect } from "vitest";
 import { phraseNarration } from "./duelBrief.js";
 
 describe("B10 团战兜底叙事", () => {
-  it("团战 round（带 teamLines）兜底不复述逐击——只留事实行没有的 verdict", () => {
+  it("团战 round（带 teamLines）兜底不复述逐击，也不再吐「（某某吃亏）」括号短语", () => {
     const rounds = [
       { round: 5, teamLines: [{ teamText: "双子星铃以「回气」击向参昴", result: { worseName: "双子星铃" } }], text: "双子星铃以「回气」击向参昴，参昴以「双子星芒剑」相抗。（双子星铃吃亏）" },
     ];
     const out = phraseNarration(rounds);
-    expect(out.rounds[0]).toBe("（双子星铃吃亏）");
-    expect(out.rounds[0]).not.toContain("回气");
-    // 无 verdict 的团战回合留空，全空则整体 null
+    // BATTLE-2：团战事实行已是交叉矩阵主谓宾句，兜底一律留空，全空则整体 null
+    expect(out).toBeNull();
     const noVerdict = phraseNarration([{ round: 1, teamLines: [{ teamText: "x", result: {} }], text: "复述" }]);
     expect(noVerdict).toBeNull();
   });

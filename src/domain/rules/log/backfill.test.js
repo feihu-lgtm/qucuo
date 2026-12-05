@@ -40,3 +40,17 @@ describe("insertBackfill", () => {
     expect(insertBackfill(once, "k", { 0: "又一遍。" })).toBe(once);
   });
 });
+
+describe("BATTLE-2 回填覆盖", () => {
+  it("foldOnFill 占位账行在描写到位后收折到描写之下；没回填到的行原样保留", async () => {
+    const { insertBackfill: insert } = await import("./backfill.js");
+    const log = [
+      { t: "sys", text: "  第1回合 你打老孙92点", fillKey: "k", fillSlot: 0, foldOnFill: true },
+      { t: "sys", text: "  第2回合 老孙打你3点", fillKey: "k", fillSlot: 1, foldOnFill: true },
+    ];
+    const out = insert(log, "k", { 0: "你一记野球拳砸在老孙肩头。" });
+    expect(out.map((e) => [e.fillProse ? "prose" : e.folded ? "folded" : "fact", e.fillSlot])).toEqual([
+      ["prose", undefined], ["folded", 0], ["fact", 1],
+    ]);
+  });
+});

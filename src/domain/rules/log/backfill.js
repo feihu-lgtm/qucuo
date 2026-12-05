@@ -20,9 +20,12 @@ export function insertBackfill(log, key, lines) {
   if (log.some((entry) => entry?.fillKey === key && entry.fillProse)) return log;
   const next = [];
   for (const entry of log) {
-    next.push(entry);
-    if (entry?.fillKey !== key) continue;
+    if (entry?.fillKey !== key) { next.push(entry); continue; }
     const line = typeof lines[entry.fillSlot] === "string" ? lines[entry.fillSlot].trim() : "";
+    // BATTLE-2 回填覆盖：foldOnFill 的占位账行（带点数）在描写到位后收进「查招式账」小角标，
+    // 主栏先展示无数字正文；没回填到的行照旧原样展示。
+    const fold = !!(line && entry.foldOnFill);
+    if (!fold) next.push(entry);
     if (line) {
       const stamped = { t: LOG_T.DESC, text: `  ${tidyProse(line)}`, fillKey: key, fillProse: true };
       if (typeof entry.turn === "number") stamped.turn = entry.turn;
@@ -30,6 +33,7 @@ export function insertBackfill(log, key, lines) {
       if (entry.realTs != null) stamped.realTs = entry.realTs;
       if (entry.settleId) stamped.settleId = entry.settleId; // B17：回填白描随账行落同一结算组
       next.push(stamped);
+      if (fold) next.push({ ...entry, folded: true });
     }
   }
   return next;

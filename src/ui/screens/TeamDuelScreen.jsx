@@ -27,8 +27,9 @@ import TeamUnitCard from "./duel/TeamUnitCard.jsx";
 import { styles } from "./duel/teamDuelStyles.js";
 import { addTeamDodgeStealNotes, excludeDodgeStolenItems, useDuelDodgeSteal } from "./useDuelDodgeSteal.js";
 import { THEME_VARS } from "../../utils/theme.js";
-import { isQuietMove } from "../../domain/rules/combat/moveVerb.js";
+import { formatClashFact } from "../../domain/rules/combat/clashFact.js";
 export default function TeamDuelScreen({ enemies, companions = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
+  const fightKind = enemies?.[0]?.lethal ? "lethal" : enemies?.[0]?.forcedHostile ? "hostile" : "spar";
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
   // moveMul 在出招时叠进攻击招倍率——见下方 pickMoveForUnit）。
   const combatBuff = resolveCombatBuff(pendingCombatBuff);
@@ -161,18 +162,22 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
         const who = (u) => (u?.id === playerUnit.id ? "你" : u?.name);
         if (e.skipped) return { ...e, text: `${who(e.actor)}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
         const { actor, target, result } = e;
-        const quiet = isQuietMove(actor.move);
-        const parry = target.move ? `，${who(target)}以「${target.move.name}」招架` : `，${who(target)}来不及招架`;
-        const hits = [result.damageToB > 0 ? `打中${who(target)}${result.damageToB}点` : null, result.damageToA > 0 ? `${quiet ? "被趁隙打了" : "反被震伤"}${result.damageToA}点` : null].filter(Boolean).join("，");
-        const redirect = e.targetRedirected ? "（原目标已倒，转打此人）" : "";
+        // BATTLE-2：交叉动作矩阵出句——每个动作分句带显式主语，趁隙打断写明是谁用什么招，
+        // 倒下紧跟致命一击；占位留点数，promptFact 只给档位喂说书人。
+        const clash = formatClashFact({
+          a: { name: actor.name, isPlayer: actor.id === playerUnit.id, move: actor.move, hp: result.hpAfterA },
+          b: { name: target.name, isPlayer: target.id === playerUnit.id, move: target.move, hp: result.hpAfterB },
+          dmgToA: result.damageToA, dmgToB: result.damageToB, healA: result.hpRestoreA, healB: result.hpRestoreB,
+          statusToA: result.statusAppliedToA, statusToB: result.statusAppliedToB,
+          redirected: !!e.targetRedirected, fightKind,
+        });
         const rename = (n) => (n === actor.name ? who(actor) : n === target.name ? who(target) : n);
         return {
           ...e, result: { ...result, nameA: who(actor), nameB: who(target), worseName: rename(result.worseName) },
           notes: result.notes,
           statusLog: [...result.statusLogA, ...result.statusLogB],
-          text: quiet
-            ? `${who(actor)}运起「${actor.move.name}」${hits ? `，${hits}` : ""}。`
-            : `${who(actor)}以「${actor.move.name}」打${who(target)}${redirect}${parry}，${hits || (target.move ? "被化解了" : "没打中")}。`,
+          text: clash.placeholder,
+          promptFact: clash.promptFact,
         };
       });
       setRounds(prev => [...prev, { round, lines }]);

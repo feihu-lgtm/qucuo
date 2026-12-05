@@ -82,6 +82,17 @@ function warmthLine(npc, attrs) {
   return parts.join("，");
 }
 
+// BATTLE-2：市井恶行结下的仇（账本 varTree.世界.市井恶行.grudges）与对主角的记恨。
+function streetFeudLine(name, attrs, varTree) {
+  const foes = [...new Set((varTree?.世界?.市井恶行?.grudges || [])
+    .filter((g) => g?.a === name || g?.b === name)
+    .map((g) => (g.a === name ? g.b : g.a)))].slice(-3);
+  const parts = [];
+  if (foes.length) parts.push(`因一桩市井恶行与${foes.join("、")}结了仇`);
+  if (attrs?.记恨) parts.push("记恨主角曾助纣为虐害过自己");
+  return parts.join("，");
+}
+
 // 为每位在场角色输出独立分块 { name, text }。
 // clapboardEntries 经 filterEntriesForViewer 按该角色视角过滤——raw_memory 条目的
 // 他人心理（rawText）在过滤层已被覆写成 publicText，想泄也泄不出去。
@@ -103,6 +114,9 @@ export function buildNpcSoulFrames({ visibleNpcs = [], varTree = {}, time = 0, c
     const sliceLine = slice ? renderLifeSliceLine(slice, time) : null;
     lines.push(sliceLine || livelihoodLine(npc, time));
     lines.push(warmthLine(npc, attrs));
+    // BATTLE-2 市井恶行结仇：再次出场时说书人知道他与谁结过仇、是否记恨主角。
+    const feud = streetFeudLine(npc.name, attrs, varTree);
+    if (feud) lines.push(feud);
     // WO-25A 外观与伤势：显眼装束取 deriveAppearance（随身装备 live 源），
     // 伤势读 varTree.世界.人物动态[name].hpRatio（离线战力记账，无记录即无恙不展开）。
     const { gear } = deriveAppearance(npc);

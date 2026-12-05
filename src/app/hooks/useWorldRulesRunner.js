@@ -2,6 +2,7 @@ import { snowLeopardRule } from "../../features/quest/snowLeopard.js";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map/ambush.js";
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
+import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { useEffect, useRef, useState } from "react";
 import { createCoalescedCheck, createWorldRules } from "../../engine/worldRules.js";
@@ -155,6 +156,8 @@ export function useWorldRulesRunner({
             // 只留规则自带的确定性公屏行（零成本账签），事实由主回合 11 号位
             // 【方才人物进出】与【本刻舞台余光】交主说书人一笔带过，经 finalizeTurn 单一出口落账。
             applyResult(featureCtx(), result);
+            // BATTLE-2 市井恶行：标头已落日志，正文交说书人后台回填
+            if (result.crimeNarration) narrateCrimeInBackground(result.crimeNarration);
             if (result.forcedDuelNpc) {
               // 伏击开战先掐断自动寻路，不然打完还会接着往下跑剩下的路段。
               schedulerRef?.current?.clearRouteQueue?.();

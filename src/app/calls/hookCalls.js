@@ -185,6 +185,31 @@ export function registerHookCalls() {
     blocks: ["goldenEgg.prize.sys", "goldenEgg.prize.user"],
     schema: EGG_PRIZE_SCHEMA,
   });
+
+  // BATTLE-2 市井恶行现场与收场：事实种子与双方人设由 streetCrime.crimeNarrationRequest 拼好，
+  // 说书人只写正文，按回填槽原位插到系统标头下；无 API 或失败只留标头。
+  definePrompt("block", "crime.scene.sys", {
+    label: "市井恶行说书指令",
+    slot: "sys",
+    text: (ctx) => ctx.request?.sys || "",
+  });
+
+  definePrompt("block", "crime.scene.user", {
+    label: "市井恶行事实种子",
+    slot: "user",
+    text: (ctx) => ctx.request?.user || "",
+  });
+
+  definePrompt("call", "crime.scene", {
+    group: "async",
+    label: "市井恶行现场",
+    execution: "async_background",
+    route: "primary",
+    reviewDesc: "恶行开场与收场各写一段，回填到系统标头下；作废时只留标头",
+    defaultMaxTokens: 600,
+    join: "",
+    blocks: ["crime.scene.sys", "crime.scene.user"],
+  });
 }
 
 registerHookCalls();
