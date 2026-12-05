@@ -28,22 +28,22 @@ describe("货架换源：slot 分区 + 归宿过滤", () => {
 });
 
 describe("钟爱价档（quoteBuy）", () => {
-  it("普通件底价；中钟爱 3 倍；挚爱默认拒售", () => {
+  it("普通件底价；中钟爱 3 倍；挚爱好感不足开天价 5 倍（SHOP-1：包裹除挂载外都能买）", () => {
     const bag = normalize2(NPC.carriedItems[1]);
     expect(quoteBuy(bag, 0)).toEqual({ mode: "normal", price: 40 });
     const mid = normalize2(NPC.carriedItems[2]); // cherish 60
     expect(quoteBuy(mid, 0)).toEqual({ mode: "cherish", price: 90 });
     const bel = normalize2(NPC.carriedItems[0]); // cherish 95
-    expect(quoteBuy(bel, 0)).toEqual({ mode: "beloved", price: null });
+    expect(quoteBuy(bel, 0)).toEqual({ mode: "beloved", price: 4440 });
   });
 
   it("割爱放行：好感≥60 且挚爱 → 2 倍价", () => {
     const bel = normalize2(NPC.carriedItems[0]);
     expect(quoteBuy(bel, 60)).toEqual({ mode: "geai", price: 1776 });
-    expect(quoteBuy(bel, 59)).toEqual({ mode: "beloved", price: null });
+    expect(quoteBuy(bel, 59)).toEqual({ mode: "beloved", price: 4440 });
   });
 
-  it("mount 与 sellable=false 只展示不可买", () => {
+  it("mount 只展示不可买；sellable=false 压箱底 4 倍价可买", () => {
     const mount = normalize2(NPC.carriedItems[3]);
     expect(quoteBuy(mount, 100)).toEqual({ mode: "mount", price: null });
     // 信物 cherish=90 落挚爱档——好感不够拒售，够 60 可以割爱
@@ -51,6 +51,7 @@ describe("钟爱价档（quoteBuy）", () => {
     expect(quoteBuy(normalize2(trophy), 0).mode).toBe("beloved");
     const lowCherish = { name: "某物", category: "misc", quality: "白", sellable: false, cherish: 10 };
     expect(quoteBuy(normalize2(lowCherish), 0).mode).toBe("notForSale");
+    expect(quoteBuy(normalize2(lowCherish), 0).price).toBeGreaterThan(0);
   });
 });
 
@@ -83,10 +84,13 @@ describe("买入结算 buyFromNpcCarry", () => {
     expect(res.tradeDelta.sold.name).toBe("沉甸甸的碎银荷包");
   });
 
-  it("挚爱拒售 → 好感 60 割爱 2 倍放行 + 特殊日志", () => {
-    const refuse = buyFromNpcCarry(NPC, { name: "元宝金冠襦装" }, { money: 9999, affection: 0 });
-    expect(refuse.ok).toBe(false);
-    expect(refuse.logs[0].text).toContain("挚爱");
+  it("挚爱好感不足开天价（钱不够买不成、够就成交）→ 好感 60 割爱 2 倍 + 特殊日志", () => {
+    const short = buyFromNpcCarry(NPC, { name: "元宝金冠襦装" }, { money: 4439, affection: 0 });
+    expect(short.ok).toBe(false);
+    const dear = buyFromNpcCarry(NPC, { name: "元宝金冠襦装" }, { money: 9999, affection: 0 });
+    expect(dear.ok).toBe(true);
+    expect(dear.price).toBe(4440);
+    expect(dear.logs[0].text).toContain("天价");
     const geai = buyFromNpcCarry(NPC, { name: "元宝金冠襦装" }, { money: 9999, affection: 60 });
     expect(geai.ok).toBe(true);
     expect(geai.price).toBe(1776);

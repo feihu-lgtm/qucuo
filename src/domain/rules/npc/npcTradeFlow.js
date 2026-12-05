@@ -43,10 +43,10 @@ export function carryBasePrice(entry) {
 }
 
 /**
- * 买入报价（§2.2 + 工单口径）：
- * - mount 挂载 → 只展示不可买；
- * - cherish ≥80（挚爱）→ 默认拒售；好感 ≥60 触发「割爱」按 2 倍价放行；
- * - sellable=false → 不卖占位；
+ * 买入报价（§2.2 + 工单口径；SHOP-1 起包裹里除挂载外一律能买）：
+ * - mount 挂载 → 只展示不可买（随从/坐骑不是货）；
+ * - cherish ≥80（挚爱）→ 好感 ≥60「割爱」2 倍价；好感不足「天价」5 倍；
+ * - sellable=false（信物/秘籍）→「压箱底」4 倍价；
  * - cherish 50-79（中钟爱）→ 3 倍价；
  * - 其余 → 底价。
  * @returns {{mode:"normal"|"cherish"|"geai"|"beloved"|"notForSale"|"mount", price:number|null}}
@@ -71,9 +71,9 @@ export function quoteBuy(entry, affection = 0, priceMod = null) {
   if (entry?.slot === "mount") return { mode: "mount", price: null };
   if (cherish >= 80) {
     if (affection >= 60) return { mode: "geai", price: modded(base * 2) };
-    return { mode: "beloved", price: null };
+    return { mode: "beloved", price: modded(base * 5) };
   }
-  if (entry?.sellable === false) return { mode: "notForSale", price: null };
+  if (entry?.sellable === false) return { mode: "notForSale", price: modded(base * 4) };
   if (cherish >= 50) return { mode: "cherish", price: modded(base * 3) };
   return { mode: "normal", price: Math.max(0, Math.round(base * mod)) };
 }
@@ -133,8 +133,6 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
   // 不然加价局买得起却收原价（倒找差价），降价局按高价收还多扣钱。
   const quote = quoteBuy(entry, affection, priceMod);
   if (quote.mode === "mount") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往身后一护——这不算货。` }] };
-  if (quote.mode === "beloved") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}摇摇头，抱紧了「${entry.name}」——挚爱之物，给再多钱也不卖。` }] };
-  if (quote.mode === "notForSale") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}笑着摆手：「这个不卖。」` }] };
   if (money < quote.price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${entry.name}」要 ${quote.price} 两。` }] };
   const nextCarriedItems = (npc.carriedItems || []).filter(i => itemKey(i) !== itemKey(live));
   const delta = { sold: live };
@@ -145,6 +143,10 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
     ? [{ t: "sys", text: `  ${npc.name}脱下了${entry.name}，换到你手上。` }] : [];
   const logs = [...(quote.mode === "geai"
     ? [{ t: "item", text: `  ${npc.name}攥着「${entry.name}」看了半晌，终是咬牙塞给你——念在情分，${quote.price} 两，算是割爱。` }]
+    : quote.mode === "beloved"
+      ? [{ t: "item", text: `  ${npc.name}抱着「${entry.name}」犹豫了好一阵，开了个天价：${quote.price} 两，你照数付了。` }]
+    : quote.mode === "notForSale"
+      ? [{ t: "item", text: `  「${entry.name}」是${npc.name}压箱底的东西，${quote.price} 两才肯松手。` }]
     : quote.mode === "cherish"
       ? [{ t: "item", text: `  ${npc.name}肉疼地掂了掂「${entry.name}」，报了平时三倍的价：${quote.price} 两。` }]
       : [{ t: "item", text: `  你花费${quote.price}两，购得「${entry.name}」。` }]), ...wornOff];
@@ -202,5 +204,26 @@ export function applyTradeToNpcState(npcState, npc, delta) {
   return {
     ...(npcState || {}),
     [key]: { ...prev, name: npc?.name ?? prev.name, trade: applyNpcTradeDelta(prev.trade, delta) },
+  };
+}
+
+/**
+ * 今日货买入（SHOP-1，纯函数）：校验库存与银两 → {ok, price, item, count, npcState, logs}。
+ * shelfItem 是 npcStockShelf 给出的货架条目（终价 buyPrice、余量 qty）；
+ * 实例 id 每份新造，进背包互不覆盖。
+ */
+export function buyFromNpcStock(npc, shelfItem, { money = 0, npcState = {}, day = 0, count = 1, recordSale } = {}) {
+  const left = shelfItem?.qty ?? 0;
+  if (!shelfItem?.stock || left < 1) return { ok: false, logs: [{ t: "sys", text: `  「${shelfItem?.name || "那件货"}」今天卖完了，明日再来。` }] };
+  const n = Math.max(1, Math.min(count, left));
+  const price = shelfItem.buyPrice * n;
+  if (money < price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${shelfItem.name}」${n > 1 ? `${n}份` : ""}要 ${price} 两。` }] };
+  const { stock: _s, qty: _q, signature: _g, fixedPrice: _f, buyPrice: _b, ...template } = shelfItem;
+  const stamp = `${npc?.id ?? npc?.name}_${day}_${shelfItem.name}`;
+  const items = Array.from({ length: n }, (_, i) => ({ ...template, id: `${stamp}_${(npcState?.[npc?.id ?? npc?.name]?.stock?.sold?.[shelfItem.name] || 0) + i}`, equipped: false }));
+  return {
+    ok: true, price, items, count: n,
+    npcState: recordSale(npcState, npc, day, shelfItem.name, n),
+    logs: [{ t: "item", text: `  你花费${price}两，从${npc?.name || "对方"}那里购得「${shelfItem.name}」${n > 1 ? `×${n}` : ""}。` }],
   };
 }

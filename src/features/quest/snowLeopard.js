@@ -90,14 +90,17 @@ export function resolveSnowInteraction(state, cmd) {
   if (SNOW_UNCERTAIN_RE.test(cmd) || SNOW_HOW_RE.test(cmd)) return null;
   if (/[不别莫勿]把/.test(cmd)) return null; // 「别把X喂给雪豹」整句禁止式
   if (/[没未]把[^，。！？,.!?：:；;]{0,12}喂/.test(cmd)) return null; // 「我没把肉喂给雪豹」过去否定（有标点隔断的「没把肉烤熟，直接喂」不在此列）
-  if (!cmd.includes("雪豹") && !/挠|搔|喂/.test(cmd)) return null;
+  if (!cmd.includes("雪豹") && !/挠|搔|喂|顺毛|撸毛/.test(cmd)) return null;
   const flags = state.flags || [];
 
   // 挠痒：明确给雪豹挠痒（或「挠痒」且雪豹在场唯一语境）
   if (!flags.includes("snow_spirit_scratch") && !snowNegated(cmd, "[挠搔抓]")) {
     // 必须雪豹是被挠对象：「给/替/帮/为雪豹…挠」或「挠…雪豹」直接及物；
     // 「我挠挠头，雪豹看着」这类自挠/旁观不误触发
-    const scratchHit = /(给|替|帮|为)雪豹.{0,4}(挠|搔|抓)|(挠|搔|抓)(一?挠|一?搔|一?抓)?雪豹/.test(cmd);
+    // 没点名对象的「（挠痒痒）」「顺顺毛」：当前互动对象正是雪豹、且句中没点名别的在场者，也算挠雪豹。
+    const others = (state.room?.npcs || []).map((n) => n?.name).filter((name) => name && name !== "雪豹");
+    const focusHit = state.focus === "雪豹" && /挠|搔|顺毛|撸毛/.test(cmd) && !others.some((name) => cmd.includes(name));
+    const scratchHit = focusHit || /(给|替|帮|为)雪豹.{0,4}(挠|搔|抓)|(挠|搔|抓)(一?挠|一?搔|一?抓)?雪豹/.test(cmd);
     if (scratchHit) {
       return {
         kind: "scratch",

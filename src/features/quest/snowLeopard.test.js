@@ -162,3 +162,14 @@ describe("filterSnowModelFlags 收紧", () => {
     expect(out).toEqual(["other_flag"]);
   });
 });
+
+describe("SHOP-1 挠痒不必点名：当前互动对象是雪豹", () => {
+  it("「（挠痒痒）」在对着雪豹时触发，对着别人或句中点名别人时不触发", () => {
+    const room = { name: "鱼定村", npcs: [{ name: "雪豹" }, { name: "夏明珠" }] };
+    expect(resolveSnowInteraction(base({ room, focus: "雪豹" }), "（挠痒痒）")?.kind).toBe("scratch");
+    expect(resolveSnowInteraction(base({ room, focus: "雪豹" }), "顺顺毛")?.kind).toBe("scratch");
+    expect(resolveSnowInteraction(base({ room, focus: "夏明珠" }), "（挠痒痒）")).toBeNull();
+    expect(resolveSnowInteraction(base({ room, focus: "雪豹" }), "给夏明珠挠痒痒")).toBeNull();
+    expect(resolveSnowInteraction(base({ room }), "（挠痒痒）")).toBeNull();
+  });
+});

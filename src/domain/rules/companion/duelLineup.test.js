@@ -93,10 +93,15 @@ describe("切磋只带出战位那一个", () => {
     expect(buildLeopardUnit(cs.imported_铁伯.data).movesetLocal.map((m) => m.name)).toContain("精钢盾甲");
   });
 
-  it("独自上阵打朵朵走 1v1，对手的随从不下场；对手是出战伙伴本人时也是 1v1", () => {
-    expect(duelLineup({}, duoduoNpc())).toMatchObject({ team: false, enemies: [{ name: "元朵朵" }] });
+  it("对手的随从跟着下场：独自打朵朵是 1v2，带出战伙伴是 2v2；没随从的对手照旧一人", () => {
+    const solo = duelLineup({}, duoduoNpc());
+    expect(solo.team).toBe(true);
+    expect(solo.enemies.map((e) => e.name)).toEqual(["元朵朵", "铁伯"]);
+    expect(solo.enemies[1]).toMatchObject({ followerOf: "元朵朵" });
+    expect(solo.enemies[1].moveset?.length).toBeGreaterThan(0);
+    expect(duelLineup(unlockSnowLeopard({}), duoduoNpc()).enemies).toHaveLength(2);
     expect(duelAllies(recruit(DUODUO), { name: "元朵朵" })).toEqual([]);
-    expect(duelLineup(unlockSnowLeopard({}), duoduoNpc()).enemies).toHaveLength(1);
+    expect(duelLineup(recruit(DUODUO), { name: "路人甲" }).enemies.map((e) => e.name)).toEqual(["路人甲"]);
   });
 });
 

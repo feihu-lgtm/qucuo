@@ -26,7 +26,10 @@ import { soupKitchenRepGain } from "../../domain/rules/economy/soupKitchen.js";
 import { factionTurnInOf } from "../../domain/rules/economy/factionTurnIn.js";
 import { isNpcKnown, INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
 import { herbDonationRepGain } from "../../domain/rules/economy/herbDonation.js";
-import { applyFactionRep } from "../../domain/rules/economy/factionRep.js";
+import { applyFactionRep, factionShopCoef } from "../../domain/rules/economy/factionRep.js";
+import { npcDailyStock, npcStockShelf } from "../../domain/rules/npc/npcShop.js";
+import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
+import { calendarOf } from "../../domain/rules/time/calendar.js";
 
 function composeUpdates(first, second) {
   return (prev) => {
@@ -321,11 +324,19 @@ export function tradeWithNpc(state, npc) {
     stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
   });
   const sections = buildCarryShelf(npc, affection, priceMod);
+  // SHOP-1 今日货：身份+游戏日种子刷新、按份数补满，店里陈列一并上架可买（npcShop.js）；
+  // 掌柜的招牌货（随身杂物）只在今日货里出，不在随身之物里重复。
+  const district = state.room?.name;
+  const day = calendarOf(state.time).day;
+  const stock = npcStockShelf(npc, {
+    npcState: refreshed?.npcState ?? state.npcState, district, day, priceMod,
+    wit: bargainStats.智谋 ?? 5, repCoef: factionShopCoef(state.varTree, district), discount: discountedBuyPrice,
+  });
+  const signature = new Set(npcDailyStock(npc, { district, day }).filter((s) => s.signature).map((s) => s.name));
+  sections.bag = sections.bag.filter((entry) => !signature.has(entry.name));
   const items = flattenShelf(sections);
-  // 旧独立货架（OC 货单/店档）改作「店里陈列」：保留展示但不走随身清单成交。
   const displayData = buildOcShopInventory(npc.name) || rollShopStock(npc.name, state.time) || buildShopInventory(npc.name);
-  const display = (displayData?.items || []).map(i => ({ ...i, displayOnly: true }));
-  if (!items.length && !display.length) {
+  if (!items.length && !stock.length) {
     return { logs: [{ t: "sys", text: `  ${npc.name}摆摆手，「身无长物，没什么好交易的。」` }] };
   }
   return {
@@ -333,7 +344,7 @@ export function tradeWithNpc(state, npc) {
       npcName: npc.name,
       npcId: npc.id ?? npc.name,
       district: state.room?.name,
-      shopName: displayData?.shopName || `${npc.name}的随身货`,
+      shopName: displayData?.shopName || `${npc.name}的货`,
       sections,
       sellCoef: sellCoefOf(npc, affection),
       // WO-27D 小贩货郎担：UI footer 挂「塞看茶钱/对春点掀夹层」叙事先行按钮
@@ -342,7 +353,7 @@ export function tradeWithNpc(state, npc) {
       promo: refreshed ? refreshed.promo : (isDailyShopNpc(npc) ? promoForDay(dailyShopDayKey()) : null),
       priceNotes,
       priceMod,
-      items: [...items, ...display],
+      items: [...items, ...stock],
     },
     // 日更刷新落账：换货后的 room + 记了刷新日的 npcState + 吆喝日志。
     ...(refreshed ? { changes: { room: refreshed.room, npcState: refreshed.npcState }, logs: refreshed.logs } : {}),

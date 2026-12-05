@@ -33,7 +33,9 @@ describe("货架三分区（buildCarryShelf→面板数据）", () => {
     expect(cherishHearts(0)).toBe("");
     const s = buildCarryShelf(mkNpc([ROBE]));
     expect(s.equipment[0].cherish).toBe(95);
-    expect(s.equipment[0].notForSale).toBe(true); // 挚爱拒售
+    // SHOP-1：包裹除挂载外都能买——挚爱好感不足开天价，不再拒售
+    expect(s.equipment[0].notForSale).toBe(false);
+    expect(s.equipment[0].quoteMode).toBe("beloved");
   });
 });
 

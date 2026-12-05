@@ -402,9 +402,9 @@ export async function resolveIntent(cmd, env) {
   // 双调用判官链里旧提取断档，改由系统在叙事前经统一边界落定（否定/假设/
   // 询问不误触发、无肉不触发、flag 已有不重复），prompt 只接"已结算"说明。
   let snowSettled = false;
-  if (!isTalk && !isSettle) {
+  if (!isSettle && (!isTalk || talkTarget === "雪豹")) {
     const snowHit = resolveSnowInteraction({
-      questProgress, flags, inv, room, innerRoomName, char,
+      questProgress, flags, inv, room, innerRoomName, char, focus: talkTarget || activeTarget,
     }, cmd);
     if (snowHit) {
       snowSettled = true;
