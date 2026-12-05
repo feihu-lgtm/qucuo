@@ -406,14 +406,13 @@ export function duelAlly(companionState, foe) {
 }
 
 // 切磋只带出战位那一个上场：主人和随从是两个人，谁在出战位谁上，另一个不跟着下场。
-export function duelAllies(companionState, foe) {
-  const lead = duelAlly(companionState, foe);
-  return lead ? [lead] : [];
-}
+export function duelAllies(companionState, foe) { const lead = duelAlly(companionState, foe); return lead ? [lead] : []; }
 
 // 切磋阵容：己方=玩家+出战伙伴，敌方=对手+其随从（followerDuel.js）；任一边多于一人走团战，否则 1v1。
 export function duelLineup(companionState, foe) {
-  const allies = duelAllies(companionState, foe), enemies = [foe, ...foeFollowerUnits(foe).filter((u) => !followingCompanionKey(companionState, u.name))];
+  // extraAllies：临时站到你这边的人（市井恶行里「助纣为虐」时的行凶者），形状同同伴 data
+  const allies = [...duelAllies(companionState, foe), ...(foe?.extraAllies || []).map((data) => ({ data }))];
+  const enemies = [foe, ...foeFollowerUnits(foe).filter((u) => !followingCompanionKey(companionState, u.name))];
   return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };
 }
 

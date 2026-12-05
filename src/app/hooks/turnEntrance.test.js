@@ -9,7 +9,7 @@ const hooks = {
   usePlayerActionHandlers: "handleComfort handleSwitchCompanion handleResolveTrauma enterSeaOfMind leaveSeaOfMind",
   usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift markLettersRead sendRendezvous",
   useCardImportHandlers: "handleImportNpcs handleImportPlayer handleImportWorld handleCreateCharacter handleOpeningFinish handleBodyProfileChange",
-  useDuel: "handleNpcDuel confirmDuel cancelDuel duelFinishHandler resetDuel",
+  useDuel: "handleNpcDuel confirmDuel cancelDuel duelFinishHandler resetDuel handleCrimeChoice",
   useQuestPanel: "forceAdvanceQuest triggerQuestFromPanel triggerQuestChoice savePersuasionProgress finishPersuasion",
 };
 const nonMutating = new Set(["pigeonDelayShichen", "handleOpeningFinish"]);

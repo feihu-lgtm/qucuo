@@ -17,7 +17,8 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
-import { activeCrimeOf, closeCrime } from "../../domain/rules/livingWorld/streetCrime.js";
+import { activeCrimeHere, activeCrimeOf, closeCrime } from "../../domain/rules/livingWorld/streetCrime.js";
+import { createImportedCompanion } from "../../domain/rules/companion/companion.js";
 
 export function consumeDuelRequest(result, {
   opts = {}, isStale, isTalk, interactMode, recognize,
@@ -110,7 +111,7 @@ export function useDuel({
   // V3：autoProceedAfterLook——队列/判官链接续路径下未端详目标只做纯状态落账+
   // 简短系统提示，不再 act("look ...") 跑一整轮说书（多扣 1-2 时辰且中断流程），
   // 随后直接 recognize+拉起切磋确认。skipCaptureUndo=true 即队列接续路径默认开启。
-  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false } = {}) => applyResult(featureCtx(), async () => {
+  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false, crimeAbet = null } = {}) => applyResult(featureCtx(), async () => {
     const isStale = createTurnStaleCheck(turnGenerationRef);
     // BATTLE-1：对正在行凶的人出手就是见义勇为——一律生死相搏，可以下杀手
     const crime = activeCrimeOf(gameStore.getState(), npc.name);
@@ -150,7 +151,10 @@ export function useDuel({
     setActiveTarget(npc.name);
     // WO-23C2d：生死战 lethal 意图沿 duelPending 对象传递——
     // 展开复制不污染原 npc 对象，普通切磋 lethal 恒 false 零串场。
-    await openDuelAfterNarration({ addLog, setDuelPending, isStale }, lethal ? { ...npc, lethal: true, ...(crime ? { crimeId: crime.id } : {}) } : npc);
+    // BATTLE-2「助纣为虐」：对手是受害者，行凶者临时站到你这边，二打一
+    const duelNpc = crimeAbet ? { ...npc, crimeId: crimeAbet.id, crimeRole: "abet", extraAllies: crimeAbet.allies }
+      : lethal ? { ...npc, lethal: true, ...(crime ? { crimeId: crime.id } : {}) } : npc;
+    await openDuelAfterNarration({ addLog, setDuelPending, isStale }, duelNpc);
   }, { feature: "npc.duel" }), [act, addLog, captureUndo, interactMode, setActiveTarget, setDuelPending, turnGenerationRef]);
 
   const confirmDuel = useCallback(() => applyResult(featureCtx(), () => {
@@ -250,8 +254,9 @@ export function useDuel({
       }
       applyResult(featureCtx(), { ...result, logs: [] });
       // BATTLE-1 见义勇为收场：赢了救下受害者（好感、善缘），输了行凶者扬长而去
-      const crimeNow = finishedNpc.crimeId ? activeCrimeOf(gameStore.getState(), finishedNpc.name) : null;
-      if (crimeNow?.id === finishedNpc.crimeId) applyResult(featureCtx(), closeCrime(gameStore.getState(), crimeNow, { outcome: outcome === "win" ? "win" : "lose" }));
+      const crimeNow = finishedNpc.crimeId ? activeCrimeHere(gameStore.getState()) : null;
+      const abet = finishedNpc.crimeRole === "abet";
+      if (crimeNow?.id === finishedNpc.crimeId) applyResult(featureCtx(), closeCrime(gameStore.getState(), crimeNow, { outcome: `${abet ? "abet" : ""}${outcome === "win" ? (abet ? "Win" : "win") : (abet ? "Lose" : "lose")}` }));
       try {
         const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
         maybeGrantEpithets(rosterBefore, rosterAfter);
@@ -307,5 +312,19 @@ export function useDuel({
     setPendingQuestBranch(null);
   }, { feature: "duel.reset" }), [setDuelingNpc, setPendingQuestBranch]);
 
-  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel };
+  // BATTLE-2 市井恶行三条路：见义勇为（生死相搏）、袖手旁观（两人自己打）、助纣为虐（二打一）
+  // 袖手旁观直接结案（两人自己打，说书人写）；另两条转进切磋入口，打完由 duelFinishHandler 结案。
+  const handleCrimeChoice = useCallback((key) => applyResult(featureCtx(), () => {
+    const st = gameStore.getState();
+    const active = activeCrimeHere(st);
+    if (!active) return null;
+    const find = (name) => (st.room?.npcs || []).find((n) => n.name === name);
+    const perp = find(active.perp), victim = find(active.victim);
+    if (key === "watch" || !perp || !victim) return applyResult(featureCtx(), closeCrime(st, active, { outcome: "watch" }));
+    if (key === "help") handleNpcDuel(perp, { lethal: true, autoProceedAfterLook: true });
+    if (key === "abet") handleNpcDuel(victim, { autoProceedAfterLook: true, crimeAbet: { id: active.id, allies: [createImportedCompanion(perp)] } });
+    return null;
+  }, { feature: "crime.choice" }), [handleNpcDuel]);
+
+  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, handleCrimeChoice };
 }
