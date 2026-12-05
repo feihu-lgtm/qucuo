@@ -19,6 +19,8 @@ export function appendConvo({ newConvo, rawFull, p, time, derivedRespondedNpcs, 
         // 加房间头标记，当前房间的不知情者不得复述他处密谈细节。
         ...(roomName ? { room: roomName, innerRoomName: innerRoomName ?? null } : {}),
         ...(responded.length ? { respondedNpcs: [...new Set(responded)] } : {}),
+        // SEAL-1：本轮情节节拍与分量（扁平标量，只在判官尾章回合出现），随 convo 快照回滚。
+        ...(typeof p?.sealBeat === "string" ? { beat: p.sealBeat, salience: p.sealSalience } : {}),
       }],
     },
   };

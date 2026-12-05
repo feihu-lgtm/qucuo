@@ -34,8 +34,9 @@ export function buildStageGlowBlock({ varTree, time, room, innerRoomName } = {})
 }
 
 // 11 号位共享总字数预算：契约、宿敌、此地局势与风声、本刻舞台余光、备料素材五个块合计
-// 不超过上限。salience 标量（SEAL-1）未落地前按确定性优先级分配：在场者的账（契约、宿敌）
-// 最先保住，其次此地局势，再次舞台余光，非事实的备料素材最后。超限的块按行截断，
+// 不超过上限。按确定性块级优先级分配：在场者的账（契约、宿敌）最先保住，其次此地局势，
+// 再次舞台余光，非事实的备料素材最后。SEAL-1 的 salience 是「上一轮正文这一段的分量」，
+// 不是这五个输入块各自的分量，拿它给块排序没有对应关系，故此处刻意不接。超限的块按行截断，
 // 标题行之外一行内容都放不下时整块不注入。
 export const DYNAMIC_INJECT_BUDGET_CHARS = 600;
 export const DYNAMIC_BLOCK_PRIORITY = Object.freeze(["pact", "nemesis", "living", "glow", "prep"]);
