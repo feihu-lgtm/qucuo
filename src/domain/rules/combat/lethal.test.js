@@ -1,6 +1,6 @@
 // WO-23C2a 生死战 lethal 边界契约测试
 import { describe, expect, it } from "vitest";
-import { lethalVerdict, recordLethalOutcome } from "./lethal.js";
+import { slainNames, lethalVerdict, recordLethalOutcome } from "./lethal.js";
 import { settleNpcDuel } from "../../../features/npc/settleDuel.js";
 
 function duelState() {
@@ -60,5 +60,13 @@ describe("settleNpcDuel lethal 接线", () => {
     const st = duelState();
     delete st.varTree.世界;
     expect(() => settleNpcDuel(st, foe, { outcome: "win", battleLog: [], lethal: true })).not.toThrow();
+  });
+});
+
+describe("BATTLE-1 slainNames", () => {
+  it("垂死、已死、未重逢的假死者算死人；已重逢与手下留情的不算", () => {
+    const book = { 甲: { status: "dying" }, 乙: { status: "dead" }, 丙: { status: "fakeDead", fakeDead: true }, 丁: { status: "fakeDead", fakeDead: true, returnedAt: 9 }, 戊: { status: "spared" } };
+    expect([...slainNames({ 世界: { 生死: book } })].sort()).toEqual(["丙", "乙", "甲"].sort());
+    expect(slainNames({}).size).toBe(0);
   });
 });

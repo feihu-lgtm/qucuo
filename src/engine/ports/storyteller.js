@@ -48,7 +48,14 @@ export function hasApiKey() {
 // 短润色调用：经 withAI 的 flavor 档强制关思考（thinkingMode:off）并剥除思考标签——
 // 思考与输出共享 token 预算，会把两三句正文截断在半句（项目已知坑）。
 // 成功返回清理后的正文，任何失败返回 null，绝不抛出。
-export async function askStoryteller(sys, user, { callLabel, maxTokens = 2000 } = {}) {
+// 在全局温度上加 warmth，按厂商上限钳制：Anthropic 只收 0~1，其余厂商收到 2，这里取 1.5 封顶。
+export function warmTemperature(cfg, warmth = 0) {
+  const base = Number.isFinite(cfg?.temperature) ? cfg.temperature : 1;
+  const cap = cfg?.apiType === "anthropic" ? 1 : 1.5;
+  return Math.min(cap, base + warmth);
+}
+
+export async function askStoryteller(sys, user, { callLabel, maxTokens = 2000, warmth = 0 } = {}) {
   let cfg;
   try {
     cfg = loadConfig();
@@ -60,7 +67,7 @@ export async function askStoryteller(sys, user, { callLabel, maxTokens = 2000 } 
     const res = await withAI(
       "storyteller.flavor",
       { sys, user, callLabel, maxTokens },
-      { ai: webAi, apiCfg: cfg, throwOnError: false },
+      { ai: webAi, apiCfg: cfg, throwOnError: false, ...(warmth ? { temperature: warmTemperature(cfg, warmth) } : {}) },
     );
     return res.ok && res.text ? res.text : null;
   } catch {

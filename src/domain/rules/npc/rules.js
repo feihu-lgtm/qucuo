@@ -16,6 +16,7 @@ import { arenaRoster, isArenaDay, ARENA_DISTRICT, ARENA_INNER } from "../festiva
 import { getDistrictSnapshot } from "../livingWorld/projectWorld.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
+import { slainNames } from "../combat/lethal.js";
 import { parseQuestPlace, questPlaceDistrict } from "../quests/questPlace.js";
 
 // 已入队的驻场人不再重复注入房间：companionCandidate（雪豹）、OC 驻场（homeDistrict 出身，
@@ -111,8 +112,7 @@ export const residentNpcRule = {
     state.varTree?.世界?.驻足锁,
     // 游走册即 OC 冒险者位置真源：有人挪窝/进出本据点都要触发重建
     state.varTree?.世界?.游走册,
-    // WO-25H 活世界：编队册/据点局势/势力账/人物动态变动都可能改写驻场（旗号走上方 state.flags，DUAL-1 已无 世界.旗号 账面）
-    state.varTree?.世界?.编队册,
+    state.varTree?.世界?.编队册, // WO-25H 活世界：编队册/据点局势/势力账/人物动态/生死簿变动都可能改写驻场
     state.varTree?.世界?.据点局势,
     state.varTree?.世界?.tension,
     state.varTree?.世界?.势力战力,
@@ -120,6 +120,7 @@ export const residentNpcRule = {
     state.varTree?.世界?.人物动态,
     // P2-8：欢喜擂连胜账也是注入名册输入——胜过的人下次重建不再上台
     state.varTree?.世界?.欢喜擂,
+    state.varTree?.世界?.生死,
   ],
   run(state, { importedRegistry, roomMap, companionState = state.companionState, livingWorldRegistry = null }) {
     const { room, time, questProgress = {}, flags = [], char } = state;
@@ -138,8 +139,8 @@ export const residentNpcRule = {
           .filter((npc) => !(roomName === "后山平台" && PAOMA_FESTIVAL_GUEST_NAMES.has(npc.name) && !festivalGuestRoom(npc.name, time)))
           .map((npc) => npc.name)),
     );
-    // 常驻写了 goneFlags（被处决、囚禁等），任一 flag 已立就不再出现，旧缓存里的也清掉
-    const isGoneResident = (npc) => (npc.goneFlags || []).some((flag) => flags.includes(flag));
+    // 常驻写了 goneFlags（被处决、囚禁等）任一已立，或生死簿记了死（见义勇为击杀等），就不再出现，旧缓存也清掉
+    const slain = slainNames(state.varTree), isGoneResident = (npc) => slain.has(npc.name) || (npc.goneFlags || []).some((flag) => flags.includes(flag));
     const goneResidentNames = new Set(getResidentNpcs(room.name).filter(isGoneResident).map((npc) => npc.name));
     const recruitedInRoom = recruitedNemesisNames(state.varTree);
     const staleNames = new Set((room.npcs || [])
@@ -152,7 +153,7 @@ export const residentNpcRule = {
     });
 
     const recruitedNames = recruitedNemesisNames(state.varTree);
-    const notRecruited = (npc) => !recruitedNames.has(npc?.name);
+    const notRecruited = (npc) => !recruitedNames.has(npc?.name) && !slain.has(npc?.name);
     // 赴约在外不重建：人钉在约会地（rendezvous arrived/met），游走池/老家日更名单再注入一个
     // 就是两地双身（Review 实证）。信号直接读约会单，与 rendezvous.js 同源不造平行机制。
     const rdvAwayNames = new Set((state.varTree?.世界?.约会 || [])
@@ -243,8 +244,7 @@ export const residentNpcRule = {
             }),
         ]
       : [];
-    // 时段表里标了 homeGuaranteed 的游走池人物（苏宛），此刻该回本据点自家房间（房间 residentNpcName 指名）时保底出场，
-    // 不吃当日抽样——她是茶货铺的主人，情感线后两段要她在铺子里。
+    // 时段表里标了 homeGuaranteed 的游走池人物（苏宛），此刻该回本据点自家房间（房间 residentNpcName 指名）时保底出场，不吃当日抽样——她是茶货铺的主人。
     const scheduledHomeNpcs = NPC_POOL
       .filter((npc) => npc.homeGuaranteed && Array.isArray(npc.schedule))
       .filter(notRecruited)

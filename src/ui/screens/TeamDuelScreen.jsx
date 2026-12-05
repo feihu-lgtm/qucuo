@@ -155,21 +155,23 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
       // MudRPG onFinish 的逐回合系统日志和AI整场战报都直接复用这行文字）
       const lines = turnLog.map(e => {
         addTeamDodgeStealNotes([e], playerUnit.id, playerIntent?.move, { id: enemyUnits[0]?.id, carriedItems: enemies[0]?.carriedItems }, tryStealOnDodge);
-        if (e.skipped) return { ...e, text: `${e.actor.name}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
-        const { actor, target, result } = e, clash = target.move ? `，${target.name}以「${target.move.name}」相抗` : `，${target.name}无暇他顾`;
-        // 【点名是谁占上风】原来只写"占了上风/被压了一头"，不说主语——
-        // 2v2 里一行文字有两三个人名，读者根本分不清是谁赢了那一下（实测反馈）。
-        // matchup "A" 是出手方(actor)赢、"B" 是应战方(target)赢。
-        const updown = result.matchup === "A" ? `${actor.name}占了上风` : result.matchup === "B" ? `${target.name}占了上风` : "两招同门相撞";
-        const redirect = e.targetRedirected ? "（原目标已倒，转火）" : "";
-        const dmg = [result.damageToB > 0 ? `${target.name}受创${result.damageToB}` : null, result.damageToA > 0 ? `${actor.name}受创${result.damageToA}` : null].filter(Boolean).join("，");
+        // BATTLE-1 战报行：「谁以什么招打谁，谁怎么招架，打中多少/反被震伤多少」，玩家一律称「你」，
+        // 回气守势这类不伤人的招写「运起」；不再出「占了上风」「同门相撞」这类系统用语。
+        const who = (u) => (u?.id === playerUnit.id ? "你" : u?.name);
+        if (e.skipped) return { ...e, text: `${who(e.actor)}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
+        const { actor, target, result } = e;
+        const quiet = /status|defen|状态|防御|回气|守/i.test(`${actor.move?.type || ""}${actor.move?.name || ""}`);
+        const parry = target.move ? `，${who(target)}以「${target.move.name}」招架` : `，${who(target)}来不及招架`;
+        const hits = [result.damageToB > 0 ? `打中${who(target)}${result.damageToB}点` : null, result.damageToA > 0 ? `${quiet ? "被趁隙打了" : "反被震伤"}${result.damageToA}点` : null].filter(Boolean).join("，");
+        const redirect = e.targetRedirected ? "（原目标已倒，转打此人）" : "";
+        const rename = (n) => (n === actor.name ? who(actor) : n === target.name ? who(target) : n);
         return {
-          ...e,
+          ...e, result: { ...result, nameA: who(actor), nameB: who(target), worseName: rename(result.worseName) },
           notes: result.notes,
           statusLog: [...result.statusLogA, ...result.statusLogB],
-          // 破折号去掉，改用句号断开：原来"…相抗——占了上风。"读起来像半句话被硬接上，
-          // 而且项目的成文铁律本来就写着"禁冒号破折号"。
-          text: `${actor.name}以「${actor.move.name}」击向${target.name}${redirect}${clash}。${updown}${dmg ? "。" + dmg : ""}。`,
+          text: quiet
+            ? `${who(actor)}运起「${actor.move.name}」${hits ? `，${hits}` : ""}。`
+            : `${who(actor)}以「${actor.move.name}」打${who(target)}${redirect}${parry}，${hits || (target.move ? "被化解了" : "没打中")}。`,
         };
       });
       setRounds(prev => [...prev, { round, lines }]);
