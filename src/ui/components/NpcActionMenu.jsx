@@ -12,7 +12,6 @@
 
 import GiftPicker from "./GiftPicker.jsx";
 import React, { useLayoutEffect, useState } from "react";
-import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
 import {
   beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
@@ -65,7 +64,8 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
     playList("npc-zoom-follow", { token: "--cont-menu" });
     revealFrom(panel, consumeCapture("npc-zoom-panel"));
   }, [zoom]);
-  const isMerchant = !!QUCUO_SHOPS[npc.name] || hasOcShop(npc.name);
+  // SHOP-1：人人都有今日货、包裹除挂载外都能买，交易按钮对所有 NPC 开放（同行伙伴除外，由交易入口给拒词）。
+  const isMerchant = !npc.companion;
   // 伙伴候选（雪豹/墨团等）：官方六件套之外单独一个"邀请入队"按钮，只在
   // 尚未解锁且已认人（inviteBlocked 由上层按 companionInviteBlock 算好）时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
   // （细看/送礼/拜师/偷窃仍然对已入队的雪豹开放；切磋自 B02 起对自己人收着，见下）。
