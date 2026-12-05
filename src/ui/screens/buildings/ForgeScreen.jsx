@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { craftQuote, craftNote } from "../../../app/buildingWorld.js";
+import { COOKWARE_MATERIAL, cookwareCommissionsHere } from "../../../store/cookwareView.js";
 
 // 铁匠铺/铸剑坊：拿料定制。玩家填【材料/类别/要求】三栏 → 点"求个方案"→ 小模型出 3 个候选
 // 成品(名字/类别/词条/描述) → 三选一 → 选定才扣定金下单 → 约24时辰后自动送货入袋。
@@ -10,7 +11,9 @@ import { craftQuote, craftNote } from "../../../app/buildingWorld.js";
 const QUAL_COLOR = { 白: "var(--ink-text)", 绿: "var(--ink-leaf)", 蓝: "var(--ink-sky)", 紫: "var(--violet)", 橙: "var(--ink-amber)", 红: "var(--ink-rose)" };
 const CAT_CN = { weapon: "武器", armor: "护甲", accessory: "饰品" };
 
-export default function ForgeScreen({ building, char, time, flags, onClose, inline, onCommission, onDesign }) {
+export default function ForgeScreen({ building, char, time, flags, onClose, inline, onCommission, onCookwareCommission, onDesign }) {
+  // COOK-1：本据点铁铺能定制的锅具（锅具谱 commission 登记），拿熟铁料加工钱当场打
+  const cookwareOptions = cookwareCommissionsHere();
   const [material, setMaterial] = useState("");
   const [category, setCategory] = useState("");
   const [requirement, setRequirement] = useState("");
@@ -96,6 +99,19 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
             {designErr && <div style={{ color: "var(--ink-rose)", fontSize: "var(--fs-xs)", marginTop: 8 }}>{designErr}</div>}
             <div style={{ color: "var(--forge-hint)", fontSize: "var(--fs-2xs)", marginTop: 10 }}>出方案不花钱，选定一件才付 {forgeCostNow} 两定金。约 24 时辰后打成、伙计送货上门。</div>
           </>
+        )}
+
+        {!pendingFlag && !candidates && cookwareOptions.length > 0 && onCookwareCommission && (
+          <div className="forge-cookware">
+            <div className="forge-cookware-title">定制锅具 · 自带一块「{COOKWARE_MATERIAL}」，当场打好</div>
+            {cookwareOptions.map((opt) => (
+              <div className="forge-cookware-row" key={opt.id}>
+                <span className="forge-cookware-name">{opt.name}（{opt.quality}）</span>
+                <span className="forge-cookware-desc">{opt.desc}</span>
+                <Btn label={`工钱 ${opt.cost} 两`} disabled={(char?.money || 0) < opt.cost} onClick={() => onCookwareCommission(opt.id)} />
+              </div>
+            ))}
+          </div>
         )}
 
         {!pendingFlag && candidates && (

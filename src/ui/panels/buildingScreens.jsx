@@ -63,7 +63,7 @@ function shopWithCraftScreen(c, shopData, trading) {
       {c.tabs("mobile-trading-tabs-desktop")}
       {c.craftTab === "shop" ? trading : (c.isJade
         ? <JadeShopScreen building={{ ...c.building, flags: c.flags }} char={c.char} inv={c.inv} time={c.time} inline onClose={c.closeBuilding} onDesign={c.handleJadeDesign} onCraft={c.handleJadeCraft} />
-        : <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onDesign={c.handleForgeDesign} />)}
+        : <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onCookwareCommission={c.handleCookwareCommission} onDesign={c.handleForgeDesign} />)}
     </>
   );
 }
@@ -277,7 +277,7 @@ export const BUILDING_SCREENS = {
     <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} />
   ),
   [BUILDING_TYPE.FORGE]: (c) => (
-    <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onDesign={c.handleForgeDesign} />
+    <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onCookwareCommission={c.handleCookwareCommission} onDesign={c.handleForgeDesign} />
   ),
   [BUILDING_TYPE.JEWELRY]: (c) => (
     <JadeShopScreen building={{ ...c.building, flags: c.flags }} char={c.char} inv={c.inv} time={c.time} inline onClose={c.closeBuilding} onDesign={c.handleJadeDesign} onCraft={c.handleJadeCraft} />

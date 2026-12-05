@@ -307,6 +307,8 @@ export const TANGMEN_TIANJI_CONFIG = withDungeonDefaults({
     carry: [
       { name: "玄甲护心镜", category: "armor", quality: "紫" },
     ],
+    // COOK-1 锅具谱：首领必掉，全图唯一一口
+    guaranteedLoot: [{ name: "蜀南唐堡机关笼", category: "misc", quality: "紫" }],
     reward: { money: 220, exp: 40, pot: 46 },
   },
   puzzles: [

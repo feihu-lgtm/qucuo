@@ -8,7 +8,7 @@ const matches = (item, spec) => spec.id ? item?.id === spec.id : itemKey(item) =
 
 export const innerGroundItemsRule = {
   id: "map.inner-ground-items",
-  deps: (state) => [state.room?.name, state.innerRoomName, state.inv],
+  deps: (state) => [state.room?.name, state.innerRoomName, state.inv, state.flags],
   run(state) {
     if (!state.room?.name) return null;
     const district = state.room.name;
@@ -32,6 +32,8 @@ export const innerGroundItemsRule = {
     }
 
     const items = specs
+      // COOK-1：全图只掉一次的物件（锅具）见旗不再补
+      .filter((spec) => !(spec.onceFlag && (state.flags || []).includes(spec.onceFlag)))
       .filter((spec) => !(state.room.items || []).some((item) => matches(item, spec))
         && !(state.inv || []).some((item) => matches(item, spec)))
       .map((spec) => ({ spec, item: { ...(spec.id ? { ...makeGameItem(spec), id: spec.id } : makeGameItem(spec)), innerRoom: state.innerRoomName } }));

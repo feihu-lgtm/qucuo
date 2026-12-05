@@ -163,6 +163,8 @@ export const PAOMA_GOODS = getContent("itemGroup", "PAOMA_GOODS").map(id => getC
 export const BROTHEL_BM_GOODS = getContent("itemGroup", "BROTHEL_BM_GOODS").map(id => getContent("item", id));
 // 雪域三宗（萨迦/噶举/苯门）与打箭炉具名物
 export const SNOWLAND_SECTS_GOODS = getContent("itemGroup", "SNOWLAND_SECTS_GOODS").map(id => getContent("item", id));
+// COOK-1 锅具谱 18 口锅与熟铁料（灶性与来路见 domain/rules/economy/cooking.js）
+export const COOKWARE_GOODS = getContent("itemGroup", "COOKWARE_GOODS").map(id => getContent("item", id));
 
 // ============================================================================
 // 核心：把 catalog 条目实例化成一个完整物品对象
@@ -260,6 +262,7 @@ export const CATALOG = [
   ...HERO54_GOODS,           // 54 侠客初始随身装备（v0.24.19 字段表落地）
   ...SNOWLAND_SECTS_GOODS,   // 雪域三宗与打箭炉具名物
   ...BROTHEL_BM_GOODS,         // 风月寒榻与三大黑市具名物（WO-27A，表里同效）
+  ...COOKWARE_GOODS,           // COOK-1 锅具谱 18 口锅与熟铁料
 ];
 
 // name → 条目，供"按名取物"（任务发放具名物品、商店铺货、AI 引用时反查数值）
