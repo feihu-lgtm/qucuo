@@ -3,8 +3,9 @@ import {
   TECHNIQUES, TECHNIQUE_IDS, COOKWARE, COOKWARE_BY_ID, DEFAULT_COOKWARE_ID,
   RECIPES, matchRecipe, canUseTechnique, computeDish, genericDishEffect,
   ownedCookware, availableMaterials, isCookingMaterial, INGREDIENT_LORE,
-  reconcileCookingSlots,
+  reconcileCookingSlots, STOVE_TRAITS, TECHNIQUE_TRAIT, cookwareHasTrait, cookwareSources, missingStoveHint,
 } from "./cooking.js";
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { STARTER_COOKING_STOCK, defaultChestStock } from "../map/homestead.js";
 
 describe("cooking · 配方裁决 matchRecipe", () => {
@@ -36,17 +37,53 @@ describe("cooking · 配方裁决 matchRecipe", () => {
   });
 });
 
-describe("cooking · 技法可用性 canUseTechnique", () => {
-  it("蒸必须有 canSteam 的炊具", () => {
+describe("cooking · 技法可用性 canUseTechnique（COOK-1 按灶性）", () => {
+  it("蒸要能蒸的锅", () => {
     expect(canUseTechnique("蒸", COOKWARE_BY_ID[DEFAULT_COOKWARE_ID])).toBe(false); // 旧铁锅不能蒸
     expect(canUseTechnique("蒸", COOKWARE_BY_ID.zhenglong)).toBe(true);            // 蒸笼能蒸
     expect(canUseTechnique("蒸", COOKWARE_BY_ID.qingtongding)).toBe(true);         // 青铜鼎能蒸
   });
 
-  it("其余技法不挑炊具", () => {
-    for (const tid of TECHNIQUE_IDS.filter(t => t !== "蒸")) {
+  it("烤要明火架、腌要封坛；炖炒是通用技法，任何锅、没锅都行", () => {
+    expect(canUseTechnique("烤", COOKWARE_BY_ID[DEFAULT_COOKWARE_ID])).toBe(false);
+    expect(canUseTechnique("烤", COOKWARE_BY_ID.kaojia)).toBe(true);
+    expect(canUseTechnique("腌", COOKWARE_BY_ID[DEFAULT_COOKWARE_ID])).toBe(false);
+    expect(canUseTechnique("腌", COOKWARE_BY_ID.caitan)).toBe(true);
+    for (const tid of ["炖", "炒"]) {
       expect(canUseTechnique(tid, COOKWARE_BY_ID[DEFAULT_COOKWARE_ID])).toBe(true);
       expect(canUseTechnique(tid, null)).toBe(true);
+    }
+  });
+
+  it("酿酒专用的蒸馏器不上灶，也不进灶房炊具列表", () => {
+    expect(canUseTechnique("炖", COOKWARE_BY_ID.zhengliuqi)).toBe(false);
+    expect(ownedCookware([{ name: "锦官城蒸馏器" }]).some((c) => c.id === "zhengliuqi")).toBe(false);
+    expect(ownedCookware([{ name: "锦官城蒸馏器" }], { includeBrew: true }).some((c) => c.id === "zhengliuqi")).toBe(true);
+  });
+
+  it("金银错鼎全部灶性", () => {
+    for (const trait of STOVE_TRAITS) expect(cookwareHasTrait(COOKWARE_BY_ID.jinyincuoding, trait)).toBe(true);
+  });
+});
+
+describe("cooking · 缺锅提示 missingStoveHint", () => {
+  it("能开火时不提示", () => {
+    expect(missingStoveHint("炖", COOKWARE_BY_ID[DEFAULT_COOKWARE_ID], [])).toBeNull();
+  });
+  it("包里没有对的锅：写明缺哪种灶性、听说哪里有", () => {
+    const hint = missingStoveHint("烤", COOKWARE_BY_ID[DEFAULT_COOKWARE_ID], [COOKWARE_BY_ID[DEFAULT_COOKWARE_ID]]);
+    expect(hint).toContain("明火架");
+    expect(hint).toContain("听说");
+    expect(hint).toContain("跑马会炭烤架");
+  });
+  it("包里有对的锅：提示换上哪一口", () => {
+    const hint = missingStoveHint("腌", COOKWARE_BY_ID[DEFAULT_COOKWARE_ID], [COOKWARE_BY_ID.caitan]);
+    expect(hint).toContain("「黑风寨腌菜坛」");
+    expect(hint).not.toContain("听说");
+  });
+  it("每种灶性都至少有一口锅能开（缺口都有路标）", () => {
+    for (const tid of Object.keys(TECHNIQUE_TRAIT)) {
+      expect(COOKWARE.some((c) => canUseTechnique(tid, c)), tid).toBe(true);
     }
   });
 });
@@ -135,11 +172,36 @@ describe("cooking · 数据自洽", () => {
     expect(TECHNIQUE_IDS).toEqual(["炖", "炒", "烤", "腌", "蒸"]);
   });
 
-  it("10 件炊具，品阶分布 白3/绿4/蓝2/紫1", () => {
-    expect(COOKWARE).toHaveLength(10);
+  it("锅具谱 18 口，品阶分布 白4/绿6/蓝5/紫2/红1，id 与名字都唯一", () => {
+    expect(COOKWARE).toHaveLength(18);
     const byQ = {};
     COOKWARE.forEach(c => { byQ[c.quality] = (byQ[c.quality] || 0) + 1; });
-    expect(byQ).toEqual({ 白: 3, 绿: 4, 蓝: 2, 紫: 1 });
+    expect(byQ).toEqual({ 白: 4, 绿: 6, 蓝: 5, 紫: 2, 红: 1 });
+    expect(new Set(COOKWARE.map((c) => c.id)).size).toBe(18);
+    expect(new Set(COOKWARE.map((c) => c.name)).size).toBe(18);
+  });
+
+  it("灶性只取五种之一；canSteam 与「能蒸」一致", () => {
+    for (const c of COOKWARE) {
+      for (const t of c.traits) expect(STOVE_TRAITS).toContain(t);
+      expect(c.canSteam).toBe(c.traits.includes("能蒸"));
+    }
+  });
+
+  it("每口锅至少一条获取通路", () => {
+    for (const c of COOKWARE) expect(cookwareSources(c).length, c.name).toBeGreaterThan(0);
+  });
+
+  it("每口锅都进了物品名录，名字、品阶、描述与锅具谱一致", () => {
+    for (const c of COOKWARE) {
+      const entry = CATALOG_INDEX[c.name];
+      expect(entry, c.name).toBeTruthy();
+      expect(entry.quality).toBe(c.quality);
+      expect(entry.desc).toBe(c.desc);
+      expect(entry.tags).toContain("炊具");
+      for (const t of c.traits) expect(entry.tags).toContain(t);
+    }
+    expect(CATALOG_INDEX.熟铁料).toBeTruthy();
   });
 
   it("恰好一件默认锅，且至少一件能蒸", () => {

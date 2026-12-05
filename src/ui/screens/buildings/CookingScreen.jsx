@@ -3,7 +3,7 @@ import { useOverlayCloseGuard } from "../../../utils/overlayClose.js";
 import ModalShell from "../../primitives/ModalShell.jsx";
 import {
   TECHNIQUES, TECHNIQUE_IDS, COOKWARE, COOKWARE_BY_ID, DEFAULT_COOKWARE_ID,
-  matchRecipe, canUseTechnique, computeDish, genericDishEffect,
+  matchRecipe, canUseTechnique, computeDish, genericDishEffect, missingStoveHint, techniqueTrait,
   ownedCookware, availableMaterials, INGREDIENT_LORE, reconcileCookingSlots,
 } from "../../../domain/rules/economy/cooking.js";
 import { shareKitchenOf } from "../../../features/buildings/venue.js";
@@ -114,7 +114,8 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
   function fire(share = false) {
     if (fx?.kind === "ok") return;
     if (!filled.length) { setWarn("灶膛烧得正旺，可锅里空空如也——先放点料。"); setFx({ kind: "fail" }); return; }
-    if (!techOk) { setWarn(`${TECHNIQUES[techniqueId].icon} 「${techniqueId}」需要能蒸的炊具（蒸笼/石灶釜/青铜鼎）。换一件家什。`); setFx({ kind: "fail" }); return; }
+    // COOK-1：缺锅时写明缺哪种灶性、包里哪口能用、听说哪里有
+    if (!techOk) { setWarn(`${TECHNIQUES[techniqueId].icon} ${missingStoveHint(techniqueId, cookware, cookwares)}`); setFx({ kind: "fail" }); return; }
     if (!dish) { setWarn("这几样凑在一起，灶神直摇头——翻翻菜谱，换种搭配或技法再试。"); setFx({ kind: "fail" }); return; }
     const t = TECHNIQUES[techniqueId];
     onCook?.({
@@ -192,7 +193,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
                   color: sel ? "var(--ink-wood-deep)" : "var(--ink-tan)", fontSize: "var(--fs-md)", fontWeight: "bold", letterSpacing: 2,
                   opacity: usable ? 1 : 0.45, textShadow: sel ? "0 1px 0 rgba(255,255,255,.3)" : "0 1px 2px var(--black)" }}>
                 {t.icon} {tid}
-                {!usable && <span style={{ position: "absolute", top: -5, right: -3, fontSize: "var(--fs-2xs)", color: "var(--ink-amber)" }}>需蒸笼</span>}
+                {!usable && <span style={{ position: "absolute", top: -5, right: -3, fontSize: "var(--fs-2xs)", color: "var(--ink-amber)" }}>需{techniqueTrait(tid) || "换锅"}</span>}
               </div>
             );
           })}

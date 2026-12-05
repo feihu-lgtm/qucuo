@@ -54,6 +54,7 @@ export function buildCombatNpc(tpl, prefix) {
     desc: tpl.desc || tpl.brief || "",
     personality: tpl.personality,
     carry: tpl.carry || [],
+    ...(tpl.guaranteedLoot ? { guaranteedLoot: tpl.guaranteedLoot } : {}), // COOK-1：首领必掉（锅具谱）
     ocAdventurer: tpl.ocAdventurer,
     npcRef: tpl.npcRef,
     rainbowStyle: tpl.rainbowStyle,

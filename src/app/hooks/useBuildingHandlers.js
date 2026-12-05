@@ -18,6 +18,7 @@ import {
   travelByCarriage,
 } from "../../features/buildings/logic.js";
 import {
+  commissionCookware,
   commissionForge,
   craftJade,
   settleGambleStone,
@@ -382,6 +383,12 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     }));
   }, { feature: "building.forgeCommission" }), [captureUndo]);
 
+  // COOK-1：铁铺拿熟铁料定制锅具，当场交货
+  const handleCookwareCommission = useCallback((potId) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyResult(featureCtx(), commissionCookware(gameStore.getState(), potId));
+  }, { feature: "building.cookwareCommission" }), [captureUndo]);
+
   const handleJadeCraft = useCallback((chosen, jadeItemId, currentTime, threeFields) => applyResult(featureCtx(), () => {
     captureUndo();
     applyResult(featureCtx(), craftJade(gameStore.getState(), {
@@ -609,6 +616,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleClaimDynamicBounty,
     handleGambleSettle,
     handleForgeCommission,
+    handleCookwareCommission,
     handleJadeCraft,
     handleListenRumor,
     handleJoinSect,

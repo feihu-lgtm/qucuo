@@ -47,6 +47,8 @@ export const GUIXU_BRONZE_PALACE_CONFIG = withDungeonDefaults({
       { name: "古铜重剑", category: "weapon", quality: "紫" },
       { name: "玄麻祭天袍", category: "armor", quality: "紫" },
     ],
+    // COOK-1 锅具谱：首领必掉，全图唯一一口
+    guaranteedLoot: [{ name: "三星堆仿青铜鼎", category: "misc", quality: "紫" }],
     reward: { money: 175, exp: 34, pot: 38 },
   },
   puzzle: {
