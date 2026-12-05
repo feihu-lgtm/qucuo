@@ -39,10 +39,7 @@ import { applyResult } from "../../features/run.js";
 import { recordWorldChronicle } from "../../engine/ports/recallBlock.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { gameActions, gameStore, subscribeGameReplaced } from "../../store/gameStore.js";
-import { roamReactionBackfill } from "./roamReactionBackfill.js";
-import { lifeVignetteBackfill } from "./lifeVignetteBackfill.js";
 import { npcPairVignetteRule } from "../../domain/rules/livingWorld/npcPairInteraction.js";
-import { newBackfillKey } from "../../engine/ports/backfill.js";
 
 
 // WO-25M：事件录游标——扫到上次见过的 id 为止，之后的都是新事件。
@@ -150,46 +147,10 @@ export function useWorldRulesRunner({
             scanChronicleTail();
             // WO-06：房间缓存写走 applyResult 统一写入口（changes.roomCache → setRoomCache）
             if (result.roomMap) result.changes = { ...result.changes, roomCache: result.roomMap };
-            // W-ROAM 增量：本拍有玩家视野内进出动向时，末条占位行打 backfill 标记
-            // （离线/无 Key 即保底），随后异步 roam.reaction 白描原位补到其下。
-            let roamKey = null;
-            let roamTrigger = null;
-            // WO-25K：本拍起了同屋微互动时，占位行打 backfill 标记（保底），
-            // 异步 life.vignette 白描原位替换；与 roam 同拍的概率极低，各占各的占位行。
-            let vignetteKey = null;
-            if (result.pairVignette && result.logs?.length) {
-              vignetteKey = newBackfillKey("lifeVignette");
-              const vlogs = [...result.logs];
-              // 按占位行文本定位本规则自己的那条——不与 roam 的末条进出动向混淆
-              const vidx = vlogs.findIndex((l) => l?.text === result.pairVignette.line);
-              const target = vidx >= 0 ? vidx : vlogs.length - 1;
-              vlogs[target] = { ...vlogs[target], fillKey: vignetteKey, fillSlot: 0 };
-              result = { ...result, logs: vlogs };
-            }
-            if (result.roamMovements?.length && result.logs?.length) {
-              roamKey = newBackfillKey("roamReact");
-              const cur = gameStore.getState();
-              roamTrigger = { roomName: cur.room?.name || "", innerRoomName: cur.innerRoomName ?? null };
-              const logs = [...result.logs];
-              logs[logs.length - 1] = { ...logs[logs.length - 1], fillKey: roamKey, fillSlot: 0 };
-              result = { ...result, logs };
-            }
+            // STAGE-1：roam.reaction / life.vignette 两条后台白描调用已裁撤。进出与微互动
+            // 只留规则自带的确定性公屏行（零成本账签），事实由主回合 11 号位
+            // 【方才人物进出】与【本刻舞台余光】交主说书人一笔带过，经 finalizeTurn 单一出口落账。
             applyResult(featureCtx(), result);
-            if (roamKey) {
-              roamReactionBackfill(result.roamMovements, {
-                key: roamKey,
-                triggerRoomName: roamTrigger.roomName,
-                triggerInnerRoomName: roamTrigger.innerRoomName,
-              });
-            }
-            if (vignetteKey) {
-              const cur = gameStore.getState();
-              lifeVignetteBackfill(result.pairVignette, {
-                key: vignetteKey,
-                triggerRoomName: cur.room?.name || "",
-                triggerInnerRoomName: cur.innerRoomName ?? null,
-              });
-            }
             if (result.forcedDuelNpc) {
               // 伏击开战先掐断自动寻路，不然打完还会接着往下跑剩下的路段。
               schedulerRef?.current?.clearRouteQueue?.();

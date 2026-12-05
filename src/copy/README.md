@@ -6,7 +6,7 @@
 
 ```js
 import { loadCopy } from "./copy/loadCopy.js";
-const ROAM_REACTION_SYS = loadCopy("roamReaction.sys.txt");
+const ROAD_RESOLUTION_SYS = loadCopy("roadResolution.sys.txt");
 ```
 
 （不要直接 `import txt from "./x.txt?raw"`——vite/vitest 能吃，但纯 node 门禁脚本会崩；loadCopy 同构封装两头通吃。）

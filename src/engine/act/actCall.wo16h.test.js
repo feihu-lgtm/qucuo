@@ -97,3 +97,21 @@ describe("WO-16H-H1 11号位十二段拼装顺序", () => {
     expect(none).not.toContain("SEAL");
   });
 });
+
+describe("STAGE-1 11 号位【本刻舞台余光】", () => {
+  const world = {
+    日总结: [],
+    微戏: { lastTurn: 100, last: { turn: 100, room: "鱼定村", inner: null, outcome: "阿甲与阿乙拼桌叙旧——两人关系又近了半分" } },
+  };
+  it("有同屋既成事实时注入余光块，位于此地局势之后、篇幅导向之前；无事实零注入", () => {
+    const withGlow = inChatOf(buildMainCallPayload(null, true, makeDeps({
+      time: 100, room: { name: "鱼定村", npcs: [] }, innerRoomName: null, varTree: { 角色: {}, 世界: world },
+    })));
+    expect(withGlow).toContain("【本刻舞台余光】（可写可不写，写则一笔带过；不得改动下列事实，不得让其中人物离场）");
+    expect(withGlow).toContain("阿甲与阿乙拼桌叙旧");
+    const without = inChatOf(buildMainCallPayload(null, true, makeDeps({
+      time: 103, room: { name: "鱼定村", npcs: [] }, innerRoomName: null, varTree: { 角色: {}, 世界: world },
+    })));
+    expect(without).not.toContain("本刻舞台余光");
+  });
+});

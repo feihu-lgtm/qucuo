@@ -145,6 +145,17 @@ describe("WO-25K 微互动筛选与结算", () => {
     expect(picked.cooldownWrite.lastTurn).toBe(t);
     expect(picked.line).toContain("低声搭上了话");
   });
+
+  it("STAGE-1：冷却账记下最近一幕的既成事实，供主回合【本刻舞台余光】只读", () => {
+    const st = mkState();
+    const t = findFiringTime(st);
+    const picked = pickPairVignette({ ...st, time: t });
+    expect(picked.cooldownWrite.last).toEqual({ turn: t, room: "鱼定村", inner: "村口", outcome: picked.outcome });
+    const result = npcPairVignetteRule.run({ ...st, time: t }, { firstRun: false, previousDeps: [t - 1, "鱼定村", "村口"] });
+    expect(result).not.toHaveProperty("pairVignette");
+    const world = result.changes.varTree({ 世界: {} }).世界;
+    expect(world.微戏.last.outcome).toBe(picked.outcome);
+  });
 });
 
 describe("Review 回归：faction 在册优先", () => {

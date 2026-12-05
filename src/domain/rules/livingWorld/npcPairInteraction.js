@@ -5,7 +5,7 @@
 //      同门高张力、或一方掌握对方不知情的知识领域事实；受全局冷却（≥6 回合）
 //      与 seededRand 低概率门槛控制。
 //   2. 纯函数先确定性结算微结果（同步一条传闻事实 / 小幅调整双方关系边 / 台词由头），
-//      落公屏占位行；异步白描由 app 层 lifeVignetteBackfill 原位替换，本模块零感知。
+//      落公屏确定性账签行，并把既成结局记进 世界.微戏.last，由主回合【本刻舞台余光】一笔带过（STAGE-1）。
 // 稀疏关系边账本：varTree.世界.关系册——只在微互动发生时落边，不为全图 NPC 建全量账。
 // 与 ocWander 的分工同 WO-25J：位置账一分不碰，本模块只读在场名单、写关系与传闻。
 
@@ -160,12 +160,17 @@ export function pickPairVignette(state) {
     relationTag: settled.relationTag,
     line: `  ${best.a.name}与${best.b.name}在一旁低声搭上了话……`,
     writeWorld: settled.writeWorld,
-    cooldownWrite: { lastTurn: time },
+    // STAGE-1：冷却账顺带记下最近一幕的既成事实，主回合 11 号位【本刻舞台余光】只读它
+    // （同房、本拍或上一拍才注入），不再起 life.vignette 后台调用。
+    cooldownWrite: {
+      lastTurn: time,
+      last: { turn: time, room: state.room?.name || "", inner: state.innerRoomName ?? null, outcome: settled.outcome },
+    },
   });
 }
 
 // 世界规则形态：deps/run 契约与 npc.roam 等同款。占位行文本由 logs 承载，
-// fillKey 由 useWorldRulesRunner 统一打标（与 roamMovements 同路子）。
+// STAGE-1 起不再打 fillKey、不再起后台白描调用：占位行即确定性公屏账签。
 export const npcPairVignetteRule = {
   id: "npc.pairVignette",
   deps: (state) => [state.time, state.room?.name, state.innerRoomName],
@@ -184,14 +189,6 @@ export const npcPairVignetteRule = {
           const w = { ...pw, ...picked.writeWorld(pw), 微戏: { ...(pw.微戏 || {}), ...picked.cooldownWrite } };
           return { ...(prev || {}), 世界: w };
         },
-      },
-      pairVignette: {
-        line: picked.line,
-        aName: picked.a.name,
-        bName: picked.b.name,
-        kind: picked.kind,
-        outcome: picked.outcome,
-        relationTag: picked.relationTag,
       },
     };
   },

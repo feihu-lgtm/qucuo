@@ -3,8 +3,6 @@ import "../../domain/rules/prompt/calls/unifiedCalls.js";
 import "../../domain/rules/prompt/calls/domainCalls.js";
 import "../../domain/rules/prompt/calls/sideCalls.js";
 import "../../domain/rules/prompt/calls/prepCalls.js";
-import "../../domain/rules/prompt/calls/roamCalls.js";
-import "../../domain/rules/prompt/calls/lifeCalls.js";
 import "../../domain/rules/prompt/calls/roadResolutionCalls.js";
 import "../../domain/rules/prompt/calls/beatCalls.js";
 import "../../domain/rules/memory/bookkeep.js";
