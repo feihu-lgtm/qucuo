@@ -45,12 +45,21 @@ describe("applyResult", () => {
       settleOptions: { settleNpc: "师父", settleKind: "learn_skill" },
     });
 
+    // 5.20：指令先由 applyResult 回显（> 拜师父为师），结算回合不再重复回显
     expect(act).toHaveBeenCalledWith("拜师父为师", [], {
       settleNpc: "师父",
       settleKind: "learn_skill",
+      silentCmd: true,
       settle: true,
       keepUndo: true,
     });
+  });
+
+  it("先回显指令，再落系统结果行（不再出现结果行跑到指令前面）", () => {
+    const logs = [];
+    applyResult({ act: vi.fn(), addLog: (l) => logs.push(...l) }, { settle: "将「肉干」赠予雪豹", logs: [{ t: "sys", text: "  雪豹吃了个干净。" }] });
+    expect(logs.map((l) => l.t)).toEqual(["cmd", "sys"]);
+    expect(logs[0].text).toBe("> 将「肉干」赠予雪豹");
   });
 
   it("allows a feature result to suppress its settlement turn", () => {
@@ -61,7 +70,7 @@ describe("applyResult", () => {
       settleOptions: { settle: false },
     });
 
-    expect(act).toHaveBeenCalledWith("委托失败", [], { settle: false, keepUndo: true });
+    expect(act).toHaveBeenCalledWith("委托失败", [], { settle: false, silentCmd: true, keepUndo: true });
   });
 
   it("settles system-decided results in the background when the port is available", () => {

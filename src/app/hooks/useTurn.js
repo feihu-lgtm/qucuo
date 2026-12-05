@@ -34,6 +34,7 @@ import { addTurnError, applySquareOps, clearActiveTraceId, featureCtx as runtime
 import { receiptActionResult } from "../../features/receipts/logic.js";
 import { sessionUiStore, setGambleSession } from "../../store/sessionUiStore.js";
 import { appendDayMaterial } from "./useNotes.js";
+import { displayNameOf } from "../../domain/rules/companion/displayName.js";
 
 // 插话落账回合尾巴（#776 定夺）：同伴互怼的 bonds/心账/携物转移属上一成功回合的账，
 // 但 AI 插话常在下一回合飞行中才回来——直接落会被本回合空输出回滚一起抹掉（实证）。
@@ -328,7 +329,7 @@ export function useTurn({
           // 读档永久对不上）；纯嘴皮子无账可落，随时照写不进尾巴。
           const hasOutcome = c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer);
           const writeLines = () => {
-            addLog(c.lines.map((l) => ({ t: "desc", text: `  ${l.speaker}：“${l.text}”` })));
+            addLog(c.lines.map((l) => ({ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, l.speaker)}：「${l.text}」` })));
             for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
           };
           if (!hasOutcome) { writeLines(); return; }
@@ -344,7 +345,7 @@ export function useTurn({
           else applyOutcome();
           return;
         }
-        addLog([{ t: "desc", text: `  ${c.speaker}：“${c.line}”` }]);
+        addLog([{ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, c.speaker)}：「${c.line}」` }]);
         jotNote({ text: `${c.speaker}见状说道：“${c.line}”`, owner: [c.speaker] });
       }).catch(() => {});
     }

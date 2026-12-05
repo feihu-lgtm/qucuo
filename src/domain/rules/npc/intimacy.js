@@ -7,14 +7,14 @@
 export { ARCHETYPE_INTIMACY, intimacyGate } from "./intimacyGateLeaf.js";
 import { intimacyGate } from "./intimacyGateLeaf.js";
 const REFUSAL = {
-  lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开："急什么，火候还没到呢。"` },
-  opportunist:{ loss: [2, 4], line: (n) => `${n}眼珠一转笑着拍开你的手："想白占便宜？先拿出点诚意来。"` },
-  eccentric:  { loss: [1, 3], line: (n) => `${n}歪头打量你半晌，忽然咯咯一笑："诶？我们不是在做买卖吗？"` },
-  gentle:     { loss: [2, 4], line: (n) => `${n}耳根一红轻轻推开你，垂着眼低声道："别这样……再容我些时日。"` },
-  chivalrous: { loss: [3, 8], line: (n) => `${n}脸色一沉拂袖退开半步，厉声道："阁下请自重！"` },
-  proud:      { loss: [3, 6], line: (n) => `${n}眸光骤冷，一缕寒意掠过："就凭你也配？"` },
-  devoted:    { loss: [4, 8], line: (n) => `${n}勃然变色一把推开你，眼中含霜："放肆！"` },
-  none:       { loss: [2, 5], line: (n) => `${n}不悦地退开半步，眉头微蹙："你逾矩了。"` },
+  lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开：「急什么，火候还没到呢。」` },
+  opportunist:{ loss: [2, 4], line: (n) => `${n}眼珠一转笑着拍开你的手：「想白占便宜？先拿出点诚意来。」` },
+  eccentric:  { loss: [1, 3], line: (n) => `${n}歪头打量你半晌，忽然咯咯一笑：「诶？我们不是在做买卖吗？」` },
+  gentle:     { loss: [2, 4], line: (n) => `${n}耳根一红轻轻推开你，垂着眼低声道：「别这样……再容我些时日。」` },
+  chivalrous: { loss: [3, 8], line: (n) => `${n}脸色一沉拂袖退开半步，厉声道：「阁下请自重！」` },
+  proud:      { loss: [3, 6], line: (n) => `${n}眸光骤冷，一缕寒意掠过：「就凭你也配？」` },
+  devoted:    { loss: [4, 8], line: (n) => `${n}勃然变色一把推开你，眼中含霜：「放肆！」` },
+  none:       { loss: [2, 5], line: (n) => `${n}不悦地退开半步，眉头微蹙：「你逾矩了。」` },
 };
 
 
@@ -63,9 +63,13 @@ import { random } from "../../../utils/rng.js";
 
 // 未过线的拒词事件：性格化拒词一句 + 好感微降（按 archetype 定区间）。
 export function intimacyRefusal(npc = {}) {
-  const name = npc.name || "对方";
+  const name = ((npc.companion || npc.party) && npc.humanName) || npc.name || "对方";
   if (npc.intimacy?.forbidden) {
     return { line: `${name}是具不通人情的造物，木然站着，只当你说了句听不懂的话。`, loss: 0 };
+  }
+  // 已同行的同伴：情分已在，只是时候未到——软推一下，不扣好感，不说「逾矩」这类生分话
+  if (npc.companion || npc.party) {
+    return { line: `${name}脸上一热，轻轻把手抽了回去，嗔了你一眼：「急什么，日子长着呢。」`, loss: 0 };
   }
   const key = REFUSAL[npc.archetype] ? npc.archetype : "none";
   const r = REFUSAL[key];

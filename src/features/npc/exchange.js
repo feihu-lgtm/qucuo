@@ -173,7 +173,7 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
   }
   if (snowMeatGift(state, npc, item)) {
     snowFlags.push("snow_spirit_meat");
-    logs.push({ t: "sys", text: "  雪豹衔起肉来三两口吞下，金瞳里透出几分满足。" });
+    logs.push({ t: "sys", text: `  雪豹叼过「${typeof item === "string" ? item : item?.name || "吃食"}」，三两口吃了个干净，金瞳里透出几分满足。` });
   }
   if (snowFlags.length) {
     changes.flags = updateField("flags", (flags) => set("flags", [...new Set([...flags, ...snowFlags])]));

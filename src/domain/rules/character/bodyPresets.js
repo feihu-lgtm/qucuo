@@ -34,7 +34,7 @@ export const PLAYER_PORTRAIT_PRESETS = Object.freeze([
     defaultGender: "女",
     tag: "女 · 雍容花商 · 24岁",
     profile: Object.freeze({
-      height: "一米六八，腰细颈长，仪态端雅从容，举手投足自带压场风度",
+      height: "身量高挑，腰细颈长，仪态端雅从容，举手投足自带压场风度",
       build: "年满十八岁以上的成年丰润沙漏身段，胸脯高耸盈握，细腰平腹带着浅淡软肉，胯宽臀大而曲线饱满",
       face: "鹅蛋脸，琥珀凤眼微挑含笑，唇色明艳，眉心点一枚蓝宝松石花钿，成熟妩媚而不轻浮",
       skin: "温润暖白的象牙瓷肌，双颊带浅桃红晕，颈侧与胸口肌肤细滑暖热",

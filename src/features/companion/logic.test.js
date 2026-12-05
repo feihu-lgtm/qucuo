@@ -1,14 +1,20 @@
 import { expect, it } from "vitest";
 import { switchCompanion, recallCompanion } from "./logic.js";
 
-it.each([["asuka", "明日香"], ["snowLeopard", "雪豹"], [null, null]])("switches the single active companion: %s", (key, label) => {
+// 4.14：化形同伴用人形名（雪豹→白栖雪）；换下时点出是谁换下
+it.each([["asuka", "明日香"], ["snowLeopard", "白栖雪"], [null, null]])("switches the single active companion: %s", (key, label) => {
   const companionState = { asuka: { active: false }, snowLeopard: { active: true } };
   const result = switchCompanion({ companionState }, key);
   const next = result.changes.companionState(companionState);
   expect(next.asuka.active).toBe(key === "asuka");
   expect(next.snowLeopard.active).toBe(key === "snowLeopard");
   expect(companionState.snowLeopard.active).toBe(true);
-  expect(result.logs).toEqual([{ t: "sys", text: label ? `  （${label}换上了出战位。）` : "  （换下了出战位，队友照常随行。）" }]);
+  expect(result.logs).toEqual([{ t: "sys", text: label ? `  （${label}换上了出战位。）` : "  （同伴换下了出战位，照常随行。）" }]);
+});
+
+it("换下时点出是谁：出战中的同伴（已解锁、有数据）按人形名写", () => {
+  const companionState = { snowLeopard: { unlocked: true, active: true, data: { name: "雪豹" } } };
+  expect(switchCompanion({ companionState }, null).logs[0].text).toBe("  （白栖雪换下了出战位，照常随行。）");
 });
 
 it("names imported companions by their own label", () => {

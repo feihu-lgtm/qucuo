@@ -115,7 +115,7 @@ export function learnNpcSkill(state, npc, { deferToJudge = false } = {}) {
     return {
       logs: [{
         t: "sys",
-        text: `  ${npc.name}愿意传授，但束脩需银${decision.totalPrice}两（现有${money}两），你银两不够，一时难以成行。`,
+        text: `  ${npc.name}愿意传授，但束脩需银${decision.totalPrice}两（现有${money}两），你银两不够，这回拜不成师。`,
       }],
     };
   }

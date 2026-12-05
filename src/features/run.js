@@ -52,27 +52,28 @@ function writeResult(ctx, result, trace) {
     action(value);
   }
 
+  // 5.20 顺序：带结算叙事的结果，先回显玩家这一步（> 指令），再落系统结果行，最后才是描写——
+  // 不再出现「系统结果行跑到指令前面」。后台补写自带回显锚点，先发它再落结果行。
+  const nsfwOn = result.nsfwOn ?? (typeof ctx.nsfwOn === "function" ? ctx.nsfwOn() : false);
+  const settleText = (nsfwOn && result.innerSettle) ? result.innerSettle : result.settle;
+  const settleOptions = result.settleOptions || {};
+  const background = !!(settleText && ctx.settleInBackground && canBackfillSettle(settleOptions));
+  const echoFirst = !!(settleText && !background && ctx.act && !settleOptions.silentCmd);
+  if (background) ctx.settleInBackground(settleText, settleOptions);
+  if (echoFirst) ctx.addLog?.([{ t: "cmd", text: `> ${settleOptions.displayCmd || settleText}` }]);
   if (result.logs?.length) ctx.addLog?.(result.logs);
   if (result.note) ctx.jotNote?.(result.note);
   if (result.fact) {
     const { currentTurn, ...fact } = result.fact;
     ctx.setVarTree?.((prev) => registerFact(prev, fact, currentTurn));
   }
-  // 表里双轨结算（WO-27A）：result 同时带 settle/innerSettle 时按 nsfwOn 选层——
+  // 表里双轨结算（WO-27A）：result 同时带 settle/innerSettle 时按 nsfwOn 选层（上方已算）——
   // 里世界用 innerSettle（无 innerSettle 回退 settle），表世界恒用 settle。
-  // nsfwOn 由 result 显式声明或 ctx.nsfwOn() 注入（features 不反依赖 store）。
-  const nsfwOn = result.nsfwOn ?? (typeof ctx.nsfwOn === "function" ? ctx.nsfwOn() : false);
-  const settleText = (nsfwOn && result.innerSettle) ? result.innerSettle : result.settle;
-  if (settleText) {
-    const settleOptions = result.settleOptions || {};
-    if (ctx.settleInBackground && canBackfillSettle(settleOptions)) {
-      ctx.settleInBackground(settleText, settleOptions);
-    } else if (ctx.act) {
-      const { PHASE, withTurnContext } = turnRuntime();
-      const join = trace.phase === PHASE.MACHINE;
-      withTurnContext(join ? trace : undefined, () =>
-        ctx.act(settleText, [], { ...settleOptions, settle: settleOptions.settle ?? true, keepUndo: true }));
-    }
+  if (settleText && !background && ctx.act) {
+    const { PHASE, withTurnContext } = turnRuntime();
+    const join = trace.phase === PHASE.MACHINE;
+    withTurnContext(join ? trace : undefined, () =>
+      ctx.act(settleText, [], { ...settleOptions, ...(echoFirst ? { silentCmd: true } : {}), settle: settleOptions.settle ?? true, keepUndo: true }));
   }
   return result;
 }

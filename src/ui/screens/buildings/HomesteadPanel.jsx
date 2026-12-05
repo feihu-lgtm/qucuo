@@ -185,7 +185,7 @@ function GardenFeature({ roomName, inv, setInv, addLog, runCommand }) {
     if (garden.length >= 3) return;
     if (garden.some(g => g.id === slot.id)) return;
     persist([...garden, { id: slot.id, yield: slot.yield, readyAt: now + slot.growTime * 60000 }]);
-    addLog?.([{ t: "sys", text: `  【菜畦】你翻土下种，${slot.note}` }]);
+    addLog?.([{ t: "sys", text: `  【菜畦】你翻土种下${slot.yield}，${slot.note}` }]);
   });
 
   const harvest = (idx) => runCommand("homesteadGarden", () => {
