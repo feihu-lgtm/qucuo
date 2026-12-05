@@ -74,7 +74,8 @@ describe("duel narration", () => {
   it("inserts prose right under its system row and skips a rolled-back duel", () => {
     const log = [{ t: "cmd", text: "> 切磋" }, ...duelFactLogs([round], "k1", "你胜"), { t: "cmd", text: "> 下一场" }];
     const next = insertBackfill(log, "k1", duelNarrationSlots({ rounds: ["拳到。"], ending: "老孙认输。" }));
-    expect(next.map((entry) => entry.text.trim())).toEqual(["> 切磋", "第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。", "拳到。", "结局 你胜", "老孙认输。", "> 下一场"]);
+    expect(next.map((entry) => entry.text.trim())).toEqual(["> 切磋", "拳到。", "第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。", "结局 你胜", "老孙认输。", "> 下一场"]);
+    expect(next[2].folded).toBe(true); // BATTLE-2 回填覆盖：带点数的账行收折
     expect(insertBackfill(log, "gone", duelNarrationSlots({ rounds: ["x"], ending: "y" }))).toBe(log);
   });
 });

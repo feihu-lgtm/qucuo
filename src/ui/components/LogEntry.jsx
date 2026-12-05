@@ -184,6 +184,16 @@ export default function LogEntry({
     return <div className={`${baseCls} log-map-arrive`}>{stripLeadingSpace(rawText)}</div>;
   }
 
+  // BATTLE-2：回填到位后收折的带点数占位账行——主栏只露「查招式账」小角标，点开看原始数字账。
+  if (entry.folded) {
+    return (
+      <details className={`${baseCls} log-ledger-fold`}>
+        <summary className="log-ledger-fold-tag">查招式账</summary>
+        <span className="log-ledger-fold-text">{stripLeadingSpace(rawText)}</span>
+      </details>
+    );
+  }
+
   if (entry.t === LOG_T.ERR && entry.kind) {
     const count = Number(entry.count) || 1;
     return (

@@ -8,6 +8,7 @@
 import { seededRand } from "../../../utils/seededRandom.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { calendarOf } from "../time/calendar.js";
+import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
 import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
 
 // seedCue 是喂给说书人的结构化事实，不是成品正文。
@@ -25,6 +26,7 @@ export const CRIME_COOLDOWN_HOURS = 6;
 export const CRIME_WINDOW_HOURS = 2;
 export const CRIME_CHOICES = Object.freeze({ BRAVE: "brave", STANDBY: "standby", ABET: "abet" });
 const BASE_CHANCE = 0.07;
+const CRIME_REP_GAIN = 3;
 
 const MINOR_RE = /童|娃|孩|丫头|稚|少年|少女|小姑娘|小牧|学徒/;
 const VILLAIN_RE = /泼皮|恶霸|恶少|贼|匪|打手|扒手|地头蛇|登徒子|混混|恶棍|亡命|无赖|地痞|二流子/;
@@ -216,12 +218,19 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
   let dao = null;
   let 角色Fn = (r) => r;
   let unlock = null;
+  let repDeltas = null;
+  let flag = null;
   if (out === "brave_win") {
     fact = `你见义勇为，打赢了${active.perp}，救下${active.victim}`;
     角色Fn = (r) => bumpAffection(r, active.victim, 8);
     dao = { ...(state?.dao || {}), karma: ((state?.dao || {}).karma || 0) + 5 };
     logs.push({ t: "affection", text: `  💗 ${active.victim}被你救下，好感 +8` }, { t: "sys", text: "  见义勇为，善缘 +5" });
-    if (group?.rivals?.length) logs.push({ t: "sys", text: `  ${group.label}的对头（${group.rivals.join("、")}）听说了这件事。` });
+    // 压住一路暗流，涨与之为敌的权威势力的声誉（系统直结算，连带对头扣分照常）
+    if (group?.rivals?.length) {
+      repDeltas = Object.fromEntries(group.rivals.map((r) => [r, CRIME_REP_GAIN]));
+      const preview = formatRepChanges(grantFactionRep(state?.varTree || {}, repDeltas).applied);
+      if (preview) logs.push({ t: "sys", text: `  压住了${group.label}，${preview}` });
+    }
   } else if (out === "brave_lose") {
     fact = active.minorVictim
       ? `你没能制住${active.perp}，${active.victim}自己趁乱挣脱跑了`
@@ -239,7 +248,8 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
     );
     if (group && out === "abet_win") {
       unlock = group.id;
-      logs.push({ t: "sys", text: `  你摸到了${group.label}的门路。` });
+      flag = group.blackMarketFlag && !(state?.flags || []).includes(group.blackMarketFlag) ? group.blackMarketFlag : null;
+      logs.push({ t: "sys", text: `  你摸到了${group.label}的门路${flag ? "，知道了他们销赃的黑市怎么走" : ""}。` });
     }
   } else {
     const bout = standbyBout(active, { perpNpc, victimNpc });
@@ -263,8 +273,10 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
           text: `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
           district: active.district, knownDistricts: [active.district],
         }].slice(-40);
-        return { ...next, 角色: 角色Fn({ ...(next.角色 || {}) }), 世界: { ...next.世界, 事件录: events } };
+        const settled = { ...next, 角色: 角色Fn({ ...(next.角色 || {}) }), 世界: { ...next.世界, 事件录: events } };
+        return repDeltas ? grantFactionRep(settled, repDeltas).varTree : settled;
       },
+      ...(flag ? { flags: [...(state?.flags || []), flag] } : {}),
       ...(dao ? { dao } : {}),
       // 过路恶徒事了离场（被打死的已由生死簿清出房间，这里过滤是空操作）
       ...(active.transient ? { room: (prev) => ({ ...prev, npcs: (prev?.npcs || []).filter((n) => n?.name !== active.perp) }) } : {}),
@@ -284,10 +296,21 @@ export function crimeGrudgesOf(state, name) {
 export const streetCrimeRule = {
   id: "livingWorld.street-crime",
   deps: (state) => [state.time, state.room?.name, state.innerRoomName],
-  run(state, { firstRun } = {}) {
+  run(state, { firstRun, roomMap } = {}) {
     if (firstRun) return null;
     const active = ledgerOf(state).active;
-    if (active) return (Number(state.time) || 0) >= active.until ? closeCrime(state, active, { outcome: "standby" }) : null;
-    return maybeStartCrime(state);
+    if (!active) return maybeStartCrime(state);
+    // 玩家离开案发地，或超时未选：按袖手旁观收场
+    const away = state?.room?.name !== active.district;
+    if (!away && (Number(state.time) || 0) < active.until) return null;
+    const closed = closeCrime(state, active, { outcome: "standby" });
+    if (!away) return closed;
+    // 人已不在案发地：房间清人改到案发地的房间缓存上，不动玩家眼前的房间
+    const { room: _room, ...changes } = closed.changes;
+    const cached = roomMap?.[active.district];
+    const nextMap = active.transient && cached
+      ? { ...roomMap, [active.district]: { ...cached, npcs: (cached.npcs || []).filter((n) => n?.name !== active.perp) } }
+      : null;
+    return { ...closed, changes, ...(nextMap ? { roomMap: nextMap } : {}) };
   },
 };

@@ -21,6 +21,7 @@ const apply = (state, res) => ({
   varTree: res.changes.varTree(state.varTree),
   ...(res.changes.room ? { room: res.changes.room(state.room) } : {}),
   ...(res.changes.dao ? { dao: res.changes.dao } : {}),
+  ...(res.changes.flags ? { flags: res.changes.flags } : {}),
 });
 
 function firstCrime(room, from = 0) {
@@ -90,6 +91,25 @@ describe("现场零预制正文", () => {
   });
 });
 
+describe("压暗流涨声誉、助纣得门路", () => {
+  const room = roomOf(GOOD);
+  const started = () => { const hit = firstCrime(room); return apply(mk(hit.t, room), hit.res); };
+  it("见义勇为打赢过路恶徒：其敌对权威势力声誉上涨", () => {
+    const s = started();
+    const active = s.varTree.世界.市井恶行.active;
+    const after = apply(s, closeCrime(s, active, { outcome: "brave_win" }));
+    const reps = after.varTree.世界.势力声誉 || {};
+    expect(Object.values(reps).some((v) => v > 0)).toBe(true);
+  });
+  it("助纣为虐得手：记下门路，锦官城一带暗流给黑市识路旗", () => {
+    const s = started();
+    const active = s.varTree.世界.市井恶行.active;
+    const after = apply(s, closeCrime(s, active, { outcome: "abet_win" }));
+    expect(after.varTree.世界.市井恶行.门路).toContain(active.outlaw);
+    if (["waiqianzi", "waidaoshi"].includes(active.outlaw)) expect(after.flags).toContain("jinguan_blackmarket_known");
+  });
+});
+
 describe("三路收场与结仇", () => {
   const room = roomOf([VILLAIN, ...GOOD]);
   const started = () => {
@@ -137,6 +157,18 @@ describe("三路收场与结仇", () => {
     expect(after.varTree.世界.市井恶行.active).toBeNull();
     expect(after.room.npcs.some((n) => n.name === active.perp)).toBe(false);
     expect(res.logs[0].text).toContain("你袖手旁观");
+  });
+
+  it("玩家离开案发地：按袖手旁观收场，过路恶徒从案发地缓存里清走，不动眼前房间", () => {
+    const r = roomOf(GOOD);
+    const hit = firstCrime(r);
+    const s = apply(mk(hit.t, r), hit.res);
+    const active = s.varTree.世界.市井恶行.active;
+    const moved = { ...s, room: roomOf([npc("路人")], "天都镇") };
+    const res = streetCrimeRule.run(moved, { roomMap: { 锦官城: s.room } });
+    expect(res.changes.room).toBeUndefined();
+    expect(res.roomMap.锦官城.npcs.some((n) => n.name === active.perp)).toBe(false);
+    expect(res.changes.varTree(s.varTree).世界.市井恶行.active).toBeNull();
   });
 
   it("三路抉择的现场：未成年受害者禁用助纣为虐", () => {

@@ -105,7 +105,7 @@ export const DUEL_LOOT_SLOT = "loot";
 export function duelFactLogs(rounds, key, outcomeText, { lethal = false } = {}) {
   const list = Array.isArray(rounds) ? rounds : [];
   return tagBackfill([
-    ...list.map((round) => ({ t: "sys", text: `  ${duelFactLine(round, { lethal })}` })),
+    ...list.map((round) => ({ t: "sys", text: `  ${duelFactLine(round, { lethal })}`, foldOnFill: true })),
     { t: "sys", text: `  结局 ${outcomeText || "切磋作罢"}`, fillSlot: DUEL_END_SLOT },
   ], key);
 }
