@@ -1,4 +1,5 @@
 import { LOG_T } from "../../data/log/logTypes.js";
+import { tidyProse } from "./tidyProse.js";
 // 后台补写的日志部分：系统事实行先落日志，AI 描写回来后按 key 原位插到对应行下面。
 //
 // 事实行带 fillKey（这一批的 key）和 fillSlot（这一行等哪句描写）；描写按 slot 给出。
@@ -23,7 +24,7 @@ export function insertBackfill(log, key, lines) {
     if (entry?.fillKey !== key) continue;
     const line = typeof lines[entry.fillSlot] === "string" ? lines[entry.fillSlot].trim() : "";
     if (line) {
-      const stamped = { t: LOG_T.DESC, text: `  ${line}`, fillKey: key, fillProse: true };
+      const stamped = { t: LOG_T.DESC, text: `  ${tidyProse(line)}`, fillKey: key, fillProse: true };
       if (typeof entry.turn === "number") stamped.turn = entry.turn;
       if (typeof entry.day === "number") stamped.day = entry.day;
       if (entry.realTs != null) stamped.realTs = entry.realTs;
