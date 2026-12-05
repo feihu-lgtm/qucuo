@@ -29,8 +29,10 @@ describe("WO-16H-H1 判官铁律块（roadmap 精确关键句）", () => {
     expect(block).toContain("四、尾章。正文写完，另起一行写 ---SEAL---，再起一行写一行 JSON，不加代码围栏：");
   });
 
-  it("SEAL 五行 JSON 全键契约原样", () => {
-    expect(block).toContain('{"fills":{},"respondedNpcs":[],"spontaneousPact":null,"mentionedNewNpcs":[],"emergedNpc":null}');
+  it("SEAL JSON 全键契约原样（SEAL-1 起末尾追加 beat / salience 两项扁平标量）", () => {
+    expect(block).toContain('{"fills":{},"respondedNpcs":[],"spontaneousPact":null,"mentionedNewNpcs":[],"emergedNpc":null,"beat":"none","salience":0}');
+    expect(block).toContain("beat：本轮这一段的情节节拍，只能填 none、reveal（揭开隐情）、turn（局面转折）、clash（正面冲突）、bond（关系拉近）、loss（失去什么）之一");
+    expect(block).toContain("salience：本轮在整段故事里的分量，填 0 到 3 的整数");
     expect(block).toContain("mentionedNewNpcs：正文里新提到、此前没出现过的具名人物");
     expect(block).toContain("emergedNpc：玩家明确在找的传闻人物");
   });

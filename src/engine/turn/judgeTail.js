@@ -48,6 +48,11 @@ export function verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeT
       trace("尾章校对", "warn", warning);
       addLog([{ t: "sys", text: `  ⚠ ${warning}` }]);
     }
+    // SEAL-1：beat / salience 扁平标量随 p 进 convo 落条；回退只留痕不告警。
+    p = { ...p, sealBeat: verified.scalars.beat, sealSalience: verified.scalars.salience };
+    if (verified.scalars.fallbacks.length) {
+      trace("尾章标量", "info", `${verified.scalars.fallbacks.join("、")} 缺省或非法，已回退默认值`);
+    }
     // SEAL respondedNpcs 兜底接线：系统推导（intake talk target）优先——推导非空时
     // SEAL 不覆盖；推导为空（intake 失败/未列 actions）时模型自证作为低可信兜底进 p，
     // 在场过滤仍由 talkKnow 统一执行，不得用于 pact 自证（见 docs）。

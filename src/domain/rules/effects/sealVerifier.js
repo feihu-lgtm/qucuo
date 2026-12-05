@@ -10,6 +10,7 @@ import { compileEmergentItem } from "./compileEmergentItem.js";
 import { compileEmergentSkill } from "./compileEmergentSkill.js";
 import { materializeFacts } from "./materializeFacts.js";
 import { parseSilverAmount } from "../intent/actionKinds.js";
+import { readSealScalars } from "./sealScalars.js";
 
 // 从尾章缓冲里提取 JSON：SEAL 标记后第一行（或第一个 { 到结尾）单线 JSON。
 export function parseSealJson(sealText) {
@@ -199,6 +200,8 @@ export function verifySealAndMaterialize({
 
   return {
     sealData,
+    // SEAL-1：两项扁平标量，非法一律回退默认值，不影响校对结论与落账。
+    scalars: readSealScalars(sealData),
     screenText: patchedScreen,
     missingAnchors,
     warnings,

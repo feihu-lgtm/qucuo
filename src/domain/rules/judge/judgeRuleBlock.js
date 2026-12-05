@@ -47,7 +47,7 @@ ${guidesText}
 三、条件券。标着「条件拾取券」的东西，只有你在正文里写了拾取、埋了锚点，并在尾章填了名字，它才成立。此刻不宜去捡，就不写、不埋、不填，券自然作废，系统不会替你硬塞。
 
 四、尾章。正文写完，另起一行写 ---SEAL---，再起一行写一行 JSON，不加代码围栏：
-{"fills":{},"respondedNpcs":[],"spontaneousPact":null,"mentionedNewNpcs":[],"emergedNpc":null}
+{"fills":{},"respondedNpcs":[],"spontaneousPact":null,"mentionedNewNpcs":[],"emergedNpc":null,"beat":"none","salience":0}
 · fills：上面每有一张 ⟦W编号⟧ 空白券，就按编号填一项。
   物件券：{"name":"合乎此地与品阶的物名","chosenAffix":"从这张券允许的词条里选一个，没有就填空串","desc":"不超过 40 字，只写外观与手感"}
 ${whitelistLines}
@@ -55,7 +55,9 @@ ${whitelistLines}
 · respondedNpcs：本轮真正开口，或用动作直接回应 ${playerName} 的在场者。只被提到、只在一旁看着的不算；没有就给 []。
 · spontaneousPact：${allowPact ? "本轮允许自发立约。只有双方当面说定了一件有期限的事，才填" : "本轮不允许自发立约，填 null。"}${allowPact ? ' {"npc":"在场者的名字","promise":"不超过 30 字","deadlineHours":24,"rewardHint":"不超过 20 字"}；deadlineHours 是正整数，单位是小时，一个时辰算两小时，至少 4 小时（不足 4 小时的约系统不收）。酬谢只能写对方当下拿得出手的小额实物或不超过 20 两银子——超额/拿不出的酬谢系统不收，整约作废。没有说定就填 null。' : ""}
 · mentionedNewNpcs：正文里新提到、此前没出现过的具名人物，只写名字；没有就给 []。
-· emergedNpc：玩家明确在找的传闻人物，如果在正文里真的现身，填 {"name":"名字","description":"一句话写身份与性情，不带任何数值"}；没有现身就填 null。`;
+· emergedNpc：玩家明确在找的传闻人物，如果在正文里真的现身，填 {"name":"名字","description":"一句话写身份与性情，不带任何数值"}；没有现身就填 null。
+· beat：本轮这一段的情节节拍，只能填 none、reveal（揭开隐情）、turn（局面转折）、clash（正面冲突）、bond（关系拉近）、loss（失去什么）之一；平常的一段就填 none。
+· salience：本轮在整段故事里的分量，填 0 到 3 的整数；寻常往来填 0，足以改变人物处境的大事才填 3。`;
 }
 
 // 群聊尾章块（roadmap WO-16H d.groupTalkRuleBlock 原文）：多人群聊不改任何
