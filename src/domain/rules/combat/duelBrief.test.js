@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDuelNarrationPrompt, duelFactLine, duelFactLogs, duelNarrationSlots, parseDuelNarration } from "./duelBrief.js";
+import { battleResultLine, buildDuelNarrationPrompt, duelFactLine, duelFactLogs, duelNarrationSlots, parseDuelNarration } from "./duelBrief.js";
 import { insertBackfill } from "../log/backfill.js";
 
 const round = {
@@ -71,5 +71,30 @@ describe("duel narration", () => {
     const next = insertBackfill(log, "k1", duelNarrationSlots({ rounds: ["拳到。"], ending: "老孙认输。" }));
     expect(next.map((entry) => entry.text.trim())).toEqual(["> 切磋", "第1回合 你以「野球拳」打老孙92点；老孙运起「回气」。", "拳到。", "结局 你胜", "老孙认输。", "> 下一场"]);
     expect(insertBackfill(log, "gone", duelNarrationSlots({ rounds: ["x"], ending: "y" }))).toBe(log);
+  });
+});
+
+describe("战果一段", () => {
+  it("切磋：胜负与气血，明说不论彩头", () => {
+    expect(battleResultLine({ outcome: "win", foeName: "元朵朵", remainingHp: [120, 254], spoils: null }).text)
+      .toBe("  【战果】你胜，元朵朵抱拳认输。你余气血120/254。切磋点到为止，不论彩头：没有银两进出，也不掉对方的东西。");
+    expect(battleResultLine({ outcome: "lose", foeName: "荀杳杳", remainingHp: [0, 98] }).text).toContain("你败了，向荀杳杳抱拳认输");
+  });
+
+  it("生死战：气绝身亡、列出缴获的银两与东西；没东西也说清", () => {
+    const line = battleResultLine({ outcome: "win", foeName: "泼皮刘三", lethal: true, remainingHp: [80, 200], spoils: { money: 36, items: ["市集杀猪刀"] } });
+    expect(line.text).toBe("  【战果】你胜，泼皮刘三气绝身亡。你余气血80/200。缴获银两36两、「市集杀猪刀」。");
+    expect(battleResultLine({ outcome: "win", foeName: "甲", lethal: true, spoils: { money: 0, items: [] } }).text).toContain("甲身上没搜出什么");
+  });
+
+  it("伏雪憩息、低头干饭这类回气招写运起，不写打谁", () => {
+    const r = { round: 2, playerMove: { name: "漫天花雨", type: "攻击" }, npcMove: { name: "伏雪憩息", slot: "回气", type: "状态" }, result: { nameB: "雪豹", damageToB: 46 } };
+    expect(duelFactLine(r)).toBe("第2回合 你以「漫天花雨」打雪豹46点；雪豹运起「伏雪憩息」。");
+  });
+
+  it("提示词写明结局主语照结局行、地点不泛化", () => {
+    const { sys } = buildDuelNarrationPrompt([], { place: "鱼定村·老孙饭馆" });
+    expect(sys).toContain("不得颠倒主语");
+    expect(sys).toContain("不要泛化成村口、街头");
   });
 });

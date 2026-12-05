@@ -27,6 +27,7 @@ import TeamUnitCard from "./duel/TeamUnitCard.jsx";
 import { styles } from "./duel/teamDuelStyles.js";
 import { addTeamDodgeStealNotes, excludeDodgeStolenItems, useDuelDodgeSteal } from "./useDuelDodgeSteal.js";
 import { THEME_VARS } from "../../utils/theme.js";
+import { isQuietMove } from "../../domain/rules/combat/moveVerb.js";
 export default function TeamDuelScreen({ enemies, companions = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
   // moveMul 在出招时叠进攻击招倍率——见下方 pickMoveForUnit）。
@@ -160,7 +161,7 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
         const who = (u) => (u?.id === playerUnit.id ? "你" : u?.name);
         if (e.skipped) return { ...e, text: `${who(e.actor)}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
         const { actor, target, result } = e;
-        const quiet = /status|defen|状态|防御|回气|守/i.test(`${actor.move?.type || ""}${actor.move?.name || ""}`);
+        const quiet = isQuietMove(actor.move);
         const parry = target.move ? `，${who(target)}以「${target.move.name}」招架` : `，${who(target)}来不及招架`;
         const hits = [result.damageToB > 0 ? `打中${who(target)}${result.damageToB}点` : null, result.damageToA > 0 ? `${quiet ? "被趁隙打了" : "反被震伤"}${result.damageToA}点` : null].filter(Boolean).join("，");
         const redirect = e.targetRedirected ? "（原目标已倒，转打此人）" : "";

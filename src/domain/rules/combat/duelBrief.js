@@ -6,6 +6,7 @@
 // 系统行下面；AI 没配或失败时改用短语池拼句兜底；期间玩家回滚就只留系统行。插回走 log/backfill.js 公共件。
 
 import { tagBackfill } from "../log/backfill.js";
+import { isQuietMove } from "./moveVerb.js";
 
 // 玩家一侧一律写「你」：名字是纯数字（如「123」）时，「123−41」这种写法会让说书人把伤害读反。
 const sideName = (round, tag) => (tag === "A" ? "你" : round?.result?.nameB || "对手");
@@ -59,9 +60,9 @@ export function duelFactLine(round, { lethal = false } = {}) {
     if (statusName) parts.push(`令${them}中了「${statusName}」`);
     if (heal > 0) parts.push(`回了${heal}点气血`);
     const lead = move ? `${me}以「${move}」` : me;
-    const moveType = tag === "A" ? round?.playerMove?.type : round?.npcMove?.type;
     // 回气、守势这类不伤人的招，没打中不写「没打中」，写运起了什么
-    const quiet = move && /状态|防御|回气|守/.test(`${moveType || ""}${move}`);
+    const moveObj = (tag === "A" ? round?.playerMove : round?.npcMove) || { name: move };
+    const quiet = move && isQuietMove(moveObj);
     facts.push(parts.length ? `${lead}${parts.join("，")}` : quiet ? `${me}运起「${move}」` : `${lead}出手，没打中`);
     const dot = num(result[`statusDamage${foe}`]);
     if (dot > 0) facts.push(`${them}又受状态伤${dot}点`);
@@ -99,7 +100,8 @@ export function buildDuelNarrationPrompt(rounds, { outcomeText = "", place = "",
   const sys = `你是曲措乡的说书人。下面是一场${fightWord}已经由系统算好的逐回合结果，每条写的是谁以什么招打了谁多少点、谁倒下了。
 你的任务是把每回合写活：一到三句，不超过七十字，写清谁先出手、招式落在哪里、对方怎么招架闪避、结果如何——打中了就写皮开肉绽、气血翻涌、踉跄后退这类身体反应，没打中就写怎么被化解；伤得重的写口角溢血、一口鲜血喷出。
 再给整场写一段结局（不超过一百字）：${lethal ? "倒下的一方是死了，写清他怎么断气、余下的人怎么收手，写得狠但不渲染血腥细节" : "输的一方自知不敌、赶紧抱拳认输或告饶，赢的一方怎么收手，场面怎么落回日常"}。
-称呼：玩家一律写「你」；其余人名照抄，名字里有数字也不改写成汉字。
+称呼：玩家一律写「你」；其余人名照抄，名字里有数字也不改写成汉字。结局段的胜负照「结局」一行写：输的是你就写你认输，输的是对方就写对方认输，不得颠倒主语。
+地点：照给定「地点」写（如某某饭馆、某某小屋），不要泛化成村口、街头。
 铁律：招式名、谁打了谁、打多少、谁中了什么状态、谁倒下，一律照抄给定事实，数字可以写成汉字，但不改判、不补造回合、不添新战果；
 兵器和招式的样子要贴着招式名写，拳法就写拳，不要换成刀剑；不要照抄「占了上风」「两招相抵」这类系统用语；白话古文的说书人口吻，句子完整，不用冒号破折号。
 ${aftermath ? "末尾另附「收尾」梗概：结局段把它写成完整的收尾描写，交代这件事怎么作结、主角怎么回归，梗概里的事实照抄不另造。" : ""}
@@ -158,4 +160,20 @@ export function duelNarrationSlots(narration) {
   const slots = { ...(narration.rounds || []), [DUEL_END_SLOT]: narration.ending };
   if (narration.loot) slots[DUEL_LOOT_SLOT] = narration.loot;
   return slots;
+}
+
+// 战果（BATTLE-1 续）：整场打完后单独一段，交代胜负、你的气血、银两与掉落。
+// spoils=null 表示这局不论彩头（普通切磋）；生死战/敌对局给 { money, items }。
+export function battleResultLine({ outcome, foeName = "对手", lethal = false, remainingHp = null, spoils = null } = {}) {
+  const verdict = outcome === "win"
+    ? `你胜，${foeName}${lethal ? "气绝身亡" : "抱拳认输"}`
+    : outcome === "lose" ? `你败了，${lethal ? "被打得重伤倒地" : `向${foeName}抱拳认输`}` : "双方未分胜负";
+  const hp = Array.isArray(remainingHp) ? `你余气血${Math.max(0, remainingHp[0])}/${remainingHp[1]}。` : "";
+  let gain = "";
+  if (!spoils) gain = "切磋点到为止，不论彩头：没有银两进出，也不掉对方的东西。";
+  else if (outcome === "win") {
+    const parts = [spoils.money > 0 ? `银两${spoils.money}两` : "", ...(spoils.items || []).map((n) => `「${n}」`)].filter(Boolean);
+    gain = parts.length ? `缴获${parts.join("、")}。` : `${foeName}身上没搜出什么。`;
+  }
+  return { t: "sys", text: `  【战果】${verdict}。${hp}${gain}`, battleResult: true };
 }

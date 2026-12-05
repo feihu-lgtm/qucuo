@@ -9,7 +9,8 @@ import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { backfillInBackground, insertWhenIdle, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { createTurnStaleCheck } from "./useUndo.js";
@@ -232,9 +233,15 @@ export function useDuel({
       const factLines = duelFactLogs(result.reportRounds, key, result.outcomeText, { lethal: !!finishedNpc?.lethal });
       const settleLogs = Array.isArray(result.logs) ? result.logs : [];
       const hasDuelHeader = settleLogs.length > 0 && /── 与.+切磋 ──/.test(settleLogs[0]?.text || "");
+      // 战果单独成段，压在整场最后：胜负、你的气血、银两与掉落（普通切磋不论彩头）
+      const spoils = duelSpoilsAllowed(gameStore.getState(), finishedNpc, { lethal: !!finishedNpc?.lethal }) ? {
+        money: loot?.droppedMoney || 0,
+        items: [loot?.droppedItem, ...(loot?.guaranteedLoot || [])].filter(Boolean).map((it) => it.name).concat((result.grantedLoot || []).map((it) => it.name)),
+      } : null;
+      const resultLine = battleResultLine({ outcome, foeName: finishedNpc.name, lethal: !!finishedNpc?.lethal, remainingHp, spoils });
       const orderedLogs = hasDuelHeader
-        ? [settleLogs[0], ...factLines, ...settleLogs.slice(1)]
-        : [...factLines, ...settleLogs];
+        ? [settleLogs[0], ...factLines, ...settleLogs.slice(1), resultLine]
+        : [...factLines, ...settleLogs, resultLine];
       // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，
       // 原位插其下并随 settleId 落进同一张结算卡（无 AI/兜底短语时无白描，卡照出）。
       for (const entry of orderedLogs) {
