@@ -78,13 +78,23 @@ export function deriveCulinaryProfile(npc) {
 // ── 菜的口味事实：荤/辣/酒三性 ───────────────────────────────────────
 // 荤腥：食材落食材袋肉/鱼两区，或名字带肉鱼禽蛋脏腑（袋外/旧档兜底）。
 const MEAT_NAME_RE = /肉|鱼|鸡|鸭|鹅|猪|牛|羊|兔|鸽|蛙|鳝|虾|蟹|贝|肠|肚|腰|肝|肺|心|血|蹄|排骨|火腿|腊|酥肉/;
+// 产地前缀（命名口径「产地+料名」）：剥离后再判荤素——否则「鱼定村野葱油」误中鱼、
+// 「雪山雪莲瓣」无害但「熊山松茸」近边缘；名录区优先，本表只兜名录外散料（Review 0001 修）。
+const ORIGIN_PREFIX_RE = /^(鱼定村|熊山|雪山|大草甸|贡措海|锦官城|黑风寨|雅江|汉源|青衣江|潼川|内江|天都镇|喇嘛庙|宣威|叙府|峨眉|康定|打箭炉)/;
+const meatByName = (m) => {
+  const name = String(m);
+  // 名录分区为准：肉/鱼两区判荤，其余区（调料/菜/主食…）判素，不被地名误导
+  const zone = pouchZoneOf(name);
+  if (zone) return zone === "肉" || zone === "鱼";
+  return MEAT_NAME_RE.test(name.replace(ORIGIN_PREFIX_RE, ""));
+};
 export const SPICY_FLAVORS = Object.freeze(["mala", "hongyou", "hula", "jiaoma", "guaiwei"]);
 const SPICY_MATERIAL_RE = /辣椒|花椒|胡椒|泡海椒/;
 const ALCOHOL_MATERIAL_RE = /酒|醪糟/;
 
 export function dishTasteFacts(dish) {
   const materials = Array.isArray(dish?.materials) ? dish.materials : [];
-  const meat = materials.some((m) => pouchZoneOf(m) === "肉" || pouchZoneOf(m) === "鱼" || MEAT_NAME_RE.test(String(m)));
+  const meat = materials.some((m) => meatByName(m));
   const spicy = SPICY_FLAVORS.includes(dish?.flavorId) || materials.some((m) => SPICY_MATERIAL_RE.test(String(m)));
   const alcohol = materials.some((m) => ALCOHOL_MATERIAL_RE.test(String(m)));
   return { meat, spicy, alcohol };

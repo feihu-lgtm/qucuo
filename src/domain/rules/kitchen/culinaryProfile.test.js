@@ -40,6 +40,16 @@ describe("dishTasteFacts", () => {
     expect(dishTasteFacts({ materials: ["鱼定村醪糟"] }).alcohol).toBe(true);
     expect(dishTasteFacts({ materials: ["雪山雪莲瓣"] })).toMatchObject({ meat: false, spicy: false, alcohol: false });
   });
+
+  it("产地前缀不误判：鱼定村野葱油/鸡枞菌是素，名录分区优先（Review 0001 锁）", () => {
+    // 名录内素料带「鱼」地名/带「鸡」菌名——zone 优先不被字面误导
+    expect(dishTasteFacts({ materials: ["鱼定村野葱油"] }).meat).toBe(false);
+    expect(dishTasteFacts({ materials: ["鸡枞菌"] }).meat).toBe(false);
+    // 真荤照判：名录内肉鱼与名录外散料（产地前缀剥离后兜底）
+    expect(dishTasteFacts({ materials: ["雪山雪鸡肉"] }).meat).toBe(true);
+    expect(dishTasteFacts({ materials: ["青衣江团鱼"] }).meat).toBe(true);
+    expect(dishTasteFacts({ materials: ["鱼定村腊肉"] }).meat).toBe(true); // 名录外：剥前缀后「腊肉」中
+  });
 });
 
 describe("scoreDishForDiner 逐人判定", () => {
