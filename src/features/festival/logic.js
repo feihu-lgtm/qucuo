@@ -17,7 +17,9 @@ import {
   RACE_FIELD,
   PAOMA_COOK_JUDGES,
   WUBI_ENTRANTS,
+  PAOMA_INTEL_ROOMS,
 } from "../../domain/data/festival/festivalData.js";
+import { BOOK_CONTESTS, HOUSE_EDGE, oddsTable, bookWinner, wagerPayout, nextIntel } from "../../domain/rules/festival/paomaBook.js";
 import {
   HORSE_RACE_INJURY_MAX, RACE4_TACTICS, SHICAI_PACES, WRESTLE_MOVES, SONG_KINDS, DRINK_TACTICS, DISH_STYLES, WUBI_STANCES,
   isRace4Tactics, resolveShicai, resolveWrestling, resolveDuige, resolveDrinking, resolveCookOff, cookArtsOf, resolveWubiBracket,
@@ -32,6 +34,7 @@ import {
   isNightTalkHour,
   isMidnightHour,
   pickMidnightEvent,
+  isContestOver,
 } from "../../domain/rules/festival/rules.js";
 import { NIGHT_SCENE_PROMPTS } from "../../domain/data/festival/nightScenes.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
@@ -120,6 +123,7 @@ export function probeEnterContest(state, contestId, dayIdx, { tactics } = {}) {
   const day = dayOf(state, dayIdx);
   const flag = contestFlag(contestId, "enter", day);
   if ((state.flags || []).includes(flag)) return { pass: false, refuse: `今日${contest.title}已比过，明日再来。` };
+  if ((state.flags || []).includes(contestFlag(contestId, "bet", day))) return { pass: false, refuse: `今日已押了${contest.title}的注，按赛规不得再下场。` };
   if (!isContestOpen(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}未开场，候着时辰再来。` };
   // PAOMA-3：马背赛事（拾彩、四段跑马）只认马厩里真实的出赛马，伤病过重不得上场。
   if (contest.needsHorse || (contestId === "saima" && isRace4Tactics(tactics))) {
@@ -390,6 +394,7 @@ export function settleWubiBracket(state, { stances } = {}) {
   const day = dayOf(state);
   const flag = contestFlag("wubi", "enter", day);
   if ((state.flags || []).includes(flag)) return err("今日已上过擂，明日再来。");
+  if ((state.flags || []).includes(contestFlag("wubi", "bet", day))) return err("今日已押了比武的注，按赛规不得再上擂。");
   const r = resolveWubiBracket({
     special: state.char?.special,
     stances: Array.isArray(stances) ? stances : [],
@@ -417,41 +422,150 @@ export function settleWubiBracket(state, { stances } = {}) {
 }
 
 // —— 围观下注：每场每天一注，当场开奖 ——
-export function placeBet(state, contestId, bettorName, bet, dayIdx) {
-  const contest = FESTIVAL_CONTESTS[contestId];
-  if (!contest) return noOp();
-  const refuseBet = paomaPhaseRefuse(state);
-  if (refuseBet) return err(refuseBet);
-  if (!Number.isFinite(bet) || bet <= 0) return err("注额无效。");
-  // WO-26M：人流/茶马局势热盘口，注上抬高、赔率乘热度（无局势恒 50 与 1，与改前一致）。
-  const betLens = buildingLens(
+// PAOMA-4b：须在跑马场；同项下注与参赛双向互斥；新五项走动态盘口（赔率由本届参赛者
+// 公开状态 + 已知情报现算，含 10% 抽水；赛果取联赛同届推导头名），旧三项沿用原注表。
+// 结算经 narrateFestivalBeat 叙事先行：预裁 judgeBet 一次，AI 失败零银两变化。
+const isBookContest = (contestId) => BOOK_CONTESTS.includes(contestId);
+
+export const readPaomaBook = (varTree) => {
+  const book = varTree?.世界?.跑马盘口;
+  return book && typeof book === "object" && !Array.isArray(book) ? book : {};
+};
+
+function bookWrite(monthIndex, patch) {
+  return (prev) => {
+    const world = prev?.世界 || {};
+    const book = readPaomaBook(prev);
+    const ed = book[monthIndex] && typeof book[monthIndex] === "object" ? book[monthIndex] : {};
+    return { ...prev, 世界: { ...world, 跑马盘口: { ...book, [monthIndex]: patch(ed) } } };
+  };
+}
+
+export function knownIntel(varTree, monthIndex, contestId) {
+  const list = readPaomaBook(varTree)[monthIndex]?.intel?.[contestId];
+  return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
+}
+
+export function liveOdds(state, contestId) {
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId));
+}
+
+function betLensOf(state) {
+  return buildingLens(
     { time: state?.time, varTree: state?.varTree, room: state?.room, innerRoomName: state?.innerRoomName },
     { district: state?.room?.name },
     { registry: FESTIVAL_LENS_REGISTRY, stats: {} },
   );
-  const cap = festivalBetCap(betLens);
-  if (bet > cap) return err(cap > 50 ? `人潮涌着盘口，一注至多${cap}两。` : "庄家怕惹事，一注至多五十两。");
-  const oddsMult = festivalOddsMult(betLens);
-  if (!isContestOpen(contest, hourOf(state))) return err(`${contest.title}未开场，庄家还没支摊。`);
+}
+
+export function probeBet(state, contestId, bettorName, bet, dayIdx) {
+  const contest = FESTIVAL_CONTESTS[contestId];
+  if (!contest) return { pass: false, refuse: null };
+  const refuse = paomaPhaseRefuse(state);
+  if (refuse) return { pass: false, refuse };
+  const venueRefuse = paomaVenueRefuse(state, `${contest.title}的盘口`);
+  if (venueRefuse) return { pass: false, refuse: venueRefuse };
+  if (!Number.isFinite(bet) || bet <= 0) return { pass: false, refuse: "注额无效。" };
+  // WO-26M：人流/茶马局势热盘口，注上抬高（无局势恒 50，与改前一致）。
+  const cap = festivalBetCap(betLensOf(state));
+  if (bet > cap) return { pass: false, refuse: cap > 50 ? `人潮涌着盘口，一注至多${cap}两。` : "庄家怕惹事，一注至多五十两。" };
+  if (!isContestOpen(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}未开场，庄家还没支摊。` };
   const day = dayOf(state, dayIdx);
   const flag = contestFlag(contestId, "bet", day);
   const flags = state.flags || [];
-  if (flags.includes(flag)) return err(`今日${contest.title}的注已下过。`);
-  if (!(contest.bettors || []).some((b) => b.name === bettorName)) return noOp();
-  if ((state.char?.money || 0) < bet) return err("银子不够下注。");
+  if (flags.includes(flag)) return { pass: false, refuse: `今日${contest.title}的注已下过。` };
+  if (flags.includes(contestFlag(contestId, "enter", day))) return { pass: false, refuse: `你今日下场比过${contest.title}，按赛规不得押注。` };
+  const names = isBookContest(contestId) ? liveOdds(state, contestId).map((o) => o.name) : (contest.bettors || []).map((b) => b.name);
+  if (!names.includes(bettorName)) {
+    return { pass: false, refuse: isBookContest(contestId) && (contest.bettors || []).some((b) => b.name === bettorName) ? `${bettorName}本届伤退，盘口不收这一注。` : null };
+  }
+  if ((state.char?.money || 0) < bet) return { pass: false, refuse: "银子不够下注。" };
+  return { pass: true, contest, flag, day };
+}
 
-  const { winner, win, payout } = resolveBet(contest, bettorName, bet, oddsMult);
+// 预裁：动态盘口按届确定性出赛果；旧三项沿用原注表抽签（随机），预裁一次、落账复用。
+export function judgeBet(state, contestId, bettorName, bet) {
+  const contest = FESTIVAL_CONTESTS[contestId];
+  if (isBookContest(contestId)) {
+    const { monthIndex } = getPaomaCycleInfo(state.time);
+    const pick = liveOdds(state, contestId).find((o) => o.name === bettorName);
+    const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree))?.name || null;
+    const win = !!pick && winner === bettorName;
+    return { winner, win, odds: pick?.odds ?? null, payout: wagerPayout(bet, pick?.odds || 0, win), dynamic: true };
+  }
+  const { winner, win, payout } = resolveBet(contest, bettorName, bet, festivalOddsMult(betLensOf(state)));
+  return { winner, win, payout, odds: (contest.bettors || []).find((b) => b.name === bettorName)?.odds ?? null, dynamic: false };
+}
+
+export function placeBet(state, contestId, bettorName, bet, dayIdx, judgedOverride) {
+  const probe = probeBet(state, contestId, bettorName, bet, dayIdx);
+  if (!probe.pass) return probe.refuse ? err(probe.refuse) : noOp();
+  const { contest, flag } = probe;
+  const { winner, win, payout, odds, dynamic } = judgedOverride || judgeBet(state, contestId, bettorName, bet);
   const changes = {
-    flags: [...flags, flag],
+    flags: [...(state.flags || []), flag],
     char: { ...state.char, money: (state.char.money || 0) - bet + payout },
   };
+  if (dynamic) {
+    const { monthIndex } = getPaomaCycleInfo(state.time);
+    // 盘口账：玩家净额 + 庄家净额 = 0（house = 注金 − 赔付）。
+    mergeChange(changes, "varTree", bookWrite(monthIndex, (ed) => ({
+      ...ed, bets: { ...(ed.bets || {}), [contestId]: { pick: bettorName, stake: bet, odds, payout, winner, house: bet - payout } },
+    })));
+  }
   const logs = [{
     t: "sys",
-    text: `  【下注】押「${bettorName}」${bet} 两——${winner}夺魁，${win ? `你赢了 ${payout} 两` : "注金打了水漂"}。`,
+    text: `  【下注】押「${bettorName}」${bet} 两${odds ? `（赔率 ${odds}）` : ""}——${winner}夺魁，${win ? `你赢了 ${payout} 两` : "注金打了水漂"}。`,
   }];
+  const facts = [
+    `事件：跑马大会·${contest.title}盘口`,
+    `玩家押「${bettorName}」${bet} 两${odds ? `，赔率 ${odds}${dynamic ? `（庄家抽水 ${Math.round(HOUSE_EDGE * 100)}%）` : ""}` : ""}`,
+    `赛果：${winner}夺魁；玩家${win ? `赢 ${payout} 两` : "输掉注金"}`,
+  ].join("\n");
+  return { changes, logs, facts, settle: `${contest.title}散场，${winner}夺了魁${win ? "，你押对了人" : "，你押的人没能跑赢"}` };
+}
+
+// —— 听墙角（PAOMA-4b）：须在跑马场或跑马大客栈大堂，耗一时辰，按种子顺序揭示一名
+// 参赛者的真实状态（联赛推导值，不编造）；揭示后该项赔率按已知情报重算。
+export function probeIntel(state, contestId) {
+  const contest = FESTIVAL_CONTESTS[contestId];
+  if (!contest || !isBookContest(contestId)) return { pass: false, refuse: "这项没开盘口，没什么可打听的。" };
+  const refuse = paomaPhaseRefuse(state);
+  if (refuse) return { pass: false, refuse };
+  if (state?.room?.name !== PAOMA_VENUE.district || !PAOMA_INTEL_ROOMS.includes(state?.innerRoomName)) {
+    return { pass: false, refuse: `听墙角得在${PAOMA_VENUE.district}的${PAOMA_INTEL_ROOMS.join("或")}。` };
+  }
+  if (isContestOver(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}已经散场，打听也没用了。` };
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  const known = knownIntel(state.varTree, monthIndex, contestId);
+  const hit = nextIntel(contestId, monthIndex, readPaomaRecords(state.varTree), known);
+  if (!hit) return { pass: false, refuse: `${contest.title}的参赛者底细都打听过了。` };
+  return { pass: true, contest, monthIndex, hit };
+}
+
+export function settleIntel(state, contestId) {
+  const probe = probeIntel(state, contestId);
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
+  const { contest, monthIndex, hit } = probe;
+  const changes = {
+    time: (state.time || 0) + 1,
+    varTree: bookWrite(monthIndex, (ed) => {
+      const intel = ed.intel && typeof ed.intel === "object" ? ed.intel : {};
+      const list = Array.isArray(intel[contestId]) ? intel[contestId] : [];
+      return { ...ed, intel: { ...intel, [contestId]: list.includes(hit.npcId) ? list : [...list, hit.npcId] } };
+    }),
+  };
+  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId]);
+  const odds = after.find((o) => o.npcId === hit.npcId)?.odds;
   return {
-    changes, logs,
-    settle: `${contest.title}散场，${winner}夺了魁${win ? "，你押对了人" : "，你押的人没能跑赢"}`,
+    changes,
+    logs: [{ t: "sys", text: `  【盘口】${contest.title}：${hit.name}${hit.injured ? "带着暗伤" : "状态无碍"}，赔率现为 ${odds}。` }],
+    facts: [
+      `事件：跑马大会·听墙角（${contest.title}）`,
+      `打听到：${hit.name}${hit.injured ? "带着暗伤，本届状态打了折扣" : "身上无伤，状态如常"}（状态值 ${hit.form}）`,
+      `盘口据此改赔率：${hit.name} ${odds}`,
+    ].join("\n"),
   };
 }
 
