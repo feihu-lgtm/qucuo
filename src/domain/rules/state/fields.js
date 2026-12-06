@@ -232,6 +232,7 @@ export const FIELDS = Object.freeze({
   "varTree.世界.天烹录抄录.**": { label: "三江天烹录抄录事实", ai: false },
   "varTree.世界.跑马赛绩.**": { label: "跑马大会赛绩", ai: false },
   "varTree.世界.跑马盘口.**": { label: "跑马大会盘口与情报", ai: false },
+  "varTree.世界.食业.**": { label: "食业网徒弟与分号账房", ai: false },
   "varTree.世界.起居注.**": { label: "起居注", ai: false, refs: {
     今日起居: (s) => s.describeTodayForAI?.(s.varTree?.世界?.起居注, s.timeForToday ?? s.time) || "",
   } },

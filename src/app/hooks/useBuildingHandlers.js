@@ -58,6 +58,7 @@ import { venueServiceDefOf } from "../../domain/rules/judge/rules/venueService.j
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
 import { narrateFestivalBeat, isFestivalKindInFlight } from "./festivalBeat.js";
+import { narrateFoodBeat } from "./foodBeat.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 // 风月面板 act 的换房/切档守卫（模块级可直测，与 dungeonBeat 同律）：
@@ -490,6 +491,18 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // COOK-9a 食业网：收徒/带徒/盘店/收锅/收账（暂无界面入口，供后续 UI 接线）。kind 见 foodBeat.js。
+  const handleFoodNetwork = useCallback((kind, payload = {}) => {
+    const epoch = getGameEpoch();
+    narrateFoodBeat({
+      kind,
+      payload: { ...payload, innerRoomName: gameStore.getState().innerRoomName },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   // PAOMA-4d 放假风声（暂无界面入口，供后续 UI 接线）。
   const handleFestivalRumor = useCallback((contestId, npcId) => {
     const epoch = getGameEpoch();
@@ -676,6 +689,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleWeddingRite,
     handleWeddingGift,
     handleWeddingToast,
+    handleFoodNetwork,
     handleBuyTangmenItem,
     handleSellFactionItem,
     handleBuildingInn,
