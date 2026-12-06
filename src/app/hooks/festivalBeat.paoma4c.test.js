@@ -11,7 +11,7 @@ bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 
 const at = (hour) => 29 * 24 + hour;
 const prep = (over = {}) => gameStore.setState({
-  time: at(7), room: { name: "后山平台", npcs: [] }, innerRoomName: "客栈后院大马厩", flags: [], questProgress: {},
+  time: at(5), room: { name: "后山平台", npcs: [] }, innerRoomName: "客栈后院大马厩", flags: [], questProgress: {},
   char: { name: "主角", money: 500, special: {} }, inv: [{ name: "见血封喉毒粉" }],
   varTree: { 角色: {}, 世界: { 人生: { 名号: { 商名: bankFloor() } } } }, ...over,
 });
@@ -48,7 +48,7 @@ describe("PAOMA-4c 叙事先行", () => {
     prep();
     await narrateFestivalBeat({ kind: "dope", payload: dope, narrateOverride: ok, roomName: "后山平台" });
     expect(gameStore.getState().inv).toEqual([]);
-    expect(gameStore.getState().time).toBe(at(8));
+    expect(gameStore.getState().time).toBe(at(6));
     prep({ time: at(13), innerRoomName: "跑马场", inv: [] });
     await narrateFestivalBeat({ kind: "bank", payload: { contestId: "shuaijiao" }, narrateOverride: ok, roomName: "后山平台" });
     const rec = readPaomaBook(gameStore.getState().varTree)[1].banks.shuaijiao;

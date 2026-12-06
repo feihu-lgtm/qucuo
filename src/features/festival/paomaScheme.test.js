@@ -4,7 +4,7 @@ import { settleDope, probeDope, settleBank, probeBank, dopeFlag } from "./paomaS
 import { placeBet, probeEnterContest, liveOdds, readPaomaBook, readPaomaRecords } from "./logic.js";
 import { contestFlag } from "../../domain/data/festival/festivalData.js";
 import { dopeCaught, bankFloor, bookWinner, DOPE_CAUGHT_FAVOR, DOPE_CAUGHT_RENOWN } from "../../domain/rules/festival/paomaBook.js";
-import { riderHorseOf, fieldStates, RIDER_HORSE_KEY } from "../../domain/rules/festival/paomaLeague.js";
+import { riderHorseOf, fieldStates, editionResults, RIDER_HORSE_KEY, PLAYER_KEY } from "../../domain/rules/festival/paomaLeague.js";
 import { readRenownLedger } from "../../domain/rules/life/renown.js";
 import { isProtectedMvuPath } from "../../domain/rules/state/applyWrite.js";
 
@@ -13,7 +13,7 @@ const POISON = { name: "见血封喉毒粉" };
 const ID = "resident_aluozhaxi";
 const NAME = "阿洛扎西";
 const mk = (over = {}) => ({
-  time: at(1, 7), flags: [], inv: [POISON, { name: "黑豆健蹄料" }, POISON], questProgress: {},
+  time: at(1, 5), flags: [], inv: [POISON, { name: "黑豆健蹄料" }, POISON], questProgress: {},
   varTree: { 角色: { [NAME]: { 好感度: 50 } }, 世界: { 人生: { 名号: { 侠名: 200, 商名: 0, 厨名: 0 } } } },
   char: { money: 100, hp: [100, 100], special: {} }, room: { name: "后山平台", npcs: [] }, innerRoomName: "客栈后院大马厩", ...over,
 });
@@ -28,7 +28,7 @@ const okMonth = (caught) => monthWhere((m) => !fieldStates("saima", m, {}).find(
 describe("下料", () => {
   it("得手：扣 1 件毒药、耗 1 时辰，写该骑手坐骑本届状态，拾彩赔率随之上升", () => {
     const m = okMonth(false);
-    const s = mk({ time: at(m, 7) });
+    const s = mk({ time: at(m, 5) });
     const next = apply(s, settleDope(s, ID, POISON.name));
     expect(next.inv.filter((it) => it.name === POISON.name)).toHaveLength(1);
     expect(next.inv).toHaveLength(2);
@@ -46,7 +46,7 @@ describe("下料", () => {
 
   it("被抓：毒药照扣，马无恙，骑手好感与侠名经现有通道扣减", () => {
     const m = okMonth(true);
-    const s = mk({ time: at(m, 7) });
+    const s = mk({ time: at(m, 5) });
     const next = apply(s, settleDope(s, ID, POISON.name));
     expect(next.inv).toHaveLength(2);
     expect(riderHorseOf(readPaomaRecords(next.varTree), m, ID).伤病).toBe(0);
@@ -64,7 +64,9 @@ describe("下料", () => {
       [s, ID, "淬毒判官铁笔", "不是能下进马槽的毒药"],
       [mk({ inv: [] }), ID, POISON.name, "包里没有"],
       [s, "resident_nobody", POISON.name, "没有这位骑手"],
-      [mk({ time: at(1, 13) }), ID, POISON.name, "散场"],
+      [mk({ time: at(1, 6) }), ID, POISON.name, "已经开场"],
+      [mk({ time: at(1, 9) }), ID, POISON.name, "已经开场"],
+      [mk({ time: at(1, 13) }), ID, POISON.name, "已经开场"],
       [mk({ flags: [dopeFlag(ID, 1)] }), ID, POISON.name, "动过手"],
     ];
     for (const [st, id, item, text] of cases) {
@@ -73,7 +75,7 @@ describe("下料", () => {
       expect(r.logs[0].text).toContain(text);
     }
     const wm = monthWhere((m) => fieldStates("saima", m, {}).find((x) => x.npcId === ID).withdrawn);
-    expect(probeDope(mk({ time: at(wm, 7) }), ID, POISON.name).refuse).toContain("伤退");
+    expect(probeDope(mk({ time: at(wm, 5) }), ID, POISON.name).refuse).toContain("伤退");
   });
 });
 
@@ -129,5 +131,55 @@ describe("坐庄", () => {
     expect(probeBank(bankState({ innerRoomName: "集市外围" }), C).refuse).toContain("得本人到场");
     expect(probeBank(bankState(), "saima").refuse).toContain("不开盘口");
     expect(probeBank(bankState({ time: at(1, 7) }), C).refuse).toContain("未开场");
+  });
+});
+
+// Review 错账：开场后下料会改写已结的注/庄账与联赛头名——下料只许在马赛开场前。
+describe("下料不改已结账", () => {
+  const S = "shicai";
+  const top = (records, m) => editionResults(S, m, records).find((r) => r.key !== PLAYER_KEY).name;
+  const atStable = (st) => ({ ...st, innerRoomName: "客栈后院大马厩" });
+
+  it("跑马开场/散场后下料被拒，对跑马与拾彩零影响", () => {
+    const m = okMonth(false);
+    for (const h of [6, 8, 11, 12, 20]) {
+      const st = mk({ time: at(m, h) });
+      expect(settleDope(st, ID, POISON.name).changes).toEqual({});
+    }
+    expect(fieldStates("saima", m, {})).toEqual(fieldStates("saima", m, readPaomaRecords(mk().varTree)));
+  });
+
+  it("下注→下料：下料被拒，已结注 winner = bookWinner = 联赛最终头名", () => {
+    const m = okMonth(false);
+    const s = mk({ time: at(m, 9), innerRoomName: "跑马场", inv: [POISON] });
+    const betted = apply(s, placeBet(s, S, liveOdds(s, S)[0].name, 10));
+    const rec = readPaomaBook(betted.varTree)[m].bets[S];
+    expect(settleDope(atStable(betted), ID, POISON.name).changes).toEqual({});
+    const records = readPaomaRecords(betted.varTree);
+    expect(bookWinner(S, m, records).name).toBe(rec.winner);
+    expect(top(records, m)).toBe(rec.winner);
+  });
+
+  it("开场前下料→下注：注按下料后的马况结，与最终头名一致", () => {
+    const m = okMonth(false);
+    const s = mk({ time: at(m, 5) });
+    const doped = apply(s, settleDope(s, ID, POISON.name));
+    const open = { ...doped, time: at(m, 9), innerRoomName: "跑马场" };
+    const betted = apply(open, placeBet(open, S, liveOdds(open, S)[0].name, 10));
+    const rec = readPaomaBook(betted.varTree)[m].bets[S];
+    const records = readPaomaRecords(betted.varTree);
+    expect(rec.winner).toBe(bookWinner(S, m, records).name);
+    expect(top(records, m)).toBe(rec.winner);
+  });
+
+  it("坐庄→下料：下料被拒，庄账 winner = bookWinner = 联赛最终头名", () => {
+    const m = okMonth(false);
+    const s = { ...mk({ time: at(m, 9), innerRoomName: "跑马场", inv: [POISON] }), varTree: { 世界: { 人生: { 名号: { 商名: bankFloor() } } } }, char: { money: 1000, special: {} } };
+    const banked = apply(s, settleBank(s, S));
+    const rec = readPaomaBook(banked.varTree)[m].banks[S];
+    expect(settleDope(atStable(banked), ID, POISON.name).changes).toEqual({});
+    const records = readPaomaRecords(banked.varTree);
+    expect(bookWinner(S, m, records).name).toBe(rec.winner);
+    expect(top(records, m)).toBe(rec.winner);
   });
 });

@@ -1,7 +1,7 @@
 // PAOMA-4c features：下料（真实毒药物件扣 1 件 → 骑手坐骑本届状态）与坐庄（商名门槛、同一本赔率账）。
 // 规则全在 domain/rules/festival/paomaBook.js；本文件只做探闸与 applyResult 增量，叙事走 narrateFestivalBeat。
 import { FESTIVAL_CONTESTS, RACE_FIELD, PAOMA_VENUE, PAOMA_DOPE_ROOM, contestFlag } from "../../domain/data/festival/festivalData.js";
-import { isContestOpen, isContestOver } from "../../domain/rules/festival/rules.js";
+import { isContestOpen, hasContestStarted } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { fieldStates, riderHorseOf, HORSE_CONTESTS, RIDER_HORSE_KEY } from "../../domain/rules/festival/paomaLeague.js";
 import {
@@ -40,7 +40,7 @@ function renownWrite(kind, delta) {
   };
 }
 
-// —— 下料：须本人在客栈后院大马厩、包里真有名录「毒药」、对象是本届到场的真实骑手坐骑 ——
+// —— 下料：须马赛开场前、本人在客栈后院大马厩、包里真有名录「毒药」、对象是本届到场的真实骑手坐骑 ——
 export function probeDope(state, npcId, itemName) {
   const refuse = paomaPhaseRefuse(state);
   if (refuse) return { pass: false, refuse };
@@ -52,8 +52,9 @@ export function probeDope(state, npcId, itemName) {
   if (!isDopeItem(getContent("item", itemName))) return { pass: false, refuse: `${itemName || "这东西"}不是能下进马槽的毒药。` };
   const invIndex = (state.inv || []).findIndex((it) => it?.name === itemName);
   if (invIndex < 0) return { pass: false, refuse: `包里没有${itemName}。` };
-  if (HORSE_CONTESTS.every((id) => isContestOver(FESTIVAL_CONTESTS[id], hourOf(state)))) {
-    return { pass: false, refuse: "今日马上的赛事都散场了，下料也没用了。" };
+  // 下料只在马上赛事（跑马/拾彩）任一开场前：开场后注、庄、成绩已按当届马况结过账，不许事后改赛果。
+  if (HORSE_CONTESTS.some((id) => hasContestStarted(FESTIVAL_CONTESTS[id], hourOf(state)))) {
+    return { pass: false, refuse: "马上的赛事已经开场，马早牵上了赛道，下不了手。" };
   }
   const { monthIndex } = getPaomaCycleInfo(state.time);
   if ((state.flags || []).includes(dopeFlag(npcId, monthIndex))) return { pass: false, refuse: `${rider.name}的马槽这届已经动过手了。` };

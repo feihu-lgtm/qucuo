@@ -15,6 +15,8 @@ export function isContestOpen(contest, hour) {
   return hour >= contest.window[0] && hour < contest.window[1];
 }
 
+export const hasContestStarted = (contest, hour) =>
+  Array.isArray(contest?.window) && hour >= contest.window[0];
 export const isContestOver = (contest, hour) =>
   Array.isArray(contest?.window) && hour >= contest.window[1];
 
