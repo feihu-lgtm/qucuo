@@ -11,6 +11,7 @@ import { calendarOf } from "../time/calendar.js";
 import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
 import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
 import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
+import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
 
 // seedCue 是喂给说书人的结构化事实，不是成品正文。
 export const CRIME_TYPES = Object.freeze([
@@ -162,6 +163,9 @@ export function maybeStartCrime(state) {
     type = pickWeighted(allowed, (c) => (victimsFor(c, null).length ? c.w : 0), rng);
     if (type) perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set(present.map((n) => n.name)) });
   }
+  // 暗流断线压低作乱率；未断线时不多耗随机数，种子序列与旧档一致。
+  const unrest = group ? outlawUnrestRate(state.varTree, group.id) : 1;
+  if (unrest < 1 && rng() >= unrest) return null;
   if (!type || !perp) return null;
   const victim = pickOne(victimsFor(type, perp.name), rng);
   if (!victim) return null;
