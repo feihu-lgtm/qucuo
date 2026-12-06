@@ -123,13 +123,13 @@ export function cookMeal(state, {
   const privateHit = !recipe ? matchPrivateRecipe(ledger, { items: usedItems, techniqueId, flavorId }) : null;
   // 裁判恒算：成谱菜也可能馊料烂作——串味 foul 按真实腐坏/毒性判，不因命中菜谱免账（Review 修）
   const verdict = judgeFreestyleCook({ ...scoreInput, recipe: recipe || privateHit || null });
-  // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底
-  if (verdict?.score && typeof verdict.score.total === "number") {
-    const floor = tomeUnityScoreFloor(state, usedItems);
-    if (floor && verdict.score.total < floor) {
-      verdict.score = { ...verdict.score, total: floor };
-      if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";
-    }
+  // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底；
+  // 地板后总分贯穿全链（战绩/菜账/包浆/立谱/任务闸同读一数，Review 修：不得只升 verdict 不落账）
+  const unityFloor = tomeUnityScoreFloor(state, usedItems);
+  const effectiveTotal = unityFloor && score.total < unityFloor ? unityFloor : score.total;
+  if (verdict?.score && typeof verdict.score.total === "number" && verdict.score.total < effectiveTotal) {
+    verdict.score = { ...verdict.score, total: effectiveTotal };
+    if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";
   }
   const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
   const potGain = potGainFor(techniqueId, ledger, day, random);
@@ -147,14 +147,14 @@ export function cookMeal(state, {
   // COOK-4 包浆记账+私房立谱接在 KITCHEN-1 账（arts/待反哺）之上——纯函数自守串味/断连/上限，不丢营生记账
   const ledgerWithPatina = recordPatinaCook(nextLedger, {
     cookwareName: pot.name, techniqueId, flavorId,
-    score: score.total, dark: verdict.tier === "黑暗料理", toxic: (verdict.toxicLoad || 0) > 0 && verdict.tier === "黑暗料理",
+    score: effectiveTotal, dark: verdict.tier === "黑暗料理", toxic: (verdict.toxicLoad || 0) > 0 && verdict.tier === "黑暗料理",
   });
   let finalLedger = ledgerWithPatina;
   let registeredRecipe = null;
   if (!recipe && canRegisterPrivateRecipe({ tier, score })) {
     const reg = addPrivateRecipe(ledgerWithPatina, {
       // 无名菜兜底带谱位序号：AI 旁白后赋名菜不在这里（叙事不改账），先保指纹与名各有归属不撞谱（Review 修）
-      name: dish.name || `无名${techniqueId}第${(ledgerWithPatina.privateRecipes || []).length + 1}味`, items: usedItems, techniqueId, flavorId, score: score.total,
+      name: dish.name || `无名${techniqueId}第${(ledgerWithPatina.privateRecipes || []).length + 1}味`, items: usedItems, techniqueId, flavorId, score: effectiveTotal,
     });
     if (reg.added) { finalLedger = reg.ledger; registeredRecipe = reg.entry; }
   }
@@ -165,12 +165,12 @@ export function cookMeal(state, {
     district: state.room?.name || null,
     inner: state.innerRoomName || null,
     time: Number.isFinite(state.time) ? state.time : null,
-    score: score.total,
+    score: effectiveTotal,
   });
 
   // 独立出菜记一道（掌勺梯子 dishes/均分只读这本账，漏记则永不晋升——Review 修）
   const lv0 = readLivelihood(state.varTree);
-  const lvNext = recordDish(lv0, score.total);
+  const lvNext = recordDish(lv0, effectiveTotal);
   const changes = {
     inv: nextInventory,
     varTree: (prev) => {
@@ -260,7 +260,7 @@ export function cookMeal(state, {
     ? `${settle}与此同时，苏唐在旁边的自用小灶上并行备出一碟「${busySnack.name}」（${busySnack.desc}），不叨扰主厨——请就这双灶并行的烟火气再补一两句，收在她盖碟搁篮的小动作上。`
     : settle;
   // cook 带出灶上实际评分（KITCHEN-2 呈菜定价同源用，纯增字段不改现有调用方）
-  return { changes, logs, settle: settle2, settleOptions: { settleFact }, cook: { score: score.total, tier: scoreTier(score.total).label } };
+  return { changes, logs, settle: settle2, settleOptions: { settleFact }, cook: { score: effectiveTotal, tier: scoreTier(effectiveTotal).label } };
 }
 
 const SEVEN_DIMS = ["根骨", "悟性", "体魄", "魅力", "智谋", "身法", "气运"];

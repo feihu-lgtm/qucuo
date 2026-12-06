@@ -312,6 +312,7 @@ export default { residentGroup: {
         { name: "熊皮坎肩", category: "armor", quality: "绿" },
         { name: "旧护身符", category: "accessory", quality: "绿" },
         { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "熊山陶炖罐", category: "misc", quality: "白" },
         { name: "熊山花椒", category: "misc", quality: "绿" },
         { name: "贡措海盐", category: "misc", quality: "蓝" },
         { name: "青稞酒", category: "misc", quality: "白" },

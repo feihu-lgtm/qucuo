@@ -2,6 +2,7 @@ import { snowLeopardRule } from "../../features/quest/snowLeopard.js";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map/ambush.js";
 import { tomeAmbushRule } from "../../domain/rules/lore/tomeAmbush.js";
+import { tomeHolderCarryRule } from "../../domain/rules/lore/heavenlyTome.js";
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
@@ -131,6 +132,7 @@ export function useWorldRulesRunner({
         factionAmbushRule,
         factionRoomAmbushRule,
         tomeAmbushRule,
+        tomeHolderCarryRule,
         streetCrimeRule,
         gearRestockRule,
         cookwareFoundRule,

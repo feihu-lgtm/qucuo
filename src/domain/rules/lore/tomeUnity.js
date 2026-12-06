@@ -46,7 +46,7 @@ export function adjudicateTomeUnity(state) {
       flags: (prev) => [...new Set([...(prev || []), "title_tianpen_grandmaster"])],
     },
     logs: [
-      { t: "sys", text: `  闭关参悟十二时辰，三卷归一——《天烹归元诀》已悟，尊号「天烹宗师」。` },
+      { t: "sys", text: "  参悟耗时 12 时辰；《天烹归元诀》入招式槽，尊号「天烹宗师」入账。" },
     ],
     narrationPrompt: "玩家集齐《三江天烹录》三卷经文，闭关十二时辰参悟：蜀卷百味、藏卷燃穹、滇卷百草在经脉里汇作一炉——厨即是武，武即是厨，《天烹归元诀》豁然贯通。请写这段豁然贯通的参悟场面，自此江湖尊其「天烹宗师」。",
   };

@@ -2,7 +2,8 @@
 // 铁律：①任一时刻每卷恰一主（玩家或真实 NPC），全图卷册物件恒 3（借阅抄录不复制）；
 // ②转手只经真实事件 cause∈{换物/击败/赠与/借阅抄录/偷窃}，由调用方走 applyResult 落账；
 // ③账本 varTree.世界.天烹录 ai:false（fields.js 已登记），纯事实零叙事。
-import { resolveNpcById } from "../npc/resolveNpcById.js";
+import { resolveNpcById, resolveNpcIdByName } from "../npc/resolveNpcById.js";
+import { carryEntryOf, deliverItemChanges, mergeChangeSets } from "../npc/itemDelivery.js";
 
 export const SCROLL_IDS = Object.freeze(["shu", "zang", "dian"]);
 export const SCROLL_ITEM_NAMES = Object.freeze({
@@ -91,5 +92,40 @@ export const tomeLedgerRule = {
     if (cur && SCROLL_IDS.every((s) => cur[s]?.holderId)) return null;
     const ledger = tomeLedgerOf(state.varTree);
     return { changes: { varTree: (prev) => ({ ...prev, 世界: { ...prev.世界, 天烹录: ledger } }) } };
+  },
+};
+
+// 持卷人实物补种：账在物在——当前持有 NPC 在场而随身无卷，经 itemDelivery 既有通道补入携带。
+// 自愈幂等（有了就不再出 changes）；偷窃/转手后实物随既有通道流动，本规则只补「账有物无」的初始态。
+export const tomeHolderCarryRule = {
+  id: "lore.tome-holder-carry",
+  deps: (state) => [
+    state.room?.name,
+    ...(state.room?.npcs || []).map((n) => `${n?.name}:${(n?.carriedItems || []).length}`),
+    JSON.stringify(state.varTree?.世界?.天烹录 || {}),
+  ],
+  run(state) {
+    const ledger = tomeLedgerOf(state.varTree);
+    const roomNpcs = state.room?.npcs || [];
+    if (!roomNpcs.length) return null;
+    const patches = [];
+    for (const scroll of SCROLL_IDS) {
+      const holder = ledger[scroll];
+      if (holder?.holderKind !== "npc") continue;
+      const npc = roomNpcs.find((n) => n?.id === holder.holderId || resolveNpcIdByName(n?.name) === holder.holderId);
+      if (!npc) continue;
+      const itemName = SCROLL_ITEM_NAMES[scroll];
+      const carry = npc.carriedItems || [];
+      if (carry.some((it) => it?.name === itemName || it?.scrollId === scroll)) continue;
+      patches.push({ npcName: npc.name, itemName, scroll });
+    }
+    if (!patches.length) return null;
+    // 逐件经 deliverItemChanges 落账（room/roomCache/游走册同寻址），mergeChangeSets 叠写
+    let merged = {};
+    for (const p of patches) {
+      const entry = carryEntryOf({ name: p.itemName, category: "misc", quality: "红", scrollId: p.scroll }, p.npcName, 0);
+      merged = mergeChangeSets(merged, deliverItemChanges(state, p.npcName, entry));
+    }
+    return { changes: merged };
   },
 };

@@ -19,7 +19,7 @@ import { sectSparRepGain, SECT_SPARS } from "../../domain/rules/economy/sectSpar
 import { settleArenaBout, settleArenaBoss, arenaLossPatch, arenaMonthIndex } from "../../domain/rules/festival/huanxiArena.js";
 import { factionRepDeltas } from "../../domain/rules/economy/factionRep.js";
 import { recordNemesisDuel, scarFromBattleLog, nemesisFactionOf, findNemesisEntry } from "../../domain/rules/nemesis/nemesisEngine.js";
-import { settleTomeDefeat } from "../../domain/rules/lore/tomeAmbush.js";
+import { settleTomeDefeat, advanceTomeAmbush } from "../../domain/rules/lore/tomeAmbush.js";
 import { recordWeaponVictory } from "../../domain/rules/items/itemAwaken.js";
 import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
@@ -259,6 +259,16 @@ export function settleNpcDuel(state, npc, {
         addChange(changes, working, key, fn);
       }
       for (const line of tomeHit.logs || []) logs.push(line);
+    }
+  }
+  // 本波取胜→怀璧账进位：下一波野外确定性续打（chance 1），波尽结案
+  if (outcome === "win" && npc.tomeGauntlet) {
+    const adv = advanceTomeAmbush(working, npc);
+    if (adv?.changes) {
+      for (const [key, fn] of Object.entries(adv.changes)) {
+        addChange(changes, working, key, fn);
+      }
+      for (const line of adv.logs || []) logs.push(line);
     }
   }
 
