@@ -207,7 +207,7 @@ export function applyPigeonReply(state, letter, responseText) {
     : null;
   const doReturnGift = !!giftPlan?.ok;
   const promise = meet ? promiseFromLetter(state, npcName, meet, { at: arriveTime }) : null;
-  const giftItem = doReturnGift ? npcGiftEntry(giftPlan.item, npcName, arriveTime, `reply_gift_${npcName}_${arriveTime}`) : null;
+  const giftItem = doReturnGift ? npcGiftEntry(giftPlan.item, npcName, arriveTime, `reply_gift_${id}`) : null;
 
   const replyFactId = `letter_reply_${npcName}_${arriveTime}`;
   const fact = {
