@@ -7,13 +7,6 @@
 import { TROPE_EFFECTS, darkDishPayload, isDarkGiftItem } from "../economy/cookAlchemy.js";
 import { applyStatus, createEmptyStatusSlots, dispelControlDrain } from "./statusEffects.js";
 import { random } from "../../../utils/rng.js";
-import { MOVE_TYPE } from "./moveTypes.js";
-
-// 道具使用者的本回合空转招：与 teamBattleEngine IDLE_STATUS_MOVE 同形（零伤害零耗能 STATUS），
-// 效果已在 resolveItemIntents 落定，招式侧只是"本回合没出手"的合法占位——防 null move 崩回合。
-export const ITEM_USE_IDLE_MOVE = Object.freeze({
-  id: "__use_item_idle", type: MOVE_TYPE.STATUS, name: "用道具", energyCost: 0, baseDamageMultiplier: 0,
-});
 
 // ── 道具分类 ───────────────────────────────────────────────────────────
 // support：己方增益/救治（丹药、药酒、战前餐、邪道菜）；throw：掷敌暗器（黑暗料理）。
@@ -179,9 +172,9 @@ export function resolveItemIntents({ allyField, enemyField, intents }) {
       itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
     }
     usedItemNames.push(item.name);
-    // 掷敌才留交战目标（正面迎敌）；支援落己/队友时 targetId 置 null——否则引擎把己方当交锋对象多跳状态
-    const idleTarget = kind === "throw" ? (use.targetId ?? null) : null;
-    nextIntents[unitId] = { move: ITEM_USE_IDLE_MOVE, targetId: idleTarget }; // 行动耗在道具上
+    // 行动耗在道具上：整个 intent 删除——引擎对无 intent 单位跳过主动出招，
+    // 被攻击时自动 Substitute 空转招（IDLE_STATUS_MOVE），不会主动找人交锋多跳状态
+    delete nextIntents[unitId];
   }
   return { allyField, enemyField, intents: nextIntents, itemLogs, usedItemNames };
 }
