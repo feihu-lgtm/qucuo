@@ -45,13 +45,21 @@ export function missingRequired(servedNames, required) {
   return (required || []).filter((req) => !names.some((n) => n.includes(req)));
 }
 
-// 宾客是否属该包：faction/aliases 命中，或本就是宴事据点本地 resident（district 主家族口径）。
-export function dinerBelongsToPack(npc, pack, district) {
-  if (!pack) return false;
-  const factions = [pack.faction, ...(pack.aliases || [])];
-  if (npc?.faction && factions.includes(npc.faction)) return true;
-  if (npc?.homeDistrict && npc.homeDistrict === district) return true;
+// 宾客是否属该包（Review 0001 修）：只看人与包的名录关系——npc.faction 或 npc.homeDistrict
+// 命中包 faction/aliases 才算本包人。不可拿宴事据点反套：峨眉主家在锦官城办宴，
+// 锦官城本地宾客不因「人在席上」就背峨眉的忌口。
+export function dinerBelongsToPack(npc, pack) {
+  if (!pack || !npc) return false;
+  const keys = [pack.faction, ...(pack.aliases || [])];
+  if (npc.faction && keys.includes(npc.faction)) return true;
+  if (npc.homeDistrict && keys.includes(npc.homeDistrict)) return true;
   return false;
+}
+
+// 包是否锚在该宴事据点：district 落包（含 aliases）时，档案取不着的本地宾客才按主家族口径并入。
+export function packAnchoredAt(pack, district) {
+  if (!pack || !district) return false;
+  return pack.faction === district || (pack.aliases || []).includes(district);
 }
 
 // 提示词种子行：只进 facts（AI 提示词），短词组拼接、绝不作正文直出。

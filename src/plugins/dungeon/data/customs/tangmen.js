@@ -3,6 +3,7 @@
 export default Object.freeze({
   id: "tangmen",
   faction: "蜀南唐堡",
+  aliases: ["唐门", "唐门二房"],
   feast: Object.freeze({
     stageSeeds: ["家族秘婚", "机括三关", "试毒菜"],
     banquet: ["藏香猪烤肉", "苞谷酒"],

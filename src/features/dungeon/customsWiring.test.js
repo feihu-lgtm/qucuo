@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { CUSTOMS, customsFor } from "../../plugins/dungeon/data/customs/index.js";
 import {
-  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts,
+  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts, packAnchoredAt,
 } from "./customsWiring.js";
 import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
 import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
@@ -168,6 +168,46 @@ describe("customs 接线·禁忌只并入属该包宾客", () => {
     expect(dinerBelongsToPack({ homeDistrict: "喇嘛庙" }, pack, "喇嘛庙")).toBe(true);
     expect(dinerBelongsToPack({ faction: "青城派", homeDistrict: "天都镇" }, pack, "喇嘛庙")).toBe(false);
     expect(dinerBelongsToPack({}, pack, "喇嘛庙")).toBe(false);
+  });
+});
+
+describe("customs 接线·Review 二轮回归", () => {
+  it("0001 峨眉主家在锦官城办宴：锦官城本地宾客不背峨眉忌口（不套全桌）", () => {
+    const pack = customsFor("青城派");
+    // 锦官城本地人：faction/homeDistrict 均不命中青城/峨眉 → 非本包人
+    expect(dinerBelongsToPack({ faction: "锦官城", homeDistrict: "锦官城" }, pack)).toBe(false);
+    // 青城派本人才背
+    expect(dinerBelongsToPack({ faction: "青城派" }, pack)).toBe(true);
+    expect(dinerBelongsToPack({ faction: "峨眉派" }, pack)).toBe(true);
+    // 包锚点判定：faction 包外办宴，档案取不着的宾客不株连
+    expect(packAnchoredAt(pack, "锦官城")).toBe(false);
+    expect(packAnchoredAt(customsFor("锦官城"), "锦官城")).toBe(true);
+  });
+  it("0001 行为级：青城主家锦官城设席，荤菜犯忌名单不含锦官城本地宾客", () => {
+    const qc = allResidentNpcs().find((n) => n.faction === "青城派");
+    const local = allResidentNpcs().find((n) => n.homeDistrict === "锦官城" && !["青城派", "峨眉派"].includes(n.faction));
+    expect(qc && local, "名册须有青城派与锦官城本地人物").toBeTruthy();
+    const config = buildVariantConfig("shou", { id: "shou_锦官城_9", district: "锦官城" });
+    const inst = {
+      ...startCeremony(config, "s", { startHour: 0, present: ["participant"] }),
+      cast: { kind: "shou", district: "锦官城", protagonist: qc.name, guests: [local.name], dishSeqMark: 0 },
+    };
+    inst.clock = { ...inst.clock, stageIndex: config.floors.findIndex((f) => f.id === "xi"), hour: 0, stageStartHour: 0 };
+    const id = "shou_锦官城_9";
+    const st = mkState(inst, id, [dish(1, { district: "锦官城", name: "红烧肘子", materials: ["野猪肉"], techniqueId: "烧", flavorId: "xiangla" })], { room: { name: "锦官城" } });
+    const out = settleBanquetRound(st, { id });
+    const next = applyChanges(st, out.changes);
+    // 青城主家犯忌动怒，锦官城本地宾客不背忌口
+    expect(next.varTree.角色?.[local.name]?.好感度 ?? 0, "本地宾客好感不得因主家忌口被扣").not.toBeLessThan(0);
+    expect(out.facts || "").not.toContain(`犯忌动怒的宾客：${local.name}`);
+    const feast = next.varTree.世界.盛事[id];
+    expect((feast.meterLog || []).filter((m) => m.reason === "席面犯忌").length <= 1).toBe(true);
+  });
+  it("0002 唐门主家在锦官城办宴：取唐堡包不取锦官城包", () => {
+    const tang = allResidentNpcs().find((n) => n.faction === "唐门" || n.faction === "唐门二房");
+    expect(tang, "名册须有唐门人物").toBeTruthy();
+    expect(packForCast({ district: "锦官城", protagonist: tang.name })?.id).toBe("tangmen");
+    expect(customsFor("唐门")?.id).toBe("tangmen");
   });
 });
 

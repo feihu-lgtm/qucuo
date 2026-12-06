@@ -22,7 +22,7 @@ import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { applyFactionRipple } from "../../domain/data/factions/factionWeb.js";
 import {
   packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack,
-  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA,
+  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA, packAnchoredAt,
 } from "./customsWiring.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
@@ -86,9 +86,11 @@ export function settleBanquetRound(state, { id } = {}) {
   // customs 接线：包禁忌只并入属于该包的宾客（faction/aliases 或本据点主家族），不套全桌
   const pack = packForCast(cur.cast);
   const packTaboos = packTaboosOf(pack, cur.cast?.kind);
+  const anchored = packAnchoredAt(pack, district);
   const diners = dinerNamesOf(cur.cast).map((name) => {
     const npc = byName.get(name) || null;
-    const belongs = npc ? dinerBelongsToPack(npc, pack, district) : true; // 档案取不着的本地宾客按主家族口径并入
+    // 档案取不着的宾客：只有包锚在本据点（主家族宴）才并入， faction 包外办不株连陌生人
+    const belongs = npc ? dinerBelongsToPack(npc, pack) : anchored;
     return { name, npc, extraTaboos: belongs ? packTaboos : [] };
   });
   const result = scoreBanquetRound(dishes, diners);
