@@ -22,10 +22,11 @@ const CORE_TESTS_CROSSING = [
 ];
 
 const PLUGIN_CORE_DEPS = [
+  // COOK-2：首领唯一锅发放前查 cookwareFoundFlag，地宫读锅具谱与发现旗。
   "app/calls/screenCalls.js", "app/hooks/narrativeBeat.js", "domain/data/adventurers/adventurers.js",
   "domain/data/adventurers/adventurersIP.js", "domain/data/items/catalog.js", "domain/data/log/logTypes.js",
   "domain/data/map/qucuoMap.js", "domain/rules/checks/percentCheckRate.js", "domain/rules/companion/companion.js",
-  "domain/rules/companion/ocKungfu.js", "domain/rules/economy/equipment.js", "domain/rules/follower/followers.js",
+  "domain/rules/companion/ocKungfu.js", "domain/rules/economy/cooking.js", "domain/rules/economy/equipment.js", "domain/rules/follower/followers.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
