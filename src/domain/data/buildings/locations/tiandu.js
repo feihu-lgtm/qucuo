@@ -53,6 +53,14 @@ export const tiandu = [
       desc: "玉器轩后院的赌石坊，堆满未开的原石。花钱进料，开三刀见涨见垮，一群人围着竞价，全凭眼力与胆识。温掌柜在此坐镇。",
     },
     {
+      id: "kitchen_xingjiao", name: "行脚楼·灶房", type: BUILDING_TYPE.KITCHEN,
+      desc: "行脚楼后厨，大灶小灶错落，煎铛在灶口烧得发烫，锅贴的油香混着面香飘满半条街。",
+    },
+    {
+      id: "kitchen_mengji", name: "孟记铁铺·炉火间", type: BUILDING_TYPE.KITCHEN,
+      desc: "铁铺里间的炉火房，打锅的砧子旁竟支着一口灶——孟三娘说打锅如练刀，火候不到锅不成，灶上常年煨着一锅试火的浓汤。",
+    },
+    {
       id: "kitchen_shanbie", name: "山间别墅·大厨房", type: BUILDING_TYPE.KITCHEN,
       desc: "灶台比寻常人家大三倍，调料架、烤炉俱全。山间别墅的大厨房，能烹高级料理。",
     },

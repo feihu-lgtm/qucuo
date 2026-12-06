@@ -6,6 +6,7 @@ import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
 import { questYuweiPinRule, yuweiStarRule } from "../../domain/rules/kitchen/yuweiPin.js";
+import { chefDuelLedgerRule } from "../../domain/rules/kitchen/chefDuel.js";
 import { pouchFreshnessRule } from "../../domain/rules/economy/pouch.js";
 import { tomeLedgerRule } from "../../domain/rules/lore/heavenlyTome.js";
 import { useEffect, useRef, useState } from "react";
@@ -130,6 +131,7 @@ export function useWorldRulesRunner({
         cookwareFoundRule,
         questYuweiPinRule,
         yuweiStarRule,
+        chefDuelLedgerRule,
         pouchFreshnessRule,
         estateStartRule,
         tomeLedgerRule,

@@ -15,9 +15,16 @@ export default { district: {
       锦官大车店: {
         x: 2, y: 0,
         desc: "锦官城的客栈。",
-        exits: { w: "官道", e: "马行" },
+        exits: { d: "大车店·灶房",  w: "官道", e: "马行" },
         buildingId: "inn_jingguan",
       },
+    "大车店·灶房": {
+      x: 4, y: 4,
+      desc: "大车店后头的大灶房，酒坛沿墙码到房梁，灶上一口大锅常年不熄，馏酒的铜器在角落泛着光。",
+      exits: { u: "锦官大车店" },
+      buildingId: "kitchen_dache",
+    },
+
       天下商行: {
         x: 0, y: -1,
         desc: "锦官城的正经商号。",

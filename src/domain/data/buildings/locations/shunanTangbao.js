@@ -2,6 +2,10 @@ import { BUILDING_TYPE } from "../buildingType.js";
 
 export const shunanTangbao = [
     {
+      id: "kitchen_shidu", name: "试毒灶房", type: BUILDING_TYPE.KITCHEN,
+      desc: "暗阁深处的灶房，机关笼屉层层叠叠，每道菜出锅前先过银针与试毒碟，灶台上摆满贴着签的小瓷瓶。",
+    },
+    {
       id: "wuguan_tangmen", name: "千机演武坪", type: BUILDING_TYPE.WUGUAN, skillSet: "唐门",
       desc: "满地机关暗桩与会转身的铁皮假人，练的不是堂堂正正的招架，是在别人眨眼的半息里把暗器送进缝隙的本事。",
     },

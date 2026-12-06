@@ -3,6 +3,10 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 锦官城（20 种，乡外门户） ──
 export const jinguan = [
     {
+      id: "kitchen_dache", name: "大车店·灶房", type: BUILDING_TYPE.KITCHEN,
+      desc: "大车店后头的大灶房，酒坛沿墙码到房梁，灶上一口大锅常年不熄，馏酒的铜器在角落泛着光。",
+    },
+    {
       id: "blackmarket_jinguan_guideng", name: "桥洞鬼灯市", type: BUILDING_TYPE.BLACKMARKET, shopKey: "桥洞鬼灯市",
       desc: "老城墙根桥洞里的鬼灯黑摊，北衙罚没兵甲与抄家秘宝在象牙算盘底下过手。",
     },

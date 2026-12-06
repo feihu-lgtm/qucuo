@@ -1,6 +1,10 @@
 import { BUILDING_TYPE } from "../buildingType.js";
 
 export const dajianlu = [
+    {
+      id: "kitchen_changqing", name: "长青春茶馆·灶房", type: BUILDING_TYPE.KITCHEN,
+      desc: "茶馆后厨，紫铜炉上酥油茶翻滚，火锅铜锅擦得锃亮挂在梁下，茶马行馆的席面都打这间灶上过。",
+    },
   {
     id: "transport_dajianlu", name: "榷茶官栈", type: BUILDING_TYPE.TRANSPORT,
     desc: "官督商办的茶马总驿，备有快马与驼队，可直达已探索各据点。",

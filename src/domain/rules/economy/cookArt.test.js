@@ -211,3 +211,16 @@ describe("COOK-4 包浆加成真生效（Review 修）", () => {
     }
   });
 });
+
+describe("cookLedgerOf 账键保留（Review 0001 回归）", () => {
+  it("并入同树的非白名单账键（踢馆/余味星）不被读出时丢弃", () => {
+    const state = { varTree: { 世界: { 灶艺: { techUses: { 炖: 3 }, 踢馆: { lao_sun: { won: true, score: 61, day: 7 } }, 余味星: { tier: 2, pinned: [] } } } } };
+    const ledger = cookLedgerOf(state);
+    expect(ledger.踢馆).toEqual({ lao_sun: { won: true, score: 61, day: 7 } });
+    expect(ledger.余味星).toEqual({ tier: 2, pinned: [] });
+    expect(ledger.techUses).toEqual({ 炖: 3 });
+    // 白名单兜底键仍按口径补形
+    expect(ledger.dishes).toEqual([]);
+    expect(ledger.dishSeq).toBe(0);
+  });
+});

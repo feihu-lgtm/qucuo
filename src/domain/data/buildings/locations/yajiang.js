@@ -3,6 +3,10 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 雅江（6 种，雨城竹海·青城派） ──
 export const yajiang = [
     {
+      id: "kitchen_qingyilou", name: "青衣楼·灶房", type: BUILDING_TYPE.KITCHEN,
+      desc: "青衣楼后厨，三层竹编蒸笼叠得齐肩高，江鲜养在灶边的活水盆里，蒸汽带着河鱼的鲜味不散。",
+    },
+    {
       id: "restaurant_yajiang", name: "青衣楼", type: BUILDING_TYPE.RESTAURANT, menuKey: "冷锅鱼",
       desc: "江门街最大的冷锅鱼老字号。冷锅底料铺上七分熟江团鱼片，不开火先吃鱼，一锅两吃。雅江人待客必点。",
     },
