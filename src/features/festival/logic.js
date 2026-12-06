@@ -44,6 +44,7 @@ import {
   grantPrizeHorse, setActiveHorse, feedHorse, restHorse, recordTrip, spookCheck, mountRaceBonus,
 } from "../../domain/rules/festival/horseStable.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
+import { fieldStates, seasonOf, seasonStandings, LEAGUE_EDITIONS, PLAYER_KEY } from "../../domain/rules/festival/paomaLeague.js";
 import { buildingLens } from "../../domain/rules/livingWorld/buildingLens.js";
 import { festivalBetCap, festivalOddsMult } from "../../domain/rules/livingWorld/buildingRules/festival.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -150,15 +151,16 @@ export function judgeContest(state, contestId, { tactics, mode, choices } = {}) 
     // PAOMA-3 四段跑马：同场 7 骑真实人物，使绊子落 trips 由 settle 记进马厩仇账。
     const horse = activeHorse(readStable(state.varTree), state.time || 0);
     const bonus = mountRaceBonus(horse);
+    const field = raceFieldOf(state, monthIndex);
     const r = resolveHorseRace({
-      special, tactics, horse, mountBonus: bonus, field: RACE_FIELD, seedKey: monthIndex,
+      special, tactics, horse, mountBonus: bonus, field, seedKey: monthIndex,
       meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
       horseFed: (state.flags || []).includes(`paoma_horse_fed_${monthIndex}`),
       rng: seed("Race4"),
     });
     return {
       score: r.finalScore, win: r.won, mode: "four", segments: r.segments, trips: r.trips, spook: r.spook,
-      tactics: [...tactics], mount: horseBrief(horse, bonus, !!r.spook),
+      tactics: [...tactics], mount: horseBrief(horse, bonus, !!r.spook), field: field.map((f) => f.name),
     };
   }
   if (contestId === "shicai") {
@@ -239,7 +241,7 @@ export function settleEnterContest(state, contestId, { tactics, mode, choices, d
       logs.push({ t: "sys", text: `  【马厩】${judged.mount.label}在${RACE_SEGMENT_NAME(trip.segment)}被${trip.rider}使绊子：伤病 +1，心情 −10，记下这笔仇。` });
     }
   }
-  const facts = contestFactsText(contest, contestId, judged, state);
+  const facts = [contestFactsText(contest, contestId, judged, state), leagueFactLine(state)].filter(Boolean).join("\n");
   // 预制成品句（winSettle/loseSettle）已废——事实全部走 facts 提示词交 AI 写，不再直出玩家正文。
   if (!win) return { changes, logs, facts };
   if (contestId === "saima") {
@@ -295,7 +297,10 @@ function paoma3FactLines(contest, judged) {
   const lines = [];
   if (judged.mode === "four") {
     if (judged.mount) lines.push(`坐骑：${judged.mount.label}，加成 ${judged.mount.bonus}`);
-    lines.push(`同场骑手：${RACE_FIELD.map((r) => `${r.name}（${r.style}）`).join("、")}`);
+    const present = RACE_FIELD.filter((r) => !judged.field || judged.field.includes(r.name));
+    lines.push(`同场骑手：${present.map((r) => `${r.name}（${r.style}）`).join("、")}`);
+    const absent = RACE_FIELD.filter((r) => !present.includes(r));
+    if (absent.length) lines.push(`伤退未到：${absent.map((r) => r.name).join("、")}`);
     if (judged.spook) lines.push(`起跑前坐骑认出记恨的${judged.spook.rider}，发惊尥蹶子（${judged.spook.delta} 分）`);
     for (const seg of judged.segments) {
       const ev = seg.events.map((e) => (e.type === "使绊子" ? `${e.rider}使绊子` : e.type)).join("、");
@@ -327,6 +332,43 @@ export const readPaomaRecords = (varTree) => {
   const book = varTree?.世界?.跑马赛绩;
   return book && typeof book === "object" && !Array.isArray(book) ? book : {};
 };
+
+// PAOMA-4a：四段跑马同场只留本届未伤退的骑手（对手状态由联赛推导）。
+function raceFieldOf(state, monthIndex) {
+  const states = fieldStates("saima", monthIndex, readPaomaRecords(state.varTree));
+  return RACE_FIELD.filter((r) => !states.find((st) => st.npcId === r.npcId)?.withdrawn);
+}
+
+// 赛前联赛积分（只作 AI 素材）：本季第几届、玩家积分名次、领跑者。
+export function leagueFactLine(state) {
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  const season = seasonOf(monthIndex);
+  const table = seasonStandings(season, readPaomaRecords(state.varTree), monthIndex - 1);
+  const round = monthIndex - (season - 1) * LEAGUE_EDITIONS;
+  const idx = table.findIndex((row) => row.key === PLAYER_KEY);
+  const lead = table[0];
+  const me = idx >= 0 ? `你 ${table[idx].points} 分，第 ${idx + 1} 名` : "你本季尚无积分";
+  return `联赛：第 ${season} 季第 ${round}/${LEAGUE_EDITIONS} 届，赛前${me}${lead ? `；领跑 ${lead.name} ${lead.points} 分` : ""}`;
+}
+
+// PAOMA-4a：比武决赛胜负补记赛绩（当届进了决赛且未记过才写；写函数内按最新账再验一次）。
+export function recordWubiFinal(state, won) {
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  const pending = (book) => {
+    const e = book?.[monthIndex]?.wubi;
+    return e && typeof e === "object" && e.reachedFinal === true && e.finalWin == null ? e : null;
+  };
+  if (!pending(readPaomaRecords(state.varTree))) return { changes: {}, logs: [] };
+  return {
+    changes: {
+      varTree: (prev) => {
+        const entry = pending(readPaomaRecords(prev));
+        return entry ? recordWrite(monthIndex, "wubi", { ...entry, finalWin: !!won })(prev) : prev;
+      },
+    },
+    logs: [],
+  };
+}
 
 function recordWrite(monthIndex, contestId, entry) {
   return (prev) => {

@@ -1,0 +1,108 @@
+// 跑马大会·PAOMA-4a 十二届联赛与对手成长（纯函数、确定性，不写状态）。
+// 唯一事实来源是赛绩账 varTree.世界.跑马赛绩（玩家各届各项成绩）；NPC 对手每届状态与成绩
+// 由「届 × 项 × 人」种子 + 往届赛绩推导，不另存账。积分、赛程、排名、年度总魁全由此算出。
+import { seededRand } from "../../../utils/seededRandom.js";
+import { PAOMA_LEAGUE_FIELDS } from "../../data/festival/festivalData.js";
+import { PAOMA_CYCLE_DAYS } from "./paomaSchedule.js";
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+export const LEAGUE_EDITIONS = 12;
+export const LEAGUE_POINTS = [10, 7, 5, 3, 2, 1];
+export const PLAYER_KEY = "player";
+export const FORM_GROWTH_EVERY = 4;
+export const FORM_GROWTH_MAX = 3;
+export const INJURY_CHANCE = 12;
+export const WITHDRAW_CHANCE = 4;
+export const INJURY_FORM = -3;
+export const REVENGE_FORM = 1;
+
+export const seasonOf = (monthIndex) => Math.max(1, Math.ceil((Number(monthIndex) || 1) / LEAGUE_EDITIONS));
+export const seasonEditions = (season) =>
+  Array.from({ length: LEAGUE_EDITIONS }, (_, i) => (season - 1) * LEAGUE_EDITIONS + i + 1);
+
+export function leagueSchedule(season) {
+  return seasonEditions(season).map((monthIndex, i) => ({
+    monthIndex, round: i + 1, day: monthIndex * PAOMA_CYCLE_DAYS, contests: Object.keys(PAOMA_LEAGUE_FIELDS),
+  }));
+}
+
+// 旧档/坏账兜底：只认对象形状的届与条目，其余按空。
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+export function playerEntry(records, monthIndex, contestId) {
+  const ed = isObj(records) ? records[monthIndex] : null;
+  const entry = isObj(ed) ? ed[contestId] : null;
+  return isObj(entry) ? entry : null;
+}
+
+// 对手成长：每 4 届 +1（封顶 +3）；当届 ±2 起伏；上届被玩家夺魁则全员憋劲 +1；
+// 12% 带伤（状态 −3），其中 4% 直接退赛。
+export function competitorState(contestId, npc, monthIndex, records) {
+  const r = seededRand(0, `paomaForm|${contestId}|${npc.npcId}|${monthIndex}`);
+  const growth = Math.min(FORM_GROWTH_MAX, Math.floor((monthIndex - 1) / FORM_GROWTH_EVERY));
+  const jitter = Math.floor(r() * 5) - 2;
+  const injuryRoll = r() * 100;
+  const revenge = playerEntry(records, monthIndex - 1, contestId)?.win === true;
+  const injured = injuryRoll < INJURY_CHANCE;
+  const withdrawn = injuryRoll < WITHDRAW_CHANCE;
+  const form = Math.max(0, npc.power + growth + jitter + (revenge ? REVENGE_FORM : 0) + (injured ? INJURY_FORM : 0));
+  return { name: npc.name, npcId: npc.npcId, power: npc.power, form, growth, injured, withdrawn, revenge };
+}
+
+export const fieldStates = (contestId, monthIndex, records) =>
+  (PAOMA_LEAGUE_FIELDS[contestId] || []).map((npc) => competitorState(contestId, npc, monthIndex, records));
+
+export function npcScore(contestId, st, monthIndex) {
+  const perf = Math.floor(seededRand(0, `paomaPerf|${contestId}|${st.npcId}|${monthIndex}`)() * 20);
+  return clamp(st.form * 9 + perf, 0, 100);
+}
+
+// 玩家名次：夺魁第 1；未夺魁按得分插进 NPC 名次（至少第 2）。比武看八人签/决赛。
+export function playerPlace(contestId, entry, npcScores) {
+  if (!entry) return null;
+  if (contestId === "wubi") {
+    if (entry.finalWin === true) return 1;
+    if (entry.reachedFinal) return 2;
+    return (entry.rounds || []).length >= 2 ? 3 : 5;
+  }
+  if (entry.win) return 1;
+  const score = Number(entry.score) || 0;
+  return Math.max(2, 1 + npcScores.filter((s) => s > score).length);
+}
+
+const pointsOf = (place) => LEAGUE_POINTS[place - 1] || 0;
+
+export function editionResults(contestId, monthIndex, records) {
+  const npcs = fieldStates(contestId, monthIndex, records)
+    .filter((st) => !st.withdrawn)
+    .map((st) => ({ key: st.npcId, name: st.name, npcId: st.npcId, score: npcScore(contestId, st, monthIndex) }))
+    .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+  const entry = playerEntry(records, monthIndex, contestId);
+  const place = playerPlace(contestId, entry, npcs.map((n) => n.score));
+  const order = [...npcs];
+  if (place) order.splice(Math.min(place - 1, order.length), 0, { key: PLAYER_KEY, name: "主角", npcId: null, score: Number(entry.score) || null });
+  return order.map((row, i) => ({ ...row, place: i + 1, points: pointsOf(i + 1) }));
+}
+
+// 季积分榜：本季各届（≤ uptoMonth）各项积分累加；同分比夺魁次数，再按 key 定序。
+export function seasonStandings(season, records, uptoMonth = season * LEAGUE_EDITIONS) {
+  const table = new Map();
+  for (const m of seasonEditions(season)) {
+    if (m > uptoMonth) break;
+    for (const contestId of Object.keys(PAOMA_LEAGUE_FIELDS)) {
+      for (const row of editionResults(contestId, m, records)) {
+        const cur = table.get(row.key) || { key: row.key, name: row.name, npcId: row.npcId, points: 0, wins: 0 };
+        cur.points += row.points;
+        if (row.place === 1) cur.wins += 1;
+        table.set(row.key, cur);
+      }
+    }
+  }
+  return [...table.values()].sort((a, b) => b.points - a.points || b.wins - a.wins || a.key.localeCompare(b.key));
+}
+
+// 年度总魁：本季第 12 届赛完（uptoMonth ≥ 季末届）才产生，取积分榜首。
+export function annualChampion(season, records, uptoMonth) {
+  if (uptoMonth < season * LEAGUE_EDITIONS) return null;
+  return seasonStandings(season, records, season * LEAGUE_EDITIONS)[0] || null;
+}
