@@ -57,6 +57,9 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       else if (["handleFestivalEnter","handleFestivalBet","handleFestivalIntel","handleFestivalDope","handleFestivalBank","handleFestivalRumor","handleFestivalInvite","handleFestivalNight","handlePaomaInnEvent","handlePaomaFeed","handlePaomaBath"].includes(key)) {
         expect(entries, key).toEqual(["narrateFestivalBeat"]);
       }
+      else if (["handleWeddingRite","handleWeddingGift","handleWeddingToast"].includes(key)) {
+        expect(entries, key).toEqual(["narrateWeddingBeat"]);
+      }
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";
         expect(entries, key).toEqual([delegate]);
