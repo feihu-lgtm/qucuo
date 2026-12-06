@@ -16,6 +16,7 @@ import { seededRand, weightedSample } from "../../../utils/seededRandom.js";
 import { normalizeCarryEntry } from "./npcCarry.js";
 import { carryBasePrice, priceModFor } from "./npcTradeFlow.js";
 import { COOKWARE } from "../economy/cooking.js";
+import { POUCH_ORIGIN_GOODS } from "../economy/pouch.js";
 
 // 身份→店型。按顺序取第一条命中；merchant=true 的是正经做买卖的（货多、带招牌货）。
 const ROLE_RULES = [
@@ -53,6 +54,15 @@ export function cookwareShopKind(npc) {
 export function cookwareStockAt(district, kind) {
   if (!district || !kind) return [];
   return COOKWARE.filter((c) => (c.sellAt || []).some((s) => s.district === district && s.shop === kind));
+}
+
+// 产地货：锅具谱之外，COOK-2 的背篓也只在产地上架。返回物名列表。
+export function originGoodsAt(district, kind) {
+  if (!district || !kind) return [];
+  return [
+    ...cookwareStockAt(district, kind).map((c) => c.name),
+    ...POUCH_ORIGIN_GOODS.filter((g) => g.district === district && g.shop === kind).map((g) => g.name),
+  ];
 }
 
 const tierOf = (npc) => {
@@ -105,8 +115,8 @@ export function npcDailyStock(npc, { district = "", day = 0 } = {}) {
   // ② 店里陈列：OC 货单 / 同名店档
   const display = buildOcShopInventory(npc.name) || rollShopStock(npc.name, day * 24);
   for (const item of display?.items || []) add(item);
-  // ④ 产地锅（COOK-1）：本据点出产、本铺型对口的锅具，天天有货
-  for (const potSpec of cookwareStockAt(district, cookwareShopKind(npc))) add(makeNamedItem(potSpec.name));
+  // ④ 产地货（COOK-1 锅具、COOK-2 背篓）：本据点出产、本铺型对口，天天有货
+  for (const goodName of originGoodsAt(district, cookwareShopKind(npc))) add(makeNamedItem(goodName));
   // ① 身份货：掌柜 5~8 件，其余人 2~3 件
   const count = role.merchant ? 5 + Math.floor(rng() * 4) : 2 + Math.floor(rng() * 2);
   for (const name of identityGoods(npc, { region: regionOf(district), rng, count, taken: new Set(out.keys()) })) add(makeNamedItem(name));

@@ -3231,3 +3231,25 @@
 .forge-cookware-name { color: var(--ink-text); font-size: var(--fs-sm); }
 .forge-cookware-desc { grid-column: 1; color: var(--ink-text-dim); font-size: var(--fs-2xs); }
 .forge-cookware-row > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+
+/* COOK-2：食材袋（收起 / 格子 / 放大） */
+.food-pouch-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.food-pouch-modes { display: inline-flex; gap: 2px; }
+.food-pouch-mode, .food-pouch-chip { font: inherit; font-size: var(--fs-2xs); padding: 0 6px; border: 1px solid var(--hairline); border-radius: 3px; background: transparent; color: var(--text-dim); cursor: pointer; }
+.food-pouch-mode[aria-pressed="true"], .food-pouch-chip[aria-pressed="true"] { color: var(--text); border-color: currentColor; }
+.food-pouch-overflow { font-size: var(--fs-2xs); color: var(--warn); margin: 2px 0 4px; }
+.food-pouch-zone { margin-top: 6px; }
+.food-pouch-zone-label { font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: 2px; margin-bottom: 3px; }
+.food-pouch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
+.food-pouch-cell { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 2px; border: 1px solid var(--hairline); border-radius: 4px; background: transparent; cursor: pointer; }
+.food-pouch-cell[data-spoiling] { border-color: var(--warn); }
+.food-pouch-cell[data-fresh="馊了"] { opacity: 0.55; }
+.food-pouch-count { position: absolute; right: 2px; bottom: 0; font-size: var(--fs-2xs); color: var(--text); }
+.food-pouch-full { margin-top: 6px; }
+.food-pouch-filters { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+.food-pouch-row { display: flex; gap: 6px; padding: 4px 0; border-bottom: 1px solid var(--hairline); cursor: pointer; }
+.food-pouch-row-body { flex: 1; min-width: 0; }
+.food-pouch-row-title { display: flex; justify-content: space-between; gap: 6px; }
+.food-pouch-row-name { color: var(--text); font-size: var(--fs-sm); }
+.food-pouch-row-meta { color: var(--text-dim); font-size: var(--fs-2xs); white-space: nowrap; }
+.food-pouch-row-desc { color: var(--text-dim); font-size: var(--fs-2xs); }
