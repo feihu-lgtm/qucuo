@@ -1,7 +1,9 @@
 // LORE-1 《三江天烹录》三卷动态归属账本（L1-a）。
 // 铁律：①任一时刻每卷恰一主（玩家或真实 NPC），全图卷册物件恒 3（借阅抄录不复制）；
-// ②转手只经真实事件 cause∈{换物/击败/赠与/借阅归还/偷窃}，由调用方走 applyResult 落账；
+// ②转手只经真实事件 cause∈{换物/击败/赠与/借阅抄录/偷窃}，由调用方走 applyResult 落账；
 // ③账本 varTree.世界.天烹录 ai:false（fields.js 已登记），纯事实零叙事。
+import { resolveNpcById } from "../npc/resolveNpcById.js";
+
 export const SCROLL_IDS = Object.freeze(["shu", "zang", "dian"]);
 export const SCROLL_ITEM_NAMES = Object.freeze({
   shu: "《三江天烹录·蜀卷》",
@@ -18,33 +20,39 @@ export const INITIAL_HOLDERS = Object.freeze({
   dian: { holderKind: "npc", holderId: "resident_wupopo" },
 });
 
-export const TOME_CAUSES = Object.freeze(["换物", "击败", "赠与", "借阅归还", "偷窃"]);
+// 设计稿五件。「借阅抄录」不是转移：抄录只落研读事实标记、归属不变（账本 no-op），
+// 由调用方据返回值 sameHolder:true 落研读事实；其余四件为真实转手。
+export const TOME_CAUSES = Object.freeze(["换物", "击败", "赠与", "借阅抄录", "偷窃"]);
 
 export function tomeLedgerOf(varTree) {
   const cur = varTree?.世界?.天烹录;
-  if (cur && typeof cur === "object" && SCROLL_IDS.every((s) => cur[s]?.holderId)) {
-    return { shu: { ...cur.shu }, zang: { ...cur.zang }, dian: { ...cur.dian } };
+  // 合并语义：已有键保留，缺失键按初始归属补（残卷账本读档不丢已有归属）
+  const out = {};
+  for (const s of SCROLL_IDS) {
+    out[s] = cur?.[s]?.holderId ? { ...cur[s] } : { ...INITIAL_HOLDERS[s] };
   }
-  // 旧档/新档初始化：按初始归属落账（读档兼容——无账本字段时补种，不炸档）
-  return { shu: { ...INITIAL_HOLDERS.shu }, zang: { ...INITIAL_HOLDERS.zang }, dian: { ...INITIAL_HOLDERS.dian } };
+  return out;
 }
 
-// 归属转移纯函数：返回新账本；非法 cause/未知卷/持卷人不符一律拒写（返回 null）。
-// from 校验：当前持有者与声明的转出方必须一致（防隔空转账）——借阅归还除外（归还方是借用人）。
+// 归属转移纯函数：返回 { ledger, transferred }；非法一律 null。
+// 硬规则：from 必填且须与当前持有者账实相符（防隔空转账）；to 与当前持有者相同拒写；
+// to.holderKind=npc 须能在名册 resolveNpcById 解析为真实 NPC；借阅抄录不转手（transferred:false）。
 export function transferScroll(ledger, scroll, { to, cause, from }) {
   if (!SCROLL_IDS.includes(scroll)) return null;
   if (!TOME_CAUSES.includes(cause)) return null;
   if (!to || !to.holderKind || !to.holderId) return null;
   if (!["player", "npc"].includes(to.holderKind)) return null;
+  if (!from || !from.holderKind || !from.holderId) return null; // from 必填
   const cur = ledger?.[scroll];
   if (!cur?.holderId) return null;
-  if (cause !== "借阅归还" && from && (from.holderId !== cur.holderId || from.holderKind !== cur.holderKind)) return null;
-  return { ...ledger, [scroll]: { holderKind: to.holderKind, holderId: to.holderId } };
+  if (from.holderId !== cur.holderId || from.holderKind !== cur.holderKind) return null; // 账实必须相符
+  if (to.holderKind === cur.holderKind && to.holderId === cur.holderId) return null; // 同主拒写
+  if (to.holderKind === "npc" && !resolveNpcById(to.holderId)) return null; // 必须真实 NPC
+  if (cause === "借阅抄录") return { ledger: { ...ledger }, transferred: false }; // 抄录不转手
+  return { ledger: { ...ledger, [scroll]: { holderKind: to.holderKind, holderId: to.holderId } }, transferred: true };
 }
 
 // 唯一归属不变量：返回违规数组（空=通过）。playerInv 为玩家背包物件数组（可选）。
-// ①每卷恰一主且 holderKind 合法；②账本三卷齐全无多卷；③持有卷物件数与账本一致（全图恒 3）：
-//   玩家背包里的卷册数 + NPC 持有数（账本 npc 卷数）== 3，且玩家持有卷册须与账本玩家卷一一对应。
 export function validateTomeInvariant(varTree, playerInv = []) {
   const violations = [];
   const ledger = varTree?.世界?.天烹录;
@@ -55,7 +63,6 @@ export function validateTomeInvariant(varTree, playerInv = []) {
     else if (!["player", "npc"].includes(ledger[s].holderKind)) violations.push(`${s}卷持有者类型非法`);
   }
   for (const k of keys) if (!SCROLL_IDS.includes(k)) violations.push(`未知卷册键${k}`);
-  // 玩家背包卷册实物核对：实物存在当且仅当账本记玩家持有
   const invScrolls = (playerInv || []).filter((it) => it?.scrollId && SCROLL_IDS.includes(it.scrollId));
   const playerLedgerScrolls = SCROLL_IDS.filter((s) => ledger[s]?.holderKind === "player");
   for (const it of invScrolls) {
@@ -64,7 +71,6 @@ export function validateTomeInvariant(varTree, playerInv = []) {
   for (const s of playerLedgerScrolls) {
     if (!invScrolls.some((it) => it.scrollId === s)) violations.push(`账本记玩家持有${s}卷但背包无实物`);
   }
-  // 同名实物不得超 1 件（借阅抄录不复制）
   for (const s of SCROLL_IDS) {
     const cnt = invScrolls.filter((it) => it.scrollId === s).length;
     if (cnt > 1) violations.push(`${s}卷实物重复×${cnt}`);
@@ -72,13 +78,17 @@ export function validateTomeInvariant(varTree, playerInv = []) {
   return violations;
 }
 
-// 世界规则：账本缺失/残缺时按初始归属补种（旧档不炸、新档自动落账），经 applyResult 写回。
-// deps 只在账本存在性变化时重跑；补种后 deps 变 1，此后零开销。
+// 世界规则：账本缺失或残缺（缺卷）时按初始归属补种（合并语义不丢已有归属），经 applyResult 写回。
 export const tomeLedgerRule = {
   id: "lore.tome-ledger",
-  deps: (state) => [state.varTree?.世界?.天烹录 ? 1 : 0],
+  deps: (state) => {
+    const cur = state.varTree?.世界?.天烹录;
+    const complete = cur && SCROLL_IDS.every((s) => cur[s]?.holderId);
+    return [complete ? 1 : 0];
+  },
   run(state) {
-    if (state.varTree?.世界?.天烹录) return null;
+    const cur = state.varTree?.世界?.天烹录;
+    if (cur && SCROLL_IDS.every((s) => cur[s]?.holderId)) return null;
     const ledger = tomeLedgerOf(state.varTree);
     return { changes: { varTree: (prev) => ({ ...prev, 世界: { ...prev.世界, 天烹录: ledger } }) } };
   },
