@@ -17,17 +17,17 @@ export const GAUNTLET_PHASE = Object.freeze({ FIGHT: "fight", BREATHER: "breathe
 const alive = (u) => !!u?.alive;
 const lastId = (units) => units.map((u) => u.id);
 
-// 原位替补：倒下的人退场进 fallen，空位按队列顺序补上；场上不足 fieldMax 时也从队列补满。
+// 原位替补：倒下的人被队列头顶替时退场进 fallen；队列空了倒下者留场。场上不足 fieldMax 时也从队列补满。
 export function refillField(field, queue, fieldMax = FIELD_MAX) {
   const pending = [...queue];
   const fallen = [];
   const entered = [];
   const next = field.map((u) => {
-    if (alive(u)) return u;
-    fallen.push(u);
+    if (alive(u) || !pending.length) return u;
     const sub = pending.shift();
-    if (sub) entered.push(sub.id);
-    return sub || u;
+    fallen.push(u);
+    entered.push(sub.id);
+    return sub;
   });
   while (next.filter(alive).length < fieldMax && pending.length) {
     const sub = pending.shift();
@@ -38,6 +38,7 @@ export function refillField(field, queue, fieldMax = FIELD_MAX) {
   return { field: next, queue: pending, fallen, entered };
 }
 
+const sumMaxHp = (units) => units.reduce((s, u) => s + (u.hp?.[1] || 0), 0);
 const splitField = (units, fieldMax) => ({ field: units.slice(0, fieldMax), queue: units.slice(fieldMax) });
 
 // waves：敌方分波数组；缺省则 enemies 整体一波（车轮：上两人，其余排队）。
@@ -50,6 +51,7 @@ export function createGauntlet({ allies = [], enemies = [], waves = null, carryH
     allyField: ally.field, allyQueue: ally.queue,
     enemyField: enemy.field, enemyQueue: enemy.queue,
     waves: waveList.slice(1), waveIndex: 0,
+    maxHp: { ally: sumMaxHp(allies), enemy: sumMaxHp(waveList.flat()) },
     fallen: [], lootPool: [], usedItems: [],
     round: 0, phase: GAUNTLET_PHASE.FIGHT, outcome: null,
   };
@@ -116,17 +118,17 @@ export function nextWave(state, choice = "press") {
     ...state,
     allyField: ally.field, allyQueue: ally.queue,
     enemyField: enemy.field, enemyQueue: enemy.queue,
-    fallen: [...state.fallen, ...state.enemyField.filter((u) => !alive(u))],
+    fallen: [...state.fallen, ...[...state.allyField, ...state.enemyField].filter((u) => !alive(u))],
     waves: rest, waveIndex: state.waveIndex + 1, phase: GAUNTLET_PHASE.FIGHT,
   };
 }
 
 export const addLoot = (state, items = []) => (items.length ? { ...state, lootPool: [...state.lootPool, ...items] } : state);
 
-// 一方剩余气血占比（场上 + 队列，倒下记 0），供 C「坐山观虎斗」判残血。
+// 一方剩余气血占开局总气血的比例（已退场的倒下者也算在分母里），供回合上限判胜负与 C 判残血。
 export function sideVitality(state, side) {
-  const units = side === "ally" ? [...state.allyField, ...state.allyQueue] : [...state.enemyField, ...state.enemyQueue, ...state.waves.flat()];
-  const max = units.reduce((s, u) => s + (u.hp?.[1] || 0), 0);
+  const units = survivorsOf(state, side);
+  const max = state.maxHp?.[side] ?? sumMaxHp(units);
   if (!max) return 0;
   return units.reduce((s, u) => s + (alive(u) ? Math.max(0, u.hp[0]) : 0), 0) / max;
 }

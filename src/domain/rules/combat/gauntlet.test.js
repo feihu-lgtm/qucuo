@@ -241,3 +241,25 @@ describe("分波：喘息段、跨波继承与突围", () => {
     expect(() => autoRunGauntlet(createGauntlet({}), { seed: -1 })).toThrow(RangeError);
   });
 });
+
+describe("Review 回归：回合上限判胜按开局总气血", () => {
+  it("退场的倒下者仍计入分母：甲方折一人余二人满血 < 乙方三人各七成", () => {
+    let g = createGauntlet({
+      allies: [unit("a1", "ally"), unit("a2", "ally"), unit("a3", "ally")],
+      enemies: [unit("e1", "enemy", [70, 100]), unit("e2", "enemy", [70, 100]), unit("e3", "enemy", [70, 100])],
+    });
+    g = { ...g, allyField: [down(g.allyField[0]), g.allyField[1]] };
+    g = stepGauntlet(g, {}).state;
+    expect(g.allyField.map((u) => u.id)).toEqual(["a3", "a2"]);
+    expect(sideVitality(g, "ally")).toBeCloseTo(200 / 300);
+    expect(sideVitality(g, "enemy")).toBeCloseTo(210 / 300);
+  });
+
+  it("倒下者只记一次 fallen：队列空了留场的倒下者每回合不重复登记", () => {
+    let g = createGauntlet({ allies: [unit("a1", "ally"), unit("a2", "ally")], enemies: [down(unit("e1", "enemy")), unit("e2", "enemy")] });
+    g = stepGauntlet(g, {}).state;
+    g = stepGauntlet(g, {}).state;
+    expect(g.fallen).toEqual([]);
+    expect(g.enemyField[0].alive).toBe(false);
+  });
+});
