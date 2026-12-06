@@ -40,6 +40,8 @@ describe("赔率", () => {
   it("赔付：赢 = floor(注 × 赔率)，输 0；玩家净额 + 庄家净额 = 0", () => {
     expect(wagerPayout(30, 2.57, true)).toBe(77);
     expect(wagerPayout(30, 2.57, false)).toBe(0);
+    expect(wagerPayout(25, 2.32, true)).toBe(58);
+    expect(wagerPayout(10, 1.15, true)).toBe(11);
     for (const [stake, odds, won] of [[50, 3.3, true], [50, 3.3, false], [1, 1.01, true]]) {
       const p = wagerPayout(stake, odds, won);
       expect((p - stake) + (stake - p)).toBe(0);

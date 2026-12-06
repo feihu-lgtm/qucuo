@@ -38,7 +38,8 @@ export function bookWinner(contestId, monthIndex, records) {
   return editionResults(contestId, monthIndex, records).find((r) => r.key !== PLAYER_KEY) || null;
 }
 
-export const wagerPayout = (stake, odds, won) => (won ? Math.floor(stake * odds) : 0);
+// 赔率两位小数：按分整数相乘再取整，免浮点把 25×2.32 算成 57.999…
+export const wagerPayout = (stake, odds, won) => (won ? Math.floor((stake * Math.round(odds * 100)) / 100) : 0);
 
 // 听墙角：按「届 × 项」种子排定打听顺序，每次揭示下一位未知且到场者的真实状态。
 export function intelOrder(contestId, monthIndex, records) {
