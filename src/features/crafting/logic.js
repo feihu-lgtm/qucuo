@@ -1,6 +1,7 @@
 import { random } from "../../utils/rng.js";
 import { ITEM_CATEGORY, makeItem } from "../../domain/rules/economy/equipment.js";
-import { makeItemSmart } from "../../domain/data/items/catalog.js";
+import { makeItemSmart, makeNamedItem } from "../../domain/data/items/catalog.js";
+import { COOKWARE } from "../../domain/rules/economy/cooking.js";
 import { CHANG_KOU, JADE_TIERS } from "../../domain/rules/economy/gambleStone.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { worldLensForState } from "../buildings/worldLens.js";
@@ -168,5 +169,34 @@ export function craftJade(state, { chosen, jadeItemId, currentTime = state.time,
       flags: [...(state.flags || []), `forge_pending_${currentTime}_${luck}_${encodedSpec}`],
     },
     settle: `到金玉行，把一块「${jade.jadeSpec?.tierLabel || "玉料"}」交给玉匠，请雕一件${catCN}「${chosen.name}」。${traits}玉料已当场交付、活计已接。请让玉匠据料的种水成色、这活的雕法、要出的讲究说道一两句(内行见识、增代入感)，交代约二十四个时辰后雕成、届时遣伙计送来。`,
+  };
+}
+
+// COOK-1 孟记定制加锅具：在锅具谱登记了 commission 的据点铁铺，拿一块「熟铁料」加工钱当场打一口锅。
+// 工钱按名录买价六成（料自己带）；锅是熟活，不排二十四时辰，当场交货。
+export const COOKWARE_MATERIAL = "熟铁料";
+export function cookwareCommissionOptions(district) {
+  return COOKWARE.filter((c) => c.commission && c.commission === district).map((c) => {
+    const item = makeNamedItem(c.name);
+    return { id: c.id, name: c.name, quality: c.quality, cost: Math.max(1, Math.round((item?.buyPrice || 0) * 0.6)), desc: c.desc };
+  });
+}
+
+export function commissionCookware(state, potId, { district = state?.room?.name } = {}) {
+  const option = cookwareCommissionOptions(district).find((o) => o.id === potId);
+  if (!option) return { logs: [{ t: "err", text: "  这家铁铺不打这口锅。" }] };
+  const inv = state.inv || [];
+  const matIndex = inv.findIndex((it) => (typeof it === "object" ? it?.name : it) === COOKWARE_MATERIAL);
+  if (matIndex < 0) return { logs: [{ t: "err", text: `  打锅要自带一块「${COOKWARE_MATERIAL}」，铁铺里也有得卖。` }] };
+  if ((state.char?.money || 0) < option.cost) return { logs: [{ t: "err", text: `  工钱要 ${option.cost} 两，你身上不够。` }] };
+  const item = makeNamedItem(option.name);
+  if (!item) return noOpResult();
+  const nextInv = [...inv.slice(0, matIndex), ...inv.slice(matIndex + 1), item];
+  return {
+    changes: {
+      char: { ...state.char, money: (state.char.money || 0) - option.cost },
+      inv: nextInv,
+    },
+    logs: [{ t: "item", text: `  🍳 铁匠收下熟铁料，付工钱 ${option.cost} 两，当场替你打好「${option.name}」（${option.quality}）。` }],
   };
 }

@@ -15,16 +15,19 @@ import { buildOcShopInventory, rollShopStock } from "../../data/shops/qucuoShops
 import { seededRand, weightedSample } from "../../../utils/seededRandom.js";
 import { normalizeCarryEntry } from "./npcCarry.js";
 import { carryBasePrice, priceModFor } from "./npcTradeFlow.js";
+import { COOKWARE } from "../economy/cooking.js";
+import { POUCH_ORIGIN_GOODS } from "../economy/pouch.js";
 
 // 身份→店型。按顺序取第一条命中；merchant=true 的是正经做买卖的（货多、带招牌货）。
 const ROLE_RULES = [
   { re: /饭馆|酒肆|酒馆|面馆|茶馆|厨|灶|掌勺/, types: ["粮食铺"], merchant: true },
-  { re: /铁匠|铁铺|锻|兵器|铸/, types: ["铁铺"], merchant: true },
+  { re: /铁匠|铁铺|锻|兵器|铸|掌炉/, types: ["铁铺"], merchant: true },
   { re: /药|医|郎中|大夫|蛊/, types: ["药堂"], merchant: true },
   { re: /当铺|古玩|收旧货/, types: ["当铺古玩"], merchant: true },
   { re: /玉器|珠宝|首饰|金铺|银楼/, types: ["金玉", "当铺古玩"], merchant: true },
   { re: /裁缝|成衣|绣|织|皮货/, types: ["成衣皮货"], merchant: true },
-  { re: /掌柜|商号|商人|货郎|小贩|摊|行商|老板|买卖|马帮/, types: ["粮食铺", "当铺古玩", "成衣皮货"], merchant: true },
+  { re: /黑市|掮客|暗市/, types: ["当铺古玩", "粮食铺"], merchant: true },
+  { re: /掌柜|商号|商人|货郎|小贩|摊|行商|老板|买卖|马帮|采买|司库|当家/, types: ["粮食铺", "当铺古玩", "成衣皮货"], merchant: true },
   { re: /猎户|猎人|牧/, types: ["成衣皮货", "粮食铺"], merchant: false },
   { re: /僧|喇嘛|庙|寺|道士|道长|香客/, types: ["香料", "药堂"], merchant: false },
   { re: /镖|侠|剑|刀|武|护卫|兵|将|士/, types: ["铁铺", "药堂"], merchant: false },
@@ -38,6 +41,29 @@ const qtyFor = (quality, signature = false) => (QTY_BY_QUALITY[quality] ?? 1) * 
 export function npcShopRole(npc) {
   const text = [npc?.title, npc?.brief, npc?.innerRoom, npc?.archetypeLabel].filter(Boolean).join(" ");
   return ROLE_RULES.find((rule) => rule.re.test(text)) || DEFAULT_ROLE;
+}
+
+// COOK-1 产地锅：锅具谱 sellAt 登记的据点，铁铺身份的人上铁铺那几口，掌柜货郎这类杂货身份上杂货那几口。
+// 产地锁死在据点一级（ITEM_DISTRIBUTION 只分到地域池，表达不了「雅江才有蒸笼」），所以单走这条。
+export function cookwareShopKind(npc) {
+  const role = npcShopRole(npc);
+  if (!role.merchant) return null;
+  if (role.types.includes("铁铺")) return "铁铺";
+  return role.types.includes("粮食铺") || role.types.includes("当铺古玩") ? "杂货" : null;
+}
+
+export function cookwareStockAt(district, kind) {
+  if (!district || !kind) return [];
+  return COOKWARE.filter((c) => (c.sellAt || []).some((s) => s.district === district && s.shop === kind));
+}
+
+// 产地货：锅具谱之外，COOK-2 的背篓也只在产地上架。返回物名列表。
+export function originGoodsAt(district, kind) {
+  if (!district || !kind) return [];
+  return [
+    ...cookwareStockAt(district, kind).map((c) => c.name),
+    ...POUCH_ORIGIN_GOODS.filter((g) => g.district === district && g.shop === kind).map((g) => g.name),
+  ];
 }
 
 const tierOf = (npc) => {
@@ -90,6 +116,8 @@ export function npcDailyStock(npc, { district = "", day = 0 } = {}) {
   // ② 店里陈列：OC 货单 / 同名店档
   const display = buildOcShopInventory(npc.name) || rollShopStock(npc.name, day * 24);
   for (const item of display?.items || []) add(item);
+  // ④ 产地货（COOK-1 锅具、COOK-2 背篓）：本据点出产、本铺型对口，天天有货
+  for (const goodName of originGoodsAt(district, cookwareShopKind(npc))) add(makeNamedItem(goodName));
   // ① 身份货：掌柜 5~8 件，其余人 2~3 件
   const count = role.merchant ? 5 + Math.floor(rng() * 4) : 2 + Math.floor(rng() * 2);
   for (const name of identityGoods(npc, { region: regionOf(district), rng, count, taken: new Set(out.keys()) })) add(makeNamedItem(name));

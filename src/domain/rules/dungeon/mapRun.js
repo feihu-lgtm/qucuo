@@ -5,6 +5,7 @@
 import { DUNGEON_DISTRICTS_ALL } from "../../../plugins/dungeon/data/districts.js";
 import { genDungeonMap } from "./genMap.js";
 import { ENV_TAG_HANDLERS } from "./envTags.js";
+import { COOKWARE, cookwareFoundFlag } from "../economy/cooking.js";
 import { resolveNpcById } from "../npc/resolveNpcById.js";
 import { rollDungeonDiveSquad, getAdventurerById } from "./dungeonPool.js";
 import { seededRand } from "../../../utils/seededRandom.js";
@@ -202,9 +203,13 @@ export function rollChestRewards(chestTier, config, {
     notes: [],
   };
 
-  if (pool.items?.length) {
-    const picked = pool.items[Math.floor(rng() * pool.items.length) % pool.items.length];
-    out.items.push({ ...picked });
+  // COOK-1：带 onceFlag 的全图唯一物（锅具）已得过、身上有或本趟已开出过，就从池里剔掉
+  const heldItemNames = new Set([...(playerInv || []), ...(lootItems || [])].map((it) => (typeof it === "string" ? it : it?.name)).filter(Boolean));
+  const itemPool = (pool.items || []).filter((it) => !it.onceFlag || !((playerFlags || []).includes(it.onceFlag) || heldItemNames.has(it.name)));
+  if (itemPool.length) {
+    const picked = itemPool[Math.floor(rng() * itemPool.length) % itemPool.length];
+    const { onceFlag: _once, ...plain } = picked;
+    out.items.push(plain);
   }
 
   // 武学槽：已学会自动折算潜能
@@ -893,9 +898,16 @@ export function applyMapBattleResult(runState, {
     }
   } else if (loot && typeof loot === "object") {
     if (typeof loot.droppedMoney === "number") dropMoney += loot.droppedMoney;
+    // COOK-1 Review 修：首领必掉的唯一锅全图只发一次——重开地宫再战首领，
+    // 已有发现旗（cookware_found_<id>）或本轮已捡/背包已有的锅不再入战利品。
+    const heldNames = new Set((runState.loot?.items || []).map((x) => (typeof x === "string" ? x : x?.name)));
+    const flags = runState.playerFlags || [];
     for (const x of [loot.droppedItem, ...(loot.guaranteedLoot || [])]) {
       const name = typeof x === "string" ? x : x?.name;
-      if (name) items.push(name);
+      if (!name) continue;
+      const cw = COOKWARE.find((c) => c.name === name);
+      if (cw && (heldNames.has(name) || flags.includes(cookwareFoundFlag(cw.id)))) continue;
+      items.push(name);
     }
   }
   for (const x of dodgeStolenItems || []) {

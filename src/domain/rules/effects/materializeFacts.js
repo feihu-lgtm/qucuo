@@ -28,7 +28,7 @@ import { INITIAL_FAVORABILITY } from "../npc/npcAwareness.js";
 import { followingCompanionKey } from "../companion/companion.js";
 import { readDailyLootUsed } from "../judge/budgetInput.js";
 import { relicById } from "../judge/floatingRelics.js";
-import { CATALOG_INDEX } from "../../data/items/catalog.js";
+import { CATALOG_INDEX, makeCatalogItem } from "../../data/items/catalog.js";
 import { applyFactionRep } from "../economy/factionRep.js";
 import { adjustTension } from "../conflict/tension.js";
 import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
@@ -157,9 +157,16 @@ export function materializeFacts(state, facts, compiledWarrants) {
           // 传入的 atk/def）不得覆盖系统表数值，品阶升降数值随表变。
           const fallbackCategory = fact.category || "misc";
           const fallbackQuality = fact.quality || "白";
+          // COOK-2 Review 修：名录具名物（锅具等）必须带名录价落地——裸拼的兜底物没有
+          // sellPrice/buyPrice，交易面板不卖（路遇得的锅卖不掉）。有名录按名录全量落，
+          // 系统数值表仍最后覆盖，品阶升降不动。
+          const catalogEntry = typeof fact.itemName === "string" ? CATALOG_INDEX[fact.itemName] : null;
+          const catalogBase = catalogEntry ? makeCatalogItem(catalogEntry) : {};
           item = {
+            ...catalogBase,
             id, name: fact.itemName, category: fallbackCategory, quality: fallbackQuality,
-            desc: fact.desc || "来历成谜的物件（编译缺失兜底）",
+            desc: fact.desc || catalogBase.desc || "来历成谜的物件（编译缺失兜底）",
+            ...(Array.isArray(fact.tags) ? { tags: [...fact.tags] } : {}), // COOK-1：名录具名物（锅具）带标签落袋
             ...statsForQuality(fallbackCategory, fallbackQuality),
           };
         }
