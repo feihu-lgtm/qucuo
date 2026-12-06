@@ -165,6 +165,10 @@ export function cookMeal(state, {
     inner: state.innerRoomName || null,
     time: Number.isFinite(state.time) ? state.time : null,
     score: effectiveTotal,
+    // FEAST-3 口味事实：同桌逐人判定凭这三项（旧流水无字段只吃基础分，不猜）。
+    techniqueId,
+    flavorId: flavorId || null,
+    materials: [...materials],
   });
 
   // 营生计数单一事实源（Review 必修）：此处不再 recordDish 直写——

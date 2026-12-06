@@ -10,7 +10,7 @@ const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
   // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
   "plugins/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
-  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "app/hooks/paomaFairBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
+  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "app/hooks/feastBanquetBeat.js", "app/hooks/paomaFairBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
 
@@ -21,6 +21,8 @@ const CORE_TESTS_CROSSING = [
   "ui/components/DungeonMapPanel.test.jsx", "ui/motion/dungeonMotion.test.js", "ui/panels/left/snowlandCast.test.js",
   // FEAST-2：weddingBeat 行为验收跨插件（probe/settle 在 features/dungeon）。
   "app/hooks/weddingBeat.test.js", "app/hooks/feastVariantBeat.test.js", "app/hooks/paomaFairBeat.test.js",
+  // FEAST-3：掌勺三巡行为验收跨插件（probe/settle 在 features/dungeon）。
+  "app/hooks/feastBanquetBeat.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [
@@ -43,6 +45,8 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/combat/gauntlet.js", "domain/rules/combat/teamUnits.js", "domain/rules/festival/paomaSchedule.js",
   "domain/rules/life/livelihood.js", "domain/rules/life/renown.js", "domain/rules/kitchen/culinaryArts.js",
   "domain/rules/livingWorld/streetCrime.js", "utils/buffSystem.js",
+  // FEAST-3：掌勺三巡同桌逐人判定（culinaryProfile 口味档案）与犯忌好感落账（npcAwareness 角色账通道）。
+  "domain/rules/kitchen/culinaryProfile.js", "domain/rules/npc/npcAwareness.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
@@ -99,6 +103,7 @@ describe("DUNGEON-1 地宫插件边界", () => {
     // PAOMA-5a：跑马会期复用 ceremony 外壳——世界规则（开张/推钟）与玩家行动 handler 同上两条 precedent。
     ["app/hooks/useWorldRulesRunner.js", "features/dungeon/paomaFair.js"],
     ["app/hooks/useBuildingHandlers.js", "app/hooks/paomaFairBeat.js"],
+    ["app/hooks/useBuildingHandlers.js", "app/hooks/feastBanquetBeat.js"],
   ];
   it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));

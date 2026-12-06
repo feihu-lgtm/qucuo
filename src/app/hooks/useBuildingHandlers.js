@@ -41,6 +41,7 @@ import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { narrateWeddingBeat } from "./weddingBeat.js";
 import { narrateFeastVariantBeat } from "./feastVariantBeat.js";
 import { narratePaomaFairBeat } from "./paomaFairBeat.js";
+import { narrateFeastBanquetBeat } from "./feastBanquetBeat.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -609,6 +610,15 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   const handleBiwuChallenge = useCallback((id) => {
     variantBeat("biwu", id, null, getGameEpoch());
   }, [captureUndo]);
+  // FEAST-3 掌勺三巡：玩家主动上菜才推进，一巡一事
+  const handleBanquetRound = useCallback((id) => {
+    narrateFeastBanquetBeat({
+      payload: { id },
+      captureUndo,
+      isStale: () => isGameEpochStale(getGameEpoch()),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
 
   const handleWeddingGift = useCallback((id, amount) => {
     const epoch = getGameEpoch();
@@ -721,6 +731,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handlePaomaInnEvent,
     handlePaomaFeed,
     handlePaomaBath,
+    handleBanquetRound,
     handlePaomaFair,
     handleVariantRite,
     handleClimaxTalk,
