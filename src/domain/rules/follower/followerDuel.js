@@ -18,3 +18,13 @@ export function foeFollowerUnits(foe) {
   }, { levelCap: Math.max(0, (foe.levelCap ?? 2) - 1) });
   return [unit];
 }
+
+// 群战同伙下场（3+ 敌）：对手是带团伙的暗流恶徒时，同伙作为额外敌方单位并肩迎战。
+// 同伙在罪行事件生成时已嵌入 foe.crimeGang 持久化（真实在册的事件单位），这里只读不生成；
+// 战斗数据按 ensureNpcCombatData 确定性补齐，与过路恶徒「开打时按常规补齐」同一口径。
+export function foeCrimeGangUnits(foe) {
+  if (!foe?.name || foe.companion || !Array.isArray(foe.crimeGang)) return [];
+  return foe.crimeGang
+    .filter((u) => u?.name)
+    .map((u) => ensureNpcCombatData({ ...u, carry: Array.isArray(u.carry) ? u.carry : [] }, { levelCap: u.levelCap ?? 2 }));
+}
