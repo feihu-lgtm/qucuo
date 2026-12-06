@@ -29,18 +29,8 @@ export function debtorsFromLedger(varTree, day) {
   return out;
 }
 
-// ②仇家行刺：宿敌谱 status==="active" 且 grudge≥1（真结过仇的才借喜宴行刺）。
-export function nemesisAssassins(varTree) {
-  const out = [];
-  for (const group of Object.values(varTree?.世界?.宿敌谱 || {})) {
-    for (const e of Object.values(group?.entries || {})) {
-      if (e && e.name && e.status === "active" && (e.grudge || 0) >= 1) {
-        out.push({ type: "assassin", npc: e.name, faction: e.faction, tier: e.tier || 1, grudge: e.grudge });
-      }
-    }
-  }
-  return out;
-}
+export { nemesisAssassins } from "../nemesis/nemesisAssassins.js";
+import { nemesisAssassins as _nemesisAssassins } from "../nemesis/nemesisAssassins.js";
 
 // ③暗流抢礼金：喜事所在据点的活跃暗流（未被压断——断线率 <1 视为被压弱不出场，
 //   完全断线 unrest===0 绝不出）。抢的是礼金箱，与势力仇恨无关，只看地盘。
@@ -63,7 +53,7 @@ export function undercurrentHeists(varTree, district) {
 export function pickClimax(varTree, { district, seedStr = "", day = 0 } = {}) {
   const candidates = [
     ...debtorsFromLedger(varTree, day),
-    ...nemesisAssassins(varTree),
+    ..._nemesisAssassins(varTree),
     ...undercurrentHeists(varTree, district),
   ];
   if (!candidates.length) return null;
@@ -118,7 +108,7 @@ export function climaxTalkOutcome(climax) {
 // 只取 outlawGroups 在册活跃暗流，取不到不出。两者都只出敌队描述，战斗走 gauntlet 既有通道。
 export function hongmenAmbushOf(varTree, { eventId = "", exclude = [] } = {}) {
   // 已在压轴敌队里的仇家不再重复上场（同一一波人不打两份）
-  const assassins = nemesisAssassins(varTree).filter((a) => !exclude.includes(a.npc));
+  const assassins = _nemesisAssassins(varTree).filter((a) => !exclude.includes(a.npc));
   if (!assassins.length) return null;
   const pick = assassins[hashOf(`hongmen|${eventId}`) % assassins.length];
   return {

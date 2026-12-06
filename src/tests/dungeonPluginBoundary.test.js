@@ -63,6 +63,12 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/companion/suTangKitchen.js", "domain/rules/combat/stealSystem.js",
   // FEAST-5b：分家争产守恒走 itemDelivery 既有随身通道（死者遗物实转主丧，不凭空造）。
   "domain/rules/npc/itemDelivery.js",
+  // LORE-1c 动态化：在世可用滤上移到 npc/ 叶模块（lore 与 dungeon 共用同一口径，防 core→plugin 越界），
+  // dungeon 侧原文件转为纯转口；契约性新增在此申报。
+  "domain/rules/npc/ceremonyNpcAvailable.js",
+  // LORE-1c 动态化：宿敌行刺候选扫描抽为 nemesis/ 叶模块（lore 截杀组队与 feastClimax 压轴同源），
+  // feastClimax 保留转口；契约性新增在此申报。
+  "domain/rules/nemesis/nemesisAssassins.js",
   // FEAST-6：大赛评委/对手取十八厨侠谱真实名册（chefRoster），决赛夺魁授星走既有星账通道。
   "domain/rules/kitchen/chefRoster.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
