@@ -214,8 +214,10 @@ export function probeClimaxFight(state, { id } = {}) {
   const time0 = Math.floor(state.time || 0);
   const baseFoes = climax ? climaxFoes(climax, { district: cur.cast?.district, time: time0 }) : [];
   const extras = climaxExtras(state, id, cur, baseFoes);
+  const extrasLive = extras.foes.length > 0 && !cur.cast?.ambush?.resolved;
+  if (extras.foes.length > 0 && !extrasLive && !(climax && baseFoes.length)) return REFUSE("伏击已经化解了");
   // 基础压轴（刺/抢）之外：撤空设伏伏击手、黑钱暗流徒众也构成可打之敌——无压轴的场子一样遭伏击
-  if (!baseFoes.length && !extras.foes.length) return REFUSE(climax ? "压轴对手不在场" : "这场喜事没有压轴冲突");
+  if (!baseFoes.length && !extrasLive) return REFUSE(climax ? "压轴对手不在场" : "这场喜事没有压轴冲突");
   return PASS;
 }
 
@@ -229,8 +231,9 @@ export function settleClimaxFight(state, { id } = {}) {
   const foes = [...climaxFoes(climax, { district: cur.cast?.district, time })];
   // 鸿门宴：安保撤空设伏 → 宿敌仇家潜入动手（取不到仇家不出）；黑钱 → 暗流徒众劫账（在册才出）。
   const extras = climaxExtras(state, id, cur, foes);
-  foes.push(...extras.foes);
-  const ambushNotes = extras.notes;
+  const extrasLive = extras.foes.length > 0 && !cur.cast?.ambush?.resolved;
+  if (extrasLive) foes.push(...extras.foes);
+  const ambushNotes = extrasLive ? extras.notes : [];
   const seedNum = hashOf(`climaxfight|${id}|${time}`);
   const { outcome, playerHpRatio, rounds } = runFeastGauntlet(state, foes, seedNum);
   const win = outcome === "win";
@@ -240,9 +243,14 @@ export function settleClimaxFight(state, { id } = {}) {
     changes.varTree = (prev) => {
       const world = prev?.世界 || {};
       const latest = readCeremony(prev, id);
-      if (!latest || latest.status !== "running" || !latest.cast?.climax || latest.cast?.climax?.resolved) return prev;
+      if (!latest || latest.status !== "running") return prev;
+      const hasClimax = !!latest.cast?.climax && !latest.cast.climax.resolved;
+      if (!hasClimax && !extrasLive) return prev;
       const metered = applyCeremonyMeter(config, latest, "礼数", 6, { reason: "压轴武解" });
-      const next = { ...metered, cast: { ...metered.cast, climax: { ...metered.cast.climax, resolved: true, resolve: "fight" } } };
+      const cast = { ...metered.cast };
+      if (hasClimax) cast.climax = { ...cast.climax, resolved: true, resolve: "fight" };
+      if (extrasLive) cast.ambush = { resolved: true, resolve: "fight", day: Math.floor(Number(state?.time || 0) / 24) };
+      const next = { ...metered, cast };
       return { ...prev, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };
     };
   }

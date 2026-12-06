@@ -97,6 +97,33 @@ describe("FEAST-4 鸿门宴压轴实战接线", () => {
     const facts = r.facts || "";
     expect(facts).not.toContain("潜入鸿门宴"); // 同名伏击被排除不重复上场
   });
+  it("纯伏击场战胜落 ambush 化解账、再 probe 拒、状态零变化；败可再战", async () => {
+    const { probeClimaxFight, settleClimaxFight } = await import("./feastVariant.js");
+    const st = nemesisState();
+    delete st.varTree.世界.盛事.ev1.cast.climax;
+    const r = settleClimaxFight(st, { id: "ev1" });
+    const win = typeof r.changes.varTree === "function";
+    if (win) {
+      const tree = r.changes.varTree(st.varTree);
+      expect(tree.世界.盛事.ev1.cast.ambush?.resolved).toBe(true);
+      const st2 = { ...st, varTree: tree };
+      expect(probeClimaxFight(st2, { id: "ev1" }).pass).toBe(false); // 已化解拒——不可无限重打
+    } else {
+      expect(probeClimaxFight(st, { id: "ev1" }).pass).toBe(true); // 败/未化解可再战
+    }
+  });
+  it("有压轴+伏击胜 → 一次全清（climax 与 ambush 双 resolved）", async () => {
+    const { probeClimaxFight, settleClimaxFight } = await import("./feastVariant.js");
+    const st = nemesisState();
+    const r = settleClimaxFight(st, { id: "ev1" });
+    if (typeof r.changes.varTree === "function") {
+      const tree = r.changes.varTree(st.varTree);
+      expect(tree.世界.盛事.ev1.cast.climax?.resolved).toBe(true);
+      expect(tree.世界.盛事.ev1.cast.ambush?.resolved).toBe(true);
+      const st2 = { ...st, varTree: tree };
+      expect(probeClimaxFight(st2, { id: "ev1" }).pass).toBe(false);
+    }
+  });
   it("无基础压轴+撤空设伏 → 伏击场可打（probe 放行）", async () => {
     const { probeClimaxFight } = await import("./feastVariant.js");
     const st = nemesisState();
