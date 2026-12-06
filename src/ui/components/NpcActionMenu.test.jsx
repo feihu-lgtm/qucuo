@@ -75,3 +75,31 @@ describe("B02 自己人不切磋", () => {
     expect(html).not.toContain("自己人在列");
   });
 });
+
+describe("LORE-1b 借阅抄录入口", () => {
+  it("有抄录要约才出现「借阅抄录」，写明卷名、润笔与时辰", () => {
+    const tomeCopy = { scrollId: "shu", title: "《三江天烹录·蜀卷》", cost: 30, hours: 6 };
+    const html = menu({ tomeCopy, onCopyTome: noop });
+    expect(html).toContain("借阅抄录");
+    expect(html).toContain("《三江天烹录·蜀卷》 · 润笔 30 两 · 闭门誊抄 6 时辰");
+    expect(menu()).not.toContain("借阅抄录");
+    expect(menu({ tomeCopy })).not.toContain("借阅抄录");
+  });
+  it("点击把这位 NPC 交给抄录处理器并关菜单", () => {
+    const onCopyTome = vi.fn();
+    const onClose = vi.fn();
+    const npc = { name: "苏酥", id: "resident_su_su" };
+    const vnode = NpcActionMenu({ npc, inv: [], onClose, onTalk: noop, onGift: noop, onDuel: noop, onSteal: noop, onLook: noop, onLearnSkill: noop,
+      tomeCopy: { scrollId: "shu", title: "《三江天烹录·蜀卷》", cost: 30, hours: 6 }, onCopyTome });
+    const walk = function* (n) {
+      if (n == null || typeof n !== "object") return;
+      if (Array.isArray(n)) { for (const x of n) yield* walk(x); return; }
+      yield n; yield* walk(n.props?.children);
+    };
+    const textOf = (n) => { let out = ""; const rec = (x) => { if (x == null || typeof x === "boolean") return; if (typeof x === "string" || typeof x === "number") { out += x; return; } if (Array.isArray(x)) { x.forEach(rec); return; } rec(x?.props?.children); }; rec(n); return out; };
+    const card = [...walk(vnode)].find((n) => typeof n.props?.onClick === "function" && textOf(n).includes("借阅抄录"));
+    card.props.onClick();
+    expect(onCopyTome).toHaveBeenCalledWith(npc);
+    expect(onClose).toHaveBeenCalled();
+  });
+});

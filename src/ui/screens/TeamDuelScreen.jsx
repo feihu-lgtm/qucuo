@@ -16,6 +16,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { MOVE_TYPE } from "../../domain/rules/combat/moveTypes.js";
 import { runTeamTurn, decideUnitMove, decideUnitTarget, checkBattleOver } from "../../domain/rules/combat/teamBattleEngine.js";
 import { FIELD_MAX, refillField } from "../../domain/rules/combat/gauntlet.js";
+import { GauntletRelay } from "./duel/GauntletRelay.jsx";
 import { buildPlayerUnit, buildLeopardUnit, buildEnemyUnit } from "../../domain/rules/combat/teamUnits.js";
 import { gameStore } from "../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../domain/rules/nemesis/nemesisScarVuln.js";
@@ -285,6 +286,9 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
             ))}
           </div>
         </div>
+
+        {/* 切片 5：车轮战接力条——敌方超过场上上限时显示替补队列与已倒下人数 */}
+        <GauntletRelay total={initialEnemies.length} field={enemyUnits} queue={enemyQueueRef.current} fieldMax={FIELD_MAX} />
 
         {/* ── 上半：操作区（选招向导 → 出击）── */}
         <div style={styles.opSection}>

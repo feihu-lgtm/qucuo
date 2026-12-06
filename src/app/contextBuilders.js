@@ -58,6 +58,7 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
       handleNpcLook: screenHandlers.handleNpcLook, handleNpcTalk: screenHandlers.handleNpcTalk,
       handleNpcGift: screenHandlers.handleNpcGift, handleNpcDuel: duelHandlers.handleNpcDuel,
       handleNpcSteal: screenHandlers.handleNpcSteal, handleNpcLearnSkill: screenHandlers.handleNpcLearnSkill,
+      handleNpcCopyTome: screenHandlers.handleNpcCopyTome,
       handleNpcTrade: screenHandlers.handleNpcTrade, handleInviteCompanion: screenHandlers.handleInviteCompanion,
       handleRecruitNemesis: screenHandlers.handleRecruitNemesis,
       handleOcRecruit: screenHandlers.handleOcRecruit, handleRecallCompanion: screenHandlers.handleRecallCompanion,

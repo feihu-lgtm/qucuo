@@ -1,6 +1,6 @@
 // 跑马大会会场屏（总纲 v3 第四章）：赛事/下注/同游/夜话/子夜之变。
 // 判定全在 domain/rules/festival + features/festival，屏只摆数据和发动作。
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import {
   FESTIVAL_CONTESTS,
@@ -18,6 +18,8 @@ import {
 import { pendingMidnightEvent } from "../../../features/festival/logic.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { festivalBetCap, festivalNote } from "../../../app/buildingWorld.js";
+import { RACE4_DEFAULT, previewRace4 } from "../../../store/paomaRaceView.js";
+import { Race4Board } from "./paoma/Race4Board.jsx";
 
 const dim = { color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 };
 const sectionTitle = () => ({
@@ -48,6 +50,12 @@ export default function FestivalScreen({
     next[i] = order[(order.indexOf(prev[i]) + 1) % order.length];
     return next;
   });
+  // 切片 5：马厩里有出赛马时，赛马走四段策略赛（起跑/河滩/山弯/冲刺 × 抢道/跟风/护马/冲刺），
+  // 策略板逐段预估与正式结算同一入参同一函数；没有马时仍走旧三段。
+  const [race4, setRace4] = useState(() => [...RACE4_DEFAULT]);
+  const race4Plan = useMemo(() => previewRace4({ char, varTree, flags, time }, race4), [char, varTree, flags, time, race4]);
+  const useRace4 = Boolean(race4Plan?.horse);
+  const pickRace4 = (index, id) => setRace4((prev) => prev.map((v, i) => (i === index ? id : v)));
   const [betFor, setBetFor] = useState("saima");
   // 射箭射法（设计稿 3.2）：读风（悟性抵风偏）/发力（体魄加成、风偏全吃）。
   const [archeryMode, setArcheryMode] = useState("read");
@@ -90,7 +98,7 @@ export default function FestivalScreen({
                 <Btn
                   label={entered ? "今日已比过" : isFight ? "上擂台" : "报名参加"}
                   disabled={entered || !open}
-                  onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id, contest.id === "saima" ? tactics : undefined, contest.id === "shejian" ? archeryMode : undefined))} />
+                  onClick={() => (isFight ? onWubi?.() : onEnter?.(contest.id, contest.id === "saima" ? (useRace4 ? race4 : tactics) : undefined, contest.id === "shejian" ? archeryMode : undefined))} />
                 {contest.id === "shejian" && !entered && (
                   <span style={tacticRowStyle}>
                     射法
@@ -101,7 +109,7 @@ export default function FestivalScreen({
                     ))}
                   </span>
                 )}
-                {contest.id === "saima" && !entered && (
+                {contest.id === "saima" && !entered && !useRace4 && (
                   <span style={tacticRowStyle}>
                     策略
                     {tactics.map((tc, i) => (
@@ -116,6 +124,8 @@ export default function FestivalScreen({
                   disabled={betted || !open}
                   onClick={() => setBetFor(betFor === contest.id ? "" : contest.id)} />
               </div>
+              {contest.id === "saima" && !entered && useRace4 && <Race4Board plan={race4Plan} tactics={race4} onPick={pickRace4} />}
+              {contest.id === "saima" && !entered && !useRace4 && <div style={dim}>马厩里有出赛的马，才走四段策略赛。</div>}
               {betFor === contest.id && !betted && open && (
                 <div style={{ marginTop: 6 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
