@@ -120,6 +120,22 @@ describe("锅气包浆", () => {
     expect(l.patina["熊山陶炖罐"].streak).toBe(0);
     expect(l.patina["熊山陶炖罐"].fouled).toBe(false);
   });
+  it("Review 锁：同技法家族不断连——蒸转焯（同水系）streak 照积", async () => {
+    const { techniqueFamilyOf } = await import("./cookAlchemy.js");
+    expect(techniqueFamilyOf("焯")).toBe(techniqueFamilyOf("蒸"));
+    expect(techniqueFamilyOf("爆")).not.toBe(techniqueFamilyOf("蒸"));
+    let l = recordPatinaCook(null, { cookwareName: "x", techniqueId: "蒸", score: 85 });
+    l = recordPatinaCook(l, { cookwareName: "x", techniqueId: "焯", score: 85 });
+    expect(l.patina.x.streak).toBe(2);
+  });
+  it("Review 锁：同系低分断连——80 以下的菜不串味但连击清零", () => {
+    let l = recordPatinaCook(null, { cookwareName: "x", techniqueId: "炖", score: 85 });
+    l = recordPatinaCook(l, { cookwareName: "x", techniqueId: "炖", score: 85 });
+    expect(l.patina.x.streak).toBe(2);
+    l = recordPatinaCook(l, { cookwareName: "x", techniqueId: "炖", score: 70 });
+    expect(l.patina.x.streak).toBe(0);
+    expect(l.patina.x.fouled).toBe(false); // 低分不串味，只是断了连
+  });
   it("金银错鼎满包浆鼎鸣钩确定性", () => {
     let l = null;
     for (let i = 0; i < 15; i += 1) l = recordPatinaCook(l, { cookwareName: "琼隆古墟金银错鼎", techniqueId: "炖", score: 90 });
