@@ -89,6 +89,18 @@ describe("全网上限 120", () => {
     expect(mixed.e).toBe(-3);
     expect(mixed.a + mixed.b + mixed.c + mixed.d).toBeLessThanOrEqual(NETWORK_DAILY_CAP);
   });
+  it("压总额时盈利店不跌破单店保底 5 两（5+40+40+40=125）", () => {
+    const out = capNetworkDay({ a: 5, b: 40, c: 40, d: 40, e: -2 });
+    expect(out.a).toBe(SHOP_NET_MIN);
+    expect(out.e).toBe(-2);
+    for (const k of ["b", "c", "d"]) expect(out[k]).toBeGreaterThanOrEqual(SHOP_NET_MIN);
+    expect(out.a + out.b + out.c + out.d).toBeLessThanOrEqual(NETWORK_DAILY_CAP);
+    for (let lo = SHOP_NET_MIN; lo <= SHOP_NET_MAX; lo += 1) {
+      const v = Object.values(capNetworkDay({ a: lo, b: 40, c: 40, d: 40 }));
+      expect(Math.min(...v)).toBeGreaterThanOrEqual(SHOP_NET_MIN);
+      expect(v.reduce((x, y) => x + y, 0)).toBeLessThanOrEqual(NETWORK_DAILY_CAP);
+    }
+  });
 });
 
 describe("账房与欠租", () => {

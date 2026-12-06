@@ -128,12 +128,15 @@ export function shopDayNet(shop, site, manager, day, ctx = {}) {
   return { net, customers, helpers, cutoff: false };
 }
 
-// 四店正流水合计超 120 按比例向下取整压到 120 以内（亏损不压）。
+// 四店正流水合计超 120：各店保底 5 两，只按比例向下取整压缩保底以上部分（亏损不压）。
 export function capNetworkDay(nets) {
-  const positive = Object.values(nets).filter((n) => n > 0).reduce((a, b) => a + b, 0);
+  const gains = Object.values(nets).filter((n) => n > 0);
+  const positive = gains.reduce((a, b) => a + b, 0);
   if (positive <= NETWORK_DAILY_CAP) return { ...nets };
+  const floor = gains.length * SHOP_NET_MIN;
+  const ratio = Math.max(0, NETWORK_DAILY_CAP - floor) / (positive - floor);
   const out = {};
-  for (const [k, n] of Object.entries(nets)) out[k] = n > 0 ? Math.floor((n * NETWORK_DAILY_CAP) / positive) : n;
+  for (const [k, n] of Object.entries(nets)) out[k] = n > 0 ? SHOP_NET_MIN + Math.floor((n - SHOP_NET_MIN) * ratio) : n;
   return out;
 }
 
