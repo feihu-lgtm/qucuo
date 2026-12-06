@@ -125,6 +125,32 @@ describe("FEAST-2 PR-B 压轴文解", () => {
     expect(Object.keys(out.changes)).toHaveLength(0);
   });
 
+  it("主审错账锁：同一 NPC 两笔债只结溯源那笔、只扣那笔的钱", () => {
+    // 两笔债：day1 weight2（溯源这笔）+day2 weight3（另一笔）——climax 记 loanDay=1
+    const cast = { climax: { type: "debt", npc: "钱掌柜", weight: 2, loanDay: 1, resolved: false } };
+    const { id, inst } = seedFeast("kaiye", { castOver: cast });
+    const st = mkState(inst, id);
+    st.varTree.世界.人情 = recordFavor([], { from: "钱掌柜", to: "玩家", kind: "loan", weight: 2, day: 1 });
+    st.varTree.世界.人情 = recordFavor(st.varTree.世界.人情, { from: "钱掌柜", to: "玩家", kind: "loan", weight: 3, day: 2 });
+    const out = settleClimaxTalk(st, { id });
+    // 只扣溯源那笔的钱（weight2×30=60），不是两笔合计
+    expect(out.changes.char.money).toBe(200 - 60);
+    const next = applyChanges(st, out.changes);
+    const loans = next.varTree.世界.人情.filter((e) => e.kind === "loan");
+    expect(loans.find((e) => e.day === 1).settled).toBe(true);
+    expect(loans.find((e) => e.day === 2).settled).toBe(false); // 另一笔不动
+  });
+
+  it("主审错账锁：该笔已结清时 probe 拒、零扣银", () => {
+    const cast = { climax: { type: "debt", npc: "钱掌柜", weight: 2, loanDay: 1, resolved: false } };
+    const { id, inst } = seedFeast("kaiye", { castOver: cast });
+    const st = mkState(inst, id);
+    st.varTree.世界.人情 = recordFavor([], { from: "钱掌柜", to: "玩家", kind: "loan", weight: 2, day: 1, settled: true });
+    expect(probeClimaxTalk(st, { id }).pass).toBe(false);
+    const out = settleClimaxTalk(st, { id });
+    expect(Object.keys(out.changes)).toHaveLength(0);
+  });
+
   it("异地不能圆场（到场闸）", () => {
     const { id, inst } = seedFeast("kaiye", { castOver: debtCast });
     const st = mkState(inst, id, { room: { name: "天都镇" } });

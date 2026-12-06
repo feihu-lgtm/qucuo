@@ -74,11 +74,17 @@ describe("FEAST-2 PR-B 压轴三源溯源", () => {
 });
 
 describe("FEAST-2 PR-B 文解闸与代价", () => {
-  it("还债须银足（不足闸住），照 weight×30 实价", () => {
-    const climax = { type: "debt", npc: "钱掌柜", weight: 2 };
+  it("还债须银足（不足闸住），照 weight×30 实价；账上须有该笔未结债", () => {
+    const climax = { type: "debt", npc: "钱掌柜", weight: 2, loanDay: 1 };
+    const loanLedger = recordFavor([], { from: "钱掌柜", to: "玩家", kind: "loan", weight: 2, day: 1 });
+    const vt = { 世界: { 人情: loanLedger } };
     expect(climaxDemandSilver(climax)).toBe(60);
-    expect(climaxTalkBlock({ char: { money: 59 } }, climax)).not.toBeNull();
-    expect(climaxTalkBlock({ char: { money: 60 } }, climax)).toBeNull();
+    expect(climaxTalkBlock({ char: { money: 59 }, varTree: vt }, climax)).not.toBeNull();
+    expect(climaxTalkBlock({ char: { money: 60 }, varTree: vt }, climax)).toBeNull();
+    // 无该笔未结债（账空/已还）：银再足也闸住——不重复扣
+    expect(climaxTalkBlock({ char: { money: 600 }, varTree: { 世界: {} } }, climax)).not.toBeNull();
+    const settled = { 世界: { 人情: recordFavor([], { from: "钱掌柜", to: "玩家", kind: "loan", weight: 2, day: 1, settled: true }) } };
+    expect(climaxTalkBlock({ char: { money: 600 }, varTree: settled }, climax)).not.toBeNull();
     const out = climaxTalkOutcome(climax);
     expect(out.silver).toBe(60);
     expect(out.settleLoanFrom).toBe("钱掌柜");

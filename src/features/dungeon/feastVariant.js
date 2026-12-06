@@ -121,8 +121,10 @@ export function settleClimaxTalk(state, { id } = {}) {
       out = { ...out, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };
       // 还债型：对应人情账借银条结清（from=债主 to=玩家 kind=loan 未还条目）
       if (outcome.settleLoanFrom) {
+        // 主审错账修：只结 climax 溯源那一笔（from+day 精确），同 NPC 别的债条不动。
         const ledger = readFavorLedger(out).map((e) =>
-          (e.kind === "loan" && !e.settled && e.from === outcome.settleLoanFrom && e.to === PLAYER_ID)
+          (e.kind === "loan" && !e.settled && e.from === outcome.settleLoanFrom && e.to === PLAYER_ID
+            && (climax.loanDay == null || e.day === climax.loanDay))
             ? { ...e, settled: true } : e);
         out = { ...out, 世界: { ...out.世界, 人情: ledger } };
       }

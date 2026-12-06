@@ -22,7 +22,9 @@ export function debtorsFromLedger(varTree, day) {
     if (e.to !== PLAYER_ID || e.from === PLAYER_ID) continue;
     if (e.weight < 2) continue;
     if ((e.day ?? 0) + FAVOR_GRACE_DAYS > day) continue; // 宽限期内不算拖欠
-    out.push({ type: "debt", npc: e.from, weight: e.weight, sinceDay: e.day });
+    // 账目身份 from+day 入 climax（主审错账修）：settle 只结这一笔、只扣这一笔的钱，
+    // 同名 NPC 别的债条不动；probe 核对该条当下仍未结，已还不再扣。
+    out.push({ type: "debt", npc: e.from, weight: e.weight, sinceDay: e.day, loanDay: e.day });
   }
   return out;
 }
@@ -80,10 +82,19 @@ export function climaxDemandSilver(climax) {
   return Math.max(1, climax.weight || 1) * CLIMAX_DEBT_RATE;
 }
 
+// 该笔债条当下仍未结？（climax.loanDay 定位 from+day 那条；无 loanDay 旧账按 from 首条未结计）
+export function climaxLoanOutstanding(varTree, climax) {
+  if (climax?.type !== "debt") return false;
+  return readFavorLedger(varTree).some((e) =>
+    e.kind === "loan" && !e.settled && e.from === climax.npc && e.to === PLAYER_ID
+    && (climax.loanDay == null || e.day === climax.loanDay));
+}
+
 // 文解闸：返回 null=可解；{ reason }=不可解。state 须含 char。
 export function climaxTalkBlock(state, climax) {
   if (!climax) return { reason: "无压轴冲突" };
   if (climax.type === "debt") {
+    if (!climaxLoanOutstanding(state?.varTree, climax)) return { reason: "这笔债已经结了，没什么好再还的" };
     const need = climaxDemandSilver(climax);
     const money = Number(state?.char?.money) || 0;
     return money >= need ? null : { reason: `还债需${need}两，银两不足` };
