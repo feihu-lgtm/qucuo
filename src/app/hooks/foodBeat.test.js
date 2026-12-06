@@ -48,4 +48,31 @@ describe("COOK-9a 叙事先行", () => {
     expect(after.char).toEqual(before.char);
     expect(after.varTree).toEqual(before.varTree);
   });
+  it("同伴代厨 AI 失败：银两、料仓、时辰全不变；成功才真扣", async () => {
+    const prepDelegate = () => {
+      prep();
+      const st = gameStore.getState();
+      gameStore.setState({
+        companionState: { xmz: { unlocked: true, active: true, label: "夏明珠", data: { name: "夏明珠" } } },
+        varTree: {
+          角色: { 夏明珠: { 好感度: 40 } },
+          世界: {
+            灶艺: { cooked: 2 },
+            食业: { apprentices: st.varTree.世界.食业.apprentices, shops: { yuding: { siteKey: "yuding", managerId: "resident_laosun", pots: [{ name: "熊山陶炖罐" }], dishes: [], lastSettledDay: 10, till: 0, arrears: 0, arrearsDays: 0 } } },
+          },
+        },
+      });
+    };
+    prepDelegate();
+    const before = gameStore.getState();
+    await narrateFoodBeat({ kind: "delegate", payload: { budget: 60, innerRoomName: "老孙饭馆" }, narrateOverride: async () => ({ ok: false }), roomName: "鱼定村" });
+    let after = gameStore.getState();
+    expect(after.char).toEqual(before.char);
+    expect(after.varTree).toEqual(before.varTree);
+    expect(after.time).toBe(before.time);
+    await narrateFoodBeat({ kind: "delegate", payload: { budget: 60, innerRoomName: "老孙饭馆" }, narrateOverride: async () => ({ ok: true, text: "夏明珠收下银子，挽起袖子。" }), roomName: "鱼定村" });
+    after = gameStore.getState();
+    expect(after.char.money).toBe(before.char.money - 60);
+    expect(readFoodNetwork(after.varTree).pantry).toBe(60);
+  });
 });

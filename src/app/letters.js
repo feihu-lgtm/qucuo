@@ -65,5 +65,5 @@ export function useRendezvousById() {
 
 export function useRendezvousWith(name) {
   const list = useGameStore((s) => s.varTree?.世界?.约会 || EMPTY);
-  return useMemo(() => list.find((r) => r.npcName === name && (r.status === "pending" || r.status === "arrived")) || null, [list, name]);
+  return useMemo(() => list.find((r) => !r.shopKey && r.npcName === name && (r.status === "pending" || r.status === "arrived")) || null, [list, name]);
 }

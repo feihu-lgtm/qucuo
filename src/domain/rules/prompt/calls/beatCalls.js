@@ -143,6 +143,27 @@ export function registerBeatCalls() {
     join: "",
     blocks: ["food.beat.sys", "food.beat.user"],
   });
+
+  // COOK-9b 分号掌柜飞鸽急报：事件、自解与否已由 foodNetwork 纯规则裁定，AI 只写这封信。
+  definePrompt("block", "food.letter.sys", {
+    label: "分号掌柜急报系统指令",
+    slot: "sys",
+    text: () => [
+      "你是武侠MUD《天都·曲措》里一位分号掌柜，正提笔给东家写飞鸽急报。",
+      "【系统事实】里的事由、结果都已定死，你只把它写成一封短信：白话带点江湖气，三到五句，不超过 120 字，第一人称，落款写自己名字。",
+      "不许改变事实、不许许诺银两物品、不许输出标题或括号注释。",
+    ].join("\n"),
+  });
+  definePrompt("call", "food.letter", {
+    group: "async",
+    label: "分号掌柜飞鸽急报",
+    execution: "async_background",
+    route: "primary",
+    reviewDesc: "急报只写信：风控事件与化解结果由纯规则先定，AI 失败/空正文零状态、信留待发",
+    defaultMaxTokens: 600,
+    join: "",
+    blocks: ["food.letter.sys", "food.beat.user"],
+  });
 }
 
 

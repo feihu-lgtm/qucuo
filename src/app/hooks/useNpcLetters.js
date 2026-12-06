@@ -10,6 +10,8 @@ import { pactLetterView } from "../../features/pigeon/pactLetter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../../domain/rules/prompt/calls/sideCalls.js";
+import "../../domain/rules/prompt/calls/beatCalls.js";
+import { foodLetterFacts, foodLetterResult } from "../../features/buildings/foodNetwork.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { turnMonitor } from "../../infra/turnMonitor.js";
 import { playLetterChime } from "../../infra/sfx.js";
@@ -18,6 +20,7 @@ const webAi = createWebAi();
 
 export function useNpcLetters({ apiCfg }) {
   const processing = useRef(new Set());
+  const foodFailedAt = useRef(new Map());
   const time = useGameStore((s) => s.time);
   const varTree = useGameStore((s) => s.varTree);
 
@@ -25,6 +28,20 @@ export function useNpcLetters({ apiCfg }) {
     const epoch = getGameEpoch();
     const isStale = () => isGameEpochStale(epoch);
     const state = gameStore.getState();
+    if (letter.foodMeta) {
+      // COOK-9b 掌柜急报：AI 只写信，失败/空正文零状态，信留待发，同一时辰不重试。
+      let out = null;
+      try {
+        out = await withAI("food.letter", { beat: { scene: "分号掌柜飞鸽急报", prompt: foodLetterFacts(letter) } }, { ai: webAi, apiCfg, isStale, throwOnError: false });
+      } catch { out = null; }
+      finally { processing.current.delete(letter.id); }
+      if (isStale()) return;
+      const res = out?.ok ? foodLetterResult(gameStore.getState(), letter, out.text) : null;
+      if (!res) { foodFailedAt.current.set(letter.id, gameStore.getState().time); return; }
+      applyResult(featureCtx(), res, { feature: "pigeon.inbound", background: true });
+      playLetterChime();
+      return;
+    }
     const npc = findNpcObject(state, letter.npcName, importedRegistry);
     let text = null;
     try {
@@ -53,7 +70,9 @@ export function useNpcLetters({ apiCfg }) {
   }, [apiCfg]);
 
   useEffect(() => {
-    const due = dueInboundLetters(gameStore.getState()).filter((l) => !processing.current.has(l.id));
+    const now = gameStore.getState().time;
+    const due = dueInboundLetters(gameStore.getState())
+      .filter((l) => !processing.current.has(l.id) && foodFailedAt.current.get(l.id) !== now);
     if (!due.length) return;
     due.forEach((l) => { processing.current.add(l.id); deliverLetter(l); });
   }, [time, varTree, deliverLetter]);

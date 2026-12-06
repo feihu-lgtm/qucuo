@@ -155,7 +155,7 @@ describe("全网结算", () => {
   });
   it("开张当日不结；旧档无食业账兜底为空", () => {
     expect(settleNetwork(net({ jinguan: shopOf("jinguan", { lastSettledDay: 9 }) }), 10).changed).toBe(false);
-    expect(readFoodNetwork({})).toEqual({ apprentices: {}, shops: {} });
-    expect(readFoodNetwork({ 世界: { 食业: "坏账" } })).toEqual({ apprentices: {}, shops: {} });
+    expect(readFoodNetwork({})).toEqual({ apprentices: {}, shops: {}, pantry: 0, lastRemitWeek: null });
+    expect(readFoodNetwork({ 世界: { 食业: "坏账" } })).toEqual({ apprentices: {}, shops: {}, pantry: 0, lastRemitWeek: null });
   });
 });

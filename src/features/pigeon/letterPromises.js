@@ -50,7 +50,7 @@ function resolvePlace(state, npcName, place) {
 }
 
 const hasOpenRendezvous = (varTree, npcName) => (varTree?.世界?.约会 || [])
-  .some((r) => r.npcName === npcName && (r.status === "pending" || r.status === "arrived"));
+  .some((r) => !r.shopKey && r.npcName === npcName && (r.status === "pending" || r.status === "arrived"));
 
 /**
  * 把信里的约定落成约会 + 事实。返回 { varTree(updater) , logs, factSummary } 或 null（没约定/已有约在身）。
