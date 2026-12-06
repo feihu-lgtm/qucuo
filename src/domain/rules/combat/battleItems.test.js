@@ -223,3 +223,52 @@ describe("C 方案：道具使用者本回合状态补跳", () => {
     expect(a1after.itemStatusTicked).toBeUndefined(); // 旗已清
   });
 });
+
+describe("错账修正回归（协调者裁定）", () => {
+  const poisoned = (id, over = {}) => ({
+    ...unit(id, over),
+    statusSlots: { ...createEmptyStatusSlots(), drain: { name: "淬毒", turnsElapsed: 0, damageCounter: 1 } },
+  });
+  it("①被打进交锋且攻击伤<血量<攻击伤+毒伤：不复活不倒地、复活账不动", () => {
+    // hp 30：毒跳 13 后 17+8粮=25；若被白扣第二次毒会到 12——关键是不触发复活/不倒地
+    const a1 = { ...poisoned("a1", { hp: [30, 100] }), itemRebirthArmed: true };
+    const g = createGauntlet({ allies: [a1], enemies: [enemy("e1", { baseAtk: 5 })] });
+    setSeed(5);
+    const step = stepGauntlet(g, {
+      a1: { useItem: { item: { name: "干粮", category: "food" }, targetId: "a1" } },
+      e1: { move: { id: "m", name: "轻拍", type: "攻击", energyCost: 0, baseDamageMultiplier: 0 }, targetId: "a1" },
+    });
+    const a1f = step.state.allyField[0];
+    expect(a1f.itemRebirthUsed).toBeUndefined(); // 复活账不动
+    expect(a1f.rebirthUsed).toBeUndefined();
+    // 毒只跳一次：30+8-13=25 减零伤害攻击仍≥20
+    expect(a1f.hp[0]).toBeGreaterThanOrEqual(20);
+  });
+  it("②毒跳致死且有假死药：正确复活、账本只记一次", () => {
+    const a1 = { ...poisoned("a1", { hp: [4, 100] }), itemRebirthArmed: true };
+    const g = createGauntlet({ allies: [a1, unit("a2")], enemies: [enemy("e1")] });
+    setSeed(7);
+    const step = stepGauntlet(g, { a1: { useItem: { item: { name: "干粮", category: "food" }, targetId: "a1" } } });
+    const a1f = step.state.allyField.find((u) => u.id === "a1");
+    expect(a1f.alive).toBe(true);
+    expect(a1f.itemRebirthUsed).toBe(true);
+    expect(a1f.hp[0]).toBe(50); // 半血复活
+    // 日志含复活行
+    const log = step.turnLog.find((l) => l.itemUse);
+    expect(log.itemUse.facts.some((f) => f.includes("假死药"))).toBe(true);
+  });
+  it("③日志含本回合毒伤行", () => {
+    const a1 = poisonedUnitSafe("a1");
+    const g = createGauntlet({ allies: [a1, unit("a2")], enemies: [enemy("e1")] });
+    setSeed(11);
+    const step = stepGauntlet(g, { a1: { useItem: { item: { name: "干粮", category: "food" }, targetId: "a1" } } });
+    const log = step.turnLog.find((l) => l.itemUse);
+    expect(log.itemUse.facts.some((f) => f.includes("淬毒"))).toBe(true);
+  });
+});
+function poisonedUnitSafe(id) {
+  return {
+    ...unit(id),
+    statusSlots: { ...createEmptyStatusSlots(), drain: { name: "淬毒", turnsElapsed: 0, damageCounter: 1 } },
+  };
+}

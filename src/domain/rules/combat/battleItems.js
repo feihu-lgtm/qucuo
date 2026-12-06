@@ -6,6 +6,7 @@
 
 import { TROPE_EFFECTS, darkDishPayload, isDarkGiftItem } from "../economy/cookAlchemy.js";
 import { applyStatus, createEmptyStatusSlots, dispelControlDrain, tickStatusEffects } from "./statusEffects.js";
+import { applyRebirthIfDead } from "./teamBattleEngine.js";
 import { random } from "../../../utils/rng.js";
 
 // ── 道具分类 ───────────────────────────────────────────────────────────
@@ -181,7 +182,13 @@ export function resolveItemIntents({ allyField, enemyField, intents }) {
       if (!u.alive) break;
       const tick = tickStatusEffects(u.statusSlots || createEmptyStatusSlots(), u.hp[1]);
       const hp0 = Math.max(0, u.hp[0] - tick.damage);
-      const ticked = { ...u, hp: [hp0, u.hp[1]], statusSlots: tick.slots, itemStatusTicked: true, alive: hp0 > 0 };
+      let ticked = { ...u, hp: [hp0, u.hp[1]], statusSlots: tick.slots, itemStatusTicked: true, alive: hp0 > 0 };
+      // 毒跳致死也走同一复活判定（共享 helper 不复制）：装备涅槃引/假死药各限一次
+      const rebirthNotes = [];
+      ticked = applyRebirthIfDead(ticked, rebirthNotes);
+      // 与交锋内同形的状态跳日志并进本回合 itemUse 行
+      const tickFacts = [...tick.log, ...rebirthNotes];
+      if (tickFacts.length) itemLogs[itemLogs.length - 1].itemUse.facts.push(...tickFacts);
       const nextPool = pool.map((x, i) => (i === idx ? ticked : x));
       if (key === "ally") allyField = nextPool; else enemyField = nextPool;
     }
