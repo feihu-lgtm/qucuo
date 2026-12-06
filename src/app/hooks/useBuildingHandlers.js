@@ -49,6 +49,7 @@ import { doChaojing } from "../../features/sect/chaojing.js";
 import {
   placeBet as festivalPlaceBet,
   resolveMidnightYield,
+  stableAction,
   settleWubiBracket,
 } from "../../features/festival/logic.js";
 import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data/festival/festivalData.js";
@@ -595,6 +596,14 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // PAOMA-2 马厩：买马/驯野/借马/喂料/歇蹄/换出赛马（kind 见 stableAction），确定性落账不走 AI；
+  // 同步无 await，拒绝时 changes 为空不留 undo、零状态。
+  const handlePaomaStable = useCallback((kind, payload) => applyResult(featureCtx(), () => {
+    const result = stableAction(gameStore.getState(), kind, payload);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "festival.stable" }), [captureUndo]);
+
   // FEAST-2 喜事成亲：仪程/随礼/敬酒玩家主动行动——probe→AI 叙事→settle 落账，
   // AI 失败零状态变化，一次行动只办一件。仪程 settle 落 time+1 真实耗时。
   const handleWeddingRite = useCallback((id, riteId) => {
@@ -766,6 +775,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleBanquetRound,
     handleCookoffEntry,
     handlePaomaFair,
+    handlePaomaStable,
     handleVariantRite,
     handleClimaxTalk,
     handleClimaxFight,

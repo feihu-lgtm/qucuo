@@ -44,7 +44,7 @@ export { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag
 export { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { seededRand } from "../../utils/seededRandom.js";
 import {
-  HORSE_SOURCES, readStable, expireLoans, activeHorse, buyHorse, tameWildHorse, borrowHorse,
+  HORSE_SOURCES, STABLE_ROOMS, readStable, expireLoans, activeHorse, buyHorse, tameWildHorse, borrowHorse,
   grantPrizeHorse, setActiveHorse, feedHorse, restHorse, recordTrip, spookCheck, mountRaceBonus,
 } from "../../domain/rules/festival/horseStable.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
@@ -717,19 +717,6 @@ export function midnightOutcomeChange(state, eventId, outcome) {
   return { paomaFestival: next, delta: delta + (prepDue ? 10 : 0), authorityScore: next.authorityScore, monthIndex };
 }
 
-// 梅朵筹备赏（设计稿 1.3：paoma_prep_meiduo_done 到账时土司权威 +10）——
-// 旗落时未必有写口，统一在权威系统的下一个触账点补记一次（prepMeiduoAuthorityCredited 防重）。
-export function creditPrepAuthorityDue(state) {
-  const cur = paomaFestivalOf(state);
-  if (!(state.flags || []).includes("paoma_prep_meiduo_done")) return null;
-  if (cur.prepMeiduoAuthorityCredited) return null;
-  return {
-    ...cur,
-    authorityScore: clampAuthority((cur.authorityScore ?? 60) + 10),
-    prepMeiduoAuthorityCredited: true,
-  };
-}
-
 // —— 子夜之变：子时（23时）随机一事，一生只来一回 ——
 export function pendingMidnightEvent(state, rng) {
   if (getPaomaCycleInfo(state?.time).phase !== "active") return null;
@@ -976,9 +963,25 @@ export function stableRestHorse(state, horseId) {
 }
 
 export function stableSetActive(state, horseId) {
+  if (!STABLE_ROOMS.includes(state.room?.name)) return err("得回马厩才好换出赛马。");
   const r = setActiveHorse(liveStable(state), horseId);
   if (!r.ok) return err(r.reason);
   return { changes: { varTree: stableWrite(state.time, (st) => setActiveHorse(st, horseId)) }, logs: [] };
+}
+
+// 玩家马厩动作入口：kind → 落账函数；地点闸在各函数内（马帮/跑马山认人在场，驯野认草甸，喂料/歇蹄/换马认马厩）。
+const STABLE_ACTIONS = {
+  buy: (state) => stableBuyHorse(state),
+  tame: (state) => stableTameHorse(state),
+  borrow: (state) => stableBorrowHorse(state),
+  feed: (state, { horseId, itemName } = {}) => stableFeedHorse(state, horseId, itemName),
+  rest: (state, { horseId } = {}) => stableRestHorse(state, horseId),
+  setActive: (state, { horseId } = {}) => stableSetActive(state, horseId),
+};
+
+export function stableAction(state, kind, payload) {
+  const act = Object.hasOwn(STABLE_ACTIONS, kind) ? STABLE_ACTIONS[kind] : null;
+  return act ? act(state, payload || {}) : err("马厩里没有这个活计。");
 }
 
 // 赛场被使绊子摔马的落账挂点（PAOMA-3 赛中事件接入）。

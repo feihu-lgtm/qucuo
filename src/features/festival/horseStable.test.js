@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   stableBuyHorse, stableTameHorse, stableBorrowHorse, stableFeedHorse, stableRestHorse, stableSetActive,
-  stableRecordTrip, horseLoanFlag, judgeContest, settleEnterContest,
+  stableRecordTrip, stableAction, horseLoanFlag, judgeContest, settleEnterContest,
 } from "./logic.js";
 import { readStable, rollHorse, horsePrice, mountRaceBonus, spookCheck, normalizeHorse } from "../../domain/rules/festival/horseStable.js";
 import { resolveHorseRace } from "../../domain/rules/festival/rules.js";
@@ -142,5 +142,43 @@ describe("马厩不受 AI 世界变量写入", () => {
     expect(isProtectedMvuPath("世界.马厩")).toBe(true);
     expect(isProtectedMvuPath("世界.马厩.horses")).toBe(true);
     expect(isProtectedMvuPath("世界.天气")).toBe(false);
+  });
+});
+
+describe("stableAction 玩家入口（合龙自查 G1）", () => {
+  it("六个 kind 各自落到对应函数，地点闸照旧", () => {
+    const buyAt = mk({ room: { name: "打箭炉", npcs: [LANCUO] } });
+    expect(apply(buyAt, stableAction(buyAt, "buy"))).toEqual(apply(buyAt, stableBuyHorse(buyAt)));
+    const borrowAt = mk({ room: { name: "打箭炉", npcs: [ZHABA] } });
+    expect(apply(borrowAt, stableAction(borrowAt, "borrow"))).toEqual(apply(borrowAt, stableBorrowHorse(borrowAt)));
+    const wild = mk({ room: { name: "草甸边缘", npcs: [] } });
+    expect(apply(wild, stableAction(wild, "tame"))).toEqual(apply(wild, stableTameHorse(wild)));
+    const stable = withHorse(horse({ 伤病: 2 }), { room: { name: "溪边小屋", npcs: [] }, inv: [{ name: "一袋青稞精料" }] });
+    expect(stableAction(stable, "feed", { horseId: "h1", itemName: "一袋青稞精料" }).changes.inv).toEqual([]);
+    expect(readStable(apply(stable, stableAction(stable, "rest", { horseId: "h1" })).varTree).horses[0].伤病).toBe(1);
+    expect(apply(stable, stableAction(stable, "setActive", { horseId: "h1" })).varTree.世界.马厩.active).toBe("h1");
+  });
+
+  it("不在据点/未知 kind/缺参一律零状态", () => {
+    expect(stableAction(mk(), "buy").changes).toBeUndefined();
+    expect(stableAction(mk(), "borrow").changes).toBeUndefined();
+    expect(stableAction(mk(), "tame").changes).toBeUndefined();
+    const away = withHorse(horse(), { inv: [{ name: "一袋青稞精料" }] });
+    for (const kind of ["feed", "rest", "setActive"]) {
+      expect(stableAction(away, kind, { horseId: "h1", itemName: "一袋青稞精料" }).changes, kind).toBeUndefined();
+    }
+    const stable = withHorse(horse(), { room: { name: "溪边小屋", npcs: [] } });
+    for (const kind of ["recordTrip", "toString", "__proto__", undefined]) {
+      expect(stableAction(stable, kind, { horseId: "h1" }).changes, String(kind)).toBeUndefined();
+    }
+    expect(stableAction(stable, "setActive").changes).toBeUndefined();
+  });
+
+  it("换出赛马须在马厩：别处零状态，马厩里照换", () => {
+    const two = { horses: [horse(), horse({ id: "h2", label: "青骢马" })], active: "h1" };
+    const out = mk({ varTree: { 世界: { 人情: [], 马厩: two } } });
+    expect(stableSetActive(out, "h2").changes).toBeUndefined();
+    const home = { ...out, room: { name: "客栈后院大马厩", npcs: [] } };
+    expect(apply(home, stableSetActive(home, "h2")).varTree.世界.马厩.active).toBe("h2");
   });
 });
