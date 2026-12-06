@@ -114,7 +114,7 @@ export function settleClimaxTalk(state, { id } = {}) {
       const world = prev?.世界 || {};
       let out = prev;
       const latest = readCeremony(out, id);
-      if (!latest || latest.status !== "running" || latest.cast?.climax?.resolved) return prev;
+      if (!latest || latest.status !== "running" || !latest.cast?.climax || latest.cast?.climax?.resolved) return prev;
       // 化解落账：climax.resolved + 礼数挽回（圆了场，主家脸上有光）
       const metered = applyCeremonyMeter(config, latest, "礼数", 10, { reason: "压轴化解" });
       const next = { ...metered, cast: { ...metered.cast, climax: { ...metered.cast.climax, resolved: true, resolve: "talk" } } };
@@ -188,15 +188,34 @@ export function climaxFoes(climax, { district, time } = {}) {
   return [];
 }
 
+// 伏击/黑钱额外敌队（probe/settle 同口径共用）：撤空设伏→宿敌潜入（排除已在敌队同名），
+// 黑钱权重→在册暗流徒众。取不到来源不出。
+function climaxExtras(state, id, cur, baseFoes) {
+  const foes = [];
+  const notes = [];
+  const backend = organizerBackendOf(state.varTree, id);
+  if (backend?.config?.安保 === "撤空设伏") {
+    const ambusher = hongmenAmbushOf(state.varTree, { eventId: id, exclude: baseFoes.map((f) => f.name) });
+    if (ambusher) { foes.push(ambusher); notes.push(`系统事实：安保撤空，宿敌${ambusher.name}潜入鸿门宴动手。`); }
+  }
+  const rw = cur.招商?.riskWeights || {};
+  const darkFoes = darkStreamFoesOf(state.varTree, { district: cur.cast?.district, eventId: id, riskWeights: rw });
+  if (darkFoes.length) { foes.push(...darkFoes); notes.push(`系统事实：黑钱进账招来了${darkFoes.map((f) => f.name).join("、")}劫账。`); }
+  return { foes, notes };
+}
+
 export function probeClimaxFight(state, { id } = {}) {
   const cur = readCeremony(state.varTree, id);
   if (!cur || cur.status !== "running") return REFUSE("喜事不在办");
   const climax = cur.cast?.climax;
-  if (!climax) return REFUSE("这场喜事没有压轴冲突");
-  if (climax.resolved) return REFUSE("压轴已经化解了");
+  if (climax?.resolved) return REFUSE("压轴已经化解了");
   if (!playerAtVariant(state, cur.cast)) return REFUSE("人不在喜事现场，压轴轮不到你出手");
   if (!(hpCurOf(state?.char) > 1) || !state?.char?.moveset?.length) return REFUSE("须有可用招式和气血才能动手");
-  if (!climaxFoes(climax, { district: cur.cast?.district, time: Math.floor(state.time || 0) }).length) return REFUSE("压轴对手不在场");
+  const time0 = Math.floor(state.time || 0);
+  const baseFoes = climax ? climaxFoes(climax, { district: cur.cast?.district, time: time0 }) : [];
+  const extras = climaxExtras(state, id, cur, baseFoes);
+  // 基础压轴（刺/抢）之外：撤空设伏伏击手、黑钱暗流徒众也构成可打之敌——无压轴的场子一样遭伏击
+  if (!baseFoes.length && !extras.foes.length) return REFUSE(climax ? "压轴对手不在场" : "这场喜事没有压轴冲突");
   return PASS;
 }
 
@@ -209,15 +228,9 @@ export function settleClimaxFight(state, { id } = {}) {
   const time = Math.floor(state.time || 0);
   const foes = [...climaxFoes(climax, { district: cur.cast?.district, time })];
   // 鸿门宴：安保撤空设伏 → 宿敌仇家潜入动手（取不到仇家不出）；黑钱 → 暗流徒众劫账（在册才出）。
-  const backend = organizerBackendOf(state.varTree, id);
-  const ambushNotes = [];
-  if (backend?.config?.安保 === "撤空设伏") {
-    const ambusher = hongmenAmbushOf(state.varTree, { eventId: id });
-    if (ambusher) { foes.push(ambusher); ambushNotes.push(`系统事实：安保撤空，宿敌${ambusher.name}潜入鸿门宴动手。`); }
-  }
-  const rw = cur.招商?.riskWeights || {};
-  const darkFoes = darkStreamFoesOf(state.varTree, { district: cur.cast?.district, eventId: id, riskWeights: rw });
-  if (darkFoes.length) { foes.push(...darkFoes); ambushNotes.push(`系统事实：黑钱进账招来了${darkFoes.map((f) => f.name).join("、")}劫账。`); }
+  const extras = climaxExtras(state, id, cur, foes);
+  foes.push(...extras.foes);
+  const ambushNotes = extras.notes;
   const seedNum = hashOf(`climaxfight|${id}|${time}`);
   const { outcome, playerHpRatio, rounds } = runFeastGauntlet(state, foes, seedNum);
   const win = outcome === "win";
@@ -227,7 +240,7 @@ export function settleClimaxFight(state, { id } = {}) {
     changes.varTree = (prev) => {
       const world = prev?.世界 || {};
       const latest = readCeremony(prev, id);
-      if (!latest || latest.status !== "running" || latest.cast?.climax?.resolved) return prev;
+      if (!latest || latest.status !== "running" || !latest.cast?.climax || latest.cast?.climax?.resolved) return prev;
       const metered = applyCeremonyMeter(config, latest, "礼数", 6, { reason: "压轴武解" });
       const next = { ...metered, cast: { ...metered.cast, climax: { ...metered.cast.climax, resolved: true, resolve: "fight" } } };
       return { ...prev, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };

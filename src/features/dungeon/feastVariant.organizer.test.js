@@ -72,3 +72,41 @@ describe("FEAST-4 组织者接线", () => {
     expect(applied.length).toBe(0);
   });
 });
+
+describe("FEAST-4 鸿门宴压轴实战接线", () => {
+  const nemesisState = (over = {}) => ({
+    room: { name: "鱼定村" }, char: { money: 200, hp: [80, 100], moveset: [{ name: "掌" }] }, time: 48, inv: [], companionState: {},
+    varTree: {
+      世界: {
+        盛事: { ev1: {
+          status: "running",
+          cast: { district: "鱼定村", kind: "shou", climax: { type: "assassin", npc: "仇家甲", faction: "f", tier: 1, grudge: 2, resolved: false } },
+          doneRites: [],
+          后台: { configured: true, config: { 安保: "撤空设伏" } },
+        } },
+        宿敌谱: { g: { entries: { x: { name: "仇家甲", status: "active", grudge: 2, tier: 1 } } } },
+      }, 角色: {},
+    },
+    ...over,
+  });
+  it("压轴仇家即宿敌本人时伏击不重复上场（同名只打一份）", async () => {
+    const { settleClimaxFight } = await import("./feastVariant.js");
+    const st = nemesisState();
+    const r = settleClimaxFight(st, { id: "ev1" });
+    // 敌队事实里仇家甲只出现一次（基础压轴一次，伏击被同名排除）
+    const facts = r.facts || "";
+    expect(facts).not.toContain("潜入鸿门宴"); // 同名伏击被排除不重复上场
+  });
+  it("无基础压轴+撤空设伏 → 伏击场可打（probe 放行）", async () => {
+    const { probeClimaxFight } = await import("./feastVariant.js");
+    const st = nemesisState();
+    delete st.varTree.世界.盛事.ev1.cast.climax;
+    expect(probeClimaxFight(st, { id: "ev1" }).pass).toBe(true);
+    // 无伏击手无黑钱又无压轴 → 拒
+    const st2 = nemesisState();
+    delete st2.varTree.世界.盛事.ev1.cast.climax;
+    st2.varTree.世界.盛事.ev1.后台.config.安保 = "镖局护院";
+    st2.varTree.世界.宿敌谱 = {};
+    expect(probeClimaxFight(st2, { id: "ev1" }).pass).toBe(false);
+  });
+});

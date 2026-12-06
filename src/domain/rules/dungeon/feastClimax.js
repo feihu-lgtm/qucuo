@@ -116,8 +116,9 @@ export function climaxTalkOutcome(climax) {
 // 撤空设伏：玩家故意撤空安保即鸿门宴——宿敌谱 active 仇家按种子定选一人潜入压轴。
 // 黑钱：招商暗流进账抬 riskWeights，劫账权重每 0.15 折一名暗流徒众（上限 2），
 // 只取 outlawGroups 在册活跃暗流，取不到不出。两者都只出敌队描述，战斗走 gauntlet 既有通道。
-export function hongmenAmbushOf(varTree, { eventId = "" } = {}) {
-  const assassins = nemesisAssassins(varTree);
+export function hongmenAmbushOf(varTree, { eventId = "", exclude = [] } = {}) {
+  // 已在压轴敌队里的仇家不再重复上场（同一一波人不打两份）
+  const assassins = nemesisAssassins(varTree).filter((a) => !exclude.includes(a.npc));
   if (!assassins.length) return null;
   const pick = assassins[hashOf(`hongmen|${eventId}`) % assassins.length];
   return {
