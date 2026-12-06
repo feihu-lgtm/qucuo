@@ -321,7 +321,8 @@ export function resolveStance(conflict, stance, { varTree = {}, attrs = {}, inte
 function watchFight(conflict) {
   const npcsA = conflictWaves(conflict, "A");
   const npcsB = conflictWaves(conflict, "B");
-  const g = createGauntlet({ allies: toUnits("ally")(npcsA.flat()), waves: npcsB.map(toUnits("enemy")) });
+  const fieldMax = Math.min(FIELD_MAX, conflict.perSide);
+  const g = createGauntlet({ allies: toUnits("ally")(npcsA.flat()), waves: npcsB.map(toUnits("enemy")), fieldMax });
   const { state, log } = autoRunGauntlet(g, { seed: checkSeed(`${conflict.id}|watch`) });
   const winner = state.outcome === "win" ? "A" : state.outcome === "lose" ? "B" : null;
   const sim = { outcome: state.outcome, rounds: log.length, winner };

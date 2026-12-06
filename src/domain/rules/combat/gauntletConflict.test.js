@@ -229,3 +229,16 @@ describe("BATTLE-2 六步铁序", () => {
     expect(text).not.toMatch(/年纪|岁(?!月)|年少|年幼|幼年|幼时|年轻|年迈|老迈|少年|童年|中年|晚年|年长|年过|年龄/);
   });
 });
+
+describe("Review 回归：C 模拟场上人数对等", () => {
+  it("摆擂（每波 1 人）观战模拟逐回合都是 1 对 1，不让甲方 2 打 1", async () => {
+    const { autoRunGauntlet, createGauntlet: cg } = await import("./gauntlet.js");
+    const { buildEnemyUnit } = await import("./teamUnits.js");
+    const c = rollWorldConflict({ district: "锦官城", seed: 2, kind: "arena" });
+    const units = (side, npcs) => npcs.map((n, i) => ({ ...buildEnemyUnit(n, i), side }));
+    const g = cg({ allies: units("ally", conflictWaves(c, "A").flat()), waves: conflictWaves(c, "B").map((w) => units("enemy", w)), fieldMax: Math.min(FIELD_MAX, c.perSide) });
+    const { log } = autoRunGauntlet(g, { seed: 1 });
+    for (const r of log) expect(r.ally).toHaveLength(1);
+    expect(resolveStance(c, "C").sim.rounds).toBeGreaterThan(0);
+  });
+});
