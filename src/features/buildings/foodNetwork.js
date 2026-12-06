@@ -288,7 +288,7 @@ export function settleFoodNetwork(state) {
     const selfResolved = a.kind !== "求援" && inc?.kind === a.kind && inc.status !== "open";
     return [{
       id: foodLetterId(a.shopKey, day), npcName: name, sentAt: state.time || 0,
-      arriveTime: (state.time || 0) + pigeonDelayShichen({ ...state, room: { name: site.district } }, name).delay * 2,
+      arriveTime: (state.time || 0) + pigeonDelayShichen({ room: state.room, varTree: { 角色: { [name]: { 所在地: site.district } } } }, name).delay * 2,
       foodMeta: { shopKey: a.shopKey, kind: a.kind, selfResolved, arrears: a.arrears, district: site.district, room: site.room, day },
     }];
   });
