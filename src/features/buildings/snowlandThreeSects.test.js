@@ -24,7 +24,7 @@ describe("雪域三宗与打箭炉 · 拓扑与箱庭", () => {
   });
 
   it("四据点箱庭与白塔十房升格房间数齐备", () => {
-    expect(Object.keys(INNER_MAP.打箭炉.rooms)).toHaveLength(13);
+    expect(Object.keys(INNER_MAP.打箭炉.rooms)).toHaveLength(14);
     expect(Object.keys(INNER_MAP.丹霞城.rooms)).toHaveLength(13);
     expect(Object.keys(INNER_MAP.焚风渡.rooms)).toHaveLength(13);
     expect(Object.keys(INNER_MAP.琼隆古墟.rooms)).toHaveLength(12);

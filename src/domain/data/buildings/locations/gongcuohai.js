@@ -3,6 +3,10 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 贡措海（1 种，令狐冲墓） ──
 export const gongcuohai = [
     {
+      id: "kitchen_gongcuo", name: "湖畔渔火灶棚", type: BUILDING_TYPE.KITCHEN,
+      desc: "湖畔背风处的灶棚，一口鱼釜架在石灶上，锅底柴灰积了厚厚一层，棚外就是结冰的湖面。",
+    },
+    {
       // 【原来是 TEMPLE·独孤九剑根本学不了】它挂着 skillSet:"独孤"，但 TEMPLE 类型
       // 渲染的是拜祭殿（求karma），压根不读 skillSet——描述里承诺的「外功≥80可参悟
       // 习得」从来没有落地过，两门独孤武学（独孤九剑/剑冢独坐）在全图无处可学。
