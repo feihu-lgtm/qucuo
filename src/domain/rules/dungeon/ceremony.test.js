@@ -41,6 +41,12 @@ describe("FEAST-1 盛事地图与布局校验", () => {
     for (let i = 0; i < 40; i++) expect(validateCeremonyLayout(CFG, ceremonyMap(`s${i}`, CFG)), `s${i}`).toEqual([]);
   });
 
+  it("限时房落位不下时按派生 seed 确定性重排，不抛错（s560 回归 + 千种子扫）", () => {
+    expect(validateCeremonyLayout(CFG, ceremonyMap("s560", CFG))).toEqual([]);
+    expect(JSON.stringify(ceremonyMap("s560", CFG))).toBe(JSON.stringify(ceremonyMap("s560", CFG)));
+    for (let i = 0; i < 1000; i++) expect(() => ceremonyMap(`s${i}`, CFG), `s${i}`).not.toThrow();
+  });
+
   it("校验器拒非法配置：缺礼数、入口撞名、阶段时辰越界、专属房撞名、含 nsfw", () => {
     const bad = (patch) => validateCeremonyConfig({ ...CFG, ...patch });
     expect(bad({ meters: [{ key: "场面", max: 100, start: 50 }, { key: "人气", max: 100, start: 0 }] }).join()).toMatch("必含「礼数」");

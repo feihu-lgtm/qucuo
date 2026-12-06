@@ -8,6 +8,7 @@ export const CEREMONY_ENTRANCES = Object.freeze(["participant", "artisan", "orga
 export const RITE_METER = "礼数";
 export const METER_STEP_CAP = 20;
 export const RUSH_PENALTY = 10;
+const LAYOUT_ATTEMPTS = 32;
 const METER_LOG_CAP = 40;
 const GRID_STEP = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
 const OPPOSITE = { n: "s", s: "n", e: "w", w: "e" };
@@ -43,7 +44,14 @@ function gatedStaysReachable(base, gated, extra) {
  * 再把最外圈两格改名为灶棚/礼账台入口、把近中心格改名为各阶段限时房。
  */
 export function ceremonyMap(seed, config) {
-  const base = genDungeonMap(`ceremony|${seed}`, config);
+  for (let attempt = 0; attempt < LAYOUT_ATTEMPTS; attempt++) {
+    const map = layoutCeremony(genDungeonMap(attempt ? `ceremony|${seed}|${attempt}` : `ceremony|${seed}`, config), config);
+    if (map) return map;
+  }
+  throw new Error(`盛事地图 ${LAYOUT_ATTEMPTS} 次重排仍无法落位全部限时房`);
+}
+
+function layoutCeremony(base, config) {
   const c = Math.floor(base.gridSize / 2);
   const reserved = new Set([base.anchor, base.bossRoom, ...(base.exitRooms || [])]);
   const pool = Object.entries(base.rooms)
@@ -53,12 +61,13 @@ export function ceremonyMap(seed, config) {
   const rename = new Map();
   const meta = new Map();
   const place = (name, from, extra) => {
-    if (!from) throw new Error(`盛事地图房间不足，无法落位「${name}」`);
+    if (!from) return false;
     rename.set(from.n, name);
     meta.set(name, extra);
+    return true;
   };
-  place(config.entrances.artisan, pool.shift(), { roomKind: "ceremony_entrance", entrance: "artisan" });
-  place(config.entrances.organizer, pool.shift(), { roomKind: "ceremony_entrance", entrance: "organizer" });
+  if (!place(config.entrances.artisan, pool.shift(), { roomKind: "ceremony_entrance", entrance: "artisan" })) return null;
+  if (!place(config.entrances.organizer, pool.shift(), { roomKind: "ceremony_entrance", entrance: "organizer" })) return null;
   const gated = new Set();
   const candidates = pool.reverse();
   for (const floor of config.floors) {
@@ -66,7 +75,7 @@ export function ceremonyMap(seed, config) {
       const i = candidates.findIndex((cand) => gatedStaysReachable(base, gated, cand.n));
       const pick = i < 0 ? null : candidates.splice(i, 1)[0];
       if (pick) gated.add(pick.n);
-      place(name, pick, { roomKind: "ceremony_stage", stageId: floor.id });
+      if (!place(name, pick, { roomKind: "ceremony_stage", stageId: floor.id })) return null;
     }
   }
   const renamed = (n) => rename.get(n) || n;
