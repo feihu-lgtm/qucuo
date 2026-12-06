@@ -196,3 +196,25 @@ export function activeHorse(stable, time) {
   const live = expireLoans(stable, time);
   return findHorse(live, live.active);
 }
+
+// PAOMA-4c 骑手坐骑：RACE_FIELD 真实骑手名下的马，同马厩马匹结构（六维/伤病/心情/记仇），
+// 记在骑手名下（owner），不进玩家马厩；同骑手永远同一匹底马。
+export const RIDER_HORSE_BREED = "川西走马";
+const STYLE_TEMPER = { 抢先: "烈", 稳: "稳", 狡: "狡", 手黑: "烈" };
+export function riderHorse(rider) {
+  const r = seededRand(0, `horse|rider|${rider.npcId}`);
+  const pick = () => 55 + Math.floor(r() * 21);
+  const coat = COATS[Math.floor(r() * COATS.length)];
+  return normalizeHorse({
+    id: `horse|rider|${rider.npcId}`,
+    name: null,
+    label: `${coat}${RIDER_HORSE_BREED}`,
+    source: "骑手",
+    origin: { npcId: rider.npcId, npcName: rider.name, district: "后山平台" },
+    owner: { npcId: rider.npcId, name: rider.name },
+    速度: pick(), 耐力: pick(), 胆气: pick(),
+    性子: STYLE_TEMPER[rider.style] || "稳",
+    伤病: 0, 心情: 60,
+    grudges: {},
+  });
+}

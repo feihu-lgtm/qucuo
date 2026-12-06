@@ -32,6 +32,7 @@ import {
   probeInnBath,
   settleInnBath,
 } from "../../domain/rules/festival/paomaInn.js";
+import { probeDope, settleDope, probeBank, settleBank } from "../../features/festival/paomaScheme.js";
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
@@ -53,6 +54,8 @@ const PROBES = {
   bath: (state) => probeInnBath(state),
   bet: (state, p) => probeBet(state, p.contestId, p.bettorName, p.bet),
   intel: (state, p) => probeIntel(state, p.contestId),
+  dope: (state, p) => probeDope(state, p.npcId, p.itemName),
+  bank: (state, p) => probeBank(state, p.contestId),
 };
 const SETTLES = {
   contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, mode: p.mode, choices: p.choices, judged: p.judged }),
@@ -64,6 +67,8 @@ const SETTLES = {
   bath: (state) => settleInnBath(state),
   bet: (state, p) => placeBet(state, p.contestId, p.bettorName, p.bet, undefined, p.judged),
   intel: (state, p) => settleIntel(state, p.contestId),
+  dope: (state, p) => settleDope(state, p.npcId, p.itemName),
+  bank: (state, p) => settleBank(state, p.contestId),
 };
 const SCENES = {
   contest: "后山平台·跑马场",
@@ -75,6 +80,8 @@ const SCENES = {
   bath: "后山平台·暖汤浴阁",
   bet: "后山平台·跑马场盘口",
   intel: "后山平台·听墙角",
+  dope: "后山平台·客栈后院大马厩",
+  bank: "后山平台·跑马场庄口",
 };
 
 // kind: contest/invite/night；payload: { contestId, tactics } / { name }
@@ -90,7 +97,7 @@ export async function narrateFestivalBeat({
   isStale,
   narrateOverride,
 }) {
-  const key = [kind, payload.contestId || payload.name || "", Math.floor((gameStore.getState().time || 0) / 24)].join("|");
+  const key = [kind, payload.contestId || payload.name || payload.npcId || "", Math.floor((gameStore.getState().time || 0) / 24)].join("|");
   if (inFlightBeats.has(key)) return { ok: false, inFlight: true };
   inFlightBeats.add(key);
   inFlightKinds.add(kind);

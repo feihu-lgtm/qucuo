@@ -2,7 +2,8 @@
 // 唯一事实来源是赛绩账 varTree.世界.跑马赛绩（玩家各届各项成绩）；NPC 对手每届状态与成绩
 // 由「届 × 项 × 人」种子 + 往届赛绩推导，不另存账。积分、赛程、排名、年度总魁全由此算出。
 import { seededRand } from "../../../utils/seededRandom.js";
-import { PAOMA_LEAGUE_FIELDS } from "../../data/festival/festivalData.js";
+import { PAOMA_LEAGUE_FIELDS, RACE_FIELD } from "../../data/festival/festivalData.js";
+import { riderHorse, normalizeHorse, mountRaceBonus } from "./horseStable.js";
 import { PAOMA_CYCLE_DAYS } from "./paomaSchedule.js";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -38,6 +39,30 @@ export function playerEntry(records, monthIndex, contestId) {
 // 玩家当届是否夺魁：比武看决赛胜负（finalWin），其余看 win。
 export const playerWon = (contestId, entry) => (contestId === "wubi" ? entry?.finalWin === true : entry?.win === true);
 
+// PAOMA-4c 骑手坐骑本届状态：底马由 riderHorse 定，本届变动（如被下料）记在
+// 赛绩账同届的「骑手坐骑」下——联赛/盘口/赛果都从这里读，单一事实源。
+export const HORSE_CONTESTS = ["saima", "shicai"];
+export const RIDER_HORSE_KEY = "骑手坐骑";
+export const HORSE_FORM_CAP = 5;
+export const riderHorses = () => RACE_FIELD.map(riderHorse);
+
+export function riderHorseOf(records, monthIndex, npcId) {
+  const rider = RACE_FIELD.find((r) => r.npcId === npcId);
+  if (!rider) return null;
+  const base = riderHorse(rider);
+  const ed = isObj(records) ? records[monthIndex] : null;
+  const live = isObj(ed) && isObj(ed[RIDER_HORSE_KEY]) ? ed[RIDER_HORSE_KEY][npcId] : null;
+  return isObj(live) ? normalizeHorse({ ...base, ...live, id: base.id, owner: base.owner, origin: base.origin }) : base;
+}
+
+// 坐骑折成状态值：只算本届相对底马的变化（未动过的马恒 0，旧赛果逐分不变）。
+export function horseFormDelta(records, monthIndex, npcId) {
+  const horse = riderHorseOf(records, monthIndex, npcId);
+  if (!horse) return 0;
+  const base = riderHorse(RACE_FIELD.find((r) => r.npcId === npcId));
+  return clamp(Math.round((mountRaceBonus(horse) - mountRaceBonus(base)) / 3), -HORSE_FORM_CAP, HORSE_FORM_CAP) || 0;
+}
+
 // 对手成长：每 4 届 +1（封顶 +3）；当届 ±2 起伏；上届被玩家夺魁则全员憋劲 +1；
 // 12% 带伤（状态 −3），其中 4% 直接退赛。
 export function competitorState(contestId, npc, monthIndex, records) {
@@ -48,8 +73,9 @@ export function competitorState(contestId, npc, monthIndex, records) {
   const revenge = playerWon(contestId, playerEntry(records, monthIndex - 1, contestId));
   const injured = injuryRoll < INJURY_CHANCE;
   const withdrawn = injuryRoll < WITHDRAW_CHANCE;
-  const form = Math.max(0, npc.power + growth + jitter + (revenge ? REVENGE_FORM : 0) + (injured ? INJURY_FORM : 0));
-  return { name: npc.name, npcId: npc.npcId, power: npc.power, form, growth, injured, withdrawn, revenge };
+  const horse = HORSE_CONTESTS.includes(contestId) ? horseFormDelta(records, monthIndex, npc.npcId) : 0;
+  const form = Math.max(0, npc.power + growth + jitter + (revenge ? REVENGE_FORM : 0) + (injured ? INJURY_FORM : 0) + horse);
+  return { name: npc.name, npcId: npc.npcId, power: npc.power, form, growth, injured, withdrawn, revenge, horse };
 }
 
 export const fieldStates = (contestId, monthIndex, records) =>

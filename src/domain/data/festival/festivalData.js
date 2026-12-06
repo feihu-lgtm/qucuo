@@ -294,3 +294,5 @@ for (const id of ["shicai", "shuaijiao", "douchu", "duige", "doujiu"]) {
 
 // 听墙角的真实地点：后山平台跑马场与跑马大客栈大堂。
 export const PAOMA_INTEL_ROOMS = ["跑马场", "跑马大客栈大堂"];
+// PAOMA-4c 下料：骑手的马赛前都拴在后山平台·客栈后院大马厩。
+export const PAOMA_DOPE_ROOM = "客栈后院大马厩";
