@@ -9,7 +9,7 @@ import {
   banquetOf, banquetStageActive, roundDishes, scoreBanquetRound, advanceBanquet,
   BANQUET_ROUNDS, OFFEND_ETIQUETTE_COST,
 } from "../../domain/rules/dungeon/feastBanquet.js";
-import { applyCeremonyMeter } from "../../domain/rules/dungeon/ceremony.js";
+import { applyCeremonyMeter, RITE_METER as RITE_METER_KEY } from "../../domain/rules/dungeon/ceremony.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { markNpcAsKnown } from "../../domain/rules/npc/npcAwareness.js";
 import {
@@ -19,6 +19,11 @@ import {
 import { recordBusySnack, nextBusySnack, busySnackEligible } from "../../domain/rules/companion/suTangKitchen.js";
 import { createAngryState } from "../../domain/rules/combat/stealSystem.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
+import { applyFactionRipple } from "../../domain/data/factions/factionWeb.js";
+import {
+  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack,
+  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA,
+} from "./customsWiring.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
 
@@ -78,7 +83,14 @@ export function settleBanquetRound(state, { id } = {}) {
   // 同桌逐人判定：NPC 档案取不着的按空档案推导（只靠僧俗身份文本），不炸档
   const residents = getResidentNpcs(district);
   const byName = new Map(residents.map((n) => [n.name, n]));
-  const diners = dinerNamesOf(cur.cast).map((name) => ({ name, npc: byName.get(name) || null }));
+  // customs 接线：包禁忌只并入属于该包的宾客（faction/aliases 或本据点主家族），不套全桌
+  const pack = packForCast(cur.cast);
+  const packTaboos = packTaboosOf(pack, cur.cast?.kind);
+  const diners = dinerNamesOf(cur.cast).map((name) => {
+    const npc = byName.get(name) || null;
+    const belongs = npc ? dinerBelongsToPack(npc, pack, district) : true; // 档案取不着的本地宾客按主家族口径并入
+    return { name, npc, extraTaboos: belongs ? packTaboos : [] };
+  });
   const result = scoreBanquetRound(dishes, diners);
   const secondKey = config.meters?.find((m) => m.key !== "礼数")?.key;
 
@@ -126,6 +138,18 @@ export function settleBanquetRound(state, { id } = {}) {
         }
       }
       next = { ...next, banquet: advanceBanquet(next, { dishes: redishes, result }) };
+      // customs 接线·终局：三巡圆满（玩家亲手掌勺行动）挂一次——必备缺失扣分+势力 ripple，
+      // 幂等键 customsSettled；世界规则自动散席/玩家未到场不经此路，零 ripple。
+      if (next.banquet.round >= BANQUET_ROUNDS && !next.customsSettled) {
+        const servedSeqs = (next.banquet.history || []).flatMap((h) => h.dishSeqs || []);
+        const ledger = prev?.世界?.灶艺?.dishes || [];
+        const servedNames = servedSeqs.map((seq) => ledger.find((d) => d.seq === seq)?.name).filter(Boolean);
+        const missing = missingRequired(servedNames, requiredBanquetOf(pack, cur.cast?.kind));
+        for (const req of missing) {
+          next = applyCeremonyMeter(config, next, secondKey || RITE_METER_KEY, -MISSING_STAPLE_COST, { reason: `缺必备席面：${req}` });
+        }
+        next = { ...next, customsSettled: true, customsMissing: missing };
+      }
       const world = prev?.世界 || {};
       let out = { ...prev, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };
       // 犯忌负面反应确定性落账：好感度 -10（经既有角色账通道），不预制叙事
@@ -155,6 +179,12 @@ export function settleBanquetRound(state, { id } = {}) {
             [poisoner.name]: { ...attrs, 生气状态: { ...anger, attempts: [...(anger.attempts || []), { kind: "poison", detail: `盛事${id}`, time: Date.now() }].slice(-10) } },
           },
         };
+      }
+      // customs 势力 ripple：同一 varTree 写内并入，走既有 applyFactionRipple 通道不另造
+      if (next.customsSettled && !latest.customsSettled && pack) {
+        const rippled = applyFactionRipple(out, pack.faction, CUSTOMS_RIPPLE_DELTA);
+        out = rippled.varTree;
+        next = out.世界?.盛事?.[id] || next;
       }
       if (poison && !poison.detected) {
         // 主家可能是单人（protagonist）或一对新人/父母（couple/coupleNames）——都好感真扣
@@ -194,6 +224,13 @@ export function settleBanquetRound(state, { id } = {}) {
   }
 
   // 事实种子：只预制提示词事实，正文 AI 现写
+  const finalRound = b.round + 1 >= BANQUET_ROUNDS && !cur.customsSettled;
+  const next_missing_facts = finalRound
+    ? missingRequired(
+        [...(b.history || []).flatMap((h) => h.dishSeqs || []), ...dishes.map((d) => d.seq)]
+          .map((seq) => (state?.varTree?.世界?.灶艺?.dishes || []).find((d) => d.seq === seq)?.name).filter(Boolean),
+        requiredBanquetOf(pack, cur.cast?.kind))
+    : [];
   const dishNames = dishes.map((d) => d.name || "无名菜").join("、");
   const pleased = result.perDiner.filter((d) => !d.offended && d.avg >= 60).map((d) => d.name);
   const facts = [
@@ -207,6 +244,8 @@ export function settleBanquetRound(state, { id } = {}) {
     poison ? (poison.detected
       ? `系统事实：${poisoner.type}${poisoner.name}往席面投毒，被玩家当众识破拿下，宾客称快。`
       : `系统事实：${poisoner.type}${poisoner.name}往席面投毒未被察觉，宾客吃坏席面大乱，主家震怒。`) : "",
+    ...customsSeedFacts(pack, cur.cast?.kind),
+    ...(next_missing_facts.length ? [`系统事实：必备席面缺失——${next_missing_facts.join("、")}未上席，席面口碑受损。`] : []),
   ].filter(Boolean).join("\n");
   return { changes, facts };
 }

@@ -47,8 +47,10 @@ export function roundDishes(dishes, mark, district) {
  * }——meterDelta 作用在第二位计量条（味道口碑），礼数扣罚由调用方按 offendedNames 计。
  */
 export function scoreBanquetRound(dishes, diners) {
-  const perDiner = (diners || []).map(({ name, npc }) => {
-    const profile = deriveCulinaryProfile(npc || { name });
+  const perDiner = (diners || []).map(({ name, npc, extraTaboos }) => {
+    const base = deriveCulinaryProfile(npc || { name });
+    const extras = (extraTaboos || []).filter((x) => !(base.taboos || []).includes(x));
+    const profile = extras.length ? { ...base, taboos: [...(base.taboos || []), ...extras] } : base;
     const dishScores = (dishes || []).map((d) => ({ seq: d.seq, name: d.name || "无名菜", ...scoreDishForDiner(d, profile) }));
     const total = dishScores.reduce((s, x) => s + x.score, 0);
     const avg = dishScores.length ? total / dishScores.length : 0;
