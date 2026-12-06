@@ -66,6 +66,8 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       // 先 AI 后落账（同 narrateFestivalBeat 构），不可能同步进 applyResult。
       // FEAST-3：掌勺三巡同为异步叙事先行 beat——narrateFeastBanquetBeat 内重裁 settle 落账
       else if (key === "handleBanquetRound") expect(entries, key).toEqual(["narrateFeastBanquetBeat"]);
+      // FEAST-6：大赛呈菜同为异步叙事先行 beat——narrateCookoffBeat 内重裁 settle 落账
+      else if (key === "handleCookoffEntry") expect(entries, key).toEqual(["narrateCookoffBeat"]);
       else if (["handleVariantRite","handleClimaxTalk","handleClimaxFight","handleBiwuChallenge"].includes(key)) {
         expect(entries, key).toEqual(["variantBeat"]);
       }

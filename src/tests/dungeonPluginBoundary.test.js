@@ -10,7 +10,7 @@ const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
   // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
   "plugins/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
-  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "app/hooks/feastBanquetBeat.js", "app/hooks/paomaFairBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
+  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "app/hooks/feastBanquetBeat.js", "app/hooks/cookoffBeat.js", "app/hooks/paomaFairBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
 
@@ -23,6 +23,8 @@ const CORE_TESTS_CROSSING = [
   "app/hooks/weddingBeat.test.js", "app/hooks/feastVariantBeat.test.js", "app/hooks/paomaFairBeat.test.js",
   // FEAST-3：掌勺三巡行为验收跨插件（probe/settle 在 features/dungeon）。
   "app/hooks/feastBanquetBeat.test.js",
+  // FEAST-6：大赛呈菜行为验收跨插件（同模）。
+  "app/hooks/cookoffBeat.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [
@@ -55,6 +57,8 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/companion/suTangKitchen.js", "domain/rules/combat/stealSystem.js",
   // FEAST-5b：分家争产守恒走 itemDelivery 既有随身通道（死者遗物实转主丧，不凭空造）。
   "domain/rules/npc/itemDelivery.js",
+  // FEAST-6：大赛评委/对手取十八厨侠谱真实名册（chefRoster），决赛夺魁授星走既有星账通道。
+  "domain/rules/kitchen/chefRoster.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
@@ -116,6 +120,9 @@ describe("DUNGEON-1 地宫插件边界", () => {
     ["app/hooks/useWorldRulesRunner.js", "features/dungeon/paomaFair.js"],
     ["app/hooks/useBuildingHandlers.js", "app/hooks/paomaFairBeat.js"],
     ["app/hooks/useBuildingHandlers.js", "app/hooks/feastBanquetBeat.js"],
+    // FEAST-6：大赛世界规则与呈菜 handler 同一注册点同一 precedent（CAL-1 一并收口）。
+    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/cookoffEvents.js"],
+    ["app/hooks/useBuildingHandlers.js", "app/hooks/cookoffBeat.js"],
   ];
   it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));

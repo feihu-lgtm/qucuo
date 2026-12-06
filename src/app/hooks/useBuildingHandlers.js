@@ -42,6 +42,7 @@ import { narrateWeddingBeat } from "./weddingBeat.js";
 import { narrateFeastVariantBeat } from "./feastVariantBeat.js";
 import { narratePaomaFairBeat } from "./paomaFairBeat.js";
 import { narrateFeastBanquetBeat } from "./feastBanquetBeat.js";
+import { narrateCookoffBeat } from "./cookoffBeat.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -636,6 +637,15 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       roomName: gameStore.getState().room?.name,
     });
   }, [captureUndo]);
+  // FEAST-6 三城厨艺大赛：玩家主动呈菜才推进，一场一事
+  const handleCookoffEntry = useCallback((id) => {
+    narrateCookoffBeat({
+      payload: { id },
+      captureUndo,
+      isStale: () => isGameEpochStale(getGameEpoch()),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
 
   const handleWeddingGift = useCallback((id, amount) => {
     const epoch = getGameEpoch();
@@ -754,6 +764,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handlePaomaFeed,
     handlePaomaBath,
     handleBanquetRound,
+    handleCookoffEntry,
     handlePaomaFair,
     handleVariantRite,
     handleClimaxTalk,
