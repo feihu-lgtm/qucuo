@@ -279,7 +279,8 @@ export function resolveWubiBracket({ special, stances = [], entrants = [], rng }
     if (!opp) break;
     const stance = pick(WUBI_STANCES, stances[idx], "wenshou");
     const s = WUBI_STANCES[stance];
-    const chance = clamp(Math.round(50 + (power + s.power - opp.power) * 6 - Math.floor(injury / 4)), 10, 90);
+    // 上限 100：实力碾压者必胜——届种子单抽偏高时也不会整届无人能进决赛。
+    const chance = clamp(Math.round(50 + (power + s.power - opp.power) * 6 - Math.floor(injury / 4)), 10, 100);
     const won = roll() * 100 < chance;
     injury += s.injury + (won ? 0 : WUBI_LOSS_INJURY);
     rounds.push({ stage, opponent: opp.name, npcId: opp.npcId, stance, chance, won, injury });

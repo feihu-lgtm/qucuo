@@ -179,6 +179,11 @@ describe("八人淘汰比武", () => {
     expect(low.char.hp[0]).toBe(1);
   });
 
+  it("首届（第 30 天）实力碾压者也能进决赛——胜率上限 100", () => {
+    const strong = mk({ time: at(18), char: { ...mk().char, special: { 根骨: 20, 体魄: 20, 身法: 20 } } });
+    expect(settleWubiBracket(strong).reachedFinal).toBe(true);
+  });
+
   it("架势改写签表结果（全力 vs 留力）", () => {
     const a = settleWubiBracket(s(), { stances: ["quanli", "quanli"] });
     const b = settleWubiBracket(s(), { stances: ["liuli", "liuli"] });
