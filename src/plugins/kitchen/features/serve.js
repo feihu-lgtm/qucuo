@@ -49,7 +49,10 @@ export function serveDishToGuest(state, { guestName, materials, techniqueId, coo
     vt = applyWrite({ varTree: vt }, write).state.varTree;
     return vt;
   };
-  result.changes.char = { ...(result.changes.char || state.char), money: (state.char?.money || 0) + pay };
+  // 客人吃不是玩家吃：cookMeal 按自用链写的回血与食物 buff 全数剥掉（Review 修），
+  // 材料照扣、评分照算——自用效果误给玩家即错账。
+  result.changes.char = { ...(result.changes.char || state.char), hp: state.char?.hp, money: (state.char?.money || 0) + pay };
+  if (result.changes.flags) delete result.changes.flags; // cookMeal 此处只添食物 buff 旗
   result.changes.time = (Number(state.time) || 0) + GUEST_HOURS;
   result.served = { guest: guestName, tier, pay, favor, score: result.cook.score };
   return result;

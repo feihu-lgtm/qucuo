@@ -183,3 +183,18 @@ describe("定价同源回归（Review 错账修：served 分=灶上实际评分�
     expect(fancy.served.pay).toBeGreaterThanOrEqual(plain.served.pay);
   });
 });
+
+describe("客人吃≠玩家吃（Review 修：自用回血/buff 不进玩家账）", () => {
+  it("上回血菜给客人：玩家气血不变、零食物 buff 旗，材料照扣", () => {
+    const state = mkState();
+    state.char.hp = [40, 100]; // 非满血，回血若漏剥立刻显形
+    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
+    // 牦牛骨汤 hpRestore 0.18——cookMeal 自用链本会给玩家回血
+    const result = serveDishToGuest(state, { guestName: "拉姆", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖" });
+    expect(result.changes).toBeTruthy();
+    expect(result.changes.char.hp).toEqual([40, 100]); // 气血不动
+    expect(result.changes.flags).toBeUndefined(); // 无 buff 旗写入
+    expect(result.changes.inv.length).toBeLessThan(state.inv.length); // 材料照扣
+    expect(result.changes.char.money).toBeGreaterThan(100); // 银两照收
+  });
+});
