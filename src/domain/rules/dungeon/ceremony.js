@@ -24,6 +24,20 @@ export function ceremonySpecialRooms(config) {
   ];
 }
 
+/** 关掉全部阶段限时房后，常开房仍自大门连通，且每间限时房都贴着一间常开房。 */
+function gatedStaysReachable(base, gated, extra) {
+  const closed = new Set([...gated, extra]);
+  const reach = new Set([base.anchor]);
+  const queue = [base.anchor];
+  while (queue.length) {
+    for (const t of Object.values(base.rooms[queue.shift()].exits)) {
+      if (!closed.has(t) && !reach.has(t)) { reach.add(t); queue.push(t); }
+    }
+  }
+  if (reach.size + closed.size !== Object.keys(base.rooms).length) return false;
+  return [...closed].every((n) => Object.values(base.rooms[n].exits).some((t) => reach.has(t)));
+}
+
 /**
  * 同 seed 同 config 逐字节一致的盛事地图：网格骨架交给地宫 genDungeonMap，
  * 再把最外圈两格改名为灶棚/礼账台入口、把近中心格改名为各阶段限时房。
@@ -45,8 +59,15 @@ export function ceremonyMap(seed, config) {
   };
   place(config.entrances.artisan, pool.shift(), { roomKind: "ceremony_entrance", entrance: "artisan" });
   place(config.entrances.organizer, pool.shift(), { roomKind: "ceremony_entrance", entrance: "organizer" });
+  const gated = new Set();
+  const candidates = pool.reverse();
   for (const floor of config.floors) {
-    for (const name of floor.rooms || []) place(name, pool.pop(), { roomKind: "ceremony_stage", stageId: floor.id });
+    for (const name of floor.rooms || []) {
+      const i = candidates.findIndex((cand) => gatedStaysReachable(base, gated, cand.n));
+      const pick = i < 0 ? null : candidates.splice(i, 1)[0];
+      if (pick) gated.add(pick.n);
+      place(name, pick, { roomKind: "ceremony_stage", stageId: floor.id });
+    }
   }
   const renamed = (n) => rename.get(n) || n;
   const rooms = {};
@@ -104,6 +125,22 @@ export function validateCeremonyLayout(config, map) {
     const lost = Object.keys(rooms).filter((n) => !reach.has(n));
     if (lost.length) errors.push(`大门走不到：${lost.join("、")}`);
   }
+  if (!errors.length) {
+    for (const [stageIndex, floor] of (config.floors || []).entries()) {
+      const state = { status: "running", clock: { stageIndex } };
+      const open = (n) => isCeremonyRoomOpen(config, map, state, n);
+      const starts = CEREMONY_ENTRANCES.map((e) => map.entrances?.[e]).filter((n) => rooms[n] && open(n));
+      const reach = new Set(starts);
+      const queue = [...starts];
+      while (queue.length) {
+        for (const t of Object.values(rooms[queue.shift()].exits || {})) {
+          if (rooms[t] && !reach.has(t) && open(t)) { reach.add(t); queue.push(t); }
+        }
+      }
+      const shut = Object.keys(rooms).filter((n) => open(n) && !reach.has(n));
+      if (shut.length) errors.push(`「${floor.label || floor.id}」段入口走不到开着的：${shut.join("、")}`);
+    }
+  }
   return errors;
 }
 
@@ -125,15 +162,18 @@ export const currentStage = (config, state) => config.floors[state.clock.stageIn
 
 const bossStageId = (config) => config.bossStage || config.floors[config.floors.length - 1].id;
 
-/** 仪程钟开闭：阶段限时房只在本阶段开，压轴房只在 bossStage 开，散席后只剩三入口。 */
+/** 仪程钟开闭：阶段限时房只在本阶段开，散席后只剩三入口。压轴房是网格枢纽，常开，压轴冲突另由 isCeremonyBossLive 按阶段判。 */
 export function isCeremonyRoomOpen(config, map, state, roomName) {
   const room = map.rooms[roomName];
   if (!room) return false;
   if (state.status !== "running") return !!room.entrance;
   const stage = currentStage(config, state);
   if (room.roomKind === "ceremony_stage") return room.stageId === stage.id;
-  if (room.isBoss || roomName === config.bossRoom) return stage.id === bossStageId(config);
   return true;
+}
+
+export function isCeremonyBossLive(config, state) {
+  return state.status === "running" && currentStage(config, state)?.id === bossStageId(config);
 }
 
 /** 三入口进场：同一张图、同一份 state（计量条/在场 NPC），只是落脚房与事件池不同。 */
@@ -180,7 +220,7 @@ export function advanceCeremonyClock(config, state, hours) {
   if (state.status !== "running" || !(step > 0)) return state;
   let s = state;
   let { stageIndex, stageStartHour } = s.clock;
-  const hour = s.clock.hour + step;
+  let hour = s.clock.hour + step;
   let status = "running";
   for (;;) {
     const stage = config.floors[stageIndex];
@@ -191,7 +231,7 @@ export function advanceCeremonyClock(config, state, hours) {
         s = shiftMeter(config, s, RITE_METER, -RUSH_PENALTY, { reason: `草草收场:${rite}`, hour: end });
       }
     }
-    if (stageIndex + 1 >= config.floors.length) { status = "ended"; stageStartHour = end; break; }
+    if (stageIndex + 1 >= config.floors.length) { status = "ended"; stageStartHour = end; hour = end; break; }
     stageIndex += 1;
     stageStartHour = end;
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceCeremonyClock, applyCeremonyMeter, ceremonyMap, completeRite, enterCeremony,
-  isCeremonyRoomOpen, METER_STEP_CAP, moveCeremony, RUSH_PENALTY, startCeremony, validateCeremonyLayout,
+  isCeremonyBossLive, isCeremonyRoomOpen, METER_STEP_CAP, moveCeremony, RUSH_PENALTY, startCeremony, validateCeremonyLayout,
 } from "./ceremony.js";
 import { validateCeremonyConfig, validateGridDungeonConfig } from "../../../plugins/dungeon/data/universalSchema.js";
 import {
@@ -38,7 +38,7 @@ describe("FEAST-1 盛事地图与布局校验", () => {
     expect(validateCeremonyLayout(CFG, a)).toEqual([]);
     expect(a.entrances).toEqual({ participant: "主家大门", artisan: "灶棚", organizer: "礼账台" });
     expect(a.rooms.迎亲路.stageId).toBe("ying");
-    for (const s of ["s2", "s3", "s4", "s5"]) expect(validateCeremonyLayout(CFG, ceremonyMap(s, CFG))).toEqual([]);
+    for (let i = 0; i < 40; i++) expect(validateCeremonyLayout(CFG, ceremonyMap(`s${i}`, CFG)), `s${i}`).toEqual([]);
   });
 
   it("校验器拒非法配置：缺礼数、入口撞名、阶段时辰越界、专属房撞名、含 nsfw", () => {
@@ -76,6 +76,14 @@ describe("FEAST-1 盛事地图与布局校验", () => {
     }
     cut.rooms.礼账台.exits = {};
     expect(validateCeremonyLayout(CFG, cut).join()).toMatch("走不到");
+    const behind = clone();
+    const [d0, via] = Object.entries(behind.rooms.迎亲路.exits)[0];
+    behind.rooms[via] = { ...behind.rooms[via], roomKind: "ceremony_stage", stageId: "xi" };
+    behind.rooms.迎亲路.exits = { [d0]: via };
+    for (const [d, t] of Object.entries(map.rooms.迎亲路.exits)) {
+      if (t !== via) delete behind.rooms[t].exits[{ n: "s", s: "n", e: "w", w: "e" }[d]];
+    }
+    expect(validateCeremonyLayout(CFG, behind).join()).toMatch("「迎亲」段入口走不到开着的：迎亲路");
     const missing = clone();
     delete missing.rooms.迎亲路;
     expect(validateCeremonyLayout(CFG, missing).join()).toMatch("迎亲路");
@@ -133,7 +141,10 @@ describe("FEAST-1 仪程钟", () => {
   it("末段到点散席：只剩三入口开放，计量条与进场冻结", () => {
     const s = advanceCeremonyClock(CFG, startCeremony(CFG, "s1"), 30);
     expect(s.status).toBe("ended");
-    expect(s.clock).toEqual({ stageIndex: 2, hour: 30, stageStartHour: 7 });
+    expect(s.clock).toEqual({ stageIndex: 2, hour: 7, stageStartHour: 7 });
+    let step = startCeremony(CFG, "s1");
+    for (let i = 0; i < 30; i++) step = advanceCeremonyClock(CFG, step, 1);
+    expect(step).toEqual(s);
     const map = ceremonyMap("s1", CFG);
     expect(isCeremonyRoomOpen(CFG, map, s, "灶棚")).toBe(true);
     expect(isCeremonyRoomOpen(CFG, map, s, "正堂")).toBe(false);
@@ -142,13 +153,14 @@ describe("FEAST-1 仪程钟", () => {
     expect(enterCeremony(CFG, map, s, "artisan")).toBeNull();
   });
 
-  it("房间按阶段开闭：迎亲路只在迎亲段、正堂只在拜堂段、偏院夜会只在开席段", () => {
+  it("房间按阶段开闭：迎亲路只在迎亲段、偏院夜会只在开席段；正堂常开，压轴冲突只在拜堂段", () => {
     const map = ceremonyMap("s1", CFG);
     const at = (h) => advanceCeremonyClock(CFG, startCeremony(CFG, "s1"), h);
     const open = (s) => ["迎亲路", "正堂", "偏院夜会"].map((n) => isCeremonyRoomOpen(CFG, map, s, n));
-    expect(open(startCeremony(CFG, "s1"))).toEqual([true, false, false]);
+    expect(open(startCeremony(CFG, "s1"))).toEqual([true, true, false]);
     expect(open(at(2))).toEqual([false, true, false]);
-    expect(open(at(4))).toEqual([false, false, true]);
+    expect(open(at(4))).toEqual([false, true, true]);
+    expect([0, 2, 4, 30].map((h) => isCeremonyBossLive(CFG, at(h)))).toEqual([false, true, false, false]);
     const [dir, target] = Object.entries(map.rooms.迎亲路.exits)[0];
     const back = { n: "s", s: "n", e: "w", w: "e" }[dir];
     expect(moveCeremony(CFG, map, startCeremony(CFG, "s1"), { room: target }, back)).toMatchObject({ ok: true, cursor: { room: "迎亲路" } });
