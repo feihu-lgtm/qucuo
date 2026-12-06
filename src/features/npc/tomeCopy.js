@@ -1,42 +1,69 @@
-// LORE-1 L1-b：借阅抄录真实行动——本人面对持卷 NPC、付真实代价、经 applyResult 落账。
+// LORE-1 L1-b：借阅抄录真实行动——叙事先行通道（narrateBeat）：gate 纯裁 → AI 叙事 → settle 落账。
 // 抄录只得研读资格事实（varTree.世界.天烹录抄录 ai:false），归属不变、不产生第二个卷册物件。
-// AI 只写叙事，失败零状态变化。
+// 在场铁律：NPC 须与玩家同 district+innerRoom（roomNpcs/innerMap 同源在场判定），异地隔空拒。
+// 真实代价：润笔 30 两 + 抄录耗时 6 时辰（settle 时 time 前推）；AI 失败/空正文零状态（钱/时辰/账本不变）。
 import { SCROLL_IDS, tomeLedgerOf } from "../../domain/rules/lore/heavenlyTome.js";
 import { tomeCopyFactOf } from "../../domain/rules/lore/tomeArts.js";
 import { resolveNpcById } from "../../domain/rules/npc/resolveNpcById.js";
+import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 
-export const TOME_COPY_COST = 30; // 抄录润笔（银两）+ 耗在案前的功夫，真扣
+export const TOME_COPY_COST = 30;   // 抄录润笔（银两）
+export const TOME_COPY_HOURS = 6;   // 闭门誊抄耗时（时辰）
 
-// 找出该 NPC 持有的卷（按归属账本，npc 实名持卷才作数）
+const SCROLL_NAMES = { shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" };
+
+// 找出该 NPC 按账本实名持有的卷
 export function scrollHeldByNpc(state, npc) {
   const ledger = tomeLedgerOf(state?.varTree);
   return SCROLL_IDS.find((s) => ledger[s]?.holderId === (npc?.id || npc?.name) && ledger[s]?.holderKind === "npc") || null;
 }
 
-// copyTomeFromNpc(state, npc) → FeatureResult（changes/logs）或 blocked
-export function copyTomeFromNpc(state, npc) {
+// 在场同源判定：与 runTurn/quest 交付同一套（room.npcs + innerMap 可见性）
+export function isNpcPresentHere(state, npc) {
+  if (!npc?.name) return false;
+  return (state?.room?.npcs || []).some((n) => n?.name === npc.name
+    && isNpcVisibleInInnerRoom(state?.room?.name, state?.innerRoomName, n));
+}
+
+// gateTomeCopy(state, npc)：纯判门。pass 时带 scroll；refuse 为系统事实行（非正文）。
+export function gateTomeCopy(state, npc) {
   if (!npc?.name || !resolveNpcById(npc.id || npc.name)) {
-    return { logs: [{ t: "err", text: "  此地没有这位人物。" }], kind: "blocked" };
+    return { pass: false, refuse: "  此地没有这位人物。" };
+  }
+  if (!isNpcPresentHere(state, npc)) {
+    return { pass: false, refuse: `  ${npc.name}不在此处——抄卷须当面求借，隔空无缘。` };
   }
   const scroll = scrollHeldByNpc(state, npc);
-  if (!scroll) {
-    return { logs: [{ t: "sys", text: `  ${npc.name}身上没有可抄的卷册。` }], kind: "blocked" };
-  }
+  if (!scroll) return { pass: false, refuse: `  ${npc.name}身上没有可抄的卷册。` };
   if ((state.inv || []).some((it) => it?.scrollId === scroll)) {
-    return { logs: [{ t: "sys", text: "  卷已在你手中，何须再抄。" }], kind: "blocked" };
+    return { pass: false, refuse: "  卷已在你手中，何须再抄。" };
   }
   if (tomeCopyFactOf(state, scroll)) {
-    return { logs: [{ t: "sys", text: "  这卷你已经抄录过了，字字都在心里。" }], kind: "blocked" };
+    return { pass: false, refuse: "  这卷你已经抄录过了，字字都在心里。" };
   }
   const money = state.char?.money || 0;
   if (money < TOME_COPY_COST) {
-    return { logs: [{ t: "sys", text: `  抄卷要备纸墨润笔${TOME_COPY_COST}两，你囊中羞涩。` }], kind: "blocked" };
+    return { pass: false, refuse: `  抄卷要备纸墨润笔${TOME_COPY_COST}两，你囊中羞涩。` };
   }
-  const day = Math.floor((state.time?.totalHours ?? state.time?.hours ?? 0) / 24) || state.day || 0;
-  const scrollName = { shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" }[scroll];
+  return { pass: true, scroll };
+}
+
+// 预裁/重裁同此一闸：pass→FeatureResult（真实 changes+narrationPrompt 提示词事实），拒→无 changes。
+// narrateBeat 通道：AI 写成且最新状态重裁仍过闸才 applyResult——AI 失败/空正文此结果永不落账。
+export function adjudicateTomeCopy(state, npc) {
+  const gate = gateTomeCopy(state, npc);
+  if (!gate.pass) return { logs: gate.refuse ? [{ t: "sys", text: gate.refuse }] : [], kind: "blocked" };
+  const scroll = gate.scroll;
+  const scrollName = SCROLL_NAMES[scroll];
+  const money = state.char?.money || 0;
+  const day = Math.floor(Number(state?.time || 0) / 24);
   return {
+    kind: "adjudicated",
+    scroll,
+    npcName: npc.name,
     changes: {
       char: { ...state.char, money: money - TOME_COPY_COST },
+      time: (prev) => (prev || 0) + TOME_COPY_HOURS,
       varTree: (prev) => {
         const next = { ...(prev || {}) };
         next.世界 = { ...(next.世界 || {}) };
@@ -45,10 +72,10 @@ export function copyTomeFromNpc(state, npc) {
       },
     },
     logs: [
-      { t: "cmd", text: `> 借阅抄录 ${npc.name}` },
-      { t: "desc", text: `  ${npc.name}取出${scrollName}许你抄录。你闭门谢客数日逐字誊抄，卷册原样奉还——归属未动，妙义已录。` },
       { t: "stat", text: `  银两 ${money} → ${money - TOME_COPY_COST}` },
+      { t: "sys", text: `  誊抄耗时六时辰，${scrollName}妙义已录——卷册原样奉还${npc.name}。` },
     ],
-    kind: "copied",
+    // 提示词事实（AI 只据此写正文；系统永不直出这些字句）
+    narrationPrompt: `玩家当面求借${npc.name}珍藏的${scrollName}，备了纸墨润笔三十两。${npc.name}应允借阅，玩家闭门誊抄六个时辰，逐字录下妙义，卷册原样奉还。请写这段求借与誊抄的场面——卷册归属不变，玩家所得只是抄本里的学问。`,
   };
 }
