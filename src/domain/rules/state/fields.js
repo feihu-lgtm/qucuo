@@ -227,6 +227,7 @@ export const FIELDS = Object.freeze({
   "varTree.世界.旁白.**": { label: "旁白个人线", ai: false },
   "varTree.世界.好感日增.**": { label: "好感日增账本", ai: false },
   "varTree.世界.马厩.**": { label: "马厩坐骑", ai: false },
+  "varTree.世界.跑马赛绩.**": { label: "跑马大会赛绩", ai: false },
   "varTree.世界.起居注.**": { label: "起居注", ai: false, refs: {
     今日起居: (s) => s.describeTodayForAI?.(s.varTree?.世界?.起居注, s.timeForToday ?? s.time) || "",
   } },

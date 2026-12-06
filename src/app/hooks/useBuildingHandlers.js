@@ -44,6 +44,7 @@ import { doChaojing } from "../../features/sect/chaojing.js";
 import {
   placeBet as festivalPlaceBet,
   resolveMidnightYield,
+  settleWubiBracket,
 } from "../../features/festival/logic.js";
 import { FESTIVAL_CONTESTS, MIDNIGHT_FLAG, contestFlag } from "../../domain/data/festival/festivalData.js";
 import { isContestOpen } from "../../domain/rules/festival/rules.js";
@@ -430,11 +431,11 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
 
   // #752 U9 叙事先行：参赛/同游/夜话全走 narrateFestivalBeat——先 AI 后落账，
   // AI 失败/空正文零扣钱零发奖零置旗；重裁/飞行锁/换房守卫都在公共通道里。
-  const handleFestivalEnter = useCallback((contestId, tactics, mode) => {
+  const handleFestivalEnter = useCallback((contestId, tactics, mode, choices) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
       kind: "contest",
-      payload: { contestId, tactics, mode },
+      payload: { contestId, tactics, mode, choices },
       captureUndo,
       isStale: () => isGameEpochStale(epoch),
       roomName: gameStore.getState().room?.name,
@@ -505,31 +506,20 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
-  // 比武擂台：走任务 pendingQuestBranch + 切磋链路，打赢 settleNpcDuel 自动发奖。
-  const handleFestivalWubi = useCallback(() => applyResult(featureCtx(), () => {
+  // 比武擂台（PAOMA-3）：先过八人签（八进四、半决确定性裁、带伤晋级），
+  // 进决赛才走任务 pendingQuestBranch + 切磋链路，打赢 settleNpcDuel 自动发奖。
+  const handleFestivalWubi = useCallback((stances) => applyResult(featureCtx(), () => {
     const state = gameStore.getState();
     const contest = FESTIVAL_CONTESTS.wubi;
-    const day = Math.floor((state.time || 0) / 24);
-    const flag = contestFlag("wubi", "enter", day);
-    // 月度相位同闸（#752 U6 堵洞）：非正日擂台不开——此前只查时辰，
-    // idle/prep 也能上擂拿奖（Review 实证）。
-    if (getPaomaCycleInfo(state.time).phase !== "active") {
-      applyResult(featureCtx(), { logs: [{ t: "err", text: `  跑马大会还有 ${getPaomaCycleInfo(state.time).daysLeft} 天，擂台还没支起来。` }] });
-      return;
-    }
-    if (!isContestOpen(contest, (state.time || 0) % 24)) {
-      applyResult(featureCtx(), { logs: [{ t: "err", text: "  比武未开场，傍黑（十七至二十时）再来。" }] });
-      return;
-    }
-    if ((state.flags || []).includes(flag)) {
-      applyResult(featureCtx(), { logs: [{ t: "err", text: "  今日已上过擂，明日再来。" }] });
+    const out = settleWubiBracket(state, { stances });
+    if (!out.changes) {
+      applyResult(featureCtx(), { logs: out.logs });
       return;
     }
     captureUndo();
-    applyResult(featureCtx(), {
-      changes: { flags: [...(state.flags || []), flag] },
-      logs: [{ t: "cmd", text: "> ❢ 跑马大会·擂台夺彩：上擂台" }, { t: "sys", text: "  【比武】你翻身上了擂台，骑技教头抱拳候着。" }],
-    });
+    applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
+    if (!out.reachedFinal) return;
+    applyResult(featureCtx(), { logs: [{ t: "sys", text: "  【比武】你翻身上了擂台，骑技教头抱拳候着。" }] });
     setPendingQuestBranch({ questId: "paoma_wubi", flag: contest.questFlag, mode: "combat", title: "跑马大会·擂台夺彩", aftermath: contest.aftermath });
     setDuelingNpc(buildQuestFoe({ flag: contest.questFlag, combatNpc: contest.combatNpc }));
   }, { feature: "festival.wubi" }), [captureUndo, setPendingQuestBranch, setDuelingNpc]);

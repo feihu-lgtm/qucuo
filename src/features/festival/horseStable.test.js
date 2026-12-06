@@ -126,7 +126,7 @@ describe("赛马接入", () => {
   });
 
   it("夺魁牵回彩头马；同届不重复，未夺魁不发", () => {
-    const state = mk({ time: raceDay, questProgress: { paoma_saima: { status: "completed" } } });
+    const state = mk({ time: raceDay, questProgress: { paoma_saima: { status: "completed" } }, room: { name: "后山平台", npcs: [] }, innerRoomName: "跑马场" });
     const won = apply(state, settleEnterContest(state, "saima", { judged: { score: 99, win: true } }));
     const prize = readStable(won.varTree).horses;
     expect(prize).toEqual([rollHorse(`彩头|${monthIndex}`, "彩头", [60, 85])]);

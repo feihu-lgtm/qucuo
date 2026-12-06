@@ -39,7 +39,7 @@ export function isFestivalKindInFlight(kind) {
 }
 
 const PROBES = {
-  contest: (state, p) => probeEnterContest(state, p.contestId),
+  contest: (state, p) => probeEnterContest(state, p.contestId, undefined, p),
   invite: (state, p) => probeInviteCompanion(state, p.name),
   night: (state, p) => probeNightTogether(state, p.name),
   midnight: (state) => probeMidnightChoice(state),
@@ -48,7 +48,7 @@ const PROBES = {
   bath: (state) => probeInnBath(state),
 };
 const SETTLES = {
-  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, mode: p.mode, judged: p.judged }),
+  contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, mode: p.mode, choices: p.choices, judged: p.judged }),
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
   midnight: (state, p) => settleMidnightChoice(state, p),
@@ -92,7 +92,7 @@ export async function narrateFestivalBeat({
 }
 
 import { judgeContest } from "../../features/festival/logic.js";
-const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics, mode: payload.mode });
+const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics, mode: payload.mode, choices: payload.choices });
 
 async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride }) {
   let preJudged = null;

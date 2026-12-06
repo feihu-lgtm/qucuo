@@ -34,6 +34,7 @@ const mkState = (time, extra = {}) => ({
   char: { money: 100, special: { 根骨: 5, 身法: 5, 膂力: 5, 智谋: 5, 口才: 5, 魅力: 5, 气运: 5 } },
   varTree: { 角色: { 梅朵: { 好感度: 80 } } },
   questProgress: {},
+  room: { name: "后山平台", npcs: [] }, innerRoomName: "跑马场",
   ...extra,
 });
 

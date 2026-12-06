@@ -57,7 +57,108 @@ export const FESTIVAL_CONTESTS = {
       { name: "外乡武师", weight: 35, odds: 2.6, note: "招式杂，底盘稳" },
     ],
   },
+  // PAOMA-3 新增五项（设计稿 7.3）：魁首/下注人全部是名册真实人物（npcId 可查）。
+  // 跤/歌/酒三项按三轮两胜计分（0/33/67），魁首线 50 即「至少赢两轮」。
+  shicai: {
+    id: "shicai",
+    title: "马上拾彩",
+    window: [8, 12],
+    desc: "策马过场俯身拾彩绸，一趟三条。须骑自家马厩里的马。",
+    statLine: { 身法: 6, 体魄: 2, 气运: 2 },
+    needsHorse: true,
+    champion: { name: "阿洛扎西", npcId: "resident_aluozhaxi", score: 66 },
+    purse: 20,
+    bettors: [
+      { name: "阿洛扎西", npcId: "resident_aluozhaxi", weight: 55, odds: 1.7 },
+      { name: "卓玛", npcId: "resident_zhuoma", weight: 45, odds: 2.2 },
+    ],
+  },
+  shuaijiao: {
+    id: "shuaijiao",
+    title: "康巴摔跤",
+    window: [12, 16],
+    desc: "无兵器，三跤两胜。",
+    statLine: { 体魄: 6, 根骨: 4 },
+    champion: { name: "康巴总教头·扎巴", npcId: "resident_zhaba", score: 50 },
+    purse: 25,
+    bettors: [
+      { name: "康巴总教头·扎巴", npcId: "resident_zhaba", weight: 60, odds: 1.5 },
+      { name: "索朗", npcId: "resident_suolang", weight: 40, odds: 2.4 },
+    ],
+  },
+  douchu: {
+    id: "douchu",
+    title: "斗厨台",
+    window: [12, 16],
+    desc: "一个时辰出三道菜，三位评委当场打分。",
+    statLine: { 悟性: 5, 体魄: 3, 身法: 2 },
+    champion: { name: "阿依古丽", npcId: "resident_ayiguli", score: 70 },
+    purse: 25,
+    bettors: [
+      { name: "阿依古丽", npcId: "resident_ayiguli", weight: 60, odds: 1.6 },
+      { name: "李若由", npcId: "resident_liruoyou", weight: 40, odds: 2.3 },
+    ],
+  },
+  duige: {
+    id: "duige",
+    title: "藏汉对歌",
+    window: [18, 22],
+    desc: "篝火边与草原歌手往来三轮。",
+    statLine: { 魅力: 6, 智谋: 2, 悟性: 2 },
+    champion: { name: "炉城歌女拉姆", npcId: "resident_lamu", score: 50 },
+    purse: 15,
+    bettors: [
+      { name: "炉城歌女拉姆", npcId: "resident_lamu", weight: 65, odds: 1.4 },
+      { name: "卓玛", npcId: "resident_zhuoma", weight: 35, odds: 2.8 },
+    ],
+  },
+  doujiu: {
+    id: "doujiu",
+    title: "草原斗酒",
+    window: [18, 22],
+    desc: "三碗一轮，三轮两胜。",
+    statLine: { 体魄: 5, 根骨: 3, 智谋: 2 },
+    champion: { name: "丹增", npcId: "resident_danzeng", score: 50 },
+    purse: 15,
+    bettors: [
+      { name: "丹增", npcId: "resident_danzeng", weight: 55, odds: 1.7 },
+      { name: "阿洛扎西", npcId: "resident_aluozhaxi", weight: 45, odds: 2.1 },
+    ],
+  },
 };
+
+// PAOMA-3：参赛须本人到后山平台·跑马场（会场建筑 festival_paoma 所在房）。
+export const PAOMA_VENUE = { district: "后山平台", room: "跑马场" };
+
+// 四段跑马同场 7 骑：全是名册真实人物。dirty 骑手会在对抗段使绊子——
+// 白玛次仁「想立功想得发疯，办差手黑」（鱼定土司.js 人设原文）。
+export const RACE_FIELD = [
+  { name: "梅朵", npcId: "resident_meiduo", style: "抢先" },
+  { name: "丹增", npcId: "resident_danzeng", style: "稳" },
+  { name: "赶马人阿旺", npcId: "pool_awang", style: "稳" },
+  { name: "阿洛扎西", npcId: "resident_aluozhaxi", style: "狡" },
+  { name: "卓玛", npcId: "resident_zhuoma", style: "抢先" },
+  { name: "白玛次仁", npcId: "resident_baimaciren", style: "手黑", dirty: true },
+  { name: "扎西", npcId: "resident_zhaxi", style: "稳" },
+];
+
+// 斗厨台三评委（真实人物）：taste 为对三种菜路的口味加分（0~3），草原硬菜普遍吃香。
+export const PAOMA_COOK_JUDGES = [
+  { name: "桑杰朵杰", npcId: "resident_sangjieduojie", taste: { yingcai: 3, yaoshan: 1, qingxian: 0 } },
+  { name: "锅庄大掌柜兰措", npcId: "resident_lancuo", taste: { yingcai: 2, yaoshan: 0, qingxian: 2 } },
+  { name: "驯马老汉", npcId: "resident_xunmalaohan", taste: { yingcai: 2, yaoshan: 2, qingxian: 0 } },
+];
+
+// 八人淘汰比武：7 位真实人物与主角同签；八进四、半决按签表确定性裁，决赛仍上擂台对骑技教头。
+export const WUBI_ENTRANTS = [
+  { name: "格桑顿珠", npcId: "resident_gesangdunzhu", power: 8 },
+  { name: "白玛次仁", npcId: "resident_baimaciren", power: 7 },
+  { name: "阿洛扎西", npcId: "resident_aluozhaxi", power: 7 },
+  { name: "索朗", npcId: "resident_suolang", power: 6 },
+  { name: "扎西", npcId: "resident_zhaxi", power: 5 },
+  { name: "丹增", npcId: "resident_danzeng", power: 5 },
+  { name: "卓玛", npcId: "resident_zhuoma", power: 4 },
+];
 
 // 女伴同游候选（总纲 4.2）：好感 ≥ 60 才能邀，一天只邀一人。
 // masked=true 的以「蒙面/乔装」示人，名字对玩家照实写、对白里带遮掩。
