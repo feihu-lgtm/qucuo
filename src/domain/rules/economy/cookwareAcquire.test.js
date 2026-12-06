@@ -7,6 +7,8 @@ import { cookwareShopKind, cookwareStockAt, npcDailyStock } from "../npc/npcShop
 import { GROUND_ITEMS_INNER } from "../map/groundItems.js";
 import { innerGroundItemsRule } from "../map/rules.js";
 import { getInnerRoomNames } from "../map/innerMap.js";
+import { ROAD_EVENTS } from "../../data/roadEvents/index.js";
+import { parseRewardCode } from "../livingWorld/roadEvents.js";
 import { commissionCookware, cookwareCommissionOptions, COOKWARE_MATERIAL } from "../../../features/crafting/logic.js";
 
 const smith = { id: "t_smith", name: "测试铁匠", title: "铁匠", levelCap: 2 };
@@ -46,16 +48,29 @@ describe("通路二：地上捡，全图只掉一次", () => {
     }
   });
 
-  it("进房即刷出；立了已得旗就不再刷", () => {
+  it("进房即刷出（有门槛的先集够锅）；立了已得旗就不再刷", () => {
+    const enough = COOKWARE.slice(0, 12).map((c) => cookwareFoundFlag(c.id)).filter((f) => !groundPots.some((p) => cookwareFoundFlag(p.id) === f));
     for (const pot of groundPots) {
       const [district, inner] = pot.ground.split("·");
-      const state = { inv: [], flags: [], innerRoomName: inner, room: { name: district, items: [] } };
+      const state = { inv: [], flags: pot.groundGate ? enough : [], innerRoomName: inner, room: { name: district, items: [] } };
       const res = innerGroundItemsRule.run(state);
       expect(res.changes.room(state.room).items.map((i) => i.name)).toContain(pot.name);
-      const after = innerGroundItemsRule.run({ ...state, flags: [cookwareFoundFlag(pot.id)] });
+      const after = innerGroundItemsRule.run({ ...state, flags: [...state.flags, cookwareFoundFlag(pot.id)] });
       const names = after ? after.changes.room(state.room).items.map((i) => i.name) : [];
       expect(names).not.toContain(pot.name);
     }
+  });
+
+  it("红品金银错鼎要先集够九口锅才在地上现身", () => {
+    const pot = COOKWARE_BY_ID.jinyincuoding;
+    expect(pot.groundGate).toBe(9);
+    const [district, inner] = pot.ground.split("·");
+    const base = { inv: [], innerRoomName: inner, room: { name: district, items: [] } };
+    const few = COOKWARE.slice(1, 9).map((c) => cookwareFoundFlag(c.id));
+    const many = COOKWARE.slice(1, 10).map((c) => cookwareFoundFlag(c.id));
+    const namesOf = (res) => (res ? res.changes.room(base.room).items.map((i) => i.name) : []);
+    expect(namesOf(innerGroundItemsRule.run({ ...base, flags: few }))).not.toContain(pot.name);
+    expect(namesOf(innerGroundItemsRule.run({ ...base, flags: many }))).toContain(pot.name);
   });
 
   it("锅一进背包就立已得旗；灶房自带的旧铁锅不立", () => {
@@ -63,6 +78,31 @@ describe("通路二：地上捡，全图只掉一次", () => {
     const res = cookwareFoundRule.run({ inv: [{ name: "玉泉寨石板" }], flags: ["x"] });
     expect(res.changes.flags).toEqual(["x", cookwareFoundFlag("shiban")]);
     expect(cookwareFoundRule.run({ inv: [{ name: "玉泉寨石板" }], flags: [cookwareFoundFlag("shiban")] })).toBeNull();
+  });
+});
+
+describe("通路五：路遇掉锅", () => {
+  const potEvents = ROAD_EVENTS.filter((e) => /named:/.test([e.win, e.alt].join("|")));
+
+  it("铜吊壶、馕坑、蒸笼、腌菜坛各有一件只遇一次的路遇；锅到手后不再出", () => {
+    const got = new Set();
+    for (const e of potEvents) {
+      expect(e.once, e.id).toBe(true);
+      const names = [e.win, e.alt].join("|").split("|").filter((c) => c.startsWith("named:")).map((c) => c.slice(6));
+      for (const n of names) got.add(n);
+      const pot = COOKWARE.find((c) => names.includes(c.name));
+      const flag = cookwareFoundFlag(pot.id);
+      expect(JSON.stringify(e.when)).toContain(flag);
+    }
+    expect([...got].sort()).toEqual(["焚风渡馕坑", "竹编蒸笼（三层）", "铜吊壶", "黑风寨腌菜坛"].sort());
+  });
+
+  it("named 码落成带物名、名录数值与标签的入袋事实", () => {
+    const fact = parseRewardCode("named:铜吊壶");
+    expect(fact).toMatchObject({ op: "GRANT_ITEM", itemName: "铜吊壶", category: "misc", quality: "绿" });
+    expect(fact.warrant).toBeUndefined();
+    expect(fact.tags).toContain("炊具");
+    expect(() => parseRewardCode("named:不存在的锅")).toThrow();
   });
 });
 
@@ -90,9 +130,10 @@ describe("通路四：铁铺拿熟铁料定制", () => {
 });
 
 describe("验收：每口锅至少一条可落地的获取通路", () => {
-  it("灶房自带 / 上架 / 地上捡 / 地宫 / 定制 至少占一条", () => {
+  it("灶房自带 / 上架 / 地上捡 / 地宫 / 定制 / 路遇 至少占一条", () => {
     for (const pot of COOKWARE) {
-      const paths = [pot.default, pot.sellAt?.length, pot.ground, pot.dungeon, pot.commission].filter(Boolean);
+      const viaRoad = ROAD_EVENTS.some((e) => [e.win, e.alt].join("|").split("|").includes(`named:${pot.name}`));
+      const paths = [pot.default, pot.sellAt?.length, pot.ground, pot.dungeon, pot.commission, viaRoad].filter(Boolean);
       expect(paths.length, pot.name).toBeGreaterThan(0);
     }
     expect(COOKWARE_BY_ID.jiutieguo.default).toBe(true);

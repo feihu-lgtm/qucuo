@@ -20,6 +20,7 @@ import { QUALITY } from "../economy/equipment.js";
 import { WANDERING_OCS, wanderRangeOf } from "../npc/ocWander.js";
 import { ocNearFaction, makeRoadPasser } from "../../data/npc/randomPassers.js";
 import { evalWhen } from "./evalWorld.js";
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { getDistrictSnapshot } from "./projectWorld.js";
 
 export const SIX_STATS = Object.freeze(["根骨", "悟性", "体魄", "魅力", "智谋", "身法", "气运"]);
@@ -192,6 +193,12 @@ export function parseRewardCode(code, { cast, destNode, luck = 5, rng = Math.ran
     case "silver": return { op: "CHANGE_VITALS_SILVER", moneyDelta: num(rest[0]) };
     case "hp": return { op: "CHANGE_VITALS_SILVER", hpDelta: num(rest[0]) };
     case "item": return { op: "GRANT_ITEM", warrant: true, category: ITEM_CATEGORY_CODE[rest[0]], quality: resolveQuality(rest[1], luck, rng) };
+    // COOK-1：名录具名物（如锅具），名字与数值照名录，不走天机券、说书人不改名
+    case "named": {
+      const entry = CATALOG_INDEX[rest.join(":")];
+      if (!entry) throw new Error(`名录里没有：${rest.join(":")}`);
+      return { op: "GRANT_ITEM", itemName: entry.name, category: entry.category || "misc", quality: entry.quality || "白", desc: entry.desc, ...(entry.tags ? { tags: [...entry.tags] } : {}) };
+    }
     case "skill": return { op: "BESTOW_SKILL", warrant: true, school: rest[0], quality: resolveQuality(rest[1], luck, rng), growthMode: rest[2] };
     case "stat": { const [attr, delta] = splitDelta(rest[0]); return { op: "SHIFT_SPECIAL_STAT", attr, delta }; }
     case "exp": return { op: "PROGRESS_CULTIVATION", expDelta: num(rest[0]) };
@@ -280,7 +287,9 @@ function describeCast(cast) {
 const describeFact = (f) => {
   switch (f.op) {
     case "CHANGE_VITALS_SILVER": return f.moneyDelta != null ? `银两 ${f.moneyDelta > 0 ? "+" : ""}${f.moneyDelta}` : `气血 ${f.hpDelta}`;
-    case "GRANT_ITEM": return `得一件${f.quality}品${{ weapon: "兵刃", armor: "护甲", accessory: "饰物", misc: "杂物" }[f.category]}（待命名）`;
+    case "GRANT_ITEM": return f.itemName && !f.warrant
+      ? `得「${f.itemName}」（${f.quality}品）`
+      : `得一件${f.quality}品${{ weapon: "兵刃", armor: "护甲", accessory: "饰物", misc: "杂物" }[f.category]}（待命名）`;
     case "BESTOW_SKILL": return `得一门${f.quality}品${f.school === "any" ? "" : `${f.school}一路的`}武学（${f.growthMode === "独门" ? "完整传授" : "入门可成长"}，待命名）`;
     case "SHIFT_SPECIAL_STAT": return `${f.attr} ${f.delta > 0 ? "+" : ""}${f.delta}`;
     case "PROGRESS_CULTIVATION": return f.expDelta != null ? `江湖经验 +${f.expDelta}` : `潜能 +${f.potDelta}`;
