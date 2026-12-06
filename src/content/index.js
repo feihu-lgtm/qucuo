@@ -10,6 +10,7 @@ import pack13 from "./item/standard-accessories-1.js";
 import pack14 from "./item/legendary-1.js";
 import pack15 from "./item/supplement-weapons-1.js";
 import pack16 from "./item/divine-arms-1.js";
+import packTome from "./item/heavenlyTome.js";
 import pack17 from "./residentGroup/鱼定村.js";
 import pack18 from "./residentGroup/鱼定土司.js";
 import pack19 from "./residentGroup/雪山派.js";
@@ -127,7 +128,7 @@ const withFengyue = (pack) => ({
 export const DEFAULT_CONTENT_PACKS = [
   quest0, quest1, quest2, quest3, quest4, quest5, quest6, jinguancheng2, quest7, quest8,
   questSuTang, tangmen, wuxianjiao, emei, emei2, gaibang, xueshan, qingcheng, qingcheng2, tianlong, tianlong2, tianlong3, finaleNeutral, yudingtusi, baihuamen, tangmen2, yudingcun, sanxingpai, lamamiao, baihuamen2, wuxianjiao2, paomadahui, tusiline, xian2side, tigerside, blackmarket1, huachi1, xueyao1, huanhua1, suwanBond, motuanRecruit,
-  pack5, pack6, pack7, pack8, pack9, pack10, pack11, pack12, pack13, pack14,
+  pack5, pack6, pack7, pack8, pack9, pack10, pack11, pack12, pack13, pack14, packTome,
   pack15, pack16, pack17, pack18, pack19, pack20, pack21, pack22, withFengyue(pack23),
   pack24, pack25, withFengyue(pack26), pack27, pack28, pack29, pack30, pack31, pack32,
   pack33, pack34, pack35, pack36, pack37, pack38, pack39, pack40, pack41,

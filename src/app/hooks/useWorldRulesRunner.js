@@ -6,6 +6,7 @@ import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
 import { pouchFreshnessRule } from "../../domain/rules/economy/pouch.js";
+import { tomeLedgerRule } from "../../domain/rules/lore/heavenlyTome.js";
 import { useEffect, useRef, useState } from "react";
 import { createCoalescedCheck, createWorldRules } from "../../engine/worldRules.js";
 import { timeAdvanceRule } from "../../domain/rules/time/rules.js";
@@ -128,6 +129,7 @@ export function useWorldRulesRunner({
         cookwareFoundRule,
         pouchFreshnessRule,
         estateStartRule,
+        tomeLedgerRule,
         estateAnnouncementRule,
         estateProgressRule,
         xuannuTriggerRule,
