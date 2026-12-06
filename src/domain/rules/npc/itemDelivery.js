@@ -9,7 +9,8 @@
 // 外貌共用的唯一来源，所以礼物写进它：之后能看见、能买回、也能被偷走。
 // 四种去处按顺序找：此地在场（room）→ 随行同伴（companionState）→ 别处驻场（roomCache）
 // → 游走冒险者的随身快照（游走册 carrySnapshot）。都找不到就记在 角色[名].收到的礼，不丢账。
-import { CATALOG_INDEX } from "../../data/items/catalog.js";
+import { CATALOG_INDEX, makeNamedItem } from "../../data/items/catalog.js";
+import { recordNpcGift, withFavorLedger } from "../life/favorLedger.js";
 import { followingCompanionKey } from "../companion/companion.js";
 
 const GEAR = new Set(["weapon", "armor", "accessory"]);
@@ -151,4 +152,85 @@ export function takeFromInv(inv, item) {
   if (index < 0) index = list.findIndex((e) => (typeof e === "string" ? e : e?.name) === name);
   if (index < 0) return null;
   return { item: list[index], nextInv: [...list.slice(0, index), ...list.slice(index + 1)] };
+}
+
+// NPC 送出一件自家家当：在他实际所在处把那件东西标 dropped（与 deliverItemChanges 同寻址）。
+const markGiven = (list, name) => {
+  let hit = false;
+  return (list || []).map((e) => {
+    if (hit || !e || e.name !== name || e.stolen || e.dropped || e.sold) return e;
+    hit = true;
+    return { ...e, dropped: true };
+  });
+};
+const markNpc = (n, npcName, name) => (sameNpc(n, npcName) && Array.isArray(n.carriedItems) ? { ...n, carriedItems: markGiven(n.carriedItems, name) } : n);
+
+// NPC 当前的活货架（已实例化的随身）；尚未实例化返回 null，由调用方退回人物定义。
+export function liveCarryOf(state, npcName) {
+  const where = locateRecipient(state, npcName);
+  if (where.kind === "room") return (state.room.npcs.find((n) => sameNpc(n, npcName)) || {}).carriedItems || null;
+  if (where.kind === "companion") return state.companionState?.[where.key]?.data?.carriedItems || null;
+  if (where.kind === "roomCache") return ((state.roomCache[where.district]?.npcs || []).find((n) => sameNpc(n, npcName)) || {}).carriedItems || null;
+  if (where.kind === "wander") return state.varTree.世界.游走册[npcName]?.carrySnapshot || null;
+  return null;
+}
+
+export function takeFromNpcChanges(state, npcName, itemName) {
+  const where = locateRecipient(state, npcName);
+  if (where.kind === "room") return { room: (prev) => ({ ...prev, npcs: (prev?.npcs || []).map((n) => markNpc(n, npcName, itemName)) }) };
+  if (where.kind === "companion") {
+    return {
+      companionState: (prev) => {
+        const slot = prev?.[where.key];
+        if (!Array.isArray(slot?.data?.carriedItems)) return prev;
+        return { ...prev, [where.key]: { ...slot, data: { ...slot.data, carriedItems: markGiven(slot.data.carriedItems, itemName) } } };
+      },
+    };
+  }
+  if (where.kind === "roomCache") {
+    return {
+      roomCache: (prev) => {
+        const cached = prev?.[where.district];
+        if (!cached) return prev;
+        return { ...prev, [where.district]: { ...cached, npcs: (cached.npcs || []).map((n) => markNpc(n, npcName, itemName)) } };
+      },
+    };
+  }
+  if (where.kind === "wander") {
+    return {
+      varTree: (prev) => {
+        const world = prev?.世界 || {};
+        const cur = world.游走册?.[npcName];
+        if (!Array.isArray(cur?.carrySnapshot)) return prev;
+        return { ...prev, 世界: { ...world, 游走册: { ...world.游走册, [npcName]: { ...cur, carrySnapshot: markGiven(cur.carrySnapshot, itemName) } } } };
+      },
+    };
+  }
+  return {};
+}
+
+// 两组函数式 changes 按 key 依次叠写（先 base 后 extra）。
+export function mergeChangeSets(base = {}, extra = {}) {
+  const out = { ...base };
+  for (const [key, update] of Object.entries(extra)) {
+    const prev = out[key];
+    out[key] = prev === undefined ? update : (value) => {
+      const mid = typeof prev === "function" ? prev(value) : prev;
+      return typeof update === "function" ? update(mid) : update;
+    };
+  }
+  return out;
+}
+
+// NPC 自家家当实例化成可领取的礼（兵器护甲经 makeNamedItem 补攻防，品阶/描述保留家当原样）。
+export function npcGiftEntry(item, npcName, now = 0, id) {
+  const { tags: _tags, ...own } = item || {};
+  return carryEntryOf({ ...(makeNamedItem(own.name) || {}), ...own, id }, npcName, now);
+}
+
+// 送礼落账：NPC 那边摘掉这件 + 人情账记一笔（COOK-6，账在 varTree.世界.人情）。
+export function npcGiftChanges(state, npcName, { item, tier, source = "npcGift", day = 0 }) {
+  return mergeChangeSets(takeFromNpcChanges(state, npcName, item.name), {
+    varTree: (vt) => withFavorLedger(vt, (l) => recordNpcGift(l, { npcName, day, item, tier, source })),
+  });
 }

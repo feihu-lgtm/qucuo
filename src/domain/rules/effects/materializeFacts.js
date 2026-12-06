@@ -30,6 +30,7 @@ import { readDailyLootUsed } from "../judge/budgetInput.js";
 import { relicById } from "../judge/floatingRelics.js";
 import { CATALOG_INDEX, makeCatalogItem } from "../../data/items/catalog.js";
 import { applyFactionRep } from "../economy/factionRep.js";
+import { PLAYER_ID, playerDebtsTo, readFavorLedger, settleFavor } from "../life/favorLedger.js";
 import { adjustTension } from "../conflict/tension.js";
 import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
 import { displayNameOf } from "../companion/displayName.js";
@@ -103,6 +104,15 @@ function situationDecl(id) {
 export function materializeFacts(state, facts, compiledWarrants) {
   const changes = {};
   const patches = [];
+  // 玩家送礼/送银即还此人送来的礼（COOK-6 人情账）。
+  const repayGiftPatch = (npcName, factId) => {
+    if (!playerDebtsTo(readFavorLedger(state.varTree), npcName).some((e) => e.kind === "gift")) return;
+    patches.push({
+      op: "merge", path: ["varTree", "世界", "人情"],
+      value: (prev) => settleFavor(Array.isArray(prev) ? prev : [], { from: npcName, to: PLAYER_ID, kind: "gift" }),
+      factId,
+    });
+  };
   const receipts = [];
   const logs = [];
   const turn = state.time ?? 0;
@@ -214,6 +224,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         } else if (fact.to === "ground" || fact.to === "room") {
           room.items.push({ ...moving, dropped: undefined, equipped: false });
         } else if (fact.to) {
+          if (loc.pool === "inv") repayGiftPatch(fact.to, fact.id);
           const target = room.npcs.find((n) => n.name === fact.to);
           // 玩家亲手给出去的打上收礼记号——轮换离场时凭它寄存、人回来再还（keepGiftsAcrossRotation）。
           if (target) target.carriedItems.push({ ...moving, dropped: undefined, equipped: false, ...(loc.pool === "inv" ? { gift: true } : {}) });
@@ -380,6 +391,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           charDirty = true;
           logs.push({ t: "stat", text: `  气血 ${prevHp}→${next}` });
         }
+        if (fact.repayFavor && fact.payee && fact.moneyDelta < 0) repayGiftPatch(fact.payee, fact.id);
         if (fact.moneyDelta && char) {
           // 买断净额账本（裁决：总净额恒定为系统定价，与 AI 写没写/写多少无关）——
           // 负向 moneyDelta 累计进 _factPay：turn 内首笔记回合初余额 start，paid 累加实扣。

@@ -177,6 +177,7 @@ describe("pigeon reply logic", () => {
     const state = makeState({
       time: 6,
       inv: [],
+      room: { name: "鱼定村", npcs: [{ name: "商人", carriedItems: [{ name: "念珠", category: "misc", quality: "白", slot: "bag" }] }] },
       varTree: { 角色: { 商人: { 好感度: 49, 飞鸽: [] } }, 世界: { 飞鸽待回: [letter] } },
     });
     const result = applyPigeonReply(state, letter, "多谢厚意。⟦好感+2⟧⟦回礼:念珠|misc⟧");
@@ -185,7 +186,9 @@ describe("pigeon reply logic", () => {
     // 回礼挂在回信上待领取，不再直接塞进背包
     expect(result.changes.inv).toBeUndefined();
     expect(next.角色.商人).toMatchObject({ 好感度: 51, 飞鸽: [{ gift: "念珠", giftClaimed: false }] });
-    expect(next.角色.商人.飞鸽[0].giftItem).toMatchObject({ name: "念珠", category: "misc", quality: expect.stringMatching(/^(白|绿)$/) });
+    expect(next.角色.商人.飞鸽[0].giftItem).toMatchObject({ name: "念珠", category: "misc", quality: "白" });
+    expect(next.世界.人情).toMatchObject([{ from: "商人", to: "玩家", kind: "gift", source: "returnGift", item: "念珠", settled: true }]);
+    expect(result.changes.room(state.room).npcs[0].carriedItems[0]).toMatchObject({ name: "念珠", dropped: true });
     expect(next.世界.飞鸽待回).toEqual([]);
     expect(result.logs.at(-1).text).toContain("到书信里领取");
 
@@ -337,11 +340,11 @@ describe("来信捎礼是能用的真东西", () => {
   it("掷到兵器护甲时是实例化后的物件：与 makeNamedItem 同攻防，不是物件志空壳", async () => {
     const { rollInboundGift } = await import("./inbound.js");
     const { makeNamedItem } = await import("../../domain/data/items/catalog.js");
-    const state = { time: 5, varTree: { 角色: { 鱼丽: { 好感度: 95 } } } };
+    const state = { time: 5, varTree: { 角色: { 老孙: { 好感度: 80 } } } };
     let seen = 0;
     for (let pickAt = 0; pickAt < 1; pickAt += 0.01) {
-      const rolls = [0, 0, pickAt];
-      const gift = rollInboundGift(state, "鱼丽", () => rolls.shift() ?? 0);
+      const rolls = [0, pickAt];
+      const gift = rollInboundGift(state, "老孙", () => rolls.shift() ?? 0);
       if (!gift || !["weapon", "armor"].includes(gift.category)) continue;
       const real = makeNamedItem(gift.name);
       seen += 1;

@@ -121,6 +121,7 @@ export function handleGive(J, action, npc, aff, stanceMod) {
     facts.push({
       id: nextFactId(), op: "CHANGE_VITALS_SILVER", moneyDelta: -amount,
       payee: npc.name, // 显式收款方（买断净额归因用，勿用 witnesses 猜）
+      repayFavor: true, // 送银即还此人送来的礼（COOK-6 人情账）
       witnesses: ["主角", npc.name],
     });
     // 好感分量与 features giftSilver 同一 deterministic 表：区间中值；
