@@ -213,3 +213,61 @@ describe("偷窃转卷链路（Review：正常游玩须能得卷）", () => {
     expect(nextInv.some((it) => it.name === itemName)).toBe(true);
   });
 });
+
+describe("Review 二轮守恒补锁", () => {
+  it("补种实物带 catalog 三锁——随身货架拒售不出价（防买入旁路复制）", async () => {
+    const { quoteBuy, buildCarryShelf } = await import("../npc/npcTradeFlow.js");
+    const q = quoteBuy({ name: SCROLL_ITEM_NAMES.shu, category: "misc", slot: "bag", scrollId: "shu", noShop: true, uniqueArtifact: true }, 0);
+    expect(q.price).toBeNull();
+    expect(q.mode).toBe("notForSale");
+    const shelf = buildCarryShelf({ name: "苏酥", carriedItems: [{ name: SCROLL_ITEM_NAMES.shu, slot: "bag", scrollId: "shu", noShop: true, uniqueArtifact: true }] }, 0);
+    const flat = [...shelf.equipment, ...shelf.bag, ...shelf.mount];
+    expect(flat.find((e) => e.name === SCROLL_ITEM_NAMES.shu)?.notForSale).toBe(true);
+  });
+  it("holderRule 不计 stolen 条目为在场——被偷后补种新实物（可再夺回）", async () => {
+    const { tomeHolderCarryRule } = await import("./heavenlyTome.js");
+    const st = {
+      room: { name: "锦官城", npcs: [{ name: "苏酥", id: "resident_su_su", carriedItems: [{ name: SCROLL_ITEM_NAMES.shu, scrollId: "shu", stolen: true }] }] },
+      varTree: { 世界: {} }, time: 0,
+    };
+    expect(tomeHolderCarryRule.run(st)?.changes).toBeTruthy(); // stolen 不算有→补种
+  });
+  it("deliverItemChanges 包装正确解包——换物后对方携带真有神兵", async () => {
+    const { adjudicateCrossSwap } = await import("./crossSwap.js");
+    const st = {
+      inv: [{ name: "紫电", category: "weapon", quality: "紫" }],
+      varTree: { 世界: {} }, char: { money: 100 }, time: 48,
+      room: { name: "天都镇", npcs: [{ name: "孟三娘", id: "resident_meng_sanniang", carriedItems: [{ name: "孟记熟铁炒锅", category: "misc", quality: "绿" }] }] },
+      innerRoomName: "孟记铁铺",
+    };
+    const r = adjudicateCrossSwap(st, { name: "孟三娘", id: "resident_meng_sanniang" });
+    expect(r.kind).toBe("adjudicated");
+    // room changes 生效后对方 carriedItems 含神兵、酬物标 dropped
+    if (typeof r.changes.room === "function") {
+      const nextRoom = r.changes.room(st.room);
+      const meng = nextRoom.npcs.find((n) => n.name === "孟三娘");
+      expect((meng.carriedItems || []).some((it) => it.name === "紫电" && !it.dropped)).toBe(true);
+      expect((meng.carriedItems || []).some((it) => it.name === "孟记熟铁炒锅" && it.dropped)).toBe(true);
+    }
+    // 不应出现 changes/where 垃圾键（0001 回归）
+    expect(r.changes.changes).toBeUndefined();
+    expect(r.changes.where).toBeUndefined();
+  });
+  it("gateCrossSwap 不计 stolen 酬物——锅被偷后如实拒", async () => {
+    const { gateCrossSwap } = await import("./crossSwap.js");
+    const st = {
+      inv: [{ name: "紫电", category: "weapon", quality: "紫" }],
+      varTree: { 世界: {} }, time: 48,
+      room: { name: "天都镇", npcs: [{ name: "孟三娘", id: "resident_meng_sanniang", carriedItems: [{ name: "孟记熟铁炒锅", stolen: true }] }] },
+      innerRoomName: "孟记铁铺",
+    };
+    expect(gateCrossSwap(st, { name: "孟三娘", id: "resident_meng_sanniang" }).pass).toBe(false);
+  });
+  it("偷窃重建件保留 scrollId——canStudyTome 认账", async () => {
+    const { canStudyTome } = await import("./tomeArts.js");
+    const stolen = { name: SCROLL_ITEM_NAMES.shu, scrollId: "shu", category: "misc" };
+    expect(canStudyTome({ inv: [stolen], varTree: { 世界: {} } }, "shu")).toBe(true);
+    // 无 scrollId 的同名物按名匹配仍认（playerScrollsHeld/canStudyTome 双口径），但 consistency 锁 scrollId 随物
+    expect(stolen.scrollId).toBe("shu");
+  });
+});

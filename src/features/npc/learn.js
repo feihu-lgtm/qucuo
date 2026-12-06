@@ -67,6 +67,11 @@ export function stealFromNpc(state, npc, { now = Date.now() } = {}) {
     const target = result.item;
     const fullItem = {
       ...makeGameItem({ name: target.name, category: target.category || "misc", quality: target.quality || "白" }),
+      ...(target.scrollId ? { scrollId: target.scrollId } : {}),
+      ...(target.uniqueArtifact ? { uniqueArtifact: true } : {}),
+      ...(target.noShop ? { noShop: true } : {}),
+      ...(target.noGift ? { noGift: true } : {}),
+      ...(target.noRandomDrop ? { noRandomDrop: true } : {}),
       id: `stolen_${target.id}_${now}`,
     };
     // LORE-1 偷窃转卷：卷册实物入包的同时账本经 transferScroll(cause=偷窃) 合法易主——

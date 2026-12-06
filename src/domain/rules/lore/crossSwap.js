@@ -59,7 +59,7 @@ export function gateCrossSwap(state, npc, text = "") {
   if (swapLedgerOf(state)[npc.name]) return { pass: false, refuse: "已换过（终局幂等）" };
   // 酬物须真实在对方随身——不在（被偷/已易手）如实拒，不凭空造
   const carry = liveCarryOf(state, npc.name) || [];
-  if (!carry.some((it) => it?.name === offer.give)) return { pass: false, refuse: `${npc.name}身边没有${offer.give}` };
+  if (!carry.some((it) => it?.name === offer.give && !it?.stolen && !it?.dropped && !it?.sold)) return { pass: false, refuse: `${npc.name}身边没有${offer.give}` };
   const weapon = swappableWeaponOf(state.inv, offer.wantQuality, text);
   if (!weapon || weapon.mismatch) return { pass: false, refuse: "没有拿得出手又舍得放手的神兵" };
   return { pass: true, offer, weapon };
@@ -98,7 +98,7 @@ export function adjudicateCrossSwap(state, npc, { text = "", now = 0 } = {}) {
   };
   // 对方携带：酬物出（takeFromNpcChanges）、神兵进（deliverItemChanges 同 npcTrade 通道）
   const giveOut = takeFromNpcChanges(state, npc.name, offer.give);
-  const receiveIn = deliverItemChanges(state, npc.name, carryEntryOf({ ...weapon }, npc.name, now));
+  const receiveIn = deliverItemChanges(state, npc.name, carryEntryOf({ ...weapon }, npc.name, now))?.changes || {};
   const ledgerChange = {
     varTree: (prev) => {
       const next = { ...(prev || {}) };

@@ -116,15 +116,15 @@ export const tomeHolderCarryRule = {
       if (!npc) continue;
       const itemName = SCROLL_ITEM_NAMES[scroll];
       const carry = npc.carriedItems || [];
-      if (carry.some((it) => it?.name === itemName || it?.scrollId === scroll)) continue;
+      if (carry.some((it) => (it?.name === itemName || it?.scrollId === scroll) && !it?.stolen && !it?.dropped && !it?.sold)) continue;
       patches.push({ npcName: npc.name, itemName, scroll });
     }
     if (!patches.length) return null;
     // 逐件经 deliverItemChanges 落账（room/roomCache/游走册同寻址），mergeChangeSets 叠写
     let merged = {};
     for (const p of patches) {
-      const entry = carryEntryOf({ name: p.itemName, category: "misc", quality: "红", scrollId: p.scroll }, p.npcName, 0);
-      merged = mergeChangeSets(merged, deliverItemChanges(state, p.npcName, entry));
+      const entry = carryEntryOf({ name: p.itemName, category: "misc", quality: "红", scrollId: p.scroll, uniqueArtifact: true, noShop: true, noGift: true, noRandomDrop: true }, p.npcName, 0);
+      merged = mergeChangeSets(merged, deliverItemChanges(state, p.npcName, entry)?.changes || {});
     }
     return { changes: merged };
   },

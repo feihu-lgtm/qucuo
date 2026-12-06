@@ -64,6 +64,12 @@ export function priceModFor(entry, priceMod) {
 }
 
 export function quoteBuy(entry, affection = 0, priceMod = null) {
+  // 三锁神器（noShop/uniqueArtifact 名录旗）随身货架一样不卖——与商店/掉落/礼物池同口径，
+  // 防卷册/双栖神兵经买入旁路复制（LORE-1 Review 修）。
+  const catEntry = CATALOG_INDEX[entry?.name];
+  if (catEntry?.noShop || catEntry?.uniqueArtifact || entry?.noShop || entry?.uniqueArtifact || entry?.scrollId) {
+    return { mode: "notForSale", price: null };
+  }
   const cherish = entry?.cherish ?? 0;
   const base = carryBasePrice(entry);
   const mod = priceModFor(entry, priceMod);
@@ -133,6 +139,7 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
   // 不然加价局买得起却收原价（倒找差价），降价局按高价收还多扣钱。
   const quote = quoteBuy(entry, affection, priceMod);
   if (quote.mode === "mount") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往身后一护——这不算货。` }] };
+  if (quote.price == null) return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往怀里一收——这是不出手的东西。` }] };
   if (money < quote.price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${entry.name}」要 ${quote.price} 两。` }] };
   const nextCarriedItems = (npc.carriedItems || []).filter(i => itemKey(i) !== itemKey(live));
   const delta = { sold: live };
