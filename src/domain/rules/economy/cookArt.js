@@ -27,6 +27,8 @@ const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
 export function cookLedgerOf(state) {
   const raw = state?.varTree?.世界?.灶艺 || {};
   return {
+    // 先铺原始键：踢馆/余味星等并入同树的账键不在白名单内，漏带则下一道菜落账时整棵覆盖抹掉（Review 0001）
+    ...raw,
     techUses: raw.techUses || {}, flavorUses: raw.flavorUses || {},
     techs: raw.techs || [], flavors: raw.flavors || [],
     potDay: raw.potDay ?? null, potToday: raw.potToday || 0, cooked: raw.cooked || 0,

@@ -44,7 +44,8 @@ const DUELS = [
   { key: "gongbusang", name: "贡布桑", epithet: "冰湖渔隐", district: "贡措海", room: "湖畔", kitchen: "湖畔渔火灶棚", cap: 3,
     flavor: "清淡", techniques: "蒸灼", cookware: "贡措海鱼釜",
     hook: "冰湖渔隐听得见冰下的鱼群，他的鱼釜只煮最鲜的一网——湖上风大，灶棚里的火却稳得纹丝不动。" },
-  { key: "leng_shuanghua", name: "冷霜华", epithet: "雪灶寒姬", district: "雪山派", room: "内堂", kitchen: "西厢书房", cap: 4,
+    // 西厢书房在「雪山派令牌钥匙」锁的弟子别院内——拜入雪山派（flag 雪山派弟子，入门即授钥）才进得去，门槛锁随任务闸（Review 0002）
+  { key: "leng_shuanghua", name: "冷霜华", epithet: "雪灶寒姬", district: "雪山派", room: "内堂", kitchen: "西厢书房", cap: 4, requiresFlags: ["雪山派弟子"],
     flavor: "甜", techniques: "蒸冰镇", cookware: "雪山派石灶釜",
     hook: "雪山派司膳长老的冰镇甜品是一绝，她说雪线以上的灶火最考心性，火急一分，菜就死了。" },
   { key: "liu_hanyan", name: "柳含烟", epithet: "官窑厨娘", district: "锦官城", room: "绛纱留香阁", kitchen: "醉仙楼·后厨", cap: 2,
@@ -73,6 +74,7 @@ for (const d of DUELS) {
     type: "QT_TALK",
     title: `踢馆·${d.epithet}`,
     ...(d.requiresQuestCompleted ? { requiresQuestCompleted: d.requiresQuestCompleted } : {}),
+    ...(d.requiresFlags ? { requiresFlags: d.requiresFlags } : {}),
     giver: d.name,
     description: `${d.hook}踢馆规矩：你亲自掌灶、当场出菜，菜色压过他的守擂线（灶上评分 ${minScore}），他认你为座上常客；压不过，就当给他添个下酒的话柄。`,
     stages: [
