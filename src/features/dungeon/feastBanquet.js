@@ -69,7 +69,7 @@ export function settleBanquetRound(state, { id } = {}) {
   const byName = new Map(residents.map((n) => [n.name, n]));
   const diners = dinerNamesOf(cur.cast).map((name) => ({ name, npc: byName.get(name) || null }));
   const result = scoreBanquetRound(dishes, diners);
-  const secondKey = config.meters?.[1]?.key;
+  const secondKey = config.meters?.find((m) => m.key !== "礼数")?.key;
 
   const changes = {
     // 真实耗时：一巡一席酒，游戏时间 +1 时辰
@@ -96,7 +96,7 @@ export function settleBanquetRound(state, { id } = {}) {
         out = markNpcAsKnown(out, name);
         const attrs = out.角色?.[name] || {};
         const cur = attrs.好感度 ?? 0;
-        out = { ...out, 角色: { ...out.角色, [name]: { ...attrs, 好感度: cur - 10 } } };
+        out = { ...out, 角色: { ...out.角色, [name]: { ...attrs, 好感度: Math.max(0, cur - 10) } } };
       }
       return out;
     },

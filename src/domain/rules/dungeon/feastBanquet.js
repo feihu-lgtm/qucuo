@@ -3,7 +3,6 @@
 //   · 三巡只认玩家本巡在该据点灶上真做出的菜（灶艺流水 seq 单调账），没做菜不计巡；
 //   · 同桌每位宾客逐人判定（deriveCulinaryProfile），禁忌误触逐人记负账；
 //   · 巡账单调推进（mark 只增），FIFO 挤位不改号——满额流水不会软锁（SU-TANG-1 同口径）。
-import { currentStage } from "./ceremony.js";
 import { deriveCulinaryProfile, scoreDishForDiner } from "../kitchen/culinaryProfile.js";
 
 export const BANQUET_ROUNDS = 3;        // 三巡
@@ -22,10 +21,14 @@ export const banquetOf = (feast) => {
   };
 };
 
-// 当前阶段是否席面正热（含灶上仪程）
+// 席面是否开着：进入含灶上仪程的阶段后直至散席都可上巡——
+// 拜师宴开席只 2 时辰，三巡摆不完；设计稿回门列本就有「回门小灶精菜」，
+// 席面延续到后续阶段不违反真实耗时（每巡 time+1 照扣）（Review 0002 修）。
 export function banquetStageActive(config, feast) {
-  const stage = currentStage(config, feast);
-  return !!stage?.rites?.some((r) => BANQUET_RITES.has(r));
+  const stages = config?.floors || [];
+  const firstCookStage = stages.findIndex((f) => (f.rites || []).some((r) => BANQUET_RITES.has(r)));
+  if (firstCookStage < 0) return false;
+  return (feast?.clock?.stageIndex ?? 0) >= firstCookStage;
 }
 
 // 本巡待上的菜：seq 晚于本巡 mark、本据点灶上真做，至多 DISHES_PER_ROUND 道（先做的先上）。

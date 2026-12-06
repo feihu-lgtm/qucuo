@@ -5,6 +5,7 @@ import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
 import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
 import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
 import { BANQUET_ROUNDS } from "../../domain/rules/dungeon/feastBanquet.js";
+import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
 
 function seedFeast(kind, { id = `${kind}_鱼定村_1`, district = "鱼定村", stageHint = "xi" } = {}) {
   const config = buildVariantConfig(kind, { id, district });
@@ -146,6 +147,46 @@ describe("FEAST-3 掌勺三巡 probe/settle", () => {
     const out = settleBanquetRound(st, { id });
     const next = applyChanges(st, out.changes);
     expect(next.varTree.世界.盛事[id].banquet.mark).toBe(27);
+  });
+
+  it("拜师宴第三巡可达：开席 2 时辰后进入礼成阶段席面仍开着（Review 0002 锁）", () => {
+    const { id, inst } = seedFeast("baishi", { id: "baishi_锦官城_1", district: "锦官城", stageHint: "xi" });
+    inst.cast.protagonist = "柳含烟";
+    inst.banquet = { round: 2, mark: 3, history: [] };
+    // 开席钟走到头进入礼成阶段
+    inst.clock = { ...inst.clock, stageIndex: 2, hour: 0, stageStartHour: 0 };
+    const st = mkState(inst, id, [dish(4, { district: "锦官城" })], { room: { name: "锦官城" } });
+    expect(probeBanquetRound(st, { id }).pass).toBe(true);
+  });
+
+  it("犯忌扣好感不为负：好感 5 的宾客只扣到 0（Review 0003 锁）", () => {
+    const { id, inst } = seedFeast("kaiye", { id: "kaiye_锦官城_1", district: "锦官城" });
+    inst.cast.protagonist = "苏酥";
+    inst.cast.guests = ["铁莲和尚"];
+    const st = mkState(inst, id, [dish(1, { district: "锦官城", materials: ["牦牛腱子肉"], flavorId: null })], { room: { name: "锦官城" } });
+    st.varTree.角色 = { 铁莲和尚: { 好感度: 5 } };
+    st.varTree.世界.已认识人物 = ["铁莲和尚"];
+    const out = settleBanquetRound(st, { id });
+    const next = applyChanges(st, out.changes);
+    expect(next.varTree.角色["铁莲和尚"].好感度).toBe(0);
+  });
+
+  it("婚礼席评打场面不冲礼数：高分菜场面涨、犯忌礼数照扣（Review 0004 锁）", () => {
+    const id = "wedding_锦官城_1";
+    const config = buildWeddingConfig({ id, district: "锦官城" });
+    const inst = {
+      ...startCeremony(config, "s", { startHour: 0, present: ["participant"] }),
+      cast: { district: "锦官城", couple: ["苏酥", "宋小乙"], guests: ["铁莲和尚"], dishSeqMark: 0 },
+    };
+    inst.clock = { ...inst.clock, stageIndex: config.floors.findIndex((f) => f.id === "xi"), hour: 0, stageStartHour: 0 };
+    const st = mkState(inst, id, [dish(1, { district: "锦官城", score: 90, materials: ["牦牛腱子肉"], flavorId: null })], { room: { name: "锦官城" } });
+    const before = { 场面: inst.meters["场面"], 礼数: inst.meters["礼数"] };
+    const out = settleBanquetRound(st, { id });
+    const next = applyChanges(st, out.changes);
+    const after = next.varTree.世界.盛事[id].meters;
+    // 高分菜：场面真涨；铁莲和尚犯荤忌：礼数照扣不被冲掉
+    expect(after["场面"]).toBeGreaterThan(before["场面"]);
+    expect(after["礼数"]).toBe(before["礼数"] - 5);
   });
 
   it("婚礼（wedding_ 前缀）同样可上巡", () => {
