@@ -43,6 +43,15 @@ describe("Review-F1 每口 sellAt 登记的锅都有真实据点 NPC 能卖", ()
     const shen = (residents["雪山派"] || []).find((n) => n.name?.includes("沈"));
     expect(shen && cookwareShopKind(shen)).toBe("杂货");
   });
+  it("樊枯/簪娘仍为铁铺、赫连铸不误判（铸字正则回归锁）", async () => {
+    const residents = await loadResidents();
+    const fk = (residents["广汉"] || []).find((n) => n.name === "樊枯");
+    const zn = (residents["锦官城"] || []).find((n) => n.name === "簪娘");
+    const he = (residents["天都镇"] || []).find((n) => n.name === "赫连铸");
+    expect(fk && cookwareShopKind(fk)).toBe("铁铺");
+    expect(zn && cookwareShopKind(zn)).toBe("铁铺");
+    expect(he ? cookwareShopKind(he) : null).not.toBe("铁铺");
+  });
 });
 
 describe("Review-F2 服食判定用统一解析器", () => {

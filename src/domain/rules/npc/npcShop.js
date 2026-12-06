@@ -21,7 +21,7 @@ import { POUCH_ORIGIN_GOODS } from "../economy/pouch.js";
 // 身份→店型。按顺序取第一条命中；merchant=true 的是正经做买卖的（货多、带招牌货）。
 const ROLE_RULES = [
   { re: /饭馆|酒肆|酒馆|面馆|茶馆|厨|灶|掌勺/, types: ["粮食铺"], merchant: true },
-  { re: /铁匠|铁铺|锻|兵器|掌炉/, types: ["铁铺"], merchant: true },
+  { re: /铁匠|铁铺|锻|兵器|铸|掌炉/, types: ["铁铺"], merchant: true },
   { re: /药|医|郎中|大夫|蛊/, types: ["药堂"], merchant: true },
   { re: /当铺|古玩|收旧货/, types: ["当铺古玩"], merchant: true },
   { re: /玉器|珠宝|首饰|金铺|银楼/, types: ["金玉", "当铺古玩"], merchant: true },
