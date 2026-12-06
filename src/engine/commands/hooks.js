@@ -20,7 +20,7 @@ export const HOOK_ENTRIES = [
   { id: "shopBuy", hooks: { useBuildingHandlers: ["handleBuyTangmenItem"] } },
   { id: "shopSell", hooks: { useBuildingHandlers: ["handleSellFactionItem"] } },
   { id: "carriage", hooks: { useBuildingHandlers: ["handleTravel"] } },
-  { id: "homeCooking", hooks: { useBuildingHandlers: ["handleCook"] } },
+  { id: "homeCooking", hooks: { useBuildingHandlers: ["handleCook", "handleFoodNetwork"] } },
   { id: "prayer", hooks: { useBuildingHandlers: ["handlePray"] } },
   { id: "book", hooks: { useBuildingHandlers: ["handleReadBook", "handleReadChronicle", "handleBuyBook", "handleChaojing"] } },
   { id: "bank", hooks: { useBuildingHandlers: ["handleDeposit", "handleWithdraw", "handlePledge", "handleRedeem"] } },

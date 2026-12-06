@@ -21,6 +21,7 @@ import { weddingLifeEventRule, weddingRuleEnabled } from "../../domain/rules/dun
 import { npcLetterRule } from "../../features/pigeon/inbound.js";
 import { rendezvousRule } from "../../features/pigeon/rendezvous.js";
 import { pactWatchRule } from "../../features/pigeon/pactWatch.js";
+import { foodNetworkRule } from "../../features/buildings/foodNetwork.js";
 import { nemesisDailyRule } from "../../domain/rules/nemesis/nemesisDaily.js";
 import { livingWorldPulseRule } from "../../domain/rules/livingWorld/worldPulse.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -135,6 +136,7 @@ export function useWorldRulesRunner({
         questYuweiPinRule,
         yuweiStarRule,
         chefDuelLedgerRule,
+        foodNetworkRule,
         pouchFreshnessRule,
         estateStartRule,
         tomeLedgerRule,
