@@ -52,7 +52,7 @@ export const funeralLifeEventRule = {
       if ((state.varTree?.世界?.盛事 || {})[id]) continue;
       const district = districtOfDeceased(death.name, death.place);
       if (!district || !RESIDENT_NPCS[district]) continue; // 无归属据点不出
-      const cast = castFuneral({ residents: getResidentNpcs(district) || [], seedStr: `${id}|${day}`, deceasedName: death.name });
+      const cast = castFuneral({ residents: getResidentNpcs(district) || [], seedStr: `${id}|${day}`, deceasedName: death.name, state });
       if (!cast) continue; // 取不到家属宾客不出
       const config = buildFuneralConfig({ id, district });
       mutations.push({

@@ -95,3 +95,45 @@ describe("开办生成与推钟", () => {
     });
   });
 });
+
+describe("主审必修回归", () => {
+  it("①人选口径：同据点另有死者/入队同伴不入 mourner/guests", () => {
+    return import("../../data/npc/residentNpcs.js").then(({ RESIDENT_NPCS }) => {
+      const district = Object.keys(RESIDENT_NPCS)[0];
+      const pool = RESIDENT_NPCS[district];
+      const victim = pool[0].name;
+      const other = pool[1].name;
+      const comp = pool[2]?.name;
+      const state = {
+        varTree: { 世界: { 生死: { [other]: { status: "dead" } } } },
+        companionState: comp ? { [`imported_${comp}`]: { unlocked: true, data: { name: comp } } } : {},
+        flags: [],
+      };
+      const cast = castFuneral({ residents: pool, seedStr: "t1", deceasedName: victim, state });
+      if (cast) {
+        expect(cast.mourner).not.toBe(other);
+        expect(cast.guests).not.toContain(other);
+        if (comp) {
+          expect(cast.mourner).not.toBe(comp);
+          expect(cast.guests).not.toContain(comp);
+        }
+      }
+      // 全灭只剩死者 → 取不到人不出
+      const allDead = {
+        varTree: { 世界: { 生死: Object.fromEntries(pool.filter((n) => n.name !== victim).map((n) => [n.name, { status: "dead" }])) } },
+        companionState: {}, flags: [],
+      };
+      expect(castFuneral({ residents: pool, seedStr: "t1", deceasedName: victim, state: allDead })).toBeNull();
+    });
+  });
+  it("②cap 投影：本 tick 内钟走完的白事不占额", async () => {
+    const { projectedRunningFeasts } = await import("./feastCap.js");
+    const funeral = {
+      status: "running", clock: { stageIndex: 0, hour: 0, stageStartHour: 0 }, doneRites: [], meters: {}, meterLog: [],
+      cast: { kind: "funeral", district: "鱼定村" },
+    };
+    const tree = { 世界: { 盛事: { funeral_x: funeral } } };
+    expect(projectedRunningFeasts(tree, 0)).toBe(1);   // 不推钟占额
+    expect(projectedRunningFeasts(tree, 500)).toBe(0); // 500 时辰后必散席不占额
+  });
+});
