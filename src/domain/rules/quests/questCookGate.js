@@ -10,12 +10,14 @@ export function cookReqMinScore(cookReq) {
   return null;
 }
 
-// 本段激活后（cookMark 流水序号之后入账）、在该地灶上做出的菜才算数。
+// 本段激活后（seq > cookMark）、在该地灶上做出的菜才算数。
+// 旧档无 seq 的条目视为激活前（undefined > x 恒 false，天然不命中）。
 export function dishesMeetCookReq(dishes, cookReq, cookMark = 0) {
   if (!cookReq) return true;
   const min = cookReqMinScore(cookReq);
-  return (dishes || []).slice(cookMark ?? 0).some((dish) =>
-    dish.district === cookReq.district
+  return (dishes || []).some((dish) =>
+    (dish.seq || 0) > (cookMark ?? 0)
+    && dish.district === cookReq.district
     && (!cookReq.inner || dish.inner === cookReq.inner)
     && (min == null || (dish.score || 0) >= min));
 }

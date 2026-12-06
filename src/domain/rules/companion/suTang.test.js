@@ -17,7 +17,7 @@ import { COMPANION_LORE, formatCompanionDossierBlock } from "./companionLore.js"
 import { questAdvanceCandidates } from "../quests/questAdvanceCandidates.js";
 import { forceAdvanceQuest } from "../../../features/quest/logic.js";
 import { questStageConditions } from "../quests/stageBrief.js";
-import { SCORE_TIERS } from "../economy/cookArt.js";
+import { SCORE_TIERS, recordDishEntry } from "../economy/cookArt.js";
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { makeNamedItem, CATALOG_INDEX } from "../../data/items/catalog.js";
 import { consumableOfItem } from "../../data/items/catalogOps.js";
@@ -309,7 +309,7 @@ describe("Review 0001 回归：requiresCook 段级下厨闸（真实做菜才推
     room: { name: "鱼定村", npcs: [{ name: "苏唐" }] },
     innerRoomName: "灶房",
   });
-  const dish = (over = {}) => ({ name: "试菜", district: "鱼定村", inner: "灶房", time: 10, score: 50, ...over });
+  const dish = (over = {}) => ({ seq: 1, name: "试菜", district: "鱼定村", inner: "灶房", time: 10, score: 50, ...over });
   const cand = (state, quest = quest2) => questAdvanceCandidates({
     questProgress: state.questProgress, flags: state.flags, varTree: state.varTree,
     char: state.char, room: state.room, inv: state.inv, innerRoomName: state.innerRoomName,
@@ -327,11 +327,11 @@ describe("Review 0001 回归：requiresCook 段级下厨闸（真实做菜才推
     expect(cand(st)).toEqual([]);
   });
 
-  it("段激活前的旧菜不算：cookMark 之前的入账一律不认", () => {
-    const st = baseState([dish(), dish()], 2);
+  it("段激活前的旧菜不算：seq ≤ cookMark 的一律不认", () => {
+    const st = baseState([dish({ seq: 1 }), dish({ seq: 2 })], 2);
     expect(cand(st)).toEqual([]);
-    // cookMark 之后补一道才算
-    st.varTree.世界.灶艺.dishes = [dish(), dish(), dish()];
+    // cookMark 之后补一道（seq 3）才算
+    st.varTree.世界.灶艺.dishes = [dish({ seq: 1 }), dish({ seq: 2 }), dish({ seq: 3 })];
     expect(cand(st).length).toBe(1);
   });
 
@@ -378,5 +378,68 @@ describe("Review 0001 回归：requiresCook 段级下厨闸（真实做菜才推
     const kitchen = jinguanBuildings.find((b) => b.id === "kitchen_zuixian");
     expect(kitchen).toBeTruthy();
     expect(kitchen.type).toBe("kitchen");
+  });
+});
+
+describe("Review 修回归：dishSeq 单调序号防 FIFO 软锁", () => {
+  const quest2b = QUCUO_QUESTS.find((q) => q.id === "sutang_2_chagang");
+  const baseState = (dishes = [], cookMark = 0) => ({
+    questProgress: { sutang_2_chagang: { questId: "sutang_2_chagang", status: "active", currentStageIndex: 1, cookMark } },
+    flags: ["quest_sutang1_rescued", "quest_sutang2_met"],
+    varTree: { 世界: { 灶艺: { dishes } } },
+    char: {}, inv: [],
+    room: { name: "鱼定村", npcs: [{ name: "苏唐" }] },
+    innerRoomName: "灶房",
+  });
+  const cand = (state) => questAdvanceCandidates({
+    questProgress: state.questProgress, flags: state.flags, varTree: state.varTree,
+    char: state.char, room: state.room, inv: state.inv, innerRoomName: state.innerRoomName,
+  }).filter((c) => c.questId === quest2b.id);
+
+  it("recordDishEntry 写单调 seq，FIFO 满 20 挤位序号照旧只增", () => {
+    let ledger = { dishes: [], dishSeq: 0 };
+    for (let i = 0; i < 25; i++) ledger = recordDishEntry(ledger, { name: `菜${i}`, district: "鱼定村", inner: "灶房", time: i, score: 50 });
+    expect(ledger.dishes.length).toBe(20);
+    expect(ledger.dishSeq).toBe(25);
+    expect(ledger.dishes[0].seq).toBe(6);   // 最旧 5 道被挤掉
+    expect(ledger.dishes[19].seq).toBe(25);
+  });
+
+  it("满额流水软锁不复现：激活段后做一道达标菜即可推进", () => {
+    // 老厨子流水已满 20 条（seq 1..20），段激活 cookMark=20
+    const full = Array.from({ length: 20 }, (_, i) => ({ seq: i + 1, name: `旧${i}`, district: "鱼定村", inner: "灶房", time: i, score: 50 }));
+    const st = baseState(full, 20);
+    expect(cand(st)).toEqual([]);
+    // 做新菜 seq 21（挤掉 seq 1）——按下标制 slice(20) 恒空永锁，按 seq 制照常命中
+    st.varTree.世界.灶艺.dishes = [...full.slice(1), { seq: 21, name: "新", district: "鱼定村", inner: "灶房", time: 21, score: 50 }];
+    expect(cand(st).length).toBe(1);
+  });
+
+  it("旧档无 seq 的条目视为激活前，不命中闸", () => {
+    const legacy = [{ name: "旧档菜", district: "鱼定村", inner: "灶房", time: 1, score: 99 }];
+    const st = baseState(legacy, 0);
+    expect(cand(st)).toEqual([]);
+  });
+
+
+  it("调用链级：forceAdvanceQuest 推进时 cookMark 落当前 dishSeq（调用点 varTree 不丢）", async () => {
+    const { forceAdvanceQuest } = await import("../../../features/quest/logic.js");
+    const q2 = QUCUO_QUESTS.find((x) => x.id === "sutang_2_chagang");
+    const state = {
+      flags: ["quest_sutang1_rescued"],
+      questProgress: {
+        sutang_1_xibian: { questId: "sutang_1_xibian", status: "completed", currentStageIndex: 3 },
+        sutang_2_chagang: { questId: "sutang_2_chagang", status: "active", currentStageIndex: 0, cookMark: 0 },
+      },
+      varTree: { 世界: { 灶艺: { dishes: [], dishSeq: 7 } }, 角色: {} },
+      char: {}, inv: [], time: 10,
+      room: { name: "鱼定村", npcs: [{ name: "苏唐" }] }, innerRoomName: "村口",
+    };
+    const r = forceAdvanceQuest(state, q2, "quest_sutang2_met", 123);
+    expect(r.changes?.questProgress).toBeTruthy();
+    // 函数式更新落到前态上再读——changes 里是 (prev)=>next 的写器不是裸对象
+    const qp = typeof r.changes.questProgress === "function" ? r.changes.questProgress(state.questProgress) : r.changes.questProgress;
+    expect(qp.sutang_2_chagang?.currentStageIndex).toBe(1);
+    expect(qp.sutang_2_chagang?.cookMark).toBe(7);
   });
 });

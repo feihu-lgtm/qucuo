@@ -57,7 +57,7 @@ function forceAdvanceCollectQuest(state, quest, targetFlag, now) {
   const flags = state.flags || [];
   const nextFlags = flags.includes(targetFlag) ? flags : [...flags, targetFlag];
   let progress = state.questProgress?.[quest.id] || createQuestProgress(quest.id, now);
-  const gameState = { flags: nextFlags, char: state.char || {} };
+  const gameState = { flags: nextFlags, char: state.char || {}, varTree: state.varTree };
   const pendingRewards = [];
   while (progress.status === "active") {
     const result = advanceQuestStages(quest, progress, gameState, now);
@@ -129,7 +129,7 @@ export const questFlagRule = {
     const now = getNow?.() ?? Date.now();
     const flags = state.flags || [];
     const questProgress = state.questProgress || {};
-    const gameState = { flags, char: state.char || {}, time: state.time };
+    const gameState = { flags, char: state.char || {}, time: state.time, varTree: state.varTree };
     const stageQuests = QUCUO_QUESTS.filter((quest) => quest.stages?.length && !quest.localOnly);
     let next = { ...questProgress };
     let changed = false;

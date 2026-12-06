@@ -42,7 +42,7 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
   }
   // 下厨闸（与 questAdvanceCandidates/legworkGate 同口径）：写旗前最后一步核验
   {
-    const cur = quest.localOnly ? (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0]) : (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0]);
+    const cur = progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0];
     if (!dishesMeetCookReq(state.varTree?.世界?.灶艺?.dishes, cur?.requiresCook, progPre?.cookMark ?? 0)) return { changes: {} };
   }
   // 实物校验（localOnly 与非 local 同口径）：deliver 阶段要玩家手里真有这件东西、
@@ -77,7 +77,7 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
   const flags = state.flags || [];
   const addedFlag = flags.includes(targetFlag) ? flags : [...flags, targetFlag];
   let progress = state.questProgress?.[quest.id] || createQuestProgress(quest.id, now);
-  const gameState = { flags: addedFlag, char: state.char || {} };
+  const gameState = { flags: addedFlag, char: state.char || {}, varTree: state.varTree };
   const pendingRewards = [];
 
   while (progress.status === "active") {
