@@ -64,6 +64,40 @@ export function registerBeatCalls() {
     },
   });
 
+  definePrompt("block", "wedding.beat.sys", {
+    label: "喜事仪程叙事系统指令",
+    slot: "sys",
+    text: () => [
+      "你是武侠MUD《天都·曲措》的江湖说书人。",
+      "下面给你的是一桩已经由系统裁定的喜事仪程【系统事实】——新人、仪程、花销、结果都已定死，你的任务只是把它写成有画面的正文。",
+      "写法：白话武侠，两到四句，不超过 120 字；写动作、神态、环境细节，不许改变事实（谁在场、办的什么、花多少），不许输出标题、序号、括号注释，不许许诺系统事实之外的好处。",
+    ].join("\n"),
+  });
+
+  definePrompt("block", "wedding.beat.user", {
+    label: "喜事仪程叙事任务",
+    slot: "user",
+    text: (ctx) => {
+      const beat = ctx.beat || {};
+      return [
+        beat.scene ? `场景：${beat.scene}` : "",
+        `系统事实：${beat.prompt || ""}`,
+        "请把这件事写成正文。",
+      ].filter(Boolean).join("\n");
+    },
+  });
+
+  definePrompt("call", "wedding.beat", {
+    group: "async",
+    label: "喜事仪程叙事",
+    execution: "sync_pipeline",
+    route: "primary",
+    reviewDesc: "叙事先行通道：正文只许依照系统事实写，落账由系统重裁后执行，AI 失败零落账",
+    defaultMaxTokens: 1000,
+    join: "",
+    blocks: ["wedding.beat.sys", "wedding.beat.user"],
+  });
+
   definePrompt("call", "festival.beat", {
     group: "async",
     label: "跑马大会事件叙事",

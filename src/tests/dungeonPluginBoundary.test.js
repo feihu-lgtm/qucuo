@@ -10,7 +10,7 @@ const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
   // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
   "plugins/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
-  "app/hooks/dungeonBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
+  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
 
@@ -19,6 +19,8 @@ const CORE_TESTS_CROSSING = [
   "app/hooks/dungeonBeat.test.js", "domain/rules/npc/ocWiring.test.js",
   "features/npc/duelSpoils.test.js", "features/npc/xuMingyue.test.js",
   "ui/components/DungeonMapPanel.test.jsx", "ui/motion/dungeonMotion.test.js", "ui/panels/left/snowlandCast.test.js",
+  // FEAST-2：weddingBeat 行为验收跨插件（probe/settle 在 features/dungeon）。
+  "app/hooks/weddingBeat.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [
@@ -27,6 +29,14 @@ const PLUGIN_CORE_DEPS = [
   "domain/data/adventurers/adventurersIP.js", "domain/data/items/catalog.js", "domain/data/log/logTypes.js",
   "domain/data/map/qucuoMap.js", "domain/rules/checks/percentCheckRate.js", "domain/rules/companion/companion.js",
   "domain/rules/companion/ocKungfu.js", "domain/rules/economy/cooking.js", "domain/rules/economy/equipment.js", "domain/rules/follower/followers.js",
+  // FEAST-2：喜事成亲复用 questCookGate.requiresCook 灶闸（派工明文）与 life 人情账（随礼/敬酒参与者线）。
+  "domain/rules/quests/questCookGate.js", "domain/rules/life/favorLedger.js",
+  // FEAST-2：成亲世界规则按日种子扫 RESIDENT_NPCS 真实驻场表选角（派工明文真实 NPC 溯源）。
+  "domain/data/npc/residentNpcs.js",
+  // FEAST-2：weddingBeat 落账经 featureCtx（与 dungeonBeat 消费 narrativeBeat 同链）。
+  "app/runtime/gameRuntime.js",
+  // FEAST-2 Review 0002：选角滤死亡驻场（slainNames），不读静态表冒充在场。
+  "domain/rules/combat/lethal.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
@@ -67,9 +77,20 @@ function buildEdges() {
 describe("DUNGEON-1 地宫插件边界", () => {
   const edges = buildEdges();
 
-  it("A：主干生产代码只经门面接地宫", () => {
+  // A 冻结清单（只减不增）：主干→插件破口逐项登记溯源，契约性新增须在 PR 正文申报。
+  const CORE_TO_PLUGIN_FROZEN = [
+    // FEAST-2：useWorldRulesRunner 注册 weddingLifeEvent（派工明文「开张经现有世界规则触发」）。
+    // 门面只服务 UI 层、app 层不可反依赖 ui，插件引擎无第二条世界规则注册路径；
+    // CAL-1/lifeEvents 正式立项时应收口（注册点下移或引擎出插件）。
+    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/weddingLifeEvent.js"],
+    // FEAST-2：玩家仪程/随礼/敬酒行动 handler 注册在主干 useBuildingHandlers（hooks 层不可下移），
+    // 叙事 beat 本体在插件侧 weddingBeat——与 dungeonBeat 同 precedent。
+    ["app/hooks/useBuildingHandlers.js", "app/hooks/weddingBeat.js"],
+  ];
+  it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));
-    expect(crossing).toEqual([]);
+    const extra = crossing.filter(([f, t]) => !CORE_TO_PLUGIN_FROZEN.some(([cf, ct]) => cf === f && ct === t));
+    expect(extra).toEqual([]);
   });
 
   it("门面只懒加载两个声明入口：地宫屏幕与对外名册", () => {
