@@ -154,3 +154,9 @@ describe("Review 二轮回归：否定句式不误拒+闸门结算同口径", ()
     expect(badPlan.rejected).toBeTruthy();
   });
 });
+
+  it("「抄录蜀卷而非藏卷」对藏卷持有人→拒（排除式双向不误判）", () => {
+    const zangNpc = holderNpc("zang");
+    expect(gateTomeCopy(presentState(zangNpc), zangNpc, "抄录蜀卷而非藏卷").pass).toBe(false);
+    expect(gateTomeCopy(presentState(zangNpc), zangNpc, "抄录藏卷").pass).toBe(true);
+  });

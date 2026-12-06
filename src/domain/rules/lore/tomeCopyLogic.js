@@ -54,7 +54,8 @@ export function gateTomeCopy(state, npc, text = "") {
     return { pass: false, refuse: `  抄卷要备纸墨润笔${TOME_COPY_COST}两，你囊中羞涩。` };
   }
   // 点名卷册 mismatch 拒：玩家明言要抄某卷（蜀/藏/滇），与 NPC 实持不符不乱账
-  text = String(text || "");
+  // 否定排除式先剥：「而非/而不是/不是/并非×卷」里的卷名不算请求（双向不误判）
+  text = String(text || "").replace(/(而非|而不是|不是|并非)[^，。,;；]{0,6}(蜀卷|藏卷|滇卷)/g, "");
   const mention = { shu: /蜀卷/, zang: /藏卷/, dian: /滇卷/ };
   const mentionsHeld = mention[scroll].test(text);
   const mentionsOther = Object.entries(mention).some(([key, re]) => key !== scroll && re.test(text));
