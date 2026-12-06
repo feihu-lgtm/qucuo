@@ -6,7 +6,7 @@ import { attributeCheck, checkSeed } from "../checks/attributeCheck.js";
 import { factionOfDistrict, factionRepOf } from "../economy/factionRep.js";
 import { makeTransientOutlaw } from "../livingWorld/streetCrime.js";
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
-import { FACTION_EDGES, applyFactionRipple, factionRippleDeltas, isFactionNode, isOutlawNode } from "../../data/factions/factionWeb.js";
+import { FACTION_EDGES, factionRippleDeltas, isFactionNode, isOutlawNode } from "../../data/factions/factionWeb.js";
 import { OUTLAW_BY_ID, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
 import { runTeamTurn, decideUnitMove, decideUnitTarget } from "./teamBattleEngine.js";
 import { buildEnemyUnit } from "./teamUnits.js";
@@ -173,7 +173,7 @@ export function autoRunGauntlet(state, { seed, maxRounds = 40 } = {}) {
 export const survivorsOf = (state, side) => (side === "ally" ? [...state.allyField, ...state.allyQueue] : [...state.enemyField, ...state.enemyQueue, ...state.waves.flat()]).filter(alive);
 
 // ── 大世界随机冲突 + A/B/C/D 四路站队（确定性）。
-// 冲突双方取自 factionWeb 的 foe 关系边（势力或暗流），站队结算按 applyFactionRipple 走声誉涟漪：
+// 冲突双方取自 factionWeb 的 foe 关系边（势力或暗流），站队结算按 factionRippleDeltas 走声誉涟漪：
 // 帮谁打赢，就等于给落败一方记 -STANCE_REP 的涟漪（其盟友连带受损、其仇家连带记好）。
 // 结算只认这里的纯函数；AI 只按 gauntletReportSkeleton 的六段事实写叙事，失败不影响结算。
 // perSide × waves = 每方总人数；场上恒 ≤2，其余排队或分波上。
@@ -338,18 +338,32 @@ function watchFight(conflict) {
   };
 }
 
-// 结算声誉：gauntlet/reap 只在 win 时记 ripplesOnWin；mediate 直接记 ripples。返回 { varTree, applied }。
+// 结算声誉：gauntlet/reap 只在 win 时记 ripplesOnWin；mediate 直接记 ripples。
+// 多条涟漪先按 factionRippleDeltas 合并再一次夹取，免得先撞上限的加分被后一条的连带扣分吃掉。返回 { varTree, applied }。
+const clampRep = (v) => Math.max(-100, Math.min(100, v));
+
 export function settleStance(varTree, plan, outcome = null) {
   const ripples = plan?.mode === "mediate" ? plan.ripples
     : outcome === "win" ? (plan?.reap || plan)?.ripplesOnWin || [] : [];
-  let vt = varTree;
-  const applied = {};
+  const total = {};
   for (const { target, delta } of ripples) {
-    const r = applyFactionRipple(vt, target, delta);
-    vt = r.varTree;
-    for (const [k, v] of Object.entries(r.applied)) applied[k] = (applied[k] || 0) + v;
+    for (const [k, v] of Object.entries(factionRippleDeltas(target, delta))) total[k] = (total[k] || 0) + v;
   }
-  return { varTree: vt, applied };
+  const world = varTree?.世界 || {};
+  const reps = { ...(world.势力声誉 || {}) };
+  const applied = {};
+  let prestige = Number(world.威望) || 0;
+  for (const [k, change] of Object.entries(total)) {
+    const before = k === "威望" ? prestige : Number(reps[k]) || 0;
+    const next = clampRep(before + change);
+    if (next === before) continue;
+    applied[k] = next - before;
+    if (k === "威望") prestige = next; else reps[k] = next;
+  }
+  if (!Object.keys(applied).length) return { varTree, applied };
+  const nextWorld = { ...world, 势力声誉: reps };
+  if ("威望" in applied) nextWorld.威望 = prestige;
+  return { varTree: { ...(varTree || {}), 世界: nextWorld }, applied };
 }
 
 // BATTLE-2 六步铁序的事实骨架：开战抬头 → 各回合 → 收势 → 战果 → 系统结算账 → 事后余波。

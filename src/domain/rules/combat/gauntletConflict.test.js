@@ -242,3 +242,21 @@ describe("Review 回归：C 模拟场上人数对等", () => {
     expect(resolveStance(c, "C").sim.rounds).toBeGreaterThan(0);
   });
 });
+
+describe("Review 回归：劝和两边涟漪合并后再夹取", () => {
+  const feud = rollWorldConflict({ district: "锦官城", seed: 1, kind: "feud" });
+  const A = feud.sideA.node;
+  const B = feud.sideB.node;
+  it("甲方声誉已满时劝和成功不会反降", () => {
+    const plan = { mode: "mediate", ripples: [{ target: A, delta: MEDIATE_REP }, { target: B, delta: MEDIATE_REP }] };
+    const r = settleStance({ 世界: { 势力声誉: { [A]: 100 } } }, plan);
+    expect(r.varTree.世界.势力声誉[A]).toBe(100);
+    expect(r.varTree.世界.势力声誉[B]).toBeGreaterThan(0);
+  });
+  it("单条涟漪与 applyFactionRipple 结果一致", async () => {
+    const { applyFactionRipple } = await import("../../data/factions/factionWeb.js");
+    const vt = { 世界: { 势力声誉: { [A]: 95, [B]: -98 }, 威望: 3 } };
+    const plan = resolveStance(feud, "A");
+    expect(settleStance(vt, plan, "win")).toEqual(applyFactionRipple(vt, B, -STANCE_REP));
+  });
+});
