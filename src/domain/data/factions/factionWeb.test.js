@@ -131,6 +131,15 @@ describe("applyFactionRipple 声誉涟漪", () => {
 });
 
 describe("端掉黑指姆地下物流线", () => {
+  it("存档里的断线标记被写成非数组时按未断线处理，不抛错", () => {
+    for (const bad of [true, "heizhimu", { heizhimu: true }, 1]) {
+      const vt = { 世界: { 暗流断线: bad } };
+      expect(() => outlawUnrestRate(vt, "fengbeidou")).not.toThrow();
+      expect(outlawUnrestRate(vt, "fengbeidou")).toBe(1);
+      expect(cutOutlawLine(vt, "heizhimu").世界.暗流断线).toEqual(["heizhimu"]);
+    }
+  });
+
   it("未断线时全部作乱率为 1；断黑指姆后本路降到 CUT_SELF_RATE，三路下游同步降", () => {
     for (const id of OUTLAW_IDS) expect(outlawUnrestRate({}, id)).toBe(1);
     const vt = deepFreeze({ 世界: {} });

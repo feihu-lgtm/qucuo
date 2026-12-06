@@ -138,7 +138,10 @@ export function applyFactionRipple(varTree, target, delta) {
 export const CUT_SELF_RATE = 0.25;
 export const CUT_SUPPLIER_RATE = 0.5;
 
-export const cutOutlawLines = (varTree) => varTree?.世界?.暗流断线 || [];
+export const cutOutlawLines = (varTree) => {
+  const raw = varTree?.世界?.暗流断线;
+  return Array.isArray(raw) ? raw.filter(isOutlawNode) : [];
+};
 
 export function cutOutlawLine(varTree, outlawId) {
   if (!isOutlawNode(outlawId) || cutOutlawLines(varTree).includes(outlawId)) return varTree;
