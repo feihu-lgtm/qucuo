@@ -83,13 +83,15 @@ const items = {
     desc: "唐门机师拿暗器机括改的蒸笼，一次蒸三份，毒料下锅不反噬，能以毒炼鲜。",
   },
   "三星堆仿青铜鼎": {
-    name: "三星堆仿青铜鼎", category: "misc", quality: "紫",
-    tags: ["炊具", "能蒸", "封坛", "广汉"],
+    name: "三星堆仿青铜鼎", category: "weapon", quality: "紫", atkMul: 1.3, sixDim: { 体魄: 1, 根骨: 1 },
+    effect: { ignoreDefense: true }, dualWeapon: true, uniqueArtifact: true, noRandomDrop: true, noShop: true, noGift: true,
+    tags: ["炊具", "能蒸", "封坛", "广汉", "神兵", "双栖", "鼎"],
     desc: "鸭子河畔淘沙人挖出来的，仿商周制式。全技法回血 +12%、buff +10，炖肉有金石气。",
   },
   "琼隆古墟金银错鼎": {
-    name: "琼隆古墟金银错鼎", category: "misc", quality: "红",
-    tags: ["炊具", "能蒸", "明火架", "平底", "深油", "封坛", "琼隆古墟"],
+    name: "琼隆古墟金银错鼎", category: "weapon", quality: "红", atkMul: 1.5, sixDim: { 体魄: 2, 根骨: 1 },
+    effect: { ignoreDefense: true, afterStatusBonus: 0.2 }, dualWeapon: true, uniqueArtifact: true, noRandomDrop: true, noShop: true, noGift: true,
+    tags: ["炊具", "能蒸", "明火架", "平底", "深油", "封坛", "琼隆古墟", "神兵", "双栖", "鼎"],
     desc: "古象雄王族祭宴用的金银错铜鼎，纹饰里嵌着日月与大鹏。全部灶性，全技法回血 +15%，出品品阶升一档。",
   },
   "熟铁料": {
