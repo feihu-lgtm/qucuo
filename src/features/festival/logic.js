@@ -56,7 +56,7 @@ const FESTIVAL_LENS_REGISTRY = buildDefaultRegistry();
 
 // 月度相位门禁（设计稿 1.1）：只在正日（active）开闸——赛事/下注/同游/夜话/子夜都一样。
 // 不满足返回系统提示文案；满足返回 null。idle 报整天数，prep 点明筹备周。
-function paomaPhaseRefuse(state) {
+export function paomaPhaseRefuse(state) {
   const info = getPaomaCycleInfo(state?.time);
   if (info.phase === "active") return null;
   return info.phase === "prep"
@@ -68,7 +68,7 @@ const noOp = () => ({ logs: [] });
 const err = (text) => ({ logs: [{ t: "err", text: `  ${text}` }] });
 
 // forceAdvanceQuest 的 changes 全是函数式更新；与本特性自己的 changes 逐键合并。
-function mergeChange(changes, key, update) {
+export function mergeChange(changes, key, update) {
   const prev = changes[key];
   changes[key] = prev === undefined
     ? update
@@ -96,7 +96,7 @@ function favorChange(state, changes, name, delta) {
 }
 
 // 按 npcId 读写好感：解析名册规范名后走 favorChange——重名人物各归各账。
-function favorChangeByNpcId(state, changes, npcId, delta) {
+export function favorChangeByNpcId(state, changes, npcId, delta) {
   const hit = resolveFestivalNpc(npcId);
   if (!hit) return null;
   return { finalValue: favorChange(state, changes, hit.name, delta), canonName: hit.name, npc: hit.npc };
@@ -124,6 +124,7 @@ export function probeEnterContest(state, contestId, dayIdx, { tactics } = {}) {
   const flag = contestFlag(contestId, "enter", day);
   if ((state.flags || []).includes(flag)) return { pass: false, refuse: `今日${contest.title}已比过，明日再来。` };
   if ((state.flags || []).includes(contestFlag(contestId, "bet", day))) return { pass: false, refuse: `今日已押了${contest.title}的注，按赛规不得再下场。` };
+  if ((state.flags || []).includes(contestFlag(contestId, "bank", day))) return { pass: false, refuse: `今日你坐了${contest.title}的庄，按赛规不得下场。` };
   if (!isContestOpen(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}未开场，候着时辰再来。` };
   // PAOMA-3：马背赛事（拾彩、四段跑马）只认马厩里真实的出赛马，伤病过重不得上场。
   if (contest.needsHorse || (contestId === "saima" && isRace4Tactics(tactics))) {
@@ -135,7 +136,7 @@ export function probeEnterContest(state, contestId, dayIdx, { tactics } = {}) {
 }
 
 // PAOMA-3：参赛须本人在后山平台·跑马场。
-function paomaVenueRefuse(state, title) {
+export function paomaVenueRefuse(state, title) {
   if (state?.room?.name === PAOMA_VENUE.district && state?.innerRoomName === PAOMA_VENUE.room) return null;
   return `${title}在${PAOMA_VENUE.district}·${PAOMA_VENUE.room}比，得本人到场。`;
 }
@@ -432,7 +433,7 @@ export const readPaomaBook = (varTree) => {
   return book && typeof book === "object" && !Array.isArray(book) ? book : {};
 };
 
-function bookWrite(monthIndex, patch) {
+export function bookWrite(monthIndex, patch) {
   return (prev) => {
     const world = prev?.世界 || {};
     const book = readPaomaBook(prev);
@@ -451,7 +452,7 @@ export function liveOdds(state, contestId) {
   return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId));
 }
 
-function betLensOf(state) {
+export function betLensOf(state) {
   return buildingLens(
     { time: state?.time, varTree: state?.varTree, room: state?.room, innerRoomName: state?.innerRoomName },
     { district: state?.room?.name },
@@ -476,6 +477,7 @@ export function probeBet(state, contestId, bettorName, bet, dayIdx) {
   const flags = state.flags || [];
   if (flags.includes(flag)) return { pass: false, refuse: `今日${contest.title}的注已下过。` };
   if (flags.includes(contestFlag(contestId, "enter", day))) return { pass: false, refuse: `你今日下场比过${contest.title}，按赛规不得押注。` };
+  if (flags.includes(contestFlag(contestId, "bank", day))) return { pass: false, refuse: `今日${contest.title}是你坐庄，不能自己押自己的盘。` };
   const names = isBookContest(contestId) ? liveOdds(state, contestId).map((o) => o.name) : (contest.bettors || []).map((b) => b.name);
   if (!names.includes(bettorName)) {
     return { pass: false, refuse: isBookContest(contestId) && (contest.bettors || []).some((b) => b.name === bettorName) ? `${bettorName}本届伤退，盘口不收这一注。` : null };

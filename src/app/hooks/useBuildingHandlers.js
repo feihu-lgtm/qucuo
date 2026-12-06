@@ -466,6 +466,29 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // PAOMA-4c 下料 / 坐庄（暂无界面入口，供后续 UI 接线）。
+  const handleFestivalDope = useCallback((npcId, itemName) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "dope",
+      payload: { npcId, itemName },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
+  const handleFestivalBank = useCallback((contestId) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "bank",
+      payload: { contestId },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   const handleFestivalInvite = useCallback((name) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
@@ -592,6 +615,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleFestivalEnter,
     handleFestivalBet,
     handleFestivalIntel,
+    handleFestivalDope,
+    handleFestivalBank,
     handleFestivalInvite,
     handleFestivalNight,
     handleFestivalWubi,

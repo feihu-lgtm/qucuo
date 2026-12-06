@@ -3,6 +3,8 @@
 // 伤退公开（人没到场），暗伤不公开——听墙角揭示后才计入。赛果取同届推导的 NPC 头名。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { fieldStates, editionResults, PLAYER_KEY, INJURY_FORM } from "./paomaLeague.js";
+import { normalizeHorse } from "./horseStable.js";
+import { RENOWN_TIERS } from "../life/renown.js";
 
 export const HOUSE_EDGE = 0.1;
 export const MIN_ODDS = 1.01;
@@ -57,4 +59,58 @@ export function nextIntel(contestId, monthIndex, records, known = []) {
   if (!id) return null;
   const st = fieldStates(contestId, monthIndex, records).find((s) => s.npcId === id);
   return { npcId: st.npcId, name: st.name, injured: st.injured, form: st.form };
+}
+
+// —— PAOMA-4c 下料：只认名录 tags 含「毒药」之物；落到骑手坐骑本届状态（伤病↑心情↓）。
+// 被抓与否按「骑手 × 届」种子 + 身法/气运确定性判定，同一手永远同一结果。
+export const DOPE_TAG = "毒药";
+export const DOPE_EFFECT = { 伤病: 2, 心情: -20 };
+export const DOPE_CAUGHT_FAVOR = -20;
+export const DOPE_CAUGHT_RENOWN = -15;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const dim = (special, key) => (special?.[key] == null ? 5 : Number(special[key]) || 0);
+
+export const isDopeItem = (entry) => Array.isArray(entry?.tags) && entry.tags.includes(DOPE_TAG);
+export const dopeCatchChance = (special) =>
+  clamp(45 - (dim(special, "身法") - 5) * 5 - (dim(special, "气运") - 5) * 3, 10, 80);
+export const dopeCaught = (npcId, monthIndex, special) =>
+  seededRand(0, `paomaDope|${npcId}|${monthIndex}`)() * 100 < dopeCatchChance(special);
+export const dopedHorse = (horse) =>
+  normalizeHorse({ ...horse, 伤病: horse.伤病 + DOPE_EFFECT.伤病, 心情: horse.心情 + DOPE_EFFECT.心情, doped: true });
+
+// —— PAOMA-4c 坐庄：商名到「一方名手」档（读 renown.js 档位，不写死数字）可开盘。
+// 看客注金按「项 × 人 × 届」种子 + 胜率分摊；赔率与赛果同 oddsTable/bookWinner 一本账。
+export const BANK_RENOWN_KIND = "商名";
+export const BANK_TIER_LABEL = "一方名手";
+export const bankFloor = () => RENOWN_TIERS.find((t) => t.label === BANK_TIER_LABEL).floor;
+
+export function crowdStakes(contestId, monthIndex, table, pool) {
+  const w = table.map((o) => o.chance * (0.5 + seededRand(0, `paomaCrowd|${contestId}|${o.npcId}|${monthIndex}`)()));
+  const total = w.reduce((a, x) => a + x, 0) || 1;
+  return table.map((o, i) => ({ name: o.name, npcId: o.npcId, odds: o.odds, stake: Math.floor((pool * w[i]) / total) }));
+}
+
+const sumOf = (rows, k) => rows.reduce((a, r) => a + r[k], 0);
+
+// 庄家账：看客净额 + 庄家净额 = 0（house = 收注 − 赔付）。
+export function bankLedger(stakes, winnerNpcId) {
+  const rows = stakes.map((s) => ({ ...s, payout: wagerPayout(s.stake, s.odds, s.npcId === winnerNpcId) }));
+  const takings = sumOf(rows, "stake");
+  const paid = sumOf(rows, "payout");
+  return { rows, takings, paid, house: takings - paid, crowd: paid - takings };
+}
+
+// 最坏一门（任一人夺魁）庄家要倒贴的银两；不倒贴为 0。
+export const bankWorstLoss = (stakes) => {
+  const takings = sumOf(stakes, "stake");
+  return Math.max(0, ...stakes.map((s) => wagerPayout(s.stake, s.odds, true) - takings));
+};
+
+// 赔付不足：盘口逐两收小到「最坏一门也赔得起身上银两」为止；收到不足每人一两则拒开。
+export function fitBankPool(contestId, monthIndex, table, pool, money) {
+  for (let p = pool; p >= table.length; p--) {
+    const stakes = crowdStakes(contestId, monthIndex, table, p);
+    if (bankWorstLoss(stakes) <= money) return { pool: p, stakes };
+  }
+  return null;
 }
