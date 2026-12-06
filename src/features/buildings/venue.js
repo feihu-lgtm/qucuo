@@ -18,6 +18,7 @@ import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/
 import { grantFactionRep } from "../../domain/rules/economy/factionRep.js";
 import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
+import { readCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
 
 // 烹饪分赠（合稿「丐帮·七、7.1」加分行为 4）：在破庙大灶亲手烹饪分赠流民、
 // 请严九斤品鉴，丐帮三星分舵 +4，严九斤/白婶好感微增。菜不分出去自己吃就无此收益。
@@ -100,7 +101,15 @@ export function cookMeal(state, {
   freestyle = recipe ? false : (legacyCall ? !!freestyle : true);
   const score = cookScore({ special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day });
   const potGain = potGainFor(techniqueId, ledger, day, random);
-  const { ledger: nextLedger, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
+  const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
+  // KITCHEN-1 最小接线：做菜练对口厨中艺（内功每道必练），整档反哺清单 FIFO 上限 20 入账。
+  // 账与 COOK-3 同棵 世界.灶艺——arts/待反哺 为新增键，旧档无键不炸（readCulinaryArts 兜底底子）。
+  const trained = trainArtsByDish(readCulinaryArts({ 世界: { 灶艺: { arts: ledger.arts || {} } } }), techniqueId);
+  const nextLedger = {
+    ...nextLedger0,
+    arts: trained.arts,
+    待反哺: [...(ledger.待反哺 || []), ...trained.feedthrough].slice(-20),
+  };
 
   const changes = { inv: nextInventory, varTree: withCookLedger(nextLedger) };
   if (potGain > 0) changes.pot = (state.pot || 0) + potGain;

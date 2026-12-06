@@ -6,6 +6,7 @@ import {
   BASE_FLAVOR_IDS, BASE_TECHNIQUE_IDS, COOKWARE, FLAVORS, FLAVOR_BY_ID, TECHNIQUES, cookwareFoundFlag,
 } from "./cooking.js";
 import { freshnessOf, pouchZoneOf } from "./pouch.js";
+import { techniqueArtKeys } from "../kitchen/culinaryArts.js";
 
 export const POT_DAILY_CAP = 15;
 export const POT_PER_DISH = [3, 5];
@@ -29,6 +30,9 @@ export function cookLedgerOf(state) {
     techUses: raw.techUses || {}, flavorUses: raw.flavorUses || {},
     techs: raw.techs || [], flavors: raw.flavors || [],
     potDay: raw.potDay ?? null, potToday: raw.potToday || 0, cooked: raw.cooked || 0,
+    // KITCHEN-1：厨中十一艺与待反哺清单并入同一棵 世界.灶艺（新键，旧档无字段兜底不炸）
+    arts: raw.arts && typeof raw.arts === "object" ? raw.arts : null,
+    待反哺: Array.isArray(raw.待反哺) ? raw.待反哺 : [],
   };
 }
 
@@ -73,8 +77,22 @@ export function judgeFlavor(flavorId, materials, ledger) {
 export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0 }) {
   const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
   const uses = ledger?.techUses?.[techniqueId] || 0;
-  const external = clamp((sp("体魄") + sp("身法")) * 5 + uses * 2);
-  const internal = clamp((sp("根骨") + sp("悟性")) * 5);
+  // KITCHEN-1 修订①：外功/内功两项改读厨中十一艺（ledger.arts，cookLedgerOf 同树读出）。
+  // 外功 = 该技法师承对口艺的均值 + 技法熟练（每用一次 +2）；内功 = 十一艺内功一艺。
+  // 旧档无十一艺（ledger.arts 为 null）逐分回落原七维算法——迁移前存档评分逐字不变。
+  const arts = ledger?.arts && typeof ledger.arts === "object" ? ledger.arts : null;
+  let external, internal;
+  if (arts) {
+    const keys = techniqueArtKeys(techniqueId).filter((k) => k !== "内功");
+    const mean = keys.length
+      ? keys.reduce((acc, k) => acc + (Number(arts[k]) || 0), 0) / keys.length
+      : 0;
+    external = clamp(mean + uses * 2);
+    internal = clamp(Number(arts.内功) || 0);
+  } else {
+    external = clamp((sp("体魄") + sp("身法")) * 5 + uses * 2);
+    internal = clamp((sp("根骨") + sp("悟性")) * 5);
+  }
   const tech = TECHNIQUES[techniqueId];
   const difficulty = TECH_BASE[techniqueId] ?? clamp(40 + Math.round((tech?.unlock || 0) * 1.2), 0, 85);
   let synergy = 60 + (recipe ? 20 : 0) + (flavorId ? 10 : 0);
