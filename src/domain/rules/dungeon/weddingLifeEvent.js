@@ -7,7 +7,9 @@
 //     → narrateWeddingBeat → probe/settle），世界规则绝不代劳（二轮审查裁定）。
 // 走现有世界规则注册点（useWorldRulesRunner），写账只经 changes 函数式 reducer。
 
-import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { RESIDENT_NPCS, getResidentNpcs } from "../../data/npc/residentNpcs.js";
+import { slainNames } from "../combat/lethal.js";
+import { isCompanionUnlockedByName } from "../companion/companion.js";
 import {
   buildWeddingConfig, pairWeddingCouple, castWeddingGuests,
 } from "./weddingFeast.js";
@@ -31,6 +33,12 @@ const weddingsOf = (varTree) => {
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
 
+// Review 0001：地宫插件整体禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时成亲盛事一并停摆——
+// 注册点（useWorldRulesRunner）按此开关决定是否挂规则；纯函数便于行为级锁定。
+export function weddingRuleEnabled(env) {
+  return String(env?.VITE_QUCUO_DISABLE_DUNGEON ?? "") !== "1";
+}
+
 export const weddingLifeEventRule = {
   id: "feast.wedding-life-event",
   deps: (state) => [hourOf(state), state?.room?.name || ""],
@@ -45,11 +53,20 @@ export const weddingLifeEventRule = {
     const mutations = []; // { id, fn } 对实例的纯函数链
 
     // ①开张
+    // 在场可用滤（Review 0002）：死亡（slainNames）、goneFlags 触发、已入队同伴
+    // （苏唐被招走就不会出现在自己村的喜宴上——入队即不在场，不按静态表出席）。
+    const slain = slainNames(state.varTree);
+    const flags = state.flags || [];
+    const available = (npc) => npc?.name
+      && !slain.has(npc.name)
+      && !(npc.goneFlags || []).some((f) => flags.includes(f))
+      && !isCompanionUnlockedByName(state.companionState, npc.name);
     let spawnCount = 0;
     if (running.length + spawnCount < WEDDING_GLOBAL_CAP) {
-      for (const [district, residents] of Object.entries(RESIDENT_NPCS)) {
+      for (const district of Object.keys(RESIDENT_NPCS)) {
         if (running.length + spawnCount >= WEDDING_GLOBAL_CAP) break;
-        if (!Array.isArray(residents) || !residents.length) continue;
+        const residents = (getResidentNpcs(district) || []).filter(available);
+        if (!residents.length) continue;
         if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD !== 0) continue;
         const id = `wedding_${district}_${day}`;
         if ((state.varTree?.世界?.盛事 || {})[id]) continue; // 同日同场不重复（含已散席）

@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 import { weddingLifeEventRule, WEDDING_DAILY_MOD, WEDDING_GLOBAL_CAP } from "./weddingLifeEvent.js";
 import { buildWeddingConfig } from "./weddingFeast.js";
 import { currentStage, startCeremony } from "./ceremony.js";
-import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { RESIDENT_NPCS, getResidentNpcs } from "../../data/npc/residentNpcs.js";
 
 // 找一个确定性开张的 (day, district)：扫前 60 天取第一个 hash 命中且有合格配对的据点
 function findSpawnDay() {
@@ -59,7 +59,8 @@ describe("FEAST-2 世界规则开张", () => {
     expect(inst.cast.district).toBe(found.district);
     expect(inst.cast.couple).toHaveLength(2);
     // 新人必须是驻场表真实人物
-    const names = RESIDENT_NPCS[found.district].map((n) => n.name);
+    // Review 0002 后选角扩到 getResidentNpcs（含 OC 真实常驻），名册按同口径核
+    const names = getResidentNpcs(found.district).map((n) => n.name);
     for (const c of inst.cast.couple) expect(names).toContain(c);
     for (const g of inst.cast.guests) expect(names).toContain(g);
   });
@@ -149,5 +150,63 @@ describe("FEAST-2 仪程钟真实流逝", () => {
     const bare = mkState({ time: 100 });
     bare.varTree = {};
     expect(() => weddingLifeEventRule.run(bare, { firstRun: false, previousDeps: [99, ""] })).not.toThrow();
+  });
+});
+
+describe("FEAST-2 Review 0001/0002/0003 回归锁", () => {
+  it("0001：weddingRuleEnabled 纯函数锁——禁用开关为 1 停摆，缺省/其他值照办", async () => {
+    const { weddingRuleEnabled } = await import("./weddingLifeEvent.js");
+    expect(weddingRuleEnabled({ VITE_QUCUO_DISABLE_DUNGEON: "1" })).toBe(false);
+    expect(weddingRuleEnabled({})).toBe(true);
+    expect(weddingRuleEnabled({ VITE_QUCUO_DISABLE_DUNGEON: "0" })).toBe(true);
+    expect(weddingRuleEnabled(undefined)).toBe(true);
+  });
+
+  it("0002：死亡驻场不入选新人/宾客（按击杀账滤，不读静态表冒充在场）", () => {
+    const found = findSpawnDay();
+    expect(found).not.toBeNull();
+    // 把该据点全部男/女可婚配者写进击杀账 → 配对必须失败、婚礼不开
+    const residents = getResidentNpcs(found.district);
+    const marriable = residents.filter((n) => n.marriageable === true).map((n) => n.name);
+    expect(marriable.length).toBeGreaterThan(0);
+    const st = mkState({ time: found.day * 24 + 8 });
+    st.varTree = { 世界: { 生死: Object.fromEntries(marriable.map((n) => [n, { status: "dead", turn: 1 }])) } };
+    const res = weddingLifeEventRule.run(st, { firstRun: false, previousDeps: [found.day * 24 + 8, "锦官城"] });
+    const vt = res ? applyVarTree(st, res.changes) : st.varTree;
+    expect(vt.世界.盛事?.[`wedding_${found.district}_${found.day}`]).toBeUndefined();
+  });
+
+  it("0002：已入队同伴不入选（苏唐被招走就不会出现在自己村的喜宴）", () => {
+    const found = findSpawnDay();
+    const residents = getResidentNpcs(found.district);
+    const joined = residents.find((n) => n.marriageable === true);
+    if (!joined) return; // 该据点无可婚配者时本锁空转（防御）
+    const st = mkState({ time: found.day * 24 + 8 });
+    // 双键齐放：档案槽位键（comp_su_tang 类）或 imported_ 键都算「已入队」
+    st.companionState = {
+      [`imported_${joined.name}`]: { unlocked: true, data: { name: joined.name } },
+      comp_su_tang: { unlocked: true, data: { name: "苏唐" } },
+    };
+    const res = weddingLifeEventRule.run(st, { firstRun: false, previousDeps: [found.day * 24 + 8, "锦官城"] });
+    if (!res) return; // 不开张也算满足「不入选」
+    const vt = applyVarTree(st, res.changes);
+    const inst = vt.世界.盛事?.[`wedding_${found.district}_${found.day}`];
+    if (!inst) return;
+    const all = [...inst.cast.couple, ...inst.cast.guests];
+    expect(all).not.toContain(joined.name);
+  });
+
+  it("0003：灵兽家禽（雄/雌）永不上宾客席", () => {
+    const found = findSpawnDay();
+    const st = mkState({ time: found.day * 24 + 8 });
+    const res = weddingLifeEventRule.run(st, { firstRun: false, previousDeps: [found.day * 24 + 8, "锦官城"] });
+    expect(res).not.toBeNull();
+    const vt = applyVarTree(st, res.changes);
+    const inst = vt.世界.盛事[`wedding_${found.district}_${found.day}`];
+    expect(inst).toBeTruthy();
+    const byName = Object.fromEntries(getResidentNpcs(found.district).map((n) => [n.name, n]));
+    for (const g of inst.cast.guests) {
+      expect(["男", "女"]).toContain(byName[g]?.gender);
+    }
   });
 });

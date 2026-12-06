@@ -130,7 +130,8 @@ export function pairWeddingCouple(candidates, seedStr) {
 export const WEDDING_GUEST_COUNT = 6;
 export function castWeddingGuests(residents, coupleNames, seedStr, count = WEDDING_GUEST_COUNT) {
   const couple = new Set(coupleNames || []);
-  const pool = (residents || []).filter((npc) => npc?.name && !couple.has(npc.name) && !isMinorNpc(npc));
+  // 宾客须为男/女真实人物——雄/雌灵兽家禽不上席（Review 0003）
+  const pool = (residents || []).filter((npc) => npc?.name && !couple.has(npc.name) && !isMinorNpc(npc) && (npc.gender === "男" || npc.gender === "女"));
   if (!pool.length) return [];
   const rand = seededRand(hashOf(`wedding|guests|${seedStr}`), "wedding");
   const shuffled = [...pool].sort((a, b) => (a.name < b.name ? -1 : 1));

@@ -35,6 +35,8 @@ const PLUGIN_CORE_DEPS = [
   "domain/data/npc/residentNpcs.js",
   // FEAST-2：weddingBeat 落账经 featureCtx（与 dungeonBeat 消费 narrativeBeat 同链）。
   "app/runtime/gameRuntime.js",
+  // FEAST-2 Review 0002：选角滤死亡驻场（slainNames），不读静态表冒充在场。
+  "domain/rules/combat/lethal.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
