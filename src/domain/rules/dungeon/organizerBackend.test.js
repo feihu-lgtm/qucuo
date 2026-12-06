@@ -64,15 +64,35 @@ describe("rollBuyers 确定性与资格闸", () => {
       expect(r.buyers.some((b) => b.npc === "店小二")).toBe(false);
     }
   });
-  it("死者/同伴/兽类不认购", () => {
+  it("死者/入队同伴/兽类不认购（与盛事宾客同口径 ceremonyNpcAvailable）", () => {
     const st = mkState({
-      varTree: { 世界: { 生死: { 常住猎户: { fakeDead: false } } }, 角色: {} },
-      companionState: { x: { data: { name: "土司头人" } } },
+      varTree: { 世界: { 生死: { 常住猎户: { status: "dead" } } }, 角色: {} },
+      companionState: { imported_土司头人: { unlocked: true, data: { name: "土司头人" } } },
     });
     const pool = eligibleBuyers([...residents, { name: "雪豹", beast: true }], st);
     expect(pool.some((n) => n.name === "常住猎户")).toBe(false);
     expect(pool.some((n) => n.name === "土司头人")).toBe(false);
     expect(pool.some((n) => n.name === "雪豹")).toBe(false);
+    // 未死未入队的常驻猎户以外仍在池（同口径不冤杀）
+    const st2 = mkState();
+    expect(eligibleBuyers(residents, st2).some((n) => n.name === "常住猎户")).toBe(true);
+  });
+
+  it("鸿门宴/黑钱敌队溯源确定性：宿敌谱 active 才出伏击，黑钱权重折暗流徒众，取不到不出", async () => {
+    const { hongmenAmbushOf, darkStreamFoesOf } = await import("./feastClimax.js");
+    const empty = { 世界: {} };
+    expect(hongmenAmbushOf(empty, { eventId: "e1" })).toBeNull();
+    expect(darkStreamFoesOf(empty, { district: "乌有乡", eventId: "e1", riskWeights: { heist: 0.3 } })).toEqual([]); // 无暗流在册据点取不到不出
+    const withNemesis = { 世界: { 宿敌谱: { g: { entries: { x: { name: "仇家甲", status: "active", grudge: 2, tier: 2 } } } } } };
+    const a1 = hongmenAmbushOf(withNemesis, { eventId: "e1" });
+    expect(a1.name).toBe("仇家甲");
+    expect(a1.hostile).toBe(true);
+    expect(JSON.stringify(a1)).toBe(JSON.stringify(hongmenAmbushOf(withNemesis, { eventId: "e1" }))); // 同种子同敌
+    await import("../content/loadDefaultContent.js");
+    const foes = darkStreamFoesOf({ 世界: {} }, { district: "黑风寨", eventId: "e1", riskWeights: { heist: 0.3 } });
+    expect(foes.length).toBe(2); // 0.3/0.15=2 名徒众
+    expect(foes.every((f) => f.hostile && f.outlawId)).toBe(true);
+    expect(darkStreamFoesOf({ 世界: {} }, { district: "黑风寨", eventId: "e1", riskWeights: { heist: 0.1 } }).length).toBe(0); // 权重不够不出
   });
   it("暗流买家只取 outlawGroups 在册据点：黑风寨出有匪区暗流，黑钱 1.5 倍且抬风险权重", async () => {
     await import("../content/loadDefaultContent.js");

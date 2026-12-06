@@ -207,7 +207,17 @@ export function settleClimaxFight(state, { id } = {}) {
   const kind = cur.cast?.kind;
   const climax = cur.cast.climax;
   const time = Math.floor(state.time || 0);
-  const foes = climaxFoes(climax, { district: cur.cast?.district, time });
+  const foes = [...climaxFoes(climax, { district: cur.cast?.district, time })];
+  // 鸿门宴：安保撤空设伏 → 宿敌仇家潜入动手（取不到仇家不出）；黑钱 → 暗流徒众劫账（在册才出）。
+  const backend = organizerBackendOf(state.varTree, id);
+  const ambushNotes = [];
+  if (backend?.config?.安保 === "撤空设伏") {
+    const ambusher = hongmenAmbushOf(state.varTree, { eventId: id });
+    if (ambusher) { foes.push(ambusher); ambushNotes.push(`系统事实：安保撤空，宿敌${ambusher.name}潜入鸿门宴动手。`); }
+  }
+  const rw = cur.招商?.riskWeights || {};
+  const darkFoes = darkStreamFoesOf(state.varTree, { district: cur.cast?.district, eventId: id, riskWeights: rw });
+  if (darkFoes.length) { foes.push(...darkFoes); ambushNotes.push(`系统事实：黑钱进账招来了${darkFoes.map((f) => f.name).join("、")}劫账。`); }
   const seedNum = hashOf(`climaxfight|${id}|${time}`);
   const { outcome, playerHpRatio, rounds } = runFeastGauntlet(state, foes, seedNum);
   const win = outcome === "win";
@@ -225,6 +235,7 @@ export function settleClimaxFight(state, { id } = {}) {
   }
   const facts = [
     `场景：${cur.cast?.district}喜事·${VARIANT_LABELS[kind] || ""}`,
+    ...ambushNotes,
     `系统事实：玩家与${foes.map((f) => f.name).join("、")}动了手，车轮战${rounds}回合${win ? "打赢了，压轴冲突当场化解" : "没打过，压轴还在那里摆着"}，气血照实损耗。`,
   ].join("\n");
   return { changes, facts };
@@ -295,9 +306,10 @@ import {
   validateOrganizerConfig, organizerCostOf, settleBudget, organizerBackendOf, ORGANIZER_SETUP_HOURS,
 } from "../../domain/rules/dungeon/organizerBackend.js";
 import { rollBuyers } from "../../domain/rules/dungeon/rollBuyers.js";
-import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
+import { hongmenAmbushOf, darkStreamFoesOf } from "../../domain/rules/dungeon/feastClimax.js";
+import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 
-const ceremonyResidents = (district) => (RESIDENT_NPCS?.[district] || []).filter((n) => n && n.name);
+const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);
 
 export function probeOrganizerSetup(state, { id, config } = {}) {
   const cur = readCeremony(state.varTree, id);
@@ -368,13 +380,17 @@ export function settleOrganizerVendors(state, { id } = {}) {
     darkMoney: result.darkMoney, riskWeights: result.riskWeights, budget,
     entries: result.ledgerEntries,
   };
+  // 结余/超支确定性回账：net>0 玩家（组织者）收进账结余，net<0 超支自掏腰包，
+  // Math.max(0) 银两不为负；settled 幂等闸保证同一盛事只结一次。
+  const moneyNow = state.char?.money ?? 0;
   const changes = {
     ...ceremonyChange(id, (latest) => (latest ? { ...latest, 招商: vendoring } : latest)),
+    char: { ...(state.char || {}), money: Math.max(0, moneyNow + budget.net) },
   };
   const darkNote = result.darkMoney > 0 ? `；其中暗流黑钱${result.darkMoney}两，劫账/下毒/火并风险如实入账` : "";
   const facts = [
     `场景：${district}盛事·礼账台`,
-    `系统事实：招商外售确定性结算——认购${result.buyers.length}笔共${result.revenue}两进账${darkNote}；预算净额${budget.net}两（${budget.overrun ? `超支${budget.overrun}两` : `结余${budget.surplus}两`}）。`,
+    `系统事实：招商外售确定性结算——认购${result.buyers.length}笔共${result.revenue}两进账${darkNote}；预算净额${budget.net}两（${budget.overrun ? `超支${budget.overrun}两自掏腰包` : `结余${budget.surplus}两`}）已落到玩家腰包。`,
     "请写礼账台认购唱账的场面，只叙事不改账。",
   ].join("\n");
   return { changes, facts };

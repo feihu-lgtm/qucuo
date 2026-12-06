@@ -50,8 +50,13 @@ describe("FEAST-4 组织者接线", () => {
     const cfg = validConfig();
     const expected = (cfg.预算.主家拨银 + cfg.预算.垫付) + v.revenue - tree2.世界.盛事.ev1.后台.cost;
     expect(v.budget.net).toBe(expected);
+    // 结余/超支确定性回账分毫不差：money' = max(0, 设定后腰包 + net)
+    const moneyAfterSetup = r0.changes.char.money;
+    expect(r.changes.char.money).toBe(Math.max(0, moneyAfterSetup + expected));
     const st2 = { ...st1, varTree: tree2 };
-    expect(probeOrganizerVendors(st2, { id: "ev1" }).pass).toBe(false);
+    expect(probeOrganizerVendors(st2, { id: "ev1" }).pass).toBe(false); // 幂等只结一次
+    const again = settleOrganizerVendors(st2, { id: "ev1" });
+    expect(Object.keys(again.changes)).toEqual([]); // 重复结算零变化
   });
   it("AI/MVU 写盛事后台被拒（ai:false 护账）", async () => {
     const { applyMvuCommands, initialVarTree } = await import("../../domain/rules/prompt/mvu.js");

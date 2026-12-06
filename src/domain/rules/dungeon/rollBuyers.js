@@ -4,8 +4,9 @@
 // 如实记缺：当前 NPC 模型无逐人随身银两账（商店交易同此世界观），「真实扣减」以财力档位闸+总账 debit
 // 事实记账——价格超档即拒认购，总账 ai:false 可审计。
 import { seededRand } from "../../../utils/seededRandom.js";
-import { outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
+import { OUTLAW_GROUPS } from "../../data/livingWorld/outlawGroups.js";
 import { VENDOR_OFFERS } from "./organizerBackend.js";
+import { ceremonyNpcAvailable } from "./feastVariantLifeEvent.js";
 
 // 财力定档：土司/员外/掌柜/千金/公子/当家/庄主/会首 富户；minor/穷苦/伙计/仆 穷苦；其余寻常。
 const WEALTHY_RE = /土司|员外|掌柜|千金|公子|当家|庄主|会首|教主|掌门|寨主|头人|锅头/;
@@ -32,18 +33,12 @@ export function preferenceMatch(npc, config) {
   return Math.min(1, score);
 }
 
-// 在世闸：生死簿真死/fakeDead 以外排除；兽类闸：beast/兽类 tags；同伴闸：companionState 已入队。
+// 认购资格与盛事宾客同口径（ceremonyNpcAvailable：死亡/goneFlags/入队同伴不入选），
+// 另加非兽闸——灵兽/野兽不认购展位。
 export function eligibleBuyers(residents, state) {
-  const dead = state?.varTree?.世界?.生死 || {};
-  const comp = state?.companionState || {};
-  const compNames = new Set(Object.values(comp).map((c) => c?.data?.name || c?.label).filter(Boolean));
-  return (residents || []).filter((npc) => {
-    if (!npc?.name) return false;
-    if (dead[npc.name] && !dead[npc.name].fakeDead) return false;
-    if (compNames.has(npc.name)) return false;
-    if (npc.beast || npc.category === "beast" || npc.companion) return false;
-    return true;
-  });
+  const available = ceremonyNpcAvailable(state);
+  return (residents || []).filter((npc) =>
+    available(npc) && !(npc.beast || npc.category === "beast" || npc.companion));
 }
 
 // 认购主函数（确定性）：residents 为据点真实名册常驻 NPC 列表。
@@ -76,7 +71,8 @@ export function rollBuyers({ eventId, day = 0, district, offers = [], config = {
     }
   }
   // 暗流买家：outlawGroups 在册才出——黑钱高价（底价 1.5 倍）但抬风险权重
-  const outlaws = outlawGroupsAt(district) || [];
+  // 只取 bases 真含该据点的在册暗流（不吃 FALLBACK 过路）——取不到就不出。
+  const outlaws = OUTLAW_GROUPS.filter((o) => o.bases?.includes(district));
   for (const group of outlaws) {
     if (!group?.id || !group?.label) continue;
     for (const offer of offers) {
