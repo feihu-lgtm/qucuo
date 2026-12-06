@@ -7,6 +7,8 @@ import {
   ownedCookware, availableMaterials, INGREDIENT_LORE, reconcileCookingSlots,
 } from "../../../domain/rules/economy/cooking.js";
 import { shareKitchenOf } from "../../../features/buildings/venue.js";
+import { cookPanelView } from "../../../store/cookView.js";
+import { CookArtSummary, FlavorPicker } from "./CookArtPanel.jsx";
 
 // 烹饪台：六格槽位（料×4 + 技法×1 + 炊具×1）。UI 素材沿用赌石那套精美木质/纸面
 // 贴图（public/stones/ui/），backgroundSize "100% 100%" 拉伸铺满（与 GambleStoneScreen
@@ -61,6 +63,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
   const [slots, setSlots] = useState([null, null, null, null]); // 料①~④，调味料/食材混装
   const [techniqueId, setTechniqueId] = useState("炖");
   const [cookwareId, setCookwareId] = useState(DEFAULT_COOKWARE_ID);
+  const [flavorId, setFlavorId] = useState(null);
   const [fx, setFx] = useState(null);        // {kind:"ok"|"fail", dish?} 开火反馈
   const [warn, setWarn] = useState("");
 
@@ -76,6 +79,9 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
   const remaining = (name) => (mats.find(m => m.name === name)?.count || 0) - (slotCounts[name] || 0);
 
   const filled = cookingSlots.filter(Boolean);
+  // COOK-3 灶艺：会的技法与味型、练功树、集锅进度与识火眼力预估
+  const art = cookPanelView({ materials: filled, techniqueId, cookware, flavorId });
+  const knownTechIds = TECHNIQUE_IDS.filter((tid) => art.knownTechs.includes(tid));
   const recipe = filled.length ? matchRecipe(filled, techniqueId) : null;
   const techOk = canUseTechnique(techniqueId, cookware);
   // 命中固定配方 →  deterministic；料+技法齐但没配上 → 妙手偶得（freestyle），
@@ -122,6 +128,9 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
       materials: [...filled],
       lore: filled.map(n => INGREDIENT_LORE[n]).filter(Boolean),
       technique: { id: techniqueId, desc: t.desc },
+      techniqueId,
+      cookwareId: cookware.id,
+      flavorId,
       cookware: { name: cookware.name, desc: cookware.desc },
       freestyle,
       dish,
@@ -178,9 +187,9 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
         </div>
 
         {/* ── ② 技法槽 ── */}
-        <div style={{ color: "var(--ink-bronze)", fontSize: "var(--fs-xs)", letterSpacing: 2, margin: "14px 0 8px" }}>技法 · 五选一</div>
+        <div style={{ color: "var(--ink-bronze)", fontSize: "var(--fs-xs)", letterSpacing: 2, margin: "14px 0 8px" }}>技法 · 已会 {knownTechIds.length}/{TECHNIQUE_IDS.length}</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {TECHNIQUE_IDS.map(tid => {
+          {knownTechIds.map(tid => {
             const t = TECHNIQUES[tid];
             const sel = techniqueId === tid;
             const usable = canUseTechnique(tid, cookware);
@@ -198,6 +207,9 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
             );
           })}
         </div>
+
+        <FlavorPicker known={art.knownFlavors} flavorId={flavorId} materials={filled} onPick={setFlavorId} />
+        <CookArtSummary view={art} />
 
         {/* ── ③ 炊具槽 ── */}
         <div style={{ color: "var(--ink-bronze)", fontSize: "var(--fs-xs)", letterSpacing: 2, margin: "14px 0 8px" }}>炊具 · 囊中所有（{cookwares.length}/{COOKWARE.length}）</div>
