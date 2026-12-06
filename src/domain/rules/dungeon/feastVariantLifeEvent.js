@@ -17,6 +17,7 @@ import { MASTER_CHEFS } from "../kitchen/culinaryArts.js";
 import { buildVariantConfig, castVariant, VARIANT_KINDS, VARIANT_LABELS } from "./feastVariants.js";
 import { pickClimax } from "./feastClimax.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
+import { projectedRunningFeasts } from "./feastCap.js";
 
 export const VARIANT_DAILY_MOD = 11; // 变体比成亲稀罕：按 (日,据点,kind) 哈希取模
 export const FEAST_GLOBAL_CAP = 3;   // 设计稿 §6.3：全图同期限 3 场（含成亲）
@@ -102,8 +103,10 @@ export const feastVariantLifeEventRule = {
     // ── ①开张（cap 含成亲在内全部盛事）──────────────────────────────
     // 优先序：玩家一生一次的里程碑（拜师/出师）> 婚账满月 > 日常三变体——
     // 别让日种子常客把玩家的谢师席挤出 cap（Review 轮实测日种子可连开三场挤满）。
+    // 占用按本 tick 流逝投影（feastCap，Review 0001）：将散未散的空壳不占额。
     let spawnCount = 0;
-    const roomLeft = () => running.length + spawnCount < FEAST_GLOBAL_CAP;
+    const projectedBase = projectedRunningFeasts(state.varTree, elapsed);
+    const roomLeft = () => projectedBase + spawnCount < FEAST_GLOBAL_CAP;
 
     // C. 拜师宴/出师宴：玩家营生梯真实晋升溯源（rank 单调，id 幂等只办一次）。
     // 有效 rank 按事实折叠（Review 0002）：营生 stage 字段的写入晋升链在 LIFE-1/KITCHEN 侧，

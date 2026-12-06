@@ -14,6 +14,7 @@ import {
   buildWeddingConfig, pairWeddingCouple, castWeddingGuests,
 } from "./weddingFeast.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
+import { projectedRunningFeasts } from "./feastCap.js";
 
 // 开张频率：按 (日,据点) 哈希取模，平均每天全局约一场上下（据点越多越密）。
 export const WEDDING_DAILY_MOD = 7;
@@ -32,7 +33,7 @@ const weddingsOf = (varTree) => {
 
 // 全局并发口径（Review 0003，设计稿 §6.3 同期限 3 场）：cap 含成亲+六变体全部在办盛事，
 // 不是只数婚礼——变体满 3 场时成亲也不得再开第 4 场。
-const allRunningFeasts = (varTree) => Object.values(varTree?.世界?.盛事 || {}).filter((c) => c?.status === "running").length;
+// Review 0001：占用按本 tick 流逝投影（feastCap）——将散未散的空壳不占额。
 
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
@@ -66,7 +67,7 @@ export const weddingLifeEventRule = {
       && !(npc.goneFlags || []).some((f) => flags.includes(f))
       && !isCompanionUnlockedByName(state.companionState, npc.name);
     let spawnCount = 0;
-    const totalRunning = allRunningFeasts(state.varTree);
+    const totalRunning = projectedRunningFeasts(state.varTree, elapsed);
     if (totalRunning + spawnCount < WEDDING_GLOBAL_CAP) {
       for (const district of Object.keys(RESIDENT_NPCS)) {
         if (totalRunning + spawnCount >= WEDDING_GLOBAL_CAP) break;
