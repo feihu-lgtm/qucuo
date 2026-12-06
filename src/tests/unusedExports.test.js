@@ -27,6 +27,7 @@ const KEEP = {
   "domain/rules/life/livelihood.js:LIVELIHOOD_PATH": "KITCHEN-1 营生读写接线后引用",
   "domain/rules/life/livelihood.js:LIVELIHOOD_MASTER_KITCHENS": "KITCHEN-1 拜师仪程接线后引用",
   "domain/rules/life/renown.js:RENOWN_PATH": "名号加分事件源（后续批次）接线后引用",
+  "domain/rules/companion/suTangKitchen.js:suTangTendsCellar": "酒窖跨日结算接线（COOK 批次）后引用——看坛防错期闸",
 };
 
 function listFiles(dir) {

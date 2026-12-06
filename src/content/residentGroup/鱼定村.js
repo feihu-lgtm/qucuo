@@ -1,6 +1,83 @@
 export default { residentGroup: {
 鱼定村: [
     {
+      name: "苏唐", innerRoom: "村口", id: "resident_su_tang", levelCap: 2,
+      companionCandidate: true, affectionable: true,
+      brief: "村口豆花摊的川西小厨娘，双环髻插素银小簪，嘴甜手快护短",
+      personality: "川西姑娘的娇俏烟火气，明快灵动、嘴甜护短、爱吃醋不记仇；得意时扬下巴讨夸，吃醋时拿锅铲敲案板嘟囔。对外精打细算，对师兄永远倒贴。口吻：「这位小哥，豆花要甜口还是咸口呀——哎，是你？」",
+      carry: [
+        { name: "柳叶小刀", category: "weapon", quality: "绿" },
+        { name: "靛蓝油布围裙", category: "armor", quality: "绿" },
+        { name: "藏银耳坠", category: "accessory", quality: "白" },
+        { name: "绣花围裙带", category: "misc", quality: "绿" },
+        { name: "白瓷调味小碟", category: "misc", quality: "白" },
+        { name: "甜酒曲纸包", category: "misc", quality: "绿" },
+        { name: "桂花糖粒", category: "misc", quality: "白" },
+      ],
+      gender: "女",
+      title: "西蜀小厨娘",
+      archetype: "lively",
+      archetypeLabel: "明快护短",
+      faction: "散人",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "自打姐姐苏酥去锦官城走商，她一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。灶台边练出一身软功轻功，双柄汤勺使得比筷子还溜，心里却一直念着要跟师兄把川菜的正正经经做出来。",
+      likes: "甜酸味、糟香味、内江红糖与玫瑰花酱，最盼师兄刚出锅的头一口菜",
+      hobby: "守着酒坛听发酵冒泡，趴在摊前写「苏唐批」小账本",
+      tradeStyle: "小本买卖明码实价，生客一文不让，熟客添汤添饭不添钱",
+      kungfu: {
+        school: "苏家灶看门手",
+        moves: [
+          {
+            name: "飞勺点椒",
+            slot: "攻击",
+            desc: "双柄汤勺连环疾点，勺头带着花椒麻劲扑面，中者气息一乱"
+          },
+          {
+            name: "灶台稳架",
+            slot: "防御",
+            desc: "端锅侧闪的功底，沉腰坐胯借势一卸，来力贴着身侧滑走"
+          },
+          {
+            name: "五味呛烟",
+            slot: "状态",
+            desc: "扬手泼出花椒混着热油烟气，呛得敌手睁眼看人不真"
+          },
+          {
+            name: "趁热抿汤",
+            slot: "回气",
+            desc: "就势抿一口随身温着的甜汤，气血回匀、气力渐复"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [
+          {
+            name: "绣花围裙带",
+            quality: "绿",
+            desc: "素布青花围裙的系带，尾端绣着一朵极小的辛夷花",
+            slot: "equipment"
+          }
+        ],
+        sundries: [
+          {
+            name: "白瓷调味小碟",
+            desc: "巴掌大的白瓷小碟，调蘸水品咸淡专用",
+            slot: "bag"
+          },
+          {
+            name: "桂花糖粒",
+            desc: "小陶罐装的桂花糖粒，闲时含一颗，做菜时撒一撮",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "自打姐姐苏酥去锦官城走商，她一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。灶台边练出一身软功轻功，双柄汤勺使得比筷子还溜，心里却一直念着要跟师兄把川菜的正正经经做出来。",
+    },
+    {
       name: "周铭章", id: "resident_zhoumingzhang", levelCap: 2,
       brief: "鱼定商号大掌柜，圆滑精明，暗有茶马分利",
       personality: "圆滑世故、利己怯乱、重商轻义；见人先拱手带三分温和笑意，眼底算盘打得比霜还冷，既帮陆管家游说村民换签新契，又忌惮锦官城设卡抢生意。口吻：「咱们做买卖的，和气才生财嘛。」",

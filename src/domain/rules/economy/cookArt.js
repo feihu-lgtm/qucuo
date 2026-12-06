@@ -36,7 +36,17 @@ export function cookLedgerOf(state) {
     // COOK-4：包浆与私房谱同账携带——漏带则每道菜从零起，包浆永不积累、私谱永不复刻（Review 修）
     patina: raw.patina && typeof raw.patina === "object" ? raw.patina : {},
     privateRecipes: Array.isArray(raw.privateRecipes) ? raw.privateRecipes : [],
+    // 出菜流水（任务段级 requiresCook 闸判据）：{ name, district, inner, time, score }，FIFO 20。
+    dishes: Array.isArray(raw.dishes) ? raw.dishes : [],
   };
+}
+
+// 记一道真实出菜（纯）：段级「在 X 地做过菜」闸的唯一判据——不到场不开灶，账上就不会有这笔。
+export const COOK_DISHES_CAP = 20;
+export function recordDishEntry(ledger, entry) {
+  if (!entry?.district) return ledger;
+  const dishes = [...(ledger.dishes || []), entry].slice(-COOK_DISHES_CAP);
+  return { ...ledger, dishes };
 }
 
 export const knownTechniques = (ledger) => [...new Set([...BASE_TECHNIQUE_IDS, ...(ledger?.techs || [])])];

@@ -68,7 +68,9 @@ describe("化形同伴全档案（雪豹→白栖雪 / 珍珠→夏明珠）", (
     expect(COMPANION_PROFILES.pearl.humanName).toBe("夏明珠");
     expect(HUMAN_PROFILE_REV).toBeGreaterThanOrEqual(1);
 
-    for (const [key, profile] of Object.entries(COMPANION_PROFILES)) {
+    // 化形灵兽同伴的契约（三字人名/成年声明/五招）只约束 beast 系——
+    // SU-TANG-1 起有人类同伴（苏唐）入册：零年龄铁律不写 age、四招显式槽，不适用本表。
+    for (const [key, profile] of Object.entries(COMPANION_PROFILES).filter(([, p]) => p.beastName)) {
       expect([...profile.humanName]).toHaveLength(3);
       expect(profile.age).toBeGreaterThanOrEqual(18);
       expect(profile.gender).toBe("女");

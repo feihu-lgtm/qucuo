@@ -1,6 +1,6 @@
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { appeaseAngryNpc } from "./anger.js";
-import { companionInviteBlock, companionKeyByName, unlockImportedCompanion, unlockPanda, unlockPearl, unlockSnowLeopard } from "../../domain/rules/companion/companion.js";
+import { companionInviteBlock, companionKeyByName, unlockImportedCompanion, unlockPanda, unlockPearl, unlockSnowLeopard, unlockSuTang } from "../../domain/rules/companion/companion.js";
 import { setCompanionDescForm } from "../../domain/rules/companion/companionForms.js";
 import { getCompanionProfile } from "../../domain/data/npc/companionProfiles.js";
 import { markNpcAsKnown as markNpcKnown } from "../../domain/rules/npc/npcAwareness.js";
@@ -20,17 +20,19 @@ export function inviteCompanion(state, npc, ctx = {}) {
   if (busyQuest) return { logs: [{ t: "sys", text: `  ${npc.name}眼下有事缠身（${busyQuest}），不便同行。` }] };
   const key = companionKeyByName(npc.name);
   let companionState = state.companionState || {};
-  if ((key === "snowLeopard" || key === "panda") && companionState[key]?.unlocked) return {};
+  if ((key === "snowLeopard" || key === "panda" || key === "suTang") && companionState[key]?.unlocked) return {};
   const trustBlock = companionInviteBlock(state.flags, npc.name);
   if (trustBlock) return { logs: [{ t: "sys", text: trustBlock }] };
   const now = ctx.getNow?.() ?? Date.now();
   if (key === "snowLeopard") companionState = unlockSnowLeopard(companionState, { now });
   else if (key === "pearl") companionState = unlockPearl(companionState, { now });
   else if (key === "panda") companionState = unlockPanda(companionState);
+  else if (key === "suTang") companionState = unlockSuTang(companionState, { now });
   else if (npc.imported) companionState = unlockImportedCompanion(companionState, npc);
   else return {};
 
-  const profile = key ? getCompanionProfile(key) : null;
+  const rawProfile = key ? getCompanionProfile(key) : null;
+  const profile = rawProfile?.beastName ? rawProfile : null;
   if (profile) setCompanionDescForm(profile.key, "human");
   const knownName = profile?.beastName || npc.name;
 

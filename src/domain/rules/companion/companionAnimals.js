@@ -277,3 +277,97 @@ export function unlockAsuka(companionState) {
 export function isAsukaAvailable(companionState) {
   return !!(companionState?.asuka?.unlocked && companionState?.asuka?.active && companionState?.asuka?.data);
 }
+
+// ── 小师妹苏唐（人类同伴，非化形）──────────────────────────────────────
+// 设计稿第十章：初始蓝档（levelCap 2），厨武合一最高成长至橙档——成长线在三幕
+// 支线里推进，本批只落初始档位。招式走 kungfu.moves 显式 slot（先传入 npcShape
+// 再 deriveSignatureMoveset，ownCard 路径逐招落位），不重随、不吃通用保底。
+const SU_TANG_LEVEL_CAP = 2;
+
+export const SU_TANG_PROFILE = {
+  moveWeights: { 攻击: 0.4, 防御: 0.3, 状态: 0.3 },
+  riskAppetite: 0.4,
+  avoidRepeat: 0.45,
+};
+
+export function createSuTang() {
+  const levelCap = SU_TANG_LEVEL_CAP;
+  const special = generateNpcAttributes({ levelCap });
+  special.身法 = Math.min(10, special.身法 + 2);
+  special.悟性 = Math.min(10, special.悟性 + 1);
+  special.体魄 = Math.max(1, special.体魄 - 1);
+
+  const { baseAtk, neigong, waigong } = getTierPower(levelCap);
+  const maxHp = hpFromNeigong(neigong, special.体魄);
+  const profile = COMPANION_PROFILES.suTang;
+
+  const npcShape = {
+    name: "苏唐", id: "comp_su_tang", levelCap, special, waigong, neigong, baseAtk,
+    kungfu: profile.kungfu,
+  };
+  const moveset = deriveSignatureMoveset(npcShape, { levelCap });
+
+  return {
+    ...npcShape,
+    beast: false,
+    humanName: profile.humanName,
+    aliases: [...profile.aliases],
+    title: profile.title,
+    gender: profile.gender,
+    faction: profile.faction,
+    archetype: profile.archetype,
+    archetypeLabel: profile.archetypeLabel,
+    intimacy: { ...profile.intimacy },
+    homeDistrict: profile.homeDistrict,
+    brief: profile.brief,
+    personality: profile.personality,
+    lifeHistory: profile.lifeHistory,
+    fullBio: profile.fullBio,
+    likes: profile.likes,
+    hobby: profile.hobby,
+    tradeStyle: profile.tradeStyle,
+    profile: SU_TANG_PROFILE,
+    moveset,
+    nsfw: profile.nsfwProfile.summary,
+    nsfwProfile: profile.nsfwProfile,
+    bodyProfile: profile.bodyProfile,
+    carry: profile.carry.map((item) => ({ ...item })),
+    stealables: {
+      equipment: profile.stealables.equipment.map((item) => ({ ...item })),
+      sundries: profile.stealables.sundries.map((item) => ({ ...item })),
+    },
+    humanProfileRev: HUMAN_PROFILE_REV,
+    equipAtk: 0,
+    equipDef: 0,
+    combatStats: {
+      hp: [maxHp, maxHp],
+      energy: [10, 10],
+      statusSlots: createEmptyStatusSlots(),
+    },
+  };
+}
+
+export function unlockSuTang(companionState, { now = null } = {}) {
+  const cur = companionState?.suTang;
+  if (cur?.unlocked && cur?.data) return companionState;
+  return {
+    ...deactivateOtherSlots(companionState, "suTang"),
+    suTang: {
+      unlocked: true,
+      active: true,
+      data: createSuTang(),
+      affectionable: true,
+      brewing: 0,
+      mood: "开心",
+      unlockedAt: now,
+    },
+  };
+}
+
+// 随行语义（Review 0003 修）：active 是出战位不是随行籍——switchCompanion 只换谁上场，
+// 不换谁跟着走（roundNotes 的随行名单看 unlocked+非留守）。只要她在队且未留守，
+// 副厨小灶就照转；换别人出战不该断她的点心。
+export function isSuTangAvailable(companionState) {
+  const entry = companionState?.suTang;
+  return !!(entry?.unlocked && entry?.data && !entry?.stationed);
+}

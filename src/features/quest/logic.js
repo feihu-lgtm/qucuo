@@ -13,6 +13,7 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { getLocalQuestStage, isLocalQuestStageFlag } from "../../domain/rules/quests/localStages.js";
 import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
+import { dishesMeetCookReq } from "../../domain/rules/quests/questCookGate.js";
 
 const noOpResult = () => ({ logs: [] });
 const invalidAmountResult = () => ({ logs: [{ t: "err", text: "  数额无效" }] });
@@ -38,6 +39,11 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
     if (!isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree, state.time)) return { changes: {} };
     if (progPre && progPre.status !== "active") return { changes: {} };
     if (!flagList((progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0])?.completionFlag).includes(targetFlag)) return { changes: {} };
+  }
+  // 下厨闸（与 questAdvanceCandidates/legworkGate 同口径）：写旗前最后一步核验
+  {
+    const cur = quest.localOnly ? (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0]) : (progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0]);
+    if (!dishesMeetCookReq(state.varTree?.世界?.灶艺?.dishes, cur?.requiresCook, progPre?.cookMark ?? 0)) return { changes: {} };
   }
   // 实物校验（localOnly 与非 local 同口径）：deliver 阶段要玩家手里真有这件东西、
   // 收件人此刻在场；collect 阶段要采集物都已在包里。❢ 面板、送礼、决斗分支都过

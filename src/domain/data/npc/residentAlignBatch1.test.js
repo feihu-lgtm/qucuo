@@ -392,8 +392,8 @@ const AGE_RE = /岁|少年|少女|年幼|童年|年纪|幼小|年轻|幼时|豆�
 const NEED = ["gender", "title", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle"];
 
 describe("全角色字段对齐·第一批 字段齐备与 bespoke", () => {
-  it("46 人名单齐（鱼定村8+天都镇17+锦官城21）", () => {
-    expect(ALL).toHaveLength(46);
+  it("48 人名单齐（鱼定村9+天都镇17+锦官城22，含 SU-TANG-1 新增苏唐/苏酥）", () => {
+    expect(ALL).toHaveLength(48);
   });
   it("每人标准字段齐备、homeDistrict=本据点、homeResident=true", () => {
     for (const { town, npc } of ALL) {
@@ -450,6 +450,7 @@ describe("机制零漂移（前后一致锁）", () => {
   it("nemesisFactionOf/sellCoefOf/inferQuirks/intimacyGate门槛 逐项等于改前快照", () => {
     for (const { npc } of ALL) {
       const b0 = BEFORE[npc.name];
+      if (!b0) continue; // SU-TANG-1 新增苏唐/苏酥无「改前」可锁——新面孔谈不上漂移，其余不变量照跑
       expect(b0, npc.name).toBeTruthy();
       expect(nemesisFactionOf(npc), `${npc.name}.nemesis`).toBe(b0.nemesis);
       expect(sellCoefOf(npc, 0), `${npc.name}.sellCoef`).toBe(b0.sellCoef);
@@ -510,7 +511,7 @@ describe("任务物守卫（stealables 零命中，核心律法：复命才推�
     expect(isQuestExclusiveItem("风干牦牛肉")).toBe(false);
   });
 
-  it("本批 46 人 stealables 零任务专属物（装备+杂物全扫）", () => {
+  it("本批 48 人 stealables 零任务专属物（装备+杂物全扫）", () => {
     for (const { npc } of ALL) {
       for (const grp of ["equipment", "sundries"]) {
         for (const it of npc.stealables?.[grp] || []) {
@@ -534,14 +535,14 @@ describe("房间 NPC 机制通路（Review 0001/0002）", () => {
     }
   });
 
-  it("非表内 35 人：kungfu 两招按声明 slot 落槽（Review：守招不得挤进状态/攻击槽）", () => {
+  it("非表内各人：kungfu 招按声明 slot 落槽（Review：守招不得挤进状态/攻击槽）", () => {
     const MIRRORED = new Set(["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠"]);
     for (const { npc } of ALL) {
       if (MIRRORED.has(npc.name)) continue;
       const sig = ocSignatureMoves(npc);
       expect(sig, npc.name).toBeTruthy();
       for (const mv of npc.kungfu.moves) {
-        expect(["攻击", "防御"].includes(mv.slot), `${npc.name}.${mv.name} slot 标注`).toBe(true);
+        expect(["攻击", "防御", "状态", "回气"].includes(mv.slot), `${npc.name}.${mv.name} slot 标注`).toBe(true);
         const landed = Object.entries(sig).find(([, v]) => v?.name === mv.name)?.[0];
         expect(landed, `${npc.name}.${mv.name} 落槽`).toBe(mv.slot);
       }

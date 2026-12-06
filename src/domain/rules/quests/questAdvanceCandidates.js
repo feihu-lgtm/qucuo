@@ -10,6 +10,7 @@ import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { getCurrentStage, isChoiceOpen, isQuestGateOpen, canBypassExclusive } from "./questEngine.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { isAtQuestPlace } from "./questPlace.js";
+import { dishesMeetCookReq } from "./questCookGate.js";
 
 const atStagePlace = (stage, room, innerRoomName) => {
   const rl = stage?.requireLocation;
@@ -31,7 +32,7 @@ function flagList(completionFlag) {
   return completionFlag ? [completionFlag] : [];
 }
 
-function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [], char }) {
+function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [], char, varTree, cookMark }) {
   if (!stage) return [];
   // deliver 闸：收件人须此刻在场（过内层可见性），交付件须真在包里
   const deliver = stage.deliver;
@@ -48,6 +49,9 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
   const collectReqs = stage.collect ? (Array.isArray(stage.collect) ? stage.collect : [stage.collect]) : [];
   if (collectReqs.some((c) => c?.item && !itemInHand(inv, c.item))) return [];
   if (!atStagePlace(stage, room, innerRoomName)) return [];
+  // 下厨闸（Review 0001）：本段激活后在该地真实做出的菜才候选——不到场点击≠做事，
+  // 没开灶则旗根本不进候选，小模型想写也写不出（judgeTurn 白名单同源拦截）。
+  if (!dishesMeetCookReq(varTree?.世界?.灶艺?.dishes, stage.requiresCook, cookMark)) return [];
   // choices 阶段：面板/说服/决斗确定性通道接管，不候选；
   // script 模式例外——非全战斗阶段保持旧「抉择走叙事」通道的系统内替代。
   if (stage.choices?.length && (questTriggerMode !== "script" || allCombat(stage))) return [];
@@ -89,7 +93,7 @@ export function questAdvanceCandidates({
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
     if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
-    const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char };
+    const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char, varTree, cookMark: prog?.cookMark ?? 0 };
     if (prog?.status === "active") {
       out.push(...stageCandidates(quest, getCurrentStage(quest, prog), ctx));
     } else {

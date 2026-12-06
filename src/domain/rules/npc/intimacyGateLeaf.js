@@ -8,6 +8,7 @@ export const ARCHETYPE_INTIMACY = {
   chivalrous: 65,    // 侠义：重礼数慢热
   proud: 75,         // 冷傲：界线最高
   devoted: 85,       // 贞烈：近乎不可
+  lively: 60,        // 明快灵动：与通用持平（adventurersIP 已在用此键，补登记防落 none——值与 none 相同，零行为漂移）
   none: 60,          // 无 archetype 通用人
 };
 

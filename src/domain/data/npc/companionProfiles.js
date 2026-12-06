@@ -194,12 +194,105 @@ export const COMPANION_PROFILES = Object.freeze({
       ]),
     }),
   }),
+
+  // 小师妹苏唐：人类同伴（非化形灵兽），beastName/humanFormFlag 为空。
+  // 设计稿第十章专稿——零年龄措辞，武学四槽显式 slot，随身零任务物。
+  suTang: Object.freeze({
+    key: "suTang",
+    beastName: null,
+    humanName: "苏唐",
+    nativeName: null,
+    aliases: Object.freeze(["苏唐", "小师妹"]),
+    title: "西蜀小厨娘",
+    gender: "女",
+    faction: "散人",
+    archetype: "lively",
+    archetypeLabel: "明快护短",
+    intimacy: { threshold: 60 },
+    homeDistrict: "鱼定村",
+    levelCap: 2,
+    humanFormFlag: null,
+    brief: "村口豆花摊的川西小厨娘，双环髻插素银小簪，嘴甜手快护短",
+    beastBrief: null,
+    personality: "川西姑娘的娇俏烟火气，明快灵动、嘴甜护短、爱吃醋不记仇；得意时扬下巴讨夸，吃醋时拿锅铲敲案板嘟囔，遇险时先护师兄。对外精打细算，对师兄永远倒贴。",
+    lifeHistory: "自幼跟着姐姐苏酥在川西跑江湖卖吃食，姐姐走商后她独自在鱼定村村口支起豆花摊，一手醪糟红糖羹引得溪边浣衣的婶子们天天来坐。赖壳宝上门刁难那日被路过的师兄救下，自此拎着酒曲与小账本随行，白日灶前利落掌事，夜里写「苏唐批」记满一本油盐账。",
+    fullBio: "苏唐，川西长大的厨娘，鱼定村村口豆花摊的掌事。身量纤秀灵巧，鹅蛋脸配亮晶晶杏眼，笑带浅梨涡，乌黑长发挽利落双环髻插素银小簪，腰间常束素布青花围裙。她爱甜酸味、糟香味、内江红糖、玫瑰花酱与师兄刚出锅的头一口菜；爱听酒坛发酵冒泡，写「苏唐批」小账本，攒银簪。双柄汤勺与一柄薄刀从不离手，灶台边练出来的一身软功轻功，真到了护师兄的时候半点不含糊。姐姐苏酥在锦官城走商，姐妹见面就拌嘴，转头又凑在一起数银簪。",
+    likes: "甜酸味、糟香味、内江红糖、玫瑰花酱、师兄刚出锅的头一口菜；爱听酒坛发酵冒泡，写「苏唐批」小账本，攒银簪。",
+    hobby: "守在酒窖边听坛子里咕嘟冒泡，或趴在账台上写「苏唐批」，把每日出菜得失记成一本油盐账。",
+    tradeStyle: "对外精打细算、一文钱恨不得掰成两半使；对师兄永远倒贴，好酒好菜先紧着他。",
+    kungfu: Object.freeze({
+      school: "苏家灶看门手·双勺薄刀",
+      neigongName: "灶火温养诀",
+      qinggongName: "檐前避油步",
+      weapon: "双柄汤勺 / 薄刀",
+      desc: "灶台边练出来的软功轻功，路数杂着奇门——双柄汤勺点穴泼辣、薄刀贴身游走，讲究一个手快心细、借力卸力。",
+      moves: Object.freeze([
+        Object.freeze({
+          slot: "攻击", archetype: "快攻", name: "飞勺点椒",
+          desc: "双柄汤勺连环疾点，快得只见勺影不见手，勺头带着花椒麻劲扑面，中者气息一乱。",
+        }),
+        Object.freeze({
+          slot: "防御", archetype: "防守反击", name: "灶台稳架",
+          desc: "端锅侧闪的功底，沉腰坐胯借势一卸，像让开一勺滚油，来力贴着身侧滑走。",
+        }),
+        Object.freeze({
+          slot: "状态", archetype: "牵制", name: "五味呛烟",
+          desc: "扬手泼出一把花椒混着热油烟气，呛得敌手眼泪横流、睁眼看人不真，命中大减。",
+        }),
+        Object.freeze({
+          slot: "回气", archetype: "回气", name: "趁热抿汤",
+          desc: "就势抿一口随身温着的甜汤，热流顺着喉咙暖进四肢，气血回匀、气力渐复。",
+        }),
+      ]),
+    }),
+    bodyProfile: Object.freeze({
+      height: "身量纤秀灵巧，站在灶台前刚好够得着吊柜，往师兄身边一站只到他肩头",
+      build: "腰肢细软，常束一条素布青花围裙，系带在身后打个利落的蝴蝶结；常年颠勺端锅，手腕小臂利落有劲",
+      face: "鹅蛋脸配一双亮晶晶的杏眼，笑起来两边浅梨涡，得意时扬下巴，吃醋时腮帮微鼓",
+      skin: "肌肤温润，透着灶火烘出来的浅粉暖意，指尖常年沾着面粉与糖霜的细白",
+      hair: "乌黑长发挽利落双环髻，一边插一支素银小簪，灶前忙碌时碎发贴在颈侧",
+      voice: "嗓音清脆甜软，带川西尾音，喊师兄时尾音往上挑，嘟囔时拿锅铲敲案板打着拍子",
+      clothing: "素布青花围裙罩着贴身短襦，袖口挽到小臂，腰间布兜里插着双柄汤勺，薄刀收在鞘里挂在一旁",
+      scars: "指腹与掌心有几处极浅的烫痕油星印，是灶台前练手艺留下的，她管它们叫「厨子章」",
+      scent: "周身常染醪糟甜香、桂花糖与新鲜灶火烟气，凑近了发间还有一丝玫瑰酱的暖甜",
+      intimate: "白日灶前利落掌事，夜里卸下围裙便换了个人——微醺时身子软软地粘过来撒娇，灶火烘暖的肌肤贴着人不肯撒手",
+      sensitive: "耳后与颈侧（被凑近说话就缩脖子笑）、腰肢系带处（指尖一勾就痒得躲）、梨花涡边被拇指蹭过时会红了脸安静半晌",
+      habit: "得意时扬着下巴讨夸，夸完了往人怀里钻；吃醋时拿锅铲敲案板嘟囔，转眼又端来一碗甜汤赔不是；粘人时喜欢从背后环住腰，下巴搁在人肩窝里头看她的小账本",
+    }),
+    nsfwProfile: Object.freeze({
+      summary: "苏唐是成年的川西厨娘，白日灶前利落掌事、精打细算，夜里卸下围裙微醺粘人，身子上还带着灶火烘出来的暖意与醪糟甜香，娇俏里透着烟火气的媚。",
+      chest: "肩薄背秀，围裙系带勒出纤细腰身，胸口短襦下起伏温软，灶火烘得肌肤常年暖粉，贴着人像揣了个小暖炉。",
+      breasts: "一对不大却挺拔软弹的酥乳，被围裙带勒出乖巧的弧度；动情时隔着短襦都能觉出温热，乳尖敏感得紧，指腹一碰就缩着身子往人怀里躲，嘴里还要嘟囔着讨饶。",
+      butt: "腰下收出一双小巧紧实的蜜桃臀，围裙带子在身后打的结正落在尾椎上方，一扯就散；拍上去弹手，她会把脸埋进人肩窝里哼唧。",
+      vulva: "腿心温软湿热，情动时比灶上的甜汤还要烫上几分；平日里利落爽利的人，到了这时候只会软软地攀着人，川西尾音碎成一片。",
+      legsAndFeet: "双腿纤秀匀称，赤足踩在灶台边的青石上惯了的，脚心薄却怕痒，被捉住脚踝就笑着讨饶。",
+      sensitive: "耳后颈侧、腰肢系带处、梨涡边的脸颊，以及被灶火暖透了的腿心。",
+      habit: "微醺后最粘人，喜欢从背后环住腰把下巴搁在肩窝里，再慢慢蹭到人怀里坐着；动情时爱拿小账本赌气似的敲人胸口，转头又软声讨夸；事毕必要喝一口温甜汤，然后猫一样蜷着不肯动。",
+    }),
+    firstJoinCue: "苏唐把酒曲纸包与小账本往怀里一揣，解下豆花摊的布招子卷好，脆生生冲师兄一笑：「灶台我跟定了——以后你的头一口菜，都得先过我这一关。」",
+    carry: Object.freeze([
+      Object.freeze({ name: "绣花围裙带", category: "misc", quality: "绿", slot: "equipment", cherish: 90, sellable: false }),
+      Object.freeze({ name: "白瓷调味小碟", category: "misc", quality: "白", slot: "bag" }),
+      Object.freeze({ name: "甜酒曲纸包", category: "misc", quality: "绿", slot: "bag" }),
+      Object.freeze({ name: "桂花糖粒", category: "misc", quality: "白", slot: "bag" }),
+    ]),
+    stealables: Object.freeze({
+      equipment: Object.freeze([
+        Object.freeze({ name: "绣花围裙带", quality: "绿", desc: "素布青花围裙的系带，针脚细密，尾端绣着一朵极小的辛夷花", slot: "equipment", cherish: 90, sellable: false }),
+      ]),
+      sundries: Object.freeze([
+        Object.freeze({ name: "白瓷调味小碟", desc: "巴掌大的白瓷小碟，调蘸水品咸淡专用", slot: "bag" }),
+        Object.freeze({ name: "甜酒曲纸包", desc: "油纸包着的一小块甜酒曲，闻着有淡淡糟香", slot: "bag" }),
+        Object.freeze({ name: "桂花糖粒", desc: "小陶罐装的桂花糖粒，闲时含一颗，做菜时撒一撮", slot: "bag" }),
+      ]),
+    }),
+  }),
 });
 
 const BY_ALIAS = new Map();
 for (const profile of Object.values(COMPANION_PROFILES)) {
   BY_ALIAS.set(profile.key, profile);
-  BY_ALIAS.set(profile.beastName, profile);
+  if (profile.beastName) BY_ALIAS.set(profile.beastName, profile);
   BY_ALIAS.set(profile.humanName, profile);
   if (profile.nativeName) BY_ALIAS.set(profile.nativeName, profile);
   for (const alias of profile.aliases) BY_ALIAS.set(alias, profile);

@@ -30,6 +30,7 @@ import lanjieImg from "../../../assets/portraits/lanjie.webp";
 import luoqiImg from "../../../assets/portraits/luoqi.webp";
 import gazeImg from "../../../assets/portraits/gaze.webp";
 import xuannuImg from "../../../assets/portraits/xuannu.webp";
+import { getCompanionProfile } from "../../data/npc/companionProfiles.js";
 
 // key 是角色名（跟 MVU 变量树/room.npcs 里的名字对应），value 是 Vite
 // 处理过的图片 URL（构建后指向打包产物里的静态资源路径，不是 base64，
@@ -211,6 +212,8 @@ export function setPearlForm(key) {
 export function getCompanionForm(key) {
   if (key === "snowLeopard") return getSnowLeopardForm();
   if (key === "pearl") return getPearlForm();
+  // 人类本体同伴（无兽形，如苏唐）：形态缺省即人形，无 beast 一说
+  if (!getCompanionProfile(key)?.beastName) return "form1";
   return "beast";
 }
 export function setCompanionForm(key, formKey) {

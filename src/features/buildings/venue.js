@@ -8,7 +8,7 @@ import {
   canUseTechnique, computeDish, genericDishEffect, matchRecipe,
 } from "../../domain/rules/economy/cooking.js";
 import {
-  cookLedgerOf, cookScore, judgeFlavor, knownTechniques, potGainFor, recordCook, scoreTier, withCookLedger,
+  cookLedgerOf, cookScore, judgeFlavor, knownTechniques, potGainFor, recordCook, scoreTier, withCookLedger, recordDishEntry,
 } from "../../domain/rules/economy/cookArt.js";
 import {
   addPrivateRecipe, canRegisterPrivateRecipe, judgeFreestyleCook, matchPrivateRecipe, patinaEffectOf, recordPatinaCook,
@@ -23,6 +23,8 @@ import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
 import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
 import { readLivelihood, recordDish } from "../../domain/rules/life/livelihood.js";
+import { busySnackEligible, nextBusySnack, recordBusySnack } from "../../domain/rules/companion/suTangKitchen.js";
+import { makeNamedItem } from "../../domain/data/items/catalog.js";
 
 // 烹饪分赠（合稿「丐帮·七、7.1」加分行为 4）：在破庙大灶亲手烹饪分赠流民、
 // 请严九斤品鉴，丐帮三星分舵 +4，严九斤/白婶好感微增。菜不分出去自己吃就无此收益。
@@ -140,6 +142,15 @@ export function cookMeal(state, {
     });
     if (reg.added) { finalLedger = reg.ledger; registeredRecipe = reg.entry; }
   }
+  // 出菜流水入账（Review 0001 修·段级 requiresCook 闸判据）：叠在 COOK-4 账末段——
+  // 在哪间灶、什么时候、多少分，账上没有就是没做，任务「去某地做某事」的「做」凭这笔说话。
+  finalLedger = recordDishEntry(finalLedger, {
+    name: dish.name || null,
+    district: state.room?.name || null,
+    inner: state.innerRoomName || null,
+    time: Number.isFinite(state.time) ? state.time : null,
+    score: score.total,
+  });
 
   // 独立出菜记一道（掌勺梯子 dishes/均分只读这本账，漏记则永不晋升——Review 修）
   const lv0 = readLivelihood(state.varTree);
@@ -153,6 +164,20 @@ export function cookMeal(state, {
     },
   };
   if (potGain > 0) changes.pot = (state.pot || 0) + potGain;
+
+  // 副厨双通道（设计稿 §10.2）：主厨掌勺时苏唐在队即并行备一道小吃，
+  // 不进主厨的锅、不动玩家食材账——料头出她自己围裙兜，一日一道按轮转。
+  // 确定性落账，叙事由 settle 提示词带给 AI；AI 写不写得出来，小吃都已在篮里。
+  // day 复用上方 KITCHEN-1 的 dayOfTime 同一日序，账与练艺/评分同口径。
+  let busySnack = null;
+  if (busySnackEligible(state.companionState, day)) {
+    const pick = nextBusySnack(state.companionState);
+    busySnack = { ...pick.snack, index: pick.index };
+    // 名录实例化（Review 必修）：四道小吃在册带 consumable/食品标签，玩家拿到真能服食；
+    // 不用散字面量——无名录的物件 consumableOfItem 与 FoodPouch 一概不认。
+    nextInventory.push(makeNamedItem(busySnack.name) || { name: busySnack.name, category: "misc", quality: busySnack.quality, desc: busySnack.desc });
+    changes.companionState = recordBusySnack(state.companionState, { day, index: pick.index });
+  }
   if (shareRule) {
     const writeLedger = changes.varTree;
     changes.varTree = (prev) => {
@@ -203,6 +228,7 @@ export function cookMeal(state, {
       text: `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`} · 气血回复 ${dish.hpDelta} 点${buffText ? ` · ${buffText}` : ""}`,
     }];
   logs.push(...artLogs);
+  if (busySnack) logs.push({ t: "stat", text: `  苏唐在旁边小灶并行备了一碟「${busySnack.name}」，用青花布盖好搁进篮里` });
   const ingredients = materials.map((name) => (INGREDIENT_LORE[name] ? `${name}（${INGREDIENT_LORE[name]}）` : name)).join("、");
   const techDesc = TECHNIQUES[techniqueId]?.desc;
   const flavorClause = flavorId ? `，调的是${FLAVOR_BY_ID[flavorId].name}味` : "";
@@ -213,9 +239,12 @@ export function cookMeal(state, {
   const settle = freestyle
     ? `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这几样本无成法，全凭灶上灵机——请你给这道菜起个贴切的名字（不超过七字，要见料性、见手法），并就其色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号。${ending}`
     : `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这一番炮制，做出一道「${dish.name}」。请就这道菜的色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号。${ending}`;
-  const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${shareRule ? "分赠给了流民与严九斤" : "趁热吃了"}`;
+  const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${shareRule ? "分赠给了流民与严九斤" : "趁热吃了"}${busySnack ? `；苏唐在旁并行备了一碟「${busySnack.name}」` : ""}`;
+  const settle2 = busySnack
+    ? `${settle}与此同时，苏唐在旁边的自用小灶上并行备出一碟「${busySnack.name}」（${busySnack.desc}），不叨扰主厨——请就这双灶并行的烟火气再补一两句，收在她盖碟搁篮的小动作上。`
+    : settle;
   // cook 带出灶上实际评分（KITCHEN-2 呈菜定价同源用，纯增字段不改现有调用方）
-  return { changes, logs, settle, settleOptions: { settleFact }, cook: { score: score.total, tier: scoreTier(score.total).label } };
+  return { changes, logs, settle: settle2, settleOptions: { settleFact }, cook: { score: score.total, tier: scoreTier(score.total).label } };
 }
 
 const SEVEN_DIMS = ["根骨", "悟性", "体魄", "魅力", "智谋", "身法", "气运"];

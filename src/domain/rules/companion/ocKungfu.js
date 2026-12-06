@@ -17,7 +17,7 @@ import { NPC_SIGNATURE_MOVES } from "../../data/npc/npcSignatureMoves.js";
 
 // 槽位优先序（同分时先来先占）：沿用旧约定「首招攻击，其次状态，再次防御」，
 // 招名描述都判不出倾向的 OC（只有招名没有描述）行为与旧版一致。
-const SLOT_ORDER = ["攻击", "状态", "防御", "疗伤"];
+const SLOT_ORDER = ["攻击", "状态", "防御", "疗伤", "回气"]; // 回气仅经显式 slot 声明落入（无关键词自动评分），不改未声明者的旧行为
 
 // 关键词（招名+描述合并匹配，每命中一次记一分）。刻意不含"乱""手"这类
 // 在武侠招名里到处都是的单字——"漫天花雨撒金钱"的"乱扔"不能把攻击招判成状态招。
@@ -54,7 +54,7 @@ const scoreOf = (text, slot) => (text.match(KEYWORDS[slot]) || []).length;
 function slotScores(move, index) {
   const text = stripNegated(`${move.name || ""}${move.desc || move.effect || ""}`);
   const scores = {};
-  for (const slot of SLOT_ORDER) scores[slot] = scoreOf(text, slot);
+  for (const slot of SLOT_ORDER) { if (!KEYWORDS[slot]) continue; scores[slot] = scoreOf(text, slot); } // 回气无关键词表：评分跳过，否则 match(undefined) 空正则全体白捡 1 分
   if (index === 0) scores.攻击 += 0.5;
   return scores;
 }
@@ -76,7 +76,7 @@ export function ocSignatureMoves(adv) {
   moves.forEach((m, i) => {
     const scores = slotScores(m, i);
     SLOT_ORDER.forEach((slot, order) => {
-      if (slot === "疗伤" && scores[slot] <= 0) return;
+      if ((slot === "疗伤" || slot === "回气") && (scores[slot] || 0) <= 0) return; // 回气无关键词评分：只经显式 slot 声明落入；scores 缺键为 undefined，undefined<=0 是 false，必须用 || 0 兜底否则候选漏闸、排序分污染
       candidates.push({ i, slot, score: scores[slot], order });
     });
   });

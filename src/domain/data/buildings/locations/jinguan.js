@@ -81,6 +81,10 @@ export const jinguan = [
       desc: "锦官城最好的酒楼，菜式精细，佐酒话聊，临时战斗加成比村里饭馆更强。",
     },
     {
+      id: "kitchen_zuixian", name: "醉仙楼·后厨", type: BUILDING_TYPE.KITCHEN,
+      desc: "醉仙楼后院大厨房，三眼大灶、蒸笼案板俱全。楼里设席，灶上真章都出自这间厨房。",
+    },
+    {
       id: "bank_jingguan", name: "永盛钱庄", type: BUILDING_TYPE.BANK,
       desc: "存取银两，跨据点余额共享。存款生息，不用把钱都带在身上了。",
     },

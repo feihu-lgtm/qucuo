@@ -94,6 +94,9 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
     status: justCompleted ? "completed" : "active",
     outcome: justCompleted ? outcome : progress.outcome,
     completedAt: justCompleted ? now : progress.completedAt,
+    // 段激活刻出菜流水位置：requiresCook 段只认这一刻之后入账的菜——
+    // 不用时钟对表（任务戳是真钟毫秒、灶账是游戏时辰），流水序号天然有序。
+    cookMark: (gameState.varTree?.世界?.灶艺?.dishes || []).length,
   };
   return { progress: nextProgress, advanced: true, justCompleted, completedStage: stage, hitFlags };
 }
