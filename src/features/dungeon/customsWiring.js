@@ -4,9 +4,25 @@
 import { customsFor } from "../../plugins/dungeon/data/customs/index.js";
 import { FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
 
-// 包定位：先按据点，再按主家/选角所属势力（cast.faction），取不到 null（旧档无包不炸）。
+import { getResidentNpcByName } from "../../domain/data/npc/residentNpcs.js";
+
+// 主家名册档案定包（调度裁决）：宴事风俗随主家的人——cast.protagonist/couple/coupleNames/mourner
+// 逐一经 resident 名册取 npc.faction 命中包；死者（deceased）不作主家。取不到再回落 district。
 export function packForCast(cast) {
   if (!cast) return null;
+  const hosts = [
+    cast.protagonist,
+    ...(Array.isArray(cast.coupleNames) ? cast.coupleNames : []),
+    ...(Array.isArray(cast.couple) ? cast.couple : []),
+    cast.mourner,
+  ].filter(Boolean);
+  for (const name of hosts) {
+    const npc = getResidentNpcByName(name);
+    if (npc?.faction) {
+      const hit = customsFor(npc.faction);
+      if (hit) return hit;
+    }
+  }
   return customsFor(cast.district) || (cast.faction ? customsFor(cast.faction) : null) || null;
 }
 

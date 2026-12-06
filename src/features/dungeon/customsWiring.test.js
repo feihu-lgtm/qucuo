@@ -12,6 +12,7 @@ import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
 import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
 import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
 import { FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
+import { allResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 
 const dish = (seq, over = {}) => ({
   seq, name: `菜${seq}`, district: "鱼定村", time: 10, score: 62,
@@ -58,6 +59,22 @@ describe("customs 接线·包定位与名录", () => {
         expect(packForCast({ district: alias })?.id, `${c.id} alias ${alias}`).toBe(c.id);
       }
     }
+  });
+  it("19 包每包至少一个真实名册主家能经 packForCast 取到（调度裁决回归）", () => {
+    for (const c of CUSTOMS) {
+      const host = allResidentNpcs().find((npc) => {
+        const cast = { district: npc.homeDistrict, protagonist: npc.name };
+        return packForCast(cast)?.id === c.id;
+      });
+      expect(host, `${c.id} 无名册主家可取到`).toBeTruthy();
+    }
+  });
+  it("主家 faction 优先于据点：青城派主家在锦官城办宴取青城包", () => {
+    const qc = allResidentNpcs().find((n) => n.faction === "青城派");
+    expect(qc, "名册须有青城派人物").toBeTruthy();
+    expect(packForCast({ district: "锦官城", protagonist: qc.name })?.id).toBe("qingcheng_emei");
+    // 死者不作主家：deceased 不参与定位
+    expect(packForCast({ district: "无名小村", deceased: qc.name })).toBe(null);
   });
   it("cast.faction 兜底定位；无包旧档返回 null 不炸", () => {
     expect(packForCast({ district: "无名小村", faction: "喇嘛庙" })?.id).toBe("lama");
