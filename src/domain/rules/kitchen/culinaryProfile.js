@@ -83,6 +83,8 @@ const MEAT_NAME_RE = /肉|鱼|鸡|鸭|鹅|猪|牛|羊|兔|鸽|蛙|鳝|虾|蟹|�
 const ORIGIN_PREFIX_RE = /^(鱼定村|熊山|雪山|大草甸|贡措海|锦官城|黑风寨|雅江|汉源|青衣江|潼川|内江|天都镇|喇嘛庙|宣威|叙府|峨眉|康定|打箭炉)/;
 const meatByName = (m) => {
   const name = String(m);
+  // 蛋类属腥（寺院素斋真实口径），名录把蛋归「其他」区，须在分区判定前拦截（Review 二轮 0001 修）
+  if (/蛋/.test(name)) return true;
   // 名录分区为准：肉/鱼两区判荤，其余区（调料/菜/主食…）判素，不被地名误导
   const zone = pouchZoneOf(name);
   if (zone) return zone === "肉" || zone === "鱼";

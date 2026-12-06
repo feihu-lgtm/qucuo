@@ -50,6 +50,14 @@ describe("dishTasteFacts", () => {
     expect(dishTasteFacts({ materials: ["青衣江团鱼"] }).meat).toBe(true);
     expect(dishTasteFacts({ materials: ["鱼定村腊肉"] }).meat).toBe(true); // 名录外：剥前缀后「腊肉」中
   });
+
+  it("蛋类属腥：鸡蛋/鸭蛋/皮蛋判荤，素席犯忌（Review 二轮锁）", () => {
+    for (const egg of ["鸡蛋", "鸭蛋", "皮蛋"]) {
+      expect(dishTasteFacts({ materials: [egg] }).meat).toBe(true);
+    }
+    const monk = deriveCulinaryProfile({ name: "僧", faction: "喇嘛庙" });
+    expect(scoreDishForDiner({ score: 60, materials: ["鸡蛋"] }, monk).offended).toBe(true);
+  });
 });
 
 describe("scoreDishForDiner 逐人判定", () => {
