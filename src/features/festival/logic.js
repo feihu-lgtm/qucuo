@@ -447,9 +447,14 @@ export function knownIntel(varTree, monthIndex, contestId) {
   return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
 }
 
+export function rumorsOf(varTree, monthIndex, contestId) {
+  const list = readPaomaBook(varTree)[monthIndex]?.rumors?.[contestId];
+  return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
+}
+
 export function liveOdds(state, contestId) {
   const { monthIndex } = getPaomaCycleInfo(state.time);
-  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId));
+  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId), rumorsOf(state.varTree, monthIndex, contestId));
 }
 
 export function betLensOf(state) {
@@ -558,7 +563,7 @@ export function settleIntel(state, contestId) {
       return { ...ed, intel: { ...intel, [contestId]: list.includes(hit.npcId) ? list : [...list, hit.npcId] } };
     }),
   };
-  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId]);
+  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId], rumorsOf(state.varTree, monthIndex, contestId));
   const odds = after.find((o) => o.npcId === hit.npcId)?.odds;
   return {
     changes,
