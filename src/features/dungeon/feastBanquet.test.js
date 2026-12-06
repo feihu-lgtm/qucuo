@@ -260,7 +260,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
     expect(out.facts).toContain("断料");
   });
 
-  it("断料纯银应急采买：扣银入采买账（后台在册累 spent）", async () => {
+  it("断料纯银应急采买·后台在册未结算：只累 spent 不扣腰包（防双扣回归锁）", async () => {
     const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
@@ -268,8 +268,50 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
     const st = mkFull(inst, id, [dish(1)]);
     const out = settleBanquetRound(st, { id });
     const next = applyChanges(st, out.changes);
-    expect(next.char.money).toBe(90); // 100-10
-    expect(next.varTree.世界.盛事[id].后台.spent).toBe(10);
+    expect(next.char.money).toBe(100); // 腰包分文未动
+    expect(next.varTree.世界.盛事[id].后台.spent).toBe(10); // 只累采买账
+  });
+
+  it("断料纯银应急采买·无后台场次：只扣腰包恰 -10 不碰采买账", async () => {
+    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { id, inst } = seedFeast("shou");
+    inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
+    const st = mkFull(inst, id, [dish(1)]);
+    const out = settleBanquetRound(st, { id });
+    const next = applyChanges(st, out.changes);
+    expect(next.char.money).toBe(90);
+    expect(next.varTree.世界.盛事[id].后台?.spent ?? 0).toBe(0);
+  });
+
+  it("断料纯银应急采买·招商已结算：只扣腰包不改 spent", async () => {
+    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { id, inst } = seedFeast("shou");
+    inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
+    inst.后台 = { configured: true, cost: 80, spent: 5 };
+    inst.招商 = { settled: true, day: 1, buyers: [], revenue: 0 };
+    const st = mkFull(inst, id, [dish(1)]);
+    const out = settleBanquetRound(st, { id });
+    const next = applyChanges(st, out.changes);
+    expect(next.char.money).toBe(90); // 腰包扣
+    expect(next.varTree.世界.盛事[id].后台.spent).toBe(5); // spent 原封不动
+  });
+
+  it("组织者场次端到端：断料采买→招商结算，玩家总银净减恰 10（不双扣不漏扣）", async () => {
+    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { settleOrganizerVendors } = await import("./feastVariant.js");
+    const { id, inst } = seedFeast("shou");
+    inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
+    inst.后台 = { configured: true, cost: 0, spent: 0, hostGrant: 0, config: { 预算: { 垫付: 0 }, 招商外售: [] } };
+    const st = mkFull(inst, id, [dish(1)]);
+    // 第一刀：断料巡——腰包不动，spent 累 10
+    const out1 = settleBanquetRound(st, { id });
+    const mid = applyChanges(st, out1.changes);
+    expect(mid.char.money).toBe(100);
+    expect(mid.varTree.世界.盛事[id].后台.spent).toBe(10);
+    // 第二刀：招商结算——spent 进预算，净额 -10 回腰包
+    const out2 = settleOrganizerVendors(mid, { id });
+    const fin = applyChanges(mid, out2.changes);
+    expect(fin.char.money).toBe(90); // 全程净减恰 10 两
   });
 
   it("投毒巡：宿敌在册才出事，识破/未破分支与检定一致且零预制正文", async () => {

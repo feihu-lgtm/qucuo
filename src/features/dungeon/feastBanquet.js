@@ -90,8 +90,11 @@ export function settleBanquetRound(state, { id } = {}) {
   const suTangActive = helpers.includes("苏唐") && busySnackEligible(state?.companionState, day);
   const helperBonus = helperBonusOf(helpers, state, day);
   const meterDeltaTotal = result.meterDelta + helperBonus;
-  // 断料：probe 已保覆盖；这里取定实扣清单
+  // 断料：probe 已保覆盖；这里取定实扣清单。
+  // 采买银只落一处：后台在册且招商未结算 → 累进采买账 spent（散席统一结）；
+  // 否则（无后台/已结算）→ 只扣玩家腰包，不碰 spent——同一事实绝不双扣。
   const shortage = round === shortageRoundOf(id) ? shortageCover(state) : null;
+  const budgetPath = !!(shortage?.silver > 0 && cur.后台?.configured && !cur.招商?.settled);
   // 投毒：溯源仇怨/暗流账，取不到不出；识破复用 judgePoisonAttempt 同一检定链
   const poisoner = round === poisonRoundOf(id) ? poisonSourceOf(state.varTree, district) : null;
   const poison = poisoner ? poisonDetect(state, id, round, poisoner) : null;
@@ -132,13 +135,11 @@ export function settleBanquetRound(state, { id } = {}) {
         const cur = attrs.好感度 ?? 0;
         out = { ...out, 角色: { ...out.角色, [name]: { ...attrs, 好感度: Math.max(0, cur - 10) } } };
       }
-      // 应急采买银入采买账（后台在册则实支累账；不在册也是真花掉——银两已离玩家腰包）
-      if (shortage?.silver > 0) {
+      // 应急采买银入采买账：仅当走预算通道（后台在册且未结算）才累 spent
+      if (shortage?.silver > 0 && budgetPath) {
         const feast = out.世界?.盛事?.[id];
-        if (feast?.后台?.configured) {
-          const backend = { ...feast.后台, spent: (feast.后台.spent || 0) + shortage.silver };
-          out = { ...out, 世界: { ...out.世界, 盛事: { ...out.世界.盛事, [id]: { ...feast, 后台: backend } } } };
-        }
+        const backend = { ...feast.后台, spent: (feast.后台.spent || 0) + shortage.silver };
+        out = { ...out, 世界: { ...out.世界, 盛事: { ...out.世界.盛事, [id]: { ...feast, 后台: backend } } } };
       }
       // 投毒角色账：识破——宿敌立生气账（结仇走既有 anger 通道，与 darkGiftHook 同口径）；
       // 未破——主家对掌勺（玩家）震怒记仇？不——主家好感账只降玩家在主家眼中的分量，
@@ -174,7 +175,7 @@ export function settleBanquetRound(state, { id } = {}) {
       }
       changes.inv = inv;
     }
-    if (shortage.silver > 0) {
+    if (shortage.silver > 0 && !budgetPath) {
       changes.char = { ...(state.char || {}), money: Math.max(0, (state.char?.money ?? 0) - shortage.silver) };
     }
   }

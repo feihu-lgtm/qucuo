@@ -399,7 +399,7 @@ export function settleOrganizerVendors(state, { id } = {}) {
   // 认购进账归预算池；暗流风险权重落账（压轴生成时 feastClimax 读取）。
   const budget = settleBudget({
     allocated: (backend.hostGrant || 0) + (backend.config?.预算?.垫付 || 0),
-    spent: backend.cost || 0, revenue: result.revenue,
+    spent: (backend.cost || 0) + (backend.spent || 0), revenue: result.revenue,
   });
   const vendoring = {
     settled: true, day, buyers: result.buyers, revenue: result.revenue,
