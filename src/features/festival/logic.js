@@ -31,6 +31,11 @@ import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js"
 export { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag } from "../../domain/rules/festival/paomaInn.js";
 export { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { seededRand } from "../../utils/seededRandom.js";
+import {
+  HORSE_SOURCES, readStable, expireLoans, activeHorse, buyHorse, tameWildHorse, borrowHorse,
+  grantPrizeHorse, setActiveHorse, feedHorse, restHorse, recordTrip, spookCheck, mountRaceBonus,
+} from "../../domain/rules/festival/horseStable.js";
+import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
 import { buildingLens } from "../../domain/rules/livingWorld/buildingLens.js";
 import { festivalBetCap, festivalOddsMult } from "../../domain/rules/livingWorld/buildingRules/festival.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -121,15 +126,21 @@ export function judgeContest(state, contestId, { tactics, mode } = {}) {
     return { score: r.finalScore, win: r.won, segments: null, arrows: r.arrows, mode: r.mode };
   }
   if (contestId === "saima") {
+    // PAOMA-2：出赛坐骑加成 ±15；坐骑记恨魁首骑手时种子化判惊马。
+    const horse = activeHorse(readStable(state.varTree), state.time || 0);
+    const spook = spookCheck(horse, contest.champion?.name, getPaomaCycleInfo(state.time).monthIndex);
+    const bonus = mountRaceBonus(horse);
     const r = resolveHorseRace({
       special: state.char?.special,
       tactics,
+      mountBonus: bonus + spook.delta,
       meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
       // 只认本届（Review #1）：跨届喂过不算——往届旗是别的 monthIndex。
       horseFed: (state.flags || []).includes(`paoma_horse_fed_${getPaomaCycleInfo(state.time).monthIndex}`),
       rng: seededRand(0, `paomaRace|${getPaomaCycleInfo(state.time).monthIndex}`),
     });
-    return { score: r.finalScore, win: r.won, segments: r.segments, tactics: tactics || ["steady", "inner", "sprint"] };
+    const mount = horse ? { id: horse.id, label: horse.label, bonus, spooked: spook.spooked } : null;
+    return { score: r.finalScore, win: r.won, segments: r.segments, tactics: tactics || ["steady", "inner", "sprint"], mount };
   }
   const { score, win } = contestResult(state.char, contest);
   return { score, win, segments: null };
@@ -154,6 +165,14 @@ export function settleEnterContest(state, contestId, { tactics, mode, dayIdx, ju
   const facts = contestFactsText(contest, contestId, judged, state);
   // 预制成品句（winSettle/loseSettle）已废——事实全部走 facts 提示词交 AI 写，不再直出玩家正文。
   if (!win) return { changes, logs, facts };
+  if (contestId === "saima") {
+    const { monthIndex } = getPaomaCycleInfo(state.time);
+    const prize = grantPrizeHorse(expireLoans(readStable(state.varTree), state.time || 0), { monthIndex });
+    if (prize.ok) {
+      mergeChange(changes, "varTree", stableWrite(state.time, (st) => grantPrizeHorse(st, { monthIndex })));
+      logs.push({ t: "sys", text: `  【跑马大会·${contest.title}】彩头：一匹${prize.horse.label}牵进了你的马厩。` });
+    }
+  }
   // 首次夺魁：onReach 经任务链发（forceAdvanceQuest），不叠加 purse；
   // 任务已完成后各届再夺魁：只发 purse 银两。
   const quest = QUCUO_QUESTS.find((q) => q.id === `paoma_${contestId}`);
@@ -173,6 +192,7 @@ function contestFactsText(contest, contestId, judged, state) {
     `赛事：${contest.title}（跑马大会正日）`,
     `玩家成绩 ${judged.score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分，结果：${judged.win ? "夺魁" : "未夺魁"}`,
   ];
+  if (judged.mount) lines.push(`坐骑：${judged.mount.label}，加成 ${judged.mount.bonus}${judged.mount.spooked ? `，见到${contest.champion?.name}记起旧仇发惊尥蹶子` : ""}`);
   if (judged.segments) {
     const names = { inner: "内道抢弯", steady: "稳扎稳打", sprint: "末段冲刺" };
     judged.segments.forEach((seg) => {
@@ -495,4 +515,98 @@ export function settlePaomaBonusDuel(state, trainerKey, outcome) {
       { t: "sys", text: `  【加赛】${trainer.faction}声誉 +5（现 ${repAfter}），获得 ${entry.name}。` },
     ],
   };
+}
+
+// —— PAOMA-2 马与马厩：varTree.世界.马厩 经 applyResult 落账；规则全在 domain/rules/festival/horseStable.js ——
+// varTree 写入在最新快照上重放同一纯函数（先收回到期借马），判定不通过则原样返回。
+function stableWrite(time, step) {
+  return (prev) => {
+    const r = step(expireLoans(readStable(prev), time || 0));
+    if (!r.ok) return prev;
+    const world = prev?.世界 || {};
+    return { ...prev, 世界: { ...world, 马厩: r.stable } };
+  };
+}
+const liveStable = (state) => expireLoans(readStable(state.varTree), state.time || 0);
+const roomHas = (state, npcName) => (state.room?.npcs || []).some((n) => n?.name === npcName);
+const sys = (text) => ({ t: "sys", text: `  ${text}` });
+
+export function stableBuyHorse(state) {
+  const args = { time: state.time || 0, money: state.char?.money || 0, sellerPresent: roomHas(state, HORSE_SOURCES.马帮.npcName) };
+  const r = buyHorse(liveStable(state), args);
+  if (!r.ok) return err(r.reason);
+  return {
+    changes: {
+      char: { ...(state.char || {}), money: (state.char?.money || 0) - r.price },
+      time: (state.time || 0) + 1,
+      varTree: stableWrite(state.time, (st) => buyHorse(st, args)),
+    },
+    logs: [sys(`【马厩】花 ${r.price} 两从${HORSE_SOURCES.马帮.npcName}手里买下一匹${r.horse.label}。`)],
+  };
+}
+
+export function stableTameHorse(state) {
+  const args = { time: state.time || 0, roomName: state.room?.name, special: state.char?.special };
+  const r = tameWildHorse(liveStable(state), args);
+  if (!r.ok) return err(r.reason);
+  if ((state.flags || []).includes(r.attemptKey)) return err("这片野地今天已经套过马了，马群早跑远了。");
+  const changes = { flags: [...(state.flags || []), r.attemptKey], time: (state.time || 0) + 2 };
+  if (!r.tamed) return { changes, logs: [sys(`【驯野马】${r.horse.label}甩脱了套索（${r.power + r.roll} / ${r.dc}）。`)] };
+  changes.varTree = stableWrite(state.time, (st) => tameWildHorse(st, args));
+  return { changes, logs: [sys(`【驯野马】套住一匹${r.horse.label}，牵回了马厩（${r.power + r.roll} / ${r.dc}）。`)] };
+}
+
+export const horseLoanFlag = (monthIndex) => `paoma_horse_loan_${monthIndex}`;
+
+export function stableBorrowHorse(state) {
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  if ((state.flags || []).includes(horseLoanFlag(monthIndex))) return err("这一届已经借过跑马山的马了。");
+  const args = { time: state.time || 0, monthIndex, lenderPresent: roomHas(state, HORSE_SOURCES.暂借.npcName) };
+  const r = borrowHorse(liveStable(state), args);
+  if (!r.ok) return err(r.reason);
+  return {
+    changes: {
+      flags: [...(state.flags || []), horseLoanFlag(monthIndex)],
+      varTree: stableWrite(state.time, (st) => borrowHorse(st, args)),
+    },
+    logs: [sys(`【马厩】${HORSE_SOURCES.暂借.npcName}借你一匹${r.horse.label}，七天后要还。`)],
+  };
+}
+
+export function stableFeedHorse(state, horseId, itemName) {
+  // 进行中任务还要交付/消耗的草料（如梅朵试马线的黑豆健蹄料）不许喂掉，免得任务卡死。
+  const quest = questPropNeededByProgress(state.questProgress, itemName);
+  if (quest) return err(`「${quest.title}」还用得着这份${itemName}，先别喂。`);
+  const args = { itemName, inv: state.inv || [], time: state.time || 0, roomName: state.room?.name };
+  const r = feedHorse(liveStable(state), horseId, args);
+  if (!r.ok) return err(r.reason);
+  const inv = [...(state.inv || [])];
+  inv.splice(r.invIndex, 1);
+  return {
+    changes: { inv, time: (state.time || 0) + 1, varTree: stableWrite(state.time, (st) => feedHorse(st, horseId, args)) },
+    logs: [sys(`【喂料】${r.horse.label}吃了${itemName}。`)],
+  };
+}
+
+export function stableRestHorse(state, horseId) {
+  const args = { time: state.time || 0, roomName: state.room?.name };
+  const r = restHorse(liveStable(state), horseId, args);
+  if (!r.ok) return err(r.reason);
+  return {
+    changes: { time: (state.time || 0) + 1, varTree: stableWrite(state.time, (st) => restHorse(st, horseId, args)) },
+    logs: [sys(`【歇蹄】${r.horse.label}在槽头歇了一阵。`)],
+  };
+}
+
+export function stableSetActive(state, horseId) {
+  const r = setActiveHorse(liveStable(state), horseId);
+  if (!r.ok) return err(r.reason);
+  return { changes: { varTree: stableWrite(state.time, (st) => setActiveHorse(st, horseId)) }, logs: [] };
+}
+
+// 赛场被使绊子摔马的落账挂点（PAOMA-3 赛中事件接入）。
+export function stableRecordTrip(state, horseId, riderName) {
+  const r = recordTrip(liveStable(state), horseId, riderName);
+  if (!r.ok) return err(r.reason);
+  return { changes: { varTree: stableWrite(state.time, (st) => recordTrip(st, horseId, riderName)) }, logs: [] };
 }
