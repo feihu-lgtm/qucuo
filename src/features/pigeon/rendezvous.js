@@ -37,7 +37,7 @@ export function decideRendezvous(state, npcName) {
 const listOf = (varTree) => (Array.isArray(varTree?.世界?.约会) ? varTree.世界.约会 : []);
 
 export function pendingRendezvousWith(varTree, npcName) {
-  return listOf(varTree).find((r) => r.npcName === npcName && (r.status === "pending" || r.status === "arrived")) || null;
+  return listOf(varTree).find((r) => !r.shopKey && r.npcName === npcName && (r.status === "pending" || r.status === "arrived")) || null;
 }
 
 const placeLabel = (r) => (r.inner ? `${r.district}·${r.inner}` : r.district);
@@ -194,7 +194,14 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     else if (cache[r.district]) { cache = { ...cache, [r.district]: { ...cache[r.district], npcs: strip(cache[r.district].npcs) } }; cacheTouched = true; }
   };
 
+  // 分号掌柜钉点让位真实约会：赴约在身（arrived/met）不钉；散约后钉点复位 pending，下一拍回分号。
+  const onDate = (name) => list.some((x) => !x.shopKey && x.npcName === name
+    && ((updates.get(x.id)?.status || x.status) === "arrived" || (updates.get(x.id)?.status || x.status) === "met"));
+  const repin = (name) => {
+    for (const x of list) if (x.shopKey && x.npcName === name && x.status !== "pending") updates.set(x.id, { status: "pending" });
+  };
   for (const r of list) {
+    if (r.shopKey && r.status === "pending" && onDate(r.npcName)) continue;
     if (r.status === "pending" && time >= r.arriveAt && r.answer === "decline") {
       updates.set(r.id, { status: "declined", endedAt: time });
       continue;
@@ -234,6 +241,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     if ((r.status === "arrived" || r.status === "met") && time >= r.leaveAt) {
       releaseAt(r);
       updates.set(r.id, { status: r.status === "met" ? "done" : "missed", endedAt: time });
+      repin(r.npcName);
       if (r.status === "arrived") {
         affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
         logs.push({ t: "sys", text: `  ${r.npcName}在${placeLabel(r)}等了一日，没等到你，悻悻离开了。` });

@@ -5,7 +5,7 @@ import {
   probeDelegate, settleDelegate, probeTrain,
 } from "./foodNetwork.js";
 import { readFoodNetwork, rollIncident, SHOP_SITE_BY_KEY, PANTRY_MAX, weekOfDay } from "../../domain/rules/kitchen/foodNetwork.js";
-import { runRendezvous } from "../pigeon/rendezvous.js";
+import { runRendezvous, sendRendezvousLetter, pendingRendezvousWith } from "../pigeon/rendezvous.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 
 const DAY = 24;
@@ -139,6 +139,40 @@ describe("COOK-9b 掌柜驻店（复用约会落点）", () => {
     expect(next.varTree.角色.老孙.好感度).toBe(40);
     expect(probeTrain({ ...next, innerRoomName: "村口" }, "resident_laosun", "observe").pass).toBe(false);
     expect(runRendezvous({ ...next, time: next.time + 9999 })).toBeNull();
+  });
+  it("Review 回归：已钉分号的掌柜仍能被约到别处、如期赴约，散约后回分号同屋可见", () => {
+    let s = opened();
+    s = apply(s, settleFoodNetwork({ ...s, time: s.time + 1 }));
+    s = apply({ ...s, time: s.time + 1 }, runRendezvous({ ...s, time: s.time + 1 }));
+    expect(pendingRendezvousWith(s.varTree, "老孙")).toBeNull();
+    s = { ...s, char: { ...s.char, pigeons: 2 }, roomCache: { 雅江: { npcs: [] } } };
+    const sent = sendRendezvousLetter(s, "老孙", { district: "雅江", inner: "熊猫谷" });
+    s = apply(s, sent);
+    const date = s.varTree.世界.约会.find((r) => !r.shopKey);
+    expect(date).toMatchObject({ npcName: "老孙", district: "雅江", status: "pending" });
+    s = { ...s, varTree: { ...s.varTree, 世界: { ...s.varTree.世界, 约会: s.varTree.世界.约会.map((r) => (r.id === date.id ? { ...r, answer: "accept" } : r)) } } };
+    const step = (st, t) => {
+      const cur = { ...st, time: t };
+      const out = runRendezvous(cur, { roomMap: cur.roomCache });
+      if (!out) return cur;
+      const next = apply(cur, { changes: { ...out.changes, roomMap: undefined } });
+      delete next.roomMap;
+      return { ...next, roomCache: out.roomMap || cur.roomCache };
+    };
+    s = step(s, date.arriveAt);
+    expect(s.varTree.世界.约会.find((r) => r.id === date.id).status).toBe("arrived");
+    expect(s.room.npcs.some((n) => n.name === "老孙")).toBe(false);
+    expect((s.roomCache.雅江.npcs || []).find((n) => n.name === "老孙")?.pursuitInnerRoom).toBe("熊猫谷");
+    s = step(s, date.arriveAt + 1);
+    expect(s.room.npcs.some((n) => n.name === "老孙")).toBe(false);
+    s = step(s, date.leaveAt);
+    expect(s.varTree.世界.约会.find((r) => r.id === date.id).status).toBe("missed");
+    expect(s.varTree.世界.约会.find((r) => r.shopKey).status).toBe("pending");
+    s = step(s, date.leaveAt + 1);
+    const back = s.room.npcs.find((n) => n.name === "老孙");
+    expect(back.pursuitInnerRoom).toBe("老孙饭馆");
+    expect(isNpcVisibleInInnerRoom("鱼定村", "老孙饭馆", back)).toBe(true);
+    expect(s.varTree.世界.约会.find((r) => r.shopKey).status).toBe("arrived");
   });
   it("据点未载入时钉点留待，不作废", () => {
     let s = opened();
