@@ -115,3 +115,36 @@ describe("PAOMA-5b 会期世界规则子时只钉签", () => {
     expect(midnightSecurityOf({ time: t(30, 23), varTree: vt })).toBe(SECURITY_TIERS.土司兵);
   });
 });
+
+describe("PAOMA-5c 会首后台叙事先行零状态铁律", () => {
+  const config = {
+    规格: "大宴", 预算: { 垫付: 30 }, 规矩: "康巴藏人", 席面: "全羊席", 礼乐: "锣鼓班", 宾客座次: [],
+    安保: "镖局护院", 招商外售: [], 赛程: ["saima", "shejian", "wubi"], 裁判: "驯马老汉", 会期招商: [],
+  };
+  const setup = (narrateOverride, extra = {}) => narratePaomaFairBeat({
+    kind: "organizerSetup", payload: { config }, narrateOverride, roomName: "后山平台", ...extra,
+  });
+  const prepSetup = () => prep({ time: t(20, 8), char: { name: "主角", money: 100 }, companionState: {} });
+
+  it("AI 失败 / 空正文 / stale：零状态（不扣垫付聘金、不耗时、不落后台）", async () => {
+    for (const run of [
+      () => setup(async () => ({ ok: false })),
+      () => setup(async () => ({ ok: true, text: " " })),
+      () => setup(ok, { isStale: () => true }),
+    ]) {
+      prepSetup();
+      const before = snap();
+      await run();
+      expect(snap()).toBe(before);
+    }
+  });
+
+  it("AI 成功：扣垫付+聘金、耗 2 时辰、落 盛事.paomaFair_1 后台", async () => {
+    prepSetup();
+    await setup(async () => ({ ok: true, text: "大帐里，你拍板定下章程。" }));
+    const s = gameStore.getState();
+    expect(s.char.money).toBe(100 - 30 - 10);
+    expect(s.time).toBe(t(20, 10));
+    expect(s.varTree.世界.盛事.paomaFair_1.后台.configured).toBe(true);
+  });
+});

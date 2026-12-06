@@ -259,3 +259,18 @@ export function fairAct(paomaFestival, { time, roomName, act }) {
   const next = { ...fair, ...shifted, acts: [...(fair.acts || []), key] };
   return { ok: true, paomaFestival: withFair(pf, win.monthIndex, next), hours: FAIR_STEP_HOURS, act, room, meter: def.meter, delta: next.meters[def.meter] - fair.meters[def.meter] };
 }
+
+/**
+ * 会首后台开张偏移（世界规则调用，幂等）：当届会期在办且未落过偏移时，按玩家已设后台的
+ * 确定性偏移写一次人气/秩序并钉 organizerApplied；shift 为 null（玩家未设后台）则零变化。
+ */
+export function applyFairOpening(paomaFestival, monthIndex, shift) {
+  const fair = fairOf(paomaFestival, monthIndex);
+  if (!shift || !fair || fair.status !== "running" || fair.organizerApplied) return null;
+  const cfg = buildPaomaFairConfig(monthIndex);
+  let next = fair;
+  for (const m of FAIR_METERS) {
+    next = applyCeremonyMeter(cfg, next, m.key, shift[m.key] || 0, { entrance: "organizer", reason: "会首后台" });
+  }
+  return withFair(paomaFestival, monthIndex, { ...next, organizerApplied: true });
+}
