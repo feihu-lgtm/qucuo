@@ -10,6 +10,9 @@ import {
 import {
   cookLedgerOf, cookScore, judgeFlavor, knownTechniques, potGainFor, recordCook, scoreTier, withCookLedger,
 } from "../../domain/rules/economy/cookArt.js";
+import {
+  addPrivateRecipe, canRegisterPrivateRecipe, judgeFreestyleCook, matchPrivateRecipe, patinaEffectOf, recordPatinaCook,
+} from "../../domain/rules/economy/cookAlchemy.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
@@ -100,7 +103,17 @@ export function cookMeal(state, {
   const computed = recipe ? computeDish(recipe, techniqueId, pot, maxHp) : { ...genericDishEffect(techniqueId, pot, maxHp), name: dish.name || null };
   dish = { ...computed, name: computed.name || dish.name || null };
   freestyle = recipe ? false : (legacyCall ? !!freestyle : true);
-  const score = cookScore({ special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day });
+  // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
+  const patina = patinaEffectOf(ledger, pot.name);
+  const scoreInput = {
+    special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
+    synergyBonus: patina?.synergyBonus || 0,
+  };
+  const score = cookScore(scoreInput);
+  const privateHit = !recipe ? matchPrivateRecipe(ledger, { items: usedItems, techniqueId, flavorId }) : null;
+  // 裁判恒算：成谱菜也可能馊料烂作——串味 foul 按真实腐坏/毒性判，不因命中菜谱免账（Review 修）
+  const verdict = judgeFreestyleCook({ ...scoreInput, recipe: recipe || privateHit || null });
+  const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
   const potGain = potGainFor(techniqueId, ledger, day, random);
   const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
   // KITCHEN-1 最小接线：做菜练对口厨中艺（内功每道必练），整档反哺清单 FIFO 上限 20 入账。
@@ -113,6 +126,20 @@ export function cookMeal(state, {
     arts: trained.arts,
     待反哺: [...(ledger.待反哺 || []), ...trained.feedthrough].slice(-20),
   };
+  // COOK-4 包浆记账+私房立谱接在 KITCHEN-1 账（arts/待反哺）之上——纯函数自守串味/断连/上限，不丢营生记账
+  const ledgerWithPatina = recordPatinaCook(nextLedger, {
+    cookwareName: pot.name, techniqueId, flavorId,
+    score: score.total, dark: verdict.tier === "黑暗料理", toxic: (verdict.toxicLoad || 0) > 0 && verdict.tier === "黑暗料理",
+  });
+  let finalLedger = ledgerWithPatina;
+  let registeredRecipe = null;
+  if (!recipe && canRegisterPrivateRecipe({ tier, score })) {
+    const reg = addPrivateRecipe(ledgerWithPatina, {
+      // 无名菜兜底带谱位序号：AI 旁白后赋名菜不在这里（叙事不改账），先保指纹与名各有归属不撞谱（Review 修）
+      name: dish.name || `无名${techniqueId}第${(ledgerWithPatina.privateRecipes || []).length + 1}味`, items: usedItems, techniqueId, flavorId, score: score.total,
+    });
+    if (reg.added) { finalLedger = reg.ledger; registeredRecipe = reg.entry; }
+  }
 
   // 独立出菜记一道（掌勺梯子 dishes/均分只读这本账，漏记则永不晋升——Review 修）
   const lv0 = readLivelihood(state.varTree);
@@ -120,7 +147,7 @@ export function cookMeal(state, {
   const changes = {
     inv: nextInventory,
     varTree: (prev) => {
-      const vt = withCookLedger(nextLedger)(prev);
+      const vt = withCookLedger(finalLedger)(prev);
       const 人生 = { ...(vt.世界?.人生 || {}), 营生: lvNext };
       return { ...vt, 世界: { ...(vt.世界 || {}), 人生 } };
     },
@@ -157,7 +184,11 @@ export function cookMeal(state, {
 
   const buffText = buffs.map((buff) => `${buff.attr}+${buff.val}（${buff.turns}回合）`).join("、");
   const artLogs = [
-    { t: "stat", text: `  灶上评分 ${score.total} · ${scoreTier(score.total).label}${flavorId ? ` · 调出「${FLAVOR_BY_ID[flavorId].name}」味` : ""}` },
+    { t: "stat", text: `  灶上评分 ${score.total} · ${scoreTier(score.total).label}${flavorId ? ` · 调出「${FLAVOR_BY_ID[flavorId].name}」味` : ""} · ${tier}` },
+    ...(verdict?.tropes?.length ? [{ t: "sys", text: `  ✦ 邪道词条：${verdict.tropes.join("、")}` }] : []),
+    ...(privateHit ? [{ t: "sys", text: `  ✦ 私房复刻「${privateHit.name}」，名菜成谱` }] : []),
+    ...(registeredRecipe ? [{ t: "sys", text: `  ✦ 此菜可立私房谱，记入「${registeredRecipe.name}」（谱中 ${finalLedger.privateRecipes.length} 道）` }] : []),
+    ...(patina ? [{ t: "sys", text: `  ✦ ${pot.name}包浆养出来了，配合见长` }] : []),
     ...unlocked.tech.map((id) => ({ t: "sys", text: `  ✦ 「${TECHNIQUES[id].from}」用得熟了，练成新技法「${id}」` })),
     ...unlocked.flavor.map((id) => ({ t: "sys", text: `  ✦ 悟出新味型「${FLAVOR_BY_ID[id].name}」` })),
     ...(potGain > 0 ? [{ t: "stat", text: `  厨武合一：${TECHNIQUES[techniqueId].train}的手上功夫跟着长进，潜能 +${potGain}` }] : []),

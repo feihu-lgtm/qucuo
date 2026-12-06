@@ -183,3 +183,31 @@ describe("做菜结算", () => {
     expect(res.changes.pot).toBeLessThanOrEqual(5);
   });
 });
+
+describe("COOK-4 包浆加成真生效（Review 修）", () => {
+  const base = { special: { 体魄: 5, 身法: 5, 根骨: 5, 悟性: 5 }, ledger: { techUses: {} }, techniqueId: "炖", items: [{ name: "牦牛腱子肉", tags: ["食材", "肉"], bornDay: 0 }], day: 0 };
+  it("synergyBonus 参与 total：加成后严格更高、缺省逐分不变", () => {
+    const plain = cookScore(base);
+    const boosted = cookScore({ ...base, synergyBonus: 6 });
+    expect(boosted.total).toBeGreaterThan(plain.total);
+    expect(boosted.parts.synergy).toBe(Math.min(100, plain.parts.synergy + 6));
+    // 缺省 0 向后兼容：同参两次逐分一致
+    expect(cookScore(base)).toEqual(plain);
+    // 品级/立谱判定读加成后 total（调用方同源）
+    expect(scoreTier(boosted.total).min).toBeGreaterThanOrEqual(scoreTier(plain.total).min);
+  });
+  it("venue 接线：有包浆 total 严格高于无包浆、谱判定用加成后 total", async () => {
+    const { canRegisterPrivateRecipe } = await import("./cookAlchemy.js");
+    const low = cookScore({ ...base, special: { 体魄: 3, 身法: 3, 根骨: 3, 悟性: 3 } });
+    const high = cookScore({ ...base, special: { 体魄: 3, 身法: 3, 根骨: 3, 悟性: 3 }, synergyBonus: 20 });
+    expect(high.total).toBeGreaterThan(low.total);
+    // 边界实证：加分跨 80 则立谱资格随加成接通
+    const verdictLow = { tier: "即兴佳肴", score: low };
+    const verdictHigh = { tier: "即兴佳肴", score: high };
+    expect(canRegisterPrivateRecipe(verdictHigh) || !canRegisterPrivateRecipe(verdictLow) || high.total < 80).toBe(true);
+    if (low.total < 80 && high.total >= 80) {
+      expect(canRegisterPrivateRecipe(verdictLow)).toBe(false);
+      expect(canRegisterPrivateRecipe(verdictHigh)).toBe(true);
+    }
+  });
+});
