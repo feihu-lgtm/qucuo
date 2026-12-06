@@ -22,6 +22,7 @@ import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.
 import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
 import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { createRng } from "../../utils/rng.js";
+import { packForCast, customsSeedFacts } from "./customsWiring.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
 
@@ -86,6 +87,7 @@ export function settleVariantRite(state, { id, riteId } = {}) {
     `场景：${cur.cast?.district}喜事·${VARIANT_LABELS[kind] || ""}（${stage?.label || ""}阶段）`,
     `主角：${cur.cast?.protagonist || (cur.cast?.coupleNames || []).join("、")}`,
     `系统事实：玩家办成了「${riteId}」这件仪程。`,
+    ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
   return { changes, facts };
 }
@@ -142,6 +144,7 @@ export function settleClimaxTalk(state, { id } = {}) {
   const facts = [
     `场景：${cur.cast?.district}喜事·${VARIANT_LABELS[kind] || ""}`,
     `系统事实：玩家出面化解了压轴冲突（${climax.type === "debt" ? `照数还银${outcome.silver}两了结${climax.npc}的债` : climax.type === "assassin" ? `好言说退了寻仇的${climax.npc}` : `好言保住了礼金箱，${climax.label}没得手`}）。`,
+    ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
   return { changes, facts };
 }
@@ -262,6 +265,7 @@ export function settleClimaxFight(state, { id } = {}) {
     `场景：${cur.cast?.district}喜事·${VARIANT_LABELS[kind] || ""}`,
     ...ambushNotes,
     `系统事实：玩家与${foes.map((f) => f.name).join("、")}动了手，车轮战${rounds}回合${win ? "打赢了，压轴冲突当场化解" : "没打过，压轴还在那里摆着"}，气血照实损耗。`,
+    ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
   return { changes, facts };
 }
@@ -310,6 +314,7 @@ export function settleBiwuChallenge(state, { id } = {}) {
   const facts = [
     `场景：${cur.cast?.district}喜事·比武招亲`,
     `系统事实：玩家登台与${foes.map((f) => f.name).join("、")}车轮战${rounds}回合，${win ? "连胜夺魁，擂主之名落定" : "败下阵来，擂台魁首未定"}，气血照实损耗。`,
+    ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
   return { changes, facts };
 }

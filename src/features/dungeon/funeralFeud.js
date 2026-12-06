@@ -1,6 +1,7 @@
 // FEAST-5b 白事修罗场与分家争产 features 结算桥（probe/settle 同 feastVariant 口径）。
 // 全玩家主动：吊唁/宣读遗嘱都是本人到场行动；识破/继承全确定性，AI 只叙事失败零状态。
 import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath, deathEntryOf } from "../../domain/rules/dungeon/funeralFeud.js";
+import { packForCast, customsSeedFacts } from "./customsWiring.js";
 import { recordLethalOutcome, lethalVerdict } from "../../domain/rules/combat/lethal.js";
 import { playerAtVariant } from "../../domain/rules/dungeon/feastVariants.js";
 import { applyCeremonyMeter } from "../../domain/rules/dungeon/ceremony.js";
@@ -59,6 +60,7 @@ export function settleFuneralMourn(state, { id } = {}) {
   } else if (violent) {
     facts.push(`系统事实：${cast.deceased}死于非命，灵堂之上杀气暗涌，但没人把账算到玩家头上。`);
   }
+  facts.push(...customsSeedFacts(packForCast(cast), FUNERAL_KIND));
   return { changes, facts: facts.join("\n"), feud };
 }
 const recognitionFact = (roll, mourner) => roll.recognized
@@ -126,6 +128,7 @@ export function settleInheritance(state, { id } = {}) {
     `场景：${cast.district}白事·分家`,
     factLine,
     ...(unclaimed.length && movedCount > 0 ? [`系统事实：另有${unclaimed.length}件（${unclaimed.join("、")}）未能清点交接，如实记档。`] : []),
+    ...customsSeedFacts(packForCast(cast), FUNERAL_KIND),
   ].join("\n");
   return { changes, facts };
 }
@@ -186,6 +189,7 @@ export function settleFuneralFeudFight(state, { id } = {}) {
   const facts = [
     `场景：${cur.cast?.district}白事·血债血偿`,
     `系统事实：主家认出杀亲仇人当场拼命——玩家与${foes.map((f) => f.name).join("、")}生死相搏${rounds}回合，${win ? `主丧${cur.cast?.mourner}当场毙命入账生死簿，玩家杀出灵堂` : "倒在灵前，恩怨未了"}，气血照实损耗。`,
+    ...customsSeedFacts(packForCast(cur.cast), FUNERAL_KIND),
   ].join("\n");
   return { changes, facts };
 }

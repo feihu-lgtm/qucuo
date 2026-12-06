@@ -64,6 +64,22 @@ export function getAllResidentNpcLore() {
   return result;
 }
 
+let _allFlat = null;
+export function allResidentNpcs() {
+  if (!_allFlat) {
+    _allFlat = [...Object.values(RESIDENT_NPCS).flat(), ...OC_HOME];
+  }
+  return _allFlat;
+}
+let _byName = null;
+export function getResidentNpcByName(name) {
+  if (!_byName) {
+    _byName = new Map();
+    for (const npc of allResidentNpcs()) if (npc?.name && !_byName.has(npc.name)) _byName.set(npc.name, npc);
+  }
+  return _byName.get(name) || null;
+}
+
 let _allResidentNames = null;
 export function getAllResidentNpcNames() {
   if (!_allResidentNames) {
