@@ -91,3 +91,31 @@ describe("零预制正文：narrationPrompt 只是提示词事实，sys/stat 只
     expect(r.narrationPrompt).toContain("卷册归属不变");
   });
 });
+
+describe("文字意图链接入：封闭集抄录行动路由（不改 src/ui）", () => {
+  it("validatePlan 过闸+stepEffect 落真账；异地/无钱被闸门拦下", async () => {
+    const { validatePlan } = await import("../../domain/rules/intent/systemGate.js");
+    const { stepEffect } = await import("../intent/logic.js");
+    const { ACTION_KINDS } = await import("../../domain/rules/intent/actionKinds.js");
+    const npc = holderNpc("shu");
+    const st = presentState(npc);
+    const plan = validatePlan(st, [{ kind: ACTION_KINDS.COPY_TOME, target: npc.name }]);
+    expect(plan.valid.length).toBe(1);
+    const r = stepEffect(st, plan.valid[0]);
+    expect(r.kind).toBe("adjudicated");
+    expect(r.changes.char.money).toBe(70);
+    expect(r.changes.time(48)).toBe(54);
+    // 异地：闸门第一拦
+    const away = validatePlan(presentState(npc, { room: { name: "x", npcs: [] } }), [{ kind: ACTION_KINDS.COPY_TOME, target: npc.name }]);
+    expect(away.valid.length).toBe(0);
+    // 无钱：闸门拦
+    const poor = validatePlan(presentState(npc, { char: { money: 2 } }), [{ kind: ACTION_KINDS.COPY_TOME, target: npc.name }]);
+    expect(poor.valid.length).toBe(0);
+  });
+  it("HARD_ACTION_RE 识别抄录关键词（复用既有解析器）", async () => {
+    const { HARD_ACTION_RE } = await import("../../domain/rules/intent/actionKinds.js");
+    expect(HARD_ACTION_RE.test("向苏酥借阅抄录卷册")).toBe(true);
+    expect(HARD_ACTION_RE.test("我想誊抄这卷书")).toBe(true);
+    expect(HARD_ACTION_RE.test("今天天气不错")).toBe(false);
+  });
+});
