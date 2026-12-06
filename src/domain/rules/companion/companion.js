@@ -11,7 +11,7 @@
 // - 雪豹是固定的具名角色，不是随机生成的路人——七维/招式一次性生成后写死，
 //   不会每次战斗都不一样（跟 npcGeneration.js"出生固化"同一个哲学）。
 // - 战力走统一战力曲线（atkFromWaigong/hpFromNeigong），蓝档(levelCap=2)，
-import { ensureNpcCombatData, generateNpcAttributes, getTierPower, hpFromNeigong, deriveSignatureMoveset } from "../npc/npcGeneration.js";
+import { generateNpcAttributes, getTierPower, hpFromNeigong, deriveSignatureMoveset } from "../npc/npcGeneration.js";
 import { findAdventurerByName, isSharedFollowerName, isArtifactFollower } from "../follower/followers.js";
 import { ocSignatureMoves, ocSignatureMovesPreferred } from "./ocKungfu.js";
 import { deriveMovesetFromSig, generateNpcMoveset } from "../npc/npcMovesets.js";
@@ -417,13 +417,9 @@ export function duelLineup(companionState, foe) {
   // BATTLE-2 助纣为虐：行凶者站到你这边，排在出战伙伴之后（无伙伴时由他顶出战位）。
   const allies = [...duelAllies(companionState, foe), ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = (() => {
     const extras = [...foeFollowerUnits(foe), ...foeCrimeGangUnits(foe)].filter((u) => !followingCompanionKey(companionState, u.name));
-    // 团战（team=true）走 TeamDuel——它不像 1v1 DuelScreen 那样自行补齐战斗数据：
-    // 主犯缺 moveset 会每回合卡死选招（过路恶徒生成时只带名号随身，"开打时按常规补齐"）。
-    // 故 team 为真且主犯缺战斗数据时这里只读补齐；ensureNpcCombatData 幂等且扩散保留
-    // lethal/crimeId/crimeGang 等字段——已有数据的名册对手原样返回逐字不变，1v1 不触动。
-    const teamFight = allies.length > 0 || extras.length > 0;
-    const leader = teamFight ? ensureNpcCombatData(foe) : foe;
-    return [leader, ...extras];
+    // 主犯原样出阵：过路恶徒的战斗数据在罪行事件生成时已一次补齐持久化（streetCrime.js），
+    // 这里纯读零生成——render 路径重掷会污染共享 RNG 且每次渲染属性漂移。
+    return [foe, ...extras];
   })();
   return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };
 }

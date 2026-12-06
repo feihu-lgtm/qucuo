@@ -125,15 +125,44 @@ describe("1v1/2v2 回归锁：无团伙行为逐字不变", () => {
     expect(lineup.enemies[0].moveset).toBeUndefined();
   });
 
-  it("伙伴+无团伙过路恶徒：team=true 主犯补齐 moveset 不卡选招（同根回归）", () => {
-    //  transient 过路恶徒：只有名号随身，无 moveset/combatStats
-    const perp = { id: "outlaw_x", name: "歪签子·刘癞子", levelCap: 2, transientOutlaw: true, carry: [] };
-    const companionState = { leopard: { unlocked: true, active: true, data: { name: "雪豹" } } };
-    const lineup = duelLineup(companionState, perp);
-    expect(lineup.team).toBe(true);
-    expect(Array.isArray(lineup.enemies[0].moveset)).toBe(true);
-    expect(lineup.enemies[0].combatStats).toBeTruthy();
-    expect(lineup.enemies[0].transientOutlaw).toBe(true);
+  it("战斗数据在事件生成时一次补齐持久化：transient 主犯入房间状态即带 moveset（render 零生成）", () => {
+    // 扫一桩 transient 事件（有无团伙皆可），主犯在房间状态里已带完整战斗数据
+    for (let t = 1; t < 6000; t += 1) {
+      const state = mk(t, roomOf(GOOD));
+      const res = maybeStartCrime(state);
+      if (!res) continue;
+      const next = apply(state, res);
+      const active = next.varTree.世界.市井恶行.active;
+      if (!active.transient) continue;
+      const perp = next.room.npcs.find((n) => n.name === active.perp);
+      expect(Array.isArray(perp.moveset)).toBe(true);
+      expect(perp.combatStats).toBeTruthy();
+      expect(Array.isArray(perp.carriedItems)).toBe(true);
+      if (perp.crimeGang?.length) {
+        for (const m of perp.crimeGang) {
+          expect(Array.isArray(m.moveset)).toBe(true);
+          expect(m.combatStats).toBeTruthy();
+        }
+      }
+      // 伙伴出战对无团伙主犯：team=true 主犯同一对象出阵、moveset 齐备不卡选招
+      if (!active.members?.length) {
+        const companionState = { leopard: { unlocked: true, active: true, data: { name: "雪豹" } } };
+        const lineup = duelLineup(companionState, perp);
+        expect(lineup.team).toBe(true);
+        expect(lineup.enemies[0]).toBe(perp);
+        expect(Array.isArray(lineup.enemies[0].moveset)).toBe(true);
+        return;
+      }
+    }
+    throw new Error("6000 次种子扫描未命中 transient 事件");
+  });
+
+  it("duelLineup 纯读零生成：同输入两次调用返回同一主犯引用，不重掷属性", () => {
+    const hit = gangCrime();
+    const a = duelLineup({}, hit.perp);
+    const b = duelLineup({}, hit.perp);
+    expect(a.enemies[0]).toBe(b.enemies[0]);
+    expect(JSON.stringify(a.enemies.map((u) => u.special))).toBe(JSON.stringify(b.enemies.map((u) => u.special)));
   });
 
   it("已有战斗数据的名册对手：ensureNpcCombatData 幂等原样返回逐字不变", () => {

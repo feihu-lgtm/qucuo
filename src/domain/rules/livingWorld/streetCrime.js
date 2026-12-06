@@ -10,6 +10,7 @@ import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { calendarOf } from "../time/calendar.js";
 import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
 import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
+import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
 
@@ -183,6 +184,13 @@ export function maybeStartCrime(state) {
       if (perp) {
         const gang = composeCrimeGang(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), perp.name]) });
         if (gang.length) perp = { ...perp, crimeGang: gang };
+        // 战斗数据在事件生成时一次补齐并持久化——开打前已是状态里真实存在的完整单位，
+        // duelLineup/开打时零生成零重掷（render 路径调用 ensureNpcCombatData 会每次重掷
+        // 属性并消耗共享 RNG）。levelCap 显式传入，属性档与战力档一致。
+        perp = ensureNpcCombatData(perp, { levelCap: perp.levelCap ?? group.levelCap ?? 2 });
+        if (perp.crimeGang?.length) {
+          perp = { ...perp, crimeGang: perp.crimeGang.map((m) => ensureNpcCombatData(m, { levelCap: m.levelCap ?? group.levelCap ?? 2 })) };
+        }
       }
     }
   }
