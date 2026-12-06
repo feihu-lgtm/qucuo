@@ -21,19 +21,19 @@ export default { quest: {
       {
         id: "s2_dajiange",
         description: "第一评，茶马古道打箭炉。藏汉两口的锅庄灶上，酥油与辣椒同锅——余味要看的不是精致，是这口锅能不能压住高原的风。去大锅庄总号掌灶，做出上品菜。",
-        playerHint: "去打箭炉大锅庄总号下厨——做出上品菜，第一评才算数；做完回锦官城醉仙楼复命。",
+        playerHint: "去打箭炉大锅庄总号·灶房下厨——做出上品菜，第一评才算数；做完回锦官城醉仙楼复命。",
         completionFlag: "quest_yuwei1_dajiange",
         requireLocation: { district: "锦官城", inner: "醉仙楼" },
-        requiresCook: { district: "打箭炉", inner: "大锅庄总号", minTier: "上品" },
+        requiresCook: { district: "打箭炉", inner: "大锅庄总号·灶房", minTier: "上品" },
         onReach: { exp: 3, favorability: { "余味": 10 } },
       },
       {
         id: "s2b_fengfeng",
         description: "第二评，焚风渡烈火铜锅肆。戈壁风口上的铜锅涮煮，火烈水滚，最考火候分寸。余味食评册上这一页空了许多年——她说焚风渡的菜要么太糙要么太柴，就看你这一锅。",
-        playerHint: "去焚风渡烈火铜锅肆下厨——做出上品菜；做完回锦官城醉仙楼复命。",
+        playerHint: "去焚风渡烈火铜锅肆·灶房下厨——做出上品菜；做完回锦官城醉仙楼复命。",
         completionFlag: "quest_yuwei1_fenfeng",
         requireLocation: { district: "锦官城", inner: "醉仙楼" },
-        requiresCook: { district: "焚风渡", inner: "烈火铜锅肆", minTier: "上品" },
+        requiresCook: { district: "焚风渡", inner: "烈火铜锅肆·灶房", minTier: "上品" },
         onReach: { exp: 3, favorability: { "余味": 10 } },
       },
       {

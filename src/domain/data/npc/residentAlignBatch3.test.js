@@ -28,13 +28,13 @@ const PROTECTED = ["id", "name", "innerRoom", "brief", "personality", "levelCap"
 
 // 对齐前（origin/main f8c26ed0）逐人快照：[据点|pool, nemesisFactionOf, sellCoefOf, inferQuirks, 亲密门槛, 签名招名|null, 非对齐字段哈希]
 const BEFORE = {
-  resident_zhaxi_tiejian: ["打箭炉", null, 1, "饕客+惜器爱美", 60, "弯刀破雪|吊壶镇顶|锅头号令|回气", "iizojh"],
-  resident_gesang_wangmu: ["打箭炉", null, 1, "", 60, "沸掌催心|铜锅盖顶|至阳焚劲|回气", "10dhxvx"],
-  resident_xie_zhuxi: ["雅江", null, 1, "饕客+惜器爱美", 60, "竹影连环|蒸笼雾障|匠心守一|回气", "1jawsyg"],
-  resident_gu_xuanyi: ["广汉", null, 1, "", 90, "鼎镇山河|青铜回音|百味归真|回气", "1m4mveg"],
-  resident_amu_quzhen: ["大草甸", "鱼定土司府", 1, "饕客", 60, "劈骨开山|老汤护体|屠户烈性|回气", "1iyw7r0"],
-  resident_ba_te_er: ["大草甸", null, 1, "饕客", 60, "铁签穿云|炙甲横挡|炭火催力|回气", "1uhic3v"],
-  resident_a_bu_du: ["焚风渡", null, 1, "惜器爱美", 60, "烈拳破阵|馕坑铁壁|狂沙怒意|回气", "1kcrn56"],
+  resident_zhaxi_tiejian: ["打箭炉", null, 1, "饕客+惜器爱美", 60, "弯刀破雪|吊壶镇顶|锅头号令|驮步千斤", "iizojh"],
+  resident_gesang_wangmu: ["打箭炉", null, 1, "", 60, "沸掌催心|铜锅盖顶|至阳焚劲|评席侧步", "10dhxvx"],
+  resident_xie_zhuxi: ["雅江", null, 1, "饕客+惜器爱美", 60, "竹影连环|蒸笼雾障|匠心守一|竹枝轻点", "1jawsyg"],
+  resident_gu_xuanyi: ["广汉", null, 1, "", 90, "鼎镇山河|青铜回音|百味归真|神树迷踪", "1m4mveg"],
+  resident_amu_quzhen: ["大草甸", "鱼定土司府", 1, "饕客", 60, "劈骨开山|老汤护体|屠户烈性|雪坡滑步", "1iyw7r0"],
+  resident_ba_te_er: ["大草甸", null, 1, "饕客", 60, "铁签穿云|炙甲横挡|炭火催力|马背翻身", "1uhic3v"],
+  resident_a_bu_du: ["焚风渡", null, 1, "惜器爱美", 60, "烈拳破阵|馕坑铁壁|狂沙怒意|风沙迷步", "1kcrn56"],
   resident_zhaotieshan: ["打箭炉", null, 1, "", 60, null, "1no8dpa"],
   resident_guosan: ["打箭炉", null, 1, "", 60, null, "7ac958"],
   resident_aji: ["打箭炉", null, 1, "茶馆百晓生", 60, null, "ppb9y4"],

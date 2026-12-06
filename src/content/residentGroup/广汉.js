@@ -726,7 +726,7 @@ export default { residentGroup: {
         moves: [
           { name: "鼎镇山河", slot: "攻击", effect: "掌推如鼎落地，势沉万钧", desc: "掌推如鼎落地，势沉万钧" },
           { name: "青铜回音", slot: "防御", effect: "气劲如铜壁，兵刃近身即震", desc: "气劲如铜壁，兵刃近身即震" },
-          { name: "神树迷踪", slot: "闪避", effect: "身影一晃没入树影", desc: "身影一晃没入树影" },
+          { name: "神树迷踪", slot: "回气", effect: "身影一晃没入树影", desc: "身影一晃没入树影" },
           { name: "百味归真", slot: "状态", effect: "气息返璞，诸般花哨尽数化解", desc: "气息返璞，诸般花哨尽数化解" }
         ],
       },

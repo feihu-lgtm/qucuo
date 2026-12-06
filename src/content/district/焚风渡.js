@@ -29,8 +29,14 @@ export default { district: {
     烈火铜锅肆: {
       x: -1, y: 1,
       desc: "河谷酒肆，铜炉柴火昼夜不断，专卖炙烤白牦牛肋排与焚风青稞烈酒。",
-      exits: { e: "渡口淘金集" },
+      exits: { e: "渡口淘金集", d: "烈火铜锅肆·灶房" },
       buildingId: "restaurant_fenfengdu",
+    },
+    "烈火铜锅肆·灶房": {
+      x: 1, y: 1,
+      desc: "铜锅肆后院的灶房，馕坑炭火与铜炉并置，柴垛堆到檐口，火光把半条河谷的夜色烤得发烫，阿卜杜的砍刀就插在案板边上。",
+      exits: { u: "烈火铜锅肆" },
+      buildingId: "kitchen_liehuo",
     },
     百幡白石山门: {
       x: 0, y: 2,

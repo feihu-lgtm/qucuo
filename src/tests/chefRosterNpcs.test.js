@@ -42,7 +42,7 @@ describe("十五位新增厨侠 NPC 全字段契约与落位", () => {
         expect(new Set(npc.kungfu.moves.map((m) => m.name)).size).toBe(npc.kungfu.moves.length);
       } else {
         const slots = npc.kungfu.moves.map((m) => m.slot).sort();
-        expect(slots, name).toEqual(["攻击", "防御", "状态", "闪避"].sort());
+        expect(slots, name).toEqual(["攻击", "防御", "状态", "回气"].sort());
         expect(new Set(npc.kungfu.moves.map((m) => m.name)).size).toBe(4);
       }
     }

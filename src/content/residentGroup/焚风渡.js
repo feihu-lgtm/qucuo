@@ -479,7 +479,7 @@ export default { residentGroup: {
         moves: [
           { name: "烈拳破阵", slot: "攻击", effect: "刚拳直进，劲道如火", desc: "刚拳直进，劲道如火" },
           { name: "馕坑铁壁", slot: "防御", effect: "铁板一横封住门户", desc: "铁板一横封住门户" },
-          { name: "风沙迷步", slot: "闪避", effect: "久走大漠练出的步法，错身即过", desc: "久走大漠练出的步法，错身即过" },
+          { name: "风沙迷步", slot: "回气", effect: "久走大漠练出的步法，错身即过", desc: "久走大漠练出的步法，错身即过" },
           { name: "狂沙怒意", slot: "状态", effect: "低吼一声，拳势更沉", desc: "低吼一声，拳势更沉" }
         ],
       },

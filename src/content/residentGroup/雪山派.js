@@ -341,7 +341,7 @@ export default { residentGroup: {
         moves: [
           { name: "寒掌封喉", slot: "攻击", effect: "掌带寒气印出，筋脉欲凝", desc: "掌带寒气印出，筋脉欲凝" },
           { name: "冰心玉壶", slot: "防御", effect: "寒气护体，火热攻势尽数消解", desc: "寒气护体，火热攻势尽数消解" },
-          { name: "踏雪无痕", slot: "闪避", effect: "雪上飘退，不留一个脚印", desc: "雪上飘退，不留一个脚印" },
+          { name: "踏雪无痕", slot: "回气", effect: "雪上飘退，不留一个脚印", desc: "雪上飘退，不留一个脚印" },
           { name: "霜华内敛", slot: "状态", effect: "气沉丹田，寒意渐深", desc: "气沉丹田，寒意渐深" }
         ],
       },

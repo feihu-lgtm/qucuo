@@ -133,7 +133,7 @@ export default { residentGroup: {
         moves: [
           { name: "毒砂漫洒", slot: "攻击", effect: "一把毒砂扬出，腥风扑面", desc: "一把毒砂扬出，腥风扑面" },
           { name: "机关铁壁", slot: "防御", effect: "袖中铁蒺藜连环格挡", desc: "袖中铁蒺藜连环格挡" },
-          { name: "竹影斜飞", slot: "闪避", effect: "身法诡谲，斜里滑开", desc: "身法诡谲，斜里滑开" },
+          { name: "竹影斜飞", slot: "回气", effect: "身法诡谲，斜里滑开", desc: "身法诡谲，斜里滑开" },
           { name: "试毒百脉", slot: "状态", effect: "毒入百脉反成助力，面色转厉", desc: "毒入百脉反成助力，面色转厉" }
         ],
       },

@@ -14,6 +14,10 @@ export const fenfengdu = [
     desc: "河谷酒肆，专卖炙烤白牦牛肋排与焚风青稞烈酒。",
   },
   {
+    id: "kitchen_liehuo", name: "烈火铜锅肆·灶房", type: BUILDING_TYPE.KITCHEN,
+    desc: "铜锅肆后院灶房，馕坑与铜炉并置，柴垛堆到檐口，火光照亮半条河谷。",
+  },
+  {
     id: "sect_entry_gaju", name: "百幡白石山门", type: BUILDING_TYPE.SECT_ENTRY, sect: "噶举山人",
     desc: "登山石阶尽头的纯白平顶山门，百道白幡翻飞，入门必先盘问「你师父是谁」。",
   },

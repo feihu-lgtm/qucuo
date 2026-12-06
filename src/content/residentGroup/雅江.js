@@ -570,7 +570,7 @@ export default { residentGroup: {
         moves: [
           { name: "竹影连环", slot: "攻击", effect: "薄刀连削带片，如竹枝扫雪", desc: "薄刀连削带片，如竹枝扫雪" },
           { name: "蒸笼雾障", slot: "防御", effect: "掀笼白雾腾起，遮住身形", desc: "掀笼白雾腾起，遮住身形" },
-          { name: "竹枝轻点", slot: "闪避", effect: "足尖一点如竹梢点水，飘然后撤", desc: "足尖一点如竹梢点水，飘然后撤" },
+          { name: "竹枝轻点", slot: "回气", effect: "足尖一点如竹梢点水，飘然后撤", desc: "足尖一点如竹梢点水，飘然后撤" },
           { name: "匠心守一", slot: "状态", effect: "心神凝于刀尖，破绽尽敛", desc: "心神凝于刀尖，破绽尽敛" }
         ],
       },

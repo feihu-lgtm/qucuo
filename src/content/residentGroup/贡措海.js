@@ -22,7 +22,7 @@ export default { residentGroup: {
         moves: [
           { name: "鱼叉破水", slot: "攻击", effect: "叉出如枪，直奔要害", desc: "叉出如枪，直奔要害" },
           { name: "冰面磐石", slot: "防御", effect: "双脚钉在冰上，不动如山", desc: "双脚钉在冰上，不动如山" },
-          { name: "听风辨位", slot: "闪避", effect: "耳听八方，未卜先知般侧身", desc: "耳听八方，未卜先知般侧身" },
+          { name: "听风辨位", slot: "回气", effect: "耳听八方，未卜先知般侧身", desc: "耳听八方，未卜先知般侧身" },
           { name: "湖灵庇佑", slot: "状态", effect: "气息与湖相合，绵绵不绝", desc: "气息与湖相合，绵绵不绝" }
         ],
       },
