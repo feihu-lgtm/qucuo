@@ -3,7 +3,7 @@
 // 触发只取生死簿已有真实死亡——本模块绝不制造死亡。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { isMinorNpc } from "./weddingFeast.js";
-import { ceremonyNpcAvailable } from "./feastVariantLifeEvent.js";
+import { ceremonyNpcAvailable } from "./ceremonyNpcAvailable.js";
 
 // ── 六阶段表（§6.2 报丧/守灵/出殡/下葬/头七/分家争产）────────────────────
 export const FUNERAL_STAGES = Object.freeze([

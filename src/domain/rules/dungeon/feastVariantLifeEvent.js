@@ -36,15 +36,9 @@ const feastsOf = (varTree) => {
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
 
-// 在场可用滤（与成亲同口径，FEAST-4 招商认购共用）：死亡、goneFlags、已入队同伴不入选。
-export const ceremonyNpcAvailable = (state) => {
-  const slain = slainNames(state.varTree);
-  const flags = state.flags || [];
-  return (npc) => npc?.name
-    && !slain.has(npc.name)
-    && !(npc.goneFlags || []).some((f) => flags.includes(f))
-    && !isCompanionUnlockedByName(state.companionState, npc.name);
-};
+// 在场可用滤移至独立叶模块 ceremonyNpcAvailable.js（破 import 循环），此处再导出保持兼容。
+export { ceremonyNpcAvailable } from "./ceremonyNpcAvailable.js";
+import { ceremonyNpcAvailable } from "./ceremonyNpcAvailable.js";
 
 // 满月酒溯源：扫已散席（ended）的成亲盛事，婚日+30 满月。
 export const MANYUE_DELAY_DAYS = 30;
