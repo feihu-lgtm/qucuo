@@ -164,11 +164,23 @@ export function patinaOf(ledger, cookwareName) {
   return ledger?.patina?.[cookwareName] || null;
 }
 
-// 同系：同味型或同技法系谱（from 链同根）
+// 同系：同味型、或同技法家族——from 链同根即同系（蒸/焯/灼/炖/煨皆水系，
+// 爆/炝/煸/熘皆油系）；跨家族才断连（Review 修：蒸转焯不该清零）。
+import { TECHNIQUES as TECH_TREE } from "./cooking.js";
+export function techniqueFamilyOf(techniqueId) {
+  const seen = new Set();
+  let cur = techniqueId;
+  while (cur && TECH_TREE[cur]?.from && !seen.has(cur)) {
+    seen.add(cur);
+    cur = TECH_TREE[cur].from;
+  }
+  return cur || techniqueId;
+}
 export function sameSeries(ledger, cookwareName, { techniqueId, flavorId }) {
   const cur = patinaOf(ledger, cookwareName);
   if (!cur?.lastSeries) return true; // 首道不算串系
-  return cur.lastSeries.techniqueId === techniqueId || (flavorId && cur.lastSeries.flavorId === flavorId);
+  if (flavorId && cur.lastSeries.flavorId === flavorId) return true;
+  return techniqueFamilyOf(cur.lastSeries.techniqueId) === techniqueFamilyOf(techniqueId);
 }
 
 export function recordPatinaCook(ledger, { cookwareName, techniqueId, flavorId = null, score = 0, dark = false, toxic = false }) {
@@ -188,8 +200,8 @@ export function recordPatinaCook(ledger, { cookwareName, techniqueId, flavorId =
   } else if (seriesSame && score >= 80) {
     const streak = cur.streak + 1;
     next = { ...next, streak, level: streak >= PATINA_STREAK_NEED ? Math.min(3, cur.level + (streak === PATINA_STREAK_NEED ? 1 : streak % PATINA_STREAK_NEED === 0 ? 1 : 0)) : cur.level };
-  } else if (!seriesSame) {
-    next = { ...next, streak: 0 }; // 串系断连，不串味但连击清零
+  } else if (!seriesSame || score < 80) {
+    next = { ...next, streak: 0 }; // 串系或低分都断连——「连 5 道 80+」的连字不容掺水（Review 修），不串味但连击清零
   }
   patina[cookwareName] = next;
   return { ...(ledger || {}), patina };
