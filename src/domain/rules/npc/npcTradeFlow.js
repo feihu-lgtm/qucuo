@@ -166,6 +166,10 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
  * 下回可被 steal/drop，闭环成立。
  */
 export function sellToNpcCarry(npc, item, { affection = 0 } = {}) {
+  // 三锁神器拒收：买入即不可回购（quoteBuy 拒售），收下会造「物在对方、账在玩家」死账（LORE-1 Review 修）
+  if (item?.scrollId || item?.uniqueArtifact || item?.noShop) {
+    return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}连连摆手——这样的东西，谁也不敢收。` }] };
+  }
   const price = quoteSell(npc, item, affection);
   if (!(price > 0)) return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}不收「${item?.name || "这个"}」。` }] };
   // 撕掉日更货架标签——进了对方杂账袋就不再受每日 reconcile 上下架约束，

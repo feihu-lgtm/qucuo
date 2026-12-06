@@ -271,3 +271,28 @@ describe("Review 二轮守恒补锁", () => {
     expect(stolen.scrollId).toBe("shu");
   });
 });
+
+describe("Review 三轮：掉落/卖出旁路封死", () => {
+  it("rollBattleLoot 不掉三锁卷册——持卷 NPC 被打败百次卷册零掉落", async () => {
+    const { rollBattleLoot } = await import("../npc/npcGeneration.js");
+    const npc = {
+      id: "resident_su_su", name: "苏酥",
+      carriedItems: [
+        { name: SCROLL_ITEM_NAMES.shu, scrollId: "shu", noRandomDrop: true, uniqueArtifact: true, slot: "bag" },
+        { name: "青稞酒", category: "misc", slot: "bag" },
+      ],
+    };
+    for (let i = 0; i < 100; i += 1) {
+      const loot = rollBattleLoot(npc);
+      expect(loot?.droppedItem?.name ?? null).not.toBe(SCROLL_ITEM_NAMES.shu);
+    }
+  });
+  it("sellToNpcCarry 拒收卷册——卖断旁路不存在", async () => {
+    const { sellToNpcCarry } = await import("../npc/npcTradeFlow.js");
+    const r = sellToNpcCarry({ name: "货商", carriedItems: [] }, { name: SCROLL_ITEM_NAMES.shu, scrollId: "shu", sellPrice: 999 });
+    expect(r.ok).toBe(false);
+    // 普通物照收（回归：不误伤正常卖出）
+    const ok = sellToNpcCarry({ name: "货商", carriedItems: [] }, { name: "青稞酒", sellPrice: 10 });
+    expect(ok.ok).toBe(true);
+  });
+});
