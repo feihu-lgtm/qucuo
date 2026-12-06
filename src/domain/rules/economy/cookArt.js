@@ -74,7 +74,7 @@ export function judgeFlavor(flavorId, materials, ledger) {
 // ── 五项加权评分 ────────────────────────────────────────────────────────
 // 外功：体魄、身法（各 0–10）折百，再加这门技法的熟练（每用一次 +2）；内功：根骨、悟性折百。
 // 食材配合：成谱 +20、调出味型 +10、鱼釜配鱼料 +鱼类配合度；不新鲜每样 −15、馊了每样 −30。
-export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0 }) {
+export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0 }) {
   const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
   const uses = ledger?.techUses?.[techniqueId] || 0;
   // KITCHEN-1 修订①：外功/内功两项改读厨中十一艺（ledger.arts，cookLedgerOf 同树读出）。
@@ -102,7 +102,9 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
     if (f.state === "不新鲜") synergy -= 15;
     if (f.state === "馊了") synergy -= 30;
   }
-  synergy = clamp(synergy);
+  // COOK-4 锅气包浆：配合度加成作为可选输入在钳制前并入、参与 total 加权——
+  // 后补改 parts 不重算 total 的假生效口径已废（Review 修）。缺省 0，旧调用逐分不变。
+  synergy = clamp(synergy + (Number(synergyBonus) || 0));
   const pot = clamp(((COOKWARE_GRADE[cookware?.quality] ?? 0) / 15) * 100);
   const total = Math.round(0.30 * external + 0.20 * internal + 0.20 * difficulty + 0.20 * synergy + 0.10 * pot);
   return { total: clamp(total), parts: { external, internal, difficulty, synergy, pot } };

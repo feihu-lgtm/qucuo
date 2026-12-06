@@ -5,6 +5,7 @@ import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { huntedConflictWithNpc } from "../../domain/rules/nemesis/huntedOrders.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { plainGiftOutcome, repayNpcGifts } from "../../domain/rules/life/favorLedger.js";
+import { darkGiftHook } from "../../domain/rules/economy/cookAlchemy.js";
 import { computeGiftWeight, giftPreferenceLabel } from "../../domain/rules/npc/giftWeight.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
@@ -120,8 +121,10 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
       return { logs: [{ t: "sys", text: `  「${itemName}」是「${held.title}」还要用的东西，没有送出——到任务面板里推进那一步时再交。` }] };
     }
   }
-  // 赠礼结果挂点：纯函数返回非空 FeatureResult 即接管本次赠礼（COOK-4 darkGiftOutcome）。
-  const hooked = deliveredQuest ? null : giftOutcome({ state, npc, item, itemName, giftInfo, nextInv, now });
+  // 赠礼结果挂点：纯函数返回非空 FeatureResult 即接管本次赠礼。
+  // COOK-4：黑暗料理/毒料理先走 darkGiftHook（知音暴涨/投毒识破结仇/未识破毒效落槽），
+  // 非黑暗物放行回落调用方 hook（默认 plainGiftOutcome）。
+  const hooked = deliveredQuest ? null : (darkGiftHook({ state, npc, item, itemName, giftInfo, nextInv, now }) || giftOutcome({ state, npc, item, itemName, giftInfo, nextInv, now }));
   if (hooked) return hooked;
 
   const isAngry = isNpcAngry(state.varTree, npc.name);
