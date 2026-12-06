@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { duelLedgerChanges, readDuelLedger, duelWonCount, chefDuelLedgerRule } from "./chefDuel.js";
 import duelContent from "../../../content/quest/chef-duels-1.js";
 import { DEFAULT_CONTENT_PACKS } from "../../../content/index.js";
+import { INNER_MAP } from "../map/innerMap.js";
 import { CHEF_ROSTER } from "./chefRoster.js";
 
 const completedDuel = (key, score) => ({
@@ -136,6 +137,51 @@ describe("chefDuel 名册同步守卫（数据对真实内容核验）", () => {
       expect(npc, `${q.giver} 常驻`).toBeTruthy();
       expect(npc.levelCap, `${q.giver} levelCap 同步`).toBe(TABLE[q.giver]);
       expect(q.stages[1].requiresCook.minScore).toBe(CAP_MIN[npc.levelCap]);
+    }
+  });
+
+  it("厨侠在场+灶房可达：复命房即厨侠驻场房，灶房经 exits 可达（含柳含烟跨楼）", () => {
+    const rg = {};
+    for (const p of DEFAULT_CONTENT_PACKS || []) {
+      if (p?.residentGroup) for (const [k, v] of Object.entries(p.residentGroup)) rg[k] = [...(rg[k] || []), ...v];
+    }
+    for (const q of Object.values(duels)) {
+      const s1 = q.stages[0], s2 = q.stages[1];
+      const { district, inner: room } = s1.requireLocation;
+      // 厨侠本人驻场房恰为接战/复命房（两段同一处）
+      const npc = Object.values(rg).flat().find((r) => r.name === q.giver);
+      expect(npc, `${q.giver} 常驻`).toBeTruthy();
+      expect(npc.innerRoom, `${q.giver} 驻场房`).toBe(room);
+      expect(s2.requireLocation.inner, `${q.giver} 复命房与接战房一致`).toBe(room);
+      // 灶房从复命房经 exits 无向 BFS 可达
+      const rooms = INNER_MAP[district]?.rooms || {};
+      const kitchen = s2.requiresCook.inner;
+      expect(rooms[kitchen], `${district}·${kitchen} 存在`).toBeTruthy();
+      const adj = {};
+      for (const [name, r] of Object.entries(rooms)) {
+        for (const to of Object.values(r.exits || {})) {
+          if (!rooms[to]) continue;
+          (adj[name] ||= new Set()).add(to);
+          (adj[to] ||= new Set()).add(name);
+        }
+      }
+      const seen = new Set([room]);
+      const queue = [room];
+      let ok = room === kitchen;
+      while (queue.length && !ok) {
+        for (const nx of adj[queue.shift()] || []) {
+          if (seen.has(nx)) continue;
+          if (nx === kitchen) { ok = true; break; }
+          seen.add(nx); queue.push(nx);
+        }
+      }
+      expect(ok, `${q.giver}：${district}·${room} → ${kitchen} 可达`).toBe(true);
+    }
+  });
+
+  it("不预制正文：duel_* 任务无叙事型 rewardText 直出（叙事归 AI）", () => {
+    for (const q of Object.values(duels)) {
+      expect(q.rewardText, `${q.id} rewardText 应为空`).toBeUndefined();
     }
   });
 

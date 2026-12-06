@@ -94,7 +94,6 @@ for (const d of DUELS) {
         onReach: { exp: 4, reputation: 8, favorability: { [d.name]: 30 }, flags: [`duel_won_${d.key}`] },
       },
     ],
-    rewardText: `${d.name}尝罢把筷子一放，认了这场败——从此他的灶台前，有你一副碗筷。`,
   };
 }
 
