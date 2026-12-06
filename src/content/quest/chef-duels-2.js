@@ -118,4 +118,6 @@ for (const d of DUELS) {
   };
 }
 
+export const ROVING_CHEFS = DUELS;
+
 export default { quest };

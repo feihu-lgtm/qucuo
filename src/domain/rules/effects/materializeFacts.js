@@ -34,6 +34,7 @@ import { PLAYER_ID, playerDebtsTo, readFavorLedger, settleFavor } from "../life/
 import { adjustTension } from "../conflict/tension.js";
 import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
 import { displayNameOf } from "../companion/displayName.js";
+import { signCopyrightFromFact } from "../kitchen/recipeCopyright.js";
 
 const PLAYER = "player";
 
@@ -903,6 +904,20 @@ export function materializeFacts(state, facts, compiledWarrants) {
           factId: fact.id,
         });
         receipts.push({ kind: "rumor_hook", names, factId: fact.id });
+        break;
+      }
+
+      // ── SIGN_COPYRIGHT：私房菜山寨打假胜诉立契（KITCHEN-3 PR-C）──
+      // 确定性取谱：按 privateRecipes 册序取第一道无约在身的菜；本据点无牌照酒楼或约满则降格记日志，不虚构契约。
+      case "SIGN_COPYRIGHT": {
+        const day = Math.floor((Number(state?.time) || 0) / 24);
+        patches.push({
+          op: "merge", path: ["varTree"],
+          value: (prev) => signCopyrightFromFact(prev, fact.district, day),
+          factId: fact.id,
+        });
+        receipts.push({ kind: "copyright_sign", district: fact.district, factId: fact.id });
+        logs.push({ t: "sys", text: "  ✦ 版权账：山寨酒楼愿按约立契，分红日结（契满或此镇无牌照酒楼则只作口头赔罪）。" });
         break;
       }
 

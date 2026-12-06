@@ -4,10 +4,21 @@
 // 纯函数、幂等、经 applyResult 落账，不另造评分、不预制正文。
 // 账条目：{ won:true, score, day }——score 取过闸那道菜的 cook.score 实分（cookHits 快照）。
 import { CHEF_ROSTER } from "./chefRoster.js";
+import { ROVING_CHEFS } from "../../../content/quest/chef-duels-2.js";
 
-const NAME_BY_KEY = Object.fromEntries(CHEF_ROSTER.map((c) => [c.key, c.name]));
+const NAME_BY_KEY = Object.fromEntries([
+  ...CHEF_ROSTER.map((c) => [c.key, c.name]),
+  ...ROVING_CHEFS.map((c) => [c.key, c.name]),
+]);
 
 export const DUEL_QUEST_PREFIX = "duel_";
+export const RDUEL_QUEST_PREFIX = "rduel_";
+const DUEL_PREFIXES = [DUEL_QUEST_PREFIX, RDUEL_QUEST_PREFIX];
+// 前缀归一：返回 { key } 或 null
+function duelKeyOf(questId) {
+  for (const p of DUEL_PREFIXES) if (questId.startsWith(p)) return questId.slice(p.length);
+  return null;
+}
 export const DUEL_LEDGER_KEY = "踢馆";
 
 // 从 questProgress 里找出「已完成、尚未誊账」的踢馆任务。
@@ -17,9 +28,9 @@ export function duelLedgerChanges(state) {
   const ledger = state?.varTree?.世界?.灶艺?.[DUEL_LEDGER_KEY] || {};
   const pending = [];
   for (const [questId, progress] of Object.entries(questProgress)) {
-    if (!questId.startsWith(DUEL_QUEST_PREFIX)) continue;
+    const key = duelKeyOf(questId);
+    if (!key) continue;
     if (progress?.status !== "completed") continue;
-    const key = questId.slice(DUEL_QUEST_PREFIX.length);
     if (ledger[key]?.won) continue;
     // cookHits 快照取对决赛段（s2_duel）那一道：真实出菜实分，不回扫灶艺 dishes
     const hit = progress?.cookHits?.s2_duel || null;
@@ -72,9 +83,9 @@ function pendingLogs(state) {
   const ledger = state?.varTree?.世界?.灶艺?.[DUEL_LEDGER_KEY] || {};
   const lines = [];
   for (const [questId, progress] of Object.entries(questProgress)) {
-    if (!questId.startsWith(DUEL_QUEST_PREFIX)) continue;
+    const key = duelKeyOf(questId);
+    if (!key) continue;
     if (progress?.status !== "completed") continue;
-    const key = questId.slice(DUEL_QUEST_PREFIX.length);
     if (ledger[key]?.won) continue;
     const score = progress?.cookHits?.s2_duel?.score;
     // 纯事实行（不预制正文）：分数进事实，叙事交给 AI

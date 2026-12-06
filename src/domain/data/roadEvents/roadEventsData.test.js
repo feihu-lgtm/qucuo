@@ -21,7 +21,7 @@ const REGISTRY_PREDICATES = new Set([
   "npcStatus", "factionTensionGte", "factionPowerLte", "factionRepGte",
   "districtOwner", "flag", "questDone", "season", "situationActive", "worldState",
 ]);
-const ROAD_EXTRA_PREDICATES = new Set(["statGte", "rumorKnown", "knownEventsHere"]);
+const ROAD_EXTRA_PREDICATES = new Set(["statGte", "rumorKnown", "knownEventsHere", "hasPrivateRecipe"]);
 
 function walkPredicates(node, visit) {
   if (node === null || node === undefined) return;
@@ -47,7 +47,7 @@ const PASSER_FACTIONS = new Set([...FACTIONS.map((f) => f.name), "散人"]);
 const FACTION_NAMES = new Set(FACTIONS.map((f) => f.name));
 const SCHOOLS = new Set([...Object.keys(SKILL_CATALOG), "any"]);
 const SIX_STATS = ["根骨", "悟性", "体魄", "魅力", "智谋", "身法", "气运"];
-const REWARD_RE = /^(silver:[+-]\d+|hp:[+-]\d+|item:[^:|]+:(白|绿|蓝|紫|橙|红|roll(?:\+1)?)|skill:[^:|]+:(白|绿|蓝|紫|橙|红|roll):(?:成长|独门)|stat:[^+|]+\+1|exp:\+\d+|pot:\+\d+|rep:[^+|]+[+-]\d+|aff:[+-]\d+|ally|mate|beast:[^:|]+:(?:坐骑|兽伴)|cond:[^:|]+:\d+|named:[^|]+|clue|pact|scene|tension:[^:|]+\/[^:|]+[+-]\d+|situation:[+-][\w]+|trigger:[\w]+(?::[\w]+)?)$/;
+const REWARD_RE = /^(silver:[+-]\d+|hp:[+-]\d+|item:[^:|]+:(白|绿|蓝|紫|橙|红|roll(?:\+1)?)|skill:[^:|]+:(白|绿|蓝|紫|橙|红|roll):(?:成长|独门)|stat:[^+|]+\+1|exp:\+\d+|pot:\+\d+|rep:[^+|]+[+-]\d+|aff:[+-]\d+|ally|mate|beast:[^:|]+:(?:坐骑|兽伴)|cond:[^:|]+:\d+|named:[^|]+|clue|pact|scene|copyright|tension:[^:|]+\/[^:|]+[+-]\d+|situation:[+-][\w]+|trigger:[\w]+(?::[\w]+)?)$/;
 
 const rewardCodesOf = (e) => [e.win, e.lose, e.alt].join("|").split("|").filter(Boolean);
 

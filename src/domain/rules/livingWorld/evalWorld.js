@@ -87,6 +87,10 @@ export function evalPredicate(pred, state, ctx = {}) {
       // 有传闻人物在册（T 类传闻回收只在有传闻时触发）。
       return Object.keys(world.传闻人物 || {}).length > 0;
     }
+    case "hasPrivateRecipe": {
+      // 灶艺账里有私房谱（COOK-4 privateRecipes）——山寨打假等维权事件只对有谱人触发。
+      return (world?.灶艺?.privateRecipes || []).length > 0 || (state?.varTree?.世界?.灶艺?.privateRecipes || []).length > 0;
+    }
     case "knownEventsHere": {
       // 本据点已传到的风声不少于 min 条（读调用方给的据点投影）。
       return (ctx.snapshot?.events || []).length >= (pred.min ?? 1);

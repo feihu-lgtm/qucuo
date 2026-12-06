@@ -11,6 +11,7 @@ import { EVENTS_Q, EVENTS_R } from "./eventsQR.js";
 import { EVENTS_S, EVENTS_T } from "./eventsST.js";
 import { EVENTS_XIONGSHAN, EVENTS_LANGQU } from "./eventsXiongLang.js";
 import { EVENTS_COOKWARE } from "./eventsCookware.js";
+import { EVENTS_KITCHEN_EXPLORE } from "./eventsKitchenExplore.js";
 
 export { ROAD_EVENT_CATEGORIES, CATEGORY_KEYS, PLACE_TAGS, ALL_TAGS, ROAD_EVENT_RULES, SITUATION_IDS, livingAffinity } from "./categories.js";
 
@@ -21,6 +22,7 @@ export const ROAD_EVENTS = Object.freeze([
   ...EVENTS_P, ...EVENTS_Q, ...EVENTS_R, ...EVENTS_S, ...EVENTS_T,
   ...EVENTS_XIONGSHAN, ...EVENTS_LANGQU,
   ...EVENTS_COOKWARE, // COOK-1 锅具谱路遇掉锅
+  ...EVENTS_KITCHEN_EXPLORE,
 ]);
 
 export const ROAD_EVENT_BY_ID = Object.freeze(Object.fromEntries(ROAD_EVENTS.map((e) => [e.id, e])));

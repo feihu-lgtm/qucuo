@@ -215,6 +215,8 @@ export function parseRewardCode(code, { cast, destNode, luck = 5, rng = Math.ran
     case "clue": return { op: "RUMOR_HOOK", npc: who };
     case "pact": return { op: "BIND_OR_SETTLE_PACT", npc: who };
     case "scene": return { op: "ALTER_WORLD_SCENE", place: destNode };
+    // KITCHEN-3 PR-C：私房菜山寨打假胜诉——山寨酒楼按约立契（版权契约链，上限与毁约全在 recipeCopyright 域）
+    case "copyright": return { op: "SIGN_COPYRIGHT", district: destNode };
     default: throw new Error(`未知奖励码：${code}`);
   }
 }

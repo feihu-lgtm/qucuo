@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { duelLedgerChanges, readDuelLedger, duelWonCount, chefDuelLedgerRule } from "./chefDuel.js";
 import duelContent from "../../../content/quest/chef-duels-1.js";
+import rduelContent, { ROVING_CHEFS } from "../../../content/quest/chef-duels-2.js";
 import { DEFAULT_CONTENT_PACKS } from "../../../content/index.js";
 import { INNER_MAP } from "../map/innerMap.js";
 import { CHEF_ROSTER } from "./chefRoster.js";
@@ -189,5 +190,82 @@ describe("chefDuel 名册同步守卫（数据对真实内容核验）", () => {
     const pairs = Object.values(duels).map((q) => q.stages[1].requiresCook.minScore);
     expect(Math.min(...pairs)).toBeGreaterThanOrEqual(45);
     expect(Math.max(...pairs)).toBeLessThanOrEqual(88);
+  });
+});
+
+
+describe("chefDuel 游方名厨守卫（PR-C：驻场与灶房可达照 PR-B 扩到 40 人）", () => {
+  const rduels = rduelContent.quest;
+
+  it("40 条游方踢馆链，全部两段式+requiresCook 守擂线", () => {
+    expect(Object.keys(rduels)).toHaveLength(40);
+    for (const q of Object.values(rduels)) {
+      expect(q.id.startsWith("rduel_")).toBe(true);
+      expect(q.stages).toHaveLength(2);
+      expect(q.rewardText, `${q.id} 不预制正文`).toBeUndefined();
+      expect(q.stages[1].requiresCook?.minScore).toBeGreaterThanOrEqual(45);
+      expect(q.stages[1].requiresCook?.minScore).toBeLessThanOrEqual(88);
+    }
+  });
+
+  it("守擂线随档单调：cap 越高 minScore 越高", () => {
+    const byCap = {};
+    for (const c of ROVING_CHEFS) (byCap[c.cap] ||= []).push(rduels[`rduel_${c.key}`].stages[1].requiresCook.minScore);
+    for (let cap = 1; cap < 5; cap++) {
+      expect(Math.max(...byCap[cap])).toBeLessThanOrEqual(Math.min(...byCap[cap + 1]));
+    }
+  });
+
+  it("游方名厨在场+灶房可达：复命房即驻场房，灶房经 exits 可达", () => {
+    const rg = {};
+    for (const p of DEFAULT_CONTENT_PACKS || []) {
+      if (p?.residentGroup) for (const [k, v] of Object.entries(p.residentGroup)) rg[k] = [...(rg[k] || []), ...v];
+    }
+    const allResidents = Object.values(rg).flat();
+    for (const q of Object.values(rduels)) {
+      const s1 = q.stages[0], s2 = q.stages[1];
+      const { district, inner: room } = s1.requireLocation;
+      const npc = allResidents.find((r) => r.name === q.giver);
+      expect(npc, `${q.giver} 常驻`).toBeTruthy();
+      expect(npc.innerRoom, `${q.giver} 驻场房`).toBe(room);
+      expect(s2.requireLocation.inner, `${q.giver} 复命房与接战房一致`).toBe(room);
+      const rooms = INNER_MAP[district]?.rooms || {};
+      const kitchen = s2.requiresCook.inner;
+      expect(rooms[kitchen], `${district}·${kitchen} 存在`).toBeTruthy();
+      const adj = {};
+      for (const [name, r] of Object.entries(rooms)) {
+        for (const to of Object.values(r.exits || {})) {
+          if (!rooms[to]) continue;
+          (adj[name] ||= new Set()).add(to);
+          (adj[to] ||= new Set()).add(name);
+        }
+      }
+      const seen = new Set([room]);
+      const queue = [room];
+      let ok = room === kitchen;
+      while (queue.length && !ok) {
+        for (const nx of adj[queue.shift()] || []) {
+          if (seen.has(nx)) continue;
+          if (nx === kitchen) { ok = true; break; }
+          seen.add(nx); queue.push(nx);
+        }
+      }
+      expect(ok, `${q.giver}：${district}·${room} → ${kitchen} 可达`).toBe(true);
+    }
+  });
+
+  it("踢馆账覆盖 rduel_ 前缀：完成后誊账且带游方名厨实分", async () => {
+    const { duelLedgerChanges } = await import("./chefDuel.js");
+    const state = {
+      time: 48,
+      questProgress: {
+        rduel_chuan1: { status: "completed", cookHits: { s2_duel: { score: 52 } } },
+      },
+      varTree: { 世界: { 灶艺: {} } },
+    };
+    const changes = duelLedgerChanges(state);
+    expect(changes).toBeTruthy();
+    const next = changes.varTree(state.varTree);
+    expect(next.世界.灶艺.踢馆.chuan1).toEqual({ won: true, score: 52, day: 2 });
   });
 });
