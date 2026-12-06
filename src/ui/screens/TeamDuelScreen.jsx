@@ -29,6 +29,17 @@ import { styles } from "./duel/teamDuelStyles.js";
 import { addTeamDodgeStealNotes, excludeDodgeStolenItems, useDuelDodgeSteal } from "./useDuelDodgeSteal.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import { formatClashFact } from "../../domain/rules/combat/clashFact.js";
+
+// COOK-5 道具行样式（提升为常量——内联 style={{}} 棘轮只减不增，视觉与目标按钮一致）
+const ITEM_ROW_LABEL_STYLE = { fontSize: "var(--fs-xs)", color: "var(--text-dim)", flexShrink: 0 };
+const itemBtnStyle = (chosen) => ({
+  cursor: "pointer", fontSize: "var(--fs-xs)", padding: "3px 10px", borderRadius: 0, userSelect: "none",
+  color: chosen ? "var(--bg)" : "var(--accent)",
+  background: chosen ? "var(--accent)" : "transparent",
+  border: "1px solid var(--accent)",
+});
+// COOK-5 团战道具栏：最小数据接线（视觉样式复用既有 style 对象，不新增样式）
+import { battleItemKind, listTeamBattleItems, resolveItemIntents } from "../../domain/rules/combat/battleItems.js";
 export default function TeamDuelScreen({ enemies, companions = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
   const fightKind = enemies?.[0]?.lethal ? "lethal" : enemies?.[0]?.forcedHostile ? "hostile" : "spar";
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
@@ -65,6 +76,8 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
   const [revealed, setRevealed] = useState(() => new Map());
   // rounds：逐回合战报（渲染用 + 结束时打包给外层）
   const [rounds, setRounds] = useState([]);
+  const [usedItems, setUsedItems] = useState([]); // COOK-5：已用道具名列表，结束随 onFinish 第五参真扣背包
+  const battleItems = listTeamBattleItems(playerInv, usedItems);
 
   const playerUnit = allyUnits[0];
   const leopardUnit = allyUnits[1]; // 第一位伙伴（变量名沿用雪豹时代）；无伙伴时为 undefined
@@ -89,15 +102,28 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
     if (which === "player") setPlayerIntent({ move, targetId: autoTarget });
     else setLeopardIntent({ move, targetId: autoTarget });
   };
+  const pickItemForUnit = (which, invItem) => {
+    if (phase !== "select") return;
+    const item = invItem?.item || invItem;
+    const kind = battleItemKind(item);
+    if (!kind) return;
+    const autoTarget = aliveEnemies.length === 1 ? aliveEnemies[0].id : null;
+    const intent = { useItem: { item, targetId: kind === "throw" ? autoTarget : (which === "player" ? playerUnit.id : leopardUnit?.id) } };
+    if (which === "player") setPlayerIntent(intent);
+    else setLeopardIntent(intent);
+  };
   const pickTargetForUnit = (which, targetId) => {
     if (phase !== "select") return;
-    if (which === "player") setPlayerIntent(prev => prev ? { ...prev, targetId } : prev);
-    else setLeopardIntent(prev => prev ? { ...prev, targetId } : prev);
+    if (which === "player") setPlayerIntent(prev => prev?.useItem ? { useItem: { ...prev.useItem, targetId } } : prev ? { ...prev, targetId } : prev);
+    else setLeopardIntent(prev => prev?.useItem ? { useItem: { ...prev.useItem, targetId } } : prev ? { ...prev, targetId } : prev);
   };
 
   // 各段是否已备齐：玩家段=玩家无行动能力 或 playerIntent有招且(单敌自动锁 或 已选目标)
-  const playerReady = !needPlayerPick || (playerIntent?.move && (playerIntent.targetId != null || aliveEnemies.length === 1));
-  const leopardReady = !needLeopardPick || (leopardIntent?.move && (leopardIntent.targetId != null || aliveEnemies.length === 1));
+  const intentReady = (it) => it?.useItem
+    ? (battleItemKind(it.useItem.item) !== "throw" || it.useItem.targetId != null || aliveEnemies.length === 1)
+    : (it?.move && (it.targetId != null || aliveEnemies.length === 1));
+  const playerReady = !needPlayerPick || intentReady(playerIntent);
+  const leopardReady = !needLeopardPick || intentReady(leopardIntent);
 
   // 出击：集齐全部存活单位意图，调一次 runTeamTurn 结算本回合
   const handleResolve = () => {
@@ -105,7 +131,10 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
     setError(null);
     try {
       const intents = {};
-      if (playerUnit.alive && playerIntent?.move) {
+      if (playerUnit.alive && playerIntent?.useItem) {
+        const use = playerIntent.useItem;
+        intents[playerUnit.id] = { move: null, targetId: null, useItem: { item: use.item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? playerUnit.id } };
+      } else if (playerUnit.alive && playerIntent?.move) {
         let move = playerIntent.move;
         // 战前餐 moveMul：攻击招倍率加一截"武功发挥更强"（跟 DuelScreen 同一处理点）
         if (combatBuff.moveMul && move.type === MOVE_TYPE.ATTACK) {
@@ -121,7 +150,10 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
         if (!move) throw new Error(`${u.name}没有可用的招式（数据残缺），已中止本回合`);
         intents[u.id] = { move, targetId: decideUnitTarget(aliveEnemies) };
       }
-      if (leopardUnit?.alive && !leopardAuto && leopardIntent?.move) {
+      if (leopardUnit?.alive && !leopardAuto && leopardIntent?.useItem) {
+        const use = leopardIntent.useItem;
+        intents[leopardUnit.id] = { move: null, targetId: null, useItem: { item: use.item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? leopardUnit.id } };
+      } else if (leopardUnit?.alive && !leopardAuto && leopardIntent?.move) {
         intents[leopardUnit.id] = { move: leopardIntent.move, targetId: leopardIntent.targetId ?? aliveEnemies[0]?.id ?? null };
       }
       for (const e of aliveEnemies) {
@@ -131,7 +163,11 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
         intents[e.id] = { move, targetId: decideUnitTarget(allyUnits.filter(u => u.alive)) };
       }
 
-      const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(allyUnits, enemyUnits, intents);
+      // COOK-5：道具意图先落定（耗当回合行动、效果入现有状态槽），再交引擎结算
+      const pre = resolveItemIntents({ allyField: allyUnits, enemyField: enemyUnits, intents });
+      const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(pre.allyField, pre.enemyField, pre.intents);
+      turnLog.unshift(...pre.itemLogs);
+      if (pre.usedItemNames.length) setUsedItems(prev => [...prev, ...pre.usedItemNames]);
 
       // 已用招式类型历史（avoidRepeat 决策依据）：引擎 {...unit} 展开保留 history 字段，
       // 这里把本回合各单位真正用掉的类型 append 上去
@@ -161,6 +197,10 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
       // 本回合战报文字：渲染用 + 结束时打包给外层（teamText 单行格式，
       // MudRPG onFinish 的逐回合系统日志和AI整场战报都直接复用这行文字）
       const lines = turnLog.map(e => {
+        if (e.itemUse) {
+          const who = e.actor?.id === playerUnit.id ? "你" : e.actor?.name;
+          return { ...e, notes: [], statusLog: [], text: `${who}使出${e.itemUse.item}${e.itemUse.kind === "throw" ? `掷向${e.itemUse.target}` : ""}，${(e.itemUse.facts || []).join("，")}。` };
+        }
         addTeamDodgeStealNotes([e], playerUnit.id, playerIntent?.move, { id: enemyUnits[0]?.id, carriedItems: enemies[0]?.carriedItems }, tryStealOnDodge);
         // BATTLE-1 战报行：「谁以什么招打谁，谁怎么招架，打中多少/反被震伤多少」，玩家一律称「你」，
         // 回气守势这类不伤人的招写「运起」；不再出「占了上风」「同门相撞」这类系统用语。
@@ -215,16 +255,17 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
       : null;
     const battleLog = rounds.flatMap(r => r.lines.map(l => ({ ...l, round: r.round, teamText: l.text, narration: null })));
     // 永久成长型招式的威力累积在玩家单位的 movesetLocal 里，回传外层持久化
-    // （跟 DuelScreen 第四参同一约定）；2v2 v1 暂无战斗内道具栏，usedItems 恒空。
-    onFinish?.(outcome === "draw" ? null : outcome, loot, battleLog, playerUnit.movesetLocal, [], playerUnit.hp, dodgeStolenItems);
+    // （跟 DuelScreen 第四参同一约定）；COOK-5：第五参 usedItems 真扣背包。
+    onFinish?.(outcome === "draw" ? null : outcome, loot, battleLog, playerUnit.movesetLocal, usedItems, playerUnit.hp, dodgeStolenItems);
   };
 
   const selecting = phase === "select";
   const pickingUnit = stage === "player" ? playerUnit : stage === "leopard" ? leopardUnit : null;
   const pickingMoveset = pickingUnit?.movesetLocal || [];
   const pickingIntent = stage === "player" ? playerIntent : leopardIntent;
-  const pickingMoveChosen = !!pickingIntent?.move;
-  const pickingNeedTarget = pickingMoveChosen && aliveEnemies.length > 1;
+  const pickingMoveChosen = !!pickingIntent?.move || !!pickingIntent?.useItem;
+  const pickingIsThrow = !!pickingIntent?.useItem && battleItemKind(pickingIntent.useItem.item) === "throw";
+  const pickingNeedTarget = pickingMoveChosen && aliveEnemies.length > 1 && (!pickingIntent?.useItem || pickingIsThrow);
 
   return (
     <div className="mobile-duel-root" style={styles.overlay}>
@@ -292,11 +333,27 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
                 })}
               </div>
 
+              {/* COOK-5 道具栏：丹药/药酒/战前餐/邪道落己，黑暗料理掷敌；样式复用既有对象 */}
+              {battleItems.length > 0 && (
+                <div style={styles.targetRow}>
+                  <span style={ITEM_ROW_LABEL_STYLE}>道具：</span>
+                  {battleItems.map((entry) => {
+                    const item = entry.item || entry;
+                    const chosen = pickingIntent?.useItem?.item?.name === item.name;
+                    return (
+                      <span key={item.name} className="mobile-duel-control"
+                        onClick={() => pickItemForUnit(stage, entry)}
+                        style={itemBtnStyle(chosen)}>{item.name}{entry.total > 1 ? `×${entry.total}` : ""}</span>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* 选目标：多于一个存活敌人时必选（防御招也要指定防谁）；单敌自动锁定 */}
               {pickingNeedTarget && (
                 <div style={styles.targetRow}>
                   <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", flexShrink: 0 }}>
-                    {pickingIntent.move.type === MOVE_TYPE.DEFENSE ? "防谁：" : "打谁："}
+                    {pickingIsThrow ? "掷谁：" : pickingIntent?.move?.type === MOVE_TYPE.DEFENSE ? "防谁：" : "打谁："}
                   </span>
                   {aliveEnemies.map(e => (
                     <span key={e.id} className="mobile-duel-control"

@@ -9,6 +9,7 @@ import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { FACTION_EDGES, factionRippleDeltas, isFactionNode, isOutlawNode } from "../../data/factions/factionWeb.js";
 import { OUTLAW_BY_ID, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
 import { runTeamTurn, decideUnitMove, decideUnitTarget } from "./teamBattleEngine.js";
+import { resolveItemIntents } from "./battleItems.js";
 import { buildEnemyUnit } from "./teamUnits.js";
 
 export const FIELD_MAX = 2;
@@ -77,7 +78,10 @@ function judge(state) {
 // 一回合：场上单位交 runTeamTurn 结算，记招式历史，倒下者原位替补，再判胜负/换波。
 export function stepGauntlet(state, intents) {
   if (state.phase !== GAUNTLET_PHASE.FIGHT) return { state, turnLog: [], entered: [] };
-  const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(state.allyField, state.enemyField, intents);
+  const pre = resolveItemIntents({ allyField: state.allyField, enemyField: state.enemyField, intents });
+  intents = pre.intents;
+  const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(pre.allyField, pre.enemyField, intents);
+  turnLog.unshift(...pre.itemLogs);
   const a = refillField(appendMoveHistory(updatedAlly, intents), state.allyQueue, state.fieldMax);
   const e = refillField(appendMoveHistory(updatedEnemy, intents), state.enemyQueue, state.fieldMax);
   const next = judge({
@@ -85,6 +89,7 @@ export function stepGauntlet(state, intents) {
     allyField: a.field, allyQueue: a.queue, enemyField: e.field, enemyQueue: e.queue,
     fallen: [...state.fallen, ...a.fallen, ...e.fallen],
     round: state.round + 1,
+    usedItems: pre.usedItemNames.length ? [...state.usedItems, ...pre.usedItemNames] : state.usedItems,
   });
   return { state: next, turnLog, entered: [...a.entered, ...e.entered] };
 }

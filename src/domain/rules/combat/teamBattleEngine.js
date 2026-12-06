@@ -94,6 +94,22 @@ function unitToSide(unit, move) {
 // 单位对象（原地修改并返回新对象，不改原引用——跟 React state 的不可变更新习惯
 // 保持一致，调用方用 setUnits 整体替换）。tag 是 "A"（attacker）或 "B"（defender）
 // 在 result 里对应哪个字母，两次调用时相反。
+
+// COOK-5 共享复活判定：装备涅槃引与假死药两本账各限一次（跟单挑 consumableRebirthArmedRef 同口径）。
+// 交锋内与 resolveItemIntents 道具补跳共用，不复制逻辑。notes 收集复活叙事行（事实行，AI 只叙事）。
+export function applyRebirthIfDead(unit, notes = []) {
+  if (!unit || unit.hp[0] > 0) return unit;
+  if (unit.equipEffects?.rebirthOnce && !unit.rebirthUsed) {
+    notes.push(`${unit.name}气血将尽，涅槃引骤然一热，一线生机被这缕檀香勾了回来`);
+    return { ...unit, hp: [Math.round(unit.hp[1] * 0.5), unit.hp[1]], rebirthUsed: true, alive: true };
+  }
+  if (unit.itemRebirthArmed && !unit.itemRebirthUsed) {
+    notes.push(`${unit.name}气血将尽，假死药的药力陡然发作，一线生机被生生续住`);
+    return { ...unit, hp: [Math.round(unit.hp[1] * 0.5), unit.hp[1]], itemRebirthUsed: true, alive: true };
+  }
+  return unit;
+}
+
 function applyResultToUnit(unit, result, tag, move) {
   const dmg = result[`damageTo${tag}`] || 0;
   const selfCost = result[`selfHpCost${tag}`] || 0;
@@ -164,20 +180,26 @@ function resolveOneOnOne(attackerUnit, attackerMove, defenderUnit, defenderMove)
     { statusSlots: newAttacker.statusSlots, hp: newAttacker.hp },
     { statusSlots: newDefender.statusSlots, hp: newDefender.hp },
   );
-  const finalAttackerHp = Math.max(0, newAttacker.hp[0] - endTick.statusDamageA);
-  const finalDefenderHp = Math.max(0, newDefender.hp[0] - endTick.statusDamageB);
+  // COOK-5 错账修正：已跳标记侧毒伤归零——本回合毒跳已在 resolveItemIntents 落账，
+  // final*Hp、复活判定、finalizeDuelRound 全部按不含重复毒伤的口径走
+  const dmgA = attackerUnit.itemStatusTicked ? 0 : endTick.statusDamageA;
+  const dmgB = defenderUnit.itemStatusTicked ? 0 : endTick.statusDamageB;
+  const finalAttackerHp = Math.max(0, newAttacker.hp[0] - dmgA);
+  const finalDefenderHp = Math.max(0, newDefender.hp[0] - dmgB);
+  if (attackerUnit.itemStatusTicked) { endTick.statusDamageA = 0; endTick.logA = []; }
+  if (defenderUnit.itemStatusTicked) { endTick.statusDamageB = 0; endTick.logB = []; }
 
-  newAttacker = { ...newAttacker, hp: [finalAttackerHp, newAttacker.hp[1]], statusSlots: endTick.statusSlotsA };
-  newDefender = { ...newDefender, hp: [finalDefenderHp, newDefender.hp[1]], statusSlots: endTick.statusSlotsB };
+  // COOK-5 已跳标记：道具使用者已在 resolveItemIntents 补跳过本回合状态，交锋内不重复跳
+  if (!attackerUnit.itemStatusTicked) {
+    newAttacker = { ...newAttacker, hp: [finalAttackerHp, newAttacker.hp[1]], statusSlots: endTick.statusSlotsA };
+  }
+  if (!defenderUnit.itemStatusTicked) {
+    newDefender = { ...newDefender, hp: [finalDefenderHp, newDefender.hp[1]], statusSlots: endTick.statusSlotsB };
+  }
   // 复活特效（涅槃引 rebirthOnce）：跟 DuelScreen.jsx 一致，一场限一次。
-  if (finalAttackerHp <= 0 && newAttacker.equipEffects?.rebirthOnce && !newAttacker.rebirthUsed) {
-    newAttacker = { ...newAttacker, hp: [Math.round(newAttacker.hp[1] * 0.5), newAttacker.hp[1]], rebirthUsed: true };
-    result.notes.push(`${newAttacker.name}气血将尽，涅槃引骤然一热，一线生机被这缕檀香勾了回来`);
-  }
-  if (finalDefenderHp <= 0 && newDefender.equipEffects?.rebirthOnce && !newDefender.rebirthUsed) {
-    newDefender = { ...newDefender, hp: [Math.round(newDefender.hp[1] * 0.5), newDefender.hp[1]], rebirthUsed: true };
-    result.notes.push(`${newDefender.name}气血将尽，却凭一缕异香生生续住了性命`);
-  }
+  // 装备涅槃引与假死药两本账：各限一次互不顶账（跟单挑 consumableRebirthArmedRef 同口径）
+  newAttacker = applyRebirthIfDead(newAttacker, result.notes);
+  newDefender = applyRebirthIfDead(newDefender, result.notes);
   const finalizedResult = finalizeDuelRound(result, endTick, {
     hpAfterA: newAttacker.hp,
     hpAfterB: newDefender.hp,
@@ -295,7 +317,12 @@ export function runTeamTurn(allyUnits, enemyUnits, intents) {
     });
   }
 
-  return { updatedAlly: allyPool, updatedEnemy: enemyPool, turnLog };
+  const stripTick = (u) => {
+    if (!u.itemStatusTicked) return u;
+    const { itemStatusTicked, ...rest } = u;
+    return rest;
+  };
+  return { updatedAlly: allyPool.map(stripTick), updatedEnemy: enemyPool.map(stripTick), turnLog };
 }
 
 // 供敌方/托管单位使用：调用现有的 decideNpcMove，不重新发明AI决策逻辑。
