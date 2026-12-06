@@ -18,7 +18,7 @@ import { deriveMovesetFromSig, generateNpcMoveset } from "../npc/npcMovesets.js"
 import { createEmptyStatusSlots } from "../combat/statusEffects.js";
 import { COMPANION_SLOTS } from "./companionSlots.js";
 import { COMPANION_PROFILES, HUMAN_PROFILE_REV, resolveCompanionKeyByAlias } from "../../data/npc/companionProfiles.js";
-import { foeFollowerUnits } from "../follower/followerDuel.js";
+import { foeCrimeGangUnits, foeFollowerUnits } from "../follower/followerDuel.js";
 export { initCompanionState } from "./companionState.js";
 export { COMPANION_SLOTS } from "./companionSlots.js";
 export { SNOW_LEOPARD_PROFILE, createSnowLeopard, unlockSnowLeopard, isSnowLeopardAvailable,
@@ -415,7 +415,12 @@ export function duelAllies(companionState, foe) {
 // 切磋阵容：己方=玩家+出战伙伴，敌方=对手+其随从（followerDuel.js）；任一边多于一人走团战，否则 1v1。
 export function duelLineup(companionState, foe) {
   // BATTLE-2 助纣为虐：行凶者站到你这边，排在出战伙伴之后（无伙伴时由他顶出战位）。
-  const allies = [...duelAllies(companionState, foe), ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = [foe, ...foeFollowerUnits(foe).filter((u) => !followingCompanionKey(companionState, u.name))];
+  const allies = [...duelAllies(companionState, foe), ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = (() => {
+    const extras = [...foeFollowerUnits(foe), ...foeCrimeGangUnits(foe)].filter((u) => !followingCompanionKey(companionState, u.name));
+    // 主犯原样出阵：过路恶徒的战斗数据在罪行事件生成时已一次补齐持久化（streetCrime.js），
+    // 这里纯读零生成——render 路径重掷会污染共享 RNG 且每次渲染属性漂移。
+    return [foe, ...extras];
+  })();
   return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };
 }
 

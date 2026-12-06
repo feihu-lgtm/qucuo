@@ -10,6 +10,7 @@ import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { calendarOf } from "../time/calendar.js";
 import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
 import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
+import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
 
@@ -90,6 +91,23 @@ export function makeTransientOutlaw(group, { rng, district, time, taken = new Se
   return null;
 }
 
+// 群战团伙：同一场恶行在生成时确定性凑齐同伙（1-2 名），成员与主犯同一暗流、同种子链，
+// 名字互斥不重名；单位嵌入主犯对象持久化（crimeGang），开打时 duelLineup 只读不生成。
+export function composeCrimeGang(group, { rng, district, time, taken }) {
+  const roll = rng();
+  if (roll >= 0.55) return [];
+  const count = roll < 0.22 ? 2 : 1;
+  const gang = [];
+  const used = new Set(taken);
+  for (let i = 0; i < count; i += 1) {
+    const m = makeTransientOutlaw(group, { rng, district, time, taken: used });
+    if (!m) break;
+    used.add(m.name);
+    gang.push({ ...m, id: `${m.id}__g${i + 1}` });
+  }
+  return gang;
+}
+
 // 眼前正在发生、行凶者是 npcName 的恶行（玩家不在案发地则不算）。
 export function activeCrimeOf(state, npcName) {
   const active = ledgerOf(state).active;
@@ -161,7 +179,20 @@ export function maybeStartCrime(state) {
     group = pickOne(outlawGroupsAt(district), rng);
     const allowed = CRIME_TYPES.filter((c) => group.crimes.includes(c.id));
     type = pickWeighted(allowed, (c) => (victimsFor(c, null).length ? c.w : 0), rng);
-    if (type) perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set(present.map((n) => n.name)) });
+    if (type) {
+      perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set(present.map((n) => n.name)) });
+      if (perp) {
+        const gang = composeCrimeGang(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), perp.name]) });
+        if (gang.length) perp = { ...perp, crimeGang: gang };
+        // 战斗数据在事件生成时一次补齐并持久化——开打前已是状态里真实存在的完整单位，
+        // duelLineup/开打时零生成零重掷（render 路径调用 ensureNpcCombatData 会每次重掷
+        // 属性并消耗共享 RNG）。levelCap 显式传入，属性档与战力档一致。
+        perp = ensureNpcCombatData(perp, { levelCap: perp.levelCap ?? group.levelCap ?? 2 });
+        if (perp.crimeGang?.length) {
+          perp = { ...perp, crimeGang: perp.crimeGang.map((m) => ensureNpcCombatData(m, { levelCap: m.levelCap ?? group.levelCap ?? 2 })) };
+        }
+      }
+    }
   }
   // 暗流断线压低作乱率；未断线时不多耗随机数，种子序列与旧档一致。
   const unrest = group ? outlawUnrestRate(state.varTree, group.id) : 1;
@@ -175,6 +206,7 @@ export function maybeStartCrime(state) {
     ...(isMinor(victim) ? { minorVictim: true } : {}),
     ...(group ? { outlaw: group.id } : {}),
     ...(perp.transientOutlaw ? { transient: true } : {}),
+    ...(perp.crimeGang?.length ? { members: perp.crimeGang.map((m) => m.name) } : {}),
   };
   const key = backfillKeyOf(active);
   return {
@@ -229,7 +261,9 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
   let repDeltas = null;
   let flag = null;
   if (out === "brave_win") {
-    fact = `你见义勇为，打赢了${active.perp}，救下${active.victim}`;
+    fact = active.members?.length
+      ? `你见义勇为，打赢了${active.perp}一伙，救下${active.victim}，${active.members.join("、")}四散而逃`
+      : `你见义勇为，打赢了${active.perp}，救下${active.victim}`;
     角色Fn = (r) => bumpAffection(r, active.victim, 8);
     dao = { ...(state?.dao || {}), karma: ((state?.dao || {}).karma || 0) + 5 };
     logs.push({ t: "affection", text: `  💗 ${active.victim}被你救下，好感 +8` }, { t: "sys", text: "  见义勇为，善缘 +5" });
