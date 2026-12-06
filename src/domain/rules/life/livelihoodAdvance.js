@@ -9,34 +9,53 @@
 //   名厨认可   任一实名师傅（MASTER_CHEFS.master）好感达 APPRENTICE_FAVOR_MIN（交好线）；
 //   斗厨胜利   任一 duel_/rduel_ 踢馆任务 completed（踢馆链=野灶斗厨，设计稿 §4.2）。
 import { readLivelihood, promoteLivelihood, recordDish, recordHelpedSession, LIVELIHOOD_PATH } from "./livelihood.js";
-import { readRenownLedger } from "./renown.js";
+import { readRenownLedger, addRenown } from "./renown.js";
 import { readCulinaryArts, MASTER_CHEFS, APPRENTICE_FAVOR_MIN } from "../kitchen/culinaryArts.js";
 import { cookLedgerOf } from "../economy/cookArt.js";
 
-// 五处拜师灶的真实灶房（房间名经 innerMap 核验——测试锁）。
-// 大娘家灶房的灶间在 content 里实名「大娘家」（鱼定村内房表无「大娘家·灶房」）。
+// 拜师灶的真实灶房（房间名经 innerMap 核验——测试锁）。
+// 大娘家灶房不报：content 里「大娘家」是 privateHome 无 KITCHEN 灶间，玩家在该处
+// 做不了菜、挣不到席次——不虚指（Review 0003），待内容批次补灶后再挂。
 export const MASTER_KITCHEN_ROOMS = Object.freeze({
-  "鱼定村": ["老孙饭馆·灶房", "大娘家"],
+  "鱼定村": ["老孙饭馆·灶房"],
   "雅江": ["青衣楼·灶房"],
   "天都镇": ["行脚楼·灶房"],
   "锦官城": ["醉仙楼·后厨"],
 });
+
+// 厨名事实（设计稿 §2.2 厨名独立累计）：独立出菜按档加分、斗厨胜利场场有名。
+// 帮厨席不加分（打下手不出名）；全部经 addRenown 走名号既有通道，1000 硬顶防通胀。
+export const RENOWN_PER_DISH = Object.freeze([[95, 3], [80, 2], [60, 1]]); // 分数线降序
+export const RENOWN_PER_DUEL_WIN = 15;
+
+export function dishRenownOf(score) {
+  for (const [floor, gain] of RENOWN_PER_DISH) if ((Number(score) || 0) >= floor) return gain;
+  return 0;
+}
 
 const isMasterKitchenDish = (dish) =>
   (MASTER_KITCHEN_ROOMS[dish?.district] || []).includes(dish?.inner);
 
 // 折叠出菜流水：返回新营生账（含 lastDishSeq 推进）。纯增量、幂等——seq 单调只增，
 // 折过的序不再折；FIFO 挤位不影响（dishSeq 全账单调）。
-export function foldDishesIntoLivelihood(ledger, dishes) {
-  let next = { ...ledger, lastDishSeq: Number.isFinite(ledger.lastDishSeq) ? ledger.lastDishSeq : 0 };
+export function foldDishesIntoLivelihood(ledger, dishes, { baselineSeq = null } = {}) {
+  // 旧档基线（Review 必修）：lastDishSeq 缺失而 dishes>0——venue 时代已直写计过数，
+  // 回折历史流水会全额重复计数；以当前 dishSeq 为基线，只折今后新菜。
+  // dishes=0 的新档反之：历史流水从未入过任何账，回折才是唯一正解。
+  const seed = baselineSeq ?? (Number.isFinite(ledger.lastDishSeq) ? ledger.lastDishSeq : 0);
+  let next = { ...ledger, lastDishSeq: seed };
+  let renownGain = 0;
   const apprentice = next.stage === "学徒";
   for (const dish of dishes || []) {
     if (!Number.isFinite(dish?.seq) || dish.seq <= next.lastDishSeq) continue;
     if (apprentice && isMasterKitchenDish(dish)) next = recordHelpedSession(next, 1);
-    else next = recordDish(next, dish.score);
+    else {
+      next = recordDish(next, dish.score);
+      renownGain += dishRenownOf(dish.score);
+    }
     next.lastDishSeq = dish.seq;
   }
-  return next;
+  return { ledger: next, renownGain };
 }
 
 // 折叠外部认可与斗厨事实：幂等置位（已 true 不重写）。
@@ -46,12 +65,15 @@ export function foldRecognition(ledger, { favorOf = {}, questProgress = {} } = {
     const approved = MASTER_CHEFS.some((m) => m.master && (Number(favorOf(m.master)) || 0) >= APPRENTICE_FAVOR_MIN);
     if (approved) next = { ...next, masterApproval: true };
   }
-  if (!next.contestWin) {
-    const won = Object.entries(questProgress || {}).some(([id, p]) =>
-      (id.startsWith("duel_") || id.startsWith("rduel_")) && p?.status === "completed");
-    if (won) next = { ...next, contestWin: true };
-  }
-  return next;
+  const wonIds = Object.entries(questProgress || {})
+    .filter(([id, p]) => (id.startsWith("duel_") || id.startsWith("rduel_")) && p?.status === "completed")
+    .map(([id]) => id);
+  if (!next.contestWin && wonIds.length) next = { ...next, contestWin: true };
+  // 厨名场账：已出名的场记进 renownDuels，任务状态只增不回——幂等不重复出名
+  const famed = new Set(next.renownDuels || []);
+  const newWins = wonIds.filter((id) => !famed.has(id));
+  if (newWins.length) next = { ...next, renownDuels: [...(next.renownDuels || []), ...newWins] };
+  return { ledger: next, newWins };
 }
 
 // 好感读取：varTree.角色[name].好感度（系统好感账本真实落账处）。
@@ -82,20 +104,32 @@ export const livelihoodAdvanceRule = {
     const varTree = state?.varTree;
     const stove = cookLedgerOf({ varTree });
     let ledger = readLivelihood(varTree);
-    ledger.lastDishSeq = Number.isFinite(varTree?.世界?.人生?.营生?.lastDishSeq) ? varTree.世界.人生.营生.lastDishSeq : 0;
+    // 扩展键透传（readLivelihood 只白名单骨架字段）：renownDuels/lastDishSeq 丢钥匙则每轮重写永不幂等
+    const rawLife = varTree?.世界?.人生?.营生 || {};
+    ledger.renownDuels = Array.isArray(rawLife.renownDuels) ? rawLife.renownDuels : [];
+    const rawSeq = rawLife.lastDishSeq;
+    if (Number.isFinite(rawSeq)) ledger.lastDishSeq = rawSeq;
+    else if (ledger.dishes > 0) ledger.lastDishSeq = stove.dishSeq || 0; // venue 时代旧档基线，不回折
+    else ledger.lastDishSeq = 0;
     const beforeKey = JSON.stringify(ledger);
-    ledger = foldDishesIntoLivelihood(ledger, stove.dishes);
-    ledger = foldRecognition(ledger, { favorOf: favorReader(varTree), questProgress: state?.questProgress || {} });
-    const facts = { arts: readCulinaryArts(varTree), renown: readRenownLedger(varTree)["厨名"] || 0 };
+    const folded = foldDishesIntoLivelihood(ledger, stove.dishes);
+    ledger = folded.ledger;
+    const recog = foldRecognition(ledger, { favorOf: favorReader(varTree), questProgress: state?.questProgress || {} });
+    ledger = recog.ledger;
+    // 厨名事实：新独立出菜按档 + 新胜场按场，经 addRenown 名号通道（1000 硬顶）
+    const renownDelta = folded.renownGain + recog.newWins.length * RENOWN_PER_DUEL_WIN;
+    const facts = { arts: readCulinaryArts(varTree), renown: (readRenownLedger(varTree)["厨名"] || 0) + renownDelta };
     const { ledger: promoted, promotions } = promoteChain(ledger, facts);
     ledger = promoted;
-    if (JSON.stringify(ledger) === beforeKey) return null; // 幂等：无任何折叠/晋升零写入
+    if (JSON.stringify(ledger) === beforeKey && renownDelta === 0) return null; // 幂等：无任何折叠/晋升/出名零写入
     const logs = promotions.map((p) => ({ t: "sys", text: `  ✦ 营生晋阶：${p.from}→${p.to}。` }));
+    if (renownDelta > 0) logs.unshift({ t: "sys", text: `  ✦ 厨名+${renownDelta}。` });
     return {
       changes: {
         varTree: (prev) => {
           const life = prev?.世界?.人生 || {};
-          return { ...prev, 世界: { ...prev.世界, 人生: { ...life, 营生: ledger } } };
+          const renown = renownDelta > 0 ? addRenown(life.名号 || {}, "厨名", renownDelta) : (life.名号 || {});
+          return { ...prev, 世界: { ...prev.世界, 人生: { ...life, 营生: ledger, 名号: renown } } };
         },
       },
       ...(logs.length ? { logs } : {}),

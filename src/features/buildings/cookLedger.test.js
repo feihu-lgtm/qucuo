@@ -103,16 +103,25 @@ describe("评分断崖回归（首次落账七维播种，Review 修）", () => 
 });
 
 describe("掌勺梯子记账（Review 修：出菜入营生账，否则永不晋升）", () => {
-  it("独立出菜记一道：dishes +1、均分入账", async () => {
+  it("独立出菜单一事实源：venue 不直写营生，seq 折叠后 dishes 恰 +1（Review 双计修）", async () => {
     const { readLivelihood } = await import("../../domain/rules/life/livelihood.js");
+    const { livelihoodAdvanceRule } = await import("../../domain/rules/life/livelihoodAdvance.js");
     const state = mkState();
     const vt = cook(state, "炒").changes.varTree(state.varTree);
-    const lv = readLivelihood(vt);
+    // venue 直写已拆：做菜当场营生计数不动
+    expect(readLivelihood(vt).dishes).toBe(0);
+    // 世界规则按出菜流水 seq 折叠：恰 +1 不双计
+    const out = livelihoodAdvanceRule.run({ varTree: vt, questProgress: {} });
+    const vt2 = out.changes.varTree(vt);
+    const lv = readLivelihood(vt2);
     expect(lv.dishes).toBe(1);
     expect(lv.dishScoreTotal).toBeGreaterThan(0);
-    // 第二道累加
-    const state2 = { ...state, varTree: vt };
-    const vt2 = cook(state2, "炒").changes.varTree(vt);
-    expect(readLivelihood(vt2).dishes).toBe(2);
+    // 第二道同链恰 2；规则重跑零变化（幂等）
+    const state2 = { ...state, varTree: vt2 };
+    const vt3 = cook(state2, "炒").changes.varTree(vt2);
+    const out2 = livelihoodAdvanceRule.run({ varTree: vt3, questProgress: {} });
+    const vt4 = out2.changes.varTree(vt3);
+    expect(readLivelihood(vt4).dishes).toBe(2);
+    expect(livelihoodAdvanceRule.run({ varTree: vt4, questProgress: {} })).toBeNull();
   });
 });

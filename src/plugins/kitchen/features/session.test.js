@@ -109,7 +109,7 @@ describe("呈菜上席结算链（复用 cookMeal，不建平行体系）", () =
     night.time = 0; // 子初窗外
     expect(serveDishToGuest(night, { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖" }).changes).toBeUndefined();
   });
-  it("上席结算：客位移除、2 时辰推进、银两按档入、好感入账、灶艺账同树增长", () => {
+  it("上席结算：客位移除、2 时辰推进、银两按档入、好感入账、灶艺账同树增长", async () => {
     const state = seatedState();
     const result = serveDishToGuest(state, {
       guestName: "拉姆", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖",
@@ -124,7 +124,14 @@ describe("呈菜上席结算链（复用 cookMeal，不建平行体系）", () =
     expect(vt.世界.驻灶.earningsToday).toBe(result.served.pay);
     expect(vt.角色.拉姆.好感度).toBeGreaterThan(0);
     expect(vt.世界.灶艺.cooked).toBe(1); // COOK-3 账同树增长（复用链实证）
-    expect(vt.世界.人生.营生.dishes).toBe(1); // 掌勺梯子同记
+    // 单一事实源（Review 双计修）：呈菜链不再直写营生——seq 折叠恰 +1
+    expect(vt.世界.人生?.营生?.dishes || 0).toBe(0);
+    const { livelihoodAdvanceRule } = await import("../../../domain/rules/life/livelihoodAdvance.js");
+    const out = livelihoodAdvanceRule.run({ varTree: vt, questProgress: {} });
+    expect(out).toBeTruthy();
+    const vt2 = out.changes.varTree(vt);
+    expect(vt2.世界.人生?.营生?.dishes).toBe(1);
+    expect(livelihoodAdvanceRule.run({ varTree: vt2, questProgress: {} })).toBeNull(); // 幂等
   });
   it("材料真实消耗、气血银两装备不变量、旧档无驻灶字段不炸", () => {
     const state = seatedState();
