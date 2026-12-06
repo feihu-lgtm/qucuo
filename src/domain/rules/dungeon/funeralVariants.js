@@ -35,9 +35,14 @@ export const BURIAL_CUSTOMS = Object.freeze({
   萨迦世家: Object.freeze({ rite: "塔葬", taboo: "禁粗野失礼", flavor: "贵族灵塔供奉，高僧诵经七七，庄园典籍继承博弈", climax: "世家权斗" }),
   古象雄苯门: Object.freeze({ rite: "天葬", taboo: "忌乱仪轨", flavor: "琼隆古墟秘葬，骨笛长鸣，古老轮回仪轨", climax: "盗宝争鼎" }),
 });
+// 驻地别名：名册据点名与势力名不一致的归属（Review 0002——琼隆古墟随古象雄苯门天葬、丹霞城随萨迦世家塔葬）
+const DISTRICT_ALIASES = Object.freeze({
+  琼隆古墟: "古象雄苯门", 丹霞城: "萨迦世家", 三星坪: "丐帮三星分舵",
+});
 // 据点→葬俗归属映射（名册据点名归一）
 export function burialCustomOf(district) {
   if (BURIAL_CUSTOMS[district]) return BURIAL_CUSTOMS[district];
+  if (DISTRICT_ALIASES[district] && BURIAL_CUSTOMS[DISTRICT_ALIASES[district]]) return BURIAL_CUSTOMS[DISTRICT_ALIASES[district]];
   // 土司府辖下村落随土司府、分舵随丐帮——就近归属，取不到用鱼定村乡俗兜底
   if (/土司|鱼定/.test(district)) return BURIAL_CUSTOMS.鱼定土司府;
   if (/丐|三星/.test(district)) return BURIAL_CUSTOMS.丐帮三星分舵;

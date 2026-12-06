@@ -42,14 +42,31 @@ export const funeralLifeEventRule = {
     const day = dayOf(state);
     const mutations = [];
 
+    // ── ②推钟先行：本 tick 红事/婚礼规则已推过钟，本规则只补 funeral 自钟——
+    // cap 按推钟后状态 elapsed=0 计，绝不用 elapsed 二次投影（Review 0001 双投影开第四场错账）。
+    const clockMuts = [];
+    if (elapsed > 0) {
+      for (const [id, cur] of Object.entries(state.varTree?.世界?.盛事 || {})) {
+        if (cur?.status !== "running" || cur?.cast?.kind !== FUNERAL_KIND) continue;
+        const config = buildFuneralConfig({ id, district: cur.cast?.district || "" });
+        const next = advanceCeremonyClock(config, cur, elapsed);
+        if (next !== cur) clockMuts.push({ id, target: next });
+      }
+    }
+    let projectedTree = state.varTree;
+    for (const m of clockMuts) {
+      const world = projectedTree?.世界 || {};
+      projectedTree = { ...projectedTree, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [m.id]: m.target } } };
+    }
+
     // ── ①开张：生死簿真实死亡 → 办丧（id 幂等只办一次，cap 与红事同口径）──
-    const projectedBase = projectedRunningFeasts(state.varTree, elapsed);
+    const projectedBase = projectedRunningFeasts(projectedTree, 0);
     let spawnCount = 0;
     const roomLeft = () => projectedBase + spawnCount < FEAST_GLOBAL_CAP;
     for (const death of deathsNeedingFuneral(state.varTree)) {
       if (!roomLeft()) break;
       const id = `funeral_${death.name}`;
-      if ((state.varTree?.世界?.盛事 || {})[id]) continue;
+      if ((projectedTree?.世界?.盛事 || {})[id]) continue;
       const district = districtOfDeceased(death.name, death.place);
       if (!district || !RESIDENT_NPCS[district]) continue; // 无归属据点不出
       const cast = castFuneral({ residents: getResidentNpcs(district) || [], seedStr: `${id}|${day}`, deceasedName: death.name, state });
@@ -68,15 +85,8 @@ export const funeralLifeEventRule = {
       spawnCount += 1;
     }
 
-    // ── ②推钟：仪程钟随游戏时辰真实流逝（复命全玩家主动，规则绝不代劳）──
-    if (elapsed > 0) {
-      for (const [id, cur] of Object.entries(state.varTree?.世界?.盛事 || {})) {
-        if (cur?.status !== "running" || cur?.cast?.kind !== FUNERAL_KIND) continue;
-        const config = buildFuneralConfig({ id, district: cur.cast?.district || "" });
-        const next = advanceCeremonyClock(config, cur, elapsed);
-        if (next !== cur) mutations.push({ id, target: next, spawn: false });
-      }
-    }
+    // 推钟 mutations 已在开张口径前算好（见上），此处合入。
+    for (const m of clockMuts) mutations.push({ ...m, spawn: false });
 
     if (!mutations.length) return null;
     return {

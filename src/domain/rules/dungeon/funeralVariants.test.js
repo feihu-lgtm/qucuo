@@ -137,3 +137,30 @@ describe("主审必修回归", () => {
     expect(projectedRunningFeasts(tree, 500)).toBe(0); // 500 时辰后必散席不占额
   });
 });
+
+describe("Review 回归", () => {
+  it("0001 双投影锁：红事已推钟的 tick，cap 按现态计不开第四场", async () => {
+    const { funeralLifeEventRule } = await import("./funeralLifeEvent.js");
+    const { RESIDENT_NPCS } = await import("../../data/npc/residentNpcs.js");
+    const district = Object.keys(RESIDENT_NPCS)[0];
+    const victim = RESIDENT_NPCS[district][0].name;
+    // 三场红事已占满 cap（running 状态）
+    const running = Object.fromEntries([1, 2, 3].map((i) => [`shou_x${i}_1`, {
+      status: "running", clock: { stageIndex: 0, hour: 40, stageStartHour: 40 }, doneRites: [], meters: {}, meterLog: [],
+      cast: { kind: "shou", district },
+    }]));
+    const st = {
+      time: 48, room: { name: district }, flags: [], companionState: {},
+      varTree: { 世界: { 生死: { [victim]: { status: "dead", turn: 10 } }, 盛事: running }, 角色: {} },
+    };
+    const r = funeralLifeEventRule.run(st, { firstRun: false, previousDeps: [40, 0] });
+    if (r) {
+      const tree = r.changes.varTree(st.varTree);
+      expect(Object.keys(tree.世界.盛事).filter((k) => k.startsWith("funeral_"))).toEqual([]); // cap 满绝不开第四场
+    }
+  });
+  it("0002 驻地别名：琼隆古墟天葬、丹霞城塔葬", () => {
+    expect(burialCustomOf("琼隆古墟").rite).toBe("天葬");
+    expect(burialCustomOf("丹霞城").rite).toBe("塔葬");
+  });
+});
