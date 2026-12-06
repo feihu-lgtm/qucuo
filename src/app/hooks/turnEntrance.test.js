@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 const hooks = {
 useScreenHandlers: "handleNpcLook handleNpcTalk handleNpcGift handleInviteCompanion handleRecruitNemesis handleOcRecruit handleGoldenEgg handleStationCompanion handleRecallCompanion handleConsumeItem handleCollectGround handleNpcTrade handleNpcLearnSkill handleNpcCopyTome handleNpcSteal giftToCharacter handleToggleEquip claimMilestone",
-  useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalIntel handleFestivalDope handleFestivalBank handleFestivalRumor handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handlePaomaInnEvent handlePaomaFeed handlePaomaBath handleWeddingRite handleWeddingGift handleWeddingToast handleFoodNetwork handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleVenueService handleXueyaoService handleBlackMarketService handleCook handlePray handleReadBook handleReadChronicle handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleAcceptDynamicBounty handleClaimDynamicBounty handleGambleSettle handleForgeCommission handleCookwareCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin handleAuctionExtraWin",
+  useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalIntel handleFestivalDope handleFestivalBank handleFestivalRumor handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handlePaomaInnEvent handlePaomaFeed handlePaomaBath handleVariantRite handleClimaxTalk handleClimaxFight handleBiwuChallenge handleWeddingRite handleWeddingGift handleWeddingToast handleFoodNetwork handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleVenueService handleXueyaoService handleBlackMarketService handleCook handlePray handleReadBook handleReadChronicle handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleAcceptDynamicBounty handleClaimDynamicBounty handleGambleSettle handleForgeCommission handleCookwareCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin handleAuctionExtraWin",
   useProgressionHandlers: "confessToNarrator meditate trainNeigong trainWaigong breakthroughSkill",
   usePlayerActionHandlers: "handleComfort handleSwitchCompanion handleResolveTrauma enterSeaOfMind leaveSeaOfMind",
   usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift markLettersRead sendRendezvous",
@@ -61,6 +61,11 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
         expect(entries, key).toEqual(["narrateWeddingBeat"]);
       }
       else if (key === "handleFoodNetwork") expect(entries, key).toEqual(["narrateFoodBeat"]);
+      // #875 红白事变仪/高潮/比武挑战：异步叙事先行 beat——variantBeat 内 narrateFeastVariantBeat
+      // 先 AI 后落账（同 narrateFestivalBeat 构），不可能同步进 applyResult。
+      else if (["handleVariantRite","handleClimaxTalk","handleClimaxFight","handleBiwuChallenge"].includes(key)) {
+        expect(entries, key).toEqual(["variantBeat"]);
+      }
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";
         expect(entries, key).toEqual([delegate]);

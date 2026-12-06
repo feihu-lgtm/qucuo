@@ -52,6 +52,8 @@ export const GUARD_TESTS = [
   "src/tests/unusedExports.test.js", "src/tests/dungeonPluginBoundary.test.js", "src/tests/kitchenPluginBoundary.test.js", "src/tests/importCycles.test.js",
   "src/tests/liveStealablesQuestGuard.test.js", "src/tests/logTypes.test.js", "src/tests/noPrefabNarration.test.js",
   "src/tests/signatureMovesetStable.test.js", "src/tests/uiTypeScale.test.js",
+  // turnEntrance 自扫 hooks 目录枚举 handler 登记，related 分析不到——#875 漏登记 main 红实证
+  "src/app/hooks/turnEntrance.test.js",
 ];
 const ART_GUARD = "src/ui/art/hero54EdgeGuard.test.js";
 
