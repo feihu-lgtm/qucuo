@@ -1,3 +1,4 @@
+import { hitDishForCookReq } from "./questCookGate.js";
 import { alreadySatisfiedCollectStages, pendingGroundItems } from "../quests/collect.js";
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
@@ -177,6 +178,15 @@ export const questFlagRule = {
           if (idx !== -1) {
             invForGate.splice(idx, 1);
             consumedDeliveries.push(delivery.item);
+          }
+        }
+        // requiresCook 段过闸落事实（与 forceAdvanceQuest 同一口径）：对话翻牌推进
+        // 同样把命中菜 seq/score 快照进 cookHits——不然 ❢ 面板之外的路径过完三段，
+        // 余味簪星读不到事实、永不落账（Review 0002）。
+        if (curStage?.requiresCook) {
+          const hit = hitDishForCookReq(state.varTree?.世界?.灶艺?.dishes, curStage.requiresCook, progress.cookMark ?? 0);
+          if (hit) {
+            result.progress = { ...result.progress, cookHits: { ...(result.progress.cookHits || {}), [curStage.id]: hit } };
           }
         }
         progress = result.progress;

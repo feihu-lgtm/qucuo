@@ -24,7 +24,10 @@ export function writeRoamLocks({ intakeTargets, respondedNpcs, derivedRespondedN
         const cleaned = Object.fromEntries(Object.entries(old).filter(([, until]) => until > time));
         let changed = Object.keys(cleaned).length !== Object.keys(old).length;
         for (const name of names) {
-          if (cleaned[name] !== time + 10) { cleaned[name] = time + 10; changed = true; }
+          // 取长不写短：任务钉（如余味驻留的固定锁值）等更长的锁不被十回合交互锁顶掉——
+          // 不然玩家跟被任务钉住的人说句话，锁反而缩成十回合，人趁玩家出门做菜时溜走（Review 0003）。
+          const nextLock = Math.max(cleaned[name] ?? -1, time + 10);
+          if (cleaned[name] !== nextLock) { cleaned[name] = nextLock; changed = true; }
         }
         if (!changed) return prev;
         return { ...prev, 世界: { ...world, 驻足锁: cleaned } };

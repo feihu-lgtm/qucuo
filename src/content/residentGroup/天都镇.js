@@ -1119,5 +1119,93 @@ export default { residentGroup: {
         ]
       },
     },
+    {
+      name: "孟三娘", id: "resident_meng_sanniang", innerRoom: "孟记铁铺", levelCap: 4,
+      brief: "孟记铁铺女铁匠兼猛火灶霸，打锅如练刀，抡锤的胳膊比男人粗",
+      personality: "火爆爽利，手艺上不含糊，谁说她锅不好就跟谁急",
+      gender: "女",
+      title: "女铁匠",
+      archetype: "chivalrous",
+      archetypeLabel: "火爆",
+      faction: "鱼定村",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "她爹是鱼定村走出的老铁匠，在孟记铁铺抡了一辈子锤。她自小在炉火边长大，打铁打锅样样拿得起，打出的熟铁炒锅厚薄匀净，灶上一用就知道高下。她常说打锅和练刀是一个理：火候、腕力、心气，差一样都出不了好活。",
+      fullBio: "她爹是鱼定村走出的老铁匠，在孟记铁铺抡了一辈子锤。她自小在炉火边长大，打铁打锅样样拿得起，打出的熟铁炒锅厚薄匀净，灶上一用就知道高下。她常说打锅和练刀是一个理：火候、腕力、心气，差一样都出不了好活。",
+      likes: "淬火时那一声嗤响，新锅第一顿炒菜的香气",
+      hobby: "抡锤，给老主顾的锅免费开光",
+      tradeStyle: "手艺钱分文不议，看上眼的客人白送小件",
+      kungfu: {
+        school: "铁铺刀法",
+        moves: [
+          { name: "抡锤开山", slot: "攻击", effect: "铁锤大的拳头直进，带风", desc: "铁锤大的拳头直进，带风" },
+          { name: "铁砧硬抗", slot: "防御", effect: "站桩如砧，掌刀砍上只配发麻", desc: "站桩如砧，掌刀砍上只配发麻" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "抡了多年的打铁锤", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "藏香猪五花", category: "misc", quality: "绿", slot: "bag", desc: "藏香猪五花——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" }
+        ],
+      },
+    },
+    {
+      name: "白砚舟", id: "resident_bai_yanzhou", innerRoom: "天都行脚楼", levelCap: 3,
+      brief: "落魄书生卖锅贴，铁铲使得如判官笔，专收各地风物典故",
+      personality: "迂中带黠，嘴上清高心里热乎，一听典故故事就挪不动腿",
+      gender: "男",
+      title: "煎铛书生",
+      archetype: "gentle",
+      archetypeLabel: "书生",
+      faction: "锦官城",
+      homeDistrict: "天都镇",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他原是锦官城的读书人，科场失意后盘缠用尽，索性在天都行脚楼门口支起平底锅卖锅贴。一边煎一边给客人讲各地风物典故，锅贴香脆，故事更香脆。他的铁铲点穴极准，据说是当年临摹碑帖练出的腕力。",
+      fullBio: "他原是锦官城的读书人，科场失意后盘缠用尽，索性在天都行脚楼门口支起平底锅卖锅贴。一边煎一边给客人讲各地风物典故，锅贴香脆，故事更香脆。他的铁铲点穴极准，据说是当年临摹碑帖练出的腕力。",
+      likes: "新出锅的锅贴焦香，没听过的异乡掌故",
+      hobby: "搜集风物典故记成小册子",
+      tradeStyle: "锅贴明码标价，讲得投机就送两只",
+      kungfu: {
+        school: "判官笔铁铲功",
+        moves: [
+          { name: "铁铲点睛", slot: "攻击", effect: "铲尖直取要穴，准得惊人", desc: "铲尖直取要穴，准得惊人" },
+          { name: "锅底朝天", slot: "防御", effect: "平底锅当盾，热油星子四溅", desc: "平底锅当盾，热油星子四溅" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "天都镇酱油", category: "misc", quality: "白" },
+        { name: "雅江独蒜", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "煎锅贴的铁铲，点穴也准", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "天都镇酱油", category: "misc", quality: "白", slot: "bag", desc: "天都镇酱油——贴身收着的杂项" },
+          { name: "雅江独蒜", category: "misc", quality: "白", slot: "bag", desc: "雅江独蒜——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };

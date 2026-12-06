@@ -22,7 +22,7 @@ const GROUPS = { 鱼定村: yuding.residentGroup.鱼定村, 天都镇: tiandu.re
 const ALL = Object.entries(GROUPS).flatMap(([town, list]) => list.map((npc) => ({ town, npc })));
 
 // 补字段前的机制快照（改前实况）：四项严格前后一致锁。
-const BEFORE = {
+const BEFORE = { "孟三娘": {"nemesis": null, "sellCoef": 1, "quirks": ["惜器爱美"], "threshold": 60}, "白砚舟": {"nemesis": null, "sellCoef": 1, "quirks": [], "threshold": 60}, "醉半城": {"nemesis": null, "sellCoef": 1, "quirks": ["饕客", "暗藏戏痴"], "threshold": 60}, 
   "周铭章": {
     "nemesis": null,
     "sellCoef": 1,
@@ -392,8 +392,8 @@ const AGE_RE = /岁|少年|少女|年幼|童年|年纪|幼小|年轻|幼时|豆�
 const NEED = ["gender", "title", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle"];
 
 describe("全角色字段对齐·第一批 字段齐备与 bespoke", () => {
-  it("48 人名单齐（鱼定村9+天都镇17+锦官城22，含 SU-TANG-1 新增苏唐/苏酥）", () => {
-    expect(ALL).toHaveLength(48);
+  it("51 人名单齐（鱼定村9+天都镇19+锦官城23，含 SU-TANG-1 苏唐/苏酥与 KITCHEN-3 厨侠 3 人）", () => {
+    expect(ALL).toHaveLength(51);
   });
   it("每人标准字段齐备、homeDistrict=本据点、homeResident=true", () => {
     for (const { town, npc } of ALL) {
@@ -511,7 +511,7 @@ describe("任务物守卫（stealables 零命中，核心律法：复命才推�
     expect(isQuestExclusiveItem("风干牦牛肉")).toBe(false);
   });
 
-  it("本批 48 人 stealables 零任务专属物（装备+杂物全扫）", () => {
+  it("本批 51 人 stealables 零任务专属物（装备+杂物全扫）", () => {
     for (const { npc } of ALL) {
       for (const grp of ["equipment", "sundries"]) {
         for (const it of npc.stealables?.[grp] || []) {

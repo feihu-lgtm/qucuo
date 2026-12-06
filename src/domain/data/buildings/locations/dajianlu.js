@@ -22,6 +22,10 @@ export const dajianlu = [
     desc: "康定最大的一家锅庄，二层平顶石柱回廊深院，包揽住宿与大宗茶马交易。",
   },
   {
+    id: "kitchen_guozhuang", name: "大锅庄总号·灶房", type: BUILDING_TYPE.KITCHEN,
+    desc: "锅庄底层的大灶房，酥油茶大铜锅与青稞面案并排，藏汉两口灶火同烧。",
+  },
+  {
     id: "shop_dajianlu", name: "雪域珍宝行", type: BUILDING_TYPE.SHOP, shopKey: "雪域珍宝行",
     desc: "专营九眼天珠、绿松石、红珊瑚、藏红花与三宗流散法器的商号。",
   },

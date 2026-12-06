@@ -99,6 +99,9 @@ const ENTRY_WHITELIST = new Set([
   "domain/rules/livingWorld/evalWorld.js",
   // WO-25N 路遇系统侧纯函数已迁入（数据/投影/谓词齐备），WO-25O encounter 分流接线后从此名单摘掉。
   "domain/rules/livingWorld/roadEvents.js",
+  // KITCHEN-3 十八厨侠谱名册与余味评鉴纯函数：先落库（PR-A 只出 NPC+名册+簪线数据），
+  // PR-B 踢馆名厨挑战/评鉴判分接线后从此名单摘掉。
+  "domain/rules/kitchen/chefRoster.js",
 ]);
 
 function walkSource(dir, out = []) {

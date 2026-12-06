@@ -58,3 +58,18 @@ describe("W-ROAM 十回合交互驻足锁", () => {
     expect(apply(out, prev).世界.驻足锁.老孙).toBe(18);
   });
 });
+
+describe("roamLock 取长锁（Review 0003 回归）", () => {
+  it("取长不写短：更长的任务钉锁（如余味驻留固定锁）不被 time+10 顶掉", () => {
+    const out = writeRoamLocks({ talkTarget: "余味", presentNames: new Set(["余味"]), time: 100 });
+    const prev = { 世界: { 驻足锁: { 余味: 99999999 } } };
+    const next = out.changes.varTree(prev);
+    expect(next.世界.驻足锁.余味).toBe(99999999); // 长锁原样保留
+  });
+  it("短锁照常刷新到 time+10", () => {
+    const out = writeRoamLocks({ talkTarget: "老孙", presentNames: new Set(["老孙"]), time: 100 });
+    const prev = { 世界: { 驻足锁: { 老孙: 50 } } };
+    const next = out.changes.varTree(prev);
+    expect(next.世界.驻足锁.老孙).toBe(110);
+  });
+});

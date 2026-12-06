@@ -374,7 +374,7 @@ export default { residentGroup: {
       personality: "不信人只信剑，「剑不会骗你」；对弟子严苛到刻薄，唯独在佛堂里会跪很久，跪完出来照旧不认账",
       carry: [
         { name: "峨眉刺", category: "weapon", quality: "蓝" },
-        { name: "青布长衫", category: "armor", quality: "橙" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
         { name: "菩提子手串", category: "accessory", quality: "白" },
         { name: "雪山问心珠", category: "accessory", quality: "蓝" },
         { name: "藏经阁线香", category: "misc", quality: "蓝" },
@@ -864,7 +864,7 @@ export default { residentGroup: {
       carry: [
         { name: "青鸢", category: "weapon", quality: "橙" },
         { name: "青鸢尾", category: "weapon", quality: "橙" },
-        { name: "青布长衫", category: "armor", quality: "橙" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
         { name: "青鸢私印", category: "accessory", quality: "蓝" },
         { name: "官眷诰命簪", category: "accessory", quality: "橙" },
         { name: "柳青鸢的菊花茶", category: "misc", quality: "绿" },
@@ -1295,6 +1295,50 @@ export default { residentGroup: {
             slot: "bag"
           }
         ]
+      },
+    },
+    {
+      name: "醉半城", id: "resident_zui_bancheng", innerRoom: "锦官大车店", levelCap: 5,
+      brief: "嗜酒宿老，打狗棒法藏在搅酒棍里，半城酒馆都欠他人情",
+      personality: "醉眼惺忪实则清明，游戏风尘，认酒不认人",
+      gender: "男",
+      title: "天锅酒仙",
+      archetype: "opportunist",
+      archetypeLabel: "醉仙",
+      faction: "丐帮三星分舵",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "没人知道他到底多少辈分，只知道丐帮三星分舵的老人都敬他三分。他随身一根搅酒棍，说是搅酒用的，打起来才知道是打狗棒法的真传。他在锦官城各家酒馆都有存酒，听说谁酿出九十以上的烈酒，他能连夜闻着味找上门去。",
+      fullBio: "没人知道他到底多少辈分，只知道丐帮三星分舵的老人都敬他三分。他随身一根搅酒棍，说是搅酒用的，打起来才知道是打狗棒法的真传。他在锦官城各家酒馆都有存酒，听说谁酿出九十以上的烈酒，他能连夜闻着味找上门去。",
+      likes: "新出窖的烈酒，酒香冲鼻的那一下",
+      hobby: "躺在酒缸边打盹，梦里品酒",
+      tradeStyle: "不谈钱，好酒换好酒，拿得出佳酿什么都好商量",
+      kungfu: {
+        school: "醉棍",
+        moves: [
+          { name: "搅酒翻江", slot: "攻击", effect: "酒棍横扫如搅翻江倒海", desc: "酒棍横扫如搅翻江倒海" },
+          { name: "醉卧云端", slot: "防御", effect: "看似醉倒，棍随身转自成壁垒", desc: "看似醉倒，棍随身转自成壁垒" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "虎乳牙", category: "accessory", quality: "蓝" },
+        { name: "鱼定村醪糟", category: "misc", quality: "绿" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "内江红糖", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "搅酒也是打狗的棍", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "鱼定村醪糟", category: "misc", quality: "白", slot: "bag", desc: "鱼定村醪糟——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "内江红糖", category: "misc", quality: "白", slot: "bag", desc: "内江红糖——贴身收着的杂项" }
+        ],
       },
     },
   ]

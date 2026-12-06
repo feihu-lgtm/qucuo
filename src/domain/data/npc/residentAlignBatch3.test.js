@@ -20,7 +20,7 @@ import { figureIdentityLegend } from "../../rules/prompt/calls/sideCalls.js";
 import { collectShopItemNames, isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 
 const GROUPS = ["打箭炉", "雅江", "广汉", "丹霞城", "大草甸", "后山平台", "天龙营", "焚风渡", "琼隆古墟", "雾隐寨", "白塔", "顶峰"];
-const GROUP_SIZES = { 打箭炉: 10, 雅江: 12, 广汉: 15, 丹霞城: 9, 大草甸: 6, 后山平台: 3, 天龙营: 9, 焚风渡: 10, 琼隆古墟: 9, 雾隐寨: 6, 白塔: 3, 顶峰: 1 };
+const GROUP_SIZES = { 打箭炉: 12, 雅江: 13, 广汉: 16, 丹霞城: 9, 大草甸: 8, 后山平台: 3, 天龙营: 9, 焚风渡: 11, 琼隆古墟: 9, 雾隐寨: 6, 白塔: 3, 顶峰: 1 };
 const AGE = /\d+\s*岁|[一二三四五六七八九十廿百两]岁|年纪|年方|芳龄|岁数|岁(?!月)|少年|少女|童年|幼年|幼时|年少|年幼|年轻|年迈|老迈|中年|晚年|年长|年过|年龄|少时|及笄|弱冠|而立|不惑|花甲|古稀|耄耋|豆蔻/;
 const STANDARD = ["gender", "title", "archetype", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle", "kungfu", "stealables"];
 const ALIGNED = ["title", "archetypeLabel", "lifeHistory", "likes", "hobby", "tradeStyle"];
@@ -28,6 +28,13 @@ const PROTECTED = ["id", "name", "innerRoom", "brief", "personality", "levelCap"
 
 // 对齐前（origin/main f8c26ed0）逐人快照：[据点|pool, nemesisFactionOf, sellCoefOf, inferQuirks, 亲密门槛, 签名招名|null, 非对齐字段哈希]
 const BEFORE = {
+  resident_zhaxi_tiejian: ["打箭炉", null, 1, "饕客+惜器爱美", 60, "弯刀破雪|吊壶镇顶|锅头号令|驮步千斤", "iizojh"],
+  resident_gesang_wangmu: ["打箭炉", null, 1, "", 60, "沸掌催心|铜锅盖顶|至阳焚劲|评席侧步", "10dhxvx"],
+  resident_xie_zhuxi: ["雅江", null, 1, "饕客+惜器爱美", 60, "竹影连环|蒸笼雾障|匠心守一|竹枝轻点", "1jawsyg"],
+  resident_gu_xuanyi: ["广汉", null, 1, "", 90, "鼎镇山河|青铜回音|百味归真|神树迷踪", "1m4mveg"],
+  resident_amu_quzhen: ["大草甸", "鱼定土司府", 1, "饕客", 60, "劈骨开山|老汤护体|屠户烈性|雪坡滑步", "1iyw7r0"],
+  resident_ba_te_er: ["大草甸", null, 1, "饕客", 60, "铁签穿云|炙甲横挡|炭火催力|马背翻身", "1uhic3v"],
+  resident_a_bu_du: ["焚风渡", null, 1, "惜器爱美", 60, "烈拳破阵|馕坑铁壁|狂沙怒意|风沙迷步", "1kcrn56"],
   resident_zhaotieshan: ["打箭炉", null, 1, "", 60, null, "1no8dpa"],
   resident_guosan: ["打箭炉", null, 1, "", 60, null, "7ac958"],
   resident_aji: ["打箭炉", null, 1, "茶馆百晓生", 60, null, "ppb9y4"],

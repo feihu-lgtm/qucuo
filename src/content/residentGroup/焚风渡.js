@@ -457,5 +457,51 @@ export default { residentGroup: {
       { name: "酥油茶", category: "misc", quality: "白" },
     ],
   },
+    {
+      name: "阿卜杜", id: "resident_a_bu_du", innerRoom: "烈火铜锅肆", levelCap: 3,
+      brief: "丝路商队馕王，拳劲刚猛，自带异域奇香货源",
+      personality: "豪爽直率，汉语夹生却热情，谈起西域香料眼睛放光",
+      gender: "男",
+      title: "胡厨",
+      archetype: "chivalrous",
+      archetypeLabel: "粗犷",
+      faction: "西域客（噶举山人）",
+      homeDistrict: "焚风渡",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他随商队从西域一路东来，在焚风渡落脚支起馕坑。烤出的馕外脆里韧，夹着说不名的异域香气，渡口南北的客商都要带几个上路。他说中原的名茶和剑器是好东西，愿意拿西域秘料来换，价钱好商量。",
+      fullBio: "他随商队从西域一路东来，在焚风渡落脚支起馕坑。烤出的馕外脆里韧，夹着说不名的异域香气，渡口南北的客商都要带几个上路。他说中原的名茶和剑器是好东西，愿意拿西域秘料来换，价钱好商量。",
+      likes: "馕坑头一炉的热气，异域香料的辛香",
+      hobby: "擦拭祖传的小银刀，眺望西边",
+      tradeStyle: "以货易货最欢喜，中原名茶剑器都能谈",
+      kungfu: {
+        school: "西域刚拳",
+        moves: [
+          { name: "烈拳破阵", slot: "攻击", effect: "刚拳直进，劲道如火", desc: "刚拳直进，劲道如火" },
+          { name: "馕坑铁壁", slot: "防御", effect: "铁板一横封住门户", desc: "铁板一横封住门户" },
+          { name: "风沙迷步", slot: "回气", effect: "久走大漠练出的步法，错身即过", desc: "久走大漠练出的步法，错身即过" },
+          { name: "狂沙怒意", slot: "状态", effect: "低吼一声，拳势更沉", desc: "低吼一声，拳势更沉" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "虎乳牙", category: "accessory", quality: "蓝" },
+        { name: "大草甸孜然", category: "misc", quality: "白" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "祖传的小银刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "大草甸孜然", category: "misc", quality: "白", slot: "bag", desc: "大草甸孜然——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" }
+        ],
+      },
+    },
 ],
 } };

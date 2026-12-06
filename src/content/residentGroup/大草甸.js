@@ -281,5 +281,97 @@ export default { residentGroup: {
         { name: "狼王牙", category: "misc", quality: "蓝" },
       ],
     },
+    {
+      name: "阿姆曲珍", id: "resident_amu_quzhen", innerRoom: "熊山口", levelCap: 3,
+      brief: "熊山口的高原女屠户，陶炖罐不离火，劈兽骨如劈柴",
+      personality: "爽朗粗粝，认死理，谁糟蹋粮食她跟谁说到底",
+      gender: "女",
+      title: "屠户灶娘",
+      archetype: "gentle",
+      archetypeLabel: "豪爽",
+      faction: "鱼定土司府",
+      homeDistrict: "大草甸",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "她自小在熊山口跟着阿爸宰牛剥羊，一把劈骨斧使得比男人还稳。十年前捡了口破陶罐起灶煨汤，老汤养到如今没断过火，过路牧民都说熊山口的炊烟比帐篷还暖。",
+      fullBio: "她自小在熊山口跟着阿爸宰牛剥羊，一把劈骨斧使得比男人还稳。十年前捡了口破陶罐起灶煨汤，老汤养到如今没断过火，过路牧民都说熊山口的炊烟比帐篷还暖。",
+      likes: "老汤滚开的咕嘟声，大块肉大碗酒",
+      hobby: "劈完骨头坐在罐边喝汤看雪山",
+      tradeStyle: "以物易物，看不上银子，看得上趁手的斧头和好酒",
+      kungfu: {
+        school: "熊山屠户路子",
+        moves: [
+          { name: "劈骨开山", slot: "攻击", effect: "斧落如劈柴，骨断筋折", desc: "斧落如劈柴，骨断筋折" },
+          { name: "老汤护体", slot: "防御", effect: "捧起热罐灌一口，气血翻涌稳如磐石", desc: "捧起热罐灌一口，气血翻涌稳如磐石" },
+          { name: "雪坡滑步", slot: "回气", effect: "常年踩雪驮肉，滑开半步便让过刀锋", desc: "常年踩雪驮肉，滑开半步便让过刀锋" },
+          { name: "屠户烈性", slot: "状态", effect: "越累越凶，眼里烧着牛粪火", desc: "越累越凶，眼里烧着牛粪火" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "熊皮坎肩", category: "armor", quality: "绿" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "熊山花椒", category: "misc", quality: "绿" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "劈骨多年磨亮的重斧", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "风干牦牛肉", category: "misc", quality: "白", slot: "bag", desc: "风干牦牛肉——贴身收着的杂项" },
+          { name: "熊山花椒", category: "misc", quality: "白", slot: "bag", desc: "熊山花椒——贴身收着的杂项" },
+          { name: "贡措海盐", category: "misc", quality: "白", slot: "bag", desc: "贡措海盐——贴身收着的杂项" }
+        ],
+      },
+    },
+    {
+      name: "巴特尔", id: "resident_ba_te_er", innerRoom: "断鞍古驿", levelCap: 4,
+      brief: "康巴炙王，铁签穿全羊势如长枪，夜市炭烤架前没有排不到的队",
+      personality: "豪迈好胜，输了认账赢了不狂，最烦人糟蹋烤肉",
+      gender: "男",
+      title: "炙王",
+      archetype: "chivalrous",
+      archetypeLabel: "豪迈",
+      faction: "康巴武盟",
+      homeDistrict: "大草甸",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他打记事起就在跑马会夜市帮人翻烤全羊，后来自己支起炭烤架，一串烤羊肉赢遍了草甸夜市。如今逢会必到，铁签一抖火星四溅，人说他的烤架前没有排不到的队，只有不够格的炭。",
+      fullBio: "他打记事起就在跑马会夜市帮人翻烤全羊，后来自己支起炭烤架，一串烤羊肉赢遍了草甸夜市。如今逢会必到，铁签一抖火星四溅，人说他的烤架前没有排不到的队，只有不够格的炭。",
+      likes: "炭火正旺时的第一串烤肉，马奶酒",
+      hobby: "夜里磨刀签，听远处马蹄",
+      tradeStyle: "先尝后买，不好吃不要钱，好吃就得按他的价",
+      kungfu: {
+        school: "康巴枪法",
+        moves: [
+          { name: "铁签穿云", slot: "攻击", effect: "铁签抖手刺出，势如长枪贯空", desc: "铁签抖手刺出，势如长枪贯空" },
+          { name: "炙甲横挡", slot: "防御", effect: "翻转烤架铁盘格开兵刃，火星四溅", desc: "翻转烤架铁盘格开兵刃，火星四溅" },
+          { name: "马背翻身", slot: "回气", effect: "牧民身手，一错步便滑出三尺", desc: "牧民身手，一错步便滑出三尺" },
+          { name: "炭火催力", slot: "状态", effect: "往炭上啐一口酒，火起人狂", desc: "往炭上啐一口酒，火起人狂" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "氆氇藏袍", category: "armor", quality: "绿" },
+        { name: "虎乳牙", category: "accessory", quality: "蓝" },
+        { name: "大草甸孜然", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "穿全羊的铁签，也是兵器", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "大草甸孜然", category: "misc", quality: "白", slot: "bag", desc: "大草甸孜然——贴身收着的杂项" },
+          { name: "藏香猪五花", category: "misc", quality: "绿", slot: "bag", desc: "藏香猪五花——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };

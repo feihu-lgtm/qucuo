@@ -155,5 +155,51 @@ export default { residentGroup: {
         { name: "酥油茶", category: "misc", quality: "白" },
       ],
     },
+    {
+      name: "江半渡", id: "resident_jiang_bandu", innerRoom: "狼曲篝火灶台", levelCap: 3,
+      brief: "狼曲河滩摆渡的瘦高隐士，石板上烙饼，专考人轻功",
+      personality: "寡言寡欲，眼里有山水，收徒先看脚下功夫",
+      gender: "男",
+      title: "摆渡人",
+      archetype: "gentle",
+      archetypeLabel: "隐士",
+      faction: "玉泉寨",
+      homeDistrict: "玉泉寨",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "没人知道他从哪儿来，只知道他在狼曲河滩摆渡多年，渡钱随缘。他在河边支了块青石板烙饼，饼烙得极薄极香，却从不卖给心浮气躁的人。有人出高价买他的饼方，他指指河水说学会踩水再来。",
+      fullBio: "没人知道他从哪儿来，只知道他在狼曲河滩摆渡多年，渡钱随缘。他在河边支了块青石板烙饼，饼烙得极薄极香，却从不卖给心浮气躁的人。有人出高价买他的饼方，他指指河水说学会踩水再来。",
+      likes: "河风，薄饼，安静的水声",
+      hobby: "赤脚踩滩练步法，看水鸟起落",
+      tradeStyle: "渡钱随缘，饼不卖心浮气躁的人",
+      kungfu: {
+        school: "狼曲游身步",
+        moves: [
+          { name: "石板飞烙", slot: "攻击", effect: "烙饼的铁铲脱手飞出，快得看不清", desc: "烙饼的铁铲脱手飞出，快得看不清" },
+          { name: "薄饼卸力", slot: "防御", effect: "身子一扁如饼贴石，掌力滑开", desc: "身子一扁如饼贴石，掌力滑开" },
+          { name: "踏波无痕", slot: "回气", effect: "踩着水面碎石连点数步，人已在对岸", desc: "踩着水面碎石连点数步，人已在对岸" },
+          { name: "静心观水", slot: "状态", effect: "心神沉入水声，气息绵长不绝", desc: "心神沉入水声，气息绵长不绝" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "鱼定村野葱油", category: "misc", quality: "白" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "撑船烙饼两用的竹篙", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "鱼定村野葱油", category: "misc", quality: "白", slot: "bag", desc: "鱼定村野葱油——贴身收着的杂项" },
+          { name: "贡措海盐", category: "misc", quality: "白", slot: "bag", desc: "贡措海盐——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };
