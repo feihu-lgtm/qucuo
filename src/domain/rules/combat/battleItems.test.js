@@ -4,6 +4,7 @@ import { applySupportToUnit, applyThrowToUnit, battleItemKind, LEGAL_STATUS_SLOT
 import { createGauntlet, stepGauntlet, autoRunGauntlet } from "./gauntlet.js";
 import { createEmptyStatusSlots } from "./statusEffects.js";
 import { setSeed } from "../../../utils/rng.js";
+import { runTeamTurn } from "./teamBattleEngine.js";
 
 const unit = (id, over = {}) => ({
   id, name: id, side: "ally", alive: true, hp: [50, 100], energy: [5, 10],
@@ -123,5 +124,43 @@ describe("团战道具栏", () => {
     expect(JSON.stringify(r1)).toBe(JSON.stringify(r2));
     // 且无道具介入时 usedItems 恒空
     expect((r1.state || r1).usedItems || []).toEqual([]);
+  });
+});
+
+describe("Review 回归锁", () => {
+  const mkUnits = () => ({
+    allies: [unit("a1"), unit("a2")],
+    enemies: [enemy("e1"), enemy("e2")],
+  });
+  it("F1 敌攻道具使用者不崩回合：空转招合法结算", () => {
+    const g = createGauntlet({ allies: [unit("a1"), unit("a2")], enemies: [enemy("e1"), enemy("e2")] });
+    setSeed(11);
+    const step = stepGauntlet(g, { a1: { useItem: { item: medicine, targetId: "a1" } } });
+    // 敌人自动/手动攻击 a1 的场合引擎照常出 turnLog 不抛错
+    expect(step.turnLog.length).toBeGreaterThan(0);
+    expect(step.state.round).toBe(1);
+  });
+  it("F2 假死药真救命：被打死时半血复活且限一次", () => {
+    const weak = unit("a1", { hp: [5, 100] });
+    const killer = enemy("e1", { baseAtk: 999 });
+    // 直接走引擎：a1 已用假死药（itemRebirthArmed），e1 攻击招打 a1
+    const move = { id: "m1", name: "重击", type: "攻击", energyCost: 0, baseDamageMultiplier: 5 };
+    const a1use = { ...weak, itemRebirthArmed: true, movesetLocal: [move] };
+    const e1use = { ...killer, movesetLocal: [move] };
+    setSeed(3);
+    const { updatedAlly } = runTeamTurn([a1use], [e1use], {
+      a1: { move: { id: "__use_item_idle", type: "状态", name: "用道具", energyCost: 0, baseDamageMultiplier: 0 }, targetId: null },
+      e1: { move, targetId: "a1" },
+    });
+    const a1after = updatedAlly[0];
+    expect(a1after.alive).toBe(true);
+    expect(a1after.rebirthUsed).toBe(true);
+    expect(a1after.hp[0]).toBe(50); // 半血复活
+  });
+  it("F3 名录战前餐/药酒（category misc + tags 食品/药酒）进道具栏", () => {
+    expect(battleItemKind({ name: "马帮干粮包", category: "misc", tags: ["食品", "战前餐"], consumable: { combatBuff: { energyBonus: 1 } } })).toBe("support");
+    expect(battleItemKind({ name: "孔雀胆酒", category: "misc", tags: ["药酒", "奇物"], consumable: { sixDimTemp: {} } })).toBe("support");
+    const eff = supportEffectOf({ name: "马帮干粮包", category: "misc", tags: ["食品", "战前餐"], consumable: { combatBuff: {} } });
+    expect(eff.hpRestore).toBeGreaterThan(0); // 战中吃有即时垫底回血
   });
 });

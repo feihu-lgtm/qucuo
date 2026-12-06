@@ -170,11 +170,11 @@ function resolveOneOnOne(attackerUnit, attackerMove, defenderUnit, defenderMove)
   newAttacker = { ...newAttacker, hp: [finalAttackerHp, newAttacker.hp[1]], statusSlots: endTick.statusSlotsA };
   newDefender = { ...newDefender, hp: [finalDefenderHp, newDefender.hp[1]], statusSlots: endTick.statusSlotsB };
   // 复活特效（涅槃引 rebirthOnce）：跟 DuelScreen.jsx 一致，一场限一次。
-  if (finalAttackerHp <= 0 && newAttacker.equipEffects?.rebirthOnce && !newAttacker.rebirthUsed) {
+  if (finalAttackerHp <= 0 && (newAttacker.equipEffects?.rebirthOnce || newAttacker.itemRebirthArmed) && !newAttacker.rebirthUsed) {
     newAttacker = { ...newAttacker, hp: [Math.round(newAttacker.hp[1] * 0.5), newAttacker.hp[1]], rebirthUsed: true };
     result.notes.push(`${newAttacker.name}气血将尽，涅槃引骤然一热，一线生机被这缕檀香勾了回来`);
   }
-  if (finalDefenderHp <= 0 && newDefender.equipEffects?.rebirthOnce && !newDefender.rebirthUsed) {
+  if (finalDefenderHp <= 0 && (newDefender.equipEffects?.rebirthOnce || newDefender.itemRebirthArmed) && !newDefender.rebirthUsed) {
     newDefender = { ...newDefender, hp: [Math.round(newDefender.hp[1] * 0.5), newDefender.hp[1]], rebirthUsed: true };
     result.notes.push(`${newDefender.name}气血将尽，却凭一缕异香生生续住了性命`);
   }

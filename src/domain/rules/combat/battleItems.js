@@ -7,6 +7,13 @@
 import { TROPE_EFFECTS, darkDishPayload, isDarkGiftItem } from "../economy/cookAlchemy.js";
 import { applyStatus, createEmptyStatusSlots, dispelControlDrain } from "./statusEffects.js";
 import { random } from "../../../utils/rng.js";
+import { MOVE_TYPE } from "./moveTypes.js";
+
+// 道具使用者的本回合空转招：与 teamBattleEngine IDLE_STATUS_MOVE 同形（零伤害零耗能 STATUS），
+// 效果已在 resolveItemIntents 落定，招式侧只是"本回合没出手"的合法占位——防 null move 崩回合。
+export const ITEM_USE_IDLE_MOVE = Object.freeze({
+  id: "__use_item_idle", type: MOVE_TYPE.STATUS, name: "用道具", energyCost: 0, baseDamageMultiplier: 0,
+});
 
 // ── 道具分类 ───────────────────────────────────────────────────────────
 // support：己方增益/救治（丹药、药酒、战前餐、邪道菜）；throw：掷敌暗器（黑暗料理）。
@@ -16,7 +23,8 @@ export function battleItemKind(item) {
   const c = item.consumable || {};
   if (c.hpRestore || c.energyRestore || c.dispel || c.dispelAll || c.rebirthOnce) return "support";
   if (item.tropeEffects?.length || item.tropes?.length) return "support"; // 邪道菜：增益与代价同餐
-  if (item.category === "food" || item.category === "drink") return "support"; // 战前餐/药酒兜底：可战中吃
+  const tags = item.tags || [];
+  if (item.category === "food" || item.category === "drink" || tags.includes("食品") || tags.includes("药酒")) return "support"; // 战前餐/药酒/餐食兜底：可战中吃
   return null;
 }
 
@@ -31,8 +39,9 @@ export function supportEffectOf(item) {
     armRebirth: !!c.rebirthOnce,
   };
   // 战前餐/药酒无内联 consumable 时按品类兜底（与 consumableOfItem food 0.08 同基准）
-  if (!out.hpRestore && !out.energyRestore && item?.category === "food") out.hpRestore = 0.08;
-  if (!out.hpRestore && !out.energyRestore && item?.category === "drink") out.hpRestore = 0.05;
+  const itags = item?.tags || [];
+  if (!out.hpRestore && !out.energyRestore && (item?.category === "food" || itags.includes("食品"))) out.hpRestore = 0.08;
+  if (!out.hpRestore && !out.energyRestore && (item?.category === "drink" || itags.includes("药酒"))) out.hpRestore = 0.05;
   // 邪道词条：增益之外的代价落自身状态槽（确定性概率由 rng 在结算点掷）
   const tropes = item?.tropeEffects || item?.tropes || [];
   if (tropes.length) out.tropes = tropes.map((t) => (typeof t === "string" ? t : t.id)).filter((t) => TROPE_EFFECTS[t]);
@@ -164,12 +173,13 @@ export function resolveItemIntents({ allyField, enemyField, intents }) {
       itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
     } else {
       const target = (use.targetId && own.find((u) => u.id === use.targetId && u.alive)) || user;
-      const { unit: healed, facts } = applySupportToUnit(target, item, random);
+      const { unit: healed0, facts, armRebirth } = applySupportToUnit(target, item, random);
+      const healed = armRebirth ? { ...healed0, itemRebirthArmed: true } : healed0;
       if (userSide === "ally") allyField = touch(allyField, healed.id, () => healed); else enemyField = touch(enemyField, healed.id, () => healed);
       itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
     }
     usedItemNames.push(item.name);
-    nextIntents[unitId] = { move: null, targetId: null }; // 行动耗在道具上
+    nextIntents[unitId] = { move: ITEM_USE_IDLE_MOVE, targetId: use.targetId ?? null }; // 行动耗在道具上
   }
   return { allyField, enemyField, intents: nextIntents, itemLogs, usedItemNames };
 }
