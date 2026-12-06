@@ -291,3 +291,22 @@ describe("Review 三条回归锁", () => {
     expect(r2.ledger.privateRecipes).toHaveLength(2);
   });
 });
+
+describe("synergyBonus 落账（FEAST-6 Review 0002 回归锁）", () => {
+  it("包浆/奇书加成进 parts.synergy 与 total——不存加分总分+未加分五维的假账", () => {
+    const base = {
+      special: { 体魄: 5, 身法: 5, 根骨: 5, 悟性: 5 },
+      ledger: { techUses: {}, arts: null },
+      techniqueId: "炒",
+      cookware: { quality: "普通" },
+      items: [{ name: "鸡肉", tags: [] }],
+      day: 1,
+    };
+    const plain = judgeFreestyleCook(base);
+    const boosted = judgeFreestyleCook({ ...base, synergyBonus: 10 });
+    expect(boosted.score.parts.synergy).toBe(Math.min(100, plain.score.parts.synergy + 10));
+    expect(boosted.score.total).toBeGreaterThanOrEqual(plain.score.total);
+    // 缺省 0 与旧调用逐分一致
+    expect(judgeFreestyleCook(base).score).toEqual(plain.score);
+  });
+});
