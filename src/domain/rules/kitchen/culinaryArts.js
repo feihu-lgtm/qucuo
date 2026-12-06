@@ -21,6 +21,18 @@ export const ART_MAX = 100;
 export const clampArt = (v) => Math.max(0, Math.min(ART_MAX, Math.round(Number(v) || 0)));
 
 // 读档：旧档无字段不炸——缺项补底子、非法钳回（COOK-3 存档零迁移可读口径）
+// 七维播种（Review 评分断崖修）：arts 首次落账前评分走七维算法——
+// 外功=(体魄+身法)*5、内功=(根骨+悟性)*5。若播种仍用底子 10，第一次做菜后评分
+// 立刻断崖（上品掉下品，做一次菜手艺暴跌）。故首账按七维播种：内功=(根骨+悟性)*5，
+// 其余十艺一律=(体魄+身法)*5——与七维回落算法逐分对齐，之后只随做菜单调增长。
+export function seedCulinaryArts(special = {}) {
+  const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
+  const externalBase = clampArt((sp("体魄") + sp("身法")) * 5);
+  const out = {};
+  for (const k of CULINARY_ART_KEYS) out[k] = k === "内功" ? clampArt((sp("根骨") + sp("悟性")) * 5) : externalBase;
+  return out;
+}
+
 export function readCulinaryArts(varTree) {
   const raw = varTree?.世界?.灶艺?.arts || {};
   const arts = {};

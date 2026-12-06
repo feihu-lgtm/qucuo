@@ -6,7 +6,7 @@ import {
   BASE_FLAVOR_IDS, BASE_TECHNIQUE_IDS, COOKWARE, FLAVORS, FLAVOR_BY_ID, TECHNIQUES, cookwareFoundFlag,
 } from "./cooking.js";
 import { freshnessOf, pouchZoneOf } from "./pouch.js";
-import { techniqueArtKeys } from "../kitchen/culinaryArts.js";
+import { CULINARY_ART_KEYS, techniqueArtKeys } from "../kitchen/culinaryArts.js";
 
 export const POT_DAILY_CAP = 15;
 export const POT_PER_DISH = [3, 5];
@@ -83,10 +83,10 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
   const arts = ledger?.arts && typeof ledger.arts === "object" ? ledger.arts : null;
   let external, internal;
   if (arts) {
-    const keys = techniqueArtKeys(techniqueId).filter((k) => k !== "内功");
-    const mean = keys.length
-      ? keys.reduce((acc, k) => acc + (Number(arts[k]) || 0), 0) / keys.length
-      : 0;
+    // 技法无对口外艺（炖蒸一类纯内功活）时取全部外艺均值——否则外功归零断崖（Review 修）
+    let keys = techniqueArtKeys(techniqueId).filter((k) => k !== "内功");
+    if (!keys.length) keys = CULINARY_ART_KEYS.filter((k) => k !== "内功");
+    const mean = keys.reduce((acc, k) => acc + (Number(arts[k]) || 0), 0) / keys.length;
     external = clamp(mean + uses * 2);
     internal = clamp(Number(arts.内功) || 0);
   } else {

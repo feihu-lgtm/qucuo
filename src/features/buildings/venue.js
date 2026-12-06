@@ -18,7 +18,8 @@ import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/
 import { grantFactionRep } from "../../domain/rules/economy/factionRep.js";
 import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
-import { readCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
+import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
+import { readLivelihood, recordDish } from "../../domain/rules/life/livelihood.js";
 
 // 烹饪分赠（合稿「丐帮·七、7.1」加分行为 4）：在破庙大灶亲手烹饪分赠流民、
 // 请严九斤品鉴，丐帮三星分舵 +4，严九斤/白婶好感微增。菜不分出去自己吃就无此收益。
@@ -104,14 +105,26 @@ export function cookMeal(state, {
   const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
   // KITCHEN-1 最小接线：做菜练对口厨中艺（内功每道必练），整档反哺清单 FIFO 上限 20 入账。
   // 账与 COOK-3 同棵 世界.灶艺——arts/待反哺 为新增键，旧档无键不炸（readCulinaryArts 兜底底子）。
-  const trained = trainArtsByDish(readCulinaryArts({ 世界: { 灶艺: { arts: ledger.arts || {} } } }), techniqueId);
+  // 评分断崖修：首次落账（旧档/新档无 arts）按七维播种，与七维回落评分逐分对齐，此后单调增长。
+  const priorArts = ledger.arts || seedCulinaryArts(state.char?.special);
+  const trained = trainArtsByDish(priorArts, techniqueId);
   const nextLedger = {
     ...nextLedger0,
     arts: trained.arts,
     待反哺: [...(ledger.待反哺 || []), ...trained.feedthrough].slice(-20),
   };
 
-  const changes = { inv: nextInventory, varTree: withCookLedger(nextLedger) };
+  // 独立出菜记一道（掌勺梯子 dishes/均分只读这本账，漏记则永不晋升——Review 修）
+  const lv0 = readLivelihood(state.varTree);
+  const lvNext = recordDish(lv0, score.total);
+  const changes = {
+    inv: nextInventory,
+    varTree: (prev) => {
+      const vt = withCookLedger(nextLedger)(prev);
+      const 人生 = { ...(vt.世界?.人生 || {}), 营生: lvNext };
+      return { ...vt, 世界: { ...(vt.世界 || {}), 人生 } };
+    },
+  };
   if (potGain > 0) changes.pot = (state.pot || 0) + potGain;
   if (shareRule) {
     const writeLedger = changes.varTree;

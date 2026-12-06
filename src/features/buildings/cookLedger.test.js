@@ -26,9 +26,10 @@ describe("cookMeal 十一艺接线（同棵 世界.灶艺）", () => {
     const vt = result.changes.varTree(state.varTree);
     const ledger = cookLedgerOf({ varTree: vt });
     expect(ledger.arts).toBeTruthy();
-    expect(ledger.arts.投掷).toBe(11); // 炒归投掷 +1
-    expect(ledger.arts.内功).toBe(11); // 必练 +1
-    expect(ledger.arts.刀法).toBe(10); // 未对口不动
+    // 七维播种：(体魄5+身法5)*5=50 起点，做菜 +1 单调增长
+    expect(ledger.arts.投掷).toBe(51); // 炒归投掷 +1
+    expect(ledger.arts.内功).toBe(51); // 必练 +1（根骨5+悟性5）*5=50 起
+    expect(ledger.arts.刀法).toBe(50); // 播种底子，未对口不动
     expect(ledger.cooked).toBe(1); // COOK-3 原账同树共存
   });
   it("跨 20 整档反哺入账 FIFO，同档零反哺", () => {
@@ -49,7 +50,7 @@ describe("cookMeal 十一艺接线（同棵 世界.灶艺）", () => {
     state.varTree = {};
     const result = cook(state, "炖");
     const vt = result.changes.varTree(state.varTree);
-    expect(cookLedgerOf({ varTree: vt }).arts.内功).toBe(11);
+    expect(cookLedgerOf({ varTree: vt }).arts.内功).toBe(51);
     expect(result.changes.char?.money ?? 100).toBe(100);
   });
 });
@@ -76,5 +77,42 @@ describe("cookScore 十一艺/旧档逐分对照（COOK-3 零迁移口径）", (
     });
     expect(score.parts.external).toBe(40 + 2 * 2); // 投掷均值 40 + 熟练 4
     expect(score.parts.internal).toBe(55); // 读十一艺内功，不读七维
+  });
+});
+
+describe("评分断崖回归（首次落账七维播种，Review 修）", () => {
+  it("第一次做菜前后 cookScore external/internal 不下降，且旧档首道逐分等于七维算法", async () => {
+    const { cookScore } = await import("../../domain/rules/economy/cookArt.js");
+    const { seedCulinaryArts } = await import("../../domain/rules/kitchen/culinaryArts.js");
+    const special = { 体魄: 6, 身法: 8, 根骨: 5, 悟性: 7 };
+    const base = { special, techniqueId: "炖", cookware: null, items: [], day: 0 };
+    // 做菜前（旧档无 arts）：七维算法
+    const before = cookScore({ ...base, ledger: { techUses: {} } });
+    // 第一次做菜后：播种 arts +1 熟练（techUses 炖=1）
+    const seeded = seedCulinaryArts(special);
+    const after1 = cookScore({ ...base, ledger: { techUses: { 炖: 1 }, arts: { ...seeded, 内功: seeded.内功 + 1 } } });
+    expect(after1.parts.external).toBeGreaterThanOrEqual(before.parts.external);
+    expect(after1.parts.internal).toBeGreaterThanOrEqual(before.parts.internal);
+    // 播种值与七维对齐：播种内功=(5+7)*5=60=七维 internal，外功播种=(6+8)*5=70 与七维(差uses*2)同源
+    expect(seeded.内功).toBe(before.parts.internal);
+    // 第 N 道单调不降：炖对口内功，每道内功+1 → internal 单调
+    const after5 = cookScore({ ...base, ledger: { techUses: { 炖: 5 }, arts: { ...seeded, 内功: seeded.内功 + 5 } } });
+    expect(after5.parts.internal).toBeGreaterThanOrEqual(after1.parts.internal);
+    expect(after5.parts.external).toBeGreaterThanOrEqual(after1.parts.external);
+  });
+});
+
+describe("掌勺梯子记账（Review 修：出菜入营生账，否则永不晋升）", () => {
+  it("独立出菜记一道：dishes +1、均分入账", async () => {
+    const { readLivelihood } = await import("../../domain/rules/life/livelihood.js");
+    const state = mkState();
+    const vt = cook(state, "炒").changes.varTree(state.varTree);
+    const lv = readLivelihood(vt);
+    expect(lv.dishes).toBe(1);
+    expect(lv.dishScoreTotal).toBeGreaterThan(0);
+    // 第二道累加
+    const state2 = { ...state, varTree: vt };
+    const vt2 = cook(state2, "炒").changes.varTree(vt);
+    expect(readLivelihood(vt2).dishes).toBe(2);
   });
 });
