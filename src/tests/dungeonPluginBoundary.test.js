@@ -25,6 +25,10 @@ const CORE_TESTS_CROSSING = [
   "app/hooks/feastBanquetBeat.test.js",
   // FEAST-6：大赛呈菜行为验收跨插件（同模）。
   "app/hooks/cookoffBeat.test.js",
+  // 合龙自查接线回归：白事/礼账台入口真达行为验收跨插件（同模）。
+  "app/hooks/feastWiring.test.js",
+  // 捎信随礼 handler 行为回归同模（probe 在 features/dungeon/regards）。
+  "app/hooks/sendRegardsHandler.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [
@@ -123,6 +127,9 @@ describe("DUNGEON-1 地宫插件边界", () => {
     // FEAST-6：大赛世界规则与呈菜 handler 同一注册点同一 precedent（CAL-1 一并收口）。
     ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/cookoffEvents.js"],
     ["app/hooks/useBuildingHandlers.js", "app/hooks/cookoffBeat.js"],
+    // 合龙自查接线（调度裁决）：捎信随礼 handler 直调 features/dungeon/regards——确定性无 AI 不走 beat，
+    // hooks 层不可下移，与上同模契约破口（CAL-1 一并收口）。
+    ["app/hooks/useBuildingHandlers.js", "features/dungeon/regards.js"],
   ];
   it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));

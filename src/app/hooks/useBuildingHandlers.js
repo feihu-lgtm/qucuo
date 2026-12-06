@@ -43,6 +43,7 @@ import { narrateFeastVariantBeat } from "./feastVariantBeat.js";
 import { narratePaomaFairBeat } from "./paomaFairBeat.js";
 import { narrateFeastBanquetBeat } from "./feastBanquetBeat.js";
 import { narrateCookoffBeat } from "./cookoffBeat.js";
+import { sendRegards } from "../../features/dungeon/regards.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -618,9 +619,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   }, [captureUndo]);
 
   // FEAST-2 PR-B 变体四件（仪程/文解/武解/登台）——与成亲同模叙事先行，AI 失败零落账。
-  const variantBeat = (kind, id, riteId, epoch) => narrateFeastVariantBeat({
+  const variantBeat = (kind, id, riteId, epoch, extra = null) => narrateFeastVariantBeat({
     kind,
-    payload: riteId ? { id, riteId } : { id },
+    payload: { id, ...(riteId ? { riteId } : {}), ...(extra || {}) },
     captureUndo,
     isStale: () => isGameEpochStale(epoch),
     roomName: gameStore.getState().room?.name,
@@ -636,6 +637,38 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   }, [captureUndo]);
   const handleBiwuChallenge = useCallback((id) => {
     variantBeat("biwu", id, null, getGameEpoch());
+  }, [captureUndo]);
+  // 合龙自查缺口①②：FEAST-4 礼账台两件与 FEAST-5 白事三件——beat probe/settle 全备而
+  // 入口断链，照 handleVariantRite 同模瘦 handler 接线（variantBeat 透传+epoch 防护）。
+  const handleOrganizerSetup = useCallback((id, config) => {
+    variantBeat("organizerSetup", id, null, getGameEpoch(), { config });
+  }, [captureUndo]);
+  const handleOrganizerVendors = useCallback((id) => {
+    variantBeat("organizerVendors", id, null, getGameEpoch());
+  }, [captureUndo]);
+  const handleFuneralMourn = useCallback((id) => {
+    variantBeat("funeralMourn", id, null, getGameEpoch());
+  }, [captureUndo]);
+  const handleInheritance = useCallback((id) => {
+    variantBeat("inheritance", id, null, getGameEpoch());
+  }, [captureUndo]);
+  const handleFeudFight = useCallback((id) => {
+    variantBeat("feudFight", id, null, getGameEpoch());
+  }, [captureUndo]);
+  // 合龙自查缺口④：FEAST-6 托人捎信随礼——确定性无 AI，applyResult 直落+epoch 防护；
+  // 拒绝（钱不够/已捎过/无此宴）零状态只回事实行。
+  const handleSendRegards = useCallback((id) => {
+    const epoch = getGameEpoch();
+    applyResult(featureCtx(), () => {
+      if (isGameEpochStale(epoch)) return;
+      const out = sendRegards(gameStore.getState(), id);
+      if (!out.ok) {
+        applyResult(featureCtx(), { logs: [{ t: "sys", text: `  ${out.refuse}` }], changes: {} }, { feature: "dungeon.sendRegards" });
+        return;
+      }
+      captureUndo();
+      applyResult(featureCtx(), { changes: out.changes, logs: out.logs || [], settle: out.settleFact }, { feature: "dungeon.sendRegards" });
+    }, { feature: "dungeon.sendRegards" });
   }, [captureUndo]);
   // FEAST-3 掌勺三巡：玩家主动上菜才推进，一巡一事
   const handleBanquetRound = useCallback((id) => {
@@ -780,6 +813,12 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleClimaxTalk,
     handleClimaxFight,
     handleBiwuChallenge,
+    handleOrganizerSetup,
+    handleOrganizerVendors,
+    handleFuneralMourn,
+    handleInheritance,
+    handleFeudFight,
+    handleSendRegards,
     handleWeddingRite,
     handleWeddingGift,
     handleWeddingToast,
