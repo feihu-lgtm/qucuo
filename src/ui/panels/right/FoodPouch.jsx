@@ -1,6 +1,7 @@
 // COOK-2 食材袋：包袱上方单开一格，三档陈列——收起（一行摘要）、格子（七区叠格）、放大（筛选与产地典故）。
 // 只陈列，不改存档；点一格照旧弹物件菜单（看、送人、丢弃）。零内联样式。
 import { useState } from "react";
+import { consumableOfItem } from "../../../domain/data/items/catalogOps.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import { setActiveItemMenu } from "../../../store/sessionUiStore.js";
 import { POUCH_ZONES } from "../../../store/pouchView.js";
@@ -24,7 +25,7 @@ export default function FoodPouch({ view }) {
   const [starOnly, setStarOnly] = useState(false);
   useGameStore((s) => s.time); // 跨日刷新新鲜度
   if (!view || (!view.used && !view.overflow)) return null;
-  const open = (cell, zoom = false) => setActiveItemMenu({ item: cell.item, mode: "inventory", canConsume: !!cell.item?.consumable, ...(zoom ? { zoom: true } : {}) });
+  const open = (cell, zoom = false) => setActiveItemMenu({ item: cell.item, mode: "inventory", canConsume: !!consumableOfItem(cell.item), ...(zoom ? { zoom: true } : {}) });
   const summary = `食材袋 · ${view.used}/${view.capacity} 份${view.spoilingCount ? ` · ${view.spoilingCount} 样快坏了` : ""}`;
 
   return (

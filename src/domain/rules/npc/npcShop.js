@@ -21,12 +21,13 @@ import { POUCH_ORIGIN_GOODS } from "../economy/pouch.js";
 // 身份→店型。按顺序取第一条命中；merchant=true 的是正经做买卖的（货多、带招牌货）。
 const ROLE_RULES = [
   { re: /饭馆|酒肆|酒馆|面馆|茶馆|厨|灶|掌勺/, types: ["粮食铺"], merchant: true },
-  { re: /铁匠|铁铺|锻|兵器|铸/, types: ["铁铺"], merchant: true },
+  { re: /铁匠|铁铺|锻|兵器|掌炉/, types: ["铁铺"], merchant: true },
   { re: /药|医|郎中|大夫|蛊/, types: ["药堂"], merchant: true },
   { re: /当铺|古玩|收旧货/, types: ["当铺古玩"], merchant: true },
   { re: /玉器|珠宝|首饰|金铺|银楼/, types: ["金玉", "当铺古玩"], merchant: true },
   { re: /裁缝|成衣|绣|织|皮货/, types: ["成衣皮货"], merchant: true },
-  { re: /掌柜|商号|商人|货郎|小贩|摊|行商|老板|买卖|马帮/, types: ["粮食铺", "当铺古玩", "成衣皮货"], merchant: true },
+  { re: /黑市|掮客|暗市/, types: ["当铺古玩", "粮食铺"], merchant: true },
+  { re: /掌柜|商号|商人|货郎|小贩|摊|行商|老板|买卖|马帮|采买|司库|当家/, types: ["粮食铺", "当铺古玩", "成衣皮货"], merchant: true },
   { re: /猎户|猎人|牧/, types: ["成衣皮货", "粮食铺"], merchant: false },
   { re: /僧|喇嘛|庙|寺|道士|道长|香客/, types: ["香料", "药堂"], merchant: false },
   { re: /镖|侠|剑|刀|武|护卫|兵|将|士/, types: ["铁铺", "药堂"], merchant: false },

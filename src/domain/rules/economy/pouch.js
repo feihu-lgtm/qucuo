@@ -29,11 +29,14 @@ export function pouchZoneOf(item) {
   const tags = tagsOf(item);
   if (tags.some((t) => NOT_POUCH_TAGS.includes(t))) return null;
   if (POUCH_ZONE_BY_NAME[name]) return POUCH_ZONE_BY_NAME[name];
-  const zoneTag = tags.find((t) => POUCH_ZONES.includes(t) && t !== "其他");
-  if (zoneTag) return zoneTag;
   if (name.includes("★") || item?.rare) return "其他";
   if (tags.includes("调味品") || tags.includes("调料")) return "调料";
   if (tags.some((t) => POUCH_KIND_TAGS.includes(t))) return "其他";
+  // 分区标签只认生料：带「食品」标的是做熟的成品（青稞饼/干粮），不是下锅的料——
+  // 成品留普通包袱，不占食材袋份数（Review：熟食占格把生料挤出袋）。
+  if (tags.includes("食品")) return null;
+  const zoneTag = tags.find((t) => POUCH_ZONES.includes(t) && t !== "其他");
+  if (zoneTag) return zoneTag;
   return null;
 }
 
@@ -88,7 +91,7 @@ export function pouchView(inv, day) {
   for (const { item, index } of inPouch) {
     const fresh = freshnessOf(item, day);
     const quality = (typeof item === "object" && item?.quality) || "白";
-    const key = `${nameOf(item)}|${quality}|${fresh.state}`;
+    const key = `${nameOf(item)}|${quality}|${fresh.state}|${fresh.daysLeft ?? "x"}`;
     const cell = cells.get(key);
     if (cell) { cell.count += 1; cell.indices.push(index); }
     else {
