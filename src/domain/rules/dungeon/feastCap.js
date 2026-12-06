@@ -19,6 +19,9 @@ export function projectedRunningFeasts(varTree, elapsed) {
   let count = 0;
   for (const [id, c] of Object.entries(varTree?.世界?.盛事 || {})) {
     if (c?.status !== "running") continue;
+    // FEAST-6 Review 必修：三城厨艺大赛不是宴事（设计稿 §6.3 cap 管红白宴事），不占并发额——
+    // 否则 12 时辰赛期会把当日婚礼/变体/白事整日挤没（FEAST-2 同类旧 bug 不许复发）。
+    if (c?.cast?.kind === "cookoff") continue;
     const config = configFor(id, c.cast);
     if (!config || !(elapsed > 0)) { count += 1; continue; }
     const projected = advanceCeremonyClock(config, c, elapsed);

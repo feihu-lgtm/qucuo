@@ -43,6 +43,9 @@ export const lifeEventsRule = {
     const endMarkIds = [];    // 散席记账后本体落 endRecorded 的盛事 id
 
     for (const [id, cur] of Object.entries(all)) {
+      // FEAST-6 Review 必修：大赛不是宴事——请帖/散席记账都不写（hostOfCast 取不到主家
+      // 会落 host:null 虚假事实）。cookoff 整实例跳过，不影响并存真宴事。
+      if (cur?.cast?.kind === "cookoff") continue;
       // ①请帖定档：running 且未发帖（cast.invitation 缺失）
       if (cur?.status === "running" && cur?.cast && !cur.cast.invitation) {
         const host = hostOfCast(cur.cast);
