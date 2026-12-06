@@ -167,6 +167,10 @@ export function patinaOf(ledger, cookwareName) {
 // 同系：同味型、或同技法家族——from 链同根即同系（蒸/焯/灼/炖/煨皆水系，
 // 爆/炝/煸/熘皆油系）；跨家族才断连（Review 修：蒸转焯不该清零）。
 import { TECHNIQUES as TECH_TREE } from "./cooking.js";
+// 水系/火系/油系按传热介质归宗：练功树里水传热从「炖」「蒸」双根练出、
+// 火传热从「烤」「煎」、油传热从「炒」「炸」——双根同系（Review 修：蒸炖同源不断连）。
+// 腌/卤/凉拌/片/串/颠不立系，各自为家（换手法即换系）。
+const ROOT_MEDIUM = { 炖: "水", 蒸: "水", 烤: "火", 煎: "火", 炒: "油", 炸: "油" };
 export function techniqueFamilyOf(techniqueId) {
   const seen = new Set();
   let cur = techniqueId;
@@ -174,7 +178,8 @@ export function techniqueFamilyOf(techniqueId) {
     seen.add(cur);
     cur = TECH_TREE[cur].from;
   }
-  return cur || techniqueId;
+  const root = cur || techniqueId;
+  return ROOT_MEDIUM[root] || root;
 }
 export function sameSeries(ledger, cookwareName, { techniqueId, flavorId }) {
   const cur = patinaOf(ledger, cookwareName);

@@ -123,7 +123,14 @@ describe("锅气包浆", () => {
   it("Review 锁：同技法家族不断连——蒸转焯（同水系）streak 照积", async () => {
     const { techniqueFamilyOf } = await import("./cookAlchemy.js");
     expect(techniqueFamilyOf("焯")).toBe(techniqueFamilyOf("蒸"));
+    expect(techniqueFamilyOf("炖")).toBe(techniqueFamilyOf("蒸")); // 水系双根同宗（Review 三轮锁）
     expect(techniqueFamilyOf("爆")).not.toBe(techniqueFamilyOf("蒸"));
+    expect(techniqueFamilyOf("爆")).toBe(techniqueFamilyOf("炒")); // 油系
+    expect(techniqueFamilyOf("烙")).toBe(techniqueFamilyOf("烤")); // 火系
+    // 蒸转炖 80+ 不断连（端到端）
+    let w = recordPatinaCook(null, { cookwareName: "y", techniqueId: "蒸", score: 85 });
+    w = recordPatinaCook(w, { cookwareName: "y", techniqueId: "炖", score: 85 });
+    expect(w.patina.y.streak).toBe(2);
     let l = recordPatinaCook(null, { cookwareName: "x", techniqueId: "蒸", score: 85 });
     l = recordPatinaCook(l, { cookwareName: "x", techniqueId: "焯", score: 85 });
     expect(l.patina.x.streak).toBe(2);
