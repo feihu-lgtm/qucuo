@@ -12,6 +12,12 @@ import { makeItem, ITEM_CATEGORY } from "../../domain/rules/economy/equipment.js
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { LOG_T } from "../../domain/data/log/logTypes.js";
+import {
+  advanceCeremonyClock,
+  applyCeremonyMeter,
+  completeRite,
+  startCeremony,
+} from "../../domain/rules/dungeon/ceremony.js";
 import { applyWrite, add } from "../../domain/rules/state/applyWrite.js";
 import { lookupNpcDisplayName } from "../../domain/rules/dungeon/mapRun.js";
 
@@ -241,3 +247,41 @@ export function settleMapRun(state, mapRun, opts = {}) {
 
   return res;
 }
+
+// FEAST-1 盛事副本状态桥：盛事 state 存 varTree.世界.盛事[id]，变换走 domain 纯函数，
+// 结果以 { changes: { varTree: fn } } 交 applyResult 落账。地图不入档，按 seed 重算。
+export const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
+
+function ceremonyChange(id, step) {
+  return {
+    varTree: (prev) => {
+      const cur = readCeremony(prev, id);
+      const next = step(cur);
+      if (!next || next === cur) return prev;
+      const world = prev?.世界 || {};
+      return { ...prev, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };
+    },
+  };
+}
+
+const NO_CHANGE = Object.freeze({ changes: {} });
+
+export function ceremonyStartResult(state, config, seed, opts) {
+  if (readCeremony(state.varTree, config.id)?.status === "running") return NO_CHANGE;
+  return { changes: ceremonyChange(config.id, (cur) => (cur?.status === "running" ? cur : startCeremony(config, seed, opts))) };
+}
+
+function stepResult(state, config, step) {
+  const cur = readCeremony(state.varTree, config.id);
+  if (!cur || step(cur) === cur) return NO_CHANGE;
+  return { changes: ceremonyChange(config.id, (latest) => (latest ? step(latest) : latest)) };
+}
+
+export const ceremonyMeterResult = (state, config, { key, delta, entrance = null, reason = "" }) =>
+  stepResult(state, config, (s) => applyCeremonyMeter(config, s, key, delta, { entrance, reason }));
+
+export const ceremonyClockResult = (state, config, hours) =>
+  stepResult(state, config, (s) => advanceCeremonyClock(config, s, hours));
+
+export const ceremonyRiteResult = (state, config, riteId) =>
+  stepResult(state, config, (s) => completeRite(config, s, riteId));
