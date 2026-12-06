@@ -54,6 +54,8 @@ export const GUARD_TESTS = [
   "src/tests/signatureMovesetStable.test.js", "src/tests/uiTypeScale.test.js",
   // turnEntrance 自扫 hooks 目录枚举 handler 登记，related 分析不到——#875 漏登记 main 红实证
   "src/app/hooks/turnEntrance.test.js",
+  // customs 自扫风俗包目录校验结构/名录/种子非正文，related 分析不到——设计稿 §6.4 验收锁
+  "src/plugins/dungeon/data/customs/customs.test.js",
 ];
 const ART_GUARD = "src/ui/art/hero54EdgeGuard.test.js";
 

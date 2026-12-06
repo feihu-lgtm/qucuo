@@ -148,3 +148,83 @@ export function scoreDishForDiner(dish, profile) {
   }
   return { score: Math.max(0, score), hits, violations, offended: violations.length > 0 };
 }
+
+// ── FEAST-6 PR-A：评委/选手/东家档案确定性推导（设计稿 §8 judge/contestant/host 行）──
+// 与口味档案同一铁律：全部按 NPC 既有数据确定性推导，不落持久字段、零 AI；
+// 同一 NPC 任何时候推导结果一致。个别角色特例只作 content 只读覆盖表喂给 derive。
+
+// 盛事角色推断：文本明示优先，缺省 diner。
+export function deriveEventRole(npc) {
+  const text = `${npc?.title || ""}　${npc?.brief || ""}　${npc?.lifeHistory || ""}　${npc?.fullBio || ""}`;
+  if (/评委|评审|品馔|定星/.test(text)) return "judge";
+  if (/踢馆|厨侠|掌勺|名厨|灶王|参赛|大比|守擂/.test(text)) return "contestant";
+  if (/东家|掌柜|楼主|承办|会首|总管/.test(text)) return "host";
+  return "diner";
+}
+
+// 决赛打分权重：文本坐实评委席者 1.5，首席/大评委/定星者 2.0，其余 1.0。
+export function deriveJudgeWeight(npc) {
+  const text = `${npc?.title || ""}　${npc?.brief || ""}　${npc?.lifeHistory || ""}　${npc?.fullBio || ""}`;
+  if (/首席评委|大评委|定星|品馔录/.test(text)) return 2.0;
+  if (/评委|评审/.test(text)) return 1.5;
+  return 1.0;
+}
+
+// 评委偏重维度（§8：锦官重味型刀工、天都重药膳奇味、打箭炉重硬菜补气）。
+// 维度键对齐五项评分：ext（外功/刀工火候）/int（内功）/diff（难度）/syn（配合）/pot（锅质）/creative。
+// 按 homeDistrict/faction 确定性归属，其他据点取均衡空表（不猜偏）。
+const BIAS_BY_DISTRICT = Object.freeze({
+  "锦官城": Object.freeze({ ext: 2, creative: 1 }),   // 味型刀工+摆盘精致
+  "天都镇": Object.freeze({ syn: 2, int: 1 }),        // 药膳奇味配伍
+  "打箭炉": Object.freeze({ pot: 2, diff: 1 }),       // 硬菜补气、火功厚重
+});
+export function deriveScoringBias(npc) {
+  const district = npc?.homeDistrict || npc?.faction || "";
+  return { ...(BIAS_BY_DISTRICT[district] || {}) };
+}
+
+// 识破下毒/作弊阈值（0–100，读眼功/毒术）：功夫文本带眼功/耳功/毒/暗器者高，评委席加成。
+export function derivePoisonCheck(npc) {
+  const kf = `${JSON.stringify(npc?.kungfu || {})}　${npc?.lifeHistory || ""}　${npc?.fullBio || ""}`;
+  let v = 30; // 常人三成见识
+  if (/眼功/.test(kf)) v += 30;
+  if (/毒|暗器|蛊/.test(kf)) v += 20;
+  if (/耳功/.test(kf)) v += 10;
+  if (deriveEventRole(npc) === "judge") v += 10;
+  return Math.min(100, v);
+}
+
+// 选手厨阶 1..5（学徒→宗师）：文本明示优先，守擂/冠军/评委级 5，掌勺/名厨 3-4，缺省 2。
+export function deriveChefTier(npc) {
+  const text = `${npc?.title || ""}　${npc?.brief || ""}　${npc?.lifeHistory || ""}　${npc?.fullBio || ""}`;
+  if (/宗师|灶王|天烹/.test(text)) return 5;
+  if (/守擂|卫冕冠军|夺魁|总掌勺/.test(text)) return 4;
+  if (/掌勺|名厨|大厨|锅头|司膳/.test(text)) return 3;
+  if (/帮厨|二灶/.test(text)) return 2;
+  return 2;
+}
+
+// 评委口癖种子（≤30 字，喂 AI 写评语防千人一腔）——按性情原型确定性取种子，非正文。
+const CRITIQUE_SEEDS = Object.freeze({
+  fierce: "火候差一息也不行",
+  gentle: "鲜味要慢慢来",
+  lively: "好吃就是好吃",
+  proud: "这菜还差得远",
+  calm: "稳中求味方是正理",
+});
+export function deriveCritiqueVoice(npc) {
+  return CRITIQUE_SEEDS[npc?.archetype] || "味不正则席不立";
+}
+
+// 一档全量盛事档案：diner 口味 + role/judge/contestant 行合并（只读推导，调用方按需取键）。
+export function deriveFeastProfile(npc) {
+  return {
+    ...deriveCulinaryProfile(npc),
+    role: deriveEventRole(npc),
+    judgeWeight: deriveJudgeWeight(npc),
+    scoringBias: deriveScoringBias(npc),
+    poisonCheck: derivePoisonCheck(npc),
+    chefTier: deriveChefTier(npc),
+    critiqueVoice: deriveCritiqueVoice(npc),
+  };
+}
