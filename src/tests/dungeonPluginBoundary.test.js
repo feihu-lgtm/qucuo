@@ -27,6 +27,8 @@ const CORE_TESTS_CROSSING = [
   "app/hooks/cookoffBeat.test.js",
   // 合龙自查接线回归：白事/礼账台入口真达行为验收跨插件（同模）。
   "app/hooks/feastWiring.test.js",
+  // 捎信随礼 handler 行为回归同模（probe 在 features/dungeon/regards）。
+  "app/hooks/sendRegardsHandler.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [

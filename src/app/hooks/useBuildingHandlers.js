@@ -660,11 +660,14 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   const handleSendRegards = useCallback((id) => {
     const epoch = getGameEpoch();
     applyResult(featureCtx(), () => {
-      if (isGameEpochStale(epoch)) return { changes: {} };
+      if (isGameEpochStale(epoch)) return;
       const out = sendRegards(gameStore.getState(), id);
-      if (!out.ok) return { changes: {}, logs: [{ t: "sys", text: `  ${out.refuse}` }] };
+      if (!out.ok) {
+        applyResult(featureCtx(), { logs: [{ t: "sys", text: `  ${out.refuse}` }], changes: {} }, { feature: "dungeon.sendRegards" });
+        return;
+      }
       captureUndo();
-      return { changes: out.changes, logs: out.logs || [], settle: out.settleFact };
+      applyResult(featureCtx(), { changes: out.changes, logs: out.logs || [], settle: out.settleFact }, { feature: "dungeon.sendRegards" });
     }, { feature: "dungeon.sendRegards" });
   }, [captureUndo]);
   // FEAST-3 掌勺三巡：玩家主动上菜才推进，一巡一事
