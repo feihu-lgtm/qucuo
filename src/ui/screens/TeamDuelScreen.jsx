@@ -15,6 +15,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { MOVE_TYPE } from "../../domain/rules/combat/moveTypes.js";
 import { runTeamTurn, decideUnitMove, decideUnitTarget, checkBattleOver } from "../../domain/rules/combat/teamBattleEngine.js";
+import { FIELD_MAX, refillField } from "../../domain/rules/combat/gauntlet.js";
 import { buildPlayerUnit, buildLeopardUnit, buildEnemyUnit } from "../../domain/rules/combat/teamUnits.js";
 import { gameStore } from "../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../domain/rules/nemesis/nemesisScarVuln.js";
@@ -41,10 +42,13 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
     ...companions.map(buildLeopardUnit),
   ]);
   // WO-23C5：装配时按谱注入旧伤属性（谱只读，战斗中不变）；无谱/非五势力空数组零效果
-  const [enemyUnits, setEnemyUnits] = useState(() => (enemies || []).map((n, i) => ({
+  // COMBAT-3 车轮战：场上至多 FIELD_MAX 人，其余排队，倒下一人原位替补（≤2 人时队列为空，旧行为不变）
+  const [initialEnemies] = useState(() => (enemies || []).map((n, i) => ({
     ...buildEnemyUnit(n, i),
     scarKinds: scarKindsOfNemesis(gameStore.getState().varTree?.世界?.宿敌谱, nemesisFactionOf(n), n.name),
   })));
+  const [enemyUnits, setEnemyUnits] = useState(() => initialEnemies.slice(0, FIELD_MAX));
+  const enemyQueueRef = useRef(initialEnemies.slice(FIELD_MAX));
 
   const [round, setRound] = useState(1), { dodgeStolenItems, tryStealOnDodge } = useDuelDodgeSteal();
   const [phase, setPhase] = useState("select"); // select | result | over
@@ -135,7 +139,8 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
         ? { ...u, history: [...(u.history || []), intents[u.id].move.type] }
         : u);
       const nextAlly = withHist(updatedAlly);
-      const nextEnemy = withHist(updatedEnemy);
+      const { field: nextEnemy, queue: enemyQueue } = refillField(withHist(updatedEnemy), enemyQueueRef.current);
+      enemyQueueRef.current = enemyQueue;
       setAllyUnits(nextAlly);
       setEnemyUnits(nextEnemy);
 
