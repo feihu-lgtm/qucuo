@@ -109,3 +109,24 @@ describe("投毒溯源", () => {
     expect(poisonRoundOf("shou_鱼定村_1")).toBe(r);
   });
 });
+
+describe("FEAST-3 PR-B 投毒检定方向（Review 0001 回归锁）", () => {
+  it("玩家根骨身法越硬越易识破；毒者 tier 越高越难识破——方向无反例且有区分例", () => {
+    let reversed = 0, diffStronger = 0, tierReversed = 0, tierDiff = 0;
+    for (let i = 1; i <= 40; i++) {
+      const id = `wedding_x_${i}`;
+      const weak = poisonDetect({ char: { special: {} } }, id, 1, { tier: 1 });
+      const strong = poisonDetect({ char: { special: { 根骨: 30, 身法: 20 } } }, id, 1, { tier: 1 });
+      if (weak.detected && !strong.detected) reversed++;
+      if (!weak.detected && strong.detected) diffStronger++;
+      const t1 = poisonDetect({ char: { special: { 根骨: 10, 身法: 10 } } }, id, 1, { tier: 1 });
+      const t5 = poisonDetect({ char: { special: { 根骨: 10, 身法: 10 } } }, id, 1, { tier: 5 });
+      if (t5.detected && !t1.detected) tierReversed++;
+      if (t1.detected && !t5.detected) tierDiff++;
+    }
+    expect(reversed).toBe(0);
+    expect(diffStronger).toBeGreaterThan(0);
+    expect(tierReversed).toBe(0);
+    expect(tierDiff).toBeGreaterThan(0);
+  });
+});

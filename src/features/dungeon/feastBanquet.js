@@ -156,11 +156,19 @@ export function settleBanquetRound(state, { id } = {}) {
           },
         };
       }
-      if (poison && !poison.detected && cur.cast?.protagonist) {
-        out = markNpcAsKnown(out, cur.cast.protagonist);
-        const attrs = out.角色?.[cur.cast.protagonist] || {};
-        const fav = attrs.好感度 ?? 0;
-        out = { ...out, 角色: { ...out.角色, [cur.cast.protagonist]: { ...attrs, 好感度: Math.max(0, fav - 10) } } };
+      if (poison && !poison.detected) {
+        // 主家可能是单人（protagonist）或一对新人/父母（couple/coupleNames）——都好感真扣
+        const hosts = [...new Set([
+          cur.cast?.protagonist,
+          ...(cur.cast?.couple || []),
+          ...(cur.cast?.coupleNames || []),
+        ].filter(Boolean))];
+        for (const host of hosts) {
+          out = markNpcAsKnown(out, host);
+          const attrs = out.角色?.[host] || {};
+          const fav = attrs.好感度 ?? 0;
+          out = { ...out, 角色: { ...out.角色, [host]: { ...attrs, 好感度: Math.max(0, fav - 10) } } };
+        }
       }
       return out;
     },

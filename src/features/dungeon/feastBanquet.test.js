@@ -314,6 +314,27 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
     expect(fin.char.money).toBe(90); // 全程净减恰 10 两
   });
 
+  it("投毒未破：新人夫妇双主家好感皆真扣（couple/coupleNames 主家形态回归锁）", async () => {
+    const { poisonRoundOf, poisonDetect } = await import("../../domain/rules/dungeon/feastService.js");
+    const { id, inst } = seedFeast("shou");
+    inst.banquet = { round: poisonRoundOf(id) - 1, mark: 0, history: [] };
+    delete inst.cast.protagonist;
+    inst.cast.coupleNames = ["新人甲", "新人乙"];
+    const st = mkFull(inst, id, [dish(1)]);
+    st.varTree.世界.宿敌谱 = { 黑风寨: { entries: { x: { name: "仇无痕", faction: "黑风寨", tier: 1, grudge: 2, status: "active" } } } };
+    const verdict = poisonDetect(st, id, poisonRoundOf(id), { type: "宿敌", name: "仇无痕", tier: 1 });
+    const out = settleBanquetRound(st, { id });
+    const next = applyChanges(st, out.changes);
+    if (!verdict.detected) {
+      // 初始种子好感 10，扣 10 钳 0——两位主家都中
+      expect(next.varTree.角色["新人甲"]?.好感度).toBe(0);
+      expect(next.varTree.角色["新人乙"]?.好感度).toBe(0);
+    } else {
+      // 识破分支不株连主家
+      expect(next.varTree.角色["新人甲"]?.好感度 ?? 10).toBe(10);
+    }
+  });
+
   it("投毒巡：宿敌在册才出事，识破/未破分支与检定一致且零预制正文", async () => {
     const { poisonRoundOf, poisonDetect } = await import("../../domain/rules/dungeon/feastService.js");
     const { id, inst } = seedFeast("shou");

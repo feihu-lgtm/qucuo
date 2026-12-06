@@ -94,12 +94,13 @@ export const poisonRoundOf = (feastId) => (hashOf(`${feastId}|poison`) % 3) + 1;
 // 识破检定（复用 darkGiftHook 同一 judgePoisonAttempt 链）：玩家悟性 vs 投毒者身手，
 // rng 由盛事 id+巡次定哈希播种——固定种子可复现，无骰子外泄。
 export function poisonDetect(state, feastId, round, source) {
-  const wits = Number(state?.char?.special?.["悟性"]) || 0;
+  // 角色方向与 darkGiftHook 同链一致：actor=下毒者（智谋压检测），target=察觉方（玩家根骨+身法）。
+  const sp = state?.char?.special || {};
   const rand = seededRand(hashOf(String(feastId)), `poison|${round}`);
   return judgePoisonAttempt({
-    actorWits: wits,
-    targetRoot: (source?.tier ?? 1) * 4,
-    targetDodge: (source?.tier ?? 1) * 3,
+    actorWits: (source?.tier ?? 1) * 5,
+    targetRoot: Number(sp.根骨 ?? sp.体魄 ?? 0) || 0,
+    targetDodge: Number(sp.身法 ?? 0) || 0,
     targetCapable: true,
     rng: rand,
   });
