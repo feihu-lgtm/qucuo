@@ -288,3 +288,94 @@ export function variantAtPlayerDistrict(state) {
 }
 
 export { climaxDemandSilver };
+
+// ── FEAST-4 组织者后台：礼账台设定（真实到场+耗时辰+垫付真扣）与招商结算 ────────
+// 后台只由玩家本人主动设定——无任何世界规则代配；银两守恒不为负，账目全落 ai:false 盛事账。
+import {
+  validateOrganizerConfig, organizerCostOf, settleBudget, organizerBackendOf, ORGANIZER_SETUP_HOURS,
+} from "../../domain/rules/dungeon/organizerBackend.js";
+import { rollBuyers } from "../../domain/rules/dungeon/rollBuyers.js";
+import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
+
+const ceremonyResidents = (district) => (RESIDENT_NPCS?.[district] || []).filter((n) => n && n.name);
+
+export function probeOrganizerSetup(state, { id, config } = {}) {
+  const cur = readCeremony(state.varTree, id);
+  if (!cur || cur.status !== "running") return REFUSE("盛事不在办");
+  if (!playerAtVariant(state, cur.cast)) return REFUSE("人不在现场，够不着礼账台");
+  if (organizerBackendOf(state.varTree, id)?.configured) return REFUSE("后台已经定过了——一言既出，驷马难追");
+  const errors = validateOrganizerConfig(config);
+  if (errors.length) return REFUSE(`配置不合：${errors[0]}`);
+  const advance = config.预算?.垫付 || 0;
+  if ((state.char?.money ?? 0) < advance) return REFUSE("垫付银两不够——腰包掏不出这个数");
+  return PASS;
+}
+
+export function settleOrganizerSetup(state, { id, config } = {}) {
+  const probe = probeOrganizerSetup(state, { id, config });
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "sys", text: `  ${probe.refuse}` }] : [] };
+  const cur = readCeremony(state.varTree, id);
+  const advance = config.预算?.垫付 || 0;
+  const cost = organizerCostOf(config);
+  const backend = {
+    configured: true, config: JSON.parse(JSON.stringify(config)),
+    cost, day: Math.floor(Number(state?.time || 0) / 24),
+  };
+  const changes = {
+    ...ceremonyChange(id, (latest) => (latest ? { ...latest, 后台: backend } : latest)),
+    time: (state.time || 0) + ORGANIZER_SETUP_HOURS,
+  };
+  if (advance > 0) {
+    changes.char = { ...(state.char || {}), money: (state.char?.money ?? 0) - advance };
+  }
+  const facts = [
+    `场景：${cur.cast?.district}盛事·礼账台`,
+    `系统事实：玩家定下组织者后台——规格${config.规格}、席面${config.席面}、安保${config.安保}，硬开支${cost}两，垫付${advance}两已扣，耗时${ORGANIZER_SETUP_HOURS}时辰。`,
+    config.安保 === "撤空设伏" ? "系统事实：安保被故意撤空——这是一场鸿门宴。" : "",
+  ].filter(Boolean).join("\n");
+  return { changes, facts };
+}
+
+// 开场前一日确定性招商：rollBuyers 全量认购+暗流权衡，总账落 ai:false。
+export function probeOrganizerVendors(state, { id } = {}) {
+  const cur = readCeremony(state.varTree, id);
+  if (!cur || cur.status !== "running") return REFUSE("盛事不在办");
+  if (!playerAtVariant(state, cur.cast)) return REFUSE("人不在现场");
+  if (!organizerBackendOf(state.varTree, id)?.configured) return REFUSE("后台未定，招商无从谈起");
+  if (cur.招商?.settled) return REFUSE("招商已结算过——认购清单一出不再反悔");
+  return PASS;
+}
+
+export function settleOrganizerVendors(state, { id } = {}) {
+  const probe = probeOrganizerVendors(state, { id });
+  if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "sys", text: `  ${probe.refuse}` }] : [] };
+  const cur = readCeremony(state.varTree, id);
+  const backend = organizerBackendOf(state.varTree, id);
+  const district = cur.cast?.district || "";
+  const day = Math.floor(Number(state?.time || 0) / 24);
+  const offers = backend.config?.招商外售 || [];
+  const result = rollBuyers({
+    eventId: id, day, district, offers,
+    config: backend.config, residents: ceremonyResidents(district), state,
+  });
+  // 认购进账归预算池；暗流风险权重落账（压轴生成时 feastClimax 读取）。
+  const budget = settleBudget({
+    allocated: (backend.config?.预算?.主家拨银 || 0) + (backend.config?.预算?.垫付 || 0),
+    spent: backend.cost || 0, revenue: result.revenue,
+  });
+  const vendoring = {
+    settled: true, day, buyers: result.buyers, revenue: result.revenue,
+    darkMoney: result.darkMoney, riskWeights: result.riskWeights, budget,
+    entries: result.ledgerEntries,
+  };
+  const changes = {
+    ...ceremonyChange(id, (latest) => (latest ? { ...latest, 招商: vendoring } : latest)),
+  };
+  const darkNote = result.darkMoney > 0 ? `；其中暗流黑钱${result.darkMoney}两，劫账/下毒/火并风险如实入账` : "";
+  const facts = [
+    `场景：${district}盛事·礼账台`,
+    `系统事实：招商外售确定性结算——认购${result.buyers.length}笔共${result.revenue}两进账${darkNote}；预算净额${budget.net}两（${budget.overrun ? `超支${budget.overrun}两` : `结余${budget.surplus}两`}）。`,
+    "请写礼账台认购唱账的场面，只叙事不改账。",
+  ].join("\n");
+  return { changes, facts };
+}
