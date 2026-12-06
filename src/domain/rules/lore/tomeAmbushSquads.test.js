@@ -194,6 +194,52 @@ describe("组队快照：开张一次落账，续打/换日/读档不重抽", ()
   });
 });
 
+describe("Review 回归：续打不抹快照 / 游走仇家家乡加成", () => {
+  it("0001：continued 命中的规则写入不抹 squad 快照——两波真打完不少打", async () => {
+    const { tomeAmbushRule } = await import("./tomeAmbush.js");
+    let st = withGrudge(baseState({ inv: ["shu", "zang", "dian"].map(scrollItem) }), "巴桑");
+    let hit = null, tHit = 0;
+    for (let t = 0; t < 60 * 24 && !hit; t += 24) { hit = pickTomeAmbusher({ ...st, time: t }); tHit = t; }
+    expect(hit).toBeTruthy();
+    // ①新触发规则落账（写快照）
+    st = { ...st, time: tHit };
+    const r1 = tomeAmbushRule.run(st, {});
+    let vt = r1.changes.varTree(st.varTree);
+    expect(vt.世界.怀璧账.squad?.patronId).toBeTruthy();
+    // ②首波取胜→waveIndex 进位 1
+    const adv = advanceTomeAmbush({ ...st, varTree: vt }, hit.npc);
+    vt = adv.changes.varTree(vt);
+    expect(vt.世界.怀璧账.waveIndex).toBe(1);
+    expect(vt.世界.怀璧账.resolved).toBe(false);
+    // ③换房再进野外：continued 命中（无 squadSnapshot），规则再落账——快照必须仍在
+    const st2 = { ...st, varTree: vt, time: tHit + 24 };
+    const cont = pickTomeAmbusher(st2);
+    expect(cont?.continued).toBe(true);
+    const r2 = tomeAmbushRule.run(st2, {});
+    const vt2 = r2.changes.varTree(vt);
+    expect(vt2.世界.怀璧账.squad?.patronId).toBe(vt.世界.怀璧账.squad.patronId); // 快照未被抹
+    // ④第二波取胜仍走正常进位/结案——不少打
+    const adv2 = advanceTomeAmbush({ ...st2, varTree: vt2 }, cont.npc);
+    expect(adv2).toBeTruthy();
+    const vtF = adv2.changes.varTree(vt2);
+    expect(vtF.世界.怀璧账.resolved).toBe(true); // 两波打完才结案
+  });
+  it("0002：游走仇家（NPC_POOL 非驻场）按 homeDistrict 吃暗流活跃加成", () => {
+    // 张商人：NPC_POOL 游走、homeDistrict=天都镇（waiqianzi/laikebao/saopeizi 在册）
+    const st = withGrudge(baseState(), "张商人");
+    const c = tomePatronCandidates(st).find((x) => x.name === "张商人");
+    expect(c).toBeTruthy();
+    expect(c.district).toBe("天都镇");
+    expect(c.outlawGroups.length).toBeGreaterThan(0); // 在册暗流生效非 null 落空
+    expect(c.weight).toBeGreaterThan(2); // 结怨 2 + 暗流加成
+    // 断线后加成消失——活跃度真实影响游走仇家组队权重
+    let cut = st.varTree;
+    for (const g of c.outlawGroups) cut = cutOutlawLine(cut, g);
+    const c2 = tomePatronCandidates({ ...st, varTree: cut }).find((x) => x.name === "张商人");
+    expect(c2.weight).toBeLessThan(c.weight);
+  });
+});
+
 describe("回落与守恒", () => {
   it("旧档零账（无结怨无宿敌）→回落既有固定队不炸不造人", () => {
     let hit = null;

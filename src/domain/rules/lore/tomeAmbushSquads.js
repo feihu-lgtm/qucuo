@@ -16,10 +16,12 @@ function rosterEntryOf(name) {
   const id = resolveNpcIdByName(name);
   const npc = resolveNpcById(id);
   if (!id || !npc) return null;
+  // 游走仇家（NPC_POOL/游侠）不在 RESIDENT_NPCS 驻场表——自带 homeDistrict 才是家乡口径（0002 回归）；
+  // 驻场表命中优先（content 名册锚定），其次 npc.homeDistrict，皆无则 null（无暗流加成，非凭空编派）。
   for (const [district, group] of Object.entries(RESIDENT_NPCS || {})) {
     if ((Array.isArray(group) ? group : []).some((n) => n.id === id)) return { id, npc, district };
   }
-  return { id, npc, district: null };
+  return { id, npc, district: npc.homeDistrict || null };
 }
 
 // ①结怨候选：varTree.角色[*].生气状态 active（记恨正盛 +2）或 escalated（余恨未消 +3，权重更高）。

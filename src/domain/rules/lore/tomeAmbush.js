@@ -149,7 +149,10 @@ export const tomeAmbushRule = {
         varTree: (prev) => {
           const next = { ...(prev || {}) };
           next.世界 = { ...(next.世界 || {}) };
+          // 续打写入须保留既有快照（0001 回归）：continued 命中无 squadSnapshot，
+          // 不 spread 旧账会抹掉 squad——下波 squadFromLedger 落空被误判结案（少打一波）。
           next.世界.怀璧账 = {
+            ...(next.世界.怀璧账 || {}),
             day, squadKey: hit.squad.key, waveIndex: hit.waveIndex, resolved: false,
             ...(hit.squadSnapshot ? { squad: hit.squadSnapshot } : {}),
           };
