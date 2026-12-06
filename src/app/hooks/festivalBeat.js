@@ -126,7 +126,8 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       const p = probe(state, payload);
       if (!p.pass) return { changes: {}, refuse: p.refuse };
       // 预裁一次算定：judged 成绩/胜负随 facts 进正文，apply 落账原样复用不重摇。
-      const judged = JUDGES[kind] ? JUDGES[kind](state, payload) : null;
+      // 重裁复用首裁：旧三项注表抽签带随机，二次抽会让正文赛果与落账对不上。
+      const judged = JUDGES[kind] ? (preJudged ?? JUDGES[kind](state, payload)) : null;
       const out = settle(state, JUDGES[kind] ? { ...payload, judged } : payload);
       if (!Object.keys(out.changes || {}).length) return { changes: {}, refuse: out.logs?.[0]?.text };
       preJudged = judged;

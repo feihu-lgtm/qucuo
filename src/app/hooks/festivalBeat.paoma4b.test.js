@@ -6,6 +6,8 @@ import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra
 import { narrateFestivalBeat } from "./festivalBeat.js";
 import { judgeBet, knownIntel } from "../../features/festival/logic.js";
 import { bookWinner } from "../../domain/rules/festival/paomaBook.js";
+import { setSeed } from "../../utils/rng.js";
+import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 
@@ -44,5 +46,19 @@ describe("PAOMA-4b 叙事先行", () => {
     await narrateFestivalBeat({ kind: "intel", payload: { contestId: "shuaijiao", innerRoomName: "跑马场" }, narrateOverride: ok, roomName: "后山平台" });
     expect(gameStore.getState().time).toBe(time + 1);
     expect(knownIntel(gameStore.getState().varTree, 1, "shuaijiao")).toHaveLength(1);
+  });
+
+  it("旧三项下注：正文所写赛果与落账一致（重裁不重抽）", async () => {
+    const pick = FESTIVAL_CONTESTS.shejian.bettors[0].name;
+    for (let seed = 1; seed <= 40; seed++) {
+      prep();
+      setSeed(seed);
+      let prompt = "";
+      const capture = async (beat) => { prompt = beat.prompt; return ok(); };
+      await narrateFestivalBeat({ kind: "bet", payload: { contestId: "shejian", bettorName: pick, bet: 20 }, narrateOverride: capture, roomName: "后山平台" });
+      expect(prompt, `seed ${seed}`).toMatch(/赛果：/);
+      const won = prompt.match(/赢 (\d+) 两/);
+      expect(gameStore.getState().char.money, `seed ${seed}`).toBe(100 - 20 + (won ? Number(won[1]) : 0));
+    }
   });
 });
