@@ -284,16 +284,18 @@ export function settleFoodNetwork(state) {
     const name = managerName(resolved.net, shop);
     if (!name) return [];
     const site = SHOP_SITE_BY_KEY[a.shopKey];
+    const inc = shop?.incident;
+    const selfResolved = a.kind !== "求援" && inc?.kind === a.kind && inc.status !== "open";
     return [{
       id: foodLetterId(a.shopKey, day), npcName: name, sentAt: state.time || 0,
       arriveTime: (state.time || 0) + pigeonDelayShichen({ ...state, room: { name: site.district } }, name).delay * 2,
-      foodMeta: { shopKey: a.shopKey, kind: a.kind, selfResolved: a.selfResolved, arrears: a.arrears, district: site.district, room: site.room, day },
+      foodMeta: { shopKey: a.shopKey, kind: a.kind, selfResolved, arrears: a.arrears, district: site.district, room: site.room, day },
     }];
   });
   const shops = { ...resolved.net.shops };
   for (const l of letters) {
     const inc = shops[l.foodMeta.shopKey].incident;
-    if (inc?.day === day && inc.kind === l.foodMeta.kind) shops[l.foodMeta.shopKey] = { ...shops[l.foodMeta.shopKey], incident: { ...inc, letterId: l.id } };
+    if (l.foodMeta.kind !== "求援" && inc && !inc.letterId && inc.kind === l.foodMeta.kind) shops[l.foodMeta.shopKey] = { ...shops[l.foodMeta.shopKey], incident: { ...inc, letterId: l.id } };
   }
   const net = { ...resolved.net, shops };
   const pins = shopPins(state, net);

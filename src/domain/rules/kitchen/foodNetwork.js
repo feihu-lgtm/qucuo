@@ -271,10 +271,14 @@ export function planShopAlerts(net, today) {
       shop = { ...shop, lastIncidentWeek: weekOfDay(today), ...(fresh ? { incident: fresh } : {}) };
     }
     const canWrite = !Number.isFinite(shop.lastLetterDay) || today - shop.lastLetterDay >= LETTER_COOLDOWN_DAYS;
-    const kind = fresh ? fresh.kind : (shop.needsHelp && !shop.helpLettered ? "求援" : null);
+    // 冷却期内起的事不丢：未报过、仍在 7 日风波内的风控，冷却一过即补报。
+    const inc = shop.incident;
+    const unsent = inc && !inc.alerted && !inc.letterId && (inc.status === "open" || inc.status === "self")
+      && today >= inc.day && today < inc.day + INCIDENT_DAYS;
+    const kind = unsent ? inc.kind : (shop.needsHelp && !shop.helpLettered ? "求援" : null);
     if (kind && canWrite) {
-      alerts.push({ shopKey: k, kind, selfResolved: fresh?.status === "self", arrears: shop.arrears || 0 });
-      shop = { ...shop, lastLetterDay: today, ...(kind === "求援" ? { helpLettered: true } : {}) };
+      alerts.push({ shopKey: k, kind, selfResolved: unsent && inc.status === "self", arrears: shop.arrears || 0 });
+      shop = { ...shop, lastLetterDay: today, ...(unsent ? { incident: { ...inc, alerted: true } } : { helpLettered: true }) };
     }
     shops[k] = shop;
   }

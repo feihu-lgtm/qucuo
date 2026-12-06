@@ -90,6 +90,38 @@ describe("COOK-9b 掌柜急报", () => {
     }
     expect(s.varTree.世界.来信待发).toHaveLength(1);
   });
+  it("Review 回归：冷却期内起的风控不丢，冷却一过补报并挂上 letterId，回信可化解", () => {
+    const d = incidentDay();
+    let s = withShop({ ...away(opened()), time: d * DAY + 1 }, { lastSettledDay: d - 1, lastIncidentWeek: weekOfDay(d) - 1, lastLetterDay: d - 2 });
+    s = apply(s, settleFoodNetwork(s));
+    expect(s.varTree.世界.来信待发 || []).toHaveLength(0);
+    for (let k = 1; k <= 5; k++) {
+      const t = { ...s, time: (d + k) * DAY + 1 };
+      const out = foodNetworkRule.run(t);
+      if (out) s = apply(t, out);
+    }
+    const q = s.varTree.世界.来信待发;
+    expect(q).toHaveLength(1);
+    const inc = readFoodNetwork(s.varTree).shops.yuding.incident;
+    expect(q[0].foodMeta).toMatchObject({ kind: inc.kind, selfResolved: false, day: d + 5 });
+    expect(inc.letterId).toBe(q[0].id);
+  });
+  it("Review 回归：东家在店时新起的风控当场平掉，急报按已化解写（不再求回信）", () => {
+    const d = incidentDay();
+    let s = withShop({ ...opened(), time: d * DAY + 1 }, { lastSettledDay: d - 1, lastIncidentWeek: weekOfDay(d) - 1 });
+    s = apply(s, settleFoodNetwork(s));
+    expect(readFoodNetwork(s.varTree).shops.yuding.incident.status).toBe("onsite");
+    const letter = s.varTree.世界.来信待发[0];
+    expect(letter.foodMeta.selfResolved).toBe(true);
+    expect(foodLetterFacts(letter)).not.toContain("请东家回信");
+  });
+  it("Review 回归：急报路程按东家所在到分号算，异地比同城慢", () => {
+    const d = incidentDay();
+    const run = (st) => apply(st, settleFoodNetwork(st)).varTree.世界.来信待发[0];
+    const far = run(withShop({ ...away(opened()), time: d * DAY + 1 }, { lastSettledDay: d - 1, lastIncidentWeek: weekOfDay(d) - 1 }));
+    const near = run(withShop({ ...opened(), time: d * DAY + 1 }, { lastSettledDay: d - 1, lastIncidentWeek: weekOfDay(d) - 1 }));
+    expect(far.arriveTime - far.sentAt).toBeGreaterThan(near.arriveTime - near.sentAt);
+  });
   it("AI 只写信：空正文/失败零状态，信留待发；成功才入来信箱", () => {
     const d = incidentDay();
     let s = withShop({ ...away(opened()), time: d * DAY + 1 }, { lastSettledDay: d - 1, lastIncidentWeek: weekOfDay(d) - 1 });
