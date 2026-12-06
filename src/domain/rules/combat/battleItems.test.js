@@ -154,7 +154,7 @@ describe("Review 回归锁", () => {
     });
     const a1after = updatedAlly[0];
     expect(a1after.alive).toBe(true);
-    expect(a1after.rebirthUsed).toBe(true);
+    expect(a1after.itemRebirthUsed).toBe(true);
     expect(a1after.hp[0]).toBe(50); // 半血复活
   });
   it("F3 名录战前餐/药酒（category misc + tags 食品/药酒）进道具栏", () => {
@@ -162,5 +162,31 @@ describe("Review 回归锁", () => {
     expect(battleItemKind({ name: "孔雀胆酒", category: "misc", tags: ["药酒", "奇物"], consumable: { sixDimTemp: {} } })).toBe("support");
     const eff = supportEffectOf({ name: "马帮干粮包", category: "misc", tags: ["食品", "战前餐"], consumable: { combatBuff: {} } });
     expect(eff.hpRestore).toBeGreaterThan(0); // 战中吃有即时垫底回血
+  });
+});
+
+describe("Review 二轮回归锁", () => {
+  it("支援道具落己不进交战目标（targetId null 防自我交锋）", () => {
+    const g = createGauntlet({ allies: [unit("a1"), unit("a2")], enemies: [enemy("e1"), enemy("e2")] });
+    setSeed(11);
+    const step = stepGauntlet(g, { a1: { useItem: { item: medicine, targetId: "a1" } } });
+    // a1 的交锋对象绝不该是 a1 自己或队友
+    for (const l of step.turnLog) {
+      if (l.actor?.id === "a1" && !l.itemUse) expect(l.target?.id).not.toBe("a1");
+    }
+    expect(step.state.round).toBe(1);
+  });
+  it("假死药与装备复活两本账：装备救过一次后药仍有效", () => {
+    const move = { id: "m1", name: "重击", type: "攻击", energyCost: 0, baseDamageMultiplier: 5 };
+    const a1use = { ...unit("a1", { hp: [5, 100] }), equipEffects: { rebirthOnce: true }, rebirthUsed: true, itemRebirthArmed: true, movesetLocal: [move] };
+    const e1use = { ...enemy("e1", { baseAtk: 999 }), movesetLocal: [move] };
+    setSeed(3);
+    const { updatedAlly } = runTeamTurn([a1use], [e1use], {
+      a1: { move: { id: "__use_item_idle", type: "状态", name: "用道具", energyCost: 0, baseDamageMultiplier: 0 }, targetId: null },
+      e1: { move, targetId: "a1" },
+    });
+    expect(updatedAlly[0].alive).toBe(true);
+    expect(updatedAlly[0].itemRebirthUsed).toBe(true);
+    expect(updatedAlly[0].hp[0]).toBe(50);
   });
 });

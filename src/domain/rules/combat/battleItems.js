@@ -179,7 +179,9 @@ export function resolveItemIntents({ allyField, enemyField, intents }) {
       itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
     }
     usedItemNames.push(item.name);
-    nextIntents[unitId] = { move: ITEM_USE_IDLE_MOVE, targetId: use.targetId ?? null }; // 行动耗在道具上
+    // 掷敌才留交战目标（正面迎敌）；支援落己/队友时 targetId 置 null——否则引擎把己方当交锋对象多跳状态
+    const idleTarget = kind === "throw" ? (use.targetId ?? null) : null;
+    nextIntents[unitId] = { move: ITEM_USE_IDLE_MOVE, targetId: idleTarget }; // 行动耗在道具上
   }
   return { allyField, enemyField, intents: nextIntents, itemLogs, usedItemNames };
 }

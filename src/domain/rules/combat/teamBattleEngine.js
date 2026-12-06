@@ -170,13 +170,20 @@ function resolveOneOnOne(attackerUnit, attackerMove, defenderUnit, defenderMove)
   newAttacker = { ...newAttacker, hp: [finalAttackerHp, newAttacker.hp[1]], statusSlots: endTick.statusSlotsA };
   newDefender = { ...newDefender, hp: [finalDefenderHp, newDefender.hp[1]], statusSlots: endTick.statusSlotsB };
   // 复活特效（涅槃引 rebirthOnce）：跟 DuelScreen.jsx 一致，一场限一次。
-  if (finalAttackerHp <= 0 && (newAttacker.equipEffects?.rebirthOnce || newAttacker.itemRebirthArmed) && !newAttacker.rebirthUsed) {
+  // 装备涅槃引与假死药两本账：各限一次互不顶账（跟单挑 consumableRebirthArmedRef 同口径）
+  if (finalAttackerHp <= 0 && newAttacker.equipEffects?.rebirthOnce && !newAttacker.rebirthUsed) {
     newAttacker = { ...newAttacker, hp: [Math.round(newAttacker.hp[1] * 0.5), newAttacker.hp[1]], rebirthUsed: true };
     result.notes.push(`${newAttacker.name}气血将尽，涅槃引骤然一热，一线生机被这缕檀香勾了回来`);
+  } else if (finalAttackerHp <= 0 && newAttacker.itemRebirthArmed && !newAttacker.itemRebirthUsed) {
+    newAttacker = { ...newAttacker, hp: [Math.round(newAttacker.hp[1] * 0.5), newAttacker.hp[1]], itemRebirthUsed: true };
+    result.notes.push(`${newAttacker.name}气血将尽，假死药的药力陡然发作，一线生机被生生续住`);
   }
-  if (finalDefenderHp <= 0 && (newDefender.equipEffects?.rebirthOnce || newDefender.itemRebirthArmed) && !newDefender.rebirthUsed) {
+  if (finalDefenderHp <= 0 && newDefender.equipEffects?.rebirthOnce && !newDefender.rebirthUsed) {
     newDefender = { ...newDefender, hp: [Math.round(newDefender.hp[1] * 0.5), newDefender.hp[1]], rebirthUsed: true };
     result.notes.push(`${newDefender.name}气血将尽，却凭一缕异香生生续住了性命`);
+  } else if (finalDefenderHp <= 0 && newDefender.itemRebirthArmed && !newDefender.itemRebirthUsed) {
+    newDefender = { ...newDefender, hp: [Math.round(newDefender.hp[1] * 0.5), newDefender.hp[1]], itemRebirthUsed: true };
+    result.notes.push(`${newDefender.name}气血将尽，假死药的药力陡然发作，一线生机被生生续住`);
   }
   const finalizedResult = finalizeDuelRound(result, endTick, {
     hpAfterA: newAttacker.hp,
