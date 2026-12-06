@@ -355,7 +355,9 @@ export function settleWubiBracket(state, { stances } = {}) {
     rng: seededRand(0, `paomaWubi|${phase.monthIndex}`),
   });
   const hp = state.char?.hp;
-  const nextHp = Array.isArray(hp) ? [Math.max(1, (Number(hp[0]) || 0) - r.injury), hp[1]] : hp;
+  // 伤势只扣不补：已倒地（≤0）的不被抬回 1，其余最多扣到 1。
+  const curHp = Number(hp?.[0]) || 0;
+  const nextHp = Array.isArray(hp) ? [Math.max(Math.min(curHp, 1), curHp - r.injury), hp[1]] : hp;
   const changes = {
     flags: [...(state.flags || []), flag],
     char: { ...state.char, hp: nextHp },

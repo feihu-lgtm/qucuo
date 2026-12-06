@@ -177,6 +177,8 @@ describe("八人淘汰比武", () => {
     expect(r.reachedFinal).toBe(r.rounds.length === 2 && r.rounds.every((x) => x.won));
     const low = apply(mk({ time: at(18), char: { ...mk().char, hp: [3, 100] } }), settleWubiBracket(mk({ time: at(18), char: { ...mk().char, hp: [3, 100] } })));
     expect(low.char.hp[0]).toBe(1);
+    const downed = mk({ time: at(18), char: { ...mk().char, hp: [0, 100] } });
+    expect(apply(downed, settleWubiBracket(downed)).char.hp[0]).toBe(0);
   });
 
   it("首届（第 30 天）实力碾压者也能进决赛——胜率上限 100", () => {
