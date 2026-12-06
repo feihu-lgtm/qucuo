@@ -10,6 +10,7 @@ import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { resolveNpcById } from "../npc/resolveNpcById.js";
 import { PLACE_TAGS } from "../../data/roadEvents/categories.js";
 import { SCROLL_ITEM_NAMES, tomeLedgerOf, transferScroll, SCROLL_IDS } from "./heavenlyTome.js";
+import { pickDynamicSquad } from "./tomeAmbushSquads.js";
 
 // 野外/路途房口径：有任一荒野标签且不带 城镇/官府 文明标签——对齐 roadevent PLACE_TAGS。
 const WILD_TAGS = new Set(["官道", "草原", "河谷", "山道", "雾林", "匪区", "雪山", "牧场", "秘境", "古墟", "圣湖", "关隘"]);
@@ -85,15 +86,28 @@ function buildWaveNpc(squad, waveIndex, held) {
 // 判定主入口（纯）：返回 null 或 { npc, squad, waveIndex, continued, ledgerPatch }。
 // ①当日已有在进行的车轮且未结→同队下一波确定性续打（chance 1，不再掷新触发）；
 // ②当日已起过新截杀→不再触发（按日限频）；③野外房才判；④持卷才成目标。
+// 快照复原：怀璧账开张时一次写入组队快照（ai:false），续打/换日/读档不重抽——组队不变。
+export function squadFromLedger(ledger) {
+  const snap = ledger?.squad;
+  if (!snap?.patronId || !Array.isArray(snap?.waves) || !snap.waves.length) {
+    return TOME_HUNTER_SQUADS.find((x) => x.key === ledger?.squadKey) || null; // 旧档兼容：无快照回落固定队
+  }
+  return snap;
+}
+
+// 判定主入口（纯）：返回 null 或 { npc, squad, waveIndex, continued, squadSnapshot }。
+// ①车轮未结（不分日——换日/读档组队不变）→同快照下一波确定性续打（chance 1，不再掷新触发）；
+// ②当日已起过新截杀→不再触发（按日限频）；③野外房才判；④持卷才成目标；
+// ⑤新触发组队：四源动态加权（结怨/宿敌/暗流活跃/势力涟漪），无候选回落既有固定队，快照一次落账不重抽。
 export function pickTomeAmbusher(state, rng = seededRand(Math.floor(Number(state?.time || 0) / 24), tomeAmbushSeed(state))) {
   if (!isWildRoom(state?.room?.name)) return null;
   const held = playerScrollsHeld(state);
   if (!held.length) return null;
   const day = Math.floor(Number(state?.time || 0) / 24);
   const ledger = tomeAmbushLedgerOf(state);
-  // 续打：当日车轮未结（玩家上波取胜或中途逃逸）且仍持卷——下一波找上门
-  if (ledger && ledger.day === day && !ledger.resolved && ledger.waveIndex != null) {
-    const squad = TOME_HUNTER_SQUADS.find((s) => s.key === ledger.squadKey);
+  // 续打：车轮未结且仍持卷——下一波找上门（快照复原，不重抽）
+  if (ledger && !ledger.resolved && ledger.waveIndex != null) {
+    const squad = squadFromLedger(ledger);
     if (squad && ledger.waveIndex < squad.waves.length) {
       return {
         npc: buildWaveNpc(squad, ledger.waveIndex, held), squad,
@@ -106,8 +120,15 @@ export function pickTomeAmbusher(state, rng = seededRand(Math.floor(Number(state
   if (ledger && ledger.day === day) return null;
   const chance = TOME_AMBUSH_CHANCE[Math.min(held.length, 3)];
   if (!chance || rng() >= chance) return null;
-  const squad = TOME_HUNTER_SQUADS[Math.floor(rng() * TOME_HUNTER_SQUADS.length) % TOME_HUNTER_SQUADS.length];
-  return { npc: buildWaveNpc(squad, 0, held), squad, waveIndex: 0, continued: false };
+  const dynamic = pickDynamicSquad(state, rng);
+  const squad = dynamic || TOME_HUNTER_SQUADS[Math.floor(rng() * TOME_HUNTER_SQUADS.length) % TOME_HUNTER_SQUADS.length];
+  const squadSnapshot = {
+    key: squad.key, faction: squad.faction,
+    patronId: squad.patronId, patronName: squad.patronName,
+    ...(squad.sources ? { sources: [...squad.sources] } : {}),
+    waves: squad.waves.map((w) => ({ lead: { ...w.lead }, follower: { ...w.follower } })),
+  };
+  return { npc: buildWaveNpc(squad, 0, held), squad, waveIndex: 0, continued: false, squadSnapshot };
 }
 
 // 世界规则：与 factionAmbushRule 同形——进野外/路途房时判定一次。
@@ -128,7 +149,13 @@ export const tomeAmbushRule = {
         varTree: (prev) => {
           const next = { ...(prev || {}) };
           next.世界 = { ...(next.世界 || {}) };
-          next.世界.怀璧账 = { day, squadKey: hit.squad.key, waveIndex: hit.waveIndex, resolved: false };
+          // 续打写入须保留既有快照（0001 回归）：continued 命中无 squadSnapshot，
+          // 不 spread 旧账会抹掉 squad——下波 squadFromLedger 落空被误判结案（少打一波）。
+          next.世界.怀璧账 = {
+            ...(next.世界.怀璧账 || {}),
+            day, squadKey: hit.squad.key, waveIndex: hit.waveIndex, resolved: false,
+            ...(hit.squadSnapshot ? { squad: hit.squadSnapshot } : {}),
+          };
           return next;
         },
       },
@@ -144,7 +171,7 @@ export function advanceTomeAmbush(state, npc) {
   if (!meta) return null;
   const ledger = tomeAmbushLedgerOf(state);
   if (!ledger || ledger.resolved) return null;
-  const squad = TOME_HUNTER_SQUADS.find((s) => s.key === meta.squadKey);
+  const squad = squadFromLedger(ledger);
   const nextWave = (meta.waveIndex ?? 0) + 1;
   const cleared = !squad || nextWave >= squad.waves.length;
   return {
@@ -203,10 +230,13 @@ export function settleTomeDefeat(state, npc) {
         next.世界 = { ...(next.世界 || {}) };
         next.世界.天烹录 = moved.ledger;
         next.世界.怀璧账 = { ...(next.世界.怀璧账 || {}), resolved: true };
+        const members = (squadFromLedger(tomeAmbushLedgerOf({ varTree: prev }) ? { squad: next.世界.怀璧账?.squad, squadKey: next.世界.怀璧账?.squadKey } : null)?.waves || [])
+          .map((w) => w?.lead?.name).filter(Boolean);
         next = appendWorldEvent(next, {
           day, kind: "怀璧其罪",
           text: `${itemName}在${state?.room?.name || "荒野"}被${meta.patronName}麾下夺去`,
           scroll, patron: meta.patronId,
+          members,
         });
         return next;
       },
