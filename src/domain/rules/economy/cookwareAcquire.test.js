@@ -82,7 +82,10 @@ describe("通路二：地上捡，全图只掉一次", () => {
 });
 
 describe("通路五：路遇掉锅", () => {
-  const potEvents = ROAD_EVENTS.filter((e) => /named:/.test([e.win, e.alt].join("|")));
+  // 只取锅具谱掉锅事件：named 食材/奇珍的路遇（KITCHEN-3 探秘）不在此闸——按名录中确为炊具的条目过滤
+  const cookwareNames = new Set(COOKWARE.map((c) => c.name));
+  const potEvents = ROAD_EVENTS.filter((e) =>
+    [e.win, e.alt].join("|").split("|").some((c) => c.startsWith("named:") && cookwareNames.has(c.slice(6))));
 
   it("铜吊壶、馕坑、蒸笼、腌菜坛各有一件只遇一次的路遇；锅到手后不再出", () => {
     const got = new Set();

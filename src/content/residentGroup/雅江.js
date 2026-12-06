@@ -594,5 +594,96 @@ export default { residentGroup: {
         ],
       },
     },
+{
+      name: "谭蒸鲜", id: "resident_rv_yue3", innerRoom: "青衣楼", levelCap: 3,
+      brief: "蒸鲜谭——粤菜游方名手，顺德厨行出身，蒸鱼火候按秒算",
+      personality: "灶上人的脾气各不相同，谭蒸鲜最容不得别人说他手艺平庸",
+      gender: "男",
+      title: "粤菜游方名手",
+      archetype: "proud",
+      archetypeLabel: "耿直蒸",
+      faction: "岭南厨行（游方）",
+      homeDistrict: "雅江",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "顺德厨行出身，蒸鱼火候按秒算。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      fullBio: "顺德厨行出身，蒸鱼火候按秒算。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      likes: "老火汤舀起时那一层清亮；顺德厨行出身，蒸这一路的讲究",
+      hobby: "收罗各地菜谱残页；顺德厨行出身，蒸这一路的讲究",
+      tradeStyle: "谭蒸鲜的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "蒸鲜谭粤菜锅铲功",
+        moves: [
+          { name: "蒸鲜谭翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "蒸鲜谭灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "蒸鲜谭烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "蒸鲜谭歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——蒸鲜谭贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——蒸鲜谭贴身的杂项" },
+        ],
+      },
+    },
+    {
+      name: "范糖鲤", id: "resident_rv_su2", innerRoom: "青衣楼", levelCap: 2,
+      brief: "糖鲤范——苏菜游方上手，无锡帮厨，糖醋鲤鱼酸甜两分明",
+      personality: "灶上人的脾气各不相同，范糖鲤最容不得别人说他手艺平庸",
+      gender: "男",
+      title: "苏菜游方上手",
+      archetype: "proud",
+      archetypeLabel: "挑剔糖",
+      faction: "江南厨行（游方）",
+      homeDistrict: "雅江",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "无锡帮厨，糖醋鲤鱼酸甜两分明。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
+      fullBio: "无锡帮厨，糖醋鲤鱼酸甜两分明。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
+      likes: "糖醋收汁时的琥珀色；无锡帮厨，糖醋鲤这一路的讲究",
+      hobby: "琢磨外地食材的本地替代；无锡帮厨，糖醋鲤这一路的讲究",
+      tradeStyle: "范糖鲤的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "糖鲤范苏菜锅铲功",
+        moves: [
+          { name: "糖鲤范翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "糖鲤范灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "糖鲤范烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "糖鲤范歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——糖鲤范贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——糖鲤范贴身的杂项" },
+        ],
+      },
+    },
+
   ]
 } };

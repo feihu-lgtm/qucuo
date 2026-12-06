@@ -503,5 +503,141 @@ export default { residentGroup: {
         ],
       },
     },
+{
+      name: "陈煲仔", id: "resident_rv_yue2", innerRoom: "皮筏客栈", levelCap: 2,
+      brief: "煲仔陈——粤菜游方上手，佛山来的煲仔饭专户，锅巴金黄不焦",
+      personality: "灶上人的脾气各不相同，陈煲仔最容不得别人说他手艺平庸",
+      gender: "男",
+      title: "粤菜游方上手",
+      archetype: "proud",
+      archetypeLabel: "挑剔煲",
+      faction: "岭南厨行（游方）",
+      homeDistrict: "焚风渡",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "佛山来的煲仔饭专户，锅巴金黄不焦。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      fullBio: "佛山来的煲仔饭专户，锅巴金黄不焦。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      likes: "老火汤舀起时那一层清亮；佛山来的煲仔饭专这一路的讲究",
+      hobby: "琢磨外地食材的本地替代；佛山来的煲仔饭专这一路的讲究",
+      tradeStyle: "陈煲仔的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "煲仔陈粤菜锅铲功",
+        moves: [
+          { name: "煲仔陈翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "煲仔陈灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "煲仔陈烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "煲仔陈歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——煲仔陈贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——煲仔陈贴身的杂项" },
+        ],
+      },
+    },
+    {
+      name: "梅雪菜", id: "resident_rv_zhe2", innerRoom: "烈火铜锅肆", levelCap: 2,
+      brief: "雪菜梅——浙菜游方上手，宁波雪菜大汤黄鱼的老把式",
+      personality: "灶上人的脾气各不相同，梅雪菜最容不得别人说他手艺平庸",
+      gender: "男",
+      title: "浙菜游方上手",
+      archetype: "proud",
+      archetypeLabel: "挑剔雪",
+      faction: "钱塘厨行（游方）",
+      homeDistrict: "焚风渡",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "宁波雪菜大汤黄鱼的老把式。他自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是他灶上的根。外人只当他是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
+      fullBio: "宁波雪菜大汤黄鱼的老把式。他自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是他灶上的根。外人只当他是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
+      likes: "龙井新茶入菜的一缕清香；宁波雪菜大汤黄鱼这一路的讲究",
+      hobby: "琢磨外地食材的本地替代；宁波雪菜大汤黄鱼这一路的讲究",
+      tradeStyle: "梅雪菜的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "雪菜梅浙菜锅铲功",
+        moves: [
+          { name: "雪菜梅翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "雪菜梅灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "雪菜梅烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "雪菜梅歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——雪菜梅贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——雪菜梅贴身的杂项" },
+        ],
+      },
+    },
+    {
+      name: "聂剁椒", id: "resident_rv_xh1", innerRoom: "皮筏客栈", levelCap: 1,
+      brief: "剁椒聂——湘徽菜游方学徒，湘西山里出来的辣妹子，剁椒坛子不离身",
+      personality: "灶上人的脾气各不相同，聂剁椒最容不得别人说他手艺平庸",
+      gender: "女",
+      title: "湘徽菜游方学徒",
+      archetype: "proud",
+      archetypeLabel: "沉稳剁",
+      faction: "湘徽厨行（游方）",
+      homeDistrict: "焚风渡",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "湘西山里出来的辣妹子，剁椒坛子不离身。她自湘徽一路游方至此，腊肉火腿、重油重色是她灶上的根。外人只当她是过客，行里人知道：能在湘徽菜一路排上号的，没有一个省油的灯。",
+      fullBio: "湘西山里出来的辣妹子，剁椒坛子不离身。她自湘徽一路游方至此，腊肉火腿、重油重色是她灶上的根。外人只当她是过客，行里人知道：能在湘徽菜一路排上号的，没有一个省油的灯。",
+      likes: "腊肉切片时透出的琥珀纹；湘西山里出来的辣这一路的讲究",
+      hobby: "向店中老师傅偷师；湘西山里出来的辣这一路的讲究",
+      tradeStyle: "聂剁椒的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "剁椒聂湘徽菜锅铲功",
+        moves: [
+          { name: "剁椒聂翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "剁椒聂灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "剁椒聂烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "剁椒聂歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——剁椒聂贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——剁椒聂贴身的杂项" },
+        ],
+      },
+    },
+
 ],
 } };

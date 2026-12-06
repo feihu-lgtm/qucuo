@@ -201,5 +201,92 @@ export default { residentGroup: {
         ],
       },
     },
+{
+      name: "杭小荷", id: "resident_rv_zhe1", innerRoom: "玉泉小栈", levelCap: 1,
+      brief: "小荷杭——浙菜游方学徒，西湖边小酒馆出来的丫头，龙井虾仁刚入门",
+      personality: "灶上人的脾气各不相同，杭小荷最容不得别人说他手艺平庸",
+      gender: "女",
+      title: "浙菜游方学徒",
+      archetype: "proud",
+      archetypeLabel: "沉稳小",
+      faction: "钱塘厨行（游方）",
+      homeDistrict: "玉泉寨",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "西湖边小酒馆出来的丫头，龙井虾仁刚入门。她自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是她灶上的根。外人只当她是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
+      fullBio: "西湖边小酒馆出来的丫头，龙井虾仁刚入门。她自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是她灶上的根。外人只当她是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
+      likes: "龙井新茶入菜的一缕清香；西湖边小酒馆出来这一路的讲究",
+      hobby: "向店中老师傅偷师；西湖边小酒馆出来这一路的讲究",
+      tradeStyle: "杭小荷的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "小荷杭浙菜锅铲功",
+        moves: [
+          { name: "小荷杭翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "小荷杭灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——小荷杭贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——小荷杭贴身的杂项" },
+        ],
+      },
+    },
+    {
+      name: "郑海蛎", id: "resident_rv_min1", innerRoom: "寨场酥油茶棚", levelCap: 1,
+      brief: "海蛎郑——闽菜游方学徒，泉州海边来的后生，海蛎煎摊前练的手",
+      personality: "灶上人的脾气各不相同，郑海蛎最容不得别人说他手艺平庸",
+      gender: "男",
+      title: "闽菜游方学徒",
+      archetype: "proud",
+      archetypeLabel: "沉稳海",
+      faction: "八闽厨行（游方）",
+      homeDistrict: "玉泉寨",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "泉州海边来的后生，海蛎煎摊前练的手。他自八闽一路游方至此，汤路最广、糟香独到是他灶上的根。外人只当他是过客，行里人知道：能在闽菜一路排上号的，没有一个省油的灯。",
+      fullBio: "泉州海边来的后生，海蛎煎摊前练的手。他自八闽一路游方至此，汤路最广、糟香独到是他灶上的根。外人只当他是过客，行里人知道：能在闽菜一路排上号的，没有一个省油的灯。",
+      likes: "红糟开坛时扑鼻的醇香；泉州海边来的后生这一路的讲究",
+      hobby: "向店中老师傅偷师；泉州海边来的后生这一路的讲究",
+      tradeStyle: "郑海蛎的规矩：合口味的多添一勺，不懂装懂的免谈",
+      kungfu: {
+        school: "海蛎郑闽菜锅铲功",
+        moves: [
+          { name: "海蛎郑翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "海蛎郑灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——海蛎郑贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——海蛎郑贴身的杂项" },
+        ],
+      },
+    },
+
   ]
 } };

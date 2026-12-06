@@ -20,7 +20,7 @@ import { figureIdentityLegend } from "../../rules/prompt/calls/sideCalls.js";
 import { collectShopItemNames, isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 
 const GROUPS = ["打箭炉", "雅江", "广汉", "丹霞城", "大草甸", "后山平台", "天龙营", "焚风渡", "琼隆古墟", "雾隐寨", "白塔", "顶峰"];
-const GROUP_SIZES = { 打箭炉: 12, 雅江: 13, 广汉: 16, 丹霞城: 9, 大草甸: 8, 后山平台: 3, 天龙营: 9, 焚风渡: 11, 琼隆古墟: 9, 雾隐寨: 6, 白塔: 3, 顶峰: 1 };
+const GROUP_SIZES = { 打箭炉: 17, 雅江: 15, 广汉: 19, 丹霞城: 9, 大草甸: 8, 后山平台: 3, 天龙营: 9, 焚风渡: 14, 琼隆古墟: 9, 雾隐寨: 10, 白塔: 3, 顶峰: 1 };
 const AGE = /\d+\s*岁|[一二三四五六七八九十廿百两]岁|年纪|年方|芳龄|岁数|岁(?!月)|少年|少女|童年|幼年|幼时|年少|年幼|年轻|年迈|老迈|中年|晚年|年长|年过|年龄|少时|及笄|弱冠|而立|不惑|花甲|古稀|耄耋|豆蔻/;
 const STANDARD = ["gender", "title", "archetype", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle", "kungfu", "stealables"];
 const ALIGNED = ["title", "archetypeLabel", "lifeHistory", "likes", "hobby", "tradeStyle"];
@@ -155,7 +155,24 @@ const BEFORE = {
   pool_bidder_xueshan: ["pool", "雪山派", 1, "", 60, null, "3tqoqp"],
   pool_bidder_heifeng: ["pool", "黑风寨", 1, "惜器爱美", 60, null, "1irydz5"],
   pool_bidder_suwan: ["pool", null, 1, "", 60, null, "10g2rhc"],
-  pool_lanjie: ["pool", null, 1, "", 60, "玉女穿梭|移花接木|幻阴指劲|拢袖调息", "hwbvw4"],
+  pool_lanjie: ["pool", null, 1, "", 60, "玉女穿梭|移花接木|幻阴指劲|拢袖调息", "hwbvw4"],resident_rv_dian5: ["打箭炉", null, 1, "", 60, "拂云段翻锅手|拂云段灶门守|虚实相扰|回气", "1jn0oms"],
+resident_rv_dian5: ["打箭炉", null, 1, "", 60, "拂云段翻锅手|拂云段灶门守|拂云段烟障|拂云段歇火", "1jn0oms"],
+  resident_rv_lu3: ["打箭炉", null, 1, "暗藏戏痴", 60, "膳堂孔翻锅手|膳堂孔灶门守|膳堂孔烟障|膳堂孔歇火", "1iio3gj"],
+  resident_rv_zhe3: ["打箭炉", null, 1, "惜器爱美", 60, "西湖楼翻锅手|西湖楼灶门守|西湖楼烟障|西湖楼歇火", "7ayve0"],
+  resident_rv_min3: ["打箭炉", null, 1, "", 60, "长青沙翻锅手|长青沙灶门守|长青沙烟障|长青沙歇火", "1acnbe4"],
+  resident_rv_xh3: ["打箭炉", null, 1, "饕客", 60, "火腿雷翻锅手|火腿雷灶门守|火腿雷烟障|火腿雷歇火", "112kmr5"],
+  resident_rv_yue3: ["雅江", null, 1, "", 60, "蒸鲜谭翻锅手|蒸鲜谭灶门守|蒸鲜谭烟障|蒸鲜谭歇火", "1f4ewov"],
+  resident_rv_su2: ["雅江", null, 1, "惜器爱美", 60, "糖鲤范翻锅手|糖鲤范灶门守|糖鲤范烟障|糖鲤范歇火", "qsje8c"],
+  resident_rv_dian3: ["广汉", null, 1, "饕客", 60, "铜锣尹翻锅手|铜锣尹灶门守|铜锣尹烟障|铜锣尹歇火", "g1y4fp"],
+  resident_rv_min2: ["广汉", null, 1, "", 60, "佛跳连翻锅手|佛跳连灶门守|佛跳连烟障|佛跳连歇火", "9dti0k"],
+  resident_rv_xh2: ["广汉", null, 1, "饕客", 60, "守默石翻锅手|守默石灶门守|守默石烟障|守默石歇火", "1wsap19"],
+  resident_rv_yue2: ["焚风渡", null, 1, "", 60, "煲仔陈翻锅手|煲仔陈灶门守|煲仔陈烟障|煲仔陈歇火", "1eksmds"],
+  resident_rv_zhe2: ["焚风渡", null, 1, "惜器爱美", 60, "雪菜梅翻锅手|雪菜梅灶门守|雪菜梅烟障|雪菜梅歇火", "catgwg"],
+  resident_rv_xh1: ["焚风渡", null, 1, "饕客", 60, "剁椒聂翻锅手|剁椒聂灶门守|剁椒聂烟障|剁椒聂歇火", "v6q82v"],
+  resident_rv_dian1: ["雾隐寨", null, 1, "", 60, "香草艾翻锅手|香草艾灶门守|香草艾烟障|香草艾歇火", "dqnm3"],
+  resident_rv_dian2: ["雾隐寨", null, 1, "", 60, "石锅碧翻锅手|石锅碧灶门守|石锅碧烟障|石锅碧歇火", "1ueyrlv"],
+  resident_rv_min4: ["雾隐寨", null, 1, "", 60, "红糟鲍翻锅手|红糟鲍灶门守|红糟鲍烟障|红糟鲍歇火", "14gx3ac"],
+  resident_rv_xh4: ["雾隐寨", null, 1, "饕客", 60, "一挑汪翻锅手|一挑汪灶门守|一挑汪烟障|一挑汪歇火", "186gfi9"],
 };
 
 const COMPANION_BEFORE = {
@@ -188,7 +205,7 @@ const EVERYONE = [...ROWS, ...Object.entries(COMPANION_PROFILES).map(([k, c]) =>
 const NEW_SIG = ALL.filter((n) => BEFORE[n.id][5] === null);
 
 describe("第三批：名册与快照覆盖", () => {
-  it("12 据点人数与游走池人数不变，快照逐人覆盖 121 人 + 3 同伴", () => {
+  it("12 据点人数与游走池人数不变，快照逐人覆盖 138 人 + 3 同伴", () => {
     for (const g of GROUPS) expect(RESIDENT_NPCS[g].length, g).toBe(GROUP_SIZES[g]);
     expect(NPC_POOL.length).toBe(28);
     expect(ALL.map((n) => n.id).sort()).toEqual(Object.keys(BEFORE).sort());

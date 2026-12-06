@@ -245,3 +245,26 @@ describe("提示词", () => {
     expect(r2).toContain("天机券填空");
   });
 });
+
+describe("KITCHEN-3 探秘情境门槛（Review 回归：野外生火须有随身锅）", () => {
+  // R21 闻香引客：夜+便携锅；无锅不触发
+  const night = (h, extra = {}) => ({ time: 24 * 30 + h, varTree: {}, flags: [], char: { special: { 气运: 5 } }, ...extra });
+  it("R21/R22 无锅不触发、有锅才触发", () => {
+    const bare = night(21);
+    expect(isEligible(byId("R21"), bare, "大草甸")).toBe(false);
+    const withPot = night(21, { inv: [{ name: "铜吊壶" }] });
+    expect(isEligible(byId("R21"), withPot, "大草甸")).toBe(true);
+    // R22 另有季节闸（秋/冬）：春日有锅也不触发，秋日有锅触发
+    const springNight = { time: 24 * 30 + 21, varTree: {}, flags: [], char: { special: { 气运: 5 } }, inv: [{ name: "铜吊壶" }] };
+    expect(isEligible(byId("R22"), springNight, "雪山派")).toBe(false);
+    const autumnNight = { time: 24 * 200 + 21, varTree: {}, flags: [], char: { special: { 气运: 5 } }, inv: [{ name: "铜吊壶" }] };
+    expect(isEligible(byId("R22"), autumnNight, "雪山派")).toBe(true);
+  });
+
+  it("P23 山寨打假只在有私房谱时触发", () => {
+    const base = { time: 24 * 30 + 10, varTree: {}, flags: [], char: { special: { 气运: 5 } } };
+    expect(isEligible(byId("P23"), base, "锦官城")).toBe(false);
+    const withRecipes = { ...base, varTree: { 世界: { 灶艺: { privateRecipes: [{ name: "x", score: 82 }] } } } };
+    expect(isEligible(byId("P23"), withRecipes, "锦官城")).toBe(true);
+  });
+});
