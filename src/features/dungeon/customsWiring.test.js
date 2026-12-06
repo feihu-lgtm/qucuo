@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { CUSTOMS, customsFor } from "../../plugins/dungeon/data/customs/index.js";
 import {
-  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts, packAnchoredAt,
+  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts, packAnchoredAt, rippleTargetOf,
 } from "./customsWiring.js";
 import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
 import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
@@ -202,6 +202,14 @@ describe("customs 接线·Review 二轮回归", () => {
     expect(out.facts || "").not.toContain(`犯忌动怒的宾客：${local.name}`);
     const feast = next.varTree.世界.盛事[id];
     expect((feast.meterLog || []).filter((m) => m.reason === "席面犯忌").length <= 1).toBe(true);
+  });
+  it("0003 ripple 只落 factionWeb 真实节点：唐门族宴赏唐门不赏地名；无节点城镇不空挂", () => {
+    const tang = customsFor("唐门");
+    expect(rippleTargetOf(tang)).toBe("唐门");
+    expect(rippleTargetOf(customsFor("鱼定村"))).toBe("鱼定村");
+    expect(rippleTargetOf(customsFor("天都镇"))).toBe(null);
+    expect(rippleTargetOf(customsFor("丹霞城"))).toBe(null);
+    expect(rippleTargetOf(null)).toBe(null);
   });
   it("0002 唐门主家在锦官城办宴：取唐堡包不取锦官城包", () => {
     const tang = allResidentNpcs().find((n) => n.faction === "唐门" || n.faction === "唐门二房");

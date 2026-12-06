@@ -22,7 +22,7 @@ import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { applyFactionRipple } from "../../domain/data/factions/factionWeb.js";
 import {
   packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack,
-  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA, packAnchoredAt,
+  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA, packAnchoredAt, rippleTargetOf,
 } from "./customsWiring.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
@@ -184,9 +184,12 @@ export function settleBanquetRound(state, { id } = {}) {
       }
       // customs 势力 ripple：同一 varTree 写内并入，走既有 applyFactionRipple 通道不另造
       if (next.customsSettled && !latest.customsSettled && pack) {
-        const rippled = applyFactionRipple(out, pack.faction, CUSTOMS_RIPPLE_DELTA);
-        out = rippled.varTree;
-        next = out.世界?.盛事?.[id] || next;
+        const rippleTarget = rippleTargetOf(pack);
+        if (rippleTarget) {
+          const rippled = applyFactionRipple(out, rippleTarget, CUSTOMS_RIPPLE_DELTA);
+          out = rippled.varTree;
+          next = out.世界?.盛事?.[id] || next;
+        }
       }
       if (poison && !poison.detected) {
         // 主家可能是单人（protagonist）或一对新人/父母（couple/coupleNames）——都好感真扣

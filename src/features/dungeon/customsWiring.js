@@ -74,6 +74,18 @@ export function customsSeedFacts(pack, kind) {
   return lines;
 }
 
+import { isFactionNode } from "../../domain/data/factions/factionWeb.js";
+
+// ripple 落账目标（Review 三轮修）：势力声誉账只认 factionWeb 真实节点——
+// pack.faction 是节点走本家（唐门族人办宴赏唐门不赏地名）；不是节点则试 aliases 里第一个节点；
+// 全取不到（天都镇/丹霞城等城镇无势力节点）返回 null——不另造账、不空挂。
+export function rippleTargetOf(pack) {
+  if (!pack) return null;
+  if (isFactionNode(pack.faction)) return pack.faction;
+  for (const a of pack.aliases || []) if (isFactionNode(a)) return a;
+  return null;
+}
+
 // 散席必备缺失扣分档（确定性）：每缺一道 -3（第二位计量条），由调用方记 meterLog 事实行。
 export const MISSING_STAPLE_COST = 3;
 // 势力 ripple 定档：三巡圆满挂一次 +2（走既有 applyFactionRipple 通道，不另造）。
