@@ -704,5 +704,51 @@ export default { residentGroup: {
         { name: "广汉大锅盔", category: "misc", quality: "白", slot: "bag", sellable: true, cherish: 0 },
       ],
     },
+    {
+      name: "古玄衣", id: "resident_gu_xuanyi", innerRoom: "青铜神树下", levelCap: 5,
+      brief: "隐世厨武大宗师，百味归真，守着青铜神树下的老鼎",
+      personality: "渊默如古，开口必有所指，非大机缘者不见真章",
+      gender: "男",
+      title: "祭厨",
+      archetype: "proud",
+      archetypeLabel: "渊默",
+      faction: "三星派",
+      homeDistrict: "广汉",
+      homeResident: true,
+      intimacy: { threshold: 90 },
+      lifeHistory: "没人说得清他的来历，只知道青铜神树下那口仿青铜古鼎前的炊烟多年未断。他做菜不用多余调料，说百味到了头都要归真。武林中人传他是古象雄苯门一路的传人，手里那套祭厨的路数，厨即是武，武即是祭。",
+      fullBio: "没人说得清他的来历，只知道青铜神树下那口仿青铜古鼎前的炊烟多年未断。他做菜不用多余调料，说百味到了头都要归真。武林中人传他是古象雄苯门一路的传人，手里那套祭厨的路数，厨即是武，武即是祭。",
+      likes: "鼎中白汽，古玉相击的清音",
+      hobby: "擦拭青铜古鼎，观神树纹理",
+      tradeStyle: "不谈交易——集锅十口或持天烹残卷者，方准入席论道",
+      kungfu: {
+        school: "祭厨古仪",
+        moves: [
+          { name: "鼎镇山河", slot: "攻击", effect: "掌推如鼎落地，势沉万钧", desc: "掌推如鼎落地，势沉万钧" },
+          { name: "青铜回音", slot: "防御", effect: "气劲如铜壁，兵刃近身即震", desc: "气劲如铜壁，兵刃近身即震" },
+          { name: "神树迷踪", slot: "闪避", effect: "身影一晃没入树影", desc: "身影一晃没入树影" },
+          { name: "百味归真", slot: "状态", effect: "气息返璞，诸般花哨尽数化解", desc: "气息返璞，诸般花哨尽数化解" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "虎乳牙", category: "accessory", quality: "蓝" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+        { name: "雪山野蜂蜜", category: "misc", quality: "绿" },
+        { name: "熊山松茸", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "祭祀分胙的青铜匕", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "贡措海盐", category: "misc", quality: "白", slot: "bag", desc: "贡措海盐——贴身收着的杂项" },
+          { name: "雪山野蜂蜜", category: "misc", quality: "白", slot: "bag", desc: "雪山野蜂蜜——贴身收着的杂项" },
+          { name: "熊山松茸", category: "misc", quality: "蓝", slot: "bag", desc: "熊山松茸——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };

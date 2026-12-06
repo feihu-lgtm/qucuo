@@ -319,5 +319,51 @@ export default { residentGroup: {
         { name: "七十味珍珠丸", category: "misc", quality: "紫" },
       ],
     },
+    {
+      name: "冷霜华", id: "resident_leng_shuanghua", innerRoom: "内堂", levelCap: 4,
+      brief: "雪山派司膳长老，寒掌控火如控冰，素斋冰镇点心一绝",
+      personality: "清冷端肃，话不多句句有分量，对糟蹋食材的人绝不宽贷",
+      gender: "女",
+      title: "司膳长老",
+      archetype: "proud",
+      archetypeLabel: "清冷",
+      faction: "雪山派",
+      homeDistrict: "雪山派",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "她入雪山派时只是个烧火丫头，三十年后成了司膳长老。派中上下的斋膳都归她调度，一手寒掌控火的功夫独步——掌心寒气能叫滚汤立止，也能叫冰点不融。她做的冰镇甜羹，连掌门都要亲自来讨。",
+      fullBio: "她入雪山派时只是个烧火丫头，三十年后成了司膳长老。派中上下的斋膳都归她调度，一手寒掌控火的功夫独步——掌心寒气能叫滚汤立止，也能叫冰点不融。她做的冰镇甜羹，连掌门都要亲自来讨。",
+      likes: "雪水冰镇的甜羹，清晨头一笼素点",
+      hobby: "雪地里静坐练气，品鉴新采的山货",
+      tradeStyle: "派内用度不涉银钱，外客想吃得拿诚意换",
+      kungfu: {
+        school: "雪山寒掌",
+        moves: [
+          { name: "寒掌封喉", slot: "攻击", effect: "掌带寒气印出，筋脉欲凝", desc: "掌带寒气印出，筋脉欲凝" },
+          { name: "冰心玉壶", slot: "防御", effect: "寒气护体，火热攻势尽数消解", desc: "寒气护体，火热攻势尽数消解" },
+          { name: "踏雪无痕", slot: "闪避", effect: "雪上飘退，不留一个脚印", desc: "雪上飘退，不留一个脚印" },
+          { name: "霜华内敛", slot: "状态", effect: "气沉丹田，寒意渐深", desc: "气沉丹田，寒意渐深" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "雪豹裘", category: "armor", quality: "紫" },
+        { name: "雪山问心珠", category: "accessory", quality: "蓝" },
+        { name: "雪山野蜂蜜", category: "misc", quality: "绿" },
+        { name: "雪山雪鸡肉", category: "misc", quality: "绿" },
+        { name: "熊山松茸", category: "misc", quality: "白" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "片素斋的冰片薄刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "雪山野蜂蜜", category: "misc", quality: "白", slot: "bag", desc: "雪山野蜂蜜——贴身收着的杂项" },
+          { name: "雪山雪鸡肉", category: "misc", quality: "绿", slot: "bag", desc: "雪山雪鸡肉——贴身收着的杂项" },
+          { name: "熊山松茸", category: "misc", quality: "蓝", slot: "bag", desc: "熊山松茸——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };

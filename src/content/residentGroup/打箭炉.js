@@ -458,5 +458,97 @@ export default { residentGroup: {
       { name: "酥油茶", category: "misc", quality: "白" },
     ],
   },
+    {
+      name: "扎西铁肩", id: "resident_zhaxi_tiejian", innerRoom: "大锅庄总号", levelCap: 4,
+      brief: "茶马古道首席锅头，弯刀与铜吊壶双绝，肩上都是老茧",
+      personality: "沉稳可靠，话少事上做，队伍里谁饿着谁冻着他头一个知道",
+      gender: "男",
+      title: "锅头",
+      archetype: "gentle",
+      archetypeLabel: "沉稳",
+      faction: "康巴马帮",
+      homeDistrict: "打箭炉",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他自打跟上马帮那年起就从最苦的驮脚夫干起，肩膀压出的茧比石头还硬。如今掌着茶马道上最大的锅庄，几百匹骡马的吃食都归他调度。雪棒棒劫道那年，他一口吊壶一把弯刀护住了整队调料，从此没人敢小瞧这个做饭的。",
+      fullBio: "他自打跟上马帮那年起就从最苦的驮脚夫干起，肩膀压出的茧比石头还硬。如今掌着茶马道上最大的锅庄，几百匹骡马的吃食都归他调度。雪棒棒劫道那年，他一口吊壶一把弯刀护住了整队调料，从此没人敢小瞧这个做饭的。",
+      likes: "吊壶里滚开的酥油茶，雪地里的一堆旺火",
+      hobby: "擦拭弯刀，盘算下一趟的粮草",
+      tradeStyle: "马帮规矩：先管饱，再谈钱，赊账看人品",
+      kungfu: {
+        school: "茶马刀法",
+        moves: [
+          { name: "弯刀破雪", slot: "攻击", effect: "弯刀横扫如破雪开路", desc: "弯刀横扫如破雪开路" },
+          { name: "吊壶镇顶", slot: "防御", effect: "铜吊壶当头罩下，滚烫逼人", desc: "铜吊壶当头罩下，滚烫逼人" },
+          { name: "驮步千斤", slot: "闪避", effect: "负重多年的下盘，退了三步又站回来", desc: "负重多年的下盘，退了三步又站回来" },
+          { name: "锅头号令", slot: "状态", effect: "一声呼哨，士气大振", desc: "一声呼哨，士气大振" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "虎乳牙", category: "accessory", quality: "蓝" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "熊山花椒", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "护队多年的弯刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "贡措海盐", category: "misc", quality: "白", slot: "bag", desc: "贡措海盐——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "风干牦牛肉", category: "misc", quality: "白", slot: "bag", desc: "风干牦牛肉——贴身收着的杂项" }
+        ],
+      },
+    },
+    {
+      name: "格桑旺姆", id: "resident_gesang_wangmu", innerRoom: "长青春茶馆", levelCap: 4,
+      brief: "炉城茶马行馆女东家，以至阳内功催沸铜锅，茶马宴大评委",
+      personality: "精明热辣，算账如闪电，待熟客却掏心窝子的暖",
+      gender: "女",
+      title: "行馆东家",
+      archetype: "chivalrous",
+      archetypeLabel: "热辣",
+      faction: "打箭炉",
+      homeDistrict: "打箭炉",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "她阿爸留下一间小茶馆，她硬是做成了炉城数一数二的茶马行馆。一口酥油铜火锅四季不熄，据说她催锅不用炭——掌心贴在锅壁上，至阳内功渡过去，汤滚得比谁都快。茶马宴上她坐评委席，一碗汤端上来她闻闻就知道放了几成盐。",
+      fullBio: "她阿爸留下一间小茶馆，她硬是做成了炉城数一数二的茶马行馆。一口酥油铜火锅四季不熄，据说她催锅不用炭——掌心贴在锅壁上，至阳内功渡过去，汤滚得比谁都快。茶马宴上她坐评委席，一碗汤端上来她闻闻就知道放了几成盐。",
+      likes: "铜锅滚沸的白雾，算盘珠子清脆的响",
+      hobby: "核账到深夜，偷闲煮一锅私房的辣汤",
+      tradeStyle: "明码标价童叟无欺，熟客总有添头",
+      kungfu: {
+        school: "至阳掌功",
+        moves: [
+          { name: "沸掌催心", slot: "攻击", effect: "掌心赤热印出，如滚汤泼面", desc: "掌心赤热印出，如滚汤泼面" },
+          { name: "铜锅盖顶", slot: "防御", effect: "巨锅一翻盖下，刀枪不入", desc: "巨锅一翻盖下，刀枪不入" },
+          { name: "评席侧步", slot: "闪避", effect: "久站评委席练出的眼力，先动半步就避开了", desc: "久站评委席练出的眼力，先动半步就避开了" },
+          { name: "至阳焚劲", slot: "状态", effect: "内力催到极致，周身热气蒸腾", desc: "内力催到极致，周身热气蒸腾" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "百香纱衣", category: "armor", quality: "蓝" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "熊山花椒", category: "misc", quality: "绿" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "内江红糖", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "行馆后厨的快刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "熊山花椒", category: "misc", quality: "白", slot: "bag", desc: "熊山花椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" }
+        ],
+      },
+    },
 ],
 } };

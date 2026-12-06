@@ -548,5 +548,51 @@ export default { residentGroup: {
         { name: "青稞饼", category: "misc", quality: "白" },
       ],
     },
+    {
+      name: "谢竹溪", id: "resident_xie_zhuxi", innerRoom: "青衣楼", levelCap: 4,
+      brief: "青衣楼雅客，薄刀片江鱼如青竹剑影，百味大比常胜亚军",
+      personality: "清雅自持，胜负心藏在袖子底下，谈起刀工就停不下来",
+      gender: "男",
+      title: "蒸客",
+      archetype: "gentle",
+      archetypeLabel: "清雅",
+      faction: "雅江",
+      homeDistrict: "雅江",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他本是游学的书生，路过雅江吃了一回蒸江鱼，就此丢下书本拜入灶下。一柄薄刀使得像剑，片出来的鱼片能照见人影。百味大比连年亚军，他嘴上说不急，心里憋着一口气要赢柳含烟一回。",
+      fullBio: "他本是游学的书生，路过雅江吃了一回蒸江鱼，就此丢下书本拜入灶下。一柄薄刀使得像剑，片出来的鱼片能照见人影。百味大比连年亚军，他嘴上说不急，心里憋着一口气要赢柳含烟一回。",
+      likes: "头一锅出笼的蒸鱼，雨后竹林的清气",
+      hobby: "擦拭薄刀，临帖练腕力",
+      tradeStyle: "只换不卖——拿剑谱、稀罕河鲜来换他的蒸方",
+      kungfu: {
+        school: "青竹剑法",
+        moves: [
+          { name: "竹影连环", slot: "攻击", effect: "薄刀连削带片，如竹枝扫雪", desc: "薄刀连削带片，如竹枝扫雪" },
+          { name: "蒸笼雾障", slot: "防御", effect: "掀笼白雾腾起，遮住身形", desc: "掀笼白雾腾起，遮住身形" },
+          { name: "竹枝轻点", slot: "闪避", effect: "足尖一点如竹梢点水，飘然后撤", desc: "足尖一点如竹梢点水，飘然后撤" },
+          { name: "匠心守一", slot: "状态", effect: "心神凝于刀尖，破绽尽敛", desc: "心神凝于刀尖，破绽尽敛" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "雪山雪鸡肉", category: "misc", quality: "绿" },
+        { name: "熊山松茸", category: "misc", quality: "白" },
+        { name: "雅江菜籽油", category: "misc", quality: "白" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "薄得照见人影的片刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "雪山雪鸡肉", category: "misc", quality: "绿", slot: "bag", desc: "雪山雪鸡肉——贴身收着的杂项" },
+          { name: "熊山松茸", category: "misc", quality: "蓝", slot: "bag", desc: "熊山松茸——贴身收着的杂项" },
+          { name: "雅江菜籽油", category: "misc", quality: "白", slot: "bag", desc: "雅江菜籽油——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };

@@ -214,5 +214,51 @@ export default { residentGroup: {
         { name: "黑风寨草药包", category: "misc", quality: "绿" },
       ],
     },
+    {
+      name: "鲁大碗", id: "resident_lu_dawan", innerRoom: "伙房", levelCap: 3,
+      brief: "寨里伙房大头领，腌菜坛子比人还高，讲绿林规矩",
+      personality: "粗中有细，面凶心热，认准的兄弟掏心窝子",
+      gender: "男",
+      title: "伙房头领",
+      archetype: "chivalrous",
+      archetypeLabel: "粗豪",
+      faction: "黑风寨",
+      homeDistrict: "黑风寨",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他原本是山下饭铺的墩子手，世道乱了就上了山。寨里几百号人的嚼谷都归他管，一坛老酸汤养了多年，酸得正派。他说绿林有绿林的规矩：抢来的钱粮分三份，伙房这份谁也别想克扣。",
+      fullBio: "他原本是山下饭铺的墩子手，世道乱了就上了山。寨里几百号人的嚼谷都归他管，一坛老酸汤养了多年，酸得正派。他说绿林有绿林的规矩：抢来的钱粮分三份，伙房这份谁也别想克扣。",
+      likes: "新开的腌菜坛子第一口酸，拼酒赢了的风光",
+      hobby: "抱着坛子晒太阳，听寨里兄弟吹牛",
+      tradeStyle: "山寨伙房不做买卖，讲义气什么都好说",
+      kungfu: {
+        school: "黑风拳路",
+        moves: [
+          { name: "大碗压顶", slot: "攻击", effect: "海碗大的拳头兜头砸下，酸汤都震得晃", desc: "海碗大的拳头兜头砸下，酸汤都震得晃" },
+          { name: "坛影横封", slot: "防御", effect: "腌菜坛往身前一杵，刀砍上去只配崩口", desc: "腌菜坛往身前一杵，刀砍上去只配崩口" },
+          { name: "伙房滑步", slot: "闪避", effect: "常年提桶端锅，下盘又稳又活", desc: "常年提桶端锅，下盘又稳又活" },
+          { name: "酸劲上头", slot: "状态", effect: "灌一口老酸汤，精神陡长", desc: "灌一口老酸汤，精神陡长" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "黑风寨苞谷醋", category: "misc", quality: "白" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "伙房斩骨剁肉的大刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "黑风寨苞谷醋", category: "misc", quality: "白", slot: "bag", desc: "黑风寨苞谷醋——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "风干牦牛肉", category: "misc", quality: "白", slot: "bag", desc: "风干牦牛肉——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };

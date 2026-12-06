@@ -111,5 +111,51 @@ export default { residentGroup: {
         { name: "参须茶包", category: "misc", quality: "白" },
       ],
     },
+    {
+      name: "唐无味", id: "resident_tang_wuwei", innerRoom: "试毒暗阁", levelCap: 4,
+      brief: "唐门试毒执事，专爱黑暗料理，怪味一道的怪人知音",
+      personality: "阴郁孤癖，对毒与味的痴迷近乎虔诚，常人看他古怪他看常人无趣",
+      gender: "男",
+      title: "试毒执事",
+      archetype: "opportunist",
+      archetypeLabel: "阴郁",
+      faction: "唐门",
+      homeDistrict: "蜀南唐堡",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "他打小味觉异于常人，被唐门挑中做试毒执事，千般毒物过了他的舌头都能说出个门道来。久而久之口味也怪了——越邪门的菜他越爱，说寻常滋味是糊弄舌头的东西。他手里攥着不少秘密，包括一卷古书的下落。",
+      fullBio: "他打小味觉异于常人，被唐门挑中做试毒执事，千般毒物过了他的舌头都能说出个门道来。久而久之口味也怪了——越邪门的菜他越爱，说寻常滋味是糊弄舌头的东西。他手里攥着不少秘密，包括一卷古书的下落。",
+      likes: "五味冲撞的怪味，没人敢下筷的黑暗料理",
+      hobby: "调配秘料，试写毒谱",
+      tradeStyle: "不做买卖，同道中人拿新奇毒理来换秘闻",
+      kungfu: {
+        school: "唐门暗器毒术",
+        moves: [
+          { name: "毒砂漫洒", slot: "攻击", effect: "一把毒砂扬出，腥风扑面", desc: "一把毒砂扬出，腥风扑面" },
+          { name: "机关铁壁", slot: "防御", effect: "袖中铁蒺藜连环格挡", desc: "袖中铁蒺藜连环格挡" },
+          { name: "竹影斜飞", slot: "闪避", effect: "身法诡谲，斜里滑开", desc: "身法诡谲，斜里滑开" },
+          { name: "试毒百脉", slot: "状态", effect: "毒入百脉反成助力，面色转厉", desc: "毒入百脉反成助力，面色转厉" }
+        ],
+      },
+      carry: [
+        { name: "狼骨匕", category: "weapon", quality: "绿" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "见手青", category: "misc", quality: "绿" },
+        { name: "汉源清溪花椒", category: "misc", quality: "绿" },
+        { name: "黑风寨苞谷醋", category: "misc", quality: "白" },
+        { name: "雪山野蜂蜜", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "狼骨匕", quality: "绿", desc: "试毒用的银箸，也是暗器", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "见手青", category: "misc", quality: "绿", slot: "bag", desc: "见手青——贴身收着的杂项" },
+          { name: "汉源清溪花椒", category: "misc", quality: "白", slot: "bag", desc: "汉源清溪花椒——贴身收着的杂项" },
+          { name: "黑风寨苞谷醋", category: "misc", quality: "白", slot: "bag", desc: "黑风寨苞谷醋——贴身收着的杂项" }
+        ],
+      },
+    },
   ]
 } };
