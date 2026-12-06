@@ -70,7 +70,7 @@ function checkStep(sim, action) {
   if (action.kind === ACTION_KINDS.COPY_TOME && sim.npcs) {
     const npc = sim.npcByName.get(action.target);
     if (!npc) return `${action.target}不在此处`;
-    const gate = gateTomeCopy(sim.state, npc);
+    const gate = gateTomeCopy(sim.state, npc, action.text);
     if (!gate.pass) return (gate.refuse || "抄不了这卷").replace(/^\s*/, "").replace(/[。！]$/, "");
     if (sim.money < TOME_COPY_COST) return `润笔需银${TOME_COPY_COST}两（身上只有${sim.money}两）`;
   }

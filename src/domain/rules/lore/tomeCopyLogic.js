@@ -56,10 +56,13 @@ export function gateTomeCopy(state, npc, text = "") {
   // 点名卷册 mismatch 拒：玩家明言要抄某卷（蜀/藏/滇），与 NPC 实持不符不乱账
   text = String(text || "");
   const mention = { shu: /蜀卷/, zang: /藏卷/, dian: /滇卷/ };
-  for (const [key, re] of Object.entries(mention)) {
-    if (re.test(text) && key !== scroll) {
-      return { pass: false, refuse: `  ${npc.name}身上并没有${{ shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" }[key]}——他持的是另一卷。` };
-    }
+  const mentionsHeld = mention[scroll].test(text);
+  const mentionsOther = Object.entries(mention).some(([key, re]) => key !== scroll && re.test(text));
+  // 点了实持卷（哪怕顺带提他卷作排除）→按实持过；只点他卷→拒不错账
+  if (!mentionsHeld && mentionsOther) {
+    const missed = Object.entries(mention).find(([key, re]) => key !== scroll && re.test(text));
+    const missedName = { shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" }[missed[0]];
+    return { pass: false, refuse: `  ${npc.name}身上并没有${missedName}——他持的是另一卷。` };
   }
   return { pass: true, scroll };
 }

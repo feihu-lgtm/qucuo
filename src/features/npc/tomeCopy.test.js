@@ -136,3 +136,21 @@ describe("Review 回归：点名卷册 mismatch 不乱账 + 输入分流不吞�
     expect(r.kind).not.toBe("talk");
   });
 });
+
+describe("Review 二轮回归：否定句式不误拒+闸门结算同口径", () => {
+  it("「抄录蜀卷而非藏卷」对苏酥→过（点了实持卷）", () => {
+    const npc = holderNpc("shu");
+    expect(gateTomeCopy(presentState(npc), npc, "抄录蜀卷而非藏卷").pass).toBe(true);
+  });
+  it("validatePlan 对只点他卷的请求上游即拒（与 stepEffect 同口径，被拒触发可应验）", async () => {
+    const { validatePlan } = await import("../../domain/rules/intent/systemGate.js");
+    const { ACTION_KINDS } = await import("../../domain/rules/intent/actionKinds.js");
+    const npc = holderNpc("shu");
+    const st = presentState(npc);
+    const okPlan = validatePlan(st, [{ kind: ACTION_KINDS.COPY_TOME, target: npc.name, text: "向她抄录蜀卷" }]);
+    expect(okPlan.valid.length).toBe(1);
+    const badPlan = validatePlan(st, [{ kind: ACTION_KINDS.COPY_TOME, target: npc.name, text: "向她抄录藏卷" }]);
+    expect(badPlan.valid.length).toBe(0);
+    expect(badPlan.rejected).toBeTruthy();
+  });
+});
