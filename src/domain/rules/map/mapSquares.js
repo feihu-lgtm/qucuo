@@ -71,7 +71,8 @@ export function parseSquareBatch(text) {
 // 小模型没给出物件名时，从百物录按品质+类别挑一件真东西顶上，告别"X品路遇之物"
 // 这种垃圾占位名。品质+类别命中不了就逐级放宽（只按类别/只按品质），全空才退通用名。
 // 给到真名字后，消费侧 makeGameItem 走具名优先，能吃到 catalog 专属数值与特效。
-const notQuestItem = (e) => !e.tags?.includes("任务");
+// 三锁神器（uniqueArtifact/noRandomDrop）与任务证物一样不进路拾补名池（与 npcGeneration 掉落同口径）。
+const notQuestItem = (e) => !e.tags?.includes("任务") && !e.noRandomDrop && !e.uniqueArtifact;
 
 function pickCatalogName(quality, category) {
   let pool = filterCatalog({ quality, category }).filter(notQuestItem);
