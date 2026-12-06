@@ -237,7 +237,7 @@ export function advanceCeremonyClock(config, state, hours) {
     if (hour < end) break;
     for (const rite of stage.rites || []) {
       if (!s.doneRites.includes(rite)) {
-        s = shiftMeter(config, s, RITE_METER, -RUSH_PENALTY, { reason: `草草收场:${rite}`, hour: end });
+        s = shiftMeter(config, s, config.riteMeter ?? RITE_METER, -RUSH_PENALTY, { reason: `草草收场:${rite}`, hour: end });
       }
     }
     if (stageIndex + 1 >= config.floors.length) { status = "ended"; stageStartHour = end; hour = end; break; }
