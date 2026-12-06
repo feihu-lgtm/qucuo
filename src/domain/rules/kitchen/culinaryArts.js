@@ -34,10 +34,10 @@ export function seedCulinaryArts(special = {}) {
 }
 
 export function readCulinaryArts(varTree) {
-  const raw = varTree?.世界?.灶艺?.arts || {};
+  const raw = varTree?.世界?.灶艺?.arts;
   const arts = {};
   for (const k of CULINARY_ART_KEYS) {
-    arts[k] = k in raw && typeof raw === "object" ? clampArt(raw[k]) : ART_BASELINE;
+    arts[k] = raw && typeof raw === "object" && !Array.isArray(raw) && k in raw ? clampArt(raw[k]) : ART_BASELINE;
   }
   return arts;
 }

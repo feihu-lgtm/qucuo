@@ -114,3 +114,16 @@ describe("零年龄红线", () => {
     for (const k of MASTER_CHEFS) if (k.master) expect(k.master).not.toMatch(re);
   });
 });
+
+describe("readCulinaryArts 脏档不崩（KITCHEN-3 PR-C 顺修回归）", () => {
+  it.each([
+    ["数字", 5], ["字符串", "火候"], ["数组", [1, 2, 3]], ["null", null], ["布尔", true],
+  ])("arts 为%s时全艺落底子不 throw", (_label, bad) => {
+    const arts = readCulinaryArts({ 世界: { 灶艺: { arts: bad } } });
+    for (const v of Object.values(arts)) expect(v).toBe(ART_BASELINE);
+  });
+  it("正常对象仍按值读", () => {
+    const arts = readCulinaryArts({ 世界: { 灶艺: { arts: { 刀法: 66 } } } });
+    expect(arts.刀法).toBe(66);
+  });
+});
