@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { ORGANIZER_SETUP_HOURS } from "../../domain/rules/dungeon/organizerBackend.js";
 
 const validConfig = (over = {}) => ({
-  规格: "大宴", 预算: { 主家拨银: 100, 垫付: 50 }, 规矩: "川西汉人", 席面: "九大碗",
+  规格: "大宴", 预算: { 垫付: 50 }, 规矩: "川西汉人", 席面: "九大碗",
   礼乐: "唢呐班", 宾客座次: [], 安保: "镖局护院",
   招商外售: [{ kind: "席位", price: 5 }, { kind: "外围摊位", price: 30 }], ...over,
 });
@@ -24,6 +24,9 @@ describe("FEAST-4 组织者接线", () => {
     expect(probeOrganizerSetup(far, { id: "ev1", config: validConfig() }).pass).toBe(false);
     const poor = ceremonyState({ char: { money: 10 } });
     expect(probeOrganizerSetup(poor, { id: "ev1", config: validConfig() }).pass).toBe(false);
+    // 刷钱漏洞锁：玩家传巨额拨银 → 拒收零状态
+    const cheat = validConfig({ 预算: { 垫付: 50, 主家拨银: 1e9 } });
+    expect(probeOrganizerSetup(st, { id: "ev1", config: cheat }).pass).toBe(false);
     const r = settleOrganizerSetup(st, { id: "ev1", config: validConfig() });
     expect(r.changes.char.money).toBe(150);
     expect(r.changes.time).toBe(48 + ORGANIZER_SETUP_HOURS);
@@ -48,7 +51,10 @@ describe("FEAST-4 组织者接线", () => {
     expect(v.settled).toBe(true);
     expect(typeof v.budget.net).toBe("number");
     const cfg = validConfig();
-    const expected = (cfg.预算.主家拨银 + cfg.预算.垫付) + v.revenue - tree2.世界.盛事.ev1.后台.cost;
+    const { hostGrantOf } = await import("../../domain/rules/dungeon/organizerBackend.js");
+    const grant = hostGrantOf(2, "大宴"); // cast 无 protagonist → 寻常档推导
+    expect(tree2.世界.盛事.ev1.后台.hostGrant).toBe(grant);
+    const expected = (grant + cfg.预算.垫付) + v.revenue - tree2.世界.盛事.ev1.后台.cost;
     expect(v.budget.net).toBe(expected);
     // 结余/超支确定性回账分毫不差：money' = max(0, 设定后腰包 + net)
     const moneyAfterSetup = r0.changes.char.money;

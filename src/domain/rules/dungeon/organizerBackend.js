@@ -50,6 +50,18 @@ export const VENDOR_OFFERS = Object.freeze({
   观礼雅座: Object.freeze({ basePrice: 15, slots: 8 }),
 });
 
+// 主家拨银确定性表（财力档×规格档）：主家真实财力决定掏得起多少——玩家不可输入，
+// 杜绝「自填 1e9 拨银→结余回账」刷钱漏洞。结余上限天然 ≤ 表值+垫付+真实招商进账。
+export const HOST_GRANT = Object.freeze({
+  1: Object.freeze({ 家宴: 5, 流水席: 15, 大宴: 40, 千人盛典: 100 }),   // 穷苦主家
+  2: Object.freeze({ 家宴: 10, 流水席: 30, 大宴: 80, 千人盛典: 200 }),  // 寻常主家
+  3: Object.freeze({ 家宴: 30, 流水席: 80, 大宴: 150, 千人盛典: 400 }), // 富户主家
+});
+export function hostGrantOf(wealthTier, spec) {
+  const row = HOST_GRANT[wealthTier] || HOST_GRANT[2];
+  return row[spec] ?? row[Object.keys(SPEC_TIERS)[0]];
+}
+
 export const ORGANIZER_DIMS = Object.freeze(["规格", "预算", "规矩", "席面", "礼乐", "宾客座次", "安保", "招商外售"]);
 export const ORGANIZER_SETUP_HOURS = 2; // 礼账台设定耗时
 
@@ -63,7 +75,7 @@ export function validateOrganizerConfig(config) {
   }
   if (!config || typeof config !== "object") return ["后台配置缺失"];
   if (!SPEC_TIERS[config.规格]) errors.push("规格非法");
-  if (!Number.isFinite(config.预算?.主家拨银) || config.预算.主家拨银 < 0) errors.push("预算主家拨银非法");
+  if (config.预算 && "主家拨银" in config.预算) errors.push("主家拨银非玩家输入——由主家财力档×规格确定性推导");
   if (!Number.isFinite(config.预算?.垫付) || config.预算.垫付 < 0) errors.push("预算垫付非法");
   if (!RITE_STYLES.includes(config.规矩)) errors.push("规矩非法");
   if (!FEAST_MENUS[config.席面]) errors.push("席面非法");

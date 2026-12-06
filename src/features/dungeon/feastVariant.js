@@ -303,11 +303,12 @@ export { climaxDemandSilver };
 // ── FEAST-4 组织者后台：礼账台设定（真实到场+耗时辰+垫付真扣）与招商结算 ────────
 // 后台只由玩家本人主动设定——无任何世界规则代配；银两守恒不为负，账目全落 ai:false 盛事账。
 import {
-  validateOrganizerConfig, organizerCostOf, settleBudget, organizerBackendOf, ORGANIZER_SETUP_HOURS,
+  validateOrganizerConfig, organizerCostOf, settleBudget, organizerBackendOf, hostGrantOf, ORGANIZER_SETUP_HOURS,
 } from "../../domain/rules/dungeon/organizerBackend.js";
 import { rollBuyers } from "../../domain/rules/dungeon/rollBuyers.js";
 import { hongmenAmbushOf, darkStreamFoesOf } from "../../domain/rules/dungeon/feastClimax.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
+import { npcWealthTier } from "../../domain/rules/dungeon/rollBuyers.js";
 
 const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);
 
@@ -329,9 +330,13 @@ export function settleOrganizerSetup(state, { id, config } = {}) {
   const cur = readCeremony(state.varTree, id);
   const advance = config.预算?.垫付 || 0;
   const cost = organizerCostOf(config);
+  // 主家拨银确定性推导：主家 NPC 财力档×规格档查表（取不到主家按寻常档），
+  // 玩家配置里的拨银字段校验层已拒收——绝无自填刷钱路径。
+  const hostNpc = ceremonyResidents(cur.cast?.district).find((n) => n.name === cur.cast?.protagonist);
+  const grant = hostGrantOf(npcWealthTier(hostNpc || {}), config.规格);
   const backend = {
     configured: true, config: JSON.parse(JSON.stringify(config)),
-    cost, day: Math.floor(Number(state?.time || 0) / 24),
+    hostGrant: grant, cost, day: Math.floor(Number(state?.time || 0) / 24),
   };
   const changes = {
     ...ceremonyChange(id, (latest) => (latest ? { ...latest, 后台: backend } : latest)),
@@ -372,7 +377,7 @@ export function settleOrganizerVendors(state, { id } = {}) {
   });
   // 认购进账归预算池；暗流风险权重落账（压轴生成时 feastClimax 读取）。
   const budget = settleBudget({
-    allocated: (backend.config?.预算?.主家拨银 || 0) + (backend.config?.预算?.垫付 || 0),
+    allocated: (backend.hostGrant || 0) + (backend.config?.预算?.垫付 || 0),
     spent: backend.cost || 0, revenue: result.revenue,
   });
   const vendoring = {

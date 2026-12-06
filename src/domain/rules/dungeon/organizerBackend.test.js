@@ -5,9 +5,10 @@ import {
   settleBudget, ORGANIZER_SETUP_HOURS,
 } from "./organizerBackend.js";
 import { rollBuyers, npcWealthTier, eligibleBuyers, WEALTH_CAPACITY } from "./rollBuyers.js";
+import { hostGrantOf, HOST_GRANT } from "./organizerBackend.js";
 
 const validConfig = (over = {}) => ({
-  规格: "大宴", 预算: { 主家拨银: 100, 垫付: 50 }, 规矩: "川西汉人", 席面: "九大碗",
+  规格: "大宴", 预算: { 垫付: 50 }, 规矩: "川西汉人", 席面: "九大碗",
   礼乐: "唢呐班", 宾客座次: [], 安保: "镖局护院",
   招商外售: [{ kind: "席位", price: 5 }, { kind: "外围摊位", price: 30 }], ...over,
 });
@@ -16,7 +17,9 @@ describe("配置校验与造价", () => {
   it("合法配置零错误；非法档位/负预算/低价招商逐项报出", () => {
     expect(validateOrganizerConfig(validConfig())).toEqual([]);
     expect(validateOrganizerConfig(validConfig({ 规格: "满汉全席" }))).toContain("规格非法");
-    expect(validateOrganizerConfig(validConfig({ 预算: { 主家拨银: -1, 垫付: 0 } }))).toContain("预算主家拨银非法");
+    // 刷钱漏洞锁：主家拨银非玩家输入——传任何值（含 1e9）都拒收
+    expect(validateOrganizerConfig(validConfig({ 预算: { 垫付: 0, 主家拨银: 1e9 } }))).toContain("主家拨银非玩家输入——由主家财力档×规格确定性推导");
+    expect(validateOrganizerConfig(validConfig({ 预算: { 垫付: 0, 主家拨银: 100 } }))).toContain("主家拨银非玩家输入——由主家财力档×规格确定性推导");
     expect(validateOrganizerConfig(validConfig({ 招商外售: [{ kind: "席位", price: 1 }] }))).toContain("席位报价低于底价");
     expect(validateOrganizerConfig(null)).toEqual(["后台配置缺失"]);
   });
@@ -28,6 +31,16 @@ describe("配置校验与造价", () => {
     expect(SECURITY_TIERS.撤空设伏.cost).toBe(0);
     expect(Object.keys(SPEC_TIERS).length).toBe(4);
     expect(Object.keys(VENDOR_OFFERS).length).toBe(5);
+  });
+});
+
+describe("主家拨银确定性推导", () => {
+  it("财力档×规格查表、同输入可复现、取不到按寻常档", () => {
+    expect(hostGrantOf(3, "大宴")).toBe(HOST_GRANT[3]["大宴"]);
+    expect(hostGrantOf(3, "大宴")).toBe(hostGrantOf(3, "大宴"));
+    expect(hostGrantOf(1, "家宴")).toBeLessThan(hostGrantOf(3, "家宴"));
+    expect(hostGrantOf(99, "大宴")).toBe(HOST_GRANT[2]["大宴"]);
+    expect(hostGrantOf(2, "千人盛典")).toBeGreaterThan(hostGrantOf(2, "家宴"));
   });
 });
 
