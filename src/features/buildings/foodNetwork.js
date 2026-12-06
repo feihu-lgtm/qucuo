@@ -10,6 +10,9 @@ import {
   menuDishOf, isMeatDish, settleNetwork, dayOfTime,
 } from "../../domain/rules/kitchen/foodNetwork.js";
 import { worldLensForState } from "./worldLens.js";
+import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
+import { slainNames } from "../../domain/rules/combat/lethal.js";
 
 const refuse = (text) => ({ pass: false, refuse: text });
 const err = (text) => ({ changes: {}, logs: [{ t: "err", text: `  ${text}` }] });
@@ -22,7 +25,8 @@ function networkWrite(update) {
     return { ...prev, 世界: { ...world, 食业: update(readFoodNetwork(prev)) } };
   };
 }
-const inRoom = (state, npc) => (state?.room?.npcs || []).some((n) => n?.id === npc.id || n?.name === npc.name);
+const inRoom = (state, npc) => (state?.room?.npcs || []).some((n) =>
+  (n?.id === npc.id || n?.name === npc.name) && isNpcVisibleInInnerRoom(state?.room?.name, state?.innerRoomName, { ...npc, ...n }));
 const favorOf = (state, name) => Number(state?.varTree?.角色?.[name]?.好感度) || 0;
 
 // —— 收徒：真实名册人物、本人同房、好感≥40、未满 6 名 ——
@@ -31,6 +35,8 @@ export function probeRecruit(state, npcId) {
   const npc = resolveNpcById(npcId);
   if (!npc || npc.beast || npc.cannotSpeak) return refuse("名册里没有这个人。");
   if (net.apprentices[npcId]) return refuse(`${npc.name}已经是你的徒弟了。`);
+  if (slainNames(state?.varTree).has(npc.name)) return refuse(`${npc.name}已不在人世。`);
+  if (isCompanionUnlockedByName(state?.companionState, npc.name)) return refuse(`${npc.name}正与你同行，不必拜灶上师父。`);
   if (Object.keys(net.apprentices).length >= APPRENTICE_CAP) return refuse(`徒弟已满${APPRENTICE_CAP}名。`);
   if (!inRoom(state, npc)) return refuse(`${npc.name}不在这里，得当面说。`);
   if (favorOf(state, npc.name) < RECRUIT_FAVOR_MIN) return refuse(`${npc.name}和你还没熟到肯拜你学灶。`);

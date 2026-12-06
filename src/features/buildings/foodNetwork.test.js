@@ -50,6 +50,26 @@ describe("COOK-9a 收徒", () => {
     expect(probeRecruit(full, LAOSUN.id).pass).toBe(false);
     expect(settleRecruit(full, LAOSUN.id).changes).toEqual({});
   });
+  it("同据点异内房（老孙在老孙饭馆、主角在铁匠铺）拒收，零状态", () => {
+    const s = fresh(80, [LAOSUN]);
+    s.innerRoomName = "铁匠铺";
+    expect(probeRecruit(s, LAOSUN.id).pass).toBe(false);
+    expect(settleRecruit(s, LAOSUN.id).changes).toEqual({});
+  });
+  it("已入队同伴 / 生死簿已死或垂死之人不收，零状态", () => {
+    const comp = { ...fresh(80), companionState: { imported_老孙: { unlocked: true, data: { name: "老孙" } } } };
+    expect(probeRecruit(comp, LAOSUN.id).pass).toBe(false);
+    expect(settleRecruit(comp, LAOSUN.id).changes).toEqual({});
+    for (const status of ["dead", "dying"]) {
+      const s = fresh(80);
+      s.varTree.世界 = { 生死: { 老孙: { status } } };
+      expect(probeRecruit(s, LAOSUN.id).pass).toBe(false);
+      expect(settleRecruit(s, LAOSUN.id).changes).toEqual({});
+    }
+    const back = fresh(80);
+    back.varTree.世界 = { 生死: { 老孙: { status: "dead", fakeDead: true, returnedAt: 5 } } };
+    expect(probeRecruit(back, LAOSUN.id).pass).toBe(true);
+  });
 });
 
 describe("COOK-9a 带徒", () => {
@@ -64,6 +84,12 @@ describe("COOK-9a 带徒", () => {
     expect(readFoodNetwork(next.varTree).apprentices[LAOSUN.id]).toMatchObject({ 厨艺: 61, 掌柜: 50 });
     expect(probeTrain(next, LAOSUN.id, "观摩").pass).toBe(false);
     expect(probeTrain(learner({ time: 11 * DAY }), LAOSUN.id, "观摩").pass).toBe(false);
+  });
+  it("同据点异内房带徒拒，零状态", () => {
+    const s = learner({ innerRoomName: "铁匠铺" });
+    expect(probeTrain(s, LAOSUN.id, "观摩").pass).toBe(false);
+    expect(settleTrain(s, LAOSUN.id, "观摩").changes).toEqual({});
+    expect(settleTrain(s, LAOSUN.id, "抄本", "雪夜豆花").changes).toEqual({});
   });
   it("抄本只读私房谱：谱里没有的菜拒；同菜不重复抄", () => {
     const s = learner();
