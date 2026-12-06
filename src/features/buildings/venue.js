@@ -14,6 +14,7 @@ import {
   addPrivateRecipe, canRegisterPrivateRecipe, judgeFreestyleCook, matchPrivateRecipe, patinaEffectOf, recordPatinaCook,
 } from "../../domain/rules/economy/cookAlchemy.js";
 import { tomeCookSynergyBonus, tomeMealHpMul } from "../../domain/rules/lore/tomeArts.js";
+import { tomeUnityScoreFloor } from "../../domain/rules/lore/tomeUnity.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
@@ -122,6 +123,14 @@ export function cookMeal(state, {
   const privateHit = !recipe ? matchPrivateRecipe(ledger, { items: usedItems, techniqueId, flavorId }) : null;
   // 裁判恒算：成谱菜也可能馊料烂作——串味 foul 按真实腐坏/毒性判，不因命中菜谱免账（Review 修）
   const verdict = judgeFreestyleCook({ ...scoreInput, recipe: recipe || privateHit || null });
+  // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底
+  if (verdict?.score && typeof verdict.score.total === "number") {
+    const floor = tomeUnityScoreFloor(state, usedItems);
+    if (floor && verdict.score.total < floor) {
+      verdict.score = { ...verdict.score, total: floor };
+      if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";
+    }
+  }
   const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
   const potGain = potGainFor(techniqueId, ledger, day, random);
   const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });

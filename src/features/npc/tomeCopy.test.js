@@ -170,3 +170,20 @@ describe("Review 二轮回归：否定句式不误拒+闸门结算同口径", ()
     expect(gateTomeCopy(presentState(zangNpc), zangNpc, text).pass).toBe(false);
     expect(gateTomeCopy(presentState(dianNpc), dianNpc, text).pass).toBe(false);
   });
+
+describe("LORE-1c 文字意图链：参悟入径", () => {
+  it("stepEffect UNIFY_TOME 落账；HARD_ACTION_RE 识别参悟", async () => {
+    const { stepEffect } = await import("../intent/logic.js");
+    const { ACTION_KINDS, HARD_ACTION_RE } = await import("../../domain/rules/intent/actionKinds.js");
+    const { SCROLL_ITEM_NAMES } = await import("../../domain/rules/lore/heavenlyTome.js");
+    const st = {
+      inv: Object.values(SCROLL_ITEM_NAMES).map((name, i) => ({ name, scrollId: ["shu", "zang", "dian"][i] })),
+      varTree: { 世界: {} }, char: { money: 100, waigong: 40, moveset: [] }, time: 48, skills: [],
+      room: { name: "锦官城", npcs: [] },
+    };
+    const r = stepEffect(st, { kind: ACTION_KINDS.UNIFY_TOME, text: "闭关参悟三卷" });
+    expect(r.kind).toBe("adjudicated");
+    expect(r.changes.time(48)).toBe(60);
+    expect(HARD_ACTION_RE.test("我要闭关参悟真经")).toBe(true);
+  });
+});
