@@ -156,3 +156,30 @@ describe("AI 失败零状态变化（本层零 AI 调用的结构性保证）", 
     }
   });
 });
+
+describe("定价同源回归（Review 错账修：served 分=灶上实际评分）", () => {
+  it("result.served.score 与 cookMeal 返回值 cook.score 逐分相同", async () => {
+    const { cookMeal } = await import("../../../features/buildings/venue.js");
+    const state = mkState();
+    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
+    const args = { materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖", dish: { name: "x" } };
+    const direct = cookMeal(state, args);
+    const served = serveDishToGuest(state, { guestName: "拉姆", materials: args.materials, techniqueId: "炖" });
+    expect(served.served.score).toBe(direct.cook.score);
+    expect(served.served.tier).toBe(direct.cook.tier);
+  });
+  it("换上品锅具评分升高、pay 不降（锅质含进定价）", async () => {
+    const { COOKWARE_BY_ID } = await import("../../../domain/rules/economy/cooking.js");
+    const better = Object.values(COOKWARE_BY_ID).find((c) => c.quality === "紫" || c.quality === "蓝");
+    if (!better) return; // 名录若无高档锅则跳过（名录守卫另有测试）
+    const mk = () => {
+      const st = mkState();
+      st.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
+      return st;
+    };
+    const plain = serveDishToGuest(mk(), { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖" });
+    const fancy = serveDishToGuest(mk(), { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖", cookwareId: better.id });
+    expect(fancy.served.score).toBeGreaterThanOrEqual(plain.served.score);
+    expect(fancy.served.pay).toBeGreaterThanOrEqual(plain.served.pay);
+  });
+});

@@ -1,12 +1,10 @@
 // KITCHEN-2 呈菜上席（features 层）：复用 cookMeal 结算链——评分/潜能/十一艺/营生账
 // 全走既有链，不建平行体系；附加驻灶账（客位/2时辰/银两/好感按评分档确定性结付）。
 import { cookMeal } from "../../../features/buildings/venue.js";
-import { matchRecipe } from "../../../domain/rules/economy/cooking.js";
-import { cookLedgerOf, cookScore, scoreTier } from "../../../domain/rules/economy/cookArt.js";
-import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
 import { INITIAL_FAVORABILITY } from "../../../domain/rules/npc/npcAwareness.js";
 import { add, applyWrite, set } from "../../../domain/rules/state/applyWrite.js";
 import { kitchenSessionOf, kitchenOpenAt, GUEST_HOURS } from "../rules/sessionCore.js";
+import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
 
 // ── 呈菜上席：复用 cookMeal 结算（评分/潜能/十一艺/营生账全走既有链）────
 // 附加驻灶账：客位清空、2 时辰推进、银两按评分档确定性结付、好感随档。
@@ -23,16 +21,9 @@ export function serveDishToGuest(state, { guestName, materials, techniqueId, coo
     dish: { name: dishName || "席上菜" },
   });
   if (!result.changes) return result; // 技法未练成/锅不对等错误原样透传
-  // 定价用分：与 cookMeal 同输入复算同一 cookScore（确定性同值，不另起炉灶）
-  const ledger = cookLedgerOf(state);
-  const recipe = matchRecipe(materials, techniqueId);
-  const pot = cookwareId ? undefined : undefined; // 炊具对象由 cookMeal 内部解析，定价分不含锅质差——按同链无锅传参复算
-  const score = cookScore({
-    special: state.char?.special, ledger, techniqueId,
-    cookware: null, items: [], recipe, flavorId: flavorId || null, day: dayOfTime(state.time),
-  });
-  void pot;
-  const tier = scoreTier(score.total).label;
+  // 定价同源：直接用 cookMeal 灶上实际算出的评分（锅质/配合/新鲜度/包浆加成全含），
+  // 不另行复算——客人付的银两与好感档永远对得上日志里的「灶上评分」（Review 错账修）。
+  const tier = result.cook.tier;
   const pay = SERVE_PAY[tier];
   const favor = SERVE_FAVOR[tier];
   const priorVarTree = result.changes.varTree;
@@ -60,6 +51,6 @@ export function serveDishToGuest(state, { guestName, materials, techniqueId, coo
   };
   result.changes.char = { ...(result.changes.char || state.char), money: (state.char?.money || 0) + pay };
   result.changes.time = (Number(state.time) || 0) + GUEST_HOURS;
-  result.served = { guest: guestName, tier, pay, favor, score: score.total };
+  result.served = { guest: guestName, tier, pay, favor, score: result.cook.score };
   return result;
 }
