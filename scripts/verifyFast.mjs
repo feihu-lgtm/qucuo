@@ -45,7 +45,14 @@ const LINT_RE = /^(src\/.*\.(js|jsx)|e2e\/.*\.mjs)$/;
 // .snap 变更另映射同名测试文件直接纳入（snap 本身不被任何文件 import，related 分析不到）。
 const SRC_RE = /^(src|scripts)\//;
 // 静态守卫白名单：无论变更什么都必跑——它们守的是仓库级红线而非单文件行为。
-const GUARD_TESTS = ["src/tests/repoGuards.test.js", "src/boundary.test.js", "src/tests/dependencyGuards.test.js"];
+// 凡是自己扫目录（readdirSync/glob）的仓库级守卫，vitest related 都分析不到依赖，必须列在这里——
+// 漏列会让 PR 快轨放行、main 全量才红（unusedExports、dungeonPluginBoundary 实证），verifyFast.test.mjs 锁住。
+export const GUARD_TESTS = [
+  "src/tests/repoGuards.test.js", "src/boundary.test.js", "src/tests/dependencyGuards.test.js",
+  "src/tests/unusedExports.test.js", "src/tests/dungeonPluginBoundary.test.js", "src/tests/importCycles.test.js",
+  "src/tests/liveStealablesQuestGuard.test.js", "src/tests/logTypes.test.js", "src/tests/noPrefabNarration.test.js",
+  "src/tests/signatureMovesetStable.test.js", "src/tests/uiTypeScale.test.js",
+];
 const ART_GUARD = "src/ui/art/hero54EdgeGuard.test.js";
 
 async function main() {
