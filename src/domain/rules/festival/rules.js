@@ -40,7 +40,7 @@ export const RACE_TACTICS = {
   sprint: { stat: "气运", riskDc: 5, bonus: 12, failPenalty: -5 },
 };
 
-export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprint"], rodePearl = false, horseFed = false, meiduoPrepDone = false, rng }) {
+export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprint"], rodePearl = false, horseFed = false, meiduoPrepDone = false, mountBonus = 0, rng }) {
   const roll = rng || random;
   // 缺失维度补 5（设计稿口径）；但真 0 就是 0——`|| 5` 会把 0 身法白送成 5，
   // 零属性选手反而躺赢（Review 实证），用空值兜底而不是假值兜底。
@@ -48,6 +48,7 @@ export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprin
   let score = dim("身法") * 4 + dim("体魄") * 2.5 + dim("气运") * 1.5;
   if (rodePearl) score += 12;
   if (horseFed) score += 6;
+  score += Number(mountBonus) || 0;
   const segments = [];
   for (let i = 0; i < 3; i++) {
     const t = RACE_TACTICS[tactics[i]] || RACE_TACTICS.steady;
