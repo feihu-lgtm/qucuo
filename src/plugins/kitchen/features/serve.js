@@ -54,6 +54,29 @@ export function serveDishToGuest(state, { guestName, materials, techniqueId, coo
   result.changes.char = { ...(result.changes.char || state.char), hp: state.char?.hp, money: (state.char?.money || 0) + pay };
   if (result.changes.flags) delete result.changes.flags; // cookMeal 此处只添食物 buff 旗
   result.changes.time = (Number(state.time) || 0) + GUEST_HOURS;
+  // 事实错位修（Review）：cookMeal 的产出按「玩家自用」写——回血/增益日志行、
+  // settle 尾句「玩家随即趁热吃了」、settleFact「趁热吃了」全与已剥离的状态不符，
+  // AI 据此会误叙玩家自己吃了。这里逐处改写为客人吃（同根同源，不留二手事实）。
+  result.logs = (result.logs || []).filter((l) => !/气血回复/.test(l?.text || ""));
+  result.logs.unshift({
+    t: "stat",
+    text: `  「${dishName || "席上菜"}」端给座上的${guestName} · 收银 ${pay} 两 · 好感 +${favor}`,
+  });
+  if (typeof result.settle === "string") {
+    result.settle = result.settle.replace(
+      "玩家随即趁热吃了。",
+      `玩家把菜端给座上的${guestName}，是客人吃的——叙事写客人品菜与掌柜收银，不写玩家自食。`,
+    );
+  }
+  if (result.settleOptions?.settleFact) {
+    result.settleOptions = {
+      ...result.settleOptions,
+      settleFact: result.settleOptions.settleFact.replace(
+        "，趁热吃了",
+        `，端给座上的${guestName}吃了，收银${pay}两、好感+${favor}`,
+      ),
+    };
+  }
   result.served = { guest: guestName, tier, pay, favor, score: result.cook.score };
   return result;
 }

@@ -198,3 +198,20 @@ describe("客人吃≠玩家吃（Review 修：自用回血/buff 不进玩家账
     expect(result.changes.char.money).toBeGreaterThan(100); // 银两照收
   });
 });
+
+describe("叙事事实同源（Review 修：不写玩家自食）", () => {
+  it("logs 不含气血回复增益行、settleFact 含客人名且不含「趁热吃了」、settle 写明客人吃", () => {
+    const state = mkState();
+    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
+    const result = serveDishToGuest(state, { guestName: "拉姆", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖", dishName: "牦牛骨汤" });
+    const allLogs = (result.logs || []).map((l) => l.text).join("\n");
+    expect(allLogs).not.toMatch(/气血回复/);
+    expect(allLogs).toContain("拉姆"); // 收银/好感行在
+    expect(allLogs).toContain("灶上评分"); // 评分行保留
+    expect(result.settleOptions.settleFact).toContain("拉姆");
+    expect(result.settleOptions.settleFact).not.toContain("趁热吃了");
+    expect(result.settleFact ?? result.settleOptions.settleFact).toContain("收银");
+    expect(result.settle).toContain("客人吃");
+    expect(result.settle).not.toContain("玩家随即趁热吃了");
+  });
+});
