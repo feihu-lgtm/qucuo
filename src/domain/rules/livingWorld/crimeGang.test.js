@@ -75,6 +75,17 @@ describe("暗流群战：事件生成即组队持久化", () => {
     }
   });
 
+  it("群战主犯战斗数据齐备：moveset/carriedItems/combatStats 不缺位（TeamDuel 不自行补齐，防卡死选招）", () => {
+    const hit = gangCrime();
+    const lineup = duelLineup({}, hit.perp);
+    const leader = lineup.enemies[0];
+    expect(Array.isArray(leader.moveset)).toBe(true);
+    expect(leader.combatStats).toBeTruthy();
+    expect(Array.isArray(leader.carriedItems)).toBe(true);
+    // 补齐不吞 crimeTag 字段：展开复制保留 crimeGang/lethal 等（ensureNpcCombatData 幂等扩散）
+    expect(Array.isArray(leader.crimeGang)).toBe(true);
+  });
+
   it("收场：brave_win 事实提及同伙散逃，事件清空，房间无团伙残留", () => {
     const hit = gangCrime();
     const closed = closeCrime(hit.state, hit.active, { outcome: "brave_win" });
@@ -106,6 +117,8 @@ describe("1v1/2v2 回归锁：无团伙行为逐字不变", () => {
     expect(lineup.enemies.length).toBe(2);
     expect(lineup.team).toBe(true);
     expect(lineup.enemies[1].name).toBe("黑犬");
+    // 无团伙时主犯原样出阵不补齐（1v1/2v2 逐字不变——DuelScreen 自行补齐的既有分工不动）
+    expect(lineup.enemies[0].moveset).toBeUndefined();
   });
 
   it("foeCrimeGangUnits：无 crimeGang/非数组/同伴身份皆空数组", () => {

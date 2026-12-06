@@ -11,7 +11,7 @@
 // - 雪豹是固定的具名角色，不是随机生成的路人——七维/招式一次性生成后写死，
 //   不会每次战斗都不一样（跟 npcGeneration.js"出生固化"同一个哲学）。
 // - 战力走统一战力曲线（atkFromWaigong/hpFromNeigong），蓝档(levelCap=2)，
-import { generateNpcAttributes, getTierPower, hpFromNeigong, deriveSignatureMoveset } from "../npc/npcGeneration.js";
+import { ensureNpcCombatData, generateNpcAttributes, getTierPower, hpFromNeigong, deriveSignatureMoveset } from "../npc/npcGeneration.js";
 import { findAdventurerByName, isSharedFollowerName, isArtifactFollower } from "../follower/followers.js";
 import { ocSignatureMoves, ocSignatureMovesPreferred } from "./ocKungfu.js";
 import { deriveMovesetFromSig, generateNpcMoveset } from "../npc/npcMovesets.js";
@@ -415,7 +415,14 @@ export function duelAllies(companionState, foe) {
 // 切磋阵容：己方=玩家+出战伙伴，敌方=对手+其随从（followerDuel.js）；任一边多于一人走团战，否则 1v1。
 export function duelLineup(companionState, foe) {
   // BATTLE-2 助纣为虐：行凶者站到你这边，排在出战伙伴之后（无伙伴时由他顶出战位）。
-  const allies = [...duelAllies(companionState, foe), ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = [foe, ...[...foeFollowerUnits(foe), ...foeCrimeGangUnits(foe)].filter((u) => !followingCompanionKey(companionState, u.name))];
+  const allies = [...duelAllies(companionState, foe), ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = (() => {
+    const extras = [...foeFollowerUnits(foe), ...foeCrimeGangUnits(foe)].filter((u) => !followingCompanionKey(companionState, u.name));
+    // 团伙群战的主犯多是过路恶徒（生成时只带名号随身，战斗数据"开打时按常规补齐"）——
+    // TeamDuel 不像 1v1 DuelScreen 那样自行补齐，主犯无 moveset 会卡死选招，这里只读补齐。
+    // ensureNpcCombatData 幂等且扩散保留 lethal/crimeId 等字段；无团伙时主犯原样出阵，1v1/2v2 逐字不变。
+    const leader = foeCrimeGangUnits(foe).length ? ensureNpcCombatData(foe) : foe;
+    return [leader, ...extras];
+  })();
   return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };
 }
 
