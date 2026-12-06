@@ -4,6 +4,7 @@
 //   - 奖励码引用的门派、品阶、六维、势力、局势卡真实存在
 //   - 人物引用合规：角色来人势力在册、oc 人物槽格式合法、不新造具名人物
 // 机制侧行为测试（抽人、检定、结算）仍在 scripts/roadEvents/roadEvents.test.js。
+import { CATALOG_INDEX } from "../items/catalog.js";
 import { describe, expect, it } from "vitest";
 import {
   ROAD_EVENTS, ROAD_EVENT_CATEGORIES, CATEGORY_KEYS, PLACE_TAGS, ALL_TAGS, SITUATION_IDS,
@@ -46,7 +47,7 @@ const PASSER_FACTIONS = new Set([...FACTIONS.map((f) => f.name), "散人"]);
 const FACTION_NAMES = new Set(FACTIONS.map((f) => f.name));
 const SCHOOLS = new Set([...Object.keys(SKILL_CATALOG), "any"]);
 const SIX_STATS = ["根骨", "悟性", "体魄", "魅力", "智谋", "身法", "气运"];
-const REWARD_RE = /^(silver:[+-]\d+|hp:[+-]\d+|item:[^:|]+:(白|绿|蓝|紫|橙|红|roll(?:\+1)?)|skill:[^:|]+:(白|绿|蓝|紫|橙|红|roll):(?:成长|独门)|stat:[^+|]+\+1|exp:\+\d+|pot:\+\d+|rep:[^+|]+[+-]\d+|aff:[+-]\d+|ally|mate|beast:[^:|]+:(?:坐骑|兽伴)|cond:[^:|]+:\d+|clue|pact|scene|tension:[^:|]+\/[^:|]+[+-]\d+|situation:[+-][\w]+|trigger:[\w]+(?::[\w]+)?)$/;
+const REWARD_RE = /^(silver:[+-]\d+|hp:[+-]\d+|item:[^:|]+:(白|绿|蓝|紫|橙|红|roll(?:\+1)?)|skill:[^:|]+:(白|绿|蓝|紫|橙|红|roll):(?:成长|独门)|stat:[^+|]+\+1|exp:\+\d+|pot:\+\d+|rep:[^+|]+[+-]\d+|aff:[+-]\d+|ally|mate|beast:[^:|]+:(?:坐骑|兽伴)|cond:[^:|]+:\d+|named:[^|]+|clue|pact|scene|tension:[^:|]+\/[^:|]+[+-]\d+|situation:[+-][\w]+|trigger:[\w]+(?::[\w]+)?)$/;
 
 const rewardCodesOf = (e) => [e.win, e.lose, e.alt].join("|").split("|").filter(Boolean);
 
@@ -142,6 +143,8 @@ describe("路遇事件数据入库校验", () => {
       expect(["", "昼", "夜"].includes(e.time), e.id).toBe(true);
       for (const code of rewardCodesOf(e)) {
         expect(REWARD_RE.test(code), `${e.id} 无法解析的奖励码「${code}」`).toBe(true);
+        // COOK-1：named 码引用的具名物必须在物品名录里
+        if (code.startsWith("named:")) expect(CATALOG_INDEX[code.slice(6)], `${e.id} 名录里没有 ${code}`).toBeTruthy();
         if (code.startsWith("skill:")) {
           expect(SCHOOLS.has(code.split(":")[1]), `${e.id} 未知门派 ${code}`).toBe(true);
         }

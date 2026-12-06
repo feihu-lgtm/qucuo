@@ -209,6 +209,7 @@ export const DUANAN_POST_CONFIG = withDungeonDefaults({
     iron: {
       moneyRange: [45, 75], expRange: [8, 14], potRange: [10, 18],
       items: [
+        { name: "跑马会炭烤架", category: "misc", quality: "绿", onceFlag: "cookware_found_kaojia" }, // COOK-1 锅具谱：铁箱唯一掉落
         { name: "血槽铁刀", category: "weapon", quality: "蓝" },
         { name: "狼裘大氅", category: "armor", quality: "蓝" },
         { name: "藏红花活血丸", category: "misc", quality: "绿" },
@@ -742,6 +743,7 @@ export const JINGGUAN_GHOST_MARKET_CONFIG = withDungeonDefaults({
     iron: {
       moneyRange: [48, 82], expRange: [9, 15], potRange: [10, 19],
       items: [
+        { name: "锦官城珐琅砂锅", category: "misc", quality: "蓝", onceFlag: "cookware_found_falan" }, // COOK-1 锅具谱：铁箱唯一掉落
         { name: "铁算盘尺", category: "weapon", quality: "蓝" },
         { name: "锦官制式软甲", category: "armor", quality: "蓝" },
         { name: "百香纱衣", category: "armor", quality: "蓝" },

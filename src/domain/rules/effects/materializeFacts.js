@@ -160,6 +160,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           item = {
             id, name: fact.itemName, category: fallbackCategory, quality: fallbackQuality,
             desc: fact.desc || "来历成谜的物件（编译缺失兜底）",
+            ...(Array.isArray(fact.tags) ? { tags: [...fact.tags] } : {}), // COOK-1：名录具名物（锅具）带标签落袋
             ...statsForQuality(fallbackCategory, fallbackQuality),
           };
         }

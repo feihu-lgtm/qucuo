@@ -40,6 +40,7 @@ export const TECHNIQUE_TRAIT = Object.freeze({
 // ── 锅具谱（18 口）───────────────────────────────────────────────────────
 // traits 灶性；origin 产地；camp 能否野炊；hpBonus / turnsBonus 按技法键或 all 键加成。
 // sellAt：哪个据点的哪类铺子（铁铺 / 杂货）按产地上架；ground：「据点·内层房间」地上可捡；
+// groundGate：已得过这么多口锅才在地上现身（红品古鼎要阅锅过半才认得出）；
 // dungeon：哪座地宫首领随身；commission：哪个据点铁铺拿「熟铁料」加银两定制；
 // gift：靠人情赠礼（COOK-6 接线），这里只登记来路。每口锅全图只掉一次（cookware_found_<id> 旗）。
 // 以下字段先登记、后续批次生效：slotBonus（多下一道料）、brewOnly（酿酒专用）、
@@ -102,7 +103,7 @@ export const COOKWARE = [
     hpBonus: { all: 0.12 }, turnsBonus: { all: 10 }, dungeon: "归墟青铜宫",
     desc: "鸭子河畔淘沙人挖出来的，仿商周制式。全技法回血 +12%、buff +10，炖肉有金石气。" }),
   pot({ id: "jinyincuoding", name: "琼隆古墟金银错鼎", quality: "红", origin: "琼隆古墟", traits: [...STOVE_TRAITS],
-    hpBonus: { all: 0.15 }, qualityUp: true, ground: "琼隆古墟·掘藏奇珍阁", groundDesc: "奇珍阁后墙塌开的掘藏洞里，半截金银错铜鼎埋在碎石下，日月纹与大鹏纹在暗处幽幽反光。",
+    hpBonus: { all: 0.15 }, qualityUp: true, ground: "琼隆古墟·掘藏奇珍阁", groundGate: 9, groundDesc: "奇珍阁后墙塌开的掘藏洞里，半截金银错铜鼎埋在碎石下，日月纹与大鹏纹在暗处幽幽反光。",
     desc: "古象雄王族祭宴用的金银错铜鼎，纹饰里嵌着日月与大鹏。全部灶性，全技法回血 +15%，出品品阶升一档。" }),
 ];
 export const COOKWARE_BY_ID = Object.fromEntries(COOKWARE.map(c => [c.id, c]));
@@ -120,7 +121,7 @@ export function cookwareSources(cookware) {
   const out = [];
   if (cookware.default) out.push("溪边小屋灶房自带");
   for (const s of cookware.sellAt || []) out.push(`${s.district}${s.shop === "铁铺" ? "铁铺" : "的货郎杂货"}有卖`);
-  if (cookware.ground) out.push(`${cookware.ground}地上能捡到`);
+  if (cookware.ground) out.push(`${cookware.ground}地上能捡到${cookware.groundGate ? `（先集够 ${cookware.groundGate} 口锅才认得出）` : ""}`);
   if (cookware.dungeon) out.push(`${cookware.dungeon}守宫首领身上`);
   if (cookware.commission) out.push(`${cookware.commission}铁铺拿熟铁料定制`);
   if (cookware.gift) out.push(`${cookware.gift}交情深了会相赠`);

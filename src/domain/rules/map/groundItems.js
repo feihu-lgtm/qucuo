@@ -172,6 +172,7 @@ for (const potSpec of COOKWARE.filter((c) => c.ground)) {
   (COOKWARE_GROUND[potSpec.ground] ||= []).push({
     name: potSpec.name, category: "misc", quality: potSpec.quality,
     desc: potSpec.groundDesc || potSpec.desc, onceFlag: cookwareFoundFlag(potSpec.id),
+    ...(potSpec.groundGate ? { gateFlagPrefix: "cookware_found_", gateCount: potSpec.groundGate } : {}),
   });
 }
 export const GROUND_ITEMS_INNER = Object.fromEntries(

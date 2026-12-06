@@ -202,9 +202,13 @@ export function rollChestRewards(chestTier, config, {
     notes: [],
   };
 
-  if (pool.items?.length) {
-    const picked = pool.items[Math.floor(rng() * pool.items.length) % pool.items.length];
-    out.items.push({ ...picked });
+  // COOK-1：带 onceFlag 的全图唯一物（锅具）已得过、身上有或本趟已开出过，就从池里剔掉
+  const heldItemNames = new Set([...(playerInv || []), ...(lootItems || [])].map((it) => (typeof it === "string" ? it : it?.name)).filter(Boolean));
+  const itemPool = (pool.items || []).filter((it) => !it.onceFlag || !((playerFlags || []).includes(it.onceFlag) || heldItemNames.has(it.name)));
+  if (itemPool.length) {
+    const picked = itemPool[Math.floor(rng() * itemPool.length) % itemPool.length];
+    const { onceFlag: _once, ...plain } = picked;
+    out.items.push(plain);
   }
 
   // 武学槽：已学会自动折算潜能
