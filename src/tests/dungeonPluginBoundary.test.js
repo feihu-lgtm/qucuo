@@ -47,6 +47,10 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/livingWorld/streetCrime.js", "utils/buffSystem.js",
   // FEAST-3：掌勺三巡同桌逐人判定（culinaryProfile 口味档案）与犯忌好感落账（npcAwareness 角色账通道）。
   "domain/rules/kitchen/culinaryProfile.js", "domain/rules/npc/npcAwareness.js",
+  // FEAST-3 PR-B：断料补料扣食材袋（pouch 分区口径）、投毒识破复用 darkGiftHook 同链（cookAlchemy）、
+  // 帮厨走 #857 busySnack 通道（suTangKitchen）、识破结仇立生气账（stealSystem anger 通道）。
+  "domain/rules/economy/pouch.js", "domain/rules/economy/cookAlchemy.js",
+  "domain/rules/companion/suTangKitchen.js", "domain/rules/combat/stealSystem.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",

@@ -12,6 +12,13 @@ import {
 import { applyCeremonyMeter } from "../../domain/rules/dungeon/ceremony.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { markNpcAsKnown } from "../../domain/rules/npc/npcAwareness.js";
+import {
+  banquetHelpers, helperBonusOf, shortageRoundOf, shortageCover, SHORTAGE_SILVER,
+  poisonRoundOf, poisonSourceOf, poisonDetect,
+} from "../../domain/rules/dungeon/feastService.js";
+import { recordBusySnack, nextBusySnack, busySnackEligible } from "../../domain/rules/companion/suTangKitchen.js";
+import { createAngryState } from "../../domain/rules/combat/stealSystem.js";
+import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
 
@@ -53,6 +60,10 @@ export function probeBanquetRound(state, { id } = {}) {
   if (b.round >= BANQUET_ROUNDS) return REFUSE("三巡已毕，席面圆满");
   const dishes = roundDishes(state?.varTree?.世界?.灶艺?.dishes, b.mark, district);
   if (!dishes.length) return REFUSE(`还没在${district}灶上做出新菜——没菜不成巡`);
+  // 断料意外（FEAST-3 PR-B）：hash 定巡次，须真实补料——两件生料或应急采买银，补不起办不下去
+  if (b.round + 1 === shortageRoundOf(id) && !shortageCover(state)) {
+    return REFUSE(`灶上断料——须补两件生料或 ${SHORTAGE_SILVER} 两应急采买，凑不齐这一巡开不了`);
+  }
   return PASS;
 }
 
@@ -71,6 +82,20 @@ export function settleBanquetRound(state, { id } = {}) {
   const result = scoreBanquetRound(dishes, diners);
   const secondKey = config.meters?.find((m) => m.key !== "礼数")?.key;
 
+  // ── FEAST-3 PR-B 三意外确定性判定（全部随玩家主动上菜这一行动结算）──────
+  const round = b.round + 1;
+  const day = dayOfTime(state.time);
+  // 帮厨分派：好感≥40 在队同伴并行帮厨加成；苏唐走 busySnack 通道占当日额度
+  const helpers = banquetHelpers(state);
+  const suTangActive = helpers.includes("苏唐") && busySnackEligible(state?.companionState, day);
+  const helperBonus = helperBonusOf(helpers, state, day);
+  const meterDeltaTotal = result.meterDelta + helperBonus;
+  // 断料：probe 已保覆盖；这里取定实扣清单
+  const shortage = round === shortageRoundOf(id) ? shortageCover(state) : null;
+  // 投毒：溯源仇怨/暗流账，取不到不出；识破复用 judgePoisonAttempt 同一检定链
+  const poisoner = round === poisonRoundOf(id) ? poisonSourceOf(state.varTree, district) : null;
+  const poison = poisoner ? poisonDetect(state, id, round, poisoner) : null;
+
   const changes = {
     // 真实耗时：一巡一席酒，游戏时间 +1 时辰
     time: (state.time || 0) + 1,
@@ -82,11 +107,20 @@ export function settleBanquetRound(state, { id } = {}) {
       const redishes = roundDishes(prev?.世界?.灶艺?.dishes, lb.mark, district);
       if (!redishes.length || lb.round >= BANQUET_ROUNDS) return prev;
       let next = latest;
-      if (secondKey && result.meterDelta !== 0) {
-        next = applyCeremonyMeter(config, next, secondKey, result.meterDelta, { reason: `三巡第${lb.round + 1}巡` });
+      if (secondKey && meterDeltaTotal !== 0) {
+        next = applyCeremonyMeter(config, next, secondKey, meterDeltaTotal, { reason: `三巡第${lb.round + 1}巡` });
       }
       if (result.offendedNames.length) {
         next = applyCeremonyMeter(config, next, "礼数", -OFFEND_ETIQUETTE_COST * result.offendedNames.length, { reason: "席面犯忌" });
+      }
+      // 投毒落账：识破礼数 +5（当众拿下投毒者）；未破 礼数/主题条各 -10（宾客中毒席面大乱）
+      if (poison) {
+        if (poison.detected) {
+          next = applyCeremonyMeter(config, next, "礼数", 5, { reason: "识破投毒" });
+        } else {
+          next = applyCeremonyMeter(config, next, "礼数", -10, { reason: "投毒误席" });
+          if (secondKey) next = applyCeremonyMeter(config, next, secondKey, -10, { reason: "投毒误席" });
+        }
       }
       next = { ...next, banquet: advanceBanquet(next, { dishes: redishes, result }) };
       const world = prev?.世界 || {};
@@ -98,18 +132,72 @@ export function settleBanquetRound(state, { id } = {}) {
         const cur = attrs.好感度 ?? 0;
         out = { ...out, 角色: { ...out.角色, [name]: { ...attrs, 好感度: Math.max(0, cur - 10) } } };
       }
+      // 应急采买银入采买账（后台在册则实支累账；不在册也是真花掉——银两已离玩家腰包）
+      if (shortage?.silver > 0) {
+        const feast = out.世界?.盛事?.[id];
+        if (feast?.后台?.configured) {
+          const backend = { ...feast.后台, spent: (feast.后台.spent || 0) + shortage.silver };
+          out = { ...out, 世界: { ...out.世界, 盛事: { ...out.世界.盛事, [id]: { ...feast, 后台: backend } } } };
+        }
+      }
+      // 投毒角色账：识破——宿敌立生气账（结仇走既有 anger 通道，与 darkGiftHook 同口径）；
+      // 未破——主家对掌勺（玩家）震怒记仇？不——主家好感账只降玩家在主家眼中的分量，
+      // 此处按既有通道从简：犯忌动怒之外不再株连宾客，席面计量已如实重罚。
+      if (poison?.detected && poisoner?.type === "宿敌") {
+        out = markNpcAsKnown(out, poisoner.name);
+        const attrs = out.角色?.[poisoner.name] || {};
+        const anger = attrs.生气状态?.active ? attrs.生气状态 : createAngryState("投毒被当众识破", Date.now());
+        out = {
+          ...out,
+          角色: {
+            ...out.角色,
+            [poisoner.name]: { ...attrs, 生气状态: { ...anger, attempts: [...(anger.attempts || []), { kind: "poison", detail: `盛事${id}`, time: Date.now() }].slice(-10) } },
+          },
+        };
+      }
+      if (poison && !poison.detected && cur.cast?.protagonist) {
+        out = markNpcAsKnown(out, cur.cast.protagonist);
+        const attrs = out.角色?.[cur.cast.protagonist] || {};
+        const fav = attrs.好感度 ?? 0;
+        out = { ...out, 角色: { ...out.角色, [cur.cast.protagonist]: { ...attrs, 好感度: Math.max(0, fav - 10) } } };
+      }
       return out;
     },
   };
+  // 断料实扣：生料出背包（逐名销第一件）、应急采买银出腰包——真实扣食材/采买账
+  if (shortage) {
+    if (shortage.materials.length) {
+      const inv = [...(state.inv || [])];
+      for (const name of shortage.materials) {
+        const idx = inv.findIndex((it) => (typeof it === "object" ? it?.name : it) === name);
+        if (idx >= 0) inv.splice(idx, 1);
+      }
+      changes.inv = inv;
+    }
+    if (shortage.silver > 0) {
+      changes.char = { ...(state.char || {}), money: Math.max(0, (state.char?.money ?? 0) - shortage.silver) };
+    }
+  }
+  // 苏唐帮厨占用当日 busySnack 额度（她的同行账走 #857 通道，银两/时间一概不碰）
+  if (suTangActive) {
+    const pick = nextBusySnack(state.companionState);
+    changes.companionState = recordBusySnack(state.companionState, { day, index: pick.index });
+  }
+
   // 事实种子：只预制提示词事实，正文 AI 现写
   const dishNames = dishes.map((d) => d.name || "无名菜").join("、");
   const pleased = result.perDiner.filter((d) => !d.offended && d.avg >= 60).map((d) => d.name);
   const facts = [
     `场景：${district}喜事·${config.displayName || "开席"}（三巡第${b.round + 1}巡）`,
     `玩家掌勺上菜：${dishNames}`,
-    `系统事实：本巡席面总评 ${Math.round(result.roundAvg)} 分（基准 50）${result.meterDelta !== 0 ? `，${secondKey || "口碑"}${result.meterDelta > 0 ? "+" : ""}${result.meterDelta}` : ""}。`,
+    `系统事实：本巡席面总评 ${Math.round(result.roundAvg)} 分（基准 50）${meterDeltaTotal !== 0 ? `，${secondKey || "口碑"}${meterDeltaTotal > 0 ? "+" : ""}${meterDeltaTotal}` : ""}。`,
     pleased.length ? `吃得满意的宾客：${pleased.join("、")}。` : "",
     result.offendedNames.length ? `犯忌动怒的宾客：${result.offendedNames.join("、")}（菜犯其忌口，好感降）。` : "无人犯忌。",
+    helpers.length ? `帮厨上灶：${helpers.join("、")}${suTangActive ? "（苏唐出拿手小吃）" : ""}，席面加成 +${helperBonus}。` : "",
+    shortage ? `系统事实：灶上断料，玩家补${shortage.materials.length ? `生料${shortage.materials.join("、")}` : ""}${shortage.silver ? `${shortage.silver}两应急采买` : ""}才开出这一巡。` : "",
+    poison ? (poison.detected
+      ? `系统事实：${poisoner.type}${poisoner.name}往席面投毒，被玩家当众识破拿下，宾客称快。`
+      : `系统事实：${poisoner.type}${poisoner.name}往席面投毒未被察觉，宾客吃坏席面大乱，主家震怒。`) : "",
   ].filter(Boolean).join("\n");
   return { changes, facts };
 }
