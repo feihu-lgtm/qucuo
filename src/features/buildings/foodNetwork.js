@@ -14,6 +14,7 @@ import { withdrawalSummary } from "../bank/logic.js";
 import { pigeonDelayShichen } from "../pigeon/logic.js";
 import { applyInboundLetter } from "../pigeon/inbound.js";
 import { worldLensForState } from "./worldLens.js";
+import { bankRateMult } from "../../domain/rules/livingWorld/buildingRules/finance.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { isCompanionUnlockedByName, activeCompanion } from "../../domain/rules/companion/companion.js";
 import { slainNames } from "../../domain/rules/combat/lethal.js";
@@ -297,7 +298,7 @@ export function settleFoodNetwork(state) {
   const net = { ...resolved.net, shops };
   const pins = shopPins(state, net);
   if (JSON.stringify(net) === JSON.stringify(net0) && !pins.length) return null;
-  const bank = remit.amount > 0 ? withdrawalSummary(state) : null;
+  const bank = remit.amount > 0 ? withdrawalSummary(state, { rateMult: bankRateMult(worldLensForState(state)) }) : null;
   const logs = [...resolved.logs];
   if (remit.amount > 0) logs.push({ t: "sys", text: `  永盛钱庄汇票到：各分号账房共${remit.amount}两已划入你的存款。` });
   return {

@@ -7,6 +7,7 @@ import {
 import { readFoodNetwork, rollIncident, SHOP_SITE_BY_KEY, PANTRY_MAX, weekOfDay } from "../../domain/rules/kitchen/foodNetwork.js";
 import { runRendezvous, sendRendezvousLetter, pendingRendezvousWith } from "../pigeon/rendezvous.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { withdraw } from "../bank/logic.js";
 
 const DAY = 24;
 const LAOSUN = { id: "resident_laosun", name: "老孙" };
@@ -58,6 +59,12 @@ describe("COOK-9b 周划钱庄", () => {
     expect(out.logs.some((l) => l.text.includes("永盛钱庄"))).toBe(true);
     const again = foodNetworkRule.run(next);
     expect(again?.changes?.deposit).toBeUndefined();
+  });
+  it("Review 回归：周划并本金按取款同口径的局势利率算，划后即取与划前即取再加账房一致", () => {
+    const s = withShop({ ...away(opened()), time: 40 * DAY + 2, deposit: 1000, depositedAt: 30 * DAY + 2 }, { till: 50, lastSettledDay: 39 }, { lastRemitWeek: 4 });
+    const next = apply(s, settleFoodNetwork(s));
+    const before = apply(s, withdraw(s)).char.money;
+    expect(apply(next, withdraw(next)).char.money).toBe(before + 50);
   });
   it("首周只立周序不划；账房为 0 时不写存款", () => {
     const s = withShop({ ...away(opened()), time: 21 * DAY + 2 }, { till: 50, lastSettledDay: 20 });
