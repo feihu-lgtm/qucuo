@@ -56,13 +56,17 @@ export function migrateMartialDims(char = {}) {
 
   // 已有 martialDims（新档/迁移后重读）：逐键清洗，缺项按迁移值兜底，
   // 非法值钳回 0–100，未知键丢弃（防脏数据漫进战斗结算）。
+  // dims/arts 必须真是对象才可用 in——脏档里是非空字符串/数字等真值原始类型时，
+  // 「k in 原始类型」直接抛 TypeError 会把整个读档链路炸崩（Review BUG）。
+  const dimsObj = existing.dims && typeof existing.dims === "object" ? existing.dims : null;
+  const artsObj = existing.arts && typeof existing.arts === "object" ? existing.arts : null;
   const cleanDims = {};
   for (const k of DIM_KEYS) {
-    cleanDims[k] = existing.dims && k in existing.dims ? clampGong(existing.dims[k]) : dims[k];
+    cleanDims[k] = dimsObj && k in dimsObj ? clampGong(dimsObj[k]) : dims[k];
   }
   const cleanArts = {};
   for (const k of ART_KEYS) {
-    cleanArts[k] = existing.arts && k in existing.arts ? clampGong(existing.arts[k]) : arts[k];
+    cleanArts[k] = artsObj && k in artsObj ? clampGong(artsObj[k]) : arts[k];
   }
   // 已有档：保留原底子快照；缺底子（手写/脏档）按当前迁移值补，同样不白送
   const base = { ...dims, ...(existing.base && typeof existing.base === "object" ? existing.base : {}) };

@@ -59,6 +59,14 @@ describe("旧档平滑迁移", () => {
     expect(md.arts.屠龙).toBeUndefined();
     expect(md.arts.刀法).toBe(20); // 缺项按 waigong 迁移兜底
   });
+  it("脏档健壮性：dims/arts 为字符串等原始类型不抛异常、按迁移兜底", () => {
+    expect(() => migrateMartialDims({ neigong: 10, martialDims: { dims: "corrupted", arts: 42 } })).not.toThrow();
+    const md = migrateMartialDims({ neigong: 10, waigong: 20, martialDims: { dims: "corrupted", arts: 42 } });
+    expect(md.dims.内功).toBe(10); // dims 非对象 → 全量按迁移兜底
+    expect(md.arts.剑法).toBe(20);
+    expect(hasMartialDims({ martialDims: md })).toBe(true);
+  });
+
   it("buildInitialGameState 读档恢复后 char.martialDims 齐备", () => {
     const restored = {
       snap: {
