@@ -8,6 +8,7 @@
 import {
   buildVariantConfig, variantRiteBlock, playerAtVariant, VARIANT_LABELS,
 } from "../../domain/rules/dungeon/feastVariants.js";
+import { buildFuneralConfig, FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
 import {
   climaxTalkBlock, climaxTalkOutcome, climaxDemandSilver,
 } from "../../domain/rules/dungeon/feastClimax.js";
@@ -23,6 +24,9 @@ import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { createRng } from "../../utils/rng.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
+
+// 红事/白事同引擎：config 按 cast.kind 分发，白事走 funeralVariants 独立模块。
+export const configOfKind = (kind, args) => (kind === FUNERAL_KIND ? buildFuneralConfig(args) : buildVariantConfig(kind, args));
 
 const hashOf = (s) => {
   let h = 2166136261;
@@ -51,7 +55,7 @@ export function probeVariantRite(state, { id, riteId } = {}) {
   const cur = readCeremony(state.varTree, id);
   if (!cur || cur.status !== "running") return REFUSE("喜事不在办");
   const kind = cur.cast?.kind;
-  const config = buildVariantConfig(kind, { id, district: cur.cast?.district || "" });
+  const config = configOfKind(kind, { id, district: cur.cast?.district || "" });
   const stage = currentStage(config, cur);
   if (!stage?.rites?.includes(riteId)) return REFUSE("眼下不是办这件仪程的时候");
   if (cur.doneRites.includes(riteId)) return REFUSE("这件仪程已经办过了");
@@ -65,7 +69,7 @@ export function settleVariantRite(state, { id, riteId } = {}) {
   if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "sys", text: `  ${probe.refuse}` }] : [] };
   const cur = readCeremony(state.varTree, id);
   const kind = cur.cast?.kind;
-  const config = buildVariantConfig(kind, { id, district: cur.cast?.district || "" });
+  const config = configOfKind(kind, { id, district: cur.cast?.district || "" });
   const stage = currentStage(config, cur);
   const changes = {
     ...ceremonyChange(id, (latest) => (latest ? completeRite(config, latest, riteId) : latest)),

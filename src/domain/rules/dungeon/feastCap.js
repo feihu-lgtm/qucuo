@@ -2,6 +2,7 @@
 // 仪程钟在本 tick 内耗尽的盛事即散席，不占名额；否则长时间跳转跨午夜时，
 // 将散未散的空壳会把当日婚礼/变体整日挤没（ hash 按日收口，过日不再来）。
 import { buildWeddingConfig } from "./weddingFeast.js";
+import { buildFuneralConfig, FUNERAL_KIND } from "./funeralVariants.js";
 import { buildVariantConfig, VARIANT_KINDS } from "./feastVariants.js";
 import { advanceCeremonyClock } from "./ceremony.js";
 
@@ -9,6 +10,7 @@ const configFor = (id, cast) => {
   const kind = cast?.kind;
   if (kind && VARIANT_KINDS.includes(kind)) return buildVariantConfig(kind, { id, district: cast?.district || "" });
   if (id.startsWith("wedding_")) return buildWeddingConfig({ id, district: cast?.district || "" });
+  if (kind === FUNERAL_KIND) return buildFuneralConfig({ id, district: cast?.district || "" });
   return null;
 };
 

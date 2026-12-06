@@ -187,7 +187,7 @@ export function castVariant(kind, { residents = [], seedStr = "", protagonistNam
 export const playerAtVariant = (state, cast) => !!state?.room?.name && state.room.name === cast?.district;
 
 // 灶类仪程集合：须在该据点灶上真实做菜（seq 晚于开张序号）。
-const COOK_RITES = new Set(["头菜", "红蛋席", "寿面"]);
+const COOK_RITES = new Set(["头菜", "红蛋席", "寿面", "豆腐饭"]);
 // 酒类仪程：真喝真扣气血。
 const DRINK_RITES = new Set(["三巡", "壮行酒"]);
 // 诗才仪程：悟性门槛。
@@ -220,6 +220,9 @@ export function variantRiteBlock(state, kind, riteId, ctx = {}) {
   const KNOWN_RITES = new Set([
     "拜寿礼", "谢客礼", "洗儿礼", "谢礼", "剪彩", "鸣炮", "谢宾礼",
     "敬师茶", "立门规", "谢师礼", "传艺礼", "立擂", "定亲礼",
+    // FEAST-5a 白事司礼仪程（发丧帖/设灵堂/烧纸哭丧/道场诵经/摔丧盆/抬棺起灵/安葬礼/宣读遗嘱）：
+    // 真实到场行礼即真实动作放行；豆腐饭走灶闸（COOK_RITES）。
+    "发丧帖", "设灵堂", "烧纸哭丧", "道场诵经", "摔丧盆", "抬棺起灵", "安葬礼", "宣读遗嘱",
   ]);
   if (KNOWN_RITES.has(riteId)) return null;
   return { reason: `未知仪程「${riteId}」` };

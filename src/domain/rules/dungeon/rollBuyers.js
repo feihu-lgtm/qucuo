@@ -6,7 +6,7 @@
 import { seededRand } from "../../../utils/seededRandom.js";
 import { OUTLAW_GROUPS } from "../../data/livingWorld/outlawGroups.js";
 import { VENDOR_OFFERS } from "./organizerBackend.js";
-import { ceremonyNpcAvailable } from "./feastVariantLifeEvent.js";
+import { ceremonyNpcAvailable } from "./ceremonyNpcAvailable.js";
 
 // 财力定档：土司/员外/掌柜/千金/公子/当家/庄主/会首 富户；minor/穷苦/伙计/仆 穷苦；其余寻常。
 const WEALTHY_RE = /土司|员外|掌柜|千金|公子|当家|庄主|会首|教主|掌门|寨主|头人|锅头/;
