@@ -149,3 +149,81 @@ export function validateMarketFairConfig(cfg) {
   }
   return errors;
 }
+
+const CEREMONY_ENTRANCE_KEYS = ["participant", "artisan", "organizer"];
+
+/**
+ * 校验盛事活动副本（kind:"ceremony"，设计稿 §5.4）配置：13×13 外壳 + 仪程阶段 floors、
+ * 两条共享计量条（必含「礼数」）、三入口与各自事件池、九类 eventSeeds（禁 nsfw）、专属房名不撞生成名。
+ * @returns {string[]} 错误消息列表；空数组代表完全合规。
+ */
+export function validateCeremonyConfig(cfg) {
+  const errors = [];
+  const label = cfg?.displayName || cfg?.id || "未命名盛事";
+  if (cfg?.kind !== "ceremony") errors.push(`${label} kind 必须为 ceremony`);
+  for (const key of ["id", "displayName", "outerDistrict", "anchor", "bossRoom", "envTag"]) {
+    if (!cfg?.[key] || typeof cfg[key] !== "string") errors.push(`${label} 缺少字符串字段 ${key}`);
+  }
+  if (cfg?.gridSize !== 13) errors.push(`${label} gridSize 必须为 13`);
+  if (!Number.isFinite(cfg?.baseTier)) errors.push(`${label} 缺少 baseTier`);
+  if ((cfg?.prefixPool?.length ?? 0) < 6) errors.push(`${label} prefixPool 至少 6 项`);
+  if ((cfg?.suffixPool?.length ?? 0) < 6) errors.push(`${label} suffixPool 至少 6 项`);
+  if ((cfg?.descPool?.length ?? 0) < 3) errors.push(`${label} descPool 至少 3 项`);
+  if ((cfg?.exitsPool?.length ?? 0) !== 6) errors.push(`${label} exitsPool 必须恰好 6 项`);
+  if ((cfg?.puzzles?.length ?? 0) !== 3) errors.push(`${label} puzzles 必须恰好 3 道`);
+  if ((cfg?.enemies?.length ?? 0) < 5) errors.push(`${label} enemies 至少 5 名`);
+
+  const floors = Array.isArray(cfg?.floors) ? cfg.floors : [];
+  if (floors.length < 2 || floors.length > 8) errors.push(`${label} floors 须 2–8 个仪程阶段`);
+  const floorIds = new Set();
+  const rites = new Set();
+  for (const f of floors) {
+    if (!f?.id || floorIds.has(f.id)) errors.push(`${label} 阶段 id「${f?.id}」缺失或重复`);
+    floorIds.add(f?.id);
+    if (!f?.label) errors.push(`${label} 阶段「${f?.id}」缺 label`);
+    if (!Number.isInteger(f?.hours) || f.hours < 1 || f.hours > 24) errors.push(`${label} 阶段「${f?.id}」hours 须为 1–24 整时辰`);
+    for (const r of f?.rites || []) {
+      if (rites.has(r)) errors.push(`${label} 仪程「${r}」重复`);
+      rites.add(r);
+    }
+  }
+  if (cfg?.bossStage && !floorIds.has(cfg.bossStage)) errors.push(`${label} bossStage「${cfg.bossStage}」不是已知阶段`);
+
+  const meters = Array.isArray(cfg?.meters) ? cfg.meters : [];
+  if (meters.length !== 2) errors.push(`${label} meters 必须恰好 2 条`);
+  if (new Set(meters.map((m) => m?.key)).size !== meters.length) errors.push(`${label} meters key 重复`);
+  if (!meters.some((m) => m?.key === "礼数")) errors.push(`${label} meters 必含「礼数」`);
+  for (const m of meters) {
+    if (!m?.key || !Number.isInteger(m?.max) || m.max <= 0 || !Number.isInteger(m?.start) || m.start < 0 || m.start > m.max) {
+      errors.push(`${label} 计量条「${m?.key}」max/start 越界`);
+    }
+  }
+
+  const ent = cfg?.entrances || {};
+  if (ent.participant !== cfg?.anchor) errors.push(`${label} 参与者入口必须是 anchor 大门`);
+  const entNames = CEREMONY_ENTRANCE_KEYS.map((k) => ent[k]);
+  if (entNames.some((n) => !n || typeof n !== "string") || new Set(entNames).size !== 3) {
+    errors.push(`${label} 三入口须为三个不同房名`);
+  }
+  for (const k of CEREMONY_ENTRANCE_KEYS) {
+    const pool = cfg?.entrancePools?.[k];
+    if (!(pool?.length > 0) || pool.some((e) => !e?.kind || !e?.desc)) errors.push(`${label} entrancePools.${k} 缺事件`);
+  }
+
+  const kinds = new Set((cfg?.eventSeeds || []).map((e) => e.kind));
+  if (kinds.has("nsfw")) errors.push(`${label} eventSeeds 不得含 nsfw`);
+  for (const k of MARKET_FAIR_EVENT_KINDS) {
+    if (!kinds.has(k)) errors.push(`${label} eventSeeds 缺 ${k}`);
+  }
+
+  const special = [ent.artisan, ent.organizer, ...floors.flatMap((f) => f?.rooms || [])].filter(Boolean);
+  if (special.length > 12) errors.push(`${label} 专属房超过 12 间`);
+  const generated = new Set((cfg?.prefixPool || []).flatMap((p) => (cfg?.suffixPool || []).map((s) => p + s)));
+  const taken = new Set([cfg?.anchor, cfg?.bossRoom, ...(cfg?.exitsPool || []).map((e) => e?.name)]);
+  const seenSpecial = new Set();
+  for (const n of special) {
+    if (seenSpecial.has(n) || taken.has(n) || generated.has(n)) errors.push(`${label} 专属房「${n}」与其他房名冲突`);
+    seenSpecial.add(n);
+  }
+  return errors;
+}
