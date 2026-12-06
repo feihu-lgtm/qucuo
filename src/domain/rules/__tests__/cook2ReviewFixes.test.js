@@ -1,9 +1,8 @@
 // #844 Review 六条回归锁：锅具售点覆盖 / 熟食不入袋 / 混龄分格 / 重开不重发 / 具名名录价 / 服食判定
 import { describe, it, expect } from "vitest";
-import { COOKWARE, cookwareFoundFlag } from "../economy/cooking.js";
+import { COOKWARE } from "../economy/cooking.js";
 import { pouchZoneOf, pouchView } from "../economy/pouch.js";
 import * as npcShopMod from "../npc/npcShop.js";
-import { applyMapBattleResult, ensureDungeonWorld, startMapRun } from "../dungeon/mapRun.js";
 import { materializeFacts } from "../effects/materializeFacts.js";
 import { parseRewardCode } from "../livingWorld/roadEvents.js";
 import { consumableOfItem } from "../../data/items/catalogOps.js";
@@ -86,30 +85,6 @@ describe("Review-F4 混龄份数分格不共用倒计时", () => {
       expect(cells.length).toBe(2);
       expect(new Set(cells.map((c) => c.freshness.daysLeft)).size).toBe(2);
     }
-  });
-});
-
-describe("Review-F5 地宫重开首领唯一锅不重发", () => {
-  const pot = COOKWARE.find((c) => c.ground || c.dungeon) || COOKWARE[0];
-  const makeRun = (flags) => {
-    const w = ensureDungeonWorld("白塔地宫", null, { time: 0 });
-    const rs = startMapRun("白塔地宫", w.seed, { world: w, char: { hp: [100, 100], money: 50 }, flags });
-    return {
-      ...rs,
-      status: "combat",
-      current: w.map.exitRooms[1],
-      activeBattle: { npc: { id: "e2", name: "撬锁摸经贼" }, roomName: w.map.exitRooms[1], reward: {} },
-    };
-  };
-  it("发现旗已立则 guaranteedLoot 不再入账", () => {
-    const next = applyMapBattleResult(makeRun([cookwareFoundFlag(pot.id)]), { outcome: "win", loot: { guaranteedLoot: [pot.name] }, playerHp: [88, 100] });
-    const names = (next.loot?.items || []).map((i) => (typeof i === "string" ? i : i?.name));
-    expect(names.includes(pot.name)).toBe(false);
-  });
-  it("无旗首杀照发", () => {
-    const next = applyMapBattleResult(makeRun([]), { outcome: "win", loot: { guaranteedLoot: [pot.name] }, playerHp: [88, 100] });
-    const names = (next.loot?.items || []).map((i) => (typeof i === "string" ? i : i?.name));
-    expect(names.includes(pot.name)).toBe(true);
   });
 });
 

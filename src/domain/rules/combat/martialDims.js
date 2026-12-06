@@ -21,7 +21,6 @@ export const ART_KEYS = Object.freeze([
 ]);
 
 export const DIM_MAX = 100;
-export const ART_MAX = 100;
 // 开局底子（修订①口径：六维只作底子）
 export const DIM_BASELINE = 10;
 
