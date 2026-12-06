@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
-import { midnightOutcomeChange, paomaBonusDuelOffer, recordWubiFinal, settlePaomaBonusDuel } from "../../features/festival/logic.js";
+import { midnightDuelSettle, paomaBonusDuelOffer, recordWubiFinal, settlePaomaBonusDuel } from "../../features/festival/logic.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { applyResult } from "../../features/run.js";
 import { lookNpc, recognizeNpc, settleNpcDuel } from "../../features/npc/logic.js";
@@ -201,16 +201,9 @@ export function useDuel({
       }
       // #752 U11：子夜护会战斗胜负落土司权威账——胜 +20 / 负 −25，夹 0..100，当届防重。
       if (String(questBranch.flag || "").startsWith("paoma_ziye_") && questBranch.flag !== "paoma_ziye_yield") {
-        const st = gameStore.getState();
-        const won = outcome === "win";
-        const out = midnightOutcomeChange(st, questBranch.flag.replace("paoma_ziye_", ""), won ? "defended" : "lost");
-        // 判空（Review 末修）：当届已记时 out=null——同届第二场决斗跳过落账不抛错。
-        if (out) {
-          applyResult(featureCtx(), {
-            changes: { paomaFestival: out.paomaFestival },
-            logs: [{ t: "sys", text: `  【子夜护会】土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}（现 ${out.authorityScore}）。` }],
-          });
-        }
+        // 判空（Review 末修）：当届已记时返 null——同届第二场决斗跳过落账不抛错。
+        const out = midnightDuelSettle(gameStore.getState(), questBranch.flag, outcome === "win", questBranch.questId);
+        if (out) applyResult(featureCtx(), out);
       }
     }
     // 比武加赛（设计稿 3.3）：正赛夺魁且土司权威够 → 抽一教头真打一场，每届一场。

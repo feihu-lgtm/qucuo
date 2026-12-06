@@ -775,6 +775,22 @@ export function midnightQuestChanges(state, questFlag, changes = {}) {
   return changes;
 }
 
+// 旧三路武解（useDuel 结算）：胜负落土司权威账；首届（questId=paoma_ziye）打输与避让同口径推 yield
+// ——开打时 MIDNIGHT_FLAG 已立，故此处只看任务未结；打赢的成功分支由 settleNpcDuel 推。
+export function midnightDuelSettle(state, flag, won, questId) {
+  const out = midnightOutcomeChange(state, String(flag).replace("paoma_ziye_", ""), won ? "defended" : "lost");
+  if (!out) return null;
+  const changes = { paomaFestival: out.paomaFestival };
+  const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
+  if (!won && questId === "paoma_ziye" && quest && state.questProgress?.paoma_ziye?.status !== "completed") {
+    mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
+  }
+  return {
+    changes,
+    logs: [{ t: "sys", text: `  【子夜护会】土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}（现 ${out.authorityScore}）。` }],
+  };
+}
+
 // 袖手旁观（避让）：直接推进 paoma_ziye 的 yield 分支。
 export function resolveMidnightYield(state, eventId = "yield") {
   // 权威账各届都走：避让 −15+当届防重（设计稿 3.6）；首届另推任务分支。

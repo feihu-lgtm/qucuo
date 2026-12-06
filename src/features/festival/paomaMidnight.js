@@ -110,8 +110,8 @@ export function settleMidnightResolve(state, { mode } = {}) {
     changes.varTree = riderDeathChange(state, event.rider);
     facts.push(`系统事实：${event.rider.name}没能救下，死在了马厩后帐。`);
   }
-  // 首届化解同推 paoma_ziye 本路分支（与武解旧链同口径：出了手输赢都记本路）。
-  midnightQuestChanges(state, `paoma_ziye_${event.id}`, changes);
+  // 首届化解推 paoma_ziye：平了推本路成功分支，打输与避让同口径推 yield。
+  midnightQuestChanges(state, outcomeKey === "lost" ? "paoma_ziye_yield" : `paoma_ziye_${event.id}`, changes);
   facts.push(`土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}`);
   return {
     changes,

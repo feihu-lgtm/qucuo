@@ -209,3 +209,44 @@ describe("PAOMA-5b Review：横死不碰任务关键人；死者不再上场、�
     expect(probeBet({ ...st, varTree: deadBook(["梅朵"]) }, "saima", "梅朵", 10, 0).pass).toBe(false);
   });
 });
+
+describe("PAOMA-5b 主审：打输不领化解赏，首届与避让同口径推 yield", () => {
+  const RIDER = { name: "扎西", npcId: "zx" };
+  it("首届六路武解打输 → 推 yield 分支、无成功赏、侠名(威望) −8；hengsi 骑手入生死簿", () => {
+    for (const id of Object.keys(MIDNIGHT_RESOLVE)) {
+      const st = mk({ char: weakChar, paomaFestival: pinned(id, id === "hengsi" ? { rider: RIDER } : {}) });
+      const out = settleMidnightResolve(st, { mode: "fight" });
+      expect(out.changes.paomaFestival.midnight[1].outcome, id).toBe("lost");
+      const after = apply(st, out.changes);
+      expect(after.questProgress.paoma_ziye.status, id).toBe("completed");
+      expect(after.flags, id).toEqual(expect.arrayContaining(["festival_midnight_done", "paoma_ziye_yield", "paoma_festival_diminished"]));
+      expect(after.flags, id).not.toContain(`paoma_ziye_${id}`);
+      expect(after.flags, id).not.toContain("paoma_festival_held_next");
+      expect(after.varTree.世界.威望, id).toBe(-8);
+      if (id === "hengsi") expect(slainNames(after.varTree).has(RIDER.name)).toBe(true);
+    }
+  });
+
+  it("打赢/文解/赔银仍推本路成功分支", () => {
+    const cases = [["dupan", "fight", strongChar], ["caitou", "talk", strongChar], ["guan", "pay", strongChar]];
+    for (const [id, mode, char] of cases) {
+      const st = mk({ char, paomaFestival: pinned(id) });
+      const after = apply(st, settleMidnightResolve(st, { mode }).changes);
+      expect(after.flags, id).toEqual(expect.arrayContaining([`paoma_ziye_${id}`, "paoma_festival_held_next"]));
+      expect(after.flags, id).not.toContain("paoma_ziye_yield");
+    }
+  });
+
+  it("旧三路武解旧链（midnightDuelSettle）：首届打输推 yield，打赢不在此发赏，次届只记权威", async () => {
+    const { midnightDuelSettle } = await import("./logic.js");
+    const st = mk({ flags: ["festival_midnight_done"] });
+    const lost = apply(st, midnightDuelSettle(st, "paoma_ziye_guan", false, "paoma_ziye").changes);
+    expect(lost.paomaFestival.midnight[1].outcome).toBe("lost");
+    expect(lost.flags).toEqual(expect.arrayContaining(["paoma_ziye_yield", "paoma_festival_diminished"]));
+    expect(lost.flags).not.toContain("paoma_ziye_guan");
+    const won = midnightDuelSettle(st, "paoma_ziye_guan", true, "paoma_ziye");
+    expect(Object.keys(won.changes)).toEqual(["paomaFestival"]);
+    const later = midnightDuelSettle(st, "paoma_ziye_guan", false, null);
+    expect(Object.keys(later.changes)).toEqual(["paomaFestival"]);
+  });
+});
