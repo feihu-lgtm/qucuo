@@ -148,5 +148,7 @@ export function unshelveItem(item, day) {
   if (typeof item !== "object" || !item || !Number.isFinite(Number(item.shelvedDay))) return item;
   const { shelvedDay, ...rest } = item;
   const onShelf = Math.max(0, (Number(day) || 0) - shelvedDay);
-  return { ...rest, bornDay: Number(rest.bornDay) + Math.floor((onShelf * 2) / 3) };
+  // bornDay 后推向上取整（向有利保鲜方向）：在架天数只按三分之一计龄，零头让给玩家——
+  // floor 会让有效年龄偏大、5 天架存的鲜鱼早一天转档不新鲜（Review 修）。
+  return { ...rest, bornDay: Number(rest.bornDay) + Math.ceil((onShelf * 2) / 3) };
 }

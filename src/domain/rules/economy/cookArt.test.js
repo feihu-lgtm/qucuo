@@ -128,6 +128,26 @@ describe("集锅里程碑与储物架", () => {
     expect(freshnessOf(back, 7).state).toBe("不新鲜"); // 在架上六天只折两天，还没馊
     expect(shelveItem({ name: "熊山花椒" }, 1)).toEqual({ name: "熊山花椒" });
   });
+  it("取整向有利保鲜方向：onShelf 1..6 有效年龄恰为 floor(onShelf/3)（Review 修）", () => {
+    for (let onShelf = 1; onShelf <= 6; onShelf += 1) {
+      const born = 10;
+      const shelfDay = 20;
+      const offDay = shelfDay + onShelf;
+      const back = unshelveItem(shelveItem({ name: "狼曲冷水鱼", tags: ["食材", "鱼"], bornDay: born }, shelfDay), offDay);
+      // 有效年龄 = 实际年龄 - 在架豁免 = (offDay - born) - onShelf + floor(onShelf/3)
+      // 等价断言：bornDay 后推 ceil(onShelf*2/3)，使在架段只计 floor(onShelf/3) 天
+      expect(back.bornDay).toBe(born + Math.ceil((onShelf * 2) / 3));
+      const ageOffShelf = (shelfDay - born) + Math.floor(onShelf / 3); // 上架前年龄 + 在架折龄
+      expect((offDay - back.bornDay)).toBe(ageOffShelf);
+    }
+    // 鲜鱼（保鲜 2 天）上架 5 天不提前转档：bornDay=0 当天上架，第 5 天下架仍新鲜
+    const fish = unshelveItem(shelveItem({ name: "狼曲冷水鱼", tags: ["食材", "鱼"], bornDay: 0 }, 0), 5);
+    expect(freshnessOf(fish, 5).state).toBe("新鲜");
+    // 未上架/无 bornDay 原样返回
+    const plain = { name: "牦牛腱子肉", tags: ["食材", "肉"], bornDay: 3 };
+    expect(unshelveItem(plain, 9)).toBe(plain);
+    expect(shelveItem({ name: "无日期物" }, 1)).toEqual({ name: "无日期物" });
+  });
 });
 
 describe("做菜结算", () => {
