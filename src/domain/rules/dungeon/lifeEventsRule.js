@@ -19,13 +19,14 @@ function feastsDigest(varTree) {
     .join("|");
 }
 
-// 到场痕迹：玩家在盛事里做过任何仪程/计量动作（doneRites/meterLog 非空）即视为到过场。
-// 只读事实，不虚报——到场没动手与压根没来无法在事后分辨，按无痕迹记（保守不错账）。
+// 到场痕迹：玩家做过仪程（doneRites——completeRite 全玩家主动）或带 entrance 的计量动作。
+// meterLog 里无 entrance 的条目是仪程钟自动罚扣（advanceCeremonyClock「草草收场」），
+// 玩家压根没来也会写——绝不能算到场（Review 0003）。只读事实，不虚报。
 export function playerTracesOf(ceremony) {
-  return !!(ceremony?.doneRites?.length || ceremony?.meterLog?.length);
+  return !!(ceremony?.doneRites?.length || (ceremony?.meterLog || []).some((e) => e?.entrance));
 }
 
-export const FEAST_EVENT_CAP = 40; // 与市井恶行同口径滚动上限
+export const FEAST_EVENT_CAP = 80; // 与共享事件录同口径（worldPulse/roadEvents EVENT_CAP=80）——小 cap 会反向挤掉别家世界史（Review 0002）
 
 export const lifeEventsRule = {
   id: "life.life-events",
@@ -39,6 +40,7 @@ export const lifeEventsRule = {
 
     const inviteWrites = [];  // { id, invitation }
     const eventFacts = [];    // 事件录条目
+    const endMarkIds = [];    // 散席记账后本体落 endRecorded 的盛事 id
 
     for (const [id, cur] of Object.entries(all)) {
       // ①请帖定档：running 且未发帖（cast.invitation 缺失）
@@ -47,10 +49,12 @@ export const lifeEventsRule = {
         const tier = invitationTierFor(varTree, { hostName: host });
         inviteWrites.push({ id, invitation: { tier, host, day } });
       }
-      // ②散席后台记账：ended 且事件录未载（幂等——按条目 id 查重）
+      // ②散席后台记账：ended 且未记过（幂等双闸——本体 endRecorded 持久标记为主、事件录查重为辅。
+      // 事件录滚动挤出后条目不在不代表没记过：只查事件录会把旧宴当新闻重报（Review 0001））
       if (cur?.status === "ended" && cur?.cast) {
         const evId = `feastend_${id}`;
-        const recorded = (varTree?.世界?.事件录 || []).some((e) => e?.id === evId);
+        const recorded = cur.cast.endRecorded === true
+          || (varTree?.世界?.事件录 || []).some((e) => e?.id === evId);
         if (!recorded) {
           const host = hostOfCast(cur.cast);
           const kind = cur.cast.kind || (id.startsWith("wedding_") ? "wedding" : "feast");
@@ -65,11 +69,12 @@ export const lifeEventsRule = {
             district: cur.cast.district, knownDistricts: [cur.cast.district],
             feastId: id, feastKind: kind, host, inviteTier: tier, attended,
           });
+          endMarkIds.push(id);
         }
       }
     }
 
-    if (!inviteWrites.length && !eventFacts.length) return null;
+    if (!inviteWrites.length && !eventFacts.length && !endMarkIds.length) return null;
 
     return {
       changes: {
@@ -80,6 +85,11 @@ export const lifeEventsRule = {
             const cur = feasts[w.id];
             if (!cur?.cast || cur.cast.invitation) continue; // 幂等：已发帖不覆写
             feasts = { ...feasts, [w.id]: { ...cur, cast: { ...cur.cast, invitation: w.invitation } } };
+          }
+          for (const id of endMarkIds) {
+            const cur = feasts[id];
+            if (!cur?.cast || cur.cast.endRecorded) continue;
+            feasts = { ...feasts, [id]: { ...cur, cast: { ...cur.cast, endRecorded: true } } };
           }
           let events = world.事件录 || [];
           if (eventFacts.length) {

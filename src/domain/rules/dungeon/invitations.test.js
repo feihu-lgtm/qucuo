@@ -45,11 +45,37 @@ describe("请帖六档确定性分档", () => {
     expect(invitationTierFor(vt(), { hostName: null })).toBe("none");
     expect(INVITE_TIERS.length).toBe(6);
   });
-  it("hostOfCast：主角/师傅/新人夫妇溯源", () => {
+  it("hostOfCast：主角/师傅/新人夫妇/主丧家属溯源，绝不取死者（调度必修）", () => {
     expect(hostOfCast({ protagonist: "寿星公" })).toBe("寿星公");
     expect(hostOfCast({ master: "老孙" })).toBe("老孙");
     expect(hostOfCast({ coupleNames: ["甲", "乙"] })).toBe("甲");
+    // 白事（#884 castFuneral 形状 { deceased, mourner, guests }）：主家=mourner 主丧家属
+    expect(hostOfCast({ deceased: "逝者", mourner: "苦主" })).toBe("苦主");
+    // 任何 kind 主家都不许是死者（防御： mourner 缺位时宁可 null 也不取 deceased）
+    expect(hostOfCast({ deceased: "逝者" })).toBeNull();
+    expect(hostOfCast({ deceased: "逝者", mourner: "逝者" })).toBeNull();
     expect(hostOfCast({})).toBeNull();
+  });
+
+  it("白事请帖按 mourner 好感分档、捎礼进 mourner 账（调度必修回归）", () => {
+    // 白事 cast：deceased 是生死簿死者，mourner 是主丧家属
+    const funeralCast = { kind: "funeral", district: "鱼定村", deceased: "老更夫", mourner: "更夫婆娘", guests: [] };
+    expect(hostOfCast(funeralCast)).toBe("更夫婆娘");
+    expect(hostOfCast(funeralCast)).not.toBe("老更夫");
+    // 按 mourner 好感分档（不是 deceased 的）
+    const v = {
+      角色: { 更夫婆娘: { 好感度: 65 }, 老更夫: { 好感度: 95 } },
+      世界: { 人生: { 名号: {} }, 人情: [] },
+    };
+    expect(invitationTierFor(v, { hostName: hostOfCast(funeralCast) })).toBe("upperSeat"); // 65→上席；若误取死者 95+厨名口径会变
+    // 白事捎礼：核验通、host 是 mourner
+    const fv = {
+      角色: { 更夫婆娘: { 好感度: 65 } },
+      世界: { 盛事: { funeral_鱼定村_9: { status: "running", cast: funeralCast } }, 人情: [], 人生: { 名号: {} } },
+    };
+    const chk = regardsCheck(fv, "funeral_鱼定村_9");
+    expect(chk.ok).toBe(true);
+    expect(chk.host).toBe("更夫婆娘");
   });
 });
 
@@ -116,12 +142,21 @@ describe("lifeEventsRule 请帖写入+散席后台记账", () => {
     expect(ev.day).toBe(7);
     expect(JSON.stringify(next.角色)).toBe(before); // 好感分毫不动
     expect(next.世界.人情).toEqual([]); // 银两人情不碰
-    // 幂等：复跑不重记
+    // 幂等：复跑不重记（endRecorded 持久标记——事件录滚动挤出后也不把旧宴当新闻重报，Review 0001）
+    expect(next.世界.盛事["wedding_鱼定村_3"].cast.endRecorded).toBe(true);
     expect(lifeEventsRule.run({ ...st, varTree: next }, {})).toBeNull();
+    // 模拟事件录滚出：条目被挤掉后本体标记仍防重报
+    const vt3 = JSON.parse(JSON.stringify(next));
+    vt3.世界.事件录 = [];
+    expect(lifeEventsRule.run({ ...st, varTree: vt3 }, {})).toBeNull();
   });
   it("无到场痕迹记 attended=false；首跑不补历史", () => {
     expect(playerTracesOf({ doneRites: [], meterLog: [] })).toBe(false);
     expect(playerTracesOf({ doneRites: ["r"] })).toBe(true);
+    // Review 0003：仪程钟自动罚扣（草草收场，无 entrance）不算玩家到场
+    expect(playerTracesOf({ doneRites: [], meterLog: [{ key: "礼数", delta: -10, hour: 5, reason: "草草收场:x" }] })).toBe(false);
+    // 带 entrance 的计量动作才是玩家真到场
+    expect(playerTracesOf({ doneRites: [], meterLog: [{ key: "礼数", delta: 5, entrance: "participant", hour: 5 }] })).toBe(true);
     const st = mkState({ x: { status: "ended", cast: { kind: "shou", district: "天都镇", protagonist: "钱掌柜" } } });
     expect(lifeEventsRule.run(st, { firstRun: true })).toBeNull();
   });

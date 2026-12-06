@@ -52,9 +52,13 @@ export function invitationTierFor(varTree, { hostName } = {}) {
   return tier;
 }
 
-// 盛事主家溯源：cast 主角/师傅/新人夫妇，取第一个真实名字。
+// 盛事主家溯源：cast 主角/师傅/新人夫妇/主丧家属，取第一个真实名字。
+// 白事铁律（调度必修）：主家是 mourner 主丧家属——奠仪/请帖/好感都对他；
+// 绝不取 deceased（死者不收礼、不发帖、不计好感）。
 export function hostOfCast(cast) {
-  return cast?.protagonist || cast?.master || cast?.coupleNames?.[0] || cast?.couple?.[0] || null;
+  const host = cast?.protagonist || cast?.master || cast?.coupleNames?.[0] || cast?.couple?.[0] || cast?.mourner || null;
+  if (host && host === cast?.deceased) return null; // 防御：任何 kind 主家都不许是死者
+  return host;
 }
 
 // ── 托人捎信随礼（设计稿 §6.3：真实扣银、进人情账）────────────────────
