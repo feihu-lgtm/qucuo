@@ -1,10 +1,11 @@
 // FEAST-5b 白事修罗场与分家争产 features 结算桥（probe/settle 同 feastVariant 口径）。
 // 全玩家主动：吊唁/宣读遗嘱都是本人到场行动；识破/继承全确定性，AI 只叙事失败零状态。
 import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath, deathEntryOf } from "../../domain/rules/dungeon/funeralFeud.js";
+import { recordLethalOutcome, lethalVerdict } from "../../domain/rules/combat/lethal.js";
 import { playerAtVariant } from "../../domain/rules/dungeon/feastVariants.js";
 import { applyCeremonyMeter } from "../../domain/rules/dungeon/ceremony.js";
 import { FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
-import { takeFromNpcChanges, deliverItemChanges, mergeChangeSets } from "../../domain/rules/npc/itemDelivery.js";
+import { takeFromNpcChanges, deliverItemChanges, mergeChangeSets, locateRecipient } from "../../domain/rules/npc/itemDelivery.js";
 
 const REFUSE = (text) => Object.freeze({ pass: false, refuse: text });
 const PASS = Object.freeze({ pass: true });
@@ -83,30 +84,48 @@ export function settleInheritance(state, { id } = {}) {
   const cast = cur.cast;
   const estate = estateOf(state, cast.deceased);
   const plan = inheritancePlan(estate, { mourner: cast.mourner });
-  let changes = {
+  // 守恒锁：take/deliver 两端都能真实落账才转移并计数；任一端定位不了（死者未实例化
+  // 走名册兜底、主丧不在场/随行/房缓存/游走）该件留原处、事实如实写「未能清点」，绝不蒸发虚报。
+  // 名册 carry 兜底项若死者无实例则不转移（只作事实提示）。
+  const lines = [];
+  const unclaimed = [];
+  let moved = 0;
+  let changes = {};
+  for (const gift of plan) {
+    const fromWhere = locateRecipient(state, cast.deceased);
+    const toWhere = locateRecipient(state, gift.to);
+    const bothLand = ["room", "companion", "roomCache", "wander"].includes(fromWhere.kind)
+      && ["room", "companion", "roomCache", "wander"].includes(toWhere.kind);
+    if (!bothLand) { unclaimed.push(gift.entry.name); continue; }
+    const out = takeFromNpcChanges(state, cast.deceased, gift.entry.name);
+    const into = deliverItemChanges(state, gift.to, { ...gift.entry, inheritedFrom: cast.deceased });
+    if (!out || !Object.keys(out).length || !into?.changes) { unclaimed.push(gift.entry.name); continue; }
+    changes = mergeChangeSets(changes, out);
+    changes = mergeChangeSets(changes, into.changes);
+    moved += 1;
+    lines.push(`${gift.entry.name}归${gift.to}`);
+  }
+  const movedCount = moved;
+  const settleChange = {
     varTree: (prev) => {
       const world = prev?.世界 || {};
       const latest = readCeremony(prev, id);
       if (!latest || latest.cast?.estateSettled) return prev;
-      const next = { ...latest, cast: { ...latest.cast, estateSettled: { day: Math.floor(Number(state?.time || 0) / 24), count: plan.length } } };
+      const next = { ...latest, cast: { ...latest.cast, estateSettled: { day: Math.floor(Number(state?.time || 0) / 24), count: movedCount } } };
       return { ...prev, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };
     },
     time: (state.time || 0) + 1,
   };
-  const lines = [];
-  for (const gift of plan) {
-    // 守恒：死者处标记转出（dropped 语义即离手，死人不再交易）+ 主丧处真实入账
-    const out = takeFromNpcChanges(state, cast.deceased, gift.entry.name);
-    const into = deliverItemChanges(state, gift.to, { ...gift.entry, inheritedFrom: cast.deceased });
-    changes = mergeChangeSets(changes, out || {});
-    if (into?.changes) changes = mergeChangeSets(changes, into.changes);
-    lines.push(`${gift.entry.name}归${gift.to}`);
-  }
+  changes = mergeChangeSets(settleChange, changes);
+  const factLine = movedCount > 0
+    ? `系统事实：宣读遗嘱——${cast.deceased}遗物${movedCount}件归主丧${cast.mourner}（${lines.join("、")}），一件不多一件不少。`
+    : plan.length
+      ? `系统事实：宣读遗嘱——${cast.deceased}名下虽有遗物${plan.length}件，但人货两处未能当面清点，暂留原处一件未动。`
+      : `系统事实：宣读遗嘱——${cast.deceased}两袖清风，没有遗物可分，实话实说。`;
   const facts = [
     `场景：${cast.district}白事·分家`,
-    plan.length
-      ? `系统事实：宣读遗嘱——${cast.deceased}遗物${plan.length}件全数归主丧${cast.mourner}（${lines.join("、")}），一件不多一件不少。`
-      : `系统事实：宣读遗嘱——${cast.deceased}两袖清风，没有遗物可分，实话实说。`,
+    factLine,
+    ...(unclaimed.length && movedCount > 0 ? [`系统事实：另有${unclaimed.length}件（${unclaimed.join("、")}）未能清点交接，如实记档。`] : []),
   ].join("\n");
   return { changes, facts };
 }
@@ -155,12 +174,18 @@ export function settleFuneralFeudFight(state, { id } = {}) {
       const latest = readCeremony(prev, id);
       if (!latest || latest.cast?.feudResolved) return prev;
       const next = { ...latest, cast: { ...latest.cast, feudResolved: { resolve: "fight", day: Math.floor(time / 24) } } };
-      return { ...prev, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [id]: next } } };
+      // 生死相搏真致死（主审裁定 a）：主丧落生死簿 killer=玩家——叙事与账一致，
+      // 幂等不重复记（recordLethalOutcome 同 turn 重入 null）；吊客不敌对至死、不落簿。
+      const bookNow = world.生死 || {};
+      const verdict = lethalVerdict({ outcome: "win", lethal: true, spare: false, nemesisActive: false });
+      const bookNext = recordLethalOutcome(bookNow, { name: latest.cast?.mourner }, verdict, { turn: time, place: latest.cast?.district || "", killer: "玩家" });
+      const worldNext = bookNext ? { ...world, 生死: bookNext } : world;
+      return { ...prev, 世界: { ...worldNext, 盛事: { ...(worldNext.盛事 || {}), [id]: next } } };
     };
   }
   const facts = [
     `场景：${cur.cast?.district}白事·血债血偿`,
-    `系统事实：主家认出杀亲仇人当场拼命——玩家与${foes.map((f) => f.name).join("、")}生死相搏${rounds}回合，${win ? "杀出灵堂，血债一笔勾销" : "倒在灵前，恩怨未了"}，气血照实损耗。`,
+    `系统事实：主家认出杀亲仇人当场拼命——玩家与${foes.map((f) => f.name).join("、")}生死相搏${rounds}回合，${win ? `主丧${cur.cast?.mourner}当场毙命入账生死簿，玩家杀出灵堂` : "倒在灵前，恩怨未了"}，气血照实损耗。`,
   ].join("\n");
   return { changes, facts };
 }

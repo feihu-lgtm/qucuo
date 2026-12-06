@@ -79,6 +79,9 @@ describe("凶手吊唁修罗场", () => {
     if (typeof r.changes.varTree === "function") {
       const tree = r.changes.varTree(st.varTree);
       expect(tree.世界.盛事.f1.cast.feudResolved).toBeTruthy();
+      // 主审裁定(a)真致死：主丧落生死簿 killer=玩家 violent 横死，账实一致
+      expect(tree.世界.生死?.家属乙?.killer).toBe("玩家");
+      expect(tree.世界.生死?.家属乙?.violent).toBe(true);
       const st2 = { ...st, varTree: tree };
       expect(probeFuneralFeudFight(st2, { id: "f1" }).pass).toBe(false);
     }
@@ -97,6 +100,8 @@ describe("分家争产守恒", () => {
     expect(tree.世界.盛事.f1.cast.estateSettled).toBeTruthy();
     const st2 = { ...st, varTree: tree };
     expect(probeInheritance(st2, { id: "f1" }).pass).toBe(false);
+    // 两端不可定位 → 零转移且事实不写归属（死者甲/家属乙均不在场实例）
+    expect(r.facts).not.toContain("归主丧家属乙（");
     // inheritancePlan 守恒：n 件进 n 件出
     const plan = inheritancePlan([{ name: "刀" }, { name: "锅" }], { mourner: "家属乙" });
     expect(plan.length).toBe(2);
