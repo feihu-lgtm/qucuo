@@ -56,7 +56,7 @@ export function stepEffect(state, step) {
     case ACTION_KINDS.STEAL: return stealFromNpc(state, npc);
     case ACTION_KINDS.COPY_TOME: return adjudicateTomeCopy(state, npc, { text: step.text });
     case ACTION_KINDS.UNIFY_TOME: return adjudicateTomeUnity(state);
-    case ACTION_KINDS.SWAP_GOODS: return adjudicateCrossSwap(state, npc);
+    case ACTION_KINDS.SWAP_GOODS: return adjudicateCrossSwap(state, npc, { text: step.text || "" });
     case ACTION_KINDS.INVITE: return inviteCompanion(state, npc);
     case ACTION_KINDS.APPEASE: {
       const result = appeaseAngryNpc(state, npc, { kind: "apologize", detail: step.text || "" });
