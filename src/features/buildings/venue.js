@@ -24,7 +24,6 @@ import { grantFactionRep } from "../../domain/rules/economy/factionRep.js";
 import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
 import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
-import { readLivelihood, recordDish } from "../../domain/rules/life/livelihood.js";
 import { busySnackEligible, nextBusySnack, recordBusySnack } from "../../domain/rules/companion/suTangKitchen.js";
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
 
@@ -168,16 +167,12 @@ export function cookMeal(state, {
     score: effectiveTotal,
   });
 
-  // 独立出菜记一道（掌勺梯子 dishes/均分只读这本账，漏记则永不晋升——Review 修）
-  const lv0 = readLivelihood(state.varTree);
-  const lvNext = recordDish(lv0, effectiveTotal);
+  // 营生计数单一事实源（Review 必修）：此处不再 recordDish 直写——
+  // dishes/helped/均分只由 livelihoodAdvanceRule 按出菜流水 seq 折叠产出，
+  // 直写+折叠双通道会让每道菜计两遍（学徒在师傅灶还会 dishes/helped 双记）。
   const changes = {
     inv: nextInventory,
-    varTree: (prev) => {
-      const vt = withCookLedger(finalLedger)(prev);
-      const 人生 = { ...(vt.世界?.人生 || {}), 营生: lvNext };
-      return { ...vt, 世界: { ...(vt.世界 || {}), 人生 } };
-    },
+    varTree: (prev) => withCookLedger(finalLedger)(prev),
   };
   if (potGain > 0) changes.pot = (state.pot || 0) + potGain;
 

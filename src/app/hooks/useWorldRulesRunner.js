@@ -10,6 +10,7 @@ import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
 import { questYuweiPinRule, yuweiStarRule } from "../../domain/rules/kitchen/yuweiPin.js";
 import { chefDuelLedgerRule } from "../../domain/rules/kitchen/chefDuel.js";
 import { copyrightRoyaltyRule } from "../../domain/rules/kitchen/recipeCopyright.js";
+import { livelihoodAdvanceRule } from "../../domain/rules/life/livelihoodAdvance.js";
 import { pouchFreshnessRule } from "../../domain/rules/economy/pouch.js";
 import { tomeLedgerRule } from "../../domain/rules/lore/heavenlyTome.js";
 import { useEffect, useRef, useState } from "react";
@@ -145,6 +146,7 @@ export function useWorldRulesRunner({
         chefDuelLedgerRule,
         foodNetworkRule,
         copyrightRoyaltyRule,
+        livelihoodAdvanceRule,
         pouchFreshnessRule,
         estateStartRule,
         tomeLedgerRule,
