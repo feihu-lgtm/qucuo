@@ -33,6 +33,7 @@ export const HOOK_ENTRIES = [
   },
   { id: "gambleTalk", hooks: { useBuildingHandlers: ["handleGambleSettle"], useCraftingAI: ["handleGambleTalk"] } },
   { id: "wedding", hooks: { useBuildingHandlers: ["handleWeddingRite", "handleWeddingGift", "handleWeddingToast"] } },
+  { id: "variant", hooks: { useBuildingHandlers: ["handleVariantRite", "handleClimaxTalk", "handleClimaxFight", "handleBiwuChallenge"] } },
   { id: "festival", hooks: { useBuildingHandlers: ["handleFestivalEnter", "handleFestivalBet", "handleFestivalIntel", "handleFestivalDope", "handleFestivalBank", "handleFestivalRumor", "handleFestivalInvite", "handleFestivalNight", "handleFestivalWubi", "handleFestivalMidnight", "handlePaomaInnEvent", "handlePaomaFeed", "handlePaomaBath"] } },
   { id: "typedAction", hooks: { useBuildingHandlers: ["handleListenRumor"] } },
   {

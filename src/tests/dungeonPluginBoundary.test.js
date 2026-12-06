@@ -10,7 +10,7 @@ const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
   // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
   "plugins/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
-  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
+  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
 
@@ -20,7 +20,7 @@ const CORE_TESTS_CROSSING = [
   "features/npc/duelSpoils.test.js", "features/npc/xuMingyue.test.js",
   "ui/components/DungeonMapPanel.test.jsx", "ui/motion/dungeonMotion.test.js", "ui/panels/left/snowlandCast.test.js",
   // FEAST-2：weddingBeat 行为验收跨插件（probe/settle 在 features/dungeon）。
-  "app/hooks/weddingBeat.test.js",
+  "app/hooks/weddingBeat.test.js", "app/hooks/feastVariantBeat.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [
@@ -37,6 +37,12 @@ const PLUGIN_CORE_DEPS = [
   "app/runtime/gameRuntime.js",
   // FEAST-2 Review 0002：选角滤死亡驻场（slainNames），不读静态表冒充在场。
   "domain/rules/combat/lethal.js",
+  // FEAST-2 PR-B：压轴溯源暗流/势力断线账（outlawGroups/factionWeb），武解走 gauntlet 引擎
+  // 与 teamUnits 真实装配，敌人经 npcGeneration/streetCrime 真生成；拜师/出师溯源营生梯与 culinaryArts 师傅谱。
+  "domain/data/livingWorld/outlawGroups.js", "domain/data/factions/factionWeb.js",
+  "domain/rules/combat/gauntlet.js", "domain/rules/combat/teamUnits.js",
+  "domain/rules/life/livelihood.js", "domain/rules/life/renown.js", "domain/rules/kitchen/culinaryArts.js",
+  "domain/rules/livingWorld/streetCrime.js", "utils/buffSystem.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
@@ -83,9 +89,13 @@ describe("DUNGEON-1 地宫插件边界", () => {
     // 门面只服务 UI 层、app 层不可反依赖 ui，插件引擎无第二条世界规则注册路径；
     // CAL-1/lifeEvents 正式立项时应收口（注册点下移或引擎出插件）。
     ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/weddingLifeEvent.js"],
+    // FEAST-2 PR-B：变体世界规则同注册点同理（与上条同一契约破口，CAL-1 一并收口）。
+    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/feastVariantLifeEvent.js"],
     // FEAST-2：玩家仪程/随礼/敬酒行动 handler 注册在主干 useBuildingHandlers（hooks 层不可下移），
     // 叙事 beat 本体在插件侧 weddingBeat——与 dungeonBeat 同 precedent。
     ["app/hooks/useBuildingHandlers.js", "app/hooks/weddingBeat.js"],
+    // FEAST-2 PR-B：变体 beat 同 precedent（与 weddingBeat 同一形态）。
+    ["app/hooks/useBuildingHandlers.js", "app/hooks/feastVariantBeat.js"],
   ];
   it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));

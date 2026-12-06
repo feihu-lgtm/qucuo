@@ -1,0 +1,31 @@
+// FEAST-2 Review 0001 回归锁：将散未散的空壳不占并发额——长跳转跨午夜不挤没当日婚礼。
+import { describe, it, expect } from "vitest";
+import { projectedRunningFeasts } from "./feastCap.js";
+import { buildVariantConfig } from "./feastVariants.js";
+import { buildWeddingConfig } from "./weddingFeast.js";
+import { startCeremony } from "./ceremony.js";
+
+describe("FEAST-2 并发额投影", () => {
+  it("本 tick 内钟耗尽的盛事不占额（投影散席）；余量还长的照占", () => {
+    const id = "shou_鱼定村_1";
+    const config = buildVariantConfig("shou", { id, district: "鱼定村" });
+    // 全程 2+3+1=6 时辰：startHour 0，elapsed 6 正好散尽
+    const inst = { ...startCeremony(config, "s", { startHour: 0, present: ["participant"] }), cast: { kind: "shou", district: "鱼定村" } };
+    const vt = { 世界: { 盛事: { [id]: inst } } };
+    expect(projectedRunningFeasts(vt, 0)).toBe(1); // 无流逝全占
+    expect(projectedRunningFeasts(vt, 1)).toBe(1); // 流逝 1 还在办
+    expect(projectedRunningFeasts(vt, 6)).toBe(0); // 流逝 6 全程耗尽→散席不占额
+    expect(projectedRunningFeasts(vt, 24)).toBe(0); // 长跳转跨午夜更不占
+  });
+
+  it("婚礼与变体同口径投影；非 running/未知 id 不炸", () => {
+    const wid = "wedding_鱼定村_1";
+    const wconfig = buildWeddingConfig({ id: wid, district: "鱼定村" });
+    const winst = { ...startCeremony(wconfig, "s", { startHour: 0, present: ["participant"] }), cast: { district: "鱼定村" } };
+    const vt = { 世界: { 盛事: { [wid]: winst, mystery_1: { status: "running", cast: {} }, done_1: { status: "ended" } } } };
+    // 婚礼全程 3+2+2+2+3+2=14 时辰
+    expect(projectedRunningFeasts(vt, 14)).toBe(1); // 婚礼散、mystery 无法投影仍占
+    expect(projectedRunningFeasts(vt, 1)).toBe(2);
+    expect(projectedRunningFeasts(undefined, 5)).toBe(0); // 旧档无字段不炸
+  });
+});
