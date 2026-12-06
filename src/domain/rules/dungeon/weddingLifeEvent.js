@@ -30,6 +30,10 @@ const weddingsOf = (varTree) => {
   return Object.entries(all).filter(([id, c]) => id.startsWith("wedding_") && c?.status === "running");
 };
 
+// 全局并发口径（Review 0003，设计稿 §6.3 同期限 3 场）：cap 含成亲+六变体全部在办盛事，
+// 不是只数婚礼——变体满 3 场时成亲也不得再开第 4 场。
+const allRunningFeasts = (varTree) => Object.values(varTree?.世界?.盛事 || {}).filter((c) => c?.status === "running").length;
+
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
 
@@ -62,9 +66,10 @@ export const weddingLifeEventRule = {
       && !(npc.goneFlags || []).some((f) => flags.includes(f))
       && !isCompanionUnlockedByName(state.companionState, npc.name);
     let spawnCount = 0;
-    if (running.length + spawnCount < WEDDING_GLOBAL_CAP) {
+    const totalRunning = allRunningFeasts(state.varTree);
+    if (totalRunning + spawnCount < WEDDING_GLOBAL_CAP) {
       for (const district of Object.keys(RESIDENT_NPCS)) {
-        if (running.length + spawnCount >= WEDDING_GLOBAL_CAP) break;
+        if (totalRunning + spawnCount >= WEDDING_GLOBAL_CAP) break;
         const residents = (getResidentNpcs(district) || []).filter(available);
         if (!residents.length) continue;
         if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD !== 0) continue;

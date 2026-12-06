@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import {
   feastVariantLifeEventRule, VARIANT_DAILY_MOD, FEAST_GLOBAL_CAP, MANYUE_DELAY_DAYS,
-  manyueCandidates, masterForFeast,
+  manyueCandidates, masterForFeast, effectiveLivelihoodRank,
 } from "./feastVariantLifeEvent.js";
 import { buildVariantConfig } from "./feastVariants.js";
 import { startCeremony, currentStage } from "./ceremony.js";
@@ -140,5 +140,42 @@ describe("FEAST-2 PR-B 世界规则开张", () => {
     if (!res) return; // 无人可开合法
     const vt = applyVarTree(st, res.changes);
     expect(vt.世界.盛事?.[`${hit.kind}_${hit.district}_${hit.day}`]).toBeUndefined();
+  });
+});
+
+describe("FEAST-2 PR-B Review 0002 有效晋升阶回归锁", () => {
+  it("stage 字段滞留学徒但真实计数过线：有效 rank 折叠到实达阶（不死等空字段）", () => {
+    // 学徒账面 + 帮厨 20 席 + 刀法过线 → 有效 rank 应为 2（帮厨）
+    const vt = { 世界: { 人生: { 营生: { stage: "学徒", helped: 20, dishes: 0, dishScoreTotal: 0 } }, 灶艺: { arts: { 刀法: 25 } } } };
+    expect(effectiveLivelihoodRank(vt)).toBe(2);
+    // 事实不够：刀法不过线停在 1
+    const vt2 = { 世界: { 人生: { 营生: { stage: "学徒", helped: 20, dishes: 0, dishScoreTotal: 0 } }, 灶艺: { arts: { 刀法: 5 } } } };
+    expect(effectiveLivelihoodRank(vt2)).toBe(1);
+    // 独立出菜 30 道均分 60+刀法过线+帮厨满 → 折到掌勺 rank3
+    const vt3 = { 世界: { 人生: { 营生: { stage: "学徒", helped: 20, dishes: 30, dishScoreTotal: 30 * 65 } }, 灶艺: { arts: { 刀法: 25 } } } };
+    expect(effectiveLivelihoodRank(vt3)).toBe(3);
+    // 空档不炸：默认学徒 rank1
+    expect(effectiveLivelihoodRank({ 世界: {} })).toBe(1);
+  });
+
+  it("有效 rank≥2 时拜师宴可开张（stage 字段空也照开——晋升事实溯源）", () => {
+    // 找一个日常三变体零命中的「安静日」，防止 cap 被日种子场挤占盖过本锁主题
+    let quietDay = 1;
+    for (let d = 1; d < 200; d++) {
+      const hits = Object.keys(RESIDENT_NPCS).some((district) =>
+        ["shou", "kaiye", "biwu"].some((kind) => hashOf(`${d}|${district}|${kind}`) % VARIANT_DAILY_MOD === 0));
+      if (!hits) { quietDay = d; break; }
+    }
+    const st = mkState({ time: quietDay * 24 + 6 });
+    st.varTree = { 世界: {
+      人生: { 营生: { stage: "学徒", helped: 20, dishes: 0, dishScoreTotal: 0, masterApproval: true }, 名号: {} },
+      灶艺: { arts: { 刀法: 25 }, dishes: [], dishSeq: 0 },
+    } };
+    const res = runRule(st);
+    expect(res).not.toBeNull();
+    const vt = applyVarTree(st, res.changes);
+    const baishi = Object.keys(vt.世界.盛事 || {}).find((k) => k.startsWith("baishi_"));
+    expect(baishi).toBeTruthy();
+    expect(vt.世界.盛事[baishi].cast.playerCentered).toBe(true);
   });
 });

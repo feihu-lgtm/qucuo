@@ -210,3 +210,20 @@ describe("FEAST-2 Review 0001/0002/0003 回归锁", () => {
     }
   });
 });
+
+describe("FEAST-2 Review 0003 全局 cap 回归锁", () => {
+  it("变体满 3 场在办时成亲不开第 4 场（cap 含全部盛事不是只数婚礼）", () => {
+    const found = findSpawnDay();
+    const st = mkState({ time: found.day * 24 + 8 });
+    // 三场在办变体（非 wedding 前缀——旧口径漏数的正是这种）
+    const fake = {};
+    for (let i = 0; i < 3; i++) {
+      fake[`shou_虚构${i}_1`] = { status: "running", cast: { kind: "shou", district: `虚构${i}` }, clock: { stageIndex: 0, hour: 0, stageStartHour: 0 }, doneRites: [], meters: {} };
+    }
+    st.varTree = { 世界: { 盛事: fake } };
+    const res = weddingLifeEventRule.run(st, { firstRun: false, previousDeps: [found.day * 24 + 8, "锦官城"] });
+    const vt = res ? applyVarTree(st, res.changes) : st.varTree;
+    expect(Object.keys(vt.世界.盛事)).toHaveLength(3); // 不开第 4 场
+    expect(vt.世界.盛事[`wedding_${found.district}_${found.day}`]).toBeUndefined();
+  });
+});

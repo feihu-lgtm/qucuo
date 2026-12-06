@@ -41,7 +41,7 @@ const PLUGIN_CORE_DEPS = [
   // 与 teamUnits 真实装配，敌人经 npcGeneration/streetCrime 真生成；拜师/出师溯源营生梯与 culinaryArts 师傅谱。
   "domain/data/livingWorld/outlawGroups.js", "domain/data/factions/factionWeb.js",
   "domain/rules/combat/gauntlet.js", "domain/rules/combat/teamUnits.js",
-  "domain/rules/life/livelihood.js", "domain/rules/kitchen/culinaryArts.js",
+  "domain/rules/life/livelihood.js", "domain/rules/life/renown.js", "domain/rules/kitchen/culinaryArts.js",
   "domain/rules/livingWorld/streetCrime.js", "utils/buffSystem.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",

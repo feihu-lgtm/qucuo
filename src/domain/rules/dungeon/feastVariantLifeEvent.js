@@ -9,7 +9,9 @@
 import { RESIDENT_NPCS, getResidentNpcs } from "../../data/npc/residentNpcs.js";
 import { slainNames } from "../combat/lethal.js";
 import { isCompanionUnlockedByName } from "../companion/companion.js";
-import { readLivelihood, livelihoodRank } from "../life/livelihood.js";
+import { readLivelihood, livelihoodRank, promoteLivelihood } from "../life/livelihood.js";
+import { readRenownLedger } from "../life/renown.js";
+import { readCulinaryArts } from "../kitchen/culinaryArts.js";
 import { readFavorLedger, PLAYER_ID } from "../life/favorLedger.js";
 import { MASTER_CHEFS } from "../kitchen/culinaryArts.js";
 import { buildVariantConfig, castVariant, VARIANT_KINDS, VARIANT_LABELS } from "./feastVariants.js";
@@ -58,6 +60,19 @@ export function manyueCandidates(varTree, day) {
   return out;
 }
 
+// 有效营生阶：从账面 stage 起逐级 promoteLivelihood 试折（幂等纯读，不写账）。
+// 每级用同一份事实（厨中十一艺+厨名）——promote 内部按 rank 只消费该级阈值。
+export function effectiveLivelihoodRank(varTree) {
+  const facts = { arts: readCulinaryArts(varTree), renown: readRenownLedger(varTree)["厨名"] || 0 };
+  let ledger = readLivelihood(varTree);
+  for (let i = 0; i < 5; i++) {
+    const next = promoteLivelihood(ledger, facts);
+    if (next === ledger) break;
+    ledger = next;
+  }
+  return livelihoodRank(ledger);
+}
+
 // 拜师/出师师傅溯源：人情账里与玩家有来往的实名师傅优先（人情真账），
 // 其次营生 masterApproval 下按种子在实名师傅里定选。取不到 null。
 export function masterForFeast(varTree, seedStr) {
@@ -72,7 +87,7 @@ export function masterForFeast(varTree, seedStr) {
 
 export const feastVariantLifeEventRule = {
   id: "feast.variant-life-event",
-  deps: (state) => [hourOf(state), state?.room?.name || "", livelihoodRank(readLivelihood(state?.varTree))],
+  deps: (state) => [hourOf(state), state?.room?.name || "", effectiveLivelihoodRank(state?.varTree)],
   run(state, { firstRun, previousDeps } = {}) {
     if (firstRun) return null;
     const hour = hourOf(state);
@@ -85,8 +100,68 @@ export const feastVariantLifeEventRule = {
     const available = availableOf(state);
 
     // ── ①开张（cap 含成亲在内全部盛事）──────────────────────────────
+    // 优先序：玩家一生一次的里程碑（拜师/出师）> 婚账满月 > 日常三变体——
+    // 别让日种子常客把玩家的谢师席挤出 cap（Review 轮实测日种子可连开三场挤满）。
     let spawnCount = 0;
     const roomLeft = () => running.length + spawnCount < FEAST_GLOBAL_CAP;
+
+    // C. 拜师宴/出师宴：玩家营生梯真实晋升溯源（rank 单调，id 幂等只办一次）。
+    // 有效 rank 按事实折叠（Review 0002）：营生 stage 字段的写入晋升链在 LIFE-1/KITCHEN 侧，
+    // 本规则不死等空字段——以 ledger 真实计数（帮厨席/出菜/均分/名厨认可/斗厨）+厨中艺+厨名
+    // 逐级试升，折到玩家实达的最高阶；事实不够哪一级就停在哪一级，绝不虚报。
+    const rank = effectiveLivelihoodRank(state.varTree);
+    for (const [kind, needRank] of [["baishi", 2], ["chushi", 4]]) {
+      if (!roomLeft()) break;
+      if (rank < needRank) continue;
+      const master = masterForFeast(state.varTree, `${kind}|${day}`);
+      if (!master) continue;
+      const id = `${kind}_${master.district}_r${needRank}`;
+      if ((state.varTree?.世界?.盛事 || {})[id]) continue;
+      const residents = (getResidentNpcs(master.district) || []).filter(available);
+      const cast = castVariant(kind, { residents, seedStr: id, protagonistName: master.master });
+      if (!cast) continue;
+      const config = buildVariantConfig(kind, { id, district: master.district, hostLabel: master.master });
+      const climax = pickClimax(state.varTree, { district: master.district, seedStr: id, day });
+      mutations.push({
+        id, spawn: true,
+        target: {
+          ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
+          cast: {
+            kind, district: master.district, protagonist: master.master, guests: cast.guests,
+            playerCentered: true, master: master.master,
+            dishSeqMark: state.varTree?.世界?.灶艺?.dishSeq || 0,
+            ...(climax ? { climax: { ...climax, resolved: false } } : {}),
+          },
+        },
+      });
+      spawnCount += 1;
+    }
+
+    // B. 满月酒：真实婚账溯源（wedDay+30 满月，同婚只办一次——id 幂等）
+    if (roomLeft()) {
+      for (const cand of manyueCandidates(state.varTree, day)) {
+        if (!roomLeft()) break;
+        const id = `manyue_${cand.district}_${cand.wedDay}`;
+        if ((state.varTree?.世界?.盛事 || {})[id]) continue;
+        const residents = (getResidentNpcs(cand.district) || []).filter(available);
+        const cast = castVariant("manyue", { residents, seedStr: id, coupleNames: cand.couple });
+        if (!cast) continue;
+        const config = buildVariantConfig("manyue", { id, district: cand.district });
+        const climax = pickClimax(state.varTree, { district: cand.district, seedStr: id, day });
+        mutations.push({
+          id, spawn: true,
+          target: {
+            ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
+            cast: {
+              kind: "manyue", district: cand.district, coupleNames: cand.couple, guests: cast.guests,
+              dishSeqMark: state.varTree?.世界?.灶艺?.dishSeq || 0,
+              ...(climax ? { climax: { ...climax, resolved: false } } : {}),
+            },
+          },
+        });
+        spawnCount += 1;
+      }
+    }
 
     if (roomLeft()) {
       // A. 据点日常三变体（寿宴/开业/比武招亲）：按日种子扫真实驻场表
@@ -117,61 +192,6 @@ export const feastVariantLifeEventRule = {
           spawnCount += 1;
         }
       }
-    }
-
-    // B. 满月酒：真实婚账溯源（wedDay+30 满月，同婚只办一次——id 幂等）
-    if (roomLeft()) {
-      for (const cand of manyueCandidates(state.varTree, day)) {
-        if (!roomLeft()) break;
-        const id = `manyue_${cand.district}_${cand.wedDay}`;
-        if ((state.varTree?.世界?.盛事 || {})[id]) continue;
-        const residents = (getResidentNpcs(cand.district) || []).filter(available);
-        const cast = castVariant("manyue", { residents, seedStr: id, coupleNames: cand.couple });
-        if (!cast) continue;
-        const config = buildVariantConfig("manyue", { id, district: cand.district });
-        const climax = pickClimax(state.varTree, { district: cand.district, seedStr: id, day });
-        mutations.push({
-          id, spawn: true,
-          target: {
-            ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
-            cast: {
-              kind: "manyue", district: cand.district, coupleNames: cand.couple, guests: cast.guests,
-              dishSeqMark: state.varTree?.世界?.灶艺?.dishSeq || 0,
-              ...(climax ? { climax: { ...climax, resolved: false } } : {}),
-            },
-          },
-        });
-        spawnCount += 1;
-      }
-    }
-
-    // C. 拜师宴/出师宴：玩家营生梯真实晋升溯源（rank 单调，id 幂等只办一次）
-    const rank = livelihoodRank(readLivelihood(state.varTree));
-    for (const [kind, needRank] of [["baishi", 2], ["chushi", 4]]) {
-      if (!roomLeft()) break;
-      if (rank < needRank) continue;
-      const master = masterForFeast(state.varTree, `${kind}|${day}`);
-      if (!master) continue;
-      const id = `${kind}_${master.district}_r${needRank}`;
-      if ((state.varTree?.世界?.盛事 || {})[id]) continue;
-      const residents = (getResidentNpcs(master.district) || []).filter(available);
-      const cast = castVariant(kind, { residents, seedStr: id, protagonistName: master.master });
-      if (!cast) continue;
-      const config = buildVariantConfig(kind, { id, district: master.district, hostLabel: master.master });
-      const climax = pickClimax(state.varTree, { district: master.district, seedStr: id, day });
-      mutations.push({
-        id, spawn: true,
-        target: {
-          ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
-          cast: {
-            kind, district: master.district, protagonist: master.master, guests: cast.guests,
-            playerCentered: true, master: master.master,
-            dishSeqMark: state.varTree?.世界?.灶艺?.dishSeq || 0,
-            ...(climax ? { climax: { ...climax, resolved: false } } : {}),
-          },
-        },
-      });
-      spawnCount += 1;
     }
 
     // ── ②推钟：仪程钟随游戏时辰真实流逝（复命全玩家主动，规则绝不代劳）──
