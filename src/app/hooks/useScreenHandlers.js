@@ -12,6 +12,7 @@ import {
   talkToNpc,
   tradeWithNpc,
 } from "../../features/npc/logic.js";
+import { copyTomeFromNpc as copyTomeFromNpcLogic } from "../../features/npc/tomeCopy.js";
 import { inviteCompanion } from "../../features/npc/inviteCompanion.js";
 import { recruitOC, applyRecruit, hirePriceFor } from "../../features/npc/ocRecruit.js";
 import { recruitNemesis } from "../../features/npc/recruitNemesis.js";
@@ -195,6 +196,12 @@ export function useScreenHandlers({
     applyResult(featureCtx(), result);
   }, { feature: "npc.learnNpcSkill" }), [captureUndo]);
 
+  const handleNpcCopyTome = useCallback((npc) => applyResult(featureCtx(), () => {
+    const result = copyTomeFromNpcLogic(gameStore.getState(), npc);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "npc.copyTome" }), [captureUndo]);
+
   const handleNpcSteal = useCallback((npc) => applyResult(featureCtx(), () => {
     captureUndo();
     const state = gameStore.getState();
@@ -281,6 +288,7 @@ export function useScreenHandlers({
     handleCollectGround,
     handleNpcTrade,
     handleNpcLearnSkill,
+    handleNpcCopyTome,
     handleNpcSteal,
     giftToCharacter,
     handleToggleEquip,
