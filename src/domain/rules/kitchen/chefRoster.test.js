@@ -48,13 +48,13 @@ describe("十八厨侠谱名录核验（硬要求：全落真实据点与名录�
 });
 
 describe("余味鱼尾银簪定星（tier 只升不降红线）", () => {
-  it("大阵仗四样各 25% 均值定档：75/85/95 拿一至三支", () => {
+  it("评鉴均值定档：75/85/95 拿一至三支（颗数不限，均值判档）", () => {
     expect(pinTierForScores([96, 96, 96, 96])).toBe(3);
     expect(pinTierForScores([85, 85, 85, 85])).toBe(2);
     expect(pinTierForScores([75, 75, 75, 75])).toBe(1);
     expect(pinTierForScores([74, 99, 99, 99])).toBe(2); // 均值 92.75 → 2 支
     expect(pinTierForScores([70, 70, 70, 70])).toBe(0);
-    expect(pinTierForScores([95, 95, 95])).toBe(0); // 缺一样不算大阵仗
+    expect(pinTierForScores([95, 95, 95])).toBe(3); // 三段评鉴口径：三颗均值 95 → 3 支（调度复核修，不再限定四颗）
     expect(pinTierForScores([95, 95, 95, NaN])).toBe(0); // 脏分拒判
     expect(pinTierForScores(null)).toBe(0);
     // 分档表边界逐档锁

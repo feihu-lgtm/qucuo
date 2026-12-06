@@ -101,10 +101,14 @@ export const PIN_TIERS = Object.freeze([
 // 大阵仗定星判定：四样（≤3 菜 + 1 酒）各占 25%，由各项 cook.score 均值定档。
 // 输入为真实结算出的分数数组（调用方必须传 cookMeal 实际 cook.score，只认阶段激活后指定地点的菜——闸在调用侧）。
 export function pinTierForScores(scores) {
-  if (!Array.isArray(scores) || scores.length !== 4 || scores.some((s) => !Number.isFinite(s))) return 0;
-  const avg = scores.reduce((a, b) => a + b, 0) / 4;
-  const hit = PIN_TIERS.find((t) => avg >= t.score);
-  return hit ? hit.tier : 0;
+  // 三段评鉴口径（调度复核修）：不限定颗数——余味游历线三段各一道达标菜即三颗判档；
+  // 非空有限分数组求均值，照 PIN_TIERS 分数线判档，零颗/含非有限值不判。
+  if (!Array.isArray(scores) || !scores.length || scores.some((v) => !Number.isFinite(v))) return 0;
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  for (const { score, tier } of PIN_TIERS) {
+    if (avg >= score) return tier;
+  }
+  return 0;
 }
 
 export function readYuweiStars(varTree) {
