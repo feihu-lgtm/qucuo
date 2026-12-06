@@ -28,4 +28,19 @@ describe("FEAST-2 并发额投影", () => {
     expect(projectedRunningFeasts(vt, 1)).toBe(2);
     expect(projectedRunningFeasts(undefined, 5)).toBe(0); // 旧档无字段不炸
   });
+
+  it("FEAST-6 Review 锁：在办大赛不占宴事并发额——有无 cookoff 计数逐字一致", () => {
+    const wid = "wedding_鱼定村_1";
+    const wconfig = buildWeddingConfig({ id: wid, district: "鱼定村" });
+    const winst = { ...startCeremony(wconfig, "s", { startHour: 0, present: ["participant"] }), cast: { district: "鱼定村" } };
+    const cookoff = { status: "running", cast: { kind: "cookoff", cityKey: "jinguan", district: "锦官城" } };
+    const base = { 世界: { 盛事: { [wid]: winst } } };
+    const withCookoff = { 世界: { 盛事: { [wid]: winst, cookoff_jinguan_30: cookoff } } };
+    for (const elapsed of [0, 1, 6, 14, 24]) {
+      expect(projectedRunningFeasts(withCookoff, elapsed)).toBe(projectedRunningFeasts(base, elapsed));
+    }
+    // 大赛散场后同样不占
+    const ended = { 世界: { 盛事: { cookoff_jinguan_30: { ...cookoff, status: "ended" } } } };
+    expect(projectedRunningFeasts(ended, 0)).toBe(0);
+  });
 });

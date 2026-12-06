@@ -63,6 +63,7 @@ const inventoryCommands = [
   ["wedding", CATEGORY.LOCAL, "喜事仪程"],
   ["variant", CATEGORY.LOCAL, "红事变体仪程与压轴"],
   ["banquet", CATEGORY.LOCAL, "盛事掌勺三巡上菜"],
+  ["cookoff", CATEGORY.LOCAL, "三城厨艺大赛呈菜"],
   ["homeWine", CATEGORY.LOCAL, "酿酒与收酒"],
   ["homeGarden", CATEGORY.LOCAL, "种植与收获"],
   ["homeLeisure", CATEGORY.LOCAL, "家园鸽舍与休憩"],

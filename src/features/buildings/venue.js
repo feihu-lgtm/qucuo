@@ -169,6 +169,8 @@ export function cookMeal(state, {
     techniqueId,
     flavorId: flavorId || null,
     materials: [...materials],
+    // FEAST-6 大赛评委打分凭五维 parts（纯增字段，旧流水无 parts 只吃 total 基础分）。
+    parts: verdict?.score?.parts ? { ...verdict.score.parts } : null,
   });
 
   // 营生计数单一事实源（Review 必修）：此处不再 recordDish 直写——

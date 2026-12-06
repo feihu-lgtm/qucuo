@@ -150,6 +150,25 @@ describe("lifeEventsRule 请帖写入+散席后台记账", () => {
     vt3.世界.事件录 = [];
     expect(lifeEventsRule.run({ ...st, varTree: vt3 }, {})).toBeNull();
   });
+  it("FEAST-6 Review 锁：大赛实例不被写 invitation/endRecorded，事件录无其条目，并存真宴事输出不变", () => {
+    const st = mkState({
+      cookoff_jinguan_30: { status: "running", cast: { kind: "cookoff", cityKey: "jinguan", district: "锦官城" } },
+      cookoff_tiandu_40: { status: "ended", cast: { kind: "cookoff", cityKey: "tiandu", district: "天都镇" } },
+      shou_天都镇_7: { status: "running", cast: { kind: "shou", district: "天都镇", protagonist: "钱掌柜" } },
+    });
+    const out = lifeEventsRule.run(st, {});
+    expect(out).toBeTruthy(); // 真宴事仍发帖
+    const next = out.changes.varTree(st.varTree);
+    // 大赛：running 不写请帖
+    expect(next.世界.盛事["cookoff_jinguan_30"].cast.invitation).toBeUndefined();
+    // 大赛：ended 不写 endRecorded、事件录无其条目
+    expect(next.世界.盛事["cookoff_tiandu_40"].cast.endRecorded).toBeUndefined();
+    expect(next.世界.事件录.filter((e) => String(e?.feastId || "").startsWith("cookoff_"))).toEqual([]);
+    expect(next.世界.事件录.some((e) => String(e?.id || "").includes("cookoff"))).toBe(false);
+    // 并存真宴事输出不变：照发帖
+    expect(next.世界.盛事["shou_天都镇_7"].cast.invitation?.tier).toBe("normalSeat");
+  });
+
   it("无到场痕迹记 attended=false；首跑不补历史", () => {
     expect(playerTracesOf({ doneRites: [], meterLog: [] })).toBe(false);
     expect(playerTracesOf({ doneRites: ["r"] })).toBe(true);
