@@ -489,6 +489,18 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // PAOMA-4d 放假风声（暂无界面入口，供后续 UI 接线）。
+  const handleFestivalRumor = useCallback((contestId, npcId) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "rumor",
+      payload: { contestId, npcId },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   const handleFestivalInvite = useCallback((name) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
@@ -617,6 +629,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleFestivalIntel,
     handleFestivalDope,
     handleFestivalBank,
+    handleFestivalRumor,
     handleFestivalInvite,
     handleFestivalNight,
     handleFestivalWubi,

@@ -1,12 +1,13 @@
-// PAOMA-4c features：下料（真实毒药物件扣 1 件 → 骑手坐骑本届状态）与坐庄（商名门槛、同一本赔率账）。
+// PAOMA-4c/4d features：下料（真实毒药物件扣 1 件 → 骑手坐骑本届状态）、坐庄（商名门槛、同一本赔率账）与放假风声（只改盘口公开状态）。
 // 规则全在 domain/rules/festival/paomaBook.js；本文件只做探闸与 applyResult 增量，叙事走 narrateFestivalBeat。
-import { FESTIVAL_CONTESTS, RACE_FIELD, PAOMA_VENUE, PAOMA_DOPE_ROOM, contestFlag } from "../../domain/data/festival/festivalData.js";
+import { FESTIVAL_CONTESTS, RACE_FIELD, PAOMA_VENUE, PAOMA_DOPE_ROOM, PAOMA_INTEL_ROOMS, contestFlag } from "../../domain/data/festival/festivalData.js";
 import { isContestOpen, hasContestStarted } from "../../domain/rules/festival/rules.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import { fieldStates, riderHorseOf, HORSE_CONTESTS, RIDER_HORSE_KEY } from "../../domain/rules/festival/paomaLeague.js";
 import {
   BOOK_CONTESTS, HOUSE_EDGE, bookWinner, isDopeItem, dopeCaught, dopedHorse, DOPE_CAUGHT_FAVOR, DOPE_CAUGHT_RENOWN,
   BANK_RENOWN_KIND, BANK_TIER_LABEL, bankFloor, bankLedger, fitBankPool,
+  rumorCaught, RUMOR_CAUGHT_FAVOR, RUMOR_CAUGHT_RENOWN,
 } from "../../domain/rules/festival/paomaBook.js";
 import { readRenownLedger, addRenown } from "../../domain/rules/life/renown.js";
 import { festivalBetCap } from "../../domain/rules/livingWorld/buildingRules/festival.js";
@@ -15,12 +16,14 @@ import "../../domain/rules/content/loadDefaultContent.js";
 import { getContent } from "../../domain/rules/content/registry.js";
 import {
   paomaPhaseRefuse, paomaVenueRefuse, mergeChange, favorChangeByNpcId, bookWrite, betLensOf, liveOdds, readPaomaRecords,
+  knownIntel, rumorsOf,
 } from "./logic.js";
 
 const hourOf = (state) => (state.time || 0) % 24;
 const dayOf = (state) => Math.floor((state.time || 0) / 24);
 const err = (text) => ({ changes: {}, logs: [{ t: "err", text: `  ${text}` }] });
 export const dopeFlag = (npcId, monthIndex) => `festival_dope_${npcId}_${monthIndex}`;
+export const rumorFlag = (contestId, npcId, monthIndex) => `festival_rumor_${contestId}_${npcId}_${monthIndex}`;
 
 function riderHorseWrite(monthIndex, npcId, horse) {
   return (prev) => {
@@ -148,5 +151,64 @@ export function settleBank(state, contestId) {
       `赛果：${winner?.name}夺魁；庄家收 ${ledger.takings} 两、赔 ${ledger.paid} 两，${net}`,
     ].join("\n"),
     settle: `${contest.title}散场，${winner?.name}夺了魁，你这庄${net}`,
+  };
+}
+
+// —— PAOMA-4d 放假风声：须该项开场前、本人在跑马场或跑马大客栈大堂、耗一时辰；
+// 对象是本届到场的真实参赛者。风声只写盘口公开状态（跑马盘口[届].rumors），赛果仍取 bookWinner。
+// 已被听墙角揭示者风声压不过真情报，拒；同届同项同人只许放一次（被识破也算）。
+export function probeRumor(state, contestId, npcId) {
+  const contest = FESTIVAL_CONTESTS[contestId];
+  if (!contest || !BOOK_CONTESTS.includes(contestId)) return { pass: false, refuse: "这项不开盘口，风声放了也没人听。" };
+  const refuse = paomaPhaseRefuse(state);
+  if (refuse) return { pass: false, refuse };
+  if (state?.room?.name !== PAOMA_VENUE.district || !PAOMA_INTEL_ROOMS.includes(state?.innerRoomName)) {
+    return { pass: false, refuse: `放风声得在${PAOMA_VENUE.district}的${PAOMA_INTEL_ROOMS.join("或")}，人多嘴杂才传得开。` };
+  }
+  if (hasContestStarted(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}已经开场，庄家的牌早挂定了。` };
+  const pick = liveOdds(state, contestId).find((o) => o.npcId === npcId);
+  if (!pick) return { pass: false, refuse: "本届场上没有这个人。" };
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  if ((state.flags || []).includes(rumorFlag(contestId, npcId, monthIndex))) {
+    return { pass: false, refuse: `${pick.name}的风声这届已经放过了。` };
+  }
+  if (knownIntel(state.varTree, monthIndex, contestId).includes(npcId)) {
+    return { pass: false, refuse: `${pick.name}的底细早被人打听实了，假风声压不住。` };
+  }
+  return { pass: true, contest, monthIndex, pick, caught: rumorCaught(contestId, npcId, monthIndex, state.char?.special) };
+}
+
+export function settleRumor(state, contestId, npcId) {
+  const probe = probeRumor(state, contestId, npcId);
+  if (!probe.pass) return probe.refuse ? err(probe.refuse) : { changes: {}, logs: [] };
+  const { contest, monthIndex, pick, caught } = probe;
+  const changes = { time: (state.time || 0) + 1, flags: [...(state.flags || []), rumorFlag(contestId, npcId, monthIndex)] };
+  if (caught) {
+    favorChangeByNpcId(state, changes, npcId, RUMOR_CAUGHT_FAVOR);
+    mergeChange(changes, "varTree", renownWrite("侠名", RUMOR_CAUGHT_RENOWN));
+    return {
+      changes,
+      logs: [{ t: "sys", text: `  【风声】编排${pick.name}带伤的话被人当面戳穿——${pick.name}好感 ${RUMOR_CAUGHT_FAVOR}，侠名 ${RUMOR_CAUGHT_RENOWN}，赔率没动。` }],
+      facts: [
+        `事件：跑马大会·放假风声（${contest.title}）`,
+        `玩家四处散播「${pick.name}身上带着暗伤」，被知情人当众戳穿，没人信（赔率未变）`,
+        `后果：${pick.name}记恨（好感 ${RUMOR_CAUGHT_FAVOR}），江湖上侠名受损（${RUMOR_CAUGHT_RENOWN}）`,
+      ].join("\n"),
+    };
+  }
+  mergeChange(changes, "varTree", bookWrite(monthIndex, (ed) => {
+    const rumors = ed.rumors && typeof ed.rumors === "object" ? ed.rumors : {};
+    const list = Array.isArray(rumors[contestId]) ? rumors[contestId] : [];
+    return { ...ed, rumors: { ...rumors, [contestId]: [...list, npcId] } };
+  }));
+  const after = liveOdds({ ...state, varTree: changes.varTree(state.varTree) }, contestId).find((o) => o.npcId === npcId);
+  return {
+    changes,
+    logs: [{ t: "sys", text: `  【风声】${contest.title}：「${pick.name}带着暗伤」传遍了场子，赔率 ${pick.odds}→${after.odds}。` }],
+    facts: [
+      `事件：跑马大会·放假风声（${contest.title}）`,
+      `玩家四处散播「${pick.name}身上带着暗伤」，看客与庄家信了几分（真假只有玩家知道，不许写破）`,
+      `盘口据此改公开赔率：${pick.name} ${pick.odds}→${after.odds}；风声不改赛果`,
+    ].join("\n"),
   };
 }

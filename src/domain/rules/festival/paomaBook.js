@@ -14,14 +14,18 @@ const round2 = (v) => Math.round(v * 100) / 100;
 export const strengthWeight = (form) => (Math.max(0, Number(form) || 0) + 1) ** 2;
 export const oddsFromChance = (p) => Math.max(MIN_ODDS, round2(1 / (p * (1 + HOUSE_EDGE))));
 
-// 庄家眼里的状态：未揭示的暗伤不计（把 −3 加回去）。
-export function publicForm(st, known = []) {
-  return st.injured && !known.includes(st.npcId) ? st.form - INJURY_FORM : st.form;
+// 庄家眼里的状态：未揭示的暗伤不计（把 −3 加回去）；放假风声按「暗伤」口径压低公开状态。
+// 听墙角已揭示（known）者一律取真实状态——真情报压过假风声。风声只进公开状态，不进赛果推导。
+export const RUMOR_FORM = INJURY_FORM;
+export function publicForm(st, known = [], rumors = []) {
+  if (known.includes(st.npcId)) return st.form;
+  const shown = st.injured ? st.form - INJURY_FORM : st.form;
+  return rumors.includes(st.npcId) ? shown + RUMOR_FORM : shown;
 }
 
-export function oddsTable(contestId, monthIndex, records, known = []) {
+export function oddsTable(contestId, monthIndex, records, known = [], rumors = []) {
   const field = fieldStates(contestId, monthIndex, records).filter((st) => !st.withdrawn);
-  const weights = field.map((st) => strengthWeight(publicForm(st, known)));
+  const weights = field.map((st) => strengthWeight(publicForm(st, known, rumors)));
   const total = weights.reduce((a, w) => a + w, 0) || 1;
   return field.map((st, i) => {
     const p = weights[i] / total;
@@ -77,6 +81,14 @@ export const dopeCaught = (npcId, monthIndex, special) =>
   seededRand(0, `paomaDope|${npcId}|${monthIndex}`)() * 100 < dopeCatchChance(special);
 export const dopedHorse = (horse) =>
   normalizeHorse({ ...horse, 伤病: horse.伤病 + DOPE_EFFECT.伤病, 心情: horse.心情 + DOPE_EFFECT.心情, doped: true });
+
+// —— PAOMA-4d 放假风声：被识破与否按「项 × 人 × 届」种子 + 魅力/悟性确定性判定。
+export const RUMOR_CAUGHT_FAVOR = -10;
+export const RUMOR_CAUGHT_RENOWN = -10;
+export const rumorCatchChance = (special) =>
+  clamp(40 - (dim(special, "魅力") - 5) * 4 - (dim(special, "悟性") - 5) * 3, 10, 75);
+export const rumorCaught = (contestId, npcId, monthIndex, special) =>
+  seededRand(0, `paomaRumor|${contestId}|${npcId}|${monthIndex}`)() * 100 < rumorCatchChance(special);
 
 // —— PAOMA-4c 坐庄：商名到「一方名手」档（读 renown.js 档位，不写死数字）可开盘。
 // 看客注金按「项 × 人 × 届」种子 + 胜率分摊；赔率与赛果同 oddsTable/bookWinner 一本账。
