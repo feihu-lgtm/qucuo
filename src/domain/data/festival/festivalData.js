@@ -279,3 +279,18 @@ export const PAOMA_LEAGUE_FIELDS = {
   duige: [P("炉城歌女拉姆", "resident_lamu", 8), P("梅朵", "resident_meiduo", 6), P("卓玛", "resident_zhuoma", 6), P("小牧童阿索", "resident_aso", 4)],
   doujiu: [P("丹增", "resident_danzeng", 8), P("康巴总教头·扎巴", "resident_zhaba", 7), P("阿洛扎西", "resident_aluozhaxi", 7), P("索朗", "resident_suolang", 6)],
 };
+
+// PAOMA-4b 动态盘口：新五项节目单的下注名单换成联赛真实参赛者。odds 只是牌面参考
+// （按底子算、含 10% 抽水），实际下注赔率由 paomaBook.oddsTable 按本届状态与已知情报现算。
+const refWeight = (power) => (power + 1) ** 2;
+for (const id of ["shicai", "shuaijiao", "douchu", "duige", "doujiu"]) {
+  const field = PAOMA_LEAGUE_FIELDS[id];
+  const total = field.reduce((a, p) => a + refWeight(p.power), 0);
+  FESTIVAL_CONTESTS[id].bettors = field.map((p) => ({
+    name: p.name, npcId: p.npcId, weight: refWeight(p.power),
+    odds: Math.max(1.01, Math.round(100 / ((refWeight(p.power) / total) * 1.1)) / 100),
+  }));
+}
+
+// 听墙角的真实地点：后山平台跑马场与跑马大客栈大堂。
+export const PAOMA_INTEL_ROOMS = ["跑马场", "跑马大客栈大堂"];

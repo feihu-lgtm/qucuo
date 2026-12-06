@@ -49,9 +49,10 @@ describe("WO-26M 节庆局势", () => {
   // 赛马窗 [6,11] 开着——不扫日不降级，窗口不对就红。
   const activeState = (situations) => ({
     time: 29 * 24 + 10,
-    varTree: { 世界: { 据点局势: { 打箭炉: situations } }, 角色: {} },
-    room: { name: "打箭炉", npcs: [] },
-    innerRoomName: null,
+    // PAOMA-4b：下注须本人在后山平台·跑马场，局势按所在据点读。
+    varTree: { 世界: { 据点局势: { 后山平台: situations } }, 角色: {} },
+    room: { name: "后山平台", npcs: [] },
+    innerRoomName: "跑马场",
     char: { money: 1000, hp: [50, 100], special: { 智谋: 5, 魅力: 5 } },
     flags: [],
   });

@@ -15,6 +15,9 @@ export function isContestOpen(contest, hour) {
   return hour >= contest.window[0] && hour < contest.window[1];
 }
 
+export const isContestOver = (contest, hour) =>
+  Array.isArray(contest?.window) && hour >= contest.window[1];
+
 // 参赛比分：七维加权和 + 运气浮动，满分约 100，对得上「门槛不超过 100」。
 export function contestScore(char, contest) {
   const special = char?.special || {};

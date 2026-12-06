@@ -442,11 +442,29 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
-  const handleFestivalBet = useCallback((contestId, bettorName, bet) => applyResult(featureCtx(), () => {
-    const result = festivalPlaceBet(gameStore.getState(), contestId, bettorName, bet);
-    if (result.changes) captureUndo();
-    applyResult(featureCtx(), result);
-  }, { feature: "festival.bet" }), [captureUndo]);
+  // PAOMA-4b：下注改走叙事先行——预裁赛果，AI 失败/空正文零银两变化。
+  const handleFestivalBet = useCallback((contestId, bettorName, bet) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "bet",
+      payload: { contestId, bettorName, bet },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
+  // PAOMA-4b 听墙角（暂无界面入口，供后续 UI 接线）。
+  const handleFestivalIntel = useCallback((contestId) => {
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "intel",
+      payload: { contestId, innerRoomName: gameStore.getState().innerRoomName },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
 
   const handleFestivalInvite = useCallback((name) => {
     const epoch = getGameEpoch();
@@ -573,6 +591,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   return {
     handleFestivalEnter,
     handleFestivalBet,
+    handleFestivalIntel,
     handleFestivalInvite,
     handleFestivalNight,
     handleFestivalWubi,

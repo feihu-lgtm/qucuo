@@ -18,6 +18,11 @@ import {
   settleNightTogether,
   probeMidnightChoice,
   settleMidnightChoice,
+  probeBet,
+  placeBet,
+  judgeBet,
+  probeIntel,
+  settleIntel,
 } from "../../features/festival/logic.js";
 import {
   probeInnEvent,
@@ -46,6 +51,8 @@ const PROBES = {
   innEvent: (state, p) => probeInnEvent(state, p),
   feed: (state) => probeFeedHorse(state),
   bath: (state) => probeInnBath(state),
+  bet: (state, p) => probeBet(state, p.contestId, p.bettorName, p.bet),
+  intel: (state, p) => probeIntel(state, p.contestId),
 };
 const SETTLES = {
   contest: (state, p) => settleEnterContest(state, p.contestId, { tactics: p.tactics, mode: p.mode, choices: p.choices, judged: p.judged }),
@@ -55,6 +62,8 @@ const SETTLES = {
   innEvent: (state, p) => settleInnEvent(state, p),
   feed: (state) => settleFeedHorse(state),
   bath: (state) => settleInnBath(state),
+  bet: (state, p) => placeBet(state, p.contestId, p.bettorName, p.bet, undefined, p.judged),
+  intel: (state, p) => settleIntel(state, p.contestId),
 };
 const SCENES = {
   contest: "后山平台·跑马场",
@@ -64,6 +73,8 @@ const SCENES = {
   innEvent: "后山平台·客栈",
   feed: "后山平台·马厩后帐",
   bath: "后山平台·暖汤浴阁",
+  bet: "后山平台·跑马场盘口",
+  intel: "后山平台·听墙角",
 };
 
 // kind: contest/invite/night；payload: { contestId, tactics } / { name }
@@ -93,6 +104,11 @@ export async function narrateFestivalBeat({
 
 import { judgeContest } from "../../features/festival/logic.js";
 const judgeContestOnce = (state, payload) => judgeContest(state, payload.contestId, { tactics: payload.tactics, mode: payload.mode, choices: payload.choices });
+// 预裁一次、落账复用：参赛成绩与下注赛果都不在 apply 时重摇。
+const JUDGES = {
+  contest: judgeContestOnce,
+  bet: (state, p) => judgeBet(state, p.contestId, p.bettorName, p.bet),
+};
 
 async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, roomName, ai, apiCfg, isStale, narrateOverride }) {
   let preJudged = null;
@@ -110,8 +126,9 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
       const p = probe(state, payload);
       if (!p.pass) return { changes: {}, refuse: p.refuse };
       // 预裁一次算定：judged 成绩/胜负随 facts 进正文，apply 落账原样复用不重摇。
-      const judged = kind === "contest" ? judgeContestOnce(state, payload) : null;
-      const out = settle(state, kind === "contest" ? { ...payload, judged } : payload);
+      // 重裁复用首裁：旧三项注表抽签带随机，二次抽会让正文赛果与落账对不上。
+      const judged = JUDGES[kind] ? (preJudged ?? JUDGES[kind](state, payload)) : null;
+      const out = settle(state, JUDGES[kind] ? { ...payload, judged } : payload);
       if (!Object.keys(out.changes || {}).length) return { changes: {}, refuse: out.logs?.[0]?.text };
       preJudged = judged;
       return { changes: out.changes, facts: out.facts };
@@ -141,7 +158,7 @@ async function narrateFestivalBeatInner({ kind, payload, addLog, captureUndo, ro
     notYetText: "  眼下办不了这件事。",
     apply: () => {
       // 落账只在此一处：最新状态重验闸（settle 内 probe 重跑），成绩复用预裁不重摇。
-      const out = settle(gameStore.getState(), kind === "contest" ? { ...payload, judged: preJudged } : payload);
+      const out = settle(gameStore.getState(), JUDGES[kind] ? { ...payload, judged: preJudged } : payload);
       if (Object.keys(out.changes || {}).length) {
         applyResult(featureCtx(), { changes: out.changes, logs: out.logs });
         if (out.duel) payload.onDuel?.(out.duel);
