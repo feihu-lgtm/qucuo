@@ -280,7 +280,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, { feature: "building.blackMarketServiceClick" }), [captureUndo]);
 
-  const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share }) => applyResult(featureCtx(), () => {
+  const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share, techniqueId, cookwareId, flavorId }) => applyResult(featureCtx(), () => {
     captureUndo();
     applyResult(featureCtx(), cookMeal(gameStore.getState(), {
       materials,
@@ -288,6 +288,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       cookware,
       freestyle,
       dish,
+      techniqueId,
+      cookwareId,
+      flavorId,
       buildingName: activeBuilding?.name,
       buildingId: activeBuilding?.id,
       share,

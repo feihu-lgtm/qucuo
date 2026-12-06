@@ -3,7 +3,14 @@
 import { random } from "../../utils/rng.js";
 import { effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { makeBuffFlag } from "../../utils/buffSystem.js";
-import { INGREDIENT_LORE } from "../../domain/rules/economy/cooking.js";
+import {
+  COOKWARE_BY_ID, DEFAULT_COOKWARE_ID, FLAVOR_BY_ID, INGREDIENT_LORE, TECHNIQUES,
+  canUseTechnique, computeDish, genericDishEffect, matchRecipe,
+} from "../../domain/rules/economy/cooking.js";
+import {
+  cookLedgerOf, cookScore, judgeFlavor, knownTechniques, potGainFor, recordCook, scoreTier, withCookLedger,
+} from "../../domain/rules/economy/cookArt.js";
+import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
 import { templeBlessing, prayGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
@@ -59,20 +66,48 @@ export function orderService(state, item, karmaChange = 0, { restaurant = false,
   };
 }
 
-export function cookMeal(state, { materials, technique, cookware, freestyle, dish, buildingName, buildingId, share } = {}) {
+// COOK-3：灶上的数值一律由系统按灶艺重算（界面传来的 dish 只取自由组合的菜名），
+// 并记灶艺账：技法与味型各记一次、练功树解锁、厨武合一给潜能（日上限 15），出一个五项加权评分。
+export function cookMeal(state, {
+  materials, technique, cookware, freestyle, dish, buildingName, buildingId, share,
+  techniqueId: techniqueIdArg, cookwareId: cookwareIdArg, flavorId: flavorIdArg,
+} = {}) {
   if (!dish || !Array.isArray(materials) || materials.length === 0) return noOpResult();
   const shareRule = share ? shareKitchenOf(buildingId) : null;
+  // 旧调用（不带技法）按炖算，菜名与是否自由组合照调用方给的
+  const legacyCall = !techniqueIdArg && !technique?.id;
+  const techniqueId = techniqueIdArg || technique?.id || "炖";
+  const pot = COOKWARE_BY_ID[cookwareIdArg] || Object.values(COOKWARE_BY_ID).find((c) => c.name === cookware?.name) || COOKWARE_BY_ID[DEFAULT_COOKWARE_ID];
+  const ledger = cookLedgerOf(state);
+  if (!TECHNIQUES[techniqueId] || !knownTechniques(ledger).includes(techniqueId)) {
+    return { logs: [{ t: "err", text: `  「${techniqueId || "？"}」这门技法还没练成。` }] };
+  }
+  if (!canUseTechnique(techniqueId, pot)) return { logs: [{ t: "err", text: `  ${pot.name}开不了「${techniqueId}」的火。` }] };
 
   const nextInventory = [...(state.inv || [])];
+  const usedItems = [];
   for (const material of materials) {
     const index = nextInventory.findIndex((item) => (typeof item === "object" ? item?.name : item) === material);
-    if (index >= 0) nextInventory.splice(index, 1);
+    if (index >= 0) usedItems.push(...nextInventory.splice(index, 1));
   }
 
-  const changes = { inv: nextInventory };
+  const day = dayOfTime(state.time);
+  const maxHp = effectiveMaxHp(state.char?.hp?.[1] ?? 100, state.skills);
+  const recipe = matchRecipe(materials, techniqueId);
+  const flavorId = judgeFlavor(flavorIdArg, materials, ledger);
+  const computed = recipe ? computeDish(recipe, techniqueId, pot, maxHp) : { ...genericDishEffect(techniqueId, pot, maxHp), name: dish.name || null };
+  dish = { ...computed, name: computed.name || dish.name || null };
+  freestyle = recipe ? false : (legacyCall ? !!freestyle : true);
+  const score = cookScore({ special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day });
+  const potGain = potGainFor(techniqueId, ledger, day, random);
+  const { ledger: nextLedger, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
+
+  const changes = { inv: nextInventory, varTree: withCookLedger(nextLedger) };
+  if (potGain > 0) changes.pot = (state.pot || 0) + potGain;
   if (shareRule) {
+    const writeLedger = changes.varTree;
     changes.varTree = (prev) => {
-      let next = grantFactionRep(prev, { [shareRule.faction]: shareRule.rep }).varTree;
+      let next = grantFactionRep(writeLedger(prev), { [shareRule.faction]: shareRule.rep }).varTree;
       for (const [npcName, favor] of Object.entries(shareRule.favors || {})) {
         // 没照过面的人先按初始好感起底再加，免得 2 点顶掉见面时的 10 点底分；
         // 已有分（认识过或上次分赠已写）就往上累加。
@@ -99,6 +134,12 @@ export function cookMeal(state, { materials, technique, cookware, freestyle, dis
   }
 
   const buffText = buffs.map((buff) => `${buff.attr}+${buff.val}（${buff.turns}回合）`).join("、");
+  const artLogs = [
+    { t: "stat", text: `  灶上评分 ${score.total} · ${scoreTier(score.total).label}${flavorId ? ` · 调出「${FLAVOR_BY_ID[flavorId].name}」味` : ""}` },
+    ...unlocked.tech.map((id) => ({ t: "sys", text: `  ✦ 「${TECHNIQUES[id].from}」用得熟了，练成新技法「${id}」` })),
+    ...unlocked.flavor.map((id) => ({ t: "sys", text: `  ✦ 悟出新味型「${FLAVOR_BY_ID[id].name}」` })),
+    ...(potGain > 0 ? [{ t: "stat", text: `  厨武合一：${TECHNIQUES[techniqueId].train}的手上功夫跟着长进，潜能 +${potGain}` }] : []),
+  ];
   const logs = shareRule
     ? [
       { t: "stat", text: `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`} · 没舍得吃，分了出去` },
@@ -108,9 +149,12 @@ export function cookMeal(state, { materials, technique, cookware, freestyle, dis
       t: "stat",
       text: `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`} · 气血回复 ${dish.hpDelta} 点${buffText ? ` · ${buffText}` : ""}`,
     }];
+  logs.push(...artLogs);
   const ingredients = materials.map((name) => (INGREDIENT_LORE[name] ? `${name}（${INGREDIENT_LORE[name]}）` : name)).join("、");
-  const techniqueClause = technique ? `用「${technique.id}」法${technique.desc ? `（${technique.desc}）` : ""}` : "";
-  const cookwareClause = cookware ? `使${cookware.name}${cookware.desc ? `（${cookware.desc}）` : ""}` : "";
+  const techDesc = TECHNIQUES[techniqueId]?.desc;
+  const flavorClause = flavorId ? `，调的是${FLAVOR_BY_ID[flavorId].name}味` : "";
+  const techniqueClause = `用「${techniqueId}」法${techDesc ? `（${techDesc}）` : ""}${flavorClause}`;
+  const cookwareClause = `使${pot.name}${pot.desc ? `（${pot.desc}）` : ""}`;
   const place = buildingName || "灶房";
   const ending = shareRule ? "玩家把菜分给了灶外流民，又盛一碗请严九斤尝。" : "玩家随即趁热吃了。";
   const settle = freestyle

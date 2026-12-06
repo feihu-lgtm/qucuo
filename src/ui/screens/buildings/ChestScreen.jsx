@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useOverlayCloseGuard } from "../../../utils/overlayClose.js";
 import ModalShell from "../../primitives/ModalShell.jsx";
 import { loadChest, saveChest } from "../../../domain/rules/map/homestead.js";
+import { shelveForChest, unshelveFromChest } from "../../../store/pouchView.js";
 
 // 库房木箱：存取物件。开局预填全套食材+调味料（见 homestead.js defaultChestStock）。
 // 原是右上角家园面板里的一个图标，现挪成左栏建筑——站在据点就能进库房，不必先回小屋。
@@ -25,14 +26,14 @@ export default function ChestScreen({ building, inv, setInv, inline, onClose }) 
     if (!item) return;
     const nextInv = [...inv]; nextInv.splice(idx, 1);
     setInv(nextInv);
-    persist([...chest, item]);
+    persist([...chest, shelveForChest(item)]); // COOK-3：库房即储物架，料坏得慢三倍
   };
   const retrieveItem = (idx) => {
     const item = chest[idx];
     if (!item) return;
     const nextChest = [...chest]; nextChest.splice(idx, 1);
     persist(nextChest);
-    setInv([...inv, item]);
+    setInv([...inv, unshelveFromChest(item)]);
   };
 
   // 单件物品条：木牌底，点右侧按钮存取
