@@ -2,10 +2,12 @@
 // 进场/移动/仪程/会场行动全走 narratePaomaFairBeat（festival.beat）叙事先行：probe → withAI → 守卫 → 最新状态重裁 settle。
 // 状态只写系统态 paomaFestival（不进 varTree，AI 不可写）与 time（真实耗时）。
 import { pinMidnightDraw } from "../../domain/rules/festival/rules.js";
-import { organizerBackendOf, SECURITY_TIERS } from "../../domain/rules/dungeon/organizerBackend.js";
+import { organizerBackendOf } from "../../domain/rules/dungeon/organizerBackend.js";
+import { paomaFairEventId, paomaOpeningShift, paomaSecurityOf } from "../../domain/rules/dungeon/paomaOrganizer.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import {
   FAIR_DISTRICT,
+  applyFairOpening,
   fairAct,
   fairEnter,
   fairMove,
@@ -62,10 +64,14 @@ export function settleFairAct(state, p = {}) {
 }
 
 /** 世界规则：会期开张 + 仪程钟推到当下 + 离场清落脚；不替玩家进场/移动/办仪程。 */
-export function midnightSecurityOf(state) {
+const backendNow = (state) => {
   const m = getPaomaCycleInfo(state?.time || 0).monthIndex;
-  const tier = organizerBackendOf(state?.varTree, `paomaFair_${m}`)?.config?.安保;
-  return SECURITY_TIERS[tier] || SECURITY_TIERS.无;
+  return { m, backend: organizerBackendOf(state?.varTree, paomaFairEventId(m)) };
+};
+
+/** 子夜权重用安保：读会首后台安保档（赛程超额折减），玩家未设定视同无安保。 */
+export function midnightSecurityOf(state) {
+  return paomaSecurityOf(backendNow(state).backend?.config);
 }
 
 export const paomaFairRule = {
@@ -73,10 +79,15 @@ export const paomaFairRule = {
   deps: (state) => [Math.floor(state?.time || 0), state?.room?.name],
   run: (state) => {
     const ticked = tickPaomaFair(state?.paomaFestival, { time: state?.time || 0, roomName: state?.room?.name || null });
-    const fest = ticked || state?.paomaFestival;
+    // PAOMA-5c 会首后台开张偏移：玩家已设才落一次（organizerApplied 幂等），未设零偏移不代配。
+    const { m, backend } = backendNow(state);
+    const opened = backend?.configured
+      ? applyFairOpening(ticked || state?.paomaFestival, m, paomaOpeningShift(backend.config))
+      : null;
+    const fest = opened || ticked || state?.paomaFestival;
     // PAOMA-5b 子夜只抽事件（钉签），化解留玩家本人；安保读会首后台安保档，5c 前缺省视同无安保。
     const pinned = pinMidnightDraw({ ...state, paomaFestival: fest }, { security: midnightSecurityOf(state) });
-    const next = pinned || ticked;
+    const next = pinned || opened || ticked;
     return next ? { changes: { paomaFestival: next } } : null;
   },
 };

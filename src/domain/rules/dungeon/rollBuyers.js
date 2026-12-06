@@ -43,7 +43,8 @@ export function eligibleBuyers(residents, state) {
 
 // 认购主函数（确定性）：residents 为据点真实名册常驻 NPC 列表。
 // offers=[{kind,price}]；返回 { buyers, darkMoney, revenue, riskWeights, ledgerEntries }。
-export function rollBuyers({ eventId, day = 0, district, offers = [], config = {}, residents = [], state = {} } = {}) {
+// catalog：货架表（缺省 FEAST-4 VENDOR_OFFERS；跑马会首并入会期招商货架）。
+export function rollBuyers({ eventId, day = 0, district, offers = [], config = {}, residents = [], state = {}, catalog = VENDOR_OFFERS } = {}) {
   const rng = seededRand(day, `buyers|${eventId}|${district}`);
   const pool = eligibleBuyers(residents, state);
   const buyers = [];
@@ -53,7 +54,7 @@ export function rollBuyers({ eventId, day = 0, district, offers = [], config = {
   let revenue = 0;
   // 每档展位数约束：名额先到先得（rng 打乱顺序，种子可复现）
   const shuffled = [...pool].sort(() => rng() - 0.5);
-  const slotsLeft = Object.fromEntries(offers.map((o) => [o.kind, (VENDOR_OFFERS[o.kind]?.slots ?? 0)]));
+  const slotsLeft = Object.fromEntries(offers.map((o) => [o.kind, (catalog[o.kind]?.slots ?? 0)]));
   for (const npc of shuffled) {
     const favor = state?.varTree?.角色?.[npc.name]?.好感度 ?? 0;
     const rep = state?.varTree?.世界?.势力声誉?.[npc.faction] ?? 0;

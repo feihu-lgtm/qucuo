@@ -14,20 +14,33 @@ import {
   probeFairRite, settleFairRite,
   probeFairAct, settleFairAct,
 } from "../../features/dungeon/paomaFair.js";
+import {
+  probePaomaOrganizerSetup, settlePaomaOrganizerSetup,
+  probePaomaOrganizerVendors, settlePaomaOrganizerVendors,
+} from "../../features/dungeon/paomaOrganizer.js";
 
 const webAi = createWebAi();
 const inFlight = new Set();
 
-const PROBES = { enter: probeFairEnter, move: probeFairMove, rite: probeFairRite, act: probeFairAct };
-const SETTLES = { enter: settleFairEnter, move: settleFairMove, rite: settleFairRite, act: settleFairAct };
+const PROBES = {
+  enter: probeFairEnter, move: probeFairMove, rite: probeFairRite, act: probeFairAct,
+  organizerSetup: probePaomaOrganizerSetup, organizerVendors: probePaomaOrganizerVendors,
+};
+const SETTLES = {
+  enter: settleFairEnter, move: settleFairMove, rite: settleFairRite, act: settleFairAct,
+  organizerSetup: settlePaomaOrganizerSetup, organizerVendors: settlePaomaOrganizerVendors,
+};
 const SCENES = {
   enter: "后山平台·跑马会期·进场",
   move: "后山平台·跑马会期·会场",
   rite: "后山平台·跑马会期·仪程",
   act: "后山平台·跑马会期·分区",
+  organizerSetup: "后山平台·跑马会首大帐·定后台",
+  organizerVendors: "后山平台·跑马会首大帐·招商唱账",
 };
 
-// kind: enter/move/rite/act；payload: { entrance } / { dir } / { riteId } / { act }
+// kind: enter/move/rite/act/organizerSetup/organizerVendors；
+// payload: { entrance } / { dir } / { riteId } / { act } / { config } / { monthIndex? }
 export async function narratePaomaFairBeat({
   kind,
   payload = {},
