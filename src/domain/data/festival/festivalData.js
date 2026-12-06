@@ -232,36 +232,85 @@ export const MIDNIGHT_EVENTS = {
         combatNpc: { name: "锦官城缉查队差头", levelCap: 5, hostile: true },
         aftermath: "官府查封被当众顶了回去，写清土司府和锦官城两边的脸面如何作结、人群怎么散去。",
       },
+      { kind: "resolve", mode: "talk", label: "据理陈情", flag: "paoma_ziye_guan_talk" },
+      { kind: "resolve", mode: "pay", label: "出银打点（60 两）", flag: "paoma_ziye_guan_pay" },
       { kind: "yield", label: "避其锋芒", flag: "paoma_ziye_yield" },
     ],
   },
   zei: {
     id: "zei",
-    title: "山贼劫会",
-    intro: "人堆刚散，一伙过路响马从狼曲方向摸下来——酒气混着刀风，先抢了收摊最慢的账箱。",
+    title: "雪棒棒劫会",
+    intro: "人堆刚散，一伙雪棒棒马贼从狼曲方向摸下来——酒气混着刀风，先抢了收摊最慢的账箱。",
     choices: [
       {
         kind: "combat", label: "截住他们", flag: "paoma_ziye_zei",
         combatNpc: { name: "下山劫道的响马头子", levelCap: 5, hostile: true },
         aftermath: "劫会的响马被打退，写清账箱夺回、摊主致谢、夜色怎么重归安静。",
       },
+      { kind: "resolve", mode: "talk", label: "喊话盘道", flag: "paoma_ziye_zei_talk" },
+      { kind: "resolve", mode: "pay", label: "出银买路（50 两）", flag: "paoma_ziye_zei_pay" },
       { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" },
     ],
   },
   xie: {
     id: "xie",
-    title: "邪教乱党",
-    intro: "夜市深处飘起一股甜得发腻的香——几个人影借着香火诵经声往人群里钻，袖口露出欢喜教的缠枝纹。",
+    title: "烂经筒乱党",
+    intro: "夜市深处飘起一股甜得发腻的香——几个人影摇着烂经筒、借诵经声往人群里钻，袖口露出邪教的缠枝纹。",
     choices: [
       {
         kind: "combat", label: "搅破他们的局", flag: "paoma_ziye_xie",
         combatNpc: { name: "欢喜教乱党头目", levelCap: 5, hostile: true },
         aftermath: "乱党的迷香局被搅破，写清香火散掉、信众惊散、主角怎么收场。",
       },
+      { kind: "resolve", mode: "talk", label: "当众揭穿", flag: "paoma_ziye_xie_talk" },
+      { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" },
+    ],
+  },
+  // PAOMA-5b：kind "resolve" 经 handleFestivalMidnight 分派 midnightResolve（文解/赔银/武解车轮战）。
+  dupan: {
+    id: "dupan",
+    title: "赌坊翻脸",
+    intro: "盘口收档时，坐庄的赌坊掌柜忽然翻脸——说今夜的账有人做了手脚，打手把庄口围了个水泄不通。",
+    choices: [
+      { kind: "resolve", mode: "talk", label: "居中说和", flag: "paoma_ziye_dupan_talk" },
+      { kind: "resolve", mode: "pay", label: "替人垫银（80 两）", flag: "paoma_ziye_dupan_pay" },
+      { kind: "resolve", mode: "fight", label: "拔刀镇场", flag: "paoma_ziye_dupan_fight" },
+      { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" },
+    ],
+  },
+  caitou: {
+    id: "caitou",
+    title: "彩头失窃",
+    intro: "彩门下供着的头彩不见了——守夜人只记得一阵风过，几道黑影钻进了收摊的人潮。",
+    choices: [
+      { kind: "resolve", mode: "talk", label: "说动看客指认", flag: "paoma_ziye_caitou_talk" },
+      { kind: "resolve", mode: "pay", label: "悬赏寻回（40 两）", flag: "paoma_ziye_caitou_pay" },
+      { kind: "resolve", mode: "fight", label: "追截偷彩贼", flag: "paoma_ziye_caitou_fight" },
+      { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" },
+    ],
+  },
+  hengsi: {
+    id: "hengsi",
+    title: "骑手横死",
+    intro: "马厩后帐一声闷响——有人摸黑要取一名骑手的命，刀光就在帐帘后头。",
+    choices: [
+      { kind: "resolve", mode: "talk", label: "喝破刺客", flag: "paoma_ziye_hengsi_talk" },
+      { kind: "resolve", mode: "fight", label: "闯帐救人", flag: "paoma_ziye_hengsi_fight" },
       { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" },
     ],
   },
 };
+
+// PAOMA-5b 子夜化解口径（确定性）：talk 口才/魅力取高者达 dc 即说退；pay 照数赔银（null 不收银）；
+// foes 武解敌队——group 取暗流真生成徒众（streetCrime），否则为事件定员角色。
+export const MIDNIGHT_RESOLVE = Object.freeze({
+  guan: { talk: 7, pay: 60, foes: [{ name: "锦官城缉查队差头", levelCap: 4 }, { name: "锦官城缉查队差役", levelCap: 2 }] },
+  zei: { talk: 8, pay: 50, group: "xuebangbang" },
+  xie: { talk: 7, pay: null, group: "lanjingtong" },
+  dupan: { talk: 6, pay: 80, foes: [{ name: "赌坊打手头", levelCap: 3 }, { name: "赌坊打手", levelCap: 2 }] },
+  caitou: { talk: 6, pay: 40, foes: [{ name: "偷彩贼", levelCap: 2 }, { name: "偷彩贼的帮手", levelCap: 1 }] },
+  hengsi: { talk: 8, pay: null, foes: [{ name: "帐后刺客", levelCap: 4 }] },
+});
 
 // 集市摊位（总纲 4.1 外围集市）：全部收进「跑马集市」一家商行的货架，
 // 摊型靠物品描述区分，不另开房间。

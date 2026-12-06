@@ -43,6 +43,8 @@ const PLUGIN_CORE_DEPS = [
   // 与 teamUnits 真实装配，敌人经 npcGeneration/streetCrime 真生成；拜师/出师溯源营生梯与 culinaryArts 师傅谱。
   "domain/data/livingWorld/outlawGroups.js", "domain/data/factions/factionWeb.js",
   "domain/rules/combat/gauntlet.js", "domain/rules/combat/teamUnits.js", "domain/rules/festival/paomaSchedule.js",
+  // PAOMA-5b：会期世界规则子时钉签复用主干 pinMidnightDraw（六路抽取同一纯函数，不另写）。
+  "domain/rules/festival/rules.js",
   "domain/rules/life/livelihood.js", "domain/rules/life/renown.js", "domain/rules/kitchen/culinaryArts.js",
   "domain/rules/livingWorld/streetCrime.js", "utils/buffSystem.js",
   // FEAST-3：掌勺三巡同桌逐人判定（culinaryProfile 口味档案）与犯忌好感落账（npcAwareness 角色账通道）。

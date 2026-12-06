@@ -96,3 +96,22 @@ it("Review 0001：地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时会期�
   expect(uses).toHaveLength(1);
   expect(uses[0]).toMatch(/weddingRuleEnabled\(import\.meta\.env\) \? \[[^\]]*\bpaomaFairRule\b[^\]]*\] : \[\]/);
 });
+
+describe("PAOMA-5b 会期世界规则子时只钉签", () => {
+  it("正日子时钉当届一路进 midnightDraw，不落 midnight 记录、不动权威与生死", async () => {
+    const out = paomaFairRule.run({ time: t(30, 23), room: { name: "后山平台" }, paomaFestival: null, varTree: {} });
+    const fest = out.changes.paomaFestival;
+    expect(fest.midnightDraw[1].eventId).toBeTruthy();
+    expect(fest.midnight || {}).toEqual({});
+    expect(fest.authorityScore ?? 60).toBe(60);
+    expect(Object.keys(out.changes)).toEqual(["paomaFestival"]);
+  });
+
+  it("会首安保读组织者后台安保档；5c 前后台缺省视同无安保", async () => {
+    const { midnightSecurityOf } = await import("../../features/dungeon/paomaFair.js");
+    const { SECURITY_TIERS } = await import("../../domain/rules/dungeon/organizerBackend.js");
+    expect(midnightSecurityOf({ time: t(30, 23), varTree: {} })).toBe(SECURITY_TIERS.无);
+    const vt = { 世界: { 盛事: { paomaFair_1: { 后台: { configured: true, config: { 安保: "土司兵" } } } } } };
+    expect(midnightSecurityOf({ time: t(30, 23), varTree: vt })).toBe(SECURITY_TIERS.土司兵);
+  });
+});

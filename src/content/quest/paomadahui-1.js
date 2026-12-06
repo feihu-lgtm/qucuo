@@ -62,18 +62,21 @@ export default { quest: {
     type: "QT_DEFEND",
     title: "跑马大会·子夜护会",
     giver: null,
-    description: "子夜变故——官府查封、山贼劫会、邪教乱党，三样只来一样。处置得当，大会来年照办；袖了手，土司的威望就再少一分。",
+    description: "子夜变故——官府查封、雪棒棒劫会、烂经筒乱党、赌坊翻脸、彩头失窃、骑手横死，六样只来一样。处置得当，大会来年照办；袖了手，土司的威望就再少一分。",
     stages: [
       {
         id: "s1_event",
         description: "子夜人声散尽时，变故撞上门来。",
         playerHint: "子夜留在跑马场，变故来时抉择出不出手。",
-        completionFlag: ["paoma_ziye_guan", "paoma_ziye_zei", "paoma_ziye_xie", "paoma_ziye_yield"],
+        completionFlag: ["paoma_ziye_guan", "paoma_ziye_zei", "paoma_ziye_xie", "paoma_ziye_dupan", "paoma_ziye_caitou", "paoma_ziye_hengsi", "paoma_ziye_yield"],
         onReach: {
           byFlag: {
             paoma_ziye_guan: { exp: 4, reputation: 10, factionRep: { 锦官城: -10, 鱼定土司府: 5 }, flags: ["paoma_festival_held_next"] },
             paoma_ziye_zei: { exp: 4, reputation: 8, money: 30, factionRep: { 玉泉寨: 5 }, flags: ["paoma_festival_held_next"] },
             paoma_ziye_xie: { exp: 4, reputation: 8, factionRep: { 喇嘛庙: 5 }, flags: ["paoma_festival_held_next"] },
+            paoma_ziye_dupan: { exp: 4, reputation: 8, factionRep: { 鱼定土司府: 5 }, flags: ["paoma_festival_held_next"] },
+            paoma_ziye_caitou: { exp: 4, reputation: 8, factionRep: { 鱼定土司府: 5 }, flags: ["paoma_festival_held_next"] },
+            paoma_ziye_hengsi: { exp: 4, reputation: 10, factionRep: { 鱼定土司府: 5 }, flags: ["paoma_festival_held_next"] },
             paoma_ziye_yield: { reputation: -8, flags: ["paoma_festival_diminished"] },
           },
         },

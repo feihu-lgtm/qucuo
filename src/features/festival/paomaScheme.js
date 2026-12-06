@@ -12,6 +12,7 @@ import {
 import { readRenownLedger, addRenown } from "../../domain/rules/life/renown.js";
 import { festivalBetCap } from "../../domain/rules/livingWorld/buildingRules/festival.js";
 import { resolveNpcById } from "../../domain/rules/npc/resolveNpcById.js";
+import { slainNames } from "../../domain/rules/combat/lethal.js";
 import "../../domain/rules/content/loadDefaultContent.js";
 import { getContent } from "../../domain/rules/content/registry.js";
 import {
@@ -62,7 +63,7 @@ export function probeDope(state, npcId, itemName) {
   const { monthIndex } = getPaomaCycleInfo(state.time);
   if ((state.flags || []).includes(dopeFlag(npcId, monthIndex))) return { pass: false, refuse: `${rider.name}的马槽这届已经动过手了。` };
   const records = readPaomaRecords(state.varTree);
-  if (fieldStates("saima", monthIndex, records).find((st) => st.npcId === npcId)?.withdrawn) {
+  if (fieldStates("saima", monthIndex, records, slainNames(state.varTree)).find((st) => st.npcId === npcId)?.withdrawn) {
     return { pass: false, refuse: `${rider.name}本届伤退，马没牵来。` };
   }
   const horse = riderHorseOf(records, monthIndex, npcId);
@@ -131,7 +132,7 @@ export function settleBank(state, contestId) {
   const probe = probeBank(state, contestId);
   if (!probe.pass) return probe.refuse ? err(probe.refuse) : { changes: {}, logs: [] };
   const { contest, flag, monthIndex, pool, stakes } = probe;
-  const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree));
+  const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree), slainNames(state.varTree));
   const ledger = bankLedger(stakes, winner?.npcId);
   const changes = {
     flags: [...(state.flags || []), flag],

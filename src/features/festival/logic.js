@@ -38,6 +38,7 @@ import {
 } from "../../domain/rules/festival/rules.js";
 import { NIGHT_SCENE_PROMPTS } from "../../domain/data/festival/nightScenes.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+import { slainNames, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
 // U10 转口：UI 不直引 domain/rules（层红线的棘轮只减不增）。
 export { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag } from "../../domain/rules/festival/paomaInn.js";
 export { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
@@ -340,7 +341,7 @@ export const readPaomaRecords = (varTree) => {
 
 // PAOMA-4a：四段跑马同场只留本届未伤退的骑手（对手状态由联赛推导）。
 function raceFieldOf(state, monthIndex) {
-  const states = fieldStates("saima", monthIndex, readPaomaRecords(state.varTree));
+  const states = fieldStates("saima", monthIndex, readPaomaRecords(state.varTree), slainNames(state.varTree));
   return RACE_FIELD.filter((r) => !states.find((st) => st.npcId === r.npcId)?.withdrawn);
 }
 
@@ -427,6 +428,11 @@ export function settleWubiBracket(state, { stances } = {}) {
 // 公开状态 + 已知情报现算，含 10% 抽水；赛果取联赛同届推导头名），旧三项沿用原注表。
 // 结算经 narrateFestivalBeat 叙事先行：预裁 judgeBet 一次，AI 失败零银两变化。
 const isBookContest = (contestId) => BOOK_CONTESTS.includes(contestId);
+// 旧注表同口径：生死簿上已不在世者不收注、不开奖。
+const aliveBettors = (state, contest) => {
+  const gone = slainNames(state.varTree);
+  return (contest.bettors || []).filter((b) => !gone.has(b.name));
+};
 
 export const readPaomaBook = (varTree) => {
   const book = varTree?.世界?.跑马盘口;
@@ -454,7 +460,7 @@ export function rumorsOf(varTree, monthIndex, contestId) {
 
 export function liveOdds(state, contestId) {
   const { monthIndex } = getPaomaCycleInfo(state.time);
-  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId), rumorsOf(state.varTree, monthIndex, contestId));
+  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId), rumorsOf(state.varTree, monthIndex, contestId), slainNames(state.varTree));
 }
 
 export function betLensOf(state) {
@@ -483,7 +489,7 @@ export function probeBet(state, contestId, bettorName, bet, dayIdx) {
   if (flags.includes(flag)) return { pass: false, refuse: `今日${contest.title}的注已下过。` };
   if (flags.includes(contestFlag(contestId, "enter", day))) return { pass: false, refuse: `你今日下场比过${contest.title}，按赛规不得押注。` };
   if (flags.includes(contestFlag(contestId, "bank", day))) return { pass: false, refuse: `今日${contest.title}是你坐庄，不能自己押自己的盘。` };
-  const names = isBookContest(contestId) ? liveOdds(state, contestId).map((o) => o.name) : (contest.bettors || []).map((b) => b.name);
+  const names = isBookContest(contestId) ? liveOdds(state, contestId).map((o) => o.name) : aliveBettors(state, contest).map((b) => b.name);
   if (!names.includes(bettorName)) {
     return { pass: false, refuse: isBookContest(contestId) && (contest.bettors || []).some((b) => b.name === bettorName) ? `${bettorName}本届伤退，盘口不收这一注。` : null };
   }
@@ -497,11 +503,11 @@ export function judgeBet(state, contestId, bettorName, bet) {
   if (isBookContest(contestId)) {
     const { monthIndex } = getPaomaCycleInfo(state.time);
     const pick = liveOdds(state, contestId).find((o) => o.name === bettorName);
-    const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree))?.name || null;
+    const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree), slainNames(state.varTree))?.name || null;
     const win = !!pick && winner === bettorName;
     return { winner, win, odds: pick?.odds ?? null, payout: wagerPayout(bet, pick?.odds || 0, win), dynamic: true };
   }
-  const { winner, win, payout } = resolveBet(contest, bettorName, bet, festivalOddsMult(betLensOf(state)));
+  const { winner, win, payout } = resolveBet({ ...contest, bettors: aliveBettors(state, contest) }, bettorName, bet, festivalOddsMult(betLensOf(state)));
   return { winner, win, payout, odds: (contest.bettors || []).find((b) => b.name === bettorName)?.odds ?? null, dynamic: false };
 }
 
@@ -546,7 +552,7 @@ export function probeIntel(state, contestId) {
   if (isContestOver(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}已经散场，打听也没用了。` };
   const { monthIndex } = getPaomaCycleInfo(state.time);
   const known = knownIntel(state.varTree, monthIndex, contestId);
-  const hit = nextIntel(contestId, monthIndex, readPaomaRecords(state.varTree), known);
+  const hit = nextIntel(contestId, monthIndex, readPaomaRecords(state.varTree), known, slainNames(state.varTree));
   if (!hit) return { pass: false, refuse: `${contest.title}的参赛者底细都打听过了。` };
   return { pass: true, contest, monthIndex, hit };
 }
@@ -563,7 +569,7 @@ export function settleIntel(state, contestId) {
       return { ...ed, intel: { ...intel, [contestId]: list.includes(hit.npcId) ? list : [...list, hit.npcId] } };
     }),
   };
-  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId], rumorsOf(state.varTree, monthIndex, contestId));
+  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId], rumorsOf(state.varTree, monthIndex, contestId), slainNames(state.varTree));
   const odds = after.find((o) => o.npcId === hit.npcId)?.odds;
   return {
     changes,
@@ -681,7 +687,8 @@ export function settleNightTogether(state, name, dayIdx) {
 // paomaFestival 是系统状态（不是 varTree，AI mvu 写不到）：权威 0..100 初始 60，
 // midnight[monthIndex] 记当届子夜 {eventId, outcome}。首届仍推 paoma_ziye（一生一次），
 // 以后各届只改权威不推任务：拔刀护会胜 +20 / 避让 −15 / 落败 −25，夹 0..100。
-export const MIDNIGHT_AUTHORITY = { defended: 20, yielded: -15, lost: -25 };
+// PAOMA-5b：赔银了事 paid 只挣回小半脸面（+5）。
+export const MIDNIGHT_AUTHORITY = { defended: 20, paid: 5, yielded: -15, lost: -25 };
 
 export function paomaFestivalOf(state) {
   return state.paomaFestival || { authorityScore: 60, lastMonthIndex: null, contests: {}, midnight: {} };
@@ -731,28 +738,69 @@ export function pendingMidnightEvent(state, rng) {
   const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
   const fest = paomaFestivalOf(state);
   if ((fest.midnight || {})[monthIndex]) return null; // 当届已了（C-14 防重）
-  // 首届路径：paoma_ziye 一生一次的任务还没落——旗与完成态都查；已了则此后各届只走权威账。
-  const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+  // PAOMA-5b：世界规则子时已钉签——以钉签为准，同届后续人情/暗流变化不改抽中的那一路。
+  const pin = (fest.midnightDraw || {})[monthIndex];
+  if (pin && MIDNIGHT_EVENTS[pin.eventId]) {
+    return pin.rider ? { ...MIDNIGHT_EVENTS[pin.eventId], rider: pin.rider } : MIDNIGHT_EVENTS[pin.eventId];
+  }
   // 加权抽取 seeded by 届数——同届重裁同一桩（U9 种子化同律）。
   const roll = rng || seededRand(0, `paomaMidnight|${monthIndex}`);
   const rngFn = typeof roll === "function" ? roll : () => roll;
-  return pickMidnightEvent({ varTree: state.varTree, flags, rng: rngFn });
+  return pickMidnightEvent({
+    varTree: state.varTree, flags, rng: rngFn,
+    day: Math.floor((state.time || 0) / 24), companionState: state.companionState, questProgress: state.questProgress,
+  });
+}
+
+// PAOMA-5b 骑手横死：避让或武解落败 → 被盯上的真实骑手死讯落既有生死簿（recordLethalOutcome 同链）。
+// 已在簿上（死/垂死/假死）的人不重写。
+export function riderDeathChange(state, rider) {
+  if (!rider?.name) return null;
+  const turn = state.time || 0;
+  return (prev) => {
+    if (slainNames(prev).has(rider.name)) return prev;
+    const world = prev?.世界 || {};
+    const book = recordLethalOutcome(world.生死 || {}, { name: rider.name }, { status: "dead" }, { turn, place: PAOMA_VENUE.district });
+    return book ? { ...(prev || {}), 世界: { ...world, 生死: book } } : prev;
+  };
+}
+
+// paoma_ziye 一生一推：首届（MIDNIGHT_FLAG 未立且任务未结）立旗并按 questFlag 推分支，合进 changes（更新函数串接）。
+export function midnightQuestChanges(state, questFlag, changes = {}) {
+  const flags = state.flags || [];
+  const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
+  if (!quest || flags.includes(MIDNIGHT_FLAG) || state.questProgress?.paoma_ziye?.status === "completed") return changes;
+  mergeChange(changes, "flags", [...flags, MIDNIGHT_FLAG]);
+  mergeChanges(changes, forceAdvanceQuest(state, quest, questFlag, Date.now()).changes);
+  return changes;
+}
+
+// 旧三路武解（useDuel 结算）：胜负落土司权威账；首届（questId=paoma_ziye）打输与避让同口径推 yield
+// ——开打时 MIDNIGHT_FLAG 已立，故此处只看任务未结；打赢的成功分支由 settleNpcDuel 推。
+export function midnightDuelSettle(state, flag, won, questId) {
+  const out = midnightOutcomeChange(state, String(flag).replace("paoma_ziye_", ""), won ? "defended" : "lost");
+  if (!out) return null;
+  const changes = { paomaFestival: out.paomaFestival };
+  const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
+  if (!won && questId === "paoma_ziye" && quest && state.questProgress?.paoma_ziye?.status !== "completed") {
+    mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
+  }
+  return {
+    changes,
+    logs: [{ t: "sys", text: `  【子夜护会】土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}（现 ${out.authorityScore}）。` }],
+  };
 }
 
 // 袖手旁观（避让）：直接推进 paoma_ziye 的 yield 分支。
 export function resolveMidnightYield(state, eventId = "yield") {
-  const flags = state.flags || [];
-  const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
-  const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
   // 权威账各届都走：避让 −15+当届防重（设计稿 3.6）；首届另推任务分支。
   // midnightOutcomeChange 内含当届防重（已记返 null）与 prep +10 同口径补记。
   const outcome = midnightOutcomeChange(state, eventId, "yielded");
   if (!outcome) return { changes: {}, logs: [{ t: "err", text: "  变故已经了过。" }] };
   const changes = { paomaFestival: outcome.paomaFestival };
-  if (firstEditionPending && quest) {
-    changes.flags = [...flags, MIDNIGHT_FLAG];
-    mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
-  }
+  midnightQuestChanges(state, "paoma_ziye_yield", changes);
+  const pending = pendingMidnightEvent(state);
+  if (pending?.id === "hengsi" && pending.rider) mergeChanges(changes, { varTree: riderDeathChange(state, pending.rider) });
   return {
     changes,
     logs: [{ t: "sys", text: `  【子夜之变】你没有出手。土司权威 ${outcome.delta}（现 ${changes.paomaFestival.authorityScore}）。` }],
@@ -781,6 +829,7 @@ export function settleMidnightChoice(state, { event, choice } = {}) {
     `事件：跑马大会子夜之变·${event?.title || "变故"}`,
     `引子（提示词素材，不得照抄）：${event?.intro || ""}`,
     `玩家选择：${choice?.label || "避其锋芒"}`,
+    ...(event?.id === "hengsi" && pendingMidnightEvent(state)?.rider ? [`系统事实：被盯上的骑手${pendingMidnightEvent(state).rider.name}没人救，死在了马厩后帐。`] : []),
     `土司权威 ${MIDNIGHT_AUTHORITY.yielded}（避让）`,
   ].join("\n");
   return { ...out, facts };

@@ -397,3 +397,69 @@ describe("收件人节期挪位仍可交付（U7/U8 咬合）", () => {
     expect(questAdvanceBlocker(state, quest, stage)).toBeNull();
   });
 });
+
+describe("PAOMA-5b 子夜主动化解叙事先行", () => {
+  const talker = { name: "主角", special: { 口才: 9, 魅力: 9 }, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] };
+  const st0 = () => prep({ time: t(30, 23), char: talker, paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "dupan" } } } });
+  const snapMid = () => JSON.stringify((({ time, paomaFestival, char, varTree }) => ({ time, paomaFestival, char, varTree }))(gameStore.getState()));
+
+  it("AI 失败 / 空正文 / stale：零状态（不扣银不耗时不落当届）", async () => {
+    for (const extra of [{ narrateOverride: failNarrate }, { narrateOverride: emptyNarrate }, { narrateOverride: okNarrate, isStale: () => true }]) {
+      st0();
+      const before = snapMid();
+      await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, roomName: "后山平台", ...extra });
+      expect(snapMid()).toBe(before);
+    }
+  });
+
+  it("成功：赔银真扣、当届记 paid；同届再化解被拒", async () => {
+    st0();
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.char.money).toBe(20);
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "dupan", outcome: "paid" });
+    const before = snapMid();
+    gameStore.setState({ time: t(30, 23) });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "talk" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().paomaFestival).toEqual(JSON.parse(before).paomaFestival);
+  });
+});
+
+describe("PAOMA-5b 骑手横死：玩家化解则骑手不死", () => {
+  it("hengsi 文解成功：当届 defended，生死簿不记该骑手", async () => {
+    const rider = { name: "扎西", npcId: "zx" };
+    prep({ time: t(30, 23), char: { name: "主角", special: { 口才: 9, 魅力: 9 }, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] }, paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "hengsi", rider } } } });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "talk" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "hengsi", outcome: "defended" });
+    expect(st.varTree?.世界?.生死?.[rider.name]).toBeUndefined();
+    expect(st.questProgress?.paoma_ziye?.status).toBe("completed");
+    expect(st.flags).toEqual(expect.arrayContaining(["festival_midnight_done", "paoma_ziye_hengsi", "paoma_festival_held_next"]));
+  });
+
+  it("首届赔银化解推 paoma_ziye 本路分支：赔银真扣后再发任务赏，不互相覆盖", async () => {
+    prep({
+      time: t(30, 23),
+      char: { name: "主角", special: {}, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] },
+      paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "zei" } } },
+    });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "zei", outcome: "paid" });
+    expect(st.char.money).toBe(100 - 50 + 30);
+    expect(st.questProgress?.paoma_ziye?.status).toBe("completed");
+  });
+
+  it("次届化解只记权威不再推任务（一生一推）", async () => {
+    prep({
+      time: t(30, 23),
+      flags: ["festival_midnight_done"],
+      char: { name: "主角", special: {}, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] },
+      paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "zei" } } },
+    });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.char.money).toBe(50);
+    expect(st.questProgress?.paoma_ziye).toBeUndefined();
+  });
+});
