@@ -167,8 +167,13 @@ function resolveOneOnOne(attackerUnit, attackerMove, defenderUnit, defenderMove)
   const finalAttackerHp = Math.max(0, newAttacker.hp[0] - endTick.statusDamageA);
   const finalDefenderHp = Math.max(0, newDefender.hp[0] - endTick.statusDamageB);
 
-  newAttacker = { ...newAttacker, hp: [finalAttackerHp, newAttacker.hp[1]], statusSlots: endTick.statusSlotsA };
-  newDefender = { ...newDefender, hp: [finalDefenderHp, newDefender.hp[1]], statusSlots: endTick.statusSlotsB };
+  // COOK-5 已跳标记：道具使用者已在 resolveItemIntents 补跳过本回合状态，交锋内不重复跳
+  if (!attackerUnit.itemStatusTicked) {
+    newAttacker = { ...newAttacker, hp: [finalAttackerHp, newAttacker.hp[1]], statusSlots: endTick.statusSlotsA };
+  }
+  if (!defenderUnit.itemStatusTicked) {
+    newDefender = { ...newDefender, hp: [finalDefenderHp, newDefender.hp[1]], statusSlots: endTick.statusSlotsB };
+  }
   // 复活特效（涅槃引 rebirthOnce）：跟 DuelScreen.jsx 一致，一场限一次。
   // 装备涅槃引与假死药两本账：各限一次互不顶账（跟单挑 consumableRebirthArmedRef 同口径）
   if (finalAttackerHp <= 0 && newAttacker.equipEffects?.rebirthOnce && !newAttacker.rebirthUsed) {
@@ -302,7 +307,12 @@ export function runTeamTurn(allyUnits, enemyUnits, intents) {
     });
   }
 
-  return { updatedAlly: allyPool, updatedEnemy: enemyPool, turnLog };
+  const stripTick = (u) => {
+    if (!u.itemStatusTicked) return u;
+    const { itemStatusTicked, ...rest } = u;
+    return rest;
+  };
+  return { updatedAlly: allyPool.map(stripTick), updatedEnemy: enemyPool.map(stripTick), turnLog };
 }
 
 // 供敌方/托管单位使用：调用现有的 decideNpcMove，不重新发明AI决策逻辑。

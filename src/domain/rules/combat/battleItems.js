@@ -5,7 +5,7 @@
 // 本模块是其领域层超集（单挑继续走原 ui 拷贝逐字节不动，团战与新增品类走这里）。
 
 import { TROPE_EFFECTS, darkDishPayload, isDarkGiftItem } from "../economy/cookAlchemy.js";
-import { applyStatus, createEmptyStatusSlots, dispelControlDrain } from "./statusEffects.js";
+import { applyStatus, createEmptyStatusSlots, dispelControlDrain, tickStatusEffects } from "./statusEffects.js";
 import { random } from "../../../utils/rng.js";
 
 // ── 道具分类 ───────────────────────────────────────────────────────────
@@ -172,6 +172,19 @@ export function resolveItemIntents({ allyField, enemyField, intents }) {
       itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
     }
     usedItemNames.push(item.name);
+    // 协调者裁定 C：道具使用者本回合不入交锋，对其本人补一次状态跳（复用交锋内同一
+    // tickStatusEffects，口径逐值一致），并打已跳标记——若被敌方主动打进交锋，引擎跳过重复跳。
+    for (const [pool, key] of [[allyField, "ally"], [enemyField, "enemy"]]) {
+      const idx = pool.findIndex((u) => u.id === unitId);
+      if (idx < 0) continue;
+      const u = pool[idx];
+      if (!u.alive) break;
+      const tick = tickStatusEffects(u.statusSlots || createEmptyStatusSlots(), u.hp[1]);
+      const hp0 = Math.max(0, u.hp[0] - tick.damage);
+      const ticked = { ...u, hp: [hp0, u.hp[1]], statusSlots: tick.slots, itemStatusTicked: true, alive: hp0 > 0 };
+      const nextPool = pool.map((x, i) => (i === idx ? ticked : x));
+      if (key === "ally") allyField = nextPool; else enemyField = nextPool;
+    }
     // 行动耗在道具上：整个 intent 删除——引擎对无 intent 单位跳过主动出招，
     // 被攻击时自动 Substitute 空转招（IDLE_STATUS_MOVE），不会主动找人交锋多跳状态
     delete nextIntents[unitId];

@@ -190,3 +190,36 @@ describe("Review 二轮回归锁", () => {
     expect(updatedAlly[0].hp[0]).toBe(50);
   });
 });
+
+describe("C 方案：道具使用者本回合状态补跳", () => {
+  const poisonedUnit = (id, over = {}) => ({
+    ...unit(id, over),
+    statusSlots: { ...createEmptyStatusSlots(), drain: { name: "淬毒", turnsElapsed: 0, damageCounter: 1 } },
+  });
+  it("淬毒单位用道具当回合照扣毒伤（不进交锋也跳）", () => {
+    const a1 = poisonedUnit("a1");
+    const hpBefore = a1.hp[0];
+    const g = createGauntlet({ allies: [a1, unit("a2")], enemies: [enemy("e1"), enemy("e2")] });
+    setSeed(11);
+    const step = stepGauntlet(g, { a1: { useItem: { item: { name: "干粮", category: "food" }, targetId: "a1" } } });
+    const a1after = step.state.allyField.find((u) => u.id === "a1");
+    // 毒跳扣血（drainRatio 0.125×100=13）+ 干粮回血 8——净变化必须含毒扣，即 hp 不是单纯 +8
+    expect(a1after.hp[0]).toBeLessThan(hpBefore + 8);
+    expect(a1after.hp[0]).toBe(hpBefore + 8 - 13); // 淬毒 drainRatio 0.125 平直跳 13
+  });
+  it("敌方主动打进来不双跳：一回合只跳一次", () => {
+    const a1 = poisonedUnit("a1");
+    const hpBefore = a1.hp[0];
+    const g = createGauntlet({ allies: [a1], enemies: [enemy("e1", { baseAtk: 0 })] });
+    setSeed(5);
+    // e1 攻击 a1（baseAtk 0 近零伤害），a1 用干粮——毒只跳一次
+    const step = stepGauntlet(g, {
+      a1: { useItem: { item: { name: "干粮", category: "food" }, targetId: "a1" } },
+      e1: { move: { id: "m", name: "轻拍", type: "攻击", energyCost: 0, baseDamageMultiplier: 0 }, targetId: "a1" },
+    });
+    const a1after = step.state.allyField.find((u) => u.id === "a1");
+    const oneTick = hpBefore + 8 - 13;
+    expect(a1after.hp[0]).toBeGreaterThan(oneTick - 13); // 绝不是跳两次
+    expect(a1after.itemStatusTicked).toBeUndefined(); // 旗已清
+  });
+});
