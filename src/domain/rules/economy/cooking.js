@@ -20,48 +20,113 @@ export const TECHNIQUES = {
     desc: "明火炙烤，肉食加成。焦香入骨，体魄 buff。" },
   腌: { id: "腌", icon: "🫙", hpMul: 0.6, turns: 50, buffVal: 2, needsSteamer: false,
     desc: "盐醋封坛，日久味长。回血低但 buff 最持久，跑图前备。" },
-  蒸: { id: "蒸", icon: "♨", hpMul: 1.8, turns: 40, needsSteamer: true,
+  蒸: { id: "蒸", icon: "♨", hpMul: 1.8, turns: 40, needsSteamer: true, // 兼容旧字段；判定改走灶性 TECHNIQUE_TRAIT
     desc: "竹笼水汽，原味不夺。效果最强，需蒸笼。" },
 };
 export const TECHNIQUE_IDS = Object.keys(TECHNIQUES);
 
-// ── 炊具（10 件）─────────────────────────────────────────────────────────
-// hpBonus / turnsBonus：按技法键或 all 键加成。canSteam：是否支持蒸。
+// ── 灶性（COOK-1 锅具谱）───────────────────────────────────────────────
+// 五种灶性决定能开哪些火；不在下表的技法是「通用」，任何锅都行。
+// 表里先登记全 27 门技法的口径（COOK-3 才上线其余 22 门），现行 5 门按此判定。
+export const STOVE_TRAITS = Object.freeze(["能蒸", "明火架", "平底", "深油", "封坛"]);
+export const TECHNIQUE_TRAIT = Object.freeze({
+  蒸: "能蒸", 焯: "能蒸", 灼: "能蒸",
+  烤: "明火架", 串: "明火架", 燎: "明火架", 烘: "明火架",
+  煎: "平底", 烙: "平底", 贴: "平底",
+  炸: "深油", 熘: "深油",
+  腌: "封坛", 卤: "封坛",
+});
+
+// ── 锅具谱（18 口）───────────────────────────────────────────────────────
+// traits 灶性；origin 产地；camp 能否野炊；hpBonus / turnsBonus 按技法键或 all 键加成。
+// sellAt：哪个据点的哪类铺子（铁铺 / 杂货）按产地上架；ground：「据点·内层房间」地上可捡；
+// groundGate：已得过这么多口锅才在地上现身（红品古鼎要阅锅过半才认得出）；
+// dungeon：哪座地宫首领随身；commission：哪个据点铁铺拿「熟铁料」加银两定制；
+// gift：靠人情赠礼（COOK-6 接线），这里只登记来路。每口锅全图只掉一次（cookware_found_<id> 旗）。
+// 以下字段先登记、后续批次生效：slotBonus（多下一道料）、brewOnly（酿酒专用）、
+// tripleSteam / poisonSafe（机关笼）、qualityUp（金银错鼎）、fishAffinity（鱼釜）、doubleBuff（馕坑）。
 // default：溪边旧铁锅，灶房自带，永远可用，不进背包也能开火。
+const pot = (spec) => Object.freeze({
+  hpBonus: {}, turnsBonus: {}, traits: [], camp: false,
+  ...spec,
+  canSteam: (spec.traits || []).includes("能蒸"),
+});
 export const COOKWARE = [
-  { id: "jiutieguo", name: "溪边旧铁锅", quality: "白", default: true, canSteam: false,
-    hpBonus: {}, turnsBonus: {},
-    desc: "锅沿磕了三个豁口，鱼定大娘说补补还能用十年。灶房自带，炖炒皆可。" },
-  { id: "chaoguo", name: "孟记熟铁炒锅", quality: "绿", canSteam: false,
-    hpBonus: {}, turnsBonus: { 炒: 5 },
-    desc: "孟铁匠锻的，锅气足，炒什么都香。炒 buff +5 回合。" },
-  { id: "taoguan", name: "熊山陶炖罐", quality: "白", canSteam: false,
-    hpBonus: { 炖: 0.05 }, turnsBonus: {},
-    desc: "熊山红陶，炖汤不夺味，摔不烂。炖回血 +5%。" },
-  { id: "zhenglong", name: "竹编蒸笼（三层）", quality: "绿", canSteam: true,
-    hpBonus: {}, turnsBonus: {},
-    desc: "雅江冷箭竹编的，蒸出来带竹香。唯一能上蒸的炊具。" },
-  { id: "kaojia", name: "跑马会炭烤架", quality: "绿", canSteam: false,
-    hpBonus: {}, turnsBonus: { 烤: 5 },
-    desc: "铁条焊的，烤全羊都架得住。烤 buff +5 回合。" },
-  { id: "caitan", name: "黑风寨腌菜坛", quality: "白", canSteam: false,
-    hpBonus: {}, turnsBonus: { 腌: 10 },
-    desc: "坛沿水封得严实，腌三年不坏。腌 buff +10 回合。" },
-  { id: "tonghu", name: "铜吊壶", quality: "绿", canSteam: false,
-    hpBonus: { 炖: 0.03 }, turnsBonus: {},
-    desc: "煮茶煮汤两相宜，铜绿养出来了。炖回血 +3%。" },
-  { id: "shizaofu", name: "雪山派石灶釜", quality: "蓝", canSteam: true,
-    hpBonus: { all: 0.08 }, turnsBonus: {},
-    desc: "雪山顶寒铁铸的，导热极匀。全技法回血 +8%，亦可蒸。" },
-  { id: "falan", name: "锦官城珐琅砂锅", quality: "蓝", canSteam: false,
-    hpBonus: { 炖: 0.05 }, turnsBonus: { 腌: 10 },
-    desc: "官窑珐琅彩，柳青鸢办公桌上炖汤用的同款。炖 +5%，腌 buff +10。" },
-  { id: "qingtongding", name: "三星堆仿青铜鼎", quality: "紫", canSteam: true,
-    hpBonus: { all: 0.12 }, turnsBonus: { all: 10 },
-    desc: "鸭子河畔淘沙人挖出来的，仿商周制式。全技法回血 +12%、buff +10，炖肉有金石气。" },
+  pot({ id: "jiutieguo", name: "溪边旧铁锅", quality: "白", default: true, origin: "鱼定村",
+    desc: "锅沿磕了三个豁口，鱼定大娘说补补还能用十年。灶房自带，炖炒皆可。" }),
+  pot({ id: "taoguan", name: "熊山陶炖罐", quality: "白", origin: "熊山", traits: ["封坛"],
+    hpBonus: { 炖: 0.05, 煨: 0.05 }, ground: "鱼定村·猎户小屋", groundDesc: "猎户小屋檐下倒扣着一只熊山红陶罐，罐底还粘着几粒干花椒，像是进山前随手搁下就忘了。", sellAt: [{ district: "大草甸", shop: "杂货" }],
+    desc: "熊山红陶，炖汤不夺味，摔不烂。炖回血 +5%，封坛也使得。" }),
+  pot({ id: "caitan", name: "黑风寨腌菜坛", quality: "白", origin: "黑风寨", traits: ["封坛"],
+    turnsBonus: { 腌: 10 }, sellAt: [{ district: "黑风寨", shop: "杂货" }],
+    desc: "坛沿水封得严实，腌三年不坏。腌 buff +10 回合。" }),
+  pot({ id: "shiban", name: "玉泉寨石板", quality: "白", origin: "玉泉寨", traits: ["平底"], camp: true,
+    ground: "玉泉寨·狼曲篝火灶台", groundDesc: "篝火灶台边斜靠着一块烧得发黑的青石板，摸上去还温着，石面磨得平滑，烙过不知多少张饼。", sellAt: [{ district: "玉泉寨", shop: "杂货" }],
+    desc: "狼曲河滩捡的青石板，火上一架就能烙饼，烙出来带一股石香。能野炊。" }),
+  pot({ id: "chaoguo", name: "孟记熟铁炒锅", quality: "绿", origin: "鱼定村", traits: ["深油"],
+    turnsBonus: { 炒: 5, 爆: 5 }, sellAt: [{ district: "鱼定村", shop: "铁铺" }], commission: "鱼定村",
+    desc: "孟铁匠锻的，锅气足，炒什么都香。炒 buff +5 回合，深油可炸。" }),
+  pot({ id: "zhenglong", name: "竹编蒸笼（三层）", quality: "绿", origin: "雅江", traits: ["能蒸"], camp: true,
+    sellAt: [{ district: "雅江", shop: "杂货" }],
+    desc: "雅江冷箭竹编的，蒸出来带竹香。轻便随身，能野炊。" }),
+  pot({ id: "kaojia", name: "跑马会炭烤架", quality: "绿", origin: "大草甸", traits: ["明火架"], camp: true,
+    turnsBonus: { 烤: 5 }, sellAt: [{ district: "大草甸", shop: "铁铺" }, { district: "后山平台", shop: "杂货" }],
+    desc: "铁条焊的，烤全羊都架得住。烤 buff +5 回合，野外生火最方便。" }),
+  pot({ id: "tonghu", name: "铜吊壶", quality: "绿", origin: "打箭炉", camp: true,
+    hpBonus: { 炖: 0.03 }, sellAt: [{ district: "打箭炉", shop: "杂货" }],
+    desc: "煮茶煮汤两相宜，铜绿养出来了。炖回血 +3%，篝火上吊着就能用。" }),
+  pot({ id: "jiancheng", name: "天都镇平底煎铛", quality: "绿", origin: "天都镇", traits: ["平底"], camp: true,
+    sellAt: [{ district: "天都镇", shop: "铁铺" }], commission: "天都镇",
+    desc: "天都镇铁铺打的平底铛，煎饼贴饼出锅更脆。能野炊。" }),
+  pot({ id: "yufu", name: "贡措海鱼釜", quality: "绿", origin: "贡措海", traits: ["能蒸"], fishAffinity: 10,
+    ground: "贡措海·湖畔", groundDesc: "湖畔礁石后面卡着一只旧鱼釜，釜底结着白碱，系釜的草绳早被湖风吹断了。", gift: "贡措海渔民",
+    desc: "湖边渔家用了三代的鱼釜，釜底结着一层白碱，蒸鱼去腥。鱼类配合度 +10。" }),
+  pot({ id: "shizaofu", name: "雪山派石灶釜", quality: "蓝", origin: "雪山派", traits: ["能蒸"],
+    hpBonus: { all: 0.08 }, sellAt: [{ district: "雪山派", shop: "杂货" }], gift: "雪山派长辈",
+    desc: "雪山顶寒铁铸的，导热极匀。全技法回血 +8%，亦可蒸。" }),
+  pot({ id: "falan", name: "锦官城珐琅砂锅", quality: "蓝", origin: "锦官城", traits: ["封坛"],
+    hpBonus: { 炖: 0.05 }, turnsBonus: { 腌: 10 }, sellAt: [{ district: "锦官城", shop: "杂货" }],
+    desc: "官窑珐琅彩，柳青鸢办公桌上炖汤用的同款。炖 +5%，腌 buff +10。" }),
+  pot({ id: "suyouhuoguo", name: "打箭炉酥油铜火锅", quality: "蓝", origin: "打箭炉",
+    slotBonus: { 烩: 1, 灼: 1 }, sellAt: [{ district: "打箭炉", shop: "铁铺" }],
+    desc: "紫铜打的中空火锅，炉膛里烧牛粪饼，锅边抹一圈酥油。烩、灼时多下一道料。" }),
+  pot({ id: "nangkeng", name: "焚风渡馕坑", quality: "蓝", origin: "焚风渡", traits: ["明火架", "平底"],
+    doubleBuff: ["烘", "贴"], sellAt: [{ district: "焚风渡", shop: "杂货" }],
+    desc: "胡商留下的拆装馕坑，泥胎铁箍，贴壁烘饼烤肉。烘、贴增益翻倍。" }),
+  pot({ id: "zhengliuqi", name: "锦官城蒸馏器", quality: "蓝", origin: "锦官城", brewOnly: true,
+    sellAt: [{ district: "锦官城", shop: "杂货" }],
+    desc: "锡顶铜甑的天锅蒸馏器，烧酒、药酒非它不可。酿酒专用，不上灶。" }),
+  pot({ id: "jiguanlong", name: "蜀南唐堡机关笼", quality: "紫", origin: "蜀南唐堡", traits: ["能蒸"],
+    tripleSteam: true, poisonSafe: true, dungeon: "唐门天机阁", gift: "唐门熟人",
+    desc: "唐门机师拿暗器机括改的蒸笼，一次蒸三份，毒料下锅不反噬，能以毒炼鲜。" }),
+  pot({ id: "qingtongding", name: "三星堆仿青铜鼎", quality: "紫", origin: "广汉", traits: ["能蒸", "封坛"],
+    hpBonus: { all: 0.12 }, turnsBonus: { all: 10 }, dungeon: "归墟青铜宫",
+    desc: "鸭子河畔淘沙人挖出来的，仿商周制式。全技法回血 +12%、buff +10，炖肉有金石气。" }),
+  pot({ id: "jinyincuoding", name: "琼隆古墟金银错鼎", quality: "红", origin: "琼隆古墟", traits: [...STOVE_TRAITS],
+    hpBonus: { all: 0.15 }, qualityUp: true, ground: "琼隆古墟·掘藏奇珍阁", groundGate: 9, groundDesc: "奇珍阁后墙塌开的掘藏洞里，半截金银错铜鼎埋在碎石下，日月纹与大鹏纹在暗处幽幽反光。",
+    desc: "古象雄王族祭宴用的金银错铜鼎，纹饰里嵌着日月与大鹏。全部灶性，全技法回血 +15%，出品品阶升一档。" }),
 ];
 export const COOKWARE_BY_ID = Object.fromEntries(COOKWARE.map(c => [c.id, c]));
 export const DEFAULT_COOKWARE_ID = "jiutieguo";
+export const cookwareFoundFlag = (id) => `cookware_found_${id}`;
+
+// 某口锅能不能开某种火：通用技法任何锅都行；酿酒专用的不上灶。
+export function cookwareHasTrait(cookware, trait) {
+  return !!cookware && !cookware.brewOnly && (cookware.traits || []).includes(trait);
+}
+
+// 一口锅全部的来路（买 / 捡 / 地宫 / 定制 / 相赠 / 灶房自带），给图鉴与缺锅提示用。
+export function cookwareSources(cookware) {
+  if (!cookware) return [];
+  const out = [];
+  if (cookware.default) out.push("溪边小屋灶房自带");
+  for (const s of cookware.sellAt || []) out.push(`${s.district}${s.shop === "铁铺" ? "铁铺" : "的货郎杂货"}有卖`);
+  if (cookware.ground) out.push(`${cookware.ground}地上能捡到${cookware.groundGate ? `（先集够 ${cookware.groundGate} 口锅才认得出）` : ""}`);
+  if (cookware.dungeon) out.push(`${cookware.dungeon}守宫首领身上`);
+  if (cookware.commission) out.push(`${cookware.commission}铁铺拿熟铁料定制`);
+  if (cookware.gift) out.push(`${cookware.gift}交情深了会相赠`);
+  return out;
+}
 
 // ── 配方（10 道）─────────────────────────────────────────────────────────
 // materials：料槽组合，不分先后（裁决时排序归一化比对）。
@@ -175,10 +240,29 @@ export function matchRecipe(materialNames, techniqueId) {
   return RECIPES.find(r => r.technique === techniqueId && normKey(r.materials) === key) || null;
 }
 
-// 技法可用性：蒸必须有 canSteam 的炊具，其余技法任意炊具皆可
+// 技法可用性（COOK-1）：要灶性的技法须锅带对应灶性；通用技法任何锅都行，没锅时也只开通用火。
+export function techniqueTrait(techniqueId) {
+  return TECHNIQUE_TRAIT[techniqueId] || null;
+}
+
 export function canUseTechnique(techniqueId, cookware) {
-  if (TECHNIQUES[techniqueId]?.needsSteamer) return !!cookware?.canSteam;
-  return true;
+  if (cookware?.brewOnly) return false;
+  const trait = techniqueTrait(techniqueId);
+  return !trait || cookwareHasTrait(cookware, trait);
+}
+
+// 缺锅提示：缺哪种灶性；包里有哪口锅能开（换上即可）；没有就写听说哪里有（缺口即探索路标）。
+// 返回 null 表示这口锅本就能开这火。
+export function missingStoveHint(techniqueId, cookware, owned = []) {
+  if (canUseTechnique(techniqueId, cookware)) return null;
+  const trait = techniqueTrait(techniqueId);
+  if (!trait) return "这口锅只管酿酒，上不了灶，换一口锅。";
+  const inBag = (owned || []).filter((c) => cookwareHasTrait(c, trait)).map((c) => `「${c.name}」`);
+  if (inBag.length) return `「${techniqueId}」要${trait}的锅，包里的${inBag.join("、")}就行，换上再开火。`;
+  const rumor = COOKWARE.filter((c) => cookwareHasTrait(c, trait))
+    .slice(0, 3)
+    .map((c) => `${c.name}（${cookwareSources(c)[0] || `产自${c.origin}`}）`);
+  return `「${techniqueId}」要${trait}的锅，你还没有。听说${rumor.join("；")}。`;
 }
 
 // 计算成品效果：基础回血 + 炊具加成 + buff（炊具只加成不锁配方）
@@ -203,9 +287,9 @@ export function computeDish(recipe, techniqueId, cookware, maxHp) {
 }
 
 // 玩家拥有的炊具：默认旧铁锅永远在，其余按背包名匹配
-export function ownedCookware(inv) {
+export function ownedCookware(inv, { includeBrew = false } = {}) {
   const names = new Set((inv || []).map(it => (typeof it === "object" ? it?.name : it)).filter(Boolean));
-  return COOKWARE.filter(c => c.default || names.has(c.name));
+  return COOKWARE.filter(c => (c.default || names.has(c.name)) && (includeBrew || !c.brewOnly));
 }
 
 // 可烹饪材料判定：tags 含 食材/调味品，或名字在配方用料里（兼容尚未补 tags 的在库件）

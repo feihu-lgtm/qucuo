@@ -25,6 +25,7 @@
 //   item:武器:蓝 / item:护甲:roll / item:饰品:roll+1 / item:杂物:绿
 //                                  空白天机券，说书人起名（GRANT_ITEM → compileEmergentItem）
 //                                  roll = 按气运掷品阶，roll+1 = 再升一阶（封顶红）
+//   named:跑马会炭烤架            名录具名物原样入袋（GRANT_ITEM 带物名，不走天机券；锅具谱用）
 //   skill:峨眉:蓝:成长 / skill:any:roll:独门
 //                                  武学天机券（BESTOW_SKILL → compileEmergentSkill）
 //   stat:悟性+1                    永久六维（SHIFT_SPECIAL_STAT）

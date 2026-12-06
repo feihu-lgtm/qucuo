@@ -282,4 +282,6 @@ export const ITEM_DISTRIBUTION = {
   "锦官精铁剑": { regions: ["官城"], shopTypes: ["铁铺"] },
   "天都护商长刀": { regions: ["市镇"], shopTypes: ["铁铺"] },
   "贡措冰铁矛": { regions: ["山野"], shopTypes: ["铁铺"] },
+  // COOK-1：定制锅具用的熟铁料（锅具本身按产地锁到据点，走 cooking.js 的 sellAt，不进本表）
+  "熟铁料": { regions: ["村镇", "市镇"], shopTypes: ["铁铺"] },
 };

@@ -16,6 +16,8 @@
 // 【描述写法】一句场景化白话，写"它怎么躺/挂/搁在这"，带手感与推测，
 // 不写"这是一把 X"的说明文，呼应 presets/qucuo.js 里铜铃那条的质感。
 
+import { COOKWARE, cookwareFoundFlag } from "../economy/cooking.js";
+
 const GROUND_ITEMS_DISTRICT_LEGACY = {
   "鱼定村·村口": [
     { name: "半袋洒落的青稞", category: "misc", quality: "白", desc: "界石根脚旁歪着半只麻袋，口子磨破了，青稞洒了一地没人收，大约是挑担的人没察觉。" },
@@ -116,7 +118,7 @@ const GROUND_ITEMS_DISTRICT_LEGACY = {
 //   「贡措海·令狐冲墓」→ 该房间早已并入**前辈墓地**。里头只有白档念想物
 //       「锈透的长剑」，不是神兵——地藏一直好好挂在「贡措海·贡措海密室」。
 // 是把地上物改成房间级、顺手加「键的两截必须真实存在」守卫时抓出来的。
-export const GROUND_ITEMS_INNER = {
+export const GROUND_ITEMS_INNER_BASE = {
   ...GROUND_ITEMS_DISTRICT_LEGACY,
   "顶峰·雪山崖底": [
     { name: "霜天月", category: "weapon", quality: "红", desc: "崖底冰壁上插着一柄长剑，剑身覆着一层薄霜，三十年不化。剑格刻着一个「雪」字，笔锋凌厉。拔出来时冰壁碎裂，寒气扑面——是呼延大侠的佩剑，随他坠崖，冻到今日。" },
@@ -162,6 +164,21 @@ export const GROUND_ITEMS_INNER = {
     { name: "半枚碎黑铜钱", category: "misc", quality: "白", desc: "铁索桥石墩缝隙里卡着半枚逆旋纹旧铜钱，像是两个教派武士顶牛时撞掉的。" },
   ],
 };
+
+// COOK-1 锅具谱：登记了 ground 的锅按「据点·房间」并进地上物，每口全图只掉一次——
+// 捡进背包即由 cookwareFoundRule 立 cookware_found_<id> 旗，此后注入规则见旗不再补。
+const COOKWARE_GROUND = {};
+for (const potSpec of COOKWARE.filter((c) => c.ground)) {
+  (COOKWARE_GROUND[potSpec.ground] ||= []).push({
+    name: potSpec.name, category: "misc", quality: potSpec.quality,
+    desc: potSpec.groundDesc || potSpec.desc, onceFlag: cookwareFoundFlag(potSpec.id),
+    ...(potSpec.groundGate ? { gateFlagPrefix: "cookware_found_", gateCount: potSpec.groundGate } : {}),
+  });
+}
+export const GROUND_ITEMS_INNER = Object.fromEntries(
+  [...new Set([...Object.keys(GROUND_ITEMS_INNER_BASE), ...Object.keys(COOKWARE_GROUND)])]
+    .map((key) => [key, [...(GROUND_ITEMS_INNER_BASE[key] || []), ...(COOKWARE_GROUND[key] || [])]]),
+);
 
 // 兼容旧调用点：GROUND_ITEMS 已不再是据点级表。保留这个名字只为不炸 import，
 // 值恒为空——所有地上物都从 GROUND_ITEMS_INNER 按「据点·房间」取。
