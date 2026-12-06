@@ -1,0 +1,155 @@
+// COOK-5 战斗道具结算（领域层正本）：战前餐/药酒/邪道词条/黑暗料理暗器/即时丹药。
+// 铁律：效果全部落到现有状态槽（气乱/麻穴/淬毒/昏厥点）与既有数值通道（气血/真气/解异常），
+// 零新增非法状态字段；确定性纯函数，rng 注入，AI 只叙事。
+// 与单挑 ui/screens/duel/battleItems.js 同口径：回血 hpRestore/回气 energyRestore/解异常 dispel/假死保命——
+// 本模块是其领域层超集（单挑继续走原 ui 拷贝逐字节不动，团战与新增品类走这里）。
+
+import { TROPE_EFFECTS, darkDishPayload, isDarkGiftItem } from "../economy/cookAlchemy.js";
+import { applyStatus, createEmptyStatusSlots, dispelControlDrain } from "./statusEffects.js";
+import { random } from "../../../utils/rng.js";
+
+// ── 道具分类 ───────────────────────────────────────────────────────────
+// support：己方增益/救治（丹药、药酒、战前餐、邪道菜）；throw：掷敌暗器（黑暗料理）。
+export function battleItemKind(item) {
+  if (!item || typeof item !== "object") return null;
+  if (isDarkGiftItem(item) || item.darkDish) return "throw"; // 黑暗料理/毒料 = 暗器
+  const c = item.consumable || {};
+  if (c.hpRestore || c.energyRestore || c.dispel || c.dispelAll || c.rebirthOnce) return "support";
+  if (item.tropeEffects?.length || item.tropes?.length) return "support"; // 邪道菜：增益与代价同餐
+  if (item.category === "food" || item.category === "drink") return "support"; // 战前餐/药酒兜底：可战中吃
+  return null;
+}
+
+// 一件消耗品的即时效果（与单挑 A 档同口径）：回血比率/回气/解异常/假死保命
+export function supportEffectOf(item) {
+  const c = item?.consumable || {};
+  const out = {
+    hpRestore: Number(c.hpRestore) || 0,
+    energyRestore: Number(c.energyRestore) || 0,
+    dispel: !!(c.dispel || c.dispelAll),
+    dispelMarks: !!c.dispelAll,
+    armRebirth: !!c.rebirthOnce,
+  };
+  // 战前餐/药酒无内联 consumable 时按品类兜底（与 consumableOfItem food 0.08 同基准）
+  if (!out.hpRestore && !out.energyRestore && item?.category === "food") out.hpRestore = 0.08;
+  if (!out.hpRestore && !out.energyRestore && item?.category === "drink") out.hpRestore = 0.05;
+  // 邪道词条：增益之外的代价落自身状态槽（确定性概率由 rng 在结算点掷）
+  const tropes = item?.tropeEffects || item?.tropes || [];
+  if (tropes.length) out.tropes = tropes.map((t) => (typeof t === "string" ? t : t.id)).filter((t) => TROPE_EFFECTS[t]);
+  return out;
+}
+
+// 暗器投掷效果：黑暗料理按毒性/恶心度掷四槽命中（复用 cookAlchemy darkDishPayload）
+export function throwEffectOf(item, rng = Math.random) {
+  const toxicLoad = Number(item?.toxic) || (item?.darkDish ? 40 : 30);
+  const nausea = item?.darkDish ? 70 : 40;
+  const payload = darkDishPayload({ toxicLoad, nausea, rng });
+  return { hits: payload.hits, toxicLoad };
+}
+
+// ── 单位结算（团战/通用）：效果落到 unit 的 hp/energy/statusSlots ────────
+// 纯函数：输入 unit 副本，返回新 unit 与叙事用的事实行。不改入参。
+export function applySupportToUnit(unit, item, rng = Math.random) {
+  if (!unit?.alive) return { unit, facts: [] };
+  const eff = supportEffectOf(item);
+  const facts = [];
+  let hp = [...unit.hp];
+  let energy = [...(unit.energy || [0, 10])];
+  let statusSlots = unit.statusSlots || createEmptyStatusSlots();
+  if (eff.hpRestore) {
+    const amount = Math.round(unit.hp[1] * eff.hpRestore);
+    hp = [Math.min(unit.hp[1], unit.hp[0] + amount), unit.hp[1]];
+    facts.push(`气血+${amount}`);
+  }
+  if (eff.energyRestore) {
+    energy = [Math.min(energy[1], energy[0] + eff.energyRestore), energy[1]];
+    facts.push(`真气+${eff.energyRestore}`);
+  }
+  if (eff.dispel) {
+    statusSlots = dispelControlDrain(statusSlots);
+    if (eff.dispelMarks) statusSlots = { ...statusSlots, mark: null };
+    facts.push("解了异常");
+  }
+  // 邪道代价：词条状态落自身槽（现有四槽，零新字段）
+  for (const tropeId of eff.tropes || []) {
+    const ef = TROPE_EFFECTS[tropeId];
+    if (ef && rng() < ef.chance + 0.35) { // 自用邪道命中率上调——双刃剑的代价面
+      statusSlots = applyStatus(statusSlots, ef.status);
+      facts.push(ef.note);
+    }
+  }
+  return { unit: { ...unit, hp, energy, statusSlots }, facts, armRebirth: eff.armRebirth };
+}
+
+export function applyThrowToUnit(unit, item, rng = Math.random) {
+  if (!unit?.alive) return { unit, facts: [] };
+  const { hits } = throwEffectOf(item, rng);
+  let statusSlots = unit.statusSlots || createEmptyStatusSlots();
+  const facts = [];
+  for (const h of hits) {
+    statusSlots = applyStatus(statusSlots, h.status);
+    facts.push(`中了${h.status}`);
+  }
+  if (!facts.length) facts.push("竟稳稳接住了，没沾上多少");
+  return { unit: { ...unit, statusSlots }, facts };
+}
+
+// 非法状态字段硬守卫：本模块只会写这四槽+mark，供测试与 ratchet 锁死
+export const LEGAL_STATUS_SLOTS = Object.freeze(["气乱", "麻穴", "淬毒", "昏厥点"]);
+
+// 团战道具栏清单：battleItemKind 非空即列（A档丹药/药酒/战前餐/邪道/黑暗料理暗器），
+// 同名叠总数扣已用份数（与单挑 listBattleItems 同口径，但更宽——B档餐食在团战是即吃即补）。
+export function listTeamBattleItems(playerInv, usedItems = []) {
+  const counts = {};
+  for (const it of (playerInv || [])) {
+    if (it && typeof it === "object" && battleItemKind(it)) {
+      counts[it.name] = counts[it.name] || { item: it, total: 0 };
+      counts[it.name].total += 1;
+    }
+  }
+  for (const name of usedItems) {
+    if (counts[name]) counts[name].total -= 1;
+  }
+  return Object.values(counts).filter((x) => x.total > 0);
+}
+
+// ── 回合道具预处理（团战/通用）────────────────────────────────────────────
+// intents 里 intent.useItem = { item, targetId? }：用道具耗当回合行动。
+// 支援类落己或队友；黑暗料理暗器掷敌落现有状态槽。效果在引擎结算前落定，
+// 同 RNG（共享种子流）可复现；该单位本回合不再出招。
+// 返回 { allyField, enemyField, intents, itemLogs, usedItemNames }；无道具时原样透传。
+export function resolveItemIntents({ allyField, enemyField, intents }) {
+  const uses = [];
+  for (const [unitId, intent] of Object.entries(intents || {})) {
+    if (intent?.useItem?.item) uses.push([unitId, intent.useItem]);
+  }
+  if (!uses.length) return { allyField, enemyField, intents, itemLogs: [], usedItemNames: [] };
+  const itemLogs = [];
+  const usedItemNames = [];
+  const nextIntents = { ...intents };
+  const touch = (fields, unitId, fn) => fields.map((u) => (u.id === unitId ? fn(u) : u));
+  for (const [unitId, use] of uses) {
+    const item = use.item;
+    const kind = battleItemKind(item);
+    const userSide = allyField.some((u) => u.id === unitId) ? "ally" : "enemy";
+    const own = userSide === "ally" ? allyField : enemyField;
+    const foe = userSide === "ally" ? enemyField : allyField;
+    const user = own.find((u) => u.id === unitId);
+    if (!user?.alive || !kind) { delete nextIntents[unitId]; continue; }
+    if (kind === "throw") {
+      const target = foe.find((u) => u.id === use.targetId && u.alive) || foe.find((u) => u.alive);
+      if (!target) { delete nextIntents[unitId]; continue; }
+      const { unit: hit, facts } = applyThrowToUnit(target, item, random);
+      if (userSide === "ally") enemyField = touch(enemyField, hit.id, () => hit); else allyField = touch(allyField, hit.id, () => hit);
+      itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
+    } else {
+      const target = (use.targetId && own.find((u) => u.id === use.targetId && u.alive)) || user;
+      const { unit: healed, facts } = applySupportToUnit(target, item, random);
+      if (userSide === "ally") allyField = touch(allyField, healed.id, () => healed); else enemyField = touch(enemyField, healed.id, () => healed);
+      itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
+    }
+    usedItemNames.push(item.name);
+    nextIntents[unitId] = { move: null, targetId: null }; // 行动耗在道具上
+  }
+  return { allyField, enemyField, intents: nextIntents, itemLogs, usedItemNames };
+}

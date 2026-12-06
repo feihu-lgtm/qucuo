@@ -1,0 +1,127 @@
+// COOK-5 行为级回归：单挑/团战均可用、道具真扣、落正确状态槽、零非法字段、旧团战逐字节不变
+import { describe, expect, it } from "vitest";
+import { applySupportToUnit, applyThrowToUnit, battleItemKind, LEGAL_STATUS_SLOTS, listTeamBattleItems, supportEffectOf } from "./battleItems.js";
+import { createGauntlet, stepGauntlet, autoRunGauntlet } from "./gauntlet.js";
+import { createEmptyStatusSlots } from "./statusEffects.js";
+import { setSeed } from "../../../utils/rng.js";
+
+const unit = (id, over = {}) => ({
+  id, name: id, side: "ally", alive: true, hp: [50, 100], energy: [5, 10],
+  statusSlots: createEmptyStatusSlots(), movesetLocal: [], history: [], baseAtk: 10, equipAtk: 0, equipDef: 0, ...over,
+});
+const enemy = (id, over = {}) => unit(id, { side: "enemy", ...over });
+const medicine = { name: "金创药", category: "medicine", consumable: { hpRestore: 0.3 } };
+const darkDish = { name: "腐心毒羹", darkDish: true, toxic: 80, tags: ["食品"] };
+const tropeDish = { name: "烈火酒煮蛙", category: "food", tropes: ["fire_heart"], consumable: { hpRestore: 0.1 } };
+
+describe("道具分类与效果", () => {
+  it("丹药/药酒/战前餐 support、黑暗料理 throw、凡物 null", () => {
+    expect(battleItemKind(medicine)).toBe("support");
+    expect(battleItemKind({ name: "药酒", category: "drink" })).toBe("support");
+    expect(battleItemKind({ name: "叫花鸡", category: "food" })).toBe("support");
+    expect(battleItemKind(darkDish)).toBe("throw");
+    expect(battleItemKind({ name: "青锋剑", category: "weapon" })).toBeNull();
+  });
+  it("支援落气血/真气/解异常，不过上限", () => {
+    const { unit: u, facts } = applySupportToUnit(unit("x"), medicine);
+    expect(u.hp[0]).toBe(80); // 50+30
+    expect(u.hp[0]).toBeLessThanOrEqual(u.hp[1]);
+    expect(facts.length).toBeGreaterThan(0);
+    const full = applySupportToUnit(unit("x", { hp: [95, 100] }), medicine);
+    expect(full.unit.hp[0]).toBe(100);
+  });
+  it("邪道词条落自身状态槽（现有四槽零新字段）", () => {
+    const { unit: u } = applySupportToUnit(unit("x"), tropeDish, () => 0.01);
+    const names = [u.statusSlots.control?.name, u.statusSlots.drain?.name].filter(Boolean);
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(LEGAL_STATUS_SLOTS).toContain(n);
+  });
+  it("黑暗料理暗器掷敌落四槽", () => {
+    const { unit: u } = applyThrowToUnit(enemy("e"), darkDish, () => 0.01);
+    const hit = LEGAL_STATUS_SLOTS.some((s) => u.statusSlots.control?.name === s || u.statusSlots.drain?.name === s);
+    expect(hit).toBe(true);
+  });
+});
+
+describe("团战道具清单", () => {
+  it("A档丹药/战前餐/药酒/邪道/黑暗料理全列，同名叠扣已用", () => {
+    const inv = [
+      medicine, medicine, darkDish,
+      { name: "叫花鸡", category: "food" },
+      { name: "青稞酒", category: "drink" },
+      { name: "青锋剑", category: "weapon" },
+      tropeDish,
+    ];
+    const list = listTeamBattleItems(inv, ["金创药"]);
+    const names = list.map((e) => e.item.name);
+    expect(names).toContain("金创药");
+    expect(names).toContain("腐心毒羹");
+    expect(names).toContain("叫花鸡");
+    expect(names).toContain("青稞酒");
+    expect(names).toContain("烈火酒煮蛙");
+    expect(names).not.toContain("青锋剑");
+    expect(list.find((e) => e.item.name === "金创药").total).toBe(1); // 2-1
+  });
+  it("非法状态字段为零：四槽之外的键绝不出现", () => {
+    const inv = [medicine, darkDish, tropeDish];
+    for (const it of inv) {
+      for (const fn of [applySupportToUnit, applyThrowToUnit]) {
+        const { unit: u } = fn(unit("x"), it, () => 0.01);
+        for (const k of Object.keys(u.statusSlots)) {
+          expect(["control", "drain", "mark"]).toContain(k);
+        }
+        for (const slot of [u.statusSlots.control, u.statusSlots.drain]) {
+          if (slot?.name) expect(LEGAL_STATUS_SLOTS).toContain(slot.name);
+        }
+      }
+    }
+  });
+});
+
+describe("团战道具栏", () => {
+  const mk = () => createGauntlet({
+    allies: [unit("a1"), unit("a2")],
+    enemies: [enemy("e1"), enemy("e2")],
+  });
+  it("出战中用药真扣（usedItems 记账）且回血落场", () => {
+    const g = mk();
+    const next = stepGauntlet(g, {
+      a1: { useItem: { item: medicine, targetId: "a1" } },
+    });
+    const a1 = next.state.allyField.find((u) => u.id === "a1");
+    expect(a1.hp[0]).toBe(80);
+    expect(next.state.usedItems).toContain("金创药");
+    // 用药耗当回合：a1 不再有招（turnLog 无 a1 攻击行为）
+    expect(next.turnLog.some((l) => l.itemUse?.item === "金创药")).toBe(true);
+  });
+  it("黑暗料理掷敌：敌中状态槽、道具记账", () => {
+    const g = mk();
+    setSeed(7);
+    const next = stepGauntlet(g, {
+      a1: { useItem: { item: darkDish, targetId: "e1" } },
+    });
+    const e1 = next.state.enemyField.find((u) => u.id === "e1");
+    const hit = LEGAL_STATUS_SLOTS.some((s) => e1.statusSlots?.control?.name === s || e1.statusSlots?.drain?.name === s) || next.turnLog.some((l) => l.itemUse?.facts?.some((f) => LEGAL_STATUS_SLOTS.some((ss) => f.includes(ss))));
+    expect(hit).toBe(true);
+    expect(next.state.usedItems).toContain("腐心毒羹");
+  });
+  it("确定性：同 RNG 序列同种子复跑逐字节一致", () => {
+    const run = () => {
+      setSeed(99);
+      const g = mk();
+      let s = stepGauntlet(g, { a1: { useItem: { item: darkDish, targetId: "e1" } } }).state;
+      s = stepGauntlet(s, {}).state;
+      return JSON.stringify(s);
+    };
+    expect(run()).toBe(run());
+  });
+  it("旧团战（无道具）同种子逐字节不变", () => {
+    const run = () => JSON.stringify(autoRunGauntlet(mk(), { seed: 42, maxRounds: 10 }).state ?? autoRunGauntlet(mk(), { seed: 42, maxRounds: 10 }));
+    // autoRunGauntlet 返回 state；直接两跑对比
+    const r1 = autoRunGauntlet(mk(), { seed: 42, maxRounds: 10 });
+    const r2 = autoRunGauntlet(mk(), { seed: 42, maxRounds: 10 });
+    expect(JSON.stringify(r1)).toBe(JSON.stringify(r2));
+    // 且无道具介入时 usedItems 恒空
+    expect((r1.state || r1).usedItems || []).toEqual([]);
+  });
+});

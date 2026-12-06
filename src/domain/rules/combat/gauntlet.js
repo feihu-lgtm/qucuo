@@ -1,7 +1,7 @@
 // COMBAT-3 车轮战（Gauntlet）引擎：场上恒 ≤ FIELD_MAX 对 FIELD_MAX，倒下的人原位由队列替补，
 // 一方场上与队列全倒即败；分波战打完一波进喘息段，可续战（carryHp 时气血、内力原样带入下一波）或突围。
 // 单回合结算原样交给 teamBattleEngine.runTeamTurn，本层只管换人、换波与胜负，不另算伤害。
-import { createRng, getRngState, setRngState, setSeed } from "../../../utils/rng.js";
+import { createRng, getRngState, random, setRngState, setSeed } from "../../../utils/rng.js";
 import { attributeCheck, checkSeed } from "../checks/attributeCheck.js";
 import { factionOfDistrict, factionRepOf } from "../economy/factionRep.js";
 import { makeTransientOutlaw } from "../livingWorld/streetCrime.js";
@@ -9,6 +9,7 @@ import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { FACTION_EDGES, factionRippleDeltas, isFactionNode, isOutlawNode } from "../../data/factions/factionWeb.js";
 import { OUTLAW_BY_ID, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
 import { runTeamTurn, decideUnitMove, decideUnitTarget } from "./teamBattleEngine.js";
+import { resolveItemIntents } from "./battleItems.js";
 import { buildEnemyUnit } from "./teamUnits.js";
 
 export const FIELD_MAX = 2;
@@ -77,7 +78,10 @@ function judge(state) {
 // 一回合：场上单位交 runTeamTurn 结算，记招式历史，倒下者原位替补，再判胜负/换波。
 export function stepGauntlet(state, intents) {
   if (state.phase !== GAUNTLET_PHASE.FIGHT) return { state, turnLog: [], entered: [] };
-  const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(state.allyField, state.enemyField, intents);
+  const pre = resolveItemIntents({ allyField: state.allyField, enemyField: state.enemyField, intents });
+  intents = pre.intents;
+  const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(pre.allyField, pre.enemyField, intents);
+  turnLog.unshift(...pre.itemLogs);
   const a = refillField(appendMoveHistory(updatedAlly, intents), state.allyQueue, state.fieldMax);
   const e = refillField(appendMoveHistory(updatedEnemy, intents), state.enemyQueue, state.fieldMax);
   const next = judge({
@@ -85,6 +89,7 @@ export function stepGauntlet(state, intents) {
     allyField: a.field, allyQueue: a.queue, enemyField: e.field, enemyQueue: e.queue,
     fallen: [...state.fallen, ...a.fallen, ...e.fallen],
     round: state.round + 1,
+    usedItems: pre.usedItemNames.length ? [...state.usedItems, ...pre.usedItemNames] : state.usedItems,
   });
   return { state: next, turnLog, entered: [...a.entered, ...e.entered] };
 }
