@@ -233,7 +233,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         世界.来信箱 = [
           // pactMeta 透传（WO-22B-P1）：契约信的事由/期限/酬谢随信入箱，
           // 供 P4 来信 prompt 换块与 UI 取用；非契约信无此字段不污染旧形状。
-          { id, npcName, content: text, turn: letter.arriveTime, read: false, ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}) },
+          { id, npcName, content: text, turn: letter.arriveTime, read: false, ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
         const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);

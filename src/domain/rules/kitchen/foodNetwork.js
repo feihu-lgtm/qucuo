@@ -30,6 +30,22 @@ export const SNOW_COST_MULT = 1.3;
 export const CUTOFF_REP_BELOW = -19;
 export const FRIENDLY_REP_MIN = 15;
 export const FRIENDLY_COST_MULT = 0.9;
+// COOK-9b：每 7 日账房划入永盛钱庄；风控事件每店每周至多一桩、飞鸽每店 7 日至多一封；同伴代厨料仓。
+export const REMIT_DAYS = 7;
+export const LETTER_COOLDOWN_DAYS = 7;
+export const INCIDENT_DAYS = 7;
+export const INCIDENT_CHANCE = 0.3;
+export const SELF_RESOLVE_MIN = 60;
+export const REPLY_RESOLVE_MIN = 10;
+export const PANTRY_MAX = 300;
+export const DELEGATE_FAVOR_MIN = 40;
+export const INCIDENTS = Object.freeze({
+  挖角: Object.freeze({ traffic: 0.75, rent: 1, cost: 1 }),
+  加征: Object.freeze({ traffic: 1, rent: 1.5, cost: 1 }),
+  奇闻: Object.freeze({ traffic: 0.7, rent: 1, cost: 1 }),
+  怪料: Object.freeze({ traffic: 1, rent: 1, cost: 1.25 }),
+});
+export const INCIDENT_KINDS = Object.freeze(Object.keys(INCIDENTS));
 export const TRAIN_GAIN = Object.freeze({ 观摩: { 厨艺: 3, 掌柜: 1 }, 抄本: { 厨艺: 5, 掌柜: 2 } });
 
 // 分号候选：设计稿七处据点的真实饭馆房间（district = 据点名，room = 内房名）。溪边小屋是总号，不在此列。
@@ -54,6 +70,8 @@ export function readFoodNetwork(varTree) {
   return {
     apprentices: isObj(raw?.apprentices) ? raw.apprentices : {},
     shops: isObj(raw?.shops) ? raw.shops : {},
+    pantry: Math.max(0, Math.floor(Number(raw?.pantry) || 0)),
+    lastRemitWeek: Number.isFinite(raw?.lastRemitWeek) ? raw.lastRemitWeek : null,
   };
 }
 
@@ -108,6 +126,15 @@ export const helpersFor = (customers, manager) =>
 const menuBonus = (site, dishes) => 1 + 0.1 * dishes.filter((d) => d && site.techs.includes(d.technique)).length
   + 0.05 * dishes.filter((d) => d?.private).length;
 
+const clampNet = (raw) => (raw > 0 ? clamp(raw, SHOP_NET_MIN, SHOP_NET_MAX) : raw);
+
+// 风控事件生效窗：未化解（open）且在起事后 7 日内。
+export function activeIncident(shop, day) {
+  const inc = shop?.incident;
+  if (!inc || inc.status !== "open" || !INCIDENTS[inc.kind]) return null;
+  return day >= inc.day && day < inc.day + INCIDENT_DAYS ? inc : null;
+}
+
 // 单店单日净流水（未经全网上限）。ctx: { repValue, snow }。
 export function shopDayNet(shop, site, manager, day, ctx = {}) {
   const rep = Number(ctx.repValue) || 0;
@@ -115,17 +142,19 @@ export function shopDayNet(shop, site, manager, day, ctx = {}) {
   if (rep < CUTOFF_REP_BELOW) {
     return { net: -site.rent, customers: 0, helpers: HELPERS_MIN, cutoff: true };
   }
+  const inc = activeIncident(shop, day);
+  const fx = inc ? INCIDENTS[inc.kind] : { traffic: 1, rent: 1, cost: 1 };
   const r = seededRand(day, `cook9Shop|${site.key}`);
-  const customers = Math.round(site.traffic * (0.8 + 0.4 * r()) * (1 + (manager?.掌柜 || 0) / 200));
+  const customers = Math.round(site.traffic * fx.traffic * (0.8 + 0.4 * r()) * (1 + (manager?.掌柜 || 0) / 200));
   const helpers = helpersFor(customers, manager);
   const dishes = (shop?.dishes || []).map((d) => (typeof d === "object" ? d : null));
   const price = site.price * (1 + (manager?.厨艺 || 0) / 200) * (1 + 0.05 * pots) * menuBonus(site, dishes);
   const revenue = customers * price;
   const costMult = (ctx.snow ? SNOW_COST_MULT : 1) * (rep >= FRIENDLY_REP_MIN ? FRIENDLY_COST_MULT : 1);
   const wages = helpers * HELPER_WAGE + ((manager?.胆气 || 0) >= GUARD_COURAGE ? GUARD_WAGE : 0);
-  const raw = Math.floor(revenue - revenue * FOOD_COST_RATE * costMult - wages - site.rent);
-  const net = raw > 0 ? clamp(raw, SHOP_NET_MIN, SHOP_NET_MAX) : raw;
-  return { net, customers, helpers, cutoff: false };
+  const foodCost = Math.floor(revenue * FOOD_COST_RATE * costMult * fx.cost);
+  const raw = Math.floor(revenue - foodCost - wages - Math.ceil(site.rent * fx.rent));
+  return { net: clampNet(raw), raw, foodCost, customers, helpers, cutoff: false };
 }
 
 // 四店正流水合计超 120：各店保底 5 两，只按比例向下取整压缩保底以上部分（亏损不压）。
@@ -173,12 +202,17 @@ export function settleNetwork(net, today, ctxOf = () => ({})) {
   if (!pending.length) return { net, settledDays: 0, changed: false };
   const earliest = Math.max(Math.min(...pending.map((k) => shops[k].lastSettledDay)) + 1, target - BACKFILL_DAYS_CAP + 1);
   let settledDays = 0;
+  let pantry = net.pantry || 0;
   for (let day = earliest; day <= target; day += 1) {
     const raw = {};
     for (const k of keys) {
       const shop = shops[k];
       if (!(shop.lastSettledDay < day)) continue;
-      raw[k] = shopDayNet(shop, SHOP_SITE_BY_KEY[k], net.apprentices[shop.managerId], day, ctxOf(k)).net;
+      const d = shopDayNet(shop, SHOP_SITE_BY_KEY[k], net.apprentices[shop.managerId], day, ctxOf(k));
+      // 同伴代厨料仓先垫食材钱，只垫到单店上限为止，料仓永不为负。
+      const covered = d.cutoff ? 0 : Math.max(0, Math.min(pantry, d.foodCost || 0, SHOP_NET_MAX - d.raw));
+      pantry -= covered;
+      raw[k] = covered ? clampNet(d.raw + covered) : d.net;
     }
     if (!Object.keys(raw).length) continue;
     const capped = capNetworkDay(raw);
@@ -186,5 +220,63 @@ export function settleNetwork(net, today, ctxOf = () => ({})) {
     settledDays += 1;
   }
   for (const k of pending) shops[k] = { ...shops[k], lastSettledDay: target };
-  return { net: { ...net, shops }, settledDays, changed: true };
+  return { net: { ...net, shops, pantry }, settledDays, changed: true };
+}
+
+// 每 7 日（按周序幂等）把各店账房全数划入钱庄；首次见账只立周序不划。跳多周也只划一次（账房本就封顶、补算已截 30 日）。
+export const weekOfDay = (day) => Math.floor(day / REMIT_DAYS);
+export function remitTills(net, today) {
+  const week = weekOfDay(today);
+  if (net.lastRemitWeek === week) return { net, amount: 0, changed: false };
+  if (net.lastRemitWeek == null || net.lastRemitWeek > week) return { net: { ...net, lastRemitWeek: week }, amount: 0, changed: true };
+  const shops = {};
+  let amount = 0;
+  for (const [k, shop] of Object.entries(net.shops)) {
+    const till = Math.max(0, Math.floor(Number(shop?.till) || 0));
+    amount += till;
+    shops[k] = till ? { ...shop, till: 0 } : shop;
+  }
+  return { net: { ...net, shops, lastRemitWeek: week }, amount, changed: true };
+}
+
+// 风控：每店每周至多起一桩（周序 × 店名种子），胆气+掌柜够高当场自解。
+export function rollIncident(site, manager, today) {
+  const week = weekOfDay(today);
+  const r = seededRand(week, `cook9Incident|${site.key}`);
+  if (r() >= INCIDENT_CHANCE) return null;
+  const kind = INCIDENT_KINDS[Math.floor(r() * INCIDENT_KINDS.length)];
+  const score = ((manager?.胆气 || 0) + (manager?.掌柜 || 0)) / 2 + Math.floor(r() * 21);
+  return { kind, day: today, week, status: score >= SELF_RESOLVE_MIN ? "self" : "open" };
+}
+
+// 玩家回信出主意：智谋（悟性）或魅力取高者 + 种子 0–5，过线即化解。
+export function replyResolves(incident, siteKey, special = {}) {
+  const r = seededRand(incident?.day || 0, `cook9Reply|${siteKey}`);
+  const stat = Math.max(Number(special.悟性) || 0, Number(special.魅力) || 0);
+  return stat + Math.floor(r() * 6) >= REPLY_RESOLVE_MIN;
+}
+
+// 每店飞鸽急报：新起风控或连欠 3 日求援（同一欠租段只报一次），每店 7 日至多一封。
+export function planShopAlerts(net, today) {
+  const shops = { ...net.shops };
+  const alerts = [];
+  for (const k of Object.keys(shops).sort()) {
+    const site = SHOP_SITE_BY_KEY[k];
+    if (!site) continue;
+    let shop = shops[k];
+    if (!(shop.arrearsDays > 0) && shop.helpLettered) shop = { ...shop, helpLettered: false };
+    let fresh = null;
+    if (shop.lastIncidentWeek !== weekOfDay(today)) {
+      fresh = rollIncident(site, net.apprentices[shop.managerId], today);
+      shop = { ...shop, lastIncidentWeek: weekOfDay(today), ...(fresh ? { incident: fresh } : {}) };
+    }
+    const canWrite = !Number.isFinite(shop.lastLetterDay) || today - shop.lastLetterDay >= LETTER_COOLDOWN_DAYS;
+    const kind = fresh ? fresh.kind : (shop.needsHelp && !shop.helpLettered ? "求援" : null);
+    if (kind && canWrite) {
+      alerts.push({ shopKey: k, kind, selfResolved: fresh?.status === "self", arrears: shop.arrears || 0 });
+      shop = { ...shop, lastLetterDay: today, ...(kind === "求援" ? { helpLettered: true } : {}) };
+    }
+    shops[k] = shop;
+  }
+  return { net: { ...net, shops }, alerts };
 }

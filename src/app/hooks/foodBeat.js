@@ -10,7 +10,7 @@ import { createWebAi } from "../../engine/ports/ai.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import {
   probeRecruit, settleRecruit, probeTrain, settleTrain, probeOpenShop, settleOpenShop,
-  probeReclaimPot, settleReclaimPot, probeCollect, settleCollect,
+  probeReclaimPot, settleReclaimPot, probeCollect, settleCollect, probeDelegate, settleDelegate,
 } from "../../features/buildings/foodNetwork.js";
 
 const webAi = createWebAi();
@@ -22,6 +22,7 @@ const PROBES = {
   open: (s, p) => probeOpenShop(s, p),
   reclaim: (s, p) => probeReclaimPot(s, p.potName),
   collect: (s) => probeCollect(s),
+  delegate: (s, p) => probeDelegate(s, p.budget),
 };
 const SETTLES = {
   recruit: (s, p) => settleRecruit(s, p.npcId),
@@ -29,8 +30,9 @@ const SETTLES = {
   open: (s, p) => settleOpenShop(s, p),
   reclaim: (s, p) => settleReclaimPot(s, p.potName),
   collect: (s) => settleCollect(s),
+  delegate: (s, p) => settleDelegate(s, p.budget),
 };
-const SCENES = { recruit: "收徒", train: "灶边带徒", open: "盘店开分号", reclaim: "分号收锅", collect: "分号结账" };
+const SCENES = { recruit: "收徒", train: "灶边带徒", open: "盘店开分号", reclaim: "分号收锅", collect: "分号结账", delegate: "托同伴代厨补料" };
 
 export async function narrateFoodBeat({
   kind, payload = {}, addLog, captureUndo, roomName,

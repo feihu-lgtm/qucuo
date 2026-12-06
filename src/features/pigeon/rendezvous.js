@@ -201,7 +201,9 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     }
     if (r.status === "pending" && time >= r.arriveAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
-      const npc = angry || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
+      const npc = (angry && !r.shopKey) || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
+      // COOK-9b 分号掌柜驻店：同一落点钉人，钉不上（据点未载入/人暂不在）就留待下一拍，不作废、不涨好感。
+      if (r.shopKey && (!npc || !placeAt(r, npc))) continue;
       if (!npc || !placeAt(r, npc)) {
         updates.set(r.id, { status: "declined", endedAt: time });
         logs.push({ t: "sys", text: angry ? `  ${r.npcName}气还没消，没有赴${placeLabel(r)}之约。` : `  ${r.npcName}没能赶到${placeLabel(r)}，这一约落了空。` });
@@ -210,6 +212,10 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       removeEverywhere(r.npcName, r.district);
       if (state.varTree?.世界?.游走册?.[r.npcName]) wanderPatch[r.npcName] = { at: r.district, inner: r.inner || null };
       lockPatch[r.npcName] = r.leaveAt;
+      if (r.shopKey) {
+        updates.set(r.id, { status: "arrived", arrivedAt: time });
+        continue;
+      }
       const met = playerAt(state, r);
       updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time } : {}) });
       if (met) affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
@@ -218,6 +224,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
         : { t: "sys", text: `  ${r.npcName}已到${placeLabel(r)}，在那里等你。` });
       continue;
     }
+    if (r.shopKey) continue;
     if (r.status === "arrived" && playerAt(state, r)) {
       updates.set(r.id, { status: "met", metAt: time });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
