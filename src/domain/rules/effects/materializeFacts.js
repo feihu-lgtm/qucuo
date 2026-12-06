@@ -30,6 +30,7 @@ import { readDailyLootUsed } from "../judge/budgetInput.js";
 import { relicById } from "../judge/floatingRelics.js";
 import { CATALOG_INDEX, makeCatalogItem } from "../../data/items/catalog.js";
 import { applyFactionRep } from "../economy/factionRep.js";
+import { PLAYER_ID, playerDebtsTo, readFavorLedger, settleFavor } from "../life/favorLedger.js";
 import { adjustTension } from "../conflict/tension.js";
 import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
 import { displayNameOf } from "../companion/displayName.js";
@@ -214,6 +215,14 @@ export function materializeFacts(state, facts, compiledWarrants) {
         } else if (fact.to === "ground" || fact.to === "room") {
           room.items.push({ ...moving, dropped: undefined, equipped: false });
         } else if (fact.to) {
+          // 玩家送礼即还此人送来的礼（COOK-6 人情账）。
+          if (loc.pool === "inv" && playerDebtsTo(readFavorLedger(state.varTree), fact.to).some((e) => e.kind === "gift")) {
+            patches.push({
+              op: "merge", path: ["varTree", "世界", "人情"],
+              value: (prev) => settleFavor(Array.isArray(prev) ? prev : [], { from: fact.to, to: PLAYER_ID, kind: "gift" }),
+              factId: fact.id,
+            });
+          }
           const target = room.npcs.find((n) => n.name === fact.to);
           // 玩家亲手给出去的打上收礼记号——轮换离场时凭它寄存、人回来再还（keepGiftsAcrossRotation）。
           if (target) target.carriedItems.push({ ...moving, dropped: undefined, equipped: false, ...(loc.pool === "inv" ? { gift: true } : {}) });

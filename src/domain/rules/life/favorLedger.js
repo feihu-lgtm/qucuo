@@ -10,6 +10,8 @@
 //
 // 只收不还的代价：欠着交好以上（好感 ≥60）人物的人情，过了宽限期仍不还，
 // 好感按游戏日缓慢回落——回落量按逾期未还 entries 的 weight 合计、每人每日封顶。
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
+
 export const FAVOR_PATH = ["世界", "人情"];
 export const PLAYER_ID = "玩家";
 
@@ -31,7 +33,7 @@ export function readFavorLedger(varTree) {
 }
 
 // 记一笔：返回新账。weight 夹 [1,3]，day 取整；超上限先挤 settled 旧账再挤最旧。
-export function recordFavor(ledger, { from, to, kind, weight = 1, day = 0, reason = "" }) {
+export function recordFavor(ledger, { from, to, kind, weight = 1, day = 0, reason = "", source, item, settled = false }) {
   if (!FAVOR_KINDS.includes(kind)) throw new TypeError(`未知人情种类: ${kind}`);
   if (!from || !to) throw new TypeError("人情账必须有施恩者与欠债者");
   const entry = {
@@ -39,7 +41,9 @@ export function recordFavor(ledger, { from, to, kind, weight = 1, day = 0, reaso
     weight: Math.max(1, Math.min(3, Math.round(Number(weight) || 1))),
     day: Math.max(0, Math.floor(Number(day) || 0)),
     reason: String(reason || ""),
-    settled: false,
+    settled: !!settled,
+    ...(source ? { source: String(source) } : {}),
+    ...(item ? { item: String(item) } : {}),
   };
   let next = [...ledger, entry];
   if (next.length > FAVOR_CAP) {
@@ -100,3 +104,122 @@ export function favorDecayOf(ledger, day, favorMap = {}) {
   }
   return out;
 }
+
+// ── COOK-6 四档关系赠礼（设计稿 §2.4 修订②：并入人情账，不另起赠礼账）──
+// NPC 送玩家的礼一律记进本账：from=NPC、to=PLAYER_ID、kind=gift，并带 source 区分
+//   npcGift    主动赠礼（来信附礼）——单人 7 天至多 1 次
+//   returnGift 回礼（收了玩家的礼回赠）——落账即结清，不算玩家欠债
+// 两种都占全图日限（每游戏日至多 2 件）。礼物只取该 NPC 的身份家当（随身/可偷清单），不凭空生成。
+export const NPC_GIFT_COOLDOWN_DAYS = 7;
+export const NPC_GIFT_DAILY_CAP = 2;
+export const NPC_GIFT_SOURCES = Object.freeze(["npcGift", "returnGift"]);
+
+const QUALITY_RANK = ["白", "绿", "蓝", "紫", "橙", "红"];
+const rankOf = (q) => Math.max(0, QUALITY_RANK.indexOf(q || "白"));
+
+export const GIFT_TIERS = Object.freeze([
+  Object.freeze({ id: "acquainted", label: "相识", min: 30, maxQuality: "白", foodOnly: true, weight: 1 }),
+  Object.freeze({ id: "close", label: "交好", min: 60, maxQuality: "蓝", weight: 1 }),
+  Object.freeze({ id: "sworn", label: "莫逆", min: 80, maxQuality: "紫", weight: 2 }),
+  Object.freeze({ id: "lifebound", label: "生死之交", min: 95, maxQuality: "红", weight: 3 }),
+]);
+
+export function giftTierOf(affection) {
+  const a = Number(affection);
+  if (!Number.isFinite(a)) return null;
+  return GIFT_TIERS.findLast((t) => a >= t.min) || null;
+}
+
+// 全图日限 + 单人冷却。返回 { ok, reason }。
+export function npcGiftGate(ledger, { npcName, day = 0, source = "npcGift" } = {}) {
+  const today = Math.floor(Number(day) || 0);
+  const gifts = ledger.filter((e) => NPC_GIFT_SOURCES.includes(e.source));
+  if (gifts.filter((e) => e.day === today).length >= NPC_GIFT_DAILY_CAP) return { ok: false, reason: "dailyCap" };
+  if (source === "npcGift" && gifts.some((e) => e.source === "npcGift" && e.from === npcName && today - e.day < NPC_GIFT_COOLDOWN_DAYS)) {
+    return { ok: false, reason: "cooldown" };
+  }
+  return { ok: true };
+}
+
+const QUEST_TAGS = ["任务", "信物", "印信"];
+const isFood = (it) => it.category === "food" || (it.tags || []).includes("食品");
+
+// 身份家当：活货架（已实例化的随身）优先，否则取人物定义的 carry/carriedItems，再并入 stealables。
+// 剔除：被偷/已送出/已卖/穿在身上/玩家送来的礼/坐骑/任务信物类/不可卖/此人已送过的。
+export function identityGoodsOf(npc, { live = null, given = [] } = {}) {
+  const base = Array.isArray(live) ? live : (npc?.carriedItems || npc?.carry || []);
+  const out = [];
+  const seen = new Set(given);
+  const push = (raw) => {
+    if (!raw?.name || seen.has(raw.name)) return;
+    if (raw.stolen || raw.dropped || raw.sold || raw.equipped || raw.gift || raw.slot === "mount") return;
+    const def = CATALOG_INDEX[raw.name] || {};
+    const tags = raw.tags || def.tags || [];
+    if (tags.some((t) => QUEST_TAGS.some((k) => String(t).includes(k)))) return;
+    if (raw.unsellable === true || def.unsellable === true || raw.sellable === false) return;
+    seen.add(raw.name);
+    out.push({ ...def, ...raw, category: raw.category || def.category || "misc", quality: raw.quality || def.quality || "白", tags });
+  };
+  base.forEach(push);
+  if (!Array.isArray(live)) {
+    for (const e of npc?.stealables?.equipment || []) push({ quality: "绿", ...e });
+    for (const d of npc?.stealables?.sundries || []) push({ category: "misc", quality: "白", ...d });
+  }
+  return out;
+}
+
+// 从家当里按档挑一件：相识档只送最便宜的吃食；其余档取不超过本档上限的最高品阶，同阶按 rng 选。
+export function pickIdentityGift(goods, tier, rng = () => 0, preferName = null) {
+  if (!tier) return null;
+  const cap = rankOf(tier.maxQuality);
+  const eligible = goods.filter((g) => rankOf(g.quality) <= cap && (!tier.foodOnly || isFood(g)));
+  if (!eligible.length) return null;
+  if (preferName) {
+    const hit = eligible.find((g) => g.name === preferName);
+    if (hit) return hit;
+  }
+  if (tier.foodOnly) return [...eligible].sort((a, b) => rankOf(a.quality) - rankOf(b.quality))[0];
+  const top = Math.max(...eligible.map((g) => rankOf(g.quality)));
+  const best = eligible.filter((g) => rankOf(g.quality) === top);
+  return best[Math.min(best.length - 1, Math.floor(rng() * best.length))];
+}
+
+// 一次赠礼的完整裁定（纯函数）：档位 → 日限/冷却 → 家当溯源。
+// floorTier：知礼者回礼时交情不足 30 也按相识档回一件薄礼。
+export function planNpcGift({ ledger = [], npc, npcName = npc?.name, affection, day = 0, source = "npcGift", rng, live = null, preferName = null, floorTier = false }) {
+  const base = giftTierOf(affection) || (floorTier ? GIFT_TIERS[0] : null);
+  if (!base) return { ok: false, reason: "tier" };
+  // 相识档「只送吃食」是主动赠礼口径；回礼是礼尚往来，只守品阶上限。
+  const tier = source === "returnGift" && base.foodOnly ? { ...base, foodOnly: false } : base;
+  const gate = npcGiftGate(ledger, { npcName, day, source });
+  if (!gate.ok) return gate;
+  const given = ledger.filter((e) => e.from === npcName && e.to === PLAYER_ID && e.item).map((e) => e.item);
+  const item = pickIdentityGift(identityGoodsOf(npc, { live, given }), tier, rng, preferName);
+  if (!item) return { ok: false, reason: "noGoods", tier };
+  return { ok: true, tier, item };
+}
+
+export function recordNpcGift(ledger, { npcName, day = 0, item, tier, source = "npcGift" }) {
+  const name = typeof item === "string" ? item : item?.name;
+  return recordFavor(ledger, {
+    from: npcName, to: PLAYER_ID, kind: "gift", weight: tier?.weight ?? 1, day,
+    reason: `${source === "returnGift" ? "回礼" : "赠礼"}「${name}」`,
+    source, item: name, settled: source === "returnGift",
+  });
+}
+
+// 在 varTree 上改账：fn(ledger) → newLedger；账未变原样返回。
+export function withFavorLedger(varTree, fn) {
+  const ledger = readFavorLedger(varTree);
+  const next = fn(ledger);
+  if (next === ledger) return varTree;
+  return { ...(varTree || {}), 世界: { ...(varTree?.世界 || {}), 人情: next } };
+}
+
+// 玩家给 NPC 送礼/送银 = 还他送来的礼。
+export const repayNpcGifts = (varTree, npcName) =>
+  withFavorLedger(varTree, (l) => settleFavor(l, { from: npcName, to: PLAYER_ID, kind: "gift" }));
+
+// 赠礼结果挂点（COOK-4 darkGiftOutcome 挂这里）：exchange.giftNpc 在扣物前调用，
+// 返回非空结果即接管本次赠礼；默认不接管。纯函数，不得读写外部状态。
+export const plainGiftOutcome = () => null;

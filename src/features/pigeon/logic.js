@@ -7,9 +7,10 @@ import { registerFact } from "../../domain/rules/prompt/knowledge.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
-import { carryEntryOf, deliverItemChanges, takeFromInv } from "../../domain/rules/npc/itemDelivery.js";
+import { carryEntryOf, deliverItemChanges, liveCarryOf, mergeChangeSets, npcGiftChanges, npcGiftEntry, takeFromInv } from "../../domain/rules/npc/itemDelivery.js";
+import { planNpcGift, readFavorLedger, repayNpcGifts } from "../../domain/rules/life/favorLedger.js";
 import { questPropHolder } from "../npc/exchange.js";
-import { fallbackReturnGift, isPoliteNpc, parsePromise, promiseFromLetter } from "./letterPromises.js";
+import { isPoliteNpc, parsePromise, promiseFromLetter } from "./letterPromises.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -196,20 +197,22 @@ export function applyPigeonReply(state, letter, responseText) {
   const affectionPath = ["角色", npcName, "好感度"];
   const newAff = applyWrite(state, add(affectionPath, affDelta)).finalValue;
   const canReturnGift = !!giftName;
-  const giftBack = taggedGift || (canReturnGift && polite ? fallbackReturnGift(state, npcName) : null);
-  const doReturnGift = !!(canReturnGift && giftBack && (polite || newAff >= 50));
+  // COOK-6：回礼只取此人身份家当——AI 标的⟦回礼⟧只作挑选偏好，家当里没有就按档另挑一件或不回。
+  const day = Math.floor((state.time || 0) / 24);
+  const giftPlan = canReturnGift && (taggedGift || polite) && (polite || newAff >= 50)
+    ? planNpcGift({
+      ledger: readFavorLedger(state.varTree), npc: findNpcObject(state, npcName), npcName, affection: newAff, day,
+      source: "returnGift", rng: random, live: liveCarryOf(state, npcName), preferName: taggedGift?.name, floorTier: polite,
+    })
+    : null;
+  const doReturnGift = !!giftPlan?.ok;
   const promise = meet ? promiseFromLetter(state, npcName, meet, { at: arriveTime }) : null;
-  let giftItem = null;
-  if (doReturnGift) {
-    const pool = newAff >= 90 ? ["蓝", "紫"] : newAff >= 70 ? ["绿", "蓝"] : ["白", "绿"];
-    const quality = pool[Math.floor(random() * pool.length)];
-    giftItem = makeGameItem({ name: giftBack.name, category: giftBack.category, quality });
-  }
+  const giftItem = doReturnGift ? npcGiftEntry(giftPlan.item, npcName, arriveTime, `reply_gift_${npcName}_${arriveTime}`) : null;
 
   const replyFactId = `letter_reply_${npcName}_${arriveTime}`;
   const fact = {
     id: replyFactId,
-    摘要: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `并回赠「${giftBack.name}」` : ""}。`,
+    摘要: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `并回赠「${giftItem.name}」` : ""}。`,
     标签: "飞鸽传书",
     知晓者: [{ name: npcName, 途径: "亲历" }],
   };
@@ -222,10 +225,10 @@ export function applyPigeonReply(state, letter, responseText) {
   else if (canReturnGift) logs.push({ t: "sys", text: `  （${npcName}收下了礼，没有回赠。）` });
   if (promise) logs.push(...promise.logs);
 
-  return withRendezvousAnswer(letter, withSentGiftDelivered(state, letter, {
+  const replyResult = withRendezvousAnswer(letter, withSentGiftDelivered(state, letter, {
     factSummary: {
       id: replyFactId,
-      cue: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `，并回赠「${giftBack.name}」` : ""}，信中大意：${reply.slice(0, 50)}`,
+      cue: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `，并回赠「${giftItem.name}」` : ""}，信中大意：${reply.slice(0, 50)}`,
     },
     changes: {
       varTree: (previous) => {
@@ -235,7 +238,7 @@ export function applyPigeonReply(state, letter, responseText) {
         chars[npcName] = {
           ...current,
           // 回礼不再直接塞进背包：挂在这封回信上待领取（claimLetterGift），书信里点「领取」才到手
-          飞鸽: [...(current.飞鸽 || []), { dir: "reply", content: reply, turn: arriveTime, gift: doReturnGift ? giftBack.name : undefined, ...(giftItem ? { giftItem, giftClaimed: false } : {}) }],
+          飞鸽: [...(current.飞鸽 || []), { dir: "reply", content: reply, turn: arriveTime, gift: doReturnGift ? giftItem.name : undefined, ...(giftItem ? { giftItem, giftClaimed: false } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.飞鸽待回 = (世界.飞鸽待回 || []).filter((pending) => pending.id !== id);
@@ -250,6 +253,11 @@ export function applyPigeonReply(state, letter, responseText) {
       source: NOTE_SOURCE.PIGEON,
     },
   }));
+  if (!doReturnGift) return replyResult;
+  return {
+    ...replyResult,
+    changes: mergeChangeSets(replyResult.changes, npcGiftChanges(state, npcName, { item: giftPlan.item, tier: giftPlan.tier, source: "returnGift", day })),
+  };
 }
 
 export function failPigeonReply(state, letter) {
@@ -294,11 +302,9 @@ function withRendezvousAnswer(letter, result) {
 function withSentGiftDelivered(state, letter, result) {
   if (!letter?.giftItem || !letter.npcName) return result;
   const delivery = deliverItemChanges(state, letter.npcName, letter.giftItem);
-  const changes = { ...(result.changes || {}) };
-  for (const [key, update] of Object.entries(delivery.changes)) {
-    const prev = changes[key];
-    changes[key] = prev ? (value) => update(prev(value)) : update;
-  }
+  const changes = mergeChangeSets(result.changes || {}, mergeChangeSets(delivery.changes, {
+    varTree: (vt) => repayNpcGifts(vt, letter.npcName),
+  }));
   return {
     ...result,
     changes,

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale, useGameStore } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
-import { applyInboundLetter, dueInboundLetters, findNpcObject, inboundFallbackLine, rollInboundGift } from "../../features/pigeon/inbound.js";
+import { dueInboundLetters, findNpcObject, inboundLetterResult } from "../../features/pigeon/inbound.js";
 import { random } from "../../utils/rng.js";
 import { pactLetterView } from "../../features/pigeon/pactLetter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
@@ -48,9 +48,7 @@ export function useNpcLetters({ apiCfg }) {
     const latestState = gameStore.getState();
     const stillPending = (latestState.varTree?.世界?.来信待发 || []).some((l) => l.id === letter.id);
     if (!stillPending) return;
-    if (!text?.trim()) text = inboundFallbackLine(latestState, letter);
-    const giftItem = rollInboundGift(latestState, letter.npcName, random);
-    applyResult(featureCtx(), applyInboundLetter(latestState, letter, text, { giftItem }), { feature: "pigeon.inbound", background: true });
+    applyResult(featureCtx(), inboundLetterResult(latestState, letter, text, random), { feature: "pigeon.inbound", background: true });
     playLetterChime();
   }, [apiCfg]);
 

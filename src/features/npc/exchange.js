@@ -4,6 +4,7 @@ import { carryEntryOf, deliverItemChanges } from "../../domain/rules/npc/itemDel
 import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { huntedConflictWithNpc } from "../../domain/rules/nemesis/huntedOrders.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
+import { plainGiftOutcome, repayNpcGifts } from "../../domain/rules/life/favorLedger.js";
 import { computeGiftWeight, giftPreferenceLabel } from "../../domain/rules/npc/giftWeight.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
@@ -70,7 +71,7 @@ export function questPropHolder(state, itemName) {
   return null;
 }
 
-export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = false } = {}) {
+export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = false, giftOutcome = plainGiftOutcome } = {}) {
   if (!npc) return { logs: [{ t: "err", text: "  此地没有这位人物。" }] };
   if (!item) return { logs: [{ t: "err", text: "  背包中没有这件物品。" }] };
   const itemName = typeof item === "string" ? item : item.name;
@@ -119,6 +120,9 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
       return { logs: [{ t: "sys", text: `  「${itemName}」是「${held.title}」还要用的东西，没有送出——到任务面板里推进那一步时再交。` }] };
     }
   }
+  // 赠礼结果挂点：纯函数返回非空 FeatureResult 即接管本次赠礼（COOK-4 darkGiftOutcome）。
+  const hooked = deliveredQuest ? null : giftOutcome({ state, npc, item, itemName, giftInfo, nextInv, now });
+  if (hooked) return hooked;
 
   const isAngry = isNpcAngry(state.varTree, npc.name);
   const command = isAngry ? `在${npc.name}气头上，将「${itemName}」赠予对方，试图以此赔罪示好` : (deliveredQuest ? `将「${itemName}」郑重交给${npc.name}——这正是${npc.name}等着的东西` : `将「${itemName}」赠予${npc.name}`);
@@ -154,6 +158,7 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
 
   // 命中任务交付时不在此预扣——交付物由 forceAdvanceQuest 统一扣，否则一件东西被扣两次。
   const changes = { varTree: (prev) => recordNpcAttempt(prev, npc.name, { kind: "gift", detail: itemName, time: now }) };
+  if (!deliveredQuest) changes.varTree = composeUpdates(changes.varTree, (prev) => repayNpcGifts(prev, npc.name));
   // WO-16B：好感增量随 feature 硬结算确定性落账（不再等 AI 写 MVU）。
   // 生气时礼物只走 appease 仲裁，不双重加挂念；无好感轨道跳过。
   if (!isAngry && !hasNoAffectionTrack(npc)) {
@@ -266,7 +271,7 @@ export function giftSilver(state, npc, amount, now = Date.now()) {
     changes: {
       char: updateField("char", add("char.money", -amount)),
       varTree: (prev) => {
-        let tree = recordNpcAttempt(prev, npc.name, { kind: "gift", detail: itemName, time: now });
+        let tree = repayNpcGifts(recordNpcAttempt(prev, npc.name, { kind: "gift", detail: itemName, time: now }), npc.name);
         // WO-16B：送银好感确定性硬结算；生气只走 appease，无好感轨道跳过。
         if (!angry && !hasNoAffectionTrack(npc)) {
           const range = computeGiftWeight(npc, { amount })?.range;

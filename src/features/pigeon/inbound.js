@@ -6,9 +6,8 @@ import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { registerFact } from "../../domain/rules/prompt/knowledge.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { pigeonDelayShichen } from "./logic.js";
-import { filterCatalog } from "../../domain/data/items/catalogOps.js";
-import { makeNamedItem } from "../../domain/data/items/catalog.js";
-import { carryEntryOf } from "../../domain/rules/npc/itemDelivery.js";
+import { liveCarryOf, mergeChangeSets, npcGiftChanges, npcGiftEntry } from "../../domain/rules/npc/itemDelivery.js";
+import { giftTierOf, planNpcGift, readFavorLedger } from "../../domain/rules/life/favorLedger.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { ADVENTURER_BY_NAME } from "../../domain/data/adventurers/adventurers.js";
 import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurersIP.js";
@@ -173,22 +172,29 @@ export function inboundFallbackLine(state, letter, rng = Math.random) {
   return evHead ? `前些日子${evHead}，一言难尽。${body}` : body;
 }
 
-// 交情深的人来信时偶尔随信捎一件心意：好感 60 起三成机会，品阶随交情抬（60 起白绿、75 起绿蓝、90 起蓝紫），
-// 从物件志里挑真东西（不挑任务物）。礼挂在这封信上待领取，书信里点「领取」才入背包。
+// 交情深的人来信时偶尔随信捎一件心意（COOK-6 四档关系赠礼）：好感 60 起三成机会，
+// 档位/单人 7 天/全图日限 2 件由人情账裁定，礼只取此人身份家当（不从物件志凭空挑）。
+// 礼挂在这封信上待领取，书信里点「领取」才入背包。
 export const INBOUND_GIFT_MIN_AFFECTION = 60;
 export const INBOUND_GIFT_CHANCE = 0.3;
+const dayOfTime = (t) => Math.floor((t || 0) / 24);
 export function rollInboundGift(state, npcName, rng = Math.random) {
   const aff = state.varTree?.角色?.[npcName]?.好感度;
   if (typeof aff !== "number" || aff < INBOUND_GIFT_MIN_AFFECTION) return null;
   if (rng() >= INBOUND_GIFT_CHANCE) return null;
-  const qualities = aff >= 90 ? ["蓝", "紫"] : aff >= 75 ? ["绿", "蓝"] : ["白", "绿"];
-  const quality = qualities[Math.floor(rng() * qualities.length)];
-  const pool = filterCatalog({ quality }).filter((e) => !e.tags?.includes("任务"));
-  if (!pool.length) return null;
-  const pick = pool[Math.floor(rng() * pool.length)];
-  // 物件志条目只是定义：兵器护甲的攻防要 makeNamedItem 实例化才有，直接塞进背包装上是 0 攻 0 防。
-  const real = makeNamedItem(pick.name) || pick;
-  return carryEntryOf({ ...real, id: `letter_gift_${npcName}_${state.time || 0}` }, npcName, state.time || 0);
+  const time = state.time || 0;
+  const plan = planNpcGift({
+    ledger: readFavorLedger(state.varTree), npc: findNpcObject(state, npcName, importedRegistry), npcName,
+    affection: aff, day: dayOfTime(time), source: "npcGift", rng, live: liveCarryOf(state, npcName),
+  });
+  return plan.ok ? npcGiftEntry(plan.item, npcName, time, `letter_gift_${npcName}_${time}`) : null;
+}
+
+// 来信落地的确定性收口：AI 失败（无正文）走人设兜底句且不附礼——AI 失败不动物品/人情账。
+export function inboundLetterResult(state, letter, aiText, rng = Math.random) {
+  const ok = !!aiText?.trim();
+  const text = ok ? aiText : inboundFallbackLine(state, letter, rng);
+  return applyInboundLetter(state, letter, text, { giftItem: ok ? rollInboundGift(state, letter.npcName, rng) : null });
 }
 
 // 落地成信：鸽子落下+信纸卡+入来信箱（未读）+回信鸽 +1 + 事实登记。
@@ -206,9 +212,14 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
     标签: "飞鸽传书",
     知晓者: [{ name: npcName, 途径: "亲历" }],
   };
+  const giftChanges = opts.giftItem
+    ? npcGiftChanges(state, npcName, {
+      item: opts.giftItem, tier: giftTierOf(state.varTree?.角色?.[npcName]?.好感度), source: "npcGift", day: dayOfTime(state.time),
+    })
+    : {};
   return {
     factSummary: { id, cue: `${npcName}主动来信问候主角，信中大意：${text.slice(0, 50)}` },
-    changes: {
+    changes: mergeChangeSets({
       char: updateField("char", add("char.pigeons", 1)), // 来信的鸽子留了下来，回信可用
       varTree: (previous) => {
         const chars = { ...(previous?.角色 || {}) };
@@ -228,7 +239,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);
         return promise ? registerFact(promise.varTree(next), promise.fact, letter.arriveTime) : next;
       },
-    },
+    }, giftChanges),
     logs: [
       ...(letter.hint?.events?.length ? [{ t: "sys", text: `  为何来信：前些日子${letter.hint.events[0]}。`, standalone: true }] : []),
       { t: "item", text: `  🕊 一只信鸽落下，${npcName}捎来一封信。`, standalone: true },
