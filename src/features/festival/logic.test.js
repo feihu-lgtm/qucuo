@@ -188,16 +188,23 @@ describe("跑马大会·子夜之变", () => {
     expect(out.paomaFestival.midnight[2].outcome).toBe("defended");
   });
 
-  it("梅朵筹备权威 +10 只补记一次（U7 留下账）", async () => {
-    const { creditPrepAuthorityDue } = await import("./logic.js");
-    const state = { time: day * 24 + 8, flags: ["paoma_prep_meiduo_done"] };
-    const credited = creditPrepAuthorityDue(state);
-    expect(credited.authorityScore).toBe(70);
-    expect(credited.prepMeiduoAuthorityCredited).toBe(true);
-    // 已补记不再加
-    expect(creditPrepAuthorityDue({ ...state, paomaFestival: credited })).toBeNull();
+  it("梅朵筹备权威 +10 只补记一次（U7 留下账）：三种结果同口径，已补记/无旗不补", async () => {
+    const { midnightOutcomeChange } = await import("./logic.js");
+    const state = { time: day * 24 + 23, flags: ["paoma_prep_meiduo_done"] };
+    for (const [outcome, score] of [["defended", 90], ["paid", 75], ["yielded", 55], ["lost", 45]]) {
+      const out = midnightOutcomeChange(state, "guan", outcome);
+      expect(out.paomaFestival.authorityScore, outcome).toBe(score);
+      expect(out.delta, outcome).toBe(score - 60);
+      expect(out.paomaFestival.prepMeiduoAuthorityCredited, outcome).toBe(true);
+    }
+    // 已补记不再加：次届护胜只 +20
+    const credited = midnightOutcomeChange(state, "guan", "lost").paomaFestival;
+    const next = midnightOutcomeChange({ ...state, time: (day + 30) * 24 + 23, paomaFestival: credited }, "zei", "defended");
+    expect(next.paomaFestival.authorityScore).toBe(65);
     // 没旗不补
-    expect(creditPrepAuthorityDue({ ...state, flags: [] })).toBeNull();
+    const bare = midnightOutcomeChange({ ...state, flags: [] }, "guan", "defended");
+    expect(bare.paomaFestival.authorityScore).toBe(80);
+    expect(bare.paomaFestival.prepMeiduoAuthorityCredited).toBeUndefined();
   });
 });
 
