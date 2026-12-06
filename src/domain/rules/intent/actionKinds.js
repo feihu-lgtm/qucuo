@@ -1,6 +1,6 @@
 // 行动识别的封闭行动集合与槽位规格。名称对齐 src/infra/commands.js 里现有的本地命令：
 // 赠送=npcGift、购买=npcTrade、切磋=duel、拜师/学艺=npcLearnSkill、邀同行=companionInvite、
-// 偷窃=npcSteal、平息/道歉=npcAppease、移动=mapMovement、交谈=npcTalk、使用物品/拾取=itemUseCollect、
+// 偷窃=npcSteal、抄录=npcCopyTome、平息/道歉=npcAppease、移动=mapMovement、交谈=npcTalk、使用物品/拾取=itemUseCollect、
 // 装备/卸下=menuEquip；其他=原有自由行动 typedAction。
 // 槽位选项一律从实时世界状态生成；数量（银两）由系统从玩家原文解析，不交给模型。
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
@@ -13,6 +13,7 @@ export const ACTION_KINDS = Object.freeze({
   LEARN: "拜师/学艺",
   INVITE: "邀同行",
   STEAL: "偷窃",
+  COPY_TOME: "抄录",
   APPEASE: "平息/道歉",
   MOVE: "移动",
   TALK: "交谈",
@@ -31,6 +32,7 @@ export const KIND_COMMAND = Object.freeze({
   [ACTION_KINDS.LEARN]: "npcLearnSkill",
   [ACTION_KINDS.INVITE]: "companionInvite",
   [ACTION_KINDS.STEAL]: "npcSteal",
+  [ACTION_KINDS.COPY_TOME]: "npcCopyTome",
   [ACTION_KINDS.APPEASE]: "npcAppease",
   [ACTION_KINDS.MOVE]: "mapMovement",
   [ACTION_KINDS.TALK]: "npcTalk",
@@ -48,6 +50,7 @@ export const SLOT_SPECS = Object.freeze({
   [ACTION_KINDS.LEARN]: ["target"],
   [ACTION_KINDS.INVITE]: ["target"],
   [ACTION_KINDS.STEAL]: ["target"],
+  [ACTION_KINDS.COPY_TOME]: ["target"],
   [ACTION_KINDS.APPEASE]: ["target"],
   [ACTION_KINDS.MOVE]: ["direction"],
   [ACTION_KINDS.TALK]: ["target"],
@@ -139,6 +142,8 @@ export const HARD_ACTION_RE = new RegExp([
   "拜师|拜.{0,4}为师|学艺|学武|学.{0,4}(?:功夫|武功|招|剑|刀|拳)|求教|教我|传授|收我为徒|拜入",
   // 邀同行
   "同行|结伴|同路|同去|一道走|一起走|一起去|跟我走|随我|入伙|带上我|带着我",
+  // 抄录
+  "抄录|抄写|誊抄|借阅|借抄|求借.{0,4}卷|抄.{0,2}卷",
   // 偷窃
   "偷|窃|扒手|顺走|摸走|顺手牵羊",
   // 平息/道歉

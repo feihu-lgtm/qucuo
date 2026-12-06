@@ -145,13 +145,14 @@ export const COOKWARE = [
   pot({ id: "jiguanlong", name: "蜀南唐堡机关笼", quality: "紫", origin: "蜀南唐堡", traits: ["能蒸"],
     tripleSteam: true, poisonSafe: true, dungeon: "唐门天机阁", gift: "唐门熟人",
     desc: "唐门机师拿暗器机括改的蒸笼，一次蒸三份，毒料下锅不反噬，能以毒炼鲜。" }),
-  pot({ id: "qingtongding", name: "三星堆仿青铜鼎", quality: "紫", origin: "广汉", traits: ["能蒸", "封坛"],
+  pot({ id: "qingtongding", name: "三星堆仿青铜鼎", quality: "紫", origin: "广汉", traits: ["能蒸", "封坛"], dualWeapon: true,
     hpBonus: { all: 0.12 }, turnsBonus: { all: 10 }, dungeon: "归墟青铜宫",
     desc: "鸭子河畔淘沙人挖出来的，仿商周制式。全技法回血 +12%、buff +10，炖肉有金石气。" }),
-  pot({ id: "jinyincuoding", name: "琼隆古墟金银错鼎", quality: "红", origin: "琼隆古墟", traits: [...STOVE_TRAITS],
+  pot({ id: "jinyincuoding", name: "琼隆古墟金银错鼎", quality: "红", origin: "琼隆古墟", traits: [...STOVE_TRAITS], dualWeapon: true,
     hpBonus: { all: 0.15 }, qualityUp: true, ground: "琼隆古墟·掘藏奇珍阁", groundGate: 9, groundDesc: "奇珍阁后墙塌开的掘藏洞里，半截金银错铜鼎埋在碎石下，日月纹与大鹏纹在暗处幽幽反光。",
     desc: "古象雄王族祭宴用的金银错铜鼎，纹饰里嵌着日月与大鹏。全部灶性，全技法回血 +15%，出品品阶升一档。" }),
 ];
+
 export const COOKWARE_BY_ID = Object.fromEntries(COOKWARE.map(c => [c.id, c]));
 export const DEFAULT_COOKWARE_ID = "jiutieguo";
 export const cookwareFoundFlag = (id) => `cookware_found_${id}`;

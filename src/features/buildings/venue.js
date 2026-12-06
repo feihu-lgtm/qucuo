@@ -13,6 +13,7 @@ import {
 import {
   addPrivateRecipe, canRegisterPrivateRecipe, judgeFreestyleCook, matchPrivateRecipe, patinaEffectOf, recordPatinaCook,
 } from "../../domain/rules/economy/cookAlchemy.js";
+import { tomeCookSynergyBonus, tomeMealHpMul } from "../../domain/rules/lore/tomeArts.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
@@ -103,13 +104,19 @@ export function cookMeal(state, {
   const recipe = matchRecipe(materials, techniqueId);
   const flavorId = judgeFlavor(flavorIdArg, materials, ledger);
   const computed = recipe ? computeDish(recipe, techniqueId, pot, maxHp) : { ...genericDishEffect(techniqueId, pot, maxHp), name: dish.name || null };
+  // LORE-1 藏卷·雪鼎锁元：炖/烤/焖回血翻倍（须真实持卷/抄录，tomeMealHpMul 纯函数闸门）
+  const hpMul = tomeMealHpMul(state, techniqueId);
+  if (hpMul !== 1 && computed.hpRatio) {
+    computed.hpRatio = Math.min(1, computed.hpRatio * hpMul);
+    computed.hpDelta = Math.round(maxHp * computed.hpRatio);
+  }
   dish = { ...computed, name: computed.name || dish.name || null };
   freestyle = recipe ? false : (legacyCall ? !!freestyle : true);
   // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
   const patina = patinaEffectOf(ledger, pot.name);
   const scoreInput = {
     special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
-    synergyBonus: patina?.synergyBonus || 0,
+    synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state),
   };
   const score = cookScore(scoreInput);
   const privateHit = !recipe ? matchPrivateRecipe(ledger, { items: usedItems, techniqueId, flavorId }) : null;

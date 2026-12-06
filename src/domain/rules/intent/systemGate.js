@@ -4,11 +4,13 @@
 import { ACTION_KINDS, NONE, SILVER, inventoryCounts, itemNameOf, visibleNpcs } from "./actionKinds.js";
 import { CONDITION_ON } from "./conditions.js";
 import { tryLearnFromMaster } from "../kungfu/learnSkill.js";
+import { gateTomeCopy, TOME_COPY_COST } from "../lore/tomeCopyLogic.js";
 import { isNpcAngry } from "../combat/stealSystem.js";
 
 const NEEDS_TARGET = new Set([
   ACTION_KINDS.GIFT, ACTION_KINDS.BUY, ACTION_KINDS.DUEL, ACTION_KINDS.LEARN,
   ACTION_KINDS.INVITE, ACTION_KINDS.STEAL, ACTION_KINDS.APPEASE,
+  ACTION_KINDS.COPY_TOME,
 ]);
 
 function simulate(state) {
@@ -65,6 +67,13 @@ function checkStep(sim, action) {
     if (!(sim.inv.get(action.item) > 0)) return `背包里没有${action.item}`;
   }
   if (action.kind === ACTION_KINDS.LEARN && sim.npcs) return learnPrice(sim, action).reason || null;
+  if (action.kind === ACTION_KINDS.COPY_TOME && sim.npcs) {
+    const npc = sim.npcByName.get(action.target);
+    if (!npc) return `${action.target}不在此处`;
+    const gate = gateTomeCopy(sim.state, npc, action.text);
+    if (!gate.pass) return (gate.refuse || "抄不了这卷").replace(/^\s*/, "").replace(/[。！]$/, "");
+    if (sim.money < TOME_COPY_COST) return `润笔需银${TOME_COPY_COST}两（身上只有${sim.money}两）`;
+  }
   return null;
 }
 
@@ -77,6 +86,7 @@ function applyStep(sim, action) {
     sim.inv.set(action.item, (sim.inv.get(action.item) || 0) + 1);
   }
   if (action.kind === ACTION_KINDS.LEARN) sim.money -= learnPrice(sim, action).price || 0;
+  if (action.kind === ACTION_KINDS.COPY_TOME) sim.money -= TOME_COPY_COST;
   if (action.kind === ACTION_KINDS.MOVE) sim.npcs = null;
 }
 

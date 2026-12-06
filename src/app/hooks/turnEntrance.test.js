@@ -3,8 +3,8 @@ import { Linter } from "eslint";
 import { expect, it } from "vitest";
 
 const hooks = {
-  useScreenHandlers: "handleNpcLook handleNpcTalk handleNpcGift handleInviteCompanion handleRecruitNemesis handleOcRecruit handleGoldenEgg handleStationCompanion handleRecallCompanion handleConsumeItem handleCollectGround handleNpcTrade handleNpcLearnSkill handleNpcSteal giftToCharacter handleToggleEquip claimMilestone",
-  useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalIntel handleFestivalDope handleFestivalBank handleFestivalRumor handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handlePaomaInnEvent handlePaomaFeed handlePaomaBath handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleVenueService handleXueyaoService handleBlackMarketService handleCook handlePray handleReadBook handleReadChronicle handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleAcceptDynamicBounty handleClaimDynamicBounty handleGambleSettle handleForgeCommission handleCookwareCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin handleAuctionExtraWin",
+useScreenHandlers: "handleNpcLook handleNpcTalk handleNpcGift handleInviteCompanion handleRecruitNemesis handleOcRecruit handleGoldenEgg handleStationCompanion handleRecallCompanion handleConsumeItem handleCollectGround handleNpcTrade handleNpcLearnSkill handleNpcCopyTome handleNpcSteal giftToCharacter handleToggleEquip claimMilestone",
+  useBuildingHandlers: "handleFestivalEnter handleFestivalBet handleFestivalIntel handleFestivalDope handleFestivalBank handleFestivalRumor handleFestivalInvite handleFestivalNight handleFestivalWubi handleFestivalMidnight handlePaomaInnEvent handlePaomaFeed handlePaomaBath handleWeddingRite handleWeddingGift handleWeddingToast handleBuyTangmenItem handleSellFactionItem handleBuildingInn handleBuildingHeal handleClinicService handleChaojing handleBuySkill handleGamble handleTravel handleServiceOrder handleVenueService handleXueyaoService handleBlackMarketService handleCook handlePray handleReadBook handleReadChronicle handleBuyBook handleDeposit handleWithdraw handlePledge handleRedeem handleAcceptEscort handleAcceptBounty handleClaimBounty handleAcceptDynamicBounty handleClaimDynamicBounty handleGambleSettle handleForgeCommission handleCookwareCommission handleJadeCraft handleListenRumor handleJoinSect handleLeaveSect handleAuctionWin handleAuctionExtraWin",
   useProgressionHandlers: "confessToNarrator meditate trainNeigong trainWaigong breakthroughSkill",
   usePlayerActionHandlers: "handleComfort handleSwitchCompanion handleResolveTrauma enterSeaOfMind leaveSeaOfMind",
   usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift markLettersRead sendRendezvous",
@@ -56,6 +56,9 @@ it("enumerates all hook handler keys and checks gameplay handlers enter the moni
       // 落账在 narrateFestivalBeat 内重裁后经 applyResult 写入（dungeonBeat 同构，不可能同步进 applyResult）。
       else if (["handleFestivalEnter","handleFestivalBet","handleFestivalIntel","handleFestivalDope","handleFestivalBank","handleFestivalRumor","handleFestivalInvite","handleFestivalNight","handlePaomaInnEvent","handlePaomaFeed","handlePaomaBath"].includes(key)) {
         expect(entries, key).toEqual(["narrateFestivalBeat"]);
+      }
+      else if (["handleWeddingRite","handleWeddingGift","handleWeddingToast"].includes(key)) {
+        expect(entries, key).toEqual(["narrateWeddingBeat"]);
       }
       else if (key === "triggerQuestChoice" || key === "finishPersuasion") {
         const delegate = key === "triggerQuestChoice" ? "runQuestChoice" : "settlePersuasion";

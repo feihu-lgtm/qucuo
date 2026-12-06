@@ -10,6 +10,7 @@ export const HOOK_ENTRIES = [
   { id: "itemUseCollect", hooks: { useScreenHandlers: ["handleConsumeItem", "handleCollectGround"] } },
   { id: "npcTrade", hooks: { useScreenHandlers: ["handleNpcTrade"] } },
   { id: "npcLearnSkill", hooks: { useScreenHandlers: ["handleNpcLearnSkill"], useBuildingHandlers: ["handleBuySkill"] } },
+  { id: "npcCopyTome", hooks: { useScreenHandlers: ["handleNpcCopyTome"] } },
   { id: "npcSteal", hooks: { useScreenHandlers: ["handleNpcSteal"] } },
   { id: "characterGift", hooks: { useScreenHandlers: ["giftToCharacter"] } },
   { id: "menuEquip", hooks: { useScreenHandlers: ["handleToggleEquip"] } },

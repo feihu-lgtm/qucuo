@@ -12,6 +12,8 @@ import {
   talkToNpc,
   tradeWithNpc,
 } from "../../features/npc/logic.js";
+import { adjudicateTomeCopy } from "../../features/npc/tomeCopy.js";
+import { narrateBeat } from "./narrativeBeat.js";
 import { inviteCompanion } from "../../features/npc/inviteCompanion.js";
 import { recruitOC, applyRecruit, hirePriceFor } from "../../features/npc/ocRecruit.js";
 import { recruitNemesis } from "../../features/npc/recruitNemesis.js";
@@ -195,6 +197,29 @@ export function useScreenHandlers({
     applyResult(featureCtx(), result);
   }, { feature: "npc.learnNpcSkill" }), [captureUndo]);
 
+  // 借阅抄录（叙事先行）：gate 纯裁在场/持卷/润笔 → AI 写求借誊抄场面 → 重裁落账；
+  // AI 失败/空正文/drop 零状态（银两、时辰、抄录账本俱不变），无预制正文。
+  const handleNpcCopyTome = useCallback((npc) => applyResult(featureCtx(), () => {
+    const gateResult = adjudicateTomeCopy(gameStore.getState(), npc);
+    if (!gateResult.changes) {
+      if (gateResult.logs?.length) applyResult(featureCtx(), { logs: gateResult.logs });
+      return;
+    }
+    setActiveTarget(npc.name);
+    narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => adjudicateTomeCopy(gameStore.getState(), npc),
+      narrate: (pre) => act(`借阅抄录 ${npc.name}`, [], {
+        forcedEvent: pre.narrationPrompt,
+        forcedEventNpc: npc.name,
+        keepUndo: true,
+      }),
+      failText: "  笔砚未齐，心神不定——这一卷没抄成，改日再来。",
+      notYetText: "  眼下抄不了这卷——人不在此处，或时机未到。",
+    });
+  }, { feature: "npc.copyTome" }), [act, captureUndo]);
+
   const handleNpcSteal = useCallback((npc) => applyResult(featureCtx(), () => {
     captureUndo();
     const state = gameStore.getState();
@@ -281,6 +306,7 @@ export function useScreenHandlers({
     handleCollectGround,
     handleNpcTrade,
     handleNpcLearnSkill,
+    handleNpcCopyTome,
     handleNpcSteal,
     giftToCharacter,
     handleToggleEquip,

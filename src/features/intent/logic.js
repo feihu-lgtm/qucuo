@@ -5,6 +5,7 @@ import { giftNpc, giftSilver, learnNpcSkill, stealFromNpc } from "../npc/logic.j
 import { followingCompanionKey, companionNpcEntry } from "../../domain/rules/companion/companion.js";
 import { appeaseAngryNpc } from "../npc/anger.js";
 import { inviteCompanion } from "../npc/inviteCompanion.js";
+import { adjudicateTomeCopy } from "../npc/tomeCopy.js";
 import { consumeItem, pickGroundItem } from "../items/logic.js";
 import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 
@@ -51,6 +52,7 @@ export function stepEffect(state, step) {
       return consumeItem(state, found.item);
     }
     case ACTION_KINDS.STEAL: return stealFromNpc(state, npc);
+    case ACTION_KINDS.COPY_TOME: return adjudicateTomeCopy(state, npc, { text: step.text });
     case ACTION_KINDS.INVITE: return inviteCompanion(state, npc);
     case ACTION_KINDS.APPEASE: {
       const result = appeaseAngryNpc(state, npc, { kind: "apologize", detail: step.text || "" });
