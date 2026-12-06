@@ -88,6 +88,9 @@ const ENTRY_WHITELIST = new Set([
   // WO-27A 风月黑市基座：双修提示词引擎与表里双轨工具先落库（拆分清单明确前置基座），
   // WO-27B/C/D/E 服务面板与商店接线后从此名单摘掉。
   "domain/rules/prompt/companionDualPrompt.js",
+  // FEAST-6 PR-A 十九家风俗包总入口：纯数据/校验层先落库（拆单认可：PR-B 请帖/事件录、
+  // PR-C 大赛副本接线消费后从此名单摘掉）。
+  "plugins/dungeon/data/customs/index.js",
   "domain/rules/world/dualCopy.js",
   "domain/data/roadEvents/index.js",
   // 连续性动效首波：anchor/viewTransition 原语先落库（工单 A/B/C 明确首批不接消费方），
