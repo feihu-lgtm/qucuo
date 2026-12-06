@@ -33,6 +33,9 @@ export function cookLedgerOf(state) {
     // KITCHEN-1：厨中十一艺与待反哺清单并入同一棵 世界.灶艺（新键，旧档无字段兜底不炸）
     arts: raw.arts && typeof raw.arts === "object" ? raw.arts : null,
     待反哺: Array.isArray(raw.待反哺) ? raw.待反哺 : [],
+    // COOK-4：包浆与私房谱同账携带——漏带则每道菜从零起，包浆永不积累、私谱永不复刻（Review 修）
+    patina: raw.patina && typeof raw.patina === "object" ? raw.patina : {},
+    privateRecipes: Array.isArray(raw.privateRecipes) ? raw.privateRecipes : [],
   };
 }
 

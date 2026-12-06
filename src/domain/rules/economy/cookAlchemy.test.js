@@ -241,3 +241,30 @@ describe("赠礼挂点 darkGiftHook", () => {
     expect(vt.角色["常人乙"].生气状态).toBeUndefined();
   });
 });
+
+describe("Review 三条回归锁", () => {
+  it("F1 cookLedgerOf 携带 patina/privateRecipes——跨菜包浆积累、私谱可复刻", async () => {
+    const { cookLedgerOf } = await import("./cookArt.js");
+    const state = { varTree: { 世界: { 灶艺: { patina: { x: { streak: 3, level: 1 } }, privateRecipes: [{ name: "n", fingerprint: "f" }] } } } };
+    const ledger = cookLedgerOf(state);
+    expect(ledger.patina.x.streak).toBe(3);
+    expect(ledger.privateRecipes).toHaveLength(1);
+    // 旧档无字段兜底不炸
+    expect(cookLedgerOf({ varTree: { 世界: {} } }).patina).toEqual({});
+  });
+  it("F3 馊料菜谱照串味——verdict 恒算，成谱不免 foul", async () => {
+    // 行为级：烂料做「菜谱菜」verdict 仍判黑暗，venue 凭 verdict.tier 串味
+    const spoiled = { name: "臭肉", tags: ["食材", "肉"], bornDay: 0, shelfDays: 1 };
+    const v = judgeFreestyleCook({ special: { 根骨: 5, 悟性: 5 }, ledger: null, techniqueId: "炖", items: [spoiled], recipe: { name: "谱上菜" }, day: 99 });
+    expect(v.tier).toBe("黑暗料理");
+    expect(v.reasons.length).toBeGreaterThan(0);
+  });
+  it("F2 无名兜底名带谱位序号不撞谱", async () => {
+    const { addPrivateRecipe } = await import("./cookAlchemy.js");
+    let l = null;
+    const r1 = addPrivateRecipe(l, { name: "无名炖第1味", items: [{ treasureId: "a" }], techniqueId: "炖", score: 85 });
+    const r2 = addPrivateRecipe(r1.ledger, { name: "无名炖第2味", items: [{ treasureId: "b" }], techniqueId: "炖", score: 85 });
+    expect(r1.added && r2.added).toBe(true);
+    expect(r2.ledger.privateRecipes).toHaveLength(2);
+  });
+});
