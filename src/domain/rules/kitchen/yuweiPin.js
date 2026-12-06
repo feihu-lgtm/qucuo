@@ -118,7 +118,11 @@ export const questYuweiPinRule = {
   deps: (state) => [state.flags, state.questProgress],
   run(state) {
     const c = yuweiPinChanges(state);
-    return c ? { changes: c } : null;
+    if (!c) return null;
+    // roomMap 须在规则返回顶层（与 ocWander 同源）——塞进 changes 会被 applyResult 拒收，
+    // 世界规则翻页中断，旧据点缓存副本清不掉（Review 0001）。
+    const { roomMap, ...changes } = c;
+    return { changes, ...(roomMap ? { roomMap } : {}) };
   },
 };
 

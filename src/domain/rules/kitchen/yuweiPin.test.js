@@ -161,3 +161,12 @@ describe("灶位表与任务 requiresCook 同源锁", () => {
     }
   });
 });
+describe("Review 三修回归", () => {
+  it("①questYuweiPinRule 顶层返回 roomMap（不塞 changes——applyResult 才收）", async () => {
+    const { questYuweiPinRule } = await import("./yuweiPin.js");
+    const out = questYuweiPinRule.run(baseState({ questProgress: activeProg() }));
+    expect(out.changes).toBeTruthy();
+    expect(out.changes.roomMap).toBeUndefined();
+    expect(out.roomMap).toBeTypeOf("function");
+  });
+});
