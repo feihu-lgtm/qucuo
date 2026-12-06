@@ -14,6 +14,8 @@ import {
   probeClimaxTalk, settleClimaxTalk,
   probeClimaxFight, settleClimaxFight,
   probeBiwuChallenge, settleBiwuChallenge,
+  probeOrganizerSetup, settleOrganizerSetup,
+  probeOrganizerVendors, settleOrganizerVendors,
 } from "../../features/dungeon/feastVariant.js";
 
 const webAi = createWebAi();
@@ -24,12 +26,16 @@ const PROBES = {
   climaxTalk: (state, p) => probeClimaxTalk(state, p),
   climaxFight: (state, p) => probeClimaxFight(state, p),
   biwu: (state, p) => probeBiwuChallenge(state, p),
+  organizerSetup: (state, p) => probeOrganizerSetup(state, p),
+  organizerVendors: (state, p) => probeOrganizerVendors(state, p),
 };
 const SETTLES = {
   rite: (state, p) => settleVariantRite(state, p),
   climaxTalk: (state, p) => settleClimaxTalk(state, p),
   climaxFight: (state, p) => settleClimaxFight(state, p),
   biwu: (state, p) => settleBiwuChallenge(state, p),
+  organizerSetup: (state, p) => settleOrganizerSetup(state, p),
+  organizerVendors: (state, p) => settleOrganizerVendors(state, p),
 };
 
 // kind: rite/climaxTalk/climaxFight/biwu；payload: { id, riteId? }

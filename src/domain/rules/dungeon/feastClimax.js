@@ -3,7 +3,7 @@
 // + factionWeb 断线率）。取不到候选就不出压轴——绝不用固定池硬凑。全部确定性纯函数。
 
 import { readFavorLedger, PLAYER_ID, FAVOR_GRACE_DAYS } from "../life/favorLedger.js";
-import { outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
+import { outlawGroupsAt, OUTLAW_GROUPS } from "../../data/livingWorld/outlawGroups.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
 
 const hashOf = (s) => {
@@ -110,4 +110,36 @@ export function climaxTalkOutcome(climax) {
   if (!climax) return null;
   if (climax.type === "debt") return { silver: climaxDemandSilver(climax), settleLoanFrom: climax.npc };
   return { silver: 0, settleLoanFrom: null };
+}
+
+// ── FEAST-4 鸿门宴/黑钱压轴增幅（确定性，取不到来源不出）──────────────────
+// 撤空设伏：玩家故意撤空安保即鸿门宴——宿敌谱 active 仇家按种子定选一人潜入压轴。
+// 黑钱：招商暗流进账抬 riskWeights，劫账权重每 0.15 折一名暗流徒众（上限 2），
+// 只取 outlawGroups 在册活跃暗流，取不到不出。两者都只出敌队描述，战斗走 gauntlet 既有通道。
+export function hongmenAmbushOf(varTree, { eventId = "", exclude = [] } = {}) {
+  // 已在压轴敌队里的仇家不再重复上场（同一一波人不打两份）
+  const assassins = nemesisAssassins(varTree).filter((a) => !exclude.includes(a.npc));
+  if (!assassins.length) return null;
+  const pick = assassins[hashOf(`hongmen|${eventId}`) % assassins.length];
+  return {
+    id: `hongmen_${pick.npc}`, name: pick.npc,
+    levelCap: Math.min(5, (pick.tier || 1) + 2), hostile: true, faction: pick.faction,
+  };
+}
+
+export function darkStreamFoesOf(varTree, { district, eventId = "", riskWeights = {} } = {}) {
+  const count = Math.min(2, Math.floor((riskWeights.heist || 0) / 0.15));
+  if (!count) return [];
+  // 只取 bases 真含该据点的在册暗流（不吃 FALLBACK 过路），与认购黑钱同口径。
+  const groups = OUTLAW_GROUPS.filter((g) => g?.id && g.bases?.includes(district));
+  if (!groups.length) return [];
+  const out = [];
+  for (let i = 0; i < count; i += 1) {
+    const g = groups[hashOf(`darkfoe|${eventId}|${i}`) % groups.length];
+    out.push({
+      id: `darkfoe_${g.id}_${i}`, name: `${g.label}徒众`, levelCap: 1 + i, hostile: true,
+      faction: g.id, outlawId: g.id,
+    });
+  }
+  return out;
 }

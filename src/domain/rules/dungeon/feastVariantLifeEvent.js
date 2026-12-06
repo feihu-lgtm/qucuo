@@ -36,8 +36,8 @@ const feastsOf = (varTree) => {
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
 
-// 在场可用滤（与成亲同口径）：死亡、goneFlags、已入队同伴不入选。
-const availableOf = (state) => {
+// 在场可用滤（与成亲同口径，FEAST-4 招商认购共用）：死亡、goneFlags、已入队同伴不入选。
+export const ceremonyNpcAvailable = (state) => {
   const slain = slainNames(state.varTree);
   const flags = state.flags || [];
   return (npc) => npc?.name
@@ -98,7 +98,7 @@ export const feastVariantLifeEventRule = {
 
     const running = feastsOf(state.varTree);
     const mutations = [];
-    const available = availableOf(state);
+    const available = ceremonyNpcAvailable(state);
 
     // ── ①开张（cap 含成亲在内全部盛事）──────────────────────────────
     // 优先序：玩家一生一次的里程碑（拜师/出师）> 婚账满月 > 日常三变体——
