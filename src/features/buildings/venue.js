@@ -111,7 +111,8 @@ export function cookMeal(state, {
   };
   const score = cookScore(scoreInput);
   const privateHit = !recipe ? matchPrivateRecipe(ledger, { items: usedItems, techniqueId, flavorId }) : null;
-  const verdict = recipe ? null : judgeFreestyleCook({ ...scoreInput, recipe: privateHit || null });
+  // 裁判恒算：成谱菜也可能馊料烂作——串味 foul 按真实腐坏/毒性判，不因命中菜谱免账（Review 修）
+  const verdict = judgeFreestyleCook({ ...scoreInput, recipe: recipe || privateHit || null });
   const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
   const potGain = potGainFor(techniqueId, ledger, day, random);
   const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
@@ -128,13 +129,14 @@ export function cookMeal(state, {
   // COOK-4 包浆记账+私房立谱接在 KITCHEN-1 账（arts/待反哺）之上——纯函数自守串味/断连/上限，不丢营生记账
   const ledgerWithPatina = recordPatinaCook(nextLedger, {
     cookwareName: pot.name, techniqueId, flavorId,
-    score: score.total, dark: tier === "黑暗料理", toxic: (verdict?.toxicLoad || 0) > 0 && tier === "黑暗料理",
+    score: score.total, dark: verdict.tier === "黑暗料理", toxic: (verdict.toxicLoad || 0) > 0 && verdict.tier === "黑暗料理",
   });
   let finalLedger = ledgerWithPatina;
   let registeredRecipe = null;
   if (!recipe && canRegisterPrivateRecipe({ tier, score })) {
     const reg = addPrivateRecipe(ledgerWithPatina, {
-      name: `${dish.name || "无名菜"}`, items: usedItems, techniqueId, flavorId, score: score.total,
+      // 无名菜兜底带谱位序号：AI 旁白后赋名菜不在这里（叙事不改账），先保指纹与名各有归属不撞谱（Review 修）
+      name: dish.name || `无名${techniqueId}第${(ledgerWithPatina.privateRecipes || []).length + 1}味`, items: usedItems, techniqueId, flavorId, score: score.total,
     });
     if (reg.added) { finalLedger = reg.ledger; registeredRecipe = reg.entry; }
   }
