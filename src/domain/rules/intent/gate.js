@@ -46,6 +46,8 @@ function describePlain(action) {
     case ACTION_KINDS.INVITE: return `邀${who(action)}同行`;
     case ACTION_KINDS.STEAL: return `偷${who(action)}的东西`;
     case ACTION_KINDS.COPY_TOME: return `向${who(action)}借阅抄录卷册`;
+    case ACTION_KINDS.UNIFY_TOME: return "闭关参悟三卷合一";
+    case ACTION_KINDS.SWAP_GOODS: return `向${who(action)}换物`;
     case ACTION_KINDS.APPEASE: return `向${who(action)}赔罪`;
     case ACTION_KINDS.PICKUP: return `捡起${action.item && action.item !== NONE ? action.item : "东西"}`;
     case ACTION_KINDS.EQUIP: return `${UNEQUIP_RE.test(action.text || "") ? "卸下" : "穿戴"}${action.item && action.item !== NONE ? action.item : "装备"}`;

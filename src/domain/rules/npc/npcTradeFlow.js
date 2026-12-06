@@ -64,6 +64,12 @@ export function priceModFor(entry, priceMod) {
 }
 
 export function quoteBuy(entry, affection = 0, priceMod = null) {
+  // 三锁神器（noShop/uniqueArtifact 名录旗）随身货架一样不卖——与商店/掉落/礼物池同口径，
+  // 防卷册/双栖神兵经买入旁路复制（LORE-1 Review 修）。
+  const catEntry = CATALOG_INDEX[entry?.name];
+  if (catEntry?.noShop || catEntry?.uniqueArtifact || entry?.noShop || entry?.uniqueArtifact || entry?.scrollId) {
+    return { mode: "notForSale", price: null };
+  }
   const cherish = entry?.cherish ?? 0;
   const base = carryBasePrice(entry);
   const mod = priceModFor(entry, priceMod);
@@ -133,6 +139,7 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
   // 不然加价局买得起却收原价（倒找差价），降价局按高价收还多扣钱。
   const quote = quoteBuy(entry, affection, priceMod);
   if (quote.mode === "mount") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往身后一护——这不算货。` }] };
+  if (quote.price == null) return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往怀里一收——这是不出手的东西。` }] };
   if (money < quote.price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${entry.name}」要 ${quote.price} 两。` }] };
   const nextCarriedItems = (npc.carriedItems || []).filter(i => itemKey(i) !== itemKey(live));
   const delta = { sold: live };
@@ -159,6 +166,10 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
  * 下回可被 steal/drop，闭环成立。
  */
 export function sellToNpcCarry(npc, item, { affection = 0 } = {}) {
+  // 三锁神器拒收：买入即不可回购（quoteBuy 拒售），收下会造「物在对方、账在玩家」死账（LORE-1 Review 修）
+  if (item?.scrollId || item?.uniqueArtifact || item?.noShop) {
+    return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}连连摆手——这样的东西，谁也不敢收。` }] };
+  }
   const price = quoteSell(npc, item, affection);
   if (!(price > 0)) return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}不收「${item?.name || "这个"}」。` }] };
   // 撕掉日更货架标签——进了对方杂账袋就不再受每日 reconcile 上下架约束，

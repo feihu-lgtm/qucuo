@@ -3,6 +3,8 @@
 import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { markNpcAsKnown as markNpcKnown } from "../../domain/rules/npc/npcAwareness.js";
+import { SCROLL_ITEM_NAMES, tomeLedgerOf, transferScroll } from "../../domain/rules/lore/heavenlyTome.js";
+import { resolveNpcIdByName } from "../../domain/rules/npc/resolveNpcById.js";
 import { markCarriedLost } from "../../domain/rules/npc/roomNpcs.js";
 import { tryLearnFromMaster, tryStealFrom } from "../../domain/rules/kungfu/learnSkill.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
@@ -65,17 +67,43 @@ export function stealFromNpc(state, npc, { now = Date.now() } = {}) {
     const target = result.item;
     const fullItem = {
       ...makeGameItem({ name: target.name, category: target.category || "misc", quality: target.quality || "白" }),
+      ...(target.scrollId ? { scrollId: target.scrollId } : {}),
+      ...(target.uniqueArtifact ? { uniqueArtifact: true } : {}),
+      ...(target.noShop ? { noShop: true } : {}),
+      ...(target.noGift ? { noGift: true } : {}),
+      ...(target.noRandomDrop ? { noRandomDrop: true } : {}),
       id: `stolen_${target.id}_${now}`,
     };
+    // LORE-1 偷窃转卷：卷册实物入包的同时账本经 transferScroll(cause=偷窃) 合法易主——
+    // 账实相符才写（holder 须是该 NPC），不符/失败不影响实物通道（账物各自守恒）。
+    const scrollHit = Object.entries(SCROLL_ITEM_NAMES).find(([, nm]) => nm === target.name);
+    let scrollChange = null;
+    let scrollLog = null;
+    if (scrollHit) {
+      const [sid] = scrollHit;
+      const ledger = tomeLedgerOf(state.varTree);
+      const holderId = npc.id || resolveNpcIdByName(npc.name);
+      const moved = transferScroll(ledger, sid, {
+        from: { holderKind: "npc", holderId },
+        to: { holderKind: "player", holderId: "player" },
+        cause: "偷窃",
+      });
+      if (moved?.transferred) {
+        scrollChange = (prev) => ({ ...(prev || {}), 世界: { ...(prev?.世界 || {}), 天烹录: moved.ledger } });
+        scrollLog = { t: "sys", text: `  「${target.name}」易主：${npc.name} → 你（偷窃）。` };
+      }
+    }
     return {
       changes: {
         inv: updateField("inv", (prev) => set("inv", [...prev, fullItem])),
         room: (prev) => ({ ...prev, npcs: markCarriedLost(prev.npcs, npc.name, target, "stolen") }),
+        ...(scrollChange ? { varTree: scrollChange } : {}),
       },
       logs: [
         { t: "cmd", text: `> 偷窃 ${npc.name}` },
         { t: "desc", text: `  你运指如风，趁${npc.name}不备，将「${target.name}」（${target.quality}）神不知鬼不觉地顺入了自己怀中。` },
         { t: "loot", text: `🤫 妙手空空 「${target.name}」`, item: fullItem, source: "steal", fromNpc: npc.name },
+        ...(scrollLog ? [scrollLog] : []),
       ],
       note: { text: `从${npc.name}身上顺走了「${target.name}」，他毫无察觉。`, source: NOTE_SOURCE.DUMB },
       noteAction: "steal",

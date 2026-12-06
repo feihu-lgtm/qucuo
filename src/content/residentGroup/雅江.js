@@ -575,6 +575,7 @@ export default { residentGroup: {
         ],
       },
       carry: [
+        { name: "竹编蒸笼（三层）", category: "misc", quality: "绿" },
         { name: "狼骨匕", category: "weapon", quality: "绿" },
         { name: "鱼定粗布短打", category: "armor", quality: "白" },
         { name: "旧护身符", category: "accessory", quality: "绿" },

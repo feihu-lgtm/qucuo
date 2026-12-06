@@ -14,6 +14,8 @@ export const ACTION_KINDS = Object.freeze({
   INVITE: "邀同行",
   STEAL: "偷窃",
   COPY_TOME: "抄录",
+  SWAP_GOODS: "换物",
+  UNIFY_TOME: "参悟",
   APPEASE: "平息/道歉",
   MOVE: "移动",
   TALK: "交谈",
@@ -33,6 +35,8 @@ export const KIND_COMMAND = Object.freeze({
   [ACTION_KINDS.INVITE]: "companionInvite",
   [ACTION_KINDS.STEAL]: "npcSteal",
   [ACTION_KINDS.COPY_TOME]: "npcCopyTome",
+  [ACTION_KINDS.SWAP_GOODS]: "npcSwapGoods",
+  [ACTION_KINDS.UNIFY_TOME]: "tomeUnify",
   [ACTION_KINDS.APPEASE]: "npcAppease",
   [ACTION_KINDS.MOVE]: "mapMovement",
   [ACTION_KINDS.TALK]: "npcTalk",
@@ -51,6 +55,8 @@ export const SLOT_SPECS = Object.freeze({
   [ACTION_KINDS.INVITE]: ["target"],
   [ACTION_KINDS.STEAL]: ["target"],
   [ACTION_KINDS.COPY_TOME]: ["target"],
+  [ACTION_KINDS.UNIFY_TOME]: [],
+  [ACTION_KINDS.SWAP_GOODS]: ["target"],
   [ACTION_KINDS.APPEASE]: ["target"],
   [ACTION_KINDS.MOVE]: ["direction"],
   [ACTION_KINDS.TALK]: ["target"],
@@ -144,6 +150,9 @@ export const HARD_ACTION_RE = new RegExp([
   "同行|结伴|同路|同去|一道走|一起走|一起去|跟我走|随我|入伙|带上我|带着我",
   // 抄录
   "抄录|抄写|誊抄|借阅|借抄|求借.{0,4}卷|抄.{0,2}卷",
+  "换物|置换|以物易物|交换.{0,4}神兵|换.{0,2}锅|换.{0,2}谱",
+  // 参悟
+  "参悟|闭关|合一|融会|贯通.{0,4}绝学|悟.{0,2}真经",
   // 偷窃
   "偷|窃|扒手|顺走|摸走|顺手牵羊",
   // 平息/道歉
