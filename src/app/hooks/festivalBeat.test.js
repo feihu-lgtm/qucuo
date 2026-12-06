@@ -424,3 +424,14 @@ describe("PAOMA-5b 子夜主动化解叙事先行", () => {
     expect(gameStore.getState().paomaFestival).toEqual(JSON.parse(before).paomaFestival);
   });
 });
+
+describe("PAOMA-5b 骑手横死：玩家化解则骑手不死", () => {
+  it("hengsi 文解成功：当届 defended，生死簿不记该骑手", async () => {
+    const rider = { name: "扎西", npcId: "zx" };
+    prep({ time: t(30, 23), char: { name: "主角", special: { 口才: 9, 魅力: 9 }, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] }, paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "hengsi", rider } } } });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "talk" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "hengsi", outcome: "defended" });
+    expect(st.varTree?.世界?.生死?.[rider.name]).toBeUndefined();
+  });
+});

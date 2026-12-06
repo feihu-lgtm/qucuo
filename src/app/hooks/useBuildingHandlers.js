@@ -506,7 +506,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
-  // PAOMA-5b 子夜之变主动化解：mode talk/pay/fight（暂无界面入口，供后续 UI 接线）。
+  // PAOMA-5b 子夜之变主动化解：mode talk/pay/fight，由 handleFestivalMidnight 的 resolve 选项分派。
   // 决斗链（旧三路 combat 选项）在打时拒开，避免同届双落账。
   const handleFestivalMidnightResolve = useCallback((mode) => {
     if (isFestivalKindInFlight("midnight")) {
@@ -704,6 +704,10 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故已经了过。" }] });
       return;
     }
+    if (choice.kind === "resolve") {
+      handleFestivalMidnightResolve(choice.mode);
+      return;
+    }
     if (choice.kind === "yield") {
       // U11：避让改走 narrativeBeat 先 AI 后落账——失败零置旗零扣权威。
       const epoch = getGameEpoch();
@@ -732,7 +736,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
     setPendingQuestBranch({ questId: firstEditionPending ? "paoma_ziye" : null, flag: choice.flag, mode: "combat", title: `跑马大会·${event.title}`, aftermath: choice.aftermath });
     setDuelingNpc(buildQuestFoe({ flag: choice.flag, combatNpc: choice.combatNpc }));
-  }, { feature: "festival.midnight" }), [captureUndo, setPendingQuestBranch, setDuelingNpc]);
+  }, { feature: "festival.midnight" }), [captureUndo, setPendingQuestBranch, setDuelingNpc, handleFestivalMidnightResolve]);
 
   return {
     handleFestivalEnter,

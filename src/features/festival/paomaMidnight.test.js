@@ -159,3 +159,20 @@ describe("玩家主动化解", () => {
     expect(probeMidnightResolve(already, { mode: "fight" }).pass).toBe(false);
   });
 });
+
+describe("PAOMA-5b 六路选项：每路玩家都有非避让的化解入口", () => {
+  it("每路至少一项 resolve，mode 合法，赔银只出在收银的路，flag 不重复", async () => {
+    const { MIDNIGHT_EVENTS } = await import("../../domain/data/festival/festivalData.js");
+    const { MIDNIGHT_MODES } = await import("./paomaMidnight.js");
+    expect(Object.keys(MIDNIGHT_EVENTS).sort()).toEqual(["caitou", "dupan", "guan", "hengsi", "xie", "zei"]);
+    for (const [id, ev] of Object.entries(MIDNIGHT_EVENTS)) {
+      const resolves = ev.choices.filter((c) => c.kind === "resolve");
+      expect(resolves.length, id).toBeGreaterThan(0);
+      for (const c of resolves) expect(MIDNIGHT_MODES, id).toContain(c.mode);
+      expect(resolves.some((c) => c.mode === "pay"), id).toBe(MIDNIGHT_RESOLVE[id].pay != null);
+      const flags = ev.choices.map((c) => c.flag);
+      expect(new Set(flags).size, id).toBe(flags.length);
+    }
+    expect(MIDNIGHT_EVENTS.hengsi.choices.map((c) => c.mode).filter(Boolean)).toEqual(["talk", "fight"]);
+  });
+});
