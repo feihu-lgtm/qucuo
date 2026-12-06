@@ -80,7 +80,10 @@ export const cookoffRule = {
 
     if (!mutations.length) return null;
     return {
-      varTree: (prev) => {
+      // 必须包 changes——applyResult/writeResult 只应用 result.changes 下的键，
+      // 裸 varTree 会被静默丢弃（Review 0001：赛历日开不了赛的生产级 bug）。
+      changes: {
+        varTree: (prev) => {
         const world = prev?.世界 || {};
         let feasts = { ...(world.盛事 || {}) };
         for (const m of mutations) {
@@ -96,6 +99,7 @@ export const cookoffRule = {
           }
         }
         return { ...(prev || {}), 世界: { ...world, 盛事: feasts } };
+        },
       },
     };
   },
