@@ -67,6 +67,14 @@ describe("Review-F3 熟食不入食材袋", () => {
   it("生料与具名食材照收", () => {
     expect(pouchZoneOf({ name: "熊山松茸", category: "misc", tags: ["食材", "菜"] })).toBe("菜");
   });
+  it("名录里同带食品+食材双标的可直食生料全数进袋（蜂蜜回归锁）", async () => {
+    const { CATALOG_INDEX } = await import("../../data/items/catalog.js");
+    const dual = Object.values(CATALOG_INDEX).filter((e) => e.tags?.includes("食品") && e.tags?.includes("食材"));
+    expect(dual.length).toBeGreaterThan(0); // 名录确有此类（大草甸野蜂蜜等），防空遍历假绿
+    const rejects = dual.filter((e) => pouchZoneOf({ name: e.name, category: e.category || "misc", tags: [...e.tags] }) == null).map((e) => e.name);
+    expect(rejects).toEqual([]);
+    expect(pouchZoneOf({ name: "大草甸野蜂蜜", category: "misc", tags: ["食品", "食材"] })).not.toBeNull();
+  });
 });
 
 describe("Review-F4 混龄份数分格不共用倒计时", () => {

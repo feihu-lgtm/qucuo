@@ -29,9 +29,10 @@ export function pouchZoneOf(item) {
   const tags = tagsOf(item);
   if (tags.some((t) => NOT_POUCH_TAGS.includes(t))) return null;
   if (POUCH_ZONE_BY_NAME[name]) return POUCH_ZONE_BY_NAME[name];
-  // 分区标签只认生料：带「食品」标的是做熟的成品（青稞饼/干粮），不是下锅的料——
-  // 成品留普通包袱，不占食材袋份数（Review：熟食占格把生料挤出袋）。具名食材在上一行已先归袋。
-  if (tags.includes("食品")) return null;
+  // 分区标签只认生料：纯熟食成品（青稞饼/干粮，有「食品」无「食材」）不是下锅的料——
+  // 成品留普通包袱，不占食材袋份数（Review：熟食占格把生料挤出袋）。
+  // 蜂蜜这类「食品+食材」双标的是可直食的生料，照进袋（Review 三轮：门禁不得误伤）。
+  if (tags.includes("食品") && !tags.includes("食材")) return null;
   const zoneTag = tags.find((t) => POUCH_ZONES.includes(t) && t !== "其他");
   if (zoneTag) return zoneTag;
   if (name.includes("★") || item?.rare) return "其他";
