@@ -148,3 +148,42 @@ describe("PAOMA-5c 会首后台叙事先行零状态铁律", () => {
     expect(s.varTree.世界.盛事.paomaFair_1.后台.configured).toBe(true);
   });
 });
+
+describe("G3 年度总魁领奖经 handlePaomaFair 透传（kind annualClaim）", () => {
+  const LEDGER = { 总魁: { 1: { key: "player", name: "主角", points: 120, wins: 12, player: true, claimed: false } } };
+  const claimPrep = (over = {}) => prep({
+    time: t(400, 8), room: { name: "鱼定土司", npcs: [] }, innerRoomName: "前厅",
+    varTree: { 世界: { 跑马赛绩: LEDGER } }, ...over,
+  });
+  const claim = (narrateOverride, extra = {}) => narratePaomaFairBeat({ kind: "annualClaim", payload: {}, narrateOverride, roomName: "鱼定土司", ...extra });
+  const full = () => {
+    const s = gameStore.getState();
+    return JSON.stringify({ time: s.time, flags: s.flags, inv: s.inv, vt: s.varTree, money: s.char.money });
+  };
+
+  it("AI 失败 / stale / 不在土司府：零状态", async () => {
+    claimPrep();
+    let before = full();
+    await claim(async () => ({ ok: false }));
+    expect(full()).toBe(before);
+    await claim(ok, { isStale: () => true });
+    expect(full()).toBe(before);
+    claimPrep({ room: { name: "后山平台", npcs: [] } });
+    before = full();
+    await claim(ok, { roomName: "后山平台" });
+    expect(full()).toBe(before);
+  });
+
+  it("AI 成功：称号旗 + 侠名 +30 + 金鞍一副，清待领；再领零状态", async () => {
+    claimPrep();
+    await claim(async () => ({ ok: true, text: "土司亲手把金鞍交到你手里。" }));
+    const s = gameStore.getState();
+    expect(s.flags).toContain("title_paoma_zongkui");
+    expect(s.varTree.世界.人生.名号.侠名).toBe(30);
+    expect(s.inv.filter((it) => it.name === "跑马山传世金鞍")).toHaveLength(1);
+    expect(s.varTree.世界.跑马赛绩.总魁[1]).toMatchObject({ claimed: true, saddle: true });
+    const before = full();
+    await claim(ok);
+    expect(full()).toBe(before);
+  });
+});

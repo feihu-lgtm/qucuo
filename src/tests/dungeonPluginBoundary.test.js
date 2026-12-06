@@ -51,6 +51,8 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/combat/gauntlet.js", "domain/rules/combat/teamUnits.js", "domain/rules/festival/paomaSchedule.js",
   // PAOMA-5b：会期世界规则子时钉签复用主干 pinMidnightDraw（六路抽取同一纯函数，不另写）。
   "domain/rules/festival/rules.js",
+  // G3：年度总魁领奖挂 paomaFairBeat 新 kind（派工明文），读主干总魁账/待领与传世金鞍唯一判定（同一纯函数，不另写）。
+  "domain/rules/festival/paomaAnnual.js",
   "domain/rules/life/livelihood.js", "domain/rules/life/renown.js", "domain/rules/kitchen/culinaryArts.js",
   "domain/rules/livingWorld/streetCrime.js", "utils/buffSystem.js",
   // FEAST-3：掌勺三巡同桌逐人判定（culinaryProfile 口味档案）与犯忌好感落账（npcAwareness 角色账通道）。

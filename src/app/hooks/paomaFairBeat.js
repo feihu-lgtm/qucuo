@@ -18,6 +18,7 @@ import {
   probePaomaOrganizerSetup, settlePaomaOrganizerSetup,
   probePaomaOrganizerVendors, settlePaomaOrganizerVendors,
 } from "../../features/dungeon/paomaOrganizer.js";
+import { probeAnnualClaim, settleAnnualClaim } from "../../features/dungeon/paomaAnnualClaim.js";
 
 const webAi = createWebAi();
 const inFlight = new Set();
@@ -25,10 +26,12 @@ const inFlight = new Set();
 const PROBES = {
   enter: probeFairEnter, move: probeFairMove, rite: probeFairRite, act: probeFairAct,
   organizerSetup: probePaomaOrganizerSetup, organizerVendors: probePaomaOrganizerVendors,
+  annualClaim: probeAnnualClaim,
 };
 const SETTLES = {
   enter: settleFairEnter, move: settleFairMove, rite: settleFairRite, act: settleFairAct,
   organizerSetup: settlePaomaOrganizerSetup, organizerVendors: settlePaomaOrganizerVendors,
+  annualClaim: settleAnnualClaim,
 };
 const SCENES = {
   enter: "后山平台·跑马会期·进场",
@@ -37,9 +40,10 @@ const SCENES = {
   act: "后山平台·跑马会期·分区",
   organizerSetup: "后山平台·跑马会首大帐·定后台",
   organizerVendors: "后山平台·跑马会首大帐·招商唱账",
+  annualClaim: "鱼定土司府·颁跑马联赛年度总魁",
 };
 
-// kind: enter/move/rite/act/organizerSetup/organizerVendors；
+// kind: enter/move/rite/act/organizerSetup/organizerVendors/annualClaim（G3 本人到鱼定土司府领年度总魁）；
 // payload: { entrance } / { dir } / { riteId } / { act } / { config } / { monthIndex? }
 export async function narratePaomaFairBeat({
   kind,

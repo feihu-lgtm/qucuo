@@ -160,6 +160,7 @@ export const FEIHU_GOODS = getContent("itemGroup", "FEIHU_GOODS").map(id => getC
 export const HERO54_GOODS = getContent("itemGroup", "HERO54_GOODS").map(id => getContent("item", id));
 // 跑马大会具名物（named，跑马集市铺货 + 比武彩头仪卫戟）
 export const PAOMA_GOODS = getContent("itemGroup", "PAOMA_GOODS").map(id => getContent("item", id));
+export const PAOMA_PRIZES = getContent("itemGroup", "PAOMA_PRIZES").map(id => getContent("item", id));
 export const BROTHEL_BM_GOODS = getContent("itemGroup", "BROTHEL_BM_GOODS").map(id => getContent("item", id));
 // 雪域三宗（萨迦/噶举/苯门）与打箭炉具名物
 export const SNOWLAND_SECTS_GOODS = getContent("itemGroup", "SNOWLAND_SECTS_GOODS").map(id => getContent("item", id));
@@ -256,6 +257,7 @@ export const CATALOG = [
   ...TUSI_GOODS,           // 鱼定土司府具名物（军需司货池+土司府人物随身物）
   ...TANGMEN_GOODS,        // 唐门具名物（named，门人随身物+拜入信物+任务物共用条目）
   ...PAOMA_GOODS,          // 跑马大会具名物（named，集市铺货+仪卫戟彩头共用条目）
+  ...PAOMA_PRIZES,         // 跑马年度总魁传世彩头（uniqueArtifact，只经土司府颁总魁发一次）
   ...BAIHUA_GOODS,         // 百花门天都镇具名物（named，商店+NPC随身物共用条目）
   ...TIANLONG_BABU,        // 天龙八部护法具名物（named，护法随身物+支线奖励）
   ...QINGCHENG_QUEST,      // 青城派任务物与奖励（named）

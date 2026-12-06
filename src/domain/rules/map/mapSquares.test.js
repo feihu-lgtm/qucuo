@@ -46,6 +46,18 @@ describe("mapSquares", () => {
     }
   });
 
+  it("AI 没给物件名时，补名不挑三锁神器（红饰品不出跑马山传世金鞍）", () => {
+    const red = { 天都镇: { item: { quality: "红", category: "accessory" }, encounter: null } };
+    for (let i = 0; i < 300; i++) {
+      resetForDay();
+      applySquareBatch(1, [{ name: "天都镇", desc: "街市。" }], red);
+      const { item } = consumeArrival("天都镇", 1);
+      const entry = CATALOG_INDEX[item.name] || {};
+      expect(item.name).not.toBe("跑马山传世金鞍");
+      expect(entry.uniqueArtifact || entry.noRandomDrop || false, item.name).toBe(false);
+    }
+  });
+
   it("合并：系统骨架 + AI 命名", () => {
     applySquareBatch(1, parseSquareBatch(aiReply), skeletons);
     const a = consumeArrival("天都镇", 1);
