@@ -166,4 +166,25 @@ describe("盛事.paomaFair_<届> 对既有遍历盛事规则零影响", () => {
     expect(projectedRunningFeasts(withRec.varTree, 0)).toBe(projectedRunningFeasts(without.varTree, 0));
     expect(projectedRunningFeasts(withRec.varTree, 5)).toBe(0);
   });
+  it("#888 lifeEventsRule：有无该条目时请帖/事件录输出一致，且不改写该条目、不发帖不记事", async () => {
+    const { lifeEventsRule } = await import("../../domain/rules/dungeon/lifeEventsRule.js");
+    const base = setUp();
+    const rec = base.varTree.世界.盛事.paomaFair_1;
+    const others = {
+      wedding_x: { status: "running", cast: { kind: "wedding", district: "天都镇", host: "桑杰朵杰" } },
+      funeral_y: { status: "ended", cast: { kind: "funeral", district: "天都镇", host: "桑杰朵杰" } },
+    };
+    const withRec = { ...base, varTree: { ...base.varTree, 世界: { ...base.varTree.世界, 盛事: { ...base.varTree.世界.盛事, ...others } } } };
+    const without = { ...withRec, varTree: strip(withRec.varTree) };
+    for (const tree of [{ withRec, without }, { withRec: base, without: { ...base, varTree: strip(base.varTree) } }]) {
+      const a = lifeEventsRule.run(tree.withRec, { firstRun: false });
+      const b = lifeEventsRule.run(tree.without, { firstRun: false });
+      expect(resolve(a, tree.withRec.varTree)).toBe(resolve(b, tree.without.varTree));
+      const vt = a?.changes?.varTree;
+      const after = typeof vt === "function" ? vt(tree.withRec.varTree) : (vt || tree.withRec.varTree);
+      expect(after.世界.盛事.paomaFair_1).toEqual(rec);
+      expect((after.世界.事件录 || []).some((e) => e?.feastId === "paomaFair_1")).toBe(false);
+    }
+    expect(lifeEventsRule.run(base, { firstRun: false })).toBeNull();
+  });
 });
