@@ -53,6 +53,8 @@ const PLUGIN_CORE_DEPS = [
   // 帮厨走 #857 busySnack 通道（suTangKitchen）、识破结仇立生气账（stealSystem anger 通道）。
   "domain/rules/economy/pouch.js", "domain/rules/economy/cookAlchemy.js",
   "domain/rules/companion/suTangKitchen.js", "domain/rules/combat/stealSystem.js",
+  // FEAST-5b：分家争产守恒走 itemDelivery 既有随身通道（死者遗物实转主丧，不凭空造）。
+  "domain/rules/npc/itemDelivery.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",

@@ -17,6 +17,11 @@ import {
   probeOrganizerSetup, settleOrganizerSetup,
   probeOrganizerVendors, settleOrganizerVendors,
 } from "../../features/dungeon/feastVariant.js";
+import {
+  probeFuneralMourn, settleFuneralMourn,
+  probeInheritance, settleInheritance,
+  probeFuneralFeudFight, settleFuneralFeudFight,
+} from "../../features/dungeon/funeralFeud.js";
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
@@ -28,6 +33,9 @@ const PROBES = {
   biwu: (state, p) => probeBiwuChallenge(state, p),
   organizerSetup: (state, p) => probeOrganizerSetup(state, p),
   organizerVendors: (state, p) => probeOrganizerVendors(state, p),
+  funeralMourn: (state, p) => probeFuneralMourn(state, p),
+  inheritance: (state, p) => probeInheritance(state, p),
+  feudFight: (state, p) => probeFuneralFeudFight(state, p),
 };
 const SETTLES = {
   rite: (state, p) => settleVariantRite(state, p),
@@ -36,6 +44,9 @@ const SETTLES = {
   biwu: (state, p) => settleBiwuChallenge(state, p),
   organizerSetup: (state, p) => settleOrganizerSetup(state, p),
   organizerVendors: (state, p) => settleOrganizerVendors(state, p),
+  funeralMourn: (state, p) => settleFuneralMourn(state, p),
+  inheritance: (state, p) => settleInheritance(state, p),
+  feudFight: (state, p) => settleFuneralFeudFight(state, p),
 };
 
 // kind: rite/climaxTalk/climaxFight/biwu；payload: { id, riteId? }

@@ -53,7 +53,7 @@ const PASS = Object.freeze({ pass: true });
 
 export function probeVariantRite(state, { id, riteId } = {}) {
   const cur = readCeremony(state.varTree, id);
-  if (!cur || cur.status !== "running") return REFUSE("喜事不在办");
+  if (!cur || cur.status !== "running") return REFUSE(cur?.cast?.kind === "funeral" ? "白事不在办" : "喜事不在办");
   const kind = cur.cast?.kind;
   const config = configOfKind(kind, { id, district: cur.cast?.district || "" });
   const stage = currentStage(config, cur);
@@ -94,7 +94,7 @@ export function settleVariantRite(state, { id, riteId } = {}) {
 
 export function probeClimaxTalk(state, { id } = {}) {
   const cur = readCeremony(state.varTree, id);
-  if (!cur || cur.status !== "running") return REFUSE("喜事不在办");
+  if (!cur || cur.status !== "running") return REFUSE(cur?.cast?.kind === "funeral" ? "白事不在办" : "喜事不在办");
   const climax = cur.cast?.climax;
   if (!climax) return REFUSE("这场喜事没有压轴冲突");
   if (climax.resolved) return REFUSE("压轴已经化解了");
@@ -210,7 +210,7 @@ function climaxExtras(state, id, cur, baseFoes) {
 
 export function probeClimaxFight(state, { id } = {}) {
   const cur = readCeremony(state.varTree, id);
-  if (!cur || cur.status !== "running") return REFUSE("喜事不在办");
+  if (!cur || cur.status !== "running") return REFUSE(cur?.cast?.kind === "funeral" ? "白事不在办" : "喜事不在办");
   const climax = cur.cast?.climax;
   if (climax?.resolved) return REFUSE("压轴已经化解了");
   if (!playerAtVariant(state, cur.cast)) return REFUSE("人不在喜事现场，压轴轮不到你出手");
@@ -276,7 +276,7 @@ export function biwuChallengers(cur) {
 
 export function probeBiwuChallenge(state, { id } = {}) {
   const cur = readCeremony(state.varTree, id);
-  if (!cur || cur.status !== "running") return REFUSE("喜事不在办");
+  if (!cur || cur.status !== "running") return REFUSE(cur?.cast?.kind === "funeral" ? "白事不在办" : "喜事不在办");
   if (cur.cast?.kind !== "biwu") return REFUSE("这场喜事没有擂台");
   if (!playerAtVariant(state, cur.cast)) return REFUSE("人不在擂台现场");
   if (cur.cast?.gauntletWon) return REFUSE("擂台魁首已出");
