@@ -58,7 +58,7 @@ const CK_CSS = `
   .ck-chip:hover{ transform:translateY(-2px); filter:brightness(1.15); }
 `;
 
-export default function CookingScreen({ building, char, inv, inline, onClose, onCook }) {
+export default function CookingScreen({ building, char, inv, inline, onClose, onCook, onEnterKitchen, kitchenActive = false }) {
   const closeGuard = useOverlayCloseGuard(onClose);
   const [slots, setSlots] = useState([null, null, null, null]); // 料①~④，调味料/食材混装
   const [techniqueId, setTechniqueId] = useState("炖");
@@ -157,6 +157,15 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
         <span className="mobile-overlay-close" onClick={onClose} title="关闭" style={{ cursor: "pointer", width: 26, height: 26, flexShrink: 0,
           backgroundImage: `url(${UI("btn_close.webp")})`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" }} />
       </div>
+
+      {/* 切片 1·驻灶营业入口：开灶迎客后关掉灶房面板，三栏原位换成灶上视图（不弹窗、不换存档） */}
+      {onEnterKitchen && (
+        <div className="km-enter">
+          <button type="button" className="km-btn" disabled={kitchenActive}
+            onClick={() => { onEnterKitchen(); onClose?.(); }}>{kitchenActive ? "已在驻灶营业" : "驻灶营业 · 开灶迎客"}</button>
+          <span className="km-note">请在场真客人落座，按评分档收银、涨好感；每客推进 2 时辰。</span>
+        </div>
+      )}
 
       <div style={{ padding: "14px 18px 26px" }}>
         {/* ── ① 四格料槽 ── */}

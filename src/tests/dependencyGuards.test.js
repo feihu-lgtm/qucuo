@@ -56,11 +56,6 @@ const ENTRY_WHITELIST = new Set([
   // 任务物守卫纯函数 helper：仅供三批常驻对齐测试静态 import（vitest 专用，扫盘型不进运行时），
   // 测试文件在零入度图里不算消费方，故入白名单。
   "tests/questItemGuard.js",
-  // KITCHEN-2 驻灶营业 store 视图：本批只出数据/规则层（调度明令 UI 归 Claude Web），
-  // 中栏驻灶界面接线消费后从此名单摘掉。
-  "store/kitchenView.js",
-  // KITCHEN-2 呈菜上席 feature：同上，驻灶 UI 接线后摘掉。
-  "plugins/kitchen/features/serve.js",
   // 地宫 v2 具名房间图生成器/十宫环境机制（设计稿 §A）：库模块先于消费方落库，
   // 等十宫内层地图接线后从此名单摘掉。
   "domain/rules/dungeon/genMap.js",

@@ -12,6 +12,7 @@ import BuildingsModule, { visibleBuildings } from "./left/BuildingsModule.jsx";
 import NpcsModule from "./left/NpcsModule.jsx";
 import MapModule, { OuterMapModule, InnerMapModule } from "./left/MapModule.jsx";
 import { THEME_VARS } from "../../utils/theme.js";
+import { KitchenLeftColumn } from "./kitchen/KitchenColumns.jsx";
 
 const MODULES = {
   location: LocationModule,
@@ -25,7 +26,7 @@ const MODULES = {
 };
 
 export default function LeftPanel(props) {
-  const { isMobile, mobileColumn, faces, room, innerRoomName, mapData, questProgress, flags, autoTravelTo, act } = props;
+  const { isMobile, mobileColumn, faces, room, innerRoomName, mapData, questProgress, flags, autoTravelTo, act, kitchenHandlers } = props;
   const loading = useSessionUi(s => s.loading);
   const exitByDir = QUCUO_MAP[room.name]?.exits || {};
   const outerPassable = passableExits(exitByDir, { layer: "outer", questProgress, flags });
@@ -62,16 +63,19 @@ export default function LeftPanel(props) {
         className={`left-panel-col mobile-left-split${mobileColumn !== "left" ? " mobile-col-hidden" : ""}`}
         data-mobile="true"
       >
-        <div className="mobile-left-scroll">
-          {scrollIds.filter(isModuleVisible).map(id => (
-            <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
-          ))}
-        </div>
-        <div className="mobile-left-lock">
-          {lockIds.filter(isModuleVisible).map(id => (
-            <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
-          ))}
-        </div>
+        {/* 驻灶营业时手机端同样多一面「食客」：选客后切到侠客栏「灶台」上菜（Review 修：原先手机端没有选客入口） */}
+        <KitchenLeftColumn handlers={kitchenHandlers}>
+          <div className="mobile-left-scroll">
+            {scrollIds.filter(isModuleVisible).map(id => (
+              <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
+            ))}
+          </div>
+          <div className="mobile-left-lock">
+            {lockIds.filter(isModuleVisible).map(id => (
+              <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
+            ))}
+          </div>
+        </KitchenLeftColumn>
       </div>
     );
   }
@@ -81,8 +85,10 @@ export default function LeftPanel(props) {
       className="left-panel-col"
       data-mobile={Boolean(isMobile)}
     >
-      <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
-        renderModule={renderModule} isModuleVisible={isModuleVisible} />
+      <KitchenLeftColumn handlers={kitchenHandlers}>
+        <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
+          renderModule={renderModule} isModuleVisible={isModuleVisible} />
+      </KitchenLeftColumn>
     </div>
   );
 }

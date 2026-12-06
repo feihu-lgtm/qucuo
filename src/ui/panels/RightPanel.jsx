@@ -1,4 +1,5 @@
 import FacePanel from "../components/FacePanel.jsx";
+import { KitchenRightColumn } from "./kitchen/KitchenColumns.jsx";
 import { uiStore } from "../../store/uiStore.js";
 import { unlockedCompanions } from "../../domain/rules/companion/companion.js";
 import ProfileModule from "./right/ProfileModule.jsx";
@@ -24,7 +25,7 @@ const MODULES = {
 const isKeyboardBlocked = () => uiStore.getState().overlays.length > 0;
 
 export default function RightPanel(props) {
-  const { isMobile, mobileColumn, faces, S, companionState, char } = props;
+  const { isMobile, mobileColumn, faces, S, companionState, char, kitchenHandlers } = props;
   const isModuleVisible = id => {
     if (id === "team") return unlockedCompanions(companionState).length > 0;
     if (id === "combatMoves") return (char.moveset || []).some(move => !move.sourceSkill);
@@ -40,8 +41,10 @@ export default function RightPanel(props) {
       className={`right-panel-col${isMobile && mobileColumn !== "right" ? " mobile-col-hidden" : ""}`}
       data-mobile={Boolean(isMobile)}
     >
-      <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile}
-        renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
+      <KitchenRightColumn handlers={kitchenHandlers}>
+        <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile}
+          renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
+      </KitchenRightColumn>
     </div>
   );
 }

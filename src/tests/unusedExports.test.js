@@ -11,12 +11,9 @@ const ROOTS = [SRC];
 const EXPORT = /export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/g;
 
 const KEEP = {
-  // KITCHEN-2 驻灶营业：本批只出数据/规则层（调度明令 UI 归 Claude Web），
-  // 中栏驻灶界面接线消费后摘出 KEEP。
-  "store/kitchenView.js:kitchenPanelView": "KITCHEN-2 驻灶 UI（Claude Web）接线后引用",
-  "plugins/kitchen/features/serve.js:serveDishToGuest": "KITCHEN-2 驻灶 UI 呈菜按钮接线后引用",
-  "plugins/kitchen/features/serve.js:SERVE_PAY": "KITCHEN-2 驻灶 UI 结算展示接线后引用",
-  "plugins/kitchen/features/serve.js:SERVE_FAVOR": "KITCHEN-2 驻灶 UI 结算展示接线后引用",
+  // KITCHEN-2 驻灶营业：切片 1 界面已改读纯函数版 kitchenModeView（给定 state 可测）；
+  // 读 gameStore 的旧版 kitchenPanelView 暂留，围炉夜话等后续批次接线后决定去留。
+  "store/kitchenView.js:kitchenPanelView": "KITCHEN-2 读 gameStore 版视图，围炉夜话批次接线后定去留",
   // WO-25N 前半截：id 索引表现有消费方在 scripts/roadEvents staging（不入扫描），
   // 机制迁入 src 后即被引用，届时摘出 KEEP。
   "domain/data/roadEvents/index.js:ROAD_EVENT_BY_ID": "WO-25N 后半截机制迁入后由 resolveRoadEvent 引用",
