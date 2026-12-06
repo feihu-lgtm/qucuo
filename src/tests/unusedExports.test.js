@@ -16,6 +16,11 @@ const KEEP = {
   "domain/data/roadEvents/index.js:ROAD_EVENT_BY_ID": "WO-25N 后半截机制迁入后由 resolveRoadEvent 引用",
   // 连续性动效首波：原位缓动原语随首批落库，工单明确首批只接墨线/通知，后续波次接线后摘出 KEEP。
   "ui/motion/prefs.js:EASE_INPLACE": "连续性动效后续波次消费",
+  // LIFE-1 落账路径常量与拜师灶名录：KITCHEN-1/COOK-6/FEAST 批次的读写消费方，本批骨架先立。
+  "domain/rules/life/favorLedger.js:FAVOR_PATH": "COOK-6 人情赠礼记账接线后引用",
+  "domain/rules/life/livelihood.js:LIVELIHOOD_PATH": "KITCHEN-1 营生读写接线后引用",
+  "domain/rules/life/livelihood.js:LIVELIHOOD_MASTER_KITCHENS": "KITCHEN-1 拜师仪程接线后引用",
+  "domain/rules/life/renown.js:RENOWN_PATH": "名号加分事件源（后续批次）接线后引用",
 };
 
 function listFiles(dir) {

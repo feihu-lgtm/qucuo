@@ -56,6 +56,10 @@ const ENTRY_WHITELIST = new Set([
   // 任务物守卫纯函数 helper：仅供三批常驻对齐测试静态 import（vitest 专用，扫盘型不进运行时），
   // 测试文件在零入度图里不算消费方，故入白名单。
   "tests/questItemGuard.js",
+  // LIFE-1 人生骨架：名号/营生纯函数库先落库（KITCHEN-1/COOK-6/FEAST 批次接线后摘掉），
+  // 本批只有 favorLedger 经 lifeRules 接线进世界规则。
+  "domain/rules/life/renown.js",
+  "domain/rules/life/livelihood.js",
   // 地宫 v2 具名房间图生成器/十宫环境机制（设计稿 §A）：库模块先于消费方落库，
   // 等十宫内层地图接线后从此名单摘掉。
   "domain/rules/dungeon/genMap.js",
