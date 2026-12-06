@@ -40,6 +40,7 @@ import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { narrateWeddingBeat } from "./weddingBeat.js";
 import { narrateFeastVariantBeat } from "./feastVariantBeat.js";
+import { narratePaomaFairBeat } from "./paomaFairBeat.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -563,6 +564,18 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // PAOMA-5a 跑马会期：进场/移动/仪程/会场行动（kind: enter/move/rite/act），本人到场叙事先行、AI 失败零状态。
+  const handlePaomaFair = useCallback((kind, payload) => {
+    const epoch = getGameEpoch();
+    narratePaomaFairBeat({
+      kind,
+      payload,
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   // FEAST-2 喜事成亲：仪程/随礼/敬酒玩家主动行动——probe→AI 叙事→settle 落账，
   // AI 失败零状态变化，一次行动只办一件。仪程 settle 落 time+1 真实耗时。
   const handleWeddingRite = useCallback((id, riteId) => {
@@ -708,6 +721,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handlePaomaInnEvent,
     handlePaomaFeed,
     handlePaomaBath,
+    handlePaomaFair,
     handleVariantRite,
     handleClimaxTalk,
     handleClimaxFight,
