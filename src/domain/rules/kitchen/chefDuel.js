@@ -26,7 +26,7 @@ export function duelLedgerChanges(state) {
     pending.push({ key, score: hit?.score ?? null });
   }
   if (!pending.length) return null;
-  const day = state?.time?.day ?? state?.varTree?.时间?.日 ?? null;
+  const day = Math.floor((Number(state?.time) || 0) / 24);
   return {
     varTree: (prev) => {
       const stove = prev?.世界?.灶艺 || {};
@@ -56,7 +56,7 @@ export function duelWonCount(varTree) {
 // ── 世界规则包装（与 yuweiPin 同形状：deps 变化才跑，返 null 零写入）──
 export const chefDuelLedgerRule = {
   id: "chefDuelLedger",
-  deps: [state => state.questProgress],
+  deps: (state) => [state.questProgress],
   run(state) {
     const changes = duelLedgerChanges(state);
     if (!changes) return null;
@@ -78,7 +78,7 @@ function pendingLogs(state) {
     if (ledger[key]?.won) continue;
     const score = progress?.cookHits?.s2_duel?.score;
     // 纯事实行（不预制正文）：分数进事实，叙事交给 AI
-    lines.push(`  ✦ 踢馆账：${NAME_BY_KEY[key] || key}守擂已破${Number.isFinite(score) ? `，出菜实分 ${Math.round(score)}` : ""}，收为常客。`);
+    lines.push({ t: "sys", text: `  ✦ 踢馆账：${NAME_BY_KEY[key] || key}守擂已破${Number.isFinite(score) ? `，出菜实分 ${Math.round(score)}` : ""}，收为常客。` });
   }
   return lines.length ? lines : null;
 }

@@ -10,7 +10,7 @@ const completedDuel = (key, score) => ({
     [`duel_${key}`]: { status: "completed", cookHits: { s2_duel: { seq: 3, score } } },
   },
   varTree: { 世界: { 灶艺: {} }, 角色: {} },
-  time: { day: 7 },
+  time: 7 * 24 + 3,
 });
 const apply = (prev, fn) => fn(prev);
 
@@ -69,12 +69,36 @@ describe("chefDuel 踢馆账", () => {
     const state = completedDuel("lao_sun", 61);
     const out = chefDuelLedgerRule.run(state);
     expect(out.changes.varTree).toBeTypeOf("function");
-    expect(out.logs[0]).toContain("老孙");
-    expect(out.logs[0]).not.toContain("lao_sun");
-    expect(out.logs[0]).toContain("61");
+    expect(out.logs[0]).toEqual(expect.objectContaining({ t: "sys" }));
+    expect(out.logs[0].text).toContain("老孙");
+    expect(out.logs[0].text).not.toContain("lao_sun");
+    expect(out.logs[0].text).toContain("61");
     // 账已誊→run 返 null 零写入
     state.varTree.世界.灶艺.踢馆 = { lao_sun: { won: true, score: 61, day: 7 } };
     expect(chefDuelLedgerRule.run(state)).toBeNull();
+  });
+});
+
+describe("chefDuel 规则链契约守卫（Review 退回回归）", () => {
+  it("每条规则 deps 为函数（worldRules 构造不 throw）", async () => {
+    const { createWorldRules } = await import("../../../engine/worldRules.js");
+    const { chefDuelLedgerRule } = await import("./chefDuel.js");
+    const { questYuweiPinRule, yuweiStarRule } = await import("./yuweiPin.js");
+    expect(typeof chefDuelLedgerRule.deps).toBe("function");
+    // 同源构造：三条厨房线规则一并塞进 createWorldRules 不 throw
+    expect(() => createWorldRules([chefDuelLedgerRule, questYuweiPinRule, yuweiStarRule], {
+      getState: () => ({}), applyResult: () => {},
+    })).not.toThrow();
+  });
+
+  it("日口径：time 为数字时辰格，24 格一天（day= floor(time/24)）", () => {
+    const state = completedDuel("lao_sun", 61);
+    state.time = 0; // 第 0 天
+    const c0 = duelLedgerChanges(state);
+    expect(apply(state.varTree, c0.varTree).世界.灶艺.踢馆.lao_sun.day).toBe(0);
+    state.time = 7 * 24 + 23; // 第 7 天最后一格
+    const c7 = duelLedgerChanges({ ...state, varTree: { 世界: { 灶艺: {} } } });
+    expect(apply({ 世界: { 灶艺: {} } }, c7.varTree).世界.灶艺.踢馆.lao_sun.day).toBe(7);
   });
 });
 
