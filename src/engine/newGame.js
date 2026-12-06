@@ -3,6 +3,7 @@ import { QUCUO_MAP } from "../domain/data/map/qucuoMap.js";
 import { hasInnerMap, getDistrictAnchor, getInnerRoomNames } from "../domain/rules/map/innerMap.js";
 import { mapDescriptionToGenParams } from "../domain/data/npc/npcDescriptionMapping.js";
 import { ensureNpcCombatData, deriveMovesetFromSkills, hpFromNeigong } from "../domain/rules/npc/npcGeneration.js";
+import { withMartialDims } from "../domain/rules/combat/martialDims.js";
 import { backfillInventoryFromCatalog } from "../domain/data/items/catalog.js";
 import { initialNarratorState } from "../domain/rules/narrator/narrator.js";
 import { initialVarTree } from "../domain/rules/prompt/mvu.js";
@@ -60,7 +61,10 @@ export function buildInitialGameState(restored, seed) {
       // moveset 不再是开局纯随机生成的独立数据，而是从"武学"（skills）派生——
       // 见 npcGeneration.js 的 deriveMovesetFromSkills，武学阶段决定招式品质上限，
       // 练得越深切磋越强，这样"三脚猫拳法"这类武学才是真正影响战斗的东西。
-      const base = { ...initial, moveset: deriveMovesetFromSkills(initialSkills) };
+      const base0 = { ...initial, moveset: deriveMovesetFromSkills(initialSkills) };
+      // MARTIAL-1：六维×十二路迁移——旧档从原 neigong/waigong 单值无痛换算，
+      // 新档清洗钳制；原字段不动，战斗主梯子行为不变。新老开局同样挂。
+      const base = withMartialDims(base0);
       // 主角气血上限统一走 hpFromNeigong（与所有 NPC 同一套公式），不再用 preset 里
       // 写死的 100——否则同为白袍内功5，主角100、NPC却116，主角凭空矮一截。仅新开局
       // 时按公式重算上限（存档恢复则沿用存档里玩家当前的血量，不覆盖）。

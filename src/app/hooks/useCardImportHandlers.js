@@ -11,6 +11,7 @@ import { childhoodStarterEffect, withChildhoodFavor } from "../../features/npc/o
 import { FIXED_OC_BY_ID } from "../../domain/data/adventurers/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
+import { migrateMartialDims } from "../../domain/rules/combat/martialDims.js";
 
 export function useCardImportHandlers({
   setVarTree, schedulerRef,
@@ -91,6 +92,10 @@ export function useCardImportHandlers({
           if (Number.isFinite(fromCard.waigong)) next.waigong = fromCard.waigong;
           const maxHp = hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
           next.hp = [maxHp, maxHp];
+          // MARTIAL-1：内外功被卡片覆盖后，预设迁移来的 martialDims 已 stale——
+          // 丢弃后按卡片修为重迁移（底子快照=卡片值，不白送也不欠账）。
+          delete next.martialDims;
+          next.martialDims = migrateMartialDims(next);
         } else if (special && initialSkills) {
           next.special = { ...special };
           if (bodyProfile) next.bodyProfile = { ...(c.bodyProfile || {}), ...bodyProfile };

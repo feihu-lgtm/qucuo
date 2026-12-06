@@ -31,6 +31,7 @@ import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../calls/hookCalls.js";
 import { normalizeRoomCache } from "../../domain/rules/npc/cacheRef.js";
+import { withMartialDims } from "../../domain/rules/combat/martialDims.js";
 
 const webAi = createWebAi();
 
@@ -172,10 +173,13 @@ export function useAutosave({
       // 之前这里漏了这一步，导致老存档读进来后 char.moveset 是 undefined，
       // 后续任何读取它的地方（比如打开切磋界面）都可能因此出问题。
       const restoredChar = isCompatibleCharShape(snap.char) ? snap.char : matchedPreset.char;
-      setChar(restoredChar.moveset ? restoredChar : {
+      // MARTIAL-1：读槽链路不经过 buildInitialGameState，在这里补同一道迁移——
+      // 旧档从原 neigong/waigong 无痛换算，新档清洗钳制，幂等无副作用。
+      const charWithMoveset = restoredChar.moveset ? restoredChar : {
         ...restoredChar,
         moveset: generateNpcMoveset({ id: "player" }, { luck: restoredChar.special?.气运 ?? 5, levelCap: 5 }),
-      });
+      };
+      setChar(withMartialDims(charWithMoveset));
       setDao(snap.dao);
       setSkills(snap.skills); setInv(backfillInventoryFromCatalog(snap.inv));
       setLog(snap.log); setConvo(snap.convo); setExp(snap.exp); setPot(snap.pot);
