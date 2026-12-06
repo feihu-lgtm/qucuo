@@ -285,3 +285,10 @@ export const ceremonyClockResult = (state, config, hours) =>
 
 export const ceremonyRiteResult = (state, config, riteId) =>
   stepResult(state, config, (s) => completeRite(config, s, riteId));
+
+// FEAST-2 喜事成亲结算桥（选角/仪程闸/随礼/敬酒）：在game触发驱动（lifeEventsRule/CAL-1）落地前，
+// 经此再导出保持接线，调用方与 ceremony 引擎同门出入。
+export {
+  probeWeddingRite, settleWeddingRite, probeWeddingGift, settleWeddingGift,
+  probeWeddingToast, settleWeddingToast, weddingPendingRites, weddingAtPlayerDistrict,
+} from "./weddingFeast.js";

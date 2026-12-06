@@ -38,6 +38,7 @@ import {
 } from "../../features/bank/logic.js";
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
+import { narrateWeddingBeat } from "./weddingBeat.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -548,6 +549,41 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // FEAST-2 喜事成亲：仪程/随礼/敬酒玩家主动行动——probe→AI 叙事→settle 落账，
+  // AI 失败零状态变化，一次行动只办一件。仪程 settle 落 time+1 真实耗时。
+  const handleWeddingRite = useCallback((id, riteId) => {
+    const epoch = getGameEpoch();
+    narrateWeddingBeat({
+      kind: "rite",
+      payload: { id, riteId },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
+  const handleWeddingGift = useCallback((id, amount) => {
+    const epoch = getGameEpoch();
+    narrateWeddingBeat({
+      kind: "gift",
+      payload: { id, amount },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
+  const handleWeddingToast = useCallback((id, target) => {
+    const epoch = getGameEpoch();
+    narrateWeddingBeat({
+      kind: "toast",
+      payload: { id, target },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   const handleFestivalNight = useCallback((name) => {
     const epoch = getGameEpoch();
     narrateFestivalBeat({
@@ -637,6 +673,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handlePaomaInnEvent,
     handlePaomaFeed,
     handlePaomaBath,
+    handleWeddingRite,
+    handleWeddingGift,
+    handleWeddingToast,
     handleBuyTangmenItem,
     handleSellFactionItem,
     handleBuildingInn,

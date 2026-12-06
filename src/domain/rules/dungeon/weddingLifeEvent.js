@@ -1,0 +1,109 @@
+// FEAST-2 喜事成亲 · 世界规则（真实触发+真实落账链，零 AI）。
+// 三件事一条链：
+//   ①开张：按日种子确定性扫各据点真实驻场表（RESIDENT_NPCS），配对成功才开，
+//     取不到就不出；同据点同日不重复，全局同时在办 ≤3 场（设计稿 §6.3 上限）。
+//   ②推钟：仪程钟跟游戏时辰真实流逝，超时未办仪程由引擎按草草收场扣礼数。
+//   ③复命不在此处——仪程/随礼/敬酒全部由玩家主动行动触发（useBuildingHandlers
+//     → narrateWeddingBeat → probe/settle），世界规则绝不代劳（二轮审查裁定）。
+// 走现有世界规则注册点（useWorldRulesRunner），写账只经 changes 函数式 reducer。
+
+import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import {
+  buildWeddingConfig, pairWeddingCouple, castWeddingGuests,
+} from "./weddingFeast.js";
+import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
+
+// 开张频率：按 (日,据点) 哈希取模，平均每天全局约一场上下（据点越多越密）。
+export const WEDDING_DAILY_MOD = 7;
+export const WEDDING_GLOBAL_CAP = 3;
+
+const hashOf = (s) => {
+  let h = 2166136261;
+  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+
+const weddingsOf = (varTree) => {
+  const all = varTree?.世界?.盛事 || {};
+  return Object.entries(all).filter(([id, c]) => id.startsWith("wedding_") && c?.status === "running");
+};
+
+const hourOf = (state) => Math.floor(Number(state?.time) || 0);
+const dayOf = (state) => Math.floor(hourOf(state) / 24);
+
+export const weddingLifeEventRule = {
+  id: "feast.wedding-life-event",
+  deps: (state) => [hourOf(state), state?.room?.name || ""],
+  run(state, { firstRun, previousDeps } = {}) {
+    if (firstRun) return null; // 首跑只锚游标：旧时光不补钟、不补帖
+    const hour = hourOf(state);
+    const prevHour = Math.floor(Number(previousDeps?.[0]) || hour);
+    const elapsed = Math.max(0, hour - prevHour);
+    const day = dayOf(state);
+
+    const running = weddingsOf(state.varTree);
+    const mutations = []; // { id, fn } 对实例的纯函数链
+
+    // ①开张
+    let spawnCount = 0;
+    if (running.length + spawnCount < WEDDING_GLOBAL_CAP) {
+      for (const [district, residents] of Object.entries(RESIDENT_NPCS)) {
+        if (running.length + spawnCount >= WEDDING_GLOBAL_CAP) break;
+        if (!Array.isArray(residents) || !residents.length) continue;
+        if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD !== 0) continue;
+        const id = `wedding_${district}_${day}`;
+        if ((state.varTree?.世界?.盛事 || {})[id]) continue; // 同日同场不重复（含已散席）
+        if (weddingsOf(state.varTree).some(([, c]) => c?.cast?.district === district)) continue;
+        const couple = pairWeddingCouple(residents, `${district}|${day}`);
+        if (!couple) continue; // 取不到合格新人就不出
+        const guests = castWeddingGuests(residents, [couple.a.name, couple.b.name], `${district}|${day}`);
+        const config = buildWeddingConfig({ id, district });
+        const dishSeqMark = state.varTree?.世界?.灶艺?.dishSeq || 0;
+        mutations.push({
+          id,
+          spawn: true,
+          target: {
+            ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
+            cast: {
+              couple: [couple.a.name, couple.b.name],
+              source: couple.source,
+              guests,
+              district,
+              dishSeqMark,
+            },
+          },
+        });
+        spawnCount += 1;
+      }
+    }
+
+    // ②推钟：仪程钟随游戏时辰真实流逝，超时未办仪程由引擎按草草收场扣礼数。
+    // （仪程复命全部是玩家主动行动——世界规则绝不代劳，见 features probe/settle 与 weddingBeat。）
+    for (const [id, cur] of running) {
+      if (elapsed <= 0) break;
+      const config = buildWeddingConfig({ id, district: cur.cast?.district || "" });
+      const next = advanceCeremonyClock(config, cur, elapsed);
+      if (next !== cur) mutations.push({ id, target: next, spawn: false });
+    }
+
+    if (!mutations.length) return null;
+
+    const result = {
+      changes: {
+        varTree: (prev) => {
+          let out = prev;
+          for (const m of mutations) {
+            const world = out?.世界 || {};
+            const existing = world.盛事?.[m.id];
+            // 新开张：已存在则跳过（幂等）；推进/复命：直接写目标态
+            // （run 与 apply 同 tick 串行，不存在竞态；重复 apply 同结果幂等）。
+            if (m.spawn && existing) continue;
+            out = { ...out, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [m.id]: m.target } } };
+          }
+          return out;
+        },
+      },
+    };
+    return result;
+  },
+};
