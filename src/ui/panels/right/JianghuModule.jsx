@@ -29,6 +29,8 @@ export default function JianghuModule({ isMobile }) {
       ) : (
         <JianghuDials />
       )}
+      <Button variant="chrome" type="button" className="jianghu-life-entry" title="江湖一生总账：武学厨艺、名号营生、人情账、天烹录与势力网"
+        onClick={() => openOverlay(OVERLAY.JIANGHU_LIFE)}>江湖一生 · 总账</Button>
       <div aria-label="声誉" title="威望是全江湖的总名声；势力声誉到「友善」起，在该势力据点买东西打折"
         style={{ width: "100%", fontSize: "var(--fs-xs)", color: "var(--text-dim)", lineHeight: 1.7 }}>
         威望 {fame}（{reputationLabel(fame)}）

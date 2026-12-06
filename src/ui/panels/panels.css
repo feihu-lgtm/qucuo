@@ -3263,3 +3263,7 @@
 .ck-flavor[aria-pressed="true"] { border-color: var(--ink-amber); color: var(--ink-amber); }
 .ck-art-preview { color: var(--ink-amber); font-size: var(--fs-sm); margin-bottom: 4px; }
 .ck-art-hint { color: var(--ink-tan); font-size: var(--fs-2xs); }
+
+/* 江湖一生总账入口（切片 4）：右栏江湖面与人物关系页标题行；面板本体样式在 screens/jianghuLife/jianghuLife.css */
+.ui-btn.jianghu-life-entry { align-self: flex-start; font-family: inherit; }
+.ui-btn.char-page-life-entry { margin-left: auto; margin-right: 12px; font-family: inherit; }

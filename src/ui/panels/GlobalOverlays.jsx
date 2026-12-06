@@ -29,6 +29,7 @@ import { companionInviteBlock, duelLineup, isCompanionUnlockedByName, ownTeamSpa
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { ocMenuRoutes } from "../../features/npc/ocRecruit.js";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
+import { openCharacterFromLedger } from "../screens/jianghuLife/jianghuLifeNav.js";
 
 // WO-25F 江湖局势仪：活世界注册表单例——纯数据装配，零状态写入
 const LIVING_WORLD_REGISTRY = buildDefaultRegistry();
@@ -45,6 +46,7 @@ import { THEME_VARS } from "../../utils/theme.js";
 const TutorialOverlay = lazy(() => import("../screens/TutorialOverlay.jsx"));
 const VersionHistoryPanel = lazy(() => import("../screens/VersionHistoryPanel.jsx"));
 const CharacterPage = lazy(() => import("../screens/CharacterPage.jsx"));
+const JianghuLifeScreen = lazy(() => import("../screens/jianghuLife/JianghuLifeScreen.jsx"));
 const QuestLogScreen = lazy(() => import("../screens/QuestLogScreen.jsx"));
 const PactPanel = lazy(() => import("../screens/PactPanel.jsx"));
 const LoreScreen = lazy(() => import("../screens/LoreScreen.jsx"));
@@ -85,6 +87,7 @@ export default function GlobalOverlays({
   const showTutorial = useOverlay(OVERLAY.TUTORIAL);
   const showVersionHistory = useOverlay(OVERLAY.VERSION_HISTORY);
   const showCharacterPage = useOverlay(OVERLAY.CHARACTER_PAGE);
+  const showJianghuLife = useOverlay(OVERLAY.JIANGHU_LIFE);
   const showCardImport = useOverlay(OVERLAY.CARD_IMPORT);
   const showQuestLog = useOverlay(OVERLAY.QUEST_LOG);
   const showPacts = useOverlay(OVERLAY.PACTS);
@@ -117,6 +120,13 @@ export default function GlobalOverlays({
         currentDistrict={room.name}
       />
       </Suspense>
+    )},
+    // 江湖一生总账排在人物关系之前：总账里点「备礼登门」会叠开人物关系页（同档靠 DOM 顺序压在上面）。
+    { show: showJianghuLife, render: () => (
+      <JianghuLifeScreen
+        onClose={() => closeOverlay(OVERLAY.JIANGHU_LIFE)}
+        onRepay={openCharacterFromLedger}
+      />
     )},
     { show: showCharacterPage, render: () => (
       <CharacterPage

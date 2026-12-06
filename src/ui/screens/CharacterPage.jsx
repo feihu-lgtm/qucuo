@@ -9,6 +9,8 @@ import {
   groupHeartLedgerByTag,
 } from "../../domain/rules/memory/npcLedger.js";
 import ModalShell from "../primitives/ModalShell.jsx";
+import { Button } from "../primitives/index.js";
+import { openLedgerFromCharacterPage } from "./jianghuLife/jianghuLifeNav.js";
 import NpcAvatar from "../components/NpcAvatar.jsx";
 
 const cardStyle = {
@@ -29,6 +31,8 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
       panelClassName="mobile-character-panel" panelStyle={{ width: 640, maxWidth: "92vw" }}>
       <div className="mobile-overlay-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
         <span style={{ color: "var(--accent)", fontSize: "var(--fs-base)" }}>人物关系</span>
+        <Button variant="chrome" type="button" className="char-page-life-entry" title="人情账与名号、武学厨艺、天烹录总账"
+          onClick={openLedgerFromCharacterPage}>江湖一生 · 总账</Button>
         <span className="mobile-overlay-close" style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", cursor: "pointer" }} onClick={onClose}>× 关闭</span>
       </div>
 
