@@ -76,6 +76,17 @@ describe("extracted right-panel modules", () => {
     expect(render(InventoryModule, { inv: ["半袋青稞"] })).toContain("半袋青稞");
   });
 
+  it("COOK-2 食材袋：食材归袋一行摘要，兵刃留在包袱", () => {
+    const html = render(InventoryModule, { inv: [
+      { id: "a", name: "锦官豆瓣酱", category: "misc", quality: "白", tags: ["调味品", "调料"] },
+      { id: "b", name: "青锋剑", category: "weapon", quality: "白" },
+    ] });
+    expect(html).toContain("食材袋 · 1/40 份");
+    expect(html).toContain("包袱 <span");
+    expect(html).toContain("青锋剑");
+    expect(html.slice(0, html.indexOf("包袱 <span"))).not.toContain("style="); // 食材袋零内联样式
+  });
+
   it("preserves narrator affection, confession and disconnected states", () => {
     expect(render(NarratorModule)).toContain("0/100");
     expect(render(NarratorModule, { narrator: { affection: 100 } })).toContain("可向旁白告白");

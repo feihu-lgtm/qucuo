@@ -4,6 +4,7 @@ import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
+import { pouchFreshnessRule } from "../../domain/rules/economy/pouch.js";
 import { useEffect, useRef, useState } from "react";
 import { createCoalescedCheck, createWorldRules } from "../../engine/worldRules.js";
 import { timeAdvanceRule } from "../../domain/rules/time/rules.js";
@@ -122,6 +123,7 @@ export function useWorldRulesRunner({
         streetCrimeRule,
         gearRestockRule,
         cookwareFoundRule,
+        pouchFreshnessRule,
         estateStartRule,
         estateAnnouncementRule,
         estateProgressRule,
