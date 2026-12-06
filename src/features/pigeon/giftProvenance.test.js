@@ -108,3 +108,25 @@ describe("COOK-6 exchange 赠礼通道", () => {
     expect(state.inv).toEqual([item]);
   });
 });
+
+describe("COOK-6 Review 回归", () => {
+  it("判官送银事实（repayFavor）结清此人送来的礼；买东西付银不算还礼", async () => {
+    const { materializeFacts } = await import("../../domain/rules/effects/materializeFacts.js");
+    const { applyPatches } = await import("../../domain/rules/state/applyPatches.js");
+    const state = withLedger(base(50), [npcGift("老孙", 3)]);
+    const settleOf = (fact) => {
+      const out = materializeFacts(state, [{ id: "F1", op: "CHANGE_VITALS_SILVER", moneyDelta: -5, payee: "老孙", ...fact }], {});
+      return applyPatches({ varTree: state.varTree }, out.patches).state.varTree.世界.人情[0].settled;
+    };
+    expect(settleOf({ repayFavor: true })).toBe(true);
+    expect(settleOf({})).toBe(false);
+  });
+
+  it("同一 NPC 同刻到两封回信，回礼 id 不撞", () => {
+    const letters = ["R1", "R2"].map((id) => ({ id, npcName: "老孙", arriveTime: 240, giftName: "茶叶" }));
+    const goods = [{ name: "甲饼", category: "misc", quality: "白" }, { name: "乙饼", category: "misc", quality: "白" }];
+    const state = base(70, { room: { name: "鱼定村", npcs: [{ name: "老孙", carriedItems: goods }], items: [] } });
+    const ids = letters.map((l) => apply(state, applyPigeonReply(state, l, "谢⟦回礼:甲饼|misc⟧")).varTree.角色.老孙.飞鸽[0].giftItem.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+});
