@@ -78,8 +78,13 @@ export function competitorState(contestId, npc, monthIndex, records) {
   return { name: npc.name, npcId: npc.npcId, power: npc.power, form, growth, injured, withdrawn, revenge, horse };
 }
 
-export const fieldStates = (contestId, monthIndex, records) =>
-  (PAOMA_LEAGUE_FIELDS[contestId] || []).map((npc) => competitorState(contestId, npc, monthIndex, records));
+// gone：生死簿上已不在世者（slainNames），本届起按伤退出场——过往届次的赛绩照留。
+const NO_GONE = new Set();
+export const fieldStates = (contestId, monthIndex, records, gone = NO_GONE) =>
+  (PAOMA_LEAGUE_FIELDS[contestId] || []).map((npc) => {
+    const st = competitorState(contestId, npc, monthIndex, records);
+    return gone.has(npc.name) ? { ...st, withdrawn: true } : st;
+  });
 
 export function npcScore(contestId, st, monthIndex) {
   const perf = Math.floor(seededRand(0, `paomaPerf|${contestId}|${st.npcId}|${monthIndex}`)() * 20);
@@ -101,8 +106,8 @@ export function playerPlace(contestId, entry, npcScores) {
 
 const pointsOf = (place) => LEAGUE_POINTS[place - 1] || 0;
 
-export function editionResults(contestId, monthIndex, records) {
-  const npcs = fieldStates(contestId, monthIndex, records)
+export function editionResults(contestId, monthIndex, records, gone) {
+  const npcs = fieldStates(contestId, monthIndex, records, gone)
     .filter((st) => !st.withdrawn)
     .map((st) => ({ key: st.npcId, name: st.name, npcId: st.npcId, score: npcScore(contestId, st, monthIndex) }))
     .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));

@@ -176,3 +176,36 @@ describe("PAOMA-5b 六路选项：每路玩家都有非避让的化解入口", (
     expect(MIDNIGHT_EVENTS.hengsi.choices.map((c) => c.mode).filter(Boolean)).toEqual(["talk", "fight"]);
   });
 });
+
+describe("PAOMA-5b Review：横死不碰任务关键人；死者不再上场、不开奖", () => {
+  const T30 = (h) => 29 * 24 + h;
+  it("牵扯未了任务的骑手（questCriticalNpcNames 同口径）不入横死池；任务全了才入池", async () => {
+    const { QUCUO_QUESTS } = await import("../../domain/data/quests/qucuoQuests.js");
+    expect(livingRiders({}, null, {}).map((r) => r.name)).not.toContain("梅朵");
+    const done = Object.fromEntries(QUCUO_QUESTS.filter((q) => q.giver === "梅朵").map((q) => [q.id, { status: "completed" }]));
+    expect(livingRiders({}, null, done).map((r) => r.name)).toContain("梅朵");
+  });
+
+  it("钉签权威：传入 rng 也返回当届钉签，不重抽", () => {
+    const st = { time: T30(23), flags: [], varTree: {}, paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "caitou" } } } };
+    expect(pendingMidnightEvent(st, () => 0).id).toBe("caitou");
+  });
+
+  it("生死簿上的骑手：联赛场次按伤退出场、盘口不列、赛果不取、旧注表不收注", async () => {
+    const { fieldStates } = await import("../../domain/rules/festival/paomaLeague.js");
+    const { bookWinner } = await import("../../domain/rules/festival/paomaBook.js");
+    const { liveOdds, probeBet } = await import("./logic.js");
+    const records = {};
+    const winner = bookWinner("shicai", 1, records);
+    const gone = new Set([winner.name]);
+    expect(fieldStates("shicai", 1, records, gone).find((s) => s.name === winner.name).withdrawn).toBe(true);
+    expect(bookWinner("shicai", 1, records, gone).name).not.toBe(winner.name);
+    expect(fieldStates("shicai", 1, records).find((s) => s.name === winner.name).withdrawn).toBeFalsy();
+    const vt = deadBook([winner.name]);
+    const st = { time: T30(8), flags: [], varTree: vt, char: { money: 500 }, room: { name: "后山平台" }, innerRoomName: "跑马场" };
+    expect(liveOdds(st, "shicai").map((o) => o.name)).not.toContain(winner.name);
+    expect(liveOdds({ ...st, varTree: {} }, "shicai").map((o) => o.name)).toContain(winner.name);
+    expect(probeBet({ ...st, varTree: {} }, "saima", "梅朵", 10, 0).pass).toBe(true);
+    expect(probeBet({ ...st, varTree: deadBook(["梅朵"]) }, "saima", "梅朵", 10, 0).pass).toBe(false);
+  });
+});

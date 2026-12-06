@@ -23,8 +23,8 @@ export function publicForm(st, known = [], rumors = []) {
   return rumors.includes(st.npcId) ? shown + RUMOR_FORM : shown;
 }
 
-export function oddsTable(contestId, monthIndex, records, known = [], rumors = []) {
-  const field = fieldStates(contestId, monthIndex, records).filter((st) => !st.withdrawn);
+export function oddsTable(contestId, monthIndex, records, known = [], rumors = [], gone) {
+  const field = fieldStates(contestId, monthIndex, records, gone).filter((st) => !st.withdrawn);
   const weights = field.map((st) => strengthWeight(publicForm(st, known, rumors)));
   const total = weights.reduce((a, w) => a + w, 0) || 1;
   return field.map((st, i) => {
@@ -40,16 +40,16 @@ export function referenceOdds(field) {
   return field.map((p, i) => ({ name: p.name, npcId: p.npcId, odds: oddsFromChance(weights[i] / total) }));
 }
 
-export function bookWinner(contestId, monthIndex, records) {
-  return editionResults(contestId, monthIndex, records).find((r) => r.key !== PLAYER_KEY) || null;
+export function bookWinner(contestId, monthIndex, records, gone) {
+  return editionResults(contestId, monthIndex, records, gone).find((r) => r.key !== PLAYER_KEY) || null;
 }
 
 // 赔率两位小数：按分整数相乘再取整，免浮点把 25×2.32 算成 57.999…
 export const wagerPayout = (stake, odds, won) => (won ? Math.floor((stake * Math.round(odds * 100)) / 100) : 0);
 
 // 听墙角：按「届 × 项」种子排定打听顺序，每次揭示下一位未知且到场者的真实状态。
-export function intelOrder(contestId, monthIndex, records) {
-  const ids = fieldStates(contestId, monthIndex, records).filter((st) => !st.withdrawn).map((st) => st.npcId);
+export function intelOrder(contestId, monthIndex, records, gone) {
+  const ids = fieldStates(contestId, monthIndex, records, gone).filter((st) => !st.withdrawn).map((st) => st.npcId);
   const r = seededRand(0, `paomaIntel|${contestId}|${monthIndex}`);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
@@ -58,10 +58,10 @@ export function intelOrder(contestId, monthIndex, records) {
   return ids;
 }
 
-export function nextIntel(contestId, monthIndex, records, known = []) {
-  const id = intelOrder(contestId, monthIndex, records).find((k) => !known.includes(k));
+export function nextIntel(contestId, monthIndex, records, known = [], gone) {
+  const id = intelOrder(contestId, monthIndex, records, gone).find((k) => !known.includes(k));
   if (!id) return null;
-  const st = fieldStates(contestId, monthIndex, records).find((s) => s.npcId === id);
+  const st = fieldStates(contestId, monthIndex, records, gone).find((s) => s.npcId === id);
   return { npcId: st.npcId, name: st.name, injured: st.injured, form: st.form };
 }
 

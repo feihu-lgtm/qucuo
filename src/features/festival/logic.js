@@ -341,7 +341,7 @@ export const readPaomaRecords = (varTree) => {
 
 // PAOMA-4a：四段跑马同场只留本届未伤退的骑手（对手状态由联赛推导）。
 function raceFieldOf(state, monthIndex) {
-  const states = fieldStates("saima", monthIndex, readPaomaRecords(state.varTree));
+  const states = fieldStates("saima", monthIndex, readPaomaRecords(state.varTree), slainNames(state.varTree));
   return RACE_FIELD.filter((r) => !states.find((st) => st.npcId === r.npcId)?.withdrawn);
 }
 
@@ -428,6 +428,11 @@ export function settleWubiBracket(state, { stances } = {}) {
 // 公开状态 + 已知情报现算，含 10% 抽水；赛果取联赛同届推导头名），旧三项沿用原注表。
 // 结算经 narrateFestivalBeat 叙事先行：预裁 judgeBet 一次，AI 失败零银两变化。
 const isBookContest = (contestId) => BOOK_CONTESTS.includes(contestId);
+// 旧注表同口径：生死簿上已不在世者不收注、不开奖。
+const aliveBettors = (state, contest) => {
+  const gone = slainNames(state.varTree);
+  return (contest.bettors || []).filter((b) => !gone.has(b.name));
+};
 
 export const readPaomaBook = (varTree) => {
   const book = varTree?.世界?.跑马盘口;
@@ -455,7 +460,7 @@ export function rumorsOf(varTree, monthIndex, contestId) {
 
 export function liveOdds(state, contestId) {
   const { monthIndex } = getPaomaCycleInfo(state.time);
-  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId), rumorsOf(state.varTree, monthIndex, contestId));
+  return oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), knownIntel(state.varTree, monthIndex, contestId), rumorsOf(state.varTree, monthIndex, contestId), slainNames(state.varTree));
 }
 
 export function betLensOf(state) {
@@ -484,7 +489,7 @@ export function probeBet(state, contestId, bettorName, bet, dayIdx) {
   if (flags.includes(flag)) return { pass: false, refuse: `今日${contest.title}的注已下过。` };
   if (flags.includes(contestFlag(contestId, "enter", day))) return { pass: false, refuse: `你今日下场比过${contest.title}，按赛规不得押注。` };
   if (flags.includes(contestFlag(contestId, "bank", day))) return { pass: false, refuse: `今日${contest.title}是你坐庄，不能自己押自己的盘。` };
-  const names = isBookContest(contestId) ? liveOdds(state, contestId).map((o) => o.name) : (contest.bettors || []).map((b) => b.name);
+  const names = isBookContest(contestId) ? liveOdds(state, contestId).map((o) => o.name) : aliveBettors(state, contest).map((b) => b.name);
   if (!names.includes(bettorName)) {
     return { pass: false, refuse: isBookContest(contestId) && (contest.bettors || []).some((b) => b.name === bettorName) ? `${bettorName}本届伤退，盘口不收这一注。` : null };
   }
@@ -498,11 +503,11 @@ export function judgeBet(state, contestId, bettorName, bet) {
   if (isBookContest(contestId)) {
     const { monthIndex } = getPaomaCycleInfo(state.time);
     const pick = liveOdds(state, contestId).find((o) => o.name === bettorName);
-    const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree))?.name || null;
+    const winner = bookWinner(contestId, monthIndex, readPaomaRecords(state.varTree), slainNames(state.varTree))?.name || null;
     const win = !!pick && winner === bettorName;
     return { winner, win, odds: pick?.odds ?? null, payout: wagerPayout(bet, pick?.odds || 0, win), dynamic: true };
   }
-  const { winner, win, payout } = resolveBet(contest, bettorName, bet, festivalOddsMult(betLensOf(state)));
+  const { winner, win, payout } = resolveBet({ ...contest, bettors: aliveBettors(state, contest) }, bettorName, bet, festivalOddsMult(betLensOf(state)));
   return { winner, win, payout, odds: (contest.bettors || []).find((b) => b.name === bettorName)?.odds ?? null, dynamic: false };
 }
 
@@ -547,7 +552,7 @@ export function probeIntel(state, contestId) {
   if (isContestOver(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}已经散场，打听也没用了。` };
   const { monthIndex } = getPaomaCycleInfo(state.time);
   const known = knownIntel(state.varTree, monthIndex, contestId);
-  const hit = nextIntel(contestId, monthIndex, readPaomaRecords(state.varTree), known);
+  const hit = nextIntel(contestId, monthIndex, readPaomaRecords(state.varTree), known, slainNames(state.varTree));
   if (!hit) return { pass: false, refuse: `${contest.title}的参赛者底细都打听过了。` };
   return { pass: true, contest, monthIndex, hit };
 }
@@ -564,7 +569,7 @@ export function settleIntel(state, contestId) {
       return { ...ed, intel: { ...intel, [contestId]: list.includes(hit.npcId) ? list : [...list, hit.npcId] } };
     }),
   };
-  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId], rumorsOf(state.varTree, monthIndex, contestId));
+  const after = oddsTable(contestId, monthIndex, readPaomaRecords(state.varTree), [...knownIntel(state.varTree, monthIndex, contestId), hit.npcId], rumorsOf(state.varTree, monthIndex, contestId), slainNames(state.varTree));
   const odds = after.find((o) => o.npcId === hit.npcId)?.odds;
   return {
     changes,
@@ -735,7 +740,7 @@ export function pendingMidnightEvent(state, rng) {
   if ((fest.midnight || {})[monthIndex]) return null; // 当届已了（C-14 防重）
   // PAOMA-5b：世界规则子时已钉签——以钉签为准，同届后续人情/暗流变化不改抽中的那一路。
   const pin = (fest.midnightDraw || {})[monthIndex];
-  if (pin && MIDNIGHT_EVENTS[pin.eventId] && !rng) {
+  if (pin && MIDNIGHT_EVENTS[pin.eventId]) {
     return pin.rider ? { ...MIDNIGHT_EVENTS[pin.eventId], rider: pin.rider } : MIDNIGHT_EVENTS[pin.eventId];
   }
   // 加权抽取 seeded by 届数——同届重裁同一桩（U9 种子化同律）。
@@ -743,7 +748,7 @@ export function pendingMidnightEvent(state, rng) {
   const rngFn = typeof roll === "function" ? roll : () => roll;
   return pickMidnightEvent({
     varTree: state.varTree, flags, rng: rngFn,
-    day: Math.floor((state.time || 0) / 24), companionState: state.companionState,
+    day: Math.floor((state.time || 0) / 24), companionState: state.companionState, questProgress: state.questProgress,
   });
 }
 
