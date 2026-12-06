@@ -168,3 +168,29 @@ describe("双栖神兵：同名同物双通道 + 池扫描", () => {
     expect(texts.includes("琼隆古墟金银错鼎")).toBe(false);
   });
 });
+
+describe("venue 实战接线：藏卷炖菜回血翻倍真生效（Review 回归）", () => {
+  it("cookMeal 炖：研读藏卷 hpDelta 翻倍，无卷不变", async () => {
+    const { cookMeal } = await import("../../../features/buildings/venue.js");
+    const mk = (over = {}) => ({
+      inv: [], skills: [], flags: [], day: 2, time: { totalHours: 48 },
+      char: { money: 100, moveset: [], special: { 体魄: 5 }, hp: [50, 100] },
+      varTree: { 世界: {} }, ...over,
+    });
+    const args = { dish: { name: null }, materials: ["牦牛腱子肉"], techniqueId: "炖", cookwareId: "jiutieguo", buildingName: "灶房" };
+    const plain = cookMeal(mk(), args);
+    const plainDelta = plain.changes?.char?.hp ? plain.changes.char.hp[0] - 50 : 0;
+    const studied = mk({ inv: [{ name: "《天烹录·藏卷》", scrollId: "zang" }] });
+    const r = cookMeal(studied, args);
+    const studiedDelta = r.changes?.char?.hp ? r.changes.char.hp[0] - 50 : 0;
+    expect(plainDelta).toBeGreaterThan(0);
+    expect(studiedDelta).toBeGreaterThan(plainDelta); // 翻倍后严格更高
+    expect(studiedDelta).toBe(Math.min(50, plainDelta * 2)); // 不超上限
+    // 非锁元技法不翻倍
+    const stir = cookMeal(studied, { ...args, techniqueId: "爆", materials: ["牦牛腱子肉"] });
+    const stirPlain = cookMeal(mk(), { ...args, techniqueId: "爆", materials: ["牦牛腱子肉"] });
+    if (stir.changes?.char?.hp && stirPlain.changes?.char?.hp) {
+      expect(stir.changes.char.hp[0]).toBe(stirPlain.changes.char.hp[0]);
+    }
+  });
+});

@@ -106,7 +106,10 @@ export function cookMeal(state, {
   const computed = recipe ? computeDish(recipe, techniqueId, pot, maxHp) : { ...genericDishEffect(techniqueId, pot, maxHp), name: dish.name || null };
   // LORE-1 藏卷·雪鼎锁元：炖/烤/焖回血翻倍（须真实持卷/抄录，tomeMealHpMul 纯函数闸门）
   const hpMul = tomeMealHpMul(state, techniqueId);
-  if (hpMul !== 1 && computed.hpRestore) computed.hpRestore = Math.min(1, computed.hpRestore * hpMul);
+  if (hpMul !== 1 && computed.hpRatio) {
+    computed.hpRatio = Math.min(1, computed.hpRatio * hpMul);
+    computed.hpDelta = Math.round(maxHp * computed.hpRatio);
+  }
   dish = { ...computed, name: computed.name || dish.name || null };
   freestyle = recipe ? false : (legacyCall ? !!freestyle : true);
   // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
