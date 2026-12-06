@@ -39,6 +39,7 @@ import {
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { narrateWeddingBeat } from "./weddingBeat.js";
+import { narrateFeastVariantBeat } from "./feastVariantBeat.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";
@@ -575,6 +576,27 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // FEAST-2 PR-B 变体四件（仪程/文解/武解/登台）——与成亲同模叙事先行，AI 失败零落账。
+  const variantBeat = (kind, id, riteId, epoch) => narrateFeastVariantBeat({
+    kind,
+    payload: riteId ? { id, riteId } : { id },
+    captureUndo,
+    isStale: () => isGameEpochStale(epoch),
+    roomName: gameStore.getState().room?.name,
+  });
+  const handleVariantRite = useCallback((id, riteId) => {
+    variantBeat("rite", id, riteId, getGameEpoch());
+  }, [captureUndo]);
+  const handleClimaxTalk = useCallback((id) => {
+    variantBeat("climaxTalk", id, null, getGameEpoch());
+  }, [captureUndo]);
+  const handleClimaxFight = useCallback((id) => {
+    variantBeat("climaxFight", id, null, getGameEpoch());
+  }, [captureUndo]);
+  const handleBiwuChallenge = useCallback((id) => {
+    variantBeat("biwu", id, null, getGameEpoch());
+  }, [captureUndo]);
+
   const handleWeddingGift = useCallback((id, amount) => {
     const epoch = getGameEpoch();
     narrateWeddingBeat({
@@ -686,6 +708,10 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handlePaomaInnEvent,
     handlePaomaFeed,
     handlePaomaBath,
+    handleVariantRite,
+    handleClimaxTalk,
+    handleClimaxFight,
+    handleBiwuChallenge,
     handleWeddingRite,
     handleWeddingGift,
     handleWeddingToast,
