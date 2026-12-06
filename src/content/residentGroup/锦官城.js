@@ -1344,25 +1344,25 @@ export default { residentGroup: {
 {
       name: "芮阿椒", id: "resident_rv_chuan1", innerRoom: "醉仙楼", levelCap: 1,
       brief: "小椒娘——川菜游方学徒，刚出川北乡下的辣妹子，怀里揣着半包自家晒的二荆条",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，芮阿椒最容不得别人说他手艺平庸",
       gender: "女",
       title: "川菜游方学徒",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "沉稳小",
       faction: "蜀中厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "刚出川北乡下的辣妹子，怀里揣着半包自家晒的二荆条。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
       fullBio: "刚出川北乡下的辣妹子，怀里揣着半包自家晒的二荆条。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "红油滚沸时翻腾的椒香；刚出川北乡下的辣这一路的讲究",
+      hobby: "向店中老师傅偷师；刚出川北乡下的辣这一路的讲究",
+      tradeStyle: "芮阿椒的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "川菜锅铲功",
+        school: "小椒娘川菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "小椒娘翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "小椒娘灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1379,33 +1379,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——小椒娘贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——小椒娘贴身的杂项" },
         ],
       },
     },
     {
       name: "邓铁勺", id: "resident_rv_chuan2", innerRoom: "清风茶馆", levelCap: 2,
       brief: "铁勺邓——川菜游方上手，在成都府厨行混过三年跑灶，一把铁勺翻得跟风车一样",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，邓铁勺最容不得别人说他手艺平庸",
       gender: "男",
       title: "川菜游方上手",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "挑剔铁",
       faction: "蜀中厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "在成都府厨行混过三年跑灶，一把铁勺翻得跟风车一样。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
       fullBio: "在成都府厨行混过三年跑灶，一把铁勺翻得跟风车一样。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "红油滚沸时翻腾的椒香；在成都府厨行混过这一路的讲究",
+      hobby: "琢磨外地食材的本地替代；在成都府厨行混过这一路的讲究",
+      tradeStyle: "邓铁勺的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "川菜锅铲功",
+        school: "铁勺邓川菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "铁勺邓翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "铁勺邓灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1422,33 +1422,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——铁勺邓贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——铁勺邓贴身的杂项" },
         ],
       },
     },
     {
       name: "鄢红袖", id: "resident_rv_chuan4", innerRoom: "绛纱留香阁", levelCap: 4,
       brief: "红袖灶——川菜游方名师，成都府宴席上的红袖名师，一道宫保鸡丁火候分毫不差",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，鄢红袖最容不得别人说他手艺平庸",
       gender: "女",
       title: "川菜游方名师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "热辣红",
       faction: "蜀中厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "成都府宴席上的红袖名师，一道宫保鸡丁火候分毫不差。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
       fullBio: "成都府宴席上的红袖名师，一道宫保鸡丁火候分毫不差。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "红油滚沸时翻腾的椒香；成都府宴席上的红这一路的讲究",
+      hobby: "调教投缘的后生晚辈；成都府宴席上的红这一路的讲究",
+      tradeStyle: "鄢红袖的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "川菜锅铲功",
+        school: "红袖灶川菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "红袖灶翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "红袖灶灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1465,33 +1465,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——红袖灶贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——红袖灶贴身的杂项" },
         ],
       },
     },
     {
       name: "滕九鼎", id: "resident_rv_chuan5", innerRoom: "临江琵琶榭", levelCap: 5,
       brief: "九鼎公——川菜游方宗师，川西厨行泰山北斗，九宫格火锅的老宗师",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，滕九鼎最容不得别人说他手艺平庸",
       gender: "男",
       title: "川菜游方宗师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "清淡九",
       faction: "蜀中厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "川西厨行泰山北斗，九宫格火锅的老宗师。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
       fullBio: "川西厨行泰山北斗，九宫格火锅的老宗师。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "红油滚沸时翻腾的椒香；川西厨行泰山北斗这一路的讲究",
+      hobby: "闭门推演失传的 老菜；川西厨行泰山北斗这一路的讲究",
+      tradeStyle: "滕九鼎的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "川菜锅铲功",
+        school: "九鼎公川菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "九鼎公翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "九鼎公灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1508,33 +1508,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——九鼎公贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——九鼎公贴身的杂项" },
         ],
       },
     },
     {
       name: "关烧腊", id: "resident_rv_yue4", innerRoom: "锦官大车店", levelCap: 4,
       brief: "烧腊关——粤菜游方名师，烧鹅烧肉挂炉三十年，皮脆得能听见响",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，关烧腊最容不得别人说他手艺平庸",
       gender: "男",
       title: "粤菜游方名师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "热辣烧",
       faction: "岭南厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "烧鹅烧肉挂炉三十年，皮脆得能听见响。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
       fullBio: "烧鹅烧肉挂炉三十年，皮脆得能听见响。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "老火汤舀起时那一层清亮；烧鹅烧肉挂炉三十这一路的讲究",
+      hobby: "调教投缘的后生晚辈；烧鹅烧肉挂炉三十这一路的讲究",
+      tradeStyle: "关烧腊的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "粤菜锅铲功",
+        school: "烧腊关粤菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "烧腊关翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "烧腊关灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1551,33 +1551,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——烧腊关贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——烧腊关贴身的杂项" },
         ],
       },
     },
     {
       name: "林御膳", id: "resident_rv_yue5", innerRoom: "醉仙楼", levelCap: 5,
       brief: "御膳林——粤菜游方宗师，自称祖上进过御膳房的粤菜泰斗，老火靓汤一绝",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，林御膳最容不得别人说他手艺平庸",
       gender: "男",
       title: "粤菜游方宗师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "清淡御",
       faction: "岭南厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "自称祖上进过御膳房的粤菜泰斗，老火靓汤一绝。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
       fullBio: "自称祖上进过御膳房的粤菜泰斗，老火靓汤一绝。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "老火汤舀起时那一层清亮；自称祖上进过御膳这一路的讲究",
+      hobby: "闭门推演失传的 老菜；自称祖上进过御膳这一路的讲究",
+      tradeStyle: "林御膳的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "粤菜锅铲功",
+        school: "御膳林粤菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "御膳林翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "御膳林灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1594,33 +1594,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——御膳林贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——御膳林贴身的杂项" },
         ],
       },
     },
     {
       name: "屈宗鲁", id: "resident_rv_lu5", innerRoom: "清风茶馆", levelCap: 5,
       brief: "宗鲁屈——鲁菜游方宗师，鲁菜一代宗师，汤菜鲜醇天下第一",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，屈宗鲁最容不得别人说他手艺平庸",
       gender: "男",
       title: "鲁菜游方宗师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "清淡宗",
       faction: "齐鲁厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "鲁菜一代宗师，汤菜鲜醇天下第一。他自齐鲁一路游方至此，火候为骨、汤菜为魂是他灶上的根。外人只当他是过客，行里人知道：能在鲁菜一路排上号的，没有一个省油的灯。",
       fullBio: "鲁菜一代宗师，汤菜鲜醇天下第一。他自齐鲁一路游方至此，火候为骨、汤菜为魂是他灶上的根。外人只当他是过客，行里人知道：能在鲁菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "高汤吊到第三遍的醇鲜；鲁菜一代宗师，汤这一路的讲究",
+      hobby: "闭门推演失传的 老菜；鲁菜一代宗师，汤这一路的讲究",
+      tradeStyle: "屈宗鲁的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "鲁菜锅铲功",
+        school: "宗鲁屈鲁菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "宗鲁屈翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "宗鲁屈灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1637,33 +1637,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——宗鲁屈贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——宗鲁屈贴身的杂项" },
         ],
       },
     },
     {
       name: "白水晶", id: "resident_rv_su4", innerRoom: "绛纱留香阁", levelCap: 4,
       brief: "水晶白——苏菜游方名师，镇江水晶肴肉第四代传人",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，白水晶最容不得别人说他手艺平庸",
       gender: "男",
       title: "苏菜游方名师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "热辣水",
       faction: "江南厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "镇江水晶肴肉第四代传人。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
       fullBio: "镇江水晶肴肉第四代传人。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "糖醋收汁时的琥珀色；镇江水晶肴肉第四这一路的讲究",
+      hobby: "调教投缘的后生晚辈；镇江水晶肴肉第四这一路的讲究",
+      tradeStyle: "白水晶的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "苏菜锅铲功",
+        school: "水晶白苏菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "水晶白翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "水晶白灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1680,33 +1680,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——水晶白贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——水晶白贴身的杂项" },
         ],
       },
     },
     {
       name: "顾江南", id: "resident_rv_su5", innerRoom: "临江琵琶榭", levelCap: 5,
       brief: "江南顾——苏菜游方宗师，苏州文人菜宗师，松鼠桂鱼名动三江",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，顾江南最容不得别人说他手艺平庸",
       gender: "男",
       title: "苏菜游方宗师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "清淡江",
       faction: "江南厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "苏州文人菜宗师，松鼠桂鱼名动三江。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
       fullBio: "苏州文人菜宗师，松鼠桂鱼名动三江。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "糖醋收汁时的琥珀色；苏州文人菜宗师，这一路的讲究",
+      hobby: "闭门推演失传的 老菜；苏州文人菜宗师，这一路的讲究",
+      tradeStyle: "顾江南的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "苏菜锅铲功",
+        school: "江南顾苏菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "江南顾翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "江南顾灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1723,33 +1723,33 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——江南顾贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——江南顾贴身的杂项" },
         ],
       },
     },
     {
       name: "沈知味", id: "resident_rv_zhe5", innerRoom: "醉仙楼", levelCap: 5,
       brief: "知味沈——浙菜游方宗师，杭帮菜泰斗，东坡肉火候冠绝江南",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，沈知味最容不得别人说他手艺平庸",
       gender: "男",
       title: "浙菜游方宗师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "清淡知",
       faction: "钱塘厨行（游方）",
       homeDistrict: "锦官城",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "杭帮菜泰斗，东坡肉火候冠绝江南。他自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是他灶上的根。外人只当他是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
       fullBio: "杭帮菜泰斗，东坡肉火候冠绝江南。他自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是他灶上的根。外人只当他是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "龙井新茶入菜的一缕清香；杭帮菜泰斗，东坡这一路的讲究",
+      hobby: "闭门推演失传的 老菜；杭帮菜泰斗，东坡这一路的讲究",
+      tradeStyle: "沈知味的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "浙菜锅铲功",
+        school: "知味沈浙菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "知味沈翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "知味沈灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
         ],
       },
       carry: [
@@ -1766,8 +1766,8 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——知味沈贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——知味沈贴身的杂项" },
         ],
       },
     },

@@ -280,25 +280,27 @@ export default { residentGroup: {
 {
       name: "艾香柳", id: "resident_rv_dian1", innerRoom: "银铃吊脚集", levelCap: 1,
       brief: "香草艾——滇菜游方学徒，苍山脚下长大的白族姑娘，认得三百种山茅野菜",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，艾香柳最容不得别人说他手艺平庸",
       gender: "女",
       title: "滇菜游方学徒",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "沉稳香",
       faction: "滇南厨行（游方）",
       homeDistrict: "雾隐寨",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "苍山脚下长大的白族姑娘，认得三百种山茅野菜。她自滇南一路游方至此，山珍入馔、酸辣开胃是她灶上的根。外人只当她是过客，行里人知道：能在滇菜一路排上号的，没有一个省油的灯。",
       fullBio: "苍山脚下长大的白族姑娘，认得三百种山茅野菜。她自滇南一路游方至此，山珍入馔、酸辣开胃是她灶上的根。外人只当她是过客，行里人知道：能在滇菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "雨季头一茬菌子的泥土气；苍山脚下长大的白这一路的讲究",
+      hobby: "向店中老师傅偷师；苍山脚下长大的白这一路的讲究",
+      tradeStyle: "艾香柳的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "滇菜锅铲功",
+        school: "香草艾滇菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "香草艾翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "香草艾灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "香草艾烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "香草艾歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
         ],
       },
       carry: [
@@ -315,33 +317,35 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——香草艾贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——香草艾贴身的杂项" },
         ],
       },
     },
     {
       name: "碧罗札", id: "resident_rv_dian2", innerRoom: "紫岚藤桥", levelCap: 2,
       brief: "石锅碧——滇菜游方上手，大理来的石锅厨子，过桥米线的汤能从天亮煨到天黑",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，碧罗札最容不得别人说他手艺平庸",
       gender: "男",
       title: "滇菜游方上手",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "挑剔石",
       faction: "滇南厨行（游方）",
       homeDistrict: "雾隐寨",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "大理来的石锅厨子，过桥米线的汤能从天亮煨到天黑。他自滇南一路游方至此，山珍入馔、酸辣开胃是他灶上的根。外人只当他是过客，行里人知道：能在滇菜一路排上号的，没有一个省油的灯。",
       fullBio: "大理来的石锅厨子，过桥米线的汤能从天亮煨到天黑。他自滇南一路游方至此，山珍入馔、酸辣开胃是他灶上的根。外人只当他是过客，行里人知道：能在滇菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "雨季头一茬菌子的泥土气；大理来的石锅厨子这一路的讲究",
+      hobby: "琢磨外地食材的本地替代；大理来的石锅厨子这一路的讲究",
+      tradeStyle: "碧罗札的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "滇菜锅铲功",
+        school: "石锅碧滇菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "石锅碧翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "石锅碧灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "石锅碧烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "石锅碧歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
         ],
       },
       carry: [
@@ -358,33 +362,35 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——石锅碧贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——石锅碧贴身的杂项" },
         ],
       },
     },
     {
       name: "鲍红糟", id: "resident_rv_min4", innerRoom: "银铃吊脚集", levelCap: 4,
       brief: "红糟鲍——闽菜游方名师，福州红糟菜名手，糟香透骨",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，鲍红糟最容不得别人说他手艺平庸",
       gender: "男",
       title: "闽菜游方名师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "热辣红",
       faction: "八闽厨行（游方）",
       homeDistrict: "雾隐寨",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "福州红糟菜名手，糟香透骨。他自八闽一路游方至此，汤路最广、糟香独到是他灶上的根。外人只当他是过客，行里人知道：能在闽菜一路排上号的，没有一个省油的灯。",
       fullBio: "福州红糟菜名手，糟香透骨。他自八闽一路游方至此，汤路最广、糟香独到是他灶上的根。外人只当他是过客，行里人知道：能在闽菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "红糟开坛时扑鼻的醇香；福州红糟菜名手，这一路的讲究",
+      hobby: "调教投缘的后生晚辈；福州红糟菜名手，这一路的讲究",
+      tradeStyle: "鲍红糟的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "闽菜锅铲功",
+        school: "红糟鲍闽菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "红糟鲍翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "红糟鲍灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "红糟鲍烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "红糟鲍歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
         ],
       },
       carry: [
@@ -401,33 +407,35 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——红糟鲍贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——红糟鲍贴身的杂项" },
         ],
       },
     },
     {
       name: "汪一挑", id: "resident_rv_xh4", innerRoom: "紫岚藤桥", levelCap: 4,
       brief: "一挑汪——湘徽菜游方名师，徽州一品锅传承人，挑着全套家什走四方",
-      personality: "灶上人的傲气，手艺人说话直来直去",
+      personality: "灶上人的脾气各不相同，汪一挑最容不得别人说他手艺平庸",
       gender: "男",
       title: "湘徽菜游方名师",
       archetype: "proud",
-      archetypeLabel: "傲气",
+      archetypeLabel: "热辣一",
       faction: "湘徽厨行（游方）",
       homeDistrict: "雾隐寨",
       homeResident: true,
       intimacy: { threshold: 60 },
       lifeHistory: "徽州一品锅传承人，挑着全套家什走四方。他自湘徽一路游方至此，腊肉火腿、重油重色是他灶上的根。外人只当他是过客，行里人知道：能在湘徽菜一路排上号的，没有一个省油的灯。",
       fullBio: "徽州一品锅传承人，挑着全套家什走四方。他自湘徽一路游方至此，腊肉火腿、重油重色是他灶上的根。外人只当他是过客，行里人知道：能在湘徽菜一路排上号的，没有一个省油的灯。",
-      likes: "识货的老饕，灶火旺的厨房",
-      hobby: "寻当地食材，与同行斗勺",
-      tradeStyle: "手艺换钱，投缘的白送",
+      likes: "腊肉切片时透出的琥珀纹；徽州一品锅传承人这一路的讲究",
+      hobby: "调教投缘的后生晚辈；徽州一品锅传承人这一路的讲究",
+      tradeStyle: "汪一挑的规矩：合口味的多添一勺，不懂装懂的免谈",
       kungfu: {
-        school: "湘徽菜锅铲功",
+        school: "一挑汪湘徽菜锅铲功",
         moves: [
-          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
-          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+          { name: "一挑汪翻锅手", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "一挑汪灶门守", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" },
+          { name: "一挑汪烟障", slot: "状态", effect: "灶上蒸汽迷眼", desc: "灶上蒸汽迷眼" },
+          { name: "一挑汪歇火", slot: "回气", effect: "退灶调息", desc: "退灶调息" }
         ],
       },
       carry: [
@@ -444,8 +452,8 @@ export default { residentGroup: {
           { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
         ],
         sundries: [
-          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
-          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——一挑汪贴身的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——一挑汪贴身的杂项" },
         ],
       },
     },
