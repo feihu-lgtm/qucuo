@@ -1341,5 +1341,436 @@ export default { residentGroup: {
         ],
       },
     },
+{
+      name: "芮阿椒", id: "resident_rv_chuan1", innerRoom: "醉仙楼", levelCap: 1,
+      brief: "小椒娘——川菜游方学徒，刚出川北乡下的辣妹子，怀里揣着半包自家晒的二荆条",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "女",
+      title: "川菜游方学徒",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "蜀中厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "刚出川北乡下的辣妹子，怀里揣着半包自家晒的二荆条。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      fullBio: "刚出川北乡下的辣妹子，怀里揣着半包自家晒的二荆条。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "川菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "邓铁勺", id: "resident_rv_chuan2", innerRoom: "清风茶馆", levelCap: 2,
+      brief: "铁勺邓——川菜游方上手，在成都府厨行混过三年跑灶，一把铁勺翻得跟风车一样",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "川菜游方上手",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "蜀中厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "在成都府厨行混过三年跑灶，一把铁勺翻得跟风车一样。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      fullBio: "在成都府厨行混过三年跑灶，一把铁勺翻得跟风车一样。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "川菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "鄢红袖", id: "resident_rv_chuan4", innerRoom: "绛纱留香阁", levelCap: 4,
+      brief: "红袖灶——川菜游方名师，成都府宴席上的红袖名师，一道宫保鸡丁火候分毫不差",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "女",
+      title: "川菜游方名师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "蜀中厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "成都府宴席上的红袖名师，一道宫保鸡丁火候分毫不差。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      fullBio: "成都府宴席上的红袖名师，一道宫保鸡丁火候分毫不差。她自蜀中一路游方至此，一菜一格、百菜百味是她灶上的根。外人只当她是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "川菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "滕九鼎", id: "resident_rv_chuan5", innerRoom: "临江琵琶榭", levelCap: 5,
+      brief: "九鼎公——川菜游方宗师，川西厨行泰山北斗，九宫格火锅的老宗师",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "川菜游方宗师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "蜀中厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "川西厨行泰山北斗，九宫格火锅的老宗师。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      fullBio: "川西厨行泰山北斗，九宫格火锅的老宗师。他自蜀中一路游方至此，一菜一格、百菜百味是他灶上的根。外人只当他是过客，行里人知道：能在川菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "川菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "关烧腊", id: "resident_rv_yue4", innerRoom: "锦官大车店", levelCap: 4,
+      brief: "烧腊关——粤菜游方名师，烧鹅烧肉挂炉三十年，皮脆得能听见响",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "粤菜游方名师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "岭南厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "烧鹅烧肉挂炉三十年，皮脆得能听见响。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      fullBio: "烧鹅烧肉挂炉三十年，皮脆得能听见响。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "粤菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "林御膳", id: "resident_rv_yue5", innerRoom: "醉仙楼", levelCap: 5,
+      brief: "御膳林——粤菜游方宗师，自称祖上进过御膳房的粤菜泰斗，老火靓汤一绝",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "粤菜游方宗师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "岭南厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "自称祖上进过御膳房的粤菜泰斗，老火靓汤一绝。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      fullBio: "自称祖上进过御膳房的粤菜泰斗，老火靓汤一绝。他自岭南一路游方至此，清而不淡、鲜而不俗是他灶上的根。外人只当他是过客，行里人知道：能在粤菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "粤菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "屈宗鲁", id: "resident_rv_lu5", innerRoom: "清风茶馆", levelCap: 5,
+      brief: "宗鲁屈——鲁菜游方宗师，鲁菜一代宗师，汤菜鲜醇天下第一",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "鲁菜游方宗师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "齐鲁厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "鲁菜一代宗师，汤菜鲜醇天下第一。他自齐鲁一路游方至此，火候为骨、汤菜为魂是他灶上的根。外人只当他是过客，行里人知道：能在鲁菜一路排上号的，没有一个省油的灯。",
+      fullBio: "鲁菜一代宗师，汤菜鲜醇天下第一。他自齐鲁一路游方至此，火候为骨、汤菜为魂是他灶上的根。外人只当他是过客，行里人知道：能在鲁菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "鲁菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "白水晶", id: "resident_rv_su4", innerRoom: "绛纱留香阁", levelCap: 4,
+      brief: "水晶白——苏菜游方名师，镇江水晶肴肉第四代传人",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "苏菜游方名师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "江南厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "镇江水晶肴肉第四代传人。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
+      fullBio: "镇江水晶肴肉第四代传人。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "苏菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "顾江南", id: "resident_rv_su5", innerRoom: "临江琵琶榭", levelCap: 5,
+      brief: "江南顾——苏菜游方宗师，苏州文人菜宗师，松鼠桂鱼名动三江",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "苏菜游方宗师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "江南厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "苏州文人菜宗师，松鼠桂鱼名动三江。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
+      fullBio: "苏州文人菜宗师，松鼠桂鱼名动三江。他自江南一路游方至此，刀工精细、浓而不腻是他灶上的根。外人只当他是过客，行里人知道：能在苏菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "苏菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+    {
+      name: "沈知味", id: "resident_rv_zhe5", innerRoom: "醉仙楼", levelCap: 5,
+      brief: "知味沈——浙菜游方宗师，杭帮菜泰斗，东坡肉火候冠绝江南",
+      personality: "灶上人的傲气，手艺人说话直来直去",
+      gender: "男",
+      title: "浙菜游方宗师",
+      archetype: "proud",
+      archetypeLabel: "傲气",
+      faction: "钱塘厨行（游方）",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: { threshold: 60 },
+      lifeHistory: "杭帮菜泰斗，东坡肉火候冠绝江南。他自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是他灶上的根。外人只当他是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
+      fullBio: "杭帮菜泰斗，东坡肉火候冠绝江南。他自钱塘一路游方至此，小巧玲珑、鲜美滑嫩是他灶上的根。外人只当他是过客，行里人知道：能在浙菜一路排上号的，没有一个省油的灯。",
+      likes: "识货的老饕，灶火旺的厨房",
+      hobby: "寻当地食材，与同行斗勺",
+      tradeStyle: "手艺换钱，投缘的白送",
+      kungfu: {
+        school: "浙菜锅铲功",
+        moves: [
+          { name: "翻锅如山", slot: "攻击", effect: "锅铲带着灶火直进", desc: "锅铲带着灶火直进" },
+          { name: "灶门半掩", slot: "防御", effect: "锅沿一横卸力", desc: "锅沿一横卸力" }
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "二荆条辣椒", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+        { name: "藏香猪五花", category: "misc", quality: "绿" },
+      ],
+      stealables: {
+        equipment: [
+          { name: "市集杀猪刀", quality: "绿", desc: "贴身的厨刀", slot: "equipment" }
+        ],
+        sundries: [
+          { name: "二荆条辣椒", category: "misc", quality: "白", slot: "bag", desc: "二荆条辣椒——贴身收着的杂项" },
+          { name: "青稞酒", category: "misc", quality: "白", slot: "bag", desc: "青稞酒——贴身收着的杂项" },
+        ],
+      },
+    },
+
   ]
 } };
