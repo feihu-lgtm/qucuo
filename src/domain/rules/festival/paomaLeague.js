@@ -82,8 +82,20 @@ export function editionResults(contestId, monthIndex, records) {
     .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
   const entry = playerEntry(records, monthIndex, contestId);
   const place = playerPlace(contestId, entry, npcs.map((n) => n.score));
-  const order = [...npcs];
+  let order = [...npcs];
+  let below = [];
+  // 比武：被玩家在签上击败的人排在玩家之后；击败玩家的人排在玩家之前。
+  if (contestId === "wubi" && entry) {
+    const rounds = Array.isArray(entry.rounds) ? entry.rounds.filter((r) => r && typeof r === "object") : [];
+    const beaten = new Set(rounds.filter((r) => r.won).map((r) => r.opponent));
+    below = order.filter((n) => beaten.has(n.name));
+    order = order.filter((n) => !beaten.has(n.name));
+    const conqueror = rounds.find((r) => !r.won)?.opponent;
+    const ci = order.findIndex((n) => n.name === conqueror);
+    if (place && ci >= place - 1) order.splice(Math.max(0, place - 2), 0, ...order.splice(ci, 1));
+  }
   if (place) order.splice(Math.min(place - 1, order.length), 0, { key: PLAYER_KEY, name: "主角", npcId: null, score: Number(entry.score) || null });
+  order = [...order, ...below];
   return order.map((row, i) => ({ ...row, place: i + 1, points: pointsOf(i + 1) }));
 }
 

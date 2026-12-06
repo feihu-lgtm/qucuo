@@ -99,6 +99,24 @@ describe("当届名次与积分", () => {
     expect(playerPlace("saima", null, [50])).toBeNull();
   });
 
+  it("比武：签上被玩家击败者排在玩家之后，击败玩家者排在玩家之前", () => {
+    for (let m = 1; m <= 24; m++) {
+      const npcs = editionResults("wubi", m, {}).map((r) => r.name);
+      const [top, second] = npcs;
+      // 半决负：八进四赢了榜首，半决输给第二名之后的人
+      const loser = npcs[npcs.length - 1];
+      const rec = { [m]: { wubi: { reachedFinal: false, rounds: [{ stage: "八进四", opponent: top, won: true }, { stage: "半决", opponent: loser, won: false }] } } };
+      const rows = editionResults("wubi", m, rec);
+      const idx = (name) => rows.findIndex((r) => r.name === name);
+      expect(rows[idx("主角")].place).toBe(3);
+      expect(idx(top)).toBeGreaterThan(idx("主角"));
+      expect(idx(loser)).toBeLessThan(idx("主角"));
+      expect(rows.map((r) => r.place)).toEqual(rows.map((_, i) => i + 1));
+      expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+      expect(second).toBeTruthy();
+    }
+  });
+
   it("比武名次：决赛胜 1、决赛负/未打 2、半决负 3、八进四负 5", () => {
     expect(playerPlace("wubi", { reachedFinal: true, finalWin: true }, [])).toBe(1);
     expect(playerPlace("wubi", { reachedFinal: true, finalWin: false }, [])).toBe(2);
