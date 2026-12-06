@@ -72,6 +72,32 @@ describe("②宿敌源：active grudge≥1 入池，权重=grudge×2", () => {
   });
 });
 
+describe("人情账净施恩压权（主审必修）", () => {
+  it("同为结怨对象，被玩家施过恩者权重降低；恩厚压平仇恨者剔出不入选", () => {
+    const bare = tomePatronCandidates(withGrudge(baseState(), "巴桑")).find((c) => c.name === "巴桑");
+    // 玩家→巴桑 gift weight1：权重 -1
+    const g1 = withGrudge(baseState(), "巴桑");
+    g1.varTree.世界.人情 = [{ from: "玩家", to: "巴桑", kind: "gift", weight: 1, day: 1 }];
+    const damped = tomePatronCandidates(g1).find((c) => c.name === "巴桑");
+    expect(damped.weight).toBe(bare.weight - 1);
+    expect(damped.sources).toContain("施恩减威");
+    // 玩家→巴桑两份救命厚恩（weight 3+3=6）：active 结怨+暗流加成（+2+1.5）被压平→剔出
+    const g3 = withGrudge(baseState(), "巴桑");
+    g3.varTree.世界.人情 = [
+      { from: "玩家", to: "巴桑", kind: "life", weight: 3, day: 1 },
+      { from: "玩家", to: "巴桑", kind: "life", weight: 3, day: 2 },
+    ];
+    expect(tomePatronCandidates(g3).some((c) => c.name === "巴桑")).toBe(false);
+  });
+  it("反向账（对方施恩玩家、玩家是欠债者）不压权——债主身份与记恨无关", () => {
+    const st = withGrudge(baseState(), "巴桑");
+    st.varTree.世界.人情 = [{ from: "巴桑", to: "玩家", kind: "loan", weight: 3, day: 1 }];
+    const bare = tomePatronCandidates(withGrudge(baseState(), "巴桑")).find((c) => c.name === "巴桑");
+    const rev = tomePatronCandidates(st).find((c) => c.name === "巴桑");
+    expect(rev.weight).toBe(bare.weight);
+  });
+});
+
 describe("③暗流活跃度与④势力涟漪改变组队", () => {
   it("据点暗流断线→unrest 加成消失，组队权重下降", () => {
     const st = withGrudge(baseState(), "巴桑"); // 黑风寨据点：hongsuizi 在册

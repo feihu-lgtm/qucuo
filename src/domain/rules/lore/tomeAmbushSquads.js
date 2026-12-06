@@ -9,6 +9,7 @@ import { ceremonyNpcAvailable } from "../npc/ceremonyNpcAvailable.js";
 import { nemesisAssassins } from "../nemesis/nemesisAssassins.js";
 import { OUTLAW_GROUPS } from "../../data/livingWorld/outlawGroups.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
+import { readFavorLedger, PLAYER_ID } from "../life/favorLedger.js";
 
 // 名册反查：名字 → { id, npc, district }（重名取首命中，与 resolveNpcIdByName 同口径）。
 function rosterEntryOf(name) {
@@ -87,18 +88,32 @@ export function tomePatronCandidates(state) {
       });
     }
   }
+  // 人情账净施恩压权（主审必修）：玩家→候选的正向恩惠（gift/help/guard/life/loan 任意种，
+  // 无论已还未还——施过恩的情分在）合计 weight×1 确定性压低其截杀意愿，下限 0 即剔出：
+  // 被玩家施过恩的仇家下不了手夺卷。反向（玩家欠对方）不影响——债主身份与记恨无关。
+  const graceByName = new Map();
+  for (const e of readFavorLedger(state?.varTree)) {
+    if (e.from === PLAYER_ID && e.to && e.weight > 0) {
+      graceByName.set(e.to, (graceByName.get(e.to) || 0) + e.weight);
+    }
+  }
   const out = [];
   for (const c of merged.values()) {
     if (!avail(c.npc)) continue; // 死者/入队同伴/goneFlags 离场不入选
     const unrest = outlawUnrestBonus(state?.varTree, c.district);
     const ripple = rippleBonus(state?.varTree, c.npc.faction);
+    const grace = graceByName.get(c.name) || 0;
+    const weight = c.weight + unrest.bonus + ripple - grace;
+    if (weight <= 0) continue; // 净施恩压平仇恨——不来夺卷
     const sources = [...c.sources];
     if (unrest.bonus > 0) sources.push("暗流");
     if (ripple > 0) sources.push("涟漪");
+    if (grace > 0) sources.push("施恩减威");
     out.push({
       ...c,
       faction: c.npc.faction || "江湖散人",
-      weight: c.weight + unrest.bonus + ripple,
+      weight,
+      grace,
       outlawGroups: unrest.groups,
       sources,
     });
