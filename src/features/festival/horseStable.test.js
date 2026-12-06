@@ -8,6 +8,7 @@ import {
 import { readStable, rollHorse, horsePrice, mountRaceBonus, spookCheck, normalizeHorse } from "../../domain/rules/festival/horseStable.js";
 import { resolveHorseRace } from "../../domain/rules/festival/rules.js";
 import { seededRand } from "../../utils/seededRandom.js";
+import { isProtectedMvuPath } from "../../domain/rules/state/applyWrite.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 
 const LANCUO = { name: "锅庄大掌柜兰措" };
@@ -133,5 +134,13 @@ describe("赛马接入", () => {
     expect(readStable(lost.varTree).horses).toEqual([]);
     const again = settleEnterContest({ ...won, flags: [] }, "saima", { judged: { score: 99, win: true } });
     expect(readStable(apply(won, again).varTree).horses).toHaveLength(1);
+  });
+});
+
+describe("马厩不受 AI 世界变量写入", () => {
+  it("世界.马厩 及其子路径是受保护路径，叙事 _.set 不能覆盖马匹名册；世界其他剧情变量仍可写", () => {
+    expect(isProtectedMvuPath("世界.马厩")).toBe(true);
+    expect(isProtectedMvuPath("世界.马厩.horses")).toBe(true);
+    expect(isProtectedMvuPath("世界.天气")).toBe(false);
   });
 });
