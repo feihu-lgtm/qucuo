@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
-import { midnightOutcomeChange, paomaBonusDuelOffer, settlePaomaBonusDuel } from "../../features/festival/logic.js";
+import { midnightOutcomeChange, paomaBonusDuelOffer, recordWubiFinal, settlePaomaBonusDuel } from "../../features/festival/logic.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { applyResult } from "../../features/run.js";
 import { lookNpc, recognizeNpc, settleNpcDuel } from "../../features/npc/logic.js";
@@ -194,6 +194,11 @@ export function useDuel({
       ? pendingQuestBranch : null;
     if (questBranch) {
       setPendingQuestBranch(null);
+      // PAOMA-4a：比武决赛胜负补记赛绩（联赛读方）。
+      if (questBranch.flag === "paoma_wubi_win") {
+        const fin = recordWubiFinal(gameStore.getState(), outcome === "win");
+        if (fin.changes.varTree) applyResult(featureCtx(), fin);
+      }
       // #752 U11：子夜护会战斗胜负落土司权威账——胜 +20 / 负 −25，夹 0..100，当届防重。
       if (String(questBranch.flag || "").startsWith("paoma_ziye_") && questBranch.flag !== "paoma_ziye_yield") {
         const st = gameStore.getState();

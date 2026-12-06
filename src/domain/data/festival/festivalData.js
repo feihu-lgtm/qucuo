@@ -265,3 +265,17 @@ export const MIDNIGHT_EVENTS = {
 
 // 集市摊位（总纲 4.1 外围集市）：全部收进「跑马集市」一家商行的货架，
 // 摊型靠物品描述区分，不另开房间。
+
+// PAOMA-4a 联赛参赛名单：每项 4~8 位名册真实人物，power 为底子（1~10）。
+// 射箭旧魁首「老猎户」只是下注名、名册无此人——联赛用熊山老猎扎西。
+const P = (name, npcId, power) => ({ name, npcId, power });
+export const PAOMA_LEAGUE_FIELDS = {
+  saima: [P("梅朵", "resident_meiduo", 8), P("丹增", "resident_danzeng", 7), P("赶马人阿旺", "pool_awang", 5), P("阿洛扎西", "resident_aluozhaxi", 7), P("卓玛", "resident_zhuoma", 6), P("白玛次仁", "resident_baimaciren", 6), P("扎西", "resident_zhaxi", 5)],
+  shejian: [P("扎西", "resident_zhaxi", 8), P("才旦", "resident_caidan", 6), P("卓玛", "resident_zhuoma", 5), P("丹增", "resident_danzeng", 5)],
+  wubi: WUBI_ENTRANTS.map((e) => P(e.name, e.npcId, e.power)),
+  shicai: [P("阿洛扎西", "resident_aluozhaxi", 8), P("梅朵", "resident_meiduo", 7), P("卓玛", "resident_zhuoma", 6), P("赶马人阿旺", "pool_awang", 4)],
+  shuaijiao: [P("康巴总教头·扎巴", "resident_zhaba", 9), P("索朗", "resident_suolang", 7), P("格桑顿珠", "resident_gesangdunzhu", 6), P("白玛次仁", "resident_baimaciren", 5)],
+  douchu: [P("阿依古丽", "resident_ayiguli", 8), P("李若由", "resident_liruoyou", 6), P("巴登阿妈", "resident_badeng", 5), P("才旦", "resident_caidan", 4)],
+  duige: [P("炉城歌女拉姆", "resident_lamu", 8), P("梅朵", "resident_meiduo", 6), P("卓玛", "resident_zhuoma", 6), P("小牧童阿索", "resident_aso", 4)],
+  doujiu: [P("丹增", "resident_danzeng", 8), P("康巴总教头·扎巴", "resident_zhaba", 7), P("阿洛扎西", "resident_aluozhaxi", 7), P("索朗", "resident_suolang", 6)],
+};
