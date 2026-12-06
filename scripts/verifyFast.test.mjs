@@ -1,7 +1,7 @@
 // verifyFast 回归（Review 实证二连）：中文文件名不被 git quoting 吃掉；harness 变更检出。
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { changedFiles } from "./verifyFast.mjs";
+import { readFileSync, readdirSync } from "node:fs";
+import { changedFiles, GUARD_TESTS } from "./verifyFast.mjs";
 
 describe("verifyFast 变更文件解析", () => {
   it("git 输出用 -z NUL 分隔——中文文件名不吃 octal quoting（本仓中文路径占大半）", () => {
@@ -64,5 +64,17 @@ describe("verifyFast 变更文件解析", () => {
     expect(re.test("package.json")).toBe(true);
     expect(re.test("src/ui/App.jsx")).toBe(false);
     expect(re.test("scripts/ratchet.mjs")).toBe(false); // 普通脚本不触发全量
+  });
+});
+
+describe("verifyFast 守卫白名单", () => {
+  it("自己扫目录的仓库级守卫全部必跑（main 全量红而快轨放行回归：unusedExports、dungeonPluginBoundary）", () => {
+    const candidates = [
+      ...readdirSync("src/tests").filter((f) => /\.test\.jsx?$/.test(f)).map((f) => `src/tests/${f}`),
+      ...readdirSync("src").filter((f) => /\.test\.jsx?$/.test(f)).map((f) => `src/${f}`),
+    ];
+    const scanners = candidates.filter((f) => /readdirSync|globSync|import\.meta\.glob/.test(readFileSync(f, "utf8")));
+    expect(scanners.length).toBeGreaterThan(0);
+    expect(scanners.filter((f) => !GUARD_TESTS.includes(f))).toEqual([]);
   });
 });
