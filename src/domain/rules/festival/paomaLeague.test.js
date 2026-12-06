@@ -48,6 +48,10 @@ describe("对手成长与伤退", () => {
     expect(rev.revenge).toBe(true);
     expect(rev.form - base.form).toBe(1);
     expect(competitorState("saima", NPC, 6, win("saima", 5, { win: false })).revenge).toBe(false);
+    // 比武夺魁记在 finalWin
+    const W = { name: "格桑顿珠", npcId: "resident_gesangdunzhu", power: 8 };
+    expect(competitorState("wubi", W, 6, { 5: { wubi: { reachedFinal: true, finalWin: true } } }).revenge).toBe(true);
+    expect(competitorState("wubi", W, 6, { 5: { wubi: { reachedFinal: true, finalWin: false } } }).revenge).toBe(false);
   });
 
   it("带伤状态 −3，退赛必带伤；退赛者不进当届名次", () => {

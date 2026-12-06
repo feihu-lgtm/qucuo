@@ -35,6 +35,9 @@ export function playerEntry(records, monthIndex, contestId) {
   return isObj(entry) ? entry : null;
 }
 
+// 玩家当届是否夺魁：比武看决赛胜负（finalWin），其余看 win。
+export const playerWon = (contestId, entry) => (contestId === "wubi" ? entry?.finalWin === true : entry?.win === true);
+
 // 对手成长：每 4 届 +1（封顶 +3）；当届 ±2 起伏；上届被玩家夺魁则全员憋劲 +1；
 // 12% 带伤（状态 −3），其中 4% 直接退赛。
 export function competitorState(contestId, npc, monthIndex, records) {
@@ -42,7 +45,7 @@ export function competitorState(contestId, npc, monthIndex, records) {
   const growth = Math.min(FORM_GROWTH_MAX, Math.floor((monthIndex - 1) / FORM_GROWTH_EVERY));
   const jitter = Math.floor(r() * 5) - 2;
   const injuryRoll = r() * 100;
-  const revenge = playerEntry(records, monthIndex - 1, contestId)?.win === true;
+  const revenge = playerWon(contestId, playerEntry(records, monthIndex - 1, contestId));
   const injured = injuryRoll < INJURY_CHANCE;
   const withdrawn = injuryRoll < WITHDRAW_CHANCE;
   const form = Math.max(0, npc.power + growth + jitter + (revenge ? REVENGE_FORM : 0) + (injured ? INJURY_FORM : 0));
