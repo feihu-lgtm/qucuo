@@ -30,7 +30,7 @@ export function slainNames(varTree) {
 
 // 生死簿记账（纯函数不原地改；无账返回 null）。
 // 幂等：同 turn 同 npc 重复结算不覆盖（补刀/救治时序留后续工单）。
-export function recordLethalOutcome(book, npc, verdict, { turn = 0, place = "" } = {}) {
+export function recordLethalOutcome(book, npc, verdict, { turn = 0, place = "", killer = "" } = {}) {
   if (!npc?.name || !verdict) return null;
   const prev = book?.[npc.name];
   if (prev && prev.turn === turn) return null;
@@ -39,6 +39,10 @@ export function recordLethalOutcome(book, npc, verdict, { turn = 0, place = "" }
     [npc.name]: {
       status: verdict.status, turn, place,
       fakeDeadCandidate: !!verdict.fakeDeadCandidate,
+      // FEAST-5b 生死簿联动：violent=true 即横死（寿终/病故无此字段，平静白事口径区分）；
+      // killer 记录真实凶手名（玩家 lethal win 时为玩家）——凶手吊唁修罗场的判据，绝不凭空指认。
+      ...(verdict.status === "dying" || verdict.status === "dead" ? { violent: true } : {}),
+      ...(killer ? { killer } : {}),
     },
   };
 }

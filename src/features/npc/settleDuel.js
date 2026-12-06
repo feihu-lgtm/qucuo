@@ -306,7 +306,7 @@ export function settleNpcDuel(state, npc, {
     const nemesisActive = !!(faction0 && findNemesisEntry(rosterPre, faction0, npc.name)?.status === "active");
     const verdict = lethalVerdict({ outcome, lethal, spare, nemesisActive });
     const bookNow = working.varTree?.世界?.生死 || {};
-    let bookNext = recordLethalOutcome(bookNow, npc, verdict, { turn: state.time || 0, place: state.room?.name || "" });
+    let bookNext = recordLethalOutcome(bookNow, npc, verdict, { turn: state.time || 0, place: state.room?.name || "", killer: verdict?.status === "dying" ? "玩家" : "" });
     // WO-23C2b 假死池：dying+候选才掷签（seeded 可复现，AI 无票）——
     // 进池：谱 status=fakeDead+池账 returnAfterDay；不进：status=dead 真死。
     // 玩家文案只有死亡表象，fakeDead 真相绝不进 logs。

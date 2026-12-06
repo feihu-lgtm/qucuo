@@ -79,6 +79,8 @@ export const funeralLifeEventRule = {
           cast: {
             kind: FUNERAL_KIND, district, deceased: death.name, mourner: cast.mourner, guests: cast.guests,
             fakeDead: death.fakeDead, burial: burialCustomOf(district).rite, deathDay: day,
+            violent: !!(state.varTree?.世界?.生死?.[death.name]?.violent),
+            killer: state.varTree?.世界?.生死?.[death.name]?.killer || "",
           },
         },
       });
