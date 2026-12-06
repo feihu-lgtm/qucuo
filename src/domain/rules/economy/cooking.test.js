@@ -3,7 +3,7 @@ import {
   TECHNIQUES, TECHNIQUE_IDS, COOKWARE, COOKWARE_BY_ID, DEFAULT_COOKWARE_ID,
   RECIPES, matchRecipe, canUseTechnique, computeDish, genericDishEffect,
   ownedCookware, availableMaterials, isCookingMaterial, INGREDIENT_LORE,
-  reconcileCookingSlots, STOVE_TRAITS, TECHNIQUE_TRAIT, cookwareHasTrait, cookwareSources, missingStoveHint,
+  reconcileCookingSlots, BASE_TECHNIQUE_IDS, STOVE_TRAITS, TECHNIQUE_TRAIT, cookwareHasTrait, cookwareSources, missingStoveHint,
 } from "./cooking.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { STARTER_COOKING_STOCK, defaultChestStock } from "../map/homestead.js";
@@ -168,8 +168,13 @@ describe("cooking · 材料判定 isCookingMaterial / availableMaterials", () =>
 });
 
 describe("cooking · 数据自洽", () => {
-  it("5 种技法齐全", () => {
-    expect(TECHNIQUE_IDS).toEqual(["炖", "炒", "烤", "腌", "蒸"]);
+  it("27 门技法齐全；九门基础技法开局即会，其余都挂在前置技法上", () => {
+    expect(TECHNIQUE_IDS).toHaveLength(27);
+    expect(BASE_TECHNIQUE_IDS).toEqual(["炖", "炒", "煎", "炸", "烤", "腌", "蒸", "卤", "凉拌"]);
+    for (const id of TECHNIQUE_IDS.filter((t) => TECHNIQUES[t].from)) {
+      expect(TECHNIQUES[TECHNIQUES[id].from], id).toBeTruthy();
+      expect(TECHNIQUES[id].need).toBeGreaterThan(0);
+    }
   });
 
   it("锅具谱 18 口，品阶分布 白4/绿6/蓝5/紫2/红1，id 与名字都唯一", () => {
@@ -241,7 +246,7 @@ describe("cooking · 自由组合保底 genericDishEffect", () => {
 
 describe("cooking · 风物志 INGREDIENT_LORE", () => {
   it("食材调味料都有风物白描（AI 出菜的想象依据）", () => {
-    expect(Object.keys(INGREDIENT_LORE)).toHaveLength(31); // 设计稿 30 件 + 在库的牦牛奶酪
+    expect(Object.keys(INGREDIENT_LORE)).toHaveLength(65); // 原 31 件 + COOK-3 西蜀豆花庄移植 34 件
     for (const [name, lore] of Object.entries(INGREDIENT_LORE)) {
       expect(name.length, `${name} 名字非空`).toBeGreaterThan(0);
       expect(lore.length, `${name} 风物志非空`).toBeGreaterThan(0);

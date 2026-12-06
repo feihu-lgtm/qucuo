@@ -1,0 +1,152 @@
+// COOK-3 灶艺：技法练功树、味型、五项加权评分、厨武合一、集锅里程碑。
+// 数值与解锁全由这里的纯函数确定性算死；说书人只写菜，不碰分数（结算与旁白零耦合）。
+// 灶艺账记在 varTree.世界.灶艺：{ techUses, flavorUses, techs, flavors, potDay, potToday, cooked }。
+// 五项评分沿用西蜀豆花庄：外功 30% + 内功 20% + 技法难度 20% + 食材配合 20% + 炊具 10%。
+import {
+  BASE_FLAVOR_IDS, BASE_TECHNIQUE_IDS, COOKWARE, FLAVORS, FLAVOR_BY_ID, TECHNIQUES, cookwareFoundFlag,
+} from "./cooking.js";
+import { freshnessOf, pouchZoneOf } from "./pouch.js";
+
+export const POT_DAILY_CAP = 15;
+export const POT_PER_DISH = [3, 5];
+const TECH_BASE = { 炖: 40, 炒: 55, 烤: 55, 腌: 50, 蒸: 70 };
+const COOKWARE_GRADE = { 白: 0, 绿: 5, 蓝: 10, 紫: 15, 橙: 15, 红: 15 };
+export const SCORE_TIERS = Object.freeze([
+  { min: 85, label: "绝品" }, { min: 65, label: "上品" }, { min: 45, label: "中品" }, { min: 0, label: "下品" },
+]);
+export const COOKWARE_MILESTONES = Object.freeze([
+  { count: 5, flag: "cook_milestone_5", label: "识火眼力", desc: "下锅前就看得出这锅能得几分" },
+  { count: 10, flag: "cook_milestone_10", label: "行灶老手", desc: "野外起灶评分 +5" },
+  { count: 18, flag: "cook_milestone_18", label: "西蜀灶王", desc: "集齐十八口锅的称号" },
+]);
+
+const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
+
+// ── 灶艺账 ──────────────────────────────────────────────────────────────
+export function cookLedgerOf(state) {
+  const raw = state?.varTree?.世界?.灶艺 || {};
+  return {
+    techUses: raw.techUses || {}, flavorUses: raw.flavorUses || {},
+    techs: raw.techs || [], flavors: raw.flavors || [],
+    potDay: raw.potDay ?? null, potToday: raw.potToday || 0, cooked: raw.cooked || 0,
+  };
+}
+
+export const knownTechniques = (ledger) => [...new Set([...BASE_TECHNIQUE_IDS, ...(ledger?.techs || [])])];
+export const knownFlavors = (ledger) => [...new Set([...BASE_FLAVOR_IDS, ...(ledger?.flavors || [])])];
+
+// 练功树进度：已到门槛、尚未学会的技法与味型
+export function unlockProgress(ledger) {
+  const tKnown = new Set(knownTechniques(ledger));
+  const fKnown = new Set(knownFlavors(ledger));
+  const tech = Object.values(TECHNIQUES)
+    .filter((t) => t.from && !tKnown.has(t.id) && (ledger.techUses[t.from] || 0) >= t.need)
+    .map((t) => t.id);
+  const flavor = FLAVORS
+    .filter((f) => f.from && !fKnown.has(f.id) && (ledger.flavorUses[f.from] || 0) >= f.need)
+    .map((f) => f.id);
+  return { tech, flavor };
+}
+
+// 下一步还差几次：给灶房界面写「再用炖 2 次可学煨」
+export function nextUnlocks(ledger) {
+  const tKnown = new Set(knownTechniques(ledger));
+  const fKnown = new Set(knownFlavors(ledger));
+  return {
+    tech: Object.values(TECHNIQUES).filter((t) => t.from && !tKnown.has(t.id) && tKnown.has(t.from))
+      .map((t) => ({ id: t.id, from: t.from, left: Math.max(0, t.need - (ledger.techUses[t.from] || 0)) })),
+    flavor: FLAVORS.filter((f) => f.from && !fKnown.has(f.id) && fKnown.has(f.from))
+      .map((f) => ({ id: f.id, name: f.name, from: FLAVOR_BY_ID[f.from].name, left: Math.max(0, f.need - (ledger.flavorUses[f.from] || 0)) })),
+  };
+}
+
+// 味型判定：会这个味型，且核心调料都在料槽里，才算调出了这个味
+export function judgeFlavor(flavorId, materials, ledger) {
+  const fl = FLAVOR_BY_ID[flavorId];
+  if (!fl || !knownFlavors(ledger).includes(flavorId)) return null;
+  return fl.requires.every((r) => (materials || []).includes(r)) ? flavorId : null;
+}
+
+// ── 五项加权评分 ────────────────────────────────────────────────────────
+// 外功：体魄、身法（各 0–10）折百，再加这门技法的熟练（每用一次 +2）；内功：根骨、悟性折百。
+// 食材配合：成谱 +20、调出味型 +10、鱼釜配鱼料 +鱼类配合度；不新鲜每样 −15、馊了每样 −30。
+export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0 }) {
+  const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
+  const uses = ledger?.techUses?.[techniqueId] || 0;
+  const external = clamp((sp("体魄") + sp("身法")) * 5 + uses * 2);
+  const internal = clamp((sp("根骨") + sp("悟性")) * 5);
+  const tech = TECHNIQUES[techniqueId];
+  const difficulty = TECH_BASE[techniqueId] ?? clamp(40 + Math.round((tech?.unlock || 0) * 1.2), 0, 85);
+  let synergy = 60 + (recipe ? 20 : 0) + (flavorId ? 10 : 0);
+  if (cookware?.fishAffinity && items.some((it) => pouchZoneOf(it) === "鱼")) synergy += cookware.fishAffinity;
+  for (const it of items) {
+    const f = freshnessOf(it, day);
+    if (f.state === "不新鲜") synergy -= 15;
+    if (f.state === "馊了") synergy -= 30;
+  }
+  synergy = clamp(synergy);
+  const pot = clamp(((COOKWARE_GRADE[cookware?.quality] ?? 0) / 15) * 100);
+  const total = Math.round(0.30 * external + 0.20 * internal + 0.20 * difficulty + 0.20 * synergy + 0.10 * pot);
+  return { total: clamp(total), parts: { external, internal, difficulty, synergy, pot } };
+}
+
+export const scoreTier = (score) => SCORE_TIERS.find((t) => score >= t.min) || SCORE_TIERS[SCORE_TIERS.length - 1];
+
+// ── 厨武合一：片、串、颠这类技法每道给潜能 3–5，每日上限 15 ───────────────
+export function potGainFor(techniqueId, ledger, day, rng = Math.random) {
+  if (!TECHNIQUES[techniqueId]?.train) return 0;
+  const usedToday = ledger.potDay === day ? ledger.potToday : 0;
+  const room = Math.max(0, POT_DAILY_CAP - usedToday);
+  const roll = POT_PER_DISH[0] + Math.floor(rng() * (POT_PER_DISH[1] - POT_PER_DISH[0] + 1));
+  return Math.min(room, roll);
+}
+
+// 做完一道菜后的灶艺账：记一次技法与味型、累计潜能，并结算练功树新解锁
+export function recordCook(ledger, { techniqueId, flavorId = null, day, potGain = 0 }) {
+  const next = {
+    ...ledger,
+    techUses: { ...ledger.techUses, [techniqueId]: (ledger.techUses[techniqueId] || 0) + 1 },
+    flavorUses: flavorId ? { ...ledger.flavorUses, [flavorId]: (ledger.flavorUses[flavorId] || 0) + 1 } : ledger.flavorUses,
+    potDay: day,
+    potToday: (ledger.potDay === day ? ledger.potToday : 0) + potGain,
+    cooked: ledger.cooked + 1,
+  };
+  const unlocked = unlockProgress(next);
+  next.techs = [...new Set([...next.techs, ...unlocked.tech])];
+  next.flavors = [...new Set([...next.flavors, ...unlocked.flavor])];
+  return { ledger: next, unlocked };
+}
+
+export const withCookLedger = (ledger) => (prev) => {
+  const world = prev?.世界 || {};
+  return { ...(prev || {}), 世界: { ...world, 灶艺: ledger } };
+};
+
+// ── 集锅里程碑 ──────────────────────────────────────────────────────────
+// 得过几口锅：灶房自带的旧铁锅算一口，其余按 cookware_found_ 旗数
+export function cookwareCollected(flags = []) {
+  const set = new Set(flags || []);
+  return COOKWARE.filter((c) => c.default || set.has(cookwareFoundFlag(c.id))).length;
+}
+
+export function reachedMilestones(flags = []) {
+  const n = cookwareCollected(flags);
+  const have = new Set(flags || []);
+  return COOKWARE_MILESTONES.filter((m) => n >= m.count && !have.has(m.flag));
+}
+
+export const hasFireEye = (flags = []) => (flags || []).includes(COOKWARE_MILESTONES[0].flag);
+
+// ── 溪边小屋储物架：放架上的料坏得慢三倍 ────────────────────────────────
+// 上架时记 shelvedDay；取下时把在架上的天数只按三分之一算进年龄（把 bornDay 往后推三分之二）。
+export function shelveItem(item, day) {
+  if (typeof item !== "object" || !item || !Number.isFinite(Number(item.bornDay))) return item;
+  return { ...item, shelvedDay: day };
+}
+
+export function unshelveItem(item, day) {
+  if (typeof item !== "object" || !item || !Number.isFinite(Number(item.shelvedDay))) return item;
+  const { shelvedDay, ...rest } = item;
+  const onShelf = Math.max(0, (Number(day) || 0) - shelvedDay);
+  return { ...rest, bornDay: Number(rest.bornDay) + Math.floor((onShelf * 2) / 3) };
+}

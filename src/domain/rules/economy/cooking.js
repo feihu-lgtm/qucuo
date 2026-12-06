@@ -7,23 +7,69 @@
 // 本模块是纯数据 + 纯函数，不碰 React / 存档，方便单测。
 // ============================================================================
 
-// ── 技法（5 种）──────────────────────────────────────────────────────────
-// hpMul：对配方基础 hpRestore 的倍率（此处仅作叙事/UI 展示，实际回血由配方
-//        自身的 hpRestore 硬编码，倍率留给日后"自由组合无配方"的保底炖汤用）。
-// needsSteamer：蒸必须有带 canSteam 的炊具。
+// ── 技法（COOK-3：27 门，移植自西蜀豆花庄 TECHNIQUES）────────────────────
+// 九门基础技法开局就会（受锅具灶性限制）；其余 18 门「练功树」：用前置技法 need 次解锁。
+// hpMul / turns / buffAttr：自由组合保底与 buff 口径；train：做这门菜顺带练哪路外功（厨武合一给潜能）。
+// unlock：技法难度刻度（五项评分里技法难度一项据此折算）。
+// needsSteamer 是旧字段，判定已改走灶性 TECHNIQUE_TRAIT，留着只为兼容旧存档读入。
+const tech = (id, icon, spec) => ({ id, icon, hpMul: 1.2, turns: 30, needsSteamer: false, unlock: 0, ...spec });
 export const TECHNIQUES = {
-  炖: { id: "炖", icon: "🍲", hpMul: 1.5, turns: 40, needsSteamer: false,
-    desc: "文火慢煨，什么都能炖。不挑调料，新手保底。" },
-  炒: { id: "炒", icon: "🥘", hpMul: 1.2, turns: 25, buffAttr: "身法", needsSteamer: false,
-    desc: "旺火快炒，锅气足。出餐快，身法 buff 短而实用。" },
-  烤: { id: "烤", icon: "🔥", hpMul: 1.3, turns: 30, buffAttr: "体魄", needsSteamer: false,
-    desc: "明火炙烤，肉食加成。焦香入骨，体魄 buff。" },
-  腌: { id: "腌", icon: "🫙", hpMul: 0.6, turns: 50, buffVal: 2, needsSteamer: false,
-    desc: "盐醋封坛，日久味长。回血低但 buff 最持久，跑图前备。" },
-  蒸: { id: "蒸", icon: "♨", hpMul: 1.8, turns: 40, needsSteamer: true, // 兼容旧字段；判定改走灶性 TECHNIQUE_TRAIT
-    desc: "竹笼水汽，原味不夺。效果最强，需蒸笼。" },
+  炖: tech("炖", "🍲", { hpMul: 1.5, turns: 40, desc: "文火慢煨，什么都能炖。不挑调料，新手保底。" }),
+  炒: tech("炒", "🥘", { turns: 25, buffAttr: "身法", desc: "旺火快炒，锅气足。出餐快，身法 buff 短而实用。" }),
+  煎: tech("煎", "🍳", { hpMul: 1.1, turns: 25, desc: "少油慢煎，两面金黄，豆腐鱼排都靠它。" }),
+  炸: tech("炸", "🫧", { hpMul: 1.1, turns: 30, buffAttr: "体魄", desc: "宽油旺火，外酥里嫩，酥肉洋芋都离不开。" }),
+  烤: tech("烤", "🔥", { hpMul: 1.3, turns: 30, buffAttr: "体魄", unlock: 12, desc: "明火炙烤，肉食加成。焦香入骨，体魄 buff。" }),
+  腌: tech("腌", "🫙", { hpMul: 0.6, turns: 50, buffVal: 2, unlock: 10, desc: "盐醋封坛，日久味长。回血低但 buff 最持久，跑图前备。" }),
+  蒸: tech("蒸", "♨", { hpMul: 1.8, turns: 40, needsSteamer: true, unlock: 18, desc: "竹笼水汽，原味不夺。效果最强，需能蒸的锅。" }),
+  卤: tech("卤", "🍯", { hpMul: 0.9, turns: 45, unlock: 14, desc: "老卤慢浸，五香入骨，一锅老汤养十年。" }),
+  凉拌: tech("凉拌", "🥢", { hpMul: 0.8, turns: 25, unlock: 8, desc: "不点火，红油一拌就成，夏天最开胃。" }),
+  // 水传热：从「炖」「蒸」练出来
+  煨: tech("煨", "🫕", { hpMul: 1.6, turns: 40, unlock: 16, from: "炖", need: 3, desc: "微火久煨，汤浓味醇，一罐煨一夜，急不得。" }),
+  焖: tech("焖", "🥘", { hpMul: 1.5, unlock: 28, from: "炖", need: 5, desc: "盖紧锅盖，靠水汽焖透，省水省火。" }),
+  炆: tech("炆", "🔥", { hpMul: 1.5, unlock: 32, from: "炖", need: 8, desc: "文火炆烧，汁浓肉耙，川粤同法的慢功夫。" }),
+  烩: tech("烩", "🥣", { hpMul: 1.3, unlock: 18, from: "炖", need: 6, desc: "多料同锅，薄芡收汤，汤汤水水一锅烩。" }),
+  烧: tech("烧", "🍖", { hpMul: 1.4, buffAttr: "体魄", unlock: 24, from: "炖", need: 4, desc: "先炸后烧，汁浓味厚，红烧的路子。" }),
+  焯: tech("焯", "♨", { hpMul: 1.0, turns: 20, unlock: 14, from: "蒸", need: 3, desc: "滚水快焯，断生即起，锁住青菜的脆。" }),
+  灼: tech("灼", "♨", { hpMul: 1.2, turns: 25, unlock: 26, from: "蒸", need: 5, desc: "白水灼熟，原汁原味，白灼虾就靠它。" }),
+  // 火传热：从「烤」「煎」练出来
+  烘: tech("烘", "🔥", { hpMul: 1.0, turns: 40, unlock: 20, from: "烤", need: 3, desc: "炭火余温慢烘，干香回脆，面点干货的巧宗。" }),
+  烙: tech("烙", "🥞", { hpMul: 1.1, unlock: 22, from: "烤", need: 5, desc: "平底干烙，两面微焦，饼子锅盔都用它。" }),
+  燎: tech("燎", "⚡", { hpMul: 1.2, buffAttr: "体魄", unlock: 30, from: "烤", need: 8, desc: "明火燎烧，去毛燎皮，虎皮椒和猪蹄的狠活。" }),
+  贴: tech("贴", "🫓", { hpMul: 1.1, unlock: 34, from: "煎", need: 6, desc: "底贴锅面煎脆，上边焖熟，锅贴的路子。" }),
+  // 油传热：从「炒」练出来
+  爆: tech("爆", "💥", { turns: 25, buffAttr: "身法", unlock: 20, from: "炒", need: 6, desc: "急火快爆，油花四溅，葱爆腰花的狠劲。" }),
+  炝: tech("炝", "🔥", { turns: 25, buffAttr: "身法", unlock: 16, from: "炒", need: 3, desc: "热油炝锅，一炝出香，炝拌菜的底子。" }),
+  煸: tech("煸", "🥘", { turns: 25, buffAttr: "身法", unlock: 22, from: "炒", need: 5, desc: "干煸出油，焦香不柴，干煸四季豆。" }),
+  熘: tech("熘", "🍽", { turns: 30, unlock: 26, from: "炒", need: 8, desc: "先炸后熘，挂汁挂浆，糖醋里脊的熘。" }),
+  // 厨武合一：做这几门菜顺带练外功（给潜能，日上限见 cookArt.js）
+  片: tech("片", "🗡", { turns: 25, buffAttr: "身法", unlock: 20, from: "煎", need: 5, train: "剑法", desc: "薄刀轻片，剑走轻灵，片鱼片嫩肉刀光如剑。" }),
+  串: tech("串", "🍢", { turns: 30, buffAttr: "体魄", unlock: 20, from: "烤", need: 5, train: "枪法", desc: "竹签穿串，势如枪刺，一签一个准。" }),
+  颠: tech("颠", "🥘", { turns: 25, buffAttr: "身法", unlock: 18, from: "炒", need: 5, train: "投掷", desc: "颠勺抛锅，料在空里翻个，练的正是投掷的准头。" }),
 };
 export const TECHNIQUE_IDS = Object.keys(TECHNIQUES);
+export const BASE_TECHNIQUE_IDS = TECHNIQUE_IDS.filter((id) => !TECHNIQUES[id].from);
+
+// ── 味型（COOK-3：15 种，移植自西蜀豆花庄 FLAVORS）──────────────────────
+// requires：核心调料必须都在料槽里才算调出此味；六种基础味型开局就会，九种进阶味型用前置味型 need 次解锁。
+export const FLAVORS = [
+  { id: "xianxiang", name: "鲜香", requires: ["贡措海盐"], desc: "咸鲜为主，宁淡勿咸。盐、酱、孜然皆在此味。" },
+  { id: "qingdan", name: "清淡", requires: ["鱼定村野葱油"], desc: "葱油清香，吃的是食材自己的味道。" },
+  { id: "mala", name: "麻辣", requires: ["熊山花椒"], desc: "花椒当家，舌尖打颤才够格。" },
+  { id: "suanla", name: "酸辣", requires: ["黑风寨苞谷醋"], desc: "苞谷醋的酸，配一点辣，酸得正。" },
+  { id: "tian", name: "甜", requires: ["雪山野蜂蜜"], desc: "野蜂蜜入膳，甜得干净。" },
+  { id: "tiansuan", name: "甜酸", requires: ["黑风寨苞谷醋", "雪山野蜂蜜"], desc: "糖醋路子，先酸后甜，席面收尾的味。" },
+  { id: "hongyou", name: "红油", from: "mala", need: 3, requires: ["二荆条辣椒", "雅江菜籽油"], desc: "红油亮、辣子香，凉拌面食的点睛。" },
+  { id: "jiachang", name: "家常", from: "xianxiang", need: 4, requires: ["锦官豆瓣酱"], desc: "豆瓣酱打底，回锅肉、麻婆豆腐都是它。" },
+  { id: "yuxiang", name: "鱼香", from: "suanla", need: 4, requires: ["泡海椒"], desc: "鱼香不见鱼，泡椒豆瓣糖醋蒜四味一体。" },
+  { id: "suanni", name: "蒜泥", from: "qingdan", need: 4, requires: ["雅江独蒜", "天都镇酱油"], desc: "蒜泥白肉、蒜泥茄子的蒜香路子。" },
+  { id: "hula", name: "糊辣", from: "mala", need: 4, requires: ["二荆条辣椒", "熊山花椒"], desc: "干辣椒花椒炸出糊香，宫保鸡丁的魂。" },
+  { id: "jiangxiang", name: "酱香", from: "xianxiang", need: 5, requires: ["潼川豆豉"], desc: "豆豉吊出酱香，回锅肉炒饭都吃它。" },
+  { id: "jiaoma", name: "椒麻", from: "mala", need: 6, requires: ["汉源清溪花椒", "鱼定村野葱油"], desc: "青花椒配葱油，椒麻鸡的清爽麻香。" },
+  { id: "zaoxiang", name: "糟香", from: "tian", need: 5, requires: ["鱼定村醪糟"], desc: "醪糟入菜，糟香四溢，醉鸡糟鱼甜口。" },
+  { id: "guaiwei", name: "怪味", from: "tiansuan", need: 6, requires: ["汉源清溪花椒", "黑风寨苞谷醋", "雪山野蜂蜜"], desc: "咸甜麻辣酸五味调和互不压，怪味胡豆怪味鸡。" },
+];
+export const FLAVOR_BY_ID = Object.fromEntries(FLAVORS.map((f) => [f.id, f]));
+export const BASE_FLAVOR_IDS = FLAVORS.filter((f) => !f.from).map((f) => f.id);
 
 // ── 灶性（COOK-1 锅具谱）───────────────────────────────────────────────
 // 五种灶性决定能开哪些火；不在下表的技法是「通用」，任何锅都行。
@@ -128,7 +174,7 @@ export function cookwareSources(cookware) {
   return out;
 }
 
-// ── 配方（10 道）─────────────────────────────────────────────────────────
+// ── 配方（20 道：原 10 道 + COOK-3 川滇 10 道）─────────────────────────────────────────────────────────
 // materials：料槽组合，不分先后（裁决时排序归一化比对）。
 // hpRestore：基础回血比例（占最大气血）。buffs：临时六维 [{attr,val,turns}]。
 export const RECIPES = [
@@ -162,6 +208,37 @@ export const RECIPES = [
   { name: "松茸蒸鸡", technique: "蒸", materials: ["雪山雪鸡肉", "熊山松茸", "喇嘛庙藏红花"],
     hpRestore: 0.40, buffs: [{ attr: "悟性", val: 2, turns: 40 }],
     desc: "藏红花染出金黄，松茸提鲜。住持说佛前的东西不能浪费，入膳也是修行。" },
+  // ── COOK-3 川滇新增（移植自西蜀豆花庄 RECIPES，回血与 buff 按技法口径补定）──
+  { name: "回锅肉", technique: "炒", materials: ["藏香猪五花", "潼川豆豉", "二荆条辣椒"],
+    hpRestore: 0.20, buffs: [{ attr: "身法", val: 1, turns: 25 }],
+    desc: "灯盏窝儿卷起来，豆豉二荆条下锅，肥而不腻，下饭三碗起步。" },
+  { name: "鱼香肉丝", technique: "炒", materials: ["牦牛腱子肉", "泡海椒", "保宁醋"],
+    hpRestore: 0.18, buffs: [{ attr: "身法", val: 1, turns: 25 }],
+    desc: "没有鱼却有鱼香，泡海椒保宁醋糖醋一兑，咸甜酸辣兼备。" },
+  { name: "见手青炒火腿", technique: "炒", materials: ["见手青", "宣威火腿"],
+    hpRestore: 0.22, buffs: [{ attr: "悟性", val: 1, turns: 25 }],
+    desc: "菌子炒透、火腿煸香，滇人拿命换的一盘鲜，油要宽火要足。" },
+  { name: "油鸡枞", technique: "炒", materials: ["鸡枞菌", "雅江菜籽油"],
+    hpRestore: 0.12, buffs: [{ attr: "身法", val: 1, turns: 25 }],
+    desc: "鸡枞撕丝慢火炸干，油封一罐，拌面夹馍能香一整个冬天。" },
+  { name: "烤乳扇", technique: "烤", materials: ["大理乳扇", "玫瑰花酱"],
+    hpRestore: 0.15, buffs: [{ attr: "魅力", val: 1, turns: 30 }],
+    desc: "乳扇架火上烤到鼓泡，抹一层玫瑰糖，卷起来吃，甜香拉丝。" },
+  { name: "小锅米线", technique: "炖", materials: ["过桥米线", "宣威火腿", "酸木瓜"],
+    hpRestore: 0.22, buffs: [],
+    desc: "小铜锅单锅煮，火腿吊味酸木瓜提酸，米线吸汤，滚烫上桌。" },
+  { name: "烧饵块", technique: "烤", materials: ["饵块", "叙府芽菜"],
+    hpRestore: 0.15, buffs: [{ attr: "体魄", val: 1, turns: 30 }],
+    desc: "饵块烤到微焦抹上芽菜酱，咸甜一口，昆明早点的魂。" },
+  { name: "折耳根拌豆腐", technique: "腌", materials: ["折耳根", "雅江嫩豆腐", "单山蘸水"],
+    hpRestore: 0.08, buffs: [{ attr: "根骨", val: 1, turns: 50 }],
+    desc: "折耳根掐节拌嫩豆腐，单山蘸水一撒，爱的人能吃一整盘。" },
+  { name: "香煎石屏豆腐", technique: "煎", materials: ["石屏豆腐", "贡措海盐"],
+    hpRestore: 0.16, buffs: [],
+    desc: "井水豆腐煎到鼓泡包浆，外焦里嫩，蘸水一碟就够。" },
+  { name: "油酥肉", technique: "炸", materials: ["藏香猪五花", "鱼定村青稞"],
+    hpRestore: 0.18, buffs: [{ attr: "体魄", val: 2, turns: 30 }],
+    desc: "青稞面裹五花宽油一炸，酥得掉渣，下酒一流。" },
 ];
 
 // 料槽组合归一化键：去重、排序、竖线拼接（比对不分先后）
@@ -209,13 +286,48 @@ export const INGREDIENT_LORE = {
   雅江嫩豆腐: "嫩豆香易碎，青衣江的水点的卤，别处做不出。",
   大草甸蘑菇: "鲜肉厚伞大，雨后草坡上的白伞，不能生吃。",
   锦官城干笋: "脆吸味耐煮，雅江鲜笋晒干运来，泡发要一夜。",
+  // COOK-3：西蜀豆花庄移植食材的产地典故
+  牛奶: "鱼定村家家户户养的乳牛产的，一大早现挤，还温着，奶皮子厚。",
+  鸡蛋: "灶房后头那几只芦花鸡下的，个头不大，蛋黄却红得发亮。",
+  二荆条辣椒: "川西二荆条，辣得香不辣得燥，回口还带一点甜。",
+  汉源清溪花椒: "贡椒，唐代就进贡的那种，麻得正，不苦不涩。",
+  泡海椒: "老坛泡足一年的海椒，鱼香味的魂，剁碎了油一激就出香。",
+  保宁醋: "阆中麸醋，酸得柔和回甜，跟苞谷醋两路子，这个温柔。",
+  潼川豆豉: "豆豉乌黑发亮，豉香浓，回锅肉离了它就不对。",
+  叙府芽菜: "宜宾芽菜，咸甜脆嫩，燃面、咸烧白都靠它吊味。",
+  玫瑰花酱: "昆明安宁玫瑰舂的酱，甜里带花香，蘸乳扇是一绝。",
+  酸木瓜: "滇西酸木瓜，煮鱼酸汤的酸是果酸，不是醋酸，清香。",
+  香茅草: "傣家香茅，手一拍就出柠檬香，烤鱼包肉都用它。",
+  单山蘸水: "昆明单山蘸水，辣椒面配了十几种香料，蘸什么都香。",
+  雅江独蒜: "独头蒜，辣而不冲，蒜泥白肉的魂，一瓣顶三瓣。",
+  鱼定村醪糟: "糯米酒酿，甜润带酒香，醪糟汤圆、糟香菜的底子。",
+  宣威火腿: "滇腿，切开是玫瑰色，咸香吊汤第一，切片空口吃也行。",
+  见手青: "牛肝菌，手一摸就青，必须炒透——炒不透就见小人。",
+  鸡枞菌: "蚁巢上长的，鲜得掉眉毛，撕丝炸油鸡枞能香一罐。",
+  干巴菌: "其貌不扬一身褶子，异香，云南人拿它当宝贝。",
+  大理乳扇: "牛奶拉成扇，烤到鼓泡蘸玫瑰糖，白族人的甜。",
+  石屏豆腐: "井水点的豆腐，烤到鼓泡包浆，外焦里嫩。",
+  饵块: "大米舷的，烧饵块抹上酱，昆明人的一天从它开始。",
+  过桥米线: "米线细白，汤要滚，料自己往下烫，讲究个顺序。",
+  折耳根: "鱼腥草，爱的人爱死，恨的人绕道，凉拌最凶。",
+  雕梅: "大理雕梅，用刀雕出纹的梅子，酸甜开胃，炖肉解腻。",
+  绿豆: "圆绿豆，煮汤起沙，夏天一锅绿豆汤最解暑。",
+  内江红糖: "内江红糖，甜得厚，凉糕冰粉少不了它。",
+  冰粉籽: "冰粉籽手搓出浆，点成冰粉，颤巍巍一碗清凉。",
+  蜀南大米: "蜀南大米，蒸饭粒粒分明，豆花饭的底。蒸熟了拌曲，就是蜀地酒的根。",
+  麦芽: "大麦发芽、晾晒成芽，麦香浓醇，酿麦酒、做麦芽糖的底子。北地酒坊多用此物。",
+  甜酒曲: "根霉小曲，米酒快酿的引子，蜀地酒坊家家灶头备着一包。",
+  麦曲: "麦子发霉制曲，黄酒的糖化发酵全靠它，越陈的曲越香。",
+  大曲: "小麦踩成的大块曲，烧酒的引子——蒸馏酒是打箭炉马帮带回的新货，蜀地人起初嫌它烈。",
+  藏曲: "藏地青稞酒曲，掺了高原野花，玉泉寨牧人冬春蒸青稞就靠它。",
+  竹签: "削尖的竹签，穿肉穿菜，烤串的家伙什。",
 };
 
 // 自由组合（无固定配方）时，AI 出菜名与介绍，数值由系统按技法保底裁决——
 // 想象归想象，数值不许 AI 编（与赌石/锻造"创意归 AI、品质归系统"同一铁律）。
 export function genericDishEffect(techniqueId, cookware, maxHp) {
   const tech = TECHNIQUES[techniqueId] || TECHNIQUES.炖;
-  const base = { 炖: 0.12, 炒: 0.10, 烤: 0.11, 腌: 0.06, 蒸: 0.14 }[techniqueId] ?? 0.10;
+  const base = { 炖: 0.12, 炒: 0.10, 烤: 0.11, 腌: 0.06, 蒸: 0.14, 煨: 0.13, 焖: 0.12, 烧: 0.11, 卤: 0.07 }[techniqueId] ?? 0.10;
   let hpRatio = base;
   let turnsAdd = 0;
   if (cookware) {
