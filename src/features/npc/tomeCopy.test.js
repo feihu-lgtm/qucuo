@@ -160,3 +160,13 @@ describe("Review 二轮回归：否定句式不误拒+闸门结算同口径", ()
     expect(gateTomeCopy(presentState(zangNpc), zangNpc, "抄录蜀卷而非藏卷").pass).toBe(false);
     expect(gateTomeCopy(presentState(zangNpc), zangNpc, "抄录藏卷").pass).toBe(true);
   });
+
+  it("「抄录的不是藏卷而是蜀卷」极性正确：蜀持过/藏滇持拒", () => {
+    const shuNpc = holderNpc("shu");
+    const zangNpc = holderNpc("zang");
+    const dianNpc = holderNpc("dian");
+    const text = "抄录的不是藏卷而是蜀卷";
+    expect(gateTomeCopy(presentState(shuNpc), shuNpc, text).pass).toBe(true);
+    expect(gateTomeCopy(presentState(zangNpc), zangNpc, text).pass).toBe(false);
+    expect(gateTomeCopy(presentState(dianNpc), dianNpc, text).pass).toBe(false);
+  });

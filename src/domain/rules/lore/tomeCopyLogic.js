@@ -54,16 +54,22 @@ export function gateTomeCopy(state, npc, text = "") {
     return { pass: false, refuse: `  抄卷要备纸墨润笔${TOME_COPY_COST}两，你囊中羞涩。` };
   }
   // 点名卷册 mismatch 拒：玩家明言要抄某卷（蜀/藏/滇），与 NPC 实持不符不乱账
-  // 否定排除式先剥：「而非/而不是/不是/并非×卷」里的卷名不算请求（双向不误判）
-  text = String(text || "").replace(/(而非|而不是|不是|并非)[^，。,;；]{0,6}(蜀卷|藏卷|滇卷)/g, "");
-  const mention = { shu: /蜀卷/, zang: /藏卷/, dian: /滇卷/ };
-  const mentionsHeld = mention[scroll].test(text);
-  const mentionsOther = Object.entries(mention).some(([key, re]) => key !== scroll && re.test(text));
-  // 点了实持卷（哪怕顺带提他卷作排除）→按实持过；只点他卷→拒不错账
-  if (!mentionsHeld && mentionsOther) {
-    const missed = Object.entries(mention).find(([key, re]) => key !== scroll && re.test(text));
-    const missedName = { shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" }[missed[0]];
-    return { pass: false, refuse: `  ${npc.name}身上并没有${missedName}——他持的是另一卷。` };
+  // 点名卷册极性分析：「而是X」为正、「而非/不是/并非/而不是X」为负、裸提为正。
+  // 只按正向点名裁决——正向点名含实持卷则过，点名他卷则拒，全否/未点名按实持。
+  text = String(text || "");
+  const KEY2SCROLL = { 蜀卷: "shu", 藏卷: "zang", 滇卷: "dian" };
+  const SCROLL_NAMES = { shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" };
+  const positives = new Set();
+  const re = /(蜀卷|藏卷|滇卷)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const pre = text.slice(Math.max(0, m.index - 3), m.index);
+    const negated = !pre.endsWith("而是") && /(而非|而不是|不是|并非)$/.test(pre);
+    if (!negated) positives.add(KEY2SCROLL[m[1]]);
+  }
+  if (positives.size && !positives.has(scroll)) {
+    const missed = [...positives][0];
+    return { pass: false, refuse: `  ${npc.name}身上并没有${SCROLL_NAMES[missed]}——他持的是另一卷。` };
   }
   return { pass: true, scroll };
 }
