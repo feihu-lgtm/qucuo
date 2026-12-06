@@ -148,6 +148,7 @@ describe("梅朵加成真接跑马结算（首段胜率 +10）", () => {
       time: day * 24 + 8,
       char: { name: "主角", special: { 身法: 9, 体魄: 9, 气运: 9, 智谋: 9 }, money: 100 },
       inv: [], flags: [], varTree: {}, questProgress: {}, skills: [],
+      room: { name: "后山平台", npcs: [] }, innerRoomName: "跑马场",
     };
     const r1 = settleEnterContest(state, "saima");
     const r2 = settleEnterContest(state, "saima");

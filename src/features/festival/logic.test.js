@@ -9,6 +9,7 @@ const baseState = (over = {}) => ({
   time: day * 24 + 8, // 上午 8 时，跑马开场中
   char: { name: "主角", special: { 身法: 9, 体魄: 9, 气运: 9, 智谋: 9 }, money: 100 },
   inv: [], flags: [], varTree: {}, questProgress: {}, skills: [],
+  room: { name: "后山平台", npcs: [] }, innerRoomName: "跑马场",
   ...over,
 });
 const applyChange = (state, key, change) =>

@@ -13,7 +13,15 @@ import {
   FESTIVAL_COMPANION_FAVOR,
   MIDNIGHT_FLAG,
   MIDNIGHT_EVENTS,
+  PAOMA_VENUE,
+  RACE_FIELD,
+  PAOMA_COOK_JUDGES,
+  WUBI_ENTRANTS,
 } from "../../domain/data/festival/festivalData.js";
+import {
+  HORSE_RACE_INJURY_MAX, RACE4_TACTICS, SHICAI_PACES, WRESTLE_MOVES, SONG_KINDS, DRINK_TACTICS, DISH_STYLES, WUBI_STANCES,
+  isRace4Tactics, resolveShicai, resolveWrestling, resolveDuige, resolveDrinking, resolveCookOff, cookArtsOf, resolveWubiBracket,
+} from "../../domain/rules/festival/paomaEvents.js";
 import {
   contestResult,
   resolveHorseRace,
@@ -101,21 +109,81 @@ const hourOf = (state) => (state.time || 0) % 24;
 // —— 参赛（#752 U9 叙事先行重构）：probe 纯探闸、settle 纯落账，facts 只作 AI 提示词。
 // 落账顺序倒置：先 AI 写比赛经过（segments 结构化数据进提示词）→ 成功才按最新状态
 // 重裁落账；AI 失败/空正文不写参赛 flag、不推进任务、不发奖（narrateFestivalBeat 编排）。
-export function probeEnterContest(state, contestId, dayIdx) {
+export function probeEnterContest(state, contestId, dayIdx, { tactics } = {}) {
   const contest = FESTIVAL_CONTESTS[contestId];
   if (!contest || !contest.statLine) return { pass: false, refuse: "这项赛事今年没开。" };
   const refuse = paomaPhaseRefuse(state);
   if (refuse) return { pass: false, refuse };
+  const venueRefuse = paomaVenueRefuse(state, contest.title);
+  if (venueRefuse) return { pass: false, refuse: venueRefuse };
   const day = dayOf(state, dayIdx);
   const flag = contestFlag(contestId, "enter", day);
   if ((state.flags || []).includes(flag)) return { pass: false, refuse: `今日${contest.title}已比过，明日再来。` };
   if (!isContestOpen(contest, hourOf(state))) return { pass: false, refuse: `${contest.title}未开场，候着时辰再来。` };
+  // PAOMA-3：马背赛事（拾彩、四段跑马）只认马厩里真实的出赛马，伤病过重不得上场。
+  if (contest.needsHorse || (contestId === "saima" && isRace4Tactics(tactics))) {
+    const horse = activeHorse(readStable(state.varTree), state.time || 0);
+    if (!horse) return { pass: false, refuse: `${contest.title}得骑自家马厩里的马上场——眼下没有出赛的马。` };
+    if (horse.伤病 > HORSE_RACE_INJURY_MAX) return { pass: false, refuse: `${horse.label}伤病未愈，上不了${contest.title}。` };
+  }
   return { pass: true, day, flag, contest };
 }
 
+// PAOMA-3：参赛须本人在后山平台·跑马场。
+function paomaVenueRefuse(state, title) {
+  if (state?.room?.name === PAOMA_VENUE.district && state?.innerRoomName === PAOMA_VENUE.room) return null;
+  return `${title}在${PAOMA_VENUE.district}·${PAOMA_VENUE.room}比，得本人到场。`;
+}
+
+const horseBrief = (horse, bonus = 0, spooked = false) =>
+  (horse ? { id: horse.id, label: horse.label, bonus, spooked } : null);
+
 // 结构化裁决事实：赛马走三段（种子化重裁稳定）；其余赛事单滚。tactics 由 UI 三段策略选择传入。
-export function judgeContest(state, contestId, { tactics, mode } = {}) {
+export function judgeContest(state, contestId, { tactics, mode, choices } = {}) {
   const contest = FESTIVAL_CONTESTS[contestId];
+  const special = state.char?.special;
+  const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
+  const seed = (tag) => seededRand(0, `paoma${tag}|${monthIndex}`);
+  const picks = Array.isArray(choices) ? choices : [];
+  const championScore = contest?.champion?.score ?? 100;
+  if (contestId === "saima" && isRace4Tactics(tactics)) {
+    // PAOMA-3 四段跑马：同场 7 骑真实人物，使绊子落 trips 由 settle 记进马厩仇账。
+    const horse = activeHorse(readStable(state.varTree), state.time || 0);
+    const bonus = mountRaceBonus(horse);
+    const r = resolveHorseRace({
+      special, tactics, horse, mountBonus: bonus, field: RACE_FIELD, seedKey: monthIndex,
+      meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
+      horseFed: (state.flags || []).includes(`paoma_horse_fed_${monthIndex}`),
+      rng: seed("Race4"),
+    });
+    return {
+      score: r.finalScore, win: r.won, mode: "four", segments: r.segments, trips: r.trips, spook: r.spook,
+      tactics: [...tactics], mount: horseBrief(horse, bonus, !!r.spook),
+    };
+  }
+  if (contestId === "shicai") {
+    const horse = activeHorse(readStable(state.varTree), state.time || 0);
+    const r = resolveShicai({ special, horse, paces: picks, championScore, rng: seed("Shicai") });
+    return { score: r.finalScore, win: r.won, segments: null, passes: r.passes, mount: horseBrief(horse) };
+  }
+  if (contestId === "shuaijiao") {
+    const r = resolveWrestling({ special, moves: picks, rng: seed("Wrestle") });
+    return { score: r.finalScore, win: r.won, segments: null, bouts: r.bouts };
+  }
+  if (contestId === "duige") {
+    const r = resolveDuige({ special, songs: picks, rng: seed("Duige") });
+    return { score: r.finalScore, win: r.won, segments: null, songRounds: r.rounds };
+  }
+  if (contestId === "doujiu") {
+    const r = resolveDrinking({ special, tactics: picks, rng: seed("Doujiu") });
+    return { score: r.finalScore, win: r.won, segments: null, drinkRounds: r.rounds };
+  }
+  if (contestId === "douchu") {
+    const r = resolveCookOff({
+      arts: cookArtsOf(state.varTree, special), styles: picks, judges: PAOMA_COOK_JUDGES, championScore, rng: seed("Douchu"),
+    });
+    return { score: r.finalScore, win: r.won, segments: null, courses: r.courses, variety: r.variety };
+  }
   if (contestId === "shejian") {
     // 射箭三箭风向（设计稿 3.2）：种子化重裁稳定——预裁与落账同一份成绩不重摇。
     const r = resolveArcheryRound({
@@ -148,13 +216,13 @@ export function judgeContest(state, contestId, { tactics, mode } = {}) {
 
 // 落账（重裁同源）：flags/任务推进/赏金。3.4 奖励口径——首次夺魁只发 onReach（任务内），
 // 以后各届夺魁只发 purse 银两，两者不叠加、不双发。
-export function settleEnterContest(state, contestId, { tactics, mode, dayIdx, judged: judgedOverride } = {}) {
-  const probe = probeEnterContest(state, contestId, dayIdx);
+export function settleEnterContest(state, contestId, { tactics, mode, choices, dayIdx, judged: judgedOverride } = {}) {
+  const probe = probeEnterContest(state, contestId, dayIdx, { tactics });
   if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
   const { contest, day, flag } = probe;
   // 重裁只重验闸、不重摇骰：adjudicate 阶段裁定的成绩/胜负原样落账，
   // 否则非种子项目（射箭）预裁与落账各摇一次，正文报赢账上记输（Review 实证）。
-  const judged = judgedOverride || judgeContest(state, contestId, { tactics, mode });
+  const judged = judgedOverride || judgeContest(state, contestId, { tactics, mode, choices });
   const { score, win } = judged;
   const flags = state.flags || [];
   const changes = { flags: [...flags, flag], time: (state.time || 0) + 1 };
@@ -162,11 +230,19 @@ export function settleEnterContest(state, contestId, { tactics, mode, dayIdx, ju
     t: "sys",
     text: `  【跑马大会·${contest.title}】你拿了 ${score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分${win ? "——夺魁！" : "。"}`,
   }];
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  mergeChange(changes, "varTree", recordWrite(monthIndex, contestId, { day, score, win }));
+  // PAOMA-3：四段跑马被使绊子——经 recordTrip 记进马厩仇账（伤病 +1、心情 −10、记仇封顶 3）。
+  if (judged.mount && judged.trips?.length) {
+    for (const trip of judged.trips) {
+      mergeChange(changes, "varTree", stableWrite(state.time, (st) => recordTrip(st, judged.mount.id, trip.rider)));
+      logs.push({ t: "sys", text: `  【马厩】${judged.mount.label}在${RACE_SEGMENT_NAME(trip.segment)}被${trip.rider}使绊子：伤病 +1，心情 −10，记下这笔仇。` });
+    }
+  }
   const facts = contestFactsText(contest, contestId, judged, state);
   // 预制成品句（winSettle/loseSettle）已废——事实全部走 facts 提示词交 AI 写，不再直出玩家正文。
   if (!win) return { changes, logs, facts };
   if (contestId === "saima") {
-    const { monthIndex } = getPaomaCycleInfo(state.time);
     const prize = grantPrizeHorse(expireLoans(readStable(state.varTree), state.time || 0), { monthIndex });
     if (prize.ok) {
       mergeChange(changes, "varTree", stableWrite(state.time, (st) => grantPrizeHorse(st, { monthIndex })));
@@ -181,7 +257,7 @@ export function settleEnterContest(state, contestId, { tactics, mode, dayIdx, ju
     mergeChanges(changes, forceAdvanceQuest(state, quest, contest.questFlag, Date.now()).changes);
   } else if (contest.purse) {
     changes.char = { ...state.char, money: (state.char?.money || 0) + contest.purse };
-    logs.push({ t: "sys", text: `  【跑马大会·${contest.title}】再夺魁首，赏银 ${contest.purse} 两。` });
+    logs.push({ t: "sys", text: `  【跑马大会·${contest.title}】${quest ? "再夺魁首" : "夺魁"}，赏银 ${contest.purse} 两。` });
   }
   return { changes, logs, facts };
 }
@@ -192,7 +268,9 @@ function contestFactsText(contest, contestId, judged, state) {
     `赛事：${contest.title}（跑马大会正日）`,
     `玩家成绩 ${judged.score} 分，魁首${contest.champion?.name || "擂主"} ${contest.champion?.score ?? "—"} 分，结果：${judged.win ? "夺魁" : "未夺魁"}`,
   ];
-  if (judged.mount) lines.push(`坐骑：${judged.mount.label}，加成 ${judged.mount.bonus}${judged.mount.spooked ? `，见到${contest.champion?.name}记起旧仇发惊尥蹶子` : ""}`);
+  if (judged.mount && judged.mode !== "four") lines.push(`坐骑：${judged.mount.label}，加成 ${judged.mount.bonus}${judged.mount.spooked ? `，见到${contest.champion?.name}记起旧仇发惊尥蹶子` : ""}`);
+  const extra = paoma3FactLines(contest, judged);
+  if (extra.length) return [...lines, ...extra].join("\n");
   if (judged.segments) {
     const names = { inner: "内道抢弯", steady: "稳扎稳打", sprint: "末段冲刺" };
     judged.segments.forEach((seg) => {
@@ -207,6 +285,93 @@ function contestFactsText(contest, contestId, judged, state) {
     });
   }
   return lines.join("\n");
+}
+
+const RACE_SEGMENT_NAME = (i) => ["起跑", "河滩", "山弯", "冲刺"][i] || `第${i + 1}段`;
+const signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
+
+// PAOMA-3 新赛事与四段跑马的事实行（只作 AI 素材，不进玩家正文）。
+function paoma3FactLines(contest, judged) {
+  const lines = [];
+  if (judged.mode === "four") {
+    if (judged.mount) lines.push(`坐骑：${judged.mount.label}，加成 ${judged.mount.bonus}`);
+    lines.push(`同场骑手：${RACE_FIELD.map((r) => `${r.name}（${r.style}）`).join("、")}`);
+    if (judged.spook) lines.push(`起跑前坐骑认出记恨的${judged.spook.rider}，发惊尥蹶子（${judged.spook.delta} 分）`);
+    for (const seg of judged.segments) {
+      const ev = seg.events.map((e) => (e.type === "使绊子" ? `${e.rider}使绊子` : e.type)).join("、");
+      lines.push(`${seg.name}（${RACE4_TACTICS[seg.tactic].label}）：${seg.ok ? "得手" : seg.forcedFail ? "马力不济" : "受压"}，${signed(seg.delta)} 分，体力 ${seg.stamina}，位次第 ${seg.position}${ev ? `；${ev}` : ""}`);
+    }
+  }
+  if (judged.passes) {
+    if (judged.mount) lines.push(`坐骑：${judged.mount.label}`);
+    judged.passes.forEach((p) => lines.push(`第${p.index + 1}趟（${SHICAI_PACES[p.pace].label}）：${p.ok ? `拾得彩绸 ${p.points} 分` : "失手空趟"}`));
+  }
+  if (judged.bouts) {
+    judged.bouts.forEach((b) => lines.push(`第${b.index + 1}跤：你${WRESTLE_MOVES[b.move].label}，${contest.champion.name}${WRESTLE_MOVES[b.oppMove].label}，${b.won ? "摔倒对手" : "被摔倒"}`));
+  }
+  if (judged.songRounds) {
+    judged.songRounds.forEach((r) => lines.push(`第${r.index + 1}轮：${contest.champion.name}起${SONG_KINDS[r.call].label}，你回${SONG_KINDS[r.song].label}，${r.won ? "对得上、满场叫好" : "接不住"}（歌词由你现写）`));
+  }
+  if (judged.drinkRounds) {
+    judged.drinkRounds.forEach((r) => lines.push(`第${r.index + 1}轮：你${DRINK_TACTICS[r.tactic].label}${r.caught ? "，被识破" : ""}，${r.won ? "压过对手" : "落了下风"}，醉意 ${r.drunk}`));
+  }
+  if (judged.courses) {
+    judged.courses.forEach((c) => lines.push(`第${c.index + 1}道（${DISH_STYLES[c.style].label}）：${c.marks.map((m) => `${m.judge} ${m.mark}`).join("、")}，共 ${c.total}`));
+    if (judged.variety) lines.push(`三道菜路各不相同，另加 ${judged.variety} 分`);
+  }
+  return lines;
+}
+
+// PAOMA-3 赛绩账本：varTree.世界.跑马赛绩[monthIndex][contestId]（ai:false，叙事写不到）。
+export const readPaomaRecords = (varTree) => {
+  const book = varTree?.世界?.跑马赛绩;
+  return book && typeof book === "object" && !Array.isArray(book) ? book : {};
+};
+
+function recordWrite(monthIndex, contestId, entry) {
+  return (prev) => {
+    const world = prev?.世界 || {};
+    const book = readPaomaRecords(prev);
+    return { ...prev, 世界: { ...world, 跑马赛绩: { ...book, [monthIndex]: { ...(book[monthIndex] || {}), [contestId]: entry } } } };
+  };
+}
+
+// —— PAOMA-3 八人淘汰比武：八进四、半决按签表确定性裁，伤势（扣气血）带进下一轮；
+// 进了决赛才上擂台对骑技教头（沿用原 pendingQuestBranch 切磋链路），落败当场止步。
+export function settleWubiBracket(state, { stances } = {}) {
+  const contest = FESTIVAL_CONTESTS.wubi;
+  const phase = getPaomaCycleInfo(state.time);
+  if (phase.phase !== "active") return err(`跑马大会还有 ${phase.daysLeft} 天，擂台还没支起来。`);
+  const venueRefuse = paomaVenueRefuse(state, contest.title);
+  if (venueRefuse) return err(venueRefuse);
+  if (!isContestOpen(contest, hourOf(state))) return err("比武未开场，傍黑（十七至二十时）再来。");
+  const day = dayOf(state);
+  const flag = contestFlag("wubi", "enter", day);
+  if ((state.flags || []).includes(flag)) return err("今日已上过擂，明日再来。");
+  const r = resolveWubiBracket({
+    special: state.char?.special,
+    stances: Array.isArray(stances) ? stances : [],
+    entrants: WUBI_ENTRANTS,
+    rng: seededRand(0, `paomaWubi|${phase.monthIndex}`),
+  });
+  const hp = state.char?.hp;
+  // 伤势只扣不补：已倒地（≤0）的不被抬回 1，其余最多扣到 1。
+  const curHp = Number(hp?.[0]) || 0;
+  const nextHp = Array.isArray(hp) ? [Math.max(Math.min(curHp, 1), curHp - r.injury), hp[1]] : hp;
+  const changes = {
+    flags: [...(state.flags || []), flag],
+    char: { ...state.char, hp: nextHp },
+  };
+  mergeChange(changes, "varTree", recordWrite(phase.monthIndex, "wubi", {
+    day, reachedFinal: r.reachedFinal, injury: r.injury,
+    rounds: r.rounds.map(({ stage, opponent, stance, won }) => ({ stage, opponent, stance, won })),
+  }));
+  const logs = [{ t: "cmd", text: "> ❢ 跑马大会·擂台夺彩：八人签" }];
+  for (const round of r.rounds) {
+    logs.push({ t: "sys", text: `  【比武·${round.stage}】对${round.opponent}（${WUBI_STANCES[round.stance].label}）：${round.won ? "胜" : "负"}` });
+  }
+  if (r.injury) logs.push({ t: "sys", text: `  【比武】带伤 ${r.injury}，气血 ${Array.isArray(hp) ? `${hp[0]} → ${nextHp[0]}` : "—"}。` });
+  return { changes, logs, reachedFinal: r.reachedFinal, rounds: r.rounds, injury: r.injury };
 }
 
 // —— 围观下注：每场每天一注，当场开奖 ——

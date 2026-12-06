@@ -7,6 +7,7 @@ import {
   FESTIVAL_COMPANION_FAVOR,
   MIDNIGHT_EVENTS,
 } from "../../data/festival/festivalData.js";
+import { isRace4Tactics, resolveRace4 } from "./paomaEvents.js";
 
 // 赛事窗口判定：contest.window = [起, 讫]（含起不含讫），unit = state.time（时）。
 export function isContestOpen(contest, hour) {
@@ -40,7 +41,15 @@ export const RACE_TACTICS = {
   sprint: { stat: "气运", riskDc: 5, bonus: 12, failPenalty: -5 },
 };
 
-export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprint"], rodePearl = false, horseFed = false, meiduoPrepDone = false, mountBonus = 0, rng }) {
+// PAOMA-3：tactics 恰为四段四择（抢道/跟风/护马/冲刺）时走四段赛道（paomaEvents.resolveRace4）；
+// 其余入参一律走下方旧三段——无马/旧调用同 rng 逐分不变（golden 测试锁）。
+export function resolveHorseRace({ special, tactics = ["steady", "inner", "sprint"], rodePearl = false, horseFed = false, meiduoPrepDone = false, mountBonus = 0, horse = null, field = [], seedKey = "", rng }) {
+  if (isRace4Tactics(tactics)) {
+    return resolveRace4({
+      special, tactics, horse, mountBonus, horseFed, meiduoPrepDone, field, seedKey,
+      championScore: FESTIVAL_CONTESTS.saima.champion.score, rng,
+    });
+  }
   const roll = rng || random;
   // 缺失维度补 5（设计稿口径）；但真 0 就是 0——`|| 5` 会把 0 身法白送成 5，
   // 零属性选手反而躺赢（Review 实证），用空值兜底而不是假值兜底。
