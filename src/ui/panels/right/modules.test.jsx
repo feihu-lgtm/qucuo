@@ -118,14 +118,18 @@ describe("extracted right-panel modules", () => {
       OVERLAY.QUEST_LOG, OVERLAY.CHARACTER_PAGE, OVERLAY.LORE, OVERLAY.QIJUZHU,
     ]);
     const html = render(JianghuModule, { isMobile: true });
-    expect(html.match(/<button/g)).toHaveLength(4);
+    // 四个旧入口 + 切片 4「江湖一生 · 总账」
+    expect(html.match(/<button/g)).toHaveLength(5);
     for (const entry of JIANGHU_ENTRIES) expect(html).toContain(entry.label);
+    expect(html).toContain("江湖一生 · 总账");
   });
 
   it("desktop renders the four in-place dials instead of overlay buttons", () => {
     const html = render(JianghuModule);
     for (const entry of JIANGHU_ENTRIES) expect(html).toContain(entry.label);
-    expect(html.match(/<button/g) ?? []).toHaveLength(0);
+    // 转盘之外只多一枚「江湖一生 · 总账」入口
+    expect(html.match(/<button/g) ?? []).toHaveLength(1);
+    expect(html).toContain("江湖一生 · 总账");
   });
 });
 

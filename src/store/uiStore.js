@@ -27,6 +27,7 @@ export const OVERLAY = Object.freeze({
   BASEMENT: "basement",
   LETTERS: "letters",
   PACTS: "pacts",
+  JIANGHU_LIFE: "jianghuLife",
 });
 
 let noticeSequence = 0;
