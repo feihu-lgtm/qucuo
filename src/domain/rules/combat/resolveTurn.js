@@ -17,6 +17,7 @@ import { rollStatusApply } from "./resolveStatus.js";
 import { applyStatus, tickStatusEffects } from "./statusEffects.js";
 import { defFromNeigong } from "../npc/npcGeneration.js";
 import { moveScarKindHit, SCAR_VULN_MULTIPLIER } from "../nemesis/nemesisScarVuln.js";
+import { firstStrikeBonus, defenseCoefBonus } from "./martialDims.js";
 
 const BASE_ATK = 20; // baseAtk 缺省兜底（正常玩家/NPC 都会带上按外功算好的 baseAtk）
 
@@ -32,7 +33,9 @@ function calcDefenseValue(defenderSide, defenseMove) {
   const baseDef = defFromNeigong(defenderSide?.neigong ?? 0);
   const genGuCoef = 0.8 + (defenderSide?.special?.根骨 ?? 5) * 0.04; // 0.8~1.2，同力量系数同款写法
   const defenseEffectRatio = 1 - (defenseMove?.baseDamageMultiplier ?? 0.6);
-  return Math.round((baseDef + armorDef) * defenseEffectRatio * genGuCoef);
+  // MARTIAL-1 接缝：硬功加成防御系数（无 martialDims 时恰为 ×1，行为不变）
+  const hardCoef = 1 + defenseCoefBonus(defenderSide);
+  return Math.round((baseDef + armorDef) * defenseEffectRatio * genGuCoef * hardCoef);
 }
 
 // 计算一次技能命中的基础伤害。
@@ -109,7 +112,9 @@ function calcBaseDamage(move, attacker, defender) {
 function decideFirst(sideA, sideB) {
   if (sideA.move.forceFirst && !sideB.move.forceFirst) return "A";
   if (sideB.move.forceFirst && !sideA.move.forceFirst) return "B";
-  const sa = sideA.special?.身法 ?? 5, sb = sideB.special?.身法 ?? 5;
+  // MARTIAL-1 接缝：轻功加成等效身法（无 martialDims 时 bonus 恰为 0，行为逐字不变）
+  const sa = (sideA.special?.身法 ?? 5) + firstStrikeBonus(sideA);
+  const sb = (sideB.special?.身法 ?? 5) + firstStrikeBonus(sideB);
   if (sa === sb) return random() < 0.5 ? "A" : "B";
   return sa > sb ? "A" : "B";
 }
