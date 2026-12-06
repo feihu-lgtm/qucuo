@@ -37,6 +37,11 @@ function rewardSummary(stage, flag) {
 
 const choiceCtx = (state) => ({ questProgress: state.questProgress, flags: state.flags || [], varTree: state.varTree, inv: state.inv || [] });
 
+import { scoreTier } from "../economy/cookArt.js";
+import { dishesMeetCookReq, cookReqMinScore } from "./questCookGate.js";
+
+const cookTierLabel = (minScore) => scoreTier(minScore)?.label || "上品";
+
 function choiceNeeds(choice) {
   const needs = [];
   for (const name of choice.requiresItems || []) needs.push(`带着「${name}」`);
@@ -60,6 +65,17 @@ export function questStageConditions(quest, stage, state = {}) {
   }
   for (const name of stage.requiresItems || []) {
     conditions.push({ label: `身上带着「${name}」`, met: itemInHand(state.inv, name) });
+  }
+  const cookReq = stage.requiresCook;
+  if (cookReq) {
+    const progress = state.questProgress?.[quest.id];
+    const hit = dishesMeetCookReq(state.varTree?.世界?.灶艺?.dishes, cookReq, progress?.cookMark ?? 0);
+    const place = cookReq.inner ? `${cookReq.district}·${cookReq.inner}` : cookReq.district;
+    const min = cookReqMinScore(cookReq);
+    conditions.push({
+      label: min != null ? `在${place}做出「${cookTierLabel(min)}」以上的菜` : `在${place}亲手做一道菜`,
+      met: hit,
+    });
   }
   const spend = stage.requiresShopSpendOrItem;
   if (spend) {

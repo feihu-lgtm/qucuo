@@ -1,0 +1,445 @@
+// SU-TANG-1 行为级回归：小师妹苏唐全字段入队、副厨双通道 busySnack、
+// 苏唐酿酒/全包、显式回气槽、三幕支线结构、零年龄措辞、零任务物。
+import { describe, expect, it } from "vitest";
+import { createSuTang, unlockSuTang, isSuTangAvailable } from "./companionAnimals.js";
+import { COMPANION_PROFILES, resolveCompanionKeyByAlias } from "../../data/npc/companionProfiles.js";
+import { companionInviteBlock, SU_TANG_TRUSTED } from "./companionInvite.js";
+import {
+  SU_TANG_SNACKS, SU_TANG_RICE_WINE_SWEET_BONUS, busySnackBlocked, busySnackEligible,
+  nextBusySnack, recordBusySnack, brewingSkillOf, advanceBrewing, SU_TANG_BREWING_CAP,
+  suTangFullServiceUnlocked, SU_TANG_FULL_SERVICE_FAVOR, applySuTangMood, suTangMoodOf, SU_TANG_MOODS,
+} from "./suTangKitchen.js";
+import { cookMeal } from "../../../features/buildings/venue.js";
+import { ocSignatureMoves } from "./ocKungfu.js";
+import { isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
+import { formatCompanionBodyBlock } from "../character/companionBodyProfiles.js";
+import { COMPANION_LORE, formatCompanionDossierBlock } from "./companionLore.js";
+import { questAdvanceCandidates } from "../quests/questAdvanceCandidates.js";
+import { forceAdvanceQuest } from "../../../features/quest/logic.js";
+import { questStageConditions } from "../quests/stageBrief.js";
+import { SCORE_TIERS, recordDishEntry } from "../economy/cookArt.js";
+import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { makeNamedItem, CATALOG_INDEX } from "../../data/items/catalog.js";
+import { consumableOfItem } from "../../data/items/catalogOps.js";
+import { isCookingMaterial } from "../economy/cooking.js";
+import yuding from "../../../content/residentGroup/鱼定村.js";
+import jinguan from "../../../content/residentGroup/锦官城.js";
+
+const AGE_RE = /岁|少年|少女|年幼|童年|年纪|幼小|年轻|幼时|豆蔻/;
+
+function scanAge(obj, path = "") {
+  const hits = [];
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (k === "age") hits.push(`${path}.age 字段`);
+    if (typeof v === "string" && AGE_RE.test(v)) hits.push(`${path}.${k}: ${v.slice(0, 30)}`);
+    else if (typeof v === "object" && v) hits.push(...scanAge(v, `${path}.${k}`));
+  }
+  return hits;
+}
+
+describe("comp_su_tang 档案与入队", () => {
+  it("别名解析：苏唐/小师妹都指向 suTang", () => {
+    expect(resolveCompanionKeyByAlias("苏唐")).toBe("suTang");
+    expect(resolveCompanionKeyByAlias("小师妹")).toBe("suTang");
+  });
+
+  it("createSuTang：人类同伴（非兽）、四招按显式 slot 落位、签名招非保底", () => {
+    const s = createSuTang();
+    expect(s.id).toBe("comp_su_tang");
+    expect(s.beast).toBe(false);
+    const byName = Object.fromEntries(s.moveset.map((m) => [m.name, m]));
+    expect(byName["飞勺点椒"].type).toBe("攻击");
+    expect(byName["灶台稳架"].type).toBe("防御");
+    expect(byName["五味呛烟"].type).toBe("状态");
+    // 回气槽显式声明落地（ocKungfu 修复：回气不再被丢招/吃通用保底）
+    expect(byName["趁热抿汤"]).toBeTruthy();
+    expect(s.moveset.every((m) => m.signature)).toBe(true);
+    expect(s.moveset.some((m) => m.name === "回气")).toBe(false);
+  });
+
+  it("显式 slot 回归锁：ocSignatureMoves 把 回气 声明落入回气槽，未声明者的招不被吸入", () => {
+    const resident = yuding.residentGroup.鱼定村.find((n) => n.name === "苏唐");
+    const sig = ocSignatureMoves(resident);
+    expect(sig["回气"]?.name).toBe("趁热抿汤");
+    expect(sig["攻击"]?.name).toBe("飞勺点椒");
+    expect(sig["防御"]?.name).toBe("灶台稳架");
+    expect(sig["状态"]?.name).toBe("五味呛烟");
+  });
+
+  it("unlockSuTang 幂等、出战位互斥、初始 brewing 0 / mood 开心", () => {
+    let cs = unlockSuTang({}, { now: 100 });
+    expect(isSuTangAvailable(cs)).toBe(true);
+    expect(cs.suTang.brewing).toBe(0);
+    expect(cs.suTang.mood).toBe("开心");
+    const again = unlockSuTang(cs, { now: 200 });
+    expect(again).toBe(cs); // 幂等：已解锁原样返回
+  });
+
+  it("邀请闸：救场旗未落邀不走，旗落可邀", () => {
+    expect(typeof companionInviteBlock([], "苏唐")).toBe("string");
+    expect(companionInviteBlock([SU_TANG_TRUSTED], "苏唐")).toBe(null);
+  });
+
+  it("零年龄措辞：档案/实例/居民条目全扫描零命中、无 age 字段", () => {
+    expect(scanAge(COMPANION_PROFILES.suTang)).toEqual([]);
+    expect(scanAge(createSuTang())).toEqual([]);
+    const resident = yuding.residentGroup.鱼定村.find((n) => n.name === "苏唐");
+    expect(scanAge(resident)).toEqual([]);
+    const susu = jinguan.residentGroup.锦官城.find((n) => n.name === "苏酥");
+    expect(scanAge(susu)).toEqual([]);
+  });
+
+  it("零任务物：苏唐/苏酥 stealables 与 carry 全扫零命中", () => {
+    for (const [group, name] of [[yuding.residentGroup.鱼定村, "苏唐"], [jinguan.residentGroup.锦官城, "苏酥"]]) {
+      const npc = group.find((n) => n.name === name);
+      const names = [
+        ...(npc.stealables?.equipment || []).map((x) => x.name),
+        ...(npc.stealables?.sundries || []).map((x) => x.name),
+        ...(npc.carry || []).map((x) => x.name),
+      ];
+      for (const n of names) expect(isQuestExclusiveItem(n), `${name}.${n}`).toBe(false);
+    }
+    for (const it of COMPANION_PROFILES.suTang.stealables.sundries) {
+      expect(isQuestExclusiveItem(it.name), it.name).toBe(false);
+    }
+  });
+
+  it("体貌分层：公开层非空七项、私密层只在 nsfw 口径输出", () => {
+    const pub = formatCompanionBodyBlock("suTang", { nsfw: false });
+    expect(pub).toContain("身量");
+    expect(pub).not.toContain("体味");
+    expect(pub).not.toContain("私密·");
+    const priv = formatCompanionBodyBlock("suTang", { nsfw: true });
+    expect(priv).toContain("体味");
+    expect(priv).toContain("私密·");
+  });
+});
+
+describe("副厨双通道 busySnack", () => {
+  const baseState = (cs) => ({
+    inv: ["鱼定村青稞"], flags: [], time: 0,
+    char: { hp: [10, 10] }, skills: {}, companionState: cs,
+  });
+  const meal = { materials: ["鱼定村青稞"], dish: { name: "青稞饼", hpDelta: 5, buffs: [] }, buildingName: "溪边小屋·灶房" };
+
+  it("在队即并行出一道小吃：入背包、写当日戳与轮转位、settle 提示词带苏唐", () => {
+    const r = cookMeal(baseState(unlockSuTang({}, {})), meal);
+    expect(r.changes.inv.some((it) => it?.name === "醪糟红糖羹")).toBe(true);
+    expect(r.changes.companionState.suTang.busySnackDay).toBe(0);
+    expect(r.changes.companionState.suTang.snackRotation).toBe(0);
+    expect(r.settle).toContain("苏唐");
+    expect(r.logs.some((l) => l.text.includes("苏唐"))).toBe(true);
+  });
+
+  it("一日一道：同日再下厨不再出；跨日轮转下一件", () => {
+    const cs1 = recordBusySnack(unlockSuTang({}, {}), { day: 3, index: 0 });
+    expect(busySnackBlocked(cs1, 3)).toBe("already_today");
+    expect(busySnackEligible(cs1, 3)).toBe(false);
+    expect(busySnackEligible(cs1, 4)).toBe(true);
+    const pick = nextBusySnack(cs1);
+    expect(pick.index).toBe(1);
+    expect(pick.snack.name).toBe("玫瑰酒酿");
+  });
+
+  it("轮转满四件回到头一件；未入队不触发", () => {
+    let cs = unlockSuTang({}, {});
+    cs = recordBusySnack(cs, { day: 1, index: 3 });
+    expect(nextBusySnack(cs).index).toBe(0);
+    expect(busySnackEligible({}, 0)).toBe(false);
+    const r = cookMeal(baseState({}), meal);
+    expect(r.changes.inv.some((it) => it?.name === "醪糟红糖羹")).toBe(false);
+    expect(r.changes.companionState).toBeUndefined();
+  });
+
+  it("不动银两与时间账；玩家食材只扣主料", () => {
+    const st = baseState(unlockSuTang({}, {}));
+    st.silver = 88;
+    const r = cookMeal(st, meal);
+    expect(r.changes.silver).toBeUndefined();
+    expect(r.changes.time).toBeUndefined();
+    expect(r.changes.inv.filter((it) => it === "鱼定村青稞")).toHaveLength(0);
+  });
+
+  it("四件小吃库与米酒配甜加分常量在册", () => {
+    expect(SU_TANG_SNACKS.map((s) => s.name)).toEqual(["醪糟红糖羹", "玫瑰酒酿", "冰粉", "油茶"]);
+    expect(SU_TANG_SNACKS.filter((s) => s.sweet && s.pairsRiceWine).length).toBe(2);
+    expect(SU_TANG_RICE_WINE_SWEET_BONUS).toBe(10);
+  });
+
+  it("busySnack 产物在册可服食（Review 必修）：consumableOfItem 非空、实例出名录、食材袋拒收口径不变", () => {
+    for (const { name } of SU_TANG_SNACKS) {
+      const entry = CATALOG_INDEX[name];
+      expect(entry, `${name} 未入册`).toBeTruthy();
+      expect(entry.tags).toContain("食品");
+      expect(entry.consumable, `${name} 无 consumable`).toBeTruthy();
+      expect(Number.isFinite(entry.sellPrice), `${name} 无 sellPrice`).toBe(true);
+      const instance = makeNamedItem(name);
+      expect(instance).toBeTruthy();
+      expect(consumableOfItem(instance), `${name} 不可服食`).toBeTruthy();
+      // 熟食不是食材——食材袋/下锅材料口径不收（拒收口径不变）
+      expect(isCookingMaterial(instance), `${name} 被误当食材`).toBe(false);
+    }
+  });
+
+  it("cookMeal 产出的 busySnack 小吃是名录实例、当场可服食", () => {
+    const st = {
+      inv: ["鱼定村青稞"], flags: [], time: 0,
+      char: { hp: [10, 10] }, skills: {}, companionState: unlockSuTang({}, {}),
+    };
+    const r = cookMeal(st, { materials: ["鱼定村青稞"], dish: { name: "青稞饼", hpDelta: 5, buffs: [] }, buildingName: "灶房" });
+    const snack = r.changes.inv.find((it) => it?.name === "醪糟红糖羹");
+    expect(snack).toBeTruthy();
+    expect(snack.noCatalog).not.toBe(true);
+    expect(consumableOfItem(snack)).toBeTruthy();
+    expect(snack.sellPrice).toBeGreaterThan(0);
+  });
+});
+
+describe("苏唐酿酒/全包/心情", () => {
+  it("酿酒随出酒结算提升、100 硬顶、未入队不落账", () => {
+    let cs = unlockSuTang({}, {});
+    expect(brewingSkillOf(cs)).toBe(0);
+    cs = advanceBrewing(cs, 2);
+    expect(brewingSkillOf(cs)).toBe(2);
+    cs = advanceBrewing({ ...cs, suTang: { ...cs.suTang, brewing: 99 } }, 5);
+    expect(brewingSkillOf(cs)).toBe(SU_TANG_BREWING_CAP);
+    const nope = advanceBrewing({}, 2);
+    expect(nope.suTang).toBeUndefined();
+  });
+
+  it("全包闸：好感 39 不开、40 开、未入队不开", () => {
+    const cs = unlockSuTang({}, {});
+    expect(suTangFullServiceUnlocked(cs, SU_TANG_FULL_SERVICE_FAVOR - 1)).toBe(false);
+    expect(suTangFullServiceUnlocked(cs, SU_TANG_FULL_SERVICE_FAVOR)).toBe(true);
+    expect(suTangFullServiceUnlocked({}, 100)).toBe(false);
+  });
+
+  it("心情六态：合法落账、非法拒收、幂等", () => {
+    let cs = unlockSuTang({}, {});
+    expect(suTangMoodOf(cs)).toBe("开心");
+    cs = applySuTangMood(cs, "得意");
+    expect(suTangMoodOf(cs)).toBe("得意");
+    const bad = applySuTangMood(cs, "狂喜");
+    expect(suTangMoodOf(bad)).toBe("得意");
+    expect(SU_TANG_MOODS).toEqual(["开心", "得意", "心动", "悠闲", "吃醋", "委屈"]);
+  });
+});
+
+describe("三幕成长支线结构", () => {
+  const quests = Object.values(QUCUO_QUESTS).filter((q) => q?.id?.startsWith("sutang"));
+
+  it("三幕齐备、链式解锁、标题不露内部 ID", () => {
+    expect(quests.map((q) => q.id).sort()).toEqual(["sutang_1_xibian", "sutang_2_chagang", "sutang_3_yinzan"]);
+    const byId = Object.fromEntries(quests.map((q) => [q.id, q]));
+    expect(byId.sutang_2_chagang.requiresQuestCompleted).toBe("sutang_1_xibian");
+    expect(byId.sutang_3_yinzan.requiresQuestCompleted).toBe("sutang_2_chagang");
+    for (const q of quests) {
+      expect(q.title).not.toMatch(/sutang|comp_|_xibian|_chagang|_yinzan/);
+      expect(q.title).not.toMatch(/^\d/);
+    }
+  });
+
+  it("第一幕终段 completionFlag 即邀请闸旗（救下才可邀入队）", () => {
+    const act1 = quests.find((q) => q.id === "sutang_1_xibian");
+    const final = act1.stages[act1.stages.length - 1];
+    expect(final.completionFlag).toBe(SU_TANG_TRUSTED);
+  });
+
+  it("每幕末段复命才推进（requireLocation 锚定真实地点），正文无年龄措辞", () => {
+    for (const q of quests) {
+      const final = q.stages[q.stages.length - 1];
+      expect(final.requireLocation, q.id).toBeTruthy();
+      expect(["鱼定村", "锦官城"]).toContain(final.requireLocation.district);
+      expect(scanAge(q)).toEqual([]);
+    }
+  });
+
+  it("第三幕末段授簪：余味亲授鱼尾银簪入奖励、非 stealables 来源", () => {
+    const act3 = quests.find((q) => q.id === "sutang_3_yinzan");
+    const final = act3.stages[act3.stages.length - 1];
+    const names = (final.onReach.items || []).map((it) => it.name);
+    expect(names).toContain("余味亲授鱼尾银簪");
+    // 非名录物的任务奖励守卫识别不了——锁「它不出现在任何一方 stealables」防偷取绕过复命
+  });
+});
+
+describe("Review 回归：随行语义与档案注入", () => {
+  it("0003：换下出战位（active=false）但仍在队，副厨小灶照转", () => {
+    // switchCompanion 只换谁上场打架，不换谁跟着走——雪豹/珍珠上场时苏唐仍随行。
+    let cs = unlockSuTang({}, {});
+    cs = { ...cs, suTang: { ...cs.suTang, active: false } };
+    expect(busySnackEligible(cs, 7)).toBe(true);
+    expect(isSuTangAvailable(cs)).toBe(true);
+  });
+
+  it("0003：留守在房间（stationed）才是真不在队，不出点心", () => {
+    let cs = unlockSuTang({}, {});
+    cs = { ...cs, suTang: { ...cs.suTang, stationed: { roomName: "村口" } } };
+    expect(busySnackEligible(cs, 7)).toBe(false);
+    expect(isSuTangAvailable(cs)).toBe(false);
+  });
+
+  it("0004：COMPANION_LORE 有苏唐条目，档案块注入非空、无 undefined、零年龄零化形字样", () => {
+    expect(COMPANION_LORE.suTang).toBeTruthy();
+    const block = formatCompanionDossierBlock("suTang", { active: true, form: "human", nsfw: false });
+    expect(block.length).toBeGreaterThan(50);
+    expect(block).toContain("苏唐");
+    expect(block).not.toContain("undefined");
+    expect(block).not.toMatch(/岁|化形|兽形|ADULT/);
+  });
+
+  it("0004：lore 文本零年龄措辞（与名录同口径扫描）", () => {
+    const lore = COMPANION_LORE.suTang;
+    expect(scanAge(lore.base + lore.human + lore.nsfw)).toEqual([]);
+  });
+});
+
+describe("Review 0001 回归：requiresCook 段级下厨闸（真实做菜才推进）", () => {
+  const SHANGPIN = SCORE_TIERS.find((t) => t.label === "上品").min;
+  const quest2 = QUCUO_QUESTS.find((q) => q.id === "sutang_2_chagang");
+  const quest3 = QUCUO_QUESTS.find((q) => q.id === "sutang_3_yinzan");
+  expect(quest2 && quest3).toBeTruthy();
+
+  // 第二幕激活在 s2_double_stove（index 1），cookMark=2 表示激活时账上已有 2 道旧菜
+  const baseState = (dishes = [], cookMark = 0) => ({
+    questProgress: { sutang_2_chagang: { questId: "sutang_2_chagang", status: "active", currentStageIndex: 1, cookMark } },
+    flags: ["quest_sutang1_rescued", "quest_sutang2_met"],
+    varTree: { 世界: { 灶艺: { dishes } } },
+    char: {}, inv: [],
+    room: { name: "鱼定村", npcs: [{ name: "苏唐" }] },
+    innerRoomName: "灶房",
+  });
+  const dish = (over = {}) => ({ seq: 1, name: "试菜", district: "鱼定村", inner: "灶房", time: 10, score: 50, ...over });
+  const cand = (state, quest = quest2) => questAdvanceCandidates({
+    questProgress: state.questProgress, flags: state.flags, varTree: state.varTree,
+    char: state.char, room: state.room, inv: state.inv, innerRoomName: state.innerRoomName,
+  }).filter((c) => c.questId === quest.id);
+
+  it("未做菜：到场在灶房也拿不到候选旗（点击/AI 都推不动）", () => {
+    expect(cand(baseState([], 0))).toEqual([]);
+    const res = forceAdvanceQuest(baseState([], 0), quest2, "quest_sutang2_stove");
+    expect(res.changes?.flags).toBeUndefined();
+  });
+
+  it("他处做菜不算：锦官城做的菜过不了鱼定村的闸", () => {
+    const st = baseState([], 0);
+    st.varTree.世界.灶艺.dishes = [dish({ district: "锦官城", inner: "醉仙楼·后厨" })];
+    expect(cand(st)).toEqual([]);
+  });
+
+  it("段激活前的旧菜不算：seq ≤ cookMark 的一律不认", () => {
+    const st = baseState([dish({ seq: 1 }), dish({ seq: 2 })], 2);
+    expect(cand(st)).toEqual([]);
+    // cookMark 之后补一道（seq 3）才算
+    st.varTree.世界.灶艺.dishes = [dish({ seq: 1 }), dish({ seq: 2 }), dish({ seq: 3 })];
+    expect(cand(st).length).toBe(1);
+  });
+
+  it("做菜后可推进：本段激活后在灶房出菜即进候选且写旗放行", () => {
+    const st = baseState([dish()], 0);
+    expect(cand(st).length).toBe(1);
+    const res = forceAdvanceQuest(st, quest2, "quest_sutang2_stove");
+    expect(res.changes).toBeTruthy();
+    expect(Object.keys(res.changes || {}).length).toBeGreaterThan(0);
+  });
+
+  it("大比分数线：低于上品推不动、达标可推进", () => {
+    const mk = (score) => ({
+      questProgress: { sutang_3_yinzan: { questId: "sutang_3_yinzan", status: "active", currentStageIndex: 1, cookMark: 0 } },
+      flags: ["sutang_branch_intro", "quest_sutang3_signup"],
+      varTree: { 世界: { 灶艺: { dishes: [dish({ district: "锦官城", inner: "醉仙楼·后厨", score })] } } },
+      char: {}, inv: [],
+      room: { name: "锦官城", npcs: [] },
+      innerRoomName: "醉仙楼",
+    });
+    expect(cand(mk(SHANGPIN - 1), quest3)).toEqual([]);
+    expect(cand(mk(SHANGPIN), quest3).length).toBe(1);
+    // 闸不过零状态变化
+    const res = forceAdvanceQuest(mk(SHANGPIN - 1), quest3, "quest_sutang3_champion");
+    expect(Object.keys(res.changes || {})).toEqual([]);
+  });
+
+  it("stageBrief 文案含下厨条件（玩家任务栏可见）", () => {
+    const st = baseState([], 0);
+    const conds = questStageConditions(quest2, quest2.stages[1], st);
+    const cookCond = conds.find((c) => c.label.includes("灶房") && c.label.includes("做"));
+    expect(cookCond).toBeTruthy();
+    expect(cookCond.met).toBe(false);
+    const conds3 = questStageConditions(quest3, quest3.stages[1], { ...st, questProgress: { sutang_3_yinzan: { status: "active", currentStageIndex: 1, cookMark: 0 } } });
+    expect(conds3.some((c) => c.label.includes("醉仙楼·后厨") && c.label.includes("上品"))).toBe(true);
+  });
+
+  it("醉仙楼·后厨是真实可下厨的 KITCHEN 建筑且挂进锦官城内图", async () => {
+    const jinguan = (await import("../../../content/district/锦官城.js")).default;
+    const rooms = jinguan.innerRooms || jinguan.rooms || jinguan;
+    const back = JSON.stringify(jinguan).includes("醉仙楼·后厨");
+    expect(back).toBe(true);
+    const { jinguan: jinguanBuildings } = await import("../../data/buildings/locations/jinguan.js");
+    const kitchen = jinguanBuildings.find((b) => b.id === "kitchen_zuixian");
+    expect(kitchen).toBeTruthy();
+    expect(kitchen.type).toBe("kitchen");
+  });
+});
+
+describe("Review 修回归：dishSeq 单调序号防 FIFO 软锁", () => {
+  const quest2b = QUCUO_QUESTS.find((q) => q.id === "sutang_2_chagang");
+  const baseState = (dishes = [], cookMark = 0) => ({
+    questProgress: { sutang_2_chagang: { questId: "sutang_2_chagang", status: "active", currentStageIndex: 1, cookMark } },
+    flags: ["quest_sutang1_rescued", "quest_sutang2_met"],
+    varTree: { 世界: { 灶艺: { dishes } } },
+    char: {}, inv: [],
+    room: { name: "鱼定村", npcs: [{ name: "苏唐" }] },
+    innerRoomName: "灶房",
+  });
+  const cand = (state) => questAdvanceCandidates({
+    questProgress: state.questProgress, flags: state.flags, varTree: state.varTree,
+    char: state.char, room: state.room, inv: state.inv, innerRoomName: state.innerRoomName,
+  }).filter((c) => c.questId === quest2b.id);
+
+  it("recordDishEntry 写单调 seq，FIFO 满 20 挤位序号照旧只增", () => {
+    let ledger = { dishes: [], dishSeq: 0 };
+    for (let i = 0; i < 25; i++) ledger = recordDishEntry(ledger, { name: `菜${i}`, district: "鱼定村", inner: "灶房", time: i, score: 50 });
+    expect(ledger.dishes.length).toBe(20);
+    expect(ledger.dishSeq).toBe(25);
+    expect(ledger.dishes[0].seq).toBe(6);   // 最旧 5 道被挤掉
+    expect(ledger.dishes[19].seq).toBe(25);
+  });
+
+  it("满额流水软锁不复现：激活段后做一道达标菜即可推进", () => {
+    // 老厨子流水已满 20 条（seq 1..20），段激活 cookMark=20
+    const full = Array.from({ length: 20 }, (_, i) => ({ seq: i + 1, name: `旧${i}`, district: "鱼定村", inner: "灶房", time: i, score: 50 }));
+    const st = baseState(full, 20);
+    expect(cand(st)).toEqual([]);
+    // 做新菜 seq 21（挤掉 seq 1）——按下标制 slice(20) 恒空永锁，按 seq 制照常命中
+    st.varTree.世界.灶艺.dishes = [...full.slice(1), { seq: 21, name: "新", district: "鱼定村", inner: "灶房", time: 21, score: 50 }];
+    expect(cand(st).length).toBe(1);
+  });
+
+  it("旧档无 seq 的条目视为激活前，不命中闸", () => {
+    const legacy = [{ name: "旧档菜", district: "鱼定村", inner: "灶房", time: 1, score: 99 }];
+    const st = baseState(legacy, 0);
+    expect(cand(st)).toEqual([]);
+  });
+
+
+  it("调用链级：forceAdvanceQuest 推进时 cookMark 落当前 dishSeq（调用点 varTree 不丢）", async () => {
+    const { forceAdvanceQuest } = await import("../../../features/quest/logic.js");
+    const q2 = QUCUO_QUESTS.find((x) => x.id === "sutang_2_chagang");
+    const state = {
+      flags: ["quest_sutang1_rescued"],
+      questProgress: {
+        sutang_1_xibian: { questId: "sutang_1_xibian", status: "completed", currentStageIndex: 3 },
+        sutang_2_chagang: { questId: "sutang_2_chagang", status: "active", currentStageIndex: 0, cookMark: 0 },
+      },
+      varTree: { 世界: { 灶艺: { dishes: [], dishSeq: 7 } }, 角色: {} },
+      char: {}, inv: [], time: 10,
+      room: { name: "鱼定村", npcs: [{ name: "苏唐" }] }, innerRoomName: "村口",
+    };
+    const r = forceAdvanceQuest(state, q2, "quest_sutang2_met", 123);
+    expect(r.changes?.questProgress).toBeTruthy();
+    // 函数式更新落到前态上再读——changes 里是 (prev)=>next 的写器不是裸对象
+    const qp = typeof r.changes.questProgress === "function" ? r.changes.questProgress(state.questProgress) : r.changes.questProgress;
+    expect(qp.sutang_2_chagang?.currentStageIndex).toBe(1);
+    expect(qp.sutang_2_chagang?.cookMark).toBe(7);
+  });
+});

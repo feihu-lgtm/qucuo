@@ -3,6 +3,7 @@
 // 口径与 features/quest/logic.js forceAdvanceQuest 内部拒收条件一一对应：
 //   collect 物未齐 / deliver 物不在包 / deliver 收件人不在当前内层房间 / flag 不属于本阶段。
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
+import { dishesMeetCookReq, cookReqMinScore } from "./questCookGate.js";
 
 const normList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -31,6 +32,18 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
   const chosenForMoney = targetFlag ? stage.choices?.find((entry) => entry.flag === targetFlag) : null;
   if (chosenForMoney?.requiresMoney != null && Number(state?.char?.money ?? 0) < chosenForMoney.requiresMoney) {
     return { text: `  银两不足——「${quest.title}」这一走法要备足${chosenForMoney.requiresMoney}两，钱不够，免谈。` };
+  }
+  // 下厨闸（与 localStages.getLocalQuestStage 同口径）：本段激活后在该地真实做出的菜才算数
+  const cookReq = stage.requiresCook;
+  if (cookReq) {
+    const dishes = state?.varTree?.世界?.灶艺?.dishes || [];
+    const progress = state?.questProgress?.[quest.id];
+    const hit = dishesMeetCookReq(dishes, cookReq, progress?.cookMark ?? 0);
+    if (!hit) {
+      const place = cookReq.inner ? `${cookReq.district}·${cookReq.inner}` : cookReq.district;
+      const need = cookReqMinScore(cookReq) != null ? `做出上得了席面的菜（${cookReq.minTier || "上品"}以上）` : `亲手做一道菜`;
+      return { text: `  「${quest.title}」要你在${place}${need}——灶上还没见真章，急不得。` };
+    }
   }
   const delivery = stage.deliver;
   if (delivery) {

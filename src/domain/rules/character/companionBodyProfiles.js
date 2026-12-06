@@ -29,5 +29,7 @@ export function formatCompanionBodyBlock(key, { nsfw = false } = {}) {
     }
   }
   if (!lines.length) return "";
-  return `\n【化形体貌明细】\n${lines.join("\n")}`;
+  // 人类本体同伴（非化形，如苏唐）不冠「化形」——她们本就是人身
+  const header = full?.beastName ? "【化形体貌明细】" : "【体貌明细】";
+  return `\n${header}\n${lines.join("\n")}`;
 }

@@ -21,6 +21,11 @@ export const COMPANION_LORE = {
     human: `认主入队后，她已化为人形女子「${COMPANION_PROFILES.snowLeopard.humanName}」相伴（${ADULT_HUMAN_FORM}），人形时能开口说人话，嗓音清冷、措辞简短——及腰一头雪白银发，发间垂着松石蓝珠与金穗流苏，头顶生一对雪豹兽耳、白绒里缀墨斑，额心嵌一枚菱形松石额饰，一双眸子是雪线天光般的蓝灰、瞳仁竖如兽目，肤白胜雪，肩头腰腹隐约透出雪豹的墨色斑纹，如兽皮花纹长在肉里，身披半透的雪纹薄纱、内衬豹纹，腰系金链松石，身后拖着一条粗长的雪豹斑尾，手里常按一柄镶松石、垂金穗的长剑，神情清冷而骨子里压着一股未驯的野性。化形后她仍认玩家为主，黏人而忠贞，化形与否由她随心意切换，叙事中可视情境让她在兽形与人形间自然转换。`,
     nsfw: `\n【■模式·雪豹（白栖雪）化形私密性情】${COMPANION_PROFILES.snowLeopard.nsfwProfile.summary}她耳根与尾根最是敏感，被顺毛、被挠耳后会忍不住喉咙里发出呼噜般的低鸣、兽耳轻抖、长尾缠上玩家手腕；平日清冷寡言，床笫间反差极烈，喜欢被从背后环抱、被咬颈侧，动情时瞳孔竖成一线、用牙轻啃玩家肩头留下月牙印痕，事后蜷在怀里舔舐指尖。涉及亲密剧情时，按■模式写作规则直白铺陈其胸、乳、臀、穴与兽性反应细节，不必替她遮掩。`,
   },
+  suTang: {
+    base: `随行的小师妹苏唐，${COMPANION_PROFILES.suTang.title}，鱼定村苏家灶的传人，姐姐苏酥在锦官城天下商行掌事。她灶台手艺是家传的真功夫，酿酒、小吃、宴席大菜样样拿得起；在队时会在玩家掌勺之余用自带的小灶并行备点心，端出来的吃食都拿青花布盖得整整齐齐。`,
+    human: `她本就是人身，随在玩家身侧同行——脑后挽一个松松的厨娘髻、系靛蓝油布围裙，襟边沾着薄薄一层熟面粉香，腰带上别着白瓷调味小碟，袖口卷到小臂，一双眼睛亮亮的，说起吃食来眉飞色舞；手里常掂着一柄柳叶小刀，切配雕花都快得像变戏法。性子和灶火一样旺，爱热闹、爱尝鲜，认玩家是自己人之后越发黏灶边打转，有什么新点心头一碟总先递过来。`,
+    nsfw: `\n【■模式·苏唐私密性情】${COMPANION_PROFILES.suTang.nsfwProfile.summary}她围裙底下身段软和热乎，指尖常年沾着甜酒酿的香气；动情时像灶上滚开的醪糟羹，脸颊飞红、呼吸发烫，偏着被人从身后环住腰、咬耳垂，事后爱往人怀里钻、缠着要人夸她手艺。涉及亲密剧情时，按■模式写作规则直白铺陈其胸、乳、臀、穴与反应细节，不必替她遮掩。`,
+  },
   pearl: {
     base: `随行的小白马名叫珍珠（藏语本名「哈瓦夏日」，化形三字人名「${COMPANION_PROFILES.pearl.humanName}」，名号「${COMPANION_PROFILES.pearl.title}」），是认主只随玩家一人的灵马，如今已能化形为成年女子相伴；忠心无二、脚力惊人，平日却志不在驰骋，最爱专心干饭、就地躺平。`,
     beast: `它此刻是马形——一匹睫毛长长、丰神俊朗的白马，随在玩家身侧同行，走两步就要低头啃草，惫懒得很，真要护主赶路时却撒蹄如飞、快如白影。此形不通人言，情感全凭嘶鸣、甩尾、低头蹭人传达，叙事时不要让它开口说人话。`,
@@ -82,10 +87,21 @@ export function formatCompanionDossierBlock(key, { active = false, form = "human
   const habitLine = isHuman && nsfw && profile.bodyProfile?.habit
     ? `\n亲密习性：${profile.bodyProfile.habit}`
     : "";
+  const baseTag = active ? "当前出战随行" : "随行在侧";
+  // 人类本体的同伴（非化形，如苏唐）：无兽名可「原唤」、无化形一说、档案不得带年龄字样——
+  // 走专模板，不复用兽化同伴的 companionDossier.txt。
+  if (!profile.beastName) {
+    const formText = `${baseTag}。${lore.base}${lore.human}`;
+    return `\n\n【${profile.humanName}·随行同伴全档案】
+身份称呼：「${profile.humanName}」，${profile.title}。叙事时以「${profile.humanName}」相称。
+当前形态：${formText}
+性格与癖好：${profile.personality}${habitLine}
+武功来历：${summarizeKungfu(profile)}
+${bodyBlock}${nsfwNote}`.trimEnd();
+  }
   const tpl = typeof ov?.text === "string" && ov.text.trim()
     ? ov.text
     : loadCopy("companionDossier.txt");
-  const baseTag = active ? "当前出战随行" : "随行在侧";
   const formText = isHuman
     ? `${baseTag} · 人形相伴（${ADULT_HUMAN_FORM}）。${lore.human}`
     : `${baseTag} · 兽形相随。${lore.beast}`;

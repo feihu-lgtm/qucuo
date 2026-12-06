@@ -1,6 +1,60 @@
 export default { residentGroup: {
 锦官城: [
     {
+      name: "苏酥", innerRoom: "天下商行", id: "resident_su_su", levelCap: 3,
+      brief: "行走川西的女商贾，苏唐的亲姐姐，眉眼精明身手利落",
+      personality: "御姐气派，走商多年见惯风浪，谈生意寸利必争、护起妹妹来寸土不让。嘴上嫌苏唐长不大，背地里把她的银簪成色门儿清。口吻：「生意归生意，我妹妹归我妹妹——两本账，都亏不得。」",
+      carry: [
+        { name: "水手短刀", category: "weapon", quality: "绿" },
+        { name: "格桑花染布衣", category: "armor", quality: "绿" },
+        { name: "磨损藏银火镰", category: "accessory", quality: "紫" },
+        { name: "贡措海盐", category: "misc", quality: "蓝" },
+        { name: "酥油茶", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "松子糖", category: "misc", quality: "白" },
+      ],
+      gender: "女",
+      title: "川西行商",
+      archetype: "opportunist",
+      archetypeLabel: "精明",
+      faction: "散人",
+      homeDistrict: "锦官城",
+      homeResident: true,
+      intimacy: {
+        threshold: 60
+      },
+      lifeHistory: "早年带着妹妹苏唐在川西各乡赶场卖吃食，后来独自跑锦官城与天都之间的商路，把川味酱料山货倒腾出名声。妹妹留在鱼定村看摊，她每月必回一趟，名为查账实为查人——就怕妹妹叫人欺负了去。",
+      likes: "成色十足的银钱、腌到火候的豆瓣酱，以及妹妹苏唐端来的头一碗甜羹",
+      hobby: "盘账之余替苏唐搜罗各色银簪，比对自己的首饰还上心",
+      tradeStyle: "公道价钱童叟无欺，赊欠免谈，回头客自有添头",
+      kungfu: {
+        school: "川西商路护身手",
+        moves: [
+          {
+            name: "算盘横扫",
+            slot: "攻击",
+            desc: "铜框算盘抡圆了横扫，珠串劈啪作响，专打对方持械的手腕"
+          },
+          {
+            name: "货担闪身",
+            slot: "防御",
+            desc: "挑担走窄桥的稳劲，侧身一让，扁担正好卸开迎面力道"
+          }
+        ]
+      },
+      stealables: {
+        equipment: [],
+        sundries: [
+          {
+            name: "参须茶包",
+            desc: "行商路上提神的老伙计，她也拿它当人情往来的小添头",
+            slot: "bag"
+          }
+        ]
+      },
+      fullBio: "早年带着妹妹苏唐在川西各乡赶场卖吃食，后来独自跑锦官城与天都之间的商路，把川味酱料山货倒腾出名声。妹妹留在鱼定村看摊，她每月必回一趟，名为查账实为查人——就怕妹妹叫人欺负了去。",
+    },
+    {
       name: "燕十三娘", id: "resident_yanshisan", innerRoom: "浣花舫·迎客花厅", levelCap: 4,
       brief: "浣花舫大当家，退隐水路女瓢把子",
       archetype: "opportunist",

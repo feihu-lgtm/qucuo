@@ -22,7 +22,8 @@ import { foeFollowerUnits } from "../follower/followerDuel.js";
 export { initCompanionState } from "./companionState.js";
 export { COMPANION_SLOTS } from "./companionSlots.js";
 export { SNOW_LEOPARD_PROFILE, createSnowLeopard, unlockSnowLeopard, isSnowLeopardAvailable,
-         PEARL_PROFILE, createPearl, unlockPearl, PANDA_PROFILE, createPanda, unlockPanda, createAsuka, unlockAsuka, isAsukaAvailable }
+         PEARL_PROFILE, createPearl, unlockPearl, PANDA_PROFILE, createPanda, unlockPanda, createAsuka, unlockAsuka, isAsukaAvailable,
+         SU_TANG_PROFILE, createSuTang, unlockSuTang, isSuTangAvailable }
   from "./companionAnimals.js";
 export { companionInviteBlock, MOTUAN_QUEST_ID, MOTUAN_TRUSTED } from "./companionInvite.js";
 export { COMPANION_DESC_FORMS, COMPANION_LORE } from "./companionLore.js";

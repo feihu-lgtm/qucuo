@@ -303,8 +303,14 @@ export default { district: {
       醉仙楼: {
         x: 2, y: 1,
         desc: "锦官城的酒楼饭馆。",
-        exits: { n: "都事府" },
+        exits: { n: "都事府", se: "醉仙楼·后厨" },
         buildingId: "restaurant_jingguan",
+      },
+      "醉仙楼·后厨": {
+        x: 4, y: 2,
+        desc: "醉仙楼后院的大厨房，三眼大灶并排烧得正旺，蒸笼叠到房梁，案板上的刀痕叠着刀痕。跑堂端着托盘川流不息，掌灶师傅的炒勺敲得锅沿当当响。百味大比开灶在此——楼里设席评点，灶上真章都从这间厨房出去。",
+        exits: { nw: "醉仙楼" },
+        buildingId: "kitchen_zuixian",
       },
       浣花舫·迎客花厅: {
         x: -3, y: 1,

@@ -3,6 +3,7 @@ export const COMPANION_SLOTS = [
   { key: "pearl", label: "珍珠", beastName: "珍珠", humanName: "夏明珠", aliases: ["珍珠", "小珍珠", "哈瓦夏日", "夏明珠"], beast: true, humanForm: true },
   { key: "panda", label: "墨团", beast: true },
   { key: "asuka", label: "明日香", beast: false },
+  { key: "suTang", label: "苏唐", humanName: "苏唐", aliases: ["苏唐", "小师妹"], beast: false, humanForm: false },
 ];
 
 // 雪豹、珍珠认主入队即化为人形；化形后一律是成年女子，设定、提示词、档案共用这句。
