@@ -116,8 +116,8 @@ export function useWorldRulesRunner({
         ocWanderRule,
         stationedFavorDecayRule,
         lifeFavorDecayRule,
-        // 地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时成亲盛事一并停摆（Review 0001）
-        ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule] : []),
+        // 地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时成亲盛事与跑马会期一并停摆（Review 0001）
+        ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule, paomaFairRule] : []),
         followFavorDriftRule,
         npcLetterRule,
         rendezvousRule,
@@ -144,7 +144,6 @@ export function useWorldRulesRunner({
         yuweiStarRule,
         chefDuelLedgerRule,
         foodNetworkRule,
-        paomaFairRule,
         copyrightRoyaltyRule,
         pouchFreshnessRule,
         estateStartRule,

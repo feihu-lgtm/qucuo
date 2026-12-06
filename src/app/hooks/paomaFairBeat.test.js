@@ -1,5 +1,6 @@
 // PAOMA-5a 会期副本叙事先行：进场/移动/仪程/会场行动走 festival.beat，
 // AI 失败/空正文/stale/换房零状态；成功才落 paomaFestival 系统态 + 真实耗时；世界规则只开张推钟。
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { gameStore } from "../../store/gameStore.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
@@ -87,4 +88,11 @@ describe("PAOMA-5a 世界规则只开张推钟", () => {
     expect(paomaFairRule.run({ time: t(12, 5), room: { name: "后山平台" }, paomaFestival: null })).toBeNull();
     expect(paomaFairRule.run({ time: t(28, 5), room: { name: "后山平台" }, paomaFestival: out.changes.paomaFestival })).toBeNull();
   });
+});
+
+it("Review 0001：地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时会期世界规则不注册", () => {
+  const src = readFileSync(new URL("./useWorldRulesRunner.js", import.meta.url), "utf8");
+  const uses = src.split("\n").filter((l) => /\bpaomaFairRule\b/.test(l) && !/^import /.test(l));
+  expect(uses).toHaveLength(1);
+  expect(uses[0]).toMatch(/weddingRuleEnabled\(import\.meta\.env\) \? \[[^\]]*\bpaomaFairRule\b[^\]]*\] : \[\]/);
 });
