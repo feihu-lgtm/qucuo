@@ -52,7 +52,7 @@ export function stepEffect(state, step) {
       return consumeItem(state, found.item);
     }
     case ACTION_KINDS.STEAL: return stealFromNpc(state, npc);
-    case ACTION_KINDS.COPY_TOME: return adjudicateTomeCopy(state, npc);
+    case ACTION_KINDS.COPY_TOME: return adjudicateTomeCopy(state, npc, { text: step.text });
     case ACTION_KINDS.INVITE: return inviteCompanion(state, npc);
     case ACTION_KINDS.APPEASE: {
       const result = appeaseAngryNpc(state, npc, { kind: "apologize", detail: step.text || "" });

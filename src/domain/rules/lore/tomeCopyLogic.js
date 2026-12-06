@@ -33,7 +33,7 @@ export function isNpcPresentHere(state, npc) {
 }
 
 // gateTomeCopy(state, npc)：纯判门。pass 时带 scroll；refuse 为系统事实行（非正文）。
-export function gateTomeCopy(state, npc) {
+export function gateTomeCopy(state, npc, text = "") {
   npc = withResolvedId(npc);
   if (!npc?.name || !resolveNpcById(npc.id || npc.name)) {
     return { pass: false, refuse: "  此地没有这位人物。" };
@@ -53,13 +53,21 @@ export function gateTomeCopy(state, npc) {
   if (money < TOME_COPY_COST) {
     return { pass: false, refuse: `  抄卷要备纸墨润笔${TOME_COPY_COST}两，你囊中羞涩。` };
   }
+  // 点名卷册 mismatch 拒：玩家明言要抄某卷（蜀/藏/滇），与 NPC 实持不符不乱账
+  text = String(text || "");
+  const mention = { shu: /蜀卷/, zang: /藏卷/, dian: /滇卷/ };
+  for (const [key, re] of Object.entries(mention)) {
+    if (re.test(text) && key !== scroll) {
+      return { pass: false, refuse: `  ${npc.name}身上并没有${{ shu: "《天烹录·蜀卷》", zang: "《天烹录·藏卷》", dian: "《天烹录·滇卷》" }[key]}——他持的是另一卷。` };
+    }
+  }
   return { pass: true, scroll };
 }
 
 // 预裁/重裁同此一闸：pass→FeatureResult（真实 changes+narrationPrompt 提示词事实），拒→无 changes。
 // narrateBeat 通道：AI 写成且最新状态重裁仍过闸才 applyResult——AI 失败/空正文此结果永不落账。
-export function adjudicateTomeCopy(state, npc) {
-  const gate = gateTomeCopy(state, npc);
+export function adjudicateTomeCopy(state, npc, { text } = {}) {
+  const gate = gateTomeCopy(state, npc, text);
   if (!gate.pass) return { logs: gate.refuse ? [{ t: "sys", text: gate.refuse }] : [], kind: "blocked" };
   const scroll = gate.scroll;
   const scrollName = SCROLL_NAMES[scroll];

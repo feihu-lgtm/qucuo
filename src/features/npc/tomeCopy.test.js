@@ -119,3 +119,20 @@ describe("文字意图链接入：封闭集抄录行动路由（不改 src/ui）
     expect(HARD_ACTION_RE.test("今天天气不错")).toBe(false);
   });
 });
+
+describe("Review 回归：点名卷册 mismatch 不乱账 + 输入分流不吞抄录", () => {
+  it("向苏酥点名藏卷→拒零状态（她持蜀卷）；点名蜀卷→过", () => {
+    const npc = holderNpc("shu");
+    const st = presentState(npc);
+    expect(gateTomeCopy(st, npc, "向她抄录藏卷").pass).toBe(false);
+    expect(adjudicateTomeCopy(st, npc, { text: "抄藏卷" }).changes).toBeUndefined();
+    expect(gateTomeCopy(st, npc, "向她借阅抄录蜀卷").pass).toBe(true);
+    expect(gateTomeCopy(st, npc, "借阅抄录").pass).toBe(true); // 不点名按实持
+  });
+  it("routeAutoInput 不把「向苏酥抄录蜀卷吧」当闲聊吞掉", async () => {
+    const { routeAutoInput } = await import("../../domain/rules/input/compositeInput.js");
+    const npc = holderNpc("shu");
+    const r = routeAutoInput("向苏酥抄录蜀卷吧", [{ name: npc.name }]);
+    expect(r.kind).not.toBe("talk");
+  });
+});
