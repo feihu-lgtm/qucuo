@@ -308,6 +308,7 @@ export function resolveStance(conflict, stance, { varTree = {}, attrs = {}, inte
     if (!check.success) return { ...base, mode: "rebuffed", checks: [check] };
     return { ...base, mode: "mediate", checks: [check], ripples: [conflict.sideA.node, conflict.sideB.node].map((target) => ({ target, delta: MEDIATE_REP })) };
   }
+  if (!conflict.prize) return { ...base, mode: "nothing", reason: "场上无宝可摸" };
   const checks = [attributeCheck(attrs, "智谋", { dc: LOOT_DC, seed }), attributeCheck(attrs, "身法", { dc: LOOT_DC, seed })];
   if (checks.every((c) => c.success)) return { ...base, mode: "loot", checks, prize: conflict.prize };
   const a = conflictWaves(conflict, "A");
@@ -371,7 +372,7 @@ export const REPORT_STEPS = Object.freeze(["opening", "rounds", "finish", "resul
 
 export function gauntletReportSkeleton({ conflict, plan, state, roundLines = [], resultLine = null, settlementLines = [], aftermath = [] }) {
   const opening = `【${conflict.label}】${conflict.district}，${conflict.sideA.label}对${conflict.sideB.label}${conflict.prize ? `，争「${conflict.prize}」` : ""}。`;
-  const finish = state ? `车轮战共${state.waveIndex + 1}波、${state.round}回合，${{ win: "己方守住最后一人", lose: "己方尽数倒下", draw: "两边同时力竭", retreat: "你见好就收，抽身而退" }[state.outcome] || "胜负未分"}。` : `${plan?.mode === "loot" ? "你趁乱得手" : plan?.mode === "mediate" ? "双方被你喝止" : "你未下场"}。`;
+  const finish = state ? `车轮战共${state.waveIndex + 1}波、${state.round}回合，${{ win: "己方守住最后一人", lose: "己方尽数倒下", draw: "两边同时力竭", retreat: "你见好就收，抽身而退" }[state.outcome] || "胜负未分"}。` : `${plan?.mode === "loot" ? "你趁乱得手" : plan?.mode === "mediate" ? "双方被你喝止" : plan?.mode === "nothing" ? "场上无宝可摸，你未下场" : "你未下场"}。`;
   const parts = { opening: [opening], rounds: roundLines, finish: [finish], result: resultLine ? [resultLine] : [], settlement: settlementLines, aftermath };
   return REPORT_STEPS.map((step) => ({ step, lines: parts[step] }));
 }

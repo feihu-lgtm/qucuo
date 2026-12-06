@@ -83,6 +83,7 @@ describe("A/B/C/D 四路站队", () => {
   const feud = rollWorldConflict({ district: "锦官城", seed: 1, kind: "feud" });
   const A = feud.sideA.node;
   const B = feud.sideB.node;
+  const treasure = rollWorldConflict({ district: "锦官城", seed: 1, kind: "treasure" });
 
   it("四个选项齐备；帮甲方的声誉预演 = 对乙方记 -STANCE_REP 的涟漪", () => {
     const opts = stanceOptions(feud, {});
@@ -144,22 +145,22 @@ describe("A/B/C/D 四路站队", () => {
   });
 
   it("D 摸宝：眼力（智谋）与身法双检都过才得手，失手遭双边围攻", () => {
-    const plans = Array.from({ length: 30 }, (_, s) => resolveStance(rollWorldConflict({ district: "锦官城", seed: s, kind: "feud" }), "D", { attrs: strong, intent: "loot" }));
+    const plans = Array.from({ length: 30 }, (_, s) => resolveStance(rollWorldConflict({ district: "锦官城", seed: s, kind: "treasure" }), "D", { attrs: strong, intent: "loot" }));
     for (const p of plans) {
       expect(p.checks.map((c) => c.stat)).toEqual(["智谋", "身法"]);
       expect(p.mode).toBe(p.checks.every((c) => c.success) ? "loot" : "gauntlet");
     }
     expect(plans.filter((p) => p.mode === "loot").length).toBeGreaterThan(15);
-    const bad = resolveStance(feud, "D", { attrs: weak, intent: "loot" });
+    const bad = resolveStance(treasure, "D", { attrs: weak, intent: "loot" });
     expect(bad.mode).toBe("gauntlet");
     expect(bad.allyNpcs).toEqual([]);
     const ids = bad.enemyWaves.flat().map((n) => n.id);
-    for (const n of [...conflictWaves(feud, "A").flat(), ...conflictWaves(feud, "B").flat()]) expect(ids).toContain(n.id);
+    for (const n of [...conflictWaves(treasure, "A").flat(), ...conflictWaves(treasure, "B").flat()]) expect(ids).toContain(n.id);
     expect(settleStance({}, bad, "win").applied).toEqual({});
   });
 
   it("双边围攻也守 2v2：围攻者入车轮队列，场上不超过 2 人", () => {
-    const bad = resolveStance(feud, "D", { attrs: weak, intent: "loot" });
+    const bad = resolveStance(treasure, "D", { attrs: weak, intent: "loot" });
     const g = createGauntlet({ allies: [], waves: bad.enemyWaves.map((w) => w.map((n) => ({ id: n.id, alive: true, hp: [...n.combatStats.hp], energy: [10, 10] }))) });
     expect(g.enemyField.length).toBeLessThanOrEqual(FIELD_MAX);
   });
@@ -258,5 +259,18 @@ describe("Review 回归：劝和两边涟漪合并后再夹取", () => {
     const vt = { 世界: { 势力声誉: { [A]: 95, [B]: -98 }, 威望: 3 } };
     const plan = resolveStance(feud, "A");
     expect(settleStance(vt, plan, "win")).toEqual(applyFactionRipple(vt, B, -STANCE_REP));
+  });
+});
+
+describe("Review 回归：无彩头的冲突摸不到宝", () => {
+  it("势力火并没有彩头，摸宝不检定、不得手，战报不写得手", () => {
+    const feud = rollWorldConflict({ district: "锦官城", seed: 1, kind: "feud" });
+    expect(feud.prize).toBeNull();
+    const plan = resolveStance(feud, "D", { attrs: strong, intent: "loot" });
+    expect(plan.mode).toBe("nothing");
+    expect(plan.prize).toBeUndefined();
+    const finish = gauntletReportSkeleton({ conflict: feud, plan })[2].lines[0];
+    expect(finish).not.toContain("得手");
+    expect(settleStance({}, plan, "win").applied).toEqual({});
   });
 });
