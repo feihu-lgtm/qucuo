@@ -48,7 +48,11 @@ export function migrateMartialDims(char = {}) {
   const dims = { ...defaults.dims, 内功: neigong };
 
   const existing = char.martialDims;
-  if (!existing || typeof existing !== "object") return { dims, arts };
+  if (!existing || typeof existing !== "object") {
+    // 迁移底子快照：加成只算「超出底子」的修炼量，迁移瞬间各项加成恰为 0——
+    // 保证迁移后的旧档与未迁移档战斗结算逐字节一致（错账红线）。
+    return { dims, arts, base: { ...dims } };
+  }
 
   // 已有 martialDims（新档/迁移后重读）：逐键清洗，缺项按迁移值兜底，
   // 非法值钳回 0–100，未知键丢弃（防脏数据漫进战斗结算）。
@@ -60,7 +64,11 @@ export function migrateMartialDims(char = {}) {
   for (const k of ART_KEYS) {
     cleanArts[k] = existing.arts && k in existing.arts ? clampGong(existing.arts[k]) : arts[k];
   }
-  return { dims: cleanDims, arts: cleanArts };
+  // 已有档：保留原底子快照；缺底子（手写/脏档）按当前迁移值补，同样不白送
+  const base = { ...dims, ...(existing.base && typeof existing.base === "object" ? existing.base : {}) };
+  const cleanBase = {};
+  for (const k of DIM_KEYS) cleanBase[k] = clampGong(base[k] ?? dims[k]);
+  return { dims: cleanDims, arts: cleanArts, base: cleanBase };
 }
 
 // 迁移挂载点：输入 char 返回补好 martialDims 的新 char（原字段一律不动）。
@@ -77,6 +85,10 @@ export function dimOf(char, key) {
 export function artOf(char, key) {
   const v = char?.martialDims?.arts?.[key];
   return ART_KEYS.includes(key) ? clampGong(v ?? 0) : 0;
+}
+export function baseOf(char, key) {
+  const v = char?.martialDims?.base?.[key];
+  return DIM_KEYS.includes(key) ? clampGong(v ?? 0) : 0;
 }
 export function hasMartialDims(char) {
   return !!(char?.martialDims?.dims && char?.martialDims?.arts);
@@ -98,38 +110,38 @@ export function gainArt(char, key, amount) {
 //    战斗结算走原公式逐字不变）────────────────────────────
 // 轻功→先手：在身法比较上加成，每 25 点轻功合 1 点等效身法（满 100 = +4）
 export function firstStrikeBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "轻功") / 25 : 0;
+  return hasMartialDims(char) ? Math.max(0, dimOf(char, "轻功") - baseOf(char, "轻功")) / 25 : 0;
 }
 // 耳功→闪避：额外闪避概率（满 100 = +0.10）
 export function dodgeBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "耳功") / 1000 : 0;
+  return hasMartialDims(char) ? Math.max(0, dimOf(char, "耳功") - baseOf(char, "耳功")) / 1000 : 0;
 }
 // 硬功→防御：基础防御加成系数（满 100 = +20%）
 export function defenseCoefBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "硬功") / 500 : 0;
+  return hasMartialDims(char) ? Math.max(0, dimOf(char, "硬功") - baseOf(char, "硬功")) / 500 : 0;
 }
 // 眼功→暴击/识破（满 100 = +0.10 暴击概率），供战斗暴击与鉴宝/识破复用
 export function critBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "眼功") / 1000 : 0;
+  return hasMartialDims(char) ? Math.max(0, dimOf(char, "眼功") - baseOf(char, "眼功")) / 1000 : 0;
 }
 // 软功→反击/解控加成（满 100 = +0.10）
 export function counterBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "软功") / 1000 : 0;
+  return hasMartialDims(char) ? Math.max(0, dimOf(char, "软功") - baseOf(char, "软功")) / 1000 : 0;
 }
 // 内功→抗异常/回气微调（满 100 = +0.10）
 export function resistBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "内功") / 1000 : 0;
+  return hasMartialDims(char) ? Math.max(0, dimOf(char, "内功") - baseOf(char, "内功")) / 1000 : 0;
 }
 
 // ── 江湖生活接口（鉴宝/听墙角/厨艺的确定性读取点，供各系统调用，
 //    本批不改写那些系统内部）────────────────────────────
 // 鉴宝/赌石看料：眼功识破加成（满 100 = +0.15）
 export function appraisalBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "眼功") / 1000 * 1.5 : 0;
+  return hasMartialDims(char) ? (Math.max(0, dimOf(char, "眼功") - baseOf(char, "眼功")) / 1000) * 1.5 : 0;
 }
 // 听墙角：耳功截获加成（满 100 = +0.15）
 export function eavesdropBonus(char) {
-  return hasMartialDims(char) ? dimOf(char, "耳功") / 1000 * 1.5 : 0;
+  return hasMartialDims(char) ? (Math.max(0, dimOf(char, "耳功") - baseOf(char, "耳功")) / 1000) * 1.5 : 0;
 }
 // 厨艺五项评分之外功项：所练几艺均值（0–100），供 computeBaseScore 读
 export function kitchenArtMean(char, artKeys = []) {

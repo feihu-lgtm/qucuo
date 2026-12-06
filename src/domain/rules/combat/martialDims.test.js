@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   DIM_KEYS, ART_KEYS, DIM_BASELINE,
   createDefaultMartialDims, migrateMartialDims, withMartialDims,
-  dimOf, artOf, hasMartialDims, gainDim, gainArt,
+  dimOf, artOf, baseOf, hasMartialDims, gainDim, gainArt,
   firstStrikeBonus, dodgeBonus, defenseCoefBonus, critBonus, counterBonus, resistBonus,
   appraisalBonus, eavesdropBonus, kitchenArtMean,
 } from "./martialDims.js";
@@ -115,15 +115,44 @@ describe("战斗接缝：无 martialDims 旧档行为逐字不变（对照测试
     expect(firstStrikeBonus({ martialDims: { dims: { 轻功: 0 }, arts: {} } })).toBe(0);
   });
 
-  it("结算对照：同种子下同输入，无 martialDims 的结算输出含伤害数值且类型合法", () => {
-    const a = mkSide({ name: "甲" });
-    const b = mkSide({ name: "乙" });
-    const results = runNTimes(a, b, 10);
-    for (const r of results) {
-      expect(r.damageToA + r.damageToB).toBeGreaterThanOrEqual(0);
-      expect(Number.isFinite(r.damageToA)).toBe(true);
-      expect(Number.isFinite(r.damageToB)).toBe(true);
-    }
+  it("结算对照（错账红线）：迁移后的旧档 vs 未迁移裸档，同 rng 序列逐字节一致", async () => {
+    const { setSeed } = await import("../../../utils/rng.js");
+    const bare = { name: "乙", hp: [100, 100], energy: [4, 4], baseAtk: 30, equipAtk: 0, equipDef: 0,
+      special: { 体魄: 5, 身法: 5 }, neigong: 10, waigong: 30,
+      move: { name: "守势", baseDamageMultiplier: 0.6, type: "防御", dodgeChance: 0.5 }, statusSlots: {} };
+    const atk = mkSide({ name: "甲" });
+    const runOnce = (defender) => {
+      setSeed(12345);
+      return resolveTurn(JSON.parse(JSON.stringify(atk)), JSON.parse(JSON.stringify(defender)));
+    };
+    const bareResult = runOnce(bare);
+    const migratedResult = runOnce(withMartialDims(bare));
+    expect(JSON.stringify(migratedResult)).toBe(JSON.stringify(bareResult));
+    //  sanity：两次跑确实有结算内容（防空转）
+    expect(bareResult.damageToA + bareResult.damageToB).toBeGreaterThanOrEqual(0);
+    // 先手/对撞场景同验：纯攻击互殴同种子逐字节一致
+    const mkAtk = (extra = {}) => mkSide({ name: "丙", move: { name: "直拳", baseDamageMultiplier: 1, type: "攻击" }, ...extra });
+    const runClash = (a, b) => {
+      setSeed(777);
+      return resolveTurn(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
+    };
+    const defenderBare = mkAtk({ name: "丁", neigong: 20, waigong: 20 });
+    const clashBare = runClash(mkAtk(), defenderBare);
+    const clashMig = runClash(mkAtk(), withMartialDims(defenderBare));
+    expect(JSON.stringify(clashMig)).toBe(JSON.stringify(clashBare));
+  });
+
+  it("底子快照：迁移瞬间各加成恰为 0，gainDim 超出底子后才产生加成", () => {
+    const legacy = { neigong: 40, waigong: 55 };
+    const migrated = withMartialDims(legacy);
+    expect(firstStrikeBonus(migrated)).toBe(0);
+    expect(dodgeBonus(migrated)).toBe(0);
+    expect(defenseCoefBonus(migrated)).toBe(0);
+    expect(resistBonus(migrated)).toBe(0); // 内功虽 40 但底子即 40，不白送
+    expect(baseOf(migrated, "内功")).toBe(40);
+    expect(baseOf(migrated, "轻功")).toBe(DIM_BASELINE);
+    const trained = { ...migrated, martialDims: gainDim(migrated, "轻功", 30) };
+    expect(firstStrikeBonus(trained)).toBeCloseTo(30 / 25);
   });
 
   it("带 martialDims 的硬功防御者比裸装少受伤（防御接缝生效）", () => {
