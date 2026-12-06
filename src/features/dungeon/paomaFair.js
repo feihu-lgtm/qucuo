@@ -1,6 +1,9 @@
 // PAOMA-5a 跑马会期副本 features 层：探闸/落账纯函数 + 世界规则（只开张推钟）。
 // 进场/移动/仪程/会场行动全走 narratePaomaFairBeat（festival.beat）叙事先行：probe → withAI → 守卫 → 最新状态重裁 settle。
 // 状态只写系统态 paomaFestival（不进 varTree，AI 不可写）与 time（真实耗时）。
+import { pinMidnightDraw } from "../../domain/rules/festival/rules.js";
+import { organizerBackendOf, SECURITY_TIERS } from "../../domain/rules/dungeon/organizerBackend.js";
+import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import {
   FAIR_DISTRICT,
   fairAct,
@@ -59,11 +62,21 @@ export function settleFairAct(state, p = {}) {
 }
 
 /** 世界规则：会期开张 + 仪程钟推到当下 + 离场清落脚；不替玩家进场/移动/办仪程。 */
+export function midnightSecurityOf(state) {
+  const m = getPaomaCycleInfo(state?.time || 0).monthIndex;
+  const tier = organizerBackendOf(state?.varTree, `paomaFair_${m}`)?.config?.安保;
+  return SECURITY_TIERS[tier] || SECURITY_TIERS.无;
+}
+
 export const paomaFairRule = {
   id: "paoma5aFair",
   deps: (state) => [Math.floor(state?.time || 0), state?.room?.name],
   run: (state) => {
-    const next = tickPaomaFair(state?.paomaFestival, { time: state?.time || 0, roomName: state?.room?.name || null });
+    const ticked = tickPaomaFair(state?.paomaFestival, { time: state?.time || 0, roomName: state?.room?.name || null });
+    const fest = ticked || state?.paomaFestival;
+    // PAOMA-5b 子夜只抽事件（钉签），化解留玩家本人；安保读会首后台安保档，5c 前缺省视同无安保。
+    const pinned = pinMidnightDraw({ ...state, paomaFestival: fest }, { security: midnightSecurityOf(state) });
+    const next = pinned || ticked;
     return next ? { changes: { paomaFestival: next } } : null;
   },
 };

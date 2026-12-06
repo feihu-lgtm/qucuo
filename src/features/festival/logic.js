@@ -38,6 +38,7 @@ import {
 } from "../../domain/rules/festival/rules.js";
 import { NIGHT_SCENE_PROMPTS } from "../../domain/data/festival/nightScenes.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
+import { slainNames, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
 // U10 转口：UI 不直引 domain/rules（层红线的棘轮只减不增）。
 export { INN_FEED_COST, INN_BATH_COST, INN_FEED_ITEM, innEventFlag, horseFedFlag } from "../../domain/rules/festival/paomaInn.js";
 export { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
@@ -681,7 +682,8 @@ export function settleNightTogether(state, name, dayIdx) {
 // paomaFestival 是系统状态（不是 varTree，AI mvu 写不到）：权威 0..100 初始 60，
 // midnight[monthIndex] 记当届子夜 {eventId, outcome}。首届仍推 paoma_ziye（一生一次），
 // 以后各届只改权威不推任务：拔刀护会胜 +20 / 避让 −15 / 落败 −25，夹 0..100。
-export const MIDNIGHT_AUTHORITY = { defended: 20, yielded: -15, lost: -25 };
+// PAOMA-5b：赔银了事 paid 只挣回小半脸面（+5）。
+export const MIDNIGHT_AUTHORITY = { defended: 20, paid: 5, yielded: -15, lost: -25 };
 
 export function paomaFestivalOf(state) {
   return state.paomaFestival || { authorityScore: 60, lastMonthIndex: null, contests: {}, midnight: {} };
@@ -731,12 +733,31 @@ export function pendingMidnightEvent(state, rng) {
   const monthIndex = getPaomaCycleInfo(state.time).monthIndex;
   const fest = paomaFestivalOf(state);
   if ((fest.midnight || {})[monthIndex]) return null; // 当届已了（C-14 防重）
-  // 首届路径：paoma_ziye 一生一次的任务还没落——旗与完成态都查；已了则此后各届只走权威账。
-  const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+  // PAOMA-5b：世界规则子时已钉签——以钉签为准，同届后续人情/暗流变化不改抽中的那一路。
+  const pin = (fest.midnightDraw || {})[monthIndex];
+  if (pin && MIDNIGHT_EVENTS[pin.eventId] && !rng) {
+    return pin.rider ? { ...MIDNIGHT_EVENTS[pin.eventId], rider: pin.rider } : MIDNIGHT_EVENTS[pin.eventId];
+  }
   // 加权抽取 seeded by 届数——同届重裁同一桩（U9 种子化同律）。
   const roll = rng || seededRand(0, `paomaMidnight|${monthIndex}`);
   const rngFn = typeof roll === "function" ? roll : () => roll;
-  return pickMidnightEvent({ varTree: state.varTree, flags, rng: rngFn });
+  return pickMidnightEvent({
+    varTree: state.varTree, flags, rng: rngFn,
+    day: Math.floor((state.time || 0) / 24), companionState: state.companionState,
+  });
+}
+
+// PAOMA-5b 骑手横死：避让或武解落败 → 被盯上的真实骑手死讯落既有生死簿（recordLethalOutcome 同链）。
+// 已在簿上（死/垂死/假死）的人不重写。
+export function riderDeathChange(state, rider) {
+  if (!rider?.name) return null;
+  const turn = state.time || 0;
+  return (prev) => {
+    if (slainNames(prev).has(rider.name)) return prev;
+    const world = prev?.世界 || {};
+    const book = recordLethalOutcome(world.生死 || {}, { name: rider.name }, { status: "dead" }, { turn, place: PAOMA_VENUE.district });
+    return book ? { ...(prev || {}), 世界: { ...world, 生死: book } } : prev;
+  };
 }
 
 // 袖手旁观（避让）：直接推进 paoma_ziye 的 yield 分支。
@@ -753,6 +774,8 @@ export function resolveMidnightYield(state, eventId = "yield") {
     changes.flags = [...flags, MIDNIGHT_FLAG];
     mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
   }
+  const pending = pendingMidnightEvent(state);
+  if (pending?.id === "hengsi" && pending.rider) mergeChanges(changes, { varTree: riderDeathChange(state, pending.rider) });
   return {
     changes,
     logs: [{ t: "sys", text: `  【子夜之变】你没有出手。土司权威 ${outcome.delta}（现 ${changes.paomaFestival.authorityScore}）。` }],
@@ -781,6 +804,7 @@ export function settleMidnightChoice(state, { event, choice } = {}) {
     `事件：跑马大会子夜之变·${event?.title || "变故"}`,
     `引子（提示词素材，不得照抄）：${event?.intro || ""}`,
     `玩家选择：${choice?.label || "避其锋芒"}`,
+    ...(event?.id === "hengsi" && pendingMidnightEvent(state)?.rider ? [`系统事实：被盯上的骑手${pendingMidnightEvent(state).rider.name}没人救，死在了马厩后帐。`] : []),
     `土司权威 ${MIDNIGHT_AUTHORITY.yielded}（避让）`,
   ].join("\n");
   return { ...out, facts };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FESTIVAL_CONTESTS, FESTIVAL_COMPANIONS } from "../../data/festival/festivalData.js";
+import { FESTIVAL_CONTESTS, FESTIVAL_COMPANIONS, MIDNIGHT_EVENTS, MIDNIGHT_RESOLVE } from "../../data/festival/festivalData.js";
+import { seededRand } from "../../../utils/seededRandom.js";
 import {
   companionCandidates,
   contestScore,
@@ -63,15 +64,15 @@ describe("跑马大会规则", () => {
     expect(isMidnightHour(0)).toBe(false);
   });
 
-  it("子夜之变：三选一，事件与选项齐备", () => {
+  it("子夜之变：六路齐备（PAOMA-5b），每路都有避让项与化解口径", () => {
     const seen = new Set();
-    for (let i = 0; i < 40; i++) seen.add(pickMidnightEvent().id);
-    expect([...seen].sort()).toEqual(["guan", "xie", "zei"]);
+    for (let i = 0; i < 400; i++) seen.add(pickMidnightEvent({ rng: seededRand(i, "six") }).id);
+    expect([...seen].sort()).toEqual(["caitou", "dupan", "guan", "hengsi", "xie", "zei"]);
     for (const id of seen) {
-      const ev = pickMidnightEvent();
-      expect(ev.choices.length).toBeGreaterThan(0);
-      expect(ev.choices.some((c) => c.kind === "combat")).toBe(true);
-      expect(ev.choices.some((c) => c.kind === "yield")).toBe(true);
+      expect(MIDNIGHT_EVENTS[id].choices.some((c) => c.kind === "yield")).toBe(true);
+      expect(MIDNIGHT_RESOLVE[id]).toBeTruthy();
     }
+    // 旧三路决斗链选项保留
+    for (const id of ["guan", "zei", "xie"]) expect(MIDNIGHT_EVENTS[id].choices.some((c) => c.kind === "combat")).toBe(true);
   });
 });

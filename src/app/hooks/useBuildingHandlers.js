@@ -506,6 +506,23 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     });
   }, [captureUndo]);
 
+  // PAOMA-5b 子夜之变主动化解：mode talk/pay/fight（暂无界面入口，供后续 UI 接线）。
+  // 决斗链（旧三路 combat 选项）在打时拒开，避免同届双落账。
+  const handleFestivalMidnightResolve = useCallback((mode) => {
+    if (isFestivalKindInFlight("midnight")) {
+      applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故正酣，稍待片刻。" }] });
+      return;
+    }
+    const epoch = getGameEpoch();
+    narrateFestivalBeat({
+      kind: "midnightResolve",
+      payload: { mode },
+      captureUndo,
+      isStale: () => isGameEpochStale(epoch),
+      roomName: gameStore.getState().room?.name,
+    });
+  }, [captureUndo]);
+
   // PAOMA-4d 放假风声（暂无界面入口，供后续 UI 接线）。
   const handleFestivalRumor = useCallback((contestId, npcId) => {
     const epoch = getGameEpoch();
@@ -700,7 +717,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       return;
     }
     // Review F1：避让叙事在飞——此刻开决斗，叙事先落记 yielded，打赢也被当届防重拒掉。
-    if (isFestivalKindInFlight("midnight")) {
+    if (isFestivalKindInFlight("midnight") || isFestivalKindInFlight("midnightResolve")) {
       applyResult(featureCtx(), { logs: [{ t: "err", text: "  变故正酣，稍待片刻再动手。" }] });
       return;
     }
@@ -728,6 +745,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleFestivalNight,
     handleFestivalWubi,
     handleFestivalMidnight,
+    handleFestivalMidnightResolve,
     handlePaomaInnEvent,
     handlePaomaFeed,
     handlePaomaBath,

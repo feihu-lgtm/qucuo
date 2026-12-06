@@ -237,8 +237,8 @@ export const MIDNIGHT_EVENTS = {
   },
   zei: {
     id: "zei",
-    title: "山贼劫会",
-    intro: "人堆刚散，一伙过路响马从狼曲方向摸下来——酒气混着刀风，先抢了收摊最慢的账箱。",
+    title: "雪棒棒劫会",
+    intro: "人堆刚散，一伙雪棒棒马贼从狼曲方向摸下来——酒气混着刀风，先抢了收摊最慢的账箱。",
     choices: [
       {
         kind: "combat", label: "截住他们", flag: "paoma_ziye_zei",
@@ -250,8 +250,8 @@ export const MIDNIGHT_EVENTS = {
   },
   xie: {
     id: "xie",
-    title: "邪教乱党",
-    intro: "夜市深处飘起一股甜得发腻的香——几个人影借着香火诵经声往人群里钻，袖口露出欢喜教的缠枝纹。",
+    title: "烂经筒乱党",
+    intro: "夜市深处飘起一股甜得发腻的香——几个人影摇着烂经筒、借诵经声往人群里钻，袖口露出邪教的缠枝纹。",
     choices: [
       {
         kind: "combat", label: "搅破他们的局", flag: "paoma_ziye_xie",
@@ -261,7 +261,37 @@ export const MIDNIGHT_EVENTS = {
       { kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" },
     ],
   },
+  // PAOMA-5b 新三路：只设避让一项旧选项，化解走 midnightResolve（文解/赔银/武解车轮战）。
+  dupan: {
+    id: "dupan",
+    title: "赌坊翻脸",
+    intro: "盘口收档时，坐庄的赌坊掌柜忽然翻脸——说今夜的账有人做了手脚，打手把庄口围了个水泄不通。",
+    choices: [{ kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" }],
+  },
+  caitou: {
+    id: "caitou",
+    title: "彩头失窃",
+    intro: "彩门下供着的头彩不见了——守夜人只记得一阵风过，几道黑影钻进了收摊的人潮。",
+    choices: [{ kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" }],
+  },
+  hengsi: {
+    id: "hengsi",
+    title: "骑手横死",
+    intro: "马厩后帐一声闷响——有人摸黑要取一名骑手的命，刀光就在帐帘后头。",
+    choices: [{ kind: "yield", label: "袖手旁观", flag: "paoma_ziye_yield" }],
+  },
 };
+
+// PAOMA-5b 子夜化解口径（确定性）：talk 口才/魅力取高者达 dc 即说退；pay 照数赔银（null 不收银）；
+// foes 武解敌队——group 取暗流真生成徒众（streetCrime），否则为事件定员角色。
+export const MIDNIGHT_RESOLVE = Object.freeze({
+  guan: { talk: 7, pay: 60, foes: [{ name: "锦官城缉查队差头", levelCap: 4 }, { name: "锦官城缉查队差役", levelCap: 2 }] },
+  zei: { talk: 8, pay: 50, group: "xuebangbang" },
+  xie: { talk: 7, pay: null, group: "lanjingtong" },
+  dupan: { talk: 6, pay: 80, foes: [{ name: "赌坊打手头", levelCap: 3 }, { name: "赌坊打手", levelCap: 2 }] },
+  caitou: { talk: 6, pay: 40, foes: [{ name: "偷彩贼", levelCap: 2 }, { name: "偷彩贼的帮手", levelCap: 1 }] },
+  hengsi: { talk: 8, pay: null, foes: [{ name: "帐后刺客", levelCap: 4 }] },
+});
 
 // 集市摊位（总纲 4.1 外围集市）：全部收进「跑马集市」一家商行的货架，
 // 摊型靠物品描述区分，不另开房间。

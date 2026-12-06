@@ -62,7 +62,7 @@ export default { quest: {
     type: "QT_DEFEND",
     title: "跑马大会·子夜护会",
     giver: null,
-    description: "子夜变故——官府查封、山贼劫会、邪教乱党，三样只来一样。处置得当，大会来年照办；袖了手，土司的威望就再少一分。",
+    description: "子夜变故——官府查封、雪棒棒劫会、烂经筒乱党、赌坊翻脸、彩头失窃、骑手横死，六样只来一样。处置得当，大会来年照办；袖了手，土司的威望就再少一分。",
     stages: [
       {
         id: "s1_event",

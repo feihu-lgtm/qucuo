@@ -397,3 +397,30 @@ describe("收件人节期挪位仍可交付（U7/U8 咬合）", () => {
     expect(questAdvanceBlocker(state, quest, stage)).toBeNull();
   });
 });
+
+describe("PAOMA-5b 子夜主动化解叙事先行", () => {
+  const talker = { name: "主角", special: { 口才: 9, 魅力: 9 }, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] };
+  const st0 = () => prep({ time: t(30, 23), char: talker, paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "dupan" } } } });
+  const snapMid = () => JSON.stringify((({ time, paomaFestival, char, varTree }) => ({ time, paomaFestival, char, varTree }))(gameStore.getState()));
+
+  it("AI 失败 / 空正文 / stale：零状态（不扣银不耗时不落当届）", async () => {
+    for (const extra of [{ narrateOverride: failNarrate }, { narrateOverride: emptyNarrate }, { narrateOverride: okNarrate, isStale: () => true }]) {
+      st0();
+      const before = snapMid();
+      await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, roomName: "后山平台", ...extra });
+      expect(snapMid()).toBe(before);
+    }
+  });
+
+  it("成功：赔银真扣、当届记 paid；同届再化解被拒", async () => {
+    st0();
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.char.money).toBe(20);
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "dupan", outcome: "paid" });
+    const before = snapMid();
+    gameStore.setState({ time: t(30, 23) });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "talk" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    expect(gameStore.getState().paomaFestival).toEqual(JSON.parse(before).paomaFestival);
+  });
+});

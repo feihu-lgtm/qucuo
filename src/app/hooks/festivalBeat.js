@@ -33,6 +33,7 @@ import {
   settleInnBath,
 } from "../../domain/rules/festival/paomaInn.js";
 import { probeDope, settleDope, probeBank, settleBank, probeRumor, settleRumor } from "../../features/festival/paomaScheme.js";
+import { probeMidnightResolve, settleMidnightResolve } from "../../features/festival/paomaMidnight.js";
 
 const webAi = createWebAi();
 const inFlightBeats = new Set();
@@ -49,6 +50,7 @@ const PROBES = {
   invite: (state, p) => probeInviteCompanion(state, p.name),
   night: (state, p) => probeNightTogether(state, p.name),
   midnight: (state) => probeMidnightChoice(state),
+  midnightResolve: (state, p) => probeMidnightResolve(state, p),
   innEvent: (state, p) => probeInnEvent(state, p),
   feed: (state) => probeFeedHorse(state),
   bath: (state) => probeInnBath(state),
@@ -63,6 +65,7 @@ const SETTLES = {
   invite: (state, p) => settleInviteCompanion(state, p.name),
   night: (state, p) => settleNightTogether(state, p.name),
   midnight: (state, p) => settleMidnightChoice(state, p),
+  midnightResolve: (state, p) => settleMidnightResolve(state, p),
   innEvent: (state, p) => settleInnEvent(state, p),
   feed: (state) => settleFeedHorse(state),
   bath: (state) => settleInnBath(state),
@@ -77,6 +80,7 @@ const SCENES = {
   invite: "后山平台·集市外围",
   night: "后山平台·夜色",
   midnight: "后山平台·子夜",
+  midnightResolve: "后山平台·子夜",
   innEvent: "后山平台·客栈",
   feed: "后山平台·马厩后帐",
   bath: "后山平台·暖汤浴阁",

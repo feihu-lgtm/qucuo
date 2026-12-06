@@ -6,8 +6,15 @@ import {
   FESTIVAL_COMPANIONS,
   FESTIVAL_COMPANION_FAVOR,
   MIDNIGHT_EVENTS,
+  RACE_FIELD,
 } from "../../data/festival/festivalData.js";
 import { isRace4Tactics, resolveRace4 } from "./paomaEvents.js";
+import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
+import { readFavorLedger, overdueDebts } from "../life/favorLedger.js";
+import { slainNames } from "../combat/lethal.js";
+import { isCompanionUnlockedByName } from "../companion/companion.js";
+import { getPaomaCycleInfo } from "./paomaSchedule.js";
+import { seededRand } from "../../../utils/seededRandom.js";
 
 // 赛事窗口判定：contest.window = [起, 讫]（含起不含讫），unit = state.time（时）。
 export function isContestOpen(contest, hour) {
@@ -159,20 +166,66 @@ export function isMidnightHour(hour) {
   return hour === 23;
 }
 
-// 子夜之变：三选一随机事件。
-// #752 U11 设计稿 3.6：faction 加权——只用 main 已有势力键与已有 flag。
-export function pickMidnightEvent({ varTree, flags = [], rng = random } = {}) {
+// PAOMA-5b 六路子夜之变（设计稿「子夜之变 6 大动态分支」）：
+// 旧三路势力声誉加权照旧；劫会/乱党再乘暗流活跃度（断线账 outlawUnrestRate）；
+// 赌坊翻脸随人情账逾期欠债人数抬；会首安保 suppress 压劫/乱/偷/凶四路，撤空设伏反抬 1.5 倍；
+// 骑手横死只在有真实在世、未入队骑手时入池。security 缺省（5c 会首后台未定）视同无安保。
+export const MIDNIGHT_CRIME_EVENTS = Object.freeze(["zei", "xie", "caitou", "hengsi"]);
+export const MIDNIGHT_AMBUSH_RATE = 1.5;
+
+export function livingRiders(varTree, companionState) {
+  const slain = slainNames(varTree);
+  return RACE_FIELD.filter((r) => !slain.has(r.name) && !isCompanionUnlockedByName(companionState, r.name));
+}
+
+export function midnightWeights({ varTree, flags = [], day = 0, security = null, companionState = null } = {}) {
   const rep = (f) => factionRepOf(varTree, f);
-  const weights = [
-    ["guan", rep("锦官城") < 0 ? 45 : 25],
-    ["zei", rep("黑风寨") < 0 ? 40 : 15],
-    ["xie", flags.includes("huanxijiao_dushi_reconciled") ? 10 : (rep("欢喜教") < 0 ? 35 : 20)],
-  ];
+  const unrest = (id) => outlawUnrestRate(varTree, id);
+  const overdue = overdueDebts(readFavorLedger(varTree), day).size;
+  const suppress = Math.min(1, Math.max(0, Number(security?.suppress) || 0));
+  const crime = security?.hongmen ? MIDNIGHT_AMBUSH_RATE : 1 - suppress;
+  const riders = livingRiders(varTree, companionState).length;
+  const raw = {
+    guan: rep("锦官城") < 0 ? 45 : 25,
+    zei: (rep("黑风寨") < 0 ? 40 : 15) * unrest("xuebangbang"),
+    xie: (flags.includes("huanxijiao_dushi_reconciled") ? 10 : (rep("欢喜教") < 0 ? 35 : 20)) * unrest("lanjingtong"),
+    dupan: Math.min(40, 10 + overdue * 10),
+    caitou: 15,
+    hengsi: riders ? 10 : 0,
+  };
+  return Object.entries(raw).map(([key, w]) => [key, Math.round((MIDNIGHT_CRIME_EVENTS.includes(key) ? w * crime : w) * 100) / 100]);
+}
+
+// 确定性抽取：rng 由调用方按届种子化；横死另抽一名在世骑手（同 rng 续抽，同届同人）。
+export function pickMidnightEvent({ varTree, flags = [], rng = random, day = 0, security = null, companionState = null } = {}) {
+  const weights = midnightWeights({ varTree, flags, day, security, companionState });
   const total = weights.reduce((a, [, w]) => a + w, 0);
   let roll = rng() * total;
-  let picked = weights[weights.length - 1][0];
-  for (const [key, w] of weights) { roll -= w; if (roll < 0) { picked = key; break; } }
-  return MIDNIGHT_EVENTS[picked];
+  let picked = weights.find(([, w]) => w > 0)?.[0] || "guan";
+  for (const [key, w] of weights) { if (w <= 0) continue; roll -= w; if (roll < 0) { picked = key; break; } }
+  if (picked !== "hengsi") return MIDNIGHT_EVENTS[picked];
+  const riders = livingRiders(varTree, companionState);
+  const rider = riders[Math.min(riders.length - 1, Math.floor(rng() * riders.length))];
+  return { ...MIDNIGHT_EVENTS.hengsi, rider: { name: rider.name, npcId: rider.npcId } };
+}
+
+// PAOMA-5b 世界规则只抽事件：正日子时把当届抽中的一路钉进 paomaFestival.midnightDraw（只留近 3 届），
+// 不替玩家化解、不动权威与生死；当届已了或已钉返 null。security 由会首后台安保档折算（缺省无安保）。
+export const MIDNIGHT_DRAW_KEEP = 3;
+export function pinMidnightDraw(state, { security = null } = {}) {
+  const time = Number(state?.time) || 0;
+  const cycle = getPaomaCycleInfo(time);
+  if (cycle.phase !== "active" || !isMidnightHour(time % 24)) return null;
+  const fest = state?.paomaFestival || { authorityScore: 60, lastMonthIndex: null, contests: {}, midnight: {} };
+  const m = cycle.monthIndex;
+  if ((fest.midnight || {})[m] || (fest.midnightDraw || {})[m]) return null;
+  const ev = pickMidnightEvent({
+    varTree: state?.varTree, flags: state?.flags || [], rng: seededRand(0, `paomaMidnight|${m}`),
+    day: Math.floor(time / 24), security, companionState: state?.companionState,
+  });
+  const kept = Object.entries(fest.midnightDraw || {}).filter(([k]) => Number(k) > m - MIDNIGHT_DRAW_KEEP);
+  const pin = { eventId: ev.id, ...(ev.rider ? { rider: ev.rider } : {}) };
+  return { ...fest, midnightDraw: { ...Object.fromEntries(kept), [m]: pin } };
 }
 
 // 跑马大会彩蛋旗「paoma_caidan_discount」：拿到彩旗情面后跑马集市全场八折。
