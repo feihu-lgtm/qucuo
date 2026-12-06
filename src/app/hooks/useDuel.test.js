@@ -162,7 +162,9 @@ describe("duel battle report", () => {
       await vi.waitFor(() => expect(gameStore.getState().log.some((entry) => entry.fillProse)).toBe(true));
       const texts = gameStore.getState().log.map((entry) => entry.text.trim());
       const round = texts.findIndex((text) => text.startsWith("第1回合"));
-      expect(texts[round + 1]).toBe("拳风扑面，才旦侧身不及。");
+      // BATTLE-2 回填覆盖：描写占原位，带点数的账行收折到其下
+      expect(texts[round - 1]).toBe("拳风扑面，才旦侧身不及。");
+      expect(gameStore.getState().log[round].folded).toBe(true);
       expect(texts.indexOf("才旦抱拳认输。")).toBeLessThan(texts.indexOf("> 下一场"));
     } finally {
       restoreStore();

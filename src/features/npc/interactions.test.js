@@ -392,7 +392,7 @@ describe("NPC duel settlement logic", () => {
     expect(varTree.角色.师父.好感度).toBeGreaterThan(0);
     expect(result.changes.inv([]).map(({ name }) => name)).toEqual(["旧玉佩", "铜铃"]);
     expect(result.changes.room({ npcs: [sparNpc] }).npcs[0].carriedItems[0].dropped).toBe(true);
-    expect(result.logs.at(-1).text).toBe("　◈ 少侠 切磋 师父 · 战斗结算");
+    expect(result.logs.at(-1).text).toBe("　◈ 你 恶战 师父 · 战斗结算");
     expect(result.fact).toMatchObject({ id: "duel_师父_12", 标签: "切磋" });
     expect(result.recapNote).toContain("在玉泉寨与师父切磋");
   });
@@ -408,8 +408,9 @@ describe("NPC duel settlement logic", () => {
 
     expect(result.changes.char ? result.changes.char({ money: 0, hp: [50, 50] }).money : 0).toBe(0);
     expect(result.changes.inv(["丹药"])).toEqual([]);
-    expect(result.outcomeText).toBe("你技逊一筹，向师父抱拳致意");
-    expect(result.logs.at(-1).text).toBe("　◈ 你 切磋 师父 · 战斗结算");
+    // BATTLE-2 语义锁：敌对局（hostile）落败写重伤倒地，不写抱拳致意
+    expect(result.outcomeText).toBe("你落败，重伤倒地");
+    expect(result.logs.at(-1).text).toBe("　◈ 你 恶战 师父 · 战斗结算");
   });
 
   it("keeps the duel outcome in a long recap note instead of cutting it mid-sentence", () => {
