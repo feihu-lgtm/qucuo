@@ -108,8 +108,10 @@ export const livelihoodAdvanceRule = {
     const rawLife = varTree?.世界?.人生?.营生 || {};
     ledger.renownDuels = Array.isArray(rawLife.renownDuels) ? rawLife.renownDuels : [];
     const rawSeq = rawLife.lastDishSeq;
-    if (Number.isFinite(rawSeq)) ledger.lastDishSeq = rawSeq;
-    else if (ledger.dishes > 0) ledger.lastDishSeq = stove.dishSeq || 0; // venue 时代旧档基线，不回折
+    const hasHistory = ledger.dishes > 0;
+    const baselinePersisted = Number.isFinite(rawSeq);
+    if (baselinePersisted) ledger.lastDishSeq = rawSeq;
+    else if (hasHistory) ledger.lastDishSeq = stove.dishSeq || 0; // venue 时代旧档基线，不回折
     else ledger.lastDishSeq = 0;
     const beforeKey = JSON.stringify(ledger);
     const folded = foldDishesIntoLivelihood(ledger, stove.dishes);
@@ -121,7 +123,9 @@ export const livelihoodAdvanceRule = {
     const facts = { arts: readCulinaryArts(varTree), renown: (readRenownLedger(varTree)["厨名"] || 0) + renownDelta };
     const { ledger: promoted, promotions } = promoteChain(ledger, facts);
     ledger = promoted;
-    if (JSON.stringify(ledger) === beforeKey && renownDelta === 0) return null; // 幂等：无任何折叠/晋升/出名零写入
+    // 幂等：无任何折叠/晋升/出名零写入。但基线未持久化且有历史时必须落账一次——
+    // 否则每轮重算基线，新到的菜变成新基线被永久跳过（Review：旧档新菜不计）。
+    if (JSON.stringify(ledger) === beforeKey && renownDelta === 0 && (baselinePersisted || !hasHistory)) return null;
     const logs = promotions.map((p) => ({ t: "sys", text: `  ✦ 营生晋阶：${p.from}→${p.to}。` }));
     if (renownDelta > 0) logs.unshift({ t: "sys", text: `  ✦ 厨名+${renownDelta}。` });
     return {

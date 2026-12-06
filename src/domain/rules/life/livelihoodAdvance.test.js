@@ -212,6 +212,32 @@ describe("livelihoodAdvance 营生晋升接线", () => {
     expect(livelihoodAdvanceRule.run({ ...state, varTree: next })).toBeNull();
   });
 
+  it("旧档基线持久化：无变更也落账一次，此后新菜正常计数（Review 0001）", () => {
+    // venue 时代旧档：dishes=5 无 lastDishSeq，灶艺流水 seq 已到 8
+    const old = {
+      varTree: {
+        世界: {
+          灶艺: { dishSeq: 8, dishes: [{ seq: 8, district: "锦官城", inner: "大车店·灶房", score: 70 }] },
+          人生: { 营生: baseLife({ dishes: 5, dishScoreTotal: 300 }) },
+        },
+      },
+      questProgress: {},
+    };
+    const first = livelihoodAdvanceRule.run(old);
+    expect(first).toBeTruthy(); // 基线必须落账
+    const vt1 = first.changes.varTree(old.varTree);
+    expect(vt1.世界.人生.营生.lastDishSeq).toBe(8);
+    expect(vt1.世界.人生.营生.dishes).toBe(5); // 不回折不翻倍
+    expect(livelihoodAdvanceRule.run({ ...old, varTree: vt1 })).toBeNull(); // 稳定幂等
+    // 此后新做一道菜：seq 9 过基线 → 正常 +1，不被新基线吞掉
+    const vt2 = JSON.parse(JSON.stringify(vt1));
+    vt2.世界.灶艺.dishSeq = 9;
+    vt2.世界.灶艺.dishes.push({ seq: 9, district: "锦官城", inner: "大车店·灶房", score: 70 });
+    const out2 = livelihoodAdvanceRule.run({ ...old, varTree: vt2 });
+    expect(out2).toBeTruthy();
+    expect(out2.changes.varTree(vt2).世界.人生.营生.dishes).toBe(6);
+  });
+
   it("deps 为函数且三源（dishSeq/questProgress/角色）", () => {
     expect(typeof livelihoodAdvanceRule.deps).toBe("function");
     const deps = livelihoodAdvanceRule.deps({ varTree: { 世界: { 灶艺: { dishSeq: 5 } } }, questProgress: {} });
