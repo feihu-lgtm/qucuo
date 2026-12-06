@@ -31,6 +31,7 @@ import { rendezvousRule } from "../../features/pigeon/rendezvous.js";
 import { pactWatchRule } from "../../features/pigeon/pactWatch.js";
 import { foodNetworkRule } from "../../features/buildings/foodNetwork.js";
 import { paomaFairRule } from "../../features/dungeon/paomaFair.js";
+import { paomaAnnualChampionRule } from "../../features/festival/paomaAnnual.js";
 import { nemesisDailyRule } from "../../domain/rules/nemesis/nemesisDaily.js";
 import { livingWorldPulseRule } from "../../domain/rules/livingWorld/worldPulse.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -148,6 +149,7 @@ export function useWorldRulesRunner({
         yuweiStarRule,
         chefDuelLedgerRule,
         foodNetworkRule,
+        paomaAnnualChampionRule,
         copyrightRoyaltyRule,
         livelihoodAdvanceRule,
         pouchFreshnessRule,

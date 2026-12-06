@@ -10,4 +10,8 @@ const items = {
 // 土司府仪卫戟沿用 standard-weapons-1.js 的制式词条（橙·atkMul 1.5·forceFirst），
 // 比武彩头经 fromCatalog 直接发制式戟，这里不重复定义以免覆盖标准件。
 };
-export default { item: items, itemGroup: { PAOMA_GOODS: Object.keys(items) } };
+// G3 年度总魁传世彩头：只经鱼定土司府颁总魁发一次，不进集市货、商店、掉落与礼物池。
+const prizes = {
+"跑马山传世金鞍": { name: "跑马山传世金鞍", category: "accessory", quality: "红", tags: ["彩头", "坐骑", "传世"], sixDim: { 身法: 2, 魅力: 3 }, uniqueArtifact: true, noRandomDrop: true, noShop: true, noGift: true, desc: "土司府库里传了几代的金鞍，鞍桥包金錾着八宝纹，只颁给十二届联赛积分榜首的年度总魁。府里老人说，上一回从库里请出来，是三十年前的事。" },
+};
+export default { item: { ...items, ...prizes }, itemGroup: { PAOMA_GOODS: Object.keys(items), PAOMA_PRIZES: Object.keys(prizes) } };
