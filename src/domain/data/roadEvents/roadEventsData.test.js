@@ -21,7 +21,7 @@ const REGISTRY_PREDICATES = new Set([
   "npcStatus", "factionTensionGte", "factionPowerLte", "factionRepGte",
   "districtOwner", "flag", "questDone", "season", "situationActive", "worldState",
 ]);
-const ROAD_EXTRA_PREDICATES = new Set(["statGte", "rumorKnown", "knownEventsHere", "hasPrivateRecipe"]);
+const ROAD_EXTRA_PREDICATES = new Set(["statGte", "rumorKnown", "knownEventsHere", "hasPrivateRecipe", "hasCookware"]);
 
 function walkPredicates(node, visit) {
   if (node === null || node === undefined) return;

@@ -40,9 +40,10 @@ export function readCopyrightLedger(varTree) {
   return { contracts: Array.isArray(raw.contracts) ? raw.contracts : [], lastSettleDay: raw.lastSettleDay ?? null };
 }
 
-// 分红档：私房菜立谱分（≥80）越高日息越厚，1–4 两/日
+// 分红档：私房菜立谱分（≥80）越高日息越厚，1–4 两/日。
+// cookScore 封顶 100：80–84 一两、85–89 二两、90–94 三两、95+ 四两（顶档须真实可达）。
 export function royaltyOf(score) {
-  return Math.min(4, Math.max(1, 1 + Math.floor(((Number(score) || 80) - 80) / 10)));
+  return Math.min(4, Math.max(1, 1 + Math.floor(((Number(score) || 80) - 80) / 5)));
 }
 
 export function activeContracts(ledger) {
@@ -108,16 +109,23 @@ export function settleCopyrightDaily(copyrightLedger, day) {
 // 确定性：取该据点第一处牌照酒楼、谱册序第一道无约在身的菜；立不成原样返回（零虚构零写入）。
 export function signCopyrightFromFact(varTree, district, day) {
   const stove = varTree?.世界?.灶艺 || {};
-  const venueEntry = Object.entries(LICENSABLE_VENUES).find(([, v]) => v.district === district);
-  if (!venueEntry) return varTree;
   const recipes = stove?.privateRecipes || [];
-  const copyright = readCopyrightLedger(varTree);
-  const active = activeContracts(copyright);
-  const recipe = recipes.find((r) => !active.some((c) => c.recipe === r.name));
-  if (!recipe) return varTree;
-  const signed = signContract({ privateRecipes: recipes }, copyright, { recipe: recipe.name, venueKey: venueEntry[0], day });
-  if (!signed.signed) return varTree;
-  return { ...varTree, 世界: { ...varTree.世界, 灶艺: { ...stove, [KEY]: signed.ledger } } };
+  let copyright = readCopyrightLedger(varTree);
+  let changed = false;
+  // 本据点牌照酒楼逐楼试：醉仙楼已有约就落大车店，不因一楼占约卡住整镇
+  for (const [venueKey, v] of Object.entries(LICENSABLE_VENUES)) {
+    if (v.district !== district) continue;
+    const active = activeContracts(copyright);
+    const recipe = recipes.find((r) => !active.some((c) => c.recipe === r.name));
+    if (!recipe) break;
+    const signed = signContract({ privateRecipes: recipes }, copyright, { recipe: recipe.name, venueKey, day });
+    if (!signed.signed) continue;
+    copyright = signed.ledger;
+    changed = true;
+    break; // 一次打假立一契，不一次签空谱
+  }
+  if (!changed) return varTree;
+  return { ...varTree, 世界: { ...varTree.世界, 灶艺: { ...stove, [KEY]: copyright } } };
 }
 
 // ── 世界规则：跨界日结（deps 含日序与账本，当日结过即返 null 零写入）──

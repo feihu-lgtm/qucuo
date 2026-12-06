@@ -15,6 +15,7 @@
 
 import { factionTensionProxy, getTension } from "../conflict/tension.js";
 import { calendarOf } from "../time/calendar.js";
+import { COOKWARE } from "../economy/cooking.js";
 
 function worldOf(state) {
   return state?.varTree?.世界 || state?.世界 || {};
@@ -86,6 +87,11 @@ export function evalPredicate(pred, state, ctx = {}) {
     case "rumorKnown": {
       // 有传闻人物在册（T 类传闻回收只在有传闻时触发）。
       return Object.keys(world.传闻人物 || {}).length > 0;
+    }
+    case "hasCookware": {
+      // 玩家背包里有锅具谱任一炊具才 trigger（便携锅随身才生得起野外灶火；默认旧铁锅是家中灶膛的重锅不入背包不算）。
+      const names = new Set((state?.inv || []).map((it) => (typeof it === "object" ? it?.name : it)).filter(Boolean));
+      return COOKWARE.some((c) => names.has(c.name));
     }
     case "hasPrivateRecipe": {
       // 灶艺账里有私房谱（COOK-4 privateRecipes）——山寨打假等维权事件只对有谱人触发。

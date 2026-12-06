@@ -132,6 +132,29 @@ describe("recipeCopyright 版权契约", () => {
     expect(fact).toEqual({ op: "SIGN_COPYRIGHT", district: "锦官城" });
   });
 
+  it("分红档边界：80/84→1、85/89→2、90/94→3、95/100→4（顶档可达，评分封顶 100）", () => {
+    expect(royaltyOf(80)).toBe(1);
+    expect(royaltyOf(84)).toBe(1);
+    expect(royaltyOf(85)).toBe(2);
+    expect(royaltyOf(89)).toBe(2);
+    expect(royaltyOf(90)).toBe(3);
+    expect(royaltyOf(94)).toBe(3);
+    expect(royaltyOf(95)).toBe(4);
+    expect(royaltyOf(100)).toBe(4);
+  });
+
+  it("同镇第二家酒楼兜底：醉仙楼有约时打假立约落锦官大车店", () => {
+    let varTree = { 世界: { 灶艺: { privateRecipes: cookLedger.privateRecipes } } };
+    // 先占醉仙楼
+    varTree = signCopyrightFromFact(varTree, "锦官城", 10);
+    expect(varTree.世界.灶艺.版权.contracts[0].venueKey).toBe("锦官城·醉仙楼");
+    // 再次打假胜诉：应落同镇第二家而非卡死
+    const again = signCopyrightFromFact(varTree, "锦官城", 11);
+    expect(again.世界.灶艺.版权.contracts).toHaveLength(2);
+    expect(again.世界.灶艺.版权.contracts[1].venueKey).toBe("锦官城·锦官大车店");
+    expect(again.世界.灶艺.版权.contracts[1].recipe).toBe("雪落无声");
+  });
+
   it("hashSeed 确定性且互异", () => {
     expect(hashSeed("a")).toBe(hashSeed("a"));
     expect(hashSeed("a")).not.toBe(hashSeed("b"));

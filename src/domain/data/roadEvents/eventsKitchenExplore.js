@@ -11,9 +11,9 @@ const HAS_PRIVATE = { all: [{ type: "hasPrivateRecipe" }] };
 export const EVENTS_KITCHEN_EXPLORE = [
   // ① 便携锅野外生火「闻香引客」：夜路篝火类，灶香把过路人引来
   ev("R21", "灶香引来了夜行人", "官道|草原|山道|河谷", "入夜你在路边支起便携锅烧水造饭，灶香顺着风飘出去半里地，先是一阵脚步声，再是一个牵马的夜行人循着味儿寻到火边，搓着手问能不能讨一口热的。",
-    { cast: "散人:赶路人:男", check: "悟性", dc: 5, win: "aff:+6|clue", lose: "aff:+2", alt: "silver:+8|aff:+3", time: "夜" }),
+    { cast: "散人:赶路人:男", check: "悟性", dc: 5, win: "aff:+6|clue", lose: "aff:+2", alt: "silver:+8|aff:+3", time: "夜", when: { all: [{ type: "hasCookware" }] } }),
   ev("R22", "一锅热汤换一宿安稳", "雪山|古墟|山道", "避难的石屋里挤着几个躲风的旅人，个个冻得嘴唇发青。你若肯把便携锅架起来烧一锅热汤分众人，这一夜的话头与交情就都有了。",
-    { cast: "散人:行脚商:男", check: "体魄", dc: 5, win: "aff:+8|clue", lose: "cond:风寒:2", alt: "silver:+12|aff:+2", time: "夜", when: { all: [{ type: "season", in: ["秋", "冬"] }] } }),
+    { cast: "散人:行脚商:男", check: "体魄", dc: 5, win: "aff:+8|clue", lose: "cond:风寒:2", alt: "silver:+12|aff:+2", time: "夜", when: { all: [{ type: "season", in: ["秋", "冬"] }, { type: "hasCookware" }] } }),
 
   // ② 英雄救美 +4 / ③ 美救英雄 +2 双轨（不倒扣：失败只少加不扣）
   ev("B21", "溪边救起落水的美人", "河谷|圣湖|牧场", "上游漂下来一个呼救的女子，看样子是洗衣裳时踩滑了被水卷下来的，岸边的浣衣妇人们吓得只会喊，眼看人要冲到乱石滩里去。",
@@ -41,5 +41,5 @@ export const EVENTS_KITCHEN_EXPLORE = [
 
   // ⑩ 私房菜被山寨 · 踢馆打假（有私房谱才触发；维权余波进版权契约账）
   ev("P23", "酒楼挂出了你的招牌菜", "城镇", "路过一家酒楼，门口水牌上赫然写着你的私房菜名，堂倌还吆喝说是本楼祖传。进去一尝，形似味不似——这是明目张胆的山寨。",
-    { cast: "散人:酒楼掌柜:男", check: "魅力", dc: 7, win: "silver:+25|scene|copyright", lose: "silver:-6", alt: "clue", tier: 2, when: HAS_PRIVATE }),
+    { cast: "散人:酒楼掌柜:男", check: "魅力", dc: 7, win: "silver:+25|copyright", lose: "silver:-6", alt: "clue", tier: 2, when: HAS_PRIVATE }),
 ];
