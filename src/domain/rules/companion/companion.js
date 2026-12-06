@@ -417,10 +417,12 @@ export function duelLineup(companionState, foe) {
   // BATTLE-2 助纣为虐：行凶者站到你这边，排在出战伙伴之后（无伙伴时由他顶出战位）。
   const allies = [...duelAllies(companionState, foe), ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = (() => {
     const extras = [...foeFollowerUnits(foe), ...foeCrimeGangUnits(foe)].filter((u) => !followingCompanionKey(companionState, u.name));
-    // 团伙群战的主犯多是过路恶徒（生成时只带名号随身，战斗数据"开打时按常规补齐"）——
-    // TeamDuel 不像 1v1 DuelScreen 那样自行补齐，主犯无 moveset 会卡死选招，这里只读补齐。
-    // ensureNpcCombatData 幂等且扩散保留 lethal/crimeId 等字段；无团伙时主犯原样出阵，1v1/2v2 逐字不变。
-    const leader = foeCrimeGangUnits(foe).length ? ensureNpcCombatData(foe) : foe;
+    // 团战（team=true）走 TeamDuel——它不像 1v1 DuelScreen 那样自行补齐战斗数据：
+    // 主犯缺 moveset 会每回合卡死选招（过路恶徒生成时只带名号随身，"开打时按常规补齐"）。
+    // 故 team 为真且主犯缺战斗数据时这里只读补齐；ensureNpcCombatData 幂等且扩散保留
+    // lethal/crimeId/crimeGang 等字段——已有数据的名册对手原样返回逐字不变，1v1 不触动。
+    const teamFight = allies.length > 0 || extras.length > 0;
+    const leader = teamFight ? ensureNpcCombatData(foe) : foe;
     return [leader, ...extras];
   })();
   return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };

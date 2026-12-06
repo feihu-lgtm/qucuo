@@ -117,8 +117,30 @@ describe("1v1/2v2 回归锁：无团伙行为逐字不变", () => {
     expect(lineup.enemies.length).toBe(2);
     expect(lineup.team).toBe(true);
     expect(lineup.enemies[1].name).toBe("黑犬");
-    // 无团伙时主犯原样出阵不补齐（1v1/2v2 逐字不变——DuelScreen 自行补齐的既有分工不动）
+  });
+
+  it("1v1 主犯原样出阵不补齐（DuelScreen 自行补齐的既有分工不动）", () => {
+    const lineup = duelLineup({}, { name: "泼皮刘三", levelCap: 1 });
+    expect(lineup.team).toBe(false);
     expect(lineup.enemies[0].moveset).toBeUndefined();
+  });
+
+  it("伙伴+无团伙过路恶徒：team=true 主犯补齐 moveset 不卡选招（同根回归）", () => {
+    //  transient 过路恶徒：只有名号随身，无 moveset/combatStats
+    const perp = { id: "outlaw_x", name: "歪签子·刘癞子", levelCap: 2, transientOutlaw: true, carry: [] };
+    const companionState = { leopard: { unlocked: true, active: true, data: { name: "雪豹" } } };
+    const lineup = duelLineup(companionState, perp);
+    expect(lineup.team).toBe(true);
+    expect(Array.isArray(lineup.enemies[0].moveset)).toBe(true);
+    expect(lineup.enemies[0].combatStats).toBeTruthy();
+    expect(lineup.enemies[0].transientOutlaw).toBe(true);
+  });
+
+  it("已有战斗数据的名册对手：ensureNpcCombatData 幂等原样返回逐字不变", () => {
+    const ready = { name: "老侠客", levelCap: 3, moveset: [{ name: "一拳" }], carriedItems: [{ name: "铁剑" }], special: { root: 5 }, combatStats: { hp: [100, 100], energy: [10, 10] }, follower: { type: "兽", name: "黑犬", desc: "" } };
+    const lineup = duelLineup({}, ready);
+    expect(lineup.team).toBe(true);
+    expect(lineup.enemies[0]).toBe(ready);
   });
 
   it("foeCrimeGangUnits：无 crimeGang/非数组/同伴身份皆空数组", () => {
