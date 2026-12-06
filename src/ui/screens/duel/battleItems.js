@@ -1,26 +1,9 @@
 // 战斗内道具栏（消耗品系统第1步）的纯函数：可用丹药清单、服药构造的临时疗伤招。
+// COOK-5 起 A 档判定与清单正本移到 domain/rules/combat/battleItems.js（团战共用），
+// 这里再导出保持既有调用方逐字节不变；consumablePseudoMove 是单挑专属构造，留本地。
 import { MOVE_TYPE } from "../../../domain/rules/combat/moveTypes.js";
 
-// 战斗内可用的消耗品：只列即时救命类（A档）——回血/回气/解异常/假死保命。
-// 临时六维、战前餐这类作用于时间线的 buff（B档）在战斗外吃更合理，战斗内不列出，
-// 免得玩家在这里嗑一颗只在"下一场"才生效的战前餐、白白浪费一个回合。
-// usedItems 里已经嗑过的份数要从可用数量里扣掉（同名药可能背包有多件）。
-export const isBattleUsableConsumable = (c) =>
-  !!c && (c.hpRestore || c.energyRestore || c.dispel || c.dispelAll || c.rebirthOnce);
-
-export function listBattleItems(playerInv, usedItems) {
-  const counts = {};
-  for (const it of (playerInv || [])) {
-    if (it && typeof it === "object" && isBattleUsableConsumable(it.consumable)) {
-      counts[it.name] = counts[it.name] || { item: it, total: 0 };
-      counts[it.name].total += 1;
-    }
-  }
-  for (const name of usedItems) {
-    if (counts[name]) counts[name].total -= 1;
-  }
-  return Object.values(counts).filter(x => x.total > 0);
-}
+export { isBattleUsableConsumable, listBattleItems } from "../../../domain/rules/combat/battleItems.js";
 
 // 把一件消耗品的即时效果构造成临时"疗伤型"状态招，交给 handleSelectMove 走正常回合结算。
 export function consumablePseudoMove(invItem) {

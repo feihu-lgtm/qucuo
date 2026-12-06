@@ -40,7 +40,7 @@ export function supportEffectOf(item) {
 }
 
 // 暗器投掷效果：黑暗料理按毒性/恶心度掷四槽命中（复用 cookAlchemy darkDishPayload）
-export function throwEffectOf(item, rng = Math.random) {
+export function throwEffectOf(item, rng = random) {
   const toxicLoad = Number(item?.toxic) || (item?.darkDish ? 40 : 30);
   const nausea = item?.darkDish ? 70 : 40;
   const payload = darkDishPayload({ toxicLoad, nausea, rng });
@@ -49,7 +49,7 @@ export function throwEffectOf(item, rng = Math.random) {
 
 // ── 单位结算（团战/通用）：效果落到 unit 的 hp/energy/statusSlots ────────
 // 纯函数：输入 unit 副本，返回新 unit 与叙事用的事实行。不改入参。
-export function applySupportToUnit(unit, item, rng = Math.random) {
+export function applySupportToUnit(unit, item, rng = random) {
   if (!unit?.alive) return { unit, facts: [] };
   const eff = supportEffectOf(item);
   const facts = [];
@@ -81,7 +81,7 @@ export function applySupportToUnit(unit, item, rng = Math.random) {
   return { unit: { ...unit, hp, energy, statusSlots }, facts, armRebirth: eff.armRebirth };
 }
 
-export function applyThrowToUnit(unit, item, rng = Math.random) {
+export function applyThrowToUnit(unit, item, rng = random) {
   if (!unit?.alive) return { unit, facts: [] };
   const { hits } = throwEffectOf(item, rng);
   let statusSlots = unit.statusSlots || createEmptyStatusSlots();
@@ -96,6 +96,26 @@ export function applyThrowToUnit(unit, item, rng = Math.random) {
 
 // 非法状态字段硬守卫：本模块只会写这四槽+mark，供测试与 ratchet 锁死
 export const LEGAL_STATUS_SLOTS = Object.freeze(["气乱", "麻穴", "淬毒", "昏厥点"]);
+
+// 单挑 A 档即时救命类判定（正本——ui/screens/duel/battleItems.js 从这里再导出）。
+// 临时六维、战前餐这类 B 档在单挑不列出（战斗外吃更合理），团战经 listTeamBattleItems 放宽。
+export const isBattleUsableConsumable = (c) =>
+  !!c && (c.hpRestore || c.energyRestore || c.dispel || c.dispelAll || c.rebirthOnce);
+
+// 单挑口径清单（正本）：只列 A 档，同名叠总数扣已用份数。
+export function listBattleItems(playerInv, usedItems) {
+  const counts = {};
+  for (const it of (playerInv || [])) {
+    if (it && typeof it === "object" && isBattleUsableConsumable(it.consumable)) {
+      counts[it.name] = counts[it.name] || { item: it, total: 0 };
+      counts[it.name].total += 1;
+    }
+  }
+  for (const name of usedItems) {
+    if (counts[name]) counts[name].total -= 1;
+  }
+  return Object.values(counts).filter((x) => x.total > 0);
+}
 
 // 团战道具栏清单：battleItemKind 非空即列（A档丹药/药酒/战前餐/邪道/黑暗料理暗器），
 // 同名叠总数扣已用份数（与单挑 listBattleItems 同口径，但更宽——B档餐食在团战是即吃即补）。

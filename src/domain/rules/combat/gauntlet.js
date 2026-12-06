@@ -1,7 +1,7 @@
 // COMBAT-3 车轮战（Gauntlet）引擎：场上恒 ≤ FIELD_MAX 对 FIELD_MAX，倒下的人原位由队列替补，
 // 一方场上与队列全倒即败；分波战打完一波进喘息段，可续战（carryHp 时气血、内力原样带入下一波）或突围。
 // 单回合结算原样交给 teamBattleEngine.runTeamTurn，本层只管换人、换波与胜负，不另算伤害。
-import { createRng, getRngState, random, setRngState, setSeed } from "../../../utils/rng.js";
+import { createRng, getRngState, setRngState, setSeed } from "../../../utils/rng.js";
 import { attributeCheck, checkSeed } from "../checks/attributeCheck.js";
 import { factionOfDistrict, factionRepOf } from "../economy/factionRep.js";
 import { makeTransientOutlaw } from "../livingWorld/streetCrime.js";
