@@ -23,6 +23,7 @@ import { stationedFavorDecayRule, followFavorDriftRule } from "../../domain/rule
 import { lifeFavorDecayRule } from "../../domain/rules/life/lifeRules.js";
 import { weddingLifeEventRule, weddingRuleEnabled } from "../../domain/rules/dungeon/weddingLifeEvent.js";
 import { feastVariantLifeEventRule } from "../../domain/rules/dungeon/feastVariantLifeEvent.js";
+import { funeralLifeEventRule } from "../../domain/rules/dungeon/funeralLifeEvent.js";
 import { npcLetterRule } from "../../features/pigeon/inbound.js";
 import { rendezvousRule } from "../../features/pigeon/rendezvous.js";
 import { pactWatchRule } from "../../features/pigeon/pactWatch.js";
@@ -117,8 +118,8 @@ export function useWorldRulesRunner({
         ocWanderRule,
         stationedFavorDecayRule,
         lifeFavorDecayRule,
-        // 地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时成亲盛事与跑马会期一并停摆（Review 0001）
-        ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule, paomaFairRule] : []),
+        // 地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时成亲盛事/跑马会期/白事一并停摆（Review 0001）
+        ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule, paomaFairRule, funeralLifeEventRule] : []),
         followFavorDriftRule,
         npcLetterRule,
         rendezvousRule,

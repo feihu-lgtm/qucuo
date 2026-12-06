@@ -95,6 +95,8 @@ describe("DUNGEON-1 地宫插件边界", () => {
     ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/weddingLifeEvent.js"],
     // FEAST-2 PR-B：变体世界规则同注册点同理（与上条同一契约破口，CAL-1 一并收口）。
     ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/feastVariantLifeEvent.js"],
+    // FEAST-5a：白事世界规则同一注册点同一契约破口（与上两条同模，CAL-1 一并收口）。
+    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/funeralLifeEvent.js"],
     // FEAST-2：玩家仪程/随礼/敬酒行动 handler 注册在主干 useBuildingHandlers（hooks 层不可下移），
     // 叙事 beat 本体在插件侧 weddingBeat——与 dungeonBeat 同 precedent。
     ["app/hooks/useBuildingHandlers.js", "app/hooks/weddingBeat.js"],
