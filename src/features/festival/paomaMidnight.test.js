@@ -153,7 +153,7 @@ describe("玩家主动化解", () => {
     const afterYield = apply(mk({ paomaFestival: hs }), yieldOut.changes);
     expect(afterYield.varTree.世界.生死.梅朵.status).toBe("dead");
     const win = settleMidnightResolve(mk({ paomaFestival: hs }), { mode: "fight" });
-    expect(win.changes.varTree).toBeUndefined();
+    expect(slainNames(apply(mk({ paomaFestival: hs }), win.changes).varTree).has("梅朵")).toBe(false);
     // 已死之人不再被救/不重写生死簿
     const already = mk({ paomaFestival: hs, varTree: deadBook(["梅朵"]) });
     expect(probeMidnightResolve(already, { mode: "fight" }).pass).toBe(false);

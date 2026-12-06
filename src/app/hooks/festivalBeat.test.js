@@ -433,5 +433,33 @@ describe("PAOMA-5b 骑手横死：玩家化解则骑手不死", () => {
     const st = gameStore.getState();
     expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "hengsi", outcome: "defended" });
     expect(st.varTree?.世界?.生死?.[rider.name]).toBeUndefined();
+    expect(st.questProgress?.paoma_ziye?.status).toBe("completed");
+    expect(st.flags).toEqual(expect.arrayContaining(["festival_midnight_done", "paoma_ziye_hengsi", "paoma_festival_held_next"]));
+  });
+
+  it("首届赔银化解推 paoma_ziye 本路分支：赔银真扣后再发任务赏，不互相覆盖", async () => {
+    prep({
+      time: t(30, 23),
+      char: { name: "主角", special: {}, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] },
+      paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "zei" } } },
+    });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.paomaFestival.midnight[1]).toEqual({ eventId: "zei", outcome: "paid" });
+    expect(st.char.money).toBe(100 - 50 + 30);
+    expect(st.questProgress?.paoma_ziye?.status).toBe("completed");
+  });
+
+  it("次届化解只记权威不再推任务（一生一推）", async () => {
+    prep({
+      time: t(30, 23),
+      flags: ["festival_midnight_done"],
+      char: { name: "主角", special: {}, money: 100, hp: [100, 100], moveset: [{ name: "掌" }] },
+      paomaFestival: { authorityScore: 60, contests: {}, midnight: {}, midnightDraw: { 1: { eventId: "zei" } } },
+    });
+    await narrateFestivalBeat({ kind: "midnightResolve", payload: { mode: "pay" }, narrateOverride: okNarrate, roomName: "后山平台" });
+    const st = gameStore.getState();
+    expect(st.char.money).toBe(50);
+    expect(st.questProgress?.paoma_ziye).toBeUndefined();
   });
 });

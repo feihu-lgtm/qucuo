@@ -765,20 +765,24 @@ export function riderDeathChange(state, rider) {
   };
 }
 
-// 袖手旁观（避让）：直接推进 paoma_ziye 的 yield 分支。
-export function resolveMidnightYield(state, eventId = "yield") {
+// paoma_ziye 一生一推：首届（MIDNIGHT_FLAG 未立且任务未结）立旗并按 questFlag 推分支，合进 changes（更新函数串接）。
+export function midnightQuestChanges(state, questFlag, changes = {}) {
   const flags = state.flags || [];
   const quest = QUCUO_QUESTS.find((q) => q.id === "paoma_ziye");
-  const firstEditionPending = !flags.includes(MIDNIGHT_FLAG) && state.questProgress?.paoma_ziye?.status !== "completed";
+  if (!quest || flags.includes(MIDNIGHT_FLAG) || state.questProgress?.paoma_ziye?.status === "completed") return changes;
+  mergeChange(changes, "flags", [...flags, MIDNIGHT_FLAG]);
+  mergeChanges(changes, forceAdvanceQuest(state, quest, questFlag, Date.now()).changes);
+  return changes;
+}
+
+// 袖手旁观（避让）：直接推进 paoma_ziye 的 yield 分支。
+export function resolveMidnightYield(state, eventId = "yield") {
   // 权威账各届都走：避让 −15+当届防重（设计稿 3.6）；首届另推任务分支。
   // midnightOutcomeChange 内含当届防重（已记返 null）与 prep +10 同口径补记。
   const outcome = midnightOutcomeChange(state, eventId, "yielded");
   if (!outcome) return { changes: {}, logs: [{ t: "err", text: "  变故已经了过。" }] };
   const changes = { paomaFestival: outcome.paomaFestival };
-  if (firstEditionPending && quest) {
-    changes.flags = [...flags, MIDNIGHT_FLAG];
-    mergeChanges(changes, forceAdvanceQuest(state, quest, "paoma_ziye_yield", Date.now()).changes);
-  }
+  midnightQuestChanges(state, "paoma_ziye_yield", changes);
   const pending = pendingMidnightEvent(state);
   if (pending?.id === "hengsi" && pending.rider) mergeChanges(changes, { varTree: riderDeathChange(state, pending.rider) });
   return {
