@@ -7,6 +7,7 @@ import {
   buildVariantConfig, variantRiteBlock, playerAtVariant, VARIANT_LABELS,
 } from "../../domain/rules/dungeon/feastVariants.js";
 import { buildFuneralConfig, FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
+import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
 import {
   climaxTalkBlock, climaxTalkOutcome, climaxDemandSilver,
 } from "../../domain/rules/dungeon/feastClimax.js";
@@ -333,13 +334,27 @@ import { hongmenAmbushOf, darkStreamFoesOf } from "../../domain/rules/dungeon/fe
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { npcWealthTier } from "../../domain/rules/dungeon/rollBuyers.js";
 
-const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);
+// 认购人选的真实名册（结算与切片 2 认购簿预演同一口径）
+export const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);
+
+// 盛事到散席还剩几个时辰：以仪程钟为准——当前段起点 + 本段及其后各段时长 − 仪程钟当前时辰。
+export function ceremonyHoursLeft(cur) {
+  const args = { id: cur?.id, district: cur?.cast?.district || "" };
+  const kind = cur?.cast?.kind;
+  const config = kind ? configOfKind(kind, args) : buildWeddingConfig(args);
+  if (!config || !cur?.clock) return Infinity;
+  const end = cur.clock.stageStartHour + config.floors.slice(cur.clock.stageIndex).reduce((acc, f) => acc + (f.hours || 0), 0);
+  return Math.max(0, end - Math.floor(Number(cur.clock.hour) || 0));
+}
 
 export function probeOrganizerSetup(state, { id, config } = {}) {
   const cur = readCeremony(state.varTree, id);
   if (!cur || cur.status !== "running") return REFUSE("盛事不在办");
   if (!playerAtVariant(state, cur.cast)) return REFUSE("人不在现场，够不着礼账台");
   if (organizerBackendOf(state.varTree, id)?.configured) return REFUSE("后台已经定过了——一言既出，驷马难追");
+  // 定后台耗 ORGANIZER_SETUP_HOURS：余时不够就会在定章程期间散席，垫付再无招商唱账可结（切片 2 Review 修）
+  const left = ceremonyHoursLeft(cur);
+  if (left <= ORGANIZER_SETUP_HOURS) return REFUSE(`盛事只剩 ${left} 个时辰，定后台要耗 ${ORGANIZER_SETUP_HOURS} 个时辰——定完已散席，垫付无从结算`);
   const errors = validateOrganizerConfig(config);
   if (errors.length) return REFUSE(`配置不合：${errors[0]}`);
   const advance = config.预算?.垫付 || 0;

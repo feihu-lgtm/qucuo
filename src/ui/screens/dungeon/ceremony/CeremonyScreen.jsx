@@ -6,14 +6,14 @@
 import React, { useMemo } from "react";
 import { ModalShell } from "../../../primitives/index.js";
 import { useGameStore } from "../../../../store/gameStore.js";
-import { closeCeremony, openCeremony, setCeremonyEntrance, useSessionUi } from "../../../../store/sessionUiStore.js";
+import { closeCeremony, openCeremony, openOrganizer, setCeremonyEntrance, useSessionUi } from "../../../../store/sessionUiStore.js";
 import { ceremonyView, runningCeremonies } from "./ceremonyView.js";
 import {
   ArtisanPanel, CeremonyClock, CeremonyGrid, ClimaxBar, CustomsTags, EntranceTabs, MeterBar, OrganizerPanel, ParticipantPanel, RitePanel,
 } from "./CeremonyParts.jsx";
 import "./ceremony.css";
 
-function CeremonyBody({ view, entrance, handlers, onEntrance, onKitchen, onLeave }) {
+function CeremonyBody({ view, entrance, handlers, onEntrance, onKitchen, onLeave, onOrganizer }) {
   const onRite = (riteId) => (view.kind === "wedding" ? handlers.handleWeddingRite?.(view.id, riteId) : handlers.handleVariantRite?.(view.id, riteId));
   return (
     <div className="cm-body">
@@ -29,7 +29,7 @@ function CeremonyBody({ view, entrance, handlers, onEntrance, onKitchen, onLeave
           <RitePanel view={view} onRite={onRite} onBiwu={() => handlers.handleBiwuChallenge?.(view.id)} />
           {entrance === "participant" && <ParticipantPanel view={view} handlers={handlers} />}
           {entrance === "artisan" && <ArtisanPanel view={view} handlers={handlers} onKitchen={onKitchen} />}
-          {entrance === "organizer" && <OrganizerPanel view={view} />}
+          {entrance === "organizer" && <OrganizerPanel view={view} onOrganizer={onOrganizer} />}
         </div>
       </div>
       <ClimaxBar view={view} handlers={handlers} onLeave={onLeave} />
@@ -63,7 +63,8 @@ function CeremonyScreen({ handlers = {} }) {
         ? <CeremonyBody view={view} entrance={entrance} handlers={handlers}
             onEntrance={(key) => setCeremonyEntrance(key)}
             onKitchen={() => { handlers.handleKitchenEnter?.(); close(); }}
-            onLeave={close} />
+            onLeave={close}
+            onOrganizer={() => { openOrganizer("feast", view.id); close(); }} />
         : <p className="cm-dim">这场盛事已经散了。</p>}
     </ModalShell>
   );

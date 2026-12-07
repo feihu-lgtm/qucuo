@@ -103,7 +103,15 @@ export function settlePaomaOrganizerSetup(state, { config } = {}) {
 }
 
 const editionOf = (state, p) => (Number.isInteger(p?.monthIndex) ? p.monthIndex : currentMonth(state));
-const editionEnded = (state, m) => m < currentMonth(state) || fairOf(state.paomaFestival, m)?.status === "ended";
+// 届次是否已散（散了只清账不招新）——结算与切片 2 往届预演共用。
+export const editionEnded = (state, m) => m < currentMonth(state) || fairOf(state.paomaFestival, m)?.status === "ended";
+
+// 会期认购人选：三处据点常驻名册去重（结算与切片 2 认购簿预演同一口径）。
+export function paomaBuyerResidents() {
+  const seen = new Set();
+  return PAOMA_BUYER_DISTRICTS.flatMap((d) => getResidentNpcs(d) || [])
+    .filter((n) => n?.name && !seen.has(n.name) && seen.add(n.name));
+}
 
 export function probePaomaOrganizerVendors(state, p = {}) {
   if (state?.room?.name !== FAIR_DISTRICT) return REFUSE("须本人到后山平台会首处结账。");
@@ -123,9 +131,7 @@ export function settlePaomaOrganizerVendors(state, p = {}) {
   const day = dayOf(state);
   // 会期已散：零认购只清账（垫付/拨银对冲硬开支回账），不再招新买家。
   const offers = ended ? [] : [...(backend.config?.招商外售 || []), ...(backend.config?.会期招商 || [])];
-  const seen = new Set();
-  const residents = PAOMA_BUYER_DISTRICTS.flatMap((d) => getResidentNpcs(d) || [])
-    .filter((n) => n?.name && !seen.has(n.name) && seen.add(n.name));
+  const residents = paomaBuyerResidents();
   const result = rollBuyers({
     eventId: id, day, district: FAIR_DISTRICT, offers,
     config: backend.config, residents, state, catalog: PAOMA_VENDOR_CATALOG,
