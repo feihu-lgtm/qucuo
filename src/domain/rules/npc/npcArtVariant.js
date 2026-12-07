@@ -31,11 +31,14 @@ export function solarTermOfDay(day) {
 }
 
 // ── 实际私密场景谓词（2026-12-07 bug 修）──
-// 只有「本回合真实发生的闺房/亲密」才算私密：该角色心账最新一条是闺房类
+// 只有「刚真实发生的闺房/亲密」才算私密：该角色心账最新一条是闺房类
 // （闺房温存/闺房被迫/闺房勉强——judgerules/intimate.js 门禁放行才签发），
-// 且其 turn 等于当前回合。深夜、高好感、情侣关系（已亲密/intimate 旗标）、
-// 地点名一律不等同私密。搭话轮不推进时间：私密回合当下与同小时的后续搭话
-// 仍算私密；第一个推进时间的行动（离开/做事）即恢复合规公开服装。
+// 且其 turn 落在当前回合或前一回合。深夜、高好感、情侣关系（已亲密/intimate 旗标）、
+// 地点名一律不等同私密。两条轮次口径都覆盖：
+//   · 搭话轮不推进时间——闺房条目 turn === time，当下与同小时的后续搭话仍算私密；
+//   · 行动轮提交后时间 +1（Devin Review 实证）——闺房条目 turn === time-1 也算
+//     「刚结束的那一幕」，留给正文渲染一小时余温；再推进一格（真正的退出动作）即恢复。
+// 最新一条不是闺房（同小时里更晚的正常搭话）即视为已退出私密。
 export function isPrivateMoment(name, state = {}) {
   const entries = state?.varTree?.角色?.[name]?.心账;
   if (!Array.isArray(entries) || !entries.length) return false;
@@ -44,25 +47,30 @@ export function isPrivateMoment(name, state = {}) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i];
     if (!e || typeof e !== "object") continue; // 历史字符串条目不参与私密判定
-    if (Number(e.turn) === time && /^闺房/.test(String(e.summary || ""))) return true;
-    return false; // 只认最新一条：同小时里更晚的正常搭话即视为已退出私密
+    if (Number(e.turn) >= time - 1 && /^闺房/.test(String(e.summary || ""))) return true;
+    return false; // 只认最新一条
   }
   return false;
 }
 
 // ── 心情桶（逐日换装输入，沿用既有账面数据，不新增情绪字段）──
-// 最近一条恩怨心账 + 生气状态 → 顺心/不痛快/动怒；无账如常。
+// 今日心情：最近一条恩怨心账 + 生气状态 → 顺心/不痛快/动怒；无账如常。
+// 昨日心情：今日开盘（dayStart）之前的最新恩怨心账——生气状态是当下字段不入历史。
 // 心账变化当日即时换装（同状态稳定），这就是「看她的心情」的确定性来源。
-function moodBucketOf(attrs) {
-  if (attrs?.生气状态?.active) return "动怒";
-  const entries = Array.isArray(attrs?.心账) ? attrs.心账 : [];
+function moodFromEntries(entries, uptoTurnExclusive) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i];
     const tag = e && typeof e === "object" ? e.tag : e;
     const summary = e && typeof e === "object" ? String(e.summary || "") : "";
+    if (Number.isFinite(uptoTurnExclusive) && typeof e === "object" && Number(e.turn) >= uptoTurnExclusive) continue;
     if (summary && (tag === "恩" || tag === "怨")) return tag === "怨" ? "不痛快" : "顺心";
   }
   return "如常";
+}
+
+function moodBucketOf(attrs) {
+  if (attrs?.生气状态?.active) return "动怒";
+  return moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : []);
 }
 
 // 从 state 收齐挑变体要用的字段（UI 调用方只管传 getState()）。
@@ -78,6 +86,9 @@ export function npcArtVariantContext(name, state = {}) {
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
     override: attrs?.立绘 || null,
     mood: moodBucketOf(attrs),
+    // 昨日心情（Devin Review 补修）：今日开盘前的最新恩怨心账——逐日消解用它对齐
+    // 「玩家昨天实际看到的那件」，心情跨日变化时不再拿今日心情重算昨日穿着。
+    moodYesterday: moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : [], Math.floor(time / 24) * 24),
     privateNow: isPrivateMoment(name, state),
   };
 }
@@ -104,7 +115,11 @@ export function resolveFormArtName(name, companionState) {
 // 挑选用 (角色|年内日|心情) 的确定性散列打底，再链式消解：当日结果若与昨日
 // 已定结果同款，就顺移到下一格候选。链式消解保证相邻日永不重样（候选≥2），
 // 而序列本身由散列与心情驱动，不是固定轮播；同日同状态刷新/重渲染/存取档恒同值。
-// 心情变化当日即时换装：心情进散列，链条整体重算，当日即落到另一款。
+// 心情变化的口径（Devin Review 补修）：昨日穿着按「昨日心情」（moodYesterday，
+// 今日开盘前的最新恩怨心账，心账只留 16 条故更早心情史不可复原，取两日近似）
+// 链式消解到昨日，今日以它为锚定消解——心情跨日变化不重样、心情未变时行为
+// 与纯链完全一致。心情当日变化即时换装：今日心情进当日散列，落点可能撞昨日款，
+// 这是「衣随心情」优先于「绝不撞款」的有意取舍（两候选时二者不可兼得，见测试）。
 const strHash = (s) => {
   let h = 0;
   for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -118,15 +133,24 @@ export function dailyOutfitKey(name, table, ctx = {}) {
   if (candidates.length < 2) return candidates[0] ?? null;
   const doy = Math.max(1, Math.floor(Number(ctx.dayOfYear) || 1));
   const mood = ctx.mood || "如常";
-  const baseAt = (d) => candidates[strHash(`${name}|${d}|${mood}`) % candidates.length];
-  // 从年内第 1 天链式消解到当日：昨日「已定」结果决定今天的顺移方向。
-  // 情绪与日期都是状态派生量，链条只依赖 (name, doy, mood)，无隐藏状态。
-  let prev = candidates[strHash(`${name}|1|${mood}`) % candidates.length];
-  for (let d = 2; d <= doy; d += 1) {
-    const base = baseAt(d);
-    prev = base !== prev ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
-  }
-  return prev;
+  const moodPrev = ctx.moodYesterday || mood;
+  const baseAt = (d, m) => candidates[strHash(`${name}|${d}|${m}`) % candidates.length];
+  const chainAt = (d, m) => {
+    // 从年内第 1 天链式消解到 d：前一日「已定」结果决定当日的顺移方向。
+    // 情绪与日期都是状态派生量，链条只依赖 (name, d, m)，无隐藏状态。
+    let prev = baseAt(1, m);
+    for (let day = 2; day <= d; day += 1) {
+      const base = baseAt(day, m);
+      prev = base !== prev ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
+    }
+    return prev;
+  };
+  // 年内第 1 天没有昨日锚，直接取当日散列；第 2 天起以「昨日按昨日心情消解的
+  // 实际穿着」为锚（≈玩家昨天看到的那件），同款则顺移一格。
+  if (doy <= 1) return baseAt(1, mood);
+  const prev = chainAt(doy - 1, moodPrev);
+  const base = baseAt(doy, mood);
+  return base !== prev ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
 }
 
 // 挑变体键；name 没登记变体表或没有命中条件时返回 null。

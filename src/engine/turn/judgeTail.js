@@ -185,9 +185,11 @@ export function composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, c
     : facts[0]) || null;
   let memoryText = "";
   if (first) {
+    // Devin Review 补修：ADVANCE_QUEST 自带 questTitle 而 npc/itemName 皆空，
+    // 任务名不入名位会落成裸 op 暗码「ADVANCE_QUEST」。
     const parts = isSocialLedger(first)
       ? [first.npc || first.itemName || "", first.reason || first.detail || ""].filter(Boolean)
-      : [first.op, first.npc || first.itemName || "", first.reason || first.detail || ""].filter(Boolean);
+      : [first.op, first.npc || first.itemName || first.questTitle || "", first.reason || first.detail || ""].filter(Boolean);
     memoryText = parts.join("·").slice(0, 50);
   } else if ((judgeEffects?.materialized?.receipts || []).some((r) => r?.kind === "grant_item")) {
     // WO-16C：条件拾取券在判官 verdict 里刻意无 facts（双证据齐备才合成），

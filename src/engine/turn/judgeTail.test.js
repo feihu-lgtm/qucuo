@@ -59,6 +59,23 @@ describe("composeJudgeMemory · 搭话轮记忆模板", () => {
     });
     expect(out).toBe("玩家对元朵朵说：在吗？");
   });
+
+  it("搭话轮同批有任务推进 → 任务名入记忆，不再是裸 ADVANCE_QUEST 暗码（Devin Review 补修）", () => {
+    // processQuestAdvance 真实形状：{ id, op, flag, questTitle, witnesses }
+    const out = composeJudgeMemory({
+      judgeVerdict: { facts: [
+        { id: "F1", op: "MUTATE_SOCIAL", npc: "杂货商人", reason: "搭话投机" },
+        { id: "F2", op: "ADVANCE_QUEST", flag: "blackmarket_1_asked", questTitle: "破碗藏金" },
+      ] },
+      deps: deps({ derivedRespondedNpcs: ["杂货商人"] }),
+      judgeEffects: null,
+      isTalk: true,
+      ctx: { talkTarget: "杂货商人" },
+      cmd: "问掌柜是谁偷了他的箱子",
+    });
+    expect(out).toBe("ADVANCE_QUEST·破碗藏金");
+    expect(out).not.toBe("ADVANCE_QUEST");
+  });
 });
 
 describe("composeJudgeMemory · 非搭话轮与其他闸门", () => {

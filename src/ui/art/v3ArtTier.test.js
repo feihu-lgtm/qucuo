@@ -276,8 +276,11 @@ describe("npcArtUrl 漏斗内化元朵朵 v3 池（私密门内）", () => {
     expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼9.webp");
     privateState(24 * 9); // day10 回环 → v3蒙眼1
     expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
-    // 同刻退出私密（时间推进一格）→ 立即回落常服，公共路径不出蒙眼图
+    // 退出私密：推进一格是「刚结束那一幕」的余温（行动轮提交后时间+1，Devin Review
+    // 补修口径），再推进一格才是真正的退出——公共路径随即回落常服，不出蒙眼图。
     gameStore.setState({ time: 24 * 9 + 1 });
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
+    gameStore.setState({ time: 24 * 9 + 2 });
     expect(npcArtUrl("元朵朵")).not.toContain("v3蒙眼");
     gameStore.setState({ time: 0, varTree: {} });
     sessionUiStore.setState({ artTier: "normal" });

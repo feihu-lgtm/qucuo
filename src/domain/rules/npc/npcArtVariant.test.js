@@ -99,6 +99,28 @@ describe("npcArtVariantKey · 元朵朵", () => {
       .toBe(npcArtVariantKey(DUO, ctx({ dayOfYear: 4, term: "立春", mood: "动怒" })));
   });
 
+  it("心情跨日变化不重样：昨日锚按昨日心情消解（Devin Review 补修）", () => {
+    // 逐日枚举：昨日按昨日心情链式消解的实际穿着，今日换任意心情都不得与之重样。
+    const MOODS = ["如常", "顺心", "不痛快", "动怒"];
+    for (let d = 2; d <= 15; d += 1) {
+      for (const mB of MOODS) {
+        const yesterday = npcArtVariantKey(DUO, ctx({ dayOfYear: d - 1, term: "立春", mood: mB, moodYesterday: mB }));
+        for (const mA of MOODS) {
+          const today = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: mA, moodYesterday: mB }));
+          expect(today, `d=${d} ${mB}→${mA}`).not.toBe(yesterday);
+        }
+      }
+    }
+  });
+
+  it("心情未变时与纯链行为一致：moodYesterday 缺省回落今日心情", () => {
+    for (let d = 1; d <= 15; d += 1) {
+      const withHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心", moodYesterday: "顺心" }));
+      const noHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心" }));
+      expect(withHist, `d=${d}`).toBe(noHist);
+    }
+  });
+
   it("显式指定（剧情/调试写 角色.立绘）最优先，未登记的键被忽略", () => {
     expect(npcArtVariantKey(DUO, ctx({ override: "盛唐" }))).toBe("盛唐");
     expect(npcArtVariantKey(DUO, ctx({ override: "不存在的键" }))).toBe(npcArtVariantKey(DUO, ctx({ term: "立春", mood: "如常" })));
@@ -156,27 +178,36 @@ describe("npcArtVariantKey · 元朵朵", () => {
 });
 
 describe("isPrivateMoment · 实际私密场景判据", () => {
-  it("只认本回合闺房心账：深夜/高好感/已亲密/地点都不算私密", () => {
-    const base = {
-      time: 300,
-      varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 心账: [
-        { tag: "恩", summary: "搭话投机", turn: 299 },
-        { tag: "恩", summary: "闺房温存", turn: 300 },
-      ] } } },
-    };
+  const heartOf = (list) => ({ varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 心账: list } } } });
+
+  it("搭话轮（时间冻结）：闺房条目 turn===time 即私密；同小时更晚的正常搭话即退出", () => {
+    const base = { time: 300, ...heartOf([
+      { tag: "恩", summary: "搭话投机", turn: 299 },
+      { tag: "恩", summary: "闺房温存", turn: 300 },
+    ]) };
     expect(isPrivateMoment(DUO, base)).toBe(true);
-    // 时间推进一格（离开房间做事）→ 立即恢复公开
-    expect(isPrivateMoment(DUO, { ...base, time: 301 })).toBe(false);
-    // 同小时里更晚的正常搭话覆盖闺房条目 → 视为已退出私密
-    const laterTalk = { ...base, varTree: { 角色: { 元朵朵: { 心账: [
+    const laterTalk = { time: 300, ...heartOf([
       { tag: "恩", summary: "闺房温存", turn: 300 },
       { tag: "恩", summary: "搭话投机", turn: 300 },
-    ] } } } };
+    ]) };
     expect(isPrivateMoment(DUO, laterTalk)).toBe(false);
     // 无闺房条目、纯高好感深夜 → 不算
     expect(isPrivateMoment(DUO, state({ time: 300 * 24 + 1 }))).toBe(false);
     // 未登记名字永远不私密
     expect(isPrivateMoment("卓玛", base)).toBe(false);
+  });
+
+  it("行动轮（提交后时间 +1，Devin Review）：闺房条目 turn===time-1 是「刚结束的那一幕」，余温一小时；再推进一格即恢复公开", () => {
+    // 行动轮亲密：事实以回合前时间 300 落账，提交后 time=301——正文渲染时不能已经退出。
+    const afterCommit = { time: 301, ...heartOf([{ tag: "恩", summary: "闺房被迫", turn: 300 }]) };
+    expect(isPrivateMoment(DUO, afterCommit)).toBe(true);
+    // 同小时的后续搭话轮不推进时间 → 仍在余温内；随后任意推进时间的行动（真正的退出）→ 恢复。
+    expect(isPrivateMoment(DUO, { ...afterCommit, time: 301 })).toBe(true);
+    expect(isPrivateMoment(DUO, { ...afterCommit, time: 302 })).toBe(false);
+    // 搭话轮亲密后玩家离开：条目留在 turn===time（未推进时）仍私密；推进两格后同上恢复。
+    const talkScene = { time: 300, ...heartOf([{ tag: "恩", summary: "闺房温存", turn: 300 }]) };
+    expect(isPrivateMoment(DUO, talkScene)).toBe(true);
+    expect(isPrivateMoment(DUO, { ...talkScene, time: 302 })).toBe(false);
   });
 });
 
