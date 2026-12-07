@@ -86,7 +86,8 @@ export function buildHistBlock(convo, opts = {}) {
   const deltaOlder = older.slice(anchoredLen);
   // 预算按确定性份额切开：[近期前情] 至多 deltaShare，[前情提要] 用其余——
   // 尾段长短每回合在变，但它挤不到锚段，锚段裁剪只随 epoch 变（不锚定时整份预算归前情）。
-  const deltaBudget = anchored ? Math.round(o.budgetChars * o.deltaShare) : 0;
+  // 首个锚段形成前（anchoredLen 为 0）[前情提要] 是空的，整份预算都给 [近期前情]，不白留份额
+  const deltaBudget = !anchored ? 0 : anchoredLen > 0 ? Math.round(o.budgetChars * o.deltaShare) : o.budgetChars;
   const lineOf = (m) => { const s = summarize(m); return s ? `${roomTag(m)}${label(m.role)} ${s}` : ""; };
   // 从新到旧填进各自预算，再倒回时间顺序；超预算：更旧的一律不要
   const fill = (entries, budget, cap) => {
@@ -151,7 +152,8 @@ export function histWindowPlan(length, { contextWindow = 16, isTalk = false, isS
   if (isSettle) return { start: Math.max(0, len - 6), opts: { recentPairs } };
   if (contextWindow < ANCHOR_STEP) return { start: Math.max(0, len - (isTalk ? Math.max(contextWindow, 20) : contextWindow)), opts: { recentPairs } };
   const window = Math.max(contextWindow, 20);
-  const span = ANCHOR_STEP * Math.max(1, Math.floor((window - ANCHOR_RESERVE) / ANCHOR_STEP));
+  // 跨度向上取整：刚换段时 len − start = 尾段(≥保留) + 跨度 ≥ 窗口，设定窗口内的消息不会提前丢在外面
+  const span = ANCHOR_STEP * Math.max(1, Math.ceil((window - ANCHOR_RESERVE) / ANCHOR_STEP));
   const anchorEnd = Math.floor(Math.max(0, len - ANCHOR_RESERVE) / ANCHOR_STEP) * ANCHOR_STEP;
   const start = Math.max(0, anchorEnd - span);
   return { start, opts: { recentPairs, maxSummaries: Math.max(12, window), anchorLen: anchorEnd - start } };

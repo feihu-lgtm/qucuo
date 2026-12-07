@@ -126,6 +126,30 @@ describe("CACHE-2 历史锚段：对话轮与全量轮交替、历史增长时�
     expect(anchor(31)).toMatch(/\[幕址:鱼定村·老孙饭馆\]/);
   });
 
+  it("首个锚段形成前：[近期前情] 享有整份预算，480 到 1200 字之间的摘要全数保留", () => {
+    const early = Array.from({ length: 15 }, (_, i) => (i % 2
+      ? { role: "assistant", content: "{}", memory: `第${i}回合：甲在老孙饭馆与才旦对饮，说起熊山口狼群夜里下山叼走牧户的羊，两人约定明早带上猎犬一同进山查看`, room: "鱼定村", innerRoomName: "老孙饭馆" }
+      : { role: "user", content: `玩家第${i}句：明早一同去熊山口看看狼群的踪迹吧` }));
+    const plan = histWindowPlan(early.length, { contextWindow: 16 });
+    expect(plan.opts.anchorLen).toBe(0);
+    const block = buildHistBlock(early.slice(plan.start), plan.opts);
+    expect(block).not.toContain("[前情提要]");
+    const recentLines = block.split("[近期前情]")[1].split("[最近对话]")[0].split("\n").filter((l) => l.startsWith("[幕址:") || l.startsWith("[玩家]"));
+    const chars = recentLines.reduce((sum, l) => sum + l.length, 0);
+    expect(chars).toBeGreaterThan(480);
+    expect(chars).toBeLessThanOrEqual(1200);
+    expect(recentLines.length).toBe(early.length - 4); // 除最近 2 对原文外，全部摘要都在
+  });
+
+  it("换段瞬间窗口不缩水：contextWindow=28 时任意长度 len − start ≥ min(len, 28)", () => {
+    for (let n = 1; n <= 120; n += 1) {
+      const { start } = histWindowPlan(n, { contextWindow: 28 });
+      expect(n - start, `len=${n}`).toBeGreaterThanOrEqual(Math.min(n, 28));
+    }
+    for (const n of [31, 33]) expect(n - histWindowPlan(n, { contextWindow: 28 }).start).toBeGreaterThanOrEqual(28);
+    for (let n = 1; n <= 120; n += 1) expect(n - histWindowPlan(n, { contextWindow: 16 }).start).toBeGreaterThanOrEqual(Math.min(n, 20));
+  });
+
   it("结算短窗不设锚步", () => {
     expect(histWindowPlan(40, { isSettle: true }).opts.anchorStep).toBeUndefined();
   });
