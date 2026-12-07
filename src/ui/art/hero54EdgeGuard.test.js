@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 import { readdirSync } from "node:fs";
 import sharp from "sharp";
 import { NPC_ART_LITE } from "../../domain/data/art/artManifest.js";
+import { HERO54_PORTRAIT_PRESETS } from "../../domain/rules/character/bodyPresets.js";
+
+// 第二波 lite 显式名单：与 54 侠同扫，不豁免
+const WAVE2_LITE = ["苏唐"];
 
 async function brightFracRows(file) {
   const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
@@ -24,7 +28,7 @@ async function brightFracRows(file) {
 }
 
 describe("54 侠胸像四边无串格亮带（v0.24.18）", () => {
-  it("108 张 top/left/right 边缘连续亮带长度为零", async () => {
+  it("54 侠 108 张 + 第二波 lite 双图 top/left/right 边缘连续亮带长度为零", async () => {
     const files = readdirSync("public/art/npc");
     const targets = [];
     for (const name of NPC_ART_LITE) {
@@ -33,7 +37,10 @@ describe("54 侠胸像四边无串格亮带（v0.24.18）", () => {
         targets.push(f);
       }
     }
-    expect(targets.length).toBe(108);
+    const hero54 = HERO54_PORTRAIT_PRESETS.map((p) => p.artNpc);
+    expect(hero54.length).toBe(54);
+    expect([...NPC_ART_LITE].sort(), "lite 名册 = 54 侠 + 第二波").toEqual([...hero54, ...WAVE2_LITE].sort());
+    expect(targets.length).toBe((54 + WAVE2_LITE.length) * 2);
     const offenders = [];
     for (const f of targets) {
       const r = await brightFracRows(`public/art/npc/${f}`);

@@ -8,6 +8,11 @@ import { sessionUiStore, toggleArtTier, ART_TIER_ORDER } from "../../store/sessi
 import { npcArtUrl } from "./art.js";
 import { npcArtVariantKey } from "../../domain/rules/npc/npcArtVariant.js";
 import { NPC_ART_V3, NPC_ART_V3_SET, NPC_ART_LITE, YUANDUODUO_V3_BLINDFOLD } from "../../domain/data/art/artManifest.js";
+import { HERO54_PORTRAIT_PRESETS as HERO54 } from "../../domain/rules/character/bodyPresets.js";
+
+// 27 女侠原名单取自 54 侠预设（带 v3File 者）逐名锁；第二波另立显式名单
+const HERO27_V3 = HERO54.filter((p) => p.v3File).map((p) => p.artNpc);
+const WAVE2_V3 = ["苏唐", "苏酥"];
 
 const ls = () => globalThis.localStorage;
 const mem = {};
@@ -81,9 +86,10 @@ describe("V3 解析与回退链", () => {
     expect(url).not.toContain("v3");
   });
 
-  it("NPC_ART_V3 恰 27 人且全是女侠名册内名字", () => {
-    expect(NPC_ART_V3.length).toBe(27);
-    expect(new Set(NPC_ART_V3).size).toBe(27);
+  it("NPC_ART_V3 = 27 女侠逐名 + 第二波显式名单，精确相等", () => {
+    expect(HERO27_V3.length).toBe(27);
+    expect([...NPC_ART_V3].sort(), "v3 名册 = 27 女侠 + 第二波").toEqual([...HERO27_V3, ...WAVE2_V3].sort());
+    expect(new Set(NPC_ART_V3).size).toBe(27 + WAVE2_V3.length);
   });
 });
 
@@ -142,13 +148,13 @@ describe("按钮挂载位置守卫", () => {
 });
 
 describe("36 张 V3 文件互查", () => {
-  it("27 张 ·v3 + 9 张蒙眼全部落盘且为真 webp", () => {
+  it("27 女侠 + 第二波 ·v3 + 9 张蒙眼全部落盘且为真 webp", () => {
     const files = readdirSync("public/art/npc");
     const expect36 = [
       ...NPC_ART_V3.map((n) => `${n}·v3.webp`),
       ...YUANDUODUO_V3_BLINDFOLD.map((n) => `${n}.webp`),
     ];
-    expect(expect36.length).toBe(36);
+    expect(expect36.length).toBe(27 + WAVE2_V3.length + 9);
     for (const f of expect36) {
       expect(files.includes(f), f).toBe(true);
       const buf = readFileSync(`public/art/npc/${f}`);
