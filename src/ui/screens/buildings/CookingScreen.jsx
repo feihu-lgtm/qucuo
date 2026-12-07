@@ -10,6 +10,9 @@ import {
 import { shareKitchenOf } from "../../../features/buildings/venue.js";
 import { cookPanelView } from "../../../store/cookView.js";
 import { CookArtSummary, FlavorPicker } from "./CookArtPanel.jsx";
+import LearnedRecipes from "./LearnedRecipes.jsx";
+import { useGameStore } from "../../../store/gameStore.js";
+import { learnedRecipeCards, learnedRecipesOf } from "../../../store/recipeBookView.js";
 
 // 烹饪台：六格槽位（料×4 + 技法×1 + 炊具×1）。UI 素材沿用赌石那套精美木质/纸面
 // 贴图（public/stones/ui/），backgroundSize "100% 100%" 拉伸铺满（与 GambleStoneScreen
@@ -83,7 +86,11 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
   // COOK-3 灶艺：会的技法与味型、练功树、集锅进度与识火眼力预估
   const art = cookPanelView({ materials: filled, techniqueId, cookware, flavorId });
   const knownTechIds = TECHNIQUE_IDS.filter((tid) => art.knownTechs.includes(tid));
-  const recipe = filled.length ? matchRecipe(filled, techniqueId) : null;
+  // PR-4：背包研读学会的菜谱一并参与配方匹配，并在下方列出「已学菜谱」
+  const varTree = useGameStore((s) => s.varTree);
+  const learnedNames = useMemo(() => learnedRecipesOf(varTree), [varTree]);
+  const learnedCards = learnedRecipeCards({ varTree, inv, cookware, knownTechs: art.knownTechs });
+  const recipe = filled.length ? matchRecipe(filled, techniqueId, learnedNames) : null;
   const techOk = canUseTechnique(techniqueId, cookware);
   // 命中固定配方 →  deterministic；料+技法齐但没配上 → 妙手偶得（freestyle），
   // 数值走系统保底，菜名与风味交给主叙事 AI 想象（小总结）。
@@ -115,6 +122,13 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
     setSlots(prev => { const next = [...prev]; next[i] = null; return next; });
   }
   function clearAll() { setSlots([null, null, null, null]); setWarn(""); setFx(null); }
+  // 照方配料：已学菜谱用料齐、技法会、锅能开时，一键放料并切技法（开火仍由玩家点）
+  function applyRecipe(card) {
+    if (fx?.kind === "ok") return;
+    setSlots([...card.materials, null, null, null, null].slice(0, 4));
+    setTechniqueId(card.technique);
+    setWarn("");
+  }
 
   const shareRule = shareKitchenOf(building?.id);
 
@@ -221,6 +235,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
 
         <FlavorPicker known={art.knownFlavors} flavorId={flavorId} materials={filled} onPick={setFlavorId} />
         <CookArtSummary view={art} />
+        <LearnedRecipes cards={learnedCards} onApply={applyRecipe} />
 
         {/* ── ③ 炊具槽 ── */}
         <div style={{ color: "var(--ink-bronze)", fontSize: "var(--fs-xs)", letterSpacing: 2, margin: "14px 0 8px" }}>炊具 · 囊中所有（{cookwares.length}/{COOKWARE.length}）</div>

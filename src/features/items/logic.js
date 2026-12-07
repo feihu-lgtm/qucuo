@@ -5,12 +5,47 @@ import { useConsumable as resolveConsumable, consumableOfItem } from "../../doma
 import { tallyAdd } from "../../domain/rules/memory/tally.js";
 import { makeBuffFlag, mergeCombatBuff } from "../../utils/buffSystem.js";
 import { isGroundItemHere } from "../../domain/rules/map/groundScope.js";
+import { hasLearnedRecipe, recipeScrollOf, withLearnedRecipe } from "../../domain/rules/economy/recipeBook.js";
 
 function itemNameOf(item) {
   return typeof item === "object" ? item?.name : item;
 }
 
+// 研读配方（PR-4）：背包里点「使用」一件配方物品——没学过就学会这道菜（写菜谱簿）、配方纸收进脑子里（出包）、
+// 耗一个时辰；学过了不耗东西不耗时，只提示。学会后灶台按这道菜的真实用料与技法即可配上。
+export function studyRecipeScroll(state, item) {
+  const recipe = recipeScrollOf(item);
+  if (!recipe) return null;
+  const itemName = itemNameOf(item);
+  if (hasLearnedRecipe(state.varTree, recipe.name)) {
+    return { logs: [{ t: "sys", text: `  「${recipe.name}」的做法你早已烂熟于心，这张${itemName}留着也只是个念想。` }] };
+  }
+  const changes = {
+    varTree: (prev) => withLearnedRecipe(prev, recipe.name),
+    inv: updateField("inv", (previous) => {
+      const next = [...previous];
+      const hasId = typeof item === "object" && item?.id != null;
+      const index = next.findIndex((entry) => (
+        hasId ? (typeof entry === "object" && entry?.id === item.id) : itemNameOf(entry) === itemName
+      ));
+      if (index !== -1) next.splice(index, 1);
+      return set("inv", next);
+    }),
+    time: updateField("time", add("time", 1)),
+  };
+  return {
+    changes,
+    logs: [
+      { t: "item", text: `  ⊙ 你就着灯火细读${itemName}，把「${recipe.name}」的门道一一记下——${recipe.materials.join("、")}，以「${recipe.technique}」成菜。` },
+      { t: "sys", text: `  学会菜谱「${recipe.name}」：灶台上按这几样料、用「${recipe.technique}」即可做成。` },
+    ],
+  };
+}
+
 export function consumeItem(state, item) {
+  // 配方物品走研读：不是吃下去，是学会一道菜
+  const studied = studyRecipeScroll(state, item);
+  if (studied) return studied;
   const itemName = itemNameOf(item);
   // noCatalog 盾：判官条件券新铸的拾取物撞图鉴名也不吃图鉴药效——
   // 它的数值出生证明只有 warrant 锁定值，预算外功效不能靠名字偷渡。

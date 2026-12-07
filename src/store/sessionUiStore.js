@@ -20,6 +20,8 @@ const setDomDataset = (key, value) => { if (typeof document !== "undefined") doc
 export const sessionUiStore = createStore(() => ({
   input: "",
   loading: false,
+  // 叙事先行按钮（如元朵朵金蛋）等待 AI 期间主栏的加载提示文字；null 即不显示（PR-4）
+  beatLoadingLabel: null,
   waitSecs: 0,
   pendingTalks: 0,
   queueCount: 0,
@@ -161,6 +163,11 @@ const fieldSetter = (key) => (value) => sessionUiStore.setState((state) => (
 
 export const setInput = fieldSetter("input");
 export const setLoading = fieldSetter("loading");
+// 主栏加载提示：开始时设文字、结束时只清自己设的那条（另一路已换了文字就不误清）
+export function beginBeatLoading(label) {
+  sessionUiStore.setState({ beatLoadingLabel: label });
+  return () => { if (sessionUiStore.getState().beatLoadingLabel === label) sessionUiStore.setState({ beatLoadingLabel: null }); };
+}
 export const setWaitSecs = fieldSetter("waitSecs");
 export const setPendingTalks = fieldSetter("pendingTalks");
 export const setQueueCount = fieldSetter("queueCount");

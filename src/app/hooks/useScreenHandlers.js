@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
-import { sessionUiStore, setInputCapsule } from "../../store/sessionUiStore.js";
+import { beginBeatLoading, sessionUiStore, setInputCapsule } from "../../store/sessionUiStore.js";
 import { applyResult } from "../../features/run.js";
 import { consumeItem, pickGroundItem } from "../../features/items/logic.js";
 import {
@@ -27,6 +27,8 @@ import { toggleEquip } from "../../domain/rules/economy/equipment.js";
 import { getPresentNpcs } from "../../domain/rules/state/fields.js";
 import { startTrace, step as traceStep, endTrace } from "../../infra/actionTrace.js";
 import { isNpcAngry, stealSuccessRate } from "../../domain/rules/combat/stealSystem.js";
+
+export const EGG_LOADING_LABEL = "正在砸开金蛋…";
 
 export function useScreenHandlers({
   act, setActiveTarget, setInteractMode, setTalkTarget,
@@ -108,7 +110,9 @@ export function useScreenHandlers({
       return;
     }
     markEggPrizeOpen();
-    narrateEggPrize(npc, { captureUndo, addLog, onSettled: onEggSettled }).finally(clearEggPrizeOpen);
+    // 主栏立刻挂「正在砸开金蛋…」，开奖落账或落空（AI 失败 / 换档 / 已领）后自动撤下（PR-4）
+    const endLoading = beginBeatLoading(EGG_LOADING_LABEL);
+    narrateEggPrize(npc, { captureUndo, addLog, onSettled: onEggSettled }).finally(() => { clearEggPrizeOpen(); endLoading(); });
   }, { feature: "npc.goldenEgg" }), [captureUndo]);
 
   // OC 冒险者四路招募：recruitOC 判门成功则 applyRecruit 落盘，失败只写系统日志

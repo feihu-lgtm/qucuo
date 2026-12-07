@@ -9,7 +9,8 @@ import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT, DUEL_RESULT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { foldResultIntoEnding, orderDuelAftermath } from "./duelAftermath.js";
 import { vitalityTier } from "../../domain/rules/combat/vitalityScale.js";
 import { fightKindOf } from "../../features/npc/settleDuel.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
@@ -76,7 +77,8 @@ export async function narrateDuelInBackground(key, rounds, { outcomeText, place,
     parse: (text) => {
       const narration = parseDuelNarration(text, roundCount);
       summary = narration?.summary || "";
-      return duelNarrationSlots(narration);
+      // PR-4：战果叙事并进结局段（【战果】行已提到结算段，正文统一落在结算之后）
+      return foldResultIntoEnding(duelNarrationSlots(narration));
     },
     retryMs,
   });
@@ -241,21 +243,20 @@ export function useDuel({
       const key = newBackfillKey("duel");
       const factLines = duelFactLogs(result.reportRounds, key, result.outcomeText, { lethal: !!finishedNpc?.lethal });
       const settleLogs = Array.isArray(result.logs) ? result.logs : [];
-      const hasDuelHeader = settleLogs.length > 0 && /── 与.+(切磋|恶战|生死相搏) ──/.test(settleLogs[0]?.text || "");
       // 战果单独成段，压在整场最后：胜负、你的气血、银两与掉落（普通切磋不论彩头）
       const spoils = duelSpoilsAllowed(gameStore.getState(), finishedNpc, { lethal: !!finishedNpc?.lethal }) ? {
         money: loot?.droppedMoney || 0,
         items: [loot?.droppedItem, ...(loot?.guaranteedLoot || [])].filter(Boolean).map((it) => it.name).concat((result.grantedLoot || []).map((it) => it.name)),
       } : null;
       const fightKind = fightKindOf(finishedNpc, { lethal: !!finishedNpc?.lethal });
-      const resultLine = { ...battleResultLine({ outcome, foeName: finishedNpc.name, fightKind, remainingHp, spoils }), fillKey: key, fillSlot: DUEL_RESULT_SLOT };
+      // 【战果】行随结算段（①）落，不再挂回填槽；战果叙事并入结局段回填（②）
+      const resultLine = battleResultLine({ outcome, foeName: finishedNpc.name, fightKind, remainingHp, spoils });
       // 战果喂说书人去数字：胜负 + 你的体态档位 + 缴获名目（银两数额可写）
       const vit = Array.isArray(remainingHp) ? vitalityTier(remainingHp[0], remainingHp[1], { isPlayer: true, fightKind }).tag : "";
       const resultFact = `${outcome === "win" ? "你胜" : outcome === "lose" ? "你败" : "未分胜负"}${vit ? `，你此刻${vit}` : ""}${spoils && outcome === "win" ? `，${[spoils.money > 0 ? `缴获银两${spoils.money}两` : "", ...(spoils.items || []).map((n) => `「${n}」`)].filter(Boolean).join("、") || "对方身上没搜出什么"}` : ""}`;
       const persona = `${finishedNpc.name}：${(finishedNpc.look || [finishedNpc.title, finishedNpc.brief].filter(Boolean).join("，")).slice(0, 25)}`;
-      const orderedLogs = hasDuelHeader
-        ? [settleLogs[0], ...factLines, ...settleLogs.slice(1), resultLine]
-        : [...factLines, ...settleLogs, resultLine];
+      // PR-4 战后四段顺序：① 结算账单 →【战果】 ② 逐回合战报与结局（正文回填锚点）③ 恶行收场 ④ 同伴反应
+      const orderedLogs = orderDuelAftermath({ settleLogs, factLines, resultLine });
       // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，
       // 原位插其下并随 settleId 落进同一张结算卡（无 AI/兜底短语时无白描，卡照出）。
       for (const entry of orderedLogs) {
@@ -267,7 +268,7 @@ export function useDuel({
         maybeGrantEpithets(rosterBefore, rosterAfter);
       } catch { /* 赐号链路异常绝不阻塞结算 */ }
       addLog(orderedLogs);
-      // BATTLE-2 时序锁：抬头 < 回合 < 结局 < 战果 < 结算 < 恶行收尾——收尾压在战报日志之后
+      // 时序锁（PR-4 改）：抬头 < 结算 < 战果 < 回合 < 结局 < 恶行收尾——收尾压在战报日志之后
       const crimeNow = finishedNpc.crimeId ? activeCrimeById(gameStore.getState(), finishedNpc.crimeId) : null;
       if (crimeNow) {
         const won = outcome === "win";

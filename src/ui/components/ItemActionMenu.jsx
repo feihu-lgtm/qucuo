@@ -19,6 +19,7 @@ let zoomPanel = null;
 export default function ItemActionMenu({
   item, mode = "inventory", roomNpcs = [], initialZoom = false,
   canConsume = false,
+  study = null,
   onClose, onInspect, onConsume, onGive, onSell, onCollect, onEquip,
   awakenReady = false, onInscribe,
 }) {
@@ -116,7 +117,10 @@ export default function ItemActionMenu({
           : []),
         { key: "look", label: "查看", desc: "端详此物", enabled: true, onClick: () => { onInspect(item); onClose(); } },
         // 可装备之物：把「服食」位换成「穿戴/卸下」；不可装备的照旧显示服食。
-        canEquip
+        // PR-4：配方物品把「服食」位换成「研读」——学会这道菜（已学会也能点，只提示不耗东西）
+        study
+          ? { key: "study", label: study.learned ? "已学会" : "研读", desc: study.learned ? `「${study.recipe}」已会做` : `学会「${study.recipe}」`, enabled: true, onClick: () => { onConsume(item); onClose(); } }
+          : canEquip
           ? { key: "equip", label: equipped ? "卸下" : "穿戴", desc: equipped ? "解下此物" : (statLabel ? `装备（${statLabel}）` : "装备此物"), enabled: !!onEquip, onClick: () => { if (onEquip) { onEquip(item); onClose(); } } }
           : { key: "eat", label: "服食", desc: "当场服用", enabled: canConsume, onClick: () => { if (canConsume) { onConsume(item); onClose(); } } },
         { key: "give", label: "送人", desc: "赠予此地之人", enabled: roomNpcs.length > 0, onClick: (event) => { if (roomNpcs.length) openPicker(event, "give"); } },
@@ -143,6 +147,7 @@ export default function ItemActionMenu({
       <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 16 }}>
         {mode === "ground" ? "地上之物"
           : canEquip ? `${{ weapon: "兵器", armor: "护身之具", accessory: "随身饰物" }[item.category]}${statLabel ? ` · ${statLabel}` : ""}${equipped ? " · 已在身" : ""}`
+          : study ? (study.learned ? `菜谱 · 已学会「${study.recipe}」` : `菜谱 · 研读可学会「${study.recipe}」`)
           : canConsume ? "可服用之物" : "随身之物"}
       </div>
       <div className="mobile-action-grid" style={{ display: "grid", gridTemplateColumns: mode === "ground" ? "1fr 1fr" : "1fr 1fr", gap: 8 }}>

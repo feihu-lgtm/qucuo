@@ -1,3 +1,4 @@
+import { LEARNABLE_RECIPES } from "../../data/cooking/learnableRecipes.js";
 // ============================================================================
 // 烹饪系统 —— 技法 / 炊具 / 配方 数据与裁决逻辑
 // ----------------------------------------------------------------------------
@@ -346,11 +347,16 @@ export function genericDishEffect(techniqueId, cookware, maxHp) {
   };
 }
 
-// 裁决：料槽组合 × 技法 → 命中配方或 null
-export function matchRecipe(materialNames, techniqueId) {
+// 裁决：料槽组合 × 技法 → 命中配方或 null。learned（已学会的可学菜名，PR-4 菜谱簿）里的可学菜谱一并参与；
+// 没学会的可学菜谱配不上（照旧落到妙手偶得）。不传 learned 即只认常备菜谱，旧调用不变。
+export function matchRecipe(materialNames, techniqueId, learned = []) {
   const key = normKey(materialNames);
   if (!key) return null;
-  return RECIPES.find(r => r.technique === techniqueId && normKey(r.materials) === key) || null;
+  const hit = (r) => r.technique === techniqueId && normKey(r.materials) === key;
+  const base = RECIPES.find(hit);
+  if (base) return base;
+  const learnedSet = new Set(learned || []);
+  return LEARNABLE_RECIPES.find((r) => learnedSet.has(r.name) && hit(r)) || null;
 }
 
 // 技法可用性（COOK-1）：要灶性的技法须锅带对应灶性；通用技法任何锅都行，没锅时也只开通用火。
@@ -406,7 +412,7 @@ export function ownedCookware(inv, { includeBrew = false } = {}) {
 }
 
 // 可烹饪材料判定：tags 含 食材/调味品，或名字在配方用料里（兼容尚未补 tags 的在库件）
-const RECIPE_MATERIALS = new Set(RECIPES.flatMap(r => r.materials));
+const RECIPE_MATERIALS = new Set([...RECIPES, ...LEARNABLE_RECIPES].flatMap(r => r.materials));
 export function isCookingMaterial(item) {
   if (!item) return false;
   const name = typeof item === "object" ? item?.name : item;

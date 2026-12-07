@@ -127,7 +127,7 @@ function LedgerRow({ entries }) {
 export default function NarrativeLogFeed({
   hidden, clr, isDayMode, act,
   collapsedGroups, setCollapsedGroups,
-  loading, queueCount, pendingTalks, inspecting, logEnd,
+  loading, queueCount, pendingTalks, inspecting, logEnd, beatStatus = null,
   playerAvatar = null,
   isNpcHere = () => true,
 }) {
@@ -586,6 +586,15 @@ export default function NarrativeLogFeed({
         </div>
       )}
       {pendingTalks > 0 && <div className="narrative-live-talk">  {pendingTalks} 条对话处理中...</div>}
+      {beatStatus && (
+        <div className="narrative-live-status" data-part="beat-status" role="status">
+          <span className="narrative-live-caret">▌</span>
+          <span>{beatStatus}</span>
+          <span className="narrative-live-dots">
+            <span /><span /><span />
+          </span>
+        </div>
+      )}
       {inspecting && (
         <div className="narrative-live-status">
           <span className="narrative-live-caret">▌</span>

@@ -50,6 +50,19 @@ describe("局内时间合并与叙事日志回合显示", () => {
     expect(html).not.toContain("NaN");
   });
 
+  it("叙事先行按钮的主栏加载提示（如元朵朵金蛋）：有文字才显示，PR-4", () => {
+    mockState.log = [{ t: "sys", text: "  旧条目", turn: 25, day: 2 }];
+    const props = {
+      hidden: false, clr: { sys: "var(--text)" }, isDayMode: false, act: () => {}, collapsedGroups: new Set(), setCollapsedGroups: () => {},
+      loading: false, queueCount: 0, pendingTalks: 0, inspecting: null, logEnd: { current: null },
+    };
+    const on = renderToStaticMarkup(createElement(NarrativeLogFeed, { ...props, beatStatus: "正在砸开金蛋…" }));
+    expect(on).toContain("正在砸开金蛋…");
+    expect(on).toContain('data-part="beat-status"');
+    const off = renderToStaticMarkup(createElement(NarrativeLogFeed, props));
+    expect(off).not.toContain('data-part="beat-status"');
+  });
+
   it("组内回合推进、独立消息、切磋分割条与流式骨架都保留稳定时间戳与对齐类", () => {
     mockState.log = [
       { t: "sys", text: "  自动赶路出发", standalone: true, turn: 25, day: 2, realTs: 1700000000000 },

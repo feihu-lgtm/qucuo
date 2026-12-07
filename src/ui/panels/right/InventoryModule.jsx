@@ -5,10 +5,12 @@ import ItemIcon from "../../components/ItemIcon.jsx";
 import { useGameStore } from "../../../store/gameStore.js";
 import { pouchViewFor } from "../../../store/pouchView.js";
 import FoodPouch from "./FoodPouch.jsx";
+import { recipeStudyOf } from "../../../store/recipeBookView.js";
 
 export default function InventoryModule({ inv }) {
   // COOK-2：食材、调料、曲与奇珍归食材袋陈列（同一个背包，只换陈列）；其余照旧列在包袱里
   const time = useGameStore((s) => s.time);
+  const varTree = useGameStore((s) => s.varTree);
   const pouch = pouchViewFor(inv, time);
   const restSet = new Set(pouch.restIndices);
   const rows = inv.map((it, i) => {
@@ -18,20 +20,23 @@ export default function InventoryModule({ inv }) {
     const quality = isObj ? (it.quality || "白") : null;
     const color = isObj ? (QUALITY_COLOR[quality] || "var(--warn)") : "var(--text)";
     const canConsume = !!((isObj && it.consumable) || CATALOG_INDEX[name]?.consumable);
+    // PR-4：配方物品可研读学会（已学会的标「已学」）
+    const study = recipeStudyOf(it, varTree);
     const tag = isObj && it.equipped ? "已披挂"
+      : study ? (study.learned ? "已学" : "研读")
       : canConsume ? "用"
       : (isObj && ["weapon", "armor", "accessory"].includes(it.category)) ? "穿"
       : "";
     return (
       <div
         key={isObj ? (it.id || i) : i}
-        onClick={() => setActiveItemMenu({ item: it, mode: "inventory", canConsume })}
+        onClick={() => setActiveItemMenu({ item: it, mode: "inventory", canConsume, study })}
         className="pack-row"
       >
         <button
           type="button"
           className="pack-row-art"
-          onClick={(e) => { e.stopPropagation(); setActiveItemMenu({ item: it, mode: "inventory", canConsume, zoom: true }); }}
+          onClick={(e) => { e.stopPropagation(); setActiveItemMenu({ item: it, mode: "inventory", canConsume, study, zoom: true }); }}
           title="放大看看"
           aria-label={`放大看看${name}`}
         >

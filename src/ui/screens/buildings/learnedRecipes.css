@@ -1,0 +1,11 @@
+/* PR-4 灶台「已学菜谱」：夜色精修细线，圆角 0 / 2px，颜色只取 tokens。 */
+.lr-box { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--cooking-divider); }
+.lr-title { margin-bottom: 6px; color: var(--ink-bronze); font-size: var(--fs-xs); letter-spacing: 2px; }
+.lr-empty { color: var(--ink-wood-edge); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.lr-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-sm); }
+.lr-name { color: var(--ink-text); }
+.lr-row[data-ready="false"] .lr-name { color: var(--text-dim); }
+.lr-meta { flex: 1 1 auto; color: var(--text-dim); font-size: var(--fs-xs); }
+.lr-block { color: var(--ink-amber); font-size: var(--fs-xs); }
+.lr-apply { padding: 2px 10px; border: 1px solid var(--ink-bronze); border-radius: 2px; background: transparent; color: var(--ink-text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.lr-apply:hover { background: var(--bg-raise); }

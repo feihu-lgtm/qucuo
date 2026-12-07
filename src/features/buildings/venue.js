@@ -27,6 +27,7 @@ import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/cu
 import { busySnackEligible, nextBusySnack, recordBusySnack } from "../../domain/rules/companion/suTangKitchen.js";
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
 import { terroirSynergyBonus } from "../../domain/rules/economy/terroirResonance.js";
+import { learnedRecipesOf } from "../../domain/rules/economy/recipeBook.js";
 
 // 烹饪分赠（合稿「丐帮·七、7.1」加分行为 4）：在破庙大灶亲手烹饪分赠流民、
 // 请严九斤品鉴，丐帮三星分舵 +4，严九斤/白婶好感微增。菜不分出去自己吃就无此收益。
@@ -97,7 +98,8 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
   });
   const nextInventory = inv.filter((_, i) => !picked.has(i));
   const day = dayOfTime(state.time);
-  const recipe = matchRecipe(materials || [], techniqueId);
+  // PR-4：已学会的可学菜谱（菜谱簿）一并参与配方匹配
+  const recipe = matchRecipe(materials || [], techniqueId, learnedRecipesOf(state.varTree));
   const flavorId = judgeFlavor(flavorIdArg, materials || [], ledger);
   // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
   const patina = patinaEffectOf(ledger, pot.name);

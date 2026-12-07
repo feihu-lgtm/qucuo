@@ -60,6 +60,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   const isMobile = useSessionUi(s => s.isMobile);
   const mobileColumn = useSessionUi(s => s.mobileColumn);
   const loading = useSessionUi(s => s.loading);
+  const beatStatus = useSessionUi(s => s.beatLoadingLabel);
   const queueCount = useSessionUi(s => s.queueCount);
   const pendingTalks = useSessionUi(s => s.pendingTalks);
   const duelPending = useSessionUi(s => s.duelPending);
@@ -368,7 +369,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
         hidden={hideNarrative || centerView === "journal" || centerView === "letters"} clr={clr} isDayMode={isDayMode} act={turn.act}
         collapsedGroups={collapsedGroups} setCollapsedGroups={setCollapsedGroups}
         loading={loading} queueCount={queueCount} pendingTalks={pendingTalks}
-        inspecting={aiInspect.inspecting} logEnd={logEnd} playerAvatar={ui.playerAvatar}
+        inspecting={aiInspect.inspecting} beatStatus={beatStatus} logEnd={logEnd} playerAvatar={ui.playerAvatar}
         isNpcHere={(npc) => isNpcVisibleInInnerRoom(room?.name, innerRoomName, npc)}
       />
 

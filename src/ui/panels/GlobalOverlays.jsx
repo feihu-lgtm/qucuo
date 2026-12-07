@@ -235,6 +235,7 @@ export default function GlobalOverlays({
         initialZoom={Boolean(activeItemMenu.zoom)}
         mode={activeItemMenu.mode}
         canConsume={activeItemMenu.canConsume}
+        study={activeItemMenu.study || null}
         roomNpcs={(room.npcs || []).filter((npc) => isNpcVisibleInInnerRoom(room.name, innerRoomName, npc))}
         onClose={() => setActiveItemMenu(null)}
         onInspect={(it) => inspectItem("item", typeof it === "object" ? it.name : it, null, typeof it === "object" ? it : null, { worldLook: true })}

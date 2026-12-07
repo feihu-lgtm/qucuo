@@ -114,7 +114,7 @@ describe("duel battle report", () => {
     return { handlers, act, addLog, restoreStore, aiSummarizeFact };
   }
 
-    it("logs the system fact lines before settlement rewards and never starts an AI turn", () => {
+    it("PR-4 战后顺序：结算账单与【战果】在前，逐回合战报与结局锚点在后，且不起 AI 回合", () => {
     const { handlers, act, addLog, restoreStore } = setup({ canAsk: () => false });
     try {
       handlers.duelFinishHandler("win", null, [{ round: 1, teamText: "一招既定" }], null, [], null, []);
@@ -124,11 +124,13 @@ describe("duel battle report", () => {
       const rIdx = texts.findIndex((text) => text.includes("第1回合"));
       const endIdx = logs.findIndex((entry) => entry.fillSlot === "end");
       const potIdx = texts.findIndex((text) => text.includes("潜能"));
-      const settleIdx = texts.findIndex((text) => text.includes("战斗结算"));
+      const resultIdx = texts.findIndex((text) => text.includes("【战果】"));
       expect(rIdx).toBeGreaterThan(-1);
+      expect(potIdx).toBeGreaterThan(-1);
+      expect(potIdx).toBeLessThan(resultIdx);
+      expect(resultIdx).toBeLessThan(rIdx);
       expect(endIdx).toBeGreaterThan(rIdx);
-      expect(potIdx).toBeGreaterThan(endIdx);
-      expect(settleIdx).toBeGreaterThan(potIdx);
+      expect(logs[resultIdx].fillSlot).toBeUndefined();
     } finally {
       restoreStore();
     }
