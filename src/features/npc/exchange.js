@@ -307,7 +307,8 @@ export function giftSilver(state, npc, amount, now = Date.now()) {
 
 export function tradeWithNpc(state, npc) {
   if (!npc) return { logs: [{ t: "err", text: "  此地没有这位人物。" }] };
-  if (npc.companion) return { logs: [{ t: "sys", text: `  ${npc.name}是与你同行的伙伴，不做买卖——要什么直说便是。` }] };
+  // PR-933：放开随行队友交易并享队友折上折；仅留守异地的队友不可当面交易。
+  if (npc.stationed) return { logs: [{ t: "sys", text: `  ${npc.name}眼下留守他处，待唤回身侧再做交易。` }] };
   if (isNpcAngry(state.varTree, npc.name)) return appeaseAngryNpc(state, npc, { kind: "trade" });
   // WO-23C6 追杀令后果：随行同伴是被该势力通缉的叛徒 → deterministic 冷遇拒绝交易。
   // 纯读追杀令账，不改任何事实；叛徒不随行（留守/未入队）则照常交易。
@@ -339,7 +340,7 @@ export function tradeWithNpc(state, npc) {
     shaveRatio: statShaveRatio({ wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 }),
     stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
   });
-  const isCompanion = isCompanionUnlockedByName(state.companionState, npc.name);
+  const isCompanion = Boolean((npc.companion && !npc.stationed) || isCompanionUnlockedByName(state.companionState, npc.name));
   const discountSummary = tradeDiscountSummary({ affection, isCompanion });
   const sections = buildCarryShelf(npc, affection, priceMod, { isCompanion });
   // SHOP-1 今日货：身份+游戏日种子刷新、按份数补满，店里陈列一并上架可买（npcShop.js）；

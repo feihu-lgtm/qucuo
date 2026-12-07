@@ -213,3 +213,51 @@ describe("好感度分级打折与队友专属折上折", () => {
     expect(tradeDiscountSummary({ affection: 10, isCompanion: true })).toBe("队友 8 折");
   });
 });
+
+describe("PR #933 修复：无套利防刷银、浮点半两进一与随行队友交易", () => {
+  it("浮点半两进一：50 × 1.15 === 58、165 × 0.7 === 116", () => {
+    // 50 * 1.15 = 57.49999999999999（IEEE-754）→ 必须进一为 58
+    expect(quoteSell({ name: "路人甲" }, { sellPrice: 50 }, 60)).toBe(58);
+    // 165 * 0.7 = 115.49999999999999（IEEE-754）→ 必须进一为 116
+    const item165 = { name: "青铜刀", category: "weapon", slot: "bag", price: 165 };
+    expect(quoteBuy(item165, 80).price).toBe(116);
+  });
+
+  it("无套利不变量：高好感 100 + 队友先卖再买绝不赚银两，且货架价与实扣价 100% 一致", () => {
+    const compNpc = {
+      id: "comp_bai", name: "白栖雪", companion: true,
+      carriedItems: [],
+    };
+    const item = { id: "p_blade", name: "铁刀", category: "weapon", sellPrice: 100, buyPrice: 200 };
+    const sold = sellToNpcCarry(compNpc, item, { affection: 100, isCompanion: true });
+    expect(sold.ok).toBe(true);
+    expect(sold.price).toBe(165); // 100 * (1 + 0.45 + 0.2)
+    expect(sold.entry.price).toBe(200); // Math.max(200, 165)
+    expect(sold.entry.repurchaseFloor).toBe(165);
+
+    const npcAfterSell = { ...compNpc, carriedItems: sold.nextCarriedItems };
+    // 即使叠加 0.80 降价局势，折后回购价也绝不低于刚付出的 165 两
+    const shelf = buildCarryShelf(npcAfterSell, 100, { all: 0.8 }, { isCompanion: true });
+    const shownBuy = shelf.bag[0].buyPrice;
+    expect(shownBuy).toBeGreaterThanOrEqual(sold.price);
+
+    const boughtBack = buyFromNpcCarry(npcAfterSell, shelf.bag[0], {
+      affection: 100, money: 1000, priceMod: { all: 0.8 }, isCompanion: true,
+    });
+    expect(boughtBack.ok).toBe(true);
+    expect(boughtBack.price).toBe(shownBuy);
+    expect(boughtBack.price).toBeGreaterThanOrEqual(sold.price); // 买回绝不低于卖价
+
+    // 冤种溢价队友（元朵朵 3.15x）同样满足无套利：先买再卖或先卖再买均不可套利
+    const duoduo = {
+      id: "comp_ydd", name: "元朵朵", companion: true,
+      carriedItems: [{ id: "ci_ring", name: "银戒", category: "accessory", slot: "bag", price: 100, sellPrice: 50 }],
+    };
+    const ddShelf = buildCarryShelf(duoduo, 100, null, { isCompanion: true });
+    const ddSell = quoteSell(duoduo, { sellPrice: 50 }, 100, { isCompanion: true });
+    expect(ddShelf.bag[0].buyPrice).toBeGreaterThanOrEqual(ddSell);
+    const ddBought = buyFromNpcCarry(duoduo, ddShelf.bag[0], { affection: 100, money: 1000, isCompanion: true });
+    expect(ddBought.ok).toBe(true);
+    expect(ddBought.price).toBe(ddShelf.bag[0].buyPrice);
+  });
+});

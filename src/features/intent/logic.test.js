@@ -69,7 +69,7 @@ describe("同伴携物非交互保管（D6 Review 二轮）", () => {
     expect(cs.pearl.data.carriedItems).toHaveLength(1);
   });
 
-  it("偷窃/交易同伴被确定性拒止", async () => {
+  it("偷窃同伴仍被确定性拒止；随行队友可正常打开交易并享队友折上折，留守队友被拒", async () => {
     const { stealFromNpc } = await import("../npc/learn.js");
     const { tradeWithNpc } = await import("../npc/exchange.js");
     const npc = { name: "珍珠", companion: true, carriedItems: [] };
@@ -78,6 +78,18 @@ describe("同伴携物非交互保管（D6 Review 二轮）", () => {
     expect(stealRefusal.logs[0].text).toContain("伙伴");
     // handleNpcSteal 契约：拒止必须带 kind:blocked，否则被当掷骰结果读 steal.success 崩掉
     expect(stealRefusal.kind).toBe("blocked");
-    expect(tradeWithNpc(state, npc).logs[0].text).toContain("不做买卖");
+    // 随行队友无货时走正常无货提示，有货时可正常开启交易屏并享队友折上折
+    expect(tradeWithNpc(state, npc).logs[0].text).toContain("身无长物");
+    const compWithGoods = {
+      id: "comp_pearl", name: "珍珠", companion: true,
+      carriedItems: [{ id: "ci_1", name: "精钢剑", category: "weapon", slot: "bag", price: 100 }],
+    };
+    const opened = tradeWithNpc({ ...state, varTree: { 角色: { 珍珠: { 好感度: 80 } } } }, compWithGoods);
+    expect(opened.shop).toBeTruthy();
+    expect(opened.shop.isCompanion).toBe(true);
+    expect(opened.shop.discountSummary).toBe("队友 8 折 · 好感 7 折");
+    expect(opened.shop.items[0].buyPrice).toBe(56);
+    // 留守队友不可当面交易
+    expect(tradeWithNpc(state, { ...compWithGoods, stationed: true }).logs[0].text).toContain("留守");
   });
 });

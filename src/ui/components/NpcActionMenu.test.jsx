@@ -103,3 +103,21 @@ describe("LORE-1b 借阅抄录入口", () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe("随行队友交易入口", () => {
+  it("随行队友（未留守）显示「交易」按钮", () => {
+    const html = menu({
+      npc: { name: "阿青", brief: "随行侠女", companion: true, stationed: false },
+      onTrade: noop,
+    });
+    expect(html).toContain("交易");
+  });
+
+  it("留守异地的队友不显示「交易」按钮", () => {
+    const html = menu({
+      npc: { name: "阿青", brief: "留守侠女", companion: true, stationed: true },
+      onTrade: noop,
+    });
+    expect(html).not.toContain("随身货单");
+  });
+});

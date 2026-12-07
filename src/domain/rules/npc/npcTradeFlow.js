@@ -80,7 +80,12 @@ export function priceModFor(entry, priceMod) {
   return priceMod.all ?? 1;
 }
 
-export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = false } = {}) {
+/** 银两半两进一四舍五入：修正 IEEE-754 浮点误差（如 50*1.15=57.49999999999999 → 58）。 */
+function roundSilver(val) {
+  return Math.round(val + 1e-9);
+}
+
+export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = false, npc = null } = {}) {
   // 三锁神器（noShop/uniqueArtifact 名录旗）随身货架一样不卖——与商店/掉落/礼物池同口径，
   // 防卷册/双栖神兵经买入旁路复制（LORE-1 Review 修）。
   const catEntry = CATALOG_INDEX[entry?.name];
@@ -91,11 +96,20 @@ export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = 
   const base = carryBasePrice(entry);
   const mod = priceModFor(entry, priceMod);
   const combinedDisc = Math.max(0.4, affectionBuyDiscount(affection) * (isCompanion ? 0.8 : 1));
+  // 无套利不变量：折后买入价绝不低于同好感/同队友下卖给该 NPC 的收购价，也不低于卖回货架时的实付回购价。
+  const effectiveSellBase = entry?.sellPrice ?? catEntry?.sellPrice ?? 0;
+  const sellFloor = effectiveSellBase > 0
+    ? quoteSell(npc, { ...entry, sellPrice: effectiveSellBase }, affection, { isCompanion })
+    : 0;
+  const repurchaseFloor = Number.isFinite(entry?.repurchaseFloor) && entry.repurchaseFloor > 0
+    ? entry.repurchaseFloor
+    : 0;
+  const noArbitrageFloor = Math.max(sellFloor, repurchaseFloor);
   const priced = (tierMult, allowZero = false) => {
-    if (allowZero && !(base > 0)) return 0;
-    const raw = Math.round(base * tierMult * mod * combinedDisc);
-    const floor = Math.round(base * mod * 0.4);
-    return Math.max(1, floor, raw);
+    if (allowZero && !(base > 0) && !(noArbitrageFloor > 0)) return 0;
+    const raw = roundSilver(base * tierMult * mod * combinedDisc);
+    const floor = roundSilver(base * mod * 0.4);
+    return Math.max(1, floor, raw, noArbitrageFloor);
   };
   if (entry?.slot === "mount") return { mode: "mount", price: null };
   if (cherish >= 80) {
@@ -111,7 +125,7 @@ export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = 
 export function quoteSell(npc, item, affection = 0, { isCompanion = false } = {}) {
   const base = item?.sellPrice ?? 0;
   if (!(base > 0)) return 0;
-  return Math.max(1, Math.round(base * sellCoefOf(npc, affection, { isCompanion })));
+  return Math.max(1, roundSilver(base * sellCoefOf(npc, affection, { isCompanion })));
 }
 
 /**
@@ -123,7 +137,7 @@ export function buildCarryShelf(npc, affection = 0, priceMod = null, { isCompani
   for (const raw of npc?.carriedItems || []) {
     if (raw?.stolen || raw?.dropped) continue;
     const entry = normalizeCarryEntry(npc, raw);
-    const quote = quoteBuy(entry, affection, priceMod, { isCompanion });
+    const quote = quoteBuy(entry, affection, priceMod, { isCompanion, npc });
     const buyable = quote.price != null;
     const shelfEntry = {
       ...entry,
@@ -160,7 +174,7 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
   const entry = normalizeCarryEntry(npc, live);
   // WO-25H：实收价必须与货架展示价同口径——物价倍率一份不少叠进来，
   // 不然加价局买得起却收原价（倒找差价），降价局按高价收还多扣钱。
-  const quote = quoteBuy(entry, affection, priceMod, { isCompanion });
+  const quote = quoteBuy(entry, affection, priceMod, { isCompanion, npc });
   if (quote.mode === "mount") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往身后一护——这不算货。` }] };
   if (quote.price == null) return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往怀里一收——这是不出手的东西。` }] };
   if (money < quote.price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${entry.name}」要 ${quote.price} 两。` }] };
@@ -202,8 +216,9 @@ export function sellToNpcCarry(npc, item, { affection = 0, isCompanion = false }
     ...itemRest,
     id: item.id || `${npc.id}_buy_${item.name}`,
     slot: "bag", sellable: true, cherish: 0,
-    // 对方转手只按实收价出——否则玩家能同一件货反复低买高卖刷银子
-    price,
+    // 无套利护栏：货架底价取原底价与实付收购价之大者，并锁死 repurchaseFloor 防折后回购刷银
+    price: Math.max(carryBasePrice(item), price),
+    repurchaseFloor: price,
     stolen: false, dropped: false, equipped: false,
   };
   const nextCarriedItems = [...(npc.carriedItems || []), bagEntry];
