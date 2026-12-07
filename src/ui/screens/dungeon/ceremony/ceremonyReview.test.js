@@ -1,6 +1,7 @@
 // 切片 3 Review 修：比武招亲登台→擂台、盛事种类谓词与插件口径同步（厨艺大赛不入盛事界面）。
 import { describe, expect, it } from "vitest";
 import { ceremonyView, runningCeremonies } from "./ceremonyView.js";
+import { FEAST_BATTLE_HOURS, settleBiwuChallenge } from "../../../../features/dungeon/feastVariant.js";
 import { CEREMONY_FUNERAL_KIND, CEREMONY_VARIANT_KINDS, isSupportedCeremony } from "../../../../store/ceremonyKinds.js";
 import { VARIANT_KINDS } from "../../../../domain/rules/dungeon/feastVariants.js";
 import { FUNERAL_KIND } from "../../../../domain/rules/dungeon/funeralVariants.js";
@@ -26,6 +27,23 @@ describe("比武招亲：登台打赢车轮战才放开擂台仪程", () => {
     const v = ceremonyView(st({ biwu_1: biwu({ gauntletWon: true }) }), "biwu_1");
     expect(v.actions.biwu).toEqual({ won: true, challenge: null });
     expect(v.actions.rites[0].block).toBeNull();
+  });
+  it("比武段余时边界（Review 修）：余 2 时辰拒登台（车轮战耗 2 时辰，打完已过段界）、余 3 时辰放行", () => {
+    const at = (left) => {
+      const cur = biwu();
+      cur.clock = { ...cur.clock, hour: cur.clock.stageStartHour + 4 - left }; // 比武段共 4 时辰
+      return ceremonyView(st({ biwu_1: cur }), "biwu_1").actions.biwu.challenge;
+    };
+    expect(FEAST_BATTLE_HOURS).toBe(2);
+    expect(at(2)).toBe("比武段只剩 2 个时辰，车轮战要打 2 个时辰——打完已过擂台时辰");
+    expect(at(1)).toBe("比武段只剩 1 个时辰，车轮战要打 2 个时辰——打完已过擂台时辰");
+    expect(at(3)).toBeNull();
+  });
+  it("登台结算耗时与判门同一常量：落账 time 前进 FEAST_BATTLE_HOURS", () => {
+    const cur = biwu();
+    const s = { ...st({ biwu_1: cur }), time: cur.clock.hour, char: { money: 10, special: {}, hp: [100, 100], moveset: [{ id: "m", name: "拳", type: "attack", energyCost: 0 }] } };
+    const out = settleBiwuChallenge(s, { id: "biwu_1" });
+    expect(out.changes.time).toBe(s.time + FEAST_BATTLE_HOURS);
   });
   it("没到比武段：登台按后端写明原因", () => {
     const cur = biwu();
