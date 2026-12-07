@@ -63,8 +63,8 @@ describe("送礼不吞任务道具", () => {
   it("sutang-1 废弃小屋钥匙（byFlag 带任务标签）在 s3_pot 期间仍被 questPropHolder 锁住禁止赠予", () => {
     const key = { id: "k1", name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"] };
     const result = giftNpc({
-      inv: [key], flags: ["quest_sutang1_gather", "quest_sutang1_help_win"], varTree: {},
-      questProgress: { sutang_1_xibian: { status: "active", currentStageIndex: 2 } },
+      inv: [key], flags: ["quest_sutang1_gather", "quest_sutang1_help_win", "quest_sutang1_accept_key"], varTree: {},
+      questProgress: { sutang_1_xibian: { status: "active", currentStageIndex: 3 } },
     }, { name: "了因师太" }, key, 0);
     expect(result.changes).toBeUndefined();
     expect(result.logs[0].text).toMatch(/溪边借灶/);

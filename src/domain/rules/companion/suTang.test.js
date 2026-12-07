@@ -449,7 +449,7 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
   const applyChange = (val, prev) => (typeof val === "function" ? val(prev) : val);
 
   it("结构：4 段（恶丐聚集→3选抉择→废弃小屋取锅→村口复命），且废弃小屋挂入鱼定村并需钥匙解锁", async () => {
-    expect(act1.stages.map((s) => s.id)).toEqual(["s1_gather", "s2_standoff", "s3_pot", "s4_report"]);
+    expect(act1.stages.map((s) => s.id)).toEqual(["s1_gather", "s2_standoff", "s2b_key_handoff", "s3_pot", "s4_report"]);
     const s2 = act1.stages[1];
     expect(s2.choices.map((c) => c.flag)).toEqual([
       "quest_sutang1_help_win",
@@ -464,7 +464,13 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     const cabin = yudingMap.district.鱼定村.rooms.废弃小屋;
     expect(cabin).toBeTruthy();
     expect(cabin.unlockCondition).toEqual({ type: "item", itemName: "废弃小屋钥匙" });
+    expect(s2.choices.map((c) => c.label)).toEqual(["出手帮苏唐", "袖手旁观", "帮恶丐说话"]);
+    expect(s2.playerHint).not.toMatch(/（2v2）|（关闭支线）/);
+    expect(s2.choices[0].preBattle).toContain("我来助你");
     expect(s2.onReach.byFlag.quest_sutang1_help_win.items.some((x) => x.name === "狗不理包子配方")).toBe(true);
+    expect(s2.onReach.byFlag.quest_sutang1_help_win.items.some((x) => x.name === "废弃小屋钥匙")).toBe(false);
+    const s2b = act1.stages[2];
+    expect(s2b.onReach.byFlag.quest_sutang1_accept_key.items.some((x) => x.name === "废弃小屋钥匙")).toBe(true);
   });
 
   it("帮苏唐战斗为 2v2（玩家+苏唐客串 vs 赖疮恶丐头目+起哄恶丐）", async () => {
@@ -480,7 +486,7 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     expect(lineup.team).toBe(true);
   });
 
-  it("帮苏唐胜出：拿狗不理包子配方+废弃小屋钥匙+好感，并推进到 s3_pot", async () => {
+  it("帮苏唐胜出：拿狗不理包子配方+好感，并推进到 s2b_key_handoff（暂不发钥匙）", async () => {
     const { settleNpcDuel } = await import("../../../features/npc/settleDuel.js");
     const { buildQuestFoe } = await import("../../../features/quest/combatChoice.js");
     const helpChoice = act1.stages[1].choices[0];
@@ -504,13 +510,13 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     const invAfter = applyChange(res.changes.inv, state.inv) || [];
     const invNames = invAfter.map((x) => (typeof x === "string" ? x : x?.name));
     expect(invNames).toContain("狗不理包子配方");
-    expect(invNames).toContain("废弃小屋钥匙");
+    expect(invNames).not.toContain("废弃小屋钥匙");
     const qp = applyChange(res.changes.questProgress, state.questProgress);
     expect(qp.sutang_1_xibian.currentStageIndex).toBe(2);
-    expect(res.logs.some((l) => l.text.includes("下一步") && l.text.includes("废弃小屋"))).toBe(true);
+    expect(res.logs.some((l) => l.text.includes("下一步") && l.text.includes("老铜锅"))).toBe(true);
   });
 
-  it("帮苏唐战败：无惩罚（血量兜底）、照样加好感并拿钥匙推进到 s3_pot（不给包子配方）", async () => {
+  it("帮苏唐战败：无惩罚（血量兜底）、照样加好感并推进到 s2b_key_handoff（暂不发钥匙与包子配方）", async () => {
     const { settleNpcDuel } = await import("../../../features/npc/settleDuel.js");
     const { buildQuestFoe } = await import("../../../features/quest/combatChoice.js");
     const helpChoice = act1.stages[1].choices[0];
@@ -535,11 +541,43 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     expect(charAfter.hp[0]).toBeGreaterThanOrEqual(50);
     const invAfter = applyChange(res.changes.inv, state.inv) || [];
     const invNames = invAfter.map((x) => (typeof x === "string" ? x : x?.name));
-    expect(invNames).toContain("废弃小屋钥匙");
+    expect(invNames).not.toContain("废弃小屋钥匙");
     expect(invNames).not.toContain("狗不理包子配方");
     const qp = applyChange(res.changes.questProgress, state.questProgress);
     expect(qp.sutang_1_xibian.currentStageIndex).toBe(2);
-    expect(res.logs.some((l) => l.text.includes("下一步") && l.text.includes("废弃小屋"))).toBe(true);
+    expect(res.logs.some((l) => l.text.includes("下一步") && l.text.includes("老铜锅"))).toBe(true);
+  });
+
+
+  it("s2b_key_handoff：应下帮忙才发放废弃小屋钥匙并推进到 s3_pot；推辞则关闭支线", async () => {
+    const acceptState = {
+      flags: ["quest_sutang1_gather", "quest_sutang1_help_win"],
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 2 } },
+      varTree: { 世界: {}, 角色: {} },
+      char: {}, inv: [], time: 15,
+      room: { name: "鱼定村", npcs: [{ name: "苏唐" }] }, innerRoomName: "村口",
+    };
+    const rAccept = forceAdvanceQuest(acceptState, act1, "quest_sutang1_accept_key", 3500);
+    const invAccept = applyChange(rAccept.changes.inv, acceptState.inv) || [];
+    expect(invAccept.map((x) => x?.name)).toContain("废弃小屋钥匙");
+    const qpAccept = applyChange(rAccept.changes.questProgress, acceptState.questProgress);
+    expect(qpAccept.sutang_1_xibian.currentStageIndex).toBe(3);
+
+    const rDecline = forceAdvanceQuest(acceptState, act1, "quest_sutang1_decline_pot", 3600);
+    const invDecline = rDecline.changes.inv ? applyChange(rDecline.changes.inv, acceptState.inv) : acceptState.inv;
+    expect(invDecline.map((x) => x?.name)).not.toContain("废弃小屋钥匙");
+    const qpDecline = applyChange(rDecline.changes.questProgress, acceptState.questProgress);
+    expect(qpDecline.sutang_1_xibian.status).toBe("failed");
+  });
+
+  it("开局预设：初始 inv 与鱼定村村口地上均不含旧青锋剑与废弃小屋钥匙", async () => {
+    const { QUCUO_PRESET } = await import("../../data/presets/qucuo.js");
+    const invNames = (QUCUO_PRESET.inv || []).map((x) => (typeof x === "string" ? x : x?.name));
+    const roomItemNames = (QUCUO_PRESET.room?.items || []).map((x) => (typeof x === "string" ? x : x?.name));
+    expect(invNames).not.toContain("旧青锋剑");
+    expect(invNames).not.toContain("废弃小屋钥匙");
+    expect(roomItemNames).not.toContain("旧青锋剑");
+    expect(roomItemNames).not.toContain("废弃小屋钥匙");
   });
 
   it("袖手旁观与帮恶丐：直接关闭支线（status: failed），不再出现在可推进候选", () => {
@@ -567,9 +605,9 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     const state = {
       char: { name: "荆棘", hp: [200, 200], exp: 0, money: 0 },
       inv: [{ name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"] }],
-      flags: ["quest_sutang1_gather", "quest_sutang1_help_win"],
+      flags: ["quest_sutang1_gather", "quest_sutang1_help_win", "quest_sutang1_accept_key"],
       time: 10,
-      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 2 } },
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 3 } },
       varTree: { 世界: {}, 角色: {} },
       room: { name: "鱼定村", npcs: [{ name: "村口大娘", favorability: 0 }] },
       innerRoomName: "村口",
