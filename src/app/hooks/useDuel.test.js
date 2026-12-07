@@ -122,13 +122,18 @@ describe("duel battle report", () => {
       const logs = addLog.mock.calls.flatMap(([entries]) => entries || []);
       const texts = logs.map((entry) => entry.text);
       const rIdx = texts.findIndex((text) => text.includes("第1回合"));
-      const endIdx = logs.findIndex((entry) => entry.fillSlot === "end");
+      const endIdx = texts.findIndex((text) => /^\s*结局/.test(text));
       const potIdx = texts.findIndex((text) => text.includes("潜能"));
       const settleIdx = texts.findIndex((text) => text.includes("战斗结算"));
+      const resultIdx = texts.findIndex((text) => text.includes("【战果】"));
       expect(rIdx).toBeGreaterThan(-1);
       expect(endIdx).toBeGreaterThan(rIdx);
       expect(potIdx).toBeGreaterThan(endIdx);
       expect(settleIdx).toBeGreaterThan(potIdx);
+      expect(resultIdx).toBeGreaterThan(settleIdx);
+      // 战后四段：结局事实行不再挂回填槽，结局描写与战果叙事都锚在【战果】行之后
+      expect(logs[endIdx].fillSlot ?? null).toBeNull();
+      expect(logs[resultIdx].fillSlots).toEqual(["end", "result"]);
     } finally {
       restoreStore();
     }
@@ -169,6 +174,44 @@ describe("duel battle report", () => {
     } finally {
       restoreStore();
     }
+  });
+  it("① 结算账与【战果】 → ② 结局描写、战果叙事 → ③ 市井恶行收场 → ④ 同伴搭话；AI 晚到也只落锚点不插队", async () => {
+    let release;
+    const ask = vi.fn(() => new Promise((resolve) => { release = resolve; }));
+    const { handlers, restoreStore } = setup({ canAsk: () => true, ask });
+    try {
+      handlers.duelFinishHandler("lose", null, [{ round: 1, teamText: "一招既定" }], null, [], null, []);
+      // AI 还没回来时，市井恶行收场与同伴搭话已先后追加到日志末尾
+      gameActions.setLog((log) => [...log,
+        { t: "sys", text: "  ⚠ 市井恶行收场：泼皮扬长而去" },
+        { t: "desc", text: "  夏明珠：「下回我替你挡着。」" }]);
+      release('{"rounds":["拳风扑面。"],"ending":"尘埃落定，你伏在青石板上。","result":"这一场你败了，周身气血耗尽。"}');
+      await vi.waitFor(() => expect(gameStore.getState().log.some((e) => e.fillProse)).toBe(true));
+      const texts = gameStore.getState().log.map((e) => String(e.text || "").trim());
+      const at = (needle) => texts.findIndex((t) => t.includes(needle));
+      const settle = at("战斗结算"), verdict = at("【战果】"), ending = at("尘埃落定"), result = at("这一场你败了");
+      const crime = at("市井恶行收场"), companion = at("夏明珠：");
+      expect(settle).toBeGreaterThan(-1);
+      expect(verdict).toBeGreaterThan(settle);   // ① 结算账 → 【战果】
+      expect(ending).toBeGreaterThan(verdict);   // ② 结局描写在结算之后
+      expect(result).toBeGreaterThan(ending);    // ② 战果叙事紧随结局描写
+      expect(crime).toBeGreaterThan(result);     // ③ 恶行收场在正文回填之后
+      expect(companion).toBeGreaterThan(crime);  // ④ 同伴搭话最后
+    } finally {
+      restoreStore();
+    }
+  });
+
+});
+
+describe("战后四段铁序（含异步回填）", () => {
+  it("一个锚点挂多槽：按槽序插回，缺哪槽跳哪槽；锚点自身不折叠", async () => {
+    const { insertBackfill } = await import("../../domain/rules/log/backfill.js");
+    const log = [{ t: "sys", text: "  【战果】你败了", fillKey: "k", fillSlots: ["end", "result"] }, { t: "sys", text: "  恶行收场" }];
+    const both = insertBackfill(log, "k", { end: "结局描写", result: "战果描写" }).map((e) => e.text.trim());
+    expect(both).toEqual(["【战果】你败了", "结局描写", "战果描写", "恶行收场"]);
+    const onlyResult = insertBackfill(log, "k", { result: "战果描写" }).map((e) => e.text.trim());
+    expect(onlyResult).toEqual(["【战果】你败了", "战果描写", "恶行收场"]);
   });
 });
 

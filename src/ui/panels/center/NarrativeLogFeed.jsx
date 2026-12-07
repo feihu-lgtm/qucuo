@@ -127,7 +127,7 @@ function LedgerRow({ entries }) {
 export default function NarrativeLogFeed({
   hidden, clr, isDayMode, act,
   collapsedGroups, setCollapsedGroups,
-  loading, queueCount, pendingTalks, inspecting, logEnd,
+  loading, queueCount, pendingTalks, inspecting, logEnd, busyLabel,
   playerAvatar = null,
   isNpcHere = () => true,
 }) {
@@ -267,7 +267,7 @@ export default function NarrativeLogFeed({
     (entry.t === LOG_T.DESC || entry.t === LOG_T.NARRATOR) &&
     (!entry.streaming || !isNarrativePlaceholder(entry)));
   const hasPlaceholder = currentReplies.some(isNarrativePlaceholder);
-  const showSkeleton = (loading || pendingTalks > 0 || inspecting) && !hasNarrative && !hasPlaceholder;
+  const showSkeleton = (loading || pendingTalks > 0 || inspecting || busyLabel) && !hasNarrative && !hasPlaceholder;
 
   // 天机落账卡：EffectReceiptCard 派发结构化 action（id/factId/op/kind 齐全），
   // 原样透传给 act——useTurn 在 intent 识别前的系统边界按 id 寻址确定性执行，
@@ -586,10 +586,10 @@ export default function NarrativeLogFeed({
         </div>
       )}
       {pendingTalks > 0 && <div className="narrative-live-talk">  {pendingTalks} 条对话处理中...</div>}
-      {inspecting && (
-        <div className="narrative-live-status">
+      {(inspecting || busyLabel) && (
+        <div className="narrative-live-status" data-part="main-busy">
           <span className="narrative-live-caret">▌</span>
-          <span>端详「{inspecting}」中</span>
+          <span>{inspecting ? `端详「${inspecting}」中` : busyLabel}</span>
           <span className="narrative-live-dots">
             <span /><span /><span />
           </span>

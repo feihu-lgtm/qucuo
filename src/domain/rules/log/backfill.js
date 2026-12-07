@@ -19,22 +19,26 @@ export function insertBackfill(log, key, lines) {
   if (!Array.isArray(log) || !lines || !log.some((entry) => entry?.fillKey === key && !entry.fillProse)) return log;
   if (log.some((entry) => entry?.fillKey === key && entry.fillProse)) return log;
   const next = [];
+  const lineOf = (slot) => (typeof lines[slot] === "string" ? lines[slot].trim() : "");
   for (const entry of log) {
     if (entry?.fillKey !== key) { next.push(entry); continue; }
-    const line = typeof lines[entry.fillSlot] === "string" ? lines[entry.fillSlot].trim() : "";
+    // 一个锚点可挂多个槽（fillSlots，按顺序插回）：战后「结局描写 + 战果叙事」都锚在【战果】行之后，
+    // 结算段整体在前、正文回填在后，异步回来也只落在锚点下，不插队到结算前面。
+    const slots = Array.isArray(entry.fillSlots) ? entry.fillSlots : [entry.fillSlot];
+    const filled = slots.map(lineOf).filter(Boolean);
     // BATTLE-2 回填覆盖：foldOnFill 的占位账行（带点数）在描写到位后收进「查招式账」小角标，
     // 主栏先展示无数字正文；没回填到的行照旧原样展示。
-    const fold = !!(line && entry.foldOnFill);
+    const fold = !!(filled.length && entry.foldOnFill);
     if (!fold) next.push(entry);
-    if (line) {
+    for (const line of filled) {
       const stamped = { t: LOG_T.DESC, text: `  ${tidyProse(line)}`, fillKey: key, fillProse: true };
       if (typeof entry.turn === "number") stamped.turn = entry.turn;
       if (typeof entry.day === "number") stamped.day = entry.day;
       if (entry.realTs != null) stamped.realTs = entry.realTs;
       if (entry.settleId) stamped.settleId = entry.settleId; // B17：回填白描随账行落同一结算组
       next.push(stamped);
-      if (fold) next.push({ ...entry, folded: true });
     }
+    if (fold) next.push({ ...entry, folded: true });
   }
   return next;
 }
