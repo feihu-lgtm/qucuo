@@ -85,10 +85,11 @@ function OrganizerScreen({ handlers = {} }) {
   const target = open.mode === "feast"
     ? (targets.feasts.find((f) => f.id === open.id) || targets.feasts[0] || null)
     : (targets.editions.find((e) => e.id === open.id) || targets.editions[0]);
+  // 类别页签守卫：点当前已激活的类别不动——否则选中场次被清空、非首场盛事跳回第一场、组件重挂丢掉未保存的编辑（Review 修）
   return (
     <ModalShell title="组织者后台" onClose={closeOrganizer} layer="screen" panelClassName="organizer-panel">
       <OrganizerBody key={`${open.mode}|${target?.id || ""}`} mode={open.mode} target={target} state={state} handlers={handlers}
-        onMode={(mode) => openOrganizer(mode, null)}
+        onMode={(mode) => { if (mode !== open.mode) openOrganizer(mode, null); }}
         onTarget={(id) => openOrganizer(open.mode, id)} />
     </ModalShell>
   );
