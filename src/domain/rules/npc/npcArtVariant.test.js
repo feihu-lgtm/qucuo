@@ -381,4 +381,46 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
     expect(urlB).not.toContain("立春");
   });
 
+
+  it("无章跨多日推进（如未走 commitRound 连续跳日）回退推算仍逐日不撞衫", () => {
+    const day1Stamp = { day: 1, key: "立春", prevKey: null, mood: "如常" };
+    const s2 = state({ time: 24 * 1 + 10, varTree: { 角色: { 元朵朵: { 开盘衣: day1Stamp } } } });
+    const k2 = npcArtVariantKey(DUO, npcArtVariantContext(DUO, s2));
+    expect(k2).not.toBe("立春");
+    const s3 = state({ time: 24 * 2 + 10, varTree: { 角色: { 元朵朵: { 开盘衣: day1Stamp } } } });
+    const k3 = npcArtVariantKey(DUO, npcArtVariantContext(DUO, s3));
+    expect(k3).not.toBe(k2);
+  });
+
+  it("无时间推进直接退出私密场景时立刻切回非私密服装（搭话退出与离场退出）", () => {
+    const stamped = { day: 13, key: "立春", prevKey: null, mood: "如常" };
+    // 1) 搭话轮（无时间推进 time=300）：进入闺房 → 深夜温柔 / v3蒙眼
+    const inPrivateTalk = state({
+      time: 300,
+      room: { name: "鱼定村" },
+      varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 开盘衣: stamped, 心账: [{ tag: "恩", summary: "闺房温存", turn: 300 }] } } },
+    });
+    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, inPrivateTalk))).toBe("深夜温柔");
+    expect(npcArtVariantKey(DUO, { ...npcArtVariantContext(DUO, inPrivateTalk), artTier: "v3" })).toMatch(/^v3蒙眼/);
+
+    // 无时间推进（time 仍为 300），同小时正常搭话 → 立刻切回非私密日装（立春）
+    const exitedByTalk = state({
+      time: 300,
+      room: { name: "鱼定村" },
+      varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 开盘衣: stamped, 心账: [
+        { tag: "恩", summary: "闺房温存", turn: 300 },
+        { tag: "恩", summary: "搭话投机", turn: 300 },
+      ] } } },
+    });
+    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, exitedByTalk))).toBe("立春");
+    expect(npcArtVariantKey(DUO, { ...npcArtVariantContext(DUO, exitedByTalk), artTier: "v3" })).toBe("立春");
+
+    // 2) 行动轮余温（turn=300, time=301）：无时间推进直接离开事发据点 → 立刻切回非私密日装
+    const exitedByPlace = state({
+      time: 301,
+      room: { name: "打箭炉" },
+      varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 开盘衣: stamped, 心账: [{ tag: "恩", summary: "闺房被迫", turn: 300, place: "鱼定村" }] } } },
+    });
+    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, exitedByPlace))).toBe("立春");
+  });
 });

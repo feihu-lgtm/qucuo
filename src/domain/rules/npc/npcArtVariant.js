@@ -168,11 +168,25 @@ export function dailyOutfitKey(name, table, ctx = {}) {
   if (stamp && Number(stamp.day) === Number(ctx.day)) {
     return candidates.includes(stamp.key) ? stamp.key : candidates[0];
   }
-  // 无章回退：与盖章同式现算；「昨日实穿」取章上 key（无章则没有消重样依据）。
+  // 无章回退：与盖章同式现算；「昨日实穿」取章上 key（若跨多日未盖章，按中间日顺推至昨日实穿）。
+  let prevOutfit = stamp?.key;
+  const stampDay = Number(stamp?.day);
+  const curDay = Number(ctx.day);
+  if (stamp && Number.isFinite(stampDay) && Number.isFinite(curDay) && curDay - stampDay > 1) {
+    const startDay = Math.max(stampDay + 1, curDay - 30);
+    for (let d = startDay; d < curDay; d += 1) {
+      const doy = ((d - 1) % 360) + 1;
+      const term = solarTermOfDay(d);
+      const dayCands = dailyOutfitCandidates(table, term);
+      prevOutfit = dayCands.length < 2
+        ? (dayCands[0] ?? null)
+        : dawnOutfitKeyOf(name, dayCands, { dayOfYear: doy, mood: ctx.moodDawn || "如常", prevOutfit });
+    }
+  }
   return dawnOutfitKeyOf(name, candidates, {
     dayOfYear: ctx.dayOfYear,
     mood: ctx.moodDawn || "如常",
-    prevOutfit: stamp?.key,
+    prevOutfit,
   });
 }
 
