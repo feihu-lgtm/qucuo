@@ -7,6 +7,7 @@ import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { buildSettleNarrationPrompt, parseSettleNarration, settleFactText } from "../../domain/rules/settle/settleBrief.js";
 import { tagBackfill } from "../../domain/rules/log/backfill.js";
 import { registerMemoryFact } from "../../engine/act/postCommit/memoryFact.js";
+import { stampDawnOutfits } from "../../engine/act/postCommit/dawnOutfit.js";
 import { backfillInBackground, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 
@@ -30,7 +31,14 @@ export function settleInBackground(cmd, opts = {}, {
     { role: "assistant", content: fact, memory: fact, turn: time },
   ]);
   const ledger = registerMemoryFact({ p: { memory: fact }, room, activeTarget: npc, isTalk: false, time });
-  if (ledger?.changes?.varTree) setVarTree?.(ledger.changes.varTree);
+  const dawn = stampDawnOutfits({ state: getState() });
+  if (ledger?.changes?.varTree || dawn?.changes?.varTree) {
+    setVarTree?.((prev) => {
+      let next = ledger?.changes?.varTree ? ledger.changes.varTree(prev) : prev;
+      if (dawn?.changes?.varTree) next = dawn.changes.varTree(next);
+      return next;
+    });
+  }
   jotNote?.({
     text: fact,
     owner: npc ? [{ name: npc, via: VIA.FIRSTHAND }] : [],

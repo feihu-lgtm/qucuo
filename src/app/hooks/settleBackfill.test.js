@@ -66,4 +66,41 @@ describe("settleInBackground", () => {
     await pending;
     expect(h.get().log).toEqual([{ t: "cmd", text: "> 取钱" }]);
   });
+
+  it("住客栈后台结算推进天数跨日时同步签定开盘衣，连续住店次日不撞衫", async () => {
+    const { restAtInn } = await import("../../features/buildings/lodging.js");
+    const { npcArtVariantContext, npcArtVariantKey } = await import("../../domain/rules/npc/npcArtVariant.js");
+    let time = 10; // 第 1 天
+    let varTree = { 角色: { 元朵朵: { 好感度: 30, 开盘衣: { day: 1, key: "立春", prevKey: null, mood: "如常" } } } };
+    let log = [];
+    const deps = {
+      addLog: (e) => { log = [...log, ...e]; },
+      setLog: (u) => { log = u(log); },
+      setTime: (u) => { time = typeof u === "function" ? u(time) : u; },
+      setConvo: () => {},
+      setVarTree: (u) => { varTree = typeof u === "function" ? u(varTree) : u; },
+      jotNote: vi.fn(),
+      noteAction: vi.fn(),
+      getState: () => ({ room: { name: "客栈", npcs: [] }, time, varTree }),
+      canAsk: () => false,
+    };
+
+    const runInnDay = (curTime) => {
+      const res = restAtInn({ char: { money: 100, hp: [50, 100] }, skills: {}, time: curTime, varTree }, { cost: 5, roomType: "上房", buildingName: "悦来客栈", district: "鱼定村" });
+      time = res.changes.time; // +23
+      settleInBackground(res.settle, {}, deps); // +1 → 合计 +24（跨整 1 天）
+    };
+
+    runInnDay(time); // 第 1 天 → 第 2 天
+    expect(Math.floor(time / 24) + 1).toBe(2);
+    const day2Key = npcArtVariantKey("元朵朵", npcArtVariantContext("元朵朵", { time, varTree }));
+    expect(varTree.角色.元朵朵.开盘衣.day).toBe(2);
+    expect(day2Key).not.toBe("立春");
+
+    runInnDay(time); // 第 2 天 → 第 3 天
+    expect(Math.floor(time / 24) + 1).toBe(3);
+    const day3Key = npcArtVariantKey("元朵朵", npcArtVariantContext("元朵朵", { time, varTree }));
+    expect(varTree.角色.元朵朵.开盘衣.day).toBe(3);
+    expect(day3Key).not.toBe(day2Key);
+  });
 });

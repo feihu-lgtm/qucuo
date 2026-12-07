@@ -93,23 +93,32 @@ describe("V3 解析与回退链", () => {
   });
 });
 
-describe("元朵朵 V3 蒙眼池轮换", () => {
-  it("artTier=v3 时按游戏日轮换 v3蒙眼1..9", () => {
+describe("元朵朵 V3 蒙眼池轮换（私密门内）", () => {
+  // 2026-12-07 bug 修：色图池只在实际私密场景展示，档位偏好不豁免私密门。
+  // 轮换口径不变（按游戏日），但键只在 privateNow 时产出。
+  it("artTier=v3 且实际私密时按游戏日轮换 v3蒙眼1..9", () => {
     const keys = new Set();
     for (let day = 1; day <= 9; day += 1) {
-      keys.add(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: day, hour: 12, term: "立春" }));
+      keys.add(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: day, hour: 12, term: "立春", privateNow: true }));
     }
     expect(keys.size).toBe(9);
     for (let i = 1; i <= 9; i += 1) expect(keys.has(`v3蒙眼${i}`)).toBe(true);
   });
 
-  it("第 10 日回环到 v3蒙眼1", () => {
-    expect(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: 10, hour: 12 })).toBe("v3蒙眼1");
+  it("artTier=v3 非私密时整格跳过蒙眼池，落回逐日层", () => {
+    for (let day = 1; day <= 9; day += 1) {
+      expect(["立春", null], `doy=${day}`)
+        .toContain(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: day, hour: 12, term: "立春" }));
+    }
+  });
+
+  it("私密内第 10 日回环到 v3蒙眼1", () => {
+    expect(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: 10, hour: 12, privateNow: true })).toBe("v3蒙眼1");
   });
 
   it("显式 override 仍压过 v3 池；normal 档不进 v3 池", () => {
     expect(npcArtVariantKey("元朵朵", { artTier: "v3", override: "军装", dayOfYear: 1 })).toBe("军装");
-    expect(npcArtVariantKey("元朵朵", { artTier: "normal", dayOfYear: 1, term: "立春" })).toBe("立春");
+    expect(["立春", null]).toContain(npcArtVariantKey("元朵朵", { artTier: "normal", dayOfYear: 1, term: "立春" }));
   });
 
   it("9 个键都在变体表登记且文件名稳定", () => {
@@ -251,16 +260,29 @@ describe("玩家侧 v3 接档（Review 0002/0003）", () => {
   });
 });
 
-describe("npcArtUrl 漏斗内化元朵朵 v3 池（协调者令 2）", () => {
-  it("v3 档无显式 variant 时按游戏日轮换返回 v3蒙眼N", () => {
+describe("npcArtUrl 漏斗内化元朵朵 v3 池（私密门内）", () => {
+  // 2026-12-07 bug 修：漏斗里的蒙眼池同样过私密门——私密标记来自 gameStore
+  // 本回合真实闺房心账（isPrivateMoment 同口径）。
+  const privateState = (time) => gameStore.setState({
+    time,
+    varTree: { 角色: { 元朵朵: { 心账: [{ tag: "恩", summary: "闺房温存", turn: time }] } } },
+  });
+
+  it("v3 档无显式 variant 时按游戏日轮换返回 v3蒙眼N（仅私密内）", () => {
     sessionUiStore.setState({ artTier: "v3" });
-    gameStore.setState({ time: 0 }); // day1 → doy1 → v3蒙眼1
+    privateState(0); // day1 → doy1 → v3蒙眼1
     expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
-    gameStore.setState({ time: 24 * 8 }); // day9 → v3蒙眼9
+    privateState(24 * 8); // day9 → v3蒙眼9
     expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼9.webp");
-    gameStore.setState({ time: 24 * 9 }); // day10 回环 → v3蒙眼1
+    privateState(24 * 9); // day10 回环 → v3蒙眼1
     expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
-    gameStore.setState({ time: 0 });
+    // 退出私密：推进一格是「刚结束那一幕」的余温（行动轮提交后时间+1，Devin Review
+    // 补修口径），再推进一格才是真正的退出——公共路径随即回落常服，不出蒙眼图。
+    gameStore.setState({ time: 24 * 9 + 1 });
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
+    gameStore.setState({ time: 24 * 9 + 2 });
+    expect(npcArtUrl("元朵朵")).not.toContain("v3蒙眼");
+    gameStore.setState({ time: 0, varTree: {} });
     sessionUiStore.setState({ artTier: "normal" });
   });
 

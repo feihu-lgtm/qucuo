@@ -163,29 +163,43 @@ export async function runAppeaseVerdict({ ctx, deps, opts, cmd, ai, apiCfg, isSe
 }
 
 
-// ── WO-16A memory 过渡（无 AI 摘要）（S4 纯搬家：原 runTurn.js 原样移入）──
+// ── WO-16A memory 过渡（无 AI 摘要）──
 // 双调用判官回合 p.memory 恒空——改用系统模板串入账，保证删旧提取后事实账本/日总结不断档。
-// ① 判官 facts 非空：取首条事实的模板串（op+npc/itemName+reason 拼句）；
-// ② 纯搭话无 facts：「玩家对X说：原文≤30字截断」；其余自由行动不留账
-// （无事实本就不该入账）。原文段落记忆库归 WO-17，这里只是过渡。
-// 返回 memoryText 或 ""——调用方在原闸门（!isSettle && !p.memory）后接线，与搬家前同序。
+// ① 判官 facts 非空：取首条事实的模板串；② 纯搭话无 facts：「玩家对X说：原文≤30字截断」；
+// 其余自由行动不留账（无事实本就不该入账）。原文段落记忆库归 WO-17，这里只是过渡。
+// ── 2026-12-07 bug 修（金蛋嫁妆玩笑失忆）：模板串喂的是长期记忆三层消费口
+// （convo 前情摘要 / registerMemoryFact 事实账本 / 日总结原料），必须是「这轮发生了什么」，
+// 不是账本流水暗码。「MUTATE_SOCIAL·元朵朵·搭话投机」这类串进前情提要后谁也读不懂，
+// 搭话轮的记忆因此整体失真——所有 NPC 共用此链，不是金蛋一个人的问题。
+// 修正口径：
+//   · 搭话轮跳过纯社交账事实（MUTATE_SOCIAL），改取玩家原话模板——社交账增量
+//     不含事件内容，玩家这句话才是这一轮的事；若同轮还有别的事实（赠物/透露等）仍优先取它。
+//   · 非搭话轮的 MUTATE_SOCIAL 串去 op 暗码（ npc·reason ），账面可读。
+// 返回 memoryText 或 ""——调用方在原闸门（!isSettle && !p.memory）后接线，顺序不变。
 export function composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd }) {
   if (!(judgeVerdict && deps.judgePipelineActive)) return "";
-    const first = (judgeVerdict.facts || [])[0];
-    let memoryText = "";
-    if (first) {
-      const parts = [first.op, first.npc || first.itemName || "", first.reason || first.detail || ""].filter(Boolean);
-      memoryText = parts.join("·").slice(0, 50);
-    } else if ((judgeEffects?.materialized?.receipts || []).some((r) => r?.kind === "grant_item")) {
-      // WO-16C：条件拾取券在判官 verdict 里刻意无 facts（双证据齐备才合成），
-      // memory 模板读 verdict 会漏记路遇拾取——改用落盘回执作事实源，
-      // 回执存在即真实入包（拒捡/撞名丢弃均无回执）。
-      const grant = judgeEffects.materialized.receipts.find((r) => r?.kind === "grant_item");
-      memoryText = `拾得${grant.item?.name || "路遇之物"}`.slice(0, 50);
-    } else if (isTalk) {
-      const target = (deps.derivedRespondedNpcs || [])[0] || ctx.talkTarget || "";
-      memoryText = `${target ? `玩家对${target}说` : "玩家说"}：${String(cmd).slice(0, 30)}`.slice(0, 50);
-    }
-    return memoryText;
-  return "";
+  const facts = judgeVerdict.facts || [];
+  const isSocialLedger = (f) => f?.op === "MUTATE_SOCIAL";
+  const first = (isTalk && isSocialLedger(facts[0])
+    ? facts.find((f) => !isSocialLedger(f))
+    : facts[0]) || null;
+  let memoryText = "";
+  if (first) {
+    // Devin Review 补修：ADVANCE_QUEST 自带 questTitle 而 npc/itemName 皆空，
+    // 任务名不入名位会落成裸 op 暗码「ADVANCE_QUEST」。
+    const parts = isSocialLedger(first)
+      ? [first.npc || first.itemName || "", first.reason || first.detail || ""].filter(Boolean)
+      : [first.op, first.npc || first.itemName || first.questTitle || "", first.reason || first.detail || ""].filter(Boolean);
+    memoryText = parts.join("·").slice(0, 50);
+  } else if ((judgeEffects?.materialized?.receipts || []).some((r) => r?.kind === "grant_item")) {
+    // WO-16C：条件拾取券在判官 verdict 里刻意无 facts（双证据齐备才合成），
+    // memory 模板读 verdict 会漏记路遇拾取——改用落盘回执作事实源，
+    // 回执存在即真实入包（拒捡/撞名丢弃均无回执）。
+    const grant = judgeEffects.materialized.receipts.find((r) => r?.kind === "grant_item");
+    memoryText = `拾得${grant.item?.name || "路遇之物"}`.slice(0, 50);
+  } else if (isTalk) {
+    const target = (deps.derivedRespondedNpcs || [])[0] || ctx.talkTarget || "";
+    memoryText = `${target ? `玩家对${target}说` : "玩家说"}：${String(cmd).slice(0, 30)}`.slice(0, 50);
+  }
+  return memoryText;
 }
