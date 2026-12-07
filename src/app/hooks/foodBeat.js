@@ -12,6 +12,11 @@ import {
   probeRecruit, settleRecruit, probeTrain, settleTrain, probeOpenShop, settleOpenShop,
   probeReclaimPot, settleReclaimPot, probeCollect, settleCollect, probeDelegate, settleDelegate,
 } from "../../features/buildings/foodNetwork.js";
+import {
+  probeErrandTake, settleErrandTake, probeErrandDeliver, settleErrandDeliver, probeErrandReport, settleErrandReport,
+} from "../../features/buildings/chefErrand.js";
+import { probeFireside, settleFireside } from "../../store/kitchenView.js";
+import { dailyShopDayKey } from "../../domain/rules/npc/dailyShop.js";
 
 const webAi = createWebAi();
 const inFlight = new Set();
@@ -23,6 +28,10 @@ const PROBES = {
   reclaim: (s, p) => probeReclaimPot(s, p.potName),
   collect: (s) => probeCollect(s),
   delegate: (s, p) => probeDelegate(s, p.budget),
+  errandTake: (s, p) => probeErrandTake(s, p.errandId),
+  errandDeliver: (s, p) => probeErrandDeliver(s, { delegate: p.delegate === true }),
+  errandReport: (s) => probeErrandReport(s),
+  fireside: (s, p) => probeFireside(s, { guests: p.guests, dayKey: p.dayKey }),
 };
 const SETTLES = {
   recruit: (s, p) => settleRecruit(s, p.npcId),
@@ -31,14 +40,21 @@ const SETTLES = {
   reclaim: (s, p) => settleReclaimPot(s, p.potName),
   collect: (s) => settleCollect(s),
   delegate: (s, p) => settleDelegate(s, p.budget),
+  errandTake: (s, p) => settleErrandTake(s, p.errandId),
+  errandDeliver: (s, p) => settleErrandDeliver(s, { delegate: p.delegate === true }),
+  errandReport: (s) => settleErrandReport(s),
+  fireside: (s, p) => settleFireside(s, { guests: p.guests, dayKey: p.dayKey }),
 };
-const SCENES = { recruit: "收徒", train: "灶边带徒", open: "盘店开分号", reclaim: "分号收锅", collect: "分号结账", delegate: "托同伴代厨补料" };
+const SCENES = { recruit: "收徒", train: "灶边带徒", open: "盘店开分号", reclaim: "分号收锅", collect: "分号结账", delegate: "托同伴代厨补料",
+  errandTake: "请厨接单", errandDeliver: "请厨上席", errandReport: "请厨复命", fireside: "打烊围炉夜话" };
 
 export async function narrateFoodBeat({
   kind, payload = {}, addLog, captureUndo, roomName,
   ai = webAi, apiCfg = sessionUiStore.getState().apiCfg, isStale, narrateOverride,
 }) {
   if (!PROBES[kind]) return { ok: false };
+  // 夜话黑市秘货与货郎暗格同一日键：发起时定一次，前后两次裁决同口径
+  if (kind === "fireside" && !payload.dayKey) payload = { ...payload, dayKey: dailyShopDayKey() };
   const key = `${kind}|${Math.floor((gameStore.getState().time || 0) / 24)}`;
   if (inFlight.has(key)) return { ok: false, inFlight: true };
   inFlight.add(key);

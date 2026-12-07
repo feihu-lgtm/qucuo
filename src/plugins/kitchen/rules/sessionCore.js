@@ -37,6 +37,7 @@ export function kitchenSessionOf(state) {
     servedDay: raw.servedDay ?? null,
     earningsToday: raw.servedDay === day ? (raw.earningsToday || 0) : 0,
     draft: Array.isArray(raw.draft) ? raw.draft : [],
+    draftDay: Number.isFinite(raw.draftDay) ? raw.draftDay : null,
     totalServed: raw.totalServed || 0,
   };
 }
@@ -62,14 +63,19 @@ export function exitKitchen(state) {
 
 // ── 本地真客人：取在场真实 NPC（调用方给当下在场名单，本函数确定性落座）──
 // 规则：非兽类（gender 雄/雌为兽）、名字非空、按日种子确定性排序取前三。
-export function seatGuests(presentNpcs, day) {
+// priority：点将明日已校验的名单（调用方给），按点将顺序先落座，余位再按日种子补。
+export function seatGuests(presentNpcs, day, priority = []) {
   const eligible = (presentNpcs || [])
     .filter((n) => n && typeof n.name === "string" && n.name && n.gender !== "雄" && n.gender !== "雌")
     .map((n) => n.name);
-  const unique = [...new Set(eligible)];
+  const first = [...new Set((priority || []).filter((n) => typeof n === "string" && n))].slice(0, DRAFT_CAP);
+  const unique = [...new Set(eligible)].filter((n) => !first.includes(n));
   const ordered = [...unique].sort((a, b) => hashOf(`${day}:${a}`) - hashOf(`${day}:${b}`));
-  return ordered.slice(0, SEAT_CAP);
+  return [...first, ...ordered].slice(0, SEAT_CAP);
 }
+
+// 点将名单只在点将次日开灶时生效（draftDay + 1）
+export const draftDueOn = (session, day) => session.draft.length > 0 && session.draftDay !== null && day === session.draftDay + 1;
 
 // ── ⟦心愿⟧：只作 AI 提示词事实。由食客喜好/嗜好确定性推导，同一 NPC 永不漂移 ──
 const WISH_FLAVORS = ["酸辣", "麻辣", "咸鲜", "酸甜", "酥油浓香", "微甜", "蒜香", "糟香"];
@@ -91,17 +97,20 @@ export function kitchenMenu(state) {
     .map((r) => ({ name: r.name, materials: [...r.materials], techniqueId: r.technique }));
 }
 
-// ── 点将明日：≤3 位（在场/名录校验由调用方做，这里只锁数量与去重）────────
+// ── 点将明日：≤3 位（已相识/在世校验由调用方做，这里只锁数量、去重与点将日）────
 export function draftTomorrow(state, names) {
   const picks = [...new Set((names || []).filter((n) => typeof n === "string" && n))].slice(0, DRAFT_CAP);
-  return set(["世界", "驻灶", "draft"], picks);
+  return set(KITCHEN_PATH, { ...(state?.varTree?.世界?.驻灶 || {}), draft: picks, draftDay: picks.length ? dayOfTime(state?.time) : null });
 }
 
 // ── 围炉夜话事实束：给 AI 写夜话的确定性事实（绝不预制正文）────────────
+// closed：当日已营业且已过酉正收功——围炉夜话的打烊闸。
 export function firesideFacts(state) {
   const session = kitchenSessionOf(state);
   const ledger = cookLedgerOf(state);
+  const tick = (((Number(state?.time) || 0) % 24) + 24) % 24;
   return {
+    closed: session.servedToday > 0 && tick >= SERVICE_CLOSE_TICK,
     active: session.active,
     venueId: session.venueId,
     servedToday: session.servedToday,

@@ -1,40 +1,16 @@
 // KITCHEN-2 驻灶营业 store 视图：UI 不直连 plugins/kitchen（插件边界守卫），
-// 经本视图转一手——只读推导，零状态写入。
-import { gameStore } from "./gameStore.js";
+// 经本视图转一手——只读推导与纯结果构造，零直写。
 import {
-  kitchenSessionOf, kitchenOpenAt, kitchenMenu, wishTagFor, firesideFacts,
+  kitchenOpenAt, kitchenMenu, wishTagFor, firesideFacts, draftDueOn,
   SERVICE_OPEN_TICK, SERVICE_CLOSE_TICK,
 } from "../plugins/kitchen/rules/sessionCore.js";
 import { cookLedgerOf, POT_DAILY_CAP } from "../domain/rules/economy/cookArt.js";
 import { dayOfTime } from "../domain/rules/economy/pouch.js";
-
-// 驻灶营业界面一帧所需的全部只读数据：模式账、时辰开合、8 道菜库、
-// 在座客（含 ⟦心愿⟧ 提示词事实）、今日潜能、夜话事实束。
-export function kitchenPanelView({ presentNpcs = [] } = {}) {
-  const state = gameStore.getState();
-  const session = kitchenSessionOf(state);
-  const ledger = cookLedgerOf(state);
-  const day = dayOfTime(state.time);
-  const byName = new Map((presentNpcs || []).map((n) => [n?.name, n]));
-  const guests = session.seats.map((name) => {
-    const npc = byName.get(name) || { name };
-    return { name, wish: wishTagFor(npc), npc };
-  });
-  return {
-    active: session.active,
-    venueId: session.venueId,
-    open: kitchenOpenAt(state.time),
-    serviceWindow: { openTick: SERVICE_OPEN_TICK, closeTick: SERVICE_CLOSE_TICK },
-    guests,
-    menu: kitchenMenu(state),
-    potToday: ledger.potDay === day ? ledger.potToday : 0,
-    potCap: POT_DAILY_CAP,
-    servedToday: session.servedToday,
-    earningsToday: session.earningsToday,
-    draft: [...session.draft],
-    fireside: firesideFacts(state),
-  };
-}
+import { isNpcKnown } from "../domain/rules/npc/npcAwareness.js";
+import { ceremonyNpcAvailable } from "../domain/rules/npc/ceremonyNpcAvailable.js";
+import { resolveNpcById, resolveNpcIdByName } from "../domain/rules/npc/resolveNpcById.js";
+import { judgeErrandMenu, pickWineIndex } from "../domain/rules/kitchen/chefErrand.js";
+import { firesideClues, firesideLedgerOf, FIRESIDE_TOLD_CAP } from "../domain/rules/kitchen/firesideClues.js";
 
 // ── 切片 1·驻灶营业中栏壳（Claude Web）：纯函数视图 + 写入构造的唯一转接位 ─────────────
 // UI 读 kitchenModeView（只读、给定 state 即可测）；app 层的处理器经这里拿插件的
@@ -62,7 +38,30 @@ export function presentGuestsOf(state) {
   const room = state?.room;
   return (room?.npcs || []).filter((npc) => isNpcVisibleInInnerRoom(room?.name, state?.innerRoomName, npc));
 }
-export const kitchenSeatsFor = (state) => seatGuests(presentGuestsOf(state), dayOfTime(state?.time));
+// 点将明日：只收已相识、在册、在世未离场、未入队的真人，≤3 位，按点将顺序去重。
+export function draftableNames(state, names = []) {
+  const accepted = [];
+  const rejected = [];
+  const ok = ceremonyNpcAvailable(state || {});
+  for (const name of [...new Set((names || []).filter((n) => typeof n === "string" && n))]) {
+    const npc = resolveNpcById(resolveNpcIdByName(name));
+    let why = null;
+    if (!npc || npc.beast || npc.gender === "雄" || npc.gender === "雌") why = "名册里没有这个人";
+    else if (!isNpcKnown(state?.varTree || {}, name)) why = "还不相识";
+    else if (!ok(npc)) why = "已不在或正同行";
+    else if (accepted.length >= DRAFT_CAP) why = `点将至多${DRAFT_CAP}位`;
+    if (why) rejected.push({ name, why });
+    else accepted.push(name);
+  }
+  return { accepted, rejected };
+}
+// 开灶落座：点将次日，已点之人（复核仍可点）优先落座，余位按日种子补在场真客。
+export function kitchenSeatsFor(state) {
+  const session = sessionOf(state);
+  const day = dayOfTime(state?.time);
+  const priority = draftDueOn(session, day) ? draftableNames(state, session.draft).accepted : [];
+  return seatGuests(presentGuestsOf(state), day, priority);
+}
 
 // 驻灶绑定开灶时的据点与内室（Review 修：离开灶房后不得对旧客席上菜、把账记进新房间）。
 export function kitchenLocationOf(state) {
@@ -170,7 +169,10 @@ export function kitchenEnterResult(state, { venueId } = {}) {
   const seats = kitchenSeatsFor(state);
   const write = withKitchenLocation(enterKitchen(state, { venueId: venueId || state?.room?.name }), state);
   if (!write) return null;
-  const seated = { ...write, value: { ...write.value, seats: seats.slice(0, SEAT_CAP) } };
+  const session = sessionOf(state);
+  // 点将名单过了点将日即用掉/作废：次日开灶落座后清空，当日开灶不动
+  const draftSpent = session.draftDay !== null && dayOfTime(state?.time) > session.draftDay;
+  const seated = { ...write, value: { ...write.value, seats: seats.slice(0, SEAT_CAP), ...(draftSpent ? { draft: [], draftDay: null } : {}) } };
   return {
     changes: { varTree: writeChange(seated) },
     logs: [{ t: "sys", text: seats.length ? `  开灶迎客：${seats.join("、")}落了座。` : "  开灶迎客：眼下这间屋里还没有客人，灶先烧着。" }],
@@ -195,8 +197,71 @@ export function kitchenServeResult(state, { guestName, dish, cookwareId, flavorI
   });
 }
 
-export const kitchenDraftResult = (state, names = []) => ({
-  changes: { varTree: writeChange(draftTomorrow(state, names)) },
-  logs: [{ t: "sys", text: names.length ? `  点将明日：${names.join("、")}。` : "  点将明日：清空。" }],
-  feature: "kitchen.draft",
-});
+export function kitchenDraftResult(state, names = []) {
+  const list = (names || []).filter((n) => typeof n === "string" && n);
+  if (!list.length) {
+    return { changes: { varTree: writeChange(draftTomorrow(state, [])) }, logs: [{ t: "sys", text: "  点将明日：清空。" }], feature: "kitchen.draft" };
+  }
+  const { accepted, rejected } = draftableNames(state, list);
+  const why = rejected.map((r) => `${r.name}（${r.why}）`).join("、");
+  if (!accepted.length) return { changes: {}, logs: [{ t: "err", text: `  点将明日：${why}，一位也没点成。` }], feature: "kitchen.draft" };
+  return {
+    changes: { varTree: writeChange(draftTomorrow(state, accepted)) },
+    logs: [{ t: "sys", text: `  点将明日：${accepted.join("、")}。${why ? `未点：${why}。` : ""}` }],
+    feature: "kitchen.draft",
+  };
+}
+
+// ── 围炉夜话（COOK-7B）：打烊后邀在场熟人，今日在此灶亲手出的菜合口味、酒够醇（蓝及以上）
+// 才出线索事实包；只出事实，正文交 AI（app/hooks/foodBeat 走 withAI，失败零状态）。
+export const FIRESIDE_MIN_AVG = 60;
+export const FIRESIDE_WINE_MIN = "蓝";
+export const FIRESIDE_HOURS = 2;
+const refuse = (text) => ({ pass: false, refuse: text });
+export function probeFireside(state, { guests, dayKey } = {}) {
+  const facts = firesideFacts(state);
+  if (!facts.closed) return refuse("今天还没营业收功，围炉要等打烊之后。");
+  const loc = kitchenLocationOf(state);
+  if (loc.district === null || (state?.room?.name || null) !== loc.district || (state?.innerRoomName || null) !== loc.innerRoom) return refuse("得在今天掌勺的灶房里围炉。");
+  const day = dayOfTime(state?.time);
+  if (firesideLedgerOf(state?.varTree).day === day) return refuse("今夜已经围过炉了。");
+  const ok = ceremonyNpcAvailable(state || {});
+  const present = presentGuestsOf(state).filter((n) => n?.name && n.gender !== "雄" && n.gender !== "雌" && isNpcKnown(state?.varTree || {}, n.name) && ok(n));
+  const wanted = Array.isArray(guests) && guests.length ? [...new Set(guests)] : present.map((n) => n.name);
+  const invited = wanted.map((name) => present.find((n) => n.name === name)).filter(Boolean).slice(0, SEAT_CAP);
+  if (!invited.length || invited.length < Math.min(wanted.length, SEAT_CAP)) return refuse("要请的人得是在场的熟人。");
+  const dishes = cookLedgerOf(state).dishes
+    .filter((d) => dayOfTime(d?.time) === day && d?.district === loc.district && (d?.inner || null) === loc.innerRoom)
+    .slice(-3);
+  if (!dishes.length) return refuse("今天还没在这口灶上亲手做过菜。");
+  const round = judgeErrandMenu(dishes, invited);
+  if (round.offendedNames.length) return refuse(`${round.offendedNames.join("、")}吃着犯了忌口，围不起炉来。`);
+  if (round.roundAvg < FIRESIDE_MIN_AVG) return refuse("今天的菜不太合他们的口味，话匣子打不开。");
+  const wineIdx = pickWineIndex(state?.inv, FIRESIDE_WINE_MIN);
+  if (wineIdx < 0) return refuse(`得有一壶${FIRESIDE_WINE_MIN}品以上的好酒。`);
+  const clues = firesideClues(state, { dayKey, region: loc.district, day });
+  if (!clues.length) return refuse("今夜没什么新消息可聊。");
+  return { pass: true, invited, round, wineIdx, clues, day };
+}
+const clueLine = (c) => (c.type === "锅具下落"
+  ? `锅具「${c.name}」（${c.quality}品）的下落：${c.place}，${c.how}`
+  : `今日${c.place}有黑市秘货「${c.name}」，要价${c.price}两`);
+export function settleFireside(state, opts = {}) {
+  const r = probeFireside(state, opts);
+  if (!r.pass) return { changes: {}, logs: [{ t: "err", text: `  ${r.refuse}` }] };
+  const inv = [...(state?.inv || [])];
+  const [wine] = inv.splice(r.wineIdx, 1);
+  const wineName = typeof wine === "object" ? wine?.name : wine;
+  const ledger = firesideLedgerOf(state?.varTree);
+  const next = { day: r.day, told: [...ledger.told, ...r.clues.map((c) => c.id)].slice(-FIRESIDE_TOLD_CAP), last: r.clues };
+  return {
+    changes: {
+      time: (state?.time || 0) + FIRESIDE_HOURS,
+      inv,
+      varTree: (prev) => ({ ...prev, 世界: { ...(prev?.世界 || {}), 围炉夜话: next } }),
+    },
+    logs: [{ t: "sys", text: `  围炉夜话：开了一壶${wineName}。` }],
+    clues: r.clues,
+    facts: `打烊后主角在灶边请${r.invited.map((n) => n.name).join("、")}围炉夜话，开了一壶${wineName}，席均${Math.round(r.round.roundAvg)}。席间只能透露以下线索事实，不得新增或改动：${r.clues.map((c, i) => `${i + 1}. ${clueLine(c)}`).join("；")}。只写夜话对话，由在座熟人说出这些消息。`,
+  };
+}

@@ -138,6 +138,9 @@ describe("DUNGEON-1 地宫插件边界", () => {
     // 合龙自查接线（调度裁决）：捎信随礼 handler 直调 features/dungeon/regards——确定性无 AI 不走 beat，
     // hooks 层不可下移，与上同模契约破口（CAL-1 一并收口）。
     ["app/hooks/useBuildingHandlers.js", "features/dungeon/regards.js"],
+    // COOK-7B（调度批准）：请厨差事口味/禁忌评分只读复用宴事掌勺 scoreBanquetRound，不另造评分；
+    // DUNGEON-3/4 搬迁方更新本引用。
+    ["domain/rules/kitchen/chefErrand.js", "domain/rules/dungeon/feastBanquet.js"],
   ];
   it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));
