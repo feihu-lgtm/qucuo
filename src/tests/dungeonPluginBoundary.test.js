@@ -8,27 +8,17 @@ import { describe, expect, it } from "vitest";
 
 const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
-  // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
-  "plugins/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
-  "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "app/hooks/feastBanquetBeat.js", "app/hooks/cookoffBeat.js", "app/hooks/paomaFairBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
+  // DUNGEON-4 收口：地宫全部代码已迁入插件根目录 plugins/dungeon/。
+  "plugins/dungeon/",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
 
 const CORE_TESTS_CROSSING = [
-  // DUNGEON-2：npcSignatureMoves.newfive.test.js 随数据迁入插件，strongholdWiring.test.js 改走门面名册，9 → 7。
-  "app/hooks/dungeonBeat.test.js", "domain/rules/npc/ocWiring.test.js",
-  "features/npc/duelSpoils.test.js", "features/npc/xuMingyue.test.js",
-  "ui/components/DungeonMapPanel.test.jsx", "ui/motion/dungeonMotion.test.js", "ui/panels/left/snowlandCast.test.js",
-  // FEAST-2：weddingBeat 行为验收跨插件（probe/settle 在 features/dungeon）。
-  "app/hooks/weddingBeat.test.js", "app/hooks/feastVariantBeat.test.js", "app/hooks/paomaFairBeat.test.js",
-  // FEAST-3：掌勺三巡行为验收跨插件（probe/settle 在 features/dungeon）。
-  "app/hooks/feastBanquetBeat.test.js",
-  // FEAST-6：大赛呈菜行为验收跨插件（同模）。
-  "app/hooks/cookoffBeat.test.js",
-  // 合龙自查接线回归：白事/礼账台入口真达行为验收跨插件（同模）。
-  "app/hooks/feastWiring.test.js",
-  // 捎信随礼 handler 行为回归同模（probe 在 features/dungeon/regards）。
-  "app/hooks/sendRegardsHandler.test.js",
+  // DUNGEON-4：10 个地宫侧测试已随模块迁入 plugins/dungeon/，14 → 4（仅余主干跨界验收）。
+  "domain/rules/npc/ocWiring.test.js",
+  "features/npc/duelSpoils.test.js",
+  "features/npc/xuMingyue.test.js",
+  "ui/panels/left/snowlandCast.test.js",
 ];
 
 const PLUGIN_CORE_DEPS = [
@@ -127,19 +117,19 @@ describe("DUNGEON-1 地宫插件边界", () => {
     ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/lifeEventsRule.js"],
     // FEAST-2：玩家仪程/随礼/敬酒行动 handler 注册在主干 useBuildingHandlers（hooks 层不可下移），
     // 叙事 beat 本体在插件侧 weddingBeat——与 dungeonBeat 同 precedent。
-    ["app/hooks/useBuildingHandlers.js", "app/hooks/weddingBeat.js"],
+    ["app/hooks/useBuildingHandlers.js", "plugins/dungeon/app/weddingBeat.js"],
     // FEAST-2 PR-B：变体 beat 同 precedent（与 weddingBeat 同一形态）。
-    ["app/hooks/useBuildingHandlers.js", "app/hooks/feastVariantBeat.js"],
+    ["app/hooks/useBuildingHandlers.js", "plugins/dungeon/app/feastVariantBeat.js"],
     // PAOMA-5a：跑马会期复用 ceremony 外壳——世界规则（开张/推钟）与玩家行动 handler 同上两条 precedent。
-    ["app/hooks/useWorldRulesRunner.js", "features/dungeon/paomaFair.js"],
-    ["app/hooks/useBuildingHandlers.js", "app/hooks/paomaFairBeat.js"],
-    ["app/hooks/useBuildingHandlers.js", "app/hooks/feastBanquetBeat.js"],
+    ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/features/paomaFair.js"],
+    ["app/hooks/useBuildingHandlers.js", "plugins/dungeon/app/paomaFairBeat.js"],
+    ["app/hooks/useBuildingHandlers.js", "plugins/dungeon/app/feastBanquetBeat.js"],
     // FEAST-6：大赛世界规则与呈菜 handler 同一注册点同一 precedent（CAL-1 一并收口）。
     ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/cookoffEvents.js"],
-    ["app/hooks/useBuildingHandlers.js", "app/hooks/cookoffBeat.js"],
+    ["app/hooks/useBuildingHandlers.js", "plugins/dungeon/app/cookoffBeat.js"],
     // 合龙自查接线（调度裁决）：捎信随礼 handler 直调 features/dungeon/regards——确定性无 AI 不走 beat，
     // hooks 层不可下移，与上同模契约破口（CAL-1 一并收口）。
-    ["app/hooks/useBuildingHandlers.js", "features/dungeon/regards.js"],
+    ["app/hooks/useBuildingHandlers.js", "plugins/dungeon/features/regards.js"],
     // COOK-7B（调度批准）：请厨差事口味/禁忌评分只读复用宴事掌勺 scoreBanquetRound，不另造评分；
     // DUNGEON-3/4 搬迁方更新本引用。
     ["domain/rules/kitchen/chefErrand.js", "plugins/dungeon/rules/feastBanquet.js"],
@@ -152,7 +142,7 @@ describe("DUNGEON-1 地宫插件边界", () => {
 
   it("门面只懒加载两个声明入口：地宫屏幕与对外名册", () => {
     const facadeTargets = edges.filter(([from]) => from === FACADE).map(([, to]) => to);
-    expect(facadeTargets).toEqual(["ui/screens/dungeon/DungeonScreen.jsx", "plugins/dungeon/data/roster.js"]);
+    expect(facadeTargets).toEqual(["plugins/dungeon/ui/screens/DungeonScreen.jsx", "plugins/dungeon/data/roster.js"]);
   });
 
   it("B：越界的主干测试冻结，只减不增", () => {

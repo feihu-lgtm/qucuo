@@ -6,7 +6,7 @@ import {
 import { validateCeremonyConfig, validateGridDungeonConfig } from "../data/universalSchema.js";
 import {
   ceremonyClockResult, ceremonyMeterResult, ceremonyRiteResult, ceremonyStartResult, readCeremony,
-} from "../../../features/dungeon/logic.js";
+} from "../features/logic.js";
 
 const seed = (kind, desc) => ({ kind, desc, check: null, dc: 0, outcome: "" });
 const CFG = Object.freeze({

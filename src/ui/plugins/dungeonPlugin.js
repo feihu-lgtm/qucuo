@@ -20,7 +20,7 @@ export function createDungeonPlugin({ enabled = isDungeonPluginEnabled() } = {})
     id: "dungeon",
     enabled,
     // 禁用时为 null：调用方据此不挂屏幕，地宫代码不进运行图。
-    loadScreen: enabled ? () => import("../screens/dungeon/DungeonScreen.jsx") : null,
+    loadScreen: enabled ? () => import("../../plugins/dungeon/ui/screens/DungeonScreen.jsx") : null,
     loadRoster: enabled ? () => import("../../plugins/dungeon/data/roster.js") : null,
   });
 }
