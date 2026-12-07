@@ -14,4 +14,14 @@ describe("commitModelFlags", () => {
     expect(out.changes.pendingQuestBranch).toBeUndefined();
     expect(out.logs).toBeUndefined();
   });
+
+  it("过滤战斗分支结果旗（win/lose），防止纯叙事/剧本模式跳过真实战斗", () => {
+    const out = commitModelFlags({
+      p: { delta: { flags_add: ["quest_sutang1_help_win", "quest_sutang1_help_lose", "normal_flag"] } },
+      room: { name: "鱼定村", npcs: [] },
+      innerRoomName: "村口",
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 1 } },
+    });
+    expect(out.changes.flags([])).toEqual(["normal_flag"]);
+  });
 });

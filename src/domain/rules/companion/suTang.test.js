@@ -561,4 +561,68 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
       expect(cands).toEqual([]);
     }
   });
+
+  it("拿到废弃小屋钥匙后取锅前尝试赠送钥匙被拒绝保护（不卡关）", async () => {
+    const { questPropHolder, giftNpc } = await import("../../../features/npc/exchange.js");
+    const state = {
+      char: { name: "荆棘", hp: [200, 200], exp: 0, money: 0 },
+      inv: [{ name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"] }],
+      flags: ["quest_sutang1_gather", "quest_sutang1_help_win"],
+      time: 10,
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 2 } },
+      varTree: { 世界: {}, 角色: {} },
+      room: { name: "鱼定村", npcs: [{ name: "村口大娘", favorability: 0 }] },
+      innerRoomName: "村口",
+    };
+    expect(questPropHolder(state, "废弃小屋钥匙")?.id).toBe("sutang_1_xibian");
+    const res = giftNpc(state, state.room.npcs[0], state.inv[0], 5000);
+    expect(res.changes).toBeUndefined();
+    expect(res.logs.some((l) => l.text.includes("溪边借灶"))).toBe(true);
+  });
+
+  it("雪豹处于激活出战态时帮苏唐开战，我方上场阵容仅含玩家与苏唐 2 人（严格 2v2）", async () => {
+    const { buildQuestFoe } = await import("../../../features/quest/combatChoice.js");
+    const { duelLineup, unlockSnowLeopard, activeCompanionKey } = await import("./companion.js");
+    const companionState = unlockSnowLeopard({});
+    expect(activeCompanionKey(companionState)).toBe("snowLeopard");
+    const foe = buildQuestFoe(act1.stages[1].choices[0], 6000);
+    const lineup = duelLineup(companionState, foe);
+    expect(lineup.allies.map((a) => a.data?.name)).toEqual(["苏唐"]);
+    expect(lineup.enemies.map((e) => e.name)).toEqual(["赖疮恶丐头目", "起哄恶丐"]);
+    expect(lineup.team).toBe(true);
+    expect(activeCompanionKey(companionState)).toBe("snowLeopard");
+  });
+
+  it("关闭提取开剧本模式时，buildQuestStageNote 与 commitModelFlags 均禁止跳过苏唐 2v2 恶丐战", async () => {
+    const { buildQuestStageNote } = await import("../../../engine/prompt/roundNotes.js");
+    const { commitModelFlags } = await import("../../../engine/act/commitFlags.js");
+    const state = {
+      char: { name: "荆棘", hp: [200, 200] },
+      inv: [],
+      flags: ["quest_sutang1_gather"],
+      time: 10,
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 1 } },
+      varTree: { 世界: {}, 角色: {} },
+      room: { name: "鱼定村", npcs: [{ name: "苏唐" }] },
+      visibleNpcs: [{ name: "苏唐" }],
+      innerRoomName: "村口",
+      convo: [],
+      settleNpc: null,
+      cmd: "出手帮苏唐",
+      questTriggerMode: "script",
+      suppressModelFlags: false,
+    };
+    const note = buildQuestStageNote(state);
+    expect(note).not.toContain("quest_sutang1_help_win");
+    expect(note).not.toContain("quest_sutang1_help_lose");
+    expect(note).toContain("quest_sutang1_ignore");
+
+    const out = commitModelFlags({
+      p: { delta: { flags_add: ["quest_sutang1_help_win", "quest_sutang1_help_lose", "other_flag"] } },
+      room: state.room,
+      innerRoomName: state.innerRoomName,
+      questProgress: state.questProgress,
+    });
+    expect(out.changes.flags([])).toEqual(["other_flag"]);
+  });
 });
