@@ -24,7 +24,9 @@ describe("去出戏标签", () => {
 
   it("下一步指引只出一行抉择，选项只列一遍且不带出戏括号（溪边借灶）", () => {
     const quest = QUCUO_QUESTS.find((q) => q.title === "溪边借灶");
-    const i = quest.stages.findIndex((st) => st.choices?.some((c) => /关闭支线|2v2/.test(c.label || "")));
+    // #936 起溪边借灶是 5 段新流转：村口对峙那一段（s2_standoff）带三路抉择
+    const i = quest.stages.findIndex((st) => st.id === "s2_standoff");
+    expect(i).toBeGreaterThan(-1);
     const line = nextStageHintLine(quest, { status: "active", currentStageIndex: i }).text;
     expect(line).toBe("  ↳ 下一步，在鱼定村·村口抉择：「出手帮苏唐」、「袖手旁观」、「帮恶丐说话」");
     expect(line).not.toMatch(/可选|关闭支线|2v2/);

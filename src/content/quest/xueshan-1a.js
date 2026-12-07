@@ -27,7 +27,7 @@ export default { quest: {
         completionFlag: ["quest_xs1_pay", "quest_xs1_fight"],
         choices: [
           { flag: "quest_xs1_pay", label: "守戒绕道·垫银了税", resolve: "none", requiresMoney: 30, narration: "你想起陆寒枝「别惹事」的嘱咐，掏出三十两碎银按他们的规矩「完税」，差役掂着银子放行。脚夫老汉抹着汗直念叨：使不得，回山一定让沈司库把钱补给你。" },
-          { flag: "quest_xs1_fight", label: "硬护脚夫·动手赶差", resolve: "combat", combatNpc: { name: "鱼定土司府差役", levelCap: 3 } },
+          { flag: "quest_xs1_fight", label: "硬护脚夫·动手赶差", resolve: "combat", combatNpc: { name: "鱼定土司府差役", levelCap: 3 }, preBattle: "山路积雪未化，几名鱼定土司府差役正挥鞭驱赶脚夫、强扣粮袋。你大步跨前拦在驴车前，按刃冷眼直视这群嚣张差役。", aftermath: "差役们被打得抱头鼠窜，鞭子断在雪地里。脚夫们千恩万谢地扶起粮袋，雪山派弟子见状上前抱拳，对你路见不平的胆色颇为赞许。" },
         ],
         onReach: {
           items: [{ name: "雪山粮车盐草包", category: "misc", quality: "白", desc: "脚夫骡车上卸下的盐巴草药包，沈既白等着入库的那批。" }],
@@ -209,7 +209,7 @@ export default { quest: {
         requiresItems: ["雪山旧剑谱"],
         choices: [
           { flag: "quest_x3_qing_full", label: "细问当年密函始末", resolve: "none", narration: "你听完青霞子讲完那段旧事，把《青城论剑旧证》仔细收进怀里——下一站，锦官城峨眉剑庐。" },
-          { flag: "quest_x3_qing_quick", label: "拿了手书便起身", resolve: "none", narration: "青霞子也不多留：「去罢，峨眉那一站，你自己掂量。」" },
+          { flag: "quest_x3_qing_quick", label: "拿了手书便起身", resolve: "none", narration: "青霞子见你收好封蜡手书便起身告辞，也不刻意挽留，只拂袖理了理道袍袖口，目光深沉地送你至殿门前，淡淡留下一句：「去罢，峨眉那一站水深莫测，你自己好生掂量。」" },
         ],
         onReach: {
           items: [{ name: "青城论剑旧证", fromCatalog: true }],

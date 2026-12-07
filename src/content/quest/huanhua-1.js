@@ -40,6 +40,7 @@ export default { quest: {
             flag: "quest_huanhua1_fight",
             label: "击退强抢证物的师爷暗桩",
             resolve: "combat",
+            preBattle: "溪畔竹影一晃，孙师爷派来灭口的暗桩自树后杀出，短刀泛着寒光直扑你怀中证物，杀意凛冽不容分说。",
             combatNpc: { name: "孙师爷灭口暗桩", levelCap: 3, hostile: true },
             aftermath: "【提示词要点】击退孙师爷暗桩后，韩九乐得顺水推舟把装有州判私印与断谱的油布小匣交予玩家带走。",
           },

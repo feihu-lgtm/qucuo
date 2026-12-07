@@ -36,7 +36,7 @@ export default { quest: {
         id: "s3_report",
         requireLocation: { district: "蜀南唐堡", inner: "竹影正堂" },
         playerHint: "回竹影正堂：账本只呈唐老太，还是誊副本给才旦或柳青鸢作土司府罪证，你定。",
-        description: "账本摊在唐老太膝头，她半晌没笑。",
+        description: "正堂静得听得见炭盆噼啪声，那本字字触目的旧账摊在唐老太膝头。她枯瘦的指尖缓缓划过墨行，素来挂在嘴角的慈和笑意一点点褪尽，半晌沉默不语，只抬起深不见底的双眼望向你，静候你如何呈报此事。",
         deliver: { item: "三十年前褪墨旧账抄本", to: "唐老太", keep: true },
         completionFlag: ["quest_tang2_a", "quest_tang2_b"],
         choices: [
@@ -72,10 +72,10 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "蜀南唐堡", inner: "吊桥暗渠口" },
         playerHint: "夜里去吊桥暗渠口截下运图纸的死士。",
-        description: "竹影一晃，三枚透骨钉擦着你耳边钉进桥柱。",
+        description: "骤风掠过竹桥，翠影微晃之际三枚泛着蓝光的透骨钉无声破空，擦着你耳畔「咄咄咄」钉入背后木柱，尾羽犹自震颤。林间杀机四伏，是硬截死士还是另谋脱身，全看你此刻决断。",
         completionFlag: "quest_tang3_ambush",
         choices: [
-          { flag: "quest_tang3_ambush", label: "截下押图死士", resolve: "combat", combatNpc: { name: "二房死士", levelCap: 4, hostile: true } },
+          { flag: "quest_tang3_ambush", label: "截下押图死士", resolve: "combat", combatNpc: { name: "二房死士", levelCap: 4, hostile: true }, preBattle: "竹桥风急，三枚透骨钉擦耳钉入木柱，二房死士自竹影间无声杀出，招招直奔要害，显然奉了死令不留活口。", aftermath: "死士重伤倒地仍死咬牙关，你迅速从其怀中搜出藏匿的布防秘图。竹林重归寂静，只剩风叶沙沙作响，你收好图纸速返唐堡。" },
         ],
         onReach: { items: c("铁莲子", 2) },
       },
@@ -84,7 +84,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "蜀南唐堡", inner: "竹影正堂" },
         playerHint: "图纸在手：当堂呈给唐老太揭穿二房，还是私下交还唐伯渊换他的封口重金，你定。",
-        description: "唐伯渊摇着折扇候在正堂廊下，似乎早知道你会来。",
+        description: "正堂回廊灯影幽微，唐伯渊一袭锦袍负手立在廊柱下，手里折扇不紧不慢地轻摇，见你踏步而来竟毫不意外，反而勾唇淡笑开口试探——是当堂呈图还是与他暗中交易，气氛悬停于此，等你表态。",
         collect: { item: "二房机括图纸", at: "蜀南唐堡·吊桥暗渠口", quality: "绿", hint: "撤离前从死士尸身上搜出那卷图纸" },
         deliver: { item: "二房机括图纸", to: "唐老太", keep: true },
         completionFlag: ["quest_tang3_a", "quest_tang3_b"],
@@ -100,7 +100,7 @@ export default { quest: {
         },
       },
     ],
-    rewardText: "当堂呈图得 250 两，唐门声誉 +20，唐听竹好感 +20；与唐伯渊交易得 800 两和仿制折扇，唐门 +15、青城派 -8、唐三少好感 -40，此后唐4、唐5 关闭，终局唐门向土司府出售毒弩。",
+    rewardText: "当堂呈图得 250 两，唐门声誉 +20，唐听竹好感 +20；与唐伯渊交易得 800 两和仿制折扇，唐门 +15、青城派 -8、唐三少好感 -40，此后唐门深局与宗祠清查便再无缘介入，终局时唐门亦会向土司府出售毒弩。",
   },
 
   tangmen_4_wuxianhuohuan: {
@@ -131,7 +131,7 @@ export default { quest: {
         description: "吊脚集背街的竹楼下，麻九娘的毒使正把一只紫铜蛊盒递出去，接货的人腰间挂着三瓣竹印。",
         completionFlag: "quest_tang4_trade",
         choices: [
-          { flag: "quest_tang4_trade", label: "截下交割的毒使", resolve: "combat", combatNpc: { name: "麻九娘的毒使", levelCap: 4, hostile: true } },
+          { flag: "quest_tang4_trade", label: "截下交割的毒使", resolve: "combat", combatNpc: { name: "麻九娘的毒使", levelCap: 4, hostile: true }, preBattle: "幽暗林地间药雾浮动，麻九娘的毒使见交易被撞破，尖笑一声扬手撒出五彩毒粉，抽刃护着蛊盒扑将上来。", aftermath: "毒使被你击倒在地，蛊盒骨碌碌滚到脚边。你屏息用布帕裹住蛊盒收起，林间残毒随风散去，这桩暗中勾结的铁证已然到手。" },
         ],
         collect: { item: "紫铜蛊盒", at: "雾隐寨·银铃吊脚集", quality: "蓝", hint: "毒使脱手落在竹楼背街的那只" },
       },
@@ -140,7 +140,7 @@ export default { quest: {
         giver: null,
         requiresItems: ["紫铜蛊盒"],
         playerHint: "蛊盒交给龙汐月或兰姐当场销毁，还是带回唐堡给唐老太研究，你定。",
-        description: "盒盖上压着两枚私章，一枚是麻九娘的，一枚是唐伯渊的。",
+        description: "幽暗油灯照在紫檀蛊盒上，盒盖封蜡处赫然并排压着两枚暗红私章——一枚刻着麻九娘的赤蜈印记，另一枚竟是唐伯渊的私人印信。这烫手之物是当场销毁还是带回追查，正待你拿主意。",
         completionFlag: ["quest_tang4_a", "quest_tang4_b"],
         choices: [
           { flag: "quest_tang4_a", label: "交给龙汐月或兰姐当场销毁", resolve: "none" },
@@ -178,24 +178,24 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "蜀南唐堡", inner: "外姓竹坞" },
         playerHint: "随陈默从外姓竹坞的淬火排烟暗道绕进内院。",
-        description: "陈默在炉灰里比划了一张图：排烟暗道直通正堂后廊。",
+        description: "铸房角落炉灰尚暖，陈默左右扫视确认无人后，抓起一根焦炭条蹲身在灰堆里迅速划出几道曲折线条，压低声音指给你看：那条早年废弃的排烟暗道蜿蜒穿墙，竟直通戒备森严的正堂后廊。",
         completionFlag: "quest_tang5_vent",
       },
       {
         id: "s2_duel",
         requireLocation: { district: "蜀南唐堡", inner: "竹影正堂" },
         playerHint: "冲进竹影正堂，当着各房拿下唐伯渊。",
-        description: "唐伯渊合扇一点，十二枚牛毛针朝你面门罩来。",
+        description: "宗祠内烛火骤暗，唐伯渊退无可退，脸上的儒雅伪装彻底撕裂。他猛地「啪」一声合拢折扇遥遥一点，十二枚细如牛毛的淬毒暗针化作寒雾直罩你面门，大战一触即发。",
         completionFlag: "quest_tang5_duel",
         choices: [
-          { flag: "quest_tang5_duel", label: "当堂拿下唐伯渊", resolve: "combat", combatNpc: { name: "唐伯渊", levelCap: 4, hostile: true } },
+          { flag: "quest_tang5_duel", label: "当堂拿下唐伯渊", resolve: "combat", combatNpc: { name: "唐伯渊", levelCap: 4, hostile: true }, preBattle: "宗祠烛火摇曳，唐伯渊见退路已绝，合扇冷笑，十二枚牛毛细针骤然洒向面门，趁势欺身拼死一搏。", aftermath: "折扇啪嗒坠地，唐伯渊踉跄跪倒在祖宗牌位前，脸色惨白再无往日从容。唐老太端坐高堂神色冷峻，各房众人屏息噤声，只待家法落定。" },
         ],
       },
       {
         id: "s3_law",
         requireLocation: { district: "蜀南唐堡", inner: "竹影正堂" },
         playerHint: "家法怎么开，你定：当众处决唐伯渊，或废去武功囚禁铁室。",
-        description: "唐老太把绣花针递到你手边：「门里的事，这回你说了算。」",
+        description: "宗祠肃静无声，唐老太端坐高堂，缓缓拈起一枚寒光微闪的绣花针轻放在你手边几案上，浑浊却锐利的目光凝视着你，声音不大却字字千钧：「唐门里的家务事，这回你说了算。」满堂屏息，静候你定夺。",
         completionFlag: ["quest_tang5_a", "quest_tang5_b"],
         choices: [
           { flag: "quest_tang5_a", label: "当众处决唐伯渊", resolve: "none" },
@@ -239,13 +239,13 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "蜀南唐堡" },
         playerHint: "拿胚模找唐仲衡按宗规申诉，还是直接找那几个本家子弟教训一顿，你定。",
-        description: "陈默把木牌翻过来，上面只写了两个字：公道。",
+        description: "檐下细雨敲打青瓦，陈默沉默着把那块磨得发亮的木牌缓缓翻过面来，背面刀刻力透木背，只端端正正写着「公道」二字。他抬眼望向你，眼底藏着压抑许久的不甘，静等你决定按宗规申诉还是亲手替他讨回颜面。",
         collect: { item: "陈默的铁印胚模", at: "蜀南唐堡·外姓竹坞", quality: "白", hint: "废料堆炉灰底下压着的那块，翻出来随身带好" },
         deliver: { item: "陈默的铁印胚模", to: "陈默", keep: true },
         completionFlag: ["quest_tangs1_a", "quest_tangs1_b"],
         choices: [
           { flag: "quest_tangs1_a", label: "找唐仲衡按宗规申诉", resolve: "none" },
-          { flag: "quest_tangs1_b", label: "找冒功的本家子弟教训一顿", resolve: "combat", combatNpc: { name: "冒功的本家子弟", levelCap: 2 } },
+          { flag: "quest_tangs1_b", label: "找冒功的本家子弟教训一顿", resolve: "combat", combatNpc: { name: "冒功的本家子弟", levelCap: 2 }, preBattle: "廊下那名冒功的本家子弟见你找上门来，非但不认账反而梗着脖子冷嘲热讽，挥拳便欲先下手为强。", aftermath: "那子弟被打得鼻青脸肿、再不敢嘴硬，当众结结巴巴认了冒领功劳的丑事。陈默站在一旁虽未多言，眼底却终于松了一口气。" },
         ],
         onReach: {
           money: 100,
@@ -276,10 +276,10 @@ export default { quest: {
         id: "s1_trial",
         requireLocation: { district: "蜀南唐堡", inner: "千机演武坪" },
         playerHint: "去千机演武坪闯唐听竹改的千机木人阵。",
-        description: "木人关节咔咔作响，袖底一排小孔对准了你。",
+        description: "暗室机括轰然启动，数尊包铁千机木人关节咔咔转动着踏步合围，黑沉沉的袖底悄然弹出一排密密麻麻的暗器小孔，齐刷刷锁定了你的身形——闯阵还是退避，只在一念之间。",
         completionFlag: "quest_tangs2_trial",
         choices: [
-          { flag: "quest_tangs2_trial", label: "闯千机木人阵", resolve: "combat", combatNpc: { name: "千机木人", levelCap: 3 } },
+          { flag: "quest_tangs2_trial", label: "闯千机木人阵", resolve: "combat", combatNpc: { name: "千机木人", levelCap: 3 }, preBattle: "演武暗室机括轰鸣，千机木人关节咔咔转动，袖底一排细孔齐齐对准你的身形，寒芒微吐间率先发动连环攻势。", aftermath: "最后一道机括崩断，千机木人僵立原地不再动弹，木屑落了一地。唐听竹自暗格后鼓掌走出，笑道这千机阵你闯得干净利落。" },
         ],
         onReach: {
           money: 150,
@@ -316,7 +316,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "雅江", inner: "药圃" },
         playerHint: "把三转青霜散亲手送到青城药圃玉真子手上救人。",
-        description: "中针的青城弟子嘴唇乌青，见了唐门的药匣还想挣起来拔剑。",
+        description: "荒屋干草上，那名中了暗针的青城弟子双唇发乌、冷汗浸透道袍，却在瞥见你手中唐门药匣的瞬间双目圆睁，咬牙撑着地面仍想挣扎拔剑，防备与敌意写满整张苍白面孔。",
         collect: { item: "三转青霜散", at: "蜀南唐堡·竹影正堂", quality: "蓝", hint: "药若失手毁损，回竹影正堂向唐老太再讨一副" },
         deliver: { item: "三转青霜散", to: "玉真子" },
         completionFlag: "quest_tangs3_cure",
@@ -328,7 +328,7 @@ export default { quest: {
         description: "那人熬不过刑，招出半册毒经藏在试毒暗阁的暗格里，封皮上还有唐门的三瓣竹印。",
         completionFlag: "quest_tangs3_traitor",
         choices: [
-          { flag: "quest_tangs3_traitor", label: "拿下叛门余党", resolve: "combat", combatNpc: { name: "叛门余党", levelCap: 3, hostile: true } },
+          { flag: "quest_tangs3_traitor", label: "拿下叛门余党", resolve: "combat", combatNpc: { name: "叛门余党", levelCap: 3, hostile: true }, preBattle: "破庙残垣间，叛门余党见无路可逃，眼露凶光抽刃反扑，袖底毒针齐发，妄图拉你垫背。", aftermath: "叛门余党被你悉数拿下缚住手脚，熬不住盘问终于咬牙招出那半册毒经就藏在试毒暗阁的暗格里——封皮上还留着唐门的三瓣竹印。山风渐歇，你记下暗阁方位，只待前去取出典籍再作定夺。" },
         ],
 
       },
@@ -336,7 +336,7 @@ export default { quest: {
         id: "s3_book",
         giver: null,
         playerHint: "半册毒经交还唐老太，还是交给玉真子作青城的凭据，你定。",
-        description: "两派三百年的旧账，就看这半册书落到谁手里。",
+        description: "发黄的半册古籍静静躺在案上，书页间夹着两派三百年恩怨的是非源头。屋内烛火摇曳，唐门与青城各自的执念皆系于此——究竟交予哪一方，局势悬停于此，全凭你一念定夺。",
         collect: { item: "半册毒经", at: "蜀南唐堡·试毒暗阁", quality: "蓝", hint: "叛门余党藏在试毒暗阁暗格里的那半册" },
         deliver: { item: "半册毒经", to: "唐老太", keep: true },
         completionFlag: ["quest_tangs3_a", "quest_tangs3_b"],

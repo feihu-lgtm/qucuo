@@ -29,7 +29,7 @@ export default { quest: {
         description: "青城与丐帮的联手哨队刚翻过岭，厉天行的刀已经从背后砍到。",
         completionFlag: "quest_tian4l_ambush",
         choices: [
-          { flag: "quest_tian4l_ambush", label: "夹击青城丐帮联哨", resolve: "combat", combatNpc: { name: "青城丐帮联哨", levelCap: 4 } },
+          { flag: "quest_tian4l_ambush", label: "夹击青城丐帮联哨", resolve: "combat", combatNpc: { name: "青城丐帮联哨", levelCap: 4 }, preBattle: "山坳暮色低垂，青城与丐帮联哨正巡至隘口。号令一起，你与教众自两侧林影猛然杀出，瞬间将联哨截成两段。", aftermath: "联哨仓促应战终究寡不敌众，残部丢下兵刃退入山林。隘口已被稳稳控制，风中弥漫着硝烟与草木气息。" },
         ],
         onReach: { items: catalog("曲措布防全图") },
       },
@@ -38,7 +38,7 @@ export default { quest: {
         giver: null,
         requireLocation: camp("西谷寒庐"),
         playerHint: "回营收缴西谷白衣旧部的兵刃药材。",
-        description: "西谷的白衣老卒把刀放在地上，一个个换上玄甲。没人说话。",
+        description: "西谷暮色沉沉，一群历尽风霜的白衣老卒沉默着将旧刀一一平放尘土之上，弯腰解下白袍，默默扣上沉重冰冷的玄甲。铁片碰撞声在山谷间显得格外压抑，自始至终竟无一人开口说话。",
         completionFlag: "quest_tian4l_disarm",
       },
       {
@@ -46,7 +46,7 @@ export default { quest: {
         giver: null,
         requireLocation: camp("龙王帅帐"),
         playerHint: "回龙王帅帐领赏。",
-        description: "厉苍龙当众赐酒，敲定以曲措乡为踏板东进的军策。",
+        description: "大帐内火盆熊熊、酒气冲天，厉苍龙高举金樽环视帐下诸将，亲自替你满上一碗烈酒朗声豪笑，当众拍板敲定以曲措乡为踏板挥师东进的军策，满帐将校齐声应诺。",
         completionFlag: "quest_tian4l_done",
         // 领赏须呈图：曲措布防全图没缴到带回来，帅帐里无物可献。
         requiresItems: ["曲措布防全图"],
@@ -79,7 +79,7 @@ export default { quest: {
         id: "plan",
         requireLocation: camp("断崖石室"),
         playerHint: "在断崖石室与厉苍天定下发难的时辰。",
-        description: "厉苍天把止戈经合上：「明日辰时，点将台。」",
+        description: "静室内灯花轻爆，厉苍天凝视经卷良久，终于缓缓将那卷发旧的《止戈经》合拢抚平，抬眼望向窗外沉沉夜色，声音低沉而决绝：「明日辰时，点将台。」",
         completionFlag: "quest_tian5w_plan",
       },
       {
@@ -95,10 +95,10 @@ export default { quest: {
         giver: null,
         requireLocation: camp("玄甲校场"),
         playerHint: "在玄甲校场迎战厉天行。",
-        description: "厉天行提刀拦在校场口：「龙王待我不薄。」",
+        description: "清晨寒雾笼罩校场，厉天行一袭黑甲提刀横立在入口石阶前，目光复杂却毫无退意，刀尖斜指青砖沉声道：「龙王待我不薄。要过此关，先问过我手中这口刀。」他已横刀以待，静候你回应。",
         completionFlag: "quest_tian5w_litianxing",
         choices: [
-          { flag: "quest_tian5w_litianxing", label: "迎战厉天行", resolve: "combat", combatNpc: { name: "厉天行", id: "resident_litianxing", levelCap: 5 } },
+          { flag: "quest_tian5w_litianxing", label: "迎战厉天行", resolve: "combat", combatNpc: { name: "厉天行", id: "resident_litianxing", levelCap: 5 }, preBattle: "白旗猎猎作响，厉天行负手立于阵前，目光如电扫过你的兵刃，缓缓拔刀出鞘：「既已走到此处，多说无益——出招罢！」", aftermath: "刀光一敛，厉天行退后两步稳住气息，凝视你良久终是长叹一声收刀入鞘：「江山代有才人出，今日这一战，我认。」" },
         ],
       },
       {
@@ -109,7 +109,7 @@ export default { quest: {
         description: "厉苍龙披上玄甲走下点将台，看了兄长一眼，又看你：「来。」",
         completionFlag: "quest_tian5w_licanglong",
         choices: [
-          { flag: "quest_tian5w_licanglong", label: "迎战厉苍龙", resolve: "combat", combatNpc: { name: "厉苍龙", id: "resident_licanglong", levelCap: 5 } },
+          { flag: "quest_tian5w_licanglong", label: "迎战厉苍龙", resolve: "combat", combatNpc: { name: "厉苍龙", id: "resident_licanglong", levelCap: 5 }, preBattle: "狂风卷起黄沙，厉苍龙横眉冷笑、气势如山压迫而来，大步踏前抢先发难，每一招都带着雷霆万钧的霸道劲力。", aftermath: "最后一招交锋落定，厉苍龙闷哼半步、眼中惊怒化作沉郁，终于垂下兵刃不再阻拦。阵前尘烟缓缓散去，胜负已分。" },
         ],
       },
       {
@@ -155,10 +155,12 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "大草甸", inner: "血刀营地" },
         playerHint: "去血刀营地清理不肯从命的异己。",
-        description: "血刀营地里，几个老卒围着十三，刀都没出鞘。",
+        description: "血刀营地篝火噼啪作响，几名面色沉重的老卒默默围在十三四周，手都按在刀柄上却谁也没先拔刃。十三冷笑着扫过众人，目光最终定格在你身上，营地气氛绷紧如满弓，只待你发话或动手。",
         completionFlag: ["quest_tian5l_purge", "quest_tian5l_purge_rest"],
         choices: [
-          { flag: "quest_tian5l_purge", label: "拿下十三", resolve: "combat", blockedByFlags: ["quest_tian3_b"],
+          { flag: "quest_tian5l_purge", label: "拿下十三", resolve: "combat",
+          preBattle: "营帐火光跳动，血刀门徒十三见退路被封，冷笑一声拔出双刃反扑而来，眼底尽是困兽犹斗的狠厉。",
+          aftermath: "十三双刃脱手跪倒在地，垂首喘息再无反抗之力。帐内肃静下来，这场内部清剿就此尘埃落定。", blockedByFlags: ["quest_tian3_b"],
             combatNpc: { name: "血刀门徒·十三", id: "resident_xuedao_shisan", levelCap: 2 } },
           { flag: "quest_tian5l_purge_rest", label: "十三早已下狱，清走剩下的老卒", resolve: "none", requiresFlag: ["quest_tian3_b"],
             narration: "十三早在你告密那夜就下了狱。剩下的老卒看见你，默默把刀交了出来。" },
@@ -177,10 +179,10 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "鱼定土司" },
         playerHint: "率血刀精锐拔掉土司府西郊的狼烟烽火台。",
-        description: "西郊的烽火台上堆着狼粪，守卒正要点火向锦官城求援。",
+        description: "西郊高岗狂风呼啸，烽火台柴堆上早已码满干燥狼粪，几名土司府守卒神色慌张地举着火折子扑向薪堆，眼看便要燃起狼烟向锦官城求援——扑杀夺台还是另行处置，刻不容缓。",
         completionFlag: "quest_tian5l_beacon",
         choices: [
-          { flag: "quest_tian5l_beacon", label: "拔掉烽火台", resolve: "combat", combatNpc: { name: "土司府烽火台守卒", levelCap: 3 } },
+          { flag: "quest_tian5l_beacon", label: "拔掉烽火台", resolve: "combat", combatNpc: { name: "土司府烽火台守卒", levelCap: 3 }, preBattle: "高岗之上风声呼啸，土司府烽火台守卒察觉夜袭，慌忙举火欲点狼烟，同时拔刀结阵死守木梯入口。", aftermath: "守卒被你尽数击溃，狼烟尚未燃起便被一脚踢散火盆。高岗重归漆黑，土司府的耳目就此被彻底掐断。" },
         ],
       },
       {

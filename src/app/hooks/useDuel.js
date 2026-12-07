@@ -9,7 +9,7 @@ import { isNpcLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
-import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_LOOT_SLOT, DUEL_RESULT_SLOT } from "../../domain/rules/combat/duelBrief.js";
+import { battleResultLine, buildDuelNarrationPrompt, duelFactLogs, duelNarrationSlots, parseDuelNarration, phraseNarration, DUEL_END_SLOT, DUEL_LOOT_SLOT, DUEL_RESULT_SLOT } from "../../domain/rules/combat/duelBrief.js";
 import { vitalityTier } from "../../domain/rules/combat/vitalityScale.js";
 import { fightKindOf } from "../../features/npc/settleDuel.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
@@ -21,6 +21,7 @@ import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
+import { flushAfterDuel } from "./postDuelQueue.js";
 
 export function consumeDuelRequest(result, {
   opts = {}, isStale, isTalk, interactMode, recognize,
@@ -253,9 +254,18 @@ export function useDuel({
       const vit = Array.isArray(remainingHp) ? vitalityTier(remainingHp[0], remainingHp[1], { isPlayer: true, fightKind }).tag : "";
       const resultFact = `${outcome === "win" ? "你胜" : outcome === "lose" ? "你败" : "未分胜负"}${vit ? `，你此刻${vit}` : ""}${spoils && outcome === "win" ? `，${[spoils.money > 0 ? `缴获银两${spoils.money}两` : "", ...(spoils.items || []).map((n) => `「${n}」`)].filter(Boolean).join("、") || "对方身上没搜出什么"}` : ""}`;
       const persona = `${finishedNpc.name}：${(finishedNpc.look || [finishedNpc.title, finishedNpc.brief].filter(Boolean).join("，")).slice(0, 25)}`;
+      // 战后四段铁序：① 战斗结算（逐回合事实、结局事实行、结算账卡、【战果】）→ ② 正文回填（结局描写、战果叙事，
+      // 两槽都锚在【战果】行之后按序插回）→ ③ 市井恶行收场（下方 closeCrime，其描写锚在自己的标头下）→
+      // ④ 同伴旁观搭话（回合后追加在末尾）。结局事实行不再挂回填槽，免得结局描写落到结算账卡之前。
+      // 结局事实行剥掉回填键（它不再等描写）；【战果】行保留自身的 result 槽再挂多槽——两行都不能是
+      // 「有 fillKey、无 fillSlot」的形状，否则会被日志流当成同一条流式占位、撞同一个渲染键（Review：结局重复渲染）
+      const roundFacts = factLines.filter((entry) => entry.fillSlot !== DUEL_END_SLOT);
+      const endFact = factLines.find((entry) => entry.fillSlot === DUEL_END_SLOT);
+      const settledEnd = endFact ? [(({ fillKey: _k, fillSlot: _s, ...rest }) => rest)(endFact)] : [];
+      const anchoredResult = { ...resultLine, fillSlots: [DUEL_END_SLOT, DUEL_RESULT_SLOT] };
       const orderedLogs = hasDuelHeader
-        ? [settleLogs[0], ...factLines, ...settleLogs.slice(1), resultLine]
-        : [...factLines, ...settleLogs, resultLine];
+        ? [settleLogs[0], ...roundFacts, ...settledEnd, ...settleLogs.slice(1), anchoredResult]
+        : [...roundFacts, ...settledEnd, ...settleLogs, anchoredResult];
       // B17：末条战利品账行挂回填槽——交接白描与逐回合战报同批 AI 产出，
       // 原位插其下并随 settleId 落进同一张结算卡（无 AI/兜底短语时无白描，卡照出）。
       for (const entry of orderedLogs) {
@@ -276,6 +286,8 @@ export function useDuel({
         applyResult(featureCtx(), closed);
         narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
       }
+      // ④ 同伴旁观搭话：切磋期间回包压住的，等 ①②③ 的日志与锚点都落定后再放出
+      flushAfterDuel();
       // 任务分支战斗打赢后，aftermath（任务数据登记的收尾梗概）交给叙事段写成
       // 结局段——玩家不只看到战况，还看到这件事怎么作结、怎么回归
       //（小牧童：牦牛认人、牵牛回寨、阿索分糌粑）。

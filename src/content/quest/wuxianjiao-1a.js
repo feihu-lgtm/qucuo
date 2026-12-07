@@ -17,7 +17,7 @@ export default { quest: {
         completionFlag: ["quest_wx1_peace", "quest_wx1_fight"],
         choices: [
           { flag: "quest_wx1_peace", label: "理证息争", resolve: "none", narration: "你蹲下查看商马尸体——毒发症状是「赤蜈腐骨散」，可苏小青药篓里只有治蛇伤的草药。峨眉弟子盯着你挑出的疑点半晌，收剑退回锦官城：「若真是有人嫁祸，此事还要查。」" },
-          { flag: "quest_wx1_fight", label: "拔刀硬护", resolve: "combat", combatNpc: { name: "峨眉剑庐巡山弟子", levelCap: 3 } },
+          { flag: "quest_wx1_fight", label: "拔刀硬护", resolve: "combat", combatNpc: { name: "峨眉剑庐巡山弟子", levelCap: 3 }, preBattle: "林间雾气未散，峨眉剑庐巡山弟子长剑出鞘、面色冷峻，喝令交出五仙教门人。你横身挡在身前，拔刃硬护不退半步。", aftermath: "巡山弟子剑势被破、连退数步，冷冷看了你一眼后收剑撤离。身后的五仙教门人松了口气，眼底透出几分意外与感激。" },
         ],
         onReach: {
           flags: ["wuxian_invited"],
@@ -108,7 +108,7 @@ export default { quest: {
         // 问牌须亮针：断针不在手，桑七眼皮都不会抬。
         requiresItems: ["梅花断针证物"],
         choices: [
-          { flag: "quest_wx2_fight", label: "动手拿下桑七", resolve: "combat", combatNpc: { name: "桑七", levelCap: 3 } },
+          { flag: "quest_wx2_fight", label: "动手拿下桑七", resolve: "combat", combatNpc: { name: "桑七", levelCap: 3 }, preBattle: "毒殿廊下阴影晃动，桑七见腰牌露馅脸色剧变，冷笑一声甩出袖中毒针，身形暴起直取你面门。", aftermath: "桑七被你反手制伏按在石柱旁，袖中暗器散落一地。你从他怀里摸出那枚沾毒腰牌，殿外虫鸣渐歇，真相再无处遁形。" },
           { flag: "quest_wx2_talk", label: "搬出龙汐月的查案令压他", resolve: "none", narration: "你把教主的银铃令拍在桩上：「教主亲令查案，挡者同罪。」桑七掂量半晌，悻悻解下铜牌丢过来。" },
         ],
         onReach: {
@@ -205,8 +205,8 @@ export default { quest: {
         description: "桑七领着两名毒使撞上楼来，袖中吹箭直取兰姐：「教主有令——五仙的事，轮不到外人嚼舌！」",
         completionFlag: ["quest_wx3_fight", "quest_wx3_betray"],
         choices: [
-          { flag: "quest_wx3_fight", label: "出手护下兰姐", resolve: "combat", combatNpc: { name: "赤蜈毒使", levelCap: 3 } },
-          { flag: "quest_wx3_betray", label: "趁乱暗算兰姐夺手札", resolve: "combat", requiresFlag: ["quest_wx2_mjn"], combatNpc: { name: "兰姐", levelCap: 4 } },
+          { flag: "quest_wx3_fight", label: "出手护下兰姐", resolve: "combat", combatNpc: { name: "赤蜈毒使", levelCap: 3 }, preBattle: "夜色浓重，赤蜈毒使率众扑向兰姐，腥风毒掌封住左右退路。你毫不犹豫纵身切入战团，与兰姐背靠背迎击毒使。", aftermath: "赤蜈毒使见偷袭不成反折了锐气，阴狠地瞪了你们一眼后借毒烟遁走。兰姐收起银针轻喘一口气，望向你的神色多了几分托付之意。" },
+          { flag: "quest_wx3_betray", label: "趁乱暗算兰姐夺手札", resolve: "combat", requiresFlag: ["quest_wx2_mjn"], combatNpc: { name: "兰姐", levelCap: 4 }, preBattle: "混战烟尘弥漫，你趁兰姐回防毒使露出空门，骤然反戈出手直取她怀中手札，兰姐回眸一瞬满眼错愕与冰冷。", aftermath: "兰姐捂着肩伤踉跄退入暗巷，临走前冷冷留下一句决绝之言。染血的手札落入你掌心，这一步既出，彼此再无回头余地。" },
         ],
         onReach: {
           byFlag: {
@@ -269,7 +269,7 @@ export default { quest: {
         description: "毒窟深处火把通明，唐门使者正把一箱淬毒机括推给赤蜈执事，账册摊在石上。两条路摆在你面前——都回不了头。",
         completionFlag: ["quest_wx4_keep", "quest_wx4_poison"],
         choices: [
-          { flag: "quest_wx4_keep", label: "截账毁毒·人赃并获", resolve: "combat", combatNpc: { name: "赤蜈押货执事", levelCap: 4 } },
+          { flag: "quest_wx4_keep", label: "截账毁毒·人赃并获", resolve: "combat", combatNpc: { name: "赤蜈押货执事", levelCap: 4 }, preBattle: "暗道火把摇曳，赤蜈押货执事察觉埋伏，厉声喝令毁账灭口，挥掌带起一阵腥臭毒风朝你猛扑过来。", aftermath: "押货执事重伤倒地，暗账与毒罐一并被你缴获。你当场泼油焚毁剧毒货箱，怀揣铁证大步走出暗道。" },
           { flag: "quest_wx4_poison", label: "纵毒放行·吞下好处", resolve: "none", requiresFlag: ["quest_wx2_mjn"], narration: "你收了赤蜈堂递来的血令与一锭黑银，亲眼看着毒车出了寨门。这笔账，记在谁头上，天知地知。" },
         ],
         onReach: {
@@ -297,7 +297,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "雾隐寨", inner: "五仙灵坛" },
         playerHint: "回五仙灵坛交差。",
-        description: "灵坛灯火下，龙汐月听完你的交代，久久不语。",
+        description: "灵坛四周银灯摇曳，幽蓝香烟在梁间盘旋。龙汐月静静听完你逐字交代的真相，纤长手指无意识地摩挲着坛边银铃，眸色在明暗火光间沉浮不定，良久未发一言，似在心中权衡着一场翻天覆地的决断。",
         completionFlag: "quest_wx4_report",
         onReach: {
           money: 240,

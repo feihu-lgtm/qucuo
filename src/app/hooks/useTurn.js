@@ -35,6 +35,7 @@ import { receiptActionResult } from "../../features/receipts/logic.js";
 import { sessionUiStore, setGambleSession } from "../../store/sessionUiStore.js";
 import { appendDayMaterial } from "./useNotes.js";
 import { displayNameOf } from "../../domain/rules/companion/displayName.js";
+import { afterDuel } from "./postDuelQueue.js";
 
 // 插话落账回合尾巴（#776 定夺）：同伴互怼的 bonds/心账/携物转移属上一成功回合的账，
 // 但 AI 插话常在下一回合飞行中才回来——直接落会被本回合空输出回滚一起抹掉（实证）。
@@ -324,6 +325,8 @@ export function useTurn({
         ask: askStoryteller,
       }).then((c) => {
         if (!c || isStale() || isGameEpochStale(chatterEpoch)) return;
+        // 战后四段第④段：切磋进行中回包的搭话先压住，收尾落完再放（postDuelQueue.js）
+        const later = (fn) => afterDuel(() => { if (!isGameEpochStale(chatterEpoch)) fn(); });
         if (c.duo) {
           // V7c 双人互怼。带状态账（bonds/心账/携物转移）时整包——台词+记账+状态——
           // 回合在飞一起挂尾巴（Review 实证：只挂账不挂词，关页备份会存下台词丢账，
@@ -333,7 +336,7 @@ export function useTurn({
             addLog(c.lines.map((l) => ({ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, l.speaker)}：「${l.text}」` })));
             for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
           };
-          if (!hasOutcome) { writeLines(); return; }
+          if (!hasOutcome) { later(writeLines); return; }
           const applyOutcome = () => {
             writeLines();
             const live = gameStore.getState();
@@ -343,11 +346,13 @@ export function useTurn({
             if (res.transferApplied) addLog([{ t: "desc", text: `  ${res.transferApplied.from}把「${res.transferApplied.itemName}」塞给了${res.transferApplied.to}。` }]);
           };
           if (turnsInFlight > 0) duoOutcomeTail.push({ epoch: chatterEpoch, apply: applyOutcome });
-          else applyOutcome();
+          else later(applyOutcome);
           return;
         }
-        addLog([{ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, c.speaker)}：「${c.line}」` }]);
-        jotNote({ text: `${c.speaker}见状说道：“${c.line}”`, owner: [c.speaker] });
+        later(() => {
+          addLog([{ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, c.speaker)}：「${c.line}」` }]);
+          jotNote({ text: `${c.speaker}见状说道：“${c.line}”`, owner: [c.speaker] });
+        });
       }).catch(() => {});
     }
     if (isTalk) changePendingTalks(-1); else setLoading(false);

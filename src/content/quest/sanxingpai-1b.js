@@ -15,7 +15,7 @@ export default { quest: {
         id: "bellows",
         requireLocation: at("铸铜地窖·赤炉窟"),
         playerHint: "替樊枯拉一夜风箱，把炉温稳住。",
-        description: "樊枯把风箱拉杆塞给你：「火不能断。你拉，我看着。」",
+        description: "炽热炉火映红了狭小铸坊，樊枯满脸炭灰、双目死死盯着坩埚里翻滚的赤红铜汁，一把将滚烫光滑的风箱拉杆塞进你手里，声音沙哑而急促：「火候正到紧要处，风绝不能断——你来拉，我盯着炉口！」",
         completionFlag: "quest_sxs2_bellows",
       },
       {
@@ -62,8 +62,8 @@ export default { quest: {
         completionFlag: ["quest_sxs3_buy", "quest_sxs3_fight"],
         choices: [
           { flag: "quest_sxs3_buy", label: "花八十两赎回", resolve: "none", requiresMoney: 80,
-            narration: "掌柜把金箔包进红纸里递给你，掮客在门口骂了一声走了。" },
-          { flag: "quest_sxs3_fight", label: "抢在掮客前头", resolve: "combat", combatNpc: { name: "盗墓掮客", levelCap: 3 } },
+            narration: "你干脆利落数出八十两银子拍在柜面上，掌柜眉开眼笑地忙用红纸把金箔残页仔细包好双手递来。门外那名盗墓掮客见势被截胡，气急败坏地啐了一口骂骂咧咧拂袖而去。" },
+          { flag: "quest_sxs3_fight", label: "抢在掮客前头", resolve: "combat", combatNpc: { name: "盗墓掮客", levelCap: 3 }, preBattle: "摊前灯火摇曳，盗墓掮客见你抢先盯上金箔残页，脸色一沉、带着跟班恶狠狠挤上前伸手硬夺，嘴里不干不净地威吓起来。", aftermath: "掮客捂着乌青的眼眶骂骂咧咧地逃出巷口，掌柜吓出一身冷汗，连忙把残页小心包好双手奉上，再不敢坐地起价。" },
         ],
         onReach: {
           items: [{ name: "神鸟金箔残片·其一", category: "misc", quality: "蓝", desc: "太阳神鸟金箔盘三残片之一，从玉器轩赎回。" }],
@@ -179,7 +179,7 @@ export default { quest: {
         // 暗门只认神鸟：太阳神鸟不在身上，归墟秘井的暗门拨不开。
         requiresItems: ["太阳神鸟残片"],
         choices: [
-          { flag: "quest_sx4_mirror", label: "直面执念镜像", resolve: "combat", combatNpc: { name: "纵目问心·执念镜像", levelCap: 4 } },
+          { flag: "quest_sx4_mirror", label: "直面执念镜像", resolve: "combat", combatNpc: { name: "纵目问心·执念镜像", levelCap: 4 }, preBattle: "青铜古镜骤然幽光大盛，雾气翻涌间竟凝出一道与你身形招式如出一辙的执念镜像，提兵无声逼近，逼你直面心底最深的犹疑。", aftermath: "最后一击落定，镜像如琉璃般寸寸碎散，化作点点微光没入古镜。石室寒意尽褪，你胸中豁然一清，纵目问心这一关终究勘破。" },
         ],
         onReach: {
           items: [{ name: "归墟井底金叶", category: "misc", quality: "蓝", desc: "执念镜像散作的一枚金叶，纵目问心的凭证。" }],
@@ -263,7 +263,7 @@ export default { quest: {
         completionFlag: "quest_sx5_farewell",
       },
     ],
-    rewardText: "终局战三星派以「七客」入局：请下金乌符，则青铜面人甲乙丙三面剑阵硬破桑杰朵杰的绝杀连招，古蜀验印镜当众击溃土司私兵斗志；请动纵目者亲临，则他以一记金乌破妄剑正面压制桑杰朵杰，抛出老土司藏玉誓佩击溃其心防，解锁「古蜀照真·无争尾声」。",
+    rewardText: "终局战三星派以「七客」入局：请下金乌符，则青铜面人甲乙丙三面剑阵硬破桑杰朵杰的绝杀连招，古蜀验印镜当众击溃土司私兵斗志；请动纵目者亲临，则他以一记金乌破妄剑正面压制桑杰朵杰，抛出老土司藏玉誓佩击溃其心防，局势归于「古蜀照真·无争尾声」。",
   },
 
 } };

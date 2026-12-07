@@ -36,6 +36,8 @@ export const sessionUiStore = createStore(() => ({
   // 模态/战斗/建筑态（PR-2B）
   forcedDuelNpc: null,
   duelingNpc: null,
+  // 主栏后台忙碌提示（如元朵朵金鸟开蛋期间「开蛋中」）：字符串即显示，null 不显示（纯界面态）
+  mainBusyLabel: null,
   duelPending: null,
   pendingQuestBranch: null,
   activePersuasion: null,

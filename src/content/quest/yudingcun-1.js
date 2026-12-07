@@ -19,7 +19,7 @@ export default { quest: {
         description: "熊山口的雪泥里满是乱踩的熊掌印和被蹭断的灌木。狂熊从坡后冲出，肩头还扎着一支暗红羽尾的断箭。",
         completionFlag: "quest_ydside1_bear",
         choices: [
-          { flag: "quest_ydside1_bear", label: "击退失控的狂熊", resolve: "combat", combatNpc: { name: "失控的狂熊", levelCap: 2, hostile: true } },
+          { flag: "quest_ydside1_bear", label: "击退失控的狂熊", resolve: "combat", combatNpc: { name: "失控的狂熊", levelCap: 2, hostile: true }, preBattle: "山林枯叶狂卷，一头双目赤红、口吐白沫的失控狂熊撞断灌木直冲而来，震得脚下泥土发颤，你凝神提气迎面架住凶势。", aftermath: "狂熊力竭轰然倒地，林间惨嚎渐息。你喘息着查验熊身，竟在皮毛深处发现几枚残留的异样毒针，心中不由泛起疑云。" },
         ],
         onReach: { exp: 2 },
       },
@@ -64,7 +64,7 @@ export default { quest: {
       {
         id: "s2_settle",
         playerHint: "拿着实情去和东桥书吏交涉：据实上陈劝止设卡，还是默许周铭章行贿遮掩。",
-        description: "官府的脸面和鱼定村的生计，总得定下一个章程。",
+        description: "公堂侧厢茶水已凉，案上摊着税单与村里联名画押的账目。一面是官府寸步不让的脸面，一面是鱼定村百十户乡亲的活路——双方目光皆落到你身上，究竟偏向哪一边，总得由你定下章程。",
         completionFlag: ["quest_ydside2_report", "quest_ydside2_bribe"],
         choices: [
           { flag: "quest_ydside2_report", label: "据实上陈，以逃民实录劝止设卡", resolve: "none" },
@@ -96,7 +96,7 @@ export default { quest: {
         playerHint: "去村口取大娘连夜炒好的酥油盐巴炒面，顶风踏雪送到玉泉寨扎西父女手里。",
         collect: { item: "酥油盐巴炒面", at: "鱼定村·村口", quality: "白", hint: "大娘在村口悄悄塞给你的两袋炒面之一" },
         deliver: { item: "酥油盐巴炒面", to: "扎西" },
-        description: "卓玛含泪说起大娘年年冬天都这么暗中接济牧民。",
+        description: "玉泉寨帐篷里炉火微弱，卓玛捧着尚带余温的红糖炒面，眼眶一红滚下泪来，哽咽着向你细数这些年每逢大雪封山，村里大娘总是冒着风险夜半托人送粮接济牧民的旧恩。",
         completionFlag: "quest_ydside3_s1",
         onReach: { exp: 2, favorability: { 扎西: 10, 卓玛: 10 } },
       },

@@ -110,7 +110,7 @@ export default { quest: {
     blockedByFlags: ["quest_guan2b_s1"],
     requiresFlagsMin: { flags: ["quest_guan1_s1", "quest_guan1_s3", "quest_guan1_s4", "quest_guan1_s5_expose"], min: 2 },
     requiresFavor: { "柳青鸢": 50 },
-    description: "触发条件：「凤隐于青」五个任务中至少两项选择了对柳青鸢有利的方向，且累积好感≥50。柳青鸢将上司所赠的青布长衫交给玩家：「以后不用还。」",
+    description: "「凤隐于青」几桩公案里你屡次站在柳青鸢这一边，彼此早已生出默契与信赖。夜雨微歇时，柳青鸢取出一件上司旧赠的青布长衫叠好递给你，神色难得柔和：「以后不用还。」",
     stages: [
       {
         id: "s1_handoff",
@@ -143,7 +143,7 @@ export default { quest: {
     requiresFlagsAny: ["clue_xionggu_wenquan_zhiwu", "flag_yuding_hunter_heir"],
     blockedByFlags: ["quest_guan2a_s1"],
     requiresFlagsMin: { flags: ["lore_dushi_anxixiang_caigou", "promise_liu_qingyuan_wenquan", "quest_guan1_s3"], min: 2 },
-    description: "触发条件：持有「凤隐于青」镖师案的安息香采购记录、任务7的水源地图底本、任务9的旧玉佩中至少两项，并完成村5衔接线索「熊曲温泉之物」（旧档持猎人传人身份亦可），且锦官城在土司博弈中的立场尚未被主线锁定。",
+    description: "你手握安息香采购记录、水源地图底本、前朝旧玉佩等实证中的数件，又已摸清熊曲温泉的旧物脉络，而锦官城在土司府风波里的立场尚悬而未决——此刻正是以证入局、直陈利害之机。",
     stages: [
       {
         id: "s1_pressure",

@@ -31,7 +31,7 @@ export default { quest: {
         description: "盘老七蹲在一摞封箱的草药上剥胡豆，身后七八个脚夫拎着棍棒围上来：「青城？青城来了也得按码头的规矩办。」",
         completionFlag: ["quest_qc1_fight", "quest_qc1_talk"],
         choices: [
-          { flag: "quest_qc1_fight", label: "动手教训", resolve: "combat", combatNpc: { name: "码头一霸盘老七", levelCap: 5 } },
+          { flag: "quest_qc1_fight", label: "动手教训", resolve: "combat", combatNpc: { name: "码头一霸盘老七", levelCap: 5 }, preBattle: "渡口江风扑面，码头一霸盘老七腆着肚子冷笑，挥手招呼喽啰抄起挠钩围拢过来，唾沫横飞地扬言要教你懂懂码头规矩。", aftermath: "盘老七被你一招放翻在泥地里哼哼唧唧，喽啰们吓得丢下挠钩作鸟兽散。船夫与商客纷纷围上来称快，盘老七灰头土脸地连声讨饶，答应再不敢克扣船钱。" },
           { flag: "quest_qc1_talk", label: "抬名头压人", resolve: "none", narration: "你把松鹤道长的货单拍在箱子上，把「青城」两个字一笔一划念给他听。盘老七掂了掂腰带，到底让开了路——雅江城里敢明着跟青城叫板的，还没有第二个。" },
         ],
         onReach: {
@@ -85,7 +85,7 @@ export default { quest: {
         description: "一个披着青城式道袍的外乡人正在楼外高谈阔论，身后竹匾上大字写着「青城仙丹」。见你的眼神落在他道袍的领口上，他的笑慢了半拍。",
         completionFlag: ["quest_qc2_expose", "quest_qc2_trace"],
         choices: [
-          { flag: "quest_qc2_expose", label: "当众拆穿", resolve: "combat", combatNpc: { name: "冒名卖药人", levelCap: 4 }, narration: "你伸手点了点他袍子的针脚——青城道袍领口收三褶，他身上这件收了五褶。「青城弟子，没你这么穿衣服的。」" },
+          { flag: "quest_qc2_expose", label: "当众拆穿", resolve: "combat", combatNpc: { name: "冒名卖药人", levelCap: 4 }, preBattle: "客栈堂中人声嘈杂，你当众拆穿那冒名卖药人的破绽，对方恼羞成怒掀翻药箱，从袖中摸出暗器恶狠狠扑来，企图趁乱脱身。", aftermath: "冒名卖药人被你当众制伏按在条凳上，假药丸滚了一地。围观茶客恍然大悟、纷纷斥骂，青城门人随后赶来押走此人，向你拱手致谢。", narration: "你伸手点了点他袍子的针脚——青城道袍领口收三褶，他身上这件收了五褶。「青城弟子，没你这么穿衣服的。」" },
           { flag: "quest_qc2_trace", label: "放线钓背后人", resolve: "none", narration: "你压住火气，买了他两丸丹跟他称兄道弟。他拍着胸脯说丹药是「上家」按方子配的，上家在西城门的骡马棚交货。" },
         ],
         onReach: {

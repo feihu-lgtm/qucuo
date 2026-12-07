@@ -32,7 +32,7 @@ export default { quest: {
         // 上台须持牌：龙纹铁牌不在身上，哨卡那关先过不去。
         requiresItems: ["龙纹铁牌"],
         choices: [
-          { flag: "quest_tian2_trial", label: "接玄甲教众三招", resolve: "combat", combatNpc: { name: "玄甲教众", levelCap: 2 } },
+          { flag: "quest_tian2_trial", label: "接玄甲教众三招", resolve: "combat", combatNpc: { name: "玄甲教众", levelCap: 2 }, preBattle: "营地空场沙尘滚滚，玄甲教众按刃出列，铁甲碰撞声沉闷刺耳，冷声喝道：「入营先试胆——接住我这三招再开口！」", aftermath: "三招已过，玄甲教众虎口微颤收刃抱拳，沉声道「好身手」。营中围观教众纷纷收起轻视之色，让出通往大帐的通道。" },
         ],
       },
       {
@@ -51,7 +51,7 @@ export default { quest: {
         description: "所谓侦骑，是两个年轻的青城护谷弟子。他们伏在草里，正一笔一笔记下陆福生私通天龙教的粮账。",
         completionFlag: ["quest_tian2_a", "quest_tian2_b"],
         choices: [
-          { flag: "quest_tian2_a", label: "斩草除根，夺回账目呈给龙王", resolve: "combat", combatNpc: { name: "青城护谷弟子", levelCap: 3 } },
+          { flag: "quest_tian2_a", label: "斩草除根，夺回账目呈给龙王", resolve: "combat", combatNpc: { name: "青城护谷弟子", levelCap: 3 }, preBattle: "山坡松影斑驳，几名青城护谷弟子护着账册退至岩边，见你杀意已决，齐齐拔剑结阵高喝，准备拼死一战。", aftermath: "青城弟子力竭倒地，染尘的账目落入你手。山风掠过松梢，你收刃擦去血迹，带着账目转身下山回营复命。" },
           { flag: "quest_tian2_b", label: "假意交手惊走他们，暗抄一份粮单", resolve: "none",
             narration: "你一刀劈空，故意让他们滚下坡去。临走前，你就着月光把那页粮账抄了一份，揣进贴身衣袋。" },
         ],
@@ -131,9 +131,9 @@ export default { quest: {
         // 夜探须图在手：没有换防更次图，后崖暗哨的交接空档摸不准。
         requiresItems: ["换防更次图"],
         choices: [
-          { flag: "quest_tian3_cliff_fight", label: "制伏玄甲暗哨", resolve: "combat", combatNpc: { name: "玄甲暗哨", levelCap: 3 } },
+          { flag: "quest_tian3_cliff_fight", label: "制伏玄甲暗哨", resolve: "combat", combatNpc: { name: "玄甲暗哨", levelCap: 3 }, preBattle: "崖畔怪石嶙峋，玄甲暗哨察觉行迹立刻翻身跃出，长刀横斩封住窄道，目光森冷不留半点情面。", aftermath: "玄甲暗哨闷哼一声跌坐石旁，再无力示警。你屏息望了眼崖下动静，趁换防未至迅速穿过暗哨防线。" },
           { flag: "quest_tian3_cliff_sneak", label: "趁换防避开暗哨", resolve: "none",
-            narration: "你贴着崖壁等了一炷香，趁两个暗哨交接时溜了过去。" },
+            narration: "你屏住呼吸紧贴冰冷粗糙的崖壁暗影，听着山风掩去心跳，耐心候足一炷香工夫。待两名玄甲暗哨打着哈欠转身交接火把的一瞬，你足尖轻点碎石，悄无声息滑过哨卡隐入夜色。" },
         ],
       },
       {

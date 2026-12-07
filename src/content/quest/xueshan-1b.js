@@ -27,7 +27,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         completionFlag: ["quest_x4_ape_peace", "quest_x4_ape_fight"],
         choices: [
           { flag: "quest_x4_ape_peace", label: "以玄女信物安抚白猿", resolve: "none", narration: "你取出玄女相赠的冰蚕素绫，老白猿嗅出旧友气息，呜咽一声让开了路——骸骨旁的血刻地契残角，道尽当年误斗真相。" },
-          { flag: "quest_x4_ape_fight", label: "出手制服守骸白猿", resolve: "combat", combatNpc: { name: "守骸老白猿", levelCap: 4 } },
+          { flag: "quest_x4_ape_fight", label: "出手制服守骸白猿", resolve: "combat", combatNpc: { name: "守骸老白猿", levelCap: 4 }, preBattle: "崖底寒潭雾气氤氲，那头毛发雪白的守骸老白猿见外人逼近遗骨，双目骤红、捶胸长啸，纵身跃石朝你猛扑下来。", aftermath: "老白猿被你以巧劲制服按住，见你并无亵渎遗骸之意，嘶吼声渐渐化作低沉呜咽，退到石畔伏下身子默默守望。" },
         ],
         onReach: {
           items: [{ name: "血刻地契残角", fromCatalog: true }],
@@ -96,7 +96,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         description: "木桩阵前，陆寒枝铁鞘重剑出鞘：「你要雪山为山下拼命，就先让我看看你的命够不够硬。」",
         completionFlag: "quest_x5_lu",
         choices: [
-          { flag: "quest_x5_lu", label: "登台与陆寒枝切磋", resolve: "combat", combatNpc: { name: "陆寒枝", levelCap: 4, spar: true } },
+          { flag: "quest_x5_lu", label: "登台与陆寒枝切磋", resolve: "combat", combatNpc: { name: "陆寒枝", levelCap: 4, spar: true }, preBattle: "演武雪坪寒风凛冽，陆寒枝提剑登台，眉宇间英气逼人，挽剑行礼道：「今日既要破戒出山，便先与我堂堂正正试这一剑！」", aftermath: "双剑一分，雪花随剑风飘落肩头。陆寒枝收剑入鞘，眼底闪过一抹爽朗笑意：「痛快！有你同行，这一趟下山我心里更有底了。」" },
         ],
         onReach: { favorability: { "陆寒枝": 15 } },
       },
@@ -108,7 +108,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         description: "内堂烛火不动，何雨谢解下北墙无鞘旧剑：「三剑。守得住本心，雪山随你下山。」",
         completionFlag: "quest_x5_he",
         choices: [
-          { flag: "quest_x5_he", label: "接问心三剑", resolve: "combat", combatNpc: { name: "何雨谢", levelCap: 5, spar: true } },
+          { flag: "quest_x5_he", label: "接问心三剑", resolve: "combat", combatNpc: { name: "何雨谢", levelCap: 5, spar: true }, preBattle: "雪坪之上万籁俱寂，何雨谢缓步出列，长剑斜指霜地，声音清冷如冰：「问心三剑，不问胜负，只问你心里站的是哪一边——接剑！」", aftermath: "三剑既罢，何雨谢长剑归鞘，凝望你片刻后缓缓点头，眉间积郁似散去三分：「心无愧怍，剑便不虚。雪山派认你这个朋友。」" },
         ],
         onReach: { favorability: { "何雨谢": 15 } },
       },
@@ -166,7 +166,7 @@ export default { quest: {  xueshan_4_yadi_zhenxiang: {
         description: "绝顶风雪中，三名血刀部侦骑以毒烟围猎老白猿，口中念着「剑谱」与「暗道」。玄女的红瞳冷得像崖冰。",
         completionFlag: "quest_xsz2_fight",
         choices: [
-          { flag: "quest_xsz2_fight", label: "联手截击血刀探子", resolve: "combat", combatNpc: { name: "血刀部侦骑", levelCap: 3 } },
+          { flag: "quest_xsz2_fight", label: "联手截击血刀探子", resolve: "combat", combatNpc: { name: "血刀部侦骑", levelCap: 3 }, preBattle: "雪岭山口风雪漫天，几名血刀部侦骑正伏在岩后窥探山门。你与同伴左右包抄猛然杀出，刀光瞬间划破苍茫雪幕。", aftermath: "血刀侦骑丢下几具伤马仓皇逃下山坡，你们搜走其随身密报，迎着凛冽山风击掌相庆，山门危机暂告解除。" },
         ],
         onReach: {
           items: [{ name: "血刀过境腰牌", fromCatalog: true }],

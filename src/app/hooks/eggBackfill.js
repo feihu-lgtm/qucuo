@@ -19,15 +19,21 @@ const webAi = createWebAi();
 
 // 连点防重领：签到账在奖品落账帧才写，异步窗口内连点会重复开奖——内存级 pending 闸。
 // 读档/回滚后 AI 续跑作废时必须清闸，否则新档永远领不了。模块级即可：按钮流只在 web 单例。
+// 主栏加载态与 pending 闸同生同灭：点下即显示「开蛋中」，开奖落账、失败、作废都在 finally 里清。
+export const EGG_BUSY_LABEL = "金鸟衔着金蛋盘旋，开蛋中";
 let eggOpenPending = false;
 export function eggPrizePending() {
   return eggOpenPending;
 }
+// 只在过闸后的有效开蛋调用：手机端从左栏人物点开时同步切到中栏，否则加载行藏在看不见的栏里；
+// 被拒的领蛋（今日已开、不在场等）不走到这里，不会误切栏。
 export function markEggPrizeOpen() {
   eggOpenPending = true;
+  sessionUiStore.setState((s) => ({ mainBusyLabel: EGG_BUSY_LABEL, ...(s.isMobile ? { mobileColumn: "center" } : {}) }));
 }
 export function clearEggPrizeOpen() {
   eggOpenPending = false;
+  if (sessionUiStore.getState().mainBusyLabel === EGG_BUSY_LABEL) sessionUiStore.setState({ mainBusyLabel: null });
 }
 
 export async function narrateEggPrize(npc, {

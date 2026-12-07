@@ -3,7 +3,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
     type: "QT_MYSTERY",
     title: "管家的探子",
     giver: "罗琦",
-    description: "完成任务二后，若五个「深入了解」支线全部完成，罗琦的措辞会从「我找你不是白找，你去跟兰姐谈」变为「以前这种事我不会交给外面的人。你是第一个」——她委托调查管家手下动向。",
+    description: "比武招贤风波过后，若此前与罗琦数度深谈、彼此交心，她的语气便会从客套的「我找你不是白找，你去跟兰姐谈」悄然化作「以前这种事我不会交给外面的人，你是第一个」——她将调查管家手下动向的重任托付于你。",
     requiresQuestCompleted: "huanxijiao_2_biwuzhaoxian",
     requiresAnyOf: ["huanxijiao_dive_1_caimaixiangliao", "huanxijiao_dive_3_gongyangyishi", "huanxijiao_dive_4_yaobobiandegushi"],
     requiresFactionRep: { 欢喜教: 25 },
@@ -22,7 +22,7 @@ export default { quest: {"huanxijiao_3_guanjiadetanzi": {
       },
       {
         id: "s2_lanjie",
-        description: "另一条线索需去找兰姐交涉——她的条件是玩家跑一趟大草甸取燕羊胎（与虎胆三重门·百花门主线的辅料收集节点是同一件事，若已完成可直接跳过跑腿）。兰姐透露混入百花楼的探子只知道天都香行有问题、不知具体什么问题，并补充「半年前就有人在百花楼打听过罗琦，那人不是管家的人——是锦官城的」。",
+        description: "另一条线索须往百花楼与兰姐交涉——她轻摇团扇开出条件，要你去大草甸取回燕羊胎（若此前已在百花楼奔波时取过，便可省去这趟脚程）。兰姐呷了口花茶才吐露实情：混入楼里的探子只知天都香行藏着猫腻，却摸不清底细，又压低嗓音补了一句：「半年前就有人在百花楼打听过罗琦，那人不是管家的人——是锦官城来的。」",
         playerHint: "另一条线索在兰姐手上——她要你先跑趟大草甸取燕羊胎。",
         completionFlag: "quest_huanxijiao3_s2",
         collect: { item: "燕羊胎", at: "大草甸·草甸深处", quality: "绿", hint: "与兰姐线同一辅料，若已采过则此步自动跳过" },

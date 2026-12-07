@@ -27,6 +27,7 @@ export default { quest: {
             flag: "quest_bm1_fight",
             label: "出手击退游卒夺回木箱",
             resolve: "combat",
+            preBattle: "草甸乱石后铁撬咯吱作响，几名血刀游卒正贪婪地撬着藏金木箱，听见风声猛地回头，抽出血色弯刀狞笑着扑将上来。",
             combatNpc: { name: "撬箱的血刀游卒", levelCap: 3, hostile: true },
             aftermath: "【提示词要点】击退血刀游卒后，从石凹夺回完好无损的包铁夹层木箱。",
           },

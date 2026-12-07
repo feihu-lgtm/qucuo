@@ -89,3 +89,19 @@ describe("W-ROAM buildRecentMovementNote 主叙事同源感知", () => {
     expect(buildRecentMovementNote(room2, 7, "歇马居")).toBe("");
   });
 });
+
+describe("PR-3 任务叙事过程描写铁律", () => {
+  it("buildQuestStageNote 注入过程描写铁律与 choices 悬停约束", () => {
+    const note = buildQuestStageNote({ ...base, suppressModelFlags: true });
+    expect(note).toContain("过程描写铁律");
+    expect(note).toContain("神态、动作、情绪转折");
+    expect(note).toContain("绝不替玩家拍板");
+  });
+
+  it("buildForcedEventNote 注入过程描写要求，禁止系统总结句", async () => {
+    const { buildForcedEventNote } = await import("./roundNotes.js");
+    const note = buildForcedEventNote("苏唐递来一把旧钥匙", "苏唐", 300);
+    expect(note).toContain("神态、动作、情绪转折");
+    expect(note).toContain("严禁写成干瘪的系统总结句");
+  });
+});
