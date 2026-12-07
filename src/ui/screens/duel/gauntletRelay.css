@@ -1,0 +1,6 @@
+/* 切片 5·2v2 车轮战接力条（设计稿_五大UI切片规格书 §切片5）：场上至多 2v2，倒下一人原位替补。圆角 0/2px，颜色只取 tokens。 */
+.gt-relay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--card-border); border-left: 2px solid var(--accent); border-radius: 2px; background: var(--bg-item); font-size: var(--fs-xs); color: var(--text-sub); }
+.gt-relay-label { color: var(--text); letter-spacing: var(--ls-wide); }
+.gt-queue { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; }
+.gt-queue span { color: var(--text); }
+.gt-queue span + span::before { content: "→ "; color: var(--text-dim); }

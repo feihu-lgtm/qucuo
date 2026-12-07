@@ -22,7 +22,7 @@ import {
 import { BOOK_CONTESTS, HOUSE_EDGE, oddsTable, bookWinner, wagerPayout, nextIntel } from "../../domain/rules/festival/paomaBook.js";
 import {
   HORSE_RACE_INJURY_MAX, RACE4_TACTICS, SHICAI_PACES, WRESTLE_MOVES, SONG_KINDS, DRINK_TACTICS, DISH_STYLES, WUBI_STANCES,
-  isRace4Tactics, resolveShicai, resolveWrestling, resolveDuige, resolveDrinking, resolveCookOff, cookArtsOf, resolveWubiBracket,
+  isRace4Tactics, raceStartStamina, tripChance, RACE4_SCATTER_CHANCE, RACE4_SEGMENTS, RACE4_EXHAUSTED, resolveShicai, resolveWrestling, resolveDuige, resolveDrinking, resolveCookOff, cookArtsOf, resolveWubiBracket,
 } from "../../domain/rules/festival/paomaEvents.js";
 import {
   contestResult,
@@ -142,6 +142,65 @@ export function paomaVenueRefuse(state, title) {
   return `${title}在${PAOMA_VENUE.district}·${PAOMA_VENUE.room}比，得本人到场。`;
 }
 
+// 四段跑马的结算入参（judgeContest 与切片 5 策略板预估共用一处装配，口径一致）。
+export function race4Inputs(state) {
+  const { monthIndex } = getPaomaCycleInfo(state.time);
+  const horse = activeHorse(readStable(state.varTree), state.time || 0);
+  return {
+    monthIndex, horse, mountBonus: mountRaceBonus(horse), field: raceFieldOf(state, monthIndex),
+    meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
+    horseFed: (state.flags || []).includes(`paoma_horse_fed_${monthIndex}`),
+  };
+}
+
+// 切片 5 策略板预估（只算不写）：同一入参、同一结算函数；随机序列固定在「无意外」一端
+// （不撒瓦、不被绊），于是逐段的成功率阈值与体力走向就是按所选策略的确定值。
+// 意外另列：河滩不护马的撒瓦几率、对抗段被同场骑手使绊子的几率。
+export function previewRace4(state, tactics) {
+  if (!isRace4Tactics(tactics)) return null;
+  const inp = race4Inputs(state);
+  const special = state.char?.special;
+  const r = resolveHorseRace({
+    special, tactics, horse: inp.horse, mountBonus: inp.mountBonus, field: inp.field, seedKey: inp.monthIndex,
+    meiduoPrepDone: inp.meiduoPrepDone, horseFed: inp.horseFed, rng: () => 0.999,
+  });
+  const trippers = inp.field.filter((f) => f.dirty).map((f) => f.name);
+  const trip = tripChance(special, inp.horse);
+  // 条件告警（Review 修）：前序对抗段若真被使绊子（体力 -10），后段会不会因此跌破冲刺门槛 / 体力见底。
+  // 做法：同一结算函数重跑一遍，只在第 i 段的「被绊」随机落点上放行（每段固定抽 okRoll/hazardRoll/tripRoll 三次）。
+  const base = { special, tactics, horse: inp.horse, mountBonus: inp.mountBonus, field: inp.field, seedKey: inp.monthIndex,
+    meiduoPrepDone: inp.meiduoPrepDone, horseFed: inp.horseFed };
+  const tripWarnings = RACE4_SEGMENTS.map(() => []);
+  if (trippers.length) {
+    tactics.forEach((tacticId, i) => {
+      if (!RACE4_TACTICS[tacticId].contact) return;
+      let call = 0;
+      const tripped = resolveHorseRace({ ...base, rng: () => (call++ === i * 3 + 2 ? 0 : 0.999) });
+      tripped.segments.forEach((seg, j) => {
+        if (j <= i) return;
+        const was = r.segments[j];
+        if (seg.forcedFail && !was.forcedFail) tripWarnings[j].push({ from: RACE4_SEGMENTS[i], chance: trip, kind: "sprintFail" });
+        else if (seg.stamina < RACE4_EXHAUSTED && was.stamina >= RACE4_EXHAUSTED) tripWarnings[j].push({ from: RACE4_SEGMENTS[i], chance: trip, kind: "exhausted" });
+      });
+    });
+  }
+  return {
+    horse: horseBrief(inp.horse, inp.mountBonus, !!r.spook),
+    startStamina: raceStartStamina(inp.horse),
+    horseFed: inp.horseFed, meiduoPrepDone: inp.meiduoPrepDone,
+    field: inp.field.map((f) => f.name), trippers, spook: r.spook ? r.spook.rider : null,
+    championScore: FESTIVAL_CONTESTS.saima?.champion?.score ?? 100,
+    segments: r.segments.map((seg, i) => ({
+      name: RACE4_SEGMENTS[i], tactic: seg.tactic, rate: seg.forcedFail ? 0 : seg.rate, forcedFail: seg.forcedFail,
+      staminaAfter: seg.stamina,
+      scatterRisk: RACE4_SEGMENTS[i] === "河滩" && !RACE4_TACTICS[seg.tactic].guard ? RACE4_SCATTER_CHANCE : 0,
+      tripRisk: RACE4_TACTICS[seg.tactic].contact && trippers.length ? trip : 0,
+      tripWarnings: tripWarnings[i],
+    })),
+    estimate: "无绊估算",
+  };
+}
+
 const horseBrief = (horse, bonus = 0, spooked = false) =>
   (horse ? { id: horse.id, label: horse.label, bonus, spooked } : null);
 
@@ -155,13 +214,9 @@ export function judgeContest(state, contestId, { tactics, mode, choices } = {}) 
   const championScore = contest?.champion?.score ?? 100;
   if (contestId === "saima" && isRace4Tactics(tactics)) {
     // PAOMA-3 四段跑马：同场 7 骑真实人物，使绊子落 trips 由 settle 记进马厩仇账。
-    const horse = activeHorse(readStable(state.varTree), state.time || 0);
-    const bonus = mountRaceBonus(horse);
-    const field = raceFieldOf(state, monthIndex);
+    const { horse, mountBonus: bonus, field, meiduoPrepDone, horseFed } = race4Inputs(state);
     const r = resolveHorseRace({
-      special, tactics, horse, mountBonus: bonus, field, seedKey: monthIndex,
-      meiduoPrepDone: (state.flags || []).includes("paoma_prep_meiduo_done"),
-      horseFed: (state.flags || []).includes(`paoma_horse_fed_${monthIndex}`),
+      special, tactics, horse, mountBonus: bonus, field, seedKey: monthIndex, meiduoPrepDone, horseFed,
       rng: seed("Race4"),
     });
     return {

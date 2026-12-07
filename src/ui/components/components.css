@@ -36,6 +36,8 @@
   opacity: 1;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
+button.npc-action-card { width: 100%; font: inherit; color: inherit; text-align: center; }
+button.npc-action-card:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .npc-action-card:hover {
   border-color: var(--border);
   background: var(--bg-raise);

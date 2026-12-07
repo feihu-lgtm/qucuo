@@ -31,7 +31,7 @@ const MENU_PANEL = { width: 340 };
 // 放大/收起时点中的面板：事件里记下、提交后的 useLayoutEffect 里取走（同一时刻只开一张菜单）。
 let zoomPanel = null;
 
-export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
+export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onCopyTome, tomeCopy = null, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
@@ -96,6 +96,11 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
     { key: "talk", label: "对话", desc: "上前搭话", available: true, onClick: () => { onTalk(npc); onClose(); } },
     { key: "gift", label: "送礼", desc: "赠人以物，结个善缘", available: true, onClick: (event) => { beginPanelMorph(event?.currentTarget); setShowGiftPicker(true); } },
     { key: "learn", label: "拜师", desc: "求教一身本事", available: true, onClick: () => { onLearnSkill(npc); onClose(); } },
+    // LORE-1b 借阅抄录：只对账上实名持卷的人出现；判门（在场/润笔/已抄过）与落账在处理器内重裁
+    ...(tomeCopy && onCopyTome ? [{
+      key: "copyTome", label: "借阅抄录", desc: `${tomeCopy.title} · 润笔 ${tomeCopy.cost} 两 · 闭门誊抄 ${tomeCopy.hours} 时辰`,
+      available: true, button: true, onClick: () => { onCopyTome(npc); onClose(); },
+    }] : []),
     ...(isMerchant ? [{ key: "trade", label: "交易", desc: "买卖货品", available: true, onClick: () => { onTrade(npc); onClose(); } }] : []),
     ...(canInvite ? [{ key: "invite", label: "邀请入队", desc: "结为同行的伙伴", available: true, onClick: () => { onInviteCompanion(npc); onClose(); } }] : []),
     // OC 冒险者四路招募（雇佣/凭交情/人情/青梅）——路线清单由 ocMenuRoutes 按条件给出
@@ -159,16 +164,21 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
       </div>
 
       <div className="mobile-action-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-        {ACTIONS.map((a) => (
-          <div
-            key={a.key}
-            className="mobile-action-choice npc-action-card"
-            onClick={a.onClick} data-on={Boolean(a.available)} data-tone={DANGER_ACTIONS.has(a.key) ? "danger" : undefined}
-          >
-            <div className="npc-action-label">{a.label}</div>
-            <div className="npc-action-desc">{a.desc}</div>
-          </div>
-        ))}
+        {ACTIONS.map((a) => {
+          // 借阅抄录用原生按钮（Review 修）：键盘 Tab 可聚焦、Enter/空格可触发；其余卡沿用原写法
+          const Card = a.button ? "button" : "div";
+          return (
+            <Card
+              key={a.key}
+              type={a.button ? "button" : undefined}
+              className="mobile-action-choice npc-action-card"
+              onClick={a.onClick} data-on={Boolean(a.available)} data-tone={DANGER_ACTIONS.has(a.key) ? "danger" : undefined}
+            >
+              <div className="npc-action-label">{a.label}</div>
+              <div className="npc-action-desc">{a.desc}</div>
+            </Card>
+          );
+        })}
       </div>
 
       <div style={{ textAlign: "center", marginTop: 14 }}>

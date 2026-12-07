@@ -30,6 +30,7 @@ import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { ocMenuRoutes } from "../../features/npc/ocRecruit.js";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import { openCharacterFromLedger } from "../screens/jianghuLife/jianghuLifeNav.js";
+import { tomeCopyOffer } from "../../store/tomeView.js";
 
 // WO-25F 江湖局势仪：活世界注册表单例——纯数据装配，零状态写入
 const LIVING_WORLD_REGISTRY = buildDefaultRegistry();
@@ -68,7 +69,7 @@ export default function GlobalOverlays({
   narratorStage,
   portraits, setPortraits,
   buildBugReportTurns, debugSources,
-  handleNpcLook, handleNpcTalk, handleNpcGift, handleNpcDuel, handleNpcSteal,
+  handleNpcLook, handleNpcTalk, handleNpcGift, handleNpcDuel, handleNpcSteal, handleNpcCopyTome,
   handleNpcLearnSkill, handleNpcTrade, handleInviteCompanion, handleRecruitNemesis,
   handleOcRecruit, handleRecallCompanion, handleGoldenEgg,
   inspectItem, handleConsumeItem, handleCollectGround, handleToggleEquip, handleInscribeWeapon,
@@ -212,6 +213,8 @@ export default function GlobalOverlays({
         onGift={handleNpcGift}
         onDuel={handleNpcDuel}
         onSteal={handleNpcSteal}
+        onCopyTome={handleNpcCopyTome}
+        tomeCopy={tomeCopyOffer({ varTree }, activeNpcMenu)}
         onLearnSkill={handleNpcLearnSkill}
         onTrade={handleNpcTrade}
         onInviteCompanion={handleInviteCompanion}
