@@ -4,7 +4,7 @@ export default Object.freeze({
   id: "huanxi",
   faction: "欢喜教",
   feast: Object.freeze({
-    stageSeeds: ["花朝结缘", "风月雅集", "合欢花酿", "微醺对诗"],
+    stageSeeds: ["花朝结缘", "风月雅集", "合欢花酿", "纱幔低垂", "微醺对诗", "偏院幽会", "洞房花烛"],
     banquet: ["欢喜教天竺手抓饭", "百花酿", "玫瑰酒酿", "桂花糖"],
     taboos: [],
     musicSeeds: ["丝竹", "对诗"],

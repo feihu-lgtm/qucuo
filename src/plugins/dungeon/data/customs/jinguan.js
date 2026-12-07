@@ -11,7 +11,7 @@ export default Object.freeze({
     climaxLeans: ["官场构陷", "歪签子查封", "赖壳宝堵门"],
   }),
   funeral: Object.freeze({
-    stageSeeds: ["官样大丧", "按品级排吊客", "灵堂争产"],
+    stageSeeds: ["官样大丧", "按品级排吊客", "灵堂分家争产抢棺"],
     banquet: ["锦官城红烧牦牛肉", "核桃糕"],
     taboos: [],
     musicSeeds: ["僧道诵经"],

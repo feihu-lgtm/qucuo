@@ -3,7 +3,7 @@ export default { residentGroup: {
     {
       name: "苏唐", innerRoom: "村口", id: "resident_su_tang", levelCap: 2,
       companionCandidate: true, affectionable: true,
-      brief: "村口豆花摊的川西小厨娘，双环髻插素银小簪，嘴甜手快护短",
+      brief: "村口豆花摊的川西厨娘，成年女子，双环髻插素银小簪，嘴甜手快护短",
       personality: "川西姑娘的娇俏烟火气，明快灵动、嘴甜护短、爱吃醋不记仇；得意时扬下巴讨夸，吃醋时拿锅铲敲案板嘟囔。对外精打细算，对师兄永远倒贴。口吻：「这位小哥，豆花要甜口还是咸口呀——哎，是你？」",
       carry: [
         { name: "柳叶小刀", category: "weapon", quality: "绿" },
