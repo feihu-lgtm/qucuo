@@ -6,7 +6,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="icon" type="image/x-icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="./favicon-180.png" />
-    <link rel="preload" as="image" href="./art/loading-mascot.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="./art/loading-mascot.webp" media="(prefers-reduced-motion: no-preference)" fetchpriority="high" />
+    <link rel="preload" as="image" href="./art/loading-mascot-static.webp" media="(prefers-reduced-motion: reduce)" fetchpriority="high" />
     <title>天都·曲措</title>
     <style>
       html, body, #root { min-height: 100%; margin: 0; }
@@ -50,6 +51,9 @@
         content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none;
         border: 2px solid #0a0a09;
         box-shadow: inset 0 0 0 1.5px rgba(224, 186, 102, 0.72), inset 0 0 10px rgba(10, 10, 9, 0.16);
+      }
+      .startup-mascot-picture {
+        display: block; width: 100%; height: 100%;
       }
       .startup-mascot {
         width: 100%; height: 100%; display: block;
@@ -117,16 +121,19 @@
           <circle cx="100" cy="182" r="2.2" fill="#c2f4e8" />
         </svg>
         <div class="startup-mascot-frame">
-          <img
-            class="startup-mascot"
-            src="./art/loading-mascot.webp"
-            alt=""
-            width="256"
-            height="256"
-            decoding="async"
-            fetchpriority="high"
-            draggable="false"
-          />
+          <picture class="startup-mascot-picture">
+            <source srcset="./art/loading-mascot.webp" type="image/webp" media="(prefers-reduced-motion: no-preference)" />
+            <img
+              class="startup-mascot"
+              src="./art/loading-mascot-static.webp"
+              alt=""
+              width="256"
+              height="256"
+              decoding="async"
+              fetchpriority="high"
+              draggable="false"
+            />
+          </picture>
         </div>
       </div>
       <div class="startup-meta">

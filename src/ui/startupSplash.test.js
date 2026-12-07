@@ -2,23 +2,43 @@ import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("startup loading splash", () => {
-  it("bundles a lightweight animated WebP mascot under public/art/loading-mascot.webp", () => {
-    const file = "public/art/loading-mascot.webp";
-    const stat = statSync(file);
-    expect(stat.size).toBeGreaterThan(10 * 1024);
-    expect(stat.size).toBeLessThan(400 * 1024);
+  it("bundles a lightweight animated WebP and static reduced-motion fallback under public/art/", () => {
+    const animFile = "public/art/loading-mascot.webp";
+    const animStat = statSync(animFile);
+    expect(animStat.size).toBeGreaterThan(10 * 1024);
+    expect(animStat.size).toBeLessThan(400 * 1024);
 
-    const buf = readFileSync(file);
-    expect(buf.subarray(0, 4).toString("ascii")).toBe("RIFF");
-    expect(buf.subarray(8, 12).toString("ascii")).toBe("WEBP");
-    expect(buf.includes(Buffer.from("ANIM", "ascii"))).toBe(true);
+    const animBuf = readFileSync(animFile);
+    expect(animBuf.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect(animBuf.subarray(8, 12).toString("ascii")).toBe("WEBP");
+    expect(animBuf.includes(Buffer.from("ANIM", "ascii"))).toBe(true);
+
+    const staticFile = "public/art/loading-mascot-static.webp";
+    const staticStat = statSync(staticFile);
+    expect(staticStat.size).toBeGreaterThan(1024);
+    expect(staticStat.size).toBeLessThan(50 * 1024);
+
+    const staticBuf = readFileSync(staticFile);
+    expect(staticBuf.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect(staticBuf.subarray(8, 12).toString("ascii")).toBe("WEBP");
+    expect(staticBuf.includes(Buffer.from("ANIM", "ascii"))).toBe(false);
   });
 
-  it("preloads and renders the mascot via relative path for GitHub Pages compatibility", () => {
+  it("preloads and selects animated vs static mascot via relative paths and prefers-reduced-motion", () => {
     const html = readFileSync("index.html", "utf-8");
-    expect(html).toMatch(/<link[^>]+rel=["']preload["'][^>]+as=["']image["'][^>]+href=["']\.\/art\/loading-mascot\.webp["']/i);
-    expect(html).toMatch(/<img[^>]+class=["'][^"']*startup-mascot[^"']*["'][^>]+src=["']\.\/art\/loading-mascot\.webp["']/i);
-    expect(html).not.toMatch(/["']\/art\/loading-mascot\.webp["']/);
+    expect(html).toMatch(
+      /<link[^>]+rel=["']preload["'][^>]+as=["']image["'][^>]+href=["']\.\/art\/loading-mascot\.webp["'][^>]+media=["']\(prefers-reduced-motion:\s*no-preference\)["']/i,
+    );
+    expect(html).toMatch(
+      /<link[^>]+rel=["']preload["'][^>]+as=["']image["'][^>]+href=["']\.\/art\/loading-mascot-static\.webp["'][^>]+media=["']\(prefers-reduced-motion:\s*reduce\)["']/i,
+    );
+    expect(html).toMatch(
+      /<source[^>]+srcset=["']\.\/art\/loading-mascot\.webp["'][^>]+media=["']\(prefers-reduced-motion:\s*no-preference\)["']/i,
+    );
+    expect(html).toMatch(
+      /<img[^>]+class=["'][^"']*startup-mascot[^"']*["'][^>]+src=["']\.\/art\/loading-mascot-static\.webp["']/i,
+    );
+    expect(html).not.toMatch(/["']\/art\/loading-mascot(?:-static)?\.webp["']/);
   });
 
   it("includes circular crop, outer spinner rings, mobile breakpoint, reduced-motion, and English fallback", () => {
