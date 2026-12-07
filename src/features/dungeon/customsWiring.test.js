@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { CUSTOMS, customsFor } from "../../plugins/dungeon/data/customs/index.js";
 import {
-  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts, packAnchoredAt, rippleTargetOf,
+  packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts, packAnchoredAt, rippleTargetOf, townTargetOf,
 } from "./customsWiring.js";
 import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
 import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
@@ -208,7 +208,9 @@ describe("customs 接线·Review 二轮回归", () => {
     expect(rippleTargetOf(tang)).toBe("唐门");
     expect(rippleTargetOf(customsFor("鱼定村"))).toBe("鱼定村");
     expect(rippleTargetOf(customsFor("天都镇"))).toBe(null);
-    expect(rippleTargetOf(customsFor("丹霞城"))).toBe(null);
+    // 审计补链：丹霞城落坐地势力萨迦世家（与店铺价格同源）；天都镇无坐地势力，改落城镇声望（townRep.test.js）
+    expect(rippleTargetOf(customsFor("丹霞城"))).toBe("萨迦世家");
+    expect([townTargetOf(customsFor("天都镇")), townTargetOf(customsFor("丹霞城"))]).toEqual(["天都镇", null]);
     expect(rippleTargetOf(null)).toBe(null);
   });
   it("0002 唐门主家在锦官城办宴：取唐堡包不取锦官城包", () => {

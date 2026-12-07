@@ -11,6 +11,8 @@ import { OUTLAW_BY_ID, outlawGroupsAt } from "../../data/livingWorld/outlawGroup
 import { runTeamTurn, decideUnitMove, decideUnitTarget } from "./teamBattleEngine.js";
 import { resolveItemIntents } from "./battleItems.js";
 import { buildEnemyUnit } from "./teamUnits.js";
+import { formatClashFact } from "./clashFact.js";
+import { vitalityTier } from "./vitalityScale.js";
 
 export const FIELD_MAX = 2;
 export const GAUNTLET_PHASE = Object.freeze({ FIGHT: "fight", BREATHER: "breather", OVER: "over" });
@@ -381,3 +383,22 @@ export function gauntletReportSkeleton({ conflict, plan, state, roundLines = [],
   const parts = { opening: [opening], rounds: roundLines, finish: [finish], result: resultLine ? [resultLine] : [], settlement: settlementLines, aftermath };
   return REPORT_STEPS.map((step) => ({ step, lines: parts[step] }));
 }
+
+// 审计补链（BATTLE-2）：自动车轮战的逐回合真实交锋 → 去数事实行（交叉矩阵 promptFact），
+// 供盛事武解等「不开战斗界面」的场合喂说书人。playerId 为玩家单位 id；超出 maxRounds 只记回合数。
+export function gauntletBattleFacts(log, { fightKind = "hostile", playerId = "player", maxRounds = 10 } = {}) {
+  const isPlayer = (u) => u?.id === playerId;
+  const out = (log || []).slice(0, maxRounds).map((r) => {
+    const lines = (r.turnLog || []).filter((e) => !e.skipped && e.result).map((e) => formatClashFact({
+      a: { name: e.actor.name, isPlayer: isPlayer(e.actor), move: e.actor.move, hp: e.result.hpAfterA },
+      b: { name: e.target.name, isPlayer: isPlayer(e.target), move: e.target.move, hp: e.result.hpAfterB },
+      dmgToA: e.result.damageToA, dmgToB: e.result.damageToB, healA: e.result.hpRestoreA, healB: e.result.hpRestoreB,
+      statusToA: e.result.statusAppliedToA, statusToB: e.result.statusAppliedToB, redirected: !!e.targetRedirected, fightKind,
+    }).promptFact);
+    return lines.length ? `第${r.round}回合 ${lines.join("")}` : "";
+  }).filter(Boolean);
+  if ((log || []).length > maxRounds) out.push(`此后又鏖战${log.length - maxRounds}回合方见分晓。`);
+  return out;
+}
+
+export const gauntletVitalityTag = (hp, { fightKind = "hostile" } = {}) => (Array.isArray(hp) ? vitalityTier(hp[0], hp[1], { isPlayer: true, fightKind })?.tag || "" : "");

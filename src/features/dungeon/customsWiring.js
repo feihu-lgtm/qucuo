@@ -74,7 +74,7 @@ export function customsSeedFacts(pack, kind) {
   return lines;
 }
 
-import { isFactionNode } from "../../domain/data/factions/factionWeb.js";
+import { districtFactionOf, isFactionNode, isTownNode } from "../../domain/data/factions/factionWeb.js";
 
 // ripple 落账目标（Review 三轮修）：势力声誉账只认 factionWeb 真实节点——
 // pack.faction 是节点走本家（唐门族人办宴赏唐门不赏地名）；不是节点则试 aliases 里第一个节点；
@@ -83,6 +83,16 @@ export function rippleTargetOf(pack) {
   if (!pack) return null;
   if (isFactionNode(pack.faction)) return pack.faction;
   for (const a of pack.aliases || []) if (isFactionNode(a)) return a;
+  // 审计补链：包锚的是据点（丹霞城、焚风渡……），落该据点的坐地势力（丹霞城→萨迦世家），与店铺价格同源
+  for (const name of [pack.faction, ...(pack.aliases || [])]) { const f = districtFactionOf(name); if (f) return f; }
+  return null;
+}
+
+// 城镇声望落账目标（审计补链）：包锚的据点既不是势力节点、也没有坐地势力（天都镇）时，
+// 三巡圆满记到该城镇的城镇声望上（factionWeb.js 的城镇声望），经店铺价格系数回到玩法里——不再「没有势力就没有加分」。
+export function townTargetOf(pack) {
+  if (!pack) return null;
+  for (const name of [pack.faction, ...(pack.aliases || [])]) if (isTownNode(name)) return name;
   return null;
 }
 

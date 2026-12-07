@@ -2,6 +2,7 @@
 // 参照千山一诺的分域侠名：在该势力据点买东西按声誉打折（15/40/80 → 九二/八五/七五折）。
 import { FACTIONS } from "../../data/map/factions.js";
 import { adjustTension } from "../conflict/tension.js";
+import { isTownNode, townRepOf } from "../../data/factions/factionWeb.js";
 
 const TIERS = [
   { min: 80, label: "生死之交", coef: 0.75 },
@@ -25,9 +26,11 @@ export function factionOfDistrict(district) {
   return FACTIONS.find((faction) => faction.districts.includes(district))?.name || null;
 }
 
+// 有坐地势力的据点按势力声誉；没有的城镇（天都镇）按城镇声望，同一档位表
 export function factionShopCoef(varTree, district) {
   const faction = factionOfDistrict(district);
-  return faction ? tierOf(factionRepOf(varTree, faction)).coef : 1;
+  if (faction) return tierOf(factionRepOf(varTree, faction)).coef;
+  return isTownNode(district) ? tierOf(townRepOf(varTree, district)).coef : 1;
 }
 
 // 声誉联动：帮了一家（声誉实涨），它的死对头（FACTIONS.foes）各扣实涨量的一半（向上取整）。
