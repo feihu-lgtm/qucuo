@@ -350,7 +350,8 @@ describe("undo controller", () => { it("keeps the real pickup undo point when a 
       combatNpc: { name: "山匪", levelCap: 1 },
     });
 
-    expect(calls).toEqual(["capture", "log", "branch", "duel"]);
+    // 选择回显 → 开战前过场（测试环境无 AI，落一行简短过场）→ 挂分支 → 开打；撤销点仍在最前
+    expect(calls).toEqual(["capture", "log", "log", "branch", "duel"]);
   });
 
 });
