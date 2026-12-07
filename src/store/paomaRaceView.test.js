@@ -43,6 +43,19 @@ describe("previewRace4", () => {
     expect(previewRace4(state(), [...RACE4_DEFAULT]).segments.every((seg) => seg.tripWarnings.length === 0)).toBe(true);
   });
 
+  it("吃绊当段也判力竭（Review 修）：河滩抢道段后 22，当段吃绊即跌破 20，告警挂在河滩", () => {
+    const p = previewRace4(state(), ["genfeng", "qiangdao", "huma", "genfeng"]);
+    expect(p.segments[1].staminaAfter).toBe(22);
+    expect(p.segments[1].tripWarnings).toEqual([{ from: "河滩", chance: p.segments[1].tripRisk, kind: "exhausted" }]);
+  });
+
+  it("末段跑完即终点不报力竭（Review 修）：起跑吃绊会让冲刺段后跌破 20，但不再告警", () => {
+    const p = previewRace4(state(), ["qiangdao", "huma", "genfeng", "genfeng"]);
+    expect(p.segments[3].staminaAfter).toBeLessThan(30);
+    expect(p.segments[3].staminaAfter - 10).toBeLessThan(20);
+    expect(p.segments[3].tripWarnings).toEqual([]);
+  });
+
   it("只算不写：入参状态原样", () => {
     const s = state();
     const before = JSON.stringify(s);
