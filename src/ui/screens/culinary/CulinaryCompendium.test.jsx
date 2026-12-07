@@ -40,7 +40,12 @@ describe("锅具谱数据：来源线索与属性加成", () => {
     expect(entries.find((e) => e.name === "琼隆古墟金银错鼎").sources.join("；")).toContain("先集够 9 口锅才认得出");
     // 定制与相赠来路也在
     expect(entries.find((e) => e.name === "孟记熟铁炒锅").sources.join("；")).toContain("铁铺拿熟铁料定制");
-    expect(entries.find((e) => e.name === "贡措海鱼釜").sources.join("；")).toContain("交情深了会相赠");
+    // 名册里没人带着的锅不列「相赠」虚线索，其余真实来路照列
+    const byName = (n) => entries.find((e) => e.name === n).sources.join("；");
+    for (const n of ["贡措海鱼釜", "雪山派石灶釜", "蜀南唐堡机关笼"]) expect(byName(n)).not.toContain("交情深了会相赠");
+    expect(byName("贡措海鱼釜")).toContain("贡措海·湖畔地上能捡到");
+    expect(byName("雪山派石灶釜")).toContain("雪山派的货郎杂货有卖");
+    expect(byName("蜀南唐堡机关笼")).toContain("唐门天机阁守宫首领身上");
     expect(entries.some((e) => /all/.test(e.bonus))).toBe(false);
   });
 });

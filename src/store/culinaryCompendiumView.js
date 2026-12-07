@@ -11,6 +11,10 @@ import { heldItemNames, readTerroirLedger, INGREDIENT_ORIGIN, TERROIR_RESONANCE,
 import { readFoodNetwork, SHOP_SITE_BY_KEY } from "../domain/rules/kitchen/foodNetwork.js";
 import { readDuelLedger } from "../domain/rules/kitchen/chefDuel.js";
 import ingredientItems from "../content/item/ingredients-1.js";
+import { RESIDENT_NPCS } from "../domain/data/npc/residentNpcs.js";
+import { NPC_POOL } from "../domain/data/npc/npcPool.js";
+import { ADVENTURER_POOL } from "../domain/data/adventurers/adventurers.js";
+import { ADVENTURER_POOL_IP } from "../domain/data/adventurers/adventurersIP.js";
 
 // 风物录目录：食材袋可装（pouchZoneOf 非空）的名录条目——对象形状各异，统一补 tags。
 export function ingredientCatalog() {
@@ -36,6 +40,24 @@ export function cookwareBonusText(c) {
   return parts.join("；");
 }
 
+// 「交情深了会相赠」只有在某位 NPC 的随身物或可偷物里真带着这口锅时才走得通（planNpcGift 只从家当里挑）。
+// 名册里没人带的，图鉴不列这条虚线索；数据日后补上，这里自动放行。
+function carriedNames(list) {
+  const out = new Set();
+  for (const npc of list || []) {
+    for (const raw of [...(npc?.carry || []), ...(npc?.carriedItems || []), ...(npc?.stealables?.equipment || []), ...(npc?.stealables?.sundries || [])]) {
+      const n = typeof raw === "string" ? raw : raw?.name;
+      if (n) out.add(n);
+    }
+  }
+  return out;
+}
+export const GIFTABLE_ITEM_NAMES = carriedNames([...Object.values(RESIDENT_NPCS), ...NPC_POOL, ...ADVENTURER_POOL, ...ADVENTURER_POOL_IP]);
+export function reachableCookwareSources(c) {
+  const giftLine = c?.gift ? `${c.gift}交情深了会相赠` : null;
+  return cookwareSources(c).filter((line) => line !== giftLine || GIFTABLE_ITEM_NAMES.has(c.name));
+}
+
 // 锅具谱：18 口逐口 {name,quality,origin,traits,bonus,sources,camp,owned,desc}——owned=曾得（已见账∪持有∪cookware_found_ 旗），灶房自带旧铁锅恒 owned。
 export function cookwareCompendium(state) {
   const ledger = readTerroirLedger(state?.varTree);
@@ -53,7 +75,7 @@ export function cookwareCompendium(state) {
     traits: Array.isArray(c.traits) ? [...c.traits] : [],
     camp: !!c.camp,
     bonus: cookwareBonusText(c),
-    sources: cookwareSources(c), // 复用规则层全部来路：买 / 捡（含集锅门槛）/ 地宫 / 定制 / 相赠 / 灶房自带
+    sources: reachableCookwareSources(c), // 复用规则层全部来路，滤掉实际拿不到的「相赠」
     owned: owned(c.name),
   }));
   return { entries, owned: entries.filter((e) => e.owned).length, total: entries.length };
@@ -88,7 +110,8 @@ export function flavorCompendium(state) {
     unlocked: flavs.includes(f.id),
     uses: ledger?.flavorUses?.[f.id] || 0,
   }));
-  const privateRecipes = (ledger?.privateRecipes || []).map((r) => ({ name: r.name, techniqueId: r.techniqueId, flavorId: r.flavorId || null, score: r.score || 0 }));
+  // score 展示「最好一回」= bestScore（复刻最高）回落登记分；登记分本身不在这里改
+  const privateRecipes = (ledger?.privateRecipes || []).map((r) => ({ name: r.name, techniqueId: r.techniqueId, flavorId: r.flavorId || null, score: Number(r.bestScore ?? r.score) || 0, registeredScore: Number(r.score) || 0 }));
   return {
     techniques, flavors, privateRecipes,
     counts: { techniques: techniques.filter((t) => t.unlocked).length, techniqueTotal: techniques.length, flavors: flavors.filter((f) => f.unlocked).length, flavorTotal: flavors.length, privateRecipes: privateRecipes.length },

@@ -174,9 +174,11 @@ export function cookMeal(state, {
     });
     if (reg.added) { finalLedger = reg.ledger; registeredRecipe = reg.entry; }
   }
-  // 复刻私房菜打出更高分：把该谱的最高分写回（低分复刻不动），图鉴「最好一回」才是真最好
-  if (!recipe && privateHit && effectiveTotal > (Number(privateHit.score) || 0)) {
-    finalLedger = { ...finalLedger, privateRecipes: (finalLedger.privateRecipes || []).map((r) => (r.fingerprint === privateHit.fingerprint ? { ...r, score: effectiveTotal } : r)) };
+  // 复刻私房菜打出更高分：另记 bestScore（图鉴「最好一回」读它），登记分 score 一字不动——
+  // 版权立约按登记分定日薪档（recipeCopyright.signContract），复刻高分不得把日薪抬档（Review 修）
+  const bestOf = (r) => Number(r?.bestScore ?? r?.score) || 0;
+  if (!recipe && privateHit && effectiveTotal > bestOf(privateHit)) {
+    finalLedger = { ...finalLedger, privateRecipes: (finalLedger.privateRecipes || []).map((r) => (r.fingerprint === privateHit.fingerprint ? { ...r, bestScore: Math.max(bestOf(r), effectiveTotal) } : r)) };
   }
   // 出菜流水入账（Review 0001 修·段级 requiresCook 闸判据）：叠在 COOK-4 账末段——
   // 在哪间灶、什么时候、多少分，账上没有就是没做，任务「去某地做某事」的「做」凭这笔说话。
