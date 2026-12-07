@@ -79,19 +79,28 @@ import { districtFactionOf, isFactionNode, isTownNode } from "../../domain/data/
 // ripple 落账目标（Review 三轮修）：势力声誉账只认 factionWeb 真实节点——
 // pack.faction 是节点走本家（唐门族人办宴赏唐门不赏地名）；不是节点则试 aliases 里第一个节点；
 // 全取不到（天都镇/丹霞城等城镇无势力节点）返回 null——不另造账、不空挂。
-export function rippleTargetOf(pack) {
+export function rippleTargetOf(pack, district = null) {
   if (!pack) return null;
+  // 明确势力包（唐门、喇嘛庙……）恒归宿主势力，不论在哪办宴
   if (isFactionNode(pack.faction)) return pack.faction;
+  // 实际场地命中本包据点锚点时优先归该据点：焚风渡办的丹霞包归噶举山人，不归丹霞城的萨迦世家
+  if (district && packAnchoredAt(pack, district)) {
+    if (isFactionNode(district)) return district;
+    const local = districtFactionOf(district);
+    if (local) return local;
+    if (isTownNode(district)) return null; // 无主城镇交给 townTargetOf
+  }
   for (const a of pack.aliases || []) if (isFactionNode(a)) return a;
-  // 审计补链：包锚的是据点（丹霞城、焚风渡……），落该据点的坐地势力（丹霞城→萨迦世家），与店铺价格同源
+  // 包锚的据点有坐地势力（丹霞城→萨迦世家），与店铺价格同源
   for (const name of [pack.faction, ...(pack.aliases || [])]) { const f = districtFactionOf(name); if (f) return f; }
   return null;
 }
 
-// 城镇声望落账目标（审计补链）：包锚的据点既不是势力节点、也没有坐地势力（天都镇）时，
-// 三巡圆满记到该城镇的城镇声望上（factionWeb.js 的城镇声望），经店铺价格系数回到玩法里——不再「没有势力就没有加分」。
-export function townTargetOf(pack) {
-  if (!pack) return null;
+// 城镇声望落账目标：场地（或包锚的据点）既不是势力节点、也没有坐地势力（天都镇）时，
+// 三巡圆满记到该城镇的城镇声望上（factionWeb.js），经店铺价格系数回到玩法里。
+export function townTargetOf(pack, district = null) {
+  if (!pack || rippleTargetOf(pack, district)) return null;
+  if (district && packAnchoredAt(pack, district) && isTownNode(district)) return district;
   for (const name of [pack.faction, ...(pack.aliases || [])]) if (isTownNode(name)) return name;
   return null;
 }

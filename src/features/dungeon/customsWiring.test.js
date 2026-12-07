@@ -239,6 +239,32 @@ describe("customs 接线·护栏", () => {
     }
     expect(src(hits[0])).toContain("applyFactionRipple");
   });
+  it("Review 0001：主奖励按实际场地落账——焚风渡办丹霞包归噶举山人，丹霞城办归萨迦世家（两地存盘）", () => {
+    const settleAt = (district) => {
+      const id = `shou_${district}_1`;
+      const config = buildVariantConfig("shou", { id, district });
+      const inst = {
+        ...startCeremony(config, "s", { startHour: 0, present: ["participant"] }),
+        cast: { kind: "shou", district, protagonist: "老张头", guests: [], dishSeqMark: 0 },
+      };
+      inst.clock = { ...inst.clock, stageIndex: config.floors.findIndex((f) => f.id === "xi"), hour: 0, stageStartHour: 0 };
+      atFinalRound(inst, 0);
+      const st = mkState(inst, id, [dish(1, { district })], { room: { name: district } });
+      return applyChanges(st, settleBanquetRound(st, { id }).changes).varTree.世界;
+    };
+    const fenfeng = settleAt("焚风渡");
+    expect(fenfeng.势力声誉?.["噶举山人"]).toBe(2);
+    expect(fenfeng.势力声誉?.["萨迦世家"] ?? 0).toBeLessThan(2);
+    const danxia = settleAt("丹霞城");
+    expect(danxia.势力声誉?.["萨迦世家"]).toBe(2);
+    expect(danxia.势力声誉?.["噶举山人"] ?? 0).toBeLessThan(2);
+  });
+  it("明确势力包不随场地改归属；场地不在包锚点时照旧", () => {
+    expect(rippleTargetOf(customsFor("喇嘛庙"), "锦官城")).toBe("喇嘛庙");
+    expect(rippleTargetOf(customsFor("丹霞城"), "焚风渡")).toBe("噶举山人");
+    expect(rippleTargetOf(customsFor("丹霞城"), "锦官城")).toBe("萨迦世家");
+    expect(townTargetOf(customsFor("天都镇"), "天都镇")).toBe("天都镇");
+  });
   it("旧档无包宴席照常三巡不炸、无种子无 ripple", () => {
     const config = buildVariantConfig("shou", { id: "shou_无名小村_1", district: "无名小村" });
     const inst = {

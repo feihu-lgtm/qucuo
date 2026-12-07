@@ -184,8 +184,9 @@ export function settleBanquetRound(state, { id } = {}) {
       }
       // customs 势力 ripple：同一 varTree 写内并入，走既有 applyFactionRipple 通道不另造
       if (next.customsSettled && !latest.customsSettled && pack) {
-        const rippleTarget = rippleTargetOf(pack);
-        const townTarget = rippleTarget ? null : townTargetOf(pack); // 城镇无势力节点：落城镇声望
+        // 主奖励按实际场地归属（Review 0001：焚风渡办的丹霞包归噶举山人）
+        const rippleTarget = rippleTargetOf(pack, cur.cast?.district);
+        const townTarget = rippleTarget ? null : townTargetOf(pack, cur.cast?.district); // 无主城镇：落城镇声望
         if (rippleTarget || townTarget) {
           out = rippleTarget ? applyFactionRipple(out, rippleTarget, CUSTOMS_RIPPLE_DELTA).varTree : applyTownRep(out, townTarget, CUSTOMS_RIPPLE_DELTA).varTree;
           next = out.世界?.盛事?.[id] || next;
