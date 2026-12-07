@@ -7,15 +7,17 @@ import { closeKitchenAffairs, openKitchenAffairs, useSessionUi } from "../../../
 import { errandView, pouchFreshView, yuweiView } from "../../../store/kitchenAffairsView.js";
 import { CellarTab, PouchTab } from "./CellarPouchTabs.jsx";
 import { ErrandTab } from "./ErrandTab.jsx";
+import { FoodNetworkTab } from "../foodNetwork/FoodNetworkTab.jsx";
 import "./kitchenAffairs.css";
 
-const TABS = [["cellar", "溪边酒窖"], ["pouch", "食材袋与定星"], ["errand", "请厨差事 · 围炉夜话"]];
+const TABS = [["cellar", "溪边酒窖"], ["pouch", "食材袋与定星"], ["errand", "请厨差事 · 围炉夜话"], ["network", "食业网"]];
 
 function KitchenAffairsBody({ tab, state, handlers }) {
   const pouch = useMemo(() => (tab === "pouch" ? pouchFreshView(state) : null), [tab, state]);
   const yuwei = useMemo(() => (tab === "pouch" ? yuweiView(state) : null), [tab, state]);
   const errand = useMemo(() => (tab === "errand" ? errandView(state) : null), [tab, state]);
   if (tab === "cellar") return <CellarTab state={state} onCellar={handlers.handleCellar} />;
+  if (tab === "network") return <FoodNetworkTab state={state} handlers={handlers} />;
   if (tab === "pouch") return <PouchTab pouch={pouch} yuwei={yuwei} onCompost={handlers.handleCompost} onDarkCook={handlers.handleDarkCook} />;
   return <ErrandTab view={errand} onFood={handlers.handleFoodNetwork} />;
 }
@@ -39,8 +41,9 @@ function KitchenAffairsScreen({ handlers = {} }) {
   const flags = useGameStore((s) => s.flags);
   const companionState = useGameStore((s) => s.companionState);
   const questProgress = useGameStore((s) => s.questProgress);
-  const state = useMemo(() => ({ varTree, room, innerRoomName, char, time, inv, flags, companionState, questProgress }),
-    [varTree, room, innerRoomName, char, time, inv, flags, companionState, questProgress]);
+  const deposit = useGameStore((s) => s.deposit);
+  const state = useMemo(() => ({ varTree, room, innerRoomName, char, time, inv, flags, companionState, questProgress, deposit }),
+    [varTree, room, innerRoomName, char, time, inv, flags, companionState, questProgress, deposit]);
   if (!tab) return null;
   return (
     <ModalShell title="灶事簿" onClose={closeKitchenAffairs} layer="screen" panelClassName="kitchen-affairs-panel" headerExtra={<KitchenAffairsTabs tab={tab} />}>

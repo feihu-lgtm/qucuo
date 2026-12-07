@@ -7,7 +7,7 @@ import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate
 import { DevControls, TurnControls } from "./TopBar.jsx";
 import { Icon } from "../primitives/index.js";
 import { THEME_VARS, chromeBtn } from "../../utils/theme.js";
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { OVERLAY, closeOverlay, openOverlay, useOverlay } from "../../store/uiStore.js";
 import { gameActions, useGameStore } from "../../store/gameStore.js";
 import {
@@ -71,6 +71,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
     duelHandlers, buildingHandlers, craftingAI, pigeonHandlers,
     playerActionHandlers, aiInspect,
   } = handlers;
+  // 灶事簿食业网页的急报「记为已阅」走既有飞鸽处理器（按写信人记已读）
+  const kitchenAffairsHandlers = useMemo(() => ({ ...buildingHandlers, markLettersRead: pigeonHandlers?.markLettersRead }), [buildingHandlers, pigeonHandlers]);
 
   const char = useGameStore(s => s.char);
   const paomaFestival = useGameStore(s => s.paomaFestival);
@@ -346,7 +348,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       {/* 切片 1·驻灶营业：开灶时江湖栏顶上多一条驻灶条，正文照常流（原生无缝，不弹窗） */}
       {!hideNarrative && <KitchenCenterBar handlers={buildingHandlers} />}
       {/* COOK-7/8 灶事簿：溪边酒窖 / 食材袋与定星 / 请厨差事与围炉夜话（开合态在 sessionUiStore） */}
-      <KitchenAffairsScreen handlers={buildingHandlers} />
+      <KitchenAffairsScreen handlers={kitchenAffairsHandlers} />
       {/* 切片 3·盛事仪程：从江湖栏原位拉起（开合态在 ceremonyNav，动作走 buildingHandlers） */}
       <CeremonyHostGate handlers={buildingHandlers} />
       <OrganizerHostGate handlers={buildingHandlers} />
