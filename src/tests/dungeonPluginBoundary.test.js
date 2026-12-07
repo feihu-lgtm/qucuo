@@ -23,7 +23,8 @@ const CORE_TESTS_CROSSING = [
 
 const PLUGIN_CORE_DEPS = [
   // COOK-2：首领唯一锅发放前查 cookwareFoundFlag，地宫读锅具谱与发现旗。
-  "app/calls/screenCalls.js", "app/hooks/narrativeBeat.js", "domain/data/adventurers/adventurers.js",
+  // 地宫共屏：旧节点地宫叙事改走插件内 dungeonNarrator（withAI dungeon.beat 写进主聊天框），不再引 app/calls/screenCalls.js（只减）。
+  "app/hooks/narrativeBeat.js", "domain/data/adventurers/adventurers.js",
   "domain/data/adventurers/adventurersIP.js", "domain/data/items/catalog.js", "domain/data/log/logTypes.js",
   "domain/data/map/qucuoMap.js", "domain/rules/checks/percentCheckRate.js", "domain/rules/companion/companion.js",
   "domain/rules/companion/ocKungfu.js", "domain/rules/economy/cooking.js", "domain/rules/economy/equipment.js", "domain/rules/follower/followers.js",
@@ -65,8 +66,9 @@ const PLUGIN_CORE_DEPS = [
   "store/ceremonyKinds.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
-  "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",
-  "ui/motion/prefs.js", "ui/primitives/index.js", "ui/screens/DuelScreen.jsx", "ui/screens/buildings/common.jsx",
+  "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx",
+  // 地宫共屏：五行日志尾窗撤掉，FLIP 动效与缓动偏好不再被插件引用（只减）。
+  "ui/primitives/index.js", "ui/screens/DuelScreen.jsx", "ui/screens/buildings/common.jsx",
   "utils/mudHelpers.js", "utils/rng.js", "utils/seededRandom.js", "utils/theme.js",
 ];
 

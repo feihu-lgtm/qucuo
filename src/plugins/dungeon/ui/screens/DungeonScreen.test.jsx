@@ -45,14 +45,18 @@ function flatten(node, out = []) {
 function render(mapRun = MAP_RUN) {
   injectedMapRun = mapRun;
   const act = vi.fn();
+  const addLog = vi.fn();
   const tree = flatten(DungeonScreen({
     building: { name: "白塔地宫", dungeonId: "baita" },
     char: { hp: [10, 10] }, inv: [], skills: [], effectiveSpecialNow: {},
-    zoneTheme: THEME, act, runCommand: (id, fn) => fn(),
+    zoneTheme: THEME, act, addLog, runCommand: (id, fn) => fn(),
   }));
   const panel = tree.find(n => n.type === DungeonMapPanel);
-  return { act, panel };
+  return { act, addLog, panel, tree };
 }
+// 共屏版：needsAI 交主回合时随附地宫上下文 forcedEvent（人在哪座地宫哪间房）
+const withDungeonContext = expect.objectContaining({ forcedEvent: expect.stringContaining("白塔地宫") });
+const runUpdates = () => setSpy.mock.calls.map((c) => c[0]).filter((v) => v && typeof v === "object" && v.map);
 
 describe("DungeonScreen 内层地图 needsAI 兜底", () => {
   beforeEach(() => { setSpy.mockClear(); });
@@ -61,14 +65,15 @@ describe("DungeonScreen 内层地图 needsAI 兜底", () => {
     const { act, panel } = render();
     expect(panel).toBeTruthy();
     panel.props.onText("推开暗门");
-    expect(act).toHaveBeenCalledWith("推开暗门");
-    expect(setSpy).not.toHaveBeenCalled(); // needsAI 不落 runState
+    expect(act).toHaveBeenCalledWith("推开暗门", [], withDungeonContext);
+    expect(act.mock.calls[0][2].forcedEvent).toContain("「入口」");
+    expect(runUpdates()).toHaveLength(0); // needsAI 不落 runState
   });
 
   it("onAction 未匹配任何事件的标签 → needsAI → 同样走 act", () => {
     const { act, panel } = render();
     panel.props.onAction("四处张望");
-    expect(act).toHaveBeenCalledWith("四处张望");
+    expect(act).toHaveBeenCalledWith("四处张望", [], withDungeonContext);
   });
 
   it("onAction 命中拾取标签 → 本地裁决落 runState，不走 act", () => {
@@ -79,8 +84,8 @@ describe("DungeonScreen 内层地图 needsAI 兜底", () => {
     const { act, panel } = render(run);
     panel.props.onAction("拾取地上的残经");
     expect(act).not.toHaveBeenCalled();
-    expect(setSpy).toHaveBeenCalledTimes(1);
-    const next = setSpy.mock.calls[0][0];
+    expect(runUpdates()).toHaveLength(1);
+    const next = runUpdates()[0];
     expect(next.loot.items).toContain("残经");
     expect(next.map.rooms["入口"].groundLoot).toEqual([]);
   });
@@ -93,5 +98,50 @@ describe("DungeonScreen 内层地图 needsAI 兜底", () => {
     }));
     const panel = tree.find(n => n.type === DungeonMapPanel);
     expect(() => panel.props.onText("推门")).not.toThrow();
+  });
+});
+
+describe("地宫共屏：与主聊天框融合", () => {
+  beforeEach(() => { setSpy.mockClear(); });
+
+  it("共屏模式：地图面板不出独立小输入框、房间描写交给正文、芯片可点、迷雾图默认收起", () => {
+    const { panel } = render();
+    expect(panel.props.showInput).toBe(false);
+    expect(panel.props.showDesc).toBe(false);
+    expect(panel.props.showMap).toBe(false);
+    expect(typeof panel.props.onEntity).toBe("function");
+  });
+
+  it("按钮动作：主聊天框先回显玩家动作，裁定后的系统事实交说书人（未配 Key 降级写系统事实）", async () => {
+    const run = {
+      ...MAP_RUN,
+      map: { anchor: "入口", rooms: { "入口": { desc: "石阶。", exits: {}, isAnchor: true, groundLoot: [{ name: "残经" }] } } },
+    };
+    const { addLog, panel } = render(run);
+    panel.props.onAction("拾取地上的残经");
+    expect(addLog).toHaveBeenCalledWith([{ t: "cmd", text: "> 拾取地上的残经" }]);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    const lines = addLog.mock.calls.flatMap((c) => c[0]);
+    expect(lines.some((l) => (l.t === "desc" || l.t === "sys") && /残经/.test(l.text))).toBe(true);
+  });
+
+  it("人物芯片 → 搭话（认不出交主回合带地宫上下文）；物品芯片 → 拾取", () => {
+    const run = {
+      ...MAP_RUN,
+      map: { anchor: "入口", rooms: { "入口": { desc: "石阶。", exits: {}, isAnchor: true, residentNpcName: "守塔僧", groundLoot: [{ name: "残经" }] } } },
+    };
+    const { act, panel } = render(run);
+    panel.props.onEntity({ kind: "npc", name: "守塔僧" });
+    expect(act).toHaveBeenCalledWith("与守塔僧搭话", [], withDungeonContext);
+    panel.props.onEntity({ kind: "item", name: "残经" });
+    expect(runUpdates().at(-1).loot.items).toContain("残经");
+  });
+
+  it("头卡：不再挂旧的五行日志尾窗；有说书人落笔提示位与撤回外城按钮", () => {
+    const { tree } = render();
+    expect(tree.some((n) => n.props?.className === "dungeon-screen-log" && n.props?.["data-tail"] === "on")).toBe(false);
+    expect(tree.some((n) => n.props?.className?.includes?.("dungeon-cohab-stat"))).toBe(true);
+    expect(tree.some((n) => typeof n.props?.children === "string" && n.props.children.includes("撤回外城"))).toBe(true);
   });
 });

@@ -71,6 +71,8 @@ export const sessionUiStore = createStore(() => ({
   characterPageTarget: null,
   // COOK-7/8 灶事簿：开在哪一页（cellar / pouch / errand）或 null（纯界面态）
   kitchenAffairsTab: null,
+  // 地宫共屏：活跃探索中由地宫屏注册的主输入栏文本路由（(text) => { handled } | { forcedEvent } | null），离宫即清空
+  dungeonTextRouter: null,
   // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
   ceremonyOpenId: null,
   ceremonyEntrance: "participant",
@@ -126,6 +128,7 @@ export const openKitchenAffairs = (tab = "cellar") => sessionUiStore.setState((s
   kitchenAffairsTab: tab, ...(state.isMobile ? { mobileColumn: "center" } : {}),
 }));
 export const closeKitchenAffairs = () => sessionUiStore.setState({ kitchenAffairsTab: null });
+export const setDungeonTextRouter = (fn) => sessionUiStore.setState({ dungeonTextRouter: typeof fn === "function" ? fn : null });
 // 手机端三栏只显示一栏：盛事界面挂在中栏，打开时须切回中栏，否则整层被藏（Review 修）。
 export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState((state) => ({
   ceremonyOpenId: id, ceremonyEntrance: entrance, ...(state.isMobile ? { mobileColumn: "center" } : {}),

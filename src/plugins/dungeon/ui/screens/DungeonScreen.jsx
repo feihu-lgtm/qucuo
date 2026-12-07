@@ -1,6 +1,9 @@
-// 通用地宫探索主屏：本地推演层节点，战斗时懒加载 DuelScreen，离开时统一原子落盘。
-import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Overlay, Header } from "../../../../ui/screens/buildings/common.jsx";
+// 通用地宫探索主屏（地宫共屏版）：本地推演层节点，战斗时懒加载 DuelScreen，离开时统一原子落盘。
+// 与主聊天框深度融合——本屏只占中栏顶部的「地宫态势与场景头卡」（场景图横幅 + 状态条 + 可折叠迷雾图 + 互动按钮条），
+// 地宫里发生的一切由系统先确定性裁定，再把【系统事实】交说书人现写正文，经 addLog 落进主聊天框正文流；
+// 打字走主聊天框底部输入栏：活跃探索中由本屏注册的路由先匹配机关/动作（routeRoomText），未命中带地宫上下文走主回合。
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Overlay } from "../../../../ui/screens/buildings/common.jsx";
 import DungeonNodeView from "./DungeonNodeView.jsx";
 import {
   applyDungeonBattleResult,
@@ -24,81 +27,25 @@ import { buzzBumpIfSameRun } from "../../rules/mapRun.js";
 import { settleDungeonRun, settleMapRun } from "../../features/logic.js";
 import { applyResult } from "../../../../features/run.js";
 import DungeonMapPanel from "../components/DungeonMapPanel.jsx";
-import { measure, play } from "../../../../ui/motion/flip.js";
-import { EASE_INPLACE } from "../../../../ui/motion/prefs.js";
-import { droppedRows, isTailReset, tailRows } from "../motion/dungeonMotion.js";
-import { narrateDungeonEvent } from "../../../../app/calls/screenCalls.js";
 import { narrateDungeonBeat } from "../../app/dungeonBeat.js";
+import { dungeonForcedEvent, narrateDungeonScene, newLogFacts } from "../../app/dungeonNarrator.js";
+import { sceneArtFor } from "../sceneArt.js";
 import { gameActions, gameStore } from "../../../../store/gameStore.js";
+import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
 import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../store/dungeonWrites.js";
+import "./dungeonCohab.css";
 
 const DuelScreen = lazy(() => import("../../../../ui/screens/DuelScreen.jsx"));
 
-// 日志尾窗（Top 10 第 9 项，模式 h）：只显示最后 5 行。行以全量日志的绝对下标为键，
-// 新行进来时旧行从原位置上移一行（flip.js），新行后半程淡入，被挤出的最上一行留作幽灵行原位上移淡出。
-// 日志换新（重开一趟）时静态替换。幽灵行只是界面状态，不写回游戏状态。
-const TAIL_SIZE = 5;
-const GHOST_FALLBACK_MS = 600;
-
-function DungeonLogTail({ lines }) {
-  const rows = tailRows(lines, TAIL_SIZE);
-  const boxRef = useRef(null);
-  const prevRowsRef = useRef(null);
-  const topsRef = useRef(new Map());
-  const [ghosts, setGhosts] = useState([]);
-  const prevIndexes = prevRowsRef.current ? new Set(prevRowsRef.current.map((r) => r.index)) : null;
-  const rowsKey = rows.map((r) => r.index).join(",");
-
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const prev = prevRowsRef.current;
-    const reset = isTailReset(prev, rows);
-    const dropped = reset ? [] : droppedRows(prev, rows);
-    const oldTops = reset ? new Map() : topsRef.current;
-    const nextTops = new Map();
-    for (const el of box.querySelectorAll(":scope > [data-li]")) {
-      const li = Number(el.dataset.li);
-      const top = el.offsetTop;
-      nextTops.set(li, top);
-      const before = oldTops.get(li);
-      if (before == null || before === top) continue;
-      const now = measure(el);
-      if (now) play(el, { ...now, top: now.top + (before - top) }, { token: "--cont-move", easing: EASE_INPLACE });
-    }
-    if (dropped.length) {
-      setGhosts((g) => [...g, ...dropped.map((r) => ({ ...r, top: oldTops.get(r.index) ?? 0 }))]);
-    }
-    topsRef.current = nextTops;
-    prevRowsRef.current = rows;
-  }, [rowsKey]);
-
-  useEffect(() => {
-    if (!ghosts.length) return undefined;
-    const timer = setTimeout(() => setGhosts([]), GHOST_FALLBACK_MS);
-    return () => clearTimeout(timer);
-  }, [ghosts.length]);
-
-  if (!rows.length) return null;
-  const dropGhost = (index) => setGhosts((g) => g.filter((x) => x.index !== index));
+// 头卡场景图横幅：2:1 水墨场景图；缺图或加载失败平滑降级为暗金水墨标题带（不出破图图标）。
+function SceneBanner({ art, title, sub, failed, onFail }) {
   return (
-    <div className="dungeon-screen-log" data-tail="on" ref={boxRef}>
-      {ghosts.map((g) => (
-        <div
-          key={`ghost-${g.index}`}
-          className="dungeon-screen-log-ghost"
-          aria-hidden="true"
-          ref={(el) => { el?.style.setProperty("--ghost-top", `${g.top}px`); }}
-          onAnimationEnd={() => dropGhost(g.index)}
-        >
-          · {g.line}
-        </div>
-      ))}
-      {rows.map((r) => (
-        <div key={r.index} data-li={r.index} data-new={prevIndexes && !prevIndexes.has(r.index) ? "true" : undefined}>
-          · {r.line}
-        </div>
-      ))}
+    <div className="dungeon-cohab-banner" data-art={art && !failed ? "on" : "off"}>
+      {art && !failed && <img className="dungeon-cohab-banner-img" src={art.url} alt={art.name || title} onError={onFail} />}
+      <div className="dungeon-cohab-banner-title">
+        <span>{title}</span>
+        {sub && <small>{sub}</small>}
+      </div>
     </div>
   );
 }
@@ -108,10 +55,14 @@ export default function DungeonScreen({
   onClose, inline, addLog, jotNote, captureUndo, runCommand, act, onGoldenEgg,
 }) {
   const [run, setRun] = useState(() => createDungeonRun(building?.dungeonId, { char }));
-  const [narration, setNarration] = useState("");
   const [worldVersion, setWorldVersion] = useState(0);
+  // 共屏头卡：迷雾图展开 / 说书人落笔中（防连点）/ 场景图加载失败降级
+  const [mapOpen, setMapOpen] = useState(false);
+  const [narrating, setNarrating] = useState(false);
+  const [artFailed, setArtFailed] = useState(false);
   const settledRef = useRef(false);
   const narrationSeqRef = useRef(0);
+  const oldLogSeenRef = useRef(0);
 
   const mapDistrictKey = DUNGEON_ID_TO_DISTRICT[building?.dungeonId];
   // 注意：mapRun 保持组件内唯一一个初始为 null 的 state（测试桩约定）
@@ -153,21 +104,18 @@ export default function DungeonScreen({
   const oldRunUntouched = run.clearedNodes === 0 && !run.usedItems.length
     && (run.step ?? 0) === 0 && !run.activeNode && !run.activeEnemy;
 
+  // 旧层节点地宫：每次抉择/战斗新落的 run.log 行即系统事实，交说书人写进主聊天框（同共屏口径）。
   useEffect(() => {
-    const latest = run.log[run.log.length - 1];
-    if (!latest || run.status !== "exploring" || run.clearedNodes === 0) return;
+    if (mapDistrictKey) return;
+    const fresh = run.log.slice(oldLogSeenRef.current);
+    oldLogSeenRef.current = run.log.length;
+    if (!fresh.length || (run.clearedNodes === 0 && run.status === "exploring" && !run.activeNode)) return;
     const seq = ++narrationSeqRef.current;
-    let cancelled = false;
-    narrateDungeonEvent({
-      dungeonName: run.dungeonName,
-      floorName: run.floorName,
-      nodeTitle: "",
-      summary: latest,
-    }).then((text) => {
-      if (!cancelled && narrationSeqRef.current === seq && text) setNarration(text);
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [run.clearedNodes, run.status, run.dungeonName, run.floorName, run.log]);
+    void narrateDungeonScene({
+      kind: "action_outcome", facts: fresh.join("；"), districtName: `${run.dungeonName}·${run.floorName}`, addLog,
+      isStale: () => narrationSeqRef.current !== seq, onStale: "facts",
+    });
+  }, [run.log.length]);
 
   const execSettle = (settle) => {
     const exec = runCommand || ((_id, fn) => fn());
@@ -184,6 +132,23 @@ export default function DungeonScreen({
   mapRunRef.current = mapRun;
   const charRef = useRef(char);
   charRef.current = char;
+
+  // 地宫事件写进主聊天框：递增序号 + 同一趟/同一间房指纹守卫，旧回包不污染新房；进房描写陈旧即丢，
+  // 动作结果陈旧时退回系统事实摘要（账已落，字不能丢）。落笔期间 narrating 置灰互动按钮防连点。
+  const tellScene = (kind, facts, forRun) => {
+    if (!facts || !forRun) return;
+    const seq = ++narrationSeqRef.current;
+    const ident = { runId: forRun.runId, seed: forRun.seed, current: forRun.current };
+    const stale = () => {
+      const now = mapRunRef.current;
+      return narrationSeqRef.current !== seq || !now || now.seed !== ident.seed || now.runId !== ident.runId
+        || (kind === "room_enter" && now.current !== ident.current);
+    };
+    setNarrating(true);
+    void narrateDungeonScene({ kind, facts, mapRun: forRun, addLog, isStale: stale, onStale: kind === "room_enter" ? "drop" : "facts" })
+      .finally(() => { if (narrationSeqRef.current === seq) setNarrating(false); });
+  };
+  const echo = (text) => addLog?.([{ t: "cmd", text: `> ${text}` }]);
   useEffect(() => () => {
     if (settledRef.current) return;
     const m = mapRunRef.current;
@@ -231,11 +196,17 @@ export default function DungeonScreen({
     });
     setMapRun(nextRun);
     persistActiveMapRun(nextRun);
+    mapRunRef.current = nextRun;
+    addLog?.([{ t: "room", text: `${nextRun.displayName || mapDistrictKey}·${nextRun.current}` }]);
+    tellScene("room_enter", `玩家潜入${nextRun.displayName || mapDistrictKey}内层，立足「${nextRun.current}」`, nextRun);
   };
 
   const resumeSavedMap = () => {
     if (!savedActiveRun) return;
     setMapRun(savedActiveRun);
+    mapRunRef.current = savedActiveRun;
+    addLog?.([{ t: "room", text: `${savedActiveRun.displayName || mapDistrictKey}·${savedActiveRun.current}` }]);
+    tellScene("room_enter", `玩家循旧路回到${savedActiveRun.displayName || mapDistrictKey}内层，接着上回停步的「${savedActiveRun.current}」`, savedActiveRun);
   };
 
   const resetWorldMap = () => {
@@ -252,11 +223,19 @@ export default function DungeonScreen({
   const updateMapRun = (next) => {
     setMapRun(next);
     persistActiveMapRun(next);
+    mapRunRef.current = next;
   };
 
   const handleMapMove = (dir) => {
-    const next = moveRoom(mapRun, dir).runState;
+    const prev = mapRunRef.current || mapRun;
+    const next = moveRoom(prev, dir).runState;
     updateMapRun(next);
+    if (next.current !== prev.current) {
+      addLog?.([{ t: "room", text: `${next.displayName || mapDistrictKey}·${next.current}` }]);
+      tellScene("room_enter", newLogFacts(prev, next) || `玩家从「${prev.current}」走进「${next.current}」`, next);
+    } else {
+      tellScene("action_outcome", newLogFacts(prev, next, "移步"), next);
+    }
   };
 
   const applyMapRoute = (res, text) => {
@@ -264,11 +243,14 @@ export default function DungeonScreen({
     // 叙事先行 beat：路由层只过了闸、没动账——先 AI 写正文，写成按最新状态重裁落账，
     // 失败/空正文零落账（公共通道，与本地任务同一套）。
     if (res.beat) {
+      const seq = ++narrationSeqRef.current;
+      setNarrating(true);
       void narrateDungeonBeat({
         beat: res.beat,
         getMapRun: () => mapRunRef.current,
         applyMapRun: updateMapRun,
-      });
+        mainAddLog: addLog,
+      }).finally(() => { if (narrationSeqRef.current === seq) setNarrating(false); });
       return;
     }
     // 金蛋领取（详设 3.4）：走 main 现有 handleGoldenEgg 链（共享 eggAlreadyClaimed 每日闸），
@@ -288,32 +270,71 @@ export default function DungeonScreen({
       }
       return;
     }
-    if (res.needsAI) { act?.(text); return; }
+    // 确定性路由认不出：走主回合 act，随附地宫上下文，说书人不至于以为人还在外城
+    if (res.needsAI) { act?.(text, [], { forcedEvent: dungeonForcedEvent(mapRunRef.current || mapRun) }); return; }
     const next = res.runState;
     if (!next) return;
+    const prev = mapRunRef.current || mapRun;
     if (res.combatNpc && !next.activeBattle) {
       updateMapRun({
         ...next,
         status: "combat",
         activeBattle: { npc: res.combatNpc, reward: { money: 25, exp: 5, pot: 3 }, roomName: next.current },
       });
+      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 「${res.combatNpc.name || "对手"}」拔刀相向，交上手了`, next);
       return;
     }
     updateMapRun(next);
+    tellScene("action_outcome", newLogFacts(prev, next, text), next);
   };
 
-  const handleMapAction = (label) => applyMapRoute(routeRoomAction(mapRun, label, { attrs: effectiveSpecialNow }), label);
-  const handleMapText = (t) => applyMapRoute(routeRoomText(mapRun, t, { attrs: effectiveSpecialNow }), t);
-  const handleMapRetreat = () => updateMapRun(retreatRun(mapRun).runState);
+  const handleMapAction = (label) => {
+    echo(label);
+    applyMapRoute(routeRoomAction(mapRunRef.current || mapRun, label, { attrs: effectiveSpecialNow }), label);
+  };
+  const handleMapText = (t) => {
+    echo(t);
+    applyMapRoute(routeRoomText(mapRunRef.current || mapRun, t, { attrs: effectiveSpecialNow }), t);
+  };
+  // 在场人物 / 地面物品芯片：人物即搭话（路由认不出就带地宫上下文交主回合），物品即拾取
+  const handleMapEntity = ({ kind, name }) => (kind === "npc" ? handleMapText(`与${name}搭话`) : handleMapAction(`拾取地上的${name}`));
+  const handleMapRetreat = () => {
+    const prev = mapRunRef.current || mapRun;
+    const next = retreatRun(prev).runState;
+    echo(prev.current === prev.map.anchor ? "撤回外城" : `经「${prev.current}」撤回外城`);
+    updateMapRun(next);
+    tellScene("action_outcome", newLogFacts(prev, next) || `玩家经「${prev.current}」撤出地宫，回到外城`, next);
+  };
   const handleMapRestoreCheckpoint = () => {
     const res = restoreCheckpoint(mapRun);
     if (res?.runState) updateMapRun(res.runState);
   };
 
   const handleMapBattleFinish = (outcome, loot, _battleLog, _moveset, usedItems, playerHp, dodgeStolenItems) => {
-    const next = applyMapBattleResult(mapRun, { outcome, loot, playerHp, usedItems, dodgeStolenItems });
+    const prev = mapRunRef.current || mapRun;
+    const next = applyMapBattleResult(prev, { outcome, loot, playerHp, usedItems, dodgeStolenItems });
     updateMapRun(next);
+    tellScene("action_outcome", newLogFacts(prev, next, "战罢"), next);
   };
+
+  // 主聊天框底部输入栏的地宫路由：活跃探索中由本屏注册，离宫/结算/开战即注销。
+  // 命中确定性机关/动作 → 本地裁决（同按钮口径）；认不出 → 交还主回合并附地宫上下文 forcedEvent。
+  const exploringNow = Boolean(mapRun && mapRun.status === "exploring");
+  useEffect(() => {
+    if (!exploringNow) { setDungeonTextRouter(null); return undefined; }
+    setDungeonTextRouter((text) => {
+      const live = mapRunRef.current;
+      if (!live || live.status !== "exploring") return null;
+      // 先认机关谜题（routeRoomText），再认房间动作（拾取 / 房间事件选项，同按钮口径 routeRoomAction）
+      const byPuzzle = routeRoomText(live, text, { attrs: effectiveSpecialNow });
+      const res = byPuzzle && !byPuzzle.needsAI ? byPuzzle : routeRoomAction(live, text, { attrs: effectiveSpecialNow });
+      if (!res || res.needsAI) return { forcedEvent: dungeonForcedEvent(live) };
+      echo(text);
+      applyMapRoute(res, text);
+      return { handled: true };
+    });
+    return () => setDungeonTextRouter(null);
+  }, [exploringNow, mapRun?.runId]);
 
   const handleHeaderClose = () => {
     if (mapRun) {
@@ -337,7 +358,6 @@ export default function DungeonScreen({
   };
 
   const handleSelectNode = (nodeId) => {
-    setNarration("");
     setRun((prev) => selectDungeonNode(prev, nodeId));
   };
 
@@ -358,16 +378,34 @@ export default function DungeonScreen({
     : 0;
   const daysLeft = currentWorld ? Math.max(0, (currentWorld.expiresAtDay ?? currentDay + 7) - currentDay) : 7;
 
+  const sceneArt = mapRun ? sceneArtFor(building?.dungeonId, curMapRoom) : sceneArtFor(building?.dungeonId, { isAnchor: true });
+  const envLabel = curMapRoom?.envTag || "";
+  const exploring = Boolean(mapRun && (mapRun.status === "exploring" || mapRun.status === "combat"));
+
   return (
     <Overlay onClose={handleHeaderClose} inline={inline}>
-      <Header name={building?.name || run.dungeonName} onClose={handleHeaderClose} />
-      <div className="dungeon-screen-body" data-world-v={worldVersion}>
-        <div className="dungeon-screen-statbar">
+      <div className="dungeon-cohab" data-world-v={worldVersion}>
+        <div className="dungeon-cohab-head">
+          <span className="dungeon-cohab-name">{building?.name || run.dungeonName}</span>
+          <button type="button" className="dungeon-cohab-close" onClick={handleHeaderClose}>
+            {mapRun?.status === "exploring" ? "撤出地宫" : "× 关闭"}
+          </button>
+        </div>
+        <SceneBanner
+          art={sceneArt}
+          title={mapRun ? mapRun.current : building?.name || run.dungeonName}
+          sub={mapRun ? (curMapRoom?.isExit ? (curMapRoom.exitUnlocked ? "已通出口" : "封堵出口") : "") : run.floorName}
+          failed={artFailed}
+          onFail={() => setArtFailed(true)}
+        />
+        <div className="dungeon-screen-statbar dungeon-cohab-stat">
           {mapRun ? (
             <>
-              <span>{mapRun.displayName || mapRun.districtKey}·内层（第 {mapRun.step} 步）</span>
+              <span>{mapRun.displayName || mapRun.districtKey} · {mapRun.current}</span>
+              <span>第 {mapRun.step} 步</span>
               <span>气血 {mapRun.hp[0]}/{mapRun.hp[1]}</span>
               <span>银两可用 {availableSilverNow}两 · 物事 {mapRun.loot.items.length}</span>
+              {envLabel && <span>环境 {envLabel}</span>}
             </>
           ) : (
             <>
@@ -379,27 +417,34 @@ export default function DungeonScreen({
         </div>
 
         {mapRun ? (
-          mapRun.status === "exploring" || mapRun.status === "combat" ? (
+          exploring ? (
             <>
+              <div className="dungeon-cohab-tools">
+                {mapRun.map?.gridSize && (
+                  <button type="button" className="dungeon-cohab-tool" aria-pressed={mapOpen} onClick={() => setMapOpen((v) => !v)}>
+                    {mapOpen ? "收起迷雾图" : "展开迷雾图"}
+                  </button>
+                )}
+                {canRetreatHere && (
+                  <button type="button" onClick={handleMapRetreat} className="dungeon-screen-1 dungeon-cohab-tool" disabled={narrating}>
+                    {mapRun.current === mapRun.map.anchor ? "撤回外城（保收获）" : `经「${mapRun.current}」撤回外城（保收获）`}
+                  </button>
+                )}
+                {narrating && <span className="dungeon-cohab-busy" role="status">江湖说书人落笔中…</span>}
+              </div>
               <DungeonMapPanel
                 room={{ name: mapRun.current, ...curMapRoom }}
                 runState={mapRun}
                 onMove={handleMapMove}
                 onAction={handleMapAction}
                 onText={handleMapText}
+                onEntity={handleMapEntity}
+                showInput={false}
+                showMap={mapOpen}
+                showDesc={false}
+                busy={narrating}
               />
-              {canRetreatHere && (
-                <button
-                  type="button"
-                  onClick={handleMapRetreat}
-                  className="dungeon-screen-1"
-                >
-                  {mapRun.current === mapRun.map.anchor ? "撤回外城（保收获）" : `经「${mapRun.current}」撤回外城（保收获）`}
-                </button>
-              )}
-              {mapRun.log.length > 0 && (
-                <DungeonLogTail lines={mapRun.log} />
-              )}
+              <p className="dungeon-cohab-hint">地宫里的事都写进下方正文；在底部输入栏打字，即可在这间房里行动。</p>
             </>
           ) : (
             <div className="dungeon-screen-result">
@@ -481,7 +526,7 @@ export default function DungeonScreen({
               <DungeonNodeView
                 run={run}
                 effectiveSpecialNow={effectiveSpecialNow}
-                narration={narration}
+                narration=""
                 onSelectNode={handleSelectNode}
                 onChoose={handleChoose}
                 onRetreat={() => setRun((prev) => retreatDungeonRun(prev))}
@@ -489,10 +534,6 @@ export default function DungeonScreen({
               />
             )}
           </>
-        )}
-
-        {!mapRun && run.log.length > 0 && (
-          <DungeonLogTail lines={run.log} />
         )}
       </div>
 

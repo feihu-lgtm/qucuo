@@ -1,0 +1,93 @@
+// 地宫共屏叙事：地宫里遇到的事（进宫、进房、拾取开箱、陷阱、交易、解谜、战斗、撤退……）先由系统确定性裁定，
+// 再把裁定后的【系统事实】连同房间上下文交给说书人（withAI "dungeon.beat"，kind = room_enter / action_outcome / scene）
+// 现写两三句正文，经主聊天框 addLog 落进正文流（t = "desc"）。
+// 降级：未配 Key、AI 失败/超时/空正文 → 把系统事实摘要以系统提示（t = "sys"）写进正文流，探索不卡、不吞状态、不双落账
+// （账早已由确定性裁定落好，这里只写字）。陈旧（换房/退宫/新一次叙事已开）：进房描写整条丢弃，动作结果退回事实摘要。
+import { withAI } from "../../../engine/ports/withAI.js";
+import { createWebAi } from "../../../engine/ports/ai.js";
+import { sessionUiStore } from "../../../store/sessionUiStore.js";
+
+const webAi = createWebAi();
+
+const DIR_LABEL = Object.freeze({ n: "北", s: "南", e: "东", w: "西", u: "上", d: "下" });
+export const ROOM_KIND_LABEL = Object.freeze({
+  entry: "入口", exit: "出口", boss: "首领之室", merchant: "商贩", trade: "交易", supply: "补给",
+  puzzle: "机关", chest: "宝匣", trap_chest: "陷阱箱", combat: "凶险通廊", neutral: "通廊",
+});
+
+const nameOf = (it) => (typeof it === "string" ? it : it?.name);
+
+// 当前房间的可见上下文（只读 runState，不改账）。
+export function roomContext(mapRun) {
+  if (!mapRun?.map?.rooms) return null;
+  const room = mapRun.map.rooms[mapRun.current] || {};
+  const visited = new Set(mapRun.visited || []);
+  const exits = Object.entries(room.exits || {})
+    .map(([dir, target]) => `${DIR_LABEL[dir] || dir}·${visited.has(target) ? target : "未探"}`).join("、");
+  const kind = room.isAnchor ? "entry" : room.roomKind;
+  return {
+    districtName: mapRun.displayName || mapRun.districtKey || "地宫",
+    roomName: mapRun.current,
+    roomKindLabel: ROOM_KIND_LABEL[kind] || "",
+    roomDesc: room.desc || "",
+    npcName: room.residentNpcName || "",
+    groundItems: (room.groundLoot || []).map(nameOf).filter(Boolean).join("、"),
+    exits,
+    exitState: room.isExit ? (room.exitUnlocked ? "已通出口" : "封堵出口") : "",
+  };
+}
+
+// 主输入栏未命中确定性动作时随主回合送去的地宫上下文：说清人在哪座地宫哪间房、房里有谁有什么、能往哪走。
+export function dungeonForcedEvent(mapRun) {
+  const c = roomContext(mapRun);
+  if (!c) return "";
+  return [
+    `玩家此刻身在地宫「${c.districtName}」内层的「${c.roomName}」${c.roomKindLabel ? `（${c.roomKindLabel}）` : ""}，不在外城街面上。`,
+    c.roomDesc ? `房内景象：${c.roomDesc}` : "",
+    c.npcName ? `在场人物：${c.npcName}。` : "房内没有旁人。",
+    c.groundItems ? `地上之物：${c.groundItems}。` : "",
+    c.exits ? `出口：${c.exits}。` : "",
+    c.exitState ? `此处是${c.exitState}。` : "",
+    "只写玩家在这间房里的这一下所见所为，不许把人挪出地宫，不许许诺系统未给的物品与银两。",
+  ].filter(Boolean).join("");
+}
+
+// 一桩地宫事件写进主聊天框。返回 { ok } / { fallback } / { drop }。
+export async function narrateDungeonScene({
+  kind = "scene", facts, mapRun, districtName, addLog,
+  isStale, onStale = "drop",
+  ai = webAi, apiCfg = sessionUiStore.getState().apiCfg, narrateOverride,
+}) {
+  if (typeof addLog !== "function" || !String(facts || "").trim()) return { skip: true };
+  const ctx = mapRun ? roomContext(mapRun) : null;
+  const beat = { kind, prompt: facts, ...(ctx || {}), ...(districtName ? { districtName } : {}) };
+  const factsLine = [{ t: "sys", text: `  【地宫】${facts}` }];
+  let out = null;
+  try {
+    out = narrateOverride
+      ? await narrateOverride(beat)
+      : await withAI("dungeon.beat", { beat }, { ai, apiCfg, isStale, throwOnError: false });
+  } catch {
+    out = null;
+  }
+  if (isStale?.()) {
+    if (onStale === "facts") addLog(factsLine);
+    return { drop: true };
+  }
+  const text = String(out?.text || "").trim();
+  if (out?.ok && text) {
+    addLog([{ t: "desc", text }]);
+    return { ok: true };
+  }
+  addLog(factsLine);
+  return { fallback: true };
+}
+
+// 一次动作新增的 run.log 行（确定性裁定的结果）拼成系统事实。
+export function newLogFacts(prevRun, nextRun, actionLabel = "") {
+  const before = Array.isArray(prevRun?.log) ? prevRun.log.length : 0;
+  const lines = Array.isArray(nextRun?.log) ? nextRun.log.slice(before) : [];
+  const body = lines.map((l) => String(l).trim()).filter(Boolean).join("；");
+  if (!actionLabel) return body;
+  return body ? `玩家「${actionLabel}」：${body}` : `玩家「${actionLabel}」。`;
+}

@@ -136,7 +136,10 @@ function FogGrid({ runState, theme }) {
   );
 }
 
-export default function DungeonMapPanel({ room, runState, onMove, onAction, onText }) {
+// 地宫共屏（主聊天框融合）：showInput=false 时不出独立小输入框（打字走主聊天框底部输入栏），
+// showMap 控迷雾平面图展开收起，showDesc=false 时房间描写交给正文流；onEntity 让人物/物品芯片可点（交谈 / 拾取）；
+// busy 时（说书人落笔中）按钮置灰防连点。缺省值保持旧契约。
+export default function DungeonMapPanel({ room, runState, onMove, onAction, onText, onEntity, showInput = true, showMap = true, showDesc = true, busy = false }) {
   const seqBufRef = useRef([]);
   const puzzleKey = `${runState?.current}|${runState?.activePuzzle?.instance?.type || ""}`;
   useEffect(() => { seqBufRef.current = []; }, [puzzleKey]);
@@ -173,12 +176,14 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       </div>
 
       {/* 13x13 迷雾平面图（无 data-part，不影响现有契约顺序） */}
-      {isGrid && <FogGrid runState={runState} theme={theme} />}
+      {isGrid && showMap && <FogGrid runState={runState} theme={theme} />}
 
       {/* 2. 描述 */}
-      <div data-part="room-desc" className="dungeon-map-desc">
-        {room?.desc || ""}
-      </div>
+      {showDesc && (
+        <div data-part="room-desc" className="dungeon-map-desc">
+          {room?.desc || ""}
+        </div>
+      )}
 
       {/* 3. 房内实体：人物 / 地面物品 */}
       {(npcs.length > 0 || loot.length > 0) && (
@@ -186,13 +191,17 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
           {npcs.length > 0 && (
             <div className="dungeon-map-entity-group">
               <div className="dungeon-map-label">此地之人</div>
-              {npcs.map(n => <span key={n} className="dungeon-map-chip">{n}</span>)}
+              {npcs.map(n => (onEntity
+                ? <button type="button" key={n} className="dungeon-map-chip dungeon-map-chip-btn" disabled={busy} title={`与${n}搭话`} onClick={() => onEntity({ kind: "npc", name: n })}>{n}</button>
+                : <span key={n} className="dungeon-map-chip">{n}</span>))}
             </div>
           )}
           {loot.length > 0 && (
             <div>
               <div className="dungeon-map-label">地上之物</div>
-              {loot.map(n => <span key={n} className="dungeon-map-chip">{n}</span>)}
+              {loot.map(n => (onEntity
+                ? <button type="button" key={n} className="dungeon-map-chip dungeon-map-chip-btn" disabled={busy} title={`拾取${n}`} onClick={() => onEntity({ kind: "item", name: n })}>{n}</button>
+                : <span key={n} className="dungeon-map-chip">{n}</span>))}
             </div>
           )}
         </div>
@@ -217,8 +226,8 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
                 active={enabled}
                 key={dir}
                 type="button"
-                disabled={!enabled}
-                aria-disabled={!enabled}
+                disabled={!enabled || busy}
+                aria-disabled={!enabled || busy}
                 onClick={() => enabled && onMove?.(dir)}
                 title={targetLabel}
                 style={{ opacity: enabled ? 1 : 0.35, cursor: enabled ? "pointer" : "default" }}
@@ -236,7 +245,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
           <div className="dungeon-map-label">可行之事</div>
           <div className="dungeon-map-flexrow">
             {options.map((o, i) => (
-              <Button variant="chrome" font="native" key={i} type="button" onClick={() => onAction?.(o.label)}>
+              <Button variant="chrome" font="native" key={i} type="button" disabled={busy} onClick={() => onAction?.(o.label)}>
                 {o.label}
               </Button>
             ))}
@@ -281,7 +290,8 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
         </div>
       )}
 
-      {/* 6. 自由文本输入：parseIntent / AI 意图兜底 */}
+      {/* 6. 自由文本输入：parseIntent / AI 意图兜底（共屏模式下改由主聊天框底部输入栏承接） */}
+      {showInput && (
       <div data-part="room-input" className="dungeon-map-inputrow">
         <input
           value={text}
@@ -292,6 +302,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
         />
         <Button variant="chrome" font="native" active={Boolean(text.trim())} type="button" onClick={submit}>行</Button>
       </div>
+      )}
 
       {/* 底栏：runState 摘要（可选） */}
       {runState && (

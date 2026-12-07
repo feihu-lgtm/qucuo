@@ -3,7 +3,7 @@
 //     AI 成功——四项按预期变化，AI 正文进 run.log。
 // B-5 重裁——AI 返回之前银两被花到不够，回来后不扣钱不加好感（闸按最新状态重算）。
 // B-6 陈旧——AI 返回之前换了房，结果丢弃不落账。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { routeRoomAction, settleBeatAction } from "../rules/actionRouter.js";
 import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 import { narrateDungeonBeat } from "./dungeonBeat.js";
@@ -262,5 +262,27 @@ describe("Review 打回四修实证", () => {
     const line = h.box.current.log.find((l) => l.includes("天机暂阻"));
     expect(line).toBeTruthy();
     expect(line).not.toContain("银子");
+  });
+});
+
+describe("地宫共屏：叙事先行正文同步写进主聊天框", () => {
+  it("成功：AI 正文以 desc 写进主聊天框（run.log 仍留内部记录）", async () => {
+    const h = harness(makeRun());
+    const mainAddLog = vi.fn();
+    const beat = routeRoomAction(h.box.current, "上前搭话").beat;
+    await narrateDungeonBeat({
+      beat, getMapRun: h.getMapRun, applyMapRun: h.applyMapRun, mainAddLog,
+      narrateOverride: async () => ({ ok: true, text: "两人就着灯火说了一会子话。" }),
+    });
+    expect(mainAddLog).toHaveBeenCalledWith([{ t: "desc", text: "两人就着灯火说了一会子话。" }]);
+    expect(h.box.current.log.some((l) => l.includes("灯火"))).toBe(true);
+  });
+  it("失败：天机暂阻提示也进主聊天框，零落账", async () => {
+    const h = harness(makeRun());
+    const mainAddLog = vi.fn();
+    const beat = routeRoomAction(h.box.current, "请梅朵吃点心（10两）").beat;
+    await narrateDungeonBeat({ beat, getMapRun: h.getMapRun, applyMapRun: h.applyMapRun, mainAddLog, narrateOverride: async () => ({ ok: false }) });
+    expect(mainAddLog.mock.calls.flatMap((c) => c[0]).some((l) => l.t === "sys" && l.text.includes("天机暂阻"))).toBe(true);
+    expect(h.box.current.spentMoney).toBe(0);
   });
 });

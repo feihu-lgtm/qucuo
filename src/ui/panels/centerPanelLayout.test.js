@@ -8,10 +8,11 @@ const SRC = readFileSync(join(DIR, "CenterPanel.jsx"), "utf-8");
 const FEED_SRC = readFileSync(join(DIR, "center/NarrativeLogFeed.jsx"), "utf-8");
 const MOBILE_CSS = readFileSync(join(DIR, "../mobile.css"), "utf-8");
 
-describe("建筑面板必须独占整条主叙事栏", () => {
-  it("叙事正文区带着「建筑展开时让位」的显示条件", () => {
+describe("建筑面板必须独占整条主叙事栏（地宫共屏除外）", () => {
+  it("叙事正文区带着「建筑展开时让位」的显示条件；地宫与主聊天框共屏不让位", () => {
     expect(SRC, "CenterPanel 未计算建筑展开让位条件")
-      .toMatch(/hideNarrative\s*=\s*Boolean\(\(activeBuilding \|\| tradingShop\) && !buildingPanelMinimized\)/);
+      .toMatch(/hideNarrative\s*=\s*Boolean\(\(activeBuilding \|\| tradingShop\) && !buildingPanelMinimized && !dungeonCohab\)/);
+    expect(SRC, "地宫共屏判定缺失").toMatch(/dungeonCohab = activeBuilding\?\.type === BUILDING_TYPE\.DUNGEON && !tradingShop/);
     // 正文与卷宗两种视图都要给建筑面板让位：hidden 条件里都必须带 hideNarrative。
     expect(SRC, "NarrativeLogFeed 未接上 hideNarrative").toMatch(/<NarrativeLogFeed[\s\S]{0,80}hidden=\{hideNarrative \|\| centerView === "journal" \|\| centerView === "letters"\}/);
     expect(SRC, "JuanzongView 未接上 hideNarrative").toMatch(/<JuanzongView hidden=\{hideNarrative \|\| centerView !== "journal"\}/);
@@ -21,11 +22,13 @@ describe("建筑面板必须独占整条主叙事栏", () => {
       .toMatch(/display:\s*hidden\s*\?\s*"none"/);
   });
 
-  it("建筑功能区容器仍是 flex:1 + 自滚（让位之后它才拿得满）", () => {
+  it("建筑功能区容器仍是 flex:1 + 自滚（让位之后它才拿得满）；地宫共屏改按内容高度", () => {
     const classIndex = SRC.indexOf('className={`mobile-building-root');
     const rootIndex = SRC.lastIndexOf("<div", classIndex);
     const rootElement = SRC.slice(rootIndex, SRC.indexOf("{/* 最小化入口", rootIndex));
-    expect(rootElement, "没找到建筑功能区容器").toContain("flex: 1");
+    expect(rootElement, "没找到建筑功能区容器").toContain('flex: dungeonCohab ? "0 0 auto" : 1');
+    expect(rootElement).toContain('height: dungeonCohab ? "auto" : "100%"');
+    expect(rootElement).toContain('data-cohab={dungeonCohab ? "dungeon" : undefined}');
     expect(rootElement).toContain("minHeight: 0");
     expect(rootElement).toContain('overflowY: "auto"');
   });
