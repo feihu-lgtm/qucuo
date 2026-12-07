@@ -9,7 +9,7 @@ import { adjudicateTomeCopy } from "../npc/tomeCopy.js";
 import { adjudicateTomeUnity } from "../../domain/rules/lore/tomeUnity.js";
 import { adjudicateCrossSwap } from "../../domain/rules/lore/crossSwap.js";
 import { consumeItem, pickGroundItem } from "../items/logic.js";
-import { recipeByResult, probeCellarDown, settleCellarDown, harvestableTanks, probeCellarUp, settleCellarUp } from "../../domain/rules/kitchen/cellarBrewing.js";
+import { recipeByResult, probeCellarDown, settleCellarDown, harvestableTanks, probeCellarUp, settleCellarUp, CELLAR_RECIPES } from "../../domain/rules/kitchen/cellarBrewing.js";
 import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 
 export function findStepNpc(state, step) {
@@ -71,8 +71,8 @@ export function stepEffect(state, step) {
       return pickGroundItem(state, found.item || step.item);
     }
     case ACTION_KINDS.BREW_DOWN: {
-      // COOK-7A 下坛：按产物名反查配方，地点/料/蒸馏器闸全在 probe——拒绝零状态。
-      const recipe = recipeByResult(step.item);
+      // COOK-7A 下坛：按产物名反查配方（判官链 item 常为空——兜底扫原话里的成品名），地点/料/蒸馏器闸全在 probe——拒绝零状态。
+      const recipe = recipeByResult(step.item) || CELLAR_RECIPES.find((r) => (step.text || "").includes(r.result)) || null;
       if (!recipe) return { logs: [{ t: "err", text: `  没听说过「${step.item}」这个酿法。` }] };
       const probe = probeCellarDown(state, { recipeId: recipe.id });
       if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
@@ -80,8 +80,9 @@ export function stepEffect(state, step) {
     }
     case ACTION_KINDS.BREW_UP: {
       // COOK-7A 起坛：按产物名找最老一坛到期坛，地点/到期闸在 probe——拒绝零状态。
-      const hit = harvestableTanks(state).find((tk) => tk.result === step.item);
-      if (!hit) return { logs: [{ t: "err", text: `  窖里没有到期的「${step.item}」。` }] };
+      const hit = harvestableTanks(state).find((tk) => tk.result === step.item)
+        || harvestableTanks(state).find((tk) => (step.text || "").includes(tk.result));
+      if (!hit) return { logs: [{ t: "err", text: `  窖里没有到期的「${step.item || "酒"}」。` }] };
       const probe = probeCellarUp(state, { tankId: hit.tankId });
       if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
       return settleCellarUp(state, { tankId: hit.tankId });

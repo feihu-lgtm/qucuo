@@ -1,6 +1,6 @@
 // 行动识别的冻结提示词：整句只问一次，模板文本变动必须同步提升 PROMPT_VERSION，
 // 评测报告会记录版本号，保证不同模型/阈值的结果可比。
-export const PROMPT_VERSION = "intent-v3";
+export const PROMPT_VERSION = "intent-v4";
 
 export const SYSTEM_PROMPT = "你是武侠文字游戏的行动识别器，只做分类，不写剧情。严格只输出一个JSON对象，不要解释。";
 
@@ -22,6 +22,8 @@ export const TEMPLATES = Object.freeze({
     "使用物品可用物品：{useItems}",
     "拾取可用物品：{pickupItems}",
     "装备/卸下可用物品：{equipItems}",
+    "下坛酿酒可用配方成品：{brewDownItems}",
+    "起坛取酒可取酒品：{brewUpItems}",
     "方向：{directions}",
     "输出JSON：{\"actions\":[{\"text\":\"原文片段\",\"kind\":\"类别\",\"target\":\"人物或无\",\"item\":\"物品或无\",\"direction\":\"方向或无\",\"condition\":\"遇敌|到达|被拒|其他|无\",\"condition_text\":\"前提原文或空\",\"confidence\":0.0到1.0}]}",
   ].join("\n"),

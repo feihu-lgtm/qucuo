@@ -47,7 +47,7 @@ const DIR_PATTERNS = [
   ["e", new RegExp(`^(?:${DIR_PREFIX}(?:east|e)|${DIR_PREFIX}东)`)],
   ["w", new RegExp(`^(?:${DIR_PREFIX}(?:west|w)|${DIR_PREFIX}西)`)],
   ["u", new RegExp(`^(?:${DIR_PREFIX}(?:up|u)|${DIR_PREFIX}上)`)],
-  ["d", new RegExp(`^(?:${DIR_PREFIX}(?:down|d)|${DIR_PREFIX}下)`)],
+  ["d", new RegExp(`^(?:${DIR_PREFIX}(?:down|d)|${DIR_PREFIX}下(?!坛|窖|锅|厨))`)],  // 下坛/下窖/下锅是酿酒与炊事动词，不是下楼
 ];
 // W-FIX1：纯方向短令闸门——只有「真是一个移动指令」的玩家输入才允许走 parseDir
 // 纯前端秒结。自然语言长句（复合条件、地名后缀、多动作）必须完整放行进 runTurn

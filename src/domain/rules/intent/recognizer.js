@@ -113,6 +113,8 @@ export async function recognizeIntent(state, text, { classifier, onStage } = {})
     useItems: options.items[ACTION_KINDS.USE_ITEM],
     pickupItems: options.items[ACTION_KINDS.PICKUP],
     equipItems: options.items[ACTION_KINDS.EQUIP],
+    brewDownItems: options.items[ACTION_KINDS.BREW_DOWN],
+    brewUpItems: options.items[ACTION_KINDS.BREW_UP],
   }));
   const actions = validateRecognition(state, input, raw);
   return { compound: actions.length > 1 ? 1 : 0, actions };

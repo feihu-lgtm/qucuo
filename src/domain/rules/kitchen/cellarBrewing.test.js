@@ -55,6 +55,13 @@ describe("cellarBrewing 配方表与名录锁", () => {
 
 describe("下坛：地点闸与料闸拒绝零状态", () => {
   const rice = { recipeId: "brew_dm_tian" }; // 蜀南大米+甜酒曲
+  it("内层口径：鱼定村·灶房（innerRoomName）放行，别据点同房名拒绝", () => {
+    const inner = withInv(baseState({ room: { name: "鱼定村" }, innerRoomName: "灶房" }), ["蜀南大米", "甜酒曲"]);
+    expect(probeCellarDown(inner, rice).pass).toBe(true);
+    const other = withInv(baseState({ room: { name: "天都镇" }, innerRoomName: "灶房" }), ["蜀南大米", "甜酒曲"]);
+    expect(probeCellarDown(other, rice).pass).toBe(false);
+    expect(settleCellarDown(other, rice).changes.inv).toBeUndefined();
+  });
   it("非溪边小屋灶房的厨房（山间别墅一楼客厅）拒绝零状态", () => {
     const s = withInv(baseState({ room: { name: "一楼客厅" } }), ["蜀南大米", "甜酒曲"]);
     expect(probeCellarDown(s, rice).pass).toBe(false);
@@ -262,6 +269,15 @@ describe("派发链：下坛/起坛可执行", () => {
     const bad = stepEffect({ ...s, room: { name: "客房" } }, { kind: ACTION_KINDS.BREW_DOWN, item: "糯米甜酒" });
     expect(bad.logs[0].t).toBe("err");
     expect(bad.changes).toBeUndefined();
+  });
+  it("stepEffect 判官链兜底：item 为「无」时按原话扫描配方/坛名", () => {
+    const s = withInv(baseState(), ["蜀南大米", "甜酒曲"]);
+    const out = stepEffect(s, { kind: ACTION_KINDS.BREW_DOWN, item: "无", text: "下坛酿糯米甜酒" });
+    expect(cellarOf(out.changes.varTree(s.varTree)).tanks).toHaveLength(1);
+    const s2 = baseState({ varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_dm_tian", downDay: 8, dueDay: 10, state: "mature" }] } } } });
+    const out2 = stepEffect(s2, { kind: ACTION_KINDS.BREW_UP, item: "无", text: "起坛取糯米甜酒" });
+    const inv = typeof out2.changes.inv === "function" ? out2.changes.inv([]) : out2.changes.inv;
+    expect(inv[0].name).toBe("糯米甜酒");
   });
   it("stepEffect 起坛真达：产物入背包带 tags、坛消", () => {
     const s = baseState({ varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_dm_tian", downDay: 8, dueDay: 10, state: "mature" }] } } } });

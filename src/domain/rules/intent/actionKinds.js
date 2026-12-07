@@ -185,7 +185,7 @@ export const HARD_ACTION_RE = new RegExp([
 // items 按类别分开列，因为赠送含银两、拾取只看地上、装备含地上物。
 export function recognitionOptions(state) {
   const withoutNone = (options) => options.filter((option) => option !== NONE);
-  const itemKinds = [ACTION_KINDS.GIFT, ACTION_KINDS.USE_ITEM, ACTION_KINDS.PICKUP, ACTION_KINDS.EQUIP];
+  const itemKinds = [ACTION_KINDS.GIFT, ACTION_KINDS.USE_ITEM, ACTION_KINDS.PICKUP, ACTION_KINDS.EQUIP, ACTION_KINDS.BREW_DOWN, ACTION_KINDS.BREW_UP];
   return {
     kinds: KIND_LIST,
     targets: withoutNone(slotOptions(state, ACTION_KINDS.TALK, "target")),

@@ -68,7 +68,11 @@ export function hasDistiller(state) {
 // 地点闸：须在溪边小屋的灶房（homesteadHouseOf 归栋口径 + 房间须为灶房）——
 // 别处厨房（山间别墅一楼客厅/客栈灶间等）一律拒绝零状态。
 export function atCellar(state) {
+  // 内层口径：进小屋后 room.name 仍是据点「鱼定村」，房名在 innerRoomName。
+  const inner = state?.innerRoomName;
   const roomName = state?.room?.name;
+  if (inner) return inner === "灶房" && roomName === "鱼定村";
+  // 兼容直读房名（调试/旧档快照）：homesteadHouseOf 归栋锁溪边小屋。
   return roomName === "灶房" && homesteadHouseOf(roomName) === "溪边小屋";
 }
 
