@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorldHubDetail } from "./WorldHubDrawer.jsx";
 import HubBadgeMark, { SEVERITY_LABEL, badgeLabelOf } from "../../components/worldHub/HubBadgeMark.jsx";
 import WorldHubStrip from "../../components/worldHub/WorldHubStrip.jsx";
+import ClickableMap from "../../components/ClickableMap.jsx";
+import { interveneHub } from "../../../features/livingWorld/hubIntervention.js";
 import { selectActiveWorldHubs, selectWorldHubs } from "../../../store/worldHubView.js";
 import { closeWorldHub, openWorldHub, sessionUiStore } from "../../../store/sessionUiStore.js";
 
@@ -60,6 +62,66 @@ describe("各严重度渲染", () => {
     click(host.querySelector(".whub-badge"));
     expect(onOpen).toHaveBeenCalledWith("hub_x");
     expect(onNode).not.toHaveBeenCalled();
+  });
+});
+
+describe("徽章在真实大地图里可点、可按键（#927 Review）", () => {
+  const badge = { hubId: "hub_langqu_xiongshan_corridor", shortName: "狼曲熊山走廊", stageLabel: "设卡抽厘", severity: "watch", isAnchor: true };
+  const nodes = [
+    { name: "大草甸", x: 0, y: 0, explored: true, links: ["鱼定村"], reachable: true, dir: "east", dest: "大草甸", hubBadge: badge },
+    { name: "鱼定村", x: 1, y: 0, explored: true, current: true, links: ["大草甸"], dir: null, dest: "鱼定村" },
+  ];
+  const fire = (el, type) => act(() => el.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 })));
+
+  it("经 ClickableMap 渲染：按下再点徽章打开详情，不进入拖拽、不触发赶路", () => {
+    const onHubBadge = vi.fn();
+    const onGo = vi.fn();
+    render(<ClickableMap nodes={nodes} onGo={onGo} onHubBadge={onHubBadge} />);
+    const el = host.querySelector(".whub-badge");
+    expect(el.hasAttribute("data-map-node-hit-target")).toBe(true);
+    fire(el, "pointerdown");
+    fire(el, "pointerup");
+    fire(el, "click");
+    expect(onHubBadge).toHaveBeenCalledWith("hub_langqu_xiongshan_corridor");
+    expect(onGo).not.toHaveBeenCalled();
+  });
+
+  it("键盘：可 Tab 聚焦，Enter 与空格打开，其他键不响应", () => {
+    const onOpen = vi.fn();
+    render(<svg><HubBadgeMark badge={badge} pos={{ cx: 50, cy: 50, ph: 20 }} onOpen={onOpen} /></svg>);
+    const el = host.querySelector(".whub-badge");
+    expect(el.getAttribute("tabindex")).toBe("0");
+    const key = (k) => { const ev = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }); act(() => el.dispatchEvent(ev)); return ev; };
+    expect(key("Enter").defaultPrevented).toBe(true);
+    expect(key(" ").defaultPrevented).toBe(true);
+    key("a");
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("野路子逐模式报价与实际入账一致（#927 Review）", () => {
+  const strong = { 根骨: 9, 悟性: 9, 体魄: 9, 魅力: 9, 智谋: 9, 身法: 9, 气运: 9 };
+  const st = () => ({ time: 72, flags: [], char: { money: 500, special: strong },
+    varTree: { 世界: { 势力声誉: { 鱼定土司府: 30, 黑风寨: 30, 康巴马帮: 30, 打箭炉: 30, 玉泉寨: 30 } } } });
+
+  it("两种斡旋模式各自的报价 = 执行后真正到手的银两；两模式报价不同", () => {
+    const hub = selectWorldHubs(st())[0];
+    const quotes = Object.fromEntries(hub.broker.modes.map((m) => [m.id, m.cutEstimate]));
+    expect(quotes.dual_cut).not.toBe(quotes.bridge_truce);
+    for (const mode of ["dual_cut", "bridge_truce"]) {
+      const s0 = st();
+      const r = interveneHub(s0, { hubId: hub.id, optionId: "o_player_broker", brokerMode: mode });
+      expect(r.changes.char(s0.char).money - s0.char.money, mode).toBe(quotes[mode]);
+    }
+  });
+
+  it("详情里每种模式按钮与说明各报各的价", () => {
+    const hub = selectWorldHubs(st())[0];
+    render(<WorldHubDetail hub={hub} onAct={vi.fn()} />);
+    for (const m of hub.broker.modes) {
+      expect(host.textContent).toContain(`${m.label}：预估抽水 ${m.cutEstimate} 两`);
+      expect(btn(m.label).textContent).toContain(`约 ${m.cutEstimate} 两`);
+    }
   });
 });
 

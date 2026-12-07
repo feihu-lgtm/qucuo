@@ -24,11 +24,15 @@ const SEVERITY_RANK = Object.freeze({
 });
 
 // 野路子两种斡旋模式（数据声明里的 brokerConfig.modes），给详情弹窗逐个出按钮
-function brokerModesOf(hubDecl) {
+// cutEstimate 取后端逐模式精确报价（与 applyHubIntervention 入账同一公式），没有报价时为 null
+function brokerModesOf(hubDecl, brokerOption = null) {
   const cfg = (hubDecl?.options || []).find((o) => o.kind === "broker")?.brokerConfig;
   if (!cfg?.modes) return [];
   const def = cfg.defaultMode || "dual_cut";
-  return Object.entries(cfg.modes).map(([id, m]) => ({ id, label: m?.label || id, summary: m?.summary || "", baseCut: Number(m?.baseCutSilver) || 0, isDefault: id === def }));
+  return Object.entries(cfg.modes).map(([id, m]) => ({
+    id, label: m?.label || id, summary: m?.summary || "", baseCut: Number(m?.baseCutSilver) || 0, isDefault: id === def,
+    cutEstimate: Number.isFinite(brokerOption?.modeEstimates?.[id]) ? brokerOption.modeEstimates[id] : null,
+  }));
 }
 
 function buildBrokerView(brokerOption, hubView, modes = []) {
@@ -89,7 +93,7 @@ function buildHubBrief(hubView, broker) {
 
 function toHubViewModel(raw, hubDecl = null) {
   if (!raw) return null;
-  const broker = buildBrokerView(raw.brokerOption, raw, brokerModesOf(hubDecl));
+  const broker = buildBrokerView(raw.brokerOption, raw, brokerModesOf(hubDecl, raw.brokerOption));
   return {
     id: raw.id,
     name: raw.name,

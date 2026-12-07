@@ -44,14 +44,18 @@ function BrokerCard({ broker, hubId, resolved, onAct }) {
     <div className="whub-card whub-broker" data-done={broker.done ? "true" : "false"} data-state={state}>
       <div className="whub-card-title">{broker.label}<span className="whub-feas">{broker.feasibilityLabel}</span></div>
       <div className="whub-line">{broker.hint}</div>
-      <div className="whub-line whub-dim">预估抽水 {broker.cutEstimate} 两</div>
+      {modes.some((m) => Number.isFinite(m.cutEstimate)) ? modes.map((m) => (
+        <div key={`quote-${m.id || "default"}`} className="whub-line whub-dim">{m.label}：预估抽水 {Number.isFinite(m.cutEstimate) ? m.cutEstimate : broker.cutEstimate} 两</div>
+      )) : <div className="whub-line whub-dim">预估抽水 {broker.cutEstimate} 两</div>}
       {broker.activeActors?.length > 0 && <div className="whub-line whub-dim">可居中牵线：{names(broker.activeActors)}</div>}
       {broker.unavailableActors?.length > 0 && <div className="whub-line whub-block">缺席：{names(broker.unavailableActors)}</div>}
       {state === "ready" && (
         <div className="whub-actions">
           {modes.map((m) => (
             <button key={m.id || "default"} type="button" className="whub-btn" title={m.summary || undefined}
-              onClick={() => onAct?.({ hubId, optionId: broker.optionId, ...(m.id ? { brokerMode: m.id } : {}) })}>{m.label}</button>
+              onClick={() => onAct?.({ hubId, optionId: broker.optionId, ...(m.id ? { brokerMode: m.id } : {}) })}>
+              {m.label}{Number.isFinite(m.cutEstimate) ? `（约 ${m.cutEstimate} 两）` : ""}
+            </button>
           ))}
         </div>
       )}
