@@ -10,6 +10,7 @@ import { adjudicateTomeUnity } from "../../domain/rules/lore/tomeUnity.js";
 import { adjudicateCrossSwap } from "../../domain/rules/lore/crossSwap.js";
 import { consumeItem, pickGroundItem } from "../items/logic.js";
 import { recipeByResult, probeCellarDown, settleCellarDown, harvestableTanks, probeCellarUp, settleCellarUp, CELLAR_RECIPES } from "../../domain/rules/kitchen/cellarBrewing.js";
+import { compostSpoiled } from "../../domain/rules/economy/spoilage.js";
 import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 
 export function findStepNpc(state, step) {
@@ -90,6 +91,15 @@ export function stepEffect(state, step) {
       const probe = probeCellarUp(state, { tankId: hit.tankId });
       if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
       return settleCellarUp(state, { tankId: hit.tankId });
+    }
+    case ACTION_KINDS.COMPOST: {
+      // 沤肥（COOK-8）：找背包里第一件同名且已馊的料，走 spoilage 域地点闸+账——
+      // 没馊/不在溪边小屋/找不到一律零状态（err 行事实，不预制正文）。
+      const idx = (state.inv || []).findIndex((it) => itemNameOf(it) === step.item);
+      if (idx < 0) return { logs: [{ t: "err", text: `  背包里没有「${step.item}」。` }] };
+      const res = compostSpoiled(state, idx);
+      if (!res) return { logs: [{ t: "err", text: `  「${step.item}」还馊不到沤肥的时候，或此地埋不得。` }] };
+      return res;
     }
     case ACTION_KINDS.EQUIP: {
       const found = findInvItem(state, step.item, step.itemId);

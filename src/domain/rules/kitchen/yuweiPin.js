@@ -117,11 +117,13 @@ export function yuweiStarChanges(state) {
 // ── ③大阵仗定星翼（COOK-8）──
 // 米酒配甜事实判定：席上有米酒类（名含「米酒」或青稞酒/青稞酒酿）且小吃线带甜味型——
 // 只认真实事实快照（呈菜 tasteTags 与酒水名），不许拿总分倒推。
+// 米酒系判定以 tags 含 "米酒" 为主（听调 COOK-7A 给米酒系成品打 tag），名字白名单仅兜底旧档。
 export const RICE_WINE_NAMES = Object.freeze(["米酒", "青稞酒", "青稞酒酿", "陈年青稞酒"]);
-export function grandSweetWineApplies({ drinkNames = [], snackTasteTags = [] } = {}) {
-  const wine = (drinkNames || []).some((n) => RICE_WINE_NAMES.some((w) => String(n || "").includes(w)));
+export function grandSweetWineApplies({ drinkNames = [], drinkItems = [], snackTasteTags = [] } = {}) {
+  const tagHit = (drinkItems || []).some((it) => Array.isArray(it?.tags) && it.tags.includes("米酒"));
+  const nameHit = (drinkNames || []).some((n) => RICE_WINE_NAMES.some((w) => String(n || "").includes(w)));
   const sweet = (snackTasteTags || []).some((t) => ["甜", "蜜甜", "回甜"].includes(t));
-  return wine && sweet;
+  return (tagHit || nameHit) && sweet;
 }
 
 // 大阵仗判档：lines 四线实际呈菜分（各 25% 硬结构），米酒配甜成立小吃线 +10 真实消费

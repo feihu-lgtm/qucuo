@@ -94,6 +94,128 @@ describe("②沤肥：地点闸+账幂+异变翻倍", () => {
   });
 });
 
+describe("修①文字意图派发：沤肥经封闭集 COMPOST 真落地（非 UI 通道）", () => {
+  it("stepEffect COMPOST 找馊料沤肥成功；没馊 err 零状态", async () => {
+    const { stepEffect } = await import("../../../features/intent/logic.js");
+    const { ACTION_KINDS } = await import("../intent/actionKinds.js");
+    const spoiledItm = item("熊山松茸", "菜", { bornDay: 0 });
+    const st = { room: { name: "溪边小屋" }, inv: [spoiledItm], time: 9 * 24, varTree: { 世界: {} }, flags: [] };
+    const res = stepEffect(st, { kind: ACTION_KINDS.COMPOST, item: "熊山松茸" });
+    expect(res?.changes?.inv).toBeTruthy();
+    expect(res.changes.inv(st.inv).length).toBe(0);
+    expect(compostLedgerOf(res.changes.varTree(st.varTree)).batches).toBe(1);
+    // 不在小屋拒
+    const away = stepEffect({ ...st, room: { name: "天都镇" } }, { kind: ACTION_KINDS.COMPOST, item: "熊山松茸" });
+    expect(away.changes).toBeUndefined();
+    expect(away.logs[0].t).toBe("err");
+  });
+  it("slotOptions COMPOST 候选只列馊料", async () => {
+    const { slotOptions, ACTION_KINDS } = await import("../intent/actionKinds.js");
+    const st = {
+      inv: [item("熊山松茸", "菜", { bornDay: 0 }), item("熊山花椒", "调料", { bornDay: 0 })],
+      time: 9 * 24, room: { name: "溪边小屋" },
+    };
+    const opts = slotOptions(st, ACTION_KINDS.COMPOST, "item");
+    expect(opts).toContain("熊山松茸");
+    expect(opts).not.toContain("熊山花椒"); // 调料不坏不进候选
+  });
+});
+
+describe("修④一致性：背包判馊⇔沤肥判馊同一日历", () => {
+  it("freshnessOf 与 compostSpoiled 同用 dayOfTime——边界日两端判定一致", async () => {
+    const { dayOfTime } = await import("./pouch.js");
+    // 菜 4 天架：bornDay d0，第 8 天恰转「馊了」——用 calendarOf 真实日序构造 state.time
+    const born = 0;
+    const itm = item("熊山松茸", "菜", { bornDay: born });
+    // 找一个 time 使 dayOfTime(time)=8（馊边界）
+    let t = 0;
+    for (let cand = 0; cand < 24 * 40; cand += 1) { if (dayOfTime(cand) === 8) { t = cand; break; } }
+    const st = { room: { name: "溪边小屋" }, inv: [itm], time: t, varTree: { 世界: {} } };
+    expect(freshnessOf(itm, dayOfTime(t)).state).toBe("馊了"); // 背包侧判馊
+    expect(compostSpoiled(st, 0)).toBeTruthy(); // 沤肥侧同判——不一致会 null
+    // 前一天：两端一致不馊
+    let t2 = 0;
+    for (let cand = 0; cand < 24 * 40; cand += 1) { if (dayOfTime(cand) === 7) { t2 = cand; break; } }
+    expect(freshnessOf(itm, dayOfTime(t2)).state).not.toBe("馊了");
+    expect(compostSpoiled({ ...st, time: t2 }, 0)).toBeNull();
+  });
+});
+
+describe("修⑤米酒 tags 优先、名字兜底", () => {
+  it("tags 含米酒即算（无名也可）；无 tag 按名字白名单兜底；皆非不算", () => {
+    expect(grandSweetWineApplies({ drinkItems: [{ name: "无名佳酿", tags: ["米酒", "酒"] }], snackTasteTags: ["甜"] })).toBe(true);
+    expect(grandSweetWineApplies({ drinkNames: ["青稞酒"], snackTasteTags: ["甜"] })).toBe(true); // 兜底不破
+    expect(grandSweetWineApplies({ drinkItems: [{ name: "烧刀子", tags: ["酒"] }], snackTasteTags: ["甜"] })).toBe(false);
+  });
+});
+
+describe("修⑥双链实证：馊料下锅→黑暗料理成品→暗器可掷/知音可送（全真实函数）", () => {
+  it("judgeFreestyleCook 馊料过半→tier 黑暗料理+deliberateDark true", async () => {
+    const { judgeFreestyleCook } = await import("./cookAlchemy.js");
+    const spoiled1 = item("熊山松茸", "菜", { bornDay: 0 });
+    const spoiled2 = item("狼曲冷水鱼", "鱼", { bornDay: 0 });
+    const verdict = judgeFreestyleCook({
+      special: { 根骨: 5, 悟性: 5 }, ledger: null, techniqueId: "炖",
+      cookware: null, items: [spoiled1, spoiled2], day: 99,
+    });
+    expect(verdict.tier).toBe("黑暗料理");
+    expect(verdict.deliberateDark).toBe(true);
+    expect(verdict.reasons).toContain("馊料过半");
+    // 新鲜料对照：deliberateDark false 且不一定黑暗
+    const fresh = judgeFreestyleCook({
+      special: { 根骨: 5, 悟性: 5 }, ledger: null, techniqueId: "炖",
+      cookware: null, items: [item("熊山松茸", "菜", { bornDay: 98 })], day: 99,
+    });
+    expect(fresh.deliberateDark).toBe(false);
+  });
+  it("成品 darkDish 印记→battleItemKind=throw 且 darkDishPayload 真出四槽结构", async () => {
+    const { battleItemKind } = await import("../combat/battleItems.js");
+    const { darkDishPayload } = await import("./cookAlchemy.js");
+    const dish = { name: "无名黑暗料理", category: "food", darkDish: true, toxic: 50, tags: ["食品", "菜肴"] };
+    expect(battleItemKind(dish)).toBe("throw"); // 暗器可掷（COOK-5 通道）
+    const payload = darkDishPayload({ toxicLoad: 50, nausea: 70, rng: () => 0.1 });
+    expect(payload.hits.length).toBeGreaterThan(0); // 真命中状态槽
+    expect(payload.hits.every((h) => ["淬毒", "气乱", "昏厥点", "麻穴"].includes(h.status))).toBe(true);
+  });
+  it("成品 darkDish 印记→exchange darkGiftHook 知音真送（好感实涨）", async () => {
+    const { darkGiftHook } = await import("./cookAlchemy.js");
+    const dish = { name: "无名黑暗料理", category: "food", darkDish: true, tags: ["食品", "菜肴"] };
+    const npc = { name: "怪客", culinary: { weirdoDarkLover: true } };
+    const res = darkGiftHook({ state: { varTree: {} }, npc, item: dish, nextInv: [], rng: () => 0.5 });
+    expect(res).toBeTruthy();
+    expect(res.logs[0].text).toContain("知音");
+    const vt = res.changes.varTree({ 世界: {}, 角色: {} });
+    expect(vt.角色.怪客.好感度).toBeGreaterThanOrEqual(15); // 知音 +15~25 实涨
+  });
+});
+
+describe("venue 断点补：馊料黑暗料理盛出打包入包，烂菜照吃不误", () => {
+  const mk = (inv) => ({
+    inv, skills: [], flags: [], day: 2, time: { totalHours: 48 },
+    char: { money: 100, moveset: [], special: { 体魄: 5 }, hp: [50, 100] },
+    varTree: { 世界: {} },
+  });
+  const args = { dish: { name: null }, materials: ["熊山松茸"], techniqueId: "炖", cookwareId: "jiutieguo", buildingName: "灶房" };
+  it("馊料主用：成品 darkDish 入包不吃（hp 不变）；低分烂菜仍照原口径吃", async () => {
+    const { cookMeal } = await import("../../../features/buildings/venue.js");
+    // 馊料两件过半——bornDay 0 距 day 早已馊透
+    const spoiledInv = [
+      { name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: -100 },
+      { name: "狼曲冷水鱼", category: "misc", tags: ["食材", "鱼"], bornDay: -100 },
+    ];
+    const r = cookMeal(mk(spoiledInv), { ...args, materials: ["熊山松茸", "狼曲冷水鱼"] });
+    expect(r.changes?.char).toBeUndefined(); // 没吃——不回血
+    const packed = typeof r.changes.inv === "function" ? r.changes.inv(spoiledInv) : r.changes.inv;
+    const dark = packed.find((it) => it?.darkDish === true);
+    expect(dark, "成品须带 darkDish 印记入包").toBeTruthy();
+    expect(dark.tags).toContain("菜肴");
+    // 对照：新鲜好料正常菜照吃回血（既有行为不破）
+    const freshInv = [{ name: "牦牛腱子肉", category: "misc", tags: ["食材", "肉"] }];
+    const r2 = cookMeal(mk(freshInv), { ...args, materials: ["牦牛腱子肉"] });
+    expect(r2.changes?.char?.hp?.[0]).toBeGreaterThan(50);
+  });
+});
+
 describe("③黑暗料理管线：馊料主用触发黑暗料理判（既有管线锁死）", () => {
   it("cookAlchemy 判词含馊料主用→黑暗料理（管线已通，本测试锁死不断裂）", async () => {
     const src = await import("./cookAlchemy.js");

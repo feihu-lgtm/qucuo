@@ -123,11 +123,9 @@ export function pinTierForGrand(lines, { riceWineSweetBonus = 0 } = {}) {
   if (scores.some((v) => !Number.isFinite(v) || v <= 0)) return 0;
   const snackIdx = GRAND_LINES.indexOf("小吃");
   if (riceWineSweetBonus > 0) scores[snackIdx] = Math.min(100, scores[snackIdx] + riceWineSweetBonus);
-  const avg = scores.reduce((a, b) => a + b, 0) / GRAND_LINES.length;
-  for (const { score, tier } of PIN_TIERS) {
-    if (avg >= score) return tier;
-  }
-  return 0;
+  // 判档复用 pinTierForScores 同一 PIN_TIERS 阈值循环（主审修：不复制第二份）——
+  // 四线各 25% 等价于四线求均值，与 pinTierForScores 的 mean 口径一致。
+  return pinTierForScores(scores);
 }
 
 export function readYuweiStars(varTree) {

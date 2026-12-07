@@ -141,6 +141,7 @@ const inventoryCommands = [
   ["homesteadCook", CATEGORY.LOCAL, "家园做饭"],
   ["homesteadWine", CATEGORY.LOCAL, "家园酿酒"],
   ["homesteadGarden", CATEGORY.LOCAL, "家园种植"],
+  ["homesteadCompost", CATEGORY.LOCAL, "家园沤肥"],
   ["homesteadLeisure", CATEGORY.LOCAL, "家园休闲操作"],
   ["cellarBrewDown", CATEGORY.LOCAL, "酒窖下坛"],
   ["cellarBrewUp", CATEGORY.LOCAL, "酒窖起坛"],

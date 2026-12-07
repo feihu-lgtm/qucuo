@@ -4,7 +4,7 @@
 //   ②黑暗料理——馊料本就可下锅（cookArt 评分已扣 -30、cookAlchemy 判黑暗料理），
 //     本模块只提供「故意下锅」的事实判定辅助，不进 UI。
 // 铁律：堆肥账落 varTree 不建平行库存；地点闸不到场零状态；概率翻倍必须可测（有账 vs 无账）。
-import { freshnessOf } from "./pouch.js";
+import { freshnessOf, dayOfTime } from "./pouch.js";
 import { homesteadHouseOf } from "../map/homestead.js";
 
 export const COMPOST_KEY = "堆肥";
@@ -34,7 +34,8 @@ export function compostSpoiled(state, invIndex) {
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   const item = inv[invIndex];
   if (!item || typeof item !== "object") return null;
-  const day = Math.max(0, Math.floor(Number(state?.time || 0) / 24));
+  // 日历口径与 bornDay/freshnessOf 同源（pouch.dayOfTime=calendarOf，主审修：time/24 会错日判馊）
+  const day = dayOfTime(state?.time);
   if (freshnessOf(item, day).state !== "馊了") return null;
   return {
     changes: {
