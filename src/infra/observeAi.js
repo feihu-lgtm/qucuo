@@ -1,6 +1,7 @@
 import { turnMonitor } from "./turnMonitor.js";
 import { getApiModel } from "./apiModel.js";
 import { scrubCredentialPatterns } from "./textRedaction.js";
+import { normalizeCacheUsage, prefixFingerprint, staticPrefixText } from "./promptCache.js";
 
 export const observed = Symbol("observed-ai");
 
@@ -31,12 +32,10 @@ export async function observeAi(messages, opts, request) {
     // W-FIX3：补 OpenAI 兼容中转常见变体——顶层 usage.cached_tokens 与
     // usage.prompt_cache_hit_tokens（部分中转不走 prompt_tokens_details 嵌套），
     // 排查 cachedTokens 全零是字段名差异还是前缀不足 1024 tokens。
-    const cachedTokens = usage?.prompt_tokens_details?.cached_tokens
-      ?? usage?.cache_read_input_tokens
-      ?? usage?.cachedContentTokenCount
-      ?? usage?.cached_tokens
-      ?? usage?.prompt_cache_hit_tokens
-      ?? 0;
+    // CACHE-2：归一读命中 cachedTokens、写入 cacheWriteTokens（Anthropic cache_creation）与输入总量，
+    // 外加系统前缀指纹 prefixHash——回合间指纹不变、命中数却掉零，就是前缀之外的断点出了问题。
+    const { cachedTokens, cacheWriteTokens, promptTokens } = normalizeCacheUsage(usage);
+    const prefixHash = prefixFingerprint(staticPrefixText(opts.systemPrompt));
     // A1：dev 下短调用（disableThinking→reasoning_effort minimal）思考 token 超 200
     // 说明中转/端点吞了思考档参数——警告进 turnMonitor 全流程日志（TraceViewer 可见），
     // 只记模型与调用 id，不记正文/密钥。
@@ -48,7 +47,7 @@ export async function observeAi(messages, opts, request) {
         reasoningTokens,
       });
     }
-    call.end({ success: true, response: result.text, finishReason: result.finishReason, usage, cachedTokens });
+    call.end({ success: true, response: result.text, finishReason: result.finishReason, usage, cachedTokens, cacheWriteTokens, promptTokens, prefixHash });
     return result;
   } catch (error) {
     call.end({ success: false, error: scrubCredentialPatterns(String(error?.message || error)), httpStatus: error?.httpStatus });

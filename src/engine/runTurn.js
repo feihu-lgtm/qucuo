@@ -4,7 +4,7 @@ import { step as traceStep } from "../infra/actionTrace.js";
 import { PHASE, turnMonitor } from "../infra/turnMonitor.js";
 import { evolveKnowledgeSync, runRecall } from "./act/memoryLayer.js";
 import { formatRecallEntries } from "./ports/recallBlock.js";
-import { buildHistBlock, histBlockSavings } from "../domain/rules/memory/histWindow.js";
+import { buildHistBlock, histWindowPlan, histBlockSavings } from "../domain/rules/memory/histWindow.js";
 import { bindTurnAi, createWebAi } from "./ports/ai.js";
 import { assemblePrompt } from "./prompt/assemblePrompt.js";
 import { getApiModel } from "../content/apiModel.js";
@@ -114,17 +114,9 @@ async function runTurnSteps(ctx, cmd, opts) {
   ));
   const isTalk = !!ctx.isTalk;
   const isSettle = !!opts.settle || !!ctx.isSettle;
-  const contextWindow = ctx.apiCfg?.contextWindow || 16;
-  const histWindow = isSettle ? 6 : isTalk ? Math.max(contextWindow, 20) : contextWindow;
-  const anchorStep = histWindow >= 12 ? 12 : 0;
-  const start = anchorStep
-    ? Math.floor(Math.max(0, mainConvo.length - histWindow) / anchorStep) * anchorStep
-    : Math.max(0, mainConvo.length - histWindow);
+  // CACHE-2：对话轮与全量轮共用锚定窗口计划（histWindow.js），交替回合 [前情提要] 锚段逐字节一致
+  const { start, opts: histOpts } = histWindowPlan(mainConvo.length, { contextWindow: ctx.apiCfg?.contextWindow || 16, isTalk, isSettle });
   const histSource = mainConvo.slice(start);
-  const histOpts = {
-    recentPairs: isTalk ? 3 : 2,
-    ...(anchorStep ? { maxSummaries: Math.max(12, histWindow), anchorStep } : {}),
-  };
   const hist = buildHistBlock(histSource, histOpts);
   const historySavings = histBlockSavings(histSource, histOpts);
   if (historySavings.savedChars > 0) {

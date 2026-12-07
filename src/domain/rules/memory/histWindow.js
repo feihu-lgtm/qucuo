@@ -32,6 +32,8 @@ const DEFAULTS = {
   budgetChars: 1200,   // 这一块的字数预算；超了先丢最旧的摘要
   rawClip: 500,        // 单条原始的截断长度（与 commitRound 存的一致）
   anchorStep: 0,       // >0 时按步长冻结 [前情提要] 前缀边界，中间差量落 [近期前情]
+  anchorLen: null,     // CACHE-2：锚段确切条数（由 histWindowPlan 从同一个量化 epoch 推出起点与终点）
+  deltaShare: 0.4,     // CACHE-2：有锚段时 [近期前情] 的确定性预算份额（余下归 [前情提要]，互不挤占）
 };
 
 // 从一条 convo 记录里取"这一轮发生了什么"的短摘要。
@@ -76,29 +78,35 @@ export function buildHistBlock(convo, opts = {}) {
   const recent = recentCount ? list.slice(-recentCount) : [];
   const older = recentCount ? list.slice(0, -recentCount) : list;
   const anchorStep = Number.isFinite(o.anchorStep) && o.anchorStep > 0 ? Math.floor(o.anchorStep) : 0;
-  const anchoredLen = anchorStep ? Math.floor(older.length / anchorStep) * anchorStep : older.length;
+  // 锚段条数：histWindowPlan 给了确切值（起点与终点出自同一 epoch）就照用；否则按旧口径对齐步长。
+  const anchored = Number.isFinite(o.anchorLen) || anchorStep > 0;
+  const anchoredLen = Number.isFinite(o.anchorLen) ? Math.max(0, Math.min(older.length, o.anchorLen))
+    : anchorStep ? Math.floor(older.length / anchorStep) * anchorStep : older.length;
   const anchoredOlder = older.slice(0, anchoredLen);
   const deltaOlder = older.slice(anchoredLen);
+  // 预算按确定性份额切开：[近期前情] 至多 deltaShare，[前情提要] 用其余——
+  // 尾段长短每回合在变，但它挤不到锚段，锚段裁剪只随 epoch 变（不锚定时整份预算归前情）。
+  // 首个锚段形成前（anchoredLen 为 0）[前情提要] 是空的，整份预算都给 [近期前情]，不白留份额
+  const deltaBudget = !anchored ? 0 : anchoredLen > 0 ? Math.round(o.budgetChars * o.deltaShare) : o.budgetChars;
+  const lineOf = (m) => { const s = summarize(m); return s ? `${roomTag(m)}${label(m.role)} ${s}` : ""; };
+  // 从新到旧填进各自预算，再倒回时间顺序；超预算：更旧的一律不要
+  const fill = (entries, budget, cap) => {
+    const out = [];
+    let used = 0;
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (out.length >= cap) break;
+      const line = lineOf(entries[i]);
+      if (!line) continue;
+      if (used + line.length > budget) break;
+      out.unshift(line);
+      used += line.length;
+    }
+    return out;
+  };
 
-  // ── 前情：冻结边界内更早那些轮的摘要，从新到旧填进预算，再倒回时间顺序 ──
-  const picked = [];
-  let used = 0;
-  for (let i = anchoredOlder.length - 1; i >= 0; i--) {
-    if (picked.length >= o.maxSummaries) break;
-    const s = summarize(anchoredOlder[i]);
-    if (!s) continue;
-    const line = `${roomTag(anchoredOlder[i])}${label(anchoredOlder[i].role)} ${s}`;
-    if (used + line.length > o.budgetChars) break;   // 超预算：更旧的一律不要
-    picked.unshift(line);
-    used += line.length;
-  }
-
-  const deltaLines = deltaOlder
-    .map((m) => {
-      const s = summarize(m);
-      return s ? `${roomTag(m)}${label(m.role)} ${s}` : "";
-    })
-    .filter(Boolean);
+  // ── 前情：冻结边界内更早那些轮的摘要 ──
+  const picked = fill(anchoredOlder, o.budgetChars - deltaBudget, o.maxSummaries);
+  const deltaLines = anchored ? fill(deltaOlder, deltaBudget, deltaOlder.length) : deltaOlder.map(lineOf).filter(Boolean);
 
   const parts = [];
   if (picked.length) {
@@ -128,4 +136,25 @@ export function histBlockSavings(convo, opts = {}) {
     .map(m => `${label(m.role)} ${String(m.content || "").slice(0, o.rawClip)}`).join("\n");
   const now = buildHistBlock(list, opts);
   return { legacyChars: legacy.length, nowChars: now.length, savedChars: Math.max(0, legacy.length - now.length) };
+}
+
+// CACHE-2 主回合历史窗口计划（纯函数，runTurn 用）：锚段的起点与终点都从同一个量化 epoch 推出——
+//   epoch = ⌊(长度 − 保留)/12⌋，锚段终点 = epoch×12，起点 = 终点 − 锚段跨度（跨度为 12 的整数倍）；
+// 所以长度每增 12 条锚段才整体换一次，连续回合绝不两次击穿 [前情提要] 断点。终点之后（至少保留 6 条）
+// 是不缓存的动态尾段：[近期前情] 摘要与 [最近对话] 原文。对话轮与全量轮同一计划，交替时锚段逐字节相同；
+// 结算轮短窗不设锚；窗口调到 12 以下＝要短历史，照原窗口不设锚（缓存让位于设置）。
+// 返回 { start, opts }：mainConvo.slice(start) 交 buildHistBlock(…, opts)。
+export const ANCHOR_STEP = 12;
+export const ANCHOR_RESERVE = 6; // 对话轮最多保留 3 对原文
+export function histWindowPlan(length, { contextWindow = 16, isTalk = false, isSettle = false } = {}) {
+  const len = Math.max(0, Number(length) || 0);
+  const recentPairs = isTalk ? 3 : 2;
+  if (isSettle) return { start: Math.max(0, len - 6), opts: { recentPairs } };
+  if (contextWindow < ANCHOR_STEP) return { start: Math.max(0, len - (isTalk ? Math.max(contextWindow, 20) : contextWindow)), opts: { recentPairs } };
+  const window = Math.max(contextWindow, 20);
+  // 跨度向上取整：刚换段时 len − start = 尾段(≥保留) + 跨度 ≥ 窗口，设定窗口内的消息不会提前丢在外面
+  const span = ANCHOR_STEP * Math.max(1, Math.ceil((window - ANCHOR_RESERVE) / ANCHOR_STEP));
+  const anchorEnd = Math.floor(Math.max(0, len - ANCHOR_RESERVE) / ANCHOR_STEP) * ANCHOR_STEP;
+  const start = Math.max(0, anchorEnd - span);
+  return { start, opts: { recentPairs, maxSummaries: Math.max(12, window), anchorLen: anchorEnd - start } };
 }

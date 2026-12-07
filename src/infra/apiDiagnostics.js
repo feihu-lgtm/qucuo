@@ -1,4 +1,5 @@
 import { observeAi } from "./observeAi.js";
+import { mergeStreamUsage } from "./promptCache.js";
 import { readSSE, stripReasoning } from "./apiSse.js";
 import { getApiModel } from "./apiModel.js";
 import {
@@ -64,9 +65,10 @@ async function requestStream(cfg, systemPrompt, messages, onChunk, opts) {
         } else if (eventData.type === "message_delta") {
           // Anthropic 在 message_delta 事件里给出最终 stop_reason 和累计 output token
           if (eventData.delta?.stop_reason) finishReason = eventData.delta.stop_reason;
-          if (eventData.usage) usage = { ...usage, ...eventData.usage };
+          // CACHE-2：message_delta 缺字段或给 0 时不得冲掉 message_start 带来的缓存命中数
+          if (eventData.usage) usage = mergeStreamUsage(usage, eventData.usage);
         } else if (eventData.type === "message_start" && eventData.message?.usage) {
-          usage = { ...usage, ...eventData.message.usage };
+          usage = mergeStreamUsage(usage, eventData.message.usage);
         }
       });
 
