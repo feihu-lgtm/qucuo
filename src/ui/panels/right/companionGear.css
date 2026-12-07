@@ -1,0 +1,59 @@
+/* 队友装备三槽面板（CompanionGearPanel.jsx）：夜色令牌、圆角 0/2px、零硬编码颜色 */
+.cg-toggle {
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--text-sub);
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.cg-toggle[data-on="true"] { border-color: var(--accent); color: var(--accent); }
+.cg-panel {
+  border-left: 1px solid var(--hairline);
+  margin: 2px 0 8px 8px;
+  padding: 4px 0 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cg-slot-row { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.cg-slot-label { color: var(--text-dim); font-size: var(--fs-xs); width: 2.6em; flex-shrink: 0; }
+.cg-icon { width: 24px; height: 24px; border-radius: 0; flex-shrink: 0; object-fit: cover; }
+.cg-icon-empty { display: inline-block; border: 1px dashed var(--hairline); }
+.cg-item { color: var(--text); font-size: var(--fs-sm); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-item[data-quality="绿"] { color: var(--quality-green); }
+.cg-item[data-quality="蓝"] { color: var(--quality-blue); }
+.cg-item[data-quality="紫"] { color: var(--quality-purple); }
+.cg-item[data-quality="橙"] { color: var(--quality-orange); }
+.cg-item[data-quality="红"] { color: var(--quality-red); }
+.cg-empty { color: var(--text-dim); }
+.cg-stat { color: var(--text-dim); font-size: var(--fs-xs); margin-left: 6px; }
+.cg-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.cg-btn {
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--text-sub);
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.cg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cg-pick { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px 2.6em; }
+.cg-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  border-radius: 0;
+  font: inherit;
+  padding: 2px 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.cg-note { color: var(--text-dim); font-size: var(--fs-xs); }
+.cg-foot { display: flex; justify-content: flex-end; }

@@ -10,6 +10,7 @@ import {
 } from "../../features/narrator/logic.js";
 import { switchCompanion } from "../../features/companion/logic.js";
 import { SEA_OF_MIND } from "../../domain/rules/narrator/seaOfMind.js";
+import { companionEquipAction } from "../../domain/rules/companion/companionEquip.js";
 
 export function usePlayerActionHandlers({ noteAction, setInnerRoomName, seaReturnRef, captureUndo }) {
   const handleComfort = useCallback((actionKey) => applyResult(featureCtx(), () => {
@@ -52,5 +53,13 @@ export function usePlayerActionHandlers({ noteAction, setInnerRoomName, seaRetur
     if (result.changes) setTimeout(() => setInnerRoomName(back.inner), 0);
   }, { feature: "narrator.leaveSeaOfMind" }), [captureUndo, setInnerRoomName]);
 
-  return { handleComfort, handleSwitchCompanion, handleResolveTrauma, enterSeaOfMind, leaveSeaOfMind };
+  // 队友装备三槽自由拆装：{ action: "equip"|"unequip"|"unequipAll", key, itemId?, slot? }；
+  // 被拒（留守异地、主角正穿着、任务道具……）只落提示不占撤销点
+  const handleCompanionEquip = useCallback((payload) => applyResult(featureCtx(), () => {
+    const result = companionEquipAction(gameStore.getState(), payload);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "companion.equip" }), [captureUndo]);
+
+  return { handleComfort, handleSwitchCompanion, handleResolveTrauma, enterSeaOfMind, leaveSeaOfMind, handleCompanionEquip };
 }
