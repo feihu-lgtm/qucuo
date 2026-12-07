@@ -40,7 +40,7 @@ describe("全库任务清晰度与管线守卫", () => {
 
   it("questNotYetReason 给出明确去向或条件，绝不返回模糊的「这一步还没到时候」", () => {
     const act1 = QUCUO_QUESTS.find((q) => q.id === "sutang_1_xibian");
-    const s3 = act1.stages[2];
+    const s3 = act1.stages.find((s) => s.id === "s3_pot");
     const wrongRoom = {
       room: { name: "鱼定村", npcs: [] },
       innerRoomName: "歇马居",

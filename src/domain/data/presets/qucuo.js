@@ -124,10 +124,7 @@ export const QUCUO_PRESET = {
       { name: "杂货商人", id: "merchant", brief: "村头摆摊货郎冯四，从雅江赊货进村", carry: [{ name: "杂货担子", category: "misc", quality: "白" }, { name: "粗布钱袋", category: "misc", quality: "白" }] },
     ],
     items: [
-      // 群友补偿：村口地上散落的物件，玩家可拾。都带全 quality/category，
-      // 不会再出现界石那种 (undefined)。宝剑给绿品质(比开局白枪强一档)，
-      // 铜铃对应此前"叙事说捡到风铃却没进包"那个 bug 里的物件。
-      { name: "旧青锋剑", id: "gift_sword", category: "weapon", quality: "绿", atk: 14, desc: "村口土里半掩着的一把青锋剑，剑身还算齐整，不知是哪位过路侠客遗落的。" },
+      // 村口地上散落的物件，玩家可拾。
       { name: "铜铃", id: "gift_bell", category: "misc", quality: "白", desc: "一枚蒙着泥垢的半旧铜制马铃，入手沉甸甸的，想是过路人遗落的物件。" },
     ],
   },
