@@ -13,14 +13,17 @@ import "./organizer.css";
 function OrganizerBody({ mode, target, state, handlers, onMode, onTarget }) {
   // 换类别或换场次时由外层按 key 重挂本组件，草稿随之重起
   const [config, setConfig] = useState(() => (mode === "paoma" ? draftConfig("paoma") : feastDraftFor(state, target?.id)));
-  const preview = useMemo(() => (mode === "paoma" || target ? previewOrganizer(state, { mode, id: target?.id, config }) : null), [state, mode, target, config]);
+  const preview = useMemo(() => (target ? previewOrganizer(state, { mode, id: target.id, config, monthIndex: target.monthIndex }) : null), [state, mode, target, config]);
   const targets = organizerTargets(state);
-  const record = mode === "paoma" ? targets.paoma : target;
-  const locked = Boolean(record?.configured);
+  const record = target;
+  // 已定后台：配置器展示存档里的配置并锁住；只有未定时才用本地草稿（Review 修）
+  const locked = preview ? preview.source !== "draft" : true;
+  const shown = locked && preview ? preview.config : config;
   const setup = () => (mode === "paoma" ? handlers.handlePaomaFair?.("organizerSetup", { config }) : handlers.handleOrganizerSetup?.(target.id, config));
-  const vendors = () => (mode === "paoma" ? handlers.handlePaomaFair?.("organizerVendors", {}) : handlers.handleOrganizerVendors?.(target.id));
+  const vendors = () => (mode === "paoma" ? handlers.handlePaomaFair?.("organizerVendors", { monthIndex: target.monthIndex }) : handlers.handleOrganizerVendors?.(target.id));
   const setupBlock = locked ? "后台已经定过了——一言既出，驷马难追"
-    : !preview?.valid ? preview?.errors[0] : !preview.affordable ? `垫付加聘金共 ${preview.dueNow} 两，腰包掏不出` : null;
+    : mode === "paoma" && !target?.current ? "往届会期已过，只能补结招商账"
+      : !preview?.valid ? preview?.errors[0] : !preview.affordable ? `垫付加聘金共 ${preview.dueNow} 两，腰包掏不出` : null;
   return (
     <div className="og-body">
       <div className="og-modes" role="tablist" aria-label="后台类别">
@@ -37,11 +40,19 @@ function OrganizerBody({ mode, target, state, handlers, onMode, onTarget }) {
           ))}
         </div>
       )}
-      {mode === "paoma" && <div className="og-targets og-dim">第 {targets.paoma.monthIndex} 届跑马会期 · 后山平台会首大帐{targets.paoma.configured ? " · 已定" : ""}</div>}
+      {mode === "paoma" && (
+        <div className="og-targets">
+          {targets.editions.map(e => (
+            <button type="button" key={e.id} className="og-op" data-on={e.id === target?.id} onClick={() => onTarget(e.id)}>
+              第 {e.monthIndex} 届{e.current ? "（当届）" : "（往届未结账）"}{e.configured ? " · 已定" : ""}{e.ended ? " · 已散" : ""}
+            </button>
+          ))}
+        </div>
+      )}
       {preview && (
         <>
           <div className="og-main">
-            <OrganizerConfigurator mode={mode} config={config} preview={preview} money={state.char?.money ?? 0} onChange={setConfig} locked={locked} />
+            <OrganizerConfigurator mode={mode} config={shown} preview={preview} money={state.char?.money ?? 0} onChange={setConfig} locked={locked} />
             <BuyerBook preview={preview} />
           </div>
           <LedgerBar preview={preview} />
@@ -52,7 +63,7 @@ function OrganizerBody({ mode, target, state, handlers, onMode, onTarget }) {
             </span>
             <span className="og-act">
               <button type="button" className="og-btn" disabled={!locked || record?.settled} onClick={vendors}>招商唱账结算</button>
-              <small className="og-dim">{record?.settled ? "招商已结算" : locked ? "认购簿一出即定；结余归你，超支自掏腰包" : "先定后台"}</small>
+              <small className="og-dim">{record?.settled ? "招商已结算（认购簿为存档实账）" : locked ? (preview?.ended ? "会期已散：不再招新，只按垫付与拨银对冲硬开支清账" : "认购簿一出即定；结余归你，超支自掏腰包") : "先定后台"}</small>
             </span>
           </div>
         </>
@@ -71,12 +82,14 @@ function OrganizerScreen({ handlers = {} }) {
   const state = useMemo(() => ({ varTree, room, char, time, paomaFestival }), [varTree, room, char, time, paomaFestival]);
   if (!open) return null;
   const targets = organizerTargets(state);
-  const target = open.mode === "feast" ? (targets.feasts.find((f) => f.id === open.id) || targets.feasts[0] || null) : null;
+  const target = open.mode === "feast"
+    ? (targets.feasts.find((f) => f.id === open.id) || targets.feasts[0] || null)
+    : (targets.editions.find((e) => e.id === open.id) || targets.editions[0]);
   return (
     <ModalShell title="组织者后台" onClose={closeOrganizer} layer="screen" panelClassName="organizer-panel">
       <OrganizerBody key={`${open.mode}|${target?.id || ""}`} mode={open.mode} target={target} state={state} handlers={handlers}
-        onMode={(mode) => openOrganizer(mode, mode === "feast" ? target?.id || null : null)}
-        onTarget={(id) => openOrganizer("feast", id)} />
+        onMode={(mode) => openOrganizer(mode, null)}
+        onTarget={(id) => openOrganizer(open.mode, id)} />
     </ModalShell>
   );
 }

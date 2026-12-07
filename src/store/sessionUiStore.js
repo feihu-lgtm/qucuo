@@ -125,7 +125,9 @@ export const openCeremony = (id, entrance = "participant") => sessionUiStore.set
 }));
 export const setCeremonyEntrance = (entrance) => sessionUiStore.setState({ ceremonyEntrance: entrance });
 export const closeCeremony = () => sessionUiStore.setState({ ceremonyOpenId: null });
-export const openOrganizer = (mode, id = null) => sessionUiStore.setState({ organizerOpen: { mode, id } });
+export const openOrganizer = (mode, id = null) => sessionUiStore.setState((state) => ({
+  organizerOpen: { mode, id }, ...(state.isMobile ? { mobileColumn: "center" } : {}),
+}));
 export const closeOrganizer = () => sessionUiStore.setState({ organizerOpen: null });
 
 // 模块建仓早于主菜单：开局时回读一遍 localStorage，对齐主菜单上可能改过的 API 配置。

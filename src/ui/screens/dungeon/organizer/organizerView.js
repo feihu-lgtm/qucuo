@@ -16,7 +16,7 @@ import { getPaomaCycleInfo } from "../../../../domain/rules/festival/paomaSchedu
 import { OUTLAW_GROUPS } from "../../../../domain/data/livingWorld/outlawGroups.js";
 import { outlawUnrestRate } from "../../../../domain/data/factions/factionWeb.js";
 import { ceremonyResidents } from "../../../../features/dungeon/feastVariant.js";
-import { hireableJudges, paomaBuyerResidents } from "../../../../features/dungeon/paomaOrganizer.js";
+import { editionEnded, hireableJudges, paomaBuyerResidents } from "../../../../features/dungeon/paomaOrganizer.js";
 import { FUNERAL_KIND } from "../../../../domain/rules/dungeon/funeralVariants.js";
 import { packForCast } from "../../../../features/dungeon/customsWiring.js";
 import { ceremonyKindOf, runningCeremonies } from "../ceremony/ceremonyView.js";
@@ -58,10 +58,18 @@ export function organizerTargets(state) {
     const cur = state.varTree.世界.盛事[c.id];
     return { ...c, configured: Boolean(cur?.后台?.configured), settled: Boolean(cur?.招商?.settled) };
   });
-  const m = getPaomaCycleInfo(state?.time || 0).monthIndex;
-  const pid = paomaFairEventId(m);
-  const rec = state?.varTree?.世界?.盛事?.[pid];
-  return { feasts, paoma: { id: pid, monthIndex: m, configured: Boolean(rec?.后台?.configured), settled: Boolean(rec?.招商?.settled) } };
+  // 跑马会期：当届（可定后台）+ 往届已定后台未结招商的（可补结一次账，Review 修）
+  const current = getPaomaCycleInfo(state?.time || 0).monthIndex;
+  const all = state?.varTree?.世界?.盛事 || {};
+  const past = Object.entries(all)
+    .filter(([id, rec]) => id.startsWith("paomaFair_") && rec?.后台?.configured && !rec?.招商?.settled && rec.后台.monthIndex !== current)
+    .map(([, rec]) => rec.后台.monthIndex);
+  const editions = [current, ...past.filter((m) => Number.isInteger(m)).sort((a, b) => b - a)].map((m) => {
+    const id = paomaFairEventId(m);
+    const rec = all[id];
+    return { id, monthIndex: m, current: m === current, configured: Boolean(rec?.后台?.configured), settled: Boolean(rec?.招商?.settled), ended: editionEnded(state, m) };
+  });
+  return { feasts, paoma: editions[0], editions };
 }
 
 export function feastDraftFor(state, id) {
@@ -71,39 +79,50 @@ export function feastDraftFor(state, id) {
 }
 
 // 一帧预演：同后端校验/造价/拨银/认购/盈亏；会首另含聘金、开张偏移与按赛程折算后的安保。
-export function previewOrganizer(state, { mode, id, config }) {
+// 一帧预演：同后端校验/造价/拨银/认购/盈亏；会首另含聘金、开张偏移与按赛程折算后的安保。
+// 后台已定：一律以存档里的后台配置与落账数驱动（Review 修），本地草稿只在未定时用；
+// 招商已结：直接取存档里的认购簿与盈亏，不再按今日种子重掷（Review 修）；往届已散只清账、不算新招商。
+export function previewOrganizer(state, { mode, id, config, monthIndex = null }) {
   const paoma = mode === "paoma";
-  const eventId = paoma ? paomaFairEventId(getPaomaCycleInfo(state?.time || 0).monthIndex) : id;
+  const m = paoma ? (Number.isInteger(monthIndex) ? monthIndex : getPaomaCycleInfo(state?.time || 0).monthIndex) : null;
+  const eventId = paoma ? paomaFairEventId(m) : id;
   const cur = state?.varTree?.世界?.盛事?.[eventId] || null;
+  const persisted = cur?.后台?.configured ? cur.后台 : null;
+  const vend = cur?.招商?.settled ? cur.招商 : null;
+  const cfg = persisted?.config || config;
+  const ended = paoma ? editionEnded(state, m) : false;
   const district = paoma ? "后山平台" : cur?.cast?.district || "";
   const residents = paoma ? paomaBuyerResidents() : ceremonyResidents(district);
   const hostName = paoma ? PAOMA_HOST : cur?.cast?.protagonist;
-  const hostTier = npcWealthTier(paoma ? (rosterHost(residents, hostName) || {}) : rosterHost(residents, hostName));
+  const hostTier = npcWealthTier(rosterHost(residents, hostName));
   const hireable = paoma ? new Set(hireableJudges(state)) : null;
-  const errors = paoma
-    ? validatePaomaOrganizerConfig(config, { judgeAvailable: (n) => hireable.has(n) })
-    : validateOrganizerConfig(config);
-  const cost = paoma ? paomaOrganizerCost(config) : organizerCostOf(config);
-  const hostGrant = SPEC_TIERS[config.规格] ? hostGrantOf(hostTier, config.规格) : 0;
-  const advance = Number(config.预算?.垫付) || 0;
-  const judgeFee = paoma ? judgeFeeOf(config.裁判) : 0;
-  const offers = paoma ? [...(config.招商外售 || []), ...(config.会期招商 || [])] : (config.招商外售 || []);
-  const roll = rollBuyers({
-    eventId, day: dayOf(state), district, offers, config, residents, state, catalog: paoma ? PAOMA_VENDOR_CATALOG : VENDOR_OFFERS,
+  const errors = persisted ? [] : paoma
+    ? validatePaomaOrganizerConfig(cfg, { judgeAvailable: (n) => hireable.has(n) })
+    : validateOrganizerConfig(cfg);
+  const cost = persisted?.cost ?? (paoma ? paomaOrganizerCost(cfg) : organizerCostOf(cfg));
+  const hostGrant = persisted?.hostGrant ?? (SPEC_TIERS[cfg.规格] ? hostGrantOf(hostTier, cfg.规格) : 0);
+  const advance = Number(cfg.预算?.垫付) || 0;
+  const judgeFee = paoma ? (persisted?.judgeFee ?? judgeFeeOf(cfg.裁判)) : 0;
+  const offers = ended ? [] : paoma ? [...(cfg.招商外售 || []), ...(cfg.会期招商 || [])] : (cfg.招商外售 || []);
+  const roll = vend
+    ? { buyers: vend.buyers || [], revenue: vend.revenue || 0, darkMoney: vend.darkMoney || 0, riskWeights: vend.riskWeights || { poison: 0, heist: 0, feud: 0 } }
+    : rollBuyers({ eventId, day: dayOf(state), district, offers, config: cfg, residents, state, catalog: paoma ? PAOMA_VENDOR_CATALOG : VENDOR_OFFERS });
+  const budget = vend?.budget || settleBudget({
+    allocated: hostGrant + advance, spent: cost + (paoma ? 0 : persisted?.spent || 0), revenue: roll.revenue,
   });
-  const budget = settleBudget({ allocated: hostGrant + advance, spent: cost + (organizerBackendOf(state?.varTree, eventId)?.spent || 0), revenue: roll.revenue });
-  const security = paoma ? paomaSecurityOf(config) : (SECURITY_TIERS[config.安保] || SECURITY_TIERS.无);
+  const security = paoma ? paomaSecurityOf(cfg) : (SECURITY_TIERS[cfg.安保] || SECURITY_TIERS.无);
   const darkIds = new Set(roll.buyers.filter((b) => b.dark).map((b) => b.outlawId));
   const outlaws = OUTLAW_GROUPS.filter((g) => g.bases?.includes(district) || darkIds.has(g.id))
     .map((g) => ({ id: g.id, label: g.label, unrest: outlawUnrestRate(state?.varTree, g.id), buying: darkIds.has(g.id) }));
   return {
-    eventId, district, hostName: hostName || "", hostTier, hostTierLabel: WEALTH_LABEL[hostTier],
+    eventId, monthIndex: m, district, hostName: hostName || "", hostTier, hostTierLabel: WEALTH_LABEL[hostTier],
+    source: vend ? "settled" : persisted ? "configured" : "draft", config: cfg, ended,
     errors, valid: errors.length === 0,
     cost, hostGrant, advance, judgeFee, dueNow: advance + judgeFee,
     affordable: (state?.char?.money ?? 0) >= advance + judgeFee,
     buyers: roll.buyers, revenue: roll.revenue, darkMoney: roll.darkMoney, riskWeights: roll.riskWeights,
-    budget, hongmen: Boolean(SECURITY_TIERS[config.安保]?.hongmen), suppress: security.suppress,
-    opening: paoma ? paomaOpeningShift(config) : null, hireableJudges: paoma ? [...hireable] : [],
+    budget, hongmen: Boolean(SECURITY_TIERS[cfg.安保]?.hongmen), suppress: security.suppress,
+    opening: paoma ? paomaOpeningShift(cfg) : null, hireableJudges: paoma ? [...hireable] : [],
     outlaws,
   };
 }

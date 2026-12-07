@@ -45,20 +45,42 @@ describe("组织者后台", () => {
 
   it("跑马会首：多出赛程/裁判/会期招商三维，定后台走 handlePaomaFair(organizerSetup)", () => {
     const h = { handlePaomaFair: vi.fn() };
-    act(() => root.render(<OrganizerBody mode="paoma" target={null} state={{ ...STATE, room: { name: "后山平台" } }} handlers={h} onMode={() => {}} onTarget={() => {}} />));
+    const edition = { id: "paomaFair_1", monthIndex: 1, current: true, configured: false, settled: false, ended: false };
+    act(() => root.render(<OrganizerBody mode="paoma" target={edition} state={{ ...STATE, room: { name: "后山平台" } }} handlers={h} onMode={() => {}} onTarget={() => {}} />));
     expect([...host.querySelectorAll(".og-dim-label")].map((e) => e.textContent).slice(-3)).toEqual(["赛程", "裁判", "会期招商"]);
     expect(host.textContent).toContain("开张 人气");
     click(btn("定下后台"));
     expect(h.handlePaomaFair).toHaveBeenCalledWith("organizerSetup", expect.objectContaining({ config: expect.objectContaining({ 赛程: ["saima", "shejian", "wubi"] }) }));
   });
 
-  it("已定后台锁住配置，只开招商唱账", () => {
+  it("已定后台：配置器展示存档里的配置并锁住，只开招商唱账（Review 修）", () => {
     const h = { handleOrganizerVendors: vi.fn() };
-    act(() => root.render(<OrganizerBody mode="feast" target={{ ...TARGET, configured: true }} state={STATE} handlers={h} onMode={() => {}} onTarget={() => {}} />));
+    const saved = { 规格: "大宴", 预算: { 垫付: 0 }, 规矩: "康巴藏人", 席面: "全羊席", 礼乐: "唢呐班", 宾客座次: ["拉姆", "老孙"], 安保: "镖局护院", 招商外售: [] };
+    const cur = STATE.varTree.世界.盛事.wedding_1;
+    const state = { ...STATE, varTree: { 世界: { 盛事: { wedding_1: { ...cur, 后台: { configured: true, config: saved, cost: 300, hostGrant: 80 } } } } } };
+    act(() => root.render(<OrganizerBody mode="feast" target={{ ...TARGET, configured: true }} state={state} handlers={h} onMode={() => {}} onTarget={() => {}} />));
     expect(host.querySelector("fieldset.og-config").disabled).toBe(true);
+    expect(host.querySelector('.og-config .og-op[data-on="true"]').textContent).toContain("大宴");
+    expect(host.textContent).toContain("1 拉姆");
+    expect(host.textContent).toContain("− 硬开支 300");
     expect(btn("定下后台").disabled).toBe(true);
     click(btn("招商唱账结算"));
     expect(h.handleOrganizerVendors).toHaveBeenCalledWith("wedding_1");
+  });
+});
+
+describe("跑马往届补结账（Review 修）", () => {
+  it("往届已定未结：可选中，唱账带上该届 monthIndex，定后台置灰", () => {
+    const h = { handlePaomaFair: vi.fn() };
+    const config = { 规格: "流水席", 预算: { 垫付: 0 }, 规矩: "康巴藏人", 席面: "八大碗", 礼乐: "锣鼓班", 宾客座次: [], 安保: "本地闲汉", 招商外售: [], 赛程: ["saima", "shejian", "wubi"], 裁判: "驯马老汉", 会期招商: [{ kind: "观赛包厢", price: 40 }] };
+    const state = { ...STATE, time: 24 * 40, room: { name: "后山平台" }, varTree: { 世界: { 盛事: { paomaFair_0: { kind: "paomaFair", 后台: { configured: true, config, cost: 100, hostGrant: 30, judgeFee: 10, monthIndex: 0 } } } } } };
+    const edition = { id: "paomaFair_0", monthIndex: 0, current: false, configured: true, settled: false, ended: true };
+    act(() => root.render(<OrganizerBody mode="paoma" target={edition} state={state} handlers={h} onMode={() => {}} onTarget={() => {}} />));
+    expect(btn("定下后台").disabled).toBe(true);
+    expect(host.textContent).toContain("会期已散：不再招新");
+    expect(host.querySelectorAll(".og-buyer")).toHaveLength(0);
+    click(btn("招商唱账结算"));
+    expect(h.handlePaomaFair).toHaveBeenCalledWith("organizerVendors", { monthIndex: 0 });
   });
 });
 

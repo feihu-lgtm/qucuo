@@ -103,7 +103,8 @@ export function settlePaomaOrganizerSetup(state, { config } = {}) {
 }
 
 const editionOf = (state, p) => (Number.isInteger(p?.monthIndex) ? p.monthIndex : currentMonth(state));
-const editionEnded = (state, m) => m < currentMonth(state) || fairOf(state.paomaFestival, m)?.status === "ended";
+// 届次是否已散（散了只清账不招新）——结算与切片 2 往届预演共用。
+export const editionEnded = (state, m) => m < currentMonth(state) || fairOf(state.paomaFestival, m)?.status === "ended";
 
 // 会期认购人选：三处据点常驻名册去重（结算与切片 2 认购簿预演同一口径）。
 export function paomaBuyerResidents() {
