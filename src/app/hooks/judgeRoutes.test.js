@@ -1036,6 +1036,13 @@ describe("COOK-8/7A brew 判官路由回归（#908 同根因锁）+ ROUTEABLE �
       st = gameStore.getState();
       expect((st.varTree?.世界?.["酒窖"]?.tanks || []).some((tk) => tk.id === "tank_neg")).toBe(true);
       expect(st.inv.some((it) => it?.name === "溪边青稞米酒")).toBe(false);
+
+      // 「特别/分别/告别」的别不是否定——特别想酿照结算（协调者非阻塞小改）
+      gameStore.setState({ varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "鱼定村青稞" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "无", "我特别想酿溪边青稞米酒"));
+      st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(1);
     });
   });
 
