@@ -34,8 +34,13 @@ describe("锅具谱数据：来源线索与属性加成", () => {
     const { entries } = culinaryCompendiumView({}).cookware;
     const tao = entries.find((e) => e.name === "熊山陶炖罐");
     expect(tao).toMatchObject({ origin: "熊山", traits: ["封坛"], bonus: "回血 炖 +5%、煨 +5%" });
-    expect(tao.sources).toEqual(expect.arrayContaining(["鱼定村杂货有售"]));
+    expect(tao.sources).toEqual(expect.arrayContaining(["鱼定村的货郎杂货有卖", "鱼定村·猎户小屋地上能捡到"]));
     expect(entries.find((e) => e.name === "溪边旧铁锅").sources).toContain("溪边小屋灶房自带");
+    // 拾取门槛不能漏：琼隆古墟金银错鼎要先集够 9 口锅才在地上现身
+    expect(entries.find((e) => e.name === "琼隆古墟金银错鼎").sources.join("；")).toContain("先集够 9 口锅才认得出");
+    // 定制与相赠来路也在
+    expect(entries.find((e) => e.name === "孟记熟铁炒锅").sources.join("；")).toContain("铁铺拿熟铁料定制");
+    expect(entries.find((e) => e.name === "贡措海鱼釜").sources.join("；")).toContain("交情深了会相赠");
     expect(entries.some((e) => /all/.test(e.bonus))).toBe(false);
   });
 });

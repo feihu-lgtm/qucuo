@@ -3,7 +3,7 @@
 // 「曾得」口径：世界.灶艺.风物录已见（terroirResonanceRule 每时辰扫背包幂等只增写入）∪ 当前持有——
 // 吃掉/卖掉后计数不降。旧档无字段全空兜底，零炸。
 import { gameStore } from "./gameStore.js";
-import { COOKWARE, FLAVORS, TECHNIQUES, TECHNIQUE_IDS } from "../domain/rules/economy/cooking.js";
+import { COOKWARE, FLAVORS, TECHNIQUES, TECHNIQUE_IDS, cookwareSources } from "../domain/rules/economy/cooking.js";
 import { cookLedgerOf, knownFlavors, knownTechniques } from "../domain/rules/economy/cookArt.js";
 import { CATALOG_INDEX } from "../domain/data/items/catalog.js";
 import { pouchZoneOf } from "../domain/rules/economy/pouch.js";
@@ -36,16 +36,6 @@ export function cookwareBonusText(c) {
   return parts.join("；");
 }
 
-// 锅具来源线索：有售铺子、地上可拾处、地宫掉落、野炊可用——数据里写了哪条就列哪条。
-export function cookwareSources(c) {
-  const out = [];
-  for (const s of Array.isArray(c?.sellAt) ? c.sellAt : []) if (s?.district) out.push(`${s.district}${s.shop || ""}有售`);
-  if (c?.ground) out.push(`${c.ground}可拾`);
-  if (c?.dungeon) out.push(`地宫：${typeof c.dungeon === "string" ? c.dungeon : c.dungeon?.name || "秘藏"}`);
-  if (c?.id === "tiexie" || c?.name === "溪边旧铁锅") out.push("溪边小屋灶房自带");
-  return out;
-}
-
 // 锅具谱：18 口逐口 {name,quality,origin,traits,bonus,sources,camp,owned,desc}——owned=曾得（已见账∪持有∪cookware_found_ 旗），灶房自带旧铁锅恒 owned。
 export function cookwareCompendium(state) {
   const ledger = readTerroirLedger(state?.varTree);
@@ -63,7 +53,7 @@ export function cookwareCompendium(state) {
     traits: Array.isArray(c.traits) ? [...c.traits] : [],
     camp: !!c.camp,
     bonus: cookwareBonusText(c),
-    sources: cookwareSources(c),
+    sources: cookwareSources(c), // 复用规则层全部来路：买 / 捡（含集锅门槛）/ 地宫 / 定制 / 相赠 / 灶房自带
     owned: owned(c.name),
   }));
   return { entries, owned: entries.filter((e) => e.owned).length, total: entries.length };

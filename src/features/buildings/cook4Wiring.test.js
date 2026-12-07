@@ -31,6 +31,21 @@ describe("venue cookMeal COOK-4 接线", () => {
     // 同系 80+ 或不足都起码保留 streak 语义账（烂分断连最多归零但对象在）
     expect(acc?.patina?.["溪边旧铁锅"].level).toBe(1);
   });
+  it("复刻私房菜打出更高分时写回该谱最高分；打得更低时保留原最高分", () => {
+    const seedWith = (score) => baseState({ room: { name: "鱼定村" }, varTree: { 世界: { 灶艺: {
+      privateRecipes: [{ name: "旧谱菜", techniqueId: "炖", flavorId: null, fingerprint: "炖|-|牦牛腱子肉", score }],
+    } } } });
+    const run = (score) => {
+      const st = seedWith(score);
+      const acc = applyVt(st, cook(st)).varTree.世界.灶艺;
+      return { best: acc.privateRecipes.find((e) => e.name === "旧谱菜").score, total: acc.dishes.at(-1).score };
+    };
+    const low = run(1);
+    expect(low.total).toBeGreaterThan(1);
+    expect(low.best).toBe(low.total); // 更高分覆盖原记录
+    const high = run(999);
+    expect(high.best).toBe(999); // 更低分复刻不动最高分
+  });
   it("评分行带四档档位字", () => {
     const r = cook(baseState());
     const line = r.logs.find((l) => l.text.includes("灶上评分"));
