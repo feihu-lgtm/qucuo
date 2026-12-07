@@ -169,7 +169,7 @@ describe("U4 金蛋共享闸与好感结算", () => {
   });
 
   it("settleMapRun 把 favorDeltas 写进 varTree 角色好感度；空 favorDeltas 不动 varTree 引用", async () => {
-    const { settleMapRun } = await import("../../../features/dungeon/logic.js");
+    const { settleMapRun } = await import("../features/logic.js");
     const baseVarTree = { 角色: { 梅朵: { 好感度: 10 } }, 世界: {} };
     const state = {
       varTree: baseVarTree, inv: [], flags: [], time: 6, char: { hp: [100, 100] },

@@ -41,12 +41,12 @@ import {
 } from "../../features/bank/logic.js";
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
-import { narrateWeddingBeat } from "./weddingBeat.js";
-import { narrateFeastVariantBeat } from "./feastVariantBeat.js";
-import { narratePaomaFairBeat } from "./paomaFairBeat.js";
-import { narrateFeastBanquetBeat } from "./feastBanquetBeat.js";
-import { narrateCookoffBeat } from "./cookoffBeat.js";
-import { sendRegards } from "../../features/dungeon/regards.js";
+import { narrateWeddingBeat } from "../../plugins/dungeon/app/weddingBeat.js";
+import { narrateFeastVariantBeat } from "../../plugins/dungeon/app/feastVariantBeat.js";
+import { narratePaomaFairBeat } from "../../plugins/dungeon/app/paomaFairBeat.js";
+import { narrateFeastBanquetBeat } from "../../plugins/dungeon/app/feastBanquetBeat.js";
+import { narrateCookoffBeat } from "../../plugins/dungeon/app/cookoffBeat.js";
+import { sendRegards } from "../../plugins/dungeon/features/regards.js";
 import { buyFactionShopItem, sellFactionShopItem } from "../../features/buildings/factionShop.js";
 import { doClinicService } from "../../features/buildings/factionClinic.js";
 import { doChaojing } from "../../features/sect/chaojing.js";

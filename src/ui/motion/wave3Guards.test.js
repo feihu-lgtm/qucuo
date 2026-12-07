@@ -14,9 +14,9 @@ const SHELL_LITERAL = /\b(?:panelStyle|rootStyle)=\{\{/g;
 
 // 第三批合入前（v0.24.16）各文件的 style={{ 计数与是否已引入 domain/rules。
 const BASELINE = {
-  "components/DungeonMapPanel.jsx": [3, false],
+  "../plugins/dungeon/ui/components/DungeonMapPanel.jsx": [3, false],
   "components/MobileTabBar.jsx": [2, false],
-  "screens/dungeon/DungeonScreen.jsx": [0, true],
+  "../plugins/dungeon/ui/screens/DungeonScreen.jsx": [0, false],
   "components/ItemActionMenu.jsx": [15, false],
   "components/NpcActionMenu.jsx": [3, false],
 };
@@ -33,7 +33,7 @@ describe("内联样式不新增、rules 引入不新增", () => {
 });
 
 describe("第 7 项：迷雾格游标", () => {
-  const src = read("components/DungeonMapPanel.jsx");
+  const src = read("../plugins/dungeon/ui/components/DungeonMapPanel.jsx");
   it("唯一游标、当前格标记与过渡类名在位", () => {
     expect(count(src, /className="dungeon-map-fog-cursor"/g)).toBe(1);
     expect(src).toMatch(/data-cur=\{isCur \? "true" : undefined\}/);
@@ -61,7 +61,7 @@ describe("第 8 项：栏目选定胶囊", () => {
 });
 
 describe("第 9 项：日志尾窗", () => {
-  const src = read("screens/dungeon/DungeonScreen.jsx");
+  const src = read("../plugins/dungeon/ui/screens/DungeonScreen.jsx");
   it("两处尾窗都改用 DungeonLogTail，不再以窗内下标为键", () => {
     expect(count(src, /<DungeonLogTail lines=/g)).toBe(2);
     expect(src).not.toMatch(/log\.slice\(-5\)\.map\(\(line, i\)/);
