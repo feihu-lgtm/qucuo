@@ -1,7 +1,7 @@
 // 活世界戏台亮账：把后台人际戏翻成玩家可见的「谁跟谁、发生了什么」条目。
-// 数据源全是确定性事实账——事件录（编队交手）、关系册（微互动结交），不新编。
+// 数据源全是确定性事实账——事件录（编队交手/局势枢纽）、关系册（微互动结交），不新编。
 // 口吻口径：玩家不在场的后台戏用「听说」传闻口吻（江湖风声本就该是二手的），
-// 在场结下的关系册边用直陈（微互动只在玩家同屋时发生，必是目睹）。
+// 在场结下的关系册边与玩家亲自拍板的枢纽事件用直陈。
 import { NPC_POOL } from "../../data/npc/npcPool.js";
 
 const POOL_NAME_BY_ID = new Map((Array.isArray(NPC_POOL) ? NPC_POOL : Object.values(NPC_POOL || {})).map((n) => [n.id, n.name]));
@@ -11,23 +11,26 @@ function memberNameOf(squadDecl) {
   return (first && POOL_NAME_BY_ID.get(first)) || null;
 }
 
-// 事件录入条目：人名对人名优先（编队成员代表），无成员落到编队名。
+// 事件录入条目：人名对人名优先（编队成员代表），无成员落到编队名；玩家直陈事件不套「听说」。
 function eventEntry(ev, registry) {
   const squads = registry?.roamingSquads || [];
   const winnerDecl = ev.winnerSquad ? squads.find((s) => s.id === ev.winnerSquad) : null;
   const loserDecl = ev.loserSquad ? squads.find((s) => s.id === ev.loserSquad) : null;
   const winnerMember = memberNameOf(winnerDecl);
   const loserMember = memberNameOf(loserDecl);
+  const tone = ev.tone === "direct" ? "direct" : "rumor";
   let text;
   if (winnerMember && loserMember && winnerDecl && loserDecl) {
     // 战果细节入文：同一对子的复赛因 flavor 不同而异文——stock 措辞一字不差
     // 会把实打实的两回交手压成一条（去重误伤异文复赛的实证修）。
     const detail = ev.flavor ? `${loserMember}那厢${ev.flavor}` : `${loserMember}吃了亏，放话改日要找回场子`;
     text = `听说${winnerMember}领着${winnerDecl.name || ev.winnerSquad}，在${ev.district}与${loserMember}带的${loserDecl.name || ev.loserSquad}交了一回手——${winnerMember}占了上风，${detail}。`;
+  } else if (tone === "direct") {
+    text = `${(ev.text || "").replace(/。$/, "")}。`;
   } else {
     text = `听说${(ev.text || "").replace(/。$/, "")}。`;
   }
-  return { id: ev.id, day: ev.day ?? 0, turn: ev.turn ?? 0, tone: "rumor", text };
+  return { id: ev.id, day: ev.day ?? 0, turn: ev.turn ?? 0, tone, text };
 }
 
 // 关系册边入条目：直陈（结成时玩家必在同屋目睹）。

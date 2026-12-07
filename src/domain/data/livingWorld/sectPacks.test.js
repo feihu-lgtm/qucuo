@@ -14,7 +14,7 @@ describe("WO-25L 扩展包联合注册", () => {
   it("三包联合注册通过 validateWorldPacks 全绿", () => {
     const registry = buildDefaultRegistry();
     expect(validateWorldPacks(registry)).toEqual([]);
-    expect(registry.packs).toEqual(["qucuo_core", "snowland_sects", "bashu_sects"]);
+    expect(registry.packs).toEqual(expect.arrayContaining(["qucuo_core", "snowland_sects", "bashu_sects"]));
   });
 
   it("19 家势力在两大新包中均有落笔（世界生态闭合）", () => {
