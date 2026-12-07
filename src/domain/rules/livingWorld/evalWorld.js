@@ -12,6 +12,8 @@
 //   season           由 time/calendar.js 推算：四季各 6 节气 90 天，360 天一年（day 0 立春）
 //   situationActive  世界.据点局势 任意据点含该局势 id（可配 district 收窄）
 //   worldState       引用另一条世界状态断言（静态校验保证无环，这里做防环兜底）
+//   hubStage         世界.局势枢纽[hubId].stage（ARC-5，无记录视为 "dormant"）
+//   hubOptionDone    世界.局势枢纽[hubId] 是否已由指定 optionId 落锤（含 o_player_broker）
 
 import { factionTensionProxy, getTension } from "../conflict/tension.js";
 import { calendarOf } from "../time/calendar.js";
@@ -77,6 +79,18 @@ export function evalPredicate(pred, state, ctx = {}) {
     }
     case "worldState": {
       return Boolean(ctx.activeStates?.has(pred.id));
+    }
+    // ── ARC-5 走廊局势枢纽谓词 ──
+    case "hubStage": {
+      const rec = world.局势枢纽?.[pred.hubId];
+      const stage = rec?.stage || "dormant";
+      if (pred.in) return [].concat(pred.in).includes(stage);
+      return stage === pred.eq;
+    }
+    case "hubOptionDone": {
+      const rec = world.局势枢纽?.[pred.hubId];
+      if (!rec) return false;
+      return Boolean(rec.interventions?.[pred.optionId]) || rec.resolutionId === pred.optionId;
     }
     // ── WO-25N 路遇扩展谓词 ──
     case "statGte": {

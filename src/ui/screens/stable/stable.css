@@ -1,0 +1,47 @@
+/* PAOMA-2 马厩面板（夜色精修）：平面色与细线，圆角只 0 / 2px，颜色只取 tokens；记仇与伤病用朱红语义。 */
+.ui-btn.stable-entry { align-self: flex-start; font-family: inherit; }
+.ui-modal-panel.stable-panel { width: 960px; max-width: 94vw; font-size: var(--fs-md); }
+.st-body { display: flex; flex-direction: column; gap: 10px; }
+.st-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-sm); color: var(--text-sub); }
+.st-cols { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 4px 20px; }
+.st-sec { min-width: 0; }
+.st-sec-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); font-weight: normal; letter-spacing: 3px; color: var(--text-dim); }
+.st-sec-label span { letter-spacing: var(--ls-none); font-size: var(--fs-2xs); }
+.st-dim { color: var(--text-dim); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+.st-sub { margin-top: 3px; color: var(--text-sub); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.st-gold { color: var(--warn); font-weight: normal; }
+.st-name { color: var(--text); }
+.st-row-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.st-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 6px; }
+
+.st-horse { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--card-border); border-left: 2px solid transparent; border-radius: 2px; background: var(--bg-item); }
+.st-horse[data-active="true"] { border-left-color: var(--accent); }
+.st-dims { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 0 8px; margin-top: 6px; font-size: var(--fs-xs); color: var(--text-sub); }
+.st-bar { display: block; width: 100%; height: 3px; margin: 3px 0; }
+.st-bar-track { fill: var(--bg-raise); }
+.st-bar-fill { fill: var(--info); }
+.st-bar[data-tone="good"] .st-bar-fill { fill: var(--good); }
+.st-bar[data-tone="warn"] .st-bar-fill { fill: var(--warn); }
+.st-bar[data-tone="danger"] .st-bar-fill { fill: var(--danger-text); }
+.st-grudge { margin-top: 6px; padding-left: 8px; border-left: 2px solid var(--accent); color: var(--danger-text); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+
+.st-source { padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+.st-select { max-width: 220px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-raise); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+.st-act { display: inline-flex; flex-direction: column; gap: 2px; margin: 2px 8px 2px 0; }
+.st-btn { padding: 4px 12px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.st-btn:hover { background: var(--bg-raise); }
+.st-btn[data-variant="primary"] { border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); }
+.st-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 767px) {
+  .ui-modal-panel.stable-panel { width: auto; max-width: none; }
+  .st-cols { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 手机端：跑马节等建筑界面全屏容器是 z-index 500（mobile.css .mobile-building-root），
+   从节庆里拉起马厩时要压在它上面；关掉马厩只撤这一层，下面的节庆界面原样还在（选中状态不丢）。 */
+@media (max-width: 767px) {
+  .ui-modal-root.stable-modal-root {
+    z-index: calc(var(--z-top) + 1) !important;
+  }
+}

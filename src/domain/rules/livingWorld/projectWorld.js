@@ -1,11 +1,12 @@
 // WO-25F：活世界统一只读投影出口（纯函数，零状态写入）。
 // 界面与提示词一律走这里的投影，不再深翻散落 varTree 路径——
 // 新增动态事件/危机时只动内核，投影口径不变。
-// 旧存档缺 事件录/据点局势/编队册 字段时全部安全降级为空，绝不报错。
+// 旧存档缺 事件录/据点局势/编队册/局势枢纽 字段时全部安全降级为空，绝不报错。
 
 import { BASE_TENSION } from "../../data/factions/npcFactions.js";
 import { evalWorldStates, resolveDistrictOverride } from "./evalWorld.js";
 import { buildDramaEntries } from "./dramaLedger.js";
+import { projectHubState } from "./corridorHub.js";
 
 const PRICE_MOD_MIN = 0.80;
 const PRICE_MOD_MAX = 1.40;
@@ -16,7 +17,7 @@ function worldOf(state) {
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// 据点快照：生效覆写/活跃局势卡/品类物价倍率（钳制 [0.80, 1.40]）/在场离线编队/已传到本据点的事件
+// 据点快照：生效覆写/活跃局势卡/品类物价倍率（钳制 [0.80, 1.40]）/在场离线编队/已传到本据点的事件/涉本据点的局势枢纽
 export function getDistrictSnapshot(state, district, registry) {
   const world = worldOf(state);
   const activeStates = evalWorldStates(registry, state);
@@ -50,10 +51,14 @@ export function getDistrictSnapshot(state, district, registry) {
       return { id: squadId, name: decl?.name || squadId, faction: decl?.faction || null, role: decl?.role || null, node: entry.node };
     });
   const events = getKnownEventsForDistrict(state, district, 5);
-  return { district, override, situations, priceMod, squads, events };
+  const hubs = (registry?.situationHubs || [])
+    .filter((h) => (h.badgeDistricts || h.corridorDistricts || []).includes(district))
+    .map((h) => projectHubState(state, h, registry))
+    .filter(Boolean);
+  return { district, override, situations, priceMod, squads, events, hubs };
 }
 
-// 世界总览：激活 worldStates/全图活跃局势与编队坐标/偏离基线的势力张力对子
+// 世界总览：激活 worldStates/全图活跃局势与编队坐标/偏离基线的势力张力对子/走廊局势枢纽
 //（对应 Kenshi Reactive World Checker 的可观测性——玩家不用对着暗门猜条件）
 export function getWorldOverview(state, registry) {
   const world = worldOf(state);
@@ -85,7 +90,10 @@ export function getWorldOverview(state, registry) {
   }
   // 戏台亮账：人际条目（谁跟谁、发生了什么）随总账喂给局势仪
   const drama = buildDramaEntries(state, registry, { limit: 12 });
-  return { states, situations, squads, tensionPairs, eventCount: (world.事件录 || []).length, drama };
+  const hubs = (registry?.situationHubs || [])
+    .map((h) => projectHubState(state, h, registry))
+    .filter(Boolean);
+  return { states, situations, squads, tensionPairs, eventCount: (world.事件录 || []).length, drama, hubs };
 }
 
 // 只返回 knownDistricts 已包含该据点的事件（新→旧）
