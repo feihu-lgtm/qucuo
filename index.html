@@ -6,6 +6,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="icon" type="image/x-icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="./favicon-180.png" />
+    <link rel="preload" as="image" href="./art/loading-mascot.webp" fetchpriority="high" />
     <title>天都·曲措</title>
     <style>
       html, body, #root { min-height: 100%; margin: 0; }
@@ -13,32 +14,125 @@
       #startup-splash {
         position: fixed; inset: 0; z-index: 10000;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 16px; background: #0a0a09; transition: opacity 180ms ease;
+        gap: 18px;
+        padding: 24px env(safe-area-inset-right, 0px) 24px env(safe-area-inset-left, 0px);
+        background:
+          radial-gradient(circle at 50% 45%, rgba(214, 174, 88, 0.09) 0%, rgba(76, 143, 131, 0.045) 26%, rgba(10, 10, 9, 0) 60%),
+          #0a0a09;
+        transition: opacity 260ms ease, visibility 260ms ease;
       }
-      #startup-splash.is-hidden { opacity: 0; pointer-events: none; }
-      .startup-seal {
-        padding: 12px 16px; border: 2px solid #c8323a; color: #c8323a;
-        font: 24px/1.2 "Songti SC", "STSong", "SimSun", serif; letter-spacing: 4px;
-        box-shadow: inset 0 0 0 2px #0a0a09, 0 0 0 1px #8a4a48;
+      #startup-splash.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+      .startup-emblem {
+        position: relative; width: 188px; height: 188px;
+        display: flex; align-items: center; justify-content: center;
       }
-      .startup-caption { margin: 0; color: #8f8a7c; font: 11px/1.5 "Songti SC", "STSong", "SimSun", serif; }
-      .startup-progress { width: 128px; height: 1px; overflow: hidden; background: #4a453c; }
-      .startup-progress::after {
-        display: block; width: 35%; height: 100%; background: #c8323a; content: "";
-        animation: startup-progress 1.2s ease-in-out infinite alternate;
+      .startup-ring-layer {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        overflow: visible; pointer-events: none;
       }
-      @keyframes startup-progress { from { transform: translateX(-100%); } to { transform: translateX(285%); } }
+      .startup-ring-gold {
+        animation: startup-spin 1.45s linear infinite;
+        will-change: transform;
+      }
+      .startup-ring-jade {
+        animation: startup-spin 2.35s linear infinite;
+        will-change: transform;
+      }
+      .startup-mascot-frame {
+        position: relative; width: 138px; height: 138px;
+        border-radius: 50%; overflow: hidden;
+        background: #171511;
+        clip-path: circle(50% at 50% 50%);
+        transform: translateZ(0);
+        box-shadow: 0 0 0 1px rgba(224, 186, 102, 0.34), 0 10px 28px rgba(0, 0, 0, 0.58);
+      }
+      .startup-mascot-frame::after {
+        content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none;
+        border: 2px solid #0a0a09;
+        box-shadow: inset 0 0 0 1.5px rgba(224, 186, 102, 0.72), inset 0 0 10px rgba(10, 10, 9, 0.16);
+      }
+      .startup-mascot {
+        width: 100%; height: 100%; display: block;
+        object-fit: cover; object-position: center;
+        border-radius: 50%;
+        user-select: none; -webkit-user-drag: none;
+      }
+      .startup-meta {
+        display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+      }
+      .startup-title {
+        margin: 0; color: #ece6d6;
+        font: 16px/1.25 "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+        letter-spacing: 5px; padding-left: 5px;
+      }
+      .startup-caption {
+        margin: 0; color: #9c9584;
+        font: 12px/1.5 "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+        letter-spacing: 1.5px;
+      }
+      @keyframes startup-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @media (max-width: 767px) {
+        .startup-emblem { width: 156px; height: 156px; }
+        .startup-mascot-frame { width: 114px; height: 114px; }
+        .startup-title { font-size: 15px; letter-spacing: 4px; padding-left: 4px; }
+        .startup-caption { font-size: 11px; letter-spacing: 1px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         #startup-splash { transition-duration: 0.01ms; }
-        .startup-progress::after { animation: none; transform: translateX(100%); }
+        .startup-ring-gold, .startup-ring-jade { animation: none; }
       }
     </style>
   </head>
   <body>
     <div id="startup-splash" role="status" aria-live="polite" aria-label="曲措正在载入">
-      <div class="startup-seal">曲措</div>
-      <p class="startup-caption">山河入卷，稍候片刻</p>
-      <div class="startup-progress" aria-hidden="true"></div>
+      <div class="startup-emblem">
+        <svg class="startup-ring-layer" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(224, 186, 102, 0.16)" stroke-width="1.8" />
+          <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(96, 174, 158, 0.16)" stroke-width="1.4" />
+        </svg>
+        <svg class="startup-ring-layer startup-ring-gold" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="startup-gold-arc" x1="20.33" y1="146" x2="100" y2="8" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c49538" stop-opacity="0" />
+              <stop offset="45%" stop-color="#d8ac4e" stop-opacity="0.72" />
+              <stop offset="85%" stop-color="#f2d282" stop-opacity="0.98" />
+              <stop offset="100%" stop-color="#fff0be" stop-opacity="1" />
+            </linearGradient>
+          </defs>
+          <path d="M 20.33 146 A 92 92 0 0 1 100 8" fill="none" stroke="url(#startup-gold-arc)" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="100" cy="8" r="5.5" fill="rgba(242, 210, 130, 0.28)" />
+          <circle cx="100" cy="8" r="2.8" fill="#fff2c6" />
+        </svg>
+        <svg class="startup-ring-layer startup-ring-jade" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="startup-jade-arc" x1="179.21" y1="78.78" x2="100" y2="182" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#3a746a" stop-opacity="0" />
+              <stop offset="50%" stop-color="#539e90" stop-opacity="0.72" />
+              <stop offset="90%" stop-color="#7ecab9" stop-opacity="0.96" />
+              <stop offset="100%" stop-color="#b4eee0" stop-opacity="1" />
+            </linearGradient>
+          </defs>
+          <path d="M 179.21 78.78 A 82 82 0 0 1 100 182" fill="none" stroke="url(#startup-jade-arc)" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="100" cy="182" r="4.5" fill="rgba(126, 202, 185, 0.25)" />
+          <circle cx="100" cy="182" r="2.2" fill="#c2f4e8" />
+        </svg>
+        <div class="startup-mascot-frame">
+          <img
+            class="startup-mascot"
+            src="./art/loading-mascot.webp"
+            alt=""
+            width="256"
+            height="256"
+            decoding="async"
+            fetchpriority="high"
+            draggable="false"
+          />
+        </div>
+      </div>
+      <div class="startup-meta">
+        <div class="startup-title">天都·曲措</div>
+        <p class="startup-caption">山河入卷，稍候片刻</p>
+      </div>
     </div>
     <script>
       // 载入画面先于 React 出现，这里按首页语言选择（src/ui/i18n/entryCopy.js，同一个 key）换文字。
@@ -52,8 +146,10 @@
         if (lang !== "en") return;
         document.documentElement.lang = "en";
         var splash = document.getElementById("startup-splash");
+        var title = splash && splash.querySelector(".startup-title");
         var caption = splash && splash.querySelector(".startup-caption");
         if (splash) splash.setAttribute("aria-label", "Qucuo is loading");
+        if (title) title.textContent = "Tiandu · Qucuo";
         if (caption) caption.textContent = "The mountains and rivers are entering the scroll. A moment, please.";
       })();
     </script>

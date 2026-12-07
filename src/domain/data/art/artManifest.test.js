@@ -151,9 +151,15 @@ describe("美术素材登记表", () => {
 describe("素材目录体积", () => {
   it("public/art 下只放 webp，单张不超过 400KB（舆图底卷除外），避免原尺寸 png 拖慢加载", () => {
     for (const kind of readdirSync("public/art")) {
-      for (const name of readdirSync(`public/art/${kind}`)) {
+      const entry = `public/art/${kind}`;
+      if (statSync(entry).isFile()) {
+        expect(kind.endsWith(".webp"), kind).toBe(true);
+        expect(statSync(entry).size, kind).toBeLessThan(400 * 1024);
+        continue;
+      }
+      for (const name of readdirSync(entry)) {
         expect(name.endsWith(".webp"), `${kind}/${name}`).toBe(true);
-        if (kind !== "map") expect(statSync(`public/art/${kind}/${name}`).size, `${kind}/${name}`).toBeLessThan(400 * 1024);
+        if (kind !== "map") expect(statSync(`${entry}/${name}`).size, `${kind}/${name}`).toBeLessThan(400 * 1024);
       }
     }
   });
