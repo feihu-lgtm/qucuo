@@ -386,7 +386,7 @@ export function gauntletReportSkeleton({ conflict, plan, state, roundLines = [],
 
 // 审计补链（BATTLE-2）：自动车轮战的逐回合真实交锋 → 去数事实行（交叉矩阵 promptFact），
 // 供盛事武解等「不开战斗界面」的场合喂说书人。playerId 为玩家单位 id；超出 maxRounds 只记回合数。
-export function gauntletBattleFacts(log, { fightKind = "hostile", playerId = "player", maxRounds = 10 } = {}) {
+export function gauntletBattleFacts(log, { fightKind = "hostile", playerId = "player", maxRounds = 10, deadNames = null } = {}) {
   const isPlayer = (u) => u?.id === playerId;
   const out = (log || []).slice(0, maxRounds).map((r) => {
     const lines = (r.turnLog || []).filter((e) => !e.skipped && e.result).map((e) => formatClashFact({
@@ -394,6 +394,7 @@ export function gauntletBattleFacts(log, { fightKind = "hostile", playerId = "pl
       b: { name: e.target.name, isPlayer: isPlayer(e.target), move: e.target.move, hp: e.result.hpAfterB },
       dmgToA: e.result.damageToA, dmgToB: e.result.damageToB, healA: e.result.hpRestoreA, healB: e.result.hpRestoreB,
       statusToA: e.result.statusAppliedToA, statusToB: e.result.statusAppliedToB, redirected: !!e.targetRedirected, fightKind,
+      cancelledA: !!e.result.moveCancelledA, cancelledB: !!e.result.moveCancelledB, deadNames,
     }).promptFact);
     return lines.length ? `第${r.round}回合 ${lines.join("")}` : "";
   }).filter(Boolean);
