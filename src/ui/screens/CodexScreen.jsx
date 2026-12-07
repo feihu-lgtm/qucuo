@@ -15,6 +15,7 @@ import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "../components/NpcAvatar.jsx";
 import ArtTierToggle from "../components/ArtTierToggle.jsx";
 import ItemIcon from "../components/ItemIcon.jsx";
+import CulinaryCompendium from "./culinary/CulinaryCompendium.jsx";
 import { useArtTier } from "../../store/sessionUiStore.js";
 
 const REGION_DISTRICTS = (() => {
@@ -60,7 +61,7 @@ const SRC_TABS = [MOVE_SOURCE.WUGUAN, MOVE_SOURCE.SIGNATURE, MOVE_SOURCE.STANDAR
 
 export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose }) {
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
-  const [tab, setTab] = useState("npc"); // npc | item | skill
+  const [tab, setTab] = useState("npc"); // npc | item | skill | cook（COOK-8B 百味锅谱）
   const [srcTab, setSrcTab] = useState(MOVE_SOURCE.WUGUAN);
   const [catFilter, setCatFilter] = useState("all");
   const [qFilter, setQFilter] = useState("全部");
@@ -156,6 +157,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
             <button type="button" className="codex-tab" data-on={tab === "npc"} onClick={() => setTab("npc")}>人物</button>
             <button type="button" className="codex-tab" data-on={tab === "item"} onClick={() => setTab("item")}>物品</button>
             <button type="button" className="codex-tab" data-on={tab === "skill"} onClick={() => setTab("skill")}>武学</button>
+            <button type="button" className="codex-tab" data-on={tab === "cook"} onClick={() => setTab("cook")}>百味锅谱</button>
           </div>
           <button type="button" className="mobile-overlay-close codex-close" onClick={onClose} title="合上（也可按 ESC）">× 关闭</button>
         </div>
@@ -177,7 +179,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
               全览 {revealAll ? "开" : "关"}
             </button>
           </>
-        ) : (
+        ) : tab === "cook" ? null : (
           <button type="button" className="codex-chip" data-on={ownedOnly} onClick={() => setOwnedOnly(v => !v)}>
             {ownedOnly ? "✓ 只看已得" : "只看已得"}
           </button>
@@ -300,6 +302,8 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
           </div>
         </div>
       )}
+
+      {tab === "cook" && <CulinaryCompendium keyword={search} />}
 
       {tab === "skill" && (
         <div className="codex-list-body">

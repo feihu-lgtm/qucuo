@@ -1,0 +1,102 @@
+// COOK-8B 四页签图鉴：空档零崩、计数稳健、★ 奇珍不并项不丢星、切页筛选状态、零内联样式零硬编码颜色
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import CulinaryCompendium, {
+  COMPENDIUM_PAGES, INITIAL_COMPENDIUM_UI, NO_ORIGIN, compendiumUiReducer, filterByOwn, groupByOrigin,
+} from "./CulinaryCompendium.jsx";
+import { culinaryCompendiumView } from "../../../store/culinaryCompendiumView.js";
+
+const render = (view, page) => renderToStaticMarkup(createElement(CulinaryCompendium, { view, initialUi: { ...INITIAL_COMPENDIUM_UI, page } }));
+
+describe("空档与零进度", () => {
+  const empty = culinaryCompendiumView({});
+  it("新档四页签都能渲染，计数稳健", () => {
+    expect(render(empty, "cookware")).toContain(`已得 1/${empty.cookware.total}`); // 灶房自带的旧铁锅恒算已得
+    expect(empty.cookware.total).toBe(18);
+    expect(render(empty, "terroir")).toContain(`已见 0/${empty.ingredients.total}`);
+    expect(render(empty, "terroir")).toContain("还没有得过带星的奇珍");
+    expect(render(empty, "flavor")).toContain(`技法 ${empty.flavors.counts.techniques}/27`);
+    expect(render(empty, "flavor")).toContain("味型");
+    const net = render(empty, "network");
+    expect(net).toContain("还没有开分号");
+    expect(net).toContain(`风物共鸣 0/${empty.resonance.length}`);
+  });
+
+  it("视图返回残缺结构也不炸", () => {
+    expect(() => culinaryCompendiumView({ varTree: { 世界: { 灶艺: null } }, inv: null, flags: null })).not.toThrow();
+  });
+});
+
+describe("锅具谱数据：来源线索与属性加成", () => {
+  it("每口锅带产地、灶性、加成白描与来源线索", () => {
+    const { entries } = culinaryCompendiumView({}).cookware;
+    const tao = entries.find((e) => e.name === "熊山陶炖罐");
+    expect(tao).toMatchObject({ origin: "熊山", traits: ["封坛"], bonus: "回血 炖 +5%、煨 +5%" });
+    expect(tao.sources).toEqual(expect.arrayContaining(["鱼定村杂货有售"]));
+    expect(entries.find((e) => e.name === "溪边旧铁锅").sources).toContain("溪边小屋灶房自带");
+    expect(entries.some((e) => /all/.test(e.bonus))).toBe(false);
+  });
+});
+
+describe("风物录：同地不同品种不并项，★ 奇珍不丢星", () => {
+  it("按产地归组，各品种各自成条；无产地排最后", () => {
+    const groups = groupByOrigin([{ name: "熊山松茸", origin: "熊山" }, { name: "熊山铁棍山药", origin: "熊山" }, { name: "牛奶" }]);
+    expect(groups.map((g) => g.origin)).toEqual(["熊山", NO_ORIGIN]);
+    expect(groups[0].items.map((e) => e.name)).toEqual(["熊山松茸", "熊山铁棍山药"]);
+  });
+
+  it("同名奇珍按 treasureId 分开列，星数照实显示", () => {
+    const view = culinaryCompendiumView({});
+    view.ingredients = { ...view.ingredients, treasures: [
+      { name: "狼王冻霜脊肉★", origin: "大草甸", day: 3, stars: 4, treasureId: "t1" },
+      { name: "狼王冻霜脊肉★", origin: "熊山", day: 9, stars: 2, treasureId: "t2" },
+    ] };
+    const html = render(view, "terroir");
+    expect(html).toContain("★ 奇珍 2");
+    expect(html).toContain("★★★★</span> 狼王冻霜脊肉★，大草甸，第 3 日所得");
+    expect(html).toContain("★★</span> 狼王冻霜脊肉★，熊山，第 9 日所得");
+  });
+});
+
+describe("切页与筛选状态", () => {
+  it("重复点已激活页签或同一筛选返回原对象，不重置；各页筛选互不影响", () => {
+    let ui = INITIAL_COMPENDIUM_UI;
+    expect(compendiumUiReducer(ui, { type: "page", page: "cookware" })).toBe(ui);
+    ui = compendiumUiReducer(ui, { type: "own", page: "terroir", value: "have" });
+    ui = compendiumUiReducer(ui, { type: "origin", value: "熊山" });
+    ui = compendiumUiReducer(ui, { type: "page", page: "flavor" });
+    ui = compendiumUiReducer(ui, { type: "page", page: "terroir" });
+    expect(ui).toMatchObject({ page: "terroir", own: { cookware: "all", terroir: "have" }, origin: "熊山" });
+    expect(compendiumUiReducer(ui, { type: "origin", value: "熊山" })).toBe(ui);
+  });
+
+  it("已得/未得筛选", () => {
+    const list = [{ name: "a", owned: true }, { name: "b", owned: false }];
+    expect(filterByOwn(list, "have", "owned").map((e) => e.name)).toEqual(["a"]);
+    expect(filterByOwn(list, "miss", "owned").map((e) => e.name)).toEqual(["b"]);
+    expect(filterByOwn(list, "all", "owned")).toHaveLength(2);
+  });
+
+  it("四个页签齐全", () => {
+    expect(COMPENDIUM_PAGES.map((p) => p.label)).toEqual(["锅具谱", "风物录", "百味谱", "食客与分号志"]);
+  });
+});
+
+describe("视觉硬约束", () => {
+  it("组件零内联样式、零硬编码颜色、零 emoji；样式只用令牌", () => {
+    const src = readFileSync(new URL("./CulinaryCompendium.jsx", import.meta.url), "utf8");
+    expect(src).not.toMatch(/style=\{\{/);
+    expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(src).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2700}-\u{27BF}\u{2B50}]/u); // ★（U+2605）是奇珍标识，不算 emoji
+    const css = readFileSync(new URL("../screens.css", import.meta.url), "utf8");
+    const block = css.slice(css.indexOf("/* COOK-8B"));
+    expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+  });
+
+  it("不越界导入地宫插件或规则层", () => {
+    const imports = readFileSync(new URL("./CulinaryCompendium.jsx", import.meta.url), "utf8").split("\n").filter((l) => l.startsWith("import "));
+    expect(imports.join("\n")).not.toMatch(/plugins\/dungeon|domain\/rules/);
+  });
+});

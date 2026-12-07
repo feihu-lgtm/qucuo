@@ -7,7 +7,7 @@ import { COOKWARE, FLAVORS, TECHNIQUES, TECHNIQUE_IDS } from "../domain/rules/ec
 import { cookLedgerOf, knownFlavors, knownTechniques } from "../domain/rules/economy/cookArt.js";
 import { CATALOG_INDEX } from "../domain/data/items/catalog.js";
 import { pouchZoneOf } from "../domain/rules/economy/pouch.js";
-import { heldItemNames, readTerroirLedger, INGREDIENT_ORIGIN, TERROIR_RESONANCE, resonanceProgress, cookwareFoundFlagOf } from "../domain/rules/economy/terroirResonance.js";
+import { heldItemNames, readTerroirLedger, INGREDIENT_ORIGIN, TERROIR_RESONANCE, TERROIR_SYNERGY_BONUS, TERROIR_FIRST_MEET_BONUS, resonanceProgress, cookwareFoundFlagOf } from "../domain/rules/economy/terroirResonance.js";
 import { readFoodNetwork, SHOP_SITE_BY_KEY } from "../domain/rules/kitchen/foodNetwork.js";
 import { readDuelLedger } from "../domain/rules/kitchen/chefDuel.js";
 import ingredientItems from "../content/item/ingredients-1.js";
@@ -24,7 +24,29 @@ export function ingredientCatalog() {
   return out.sort((a, b) => a.name.localeCompare(b.name, "zh"));
 }
 
-// 锅具谱：18 口逐口 {name,quality,district,owned,desc}——owned=曾得（已见账∪持有∪cookware_found_ 旗），灶房自带旧铁锅恒 owned。
+// 锅具属性加成白描（回血按技法、增益回合按技法、灶性），给图鉴展示用——只读数据，不另算。
+export function cookwareBonusText(c) {
+  const pct = (v) => `${Math.round(Number(v) * 100)}%`;
+  const tech = (t) => (t === "all" ? "全技法" : t);
+  const parts = [];
+  const hp = Object.entries(c?.hpBonus || {});
+  if (hp.length) parts.push(`回血 ${hp.map(([t, v]) => `${tech(t)} +${pct(v)}`).join("、")}`);
+  const turns = Object.entries(c?.turnsBonus || {});
+  if (turns.length) parts.push(`增益 ${turns.map(([t, v]) => `${tech(t)} +${v} 回合`).join("、")}`);
+  return parts.join("；");
+}
+
+// 锅具来源线索：有售铺子、地上可拾处、地宫掉落、野炊可用——数据里写了哪条就列哪条。
+export function cookwareSources(c) {
+  const out = [];
+  for (const s of Array.isArray(c?.sellAt) ? c.sellAt : []) if (s?.district) out.push(`${s.district}${s.shop || ""}有售`);
+  if (c?.ground) out.push(`${c.ground}可拾`);
+  if (c?.dungeon) out.push(`地宫：${typeof c.dungeon === "string" ? c.dungeon : c.dungeon?.name || "秘藏"}`);
+  if (c?.id === "tiexie" || c?.name === "溪边旧铁锅") out.push("溪边小屋灶房自带");
+  return out;
+}
+
+// 锅具谱：18 口逐口 {name,quality,origin,traits,bonus,sources,camp,owned,desc}——owned=曾得（已见账∪持有∪cookware_found_ 旗），灶房自带旧铁锅恒 owned。
 export function cookwareCompendium(state) {
   const ledger = readTerroirLedger(state?.varTree);
   const held = heldItemNames(state);
@@ -37,6 +59,11 @@ export function cookwareCompendium(state) {
     name: c.name,
     quality: c.quality || "白",
     desc: c.desc || "",
+    origin: c.origin || "",
+    traits: Array.isArray(c.traits) ? [...c.traits] : [],
+    camp: !!c.camp,
+    bonus: cookwareBonusText(c),
+    sources: cookwareSources(c),
     owned: owned(c.name),
   }));
   return { entries, owned: entries.filter((e) => e.owned).length, total: entries.length };
@@ -118,9 +145,12 @@ export function resonanceCompendium(state) {
   });
 }
 
-export function culinaryCompendiumView() {
-  const state = gameStore.getState();
+// 地方风物共鸣激活后的加成（数值来自规则层常量，图鉴只展示）
+export const RESONANCE_BONUS = Object.freeze({ synergy: TERROIR_SYNERGY_BONUS, firstMeet: TERROIR_FIRST_MEET_BONUS });
+
+export function culinaryCompendiumView(state = gameStore.getState()) {
   return {
+    resonanceBonus: RESONANCE_BONUS,
     cookware: cookwareCompendium(state),
     ingredients: ingredientCompendium(state),
     flavors: flavorCompendium(state),
