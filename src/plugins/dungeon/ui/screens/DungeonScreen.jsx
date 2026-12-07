@@ -12,6 +12,7 @@ import {
   DUNGEON_ID_TO_DISTRICT,
   ensureDungeonWorld,
   getGameDayFromTime,
+  isExplicitRoomAction,
   moveRoom,
   normalizeDungeonStore,
   resolveDungeonChoice,
@@ -30,12 +31,23 @@ import DungeonMapPanel from "../components/DungeonMapPanel.jsx";
 import { narrateDungeonBeat } from "../../app/dungeonBeat.js";
 import { dungeonForcedEvent, narrateDungeonScene, newLogFacts } from "../../app/dungeonNarrator.js";
 import { sceneArtFor } from "../sceneArt.js";
-import { gameActions, gameStore } from "../../../../store/gameStore.js";
+import { gameActions, gameStore, getGameEpoch, isGameEpochStale, subscribeGameReplaced } from "../../../../store/gameStore.js";
+import { isPureDirectionCmd, parseDir } from "../../../../utils/mudHelpers.js";
 import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
 import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../store/dungeonWrites.js";
 import "./dungeonCohab.css";
 
 const DuelScreen = lazy(() => import("../../../../ui/screens/DuelScreen.jsx"));
+
+// 主聊天框打字的地宫内「看」：重述当前房间交说书人，不走外城看房（Review 修：look 串台外城）。
+const LOOK_RE = /^(?:look|l|看|看看|环顾|环顾四周|四处看看|四下看看|观察四周|查看四周)$/i;
+// 地宫内六向：只认纯方向指令（n/s/e/w/u/d、north…、北/南/东/西/上/下、向北、往北走），夹带别的话的句子不算。
+export function dungeonDirOf(text) {
+  const t = String(text || "").trim();
+  if (!t || LOOK_RE.test(t) || !isPureDirectionCmd(t, {})) return null;
+  return parseDir(t) || null;
+}
+export const isDungeonLook = (text) => LOOK_RE.test(String(text || "").trim());
 
 // 头卡场景图横幅：2:1 水墨场景图；缺图或加载失败平滑降级为暗金水墨标题带（不出破图图标）。
 function SceneBanner({ art, title, sub, failed, onFail }) {
@@ -95,7 +107,10 @@ export default function DungeonScreen({
     }
   }, [mapDistrictKey, currentWorld?.seed]);
 
+  // 本屏挂载时的存档代次：读档后（代次变）任何旧 run 的落盘一律拒写，免得旧档地宫进度写进新存档。
+  const mountEpochRef = useRef(getGameEpoch());
   const persistActiveMapRun = (nextMapRun) => {
+    if (isGameEpochStale(mountEpochRef.current)) return;
     persistActiveDungeonMapRun(mapDistrictKey, nextMapRun, { currentWorld, fallbackTime: currentTime });
   };
 
@@ -135,9 +150,11 @@ export default function DungeonScreen({
 
   // 地宫事件写进主聊天框：递增序号 + 同一趟/同一间房指纹守卫，旧回包不污染新房；进房描写陈旧即丢，
   // 动作结果陈旧时退回系统事实摘要（账已落，字不能丢）。落笔期间 narrating 置灰互动按钮防连点。
+  // 读档/新开局（存档代次变）即硬丢弃：正文、事实摘要、run 落盘一概不写进新存档（Review 修）。
   const tellScene = (kind, facts, forRun) => {
     if (!facts || !forRun) return;
     const seq = ++narrationSeqRef.current;
+    const epoch = getGameEpoch();
     const ident = { runId: forRun.runId, seed: forRun.seed, current: forRun.current };
     const stale = () => {
       const now = mapRunRef.current;
@@ -145,8 +162,10 @@ export default function DungeonScreen({
         || (kind === "room_enter" && now.current !== ident.current);
     };
     setNarrating(true);
-    void narrateDungeonScene({ kind, facts, mapRun: forRun, addLog, isStale: stale, onStale: kind === "room_enter" ? "drop" : "facts" })
-      .finally(() => { if (narrationSeqRef.current === seq) setNarrating(false); });
+    void narrateDungeonScene({
+      kind, facts, mapRun: forRun, addLog, isStale: stale, onStale: kind === "room_enter" ? "drop" : "facts",
+      isDead: () => isGameEpochStale(epoch),
+    }).finally(() => { if (narrationSeqRef.current === seq) setNarrating(false); });
   };
   const echo = (text) => addLog?.([{ t: "cmd", text: `> ${text}` }]);
   useEffect(() => () => {
@@ -221,6 +240,7 @@ export default function DungeonScreen({
   };
 
   const updateMapRun = (next) => {
+    if (isGameEpochStale(mountEpochRef.current)) return;
     setMapRun(next);
     persistActiveMapRun(next);
     mapRunRef.current = next;
@@ -244,12 +264,15 @@ export default function DungeonScreen({
     // 失败/空正文零落账（公共通道，与本地任务同一套）。
     if (res.beat) {
       const seq = ++narrationSeqRef.current;
+      const epoch = getGameEpoch();
+      const live = () => !isGameEpochStale(epoch);
       setNarrating(true);
       void narrateDungeonBeat({
         beat: res.beat,
-        getMapRun: () => mapRunRef.current,
-        applyMapRun: updateMapRun,
-        mainAddLog: addLog,
+        getMapRun: () => (live() ? mapRunRef.current : null),
+        applyMapRun: (next) => { if (live()) updateMapRun(next); },
+        mainAddLog: (lines) => { if (live()) addLog?.(lines); },
+        isStale: () => !live(),
       }).finally(() => { if (narrationSeqRef.current === seq) setNarrating(false); });
       return;
     }
@@ -271,7 +294,7 @@ export default function DungeonScreen({
       return;
     }
     // 确定性路由认不出：走主回合 act，随附地宫上下文，说书人不至于以为人还在外城
-    if (res.needsAI) { act?.(text, [], { forcedEvent: dungeonForcedEvent(mapRunRef.current || mapRun) }); return; }
+    if (res.needsAI) { act?.(text, [], { forcedEvent: dungeonForcedEvent(mapRunRef.current || mapRun), dungeonScene: true }); return; }
     const next = res.runState;
     if (!next) return;
     const prev = mapRunRef.current || mapRun;
@@ -317,6 +340,14 @@ export default function DungeonScreen({
     tellScene("action_outcome", newLogFacts(prev, next, "战罢"), next);
   };
 
+  // 读档/新开局：挂着的地宫 run 整体作废——不再结算进新存档、不再接回包、注销输入路由（Review 修）。
+  useEffect(() => subscribeGameReplaced(() => {
+    settledRef.current = true;
+    narrationSeqRef.current += 1;
+    mapRunRef.current = null;
+    setDungeonTextRouter(null);
+  }), []);
+
   // 主聊天框底部输入栏的地宫路由：活跃探索中由本屏注册，离宫/结算/开战即注销。
   // 命中确定性机关/动作 → 本地裁决（同按钮口径）；认不出 → 交还主回合并附地宫上下文 forcedEvent。
   const exploringNow = Boolean(mapRun && mapRun.status === "exploring");
@@ -325,13 +356,22 @@ export default function DungeonScreen({
     setDungeonTextRouter((text) => {
       const live = mapRunRef.current;
       if (!live || live.status !== "exploring") return null;
-      // 先认机关谜题（routeRoomText），再认房间动作（拾取 / 房间事件选项，同按钮口径 routeRoomAction）
+      // ① 机关谜题（routeRoomText 只认挂着的谜题）
       const byPuzzle = routeRoomText(live, text, { attrs: effectiveSpecialNow });
-      const res = byPuzzle && !byPuzzle.needsAI ? byPuzzle : routeRoomAction(live, text, { attrs: effectiveSpecialNow });
-      if (!res || res.needsAI) return { forcedEvent: dungeonForcedEvent(live) };
-      echo(text);
-      applyMapRoute(res, text);
-      return { handled: true };
+      if (byPuzzle && !byPuzzle.needsAI) { echo(text); applyMapRoute(byPuzzle, text); return { handled: true }; }
+      // ② 地宫内「看」：重述当前房间交说书人（不走外城看房）
+      if (isDungeonLook(text)) {
+        echo(text);
+        tellScene("scene", `玩家在「${live.current}」里环顾四周`, live);
+        return { handled: true };
+      }
+      // ③ 地宫内六向移动（不走外城大地图）
+      const dir = dungeonDirOf(text);
+      if (dir) { echo(text); handleMapMove(dir); return { handled: true }; }
+      // ④ 明确的房间动作（拾取 / 检点存档 / 本房事件选项逐字）才本地裁决——未知文本绝不兜底触发战斗或开箱
+      if (isExplicitRoomAction(live, text)) { echo(text); applyMapRoute(routeRoomAction(live, text, { attrs: effectiveSpecialNow }), text); return { handled: true }; }
+      // ⑤ 其余自由文本：交主回合带地宫上下文，并标地宫自由叙事（回合层跳过外城看房/移动/采集）
+      return { forcedEvent: dungeonForcedEvent(live), dungeonScene: true };
     });
     return () => setDungeonTextRouter(null);
   }, [exploringNow, mapRun?.runId]);

@@ -67,3 +67,18 @@ describe("写进主聊天框", () => {
     expect(await narrateDungeonScene({ facts: " ", addLog: vi.fn() })).toEqual({ skip: true });
   });
 });
+
+describe("跨读档硬丢弃（Review 修）", () => {
+  it("存档代次变了：正文与事实摘要一概不写（onStale=facts 也不写）", async () => {
+    const addLog = vi.fn();
+    let dead = false;
+    const r = narrateDungeonScene({
+      kind: "action_outcome", facts: "拾得残经", mapRun: RUN, addLog, onStale: "facts", isDead: () => dead,
+      narrateOverride: async () => { dead = true; return { ok: true, text: "旧档的回包" }; },
+    });
+    expect(await r).toEqual({ drop: true, dead: true });
+    expect(addLog).not.toHaveBeenCalled();
+    expect(await narrateDungeonScene({ facts: "x", mapRun: RUN, addLog, isDead: () => true })).toEqual({ drop: true, dead: true });
+    expect(addLog).not.toHaveBeenCalled();
+  });
+});

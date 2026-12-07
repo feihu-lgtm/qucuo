@@ -55,10 +55,11 @@ export function dungeonForcedEvent(mapRun) {
 // 一桩地宫事件写进主聊天框。返回 { ok } / { fallback } / { drop }。
 export async function narrateDungeonScene({
   kind = "scene", facts, mapRun, districtName, addLog,
-  isStale, onStale = "drop",
+  isStale, onStale = "drop", isDead,
   ai = webAi, apiCfg = sessionUiStore.getState().apiCfg, narrateOverride,
 }) {
   if (typeof addLog !== "function" || !String(facts || "").trim()) return { skip: true };
+  if (isDead?.()) return { drop: true, dead: true };
   const ctx = mapRun ? roomContext(mapRun) : null;
   const beat = { kind, prompt: facts, ...(ctx || {}), ...(districtName ? { districtName } : {}) };
   const factsLine = [{ t: "sys", text: `  【地宫】${facts}` }];
@@ -66,10 +67,12 @@ export async function narrateDungeonScene({
   try {
     out = narrateOverride
       ? await narrateOverride(beat)
-      : await withAI("dungeon.beat", { beat }, { ai, apiCfg, isStale, throwOnError: false });
+      : await withAI("dungeon.beat", { beat }, { ai, apiCfg, isStale: () => Boolean(isDead?.() || isStale?.()), throwOnError: false });
   } catch {
     out = null;
   }
+  // 读档/换档（存档代次变）：硬丢弃，连事实摘要也不写——那是旧存档的事
+  if (isDead?.()) return { drop: true, dead: true };
   if (isStale?.()) {
     if (onStale === "facts") addLog(factsLine);
     return { drop: true };

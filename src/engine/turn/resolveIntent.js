@@ -65,6 +65,9 @@ export async function resolveIntent(cmd, env) {
   // 对话模式（isTalk）下不分类——对话模式本来就是"跟NPC说话"这个单一意图，
   // 不需要再区分是元问题还是战斗；只有行动模式的自由输入才需要分类。
   const intent = isTalk ? INTENT.TALK_CASUAL : classifyIntent(cmd);
+  // 地宫共屏自由叙事（主输入栏在地宫内、确定性路由未命中）：人在地宫房间里，外城的本地看房、大地图移动、
+  // 路遇抉择、采集、外城人物端详一律不接，只带 forcedEvent 进 AI 回合（Review 修：look/方向串台外城）。
+  const inDungeon = !!opts.dungeonScene;
 
   traceStep(_trace, "意图分类", "pass", `模式=${isTalk ? "对话" : "行动"} · 意图=${intent?.label || intent || "未知"}`);
 
@@ -75,7 +78,7 @@ export async function resolveIntent(cmd, env) {
   // （按钮照抄 label 直发，或手敲编号/同义）就在这里确定性结算，不占 AI 回合；
   // 不命中不吞挂起（B14：离开本据点才作废，作废补白描交代），输入照常走原流程。
   const pendingRoad = getRoadEventPending();
-  if (pendingRoad?.roll) {
+  if (pendingRoad?.roll && !inDungeon) {
     // epoch 护栏：挂起后若读档/回滚换过账（gameEpoch 递增），那次照面在新账里
     // 从未发生——挂起静默作废，绝不把旧账的奖惩落到新账上。
     const fresh = isPendingFresh(pendingRoad, env.proseEpoch);
@@ -123,7 +126,7 @@ export async function resolveIntent(cmd, env) {
     }
   }
 
-  const localCommand = !isTalk
+  const localCommand = !isTalk && !inDungeon
     ? parseLocalCommand(cmd, { ...getGameState(), isTalk, convo }, { surface: "web" })
     : null;
   if (localCommand) {
@@ -149,7 +152,7 @@ export async function resolveIntent(cmd, env) {
   }
 
   // 无缓存的裸环顾：地名/出口/在场人物系统已知，先落事实行，房间描写后台补写，不占回合。
-  if (!isTalk && !gm && lookInBackground && isRoomLookCommand(cmd)) {
+  if (!isTalk && !inDungeon && !gm && lookInBackground && isRoomLookCommand(cmd)) {
     turnMonitor.activate(_trace);
     setInput("");
     setCmdHistory(p => [cmd, ...p].slice(0, 50));
@@ -202,7 +205,7 @@ export async function resolveIntent(cmd, env) {
   // 吞句 bug 随单模式清退一起入土，不为将死之链投新码）。
   const dualCallEnabled = !!(apiCfg?.judgePipelineEnabled && apiCfg?.extractionEnabled);
   const directionGateOn = dualCallEnabled && !isPureDirectionCmd(cmd, { fromButton: !!opts.fromButton });
-  let movingDir = isTalk || directionGateOn ? null : parseDir(cmd);
+  let movingDir = isTalk || inDungeon || directionGateOn ? null : parseDir(cmd);
   pendDir = movingDir;
 
   // ── 内层箱庭移动：优先于外层大地图判定（判定在 act/innerMove.js，副作用在此执行）──
@@ -380,7 +383,7 @@ export async function resolveIntent(cmd, env) {
   // 从地上抹去——「采没采到」不交给 AI 决定。推进则由背包变化触发的
   // alreadySatisfiedCollectRule 接管（采齐才推进）。
   let collectNote = "";
-  const collectHit = judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, inv });
+  const collectHit = inDungeon ? null : judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, inv });
   if (collectHit) {
     withTurnContext(_trace, () => {
       setInv(v => [...v, collectHit.gained]);
@@ -416,7 +419,7 @@ export async function resolveIntent(cmd, env) {
   // 复合句（括号/多断句）：段标注透传给模型 + 硬行动配额一句一个；
   // 点到名的「看X」段在行动回合里照常插系统端详卡（由 useTurn 消费 lookNpcs）。
   if (!isTalk) collectNote += buildCompositeNote(cmd);
-  const lookNpcs = isTalk ? [] : findLookTargetsInText(cmd, room?.npcs).slice(0, 3);
+  const lookNpcs = isTalk || inDungeon ? [] : findLookTargetsInText(cmd, room?.npcs).slice(0, 3);
 
   const activeGroundItemForTurn = env.state.activeGroundItem
     && collectHit?.item !== env.state.activeGroundItem

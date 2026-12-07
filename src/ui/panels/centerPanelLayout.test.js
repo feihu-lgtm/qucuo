@@ -61,3 +61,14 @@ describe("建筑面板必须独占整条主叙事栏（地宫共屏除外）", (
     expect(MOBILE_CSS).toContain("pointer-events: none !important");
   });
 });
+
+describe("地宫共屏在手机端不全屏覆盖（PR #925 Review）", () => {
+  const COHAB_CSS = readFileSync(join(DIR, "../../plugins/dungeon/ui/screens/dungeonCohab.css"), "utf-8");
+  it("mobile.css 的全屏 fixed 规则排除 data-cohab=dungeon，地宫留在中栏 flex 流里", () => {
+    expect(MOBILE_CSS).toMatch(/\.mobile-building-root:not\(\[data-cohab="dungeon"\]\) \{\s*position: fixed !important;/);
+    expect(MOBILE_CSS).not.toMatch(/\n\s*\.mobile-building-root \{\s*position: fixed/);
+  });
+  it("窄屏下共屏头卡有高度上限，下方让给正文流与输入栏", () => {
+    expect(COHAB_CSS).toMatch(/@media \(max-width: 767px\) \{[\s\S]*\.mobile-building-root\[data-cohab="dungeon"\] \{ max-height: 60%; \}/);
+  });
+});

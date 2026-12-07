@@ -32,7 +32,7 @@ describe("地宫共屏的主输入分流", () => {
     sessionUiStore.setState({ dungeonTextRouter: () => ({ forcedEvent: "玩家此刻身在地宫「白塔地宫」内层" }) });
     const { act, submit } = make("对着经幡发呆");
     submit();
-    expect(act).toHaveBeenCalledWith("对着经幡发呆", [], { forcedEvent: "玩家此刻身在地宫「白塔地宫」内层" });
+    expect(act).toHaveBeenCalledWith("对着经幡发呆", [], { forcedEvent: "玩家此刻身在地宫「白塔地宫」内层", dungeonScene: true });
   });
   it("路由抛错或空输入：退回普通回合", () => {
     sessionUiStore.setState({ dungeonTextRouter: () => { throw new Error("x"); } });

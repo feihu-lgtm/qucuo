@@ -145,3 +145,18 @@ describe("地宫共屏：与主聊天框融合", () => {
     expect(tree.some((n) => typeof n.props?.children === "string" && n.props.children.includes("撤回外城"))).toBe(true);
   });
 });
+
+describe("读档后旧 run 拒写（Review 修）", () => {
+  it("存档代次变了：按钮动作不再落盘（updateMapRun 拒写）", async () => {
+    const { markGameReplaced } = await import("../../../../store/gameStore.js");
+    const run = {
+      ...MAP_RUN,
+      map: { anchor: "入口", rooms: { "入口": { desc: "石阶。", exits: {}, isAnchor: true, groundLoot: [{ name: "残经" }] } } },
+    };
+    setSpy.mockClear();
+    const { panel } = render(run);
+    markGameReplaced();
+    panel.props.onAction("拾取地上的残经");
+    expect(runUpdates()).toHaveLength(0);
+  });
+});

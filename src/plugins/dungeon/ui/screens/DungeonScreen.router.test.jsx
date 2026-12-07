@@ -2,6 +2,7 @@
 // 认不出交还主回合并附地宫上下文（forcedEvent）；非探索态不注册。
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionUiStore } from "../../../../store/sessionUiStore.js";
+import { markGameReplaced } from "../../../../store/gameStore.js";
 
 const setSpy = vi.fn();
 let injectedMapRun = null;
@@ -48,10 +49,52 @@ describe("主输入栏的地宫路由", () => {
     expect(setSpy.mock.calls.map((c) => c[0]).some((v) => v?.loot?.items?.includes("残经"))).toBe(true);
     const r = router("对着经幡发呆");
     expect(r.forcedEvent).toContain("地宫「白塔地宫」内层的「入口」");
+    expect(r.dungeonScene).toBe(true);
     expect(act).not.toHaveBeenCalled();
   });
   it("非探索态（已结算 / 开战）不注册", () => {
     expect(mount({ ...MAP_RUN, status: "victory" }).router).toBeNull();
     expect(mount({ ...MAP_RUN, status: "combat" }).router).toBeNull();
+  });
+});
+
+// 未决战斗房 / 宝箱房：打字 look 或闲聊绝不兜底触发战斗、开箱（PR #925 Review）
+const EVENT_ROOM = (kind) => ({
+  ...MAP_RUN,
+  map: { anchor: "入口", rooms: {
+    "入口": { desc: "石阶向下。", exits: { n: "石室" }, isAnchor: true, roomKind: kind, roomEvent: { kind, resolved: false, enemy: { name: "守塔武僧" } } },
+    "石室": { desc: "石室。", exits: { s: "入口" } },
+  } },
+});
+const updates = () => setSpy.mock.calls.map((c) => c[0]).filter((v) => v && typeof v === "object" && v.map);
+
+describe("主输入路由的地宫口径（Review 修）", () => {
+  it("未决战斗房：look 只重述房间，闲聊交主回合；都不开打", () => {
+    const { router, addLog } = mount(EVENT_ROOM("combat"));
+    expect(router("look")).toEqual({ handled: true });
+    expect(addLog).toHaveBeenCalledWith([{ t: "cmd", text: "> look" }]);
+    expect(router("这和尚看着挺凶").dungeonScene).toBe(true);
+    expect(updates().some((u) => u.status === "combat" || u.map.rooms["入口"].roomEvent?.resolved)).toBe(false);
+  });
+  it("未决宝箱房：随口一句不开箱", () => {
+    const { router } = mount(EVENT_ROOM("chest"));
+    expect(router("看看这箱子").forcedEvent).toBeTruthy();
+    expect(updates().some((u) => u.map.rooms["入口"].roomEvent?.resolved)).toBe(false);
+  });
+  it("地宫内方向 n / 北：走地宫移动（进石室），不交主回合", () => {
+    for (const cmd of ["n", "北", "向北"]) {
+      setSpy.mockClear();
+      const { router } = mount(EVENT_ROOM("neutral"));
+      expect(router(cmd)).toEqual({ handled: true });
+      expect(updates().some((u) => u.current === "石室")).toBe(true);
+    }
+  });
+  it("读档后：路由注销、旧 run 作废，打字退回普通回合，不落盘进新存档", () => {
+    const { router } = mount(MAP_RUN);
+    markGameReplaced();
+    setSpy.mockClear();
+    expect(sessionUiStore.getState().dungeonTextRouter).toBeNull();
+    expect(router("拾取地上的残经")).toBeNull();
+    expect(updates()).toHaveLength(0);
   });
 });

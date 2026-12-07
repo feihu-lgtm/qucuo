@@ -305,7 +305,7 @@ export function createInputKeyHandler({
     // 未命中则照常走主回合 act，但带上地宫上下文 forcedEvent，免得说书人以为人还在外城大街。
     const dungeonRoute = dungeonRouteOf(input);
     if (dungeonRoute?.handled) { setInput(""); return; }
-    if (dungeonRoute?.forcedEvent) { act(input, [], { forcedEvent: dungeonRoute.forcedEvent }); return; }
+    if (dungeonRoute?.forcedEvent) { act(input, [], { forcedEvent: dungeonRoute.forcedEvent, dungeonScene: true }); return; }
     act(input);
   };
   const handler = (e) => {
