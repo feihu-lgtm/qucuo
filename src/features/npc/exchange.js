@@ -62,7 +62,9 @@ const stageNeedsItem = (stage, itemName) => stage.requiresItems?.includes(itemNa
 
 const stageGrantedItems = (stage) => [
   ...(stage.onReach?.items || []),
-  ...Object.values(stage.onReach?.byFlag || {}).flatMap((branch) => branch?.items || []),
+  ...Object.values(stage.onReach?.byFlag || {})
+    .flatMap((branch) => branch?.items || [])
+    .filter((entry) => Array.isArray(entry?.tags) && entry.tags.includes("任务")),
 ];
 
 export function questPropHolder(state, itemName) {

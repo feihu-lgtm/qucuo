@@ -501,7 +501,8 @@ export function settleNpcDuel(state, npc, {
     // 并肩破敌：好感记给真正上场的己方伙伴（duelAllies：出战伙伴 + 同组随从）。
     // 机关人偶铁伯这类 mute 随从没有"好感"可言（intimacy forbidden、不开口），跳过；
     // 对手本人不算（duelAllies 已排除）。
-    for (const ally of duelAllies(state.companionState, npc).filter((a) => !a.mute)) {
+    const activeAllies = npc?.questAlly ? [] : duelAllies(state.companionState, npc);
+    for (const ally of activeAllies.filter((a) => !a.mute)) {
       const name = ally.label || ally.data?.name;
       if (!name) continue;
       addChange(changes, working, "varTree", (prev) => applyWrite(

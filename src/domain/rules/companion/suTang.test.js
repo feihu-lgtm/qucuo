@@ -625,4 +625,33 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     });
     expect(out.changes.flags([])).toEqual(["other_flag"]);
   });
+
+  it("雪豹处于出战位 + 携带 questAlly: 苏唐 的任务对手胜利结算时，雪豹好感度不增加", async () => {
+    const { settleNpcDuel } = await import("../../../features/npc/settleDuel.js");
+    const { buildQuestFoe } = await import("../../../features/quest/combatChoice.js");
+    const { unlockSnowLeopard } = await import("./companion.js");
+    const helpChoice = act1.stages[1].choices[0];
+    const foe = buildQuestFoe(helpChoice, 7000);
+    const companionState = unlockSnowLeopard({});
+    const state = {
+      char: { name: "荆棘", hp: [200, 200], exp: 0, reputation: 0, money: 10 },
+      inv: [], flags: ["quest_sutang1_gather"], time: 10,
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 1 } },
+      varTree: { 世界: {}, 角色: { 雪豹: { 好感度: 20 }, 苏唐: { 好感度: 10 } } },
+      companionState,
+      room: { name: "鱼定村", npcs: [{ name: "苏唐", favorability: 10 }] },
+      innerRoomName: "村口",
+    };
+    const res = settleNpcDuel(state, foe, {
+      outcome: "win", battleLog: [], now: 7000, remainingHp: [150, 200],
+      pendingQuestBranch: {
+        questId: act1.id, flag: helpChoice.flag, loseFlag: helpChoice.loseFlag,
+        noLosePenalty: true, mode: "combat", title: act1.title,
+        aftermath: helpChoice.aftermath, loseAftermath: helpChoice.loseAftermath,
+      },
+    });
+    const vt = applyChange(res.changes.varTree, state.varTree);
+    expect(vt.角色.雪豹.好感度).toBe(20);
+    expect(res.logs.some((l) => l.text.includes("雪豹并肩破敌"))).toBe(false);
+  });
 });
