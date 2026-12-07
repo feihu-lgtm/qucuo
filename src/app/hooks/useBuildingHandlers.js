@@ -68,6 +68,7 @@ import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { buildUniversalCompanionDualPrompt } from "../../domain/rules/prompt/companionDualPrompt.js";
 import { narrateFestivalBeat, isFestivalKindInFlight } from "./festivalBeat.js";
 import { narrateFoodBeat } from "./foodBeat.js";
+import { cellarResult, compostAllResult, compostResult, darkCookPayload } from "../../store/kitchenAffairsActions.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 
 // 风月面板 act 的换房/切档守卫（模块级可直测，与 dungeonBeat 同律）：
@@ -829,6 +830,35 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   }, { feature: "kitchen.draftClick" }), []);
 
   // 苏唐副厨并行通道：一日一道、确定性轮转，只落她自己的账（不动银两、时间与玩家食材）。
+  // ── COOK-7/8 灶事簿：溪边酒窖下坛/起坛、馊料沤肥（单件/一键）、馊料下锅炼黑暗料理。
+  // 结算全走后端（settleCellarDown/Up、compostSpoiled、cookMeal）；这里只经 applyResult 派发，首行即 applyResult。
+  const handleCellar = useCallback((kind, payload = {}) => applyResult(featureCtx(), () => {
+    const result = cellarResult(gameStore.getState(), kind, payload);
+    if (!result) return;
+    if (result.changes && Object.keys(result.changes).length) captureUndo?.();
+    applyResult(featureCtx(), result, { feature: `kitchen.cellar.${kind}` });
+  }, { feature: "kitchen.cellarClick" }), [captureUndo]);
+
+  // 单件动作收的是点击时捕获的件身份（itemRefOf），执行时对照实时背包解析，排队连点也不会错删
+  const handleCompost = useCallback((itemRef = null) => applyResult(featureCtx(), () => {
+    const state = gameStore.getState();
+    const result = itemRef === null ? compostAllResult(state) : compostResult(state, itemRef);
+    if (!result) return;
+    if (Object.keys(result.changes || {}).length) captureUndo?.();
+    applyResult(featureCtx(), result, { feature: "kitchen.compost" });
+  }, { feature: "kitchen.compostClick" }), [captureUndo]);
+
+  // 馊料下锅：走与灶台同一条 cookMeal（馊料主用即判黑暗料理，成品打包入包），技法/锅取默认可用组合。
+  const handleDarkCook = useCallback((itemRef) => applyResult(featureCtx(), () => {
+    const payload = darkCookPayload(gameStore.getState(), itemRef);
+    if (!payload) {
+      applyResult(featureCtx(), { logs: [{ t: "sys", text: "  点的那件馊料已经不在原处，或手头没有开得了火的锅与技法，这一下没有下锅。" }] });
+      return;
+    }
+    captureUndo?.();
+    applyResult(featureCtx(), cookMeal(gameStore.getState(), { ...payload, buildingName: activeBuilding?.name, buildingId: activeBuilding?.id }), { feature: "kitchen.darkCook" });
+  }, { feature: "kitchen.darkCookClick" }), [activeBuilding, captureUndo]);
+
   const handleSuTangSnack = useCallback(() => applyResult(featureCtx(), () => {
     const state = gameStore.getState();
     const day = dayOfTime(state.time);
@@ -915,5 +945,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleKitchenServe,
     handleKitchenDraft,
     handleSuTangSnack,
+    handleCellar,
+    handleCompost,
+    handleDarkCook,
   };
 }

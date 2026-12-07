@@ -1,3 +1,4 @@
+import { openKitchenAffairs } from "../../../store/sessionUiStore.js";
 import React, { useState, useMemo, useEffect } from "react";
 import { useOverlayCloseGuard } from "../../../utils/overlayClose.js";
 import ModalShell from "../../primitives/ModalShell.jsx";
@@ -164,6 +165,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
           <button type="button" className="km-btn" disabled={kitchenActive}
             onClick={() => { onEnterKitchen(); onClose?.(); }}>{kitchenActive ? "已在驻灶营业" : "驻灶营业 · 开灶迎客"}</button>
           <span className="km-note">请在场真客人落座，按评分档收银、涨好感；每客推进 2 时辰。</span>
+          <button type="button" className="km-btn" onClick={() => openKitchenAffairs("pouch")}>灶事簿 · 酒窖与食材袋</button>
         </div>
       )}
 

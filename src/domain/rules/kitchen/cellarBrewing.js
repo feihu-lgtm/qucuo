@@ -85,6 +85,13 @@ const cellarPatch = (prev, tanks) => ({
 });
 
 // ── 下坛 ────────────────────────────────────────────────────────────────
+// 坛号：同配方同日递增序号，扫到窖里没有的那一个为止——严格不与现存坛子重号。
+export function uniqueTankId(tanks, recipeId, day) {
+  const taken = new Set((tanks || []).map((tk) => tk?.id));
+  let seq = 1;
+  while (taken.has(`tank_${recipeId}_${day}_${seq}`)) seq += 1;
+  return `tank_${recipeId}_${day}_${seq}`;
+}
 export function probeCellarDown(state, { recipeId } = {}) {
   const recipe = recipeOf(recipeId);
   if (!recipe) return REFUSE("没听说过这个酿法");
@@ -108,13 +115,16 @@ export function settleCellarDown(state, { recipeId } = {}) {
     const idx = inv.findIndex((it) => itemName(it) === name);
     if (idx >= 0) inv.splice(idx, 1);
   }
-  const tankId = `tank_${recipeId}_${day}_${cellarOf(state.varTree).tanks.length + 1}`;
-  const tank = { id: tankId, recipeId, downDay: day, dueDay, state: "brewing" };
+  const tankOf = (tanks) => ({ id: uniqueTankId(tanks, recipeId, day), recipeId, downDay: day, dueDay, state: "brewing" });
   return {
     changes: {
       inv,
       time: (state.time || 0) + 1,
-      varTree: (prev) => cellarPatch(prev, [...cellarOf(prev).tanks, tank]),
+      // 坛号按落账当刻的窖账现分配（PR #915 Review 修：原用 tanks.length+1，起过坛再封会与残坛重号）
+      varTree: (prev) => {
+        const tanks = cellarOf(prev).tanks;
+        return cellarPatch(prev, [...tanks, tankOf(tanks)]);
+      },
     },
     logs: [{ t: "sys", text: `  下坛：${recipe.base}配${recipe.qu}封坛，${dueDay - day > 0 ? `约${dueDay - day}日` : "立等"}可起（${recipe.result}）。` }],
   };
@@ -168,7 +178,12 @@ export function settleCellarUp(state, { tankId } = {}) {
       inv: (prev) => [...(prev || []), got.item],
       time: (state.time || 0) + 1,
       companionState: (prev) => advanceBrewing(prev),
-      varTree: (prev) => cellarPatch(prev, cellarOf(prev).tanks.filter((tk) => tk.id !== tankIdRef)),
+      // 只移除匹配的第一坛：旧档若已有重号残坛，也不会一次起坛删两坛
+      varTree: (prev) => {
+        const tanks = cellarOf(prev).tanks;
+        const at = tanks.findIndex((tk) => tk.id === tankIdRef);
+        return at < 0 ? prev : cellarPatch(prev, tanks.filter((_, i) => i !== at));
+      },
     },
     logs: [{ t: "sys", text: `  起坛：${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。` }],
   };

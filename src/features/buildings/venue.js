@@ -80,15 +80,22 @@ export function orderService(state, item, karmaChange = 0, { restaurant = false,
 // 灶上评分的唯一构建处（cookMeal 结算与驻灶「预估分」共用，切片 1 Review 修：两边口径一致）：
 // 锅具解析 → 料从背包按名取出 → 命中菜谱 → 有效味型（judgeFlavor，缺调料/未会的味型作废）→
 // COOK-4 锅具包浆 + LORE-1 奇书配合加成 → cookScore → LORE-1c 合一保底后的实际总分。纯函数，不写状态。
-export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId, cookwareName, flavorId: flavorIdArg = null } = {}) {
+// invIndices（可选，与 materials 一一对应）：精准选件——按背包槽位取那一件（槽里名字须与 materials 相符），
+// 用于同名料新鲜/馊坏并存时指定下锅的那一件（PR #915 Review 修）；不传则照旧按名取第一件，既有调用方不变。
+export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId, cookwareName, flavorId: flavorIdArg = null, invIndices = null } = {}) {
   const pot = COOKWARE_BY_ID[cookwareId] || Object.values(COOKWARE_BY_ID).find((c) => c.name === cookwareName) || COOKWARE_BY_ID[DEFAULT_COOKWARE_ID];
   const ledger = cookLedgerOf(state);
-  const nextInventory = [...(state.inv || [])];
+  const inv = [...(state.inv || [])];
+  const nameAt = (item) => (typeof item === "object" ? item?.name : item);
+  const picked = new Set();
   const usedItems = [];
-  for (const material of materials || []) {
-    const index = nextInventory.findIndex((item) => (typeof item === "object" ? item?.name : item) === material);
-    if (index >= 0) usedItems.push(...nextInventory.splice(index, 1));
-  }
+  (materials || []).forEach((material, k) => {
+    const pin = Array.isArray(invIndices) ? invIndices[k] : null;
+    let index = Number.isInteger(pin) && !picked.has(pin) && nameAt(inv[pin]) === material ? pin : -1;
+    if (index < 0) index = inv.findIndex((item, i) => !picked.has(i) && nameAt(item) === material);
+    if (index >= 0) { picked.add(index); usedItems.push(inv[index]); }
+  });
+  const nextInventory = inv.filter((_, i) => !picked.has(i));
   const day = dayOfTime(state.time);
   const recipe = matchRecipe(materials || [], techniqueId);
   const flavorId = judgeFlavor(flavorIdArg, materials || [], ledger);
@@ -108,14 +115,14 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
 
 export function cookMeal(state, {
   materials, technique, cookware, freestyle, dish, buildingName, buildingId, share,
-  techniqueId: techniqueIdArg, cookwareId: cookwareIdArg, flavorId: flavorIdArg,
+  techniqueId: techniqueIdArg, cookwareId: cookwareIdArg, flavorId: flavorIdArg, invIndices = null,
 } = {}) {
   if (!dish || !Array.isArray(materials) || materials.length === 0) return noOpResult();
   const shareRule = share ? shareKitchenOf(buildingId) : null;
   // 旧调用（不带技法）按炖算，菜名与是否自由组合照调用方给的
   const legacyCall = !techniqueIdArg && !technique?.id;
   const techniqueId = techniqueIdArg || technique?.id || "炖";
-  const basis = cookScoreBasis(state, { materials, techniqueId, cookwareId: cookwareIdArg, cookwareName: cookware?.name, flavorId: flavorIdArg });
+  const basis = cookScoreBasis(state, { materials, techniqueId, cookwareId: cookwareIdArg, cookwareName: cookware?.name, flavorId: flavorIdArg, invIndices });
   const { pot, ledger } = basis;
   if (!TECHNIQUES[techniqueId] || !knownTechniques(ledger).includes(techniqueId)) {
     return { logs: [{ t: "err", text: `  「${techniqueId || "？"}」这门技法还没练成。` }] };
@@ -205,6 +212,8 @@ export function cookMeal(state, {
     nextInventory.push(makeNamedItem(busySnack.name) || { name: busySnack.name, category: "misc", quality: busySnack.quality, desc: busySnack.desc });
     changes.companionState = recordBusySnack(state.companionState, { day, index: pick.index });
   }
+  // 馊/毒驱动的黑暗料理：盛出打包入包、不回血不入腹（下方分支）；日志与给 AI 的事实据此不再写「气血回复 / 趁热吃了」。
+  const darkPacked = !shareRule && verdict?.tier === "黑暗料理" && Boolean(verdict.deliberateDark || (verdict.toxicLoad || 0) > 0);
   if (shareRule) {
     const writeLedger = changes.varTree;
     changes.varTree = (prev) => {
@@ -220,7 +229,7 @@ export function cookMeal(state, {
       }
       return next;
     };
-  } else if (verdict.tier === "黑暗料理" && (verdict.deliberateDark || (verdict.toxicLoad || 0) > 0)) {
+  } else if (darkPacked) {
     // COOK-8 断点补：馊料/毒料的黑暗料理没人吃得下——盛出打包入包（darkDish 印记），
     // 接既有暗器（battleItems darkDishPayload）与怪人知音（exchange darkGiftHook）管线；
     // 不回血不入腹。无此印记则成品永远进不了背包，两条管线对自制黑暗料理全断（Review 0006）。
@@ -262,7 +271,10 @@ export function cookMeal(state, {
     ]
     : [{
       t: "stat",
-      text: `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`} · 气血回复 ${dish.hpDelta} 点${buffText ? ` · ${buffText}` : ""}`,
+      // 日志对齐实账（PR #915 顺修）：只有真写了 char 回血才报「气血回复」；黑暗料理打包入包另说
+      text: darkPacked
+        ? `  「${dish.name || "无名黑暗料理"}」出锅 · 馊坏难咽，盛出打包入包（不回血）`
+        : `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`}${changes.char ? ` · 气血回复 ${dish.hpDelta} 点` : ""}${buffText ? ` · ${buffText}` : ""}`,
     }];
   logs.push(...artLogs);
   if (busySnack) logs.push({ t: "stat", text: `  苏唐在旁边小灶并行备了一碟「${busySnack.name}」，用青花布盖好搁进篮里` });
@@ -272,11 +284,11 @@ export function cookMeal(state, {
   const techniqueClause = `用「${techniqueId}」法${techDesc ? `（${techDesc}）` : ""}${flavorClause}`;
   const cookwareClause = `使${pot.name}${pot.desc ? `（${pot.desc}）` : ""}`;
   const place = buildingName || "灶房";
-  const ending = shareRule ? "玩家把菜分给了灶外流民，又盛一碗请严九斤尝。" : "玩家随即趁热吃了。";
+  const ending = shareRule ? "玩家把菜分给了灶外流民，又盛一碗请严九斤尝。" : darkPacked ? "这锅馊坏的黑暗料理没人吃得下，玩家盛出打包收了起来。" : "玩家随即趁热吃了。";
   const settle = freestyle
     ? `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这几样本无成法，全凭灶上灵机——请你给这道菜起个贴切的名字（不超过七字，要见料性、见手法），并就其色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号。${ending}`
     : `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这一番炮制，做出一道「${dish.name}」。请就这道菜的色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号。${ending}`;
-  const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${shareRule ? "分赠给了流民与严九斤" : "趁热吃了"}${busySnack ? `；苏唐在旁并行备了一碟「${busySnack.name}」` : ""}`;
+  const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${shareRule ? "分赠给了流民与严九斤" : darkPacked ? "馊坏难咽，盛出打包入包" : "趁热吃了"}${busySnack ? `；苏唐在旁并行备了一碟「${busySnack.name}」` : ""}`;
   const settle2 = busySnack
     ? `${settle}与此同时，苏唐在旁边的自用小灶上并行备出一碟「${busySnack.name}」（${busySnack.desc}），不叨扰主厨——请就这双灶并行的烟火气再补一两句，收在她盖碟搁篮的小动作上。`
     : settle;
