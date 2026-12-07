@@ -32,7 +32,6 @@ import { narrateDungeonBeat } from "../../app/dungeonBeat.js";
 import { dungeonForcedEvent, narrateDungeonScene, newLogFacts } from "../../app/dungeonNarrator.js";
 import { sceneArtFor } from "../sceneArt.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale, subscribeGameReplaced } from "../../../../store/gameStore.js";
-import { parseDir } from "../../../../utils/mudHelpers.js";
 import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
 import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../store/dungeonWrites.js";
 import "./dungeonCohab.css";
@@ -41,12 +40,18 @@ const DuelScreen = lazy(() => import("../../../../ui/screens/DuelScreen.jsx"));
 
 // 主聊天框打字的地宫内「看」：重述当前房间交说书人，不走外城看房（Review 修：look 串台外城）。
 const LOOK_RE = /^(?:look|l|看|看看|环顾|环顾四周|四处看看|四下看看|观察四周|查看四周)$/i;
-// 地宫内六向：只认纯方向指令（n/s/e/w/u/d、north…、北/南/东/西/上/下、向北、往北走），「上前搭话」「上前破解机关」不算。
-const PURE_DIR_RE = /^(?:n|s|e|w|u|d|north|south|east|west|up|down|(?:[往向朝]?[北南东西上下][边面方]?[走去]?))$/i;
+// 地宫内六向：整句完整匹配受支持的方向写法才算——n/s/e/w/u/d、north/south/east/west/up/down、go n，
+// 北/南/东/西/上/下 及「向北」「往北走」「朝上去」「北边」。只凭首字命中不算（「上前搭话」「下手」「北边那人」都不是移动，Review 修）。
+const DIR_EN = Object.freeze({ n: "n", s: "s", e: "e", w: "w", u: "u", d: "d", north: "n", south: "s", east: "e", west: "w", up: "u", down: "d" });
+const DIR_ZH = Object.freeze({ 北: "n", 南: "s", 东: "e", 西: "w", 上: "u", 下: "d" });
+const DIR_EN_RE = /^(?:go\s+)?(n|s|e|w|u|d|north|south|east|west|up|down)$/i;
+const DIR_ZH_RE = /^(?:向|往|朝)?([北南东西上下])(?:边|面|方)?(?:走|去|行)?$/; // 「北边」「往北面走」也认（与 02489aab 口径合并）
 export function dungeonDirOf(text) {
   const t = String(text || "").trim();
-  if (!t || !PURE_DIR_RE.test(t)) return null;
-  return parseDir(t) || null;
+  const en = t.match(DIR_EN_RE);
+  if (en) return DIR_EN[en[1].toLowerCase()];
+  const zh = t.match(DIR_ZH_RE);
+  return zh ? DIR_ZH[zh[1]] : null;
 }
 export const isDungeonLook = (text) => LOOK_RE.test(String(text || "").trim());
 
@@ -366,9 +371,10 @@ export default function DungeonScreen({
         tellScene("scene", `玩家在「${live.current}」里环顾四周`, live);
         return { handled: true };
       }
-      // ③ 明确的房间动作（拾取 / 检点存档 / 本房事件选项逐字）先于方向判定——「上前搭话」等不被「上」截胡
+      // ③ 明确的房间动作（本房事件选项逐字 / 拾取 / 检点存档）先于方向——「上前搭话」「上前破解机关」是选项不是往上走；
+      //    未知文本绝不兜底触发战斗或开箱
       if (isExplicitRoomAction(live, text)) { echo(text); applyMapRoute(routeRoomAction(live, text, { attrs: effectiveSpecialNow }), text); return { handled: true }; }
-      // ④ 地宫内六向移动（不走外城大地图）
+      // ④ 地宫内六向移动（整句完整匹配方向写法才算；不走外城大地图）
       const dir = dungeonDirOf(text);
       if (dir) { echo(text); handleMapMove(dir); return { handled: true }; }
       // ⑤ 其余自由文本：交主回合带地宫上下文，并标地宫自由叙事（回合层跳过外城看房/移动/采集）

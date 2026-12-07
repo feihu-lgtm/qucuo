@@ -21,7 +21,7 @@ vi.mock("react", async (importOriginal) => {
   };
   return { ...mocked, default: mocked };
 });
-const { default: DungeonScreen } = await import("./DungeonScreen.jsx");
+const { default: DungeonScreen, dungeonDirOf } = await import("./DungeonScreen.jsx");
 
 const MAP_RUN = {
   districtKey: "白塔地宫", displayName: "白塔地宫", seed: "t", runId: "r1",
@@ -110,5 +110,41 @@ describe("主输入路由的地宫口径（Review 修）", () => {
     expect(sessionUiStore.getState().dungeonTextRouter).toBeNull();
     expect(router("拾取地上的残经")).toBeNull();
     expect(updates()).toHaveLength(0);
+  });
+});
+
+describe("房间选项先于方向、方向须整句匹配（Review 修）", () => {
+  it("dungeonDirOf：只认完整方向写法，以方向字开头的短句不算", () => {
+    for (const [t, d] of [["n", "n"], ["North", "n"], ["go s", "s"], ["u", "u"], ["北", "n"], ["向北", "n"], ["往下走", "d"], ["朝上去", "u"], ["北边", "n"], ["往西面走", "w"]]) expect(dungeonDirOf(t)).toBe(d);
+    for (const t of ["上前搭话", "上前破解机关", "下手", "北边那人是谁", "上去看看", "东张西望", "look", "nice"]) expect(dungeonDirOf(t)).toBeNull();
+  });
+  it("精确选项文案「上前搭话」「上前破解机关」走房间动作，不往上走", () => {
+    const run = {
+      ...MAP_RUN,
+      map: { anchor: "入口", rooms: {
+        "入口": { desc: "石阶。", exits: { u: "楼上" }, isAnchor: true, roomEvent: { kind: "puzzle", resolved: false, options: [{ label: "上前搭话", effect: { type: "leave" } }, { label: "上前破解机关", effect: { type: "leave" } }] } },
+        "楼上": { desc: "楼上。", exits: { d: "入口" } },
+      } },
+    };
+    for (const label of ["上前搭话", "上前破解机关"]) {
+      setSpy.mockClear();
+      const { router, addLog } = mount(run);
+      expect(router(label)).toEqual({ handled: true });
+      expect(addLog).toHaveBeenCalledWith([{ t: "cmd", text: `> ${label}` }]);
+      expect(updates().some((u) => u.current === "楼上")).toBe(false);
+      expect(updates().some((u) => u.log.at(-1) === `${label}，就此作罢。`)).toBe(true);
+    }
+  });
+  it("以方向字开头的短自由文本（上去看看、下手）交主回合带地宫上下文，不移动", () => {
+    const run = { ...MAP_RUN, map: { anchor: "入口", rooms: { "入口": { desc: "石阶。", exits: { u: "楼上" }, isAnchor: true }, "楼上": { desc: "楼上。", exits: {} } } } };
+    for (const t of ["上去看看", "下手"]) {
+      setSpy.mockClear();
+      const { router } = mount(run);
+      expect(router(t)).toMatchObject({ dungeonScene: true });
+      expect(updates().some((u) => u.current === "楼上")).toBe(false);
+    }
+    setSpy.mockClear();
+    expect(mount(run).router("上")).toEqual({ handled: true });
+    expect(updates().some((u) => u.current === "楼上")).toBe(true);
   });
 });
