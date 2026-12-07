@@ -279,6 +279,12 @@ describe("派发链：下坛/起坛可执行", () => {
     const inv = typeof out2.changes.inv === "function" ? out2.changes.inv([]) : out2.changes.inv;
     expect(inv[0].name).toBe("糯米甜酒");
   });
+  it("兜底扫描歧义拒绝：原话含多个成品名（含玩家排除项）零状态", () => {
+    const s = withInv(baseState(), ["蜀南大米", "甜酒曲", "鱼定村青稞", "麦曲"]);
+    const out = stepEffect(s, { kind: ACTION_KINDS.BREW_DOWN, item: "无", text: "不要糯米甜酒，我要下坛酿青稞黄酒" });
+    expect(out.changes).toBeUndefined();
+    expect(out.logs[0].t).toBe("err");
+  });
   it("stepEffect 起坛真达：产物入背包带 tags、坛消", () => {
     const s = baseState({ varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_dm_tian", downDay: 8, dueDay: 10, state: "mature" }] } } } });
     const out = stepEffect(s, { kind: ACTION_KINDS.BREW_UP, item: "糯米甜酒" });

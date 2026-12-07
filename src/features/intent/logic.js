@@ -72,7 +72,10 @@ export function stepEffect(state, step) {
     }
     case ACTION_KINDS.BREW_DOWN: {
       // COOK-7A 下坛：按产物名反查配方（判官链 item 常为空——兜底扫原话里的成品名），地点/料/蒸馏器闸全在 probe——拒绝零状态。
-      const recipe = recipeByResult(step.item) || CELLAR_RECIPES.find((r) => (step.text || "").includes(r.result)) || null;
+      // item 无效/为「无」时兜底扫原话——仅当原话唯一命中一个成品名才采纳：
+      // 「不要糯米甜酒，要青稞黄酒」这类多名单（含玩家明确排除的）一律不兜，拒绝零状态。
+      const scanHits = CELLAR_RECIPES.filter((r) => (step.text || "").includes(r.result));
+      const recipe = recipeByResult(step.item) || (scanHits.length === 1 ? scanHits[0] : null);
       if (!recipe) return { logs: [{ t: "err", text: `  没听说过「${step.item}」这个酿法。` }] };
       const probe = probeCellarDown(state, { recipeId: recipe.id });
       if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
@@ -80,8 +83,9 @@ export function stepEffect(state, step) {
     }
     case ACTION_KINDS.BREW_UP: {
       // COOK-7A 起坛：按产物名找最老一坛到期坛，地点/到期闸在 probe——拒绝零状态。
+      const upScan = [...new Set(harvestableTanks(state).filter((tk) => (step.text || "").includes(tk.result)).map((tk) => tk.result))];
       const hit = harvestableTanks(state).find((tk) => tk.result === step.item)
-        || harvestableTanks(state).find((tk) => (step.text || "").includes(tk.result));
+        || (upScan.length === 1 ? harvestableTanks(state).find((tk) => tk.result === upScan[0]) : null);
       if (!hit) return { logs: [{ t: "err", text: `  窖里没有到期的「${step.item || "酒"}」。` }] };
       const probe = probeCellarUp(state, { tankId: hit.tankId });
       if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
