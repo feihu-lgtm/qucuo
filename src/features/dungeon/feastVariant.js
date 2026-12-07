@@ -349,7 +349,8 @@ import { hongmenAmbushOf, darkStreamFoesOf } from "../../domain/rules/dungeon/fe
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { npcWealthTier } from "../../domain/rules/dungeon/rollBuyers.js";
 
-const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);
+// 认购人选的真实名册（结算与切片 2 认购簿预演同一口径）
+export const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);
 
 export function probeOrganizerSetup(state, { id, config } = {}) {
   const cur = readCeremony(state.varTree, id);

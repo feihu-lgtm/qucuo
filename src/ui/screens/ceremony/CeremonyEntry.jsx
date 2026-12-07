@@ -11,6 +11,9 @@ import { dungeonPlugin } from "../../plugins/dungeonPlugin.js";
 const CeremonyHost = dungeonPlugin.loadScreen
   ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.CeremonyHost })))
   : null;
+const OrganizerHost = dungeonPlugin.loadScreen
+  ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.OrganizerHost })))
+  : null;
 
 // 盛事界面能开的场次：与插件 ceremonyConfigOf 共用 isSupportedCeremony（厨艺大赛、跑马会期各有界面，不计）。
 function runningCeremonyIds(varTree, roomName) {
@@ -38,4 +41,11 @@ function CeremonyHostGate({ handlers }) {
   return <Suspense fallback={null}><CeremonyHost handlers={handlers} /></Suspense>;
 }
 
-export { CeremonyEntry, CeremonyHostGate, runningCeremonyIds };
+// 切片 2：组织者后台的懒加载闸（礼账台 / 会首大帐打开时才拉插件代码）。
+function OrganizerHostGate({ handlers }) {
+  const open = useSessionUi((s) => s.organizerOpen);
+  if (!open || !OrganizerHost) return null;
+  return <Suspense fallback={null}><OrganizerHost handlers={handlers} /></Suspense>;
+}
+
+export { CeremonyEntry, CeremonyHostGate, OrganizerHostGate, runningCeremonyIds };

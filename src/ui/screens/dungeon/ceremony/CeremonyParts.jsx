@@ -155,10 +155,11 @@ function ArtisanPanel({ view, handlers, onKitchen }) {
   );
 }
 
-function OrganizerPanel({ view }) {
+function OrganizerPanel({ view, onOrganizer }) {
   return (
     <section className="cm-sec" aria-label="组织者">
       <h3 className="cm-sec-label">组织者 · 礼账台</h3>
+      {onOrganizer && <div className="cm-line"><ActionButton label="打开组织者 8 维后台" onClick={onOrganizer} primary /></div>}
       {view.meterLog.length === 0 && <p className="cm-dim">计量条还没动过。</p>}
       {view.meterLog.map(log => (
         <div key={`${log.hour}-${log.key}-${log.reason}`} className="cm-row-h cm-log">

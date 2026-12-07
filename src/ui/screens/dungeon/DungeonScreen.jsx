@@ -533,3 +533,5 @@ export default function DungeonScreen({
 
 // 切片 3：盛事仪程界面随地宫屏同一懒加载入口出门（门面只开 loadScreen/loadRoster 两个声明入口）。
 export { CeremonyScreen as CeremonyHost } from "./ceremony/CeremonyScreen.jsx";
+// 切片 2：组织者 8+3 维后台同走这一入口。
+export { OrganizerScreen as OrganizerHost } from "./organizer/OrganizerScreen.jsx";

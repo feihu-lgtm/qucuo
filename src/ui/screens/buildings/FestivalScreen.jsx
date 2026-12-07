@@ -20,6 +20,7 @@ import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { festivalBetCap, festivalNote } from "../../../app/buildingWorld.js";
 import { RACE4_DEFAULT, previewRace4 } from "../../../store/paomaRaceView.js";
 import { Race4Board } from "./paoma/Race4Board.jsx";
+import { openOrganizer } from "../../../store/sessionUiStore.js";
 
 const dim = { color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 };
 const sectionTitle = () => ({
@@ -77,6 +78,10 @@ export default function FestivalScreen({
   return (
     <Overlay onClose={onClose} inline={inline}>
       <Header name={building.name} onClose={onClose} />
+      {/* 切片 2：跑马会首 8+3 维后台入口（会期开张前在后山平台定章程；判门在后端） */}
+      <div className="og-entry-row">
+        <button type="button" className="km-btn" onClick={() => openOrganizer("paoma")}>会首大帐 · 8+3 维后台</button>
+      </div>
       <div style={{ padding: 16 }}>
         <div style={dim}>银两 {money} 两 · 现在 {hour} 时 · {building.desc}</div>
         {crowdNote ? <div style={dim}>{crowdNote}</div> : null}

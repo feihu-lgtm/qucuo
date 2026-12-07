@@ -72,6 +72,8 @@ export const sessionUiStore = createStore(() => ({
   // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
   ceremonyOpenId: null,
   ceremonyEntrance: "participant",
+  // 切片 2 组织者后台：{ mode: "feast" | "paoma", id } 或 null（纯界面态）
+  organizerOpen: null,
   portraitTarget: null,
   // 面板本地态（PR-2D）：无 ref 耦合的纯 UI 折叠/视图开关
   collapsedGroups: new Set(),
@@ -123,6 +125,8 @@ export const openCeremony = (id, entrance = "participant") => sessionUiStore.set
 }));
 export const setCeremonyEntrance = (entrance) => sessionUiStore.setState({ ceremonyEntrance: entrance });
 export const closeCeremony = () => sessionUiStore.setState({ ceremonyOpenId: null });
+export const openOrganizer = (mode, id = null) => sessionUiStore.setState({ organizerOpen: { mode, id } });
+export const closeOrganizer = () => sessionUiStore.setState({ organizerOpen: null });
 
 // 模块建仓早于主菜单：开局时回读一遍 localStorage，对齐主菜单上可能改过的 API 配置。
 export const refreshApiCfg = () => sessionUiStore.setState({ apiCfg: loadApiCfg() });
