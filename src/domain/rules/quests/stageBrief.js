@@ -5,6 +5,7 @@ import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { getCurrentStage, isQuestChoiceOpen } from "./questEngine.js";
 import { resolveStageRewards } from "./questRewards.js";
 import { SNOW_QUEST_ID, SNOW_SPIRITS, snowLeopardPresent, snowSpiritCount } from "./snowLeopardQuest.js";
+import { choiceDisplayLabel, stripMechanicTags } from "./immersionText.js";
 
 const normList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -161,22 +162,24 @@ export function nextStageHintLine(quest, progress) {
   if (progress.status !== "active") return null;
   const nextStage = getCurrentStage(quest, progress);
   if (!nextStage) return null;
+  // 有抉择的段：只出一行「↳ 下一步，在某地抉择：「a」、「b」、「c」」，不再把 playerHint 与「（可选：…）」拼成两遍选项；
+  // 选项标签去掉「（关闭支线）」「（2v2 …）」这类出戏的系统括号（immersionText.js）；标签本身可能带逗号，用「」逐个括起免得糊成一串
+  const choiceLabels = (nextStage.choices || []).map(choiceDisplayLabel).filter(Boolean);
+  if (choiceLabels.length) {
+    const place = stageRequiredPlace(nextStage);
+    return { t: "sys", text: `  ↳ 下一步${place ? `，在${place}` : ""}抉择：${choiceLabels.map((l) => `「${l}」`).join("、")}` };
+  }
   const rawHint = nextStage.playerHint
     || questStageConditions(quest, nextStage, {}).map((entry) => entry.label).join("，")
     || "按任务描述行事";
-  const base = withExplicitPlace(nextStage, rawHint);
-  const choiceLabels = (nextStage.choices || []).map((c) => c?.label).filter(Boolean);
-  const choiceSuffix = choiceLabels.length && !choiceLabels.every((l) => base.includes(l))
-    ? `（可选：${choiceLabels.join(" / ")}）`
-    : "";
-  return { t: "sys", text: `  ↳ 下一步：${base}${choiceSuffix}` };
+  return { t: "sys", text: `  ↳ 下一步：${stripMechanicTags(withExplicitPlace(nextStage, rawHint))}` };
 }
 
 export function questStageBrief(quest, stage, state = {}, stageIndex = 0) {
   if (!stage) return null;
   const conditions = questStageConditions(quest, stage, state);
   const rawGoal = stage.playerHint || conditions.map((entry) => entry.label).join("，") || "按任务描述行事";
-  const goal = withExplicitPlace(stage, rawGoal);
+  const goal = stripMechanicTags(withExplicitPlace(stage, rawGoal));
   const choices = (stage.choices || []).filter((choice) => choice.label);
   const ctx = choiceCtx(state);
   const branchReward = !!stage.onReach?.byFlag && choices.length > 0;
@@ -186,7 +189,7 @@ export function questStageBrief(quest, stage, state = {}, stageIndex = 0) {
     ...choices.map((choice) => {
       const reward = branchReward ? rewardSummary(stage, choice.flag) : "";
       const lock = isQuestChoiceOpen(choice, ctx) ? "" : `（需${choiceNeeds(choice)}）`;
-      return `可选「${choice.label}」${lock}${reward ? `：酬劳${reward}` : ""}`;
+      return `可选「${choiceDisplayLabel(choice)}」${lock}${reward ? `：酬劳${reward}` : ""}`;
     }),
     !branchReward && rewardSummary(stage) ? `本段酬劳：${rewardSummary(stage)}` : "",
   ].filter(Boolean);

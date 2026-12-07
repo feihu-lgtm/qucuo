@@ -105,3 +105,13 @@ describe("战果一段", () => {
     expect(sys).toContain("不要泛化成村口、街头");
   });
 });
+
+describe("战报笔法：团战起手轮换与收尾写出过程", () => {
+  it("提示词要求不固定同一人起手，收尾必须写过程、不照抄梗概", async () => {
+    const { buildDuelNarrationPrompt } = await import("./duelBrief.js");
+    const { sys } = buildDuelNarrationPrompt([{ round: 1, playerMove: { name: "拳" }, npcMove: { name: "掌" }, result: {} }], { outcomeText: "你胜", aftermath: "恶丐逃走，苏唐道谢" });
+    expect(sys).toContain("不要每回合都从同一个人起手");
+    expect(sys).toContain("必须把它写成有过程的完整收尾");
+    expect(sys).toContain("严禁照抄梗概原文");
+  });
+});
