@@ -75,6 +75,8 @@ export const sessionUiStore = createStore(() => ({
   dungeonTextRouter: null,
   // PAOMA-2 马厩面板开合（纯界面态）
   stableOpen: false,
+  // ARC-5 局势枢纽详情：打开哪一处枢纽（hubId）或 null（纯界面态）
+  worldHubOpenId: null,
   // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
   ceremonyOpenId: null,
   ceremonyEntrance: "participant",
@@ -134,6 +136,10 @@ export const setDungeonTextRouter = (fn) => sessionUiStore.setState({ dungeonTex
 // 马厩面板挂在中栏：手机端打开时切回中栏，否则整层被藏（同灶事簿口径）。
 export const openStable = () => sessionUiStore.setState((state) => ({ stableOpen: true, ...(state.isMobile ? { mobileColumn: "center" } : {}) }));
 export const closeStable = () => sessionUiStore.setState({ stableOpen: false });
+// ARC-5 局势枢纽详情：从大地图徽章或总览条打开。详情挂在中栏，手机端打开时切回中栏（同马厩口径），
+// 否则整层被藏；大地图是全局浮层，切栏不影响它。关掉只撤这一层。
+export const openWorldHub = (hubId) => sessionUiStore.setState((state) => ({ worldHubOpenId: hubId || null, ...(hubId && state.isMobile ? { mobileColumn: "center" } : {}) }));
+export const closeWorldHub = () => sessionUiStore.setState({ worldHubOpenId: null });
 // 手机端三栏只显示一栏：盛事界面挂在中栏，打开时须切回中栏，否则整层被藏（Review 修）。
 export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState((state) => ({
   ceremonyOpenId: id, ceremonyEntrance: entrance, ...(state.isMobile ? { mobileColumn: "center" } : {}),

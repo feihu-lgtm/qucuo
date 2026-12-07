@@ -405,14 +405,14 @@ export function evaluateHubOptions(state, hubDecl, hubRuntime = null, registry =
       if (money < req.minSilver) unmetRequirements.push(`需银两 ≥ ${req.minSilver}（当前 ${money}）`);
     }
 
-    // 计算 o_player_broker 预估抽水银两（按存活可选保人加成）
+    // 计算 o_player_broker 预估抽水银两（按存活可选保人加成）：逐模式给精确报价，与 applyHubIntervention 入账同一公式
     let cutEstimate = opt.effects?.silverDelta ?? 0;
+    let modeEstimates = null;
     if (opt.kind === "broker" && opt.brokerConfig) {
-      const defMode = opt.brokerConfig.modes?.[opt.brokerConfig.defaultMode || "dual_cut"];
-      if (defMode) {
-        const aliveOptionalCount = optActors.filter((id) => activeById.has(id)).length;
-        cutEstimate = defMode.baseCutSilver + aliveOptionalCount * (defMode.optionalActorBonusSilver || 0);
-      }
+      const aliveOptionalCount = optActors.filter((id) => activeById.has(id)).length;
+      modeEstimates = Object.fromEntries(Object.entries(opt.brokerConfig.modes || {}).map(([k, m]) => [k, brokerModeCut(m, aliveOptionalCount)]));
+      const defKey = opt.brokerConfig.defaultMode || "dual_cut";
+      if (modeEstimates[defKey] != null) cutEstimate = modeEstimates[defKey];
     }
 
     const available = !done && unmetRequirements.length === 0;
@@ -432,8 +432,14 @@ export function evaluateHubOptions(state, hubDecl, hubRuntime = null, registry =
       unavailableActors: optUnavailableActors.map((a) => ({ npcId: a.npcId, name: a.name, reason: a.unavailableReason, detail: a.unavailableDetail })),
       summary: opt.summary || "",
       cutEstimate,
+      ...(modeEstimates ? { modeEstimates } : {}),
     };
   });
+}
+
+// 野路子某一斡旋模式的抽水：底数 + 每位在籍可选保人的加成。报价（evaluateHubOptions）与入账（applyHubIntervention）共用。
+export function brokerModeCut(modeCfg, aliveOptionalCount = 0) {
+  return (modeCfg?.baseCutSilver || 45) + Math.max(0, aliveOptionalCount) * (modeCfg?.optionalActorBonusSilver || 0);
 }
 
 // 玩家执行走廊枢纽介入（确定性、幂等、过滤死人/离线人、写世界账本与事件录）。
@@ -511,7 +517,7 @@ export function applyHubIntervention(state, registry, { hubId, optionId, brokerM
     const modeCfg = optDecl.brokerConfig.modes[modeKey];
     chosenBrokerMode = modeKey;
     const aliveOptional = (optDecl.optionalActors || []).filter((id) => activeById.has(id));
-    brokerCutSilver = (modeCfg?.baseCutSilver || 45) + aliveOptional.length * (modeCfg?.optionalActorBonusSilver || 0);
+    brokerCutSilver = brokerModeCut(modeCfg, aliveOptional.length);
     silverDelta = brokerCutSilver;
     if (modeCfg?.rep) repChanges = { ...modeCfg.rep };
     if (typeof modeCfg?.tensionDelta === "number") {

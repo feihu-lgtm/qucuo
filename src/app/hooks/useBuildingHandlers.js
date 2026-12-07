@@ -70,6 +70,7 @@ import { narrateFestivalBeat, isFestivalKindInFlight } from "./festivalBeat.js";
 import { narrateFoodBeat } from "./foodBeat.js";
 import { cellarResult, compostAllResult, compostResult, darkCookPayload } from "../../store/kitchenAffairsActions.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
+import { interveneHub } from "../../features/livingWorld/hubIntervention.js";
 
 // 风月面板 act 的换房/切档守卫（模块级可直测，与 dungeonBeat 同律）：
 // act 飞行期间玩家走人或读档——返回 {drop:true} 整条丢弃，零扣钱零发奖不写提示。
@@ -609,6 +610,13 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
 
   // PAOMA-2 马厩：买马/驯野/借马/喂料/歇蹄/换出赛马（kind 见 stableAction），确定性落账不走 AI；
   // 同步无 await，拒绝时 changes 为空不留 undo、零状态。
+  // ARC-5 局势枢纽介入（含第四野路子 o_player_broker 两头搭桥）：落账后世界账本、银两、徽章与日志即时刷新
+  const handleWorldHub = useCallback((payload) => applyResult(featureCtx(), () => {
+    const result = interveneHub(gameStore.getState(), payload);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "livingWorld.hub" }), [captureUndo]);
+
   const handlePaomaStable = useCallback((kind, payload) => applyResult(featureCtx(), () => {
     const result = stableAction(gameStore.getState(), kind, payload);
     if (result.changes) captureUndo();
@@ -948,5 +956,6 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleCellar,
     handleCompost,
     handleDarkCook,
+    handleWorldHub,
   };
 }

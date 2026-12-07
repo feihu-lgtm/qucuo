@@ -1,0 +1,64 @@
+/* ARC-5 局势枢纽：大地图徽章、总览条、详情弹窗——夜色令牌，零硬编码颜色、零内联样式 */
+.whub-badge { cursor: pointer; }
+.whub-badge-pill { fill: var(--map-node-bg); stroke: var(--hairline); stroke-width: 1; }
+.whub-badge-dot { fill: var(--text-dim); }
+.whub-badge-text { fill: var(--map-node-text); font-size: var(--fs-2xs); }
+.whub-badge[data-severity="critical"] .whub-badge-dot,
+.whub-badge[data-severity="critical"] .whub-badge-pill { stroke: var(--danger-text); }
+.whub-badge[data-severity="critical"] .whub-badge-dot { fill: var(--danger-text); }
+.whub-badge[data-severity="tense"] .whub-badge-dot { fill: var(--warn); }
+.whub-badge[data-severity="tense"] .whub-badge-pill { stroke: var(--warn); }
+.whub-badge[data-severity="watch"] .whub-badge-dot { fill: var(--info); }
+.whub-badge[data-severity="settled"] .whub-badge-dot { fill: var(--good); }
+.whub-badge[data-severity="calm"] .whub-badge-dot { fill: var(--text-dim); }
+.whub-badge[data-anchor="true"] .whub-badge-pill { stroke-width: 2; }
+.whub-badge-hit { fill: transparent; }
+
+.whub-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.whub-strip-item {
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--text-sub);
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 4px 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.whub-strip-item[data-severity="critical"] { border-color: var(--danger-text); }
+.whub-strip-item[data-severity="tense"] { border-color: var(--warn); }
+
+.whub-body { display: flex; flex-direction: column; gap: 12px; }
+.whub-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.whub-stage { color: var(--accent); font-size: var(--fs-base); }
+.whub-sev { font-size: var(--fs-xs); color: var(--text-dim); border: 1px solid var(--hairline); padding: 0 6px; }
+.whub-sev[data-severity="critical"] { color: var(--danger-text); border-color: var(--danger-text); }
+.whub-sev[data-severity="tense"] { color: var(--warn); border-color: var(--warn); }
+.whub-summary { color: var(--text-sub); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.whub-metrics { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text-dim); font-size: var(--fs-xs); }
+.whub-section-title { color: var(--accent); font-size: var(--fs-sm); letter-spacing: 2px; border-bottom: 1px solid var(--hairline); padding-bottom: 3px; margin-bottom: 6px; }
+.whub-card { background: var(--bg-item); border: 1px solid var(--hairline); border-radius: 2px; padding: 8px 10px; margin-bottom: 8px; }
+.whub-card[data-done="true"] { border-color: var(--good); }
+.whub-card-title { color: var(--text); font-size: var(--fs-sm); }
+.whub-line { color: var(--text-sub); font-size: var(--fs-xs); line-height: var(--lh-snug); margin-top: 3px; }
+.whub-dim { color: var(--text-dim); }
+.whub-block { color: var(--danger-text); }
+.whub-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.whub-btn {
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-dim);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.whub-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.whub-broker { border-color: var(--accent); }
+.whub-feas { color: var(--accent); font-size: var(--fs-xs); margin-left: 6px; }
+
+/* 手机端：建筑全屏容器是 z-index 500（mobile.css），详情弹窗要压在它与大地图之上 */
+@media (max-width: 767px) {
+  .ui-modal-root.whub-modal-root { z-index: calc(var(--z-top) + 2) !important; }
+}

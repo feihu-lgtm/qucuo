@@ -6,8 +6,11 @@ import {
 } from "../../domain/rules/map/innerMap.js";
 import { DIRS } from "../../utils/mudHelpers.js";
 import { mapArtUrl } from "../art/art.js";
-import { useGameStore } from "../../store/gameStore.js";
-import { useSessionUi, setInteractMode, setMapBig } from "../../store/sessionUiStore.js";
+import { useMemo } from "react";
+import { gameStore, useGameStore } from "../../store/gameStore.js";
+import { selectActiveWorldHubs, selectAllDistrictHubBadges } from "../../store/worldHubView.js";
+import WorldHubStrip from "./worldHub/WorldHubStrip.jsx";
+import { useSessionUi, setInteractMode, setMapBig, openWorldHub } from "../../store/sessionUiStore.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 
 export default function BigMapModal({  act, autoTravelTo,
@@ -23,6 +26,12 @@ export default function BigMapModal({  act, autoTravelTo,
   const char = useGameStore(s => s.char);
   const varTree = useGameStore(s => s.varTree);
   const view = hasInnerMap(room.name) ? mapView : "outer";
+  const time = useGameStore(s => s.time);
+  // ARC-5 局势枢纽：涉事据点挂徽章、顶部总览条（只读 store/worldHubView.js 视图）
+  const hubs = useMemo(() => {
+    const st = gameStore.getState();
+    return { badges: selectAllDistrictHubBadges(st), active: selectActiveWorldHubs(st) };
+  }, [varTree, flags, char, time]);
 
   // chrome={false} 去掉外壳默认面板样式，面板底色与描边在下面自己给；手机上原本就不全屏，保持 mobile="none"。
   return (
@@ -70,6 +79,7 @@ export default function BigMapModal({  act, autoTravelTo,
               reachable: name !== room.name && unlocked,
               locked: reachableDests.has(name) && !unlocked,
               dir: dirTo, dest: name,
+              hubBadge: hubs.badges[name] || null,
             };
           });
         const go = (dir, dest, locked) => {
@@ -79,7 +89,12 @@ export default function BigMapModal({  act, autoTravelTo,
           if (dest && mapData[dest] && dest !== room.name) { autoTravelTo(dest); return; }
           if (dir) { setInteractMode("action"); act(DIRS[dir] || dir, [], { forceLayer: "outer" }); }
         };
-        return <ClickableMap nodes={nodes} onGo={go} accent={"var(--accent)"} loading={loading} maxHeight="66vh" />;
+        return (
+          <>
+            <WorldHubStrip hubs={hubs.active} onOpen={openWorldHub} />
+            <ClickableMap nodes={nodes} onGo={go} accent={"var(--accent)"} loading={loading} maxHeight="66vh" onHubBadge={openWorldHub} />
+          </>
+        );
       })()}
       {view === "inner" && (() => {
         if (!hasInnerMap(room.name)) return <div style={{ color: "var(--text-dim)" }}>此地无内景可绘。</div>;
