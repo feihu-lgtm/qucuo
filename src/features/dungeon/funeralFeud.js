@@ -135,7 +135,7 @@ export function settleInheritance(state, { id } = {}) {
 
 // ── 血债血偿生死战：识破后升格 lethal——走既有 gauntlet 通道，主丧+吊客群起拼命 ──
 //  foes 真实生成：主丧家属带队+两名在场吊客；战斗性质锁 hostile 起算、主家喊血债即 lethal 语义入账。
-import { runFeastGauntlet } from "./feastVariant.js";
+import { feastBattleFactLines, runFeastGauntlet } from "./feastGauntlet.js";
 
 export function probeFuneralFeudFight(state, { id } = {}) {
   const cur = funeralOf(state.varTree, id);
@@ -164,7 +164,10 @@ export function settleFuneralFeudFight(state, { id } = {}) {
   const foes = feudFoesOf(cur.cast);
   const time = Math.floor(state.time || 0);
   const seedNum = (hashStr(`feudfight|${id}|${time}`));
-  const { outcome, playerHpRatio, rounds } = runFeastGauntlet(state, foes, seedNum);
+  // 设计稿 §6.2 性质锁：主家喊出「血债血偿」即升格生死相搏（走到这里必已识破点火）
+  // 死亡措辞跟结算走（Review 0002）：赢了只有主丧落生死簿，吊客倒下是重伤倒地；输了谁都没死
+  const fight = runFeastGauntlet(state, foes, seedNum, { fightKind: "lethal", deadNamesFor: (o) => (o === "win" && cur.cast?.mourner ? [cur.cast.mourner] : []) });
+  const { outcome, playerHpRatio, rounds } = fight;
   const win = outcome === "win";
   const max = Array.isArray(state?.char?.hp) ? state.char.hp[1] : 100;
   const changes = {
@@ -189,6 +192,7 @@ export function settleFuneralFeudFight(state, { id } = {}) {
   const facts = [
     `场景：${cur.cast?.district}白事·血债血偿`,
     `系统事实：主家认出杀亲仇人当场拼命——玩家与${foes.map((f) => f.name).join("、")}生死相搏${rounds}回合，${win ? `主丧${cur.cast?.mourner}当场毙命入账生死簿，玩家杀出灵堂` : "倒在灵前，恩怨未了"}，气血照实损耗。`,
+    ...feastBattleFactLines(fight),
     ...customsSeedFacts(packForCast(cur.cast), FUNERAL_KIND),
   ].join("\n");
   return { changes, facts };

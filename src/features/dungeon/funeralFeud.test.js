@@ -88,6 +88,22 @@ describe("凶手吊唁修罗场", () => {
   });
 });
 
+describe("审计补链：白事血战走 BATTLE-2 事实链", () => {
+  it("血债血偿按生死相搏写：逐回合去数交锋、不抱拳不讲交情、不报气血点数", async () => {
+    const { settleFuneralFeudFight } = await import("./funeralFeud.js");
+    const { hasHpNumber } = await import("../../domain/rules/combat/vitalityScale.js");
+    const st = feudState();
+    st.varTree.世界.盛事.f1.cast.feudSparked = true;
+    const { facts } = settleFuneralFeudFight(st, { id: "f1" });
+    expect(facts).toContain("战斗性质：生死相搏");
+    expect(facts).toContain("不写抱拳致意");
+    expect(facts).toMatch(/第1回合 /);
+    const battleLines = facts.split("\n").filter((l) => /^第\d+回合 /.test(l));
+    expect(battleLines.length).toBeGreaterThan(0);
+    for (const line of battleLines) expect(hasHpNumber(line)).toBe(false);
+  });
+});
+
 describe("分家争产守恒", () => {
   it("遗产只来自死者真实持有、全归主丧、件数守恒、幂等只分一次；无遗产如实报", async () => {
     const { settleInheritance, probeInheritance } = await import("./funeralFeud.js");

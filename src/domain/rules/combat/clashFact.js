@@ -27,8 +27,10 @@ const statusNameOf = (s) => (typeof s === "string" ? s : s?.name || "");
 // 伤害与状态以「A 对 B」「B 对 A」两个方向给出。
 export function formatClashFact({
   a, b, dmgToA = 0, dmgToB = 0, healA = 0, healB = 0, statusToA = null, statusToB = null,
-  redirected = false, fightKind = "spar",
+  redirected = false, fightKind = "spar", cancelledA = false, cancelledB = false, deadNames = null,
 } = {}) {
+  // cancelledA/B：该方招式被先手击倒取消（resolveTurn 显式透传 moveCancelledA/B），不写它出过手；
+  // deadNames：生死相搏里按结算实际死亡名单写死亡，名单外倒下的敌方按敌对口径写重伤倒地（null 表示按性质统一写）
   const kind = normalizeFightKind(fightKind);
   const nameOf = (s) => (s?.isPlayer ? "你" : s?.name || "对手");
   const A = nameOf(a);
@@ -51,7 +53,8 @@ export function formatClashFact({
     const vit = hp == null ? null : vitalityTier(hp, max, { isPlayer, fightKind: kind });
     const numTail = hp == null ? "" : fallen ? "" : `（${who}余${hp}/${max}）`;
     const tierTail = vit && !fallen ? `，${who}此刻${vit.tag}` : "";
-    const fall = fallen ? `，${who}${fallenTag({ isPlayer, fightKind: kind })}` : "";
+    const fallKind = kind === "lethal" && Array.isArray(deadNames) && !isPlayer && !deadNames.includes(who) ? "hostile" : kind;
+    const fall = fallen ? `，${who}${fallenTag({ isPlayer, fightKind: fallKind })}` : "";
     return {
       num: `造成${dmg}点${numTail}${fall}`,
       tier: `造成${sev?.tag || "轻创"}${tierTail}${fall}`,
@@ -70,6 +73,13 @@ export function formatClashFact({
     const pick = (x) => (x ? x[mode] : "");
     const parts = [];
     const lead = redirected ? `原定目标已倒，${A}顺势转攻${B}：` : "";
+    // 先手击倒：A 的招式被取消，只写 B 抢先得手（不写 A 出过手）
+    if (cancelledA) {
+      parts.push(`${B}以「${mB || "一击"}」抢先出手攻向${A}，${A}的「${mA || "招式"}」尚未递出`);
+      if (hurtA) parts.push(`${B}得手，${pick(hurtA)}`);
+      if (stA) parts.push(`${B}以「${mB}」令${A}中了「${stA}」`);
+      return lead + parts.join("。") + "。";
+    }
     if (kA === CLASH.HEAL || kA === CLASH.DEF) {
       const verb = kA === CLASH.HEAL ? `${A}正运起「${mA}」调息` : `${A}运起「${mA}」摆出守势`;
       const healed = pick(hA);
@@ -77,6 +87,9 @@ export function formatClashFact({
       if (hurtA) parts.push(`${B}趁隙以「${mB || "一击"}」突袭${A}，${pick(hurtA)}`);
       else if (kB === CLASH.ATK && mB) parts.push(`${B}以「${mB}」攻来，被${A}化解`);
       if (stA) parts.push(`${B}以「${mB}」令${A}中了「${stA}」`);
+      // 守方先手分支也写反击与状态（Review：防守反震伤到攻方时不得漏写）
+      if (hurtB) parts.push(`${A}${kA === CLASH.DEF ? "借势反震" : "顺手还击"}${B}，${pick(hurtB)}`);
+      if (stB) parts.push(`${A}以「${mA}」令${B}中了「${stB}」`);
       return lead + parts.join("。") + "。";
     }
     if (kA === CLASH.IDLE) {
@@ -93,10 +106,11 @@ export function formatClashFact({
       [CLASH.HEAL]: `，${B}正运起「${mB}」调息`,
       [CLASH.IDLE]: `，${B}无暇招架`,
     }[kB];
-    parts.push(`${open}${reply}`);
+    const replyText = cancelledB ? `，${B}的「${mB || "招式"}」尚未递出` : reply;
+    parts.push(`${open}${replyText}`);
     if (stB) parts.push(`${A}令${B}中了「${stB}」`);
     if (hurtB) parts.push(`${A}${kB === CLASH.DEF ? "破防" : ""}${kB === CLASH.HEAL ? "趁隙" : ""}得手，${pick(hurtB)}`);
-    if (hurtA) parts.push(`${B}也${kB === CLASH.DEF ? "借势反震" : "反击"}${A}，${pick(hurtA)}`);
+    if (hurtA && !cancelledB) parts.push(`${B}也${kB === CLASH.DEF ? "借势反震" : "反击"}${A}，${pick(hurtA)}`);
     if (stA) parts.push(`${B}以「${mB}」令${A}中了「${stA}」`);
     const healedB = pick(hB);
     if (healedB) parts.push(`${B}${healedB}`);

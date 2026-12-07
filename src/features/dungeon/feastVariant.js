@@ -1,9 +1,7 @@
 // FEAST-2 PR-B 红事变体 · probe/settle 结算桥（纯函数，零 AI、零 UI）。
 // 与成亲同口径：仪程/压轴文解武解/擂台全部是玩家主动行动——probe 纯探闸，
 // settle 重验闸后落账；AI 只写叙事，失败/空输出零状态变化。
-// 武解与比武招亲擂台不另写战斗——直接跑 gauntlet 车轮战引擎（createGauntlet
-// + autoRunGauntlet），单位走 teamUnits 真实装配（玩家 buildPlayerUnit 与
-// DuelScreen 同口径，敌方 buildEnemyUnit 经 ensureNpcCombatData 真数据）。
+// 武解与比武招亲擂台不另写战斗——跑 gauntlet 车轮战引擎，见 feastGauntlet.js。
 
 import {
   buildVariantConfig, variantRiteBlock, playerAtVariant, VARIANT_LABELS,
@@ -15,12 +13,9 @@ import {
 import { completeRite, applyCeremonyMeter, currentStage } from "../../domain/rules/dungeon/ceremony.js";
 import { hpCurOf, weddingDrinkHpCost } from "../../domain/rules/dungeon/weddingFeast.js";
 import { readFavorLedger, PLAYER_ID } from "../../domain/rules/life/favorLedger.js";
-import { createGauntlet, autoRunGauntlet } from "../../domain/rules/combat/gauntlet.js";
-import { buildPlayerUnit, buildEnemyUnit } from "../../domain/rules/combat/teamUnits.js";
-import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
+import { feastBattleFactLines, runFeastGauntlet } from "./feastGauntlet.js";
 import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.js";
 import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
-import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { createRng } from "../../utils/rng.js";
 import { packForCast, customsSeedFacts } from "./customsWiring.js";
 
@@ -149,22 +144,7 @@ export function settleClimaxTalk(state, { id } = {}) {
   return { changes, facts };
 }
 
-// ── 车轮战引擎实跑（武解与擂台共用，不另写战斗）────────────────────────
-// 返回 { outcome, playerHpRatio, rounds }。敌队经 ensureNpcCombatData 真数据装配。
-export function runFeastGauntlet(state, foes, seedNum) {
-  const { char, inv, skills } = state;
-  const combatBuff = resolveCombatBuff(char?.pendingCombatBuff);
-  const player = buildPlayerUnit({
-    playerChar: char, playerInv: inv || [], playerMoveset: char?.moveset || [],
-    combatBuff, playerSkills: skills || [],
-  });
-  const enemyUnits = foes.map((npc, i) => buildEnemyUnit(ensureNpcCombatData(npc, { levelCap: npc.levelCap || 2 }), i));
-  const g = createGauntlet({ allies: [player], enemies: enemyUnits, carryHp: true });
-  const { state: fin } = autoRunGauntlet(g, { seed: seedNum >>> 0 });
-  const ally = [...fin.allyField, ...fin.allyQueue].find((u) => u.id === "player");
-  const ratio = ally ? Math.max(0, ally.hp[0] / ally.hp[1]) : 0;
-  return { outcome: fin.outcome, playerHpRatio: ratio, rounds: fin.round };
-}
+// ── 车轮战引擎实跑（武解与擂台共用）：见 feastGauntlet.js（含 BATTLE-2 去数事实行）────
 
 // 打一场车轮战的真实耗时（时辰）：战果落地与比武招亲登台判门共用这一个数。
 export const FEAST_BATTLE_HOURS = 2;
@@ -179,6 +159,8 @@ function battleChanges(state, ratio) {
 }
 
 // 压轴敌队溯源：assassin 仇家本人+一名随行；heist 暗流两名真生成徒众。
+export { runFeastGauntlet } from "./feastGauntlet.js";
+
 export function climaxFoes(climax, { district, time } = {}) {
   if (climax?.type === "assassin") {
     return [
@@ -245,8 +227,8 @@ export function settleClimaxFight(state, { id } = {}) {
   if (extrasLive) foes.push(...extras.foes);
   const ambushNotes = extrasLive ? extras.notes : [];
   const seedNum = hashOf(`climaxfight|${id}|${time}`);
-  const { outcome, playerHpRatio, rounds } = runFeastGauntlet(state, foes, seedNum);
-  const win = outcome === "win";
+  const fight = runFeastGauntlet(state, foes, seedNum, { fightKind: "hostile" }); // 喜事压轴：敌对恶战
+  const { outcome, playerHpRatio, rounds } = fight, win = outcome === "win";
   const config = buildVariantConfig(kind, { id, district: cur.cast?.district || "" });
   const changes = { ...battleChanges(state, playerHpRatio) };
   if (win) {
@@ -268,6 +250,7 @@ export function settleClimaxFight(state, { id } = {}) {
     `场景：${cur.cast?.district}喜事·${VARIANT_LABELS[kind] || ""}`,
     ...ambushNotes,
     `系统事实：玩家与${foes.map((f) => f.name).join("、")}动了手，车轮战${rounds}回合${win ? "打赢了，压轴冲突当场化解" : "没打过，压轴还在那里摆着"}，气血照实损耗。`,
+    ...feastBattleFactLines(fight),
     ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
   return { changes, facts };
@@ -308,8 +291,8 @@ export function settleBiwuChallenge(state, { id } = {}) {
   const time = Math.floor(state.time || 0);
   const foes = biwuChallengers(cur);
   const seedNum = hashOf(`biwu|${id}|${time}`);
-  const { outcome, playerHpRatio, rounds } = runFeastGauntlet(state, foes, seedNum);
-  const win = outcome === "win";
+  const fight = runFeastGauntlet(state, foes, seedNum, { fightKind: "spar" }); // 比武招亲：擂台点到为止
+  const { outcome, playerHpRatio, rounds } = fight, win = outcome === "win";
   const changes = { ...battleChanges(state, playerHpRatio) };
   if (win) {
     changes.varTree = (prev) => {
@@ -323,6 +306,7 @@ export function settleBiwuChallenge(state, { id } = {}) {
   const facts = [
     `场景：${cur.cast?.district}喜事·比武招亲`,
     `系统事实：玩家登台与${foes.map((f) => f.name).join("、")}车轮战${rounds}回合，${win ? "连胜夺魁，擂主之名落定" : "败下阵来，擂台魁首未定"}，气血照实损耗。`,
+    ...feastBattleFactLines(fight),
     ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
   return { changes, facts };

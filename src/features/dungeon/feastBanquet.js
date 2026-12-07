@@ -19,10 +19,10 @@ import {
 import { recordBusySnack, nextBusySnack, busySnackEligible } from "../../domain/rules/companion/suTangKitchen.js";
 import { createAngryState } from "../../domain/rules/combat/stealSystem.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
-import { applyFactionRipple } from "../../domain/data/factions/factionWeb.js";
+import { applyFactionRipple, applyTownRep } from "../../domain/data/factions/factionWeb.js";
 import {
   packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack,
-  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA, packAnchoredAt, rippleTargetOf,
+  customsSeedFacts, MISSING_STAPLE_COST, CUSTOMS_RIPPLE_DELTA, packAnchoredAt, rippleTargetOf, townTargetOf,
 } from "./customsWiring.js";
 
 const readCeremony = (varTree, id) => varTree?.世界?.盛事?.[id] || null;
@@ -184,10 +184,11 @@ export function settleBanquetRound(state, { id } = {}) {
       }
       // customs 势力 ripple：同一 varTree 写内并入，走既有 applyFactionRipple 通道不另造
       if (next.customsSettled && !latest.customsSettled && pack) {
-        const rippleTarget = rippleTargetOf(pack);
-        if (rippleTarget) {
-          const rippled = applyFactionRipple(out, rippleTarget, CUSTOMS_RIPPLE_DELTA);
-          out = rippled.varTree;
+        // 主奖励按实际场地归属（Review 0001：焚风渡办的丹霞包归噶举山人）
+        const rippleTarget = rippleTargetOf(pack, cur.cast?.district);
+        const townTarget = rippleTarget ? null : townTargetOf(pack, cur.cast?.district); // 无主城镇：落城镇声望
+        if (rippleTarget || townTarget) {
+          out = rippleTarget ? applyFactionRipple(out, rippleTarget, CUSTOMS_RIPPLE_DELTA).varTree : applyTownRep(out, townTarget, CUSTOMS_RIPPLE_DELTA).varTree;
           next = out.世界?.盛事?.[id] || next;
         }
       }

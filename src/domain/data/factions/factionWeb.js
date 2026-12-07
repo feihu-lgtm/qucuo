@@ -4,6 +4,7 @@
 // 每对节点至多一条边。foe 边从既有数据派生（FACTIONS.foes、暗流 rivals/feuds），不另抄一份；
 // 暗流 rivals 指向本宗的，改记 outcast 边。
 import { FACTIONS } from "../map/factions.js";
+import { QUCUO_MAP } from "../map/qucuoMap.js";
 import { OUTLAW_BY_ID, OUTLAW_GROUPS } from "../livingWorld/outlawGroups.js";
 
 export const EDGE_KINDS = Object.freeze(["ally", "foe", "dirtyGlove", "outcast", "tradeLink"]);
@@ -159,4 +160,19 @@ export function outlawUnrestRate(varTree, outlawId) {
   let rate = cut.has(outlawId) ? CUT_SELF_RATE : 1;
   for (const supplier of suppliersOf(outlawId)) if (cut.has(supplier)) rate *= CUT_SUPPLIER_RATE;
   return rate;
+}
+
+// ── 城镇声望（审计补链）：没有坐地势力的城镇（天都镇）也有名声账 ──
+// 账本 varTree.世界.城镇声望 { [据点]: -100..100 }，单次限幅 ±10；经 factionShopCoef 回到该城镇店价。
+// 有坐地势力的据点（丹霞城→萨迦世家、雅江→青城派……）走势力声誉，不进这里。
+export const districtFactionOf = (district) => FACTIONS.find((f) => (f.districts || []).includes(district))?.name || null;
+export const isTownNode = (name) => !!name && !!QUCUO_MAP[name] && !isFactionNode(name) && !districtFactionOf(name);
+export const townRepOf = (varTree, town) => Number(varTree?.世界?.城镇声望?.[town]) || 0;
+export function applyTownRep(varTree, town, delta) {
+  if (!isTownNode(town) || !delta) return { varTree, applied: 0 };
+  const before = townRepOf(varTree, town);
+  const next = Math.max(-100, Math.min(100, before + Math.max(-10, Math.min(10, delta))));
+  if (next === before) return { varTree, applied: 0 };
+  const world = varTree?.世界 || {};
+  return { varTree: { ...(varTree || {}), 世界: { ...world, 城镇声望: { ...(world.城镇声望 || {}), [town]: next } } }, applied: next - before };
 }

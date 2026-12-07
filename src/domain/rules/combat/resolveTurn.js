@@ -296,14 +296,14 @@ export function resolveTurn(sideA, sideB) {
       const firstKills = first.dmg >= first.targetHp;
       result.damageToB = dmgA;
       result.damageToA = dmgB;
-      if (firstKills) {
-        if (winner === "A") { result.damageToA = 0; result.notes.push(`${sideA.move.name}抢在身前一击制敌，对方再无还手之力`); }
-        else { result.damageToB = 0; result.notes.push(`${sideB.move.name}抢先得手，你的攻势尚未递出便已落败`); }
+      if (firstKills) { // 被先手击倒的一方招式取消：显式标 moveCancelledA/B 给战报（零伤害本身不等于取消）
+        if (winner === "A") { result.damageToA = 0; result.moveCancelledB = true; result.notes.push(`${sideA.move.name}抢在身前一击制敌，对方再无还手之力`); }
+        else { result.damageToB = 0; result.moveCancelledA = true; result.notes.push(`${sideB.move.name}抢先得手，你的攻势尚未递出便已落败`); }
       } else {
         result.notes.push(`同为攻招硬碰硬，${winner === "A" ? "你" : "对方"}快了半分`);
       }
-      markApply(sideA.move, "B", "A"); detonate(sideA.move, sideB, "B", sideA);
-      markApply(sideB.move, "A", "B"); detonate(sideB.move, sideA, "A", sideB);
+      if (!result.moveCancelledA) { markApply(sideA.move, "B", "A"); detonate(sideA.move, sideB, "B", sideA); } // 被先手击倒取消的一方：印记与引爆一并不施
+      if (!result.moveCancelledB) { markApply(sideB.move, "A", "B"); detonate(sideB.move, sideA, "A", sideB); }
     },
     standoff: () => {
       result.speedWinner = decideFirst(sideA, sideB);
