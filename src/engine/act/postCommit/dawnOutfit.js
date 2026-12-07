@@ -9,7 +9,7 @@
 // 只给 NPC_ART_VARIANTS 登记过且已在 varTree.角色 有档的名字签章——未谋面的登记名
 // 不建角色档（fixateNpcs/_knownChars 按 varTree.角色 键认「系统认识的人」）。
 import { NPC_ART_VARIANTS } from "../../../domain/data/art/artManifest.js";
-import { dailyOutfitCandidates, dawnMoodOf, dawnOutfitKeyOf, solarTermOfDay } from "../../../domain/rules/npc/npcArtVariant.js";
+import { dailyOutfitCandidates, dawnMoodOf, dawnOutfitKeyOf, solarTermOfDay, yesterdayOutfitOf } from "../../../domain/rules/npc/npcArtVariant.js";
 
 // 纯函数：给定提交后的 state，产出需要签/补的章。
 // 返回 { stamps: [{name, day, key, prevKey, mood}] }；无变动返回 null（applyPostResult 空转）。
@@ -31,8 +31,14 @@ export function planDawnOutfitStamps({ state = {} } = {}) {
     // 此刻「开盘前最新心账」就是开盘心情——当日新账尚未落笔，不可能已被截断挤掉。
     const mood = dawnMoodOf(attrs, dayStart);
     const candidates = dailyOutfitCandidates(NPC_ART_VARIANTS[name], term);
-    const key = dawnOutfitKeyOf(name, candidates, { dayOfYear, mood, prevOutfit: prev?.key });
-    stamps.push({ name, day, key, prevKey: prev?.key ?? null, mood });
+    // 「昨日实穿」走共享解析器（与显示回退同一式，2026-12-07 复现修）：章后未盖章的
+    // 中间日（本地练功/安睡/调时跳过的天）逐日顺推——结算落章前显示推到哪件，落章
+    // 就是哪件，不再拿旧章 key 直接当锚导致同日翻回昨日款。
+    const prevOutfit = yesterdayOutfitOf(name, NPC_ART_VARIANTS[name], {
+      stampDay: prev?.day, stampKey: prev?.key, curDay: day, mood,
+    });
+    const key = dawnOutfitKeyOf(name, candidates, { dayOfYear, mood, prevOutfit });
+    stamps.push({ name, day, key, prevKey: prevOutfit ?? null, mood });
   }
   return stamps.length ? { stamps } : null;
 }

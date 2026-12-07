@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { NPC_ART_VARIANTS } from "../../../domain/data/art/artManifest.js";
 import { planDawnOutfitStamps, stampDawnOutfits } from "./dawnOutfit.js";
-import { dawnOutfitKeyOf, dailyOutfitCandidates } from "../../../domain/rules/npc/npcArtVariant.js";
+import { dailyOutfitCandidates, dailyOutfitKey, dawnOutfitKeyOf, npcArtVariantContext } from "../../../domain/rules/npc/npcArtVariant.js";
 
 const DUO = "元朵朵";
 const DAY = 24;
@@ -89,4 +89,67 @@ describe("planDawnOutfitStamps · 跨日盖章", () => {
     expect(planDawnOutfitStamps({ state: { time: Number.NaN } })).toBeNull();
     expect(stampDawnOutfits({ state: stateAt(12 * DAY + 20, { [DUO]: duoAttrs({ 开盘衣: { day: 13, key: null, prevKey: null, mood: "如常" } }) }) })).toBeNull();
   });
+
+describe("planDawnOutfitStamps · 中间日顺推（复现修：本地练功跨两日后存钱）", () => {
+  it("复现：第1日章立春、练功跨到第3日无中间章——补章与显示回退同推：第2日常服、第3日立春", () => {
+    // 旧缺陷：规划器拿第1日旧章 key（立春）直接当锚 → 第3日撞款顺移成常服，
+    // 同日翻回第2日常服。共享解析器后：链 立春→常服→立春，与显示侧推演一致。
+    const day1 = { day: 1, key: "立春", prevKey: null, mood: "如常" };
+    const s = stateAt(3 * DAY - 1, { [DUO]: duoAttrs({ 开盘衣: day1 }) });
+    const st = planDawnOutfitStamps({ state: s }).stamps[0];
+    expect(st.day).toBe(3);
+    expect(st.key).toBe("立春"); // 第3日立春（推演），不是旧缺陷的常服
+    expect(st.prevKey).toBeNull(); // 第2日推演为常服，如实记锚
+    // 同一 state 的显示回退（结算前玩家看到的）必须与补章一致——结算落章不换衣。
+    const c = npcArtVariantContext(DUO, s);
+    expect(dailyOutfitKey(DUO, NPC_ART_VARIANTS[DUO], c)).toBe(st.key);
+  });
+
+  it("跨多日无间隔/间隔扫描：任意 gap 与心情下，补章 === 显示回退，且与链上前一日不重样", () => {
+    const MOODS = ["如常", "顺心", "不痛快", "动怒"];
+    for (let gap = 1; gap <= 8; gap += 1) {
+      for (const mood of MOODS) {
+        const stampDay = 8;
+        const curDay = stampDay + gap;
+        const stamp = { day: stampDay, key: "立春", prevKey: null, mood: "如常" };
+        // 心情落进当日心账（前日 22 时），开盘心情即所选心情。
+        const chars = { [DUO]: duoAttrs({
+          开盘衣: stamp,
+          心账: [{ tag: mood === "不痛快" ? "怨" : "恩", summary: "前日心情", turn: (curDay - 1) * DAY - 2 }],
+          ...(mood === "动怒" ? { 生气状态: { active: true, reason: "气头上" } } : {}),
+        }) };
+        const s = stateAt(curDay * DAY - 1, chars);
+        const st = planDawnOutfitStamps({ state: s }).stamps[0];
+        const c = npcArtVariantContext(DUO, s);
+        expect(st.key, `gap=${gap} mood=${mood} 与显示回退不一致`).toBe(dailyOutfitKey(DUO, NPC_ART_VARIANTS[DUO], c));
+        expect(st.key, `gap=${gap} mood=${mood} 与链上前一日重样`).not.toBe(st.prevKey);
+      }
+    }
+  });
+
+  it("跨节气（第14日章 → 第17日补）与跨年（第359日章 → 第362日补）的中间日顺推都换候选且不重样", () => {
+    const s17 = stateAt(17 * DAY - 1, { [DUO]: duoAttrs({ 开盘衣: { day: 14, key: "立春", prevKey: null, mood: "如常" } }) });
+    const st17 = planDawnOutfitStamps({ state: s17 }).stamps[0];
+    expect(st17.day).toBe(17);
+    expect(["雨水", null]).toContain(st17.key); // 第16日起入雨水窗
+    expect(st17.key).not.toBe(st17.prevKey);
+    const s362 = stateAt(362 * DAY - 1, { [DUO]: duoAttrs({ 开盘衣: { day: 359, key: "小寒", prevKey: null, mood: "如常" } }) });
+    const st362 = planDawnOutfitStamps({ state: s362 }).stamps[0];
+    expect(st362.day).toBe(362);
+    expect(["立春", null]).toContain(st362.key); // 回环入次年立春窗
+    expect(st362.key).not.toBe(st362.prevKey);
+  });
+
+  it("同日心账刷满 16 条 + 读档深拷贝：中间日顺推与补章不受搅动", () => {
+    const base = stateAt(3 * DAY - 1, { [DUO]: duoAttrs({
+      开盘衣: { day: 1, key: "立春", prevKey: null, mood: "如常" },
+      心账: Array.from({ length: 20 }, (_, i) => ({ tag: "怨", summary: `当日新账${i}`, turn: 2 * DAY + i })),
+    }) });
+    const st = planDawnOutfitStamps({ state: base }).stamps[0];
+    const reloaded = JSON.parse(JSON.stringify(base)); // 存档导出再导入
+    expect(planDawnOutfitStamps({ state: reloaded }).stamps[0]).toEqual(st);
+    expect(st.key).toBe("立春");
+    expect(st.prevKey).toBeNull();
+  });
+});
 });
