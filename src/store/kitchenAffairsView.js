@@ -16,11 +16,12 @@ import { cookLedgerOf } from "../domain/rules/economy/cookArt.js";
 import { PIN_TIERS, readYuweiStars } from "../domain/rules/kitchen/chefRoster.js";
 import { composeGrandLines, yuweiGrandVerdict } from "../domain/rules/kitchen/yuweiPin.js";
 import {
-  ERRAND_DISHES, ZAOWANG_FLAG, ZAOWANG_REP_MULT, errandBoard, errandDishes, errandLedgerOf, errandWeek, pickWineIndex, publisherByKey,
+  ERRAND_DISHES, ZAOWANG_FLAG, ZAOWANG_REP_MULT, errandBoard, errandDishes, pickWineIndex, publisherByKey,
 } from "../domain/rules/kitchen/chefErrand.js";
-import { probeErrandDeliver, probeErrandReport, probeErrandTake } from "../features/buildings/chefErrand.js";
+import { liveActive, probeErrandDeliver, probeErrandReport, probeErrandTake } from "../features/buildings/chefErrand.js";
 import { firesideLedgerOf } from "../domain/rules/kitchen/firesideClues.js";
 import { kitchenAway, kitchenModeView, probeFireside } from "./kitchenView.js";
+import { itemRefOf } from "./kitchenAffairsActions.js";
 
 export const CELLAR_BASES = Object.freeze([...new Set(CELLAR_RECIPES.map((r) => r.base))]);
 export const CELLAR_QUS = Object.freeze([...new Set(CELLAR_RECIPES.map((r) => r.qu))]);
@@ -89,7 +90,7 @@ export function pouchFreshView(state) {
   for (const cell of pv.cells) {
     for (const index of cell.indices) {
       const f = freshnessOf(inv[index], day);
-      items.push({ index, key: `${cell.key}#${index}`, name: cell.name, zone: cell.zone, quality: cell.quality, state: f.state, label: FRESH_LABEL[f.state] || f.state, tone: FRESH_TONE[f.state] || "keep", daysLeft: f.daysLeft });
+      items.push({ index, ref: itemRefOf(inv, index, day), key: `${cell.key}#${index}`, name: cell.name, zone: cell.zone, quality: cell.quality, state: f.state, label: FRESH_LABEL[f.state] || f.state, tone: FRESH_TONE[f.state] || "keep", daysLeft: f.daysLeft });
     }
   }
   const order = { spoiled: 0, near: 1, fresh: 2, keep: 3 };
@@ -126,9 +127,8 @@ export function yuweiView(state) {
 
 // ── 请厨差事与围炉夜话 ───────────────────────────────────────────────────
 export function errandView(state) {
-  const { active: raw } = errandLedgerOf(state?.varTree);
-  // 与后端 liveActive 同口径：未上席且已过周的旧单作废，不再当「手上的差事」显示
-  const active = raw && (raw.delivered || raw.week === errandWeek(state?.time)) ? raw : null;
+  // 直接复用后端 liveActive：过周未上席、发布者已死/离场/入队的旧单都作废（PR #915 Review 修：原先只抄了周次判断）
+  const active = liveActive(state);
   const board = errandBoard(state).map((e) => ({ ...e, block: e.pointer ? null : blockOf(() => probeErrandTake(state, e.id)) }));
   let current = null;
   if (active) {

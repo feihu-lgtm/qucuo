@@ -53,9 +53,9 @@ describe("灶事簿", () => {
     expect(first.textContent).toContain("发馊");
     expect(host.querySelector('.ka-item[data-tone="fresh"]').textContent).toContain("熊猫笋");
     click([...first.querySelectorAll("button")].find((b) => b.textContent === "沤肥"));
-    expect(h.handleCompost).toHaveBeenCalledWith(2);
+    expect(h.handleCompost).toHaveBeenCalledWith(expect.objectContaining({ index: 2, sig: expect.any(String) }));
     click([...first.querySelectorAll("button")].find((b) => b.textContent === "炼黑暗料理"));
-    expect(h.handleDarkCook).toHaveBeenCalledWith(2);
+    expect(h.handleDarkCook).toHaveBeenCalledWith(expect.objectContaining({ index: 2, sig: expect.any(String) }));
     click(btn("一键沤肥"));
     expect(h.handleCompost).toHaveBeenLastCalledWith(null);
     expect(host.textContent).toContain("四线（主菜、汤、小吃、酒水）今日亲手凑齐");

@@ -106,8 +106,8 @@ function PouchTab({ pouch, yuwei, onCompost, onDarkCook }) {
             <span className="ka-dim">{it.zone}{it.daysLeft !== null && it.tone !== "spoiled" ? ` · 余 ${it.daysLeft} 日` : ""}</span>
             {it.tone === "spoiled" && (
               <span className="ka-item-acts">
-                <button type="button" className="ka-link" disabled={Boolean(pouch.compost.block)} onClick={() => onCompost?.(it.index)}>沤肥</button>
-                <button type="button" className="ka-link" disabled={Boolean(pouch.dark.block)} title={pouch.dark.block || ""} onClick={() => onDarkCook?.(it.index)}>炼黑暗料理</button>
+                <button type="button" className="ka-link" disabled={Boolean(pouch.compost.block)} onClick={() => onCompost?.(it.ref)}>沤肥</button>
+                <button type="button" className="ka-link" disabled={Boolean(pouch.dark.block)} title={pouch.dark.block || ""} onClick={() => onDarkCook?.(it.ref)}>炼黑暗料理</button>
               </span>
             )}
           </div>

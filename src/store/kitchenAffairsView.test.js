@@ -1,8 +1,8 @@
 // COOK-7/8 灶事簿视图与动作：数值与判门全取后端同一函数；只读视图不写状态。
 import { describe, expect, it } from "vitest";
 import { cellarView, errandView, findRecipe, pouchFreshView, yuweiView } from "./kitchenAffairsView.js";
-import { cellarResult, compostAllResult, compostResult, darkCookPayload } from "./kitchenAffairsActions.js";
-import { settleCellarDown } from "../domain/rules/kitchen/cellarBrewing.js";
+import { cellarResult, compostAllResult, compostResult, darkCookPayload, itemRefOf, resolveItemRef } from "./kitchenAffairsActions.js";
+import { cellarOf, settleCellarDown, settleCellarUp } from "../domain/rules/kitchen/cellarBrewing.js";
 import { cookMeal } from "../features/buildings/venue.js";
 import { dayOfTime } from "../domain/rules/economy/pouch.js";
 
@@ -64,16 +64,16 @@ describe("食材袋新鲜度与馊料双出口", () => {
     const r = compostAllResult(s);
     expect(r.changes.inv(s.inv).map((i) => i.name)).toEqual(["熊猫笋", "甜酒曲"]);
     expect(r.changes.varTree({}).世界.堆肥.batches).toBe(2);
-    expect(compostResult(s, 1).changes).toEqual({});
+    expect(compostResult(s, itemRefOf(s.inv, 1, DAY)).changes).toEqual({});
   });
   it("馊料下锅：入参交 cookMeal，成品是打包入包的黑暗料理", () => {
     const s = at({ inv });
-    const payload = darkCookPayload(s, 0);
-    expect(payload).toMatchObject({ materials: ["牦牛腱子肉"], techniqueId: "炖", cookwareId: "jiutieguo" });
+    const payload = darkCookPayload(s, itemRefOf(s.inv, 0, DAY));
+    expect(payload).toMatchObject({ materials: ["牦牛腱子肉"], invIndices: [0], techniqueId: "炖", cookwareId: "jiutieguo" });
     const out = cookMeal(s, payload);
     const after = typeof out.changes.inv === "function" ? out.changes.inv(s.inv) : out.changes.inv;
     expect(after.find((i) => i.darkDish)).toMatchObject({ category: "food" });
-    expect(darkCookPayload(s, 1)).toBeNull();
+    expect(darkCookPayload(s, itemRefOf(s.inv, 1, DAY))).toBeNull();
   });
 });
 
@@ -111,5 +111,106 @@ describe("请厨差事与围炉夜话", () => {
     expect(delivered.current.report).toBe("得回桑杰朵杰跟前复命。");
     const expired = errandView(at({ varTree: { 世界: { 请厨差事: { active: { ...active, week: week - 1 } } } } }));
     expect(expired.current).toBeNull();
+  });
+});
+
+// ── PR #915 Devin Review 回归 ──────────────────────────────────────────────
+const applyResultTo = (state, result) => {
+  const next = { ...state };
+  for (const [k, v] of Object.entries(result.changes || {})) next[k] = typeof v === "function" ? v(state[k]) : v;
+  return next;
+};
+
+describe("缺陷 1：同日起坛再封坛不撞号、起坛只移一坛", () => {
+  it("同日封两坛 → 起首坛 → 再封第三坛 → 逐坛起酒，每次只少一坛、每次得一壶", () => {
+    const mats = (n) => Array.from({ length: n }, () => [{ name: "鱼定村青稞" }, { name: "甜酒曲" }]).flat();
+    let s = at({ inv: mats(3), varTree: { 世界: { 灶艺: { arts: { 内功: 60 } } } } }); // 米酒立等可取
+    s = applyResultTo(s, settleCellarDown(s, { recipeId: "brew_qk_tian" }));
+    s = applyResultTo(s, settleCellarDown(s, { recipeId: "brew_qk_tian" }));
+    const [first, second] = cellarOf(s.varTree).tanks.map((t) => t.id);
+    s = applyResultTo(s, settleCellarUp(s, { tankId: first }));
+    expect(cellarOf(s.varTree).tanks.map((t) => t.id)).toEqual([second]);
+    s = applyResultTo(s, settleCellarDown(s, { recipeId: "brew_qk_tian" }));
+    const ids = cellarOf(s.varTree).tanks.map((t) => t.id);
+    expect(new Set(ids).size).toBe(2);
+    const wineBefore = s.inv.filter((i) => i.name === "溪边青稞米酒").length;
+    for (const id of ids) {
+      const before = cellarOf(s.varTree).tanks.length;
+      s = applyResultTo(s, settleCellarUp(s, { tankId: id }));
+      expect(cellarOf(s.varTree).tanks.length).toBe(before - 1);
+    }
+    expect(s.inv.filter((i) => i.name === "溪边青稞米酒").length).toBe(wineBefore + 2);
+  });
+});
+
+describe("缺陷 2：黑暗料理精准取那件馊料，不误耗同名新鲜料；日志不再误报回血", () => {
+  it("新鲜同名料在前、馊料在后：下锅的是馊料，新鲜那件留在包里，成品是黑暗料理", () => {
+    const s = at({ inv: [{ name: "牦牛腱子肉", bornDay: DAY }, { name: "牦牛腱子肉", bornDay: DAY - 30 }] });
+    const payload = darkCookPayload(s, itemRefOf(s.inv, 1, DAY));
+    expect(payload.invIndices).toEqual([1]);
+    const out = cookMeal(s, payload);
+    const after = typeof out.changes.inv === "function" ? out.changes.inv(s.inv) : out.changes.inv;
+    expect(after.filter((i) => i.name === "牦牛腱子肉")).toEqual([{ name: "牦牛腱子肉", bornDay: DAY }]);
+    expect(after.some((i) => i.darkDish)).toBe(true);
+    expect(out.changes.char).toBeUndefined();
+    const line = out.logs.map((l) => l.text).join("\n");
+    expect(line).not.toContain("气血回复");
+    expect(line).toContain("盛出打包入包（不回血）");
+  });
+  it("不传精准选件时照旧按名取第一件（既有调用方不变）", () => {
+    const s = at({ inv: [{ name: "牦牛腱子肉", bornDay: DAY }, { name: "牦牛腱子肉", bornDay: DAY - 30 }] });
+    const out = cookMeal(s, { materials: ["牦牛腱子肉"], techniqueId: "炖", dish: { name: "炖牛肉" } });
+    const after = typeof out.changes.inv === "function" ? out.changes.inv(s.inv) : out.changes.inv;
+    expect(after.filter((i) => i.name === "牦牛腱子肉")).toEqual([{ name: "牦牛腱子肉", bornDay: DAY - 30 }]);
+  });
+});
+
+describe("缺陷 3：命令排队时按件身份解析，不按裸下标错删", () => {
+  const spoiledA = { name: "牦牛腱子肉", bornDay: DAY - 30 };
+  const spoiledB = { name: "熊山松茸", bornDay: DAY - 40 };
+  const fresh = { name: "熊猫笋", bornDay: DAY };
+  it("沤肥连点两件：第二条执行时 B 已左移，仍只埋 B，新鲜笋不动", () => {
+    let s = at({ inv: [spoiledA, fresh, spoiledB] });
+    const refA = itemRefOf(s.inv, 0, DAY);
+    const refB = itemRefOf(s.inv, 2, DAY);
+    s = applyResultTo(s, compostResult(s, refA));
+    expect(resolveItemRef(s.inv, refB, DAY)).toBe(1);
+    s = applyResultTo(s, compostResult(s, refB));
+    expect(s.inv).toEqual([fresh]);
+  });
+  it("炼黑暗料理连点两件：第二条按身份找到挪了位的 B，下锅的是 B 不是笋", () => {
+    let s = at({ inv: [spoiledA, fresh, spoiledB] });
+    const refA = itemRefOf(s.inv, 0, DAY);
+    const refB = itemRefOf(s.inv, 2, DAY);
+    s = applyResultTo(s, cookMeal(s, darkCookPayload(s, refA)));
+    const payloadB = darkCookPayload(s, refB);
+    expect(payloadB.materials).toEqual(["熊山松茸"]);
+    s = applyResultTo(s, cookMeal(s, payloadB));
+    expect(s.inv.filter((i) => !i.darkDish)).toEqual([fresh]);
+  });
+  it("那件已不在（被别处用掉、原槽换成别的料）：拒绝执行，不删顶到原下标的料", () => {
+    const s0 = at({ inv: [spoiledA, fresh] });
+    const refA = itemRefOf(s0.inv, 0, DAY);
+    const s1 = { ...s0, inv: [fresh, { name: "牦牛腱子肉", bornDay: DAY }] };
+    expect(resolveItemRef(s1.inv, refA, DAY)).toBe(-1);
+    expect(compostResult(s1, refA).changes).toEqual({});
+    expect(darkCookPayload(s1, refA)).toBeNull();
+  });
+  it("挪位后包里有两件同身份：有歧义即拒绝", () => {
+    const ref = itemRefOf([fresh, spoiledA], 1, DAY);
+    expect(resolveItemRef([spoiledA, fresh, { ...spoiledA }], ref, DAY)).toBe(-1);
+  });
+});
+
+describe("缺陷 4：发布者不可用时，已交菜旧单作废、重新展示差事板", () => {
+  it("已交菜未复命，发布者被记入生死簿：手上差事清空，差事板回来", () => {
+    const week = Math.floor(DAY / 7);
+    const active = { id: `tusi_w${week}`, key: "tusi", mark: 0, week, delivered: { avg: 70, offendedNames: [] } };
+    const alive = errandView(at({ varTree: { 世界: { 请厨差事: { active } } } }));
+    expect(alive.current.step).toBe("report");
+    const dead = errandView(at({ varTree: { 世界: { 请厨差事: { active }, 生死: { 桑杰朵杰: { status: "dead" } } } } }));
+    expect(dead.current).toBeNull();
+    expect(dead.board.length).toBeGreaterThan(0);
+    expect(dead.board.some((e) => e.key === "tusi")).toBe(false);
   });
 });

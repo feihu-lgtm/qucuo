@@ -839,18 +839,22 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), result, { feature: `kitchen.cellar.${kind}` });
   }, { feature: "kitchen.cellarClick" }), [captureUndo]);
 
-  const handleCompost = useCallback((invIndex = null) => applyResult(featureCtx(), () => {
+  // 单件动作收的是点击时捕获的件身份（itemRefOf），执行时对照实时背包解析，排队连点也不会错删
+  const handleCompost = useCallback((itemRef = null) => applyResult(featureCtx(), () => {
     const state = gameStore.getState();
-    const result = invIndex === null ? compostAllResult(state) : compostResult(state, invIndex);
+    const result = itemRef === null ? compostAllResult(state) : compostResult(state, itemRef);
     if (!result) return;
-    captureUndo?.();
+    if (Object.keys(result.changes || {}).length) captureUndo?.();
     applyResult(featureCtx(), result, { feature: "kitchen.compost" });
   }, { feature: "kitchen.compostClick" }), [captureUndo]);
 
   // 馊料下锅：走与灶台同一条 cookMeal（馊料主用即判黑暗料理，成品打包入包），技法/锅取默认可用组合。
-  const handleDarkCook = useCallback((invIndex) => applyResult(featureCtx(), () => {
-    const payload = darkCookPayload(gameStore.getState(), invIndex);
-    if (!payload) return;
+  const handleDarkCook = useCallback((itemRef) => applyResult(featureCtx(), () => {
+    const payload = darkCookPayload(gameStore.getState(), itemRef);
+    if (!payload) {
+      applyResult(featureCtx(), { logs: [{ t: "sys", text: "  点的那件馊料已经不在原处，或手头没有开得了火的锅与技法，这一下没有下锅。" }] });
+      return;
+    }
     captureUndo?.();
     applyResult(featureCtx(), cookMeal(gameStore.getState(), { ...payload, buildingName: activeBuilding?.name, buildingId: activeBuilding?.id }), { feature: "kitchen.darkCook" });
   }, { feature: "kitchen.darkCookClick" }), [activeBuilding, captureUndo]);

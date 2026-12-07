@@ -31,8 +31,8 @@ const publisherAlive = (state, p) => {
   const npc = publisherNpc(p);
   return !!npc && ceremonyNpcAvailable(state)(npc);
 };
-// 未交菜且已过周、或发布者已不在的旧单视为作废，可接新单
-const liveActive = (state) => {
+// 未交菜且已过周、或发布者已不在的旧单视为作废，可接新单（导出供灶事簿 errandView 同口径复用，PR #915 Review）
+export const liveActive = (state) => {
   const { active } = errandLedgerOf(state?.varTree);
   if (!active) return null;
   const p = publisherByKey(active.key);
