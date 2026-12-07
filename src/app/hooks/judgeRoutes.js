@@ -356,6 +356,7 @@ const ROUTE_KIND = {
   invite: ACTION_KINDS.INVITE,
   brew_down: ACTION_KINDS.BREW_DOWN,
   brew_up: ACTION_KINDS.BREW_UP,
+  compost: ACTION_KINDS.COMPOST,
 };
 
 // 单条路由结算：复用 stepEffect 对应分支，不造第二套账。

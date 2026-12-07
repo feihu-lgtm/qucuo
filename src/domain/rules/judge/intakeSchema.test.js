@@ -43,7 +43,8 @@ describe("INTAKE_JSON_SCHEMA（契约 B 冻结形状）", () => {
   it("kind/direction/stance/fit 枚举与契约一字不差", () => {
     const actionProps = INTAKE_JSON_SCHEMA.schema.properties.actions.items.properties;
     // COOK-7A 派工核准扩展 brew_down/brew_up（酒窖下坛/起坛入判官链，Review 修）
-    expect(actionProps.kind.enum).toEqual(["talk", "move", "inspect_container", "take", "give", "trade", "steal", "duel", "appease", "learn", "invite", "use_item", "equip", "brew_down", "brew_up", "free_act"]);
+    // COOK-8 派工核准扩展 compost（溪边小屋沤肥入判官链，协调者 10:01 明文）
+    expect(actionProps.kind.enum).toEqual(["talk", "move", "inspect_container", "take", "give", "trade", "steal", "duel", "appease", "learn", "invite", "use_item", "equip", "brew_down", "brew_up", "compost", "free_act"]);
     expect(actionProps.direction.enum).toEqual(["n", "s", "e", "w", "none"]);
     expect(actionProps.stance.enum).toEqual(["sincere", "clever", "forceful", "casual", "perfunctory", "hostile"]);
     expect(INTAKE_JSON_SCHEMA.schema.properties.proposals.items.properties.fit.enum).toEqual(["natural", "stretch", "absurd"]);
