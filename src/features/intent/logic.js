@@ -93,9 +93,15 @@ export function stepEffect(state, step) {
       return settleCellarUp(state, { tankId: hit.tankId });
     }
     case ACTION_KINDS.COMPOST: {
-      // 沤肥（COOK-8）：找背包里第一件同名且已馊的料，走 spoilage 域地点闸+账——
+      // 沤肥（COOK-8）：itemId 优先寻址（同名两件不错副本，与 equip 同模），
+      // 无 id 退同名第一件——走 spoilage 域地点闸+账；
       // 没馊/不在溪边小屋/找不到一律零状态（err 行事实，不预制正文）。
-      const idx = (state.inv || []).findIndex((it) => itemNameOf(it) === step.item);
+      const inv = state.inv || [];
+      let idx = -1;
+      if (step.itemId) {
+        idx = inv.findIndex((it) => typeof it === "object" && it?.id === step.itemId && itemNameOf(it) === step.item);
+      }
+      if (idx < 0) idx = inv.findIndex((it) => itemNameOf(it) === step.item);
       if (idx < 0) return { logs: [{ t: "err", text: `  背包里没有「${step.item}」。` }] };
       const res = compostSpoiled(state, idx);
       if (!res) return { logs: [{ t: "err", text: `  「${step.item}」还馊不到沤肥的时候，或此地埋不得。` }] };

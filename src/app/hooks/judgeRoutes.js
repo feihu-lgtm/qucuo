@@ -349,7 +349,7 @@ function runUseItem(action, itemLabel) {
 }
 
 // intake 12 字段 kind（英文枚举）→ stepEffect 的 ACTION_KINDS（中文封闭集）
-const ROUTE_KIND = {
+export const ROUTE_KIND = {
   equip: ACTION_KINDS.EQUIP,
   use_item: ACTION_KINDS.USE_ITEM,
   take: ACTION_KINDS.PICKUP,
@@ -371,7 +371,10 @@ function runOne(action) {
   const itemLabel = isInvite
     ? (action?.target && action.target !== "无" ? action.target : "")
     : (action?.item && action.item !== "无" ? action.item : "");
-  if (!kind || !itemLabel) {
+  // brew_down/brew_up 豁免 itemLabel 必填：stepEffect 里有原话成品名唯一命中兜底扫描——
+  // 「下坛酿米酒」intake 给不出 item 时不该在路由层就堵死（Review 0002）。
+  const brewScanFallback = action?.kind === "brew_down" || action?.kind === "brew_up";
+  if (!kind || (!itemLabel && !brewScanFallback)) {
     return { kind: action?.kind, ok: false, text: `「${itemLabel || (isInvite ? "未名之人" : "未名之物")}」未能如愿：行动缺少明确的${isInvite ? "对象" : "物件"}，系统未结算。` };
   }
   // D1：use_item 按物类分流（耗材服用/兵刃衣饰演练端详/凭帖钥匙信物出示），
