@@ -164,3 +164,31 @@ describe("战斗属性真实生效", () => {
     expect(after.equipEffects.ignoreDefense).toBeUndefined();
   });
 });
+
+describe("PR #932 Review 修复：同 ID 保护与 data.carry 初始装备", () => {
+  it("背包有两件同 id 物品时，装配只移除第一件，绝不误删第二件", () => {
+    const dupA = { id: "dup_w", name: "青锋剑", category: "weapon", atk: 30 };
+    const dupB = { id: "dup_w", name: "青锋剑", category: "weapon", atk: 30 };
+    const st = mk({ inv: [dupA, dupB] });
+    const next = apply(st, equipCompanionItem(st, "asuka", "dup_w"));
+    expect(next.inv.filter((i) => i?.id === "dup_w")).toHaveLength(1);
+    expect(companionEquipmentOf(next.companionState.asuka.data).weapon.name).toBe("青锋剑");
+  });
+
+  it("明日香初始长枪（data.carry）可读入兵器槽、可加战力、可卸下并从 carry 迁出不留副本", () => {
+    const st = mk();
+    st.companionState.asuka.data.carry = [
+      { name: "朗基努斯", category: "weapon", quality: "红", atk: 66 },
+      { name: "红缎发带", category: "accessory", quality: "蓝" },
+      { name: "藏银经轮", category: "accessory", quality: "紫" },
+    ];
+    expect(companionEquipmentOf(st.companionState.asuka.data).weapon?.name).toBe("朗基努斯");
+    expect(buildLeopardUnit(st.companionState.asuka.data).equipAtk).toBe(66);
+
+    const afterUnequip = apply(st, unequipCompanionItem(st, "asuka", "weapon"));
+    expect(afterUnequip.inv.filter((i) => i?.name === "朗基努斯")).toHaveLength(1);
+    expect(afterUnequip.companionState.asuka.data.carry.map((i) => i.name)).toEqual(["红缎发带", "藏银经轮"]);
+    expect(companionEquipmentOf(afterUnequip.companionState.asuka.data).weapon).toBeNull();
+    expect(buildLeopardUnit(afterUnequip.companionState.asuka.data).equipAtk).toBe(0);
+  });
+});

@@ -12,8 +12,13 @@ export const EQUIP_SLOTS = Object.freeze([ITEM_CATEGORY.WEAPON, ITEM_CATEGORY.AR
 export const EQUIP_SLOT_LABEL = Object.freeze({ weapon: "兵器", armor: "护甲", accessory: "饰品" });
 
 const isObj = (v) => v && typeof v === "object";
-const legacyGearOf = (data) => (Array.isArray(data?.carriedItems) ? data.carriedItems : [])
-  .filter((i) => isObj(i) && i.slot === "equipment" && i.equipped !== false && EQUIP_SLOTS.includes(i.category));
+const legacyGearOf = (data) => {
+  const fromCarried = (Array.isArray(data?.carriedItems) ? data.carriedItems : [])
+    .filter((i) => isObj(i) && i.slot === "equipment" && i.equipped !== false && EQUIP_SLOTS.includes(i.category));
+  const fromCarry = (Array.isArray(data?.carry) ? data.carry : [])
+    .filter((i) => isObj(i) && i.equipped !== false && EQUIP_SLOTS.includes(i.category));
+  return [...fromCarried, ...fromCarry];
+};
 
 // 规范化后的三槽（正本优先，空槽回落老档自带装备）——UI 展示与战斗装配共用这一份
 export function companionEquipmentOf(data) {
@@ -52,8 +57,18 @@ const backToBag = (item, key, slot, time) => {
 function writeBack(prevEntry, nextEquip, touchedSlots) {
   const data = prevEntry?.data || {};
   const carried = Array.isArray(data.carriedItems) ? data.carriedItems : [];
-  const migrated = new Set(legacyGearOf(data).filter((i) => touchedSlots.includes(i.category)));
-  return { ...prevEntry, data: { ...data, equipment: { ...nextEquip }, carriedItems: carried.filter((i) => !migrated.has(i)) } };
+  const carry = Array.isArray(data.carry) ? data.carry : [];
+  const legacy = legacyGearOf(data);
+  const migrated = new Set(touchedSlots.map((s) => legacy.find((i) => i.category === s)).filter(Boolean));
+  return {
+    ...prevEntry,
+    data: {
+      ...data,
+      equipment: { ...nextEquip },
+      carriedItems: carried.filter((i) => !migrated.has(i)),
+      ...(Array.isArray(data.carry) ? { carry: carry.filter((i) => !migrated.has(i)) } : {}),
+    },
+  };
 }
 
 /** 从主角背包取一件装到队友对应槽；槽里原有的件退回背包。 */
@@ -73,7 +88,12 @@ export function equipCompanionItem(state, key, invItemId) {
   const nextEquip = { ...current, [slot]: { ...item, equipped: true } };
   return {
     changes: {
-      inv: (prev) => [...(prev || []).filter((i) => !(isObj(i) && i.id === item.id)), ...(back ? [back] : [])],
+      inv: (prev) => {
+        const list = prev || [];
+        const targetIdx = list.findIndex((i) => isObj(i) && i.id === item.id);
+        const rest = targetIdx >= 0 ? list.filter((_, idx) => idx !== targetIdx) : list;
+        return [...rest, ...(back ? [back] : [])];
+      },
       companionState: (prev) => ({ ...prev, [key]: writeBack(prev?.[key], nextEquip, [slot]) }),
     },
     logs: [{ t: "sys", text: `  ${g.name}换上${EQUIP_SLOT_LABEL[slot]}「${item.name}」${back ? `，换下的「${back.name}」收回你的包袱` : ""}。` }],
