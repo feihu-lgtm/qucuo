@@ -51,6 +51,10 @@ export function pouchCapacity(inv) {
 export function shelfDaysOf(item) {
   const zone = pouchZoneOf(item);
   if (!zone || KEEPS.has(nameOf(item)) || tagsOf(item).includes("腌卤")) return null;
+  // 单件覆盖优先（COOK-8）：物件自带 shelfDays（奇珍母版 fingerprint，如高原奶酥 5/秘境灵果 7）
+  // 压过分区默认——珍稀物料性各异， zone 一刀切会错账。
+  const own = Number(typeof item === "object" ? item?.shelfDays : NaN);
+  if (Number.isFinite(own) && own > 0) return own;
   return SHELF_DAYS[zone] ?? null;
 }
 

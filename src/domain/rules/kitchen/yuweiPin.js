@@ -6,7 +6,8 @@
 //     questProgress.yuwei_1_pingjian.cookHits（三段过闸时落账的命中菜快照），不回扫
 //     dishes——段前旧菜不算、FIFO 20 挤不掉。tier 只升不降、pinned FIFO 20、幂等。
 // 两翼皆确定性纯函数，无 AI；logs 只出事实行，叙事正文归 AI。
-import { awardYuweiStars, pinTierForScores, readYuweiStars } from "./chefRoster.js";
+import { awardYuweiStars, pinTierForScores, pinTierForGrand, readYuweiStars } from "./chefRoster.js";
+import { SU_TANG_RICE_WINE_SWEET_BONUS } from "../companion/suTangKitchen.js";
 
 const YUWEI = "余味";
 const QUEST_ID = "yuwei_1_pingjian";
@@ -110,6 +111,48 @@ export function yuweiStarChanges(state) {
     },
     // 纯事实行（不预制叙事正文——簪星场景描写归 AI 按事实写）
     logs: [{ t: "sys", text: `  ✦ 余味星账：第${tier}星落账，三灶均分 ${Math.round(avg)}。` }],
+  };
+}
+
+// ── ③大阵仗定星翼（COOK-8）──
+// 米酒配甜事实判定：席上有米酒类（名含「米酒」或青稞酒/青稞酒酿）且小吃线带甜味型——
+// 只认真实事实快照（呈菜 tasteTags 与酒水名），不许拿总分倒推。
+export const RICE_WINE_NAMES = Object.freeze(["米酒", "青稞酒", "青稞酒酿", "陈年青稞酒"]);
+export function grandSweetWineApplies({ drinkNames = [], snackTasteTags = [] } = {}) {
+  const wine = (drinkNames || []).some((n) => RICE_WINE_NAMES.some((w) => String(n || "").includes(w)));
+  const sweet = (snackTasteTags || []).some((t) => ["甜", "蜜甜", "回甜"].includes(t));
+  return wine && sweet;
+}
+
+// 大阵仗判档：lines 四线实际呈菜分（各 25% 硬结构），米酒配甜成立小吃线 +10 真实消费
+// SU_TANG_RICE_WINE_SWEET_BONUS。返回 { tier, avg, bonusApplied } 或 null（四线不齐不判）。
+export function yuweiGrandVerdict(lines, facts = {}) {
+  const bonus = grandSweetWineApplies(facts) ? SU_TANG_RICE_WINE_SWEET_BONUS : 0;
+  const tier = pinTierForGrand(lines, { riceWineSweetBonus: bonus });
+  if (!tier) return null;
+  const adj = { ...lines };
+  if (bonus) adj.小吃 = Math.min(100, Number(adj.小吃) + bonus);
+  const avg = Object.values(adj).reduce((a, b) => a + Number(b), 0) / 4;
+  return { tier, avg, bonusApplied: bonus };
+}
+
+// 落账（复用 awardYuweiStars——tier 只升不降语义不变）：返回 changes/logs 或 null。
+// lineFacts 须为四线真实呈菜分快照（调用方负责事实来源，本函数不造假分）。
+export function yuweiGrandStarChanges(state, lineFacts, facts = {}) {
+  const verdict = yuweiGrandVerdict(lineFacts, facts);
+  if (!verdict) return null;
+  const day = Math.floor((Number(state?.time) || 0) / 144) + 1;
+  return {
+    changes: {
+      varTree: (prev) => {
+        const w = { ...(prev?.世界 || {}) };
+        const z = { ...(w.灶艺 || {}) };
+        z.余味星 = awardYuweiStars({ 世界: { 灶艺: z } }, { tier: verdict.tier, avg: verdict.avg, day });
+        w.灶艺 = z;
+        return { ...(prev || {}), 世界: w };
+      },
+    },
+    logs: [{ t: "sys", text: `  ✦ 余味大阵仗定星：四线均分 ${Math.round(verdict.avg)}，第${verdict.tier}星落账${verdict.bonusApplied ? "（米酒配甜 +10）" : ""}。` }],
   };
 }
 

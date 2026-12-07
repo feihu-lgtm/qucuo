@@ -111,6 +111,25 @@ export function pinTierForScores(scores) {
   return 0;
 }
 
+// ── 大阵仗定星（COOK-8）：主菜/汤/小吃/酒水四线各占 25%，缺一不可用总分凑 ──
+export const GRAND_LINES = Object.freeze(["主菜", "汤", "小吃", "酒水"]);
+
+// lines: { 主菜, 汤, 小吃, 酒水 } 各线实际呈菜分（cook.score 事实快照）；
+// riceWineSweetBonus：米酒配甜事实成立时小吃线 +10（SU_TANG_RICE_WINE_SWEET_BONUS，消费方传入），封顶 100。
+// 任一线缺失/非有限→0 不判档（四线各 25% 是硬结构，不许三菜一酒凑数、不许总分拆账）。
+export function pinTierForGrand(lines, { riceWineSweetBonus = 0 } = {}) {
+  if (!lines || typeof lines !== "object") return 0;
+  const scores = GRAND_LINES.map((k) => Number(lines[k]));
+  if (scores.some((v) => !Number.isFinite(v) || v <= 0)) return 0;
+  const snackIdx = GRAND_LINES.indexOf("小吃");
+  if (riceWineSweetBonus > 0) scores[snackIdx] = Math.min(100, scores[snackIdx] + riceWineSweetBonus);
+  const avg = scores.reduce((a, b) => a + b, 0) / GRAND_LINES.length;
+  for (const { score, tier } of PIN_TIERS) {
+    if (avg >= score) return tier;
+  }
+  return 0;
+}
+
 export function readYuweiStars(varTree) {
   const raw = varTree?.世界?.灶艺?.余味星 || {};
   return {
