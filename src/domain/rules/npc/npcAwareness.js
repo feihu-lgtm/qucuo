@@ -43,7 +43,8 @@ export function markNpcAsKnown(varTree, npcName) {
       ...varTree.角色,
       [npcName]: {
         ...existingAttrs,
-        好感度: (needsSeed ? INITIAL_FAVORABILITY : existingAttrs.好感度) + bonus,
+        // 好感钳 ±100（与 bumpAffection 同口径）：礼物先行喂到 96+ 的初见加算不得破百
+        好感度: Math.max(-100, Math.min(100, (needsSeed ? INITIAL_FAVORABILITY : existingAttrs.好感度) + bonus)),
       },
     },
   };

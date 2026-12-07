@@ -102,6 +102,13 @@ describe("初见好感：共鸣地 +5，无共鸣逐字节一致", () => {
     const again = markNpcAsKnown(out, "老孙");
     expect(again.角色.老孙.好感度).toBe(12 + TERROIR_FIRST_MEET_BONUS);
   });
+  it("好感钳 100：礼物先行喂到 98 的初见加算不破百（Review 修）", () => {
+    const home = npcHomeDistrictOf("老孙");
+    const vt = { 世界: { 灶艺: { 风物共鸣: [home] } }, 角色: { 老孙: { 好感度: 98 } } };
+    const out = markNpcAsKnown(vt, "老孙");
+    expect(out.角色.老孙.好感度).toBe(100);
+  });
+
   it("旧识补播种（已认识但没好感值的迁移旧档）不算初见零加成", () => {
     const home = npcHomeDistrictOf("老孙");
     const vt = { 世界: { 灶艺: { 风物共鸣: [home] }, 已认识人物: ["老孙"] }, 角色: {} };
