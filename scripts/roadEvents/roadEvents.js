@@ -14,7 +14,7 @@
 import {
   ROAD_EVENTS, ROAD_EVENT_BY_ID, ROAD_EVENT_CATEGORIES, PLACE_TAGS, ROAD_EVENT_RULES, livingAffinity,
 } from "./index.js";
-import { calcDungeonCheckRate } from "../../src/domain/rules/dungeon/internal.js";
+import { calcDungeonCheckRate } from "../../src/plugins/dungeon/rules/internal.js";
 import { QUALITY } from "../../src/domain/rules/economy/equipment.js";
 import { factionRepOf } from "../../src/domain/rules/economy/factionRep.js";
 import { getTension } from "../../src/domain/rules/conflict/tension.js";

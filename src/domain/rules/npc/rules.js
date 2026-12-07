@@ -1,15 +1,15 @@
 import { isCompanionUnlockedByName, companionKeyByName } from "../companion/companion.js";
 import { OC_BY_NAME, carryDefSig, reconcileCarrySnapshot } from "./npcCarry.js";
 import { hasInnerMap, getInnerRoomNames, getPublicInnerRoomNames, getResidentRoomForNpc } from "../map/innerMap.js";
-import { ensureNpcCombatData } from "../npc/npcGeneration.js";
-import { npcTradeOf } from "../npc/npcTrade.js";
+import { ensureNpcCombatData } from "./npcGeneration.js";
+import { npcTradeOf } from "./npcTrade.js";
 import { mapDescriptionToGenParams } from "../../data/npc/npcDescriptionMapping.js";
 import { NPC_POOL, getScheduledNpcs, toRoomNpc } from "../../data/npc/npcPool.js";
 import { getCrowd, getRandomPassers } from "../../data/npc/randomPassers.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { positionsWithFallback } from "./ocWander.js";
 import { keepGiftsAcrossRotation } from "./itemDelivery.js";
-import { injectNpcs } from "../npc/roomNpcs.js";
+import { injectNpcs } from "./roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { festivalGuestRoom, PAOMA_FESTIVAL_GUEST_NAMES } from "../festival/paomaSchedule.js";
 import { arenaRoster, isArenaDay, ARENA_DISTRICT, ARENA_INNER } from "../festival/huanxiArena.js";

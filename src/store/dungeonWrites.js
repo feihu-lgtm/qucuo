@@ -1,7 +1,7 @@
 // 地宫存档写入口（store 层统一写边界）：ui 不直接 gameActions.setDungeonRun——
 // 世界生成回写/活动图档持久化/换图重置三处写收在这里，ui 层只调语义化函数。
 import { gameActions, gameStore } from "./gameStore.js";
-import { normalizeDungeonStore, syncDungeonWorld } from "../domain/rules/dungeon/engine.js";
+import { normalizeDungeonStore, syncDungeonWorld } from "../plugins/dungeon/rules/engine.js";
 
 export function persistDungeonWorld(dungeonStore, districtKey, world) {
   gameActions.setDungeonRun({

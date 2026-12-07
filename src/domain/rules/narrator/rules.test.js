@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { NNPC_STAGE } from "../narrator/narrator.js";
-import { SEA_OF_MIND } from "../narrator/seaOfMind.js";
+import { NNPC_STAGE } from "./narrator.js";
+import { SEA_OF_MIND } from "./seaOfMind.js";
 import {
   portalOpenedRule,
   scheduleTokyoReturnRule,

@@ -5,8 +5,8 @@ import { gameStore } from "../../store/gameStore.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import { narrateWeddingBeat } from "./weddingBeat.js";
-import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
-import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
+import { startCeremony } from "../../plugins/dungeon/rules/ceremony.js";
+import { buildWeddingConfig } from "../../plugins/dungeon/rules/weddingFeast.js";
 
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 

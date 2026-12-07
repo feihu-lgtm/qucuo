@@ -1,10 +1,10 @@
 // 切片 3·盛事仪程视图：读 FEAST-1~6 已合入的仪程状态、配置、13×13 网格、风俗包与压轴；判门原因来自各动作 probe。
 import { describe, expect, it } from "vitest";
 import { ceremonyKindOf, ceremonyView, runningCeremonies } from "./ceremonyView.js";
-import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
-import { buildFuneralConfig } from "../../../../domain/rules/dungeon/funeralVariants.js";
-import { buildVariantConfig } from "../../../../domain/rules/dungeon/feastVariants.js";
-import { advanceCeremonyClock, startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
+import { buildWeddingConfig } from "../../../../plugins/dungeon/rules/weddingFeast.js";
+import { buildFuneralConfig } from "../../../../plugins/dungeon/rules/funeralVariants.js";
+import { buildVariantConfig } from "../../../../plugins/dungeon/rules/feastVariants.js";
+import { advanceCeremonyClock, startCeremony } from "../../../../plugins/dungeon/rules/ceremony.js";
 
 const wedding = (cast = {}, hour = 100) => {
   const cfg = buildWeddingConfig({ id: "wedding_1", district: "鱼定村" });

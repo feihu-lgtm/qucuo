@@ -1,12 +1,12 @@
 // COOK-1 锅具谱：机关笼、仿青铜鼎由对应地宫首领必掉（锅具谱 dungeon 登记 → 地宫首领 guaranteedLoot）。
 import { describe, expect, it } from "vitest";
 import { COOKWARE } from "../../../domain/rules/economy/cooking.js";
-import { buildCombatNpc } from "../../../domain/rules/dungeon/internal.js";
+import { buildCombatNpc } from "../rules/internal.js";
 import { rollBattleLoot } from "../../../domain/rules/npc/npcGeneration.js";
 import { GUIXU_BRONZE_PALACE_CONFIG } from "./gridDungeonsB.js";
 import { TANGMEN_TIANJI_CONFIG } from "./gridDungeonsC.js";
 import { DUANAN_POST_CONFIG, JINGGUAN_GHOST_MARKET_CONFIG } from "./gridDungeonsA.js";
-import { rollChestRewards } from "../../../domain/rules/dungeon/mapRun.js";
+import { rollChestRewards } from "../rules/mapRun.js";
 
 const DUNGEONS = { 唐门天机阁: TANGMEN_TIANJI_CONFIG, 归墟青铜宫: GUIXU_BRONZE_PALACE_CONFIG };
 

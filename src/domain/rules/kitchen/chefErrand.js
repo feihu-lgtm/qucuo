@@ -2,7 +2,7 @@
 // 全部确定性纯函数、零 AI：发布者取真实名册人物与真实据点；口味/禁忌评分只读复用
 // 宴事掌勺 scoreBanquetRound + culinaryProfile（不另造评分）。红白喜事只出指引条目，
 // 指向既有宴事三巡，不另结算（杜绝同一批菜双结）。
-import { scoreBanquetRound } from "../dungeon/feastBanquet.js";
+import { scoreBanquetRound } from "../../../plugins/dungeon/rules/feastBanquet.js";
 import { dishTasteFacts } from "./culinaryProfile.js";
 import { SHOP_SITES } from "./foodNetwork.js";
 import { getResidentNpcs } from "../../data/npc/residentNpcs.js";

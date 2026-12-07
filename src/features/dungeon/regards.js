@@ -1,9 +1,9 @@
 // FEAST-6 PR-B 托人捎信随礼（features 层）：玩家主动行动——人不到场，托人把礼捎到。
 // 真实扣银（银两走 char.money 既有通道、不得为负）、进人情账（favorLedger kind:"gift" 复用不另造）。
 // 纯事实零 AI：结算事实行喂叙事，成败全确定性。
-import { regardsCheck, REGARDS_REASON } from "../../domain/rules/dungeon/invitations.js";
+import { regardsCheck, REGARDS_REASON } from "../../plugins/dungeon/rules/invitations.js";
 import { readFavorLedger, recordFavor, PLAYER_ID } from "../../domain/rules/life/favorLedger.js";
-import { VARIANT_LABELS } from "../../domain/rules/dungeon/feastVariants.js";
+import { VARIANT_LABELS } from "../../plugins/dungeon/rules/feastVariants.js";
 
 const REFUSE = (text) => ({ ok: false, refuse: text, changes: {} });
 const dayOf = (state) => Math.floor((Number(state?.time) || 0) / 24);

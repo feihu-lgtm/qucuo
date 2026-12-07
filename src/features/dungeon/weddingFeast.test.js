@@ -7,8 +7,8 @@ import {
   probeWeddingToast, settleWeddingToast, weddingPendingRites, weddingAtPlayerDistrict,
 } from "./weddingFeast.js";
 import { readFavorLedger, PLAYER_ID } from "../../domain/rules/life/favorLedger.js";
-import { startCeremony, advanceCeremonyClock } from "../../domain/rules/dungeon/ceremony.js";
-import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
+import { startCeremony, advanceCeremonyClock } from "../../plugins/dungeon/rules/ceremony.js";
+import { buildWeddingConfig } from "../../plugins/dungeon/rules/weddingFeast.js";
 
 const ID = "wedding_鱼定村_1";
 const mkInst = (over = {}) => {

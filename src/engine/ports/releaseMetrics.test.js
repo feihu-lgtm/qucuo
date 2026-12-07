@@ -9,7 +9,7 @@ import {
   releaseMetricAggregates,
   formatReleaseGateMarkdown,
 } from "./releaseMetrics.js";
-import "../../engine/turn/intakeTurn.js";
+import "../turn/intakeTurn.js";
 
 describe("releaseMetrics 放行指标观测", () => {
   beforeEach(() => {

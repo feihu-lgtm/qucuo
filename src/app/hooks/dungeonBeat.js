@@ -3,7 +3,7 @@
 // isStale/换房守卫 → 最新 runState 重裁（settleBeatAction 重跑闸）→ 落账。
 // AI 失败或空正文：零落账，run.log 只添一行「天机暂阻」；切档/换房：整条丢弃不写。
 import { narrateBeat } from "./narrativeBeat.js";
-import { probeBeatGate, settleBeatAction } from "../../domain/rules/dungeon/actionRouter.js";
+import { probeBeatGate, settleBeatAction } from "../../plugins/dungeon/rules/actionRouter.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";

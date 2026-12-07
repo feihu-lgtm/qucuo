@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { ceremonyView, runningCeremonies } from "./ceremonyView.js";
 import { FEAST_BATTLE_HOURS, settleBiwuChallenge } from "../../../../features/dungeon/feastVariant.js";
 import { CEREMONY_FUNERAL_KIND, CEREMONY_VARIANT_KINDS, isSupportedCeremony } from "../../../../store/ceremonyKinds.js";
-import { VARIANT_KINDS } from "../../../../domain/rules/dungeon/feastVariants.js";
-import { FUNERAL_KIND } from "../../../../domain/rules/dungeon/funeralVariants.js";
-import { buildVariantConfig } from "../../../../domain/rules/dungeon/feastVariants.js";
-import { startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
+import { VARIANT_KINDS } from "../../../../plugins/dungeon/rules/feastVariants.js";
+import { FUNERAL_KIND } from "../../../../plugins/dungeon/rules/funeralVariants.js";
+import { buildVariantConfig } from "../../../../plugins/dungeon/rules/feastVariants.js";
+import { startCeremony } from "../../../../plugins/dungeon/rules/ceremony.js";
 
 const biwu = (cast = {}) => {
   const cfg = buildVariantConfig("biwu", { id: "biwu_1", district: "鱼定村" });

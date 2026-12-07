@@ -240,7 +240,7 @@ describe("赠礼挂点 darkGiftHook", () => {
     const out = darkGiftHook({ state, npc, item: venom, nextInv: [], rng: () => 0.5 });
     expect(out).toBeTruthy();
     const vt = out.changes.varTree({});
-    const base = (await import("../../rules/npc/npcAwareness.js")).markNpcAsKnown({}, "怪丐").角色["怪丐"].好感度 ?? 0;
+    const base = (await import("../npc/npcAwareness.js")).markNpcAsKnown({}, "怪丐").角色["怪丐"].好感度 ?? 0;
     const delta = vt.角色["怪丐"].好感度 - base;
     expect(delta).toBeGreaterThanOrEqual(15);
     expect(delta).toBeLessThanOrEqual(25);

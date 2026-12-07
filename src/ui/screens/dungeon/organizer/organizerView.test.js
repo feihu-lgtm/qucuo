@@ -1,9 +1,9 @@
 // 切片 2·组织者后台预演：与后端定后台 / 招商唱账同函数同入参——造价、主家拨银、认购簿、盈亏逐项一致。
 import { describe, expect, it } from "vitest";
 import { draftConfig, feastDraftFor, organizerTargets, previewOrganizer } from "./organizerView.js";
-import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
-import { startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
-import { organizerCostOf, validateOrganizerConfig } from "../../../../domain/rules/dungeon/organizerBackend.js";
+import { buildWeddingConfig } from "../../../../plugins/dungeon/rules/weddingFeast.js";
+import { startCeremony } from "../../../../plugins/dungeon/rules/ceremony.js";
+import { organizerCostOf, validateOrganizerConfig } from "../../../../plugins/dungeon/rules/organizerBackend.js";
 import { probeOrganizerSetup, settleOrganizerSetup, settleOrganizerVendors } from "../../../../features/dungeon/feastVariant.js";
 import { settlePaomaOrganizerSetup } from "../../../../features/dungeon/paomaOrganizer.js";
 

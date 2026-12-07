@@ -2,10 +2,10 @@
 // time+1、逐人犯忌好感真扣、三巡封顶、meter 真涨落。
 import { describe, it, expect } from "vitest";
 import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
-import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
-import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
-import { BANQUET_ROUNDS } from "../../domain/rules/dungeon/feastBanquet.js";
-import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
+import { buildVariantConfig } from "../../plugins/dungeon/rules/feastVariants.js";
+import { startCeremony } from "../../plugins/dungeon/rules/ceremony.js";
+import { BANQUET_ROUNDS } from "../../plugins/dungeon/rules/feastBanquet.js";
+import { buildWeddingConfig } from "../../plugins/dungeon/rules/weddingFeast.js";
 
 function seedFeast(kind, { id = `${kind}_鱼定村_1`, district = "鱼定村", stageHint = "xi" } = {}) {
   const config = buildVariantConfig(kind, { id, district });
@@ -241,7 +241,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("断料巡：无补料 probe 拒零状态；有补料实扣生料", async () => {
-    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { shortageRoundOf } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     const round = shortageRoundOf(id);
     inst.banquet = { round: round - 1, mark: 0, history: [] };
@@ -261,7 +261,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("断料纯银应急采买·后台在册未结算：只累 spent 不扣腰包（防双扣回归锁）", async () => {
-    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { shortageRoundOf } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
     inst.后台 = { configured: true, cost: 80, spent: 0 };
@@ -273,7 +273,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("断料纯银应急采买·无后台场次：只扣腰包恰 -10 不碰采买账", async () => {
-    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { shortageRoundOf } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
     const st = mkFull(inst, id, [dish(1)]);
@@ -284,7 +284,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("断料纯银应急采买·招商已结算：只扣腰包不改 spent", async () => {
-    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { shortageRoundOf } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
     inst.后台 = { configured: true, cost: 80, spent: 5 };
@@ -297,7 +297,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("组织者场次端到端：断料采买→招商结算，玩家总银净减恰 10（不双扣不漏扣）", async () => {
-    const { shortageRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { shortageRoundOf } = await import("../../plugins/dungeon/rules/feastService.js");
     const { settleOrganizerVendors } = await import("./feastVariant.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: shortageRoundOf(id) - 1, mark: 0, history: [] };
@@ -315,7 +315,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("投毒未破：新人夫妇双主家好感皆真扣（couple/coupleNames 主家形态回归锁）", async () => {
-    const { poisonRoundOf, poisonDetect } = await import("../../domain/rules/dungeon/feastService.js");
+    const { poisonRoundOf, poisonDetect } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: poisonRoundOf(id) - 1, mark: 0, history: [] };
     delete inst.cast.protagonist;
@@ -336,7 +336,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("投毒巡：宿敌在册才出事，识破/未破分支与检定一致且零预制正文", async () => {
-    const { poisonRoundOf, poisonDetect } = await import("../../domain/rules/dungeon/feastService.js");
+    const { poisonRoundOf, poisonDetect } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: poisonRoundOf(id) - 1, mark: 0, history: [] };
     const st = mkFull(inst, id, [dish(1)]);
@@ -356,7 +356,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
   });
 
   it("无仇怨且暗流全断线：投毒巡无事发生（取不到不出）", async () => {
-    const { poisonRoundOf } = await import("../../domain/rules/dungeon/feastService.js");
+    const { poisonRoundOf } = await import("../../plugins/dungeon/rules/feastService.js");
     const { id, inst } = seedFeast("shou");
     inst.banquet = { round: poisonRoundOf(id) - 1, mark: 0, history: [] };
     const st = mkFull(inst, id, [dish(1)]);

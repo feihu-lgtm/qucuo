@@ -6,10 +6,10 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CeremonyBody } from "./CeremonyScreen.jsx";
 import { ceremonyView } from "./ceremonyView.js";
-import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
-import { buildFuneralConfig } from "../../../../domain/rules/dungeon/funeralVariants.js";
-import { buildVariantConfig } from "../../../../domain/rules/dungeon/feastVariants.js";
-import { startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
+import { buildWeddingConfig } from "../../../../plugins/dungeon/rules/weddingFeast.js";
+import { buildFuneralConfig } from "../../../../plugins/dungeon/rules/funeralVariants.js";
+import { buildVariantConfig } from "../../../../plugins/dungeon/rules/feastVariants.js";
+import { startCeremony } from "../../../../plugins/dungeon/rules/ceremony.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

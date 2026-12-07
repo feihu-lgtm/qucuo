@@ -10,11 +10,11 @@ import { evalWhen } from "./evalWorld.js";
 import { getDistrictSnapshot } from "./projectWorld.js";
 import { DOC_PATH, buildDoc } from "../../../../scripts/roadEvents/buildRoadEventsDoc.mjs";
 import { SKILL_CATALOG } from "../../data/kungfu/qucuoKungfu.js";
-import { QUALITY } from "../../rules/economy/equipment.js";
+import { QUALITY } from "../economy/equipment.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { passerRolesOf } from "../../data/npc/randomPassers.js";
 import { FACTIONS as REP_FACTIONS } from "../../data/map/factions.js";
-import { WANDERING_OCS } from "../../rules/npc/ocWander.js";
+import { WANDERING_OCS } from "../npc/ocWander.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 const PASSER_FACTIONS = [...REP_FACTIONS.map((f) => f.name), "散人"];

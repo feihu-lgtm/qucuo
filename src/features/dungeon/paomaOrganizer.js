@@ -6,14 +6,14 @@ import {
   hostGrantOf,
   organizerBackendOf,
   settleBudget,
-} from "../../domain/rules/dungeon/organizerBackend.js";
-import { npcWealthTier, rollBuyers } from "../../domain/rules/dungeon/rollBuyers.js";
-import { ceremonyNpcAvailable } from "../../domain/rules/dungeon/ceremonyNpcAvailable.js";
+} from "../../plugins/dungeon/rules/organizerBackend.js";
+import { npcWealthTier, rollBuyers } from "../../plugins/dungeon/rules/rollBuyers.js";
+import { ceremonyNpcAvailable } from "../../plugins/dungeon/rules/ceremonyNpcAvailable.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { ADVENTURER_BY_NAME } from "../../domain/data/adventurers/adventurers.js";
 import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurersIP.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
-import { FAIR_DISTRICT, fairOf, paomaFairWindow } from "../../domain/rules/dungeon/paomaFair.js";
+import { FAIR_DISTRICT, fairOf, paomaFairWindow } from "../../plugins/dungeon/rules/paomaFair.js";
 import {
   PAOMA_BUYER_DISTRICTS,
   PAOMA_HOST,
@@ -23,7 +23,7 @@ import {
   paomaFairEventId,
   paomaOrganizerCost,
   validatePaomaOrganizerConfig,
-} from "../../domain/rules/dungeon/paomaOrganizer.js";
+} from "../../plugins/dungeon/rules/paomaOrganizer.js";
 
 const PASS = { pass: true };
 const REFUSE = (refuse) => ({ pass: false, refuse });

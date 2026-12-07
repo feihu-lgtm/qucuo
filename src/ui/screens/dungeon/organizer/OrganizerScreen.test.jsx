@@ -5,8 +5,8 @@ import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrganizerBody } from "./OrganizerScreen.jsx";
-import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
-import { startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
+import { buildWeddingConfig } from "../../../../plugins/dungeon/rules/weddingFeast.js";
+import { startCeremony } from "../../../../plugins/dungeon/rules/ceremony.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

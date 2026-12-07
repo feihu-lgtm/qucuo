@@ -5,12 +5,12 @@
 //   （银两定额常量一次性、厨名 addRenown、决赛≥85 走 awardYuweiStars 既有星账），
 //   prize.settled 幂等闸，同一阶段重复呈菜拒。AI 只写评语叙事，失败零状态。
 
-import { currentStage, completeRite, applyCeremonyMeter } from "../../domain/rules/dungeon/ceremony.js";
+import { currentStage, completeRite, applyCeremonyMeter } from "../../plugins/dungeon/rules/ceremony.js";
 import {
   buildCookoffConfig, opponentScore, panelScore,
   playerRank, pickEntryDish, contestAdvanceBlock, prizeFor, COOKOFF_STAR_MIN_SCORE, COOKOFF_CITIES,
-} from "../../domain/rules/dungeon/cookoffContest.js";
-import { cookoffBoardOf } from "../../domain/rules/dungeon/cookoffEvents.js";
+} from "../../plugins/dungeon/rules/cookoffContest.js";
+import { cookoffBoardOf } from "../../plugins/dungeon/rules/cookoffEvents.js";
 import { dishTasteFacts, deriveFeastProfile } from "../../domain/rules/kitchen/culinaryProfile.js";
 import { CHEF_ROSTER, awardYuweiStars, pinTierForScores } from "../../domain/rules/kitchen/chefRoster.js";
 import { readRenownLedger, addRenown } from "../../domain/rules/life/renown.js";

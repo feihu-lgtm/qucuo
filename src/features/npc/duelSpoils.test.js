@@ -43,7 +43,7 @@ describe("duelSpoilsAllowed 判据", () => {
   });
 
   it("地宫遭遇 npc 标 hostile 走敌对局；spar:true 友好局不盖戳", async () => {
-    const { buildCombatNpc } = await import("../../domain/rules/dungeon/internal.js");
+    const { buildCombatNpc } = await import("../../plugins/dungeon/rules/internal.js");
     const foe = buildCombatNpc({ id: "x1", name: "守门武僧", levelCap: 3 }, "exit_佛堂");
     expect(foe.hostile).toBe(true);
     expect(duelSpoilsAllowed(baseState(), foe)).toBe(true);
@@ -139,7 +139,7 @@ describe("2v2 友好局与地宫 boss", () => {
   });
 
   it("地宫 boss（buildCombatNpc 产物标 hostile）赢了照常进收获", async () => {
-    const { buildCombatNpc } = await import("../../domain/rules/dungeon/internal.js");
+    const { buildCombatNpc } = await import("../../plugins/dungeon/rules/internal.js");
     const boss = buildCombatNpc({ id: "boss1", name: "地宫护法", levelCap: 4 }, "exit_佛堂");
     const result = settleNpcDuel(baseState(), boss, { outcome: "win", loot: LOOT, battleLog: [] });
     expect(settlePart(result, "loot").length).toBeGreaterThan(0);

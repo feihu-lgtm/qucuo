@@ -7,7 +7,7 @@ import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { ensureNpcCombatData } from "./npcGeneration.js";
-import { mergeLoot } from "../dungeon/internal.js";
+import { mergeLoot } from "../../../plugins/dungeon/rules/internal.js";
 
 const OC_NAMES = new Set([...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].map((a) => a.name));
 

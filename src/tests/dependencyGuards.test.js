@@ -61,8 +61,8 @@ const ENTRY_WHITELIST = new Set([
   "tests/questItemGuard.js",
   // 地宫 v2 具名房间图生成器/十宫环境机制（设计稿 §A）：库模块先于消费方落库，
   // 等十宫内层地图接线后从此名单摘掉。
-  "domain/rules/dungeon/genMap.js",
-  "domain/rules/dungeon/envTags.js",
+  "plugins/dungeon/rules/genMap.js",
+  "plugins/dungeon/rules/envTags.js",
   // WO-24A 备料调度决策：纯函数模块先于 AI 生成链落库（工单明确不接 UI 不调 AI），
   // 后续备料生成工单接线后从此名单摘掉。
   "engine/turn/prepScheduler.js",

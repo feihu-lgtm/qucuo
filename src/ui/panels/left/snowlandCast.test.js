@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { getAdventurerById } from "../../../domain/rules/dungeon/dungeonPool.js";
+import { getAdventurerById } from "../../../plugins/dungeon/rules/dungeonPool.js";
 import { getDistrictAnchor, getPublicInnerRoomNames } from "../../../domain/rules/map/innerMap.js";
 import { residentNpcRule } from "../../../domain/rules/npc/rules.js";
 import { npcArtUrl } from "../../art/art.js";

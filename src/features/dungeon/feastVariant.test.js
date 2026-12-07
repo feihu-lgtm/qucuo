@@ -9,8 +9,8 @@ import {
   probeBiwuChallenge, settleBiwuChallenge,
   variantAtPlayerDistrict, climaxFoes,
 } from "./feastVariant.js";
-import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
-import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
+import { buildVariantConfig } from "../../plugins/dungeon/rules/feastVariants.js";
+import { startCeremony } from "../../plugins/dungeon/rules/ceremony.js";
 import { recordFavor } from "../../domain/rules/life/favorLedger.js";
 
 const ATTACK = { id: "mv_tiequan", name: "铁拳", type: "攻击" };

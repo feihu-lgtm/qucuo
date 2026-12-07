@@ -1,6 +1,6 @@
 // FEAST-5b 修罗场/分家争产/生死簿联动行为级回归
 import { describe, it, expect, beforeAll } from "vitest";
-import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath } from "../../domain/rules/dungeon/funeralFeud.js";
+import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath } from "../../plugins/dungeon/rules/funeralFeud.js";
 
 beforeAll(async () => { await import("../../domain/rules/content/loadDefaultContent.js"); });
 const feudState = (over = {}) => ({
