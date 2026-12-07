@@ -139,7 +139,7 @@ export function settleErrandDeliver(state, opts = {}) {
       { t: "sys", text: `  请厨上席：${delivered.dishes.join("、")}${wineName ? `，配${wineName}` : ""}${r.delegate ? "（苏唐全包代做）" : ""}。` },
       ...(yuweiLog ? [yuweiLog] : []),
     ],
-    facts: `${r.delegate ? "苏唐代主角" : "主角"}在${placeOf(r.p)}为${r.p.npcName}一席上菜${delivered.dishes.join("、")}${wineName ? `，配酒${wineName}` : ""}。系统逐人判定：${perDiner}。席均${delivered.avg}${delivered.offendedNames.length ? `，${delivered.offendedNames.join("、")}犯了忌口` : ""}。只写上菜与食客反应，不得改分数。${yuweiLog ? "余味在座尝菜， fact：她按四线定星落簪（系统已记账，照簪数实写，不得虚构评语改分）。" : ""}`,
+    facts: `${r.delegate ? "苏唐代主角" : "主角"}在${placeOf(r.p)}为${r.p.npcName}一席上菜${delivered.dishes.join("、")}${wineName ? `，配酒${wineName}` : ""}。系统逐人判定：${perDiner}。席均${delivered.avg}${delivered.offendedNames.length ? `，${delivered.offendedNames.join("、")}犯了忌口` : ""}。只写上菜与食客反应，不得改分数。${yuweiLog ? "余味在座尝菜——她按四线定星落簪（系统已记账，照簪数实写，不得虚构评语改分）。" : ""}`,
   };
 }
 
