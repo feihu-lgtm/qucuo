@@ -29,6 +29,10 @@ export function markNpcAsKnown(varTree, npcName) {
   const existingAttrs = varTree.角色?.[npcName];
   const needsSeed = typeof existingAttrs?.好感度 !== "number";
   if (already && !needsSeed) return varTree; // 已经认识且好感度已存在，不重复处理
+  // COOK-8B 初见共鸣加成只在「首次被标记认识」这一刻加算一次：对话先行写入好感的
+  // （commitRound 先暖场好感后标认识）也照加——就在既有值上叠；already=true 的旧识
+  // 补播种路径（迁移旧档）不算初见，零加成。already 闸门保证永不重复加。
+  const bonus = already ? 0 : terroirFirstMeetBonus(varTree, npcName);
   return {
     ...varTree,
     世界: {
@@ -39,7 +43,7 @@ export function markNpcAsKnown(varTree, npcName) {
       ...varTree.角色,
       [npcName]: {
         ...existingAttrs,
-        好感度: needsSeed ? INITIAL_FAVORABILITY + terroirFirstMeetBonus(varTree, npcName) : existingAttrs.好感度,
+        好感度: (needsSeed ? INITIAL_FAVORABILITY : existingAttrs.好感度) + bonus,
       },
     },
   };

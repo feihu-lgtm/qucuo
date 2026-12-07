@@ -26,7 +26,7 @@ describe("锅具谱", () => {
     expect(v.entries.find((e) => e.name === "溪边旧铁锅").owned).toBe(true);
     const v2 = cookwareCompendium(mk({ inv: [{ name: "孟记熟铁炒锅" }] }));
     expect(v2.owned).toBe(2);
-    const v3 = cookwareCompendium(mk({ flags: ["cookware_found_熊山陶炖罐"] }));
+    const v3 = cookwareCompendium(mk({ flags: ["cookware_found_taoguan"] })); // 锅旗按 COOKWARE id 落（cookwareFound 通道真实口径）
     expect(v3.entries.find((e) => e.name === "熊山陶炖罐").owned).toBe(true);
   });
   it("曾得口径：已见账有、背包空也算 owned", () => {

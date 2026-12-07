@@ -9,6 +9,8 @@ import { COOKWARE } from "./cooking.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { markNpcAsKnown, INITIAL_FAVORABILITY } from "../npc/npcAwareness.js";
 import { dayOfTime } from "./pouch.js";
+import { COOKWARE as CW, cookwareFoundFlag as cwFlag } from "./cooking.js";
+const potFlag = (name) => cwFlag(CW.find((c) => c.name === name).id);
 
 const mk = (patch = {}) => ({ time: 24 * 5 + 3, inv: [], flags: [], varTree: { 世界: { 灶艺: {} } }, ...patch });
 const applyVt = (state, res) => ({ ...state, varTree: res.changes.varTree(state.varTree) });
@@ -49,7 +51,7 @@ describe("共鸣判定：三件齐/缺一不触发", () => {
   it("锅具另认 cookware_found_ 旗", () => {
     const state = mk({
       inv: [{ name: "雅江嫩豆腐" }, { name: "雅江菜籽油" }],
-      flags: ["cookware_found_竹编蒸笼（三层）"],
+      flags: [potFlag("竹编蒸笼（三层）")],
     });
     expect(resonanceProgress(state, spec).complete).toBe(true);
   });
@@ -89,6 +91,24 @@ describe("初见好感：共鸣地 +5，无共鸣逐字节一致", () => {
     const out = markNpcAsKnown(vt, "老孙");
     expect(out.角色.老孙.好感度).toBe(33);
   });
+  it("对话先行写入好感的初见也加算（commitRound 先暖场后标认识，Review 0002）", () => {
+    const home = npcHomeDistrictOf("老孙");
+    // 好感已被对话暖场写入、但尚未标记认识——首次标认识这一刻在既有值上叠加一次
+    const vt = { 世界: { 灶艺: { 风物共鸣: [home] } }, 角色: { 老孙: { 好感度: 12 } } };
+    const out = markNpcAsKnown(vt, "老孙");
+    expect(out.角色.老孙.好感度).toBe(12 + TERROIR_FIRST_MEET_BONUS);
+    expect(out.世界.已认识人物).toContain("老孙");
+    // 再次标记（已认识）：零重复加算
+    const again = markNpcAsKnown(out, "老孙");
+    expect(again.角色.老孙.好感度).toBe(12 + TERROIR_FIRST_MEET_BONUS);
+  });
+  it("旧识补播种（已认识但没好感值的迁移旧档）不算初见零加成", () => {
+    const home = npcHomeDistrictOf("老孙");
+    const vt = { 世界: { 灶艺: { 风物共鸣: [home] }, 已认识人物: ["老孙"] }, 角色: {} };
+    const out = markNpcAsKnown(vt, "老孙");
+    expect(out.角色.老孙.好感度).toBe(INITIAL_FAVORABILITY);
+  });
+
   it("查无此地的人（非名册名字）零加成", () => {
     expect(npcHomeDistrictOf("不存在的人甲")).toBeNull();
     expect(terroirFirstMeetBonus({ 世界: { 灶艺: { 风物共鸣: ["雅江"] } } }, "不存在的人甲")).toBe(0);
@@ -96,10 +116,23 @@ describe("初见好感：共鸣地 +5，无共鸣逐字节一致", () => {
 });
 
 describe("世界规则：落旗幂等 + 曾得账只增 + changes 形状", () => {
-  it("firstRun 锚游标零写入；无新物返 null", () => {
+  it("空背包零写入返 null；firstRun 也扫当前背包（旧档已在袋食材不漏记，Review 0004）", () => {
     const state = mk();
     expect(terroirResonanceRule.run(state, { firstRun: true })).toBeNull();
     expect(terroirResonanceRule.run(state, {})).toBeNull();
+    // firstRun 带料：照常入账（幂等只增，扫当前背包永远正确）
+    const loaded = mk({ inv: [{ name: "雅江嫩豆腐" }] });
+    const res = terroirResonanceRule.run(loaded, { firstRun: true });
+    expect(res).toBeTruthy();
+    expect(readTerroirLedger(applyVt(loaded, res).varTree).seen).toContain("雅江嫩豆腐");
+  });
+
+  it("deps 内容指纹：同数换物也触发重扫（定制换锅一进一出长度不变，Review 0003）", () => {
+    const a = mk({ inv: [{ name: "雅江嫩豆腐" }] });
+    const b = mk({ inv: [{ name: "孟记熟铁炒锅" }] });
+    expect(terroirResonanceRule.deps(a)).not.toEqual(terroirResonanceRule.deps(b));
+    const c = mk({ inv: [{ name: "雅江嫩豆腐" }] });
+    expect(terroirResonanceRule.deps(a)).toEqual(terroirResonanceRule.deps(c));
   });
   it("齐套落共鸣旗+已见账，形状 {changes:{varTree}}，重复跑幂等零变化", () => {
     const state = mk({ inv: [{ name: "竹编蒸笼（三层）" }, { name: "雅江嫩豆腐" }, { name: "雅江菜籽油" }] });

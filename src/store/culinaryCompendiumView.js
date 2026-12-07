@@ -7,7 +7,7 @@ import { COOKWARE, FLAVORS, TECHNIQUES, TECHNIQUE_IDS } from "../domain/rules/ec
 import { cookLedgerOf, knownFlavors, knownTechniques } from "../domain/rules/economy/cookArt.js";
 import { CATALOG_INDEX } from "../domain/data/items/catalog.js";
 import { pouchZoneOf } from "../domain/rules/economy/pouch.js";
-import { heldItemNames, readTerroirLedger, INGREDIENT_ORIGIN, TERROIR_RESONANCE, resonanceProgress } from "../domain/rules/economy/terroirResonance.js";
+import { heldItemNames, readTerroirLedger, INGREDIENT_ORIGIN, TERROIR_RESONANCE, resonanceProgress, cookwareFoundFlagOf } from "../domain/rules/economy/terroirResonance.js";
 import { readFoodNetwork, SHOP_SITE_BY_KEY } from "../domain/rules/kitchen/foodNetwork.js";
 import { readDuelLedger } from "../domain/rules/kitchen/chefDuel.js";
 import ingredientItems from "../content/item/ingredients-1.js";
@@ -29,7 +29,10 @@ export function cookwareCompendium(state) {
   const ledger = readTerroirLedger(state?.varTree);
   const held = heldItemNames(state);
   const flags = state?.flags || [];
-  const owned = (name) => name === "溪边旧铁锅" || held.has(name) || ledger.seen.includes(name) || flags.includes(`cookware_found_${name}`);
+  const owned = (name) => {
+    const flag = cookwareFoundFlagOf(name);
+    return name === "溪边旧铁锅" || held.has(name) || ledger.seen.includes(name) || (flag ? flags.includes(flag) : false);
+  };
   const entries = COOKWARE.map((c) => ({
     name: c.name,
     quality: c.quality || "白",

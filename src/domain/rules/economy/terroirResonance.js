@@ -5,7 +5,7 @@
 // 食材产地：INGREDIENT_ORIGIN 是策展表——只收名录里名/desc 有据可考的条目，无据不归地；
 //   熊山/青城山/狼曲非据点不入表，大曲（打箭炉马帮带回的新货=过路货非土产）之类误伤剔除。
 import { dayOfTime, pouchZoneOf } from "./pouch.js";
-import { COOKWARE } from "./cooking.js";
+import { COOKWARE, cookwareFoundFlag } from "./cooking.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
@@ -44,6 +44,13 @@ export const TERROIR_RESONANCE = Object.freeze([
 ].map((r) => Object.freeze({ ...r, ingredients: Object.freeze(r.ingredients) })));
 
 
+
+// 锅具发现旗按 COOKWARE id 落（cookwareFound.js 通道），不是显示名——按名反查 id 再拼旗。
+export function cookwareFoundFlagOf(name) {
+  const entry = COOKWARE.find((c) => c.name === name);
+  return entry ? cookwareFoundFlag(entry.id) : null;
+}
+
 // 已见账只记「食材袋可装的名录食材 + 18 锅」——兵器书信等杂项不入账，只增不减也不膨胀。
 const SEEN_NAMES = (() => {
   const names = new Set(COOKWARE.map((c) => c.name));
@@ -81,7 +88,10 @@ export function resonanceProgress(state, spec) {
   const held = heldItemNames(state);
   const flags = state?.flags || [];
   const has = (name) => held.has(name) || ledger.seen.includes(name);
-  const hasPot = (name) => has(name) || flags.includes(`cookware_found_${name}`) || name === "溪边旧铁锅";
+  const hasPot = (name) => {
+    const flag = cookwareFoundFlagOf(name);
+    return has(name) || (flag ? flags.includes(flag) : false) || name === "溪边旧铁锅";
+  };
   const missing = [];
   if (!hasPot(spec.cookware)) missing.push(spec.cookware);
   for (const ing of spec.ingredients) if (!has(ing)) missing.push(ing);
@@ -124,9 +134,11 @@ export function terroirFirstMeetBonus(varTree, npcName) {
 //   吃掉卖掉后计数不降）；②spec 齐套即永久落 风物共鸣 旗。幂等，零 AI、零正文。
 export const terroirResonanceRule = {
   id: "economy.terroir-resonance",
-  deps: (state) => [state.time, (state.inv || []).length],
-  run(state, { firstRun } = {}) {
-    if (firstRun) return null;
+  // deps 用内容指纹而非长度：定制换锅（一进一出长度不变）、卖掉再买同数变化都要触发重扫
+  deps: (state) => [(state.inv || []).map((it) => (typeof it === "string" ? it : it?.name)).filter((n) => n && isCompendiumItem(n)).sort().join("|")],
+  run(state) {
+    // firstRun 不跳扫：扫的是当前背包，幂等只增——旧档加载时已在背包的食材也必须入账，
+    // 跳锚后若在下次扫描前下锅消耗掉就永久漏记（Review 0004）。
     const ledger = readTerroirLedger(state?.varTree);
     const held = heldItemNames(state);
     const seenSet = new Set(ledger.seen);
