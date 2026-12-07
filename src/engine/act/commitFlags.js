@@ -3,6 +3,15 @@ import { filterSnowModelFlags } from "../../domain/rules/quests/snowLeopardQuest
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { isLocalQuestFlag } from "../../domain/rules/quests/localStages.js";
+import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
+
+const COMBAT_CHOICE_FLAGS = new Set(
+  QUCUO_QUESTS.flatMap((q) => (q.stages || []).flatMap((st) =>
+    (st.choices || [])
+      .filter((c) => c.resolve === "combat")
+      .flatMap((c) => [c.flag, c.loseFlag].filter(Boolean))
+  ))
+);
 
 const BAITA_CRYPT_ASK_RE = /(白塔)?地宫|塔底(密道|暗门|入口|石门)|地宫(门道|入口|线索|怎么进)/;
 const BAITA_LOC_ASK_RE = /(白塔|塔底).{0,6}(门道|入口|暗门|怎么进|线索)/;
@@ -112,7 +121,7 @@ export function commitModelFlags({ p, room, innerRoomName, questProgress, cmd, t
         room: { ...room, npcs: (room?.npcs || []).filter((npc) => isNpcVisibleInInnerRoom(room?.name, innerRoomName, npc)) },
         innerRoomName,
         questProgress,
-      }).filter((flag) => !isLocalQuestFlag(flag))
+      }).filter((flag) => !isLocalQuestFlag(flag) && !COMBAT_CHOICE_FLAGS.has(flag))
     : [];
   if (p?.delta?.flags_add) p.delta.flags_add = modelFlags;
 

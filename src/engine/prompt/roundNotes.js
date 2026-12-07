@@ -25,6 +25,16 @@ const atStagePlace = (stage, room, innerRoomName) => {
 };
 // 全是战斗分支的阶段：剧本模式下也由面板开打、打赢才推进，不给 AI 吐 flag。
 const allCombat = (stage) => stage.choices.every((choice) => choice.resolve === "combat" && choice.combatNpc);
+const combatChoiceFlags = (stage) => new Set(
+  (stage?.choices || [])
+    .filter((choice) => choice.resolve === "combat" && choice.combatNpc)
+    .flatMap((choice) => [choice.flag, choice.loseFlag].filter(Boolean))
+);
+const nonCombatFlags = (stage) => {
+  const combat = combatChoiceFlags(stage);
+  const raw = Array.isArray(stage?.completionFlag) ? stage.completionFlag : [stage?.completionFlag];
+  return raw.filter((f) => f && !combat.has(f));
+};
 const placeLabel = (stage) => {
   const rl = stage?.requireLocation || {};
   return rl.inner ? `${rl.district}/${rl.inner}` : (rl.district || "指定地点");
@@ -80,12 +90,14 @@ export function buildQuestStageNote({ questProgress, flags, varTree, char, room,
         // AI 代吐会绕过真实战斗或分支——只给场景，明确别吐 flag。
         // 例外：questTriggerMode=script 时抉择本来就走叙事（点选只是发一句对白，
         // 推进完全靠 AI 吐 flag），这条提示仍是唯一的推进路径，照旧给。
-        if (stage.choices?.length && (questTriggerMode !== "script" || allCombat(stage))) {
+        const scriptNonCombat = stage.choices?.length ? nonCombatFlags(stage) : [];
+        if (stage.choices?.length && (questTriggerMode !== "script" || allCombat(stage) || !scriptNonCombat.length)) {
           noteLines.push(`《${quest.title}》当前阶段：${stage.description}——这一步的推进由玩家在任务面板抉择（${stage.choices.map(c => c.label).join("／")}），叙事最多写到撞见此景，不要替玩家抉择，也不要在 flags_add 里加这一阶段的 flag`);
         } else if (stage.choices?.length) {
+          const combatTip = combatChoiceFlags(stage).size ? "（战斗分支须由玩家在任务面板开打，严禁在 flags_add 吐出战斗结果旗）" : "";
           noteLines.push(suppressModelFlags
-            ? `《${quest.title}》当前阶段：${stage.description}——玩家抉择后把情景自然写出即可，推进与否系统自会判定`
-            : `《${quest.title}》当前阶段：${stage.description}——玩家抉择后，在 flags_add 加入${describeFlag(stage.completionFlag)}`);
+            ? `《${quest.title}》当前阶段：${stage.description}——玩家抉择后把情景自然写出即可，推进与否系统自会判定${combatTip}`
+            : `《${quest.title}》当前阶段：${stage.description}——玩家抉择后，在 flags_add 加入${describeFlag(scriptNonCombat)}${combatTip}`);
         } else if (suppressModelFlags) {
           // 判官双调用：推进由 intake quest_advance 提议 + judgeTurn 白名单签发，
           // 模型不再需要（也不应）往 flags_add 吐任务旗——提示只剩场景上下文。
@@ -113,7 +125,8 @@ export function buildQuestStageNote({ questProgress, flags, varTree, char, room,
           ? room.npcs.some(n => n.name === quest.giver && isNpcVisibleInInnerRoom(room.name, innerRoomName, n)) || deliverHereFirst
           : isAtQuestPlace(first.at, room.name, innerRoomName) || deliverHereFirst;
       if (flagWorthy && hereFirst) {
-        if (first.choices?.length && (questTriggerMode !== "script" || allCombat(first))) {
+        const firstNonCombat = first.choices?.length ? nonCombatFlags(first) : [];
+        if (first.choices?.length && (questTriggerMode !== "script" || allCombat(first) || !firstNonCombat.length)) {
           noteLines.push(`《${quest.title}》在此可开启——这一步的推进由玩家在任务面板抉择，叙事最多写到撞见此景，不要在 flags_add 加这一阶段的 flag`);
         } else {
           noteLines.push(suppressModelFlags

@@ -294,8 +294,11 @@ export function useDuel({
         fightKind,
         personas: [persona],
         resultFact,
-        aftermath: questBranch && outcome === "win"
-          ? questBranch.aftermath || `这场打斗是「${questBranch.title}」的一环，写清这件事如何作结、主角如何回归。`
+        aftermath: questBranch && (outcome === "win" || questBranch.loseFlag)
+          ? (outcome === "win"
+            ? questBranch.aftermath
+            : (questBranch.loseAftermath || questBranch.aftermath))
+            || `这场打斗是「${questBranch.title}」的一环，写清这件事如何作结、主角如何回归。`
           : "",
       }, {
         ...narrator,

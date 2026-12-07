@@ -6,9 +6,10 @@ import { forceAdvanceQuest as forceAdvanceQuestFeature, playLocalQuestStage } fr
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
-import { isQuestChoiceOpen } from "../../domain/rules/quests/questEngine.js";
+import { getCurrentStage, isQuestChoiceOpen } from "../../domain/rules/quests/questEngine.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
-import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
+import { questAdvanceBlocker, questNotYetReason } from "../../domain/rules/quests/legworkGate.js";
+import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
 import { narrateBeat } from "./narrativeBeat.js";
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, { questId, flag }, result) {
@@ -30,7 +31,11 @@ export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, s
     if (quest) {
       forceAdvanceQuest(quest, flag);
       const viaText = result.via === "bribe" ? "使了银子" : result.via === "identity" ? "亮了身份" : "把话说到了点子上";
-      addLog([{ t: "affection", text: `  ✓ 你${viaText}，「${quest.title}」推进。` }]);
+      const nextHint = nextStageHintLine(quest, gameStore.getState().questProgress?.[quest.id]);
+      addLog([
+        { t: "affection", text: `  ✓ 你${viaText}，「${quest.title}」推进。` },
+        ...(nextHint ? [nextHint] : []),
+      ]);
     }
   }, { feature: "quest.persuasionFinish" });
 }
@@ -71,7 +76,16 @@ async function resolveQuestChoice({
   if (resolve === "combat" && choice.combatNpc) {
     addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choice.label}` }]);
     // aftermath：打赢后叙事段要写的收尾（怎么作结、怎么回归），见 useDuel.duelFinishHandler
-    setPendingQuestBranch({ questId: quest.id, flag: choice.flag, mode: "combat", title: quest.title, aftermath: choice.aftermath });
+    setPendingQuestBranch({
+      questId: quest.id,
+      flag: choice.flag,
+      mode: "combat",
+      title: quest.title,
+      aftermath: choice.aftermath,
+      ...(choice.loseFlag ? { loseFlag: choice.loseFlag } : {}),
+      ...(choice.noLosePenalty ? { noLosePenalty: true } : {}),
+      ...(choice.loseAftermath ? { loseAftermath: choice.loseAftermath } : {}),
+    });
     setDuelingNpc(buildQuestFoe(choice));
     return;
   }
@@ -87,14 +101,19 @@ async function resolveQuestChoice({
     addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
     return;
   }
+  // 若本轮 act 内的判官/规则已写入该 flag 并推进了这一步，不再重复报错「还没到时候」。
+  if ((gameStore.getState().flags || []).includes(choice.flag)) return;
   const choiceAdvanced = forceAdvanceQuest(quest, choice.flag, { skipCaptureUndo: true });
   if (!choiceAdvanced) {
-    addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+    const latest = gameStore.getState();
+    const curStage = latest.questProgress?.[quest.id] ? getCurrentStage(quest, latest.questProgress[quest.id]) : stage;
+    addLog([{ t: "sys", text: questNotYetReason(latest, quest, curStage || stage, choice.flag) }]);
     return;
   }
+  const nextHint = nextStageHintLine(quest, gameStore.getState().questProgress?.[quest.id]);
   addLog([
     { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choice.label}` },
-    { t: "sys", text: `  〔详情可查任务面板〕` },
+    ...(nextHint ? [nextHint] : [{ t: "sys", text: `  〔详情可查任务面板〕` }]),
   ]);
 }
 
@@ -115,7 +134,7 @@ export async function narrateLocalStage({ act, addLog, captureUndo }, quest, cho
       deliveredItems: delivery ? [delivery.item] : undefined,
     }),
     failText: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。`,
-    notYetText: `  「${quest.title}」这一步还没到时候。`,
+    notYetText: questNotYetReason(gameStore.getState(), quest, stage, choice?.flag),
   });
 }
 
@@ -185,14 +204,20 @@ export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, force
       addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。` }]);
       return;
     }
+    // 若本轮 act 内判官已经 ADVANCE_QUEST 落旗并由 questFlagRule 推进了本步，直接视为已推进，
+    // 不再重复调用 forceAdvanceQuest 失败后误报「这一步还没到时候」。
+    if (targetFlag && (gameStore.getState().flags || []).includes(targetFlag)) return;
     const advanced = forceAdvanceQuest(quest, targetFlag, { skipCaptureUndo: true });
     if (!advanced) {
-      addLog([{ t: "sys", text: `  「${quest.title}」这一步还没到时候。` }]);
+      const latest = gameStore.getState();
+      const curStage = latest.questProgress?.[quest.id] ? getCurrentStage(quest, latest.questProgress[quest.id]) : stage;
+      addLog([{ t: "sys", text: questNotYetReason(latest, quest, curStage || stage, targetFlag) }]);
       return;
     }
+    const nextHint = nextStageHintLine(quest, gameStore.getState().questProgress?.[quest.id]);
     addLog([
       { t: "quest", text: `  ❖ ${entry.isNewlyGiven ? "任务开启" : "任务推进"} 「${quest.title}」` },
-      { t: "sys", text: `  〔详情可查任务面板〕` },
+      ...(nextHint ? [nextHint] : [{ t: "sys", text: `  〔详情可查任务面板〕` }]),
     ]);
 }
 

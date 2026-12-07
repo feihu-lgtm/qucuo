@@ -76,22 +76,22 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
   const hitFlags = candidateFlags.filter(f => flags.includes(f) && !closedChoice(f));
   if (!hitFlags.length) return { progress, advanced: false, justCompleted: false, completedStage: null, hitFlags: [] };
 
+  const endStatus = stage.endByFlag && hitFlags.map(f => stage.endByFlag[f]).find(Boolean);
   const nextIndex = (progress.currentStageIndex ?? 0) + 1;
-  const justCompleted = nextIndex >= quest.stages.length;
+  const justCompleted = Boolean(endStatus) || nextIndex >= quest.stages.length;
   // 结局分支不总是"成功"——比如把线索埋回去、拒绝帮忙这类收尾，叙事上是
-  // 任务的"落空"而不是"达成"。stage.outcomeByFlag（按命中的具体flag查）或
-  // stage.outcome（整个stage统一的默认值）声明这一点，缺省视为 positive。
-  // 参照真实RPG（Fallout/RPG Maker 等）quest状态机普遍把 failed 和 completed
-  // 分开记录，不是只有一种"完成"状态。
+  // 任务的"落空"而不是"达成"。stage.endByFlag 可在中途阶段直接以 failed/completed
+  // 结束支线（如袖手旁观关闭支线）；stage.outcomeByFlag 或 stage.outcome 声明结果口径。
   let outcome = "positive";
   if (justCompleted) {
     const byFlagOutcome = stage.outcomeByFlag && hitFlags.map(f => stage.outcomeByFlag[f]).find(Boolean);
-    outcome = byFlagOutcome || stage.outcome || "positive";
+    outcome = byFlagOutcome || stage.outcome || (endStatus === "failed" ? "negative" : "positive");
   }
+  const finalStatus = endStatus || "completed";
   const nextProgress = {
     ...progress,
-    currentStageIndex: nextIndex,
-    status: justCompleted ? "completed" : "active",
+    currentStageIndex: endStatus ? (progress.currentStageIndex ?? 0) : nextIndex,
+    status: justCompleted ? finalStatus : "active",
     outcome: justCompleted ? outcome : progress.outcome,
     completedAt: justCompleted ? now : progress.completedAt,
     // 段激活刻出菜流水单调序号：requiresCook 段只认 seq 大于这一刻的菜——

@@ -135,8 +135,14 @@ export default { district: {
         privateHome: true,
         x: 1, y: 1,
         desc: "鱼定大娘的家，屋前常年支着一口熬糌粑的大锅，是全村消息最灵通的地方之一。",
-        exits: { n: "歇马居" },
+        exits: { n: "歇马居", s: "废弃小屋" },
         residentNpcName: "鱼定大娘",
+      },
+      废弃小屋: {
+        x: 1, y: 2,
+        desc: "大娘家南边一间荒废多年的石木小屋，门板上挂着一把老铜锁，屋檐下结满蛛网。推门进去满地积灰，墙角旧灶台边却稳稳扣着一口擦得发亮的苏家老铜锅，像是当年走得匆忙留下的家当。",
+        exits: { n: "大娘家" },
+        unlockCondition: { type: "item", itemName: "废弃小屋钥匙" },
       },
       晒谷演武场: {
         x: -2, y: 2,

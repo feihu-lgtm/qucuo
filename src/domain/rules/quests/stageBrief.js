@@ -2,7 +2,7 @@
 // 条件口径与复命闸（legworkGate.questAdvanceBlocker）、本地阶段门槛（localStages）一致：
 // 锚定地点只看地点；无锚点有委托人要回委托人跟前；collect 取到手；deliver 东西在身、收件人在场。
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
-import { isQuestChoiceOpen } from "./questEngine.js";
+import { getCurrentStage, isQuestChoiceOpen } from "./questEngine.js";
 import { resolveStageRewards } from "./questRewards.js";
 import { SNOW_QUEST_ID, SNOW_SPIRITS, snowLeopardPresent, snowSpiritCount } from "./snowLeopardQuest.js";
 
@@ -129,10 +129,54 @@ function snowConditions(stage, state) {
   return [{ label: "雪豹在跟前，伸手相邀", met: snowLeopardPresent(state) }];
 }
 
+function stageRequiredPlace(stage) {
+  const rl = stage?.requireLocation;
+  if (rl?.district) return placeLabel(rl.district, rl.inner);
+  if (typeof stage?.at === "string" && stage.at.trim()) return stage.at.trim();
+  return "";
+}
+
+function withExplicitPlace(stage, text) {
+  const place = stageRequiredPlace(stage);
+  if (!place || !text) return text;
+  const rl = stage?.requireLocation;
+  const inner = rl?.inner || (place.includes("·") ? place.split("·")[1] : "");
+  const district = rl?.district || place.split("·")[0];
+  if (text.includes(place) || (inner && text.includes(inner)) || (!inner && district && text.includes(district))) {
+    return text;
+  }
+  return `前往${place}：${text}`;
+}
+
+// 任务推进后紧跟的「下一步」系统指引：直接告诉玩家接下来去哪、做什么、有哪些可选分支，
+// 不让玩家面对孤零零一句「❖ 任务推进」一头雾水。
+export function nextStageHintLine(quest, progress) {
+  if (!quest || !progress) return null;
+  if (progress.status === "failed") {
+    return { t: "sys", text: `  ✕ 「${quest.title}」支线已关闭。` };
+  }
+  if (progress.status === "completed") {
+    return { t: "sys", text: `  ✦ 「${quest.title}」已完结。` };
+  }
+  if (progress.status !== "active") return null;
+  const nextStage = getCurrentStage(quest, progress);
+  if (!nextStage) return null;
+  const rawHint = nextStage.playerHint
+    || questStageConditions(quest, nextStage, {}).map((entry) => entry.label).join("，")
+    || "按任务描述行事";
+  const base = withExplicitPlace(nextStage, rawHint);
+  const choiceLabels = (nextStage.choices || []).map((c) => c?.label).filter(Boolean);
+  const choiceSuffix = choiceLabels.length && !choiceLabels.every((l) => base.includes(l))
+    ? `（可选：${choiceLabels.join(" / ")}）`
+    : "";
+  return { t: "sys", text: `  ↳ 下一步：${base}${choiceSuffix}` };
+}
+
 export function questStageBrief(quest, stage, state = {}, stageIndex = 0) {
   if (!stage) return null;
   const conditions = questStageConditions(quest, stage, state);
-  const goal = stage.playerHint || conditions.map((entry) => entry.label).join("，") || "按任务描述行事";
+  const rawGoal = stage.playerHint || conditions.map((entry) => entry.label).join("，") || "按任务描述行事";
+  const goal = withExplicitPlace(stage, rawGoal);
   const choices = (stage.choices || []).filter((choice) => choice.label);
   const ctx = choiceCtx(state);
   const branchReward = !!stage.onReach?.byFlag && choices.length > 0;

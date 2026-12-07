@@ -141,7 +141,7 @@ export function useGameUi({
         if (stage) result.push({ quest, stage, isNewlyGiven: !prog });
         continue;
       }
-      if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
+      if (prog?.status === "locked_by_exclusive" || prog?.status === "completed" || prog?.status === "failed") continue;
       if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
       if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
       const isNewlyGiven = !prog;

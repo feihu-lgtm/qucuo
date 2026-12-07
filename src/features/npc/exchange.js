@@ -60,13 +60,20 @@ const stageNeedsItem = (stage, itemName) => stage.requiresItems?.includes(itemNa
   || (Array.isArray(stage.collect) ? stage.collect : stage.collect ? [stage.collect] : []).some((c) => c?.item === itemName)
   || stage.choices?.some((choice) => choice.requiresItems?.includes(itemName) || choice.deliver?.item === itemName);
 
+const stageGrantedItems = (stage) => [
+  ...(stage.onReach?.items || []),
+  ...Object.values(stage.onReach?.byFlag || {})
+    .flatMap((branch) => branch?.items || [])
+    .filter((entry) => Array.isArray(entry?.tags) && entry.tags.includes("任务")),
+];
+
 export function questPropHolder(state, itemName) {
   for (const quest of QUCUO_QUESTS) {
     const progress = state.questProgress?.[quest.id];
     if (progress?.status !== "active" || !quest.stages?.length) continue;
     const index = progress.currentStageIndex ?? 0;
     const reached = quest.stages.slice(0, index);
-    if (reached.some((stage) => (stage.onReach?.items || []).some((entry) => entry?.name === itemName && !entry.fromCatalog))) return quest;
+    if (reached.some((stage) => stageGrantedItems(stage).some((entry) => entry?.name === itemName && !entry.fromCatalog))) return quest;
     if (quest.stages.slice(index).some((stage) => stageNeedsItem(stage, itemName))) return quest;
   }
   return null;

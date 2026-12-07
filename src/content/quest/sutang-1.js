@@ -1,6 +1,6 @@
 export default { quest: {
   // ── 小师妹苏唐三幕成长支线（设计稿 §10.3）──
-  // 真实地点（鱼定村村口/溪边小屋灶房、锦官城天下商行/醉仙楼）、真实 NPC
+  // 真实地点（鱼定村村口/废弃小屋/溪边小屋灶房、锦官城天下商行/醉仙楼）、真实 NPC
   // （苏唐、苏酥、余味）、真实行动、回来复命才推进；正文一律交给 AI 按提示写，
   // 这里只出场景与事实提示。标题不露内部 ID。
   sutang_1_xibian: {
@@ -8,29 +8,117 @@ export default { quest: {
     type: "QT_TALK",
     title: "溪边借灶",
     giver: null,
-    description: "鱼定村村口，支豆花摊的小厨娘苏唐被几个赖壳宝碰瓷恶丐缠上——吃了三碗豆花抹嘴不认账，还要掀她的摊子收「地皮钱」。她一手攥着锅铲一手护着钱匣，脸涨得通红却不肯哭。",
+    description: "鱼定村村口，支豆花摊的川西厨娘苏唐被几个赖壳宝恶丐围上——吃了三碗豆花抹嘴不认账，还要掀她的摊子收「地皮钱」。她一手攥着锅铲一手护着钱匣，半步不肯退。",
     stages: [
       {
-        id: "s1_rescue",
-        description: "赖壳宝恶丐围着豆花摊耍赖，为首的正抬脚要踹翻汤锅。苏唐把围裙带子在指头上绕紧，宁可自己动手也不肯先低头。管不管这桩闲事，全看玩家。",
-        playerHint: "村口豆花摊有人闹事——去村口看看，管不管随你。",
-        completionFlag: "quest_sutang1_met",
+        id: "s1_gather",
+        description: "鱼定村村口界石旁，几名衣衫褴褛、满身酸馊的恶丐聚在豆花摊前骂骂咧咧。为首的赖疮恶丐一脚踩上板凳，借着酒劲横眉竖眼地索要白食，同伙在旁起哄堵路，眼看就要掀翻滚烫的热汤铜锅。苏唐两道细眉倒竖，把围裙带子在掌心死死缠了两圈，硬挺着护住家当。此刻恶丐聚集、剑拔弩张——管不管、帮谁，全凭玩家下一步抉择（不要替玩家做决定）。",
+        playerHint: "鱼定村·村口豆花摊有恶丐聚集闹事——去村口看看局势。",
+        completionFlag: "quest_sutang1_gather",
         at: "鱼定村·村口",
         requireLocation: { district: "鱼定村", inner: "村口" },
-        onReach: { exp: 2, favorability: { "苏唐": 10 }, reputation: 4 },
+        onReach: { exp: 1 },
       },
       {
-        id: "s2_stove",
-        description: "摊子被砸得七零八落，苏唐抱着幸存的酒曲纸包苦笑：出摊的灶毁了，可订了羹的乡亲还等着。她听说溪边小屋有口好灶，想借灶把今日的醪糟红糖羹做出来，宁可记你一笔账也不肯白借。",
-        playerHint: "带苏唐去溪边小屋的灶房，让她把今日欠下的羹做出来。",
-        completionFlag: "quest_sutang1_stove",
-        requireLocation: { district: "鱼定村", inner: "灶房" },
+        id: "s2_standoff",
+        description: "赖疮恶丐抬脚踹向汤锅，起哄恶丐在一旁摩拳擦掌，苏唐攥紧汤勺与薄刀死守摊前。出手帮苏唐（与她并肩 2v2）、袖手旁观，还是帮恶丐说话，就在这一念之间。",
+        playerHint: "在鱼定村·村口抉择：出手帮苏唐（2v2）、袖手旁观（关闭支线），或帮恶丐（关闭支线）。",
+        completionFlag: [
+          "quest_sutang1_help_win",
+          "quest_sutang1_help_lose",
+          "quest_sutang1_ignore",
+          "quest_sutang1_side_beggar",
+        ],
+        endByFlag: {
+          quest_sutang1_ignore: "failed",
+          quest_sutang1_side_beggar: "failed",
+        },
+        at: "鱼定村·村口",
+        requireLocation: { district: "鱼定村", inner: "村口" },
+        choices: [
+          {
+            flag: "quest_sutang1_help_win",
+            loseFlag: "quest_sutang1_help_lose",
+            noLosePenalty: true,
+            label: "出手帮苏唐（2v2 并肩退敌）",
+            resolve: "combat",
+            allyCompanionKey: "suTang",
+            combatNpc: {
+              name: "赖疮恶丐头目",
+              levelCap: 1,
+              hostile: true,
+              brief: "村口吃白食耍赖的恶丐头目，满脸赖疮，借着酒劲横行霸道",
+              follower: {
+                name: "起哄恶丐",
+                type: "人",
+                desc: "跟在赖疮恶丐头目身后起哄堵路的泼皮同伙",
+              },
+            },
+            aftermath: "你与苏唐并肩把两个恶丐打得抱头鼠窜，头目慌乱间从怀里掉出一张油纸包着的「狗不理包子配方」。苏唐松开攥得发白的围裙带子，眉眼含笑向你道谢；可回头一看，出摊的汤锅还是被踹裂了缝。她认真说今日答应了乡亲们的醪糟红糖羹绝不能爽约，手头正缺一口好锅——她想起大娘家南边那间废弃小屋里还存着一口「苏家老铜锅」，当场摸出「废弃小屋钥匙」交给你，拜托你去鱼定村·废弃小屋把锅取回来。",
+            loseAftermath: "你和苏唐虽没能占到上风，但你硬拦在摊前替她挡下恶丐的招，终究把这群欺软怕硬的无赖惊退了。苏唐又心疼又感激，忙拿帕子替你擦汗道谢。她看着被砸裂的汤锅苦笑：今日答应了村里乡亲的醪糟红糖羹绝不能爽约，手头急缺一口好锅——她摸出「废弃小屋钥匙」递给你，说大娘家南边的鱼定村·废弃小屋里存着一口「苏家老铜锅」，拜托你帮她取回来。",
+          },
+          {
+            flag: "quest_sutang1_ignore",
+            label: "袖手旁观（关闭支线）",
+            resolve: "auto",
+            narration: "你站在界石旁冷眼旁观，没有插手。恶丐掀翻了半边摊子扬长而去，苏唐咬着牙默默蹲下收拾碎瓷，从此与你形同陌路，这段缘分就此断了。",
+          },
+          {
+            flag: "quest_sutang1_side_beggar",
+            label: "帮恶丐说话（关闭支线）",
+            resolve: "auto",
+            narration: "你反而替恶丐帮腔，劝苏唐破财免灾。恶丐得意大笑，苏唐抬眼望了你一瞬，眼底最后一点亮光熄灭，默默收起残摊，再也不肯理你。",
+          },
+        ],
+        onReach: {
+          byFlag: {
+            quest_sutang1_help_win: {
+              exp: 2,
+              reputation: 4,
+              favorability: { "苏唐": 15 },
+              items: [
+                { name: "狗不理包子配方", category: "misc", quality: "绿", tags: ["食谱"], desc: "油纸包得严严实实的古早包子配方，写着十八道褶的揉面发面与调馅秘诀，不知从哪家老字号流落出来。" },
+                { name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"], desc: "苏唐交给你的锈铜钥匙，能打开鱼定村大娘家南边「废弃小屋」的铜锁，里面存着一口苏家老铜锅。" },
+              ],
+            },
+            quest_sutang1_help_lose: {
+              exp: 1,
+              reputation: 2,
+              favorability: { "苏唐": 12 },
+              items: [
+                { name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"], desc: "苏唐交给你的锈铜钥匙，能打开鱼定村大娘家南边「废弃小屋」的铜锁，里面存着一口苏家老铜锅。" },
+              ],
+            },
+            quest_sutang1_ignore: {
+              favorability: { "苏唐": -5 },
+            },
+            quest_sutang1_side_beggar: {
+              reputation: -4,
+              favorability: { "苏唐": -20 },
+            },
+          },
+        },
+      },
+      {
+        id: "s3_pot",
+        description: "苏唐答应了村里乡亲今日的醪糟红糖羹绝不爽约，她把「废弃小屋钥匙」交给你，拜托你去大娘家南边的鱼定村·废弃小屋取回「苏家老铜锅」，带回村口交给她。",
+        playerHint: "持「废弃小屋钥匙」去鱼定村·废弃小屋（村口→歇马居→大娘家→南）取「苏家老铜锅」，再回鱼定村·村口交给苏唐。",
+        completionFlag: "quest_sutang1_pot",
+        at: "鱼定村·村口",
+        requireLocation: { district: "鱼定村", inner: "村口" },
+        collect: {
+          item: "苏家老铜锅",
+          at: "鱼定村·废弃小屋",
+          quality: "绿",
+          hint: "用废弃小屋钥匙打开大娘家南边的废弃小屋，取走墙角灶台边的苏家老铜锅",
+        },
+        deliver: { item: "苏家老铜锅", to: "苏唐" },
         onReach: { exp: 2, favorability: { "苏唐": 10 } },
       },
       {
-        id: "s3_report",
-        description: "羹做好了，乡亲们的一家家送完，苏唐拎着空篮子回到村口，把酒曲与小账本往怀里一揣，解下豆花摊的布招子卷好——摊子她托付给了相熟的婶子，往后这口灶，她想跟着你。回去村口见她，听她亲口把话说完。",
-        playerHint: "回村口找苏唐复命——她有话要当面跟你说。",
+        id: "s4_report",
+        description: "靠着你取回来的苏家老铜锅，苏唐赶在午市前把欠乡亲们的醪糟红糖羹一家家送完。她拎着空篮子回到村口，把酒曲与小账本往怀里一揣，解下豆花摊的布招子卷好——摊子她托付给了相熟的婶子，往后这口灶，她想跟着你。回鱼定村·村口见她，听她亲口把话说完。",
+        playerHint: "在鱼定村·村口找苏唐把话说完——她决定随你同行。",
         completionFlag: "quest_sutang1_rescued",
         at: "鱼定村·村口",
         requireLocation: { district: "鱼定村", inner: "村口" },
@@ -51,7 +139,7 @@ export default { quest: {
       {
         id: "s1_meet_sister",
         description: "苏酥把行商担子往村口老槐树下一撂，先把屋里上下打量一遍，再把你看一遍。她不多话，只说今日要尝一桌兄妹联手的席面——「手艺骗不了人，灶台更骗不了人。」",
-        playerHint: "回村口迎苏酥进村——她是来查岗的，礼数别缺。",
+        playerHint: "回鱼定村·村口迎苏酥进村——她是来查岗的，礼数别缺。",
         completionFlag: "quest_sutang2_met",
         requireLocation: { district: "鱼定村", inner: "村口" },
         onReach: { exp: 2, favorability: { "苏酥": 8 } },
@@ -59,7 +147,7 @@ export default { quest: {
       {
         id: "s2_double_stove",
         description: "灶房里两口灶同时起火：你掌大灶，苏唐在旁边小灶并行备点心，双灶联手的烟火气得让苏酥从头看到尾。她在门槛边抱着算盘，一声不吭地记火候。",
-        playerHint: "在溪边小屋灶房生火做席——真得下锅做出菜来，苏唐自会在旁并行搭手，让她姐姐看个真切。",
+        playerHint: "在鱼定村·灶房（溪边小屋内）生火做席——真得下锅做出菜来，苏唐自会在旁并行搭手，让她姐姐看个真切。",
         completionFlag: "quest_sutang2_stove",
         requireLocation: { district: "鱼定村", inner: "灶房" },
         requiresCook: { district: "鱼定村", inner: "灶房" },
@@ -68,7 +156,7 @@ export default { quest: {
       {
         id: "s3_blessing",
         description: "席罢，苏酥把筷子一放，盯着妹妹看了半晌，终于松口：「灶看住了，人也看住了。」她把锦官城几家相熟商号的名帖留给你——往后分号人脉，从今日打通。回村口听她交代完，这桩查岗才算落幕。",
-        playerHint: "回村口听苏酥交代——她松口之后，还有正经事要托付。",
+        playerHint: "回鱼定村·村口听苏酥交代——她松口之后，还有正经事要托付。",
         completionFlag: "quest_sutang2_done",
         requireLocation: { district: "鱼定村", inner: "村口" },
         isCgMoment: true,
@@ -88,7 +176,7 @@ export default { quest: {
       {
         id: "s1_signup",
         description: "百味大比在锦官城醉仙楼张榜，各路厨行好手云集。报名需有商号作保——苏酥的名帖正管用。去醉仙楼把名字写上榜。",
-        playerHint: "去锦官城醉仙楼，凭苏酥的名帖报上百味大比的名。",
+        playerHint: "去锦官城·醉仙楼，凭苏酥的名帖报上百味大比的名。",
         completionFlag: "quest_sutang3_signup",
         requireLocation: { district: "锦官城", inner: "醉仙楼" },
         onReach: { exp: 2 },
@@ -96,7 +184,7 @@ export default { quest: {
       {
         id: "s2_contest",
         description: "大比当日，醉仙楼三层全开，灶火从一楼烧到三楼。你与苏唐双灶联手，大菜小吃同席而出；余味执一双竹木筷逐席评点，鬓边鱼尾银簪随着她挑眉的动作轻轻晃。夺魁与否，凭灶上真章。",
-        playerHint: "百味大比开席——去醉仙楼·后厨掌灶，做出上品以上的菜才算夺魁，苏唐在旁双灶联手；做完回醉仙楼席前听评。",
+        playerHint: "百味大比开席——去锦官城·醉仙楼·后厨掌灶，做出上品以上的菜才算夺魁，苏唐在旁双灶联手；做完回锦官城·醉仙楼席前听评。",
         completionFlag: "quest_sutang3_champion",
         requireLocation: { district: "锦官城", inner: "醉仙楼" },
         requiresCook: { district: "锦官城", inner: "醉仙楼·后厨", minTier: "上品" },
@@ -105,7 +193,7 @@ export default { quest: {
       {
         id: "s3_pin",
         description: "夺魁之后，余味把你们叫到席前，从发间取下一支素银鱼尾簪——不是给馆子，是亲手簪在苏唐的双环髻上：「小厨娘，你师兄妹这一席，值这一星。」去醉仙楼受簪，听她把话说完。",
-        playerHint: "回醉仙楼受余味亲授的鱼尾银簪——这一星是簪在苏唐发间的。",
+        playerHint: "回锦官城·醉仙楼受余味亲授的鱼尾银簪——这一星是簪在苏唐发间的。",
         completionFlag: "quest_sutang3_pin",
         requireLocation: { district: "锦官城", inner: "醉仙楼" },
         isCgMoment: true,
