@@ -4,7 +4,7 @@
 // 骑手横死：武解落败 → 骑手死讯落既有生死簿（riderDeathChange 同链）。
 import { MIDNIGHT_RESOLVE, PAOMA_VENUE } from "../../domain/data/festival/festivalData.js";
 import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
-import { createGauntlet, autoRunGauntlet } from "../../domain/rules/combat/gauntlet.js";
+import { createGauntlet, autoRunGauntlet, gauntletBattleFacts } from "../../domain/rules/combat/gauntlet.js";
 import { buildPlayerUnit, buildEnemyUnit } from "../../domain/rules/combat/teamUnits.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.js";
@@ -72,9 +72,10 @@ function runMidnightGauntlet(state, foes, seedNum) {
     combatBuff: resolveCombatBuff(char?.pendingCombatBuff), playerSkills: skills || [],
   });
   const enemies = foes.map((npc, i) => buildEnemyUnit(ensureNpcCombatData(npc, { levelCap: npc.levelCap || 2 }), i));
-  const { state: fin } = autoRunGauntlet(createGauntlet({ allies: [player], enemies, carryHp: true }), { seed: seedNum >>> 0 });
+  const { state: fin, log } = autoRunGauntlet(createGauntlet({ allies: [player], enemies, carryHp: true }), { seed: seedNum >>> 0 });
   const ally = [...fin.allyField, ...fin.allyQueue].find((u) => u.id === "player");
-  return { outcome: fin.outcome, ratio: ally ? Math.max(0, ally.hp[0] / ally.hp[1]) : 0, rounds: fin.round };
+  // 审计补链（BATTLE-2）：逐回合真实交锋过交叉矩阵，去数事实喂说书人；子夜变故按敌对交锋
+  return { outcome: fin.outcome, ratio: ally ? Math.max(0, ally.hp[0] / ally.hp[1]) : 0, rounds: fin.round, battleFacts: gauntletBattleFacts(log, { fightKind: "hostile", playerId: player.id }) };
 }
 
 export function settleMidnightResolve(state, { mode } = {}) {
@@ -96,12 +97,13 @@ export function settleMidnightResolve(state, { mode } = {}) {
     facts.push(`系统事实：玩家照数赔出${spec.pay}两银子，事情了了。`);
   } else {
     const foes = midnightFoes(event.id, { monthIndex, time });
-    const { outcome, ratio, rounds } = runMidnightGauntlet(state, foes, checkSeed(`midnightFight|${event.id}|${monthIndex}|${time}`));
+    const { outcome, ratio, rounds, battleFacts } = runMidnightGauntlet(state, foes, checkSeed(`midnightFight|${event.id}|${monthIndex}|${time}`));
     const max = Array.isArray(state.char?.hp) ? state.char.hp[1] : (state.char?.maxHp ?? 100);
     changes.char = { ...(state.char || {}), hp: [Math.max(1, Math.round(max * ratio)), max] };
     changes.time = time + 2;
     outcomeKey = outcome === "win" ? "defended" : "lost";
     facts.push(`系统事实：玩家与${foes.map((f) => f.name).join("、")}车轮战${rounds}回合，${outcome === "win" ? "打赢了，变故当场平息" : "没打过，变故没能压住"}，气血照实损耗。`);
+    facts.push("战斗性质：交锋。敌对恶战，败者重伤退避或倒地不起，不写抱拳致意，也不讲交情。", ...(battleFacts.length ? ["逐回合交锋（照此写成描写，主谓宾写清，不许报气血与伤害点数）：", ...battleFacts] : []));
   }
   const out = midnightOutcomeChange(state, event.id, outcomeKey);
   if (!out) return { changes: {}, logs: [{ t: "err", text: "  变故已经了过。" }] };
