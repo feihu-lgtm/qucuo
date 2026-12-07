@@ -15,7 +15,7 @@ describe("jianghuLifeView 兜底", () => {
     expect(view.checks.every((c) => c.value === 30 && !c.feat)).toBe(true);
     expect(view.favors).toEqual([]);
     expect(view.scrolls.every((s) => !s.mine)).toBe(true);
-    expect(view.kicks).toBe(0);
+    expect(view.duels).toEqual({ regular: { won: 0, total: 16 }, roving: { won: 0, total: 40 } });
     expect(view.branches).toEqual({ count: 0, till: 0, arrears: 0, needsHelp: 0 });
     expect(view.factions).toHaveLength(23);
     expect(view.outlaws).toHaveLength(12);
@@ -55,7 +55,7 @@ describe("jianghuLifeView 读真账", () => {
       角色: { 鱼定村老孙: { 好感度: 76 }, 拉姆: { 好感度: 40 }, 苏唐: { 好感度: 63 } },
       世界: {
         人生: { 名号: { 侠名: 340, 厨名: 280, 商名: 195 }, 营生: { stage: "掌勺", helped: 26, dishes: 31, dishScoreTotal: 2015 } },
-        灶艺: { arts: { 剑法: 61 }, checks: { 见识: { successes: 4, achieved: true }, 口才: { successes: 2 } }, 踢馆: { yu_wei: { won: true }, a: { won: true }, b: { won: false } } },
+        灶艺: { arts: { 剑法: 61 }, checks: { 见识: { successes: 4, achieved: true }, 口才: { successes: 2 } }, 踢馆: { lao_sun: { won: true }, am_quzhen: { won: false }, chuan1: { won: true }, chuan2: { won: true }, ghost: { won: true } } },
         食业: { shops: { s1: { till: 120, arrears: 0 }, s2: { till: 30, arrears: 12, needsHelp: true } } },
         人情: [
           { from: "鱼定村老孙", to: "玩家", kind: "guard", weight: 3, day: 12, reason: "帮你挡下赖壳宝且赠十年卤汁", settled: false },
@@ -81,7 +81,7 @@ describe("jianghuLifeView 读真账", () => {
     expect(view.fame.map((f) => f.label)).toEqual(["一方名手", "小有名气", "小有名气"]);
     expect(view.career).toMatchObject({ stage: "掌勺", stageIndex: 2, dishAvg: 65, next: "主厨", canPromote: false });
     expect(view.career.missing).toEqual(["需获一位名厨认可，或赢下一场斗厨/厨艺初赛"]);
-    expect(view.kicks).toBe(2);
+    expect(view.duels).toEqual({ regular: { won: 1, total: 16 }, roving: { won: 2, total: 40 } });
     expect(view.branches).toEqual({ count: 2, till: 150, arrears: 12, needsHelp: 1 });
     expect(view.checks.find((c) => c.key === "见识")).toMatchObject({ value: 50, feat: true, bonus: 50 });
     expect(view.checks.find((c) => c.key === "口才").value).toBe(40);
@@ -163,5 +163,21 @@ describe("势力网与涟漪预演（FACTION-1 口径）", () => {
     const view = selectJianghuLife({ varTree: { 世界: { 暗流断线: ["heizhimu"] } } });
     expect(view.cutLines).toEqual(["heizhimu"]);
     expect(view.outlaws.find((o) => o.id === "fengbeidou").unrest).toBe(0.5);
+  });
+});
+
+describe("踢馆两池分开计（Review 修）", () => {
+  it("键取自两池真实任务：常规 duel_ 16 场、游方 rduel_ 40 场，互不重叠", async () => {
+    const { REGULAR_DUEL_KEYS, ROVING_DUEL_KEYS } = await import("./jianghuLifeView.js");
+    expect(REGULAR_DUEL_KEYS).toHaveLength(16);
+    expect(ROVING_DUEL_KEYS).toHaveLength(40);
+    expect(REGULAR_DUEL_KEYS.filter((k) => ROVING_DUEL_KEYS.includes(k))).toEqual([]);
+    expect(REGULAR_DUEL_KEYS).toContain("lao_sun");
+    expect(ROVING_DUEL_KEYS).toContain("chuan1");
+  });
+  it("19 胜（常规全胜 16 + 游方 3）不再截断：16/16 与 3/40 各自如实", async () => {
+    const { REGULAR_DUEL_KEYS, ROVING_DUEL_KEYS } = await import("./jianghuLifeView.js");
+    const ledger = Object.fromEntries([...REGULAR_DUEL_KEYS, ...ROVING_DUEL_KEYS.slice(0, 3)].map((k) => [k, { won: true }]));
+    expect(selectJianghuLife({ varTree: { 世界: { 灶艺: { 踢馆: ledger } } } }).duels).toEqual({ regular: { won: 16, total: 16 }, roving: { won: 3, total: 40 } });
   });
 });

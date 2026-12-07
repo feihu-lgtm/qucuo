@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { Icon } from "../../primitives/index.js";
 import {
   ART_STEPS, BRANCH_DAILY_CAP, TILL_MAX, CHECK_FEAT_AT, CHECK_FEAT_BONUS, CHEF_STAGES, CIRCLES, EDGE_LABEL, EDGE_TYPES,
-  FAVOR_FILTERS, FINAL_ART, HUAJING_AT, KICK_TOTAL, NAME_CAP, NAME_TIERS, SUPPLY_GOODS,
+  FAVOR_FILTERS, FINAL_ART, HUAJING_AT, NAME_CAP, NAME_TIERS, SUPPLY_GOODS,
   checkValue, filterFavors,
 } from "../../../store/jianghuLifeView.js";
 
@@ -110,7 +110,8 @@ function CareerTab({ view }) {
         {view.stoves.map((stove) => (
           <div className="jl-row jl-row-h" key={stove.name}><span>{stove.name}</span><span className={stove.master ? "jl-sub" : "jl-dim"}>{stove.master ? `师傅 ${stove.master} · 拜师赠 ${stove.giftArt} +10` : "此处暂无可拜的师傅"}</span></div>
         ))}
-        <div className="jl-meter"><div className="jl-row-h"><span>厨侠斗厨 · 野灶踢馆</span><span>胜 {view.kicks} / {KICK_TOTAL}</span></div><Bar value={view.kicks} max={KICK_TOTAL} tone="warn" /></div>
+        <div className="jl-meter"><div className="jl-row-h"><span>厨侠斗厨 · 常规踢馆</span><span>胜 {view.duels.regular.won} / {view.duels.regular.total}</span></div><Bar value={view.duels.regular.won} max={view.duels.regular.total} tone="warn" /></div>
+        <div className="jl-meter"><div className="jl-row-h"><span>游方厨侠 · 野灶斗厨</span><span>胜 {view.duels.roving.won} / {view.duels.roving.total}</span></div><Bar value={view.duels.roving.won} max={view.duels.roving.total} tone="warn" /></div>
         <div className="jl-meter">
           <div className="jl-row-h"><span>分号 {view.branches.count} 家 · 柜上存银</span><span className="jl-gold">{view.branches.till} 两</span></div>
           <Bar value={view.branches.till} max={Math.max(1, view.branches.count) * TILL_MAX} tone="good" />

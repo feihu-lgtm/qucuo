@@ -25,8 +25,9 @@ import {
 import { hasMartialDims, migrateMartialDims } from "../domain/rules/combat/martialDims.js";
 import { tomeLedgerOf } from "../domain/rules/lore/heavenlyTome.js";
 import { resolveNpcById } from "../domain/rules/npc/resolveNpcById.js";
-import { duelWonCount } from "../domain/rules/kitchen/chefDuel.js";
-import { CHEF_ROSTER } from "../domain/rules/kitchen/chefRoster.js";
+import { DUEL_QUEST_PREFIX, readDuelLedger } from "../domain/rules/kitchen/chefDuel.js";
+import chefDuelsRegular from "../content/quest/chef-duels-1.js";
+import { ROVING_CHEFS } from "../content/quest/chef-duels-2.js";
 import { NETWORK_DAILY_CAP, TILL_MAX, readFoodNetwork } from "../domain/rules/kitchen/foodNetwork.js";
 
 // ── 三条名号五档（LIFE-1 renown.js）──
@@ -90,8 +91,20 @@ export const CHEF_STAGE_NOTE = Object.freeze([
 export const MASTER_STOVES = LIVELIHOOD_MASTER_KITCHENS.map((k) => `${k.district}${k.place}`);
 // 五灶对应的师傅（KITCHEN-1 MASTER_CHEFS；没有师傅的如实为 null）
 const masterOf = (k) => MASTER_CHEFS.find((m) => m.district === k.district && m.place === k.place) || null;
-// 厨侠斗厨：十六厨侠谱逐一下场（KITCHEN-3 PR-B）；分号全网日净利封顶（COOK-9）。
-export const KICK_TOTAL = CHEF_ROSTER.length;
+// 厨侠斗厨（KITCHEN-3 PR-B）：踢馆账按厨侠键记胜负，常规（duel_ 任务）与游方（rduel_ 任务）两池分开计——
+// 分子与分母取同一个可玩任务池（Review 修：原先两池胜场合计、分母却是 18 人厨侠谱，会被截断）。
+export const REGULAR_DUEL_KEYS = Object.freeze(Object.keys(chefDuelsRegular.quest)
+  .filter((id) => id.startsWith(DUEL_QUEST_PREFIX)).map((id) => id.slice(DUEL_QUEST_PREFIX.length)));
+export const ROVING_DUEL_KEYS = Object.freeze(ROVING_CHEFS.map((c) => c.key));
+export function duelRows(varTree) {
+  const ledger = readDuelLedger(varTree);
+  const won = (keys) => keys.filter((k) => ledger[k]?.won).length;
+  return {
+    regular: { won: won(REGULAR_DUEL_KEYS), total: REGULAR_DUEL_KEYS.length },
+    roving: { won: won(ROVING_DUEL_KEYS), total: ROVING_DUEL_KEYS.length },
+  };
+}
+// 分号全网日净利封顶（COOK-9）。
 export const BRANCH_DAILY_CAP = NETWORK_DAILY_CAP;
 export { TILL_MAX };
 
@@ -253,7 +266,7 @@ export function selectJianghuLife(state) {
       next: promo.next, missing: promo.missing, canPromote: promo.can,
     },
     stoves: LIVELIHOOD_MASTER_KITCHENS.map((k) => ({ name: `${k.district}${k.place}`, master: masterOf(k)?.master || null, giftArt: masterOf(k)?.giftArt || null })),
-    kicks: Math.min(KICK_TOTAL, duelWonCount(varTree)),
+    duels: duelRows(varTree),
     branches: branchRows(varTree),
     checks,
     favors: favorRows(state),
