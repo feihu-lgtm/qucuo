@@ -118,8 +118,8 @@ describe("extracted right-panel modules", () => {
       OVERLAY.QUEST_LOG, OVERLAY.CHARACTER_PAGE, OVERLAY.LORE, OVERLAY.QIJUZHU,
     ]);
     const html = render(JianghuModule, { isMobile: true });
-    // 四个旧入口 + 切片 4「江湖一生 · 总账」+ COOK-7/8「灶事簿」
-    expect(html.match(/<button/g)).toHaveLength(6);
+    // 四个旧入口 + 切片 4「江湖一生 · 总账」+ COOK-7/8「灶事簿」+ PAOMA-2「马厩」
+    expect(html.match(/<button/g)).toHaveLength(7);
     for (const entry of JIANGHU_ENTRIES) expect(html).toContain(entry.label);
     expect(html).toContain("江湖一生 · 总账");
   });
@@ -127,8 +127,9 @@ describe("extracted right-panel modules", () => {
   it("desktop renders the four in-place dials instead of overlay buttons", () => {
     const html = render(JianghuModule);
     for (const entry of JIANGHU_ENTRIES) expect(html).toContain(entry.label);
-    // 转盘之外只多「江湖一生 · 总账」与「灶事簿」两枚入口
-    expect(html.match(/<button/g) ?? []).toHaveLength(2);
+    // 转盘之外多「江湖一生 · 总账」「灶事簿」「马厩」三枚入口
+    expect(html.match(/<button/g) ?? []).toHaveLength(3);
+    expect(html).toContain("马厩");
     expect(html).toContain("灶事簿");
     expect(html).toContain("江湖一生 · 总账");
   });
