@@ -117,7 +117,10 @@ sessionUiStore.subscribe((state, prev) => {
 export const useSessionUi = useSessionUiStore;
 // 立绘「轻量版」开关订阅钩子：立绘消费组件挂一行即随开关即时重绘（v0.24.18）
 export const useArtTier = () => useSessionUiStore((s) => s.artTier);
-export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState({ ceremonyOpenId: id, ceremonyEntrance: entrance });
+// 手机端三栏只显示一栏：盛事界面挂在中栏，打开时须切回中栏，否则整层被藏（Review 修）。
+export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState((state) => ({
+  ceremonyOpenId: id, ceremonyEntrance: entrance, ...(state.isMobile ? { mobileColumn: "center" } : {}),
+}));
 export const setCeremonyEntrance = (entrance) => sessionUiStore.setState({ ceremonyEntrance: entrance });
 export const closeCeremony = () => sessionUiStore.setState({ ceremonyOpenId: null });
 

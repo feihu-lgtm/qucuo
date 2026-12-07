@@ -13,23 +13,18 @@ import { buildFuneralConfig, FUNERAL_KIND } from "../../../../domain/rules/dunge
 import { buildVariantConfig, VARIANT_KINDS, VARIANT_LABELS } from "../../../../domain/rules/dungeon/feastVariants.js";
 import { climaxDemandSilver, climaxTalkBlock } from "../../../../domain/rules/dungeon/feastClimax.js";
 import { packForCast, packTaboosOf, requiredBanquetOf } from "../../../../features/dungeon/customsWiring.js";
+import { ceremonyKindOfState, isSupportedCeremony } from "../../../../store/ceremonyKinds.js";
 import { WEDDING_GIFT_TIERS } from "../../../../domain/rules/dungeon/weddingFeast.js";
 import { probeWeddingGift, probeWeddingRite, probeWeddingToast } from "../../../../features/dungeon/weddingFeast.js";
-import { probeClimaxFight, probeClimaxTalk, probeVariantRite } from "../../../../features/dungeon/feastVariant.js";
+import { probeBiwuChallenge, probeClimaxFight, probeClimaxTalk, probeVariantRite } from "../../../../features/dungeon/feastVariant.js";
 import { probeFuneralFeudFight, probeFuneralMourn, probeInheritance } from "../../../../features/dungeon/funeralFeud.js";
 import { probeBanquetRound } from "../../../../features/dungeon/feastBanquet.js";
 
 export const ENTRANCE_LABELS = Object.freeze({ participant: "参与者", artisan: "掌勺者", organizer: "组织者" });
 export { CEREMONY_ENTRANCES };
 
-// 一场盛事是哪一类：无 cast.kind 的是成亲（wedding_ 前缀），funeral 是白事，其余是六种变体。
-export function ceremonyKindOf(id, cur) {
-  const k = cur?.cast?.kind;
-  if (k === FUNERAL_KIND) return FUNERAL_KIND;
-  if (k && VARIANT_KINDS.includes(k)) return k;
-  if (String(id).startsWith("wedding_") || Array.isArray(cur?.cast?.couple)) return "wedding";
-  return null;
-}
+// 一场盛事是哪一类：与主干入口共用 store/ceremonyKinds.js 的同一谓词（厨艺大赛、跑马会期不在此列）。
+export const ceremonyKindOf = ceremonyKindOfState;
 
 export function ceremonyConfigOf(id, cur) {
   const kind = ceremonyKindOf(id, cur);
@@ -46,7 +41,7 @@ const KIND_LABEL = (kind) => (kind === "wedding" ? "成亲" : kind === FUNERAL_K
 export function runningCeremonies(state) {
   const all = state?.varTree?.世界?.盛事 || {};
   return Object.entries(all)
-    .filter(([id, cur]) => cur?.status === "running" && cur?.kind !== "paomaFair" && ceremonyKindOf(id, cur))
+    .filter(([id, cur]) => isSupportedCeremony(id, cur))
     .map(([id, cur]) => {
       const kind = ceremonyKindOf(id, cur);
       return { id, kind, kindLabel: KIND_LABEL(kind), district: cur.cast?.district || "", here: state?.room?.name === cur.cast?.district };
@@ -115,6 +110,10 @@ function actionsOf(state, id, kind, cur, climax) {
     out.mourn = blockOf(() => probeFuneralMourn(state, { id }));
     out.inheritance = blockOf(() => probeInheritance(state, { id }));
     out.feud = blockOf(() => probeFuneralFeudFight(state, { id }));
+  }
+  // 比武招亲：比武段先「登台」打赢车轮战（handleBiwuChallenge 落 cast.gauntletWon），擂台仪程才放开。
+  if (kind === "biwu") {
+    out.biwu = { won: Boolean(cast.gauntletWon), challenge: cast.gauntletWon ? null : blockOf(() => probeBiwuChallenge(state, { id })) };
   }
   if (climax && climax.type !== "feud") {
     out.climaxTalk = blockOf(() => probeClimaxTalk(state, { id }));

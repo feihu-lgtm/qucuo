@@ -26,7 +26,7 @@ function CeremonyBody({ view, entrance, handlers, onEntrance, onKitchen, onLeave
           <CustomsTags view={view} />
         </div>
         <div className="cm-right">
-          <RitePanel view={view} onRite={onRite} />
+          <RitePanel view={view} onRite={onRite} onBiwu={() => handlers.handleBiwuChallenge?.(view.id)} />
           {entrance === "participant" && <ParticipantPanel view={view} handlers={handlers} />}
           {entrance === "artisan" && <ArtisanPanel view={view} handlers={handlers} onKitchen={onKitchen} />}
           {entrance === "organizer" && <OrganizerPanel view={view} />}

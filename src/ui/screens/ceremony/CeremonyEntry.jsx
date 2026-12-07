@@ -5,16 +5,17 @@ import React, { lazy, Suspense, useMemo } from "react";
 import { Button } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import { openCeremony, useSessionUi } from "../../../store/sessionUiStore.js";
+import { isSupportedCeremony } from "../../../store/ceremonyKinds.js";
 import { dungeonPlugin } from "../../plugins/dungeonPlugin.js";
 
 const CeremonyHost = dungeonPlugin.loadScreen
   ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.CeremonyHost })))
   : null;
 
-// 正在办的仪程类盛事（ceremony 引擎状态 kind=ceremony；跑马会期另有 kind，归会期界面）。
+// 盛事界面能开的场次：与插件 ceremonyConfigOf 共用 isSupportedCeremony（厨艺大赛、跑马会期各有界面，不计）。
 function runningCeremonyIds(varTree, roomName) {
   const all = varTree?.世界?.盛事 || {};
-  const list = Object.entries(all).filter(([, cur]) => cur?.kind === "ceremony" && cur?.status === "running");
+  const list = Object.entries(all).filter(([id, cur]) => isSupportedCeremony(id, cur));
   const local = list.find(([, cur]) => cur?.cast?.district === roomName);
   return { count: list.length, first: (local || list[0])?.[0] || null, local: Boolean(local) };
 }

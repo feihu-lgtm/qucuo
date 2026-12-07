@@ -1,7 +1,9 @@
 // FEAST-3 掌勺三巡叙事先行行为验收：AI 失败/空正文零落账、成功才计巡、
 // facts 不进正文、换房整条丢弃、没做菜 probe 拒零状态（与 weddingBeat 同口径锁）。
 import { describe, expect, it } from "vitest";
-import { gameStore } from "../../store/gameStore.js";
+import { gameStore, markGameReplaced, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
+import { readFileSync } from "node:fs";
+import { staleSinceClick } from "./useBuildingHandlers.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import { narrateFeastBanquetBeat } from "./feastBanquetBeat.js";
@@ -85,5 +87,41 @@ describe("掌勺三巡叙事先行（FEAST-3 铁律）", () => {
     });
     expect(readInst().banquet).toBeUndefined();
     expect(screen.filter((l) => l.t === "narrator")).toHaveLength(0);
+  });
+});
+
+// ── 切片 3 Review 修：读档纪元须在点击当下抓住（掌勺三巡 / 厨艺大赛呈菜）──────────────
+// 读档（纪元推进）发生在 AI 叙事途中时，旧点击整条丢弃，不得把旧档的巡次落进新档。
+// AI 叙事途中发生一次读档（纪元推进），读档后档面与点击时同形，只差纪元
+const loadDuringNarrate = async () => { markGameReplaced(); return { ok: true, text: "头一道汤菜上去，满堂宾客喝得眉开眼笑。" }; };
+
+describe("点击时抓纪元", () => {
+  it("staleSinceClick：抓住点击时的纪元，读档后判旧", () => {
+    const isStale = staleSinceClick();
+    expect(isStale()).toBe(false);
+    markGameReplaced();
+    expect(isStale()).toBe(true);
+  });
+
+  it("掌勺三巡：叙事途中读档，旧点击整条丢弃、巡次不落账", async () => {
+    prep();
+    await narrateFeastBanquetBeat({ payload: { id: ID }, narrateOverride: loadDuringNarrate, roomName: "鱼定村", isStale: staleSinceClick() });
+    expect(readInst().banquet).toBeUndefined();
+    expect(gameStore.getState().time).toBe(5);
+  });
+
+  it("对照：旧写法每次重读当前纪元，读档后仍判「不旧」而落账（即原缺陷）", async () => {
+    prep();
+    await narrateFeastBanquetBeat({ payload: { id: ID }, narrateOverride: loadDuringNarrate, roomName: "鱼定村", isStale: () => isGameEpochStale(getGameEpoch()) });
+    expect(readInst().banquet?.round).toBe(1);
+  });
+
+  it("两处处理器都在点击当下取 staleSinceClick，不再每次重读当前纪元", () => {
+    const src = readFileSync("src/app/hooks/useBuildingHandlers.js", "utf8");
+    for (const name of ["handleBanquetRound", "handleCookoffEntry"]) {
+      const body = src.slice(src.indexOf(`const ${name} = useCallback(`), src.indexOf("}, [captureUndo]);", src.indexOf(`const ${name} = useCallback(`)));
+      expect(body).toMatch(/const isStale = staleSinceClick\(\);[\s\S]*narrate\w+Beat\(/);
+    }
+    expect(src).not.toContain("isGameEpochStale(getGameEpoch())");
   });
 });

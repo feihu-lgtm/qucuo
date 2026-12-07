@@ -8,6 +8,7 @@ import { CeremonyBody } from "./CeremonyScreen.jsx";
 import { ceremonyView } from "./ceremonyView.js";
 import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
 import { buildFuneralConfig } from "../../../../domain/rules/dungeon/funeralVariants.js";
+import { buildVariantConfig } from "../../../../domain/rules/dungeon/feastVariants.js";
 import { startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -97,6 +98,23 @@ describe("盛事界面", () => {
     expect(fight.disabled).toBe(false);
     click(fight);
     expect(h.handleFeudFight).toHaveBeenCalledWith("funeral_1");
+  });
+});
+
+describe("比武招亲登台（Review 修）", () => {
+  it("比武段出「登台 · 车轮战挑擂」，点击走 handleBiwuChallenge；胜后提示可办擂台", () => {
+    const cfg = buildVariantConfig("biwu", { id: "biwu_1", district: "鱼定村" });
+    const cur = { ...startCeremony(cfg, "biwu_1|seed", { startHour: 0 }), cast: { kind: "biwu", district: "鱼定村", protagonist: "卓玛", guests: ["甲", "乙"] } };
+    cur.clock = { ...cur.clock, stageIndex: 1, hour: 2, stageStartHour: 2 };
+    const h = { handleBiwuChallenge: vi.fn(), handleVariantRite: vi.fn() };
+    render(ceremonyView(state({ biwu_1: cur }), "biwu_1"), "participant", h);
+    click(btn("登台 · 车轮战挑擂"));
+    expect(h.handleBiwuChallenge).toHaveBeenCalledWith("biwu_1");
+    expect(btn("办「擂台」").disabled).toBe(true);
+    render(ceremonyView(state({ biwu_1: { ...cur, cast: { ...cur.cast, gauntletWon: true } } }), "biwu_1"), "participant", h);
+    expect(host.textContent).toContain("擂台车轮战已胜");
+    click(btn("办「擂台」"));
+    expect(h.handleVariantRite).toHaveBeenCalledWith("biwu_1", "擂台");
   });
 });
 

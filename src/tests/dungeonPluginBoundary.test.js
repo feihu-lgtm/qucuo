@@ -71,6 +71,8 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/nemesis/nemesisAssassins.js",
   // FEAST-6：大赛评委/对手取十八厨侠谱真实名册（chefRoster），决赛夺魁授星走既有星账通道。
   "domain/rules/kitchen/chefRoster.js",
+  // 切片 3 Review：盛事界面支持种类谓词放主干叶模块，插件 ceremonyConfigOf 与主干入口共用（防主干静态引插件）；契约性新增在此申报。
+  "store/ceremonyKinds.js",
   "domain/rules/memory/note.js", "domain/rules/npc/intimacy.js", "domain/rules/npc/npcGeneration.js",
   "domain/rules/npc/resolveNpcById.js", "domain/rules/state/applyWrite.js", "engine/ports/ai.js", "engine/ports/withAI.js",
   "features/run.js", "store/gameStore.js", "store/sessionUiStore.js", "ui/components/NpcAvatar.jsx", "ui/motion/flip.js",

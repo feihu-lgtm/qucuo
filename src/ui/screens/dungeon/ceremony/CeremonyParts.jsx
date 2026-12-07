@@ -98,10 +98,14 @@ function ActionButton({ label, block, onClick, primary = false }) {
   );
 }
 
-function RitePanel({ view, onRite }) {
+function RitePanel({ view, onRite, onBiwu }) {
+  const biwu = view.actions.biwu;
   return (
     <section className="cm-sec" aria-label="本段仪程">
       <h3 className="cm-sec-label">本段仪程 · {view.stageLabel}</h3>
+      {biwu && (biwu.won
+        ? <span className="cm-done">擂台车轮战已胜 · 可办「擂台」</span>
+        : <div className="cm-line"><ActionButton label="登台 · 车轮战挑擂" block={biwu.challenge} onClick={onBiwu} primary /></div>)}
       {view.actions.rites.length === 0 && <p className="cm-dim">这一段没有须办的仪程。</p>}
       {view.actions.rites.map(rite => (rite.done
         ? <span key={rite.id} className="cm-done">{rite.id} · 已办</span>
