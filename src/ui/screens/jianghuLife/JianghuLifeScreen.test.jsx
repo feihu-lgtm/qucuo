@@ -27,7 +27,7 @@ const STATE = {
       人生: { 名号: { 侠名: 340, 厨名: 280, 商名: 195 }, 营生: { stage: "掌勺" } },
       灶艺: { checks: { 眼力: { successes: 3 } } },
       人情: [{ from: "鱼定村老孙", to: "玩家", kind: "guard", weight: 3, day: 12, reason: "帮你挡下赖壳宝且赠十年卤汁", settled: false }],
-      天烹录: { zang: { holder: "玩家", heat: "高" } },
+      天烹录: { zang: { holderKind: "player", holderId: "player" } },
     },
   },
 };
@@ -59,7 +59,7 @@ describe("江湖一生总账面板", () => {
     expect(host.textContent).toContain("[我欠别人 · 只收不还警告] 鱼定村老孙（好感 76）");
     expect(host.textContent).toContain("好感每日 -3 回落中");
     click(byText(".jl-tab", "天烹录"));
-    expect(host.textContent).toContain("你（已怀璧！怀璧截杀热度：高）");
+    expect(host.textContent).toContain("你（已怀璧——怀璧截杀会找上门）");
     expect(host.querySelectorAll(".jl-mx i")).toHaveLength(23 * 12);
   });
 

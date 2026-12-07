@@ -4,8 +4,8 @@
 import React, { useState } from "react";
 import { Icon } from "../../primitives/index.js";
 import {
-  ART_STEPS, BRANCH_DAILY_CAP, CHECK_FEAT_AT, CHECK_FEAT_BONUS, CHEF_STAGES, CIRCLES, EDGE_LABEL, EDGE_TYPES,
-  FAVOR_FILTERS, FINAL_ART, HUAJING_AT, KICK_TOTAL, NAME_CAP, NAME_TIERS, SUPPLY_GOODS,
+  ART_STEPS, BRANCH_DAILY_CAP, TILL_MAX, CHECK_FEAT_AT, CHECK_FEAT_BONUS, CHEF_STAGES, CIRCLES, EDGE_LABEL, EDGE_TYPES,
+  FAVOR_FILTERS, FINAL_ART, HUAJING_AT, NAME_CAP, NAME_TIERS, SUPPLY_GOODS,
   checkValue, filterFavors,
 } from "../../../store/jianghuLifeView.js";
 
@@ -110,8 +110,13 @@ function CareerTab({ view }) {
         {view.stoves.map((stove) => (
           <div className="jl-row jl-row-h" key={stove.name}><span>{stove.name}</span><span className={stove.master ? "jl-sub" : "jl-dim"}>{stove.master ? `师傅 ${stove.master} · 拜师赠 ${stove.giftArt} +10` : "此处暂无可拜的师傅"}</span></div>
         ))}
-        <div className="jl-meter"><div className="jl-row-h"><span>八大菜系踢馆</span><span>{view.kicks} / {KICK_TOTAL}</span></div><Bar value={view.kicks} max={KICK_TOTAL} tone="warn" /></div>
-        <div className="jl-meter"><div className="jl-row-h"><span>分号日净利</span><span className="jl-gold">{view.branchNet} / {BRANCH_DAILY_CAP} 两上限</span></div><Bar value={view.branchNet} max={BRANCH_DAILY_CAP} tone="good" /></div>
+        <div className="jl-meter"><div className="jl-row-h"><span>厨侠斗厨 · 常规踢馆</span><span>胜 {view.duels.regular.won} / {view.duels.regular.total}</span></div><Bar value={view.duels.regular.won} max={view.duels.regular.total} tone="warn" /></div>
+        <div className="jl-meter"><div className="jl-row-h"><span>游方厨侠 · 野灶斗厨</span><span>胜 {view.duels.roving.won} / {view.duels.roving.total}</span></div><Bar value={view.duels.roving.won} max={view.duels.roving.total} tone="warn" /></div>
+        <div className="jl-meter">
+          <div className="jl-row-h"><span>分号 {view.branches.count} 家 · 柜上存银</span><span className="jl-gold">{view.branches.till} 两</span></div>
+          <Bar value={view.branches.till} max={Math.max(1, view.branches.count) * TILL_MAX} tone="good" />
+          <div className="jl-sub">全网日净利封顶 {BRANCH_DAILY_CAP} 两{view.branches.arrears ? ` · 欠账 ${view.branches.arrears} 两` : ""}{view.branches.needsHelp ? ` · ${view.branches.needsHelp} 家告急` : ""}</div>
+        </div>
       </Section>
       <Section title="非灶台「熟能生巧」五检定" sub="基础 30 + 每成 +5，封顶 90">
         <div className="jl-scroll">
@@ -211,7 +216,7 @@ function LoreTab({ view }) {
               <div className="jl-gold">《{scroll.title}》</div>
               <div className="jl-sub">配《{scroll.art}》 · 味型「{scroll.flavor}」</div>
               <div className="jl-sub">当前持有人：{sim3 ? <span className="jl-danger">你（三卷在身，怀璧截杀热度：极）</span>
-                : scroll.holder ? <span className={scroll.mine ? "jl-danger" : ""}>{scroll.mine ? `你（已怀璧！怀璧截杀热度：${scroll.heat || "高"}）` : scroll.holder}</span>
+                : scroll.holder ? <span className={scroll.mine ? "jl-danger" : ""}>{scroll.mine ? "你（已怀璧——怀璧截杀会找上门）" : scroll.holder}</span>
                   : <span className="jl-dim">下落不明</span>}</div>
             </div>
           ))}
