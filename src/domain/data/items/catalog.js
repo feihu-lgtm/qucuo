@@ -169,6 +169,7 @@ export const COOKWARE_GOODS = getContent("itemGroup", "COOKWARE_GOODS").map(id =
 // COOK-2 食材袋：西蜀豆花庄移植的食材调料与背篓、马帮驮袋
 export const INGREDIENT_GOODS = getContent("itemGroup", "INGREDIENT_GOODS").map(id => getContent("item", id));
 export const CELLAR_WINE_GOODS = getContent("itemGroup", "CELLAR_WINES").map(id => getContent("item", id));
+export const RECIPE_GOODS = getContent("itemGroup", "RECIPE_GOODS").map(id => getContent("item", id));
 
 // ============================================================================
 // 核心：把 catalog 条目实例化成一个完整物品对象
@@ -270,6 +271,7 @@ export const CATALOG = [
   ...COOKWARE_GOODS,           // COOK-1 锅具谱 18 口锅与熟铁料
   ...INGREDIENT_GOODS,         // COOK-2 食材调料与行囊扩容
   ...CELLAR_WINE_GOODS,        // COOK-7A 溪边酒窖十八成品酒+酸败酒
+  ...RECIPE_GOODS,             // PR-4A 19 道可学名菜与对应食谱配方
 ];
 
 // name → 条目，供"按名取物"（任务发放具名物品、商店铺货、AI 引用时反查数值）

@@ -5,6 +5,8 @@ import { useConsumable as resolveConsumable, consumableOfItem } from "../../doma
 import { tallyAdd } from "../../domain/rules/memory/tally.js";
 import { makeBuffFlag, mergeCombatBuff } from "../../utils/buffSystem.js";
 import { isGroundItemHere } from "../../domain/rules/map/groundScope.js";
+import { recipeForScrollItem } from "../../domain/rules/economy/cooking.js";
+import { cookLedgerOf } from "../../domain/rules/economy/cookArt.js";
 
 function itemNameOf(item) {
   return typeof item === "object" ? item?.name : item;
@@ -12,6 +14,43 @@ function itemNameOf(item) {
 
 export function consumeItem(state, item) {
   const itemName = itemNameOf(item);
+  // PR-4A：菜谱/配方物品点击「使用」研读学会并解锁到烹饪栏目（持久化在 varTree.世界.灶艺.unlockedRecipes）
+  const recipe = recipeForScrollItem(item);
+  if (recipe) {
+    const ledger = cookLedgerOf(state);
+    const unlocked = Array.isArray(ledger.unlockedRecipes) ? ledger.unlockedRecipes : [];
+    if (!recipe.requiresUnlock || unlocked.includes(recipe.name)) {
+      return { logs: [{ t: "sys", text: `  你早已将「${recipe.name}」的用料火候烂熟于心，不必再重复研读这份「${itemName}」。` }] };
+    }
+    const changes = {};
+    changes.varTree = (previous) => {
+      const next = JSON.parse(JSON.stringify(previous || {}));
+      if (!next.世界) next.世界 = { 威望: 0 };
+      const prevLedger = cookLedgerOf({ varTree: next });
+      const prevList = Array.isArray(prevLedger.unlockedRecipes) ? prevLedger.unlockedRecipes : [];
+      const nextList = prevList.includes(recipe.name) ? prevList : [...prevList, recipe.name];
+      next.世界.灶艺 = { ...prevLedger, unlockedRecipes: nextList };
+      return next;
+    };
+    changes.inv = updateField("inv", (previous) => {
+      const next = [...(previous || [])];
+      const hasId = typeof item === "object" && item?.id != null;
+      const index = next.findIndex((entry) => (
+        hasId ? (typeof entry === "object" && entry?.id === item.id) : itemNameOf(entry) === itemName
+      ));
+      if (index !== -1) next.splice(index, 1);
+      return set("inv", next);
+    });
+    changes.time = updateField("time", add("time", 1));
+    return {
+      changes,
+      logs: [{
+        t: "item",
+        text: `  ⊙ 你展卷细读「${itemName}」，记下其中用料火候，学会了名菜「${recipe.name}」（${recipe.technique}：${recipe.materials.join(" + ")}）！如今可在灶台烹饪栏目中下锅制作。`,
+      }],
+    };
+  }
+
   // noCatalog 盾：判官条件券新铸的拾取物撞图鉴名也不吃图鉴药效——
   // 它的数值出生证明只有 warrant 锁定值，预算外功效不能靠名字偷渡。
   const shielded = typeof item === "object" && item?.noCatalog;

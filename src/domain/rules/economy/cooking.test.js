@@ -30,9 +30,17 @@ describe("cooking · 配方裁决 matchRecipe", () => {
     expect(matchRecipe([null, null], "炖")).toBeNull();
   });
 
-  it("每道配方都能被自己的料×技法复现（全表自检）", () => {
+  it("每道配方都能被自己的料×技法复现（未学会的专属配方不提前匹配，学会后精确命中）", () => {
+    const allUnlocked = RECIPES.filter((r) => r.requiresUnlock).map((r) => r.name);
+    expect(allUnlocked.length).toBe(19);
     for (const r of RECIPES) {
-      expect(matchRecipe(r.materials, r.technique)?.name).toBe(r.name);
+      if (r.requiresUnlock) {
+        expect(matchRecipe(r.materials, r.technique, [])).toBeNull();
+        expect(matchRecipe(r.materials, r.technique, [r.name])?.name).toBe(r.name);
+      } else {
+        expect(matchRecipe(r.materials, r.technique)?.name).toBe(r.name);
+      }
+      expect(matchRecipe(r.materials, r.technique, allUnlocked)?.name).toBe(r.name);
     }
   });
 });

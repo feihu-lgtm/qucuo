@@ -202,3 +202,14 @@ export function consumableOfItem(item) {
   }
   return null;
 }
+
+// PR-4A：识别可研读菜谱/配方物品，返回对应菜名或 null（UI 与背包使用总闸共用）
+export function recipeNameOfItem(item) {
+  if (typeof item === "string") item = item ? { name: item } : null;
+  if (!item || typeof item !== "object") return null;
+  if (typeof item.recipeName === "string" && item.recipeName) return item.recipeName;
+  if (!item.noCatalog && item.name && typeof CATALOG_INDEX[item.name]?.recipeName === "string") {
+    return CATALOG_INDEX[item.name].recipeName;
+  }
+  return null;
+}

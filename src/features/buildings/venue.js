@@ -97,7 +97,7 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
   });
   const nextInventory = inv.filter((_, i) => !picked.has(i));
   const day = dayOfTime(state.time);
-  const recipe = matchRecipe(materials || [], techniqueId);
+  const recipe = matchRecipe(materials || [], techniqueId, ledger.unlockedRecipes);
   const flavorId = judgeFlavor(flavorIdArg, materials || [], ledger);
   // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
   const patina = patinaEffectOf(ledger, pot.name);

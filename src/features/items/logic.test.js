@@ -74,3 +74,96 @@ describe("item logic", () => {
     expect(pickGroundItem(state({ room: {} }), "石子")).toEqual({});
   });
 });
+
+describe("PR-4A 菜谱配方研读解锁与烹饪栏闭环", () => {
+  it("背包研读「狗不理包子配方」：消耗 1 份配方、写入 unlockedRecipes、重复研读防重不扣物", () => {
+    const scroll1 = { id: "rec_1", name: "狗不理包子配方", category: "misc", quality: "绿", tags: ["食谱"] };
+    const scroll2 = { id: "rec_2", name: "狗不理包子配方", category: "misc", quality: "绿", tags: ["食谱"] };
+    const st = state({ inv: [scroll1, scroll2], varTree: { 世界: { 威望: 5 } } });
+
+    const first = consumeItem(st, scroll1);
+    expect(first.changes).toBeTruthy();
+    expect(first.logs[0].text).toContain("学会了名菜「狗不理包子」");
+
+    const nextInv = first.changes.inv(st.inv);
+    const nextVarTree = first.changes.varTree(st.varTree);
+    expect(nextInv.map((x) => x.id)).toEqual(["rec_2"]);
+    expect(nextVarTree.世界.灶艺.unlockedRecipes).toEqual(["狗不理包子"]);
+    expect(nextVarTree.世界.威望).toBe(5);
+
+    // 重复研读第二份同名配方：提示已掌握，不消耗背包物品
+    const stAfter = { ...st, inv: nextInv, varTree: nextVarTree, time: first.changes.time(st.time) };
+    const second = consumeItem(stAfter, scroll2);
+    expect(second.changes).toBeUndefined();
+    expect(second.logs[0].text).toContain("烂熟于心");
+  });
+
+  it("未学会「狗不理包子」时无法在灶台命中成谱；研读学会后烹饪栏与 cookMeal 均可按真实食材下锅制作", async () => {
+    const { cookMeal } = await import("../buildings/venue.js");
+    const { matchRecipe } = await import("../../domain/rules/economy/cooking.js");
+    const { gameStore } = await import("../../store/gameStore.js");
+    const { cookPanelView } = await import("../../store/cookView.js");
+    const { itemArtUrl } = await import("../../ui/art/art.js");
+
+    const mats = ["藏香猪五花", "鱼定村野葱油", "鱼定村青稞", "天都镇酱油"];
+    const baseSt = state({
+      char: { hp: [50, 100], special: { 体魄: 5, 身法: 5, 根骨: 5, 悟性: 5 } },
+      inv: [
+        { id: "rec_gbl", name: "狗不理包子配方", category: "misc", quality: "绿", tags: ["食谱"] },
+        { id: "pot_1", name: "竹编蒸笼（三层）", category: "misc", quality: "绿" },
+        ...mats.map((name, i) => ({ id: `m_${i}`, name, category: "misc" })),
+      ],
+      room: { name: "鱼定村" },
+      innerRoomName: "灶房",
+    });
+
+    // 1. 未学会前：matchRecipe 返回 null，烹饪栏不展示未学专属菜谱，cookMeal 不会出「狗不理包子」
+    expect(matchRecipe(mats, "蒸", [])).toBeNull();
+    const prevStore = gameStore.getState();
+    gameStore.setState({ ...prevStore, ...baseSt });
+    const viewBefore = cookPanelView({ materials: mats, techniqueId: "蒸" });
+    expect(viewBefore.learnedExclusiveRecipes.map((r) => r.name)).not.toContain("狗不理包子");
+
+    const cookedBefore = cookMeal(baseSt, {
+      materials: mats,
+      techniqueId: "蒸",
+      cookwareId: "zhenglong",
+      freestyle: true,
+      dish: { name: null, hpDelta: 10, buffs: [] },
+    });
+    const vtBefore = cookedBefore.changes.varTree(baseSt.varTree);
+    expect(vtBefore.世界.灶艺.dishes.at(-1)?.name).not.toBe("狗不理包子");
+
+    // 2. 研读配方学会
+    const learn = consumeItem(baseSt, baseSt.inv[0]);
+    const learnedSt = {
+      ...baseSt,
+      inv: learn.changes.inv(baseSt.inv),
+      varTree: learn.changes.varTree(baseSt.varTree),
+      time: learn.changes.time(baseSt.time),
+    };
+
+    // 3. 学会后：烹饪栏列出「狗不理包子」，matchRecipe 命中，cookMeal 真实做成「狗不理包子」并回血
+    gameStore.setState({ ...prevStore, ...learnedSt });
+    const viewAfter = cookPanelView({ materials: mats, techniqueId: "蒸" });
+    expect(viewAfter.learnedExclusiveRecipes.map((r) => r.name)).toContain("狗不理包子");
+    expect(matchRecipe(mats, "蒸", viewAfter.unlockedRecipes)?.name).toBe("狗不理包子");
+
+    const cookedAfter = cookMeal(learnedSt, {
+      materials: mats,
+      techniqueId: "蒸",
+      cookwareId: "zhenglong",
+      freestyle: false,
+      dish: { name: "狗不理包子", hpDelta: 24, buffs: [] },
+    });
+    const vtAfter = cookedAfter.changes.varTree(learnedSt.varTree);
+    expect(vtAfter.世界.灶艺.dishes.at(-1)?.name).toBe("狗不理包子");
+    expect(cookedAfter.changes.char.hp[0]).toBeGreaterThan(50);
+
+    // 4. 新菜与配方无断图（兜底图均存在）
+    expect(itemArtUrl({ name: "狗不理包子", category: "food" })).toMatch(/\.webp$/);
+    expect(itemArtUrl({ name: "狗不理包子配方", category: "misc" })).toMatch(/\.webp$/);
+
+    gameStore.setState(prevStore);
+  });
+});

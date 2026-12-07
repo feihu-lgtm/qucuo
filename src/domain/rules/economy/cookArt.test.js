@@ -30,8 +30,12 @@ describe("移植·西蜀豆花庄：配方与灶台味型", () => {
     const learned = { ...empty, flavors: ["hongyou"] };
     expect(judgeFlavor("hongyou", ["二荆条辣椒", "雅江菜籽油"], learned)).toBe("hongyou");
   });
-  it("20 道配方用料与味型核心调料都在物品名录里", () => {
-    expect(RECIPES).toHaveLength(20);
+  it("全部 39 道配方（20 基础 + 19 可学）用料、成菜与配方卷轴都在物品名录里", () => {
+    expect(RECIPES).toHaveLength(39);
+    for (const r of RECIPES.filter((x) => x.requiresUnlock)) {
+      expect(CATALOG_INDEX[r.name], `成菜:${r.name}`).toBeTruthy();
+      expect(CATALOG_INDEX[r.scrollName], `配方:${r.scrollName}`).toBeTruthy();
+    }
     for (const r of RECIPES) for (const m of r.materials) expect(CATALOG_INDEX[m], `${r.name}:${m}`).toBeTruthy();
     for (const f of FLAVORS) for (const req of f.requires) expect(CATALOG_INDEX[req], `${f.name}:${req}`).toBeTruthy();
   });

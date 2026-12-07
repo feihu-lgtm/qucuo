@@ -6,6 +6,7 @@
 // 一切结算仍走父组件传进来的确定性 handler，本组件只负责选择与转交，不自行改状态。
 import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
+import { recipeNameOfItem } from "../../domain/data/items/catalogOps.js";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
 import {
   beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
@@ -59,6 +60,7 @@ export default function ItemActionMenu({
   // "这甲穿不上"。故此处也给一个装备入口，两处同走 toggleEquip，状态一致。
   const isObj = typeof item === "object";
   const canEquip = isObj && ["weapon", "armor", "accessory"].includes(item.category);
+  const isRecipeScroll = !!recipeNameOfItem(item);
   const equipped = isObj && !!item.equipped;
   const statLabel = isObj ? (item.atk != null ? `攻${item.atk}` : item.def != null ? `防${item.def}` : "") : "";
 
@@ -118,7 +120,9 @@ export default function ItemActionMenu({
         // 可装备之物：把「服食」位换成「穿戴/卸下」；不可装备的照旧显示服食。
         canEquip
           ? { key: "equip", label: equipped ? "卸下" : "穿戴", desc: equipped ? "解下此物" : (statLabel ? `装备（${statLabel}）` : "装备此物"), enabled: !!onEquip, onClick: () => { if (onEquip) { onEquip(item); onClose(); } } }
-          : { key: "eat", label: "服食", desc: "当场服用", enabled: canConsume, onClick: () => { if (canConsume) { onConsume(item); onClose(); } } },
+          : isRecipeScroll
+            ? { key: "eat", label: "使用", desc: "研读食谱，学会此菜", enabled: true, onClick: () => { onConsume(item); onClose(); } }
+            : { key: "eat", label: "服食", desc: "当场服用", enabled: canConsume, onClick: () => { if (canConsume) { onConsume(item); onClose(); } } },
         { key: "give", label: "送人", desc: "赠予此地之人", enabled: roomNpcs.length > 0, onClick: (event) => { if (roomNpcs.length) openPicker(event, "give"); } },
         { key: "sell", label: "卖掉", desc: "卖给此地商家", enabled: merchantsHere.length > 0, onClick: (event) => { if (merchantsHere.length) openPicker(event, "sell"); } },
       ];
@@ -143,7 +147,7 @@ export default function ItemActionMenu({
       <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 16 }}>
         {mode === "ground" ? "地上之物"
           : canEquip ? `${{ weapon: "兵器", armor: "护身之具", accessory: "随身饰物" }[item.category]}${statLabel ? ` · ${statLabel}` : ""}${equipped ? " · 已在身" : ""}`
-          : canConsume ? "可服用之物" : "随身之物"}
+          : isRecipeScroll ? "可研读菜谱" : canConsume ? "可服用之物" : "随身之物"}
       </div>
       <div className="mobile-action-grid" style={{ display: "grid", gridTemplateColumns: mode === "ground" ? "1fr 1fr" : "1fr 1fr", gap: 8 }}>
         {actions.map((a) => (
