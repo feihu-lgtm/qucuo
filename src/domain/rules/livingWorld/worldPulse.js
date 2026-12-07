@@ -101,7 +101,20 @@ export function stepHourlyBeat(state, registry) {
     const shouldActive = evalWhen(squad.when ?? null, state, { activeStates });
     const prev = book[squad.id];
     if (!shouldActive) {
-      if (prev?.active) book[squad.id] = { ...prev, active: false }; // 退场留位置账
+      if (prev?.active) {
+        book[squad.id] = { ...prev, active: false }; // 退场留位置账
+        // 退场收市：活跃编队退场时同步清掉其在原驻点挂出的到站市集卡（仅清本编队来源，不误删无关卡）
+        if (prev.node && squad.onArrive?.addTargetSituation) {
+          boardEffects.push({
+            district: prev.node,
+            addSituation: null,
+            clearSituation: squad.onArrive.addTargetSituation,
+            day: Math.floor((state.time || 0) / 24),
+            squadId: squad.id,
+            onlySourceEventId: `arr_${squad.id}`,
+          });
+        }
+      }
       continue;
     }
     // 激活：首激活落在 route 起点；之后沿 route ping-pong 走一步
@@ -338,7 +351,11 @@ function stepSingleBeat(state, registry) {
                 }
               }
               for (const sitId of [].concat(eff.clearSituation || []).filter(Boolean)) {
-                const cards = (boards[eff.district] || []).filter((c) => c.id !== sitId);
+                const cards = (boards[eff.district] || []).filter((c) => {
+                  if (c.id !== sitId) return true;
+                  if (eff.onlySourceEventId && c.sourceEventId && c.sourceEventId !== eff.onlySourceEventId) return true;
+                  return false;
+                });
                 if (cards.length) boards[eff.district] = cards;
                 else delete boards[eff.district];
               }

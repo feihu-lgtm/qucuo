@@ -7,7 +7,7 @@ import { tensionKey } from "../../data/factions/npcFactions.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { evalWorldStates, resolveDistrictOverride } from "./evalWorld.js";
 import { stepLivingWorld } from "./worldPulse.js";
-import { getDistrictSnapshot, getWorldOverview } from "./projectWorld.js";
+import { getDistrictSnapshot, getKnownEventsForDistrict, getNpcRecentEvents, getWorldOverview } from "./projectWorld.js";
 import { buildDramaEntries } from "./dramaLedger.js";
 import {
   HUB_LEDGER_KEY,
@@ -369,5 +369,119 @@ describe("ARC-5 死亡 / 离线 / 不在籍 NPC 过滤与空档边界兼容", ()
     expect(snap.hubs[0].id).toBe(LANGQU_CORRIDOR_HUB_ID);
     const snapOutside = getDistrictSnapshot({}, "锦官城", registry);
     expect(snapOutside.hubs).toHaveLength(0);
+  });
+});
+
+describe("ARC-5 Review 终修：商队退场收市与自动收敛传闻隔离", () => {
+  const registry = buildDefaultRegistry();
+
+  it("默认包推进至 stalemate 封路、茶马商队退场时同步清掉商队到站市集卡且不误删无关卡片", () => {
+    // 第 9 日末：走廊处于 friction（expireDay=10），茶马商队正停在鱼定村并挂有本编队市集卡与一张无关伤药紧俏卡
+    let state = {
+      time: 9 * 24 + 22,
+      varTree: {
+        世界: {
+          活世界时辰: Math.floor((9 * 24 + 20) / 2),
+          活世界日结日: 9,
+          编队册: {
+            sq_chama_caravan: { node: "鱼定村", routeIndex: 1, dir: 1, active: true },
+          },
+          据点局势: {
+            鱼定村: [
+              { id: "sit_tea_horse_fair", sinceDay: 9, expireDay: 11, sourceEventId: "arr_sq_chama_caravan" },
+              { id: "sit_herb_shortage", sinceDay: 9, expireDay: 12, sourceEventId: "unrelated_event" },
+            ],
+            打箭炉: [
+              // 非本编队来源的同名卡，退场清卡时不得误删
+              { id: "sit_tea_horse_fair", sinceDay: 9, expireDay: 12, sourceEventId: "quest_custom_fair" },
+            ],
+          },
+          [HUB_LEDGER_KEY]: {
+            [LANGQU_CORRIDOR_HUB_ID]: {
+              id: LANGQU_CORRIDOR_HUB_ID,
+              stage: "friction",
+              sinceDay: 0,
+              activatedDay: 0,
+              expireDay: 10,
+              cooldownUntilDay: null,
+              tensionScore: 60,
+              blockageScore: 20,
+              resolutionId: null,
+              resolutionLabel: null,
+              resolutionDay: null,
+              brokerCutSilver: 0,
+              brokerMode: null,
+              brokerParties: [],
+              interventions: {},
+              history: [],
+              lastEvalDay: 9,
+              lastEvalHour: Math.floor((9 * 24 + 20) / 2),
+              revision: 1,
+            },
+          },
+        },
+      },
+    };
+
+    // 推进跨越第 10 日（到期进入 auto_langqu_stalemate → 大草甸挂 sit_road_blockade）及随后一拍（商队退场）
+    for (const t of [10 * 24, 10 * 24 + 2]) {
+      const res = stepLivingWorld({ ...state, time: t }, registry);
+      if (res) state = applyChanges({ ...state, time: t }, res);
+    }
+
+    const w = state.varTree.世界;
+    // 1. 走廊到期自动收敛为 stalemate 且大草甸挂上 sit_road_blockade
+    expect(w[HUB_LEDGER_KEY][LANGQU_CORRIDOR_HUB_ID].stage).toBe("resolved");
+    expect(w[HUB_LEDGER_KEY][LANGQU_CORRIDOR_HUB_ID].resolutionId).toBe("auto_langqu_stalemate");
+    expect((w.据点局势?.大草甸 || []).some((c) => c.id === "sit_road_blockade")).toBe(true);
+
+    // 2. 茶马商队因 ws_dajianlu_blockade 退场为 inactive
+    expect(w.编队册?.sq_chama_caravan?.active).toBe(false);
+    const withdrawnNode = w.编队册.sq_chama_caravan.node;
+
+    // 3. 商队退场原驻点上的商队到站卡 sit_tea_horse_fair 已被清掉，不再留存商队 0.95/0.9 折扣
+    const snap = getDistrictSnapshot(state, withdrawnNode, registry);
+    expect(snap.situations.some((c) => c.id === "sit_tea_horse_fair" && c.sourceEventId === "arr_sq_chama_caravan")).toBe(false);
+    expect(snap.priceMod.all ?? 1).toBeGreaterThanOrEqual(1);
+    expect(snap.priceMod.medicine ?? 1).toBeGreaterThanOrEqual(1);
+
+    // 4. 无关卡片（鱼定村的 sit_herb_shortage 与打箭炉的非本编队来源 sit_tea_horse_fair）未被误删
+    expect((w.据点局势?.鱼定村 || []).some((c) => c.id === "sit_herb_shortage")).toBe(true);
+    expect((w.据点局势?.打箭炉 || []).some((c) => c.id === "sit_tea_horse_fair" && c.sourceEventId === "quest_custom_fair")).toBe(true);
+  });
+
+  it("自动收敛事件 npcs 恒为空数组：仍按 knownDistricts 传播地区传闻，但不伪造成角色亲历", () => {
+    const hubDecl = langquCorridorPack.situationHubs[0];
+    const baseHub = evaluateCorridorHub(mkState({ time: 0 }), hubDecl).hubState;
+
+    // 校验两种自动收敛分支（auto_langqu_stalemate 与 auto_tusi_grip）均不把全员塞进 npcs
+    for (const powerOverride of [{}, { 黑风寨: 50 }]) {
+      const expired = mkState({
+        time: 10 * 24,
+        varTree: {
+          世界: {
+            势力战力: powerOverride,
+            [HUB_LEDGER_KEY]: { [LANGQU_CORRIDOR_HUB_ID]: baseHub },
+            事件录: [],
+          },
+        },
+      });
+      const res = evaluateCorridorHub(expired, hubDecl);
+      expect(res.autoEvent).toBeTruthy();
+      expect(res.autoEvent.npcs).toEqual([]);
+      expect(res.autoEvent.knownDistricts).toContain("大草甸");
+      expect(res.autoEvent.knownDistricts).toContain("玉泉寨");
+
+      const stateWithEvent = {
+        ...expired,
+        varTree: { 世界: { ...expired.varTree.世界, 事件录: [res.autoEvent] } },
+      };
+      // 地区传闻可正常在走廊沿线据点读到
+      expect(getKnownEventsForDistrict(stateWithEvent, "玉泉寨").map((e) => e.id)).toContain(res.autoEvent.id);
+      // 不会作为个人亲历归入走廊人物的近期事件（npcAwareness 重逢叙事不会误认）
+      expect(getNpcRecentEvents(stateWithEvent, "巴桑")).toEqual([]);
+      expect(getNpcRecentEvents(stateWithEvent, "丹增")).toEqual([]);
+      expect(getNpcRecentEvents(stateWithEvent, "管家·陆福生")).toEqual([]);
+    }
   });
 });

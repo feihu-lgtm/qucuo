@@ -300,7 +300,8 @@ export function evaluateCorridorHub(state, hubDecl) {
         text: auto.text,
         district: hubDecl.anchorDistrict,
         knownDistricts: [...(hubDecl.corridorDistricts || [hubDecl.anchorDistrict])],
-        npcs: activeActors.map((a) => a.name),
+        // 自动收敛属地区传闻而非角色亲历：留空 npcs，避免重逢叙事将其当成个人核实经历
+        npcs: [],
       };
     } else if (naturalStage !== next.stage) {
       const enteringActive = next.stage === "dormant" && naturalStage !== "dormant";
