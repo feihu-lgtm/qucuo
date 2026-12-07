@@ -238,3 +238,51 @@ describe("PR #932 Devin Review 四项细修", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+describe("PR #932 Devin Review Round 2 两项 🔴 修复", () => {
+  it("先改过另一槽位再一键全卸或拆未动过的初始装备时，清除 carry 原件且 equipment 显式写 null 不回填", () => {
+    const st = mk();
+    st.companionState.asuka.data.carry = [
+      { name: "朗基努斯", category: "weapon", quality: "红", atk: 66 },
+      { name: "红缎发带", category: "accessory", quality: "蓝" },
+    ];
+    // 先替换 weapon 槽
+    const afterEquip = apply(st, equipCompanionItem(st, "asuka", "w1"));
+    expect(afterEquip.companionState.asuka.data.equipment.accessory).toBeNull();
+    expect(afterEquip.companionState.asuka.data.carry.map((i) => i.name)).toEqual(["红缎发带"]);
+
+    // 再一键全卸
+    const afterAll = apply(afterEquip, unequipAllCompanionItems(afterEquip, "asuka"));
+    expect(afterAll.companionState.asuka.data.carry).toEqual([]);
+    expect(afterAll.companionState.asuka.data.equipment).toEqual({ weapon: null, armor: null, accessory: null });
+    expect(companionEquipmentOf(afterAll.companionState.asuka.data)).toEqual({ weapon: null, armor: null, accessory: null });
+    expect(afterAll.inv.filter((i) => i?.name === "红缎发带")).toHaveLength(1);
+    expect("_legacyFrom" in afterAll.inv.find((i) => i?.name === "红缎发带")).toBe(false);
+
+    // 另一路：先改 weapon 后单拆未动过的 accessory
+    const afterSingle = apply(afterEquip, unequipCompanionItem(afterEquip, "asuka", "accessory"));
+    expect(afterSingle.companionState.asuka.data.carry).toEqual([]);
+    expect(afterSingle.companionState.asuka.data.equipment.accessory).toBeNull();
+    expect(companionEquipmentOf(afterSingle.companionState.asuka.data).accessory).toBeNull();
+    expect(afterSingle.inv.filter((i) => i?.name === "红缎发带")).toHaveLength(1);
+  });
+
+  it("优先按来源数组移除且只匹配装备条目，绝不误删 slot=bag 同名赠礼，且入包前清除临时标记", () => {
+    const st = mk();
+    st.companionState.asuka.data.carriedItems = [
+      { name: "红缎发带", category: "accessory", slot: "bag" },
+    ];
+    st.companionState.asuka.data.carry = [
+      { name: "红缎发带", category: "accessory", slot: "bag" },
+      { name: "红缎发带", category: "accessory", quality: "蓝" },
+    ];
+    const after = apply(st, unequipCompanionItem(st, "asuka", "accessory"));
+    expect(after.companionState.asuka.data.carriedItems).toEqual([{ name: "红缎发带", category: "accessory", slot: "bag" }]);
+    expect(after.companionState.asuka.data.carry).toEqual([{ name: "红缎发带", category: "accessory", slot: "bag" }]);
+    const back = after.inv.find((i) => i?.name === "红缎发带");
+    expect(back).toBeTruthy();
+    expect(back.equipped).toBe(false);
+    expect("_legacyFrom" in back).toBe(false);
+    expect("slot" in back).toBe(false);
+  });
+});

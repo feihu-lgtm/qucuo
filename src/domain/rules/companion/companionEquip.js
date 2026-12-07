@@ -16,8 +16,12 @@ const isObj = (v) => v && typeof v === "object";
 const isInitialGear = (i) => isObj(i) && (i.slot == null || i.slot === "equipment") && i.equipped !== false && EQUIP_SLOTS.includes(i.category);
 const enrichGear = (i) => ({ ...(CATALOG_INDEX[i.name] || {}), ...i });
 const legacyGearOf = (data) => {
-  const fromCarried = (Array.isArray(data?.carriedItems) ? data.carriedItems : []).filter(isInitialGear).map(enrichGear);
-  const fromCarry = (Array.isArray(data?.carry) ? data.carry : []).filter(isInitialGear).map(enrichGear);
+  const fromCarried = (Array.isArray(data?.carriedItems) ? data.carriedItems : [])
+    .filter(isInitialGear)
+    .map((i) => ({ ...enrichGear(i), _legacyFrom: "carriedItems" }));
+  const fromCarry = (Array.isArray(data?.carry) ? data.carry : [])
+    .filter(isInitialGear)
+    .map((i) => ({ ...enrichGear(i), _legacyFrom: "carry" }));
   return [...fromCarried, ...fromCarry];
 };
 
@@ -50,7 +54,7 @@ function gate(state, key) {
 
 const refuse = (text) => ({ logs: [{ t: "err", text: `  ${text}` }] });
 const backToBag = (item, key, slot, time, usedIds = new Set()) => {
-  const { slot: _slot, ...rest } = item;
+  const { slot: _slot, _legacyFrom: _lf, ...rest } = item;
   let id = item.id;
   if (!id || usedIds.has(id)) {
     const base = `cmp_${key}_${slot}_${item.name || "gear"}_${Math.floor(Number(time) || 0)}`;
@@ -65,22 +69,28 @@ const backToBag = (item, key, slot, time, usedIds = new Set()) => {
 function removeOneItem(list, target) {
   if (!target) return list;
   const idx = target.id
-    ? list.findIndex((i) => isObj(i) && i.id === target.id)
-    : list.findIndex((i) => isObj(i) && i.name === target.name);
+    ? list.findIndex((i) => isInitialGear(i) && i.id === target.id)
+    : list.findIndex((i) => isInitialGear(i) && i.name === target.name && i.category === target.category);
   return idx >= 0 ? list.filter((_, i) => i !== idx) : list;
 }
 
-// 把规范化后的三槽写回正本，并把动过的槽对应的老档自带装备迁出 carriedItems / carry（按单件精准移除，不留副本、不误删同槽备用物）
+// 把规范化后的三槽写回正本，并把动过的槽对应的老档自带装备迁出 carriedItems / carry（按来源数组与单件精准移除，不留副本、不误删 slot:"bag" 赠礼或同槽备用物）
 function writeBack(prevEntry, nextEquip, removedLegacyItems = []) {
   const data = prevEntry?.data || {};
   let carried = Array.isArray(data.carriedItems) ? data.carriedItems : [];
   let carry = Array.isArray(data.carry) ? data.carry : [];
   for (const target of removedLegacyItems) {
     if (!target) continue;
-    const beforeLen = carried.length;
-    carried = removeOneItem(carried, target);
-    if (carried.length === beforeLen && Array.isArray(data.carry)) {
-      carry = removeOneItem(carry, target);
+    if (target._legacyFrom === "carry") {
+      const beforeLen = carry.length;
+      if (Array.isArray(data.carry)) carry = removeOneItem(carry, target);
+      if (carry.length === beforeLen) carried = removeOneItem(carried, target);
+    } else {
+      const beforeLen = carried.length;
+      carried = removeOneItem(carried, target);
+      if (carried.length === beforeLen && Array.isArray(data.carry)) {
+        carry = removeOneItem(carry, target);
+      }
     }
   }
   return {
@@ -109,9 +119,10 @@ export function equipCompanionItem(state, key, invItemId) {
   const old = current[slot];
   const usedIds = new Set(inv.filter((i) => isObj(i) && i.id).map((i) => i.id));
   const back = old ? backToBag(old, key, slot, state?.time, usedIds) : null;
-  const nextEquip = { ...current, [slot]: { ...item, equipped: true } };
   const prevEq = isObj(g.c.data?.equipment) ? g.c.data.equipment : {};
-  const removedLegacy = old && !isObj(prevEq[slot]) ? [old] : [];
+  const nextEquip = Object.fromEntries(EQUIP_SLOTS.map((s) => [s, isObj(prevEq[s]) ? prevEq[s] : null]));
+  nextEquip[slot] = { ...item, equipped: true };
+  const removedLegacy = old && (old._legacyFrom || !isObj(prevEq[slot])) ? [old] : [];
   return {
     changes: {
       inv: (prev) => {
@@ -146,10 +157,10 @@ function unequipSlots(state, key, slots) {
   if (dupUnique) return refuse(`「${dupUnique.name}」是独一份的东西，你包里已经有一件同名的了，账对不上，先别卸。`);
   const usedIds = new Set(inv.filter((i) => isObj(i) && i.id).map((i) => i.id));
   const backs = taken.map((s) => backToBag(current[s], key, s, state?.time, usedIds));
-  const nextEquip = { ...current };
-  for (const s of taken) nextEquip[s] = null;
   const prevEq = isObj(g.c.data?.equipment) ? g.c.data.equipment : {};
-  const removedLegacy = taken.filter((s) => !isObj(prevEq[s])).map((s) => current[s]);
+  const nextEquip = Object.fromEntries(EQUIP_SLOTS.map((s) => [s, isObj(prevEq[s]) ? prevEq[s] : null]));
+  for (const s of taken) nextEquip[s] = null;
+  const removedLegacy = taken.filter((s) => current[s]?._legacyFrom || !isObj(prevEq[s])).map((s) => current[s]);
   return {
     changes: {
       inv: (prev) => [...(prev || []), ...backs],
