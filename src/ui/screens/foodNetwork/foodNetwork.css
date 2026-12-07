@@ -1,0 +1,70 @@
+/* COOK-9 食业网（夜色精修）：平面色与细线，圆角只 0 / 2px，颜色只取 tokens；急报与欠租用朱红（--accent / --danger-text）。 */
+.fn-tab { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 20px; }
+.fn-col { min-width: 0; }
+.fn-sec { min-width: 0; padding-bottom: 12px; }
+.fn-sec-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); font-weight: normal; letter-spacing: 3px; color: var(--text-dim); }
+.fn-sec-label span { letter-spacing: var(--ls-none); font-size: var(--fs-2xs); }
+.fn-dim { color: var(--text-dim); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+.fn-sub { margin-top: 3px; color: var(--text-sub); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.fn-note { margin: 4px 0 8px; font-family: var(--font-note); font-size: var(--fs-md); line-height: var(--lh-normal); color: var(--note); }
+.fn-gold { color: var(--warn); font-weight: normal; }
+.fn-good { color: var(--good); }
+.fn-danger { color: var(--danger-text); }
+.fn-label { flex: none; color: var(--text-dim); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.fn-row, .fn-row-h { display: flex; align-items: baseline; gap: 8px; }
+.fn-row-h { justify-content: space-between; }
+.fn-row { padding: 4px 0; border-bottom: 1px solid var(--hairline); }
+.fn-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0; }
+
+.fn-shops { display: flex; flex-direction: column; gap: 8px; }
+.fn-shop { padding: 8px 10px; border: 1px solid var(--card-border); border-left: 2px solid transparent; border-radius: 2px; background: var(--bg-item); }
+.fn-shop[data-owned="false"] { background: none; }
+.fn-shop[data-here="true"] { border-left-color: var(--accent); }
+.fn-shop[data-alert="true"] { border-color: var(--accent); }
+.fn-shop-name { color: var(--text); }
+.fn-till { margin-top: 6px; font-size: var(--fs-sm); color: var(--text-sub); }
+.fn-incident { margin-top: 4px; padding-left: 8px; border-left: 2px solid var(--border); font-size: var(--fs-sm); color: var(--text-sub); }
+.fn-incident[data-status="open"] { border-left-color: var(--accent); color: var(--danger-text); }
+
+.fn-form { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--hairline); }
+.fn-opts { display: flex; flex-wrap: wrap; }
+.fn-dishes { max-height: 120px; overflow-y: auto; }
+.fn-op { padding: 3px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.fn-op[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.fn-bar { display: block; width: 100%; height: 3px; margin: 3px 0; }
+.fn-bar-track { fill: var(--bg-raise); }
+.fn-bar-fill { fill: var(--info); }
+.fn-bar[data-tone="good"] .fn-bar-fill { fill: var(--good); }
+.fn-bar[data-tone="warn"] .fn-bar-fill { fill: var(--warn); }
+.fn-bar[data-tone="danger"] .fn-bar-fill { fill: var(--danger-text); }
+
+.fn-app { padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+.fn-app[data-status="dead"], .fn-app[data-status="companion"] { opacity: 0.6; }
+.fn-dims { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 0 8px; font-size: var(--fs-xs); color: var(--text-sub); }
+.fn-recruit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; }
+.fn-select { max-width: 160px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+
+.fn-ledger { padding: 6px 10px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); font-size: var(--fs-sm); }
+.fn-ledger .fn-row-h + .fn-row-h { margin-top: 3px; }
+.fn-ledger-row { padding: 3px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-sm); color: var(--text-sub); }
+
+.fn-letter-row { display: flex; justify-content: space-between; width: 100%; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--hairline); border-left: 2px solid transparent; background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.fn-letter-row:hover { background: var(--bg-item); }
+.fn-letter-row[data-action="true"] { border-left-color: var(--accent); }
+.fn-letter-row[data-read="true"] { color: var(--text-sub); }
+.ui-modal-panel.fn-letter-panel { width: 480px; max-width: 92vw; }
+.fn-letter-text { margin: 8px 0; padding: 8px 10px; border-left: 2px solid var(--border); font-family: var(--font-body); font-size: var(--fs-md); line-height: var(--lh-normal); color: var(--text); white-space: pre-wrap; }
+
+.fn-price { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--text-sub); }
+.fn-step { width: 20px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); line-height: 1; cursor: pointer; }
+.fn-step:disabled { opacity: 0.4; cursor: not-allowed; }
+.fn-act { display: inline-flex; flex-direction: column; gap: 2px; margin: 2px 8px 2px 0; }
+.fn-btn { padding: 4px 12px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.fn-btn:hover { background: var(--bg-raise); }
+.fn-btn[data-variant="primary"] { border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); }
+.fn-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 767px) {
+  .fn-tab { grid-template-columns: minmax(0, 1fr); }
+}
