@@ -3269,3 +3269,7 @@
 .ui-btn.char-page-life-entry { margin-left: auto; margin-right: 12px; font-family: inherit; }
 .ui-btn.ceremony-entry { align-self: flex-start; font-family: inherit; }
 .og-entry-row { padding: 6px 18px 0; }
+
+/* 市井恶行（见义勇为）底部抉择行：沿用行动抉择行的外观；按钮是真 button，去掉浏览器默认字体 */
+.footer-crime-btn { font: inherit; font-size: var(--fs-xs); }
+.footer-crime-btn[data-choice="brave"] { border-color: var(--clay); }

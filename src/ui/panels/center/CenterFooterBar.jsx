@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import GroundItemStrip from "../../components/GroundItemStrip.jsx";
+import StreetCrimeCard from "../../components/StreetCrimeCard.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
@@ -140,6 +141,9 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
           ))}
         </div>
       )}
+
+      {/* 市井恶行（见义勇为）三路抉择：即时剧情后在底部多一行，紧贴行动抉择条、输入框之上 */}
+      <StreetCrimeCard onChoose={handlers.duelHandlers?.chooseCrime} />
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
 
