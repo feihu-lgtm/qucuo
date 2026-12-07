@@ -17,9 +17,9 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
         description: "祖灵殿百蛊齐鸣，五根黑木柱下的银铃无风自响。龙汐月捧出圣盟银符，麻九娘的赤蜈血令也在暗处发烫——你要捧哪一边？",
         completionFlag: ["quest_wx5_crown", "quest_wx5_crown_full", "quest_wx5_centipede"],
         choices: [
-          { flag: "quest_wx5_crown", label: "当众甩出暗账·拥银冠定圣盟", resolve: "combat", requiresFlag: ["quest_wx4_keep"], combatNpc: { name: "麻九娘", levelCap: 4 } },
-          { flag: "quest_wx5_crown_full", label: "当众甩出暗账·百蛊倾巢共讨土司", resolve: "combat", requiresFlag: ["quest_wx4_keep"], requiresFactionRep: { 五仙教: 100 }, combatNpc: { name: "麻九娘", levelCap: 4 } },
-          { flag: "quest_wx5_centipede", label: "随麻九娘早祭发难·挺赤蜈夺毒冠", resolve: "combat", requiresFlag: ["quest_wx4_poison"], combatNpc: { name: "龙汐月", levelCap: 4 } },
+          { flag: "quest_wx5_crown", label: "当众甩出暗账·拥银冠定圣盟", resolve: "combat", requiresFlag: ["quest_wx4_keep"], combatNpc: { name: "麻九娘", levelCap: 4 }, preBattle: "祭坛银灯通明，你当众甩出赤蜈暗账，麻九娘脸色铁青、银饰狂震，厉喝一声催动毒功扑上祭台，誓要将你与龙汐月一同抹杀。", aftermath: "麻九娘力竭跌坐阶下，众苗老见大势已去纷纷垂首归顺。龙汐月接过银冠稳步登坛，神色庄重地向你颔首定下圣盟。" },
+          { flag: "quest_wx5_crown_full", label: "当众甩出暗账·百蛊倾巢共讨土司", resolve: "combat", requiresFlag: ["quest_wx4_keep"], requiresFactionRep: { 五仙教: 100 }, combatNpc: { name: "麻九娘", levelCap: 4 }, preBattle: "暗账公之于众的刹那，百蛊坛铃声齐鸣。麻九娘目眦欲裂、孤注一掷扑上前来，祭坛四周蛊雾翻涌，决战一触即发。", aftermath: "麻九娘彻底落败被众长老押下，龙汐月高举银冠号令全教共讨土司府，百蛊齐应声震山谷，你与圣坛的盟约自此牢不可破。" },
+          { flag: "quest_wx5_centipede", label: "随麻九娘早祭发难·挺赤蜈夺毒冠", resolve: "combat", requiresFlag: ["quest_wx4_poison"], combatNpc: { name: "龙汐月", levelCap: 4 }, preBattle: "早祭鼓声骤急，你随麻九娘突然发难，龙汐月瞳孔微缩、冷叱一声拔刃迎上，银冠在火光下寒芒耀眼，祭台顿时乱作一团。", aftermath: "龙汐月重伤突围遁入夜色，麻九娘拾起染血毒冠放声大笑，拍着你的肩称你识时务——五仙教自此易主，赤蜈一脉独掌大权。" },
         ],
         onReach: {
           byFlag: {
@@ -82,7 +82,7 @@ export default { quest: {  wuxianjiao_5_yingguandingtan: {
         description: "云锦成衣铺的烟青蜀锦只剩最后一匹，掌柜把算盘打得噼啪响：「九十两，一文不少。」",
         completionFlag: "quest_wxs1_buy",
         choices: [
-          { flag: "quest_wxs1_buy", label: "掏九十两买下蜀锦", resolve: "none", requiresMoney: 90, narration: "锦缎入手又滑又沉，雨里看是灰青，灯下看是黛蓝。" },
+          { flag: "quest_wxs1_buy", label: "掏九十两买下蜀锦", resolve: "none", requiresMoney: 90, narration: "你爽快点出九十两银子交给布商，接过那匹珍稀蜀锦在掌心细细一抚——锦缎入手既滑又沉，垂坠生光，方才檐外细雨里望去原是素雅灰青，此刻凑近暖黄灯火却流转出一抹深邃黛蓝，果然名不虚传。" },
         ],
         onReach: {
           items: [{ name: "烟雨青蜀锦", fromCatalog: true }],

@@ -24,7 +24,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "玉石料场" },
         requiresFavor: { 苏宛: 30 },
         playerHint: "白天去天都镇玉石料场找苏宛，她这回像是有话没说圆。",
-        description: "事实要点：苏宛在赌石坊招呼你时，像是不小心说漏了某位熟客的私事——这是她故意露的破绽，以往的客人都借此套近乎。系统已裁定：本段只看玩家怎么接这句话。",
+        description: "赌石坊内灯影昏黄，苏宛一边替你斟茶一边闲谈，话锋一转竟像是无意间说漏了某位熟客的私事——她眼尾余光不动声色地瞥向你，这原是她故意留下的破绽，往日寻常客人都爱借此顺杆套近乎。她端着茶盏微微笑着，静看你如何接这一句。",
         completionFlag: "quest_suwan_cover",
         choices: [
           { flag: "quest_suwan_cover", label: "帮她圆话", resolve: "none",

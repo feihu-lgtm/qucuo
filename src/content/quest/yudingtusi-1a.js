@@ -32,7 +32,7 @@ export default { quest: {
             narration: "你一把扛起那半袋青稞扔上粮车，又让差役去下一家。身后哭声一片，白玛次仁拍着你的肩膀大笑。" },
           { flag: "quest_ts1_pay", label: "自掏五十两垫付", resolve: "none", requiresMoney: 50,
             narration: "你把五十两银子塞进白玛次仁手里：「账我替他们平了。」白玛次仁掂了掂，收鞭走人；才旦家的人红着眼冲你磕头。" },
-          { flag: "quest_ts1_protect", label: "护民抗差", resolve: "combat", combatNpc: { name: "巡捕营差役", levelCap: 2 } },
+          { flag: "quest_ts1_protect", label: "护民抗差", resolve: "combat", combatNpc: { name: "巡捕营差役", levelCap: 2 }, preBattle: "村头粮垛前哭声一片，巡捕营差役挥着刀鞘蛮横催粮，见你挺身护在老弱身前，领头差役冷哼一声拔刀劈来。", aftermath: "巡捕营差役被你杀得阵脚大乱，只得空手骂骂咧咧地退走。乡亲们含泪向你道谢，但你也清楚，土司府的梁子从此算是结下了。" },
         ],
         onReach: {
           byFlag: {
@@ -76,7 +76,7 @@ export default { quest: {
             narration: "你接住银袋揣进怀里，替他们把车辙扫平。回府的路上，你想好了该怎么跟格桑顿珠交差。" },
           { flag: "quest_ts2_evidence", label: "留证潜伏", resolve: "none",
             narration: "你装作收下银子，趁夜抄下粮车上的封条字号和押运人的名字，原封不动带回护卫厅。" },
-          { flag: "quest_ts2_burn", label: "火烧暗粮", resolve: "combat", combatNpc: { name: "红巾刀客", levelCap: 3 } },
+          { flag: "quest_ts2_burn", label: "火烧暗粮", resolve: "combat", combatNpc: { name: "红巾刀客", levelCap: 3 }, preBattle: "大草甸隐蔽粮仓外，守仓的红巾刀客见你举着火把逼近，厉声大喝提刀扑上，火光映得刀锋一片血红。", aftermath: "红巾刀客尽数被你击溃，你反手将火把掷入暗粮堆中，冲天火光瞬间照亮夜空，土司府囤积的私粮化作滚滚浓烟。" },
         ],
         onReach: {
           byFlag: {
@@ -171,10 +171,12 @@ export default { quest: {
         description: "校场四角亮起火把，白玛次仁奉陆福生密令率弓弩手围了上来：「格桑顿珠勾结外人、图谋不轨，拿下！」格桑顿珠把矛横在身前，看了你一眼。",
         completionFlag: ["quest_ts4_truth", "quest_ts4_regent", "quest_ts4_purge"],
         choices: [
-          { flag: "quest_ts4_truth", label: "并肩击退白玛次仁", resolve: "combat", combatNpc: { name: "白玛次仁", levelCap: 4 } },
-          { flag: "quest_ts4_regent", label: "击退白玛次仁·推举梅朵代管", resolve: "combat", requiresFavor: { 梅朵: 60 },
+          { flag: "quest_ts4_truth", label: "并肩击退白玛次仁", resolve: "combat", combatNpc: { name: "白玛次仁", levelCap: 4 }, preBattle: "古树林间暮雾森森，白玛次仁见真相败露，脸色阴沉如水，挥手率亲信拔刃围杀而来，企图将知情者尽数灭口。", aftermath: "白玛次仁捂着胸口踉跄退去，亲信死伤狼藉。你与同伴收刃立于古树之下，风过林梢，这场深藏多年的旧怨终于撕开了口子。" },
+          { flag: "quest_ts4_regent", label: "击退白玛次仁·推举梅朵代管", resolve: "combat", requiresFavor: { 梅朵: 60 }, preBattle: "林中杀气骤起，白玛次仁怒极反笑，提兵直扑而来阻止梅朵上位。你横身挡在梅朵身前，与她并肩迎击强敌。", aftermath: "白玛次仁败退而去，众人纷纷望向神色坚毅的梅朵。在你的力挺下，梅朵接过重担，大局的走向就此改写。",
             combatNpc: { name: "白玛次仁", levelCap: 4 } },
           { flag: "quest_ts4_purge", label: "铁腕清营·拿下格桑顿珠", resolve: "combat",
+          preBattle: "营盘内外火把通明，格桑顿珠见你铁腕清营，咬牙抽刀迎面厮杀，营中喊杀声四起，胜负全系于这一战。",
+          aftermath: "格桑顿珠兵刃脱手跪地受缚，营中骚乱随之平息。你收刃环视四周，铁腕之下，再无人敢心存异志。",
             requiresFlag: ["quest_ts3_burn"], requiresFactionRep: { [TS]: 80 }, combatNpc: { name: "格桑顿珠", levelCap: 5 } },
         ],
         onReach: {

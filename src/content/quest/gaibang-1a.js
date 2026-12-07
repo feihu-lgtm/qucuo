@@ -17,7 +17,7 @@ export default { quest: {
         description: "粮商一脚踩在米袋上，说这车米今天不给双倍价就别想下锅。白婶攥着汤勺，身后一排逃民不敢出声。",
         completionFlag: ["quest_gb1_fight", "quest_gb1_pay", "quest_gb1_expose"],
         choices: [
-          { flag: "quest_gb1_fight", label: "教训打手", resolve: "combat", combatNpc: { name: "粮商打手", levelCap: 2 } },
+          { flag: "quest_gb1_fight", label: "教训打手", resolve: "combat", combatNpc: { name: "粮商打手", levelCap: 2 }, preBattle: "粮铺门前米袋堆成小山，几名粮商打手挽起袖子抄着扁担围上来，横眉怒目地把讨粥的流民往泥地里推搡，你踏前一步拦在众人身前。", aftermath: "打手们被你放翻在地，扁担断成两截，粮商掌柜缩在柜台后脸色发白、连声答应开仓放粮。流民们围上来连连道谢，丐帮弟子拍着你的肩大笑称好。" },
           { flag: "quest_gb1_pay", label: "代付三十两", resolve: "none", requiresMoney: 30,
             narration: "你把三十两银子拍在米袋上。粮商愣了愣，收了银子悻悻走了；白婶回头往你怀里塞了一包干粮。" },
           { flag: "quest_gb1_expose", label: "揭穿掺沙", resolve: "none",
@@ -81,10 +81,10 @@ export default { quest: {
         giver: null,
         requireLocation: at("草甸边缘", "大草甸"),
         playerHint: "在大草甸边缘救下阿狗：击退血刀斥候，或施计引开。",
-        description: "乱石坡后，两名血刀门徒正踩着阿狗的手逼问情报筒的下落。",
+        description: "乱石坡后荒草凄凄，两名满身煞气的血刀门徒正死死踩着阿狗血肉模糊的手背，刀尖抵在他喉结边厉声逼问情报筒下落。阿狗咬破嘴唇死不松口，情势危在旦夕，救还是智取只在一念之间。",
         completionFlag: ["quest_gb2_fight", "quest_gb2_lure"],
         choices: [
-          { flag: "quest_gb2_fight", label: "击退血刀斥候", resolve: "combat", combatNpc: { name: "血刀斥候", levelCap: 4 } },
+          { flag: "quest_gb2_fight", label: "击退血刀斥候", resolve: "combat", combatNpc: { name: "血刀斥候", levelCap: 4 }, preBattle: "乱石坡后风声呜咽，两名血刀斥候正狠踩着阿狗的手腕逼问情报筒下落，见你现身，立刻弃了阿狗、拔出弯刀一左一右凶狠夹击。", aftermath: "两名斥候被你打得抱头鼠窜，跌跌撞撞逃向荒坡深处。你连忙扶起满手是血的阿狗，他颤抖着从怀里摸出沾泥的情报筒塞进你掌心，眼眶泛红连声道谢。" },
           { flag: "quest_gb2_lure", label: "施计引开", resolve: "none",
             narration: "你在坡那头点着一堆湿草，浓烟一起，两个斥候骂骂咧咧去追。你背起阿狗，从乱草里摸出那只沾血的油布情报筒。" },
         ],
@@ -164,7 +164,7 @@ export default { quest: {
         collect: { item: "土司私印批条", at: "大草甸·草甸深处", quality: "蓝", hint: "暗哨头目怀里那封盖土司私印的信" },
         completionFlag: ["quest_gb3_fight", "quest_gb3_stealth"],
         choices: [
-          { flag: "quest_gb3_fight", label: "正面击退暗哨", resolve: "combat", combatNpc: { name: "土司府巡捕暗哨", levelCap: 4 } },
+          { flag: "quest_gb3_fight", label: "正面击退暗哨", resolve: "combat", combatNpc: { name: "土司府巡捕暗哨", levelCap: 4 }, preBattle: "巷尾灯影昏暗，土司府巡捕暗哨察觉账目走漏，吹响骨哨便提刀拦住去路，眼神阴鸷，显然打算就地灭口。", aftermath: "暗哨们横七竖八倒在墙根呻吟，再无力追赶。你拍去衣摆尘土，护紧怀中核对妥当的账目，借着夜色穿巷离去。" },
           { flag: "quest_gb3_stealth", label: "潜行窃取批条", resolve: "none",
             narration: "你趁换岗摸到头目背后，抽走了他怀里那封信。信上盖的不是管家印，是土司私印：「逃户田产尽数充入府库，若有乡外乞丐多管闲事，格杀勿论。」" },
         ],
@@ -234,7 +234,7 @@ export default { quest: {
         description: "严九斤拎着老油青竹棒走上竹坪：「来，让老叫花子看看你的筋骨扛不扛得住这副担子。」",
         completionFlag: ["quest_gb4_spar_win", "quest_gb4_spar_yield"],
         choices: [
-          { flag: "quest_gb4_spar_win", label: "与严九斤拆招", resolve: "combat", combatNpc: { name: "严九斤", levelCap: 4 } },
+          { flag: "quest_gb4_spar_win", label: "与严九斤拆招", resolve: "combat", combatNpc: { name: "严九斤", levelCap: 4 }, preBattle: "严九斤把酒葫芦往腰后一别，粗壮双臂抱拳行了个江湖礼，眉宇间满是豪气：「少侠既愿替我丐帮分忧，先吃老严几招打狗棒法试试深浅！」", aftermath: "棒影骤停，严九斤收势大笑，重重拍了拍你的肩头震得衣袍作响：「好身手！老严这回服气了，往后分舵里但有差遣，绝不拿你当外人！」" },
           { flag: "quest_gb4_spar_yield", label: "认输求教", resolve: "none",
             narration: "你接了二十几合便收手认输。严九斤哈哈一笑：「肯认输的人，才扛得住事。」" },
         ],
@@ -295,7 +295,7 @@ export default { quest: {
         description: "胡三爷拄着铁拐蹲在草坡后头，朝坡下努了努嘴：七八个血刀部的探子围着一堆没冒烟的火，正盯着官道上的车辙。",
         completionFlag: ["quest_gb5_scouts"],
         choices: [
-          { flag: "quest_gb5_scouts", label: "与胡三爷、多吉拔掉暗哨", resolve: "combat", combatNpc: { name: "血刀部斥候小队", levelCap: 3 } },
+          { flag: "quest_gb5_scouts", label: "与胡三爷、多吉拔掉暗哨", resolve: "combat", combatNpc: { name: "血刀部斥候小队", levelCap: 3 }, preBattle: "荒草岗上夜风如刀，血刀部斥候小队正伏在暗处窥探动静。胡三爷乌铁拐一顿、多吉青竹棍横扫，你随之欺身而上，三人默契合围直扑暗哨。", aftermath: "眨眼间血刀暗哨尽数被拔除，胡三爷喘着粗气抹去额角汗珠，多吉兴奋地举棍欢呼。远处篝火安稳如常，你们拔掉了这颗钉子，连夜折返报信。" },
         ],
       },
       {

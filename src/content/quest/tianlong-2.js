@@ -25,7 +25,7 @@ export default { quest: {
         description: "后半夜曲子换了调，一个裹着土司府火漆斗篷的人掀帘进来，接过她袖里的一卷曲谱。纳兰露儿抬眼看见你，银铃停了。",
         completionFlag: ["quest_tlz1_seize", "quest_tlz1_trail"],
         choices: [
-          { flag: "quest_tlz1_seize", label: "当场擒下来接头的信使", resolve: "combat", combatNpc: { name: "土司府密使", levelCap: 3 } },
+          { flag: "quest_tlz1_seize", label: "当场擒下来接头的信使", resolve: "combat", combatNpc: { name: "土司府密使", levelCap: 3 }, preBattle: "客栈雅间灯影晃动，土司府密使发觉门外杀气骤临，猛地掀翻酒桌抽刃突围，企图将怀中密信销毁。", aftermath: "密使被你一掌震倒在地，手腕脱臼动弹不得。你俯身从他怀里抽出尚带体温的蜡封密信，楼下喧嚣渐歇，整场截杀干净利落。" },
           { flag: "quest_tlz1_trail", label: "放信使走，跟到暗道口", resolve: "none", narration: "你装醉伏在案上，等信使出帐再跟上去。他绕过军需坊，在一块松动的地板前停住，掀开就钻了下去——底下是一条斜阶，风里有陈粮的味道。" },
         ],
         onReach: {
@@ -75,7 +75,7 @@ export default { quest: {
         description: "青石地上三个圈。樊未离抱刀站在第三个圈里：「第一圈看你敢不敢进，第二圈看你退不退，第三圈看你认不认。」",
         completionFlag: "quest_tlz2_trial",
         choices: [
-          { flag: "quest_tlz2_trial", label: "踏进修罗三阵", resolve: "combat", combatNpc: { name: "樊未离", id: "resident_fanweili", levelCap: 5 } },
+          { flag: "quest_tlz2_trial", label: "踏进修罗三阵", resolve: "combat", combatNpc: { name: "樊未离", id: "resident_fanweili", levelCap: 5 }, preBattle: "修罗三阵杀气森然，樊未离立在阵眼冷目审视，沉声一喝挥兵压上，三道暗影同时封死退路，考较你在绝境下的胆魄与身手。", aftermath: "阵势应声而破，樊未离收兵后撤半步，眸中冷意化作几分赞许，微微颔首道：「能扛住修罗三阵不乱心神，你有资格踏进这扇门。」" },
         ],
         onReach: {
           items: [{ name: "断崖石室铜钥", category: "misc", quality: "蓝", desc: "樊未离给的断崖石室钥匙，铜柄上刻着修罗纹。" }],

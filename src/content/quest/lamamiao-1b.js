@@ -39,7 +39,7 @@ export default { quest: {
         // 护法之责须证在身：没在西厢受领白塔护法铜牌，塔阶上调不动守塔僧众。
         requiresItems: ["白塔护法铜牌"],
         choices: [
-          { flag: "quest_lama5_ambush", label: "死守塔阶", resolve: "combat", combatNpc: { name: "陆福生心腹毒弩手", levelCap: 5 } },
+          { flag: "quest_lama5_ambush", label: "死守塔阶", resolve: "combat", combatNpc: { name: "陆福生心腹毒弩手", levelCap: 5 }, preBattle: "白塔阶前杀机骤现，陆福生麾下的心腹毒弩手借着暮色张弓搭箭，淬毒箭镞寒光点点，直指塔门。你踏步挡在石阶正中，寸步不让。", aftermath: "毒弩手被你杀得溃不成军，丢下断弩仓皇遁入夜色。塔内钟声悠扬响起，僧众奔出扶起伤者，合十望向浑身尘土却安然无恙的你，满目感激。" },
         ],
       },
       {
@@ -93,7 +93,7 @@ export default { quest: {
         // 采药须持篓入山：空药篓不在身上，熊山口的草药带不回来。
         requiresItems: ["空药篓"],
         choices: [
-          { flag: "quest_lamay1_fight", label: "挺身击退血刀门徒", resolve: "combat", combatNpc: { name: "血刀门徒", levelCap: 3 } },
+          { flag: "quest_lamay1_fight", label: "挺身击退血刀门徒", resolve: "combat", combatNpc: { name: "血刀门徒", levelCap: 3 }, preBattle: "雪坡风雪卷地，几名血刀门徒正狞笑着拦截采药人，弯刀映雪生寒。你纵身跃下山坡挡在药篓前，厉声喝住这群凶徒。", aftermath: "血刀门徒见讨不到便宜，咒骂着捂伤退入风雪深处。惊魂未定的采药人连连磕头道谢，赶紧背起药篓随你护送下山。" },
           { flag: "quest_lamay1_evade", label: "智取避战救人", resolve: "none", narration: "你把一包药粉扬进风里，喊了声「雪崩」。两个血刀门徒抬头的工夫，老牧民已经牵着药马钻进了山坳。" },
         ],
         onReach: {
@@ -116,7 +116,7 @@ export default { quest: {
         requiresItems: ["霜雪紫草", "天山雪莲"],
         choices: [
           { flag: "flag_lamay1_share", label: "先分半数草药给玉泉寨急救", resolve: "none", narration: "你先把半篓草药送去玉泉寨。根敦不但不怪，反倒拍着你肩膀：「懂得变通，比懂药性要紧。」" },
-          { flag: "flag_lamay1_stock", label: "全部带回药堂按价入库", resolve: "none", narration: "根敦按价把草药入了库，多给了你一份药钱。" },
+          { flag: "flag_lamay1_stock", label: "全部带回药堂按价入库", resolve: "none", narration: "根敦蹲在药筐边逐一把草药捻起细看、闻过药香，满意地点了点头，唤小沙弥按市价称重入库，又额外从抽屉里多拣出一小锭碎银推到你手边，温声谢你这一趟辛苦。" },
         ],
         onReach: {
           money: 80,
@@ -180,12 +180,12 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "白塔", inner: "塔基石柱前院" },
         playerHint: "回白塔塔基石柱前院，决定这盏油灯与背后的情报怎么处置。",
-        description: "风从塔顶吹下来，油灯的鎏金在你手里发烫。",
+        description: "高原冷风自白塔顶层呼啸而下，经幡猎猎拍打石壁。那盏刻着外道纹样的鎏金油灯静静躺在你掌心，金属外壳仿佛仍带着余温般发烫——是原物奉还告知住持，还是交予罗布桑当众砸毁，全凭你定夺。",
         completionFlag: ["flag_lamat1_return", "flag_lamat1_official", "flag_lamat1_smash"],
         choices: [
-          { flag: "flag_lamat1_return", label: "原物奉还白塔，只告知住持", resolve: "none", narration: "住持叹息：「恶人犹有羞耻心，便是未绝的佛性。」" },
+          { flag: "flag_lamat1_return", label: "原物奉还白塔，只告知住持", resolve: "none", narration: "住持接过鎏金油灯，枯瘦手指轻轻摩挲过灯座上未熄的余灰，良久垂目合十发出一声幽长叹息，声音温厚如暮鼓：「恶人犹有羞耻心，便是未绝的佛性。施主肯留他一线体面，善哉。」" },
           { flag: "flag_lamat1_official", label: "交给锦官城都事柳青鸢", resolve: "none", narration: "你把油灯与梵衍那早年的大理行踪抄录交给柳青鸢。洛桑说：公道大过私情。" },
-          { flag: "flag_lamat1_smash", label: "交罗布桑当众砸毁外道油灯", resolve: "none", narration: "罗布桑一杵砸下，鎏金油灯碎在塔基石上。他难得笑了一声。" },
+          { flag: "flag_lamat1_smash", label: "交罗布桑当众砸毁外道油灯", resolve: "none", narration: "罗布桑接过油灯冷哼一声，抡起降魔杵当众重重砸下，只听「哐当」脆响，鎏金灯盏登时在塔基青石上碎作数片。素来肃穆的罗布桑看着满地残片，紧抿的嘴角竟难得牵起一丝冷峻笑意。" },
         ],
         onReach: {
           money: 120,
@@ -240,7 +240,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "喇嘛庙", inner: "素斋" },
         playerHint: "回素斋，罗布桑带着戒律僧来质问丹巴破戒食荤。",
-        description: "罗布桑把降魔杵往灶台边一顿：「丹巴，你可知罪？」",
+        description: "幽暗地窖内火光摇曳，罗布桑面如寒霜，将沉重降魔杵往石灶边重重一顿，震得碗碟乱颤，声如雷霆直逼丹巴：「丹巴，你可知罪？」丹巴脸色煞白浑身微颤，众人目光齐刷刷聚到你身上，看你如何裁断此事。",
         completionFlag: ["flag_lamaz1_truth", "flag_lamaz1_cover"],
         // 回寺须货在手：松茸干没取回来，无论遮掩还是坦白，这趟差都不算办完。
         requiresItems: ["重料松茸干"],

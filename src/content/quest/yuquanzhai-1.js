@@ -19,7 +19,7 @@ export default { quest: {
         playerHint: "阿索的牦牛被土司府差役往大草甸外牵，去浅沟拦住他们——动手赶人，或者掏30两赎回。",
         completionFlag: ["quest_yuquanzhai1_fight", "quest_yuquanzhai1_pay"],
         choices: [
-          { flag: "quest_yuquanzhai1_fight", label: "硬气——替牧民赶走差役", resolve: "combat", combatNpc: { name: "土司府差役", levelCap: 3 } },
+          { flag: "quest_yuquanzhai1_fight", label: "硬气——替牧民赶走差役", resolve: "combat", combatNpc: { name: "土司府差役", levelCap: 3 }, preBattle: "牧场栅栏旁，几名土司府差役正挥鞭驱赶牧童、强牵牦牛。你大喝一声跨步挡在牛群前，按刃与差役针锋相对。", aftermath: "差役们被你打得抱头鼠窜，再不敢沾牧群半步。小牧童欢喜地扑回牦牛身边，寨里牧民纷纷围上来对你竖起大拇指。" },
           { flag: "quest_yuquanzhai1_pay", label: "花三十两把牛赎回", resolve: "none", requiresMoney: 30,
             narration: "你数出三十两拍在差役手心。差役掂了掂，把牛缰绳丢还给你：「算这户今年运气好。」" },
         ],
@@ -145,7 +145,7 @@ export default { quest: {
         playerHint: "去大草甸深处石洼寻回曲措旧铜筹与断马蹄铁——可斩狼王，也可智取。",
         completionFlag: ["quest_yuquanzhai3_wolf", "quest_yuquanzhai3_sneak"],
         choices: [
-          { flag: "quest_yuquanzhai3_wolf", label: "斩了独眼狼王再取铜筹", resolve: "combat", combatNpc: { name: "独眼狼王", levelCap: 5 } },
+          { flag: "quest_yuquanzhai3_wolf", label: "斩了独眼狼王再取铜筹", resolve: "combat", combatNpc: { name: "独眼狼王", levelCap: 5 }, preBattle: "荒草谷口暮色如血，独眼狼王低伏身躯、喉间滚出雷鸣般的低吼，独目死死锁住你，猛然蹬石凌空扑来。", aftermath: "狼王发出一声凄厉哀嚎颓然倒地，狼群见首领伏诛纷纷夹尾四散。你平复呼吸，从草丛中拾起那枚沾泥的铜筹，任务终于得偿。" },
           { flag: "quest_yuquanzhai3_sneak", label: "声东击西，智取铜筹不动狼王", resolve: "none",
             narration: "一捧碎石丢向远坡，狼王竖耳扑去的空当，你已从石洼里摸出铜筹塞进怀里。丹增听了只笑：「腿比刀快，也是本事。」" },
         ],
@@ -204,7 +204,7 @@ export default { quest: {
         playerHint: "陪卓玛去狼曲上游取水收青稞，赶走砸坛索贿的巡捕。",
         completionFlag: "quest_yuquanzhai4_patrol",
         choices: [
-          { flag: "quest_yuquanzhai4_patrol", label: "与卓玛并肩驱走巡捕", resolve: "combat", combatNpc: { name: "土司府巡捕", levelCap: 4 } },
+          { flag: "quest_yuquanzhai4_patrol", label: "与卓玛并肩驱走巡捕", resolve: "combat", combatNpc: { name: "土司府巡捕", levelCap: 4 }, preBattle: "酒坊外火把摇曳，土司府巡捕踢开院门要强封青稞酒缸。卓玛咬牙护住酒坛，你立刻上前与她并肩横在巡捕身前。", aftermath: "巡捕被你们联手赶出院门，狼狈退回山道。卓玛长舒一口气，拍去围裙上的酒沫，笑着舀起一碗新酿递到你手边致谢。" },
         ],
         onReach: { exp: 2 },
       },
@@ -264,7 +264,7 @@ export default { quest: {
         playerHint: "随卓玛去贡措海湖畔见梅朵，击退灭口的刺客。",
         completionFlag: "quest_yuquanzhai5_fight",
         choices: [
-          { flag: "quest_yuquanzhai5_fight", label: "护住卓玛与梅朵，击退刺客", resolve: "combat", combatNpc: { name: "管家心腹刺客", levelCap: 5 } },
+          { flag: "quest_yuquanzhai5_fight", label: "护住卓玛与梅朵，击退刺客", resolve: "combat", combatNpc: { name: "管家心腹刺客", levelCap: 5 }, preBattle: "贡措海畔夜风凛冽，管家派来的心腹刺客借着水雾暴起发难，寒刃直指卓玛与梅朵。你骤然横身拦截，寒光碰撞溅起火星。", aftermath: "刺客见刺杀失手、重伤难支，咬牙退入湖畔苇丛逃之夭夭。你转身护住惊魂未定的卓玛与梅朵，湖面月色重归宁静，彼此的约定更加坚定。" },
         ],
         onReach: { exp: 3 },
       },

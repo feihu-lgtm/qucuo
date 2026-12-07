@@ -59,7 +59,7 @@ export default { quest: {  gaibang_join_xiaokao: {
         description: "三个蒙面人带着掘土机括和软筋散，正往土里下铲。其中一人怀里露出一截青铜鸟羽。",
         completionFlag: "quest_gbs1_fight",
         choices: [
-          { flag: "quest_gbs1_fight", label: "截杀盗墓客", resolve: "combat", combatNpc: { name: "蒙面盗墓客", levelCap: 3 } },
+          { flag: "quest_gbs1_fight", label: "截杀盗墓客", resolve: "combat", combatNpc: { name: "蒙面盗墓客", levelCap: 3 }, preBattle: "荒冢寒风骤起，蒙面盗墓客背着鼓囊囊的包袱正欲遁走，见你横身拦路，冷哼一声反手拔出洛阳铲与短刃直取要害。", aftermath: "盗墓客吃痛弃刃，捂着肋下连滚带爬逃入夜幕，包袱跌落在地露出一枚青铜鸟羽。你弯腰拾起鸟羽细看，微凉的古铜纹路在月光下隐隐生辉。" },
         ],
         onReach: { factionRep: { [GB]: 5 } },
         collect: { item: "青铜鸟羽饰", at: "广汉·鸭子河畔", quality: "蓝", hint: "盗墓客怀里掉出的那截青铜鸟羽" },
@@ -68,13 +68,13 @@ export default { quest: {  gaibang_join_xiaokao: {
         id: "return",
         requireLocation: at("三星镇西口集市"),
         playerHint: "天明把夺回的青铜鸟羽饰交还哑巴七，或私自拿去变卖。",
-        description: "哑巴七看着你手里的青铜鸟羽，没有伸手，只是等。",
+        description: "残墙风声低咽，哑巴七浑浊却执拗的目光死死落在你掌心那枚青铜鸟羽上，粗糙的手指在膝头攥紧又松开，终究没有伸手来抢，只沉默地仰脸望着你，静静等你的决定。",
         completionFlag: ["quest_gbs1_return", "quest_gbs1_sell"],
         choices: [
           { flag: "quest_gbs1_return", label: "交还鸟羽饰", resolve: "none",
             narration: "哑巴七领你到老槐树后的残碑前，竹板敲了三声。雾里走出一个戴青铜面具的人，接过鸟羽，回赠一包药粉，深深看了你一眼。哑巴七把半块刻纹竹板放进你手里。" },
           { flag: "quest_gbs1_sell", label: "私自变卖", resolve: "none",
-            narration: "你把鸟羽揣进怀里转身走了。身后竹板声停了，再没响起。" },
+            narration: "你垂眸掂了掂古铜鸟羽的分量，不动声色将其揣入怀中转身大步离去。寒风掠过荒街，身后那阵清脆敲了半辈子的竹板声戛然而止，直到你拐过街角，也再没有响起过一声。" },
         ],
         onReach: {
           byFlag: {
@@ -126,10 +126,10 @@ export default { quest: {  gaibang_join_xiaokao: {
         giver: null,
         requireLocation: at("暗巷入口", "锦官城"),
         playerHint: "去锦官城暗巷入口查黑药铺：教训恶商，或报官查封。",
-        description: "黑药铺的后屋里堆着一筐筐白粉，掌柜身后站着两个打手。",
+        description: "黑药铺后屋门窗紧闭，刺鼻的石灰与劣药味扑面而来，墙角堆着一筐筐掺假白粉。掌柜见你闯入脸色骤冷，缓缓退到两名虎背熊腰的打手身后冷笑审视，屋内剑拔弩张，只待你下一步表态。",
         completionFlag: ["quest_gbs2_fight", "quest_gbs2_report"],
         choices: [
-          { flag: "quest_gbs2_fight", label: "教训黑药铺恶商", resolve: "combat", combatNpc: { name: "黑药铺打手", levelCap: 3 } },
+          { flag: "quest_gbs2_fight", label: "教训黑药铺恶商", resolve: "combat", combatNpc: { name: "黑药铺打手", levelCap: 3 }, preBattle: "黑药铺后屋弥漫着刺鼻的劣药味，掌柜见假药败露脸色骤变，厉声招呼身后两名彪悍打手抄起铁尺扑上来灭口。", aftermath: "两名打手哀嚎倒地，药筐翻倒撒了一地掺假白粉。掌柜吓得扑通跪地磕头求饶，丐帮弟子随后涌入查封铺面，街坊们在门外拍手称快。" },
           { flag: "quest_gbs2_report", label: "报官查封", resolve: "none",
             narration: "你把一包假药粉送到都事府。当天下午，黑药铺的门上就贴了封条。" },
         ],
@@ -176,9 +176,9 @@ export default { quest: {  gaibang_join_xiaokao: {
         giver: null,
         requireLocation: at("破庙前院·粥棚与竹坪"),
         playerHint: "第一桩：胜过多吉。",
-        description: "多吉攥着牧羊青竹棍上了桩，脸涨得通红。",
+        description: "梅花桩上风吹衣摆，多吉双手紧紧攥着牧羊青竹棍纵身跃上木桩，一张黝黑脸庞涨得通红，既紧张又透着不服输的倔劲，冲你拱手喊了一声，正等着你上桩与他过招。",
         completionFlag: "quest_gbs3_duoji",
-        choices: [{ flag: "quest_gbs3_duoji", label: "与多吉过招", resolve: "combat", combatNpc: { name: "多吉", levelCap: 1, spar: true } }],
+        choices: [{ flag: "quest_gbs3_duoji", label: "与多吉过招", resolve: "combat", combatNpc: { name: "多吉", levelCap: 1, spar: true }, preBattle: "梅花桩上微风摇曳，多吉攥紧牧羊青竹棍、脸涨得通红，咬牙喝了一声率先递出第一棍，招式虽略显稚嫩却透着一股不服输的狠劲。", aftermath: "多吉脚下一滑险些跌下木桩，被你顺手一拉稳住身形。他挠着后脑勺咧嘴一笑，服气地抱拳道：「少侠好功夫，是我学艺不精，这杯酒我认罚！」" }],
         onReach: { factionRep: { [GB]: 5 } },
       },
       {
@@ -188,7 +188,7 @@ export default { quest: {  gaibang_join_xiaokao: {
         playerHint: "第二桩：过周小满这一关。",
         description: "周小满推了推缺腿的铜框镜，把铁算盘尺横在胸前：「我不跟你拼力气，只跟你算步数。」",
         completionFlag: "quest_gbs3_zhou",
-        choices: [{ flag: "quest_gbs3_zhou", label: "与周小满过招", resolve: "combat", combatNpc: { name: "周小满", levelCap: 3, spar: true } }],
+        choices: [{ flag: "quest_gbs3_zhou", label: "与周小满过招", resolve: "combat", combatNpc: { name: "周小满", levelCap: 3, spar: true }, preBattle: "周小满眯眼一笑，身形一矮滑步抢进，招式刁钻灵巧，专挑下盘与空门试探，嘴里还打趣着让你小心脚下。", aftermath: "你一招化解他的巧劲将其逼退半步，周小满拍了拍手哈哈大笑：「不愧是能闯到这儿的狠角色，我这三脚猫功夫算是露底了！」" }],
         onReach: { factionRep: { [GB]: 5 } },
       },
       {
@@ -196,10 +196,10 @@ export default { quest: {  gaibang_join_xiaokao: {
         giver: null,
         requireLocation: at("破庙前院·粥棚与竹坪"),
         playerHint: "第三桩：正面击退胡三爷，或撑满十招。",
-        description: "胡三爷把乌铁拐往地上一顿：「来！」",
+        description: "酒坛尚带着余温，胡三爷把沉甸甸的乌铁拐往青石板上一顿，震得尘土飞扬，醉眼陡然褪去浑浊精光四射，朗声喝道：「前面那两个小辈不算数，接住老叫花这根铁拐——来！」场中气氛骤然紧绷，静候你迎战。",
         completionFlag: ["quest_gbs3_win", "quest_gbs3_hold"],
         choices: [
-          { flag: "quest_gbs3_win", label: "击退胡三爷", resolve: "combat", combatNpc: { name: "胡三爷", levelCap: 3 } },
+          { flag: "quest_gbs3_win", label: "击退胡三爷", resolve: "combat", combatNpc: { name: "胡三爷", levelCap: 3 }, preBattle: "胡三爷把乌铁拐往青石板上一顿，震得尘土微起，醉眼陡然精光一闪：「前面两个小辈不算数，接住老叫花这根铁拐再说！」", aftermath: "铁拐收势稳稳点地，胡三爷抹了把胡须哈哈大笑，拎起酒坛倒了两碗烈酒递过一碗：「痛快！今儿这坛好酒，合该与少侠共饮！」" },
           { flag: "quest_gbs3_hold", label: "撑满十招", resolve: "none",
             narration: "第十招的拐风擦着你的耳朵过去，你脚下的竹桩晃了三晃，没倒。胡三爷咧嘴一笑：「算你过了！」" },
         ],

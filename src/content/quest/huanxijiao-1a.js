@@ -54,7 +54,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "天都香行" },
         completionFlag: "quest_huanxijiao2_s1",
         choices: [
-          { flag: "quest_huanxijiao2_s1", label: "擂台第一场：对「专程来品香」的愣头侠客", resolve: "combat", combatNpc: { name: "愣头侠客", levelCap: 1, hostile: false } },
+          { flag: "quest_huanxijiao2_s1", label: "擂台第一场：对「专程来品香」的愣头侠客", resolve: "combat", combatNpc: { name: "愣头侠客", levelCap: 1, hostile: false }, preBattle: "擂台四周香风浮动，那名自称「专程来品香」的愣头侠客满脸通红，憋着一股表现欲拔剑拱手，不等你开口便急吼吼抢攻上来。", aftermath: "愣头侠客被你几招卸去剑势跌出线外，坐在台下挠头叹气、满脸羞臊。看客席间爆发出一阵善意的哄笑，罗琦在帘后轻摇团扇，眼尾微扬。" },
         ],
         onReach: { exp: 2 },
       },
@@ -65,7 +65,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "天都香行" },
         completionFlag: "quest_huanxijiao2_bout2",
         choices: [
-          { flag: "quest_huanxijiao2_bout2", label: "擂台第二场：对使擒拿手的冒充者", resolve: "combat", streakFrom: "s1_tournament", combatNpc: { name: "擂台冒充者", levelCap: 2 } },
+          { flag: "quest_huanxijiao2_bout2", label: "擂台第二场：对使擒拿手的冒充者", resolve: "combat", streakFrom: "s1_tournament", combatNpc: { name: "擂台冒充者", levelCap: 2 }, preBattle: "第二场锣声未落，那名冒充者眼神阴冷、十指成爪暗藏擒拿狠劲，借着行礼之机骤然欺身直锁你咽喉，招招不似寻常切磋。", aftermath: "你反扣其腕将他压跪在地，顺势扯落他衣领间暗藏的异派腰牌。全场顿时一片哗然，罗琦眸光一冷，命人将这冒充者押下细审，望向你的眼神多了几分深意。" },
         ],
       },
       {
@@ -75,7 +75,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "天都香行" },
         completionFlag: "quest_huanxijiao2_bout3",
         choices: [
-          { flag: "quest_huanxijiao2_bout3", label: "擂台第三场：对外乡刀客", resolve: "combat", streakFrom: "s1_tournament", combatNpc: { name: "外乡刀客", levelCap: 2 } },
+          { flag: "quest_huanxijiao2_bout3", label: "擂台第三场：对外乡刀客", resolve: "combat", streakFrom: "s1_tournament", combatNpc: { name: "外乡刀客", levelCap: 2 }, preBattle: "外乡刀客沉默登台，手按厚背长刀缓步逼近，刀未出鞘已有一股久历沙场的凌厉气势扑面而来，台下喧嚣顿时静了三分。", aftermath: "长刀归鞘发出一声清越轻鸣，外乡刀客微一颔首，沉声道「承让」便利落跃下擂台。四周掌声雷动，你稳稳立于台心，赢得满堂喝彩。" },
         ],
       },
       {
@@ -93,7 +93,7 @@ export default { quest: {
         requireLocation: { district: "天都镇", inner: "香行内堂" },
         completionFlag: "quest_huanxijiao2_luoqi",
         choices: [
-          { flag: "quest_huanxijiao2_luoqi", label: "与罗琦切磋", resolve: "combat", combatNpc: { name: "罗琦", id: "resident_luoqi", levelCap: 4, hostile: false } },
+          { flag: "quest_huanxijiao2_luoqi", label: "与罗琦切磋", resolve: "combat", combatNpc: { name: "罗琦", id: "resident_luoqi", levelCap: 4, hostile: false }, preBattle: "罗琦轻笑一声步入场中，衣袂翻飞间暗香浮动，纤指微扬起手便是灵动凌厉的身法：「台下看客都散了，现在轮到我亲自试试你的成色。」", aftermath: "两人错身收势，罗琦拂了拂微乱的鬓发，眼底笑意真切了几分：「难怪能连过三场——这份底气，倒真没让我白看这一出戏。」" },
         ],
       },
       {
@@ -120,7 +120,7 @@ export default { quest: {
         },
       },
     ],
-    rewardText: "罗琦初步信任。识破冒充者额外好感+10，且后续管家情报更早解锁。",
+    rewardText: "赢得罗琦初步信任；若当场识破冒充者，她对你愈发另眼相看，后续管家动向也会更早透出口风。",
   },
 "huanxijiao_dive_1_caimaixiangliao": {
     id: "huanxijiao_dive_1_caimaixiangliao",
@@ -239,7 +239,7 @@ export default { quest: {
         onReach: { exp: 2, money: 100, items: [{ name: "天竺净心香", fromCatalog: true }, { name: "天竺净心香", fromCatalog: true }], quietFactionRep: { 欢喜教: 12, 喇嘛庙: 8 }, favorability: { "罗琦": 20, "梵衍那": 10 } },
       },
     ],
-    rewardText: "若玩家真诚回答，解锁「上次跟你说的那件事」这类后续主动提及的对话分支。",
+    rewardText: "若你以诚相待，日后她会主动记挂此事，在闲谈间再提起当日心声。",
   },
 "huanxijiao_dive_5_dizidegusi": {
     id: "huanxijiao_dive_5_dizidegusi",

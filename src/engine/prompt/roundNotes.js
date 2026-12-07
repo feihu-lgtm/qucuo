@@ -52,6 +52,8 @@ const placeLabel = (stage) => {
 // 判官双调用下模型是否还承担任务旗举证：必须与 runTurn 判官真实激活闸同源——
 // judgePipelineEnabled && extractionEnabled && 非 settle 回合。settle 回合不走判官，
 // 若仍提示「系统自会判定」，任务旗/旧通道的提示与现实再次矛盾（终审 blocker）。
+const QUEST_PROCESS_RULE = "【过程描写铁律】凡任务触发、阶段推进、道具转交、NPC托付与抉择收尾，须以具体的神态、动作、情绪转折、环境细节与江湖对白把过程铺陈出来，严禁写成干瘪的系统总结句（如「某人记起某事，当即摸出某物交给你，拜托你去某地」）；凡当前阶段存在待玩家抉择的分支，只写到局势悬停或对方开口询问、静候表态为止，绝不替玩家拍板，也不提前塞入交接道具。";
+
 export function shouldSuppressModelFlags(apiCfg, settleish) {
   return !!(apiCfg?.judgePipelineEnabled && apiCfg?.extractionEnabled) && !settleish;
 }
@@ -92,7 +94,7 @@ export function buildQuestStageNote({ questProgress, flags, varTree, char, room,
         // 推进完全靠 AI 吐 flag），这条提示仍是唯一的推进路径，照旧给。
         const scriptNonCombat = stage.choices?.length ? nonCombatFlags(stage) : [];
         if (stage.choices?.length && (questTriggerMode !== "script" || allCombat(stage) || !scriptNonCombat.length)) {
-          noteLines.push(`《${quest.title}》当前阶段：${stage.description}——这一步的推进由玩家在任务面板抉择（${stage.choices.map(c => c.label).join("／")}），叙事最多写到撞见此景，不要替玩家抉择，也不要在 flags_add 里加这一阶段的 flag`);
+          noteLines.push(`《${quest.title}》当前阶段：${stage.description}——这一步的推进由玩家在任务面板抉择（${stage.choices.map(c => c.label).join("／")}），叙事最多写到撞见此景、局势悬停或对方开口询问等待表态，不要替玩家拍板、不要提前塞入交接道具，也不要在 flags_add 里加这一阶段的 flag`);
         } else if (stage.choices?.length) {
           const combatTip = combatChoiceFlags(stage).size ? "（战斗分支须由玩家在任务面板开打，严禁在 flags_add 吐出战斗结果旗）" : "";
           noteLines.push(suppressModelFlags
@@ -127,7 +129,7 @@ export function buildQuestStageNote({ questProgress, flags, varTree, char, room,
       if (flagWorthy && hereFirst) {
         const firstNonCombat = first.choices?.length ? nonCombatFlags(first) : [];
         if (first.choices?.length && (questTriggerMode !== "script" || allCombat(first) || !firstNonCombat.length)) {
-          noteLines.push(`《${quest.title}》在此可开启——这一步的推进由玩家在任务面板抉择，叙事最多写到撞见此景，不要在 flags_add 加这一阶段的 flag`);
+          noteLines.push(`《${quest.title}》在此可开启——这一步的推进由玩家在任务面板抉择，叙事最多写到撞见此景、局势悬停或对方开口询问等待表态，不要替玩家拍板、不要提前塞入交接道具，不要在 flags_add 加这一阶段的 flag`);
         } else {
           noteLines.push(suppressModelFlags
             ? (needsGiver
@@ -140,7 +142,7 @@ export function buildQuestStageNote({ questProgress, flags, varTree, char, room,
       }
     }
   }
-  let note = noteLines.length ? `\n[任务阶段] ${noteLines.join("；")}。` : "";
+  let note = noteLines.length ? `\n[任务阶段] ${noteLines.join("；")}。\n${QUEST_PROCESS_RULE}` : "";
   // 本据点地上有哪些采集物在等着采（系统已注入到 room.items），提示 AI 心里有数：
   // 玩家若想采，直接顺势叙述（真正的入袋/推进由系统裁决，不劳 AI 动 items_add）。
   const cLines = collectPromptLines(room.name, { questProgress, quests: QUCUO_QUESTS, getCurrentStage, inv, innerRoomName });
@@ -157,7 +159,7 @@ export function buildQuestStageNote({ questProgress, flags, varTree, char, room,
 // flags_add 里重复结算任何奖励或状态】，避免双重发奖。
 export function buildForcedEventNote(forcedEvent, forcedEventNpc, targetWordCount) {
   if (!forcedEvent) return "";
-  return `\n[本步已定情节] 这一回合确定发生了下面这件事，请把它自然演绎进 output 正文（剧情/任务节点，篇幅给足，约 ${targetWordCount} 字，允许±15%浮动，有场景、有对话、有起伏，不要草草带过）：${forcedEvent}${forcedEventNpc ? `（关键人物：${forcedEventNpc}）` : ""}。严格要求：只写这一件事，不引入别的情节、不让其他角色突然登场、不铺垫别的伏笔；结果已定，不可改写、不可让它"没发生"或变成别的事。奖励与状态变化已由系统结算，【不要】在 delta / items_add / flags_add 里重复结算任何奖励或状态，只管写成生动正文。`;
+  return `\n[本步已定情节] 这一回合确定发生了下面这件事，请把它自然演绎进 output 正文（剧情/任务节点，篇幅给足，约 ${targetWordCount} 字，允许±15%浮动，须以具体的神态、动作、情绪转折、环境细节与江湖对白把过程铺陈出来，严禁写成干瘪的系统总结句如「某人记起某事，当即摸出某物交给你，拜托你去某地」）：${forcedEvent}${forcedEventNpc ? `（关键人物：${forcedEventNpc}）` : ""}。严格要求：只写这一件事，不引入别的情节、不让其他角色突然登场、不铺垫别的伏笔；结果已定，不可改写、不可让它"没发生"或变成别的事。奖励与状态变化已由系统结算，【不要】在 delta / items_add / flags_add 里重复结算任何奖励或状态，只管写成生动正文。`;
 }
 
 // 入场叙事：跨据点抵达新地点时，让本轮叙事先给一段"立此存照"的场景开场——

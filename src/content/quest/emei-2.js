@@ -36,7 +36,7 @@ export default { quest: {
         description: "虚白道姑立在坪边：「不必死战，守住阵脚或破她剑势即可。」",
         completionFlag: "quest_emei2_spar",
         choices: [
-          { flag: "quest_emei2_spar", label: "与照微切磋", resolve: "combat", combatNpc: { name: "照微", levelCap: 4, spar: true } },
+          { flag: "quest_emei2_spar", label: "与照微切磋", resolve: "combat", combatNpc: { name: "照微", levelCap: 4, spar: true }, preBattle: "演武坪松风清越，照微拔剑挽了个剑花，神色沉静而不失锐气：「施主既来问道，请先接贫尼几路回风拂柳剑。」", aftermath: "剑光一收，照微后撤半步归剑入鞘，微微喘息着合十施礼：「施主身法沉稳、招意通透，贫尼心服。」围观的峨眉弟子亦纷纷颔首赞叹。" },
         ],
       },
       {
@@ -44,7 +44,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "锦官城", inner: "峨眉剑庐" },
         playerHint: "带着两脉考语去峨眉剑庐见玄尘师太，当堂陈明己见。",
-        description: "玄尘师太听完两脉考语，抬眼问你：救民与除恶，孰先？",
+        description: "佛堂内檀烟袅袅，玄尘师太合上两脉呈上的考语，捻动念珠的手微微一停，清亮的目光落在你脸上，沉声问道：「两脉考校你皆已历过。如今贫尼只问一句——救民与除恶，孰先？」殿中静待你的回答。",
         completionFlag: ["quest_emei2_mercy", "quest_emei2_guard", "quest_emei2_both"],
         choices: [
           { flag: "quest_emei2_mercy", label: "慈悲为先", resolve: "none", narration: "你说救民先于杀贼。了因师太低眉一笑，把一卷手抄的清心普善咒塞到你手里。" },
@@ -95,7 +95,7 @@ export default { quest: {
         completionFlag: "quest_emei_cangjian_yinjian",
       },
     ],
-    rewardText: "开放隐藏房间「金顶静室·藏剑阁」。",
+    rewardText: "「金顶静室·藏剑阁」从此对你敞开。",
   },
 
   emei_3_minjiangjiuyue: {
@@ -127,7 +127,7 @@ export default { quest: {
         description: "古道两侧树影里飞出弩箭——唐门暗弩手和血刀门徒合伙截信，背后是土司管家陆福生的银子。青城护谷弟子闻声赶来援手。",
         completionFlag: "quest_emei3_ambush",
         choices: [
-          { flag: "quest_emei3_ambush", label: "击退截信伏兵", resolve: "combat", combatNpc: { name: "唐门暗弩手", levelCap: 3 } },
+          { flag: "quest_emei3_ambush", label: "击退截信伏兵", resolve: "combat", combatNpc: { name: "唐门暗弩手", levelCap: 3 }, preBattle: "江畔芦苇骤然无风自动，数道幽蓝弩箭破空袭来，唐门暗弩手自滩石后现身，冷声喝令留下密信，杀机瞬间封锁渡口。", aftermath: "暗弩手见偷袭失手、机括被毁，捂着伤臂钻入芦苇荡狼狈遁走。你拂去肩头断箭，确认怀中密信完好无损，江风吹散硝烟，渡口重归寂静。" },
         ],
       },
       {
@@ -182,10 +182,10 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "锦官城", inner: "暗巷入口" },
         playerHint: "去暗巷入口揪出抢药钱的泼皮，拾回他们抢走的旧银簪。",
-        description: "三个泼皮蹲在巷口分钱，脚边扔着一支旧银簪。",
+        description: "幽暗巷口青砖潮湿，三个游手好闲的泼皮正围蹲在墙根嘻嘻哈哈地分着铜钱，其中一人脚边泥水里赫然扔着一支略显陈旧的素银簪。此刻几人尚未察觉你已逼近，如何处置全凭你决断。",
         completionFlag: "quest_emeisub1_alley",
         choices: [
-          { flag: "quest_emeisub1_alley", label: "教训泼皮", resolve: "combat", combatNpc: { name: "暗巷泼皮", levelCap: 2 } },
+          { flag: "quest_emeisub1_alley", label: "教训泼皮", resolve: "combat", combatNpc: { name: "暗巷泼皮", levelCap: 2 }, preBattle: "暗巷墙角三个泼皮正掂着抢来的银簪嬉笑，见你堵住巷口，为首那人吐了口唾沫，抄起木棒骂骂咧咧地扑上来。", aftermath: "三个泼皮鼻青脸肿地瘫在墙根求饶，乖乖交出银簪与抢来的碎钱。你拾起那支略有磕痕的旧银簪吹去浮尘，冷眼喝退几人后转身走出暗巷。" },
         ],
       },
       {
@@ -193,7 +193,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "锦官城", inner: "慈济佛堂" },
         playerHint: "带上旧银簪去慈济佛堂，当了因师太的面替陈九求情，银簪托佛堂送还老妇。",
-        description: "铁莲和尚和了因师太都在佛堂，听你把来龙去脉说完。",
+        description: "佛堂烛火微晃，铁莲和尚眉峰紧锁、手按禅杖，了因师太则低眉垂目静听你把前因后果道尽。说完之后堂内陷入片刻沉寂，两位长辈双双抬眼望向你，静候你替此事求一个怎样的说法。",
         collect: { item: "旧银簪", at: "锦官城·暗巷入口", quality: "白", hint: "泼皮脚边扔着的那一支" },
         deliver: { item: "旧银簪", to: "了因师太" },
         completionFlag: ["quest_emeisub1_waive", "quest_emeisub1_penance"],
@@ -243,10 +243,10 @@ export default { quest: {
         id: "spar",
         requireLocation: { district: "锦官城", inner: "白猿台" },
         playerHint: "回白猿台把拳意拆给司徒瑛看，再与他切磋一场。",
-        description: "司徒瑛看你演完，两眼放光：「来，过两手！」",
+        description: "演武场边微风拂动衣袂，司徒瑛看完你演完招式，眼底骤然亮起热切战意，迫不及待地挽起袖口踏前半步，笑着扬声相邀：「好干净的架势！难得遇上顺眼的对手——来，咱们过两手！」她正兴致勃勃等你应战或婉拒。",
         completionFlag: "quest_emeisub2_spar",
         choices: [
-          { flag: "quest_emeisub2_spar", label: "与司徒瑛切磋", resolve: "combat", combatNpc: { name: "司徒瑛", levelCap: 2, spar: true } },
+          { flag: "quest_emeisub2_spar", label: "与司徒瑛切磋", resolve: "combat", combatNpc: { name: "司徒瑛", levelCap: 2, spar: true }, preBattle: "司徒瑛眼底战意大盛，足尖一点跃入场中，长剑斜指青石板笑道：「好久没见这等干净利落的架势了，来，放手过两招！」", aftermath: "两人收招而立，司徒瑛甩了甩震麻的手腕，非但不恼反而朗声大笑：「痛快！这一场切磋抵得上我闭门苦练半月！」她抬手抱拳，神色间满是惺惺相惜。" },
         ],
         collect: { item: "雪松劲枝", at: "顶峰·绝顶", quality: "绿", hint: "老白猿掰断扔下雪崖的那截" },
         deliver: { item: "雪松劲枝", to: "司徒瑛" },
@@ -305,7 +305,7 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "锦官城", inner: "铸剑坊" },
         playerHint: "去铸剑坊寻一块上等冷月玄铁。",
-        description: "铸剑坊的老师傅听说是簪娘要，从炉膛后翻出一块冷月玄铁。",
+        description: "铸剑坊内炭火正旺、火星四溅，老师傅听闻是替簪娘寻料，手里的铁钳顿了顿，抹了把额头热汗转身钻进炉膛后的暗格，小心捧出一块泛着幽蓝寒光的冷月玄铁递到你手里，叮嘱道：「这料子性子冷，好生带回去交给她。」",
         completionFlag: "quest_emeisub3_iron",
         collect: { item: "冷月玄铁", at: "锦官城·铸剑坊", quality: "蓝", hint: "铸剑坊炉膛后老师傅翻出的一块" },
       },
@@ -359,7 +359,7 @@ export default { quest: {
         description: "青石坪上，照微的剑走回风拂柳，铁莲的枪走降魔六合，一柔一刚织成密不透风的合击阵。「破得开，峨眉的剑才肯听你说话。」",
         completionFlag: ["quest_emei4_battle"],
         choices: [
-          { flag: "quest_emei4_battle", label: "堂堂正正破阵", resolve: "combat", combatNpc: { name: "剑枪合击阵·照微与铁莲和尚", levelCap: 4, spar: true } },
+          { flag: "quest_emei4_battle", label: "堂堂正正破阵", resolve: "combat", combatNpc: { name: "剑枪合击阵·照微与铁莲和尚", levelCap: 4, spar: true }, preBattle: "金顶云海翻涌，照微长剑如雪、铁莲和尚禅杖如雷，一柔一刚合围成阵。两人齐声低喝，佛光剑气交织压来，堂堂正正试你武学火候。", aftermath: "剑气与杖影倏然一收，照微与铁莲相视一笑，双双合十还礼。玄尘师太在殿阶上微微颔首，称你破阵不失章法、心性沉定，金顶之上松涛似也多了几分清朗。" },
         ],
       },
       {

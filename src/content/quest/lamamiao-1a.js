@@ -16,7 +16,7 @@ export default { quest: {
         description: "表层是好青稞，底层竟掺着受潮霉米，更藏着一封陆福生写给寺中暗桩的密条：「趁冬至前烧掉甲字号旧册。」押车差役见事败露，拔刀威吓。",
         completionFlag: ["quest_lama1_fight", "quest_lama1_awe"],
         choices: [
-          { flag: "quest_lama1_fight", label: "拔刀截车", resolve: "combat", combatNpc: { name: "土司府押车差役", levelCap: 5 } },
+          { flag: "quest_lama1_fight", label: "拔刀截车", resolve: "combat", combatNpc: { name: "土司府押车差役", levelCap: 5 }, preBattle: "山道弯口车轮吱呀，土司府押车差役见你拔刀横在路中，脸色骤沉、齐声喝骂，抽刀护在货车两侧摆开架势。", aftermath: "押车差役被打得丢盔弃甲、仓皇退走。你掀开油布查验车厢，果然见里面藏着见不得光的私货与账单，山风卷着经幡声，证据已稳稳落入你手。" },
           { flag: "quest_lama1_awe", label: "凭威望震慑", resolve: "none", narration: "你把密条往差役眼前一亮：「这字是谁的，你比我清楚。」差役脸色煞白，刀到底没敢拔出鞘。" },
         ],
         // 截下车队起出证物——霉米样本与密条真进背包，下一程去大殿禀报须带在身上。
@@ -202,7 +202,7 @@ export default { quest: {
         description: "第一关文斗问心，第三关在寒石阵中静守不动明王印三息；第二关，罗布桑提杵立在石阶尽头：「接我十招。」",
         completionFlag: "quest_lama4_trial",
         choices: [
-          { flag: "quest_lama4_trial", label: "与守塔僧团过招", resolve: "combat", combatNpc: { name: "白塔守塔护法僧", levelCap: 4, spar: true } },
+          { flag: "quest_lama4_trial", label: "与守塔僧团过招", resolve: "combat", combatNpc: { name: "白塔守塔护法僧", levelCap: 4, spar: true }, preBattle: "白塔地宫石阶幽深，守塔护法僧横杖当关，眼神澄明而肃穆：「经师旧训，无胆无力者不得入内——施主，得罪了！」", aftermath: "护法僧收杖合十，微微喘息着侧身让出石阶，神色间多了几分敬重：「施主招正气沉，确非妄闯之辈，请入内一观罢。」" },
         ],
       },
       {

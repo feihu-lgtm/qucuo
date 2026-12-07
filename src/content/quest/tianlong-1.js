@@ -15,7 +15,7 @@ export default { quest: {
         description: "厉天行提着人皮灯笼照你的脸，灯影里一排插在地上的刀还没擦干。血刀部的规矩，过路的要么留财，要么留命——西风隘里的天龙营，就是这么个进门法。",
         completionFlag: ["quest_tian1_hard", "quest_tian1_cold"],
         choices: [
-          { flag: "quest_tian1_hard", label: "硬骨——税不交给拦路的死人", resolve: "combat", combatNpc: { name: "血刀哨头·初七", id: "resident_xuedao_chuqi", levelCap: 4 } },
+          { flag: "quest_tian1_hard", label: "硬骨——税不交给拦路的死人", resolve: "combat", combatNpc: { name: "血刀哨头·初七", id: "resident_xuedao_chuqi", levelCap: 4 }, preBattle: "草甸风劲，血刀哨头初七横刀挡道，嘴角扯出残忍笑意，催促你交出过路血税。你冷笑一声按刃踏前，摆明分文不给。", aftermath: "初七捂着震裂的虎口连退数步，盯着你眼神惊疑不定，终究咬牙挥手带人退开草道。草甸长风猎猎，这一关你靠硬骨头闯了过去。" },
           { flag: "quest_tian1_cold", label: "冷眼——替刀客把牧民轰下道", resolve: "none", narration: "你冷眼按住那对牧民老小的牦牛缰，替刀客把人撵下了草甸。厉天行在灯影后笑出了声：识相。西风隘的路，直走往西。" },
         ],
         onReach: {

@@ -203,6 +203,15 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
   return { changes };
 }
 
+const QUEST_NARRATION_PROCESS_SPEC = "【过程描写规范】凡任务触发、阶段推进、道具转交、NPC托付与抉择收尾，须用具体的神态、动作、情绪转折、环境细节与江湖对白把过程铺陈出来，严禁写成干瘪的系统总结句（如「某人记起某事，当即摸出某物交给你，拜托你去某地」）。";
+const QUEST_NARRATION_CHOICES_SPEC = "当前阶段存在待玩家抉择的分支，只写到局势悬停或对方开口询问、静候表态为止，绝不替玩家拍板，也不提前塞入交接道具。";
+
+function formatQuestNarrationPrompt(raw, { hasChoices = false } = {}) {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  return `${text}\n${QUEST_NARRATION_PROCESS_SPEC}${hasChoices ? QUEST_NARRATION_CHOICES_SPEC : ""}`;
+}
+
 export function playLocalQuestStage(state, quest, choiceLabel, now) {
   const stage = getLocalQuestStage(quest, state);
   const error = (text) => ({ logs: [{ t: "sys", text }] });
@@ -232,7 +241,7 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   const nextHint = nextStageHintLine(quest, nextQp?.[quest.id]);
   return {
     ...advanced,
-    narrationPrompt: choice?.narration ?? stage.description,
+    narrationPrompt: formatQuestNarrationPrompt(choice?.narration ?? stage.description, { hasChoices: Boolean(!choice && stage.choices?.length) }),
     logs: [
       { t: "quest", text: `  ❖ 任务推进 「${quest.title}」${choice ? `——你选择：${choice.label}` : ""}` },
       ...(nextHint ? [nextHint] : []),

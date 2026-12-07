@@ -37,6 +37,7 @@ export default { quest: {
             flag: "quest_huachi1_fight",
             label: "当场出手擒拿私贩",
             resolve: "combat",
+            preBattle: "暗渠边水汽腥凉，偷洗毒货的私贩听见脚步声惊慌回头，眼见退路被断，索性拔出尖刀嘶吼着朝你猛扑过来。",
             combatNpc: { name: "偷洗毒货的私贩", levelCap: 2, hostile: true },
             aftermath: "【提示词要点】私贩战败伏法，搜出渡鸦黑羽，招供赃银藏于花池水渠暗埠石槽下。",
           },

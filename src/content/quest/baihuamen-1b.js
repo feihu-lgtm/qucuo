@@ -35,7 +35,7 @@ export default { quest: {  baihuamen_4_wuxianjiuan: {
         completionFlag: ["quest_bh4_sneak", "quest_bh4_fight"],
         choices: [
           { flag: "quest_bh4_sneak", label: "潜行取证·不惊蛇走账", resolve: "none", narration: "你贴着廊柱阴影翻身而出，账簿在怀里还带着蛇涎的凉。毒哨追丢了人，只在崖风里骂了两句。" },
-          { flag: "quest_bh4_fight", label: "硬闯夺账·打倒毒哨", resolve: "combat", combatNpc: { name: "麻九娘心腹毒哨", levelCap: 5 } },
+          { flag: "quest_bh4_fight", label: "硬闯夺账·打倒毒哨", resolve: "combat", combatNpc: { name: "麻九娘心腹毒哨", levelCap: 5 }, preBattle: "雾隐寨暗阁外毒雾弥漫，麻九娘的心腹毒哨听见脚步声骤然转身，腰间骨笛横到唇边，袖中淬毒短刃寒光一闪，厉声喝问来者何人。", aftermath: "毒哨闷哼倒地，骨笛滚落石阶摔成两截。你屏息推开暗阁木门，从案底翻出那本密密麻麻记着毒货往来的黑账，衣襟间仍萦绕着未散的腥甜药气。" },
         ],
         collect: { item: "麻九娘三方毒账", at: "雾隐寨·圣母沉香阁", quality: "蓝", hint: "私房暗格里那册三方毒账" },
       },
@@ -47,8 +47,8 @@ export default { quest: {  baihuamen_4_wuxianjiuan: {
         description: "藤桥头火把连成一条赤蜈。龙汐月握剑立在你身侧；阿芷的暗信也在此时送到——「别信苗疆的人，烧了她的通缉名册就回来。」",
         completionFlag: ["quest_bh4_reconcile", "quest_bh4_solo", "quest_bh4_betray"],
         choices: [
-          { flag: "quest_bh4_reconcile", label: "当众揭穿·助龙汐月平乱", resolve: "combat", combatNpc: { name: "麻九娘", levelCap: 5 } },
-          { flag: "quest_bh4_solo", label: "断尾独行·烧册撤出", resolve: "combat", combatNpc: { name: "五仙教追杀头目", levelCap: 4 } },
+          { flag: "quest_bh4_reconcile", label: "当众揭穿·助龙汐月平乱", resolve: "combat", combatNpc: { name: "麻九娘", levelCap: 5 }, preBattle: "祭坛火把猎猎作响，你当众抖开铁证，麻九娘脸色铁青、银饰震颤，厉笑一声挥袖放出腥风，与你及龙汐月正面撕破脸皮。", aftermath: "麻九娘披头散发跌坐阶前，眼底怨毒终究化作死灰。寨中苗众鸦雀无声，龙汐月缓步拾起坠地的银冠，深深望了你一眼，颔首示意这桩旧账终于算清。" },
+          { flag: "quest_bh4_solo", label: "断尾独行·烧册撤出", resolve: "combat", combatNpc: { name: "五仙教追杀头目", levelCap: 4 }, preBattle: "火舌吞没账册的刹那，廊外铜锣骤响，五仙教追杀头目带着杀意扑进院门，毒镖封死退路，冷笑声在夜风里格外刺耳。", aftermath: "你硬生生杀出一条血路，追杀头目捂着肩伤踉跄撞在柱上，眼睁睁看你翻墙没入夜色。身后火光映红半边竹林，你收刃调息，彻底斩断此间牵连。" },
           { flag: "quest_bh4_betray", label: "卖主求荣·投奔麻九娘", resolve: "none", narration: "你当着满寨人的面，把兰姐藏身昆明阁与《五仙毒典》残页的下落一字一句卖给了麻九娘。她抚掌大笑，赏银六百两——百花楼的名册上，从此没有你这号人。" },
         ],
         onReach: {
@@ -230,8 +230,8 @@ export default { quest: {  baihuamen_4_wuxianjiuan: {
         collect: { item: "染血家书与盐钱", at: "大草甸·草甸边缘", quality: "绿", hint: "解下彩雀脚筒里那封染血家书与碎银随身带好" },
         completionFlag: ["quest_bhs3_pay", "quest_bhs3_fight"],
         choices: [
-          { flag: "quest_bhs3_pay", label: "亮银打发·息事宁人", resolve: "none", requiresMoney: 20, narration: "你摸出二十两碎银塞过去，巡捕掂了掂分量，挥手放行。" },
-          { flag: "quest_bhs3_fight", label: "动武震退·亮家伙", resolve: "combat", combatNpc: { name: "土司巡捕", levelCap: 3 } },
+          { flag: "quest_bhs3_pay", label: "亮银打发·息事宁人", resolve: "none", requiresMoney: 20, narration: "你神色如常地从袖中摸出一小包二十两碎银，借着拱手施礼的工夫顺势塞进领头巡捕掌心。那巡捕指腹摩挲着银角掂了掂分量，紧绷的脸顿时松弛下来，哼了一声冲手下挥挥手放行。" },
+          { flag: "quest_bhs3_fight", label: "动武震退·亮家伙", resolve: "combat", combatNpc: { name: "土司巡捕", levelCap: 3 }, preBattle: "巡捕横眉竖眼伸手便来扯你衣襟下的包裹，嘴里不干不净地骂着私货充公。你眉梢一挑，干脆亮出兵刃横在身前，巷口顿时剑拔弩张。", aftermath: "几名巡捕被打得滚作一团，帽子歪斜、连声讨饶，再不敢多看包裹一眼。你收起兵刃整了整袖口，趁街角尚未围拢人群，从容迈步离去。" },
         ],
         onReach: {
           byFlag: {
