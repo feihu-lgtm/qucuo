@@ -132,8 +132,14 @@ describe("duel battle report", () => {
       expect(settleIdx).toBeGreaterThan(potIdx);
       expect(resultIdx).toBeGreaterThan(settleIdx);
       // 战后四段：结局事实行不再挂回填槽，结局描写与战果叙事都锚在【战果】行之后
-      expect(logs[endIdx].fillSlot ?? null).toBeNull();
+      expect(logs[endIdx].fillKey).toBeUndefined();
+      expect(logs[endIdx].fillSlot).toBeUndefined();
       expect(logs[resultIdx].fillSlots).toEqual(["end", "result"]);
+      expect(logs[resultIdx].fillSlot).toBe("result");
+      // Review：日志流把「有 fillKey、无 fillSlot」的非描写行当流式占位、按 fillKey 出渲染键——
+      // 同一批战报里不得有这种形状，否则结局行与【战果】行撞键、结局重复渲染
+      const streamShaped = logs.filter((e) => e.fillKey && !e.fillProse && e.fillSlot == null);
+      expect(streamShaped).toEqual([]);
     } finally {
       restoreStore();
     }

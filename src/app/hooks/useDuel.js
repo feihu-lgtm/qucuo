@@ -257,10 +257,12 @@ export function useDuel({
       // 战后四段铁序：① 战斗结算（逐回合事实、结局事实行、结算账卡、【战果】）→ ② 正文回填（结局描写、战果叙事，
       // 两槽都锚在【战果】行之后按序插回）→ ③ 市井恶行收场（下方 closeCrime，其描写锚在自己的标头下）→
       // ④ 同伴旁观搭话（回合后追加在末尾）。结局事实行不再挂回填槽，免得结局描写落到结算账卡之前。
+      // 结局事实行剥掉回填键（它不再等描写）；【战果】行保留自身的 result 槽再挂多槽——两行都不能是
+      // 「有 fillKey、无 fillSlot」的形状，否则会被日志流当成同一条流式占位、撞同一个渲染键（Review：结局重复渲染）
       const roundFacts = factLines.filter((entry) => entry.fillSlot !== DUEL_END_SLOT);
       const endFact = factLines.find((entry) => entry.fillSlot === DUEL_END_SLOT);
-      const settledEnd = endFact ? [{ ...endFact, fillSlot: null }] : [];
-      const anchoredResult = { ...resultLine, fillSlot: null, fillSlots: [DUEL_END_SLOT, DUEL_RESULT_SLOT] };
+      const settledEnd = endFact ? [(({ fillKey: _k, fillSlot: _s, ...rest }) => rest)(endFact)] : [];
+      const anchoredResult = { ...resultLine, fillSlots: [DUEL_END_SLOT, DUEL_RESULT_SLOT] };
       const orderedLogs = hasDuelHeader
         ? [settleLogs[0], ...roundFacts, ...settledEnd, ...settleLogs.slice(1), anchoredResult]
         : [...roundFacts, ...settledEnd, ...settleLogs, anchoredResult];

@@ -4,7 +4,7 @@ import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { EGG_BUSY_LABEL, clearEggPrizeOpen, eggPrizePending, markEggPrizeOpen, narrateEggPrize } from "./eggBackfill.js";
 import { afterDuel, flushAfterDuel, heldAfterDuelCount } from "./postDuelQueue.js";
 
-afterEach(() => { clearEggPrizeOpen(); sessionUiStore.setState({ mainBusyLabel: null, duelingNpc: null }); flushAfterDuel(); });
+afterEach(() => { clearEggPrizeOpen(); sessionUiStore.setState({ mainBusyLabel: null, duelingNpc: null, isMobile: false }); flushAfterDuel(); });
 
 describe("金蛋主栏加载态", () => {
   it("点下（过闸后开闸）即显示加载提示，清闸时一并清掉", () => {
@@ -26,6 +26,29 @@ describe("金蛋主栏加载态", () => {
     markEggPrizeOpen();
     await Promise.reject(new Error("boom")).finally(clearEggPrizeOpen).catch(() => {});
     expect(sessionUiStore.getState().mainBusyLabel).toBeNull();
+  });
+
+  it("手机端有效开蛋同步切到中栏；桌面端不动栏位", () => {
+    sessionUiStore.setState({ isMobile: true, mobileColumn: "left" });
+    markEggPrizeOpen();
+    expect(sessionUiStore.getState().mobileColumn).toBe("center");
+    clearEggPrizeOpen();
+    sessionUiStore.setState({ isMobile: false, mobileColumn: "left" });
+    markEggPrizeOpen();
+    expect(sessionUiStore.getState().mobileColumn).toBe("left");
+  });
+
+  it("被拒的领蛋不开闸，也就不会误切栏（只有过闸后才调 markEggPrizeOpen）", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/app/hooks/useScreenHandlers.js", "utf8");
+    const gateAt = src.indexOf("if (!gate.pass)");
+    expect(gateAt).toBeGreaterThan(-1);
+    expect(src.indexOf("markEggPrizeOpen();")).toBeGreaterThan(gateAt);
+  });
+
+  it("加载行出现时日志流会自动滚动：滚到底的副作用依赖 busyLabel", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/ui/panels/center/NarrativeLogFeed.jsx", "utf8")).toMatch(/\}, \[log, hidden, logEnd, busyLabel\]\);/);
   });
 
   it("不误清别的忙碌提示", () => {

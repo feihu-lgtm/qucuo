@@ -9,6 +9,7 @@ import "./ui/components/components.css";
 import "./ui/motion.css";
 import React, { lazy, Suspense, useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { prefersReducedMotion } from "./utils/viewport.js";
 import StartScreen from "./ui/screens/StartScreen.jsx";
 import ErrorBoundary from "./ui/components/ErrorBoundary.jsx";
 import { loadAutoSave, init as initSaves } from "./infra/saves.js";
@@ -97,8 +98,7 @@ function dismissStartupSplash() {
   const onTransitionEnd = (e) => {
     if (e.target === splash && e.propertyName === "opacity") finish();
   };
-  const reducedMotion = typeof window.matchMedia === "function"
-    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = prefersReducedMotion(); // 断点与设备判断只走 utils/viewport.js（U5）
   const raf = window.requestAnimationFrame(() => {
     splash.addEventListener("transitionend", onTransitionEnd);
     splash.classList.add("is-hidden");

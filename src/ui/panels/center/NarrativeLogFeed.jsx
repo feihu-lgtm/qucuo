@@ -234,7 +234,7 @@ export default function NarrativeLogFeed({
       behavior: addedNew && !isStreamingTail ? "smooth" : "auto",
       block: "end",
     });
-  }, [log, hidden, logEnd]);
+  }, [log, hidden, logEnd, busyLabel]); // busyLabel：开蛋等后台加载行出现时，玩家在底部附近就把它滚进视口
 
   const groups = [];
   let current = null;

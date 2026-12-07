@@ -25,9 +25,11 @@ let eggOpenPending = false;
 export function eggPrizePending() {
   return eggOpenPending;
 }
+// 只在过闸后的有效开蛋调用：手机端从左栏人物点开时同步切到中栏，否则加载行藏在看不见的栏里；
+// 被拒的领蛋（今日已开、不在场等）不走到这里，不会误切栏。
 export function markEggPrizeOpen() {
   eggOpenPending = true;
-  sessionUiStore.setState({ mainBusyLabel: EGG_BUSY_LABEL });
+  sessionUiStore.setState((s) => ({ mainBusyLabel: EGG_BUSY_LABEL, ...(s.isMobile ? { mobileColumn: "center" } : {}) }));
 }
 export function clearEggPrizeOpen() {
   eggOpenPending = false;
