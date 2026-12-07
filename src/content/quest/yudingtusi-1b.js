@@ -184,7 +184,7 @@ export default { quest: {  yudingtusi_side1_paoma_yishi: {
         requireLocation: FINALE_ROOM,
         giver: null,
         playerHint: "管家陆福生的毒弩伏兵藏在梁上；唐门站到你这边就没有伏兵。",
-        description: "大堂烛火猛地一晃，一直缩在廊柱阴影里的陆福生阴森一笑，猛然抬手一挥。高墙之上顿时响起密密麻麻的机括上弦声，无数淬毒弩箭自暗处瞄准院心，杀机已锁定众人退路。",
+        description: "大堂烛火猛地一晃，一直缩在廊柱阴影里的陆福生阴森一笑，猛然抬手冲梁上暗处挥出暗号。檐梁之上顿时气氛骤紧，究竟是千机毒弩已然上弦、还是唐门早已断了他的货而梁上空无一人，只在一瞬之间见分晓。",
         completionFlag: ["quest_ts5_ambush_none", "quest_ts5_ambush", "quest_ts5_ambush_spotted"],
         choices: [
           { flag: "quest_ts5_ambush_none", label: "唐门断了毒弩，梁上无人", resolve: "none", requiresFlag: [F.tangmenAlly],

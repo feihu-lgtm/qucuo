@@ -328,7 +328,7 @@ export default { quest: {
         description: "那人熬不过刑，招出半册毒经藏在试毒暗阁的暗格里，封皮上还有唐门的三瓣竹印。",
         completionFlag: "quest_tangs3_traitor",
         choices: [
-          { flag: "quest_tangs3_traitor", label: "拿下叛门余党", resolve: "combat", combatNpc: { name: "叛门余党", levelCap: 3, hostile: true }, preBattle: "破庙残垣间，叛门余党见无路可逃，眼露凶光抽刃反扑，袖底毒针齐发，妄图拉你垫背。", aftermath: "叛门余党被你悉数拿下缚住手脚，怀里那半册旧籍完好落在你手中。庙外山风渐歇，这场横跨两派的旧案终于水落石出。" },
+          { flag: "quest_tangs3_traitor", label: "拿下叛门余党", resolve: "combat", combatNpc: { name: "叛门余党", levelCap: 3, hostile: true }, preBattle: "破庙残垣间，叛门余党见无路可逃，眼露凶光抽刃反扑，袖底毒针齐发，妄图拉你垫背。", aftermath: "叛门余党被你悉数拿下缚住手脚，熬不住盘问终于咬牙招出那半册毒经就藏在试毒暗阁的暗格里——封皮上还留着唐门的三瓣竹印。山风渐歇，你记下暗阁方位，只待前去取出典籍再作定夺。" },
         ],
 
       },
