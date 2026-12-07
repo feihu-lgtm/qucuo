@@ -4,6 +4,7 @@
 //   collect 物未齐 / deliver 物不在包 / deliver 收件人不在当前内层房间 / flag 不属于本阶段。
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { dishesMeetCookReq, cookReqMinScore } from "./questCookGate.js";
+import { questStageConditions } from "./stageBrief.js";
 
 const normList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -59,6 +60,26 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
     }
   }
   return null;
+}
+
+// 替代模糊的「这一步还没到时候」：优先返回地点闸、复命闸原因，其次列出未满足的阶段条件或 playerHint。
+export function questNotYetReason(state, quest, stage, targetFlag) {
+  const rl = stage?.requireLocation;
+  if (rl?.district && state?.room?.name) {
+    const wrongDistrict = state.room.name !== rl.district;
+    const wrongInner = rl.inner && state.innerRoomName != null && state.innerRoomName !== rl.inner;
+    if (wrongDistrict || wrongInner) {
+      const place = rl.inner ? `${rl.district}·${rl.inner}` : rl.district;
+      const hint = stage.playerHint ? `——${stage.playerHint}` : "";
+      return `  「${quest.title}」这一步得去${place}${hint}`;
+    }
+  }
+  const blocked = questAdvanceBlocker(state, quest, stage, targetFlag);
+  if (blocked?.text) return blocked.text;
+  const unmet = questStageConditions(quest, stage, state || {}).filter((c) => !c.met).map((c) => c.label);
+  if (unmet.length) return `  「${quest.title}」条件未齐：${unmet.join("；")}。`;
+  if (stage?.playerHint) return `  「${quest.title}」提示：${stage.playerHint}`;
+  return `  「${quest.title}」当前阶段条件尚未满足，可打开任务面板查看详情。`;
 }
 
 // 任务要件在库判定（零价刷银/softlock 根治的统一出口，Review 三轮实证收敛）：

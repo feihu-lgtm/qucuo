@@ -59,7 +59,7 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
   // 战斗分支也必须真打（面板决斗通道），intake 选了也不能无战斗白捡战斗奖励。
   const combatFlags = new Set((stage.choices || [])
     .filter((choice) => choice.resolve === "combat" && choice.combatNpc)
-    .map((choice) => choice.flag));
+    .flatMap((choice) => [choice.flag, choice.loseFlag].filter(Boolean)));
   // 分支前提门槛：choice 自带的前置条件（requiresFlags 等）未满足时该分支旗不进候选——
   // questEngine advanceQuestStages 本来就用 isChoiceOpen 拒收关门分支，候选不能先漏出去。
   const closedFlags = new Set((stage.choices || [])
@@ -90,7 +90,7 @@ export function questAdvanceCandidates({
   for (const quest of quests) {
     if (!quest.stages?.length || quest.localOnly || quest.id === "snow_leopard_quest") continue;
     const prog = questProgress[quest.id];
-    if (prog?.status === "locked_by_exclusive" || prog?.status === "completed") continue;
+    if (prog?.status === "locked_by_exclusive" || prog?.status === "completed" || prog?.status === "failed") continue;
     if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
     const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char, varTree, cookMark: prog?.cookMark ?? 0 };
