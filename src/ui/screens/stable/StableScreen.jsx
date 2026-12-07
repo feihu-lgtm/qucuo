@@ -37,7 +37,7 @@ function StableScreen({ handlers = {} }) {
     [open, varTree, room, char, time, inv, flags, questProgress]);
   if (!open || !view) return null;
   return (
-    <ModalShell title="马厩" onClose={closeStable} layer="screen" panelClassName="stable-panel">
+    <ModalShell title="马厩" onClose={closeStable} layer="screen" className="stable-modal-root" panelClassName="stable-panel">
       <StableBody view={view} onStable={handlers.handlePaomaStable} />
     </ModalShell>
   );

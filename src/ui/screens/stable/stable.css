@@ -37,3 +37,11 @@
   .ui-modal-panel.stable-panel { width: auto; max-width: none; }
   .st-cols { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 手机端：跑马节等建筑界面全屏容器是 z-index 500（mobile.css .mobile-building-root），
+   从节庆里拉起马厩时要压在它上面；关掉马厩只撤这一层，下面的节庆界面原样还在（选中状态不丢）。 */
+@media (max-width: 767px) {
+  .ui-modal-root.stable-modal-root {
+    z-index: calc(var(--z-top) + 1) !important;
+  }
+}

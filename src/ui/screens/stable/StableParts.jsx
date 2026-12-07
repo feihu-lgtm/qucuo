@@ -27,8 +27,10 @@ function Act({ label, block, onClick, primary = false }) {
 const gainText = (gain) => Object.entries(gain).map(([k, v]) => `${k}+${v}`).join(" ");
 
 function HorseCard({ horse, onStable }) {
-  const [item, setItem] = useState(horse.feed.find((f) => !f.block)?.item || horse.feed[0]?.item || "");
-  const pick = horse.feed.find((f) => f.item === item);
+  // 选中的饲料吃完后会从 feed 里消失：按有效回退重算——先认原选，没了退到第一份可喂的，再退到第一份
+  const [selectedItem, setItem] = useState(horse.feed.find((f) => !f.block)?.item || horse.feed[0]?.item || "");
+  const pick = horse.feed.find((f) => f.item === selectedItem) || horse.feed.find((f) => !f.block) || horse.feed[0];
+  const item = pick?.item ?? "";
   return (
     <div className="st-horse" data-active={horse.active}>
       <div className="st-row-h">

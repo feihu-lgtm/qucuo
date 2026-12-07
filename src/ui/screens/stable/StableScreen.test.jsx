@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StableBody } from "./StableScreen.jsx";
 import { paomaStableView } from "../../../store/paomaStableView.js";
-import { openStable, sessionUiStore } from "../../../store/sessionUiStore.js";
+import { closeStable, openStable, sessionUiStore } from "../../../store/sessionUiStore.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -81,6 +81,40 @@ describe("马厩面板", () => {
     click([...cardB.querySelectorAll("button")].find((b) => b.textContent === "换作出赛马"));
     expect(onStable).toHaveBeenLastCalledWith("setActive", { horseId: "b" });
     expect([...host.querySelectorAll(".st-horse")][0].textContent).not.toContain("换作出赛马");
+  });
+
+  it("选中的饲料吃完后，喂料按有效回退提交剩下的料，不再提交已耗尽项（#923 Review）", () => {
+    const onStable = vi.fn();
+    const stable = { 世界: { 马厩: { horses: [horse("b", { 性子: "稳" })], active: "b" } } };
+    const before = view({ inv: [{ name: "黑豆健蹄料" }, { name: "雪山野蜂蜜" }], varTree: stable });
+    act(() => root.render(<StableBody view={before} onStable={onStable} />));
+    const card = () => host.querySelector(".st-horse");
+    act(() => {
+      const sel = card().querySelector("select");
+      sel.value = "雪山野蜂蜜";
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    // 蜂蜜吃完：背包里只剩黑豆料，卡片仍是同一个组件实例（选中态还记着蜂蜜）
+    const after = view({ inv: [{ name: "黑豆健蹄料" }], varTree: stable });
+    act(() => root.render(<StableBody view={after} onStable={onStable} />));
+    expect(card().querySelector("select").value).toBe("黑豆健蹄料");
+    click([...card().querySelectorAll("button")].find((b) => b.textContent === "喂料"));
+    expect(onStable).toHaveBeenLastCalledWith("feed", { horseId: "b", itemName: "黑豆健蹄料" });
+  });
+
+  it("手机端：马厩弹窗压过建筑全屏容器（跑马节）；关掉马厩只撤这一层、不动其他界面状态", () => {
+    const css = readFileSync("src/ui/screens/stable/stable.css", "utf8");
+    const tokens = readFileSync("src/ui/tokens.css", "utf8");
+    const mobile = readFileSync("src/ui/mobile.css", "utf8");
+    const zTop = Number(tokens.match(/--z-top:\s*(\d+)/)[1]);
+    const buildingZ = Number(mobile.match(/\.mobile-building-root\s*\{[^}]*?z-index:\s*(\d+)/)[1]);
+    const rule = css.match(/@media \(max-width: 767px\)\s*\{[^}]*\.ui-modal-root\.stable-modal-root\s*\{[^}]*z-index:\s*calc\(var\(--z-top\) \+ (\d+)\)/);
+    expect(rule).toBeTruthy();
+    expect(zTop + Number(rule[1])).toBeGreaterThan(buildingZ);
+    expect(readFileSync("src/ui/screens/stable/StableScreen.jsx", "utf8")).toContain('className="stable-modal-root"');
+    sessionUiStore.setState({ stableOpen: true, centerView: "festival-keep" });
+    closeStable();
+    expect(sessionUiStore.getState()).toMatchObject({ stableOpen: false, centerView: "festival-keep" });
   });
 
   it("不在马厩：喂料、歇蹄、换马都置灰并写明得回马厩", () => {
