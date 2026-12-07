@@ -9,8 +9,9 @@
 //     目前元朵朵的深夜温柔/v3蒙眼池）须实际私密场景才放行，显式指定也不豁免。
 //   ② 情境：生辰/私密深夜装/清晨/出战位 驱动的限时装——深夜温柔不再按
 //     「深夜+高好感」自动触发，只认本回合真实闺房心账（isPrivateMoment）。
-//   ③ 逐日换装：按（角色、年内日、心情桶）确定性挑一套，候选=窗口内节气服+
-//     常服主立绘，不跨节气抽服，同日同状态稳定，多套时避免与昨日重复
+//   ③ 逐日换装：每个游戏日按「开盘心情」（开盘前最新恩怨心账/怒气）选一套，
+//     候选=窗口内节气服+常服主立绘，不跨节气抽服；日内恒定（当日后续心情
+//     落进次日），候选≥2 时与昨日实穿严格不重样（当日衣章见 postCommit/dawnOutfit）
 //     （2026-12-07 bug 修：此前一格节气服穿满 15 天）。
 //   ④ 无候选：返回 null，回落默认主立绘。
 import { NPC_ART_PRIVATE_VARIANTS, NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
@@ -34,29 +35,38 @@ export function solarTermOfDay(day) {
 // 只有「刚真实发生的闺房/亲密」才算私密：该角色心账最新一条是闺房类
 // （闺房温存/闺房被迫/闺房勉强——judgerules/intimate.js 门禁放行才签发），
 // 且其 turn 落在当前回合或前一回合。深夜、高好感、情侣关系（已亲密/intimate 旗标）、
-// 地点名一律不等同私密。两条轮次口径都覆盖：
-//   · 搭话轮不推进时间——闺房条目 turn === time，当下与同小时的后续搭话仍算私密；
-//   · 行动轮提交后时间 +1（Devin Review 实证）——闺房条目 turn === time-1 也算
-//     「刚结束的那一幕」，留给正文渲染一小时余温；再推进一格（真正的退出动作）即恢复。
+// 地点名一律不等同私密——地点只在 turn===time-1 的余温分支里作「离开事发据点」
+// 的退出核对（事实里记的据点名 vs 当前据点），授予私密的从来只是闺房事实本身。
+// 两条轮次口径都覆盖：
+//   · 搭话轮不推进时间——闺房条目 turn === time，本小时现场（人还在原地）；
+//   · 行动轮提交后时间 +1——闺房条目 turn === time-1 是「刚结束的那一幕」，
+//     正文渲染一小时余温，且仅在玩家仍处事发据点时成立；跨据点即视为已退出。
 // 最新一条不是闺房（同小时里更晚的正常搭话）即视为已退出私密。
 export function isPrivateMoment(name, state = {}) {
   const entries = state?.varTree?.角色?.[name]?.心账;
   if (!Array.isArray(entries) || !entries.length) return false;
   const time = Number(state?.time);
   if (!Number.isFinite(time)) return false;
+  const hereNow = String(state?.room?.name || "");
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i];
     if (!e || typeof e !== "object") continue; // 历史字符串条目不参与私密判定
-    if (Number(e.turn) >= time - 1 && /^闺房/.test(String(e.summary || ""))) return true;
-    return false; // 只认最新一条
+    if (!/^闺房/.test(String(e.summary || ""))) return false; // 只认最新一条
+    if (Number(e.turn) === time) return true; // 本小时现场
+    if (Number(e.turn) === time - 1) {
+      // 行动轮余温：事实记的据点与当前一致（无记录按在场处理）才算仍在现场
+      const sceneAt = String(e.place || "");
+      return !sceneAt || !hereNow || sceneAt === hereNow;
+    }
+    return false;
   }
   return false;
 }
 
-// ── 心情桶（逐日换装输入，沿用既有账面数据，不新增情绪字段）──
-// 今日心情：最近一条恩怨心账 + 生气状态 → 顺心/不痛快/动怒；无账如常。
-// 昨日心情：今日开盘（dayStart）之前的最新恩怨心账——生气状态是当下字段不入历史。
-// 心账变化当日即时换装（同状态稳定），这就是「看她的心情」的确定性来源。
+// ── 开盘心情（逐日换装输入，沿用既有账面数据，不新增情绪字段）──
+// 开盘（dayStart）之前的最新恩怨心账 → 顺心/不痛快；当下怒气盖过账面 → 动怒；无账如常。
+// 心账只留 16 条，但「开盘前最新一条」永远是账里最新者——盖章发生在跨日提交那一刻，
+// 当日新账尚未落笔，不可能把开盘依据挤掉；盖章后当日不再重算，截断无害（见 dawnOutfit）。
 function moodFromEntries(entries, uptoTurnExclusive) {
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i];
@@ -68,9 +78,10 @@ function moodFromEntries(entries, uptoTurnExclusive) {
   return "如常";
 }
 
-function moodBucketOf(attrs) {
+// 开盘心情（盖章与无章回退共用同一式）：怒气是当下字段，开盘那一刻读到的就是开盘心情。
+export function dawnMoodOf(attrs, dayStart) {
   if (attrs?.生气状态?.active) return "动怒";
-  return moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : []);
+  return moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : [], dayStart);
 }
 
 // 从 state 收齐挑变体要用的字段（UI 调用方只管传 getState()）。
@@ -80,15 +91,16 @@ export function npcArtVariantContext(name, state = {}) {
   const attrs = state?.varTree?.角色?.[name] || {};
   return {
     hour: ((Math.floor(time) % 24) + 24) % 24,
+    day,
     dayOfYear: ((day - 1) % 360) + 1,
     term: solarTermOfDay(day),
     affection: Number(attrs?.好感度) || 0,
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
     override: attrs?.立绘 || null,
-    mood: moodBucketOf(attrs),
-    // 今日开盘心情（Devin Review 定版口径）：开盘前最新恩怨心账——开盘选衣的
-    // 消重样锚按它消解；当日新落的心账不进锚，心情变化走纯重掷。
-    moodDawn: moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : [], Math.floor(time / 24) * 24),
+    // 当日开盘衣章（commitRound 跨日时盖章）：{day, key, prevKey, mood}；日内恒定。
+    outfit: attrs?.开盘衣 || null,
+    // 无章回退用的开盘心情（与盖章同式现算）；已盖章时不消费。
+    moodDawn: dawnMoodOf(attrs, Math.floor(time / 24) * 24),
     privateNow: isPrivateMoment(name, state),
   };
 }
@@ -108,51 +120,60 @@ export function resolveFormArtName(name, companionState) {
   return meta.displayName || name;
 }
 
-// ── 逐日换装（2026-12-07 bug 修）：节气服不再一格穿满 15 天 ──
+// ── 逐日换装（2026-12-07 bug 修 + 主人口径定版）──
 // 候选 = 窗口内当前节气服 + 常服（null，回落 NPC_ART 主立绘）——
 // 「每个节气不会出现其他节气的衣服」由候选构造直接保证：节气服只在它自己的
 // 15 天窗口里进候选，绝不跨节气补格；无第二套时（未登记该节气）只好常服。
-// 挑选用 (角色|年内日|心情) 的确定性散列打底；同日同状态刷新/重渲染/存取档恒同值。
-// 心情与消重样的分工口径（Devin Review 两轮定版）：
-//   · 开盘选衣（心情自开盘未变）：与「昨日末穿着」消重样——心情未变时等于纯链，
-//     相邻日永不重样；昨日末穿着按开盘心情（moodDawn，今日开盘前最新恩怨心账，
-//     心账只留 16 条故更早心情史不可复原，取两日近似）链式消解到昨日。
-//   · 当日心情变化（心账新落一笔）：纯按新心情重掷当日散列，不再套消重样——
-//     两候选时「绝不撞昨日款」与「心情必可见反应」不可兼得，拍板取后者；
-//     新心情撞上开盘款/昨日款是可接受结果（她只是心情变了，不一定换衣）。
+//
+// 口径（主人拍板，替代 Devin 的「心情重掷可撞昨日款」取舍）：
+//   · 每个游戏日按「开盘心情」选衣，日内恒定——当日后续心情变化不重掷，
+//     落进次日开盘心情（次日的章按次日开盘前的最新心账签）。
+//   · 候选≥2 时相邻日严格不重样：与「昨日实穿」（章上记的 key）比对，同款顺移。
+//   · 可靠性：当日衣章由 commitRound 跨日时一次性签进 varTree（单一写入边界，
+//     postCommit/dawnOutfit.js），此后显示层只读章不重算——心账 16 条截断、
+//     当日心情再怎么变都不影响当日已定衣；存档/读档随 varTree 走，天然一致。
+//   · 无章回退（旧档首笔提交前 / GM 跳时后的首次渲染）：与盖章同式现算
+//     （开盘心情心账推 + 昨日章 key 消重样），下一笔提交即补章对齐。
 const strHash = (s) => {
   let h = 0;
   for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h;
 };
 
-export function dailyOutfitKey(name, table, ctx = {}) {
+// 当日候选（盖章与显示共用同一份构造）：窗口内节气服 + 常服。
+export function dailyOutfitCandidates(table, term) {
   const candidates = [];
-  if (ctx.term && Object.hasOwn(table, ctx.term)) candidates.push(ctx.term);
+  if (term && Object.hasOwn(table, term)) candidates.push(term);
   candidates.push(null); // 常服：NPC_ART 默认主立绘
+  return candidates;
+}
+
+// 选衣核心（盖章与回退共用同一式）：(角色|年内日|开盘心情) 散列打底，
+// 与昨日实穿同款则顺移一格——相邻日严格不重样；散列主导而非固定轮播，
+// 心情与日期都在散列里，换心情/换季节自然跳相。
+// prevOutfit 三态：undefined=无昨日记录（不做消重样）；null=昨日实穿常服；
+// 字符串=昨日实穿节气服。null 与 undefined 必须分开，否则常服会被误当作锚。
+export function dawnOutfitKeyOf(name, candidates, { dayOfYear, mood, prevOutfit }) {
+  const doy = Math.max(1, Math.floor(Number(dayOfYear) || 1));
+  const base = candidates[strHash(`${name}|${doy}|${mood || "如常"}`) % candidates.length];
+  if (prevOutfit === undefined) return base;
+  return base !== prevOutfit ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
+}
+
+export function dailyOutfitKey(name, table, ctx = {}) {
+  const candidates = dailyOutfitCandidates(table, ctx.term);
   if (candidates.length < 2) return candidates[0] ?? null;
-  const doy = Math.max(1, Math.floor(Number(ctx.dayOfYear) || 1));
-  const mood = ctx.mood || "如常";
-  const moodDawn = ctx.moodDawn || mood; // 今日开盘心情（开盘前最新恩怨心账；无历史即今日心情）
-  const baseAt = (d, m) => candidates[strHash(`${name}|${d}|${m}`) % candidates.length];
-  const chainAt = (d, m) => {
-    // 从年内第 1 天链式消解到 d：前一日「已定」结果决定当日的顺移方向。
-    // 情绪与日期都是状态派生量，链条只依赖 (name, d, m)，无隐藏状态。
-    let prev = baseAt(1, m);
-    for (let day = 2; day <= d; day += 1) {
-      const base = baseAt(day, m);
-      prev = base !== prev ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
-    }
-    return prev;
-  };
-  // 年内第 1 天没有昨日锚，直接取当日散列。
-  if (doy <= 1) return baseAt(1, mood);
-  // 当日心情变化：纯按新心情重掷，不套消重样。
-  if (mood !== moodDawn) return baseAt(doy, mood);
-  // 开盘选衣：昨日末穿着（按开盘心情消解）为锚，同款顺移一格。
-  const anchor = chainAt(doy - 1, moodDawn);
-  const base = baseAt(doy, mood);
-  return base !== anchor ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
+  // 当日已盖章：日内恒定，只读章不重算——心账截断/当日后续心情都动不了它。
+  const stamp = ctx.outfit;
+  if (stamp && Number(stamp.day) === Number(ctx.day)) {
+    return candidates.includes(stamp.key) ? stamp.key : candidates[0];
+  }
+  // 无章回退：与盖章同式现算；「昨日实穿」取章上 key（无章则没有消重样依据）。
+  return dawnOutfitKeyOf(name, candidates, {
+    dayOfYear: ctx.dayOfYear,
+    mood: ctx.moodDawn || "如常",
+    prevOutfit: stamp?.key,
+  });
 }
 
 // 挑变体键；name 没登记变体表或没有命中条件时返回 null。

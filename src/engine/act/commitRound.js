@@ -19,6 +19,7 @@ import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { warmTalkAffection } from "./postCommit/talkWarmth.js";
 import { burnIntimateTicket } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
+import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
 import { noteRoundCompleted } from "../../features/autosaveScheduler.js";
 import { applyPostResult } from "./postCommit/applyPostResult.js";
@@ -185,6 +186,11 @@ export function commitRound(d) {
   }
   applyPostResult(d, emitChoices({ choices: d.p.choices })); // 选项延时浮现
   if (!d.isTalk) d.setTime(t => t + 1);
+  // 当日开盘衣章：跨日（或旧档/GM 跳时后的首笔提交）一次性签定当日逐日换装，
+  // 显示层此后只读章不重算——心账截断与当日后续心情都动不了当日已定衣。
+  // 签在时间推进之后：此刻「开盘前最新心账」就是开盘心情，本回合刚落的
+  // 社交事实（turn 为推进前时间）正当计入；后续 handler 均不再写心账。
+  applyPostResult(d, stampDawnOutfits({ state: d.getGameState?.() || {} }));
   applyPostResult(d, writeMemoryNote({ // 小纸条·向量写入
     p: d.p, apiCfg: d.apiCfg, room: d.room, activeTarget: d.activeTarget,
     isTalk: d.isTalk, talkTarget: d.talkTarget, time: d.time, varTree: d.getGameState?.()?.varTree,

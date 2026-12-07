@@ -3,7 +3,9 @@ import { NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
 import {
   DUODUO_BIRTHDAY_DOY,
+  dailyOutfitCandidates,
   dailyOutfitKey,
+  dawnOutfitKeyOf,
   isPrivateMoment,
   npcArtVariantContext,
   npcArtVariantKey,
@@ -41,106 +43,123 @@ describe("npcArtVariantKey · 元朵朵", () => {
     // 立春窗口 15 天（doy 1-15）：每天的结果只能是 立春 服或常服(null)。
     for (let d = 1; d <= 15; d += 1) {
       for (const mood of ["如常", "顺心", "不痛快", "动怒"]) {
-        const pick = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood }));
-        expect([ "立春", null ], `doy=${d} mood=${mood}`).toContain(pick);
+        const pick = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", moodDawn: mood }));
+        expect(["立春", null], `doy=${d} mood=${mood}`).toContain(pick);
       }
     }
     // 相邻 15 天窗口（雨水）同理，立春服绝不跨窗出现。
     for (let d = 16; d <= 30; d += 1) {
-      const pick = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "雨水", mood: "如常" }));
+      const pick = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "雨水", moodDawn: "如常" }));
       expect(["雨水", null], `doy=${d}`).toContain(pick);
     }
   });
 
-  it("逐日有变化且相邻日不重复（候选≥2 时）", () => {
-    // 立春窗口 15 天逐日取样：相邻两天必不同，且整个窗口真的换过装。
-    const picks = [];
-    for (let d = 1; d <= 15; d += 1) {
-      picks.push(npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "如常" })));
-    }
-    for (let i = 1; i < picks.length; i += 1) {
-      expect(picks[i], `doy ${i + 1} 与前一日重样`).not.toBe(picks[i - 1]);
-    }
-    expect(new Set(picks).size).toBe(2);
-    // 跨年边界：大寒末日(doy 360) 与立春首日(doy 1=次年) 也算相邻，不得重样。
-    const lastOfWinter = npcArtVariantKey(DUO, ctx({ dayOfYear: 360, term: "大寒", mood: "如常" }));
-    const firstOfSpring = npcArtVariantKey(DUO, ctx({ dayOfYear: 1, term: "立春", mood: "如常" }));
-    expect(firstOfSpring).not.toBe(lastOfWinter);
-  });
-
-  it("同一天同状态恒稳定：重复调用与存档深拷贝往返一致", () => {
+  it("主人口径定版：已盖章当日恒定——重复调用、存档深拷贝往返、当日心账刷满 16 条都不换衣", () => {
+    const stampedKey = "立春";
     const s = state({
-      time: 24 * 40 + 10,
-      varTree: { 角色: { 元朵朵: { 好感度: 30, 心账: [{ tag: "恩", summary: "搭话投机", turn: 300 }] } } },
+      time: 24 * 12 + 10, // 第 13 天，立春窗口内
+      varTree: { 角色: { 元朵朵: { 好感度: 30,
+        心账: [{ tag: "恩", summary: "搭话投机", turn: 200 }],
+        开盘衣: { day: 13, key: stampedKey, prevKey: null, mood: "顺心" } } } },
     });
     const a = npcArtVariantKey(DUO, npcArtVariantContext(DUO, s));
-    const b = npcArtVariantKey(DUO, npcArtVariantContext(DUO, s));
-    const reloaded = npcArtVariantContext(DUO, JSON.parse(JSON.stringify(s))); // 存档导出再导入
-    expect(a).toBe(b);
-    expect(npcArtVariantKey(DUO, reloaded)).toBe(a);
+    expect(a).toBe(stampedKey);
+    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, s))).toBe(a);
+    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, JSON.parse(JSON.stringify(s))))).toBe(a); // 存档导出再导入
+    // 当日心账刷满 16 条（把开盘依据截断挤出账本）+ 当日心情翻脸：已盖章不重算。
+    const flooded = {
+      ...s,
+      varTree: { 角色: { 元朵朵: { ...s.varTree.角色.元朵朵,
+        心账: Array.from({ length: 20 }, (_, i) => ({ tag: "怨", summary: `当日新账${i}`, turn: 24 * 12 + 1 + i })),
+        生气状态: { active: true, reason: "被调侃嫁妆" } } } },
+    };
+    expect(npcArtVariantContext(DUO, flooded).moodDawn).toBe("动怒"); // 回退口径确实已被截断搅动
+    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, flooded))).toBe(stampedKey); // 章不动
   });
 
-  it("心情参与换装：心账恩怨变化当日即时换衣，且各心情全天稳定", () => {
-    // 任取立春窗口内一天：四种心情各自稳定，且窗口内至少有一天心情不同则衣不同。
+  it("无章回退与盖章同式：开盘心情散列选衣，昨日章 key 消重样", () => {
+    const s = state({
+      time: 24 * 40 + 10,
+      varTree: { 角色: { 元朵朵: { 好感度: 30,
+        心账: [{ tag: "恩", summary: "赠核桃糕", turn: 300 }],
+        开盘衣: { day: 40, key: "立春", prevKey: null, mood: "如常" } } } },
+    });
+    // day 41 未盖章：回退按开盘心情（turn 300 < dayStart 960）顺心现算，并与昨日实穿(立春)消重样。
+    const c = npcArtVariantContext(DUO, s);
+    expect(c.moodDawn).toBe("顺心");
+    expect(c.outfit.day).toBe(40);
+    expect(dawnOutfitKeyOf(DUO, dailyOutfitCandidates(NPC_ART_VARIANTS[DUO], "立春"),
+      { dayOfYear: c.dayOfYear, mood: "顺心", prevOutfit: "立春" }))
+      .toBe(npcArtVariantKey(DUO, c));
+  });
+
+  it("心情参与选衣：四种开盘心情窗口内至少有一天衣不同；生气走动怒桶", () => {
     let moodChangesPick = false;
     for (let d = 1; d <= 15 && !moodChangesPick; d += 1) {
-      const calm = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "如常" }));
-      const upset = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "不痛快" }));
+      const calm = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", moodDawn: "如常" }));
+      const upset = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", moodDawn: "不痛快" }));
       if (calm !== upset) moodChangesPick = true;
     }
     expect(moodChangesPick).toBe(true);
-    // 生气状态走「动怒」桶（沿用既有字段，不伪造情绪数据）。
+    // 生气状态（沿用既有字段，不伪造情绪数据）开盘时进「动怒」桶。
     const sAngry = state({
       time: 24 * 3 + 8,
       varTree: { 角色: { 元朵朵: { 生气状态: { active: true, reason: "被调侃嫁妆" } } } },
     });
-    expect(npcArtVariantContext(DUO, sAngry).mood).toBe("动怒");
+    expect(npcArtVariantContext(DUO, sAngry).moodDawn).toBe("动怒");
     expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, sAngry)))
-      .toBe(npcArtVariantKey(DUO, ctx({ dayOfYear: 4, term: "立春", mood: "动怒" })));
+      .toBe(npcArtVariantKey(DUO, ctx({ dayOfYear: 4, term: "立春", moodDawn: "动怒" })));
   });
 
-  it("开盘选衣消重样（心情未跨夜变化）：四心情全窗口相邻日不重样（Devin Review 定版口径）", () => {
+  it("相邻日严格不重样（候选≥2，主人拍板）：固定心情逐日交替，任意心情切换也与昨日实穿不同——跨节气、跨年", () => {
+    const cands = dailyOutfitCandidates(NPC_ART_VARIANTS[DUO], "立春");
     const MOODS = ["如常", "顺心", "不痛快", "动怒"];
-    for (const m of MOODS) {
-      const picks = [];
-      for (let d = 1; d <= 15; d += 1) {
-        picks.push(npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: m, moodDawn: m })));
-      }
-      for (let i = 1; i < picks.length; i += 1) {
-        expect(picks[i], `${m} doy ${i + 1} 与前一日重样`).not.toBe(picks[i - 1]);
-      }
-      expect(new Set(picks).size, `${m} 全窗口只穿一件`).toBe(2);
-    }
-  });
-
-  it("当日心情变化纯重掷：新心情命中开盘被排除的款时也换衣（Devin 精化口径）", () => {
-    // Devin 实证场景：立春第 2 日午间开盘穿常服，同日心账新落一笔恩（如常→顺心）。
-    // 顺心当日散列命中立春服——旧口径被消重样排除、衣不变；新口径纯重掷，立春服上屏。
-    const opening = npcArtVariantKey(DUO, ctx({ dayOfYear: 2, term: "立春", mood: "如常", moodDawn: "如常" }));
-    expect(opening).toBeNull(); // 常服
-    const rerolled = npcArtVariantKey(DUO, ctx({ dayOfYear: 2, term: "立春", mood: "顺心", moodDawn: "如常" }));
-    expect(rerolled).toBe("立春");
-    // 真实链路：同日两份 state，开盘前历史一致，仅一份当日新落心账 → 当日即时换衣。
-    const sBase = state({ time: 24 * 1 + 12, varTree: { 角色: { 元朵朵: { 好感度: 20 } } } });
-    const sGift = state({
-      time: 24 * 1 + 12,
-      varTree: { 角色: { 元朵朵: { 好感度: 20, 心账: [{ tag: "恩", summary: "赠核桃糕", turn: 24 * 1 + 6 }] } } },
-    });
-    const cBase = npcArtVariantContext(DUO, sBase);
-    const cGift = npcArtVariantContext(DUO, sGift);
-    expect(cBase.mood).toBe("如常");
-    expect(cBase.moodDawn).toBe("如常");
-    expect(cGift.mood).toBe("顺心");
-    expect(cGift.moodDawn).toBe("如常");
-    expect(npcArtVariantKey(DUO, cGift)).not.toBe(npcArtVariantKey(DUO, cBase));
-  });
-
-  it("心情未变时与纯链行为一致：moodDawn 缺省回落今日心情", () => {
+    // 真实节奏一：一天一个开盘心情、心情不变——逐日交替（「每天不一样」的硬要求）。
+    let worn;
+    const fixed = [];
     for (let d = 1; d <= 15; d += 1) {
-      const withHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心", moodDawn: "顺心" }));
-      const noHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心" }));
-      expect(withHist, `d=${d}`).toBe(noHist);
+      worn = dawnOutfitKeyOf(DUO, cands, { dayOfYear: d, mood: "如常", prevOutfit: worn });
+      fixed.push(worn);
     }
+    for (let i = 1; i < fixed.length; i += 1) {
+      expect(fixed[i], `doy ${i + 1} 与前一日重样`).not.toBe(fixed[i - 1]);
+    }
+    expect(new Set(fixed).size).toBe(2);
+    // 真实节奏二：昨日任意开盘心情（含一天内多次心情变化后的次日），今日任意心情——
+    // 新章必 ≠ 昨日实穿。
+    for (let d = 2; d <= 15; d += 1) {
+      for (const mPrev of MOODS) {
+        const yesterday = dawnOutfitKeyOf(DUO, cands, { dayOfYear: d - 1, mood: mPrev, prevOutfit: undefined });
+        for (const m of MOODS) {
+          const key = dawnOutfitKeyOf(DUO, cands, { dayOfYear: d, mood: m, prevOutfit: yesterday });
+          expect(key, `doy=${d} ${mPrev}→${m}`).not.toBe(yesterday);
+        }
+      }
+    }
+    // 跨节气（立春末 → 雨水首）：候选换格仍不重样。
+    const rainCands = dailyOutfitCandidates(NPC_ART_VARIANTS[DUO], "雨水");
+    expect(dawnOutfitKeyOf(DUO, rainCands, { dayOfYear: 16, mood: "如常", prevOutfit: worn })).not.toBe(worn);
+    // 跨年（大寒末日 doy 360 → 次年立春首日 doy 1）：章按绝对日签，doy 回环也相邻。
+    const winterLast = dawnOutfitKeyOf(DUO, dailyOutfitCandidates(NPC_ART_VARIANTS[DUO], "大寒"),
+      { dayOfYear: 360, mood: "如常", prevOutfit: worn });
+    expect(dawnOutfitKeyOf(DUO, cands, { dayOfYear: 1, mood: "如常", prevOutfit: winterLast })).not.toBe(winterLast);
+  });
+
+  it("当日后续心情不换当日衣：日内恒定，新账落进次日开盘心情", () => {
+    const stampedKey = null; // 常服
+    const s = state({
+      time: 24 * 41 + 12,
+      varTree: { 角色: { 元朵朵: { 好感度: 30,
+        开盘衣: { day: 42, key: stampedKey, prevKey: "立春", mood: "如常" },
+        心账: [{ tag: "怨", summary: "当日拌嘴", turn: 24 * 41 + 6 }] } } },
+    });
+    const c = npcArtVariantContext(DUO, s);
+    // 当日新账（turn ≥ dayStart）不进开盘心情——这就是「日内恒定」的机制面。
+    expect(c.moodDawn).toBe("如常");
+    expect(npcArtVariantKey(DUO, c)).toBe(stampedKey); // 已盖章：当日不重掷
+    // 同一份新账在次日开盘（time 推进到 day 43）成为次日心情，驱动次日新章。
+    const nextDay = npcArtVariantContext(DUO, state({ ...s, time: 24 * 42 + 8 }));
+    expect(nextDay.moodDawn).toBe("不痛快");
   });
 
   it("显式指定（剧情/调试写 角色.立绘）最优先，未登记的键被忽略", () => {
@@ -219,15 +238,25 @@ describe("isPrivateMoment · 实际私密场景判据", () => {
     expect(isPrivateMoment("卓玛", base)).toBe(false);
   });
 
-  it("行动轮（提交后时间 +1，Devin Review）：闺房条目 turn===time-1 是「刚结束的那一幕」，余温一小时；再推进一格即恢复公开", () => {
-    // 行动轮亲密：事实以回合前时间 300 落账，提交后 time=301——正文渲染时不能已经退出。
-    const afterCommit = { time: 301, ...heartOf([{ tag: "恩", summary: "闺房被迫", turn: 300 }]) };
+  it("行动轮（提交后时间 +1，Devin Review）：闺房条目 turn===time-1 是「刚结束的那一幕」，余温只认仍在事发据点；离场即恢复公开", () => {
+    // 行动轮亲密：事实以回合前时间 300 落账（place 记下事发据点），提交后 time=301——正文渲染时不能已经退出。
+    const afterCommit = {
+      time: 301,
+      room: { name: "鱼定村" },
+      ...heartOf([{ tag: "恩", summary: "闺房被迫", turn: 300, place: "鱼定村" }]),
+    };
     expect(isPrivateMoment(DUO, afterCommit)).toBe(true);
-    // 同小时的后续搭话轮不推进时间 → 仍在余温内；随后任意推进时间的行动（真正的退出）→ 恢复。
+    // 同小时的后续搭话轮不推进时间 → 仍在余温内；再推进一格（真正的退出）→ 恢复。
     expect(isPrivateMoment(DUO, { ...afterCommit, time: 301 })).toBe(true);
     expect(isPrivateMoment(DUO, { ...afterCommit, time: 302 })).toBe(false);
+    // 旧事实无 place / 当前无 room：无从核对，按仍在现场处理（宁可少漏判，不凭空加地点推断）。
+    const noPlace = { time: 301, ...heartOf([{ tag: "恩", summary: "闺房被迫", turn: 300 }]) };
+    expect(isPrivateMoment(DUO, noPlace)).toBe(true);
+    // 玩家已离开事发据点（未推进时间也照样核对）：余温立即收束。
+    expect(isPrivateMoment(DUO, { ...afterCommit, room: { name: "打箭炉" } })).toBe(false);
+    expect(isPrivateMoment(DUO, { ...afterCommit, room: null })).toBe(true);
     // 搭话轮亲密后玩家离开：条目留在 turn===time（未推进时）仍私密；推进两格后同上恢复。
-    const talkScene = { time: 300, ...heartOf([{ tag: "恩", summary: "闺房温存", turn: 300 }]) };
+    const talkScene = { time: 300, room: { name: "鱼定村" }, ...heartOf([{ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" }]) };
     expect(isPrivateMoment(DUO, talkScene)).toBe(true);
     expect(isPrivateMoment(DUO, { ...talkScene, time: 302 })).toBe(false);
   });
@@ -246,16 +275,20 @@ describe("npcArtVariantContext · state 取数", () => {
     expect(solarTermOfDay(361)).toBe("立春");
   });
 
-  it("好感度/显式指定/出战位/心情/私密标记都读得到", () => {
+  it("好感度/显式指定/出战位/开盘章/开盘心情/私密标记都读得到", () => {
     const s = state({
-      varTree: { 角色: { 元朵朵: { 好感度: 55, 立绘: "军装", 心账: [{ tag: "恩", summary: "赠松子糖", turn: 12 }] } } },
+      time: 24 * 2, // 第 3 天：turn 12 是前日落账，正当开盘心情依据
+      varTree: { 角色: { 元朵朵: { 好感度: 55, 立绘: "军装", 心账: [{ tag: "恩", summary: "赠松子糖", turn: 12 }],
+        开盘衣: { day: 3, key: "立春", prevKey: null, mood: "如常" } } } },
       companionState: { adv_duo: { unlocked: true, active: true, data: { name: "元朵朵" }, label: "元朵朵" } },
     });
     const c = npcArtVariantContext(DUO, s);
     expect(c.affection).toBe(55);
     expect(c.override).toBe("军装");
     expect(c.isActiveCompanion).toBe(true);
-    expect(c.mood).toBe("顺心");
+    expect(c.day).toBe(3);
+    expect(c.outfit).toEqual({ day: 3, key: "立春", prevKey: null, mood: "如常" });
+    expect(c.moodDawn).toBe("顺心"); // 回退口径：dayStart(48) 前最新恩账
     expect(c.privateNow).toBe(false);
     expect(npcArtVariantKey(DUO, c)).toBe("军装");
   });
