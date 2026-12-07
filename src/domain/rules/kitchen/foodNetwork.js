@@ -2,7 +2,7 @@
 // 全是纯函数：数值按「日序 × 店名」种子确定性算死，零 AI；落账由 features 经 applyResult 写 varTree.世界.食业（ai:false）。
 // 只读既有烹饪账（RECIPES / 灶艺.privateRecipes / COOKWARE），不改 cooking.js、culinaryArts.js、cookAlchemy.js。
 import { seededRand } from "../../../utils/seededRandom.js";
-import { COOKWARE, RECIPES } from "../economy/cooking.js";
+import { COOKWARE, RECIPES, isRecipeUnlocked } from "../economy/cooking.js";
 
 export const APPRENTICE_CAP = 6;
 export const SHOP_CAP = 4;
@@ -104,8 +104,8 @@ const COOKWARE_NAMES = new Set(COOKWARE.filter((c) => !c.default && !c.brewOnly)
 export const isShopPot = (name) => COOKWARE_NAMES.has(name);
 
 // 菜单只认既有菜谱与本人私房谱（只读）；返回 { name, technique, materials } 或 null。
-export function menuDishOf(name, privateRecipes = []) {
-  const r = RECIPES.find((x) => x.name === name);
+export function menuDishOf(name, privateRecipes = [], unlockedRecipes = []) {
+  const r = RECIPES.find((x) => x.name === name && isRecipeUnlocked(x, unlockedRecipes));
   if (r) return { name: r.name, technique: r.technique, materials: r.materials || [], private: false };
   const p = (privateRecipes || []).find((x) => x?.name === name);
   if (p) {

@@ -13,7 +13,7 @@ import {
 import {
   foodNetworkContext, probeCollect, probeDelegate, probeOpenShop, probeReclaimPot, probeRecruit, probeTrain, shopPinId,
 } from "../features/buildings/foodNetwork.js";
-import { RECIPES } from "../domain/rules/economy/cooking.js";
+import { RECIPES, isRecipeUnlocked } from "../domain/rules/economy/cooking.js";
 import { cookLedgerOf } from "../domain/rules/economy/cookArt.js";
 import { resolveNpcById } from "../domain/rules/npc/resolveNpcById.js";
 import { slainNames } from "../domain/rules/combat/lethal.js";
@@ -81,10 +81,12 @@ export function openShopOptions(state) {
   // 闲置锅按背包槽位逐口列出：同名两口也各是一项（PR #921 Review），提交时仍按后端契约给锅名串（同名选两口就传两次）
   const pots = inv.map((it, slot) => ({ slot, name: nameOf(it) })).filter((p) => p.name && isShopPot(p.name));
   const potNames = pots.map((p) => p.name);
-  const privateRecipes = cookLedgerOf(state).privateRecipes;
-  const dishes = [...RECIPES.map((r) => r.name), ...privateRecipes.map((r) => r.name)]
+  const ledger = cookLedgerOf(state);
+  const privateRecipes = ledger.privateRecipes;
+  const unlockedRecipes = ledger.unlockedRecipes;
+  const dishes = [...RECIPES.filter((r) => isRecipeUnlocked(r, unlockedRecipes)).map((r) => r.name), ...privateRecipes.map((r) => r.name)]
     .filter((d, i, all) => all.indexOf(d) === i)
-    .filter((d) => !(site?.meatless && isMeatDish(menuDishOf(d, privateRecipes))));
+    .filter((d) => !(site?.meatless && isMeatDish(menuDishOf(d, privateRecipes, unlockedRecipes))));
   const managers = Object.values(net.apprentices)
     .filter((a) => isGraduated(a) && !managerShopOf(net, a.npcId) && personStatus(state, a.name) === "ok")
     .map((a) => ({ npcId: a.npcId, name: a.name }));

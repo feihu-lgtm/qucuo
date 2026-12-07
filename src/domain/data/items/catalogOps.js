@@ -188,6 +188,7 @@ export function consumableOfItem(item) {
   // 字符串名老调用（背包按钮服食等）按名查图鉴——与改造前 consumeItem 行为一致。
   if (typeof item === "string") item = item ? { name: item } : null;
   if (!item || typeof item !== "object") return null;
+  if (item.darkDish || item.spoiled) return null;
   if (item.consumable) return item.consumable;
   if (!item.noCatalog && item.name && CATALOG_INDEX[item.name]?.consumable) {
     return CATALOG_INDEX[item.name].consumable;

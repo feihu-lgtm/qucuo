@@ -242,7 +242,7 @@ export function cookMeal(state, {
     // 只限馊/毒驱动的黑暗——单纯火候差（低分）的烂菜照原口径趁热吃，不改 COOK-4 既有行为。
     nextInventory.push({
       name: dish.name || "无名黑暗料理", category: "food", quality: "白",
-      darkDish: true, ...(verdict.toxicLoad > 0 ? { toxic: verdict.toxicLoad } : {}),
+      darkDish: true, noCatalog: true, ...(verdict.toxicLoad > 0 ? { toxic: verdict.toxicLoad } : {}),
       tags: ["食品", "菜肴"], desc: `馊坏失手的${techniqueId}菜，闻着就劝退——或许有别处用场。`,
     });
   } else if (dish.hpDelta > 0) {

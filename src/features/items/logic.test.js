@@ -167,3 +167,68 @@ describe("PR-4A 菜谱配方研读解锁与烹饪栏闭环", () => {
     gameStore.setState(prevStore);
   });
 });
+
+describe("PR #941 Devin Review 追修回归", () => {
+  it("除狗不理包子配方外，其余 18 份新配方卷轴均已登记至 ITEM_DISTRIBUTION 商铺来源", async () => {
+    const { RECIPES } = await import("../../domain/rules/economy/cooking.js");
+    const { ITEM_DISTRIBUTION } = await import("../../domain/data/items/distribution.js");
+    const purchasable = RECIPES.filter((r) => r.requiresUnlock && r.scrollName !== "狗不理包子配方");
+    expect(purchasable).toHaveLength(18);
+    for (const r of purchasable) {
+      const entry = ITEM_DISTRIBUTION[r.scrollName];
+      expect(entry, r.scrollName).toBeTruthy();
+      expect(entry.regions.length, r.scrollName).toBeGreaterThan(0);
+      expect(entry.shopTypes.length, r.scrollName).toBeGreaterThan(0);
+    }
+  });
+
+  it("口头点菜（如买麻婆豆腐/买包子）不会子串误匹配到配方卷轴；指名买配方则正常成交", async () => {
+    const { planVerbalPurchase } = await import("../../domain/rules/npc/npcShop.js");
+    const shelf = [
+      { name: "麻婆豆腐配方", category: "misc", tags: ["食谱"], recipeName: "麻婆豆腐", buyPrice: 30, qty: 2 },
+      { name: "狗不理包子配方", category: "misc", tags: ["食谱"], recipeName: "狗不理包子", buyPrice: 30, qty: 1 },
+    ];
+    expect(planVerbalPurchase(shelf, "买一份麻婆豆腐", 100).status).toBe("notFound");
+    expect(planVerbalPurchase(shelf, "买两个包子", 100).status).toBe("notFound");
+    const exactBuy = planVerbalPurchase(shelf, "买一份麻婆豆腐配方", 100);
+    expect(exactBuy.status).toBe("deal");
+    expect(exactBuy.item.name).toBe("麻婆豆腐配方");
+  });
+
+  it("变质/黑暗料理成菜（darkDish/spoiled）绝不沿用图鉴新鲜成菜的回血与增益", async () => {
+    const { consumableOfItem } = await import("../../domain/data/items/catalogOps.js");
+    const darkGbl = { id: "d1", name: "狗不理包子", category: "food", quality: "白", darkDish: true, tags: ["食品", "菜肴"] };
+    const spoiledMapo = { id: "d2", name: "麻婆豆腐", category: "food", quality: "白", spoiled: true };
+    expect(consumableOfItem(darkGbl)).toBeNull();
+    expect(consumableOfItem(spoiledMapo)).toBeNull();
+    const res = consumeItem(state({ inv: [darkGbl] }), darkGbl);
+    expect(res.changes).toBeUndefined();
+    expect(res.logs[0].text).toContain("并非可服用之物");
+  });
+
+  it("未研读学会的新菜谱不会提前进入分号菜单或苏唐外烩，学会后正常可用", async () => {
+    const { openShopOptions } = await import("../../store/foodNetworkView.js");
+    const { menuDishOf } = await import("../../domain/rules/kitchen/foodNetwork.js");
+    const { suTangProxyMenu } = await import("../../domain/rules/kitchen/chefErrand.js");
+    const { RECIPES } = await import("../../domain/rules/economy/cooking.js");
+
+    const baseSt = state({ room: { name: "锦官城" }, innerRoomName: "醉仙楼", varTree: { 世界: {} } });
+    expect(openShopOptions(baseSt).dishes).not.toContain("麻婆豆腐");
+    expect(menuDishOf("麻婆豆腐", [], [])).toBeNull();
+
+    const learnedSt = state({
+      room: { name: "锦官城" },
+      innerRoomName: "醉仙楼",
+      varTree: { 世界: { 灶艺: { unlockedRecipes: ["麻婆豆腐"] } } },
+    });
+    expect(openShopOptions(learnedSt).dishes).toContain("麻婆豆腐");
+    expect(menuDishOf("麻婆豆腐", [], ["麻婆豆腐"])?.name).toBe("麻婆豆腐");
+
+    // 苏唐外烩：仅提供 3 道未学专属菜谱的食材时，未学返回 null，学会后返回 3 道
+    const threeNew = RECIPES.filter((r) => r.requiresUnlock).slice(0, 3);
+    const mats = threeNew.flatMap((r) => r.materials).map((name) => ({ name }));
+    expect(suTangProxyMenu(mats, { strict: false }, [])).toBeNull();
+    const proxyUnlocked = suTangProxyMenu(mats, { strict: false }, threeNew.map((r) => r.name));
+    expect(proxyUnlocked).toHaveLength(3);
+  });
+});

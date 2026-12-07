@@ -180,13 +180,22 @@ const CATEGORY_WORDS = {
   药: ["药", "膏", "丹", "散", "丸"], 伤药: ["药", "膏", "散"],
 };
 
+const WANT_RECIPE_RE = /配方|食谱|菜谱/;
+const isRecipeScrollEntry = (s) => !!(
+  s?.recipeName
+  || (Array.isArray(s?.tags) && s.tags.includes("食谱"))
+  || /(?:配方|食谱|菜谱)$/.test(s?.name || "")
+);
+
 function matchShelf(shelf, want) {
   const exact = shelf.filter((s) => s.name === want);
   if (exact.length) return exact;
-  const contains = shelf.filter((s) => s.name.includes(want) || want.includes(s.name));
+  const wantRecipe = WANT_RECIPE_RE.test(want);
+  const pool = wantRecipe ? shelf : shelf.filter((s) => !isRecipeScrollEntry(s));
+  const contains = pool.filter((s) => s.name.includes(want) || want.includes(s.name));
   if (contains.length) return contains;
   const keys = CATEGORY_WORDS[want] || Object.entries(CATEGORY_WORDS).find(([k]) => want.endsWith(k))?.[1];
-  return keys ? shelf.filter((s) => keys.some((k) => s.name.includes(k))) : [];
+  return keys ? pool.filter((s) => keys.some((k) => s.name.includes(k))) : [];
 }
 
 const summarize = (shelf, n = 4) => [...shelf].sort((a, b) => a.buyPrice - b.buyPrice).slice(0, n)
@@ -205,7 +214,7 @@ export function planVerbalPurchase(shelf, text, money = 0) {
   const summary = summarize(priced);
   const req = parseBuyRequest(text);
   if (!req) return { status: "browse", summary };
-  const hits = matchShelf(priced, req.want).sort((a, b) => a.buyPrice - b.buyPrice);
+  const hits = matchShelf(priced, req.want).sort((a, b) => (b.signature ? 1 : 0) - (a.signature ? 1 : 0) || a.buyPrice - b.buyPrice);
   if (!hits.length) return { status: "notFound", want: req.want, summary };
   const item = hits[0];
   const count = Math.min(req.qty, item.qty ?? 1, Math.floor(money / item.buyPrice));
