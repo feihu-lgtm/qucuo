@@ -302,8 +302,8 @@ export function resolveTurn(sideA, sideB) {
       } else {
         result.notes.push(`同为攻招硬碰硬，${winner === "A" ? "你" : "对方"}快了半分`);
       }
-      markApply(sideA.move, "B", "A"); detonate(sideA.move, sideB, "B", sideA);
-      markApply(sideB.move, "A", "B"); detonate(sideB.move, sideA, "A", sideB);
+      if (!result.moveCancelledA) { markApply(sideA.move, "B", "A"); detonate(sideA.move, sideB, "B", sideA); } // 被先手击倒取消的一方：印记与引爆一并不施
+      if (!result.moveCancelledB) { markApply(sideB.move, "A", "B"); detonate(sideB.move, sideA, "A", sideB); }
     },
     standoff: () => {
       result.speedWinner = decideFirst(sideA, sideB);

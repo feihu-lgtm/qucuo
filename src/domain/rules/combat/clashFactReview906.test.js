@@ -38,6 +38,42 @@ describe("先手击倒：被取消的招式不写成出过手（子夜之变）"
   });
 });
 
+describe("先手击倒取消后手：被取消方的印记施加与引爆一并不施（预存印记，双先后顺序）", () => {
+  // 被取消方的招式带「叠印 + 引爆」，对面身上预存 3 道内伤印；先手方一击毙敌
+  const unit = (name, { hp = 100, spd = 5, mark = false, stored = 0 } = {}) => ({
+    move: { id: name, name, type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1,
+      ...(mark ? { applyMark: { name: "内伤", stacks: 1, max: 5 }, detonateMark: { perStackRatio: 0.4 } } : {}) },
+    hp: [hp, 100], energy: [10, 10], special: { 身法: spd }, baseAtk: 60, equipAtk: 0, equipDef: 0,
+    statusSlots: stored ? { mark: { name: "内伤", stacks: stored } } : {},
+  });
+
+  it("B 被取消（你先手击倒）：B 的叠印与引爆都不发生，你不掉血，战报与实际一致", () => {
+    const r = resolveTurn(unit("快刀", { spd: 30, stored: 3 }), unit("震爆掌", { hp: 1, spd: 1, mark: true }));
+    expect(r.moveCancelledB).toBe(true);
+    expect(r.damageToA).toBe(0);
+    expect(r.markDetonatedOnA || 0).toBe(0);
+    expect(r.markAppliedToA || null).toBeNull();
+    const f = formatClashFact({ a: { name: "你", isPlayer: true, move: { name: "快刀", type: "攻击" }, hp: [100, 100] }, b: { name: "刺客", move: { name: "震爆掌", type: "攻击" }, hp: [0, 100] },
+      dmgToA: r.damageToA, dmgToB: r.damageToB, cancelledB: true, fightKind: "hostile" });
+    expect(f.placeholder).toContain("刺客的「震爆掌」尚未递出");
+    expect(f.placeholder).not.toMatch(/你受|造成\d+点（你余/);
+  });
+
+  it("A 被取消（对方先手击倒你）：你的叠印与引爆都不发生，对方不掉血", () => {
+    const r = resolveTurn(unit("震爆掌", { hp: 1, spd: 1, mark: true }), unit("快刀", { spd: 30, stored: 3 }));
+    expect(r.moveCancelledA).toBe(true);
+    expect(r.damageToB).toBe(0);
+    expect(r.markDetonatedOnB || 0).toBe(0);
+    expect(r.markAppliedToB || null).toBeNull();
+  });
+
+  it("没被取消时，带引爆的招式照常引爆预存印记（不误伤正常结算）", () => {
+    const r = resolveTurn(unit("震爆掌", { spd: 30, mark: true }), unit("快刀", { spd: 1, stored: 3 }));
+    expect(r.moveCancelledA || r.moveCancelledB).toBeFalsy();
+    expect(r.markDetonatedOnB).toBe(3);
+  });
+});
+
 describe("守方先手分支补写反击与状态（双先后顺序）", () => {
   it("你先起守势、对方来攻被反震：写出反震伤到攻方，不报点数", () => {
     const f = formatClashFact({ a: { name: "你", isPlayer: true, move: DEF("铁布衫"), hp: [100, 100] }, b: { name: "马贼", move: ATK("劈山刀"), hp: [70, 100] }, dmgToB: 30, statusToB: "气乱", fightKind: "hostile" });
