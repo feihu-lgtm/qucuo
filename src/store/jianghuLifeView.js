@@ -2,7 +2,8 @@
 // UI 不直连 domain/rules，经这里转一手；全部只读，不写任何状态。
 // 已合入的账本直接读后端口径：名号/营生/人情（LIFE-1）、六维十二路（MARTIAL-1）、
 // 势力网与涟漪（FACTION-1）、厨中十一艺·五检定·拜师（KITCHEN-1）。尚未合入的
-// （天烹录 LORE-1、踢馆与分号 KITCHEN-3/COOK-9）一律给安全默认值，落账后自动接真数据。
+// 《三江天烹录》归属（LORE-1a tomeLedgerOf）、厨侠斗厨（KITCHEN-3 duelWonCount）、分号网络（COOK-9 readFoodNetwork）
+// 也已改读后端口径（顺检修：原先按设计稿假设的字段读，主干落账后读不到）。
 import { FACTIONS } from "../domain/data/map/factions.js";
 import { OUTLAW_GROUPS } from "../domain/data/livingWorld/outlawGroups.js";
 import {
@@ -22,6 +23,11 @@ import {
   FAVOR_DECAY_TRIGGER, FAVOR_GRACE_DAYS, PLAYER_ID, favorDecayOf, readFavorLedger,
 } from "../domain/rules/life/favorLedger.js";
 import { hasMartialDims, migrateMartialDims } from "../domain/rules/combat/martialDims.js";
+import { tomeLedgerOf } from "../domain/rules/lore/heavenlyTome.js";
+import { resolveNpcById } from "../domain/rules/npc/resolveNpcById.js";
+import { duelWonCount } from "../domain/rules/kitchen/chefDuel.js";
+import { CHEF_ROSTER } from "../domain/rules/kitchen/chefRoster.js";
+import { NETWORK_DAILY_CAP, TILL_MAX, readFoodNetwork } from "../domain/rules/kitchen/foodNetwork.js";
 
 // ── 三条名号五档（LIFE-1 renown.js）──
 export const NAME_TIERS = RENOWN_TIERS.map((t) => ({ min: t.floor, label: t.label }));
@@ -84,8 +90,10 @@ export const CHEF_STAGE_NOTE = Object.freeze([
 export const MASTER_STOVES = LIVELIHOOD_MASTER_KITCHENS.map((k) => `${k.district}${k.place}`);
 // 五灶对应的师傅（KITCHEN-1 MASTER_CHEFS；没有师傅的如实为 null）
 const masterOf = (k) => MASTER_CHEFS.find((m) => m.district === k.district && m.place === k.place) || null;
-export const KICK_TOTAL = 40;
-export const BRANCH_DAILY_CAP = 120;
+// 厨侠斗厨：十六厨侠谱逐一下场（KITCHEN-3 PR-B）；分号全网日净利封顶（COOK-9）。
+export const KICK_TOTAL = CHEF_ROSTER.length;
+export const BRANCH_DAILY_CAP = NETWORK_DAILY_CAP;
+export { TILL_MAX };
 
 // ── 非灶台五检定与熟能生巧曲线（KITCHEN-1 culinaryArts）──
 export const CHECK_KEYS = KITCHEN_CHECK_KEYS;
@@ -176,14 +184,23 @@ export function filterFavors(rows, filter) {
   return rows;
 }
 
+// 三卷归属读 LORE-1a 账本：{ holderKind: "player" | "npc", holderId }；NPC 经名册解析成真名。
 function scrollRows(state) {
-  const book = plain(state?.varTree?.世界?.天烹录);
+  const ledger = tomeLedgerOf(state?.varTree);
   return SCROLLS.map((sc) => {
-    const entry = book[sc.id] ?? book[sc.title.slice(0, 2)];
-    const holder = typeof entry === "string" ? entry : entry?.holder || entry?.持有人 || null;
-    const mine = holder === PLAYER_ID || holder === "你";
-    return { ...sc, holder: mine ? "你" : holder, mine, heat: entry?.heat || entry?.热度 || null };
+    const entry = ledger[sc.id] || {};
+    const mine = entry.holderKind === "player";
+    const npcName = entry.holderKind === "npc" ? resolveNpcById(entry.holderId)?.name || null : null;
+    return { ...sc, holder: mine ? "你" : npcName, mine, heat: null };
   });
+}
+
+// 分号网络（COOK-9）：家数、柜上存银合计、欠账合计——账本只记柜银与欠账，不存逐日净利。
+function branchRows(varTree) {
+  const net = readFoodNetwork(varTree);
+  const shops = Object.values(net.shops || {});
+  const sum = (key) => shops.reduce((acc, sh) => acc + Math.max(0, Number(sh?.[key]) || 0), 0);
+  return { count: shops.length, till: sum("till"), arrears: sum("arrears"), needsHelp: shops.filter((sh) => sh?.needsHelp).length };
 }
 
 // 暗流行：一路暗流连到哪些权威势力（只取势力端的边）、当前作乱率倍数（1 为常态）。
@@ -236,8 +253,8 @@ export function selectJianghuLife(state) {
       next: promo.next, missing: promo.missing, canPromote: promo.can,
     },
     stoves: LIVELIHOOD_MASTER_KITCHENS.map((k) => ({ name: `${k.district}${k.place}`, master: masterOf(k)?.master || null, giftArt: masterOf(k)?.giftArt || null })),
-    kicks: clampNum(stove.踢馆, 0, KICK_TOTAL),
-    branchNet: clampNum(stove.分号日净利, 0, BRANCH_DAILY_CAP),
+    kicks: Math.min(KICK_TOTAL, duelWonCount(varTree)),
+    branches: branchRows(varTree),
     checks,
     favors: favorRows(state),
     scrolls: scrollRows(state),

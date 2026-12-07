@@ -14,7 +14,9 @@ describe("jianghuLifeView 兜底", () => {
     expect(view.fame.map((f) => [f.key, f.value, f.label])).toEqual([["侠名", 0, "籍籍无名"], ["厨名", 0, "籍籍无名"], ["商名", 0, "籍籍无名"]]);
     expect(view.checks.every((c) => c.value === 30 && !c.feat)).toBe(true);
     expect(view.favors).toEqual([]);
-    expect(view.scrolls.map((s) => s.holder)).toEqual([null, null, null]);
+    expect(view.scrolls.every((s) => !s.mine)).toBe(true);
+    expect(view.kicks).toBe(0);
+    expect(view.branches).toEqual({ count: 0, till: 0, arrears: 0, needsHelp: 0 });
     expect(view.factions).toHaveLength(23);
     expect(view.outlaws).toHaveLength(12);
     expect(view.career).toMatchObject({ stage: "学徒", stageIndex: 0, next: "帮厨" });
@@ -53,7 +55,8 @@ describe("jianghuLifeView 读真账", () => {
       角色: { 鱼定村老孙: { 好感度: 76 }, 拉姆: { 好感度: 40 }, 苏唐: { 好感度: 63 } },
       世界: {
         人生: { 名号: { 侠名: 340, 厨名: 280, 商名: 195 }, 营生: { stage: "掌勺", helped: 26, dishes: 31, dishScoreTotal: 2015 } },
-        灶艺: { arts: { 剑法: 61 }, checks: { 见识: { successes: 4, achieved: true }, 口才: { successes: 2 } }, 踢馆: 11, 分号日净利: 78 },
+        灶艺: { arts: { 剑法: 61 }, checks: { 见识: { successes: 4, achieved: true }, 口才: { successes: 2 } }, 踢馆: { yu_wei: { won: true }, a: { won: true }, b: { won: false } } },
+        食业: { shops: { s1: { till: 120, arrears: 0 }, s2: { till: 30, arrears: 12, needsHelp: true } } },
         人情: [
           { from: "鱼定村老孙", to: "玩家", kind: "guard", weight: 3, day: 12, reason: "帮你挡下赖壳宝且赠十年卤汁", settled: false },
           { from: "玩家", to: "拉姆", kind: "help", weight: 1, day: 50, reason: "赎回转经筒", settled: false },
@@ -61,7 +64,7 @@ describe("jianghuLifeView 读真账", () => {
           { from: "鱼定村老孙", to: "玩家", kind: "loan", weight: 1, day: 5, reason: "借银", settled: true },
           { from: "坏条目", to: "玩家", kind: "bribe", weight: 1, day: 1 },
         ],
-        天烹录: { zang: { holder: "玩家", heat: "高" }, shu: "锦官城百味大比彩头" },
+        天烹录: { zang: { holderKind: "player", holderId: "player" } },
       },
     },
   };
@@ -78,7 +81,8 @@ describe("jianghuLifeView 读真账", () => {
     expect(view.fame.map((f) => f.label)).toEqual(["一方名手", "小有名气", "小有名气"]);
     expect(view.career).toMatchObject({ stage: "掌勺", stageIndex: 2, dishAvg: 65, next: "主厨", canPromote: false });
     expect(view.career.missing).toEqual(["需获一位名厨认可，或赢下一场斗厨/厨艺初赛"]);
-    expect([view.kicks, view.branchNet]).toEqual([11, 78]);
+    expect(view.kicks).toBe(2);
+    expect(view.branches).toEqual({ count: 2, till: 150, arrears: 12, needsHelp: 1 });
     expect(view.checks.find((c) => c.key === "见识")).toMatchObject({ value: 50, feat: true, bonus: 50 });
     expect(view.checks.find((c) => c.key === "口才").value).toBe(40);
   });
@@ -97,11 +101,12 @@ describe("jianghuLifeView 读真账", () => {
     expect(filterFavors(rows, "临期回落警示").map((r) => r.counterpart)).toEqual(["鱼定村老孙", "苏唐"]);
   });
 
-  it("天烹录：持卷人是玩家记怀璧，其余照账本，缺账为下落不明", () => {
+  it("天烹录读 LORE-1a 归属账：藏卷在你手里记怀璧；其余按初始持卷人解析成真名", () => {
     const scrolls = selectJianghuLife(state).scrolls;
-    expect(scrolls.find((s) => s.id === "zang")).toMatchObject({ holder: "你", mine: true, heat: "高" });
-    expect(scrolls.find((s) => s.id === "shu")).toMatchObject({ holder: "锦官城百味大比彩头", mine: false });
-    expect(scrolls.find((s) => s.id === "dian").holder).toBeNull();
+    expect(scrolls.find((s) => s.id === "zang")).toMatchObject({ holder: "你", mine: true });
+    const shu = scrolls.find((s) => s.id === "shu");
+    expect(shu.mine).toBe(false);
+    expect(typeof shu.holder).toBe("string");
   });
 });
 
