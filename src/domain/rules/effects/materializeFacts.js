@@ -1,3 +1,6 @@
+import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { advanceQuestStages, createQuestProgress } from "../quests/questEngine.js";
+import { nextStageHintLine } from "../quests/stageBrief.js";
 // WO-11 十二律世界事实落盘引擎：把判官杀青的铁案 facts（契约 C 十二律事实码）
 // 一次性编译成可落盘的状态写指令。纯函数（不碰 store/Date.now/Math.random），同一输入必得同一输出，可重放可对账。
 //
@@ -473,6 +476,13 @@ export function materializeFacts(state, facts, compiledWarrants) {
         if (!questFlag) break;
         if (!flags.includes(questFlag)) { flags.push(questFlag); flagsDirty = true; }
         logs.push({ t: "quest", text: `  ❖ 任务推进 「${fact.questTitle || fact.questId || "未知任务"}」` });
+        const questObj = QUCUO_QUESTS.find((q) => q.id === fact.questId);
+        if (questObj?.stages?.length) {
+          const curProg = state.questProgress?.[questObj.id] || createQuestProgress(questObj.id);
+          const preview = advanceQuestStages(questObj, curProg, { flags, char: state.char || {}, varTree: state.varTree });
+          const nextHint = nextStageHintLine(questObj, preview.advanced ? preview.progress : curProg);
+          if (nextHint) logs.push(nextHint);
+        }
         break;
       }
 
