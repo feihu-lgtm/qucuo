@@ -1,0 +1,78 @@
+/* 切片 3·盛事仪程与 13×13 副本（设计稿_五大UI切片规格书 §切片3）。夜色精修：细线网格、3px 共享双计量细条，
+   圆角只 0 / 2px；颜色只取 tokens：--hairline / --bg-item / --accent（规格书指定的网格线、格底与朱红三色）。 */
+.ui-modal-panel.ceremony-panel { width: 1080px; max-width: 94vw; font-size: var(--fs-md); }
+.cm-body { display: flex; flex-direction: column; gap: 12px; }
+.cm-dim { color: var(--text-dim); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+.cm-num { color: var(--warn); }
+.cm-good { color: var(--good); }
+.cm-danger { color: var(--danger-text); }
+.cm-label { color: var(--text-dim); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.cm-row-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+
+.cm-switch { display: flex; flex-wrap: wrap; flex: 1 1 auto; }
+.cm-op { position: relative; padding: 3px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.cm-op[data-on="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.cm-clock { padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+.cm-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--hairline); margin-bottom: 6px; }
+.cm-step { padding: 5px 4px; border-left: 1px solid var(--hairline); border-bottom: 2px solid transparent; text-align: center; color: var(--text-dim); font-size: var(--fs-sm); }
+.cm-step:first-child { border-left: 0; }
+.cm-step small { display: block; font-size: var(--fs-2xs); }
+.cm-step[data-phase="done"] { color: var(--text-sub); }
+.cm-step[data-phase="current"] { color: var(--text); background: var(--bg-item); border-bottom-color: var(--accent); }
+.cm-rooms { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: var(--fs-xs); color: var(--text-dim); }
+.cm-rooms span[data-open="true"] { color: var(--good); }
+
+.cm-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--hairline); }
+.cm-tab { position: relative; padding: 6px 14px 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; cursor: pointer; }
+.cm-tab small { margin-left: 6px; font-size: var(--fs-2xs); }
+.cm-tab + .cm-tab::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 14px; margin-top: -7px; background: var(--hairline); }
+.cm-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.cm-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.cm-grid-wrap { margin-bottom: 8px; }
+.cm-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; max-width: 360px; aspect-ratio: 1; padding: 1px; background: var(--hairline); }
+.cm-grid i { display: block; background: var(--bg); }
+.cm-grid i[data-kind]:not([data-kind="void"]) { background: var(--bg-item); }
+.cm-grid i[data-open="false"] { background: var(--bg); outline: 1px dashed var(--border); outline-offset: -2px; }
+.cm-grid i[data-entrance] { background: var(--text-dim); }
+.cm-grid i[data-boss="true"] { background: var(--accent); }
+.cm-grid i[data-here="true"] { background: var(--text); }
+.cm-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: var(--fs-2xs); color: var(--text-dim); }
+.cm-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; background: var(--bg-item); vertical-align: 0; }
+.cm-legend i[data-here="true"] { background: var(--text); }
+.cm-legend i[data-entrance] { background: var(--text-dim); }
+.cm-legend i[data-boss="true"] { background: var(--accent); }
+.cm-legend i[data-open="false"] { background: var(--bg); outline: 1px dashed var(--border); }
+
+.cm-meter { margin-top: 8px; font-size: var(--fs-sm); }
+.cm-bar { display: block; width: 100%; height: 3px; margin-top: 3px; }
+.cm-bar-track { fill: var(--bg-raise); }
+.cm-bar-fill { fill: var(--accent); }
+
+.cm-customs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 10px; }
+.cm-taboo { padding: 1px 8px; border: 1px solid var(--accent); border-radius: 2px; color: var(--danger-text); font-size: var(--fs-xs); }
+
+.cm-sec + .cm-sec { margin-top: 14px; }
+.cm-sec-label { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); font-weight: normal; letter-spacing: 3px; color: var(--text-dim); }
+.cm-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-top: 8px; }
+.cm-act { display: inline-flex; flex-direction: column; gap: 2px; margin: 0 8px 6px 0; }
+.cm-btn { padding: 4px 12px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.cm-btn:hover { background: var(--bg-raise); }
+.cm-btn[data-variant="primary"] { border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); }
+.cm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cm-done { display: inline-block; margin: 0 10px 6px 0; color: var(--good); font-size: var(--fs-sm); }
+.cm-log { padding: 3px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); }
+
+.cm-climax { padding: 10px 12px; border: 1px solid var(--card-border); border-left: 2px solid var(--accent); border-radius: 2px; background: var(--bg-item); }
+.cm-climax[data-live="false"] { border-left-color: var(--border); }
+.cm-climax-line[data-tone="bright"] { color: var(--text); font-family: var(--font-body); }
+.cm-climax-line[data-tone="dim"] { margin-top: 2px; color: var(--note); font-family: var(--font-note); line-height: var(--lh-normal); }
+.cm-ways { display: flex; flex-wrap: wrap; align-items: flex-start; margin-top: 8px; }
+.cm-way-note { align-self: center; margin: 0 8px 6px 0; color: var(--text-dim); font-size: var(--fs-xs); }
+
+@media (max-width: 767px) {
+  .ui-modal-panel.ceremony-panel { width: auto; max-width: none; }
+  .cm-main { grid-template-columns: minmax(0, 1fr); }
+  .cm-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

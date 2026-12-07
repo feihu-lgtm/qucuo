@@ -69,6 +69,9 @@ export const sessionUiStore = createStore(() => ({
   activeNpcMenu: null,
   activeItemMenu: null,
   characterPageTarget: null,
+  // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
+  ceremonyOpenId: null,
+  ceremonyEntrance: "participant",
   portraitTarget: null,
   // 面板本地态（PR-2D）：无 ref 耦合的纯 UI 折叠/视图开关
   collapsedGroups: new Set(),
@@ -114,6 +117,9 @@ sessionUiStore.subscribe((state, prev) => {
 export const useSessionUi = useSessionUiStore;
 // 立绘「轻量版」开关订阅钩子：立绘消费组件挂一行即随开关即时重绘（v0.24.18）
 export const useArtTier = () => useSessionUiStore((s) => s.artTier);
+export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState({ ceremonyOpenId: id, ceremonyEntrance: entrance });
+export const setCeremonyEntrance = (entrance) => sessionUiStore.setState({ ceremonyEntrance: entrance });
+export const closeCeremony = () => sessionUiStore.setState({ ceremonyOpenId: null });
 
 // 模块建仓早于主菜单：开局时回读一遍 localStorage，对齐主菜单上可能改过的 API 配置。
 export const refreshApiCfg = () => sessionUiStore.setState({ apiCfg: loadApiCfg() });
