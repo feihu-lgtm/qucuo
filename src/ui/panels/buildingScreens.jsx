@@ -300,7 +300,8 @@ export const BUILDING_SCREENS = {
     <AuctionScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onWin={c.handleAuctionWin} onExtraWin={c.handleAuctionExtraWin} />
   ),
   [BUILDING_TYPE.KITCHEN]: (c) => (
-    <CookingScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onCook={c.handleCook} />
+    <CookingScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onCook={c.handleCook}
+      onEnterKitchen={c.handleKitchenEnter} kitchenActive={c.varTree?.世界?.驻灶?.active === true} />
   ),
   [BUILDING_TYPE.CHEST]: (c) => (
     <ChestScreen building={c.building} inv={c.inv} setInv={c.setInv} inline onClose={c.closeBuilding} />

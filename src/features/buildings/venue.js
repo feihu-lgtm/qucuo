@@ -76,6 +76,35 @@ export function orderService(state, item, karmaChange = 0, { restaurant = false,
 
 // COOK-3：灶上的数值一律由系统按灶艺重算（界面传来的 dish 只取自由组合的菜名），
 // 并记灶艺账：技法与味型各记一次、练功树解锁、厨武合一给潜能（日上限 15），出一个五项加权评分。
+// 灶上评分的唯一构建处（cookMeal 结算与驻灶「预估分」共用，切片 1 Review 修：两边口径一致）：
+// 锅具解析 → 料从背包按名取出 → 命中菜谱 → 有效味型（judgeFlavor，缺调料/未会的味型作废）→
+// COOK-4 锅具包浆 + LORE-1 奇书配合加成 → cookScore → LORE-1c 合一保底后的实际总分。纯函数，不写状态。
+export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId, cookwareName, flavorId: flavorIdArg = null } = {}) {
+  const pot = COOKWARE_BY_ID[cookwareId] || Object.values(COOKWARE_BY_ID).find((c) => c.name === cookwareName) || COOKWARE_BY_ID[DEFAULT_COOKWARE_ID];
+  const ledger = cookLedgerOf(state);
+  const nextInventory = [...(state.inv || [])];
+  const usedItems = [];
+  for (const material of materials || []) {
+    const index = nextInventory.findIndex((item) => (typeof item === "object" ? item?.name : item) === material);
+    if (index >= 0) usedItems.push(...nextInventory.splice(index, 1));
+  }
+  const day = dayOfTime(state.time);
+  const recipe = matchRecipe(materials || [], techniqueId);
+  const flavorId = judgeFlavor(flavorIdArg, materials || [], ledger);
+  // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
+  const patina = patinaEffectOf(ledger, pot.name);
+  const scoreInput = {
+    special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
+    synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state),
+  };
+  const score = cookScore(scoreInput);
+  // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底；
+  // 地板后总分贯穿全链（战绩/菜账/包浆/立谱/任务闸同读一数，Review 修：不得只升 verdict 不落账）
+  const unityFloor = tomeUnityScoreFloor(state, usedItems);
+  const effectiveTotal = unityFloor && score.total < unityFloor ? unityFloor : score.total;
+  return { pot, ledger, nextInventory, usedItems, day, recipe, flavorId, patina, scoreInput, score, effectiveTotal };
+}
+
 export function cookMeal(state, {
   materials, technique, cookware, freestyle, dish, buildingName, buildingId, share,
   techniqueId: techniqueIdArg, cookwareId: cookwareIdArg, flavorId: flavorIdArg,
@@ -85,24 +114,15 @@ export function cookMeal(state, {
   // 旧调用（不带技法）按炖算，菜名与是否自由组合照调用方给的
   const legacyCall = !techniqueIdArg && !technique?.id;
   const techniqueId = techniqueIdArg || technique?.id || "炖";
-  const pot = COOKWARE_BY_ID[cookwareIdArg] || Object.values(COOKWARE_BY_ID).find((c) => c.name === cookware?.name) || COOKWARE_BY_ID[DEFAULT_COOKWARE_ID];
-  const ledger = cookLedgerOf(state);
+  const basis = cookScoreBasis(state, { materials, techniqueId, cookwareId: cookwareIdArg, cookwareName: cookware?.name, flavorId: flavorIdArg });
+  const { pot, ledger } = basis;
   if (!TECHNIQUES[techniqueId] || !knownTechniques(ledger).includes(techniqueId)) {
     return { logs: [{ t: "err", text: `  「${techniqueId || "？"}」这门技法还没练成。` }] };
   }
   if (!canUseTechnique(techniqueId, pot)) return { logs: [{ t: "err", text: `  ${pot.name}开不了「${techniqueId}」的火。` }] };
 
-  const nextInventory = [...(state.inv || [])];
-  const usedItems = [];
-  for (const material of materials) {
-    const index = nextInventory.findIndex((item) => (typeof item === "object" ? item?.name : item) === material);
-    if (index >= 0) usedItems.push(...nextInventory.splice(index, 1));
-  }
-
-  const day = dayOfTime(state.time);
+  const { nextInventory, usedItems, day, recipe, flavorId, patina, scoreInput, score, effectiveTotal } = basis;
   const maxHp = effectiveMaxHp(state.char?.hp?.[1] ?? 100, state.skills);
-  const recipe = matchRecipe(materials, techniqueId);
-  const flavorId = judgeFlavor(flavorIdArg, materials, ledger);
   const computed = recipe ? computeDish(recipe, techniqueId, pot, maxHp) : { ...genericDishEffect(techniqueId, pot, maxHp), name: dish.name || null };
   // LORE-1 藏卷·雪鼎锁元：炖/烤/焖回血翻倍（须真实持卷/抄录，tomeMealHpMul 纯函数闸门）
   const hpMul = tomeMealHpMul(state, techniqueId);
@@ -112,20 +132,9 @@ export function cookMeal(state, {
   }
   dish = { ...computed, name: computed.name || dish.name || null };
   freestyle = recipe ? false : (legacyCall ? !!freestyle : true);
-  // COOK-4：包浆配合度作为 cookScore 可选输入参与 total 加权（真生效）；四档判定与私房复刻
-  const patina = patinaEffectOf(ledger, pot.name);
-  const scoreInput = {
-    special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
-    synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state),
-  };
-  const score = cookScore(scoreInput);
   const privateHit = !recipe ? matchPrivateRecipe(ledger, { items: usedItems, techniqueId, flavorId }) : null;
   // 裁判恒算：成谱菜也可能馊料烂作——串味 foul 按真实腐坏/毒性判，不因命中菜谱免账（Review 修）
   const verdict = judgeFreestyleCook({ ...scoreInput, recipe: recipe || privateHit || null });
-  // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底；
-  // 地板后总分贯穿全链（战绩/菜账/包浆/立谱/任务闸同读一数，Review 修：不得只升 verdict 不落账）
-  const unityFloor = tomeUnityScoreFloor(state, usedItems);
-  const effectiveTotal = unityFloor && score.total < unityFloor ? unityFloor : score.total;
   if (verdict?.score && typeof verdict.score.total === "number" && verdict.score.total < effectiveTotal) {
     verdict.score = { ...verdict.score, total: effectiveTotal };
     if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";

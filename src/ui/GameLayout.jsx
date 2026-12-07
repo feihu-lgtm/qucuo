@@ -166,6 +166,7 @@ export default function GameLayout({ layout }) {
           enterSeaOfMind={playerActionHandlers.enterSeaOfMind} leaveSeaOfMind={playerActionHandlers.leaveSeaOfMind}
           act={turn.act} autoTravelTo={turn.autoTravelTo}
           uiGreen={ui.uiGreen} uiPink={ui.uiPink}
+          kitchenHandlers={handlers.buildingHandlers}
         />
 
         <CenterPanel ui={ui} derived={derived} turn={turn} handlers={handlers} addLog={addLog} jotNote={jotNote} setVarTree={setVarTree} />
@@ -184,6 +185,7 @@ export default function GameLayout({ layout }) {
           breakthroughSkill={progressionHandlers.breakthroughSkill}
           narrator={narrator} confessToNarrator={progressionHandlers.confessToNarrator}
           setInv={setInv}
+          kitchenHandlers={handlers.buildingHandlers}
         />
       </div>
 

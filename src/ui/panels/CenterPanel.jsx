@@ -26,6 +26,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
+import { KitchenCenterBar } from "./kitchen/KitchenColumns.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
 import LettersView from "./center/LettersView.jsx";
 import CenterFooterBar from "./center/CenterFooterBar.jsx";
@@ -340,6 +341,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
         </div>
       )}
 
+      {/* 切片 1·驻灶营业：开灶时江湖栏顶上多一条驻灶条，正文照常流（原生无缝，不弹窗） */}
+      {!hideNarrative && <KitchenCenterBar handlers={buildingHandlers} />}
       <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
       <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
       <NarrativeLogFeed
