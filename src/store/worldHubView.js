@@ -23,9 +23,18 @@ const SEVERITY_RANK = Object.freeze({
   calm: 0,
 });
 
-function buildBrokerView(brokerOption, hubView) {
+// 野路子两种斡旋模式（数据声明里的 brokerConfig.modes），给详情弹窗逐个出按钮
+function brokerModesOf(hubDecl) {
+  const cfg = (hubDecl?.options || []).find((o) => o.kind === "broker")?.brokerConfig;
+  if (!cfg?.modes) return [];
+  const def = cfg.defaultMode || "dual_cut";
+  return Object.entries(cfg.modes).map(([id, m]) => ({ id, label: m?.label || id, summary: m?.summary || "", baseCut: Number(m?.baseCutSilver) || 0, isDefault: id === def }));
+}
+
+function buildBrokerView(brokerOption, hubView, modes = []) {
   if (!brokerOption) {
     return {
+      modes: [],
       optionId: "o_player_broker",
       label: "两头搭桥·暗吃走廊抽水",
       available: false,
@@ -54,6 +63,7 @@ function buildBrokerView(brokerOption, hubView) {
   }
 
   return {
+    modes,
     optionId: brokerOption.id,
     label: brokerOption.label,
     available: brokerOption.available,
@@ -77,9 +87,9 @@ function buildHubBrief(hubView, broker) {
   return `${hubView.shortName}·${hubView.stageLabel}（张力 ${hubView.tensionScore} / 阻滞 ${hubView.blockageScore}${rem}）${brokerTag}`;
 }
 
-function toHubViewModel(raw) {
+function toHubViewModel(raw, hubDecl = null) {
   if (!raw) return null;
-  const broker = buildBrokerView(raw.brokerOption, raw);
+  const broker = buildBrokerView(raw.brokerOption, raw, brokerModesOf(hubDecl));
   return {
     id: raw.id,
     name: raw.name,
@@ -114,7 +124,7 @@ function toHubViewModel(raw) {
 export function selectWorldHubs(state, registry = null) {
   const reg = resolveRegistry(registry);
   return (reg?.situationHubs || [])
-    .map((hubDecl) => toHubViewModel(projectHubState(state || {}, hubDecl, reg)))
+    .map((hubDecl) => toHubViewModel(projectHubState(state || {}, hubDecl, reg), hubDecl))
     .filter(Boolean);
 }
 

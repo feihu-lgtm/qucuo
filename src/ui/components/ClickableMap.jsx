@@ -2,12 +2,13 @@ import React from "react";
 import { getMapDragUpdate } from "./mapDrag.js";
 import { makeNodeHitArea } from "./mapHitArea.js";
 import { getMapFitView } from "./mapViewFit.js";
+import HubBadgeMark from "./worldHub/HubBadgeMark.jsx";
 
 // 可点击移动地图：节点即操作。点相邻据点/房间 = 往那个方向走（复用 act 移动链）。
 // nodes: [{name,x,y,explored,current,reachable,dir,dest,locked}]  onGo(dir,dest,locked)
 // explored=去过（亮·实心）; !explored=战争迷雾（问号·虚线）; reachable=当前有出口可点；
 // locked=有路但未解锁（点了触发 AI 叙事拦截）。current=当前所在（金框脉冲）。
-export default function ClickableMap({ nodes, onGo, cell, pad = 40, maxHeight = "62vh", accent = "var(--accent)", loading }) {
+export default function ClickableMap({ nodes, onGo, cell, pad = 40, maxHeight = "62vh", accent = "var(--accent)", loading, onHubBadge }) {
   const [hover, setHover] = React.useState(null);
   const mapNodes = React.useMemo(() => {
     const occupied = new Set();
@@ -168,6 +169,7 @@ export default function ClickableMap({ nodes, onGo, cell, pad = 40, maxHeight = 
                 </g>
               )}
               {n.locked && <text x={cx + pw / 2 - 8} y={cy - ph / 2 + 12} textAnchor="middle" fontSize="12" style={{ pointerEvents: "none" }}>🔒</text>}
+              {n.hubBadge && <HubBadgeMark badge={n.hubBadge} pos={{ cx, cy, ph }} onOpen={(hubId) => onHubBadge?.(hubId)} />}
             </g>;
           })}
         </g>
