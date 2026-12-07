@@ -54,7 +54,7 @@ function excludedByText(text, name) {
   while ((idx = text.indexOf(name, idx + 1)) >= 0) {
     any = true;
     const before = text.slice(Math.max(0, idx - 8), idx);
-    if (!/(不要|(?<![特分告区个性])别|莫|勿|甭)[^，。,.]{0,6}$/.test(before)) allNegated = false;
+    if (!/(不要(?!了|忘)|(?<![特分告区个性])别(?!了|忘|客气)|莫(?!忘)|勿(?!忘)|甭)[^，。,.]{0,6}$/.test(before)) allNegated = false;
   }
   return any && allNegated;
 }

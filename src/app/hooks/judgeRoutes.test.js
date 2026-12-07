@@ -1043,6 +1043,13 @@ describe("COOK-8/7A brew 判官路由回归（#908 同根因锁）+ ROUTEABLE �
       await runBrew(mkBrew("brew_down", "无", "我特别想酿溪边青稞米酒"));
       st = gameStore.getState();
       expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(1);
+
+      // 「不要忘了/别忘了」是敦促不是排除——照结算（Review 0002 回归）
+      gameStore.setState({ varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "鱼定村青稞" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "无", "不要忘了下坛酿溪边青稞米酒"));
+      st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(1);
     });
   });
 
