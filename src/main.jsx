@@ -82,14 +82,37 @@ function consumeForceStartScreenFlag() {
   }
 }
 
-function App() {
-  useEffect(() => {
-    const splash = document.getElementById("startup-splash");
-    if (!splash) return undefined;
+function dismissStartupSplash() {
+  const splash = document.getElementById("startup-splash");
+  if (!splash) return () => {};
+  let removed = false;
+  let timer = 0;
+  const finish = () => {
+    if (removed) return;
+    removed = true;
+    splash.removeEventListener("transitionend", onTransitionEnd);
+    if (timer) window.clearTimeout(timer);
+    if (splash.parentNode) splash.remove();
+  };
+  const onTransitionEnd = (e) => {
+    if (e.target === splash && e.propertyName === "opacity") finish();
+  };
+  const reducedMotion = typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const raf = window.requestAnimationFrame(() => {
+    splash.addEventListener("transitionend", onTransitionEnd);
     splash.classList.add("is-hidden");
-    const timer = window.setTimeout(() => splash.remove(), 180);
-    return () => window.clearTimeout(timer);
-  }, []);
+    timer = window.setTimeout(finish, reducedMotion ? 20 : 340);
+  });
+  return () => {
+    window.cancelAnimationFrame(raf);
+    splash.removeEventListener("transitionend", onTransitionEnd);
+    if (timer) window.clearTimeout(timer);
+  };
+}
+
+function App() {
+  useEffect(() => dismissStartupSplash(), []);
 
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 1200));
@@ -228,10 +251,12 @@ function mount() {
   };
   createRoot(document.getElementById("root"), {
     onCaughtError(error, errorInfo) {
+      document.getElementById("startup-splash")?.remove();
       recordError(error, { source: "react.onCaughtError", componentStack: errorInfo?.componentStack || "" });
       console.error("[ErrorBoundary] 子组件崩溃:", error, errorInfo);
     },
     onUncaughtError(error, errorInfo) {
+      document.getElementById("startup-splash")?.remove();
       recordError(error, { source: "react.onUncaughtError", componentStack: errorInfo?.componentStack || "" });
       console.error("[React] 未捕获错误:", error, errorInfo);
     },
