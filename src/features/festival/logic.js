@@ -176,11 +176,14 @@ export function previewRace4(state, tactics) {
       if (!RACE4_TACTICS[tacticId].contact) return;
       let call = 0;
       const tripped = resolveHorseRace({ ...base, rng: () => (call++ === i * 3 + 2 ? 0 : 0.999) });
+      const last = tripped.segments.length - 1;
       tripped.segments.forEach((seg, j) => {
-        if (j <= i) return;
+        // 吃绊当段（j === i）也要判：体力当场 -10 可能就此跌破力竭线，影响下一段（Review 修）
+        if (j < i) return;
         const was = r.segments[j];
         if (seg.forcedFail && !was.forcedFail) tripWarnings[j].push({ from: RACE4_SEGMENTS[i], chance: trip, kind: "sprintFail" });
-        else if (seg.stamina < RACE4_EXHAUSTED && was.stamina >= RACE4_EXHAUSTED) tripWarnings[j].push({ from: RACE4_SEGMENTS[i], chance: trip, kind: "exhausted" });
+        // 力竭只影响「下一段」判定：末段跑完即到终点，不报（Review 修）
+        else if (j < last && seg.stamina < RACE4_EXHAUSTED && was.stamina >= RACE4_EXHAUSTED) tripWarnings[j].push({ from: RACE4_SEGMENTS[i], chance: trip, kind: "exhausted" });
       });
     });
   }
