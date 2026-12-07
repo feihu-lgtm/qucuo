@@ -27,6 +27,7 @@ import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
 import { KitchenCenterBar } from "./kitchen/KitchenColumns.jsx";
+import { CeremonyHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
 import LettersView from "./center/LettersView.jsx";
 import CenterFooterBar from "./center/CenterFooterBar.jsx";
@@ -343,6 +344,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
 
       {/* 切片 1·驻灶营业：开灶时江湖栏顶上多一条驻灶条，正文照常流（原生无缝，不弹窗） */}
       {!hideNarrative && <KitchenCenterBar handlers={buildingHandlers} />}
+      {/* 切片 3·盛事仪程：从江湖栏原位拉起（开合态在 ceremonyNav，动作走 buildingHandlers） */}
+      <CeremonyHostGate handlers={buildingHandlers} />
       <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
       <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
       <NarrativeLogFeed

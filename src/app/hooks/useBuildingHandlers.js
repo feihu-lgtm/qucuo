@@ -84,6 +84,12 @@ export async function venueActWithDropGuard(act, prompt, key) {
 }
 
 
+// 点击当下抓住读档纪元：之后读档/新开局（纪元推进）即判旧点击作废，叙事与落账一并丢弃。
+export function staleSinceClick() {
+  const epoch = getGameEpoch();
+  return () => isGameEpochStale(epoch);
+}
+
 export function useBuildingHandlers({ activeBuilding, setActiveBuilding, captureUndo, setPendingQuestBranch, setDuelingNpc, maybePrep }) {
   const handleBuyTangmenItem = useCallback((name, shopKey = "唐门暗器") => applyResult(featureCtx(), () => {
     const result = buyFactionShopItem(gameStore.getState(), shopKey, name);
@@ -674,20 +680,23 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     }, { feature: "dungeon.sendRegards" });
   }, [captureUndo]);
   // FEAST-3 掌勺三巡：玩家主动上菜才推进，一巡一事
+  // 纪元在点击当下抓（Review 修：原先 isStale 每次重读当前纪元，读档后旧点击照样落账）
   const handleBanquetRound = useCallback((id) => {
+    const isStale = staleSinceClick();
     narrateFeastBanquetBeat({
       payload: { id },
       captureUndo,
-      isStale: () => isGameEpochStale(getGameEpoch()),
+      isStale,
       roomName: gameStore.getState().room?.name,
     });
   }, [captureUndo]);
   // FEAST-6 三城厨艺大赛：玩家主动呈菜才推进，一场一事
   const handleCookoffEntry = useCallback((id) => {
+    const isStale = staleSinceClick();
     narrateCookoffBeat({
       payload: { id },
       captureUndo,
-      isStale: () => isGameEpochStale(getGameEpoch()),
+      isStale,
       roomName: gameStore.getState().room?.name,
     });
   }, [captureUndo]);

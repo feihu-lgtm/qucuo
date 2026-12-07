@@ -166,12 +166,15 @@ export function runFeastGauntlet(state, foes, seedNum) {
   return { outcome: fin.outcome, playerHpRatio: ratio, rounds: fin.round };
 }
 
-// 战果落地：按车轮战末态折算玩家真实气血（保底留 1），time+2（打一场真耗时）。
+// 打一场车轮战的真实耗时（时辰）：战果落地与比武招亲登台判门共用这一个数。
+export const FEAST_BATTLE_HOURS = 2;
+
+// 战果落地：按车轮战末态折算玩家真实气血（保底留 1），time+FEAST_BATTLE_HOURS（打一场真耗时）。
 function battleChanges(state, ratio) {
   const max = Array.isArray(state?.char?.hp) ? state.char.hp[1] : (state?.char?.maxHp ?? 100);
   return {
     char: { ...(state.char || {}), hp: [Math.max(1, Math.round(max * ratio)), max] },
-    time: (state.time || 0) + 2,
+    time: (state.time || 0) + FEAST_BATTLE_HOURS,
   };
 }
 
@@ -287,6 +290,12 @@ export function probeBiwuChallenge(state, { id } = {}) {
   const config = buildVariantConfig("biwu", { id, district: cur.cast?.district || "" });
   const stage = currentStage(config, cur);
   if (stage?.id !== "wu") return REFUSE("眼下还没到比武阶段");
+  // 车轮战要打 FEAST_BATTLE_HOURS；比武段余时不多于此，打完就过了段界，赢了也来不及办「擂台」仪程、
+  // 反被按未办仪程扣礼数——余时不够直接不让登台（Review 修）。
+  const stageLeft = cur.clock.stageStartHour + stage.hours - Math.floor(Number(cur.clock.hour) || 0);
+  if (stageLeft <= FEAST_BATTLE_HOURS) {
+    return REFUSE(`比武段只剩 ${Math.max(0, stageLeft)} 个时辰，车轮战要打 ${FEAST_BATTLE_HOURS} 个时辰——打完已过擂台时辰`);
+  }
   if (!(hpCurOf(state?.char) > 1) || !state?.char?.moveset?.length) return REFUSE("须有可用招式和气血才能登台");
   if (biwuChallengers(cur).length < 2) return REFUSE("擂台上没有挑战者");
   return PASS;

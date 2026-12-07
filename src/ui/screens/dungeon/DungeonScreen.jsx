@@ -530,3 +530,6 @@ export default function DungeonScreen({
     </Overlay>
   );
 }
+
+// 切片 3：盛事仪程界面随地宫屏同一懒加载入口出门（门面只开 loadScreen/loadRoster 两个声明入口）。
+export { CeremonyScreen as CeremonyHost } from "./ceremony/CeremonyScreen.jsx";
