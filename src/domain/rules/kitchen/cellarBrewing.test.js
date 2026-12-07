@@ -279,11 +279,21 @@ describe("派发链：下坛/起坛可执行", () => {
     const inv = typeof out2.changes.inv === "function" ? out2.changes.inv([]) : out2.changes.inv;
     expect(inv[0].name).toBe("糯米甜酒");
   });
-  it("兜底扫描歧义拒绝：原话含多个成品名（含玩家排除项）零状态", () => {
+  it("兜底扫描：排除项不计入——「不要X，要Y」按肯定项 Y 结算；纯排除零状态（Review 修：排除名当命中会错账）", () => {
     const s = withInv(baseState(), ["蜀南大米", "甜酒曲", "鱼定村青稞", "麦曲"]);
+    // 肯定项明确：酿青稞黄酒（基底青稞+麦曲在包），排除的糯米甜酒绝不沾
     const out = stepEffect(s, { kind: ACTION_KINDS.BREW_DOWN, item: "无", text: "不要糯米甜酒，我要下坛酿青稞黄酒" });
-    expect(out.changes).toBeUndefined();
-    expect(out.logs[0].t).toBe("err");
+    expect(out.changes).toBeTruthy();
+    const vt = typeof out.changes.varTree === "function" ? out.changes.varTree(s.varTree) : out.changes.varTree;
+    expect(cellarOf(vt).tanks[0]?.recipeId).toBe("brew_qk_mai");
+    // 纯排除无肯定项：唯一提到的名被排除 → 拒绝零状态
+    const neg = stepEffect(s, { kind: ACTION_KINDS.BREW_DOWN, item: "无", text: "我才不要糯米甜酒" });
+    expect(neg.changes).toBeUndefined();
+    expect(neg.logs[0].t).toBe("err");
+    // 多名无否定仍歧义拒绝（兜底唯一性口径不破）
+    const multi = stepEffect(s, { kind: ACTION_KINDS.BREW_DOWN, item: "无", text: "糯米甜酒和青稞黄酒都给我酿上" });
+    expect(multi.changes).toBeUndefined();
+    expect(multi.logs[0].t).toBe("err");
   });
   it("stepEffect 起坛真达：产物入背包带 tags、坛消", () => {
     const s = baseState({ varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_dm_tian", downDay: 8, dueDay: 10, state: "mature" }] } } } });

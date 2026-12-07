@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 // WO-16F-F2a 集成测试放 app 层：engine 测试不可反引 app 模块（分层门禁），
 // app 层向下 import engine/store 合规。
 import { runTurn } from "../../engine/runTurn.js";
-import { executeJudgeRoutes, resolveMoveTarget } from "./judgeRoutes.js";
+import { executeJudgeRoutes, resolveMoveTarget, ROUTE_KIND } from "./judgeRoutes.js";
+import { JUDGE_ROUTEABLE_KINDS } from "../../engine/turn/judgePhase.js";
 import { initialNarratorState } from "../../domain/rules/narrator/narrator.js";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { gameActions, gameStore } from "../../store/gameStore.js";
+import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 
 const spySettle = vi.hoisted(() => vi.fn());
@@ -796,6 +798,264 @@ describe("V2 出村路由防劫持与安全屋出门", () => {
     } finally {
       if (prevRoom) gameActions.setRoom(prevRoom);
       gameStore.setState({ roomCache: prevCache, innerRoomName: prevInner });
+    }
+  });
+});
+
+describe("COOK-8 沤肥判官路由（Review 0001 回归：compost 不得被前置路由过滤丢弃）", () => {
+  it("intake compost 真结算：馊料出背包、堆肥账 +1、回执注入叙事；不到场/没馊零状态", async () => {
+    const mkCompost = (text) => ({
+      kind: "compost", target: "无", item: "熊山松茸", itemId: "", direction: "none", condition: "无",
+      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+    });
+    const runOnce = async (action) => {
+      const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
+      const narrativeInputs = [];
+      const ai = {
+        async chat(messages, chatOpts) {
+          const all = String(chatOpts?.systemPrompt || "") + "\n" + JSON.stringify(messages || []);
+          if (all.includes("听意员")) return { text: intakeJson };
+          narrativeInputs.push(all);
+          return { text: '叙事一句。\n---SEAL---\n{"fills":{},"respondedNpcs":[],"spontaneousPact":null}' };
+        },
+      };
+      const varTree = { 角色: {} };
+      const deps = {
+        convo: [], addLog: vi.fn(), setConvo: vi.fn(),
+        apiCfg: { extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, maxTokens: 4000 },
+        intent: { code: "UNKNOWN", label: "无法判定" },
+        room: { name: "溪边小屋", npcs: [], items: [], exits: [] },
+        inv: [], char: { hp: [80, 100], special: { 气运: 5 } }, skills: [],
+        varTree, memory: { varTreeLatest: varTree, recall: { lastAiText: "" } },
+        gm: false, flags: [],
+        narrator: initialNarratorState(), narratorStage: initialNarratorState().stage,
+        scenario: "测试剧本", preset: { scenario: "测试剧本" },
+        charBodyProfile: emptyBodyProfile(), charName: "少侠",
+        dao: { karma: 0, jie: 0 }, questProgress: {}, companionState: {},
+        time: 1, getTimeStr: () => "卯时",
+        hasInnerMap: () => false, describeEquipment: () => "", describeTodayForAI: () => "",
+        visibleNpcsCount: 0, npcLoreBlockWithQuest: "",
+        isTalk: false,
+        executeJudgeRoutes,
+        ai,
+      };
+      await runTurn(deps, action.text);
+      return narrativeInputs;
+    };
+
+    const prevInv = gameStore.getState().inv;
+    const prevRoom = gameStore.getState().room;
+    const prevVt = gameStore.getState().varTree;
+    try {
+      const day = dayOfTime(gameStore.getState().time);
+      // 馊透的菜：架 4 天、龄 10 天 → 两架已过
+      gameActions.setInv([{ id: "it_c1", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day - 10 }]);
+      gameActions.setRoom({ name: "溪边小屋", npcs: [], items: [], exits: [] });
+      gameStore.setState({ varTree: { ...(prevVt || {}), 世界: { ...((prevVt || {}).世界 || {}) } } });
+      delete gameStore.getState().varTree.世界["堆肥"];
+
+      const inputs = await runOnce(mkCompost("把馊掉的熊山松茸沤肥"));
+      // ①真落账：料出背包、堆肥账 +1 茬
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_c1")).toBe(false);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(1);
+      // ②回执注入叙事
+      expect(inputs.some((c) => c.includes("系统已结算·路由回执") || c.includes("沤肥"))).toBe(true);
+
+      // ③没馊的料零状态：账不动、料还在
+      gameActions.setInv([{ id: "it_c2", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day }]);
+      const before = gameStore.getState().varTree?.世界?.["堆肥"]?.batches;
+      await runOnce(mkCompost("把熊山松茸沤肥"));
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_c2")).toBe(true);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(before);
+
+      // ⑤itemId 寻址不错副本（Review 0001 回归）：同名两件一鲜一馊，id 指馊埋馊、鲜的留下
+      gameActions.setRoom({ name: "溪边小屋", npcs: [], items: [], exits: [] });
+      gameActions.setInv([
+        { id: "it_fresh", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day },
+        { id: "it_rotten", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day - 10 },
+      ]);
+      const act = mkCompost("把馊掉的熊山松茸沤肥");
+      act.itemId = "it_rotten";
+      const beforeB = gameStore.getState().varTree?.世界?.["堆肥"]?.batches || 0;
+      await runOnce(act);
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_rotten")).toBe(false);
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_fresh")).toBe(true);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(beforeB + 1);
+
+      // ④不在溪边小屋零状态
+      gameActions.setInv([{ id: "it_c3", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day - 10 }]);
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: [] });
+      const before2 = gameStore.getState().varTree?.世界?.["堆肥"]?.batches;
+      await runOnce(mkCompost("把馊掉的熊山松茸沤肥"));
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_c3")).toBe(true);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(before2);
+    } finally {
+      gameActions.setInv(prevInv || []);
+      if (prevRoom) gameActions.setRoom(prevRoom);
+      gameStore.setState({ varTree: prevVt });
+    }
+  });
+});
+
+describe("COOK-8/7A brew 判官路由回归（#908 同根因锁）+ ROUTEABLE 覆盖守卫", () => {
+  const mkBrew = (kind, item, text) => ({
+    kind, target: "无", item, itemId: "", direction: "none", condition: "无",
+    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+  });
+  const runBrew = async (action) => {
+    const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
+    const narrativeInputs = [];
+    const ai = {
+      async chat(messages, chatOpts) {
+        const all = String(chatOpts?.systemPrompt || "") + "\n" + JSON.stringify(messages || []);
+        if (all.includes("听意员")) return { text: intakeJson };
+        narrativeInputs.push(all);
+        return { text: '叙事一句。\n---SEAL---\n{"fills":{},"respondedNpcs":[],"spontaneousPact":null}' };
+      },
+    };
+    const varTree = { 角色: {} };
+    const deps = {
+      convo: [], addLog: vi.fn(), setConvo: vi.fn(),
+      apiCfg: { extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, maxTokens: 4000 },
+      intent: { code: "UNKNOWN", label: "无法判定" },
+      room: { name: "鱼定村", npcs: [], items: [], exits: [] },
+      inv: [], char: { hp: [80, 100], special: { 气运: 5 } }, skills: [],
+      varTree, memory: { varTreeLatest: varTree, recall: { lastAiText: "" } },
+      gm: false, flags: [],
+      narrator: initialNarratorState(), narratorStage: initialNarratorState().stage,
+      scenario: "测试剧本", preset: { scenario: "测试剧本" },
+      charBodyProfile: emptyBodyProfile(), charName: "少侠",
+      dao: { karma: 0, jie: 0 }, questProgress: {}, companionState: {},
+      time: 1, getTimeStr: () => "卯时",
+      hasInnerMap: () => false, describeEquipment: () => "", describeTodayForAI: () => "",
+      visibleNpcsCount: 0, npcLoreBlockWithQuest: "",
+      isTalk: false,
+      executeJudgeRoutes,
+      ai,
+    };
+    await runTurn(deps, action.text);
+    return narrativeInputs;
+  };
+
+  const withCellar = (fn) => {
+    const prevInv = gameStore.getState().inv;
+    const prevRoom = gameStore.getState().room;
+    const prevVt = gameStore.getState().varTree;
+    const prevInner = gameStore.getState().innerRoomName;
+    const prevTime = gameStore.getState().time;
+    return Promise.resolve()
+      .then(fn)
+      .finally(() => {
+        gameActions.setInv(prevInv || []);
+        if (prevRoom) gameActions.setRoom(prevRoom);
+        gameStore.setState({ varTree: prevVt, innerRoomName: prevInner, time: prevTime });
+      });
+  };
+
+  it("brew_down intake 真结算：料出包+坛入酒窖账+time+1；item 为无时原话成品名兜底", async () => {
+    await withCellar(async () => {
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: [] });
+      gameStore.setState({ innerRoomName: "灶房", varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "鱼定村青稞" }, { name: "甜酒曲" }]);
+      const t0 = gameStore.getState().time;
+      // item 无——只凭原话唯一命中成品名（Review 0002 回归：路由层不得预拦截）
+      await runBrew(mkBrew("brew_down", "无", "把青稞和甜酒曲下坛，酿溪边青稞米酒"));
+      const st = gameStore.getState();
+      expect(st.inv.some((it) => it?.name === "鱼定村青稞")).toBe(false);
+      expect(st.inv.some((it) => it?.name === "甜酒曲")).toBe(false);
+      const tanks = st.varTree?.世界?.["酒窖"]?.tanks || [];
+      expect(tanks.length).toBe(1);
+      expect(tanks[0].recipeId).toBe("brew_qk_tian");
+      // 时辰口径与 move 路由同模：路由剥 time 不自加（否则与 commitRound 双计 2 时辰），
+      // 生产净效果 +1 由 app 层 commitRound 统一落——本层锁「路由零自加」即锁单账。
+      expect(st.time).toBe(t0);
+    });
+  });
+
+  it("brew_down 不到场（非灶房）零状态：料不动、无坛", async () => {
+    await withCellar(async () => {
+      gameActions.setRoom({ name: "锦官城", npcs: [], items: [], exits: [] });
+      gameStore.setState({ innerRoomName: null, varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "鱼定村青稞" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "溪边青稞米酒", "下坛酿溪边青稞米酒"));
+      const st = gameStore.getState();
+      expect(st.inv.some((it) => it?.name === "鱼定村青稞")).toBe(true);
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(0);
+    });
+  });
+
+  it("brew_up intake 真结算：到期坛出账+名录酒入包带 tags；不到场零状态", async () => {
+    await withCellar(async () => {
+      const day = dayOfTime(gameStore.getState().time);
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: [] });
+      gameStore.setState({
+        innerRoomName: "灶房",
+        varTree: { 角色: {}, 世界: { 酒窖: { tanks: [{ id: "tank_t1", recipeId: "brew_qk_tian", downDay: day - 5, dueDay: day - 1, state: "brewing" }] } } },
+      });
+      gameActions.setInv([]);
+      const t0 = gameStore.getState().time;
+      await runBrew(mkBrew("brew_up", "溪边青稞米酒", "起坛取溪边青稞米酒"));
+      const st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).some((tk) => tk.id === "tank_t1")).toBe(false);
+      const wine = st.inv.find((it) => it?.name === "溪边青稞米酒");
+      expect(wine).toBeTruthy();
+      expect(Array.isArray(wine.tags) && wine.tags.length > 0).toBe(true);
+      expect(st.time).toBe(t0); // 同上：路由剥 time，净 +1 归 commitRound 统一账
+
+      // 不到场零状态：坛不动、酒不入包
+      gameStore.setState({
+        innerRoomName: null,
+        varTree: { 角色: {}, 世界: { 酒窖: { tanks: [{ id: "tank_t2", recipeId: "brew_qk_tian", downDay: day - 5, dueDay: day - 1, state: "brewing" }] } } },
+      });
+      gameActions.setInv([]);
+      await runBrew(mkBrew("brew_up", "溪边青稞米酒", "起坛取溪边青稞米酒"));
+      const st2 = gameStore.getState();
+      expect((st2.varTree?.世界?.["酒窖"]?.tanks || []).some((tk) => tk.id === "tank_t2")).toBe(true);
+      expect(st2.inv.some((it) => it?.name === "溪边青稞米酒")).toBe(false);
+    });
+  });
+
+  it("否定排除名不当兜底命中（Review 0001 回归）：「不要X/别起X」零状态", async () => {
+    await withCellar(async () => {
+      // 下坛：原话只提被排除的糯米甜酒 → 不兜底、零状态
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: [] });
+      gameStore.setState({ innerRoomName: "灶房", varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "蜀南大米" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "无", "我才不要糯米甜酒"));
+      let st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(0);
+      expect(st.inv.some((it) => it?.name === "蜀南大米")).toBe(true);
+
+      // 起坛：窖里有到期溪边青稞米酒，但原话是「别起溪边青稞米酒」→ 不动坛
+      const day = dayOfTime(gameStore.getState().time);
+      gameStore.setState({
+        varTree: { 角色: {}, 世界: { 酒窖: { tanks: [{ id: "tank_neg", recipeId: "brew_qk_tian", downDay: day - 5, dueDay: day - 1, state: "brewing" }] } } },
+      });
+      gameActions.setInv([]);
+      await runBrew(mkBrew("brew_up", "无", "别起溪边青稞米酒"));
+      st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).some((tk) => tk.id === "tank_neg")).toBe(true);
+      expect(st.inv.some((it) => it?.name === "溪边青稞米酒")).toBe(false);
+
+      // 「特别/分别/告别」的别不是否定——特别想酿照结算（协调者非阻塞小改）
+      gameStore.setState({ varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "鱼定村青稞" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "无", "我特别想酿溪边青稞米酒"));
+      st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(1);
+
+      // 「不要忘了/别忘了」是敦促不是排除——照结算（Review 0002 回归）
+      gameStore.setState({ varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "鱼定村青稞" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "无", "不要忘了下坛酿溪边青稞米酒"));
+      st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(1);
+    });
+  });
+
+  it("守卫：ROUTEABLE 覆盖 ROUTE_KIND 全部 key（新增 kind 漏白名单直接红）", () => {
+    for (const key of Object.keys(ROUTE_KIND)) {
+      expect(JUDGE_ROUTEABLE_KINDS.includes(key)).toBe(true);
     }
   });
 });

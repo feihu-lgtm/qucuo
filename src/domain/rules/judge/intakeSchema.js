@@ -20,7 +20,7 @@ export const INTAKE_JSON_SCHEMA = {
           // 判官消费在 WO-16F 接，risk 已被 budgetInput 兼容读取。
           required: ["kind", "target", "item", "itemId", "direction", "condition", "condition_text", "stance", "outcome", "risk", "confidence", "text", "useKind", "intimate", "venueServiceKey"],
           properties: {
-            kind: { type: "string", enum: ["talk", "move", "inspect_container", "take", "give", "trade", "steal", "duel", "appease", "learn", "invite", "use_item", "equip", "brew_down", "brew_up", "free_act"] },
+            kind: { type: "string", enum: ["talk", "move", "inspect_container", "take", "give", "trade", "steal", "duel", "appease", "learn", "invite", "use_item", "equip", "brew_down", "brew_up", "compost", "free_act"] },
             target: { type: "string", description: "动作对象名：move 填目的地名（没说填「无」），其余动作为在场角色或容器的准确名字，不在场填「无」" },
             item: { type: "string", description: "物件名从清单里选；选不出填「无」" },
             itemId: { type: "string", description: "清单括号里的编号；选不出填空串" },

@@ -29,6 +29,10 @@ import { random } from "../../utils/rng.js";
 
 // getGameStateTime：原 runTurn.js 模块级 helper 原样移入——runTurn 后段仍用，
 // 从此处 re-export 供其 import（避免 engine 内环依赖）。
+// 判官链前置路由白名单（export 供守卫测试）：intake kind 进 executeJudgeRoutes 前必须在此列名，
+// 否则在过滤层就被丢弃零结算（COOK-8 Review 0001 根因）。新增 kind 漏列直接红。
+export const JUDGE_ROUTEABLE_KINDS = Object.freeze(["equip", "use_item", "take", "invite", "move", "brew_down", "brew_up", "compost"]);
+
 export function getGameStateTime(ctx, deps) {
   const t = ctx.getGameState?.()?.time ?? deps.time;
   return Number.isFinite(t) ? t : 0;
@@ -275,7 +279,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       // 执行——「去后厨，到了就翻灶台」若先跑判官，人还在前堂，既判不了「到达」，
       // 容器表也是前堂的。执行后重取现场刷新 room/innerRoomName/visibleNpcs/
       // containerView，再把刷新后的上下文送入条件裁决与 judgeTurn。
-      const ROUTEABLE = ["equip", "use_item", "take", "invite", "move"];
+      const ROUTEABLE = JUDGE_ROUTEABLE_KINDS;
       const routeCandidates = (intakeResult.actions || []).filter((a) => ROUTEABLE.includes(a?.kind));
       const systemMoveTurn = !!(deps.lockedDestName || ctx.lockedDestName || deps.movingDir || ctx.movingDir);
       const preRoutes = isTalk ? [] : routeCandidates.filter((a) => {

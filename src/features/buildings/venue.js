@@ -220,6 +220,16 @@ export function cookMeal(state, {
       }
       return next;
     };
+  } else if (verdict.tier === "黑暗料理" && (verdict.deliberateDark || (verdict.toxicLoad || 0) > 0)) {
+    // COOK-8 断点补：馊料/毒料的黑暗料理没人吃得下——盛出打包入包（darkDish 印记），
+    // 接既有暗器（battleItems darkDishPayload）与怪人知音（exchange darkGiftHook）管线；
+    // 不回血不入腹。无此印记则成品永远进不了背包，两条管线对自制黑暗料理全断（Review 0006）。
+    // 只限馊/毒驱动的黑暗——单纯火候差（低分）的烂菜照原口径趁热吃，不改 COOK-4 既有行为。
+    nextInventory.push({
+      name: dish.name || "无名黑暗料理", category: "food", quality: "白",
+      darkDish: true, ...(verdict.toxicLoad > 0 ? { toxic: verdict.toxicLoad } : {}),
+      tags: ["食品", "菜肴"], desc: `馊坏失手的${techniqueId}菜，闻着就劝退——或许有别处用场。`,
+    });
   } else if (dish.hpDelta > 0) {
     changes.char = {
       ...state.char,

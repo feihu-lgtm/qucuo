@@ -4,6 +4,7 @@
 // 装备/卸下=menuEquip；其他=原有自由行动 typedAction。
 // 槽位选项一律从实时世界状态生成；数量（银两）由系统从玩家原文解析，不交给模型。
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
+import { freshnessOf as _freshnessOf, dayOfTime as _dayOfTime } from "../economy/pouch.js";
 import { getGroundItems } from "../map/groundScope.js";
 import { brewableOptions as _brewableOptions, harvestableTanks as _harvestableTanks } from "../kitchen/cellarBrewing.js";
 
@@ -23,6 +24,7 @@ export const ACTION_KINDS = Object.freeze({
   USE_ITEM: "使用物品",
   BREW_DOWN: "下坛酿酒",
   BREW_UP: "起坛取酒",
+  COMPOST: "沤肥",
   PICKUP: "拾取",
   EQUIP: "装备/卸下",
   OTHER: "其他",
@@ -45,6 +47,7 @@ export const KIND_COMMAND = Object.freeze({
   [ACTION_KINDS.TALK]: "npcTalk",
   [ACTION_KINDS.BREW_DOWN]: "cellarBrewDown",
   [ACTION_KINDS.BREW_UP]: "cellarBrewUp",
+  [ACTION_KINDS.COMPOST]: "homesteadCompost",
   [ACTION_KINDS.USE_ITEM]: "itemUseCollect",
   [ACTION_KINDS.PICKUP]: "itemUseCollect",
   [ACTION_KINDS.EQUIP]: "menuEquip",
@@ -67,6 +70,7 @@ export const SLOT_SPECS = Object.freeze({
   [ACTION_KINDS.TALK]: ["target"],
   [ACTION_KINDS.BREW_DOWN]: ["item"],
   [ACTION_KINDS.BREW_UP]: ["item"],
+  [ACTION_KINDS.COMPOST]: ["item"],
   [ACTION_KINDS.USE_ITEM]: ["item"],
   [ACTION_KINDS.PICKUP]: ["item"],
   [ACTION_KINDS.EQUIP]: ["item"],
@@ -104,6 +108,13 @@ export function slotOptions(state, kind, slot) {
     // COOK-7A 酒窖：下坛候选=当前真酿得了的配方产物名；起坛候选=到期可起的坛产物名。
     if (kind === ACTION_KINDS.BREW_DOWN) return [...new Set(_brewableOptions(state)), NONE];
     if (kind === ACTION_KINDS.BREW_UP) return [...new Set(_harvestableTanks(state).map((tk) => tk.result)), NONE];
+    // 沤肥候选只列已馊的料（别的不该进候选——闸门照双重校验）。
+    if (kind === ACTION_KINDS.COMPOST) {
+      const freshnessOf = _freshnessOf, dayOfTime = _dayOfTime;
+      const day = dayOfTime(state?.time);
+      const spoiled = (state?.inv || []).filter((it) => typeof it === "object" && it && freshnessOf(it, day).state === "馊了").map(itemNameOf);
+      return [...new Set(spoiled), NONE];
+    }
     // 拾取的对象是地上的东西；装备候选含地上物（复合指令先捡后穿）；其余物品槽都从背包出。
     if (kind === ACTION_KINDS.PICKUP) {
       return [...new Set(getGroundItems(state || {}).map(itemNameOf).filter(Boolean)), NONE];
@@ -171,6 +182,8 @@ export const HARD_ACTION_RE = new RegExp([
   "往|去|前往|赶往|走|出发|启程|上路|回[到去家村城]|[向朝]\\s*[东南西北上下]|到了?[^，。,.\\s]{1,6}(?:就|再|便)",
   // 下坛/起坛（COOK-7A 溪边酒窖）
   "下坛|封坛|酿酒|起坛|开坛|取酒",
+  // 沤肥（COOK-8：馊料埋肥）
+  "沤肥|堆肥|埋.{0,4}肥|废料.{0,4}肥",
   // 使用物品
   "用|吃|喝|服下|服用|饮|敷|涂|嚼|吞",
   // 拾取
@@ -185,7 +198,7 @@ export const HARD_ACTION_RE = new RegExp([
 // items 按类别分开列，因为赠送含银两、拾取只看地上、装备含地上物。
 export function recognitionOptions(state) {
   const withoutNone = (options) => options.filter((option) => option !== NONE);
-  const itemKinds = [ACTION_KINDS.GIFT, ACTION_KINDS.USE_ITEM, ACTION_KINDS.PICKUP, ACTION_KINDS.EQUIP, ACTION_KINDS.BREW_DOWN, ACTION_KINDS.BREW_UP];
+  const itemKinds = [ACTION_KINDS.GIFT, ACTION_KINDS.USE_ITEM, ACTION_KINDS.PICKUP, ACTION_KINDS.EQUIP, ACTION_KINDS.BREW_DOWN, ACTION_KINDS.BREW_UP, ACTION_KINDS.COMPOST];
   return {
     kinds: KIND_LIST,
     targets: withoutNone(slotOptions(state, ACTION_KINDS.TALK, "target")),

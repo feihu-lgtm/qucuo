@@ -9,6 +9,7 @@ import { ceremonyNpcAvailable } from "../../domain/rules/npc/ceremonyNpcAvailabl
 import { suTangFullServiceUnlocked } from "../../domain/rules/companion/suTangKitchen.js";
 import { isSuTangAvailable } from "../../domain/rules/companion/companionAnimals.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
+import { composeGrandLines, yuweiGrandStarChanges } from "../../domain/rules/kitchen/yuweiPin.js";
 import {
   ERRAND_DISHES, SU_TANG_PROXY_HOURS, ZAOWANG_FLAG,
   errandBoard, errandLedgerOf, errandWeek, errandDiners, errandDishes, errandPayout,
@@ -111,14 +112,34 @@ export function settleErrandDeliver(state, opts = {}) {
     delegate: !!r.delegate,
   };
   const perDiner = r.round.perDiner.map((d) => `${d.name}均分${Math.round(d.avg)}${d.offended ? "（犯忌）" : ""}：${d.dishScores.map((x) => `${x.name}${x.score}${[...x.hits, ...x.violations].length ? `[${[...x.hits, ...x.violations].join("、")}]` : ""}`).join("，")}`).join("；");
+  // COOK-8 大阵仗喂数（同一 changes 落账、AI 失败零状态）：余味在座（真实可见）才评——
+  // 四线取本席实际呈菜分（主菜/汤/小吃按 dishLineOf，酒水按所上酒品阶），米酒配甜按 tags/材料事实。
+  const yuweiHere = (state?.room?.npcs || []).some((n) =>
+    n?.name === "余味" && isNpcVisibleInInnerRoom(state.room.name, state?.innerRoomName, n));
+  let yuweiPatch = null;
+  let yuweiLog = null;
+  if (yuweiHere) {
+    const composed = composeGrandLines(r.dishes, wine);
+    const gc = yuweiGrandStarChanges(state, composed.lines, {
+      drinkNames: composed.drinkNames, drinkItems: composed.drinkItems, snackTasteTags: composed.snackTasteTags,
+    });
+    if (gc) {
+      yuweiPatch = gc.changes.varTree;
+      yuweiLog = gc.logs[0];
+    }
+  }
+  const baseWrite = errandWrite((l) => ({ ...l, active: { ...l.active, delivered } }));
   return {
     changes: {
       time: nextTime(state, r.delegate ? SU_TANG_PROXY_HOURS : 1),
       inv,
-      varTree: errandWrite((l) => ({ ...l, active: { ...l.active, delivered } })),
+      varTree: yuweiPatch ? (prev) => yuweiPatch(baseWrite(prev)) : baseWrite,
     },
-    logs: [{ t: "sys", text: `  请厨上席：${delivered.dishes.join("、")}${wineName ? `，配${wineName}` : ""}${r.delegate ? "（苏唐全包代做）" : ""}。` }],
-    facts: `${r.delegate ? "苏唐代主角" : "主角"}在${placeOf(r.p)}为${r.p.npcName}一席上菜${delivered.dishes.join("、")}${wineName ? `，配酒${wineName}` : ""}。系统逐人判定：${perDiner}。席均${delivered.avg}${delivered.offendedNames.length ? `，${delivered.offendedNames.join("、")}犯了忌口` : ""}。只写上菜与食客反应，不得改分数。`,
+    logs: [
+      { t: "sys", text: `  请厨上席：${delivered.dishes.join("、")}${wineName ? `，配${wineName}` : ""}${r.delegate ? "（苏唐全包代做）" : ""}。` },
+      ...(yuweiLog ? [yuweiLog] : []),
+    ],
+    facts: `${r.delegate ? "苏唐代主角" : "主角"}在${placeOf(r.p)}为${r.p.npcName}一席上菜${delivered.dishes.join("、")}${wineName ? `，配酒${wineName}` : ""}。系统逐人判定：${perDiner}。席均${delivered.avg}${delivered.offendedNames.length ? `，${delivered.offendedNames.join("、")}犯了忌口` : ""}。只写上菜与食客反应，不得改分数。${yuweiLog ? "余味在座尝菜——她按四线定星落簪（系统已记账，照簪数实写，不得虚构评语改分）。" : ""}`,
   };
 }
 

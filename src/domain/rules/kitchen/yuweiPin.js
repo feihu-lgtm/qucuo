@@ -6,7 +6,8 @@
 //     questProgress.yuwei_1_pingjian.cookHits（三段过闸时落账的命中菜快照），不回扫
 //     dishes——段前旧菜不算、FIFO 20 挤不掉。tier 只升不降、pinned FIFO 20、幂等。
 // 两翼皆确定性纯函数，无 AI；logs 只出事实行，叙事正文归 AI。
-import { awardYuweiStars, pinTierForScores, readYuweiStars } from "./chefRoster.js";
+import { awardYuweiStars, pinTierForScores, pinTierForGrand, readYuweiStars } from "./chefRoster.js";
+import { SU_TANG_RICE_WINE_SWEET_BONUS } from "../companion/suTangKitchen.js";
 
 const YUWEI = "余味";
 const QUEST_ID = "yuwei_1_pingjian";
@@ -110,6 +111,96 @@ export function yuweiStarChanges(state) {
     },
     // 纯事实行（不预制叙事正文——簪星场景描写归 AI 按事实写）
     logs: [{ t: "sys", text: `  ✦ 余味星账：第${tier}星落账，三灶均分 ${Math.round(avg)}。` }],
+  };
+}
+
+// ── ③大阵仗定星翼（COOK-8）──
+// 呈菜四线归类（确定性初版 taxonomy，文档化待设计稿细化）：
+// 汤——菜名带汤/羹/涮；小吃——名带酥/糕/饼/糖/点/果子/糍粑/醪糟或技法腌/拌/卤（冷盘小食）；
+// 其余归主菜（烤炒爆煎炸炖烧的大件）。同线多道取最高分（≤3 菜大阵仗取每线最佳呈菜分）。
+export function dishLineOf(dish) {
+  const name = String(dish?.name || "");
+  const tech = String(dish?.techniqueId || "");
+  if (/汤|羹|涮/.test(name)) return "汤";
+  if (/酥|糕|饼|糖|点心|小吃|果子|糍粑|醪糟|凉粉/.test(name) || ["腌", "拌", "卤"].includes(tech)) return "小吃";
+  return "主菜";
+}
+
+// 酒水线：席上所上酒按品阶定分（白50/绿62/蓝72/紫82/橙90/红96）——酒无 cook.score 可考，
+// 品阶是真实事实；无名品质按白计。文档化映射，非凭空造分：品阶本来就是取得难度与价值。
+export const WINE_LINE_SCORE = Object.freeze({ 白: 50, 绿: 62, 蓝: 72, 紫: 82, 橙: 90, 红: 96 });
+export function wineLineScore(wine) {
+  const q = (typeof wine === "object" ? wine?.quality : null) || "白";
+  return WINE_LINE_SCORE[q] ?? WINE_LINE_SCORE.白;
+}
+
+// 小吃甜味型事实：材料带蜜/糖/醪糟/甜或 flavorId 甜系——与 grandSweetWineApplies 的 sweet 口径同源。
+const SWEET_RE = /蜜|糖|醪糟|甜|酥酪|蜂蜜/;
+export function sweetSnackOf(dish) {
+  const materials = Array.isArray(dish?.materials) ? dish.materials : [];
+  if (materials.some((m) => SWEET_RE.test(String(m)))) return true;
+  return /甜/.test(String(dish?.flavorId || "")) || SWEET_RE.test(String(dish?.name || ""));
+}
+
+// 一席四线组线：dishes（{name,score,materials,techniqueId}）+ wine 物件。
+// 返回 { lines, snackTasteTags, drinkNames, drinkItems }——直接喂 yuweiGrandVerdict 的 facts。
+export function composeGrandLines(dishes, wine) {
+  const lines = {};
+  let snackTasteTags = [];
+  for (const d of dishes || []) {
+    const line = dishLineOf(d);
+    const score = Number(d?.score);
+    if (!Number.isFinite(score) || score <= 0) continue;
+    if (line === "小吃" && sweetSnackOf(d)) snackTasteTags = [...new Set([...snackTasteTags, "甜"])];
+    lines[line] = Math.max(lines[line] || 0, score);
+  }
+  const drinkItems = wine ? [wine] : [];
+  const drinkNames = wine ? [typeof wine === "object" ? wine?.name : wine].filter(Boolean) : [];
+  if (wine) lines.酒水 = wineLineScore(wine);
+  return { lines, snackTasteTags, drinkNames, drinkItems };
+}
+
+
+// 米酒配甜事实判定：席上有米酒类（名含「米酒」或青稞酒/青稞酒酿）且小吃线带甜味型——
+// 只认真实事实快照（呈菜 tasteTags 与酒水名），不许拿总分倒推。
+// 米酒系判定以 tags 含 "米酒" 为主（听调 COOK-7A 给米酒系成品打 tag），名字白名单仅兜底旧档。
+export const RICE_WINE_NAMES = Object.freeze(["米酒", "青稞酒", "青稞酒酿", "陈年青稞酒"]);
+export function grandSweetWineApplies({ drinkNames = [], drinkItems = [], snackTasteTags = [] } = {}) {
+  const tagHit = (drinkItems || []).some((it) => Array.isArray(it?.tags) && it.tags.includes("米酒"));
+  const nameHit = (drinkNames || []).some((n) => RICE_WINE_NAMES.some((w) => String(n || "").includes(w)));
+  const sweet = (snackTasteTags || []).some((t) => ["甜", "蜜甜", "回甜"].includes(t));
+  return (tagHit || nameHit) && sweet;
+}
+
+// 大阵仗判档：lines 四线实际呈菜分（各 25% 硬结构），米酒配甜成立小吃线 +10 真实消费
+// SU_TANG_RICE_WINE_SWEET_BONUS。返回 { tier, avg, bonusApplied } 或 null（四线不齐不判）。
+export function yuweiGrandVerdict(lines, facts = {}) {
+  const bonus = grandSweetWineApplies(facts) ? SU_TANG_RICE_WINE_SWEET_BONUS : 0;
+  const tier = pinTierForGrand(lines, { riceWineSweetBonus: bonus });
+  if (!tier) return null;
+  const adj = { ...lines };
+  if (bonus) adj.小吃 = Math.min(100, Number(adj.小吃) + bonus);
+  const avg = Object.values(adj).reduce((a, b) => a + Number(b), 0) / 4;
+  return { tier, avg, bonusApplied: bonus };
+}
+
+// 落账（复用 awardYuweiStars——tier 只升不降语义不变）：返回 changes/logs 或 null。
+// lineFacts 须为四线真实呈菜分快照（调用方负责事实来源，本函数不造假分）。
+export function yuweiGrandStarChanges(state, lineFacts, facts = {}) {
+  const verdict = yuweiGrandVerdict(lineFacts, facts);
+  if (!verdict) return null;
+  const day = Math.floor((Number(state?.time) || 0) / 144) + 1;
+  return {
+    changes: {
+      varTree: (prev) => {
+        const w = { ...(prev?.世界 || {}) };
+        const z = { ...(w.灶艺 || {}) };
+        z.余味星 = awardYuweiStars({ 世界: { 灶艺: z } }, { tier: verdict.tier, avg: verdict.avg, day });
+        w.灶艺 = z;
+        return { ...(prev || {}), 世界: w };
+      },
+    },
+    logs: [{ t: "sys", text: `  ✦ 余味大阵仗定星：四线均分 ${Math.round(verdict.avg)}，第${verdict.tier}星落账${verdict.bonusApplied ? "（米酒配甜 +10）" : ""}。` }],
   };
 }
 

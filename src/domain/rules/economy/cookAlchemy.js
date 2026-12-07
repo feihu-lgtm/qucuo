@@ -6,6 +6,7 @@ import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { cookScore } from "./cookArt.js";
 import { FLAVORS } from "./cooking.js";
 import { freshnessOf } from "./pouch.js";
+import { spoiledCountOf, isDeliberateDarkCook } from "./spoilage.js";
 import { createAngryState } from "../combat/stealSystem.js";
 import { markNpcAsKnown } from "../npc/npcAwareness.js";
 
@@ -20,10 +21,10 @@ export const TREASURE_TEMPLATES = Object.freeze([
   { id: "ice_fish", name: "冰湖珍鱼", zone: "鱼", tasteTags: ["清甜", "嫩滑"], shelfDays: 2, flavorHint: "清淡" },
   { id: "cliff_mushroom", name: "绝壁山菌", zone: "菜", tasteTags: ["浓郁", "回甘"], shelfDays: 4, flavorHint: "鲜香" },
   { id: "wild_greens", name: "山野时蔬", zone: "菜", tasteTags: ["清爽", "微苦"], shelfDays: 4, flavorHint: "清淡" },
-  { id: "mystic_fruit", name: "秘境灵果", zone: "菜", tasteTags: ["蜜甜", "异香"], shelfDays: 4, flavorHint: "甜" },
+  { id: "mystic_fruit", name: "秘境灵果", zone: "菜", tasteTags: ["蜜甜", "异香"], shelfDays: 7, flavorHint: "甜" },
   { id: "exotic_spice", name: "异域奇香", zone: "调料", tasteTags: ["辛烈", "窜鼻"], shelfDays: null, flavorHint: "麻辣" },
   { id: "mystic_salt", name: "秘境矿盐", zone: "调料", tasteTags: ["咸鲜", "矿物"], shelfDays: null, flavorHint: "鲜香" },
-  { id: "highland_butter", name: "高原奶酥", zone: "其他", tasteTags: ["醇厚", "奶香"], shelfDays: 4, flavorHint: "甜" },
+  { id: "highland_butter", name: "高原奶酥", zone: "其他", tasteTags: ["醇厚", "奶香"], shelfDays: 5, flavorHint: "甜" },
   { id: "aged_brew", name: "古窖陈酿", zone: "其他", tasteTags: ["醇烈", "回甜"], shelfDays: null, flavorHint: "家常" },
   { id: "venom_oddity", name: "剧毒怪料", zone: "其他", tasteTags: ["麻痹", "苦腥"], shelfDays: 3, flavorHint: null, toxic: 60 },
   { id: "otherworld_junk", name: "异界杂物", zone: "其他", tasteTags: ["诡谲", "难辨"], shelfDays: null, flavorHint: null },
@@ -112,7 +113,7 @@ export function judgeFreestyleCook({
   const flavorsUsed = flavorId ? [FLAVORS.find((f) => f.id === flavorId)?.name].filter(Boolean) : [];
   const allTaste = items.flatMap((it) => (it?.tags || []).filter((t) => TREASURE_TEMPLATES.some((tp) => tp.tasteTags.includes(t))));
   const toxicLoad = items.reduce((s, it) => s + (Number(it?.toxic) || 0), 0);
-  const spoiledCount = items.filter((it) => freshnessOf(it, day).state === "馊了").length;
+  const spoiledCount = spoiledCountOf(items, day); // COOK-8 单一实现（spoilage 域）
   const control = poisonControlOf({ special, ledger, techniqueId: tech });
 
   // 邪道词条命中（确定性规则比对）
@@ -141,7 +142,8 @@ export function judgeFreestyleCook({
   else tier = score.total >= 35 ? "寻常口味" : "黑暗料理";
   if (tier === "黑暗料理" && !reasons.length) reasons.push("火候尽失");
 
-  return { tier, score, tropes, reasons, toxicLoad, poisonControl: control };
+  // deliberateDark：馊料下锅事实（暗器/怪人知音管线消费——知音反转只管黑暗料理成品，故意与否入事实账）
+  return { tier, score, tropes, reasons, toxicLoad, poisonControl: control, deliberateDark: isDeliberateDarkCook(items, day) };
 }
 
 // previewTier：识火眼力下锅前看档——同参纯函数，不耗料不改账。
