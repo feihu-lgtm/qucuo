@@ -10,6 +10,7 @@ import {
   NPC_ART,
   NPC_ART_VARIANTS, NPC_ART_LITE,
   NPC_ART_V3,
+  OUTLAW_ART,
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
@@ -22,6 +23,7 @@ import { passerRolesOf } from "../npc/randomPassers.js";
 import { FACTIONS } from "../map/factions.js";
 import { QUCUO_PRESET } from "../presets/qucuo.js";
 import snowlandItems from "../../../content/item/snowland-sects-1.js";
+import { OUTLAW_LOOKS } from "../livingWorld/outlawLooks.js";
 
 const webpFile = (kind, name) => `public/art/${kind}/${name}.webp`;
 
@@ -65,6 +67,14 @@ describe("美术素材登记表", () => {
     for (const name of NPC_ART) expect(existsSync(webpFile("npc", name)), name).toBe(true);
     for (const key of ITEM_ART) expect(existsSync(webpFile("item", key)), key).toBe(true);
     for (const id of QUEST_ART) expect(existsSync(webpFile("quest", id)), id).toBe(true);
+  });
+
+  it("恶徒立绘登记与 OUTLAW_LOOKS 双向无多无缺，文件全在且目录无散件", () => {
+    const lookIds = OUTLAW_LOOKS.map((l) => l.id).sort();
+    expect([...OUTLAW_ART].sort(), "登记 ↔ LOOKS 双向对齐").toEqual(lookIds);
+    expect(new Set(OUTLAW_ART).size).toBe(54);
+    for (const id of OUTLAW_ART) expect(existsSync(webpFile("outlaw", id)), id).toBe(true);
+    expect(readdirSync("public/art/outlaw").sort()).toEqual(OUTLAW_ART.map((id) => `${id}.webp`).sort());
   });
 
   it("雪域具名物品都有专图，物品目录只含已登记的专图和类别图", () => {

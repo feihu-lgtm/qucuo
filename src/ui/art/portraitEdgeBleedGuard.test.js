@@ -13,6 +13,7 @@ const ROOT = "public/art";
 const SCOPES = [
   { dir: "npc", pick: () => true },
   { dir: "passer", pick: () => true },
+  { dir: "outlaw", pick: () => true },
   { dir: "grid-dungeons", pick: (f) => f.includes("-npc-") },
   { dir: "white-pagoda-crypt", pick: (f) => f.includes("-npc-") },
 ];

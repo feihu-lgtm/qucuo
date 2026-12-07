@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.js";
+import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
+import { createRng } from "../../utils/rng.js";
 import {
   buildingArtUrl,
   classifyItemArtKey,
@@ -51,6 +54,21 @@ describe("按字段查图", () => {
     expect(npcArtUrl("元朵朵")).toMatch(/art\/npc\/.*\.webp$/);
     expect(npcArtUrl("不存在的NPC")).toBeNull();
     expect(npcArtUrl("元朵朵", { 元朵朵: "data:image/png;base64,abc" })).toBe("data:image/png;base64,abc");
+  });
+
+  it("过路恶徒 lookId 命中 V01–V54 解析 outlaw 专图；未知 V 号/无号回落原通道不崩", () => {
+    // 真实链路：makeTransientOutlaw 产物（街遇卡/图鉴经 npcArtUrl 解析）
+    const group = OUTLAW_BY_ID[Object.keys(OUTLAW_BY_ID)[0]];
+    const outlaw = makeTransientOutlaw(group, { rng: createRng(7).random, district: "鱼定村", time: 10 });
+    expect(outlaw.lookId, "恶徒须带 lookId").toMatch(/^V\d{2}$/);
+    expect(npcArtUrl(outlaw)).toBe(`/art/outlaw/${outlaw.lookId}.webp`);
+    // 未知 V 号不崩、回落 null（无 passerArt）
+    expect(npcArtUrl({ name: "某人", lookId: "V99" })).toBeNull();
+    // 无号普通对象回落原通道
+    expect(npcArtUrl({ name: "某人" })).toBeNull();
+    expect(npcArtUrl("不存在的NPC")).toBeNull();
+    // passerArt 通道不受挤占：无 lookId 仍走 passer
+    expect(npcArtUrl({ name: "路人甲", passerArt: "p01" })).toBe("/art/passer/p01.webp");
   });
 
   it("立绘变体键命中时换用变体文件，未命中/未登记回默认主立绘", () => {

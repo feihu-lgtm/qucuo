@@ -20,6 +20,7 @@ import {
   ROOM_ART,
   NPC_ART_LITE,
   NPC_ART_V3_SET,
+  OUTLAW_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
 import { npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
@@ -31,6 +32,7 @@ const NPC_ART_SET = new Set(NPC_ART);
 const NPC_ART_LITE_SET = new Set(NPC_ART_LITE);
 const ITEM_ART_SET = new Set(ITEM_ART);
 const QUEST_ART_SET = new Set(QUEST_ART);
+const OUTLAW_ART_SET = new Set(OUTLAW_ART);
 
 export function placeArtUrl(district, manifest = PLACE_ART) {
   const file = district && manifest[district];
@@ -95,6 +97,9 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
     return `${BASE}npc/${encodeURIComponent(name + "·lite")}.webp`;
   }
   if (NPC_ART_SET.has(name)) return `${BASE}npc/${encodeURIComponent(name)}.webp`;
+  // 暗流恶徒立绘：过路恶徒 lookId 命中 V01–V54 登记表出专图，未知/无号回落原通道
+  const lookId = typeof npcOrName === "object" ? npcOrName?.lookId : null;
+  if (lookId && OUTLAW_ART_SET.has(lookId)) return `${BASE}outlaw/${encodeURIComponent(lookId)}.webp`;
   if (npcOrName?.passerArt) return `${BASE}passer/${encodeURIComponent(npcOrName.passerArt)}.webp`;
   return null;
 }
