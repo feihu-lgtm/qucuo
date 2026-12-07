@@ -5818,10 +5818,50 @@
         ]
       },
       {
+        "category": "dungeon",
+        "key": "trade",
+        "name": "暗渠交易角",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-dungeon-trade.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tc_shuwang_sealbox",
+        "name": "双锁鎏金印匣",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-dungeon-tc_shuwang_sealbox.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tc_shuwang_oiljar",
+        "name": "火油封泥贡罐",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-dungeon-tc_shuwang_oiljar.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "murals",
+        "name": "前朝王府壁画廊",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-dungeon-murals.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
         "category": "card",
-        "key": "cg_jingguan_descent",
-        "name": "枯井垂索",
-        "path": "art/grid-dungeons/jingguan_shuwang_crypt-card-cg_jingguan_descent.webp",
+        "key": "cg_shuwang_jinjiao",
+        "name": "金窖灯影",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-card-cg_shuwang_jinjiao.webp",
         "size": [
           752,
           376
@@ -5829,9 +5869,9 @@
       },
       {
         "category": "card",
-        "key": "cg_jingguan_weichengen",
-        "name": "龙柱锏影",
-        "path": "art/grid-dungeons/jingguan_shuwang_crypt-card-cg_jingguan_weichengen.webp",
+        "key": "cg_shuwang_shujin",
+        "name": "蜀锦贡箱",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-card-cg_shuwang_shujin.webp",
         "size": [
           752,
           376
@@ -5839,9 +5879,9 @@
       },
       {
         "category": "card",
-        "key": "cg_jingguan_escape",
-        "name": "密道携锦",
-        "path": "art/grid-dungeons/jingguan_shuwang_crypt-card-cg_jingguan_escape.webp",
+        "key": "cg_shuwang_longzhu",
+        "name": "龙柱深宵",
+        "path": "art/grid-dungeons/jingguan_shuwang_crypt-card-cg_shuwang_longzhu.webp",
         "size": [
           752,
           376
@@ -6060,10 +6100,80 @@
         ]
       },
       {
+        "category": "dungeon",
+        "key": "tangji_puzzle_water",
+        "name": "三槽分水闸",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-tangji_puzzle_water.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tangji_puzzle_crossbow",
+        "name": "连弩回弦窄廊",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-tangji_puzzle_crossbow.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tangji_puzzle_counterweight",
+        "name": "青铜配重铁箱",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-tangji_puzzle_counterweight.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "trade",
+        "name": "天机暗交易位",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-trade.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tc_tangji_zimu",
+        "name": "暴雨子母暗匣",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-tc_tangji_zimu.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tc_tangji_kuxing",
+        "name": "苦杏毒粉双底箱",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-tc_tangji_kuxing.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "murals",
+        "name": "唐门水力机关壁图",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-dungeon-murals.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
         "category": "card",
-        "key": "cg_tangmen_descent",
-        "name": "水帘入阁",
-        "path": "art/grid-dungeons/tangmen_tianji_pavilion-card-cg_tangmen_descent.webp",
+        "key": "cg_tangmen_chunsheng",
+        "name": "春笋竹影",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-card-cg_tangmen_chunsheng.webp",
         "size": [
           752,
           376
@@ -6071,9 +6181,9 @@
       },
       {
         "category": "card",
-        "key": "cg_tangmen_tangbaiji",
-        "name": "叛门机师",
-        "path": "art/grid-dungeons/tangmen_tianji_pavilion-card-cg_tangmen_tangbaiji.webp",
+        "key": "cg_tangmen_zhuying",
+        "name": "竹坞夜雨",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-card-cg_tangmen_zhuying.webp",
         "size": [
           752,
           376
@@ -6081,9 +6191,9 @@
       },
       {
         "category": "card",
-        "key": "cg_tangmen_master_chart",
-        "name": "总图验门",
-        "path": "art/grid-dungeons/tangmen_tianji_pavilion-card-cg_tangmen_master_chart.webp",
+        "key": "cg_tangmen_tianji",
+        "name": "天枢深宵",
+        "path": "art/grid-dungeons/tangmen_tianji_pavilion-card-cg_tangmen_tianji.webp",
         "size": [
           752,
           376
@@ -6302,10 +6412,50 @@
         ]
       },
       {
+        "category": "dungeon",
+        "key": "trade",
+        "name": "矿洞私换摊",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-dungeon-trade.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tc_jialuo_incensebox",
+        "name": "紫檀双层香粉匣",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-dungeon-tc_jialuo_incensebox.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "tc_jialuo_fakejade",
+        "name": "塌方假玉石箱",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-dungeon-tc_jialuo_fakejade.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "murals",
+        "name": "老坑玉脉石壁",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-dungeon-murals.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
         "category": "card",
-        "key": "cg_tiandu_descent",
-        "name": "翠雾缒井",
-        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-card-cg_tiandu_descent.webp",
+        "key": "cg_jialuo_xiangwu",
+        "name": "香雾绮罗",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-card-cg_jialuo_xiangwu.webp",
         "size": [
           752,
           376
@@ -6313,9 +6463,9 @@
       },
       {
         "category": "card",
-        "key": "cg_tiandu_ashina",
-        "name": "红衣香使",
-        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-card-cg_tiandu_ashina.webp",
+        "key": "cg_jialuo_yaochi",
+        "name": "药池温汤",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-card-cg_jialuo_yaochi.webp",
         "size": [
           752,
           376
@@ -6323,9 +6473,9 @@
       },
       {
         "category": "card",
-        "key": "cg_tiandu_old_notes",
-        "name": "老坑手记",
-        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-card-cg_tiandu_old_notes.webp",
+        "key": "cg_jialuo_hongsha",
+        "name": "红纱深宵",
+        "path": "art/grid-dungeons/tiandu_jialuo_jade_mine-card-cg_jialuo_hongsha.webp",
         "size": [
           752,
           376
@@ -6454,10 +6604,120 @@
         ]
       },
       {
+        "category": "dungeon",
+        "key": "exit_daji_backdoor",
+        "name": "老孙饭馆后门",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-exit_daji_backdoor.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "exit_daji_donkeycart",
+        "name": "驴车卸货口",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-exit_daji_donkeycart.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "exit_daji_backstage",
+        "name": "戏班后台布帘",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-exit_daji_backstage.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "exit_daji_teacorner",
+        "name": "大娘茶棚拐角",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-exit_daji_teacorner.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "exit_daji_oddjobs",
+        "name": "万事屋后院",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-exit_daji_oddjobs.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "exit_daji_locust",
+        "name": "村口老槐树捷径",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-exit_daji_locust.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "wife_stall",
+        "name": "女伴偶遇摊",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-wife_stall.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "specialty_trade",
+        "name": "十八地特产摊",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-specialty_trade.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "trade",
+        "name": "市井交易摊",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-trade.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "daji_trap_eggbox",
+        "name": "元朵朵贴封金蛋木箱",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-daji_trap_eggbox.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "daji_trap_roostercage",
+        "name": "藏大公鸡竹笼盲盒",
+        "path": "art/grid-dungeons/yuding_market_fair-dungeon-daji_trap_roostercage.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
         "category": "card",
-        "key": "cg_yuding_arrival",
-        "name": "牌坊初至",
-        "path": "art/grid-dungeons/yuding_market_fair-card-cg_yuding_arrival.webp",
+        "key": "cg_daji_tanghulu",
+        "name": "糖葫芦与彩灯",
+        "path": "art/grid-dungeons/yuding_market_fair-card-cg_daji_tanghulu.webp",
         "size": [
           752,
           376
@@ -6465,9 +6725,9 @@
       },
       {
         "category": "card",
-        "key": "cg_yuding_wangsan",
-        "name": "铁臂王三",
-        "path": "art/grid-dungeons/yuding_market_fair-card-cg_yuding_wangsan.webp",
+        "key": "cg_daji_jindan",
+        "name": "金蛋开奖夜",
+        "path": "art/grid-dungeons/yuding_market_fair-card-cg_daji_jindan.webp",
         "size": [
           752,
           376
@@ -6475,9 +6735,171 @@
       },
       {
         "category": "card",
-        "key": "cg_yuding_top_prize",
-        "name": "牵彩下台",
-        "path": "art/grid-dungeons/yuding_market_fair-card-cg_yuding_top_prize.webp",
+        "key": "cg_daji_zhenzhu",
+        "name": "珍珠饱餐图",
+        "path": "art/grid-dungeons/yuding_market_fair-card-cg_daji_zhenzhu.webp",
+        "size": [
+          752,
+          376
+        ]
+      }
+    ],
+    "paoma_fair": [
+      {
+        "category": "dungeon",
+        "key": "entry_participant",
+        "name": "会场彩门·看客入口",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-entry_participant.webp",
+        "size": [
+          752,
+          376
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "entry_artisan",
+        "name": "夜市灶棚·摊主入口",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-entry_artisan.webp",
+        "size": [
+          752,
+          376
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "entry_organizer",
+        "name": "会首大帐·会首入口",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-entry_organizer.webp",
+        "size": [
+          752,
+          376
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "boss",
+        "name": "主看台终点线·颁彩台",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-boss.webp",
+        "size": [
+          752,
+          376
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "zone_saima",
+        "name": "赛马主道",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-zone_saima.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "zone_archery",
+        "name": "百步箭场",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-zone_archery.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "zone_wrestle",
+        "name": "摔跤武擂",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-zone_wrestle.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "zone_night_market",
+        "name": "篝火夜市",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-zone_night_market.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "zone_tea_horse",
+        "name": "茶马大集",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-zone_tea_horse.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "zone_big_tent",
+        "name": "大帐秘会",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-zone_big_tent.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "corridor",
+        "name": "经幡草坡通道",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-corridor.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "checkpoint",
+        "name": "营盘歇脚点",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-checkpoint.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "pf_lane_order",
+        "name": "马道排序",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-pf_lane_order.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "pf_tent_order",
+        "name": "帐位编排",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-pf_tent_order.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "dungeon",
+        "key": "pf_flag_order",
+        "name": "彩旗次序",
+        "path": "art/grid-dungeons/paoma_fair-dungeon-pf_flag_order.webp",
+        "size": [
+          504,
+          252
+        ]
+      },
+      {
+        "category": "building",
+        "key": "paoma_fair",
+        "name": "跑马年度会期",
+        "path": "art/grid-dungeons/paoma_fair-building-paoma_fair.webp",
         "size": [
           752,
           376
