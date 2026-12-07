@@ -323,7 +323,9 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .mobile-building-root {
+  /* 地宫共屏（data-cohab="dungeon"）不全屏覆盖：留在中栏 flex 流里，下方让给主聊天框与底部输入栏。
+     排除条件包在 :where() 里不加优先级，后面的 .mobile-building-minimized-root（最小化赌石台）照旧能盖过本条。 */
+  .mobile-building-root:where(:not([data-cohab="dungeon"])) {
     position: fixed !important;
     inset: 0 !important;
     z-index: 500 !important;

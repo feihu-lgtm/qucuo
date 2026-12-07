@@ -25,12 +25,13 @@ export async function narrateDungeonBeat({
   apiCfg = sessionUiStore.getState().apiCfg,
   isStale,
   narrateOverride, // 测试用：直接接管 AI 叙事（返回 { ok, text } 或 { ok:false }）
+  mainAddLog, // 地宫共屏：主聊天框 addLog——AI 正文与失败/情形已变提示同步写进正文流（run.log 仍留作内部记录）
 }) {
   const key = beatKeyOf(beat);
   if (inFlightBeats.has(key)) return { ok: false, inFlight: true };
   inFlightBeats.add(key);
   try {
-    return await narrateDungeonBeatInner({ beat, getMapRun, applyMapRun, ai, apiCfg, isStale, narrateOverride });
+    return await narrateDungeonBeatInner({ beat, getMapRun, applyMapRun, ai, apiCfg, isStale, narrateOverride, mainAddLog });
   } finally {
     inFlightBeats.delete(key);
   }
@@ -44,12 +45,14 @@ async function narrateDungeonBeatInner({
   apiCfg,
   isStale,
   narrateOverride,
+  mainAddLog,
 }) {
   let narratedText = "";
   const appendRunLog = (lines) => {
     const rs = getMapRun();
     if (!rs) return;
     applyMapRun({ ...rs, log: [...rs.log, ...lines.map((l) => l.text)] });
+    if (typeof mainAddLog === "function") mainAddLog(lines);
   };
   return narrateBeat({
     addLog: appendRunLog,
@@ -89,7 +92,10 @@ async function narrateDungeonBeatInner({
       const rs = getMapRun();
       if (!rs) return;
       const res = settleBeatAction(rs, beat, { narratedText });
-      if (res.applied) applyMapRun(res.runState);
+      if (res.applied) {
+        applyMapRun(res.runState);
+        if (typeof mainAddLog === "function") mainAddLog([{ t: "desc", text: narratedText }]);
+      }
     },
     failText: beat.costsMoney
       ? "  天机暂阻——这一下没成，银子没花。"

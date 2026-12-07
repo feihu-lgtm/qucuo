@@ -1,0 +1,37 @@
+/* 地宫共屏头卡（主聊天框融合版）：中栏顶部紧凑态势卡——场景图横幅、状态条、可折叠迷雾图、互动按钮条；
+   下方让给正文流与底部输入栏。夜色精修：平面色与细线，圆角只 0 / 2px，颜色只取 tokens。 */
+.mobile-building-root[data-cohab="dungeon"] { max-height: 55%; border-bottom: 1px solid var(--hairline); }
+.dungeon-cohab { display: flex; flex-direction: column; gap: 6px; padding: 6px 12px 8px; }
+.dungeon-cohab-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dungeon-cohab-name { color: var(--accent); font-size: var(--fs-base); letter-spacing: var(--ls-wide); }
+.dungeon-cohab-close, .dungeon-cohab-tool {
+  padding: 3px 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item);
+  color: var(--text-sub); font: inherit; font-size: var(--fs-xs); cursor: pointer;
+}
+.dungeon-cohab-close:hover, .dungeon-cohab-tool:hover { color: var(--text); background: var(--bg-raise); }
+.dungeon-cohab-tool[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
+.dungeon-cohab-tool:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 场景图横幅：2:1 水墨图压成矮横幅，缺图降级为暗金水墨标题带 */
+.dungeon-cohab-banner { position: relative; overflow: hidden; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-item); aspect-ratio: 4 / 1; max-height: 140px; }
+.dungeon-cohab-banner[data-art="off"] { aspect-ratio: auto; max-height: none; border-left: 2px solid var(--warn); }
+.dungeon-cohab-banner-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dungeon-cohab-banner-title { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; color: var(--warn); font-family: var(--font-body); font-size: var(--fs-md); letter-spacing: var(--ls-wider); }
+.dungeon-cohab-banner[data-art="on"] .dungeon-cohab-banner-title { position: absolute; left: 0; bottom: 0; padding: 4px 10px; background: var(--ink-overlay); color: var(--text); }
+.dungeon-cohab-banner-title small { color: var(--text-dim); font-size: var(--fs-2xs); letter-spacing: var(--ls-none); }
+
+.dungeon-cohab-stat { flex-wrap: wrap; gap: 2px 12px; font-size: var(--fs-xs); }
+.dungeon-cohab-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dungeon-cohab-busy { color: var(--note); font-family: var(--font-note); font-size: var(--fs-sm); }
+.dungeon-cohab-hint { margin: 0; color: var(--text-dim); font-size: var(--fs-2xs); }
+
+/* 共屏模式下地图面板只留互动按钮条：芯片可点（人物搭话 / 物品拾取） */
+.dungeon-cohab .dungeon-map-panel { padding: 0; }
+.dungeon-map-chip-btn { border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.dungeon-map-chip-btn:hover { background: var(--bg-raise); }
+.dungeon-map-chip-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 767px) {
+  .mobile-building-root[data-cohab="dungeon"] { max-height: 60%; }
+  .dungeon-cohab-banner { aspect-ratio: 3 / 1; }
+}

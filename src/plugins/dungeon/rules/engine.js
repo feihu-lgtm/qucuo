@@ -36,7 +36,7 @@ export {
   applyMapBattleResult,
   getGameDayFromTime,
 } from "./mapRun.js";
-export { routeRoomAction, routeRoomText } from "./actionRouter.js";
+export { isExplicitRoomAction, routeRoomAction, routeRoomText } from "./actionRouter.js";
 
 export function createDungeonRun(dungeonId, { char } = {}) {
   const cfg = getDungeonConfig(dungeonId);

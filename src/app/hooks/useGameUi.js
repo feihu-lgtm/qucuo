@@ -244,6 +244,17 @@ export function usePresetImport({ loadPreset, setPresets, setLog }) {
   }, [loadPreset]);
 }
 
+// 地宫共屏输入路由（地宫屏挂载时注册到 sessionUiStore.dungeonTextRouter）；路由出错一律退回普通回合。
+function dungeonRouteOf(input) {
+  const router = sessionUiStore.getState().dungeonTextRouter;
+  if (typeof router !== "function" || !String(input || "").trim()) return null;
+  try {
+    return router(input) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function createInputKeyHandler({
   composingRef, interactMode, sendPigeonLetter, pigeonTarget, input, act,
   cmdHistory, histIdx, setHistIdx, setInput,
@@ -290,6 +301,11 @@ export function createInputKeyHandler({
       return;
     }
     if (interactMode === "pigeon") { sendPigeonLetter(pigeonTarget, input, { channel: "pigeon" }); return; }
+    // 地宫共屏：活跃探索中先交地宫屏注册的路由——命中确定性机关/动作即本地裁决；
+    // 未命中则照常走主回合 act，但带上地宫上下文 forcedEvent，免得说书人以为人还在外城大街。
+    const dungeonRoute = dungeonRouteOf(input);
+    if (dungeonRoute?.handled) { setInput(""); return; }
+    if (dungeonRoute?.forcedEvent) { act(input, [], { forcedEvent: dungeonRoute.forcedEvent, dungeonScene: true }); return; }
     act(input);
   };
   const handler = (e) => {

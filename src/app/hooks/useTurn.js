@@ -115,9 +115,10 @@ export function useTurn({
       }
       const isTalkCommand = (opts.talk || interactMode === "talk") && !opts.forceLayer && !opts.forceAction;
       const st0 = gameStore.getState();
-      const localCommand = isTalkCommand ? null : parseLocalCommand(commandText, { ...st0, isTalk: isTalkCommand, convo: st0.convo }, { surface: "web" });
+      // 地宫共屏自由叙事：人在地宫房间里，外城本地命令与大地图移动不参与分类（同 resolveIntent 的 inDungeon 口径）
+      const localCommand = isTalkCommand || opts.dungeonScene ? null : parseLocalCommand(commandText, { ...st0, isTalk: isTalkCommand, convo: st0.convo }, { surface: "web" });
       const effModeForClassify = opts.talk ? "talk" : (opts.forceAction ? "action" : interactMode);
-      const commandId = classifyActCommand({ rawCmd: commandText, opts, interactMode: effModeForClassify, localCommand, isMove: !!parseDir(commandText) });
+      const commandId = classifyActCommand({ rawCmd: commandText, opts, interactMode: effModeForClassify, localCommand, isMove: !opts.dungeonScene && !!parseDir(commandText) });
       setInput("");
       return dispatchCommand(commandId, () => actRef.current(rawCmd, extraReplies, { ...opts, schedulerManaged: true }), { displayText: opts.displayCmd || commandText });
     }

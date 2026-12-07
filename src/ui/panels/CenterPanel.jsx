@@ -116,7 +116,9 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   );
   const showDebug = useOverlay(OVERLAY.DEBUG);
   const showBasement = useOverlay(OVERLAY.BASEMENT);
-  const hideNarrative = Boolean((activeBuilding || tradingShop) && !buildingPanelMinimized);
+  // 地宫共屏：地宫屏只占顶部态势卡，主聊天框（正文流 + 底部输入栏）照常显示——地宫里的事全落进正文。
+  const dungeonCohab = activeBuilding?.type === BUILDING_TYPE.DUNGEON && !tradingShop;
+  const hideNarrative = Boolean((activeBuilding || tradingShop) && !buildingPanelMinimized && !dungeonCohab);
 
   // WO-27D 小贩掀夹层：公共叙事先行通道（narrativeBeat）——过闸→AI 演抽夹板→重裁→成功才扣银置旗。
   const unlockPeddler = (free) => runCommand("peddlerUnlock", async () => {
@@ -276,8 +278,10 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
         <div
           key={getBuildingInstanceKey(activeBuilding, tradingShop)}
           className={`mobile-building-root${gambleStoneMinimized ? " mobile-building-minimized-root" : ""}${buildingPanelMinimized ? " mobile-building-hidden" : ""}`}
+          data-cohab={dungeonCohab ? "dungeon" : undefined}
           style={{
-            flex: 1, minHeight: 0, height: "100%", overflowY: "auto",
+            // 地宫共屏：态势卡按内容高度、封顶半屏（样式见 dungeonCohab.css），下方让给正文流
+            flex: dungeonCohab ? "0 0 auto" : 1, minHeight: 0, height: dungeonCohab ? "auto" : "100%", overflowY: "auto",
             borderBottom: `1px solid var(--border)`, background: "rgba(255,255,255,0.02)",
             display: buildingPanelMinimized ? "none" : "flex", flexDirection: "column",
             visibility: buildingPanelMinimized ? "hidden" : undefined,

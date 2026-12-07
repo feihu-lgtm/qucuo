@@ -7,6 +7,7 @@ vi.mock("../../../utils/rng.js", async (importOriginal) => ({
   random: () => 0,
 }));
 import { settleBeatAction,  routeRoomAction, routeRoomText, adjustEnvMeter } from "./actionRouter.js";
+import { isExplicitRoomAction } from "./actionRouter.js";
 import { startMapRun } from "./mapRun.js";
 import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 
@@ -190,5 +191,19 @@ describe("adjustEnvMeter（A-4：递增/清零/无 envMeter 原样返回）", ()
     const c = { envMeter: { tagKey: "buzz", field: "level", label: "集市热闹度" } };
     expect(adjustEnvMeter(run({ buzz: { level: 3 } }), c, 1).envTags.buzz.level).toBe(3);
     expect(adjustEnvMeter(run({ buzz: { level: 2 } }), c, 1).envTags.buzz.level).toBe(3);
+  });
+});
+
+describe("isExplicitRoomAction：主聊天框打字的确定性动作闸", () => {
+  const base = (room) => ({ status: "exploring", current: "甲", map: { rooms: { 甲: room } }, log: [] });
+  it("拾取须地上有物、存档须在检点、选项须逐字相同；其余（look / 闲聊）一律否", () => {
+    expect(isExplicitRoomAction(base({ groundLoot: ["残经"] }), "拾取残经")).toBe(true);
+    expect(isExplicitRoomAction(base({ groundLoot: [] }), "拾取残经")).toBe(false);
+    expect(isExplicitRoomAction(base({ isCheckpoint: true }), "在此歇脚")).toBe(true);
+    expect(isExplicitRoomAction(base({}), "在此歇脚")).toBe(false);
+    expect(isExplicitRoomAction(base({ roomEvent: { options: [{ label: "上前搭话" }] } }), "上前搭话")).toBe(true);
+    expect(isExplicitRoomAction(base({ roomEvent: { kind: "combat", resolved: false } }), "look")).toBe(false);
+    expect(isExplicitRoomAction(base({ roomEvent: { kind: "chest", resolved: false } }), "看看这箱子")).toBe(false);
+    expect(isExplicitRoomAction({ ...base({ groundLoot: ["x"] }), status: "combat" }, "拾取x")).toBe(false);
   });
 });

@@ -107,7 +107,7 @@ describe("马厩面板", () => {
     const tokens = readFileSync("src/ui/tokens.css", "utf8");
     const mobile = readFileSync("src/ui/mobile.css", "utf8");
     const zTop = Number(tokens.match(/--z-top:\s*(\d+)/)[1]);
-    const buildingZ = Number(mobile.match(/\.mobile-building-root\s*\{[^}]*?z-index:\s*(\d+)/)[1]);
+    const buildingZ = Number(mobile.match(/\.mobile-building-root(?::where\(:not\(\[data-cohab="dungeon"\]\)\))?\s*\{[^}]*?z-index:\s*(\d+)/)[1]);
     const rule = css.match(/@media \(max-width: 767px\)\s*\{[^}]*\.ui-modal-root\.stable-modal-root\s*\{[^}]*z-index:\s*calc\(var\(--z-top\) \+ (\d+)\)/);
     expect(rule).toBeTruthy();
     expect(zTop + Number(rule[1])).toBeGreaterThan(buildingZ);

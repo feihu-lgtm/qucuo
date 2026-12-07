@@ -19,11 +19,17 @@ export function registerBeatCalls() {
     slot: "user",
     text: (ctx) => {
       const beat = ctx.beat || {};
+      // 地宫共屏（kind = scene / room_enter / action_outcome）：另附房间与可见环境，正文落主聊天框；
+      // 只供说书人描摹，事实仍以【系统事实】为准。
       const lines = [
         beat.districtName ? `地点：${beat.districtName}` : "",
+        beat.roomName ? `所在房间：${beat.roomName}${beat.roomKindLabel ? `（${beat.roomKindLabel}）` : ""}` : "",
+        beat.roomDesc ? `房间底景：${beat.roomDesc}` : "",
         beat.npcName ? `在场人物：${beat.npcName}` : "",
+        beat.groundItems ? `地上之物：${beat.groundItems}` : "",
+        beat.exits ? `出口：${beat.exits}` : "",
         `系统事实：${beat.prompt || ""}`,
-        "请把这件事写成正文。",
+        beat.kind === "room_enter" ? "请写玩家踏进这间房所见所闻。" : "请把这件事写成正文。",
       ].filter(Boolean);
       return lines.join("\n");
     },

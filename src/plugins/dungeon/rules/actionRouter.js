@@ -760,6 +760,19 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
   return null;
 }
 
+// 主聊天框打字的确定性动作闸（地宫共屏）：只有明确的拾取（且地上真有东西）、检点存档（且本房是检点）、
+// 或与本房事件选项标签逐字相同的文本，才交 routeRoomAction 本地裁决；其余自由文本（如 look、闲聊）一律不碰——
+// routeRoomAction 对未知标签会兜底触发未决房间事件（开打 / 开箱），打字不能误触。
+export function isExplicitRoomAction(runState, text) {
+  if (!runState || runState.status !== "exploring") return false;
+  const room = roomOf(runState);
+  const t = String(text || "").trim();
+  if (!t) return false;
+  if (PICK_LABEL.test(t) && (room?.groundLoot || []).length) return true;
+  if (SAVE_LABEL.test(t) && room?.isCheckpoint) return true;
+  return (room?.roomEvent?.options || []).some((o) => o?.label === t);
+}
+
 export function routeRoomAction(runState, label, { attrs = {}, rng = random } = {}) {
   if (!runState || runState.status !== "exploring") {
     return { runState, log: null };
