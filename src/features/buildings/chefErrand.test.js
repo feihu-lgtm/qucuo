@@ -128,6 +128,46 @@ describe("三步真实闭环", () => {
     expect(settleErrandReport(after).changes).toEqual({}); // 不重复结算
   });
 
+  it("大阵仗喂数：余味在座+三线齐+一酒→授簪落账；缺线/不在座不判；只升不降", () => {
+    const yuwei = { name: "余味" };
+    const grandDish = (seq, name, score, over = {}) => dish(seq, "鱼定土司", null, { name, score, ...over });
+    const mkFull = (dishes, roomNpcs) => {
+      const pre = base({ room: { name: "鱼定土司", npcs: [getResidentNpcByName("桑杰朵杰"), ...roomNpcs] } });
+      const taken = apply(pre, settleErrandTake(pre, tusiId));
+      const cooked = withDishes({ ...taken, room: { name: "鱼定土司", npcs: [getResidentNpcByName("桑杰朵杰"), ...roomNpcs] } }, dishes);
+      cooked.varTree.世界.请厨差事 = taken.varTree.请厨差事 || taken.varTree.世界.请厨差事;
+      return cooked;
+    };
+    // 三菜名分三线：主菜（烤全羊）/汤（松茸汤）/小吃（酥饼）+青稞酒（白 50）——(90×3+50)/4=80→tier1
+    const lines = [grandDish(1, "烤全羊", 90), grandDish(2, "松茸汤", 90), grandDish(3, "酥饼", 90)];
+    const full = mkFull(lines, [yuwei]);
+    const out = settleErrandDeliver(full);
+    const st = apply(full, out);
+    const stars = st.varTree.世界.灶艺?.余味星;
+    expect(stars?.tier).toBe(1); // 真实三菜一酒授簪
+    expect(stars.pinned.length).toBe(1);
+    expect(out.logs.some((l) => l.text.includes("大阵仗定星"))).toBe(true);
+    // 余味不在座：同席不判
+    const noYu = apply(mkFull(lines, []), settleErrandDeliver(mkFull(lines, [])));
+    expect(noYu.varTree.世界.灶艺?.余味星).toBeUndefined();
+    // 缺线（三道全主菜）：四线不齐不判
+    const noLine = [grandDish(1, "烤全羊", 95), grandDish(2, "红烧肉", 95), grandDish(3, "爆炒鸡", 95)];
+    const fullNL = mkFull(noLine, [yuwei]);
+    const stNL = apply(fullNL, settleErrandDeliver(fullNL));
+    expect(stNL.varTree.世界.灶艺?.余味星).toBeUndefined();
+    // 只升不降：先 tier2（全 90 配绿酒 62→(270+62)/4=83 tier1…改用更高分）后再低分席不降级
+    const high = [grandDish(1, "烤全羊", 96), grandDish(2, "松茸汤", 96), grandDish(3, "酥饼", 96)];
+    const hiFull = mkFull(high, [yuwei]);
+    hiFull.inv = [{ name: "青稞酒", quality: "紫" }]; // 紫 82 → (288+82)/4=92.5→tier2
+    const hiSt = apply(hiFull, settleErrandDeliver(hiFull));
+    expect(hiSt.varTree.世界.灶艺?.余味星?.tier).toBe(2);
+    // 第二席低分（已在账上 tier2）：合并 changes 后 tier 不降
+    const lowFull = mkFull(lines, [yuwei]);
+    lowFull.varTree.世界.灶艺 = { ...(lowFull.varTree.世界.灶艺 || {}), 余味星: hiSt.varTree.世界.灶艺.余味星 };
+    const loSt = apply(lowFull, settleErrandDeliver(lowFull));
+    expect(loSt.varTree.世界.灶艺?.余味星?.tier).toBe(2); // 只升不降
+  });
+
   it("西蜀灶王旗在身：同一席复命声誉 ×1.2", () => {
     const plain = apply(deliveredTusi(), settleErrandReport(deliveredTusi())).varTree.世界.请厨差事.done[tusiId];
     const kingSt = deliveredTusi([ZAOWANG_FLAG]);

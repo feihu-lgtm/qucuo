@@ -115,6 +115,52 @@ export function yuweiStarChanges(state) {
 }
 
 // ── ③大阵仗定星翼（COOK-8）──
+// 呈菜四线归类（确定性初版 taxonomy，文档化待设计稿细化）：
+// 汤——菜名带汤/羹/涮；小吃——名带酥/糕/饼/糖/点/果子/糍粑/醪糟或技法腌/拌/卤（冷盘小食）；
+// 其余归主菜（烤炒爆煎炸炖烧的大件）。同线多道取最高分（≤3 菜大阵仗取每线最佳呈菜分）。
+export function dishLineOf(dish) {
+  const name = String(dish?.name || "");
+  const tech = String(dish?.techniqueId || "");
+  if (/汤|羹|涮/.test(name)) return "汤";
+  if (/酥|糕|饼|糖|点心|小吃|果子|糍粑|醪糟|凉粉/.test(name) || ["腌", "拌", "卤"].includes(tech)) return "小吃";
+  return "主菜";
+}
+
+// 酒水线：席上所上酒按品阶定分（白50/绿62/蓝72/紫82/橙90/红96）——酒无 cook.score 可考，
+// 品阶是真实事实；无名品质按白计。文档化映射，非凭空造分：品阶本来就是取得难度与价值。
+export const WINE_LINE_SCORE = Object.freeze({ 白: 50, 绿: 62, 蓝: 72, 紫: 82, 橙: 90, 红: 96 });
+export function wineLineScore(wine) {
+  const q = (typeof wine === "object" ? wine?.quality : null) || "白";
+  return WINE_LINE_SCORE[q] ?? WINE_LINE_SCORE.白;
+}
+
+// 小吃甜味型事实：材料带蜜/糖/醪糟/甜或 flavorId 甜系——与 grandSweetWineApplies 的 sweet 口径同源。
+const SWEET_RE = /蜜|糖|醪糟|甜|酥酪|蜂蜜/;
+export function sweetSnackOf(dish) {
+  const materials = Array.isArray(dish?.materials) ? dish.materials : [];
+  if (materials.some((m) => SWEET_RE.test(String(m)))) return true;
+  return /甜/.test(String(dish?.flavorId || "")) || SWEET_RE.test(String(dish?.name || ""));
+}
+
+// 一席四线组线：dishes（{name,score,materials,techniqueId}）+ wine 物件。
+// 返回 { lines, snackTasteTags, drinkNames, drinkItems }——直接喂 yuweiGrandVerdict 的 facts。
+export function composeGrandLines(dishes, wine) {
+  const lines = {};
+  let snackTasteTags = [];
+  for (const d of dishes || []) {
+    const line = dishLineOf(d);
+    const score = Number(d?.score);
+    if (!Number.isFinite(score) || score <= 0) continue;
+    if (line === "小吃" && sweetSnackOf(d)) snackTasteTags = [...new Set([...snackTasteTags, "甜"])];
+    lines[line] = Math.max(lines[line] || 0, score);
+  }
+  const drinkItems = wine ? [wine] : [];
+  const drinkNames = wine ? [typeof wine === "object" ? wine?.name : wine].filter(Boolean) : [];
+  if (wine) lines.酒水 = wineLineScore(wine);
+  return { lines, snackTasteTags, drinkNames, drinkItems };
+}
+
+
 // 米酒配甜事实判定：席上有米酒类（名含「米酒」或青稞酒/青稞酒酿）且小吃线带甜味型——
 // 只认真实事实快照（呈菜 tasteTags 与酒水名），不许拿总分倒推。
 // 米酒系判定以 tags 含 "米酒" 为主（听调 COOK-7A 给米酒系成品打 tag），名字白名单仅兜底旧档。
