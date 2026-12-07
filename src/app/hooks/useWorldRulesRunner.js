@@ -10,6 +10,7 @@ import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
 import { questYuweiPinRule, yuweiStarRule } from "../../domain/rules/kitchen/yuweiPin.js";
 import { chefDuelLedgerRule } from "../../domain/rules/kitchen/chefDuel.js";
 import { copyrightRoyaltyRule } from "../../domain/rules/kitchen/recipeCopyright.js";
+import { cellarBrewingRule } from "../../domain/rules/kitchen/cellarBrewing.js";
 import { livelihoodAdvanceRule } from "../../domain/rules/life/livelihoodAdvance.js";
 import { pouchFreshnessRule } from "../../domain/rules/economy/pouch.js";
 import { tomeLedgerRule } from "../../domain/rules/lore/heavenlyTome.js";
@@ -132,6 +133,7 @@ export function useWorldRulesRunner({
         huntedNoticeRule,
         fakeDeadReturnRule,
         collectGroundItemsRule,
+        cellarBrewingRule,
         innerGroundItemsRule,
         derivedMovesetRule,
         alreadySatisfiedCollectRule,

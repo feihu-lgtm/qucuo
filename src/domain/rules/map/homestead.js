@@ -56,6 +56,8 @@ export const RECIPES = [
   { id: "青稞酒酿", ingredients: ["青稞", "酒曲"], result: "青稞酒", buff: "攻击+8, 防御-3", duration: 4, difficulty: 2 },
 ];
 
+// LEGACY（COOK-7A 起）：本表与下方 localStorage 酿酒函数为旧面板遗产，仅 HomesteadPanel 读取；
+// 新账唯一权威为 domain/rules/kitchen/cellarBrewing.js（varTree.世界.酒窖），Demo 期不迁移旧档。
 export const WINE_RECIPES = [
   { id: "青稞酒", ingredients: ["青稞", "酒曲"], ageTime: 3, result: "陈年青稞酒", buff: "气血+20, 内力+20", note: "窖藏三日，酒色微黄，入口绵柔。" },
   { id: "梅子酒", ingredients: ["青梅", "冰糖", "白酒"], ageTime: 5, result: "雪山梅酒", buff: "精力全恢复", note: "五日开封，酸甜冽冽，雪山派的冬天就靠这一口。" },

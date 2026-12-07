@@ -5,6 +5,7 @@
 // 槽位选项一律从实时世界状态生成；数量（银两）由系统从玩家原文解析，不交给模型。
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { getGroundItems } from "../map/groundScope.js";
+import { brewableOptions as _brewableOptions, harvestableTanks as _harvestableTanks } from "../kitchen/cellarBrewing.js";
 
 export const ACTION_KINDS = Object.freeze({
   GIFT: "赠送",
@@ -20,6 +21,8 @@ export const ACTION_KINDS = Object.freeze({
   MOVE: "移动",
   TALK: "交谈",
   USE_ITEM: "使用物品",
+  BREW_DOWN: "下坛酿酒",
+  BREW_UP: "起坛取酒",
   PICKUP: "拾取",
   EQUIP: "装备/卸下",
   OTHER: "其他",
@@ -40,6 +43,8 @@ export const KIND_COMMAND = Object.freeze({
   [ACTION_KINDS.APPEASE]: "npcAppease",
   [ACTION_KINDS.MOVE]: "mapMovement",
   [ACTION_KINDS.TALK]: "npcTalk",
+  [ACTION_KINDS.BREW_DOWN]: "cellarBrewDown",
+  [ACTION_KINDS.BREW_UP]: "cellarBrewUp",
   [ACTION_KINDS.USE_ITEM]: "itemUseCollect",
   [ACTION_KINDS.PICKUP]: "itemUseCollect",
   [ACTION_KINDS.EQUIP]: "menuEquip",
@@ -60,6 +65,8 @@ export const SLOT_SPECS = Object.freeze({
   [ACTION_KINDS.APPEASE]: ["target"],
   [ACTION_KINDS.MOVE]: ["direction"],
   [ACTION_KINDS.TALK]: ["target"],
+  [ACTION_KINDS.BREW_DOWN]: ["item"],
+  [ACTION_KINDS.BREW_UP]: ["item"],
   [ACTION_KINDS.USE_ITEM]: ["item"],
   [ACTION_KINDS.PICKUP]: ["item"],
   [ACTION_KINDS.EQUIP]: ["item"],
@@ -94,6 +101,9 @@ export function slotOptions(state, kind, slot) {
   if (slot === "target") return [...new Set(visibleNpcs(state).map((npc) => npc.name)), NONE];
   if (slot === "direction") return [...DIRECTIONS, NONE];
   if (slot === "item") {
+    // COOK-7A 酒窖：下坛候选=当前真酿得了的配方产物名；起坛候选=到期可起的坛产物名。
+    if (kind === ACTION_KINDS.BREW_DOWN) return [...new Set(_brewableOptions(state)), NONE];
+    if (kind === ACTION_KINDS.BREW_UP) return [...new Set(_harvestableTanks(state).map((tk) => tk.result)), NONE];
     // 拾取的对象是地上的东西；装备候选含地上物（复合指令先捡后穿）；其余物品槽都从背包出。
     if (kind === ACTION_KINDS.PICKUP) {
       return [...new Set(getGroundItems(state || {}).map(itemNameOf).filter(Boolean)), NONE];
@@ -159,6 +169,8 @@ export const HARD_ACTION_RE = new RegExp([
   "道歉|赔罪|赔不是|认错|对不起|致歉|息怒|消气|平息|原谅|请罪|谢罪|抱歉",
   // 移动：往/去/走 + 方向或地名；向/朝只在带方向时算，免得「向她亲了一口」也放行
   "往|去|前往|赶往|走|出发|启程|上路|回[到去家村城]|[向朝]\\s*[东南西北上下]|到了?[^，。,.\\s]{1,6}(?:就|再|便)",
+  // 下坛/起坛（COOK-7A 溪边酒窖）
+  "下坛|封坛|酿酒|起坛|开坛|取酒",
   // 使用物品
   "用|吃|喝|服下|服用|饮|敷|涂|嚼|吞",
   // 拾取
@@ -173,7 +185,7 @@ export const HARD_ACTION_RE = new RegExp([
 // items 按类别分开列，因为赠送含银两、拾取只看地上、装备含地上物。
 export function recognitionOptions(state) {
   const withoutNone = (options) => options.filter((option) => option !== NONE);
-  const itemKinds = [ACTION_KINDS.GIFT, ACTION_KINDS.USE_ITEM, ACTION_KINDS.PICKUP, ACTION_KINDS.EQUIP];
+  const itemKinds = [ACTION_KINDS.GIFT, ACTION_KINDS.USE_ITEM, ACTION_KINDS.PICKUP, ACTION_KINDS.EQUIP, ACTION_KINDS.BREW_DOWN, ACTION_KINDS.BREW_UP];
   return {
     kinds: KIND_LIST,
     targets: withoutNone(slotOptions(state, ACTION_KINDS.TALK, "target")),
