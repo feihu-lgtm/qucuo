@@ -4,6 +4,8 @@
 import { seedCulinaryArts } from "./culinaryArts.js";
 import { advanceBrewing, suTangTendsCellar } from "../companion/suTangKitchen.js";
 import { dayOfTime } from "../economy/pouch.js";
+import { homesteadHouseOf } from "../map/homestead.js";
+import { makeNamedItem } from "../../data/items/catalog.js";
 
 export const CELLAR_PATH = "酒窖";
 export const DISTILLER_ITEM = "锦官城蒸馏器";
@@ -36,6 +38,7 @@ export const CELLAR_RECIPES = Object.freeze([
 ]);
 
 export const recipeOf = (recipeId) => CELLAR_RECIPES.find((r) => r.id === recipeId) || null;
+export const recipeByResult = (resultName) => CELLAR_RECIPES.find((r) => r.result === resultName) || null;
 
 // 内功读法：十一艺账 内功优先，无账按七维播种推导（与评分同口径，旧档不炸）。
 export function neigongOf(state) {
@@ -56,27 +59,32 @@ export const cellarOf = (varTree) => {
   return { tanks: Array.isArray(raw?.tanks) ? raw.tanks : [] };
 };
 
-// 蒸馏器持有判定：背包或物品账任一在册即真（既有读法，不新造链）。
+// 蒸馏器持有判定：背包任一在册即真（既有读法，不新造链）。
 export function hasDistiller(state) {
   const inv = state?.inv || [];
   return inv.some((it) => (typeof it === "object" ? it?.name : it) === DISTILLER_ITEM);
 }
 
-// 地点闸：须在溪边小屋灶房（酒窖设施所在房间），refuse 零状态。
-export const CELLAR_ROOM = "灶房";
+// 地点闸：须在溪边小屋的灶房（homesteadHouseOf 归栋口径 + 房间须为灶房）——
+// 别处厨房（山间别墅一楼客厅/客栈灶间等）一律拒绝零状态。
 export function atCellar(state) {
-  return state?.room?.name === CELLAR_ROOM || state?.innerRoomName === CELLAR_ROOM;
+  const roomName = state?.room?.name;
+  return roomName === "灶房" && homesteadHouseOf(roomName) === "溪边小屋";
 }
 
 const REFUSE = (text) => Object.freeze({ pass: false, refuse: text });
 const PASS = Object.freeze({ pass: true });
 const itemName = (it) => (typeof it === "object" ? it?.name : it);
+const cellarPatch = (prev, tanks) => ({
+  ...(prev || {}),
+  世界: { ...((prev || {}).世界 || {}), [CELLAR_PATH]: { ...((prev || {}).世界?.[CELLAR_PATH] || {}), tanks } },
+});
 
 // ── 下坛 ────────────────────────────────────────────────────────────────
 export function probeCellarDown(state, { recipeId } = {}) {
   const recipe = recipeOf(recipeId);
   if (!recipe) return REFUSE("没听说过这个酿法");
-  if (!atCellar(state)) return REFUSE("酒窖在溪边小屋灶房后头——得站在灶房才下得了坛");
+  if (!atCellar(state)) return REFUSE("酒窖在溪边小屋灶房后头——得站在小屋灶房才下得了坛");
   const inv = (state?.inv || []).map(itemName);
   if (!inv.includes(recipe.base)) return REFUSE(`缺基底「${recipe.base}」`);
   if (!inv.includes(recipe.qu)) return REFUSE(`缺曲「${recipe.qu}」`);
@@ -96,31 +104,21 @@ export function settleCellarDown(state, { recipeId } = {}) {
     const idx = inv.findIndex((it) => itemName(it) === name);
     if (idx >= 0) inv.splice(idx, 1);
   }
-  const tankId = `tank_${recipeId}_${day}_${(cellarOf(state.varTree).tanks.length + 1)}`;
+  const tankId = `tank_${recipeId}_${day}_${cellarOf(state.varTree).tanks.length + 1}`;
   const tank = { id: tankId, recipeId, downDay: day, dueDay, state: "brewing" };
   return {
     changes: {
       inv,
       time: (state.time || 0) + 1,
-      varTree: (prev) => {
-        const world = prev?.世界 || {};
-        const cur = cellarOf(prev);
-        return { ...prev, 世界: { ...world, [CELLAR_PATH]: { ...raw_(rawc(prev)), tanks: [...cur.tanks, tank] } } };
-      },
+      varTree: (prev) => cellarPatch(prev, [...cellarOf(prev).tanks, tank]),
     },
-    facts: [
-      `场景：溪边小屋灶房·酒窖`,
-      `系统事实：玩家亲手下坛——${recipe.base}配${recipe.qu}封坛，${dueDay - day > 0 ? `约${dueDay - day}日` : "立等"}可起（${recipe.result}）。`,
-    ].join("\n"),
+    logs: [{ t: "sys", text: `  下坛：${recipe.base}配${recipe.qu}封坛，${dueDay - day > 0 ? `约${dueDay - day}日` : "立等"}可起（${recipe.result}）。` }],
   };
 }
-// varTree 补丁里保住酒窖其他字段（未知字段原样保留，旧档不炸）
-const rawc = (prev) => prev?.世界?.[CELLAR_PATH] || {};
-const raw_ = (raw) => raw;
 
 // ── 起坛（玩家亲手）──────────────────────────────────────────────────────
 export function probeCellarUp(state, { tankId } = {}) {
-  if (!atCellar(state)) return REFUSE("酒窖在溪边小屋灶房后头——得站在灶房才起得了坛");
+  if (!atCellar(state)) return REFUSE("酒窖在溪边小屋灶房后头——得站在小屋灶房才起得了坛");
   const tank = cellarOf(state.varTree).tanks.find((tk) => tk.id === tankId);
   if (!tank) return REFUSE("窖里没有这坛酒");
   const day = dayOfTime(state.time);
@@ -129,7 +127,7 @@ export function probeCellarUp(state, { tankId } = {}) {
   return PASS;
 }
 
-// 产物定质：逾期 1-2 天降质（产物品质降一档），3 天及以上早已变味（world rule 已转 spoiled）。
+// 产物定质：逾期 1-2 天降一档；3 天及以上早已酸败（world rule 转 spoiled）。
 export function harvestQualityOf(tank, day) {
   const overdue = day - tank.dueDay;
   if (overdue >= OVERDUE_SPOIL_DAYS) return { spoiled: true };
@@ -139,19 +137,19 @@ export function harvestQualityOf(tank, day) {
 
 const QUALITY_DOWN = { 蓝: "绿", 绿: "白", 白: "白" };
 
-// 起坛落账（玩家亲手与苏唐看坛共用同一产出函数——产物入背包+酿酒技 +2 都在此一账）。
+// 起坛产出（玩家亲手与苏唐看坛共用一账）：产物经 makeNamedItem 取名录实物——
+// tags/category/consumable 全带（战前餐/道具槽/三菜一酒/米酒配甜按 tag 认得到），降质只覆盖品质档。
 export function harvestTank(state, tankId, day) {
   const tanks = cellarOf(state.varTree).tanks;
   const tank = tanks.find((tk) => tk.id === tankId);
   if (!tank) return null;
   const recipe = recipeOf(tank.recipeId);
+  if (!recipe) return null;
   const q = harvestQualityOf(tank, day);
-  const resultName = q.spoiled || tank.state === "spoiled" ? "酸败酒" : recipe.result;
-  const item = { name: resultName, category: "misc", quality: q.degraded ? QUALITY_DOWN["蓝"] : "蓝", slot: "bag" };
-  // 品质按配方产物原档：本酿白/绿、蒸馏蓝——降质降一档；目录取不到时按壶底白品兜底（catalog 测试锁全在册）
-  const baseQuality = recipe.distilled ? "蓝" : (tank.recipeId.endsWith("_mai") || tank.recipeId.endsWith("_zang") ? "绿" : "白");
-  item.quality = q.degraded ? (QUALITY_DOWN[baseQuality] || "白") : baseQuality;
-  return { tank, recipe, item, spoiled: q.spoiled || tank.state === "spoiled" };
+  const spoiled = q.spoiled || tank.state === "spoiled";
+  const item = makeNamedItem(spoiled ? "酸败酒" : recipe.result) || { name: spoiled ? "酸败酒" : recipe.result, category: "misc" };
+  if (!spoiled && q.degraded) item.quality = QUALITY_DOWN[item.quality] || "白";
+  return { tank, recipe, item, spoiled };
 }
 
 export function settleCellarUp(state, { tankId } = {}) {
@@ -160,31 +158,23 @@ export function settleCellarUp(state, { tankId } = {}) {
   const day = dayOfTime(state.time);
   const got = harvestTank(state, tankId, day);
   if (!got) return { changes: {}, logs: [{ t: "sys", text: "  窖里没有这坛酒" }] };
-  const nextCompanion = advanceBrewing(state.companionState);
+  const tankIdRef = tankId;
   return {
     changes: {
-      inv: [...(state.inv || []), got.item],
+      inv: (prev) => [...(prev || []), got.item],
       time: (state.time || 0) + 1,
-      companionState: nextCompanion,
-      varTree: (prev) => {
-        const world = prev?.世界 || {};
-        const cur = cellarOf(prev);
-        return { ...prev, 世界: { ...world, [CELLAR_PATH]: { ...rawc(prev), tanks: cur.tanks.filter((tk) => tk.id !== tankId) } } };
-      },
+      companionState: (prev) => advanceBrewing(prev),
+      varTree: (prev) => cellarPatch(prev, cellarOf(prev).tanks.filter((tk) => tk.id !== tankIdRef)),
     },
-    facts: [
-      `场景：溪边小屋灶房·酒窖`,
-      `系统事实：玩家亲手起坛——${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。`,
-    ].join("\n"),
+    logs: [{ t: "sys", text: `  起坛：${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。` }],
   };
 }
 
-// ── 跨日世界规则：到期转熟；苏唐看坛自动起酒防错期；无人看坛逾期降质/变味 ──
-export function tickCellar(state) {
-  const day = dayOfTime(state.time);
-  const cur = cellarOf(state.varTree);
+// ── 跨日账（纯计划）：到期转熟；苏唐看坛 overdue>=0 一律按到期品质自动起酒防错期；
+// 无人看坛逾期降质、3 天酸败。返回 { tanks, autoItems } 或 null（零变化）。
+function planTick(varTree, day, tends) {
+  const cur = cellarOf(varTree);
   if (!cur.tanks.length) return null;
-  const tends = suTangTendsCellar(state?.companionState);
   let changed = false;
   const autoItems = [];
   const tanks = [];
@@ -192,54 +182,76 @@ export function tickCellar(state) {
     if (tank.state === "brewing" || tank.state === "mature") {
       const overdue = day - tank.dueDay;
       if (overdue >= 0 && tends) {
-        // 苏唐在队/留守：到期当日自动起酒入背包，永不错期（只看 mature 当天，逾期坛玩家自己的账）
-        if (overdue === 0) {
-          const got = harvestTank(state, tank.id, day);
-          if (got) { autoItems.push(got.item); changed = true; continue; }
+        // 苏唐在队/留守：到期即自动起酒（跨多日跳天也照起，按实际逾期判降质），绝不令错期酸败
+        const recipe = recipeOf(tank.recipeId);
+        if (recipe) {
+          const q = harvestQualityOf(tank, day);
+          const item = makeNamedItem(recipe.result) || { name: recipe.result, category: "misc" };
+          if (q.degraded) item.quality = QUALITY_DOWN[item.quality] || "白";
+          autoItems.push(item);
+          changed = true;
+          continue;
         }
-        tanks.push(tank);
-        continue;
       }
-      if (overdue >= OVERDUE_SPOIL_DAYS && tank.state !== "spoiled") {
-        tanks.push({ ...tank, state: "spoiled" });
-        changed = true;
-        continue;
-      }
-      if (overdue >= 0 && tank.state === "brewing") {
-        tanks.push({ ...tank, state: "mature" });
-        changed = true;
-        continue;
+      if (!tends) {
+        if (overdue >= OVERDUE_SPOIL_DAYS) {
+          tanks.push({ ...tank, state: "spoiled" });
+          changed = true;
+          continue;
+        }
+        if (overdue >= 0 && tank.state === "brewing") {
+          tanks.push({ ...tank, state: "mature" });
+          changed = true;
+          continue;
+        }
       }
     }
     tanks.push(tank);
   }
-  if (!changed) return null;
-  const out = {
-    changes: {
-      varTree: (prev) => {
-        const world = prev?.世界 || {};
-        const latest = cellarOf(prev);
-        // 幂等重验：latest 与本账不一致时按 latest 重放同一变换太复杂——跨日规则一天一次，直接落新账
-        return { ...prev, 世界: { ...world, [CELLAR_PATH]: { ...rawc(prev), tanks: tanks.filter((tk) => latest.tanks.some((lt) => lt.id === tk.id)) } } };
-      },
-    },
-    logs: autoItems.map((it) => ({ t: "sys", text: `  苏唐看坛起酒：${it.name}已入背包。` })),
-    autoItems,
-    tends,
-  };
-  if (autoItems.length) {
-    out.changes.inv = (state.inv || []).concat(autoItems);
-    out.changes.companionState = autoItems.reduce((cs) => advanceBrewing(cs), state.companionState);
-  }
-  return out;
+  return changed ? { tanks, autoItems } : null;
 }
 
-// worldRules 注册壳：deps 读 time+酒窖账+苏唐闸（deps 变化即跑，一天一跨）。
+export function tickCellar(state) {
+  const day = dayOfTime(state.time);
+  const tends = suTangTendsCellar(state?.companionState);
+  return planTick(state?.varTree, day, tends);
+}
+
+// worldRules 注册壳：deps 读天数+酒窖账+苏唐闸；补丁全函数式基于 prev 重算/追加，
+// 不覆盖同 tick 其他写入。
 export const cellarBrewingRule = {
   id: "cellarBrewing",
   deps: (state) => [dayOfTime(state?.time), JSON.stringify((state?.varTree?.世界?.[CELLAR_PATH]?.tanks || []).map((tk) => [tk.id, tk.state, tk.dueDay])), !!state?.companionState?.suTang?.unlocked],
   run: (state) => {
-    const out = tickCellar(state);
-    return out ? { changes: out.changes, logs: out.logs || [] } : null;
+    const day = dayOfTime(state.time);
+    const tends = suTangTendsCellar(state?.companionState);
+    const plan = planTick(state?.varTree, day, tends);
+    if (!plan) return null;
+    const changes = {
+      varTree: (prev) => {
+        const p = planTick(prev, day, tends);
+        return p ? cellarPatch(prev, p.tanks) : prev;
+      },
+    };
+    if (plan.autoItems.length) {
+      changes.inv = (prev) => [...(prev || []), ...plan.autoItems];
+      changes.companionState = (prev) => plan.autoItems.reduce((cs) => advanceBrewing(cs), prev);
+    }
+    return {
+      changes,
+      logs: plan.autoItems.map((it) => ({ t: "sys", text: `  苏唐看坛起酒：${it.name}已入背包。` })),
+    };
   },
 };
+
+// ── 派发链辅助（features/intent stepEffect 消费）─────────────────────────
+// 下坛候选：背包当前真酿得了的配方产物名（基底+曲在册，蒸馏系须持蒸馏器）。
+export function brewableOptions(state) {
+  const inv = (state?.inv || []).map(itemName);
+  return CELLAR_RECIPES.filter((r) => inv.includes(r.base) && inv.includes(r.qu) && (!r.distilled || hasDistiller(state))).map((r) => r.result);
+}
+// 起坛候选：到期可起的坛（产物名×坛 id 对照——同名多坛取最老一坛）。
+export function harvestableTanks(state) {
+  const day = dayOfTime(state?.time);
+  return cellarOf(state?.varTree).tanks.filter((tk) => day >= tk.dueDay && tk.state !== "spoiled").map((tk) => ({ tankId: tk.id, result: recipeOf(tk.recipeId)?.result || tk.recipeId }));
+}

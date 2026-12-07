@@ -29,6 +29,9 @@ describe("cellarBrewing 配方表与名录锁", () => {
     }
     expect(CATALOG[DISTILLER_ITEM]).toBeTruthy();
     expect(CATALOG["酸败酒"]).toBeTruthy();
+    // Review 锁：成品酒全挂 noRandomDrop，不进路拾补名池
+    for (const r of CELLAR_RECIPES) expect(CATALOG[r.result].noRandomDrop, r.result).toBe(true);
+    expect(CATALOG["酸败酒"].noRandomDrop).toBe(true);
   });
   it("成品酒 tags 口径：全带 酒；药酒系另带 药酒", () => {
     for (const r of CELLAR_RECIPES) {
@@ -52,6 +55,11 @@ describe("cellarBrewing 配方表与名录锁", () => {
 
 describe("下坛：地点闸与料闸拒绝零状态", () => {
   const rice = { recipeId: "brew_dm_tian" }; // 蜀南大米+甜酒曲
+  it("非溪边小屋灶房的厨房（山间别墅一楼客厅）拒绝零状态", () => {
+    const s = withInv(baseState({ room: { name: "一楼客厅" } }), ["蜀南大米", "甜酒曲"]);
+    expect(probeCellarDown(s, rice).pass).toBe(false);
+    expect(settleCellarDown(s, rice).changes.inv).toBeUndefined();
+  });
   it("不在灶房拒绝且零状态", () => {
     const s = withInv(baseState({ room: { name: "客房" } }), ["蜀南大米", "甜酒曲"]);
     expect(probeCellarDown(s, rice).pass).toBe(false);
@@ -111,16 +119,19 @@ describe("起坛与错期降质变味", () => {
     const s = setupTank(baseState());
     expect(probeCellarUp(s, { tankId: "tk1" }).pass).toBe(true);
     const out = settleCellarUp(s, { tankId: "tk1" });
-    expect(out.changes.inv.map((i) => i.name)).toEqual(["溪边青稞米酒"]);
-    expect(out.changes.companionState.suTang.brewing).toBe(2);
+    expect((typeof out.changes.inv === "function" ? out.changes.inv([]) : out.changes.inv).map((i) => i.name)).toEqual(["溪边青稞米酒"]);
+    const cs = typeof out.changes.companionState === "function" ? out.changes.companionState(s.companionState) : out.changes.companionState;
+    expect(cs.suTang.brewing).toBe(2);
     expect(cellarOf(out.changes.varTree(baseState().varTree)).tanks).toHaveLength(0);
   });
   it("错期 1-2 天降质一档；3 天变味酸败酒", () => {
     // 青稞烧刀子蓝品，due 10，day 11 → 降绿
     const s = setupTank(baseState({ time: 11 * 24, companionState: { suTang: { unlocked: false } } }), "dist_qk_da", 10);
     const out = settleCellarUp(s, { tankId: "tk1" });
-    expect(out.changes.inv[0].name).toBe("青稞烧刀子");
-    expect(out.changes.inv[0].quality).toBe("绿");
+    const inv2 = typeof out.changes.inv === "function" ? out.changes.inv([]) : out.changes.inv;
+    expect(inv2[0].name).toBe("青稞烧刀子");
+    expect(inv2[0].quality).toBe("绿");
+    expect(inv2[0].tags).toContain("酒"); // 降质产物仍带名录 tags
     // 3 天逾期 → tick 已转 spoiled；直接 spoiled 坛起坛被拒
     const s3 = setupTank(baseState({ time: 13 * 24, companionState: { suTang: { unlocked: false } } }), "dist_qk_da", 10);
     expect(s3.varTree.世界.酒窖.tanks[0].state).toBe("mature");
@@ -149,11 +160,21 @@ describe("跨日世界规则与苏唐看坛", () => {
   it("苏唐在队：到期当日自动起酒入背包+酿酒技 +2", () => {
     const s = baseState({ time: 10 * 24, varTree: { 世界: { 酒窖: { tanks: [tankAt(10)] } } } });
     const out = cellarBrewingRule.run(s);
-    expect(out.changes.inv.map((i) => i.name)).toEqual(["溪边青稞米酒"]);
-    expect(out.changes.companionState.suTang.brewing).toBe(2);
+    expect((typeof out.changes.inv === "function" ? out.changes.inv([]) : out.changes.inv).map((i) => i.name)).toEqual(["溪边青稞米酒"]);
+    const cs = typeof out.changes.companionState === "function" ? out.changes.companionState(s.companionState) : out.changes.companionState;
+    expect(cs.suTang.brewing).toBe(2);
     const vt = out.changes.varTree(s.varTree);
     expect(cellarOf(vt).tanks).toHaveLength(0);
     expect((out.logs || []).length).toBeGreaterThan(0);
+  });
+  it("苏唐在队跨 3 日跳天：到期后任意一天跨日都自动起酒，绝不酸败", () => {
+    const s = baseState({ time: 13 * 24, varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_qk_tian", downDay: 8, dueDay: 10, state: "brewing" }] } } } });
+    const out = cellarBrewingRule.run(s);
+    expect(out).toBeTruthy();
+    const inv = typeof out.changes.inv === "function" ? out.changes.inv([]) : out.changes.inv;
+    expect(inv.map((i) => i.name)).toEqual(["溪边青稞米酒"]);
+    const vt = out.changes.varTree(s.varTree);
+    expect(cellarOf(vt).tanks).toHaveLength(0);
   });
   it("苏唐不看坛：逾期降质不变味直至 3 天酸败", () => {
     const mk = (day) => baseState({ time: day * 24, companionState: { suTang: { unlocked: false } }, varTree: { 世界: { 酒窖: { tanks: [tankAt(10, "mature")] } } } });
@@ -173,6 +194,18 @@ describe("跨日世界规则与苏唐看坛", () => {
 });
 
 describe("既有通道消费（不另开通道）", () => {
+  it("起坛实际产出物带名录 tags：命中 support 战耗通道", () => {
+    const s = {
+      ...baseState(),
+      varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "dist_dm_mai", downDay: 4, dueDay: 10, state: "mature" }] } } },
+    };
+    const out = settleCellarUp(s, { tankId: "tk1" });
+    const item = (typeof out.changes.inv === "function" ? out.changes.inv([]) : out.changes.inv)[0];
+    expect(item.name).toBe("固本药酒");
+    expect(item.tags).toContain("酒");
+    expect(item.tags).toContain("药酒");
+    expect(battleItemKind(item)).toBe("support");
+  });
   it("战前餐/出战道具槽：18 成品酒全部命中 support 战耗通道", () => {
     for (const r of CELLAR_RECIPES) {
       const item = { ...CATALOG[r.result] };
@@ -186,5 +219,59 @@ describe("既有通道消费（不另开通道）", () => {
     const wine = CATALOG["糯米甜酒"];
     expect(wine.tags).toContain("酒");
     expect(wine.tags).toContain("米酒");
+  });
+});
+
+// ── 派发链回归（必修 1）：ACTION_KINDS 封闭集/HARD_ACTION_RE/slotOptions/stepEffect 全链真达 ──
+import { ACTION_KINDS, HARD_ACTION_RE, slotOptions, KIND_COMMAND, SLOT_SPECS } from "../intent/actionKinds.js";
+import { stepEffect } from "../../../features/intent/logic.js";
+import { NONE } from "../intent/actionKinds.js";
+
+describe("派发链：下坛/起坛可执行", () => {
+  it("ACTION_KINDS 封闭集含下坛/起坛且命令注册、槽位规格齐", () => {
+    expect(ACTION_KINDS.BREW_DOWN).toBe("下坛酿酒");
+    expect(ACTION_KINDS.BREW_UP).toBe("起坛取酒");
+    expect(KIND_COMMAND[ACTION_KINDS.BREW_DOWN]).toBe("cellarBrewDown");
+    expect(KIND_COMMAND[ACTION_KINDS.BREW_UP]).toBe("cellarBrewUp");
+    expect(SLOT_SPECS[ACTION_KINDS.BREW_DOWN]).toEqual(["item"]);
+    expect(SLOT_SPECS[ACTION_KINDS.BREW_UP]).toEqual(["item"]);
+  });
+  it("HARD_ACTION_RE 命中「下坛酿青稞米酒」「起坛」", () => {
+    expect(HARD_ACTION_RE.test("下坛酿一坛青稞米酒")).toBe(true);
+    expect(HARD_ACTION_RE.test("起坛取酒")).toBe(true);
+    expect(HARD_ACTION_RE.test("封坛入窖")).toBe(true);
+  });
+  it("slotOptions：下坛候选只列真酿得了的配方；起坛候选只列到期坛", () => {
+    const s = withInv(baseState(), ["蜀南大米", "甜酒曲"]);
+    const down = slotOptions(s, ACTION_KINDS.BREW_DOWN, "item");
+    expect(down).toContain("糯米甜酒");
+    expect(down).not.toContain("青稞烧刀子"); // 无蒸馏器无大曲
+    expect(down[down.length - 1]).toBe(NONE);
+    const s2 = { ...s, varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_qk_tian", downDay: 8, dueDay: 10, state: "mature" }] } } } };
+    const up = slotOptions(s2, ACTION_KINDS.BREW_UP, "item");
+    expect(up).toContain("溪边青稞米酒");
+  });
+  it("stepEffect 下坛真达：坛入账、料扣、零状态拒绝走 err", () => {
+    const s = withInv(baseState(), ["蜀南大米", "甜酒曲"]);
+    const out = stepEffect(s, { kind: ACTION_KINDS.BREW_DOWN, item: "糯米甜酒" });
+    expect(out.changes).toBeTruthy();
+    const vt = out.changes.varTree(s.varTree);
+    expect(cellarOf(vt).tanks).toHaveLength(1);
+    expect(out.changes.inv.map((i) => i.name)).toEqual([]);
+    // 不在灶房：err 零状态
+    const bad = stepEffect({ ...s, room: { name: "客房" } }, { kind: ACTION_KINDS.BREW_DOWN, item: "糯米甜酒" });
+    expect(bad.logs[0].t).toBe("err");
+    expect(bad.changes).toBeUndefined();
+  });
+  it("stepEffect 起坛真达：产物入背包带 tags、坛消", () => {
+    const s = baseState({ varTree: { 世界: { 酒窖: { tanks: [{ id: "tk1", recipeId: "brew_dm_tian", downDay: 8, dueDay: 10, state: "mature" }] } } } });
+    const out = stepEffect(s, { kind: ACTION_KINDS.BREW_UP, item: "糯米甜酒" });
+    const inv = typeof out.changes.inv === "function" ? out.changes.inv([]) : out.changes.inv;
+    expect(inv[0].name).toBe("糯米甜酒");
+    expect(inv[0].tags).toContain("米酒");
+    expect(cellarOf(out.changes.varTree(s.varTree)).tanks).toHaveLength(0);
+    // 无此坛：err 零状态
+    const bad = stepEffect(s, { kind: ACTION_KINDS.BREW_UP, item: "青稞烧刀子" });
+    expect(bad.logs[0].t).toBe("err");
   });
 });

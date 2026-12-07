@@ -142,6 +142,8 @@ const inventoryCommands = [
   ["homesteadWine", CATEGORY.LOCAL, "家园酿酒"],
   ["homesteadGarden", CATEGORY.LOCAL, "家园种植"],
   ["homesteadLeisure", CATEGORY.LOCAL, "家园休闲操作"],
+  ["cellarBrewDown", CATEGORY.LOCAL, "酒窖下坛"],
+  ["cellarBrewUp", CATEGORY.LOCAL, "酒窖起坛"],
   ["chestTransfer", CATEGORY.LOCAL, "箱子物品转移"],
   ["overlayUi", CATEGORY.VIEW, "打开界面"],
   ["mainMenu", CATEGORY.VIEW, "返回主菜单"],

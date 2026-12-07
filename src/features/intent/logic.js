@@ -9,6 +9,7 @@ import { adjudicateTomeCopy } from "../npc/tomeCopy.js";
 import { adjudicateTomeUnity } from "../../domain/rules/lore/tomeUnity.js";
 import { adjudicateCrossSwap } from "../../domain/rules/lore/crossSwap.js";
 import { consumeItem, pickGroundItem } from "../items/logic.js";
+import { recipeByResult, probeCellarDown, settleCellarDown, harvestableTanks, probeCellarUp, settleCellarUp } from "../../domain/rules/kitchen/cellarBrewing.js";
 import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 
 export function findStepNpc(state, step) {
@@ -68,6 +69,22 @@ export function stepEffect(state, step) {
       const found = findGroundItem(state, step.item, step.itemId);
       if (found.mismatch) return { logs: [{ t: "err", text: `  找不到「${step.item}」（名/号矛盾，未动他物）。` }] };
       return pickGroundItem(state, found.item || step.item);
+    }
+    case ACTION_KINDS.BREW_DOWN: {
+      // COOK-7A 下坛：按产物名反查配方，地点/料/蒸馏器闸全在 probe——拒绝零状态。
+      const recipe = recipeByResult(step.item);
+      if (!recipe) return { logs: [{ t: "err", text: `  没听说过「${step.item}」这个酿法。` }] };
+      const probe = probeCellarDown(state, { recipeId: recipe.id });
+      if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
+      return settleCellarDown(state, { recipeId: recipe.id });
+    }
+    case ACTION_KINDS.BREW_UP: {
+      // COOK-7A 起坛：按产物名找最老一坛到期坛，地点/到期闸在 probe——拒绝零状态。
+      const hit = harvestableTanks(state).find((tk) => tk.result === step.item);
+      if (!hit) return { logs: [{ t: "err", text: `  窖里没有到期的「${step.item}」。` }] };
+      const probe = probeCellarUp(state, { tankId: hit.tankId });
+      if (!probe.pass) return { logs: [{ t: "err", text: `  ${probe.refuse}` }] };
+      return settleCellarUp(state, { tankId: hit.tankId });
     }
     case ACTION_KINDS.EQUIP: {
       const found = findInvItem(state, step.item, step.itemId);
