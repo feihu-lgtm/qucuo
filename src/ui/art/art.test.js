@@ -3,6 +3,7 @@ import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.
 import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
 import { createRng } from "../../utils/rng.js";
 import {
+  npcDisplayArtUrl,
   buildingArtUrl,
   classifyItemArtKey,
   districtOfRoomLine,
@@ -69,6 +70,14 @@ describe("按字段查图", () => {
     expect(npcArtUrl("不存在的NPC")).toBeNull();
     // passerArt 通道不受挤占：无 lookId 仍走 passer
     expect(npcArtUrl({ name: "路人甲", passerArt: "p01" })).toBe("/art/passer/p01.webp");
+  });
+  it("npcDisplayArtUrl 整包解析：恶徒对象透传不丢 lookId（街遇卡/互动菜单同链）", () => {
+    const group = OUTLAW_BY_ID[Object.keys(OUTLAW_BY_ID)[0]];
+    const outlaw = makeTransientOutlaw(group, { rng: createRng(11).random, district: "鱼定村", time: 10 });
+    // NpcAvatar/NpcActionMenu 真实调用形：(name, roomNpc, state)——对象无 passerArt 也须透传
+    expect(npcDisplayArtUrl(outlaw.name, outlaw, {})).toBe(`/art/outlaw/${outlaw.lookId}.webp`);
+    // 无 lookId 普通人仍走名鉴/印章通道不崩
+    expect(npcDisplayArtUrl("不存在的NPC", { name: "不存在的NPC" }, {})).toBeNull();
   });
 
   it("立绘变体键命中时换用变体文件，未命中/未登记回默认主立绘", () => {

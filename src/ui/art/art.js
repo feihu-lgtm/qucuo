@@ -113,7 +113,9 @@ export function npcDisplayArtUrl(name, roomNpc, state) {
   const artTierNow = sessionUiStore.getState().artTier;
   const variantCtx = display ? { ...npcArtVariantContext(display, state), artTier: artTierNow } : null;
   const variant = display ? npcArtVariantKey(display, variantCtx) : null;
-  return npcArtUrl(roomNpc?.passerArt ? roomNpc : display, null, variant);
+  // 过路恶徒带 lookId 无 passerArt——对象须整只透传，否则 lookId 丢失立绘落印章（Review 0001 实证）
+  const carryObj = roomNpc && (roomNpc.passerArt || roomNpc.lookId);
+  return npcArtUrl(carryObj ? roomNpc : display, null, variant);
 }
 
 export function narratorArtUrl(affection = 0) {
