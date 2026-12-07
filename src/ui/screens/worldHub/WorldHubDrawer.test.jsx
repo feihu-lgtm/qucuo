@@ -179,7 +179,8 @@ describe("层级、开合与样式红线", () => {
   it("手机端详情压过建筑全屏容器（500）与大地图；打开切回中栏，关掉只撤这一层", () => {
     const css = readFileSync("src/ui/screens/worldHub/worldHub.css", "utf8");
     const zTop = Number(readFileSync("src/ui/tokens.css", "utf8").match(/--z-top:\s*(\d+)/)[1]);
-    const buildingZ = Number(readFileSync("src/ui/mobile.css", "utf8").match(/\.mobile-building-root\s*\{[^}]*?z-index:\s*(\d+)/)[1]);
+    const buildingZ = Number(readFileSync("src/ui/mobile.css", "utf8").match(/\.mobile-building-root[^{]*\{[^}]*?z-index:\s*(\d+)/)[1]); // 兼容 :where(…) 等伪类后缀（#925）
+    expect(buildingZ).toBe(500);
     const add = Number(css.match(/\.ui-modal-root\.whub-modal-root\s*\{\s*z-index:\s*calc\(var\(--z-top\) \+ (\d+)\)/)[1]);
     expect(zTop + add).toBeGreaterThan(buildingZ);
     sessionUiStore.setState({ isMobile: true, mobileColumn: "left", stableOpen: true });
