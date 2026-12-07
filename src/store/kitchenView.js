@@ -172,7 +172,7 @@ export function kitchenEnterResult(state, { venueId } = {}) {
   const session = sessionOf(state);
   // 点将名单过了点将日即用掉/作废：次日开灶落座后清空，当日开灶不动
   const draftSpent = session.draftDay !== null && dayOfTime(state?.time) > session.draftDay;
-  const seated = { ...write, value: { ...write.value, seats: seats.slice(0, SEAT_CAP), ...(draftSpent ? { draft: [], draftDay: null } : {}) } };
+  const seated = { ...write, value: { ...write.value, seats: seats.slice(0, SEAT_CAP), seatedDay: dayOfTime(state?.time), ...(draftSpent ? { draft: [], draftDay: null } : {}) } };
   return {
     changes: { varTree: writeChange(seated) },
     logs: [{ t: "sys", text: seats.length ? `  开灶迎客：${seats.join("、")}落了座。` : "  开灶迎客：眼下这间屋里还没有客人，灶先烧着。" }],
@@ -191,6 +191,12 @@ export function kitchenServeResult(state, { guestName, dish, cookwareId, flavorI
   if (kitchenAway(state)) {
     const { district, innerRoom } = kitchenLocationOf(state);
     return kitchenExitResult(state, `人已离开${[district, innerRoom].filter(Boolean).join("·")}的灶房，驻灶自动收灶，这一席没上。`);
+  }
+  // 驻灶过夜：新的一天先按当日（含点将）重新落座，这一席不上，客位换过再呈
+  const seatedDay = state?.varTree?.世界?.驻灶?.seatedDay;
+  if (sessionOf(state).active && Number.isFinite(seatedDay) && dayOfTime(state?.time) > seatedDay) {
+    const reseat = kitchenEnterResult(state, { venueId: sessionOf(state).venueId });
+    if (reseat) return { ...reseat, logs: [{ t: "sys", text: "  新的一天，昨日客位散了，重新迎客。" }, ...reseat.logs] };
   }
   return serveDishToGuest(state, {
     guestName, materials: dish?.materials || [], techniqueId: dish?.techniqueId, cookwareId, flavorId, dishName: dish?.name,
