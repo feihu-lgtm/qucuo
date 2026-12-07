@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bindTurnRuntime } from "../../features/turnRuntime.js";
+import { bindTurnRuntime } from "../turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 import { comfort, resolveTrauma, enterSeaOfMind, leaveSeaOfMind, confessToNarrator } from "./logic.js";

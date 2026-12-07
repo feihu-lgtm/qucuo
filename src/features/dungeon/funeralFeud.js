@@ -1,11 +1,11 @@
 // FEAST-5b 白事修罗场与分家争产 features 结算桥（probe/settle 同 feastVariant 口径）。
 // 全玩家主动：吊唁/宣读遗嘱都是本人到场行动；识破/继承全确定性，AI 只叙事失败零状态。
-import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath, deathEntryOf } from "../../domain/rules/dungeon/funeralFeud.js";
+import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath, deathEntryOf } from "../../plugins/dungeon/rules/funeralFeud.js";
 import { packForCast, customsSeedFacts } from "./customsWiring.js";
 import { recordLethalOutcome, lethalVerdict } from "../../domain/rules/combat/lethal.js";
-import { playerAtVariant } from "../../domain/rules/dungeon/feastVariants.js";
-import { applyCeremonyMeter } from "../../domain/rules/dungeon/ceremony.js";
-import { FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
+import { playerAtVariant } from "../../plugins/dungeon/rules/feastVariants.js";
+import { applyCeremonyMeter } from "../../plugins/dungeon/rules/ceremony.js";
+import { FUNERAL_KIND } from "../../plugins/dungeon/rules/funeralVariants.js";
 import { takeFromNpcChanges, deliverItemChanges, mergeChangeSets, locateRecipient } from "../../domain/rules/npc/itemDelivery.js";
 
 const REFUSE = (text) => Object.freeze({ pass: false, refuse: text });
@@ -67,7 +67,7 @@ const recognitionFact = (roll, mourner) => roll.recognized
   ? `系统事实：${mourner}死死盯着玩家——杀亲的仇人被当场认出来了（骰${roll.roll}+眼功${roll.spot}破身法${roll.mask}）。`
   : `系统事实：玩家藏在吊客里蒙混过关（身法${roll.mask}掩过了这双眼）。`;
 // config 兜底：meter 更新需要 config——从 funeralVariants 重建（确定性同 seed 无差）
-import { buildFuneralConfig } from "../../domain/rules/dungeon/funeralVariants.js";
+import { buildFuneralConfig } from "../../plugins/dungeon/rules/funeralVariants.js";
 function funeralConfigOf(cur) { return buildFuneralConfig({ id: cur?.id || "f", district: cur?.cast?.district || "" }); }
 
 // ── 宣读遗嘱（分家争产）：遗产只来自死者真实持有，全归主丧，守恒不凭空 ──

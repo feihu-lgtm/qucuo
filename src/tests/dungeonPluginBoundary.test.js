@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 const SRC = normalize(join(import.meta.dirname, ".."));
 const DUNGEON_PLUGIN_PATHS = [
   // DUNGEON-2 起数据已迁入插件根目录 plugins/dungeon/；其余路径随后续批单迁入后从此处收口。
-  "plugins/dungeon/", "domain/rules/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
+  "plugins/dungeon/", "features/dungeon/", "ui/screens/dungeon/",
   "app/hooks/dungeonBeat.js", "app/hooks/weddingBeat.js", "app/hooks/feastVariantBeat.js", "app/hooks/feastBanquetBeat.js", "app/hooks/cookoffBeat.js", "app/hooks/paomaFairBeat.js", "store/dungeonWrites.js", "ui/components/DungeonMapPanel.jsx", "ui/motion/dungeonMotion.js",
 ];
 const FACADE = "ui/plugins/dungeonPlugin.js";
@@ -118,13 +118,13 @@ describe("DUNGEON-1 地宫插件边界", () => {
     // FEAST-2：useWorldRulesRunner 注册 weddingLifeEvent（派工明文「开张经现有世界规则触发」）。
     // 门面只服务 UI 层、app 层不可反依赖 ui，插件引擎无第二条世界规则注册路径；
     // CAL-1/lifeEvents 正式立项时应收口（注册点下移或引擎出插件）。
-    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/weddingLifeEvent.js"],
+    ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/weddingLifeEvent.js"],
     // FEAST-2 PR-B：变体世界规则同注册点同理（与上条同一契约破口，CAL-1 一并收口）。
-    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/feastVariantLifeEvent.js"],
+    ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/feastVariantLifeEvent.js"],
     // FEAST-5a：白事世界规则同一注册点同一契约破口（与上两条同模，CAL-1 一并收口）。
-    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/funeralLifeEvent.js"],
+    ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/funeralLifeEvent.js"],
     // FEAST-6 PR-B：lifeEventsRule 请帖分档/缺席结算世界规则同一注册点同一契约破口（与上三条同模，CAL-1 一并收口）。
-    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/lifeEventsRule.js"],
+    ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/lifeEventsRule.js"],
     // FEAST-2：玩家仪程/随礼/敬酒行动 handler 注册在主干 useBuildingHandlers（hooks 层不可下移），
     // 叙事 beat 本体在插件侧 weddingBeat——与 dungeonBeat 同 precedent。
     ["app/hooks/useBuildingHandlers.js", "app/hooks/weddingBeat.js"],
@@ -135,14 +135,14 @@ describe("DUNGEON-1 地宫插件边界", () => {
     ["app/hooks/useBuildingHandlers.js", "app/hooks/paomaFairBeat.js"],
     ["app/hooks/useBuildingHandlers.js", "app/hooks/feastBanquetBeat.js"],
     // FEAST-6：大赛世界规则与呈菜 handler 同一注册点同一 precedent（CAL-1 一并收口）。
-    ["app/hooks/useWorldRulesRunner.js", "domain/rules/dungeon/cookoffEvents.js"],
+    ["app/hooks/useWorldRulesRunner.js", "plugins/dungeon/rules/cookoffEvents.js"],
     ["app/hooks/useBuildingHandlers.js", "app/hooks/cookoffBeat.js"],
     // 合龙自查接线（调度裁决）：捎信随礼 handler 直调 features/dungeon/regards——确定性无 AI 不走 beat，
     // hooks 层不可下移，与上同模契约破口（CAL-1 一并收口）。
     ["app/hooks/useBuildingHandlers.js", "features/dungeon/regards.js"],
     // COOK-7B（调度批准）：请厨差事口味/禁忌评分只读复用宴事掌勺 scoreBanquetRound，不另造评分；
     // DUNGEON-3/4 搬迁方更新本引用。
-    ["domain/rules/kitchen/chefErrand.js", "domain/rules/dungeon/feastBanquet.js"],
+    ["domain/rules/kitchen/chefErrand.js", "plugins/dungeon/rules/feastBanquet.js"],
   ];
   it("A：主干生产代码只经门面接地宫（冻结清单只减不增）", () => {
     const crossing = edges.filter(([from, to]) => !isPlugin(from) && !isTest(from) && from !== FACADE && isPlugin(to));

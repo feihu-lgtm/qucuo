@@ -3,19 +3,19 @@
 // 叙事走 banquet beat「先 AI 后落账」，AI 失败/空输出零状态变化。
 // 三巡只认本巡在该据点灶上真做出的菜（灶艺流水 seq 单调账）——没做菜不计巡，不许虚拟出菜。
 
-import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
-import { buildVariantConfig, VARIANT_KINDS } from "../../domain/rules/dungeon/feastVariants.js";
+import { buildWeddingConfig } from "../../plugins/dungeon/rules/weddingFeast.js";
+import { buildVariantConfig, VARIANT_KINDS } from "../../plugins/dungeon/rules/feastVariants.js";
 import {
   banquetOf, banquetStageActive, roundDishes, scoreBanquetRound, advanceBanquet,
   BANQUET_ROUNDS, OFFEND_ETIQUETTE_COST,
-} from "../../domain/rules/dungeon/feastBanquet.js";
-import { applyCeremonyMeter, RITE_METER as RITE_METER_KEY } from "../../domain/rules/dungeon/ceremony.js";
+} from "../../plugins/dungeon/rules/feastBanquet.js";
+import { applyCeremonyMeter, RITE_METER as RITE_METER_KEY } from "../../plugins/dungeon/rules/ceremony.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 import { markNpcAsKnown } from "../../domain/rules/npc/npcAwareness.js";
 import {
   banquetHelpers, helperBonusOf, shortageRoundOf, shortageCover, SHORTAGE_SILVER,
   poisonRoundOf, poisonSourceOf, poisonDetect,
-} from "../../domain/rules/dungeon/feastService.js";
+} from "../../plugins/dungeon/rules/feastService.js";
 import { recordBusySnack, nextBusySnack, busySnackEligible } from "../../domain/rules/companion/suTangKitchen.js";
 import { createAngryState } from "../../domain/rules/combat/stealSystem.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";

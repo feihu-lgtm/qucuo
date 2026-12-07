@@ -6,18 +6,18 @@
 import {
   FEAST_MENUS, MUSIC_TROUPE, RITE_STYLES, SECURITY_TIERS, SPEC_TIERS, VENDOR_OFFERS,
   hostGrantOf, organizerBackendOf, organizerCostOf, settleBudget, validateOrganizerConfig,
-} from "../../../../domain/rules/dungeon/organizerBackend.js";
+} from "../../../../plugins/dungeon/rules/organizerBackend.js";
 import {
   PAOMA_CONTEST_IDS, PAOMA_HOST, PAOMA_JUDGES, PAOMA_VENDOR_CATALOG, PAOMA_VENDOR_OFFERS, SCHEDULE_MIN,
   judgeFeeOf, paomaFairEventId, paomaOpeningShift, paomaOrganizerCost, paomaSecurityOf, validatePaomaOrganizerConfig,
-} from "../../../../domain/rules/dungeon/paomaOrganizer.js";
-import { npcWealthTier, rollBuyers } from "../../../../domain/rules/dungeon/rollBuyers.js";
+} from "../../../../plugins/dungeon/rules/paomaOrganizer.js";
+import { npcWealthTier, rollBuyers } from "../../../../plugins/dungeon/rules/rollBuyers.js";
 import { getPaomaCycleInfo } from "../../../../domain/rules/festival/paomaSchedule.js";
 import { OUTLAW_GROUPS } from "../../../../domain/data/livingWorld/outlawGroups.js";
 import { outlawUnrestRate } from "../../../../domain/data/factions/factionWeb.js";
 import { ceremonyResidents } from "../../../../features/dungeon/feastVariant.js";
 import { editionEnded, hireableJudges, paomaBuyerResidents } from "../../../../features/dungeon/paomaOrganizer.js";
-import { FUNERAL_KIND } from "../../../../domain/rules/dungeon/funeralVariants.js";
+import { FUNERAL_KIND } from "../../../../plugins/dungeon/rules/funeralVariants.js";
 import { packForCast } from "../../../../features/dungeon/customsWiring.js";
 import { ceremonyKindOf, runningCeremonies } from "../ceremony/ceremonyView.js";
 

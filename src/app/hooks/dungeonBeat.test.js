@@ -4,7 +4,7 @@
 // B-5 重裁——AI 返回之前银两被花到不够，回来后不扣钱不加好感（闸按最新状态重算）。
 // B-6 陈旧——AI 返回之前换了房，结果丢弃不落账。
 import { describe, expect, it } from "vitest";
-import { routeRoomAction, settleBeatAction } from "../../domain/rules/dungeon/actionRouter.js";
+import { routeRoomAction, settleBeatAction } from "../../plugins/dungeon/rules/actionRouter.js";
 import { DUNGEON_DISTRICTS_ALL } from "../../plugins/dungeon/data/districts.js";
 import { narrateDungeonBeat } from "./dungeonBeat.js";
 

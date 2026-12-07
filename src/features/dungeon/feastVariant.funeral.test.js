@@ -1,6 +1,6 @@
 // FEAST-5a 白事仪程 features 接线回归
 import { describe, it, expect, beforeAll } from "vitest";
-import { FUNERAL_STAGES } from "../../domain/rules/dungeon/funeralVariants.js";
+import { FUNERAL_STAGES } from "../../plugins/dungeon/rules/funeralVariants.js";
 
 beforeAll(async () => { await import("../../domain/rules/content/loadDefaultContent.js"); });
 const funeralState = (over = {}) => ({

@@ -19,8 +19,8 @@ import {
   routeRoomText,
   selectDungeonNode,
   startMapRun,
-} from "../../../domain/rules/dungeon/engine.js";
-import { buzzBumpIfSameRun } from "../../../domain/rules/dungeon/mapRun.js";
+} from "../../../plugins/dungeon/rules/engine.js";
+import { buzzBumpIfSameRun } from "../../../plugins/dungeon/rules/mapRun.js";
 import { settleDungeonRun, settleMapRun } from "../../../features/dungeon/logic.js";
 import { applyResult } from "../../../features/run.js";
 import DungeonMapPanel from "../../components/DungeonMapPanel.jsx";

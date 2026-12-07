@@ -1,5 +1,5 @@
 import { hitDishForCookReq } from "./questCookGate.js";
-import { alreadySatisfiedCollectStages, pendingGroundItems } from "../quests/collect.js";
+import { alreadySatisfiedCollectStages, pendingGroundItems } from "./collect.js";
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import {
@@ -9,11 +9,11 @@ import {
   getCurrentStage,
   isQuestGateOpen,
   lockExclusiveSiblings,
-} from "../quests/questEngine.js";
-import { FINALE_ENDINGS, resolveEnding } from "../quests/endingResolver.js";
-import { STANCE_LABEL, finaleStanceFlag, resolveFinaleStances } from "../quests/finaleStances.js";
-import { getKeyItemState, initKeyItemTracking, transferKeyItem } from "../quests/itemTracking.js";
-import { mergeRewardParts, resolveStageRewards, stageRewardPatches } from "../quests/questRewards.js";
+} from "./questEngine.js";
+import { FINALE_ENDINGS, resolveEnding } from "./endingResolver.js";
+import { STANCE_LABEL, finaleStanceFlag, resolveFinaleStances } from "./finaleStances.js";
+import { getKeyItemState, initKeyItemTracking, transferKeyItem } from "./itemTracking.js";
+import { mergeRewardParts, resolveStageRewards, stageRewardPatches } from "./questRewards.js";
 import { commitPatches } from "../state/applyPatches.js";
 import { makeTusiRobe, ownedSafeHouseKeys } from "../map/safeHouse.js";
 import { questPlaceDistrict } from "./questPlace.js";

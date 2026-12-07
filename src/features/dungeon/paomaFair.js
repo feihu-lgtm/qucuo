@@ -2,8 +2,8 @@
 // 进场/移动/仪程/会场行动全走 narratePaomaFairBeat（festival.beat）叙事先行：probe → withAI → 守卫 → 最新状态重裁 settle。
 // 状态只写系统态 paomaFestival（不进 varTree，AI 不可写）与 time（真实耗时）。
 import { pinMidnightDraw } from "../../domain/rules/festival/rules.js";
-import { organizerBackendOf } from "../../domain/rules/dungeon/organizerBackend.js";
-import { paomaFairEventId, paomaOpeningShift, paomaSecurityOf } from "../../domain/rules/dungeon/paomaOrganizer.js";
+import { organizerBackendOf } from "../../plugins/dungeon/rules/organizerBackend.js";
+import { paomaFairEventId, paomaOpeningShift, paomaSecurityOf } from "../../plugins/dungeon/rules/paomaOrganizer.js";
 import { getPaomaCycleInfo } from "../../domain/rules/festival/paomaSchedule.js";
 import {
   FAIR_DISTRICT,
@@ -13,7 +13,7 @@ import {
   fairMove,
   fairRite,
   tickPaomaFair,
-} from "../../domain/rules/dungeon/paomaFair.js";
+} from "../../plugins/dungeon/rules/paomaFair.js";
 
 const ENTRANCE_LABEL = { participant: "看客", artisan: "摊主", organizer: "会首帮办" };
 

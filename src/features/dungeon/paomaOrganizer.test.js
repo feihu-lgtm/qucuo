@@ -2,9 +2,9 @@
 // 招商单次结算 settled 幂等+结余回账、散会空账垫付有去有回、开张偏移一次性/未设零偏移、
 // 盛事.paomaFair_<届> 对红白事/婚礼规则与 feastCap 零影响。
 import { describe, it, expect, beforeAll } from "vitest";
-import { ORGANIZER_SETUP_HOURS, hostGrantOf, SECURITY_TIERS } from "../../domain/rules/dungeon/organizerBackend.js";
-import { PAOMA_JUDGES, paomaOpeningShift, paomaOrganizerCost } from "../../domain/rules/dungeon/paomaOrganizer.js";
-import { fairOf } from "../../domain/rules/dungeon/paomaFair.js";
+import { ORGANIZER_SETUP_HOURS, hostGrantOf, SECURITY_TIERS } from "../../plugins/dungeon/rules/organizerBackend.js";
+import { PAOMA_JUDGES, paomaOpeningShift, paomaOrganizerCost } from "../../plugins/dungeon/rules/paomaOrganizer.js";
+import { fairOf } from "../../plugins/dungeon/rules/paomaFair.js";
 
 const t = (day, hour) => (day - 1) * 24 + hour;
 const cfg = (over = {}) => ({
@@ -145,10 +145,10 @@ describe("盛事.paomaFair_<届> 对既有遍历盛事规则零影响", () => {
     return JSON.stringify({ ...res, changes: { ...ch, varTree: vt ? strip(vt) : vt } });
   };
   it("婚礼/红事变体/白事规则与 feastCap 在有无该条目时输出一致，且不改写该条目", async () => {
-    const { feastVariantLifeEventRule } = await import("../../domain/rules/dungeon/feastVariantLifeEvent.js");
-    const { funeralLifeEventRule } = await import("../../domain/rules/dungeon/funeralLifeEvent.js");
-    const { weddingLifeEventRule } = await import("../../domain/rules/dungeon/weddingLifeEvent.js");
-    const { projectedRunningFeasts } = await import("../../domain/rules/dungeon/feastCap.js");
+    const { feastVariantLifeEventRule } = await import("../../plugins/dungeon/rules/feastVariantLifeEvent.js");
+    const { funeralLifeEventRule } = await import("../../plugins/dungeon/rules/funeralLifeEvent.js");
+    const { weddingLifeEventRule } = await import("../../plugins/dungeon/rules/weddingLifeEvent.js");
+    const { projectedRunningFeasts } = await import("../../plugins/dungeon/rules/feastCap.js");
     const withRec = setUp();
     const rec = withRec.varTree.世界.盛事.paomaFair_1;
     const without = { ...withRec, varTree: strip(withRec.varTree) };
@@ -167,7 +167,7 @@ describe("盛事.paomaFair_<届> 对既有遍历盛事规则零影响", () => {
     expect(projectedRunningFeasts(withRec.varTree, 5)).toBe(0);
   });
   it("#888 lifeEventsRule：有无该条目时请帖/事件录输出一致，且不改写该条目、不发帖不记事", async () => {
-    const { lifeEventsRule } = await import("../../domain/rules/dungeon/lifeEventsRule.js");
+    const { lifeEventsRule } = await import("../../plugins/dungeon/rules/lifeEventsRule.js");
     const base = setUp();
     const rec = base.varTree.世界.盛事.paomaFair_1;
     const others = {

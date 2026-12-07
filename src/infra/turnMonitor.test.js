@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createTurnMonitor, PHASE as P } from "./turnMonitor.js";
-import { fmtClock, formatTrace } from "../infra/actionTrace.js";
+import { fmtClock, formatTrace } from "./actionTrace.js";
 
 it("formats local clock time in trace headers", () => {
   const ts = new Date(2024, 0, 2, 9, 3, 5).getTime();

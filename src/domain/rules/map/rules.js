@@ -1,5 +1,5 @@
 import { makeItem } from "../economy/equipment.js";
-import { GROUND_ITEMS_INNER } from "../map/groundItems.js";
+import { GROUND_ITEMS_INNER } from "./groundItems.js";
 import { makeItemSmart } from "../../data/items/catalog.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);

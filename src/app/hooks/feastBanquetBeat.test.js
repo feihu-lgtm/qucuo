@@ -7,8 +7,8 @@ import { staleSinceClick } from "./useBuildingHandlers.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import { narrateFeastBanquetBeat } from "./feastBanquetBeat.js";
-import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
-import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
+import { startCeremony } from "../../plugins/dungeon/rules/ceremony.js";
+import { buildVariantConfig } from "../../plugins/dungeon/rules/feastVariants.js";
 
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 

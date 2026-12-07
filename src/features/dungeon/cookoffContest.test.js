@@ -2,11 +2,11 @@
 // 厨名星账走既有通道/事实种子非正文。
 import { describe, expect, it } from "vitest";
 import { probeCookoffEntry, settleCookoffEntry } from "./cookoffContest.js";
-import { cookoffRule } from "../../domain/rules/dungeon/cookoffEvents.js";
-import { startCeremony, advanceCeremonyClock } from "../../domain/rules/dungeon/ceremony.js";
-import { buildCookoffConfig, contestOpponents, opponentScore } from "../../domain/rules/dungeon/cookoffContest.js";
+import { cookoffRule } from "../../plugins/dungeon/rules/cookoffEvents.js";
+import { startCeremony, advanceCeremonyClock } from "../../plugins/dungeon/rules/ceremony.js";
+import { buildCookoffConfig, contestOpponents, opponentScore } from "../../plugins/dungeon/rules/cookoffContest.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
-import { contestJudges } from "../../domain/rules/dungeon/cookoffContest.js";
+import { contestJudges } from "../../plugins/dungeon/rules/cookoffContest.js";
 
 const ID = "cookoff_jinguan_30";
 

@@ -1,6 +1,6 @@
 // FEAST-4 礼账台设定/招商结算接线回归（features 层 probe/settle 同 feastVariant 口径）
 import { describe, it, expect, beforeAll } from "vitest";
-import { ORGANIZER_SETUP_HOURS } from "../../domain/rules/dungeon/organizerBackend.js";
+import { ORGANIZER_SETUP_HOURS } from "../../plugins/dungeon/rules/organizerBackend.js";
 
 const validConfig = (over = {}) => ({
   规格: "大宴", 预算: { 垫付: 50 }, 规矩: "川西汉人", 席面: "九大碗",
@@ -51,7 +51,7 @@ describe("FEAST-4 组织者接线", () => {
     expect(v.settled).toBe(true);
     expect(typeof v.budget.net).toBe("number");
     const cfg = validConfig();
-    const { hostGrantOf } = await import("../../domain/rules/dungeon/organizerBackend.js");
+    const { hostGrantOf } = await import("../../plugins/dungeon/rules/organizerBackend.js");
     const grant = hostGrantOf(2, "大宴"); // cast 无 protagonist → 寻常档推导
     expect(tree2.世界.盛事.ev1.后台.hostGrant).toBe(grant);
     const expected = (grant + cfg.预算.垫付) + v.revenue - tree2.世界.盛事.ev1.后台.cost;

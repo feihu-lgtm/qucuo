@@ -7,7 +7,7 @@ import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import { narratePaomaFairBeat } from "./paomaFairBeat.js";
 import { paomaFairRule } from "../../features/dungeon/paomaFair.js";
-import { fairOf } from "../../domain/rules/dungeon/paomaFair.js";
+import { fairOf } from "../../plugins/dungeon/rules/paomaFair.js";
 
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 
@@ -109,7 +109,7 @@ describe("PAOMA-5b 会期世界规则子时只钉签", () => {
 
   it("会首安保读组织者后台安保档；5c 前后台缺省视同无安保", async () => {
     const { midnightSecurityOf } = await import("../../features/dungeon/paomaFair.js");
-    const { SECURITY_TIERS } = await import("../../domain/rules/dungeon/organizerBackend.js");
+    const { SECURITY_TIERS } = await import("../../plugins/dungeon/rules/organizerBackend.js");
     expect(midnightSecurityOf({ time: t(30, 23), varTree: {} })).toBe(SECURITY_TIERS.无);
     const vt = { 世界: { 盛事: { paomaFair_1: { 后台: { configured: true, config: { 安保: "土司兵" } } } } } };
     expect(midnightSecurityOf({ time: t(30, 23), varTree: vt })).toBe(SECURITY_TIERS.土司兵);

@@ -5,7 +5,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import { readFavorLedger } from "../../domain/rules/life/favorLedger.js";
-import { regardsCostOf } from "../../domain/rules/dungeon/invitations.js";
+import { regardsCostOf } from "../../plugins/dungeon/rules/invitations.js";
 
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 

@@ -2,10 +2,10 @@
 // 根据 run 终局（victory / retreated / defeated）把收益、消耗品扣除、
 // 剩余气血（战败保底留 1 血）、时辰推进与首通 flag 打包成 { changes, logs, note }。
 
-import { computeSettledLoot } from "../../domain/rules/dungeon/engine.js";
-import { normalizeDungeonStore, syncDungeonWorld } from "../../domain/rules/dungeon/mapRun.js";
+import { computeSettledLoot } from "../../plugins/dungeon/rules/engine.js";
+import { normalizeDungeonStore, syncDungeonWorld } from "../../plugins/dungeon/rules/mapRun.js";
 import { DUNGEON_DISTRICTS_ALL } from "../../plugins/dungeon/data/districts.js";
-import { getAdventurerById } from "../../domain/rules/dungeon/dungeonPool.js";
+import { getAdventurerById } from "../../plugins/dungeon/rules/dungeonPool.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
 import { ocSignatureMoves } from "../../domain/rules/companion/ocKungfu.js";
 import { makeItem, ITEM_CATEGORY } from "../../domain/rules/economy/equipment.js";
@@ -17,9 +17,9 @@ import {
   applyCeremonyMeter,
   completeRite,
   startCeremony,
-} from "../../domain/rules/dungeon/ceremony.js";
+} from "../../plugins/dungeon/rules/ceremony.js";
 import { applyWrite, add } from "../../domain/rules/state/applyWrite.js";
-import { lookupNpcDisplayName } from "../../domain/rules/dungeon/mapRun.js";
+import { lookupNpcDisplayName } from "../../plugins/dungeon/rules/mapRun.js";
 
 // 与 features/festival/logic.js 同款：把 varTree 更新函数合进 changes（详设 3.7）。
 function mergeChange(changes, key, update) {

@@ -4,7 +4,7 @@ import {
   DUNGEON_ID_TO_DISTRICT,
   runEnd,
   startMapRun,
-} from "../../domain/rules/dungeon/engine.js";
+} from "../../plugins/dungeon/rules/engine.js";
 import { DUNGEON_CATALOG } from "../../plugins/dungeon/data/catalog.js";
 import { settleDungeonRun, settleMapRun } from "./logic.js";
 

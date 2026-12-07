@@ -5,8 +5,8 @@ import { gameStore } from "../../store/gameStore.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import { narrateCookoffBeat } from "./cookoffBeat.js";
-import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
-import { buildCookoffConfig, contestJudges, contestOpponents } from "../../domain/rules/dungeon/cookoffContest.js";
+import { startCeremony } from "../../plugins/dungeon/rules/ceremony.js";
+import { buildCookoffConfig, contestJudges, contestOpponents } from "../../plugins/dungeon/rules/cookoffContest.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });

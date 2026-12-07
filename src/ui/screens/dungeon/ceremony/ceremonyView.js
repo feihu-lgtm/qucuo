@@ -7,14 +7,14 @@
 //   feastClimax（压轴冲突与文解门槛）。只读不写；动作一律走 app 层处理器。
 import {
   CEREMONY_ENTRANCES, ceremonyMap, currentStage, isCeremonyBossLive, isCeremonyRoomOpen,
-} from "../../../../domain/rules/dungeon/ceremony.js";
-import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
-import { buildFuneralConfig, FUNERAL_KIND } from "../../../../domain/rules/dungeon/funeralVariants.js";
-import { buildVariantConfig, VARIANT_KINDS, VARIANT_LABELS } from "../../../../domain/rules/dungeon/feastVariants.js";
-import { climaxDemandSilver, climaxTalkBlock } from "../../../../domain/rules/dungeon/feastClimax.js";
+} from "../../../../plugins/dungeon/rules/ceremony.js";
+import { buildWeddingConfig } from "../../../../plugins/dungeon/rules/weddingFeast.js";
+import { buildFuneralConfig, FUNERAL_KIND } from "../../../../plugins/dungeon/rules/funeralVariants.js";
+import { buildVariantConfig, VARIANT_KINDS, VARIANT_LABELS } from "../../../../plugins/dungeon/rules/feastVariants.js";
+import { climaxDemandSilver, climaxTalkBlock } from "../../../../plugins/dungeon/rules/feastClimax.js";
 import { packForCast, packTaboosOf, requiredBanquetOf } from "../../../../features/dungeon/customsWiring.js";
 import { ceremonyKindOfState, isSupportedCeremony } from "../../../../store/ceremonyKinds.js";
-import { WEDDING_GIFT_TIERS } from "../../../../domain/rules/dungeon/weddingFeast.js";
+import { WEDDING_GIFT_TIERS } from "../../../../plugins/dungeon/rules/weddingFeast.js";
 import { probeWeddingGift, probeWeddingRite, probeWeddingToast } from "../../../../features/dungeon/weddingFeast.js";
 import { probeBiwuChallenge, probeClimaxFight, probeClimaxTalk, probeVariantRite } from "../../../../features/dungeon/feastVariant.js";
 import { probeFuneralFeudFight, probeFuneralMourn, probeInheritance } from "../../../../features/dungeon/funeralFeud.js";

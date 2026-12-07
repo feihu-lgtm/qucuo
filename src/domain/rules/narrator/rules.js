@@ -1,7 +1,7 @@
 import { NOTE_SOURCE, VIA } from "../memory/note.js";
-import { NNPC_STAGE } from "../narrator/narrator.js";
-import { SEA_OF_MIND, buildXuannuScene, shouldTriggerXuannu } from "../narrator/seaOfMind.js";
-import { SCENE_PORTAL_OPEN, SCENE_RETURN, SCENE_TOKYO, SCENE_VILLA } from "../narrator/narratorQuest.js";
+import { NNPC_STAGE } from "./narrator.js";
+import { SEA_OF_MIND, buildXuannuScene, shouldTriggerXuannu } from "./seaOfMind.js";
+import { SCENE_PORTAL_OPEN, SCENE_RETURN, SCENE_TOKYO, SCENE_VILLA } from "./narratorQuest.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { SAFE_HOUSES } from "../map/safeHouse.js";
 import { narratorVars, setNarratorVars } from "../prompt/mvu.js";

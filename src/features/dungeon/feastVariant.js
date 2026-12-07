@@ -5,14 +5,14 @@
 
 import {
   buildVariantConfig, variantRiteBlock, playerAtVariant, VARIANT_LABELS,
-} from "../../domain/rules/dungeon/feastVariants.js";
-import { buildFuneralConfig, FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
-import { buildWeddingConfig } from "../../domain/rules/dungeon/weddingFeast.js";
+} from "../../plugins/dungeon/rules/feastVariants.js";
+import { buildFuneralConfig, FUNERAL_KIND } from "../../plugins/dungeon/rules/funeralVariants.js";
+import { buildWeddingConfig } from "../../plugins/dungeon/rules/weddingFeast.js";
 import {
   climaxTalkBlock, climaxTalkOutcome, climaxDemandSilver,
-} from "../../domain/rules/dungeon/feastClimax.js";
-import { completeRite, applyCeremonyMeter, currentStage } from "../../domain/rules/dungeon/ceremony.js";
-import { hpCurOf, weddingDrinkHpCost } from "../../domain/rules/dungeon/weddingFeast.js";
+} from "../../plugins/dungeon/rules/feastClimax.js";
+import { completeRite, applyCeremonyMeter, currentStage } from "../../plugins/dungeon/rules/ceremony.js";
+import { hpCurOf, weddingDrinkHpCost } from "../../plugins/dungeon/rules/weddingFeast.js";
 import { readFavorLedger, PLAYER_ID } from "../../domain/rules/life/favorLedger.js";
 import { feastBattleFactLines, runFeastGauntlet } from "./feastGauntlet.js";
 import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.js";
@@ -328,11 +328,11 @@ export { climaxDemandSilver };
 // 后台只由玩家本人主动设定——无任何世界规则代配；银两守恒不为负，账目全落 ai:false 盛事账。
 import {
   validateOrganizerConfig, organizerCostOf, settleBudget, organizerBackendOf, hostGrantOf, ORGANIZER_SETUP_HOURS,
-} from "../../domain/rules/dungeon/organizerBackend.js";
-import { rollBuyers } from "../../domain/rules/dungeon/rollBuyers.js";
-import { hongmenAmbushOf, darkStreamFoesOf } from "../../domain/rules/dungeon/feastClimax.js";
+} from "../../plugins/dungeon/rules/organizerBackend.js";
+import { rollBuyers } from "../../plugins/dungeon/rules/rollBuyers.js";
+import { hongmenAmbushOf, darkStreamFoesOf } from "../../plugins/dungeon/rules/feastClimax.js";
 import { getResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
-import { npcWealthTier } from "../../domain/rules/dungeon/rollBuyers.js";
+import { npcWealthTier } from "../../plugins/dungeon/rules/rollBuyers.js";
 
 // 认购人选的真实名册（结算与切片 2 认购簿预演同一口径）
 export const ceremonyResidents = (district) => (getResidentNpcs(district) || []).filter((n) => n && n.name);

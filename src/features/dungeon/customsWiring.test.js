@@ -9,9 +9,9 @@ import {
   packForCast, requiredBanquetOf, packTaboosOf, missingRequired, dinerBelongsToPack, customsSeedFacts, packAnchoredAt, rippleTargetOf, townTargetOf,
 } from "./customsWiring.js";
 import { probeBanquetRound, settleBanquetRound } from "./feastBanquet.js";
-import { buildVariantConfig } from "../../domain/rules/dungeon/feastVariants.js";
-import { startCeremony } from "../../domain/rules/dungeon/ceremony.js";
-import { FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
+import { buildVariantConfig } from "../../plugins/dungeon/rules/feastVariants.js";
+import { startCeremony } from "../../plugins/dungeon/rules/ceremony.js";
+import { FUNERAL_KIND } from "../../plugins/dungeon/rules/funeralVariants.js";
 import { allResidentNpcs } from "../../domain/data/npc/residentNpcs.js";
 
 const dish = (seq, over = {}) => ({
@@ -230,8 +230,8 @@ describe("customs 接线·护栏", () => {
     ];
     // 扫描盛事相关链：lifeEventsRule/ceremony/feastVariant/funeralFeud 不得直调 ripple
     for (const f of [
-      "src/domain/rules/dungeon/lifeEventsRule.js",
-      "src/domain/rules/dungeon/ceremony.js",
+      "src/plugins/dungeon/rules/lifeEventsRule.js",
+      "src/plugins/dungeon/rules/ceremony.js",
       "src/features/dungeon/feastVariant.js",
       "src/features/dungeon/funeralFeud.js",
     ]) {

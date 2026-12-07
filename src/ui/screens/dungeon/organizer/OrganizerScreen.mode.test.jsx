@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OrganizerScreen } from "./OrganizerScreen.jsx";
 import { gameStore } from "../../../../store/gameStore.js";
 import { openOrganizer, sessionUiStore } from "../../../../store/sessionUiStore.js";
-import { buildWeddingConfig } from "../../../../domain/rules/dungeon/weddingFeast.js";
-import { startCeremony } from "../../../../domain/rules/dungeon/ceremony.js";
+import { buildWeddingConfig } from "../../../../plugins/dungeon/rules/weddingFeast.js";
+import { startCeremony } from "../../../../plugins/dungeon/rules/ceremony.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

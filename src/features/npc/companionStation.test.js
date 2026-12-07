@@ -8,7 +8,7 @@ async function m() {
   loaded.rules ??= await import("../../domain/rules/npc/rules.js");
   loaded.companion ??= await import("../../domain/rules/companion/companion.js");
   loaded.intimacy ??= await import("../../domain/rules/npc/intimacy.js");
-  loaded.ocRecruit ??= await import("../../features/npc/ocRecruit.js");
+  loaded.ocRecruit ??= await import("./ocRecruit.js");
   loaded.adv ??= await import("../../domain/data/adventurers/adventurersIP.js");
   return loaded;
 }

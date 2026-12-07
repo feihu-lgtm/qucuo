@@ -2,7 +2,7 @@
 // 铁律：种子只作提示词种子进 facts（喂 AI 提示词），绝不直出正文/日志；
 // 必备席面/禁忌/势力加分全部确定性判定，记事实行不预制叙事。
 import { customsFor } from "../../plugins/dungeon/data/customs/index.js";
-import { FUNERAL_KIND } from "../../domain/rules/dungeon/funeralVariants.js";
+import { FUNERAL_KIND } from "../../plugins/dungeon/rules/funeralVariants.js";
 
 import { getResidentNpcByName } from "../../domain/data/npc/residentNpcs.js";
 
