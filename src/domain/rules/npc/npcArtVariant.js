@@ -86,9 +86,9 @@ export function npcArtVariantContext(name, state = {}) {
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
     override: attrs?.立绘 || null,
     mood: moodBucketOf(attrs),
-    // 昨日心情（Devin Review 补修）：今日开盘前的最新恩怨心账——逐日消解用它对齐
-    // 「玩家昨天实际看到的那件」，心情跨日变化时不再拿今日心情重算昨日穿着。
-    moodYesterday: moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : [], Math.floor(time / 24) * 24),
+    // 今日开盘心情（Devin Review 定版口径）：开盘前最新恩怨心账——开盘选衣的
+    // 消重样锚按它消解；当日新落的心账不进锚，心情变化走纯重掷。
+    moodDawn: moodFromEntries(Array.isArray(attrs?.心账) ? attrs.心账 : [], Math.floor(time / 24) * 24),
     privateNow: isPrivateMoment(name, state),
   };
 }
@@ -112,14 +112,14 @@ export function resolveFormArtName(name, companionState) {
 // 候选 = 窗口内当前节气服 + 常服（null，回落 NPC_ART 主立绘）——
 // 「每个节气不会出现其他节气的衣服」由候选构造直接保证：节气服只在它自己的
 // 15 天窗口里进候选，绝不跨节气补格；无第二套时（未登记该节气）只好常服。
-// 挑选用 (角色|年内日|心情) 的确定性散列打底，再链式消解：当日结果若与昨日
-// 已定结果同款，就顺移到下一格候选。链式消解保证相邻日永不重样（候选≥2），
-// 而序列本身由散列与心情驱动，不是固定轮播；同日同状态刷新/重渲染/存取档恒同值。
-// 心情变化的口径（Devin Review 补修）：昨日穿着按「昨日心情」（moodYesterday，
-// 今日开盘前的最新恩怨心账，心账只留 16 条故更早心情史不可复原，取两日近似）
-// 链式消解到昨日，今日以它为锚定消解——心情跨日变化不重样、心情未变时行为
-// 与纯链完全一致。心情当日变化即时换装：今日心情进当日散列，落点可能撞昨日款，
-// 这是「衣随心情」优先于「绝不撞款」的有意取舍（两候选时二者不可兼得，见测试）。
+// 挑选用 (角色|年内日|心情) 的确定性散列打底；同日同状态刷新/重渲染/存取档恒同值。
+// 心情与消重样的分工口径（Devin Review 两轮定版）：
+//   · 开盘选衣（心情自开盘未变）：与「昨日末穿着」消重样——心情未变时等于纯链，
+//     相邻日永不重样；昨日末穿着按开盘心情（moodDawn，今日开盘前最新恩怨心账，
+//     心账只留 16 条故更早心情史不可复原，取两日近似）链式消解到昨日。
+//   · 当日心情变化（心账新落一笔）：纯按新心情重掷当日散列，不再套消重样——
+//     两候选时「绝不撞昨日款」与「心情必可见反应」不可兼得，拍板取后者；
+//     新心情撞上开盘款/昨日款是可接受结果（她只是心情变了，不一定换衣）。
 const strHash = (s) => {
   let h = 0;
   for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -133,7 +133,7 @@ export function dailyOutfitKey(name, table, ctx = {}) {
   if (candidates.length < 2) return candidates[0] ?? null;
   const doy = Math.max(1, Math.floor(Number(ctx.dayOfYear) || 1));
   const mood = ctx.mood || "如常";
-  const moodPrev = ctx.moodYesterday || mood;
+  const moodDawn = ctx.moodDawn || mood; // 今日开盘心情（开盘前最新恩怨心账；无历史即今日心情）
   const baseAt = (d, m) => candidates[strHash(`${name}|${d}|${m}`) % candidates.length];
   const chainAt = (d, m) => {
     // 从年内第 1 天链式消解到 d：前一日「已定」结果决定当日的顺移方向。
@@ -145,12 +145,14 @@ export function dailyOutfitKey(name, table, ctx = {}) {
     }
     return prev;
   };
-  // 年内第 1 天没有昨日锚，直接取当日散列；第 2 天起以「昨日按昨日心情消解的
-  // 实际穿着」为锚（≈玩家昨天看到的那件），同款则顺移一格。
+  // 年内第 1 天没有昨日锚，直接取当日散列。
   if (doy <= 1) return baseAt(1, mood);
-  const prev = chainAt(doy - 1, moodPrev);
+  // 当日心情变化：纯按新心情重掷，不套消重样。
+  if (mood !== moodDawn) return baseAt(doy, mood);
+  // 开盘选衣：昨日末穿着（按开盘心情消解）为锚，同款顺移一格。
+  const anchor = chainAt(doy - 1, moodDawn);
   const base = baseAt(doy, mood);
-  return base !== prev ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
+  return base !== anchor ? base : candidates[(candidates.indexOf(base) + 1) % candidates.length];
 }
 
 // 挑变体键；name 没登记变体表或没有命中条件时返回 null。

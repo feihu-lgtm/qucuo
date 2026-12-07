@@ -99,23 +99,45 @@ describe("npcArtVariantKey · 元朵朵", () => {
       .toBe(npcArtVariantKey(DUO, ctx({ dayOfYear: 4, term: "立春", mood: "动怒" })));
   });
 
-  it("心情跨日变化不重样：昨日锚按昨日心情消解（Devin Review 补修）", () => {
-    // 逐日枚举：昨日按昨日心情链式消解的实际穿着，今日换任意心情都不得与之重样。
+  it("开盘选衣消重样（心情未跨夜变化）：四心情全窗口相邻日不重样（Devin Review 定版口径）", () => {
     const MOODS = ["如常", "顺心", "不痛快", "动怒"];
-    for (let d = 2; d <= 15; d += 1) {
-      for (const mB of MOODS) {
-        const yesterday = npcArtVariantKey(DUO, ctx({ dayOfYear: d - 1, term: "立春", mood: mB, moodYesterday: mB }));
-        for (const mA of MOODS) {
-          const today = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: mA, moodYesterday: mB }));
-          expect(today, `d=${d} ${mB}→${mA}`).not.toBe(yesterday);
-        }
+    for (const m of MOODS) {
+      const picks = [];
+      for (let d = 1; d <= 15; d += 1) {
+        picks.push(npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: m, moodDawn: m })));
       }
+      for (let i = 1; i < picks.length; i += 1) {
+        expect(picks[i], `${m} doy ${i + 1} 与前一日重样`).not.toBe(picks[i - 1]);
+      }
+      expect(new Set(picks).size, `${m} 全窗口只穿一件`).toBe(2);
     }
   });
 
-  it("心情未变时与纯链行为一致：moodYesterday 缺省回落今日心情", () => {
+  it("当日心情变化纯重掷：新心情命中开盘被排除的款时也换衣（Devin 精化口径）", () => {
+    // Devin 实证场景：立春第 2 日午间开盘穿常服，同日心账新落一笔恩（如常→顺心）。
+    // 顺心当日散列命中立春服——旧口径被消重样排除、衣不变；新口径纯重掷，立春服上屏。
+    const opening = npcArtVariantKey(DUO, ctx({ dayOfYear: 2, term: "立春", mood: "如常", moodDawn: "如常" }));
+    expect(opening).toBeNull(); // 常服
+    const rerolled = npcArtVariantKey(DUO, ctx({ dayOfYear: 2, term: "立春", mood: "顺心", moodDawn: "如常" }));
+    expect(rerolled).toBe("立春");
+    // 真实链路：同日两份 state，开盘前历史一致，仅一份当日新落心账 → 当日即时换衣。
+    const sBase = state({ time: 24 * 1 + 12, varTree: { 角色: { 元朵朵: { 好感度: 20 } } } });
+    const sGift = state({
+      time: 24 * 1 + 12,
+      varTree: { 角色: { 元朵朵: { 好感度: 20, 心账: [{ tag: "恩", summary: "赠核桃糕", turn: 24 * 1 + 6 }] } } },
+    });
+    const cBase = npcArtVariantContext(DUO, sBase);
+    const cGift = npcArtVariantContext(DUO, sGift);
+    expect(cBase.mood).toBe("如常");
+    expect(cBase.moodDawn).toBe("如常");
+    expect(cGift.mood).toBe("顺心");
+    expect(cGift.moodDawn).toBe("如常");
+    expect(npcArtVariantKey(DUO, cGift)).not.toBe(npcArtVariantKey(DUO, cBase));
+  });
+
+  it("心情未变时与纯链行为一致：moodDawn 缺省回落今日心情", () => {
     for (let d = 1; d <= 15; d += 1) {
-      const withHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心", moodYesterday: "顺心" }));
+      const withHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心", moodDawn: "顺心" }));
       const noHist = npcArtVariantKey(DUO, ctx({ dayOfYear: d, term: "立春", mood: "顺心" }));
       expect(withHist, `d=${d}`).toBe(noHist);
     }
