@@ -10,6 +10,7 @@
 // 因为 varTree 最终要被 JSON 序列化进存档，Set 不能直接存）。
 
 import { getNpcRecentEvents } from "../livingWorld/projectWorld.js";
+import { terroirFirstMeetBonus } from "../economy/terroirResonance.js";
 
 export function isNpcKnown(varTree, npcName) {
   const known = varTree.世界?.已认识人物 || [];
@@ -38,7 +39,7 @@ export function markNpcAsKnown(varTree, npcName) {
       ...varTree.角色,
       [npcName]: {
         ...existingAttrs,
-        好感度: needsSeed ? INITIAL_FAVORABILITY : existingAttrs.好感度,
+        好感度: needsSeed ? INITIAL_FAVORABILITY + terroirFirstMeetBonus(varTree, npcName) : existingAttrs.好感度,
       },
     },
   };

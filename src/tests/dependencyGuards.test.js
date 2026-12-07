@@ -74,6 +74,8 @@ const ENTRY_WHITELIST = new Set([
   // WO-25C 活世界五表底座：注册内核与扩展包聚合入口先落库不接运行时（工单明确），
   // WO-25D/E 内核消费与 WO-25G 首批数据包接线后从此名单摘掉。
   "domain/rules/livingWorld/worldRegistry.js",
+  // COOK-8B 四页签数据层：store 视图先落库（工单明确零 UI），前端页签接线后从此名单摘掉。
+  "store/culinaryCompendiumView.js",
   // WO-25N 前半截路遇 400 件数据入库：纯数据先落库不接线（工单明确机制归后半截），
   // WO-25N 后半截/WO-25O 机制迁入与 encounter 接线后从此名单摘掉。
   // WO-27A 风月黑市基座：双修提示词引擎与表里双轨工具先落库（拆分清单明确前置基座），

@@ -7,6 +7,9 @@ import {
 } from "../domain/rules/economy/cookArt.js";
 import { COOKWARE, FLAVORS, TECHNIQUE_IDS, matchRecipe } from "../domain/rules/economy/cooking.js";
 import { dayOfTime } from "../domain/rules/economy/pouch.js";
+import { patinaEffectOf } from "../domain/rules/economy/cookAlchemy.js";
+import { tomeCookSynergyBonus } from "../domain/rules/lore/tomeArts.js";
+import { terroirSynergyBonus } from "../domain/rules/economy/terroirResonance.js";
 
 export { FLAVORS };
 
@@ -21,7 +24,10 @@ export function cookPanelView({ materials = [], techniqueId, cookware, flavorId 
     const items = materials.map((name) => (state.inv || []).find((it) => (typeof it === "object" ? it?.name : it) === name) || name);
     const recipe = matchRecipe(materials, techniqueId);
     const fid = judgeFlavor(flavorId, materials, ledger);
-    const score = cookScore({ special: state.char?.special, ledger, techniqueId, cookware, items, recipe, flavorId: fid, day });
+    // 预览分须等于实结分（venue.js cookScoreBasis 同口径）：synergyBonus 三段链 包浆+奇书+风物共鸣
+    const patina = patinaEffectOf(ledger, cookware?.name);
+    const synergyBonus = (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state) + terroirSynergyBonus(state.varTree, items);
+    const score = cookScore({ special: state.char?.special, ledger, techniqueId, cookware, items, recipe, flavorId: fid, day, synergyBonus });
     preview = { total: score.total, tier: scoreTier(score.total).label };
   }
   return {
