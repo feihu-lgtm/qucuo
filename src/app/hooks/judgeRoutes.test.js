@@ -6,6 +6,7 @@ import { executeJudgeRoutes, resolveMoveTarget } from "./judgeRoutes.js";
 import { initialNarratorState } from "../../domain/rules/narrator/narrator.js";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { gameActions, gameStore } from "../../store/gameStore.js";
+import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 
 const spySettle = vi.hoisted(() => vi.fn());
@@ -796,6 +797,87 @@ describe("V2 出村路由防劫持与安全屋出门", () => {
     } finally {
       if (prevRoom) gameActions.setRoom(prevRoom);
       gameStore.setState({ roomCache: prevCache, innerRoomName: prevInner });
+    }
+  });
+});
+
+describe("COOK-8 沤肥判官路由（Review 0001 回归：compost 不得被前置路由过滤丢弃）", () => {
+  it("intake compost 真结算：馊料出背包、堆肥账 +1、回执注入叙事；不到场/没馊零状态", async () => {
+    const mkCompost = (text) => ({
+      kind: "compost", target: "无", item: "熊山松茸", itemId: "", direction: "none", condition: "无",
+      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+    });
+    const runOnce = async (action) => {
+      const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
+      const narrativeInputs = [];
+      const ai = {
+        async chat(messages, chatOpts) {
+          const all = String(chatOpts?.systemPrompt || "") + "\n" + JSON.stringify(messages || []);
+          if (all.includes("听意员")) return { text: intakeJson };
+          narrativeInputs.push(all);
+          return { text: '叙事一句。\n---SEAL---\n{"fills":{},"respondedNpcs":[],"spontaneousPact":null}' };
+        },
+      };
+      const varTree = { 角色: {} };
+      const deps = {
+        convo: [], addLog: vi.fn(), setConvo: vi.fn(),
+        apiCfg: { extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, maxTokens: 4000 },
+        intent: { code: "UNKNOWN", label: "无法判定" },
+        room: { name: "溪边小屋", npcs: [], items: [], exits: [] },
+        inv: [], char: { hp: [80, 100], special: { 气运: 5 } }, skills: [],
+        varTree, memory: { varTreeLatest: varTree, recall: { lastAiText: "" } },
+        gm: false, flags: [],
+        narrator: initialNarratorState(), narratorStage: initialNarratorState().stage,
+        scenario: "测试剧本", preset: { scenario: "测试剧本" },
+        charBodyProfile: emptyBodyProfile(), charName: "少侠",
+        dao: { karma: 0, jie: 0 }, questProgress: {}, companionState: {},
+        time: 1, getTimeStr: () => "卯时",
+        hasInnerMap: () => false, describeEquipment: () => "", describeTodayForAI: () => "",
+        visibleNpcsCount: 0, npcLoreBlockWithQuest: "",
+        isTalk: false,
+        executeJudgeRoutes,
+        ai,
+      };
+      await runTurn(deps, action.text);
+      return narrativeInputs;
+    };
+
+    const prevInv = gameStore.getState().inv;
+    const prevRoom = gameStore.getState().room;
+    const prevVt = gameStore.getState().varTree;
+    try {
+      const day = dayOfTime(gameStore.getState().time);
+      // 馊透的菜：架 4 天、龄 10 天 → 两架已过
+      gameActions.setInv([{ id: "it_c1", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day - 10 }]);
+      gameActions.setRoom({ name: "溪边小屋", npcs: [], items: [], exits: [] });
+      gameStore.setState({ varTree: { ...(prevVt || {}), 世界: { ...((prevVt || {}).世界 || {}) } } });
+      delete gameStore.getState().varTree.世界["堆肥"];
+
+      const inputs = await runOnce(mkCompost("把馊掉的熊山松茸沤肥"));
+      // ①真落账：料出背包、堆肥账 +1 茬
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_c1")).toBe(false);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(1);
+      // ②回执注入叙事
+      expect(inputs.some((c) => c.includes("系统已结算·路由回执") || c.includes("沤肥"))).toBe(true);
+
+      // ③没馊的料零状态：账不动、料还在
+      gameActions.setInv([{ id: "it_c2", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day }]);
+      const before = gameStore.getState().varTree?.世界?.["堆肥"]?.batches;
+      await runOnce(mkCompost("把熊山松茸沤肥"));
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_c2")).toBe(true);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(before);
+
+      // ④不在溪边小屋零状态
+      gameActions.setInv([{ id: "it_c3", name: "熊山松茸", category: "misc", tags: ["食材", "菜"], bornDay: day - 10 }]);
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: [] });
+      const before2 = gameStore.getState().varTree?.世界?.["堆肥"]?.batches;
+      await runOnce(mkCompost("把馊掉的熊山松茸沤肥"));
+      expect(gameStore.getState().inv.some((it) => it?.id === "it_c3")).toBe(true);
+      expect(gameStore.getState().varTree?.世界?.["堆肥"]?.batches).toBe(before2);
+    } finally {
+      gameActions.setInv(prevInv || []);
+      if (prevRoom) gameActions.setRoom(prevRoom);
+      gameStore.setState({ varTree: prevVt });
     }
   });
 });
