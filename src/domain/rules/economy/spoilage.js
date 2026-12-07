@@ -21,16 +21,21 @@ export const compostLedgerOf = (varTree) => {
 };
 
 // 溪边小屋地点闸：本人须站在小屋任一房（homesteadHouseOf 归栋口径，松院/灶房都算在家）。
-export function atCreeksideHome(roomName) {
+// 内层移动只写 innerRoomName、room.name 停在据点（鱼定村）——内房名（灶房/菜园子）须在
+// 本栋据点上下文里归栋，别家灶房（酒楼内房）不算在家（Review 0001）。
+export function atCreeksideHome(roomName, innerRoomName) {
   if (!roomName) return false;
-  if (roomName === "溪边小屋") return true;
-  return homesteadHouseOf(roomName) === "溪边小屋";
+  if (roomName === "溪边小屋" || homesteadHouseOf(roomName) === "溪边小屋") return true;
+  if (innerRoomName && homesteadHouseOf(innerRoomName) === "溪边小屋") {
+    return roomName === "鱼定村" || roomName === "溪边小屋";
+  }
+  return false;
 }
 
 // 沤肥（玩家主动行为）：馊料出背包、堆肥账 +1 茬。
 // 返回 { changes, logs } 或 null——不到场/料没馊/索引无效一律零状态（闸拒绝不写账）。
 export function compostSpoiled(state, invIndex) {
-  if (!atCreeksideHome(state?.room?.name)) return null;
+  if (!atCreeksideHome(state?.room?.name, state?.innerRoomName)) return null;
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   const item = inv[invIndex];
   if (!item || typeof item !== "object") return null;

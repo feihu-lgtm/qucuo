@@ -94,6 +94,38 @@ describe("②沤肥：地点闸+账幂+异变翻倍", () => {
   });
 });
 
+describe("Review 0001/0002/0003 回归", () => {
+  it("0001：内层移动后 room 停据点、innerRoomName 灶房/菜园子仍算在家可沤肥", () => {
+    const spoiledItm = item("熊山松茸", "菜", { bornDay: 0 });
+    // 玩家在菜园子：room.name=鱼定村、innerRoomName=菜园子
+    const st = { room: { name: "鱼定村" }, innerRoomName: "菜园子", inv: [spoiledItm], time: 9 * 24, varTree: { 世界: {} } };
+    expect(atCreeksideHome("鱼定村", "菜园子")).toBe(true);
+    expect(compostSpoiled(st, 0)).toBeTruthy();
+    // 别家灶房（据点非鱼定村）不算在家
+    expect(atCreeksideHome("打箭炉", "灶房")).toBe(false);
+    expect(compostSpoiled({ ...st, room: { name: "打箭炉" }, innerRoomName: "灶房" }, 0)).toBeNull();
+  });
+  it("0002：recognitionOptions 含沤肥物品清单（识别器可选中馊料）", async () => {
+    const { recognitionOptions, ACTION_KINDS } = await import("../intent/actionKinds.js");
+    const st = {
+      inv: [item("熊山松茸", "菜", { bornDay: 0 }), item("熊山花椒", "调料", { bornDay: 0 })],
+      time: 9 * 24, room: { name: "溪边小屋" },
+    };
+    const opts = recognitionOptions(st);
+    expect(opts.items[ACTION_KINDS.COMPOST]).toContain("熊山松茸");
+    expect(opts.items[ACTION_KINDS.COMPOST]).not.toContain("熊山花椒");
+  });
+  it("0003：唐无味（试毒执事）culinary.weirdoDarkLover 事实在册——知音不误判投毒", async () => {
+    const { resolveNpcById } = await import("../npc/resolveNpcById.js");
+    await import("../content/loadDefaultContent.js");
+    const npc = resolveNpcById("resident_tang_wuwei");
+    expect(npc).toBeTruthy();
+    expect(npc.culinary?.weirdoDarkLover).toBe(true);
+    const { darkGiftOutcome } = await import("./cookAlchemy.js");
+    expect(darkGiftOutcome(npc, { rng: () => 0.5 }).kind).toBe("知音");
+  });
+});
+
 describe("修①文字意图派发：沤肥经封闭集 COMPOST 真落地（非 UI 通道）", () => {
   it("stepEffect COMPOST 找馊料沤肥成功；没馊 err 零状态", async () => {
     const { stepEffect } = await import("../../../features/intent/logic.js");
