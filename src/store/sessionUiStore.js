@@ -71,6 +71,8 @@ export const sessionUiStore = createStore(() => ({
   characterPageTarget: null,
   // COOK-7/8 灶事簿：开在哪一页（cellar / pouch / errand）或 null（纯界面态）
   kitchenAffairsTab: null,
+  // PAOMA-2 马厩面板开合（纯界面态）
+  stableOpen: false,
   // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
   ceremonyOpenId: null,
   ceremonyEntrance: "participant",
@@ -126,6 +128,9 @@ export const openKitchenAffairs = (tab = "cellar") => sessionUiStore.setState((s
   kitchenAffairsTab: tab, ...(state.isMobile ? { mobileColumn: "center" } : {}),
 }));
 export const closeKitchenAffairs = () => sessionUiStore.setState({ kitchenAffairsTab: null });
+// 马厩面板挂在中栏：手机端打开时切回中栏，否则整层被藏（同灶事簿口径）。
+export const openStable = () => sessionUiStore.setState((state) => ({ stableOpen: true, ...(state.isMobile ? { mobileColumn: "center" } : {}) }));
+export const closeStable = () => sessionUiStore.setState({ stableOpen: false });
 // 手机端三栏只显示一栏：盛事界面挂在中栏，打开时须切回中栏，否则整层被藏（Review 修）。
 export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState((state) => ({
   ceremonyOpenId: id, ceremonyEntrance: entrance, ...(state.isMobile ? { mobileColumn: "center" } : {}),

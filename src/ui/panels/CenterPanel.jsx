@@ -28,6 +28,7 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
 import { KitchenCenterBar } from "./kitchen/KitchenColumns.jsx";
 import { KitchenAffairsScreen } from "../screens/kitchenAffairs/KitchenAffairsScreen.jsx";
+import { StableScreen } from "../screens/stable/StableScreen.jsx";
 import { CeremonyHostGate, OrganizerHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
 import LettersView from "./center/LettersView.jsx";
@@ -349,6 +350,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       {!hideNarrative && <KitchenCenterBar handlers={buildingHandlers} />}
       {/* COOK-7/8 灶事簿：溪边酒窖 / 食材袋与定星 / 请厨差事与围炉夜话（开合态在 sessionUiStore） */}
       <KitchenAffairsScreen handlers={kitchenAffairsHandlers} />
+      {/* PAOMA-2 马厩面板（开合态在 sessionUiStore，动作走 buildingHandlers.handlePaomaStable） */}
+      <StableScreen handlers={buildingHandlers} />
       {/* 切片 3·盛事仪程：从江湖栏原位拉起（开合态在 ceremonyNav，动作走 buildingHandlers） */}
       <CeremonyHostGate handlers={buildingHandlers} />
       <OrganizerHostGate handlers={buildingHandlers} />
