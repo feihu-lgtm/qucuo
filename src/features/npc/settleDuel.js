@@ -10,6 +10,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { BOUNTY_QUESTS } from "../../domain/data/quests/bountyQuests.js";
 import { createQuestProgress, getCurrentStage, advanceQuestStages, lockExclusiveSiblings } from "../../domain/rules/quests/questEngine.js";
 import { resolveStageRewards } from "../../domain/rules/quests/questRewards.js";
+import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
 import { duelAllies } from "../../domain/rules/companion/companion.js";
 import { snowQuestActive } from "../../domain/rules/quests/snowLeopardQuest.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
@@ -166,6 +167,20 @@ export function settleNpcDuel(state, npc, {
       } else if (quest) {
         appendQuestAdvancement(working, changes, quest, pendingQuestBranch.flag, now);
         logs.push({ t: "affection", text: `  ✓ 你打退了他们，「${quest.title}」推进。` });
+        const nextHint = nextStageHintLine(quest, working.questProgress?.[quest.id]);
+        if (nextHint) logs.push(nextHint);
+      }
+    } else if (pendingQuestBranch.loseFlag) {
+      const quest = QUCUO_QUESTS.find((entry) => entry.id === pendingQuestBranch.questId);
+      if (pendingQuestBranch.noLosePenalty && working.char?.hp?.[0] <= 0) {
+        const floorHp = Math.max(1, Math.round((working.char.hp[1] || 100) * 0.25));
+        addChange(changes, working, "char", updateField("char", (prev) => set("char.hp", [Math.max(floorHp, prev.hp?.[0] || 0), prev.hp?.[1] || 100])));
+      }
+      if (quest) {
+        appendQuestAdvancement(working, changes, quest, pendingQuestBranch.loseFlag, now);
+        logs.push({ t: "affection", text: `  ✓ 虽未占到上风，但你硬替对方挡下了这一劫，「${quest.title}」推进。` });
+        const nextHint = nextStageHintLine(quest, working.questProgress?.[quest.id]);
+        if (nextHint) logs.push(nextHint);
       }
     } else {
       logs.push({ t: "sys", text: `  你没能打赢——这条路没走通，可换个法子再试。` });
