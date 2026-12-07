@@ -13,6 +13,7 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { getLocalQuestStage, isLocalQuestStageFlag } from "../../domain/rules/quests/localStages.js";
 import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
+import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
 import { dishesMeetCookReq , hitDishForCookReq} from "../../domain/rules/quests/questCookGate.js";
 
 const noOpResult = () => ({ logs: [] });
@@ -224,10 +225,18 @@ export function playLocalQuestStage(state, quest, choiceLabel, now) {
   }
   // 不许预制正文：narration/description 只作提示词（narrationPrompt）交给 AI
   // 演绎，日志只落系统行；由调用方先请 AI 写成正文、写成了才落 changes。
+  const advanced = forceAdvanceQuest(state, quest, choice?.flag ?? stage.completionFlag, now);
+  const nextQp = typeof advanced.changes?.questProgress === "function"
+    ? advanced.changes.questProgress(state.questProgress || {})
+    : advanced.changes?.questProgress;
+  const nextHint = nextStageHintLine(quest, nextQp?.[quest.id]);
   return {
-    ...forceAdvanceQuest(state, quest, choice?.flag ?? stage.completionFlag, now),
+    ...advanced,
     narrationPrompt: choice?.narration ?? stage.description,
-    logs: [{ t: "quest", text: `  ❖ 任务推进 「${quest.title}」${choice ? `——你选择：${choice.label}` : ""}` }],
+    logs: [
+      { t: "quest", text: `  ❖ 任务推进 「${quest.title}」${choice ? `——你选择：${choice.label}` : ""}` },
+      ...(nextHint ? [nextHint] : []),
+    ],
   };
 }
 

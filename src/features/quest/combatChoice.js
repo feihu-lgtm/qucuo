@@ -9,13 +9,22 @@ import { scarKindsOfNemesis } from "../../domain/rules/nemesis/nemesisScarVuln.j
 import { nemesisFactionOf } from "../../domain/rules/nemesis/nemesisEngine.js";
 import { isQuestChoiceOpen } from "../../domain/rules/quests/questEngine.js";
 import { SPAR_POISON } from "../../domain/rules/economy/sectSpar.js";
+import { createSuTang } from "../../domain/rules/companion/companionAnimals.js";
+
+function resolveQuestAlly(choice) {
+  if (choice?.questAlly) return choice.questAlly;
+  if (choice?.allyCompanionKey === "suTang") return createSuTang();
+  return null;
+}
 
 export function buildQuestFoe(choice, now = Date.now()) {
   const { levelCap = 1 } = choice.combatNpc;
+  const questAlly = resolveQuestAlly(choice);
   return ensureNpcCombatData({
     ...choice.combatNpc,
     id: `questfoe_${choice.flag}_${now}`,
     levelCap, hostile: choice.combatNpc.hostile !== false, questBranchFlag: choice.flag,
+    ...(questAlly ? { questAlly } : {}),
   }, { levelCap });
 }
 
@@ -60,6 +69,10 @@ export function autoFightQuestChoice(state, quest, label, now = Date.now()) {
   }
   return settleNpcDuel(state, npc, {
     outcome: outcome ?? "draw", battleLog, now, remainingHp: allies[0].hp,
-    pendingQuestBranch: { questId: quest.id, flag: choice.flag, mode: "combat", title: quest.title, aftermath: choice.aftermath },
+    pendingQuestBranch: {
+      questId: quest.id, flag: choice.flag, loseFlag: choice.loseFlag,
+      noLosePenalty: !!choice.noLosePenalty, mode: "combat", title: quest.title,
+      aftermath: choice.aftermath, loseAftermath: choice.loseAftermath,
+    },
   });
 }
