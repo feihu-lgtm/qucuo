@@ -36,7 +36,7 @@ export function settleVerbalPurchase(state, npc, text) {
       logs: [...res.logs, moneyLine(money, money - res.price)],
     };
   }
-  const res = buyFromNpcCarry(npc, plan.item, { affection: affectionOf(state.varTree, npc.name), money, priceMod: shop.priceMod || null });
+  const res = buyFromNpcCarry(npc, plan.item, { affection: affectionOf(state.varTree, npc.name), money, priceMod: shop.priceMod || null, isCompanion: Boolean(shop.isCompanion) });
   if (!res.ok) return { logs: res.logs };
   const nextNpc = { ...npc, carriedItems: res.nextCarriedItems };
   return {

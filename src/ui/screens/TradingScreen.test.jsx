@@ -106,3 +106,12 @@ describe("锁柜 nightHint", () => {
     expect(html).toContain("鬼灯未燃·入夜开柜");
   });
 });
+
+describe("队友与好感度折扣摘要徽标", () => {
+  it("传入 discountSummary 时在头栏渲染，空串不渲染", () => {
+    const htmlWith = render({ discountSummary: "队友 8 折 · 好感 7 折" });
+    expect(htmlWith).toContain("队友 8 折 · 好感 7 折");
+    const htmlWithout = render({ discountSummary: "" });
+    expect(htmlWithout).not.toContain("队友 8 折");
+  });
+});

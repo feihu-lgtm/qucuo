@@ -1,7 +1,7 @@
 // 随身交易·C 通路单测：钟爱价档/割爱放行/sellCoef 分档/三态互斥/买卖落账。
 import { describe, it, expect } from "vitest";
 import {
-  affectionOf, sellCoefOf, quoteBuy, quoteSell,
+  affectionOf, affectionBuyDiscount, tradeDiscountSummary, sellCoefOf, quoteBuy, quoteSell,
   buildCarryShelf, flattenShelf, buyFromNpcCarry, sellToNpcCarry, applyTradeToNpcState,
 } from "./npcTradeFlow.js";
 import { applyTradeToCarriedItems } from "./npcTrade.js";
@@ -39,8 +39,8 @@ describe("钟爱价档（quoteBuy）", () => {
 
   it("割爱放行：好感≥60 且挚爱 → 2 倍价", () => {
     const bel = normalize2(NPC.carriedItems[0]);
-    expect(quoteBuy(bel, 60)).toEqual({ mode: "geai", price: 1776 });
-    expect(quoteBuy(bel, 59)).toEqual({ mode: "beloved", price: 4440 });
+    expect(quoteBuy(bel, 60)).toEqual({ mode: "geai", price: 1421 }); // 888 * 2 * 0.8（好感60八折）
+    expect(quoteBuy(bel, 59)).toEqual({ mode: "beloved", price: 3996 }); // 888 * 5 * 0.9（好感30-59九折）
   });
 
   it("mount 只展示不可买；sellable=false 压箱底 4 倍价可买", () => {
@@ -93,7 +93,7 @@ describe("买入结算 buyFromNpcCarry", () => {
     expect(dear.logs[0].text).toContain("天价");
     const geai = buyFromNpcCarry(NPC, { name: "元宝金冠襦装" }, { money: 9999, affection: 60 });
     expect(geai.ok).toBe(true);
-    expect(geai.price).toBe(1776);
+    expect(geai.price).toBe(1421);
     expect(geai.logs[0].text).toContain("割爱");
   });
 
@@ -142,3 +142,74 @@ describe("affectionOf", () => {
 // normalizeCarryEntry 的薄包装（真实数据层签名带 npc）
 import { normalizeCarryEntry } from "./npcCarry.js";
 const normalize2 = (entry) => normalizeCarryEntry(NPC, entry);
+
+describe("好感度分级打折与队友专属折上折", () => {
+  it("affectionBuyDiscount 五档分界精确", () => {
+    expect(affectionBuyDiscount(0)).toBe(1.0);
+    expect(affectionBuyDiscount(29)).toBe(1.0);
+    expect(affectionBuyDiscount(30)).toBe(0.9);
+    expect(affectionBuyDiscount(59)).toBe(0.9);
+    expect(affectionBuyDiscount(60)).toBe(0.8);
+    expect(affectionBuyDiscount(79)).toBe(0.8);
+    expect(affectionBuyDiscount(80)).toBe(0.7);
+    expect(affectionBuyDiscount(94)).toBe(0.7);
+    expect(affectionBuyDiscount(95)).toBe(0.6);
+    expect(affectionBuyDiscount(100)).toBe(0.6);
+  });
+
+  it("sellCoefOf 好感平滑分档 + 队友额外 +0.2（兼容元朵朵/奸商/小贩）", () => {
+    expect(sellCoefOf({ name: "路人甲" }, 59)).toBeCloseTo(1.0);
+    expect(sellCoefOf({ name: "路人甲" }, 60)).toBeCloseTo(1.15);
+    expect(sellCoefOf({ name: "路人甲" }, 80)).toBeCloseTo(1.3);
+    expect(sellCoefOf({ name: "路人甲" }, 95)).toBeCloseTo(1.45);
+    expect(sellCoefOf({ name: "路人甲" }, 95, { isCompanion: true })).toBeCloseTo(1.65);
+    expect(sellCoefOf({ name: "元朵朵" }, 95, { isCompanion: true })).toBeCloseTo(3.15);
+    expect(sellCoefOf({ name: "奸商贾", tradeStyle: "雁过拔毛" }, 60)).toBeCloseTo(0.85);
+    expect(sellCoefOf({ name: "油嘴小贩", id: "peddler_1" }, 60)).toBeCloseTo(1.55);
+  });
+
+  it("quoteBuy 叠乘好感与队友 0.8 折、下限保护与三锁禁买仍生效", () => {
+    const item = { name: "精钢剑", category: "weapon", slot: "bag", price: 100 };
+    expect(quoteBuy(item, 0).price).toBe(100);
+    expect(quoteBuy(item, 30).price).toBe(90);
+    expect(quoteBuy(item, 60).price).toBe(80);
+    expect(quoteBuy(item, 80).price).toBe(70);
+    expect(quoteBuy(item, 95).price).toBe(60);
+    expect(quoteBuy(item, 80, null, { isCompanion: true }).price).toBe(56); // 100 * 0.7 * 0.8
+    expect(quoteBuy(item, 95, null, { isCompanion: true }).price).toBe(48); // 100 * 0.6 * 0.8 >= 40
+    // 最小 1 两保护（底价 0 除外）
+    const cheap = { name: "粗布", category: "misc", slot: "bag", price: 1 };
+    expect(quoteBuy(cheap, 95, null, { isCompanion: true }).price).toBe(1);
+    const free = { name: "赠物", category: "misc", slot: "bag", price: 0 };
+    expect(quoteBuy(free, 95, null, { isCompanion: true }).price).toBe(0);
+    // 三锁禁买与 mount 不受折扣影响
+    expect(quoteBuy({ name: "天书残卷", scrollId: "shu", noShop: true, price: 100 }, 95, null, { isCompanion: true })).toEqual({ mode: "notForSale", price: null });
+    expect(quoteBuy({ name: "神器", uniqueArtifact: true, price: 100 }, 95, null, { isCompanion: true })).toEqual({ mode: "notForSale", price: null });
+    expect(quoteBuy({ name: "坐骑", slot: "mount", price: 100 }, 95, null, { isCompanion: true })).toEqual({ mode: "mount", price: null });
+  });
+
+  it("货架展示价与 buyFromNpcCarry 实扣价 100% 一致；quoteSell 与 sellToNpcCarry 一致", () => {
+    const compNpc = {
+      id: "comp_bai", name: "白栖雪",
+      carriedItems: [{ id: "ci_sword", name: "雪山短剑", category: "weapon", slot: "bag", price: 100 }],
+    };
+    const shelf = buildCarryShelf(compNpc, 80, null, { isCompanion: true });
+    const shown = shelf.bag[0].buyPrice;
+    expect(shown).toBe(56);
+    const bought = buyFromNpcCarry(compNpc, shelf.bag[0], { affection: 80, money: 56, isCompanion: true });
+    expect(bought.ok).toBe(true);
+    expect(bought.price).toBe(shown);
+
+    const sold = sellToNpcCarry(compNpc, { id: "p_blade", name: "铁刀", sellPrice: 100 }, { affection: 95, isCompanion: true });
+    expect(sold.ok).toBe(true);
+    expect(sold.price).toBe(quoteSell(compNpc, { sellPrice: 100 }, 95, { isCompanion: true }));
+    expect(sold.price).toBe(165);
+  });
+
+  it("tradeDiscountSummary 摘要文本", () => {
+    expect(tradeDiscountSummary({ affection: 0, isCompanion: false })).toBe("");
+    expect(tradeDiscountSummary({ affection: 30, isCompanion: false })).toBe("好感 9 折");
+    expect(tradeDiscountSummary({ affection: 80, isCompanion: true })).toBe("队友 8 折 · 好感 7 折");
+    expect(tradeDiscountSummary({ affection: 10, isCompanion: true })).toBe("队友 8 折");
+  });
+});

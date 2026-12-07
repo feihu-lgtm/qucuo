@@ -22,6 +22,8 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
   carrySections = null,
   // 节气大促标识：{term, discount}，界面上打个「大促」角标。
   promo = null,
+  // 队友与好感度折扣摘要（如「队友 8 折 · 好感 7 折」），空串零渲染
+  discountSummary = "",
   // WO-25H 活世界局势物价标签（如「伤药紧俏 药材+30%」），空数组零渲染
   priceNotes = [],
   // NPC 回购系数（元朵朵冤种溢价/奸商折/好感加成）：面板卖价必须与
@@ -80,6 +82,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
             <span role="status" style={BADGE_STYLE}>
               {promo.term}大促
             </span>
+          )}
+          {discountSummary && (
+            <span role="status" style={BADGE_STYLE}>{discountSummary}</span>
           )}
           {(priceNotes || []).map((note) => (
             <span key={note} role="status" style={BADGE_STYLE}>{note}</span>

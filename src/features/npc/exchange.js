@@ -12,7 +12,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getCurrentStage, isQuestGateOpen } from "../../domain/rules/quests/questEngine.js";
 import { snowMedicineGift, snowMeatGift } from "../quest/snowLeopard.js";
 import { buildShopInventory, buildOcShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
-import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf } from "../../domain/rules/npc/npcTradeFlow.js";
+import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf, tradeDiscountSummary } from "../../domain/rules/npc/npcTradeFlow.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
 import { statAdjustPriceMod, statShaveRatio } from "../../domain/rules/economy/bargain.js";
 import { worldPriceNotes } from "../../domain/rules/livingWorld/buildingLens.js";
@@ -23,6 +23,7 @@ import { add, applyWrite, set, updateField } from "../../domain/rules/state/appl
 import { giftRange } from "../../domain/rules/state/fields.js";
 import { systemAffectionDelta, hasNoAffectionTrack } from "../../domain/rules/state/affection.js";
 import { selectEffectiveStats } from "../stats/logic.js";
+import { isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
 import { forceAdvanceQuest } from "../quest/logic.js";
 import { soupKitchenRepGain } from "../../domain/rules/economy/soupKitchen.js";
 import { factionTurnInOf } from "../../domain/rules/economy/factionTurnIn.js";
@@ -338,7 +339,9 @@ export function tradeWithNpc(state, npc) {
     shaveRatio: statShaveRatio({ wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 }),
     stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
   });
-  const sections = buildCarryShelf(npc, affection, priceMod);
+  const isCompanion = isCompanionUnlockedByName(state.companionState, npc.name);
+  const discountSummary = tradeDiscountSummary({ affection, isCompanion });
+  const sections = buildCarryShelf(npc, affection, priceMod, { isCompanion });
   // SHOP-1 今日货：身份+游戏日种子刷新、按份数补满，店里陈列一并上架可买（npcShop.js）；
   // 掌柜的招牌货（随身杂物）只在今日货里出，不在随身之物里重复。
   const district = state.room?.name;
@@ -361,7 +364,9 @@ export function tradeWithNpc(state, npc) {
       district: state.room?.name,
       shopName: displayData?.shopName || `${npc.name}的货`,
       sections,
-      sellCoef: sellCoefOf(npc, affection),
+      sellCoef: sellCoefOf(npc, affection, { isCompanion }),
+      isCompanion,
+      discountSummary,
       // WO-27D 小贩货郎担：UI footer 挂「塞看茶钱/对春点掀夹层」叙事先行按钮
       ...(isPeddlerNpc(npc) ? { isPeddler: true, peddlerSecretOpen: isPeddlerSecretOpen(state) } : {}),
       // 节气日给 UI 一个「大促」标识——折扣已在生成时折进 price，不再二次减价。
