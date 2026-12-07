@@ -19,6 +19,7 @@ import { effectiveMaxHp } from "../../data/kungfu/qucuoKungfu.js";
 import { createEmptyStatusSlots } from "./statusEffects.js";
 import { getDefaultProfile } from "./personalityProfile.js";
 import { SNOW_LEOPARD_PROFILE } from "../companion/companion.js";
+import { companionEquippedItems } from "../companion/companionEquip.js";
 
 // 跨回合战斗状态的统一初始值（每个单位进场时都是一张白纸）
 function freshCombatMemory() {
@@ -61,12 +62,17 @@ export function buildPlayerUnit({ playerChar, playerInv = [], playerMoveset = []
 // 托管性格档案挂在 unit.profile 上供 decideUnitMove 读取（缺省兜底雪豹的猛兽本能档）。
 export function buildLeopardUnit(leopardData) {
   const maxHp = leopardData.combatStats?.hp?.[1] ?? 100;
+  // 队友装备三槽（companionEquip.js）：与玩家同一套聚合——兵器加攻、护甲加防、特效取强、六维叠加；
+  // 装上神兵战力真涨，拆掉真降。空槽即 0（旧档不穿装备时与原先完全一致）。
+  const gear = companionEquippedItems(leopardData);
+  const { totalAtk, totalDef, equipEffects } = computeEquippedStats(gear);
   return {
     id: leopardData.id || "companion_snow_leopard", name: leopardData.name || "雪豹",
     side: "ally", alive: true,
-    special: leopardData.special, waigong: leopardData.waigong ?? 0, neigong: leopardData.neigong ?? 0,
+    special: gear.length ? effectiveSpecial(leopardData.special, gear) : leopardData.special,
+    waigong: leopardData.waigong ?? 0, neigong: leopardData.neigong ?? 0,
     baseAtk: leopardData.baseAtk ?? 20,
-    equipAtk: 0, equipDef: 0, equipEffects: {}, // 雪豹不穿装备，恒为0（companion.js 已定）
+    equipAtk: totalAtk, equipDef: totalDef, equipEffects,
     hp: [maxHp, maxHp], // 每场战斗独立结算，不带伤跨场（companion.js 注释同款简化）
     energy: [10, 10],
     statusSlots: createEmptyStatusSlots(),

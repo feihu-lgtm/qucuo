@@ -1,0 +1,166 @@
+// 队友装备三槽自由拆装：装配、替换回包守恒、拆卸回包、一键全卸、留守异地阻断、主角已穿戴保护、任务道具保护、
+// 老档自带装备迁移不留副本、独一份神兵不复制、战斗单位属性真实叠加与卸载回落
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../quests/legworkGate.js", () => ({ questPropNeededByProgress: (_qp, name) => (name === "任务信物刀" ? { id: "q" } : null) }));
+
+const { equipCompanionItem, unequipCompanionItem, unequipAllCompanionItems, companionEquipmentOf, companionEquipAction } = await import("./companionEquip.js");
+const { buildLeopardUnit } = await import("../combat/teamUnits.js");
+
+const sword = { id: "w1", name: "青锋剑", category: "weapon", quality: "蓝", atk: 30 };
+const blade = { id: "w2", name: "雁翎刀", category: "weapon", quality: "紫", atk: 55, effect: { ignoreDefense: true } };
+const vest = { id: "a1", name: "牛皮软甲", category: "armor", quality: "绿", def: 12 };
+const charm = { id: "c1", name: "护身玉坠", category: "accessory", quality: "蓝", sixDim: { 身法: 2 } };
+const mk = (over = {}) => ({
+  time: 100, room: { name: "鱼定村" }, questProgress: {},
+  inv: [sword, blade, vest, charm, { id: "m1", name: "半袋青稞", category: "misc" }, "一根草绳"],
+  companionState: { asuka: { unlocked: true, active: true, data: { id: "companion_asuka", name: "明日香", special: { 身法: 6 }, baseAtk: 22, combatStats: { hp: [120, 120] }, moveset: [] } } },
+  ...over,
+});
+// 把 changes 应用到状态上（与 applyResult 同口径：函数则吃旧值）
+const apply = (st, r) => ({
+  ...st,
+  inv: r.changes.inv ? r.changes.inv(st.inv) : st.inv,
+  companionState: r.changes.companionState ? r.changes.companionState(st.companionState) : st.companionState,
+});
+const allNames = (st) => [
+  ...st.inv.map((i) => (typeof i === "string" ? i : i.name)),
+  // 实物盘点：正本三槽 + 随身物（老档自带装备只在随身物里算一次，规范化视图不重复计）
+  ...Object.values(st.companionState.asuka.data.equipment || {}).filter(Boolean).map((i) => i.name),
+  ...(st.companionState.asuka.data.carriedItems || []).map((i) => i.name),
+].sort();
+
+describe("装配与替换", () => {
+  it("从包里取一件装上：包里少一件、槽里多一件，日志写明", () => {
+    const st = mk();
+    const r = equipCompanionItem(st, "asuka", "w1");
+    const next = apply(st, r);
+    expect(next.inv.some((i) => i?.id === "w1")).toBe(false);
+    expect(companionEquipmentOf(next.companionState.asuka.data).weapon).toMatchObject({ name: "青锋剑", equipped: true });
+    expect(r.logs[0].text).toContain("明日香换上兵器「青锋剑」");
+    expect(allNames(next)).toEqual(allNames(st));
+  });
+
+  it("同槽替换：旧件自动退回包里（equipped:false、带 id），全程零复制零丢失", () => {
+    let st = apply(mk(), equipCompanionItem(mk(), "asuka", "w1"));
+    const before = allNames(st);
+    const r = equipCompanionItem(st, "asuka", "w2");
+    st = apply(st, r);
+    expect(companionEquipmentOf(st.companionState.asuka.data).weapon.name).toBe("雁翎刀");
+    const back = st.inv.find((i) => i?.name === "青锋剑");
+    expect(back).toMatchObject({ equipped: false, id: "w1" });
+    expect(allNames(st)).toEqual(before);
+    expect(r.logs[0].text).toContain("换下的「青锋剑」收回你的包袱");
+  });
+
+  it("非装备、主角正穿着、任务道具、包里没有：一律拒绝且不改状态", () => {
+    const worn = { ...vest, id: "a9", equipped: true };
+    const quest = { id: "q1", name: "任务信物刀", category: "weapon", atk: 5 };
+    const st = mk({ inv: [...mk().inv, worn, quest] });
+    for (const [id, msg] of [["m1", "不是兵器、护甲或饰品"], ["a9", "正穿在你自己身上"], ["q1", "任务要用"], ["nope", "包里没有"]]) {
+      const r = equipCompanionItem(st, "asuka", id);
+      expect(r.changes, id).toBeUndefined();
+      expect(r.logs[0].text, id).toContain(msg);
+    }
+  });
+});
+
+describe("拆卸", () => {
+  const dressed = () => {
+    let st = mk();
+    for (const id of ["w1", "a1", "c1"]) st = apply(st, equipCompanionItem(st, "asuka", id));
+    return st;
+  };
+
+  it("卸下一槽：件回包、槽清空", () => {
+    const st = dressed();
+    const next = apply(st, unequipCompanionItem(st, "asuka", "armor"));
+    expect(companionEquipmentOf(next.companionState.asuka.data).armor).toBeNull();
+    expect(next.inv.find((i) => i?.id === "a1")).toMatchObject({ equipped: false });
+    expect(allNames(next)).toEqual(allNames(st));
+  });
+
+  it("一键全卸：三件全回包；空槽再卸给提示不改状态", () => {
+    const st = dressed();
+    const next = apply(st, unequipAllCompanionItems(st, "asuka"));
+    expect(Object.values(companionEquipmentOf(next.companionState.asuka.data)).every((v) => v === null)).toBe(true);
+    expect(["w1", "a1", "c1"].every((id) => next.inv.some((i) => i?.id === id))).toBe(true);
+    const again = unequipCompanionItem(next, "asuka", "weapon");
+    expect(again.changes).toBeUndefined();
+  });
+
+  it("统一入口按 action 分派", () => {
+    const st = dressed();
+    expect(companionEquipAction(st, { action: "unequipAll", key: "asuka" }).changes).toBeTruthy();
+    expect(companionEquipAction(st, { action: "bogus", key: "asuka" }).changes).toBeUndefined();
+  });
+});
+
+describe("留守与未入队", () => {
+  it("留守在外地：装与卸都拒绝；留守在当前据点可换", () => {
+    const away = mk();
+    away.companionState.asuka.stationed = { district: "锦官城", roomName: "醉仙楼" };
+    for (const r of [equipCompanionItem(away, "asuka", "w1"), unequipAllCompanionItems(away, "asuka")]) {
+      expect(r.changes).toBeUndefined();
+      expect(r.logs[0].text).toContain("留守在醉仙楼");
+    }
+    const here = mk();
+    here.companionState.asuka.stationed = { district: "鱼定村", roomName: "村口" };
+    expect(equipCompanionItem(here, "asuka", "w1").changes).toBeTruthy();
+    expect(equipCompanionItem(mk(), "nobody", "w1").changes).toBeUndefined();
+  });
+});
+
+describe("老档自带装备", () => {
+  const legacy = () => {
+    const st = mk();
+    st.companionState.asuka.data.carriedItems = [
+      { name: "红缨长枪", category: "weapon", slot: "equipment", equipped: true, uniqueArtifact: true, atk: 40 },
+      { name: "糖葫芦", category: "misc", slot: "bag" },
+    ];
+    return st;
+  };
+
+  it("自带装备视作已装：可卸回包，且从随身物里迁出、不留副本", () => {
+    const st = legacy();
+    expect(companionEquipmentOf(st.companionState.asuka.data).weapon.name).toBe("红缨长枪");
+    const next = apply(st, unequipCompanionItem(st, "asuka", "weapon"));
+    expect(next.inv.filter((i) => i?.name === "红缨长枪")).toHaveLength(1);
+    expect(next.companionState.asuka.data.carriedItems.map((i) => i.name)).toEqual(["糖葫芦"]);
+    expect(companionEquipmentOf(next.companionState.asuka.data).weapon).toBeNull();
+    expect(allNames(next)).toEqual(allNames(st));
+  });
+
+  it("在自带装备的槽上换新兵器：自带的退回包里，随身物不再留副本", () => {
+    const st = legacy();
+    const next = apply(st, equipCompanionItem(st, "asuka", "w1"));
+    expect(next.inv.some((i) => i?.name === "红缨长枪" && i.equipped === false)).toBe(true);
+    expect(next.companionState.asuka.data.carriedItems.some((i) => i.name === "红缨长枪")).toBe(false);
+  });
+
+  it("独一份神兵：包里已有同名时拒绝卸下，不复制", () => {
+    const st = legacy();
+    st.inv = [...st.inv, { id: "dup", name: "红缨长枪", category: "weapon" }];
+    const r = unequipCompanionItem(st, "asuka", "weapon");
+    expect(r.changes).toBeUndefined();
+    expect(r.logs[0].text).toContain("独一份");
+  });
+});
+
+describe("战斗属性真实生效", () => {
+  it("装上兵器、护甲、饰品后团战单位攻防特效六维真涨，卸掉回落", () => {
+    let st = mk();
+    const bare = buildLeopardUnit(st.companionState.asuka.data);
+    expect([bare.equipAtk, bare.equipDef]).toEqual([0, 0]);
+    for (const id of ["w2", "a1", "c1"]) st = apply(st, equipCompanionItem(st, "asuka", id));
+    const armed = buildLeopardUnit(st.companionState.asuka.data);
+    expect(armed.equipAtk).toBe(55);
+    expect(armed.equipDef).toBe(12);
+    expect(armed.equipEffects.ignoreDefense).toBe(true);
+    expect(armed.special.身法).toBe(8);
+    st = apply(st, unequipAllCompanionItems(st, "asuka"));
+    const after = buildLeopardUnit(st.companionState.asuka.data);
+    expect([after.equipAtk, after.equipDef, after.special.身法]).toEqual([0, 0, 6]);
+    expect(after.equipEffects.ignoreDefense).toBeUndefined();
+  });
+});

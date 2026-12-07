@@ -1,5 +1,8 @@
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
+import React, { useState } from "react";
 import { unlockedCompanions, activeCompanionKey, companionNpcEntry } from "../../../domain/rules/companion/companion.js";
+import { companionEquipmentOf } from "../../../domain/rules/companion/companionEquip.js";
+import CompanionGearPanel from "./CompanionGearPanel.jsx";
 import { INNER_MAP, getDistrictAnchor, getPublicInnerRoomNames } from "../../../domain/rules/map/innerMap.js";
 import { setActiveNpcMenu } from "../../../store/sessionUiStore.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
@@ -11,7 +14,8 @@ const STATION_SPOTS = Object.keys(INNER_MAP).flatMap((d) => [
   ...getPublicInnerRoomNames(d).map((r) => ({ district: d, roomId: r, roomName: r, label: `${d}·${r}` })),
 ]);
 
-export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion }) {
+export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, inv = [], room = null, onCompanionEquip }) {
+  const [gearOpen, setGearOpen] = useState(null); // 展开装备三槽的队友 key（同一时刻只展开一位）
   if (!unlockedCompanions(companionState).length) return null;
   // 队伍栏：已解锁的队友都列出来，点头像换出战（单槽互斥）。
   // 【为什么要能换】战斗引擎是 2v2，同时只带一个；明日香入队时会自动顶掉雪豹，
@@ -34,8 +38,11 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
         const isOn = activeKey === slot.key;
         const stationedAt = companionState[slot.key].stationed;
         const aff = varTree.角色?.[slot.label]?.好感度;
+        // 留守在外地：人不在身边，不能换装（规则层同口径拒绝，这里先置灰写明）
+        const awayNote = stationedAt && stationedAt.district !== room?.name ? `${slot.label}留守在${stationedAt.roomName || stationedAt.district}，接回来才能换装。` : null;
         return (
-          <div key={slot.key} className="team-row">
+          <React.Fragment key={slot.key}>
+          <div className="team-row">
             {/* 换出战：点整行左侧区域 */}
             <div
               onClick={() => onSwitchCompanion?.(isOn ? null : slot.key)}
@@ -81,7 +88,16 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
               onClick={() => setActiveNpcMenu(companionNpcEntry(companionState, slot.key, BRIEF[slot.key] ? { brief: BRIEF[slot.key] } : {}))}
               title="细看/切磋/送礼等" className="team-detail-btn"
             >详</span>
+            {onCompanionEquip && (
+              <button type="button" className="cg-toggle" data-on={gearOpen === slot.key} aria-expanded={gearOpen === slot.key}
+                onClick={() => setGearOpen(gearOpen === slot.key ? null : slot.key)}>装备</button>
+            )}
           </div>
+          {gearOpen === slot.key && onCompanionEquip && (
+            <CompanionGearPanel companionKey={slot.key} name={slot.label} inv={inv} blocked={awayNote}
+              equipment={companionEquipmentOf(companionState[slot.key]?.data)} onEquip={onCompanionEquip} />
+          )}
+          </React.Fragment>
         );
       })}
     </div>

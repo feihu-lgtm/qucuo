@@ -177,6 +177,7 @@ export default function GameLayout({ layout }) {
           char={char} inv={inv} skills={skills} exp={exp} pot={pot}
           playerAvatar={ui.playerAvatar}
           companionState={companionState} onSwitchCompanion={playerActionHandlers.handleSwitchCompanion}
+          onCompanionEquip={playerActionHandlers.handleCompanionEquip} room={room}
           onStationCompanion={handlers.screenHandlers.handleStationCompanion}
           trainNeigong={progressionHandlers.trainNeigong} trainWaigong={progressionHandlers.trainWaigong} trainCost={trainCost}
           effectiveSpecialNow={turn.effectiveSpecialNow} activeBuffs={activeBuffs} activeConditions={activeConditions}
