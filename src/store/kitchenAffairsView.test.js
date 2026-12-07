@@ -196,9 +196,19 @@ describe("缺陷 3：命令排队时按件身份解析，不按裸下标错删",
     expect(compostResult(s1, refA).changes).toEqual({});
     expect(darkCookPayload(s1, refA)).toBeNull();
   });
-  it("挪位后包里有两件同身份：有歧义即拒绝", () => {
+  it("同签名孪生件：带对象引用只认原件本身；纯序列化身份（无对象引用）遇多件同签名即拒绝", () => {
     const ref = itemRefOf([fresh, spoiledA], 1, DAY);
-    expect(resolveItemRef([spoiledA, fresh, { ...spoiledA }], ref, DAY)).toBe(-1);
+    const twin = { ...spoiledA };
+    expect(resolveItemRef([twin, fresh, spoiledA], ref, DAY)).toBe(2);
+    expect(resolveItemRef([twin, fresh], ref, DAY)).toBe(-1);
+    const serialized = { index: ref.index, sig: ref.sig };
+    expect(resolveItemRef([spoiledA, fresh, twin], serialized, DAY)).toBe(-1);
+    expect(resolveItemRef([fresh, twin], serialized, DAY)).toBe(1);
+  });
+  it("对象还在但已变质（签名对不上）：拒绝", () => {
+    const item = { name: "熊猫笋", bornDay: DAY };
+    const ref = itemRefOf([item], 0, DAY);
+    expect(resolveItemRef([item], ref, DAY + 30)).toBe(-1);
   });
 });
 

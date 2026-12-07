@@ -10,20 +10,28 @@ const nameOf = (it) => (typeof it === "object" ? it?.name : it);
 const isSpoiled = (item, day) => Boolean(item && typeof item === "object" && freshnessOf(item, day).state === "馊了");
 
 // ── 背包件的稳定身份（PR #915 Review 修）：点击时记「哪一件」而不是裸下标——回合进行中连点排队执行时，
-// 前一条出包会让后面的件左移，裸下标就会删到别的料。身份 = id（若有）/名/获取日/品质/新鲜度态。
+// 前一条出包会让后面的件左移，裸下标就会删到别的料。
+// 落账（gameStore createSetter / commitRound / applyResult）只换背包数组、不克隆未改动的件，
+// 所以点击时捕获的件对象引用在执行时仍可用 indexOf 精准找回；签名（id/名/获取日/品质/新鲜度态）用来复核没变质。
 const itemSig = (item, day) => (item && typeof item === "object"
   ? JSON.stringify([item.id ?? null, item.name ?? null, item.bornDay ?? null, item.quality ?? null, freshnessOf(item, day).state])
   : null);
 export function itemRefOf(inv, index, day) {
-  const sig = itemSig(inv?.[index], day);
-  return sig ? { index, sig } : null;
+  const item = inv?.[index];
+  const sig = itemSig(item, day);
+  return sig ? { index, sig, item } : null;
 }
-// 执行时对照实时背包解析：原槽仍是这件（同身份）就用原槽；挪了位且全包恰好一件同身份就用那件；
-// 找不到（已出包/已变质）或挪位后有多件可疑同身份一律返回 -1——拒绝执行，绝不删顶到原下标的别的料。
+// 执行时对照实时背包解析：
+// - 有对象引用：只认这件对象本身（indexOf），且新鲜度签名须与点击时一致；对象已不在包里（先排队的那条已处理、
+//   或被换走）即返回 -1 拒绝——绝不回退去删顶进原下标的同签名料（同日同名同品质的孪生馊料也分得清）。
+// - 无对象引用（纯序列化兼容路径）：全包恰好一件同签名才认，否则 -1。
 export function resolveItemRef(inv, ref, day) {
   if (!ref || typeof ref.sig !== "string") return -1;
   const list = Array.isArray(inv) ? inv : [];
-  if (itemSig(list[ref.index], day) === ref.sig) return ref.index;
+  if (ref.item && typeof ref.item === "object") {
+    const at = list.indexOf(ref.item);
+    return at >= 0 && itemSig(list[at], day) === ref.sig ? at : -1;
+  }
   const hits = list.map((it, i) => (itemSig(it, day) === ref.sig ? i : -1)).filter((i) => i >= 0);
   return hits.length === 1 ? hits[0] : -1;
 }
