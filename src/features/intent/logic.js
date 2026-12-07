@@ -44,6 +44,21 @@ function findGroundItem(state, name, id) {
 }
 
 // 立即结算类步骤（送礼/学艺/用物品/偷窃/邀同行/平息/拾取/装备）；切磋、购买、移动需要交互或走路，由调用方在叙事后接上原有入口。
+// 原话排除判定（Review：「不要糯米甜酒」不能把被排除的名当兜底命中）：
+// 名字每次出现都紧跟在否定词（不要/别/莫/勿/甭）后 6 字内 → 视为被玩家明确排除。
+function excludedByText(text, name) {
+  if (!text || !name) return false;
+  let idx = -1;
+  let any = false;
+  let allNegated = true;
+  while ((idx = text.indexOf(name, idx + 1)) >= 0) {
+    any = true;
+    const before = text.slice(Math.max(0, idx - 8), idx);
+    if (!/(不要|别|莫|勿|甭)[^，。,.]{0,6}$/.test(before)) allNegated = false;
+  }
+  return any && allNegated;
+}
+
 export function stepEffect(state, step) {
   const npc = findStepNpc(state, step);
   switch (step.kind) {
@@ -75,7 +90,7 @@ export function stepEffect(state, step) {
       // COOK-7A 下坛：按产物名反查配方（判官链 item 常为空——兜底扫原话里的成品名），地点/料/蒸馏器闸全在 probe——拒绝零状态。
       // item 无效/为「无」时兜底扫原话——仅当原话唯一命中一个成品名才采纳：
       // 「不要糯米甜酒，要青稞黄酒」这类多名单（含玩家明确排除的）一律不兜，拒绝零状态。
-      const scanHits = CELLAR_RECIPES.filter((r) => (step.text || "").includes(r.result));
+      const scanHits = CELLAR_RECIPES.filter((r) => (step.text || "").includes(r.result) && !excludedByText(step.text, r.result));
       const recipe = recipeByResult(step.item) || (scanHits.length === 1 ? scanHits[0] : null);
       if (!recipe) return { logs: [{ t: "err", text: `  没听说过「${step.item}」这个酿法。` }] };
       const probe = probeCellarDown(state, { recipeId: recipe.id });
@@ -84,7 +99,7 @@ export function stepEffect(state, step) {
     }
     case ACTION_KINDS.BREW_UP: {
       // COOK-7A 起坛：按产物名找最老一坛到期坛，地点/到期闸在 probe——拒绝零状态。
-      const upScan = [...new Set(harvestableTanks(state).filter((tk) => (step.text || "").includes(tk.result)).map((tk) => tk.result))];
+      const upScan = [...new Set(harvestableTanks(state).filter((tk) => (step.text || "").includes(tk.result) && !excludedByText(step.text, tk.result)).map((tk) => tk.result))];
       const hit = harvestableTanks(state).find((tk) => tk.result === step.item)
         || (upScan.length === 1 ? harvestableTanks(state).find((tk) => tk.result === upScan[0]) : null);
       if (!hit) return { logs: [{ t: "err", text: `  窖里没有到期的「${step.item || "酒"}」。` }] };

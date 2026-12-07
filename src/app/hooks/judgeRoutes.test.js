@@ -1015,6 +1015,30 @@ describe("COOK-8/7A brew 判官路由回归（#908 同根因锁）+ ROUTEABLE �
     });
   });
 
+  it("否定排除名不当兜底命中（Review 0001 回归）：「不要X/别起X」零状态", async () => {
+    await withCellar(async () => {
+      // 下坛：原话只提被排除的糯米甜酒 → 不兜底、零状态
+      gameActions.setRoom({ name: "鱼定村", npcs: [], items: [], exits: [] });
+      gameStore.setState({ innerRoomName: "灶房", varTree: { 角色: {}, 世界: {} } });
+      gameActions.setInv([{ name: "蜀南大米" }, { name: "甜酒曲" }]);
+      await runBrew(mkBrew("brew_down", "无", "我才不要糯米甜酒"));
+      let st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).length).toBe(0);
+      expect(st.inv.some((it) => it?.name === "蜀南大米")).toBe(true);
+
+      // 起坛：窖里有到期溪边青稞米酒，但原话是「别起溪边青稞米酒」→ 不动坛
+      const day = dayOfTime(gameStore.getState().time);
+      gameStore.setState({
+        varTree: { 角色: {}, 世界: { 酒窖: { tanks: [{ id: "tank_neg", recipeId: "brew_qk_tian", downDay: day - 5, dueDay: day - 1, state: "brewing" }] } } },
+      });
+      gameActions.setInv([]);
+      await runBrew(mkBrew("brew_up", "无", "别起溪边青稞米酒"));
+      st = gameStore.getState();
+      expect((st.varTree?.世界?.["酒窖"]?.tanks || []).some((tk) => tk.id === "tank_neg")).toBe(true);
+      expect(st.inv.some((it) => it?.name === "溪边青稞米酒")).toBe(false);
+    });
+  });
+
   it("守卫：ROUTEABLE 覆盖 ROUTE_KIND 全部 key（新增 kind 漏白名单直接红）", () => {
     for (const key of Object.keys(ROUTE_KIND)) {
       expect(JUDGE_ROUTEABLE_KINDS.includes(key)).toBe(true);
