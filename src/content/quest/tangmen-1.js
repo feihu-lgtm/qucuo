@@ -33,7 +33,7 @@ export default { quest: {
         completionFlag: ["quest_tang1_stealth", "quest_tang1_fight"],
         choices: [
           { flag: "quest_tang1_stealth", label: "暗查取证", resolve: "none", narration: "你等押车人转身牵骡，把箱底私戳和「陆记」抄入袖中的纸上。车照常出了南门，没人发觉。" },
-          { flag: "quest_tang1_fight", label: "硬闯截货", resolve: "combat", combatNpc: { name: "蒙面押车头领", levelCap: 4 } },
+          { flag: "quest_tang1_fight", label: "硬闯截货", resolve: "combat", combatNpc: { name: "蒙面押车头领", levelCap: 4 }, preBattle: "暗巷湿冷，蒙面押车头领察觉埋伏，冷哼一声挥手示意手下护车，自己则抽刃迎上，暗器与刀风齐出封死窄巷。", aftermath: "押车头领见势不妙捂伤遁走，货车被你稳稳截下。掀开油布，唐门暗记与违禁货箱赫然在目，你收起关键凭据转身撤离暗巷。" },
         ],
         onReach: {
           items: [{ name: "茶砖货单抄录", category: "misc", quality: "白", desc: "抄有唐堡二房私戳，收货人写作「陆记」。" }],

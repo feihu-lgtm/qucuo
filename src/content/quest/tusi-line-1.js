@@ -29,7 +29,7 @@ export default { quest: {
         onReach: { exp: 3, favorability: { "何雨谢": 3 }, flags: ["tusiline_xueshan_debt", "hint_xueshan_refusal_reason"], items: [{ name: "雪山派外门信物", category: "misc", quality: "蓝", tags: ["信物", "雪山派", "任务"], desc: "一枚素银雪花佩，外门弟子贴身之物。凭此在雪山派可享受一次优惠拜访。" }] },
       },
     ],
-    rewardText: "数日后何雨谢私下传话致谢，并隐晦提及雪山派拒绝土司另有内情——为线三掌门下落的悬念埋下伏笔。",
+    rewardText: "数日后何雨谢私下传话致谢，并隐晦提及雪山派拒绝土司另有内情——隐约牵出雪山派失踪掌门的深层旧案。",
   },
 
 "tusiline_3_zuihua": {
@@ -37,7 +37,7 @@ export default { quest: {
     type: "QT_TALK",
     title: "玉泉寨老丈的醉话",
     giver: null,
-    description: "线一冲突升温期间，玉泉寨的酥油茶棚里有个喝闷酒的老牧民——儿子死于管家之手，如今眼见管家丧子，五味杂陈借酒消愁。",
+    description: "土司府与山寨摩擦愈演愈烈之际，玉泉寨的酥油茶棚里坐着个独饮闷酒的老牧民——儿子死于管家之手，如今眼见管家丧子，五味杂陈借酒消愁。",
     stages: [
       {
         id: "s1_drink",
@@ -57,7 +57,7 @@ export default { quest: {
         onReach: { exp: 3, pot: 3, flags: ["tusiline_wolf_pattern"] },
       },
     ],
-    rewardText: "狼王活动规律到手——线一终局「大草甸决战」的一个可选提前接触方式；老丈的身份，熟悉寨子的人自然心知肚明。",
+    rewardText: "摸清了狼王出没的规律，日后大草甸决战前便多了一步先机；老丈的真正身份，熟悉寨子的人自然心知肚明。",
   },
 
 "tusiline_4_husong": {
@@ -65,7 +65,7 @@ export default { quest: {
     type: "QT_ESCORT",
     title: "护送最后一程",
     giver: null,
-    description: "线一冲突白热化同期，鱼定村通往锦官城的官道上，一名替土司府押送文书的镖师遭不明劫匪伏击重伤身亡——劫匪暗中受都事指使，意图截获文书试探虚实。",
+    description: "土司府风波愈演愈烈之时，鱼定村通往锦官城的官道上，一名替土司府押送文书的镖师遭不明劫匪伏击重伤身亡——劫匪暗中受都事指使，意图截获文书试探虚实。",
     stages: [
       {
         id: "s1_dying",
@@ -82,7 +82,7 @@ export default { quest: {
         completionFlag: "quest_tusiline4_s2",
         requireLocation: { district: "锦官城", inner: "官道" },
         choices: [
-          { flag: "quest_tusiline4_s2", label: "击退蒙面劫匪", resolve: "combat", combatNpc: { name: "蒙面劫匪", levelCap: 3, hostile: true } },
+          { flag: "quest_tusiline4_s2", label: "击退蒙面劫匪", resolve: "combat", combatNpc: { name: "蒙面劫匪", levelCap: 3, hostile: true }, preBattle: "官道林影中杀气暴起，几名蒙面劫匪挥刀截住马车，镖师已然倒在血泊中，匪首冷笑着朝你与镖师之女逼近。", aftermath: "蒙面劫匪被你杀得狼狈溃逃，丢下两柄带印短刀。你扶起泪流满面的镖师之女，拾起染血文书与证物，暗中幕后黑手已露端倪。" },
         ],
         onReach: { exp: 3, flags: ["tusiline_dushi_evidence"], items: [{ name: "镖师遗留的佩刀", category: "weapon", quality: "白", tags: ["武器", "物证", "任务"], desc: "镖师随身佩刀，刀柄内侧錾着一枚极小的官府暗记——可作为日后揭露都事手段的物证。" }] },
       },
@@ -96,7 +96,7 @@ export default { quest: {
         onReach: { exp: 3, reputation: 3, flags: ["tusiline_biaoshi_daughter_vow"] },
       },
     ],
-    rewardText: "镖师之女拒收酬金只求报仇——一个可选的小复仇支线就此挂起；官府的手段不干净，玩家已亲眼所见。",
+    rewardText: "镖师之女拒收酬金只求报仇——一段复仇的因果就此埋下；官府背地里不干净的手段，你已亲眼所见。",
   },
 
 "tusiline_5_daifu": {
@@ -104,7 +104,7 @@ export default { quest: {
     type: "QT_MURDER",
     title: "代雪山派赴的约",
     giver: null,
-    description: "线一终局前夕，大草甸边缘一处临时擂台。一个欠下赌债被逼上擂台的怯懦书生求玩家代他出战——对手是个蒙面的神秘挑战者，招式路数莫名眼熟。",
+    description: "大草甸山雨欲来前夕，草场边缘搭起一座临时擂台。一个欠下赌债被逼上擂台的怯懦书生求玩家代他出战——对手是个蒙面的神秘挑战者，招式路数莫名眼熟。",
     requiresQuestCompleted: "tusiline_2_xueshan_dizi",
     stages: [
       {
@@ -126,7 +126,7 @@ export default { quest: {
         onReach: { exp: 2, flags: ["tusiline_meiduo_wolf_plan"] },
       },
     ],
-    rewardText: "梅朵的独行打算就此挑明——线一终局「帮梅朵一起猎狼」分支的提前预热已经就位。",
+    rewardText: "梅朵独自猎狼的决意就此挑明，大草甸风云起时，你已知道她站在哪一边。",
   },
 
 } };

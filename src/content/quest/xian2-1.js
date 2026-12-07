@@ -38,7 +38,7 @@ export default { quest: {
     type: "QT_MYSTERY",
     title: "地摊上的假地契",
     giver: null,
-    description: "线二冲突尚未浮出水面时，锦官城城门地摊上一个小贩低价转卖一批从「某处」流出的旧纸张，谎称是绝世剑谱。",
+    description: "暗流尚未浮出水面之时，锦官城城门地摊上有个油滑小贩，正压低价钱兜售一叠来路不明的发黄旧纸，口口声声吹嘘是失传剑谱。",
     stages: [
       {
         id: "s1_stall",
@@ -85,7 +85,7 @@ export default { quest: {
         onReach: { exp: 3, pot: 5, flags: ["xian2_abbot_confession_heard"] },
       },
     ],
-    rewardText: "招式品阶突破（潜能+5）与「塔内忏悔声」的隐藏线索——住持正在经受良心的煎熬，日后对峙时这就是铺垫。",
+    rewardText: "武学领悟更进一层，并暗中听得塔内低沉忏悔之声——住持正受良心煎熬，日后对峙时便是关键破绽。",
   },
 
 "xian2_9_yupei": {
@@ -112,7 +112,7 @@ export default { quest: {
         onReach: { exp: 3, reputation: 3, flags: ["xian2_former_seal_evidence"], items: [{ name: "前朝土司私印玉佩", category: "misc", quality: "蓝", tags: ["物证", "地契", "任务"], desc: "刻着前朝土司私印的旧玉佩——伪造地契不是孤立一次造假，而是前朝旧事的延续。" }] },
       },
     ],
-    rewardText: "前朝私印玉佩到手——与线二「前代土司私藏罪证」的地契母题互文，物证+1。",
+    rewardText: "前朝私印玉佩到手，与前代土司私藏罪证的旧地契遥相印证，又添一桩铁证。",
   },
 
 "xian2_10_yinju": {
@@ -120,7 +120,7 @@ export default { quest: {
     type: "QT_TALK",
     title: "贡措海畔的隐居者",
     giver: null,
-    description: "线二终局前，玩家决定「谁去贡措海取地契」之前，在湖畔探索时偶然发现一处隐蔽洞府，里面住着一位隐居多年的高人——他与前任经师是旧识。",
+    description: "贡措海风波将决之前，你在湖畔荒岩间偶然寻得一处幽僻洞府，洞内住着一位避世多年的老高人——他与前任经师竟是旧识。",
     stages: [
       {
         id: "s1_hermit",

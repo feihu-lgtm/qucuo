@@ -66,7 +66,8 @@ beforeEach(() => {
 describe("本地任务推进：叙事先行、正文不预制", () => {
   it("playLocalQuestStage 不把预制描写打进日志，只交出提示词", () => {
     const result = playLocalQuestStage(gameStore.getState(), QUEST);
-    expect(result.narrationPrompt).toBe(PREFAB);
+    expect(result.narrationPrompt).toContain(PREFAB);
+    expect(result.narrationPrompt).toContain("过程描写规范");
     expect(allText(result.logs)).not.toContain(PREFAB);
   });
 

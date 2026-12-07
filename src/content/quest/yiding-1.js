@@ -32,7 +32,7 @@ export default { quest: {
         // 猜玩家想选哪个——AI依然负责把这个已经明确的选择演绎成具体
         // 叙事，但"选哪个"这件事本身是确定的。
         choices: [
-          { flag: "quest_village1_s2_a", label: "直接动手，打退管家的手下", resolve: "combat", combatNpc: { name: "管家的手下", levelCap: 1, tag: "guanjia_shousi_v1", hostile: true } },
+          { flag: "quest_village1_s2_a", label: "直接动手，打退管家的手下", resolve: "combat", combatNpc: { name: "管家的手下", levelCap: 1, tag: "guanjia_shousi_v1", hostile: true }, preBattle: "村口晒谷场尘土扬起，管家手下几个泼皮正推搡村民强收横财，见你出头喝止，嚣张地围拢上来扬拳便打。", aftermath: "几名打手被打得满地找牙，狼狈爬起丢下一句狠话仓皇逃回镇上。围观村民纷纷围上来道谢，眼里满是久违的痛快与敬佩。" },
           { flag: "quest_village1_s2_b", label: "讲理周旋，援引土司府税制旧例", resolve: "talk", persuade: {
             who: "管家的手下",
             observe: "两个收黑钱的地痞，斜眼打量你，一脸不耐烦，腰间挎着刀。",
@@ -112,7 +112,7 @@ export default { quest: {
         },
       },
     ],
-    rewardText: "A/B线得 50 两、「旧账册」与「旧界石泥拓」，鱼定村声誉 +20、玉泉寨 +4，村长府西墙的「界石旧窖」从此对你敞开，作为后续面对管家的谈判筹码；C线才旦好感归零，不再接她的任何任务。",
+    rewardText: "助村立契得 50 两、「旧账册」与「旧界石泥拓」，赢得鱼定村与玉泉寨信赖，村长府西墙「界石旧窖」从此敞开，可作日后与管家周旋的筹码；若背弃村民，才旦与你恩断义绝，此后不再相托。",
   },
 "village3_zanghan_hunshi": {
     id: "village3_zanghan_hunshi",
@@ -242,7 +242,7 @@ export default { quest: {
         completionFlag: ["quest_village4_s3_a", "quest_village4_s3_b", "quest_village4_s3_c"],
         requireLocation: { district: "大草甸", inner: "熊山口" },
         choices: [
-          { flag: "quest_village4_s3_a", label: "硬闯，打过去安全回村", resolve: "combat", combatNpc: { name: "管家手下", levelCap: 1, tag: "guanjia_shousi_v4", hostile: true } },
+          { flag: "quest_village4_s3_a", label: "硬闯，打过去安全回村", resolve: "combat", combatNpc: { name: "管家手下", levelCap: 1, tag: "guanjia_shousi_v4", hostile: true }, preBattle: "进村必经的土坡上，管家手下横着木杠拦住货车，阴笑着要扣下整车细盐。你护在货车前拔刃出声，决意硬闯杀出一条路。", aftermath: "拦路的打手被你打得四散奔逃，木杠踢飞到路边。杂货商人抹着冷汗连声称谢，赶着安然无恙的货车顺利驶回鱼定村。" },
           { flag: "quest_village4_s3_b", label: "绕路走大草甸，虽远但安全", resolve: "none" },
           {
             flag: "quest_village4_s3_c",
@@ -293,7 +293,7 @@ export default { quest: {
       },
       {
         id: "s2_practice",
-        description: "实践猎杀，运用新学的「设陷阱诱捕」，成功率由悟性+熟练度决定，成功可直接捕获跳过一场遭遇战斗。",
+        description: "随老猎户钻进密林实地试手，在兽道下风处掘坑布绳、洒上松针掩痕，屏息伏在树杈后静候猎物踏入套中；若手法纯熟、机变敏锐，便能一举生擒，免去一场恶斗。",
         playerHint: "用刚学的设陷阱本事，实地捕一次猎物——猎物到手才算数。",
         completionFlag: "quest_village5_s2",
         requireLocation: { district: "大草甸", inner: "草甸边缘" },
@@ -315,7 +315,7 @@ export default { quest: {
         },
       },
     ],
-    rewardText: "学会技能「陷阱术」，获得「熊山手绘地图」「熊山密道羊皮图」「老猎户的狼牙护符」，鱼定村声誉 +25、玉泉寨 +5、雪山派 +5，晒谷演武场可学《熊山伏息术》（还需鱼定村声誉 ≥ 80），解锁熊山隐藏地点「温泉」（吊睛虎王刷新点）。",
+    rewardText: "习得「陷阱术」，获赠「熊山手绘地图」「熊山密道羊皮图」「老猎户的狼牙护符」，深得鱼定村、玉泉寨与雪山派敬重，晒谷演武场可求学《熊山伏息术》，熊山深处幽谷「温泉」（吊睛虎王常至饮水处）秘径亦从此为你敞开。",
   },
 "village6_jieshichongli": {
     id: "village6_jieshichongli",
@@ -365,6 +365,6 @@ export default { quest: {
         },
       },
     ],
-    rewardText: "才旦好感锁定100，鱼定村所有参与NPC好感各+20，得 120 两与「界石下的土」「三曲老界石护身拓」「全村粮药契凭」，鱼定村声誉 +35、玉泉寨 +7、锦官城 +5、鱼定土司府 -15，才旦被村民推举为下一任村长。",
+    rewardText: "才旦与全村乡亲视你为至交恩人，赠你 120 两与「界石下的土」「三曲老界石护身拓」「全村粮药契凭」，鱼定村、玉泉寨与锦官城皆传佳话，土司府则对你怀恨在心；才旦亦被乡亲推举为下一任村长。",
   }
 } };

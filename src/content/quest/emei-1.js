@@ -25,7 +25,7 @@ export default { quest: {
         description: "破庙里两个乔装车夫正往稻草堆里摸，要灭口躲在神像后的丐帮弟子。见你进门，两人抽出腰间短刀。",
         completionFlag: "quest_emei1_fight",
         choices: [
-          { flag: "quest_emei1_fight", label: "击退眼线", resolve: "combat", combatNpc: { name: "天龙教外围眼线", levelCap: 3 } },
+          { flag: "quest_emei1_fight", label: "击退眼线", resolve: "combat", combatNpc: { name: "天龙教外围眼线", levelCap: 3 }, preBattle: "偏殿廊影下，那名伪装香客的天龙教眼线见行迹败露，眼神一狠，踢翻供桌便抽短刀直刺而来，殿内香灰漫天飞扬。", aftermath: "眼线被你反剪双臂按在青砖上，嘴角溢血却仍死咬牙关。闻讯赶来的峨眉弟子上前接手看押，合十向你致谢，并从他怀中搜出半张暗记纸条。" },
         ],
 
       },

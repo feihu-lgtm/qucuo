@@ -18,7 +18,7 @@ export default { quest: {
         description: "雾里亮起三支火把，几个人蹲在界碑前，一个拿墨刷碑，一个撬碑顶的铜铃，嘴里念叨着天都镇的价钱。",
         completionFlag: ["quest_sx1_fight", "quest_sx1_sneak"],
         choices: [
-          { flag: "quest_sx1_fight", label: "拿下拓碑贼", resolve: "combat", combatNpc: { name: "拓碑贼头目", levelCap: 2 } },
+          { flag: "quest_sx1_fight", label: "拿下拓碑贼", resolve: "combat", combatNpc: { name: "拓碑贼头目", levelCap: 2 }, preBattle: "古碑前墨纸散落，拓碑贼头目听见动静猛地回头，眼见行迹败露，咬牙抽刀恶狠狠扑来，意图抢着拓片强行突围。", aftermath: "拓碑贼头目被你干脆利落放翻在地，怀里的石碑拓片完好无损地落回你手中。你弹去纸上浮尘，将贼人缚住交由门人看管。" },
           { flag: "quest_sx1_sneak", label: "缴了家伙", resolve: "none",
             narration: "你摸到火把照不到的一侧，一脚踢翻墨桶，顺手把撬棍和拓纸全抢了过来。几个人摸黑跑了，头目跑得最慢，被你按在了界碑底下。" },
         ],
@@ -73,7 +73,7 @@ export default { quest: {
         description: "青铜面人·甲把宽背铜剑横在胸前，脚下的夯土被踩出两道深坑。他不出招，只等你来。",
         completionFlag: "quest_sx2_jia",
         choices: [
-          { flag: "quest_sx2_jia", label: "接甲的重剑", resolve: "combat", combatNpc: { name: "守坪青铜面人", levelCap: 3 } },
+          { flag: "quest_sx2_jia", label: "接甲的重剑", resolve: "combat", combatNpc: { name: "守坪青铜面人", levelCap: 3 }, preBattle: "石坪肃静，守坪青铜面人甲默不作声地双手举起厚重玄铁剑，青铜面具下目光冰冷，沉步踏来便是一记力劈华山。", aftermath: "重剑震鸣收势，青铜面人甲后撤一步，略微颔首让出半侧通道。你吐出一口浊气，虎口仍隐隐发麻，第一关已然稳稳踏过。" },
         ],
       },
       {
@@ -81,10 +81,10 @@ export default { quest: {
         giver: null,
         requireLocation: at("祭祀坑·碎铜坪"),
         playerHint: "接青铜面人·乙的快剑：以快打快，或站定不动听他出剑。",
-        description: "乙的剑快得只剩一道绿光，坑壁的铜铃被剑风带得乱响。",
+        description: "古坑幽深，青铜面人乙身形甫动便化作一道凌厉绿影，剑势快得教人睁不开眼，激起的锐利剑风扫过坑壁，震得一排青铜古铃叮当乱响。硬拼快剑还是借势寻隙，只在一瞬之间由你决断。",
         completionFlag: ["quest_sx2_yi_fight", "quest_sx2_yi_listen"],
         choices: [
-          { flag: "quest_sx2_yi_fight", label: "以快打快", resolve: "combat", combatNpc: { name: "快剑青铜面人", levelCap: 3 } },
+          { flag: "quest_sx2_yi_fight", label: "以快打快", resolve: "combat", combatNpc: { name: "快剑青铜面人", levelCap: 3 }, preBattle: "坑壁铜铃被剑风激得乱响，快剑青铜面人乙身形如鬼魅一闪，绿影掠空直刺咽喉。你毫不退让，提气加速以快打快迎了上去。", aftermath: "急促的金铁交鸣骤然一歇，青铜面人乙收剑退回阴影，微微欠身以示认可。铃声渐渐平息，通往深处的石阶敞开在你眼前。" },
           { flag: "quest_sx2_yi_listen", label: "闭眼听剑", resolve: "none",
             narration: "你闭上眼，铜铃声里有一声和别的不一样。你侧身半步，乙的剑尖擦着你的衣襟过去，停在了半空。他收剑，退了一步。" },
         ],
@@ -152,7 +152,7 @@ export default { quest: {
         choices: [
           { flag: "quest_sx3_buy", label: "花一百两买一张", resolve: "none", requiresMoney: 100,
             narration: "柳青鸢掂了掂银子，抽出最底下一张递给你：「这张的地已经卖过三回了，你拿去垫桌脚吧。」" },
-          { flag: "quest_sx3_steal", label: "夜入档房", resolve: "combat", combatNpc: { name: "都事府护院", levelCap: 4 } },
+          { flag: "quest_sx3_steal", label: "夜入档房", resolve: "combat", combatNpc: { name: "都事府护院", levelCap: 4 }, preBattle: "夜深人静，都事府档房窗纸微暗。你刚触到柜锁，檐下便掠出几名持械护院，低喝一声举灯扑来，封死了院门去路。", aftermath: "护院们被你点翻在地，灯笼滚落熄灭。你趁夜色未惊动前院，迅速取出档房底本揣入怀中，身形一纵掠出高墙。" },
         ],
         onReach: {
           items: catalog("伪造地契样本"),
@@ -209,7 +209,7 @@ export default { quest: {
         description: "两个泼皮蹲在界碑后分药包，碑下躺着一个冻得发紫的老牧民。",
         completionFlag: ["quest_sxs1_fight", "quest_sxs1_rescue"],
         choices: [
-          { flag: "quest_sxs1_fight", label: "赶走泼皮", resolve: "combat", combatNpc: { name: "截药泼皮", levelCap: 1 } },
+          { flag: "quest_sxs1_fight", label: "赶走泼皮", resolve: "combat", combatNpc: { name: "截药泼皮", levelCap: 1 }, preBattle: "墟外小径尘土飞扬，几名截药泼皮正嚣张地抢夺药筐，见你上前干涉，哄笑着挥拳踢脚扑了过来。", aftermath: "泼皮们被你三两下打得抱头鼠窜，连滚带爬逃得没影。你把散落的草药一一捡回筐中，采药人连声道谢，脸上终于露出笑意。" },
           { flag: "quest_sxs1_rescue", label: "先救流民", resolve: "none",
             narration: "你脱下外衣裹住老牧民，背到河湾的淘沙架子下生了火。泼皮看你顾不上他们，揣着药包溜了一半，剩下的扔在地上。" },
         ],

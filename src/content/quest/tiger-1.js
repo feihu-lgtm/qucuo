@@ -68,7 +68,7 @@ export default { quest: {
         playerHint: "扎西受了伤——你可以替他进山猎虎取胆，或先给他治伤。",
         completionFlag: ["quest_zhaxi_s3_hunt", "quest_zhaxi_s3_heal"],
         choices: [
-          { flag: "quest_zhaxi_s3_hunt", label: "替他进山猎虎取胆", resolve: "combat", combatNpc: { name: "熊山猛兽", levelCap: 2, tag: "zhaxi_hunt", hostile: true } },
+          { flag: "quest_zhaxi_s3_hunt", label: "替他进山猎虎取胆", resolve: "combat", combatNpc: { name: "熊山猛兽", levelCap: 2, tag: "zhaxi_hunt", hostile: true }, preBattle: "熊山密林阴风骤起，灌木深处一声低沉兽吼震落松针，庞大猛兽踏碎枯枝扑将出来，獠牙森白、凶威逼人。", aftermath: "恶斗终歇，猛兽轰然倒伏在林间空地。你喘息着拭去额角冷汗，利落剖取虎胆用油布仔细包好，转身踏上归途替扎西解围。" },
           { flag: "quest_zhaxi_s3_heal", label: "先帮他把伤治好", resolve: "none" },
         ],
         onReach: { exp: 2 },
@@ -123,7 +123,7 @@ export default { quest: {
       },
       {
         id: "s4_shougongsha",
-        description: "取回白塔地宫的守宫砂（辅料二，呼应任务16「盗亦有道」）。兰姐说起她的蛊术师父死前留下的一句话：「百花引炼成之日，就是你能回去的那天。」",
+        description: "取回白塔地宫深处那盒秘藏的守宫砂，带回百花楼交给兰姐。兰姐说起她的蛊术师父死前留下的一句话：「百花引炼成之日，就是你能回去的那天。」",
         playerHint: "第二味辅料守宫砂在白塔地宫石壁夹缝，去取。",
         completionFlag: "quest_lanjie_s4",
         collect: { item: "守宫砂", at: "白塔·白塔地宫", quality: "蓝", hint: "白塔地宫石壁夹缝中养出的守宫，辅料二" },
@@ -153,7 +153,7 @@ export default { quest: {
     type: "QT_TALK",
     title: "虎胆三重门·全收集（隐藏）",
     giver: null,
-    description: "学识+福缘双10方可触发：把虎胆先给扎西抵税，再夜闯土司府偷回，辗转百花楼、雪山派，四方皆大欢喜。",
+    description: "唯有机变过人、福缘深厚者方敢行此险棋：先将虎胆交予扎西抵了苛税，再趁夜潜入土司府暗中窃回，辗转百花楼与雪山派之间周旋到底，竟教四方皆大欢喜。",
     requiresQuestCompleted: "zhaxi_line",
     stages: [
       { id: "s1_give_zhaxi", description: "把虎胆给扎西，陪他去土司府抵税（等同 zhaxi_line 完成）。", playerHint: "先把虎胆给扎西、陪他去土司府抵税。", completionFlag: "quest_allin_s1", onReach: { exp: 1 } },

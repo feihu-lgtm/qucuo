@@ -31,7 +31,7 @@ export default { quest: {
         description: "青玄带着两名剑坪弟子站上七星桩，剑尖齐齐指向你：「师父说了，阵都闯不过的人，殿里说话不作数。」",
         completionFlag: "quest_qc4_trial",
         choices: [
-          { flag: "quest_qc4_trial", label: "闯青玄的七星剑阵", resolve: "combat", combatNpc: { name: "青玄", id: "resident_qingxuan", levelCap: 2 } },
+          { flag: "quest_qc4_trial", label: "闯青玄的七星剑阵", resolve: "combat", combatNpc: { name: "青玄", id: "resident_qingxuan", levelCap: 2 }, preBattle: "松林石坪清风徐来，青玄长剑出鞘，脚踏七星方位缓步游走，剑尖寒芒闪烁：「师门规矩不可废，请施主破我这七星剑阵！」", aftermath: "剑光散尽，青玄收剑回礼，眸中闪过一抹钦佩：「施主眼力与身法皆属上乘，这七星阵是我输了。」林间松风似也随之一轻。" },
         ],
       },
       {
@@ -42,7 +42,7 @@ export default { quest: {
         description: "一清道长与松鹤道长一左一右站定，一柔一刚两道剑气同时罩下来：「接得住三招，青城的路由你定。」",
         completionFlag: "quest_qc4_trial2",
         choices: [
-          { flag: "quest_qc4_trial2", label: "接两位道长的两仪合击", resolve: "combat", combatNpc: { name: "松鹤道长", id: "resident_songhe", levelCap: 4 } },
+          { flag: "quest_qc4_trial2", label: "接两位道长的两仪合击", resolve: "combat", combatNpc: { name: "松鹤道长", id: "resident_songhe", levelCap: 4 }, preBattle: "松鹤道长与同门相视一眼，双剑一阴一阳相济而出，剑气如松涛合围，沉声喝道：「且接我青城两仪合击！」", aftermath: "两位道长齐齐收剑归鞘，松鹤道长抚须微笑，点头赞许道：「刚柔并济、进退有度，青城山门自当以礼相待。」" },
         ],
       },
       {
@@ -103,7 +103,7 @@ export default { quest: {
         description: "竹索在夜风里吱嘎作响，黑衣死士已经摸到桥心，刀刃贴着藤缆。领头的血刀百夫长狞笑：「今夜过不去的，是你们。」",
         completionFlag: "quest_qc5_bridge",
         choices: [
-          { flag: "quest_qc5_bridge", label: "死守索桥，击退血刀暗袭小队", resolve: "combat", combatNpc: { name: "血刀百夫长", levelCap: 3 } },
+          { flag: "quest_qc5_bridge", label: "死守索桥，击退血刀暗袭小队", resolve: "combat", combatNpc: { name: "血刀百夫长", levelCap: 3 }, preBattle: "索桥在狂风中剧烈晃动，血刀百夫长率队踏桥强攻，血刃映着山岚寒光逼人。你横兵守在桥头隘口，死死钉住这唯一的通道。", aftermath: "血刀百夫长见久攻不下、折损惨重，狠狠啐了一口吹哨撤退。索桥重归安稳，身后的青城弟子齐声欢呼，忙上前替你包扎擦拭兵刃。" },
         ],
       },
       {
@@ -151,7 +151,7 @@ export default { quest: {
         description: "青玄把剑往地上一戳：「你来得正好，陪我打一场。别让我。」她一味学松鹤的刚猛直劈，每次收剑换气都慢半拍。",
         completionFlag: ["quest_qcs1_full", "quest_qcs1_soft"],
         choices: [
-          { flag: "quest_qcs1_full", label: "全力指点·当场点出她的破绽", resolve: "combat", combatNpc: { name: "青玄", id: "resident_qingxuan", levelCap: 2 } },
+          { flag: "quest_qcs1_full", label: "全力指点·当场点出她的破绽", resolve: "combat", combatNpc: { name: "青玄", id: "resident_qingxuan", levelCap: 2 }, preBattle: "竹林沙沙作响，青玄满怀期待地摆开起手式。你凝神观她步法，决意不再藏私，拔刃迎上直点她转折间的几处破绽。", aftermath: "一招点破关窍，青玄怔在原地回味片刻，眼底骤然亮起，欢喜地收剑深深一揖：「原来卡了半年的滞涩在这里！多谢少侠倾囊相授！」" },
           { flag: "quest_qcs1_soft", label: "故意放水·陪他打个平手", resolve: "none",
             narration: "你卖了个破绽让她刺中。青玄一眼看穿，把剑一摔：「我要的不是你让！」" },
         ],
@@ -298,7 +298,7 @@ export default { quest: {
           { flag: "quest_qcs3_feast", label: "拿一份冷锅鱼、两壶青城老酒换", resolve: "none",
             requiresItems: ["冷锅鱼", "青城老酒", "青城老酒"],
             narration: "两壶老酒下肚，挂单道人红着脸把尺子塞给你，又压低声音：「天都镇的香行，半夜往外运黑箱子，你留个心。」" },
-          { flag: "quest_qcs3_fight", label: "强抢·比武赢走", resolve: "combat", combatNpc: { name: "挂单道人", id: "resident_guadan", levelCap: 0 } },
+          { flag: "quest_qcs3_fight", label: "强抢·比武赢走", resolve: "combat", combatNpc: { name: "挂单道人", id: "resident_guadan", levelCap: 0 }, preBattle: "桥头古树下，挂单道人把东西往身后一护，冷哼一声摆开架势：「江湖规矩，想要东西就凭真本事来拿，手底下见真章！」", aftermath: "道人捂着发麻的手腕退后两步，苦笑着把物件抛给你：「技不如人，认栽！拿去便是。」说罢拂袖大步过桥而去。" },
         ],
         onReach: {
           items: [item("离堆青铜水则尺")],

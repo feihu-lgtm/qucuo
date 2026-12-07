@@ -15,7 +15,7 @@ export default { quest: {
         requireLocation: { district: "玉泉寨", inner: "狼曲河谷" },
         choices: [
           { flag: "quest_heifengzhai1_a", label: "交钱过路", resolve: "none" },
-          { flag: "quest_heifengzhai1_b", label: "交手，点到为止", resolve: "combat", combatNpc: { name: "疤脸汉子", levelCap: 2, tag: "heifengzhai_kuangdao", hostile: true, spar: true } },
+          { flag: "quest_heifengzhai1_b", label: "交手，点到为止", resolve: "combat", combatNpc: { name: "疤脸汉子", levelCap: 2, tag: "heifengzhai_kuangdao", hostile: true, spar: true }, preBattle: "山道碎石滚落，疤脸汉子冷笑一声将长刀横在胸前，浑身肌肉紧绷：「既然不肯低头，那就用拳脚说话——点到为止，别怪爷爷手重！」", aftermath: "你稳稳压住对方刀势，刀背轻拍其肩收手退步。疤脸汉子愣了一瞬，随即收刀入鞘抱拳大笑：「是个硬茬！黑风寨敬重有本事的人，过去罢！」" },
           { flag: "quest_heifengzhai1_c", label: "亮出玉泉寨相关信物", resolve: "none", requiresAnyOf: ["zhaxi_line", "yuquanzhai_3_danzengdemabian"] },
         ],
         isCgMoment: true,

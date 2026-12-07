@@ -18,7 +18,7 @@ export default { quest: {
         description: "乌木方桌翻了两张，玫瑰酿淌了一地。赫连铸拎着酒坛口出秽语，他身后一个南客趁乱往坛里弹入一撮无色药粉。小蝉攥着托盘退到台角，圆脸煞白。",
         completionFlag: ["quest_bh1_subdue", "quest_bh1_disarm"],
         choices: [
-          { flag: "quest_bh1_subdue", label: "直接打断赫连铸腿脚", resolve: "combat", combatNpc: { name: "赫连铸与南客", levelCap: 4 } },
+          { flag: "quest_bh1_subdue", label: "直接打断赫连铸腿脚", resolve: "combat", combatNpc: { name: "赫连铸与南客", levelCap: 4 }, preBattle: "赫连铸拎着半坛玫瑰酿横步上前，酒气熏天，身后的南客袖口微抖、指尖已扣住毒囊；翻倒的乌木桌旁酒液四溢，你冷目按住兵刃迎上一步。", aftermath: "一番短兵相接，你一脚踹折赫连铸下盘，顺势扣住南客手腕——那南客面色惨白、咬破齿间毒囊当场气绝。满厅喧哗骤歇，小蝉捂着胸口大喘气，花婆疾步上前掰开尸口细查，沉声道出这是滇南五仙教的「三步醉」。" },
           { flag: "quest_bh1_disarm", label: "只缴械驱离·留活口细查", resolve: "none", narration: "你不拔刀，只借势卸了赫连铸的腕子把人轰出门，反手扣住那个弹药粉的南客——他咬破齿间毒囊，当场毙命。花婆赶来验尸，认出是滇南五仙教手法的「三步醉」。" },
         ],
         onReach: {
@@ -80,7 +80,7 @@ export default { quest: {
         completionFlag: ["quest_bh2_disguise", "quest_bh2_raid"],
         choices: [
           { flag: "quest_bh2_disguise", label: "回听风雅阁易容·智取密信", resolve: "none", narration: "苏折柳一盏茶功夫把你画成土司府跑腿小吏。你大摇大摆上前递了句切口，毒使不疑有他，密信残片与瘴药到手，零伤亡撤离。" },
-          { flag: "quest_bh2_raid", label: "夜袭毒棚·强攻夺信", resolve: "combat", combatNpc: { name: "苗疆毒使与便衣差役", levelCap: 5 } },
+          { flag: "quest_bh2_raid", label: "夜袭毒棚·强攻夺信", resolve: "combat", combatNpc: { name: "苗疆毒使与便衣差役", levelCap: 5 }, preBattle: "夜雾笼着东郊破茶棚，油灯摇晃间毒使正将「软筋瘴」递给便衣差役。你与阿芷交换一个眼神，纵身破雾而出，惊得棚内几人齐齐抽刃回防。", aftermath: "毒使与便衣差役被你杀得阵脚大乱，瓷瓶滚落碎了一地，残余的密信散在草丛间。阿芷反手甩出药帕护住口鼻，蹲身拾起带印的残纸，眉峰拧紧低声催你速回百花楼禀报兰姐。" },
         ],
         onReach: {
           byFlag: {
@@ -137,11 +137,11 @@ export default { quest: {
         giver: null,
         requireLocation: { district: "锦官城", inner: "城门" },
         playerHint: "在锦官城郊截住陆福生派来接货的马夫，夺下那瓶退墨矾水。",
-        description: "城门外的骡马队里，你盯上了那个包裹得最严实的褡裢。",
+        description: "城门外官道扬尘，陆府骡马队正缓缓挪步，马夫不时回头张望，两名护卫手按刀柄寸步不离——你一眼锁定了驮鞍上裹着双层油布、系得最严实的那只褡裢。是趁乱智取还是拦路硬夺，只待你拿定主意。",
         completionFlag: ["quest_bhs1_sneak", "quest_bhs1_fight"],
         choices: [
           { flag: "quest_bhs1_sneak", label: "顺手牵羊·不声不响取走", resolve: "none", narration: "你混入脚夫堆里打了个转，褡裢里的瓷瓶与半张试笔草纸已进了你的袖子，马夫还在跟守城卒插科打诨。" },
-          { flag: "quest_bhs1_fight", label: "拦路硬夺·缴货走人", resolve: "combat", combatNpc: { name: "陆府马夫与护卫", levelCap: 4 } },
+          { flag: "quest_bhs1_fight", label: "拦路硬夺·缴货走人", resolve: "combat", combatNpc: { name: "陆府马夫与护卫", levelCap: 4 }, preBattle: "城门外官道尘土微扬，陆府马夫察觉你逼近褡裢，脸色骤变高喝一声，两名佩刀护卫立刻跨前一步横刀拦住骡马，杀气顿时绷紧。", aftermath: "护卫捂着震麻的虎口连退数步，马夫吓得缩到车辕后不敢作声。你利落解下那只裹得严实的褡裢掂了掂分量，冷眼扫过众人后拂袖转身，留下满地惊惶。" },
         ],
         collect: { item: "退墨矾水瓷瓶", at: "锦官城·城门", quality: "绿", hint: "马夫褡裢里那只裹得最严实的瓷瓶" },
       },
@@ -154,7 +154,7 @@ export default { quest: {
         deliver: { item: "退墨矾水瓷瓶", to: "苏折柳" },
         completionFlag: ["quest_bhs1_report", "quest_bhs1_expose"],
         choices: [
-          { flag: "quest_bhs1_report", label: "秘而不宣·铁证留在手里", resolve: "none", narration: "你收好化验录——这纸东西留着，比说出去值钱。" },
+          { flag: "quest_bhs1_report", label: "秘而不宣·铁证留在手里", resolve: "none", narration: "你将墨迹未干的化验录细细折好揣入贴身暗袋，指尖轻按纸角嘴角微扬——这份牵连甚广的实证握在自己手里，日后无论是用来敲山震虎还是换取筹码，都比此刻轻率示人值钱得多。" },
           { flag: "quest_bhs1_expose", label: "顺道揭发·告知唐三少真相", resolve: "none", narration: "你折回唐门暗巷把唐伯渊私售违禁药水的来龙去脉摊开讲了。唐三少脸色铁青，拱手一礼：「唐门谢你这一声。」" },
         ],
         onReach: {

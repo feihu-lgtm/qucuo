@@ -53,7 +53,7 @@ export default { quest: {
     type: "QT_TALK",
     title: "乳牙不还",
     giver: null,
-    description: "主线终局前，嘎则得知玩家即将离开黑风寨。她坐在寨门口石头上，雪团趴脚边下巴搁她膝上，把雪团挪开让出半个位置拍了拍。",
+    description: "山雨欲来、诸事将决前夕，嘎则得知你即将离开黑风寨。她坐在寨门口石头上，雪团趴脚边下巴搁她膝上，把雪团挪开让出半个位置拍了拍。",
     requiresQuestCompleted: "gaze_2_xiashan",
     stages: [
       {
