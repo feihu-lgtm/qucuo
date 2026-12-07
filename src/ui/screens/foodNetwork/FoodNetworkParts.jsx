@@ -30,9 +30,11 @@ function Act({ label, block, onClick, primary = false }) {
 function OpenShopForm({ state, onFood }) {
   const opts = openShopOptions(state);
   const [managerId, setManager] = useState(opts.managers[0]?.npcId || "");
-  const [pots, setPots] = useState([]);
+  // 选中的是背包槽位（同名两口锅各自可勾），提交时换回锅名串
+  const [potSlots, setPotSlots] = useState([]);
   const [dishes, setDishes] = useState([]);
-  const togglePot = (p) => setPots((s) => (s.includes(p) ? s.filter((x) => x !== p) : s.length < SHOP_POTS_MAX ? [...s, p] : s));
+  const togglePot = (slot) => setPotSlots((s) => (s.includes(slot) ? s.filter((x) => x !== slot) : s.length < SHOP_POTS_MAX ? [...s, slot] : s));
+  const pots = potSlots.map((slot) => opts.pots.find((p) => p.slot === slot)?.name).filter(Boolean);
   const toggleDish = (d) => setDishes((s) => (s.includes(d) ? s.filter((x) => x !== d) : s.length < SHOP_DISHES ? [...s, d] : s));
   const payload = { managerId, pots, dishes };
   const block = openShopBlock(state, payload);
@@ -43,8 +45,8 @@ function OpenShopForm({ state, onFood }) {
         {opts.managers.map(m => <button type="button" key={m.npcId} className="fn-op" aria-pressed={m.npcId === managerId} onClick={() => setManager(m.npcId)}>{m.name}</button>)}
       </span></div>
       <div className="fn-row"><span className="fn-label">挂锅 {pots.length}/{SHOP_POTS_MAX}</span><span className="fn-opts">
-        {opts.potNames.length === 0 && <span className="fn-dim">包里没有可挂出去的闲置锅（随身旧铁锅不外借）</span>}
-        {opts.potNames.map(p => <button type="button" key={p} className="fn-op" aria-pressed={pots.includes(p)} onClick={() => togglePot(p)}>{p}</button>)}
+        {opts.pots.length === 0 && <span className="fn-dim">包里没有可挂出去的闲置锅（随身旧铁锅不外借）</span>}
+        {opts.pots.map(p => <button type="button" key={p.slot} className="fn-op" aria-pressed={potSlots.includes(p.slot)} onClick={() => togglePot(p.slot)}>{p.name}</button>)}
       </span></div>
       <div className="fn-row"><span className="fn-label">主打 {dishes.length}/{SHOP_DISHES}</span><span className="fn-opts fn-dishes">
         {opts.dishes.map(d => <button type="button" key={d} className="fn-op" aria-pressed={dishes.includes(d)} onClick={() => toggleDish(d)}>{d}</button>)}
@@ -82,7 +84,7 @@ function ShopCard({ shop, state, view, onFood }) {
       {inc && <div className="fn-incident" data-status={inc.status}>风控「{inc.kind}」{inc.effect ? `（${inc.effect}）` : ""} · {inc.statusLabel}{inc.live ? "" : " · 已过风波期"}</div>}
       <div className="fn-line">
         <Act label="当面收账" block={shop.collectedToday ? "今天已经结过账了。" : shop.collect} onClick={() => onFood?.("collect", {})} />
-        {shop.reclaim.map(r => <Act key={r.pot} label={`收回${r.pot}`} block={r.block} onClick={() => onFood?.("reclaim", { potName: r.pot })} />)}
+        {shop.reclaim.map(r => <Act key={r.key} label={`收回${r.pot}`} block={r.block} onClick={() => onFood?.("reclaim", { potName: r.pot })} />)}
       </div>
       {shop.here && (
         <div className="fn-line">

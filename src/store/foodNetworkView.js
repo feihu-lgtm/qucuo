@@ -78,7 +78,9 @@ export function openShopOptions(state) {
   const net = readFoodNetwork(state?.varTree);
   const site = siteAt(state?.room?.name, state?.innerRoomName);
   const inv = Array.isArray(state?.inv) ? state.inv : [];
-  const potNames = inv.map(nameOf).filter((n) => n && isShopPot(n));
+  // 闲置锅按背包槽位逐口列出：同名两口也各是一项（PR #921 Review），提交时仍按后端契约给锅名串（同名选两口就传两次）
+  const pots = inv.map((it, slot) => ({ slot, name: nameOf(it) })).filter((p) => p.name && isShopPot(p.name));
+  const potNames = pots.map((p) => p.name);
   const privateRecipes = cookLedgerOf(state).privateRecipes;
   const dishes = [...RECIPES.map((r) => r.name), ...privateRecipes.map((r) => r.name)]
     .filter((d, i, all) => all.indexOf(d) === i)
@@ -86,7 +88,7 @@ export function openShopOptions(state) {
   const managers = Object.values(net.apprentices)
     .filter((a) => isGraduated(a) && !managerShopOf(net, a.npcId) && personStatus(state, a.name) === "ok")
     .map((a) => ({ npcId: a.npcId, name: a.name }));
-  return { site, potNames, dishes, managers };
+  return { site, pots, potNames, dishes, managers };
 }
 
 export const openShopBlock = (state, payload) => blockOf(() => probeOpenShop(state, payload));
@@ -123,9 +125,20 @@ function shopRows(state, net, day) {
       nextLetterDay: Number.isFinite(shop.lastLetterDay) ? shop.lastLetterDay + LETTER_COOLDOWN_DAYS : null,
       preview,
       collect: base.here ? blockOf(() => probeCollect(state)) : `得到${site.room}当面结账`,
-      reclaim: (shop.pots || []).map((p) => ({ pot: nameOf(p), block: base.here ? blockOf(() => probeReclaimPot(state, nameOf(p))) : `得到${site.room}才收得回锅` })),
+      reclaim: (shop.pots || []).map((p, i) => ({ key: `${i}:${nameOf(p)}`, pot: nameOf(p), block: base.here ? blockOf(() => probeReclaimPot(state, nameOf(p))) : `得到${site.room}才收得回锅` })),
     };
   });
+}
+
+function replyBlockOf(letter, meta, inc, status, pigeons) {
+  if (meta.kind === "求援") return "欠租回信抵不了——得靠分号盈利周转，或亲自回店料理";
+  if (letter.where === "pending") return "信鸽还在路上，等信到了才能回信出主意";
+  if (status !== "ok") return `${letter.npcName}${STATUS_LABEL[status]}，信送不到`;
+  if (!inc) return "这桩风波已不在账上";
+  if (inc.replyChecked) return "这桩已经按回信检定过了";
+  if (inc.status !== "open") return "这桩已经平了，不必再出主意";
+  if (pigeons <= 0) return "没有信鸽——去驿站买鸽子再回信";
+  return null;
 }
 
 // 掌柜急报：在途（来信待发，尚未落地）与已到（来信箱，读未读），带 foodMeta 的才算；与该店风控当前状态对照。
@@ -146,6 +159,9 @@ function letterRows(state, net) {
       replyChecked: Boolean(inc?.replyChecked),
       needsAction: m.kind === "求援" ? Boolean(shop?.needsHelp) : inc?.status === "open",
       writerStatus: status, writerStatusLabel: STATUS_LABEL[status],
+      // 可否回信化解与「待关注」分开（PR #921 Review）：后端 resolveIncidents 只检定绑了 letterId 的风控事件，
+      // 且只认来信落箱之后寄出的回信——求援（欠租）与在途的信回了也白耗信鸽。
+      replyBlock: replyBlockOf(l, m, inc, status, Number(state?.char?.pigeons) || 0),
     };
   }).sort((a, b) => Number(b.needsAction) - Number(a.needsAction) || (b.day || 0) - (a.day || 0));
 }

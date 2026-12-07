@@ -114,3 +114,51 @@ describe("飞鸽急报", () => {
     expect(v.letters[1].content).toBe("");
   });
 });
+
+// ── PR #921 Devin Review Round 1 ──────────────────────────────────────────
+describe("急报可否回信与待关注分开", () => {
+  const withLetters = (box = [], pending = [], incident = { kind: "加征", day: 8, week: 1, status: "open", letterId: "letter_food_tiandu_8" }) => {
+    const s = base();
+    s.varTree.世界.食业.shops.tiandu.incident = incident;
+    s.varTree.世界.食业.shops.tiandu.needsHelp = true;
+    s.varTree.世界.来信箱 = box;
+    s.varTree.世界.来信待发 = pending;
+    return s;
+  };
+  const meta = (kind, day) => ({ shopKey: "tiandu", kind, day, arrears: 30, district: "天都镇", room: "百花楼·前厅酒肆" });
+  it("求援（欠租）：仍算待关注，但禁回信并写明回信抵不了租", () => {
+    const v = foodNetworkView(withLetters([{ id: "letter_food_tiandu_9", npcName: "小石头", content: "欠租了", turn: 230, read: false, foodMeta: meta("求援", 9) }]));
+    expect(v.letters[0]).toMatchObject({ kind: "求援", needsAction: true, replyBlock: "欠租回信抵不了——得靠分号盈利周转，或亲自回店料理" });
+  });
+  it("在途的风控急报禁回信；落箱后才放开", () => {
+    const pending = foodNetworkView(withLetters([], [{ id: "letter_food_tiandu_8", npcName: "小石头", arriveTime: 300, foodMeta: meta("加征", 8) }]));
+    expect(pending.letters[0]).toMatchObject({ where: "pending", needsAction: true, replyBlock: "信鸽还在路上，等信到了才能回信出主意" });
+    const inbox = foodNetworkView(withLetters([{ id: "letter_food_tiandu_8", npcName: "小石头", content: "加征了", turn: 200, read: false, foodMeta: meta("加征", 8) }]));
+    expect(inbox.letters[0]).toMatchObject({ where: "inbox", replyBlock: null });
+  });
+  it("已检定、已平、写信人不在、无信鸽：各写原因", () => {
+    const box = [{ id: "letter_food_tiandu_8", npcName: "小石头", content: "x", turn: 200, read: true, foodMeta: meta("加征", 8) }];
+    const inc = { kind: "加征", day: 8, week: 1, status: "open", letterId: "letter_food_tiandu_8" };
+    expect(foodNetworkView(withLetters(box, [], { ...inc, replyChecked: true })).letters[0].replyBlock).toBe("这桩已经按回信检定过了");
+    expect(foodNetworkView(withLetters(box, [], { ...inc, status: "self" })).letters[0].replyBlock).toBe("这桩已经平了，不必再出主意");
+    const gone = withLetters(box, [], inc);
+    gone.varTree.世界.生死 = { 小石头: { status: "dead" } };
+    expect(foodNetworkView(gone).letters[0].replyBlock).toBe("小石头已不在人世，信送不到");
+    const noBird = withLetters(box, [], inc);
+    noBird.char.pigeons = 0;
+    expect(foodNetworkView(noBird).letters[0].replyBlock).toBe("没有信鸽——去驿站买鸽子再回信");
+  });
+});
+
+describe("同名锅按槽位列出；收锅键唯一", () => {
+  it("两口同名锅各是一项，带各自槽位", () => {
+    const s = base({ room: { name: "锦官城", npcs: [] }, innerRoomName: "醉仙楼", inv: [{ name: "孟记熟铁炒锅" }, { name: "熊猫笋" }, { name: "孟记熟铁炒锅" }] });
+    expect(openShopOptions(s).pots).toEqual([{ slot: 0, name: "孟记熟铁炒锅" }, { slot: 2, name: "孟记熟铁炒锅" }]);
+  });
+  it("分号挂两口同名锅：收锅条目 key 各不相同", () => {
+    const s = base();
+    s.varTree.世界.食业.shops.tiandu.pots = [{ name: "孟记熟铁炒锅" }, { name: "孟记熟铁炒锅" }];
+    const keys = foodNetworkView(s).shops.find((x) => x.key === "tiandu").reclaim.map((r) => r.key);
+    expect(new Set(keys).size).toBe(2);
+  });
+});

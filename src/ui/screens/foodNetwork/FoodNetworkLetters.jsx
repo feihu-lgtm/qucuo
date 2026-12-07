@@ -7,11 +7,10 @@ import { LETTER_COOLDOWN_DAYS } from "../../../store/foodNetworkView.js";
 
 const KIND_LINE = { 求援: "连欠铺租三日，求东家拿主意", 挖角: "同行出高价挖帮厨", 加征: "官府差役上门加征铺税", 奇闻: "食客说菜里吃出怪事，满街议论", 怪料: "地宫商人兜售来路不明的怪料" };
 
-function LetterDialog({ letter, pigeons, onClose, onReply, onMarkRead }) {
-  const replyBlock = letter.writerStatusLabel ? `${letter.npcName}${letter.writerStatusLabel}，信送不到`
-    : pigeons <= 0 ? "没有信鸽——去驿站买鸽子再回信"
-      : letter.replyChecked ? "这桩已经按回信检定过了"
-        : !letter.needsAction ? "这桩已经平了，不必再出主意" : null;
+// 「待关注」（needsAction，决定排序与红标）与「可否回信化解」（replyBlock，视图按后端检定口径给出）分开：
+// 求援欠租回信抵不了，在途的信等落地才能回，其余照风控状态、写信人在不在与信鸽数判。
+function LetterDialog({ letter, onClose, onReply, onMarkRead }) {
+  const replyBlock = letter.replyBlock;
   return (
     <ModalShell title={`${letter.room} · ${letter.kind}`} onClose={onClose} layer="dialog" panelClassName="fn-letter-panel">
       <div className="fn-letter">
@@ -27,7 +26,7 @@ function LetterDialog({ letter, pigeons, onClose, onReply, onMarkRead }) {
           </span>
           {letter.where === "inbox" && !letter.read && <button type="button" className="fn-btn" onClick={() => onMarkRead?.(letter.npcName)}>记为已阅</button>}
         </div>
-        <p className="fn-note">也可亲自回{letter.room}坐镇，风波当场平息。</p>
+        <p className="fn-note">{letter.kind === "求援" ? `欠租得靠分号盈利慢慢周转，或亲自回${letter.room}料理。` : `也可亲自回${letter.room}坐镇，风波当场平息。`}</p>
       </div>
     </ModalShell>
   );
@@ -46,7 +45,7 @@ function LettersSection({ view, onReply, onMarkRead }) {
           <span className="fn-dim">{l.where === "pending" ? "在途" : l.read ? "已阅" : "未读"}{l.needsAction ? " · 待处理" : ""}</span>
         </button>
       ))}
-      {letter && <LetterDialog letter={letter} pigeons={view.pigeons} onClose={() => setOpenId(null)} onReply={onReply} onMarkRead={onMarkRead} />}
+      {letter && <LetterDialog letter={letter} onClose={() => setOpenId(null)} onReply={onReply} onMarkRead={onMarkRead} />}
     </section>
   );
 }
