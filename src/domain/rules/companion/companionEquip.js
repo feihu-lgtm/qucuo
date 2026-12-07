@@ -4,6 +4,7 @@
 // 拆下的件都回背包（equipped:false、带唯一 id），零复制、零丢失。
 // 老档兼容：队友初始数据 data.carriedItems 里 slot === "equipment" 的自带装备视作已装在对应槽，
 // 首次对该槽装/卸时迁出 carriedItems（不留副本）；uniqueArtifact 独一份神兵不会在背包里出现第二件。
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { ITEM_CATEGORY } from "../economy/equipment.js";
 import { questPropNeededByProgress } from "../quests/legworkGate.js";
 import { companionMeta } from "./companion.js";
@@ -12,11 +13,11 @@ export const EQUIP_SLOTS = Object.freeze([ITEM_CATEGORY.WEAPON, ITEM_CATEGORY.AR
 export const EQUIP_SLOT_LABEL = Object.freeze({ weapon: "兵器", armor: "护甲", accessory: "饰品" });
 
 const isObj = (v) => v && typeof v === "object";
+const isInitialGear = (i) => isObj(i) && (i.slot == null || i.slot === "equipment") && i.equipped !== false && EQUIP_SLOTS.includes(i.category);
+const enrichGear = (i) => ({ ...(CATALOG_INDEX[i.name] || {}), ...i });
 const legacyGearOf = (data) => {
-  const fromCarried = (Array.isArray(data?.carriedItems) ? data.carriedItems : [])
-    .filter((i) => isObj(i) && i.slot === "equipment" && i.equipped !== false && EQUIP_SLOTS.includes(i.category));
-  const fromCarry = (Array.isArray(data?.carry) ? data.carry : [])
-    .filter((i) => isObj(i) && i.equipped !== false && EQUIP_SLOTS.includes(i.category));
+  const fromCarried = (Array.isArray(data?.carriedItems) ? data.carriedItems : []).filter(isInitialGear).map(enrichGear);
+  const fromCarry = (Array.isArray(data?.carry) ? data.carry : []).filter(isInitialGear).map(enrichGear);
   return [...fromCarried, ...fromCarry];
 };
 
@@ -48,25 +49,47 @@ function gate(state, key) {
 }
 
 const refuse = (text) => ({ logs: [{ t: "err", text: `  ${text}` }] });
-const backToBag = (item, key, slot, time) => {
+const backToBag = (item, key, slot, time, usedIds = new Set()) => {
   const { slot: _slot, ...rest } = item;
-  return { ...rest, equipped: false, id: item.id || `cmp_${key}_${slot}_${Math.floor(Number(time) || 0)}` };
+  let id = item.id;
+  if (!id || usedIds.has(id)) {
+    const base = `cmp_${key}_${slot}_${item.name || "gear"}_${Math.floor(Number(time) || 0)}`;
+    id = base;
+    let seq = 1;
+    while (usedIds.has(id)) id = `${base}_${seq++}`;
+  }
+  usedIds.add(id);
+  return { ...rest, equipped: false, id };
 };
 
-// 把规范化后的三槽写回正本，并把动过的槽对应的老档自带装备迁出 carriedItems（不留副本）
-function writeBack(prevEntry, nextEquip, touchedSlots) {
+function removeOneItem(list, target) {
+  if (!target) return list;
+  const idx = target.id
+    ? list.findIndex((i) => isObj(i) && i.id === target.id)
+    : list.findIndex((i) => isObj(i) && i.name === target.name);
+  return idx >= 0 ? list.filter((_, i) => i !== idx) : list;
+}
+
+// 把规范化后的三槽写回正本，并把动过的槽对应的老档自带装备迁出 carriedItems / carry（按单件精准移除，不留副本、不误删同槽备用物）
+function writeBack(prevEntry, nextEquip, removedLegacyItems = []) {
   const data = prevEntry?.data || {};
-  const carried = Array.isArray(data.carriedItems) ? data.carriedItems : [];
-  const carry = Array.isArray(data.carry) ? data.carry : [];
-  const legacy = legacyGearOf(data);
-  const migrated = new Set(touchedSlots.map((s) => legacy.find((i) => i.category === s)).filter(Boolean));
+  let carried = Array.isArray(data.carriedItems) ? data.carriedItems : [];
+  let carry = Array.isArray(data.carry) ? data.carry : [];
+  for (const target of removedLegacyItems) {
+    if (!target) continue;
+    const beforeLen = carried.length;
+    carried = removeOneItem(carried, target);
+    if (carried.length === beforeLen && Array.isArray(data.carry)) {
+      carry = removeOneItem(carry, target);
+    }
+  }
   return {
     ...prevEntry,
     data: {
       ...data,
       equipment: { ...nextEquip },
-      carriedItems: carried.filter((i) => !migrated.has(i)),
-      ...(Array.isArray(data.carry) ? { carry: carry.filter((i) => !migrated.has(i)) } : {}),
+      carriedItems: carried,
+      ...(Array.isArray(data.carry) ? { carry } : {}),
     },
   };
 }
@@ -84,8 +107,11 @@ export function equipCompanionItem(state, key, invItemId) {
   if (questPropNeededByProgress(state?.questProgress, item.name)) return refuse(`「${item.name}」是眼下任务要用的东西，不能交出去。`);
   const current = companionEquipmentOf(g.c.data);
   const old = current[slot];
-  const back = old ? backToBag(old, key, slot, state?.time) : null;
+  const usedIds = new Set(inv.filter((i) => isObj(i) && i.id).map((i) => i.id));
+  const back = old ? backToBag(old, key, slot, state?.time, usedIds) : null;
   const nextEquip = { ...current, [slot]: { ...item, equipped: true } };
+  const prevEq = isObj(g.c.data?.equipment) ? g.c.data.equipment : {};
+  const removedLegacy = old && !isObj(prevEq[slot]) ? [old] : [];
   return {
     changes: {
       inv: (prev) => {
@@ -94,7 +120,7 @@ export function equipCompanionItem(state, key, invItemId) {
         const rest = targetIdx >= 0 ? list.filter((_, idx) => idx !== targetIdx) : list;
         return [...rest, ...(back ? [back] : [])];
       },
-      companionState: (prev) => ({ ...prev, [key]: writeBack(prev?.[key], nextEquip, [slot]) }),
+      companionState: (prev) => ({ ...prev, [key]: writeBack(prev?.[key], nextEquip, removedLegacy) }),
     },
     logs: [{ t: "sys", text: `  ${g.name}换上${EQUIP_SLOT_LABEL[slot]}「${item.name}」${back ? `，换下的「${back.name}」收回你的包袱` : ""}。` }],
   };
@@ -118,13 +144,16 @@ function unequipSlots(state, key, slots) {
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   const dupUnique = taken.map((s) => current[s]).find((i) => i.uniqueArtifact && inv.some((x) => isObj(x) && x.name === i.name));
   if (dupUnique) return refuse(`「${dupUnique.name}」是独一份的东西，你包里已经有一件同名的了，账对不上，先别卸。`);
-  const backs = taken.map((s) => backToBag(current[s], key, s, state?.time));
+  const usedIds = new Set(inv.filter((i) => isObj(i) && i.id).map((i) => i.id));
+  const backs = taken.map((s) => backToBag(current[s], key, s, state?.time, usedIds));
   const nextEquip = { ...current };
   for (const s of taken) nextEquip[s] = null;
+  const prevEq = isObj(g.c.data?.equipment) ? g.c.data.equipment : {};
+  const removedLegacy = taken.filter((s) => !isObj(prevEq[s])).map((s) => current[s]);
   return {
     changes: {
       inv: (prev) => [...(prev || []), ...backs],
-      companionState: (prev) => ({ ...prev, [key]: writeBack(prev?.[key], nextEquip, taken) }),
+      companionState: (prev) => ({ ...prev, [key]: writeBack(prev?.[key], nextEquip, removedLegacy) }),
     },
     logs: [{ t: "sys", text: `  ${g.name}卸下${backs.map((b) => `「${b.name}」`).join("、")}，收回你的包袱。` }],
   };

@@ -192,3 +192,49 @@ describe("PR #932 Review 修复：同 ID 保护与 data.carry 初始装备", () 
     expect(buildLeopardUnit(afterUnequip.companionState.asuka.data).equipAtk).toBe(0);
   });
 });
+
+describe("PR #932 Devin Review 四项细修", () => {
+  it("slot=bag 的包内物（如珍珠包里的马鞍）不被误当穿戴装备", () => {
+    const st = mk();
+    st.companionState.asuka.data.carry = [
+      { name: "皮马鞍", category: "armor", slot: "bag", def: 5 },
+    ];
+    expect(companionEquipmentOf(st.companionState.asuka.data).armor).toBeNull();
+  });
+
+  it("carry 原始条目缺属性时按 CATALOG_INDEX 补全（atkMul/sixDim/desc）并真实加成团战单位", () => {
+    const st = mk();
+    st.companionState.asuka.data.carry = [
+      { name: "折柳", category: "weapon", quality: "蓝" },
+    ];
+    const eq = companionEquipmentOf(st.companionState.asuka.data);
+    expect(eq.weapon?.atkMul).toBe(1.3);
+    expect(eq.weapon?.sixDim?.身法).toBe(2);
+    expect(buildLeopardUnit(st.companionState.asuka.data).special.身法).toBe(8);
+  });
+
+  it("卸下/替换饰品时仅移除该件，同槽位备用饰品（如藏银经轮）保留在 carry 中", () => {
+    const st = mk();
+    st.companionState.asuka.data.carry = [
+      { name: "红缎发带", category: "accessory", quality: "蓝" },
+      { name: "藏银经轮", category: "accessory", quality: "紫" },
+    ];
+    const after = apply(st, unequipCompanionItem(st, "asuka", "accessory"));
+    expect(after.inv.some((i) => i?.name === "红缎发带")).toBe(true);
+    expect(after.companionState.asuka.data.carry.map((i) => i.name)).toEqual(["藏银经轮"]);
+  });
+
+  it("同一刻连拆两件或与 inv 已有 id 碰撞时，backToBag 必生成互异 id", () => {
+    const st = mk({
+      inv: [{ id: "cmp_asuka_accessory_红缎发带_100", name: "旧物", category: "misc" }],
+    });
+    st.companionState.asuka.data.equipment = {
+      weapon: { name: "红缎发带", category: "weapon" },
+      armor: null,
+      accessory: { name: "红缎发带", category: "accessory" },
+    };
+    const after = apply(st, unequipAllCompanionItems(st, "asuka"));
+    const ids = after.inv.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
