@@ -1,0 +1,82 @@
+/* COOK-7/8 灶事簿（设计稿_烹饪系统 · 夜色精修）：平面色与细线，圆角只 0 / 2px，颜色只取 tokens。
+   新鲜度三档语义色标：新鲜 --good / 临期 --warn / 发馊 --danger-text；熟成条同口径。 */
+.ui-btn.kitchen-affairs-entry { align-self: flex-start; font-family: inherit; }
+.ui-modal-panel.kitchen-affairs-panel { width: 980px; max-width: 94vw; font-size: var(--fs-md); }
+.kitchen-affairs-panel .ui-modal-header { flex-wrap: wrap; }
+
+.ka-tabs { display: flex; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.ka-tabbtn { position: relative; padding: 6px 14px 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-base); cursor: pointer; }
+.ka-tabbtn + .ka-tabbtn::before { content: ""; position: absolute; left: 0; top: 50%; width: 1px; height: 14px; margin-top: -9px; background: var(--hairline); }
+.ka-tabbtn[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.ka-tab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+.ka-sec { min-width: 0; padding-bottom: 12px; }
+.ka-sec-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); font-weight: normal; letter-spacing: 3px; color: var(--text-dim); }
+.ka-sec-label span { letter-spacing: var(--ls-none); font-size: var(--fs-2xs); }
+.ka-dim { color: var(--text-dim); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+.ka-sub { margin-top: 3px; color: var(--text-sub); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.ka-note { margin: 4px 0 8px; font-family: var(--font-note); font-size: var(--fs-md); line-height: var(--lh-normal); color: var(--note); }
+.ka-gold { color: var(--warn); font-weight: normal; }
+.ka-row, .ka-row-h { display: flex; align-items: baseline; gap: 8px; }
+.ka-row-h { justify-content: space-between; }
+.ka-row { padding: 4px 0; border-bottom: 1px solid var(--hairline); }
+.ka-label { flex: none; width: 40px; color: var(--text-dim); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.ka-opts { display: flex; flex-wrap: wrap; }
+.ka-op { position: relative; padding: 3px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ka-op[data-on="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.ka-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 6px 0; }
+
+.ka-preview { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); }
+.ka-recipes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; padding: 1px; background: var(--hairline); }
+.ka-recipe { padding: 5px 6px; border: 0; border-left: 2px solid transparent; background: var(--bg-item); color: var(--text-dim); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.ka-recipe small { display: block; font-size: var(--fs-2xs); color: var(--text-dim); }
+.ka-recipe[data-ready="true"] { color: var(--text); }
+.ka-recipe[aria-pressed="true"] { border-left-color: var(--accent); background: var(--bg-raise); }
+
+.ka-tank { padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+.ka-status { color: var(--text-sub); font-size: var(--fs-xs); }
+.ka-tank[data-status="ready"] .ka-status { color: var(--good); }
+.ka-tank[data-status="degraded"] .ka-status { color: var(--warn); }
+.ka-tank[data-status="spoiled"] .ka-status { color: var(--danger-text); }
+.ka-bar { display: block; width: 100%; height: 3px; margin: 4px 0; }
+.ka-bar-track { fill: var(--bg-raise); }
+.ka-bar-fill { fill: var(--info); }
+.ka-bar[data-tone="ready"] .ka-bar-fill { fill: var(--good); }
+.ka-bar[data-tone="degraded"] .ka-bar-fill { fill: var(--warn); }
+.ka-bar[data-tone="spoiled"] .ka-bar-fill { fill: var(--danger-text); }
+
+.ka-legend { display: flex; gap: 14px; margin-bottom: 4px; font-size: var(--fs-xs); }
+.ka-legend span[data-tone="fresh"], .ka-tag[data-tone="fresh"] { color: var(--good); border-color: var(--good); }
+.ka-legend span[data-tone="near"], .ka-tag[data-tone="near"] { color: var(--warn); border-color: var(--warn); }
+.ka-legend span[data-tone="spoiled"], .ka-tag[data-tone="spoiled"] { color: var(--danger-text); border-color: var(--accent); }
+.ka-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid var(--hairline); font-size: var(--fs-sm); }
+.ka-tag { padding: 0 6px; border: 1px solid var(--border); border-radius: 2px; font-size: var(--fs-2xs); color: var(--text-dim); }
+.ka-item-acts { grid-column: 2 / -1; display: inline-flex; gap: 12px; }
+.ka-link { padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ka-link:hover { color: var(--text); }
+.ka-link:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.ka-lines { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--hairline); }
+.ka-line-score { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-left: 1px solid var(--hairline); font-size: var(--fs-xs); color: var(--text-dim); }
+.ka-line-score:first-child { border-left: 0; }
+.ka-line-score b { font-size: var(--fs-lg); }
+
+.ka-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--hairline); margin-bottom: 6px; }
+.ka-step { padding: 4px 2px; border-left: 1px solid var(--hairline); border-bottom: 2px solid transparent; text-align: center; color: var(--text-dim); font-size: var(--fs-xs); }
+.ka-step:first-child { border-left: 0; }
+.ka-step[data-phase="done"] { color: var(--text-sub); }
+.ka-step[data-phase="current"] { color: var(--text); background: var(--bg-item); border-bottom-color: var(--accent); }
+.ka-errand { padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+.ka-clue { margin-top: 4px; padding-left: 8px; border-left: 2px solid var(--border); color: var(--text-sub); font-size: var(--fs-sm); }
+
+.ka-act { display: inline-flex; flex-direction: column; gap: 2px; margin: 4px 10px 4px 0; }
+.ka-btn { padding: 4px 14px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ka-btn:hover { background: var(--bg-raise); }
+.ka-btn[data-variant="primary"] { border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); }
+.ka-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 767px) {
+  .ui-modal-panel.kitchen-affairs-panel { width: auto; max-width: none; }
+  .ka-tab { grid-template-columns: minmax(0, 1fr); }
+  .ka-recipes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
