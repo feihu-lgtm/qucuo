@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
-import { gameStore } from "../../store/gameStore.js";
+import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
 import { forceAdvanceQuest as forceAdvanceQuestFeature, playLocalQuestStage } from "../../features/quest/logic.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
@@ -12,7 +12,9 @@ import { questAdvanceBlocker, questNotYetReason } from "../../domain/rules/quest
 import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
 import { narrateBeat } from "./narrativeBeat.js";
 import { choiceDisplayLabel } from "../../domain/rules/quests/immersionText.js";
-import { hasApiKey } from "../../engine/ports/storyteller.js";
+import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
+import { currentTurnContext } from "./useUndo.js";
+import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, { questId, flag }, result) {
   return applyResult(null, () => {
@@ -50,7 +52,12 @@ export async function resolveQuestChoice({
   act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,
   setActivePersuasion, captureUndo, forceAdvanceQuest,
   
+  ask, canAsk, isCancelled: isCancelledDep,
 }, entry, pickedChoice) {
+  // 同步段捕获：本任务的轨迹（停止时调度器打 cancelled）与存档代际（切档即作废）
+  const trace = currentTurnContext();
+  const epoch = getGameEpoch();
+  const isCancelled = isCancelledDep || (() => !!trace?.cancelled || isGameEpochStale(epoch));
   const { quest, stage } = entry;
   let choice = pickedChoice;
   if (quest.localOnly) {
@@ -77,7 +84,8 @@ export async function resolveQuestChoice({
 
   if (resolve === "combat" && choice.combatNpc) {
     addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choiceDisplayLabel(choice)}` }]);
-    await narratePreBattle({ act, addLog }, quest, stage, choice);
+    const scene = await narratePreBattle({ addLog, ask, canAsk, isCancelled }, quest, stage, choice);
+    if (scene === "cancelled") return; // 停止或切档：不写兜底、不挂分支、不开打
     // aftermath：打赢后叙事段要写的收尾（怎么作结、怎么回归），见 useDuel.duelFinishHandler
     setPendingQuestBranch({
       questId: quest.id,
@@ -121,19 +129,37 @@ export async function resolveQuestChoice({
 }
 
 // 任务战斗抉择的开战前过场：拉起切磋界面之前先写一段紧凑过场——主角挺身亮明立场、盟友又惊又喜、
-// 对手恼羞成怒扑上，画面定格在一触即发；不写战斗过程与胜负，也不推进任务旗标。
-// 走结算轮叙事（settle：跳过判官，不落旗标），提示词优先读 choice.preBattle；没配 AI 或写失败时
-// 只落一行简短过场，绝不卡住开打。
+// 对手恼羞成怒扑上，画面定格在一触即发；不写交手过程与胜负，也不推进任务旗标。
+// 走独立的纯叙事调用（askStoryteller：显式 sys + user，不过判官、不走 commitRound、不推进回合时钟），
+// 过场指令与「写到一触即发即止」的约束都在实际发出的消息里。
+// 请求期间玩家点了停止（调度器给本任务轨迹打 cancelled）或切了存档（game epoch 变）：安静返回，
+// 不写兜底也不开打；只有没配 AI、网络失败这类真失败才落一行简短过场并开打。
 export function preBattlePrompt(quest, stage, choice) {
   if (typeof choice?.preBattle === "string" && choice.preBattle.trim()) return choice.preBattle.trim();
   const foe = choice?.combatNpc?.name || "对手";
   const ally = choice?.allyName || stage?.giver || quest?.giver || "";
   return [
-    `开战前的过场：${stage?.description || ""}`,
-    `玩家的选择：${choiceDisplayLabel(choice)}。`,
-    `写一段紧凑的开战前过场：你挺身而出、亮明立场（比如喊一声「我来助你」）${ally ? `，${ally}又惊又喜` : ""}，${foe}恼羞成怒扑了上来，画面定格在一触即发的那一刻。`,
-    "只写到开打之前：不写任何招式交锋与胜负结果，不替任务下结论。",
+    `你挺身而出、亮明立场（比如喊一声「我来助你」）${ally ? `，${ally}又惊又喜` : ""}，${foe}恼羞成怒扑了上来，`,
+    "画面定格在一触即发的那一刻。",
   ].join("");
+}
+
+export const PRE_BATTLE_RULES = "只写到冲突一触即发即止：不写任何招式交锋、伤势与胜负结果，不替任务下结论。";
+
+export function preBattleMessages(quest, stage, choice) {
+  const sys = [
+    "你是曲措乡的说书人，替一场即将开打的冲突写开战前的过场。",
+    `一段，一百二十字以内，白话古文的说书人口吻，玩家一律写「你」，其余人名照抄，句子完整、每个动作都有主语，不用冒号破折号。${PRE_BATTLE_RULES}`,
+    "只输出这段正文，不要任何前后缀。",
+  ].join("\n");
+  const user = [
+    `事由：${quest?.title || "江湖事"}。${stage?.description || ""}`,
+    `玩家的选择：${choiceDisplayLabel(choice)}。`,
+    `对手：${choice?.combatNpc?.name || "对手"}。`,
+    `过场要写：${preBattlePrompt(quest, stage, choice)}`,
+    `约束：${PRE_BATTLE_RULES}`,
+  ].join("\n");
+  return { sys, user };
 }
 
 export function preBattleFallback(choice) {
@@ -141,18 +167,22 @@ export function preBattleFallback(choice) {
   return { t: "desc", text: `  你一步跨上前去，亮明了立场。${foe}脸色一沉，转身朝你扑来，一场恶斗一触即发。` };
 }
 
-export async function narratePreBattle({ act, addLog }, quest, stage, choice) {
-  let r = null;
-  if (hasApiKey()) {
-    try {
-      r = await act(`❢ ${quest.title}：${choiceDisplayLabel(choice)}`, [], {
-        settle: true, keepUndo: true, silentCmd: true,
-        forcedEvent: preBattlePrompt(quest, stage, choice),
-        forcedEventNpc: choice.combatNpc?.name || quest.giver,
-      });
-    } catch { r = null; }
+// 返回 "narrated" | "fallback" | "cancelled"；"cancelled" 时调用方不得开打
+export async function narratePreBattle({ addLog, ask = askStoryteller, canAsk = hasApiKey, isCancelled = () => false }, quest, stage, choice) {
+  if (canAsk()) {
+    const { sys, user } = preBattleMessages(quest, stage, choice);
+    let text = null;
+    try { text = await ask(sys, user, { callLabel: "战前过场", maxTokens: 600, warmth: 0.2 }); } catch { text = null; }
+    if (isCancelled()) return "cancelled";
+    const prose = typeof text === "string" ? text.trim() : "";
+    if (prose) {
+      addLog([{ t: "desc", text: `  ${tidyProse(prose)}` }]);
+      return "narrated";
+    }
   }
-  if (!r?.ok || r.narrated === false) addLog([preBattleFallback(choice)]);
+  if (isCancelled()) return "cancelled";
+  addLog([preBattleFallback(choice)]);
+  return "fallback";
 }
 
 // 本地任务同守「叙事先行」：系统先裁决能否推进，预制 narration/description

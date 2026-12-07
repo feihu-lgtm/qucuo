@@ -178,6 +178,9 @@ export function createUndoController({
   return { captureUndo, rollbackOneStep, invalidateTurns, onTurnsInvalidated };
 }
 
+// 当前命令的回合轨迹（同步段读取）：给不能直连 infra 的 app 钩子用（如任务战前过场按停止收手）
+export const currentTurnContext = () => getTurnContext();
+
 export function createTurnStaleCheck(turnGenerationRef) {
   const generation = turnGenerationRef.current;
   return () => turnGenerationRef.current !== generation;
