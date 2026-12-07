@@ -304,6 +304,8 @@ export function createScheduler({ onReject = () => {}, onQueue = () => {}, onCha
     if (!record) return false;
     active.delete(record.token);
     record.phase = "stopped";
+    // 给被停任务的轨迹打取消标记：不走 act 的异步处理（如任务战前过场的纯叙事调用）据此安静收手
+    if (record.entry.trace) record.entry.trace.cancelled = true;
     settleEntry(record.entry, "value", { status: "stopped" });
     publish();
     void drain();

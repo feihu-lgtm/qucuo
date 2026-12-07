@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import GroundItemStrip from "../../components/GroundItemStrip.jsx";
+import StreetCrimeCard from "../../components/StreetCrimeCard.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
@@ -9,6 +10,7 @@ import { isQuestChoiceOpen } from "../../../domain/rules/quests/questEngine.js";
 import { partitionPeople } from "../left/peopleRoster.js";
 import { getGroundItems } from "../../../domain/rules/map/groundScope.js";
 import { THEME_VARS } from "../../../utils/theme.js";
+import { choiceDisplayLabel, stripMechanicTags } from "../../../domain/rules/quests/immersionText.js";
 
 export default function CenterFooterBar({ ui, turn, handlers }) {
   const room = useGameStore(s => s.room);
@@ -93,7 +95,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
           {availableQuestsHere.filter(e => e.stage.playerHint).map(entry => (
             <div key={entry.quest.id} className="footer-hint-row">
               <span className="footer-hint-title"><Icon name="任务" size={12} /> {entry.quest.title}</span>
-              <span className="footer-hint-text">{entry.stage.playerHint}</span>
+              <span className="footer-hint-text">{stripMechanicTags(entry.stage.playerHint)}</span>
             </div>
           ))}
         </div>
@@ -106,7 +108,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
             <span
               key={entry.quest.id}
               onClick={() => questPanel.triggerQuestFromPanel(entry)}
-              title={entry.stage.playerHint ?? entry.stage.description}
+              title={stripMechanicTags(entry.stage.playerHint ?? entry.stage.description)}
               className="quest-progress-btn"
             >
               {entry.quest.title}{entry.stage.giver !== null && entry.quest.giver ? `（${entry.stage.giver}）` : ""}
@@ -132,7 +134,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
                       title={choice.resolve === "combat" ? "会进入切磋，打赢才算数" : choice.resolve === "talk" ? "会进入对话，说赢才算数" : ""}
                       className="quest-choice-btn"
                     >
-                      {iconName && <Icon name={iconName} size={11} />}{choice.label}
+                      {iconName && <Icon name={iconName} size={11} />}{choiceDisplayLabel(choice)}
                     </span>
                   );
                 })}
@@ -140,6 +142,9 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
           ))}
         </div>
       )}
+
+      {/* 市井恶行（见义勇为）三路抉择：即时剧情后在底部多一行，紧贴行动抉择条、输入框之上 */}
+      <StreetCrimeCard onChoose={handlers.duelHandlers?.chooseCrime} />
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
 

@@ -3219,7 +3219,8 @@
 }
 
 /* BATTLE-2：回填后收折的招式账（带点数的占位行） */
-.log-ledger-fold { margin: 0 0 4px; font-size: 0.78em; opacity: 0.72; }
+/* 查招式账默认展开、不缩放字号：标签作小标题，账行与正文同字号，只用次要色区分 */
+.log-ledger-fold { margin: 0 0 4px; color: var(--text-dim); }
 .log-ledger-fold-tag { cursor: pointer; display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; list-style: none; }
 .log-ledger-fold-tag::-webkit-details-marker { display: none; }
 .log-ledger-fold-text { display: block; margin-top: 2px; white-space: pre-wrap; }
@@ -3269,3 +3270,7 @@
 .ui-btn.char-page-life-entry { margin-left: auto; margin-right: 12px; font-family: inherit; }
 .ui-btn.ceremony-entry { align-self: flex-start; font-family: inherit; }
 .og-entry-row { padding: 6px 18px 0; }
+
+/* 市井恶行（见义勇为）底部抉择行：沿用行动抉择行的外观；按钮是真 button，去掉浏览器默认字体 */
+.footer-crime-btn { font: inherit; font-size: var(--fs-xs); }
+.footer-crime-btn[data-choice="brave"] { border-color: var(--clay); }
