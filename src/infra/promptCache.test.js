@@ -92,11 +92,38 @@ describe("CACHE-2 历史锚段：对话轮与全量轮交替、历史增长时�
     for (let n = 20; n <= 80; n += 1) expect(anchorOf(n, true), `n=${n}`).toBe(anchorOf(n, false));
   });
 
-  it("历史增长但未跨锚步时锚段不变（只在步长边界整体换段）", () => {
+  it("历史增长时锚段只在同一 epoch 边界换段：每 12 条至多换一次", () => {
     let changes = 0;
     for (let n = 31; n <= 80; n += 1) if (anchorOf(n, false) !== anchorOf(n - 1, false)) changes += 1;
-    expect(changes).toBeLessThanOrEqual(Math.ceil(50 / 12) * 2);
+    expect(changes).toBeLessThanOrEqual(Math.ceil(50 / 12));
     expect(anchorOf(40, false)).toBe(anchorOf(41, false));
+  });
+
+  it("append-only 连续奇长度全量回合（29→31→33…）：跨过旧的两道门槛也绝不连续两回合换锚段", () => {
+    const lens = Array.from({ length: 30 }, (_, i) => 21 + i * 2); // 21,23,…,79：每回合追加一问一答
+    const changed = lens.slice(1).map((n, i) => anchorOf(n, false) !== anchorOf(lens[i], false));
+    for (let i = 1; i < changed.length; i += 1) expect(changed[i] && changed[i - 1], `len=${lens[i + 1]}`).toBe(false);
+    // 每 6 回合（12 条）一个周期，周期内至多换一次
+    for (let i = 0; i + 6 <= changed.length; i += 1) expect(changed.slice(i, i + 6).filter(Boolean).length).toBeLessThanOrEqual(1);
+    // 旧实现在 29→31→33 连续两次换段，这里锚段在 29、31 之间换一次后，31 与 33 一致
+    expect(anchorOf(31, false)).toBe(anchorOf(33, false));
+  });
+
+  it("[近期前情] 有确定性字数份额：真实地点标签、长摘要在窗口边界处合计不超预算，且尾段长短不挤占锚段", () => {
+    const longConvo = (n) => Array.from({ length: n }, (_, i) => (i % 2
+      ? { role: "assistant", content: "{}", memory: `第${i}回合：甲在老孙饭馆与才旦对饮，谈起熊山口狼群夜里下山叼走了牧户的羊，约定明日一同进山查看`, room: "鱼定村", innerRoomName: "老孙饭馆" }
+      : { role: "user", content: `玩家第${i}句：我们明天一早就从鱼定村出发去熊山口看看狼群的踪迹好不好` }));
+    const blockAt = (n) => { const p = histWindowPlan(n, { contextWindow: 16 }); return buildHistBlock(longConvo(n).slice(p.start), p.opts); };
+    const summaryChars = (block) => block.split("[最近对话]")[0].split("\n")
+      .filter((l) => l.startsWith("[幕址:") || l.startsWith("[玩家]") || l.startsWith("[引擎]")).reduce((sum, l) => sum + l.length, 0);
+    for (const n of [29, 30, 31, 35, 40, 41]) expect(summaryChars(blockAt(n)), `n=${n}`).toBeLessThanOrEqual(1200);
+    const recentOf = (n) => blockAt(n).split("[近期前情]")[1]?.split("[最近对话]")[0] || "";
+    expect(recentOf(41).replace(/[^\n]/g, "").length).toBeGreaterThan(0);
+    expect(recentOf(41).length).toBeLessThanOrEqual(Math.round(1200 * 0.4) + 200);
+    // 同一 epoch 内尾段在长（29 → 39），锚段不受影响
+    const anchor = (n) => splitHistoryAnchor(blockAt(n))?.anchor;
+    expect(anchor(31)).toBe(anchor(39));
+    expect(anchor(31)).toMatch(/\[幕址:鱼定村·老孙饭馆\]/);
   });
 
   it("结算短窗不设锚步", () => {
