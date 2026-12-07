@@ -4,6 +4,9 @@
 //   入参挂点评分，零改 cookArt/cookAlchemy），当地 NPC 初见好感 +5（markNpcAsKnown 内部加算）。
 // 食材产地：INGREDIENT_ORIGIN 是策展表——只收名录里名/desc 有据可考的条目，无据不归地；
 //   熊山/青城山/狼曲非据点不入表，大曲（打箭炉马帮带回的新货=过路货非土产）之类误伤剔除。
+import { dayOfTime, pouchZoneOf } from "./pouch.js";
+import { COOKWARE } from "./cooking.js";
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
@@ -39,6 +42,18 @@ export const TERROIR_RESONANCE = Object.freeze([
   { district: "黑风寨", cookware: "黑风寨腌菜坛", ingredients: ["黑风寨苞谷醋"] },
   { district: "玉泉寨", cookware: "玉泉寨石板", ingredients: ["玉泉寨土豆", "牦牛腱子肉"] },
 ].map((r) => Object.freeze({ ...r, ingredients: Object.freeze(r.ingredients) })));
+
+
+// 已见账只记「食材袋可装的名录食材 + 18 锅」——兵器书信等杂项不入账，只增不减也不膨胀。
+const SEEN_NAMES = (() => {
+  const names = new Set(COOKWARE.map((c) => c.name));
+  for (const [name, it] of Object.entries(CATALOG_INDEX)) {
+    const obj = it && typeof it === "object" && it.name ? it : { name, tags: it?.tags || [] };
+    if (pouchZoneOf(obj)) names.add(name);
+  }
+  return names;
+})();
+export const isCompendiumItem = (name) => SEEN_NAMES.has(name);
 
 // 灶艺账读取（旧档无字段兜底）：风物共鸣[] 永久旗 + 风物录已见[] 曾得图鉴账（只增不减）
 export function readTerroirLedger(varTree) {
@@ -114,23 +129,20 @@ export const terroirResonanceRule = {
     if (firstRun) return null;
     const ledger = readTerroirLedger(state?.varTree);
     const held = heldItemNames(state);
-    const flags = state?.flags || [];
     const seenSet = new Set(ledger.seen);
-    const newSeen = [...held].filter((n) => !seenSet.has(n));
+    const newSeen = [...held].filter((n) => !seenSet.has(n) && isCompendiumItem(n));
     const newResonance = [];
+    // 判定复用 resonanceProgress：并集后的虚拟 varTree（齐套瞬间同 tick 刚入见账也算曾得）
+    const virtualState = {
+      ...state,
+      varTree: { ...(state.varTree || {}), 世界: { ...(state.varTree?.世界 || {}), 灶艺: { ...(state.varTree?.世界?.灶艺 || {}), 风物录已见: [...ledger.seen, ...newSeen] } } },
+    };
     for (const spec of TERROIR_RESONANCE) {
       if (ledger.resonance.includes(spec.district)) continue;
-      // 判定用「已见∪当前持有∪锅旗」——齐套瞬间可能在同一 tick 刚入见账，故先并集再判
-      const mergedState = { ...state, varTree: null };
-      const virtualLedger = { resonance: ledger.resonance, seen: [...ledger.seen, ...newSeen] };
-      const has = (name) => held.has(name) || virtualLedger.seen.includes(name);
-      const hasPot = (name) => has(name) || flags.includes(`cookware_found_${name}`) || name === "溪边旧铁锅";
-      const complete = hasPot(spec.cookware) && spec.ingredients.every((ing) => has(ing));
-      void mergedState;
-      if (complete) newResonance.push(spec.district);
+      if (resonanceProgress(virtualState, spec).complete) newResonance.push(spec.district);
     }
     // ★ 奇珍纪念册：首见即记 名字/来历/哪天得的（设计稿「只留一行纪念」），只增不减。
-    const dayNow = Math.floor((Number(state?.time) || 0) / 24);
+    const dayNow = dayOfTime(state?.time);
     const newTreasures = [];
     for (const it of state?.inv || []) {
       if (!it || typeof it !== "object" || !(it.treasureId || (typeof it.name === "string" && it.name.includes("★")))) continue;

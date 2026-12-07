@@ -8,6 +8,7 @@ import {
 import { COOKWARE } from "./cooking.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { markNpcAsKnown, INITIAL_FAVORABILITY } from "../npc/npcAwareness.js";
+import { dayOfTime } from "./pouch.js";
 
 const mk = (patch = {}) => ({ time: 24 * 5 + 3, inv: [], flags: [], varTree: { 世界: { 灶艺: {} } }, ...patch });
 const applyVt = (state, res) => ({ ...state, varTree: res.changes.varTree(state.varTree) });
@@ -141,6 +142,26 @@ describe("世界规则：落旗幂等 + 曾得账只增 + changes 形状", () =>
     const final = res2 ? applyVt(empty, res2) : empty;
     expect(readTerroirLedger(final.varTree).treasures["独眼狼王心★3"]).toBeTruthy();
   });
+  it("已见账只记食材与锅：兵器书信等杂项不入账（防无限膨胀）", () => {
+    const state = mk({ inv: [{ name: "雅江嫩豆腐" }, { name: "锈铁剑" }, { name: "情书一封" }, { name: "孟记熟铁炒锅" }] });
+    const res = terroirResonanceRule.run(state, {});
+    const next = applyVt(state, res);
+    const seen = readTerroirLedger(next.varTree).seen;
+    expect(seen).toContain("雅江嫩豆腐");
+    expect(seen).toContain("孟记熟铁炒锅");
+    expect(seen).not.toContain("锈铁剑");
+    expect(seen).not.toContain("情书一封");
+  });
+
+  it("奇珍纪念日期口径：dayNow 走 pouch.dayOfTime（与食材 bornDay 同口径）", () => {
+    const inv = [{ name: "狼王心★2", treasureId: "wolf", stars: 2 }];
+    const state = mk({ inv, time: 24 * 7 + 13 });
+    const res = terroirResonanceRule.run(state, {});
+    const next = applyVt(state, res);
+    const t = readTerroirLedger(next.varTree).treasures["狼王心★2"];
+    expect(t.day).toBe(dayOfTime(state.time));
+  });
+
   it("旧档无灶艺字段不炸", () => {
     const legacy = mk({ varTree: {} });
     expect(terroirResonanceRule.run(legacy, {})).toBeNull();
