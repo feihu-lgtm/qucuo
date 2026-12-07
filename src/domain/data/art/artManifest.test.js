@@ -24,6 +24,7 @@ import { FACTIONS } from "../map/factions.js";
 import { QUCUO_PRESET } from "../presets/qucuo.js";
 import snowlandItems from "../../../content/item/snowland-sects-1.js";
 import { OUTLAW_LOOKS } from "../livingWorld/outlawLooks.js";
+import { DEFAULT_CONTENT_PACKS } from "../../../content/index.js";
 
 const webpFile = (kind, name) => `public/art/${kind}/${name}.webp`;
 
@@ -110,6 +111,33 @@ describe("美术素材登记表", () => {
     const v3Files = new Set(NPC_ART_V3.map((n) => `${n}·v3`));
     for (const f of npcFiles) expect(NPC_ART.includes(f) || variantFiles.has(f) || liteFiles.has(f) || v3Files.has(f), `npc/${f} 有图未登记`).toBe(true);
     for (const f of questFiles) expect(QUEST_ART.includes(f), `quest/${f} 有图未登记`).toBe(true);
+  });
+
+  it("第二波立绘：17 人常服登记、苏唐 lite/v3、苏酥 v3 登记与 20 个文件双向无多无缺", () => {
+    const WAVE2_NORMAL = [
+      "苏唐", "苏酥", "阿姆曲珍", "孟三娘", "冷霜华", "格桑旺姆", "鲁大碗", "江半渡", "谢竹溪",
+      "巴特尔", "扎西铁肩", "白砚舟", "贡布桑", "阿卜杜", "醉半城", "唐无味", "古玄衣",
+    ];
+    const WAVE2_LITE = ["苏唐"];
+    const WAVE2_V3 = ["苏唐", "苏酥"];
+    expect(new Set(WAVE2_NORMAL).size).toBe(17);
+    for (const n of WAVE2_NORMAL) expect(NPC_ART.filter((x) => x === n), `${n} 常服登记一次`).toHaveLength(1);
+    for (const n of WAVE2_LITE) expect(NPC_ART_LITE, n).toContain(n);
+    for (const n of WAVE2_V3) expect(NPC_ART_V3, n).toContain(n);
+    expect(NPC_ART_LITE).not.toContain("苏酥");
+    const registered = [
+      ...WAVE2_NORMAL, ...WAVE2_LITE.map((n) => `${n}·lite`), ...WAVE2_V3.map((n) => `${n}·v3`),
+    ].map((f) => `${f}.webp`).sort();
+    expect(registered).toHaveLength(20);
+    const onDisk = readdirSync("public/art/npc").filter((f) => /^(苏唐|苏酥)(·|\.)/.test(f) || WAVE2_NORMAL.includes(f.slice(0, -5)));
+    expect(onDisk.sort(), "登记 ↔ 文件").toEqual(registered);
+    for (const f of registered) expect(f, "NFC 文件名").toBe(f.normalize("NFC"));
+  });
+
+  it("十五位厨侠与苏唐、苏酥都是游戏里真实常驻 NPC", () => {
+    const residents = new Set(DEFAULT_CONTENT_PACKS.flatMap((p) => Object.values(p?.residentGroup || {}).flat()).map((r) => r?.name));
+    for (const n of ["苏唐", "苏酥", "阿姆曲珍", "孟三娘", "冷霜华", "格桑旺姆", "鲁大碗", "江半渡", "谢竹溪",
+      "巴特尔", "扎西铁肩", "白砚舟", "贡布桑", "阿卜杜", "醉半城", "唐无味", "古玄衣"]) expect(residents.has(n), n).toBe(true);
   });
 
   it("每日过路人的身份模板与 WebP 立绘一一对应，随机性别各有一张", () => {

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { sessionUiStore } from "../../store/sessionUiStore.js";
+import { GALLERY_CATEGORY, GALLERY_ENTRIES, entryUrlForTier, npcTierVariants } from "./galleryCatalog.js";
 import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.js";
 import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
 import { createRng } from "../../utils/rng.js";
@@ -85,6 +87,50 @@ describe("按字段查图", () => {
     expect(decodeURIComponent(npcArtUrl("元朵朵", null, "不存在的键"))).toBe("/art/npc/元朵朵.webp");
     expect(decodeURIComponent(npcArtUrl("卓玛", null, "冬至"))).toBe("/art/npc/卓玛.webp");
     expect(npcArtUrl("元朵朵", { 元朵朵: "data:image/png;base64,abc" }, "冬至")).toBe("data:image/png;base64,abc");
+  });
+
+  describe("第二波立绘三档漏斗（17 人常服、苏唐三档、苏酥 v3）", () => {
+    const WAVE2 = [
+      "苏唐", "苏酥", "阿姆曲珍", "孟三娘", "冷霜华", "格桑旺姆", "鲁大碗", "江半渡", "谢竹溪",
+      "巴特尔", "扎西铁肩", "白砚舟", "贡布桑", "阿卜杜", "醉半城", "唐无味", "古玄衣",
+    ];
+    const at = (tier, name) => {
+      sessionUiStore.setState({ artTier: tier });
+      return decodeURIComponent(npcArtUrl(name) || "");
+    };
+    afterEach(() => sessionUiStore.setState({ artTier: "normal" }));
+
+    it("常服档 17 人按名直取主立绘", () => {
+      for (const n of WAVE2) expect(at("normal", n), n).toBe(`/art/npc/${n}.webp`);
+    });
+    it("十五位厨侠无 lite/v3，三档都落常服", () => {
+      for (const n of WAVE2.slice(2)) for (const t of ["lite", "v3"]) expect(at(t, n), `${n}@${t}`).toBe(`/art/npc/${n}.webp`);
+    });
+    it("苏唐三档各命中：常服 / ·lite / ·v3", () => {
+      expect(at("normal", "苏唐")).toBe("/art/npc/苏唐.webp");
+      expect(at("lite", "苏唐")).toBe("/art/npc/苏唐·lite.webp");
+      expect(at("v3", "苏唐")).toBe("/art/npc/苏唐·v3.webp");
+    });
+    it("苏酥 lite 档无 ·lite 回退常服，v3 档命中 ·v3", () => {
+      expect(at("normal", "苏酥")).toBe("/art/npc/苏酥.webp");
+      expect(at("lite", "苏酥")).toBe("/art/npc/苏酥.webp");
+      expect(at("v3", "苏酥")).toBe("/art/npc/苏酥·v3.webp");
+    });
+    it("图鉴整包解析（NpcAvatar 调用形）同样命中", () => {
+      sessionUiStore.setState({ artTier: "normal" });
+      for (const n of WAVE2) expect(decodeURIComponent(npcDisplayArtUrl(n, { name: n }, {}) || ""), n).toBe(`/art/npc/${n}.webp`);
+    });
+    it("图鉴目录：17 人各一条人物立绘，档位缩略图同漏斗（苏酥 lite 回退常服）", () => {
+      const portrait = (n) => GALLERY_ENTRIES.filter((e) => e.npc === n && e.category === GALLERY_CATEGORY.PORTRAIT);
+      for (const n of WAVE2) expect(portrait(n), n).toHaveLength(1);
+      expect(npcTierVariants("苏唐").map((v) => v.key)).toEqual(["normal", "lite", "v3"]);
+      expect(npcTierVariants("苏酥").map((v) => v.key)).toEqual(["normal", "v3"]);
+      const [su] = portrait("苏酥");
+      expect(entryUrlForTier(su, "lite")).toBe(su.url);
+      expect(decodeURIComponent(entryUrlForTier(su, "v3"))).toBe("/art/npc/苏酥·v3.webp");
+      const [tang] = portrait("苏唐");
+      expect(decodeURIComponent(entryUrlForTier(tang, "lite"))).toBe("/art/npc/苏唐·lite.webp");
+    });
   });
 
   it("uses generated role art without treating random names as curated characters", () => {

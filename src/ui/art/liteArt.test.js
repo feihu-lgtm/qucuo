@@ -2,6 +2,9 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { npcArtUrl, playerArtUrl } from "./art.js";
 import { sessionUiStore, setArtTier } from "../../store/sessionUiStore.js";
 import { NPC_ART_LITE } from "../../domain/data/art/artManifest.js";
+import { HERO54_PORTRAIT_PRESETS } from "../../domain/rules/character/bodyPresets.js";
+
+const WAVE2_LITE = ["苏唐"];
 import { readdirSync, readFileSync } from "node:fs";
 
 describe("全局立绘档位（常服/轻量版，v0.24.18）", () => {
@@ -88,7 +91,10 @@ describe("全局立绘档位（常服/轻量版，v0.24.18）", () => {
   });
 
   it("名册-文件互查：NPC_ART_LITE 每人双文件齐备且真 webp", () => {
-    expect(NPC_ART_LITE.length).toBe(54);
+    const hero54 = HERO54_PORTRAIT_PRESETS.map((p) => p.artNpc);
+    expect(new Set(hero54).size).toBe(54);
+    for (const name of [...hero54, ...WAVE2_LITE]) expect(NPC_ART_LITE, name).toContain(name);
+    expect(NPC_ART_LITE.length).toBe(54 + WAVE2_LITE.length);
     const files = new Set(readdirSync("public/art/npc"));
     for (const name of NPC_ART_LITE) {
       expect(files.has(`${name}.webp`), `${name} 主立绘缺`).toBe(true);
