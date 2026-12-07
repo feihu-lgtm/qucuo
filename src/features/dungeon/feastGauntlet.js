@@ -17,7 +17,8 @@ const FIGHT_RULE = {
 };
 
 // 返回 { outcome, playerHpRatio, rounds, battleFacts, playerState, fightKind }
-export function runFeastGauntlet(state, foes, seedNum, { fightKind = "hostile" } = {}) {
+// deadNamesFor(outcome)：结算实际死亡名单（生死相搏只写名单内的人气绝身亡，其余倒下写重伤倒地）
+export function runFeastGauntlet(state, foes, seedNum, { fightKind = "hostile", deadNamesFor = null } = {}) {
   const { char, inv, skills } = state;
   const combatBuff = resolveCombatBuff(char?.pendingCombatBuff);
   const player = buildPlayerUnit({
@@ -29,7 +30,8 @@ export function runFeastGauntlet(state, foes, seedNum, { fightKind = "hostile" }
   const { state: fin, log } = autoRunGauntlet(g, { seed: seedNum >>> 0 });
   const ally = [...fin.allyField, ...fin.allyQueue].find((u) => u.id === "player");
   const ratio = ally ? Math.max(0, ally.hp[0] / ally.hp[1]) : 0;
-  const battleFacts = gauntletBattleFacts(log, { fightKind, playerId: "player" });
+  const deadNames = deadNamesFor ? deadNamesFor(fin.outcome) : null;
+  const battleFacts = gauntletBattleFacts(log, { fightKind, playerId: "player", deadNames });
   const playerState = ally ? gauntletVitalityTag(ally.hp, { fightKind }) : "";
   return { outcome: fin.outcome, playerHpRatio: ratio, rounds: fin.round, battleFacts, playerState, fightKind };
 }

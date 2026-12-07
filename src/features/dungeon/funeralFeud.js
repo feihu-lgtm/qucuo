@@ -165,7 +165,8 @@ export function settleFuneralFeudFight(state, { id } = {}) {
   const time = Math.floor(state.time || 0);
   const seedNum = (hashStr(`feudfight|${id}|${time}`));
   // 设计稿 §6.2 性质锁：主家喊出「血债血偿」即升格生死相搏（走到这里必已识破点火）
-  const fight = runFeastGauntlet(state, foes, seedNum, { fightKind: "lethal" });
+  // 死亡措辞跟结算走（Review 0002）：赢了只有主丧落生死簿，吊客倒下是重伤倒地；输了谁都没死
+  const fight = runFeastGauntlet(state, foes, seedNum, { fightKind: "lethal", deadNamesFor: (o) => (o === "win" && cur.cast?.mourner ? [cur.cast.mourner] : []) });
   const { outcome, playerHpRatio, rounds } = fight;
   const win = outcome === "win";
   const max = Array.isArray(state?.char?.hp) ? state.char.hp[1] : 100;
