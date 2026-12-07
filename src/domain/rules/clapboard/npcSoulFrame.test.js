@@ -116,6 +116,21 @@ describe("buildNpcSoulFrames", () => {
     expect(frame.text).not.toContain("已给嫁妆");
   });
 
+  it("跨类型同链：池中冒险者（浪淘沙）与驻场 NPC 同走双账并读", () => {
+    const vt = {
+      角色: {
+        浪淘沙: {
+          好感度: 30,
+          心账: [{ tag: "恩", summary: "切磋留情", turn: 240 }],
+          旧账: { lines: ["切磋后与少侠约定下回再比试水性。"], updatedTurn: 240 },
+        },
+      },
+    };
+    const frame = buildNpcSoulFrames({ visibleNpcs: [{ name: "浪淘沙", personality: "豪爽" }], varTree: vt, time: 240 })[0];
+    expect(frame.text).toContain("心里记着账：恩——切磋留情");
+    expect(frame.text).toContain("最近还记着：切磋后与少侠约定下回再比试水性。");
+  });
+
   it("WO-25A：带伤/名器时装束与伤势渲染准确", () => {
     const npc = {
       ...NPCS[0],
