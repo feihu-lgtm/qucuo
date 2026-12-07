@@ -5,7 +5,7 @@ export default Object.freeze({
   faction: "丹霞城",
   aliases: ["焚风渡", "风月所"],
   feast: Object.freeze({
-    stageSeeds: ["丝路胡商大宴", "馕坑烤全羊", "胡旋舞", "葡萄酒", "灯船夜宴"],
+    stageSeeds: ["丝路胡商大宴", "馕坑烤全羊", "胡旋舞", "葡萄酒", "风月所头牌雅集", "灯船夜宴", "洞房试探风月缠绵"],
     banquet: ["跑马大会烤全羊", "胡杨炭火酒", "梵衍那的芒果酒", "酥油曲奇"],
     taboos: [],
     musicSeeds: ["胡旋舞", "琵琶"],

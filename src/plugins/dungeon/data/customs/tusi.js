@@ -4,7 +4,7 @@ export default Object.freeze({
   id: "tusi",
   faction: "鱼定土司府",
   feast: Object.freeze({
-    stageSeeds: ["联姻大典", "千人坝坝宴", "献哈达", "敬青稞酒", "礼单点验"],
+    stageSeeds: ["联姻大典", "千人坝坝宴", "献哈达", "敬青稞酒", "礼单点验", "床榻与权力博弈"],
     banquet: ["土司府宴客席", "三十年窖藏青稞酒", "洁白献礼哈达", "跑马大会烤全羊"],
     taboos: [],
     musicSeeds: ["法鼓", "铜钦"],

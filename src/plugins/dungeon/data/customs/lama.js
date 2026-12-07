@@ -4,7 +4,7 @@ export default Object.freeze({
   id: "lama",
   faction: "喇嘛庙",
   feast: Object.freeze({
-    stageSeeds: ["祈愿吉日", "煨桑弥漫", "酥油灯万盏"],
+    stageSeeds: ["活佛坐床", "大祈愿吉日", "煨桑弥漫", "酥油灯万盏"],
     banquet: ["喇嘛庙罗汉全席", "喇嘛庙罗汉面", "酥油茶", "甜奶茶"],
     taboos: ["荤腥", "酒"],
     musicSeeds: ["法螺", "诵经"],

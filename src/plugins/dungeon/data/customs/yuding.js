@@ -4,7 +4,7 @@ export default Object.freeze({
   id: "yuding",
   faction: "鱼定村",
   feast: Object.freeze({
-    stageSeeds: ["坝坝席摆开", "哭嫁泣别", "拦门灌酒", "闹洞房打趣"],
+    stageSeeds: ["坝坝席摆开", "哭嫁泣别", "拦门灌酒", "闹洞房荤素打趣"],
     banquet: ["老孙饭馆的糌粑", "青稞酒", "手抓羊肉", "醪糟红糖羹"],
     taboos: [],
     musicSeeds: ["唢呐", "哭腔"],
