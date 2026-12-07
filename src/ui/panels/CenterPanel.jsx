@@ -16,7 +16,7 @@ import {
 } from "../../store/sessionUiStore.js";
 import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
-import { applyTradeToNpcState, buyFromNpcCarry, sellToNpcCarry, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
+import { applyTradeToNpcState, buyFromNpcCarry, quoteSell, sellToNpcCarry, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
 import { unlockPeddlerSecret, peddlerUnlockFailText } from "../../domain/rules/npc/dailyShop.js";
 import { narrateBeat } from "../../app/hooks/narrativeBeat.js";
 import { findTradeTarget, tradeWithNpc, updateCompanionCarriedItems } from "../../features/npc/exchange.js";
@@ -344,6 +344,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
                 footer={peddlerBar}
                 carrySections={tradingShop.sections}
                 sellCoef={tradingShop.sellCoef}
+                quoteSellItem={(item) => { const aff = varTree?.角色?.[tradingShop.npcName]?.好感度 ?? 0; const target = findTradeTarget(gameStore.getState(), tradingShop); return quoteSell(target?.npc || { name: tradingShop.npcName }, item, aff, { isCompanion: Boolean(tradingShop.isCompanion || target?.isCompanion), priceMod: tradingShop.priceMod || null }); }}
                 promo={tradingShop.promo}
                 discountSummary={tradingShop.discountSummary}
               />

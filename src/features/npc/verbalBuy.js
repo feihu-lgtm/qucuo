@@ -3,7 +3,7 @@
 // 说不出具体东西（只是问价看货）或货架没有，返回 null，由调用方照旧开交易面板。
 // 判官回执与回合后执行共用 planForNpc，叙事里写的成交价与实扣价同源。
 import { findTradeTarget, tradeWithNpc, updateCompanionCarriedItems } from "./exchange.js";
-import { affectionOf, applyTradeToNpcState, buyFromNpcCarry, buyFromNpcStock } from "../../domain/rules/npc/npcTradeFlow.js";
+import { affectionOf, applyTradeToNpcState, buyFromNpcCarry, buyFromNpcStock, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
 import { planVerbalPurchase, purchaseReceipt, recordStockSale } from "../../domain/rules/npc/npcShop.js";
 import { calendarOf } from "../../domain/rules/time/calendar.js";
 
@@ -47,7 +47,7 @@ export function settleVerbalPurchase(state, npc, text) {
   return {
     changes: {
       char: { ...state.char, money: money - res.price },
-      inv: [...(state.inv || []), { ...plan.item, id: `${plan.item.id || plan.item.name}_${state.time}`, equipped: false }],
+      inv: [...(state.inv || []), { ...plan.item, id: resolveBuyInId(plan.item, state.inv), equipped: false }],
       ...ownerPatch,
       npcState: applyTradeToNpcState(state.npcState, liveNpc, res.tradeDelta),
     },

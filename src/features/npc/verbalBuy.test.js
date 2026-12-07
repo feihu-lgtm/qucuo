@@ -168,4 +168,37 @@ describe("PR #933 随行队友交易落账与远地留守拦截", () => {
     expect(crossInner.changes).toBeUndefined();
     expect(crossInner.logs[0].text).toContain("留守");
   });
+
+  it("口头买回队友武器保留原实例 ID（不丢失 itemAwaken 追踪），背包撞 ID 时才铸新 ID", () => {
+    const weapon = { id: "awaken_sword_01", name: "青霜剑", category: "weapon", quality: "蓝", slot: "bag", price: 100 };
+    const state = {
+      time: 12,
+      char: { name: "主角", money: 500, special: { 智谋: 5, 魅力: 5 } },
+      inv: [],
+      room: { id: "tiandu_sq", name: "天都镇", npcs: [] },
+      innerRoomName: null,
+      npcState: {},
+      varTree: { 角色: { 白栖雪: { 好感度: 80 } } },
+      companionState: {
+        snowLeopard: {
+          unlocked: true,
+          active: true,
+          form: "human",
+          humanName: "白栖雪",
+          data: { id: "snowLeopard", name: "雪豹", carriedItems: [weapon] },
+        },
+      },
+    };
+    const compNpc = { id: "snowLeopard", name: "白栖雪", companion: true, carriedItems: [] };
+    const settled = settleVerbalPurchase(state, compNpc, "买青霜剑");
+    expect(settled?.changes?.inv).toHaveLength(1);
+    expect(settled.changes.inv[0].id).toBe("awaken_sword_01");
+    expect(settled.changes.companionState.snowLeopard.data.carriedItems).toHaveLength(0);
+
+    // 若背包已有同 ID 实例，则铸新 ID 防冲突
+    const conflictState = { ...state, inv: [{ id: "awaken_sword_01", name: "青霜剑" }] };
+    const settledConflict = settleVerbalPurchase(conflictState, compNpc, "买青霜剑");
+    expect(settledConflict?.changes?.inv).toHaveLength(2);
+    expect(settledConflict.changes.inv[1].id).not.toBe("awaken_sword_01");
+  });
 });
