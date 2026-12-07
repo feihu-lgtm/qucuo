@@ -181,17 +181,29 @@ const CATEGORY_WORDS = {
 };
 
 const WANT_RECIPE_RE = /配方|食谱|菜谱/;
+const RECIPE_SUFFIX_RE = /(?:配方|食谱|菜谱)+$/;
 const isRecipeScrollEntry = (s) => !!(
   s?.recipeName
   || (Array.isArray(s?.tags) && s.tags.includes("食谱"))
-  || /(?:配方|食谱|菜谱)$/.test(s?.name || "")
+  || RECIPE_SUFFIX_RE.test(s?.name || "")
 );
+const recipeDishName = (s) => s?.recipeName || (s?.name || "").replace(RECIPE_SUFFIX_RE, "");
 
 function matchShelf(shelf, want) {
   const exact = shelf.filter((s) => s.name === want);
   if (exact.length) return exact;
-  const wantRecipe = WANT_RECIPE_RE.test(want);
-  const pool = wantRecipe ? shelf : shelf.filter((s) => !isRecipeScrollEntry(s));
+  if (WANT_RECIPE_RE.test(want)) {
+    const recipes = shelf.filter(isRecipeScrollEntry);
+    const stem = want.replace(RECIPE_SUFFIX_RE, "").trim();
+    if (!stem) return recipes;
+    const dishExact = recipes.filter((s) => recipeDishName(s) === stem);
+    if (dishExact.length) return dishExact;
+    return recipes.filter((s) => {
+      const dish = recipeDishName(s);
+      return dish && (dish.includes(stem) || stem.includes(dish));
+    });
+  }
+  const pool = shelf.filter((s) => !isRecipeScrollEntry(s));
   const contains = pool.filter((s) => s.name.includes(want) || want.includes(s.name));
   if (contains.length) return contains;
   const keys = CATEGORY_WORDS[want] || Object.entries(CATEGORY_WORDS).find(([k]) => want.endsWith(k))?.[1];
@@ -216,7 +228,7 @@ export function planVerbalPurchase(shelf, text, money = 0) {
   if (!req) return { status: "browse", summary };
   const hits = matchShelf(priced, req.want).sort((a, b) => (b.signature ? 1 : 0) - (a.signature ? 1 : 0) || a.buyPrice - b.buyPrice);
   if (!hits.length) return { status: "notFound", want: req.want, summary };
-  const item = hits[0];
+  const item = hits.find((h) => (h.qty ?? 1) > 0 && h.buyPrice <= money) || hits[0];
   const count = Math.min(req.qty, item.qty ?? 1, Math.floor(money / item.buyPrice));
   if (count < 1) return { status: "noMoney", want: req.want, item, unitPrice: item.buyPrice, summary };
   return { status: "deal", want: req.want, item, count, asked: req.qty, unitPrice: item.buyPrice, total: item.buyPrice * count, summary };

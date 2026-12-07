@@ -98,4 +98,29 @@ describe("口述买东西", () => {
     expect(purchaseReceipt("老孙", planVerbalPurchase(SHELF, "来三碗面", 100))).toContain("只剩2份");
     expect(purchaseReceipt("老孙", planVerbalPurchase(SHELF, "看看货", 100))).toContain("问价看货");
   });
+
+  it("买「雕梅扣肉食谱」只匹配食谱卷轴，绝不退回误卖普通食材「雕梅」", () => {
+    const shelfWithScroll = [
+      { name: "雕梅", buyPrice: 8, qty: 3, stock: true },
+      { name: "雕梅扣肉配方", recipeName: "雕梅扣肉", tags: ["食谱"], buyPrice: 50, qty: 1, stock: true },
+    ];
+    expect(planVerbalPurchase(shelfWithScroll, "我买张雕梅扣肉食谱", 100)).toMatchObject({
+      status: "deal", count: 1, total: 50, item: { name: "雕梅扣肉配方" },
+    });
+    const shelfIngredientOnly = [{ name: "雕梅", buyPrice: 8, qty: 3, stock: true }];
+    expect(planVerbalPurchase(shelfIngredientOnly, "我买张雕梅扣肉食谱", 100).status).toBe("notFound");
+  });
+
+  it("招牌项买不起但货架上有买得起的同类匹配项时，回退到买得起的那份成交", () => {
+    const shelf = [
+      { name: "熊曲鱼汤面", buyPrice: 18, qty: 2, stock: true, signature: true },
+      { name: "酥油炒面", buyPrice: 10, qty: 3, stock: true, signature: false },
+    ];
+    expect(planVerbalPurchase(shelf, "我买碗面", 100)).toMatchObject({
+      status: "deal", count: 1, total: 18, item: { name: "熊曲鱼汤面" },
+    });
+    expect(planVerbalPurchase(shelf, "我买碗面", 12)).toMatchObject({
+      status: "deal", count: 1, total: 10, item: { name: "酥油炒面" },
+    });
+  });
 });
