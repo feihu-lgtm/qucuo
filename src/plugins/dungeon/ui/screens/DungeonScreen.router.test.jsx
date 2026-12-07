@@ -89,6 +89,20 @@ describe("主输入路由的地宫口径（Review 修）", () => {
       expect(updates().some((u) => u.current === "石室")).toBe(true);
     }
   });
+  it("「上前破解机关」「上前搭话」不被「上」误判为向上移动", () => {
+    const upRoom = {
+      ...MAP_RUN,
+      map: { anchor: "入口", rooms: {
+        "入口": { desc: "石阶向下。", exits: { u: "上层" }, isAnchor: true, roomKind: "checkpoint", roomEvent: { kind: "checkpoint", resolved: false, options: [{ label: "上前破解机关" }] } },
+        "上层": { desc: "上层。", exits: { d: "入口" } },
+      } },
+    };
+    const { router } = mount(upRoom);
+    expect(router("上前搭话").dungeonScene).toBe(true);
+    expect(updates().some((u) => u.current === "上层")).toBe(false);
+    expect(router("上前破解机关")).toEqual({ handled: true });
+    expect(updates().some((u) => u.current === "上层")).toBe(false);
+  });
   it("读档后：路由注销、旧 run 作废，打字退回普通回合，不落盘进新存档", () => {
     const { router } = mount(MAP_RUN);
     markGameReplaced();

@@ -324,7 +324,7 @@
   }
 
   /* 地宫共屏（data-cohab="dungeon"）不全屏覆盖：留在中栏 flex 流里，下方让给主聊天框与底部输入栏 */
-  .mobile-building-root:not([data-cohab="dungeon"]) {
+  .mobile-building-root:where(:not([data-cohab="dungeon"])) {
     position: fixed !important;
     inset: 0 !important;
     z-index: 500 !important;
