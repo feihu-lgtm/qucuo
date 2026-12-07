@@ -1,13 +1,21 @@
-// WO-25C：活世界 5 张开放数据表的注册底座（纯函数、零副作用、不接运行时）。
+// WO-25C：活世界 6 张开放数据表的注册底座（纯函数、零副作用、不接运行时）。
 // 表：worldStates 世界状态断言 / districtOverrides 据点覆写(Kenshi) /
-//     situations 短期局势卡 / roamingSquads 游走编队(A-Life) / aiPackages 人物行为包。
-// 扩展包（pack）是声明式纯数据：{ id, worldStates?, districtOverrides?, situations?, roamingSquads?, aiPackages? }。
-// 未来加新势力/商队/据点结局只加数据包，不改引擎。
+//     situations 短期局势卡 / roamingSquads 游走编队(A-Life) / aiPackages 人物行为包 /
+//     situationHubs 走廊局势枢纽(ARC-5)。
+// 扩展包（pack）是声明式纯数据：{ id, worldStates?, districtOverrides?, situations?, roamingSquads?, aiPackages?, situationHubs? }。
+// 未来加新势力/商队/据点结局/局势枢纽只加数据包，不改引擎。
 
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { FACTION_NAMES } from "../../data/map/factions.js";
 
-export const LIVING_TABLES = ["worldStates", "districtOverrides", "situations", "roamingSquads", "aiPackages"];
+export const LIVING_TABLES = [
+  "worldStates",
+  "districtOverrides",
+  "situations",
+  "roamingSquads",
+  "aiPackages",
+  "situationHubs",
+];
 
 export function createLivingWorldRegistry() {
   const registry = { packs: [] };
@@ -67,6 +75,8 @@ const VALID_PREDICATES = new Set([
   "districtOwner", "flag", "questDone", "season", "situationActive", "worldState",
   // WO-25N 路遇扩展谓词（docs/_archive/路遇随机事件设计.md §九）
   "statGte", "rumorKnown", "knownEventsHere",
+  // ARC-5 局势枢纽谓词
+  "hubStage", "hubOptionDone",
 ]);
 
 // 收集 when 树（支持 all/any/not 嵌套与数组简写）里全部谓词节点。
@@ -96,6 +106,7 @@ function collectFactions(entry, out) {
   }
   walkPredicates(entry?.when, (pred) => {
     if (typeof pred.faction === "string") out.add(pred.faction);
+    if (typeof pred.b === "string") out.add(pred.b);
   });
   if (entry?.patch && typeof entry.patch.ownerFaction === "string") out.add(entry.patch.ownerFaction);
 }
@@ -106,12 +117,13 @@ export function validateWorldPacks(registry) {
   if (!registry) return ["validateWorldPacks: registry 为空"];
   const districtNames = new Set(Object.keys(QUCUO_MAP));
   const factionNames = new Set(FACTION_NAMES);
-  const wsIds = new Set(registry.worldStates.map((w) => w.id));
-  const sitIds = new Set(registry.situations.map((s) => s.id));
+  const wsIds = new Set((registry.worldStates || []).map((w) => w.id));
+  const sitIds = new Set((registry.situations || []).map((s) => s.id));
+  const hubIds = new Set((registry.situationHubs || []).map((h) => h.id));
 
-  // worldStates：谓词合法、worldState/situationActive 引用已声明
+  // worldStates：谓词合法、worldState/situationActive/hub 引用已声明
   const wsRefs = new Map(); // id -> [referenced worldState ids]（环检测用）
-  for (const ws of registry.worldStates) {
+  for (const ws of registry.worldStates || []) {
     if (!ws.label) errors.push(`worldStates「${ws.id}」缺 label`);
     const refs = [];
     walkPredicates(ws.when, (pred) => {
@@ -122,6 +134,9 @@ export function validateWorldPacks(registry) {
       }
       if (pred.type === "situationActive" && pred.id && !sitIds.has(pred.id)) {
         errors.push(`worldStates「${ws.id}」引用未声明的 situation「${pred.id}」`);
+      }
+      if ((pred.type === "hubStage" || pred.type === "hubOptionDone") && (!pred.hubId || !hubIds.has(pred.hubId))) {
+        errors.push(`worldStates「${ws.id}」引用未声明的 situationHub「${pred.hubId || "(缺 hubId)"}」`);
       }
       if (pred.type === "factionTensionGte" || pred.type === "factionPowerLte" || pred.type === "factionRepGte") {
         if (typeof pred.value !== "number") errors.push(`worldStates「${ws.id}」谓词 ${pred.type} 缺数值 value`);
@@ -150,7 +165,7 @@ export function validateWorldPacks(registry) {
   }
 
   // districtOverrides：据点存在、when 引用已声明、势力合法
-  for (const ovr of registry.districtOverrides) {
+  for (const ovr of registry.districtOverrides || []) {
     if (!districtNames.has(ovr.district)) errors.push(`districtOverrides「${ovr.id}」据点「${ovr.district}」不在 QUCUO_MAP`);
     for (const wsId of [].concat(ovr.when || [])) {
       if (!wsIds.has(wsId)) errors.push(`districtOverrides「${ovr.id}」引用未声明的 worldState「${wsId}」`);
@@ -161,7 +176,7 @@ export function validateWorldPacks(registry) {
   }
 
   // situations：durationDays > 0
-  for (const sit of registry.situations) {
+  for (const sit of registry.situations || []) {
     if (!(typeof sit.durationDays === "number" && sit.durationDays > 0)) {
       errors.push(`situations「${sit.id}」durationDays 必须为正数`);
     }
@@ -169,7 +184,7 @@ export function validateWorldPacks(registry) {
   }
 
   // roamingSquads：route 边在 QUCUO_MAP 连通、节点存在、势力合法、引用已声明
-  for (const sq of registry.roamingSquads) {
+  for (const sq of registry.roamingSquads || []) {
     const route = sq.route || [];
     if (route.length < 2) errors.push(`roamingSquads「${sq.id}」route 至少需要两个节点`);
     for (const node of route) {
@@ -197,8 +212,100 @@ export function validateWorldPacks(registry) {
   }
 
   // aiPackages：只查必填形状
-  for (const pkg of registry.aiPackages) {
+  for (const pkg of registry.aiPackages || []) {
     if (!pkg.prototype) errors.push(`aiPackages「${pkg.id}」缺 prototype`);
+  }
+
+  // situationHubs（ARC-5）：据点/势力/阶段/路线/引用静态门禁
+  for (const hub of registry.situationHubs || []) {
+    if (!hub.name) errors.push(`situationHubs「${hub.id}」缺 name`);
+    const corridor = hub.corridorDistricts || [];
+    if (corridor.length < 2) errors.push(`situationHubs「${hub.id}」corridorDistricts 至少需要两个据点`);
+    for (const d of corridor) {
+      if (!districtNames.has(d)) errors.push(`situationHubs「${hub.id}」corridorDistricts 据点「${d}」不在 QUCUO_MAP`);
+    }
+    if (!hub.anchorDistrict || !districtNames.has(hub.anchorDistrict)) {
+      errors.push(`situationHubs「${hub.id}」anchorDistrict「${hub.anchorDistrict || "(空)"}」不在 QUCUO_MAP`);
+    } else if (!corridor.includes(hub.anchorDistrict)) {
+      errors.push(`situationHubs「${hub.id}」anchorDistrict「${hub.anchorDistrict}」未包含在 corridorDistricts`);
+    }
+    for (const d of hub.badgeDistricts || []) {
+      if (!districtNames.has(d)) errors.push(`situationHubs「${hub.id}」badgeDistricts 据点「${d}」不在 QUCUO_MAP`);
+    }
+    for (const f of hub.factions || []) {
+      if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」factions 引用未知势力「${f}」`);
+    }
+    for (const side of hub.sides || []) {
+      for (const f of side?.factions || []) {
+        if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」sides「${side.id}」引用未知势力「${f}」`);
+      }
+    }
+    for (const pair of hub.rivalPairs || []) {
+      if (!Array.isArray(pair) || pair.length !== 2) {
+        errors.push(`situationHubs「${hub.id}」rivalPairs 存在非法对子`);
+        continue;
+      }
+      for (const f of pair) {
+        if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」rivalPairs 引用未知势力「${f}」`);
+      }
+    }
+    for (const actor of hub.actors || []) {
+      if (actor?.faction && !factionNames.has(actor.faction)) {
+        errors.push(`situationHubs「${hub.id}」actors「${actor.npcId}」引用未知势力「${actor.faction}」`);
+      }
+      if (actor?.district && !districtNames.has(actor.district)) {
+        errors.push(`situationHubs「${hub.id}」actors「${actor.npcId}」据点「${actor.district}」不在 QUCUO_MAP`);
+      }
+    }
+    for (const sitId of hub.blockageSituations || []) {
+      if (!sitIds.has(sitId)) errors.push(`situationHubs「${hub.id}」blockageSituations 引用未声明的 situation「${sitId}」`);
+    }
+    const stages = hub.stages || [];
+    if (stages.length === 0) errors.push(`situationHubs「${hub.id}」缺 stages 阶段定义`);
+    const stageIds = new Set();
+    for (const st of stages) {
+      if (!st?.id || !st?.label) errors.push(`situationHubs「${hub.id}」stages 有条目缺 id 或 label`);
+      else if (stageIds.has(st.id)) errors.push(`situationHubs「${hub.id}」stages 重名 id「${st.id}」`);
+      else stageIds.add(st.id);
+    }
+    const options = hub.options || [];
+    if (options.length === 0) errors.push(`situationHubs「${hub.id}」缺 options 介入路线定义`);
+    const optIds = new Set();
+    for (const opt of options) {
+      if (!opt?.id || !opt?.label) errors.push(`situationHubs「${hub.id}」options 有条目缺 id 或 label`);
+      else if (optIds.has(opt.id)) errors.push(`situationHubs「${hub.id}」options 重名 id「${opt.id}」`);
+      else optIds.add(opt.id);
+      for (const f of opt?.factions || []) {
+        if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」引用未知势力「${f}」`);
+      }
+      for (const f of Object.keys(opt?.effects?.rep || {})) {
+        if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」effects.rep 引用未知势力「${f}」`);
+      }
+      for (const f of Object.keys(opt?.effects?.power || {})) {
+        if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」effects.power 引用未知势力「${f}」`);
+      }
+      for (const [a, b] of opt?.effects?.tension || []) {
+        if (!factionNames.has(a)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」effects.tension 引用未知势力「${a}」`);
+        if (!factionNames.has(b)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」effects.tension 引用未知势力「${b}」`);
+      }
+      for (const sitId of [].concat(opt?.effects?.addSituations || [], opt?.effects?.clearSituations || []).filter(Boolean)) {
+        if (!sitIds.has(sitId)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」引用未声明的 situation「${sitId}」`);
+      }
+      for (const f of Object.keys(opt?.requirements?.minFactionRep || {})) {
+        if (!factionNames.has(f)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」minFactionRep 引用未知势力「${f}」`);
+      }
+      for (const req of opt?.requirements?.minEitherRep || []) {
+        if (req?.faction && !factionNames.has(req.faction)) {
+          errors.push(`situationHubs「${hub.id}」option「${opt.id}」minEitherRep 引用未知势力「${req.faction}」`);
+        }
+      }
+      walkPredicates(opt?.when, (pred) => {
+        if (!VALID_PREDICATES.has(pred.type)) errors.push(`situationHubs「${hub.id}」option「${opt.id}」含未知谓词「${pred.type}」`);
+        if (pred.type === "worldState" && !wsIds.has(pred.id)) {
+          errors.push(`situationHubs「${hub.id}」option「${opt.id}」引用未声明的 worldState「${pred.id}」`);
+        }
+      });
+    }
   }
 
   return errors;

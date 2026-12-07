@@ -51,6 +51,8 @@ const ENTRY_WHITELIST = new Set([
   // COOK-7A 酒窖最小视图：先落库不接 UI（工单明确禁改 src/ui，HomesteadPanel 为前端跟进项），
   // UI 接线后从此名单摘掉。
   "store/cellarView.js",
+  // ARC-5 走廊局势枢纽大地图徽章视图：纯后端视图模型先落库（工单明确禁改 JSX/CSS，前端大地图徽章接力单接线后从此名单摘掉）。
+  "store/worldHubView.js",
   "main.jsx",
   "debug/debug-main.jsx",
   "debug/debug-gamble.jsx",

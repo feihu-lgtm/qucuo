@@ -24,6 +24,7 @@ import { buildRoomNpcWithCombat } from "../npc/rules.js";
 import { resolveNpcConflict } from "../conflict/npcAutoBattle.js";
 import { adjustTension, decayTension, getTension } from "../conflict/tension.js";
 import { evalWhen, evalWorldStates } from "./evalWorld.js";
+import { HUB_LEDGER_KEY, stepHubsInWorld } from "./corridorHub.js";
 import { getRngState, setRngState, setSeed } from "../../../utils/rng.js";
 
 export const EVENT_CAP = 80;
@@ -410,6 +411,32 @@ function stepSingleBeat(state, registry) {
             w.人物动态 = dyn;
           }
           w[DAY_MARK] = day;
+        }
+        // ARC-5 走廊局势枢纽步进（在时辰/跨日新态之上确定性推演，幂等防重复落账）
+        if ((registry?.situationHubs || []).length > 0) {
+          const hubStep = stepHubsInWorld({ ...state, varTree: { ...(prev || {}), 世界: w } }, registry);
+          if (hubStep) {
+            w[HUB_LEDGER_KEY] = hubStep.hubBook;
+            if (hubStep.addSituations.length > 0) {
+              const boards = { ...(w.据点局势 || {}) };
+              for (const item of hubStep.addSituations) {
+                const sit = registry?.situations?.find((x) => x.id === item.sitId);
+                if (!sit) continue;
+                const cards = [...(boards[item.district] || [])];
+                if (!cards.some((c) => c.id === sit.id)) {
+                  cards.push({ id: sit.id, sinceDay: item.day, expireDay: item.day + (sit.durationDays || 4), sourceEventId: item.sourceEventId });
+                  boards[item.district] = cards;
+                }
+              }
+              w.据点局势 = boards;
+            }
+            if (hubStep.events.length > 0) {
+              const prevEvents = Array.isArray(w.事件录) ? w.事件录 : [];
+              const ids = new Set(prevEvents.map((e) => e?.id));
+              const fresh = hubStep.events.filter((e) => !ids.has(e.id));
+              if (fresh.length > 0) w.事件录 = [...prevEvents, ...fresh].slice(-EVENT_CAP);
+            }
+          }
         }
         return { ...(prev || {}), 世界: w };
       },
