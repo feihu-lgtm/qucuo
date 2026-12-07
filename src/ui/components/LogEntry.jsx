@@ -184,10 +184,10 @@ export default function LogEntry({
     return <div className={`${baseCls} log-map-arrive`}>{stripLeadingSpace(rawText)}</div>;
   }
 
-  // BATTLE-2：回填到位后收折的带点数占位账行——主栏只露「查招式账」小角标，点开看原始数字账。
+  // BATTLE-2：回填到位后的带点数占位账行——「查招式账」默认展开、正常字号，玩家不用逐个点开；需要时仍可点标签收起。
   if (entry.folded) {
     return (
-      <details className={`${baseCls} log-ledger-fold`}>
+      <details className={`${baseCls} log-ledger-fold`} open>
         <summary className="log-ledger-fold-tag">查招式账</summary>
         <span className="log-ledger-fold-text">{stripLeadingSpace(rawText)}</span>
       </details>
@@ -261,8 +261,10 @@ export default function LogEntry({
     ? trimmedForDisplay.replace(/\s*▌\s*$/, "")
     : trimmedForDisplay;
 
-  // 正文叙事段落切分：只有识别到明确说话人且未切成纯文时才给对白段挂头像，其余照常居中/缩进渲染
-  if (isDesc && dialoguePortraitMode !== "off" && knownSpeakers.length > 0) {
+  // 正文叙事段落切分：只有识别到明确说话人且未切成纯文时才给对白段挂头像，其余照常居中/缩进渲染。
+  // 战报回填段（duel- 回填键的 fillProse）是战斗叙事，段首是同伴名也不挂对白头像框，保持整段流畅排版。
+  const isBattleProse = !!entry.fillProse && /^duel-/.test(String(entry.fillKey || ""));
+  if (isDesc && dialoguePortraitMode !== "off" && knownSpeakers.length > 0 && !isBattleProse) {
     const blocks = splitNarrativeParagraphs(displayText, knownSpeakers);
     if (blocks.some((b) => b.kind === "dialogue")) {
       return (

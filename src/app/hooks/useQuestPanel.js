@@ -11,6 +11,8 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { questAdvanceBlocker, questNotYetReason } from "../../domain/rules/quests/legworkGate.js";
 import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
 import { narrateBeat } from "./narrativeBeat.js";
+import { choiceDisplayLabel } from "../../domain/rules/quests/immersionText.js";
+import { hasApiKey } from "../../engine/ports/storyteller.js";
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, { questId, flag }, result) {
   return applyResult(null, () => {
@@ -44,7 +46,7 @@ export function runQuestChoice(ctx, entry, choice) {
   return applyResult(null, () => resolveQuestChoice(ctx, entry, choice), { feature: "quest.choose" });
 }
 
-async function resolveQuestChoice({
+export async function resolveQuestChoice({
   act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,
   setActivePersuasion, captureUndo, forceAdvanceQuest,
   
@@ -68,13 +70,14 @@ async function resolveQuestChoice({
   }
   // 战斗分支在剧本模式下也真打，不交给叙事代判输赢。
   if (!quest.localOnly && apiCfg.questTriggerMode === "script" && !(choice.resolve === "combat" && choice.combatNpc)) {
-    act(`（关于「${quest.title}」）我选择：${choice.label}`);
+    act(`（关于「${quest.title}」）我选择：${choiceDisplayLabel(choice)}`);
     return;
   }
   const resolve = choice.resolve || "auto";
 
   if (resolve === "combat" && choice.combatNpc) {
-    addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choice.label}` }]);
+    addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choiceDisplayLabel(choice)}` }]);
+    await narratePreBattle({ act, addLog }, quest, stage, choice);
     // aftermath：打赢后叙事段要写的收尾（怎么作结、怎么回归），见 useDuel.duelFinishHandler
     setPendingQuestBranch({
       questId: quest.id,
@@ -91,12 +94,12 @@ async function resolveQuestChoice({
   }
 
   if (resolve === "talk" && choice.persuade) {
-    addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choice.label}` }]);
+    addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choiceDisplayLabel(choice)}` }]);
     setActivePersuasion({ persuade: choice.persuade, questId: quest.id, flag: choice.flag });
     return;
   }
 
-  const choiceActResult = await act(`❢ ${quest.title}：${choice.label}`, [], { forcedEvent: `${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choice.label}）`, forcedEventNpc: choice.deliverTo || quest.giver, keepUndo: true });
+  const choiceActResult = await act(`❢ ${quest.title}：${choiceDisplayLabel(choice)}`, [], { forcedEvent: `${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choiceDisplayLabel(choice)}）`, forcedEventNpc: choice.deliverTo || quest.giver, keepUndo: true });
   if (!choiceActResult?.ok || choiceActResult.narrated === false) {
     addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
     return;
@@ -112,9 +115,44 @@ async function resolveQuestChoice({
   }
   const nextHint = nextStageHintLine(quest, gameStore.getState().questProgress?.[quest.id]);
   addLog([
-    { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choice.label}` },
+    { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choiceDisplayLabel(choice)}` },
     ...(nextHint ? [nextHint] : [{ t: "sys", text: `  〔详情可查任务面板〕` }]),
   ]);
+}
+
+// 任务战斗抉择的开战前过场：拉起切磋界面之前先写一段紧凑过场——主角挺身亮明立场、盟友又惊又喜、
+// 对手恼羞成怒扑上，画面定格在一触即发；不写战斗过程与胜负，也不推进任务旗标。
+// 走结算轮叙事（settle：跳过判官，不落旗标），提示词优先读 choice.preBattle；没配 AI 或写失败时
+// 只落一行简短过场，绝不卡住开打。
+export function preBattlePrompt(quest, stage, choice) {
+  if (typeof choice?.preBattle === "string" && choice.preBattle.trim()) return choice.preBattle.trim();
+  const foe = choice?.combatNpc?.name || "对手";
+  const ally = choice?.allyName || stage?.giver || quest?.giver || "";
+  return [
+    `开战前的过场：${stage?.description || ""}`,
+    `玩家的选择：${choiceDisplayLabel(choice)}。`,
+    `写一段紧凑的开战前过场：你挺身而出、亮明立场（比如喊一声「我来助你」）${ally ? `，${ally}又惊又喜` : ""}，${foe}恼羞成怒扑了上来，画面定格在一触即发的那一刻。`,
+    "只写到开打之前：不写任何招式交锋与胜负结果，不替任务下结论。",
+  ].join("");
+}
+
+export function preBattleFallback(choice) {
+  const foe = choice?.combatNpc?.name || "对手";
+  return { t: "desc", text: `  你一步跨上前去，亮明了立场。${foe}脸色一沉，转身朝你扑来，一场恶斗一触即发。` };
+}
+
+export async function narratePreBattle({ act, addLog }, quest, stage, choice) {
+  let r = null;
+  if (hasApiKey()) {
+    try {
+      r = await act(`❢ ${quest.title}：${choiceDisplayLabel(choice)}`, [], {
+        settle: true, keepUndo: true, silentCmd: true,
+        forcedEvent: preBattlePrompt(quest, stage, choice),
+        forcedEventNpc: choice.combatNpc?.name || quest.giver,
+      });
+    } catch { r = null; }
+  }
+  if (!r?.ok || r.narrated === false) addLog([preBattleFallback(choice)]);
 }
 
 // 本地任务同守「叙事先行」：系统先裁决能否推进，预制 narration/description
@@ -127,8 +165,8 @@ export async function narrateLocalStage({ act, addLog, captureUndo }, quest, cho
     addLog,
     captureUndo,
     adjudicate: () => playLocalQuestStage(gameStore.getState(), quest, choice?.label),
-    narrate: (pre) => act(`❢ ${quest.title}${choice ? `：${choice.label}` : ""}`, [], {
-      forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choice.label}）` : pre.narrationPrompt,
+    narrate: (pre) => act(`❢ ${quest.title}${choice ? `：${choiceDisplayLabel(choice)}` : ""}`, [], {
+      forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choiceDisplayLabel(choice)}）` : pre.narrationPrompt,
       forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
       keepUndo: true,
       deliveredItems: delivery ? [delivery.item] : undefined,

@@ -3219,7 +3219,8 @@
 }
 
 /* BATTLE-2：回填后收折的招式账（带点数的占位行） */
-.log-ledger-fold { margin: 0 0 4px; font-size: 0.78em; opacity: 0.72; }
+/* 查招式账默认展开、不缩放字号：标签作小标题，账行与正文同字号，只用次要色区分 */
+.log-ledger-fold { margin: 0 0 4px; color: var(--text-dim); }
 .log-ledger-fold-tag { cursor: pointer; display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; list-style: none; }
 .log-ledger-fold-tag::-webkit-details-marker { display: none; }
 .log-ledger-fold-text { display: block; margin-top: 2px; white-space: pre-wrap; }
