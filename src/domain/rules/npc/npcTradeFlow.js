@@ -85,7 +85,7 @@ function roundSilver(val) {
   return Math.round(val + 1e-9);
 }
 
-export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = false, npc = null } = {}) {
+export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = false } = {}) {
   // 三锁神器（noShop/uniqueArtifact 名录旗）随身货架一样不卖——与商店/掉落/礼物池同口径，
   // 防卷册/双栖神兵经买入旁路复制（LORE-1 Review 修）。
   const catEntry = CATALOG_INDEX[entry?.name];
@@ -96,20 +96,15 @@ export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = 
   const base = carryBasePrice(entry);
   const mod = priceModFor(entry, priceMod);
   const combinedDisc = Math.max(0.4, affectionBuyDiscount(affection) * (isCompanion ? 0.8 : 1));
-  // 无套利不变量：折后买入价绝不低于同好感/同队友下卖给该 NPC 的收购价，也不低于卖回货架时的实付回购价。
-  const effectiveSellBase = entry?.sellPrice ?? catEntry?.sellPrice ?? 0;
-  const sellFloor = effectiveSellBase > 0
-    ? quoteSell(npc, { ...entry, sellPrice: effectiveSellBase }, affection, { isCompanion })
+  // 回购下限：只对玩家卖回货架、带 buybackFloor 的回购件托底，绝不用 sellCoefOf 抬高 NPC 原生货价。
+  const buybackFloor = Number.isFinite(entry?.buybackFloor) && entry.buybackFloor > 0
+    ? entry.buybackFloor
     : 0;
-  const repurchaseFloor = Number.isFinite(entry?.repurchaseFloor) && entry.repurchaseFloor > 0
-    ? entry.repurchaseFloor
-    : 0;
-  const noArbitrageFloor = Math.max(sellFloor, repurchaseFloor);
   const priced = (tierMult, allowZero = false) => {
-    if (allowZero && !(base > 0) && !(noArbitrageFloor > 0)) return 0;
+    if (allowZero && !(base > 0) && !(buybackFloor > 0)) return 0;
     const raw = roundSilver(base * tierMult * mod * combinedDisc);
     const floor = roundSilver(base * mod * 0.4);
-    return Math.max(1, floor, raw, noArbitrageFloor);
+    return Math.max(1, floor, raw, buybackFloor);
   };
   if (entry?.slot === "mount") return { mode: "mount", price: null };
   if (cherish >= 80) {
@@ -121,11 +116,20 @@ export function quoteBuy(entry, affection = 0, priceMod = null, { isCompanion = 
   return { mode: "normal", price: priced(1, true) };
 }
 
-/** 卖出报价：玩家行囊件的 sellPrice × sellCoef，取整；0 价为不收。 */
-export function quoteSell(npc, item, affection = 0, { isCompanion = false } = {}) {
+/** 卖出报价：玩家行囊件的 sellPrice × sellCoef，取整；0 价为不收，且不超过同条件买入价防套利。 */
+export function quoteSell(npc, item, affection = 0, { isCompanion = false, priceMod = null } = {}) {
   const base = item?.sellPrice ?? 0;
   if (!(base > 0)) return 0;
-  return Math.max(1, roundSilver(base * sellCoefOf(npc, affection, { isCompanion })));
+  const raw = Math.max(1, roundSilver(base * sellCoefOf(npc, affection, { isCompanion })));
+  const itemBuyBase = carryBasePrice(item);
+  if (itemBuyBase > 0) {
+    const buyCap = quoteBuy(
+      { ...item, price: itemBuyBase, slot: "bag", sellable: true, cherish: 0, buybackFloor: 0 },
+      affection, priceMod, { isCompanion },
+    ).price;
+    if (buyCap != null && buyCap > 0) return Math.min(raw, buyCap);
+  }
+  return raw;
 }
 
 /**
@@ -137,7 +141,7 @@ export function buildCarryShelf(npc, affection = 0, priceMod = null, { isCompani
   for (const raw of npc?.carriedItems || []) {
     if (raw?.stolen || raw?.dropped) continue;
     const entry = normalizeCarryEntry(npc, raw);
-    const quote = quoteBuy(entry, affection, priceMod, { isCompanion, npc });
+    const quote = quoteBuy(entry, affection, priceMod, { isCompanion });
     const buyable = quote.price != null;
     const shelfEntry = {
       ...entry,
@@ -174,7 +178,7 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
   const entry = normalizeCarryEntry(npc, live);
   // WO-25H：实收价必须与货架展示价同口径——物价倍率一份不少叠进来，
   // 不然加价局买得起却收原价（倒找差价），降价局按高价收还多扣钱。
-  const quote = quoteBuy(entry, affection, priceMod, { isCompanion, npc });
+  const quote = quoteBuy(entry, affection, priceMod, { isCompanion });
   if (quote.mode === "mount") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往身后一护——这不算货。` }] };
   if (quote.price == null) return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往怀里一收——这是不出手的东西。` }] };
   if (money < quote.price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${entry.name}」要 ${quote.price} 两。` }] };
@@ -202,12 +206,12 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
  * 货入对方 bag 槽、清 stolen/dropped 记位（重入流通）；台账记 bought——
  * 下回可被 steal/drop，闭环成立。
  */
-export function sellToNpcCarry(npc, item, { affection = 0, isCompanion = false } = {}) {
+export function sellToNpcCarry(npc, item, { affection = 0, isCompanion = false, priceMod = null } = {}) {
   // 三锁神器拒收：买入即不可回购（quoteBuy 拒售），收下会造「物在对方、账在玩家」死账（LORE-1 Review 修）
   if (item?.scrollId || item?.uniqueArtifact || item?.noShop) {
     return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}连连摆手——这样的东西，谁也不敢收。` }] };
   }
-  const price = quoteSell(npc, item, affection, { isCompanion });
+  const price = quoteSell(npc, item, affection, { isCompanion, priceMod });
   if (!(price > 0)) return { ok: false, logs: [{ t: "sys", text: `  ${npc?.name || "对方"}不收「${item?.name || "这个"}」。` }] };
   // 撕掉日更货架标签——进了对方杂账袋就不再受每日 reconcile 上下架约束，
   // 不然玩家今天买回昨天卖给小贩的货，会被当隔夜日更货下架（回购路断）
@@ -216,9 +220,9 @@ export function sellToNpcCarry(npc, item, { affection = 0, isCompanion = false }
     ...itemRest,
     id: item.id || `${npc.id}_buy_${item.name}`,
     slot: "bag", sellable: true, cherish: 0,
-    // 无套利护栏：货架底价取原底价与实付收购价之大者，并锁死 repurchaseFloor 防折后回购刷银
+    // 无套利护栏：货架底价取原底价与实付收购价之大者，并标 buybackFloor 锁死回购下限
     price: Math.max(carryBasePrice(item), price),
-    repurchaseFloor: price,
+    buybackFloor: price,
     stolen: false, dropped: false, equipped: false,
   };
   const nextCarriedItems = [...(npc.carriedItems || []), bagEntry];

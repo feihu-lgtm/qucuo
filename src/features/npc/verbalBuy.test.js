@@ -1,7 +1,6 @@
 // SHOP-1 口述成交与交易后货架刷新。
 import { describe, expect, it } from "vitest";
 import { buyStockFromShop, refreshTradingShop, settleVerbalPurchase, tradeIntentReceipt } from "./verbalBuy.js";
-import { tradeWithNpc } from "./exchange.js";
 
 const LAOSUN = {
   id: "resident_laosun", name: "老孙", innerRoom: "老孙饭馆", title: "饭馆掌柜", levelCap: 1,
@@ -51,5 +50,122 @@ describe("交易面板", () => {
     expect(after.items.find((i) => i.stock && i.name === "熊曲鱼汤面").qty).toBe(noodle.qty - 1);
     // 招牌货只在今日货里出，随身之物里不重复
     expect(shop.items.filter((i) => i.name === "熊曲鱼汤面")).toHaveLength(1);
+  });
+});
+
+import { findTradeTarget, tradeWithNpc, updateCompanionCarriedItems } from "./exchange.js";
+import { buyFromNpcCarry, sellToNpcCarry } from "../../domain/rules/npc/npcTradeFlow.js";
+
+describe("PR #933 随行队友交易落账与远地留守拦截", () => {
+  it("招募后不在 room.npcs 的随行队友（元朵朵）：开摊补货写回 companionState，且买卖与刷新正常落账", () => {
+    const state = {
+      time: 6,
+      char: { name: "主角", money: 1000, special: { 智谋: 5, 魅力: 5 } },
+      inv: [{ id: "p_tea", name: "边茶饼", category: "misc", sellPrice: 20, buyPrice: 40 }],
+      room: { id: "tiandu_sq", name: "天都镇", npcs: [] },
+      innerRoomName: null,
+      npcState: {},
+      varTree: { 角色: { 元朵朵: { 好感度: 80 } } },
+      companionState: {
+        imported_元朵朵: {
+          unlocked: true,
+          active: true,
+          label: "元朵朵",
+          data: { id: "imported_元朵朵", name: "元朵朵", carriedItems: [] },
+        },
+        snowLeopard: {
+          unlocked: true,
+          active: false,
+          form: "human",
+          humanName: "白栖雪",
+          data: { id: "snowLeopard", name: "雪豹", carriedItems: [{ id: "sl_1", name: "雪莲", category: "misc", slot: "bag", price: 50 }] },
+        },
+      },
+    };
+    // 化形名同样能经 findTradeTarget 命中随行队友
+    const baiTarget = findTradeTarget(state, { npcName: "白栖雪" });
+    expect(baiTarget?.source).toBe("companion");
+    expect(baiTarget?.companionKey).toBe("snowLeopard");
+    expect(baiTarget?.npc.carriedItems[0].name).toBe("雪莲");
+
+    // 开摊：元朵朵触发日更补货，补货结果经 changes.companionState 持久化
+    const opened = tradeWithNpc(state, { id: "imported_元朵朵", name: "元朵朵", companion: true, carriedItems: [] });
+    expect(opened.shop).toBeTruthy();
+    expect(opened.shop.isCompanion).toBe(true);
+    expect(opened.changes?.companionState?.imported_元朵朵?.data?.carriedItems?.length).toBeGreaterThan(0);
+
+    const afterOpen = {
+      ...state,
+      companionState: opened.changes.companionState,
+      npcState: opened.changes.npcState,
+    };
+    const target = findTradeTarget(afterOpen, opened.shop);
+    expect(target?.source).toBe("companion");
+    expect(target?.companionKey).toBe("imported_元朵朵");
+
+    // 买入一件并写回 companionState，再 refreshTradingShop 仍保持开摊且该件已下架
+    const buyItem = opened.shop.items.find((i) => !i.notForSale && !i.stock);
+    expect(buyItem).toBeTruthy();
+    const buyRes = buyFromNpcCarry(target.npc, buyItem, { affection: 80, money: 1000, isCompanion: true });
+    expect(buyRes.ok).toBe(true);
+    const afterBuy = {
+      ...afterOpen,
+      companionState: updateCompanionCarriedItems(afterOpen.companionState, target.companionKey, buyRes.nextCarriedItems),
+    };
+    expect(afterBuy.companionState.imported_元朵朵.data.carriedItems.some((i) => i.id === buyItem.id)).toBe(false);
+    const refreshedAfterBuy = refreshTradingShop(afterBuy, opened.shop);
+    expect(refreshedAfterBuy).toBeTruthy();
+    expect(refreshedAfterBuy.items.some((i) => i.id === buyItem.id)).toBe(false);
+
+    // 卖出一件并写回 companionState，再 refreshTradingShop 货架出现回购件且不低于卖价
+    const targetForSell = findTradeTarget(afterBuy, opened.shop);
+    const sellRes = sellToNpcCarry(targetForSell.npc, state.inv[0], { affection: 80, isCompanion: true });
+    expect(sellRes.ok).toBe(true);
+    const afterSell = {
+      ...afterBuy,
+      companionState: updateCompanionCarriedItems(afterBuy.companionState, targetForSell.companionKey, sellRes.nextCarriedItems),
+    };
+    const refreshedAfterSell = refreshTradingShop(afterSell, opened.shop);
+    const soldBack = refreshedAfterSell.items.find((i) => i.id === "p_tea");
+    expect(soldBack).toBeTruthy();
+    expect(soldBack.buyPrice).toBeGreaterThanOrEqual(sellRes.price);
+  });
+
+  it("远地留守队友从队伍详单开摊（入参未带 npc.stationed）直接拒收且不触发补货", () => {
+    const baseState = {
+      time: 6,
+      char: { name: "主角", money: 1000 },
+      inv: [],
+      room: { id: "tiandu_sq", name: "天都镇", npcs: [] },
+      innerRoomName: null,
+      npcState: {},
+      varTree: {},
+      companionState: {
+        imported_元朵朵: {
+          unlocked: true,
+          active: false,
+          label: "元朵朵",
+          stationed: { district: "打箭炉", roomId: "dajianlu_inn", roomName: "客栈" },
+          data: { id: "imported_元朵朵", name: "元朵朵", carriedItems: [] },
+        },
+      },
+    };
+    // 跨据点隔空开摊被拒且不写补货
+    const crossDistrict = tradeWithNpc(baseState, { id: "imported_元朵朵", name: "元朵朵", companion: true });
+    expect(crossDistrict.shop).toBeUndefined();
+    expect(crossDistrict.changes).toBeUndefined();
+    expect(crossDistrict.logs[0].text).toContain("留守");
+    expect(findTradeTarget(baseState, { npcId: "imported_元朵朵", npcName: "元朵朵" })).toBeNull();
+
+    // 同据点不同内层房同样被拒且不写补货
+    const diffInner = {
+      ...baseState,
+      room: { id: "dajianlu", name: "打箭炉", npcs: [] },
+      innerRoomName: "集市",
+    };
+    const crossInner = tradeWithNpc(diffInner, { id: "imported_元朵朵", name: "元朵朵", companion: true });
+    expect(crossInner.shop).toBeUndefined();
+    expect(crossInner.changes).toBeUndefined();
+    expect(crossInner.logs[0].text).toContain("留守");
   });
 });
