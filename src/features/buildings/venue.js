@@ -26,6 +26,7 @@ import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
 import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
 import { busySnackEligible, nextBusySnack, recordBusySnack } from "../../domain/rules/companion/suTangKitchen.js";
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
+import { terroirSynergyBonus } from "../../domain/rules/economy/terroirResonance.js";
 
 // 烹饪分赠（合稿「丐帮·七、7.1」加分行为 4）：在破庙大灶亲手烹饪分赠流民、
 // 请严九斤品鉴，丐帮三星分舵 +4，严九斤/白婶好感微增。菜不分出去自己吃就无此收益。
@@ -95,7 +96,7 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
   const patina = patinaEffectOf(ledger, pot.name);
   const scoreInput = {
     special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
-    synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state),
+    synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state) + terroirSynergyBonus(state.varTree, usedItems),
   };
   const score = cookScore(scoreInput);
   // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底；

@@ -4,6 +4,7 @@ import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map
 import { tomeAmbushRule } from "../../domain/rules/lore/tomeAmbush.js";
 import { tomeHolderCarryRule } from "../../domain/rules/lore/heavenlyTome.js";
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
+import { terroirResonanceRule } from "../../domain/rules/economy/terroirResonance.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
@@ -155,6 +156,7 @@ export function useWorldRulesRunner({
         copyrightRoyaltyRule,
         livelihoodAdvanceRule,
         pouchFreshnessRule,
+        terroirResonanceRule,
         estateStartRule,
         tomeLedgerRule,
         estateAnnouncementRule,
