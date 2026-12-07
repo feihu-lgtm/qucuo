@@ -7,6 +7,7 @@ import { getApiModel } from "./apiModel.js";
 import { parseRetryAfter } from "./retryAfter.js";
 import { getSamplingHeaders } from "./samplingTags.js";
 import { scrubCredentialPatterns } from "./textRedaction.js";
+import { splitHistoryAnchor } from "./promptCache.js";
 import {
   API_TYPES, applyThinkingAnthropic, applyThinkingGemini, applyThinkingOpenAI,
   clampMaxTokensForProvider, DEFAULT_CALL_TOKEN_LIMITS, migrateProvider,
@@ -236,23 +237,17 @@ function buildAnthropicSystem(systemPrompt) {
   ));
 }
 
+// CACHE-2 断点对齐（promptCache.js）：只有首条历史的 [前情提要] 锚段带 cache_control；
+// [近期前情]/[最近对话] 尾段与之后的 11 号位动态块、最新指令一律不打标——动态内容不进缓存段。
 function buildAnthropicMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 2) return messages;
   const first = messages[0];
-  if (first?.role !== "user" || typeof first.content !== "string" || !first.content.startsWith("[前情提要]")) {
-    return messages;
-  }
-  const c = first.content;
-  const splitIdx = ["\n\n[近期前情]", "\n\n[最近对话]"]
-    .map((marker) => c.indexOf(marker))
-    .filter((idx) => idx > 0)
-    .sort((a, b) => a - b)[0];
-  const cachedContent = splitIdx > 0
-    ? [
-      { type: "text", text: c.slice(0, splitIdx), cache_control: { type: "ephemeral" } },
-      { type: "text", text: c.slice(splitIdx) },
-    ]
-    : [{ type: "text", text: c, cache_control: { type: "ephemeral" } }];
+  const split = first?.role === "user" ? splitHistoryAnchor(first.content) : null;
+  if (!split) return messages;
+  const cachedContent = [
+    { type: "text", text: split.anchor, cache_control: { type: "ephemeral" } },
+    ...(split.tail ? [{ type: "text", text: split.tail }] : []),
+  ];
   return [{ ...first, content: cachedContent }, ...messages.slice(1)];
 }
 
