@@ -72,3 +72,32 @@ describe("地宫共屏在手机端不全屏覆盖（PR #925 Review）", () => {
     expect(COHAB_CSS).toMatch(/@media \(max-width: 767px\) \{[\s\S]*\.mobile-building-root\[data-cohab="dungeon"\] \{ max-height: 60%; \}/);
   });
 });
+
+// 同时挂 mobile-building-root 与 mobile-building-minimized-root（最小化赌石台）：最小化规则须照旧胜出（PR #925 Review）。
+// jsdom 不跑 @media，这里按 CSS 选择器优先级 + 源码先后判定层叠结果。
+function specificity(selector) {
+  const s = selector.replace(/:where\([^)]*(?:\([^)]*\))?[^)]*\)/g, ""); // :where() 不计优先级
+  const ids = (s.match(/#[\w-]+/g) || []).length;
+  const cls = (s.match(/\.[\w-]+|\[[^\]]+\]|:(?!:)[\w-]+(?:\([^)]*\))?/g) || []).length;
+  const types = (s.replace(/\.[\w-]+|\[[^\]]+\]|:[\w-]+(?:\([^)]*\))?|#[\w-]+/g, " ").match(/[a-z][\w-]*/gi) || []).length;
+  return ids * 10000 + cls * 100 + types;
+}
+describe("最小化赌石台在手机端不被地宫排除规则压住", () => {
+  const rootSel = '.mobile-building-root:where(:not([data-cohab="dungeon"]))';
+  const minSel = ".mobile-building-minimized-root";
+  it("排除规则不加优先级（与旧 .mobile-building-root 同为一类），且最小化规则写在其后", () => {
+    expect(specificity(rootSel)).toBe(specificity(".mobile-building-root"));
+    expect(specificity(minSel)).toBeGreaterThanOrEqual(specificity(rootSel));
+    expect(specificity('.mobile-building-root:not([data-cohab="dungeon"])')).toBeGreaterThan(specificity(minSel)); // 旧写法确会压住
+    const rootAt = MOBILE_CSS.indexOf(`${rootSel} {`);
+    const minAt = MOBILE_CSS.indexOf(`${minSel} {`);
+    expect(rootAt).toBeGreaterThan(-1);
+    expect(minAt).toBeGreaterThan(rootAt);
+  });
+  it("最小化规则把全屏遮罩收成零尺寸透明、不挡点击", () => {
+    const block = MOBILE_CSS.slice(MOBILE_CSS.indexOf(`${minSel} {`), MOBILE_CSS.indexOf("}", MOBILE_CSS.indexOf(`${minSel} {`)));
+    for (const decl of ["position: absolute !important", "width: 0 !important", "height: 0 !important", "background: transparent !important", "pointer-events: none !important"]) {
+      expect(block).toContain(decl);
+    }
+  });
+});
