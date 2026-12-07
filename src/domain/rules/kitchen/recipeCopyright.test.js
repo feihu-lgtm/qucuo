@@ -160,3 +160,19 @@ describe("recipeCopyright 版权契约", () => {
     expect(hashSeed("a")).not.toBe(hashSeed("b"));
   });
 });
+
+describe("复刻高分不抬版权日薪档（#920 Review）", () => {
+  it("84 分登记的私房菜复刻打出 90 分：图鉴最好一回 90，签约仍按登记分 84 定档", async () => {
+    const { signContract, signCopyrightFromFact, royaltyOf } = await import("./recipeCopyright.js");
+    const { flavorCompendium } = await import("../../../store/culinaryCompendiumView.js");
+    const recipe = { name: "雪夜一刀", techniqueId: "烤", flavorId: null, fingerprint: "烤|-|牦牛腱子肉", score: 84, bestScore: 90 };
+    expect(royaltyOf(84)).toBeLessThan(royaltyOf(90));
+    const signed = signContract({ privateRecipes: [recipe] }, null, { recipe: "雪夜一刀", venueKey: "锦官城·醉仙楼", day: 5 });
+    expect(signed.entry.royalty).toBe(royaltyOf(84));
+    const tree = signCopyrightFromFact({ 世界: { 灶艺: { privateRecipes: [recipe] } } }, "锦官城", 5);
+    const contract = Object.values(tree.世界.灶艺).find((v) => v?.contracts)?.contracts[0];
+    expect(contract.royalty).toBe(royaltyOf(84));
+    const shown = flavorCompendium({ varTree: { 世界: { 灶艺: { privateRecipes: [recipe] } } } }).privateRecipes[0];
+    expect(shown).toMatchObject({ score: 90, registeredScore: 84 });
+  });
+});

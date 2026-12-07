@@ -2083,3 +2083,64 @@
   .image-lightbox-nav { width: 28px; height: 44px; }
   .character-create-portrait-zoom { width: 26px; height: 26px; opacity: 0.9; }
 }
+
+/* COOK-8B《百味锅谱》《风物食志》四页签（CulinaryCompendium.jsx）——夜色令牌，零硬编码颜色 */
+.cook-cmp-group { margin-bottom: 14px; }
+.cook-cmp-group-title {
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  letter-spacing: 2px;
+  margin: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 3px;
+}
+.cook-cmp-card {
+  background: var(--bg-item);
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.cook-cmp-card[data-owned="false"],
+.cook-cmp-cell[data-owned="false"] { opacity: 0.55; }
+.cook-cmp-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cook-cmp-name { color: var(--text); font-size: var(--fs-base); }
+.cook-cmp-name[data-quality="白"] { color: var(--quality-white); }
+.cook-cmp-name[data-quality="绿"] { color: var(--quality-green); }
+.cook-cmp-name[data-quality="蓝"] { color: var(--quality-blue); }
+.cook-cmp-name[data-quality="紫"] { color: var(--quality-purple); }
+.cook-cmp-name[data-quality="橙"] { color: var(--quality-orange); }
+.cook-cmp-name[data-quality="红"] { color: var(--quality-red); }
+.cook-cmp-meta { color: var(--text-dim); font-size: var(--fs-xs); }
+.cook-cmp-state { margin-left: auto; color: var(--text-sub); font-size: var(--fs-xs); }
+.cook-cmp-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.cook-cmp-tag {
+  border: 1px solid var(--hairline);
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.cook-cmp-line { color: var(--text-sub); font-size: var(--fs-sm); line-height: var(--lh-snug); margin-top: 3px; }
+.cook-cmp-dim { color: var(--text-dim); }
+.cook-cmp-desc { color: var(--text-dim); font-size: var(--fs-xs); margin-top: 4px; line-height: var(--lh-snug); }
+.cook-cmp-star { color: var(--quality-orange); letter-spacing: 1px; }
+.cook-cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+}
+.cook-cmp-cell {
+  background: var(--bg-item);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

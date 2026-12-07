@@ -73,7 +73,7 @@ describe("百味谱", () => {
     expect(v.counts.techniques).toBeGreaterThanOrEqual(9);
     expect(v.techniques.find((t) => t.id === "炒").unlocked).toBe(true);
     expect(v.flavors.find((f) => f.id === "xianxiang")).toMatchObject({ unlocked: true, uses: 2 });
-    expect(v.privateRecipes).toEqual([{ name: "试炼菜", techniqueId: "炖", flavorId: null, score: 88 }]);
+    expect(v.privateRecipes).toEqual([{ name: "试炼菜", techniqueId: "炖", flavorId: null, score: 88, registeredScore: 88 }]); // score 为「最好一回」（bestScore 回落登记分），registeredScore 为登记分
     expect(v.counts.techniques).toBe(9); // 九门基础技法开局即会，加练成计入
   });
 });

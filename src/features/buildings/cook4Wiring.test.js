@@ -31,6 +31,25 @@ describe("venue cookMeal COOK-4 接线", () => {
     // 同系 80+ 或不足都起码保留 streak 语义账（烂分断连最多归零但对象在）
     expect(acc?.patina?.["溪边旧铁锅"].level).toBe(1);
   });
+  it("复刻私房菜打出更高分只记 bestScore，登记分 score 不动；更低分复刻不动最好一回", () => {
+    const seedWith = (score, bestScore) => baseState({ room: { name: "鱼定村" }, varTree: { 世界: { 灶艺: {
+      privateRecipes: [{ name: "旧谱菜", techniqueId: "炖", flavorId: null, fingerprint: "炖|-|牦牛腱子肉", score, ...(bestScore != null ? { bestScore } : {}) }],
+    } } } });
+    const run = (score, bestScore) => {
+      const st = seedWith(score, bestScore);
+      const acc = applyVt(st, cook(st)).varTree.世界.灶艺;
+      return { entry: acc.privateRecipes.find((e) => e.name === "旧谱菜"), total: acc.dishes.at(-1).score };
+    };
+    const low = run(1);
+    expect(low.total).toBeGreaterThan(1);
+    expect(low.entry.score).toBe(1); // 登记分一字不动（版权定档凭它）
+    expect(low.entry.bestScore).toBe(low.total); // 最好一回记更高分
+    const high = run(999);
+    expect(high.entry).toMatchObject({ score: 999 });
+    expect(high.entry.bestScore).toBeUndefined();
+    const kept = run(1, 999);
+    expect(kept.entry).toMatchObject({ score: 1, bestScore: 999 }); // 已有更高的最好一回，不被低分冲掉
+  });
   it("评分行带四档档位字", () => {
     const r = cook(baseState());
     const line = r.logs.find((l) => l.text.includes("灶上评分"));
