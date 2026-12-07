@@ -92,6 +92,30 @@ describe("buildNpcSoulFrames", () => {
     expect(frame.text).not.toContain("村口打过照面");
   });
 
+  it("双账并读：心账恩怨之外，旧账最新一句具体事也上屏（金蛋嫁妆玩笑修复口径）", () => {
+    const vt = {
+      角色: {
+        元朵朵: {
+          好感度: 49,
+          心账: [
+            { tag: "恩", summary: "搭话投机", turn: 202 },
+            { tag: "恩", summary: "搭话投机", turn: 284 },
+          ],
+          旧账: {
+            lines: ["喜纳少侠所赠核桃糕，许诺若能寻来甜口山果，车中零碎物件任少侠挑选。", "向少侠澄清几车机关货纯为行商本钱，并非远嫁填房的嫁妆。"],
+            updatedTurn: 285,
+          },
+        },
+      },
+    };
+    const frame = buildNpcSoulFrames({ visibleNpcs: [{ name: "元朵朵", personality: "娇憨仗义" }], varTree: vt, time: 285 })[0];
+    expect(frame.text).toContain("心里记着账：恩——搭话投机；恩——搭话投机");
+    expect(frame.text).toContain("最近还记着：向少侠澄清几车机关货纯为行商本钱，并非远嫁填房的嫁妆。");
+    // 澄清句是玩笑语境的锚（嫁妆是玩笑、已当面否认），不是订婚事实——原句照录即可，不改写。
+    expect(frame.text).not.toContain("订婚");
+    expect(frame.text).not.toContain("已给嫁妆");
+  });
+
   it("WO-25A：带伤/名器时装束与伤势渲染准确", () => {
     const npc = {
       ...NPCS[0],

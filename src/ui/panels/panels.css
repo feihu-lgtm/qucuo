@@ -210,7 +210,7 @@
 /* ui/panels/right/ProfileModule.jsx */
 .profile-avatar-card {
   width: 90px;
-  aspect-ratio: 2/3;
+  aspect-ratio: 1/1;
   border-radius: 0;
   overflow: hidden;
   border: 1px solid var(--border);

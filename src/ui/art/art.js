@@ -23,7 +23,7 @@ import {
   OUTLAW_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
-import { npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
+import { isPrivateMoment, npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
 
 const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const BASE = `${ROOT}art/`;
@@ -83,7 +83,9 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
   // v0.24.20 三档回退链：v3 档有 V3 图用 V3，无 V3（男侠/未登记）落清凉，再无落常服。
   // 登记了 v3蒙眼 池的 NPC（元朵朵）在漏斗内按游戏日轮换池内姿态——无显式 variant 时
   // 图鉴/按名直取处同样拿到 v3 池，不用各消费点各写；显式 variantKey（含 override 链）仍最优先。
-  if (artTier === "v3" && NPC_ART_VARIANTS[name]?.["v3蒙眼1"]) {
+  // 色图池只在实际私密场景展示（2026-12-07 bug 修）：立绘档位偏好不豁免私密门，
+  // 非私密一律跳过本格，沿漏斗回落常服主立绘。
+  if (artTier === "v3" && NPC_ART_VARIANTS[name]?.["v3蒙眼1"] && isPrivateMoment(name, gameStore.getState())) {
     const time = Number(gameStore.getState()?.time) || 0;
     const dayOfYear = ((Math.floor(time / 24) + 1 - 1) % 360) + 1;
     const rot = ((dayOfYear - 1) % 9) + 1;

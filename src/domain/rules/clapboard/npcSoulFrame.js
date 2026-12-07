@@ -66,18 +66,22 @@ function warmthLine(npc, attrs) {
   const anger = attrs?.生气状态;
   if (anger?.active) parts.push(`正在气头上（${anger.reason || "心有芥蒂"}）`);
   // WO-25A 修正：账本现行字段是 心账（normalizeLedgerEntries 归一化，兼容 谊/隙/和 旧类目
-  // 与字符串条），旧账.lines 是历史错位路径永远读空。按最近 2 条恩怨类高权重渲染；
-  // 无心账的老存档回退旧账 lines 兜底，不丢旧档叙事。
+  // 与字符串条）。按最近 2 条恩怨类高权重渲染。
+  // 2026-12-07 bug 修（金蛋嫁妆玩笑失忆）：bookkeep 记账（runBookkeepAfterTurn）一直在写
+  // 旧账.lines（每轮每人一句具体事，如「向少侠澄清几车机关货纯为行商本钱，并非远嫁填房的嫁妆」），
+  // 此前心账非空时被整段丢弃，在场活人切片只剩「恩——搭话投机」这类无信息量行——
+  // NPC 自己记得的具体事永远进不了 prompt。现改为双账并读：心账给恩怨概览，
+  // 旧账最新一句给具体事，各层预算不变（单句 ≤40 字）。此为公共链路，作用于所有 NPC。
   const heartEntries = normalizeLedgerEntries(attrs?.心账);
   const grudges = heartEntries.filter((e) => e.summary && (e.tag === "恩" || e.tag === "怨"));
   const recent = (grudges.length ? grudges : heartEntries.filter((e) => e.summary)).slice(-2);
+  const legacy = attrs?.旧账?.lines;
+  const latestLegacy = Array.isArray(legacy) && legacy.length ? legacy[legacy.length - 1] : "";
   if (recent.length) {
     parts.push(`心里记着账：${recent.map((e) => `${e.tag}——${e.summary}`).join("；")}`);
-  } else {
-    const legacy = attrs?.旧账?.lines;
-    if (Array.isArray(legacy) && legacy.length) {
-      parts.push(`心里记着旧账：${legacy.slice(-2).join("；")}`);
-    }
+    if (latestLegacy) parts.push(`最近还记着：${latestLegacy}`);
+  } else if (latestLegacy) {
+    parts.push(`心里记着旧账：${legacy.slice(-2).join("；")}`);
   }
   return parts.join("，");
 }
