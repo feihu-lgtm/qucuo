@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import TradingScreen from "./TradingScreen.jsx";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { vi } from "vitest";
+import { quoteSell, sellToNpcCarry } from "../../domain/rules/npc/npcTradeFlow.js";
 
 // renderToStaticMarkup 走的是 useSyncExternalStore 的 getInitialState 快照——
 // setState 改不动 SSR 读数，测试里把 useSessionUi 换成同步读当前态。
@@ -104,5 +105,30 @@ describe("锁柜 nightHint", () => {
   it("notForSale 货品把 nightHint 摆进徽标", () => {
     const html = render();
     expect(html).toContain("鬼灯未燃·入夜开柜");
+  });
+});
+
+describe("队友与好感度折扣摘要徽标", () => {
+  it("传入 discountSummary 时在头栏渲染，空串不渲染", () => {
+    const htmlWith = render({ discountSummary: "队友 8 折 · 好感 7 折" });
+    expect(htmlWith).toContain("队友 8 折 · 好感 7 折");
+    const htmlWithout = render({ discountSummary: "" });
+    expect(htmlWithout).not.toContain("队友 8 折");
+  });
+});
+
+describe("卖出展示价与 quoteSell 实收封顶一致", () => {
+  it("传入 quoteSellItem 时按封顶后实收价展示，不显示未封顶虚高价", () => {
+    const compNpc = { id: "comp_bai", name: "白栖雪", companion: true, carriedItems: [] };
+    const blade = { id: "p_blade", name: "铁刀", category: "weapon", quality: "蓝", buyPrice: 200, sellPrice: 100 };
+    const expected = sellToNpcCarry(compNpc, blade, { affection: 100, isCompanion: true }).price;
+    expect(expected).toBe(96);
+    const html = render({
+      playerInv: [blade],
+      sellCoef: 1.65,
+      quoteSellItem: (item) => quoteSell(compNpc, item, 100, { isCompanion: true }),
+    });
+    expect(html).toContain(`售 ${expected}两`);
+    expect(html).not.toContain("售 165两");
   });
 });

@@ -12,7 +12,7 @@ import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getCurrentStage, isQuestGateOpen } from "../../domain/rules/quests/questEngine.js";
 import { snowMedicineGift, snowMeatGift } from "../quest/snowLeopard.js";
 import { buildShopInventory, buildOcShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
-import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf } from "../../domain/rules/npc/npcTradeFlow.js";
+import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf, tradeDiscountSummary } from "../../domain/rules/npc/npcTradeFlow.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
 import { statAdjustPriceMod, statShaveRatio } from "../../domain/rules/economy/bargain.js";
 import { worldPriceNotes } from "../../domain/rules/livingWorld/buildingLens.js";
@@ -23,6 +23,8 @@ import { add, applyWrite, set, updateField } from "../../domain/rules/state/appl
 import { giftRange } from "../../domain/rules/state/fields.js";
 import { systemAffectionDelta, hasNoAffectionTrack } from "../../domain/rules/state/affection.js";
 import { selectEffectiveStats } from "../stats/logic.js";
+import { companionMeta, isCompanionUnlockedByName, unlockedCompanions } from "../../domain/rules/companion/companion.js";
+import { COMPANION_PROFILES } from "../../domain/data/npc/companionProfiles.js";
 import { forceAdvanceQuest } from "../quest/logic.js";
 import { soupKitchenRepGain } from "../../domain/rules/economy/soupKitchen.js";
 import { factionTurnInOf } from "../../domain/rules/economy/factionTurnIn.js";
@@ -304,9 +306,117 @@ export function giftSilver(state, npc, amount, now = Date.now()) {
   };
 }
 
+function findUnlockedCompanionKey(companionState, ref) {
+  if (!companionState || !ref) return null;
+  const id = typeof ref === "string" ? ref : (ref.id ?? ref.npcId ?? null);
+  const name = typeof ref === "string" ? ref : (ref.name ?? ref.npcName ?? null);
+  if (id && companionState[id]?.unlocked && companionState[id]?.data) return id;
+  for (const meta of unlockedCompanions(companionState)) {
+    const k = meta.key;
+    const c = companionState[k];
+    if (!c?.unlocked || !c?.data) continue;
+    if (id && (k === id || c.data.id === id)) return k;
+    if (!name) continue;
+    const aliases = c.data.aliases || COMPANION_PROFILES[k]?.aliases || [];
+    if (
+      meta.label === name
+      || meta.displayName === name
+      || c.data.name === name
+      || c.humanName === name
+      || c.data.humanName === name
+      || aliases.includes(name)
+    ) return k;
+  }
+  return null;
+}
+
+function isStationedElsewhere(stationed, state) {
+  if (!stationed) return false;
+  if (typeof stationed !== "object") return true;
+  const curDistrict = state?.room?.name || null;
+  if (!curDistrict || !stationed.district || stationed.district !== curDistrict) return true;
+  const curInner = state?.innerRoomName || null;
+  const curRoomId = state?.room?.id || null;
+  if (stationed.roomName && curInner !== stationed.roomName && curRoomId !== stationed.roomId) return true;
+  if (!stationed.roomName && stationed.roomId && curRoomId !== stationed.roomId) return true;
+  return false;
+}
+
+/** 写回随行队友 companionState[key].data.carriedItems 的纯函数。 */
+export function updateCompanionCarriedItems(companionState, compKey, nextCarriedItems) {
+  const slot = companionState?.[compKey];
+  if (!slot) return companionState;
+  return {
+    ...companionState,
+    [compKey]: {
+      ...slot,
+      data: { ...(slot.data || {}), carriedItems: nextCarriedItems },
+    },
+  };
+}
+
+/**
+ * 统一查找当前可交易的在场 NPC 或随行队友：
+ * 先查 room.npcs，未命中再查 companionState 中已解锁且未异地留守的队友（兼容 id/槽位键/name/化形名/别名）。
+ */
+export function findTradeTarget(state, ref) {
+  if (!state || !ref) return null;
+  const id = ref.id ?? ref.npcId ?? null;
+  const name = ref.name ?? ref.npcName ?? null;
+  const roomNpc = (state.room?.npcs || []).find(
+    (n) => (id && n?.id === id) || (name && n?.name === name),
+  );
+  if (roomNpc) {
+    const compKey = findUnlockedCompanionKey(state.companionState, roomNpc);
+    const compSlot = compKey ? state.companionState[compKey] : null;
+    return {
+      source: "room",
+      npc: roomNpc,
+      companionKey: compKey,
+      isCompanion: Boolean((roomNpc.companion && !roomNpc.stationed) || (compSlot && !isStationedElsewhere(compSlot.stationed, state))),
+    };
+  }
+  const compKey = findUnlockedCompanionKey(state.companionState, { id, name });
+  if (!compKey) return null;
+  const slot = state.companionState[compKey];
+  if (isStationedElsewhere(slot.stationed, state)) return null;
+  const meta = companionMeta(state.companionState, compKey);
+  const data = slot.data || {};
+  const compNpc = {
+    ...data,
+    id: data.id || compKey,
+    name: data.name || meta.label,
+    companion: true,
+    carriedItems: Array.isArray(data.carriedItems) ? data.carriedItems : [],
+  };
+  return {
+    source: "companion",
+    npc: compNpc,
+    companionKey: compKey,
+    isCompanion: true,
+  };
+}
+
 export function tradeWithNpc(state, npc) {
   if (!npc) return { logs: [{ t: "err", text: "  此地没有这位人物。" }] };
-  if (npc.companion) return { logs: [{ t: "sys", text: `  ${npc.name}是与你同行的伙伴，不做买卖——要什么直说便是。` }] };
+  // PR-933：直接查 companionState 中该队友的 stationed（不依赖入参 npc.stationed），
+  // 留守在非当前据点/房间立即拒收且不写补货；随行队友放开交易并享队友折上折。
+  const compKey = findUnlockedCompanionKey(state?.companionState, npc);
+  const compSlot = compKey ? state.companionState[compKey] : null;
+  if (npc.stationed || (compSlot?.stationed && isStationedElsewhere(compSlot.stationed, state))) {
+    return { logs: [{ t: "sys", text: `  ${npc.name}眼下留守他处，待唤回身侧再做交易。` }] };
+  }
+  const inRoom = (state?.room?.npcs || []).some(
+    (n) => n === npc || (npc.id && n?.id === npc.id) || (npc.name && n?.name === npc.name),
+  );
+  const tradeTargetSource = (!inRoom && compKey) ? "companion" : "room";
+  if (tradeTargetSource === "companion") {
+    const slotData = compSlot?.data || {};
+    const canonicalCarry = Array.isArray(slotData.carriedItems)
+      ? slotData.carriedItems
+      : (Array.isArray(npc.carriedItems) ? npc.carriedItems : []);
+    npc = { ...slotData, ...npc, carriedItems: canonicalCarry };
+  }
   if (isNpcAngry(state.varTree, npc.name)) return appeaseAngryNpc(state, npc, { kind: "trade" });
   // WO-23C6 追杀令后果：随行同伴是被该势力通缉的叛徒 → deterministic 冷遇拒绝交易。
   // 纯读追杀令账，不改任何事实；叛徒不随行（留守/未入队）则照常交易。
@@ -314,7 +424,7 @@ export function tradeWithNpc(state, npc) {
   if (hunted) {
     return { logs: [{ t: "sys", text: `  ${npc.name}瞥见你身侧的${hunted.companionName}，脸色骤冷，「叛门之徒也敢登门？带着他滚——生意免谈。」` }] };
   }
-  // 日更杂货摊：换日先刷新货架（changes{room,npcState}+吆喝 logs 由调用方落账）。
+  // 日更杂货摊：换日先刷新货架（changes{room,npcState,companionState}+吆喝 logs 由调用方落账）。
   const refreshed = refreshDailyShop(state, npc);
   if (refreshed) npc = refreshed.npc;
   // 货架换源（设计稿 §2.1）：不再出独立 goods 货架——货架=对方 carriedItems
@@ -338,7 +448,9 @@ export function tradeWithNpc(state, npc) {
     shaveRatio: statShaveRatio({ wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 }),
     stats: { wit: bargainStats.智谋 ?? 5, charm: bargainStats.魅力 ?? 5 },
   });
-  const sections = buildCarryShelf(npc, affection, priceMod);
+  const isCompanion = Boolean((npc.companion && !npc.stationed) || compSlot || isCompanionUnlockedByName(state.companionState, npc.name));
+  const discountSummary = tradeDiscountSummary({ affection, isCompanion });
+  const sections = buildCarryShelf(npc, affection, priceMod, { isCompanion });
   // SHOP-1 今日货：身份+游戏日种子刷新、按份数补满，店里陈列一并上架可买（npcShop.js）；
   // 掌柜的招牌货（随身杂物）只在今日货里出，不在随身之物里重复。
   const district = state.room?.name;
@@ -354,14 +466,23 @@ export function tradeWithNpc(state, npc) {
   if (!items.length && !stock.length) {
     return { logs: [{ t: "sys", text: `  ${npc.name}摆摆手，「身无长物，没什么好交易的。」` }] };
   }
+  const refreshChanges = refreshed ? {
+    ...(refreshed.room ? { room: refreshed.room } : {}),
+    npcState: refreshed.npcState,
+    ...(tradeTargetSource === "companion" && compKey ? {
+      companionState: updateCompanionCarriedItems(state.companionState, compKey, refreshed.npc.carriedItems),
+    } : {}),
+  } : null;
   return {
     shop: {
       npcName: npc.name,
-      npcId: npc.id ?? npc.name,
+      npcId: npc.id ?? compKey ?? npc.name,
       district: state.room?.name,
       shopName: displayData?.shopName || `${npc.name}的货`,
       sections,
-      sellCoef: sellCoefOf(npc, affection),
+      sellCoef: sellCoefOf(npc, affection, { isCompanion }),
+      isCompanion,
+      discountSummary,
       // WO-27D 小贩货郎担：UI footer 挂「塞看茶钱/对春点掀夹层」叙事先行按钮
       ...(isPeddlerNpc(npc) ? { isPeddler: true, peddlerSecretOpen: isPeddlerSecretOpen(state) } : {}),
       // 节气日给 UI 一个「大促」标识——折扣已在生成时折进 price，不再二次减价。
@@ -370,8 +491,8 @@ export function tradeWithNpc(state, npc) {
       priceMod,
       items: [...items, ...stock],
     },
-    // 日更刷新落账：换货后的 room + 记了刷新日的 npcState + 吆喝日志。
-    ...(refreshed ? { changes: { room: refreshed.room, npcState: refreshed.npcState }, logs: refreshed.logs } : {}),
+    // 日更刷新落账：换货后的 room / companionState + 记了刷新日的 npcState + 吆喝日志。
+    ...(refreshChanges ? { changes: refreshChanges, logs: refreshed.logs } : {}),
   };
 }
 

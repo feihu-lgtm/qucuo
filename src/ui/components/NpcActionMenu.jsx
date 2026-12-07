@@ -65,8 +65,8 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
     playList("npc-zoom-follow", { token: "--cont-menu" });
     revealFrom(panel, consumeCapture("npc-zoom-panel"));
   }, [zoom]);
-  // SHOP-1：人人都有今日货、包裹除挂载外都能买，交易按钮对所有 NPC 开放（同行伙伴除外，由交易入口给拒词）。
-  const isMerchant = !npc.companion;
+  // SHOP-1 / PR-933：人人都有今日货、包裹除挂载外都能买；随行队友（未留守）同样开放交易并享队友折上折。
+  const isMerchant = !npc.stationed;
   // 伙伴候选（雪豹/墨团等）：官方六件套之外单独一个"邀请入队"按钮，只在
   // 尚未解锁且已认人（inviteBlocked 由上层按 companionInviteBlock 算好）时出现——已经入队的伙伴角色不需要再邀请一次，六件套照常可用
   // （细看/送礼/拜师/偷窃仍然对已入队的雪豹开放；切磋自 B02 起对自己人收着，见下）。

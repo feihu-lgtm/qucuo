@@ -22,11 +22,15 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
   carrySections = null,
   // 节气大促标识：{term, discount}，界面上打个「大促」角标。
   promo = null,
+  // 队友与好感度折扣摘要（如「队友 8 折 · 好感 7 折」），空串零渲染
+  discountSummary = "",
   // WO-25H 活世界局势物价标签（如「伤药紧俏 药材+30%」），空数组零渲染
   priceNotes = [],
   // NPC 回购系数（元朵朵冤种溢价/奸商折/好感加成）：面板卖价必须与
   // sellToNpcCarry 的实付一致——不然显示 50 实收 35。
   sellCoef = 1,
+  // 同源卖出报价回调（含买价封顶），传入时展示价与 sellToNpcCarry 实收 100% 一致
+  quoteSellItem = null,
   headerContent,
   buildingArtSrc,
   worldStrip = null,
@@ -81,6 +85,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
               {promo.term}大促
             </span>
           )}
+          {discountSummary && (
+            <span role="status" style={BADGE_STYLE}>{discountSummary}</span>
+          )}
           {(priceNotes || []).map((note) => (
             <span key={note} role="status" style={BADGE_STYLE}>{note}</span>
           ))}
@@ -114,7 +121,7 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
                   style={{ color: QUALITY_COLOR[item.quality] || "var(--text)", cursor: onInspect ? "pointer" : "default", textDecoration: onInspect ? "underline" : "none", textDecorationStyle: "dotted" }}
                 >{pickLayerText(item, "name", nsfwOn)}</span>
                 {item.equipped && <span style={{ color: "var(--good)", marginLeft: 4 }}>[已装备]</span>}
-                <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>售 {Math.max(1, Math.round(item.sellPrice * sellCoef))}{currencyUnit}</span>
+                <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>售 {quoteSellItem ? quoteSellItem(item) : Math.max(1, Math.round(item.sellPrice * sellCoef))}{currencyUnit}</span>
               </div>
               <span className="mobile-touch-target trading-screen-1"
                 onClick={() => !item.equipped && onSell(item)} data-on={Boolean(item.equipped)}
