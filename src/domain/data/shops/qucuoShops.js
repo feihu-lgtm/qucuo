@@ -67,7 +67,7 @@ function candidatesFor(region, shopTypes) {
   for (const [name, tag] of Object.entries(ITEM_DISTRIBUTION)) {
     if (!tag.regions.includes(region)) continue;
     if (!tag.shopTypes.some(s => wanted.includes(s))) continue;
-    if (!CATALOG_INDEX[name]) continue; // 防脏名
+    if (!CATALOG_INDEX[name] || CATALOG_INDEX[name].noShopRandom) continue; // 防脏名 + 亲授秘谱禁入随机货架
     names.push(name);
   }
   return names;
@@ -103,6 +103,11 @@ export function rollShopStock(shopKey, gameTime = 0) {
     const sorted = [...pool].sort((a, b) => QORD[CATALOG_INDEX[a].quality] - QORD[CATALOG_INDEX[b].quality]);
     picked.push(sorted[0]);
     if (sorted[1]) picked.push(sorted[1]);
+  }
+  // 每日按本店确定性种子洗牌，避免靠后条目（如八域菜谱卷轴）被顺序截断永远刷不到
+  for (let i = picked.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [picked[i], picked[j]] = [picked[j], picked[i]];
   }
   // 上限：店越高阶货越多，避免一屏塞太多
   const cap = tier === "高" ? 14 : tier === "中" ? 10 : 7;
