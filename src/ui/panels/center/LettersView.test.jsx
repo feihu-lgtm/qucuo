@@ -91,3 +91,31 @@ describe("寄出后清写信栏", () => {
     expect(cleared).toBe(2);
   });
 });
+
+describe("MAIL-6 书信互动按钮与随信银两渲染", () => {
+  it("渲染 msg.actions 交互按钮与随信银两；actionDone 后转为只读提示不再渲染按钮", () => {
+    const htmlPending = renderToStaticMarkup(createElement(ThreadPane, {
+      name: "茶楼说书人",
+      thread: [{
+        index: 0, fromMe: false, kind: "recv", turn: 240, content: "请定调。",
+        moneyGift: 2, moneyClaimed: false, giftPending: true,
+        actions: [{ id: "tone_humble", label: "谦逊归功同伴" }, { id: "tone_heroic", label: "渲染一刀定乾坤" }],
+      }],
+    }));
+    expect(htmlPending).toContain("随信附银");
+    expect(htmlPending).toContain("2 两");
+    expect(htmlPending).toContain("谦逊归功同伴");
+    expect(htmlPending).toContain("渲染一刀定乾坤");
+
+    const htmlDone = renderToStaticMarkup(createElement(ThreadPane, {
+      name: "茶楼说书人",
+      thread: [{
+        index: 0, fromMe: false, kind: "recv", turn: 240, content: "请定调。",
+        actions: [{ id: "tone_humble", label: "谦逊归功同伴" }],
+        actionDone: "tone_humble", actionLabel: "谦逊归功同伴",
+      }],
+    }));
+    expect(htmlDone).toContain("已选：谦逊归功同伴");
+    expect(htmlDone).not.toContain("letters-action-btn");
+  });
+});

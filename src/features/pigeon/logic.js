@@ -1,3 +1,6 @@
+import { makeNamedItem } from "../../domain/data/items/catalog.js";
+import { RECIPES, recipeForScrollItem } from "../../domain/rules/economy/cooking.js";
+import { cookLedgerOf, withCookLedger } from "../../domain/rules/economy/cookArt.js";
 import { add, applyWrite, set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { random } from "../../utils/rng.js";
 import { AFFECTION_RULES } from "../../domain/rules/state/fields.js";
@@ -319,23 +322,159 @@ const letterGiftKeyOf = (npcName, index, entry) => entry?.letterId || `${npcName
 export function claimLetterGift(state, npcName, index) {
   const thread = state.varTree?.角色?.[npcName]?.飞鸽 || [];
   const entry = thread[index];
-  if (!entry?.giftItem || entry.giftClaimed !== false) return { logs: [{ t: "sys", text: "  这封信里没有待领的礼。" }] };
-  const key = letterGiftKeyOf(npcName, index, entry);
-  const item = { ...entry.giftItem, equipped: false, fromLetter: key };
-  return {
-    changes: {
-      inv: updateField("inv", (previous) => set("inv", (previous || []).some((it) => it?.fromLetter === key) ? (previous || []) : [...(previous || []), item])),
-      varTree: (previous) => {
-        const chars = { ...(previous?.角色 || {}) };
-        const cur = chars[npcName] || {};
-        const list = [...(cur.飞鸽 || [])];
-        if (list[index] && list[index].giftClaimed === false) list[index] = { ...list[index], giftClaimed: true };
-        chars[npcName] = { ...cur, 飞鸽: list };
-        return { ...previous, 角色: chars };
-      },
+  const hasItem = !!entry?.giftItem && entry.giftClaimed === false;
+  const silver = Number(entry?.moneyGift) > 0 && entry.moneyClaimed === false ? Number(entry.moneyGift) : 0;
+  const key = entry ? letterGiftKeyOf(npcName, index, entry) : "";
+  const silverMemKey = key ? `money_claimed:${key}` : "";
+  const silverFresh = silver > 0 && !state.varTree?.世界?.信件记忆?.[silverMemKey];
+  if (!hasItem && !silverFresh) return { logs: [{ t: "sys", text: "  这封信里没有待领的礼。" }] };
+  const item = hasItem ? { ...entry.giftItem, equipped: false, fromLetter: key } : null;
+  const changes = {
+    varTree: (previous) => {
+      const chars = { ...(previous?.角色 || {}) };
+      const cur = chars[npcName] || {};
+      const list = [...(cur.飞鸽 || [])];
+      if (list[index]) {
+        list[index] = {
+          ...list[index],
+          ...(hasItem ? { giftClaimed: true } : {}),
+          ...(silverFresh ? { moneyClaimed: true } : {}),
+        };
+      }
+      chars[npcName] = { ...cur, 飞鸽: list };
+      const 世界 = { ...(previous?.世界 || {}) };
+      if (silverFresh) 世界.信件记忆 = { ...(世界.信件记忆 || {}), [silverMemKey]: true };
+      return { ...previous, 角色: chars, 世界 };
     },
-    logs: [{ t: "item", text: `  你收下了${npcName}随信寄来的「${item.name}」（${item.quality || "白"}）。` }],
   };
+  if (item) {
+    changes.inv = updateField("inv", (previous) => set("inv", (previous || []).some((it) => it?.fromLetter === key) ? (previous || []) : [...(previous || []), item]));
+  }
+  if (silverFresh) {
+    changes.char = (prevChar) => {
+      const claimed = Array.isArray(prevChar?._claimedSilverLetters) ? prevChar._claimedSilverLetters : [];
+      if (claimed.includes(key)) return prevChar;
+      return { ...prevChar, money: (Number(prevChar?.money) || 0) + silver, _claimedSilverLetters: [...claimed, key].slice(-60) };
+    };
+  }
+  const logs = [];
+  if (item) logs.push({ t: "item", text: `  你收下了${npcName}随信寄来的「${item.name}」（${item.quality || "白"}）。` });
+  if (silverFresh) logs.push({ t: "item", text: `  你收下了${npcName}随信附上的银两 ${silver} 两。` });
+  return { changes, logs };
+}
+
+// MAIL-6：书信交互按钮结算（研读食谱 / 研读武学 / 今夜赴约 / 试酿试药评语 / 说书定调 / 应战或撕信 / 收刃试刀），幂等防重复点击。
+export function resolveLetterAction(state, npcName, index, actionId) {
+  const thread = state.varTree?.角色?.[npcName]?.飞鸽 || [];
+  const entry = thread[index];
+  const act = Array.isArray(entry?.actions) ? entry.actions.find((a) => a?.id === actionId) : null;
+  if (!entry || !act || entry.actionDone) return { logs: [{ t: "sys", text: "  这封信已经处置过了。" }] };
+  const key = letterGiftKeyOf(npcName, index, entry);
+  const time = Number(state.time) || 0;
+
+  // 定时邀约（如夜约 / 挑战书）若已过截期，直接标过期不立死约、不扣好感
+  const expiredInvite = (actionId === "accept_night_date" || actionId === "accept_duel")
+    && entry.itinerary?.endAt != null && time > Number(entry.itinerary.endAt);
+
+  // 食谱研读：走既有 RECIPES / recipeForScrollItem 校验并写入 世界.灶艺.unlockedRecipes
+  const targetRecipe = actionId === "study_recipe"
+    ? (RECIPES.find((r) => r.name === entry.recipeName || r.id === entry.recipeName) || recipeForScrollItem(entry.giftItem))
+    : null;
+
+  // 试酒 / 试药评语：区分主题发放真实可用道具（虎骨酒 vs 雪山当归丸），杜绝无法核销的空券
+  const isMedicineTasting = actionId.startsWith("rate_")
+    && (entry.tastingKind === "medicine" || /药|散|丸|丹/.test(entry.giftItem?.name || entry.content || ""));
+  const tastingRewardName = isMedicineTasting ? "雪山当归丸" : "虎骨酒";
+
+  const changes = {
+    varTree: (previous) => {
+      const chars = { ...(previous?.角色 || {}) };
+      const cur = chars[npcName] || {};
+      const list = [...(cur.飞鸽 || [])];
+      if (list[index] && !list[index].actionDone) {
+        list[index] = {
+          ...list[index],
+          actionDone: expiredInvite ? "expired" : actionId,
+          actionLabel: expiredInvite ? "已过期" : act.label,
+        };
+      }
+      chars[npcName] = { ...cur, 飞鸽: list };
+      const 世界 = { ...(previous?.世界 || {}) };
+      世界.信件记忆 = { ...(世界.信件记忆 || {}), [`action:${key}`]: expiredInvite ? "expired" : actionId };
+
+      if (!expiredInvite && (actionId === "accept_night_date" || actionId === "accept_duel")) {
+        const itId = `itinerary_${entry.letterId || key}`;
+        const prevDates = Array.isArray(世界.约会) ? 世界.约会 : [];
+        const isDuel = actionId === "accept_duel";
+        const defaultDistrict = isDuel ? "锦官城" : "鱼定村";
+        const defaultInner = isDuel ? "城西破庙" : null;
+        if (prevDates.some((d) => d?.id === itId)) {
+          世界.约会 = prevDates.map((d) => (d?.id === itId ? { ...d, replied: true, answer: "accept" } : d));
+        } else {
+          世界.约会 = [...prevDates, {
+            id: itId,
+            npcName,
+            kind: isDuel ? "urgent" : "date",
+            origin: actionId,
+            district: entry.itinerary?.district || defaultDistrict,
+            inner: entry.itinerary?.inner ?? defaultInner,
+            note: entry.itinerary?.note || (isDuel ? `${defaultDistrict}·${defaultInner}应战${npcName}` : `${npcName}夜约`),
+            arriveAt: entry.itinerary?.startAt ?? time + 6,
+            leaveAt: entry.itinerary?.endAt ?? time + 24,
+            status: "pending",
+            replied: true,
+            answer: "accept",
+          }];
+        }
+      } else if (actionId.startsWith("tone_")) {
+        世界.说书定调 = { ...(世界.说书定调 || {}), [key]: act.label };
+        世界.威望 = Math.min(100, (Number(世界.威望) || 0) + 2);
+      } else if (actionId.startsWith("rate_")) {
+        const tasteKey = isMedicineTasting ? "试药口碑" : "试酿口碑";
+        世界[tasteKey] = { ...(世界[tasteKey] || {}), [npcName]: act.label };
+      }
+      let nextTree = { ...previous, 角色: chars, 世界 };
+      if (targetRecipe) {
+        const ledger = cookLedgerOf({ varTree: nextTree });
+        const prevUnlocked = Array.isArray(ledger.unlockedRecipes) ? ledger.unlockedRecipes : [];
+        if (!prevUnlocked.includes(targetRecipe.name)) {
+          nextTree = withCookLedger({ ...ledger, unlockedRecipes: [...prevUnlocked, targetRecipe.name] })(nextTree);
+        }
+      }
+      return nextTree;
+    },
+  };
+
+  let logText = `  你对${npcName}的来信选择了「${act.label}」。`;
+  if (expiredInvite) {
+    logText = `  这封邀约已过约定之期，下次赶早吧。`;
+  } else if (actionId === "study_recipe") {
+    logText = targetRecipe
+      ? `  你拆封研读了${npcName}寄来的食谱，学会了「${targetRecipe.name}」！`
+      : `  你翻阅了${npcName}寄来的食谱笔记。`;
+  } else if (actionId === "study_manual") {
+    changes.pot = (prevPot) => (Number(prevPot) || 0) + 5;
+    logText = `  你拆封研读了${npcName}寄来的秘传武学心得，潜能 +5。`;
+  } else if (actionId.startsWith("rate_")) {
+    const rewardKey = `tasting_${key}`;
+    const baseItem = makeNamedItem(tastingRewardName) || { name: tastingRewardName, quality: "绿", category: "misc" };
+    const rewardItem = { ...baseItem, id: rewardKey, equipped: false, fromLetter: rewardKey };
+    changes.inv = updateField("inv", (previous) => set("inv", (previous || []).some((it) => it?.fromLetter === rewardKey) ? (previous || []) : [...(previous || []), rewardItem]));
+    logText = isMedicineTasting
+      ? `  你回信评了「${act.label}」，${npcName}依方回赠了一颗「${rewardItem.name}」。`
+      : `  你回信评了「${act.label}」，${npcName}爽快回赠了一壶「${rewardItem.name}」。`;
+  } else if (actionId === "accept_night_date") {
+    logText = `  你应下了${npcName}的夜约，已记入任务栏行程。`;
+  } else if (actionId === "accept_duel") {
+    logText = `  你接下了${npcName}的挑战书，已记入锦官城·城西破庙行程。`;
+  } else if (actionId === "tear_letter") {
+    logText = `  你随手撕了这封挑战书，懒得理会。`;
+  } else if (actionId.startsWith("tone_")) {
+    logText = `  你给说书人定了调：「${act.label}」，江湖威望 +2。`;
+  } else if (actionId === "accept_trial") {
+    logText = `  你应下了${npcName}的试刀之托，实战切磋三场后再来回信评手感。`;
+  }
+  return { changes, logs: [{ t: "sys", text: logText }] };
 }
 
 // 打开某位联系人的书信：只把他的来信记为已读（顶栏计数同步减）。

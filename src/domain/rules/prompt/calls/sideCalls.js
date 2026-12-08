@@ -3,6 +3,7 @@ import { getTimeStr } from "../../../../utils/mudHelpers.js";
 import { isPoliteNpc } from "../../npc/manners.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
 import { buildNpcContext } from "../../npc/npcContext.js";
+import { LETTER_REASONS } from "../../letters/reasons.js";
 import { RESIDENT_NPCS } from "../../../data/npc/residentNpcs.js";
 import { CATALOG_INDEX } from "../../../data/items/catalog.js";
 import { COMPANION_PROFILES } from "../../../data/npc/companionProfiles.js";
@@ -174,6 +175,17 @@ ${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "�
       // 替换原「心血来潮」段——违约后收到闲谈的叙事错位由这里消除。
       // 非契约信 pactView 为 null，走原心血来潮段一字不变。
       const pv = ctx.letter?.pactView || null;
+      const evLetter = !pv && ctx.letter?.reason && ctx.letter.reason !== "chitchat" && ctx.letter?.facts?.summary ? ctx.letter : null;
+      const evBlock = evLetter ? (() => {
+        const label = LETTER_REASONS[evLetter.reason]?.label || evLetter.reason;
+        const extras = [
+          evLetter.coSenders?.length > 1 ? `联名写信人：${evLetter.coSenders.join("、")}（两位口吻交替、互相拆台，末行双落款）` : "",
+          evLetter.giftItem?.name ? `系统已随信附上「${evLetter.giftItem.name}」（可自然提及，不得再编造其他赠物）` : "",
+          Number(evLetter.moneyGift) > 0 ? `系统已随信附上银两 ${evLetter.moneyGift} 两（可自然提及，不得改写数额）` : "",
+          evLetter.itinerary?.district ? `约定行程：${evLetter.itinerary.district}${evLetter.itinerary.inner ? `·${evLetter.itinerary.inner}` : ""}——${evLetter.itinerary.note || "相见"}` : "",
+        ].filter(Boolean).join("\n");
+        return `【这封信是因特定事由而写，严禁写成无关寒暄】\n事由类型：${label}\n必写核心事实：${evLetter.facts.summary}${extras ? `\n${extras}` : ""}\n\n第一句即切入上述事由，按你的身份与口吻写成书信，事实与人名地名一字不差，不许编造事实之外的新物品或新承诺。`;
+      })() : null;
       const 写信缘起 = pv
         ? `【这封信是为一桩约定而写】
 事由：${pv.reasonLabel}
@@ -184,7 +196,7 @@ ${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "�
 分寸：${pv.severityGuide}
 
 写成书信，四到八句，第一句就点明是哪一桩约定。立诺留凭的，只记事由与期限；如约致谢的，写清酬谢怎么交到对方手上；逾期催问的，按上面的分寸定轻重。不许许下约定之外的新酬谢，不许编造写信人不在场时发生的事。`
-        : "你心血来潮，主动给主角写信。按你的性情与近况起笔：落魄就诉穷借钱、受过恩惠就问候致谢、被他怠慢过或卖过他东西就夹枪带棒埋怨两句、油滑风流就婊里婊气撩拨——写什么由你的成色定。";
+        : evBlock || "你心血来潮，主动给主角写信。按你的性情与近况起笔：落魄就诉穷借钱、受过恩惠就问候致谢、被他怠慢过或卖过他东西就夹枪带棒埋怨两句、油滑风流就婊里婊气撩拨——写什么由你的成色定。";
       return render(`你是武侠世界「曲措乡」中的【@npcName】@bio
 你与主角的关系：好感度 @通信.好感度/100@通信.态度。好感越低越冷淡疏离，越高越亲近热络。
 剧本背景：@scenario
