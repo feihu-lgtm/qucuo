@@ -9,7 +9,8 @@ import { buildLookNarrationPrompt } from "../domain/rules/map/lookBrief.js";
 import { buildNpcLookPrompt } from "../domain/rules/npc/npcLookBrief.js";
 import { buildSettleNarrationPrompt } from "../domain/rules/settle/settleBrief.js";
 import { buildSquarePrompt } from "../domain/rules/map/mapSquares.js";
-import { assemblePrompt, makePromptEntry } from "../domain/rules/prompt/presetSystem.js";
+import { assemblePrompt, defaultPreset, makePromptEntry } from "../domain/rules/prompt/presetSystem.js";
+import { upgradeLegacyDefaults } from "../domain/rules/prompt/presetLegacy.js";
 import { buildNarratorWhisperContext } from "../domain/rules/narrator/narrator.js";
 import { preBattleMessages } from "../app/hooks/useQuestPanel.js";
 import { getPromptDef } from "../domain/rules/prompt/registry.js";
@@ -24,7 +25,6 @@ const HAS_NO_UNQUOTED_PARAPHRASE = /无引号|不加「」/;
 describe("A 类提示词：统一「」直引并禁止无引号逗号转述", () => {
   const copyFiles = [
     "wenfeng.txt",
-    "wenfengLegacy.txt",
     "goldenEgg.sys.txt",
     "roadResolution.sys.txt",
     "roadEventRules.txt",
@@ -43,6 +43,20 @@ describe("A 类提示词：统一「」直引并禁止无引号逗号转述", ()
       expect(txt).toMatch(HAS_NO_UNQUOTED_PARAPHRASE);
     });
   }
+
+  it("旧版默认文风（wenfengLegacy.txt 与 wenfengLegacyV3.txt）经 upgradeLegacyDefaults 自动升级到新版 wenfeng.txt", () => {
+    const latestWenfeng = loadCopy("wenfeng.txt");
+    const defaults = Object.fromEntries(defaultPreset().prompts.map((p) => [p.id, p.content]));
+    for (const file of ["wenfengLegacy.txt", "wenfengLegacyV3.txt"]) {
+      const legacyText = loadCopy(file);
+      expect(legacyText).not.toBe(latestWenfeng);
+      const oldPreset = { name: "默认预设", prompts: [{ id: "wenfeng", content: legacyText }] };
+      const upgraded = upgradeLegacyDefaults(oldPreset, defaults);
+      expect(upgraded.prompts[0].content).toBe(latestWenfeng);
+      expect(upgraded.prompts[0].content).toMatch(HAS_BRACKET_RULE);
+      expect(upgraded.prompts[0].content).toMatch(HAS_NO_UNQUOTED_PARAPHRASE);
+    }
+  });
 
   it("roadEventRules.txt 不再残留带冒号双引号的旧示范「白玛道：『……』」", () => {
     const txt = loadCopy("roadEventRules.txt");
@@ -76,8 +90,8 @@ describe("A 类提示词：统一「」直引并禁止无引号逗号转述", ()
     expect(look.sys).toMatch(HAS_NO_UNQUOTED_PARAPHRASE);
 
     const npcLook = buildNpcLookPrompt({ name: "苏唐" });
-    expect(npcLook.sys).toMatch(HAS_BRACKET_RULE);
-    expect(npcLook.sys).toMatch(HAS_NO_UNQUOTED_PARAPHRASE);
+    expect(npcLook.sys).toContain("此人不开口说话");
+    expect(npcLook.sys).not.toContain("若偶有自语");
 
     const settle = buildSettleNarrationPrompt("你在钱庄存了十两银子");
     expect(settle.sys).toMatch(HAS_BRACKET_RULE);
