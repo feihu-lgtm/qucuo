@@ -5,9 +5,12 @@ import { INNER_MAP, isInnerRoomReachable } from "../domain/rules/map/innerMap.js
 import { RESIDENT_NPCS } from "../domain/data/npc/residentNpcs.js";
 import { CATALOG_INDEX } from "../domain/data/items/catalog.js";
 import { QUCUO_SHOPS } from "../domain/data/shops/shopCatalog.js";
-import { buildShopInventory } from "../domain/data/shops/qucuoShops.js";
+import { buildShopInventory, rollShopStock } from "../domain/data/shops/qucuoShops.js";
+import { makeNamedItem } from "../domain/data/items/catalog.js";
+import { makeItem } from "../domain/rules/economy/equipment.js";
+import { readFileSync } from "node:fs";
 import { SMITHY_TRIALS } from "../domain/data/shops/smithyTrials.js";
-import { planSmithyTrialLetter, smithyTrialLetterRule, trialMemoryKey } from "../domain/rules/letters/smithyTrial.js";
+import { planSmithyTrialLetter, smithyTrialGift, smithyTrialLetterRule, trialMemoryKey } from "../domain/rules/letters/smithyTrial.js";
 import { inboundLetterResult } from "../features/pigeon/inbound.js";
 import { claimLetterGift } from "../features/pigeon/logic.js";
 
@@ -135,3 +138,42 @@ describe("SMITHY-3 试刀来信（最小闭环）", () => {
     expect(again.changes).toBeUndefined();
   });
 });
+
+describe("Review 回归：成品装备、具名货架、固定货架、试刀兵刃不进随机池", () => {
+  it("试刀兵刃随信礼是成品装备：攻击与价格齐全，与具名成品一致", () => {
+    const gift = smithyTrialGift({ id: "L1", smithyTrial: { key: "寒泉淬剑庐", item: "寒泉试刃长剑" } });
+    const named = makeNamedItem("寒泉试刃长剑");
+    expect(gift.atk).toBeGreaterThan(0);
+    expect(gift.atk).toBe(named.atk);
+    expect(gift.buyPrice ?? gift.price).toBe(named.buyPrice ?? named.price);
+    expect(gift.sellPrice).toBe(named.sellPrice);
+    expect(gift).toMatchObject({ id: "trial_寒泉淬剑庐", letterId: "L1", equipped: false, category: "weapon" });
+  });
+
+  it("铁匠铺货架按具名成品出货：兵器攻击吃倍率、防具吃倍率、饰品带六维，价格随具名成品", () => {
+    const shelf = (key, name) => buildShopInventory(key).items.find((it) => it.name === name);
+    const sword = shelf("寒泉淬剑庐", "寒铁长剑");
+    expect(sword.atk).toBe(makeNamedItem("寒铁长剑").atk);
+    expect(sword.atk).toBeGreaterThan(makeItem({ name: "x", category: "weapon", quality: "紫" }).atk);
+    expect(sword.buyPrice).toBe(makeNamedItem("寒铁长剑").buyPrice);
+    const armor = shelf("寒泉淬剑庐", "雪蚕丝护腕");
+    expect(armor.def).toBe(makeNamedItem("雪蚕丝护腕").def);
+    const charm = shelf("银鳞锻银坊", "防毒银护指");
+    expect(charm.sixDim).toEqual(makeNamedItem("防毒银护指").sixDim);
+    expect(Object.keys(charm.sixDim || {}).length).toBeGreaterThan(0);
+  });
+
+  it("孟记铁铺（在四池档案里）也走固定特色货架，天天一样、货件齐全", () => {
+    const fixed = buildShopInventory("孟记铁铺").items.map((it) => it.name);
+    for (const day of [0, 3, 17]) expect(rollShopStock("孟记铁铺", day * 24).items.map((it) => it.name)).toEqual(fixed);
+    expect(fixed).toEqual(expect.arrayContaining(["孟记熟铁朴刀", "孟记镶铁皮甲", "孟记百炼短剑", "孟记铁铺淬火油", "磨刀青石"]));
+    for (const s of SMITHIES) expect(rollShopStock(s.b.shopKey, 48).items.map((it) => it.name)).toEqual(QUCUO_SHOPS[s.b.shopKey].items.map((it) => it.name));
+  });
+
+  it("试刀兵刃标 noRandomDrop：路拾补名池与 NPC 掉落池都排除（两处过滤同口径）", () => {
+    for (const t of SMITHY_TRIALS) expect(CATALOG_INDEX[t.item].noRandomDrop, t.item).toBe(true);
+    expect(readFileSync("src/domain/rules/map/mapSquares.js", "utf8")).toMatch(/const notQuestItem = \(e\) => [^\n]*!e\.noRandomDrop/);
+    expect(readFileSync("src/domain/rules/npc/npcGeneration.js", "utf8")).toMatch(/!i\.noRandomDrop/);
+  });
+});
+

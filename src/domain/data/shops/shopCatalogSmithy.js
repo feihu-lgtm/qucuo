@@ -1,11 +1,13 @@
 // SMITHY-2：十八家铁匠铺货架（2–3 件本地特色兵甲 + 2 种独门锻材）。key 对应建筑 shopKey。
 // 孟记铁铺原先五件不在名录的通货名（精铁长剑等）随迁移改为孟记名录货，货架件 100% 在 catalog 白名单内。
+// fixedShelf：固定特色货架——不走四池随机铺货（rollShopStock 直接取本表），货架件按 catalog 具名成品出货（倍率/词条/价格齐全）。
 // 品阶梯度：新手村与山寨 白/绿/蓝，重镇 蓝/紫，秘境名门只上紫品；红品须自带稀缺矿材定制，不上货架；试刀兵刃只经来信赠出。
 import { ITEM_CATEGORY } from "../../rules/economy/equipment.js";
 
 export const shopsSmithy = {
   "孟记铁铺": {
     shopName: "孟记铁铺",
+    fixedShelf: true,
     district: "天都镇",
     items: [
       { name: "孟记熟铁朴刀", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
@@ -17,6 +19,7 @@ export const shopsSmithy = {
   },
   "村东老铁铺": {
     shopName: "村东老铁铺",
+    fixedShelf: true,
     district: "鱼定村",
     items: [
       { name: "鱼定改制柴刀", category: ITEM_CATEGORY.WEAPON, quality: "白" },
@@ -28,6 +31,7 @@ export const shopsSmithy = {
   },
   "武侯造箭坊": {
     shopName: "武侯造箭坊",
+    fixedShelf: true,
     district: "打箭炉",
     items: [
       { name: "武侯破甲铁箭", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -39,6 +43,7 @@ export const shopsSmithy = {
   },
   "青莲铸剑坊": {
     shopName: "青莲铸剑坊",
+    fixedShelf: true,
     district: "锦官城",
     items: [
       { name: "青莲细剑", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -50,6 +55,7 @@ export const shopsSmithy = {
   },
   "江岸船铁铺": {
     shopName: "江岸船铁铺",
+    fixedShelf: true,
     district: "雅江",
     items: [
       { name: "三股鱼叉", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -61,6 +67,7 @@ export const shopsSmithy = {
   },
   "热风黑炉坊": {
     shopName: "热风黑炉坊",
+    fixedShelf: true,
     district: "焚风渡",
     items: [
       { name: "西域弯刀", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
@@ -72,6 +79,7 @@ export const shopsSmithy = {
   },
   "红铜藏刀坊": {
     shopName: "红铜藏刀坊",
+    fixedShelf: true,
     district: "丹霞城",
     items: [
       { name: "丹霞藏刀", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -83,6 +91,7 @@ export const shopsSmithy = {
   },
   "天铁矿炉坊": {
     shopName: "天铁矿炉坊",
+    fixedShelf: true,
     district: "琼隆古墟",
     items: [
       { name: "陨铁短矛", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -93,6 +102,7 @@ export const shopsSmithy = {
   },
   "甲仗库外坊": {
     shopName: "甲仗库外坊",
+    fixedShelf: true,
     district: "鱼定土司",
     items: [
       { name: "制式马刀", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -104,6 +114,7 @@ export const shopsSmithy = {
   },
   "马帮大车铁棚": {
     shopName: "马帮大车铁棚",
+    fixedShelf: true,
     district: "大草甸",
     items: [
       { name: "护商短弩", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
@@ -115,6 +126,7 @@ export const shopsSmithy = {
   },
   "伏魔铜铁作": {
     shopName: "伏魔铜铁作",
+    fixedShelf: true,
     district: "喇嘛庙",
     items: [
       { name: "降魔铜杵", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -126,6 +138,7 @@ export const shopsSmithy = {
   },
   "西域铁砧炉": {
     shopName: "西域铁砧炉",
+    fixedShelf: true,
     district: "天龙营",
     items: [
       { name: "重型陌刀", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -136,6 +149,7 @@ export const shopsSmithy = {
   },
   "赤炉铸铜坊": {
     shopName: "赤炉铸铜坊",
+    fixedShelf: true,
     district: "广汉",
     items: [
       { name: "青铜古剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -146,6 +160,7 @@ export const shopsSmithy = {
   },
   "千机淬铁坊": {
     shopName: "千机淬铁坊",
+    fixedShelf: true,
     district: "蜀南唐堡",
     items: [
       { name: "折叠机括弩", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -156,6 +171,7 @@ export const shopsSmithy = {
   },
   "银鳞锻银坊": {
     shopName: "银鳞锻银坊",
+    fixedShelf: true,
     district: "雾隐寨",
     items: [
       { name: "苗银软鞭", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -166,6 +182,7 @@ export const shopsSmithy = {
   },
   "寒泉淬剑庐": {
     shopName: "寒泉淬剑庐",
+    fixedShelf: true,
     district: "雪山派",
     items: [
       { name: "寒铁长剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -176,6 +193,7 @@ export const shopsSmithy = {
   },
   "打铁坡铁作坊": {
     shopName: "打铁坡铁作坊",
+    fixedShelf: true,
     district: "黑风寨",
     items: [
       { name: "厚背鬼头刀", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -187,6 +205,7 @@ export const shopsSmithy = {
   },
   "寨门铁作棚": {
     shopName: "寨门铁作棚",
+    fixedShelf: true,
     district: "玉泉寨",
     items: [
       { name: "猎山短叉", category: ITEM_CATEGORY.WEAPON, quality: "绿" },

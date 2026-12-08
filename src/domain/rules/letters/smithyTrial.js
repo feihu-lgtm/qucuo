@@ -3,7 +3,7 @@
 // 试刀兵刃作为随信礼挂在这封信上，书信里点「领取」入背包，领取沿用既有 giftClaimed 幂等锁。
 // 「三战回信升阶 + 刻字」随 18 项本地改造服务另开 PR。
 import { SMITHY_TRIALS } from "../../data/shops/smithyTrials.js";
-import { CATALOG_INDEX } from "../../data/items/catalog.js";
+import { CATALOG_INDEX, makeNamedItem } from "../../data/items/catalog.js";
 
 export const SMITHY_TRIAL_FAVOR = 50;
 export const trialMemoryKey = (key) => `smithy_trial:${key}`;
@@ -46,11 +46,12 @@ export const smithyTrialLetterRule = {
   },
 };
 
-// 信落地时挂在信上的试刀兵刃（确定性：与 AI 成败无关，唯一 id 与来信 id 绑定）
+// 信落地时挂在信上的试刀兵刃：按 catalog 具名成品装备构造（atk/def、价格、词条齐全，装上即生效、能卖），
+// 确定性——与 AI 成败无关，唯一 id 与来信 id 绑定
 export function smithyTrialGift(letter) {
   const meta = letter?.smithyTrial;
-  const entry = meta ? CATALOG_INDEX[meta.item] : null;
-  return entry ? { ...entry, id: `trial_${meta.key}`, letterId: letter.id, equipped: false } : null;
+  const item = meta ? makeNamedItem(meta.item) : null;
+  return item ? { ...item, id: `trial_${meta.key}`, letterId: letter.id, equipped: false } : null;
 }
 
 export function smithyTrialFallbackLine(letter) {
