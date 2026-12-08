@@ -236,7 +236,8 @@ export function commitRound(d) {
   applyPostResult(d, ledgerRes);
   if (ledgerRes?.detailJobs?.length) {
     fillLedgerDetailsInBackground({
-      jobs: ledgerRes.detailJobs, cmd: d.cmd, narration: (d.p?.output || []).join("\n"), isTalk: d.isTalk,
+      // 双调用回合的叙事在 narrativeText，不在 p.output（Devin Review）
+      jobs: ledgerRes.detailJobs, cmd: d.cmd, narration: d.narrativeText || (d.p?.output || []).join("\n"), isTalk: d.isTalk,
       apiCfg: d.apiCfg, ai: d.ai, setVarTree: d.setVarTree, setLog: d.setLog, isStale: d.isStale,
     });
   }

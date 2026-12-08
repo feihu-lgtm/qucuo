@@ -8,7 +8,7 @@ const PRONOUN_LEAD_RE = /^(?:她|他)/;
 const LEAD_ADVERB_RE = /^(?:这时|此时|随即|于是|便|又|也|却|只见|忽然|当即|旋即|接着|跟着|然后)+/;
 const SPLIT_RE = /[。；！？]/;
 
-// 成对括住的内心独白、注释、引语里的句末标点不算断句（「元朵朵想着*来得倒快！*，……」）
+// 成对括住的内心独白、注释、引语整段略去再判（「元朵朵想着*来得倒快！*，……」「*苏唐怎么还没来？*你低声道」）
 function maskBalanced(text) {
   const pairs = [["*", "*"], ["（", "）"], ["(", ")"], ["『", "』"], ["“", "”"]];
   let out = "";
@@ -16,14 +16,13 @@ function maskBalanced(text) {
   for (const ch of text) {
     if (closer) {
       if (ch === closer) closer = null;
-      out += SPLIT_RE.test(ch) ? "，" : ch;
-      continue;
+      continue; // 独白、旁注整段不参与断句与主语判定：里头的人名不能被当成说话人（Devin Review）
     }
     const pair = pairs.find(([open]) => open === ch);
-    if (pair) closer = pair[1];
+    if (pair) { closer = pair[1]; continue; }
     out += ch;
   }
-  return out;
+  return out.replace(/^[，,、\s]+/, "").trim();
 }
 
 // 严格主语：分句（去掉句首状语虚词后）以此人开头；动词后的宾语位置一律不认
