@@ -1,5 +1,6 @@
 // NPC 社交动作：认出 / 端详 / 搭话。
 // 从 logic.js 按动作分组拆出——这组只管"靠近与认识"，不涉及财物或学艺。
+import { errandDeliveryResult } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { QUALITY } from "../../domain/rules/economy/equipment.js";
 import { markNpcAsKnown as markNpcKnown, markNpcAsLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { bar } from "../../utils/mudHelpers.js";
@@ -71,6 +72,12 @@ export function talkToNpc(state, npc, { now = Date.now() } = {}) {
     ];
     result.completedEscort = true;
     return result;
+  }
+  // 赴约接下的托付：在收件人据点对他点「对话」即交付领酬
+  const delivery = errandDeliveryResult(state, npc);
+  if (delivery) {
+    const recordTalk = result.changes.varTree;
+    return { ...delivery, changes: { ...delivery.changes, varTree: (prev) => delivery.changes.varTree(recordTalk(prev)) } };
   }
   if (npc.cannotSpeak) {
     result.logs = [{

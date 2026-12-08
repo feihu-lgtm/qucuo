@@ -21,6 +21,7 @@ import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene, parleyFailedResult, parleyTerms, rollParley } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
+import { settleAgenda } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
 export function consumeDuelRequest(result, {
@@ -374,10 +375,19 @@ export function useDuel({
     }
   }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog]);
 
+  // 书信之约见面后的事务表态：结算全在规则层，切磋应下另开一场点到为止的切磋
+  const chooseAgenda = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
+    const res = settleAgenda(gameStore.getState(), rdvId, choice);
+    if (!res) return;
+    const { sparNpc, ...rest } = res;
+    applyResult(featureCtx(), rest, { feature: "rendezvous.agenda" });
+    if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true });
+  }, { feature: "rendezvous.agenda" }), [handleNpcDuel]);
+
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
     setPendingQuestBranch(null);
   }, { feature: "duel.reset" }), [setDuelingNpc, setPendingQuestBranch]);
 
-  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime };
+  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime, chooseAgenda };
 }

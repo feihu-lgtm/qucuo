@@ -21,7 +21,7 @@ describe("parsePromise", () => {
 describe("promiseFromLetter", () => {
   it("落成一条已答应的约会（NPC 发起）+ 事实 + 已记下提示", () => {
     const p = promiseFromLetter(baseState(), "元朵朵", { place: "鱼定村", days: 1, matter: "帮忙搬货" });
-    expect(p.entry).toMatchObject({ npcName: "元朵朵", district: "鱼定村", status: "pending", answer: "accept", origin: "letter", note: "帮忙搬货", arriveAt: 54 });
+    expect(p.entry).toMatchObject({ npcName: "元朵朵", district: "鱼定村", status: "pending", answer: "accept", origin: "letter", matter: "帮忙搬货", arriveAt: 54 });
     const tree = p.varTree({ 世界: {} });
     expect(tree.世界.约会).toHaveLength(1);
     expect(p.fact.摘要).toContain("元朵朵在信里约你");
@@ -52,7 +52,7 @@ describe("回礼按性情", () => {
     const letter = { id: "L1", npcName: "元朵朵", arriveTime: 40, giftName: null };
     const res = applyPigeonReply(baseState(), letter, "明日来万事屋帮我搬货。⟦好感2⟧\n⟦约:鱼定村|1|帮忙搬货⟧");
     const tree = res.changes.varTree({ 角色: { 元朵朵: { 好感度: 20 } }, 世界: { 飞鸽待回: [letter] } });
-    expect(tree.世界.约会.at(-1)).toMatchObject({ npcName: "元朵朵", origin: "letter", note: "帮忙搬货" });
+    expect(tree.世界.约会.at(-1)).toMatchObject({ npcName: "元朵朵", origin: "letter", matter: "帮忙搬货" });
     expect(res.logs.some((l) => l.text.includes("约定已记下"))).toBe(true);
     expect(res.logs.some((l) => (l.letterBody || "").includes("⟦"))).toBe(false);
   });

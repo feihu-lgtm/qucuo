@@ -5,6 +5,7 @@
 import { systemAffectionDelta, hasNoAffectionTrack } from "../../../domain/rules/state/affection.js";
 import { displayNameOf } from "../../../domain/rules/companion/displayName.js";
 import { calendarOf } from "../../../domain/rules/time/calendar.js";
+import { recentlyStoodUp } from "../../../domain/rules/letters/rendezvousAgenda.js";
 
 export const TALK_WARMTH_DAILY = 3;
 
@@ -21,6 +22,8 @@ export function warmTalkAffection({ isTalk, talkTarget, room, p, derivedResponde
   const winners = names.filter((name) => !settled.has(name)
     && !hasNoAffectionTrack(present.get(name))
     && !varTree?.角色?.[name]?.生气状态?.active
+    // 近两日真被你放了鸽子的人，正埋怨着，聊几句不该涨好感
+    && !recentlyStoodUp(varTree, name, time)
     && (counts[name] || 0) < TALK_WARMTH_DAILY);
   if (!winners.length) return null;
   let tree = varTree || {};

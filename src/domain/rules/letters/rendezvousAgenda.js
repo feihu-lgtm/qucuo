@@ -1,0 +1,307 @@
+// 约定要真开出事情来：书信里的约（⟦约:据点·房间|几日后|事由|类型⟧）落地时由系统定下「这一约到底干什么」，
+// 见面那一刻在底部抉择栏落成真的状态变化，不靠说书人自由发挥。五种：
+//   托付（errand）    托你把一件东西捎给别处一位常驻的人——接下即入包一件托付之物，对那人点「对话」交付，领酬银
+//   赠物（gift）      当面送你一件随身之物（身上没有合适的就是亲手做的小物件），收下入包、东西从她身上挪走
+//   同游（outing）    约你去附近走一走——同去耗一个时辰，好感涨，记一段共同往事
+//   切磋（spar）      找你过几招——应下即开一场点到为止的切磋
+//   看货（wares）     摆出一件随身货，七折让给你——买下实扣银两、东西过手
+// 类型优先取标记第四段，其次按事由用词推断，都推不出按（写信人, 落地时刻）种子挑一种，同档重放结果不变。
+// 存档：约会条目上挂 agenda（kind/text/params）与 agendaStatus（open 待表态 / done 已办 / declined 推辞）；
+// 托付单 varTree.世界.托付：[{ id, from, to, toDistrict, item, itemId, reward, since, status }]。
+import { seededRand } from "../../../utils/seededRandom.js";
+import { getTimeStr } from "../../../utils/mudHelpers.js";
+import { add, updateField } from "../state/applyWrite.js";
+import { systemAffectionDelta } from "../state/affection.js";
+import { registerFact } from "../prompt/knowledge.js";
+import { findNpcObject } from "../npc/npcLookup.js";
+import { getDistrictAnchor } from "../map/innerMap.js";
+import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
+
+export const AGENDA_KINDS = Object.freeze({
+  errand: { label: "托付差事", hint: "托付" },
+  gift: { label: "当面赠物", hint: "赠物" },
+  outing: { label: "同游", hint: "同游" },
+  spar: { label: "切磋讨教", hint: "切磋" },
+  wares: { label: "看稀奇货", hint: "看货" },
+});
+const KIND_ORDER = ["errand", "gift", "outing", "spar", "wares"];
+const HINT_TO_KIND = Object.fromEntries(Object.entries(AGENDA_KINDS).map(([k, v]) => [v.hint, k]));
+const KEYWORDS = [
+  ["spar", /切磋|过招|比试|讨教|较量|过几招|试试身手/],
+  ["errand", /送到|送去|捎给|捎去|转交|托你|跑一趟|押送|护送|带给|交给/],
+  ["gift", /送你|赠你|给你带|谢礼|回礼|礼物|心意/],
+  ["wares", /货|稀奇|宝贝|买|卖|淘|新收|让给你/],
+  ["outing", /走走|赏|逛|同游|看雪|看花|喝一杯|散心|陪我|一道去|吃一顿/],
+];
+const ERRAND_ITEMS = ["一包伤药", "一封家书", "一坛青稞酒", "一匣胭脂", "一块茶砖", "一卷经文抄本", "一只铜手炉", "一袋盐巴", "一副新打的马镫", "一包川椒"];
+const OUTING_SPOTS = ["溪边", "后山坡上", "集市上", "草甸边", "寺前转经道", "老桥头"];
+const KEEPSAKES = [
+  { name: "亲手缝的香囊", category: "accessory", desc: "针脚细密的香囊，里头塞着晒干的格桑花。" },
+  { name: "开过光的平安符", category: "accessory", desc: "红布包着的平安符，边角已被摩挲得发软。" },
+  { name: "手抄的小方子", category: "misc", desc: "一张折得方方正正的纸，抄着几味家常方子。" },
+  { name: "一包炒青稞", category: "misc", desc: "油纸包着的炒青稞，还带着锅气。" },
+];
+
+const pronOf = (state, name) => (findNpcObject(state, name)?.gender === "女" ? "她" : "他");
+const placeLabel = (district, inner) => (inner ? `${district}·${inner}` : district);
+const carriedOf = (npc) => (Array.isArray(npc?.carriedItems) ? npc.carriedItems : Array.isArray(npc?.carry) ? npc.carry : []);
+const looseItem = (it) => it && typeof it === "object" && it.name && !it.equipped && !it.stolen && !it.dropped && !it.named;
+
+export function inferAgendaKind(matter = "", hint = "") {
+  const h = String(hint || "").trim();
+  if (HINT_TO_KIND[h]) return HINT_TO_KIND[h];
+  if (AGENDA_KINDS[h]) return h;
+  const text = String(matter || "");
+  return KEYWORDS.find(([, re]) => re.test(text))?.[0] || null;
+}
+
+// 托付的收件人：别处一位常驻的人（有据点、不是写信人、不是兽、没有离场标记），找不到别处就同处。
+function pickRecipient(state, from, district, rng) {
+  const flags = state?.flags || [];
+  const pool = Object.entries(RESIDENT_NPCS || {})
+    .filter(([d]) => QUCUO_MAP[d])
+    .flatMap(([d, list]) => (list || []).map((n) => ({ d, n })))
+    .filter(({ n }) => n?.name && n.name !== from && !n.beast && !(n.goneFlags || []).some((f) => flags.includes(f)));
+  const away = pool.filter(({ d }) => d !== district);
+  const list = away.length ? away : pool;
+  return list.length ? list[Math.floor(rng() * list.length)] : null;
+}
+
+// 约定落地时定下事务（不需要见面时的现场就能算的部分）。
+export function planAgenda(state, { npcName, district, matter = "", hint = "", seedTime = 0 } = {}) {
+  const rng = seededRand(Number(seedTime) || 0, `rdv-agenda:${npcName}`);
+  let kind = inferAgendaKind(matter, hint) || KIND_ORDER[Math.floor(rng() * KIND_ORDER.length)];
+  const pron = pronOf(state, npcName);
+  if (kind === "errand") {
+    const to = pickRecipient(state, npcName, district, rng);
+    if (!to) kind = "gift";
+    else {
+      const item = ERRAND_ITEMS[Math.floor(rng() * ERRAND_ITEMS.length)];
+      const reward = 20 + 5 * Math.floor(rng() * 9);
+      return { kind, label: AGENDA_KINDS.errand.label, params: { to: to.n.name, toDistrict: to.d, item, reward },
+        text: `托你把${item}捎到${to.d}，交到${to.n.name}手上，事成酬银${reward}两` };
+    }
+  }
+  if (kind === "gift") return { kind, label: AGENDA_KINDS.gift.label, params: {}, text: `当面送你一件${pron}的心意` };
+  if (kind === "outing") {
+    const spot = OUTING_SPOTS[Math.floor(rng() * OUTING_SPOTS.length)];
+    return { kind, label: AGENDA_KINDS.outing.label, params: { spot }, text: `约你去${district}${spot}走一走，说说话` };
+  }
+  if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
+  return { kind: "wares", label: AGENDA_KINDS.wares.label, params: {}, text: `把${pron}新得的一件货拿给你看，七折让给你` };
+}
+
+// ── 见面后的现场抉择 ──
+
+const listOf = (varTree) => (Array.isArray(varTree?.世界?.约会) ? varTree.世界.约会 : []);
+const playerAt = (state, r) => state?.room?.name === r.district
+  && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
+
+// 看货：她身上一件能卖的散件（七折），没有就不开张（降级成同游）。
+function waresOffer(npc) {
+  const it = carriedOf(npc).find((x) => looseItem(x) && Number(x.buyPrice) > 0);
+  return it ? { item: it, price: Math.max(1, Math.round(Number(it.buyPrice) * 0.7)) } : null;
+}
+function giftPick(npc, rdv) {
+  const it = carriedOf(npc).find((x) => looseItem(x) && (x.category === "misc" || x.category === "accessory" || x.slot === "bag"));
+  if (it) return { item: it, fromBody: true };
+  const rng = seededRand(Number(rdv?.metAt ?? rdv?.arriveAt) || 0, `rdv-gift:${rdv?.npcName}`);
+  const k = KEEPSAKES[Math.floor(rng() * KEEPSAKES.length)];
+  return { item: { name: `${rdv.npcName}${k.name}`, category: k.category, quality: "白", desc: k.desc }, fromBody: false };
+}
+
+// 底部抉择栏要显示的现场：玩家在约定处、人在场、事务待表态。
+export function agendaScene(state) {
+  const npcs = state?.room?.npcs || [];
+  for (const r of listOf(state?.varTree)) {
+    if (r?.status !== "met" || !r.agenda || r.agendaStatus !== "open" || !playerAt(state, r)) continue;
+    const npc = npcs.find((n) => n?.name === r.npcName);
+    if (!npc) continue;
+    const offer = r.agenda.kind === "wares" ? waresOffer(npc) : null;
+    return { rdv: r, npc, agenda: r.agenda, offer, money: Number(state?.char?.money) || 0 };
+  }
+  return null;
+}
+
+export const AGENDA_CHOICES = Object.freeze({ ACCEPT: "accept", DECLINE: "decline" });
+
+// 抉择的按钮文案（UI 经 store 视图读，不直连本文件）
+export function agendaButtons(scene) {
+  if (!scene) return [];
+  const { agenda, offer, money } = scene;
+  const accept = {
+    errand: "接下差事", gift: "收下", outing: "同去", spar: "应下切磋",
+    wares: offer ? `买下${offer.item.name}（${offer.price}两）` : "看看货",
+  }[agenda.kind];
+  const decline = { errand: "推辞", gift: "婉拒", outing: "改日", spar: "改日", wares: "不要" }[agenda.kind];
+  return [
+    { key: AGENDA_CHOICES.ACCEPT, label: accept, disabled: agenda.kind === "wares" && offer && money < offer.price },
+    { key: AGENDA_CHOICES.DECLINE, label: decline },
+  ];
+}
+
+const markAgenda = (id, status, extra = {}) => (tree) => ({
+  ...tree, 世界: { ...(tree?.世界 || {}), 约会: listOf(tree).map((r) => (r.id === id ? { ...r, agendaStatus: status, ...extra } : r)) },
+});
+const removeFromNpc = (name, item) => (room) => ({
+  ...room,
+  npcs: (room?.npcs || []).map((n) => {
+    if (n?.name !== name) return n;
+    const key = Array.isArray(n.carriedItems) ? "carriedItems" : "carry";
+    let gone = false;
+    return { ...n, [key]: (n[key] || []).filter((x) => { if (gone) return true; const hit = x === item || (x?.id && x.id === item.id) || (!item.id && x?.name === item.name); if (hit) gone = true; return !hit; }) };
+  }),
+});
+const toInv = (item, extra = {}) => (inv) => [...(inv || []), { ...item, equipped: false, ...extra }];
+
+// 结算一次表态。返回 applyResult 结果；spar 应下另带 sparNpc 交给上层开切磋。
+export function settleAgenda(state, rdvId, choice) {
+  const scene = agendaScene(state);
+  if (!scene || scene.rdv.id !== rdvId) return null;
+  const { rdv, npc, agenda } = scene;
+  const name = rdv.npcName;
+  const pron = pronOf(state, name);
+  const time = Number(state?.time) || 0;
+  const charm = state?.char?.special?.魅力 ?? 5;
+  if (choice === AGENDA_CHOICES.DECLINE) {
+    return {
+      changes: { varTree: markAgenda(rdv.id, "declined") },
+      logs: [{ t: "sys", text: `  你婉言推了这件事。${name}${agenda.kind === "errand" || agenda.kind === "wares" ? "也不强求" : "有些失望，倒也没多说"}。` }],
+    };
+  }
+  const fact = (摘要) => ({ id: `rdv_agenda_${rdv.id}`, 摘要, 标签: "赴约", 知晓者: [{ name, 途径: "亲历" }] });
+  const aff = (delta) => (tree) => systemAffectionDelta(tree, name, delta, { charm, time }).tree;
+  const affPreview = (delta) => systemAffectionDelta(state.varTree || {}, name, delta, { charm, time }).delta;
+  if (agenda.kind === "errand") {
+    const { to, toDistrict, item, reward } = agenda.params || {};
+    const id = `errand_${rdv.id}`;
+    const itemName = `${name}托付的${String(item || "包裹").replace(/^一[包封坛匣块卷只袋副]/, "")}`;
+    return {
+      changes: {
+        inv: toInv({ id: `${id}_item`, name: itemName, category: "misc", quality: "白", desc: `${name}托你捎给${toDistrict}${to}的${item}，包得严严实实。`, errandId: id, noSell: true }),
+        varTree: (prev) => {
+          const tree = markAgenda(rdv.id, "done")(prev);
+          const 世界 = { ...(tree.世界 || {}), 托付: [...(tree.世界?.托付 || []).filter((e) => e.id !== id), { id, from: name, to, toDistrict, item, itemId: `${id}_item`, reward, since: time, status: "carrying" }] };
+          return registerFact({ ...tree, 世界 }, fact(`${name}托主角把${item}捎到${toDistrict}交给${to}，事成酬银${reward}两。`), time);
+        },
+      },
+      logs: [
+        { t: "sys", text: `  你应下了。${name}把${item}交到你手里：「捎到${toDistrict}，交给${to}，可别弄丢了。」` },
+        { t: "item", text: `  📦 「${itemName}」已入行囊。到${toDistrict}找${to}，点${to}的「对话」即可交付，酬银${reward}两。` },
+      ],
+    };
+  }
+  if (agenda.kind === "gift") {
+    const { item, fromBody } = giftPick(npc, rdv);
+    const delta = affPreview(2);
+    return {
+      changes: {
+        inv: toInv({ ...item, id: item.id || `rdv_gift_${rdv.id}` }),
+        ...(fromBody ? { room: removeFromNpc(name, item) } : {}),
+        varTree: (prev) => registerFact(aff(2)(markAgenda(rdv.id, "done")(prev)), fact(`${name}在赴约时当面送了主角「${item.name}」。`), time),
+      },
+      logs: [
+        { t: "sys", text: `  ${name}把「${item.name}」塞到你手里，${pron}说这是一点心意。` },
+        { t: "item", text: `  🎁 「${item.name}」已入行囊。` },
+        ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
+      ],
+    };
+  }
+  if (agenda.kind === "outing") {
+    const spot = agenda.params?.spot || "附近";
+    const delta = affPreview(4);
+    return {
+      changes: {
+        time: time + 2,
+        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${rdv.district}${spot}走了一个时辰，说了好些话。`), time),
+      },
+      logs: [
+        { t: "desc", text: `  你随${name}往${spot}去，一路说着闲话，不觉过了一个时辰。` },
+        ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
+      ],
+    };
+  }
+  if (agenda.kind === "spar") {
+    return {
+      changes: { varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，与${pron}切磋了一场。`), time) },
+      logs: [{ t: "sys", text: `  ${name}拉开架势：「点到为止，来吧。」` }],
+      sparNpc: npc,
+    };
+  }
+  // wares
+  const offer = scene.offer;
+  if (!offer) {
+    return { changes: { varTree: markAgenda(rdv.id, "done") }, logs: [{ t: "sys", text: `  ${name}翻了翻行囊，那件货已经出手了，只好赔笑说下回再留给你。` }] };
+  }
+  if ((Number(state?.char?.money) || 0) < offer.price) return { logs: [{ t: "sys", text: `  你摸了摸钱袋，凑不出${offer.price}两。` }] };
+  return {
+    changes: {
+      char: updateField("char", add("char.money", -offer.price)),
+      inv: toInv({ ...offer.item, stolen: false }),
+      room: removeFromNpc(name, offer.item),
+      varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」。`), time),
+    },
+    logs: [
+      { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
+      { t: "sys", text: `  ${name}把货递过来：「这个价，也就是你。」` },
+    ],
+  };
+}
+
+// 托付交付：玩家在收件人据点对他点「对话」。
+export function errandDeliveryResult(state, npc) {
+  const list = state?.varTree?.世界?.托付 || [];
+  const errand = list.find((e) => e.status === "carrying" && e.to === npc?.name && e.toDistrict === state?.room?.name);
+  if (!errand) return null;
+  const inv = state?.inv || [];
+  if (!inv.some((it) => it?.id === errand.itemId)) return null;
+  const time = Number(state?.time) || 0;
+  const charm = state?.char?.special?.魅力 ?? 5;
+  const fromDelta = systemAffectionDelta(state.varTree || {}, errand.from, 5, { charm, time }).delta;
+  return {
+    changes: {
+      inv: (prev) => (prev || []).filter((it) => it?.id !== errand.itemId),
+      char: updateField("char", add("char.money", errand.reward)),
+      varTree: (prev) => {
+        let tree = systemAffectionDelta(prev || {}, errand.from, 5, { charm, time }).tree;
+        tree = systemAffectionDelta(tree, errand.to, 2, { charm, time }).tree;
+        tree = { ...tree, 世界: { ...(tree.世界 || {}), 托付: (tree.世界?.托付 || []).map((e) => (e.id === errand.id ? { ...e, status: "done", doneAt: time } : e)) } };
+        return registerFact(tree, { id: `${errand.id}_done`, 摘要: `主角把${errand.from}托付的${errand.item}交到了${errand.to}手上。`, 标签: "托付", 知晓者: [{ name: errand.to, 途径: "亲历" }, { name: errand.from, 途径: "告知" }] }, time);
+      },
+    },
+    logs: [
+      { t: "sys", text: `  你把${errand.from}托付的${errand.item}交到${errand.to}手上，这趟差事办完了。` },
+      { t: "item", text: `  💰 酬银 +${errand.reward}` },
+      ...(fromDelta > 0 ? [{ t: "affection", text: `  💗 ${errand.from} 好感度 +${fromDelta}（托付办妥）` }] : []),
+    ],
+    completedEscort: true,
+  };
+}
+
+// ── 对话注入：在场者与主角的约，照系统账说，不许自行判定失约或守约 ──
+export const RECENT_MISSED_TICKS = 48;
+export function buildRendezvousInjectBlock(varTree, presentNames = [], time = 0) {
+  const present = new Set((presentNames || []).filter(Boolean));
+  const lines = [];
+  for (const r of listOf(varTree)) {
+    if (!r || r.shopKey || !present.has(r.npcName)) continue;
+    const when = getTimeStr(Number(r.arriveAt) || 0).split("·").slice(0, 2).join("");
+    const what = r.agenda?.text ? `，为的是${r.agenda.text}` : r.note ? `，为的是${r.note}` : "";
+    const head = `${r.npcName}：约主角${when}在${placeLabel(r.district, r.inner)}相见${what}`;
+    let state = "";
+    if (r.status === "pending") state = r.answer === "decline" ? "" : `还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约`;
+    else if (r.status === "arrived") state = "已到约定处等着主角，主角还在约定时限之内，不算失约";
+    else if (r.status === "met" && r.agendaStatus === "open") state = "已经见上面，这件事主角还没表态；开口就把这件事讲明白，不卖关子";
+    else if (r.status === "met") state = "这一约已经办完";
+    else if (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= RECENT_MISSED_TICKS) state = "主角真的没赴约，白等了一场，可以埋怨";
+    if (state) lines.push(`- ${head}；现状：${state}。`);
+  }
+  return lines.length ? `【与在场者的约（系统账，照此说，不得自行判定主角守约或失约）】\n${lines.join("\n")}` : "";
+}
+
+// 真失约（近两日内）的人，交谈不涨好感。
+export function recentlyStoodUp(varTree, name, time = 0) {
+  return listOf(varTree).some((r) => r?.npcName === name && r.status === "missed" && !r.shopKey
+    && (Number(time) || 0) - (Number(r.endedAt ?? r.leaveAt) || 0) <= RECENT_MISSED_TICKS);
+}

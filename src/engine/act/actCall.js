@@ -12,6 +12,7 @@ import { buildPaomaPreHeatNote, buildPaomaRumorNote, buildPaomaArrivalNote } fro
 import { buildArenaNote } from "../../domain/rules/festival/huanxiArena.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { applyDynamicInjectBudget, buildStageGlowBlock } from "../../domain/rules/prompt/stageGlow.js";
+import { buildRendezvousInjectBlock } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -236,7 +237,8 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // 契约/宿敌（同一名册口径）、此地局势与风声、本刻舞台余光（STAGE-1）、备料素材（块头钉死非事实）
   // 五块全是确定性文本，经 applyDynamicInjectBudget 共享 11 号位总字数（优先级见 stageGlow.js）。
   const inject = applyDynamicInjectBudget({
-    pact: buildPactInjectBlock(d.varTree, pactPresentNames, d.time),
+    // 在场者与主角的约随契约块同列最高优先级：模型只照系统账说守约失约，不自己推断
+    pact: [buildRendezvousInjectBlock(d.varTree, pactPresentNames, d.time), buildPactInjectBlock(d.varTree, pactPresentNames, d.time)].filter(Boolean).join("\n\n"),
     nemesis: buildNemesisInjectBlock(d.varTree, pactPresentNames),
     living: buildLivingSituationBlock(d),
     glow: buildStageGlowBlock(d),

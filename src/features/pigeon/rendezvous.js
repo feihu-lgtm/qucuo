@@ -234,6 +234,15 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   const repin = (name) => {
     for (const x of list) if (x.shopKey && x.npcName === name && x.status !== "pending") updates.set(x.id, { status: "pending" });
   };
+  const charmNow = state.char?.special?.魅力 ?? 5;
+  // 见面那一刻：好感写实得数，约里要办的事当面讲明（事务挂 agendaStatus=open，等底部抉择栏表态）
+  const metLine = (r, lead) => {
+    const delta = systemAffectionDelta(state.varTree || {}, r.npcName, RENDEZVOUS_TUNE.metAffection, { charm: charmNow, time }).delta;
+    const pron = findNpcObject(state, r.npcName)?.gender === "女" ? "她" : "他";
+    const what = r.agenda?.text ? `${pron}约你来，是要${r.agenda.text}，下方抉择栏请你表态。` : "";
+    return { t: "affection", text: `  ✦ ${lead}${delta > 0 ? `好感 +${delta}。` : ""}${what}` };
+  };
+  const metPatch = (r) => (r.agenda ? { agendaStatus: "open" } : {});
   for (const r of list) {
     if (r.shopKey && r.status === "pending" && onDate(r.npcName)) continue;
     if (r.status === "pending" && time >= r.arriveAt && r.answer === "decline") {
@@ -280,19 +289,19 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
         continue;
       }
       const met = playerAt(state, r);
-      updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time } : {}) });
+      updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time, ...metPatch(r) } : {}) });
       if (met) affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
       logs.push(met
-        ? { t: "affection", text: `  ✦ ${r.npcName}如约而至，在${placeLabel(r)}与你相见。` }
-        : { t: "sys", text: `  ${r.npcName}已到${placeLabel(r)}，在那里等你。` });
+        ? metLine(r, `${r.npcName}如约而至，在${placeLabel(r)}与你相见。`)
+        : { t: "sys", text: `  ${r.npcName}已到${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
       continue;
     }
     if (r.shopKey) continue;
     // arrived 也先判截止：到了截止时刻才踩进约定处，按失约结（落到下方过期分支）
     if (r.status === "arrived" && playerAt(state, r) && time < r.leaveAt) {
-      updates.set(r.id, { status: "met", metAt: time });
+      updates.set(r.id, { status: "met", metAt: time, ...metPatch(r) });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
-      logs.push({ t: "affection", text: `  ✦ ${r.npcName}正在${placeLabel(r)}等你——这一约，赴上了。` });
+      logs.push(metLine(r, `${r.npcName}正在${placeLabel(r)}等你，这一约赴上了。`));
       continue;
     }
     if ((r.status === "arrived" || r.status === "met") && time >= r.leaveAt) {
