@@ -19,3 +19,9 @@ describe("说话人判定·Devin Review 第三轮", () => {
     expect(extractSpeakerQuote(["苏唐扶住元朵朵道「慢些。」"], "元朵朵")).toBe(null);
   });
 });
+
+describe("独白里的人名不当说话人", () => {
+  it("独白在前、你开口：不归给独白里的人", () => {
+    expect(detectDialogueSpeaker("*苏唐怎么还没来？*你低声道：「再等等。」", ["苏唐"])).toBe(null);
+  });
+});

@@ -30,6 +30,9 @@ export async function finalizeTurn({ ctx, trace, turn, turnOpts, opts, setPhase 
       intimateGateInfo: turn?.intimateGateInfo || null,
       intimateSceneConfirmed: !!turn?.intimateSceneConfirmed,
       judgeIntimateNpc: turn?.judgeIntimateNpc || null, // 双调用：判官实际执行的亲密受控 NPC
+      // 心账具体内容后台补写要回填账行、并在撤回后作废晚到的回复（Devin Review）
+      setLog: commitDeps.setLog || ctx.setLog,
+      isStale: commitDeps.isStale || ctx.isStale,
       _trace: trace,
     });
     return result;
