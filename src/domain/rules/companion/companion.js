@@ -508,6 +508,23 @@ export function followingCompanionKey(companionState, name) {
 }
 
 // 某个具名伙伴候选是否已解锁（供 NpcActionMenu 判断"邀请入队"按钮要不要收起）。
+// 按名字 / 化形人名 / 别名找已解锁随从的槽位键（没有返回 null）；口径同 isCompanionUnlockedByName。
+export function unlockedCompanionKeyByName(companionState, name) {
+  if (!name) return null;
+  const key = companionKeyByName(name);
+  if (key && companionState?.[key]?.unlocked && companionState?.[key]?.data) return key;
+  const ik = importedCompanionKey(name);
+  return companionState?.[ik]?.unlocked && companionState?.[ik]?.data ? ik : null;
+}
+
+// 同行随从：COMP-1 四态编制里的出战（active）与同行替补（reserve）——随你走的人；托管（stationed）与自由驻地（home）不算。
+export function travelingCompanionKeys(companionState) {
+  return allCompanionKeys(companionState).filter((k) => {
+    const s = companionRosterState(companionState, k);
+    return s === ROSTER_STATE.ACTIVE || s === ROSTER_STATE.RESERVE;
+  });
+}
+
 export function isCompanionUnlockedByName(companionState, name) {
   const key = companionKeyByName(name);
   if (key && companionState?.[key]?.unlocked && companionState?.[key]?.data) return true;

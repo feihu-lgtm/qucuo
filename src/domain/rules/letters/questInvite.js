@@ -12,7 +12,7 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { CORE_COMPANION_QUESTS, evaluateCompanionQuestEligibility } from "../quests/coreCompanionQuests.js";
 import { slainNames } from "../combat/lethal.js";
-import { activeCompanion } from "../companion/companion.js";
+import { travelingCompanionKeys, unlockedCompanionKeyByName } from "../companion/companion.js";
 import { createQuestProgress } from "../quests/questEngine.js";
 import { getResidentRoomForNpc } from "../map/innerMap.js";
 
@@ -58,7 +58,9 @@ export function invitePool(state) {
     return !(Number(e.cooldownUntil) > time);
   };
   const done = (id) => qp[id] === true || qp[id] === "completed" || qp[id]?.status === "completed";
-  const inParty = activeCompanion(state?.companionState)?.label || null;
+  // 同行随从（出战 + 同行替补）不寄信，当面开口
+  const traveling = new Set(travelingCompanionKeys(state?.companionState));
+  const withYou = (name) => traveling.has(unlockedCompanionKeyByName(state?.companionState, name));
   const favorOf = Object.fromEntries(Object.entries(chars).map(([n, a]) => [n, Number(a?.好感度) || 0]));
   const compState = {
     flags: Object.fromEntries(flags.map((f) => [f, true])), questProgress: qp, inventory: state?.inv || [],
@@ -66,7 +68,7 @@ export function invitePool(state) {
   };
   const pool = [];
   for (const q of CORE_COMPANION_QUESTS) {
-    if (qp[q.id] || !open(q.id) || dead.has(q.companionName) || inParty === q.companionName) continue;
+    if (qp[q.id] || !open(q.id) || dead.has(q.companionName) || withYou(q.companionName)) continue;
     if (!evaluateCompanionQuestEligibility(q.id, compState).eligible) continue;
     pool.push({ questId: q.id, title: q.title, npcName: q.companionName, place: COMPANION_MEET, kind: "companion",
       variant: { token: `${q.companionName}的信物` } });
@@ -90,12 +92,20 @@ export function invitePool(state) {
   return pool;
 }
 
-// 事由来源：每日至多 1 封邀约（信件记忆里今日已有 invite: 键即不再挑）
+// 这条支线有没有还在路上或信箱里待答的邀约副本——有就不再重复寄（PR #967 Review）
+function hasOpenCopy(state, questId) {
+  const world = state?.varTree?.世界 || {};
+  const time = Number(state?.time) || 0;
+  if ((world.来信待发 || []).some((l) => l?.meta?.invite && l.meta.questId === questId)) return true;
+  return (world.来信箱 || []).some((l) => l?.meta?.invite && l.meta.questId === questId && inviteAnswerable(state.varTree, l, time));
+}
+
+// 事由来源：每日至多 1 封邀约（信件记忆里今日已有 invite: 键即不再挑）；已有待答副本的支线不重寄
 export function questInviteReasons(state) {
   const memo = state?.varTree?.世界?.信件记忆 || {};
   const today = dayOf(state?.time);
   if (Object.entries(memo).some(([k, d]) => k.startsWith("invite:") && Number(d) === today)) return [];
-  const [pick] = invitePool(state);
+  const pick = invitePool(state).find((p) => !hasOpenCopy(state, p.questId));
   if (!pick) return [];
   const misses = Number(inviteLedgerOf(state?.varTree)[pick.questId]?.misses) || 0;
   const offers = Object.keys(memo).filter((k) => k.startsWith(`invite:${pick.questId}:`)).length;
@@ -109,8 +119,10 @@ export function questInviteReasons(state) {
 }
 
 // 一封邀约信能否作答——按这一封信（letterId）追踪，与这条支线的历史结果解耦（PR #967 Review）：
-//   这封信答过（answered 里有它）→ 不能再答；账上正等这封信「回头再说」→ 期内可答；
-//   支线正在应约 / 已开篇（accepted / started）→ 别的信都不能答；其余（未答过的新信，含失约回池、冷却后重寄）→ 可答。
+//   这封信答过（answered 里有它）→ 只有正等它「回头再说」且未过期时可答；
+//   支线正在应约 / 已开篇（accepted / started）→ 别的信都不能答；
+//   冷却期内（婉拒 30 日 / 二次失约 60 日）→ 任何副本都不能答；另一封还在「回头再说」期内 → 不能答；
+//   早于最近一次答复 / 结算（decidedAt）寄出的旧副本一律作废；其余（失约回池、冷却期满后重寄的新信）→ 可答。
 export function inviteAnswerable(varTree, letter, time) {
   if (!letter?.meta?.invite || !letter.letterId) return false;
   const e = inviteLedgerOf(varTree)[letter.meta.questId];
@@ -119,7 +131,10 @@ export function inviteAnswerable(varTree, letter, time) {
     return e.status === "deferred" && e.letterId === letter.letterId && Number(e.deferUntil) > time;
   }
   if (e.status === "accepted" || e.status === "started") return false;
-  if (e.status === "deferred" && Number(e.deferUntil) > time) return false; // 另一封还在「回头再说」期内
+  if (Number(e.cooldownUntil) > time) return false;
+  if (e.status === "deferred" && Number(e.deferUntil) > time) return false;
+  const sent = Number(letter.sentAt ?? letter.turn);
+  if (Number.isFinite(e.decidedAt) && Number.isFinite(sent) && sent <= e.decidedAt) return false;
   return true;
 }
 const answeredWith = (prev, letterId) => [...new Set([...(prev?.answered || []), letterId])];
@@ -143,16 +158,19 @@ export function answerInvite(state, letterId, answer) {
   const name = letter.npcName;
   const prev = inviteLedgerOf(state.varTree)[questId] || {};
   const misses = Number(prev.misses) || 0;
+  // 未结清的旧定金欠款全程透传，直到真正结清（PR #967 Review：答新邀约曾把 owed 清零）
+  const owedPrev = Number(prev.owed) || 0;
+  const keep = { decidedAt: time, ...(owedPrev ? { owed: owedPrev } : {}) };
   if (answer === "decline") {
     const generous = GENEROUS.test(String(state?.varTree?.角色?.[name]?.性情 || "")) || kind === "companion";
     return {
-      changes: { varTree: (tree) => bumpFavor(setLedger(tree, questId, { status: "declined", npcName: name, letterId, answered: answeredWith(prev, letterId), misses, cooldownUntil: time + INVITE_TUNE.declineCooldownDays * DAY }), name, generous ? 0 : INVITE_TUNE.declineFavor) },
+      changes: { varTree: (tree) => bumpFavor(setLedger(tree, questId, { status: "declined", npcName: name, letterId, answered: answeredWith(prev, letterId), misses, ...keep, cooldownUntil: time + INVITE_TUNE.declineCooldownDays * DAY }), name, generous ? 0 : INVITE_TUNE.declineFavor) },
       logs: [{ t: "sys", text: `  你回信婉拒了${name}的邀约${generous ? "，对方回了句「那便改日」。" : "，对方有些失望（好感 -2）。"}` }],
     };
   }
   if (answer === "defer") {
     return {
-      changes: { varTree: (tree) => setLedger(tree, questId, { status: "deferred", npcName: name, letterId, answered: answeredWith(prev, letterId), misses, deferUntil: (letter.turn ?? time) + INVITE_TUNE.deferDays * DAY }) },
+      changes: { varTree: (tree) => setLedger(tree, questId, { status: "deferred", npcName: name, letterId, answered: answeredWith(prev, letterId), misses, ...keep, deferUntil: (letter.turn ?? time) + INVITE_TUNE.deferDays * DAY }) },
       logs: [{ t: "sys", text: `  你回信说「回头再说」——${name}的邀约在信箱里留七日。` }],
     };
   }
@@ -167,18 +185,26 @@ export function answerInvite(state, letterId, answer) {
   };
   const token = variant.token ? { name: variant.token, category: "misc", quality: "绿", tags: ["任务物"], unsellable: true, questToken: questId } : null;
   const deposit = Number(variant.deposit) || 0;
+  // 旧欠款先从这回的定金里抵：实收 = 定金 - 欠款（不低于 0），抵不完的继续记欠
+  const offset = Math.min(owedPrev, deposit);
+  const received = deposit - offset;
+  const owedLeft = owedPrev - offset;
   return {
     changes: {
       varTree: (tree) => {
         const world = { ...(tree?.世界 || {}), 约会: [...(Array.isArray(tree?.世界?.约会) ? tree.世界.约会 : []), rdv] };
-        return setLedger({ ...tree, 世界: world }, questId, { status: "accepted", npcName: name, letterId, answered: answeredWith(prev, letterId), rdvId, misses, ...(deposit ? { deposit } : {}), ...(token ? { token: token.name } : {}) });
+        return setLedger({ ...tree, 世界: world }, questId, {
+          status: "accepted", npcName: name, letterId, answered: answeredWith(prev, letterId), rdvId, misses, decidedAt: time,
+          ...(deposit ? { deposit } : {}), ...(owedLeft ? { owed: owedLeft } : {}), ...(token ? { token: token.name } : {}),
+        });
       },
-      ...(deposit ? { char: (c) => ({ ...(c || {}), money: (Number(c?.money) || 0) + deposit }) } : {}),
+      ...(received ? { char: (c) => ({ ...(c || {}), money: (Number(c?.money) || 0) + received }) } : {}),
       ...(token ? { inv: (inv) => [...(inv || []), token] } : {}),
     },
     logs: [
       { t: "sys", text: `  你应下了${name}的邀约：半日后在${place.district}${inner ? `·${inner}` : ""}会面，已记进行程。` },
       { t: "desc", text: `  ${name}回了张短笺：「多谢肯来，到时候等你。」${deposit ? `随笺附上定金 ${deposit} 两。` : ""}${token ? `另附${token.name}为凭。` : ""}` },
+      ...(offset ? [{ t: "sys", text: `  上回欠下的定金抵掉 ${offset} 两${owedLeft ? `，还欠 ${owedLeft} 两` : "，旧账结清"}。` }] : []),
     ],
   };
 }
@@ -197,7 +223,7 @@ export function settleInvites(state) {
   let money = Number(state?.char?.money) || 0;
   for (const [id, e] of Object.entries(ledger)) {
     if (e.status === "deferred" && Number(e.deferUntil) <= time) {
-      next[id] = { ...e, status: "declined", cooldownUntil: time + INVITE_TUNE.declineCooldownDays * DAY };
+      next[id] = { ...e, status: "declined", decidedAt: time, cooldownUntil: time + INVITE_TUNE.declineCooldownDays * DAY };
       logs.push({ t: "sys", text: `  ${e.npcName}的邀约搁过了七日，就此作罢。` });
       continue;
     }
@@ -205,14 +231,14 @@ export function settleInvites(state) {
     const r = rdvs.get(e.rdvId);
     if (!r) continue;
     if (r.status === "met" || r.status === "done") {
-      next[id] = { ...e, status: "started", startedAt: time };
+      next[id] = { ...e, status: "started", startedAt: time, decidedAt: time };
       start.push(id);
       logs.push({ t: "sys", text: `  与${e.npcName}如约相见——「${titleOf(id)}」就此开篇。` });
     } else if (r.status === "declined") {
       // 对方没能赶到（生气 / 去不了）：不是玩家失约——不计次数，信物定金照退，支线回池
       if (e.token) reclaimTokens.push(e.token);
       if (e.deposit && money >= e.deposit) { refund += e.deposit; money -= e.deposit; }
-      next[id] = { status: "missed", npcName: e.npcName, letterId: e.letterId, answered: e.answered || [], misses: Number(e.misses) || 0 };
+      next[id] = { status: "missed", npcName: e.npcName, letterId: e.letterId, answered: e.answered || [], misses: Number(e.misses) || 0, decidedAt: time, ...(e.owed ? { owed: e.owed } : {}) };
       logs.push({ t: "sys", text: `  ${e.npcName}没能赴约，这桩事先搁下了${e.deposit || e.token ? "，定金信物各自退回" : ""}。` });
     } else if (r.status === "missed") {
       const misses = (Number(e.misses) || 0) + 1;
@@ -223,7 +249,8 @@ export function settleInvites(state) {
         if (money >= e.deposit) { refund += e.deposit; money -= e.deposit; } else { owed = e.deposit; favor[e.npcName] = (favor[e.npcName] || 0) + INVITE_TUNE.unpaidDepositFavor; }
       }
       if (second) favor[e.npcName] = (favor[e.npcName] || 0) + INVITE_TUNE.secondMissFavor;
-      next[id] = { status: second ? "banned" : "missed", npcName: e.npcName, letterId: e.letterId, answered: e.answered || [], misses, ...(second ? { cooldownUntil: time + INVITE_TUNE.banDays * DAY } : {}), ...(owed ? { owed } : {}) };
+      const owedTotal = (Number(e.owed) || 0) + owed;
+      next[id] = { status: second ? "banned" : "missed", npcName: e.npcName, letterId: e.letterId, answered: e.answered || [], misses, decidedAt: time, ...(second ? { cooldownUntil: time + INVITE_TUNE.banDays * DAY } : {}), ...(owedTotal ? { owed: owedTotal } : {}) };
       logs.push({ t: "sys", text: second
         ? `  你又一次失了${e.npcName}的约——对方不再提这事了（好感 -5，六十日内不再相邀）。`
         : `  你没去赴${e.npcName}的约，对方来信埋怨了几句，这事先搁下了。` });

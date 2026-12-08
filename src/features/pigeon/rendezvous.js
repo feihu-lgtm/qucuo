@@ -10,7 +10,7 @@
 import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
 import { getDistrictAnchor, getResidentRoomForNpc, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
-import { activeCompanion, isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
+import { companionNpcEntry, isCompanionUnlockedByName, travelingCompanionKeys, unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
 import { keepGiftsAcrossRotation } from "../../domain/rules/npc/itemDelivery.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
@@ -139,14 +139,19 @@ function locateNpc(state, roomMap, name) {
     const hit = (cached?.npcs || []).find((n) => n.name === name);
     if (hit) return hit;
   }
+  // 驻守 / 自由驻地的随从（如化形后的白栖雪）不在普通 NPC 目录里：按名字 / 化形人名 / 别名从实时随从名册取当前条目
+  const companionKey = unlockedCompanionKeyByName(state.companionState, name);
+  if (companionKey) return companionNpcEntry(state.companionState, companionKey);
   const found = findNpcObject(state, name);
   return found && Object.keys(found).length > 1 ? { ...found, id: found.id || `npc_${name}` } : null;
 }
 
-// 到点落地的同源防线：gone / 正随你同行的同伴不得当普通 NPC 摆到约会地（Review 实证）。
-// 已解锁但驻守在外（未同行）的随从可以赴约——邀约会面、随从个人支线当面开篇都靠这一步（PR #967 Review）。
-const companionTravelingWithYou = (companionState, npcName) => isCompanionUnlockedByName(companionState, npcName)
-  && activeCompanion(companionState)?.label === npcName;
+// 到点落地的同源防线：gone / 正随你同行（出战或同行替补）的同伴不得当普通 NPC 摆到约会地（Review 实证）。
+// 已解锁但托管 / 自由驻地（未同行）的随从可以赴约——邀约会面、随从个人支线当面开篇都靠这一步（PR #967 Review）。
+const companionTravelingWithYou = (companionState, npcName) => {
+  const key = unlockedCompanionKeyByName(companionState, npcName);
+  return Boolean(key) && travelingCompanionKeys(companionState).includes(key);
+};
 const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !companionTravelingWithYou(state.companionState, npcName);
 
 const playerAt = (state, r) => state.room?.name === r.district
@@ -217,7 +222,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       // 目的地据点尚未加载（玩家没去过 / 不在缓存）≠ 对方来不了：人能来就留在待放置，等玩家进了这个据点再摆上去开篇；
       // 整个等候窗口都没加载（玩家始终没去）才按失约结（PR #967 Review：未访据点的邀约被直接取消）。
       const destLoaded = room?.name === r.district || Boolean(cache[r.district]);
-      if (npc && !r.shopKey && !destLoaded) {
+      // 截止时刻优先（PR #967 Review）：已过等候窗口才头一回落地（含刚刚加载的据点）一律按失约结，不再放人判会面
+      if (npc && !r.shopKey && (!destLoaded || time >= r.leaveAt)) {
         if (time < r.leaveAt) continue;
         updates.set(r.id, { status: "missed", endedAt: time });
         if (r.kind !== "invite") affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
@@ -247,7 +253,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       continue;
     }
     if (r.shopKey) continue;
-    if (r.status === "arrived" && playerAt(state, r)) {
+    // arrived 也先判截止：到了截止时刻才踩进约定处，按失约结（落到下方过期分支）
+    if (r.status === "arrived" && playerAt(state, r) && time < r.leaveAt) {
       updates.set(r.id, { status: "met", metAt: time });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
       logs.push({ t: "affection", text: `  ✦ ${r.npcName}正在${placeLabel(r)}等你——这一约，赴上了。` });
