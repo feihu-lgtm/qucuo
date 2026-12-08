@@ -744,7 +744,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       log: [],
     });
     const chatCalls = [];
-    const baseAi = createMockAi([reply]);
+    const baseAi = createMockAi(Array.isArray(reply) ? reply : [reply]); // 传数组即可经默认提交管线连跑多回合
     const ai = {
       chat: vi.fn(async (msgs, opts) => {
         chatCalls.push({ msgs, opts });
@@ -779,7 +779,8 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       questProgress: gameStore.getState().questProgress,
       companionState: gameStore.getState().companionState,
       convo: gameStore.getState().convo,
-      isTalk: false,
+      isTalk: !!ctx.isTalk, // 搭话回合跟回合上下文（默认 false，与生产提交口径一致）
+      talkTarget: ctx.talkTarget ?? turn.talkTarget ?? null,
       apiCfg: ctx.apiCfg,
       getGameState: () => gameStore.getState(),
       setVarTree: gameActions.setVarTreeState,
@@ -821,6 +822,38 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     // 离开事发据点或时间继续推进 → 立刻退出私密立绘
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, time: 302 }))).toBe("/art/npc/苏唐.webp");
+  });
+
+  it("经默认提交管线连跑「亲密回合 → 普通闲聊回合」：闲聊不推进时间、不写新心账，私密立绘也随这次提交立即回落（#966 Review）", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
+    const varTree = { 角色: { 苏唐: { 好感度: 80 } }, 世界: {}, 主角: {} };
+    const { ctx } = buildSingleCallHarness({
+      room, varTree,
+      reply: [
+        '{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"intimateExecuted":"苏唐","delta":{}}',
+        '{"output":["苏唐望了望窗外，说怕是要落雪，叫你出门多添件衣裳。"],"delta":{}}',
+      ],
+    });
+
+    expect((await playTurn(ctx, "抱住苏唐亲吻她")).ok).toBe(true);
+    const mid = gameStore.getState();
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, mid))).toBe("/art/npc/苏唐·私密_头一口.webp");
+    const ledgerLen = (mid.varTree?.角色?.苏唐?.心账 || []).length;
+
+    ctx._trace = startTrace("play-turn-test-chat"); // 第二回合换一条新的回合轨迹（上一条已 DONE）
+    ctx.isTalk = true; // 搭话回合：与生产口径一致由回合上下文携带
+    ctx.talkTarget = "苏唐";
+    expect((await playTurn(ctx, "苏唐，今天天气怎么样？", { talk: true, isTalk: true, talkTarget: "苏唐" })).ok).toBe(true);
+    const after = gameStore.getState();
+    // 闲聊回合不推进游戏时间、也没写新的心账条目——旧判据下立绘会一直卡在私密
+    expect(after.time).toBe(mid.time);
+    const ledger = after.varTree?.角色?.苏唐?.心账 || [];
+    expect(ledger.length).toBe(ledgerLen);
+    expect(ledger.at(-1)).toMatchObject({ summary: "闺房温存" });
+    // 绑定「最近一次已提交回合」：这次普通提交后立绘立即回落，私密现场标记已清
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐.webp");
+    expect(after.varTree.世界.私密现场).toBeNull();
   });
 
   it("普通谈论双修话题但未实际执行亲密时，不写闺房心账、不切私密立绘", async () => {

@@ -17,7 +17,7 @@ import { writeMemoryNote } from "./postCommit/memoryNote.js";
 import { registerMemoryFact, normalizeMemoryText } from "./postCommit/memoryFact.js";
 import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { warmTalkAffection } from "./postCommit/talkWarmth.js";
-import { burnIntimateTicket, recordIntimateScene } from "./postCommit/intimateTicket.js";
+import { burnIntimateTicket, recordIntimateScene, stampPrivateScene } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
@@ -190,6 +190,15 @@ export function commitRound(d) {
     judgePipelineActive: d.judgePipelineActive,
     time: d.time,
     roomName: d.room?.name || "",
+  }));
+  applyPostResult(d, stampPrivateScene({ // 私密立绘只认「最近一次已提交回合」是不是亲密回合
+    intimateGateInfo: d.intimateGateInfo,
+    confirmed: d.intimateSceneConfirmed,
+    judgePipelineActive: d.judgePipelineActive,
+    intimateTicket: d.intimateTicket,
+    roomName: d.room?.name || "",
+    time: d.time,
+    prevWorld: d.getGameState?.()?.varTree?.世界,
   }));
   applyPostResult(d, emitChoices({ choices: d.p.choices })); // 选项延时浮现
   if (!d.isTalk) d.setTime(t => t + 1);
