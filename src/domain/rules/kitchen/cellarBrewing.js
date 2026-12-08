@@ -6,6 +6,7 @@ import { advanceBrewing, suTangTendsCellar } from "../companion/suTangKitchen.js
 import { dayOfTime } from "../economy/pouch.js";
 import { homesteadHouseOf } from "../map/homestead.js";
 import { makeNamedItem } from "../../data/items/catalog.js";
+import { aggregateCulinaryArtCookMods, learnCulinaryArt, manualOf } from "./culinaryManuals.js";
 
 export const CELLAR_PATH = "酒窖";
 export const DISTILLER_ITEM = "锦官城蒸馏器";
@@ -48,9 +49,10 @@ export function neigongOf(state) {
 }
 
 // 催酿表（确定性无骰子）：内功≥50 米酒立等可取；≥80 余类 -2 日；≥50 -1 日；下限 1 日。
-export function dueDayOf(recipe, neigong, downDay) {
+// manualCut：COOK-12 厨艺功法的出酒天数减少（缺省 0，与内功催酿相加，下限仍 1 日）
+export function dueDayOf(recipe, neigong, downDay, manualCut = 0) {
   if (recipe.family === INSTANT_FAMILY && neigong >= NEIGONG_INSTANT_RICEWINE) return downDay;
-  const cut = neigong >= 80 ? 2 : neigong >= 50 ? 1 : 0;
+  const cut = (neigong >= 80 ? 2 : neigong >= 50 ? 1 : 0) + Math.max(0, Number(manualCut) || 0);
   return downDay + Math.max(1, recipe.ageDays - cut);
 }
 
@@ -84,6 +86,28 @@ const cellarPatch = (prev, tanks) => ({
   世界: { ...((prev || {}).世界 || {}), [CELLAR_PATH]: { ...((prev || {}).世界?.[CELLAR_PATH] || {}), tanks } },
 });
 
+// COOK-12 酿酒里程碑：起出的好酒（不含酸败）计进 酒窖.brewed，满 3 坛领悟「灶头小曲快酿法」（ART-37）。
+// 玩家亲手起坛与苏唐看坛自动起酒共用这一账；已学过不重复学。返回 { varTree, learnedName }。
+export const BREW_MILESTONE_ART = "ART-37";
+export const BREW_MILESTONE_COUNT = 3;
+export function countBrewed(varTree, n) {
+  if (!(n > 0)) return { varTree, learnedName: null };
+  const world = varTree?.世界 || {};
+  const cellar = world[CELLAR_PATH] || {};
+  const brewed = (Number(cellar.brewed) || 0) + n;
+  let next = { ...(varTree || {}), 世界: { ...world, [CELLAR_PATH]: { ...cellar, brewed } } };
+  let learnedName = null;
+  if (brewed >= BREW_MILESTONE_COUNT) {
+    const r = learnCulinaryArt(next, BREW_MILESTONE_ART);
+    if (r.learned) { next = r.varTree; learnedName = manualOf(BREW_MILESTONE_ART).name; }
+  }
+  return { varTree: next, learnedName };
+}
+const brewMilestoneLog = (varTree, n) => {
+  const name = countBrewed(varTree, n).learnedName;
+  return name ? [{ t: "sys", text: `  ✦ 酿满${BREW_MILESTONE_COUNT}坛，领悟厨艺功法「${name}」。` }] : [];
+};
+
 // ── 下坛 ────────────────────────────────────────────────────────────────
 // 坛号：同配方同日递增序号，扫到窖里没有的那一个为止——严格不与现存坛子重号。
 export function uniqueTankId(tanks, recipeId, day) {
@@ -109,7 +133,7 @@ export function settleCellarDown(state, { recipeId } = {}) {
   const recipe = recipeOf(recipeId);
   const day = dayOfTime(state.time);
   const neigong = neigongOf(state);
-  const dueDay = dueDayOf(recipe, neigong, day);
+  const dueDay = dueDayOf(recipe, neigong, day, aggregateCulinaryArtCookMods(state.varTree).brewDaysCut);
   const inv = [...(state.inv || [])];
   for (const name of [recipe.base, recipe.qu]) {
     const idx = inv.findIndex((it) => itemName(it) === name);
@@ -150,6 +174,8 @@ export function harvestQualityOf(tank, day) {
 }
 
 const QUALITY_DOWN = { 蓝: "绿", 绿: "白", 白: "白" };
+const QUALITY_UP = { 白: "绿", 绿: "蓝", 蓝: "紫" };
+export const BREW_QUALITY_STEP = 10;
 
 // 起坛产出（玩家亲手与苏唐看坛共用一账）：产物经 makeNamedItem 取名录实物——
 // tags/category/consumable 全带（战前餐/道具槽/三菜一酒/米酒配甜按 tag 认得到），降质只覆盖品质档。
@@ -163,6 +189,8 @@ export function harvestTank(state, tankId, day) {
   const spoiled = q.spoiled || tank.state === "spoiled";
   const item = makeNamedItem(spoiled ? "酸败酒" : recipe.result) || { name: spoiled ? "酸败酒" : recipe.result, category: "misc" };
   if (!spoiled && q.degraded) item.quality = QUALITY_DOWN[item.quality] || "白";
+  // COOK-12：陈酿品质点满 10 升一档（打狗搅曲催酿棍、琼隆古窖封坛术等），酸败不升
+  if (!spoiled && (aggregateCulinaryArtCookMods(state.varTree).brewQuality || 0) >= BREW_QUALITY_STEP) item.quality = QUALITY_UP[item.quality] || item.quality;
   return { tank, recipe, item, spoiled };
 }
 
@@ -182,10 +210,11 @@ export function settleCellarUp(state, { tankId } = {}) {
       varTree: (prev) => {
         const tanks = cellarOf(prev).tanks;
         const at = tanks.findIndex((tk) => tk.id === tankIdRef);
-        return at < 0 ? prev : cellarPatch(prev, tanks.filter((_, i) => i !== at));
+        if (at < 0) return prev;
+        return countBrewed(cellarPatch(prev, tanks.filter((_, i) => i !== at)), got.spoiled ? 0 : 1).varTree;
       },
     },
-    logs: [{ t: "sys", text: `  起坛：${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。` }],
+    logs: [{ t: "sys", text: `  起坛：${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。` }, ...brewMilestoneLog(state.varTree, got.spoiled ? 0 : 1)],
   };
 }
 
@@ -249,7 +278,8 @@ export const cellarBrewingRule = {
     const changes = {
       varTree: (prev) => {
         const p = planTick(prev, day, tends);
-        return p ? cellarPatch(prev, p.tanks) : prev;
+        if (!p) return prev;
+        return countBrewed(cellarPatch(prev, p.tanks), p.autoItems.filter((it) => it.name !== "酸败酒").length).varTree;
       },
     };
     if (plan.autoItems.length) {
@@ -258,7 +288,8 @@ export const cellarBrewingRule = {
     }
     return {
       changes,
-      logs: plan.autoItems.map((it) => ({ t: "sys", text: `  苏唐看坛起酒：${it.name}已入背包。` })),
+      logs: [...plan.autoItems.map((it) => ({ t: "sys", text: `  苏唐看坛起酒：${it.name}已入背包。` })),
+        ...brewMilestoneLog(state.varTree, plan.autoItems.filter((it) => it.name !== "酸败酒").length)],
     };
   },
 };

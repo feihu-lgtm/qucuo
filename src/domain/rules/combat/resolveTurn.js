@@ -17,7 +17,7 @@ import { rollStatusApply } from "./resolveStatus.js";
 import { applyStatus, tickStatusEffects } from "./statusEffects.js";
 import { defFromNeigong } from "../npc/npcGeneration.js";
 import { moveScarKindHit, SCAR_VULN_MULTIPLIER } from "../nemesis/nemesisScarVuln.js";
-import { firstStrikeBonus, defenseCoefBonus } from "./martialDims.js";
+import { firstStrikeBonus, defenseCoefBonus, manualDamageCoef } from "./martialDims.js";
 
 const BASE_ATK = 20; // baseAtk 缺省兜底（正常玩家/NPC 都会带上按外功算好的 baseAtk）
 
@@ -105,7 +105,7 @@ function calcBaseDamage(move, attacker, defender) {
     multiplier *= SCAR_VULN_MULTIPLIER;
   }
 
-  return Math.round(atk * multiplier * strengthCoef);
+  return Math.round(atk * multiplier * strengthCoef * manualDamageCoef(attacker, defender, random)); // COOK-12 功法伤害/破防/暴击
 }
 
 // 同类型对撞比"身法"（速度）；forceFirst 无视身法强行先手
@@ -210,7 +210,7 @@ export function resolveTurn(sideA, sideB) {
         result.notes.push(`${loserMove.name}虽被正面抢攻，心法凝定未曾散乱`);
         // 心法不散即招式见效：状态照施加、印记照叠、自益照发——否则"抵抗"只是
         // 空耗气力白挨打，专属大招依旧永无出场（Review finding 实证）。
-        const st = rollStatusApply(loserMove);
+        const st = rollStatusApply(loserMove, loserSide, winnerSide);
         if (st) result[`statusAppliedTo${winnerTag}`] = st;
         markApply(loserMove, winnerTag, loserTag);
         applySelfStatusMoveEffects(loserSide, loserTag, result);
@@ -258,7 +258,7 @@ export function resolveTurn(sideA, sideB) {
       result[`damageTo${loserTag}`] += Math.round(wouldBlock * 2);
       result.notes.push(`${winnerMove.name}二倍反弹，力道尽数奉还`);
     }
-    const status = rollStatusApply(winnerMove);
+    const status = rollStatusApply(winnerMove, winnerSide, loserSide);
     if (status) result[`statusAppliedTo${loserTag}`] = status;
     markApply(winnerMove, loserTag, winnerTag);
     if (winnerMove.freezeEnergyRecovery) {
@@ -312,8 +312,8 @@ export function resolveTurn(sideA, sideB) {
     each: () => {
       if (sideA.move.type === MOVE_TYPE.STATUS && sideB.move.type === MOVE_TYPE.STATUS) {
         result.speedWinner = decideFirst(sideA, sideB);
-        const sa = rollStatusApply(sideA.move); if (sa) result.statusAppliedToB = sa;
-        const sb = rollStatusApply(sideB.move); if (sb) result.statusAppliedToA = sb;
+        const sa = rollStatusApply(sideA.move, sideA, sideB); if (sa) result.statusAppliedToB = sa;
+        const sb = rollStatusApply(sideB.move, sideB, sideA); if (sb) result.statusAppliedToA = sb;
         markApply(sideA.move, "B", "A");
         markApply(sideB.move, "A", "B");
         applySelfStatusMoveEffects(sideA, "A", result);

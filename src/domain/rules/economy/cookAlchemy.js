@@ -9,6 +9,7 @@ import { freshnessOf } from "./pouch.js";
 import { spoiledCountOf, isDeliberateDarkCook } from "./spoilage.js";
 import { createAngryState } from "../combat/stealSystem.js";
 import { markNpcAsKnown } from "../npc/npcAwareness.js";
+import { aggregateCulinaryArtCookMods } from "../kitchen/culinaryManuals.js";
 
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 
@@ -99,7 +100,8 @@ const FLAVOR_CLASH = new Set([["甜", "麻辣"].join("|"), ["麻辣", "甜"].joi
 export function poisonControlOf({ special = {}, ledger, techniqueId }) {
   const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
   const uses = ledger?.techUses?.[techniqueId] || 0;
-  return clamp(Math.round((sp("根骨") + sp("悟性")) * 2.5 + uses * 3));
+  // COOK-12：冰火同炉镇心诀等功法抬高邪道/毒料压制值
+  return clamp(Math.round((sp("根骨") + sp("悟性")) * 2.5 + uses * 3) + (aggregateCulinaryArtCookMods(ledger?.manuals).darkSuppress || 0));
 }
 
 export function judgeFreestyleCook({
@@ -113,7 +115,7 @@ export function judgeFreestyleCook({
   const flavorsUsed = flavorId ? [FLAVORS.find((f) => f.id === flavorId)?.name].filter(Boolean) : [];
   const allTaste = items.flatMap((it) => (it?.tags || []).filter((t) => TREASURE_TEMPLATES.some((tp) => tp.tasteTags.includes(t))));
   const toxicLoad = items.reduce((s, it) => s + (Number(it?.toxic) || 0), 0);
-  const spoiledCount = spoiledCountOf(items, day); // COOK-8 单一实现（spoilage 域）
+  const spoiledCount = spoiledCountOf(items, day, aggregateCulinaryArtCookMods(ledger?.manuals).freshDays); // COOK-8 单一实现；COOK-12 保鲜延长同口径
   const control = poisonControlOf({ special, ledger, techniqueId: tech });
 
   // 邪道词条命中（确定性规则比对）
@@ -197,6 +199,8 @@ export function recordPatinaCook(ledger, { cookwareName, techniqueId, flavorId =
   const patina = { ...(ledger?.patina || {}) };
   const cur = patina[cookwareName] || { streak: 0, level: 0, fouled: false, recover: 0, lastSeries: null };
   const seriesSame = sameSeries(ledger, cookwareName, { techniqueId, flavorId });
+  // COOK-12：十年老汤温养诀等功法降低养出包浆所需连胜（至少 2 道）
+  const need = Math.max(2, PATINA_STREAK_NEED - (aggregateCulinaryArtCookMods(ledger?.manuals).patinaStreakCut || 0));
   let next = { ...cur, lastSeries: { techniqueId, flavorId } };
 
   if (dark || toxic) {
@@ -208,7 +212,7 @@ export function recordPatinaCook(ledger, { cookwareName, techniqueId, flavorId =
     if (!next.fouled) next.recover = 0;
   } else if (seriesSame && score >= 80) {
     const streak = cur.streak + 1;
-    next = { ...next, streak, level: streak >= PATINA_STREAK_NEED ? Math.min(3, cur.level + (streak === PATINA_STREAK_NEED ? 1 : streak % PATINA_STREAK_NEED === 0 ? 1 : 0)) : cur.level };
+    next = { ...next, streak, level: streak >= need ? Math.min(3, cur.level + (streak === need ? 1 : streak % need === 0 ? 1 : 0)) : cur.level };
   } else if (!seriesSame || score < 80) {
     next = { ...next, streak: 0 }; // 串系或低分都断连——「连 5 道 80+」的连字不容掺水（Review 修），不串味但连击清零
   }

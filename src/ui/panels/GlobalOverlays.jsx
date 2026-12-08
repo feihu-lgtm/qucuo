@@ -18,7 +18,7 @@
 // 结构：下面 entries 是一张有序条目表，每行 = {show, render}。新增浮层只需
 // 在表尾登记一行；数组顺序即 DOM 顺序（与原条件分支的书写顺序一致）。
 // 已迁到 ModalShell 的弹层同档之间靠 DOM 顺序决定上下，所以这张表的顺序不能随意调。
-import { Fragment, lazy, Suspense, useCallback } from "react";
+import { Fragment, lazy, Suspense, useCallback, useMemo } from "react";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { getWorldOverview } from "../../domain/rules/livingWorld/projectWorld.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
@@ -31,6 +31,7 @@ import { ocMenuRoutes } from "../../features/npc/ocRecruit.js";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import { openCharacterFromLedger } from "../screens/jianghuLife/jianghuLifeNav.js";
 import { tomeCopyOffer } from "../../store/tomeView.js";
+import { manualCombatModsOf } from "../../store/culinaryManualView.js";
 
 // WO-25F 江湖局势仪：活世界注册表单例——纯数据装配，零状态写入
 const LIVING_WORLD_REGISTRY = buildDefaultRegistry();
@@ -76,6 +77,8 @@ export default function GlobalOverlays({
   persuasionProgress, savePersuasionProgress, finishPersuasion,
   resetDuel, duelFinishHandler,
 }) {
+  // COOK-12：已学厨艺功法的战斗修正挂到切磋界面的玩家角色上（只读视图层，账本未变不重算）
+  const manualCombatMods = useMemo(() => manualCombatModsOf(varTree), [varTree]);
   const activePersuasion = useSessionUi(s => s.activePersuasion);
   const duelingNpc = useSessionUi(s => s.duelingNpc);
   const isDayMode = useSessionUi(s => s.isDayMode);
@@ -274,7 +277,7 @@ export default function GlobalOverlays({
         <TeamDuelScreen
           enemies={lineup.enemies}
           companions={lineup.allies.map(a => a.data)}
-          playerChar={{ ...char, special: effectiveSpecialNow }}
+          playerChar={{ ...char, special: effectiveSpecialNow, manualMods: manualCombatMods }}
           pendingCombatBuff={char.pendingCombatBuff}
           playerInv={inv}
           playerMoveset={char.moveset}
@@ -284,7 +287,7 @@ export default function GlobalOverlays({
       ) : (
         <DuelScreen
           npc={duelingNpc}
-          playerChar={{ ...char, special: effectiveSpecialNow }}
+          playerChar={{ ...char, special: effectiveSpecialNow, manualMods: manualCombatMods }}
           pendingCombatBuff={char.pendingCombatBuff}
           playerInv={inv}
           playerMoveset={char.moveset}

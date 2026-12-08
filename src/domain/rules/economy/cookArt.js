@@ -7,6 +7,7 @@ import {
 } from "./cooking.js";
 import { freshnessOf, pouchZoneOf } from "./pouch.js";
 import { CULINARY_ART_KEYS, techniqueArtKeys } from "../kitchen/culinaryArts.js";
+import { aggregateCulinaryArtCookMods, readManuals } from "../kitchen/culinaryManuals.js";
 
 export const POT_DAILY_CAP = 15;
 export const POT_PER_DISH = [3, 5];
@@ -43,6 +44,8 @@ export function cookLedgerOf(state) {
     dishes: Array.isArray(raw.dishes) ? raw.dishes : [],
     // 单调序号（只增）：FIFO 挤位不改号——段闸按 seq > cookMark 判定，满额流水不会软锁。
     dishSeq: Number.isFinite(raw.dishSeq) ? raw.dishSeq : 0,
+    // COOK-12：已学厨艺功法（ART 编号），旧档缺省空数组
+    manuals: readManuals(raw),
   };
 }
 
@@ -96,6 +99,8 @@ export function judgeFlavor(flavorId, materials, ledger) {
 export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0 }) {
   const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
   const uses = ledger?.techUses?.[techniqueId] || 0;
+  // COOK-12 厨艺功法修正（账本里没学过功法时全为空，评分逐分不变）
+  const mods = aggregateCulinaryArtCookMods(ledger?.manuals);
   // KITCHEN-1 修订①：外功/内功两项改读厨中十一艺（ledger.arts，cookLedgerOf 同树读出）。
   // 外功 = 该技法师承对口艺的均值 + 技法熟练（每用一次 +2）；内功 = 十一艺内功一艺。
   // 旧档无十一艺（ledger.arts 为 null）逐分回落原七维算法——迁移前存档评分逐字不变。
@@ -112,20 +117,26 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
     external = clamp((sp("体魄") + sp("身法")) * 5 + uses * 2);
     internal = clamp((sp("根骨") + sp("悟性")) * 5);
   }
+  external = clamp(external + (mods.external || 0));
+  internal = clamp(internal + (mods.internal || 0));
   const tech = TECHNIQUES[techniqueId];
   const difficulty = TECH_BASE[techniqueId] ?? clamp(40 + Math.round((tech?.unlock || 0) * 1.2), 0, 85);
   let synergy = 60 + (recipe ? 20 : 0) + (flavorId ? 10 : 0);
   if (cookware?.fishAffinity && items.some((it) => pouchZoneOf(it) === "鱼")) synergy += cookware.fishAffinity;
+  for (const [zone, bonus] of Object.entries(mods.synergyFor || {})) if (items.some((it) => pouchZoneOf(it) === zone)) synergy += bonus;
+  if (mods.synergyMultiSeasoning && items.filter((it) => pouchZoneOf(it) === "调料").length >= 3) synergy += mods.synergyMultiSeasoning;
   for (const it of items) {
-    const f = freshnessOf(it, day);
+    const f = freshnessOf(it, day, mods.freshDays);
     if (f.state === "不新鲜") synergy -= 15;
     if (f.state === "馊了") synergy -= 30;
   }
   // COOK-4 锅气包浆：配合度加成作为可选输入在钳制前并入、参与 total 加权——
   // 后补改 parts 不重算 total 的假生效口径已废（Review 修）。缺省 0，旧调用逐分不变。
-  synergy = clamp(synergy + (Number(synergyBonus) || 0));
+  synergy = clamp(synergy + (Number(synergyBonus) || 0) + (mods.synergy || 0));
   const pot = clamp(((COOKWARE_GRADE[cookware?.quality] ?? 0) / 15) * 100);
-  const total = Math.round(0.30 * external + 0.20 * internal + 0.20 * difficulty + 0.20 * synergy + 0.10 * pot);
+  const weighted = Math.round(0.30 * external + 0.20 * internal + 0.20 * difficulty + 0.20 * synergy + 0.10 * pot);
+  // 功法的技法/味型加点直接加在总分上，保底取最高（天烹归元诀：普通食材下锅保底 80）
+  const total = Math.max(weighted + (mods.techBonus?.[techniqueId] || 0) + (flavorId ? mods.flavorBonus?.[flavorId] || 0 : 0), mods.floor || 0);
   return { total: clamp(total), parts: { external, internal, difficulty, synergy, pot } };
 }
 

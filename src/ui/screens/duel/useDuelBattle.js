@@ -36,8 +36,8 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
     const baseMax = effectiveMaxHp(playerChar.hp[1], playerSkills);
     // 战前餐"开战即多一截血"：把这一场的气血上限整体抬高 hpBonusRatio 一截。
     // 起手用当前气血（不是满血）——打了多少血回主界面就是多少血。
-    const boosted = Math.round(baseMax * (1 + (combatBuff.hpBonusRatio || 0)));
-    return [Math.min(playerChar.hp[0], boosted), boosted];
+    const boosted = Math.round(baseMax * (1 + (combatBuff.hpBonusRatio || 0) + (playerChar.manualMods?.hpMax || 0))); // COOK-12 功法气血上限
+    return [Math.min(Math.round(playerChar.hp[0] * (1 + (playerChar.manualMods?.hpMax || 0))), boosted), boosted]; // 功法抬上限时当前血同比抬，满血仍满血
   });
   const [playerEnergy, setPlayerEnergy] = useState(() => {
     const start = Math.min(10, 10 + (combatBuff.energyBonus || 0));
@@ -156,7 +156,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         move: playerMoveEquipped, special: playerEffSpecial, waigong: playerChar.waigong, neigong: playerChar.neigong,
         baseAtk: playerBaseAtk, equipAtk: playerEquipAtk, equipDef: playerEquipDef, hp: playerHp, energy: playerEnergy, statusSlots: playerStatus,
         lastCounterSuccess: playerLastCounter, pendingAtkBonus: playerPendingAtk, costPenalty: playerCostPenalty?.value ?? 0,
-        lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks,
+        lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null,
       };
       // NPC 侧：如果 NPC 带了已装备的具名 carriedItems（有 effect 的），同样叠进它的招式
       const npcEquipEffects = mergeItemEffects((npc.carriedItems || []).filter(i => i.equipped && i.effect));

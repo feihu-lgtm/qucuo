@@ -69,7 +69,7 @@ function runMidnightGauntlet(state, foes, seedNum) {
   const { char, inv, skills } = state;
   const player = buildPlayerUnit({
     playerChar: char, playerInv: inv || [], playerMoveset: char?.moveset || [],
-    combatBuff: resolveCombatBuff(char?.pendingCombatBuff), playerSkills: skills || [],
+    combatBuff: resolveCombatBuff(char?.pendingCombatBuff), playerSkills: skills || [], varTree: state.varTree, // COOK-12
   });
   const enemies = foes.map((npc, i) => buildEnemyUnit(ensureNpcCombatData(npc, { levelCap: npc.levelCap || 2 }), i));
   const { state: fin, log } = autoRunGauntlet(createGauntlet({ allies: [player], enemies, carryHp: true }), { seed: seedNum >>> 0 });

@@ -3,6 +3,7 @@ const requiredFields = {
   item: ["name", "category", "quality"],
   district: ["anchor", "rooms"],
   teachableSkill: ["questId", "moveQuality", "moveType"],
+  culinaryManual: ["id", "name", "quality", "group", "links", "cookMod", "combatMod", "source"],
 };
 
 const kinds = new Map();

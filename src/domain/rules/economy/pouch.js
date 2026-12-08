@@ -77,9 +77,11 @@ export function shelfDaysOf(item) {
 export const dayOfTime = (time) => calendarOf(Number(time) || 0).day;
 
 // 新鲜度：{ state: 不坏 | 新鲜 | 不新鲜 | 馊了, daysLeft }；daysLeft 是到下一档还剩几天。
-export function freshnessOf(item, day) {
-  const shelf = shelfDaysOf(item);
-  if (shelf == null) return { state: "不坏", daysLeft: null };
+// extraDays：COOK-12 厨艺功法的随身保鲜延长（缺省 0，逐字不变）
+export function freshnessOf(item, day, extraDays = 0) {
+  const base = shelfDaysOf(item);
+  if (base == null) return { state: "不坏", daysLeft: null };
+  const shelf = base + Math.max(0, Number(extraDays) || 0);
   const born = Number(item?.bornDay);
   if (!Number.isFinite(born)) return { state: "新鲜", daysLeft: shelf };
   const age = Math.max(0, (Number(day) || 0) - born);

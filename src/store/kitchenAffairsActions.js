@@ -5,9 +5,11 @@ import { compostSpoiled } from "../domain/rules/economy/spoilage.js";
 import { dayOfTime, freshnessOf } from "../domain/rules/economy/pouch.js";
 import { DEFAULT_COOKWARE_ID, ownedCookware, canUseTechnique, TECHNIQUES, COOKWARE_BY_ID } from "../domain/rules/economy/cooking.js";
 import { cookLedgerOf, knownTechniques } from "../domain/rules/economy/cookArt.js";
+import { aggregateCulinaryArtCookMods } from "../domain/rules/kitchen/culinaryManuals.js";
 
 const nameOf = (it) => (typeof it === "object" ? it?.name : it);
-const isSpoiled = (item, day) => Boolean(item && typeof item === "object" && freshnessOf(item, day).state === "馊了");
+// extraDays：COOK-12 厨艺功法的保鲜延长——与 compostSpoiled 同一腐败判定，受保护的料不会被一键沤肥带走
+const isSpoiled = (item, day, extraDays = 0) => Boolean(item && typeof item === "object" && freshnessOf(item, day, extraDays).state === "馊了");
 
 // ── 背包件的稳定身份（PR #915 Review 修）：点击时记「哪一件」而不是裸下标——回合进行中连点排队执行时，
 // 前一条出包会让后面的件左移，裸下标就会删到别的料。
@@ -54,8 +56,12 @@ export function compostResult(state, ref) {
 export function compostAllResult(state) {
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   const day = dayOfTime(state?.time);
-  const indices = inv.map((it, i) => (isSpoiled(it, day) ? i : -1)).filter((i) => i >= 0).reverse();
-  const results = indices.map((i) => compostSpoiled(state, i)).filter(Boolean);
+  const extra = aggregateCulinaryArtCookMods(state?.varTree).freshDays || 0;
+  const candidates = inv.map((it, i) => (isSpoiled(it, day, extra) ? i : -1)).filter((i) => i >= 0).reverse();
+  // 只删后端真正认作馊料、真正埋下去的那几件（逐件 compostSpoiled 判定，与单件沤肥同口径）
+  const buried = candidates.map((i) => ({ i, r: compostSpoiled(state, i) })).filter((x) => x.r);
+  const results = buried.map((x) => x.r);
+  const indices = buried.map((x) => x.i);
   if (!results.length) return { changes: {}, logs: [{ t: "sys", text: "  袋里没有沤得了的馊料，或此地埋不得。" }] };
   const drop = new Set(indices);
   return {

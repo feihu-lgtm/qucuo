@@ -22,6 +22,7 @@ import { liveActive, probeErrandDeliver, probeErrandReport, probeErrandTake } fr
 import { firesideLedgerOf } from "../domain/rules/kitchen/firesideClues.js";
 import { kitchenAway, kitchenModeView, probeFireside } from "./kitchenView.js";
 import { itemRefOf } from "./kitchenAffairsActions.js";
+import { aggregateCulinaryArtCookMods } from "../domain/rules/kitchen/culinaryManuals.js";
 
 export const CELLAR_BASES = Object.freeze([...new Set(CELLAR_RECIPES.map((r) => r.base))]);
 export const CELLAR_QUS = Object.freeze([...new Set(CELLAR_RECIPES.map((r) => r.qu))]);
@@ -86,10 +87,11 @@ export function pouchFreshView(state) {
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   const day = dayOfTime(state?.time);
   const pv = pouchView(inv, day);
+  const freshExtra = aggregateCulinaryArtCookMods(state?.varTree).freshDays || 0;
   const items = [];
   for (const cell of pv.cells) {
     for (const index of cell.indices) {
-      const f = freshnessOf(inv[index], day);
+      const f = freshnessOf(inv[index], day, freshExtra); // COOK-12 功法保鲜延长与沤肥同口径
       items.push({ index, ref: itemRefOf(inv, index, day), key: `${cell.key}#${index}`, name: cell.name, zone: cell.zone, quality: cell.quality, state: f.state, label: FRESH_LABEL[f.state] || f.state, tone: FRESH_TONE[f.state] || "keep", daysLeft: f.daysLeft });
     }
   }

@@ -1,9 +1,10 @@
 import { random } from "../../../utils/rng.js";
-import { dodgeBonus } from "./martialDims.js";
+import { accuracyBonus, dodgeBonus } from "./martialDims.js";
 
 export function applyDodgeResult(result, defender, defenderTag, attacker, attackerTag, markSources = {}) {
   // MARTIAL-1 接缝：耳功加成闪避概率（无 martialDims 时恰为 +0，random 消费序列不变）
-  const chance = (defender.move.dodgeChance ?? 0) + dodgeBonus(defender);
+  // COOK-12：对手的功法命中（accuracyBonus）压低闪避率；无功法时恰为 0
+  const chance = (defender.move.dodgeChance ?? 0) + dodgeBonus(defender) - accuracyBonus(attacker);
   if (chance <= 0 || random() >= chance) return;
   result[`dodgeSuccess${defenderTag}`] = true;
   result[`damageTo${defenderTag}`] = 0;
