@@ -38,6 +38,7 @@ export function cookLedgerOf(state) {
     // COOK-4：包浆与私房谱同账携带——漏带则每道菜从零起，包浆永不积累、私谱永不复刻（Review 修）
     patina: raw.patina && typeof raw.patina === "object" ? raw.patina : {},
     privateRecipes: Array.isArray(raw.privateRecipes) ? raw.privateRecipes : [],
+    unlockedRecipes: Array.isArray(raw.unlockedRecipes) ? raw.unlockedRecipes : [],
     // 出菜流水（任务段级 requiresCook 闸判据）：{ seq, name, district, inner, time, score }，FIFO 20。
     dishes: Array.isArray(raw.dishes) ? raw.dishes : [],
     // 单调序号（只增）：FIFO 挤位不改号——段闸按 seq > cookMark 判定，满额流水不会软锁。

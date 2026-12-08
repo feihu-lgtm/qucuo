@@ -57,6 +57,22 @@ const CK_CSS = `
   @keyframes ckFade{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
   .ck-chip{ transition:transform .12s, filter .12s; }
   .ck-chip:hover{ transform:translateY(-2px); filter:brightness(1.15); }
+  .ck-learned-sec{ border-top:1px solid var(--cooking-divider); margin-top:16px; padding-top:12px; }
+  .ck-learned-title{ color:var(--ink-bronze); font-size:var(--fs-xs); letter-spacing:2px; margin-bottom:8px; }
+  .ck-learned-empty{ color:var(--ink-wood-edge); font-size:var(--fs-xs); font-style:italic; }
+  .ck-learned-list{ display:flex; gap:8px; flex-wrap:wrap; }
+  .ck-learned-btn{ cursor:pointer; padding:6px 12px; border:1px solid var(--ink-brass-deep); border-radius:4px;
+    background:rgba(42,26,16,.78); text-align:left; color:var(--ink-parchment); font-size:var(--fs-xs);
+    text-shadow:0 1px 2px var(--black); font-family:inherit; }
+  .ck-learned-btn.is-missing{ opacity:.72; border-color:var(--ink-wood-edge); }
+  .ck-learned-dot{ margin-right:4px; color:var(--ink-text); }
+  .ck-learned-dot[data-q="绿"]{ color:var(--ink-leaf); }
+  .ck-learned-dot[data-q="蓝"]{ color:var(--ink-sky); }
+  .ck-learned-dot[data-q="紫"]{ color:var(--violet); }
+  .ck-learned-dot[data-q="橙"]{ color:var(--ink-amber); }
+  .ck-learned-dot[data-q="红"]{ color:var(--ink-rose); }
+  .ck-learned-tech{ color:var(--ink-brass-lit); margin-left:5px; }
+  .ck-learned-mats{ color:var(--ink-tan); margin-left:5px; }
 `;
 
 export default function CookingScreen({ building, char, inv, inline, onClose, onCook, onEnterKitchen, kitchenActive = false }) {
@@ -83,7 +99,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
   // COOK-3 灶艺：会的技法与味型、练功树、集锅进度与识火眼力预估
   const art = cookPanelView({ materials: filled, techniqueId, cookware, flavorId });
   const knownTechIds = TECHNIQUE_IDS.filter((tid) => art.knownTechs.includes(tid));
-  const recipe = filled.length ? matchRecipe(filled, techniqueId) : null;
+  const recipe = filled.length ? matchRecipe(filled, techniqueId, art.unlockedRecipes) : null;
   const techOk = canUseTechnique(techniqueId, cookware);
   // 命中固定配方 →  deterministic；料+技法齐但没配上 → 妙手偶得（freestyle），
   // 数值走系统保底，菜名与风味交给主叙事 AI 想象（小总结）。
@@ -115,6 +131,25 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
     setSlots(prev => { const next = [...prev]; next[i] = null; return next; });
   }
   function clearAll() { setSlots([null, null, null, null]); setWarn(""); setFx(null); }
+
+  function pickLearnedRecipe(r) {
+    if (fx?.kind === "ok") return;
+    if (knownTechIds.includes(r.technique)) setTechniqueId(r.technique);
+    const nextSlots = [null, null, null, null];
+    const missing = [];
+    const bagCounts = new Map(mats.map((m) => [m.name, m.count]));
+    r.materials.forEach((matName, idx) => {
+      const cnt = bagCounts.get(matName) || 0;
+      if (cnt > 0 && idx < 4) {
+        nextSlots[idx] = matName;
+        bagCounts.set(matName, cnt - 1);
+      } else {
+        missing.push(matName);
+      }
+    });
+    setSlots(nextSlots);
+    setWarn(missing.length ? `做「${r.name}」还缺：${missing.join("、")}。` : "");
+  }
 
   const shareRule = shareKitchenOf(building?.id);
 
@@ -313,6 +348,38 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
         </div>
         <div style={{ color: "var(--ink-brass-edge)", fontSize: "var(--fs-xs)", textAlign: "center", marginTop: 2, fontStyle: "italic" }}>
           成菜的色香味写进主叙事，点上方「▾ 最小化」即可读这段小总结
+        </div>
+
+        {/* ── ⑤.5 已学专属菜谱（背包研读「XX配方」后解锁显示） ── */}
+        <div className="ck-learned-sec">
+          <div className="ck-learned-title">
+            📖 研习菜谱 · 已学 {art.learnedExclusiveRecipes.length}/{art.totalExclusiveRecipes}
+          </div>
+          {art.learnedExclusiveRecipes.length === 0 ? (
+            <div className="ck-learned-empty">
+              尚未研习专属菜谱。在背包中点击「XX配方」使用即可学会并在此解锁。
+            </div>
+          ) : (
+            <div className="ck-learned-list">
+              {art.learnedExclusiveRecipes.map((r) => {
+                const matReady = r.materials.every((m) => (mats.find((x) => x.name === m)?.count || 0) > 0);
+                return (
+                  <button
+                    key={r.name}
+                    type="button"
+                    className={`ck-chip ck-learned-btn${matReady ? "" : " is-missing"}`}
+                    onClick={() => pickLearnedRecipe(r)}
+                    title={`${r.technique}：${r.materials.join(" + ")} · ${r.desc}`}
+                  >
+                    <span className="ck-learned-dot" data-q={r.quality || "白"}>●</span>
+                    <strong>{r.name}</strong>
+                    <span className="ck-learned-tech">{r.technique}</span>
+                    <span className="ck-learned-mats">({r.materials.join("+")})</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* ── ⑥ 可用材料 ── */}

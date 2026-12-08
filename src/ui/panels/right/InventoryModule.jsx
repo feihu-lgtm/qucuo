@@ -1,4 +1,5 @@
 import { CATALOG_INDEX } from "../../../domain/data/items/catalog.js";
+import { recipeNameOfItem } from "../../../domain/data/items/catalogOps.js";
 import { setActiveItemMenu } from "../../../store/sessionUiStore.js";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import ItemIcon from "../../components/ItemIcon.jsx";
@@ -17,7 +18,7 @@ export default function InventoryModule({ inv }) {
     const name = isObj ? it.name : it;
     const quality = isObj ? (it.quality || "白") : null;
     const color = isObj ? (QUALITY_COLOR[quality] || "var(--warn)") : "var(--text)";
-    const canConsume = !!((isObj && it.consumable) || CATALOG_INDEX[name]?.consumable);
+    const canConsume = !!((isObj && it.consumable) || CATALOG_INDEX[name]?.consumable || recipeNameOfItem(it));
     const tag = isObj && it.equipped ? "已披挂"
       : canConsume ? "用"
       : (isObj && ["weapon", "armor", "accessory"].includes(it.category)) ? "穿"

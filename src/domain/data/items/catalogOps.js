@@ -188,6 +188,7 @@ export function consumableOfItem(item) {
   // 字符串名老调用（背包按钮服食等）按名查图鉴——与改造前 consumeItem 行为一致。
   if (typeof item === "string") item = item ? { name: item } : null;
   if (!item || typeof item !== "object") return null;
+  if (item.darkDish || item.spoiled) return null;
   if (item.consumable) return item.consumable;
   if (!item.noCatalog && item.name && CATALOG_INDEX[item.name]?.consumable) {
     return CATALOG_INDEX[item.name].consumable;
@@ -199,6 +200,17 @@ export function consumableOfItem(item) {
     if (/^(?:干粮|口粮|炒面|肉干|馒头|大饼|米饭|汤饼)$/.test(item.name)) return { hpRestore: 0.08 };
     if (/^(?:伤药|金创药|草药|药粉|药丸|汤药|止血散|跌打药)$/.test(item.name)) return { hpRestore: 0.15 };
     if (/^(?:烧刀子|浊酒|米酒|烈酒|水囊|清茶)$/.test(item.name)) return { sixDimTemp: { 体魄: 1 } };
+  }
+  return null;
+}
+
+// PR-4A：识别可研读菜谱/配方物品，返回对应菜名或 null（UI 与背包使用总闸共用）
+export function recipeNameOfItem(item) {
+  if (typeof item === "string") item = item ? { name: item } : null;
+  if (!item || typeof item !== "object") return null;
+  if (typeof item.recipeName === "string" && item.recipeName) return item.recipeName;
+  if (!item.noCatalog && item.name && typeof CATALOG_INDEX[item.name]?.recipeName === "string") {
+    return CATALOG_INDEX[item.name].recipeName;
   }
   return null;
 }

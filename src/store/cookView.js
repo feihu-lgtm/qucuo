@@ -5,7 +5,7 @@ import {
   COOKWARE_MILESTONES, cookLedgerOf, cookScore, cookwareCollected, hasFireEye, judgeFlavor,
   knownFlavors, knownTechniques, nextUnlocks, scoreTier,
 } from "../domain/rules/economy/cookArt.js";
-import { COOKWARE, FLAVORS, TECHNIQUE_IDS, matchRecipe } from "../domain/rules/economy/cooking.js";
+import { COOKWARE, FLAVORS, RECIPES, TECHNIQUE_IDS, isRecipeUnlocked, matchRecipe } from "../domain/rules/economy/cooking.js";
 import { dayOfTime } from "../domain/rules/economy/pouch.js";
 import { patinaEffectOf } from "../domain/rules/economy/cookAlchemy.js";
 import { tomeCookSynergyBonus } from "../domain/rules/lore/tomeArts.js";
@@ -23,7 +23,7 @@ export function cookPanelView({ materials = [], techniqueId, cookware, flavorId 
   let preview = null;
   if (fireEye && materials.length && techniqueId) {
     const items = materials.map((name) => (state.inv || []).find((it) => (typeof it === "object" ? it?.name : it) === name) || name);
-    const recipe = matchRecipe(materials, techniqueId);
+    const recipe = matchRecipe(materials, techniqueId, ledger.unlockedRecipes);
     const fid = judgeFlavor(flavorId, materials, ledger);
     // 预览分须等于实结分（venue.js cookScoreBasis 同口径）：synergyBonus 三段链 包浆+奇书+风物共鸣
     const patina = patinaEffectOf(ledger, cookware?.name);
@@ -43,5 +43,8 @@ export function cookPanelView({ materials = [], techniqueId, cookware, flavorId 
     milestones: COOKWARE_MILESTONES.map((m) => ({ ...m, reached: flags.includes(m.flag) })),
     fireEye,
     preview,
+    unlockedRecipes: ledger.unlockedRecipes || [],
+    learnedExclusiveRecipes: RECIPES.filter((r) => r.requiresUnlock && isRecipeUnlocked(r, ledger.unlockedRecipes)),
+    totalExclusiveRecipes: RECIPES.filter((r) => r.requiresUnlock).length,
   };
 }

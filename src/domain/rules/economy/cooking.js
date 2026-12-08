@@ -240,7 +240,107 @@ export const RECIPES = [
   { name: "油酥肉", technique: "炸", materials: ["藏香猪五花", "鱼定村青稞"],
     hpRestore: 0.18, buffs: [{ attr: "体魄", val: 2, turns: 30 }],
     desc: "青稞面裹五花宽油一炸，酥得掉渣，下酒一流。" },
+  // ── PR-4A 可学专属菜谱（19 道，须在背包研读对应「XX配方」解锁）──
+  { name: "狗不理包子", technique: "蒸", materials: ["藏香猪五花", "鱼定村野葱油", "鱼定村青稞", "天都镇酱油"],
+    quality: "绿", requiresUnlock: true, scrollName: "狗不理包子配方",
+    hpRestore: 0.24, buffs: [{ attr: "体魄", val: 1, turns: 35 }],
+    desc: "十八道细褶捏得匀称，青稞发面松软回甜，咬开一包藏香猪鲜汁烫嘴生香。" },
+  { name: "麻婆豆腐", technique: "炒", materials: ["雅江嫩豆腐", "锦官豆瓣酱", "熊山花椒", "牦牛腱子肉"],
+    quality: "绿", requiresUnlock: true, scrollName: "麻婆豆腐配方",
+    hpRestore: 0.22, buffs: [{ attr: "身法", val: 1, turns: 30 }],
+    desc: "雅江嫩豆腐裹满锦官豆瓣红油，熊山花椒与牦牛肉臊子在滚汤里激出麻辣鲜香。" },
+  { name: "醪糟红糖汤圆", technique: "炖", materials: ["鱼定村醪糟", "内江红糖", "蜀南大米"],
+    quality: "白", requiresUnlock: true, scrollName: "醪糟红糖汤圆配方",
+    hpRestore: 0.20, buffs: [{ attr: "魅力", val: 1, turns: 30 }],
+    desc: "蜀南大米磨浆搓圆，下鱼定村醪糟与内江红糖滚出一碗甜香暖汤，寒夜赶路最舒坦。" },
+  { name: "红糖冰粉", technique: "凉拌", materials: ["冰粉籽", "内江红糖", "玫瑰花酱"],
+    quality: "白", requiresUnlock: true, scrollName: "红糖冰粉配方",
+    hpRestore: 0.16, buffs: [{ attr: "悟性", val: 1, turns: 30 }],
+    desc: "冰粉籽手搓凝成晶莹冻，浇满内江红糖与玫瑰花酱，入口清凉滑嫩。" },
+  { name: "水煮牦牛肉", technique: "炖", materials: ["牦牛腱子肉", "二荆条辣椒", "汉源清溪花椒", "锦官豆瓣酱"],
+    quality: "蓝", requiresUnlock: true, scrollName: "水煮牦牛肉配方",
+    hpRestore: 0.28, buffs: [{ attr: "体魄", val: 2, turns: 35 }],
+    desc: "牦牛腱子片薄滑熟，铺上二荆条与汉源清溪花椒热油一泼，红亮滚烫、麻香直冲天灵。" },
+  { name: "蒜泥白肉", technique: "凉拌", materials: ["藏香猪五花", "雅江独蒜", "天都镇酱油", "二荆条辣椒"],
+    quality: "绿", requiresUnlock: true, scrollName: "蒜泥白肉配方",
+    hpRestore: 0.20, buffs: [{ attr: "身法", val: 1, turns: 30 }],
+    desc: "藏香猪五花片得薄如蝉翼，蘸上雅江独蒜泥、酱油与红油，肥而不腻、蒜香利口。" },
+  { name: "香茅烤江鱼", technique: "烤", materials: ["狼曲冷水鱼", "香茅草", "贡措海盐"],
+    quality: "绿", requiresUnlock: true, scrollName: "香茅烤江鱼配方",
+    hpRestore: 0.22, buffs: [{ attr: "身法", val: 2, turns: 30 }],
+    desc: "狼曲冷水鱼腹中塞满拍碎香茅草，抹海盐炭火炙烤，鱼皮焦脆、清香入骨。" },
+  { name: "干巴菌炒饭", technique: "炒", materials: ["干巴菌", "蜀南大米", "鸡蛋", "雅江菜籽油"],
+    quality: "蓝", requiresUnlock: true, scrollName: "干巴菌炒饭配方",
+    hpRestore: 0.26, buffs: [{ attr: "悟性", val: 2, turns: 30 }],
+    desc: "干巴菌细撕随鸡蛋与蜀南大米旺火翻炒，米粒金黄分明，异香扑鼻十步可闻。" },
+  { name: "酸木瓜焖石斑", technique: "炖", materials: ["熊曲石斑", "酸木瓜", "泡海椒", "贡措海盐"],
+    quality: "蓝", requiresUnlock: true, scrollName: "酸木瓜焖石斑配方",
+    hpRestore: 0.28, buffs: [{ attr: "根骨", val: 2, turns: 35 }],
+    desc: "熊曲石斑肉紧带苔香，配酸木瓜与泡海椒同锅焖煮，果酸清冽、鲜辣回甘。" },
+  { name: "宣威火腿蒸山药", technique: "蒸", materials: ["宣威火腿", "熊山铁棍山药", "鱼定村野葱油"],
+    quality: "蓝", requiresUnlock: true, scrollName: "宣威火腿蒸山药配方",
+    hpRestore: 0.30, buffs: [{ attr: "根骨", val: 2, turns: 40 }],
+    desc: "玫瑰色宣威火腿铺在熊山铁棍山药上入笼猛蒸，咸鲜油脂渗进粉糯山药，温补养元。" },
+  { name: "椒麻雪鸡", technique: "凉拌", materials: ["雪山雪鸡肉", "汉源清溪花椒", "鱼定村野葱油", "贡措海盐"],
+    quality: "蓝", requiresUnlock: true, scrollName: "椒麻雪鸡配方",
+    hpRestore: 0.24, buffs: [{ attr: "身法", val: 2, turns: 35 }],
+    desc: "雪山雪鸡白煮手撕，浇以汉源清溪花椒与野葱油现激的青麻汁，肉嫩鲜爽。" },
+  { name: "老卤藏猪蹄", technique: "卤", materials: ["藏香猪五花", "天都镇酱油", "熊山花椒", "内江红糖"],
+    quality: "绿", requiresUnlock: true, scrollName: "老卤藏猪蹄配方",
+    hpRestore: 0.24, buffs: [{ attr: "体魄", val: 2, turns: 45 }],
+    desc: "藏香猪五花浸入酱油、花椒与内江红糖熬出的老卤慢煨入骨，色泽红亮胶香满口。" },
+  { name: "雕梅扣肉", technique: "蒸", materials: ["藏香猪五花", "雕梅", "天都镇酱油", "雪山野蜂蜜"],
+    quality: "紫", requiresUnlock: true, scrollName: "雕梅扣肉配方",
+    hpRestore: 0.34, buffs: [{ attr: "魅力", val: 2, turns: 40 }, { attr: "体魄", val: 1, turns: 40 }],
+    desc: "藏香猪五花炸皮切片夹入大理雕梅，淋酱油野蜂蜜入笼久蒸，酸甜解腻入口即化。" },
+  { name: "青稞酥油煎饼", technique: "煎", materials: ["鱼定村青稞", "牦牛奶酪", "雪山野蜂蜜"],
+    quality: "白", requiresUnlock: true, scrollName: "青稞酥油煎饼配方",
+    hpRestore: 0.18, buffs: [{ attr: "根骨", val: 1, turns: 30 }],
+    desc: "鱼定村青稞面混着牦牛奶酪烙成金黄薄饼，出锅淋一勺野蜂蜜，外脆内香最顶饿。" },
+  { name: "芽菜脆哨饵块", technique: "炒", materials: ["饵块", "叙府芽菜", "藏香猪五花"],
+    quality: "白", requiresUnlock: true, scrollName: "芽菜脆哨饵块配方",
+    hpRestore: 0.20, buffs: [{ attr: "体魄", val: 1, turns: 25 }],
+    desc: "饵块切条与叙府芽菜、藏香猪脆哨同炒，咸甜焦香裹着米韧劲，市井早点一绝。" },
+  { name: "松茸火腿清汤", technique: "炖", materials: ["熊山松茸", "宣威火腿", "锦官城干笋", "贡措海盐"],
+    quality: "紫", requiresUnlock: true, scrollName: "松茸火腿清汤配方",
+    hpRestore: 0.36, buffs: [{ attr: "悟性", val: 2, turns: 40 }, { attr: "根骨", val: 1, turns: 40 }],
+    desc: "熊山松茸、宣威火腿与锦官城干笋文火吊出琥珀清汤，只落几粒海盐，鲜得通透。" },
+  { name: "野韭煎土豆饼", technique: "煎", materials: ["玉泉寨土豆", "大草甸野韭", "鸡蛋"],
+    quality: "白", requiresUnlock: true, scrollName: "野韭煎土豆饼配方",
+    hpRestore: 0.18, buffs: [{ attr: "身法", val: 1, turns: 25 }],
+    desc: "玉泉寨土豆擦丝拌入鸡蛋与辛香大草甸野韭，平底少油煎到两面焦脆，野味十足。" },
+  { name: "藏红花奶酪雪莲羹", technique: "炖", materials: ["雪山雪莲瓣", "牛奶", "喇嘛庙藏红花", "雪山野蜂蜜"],
+    quality: "紫", requiresUnlock: true, scrollName: "藏红花奶酪雪莲羹配方",
+    hpRestore: 0.38, buffs: [{ attr: "悟性", val: 2, turns: 45 }, { attr: "魅力", val: 2, turns: 45 }],
+    desc: "雪山雪莲瓣佐鲜牛奶、藏红花与野蜂蜜文火慢炖，金丝浮雪、清苦回甘。" },
+  { name: "绿豆醪糟冰酪", technique: "凉拌", materials: ["绿豆", "鱼定村醪糟", "牦牛奶酪"],
+    quality: "绿", requiresUnlock: true, scrollName: "绿豆醪糟冰酪配方",
+    hpRestore: 0.20, buffs: [{ attr: "根骨", val: 1, turns: 35 }],
+    desc: "起沙圆绿豆拌入鱼定村甜醪糟与鲜牦牛奶酪，冰爽绵密、豆香酒香奶香层层化开。" },
 ];
+
+export const RECIPE_BY_NAME = Object.fromEntries(RECIPES.map((r) => [r.name, r]));
+export const RECIPE_BY_SCROLL_NAME = Object.fromEntries(RECIPES.filter((r) => r.scrollName).map((r) => [r.scrollName, r]));
+
+export function isRecipeUnlocked(recipe, unlockedRecipes = []) {
+  if (!recipe) return false;
+  if (!recipe.requiresUnlock) return true;
+  if (unlockedRecipes instanceof Set) return unlockedRecipes.has(recipe.name);
+  return Array.isArray(unlockedRecipes) && unlockedRecipes.includes(recipe.name);
+}
+
+export function recipeForScrollItem(item) {
+  if (!item) return null;
+  if (typeof item === "string") return RECIPE_BY_SCROLL_NAME[item] || null;
+  if (typeof item !== "object") return null;
+  if (typeof item.recipeName === "string" && RECIPE_BY_NAME[item.recipeName]) {
+    return RECIPE_BY_NAME[item.recipeName];
+  }
+  if (!item.noCatalog && typeof item.name === "string" && RECIPE_BY_SCROLL_NAME[item.name]) {
+    return RECIPE_BY_SCROLL_NAME[item.name];
+  }
+  return null;
+}
 
 // 料槽组合归一化键：去重、排序、竖线拼接（比对不分先后）
 function normKey(names) {
@@ -346,11 +446,13 @@ export function genericDishEffect(techniqueId, cookware, maxHp) {
   };
 }
 
-// 裁决：料槽组合 × 技法 → 命中配方或 null
-export function matchRecipe(materialNames, techniqueId) {
+// 裁决：料槽组合 × 技法 × 已解锁菜谱 → 命中配方或 null（未学会的专属配方不会提前解锁）
+export function matchRecipe(materialNames, techniqueId, unlockedRecipes = []) {
   const key = normKey(materialNames);
   if (!key) return null;
-  return RECIPES.find(r => r.technique === techniqueId && normKey(r.materials) === key) || null;
+  return RECIPES.find(
+    (r) => r.technique === techniqueId && normKey(r.materials) === key && isRecipeUnlocked(r, unlockedRecipes),
+  ) || null;
 }
 
 // 技法可用性（COOK-1）：要灶性的技法须锅带对应灶性；通用技法任何锅都行，没锅时也只开通用火。

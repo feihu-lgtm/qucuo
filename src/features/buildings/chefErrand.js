@@ -76,7 +76,7 @@ export function probeErrandDeliver(state, { delegate = false } = {}) {
   if (delegate) {
     const cs = state?.companionState;
     if (!suTangFullServiceUnlocked(cs, Number(state?.varTree?.角色?.苏唐?.好感度)) || !isSuTangAvailable(cs)) return refuse("苏唐眼下接不了全包。");
-    dishes = suTangProxyMenu(inv, p);
+    dishes = suTangProxyMenu(inv, p, cookLedgerOf(state).unlockedRecipes);
     if (!dishes) return refuse("背包里的料不够苏唐配出三道菜。");
   } else {
     dishes = errandDishes(cookLedgerOf(state), active, p);

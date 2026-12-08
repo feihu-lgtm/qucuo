@@ -10,7 +10,7 @@ import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { factionOfDistrict } from "../economy/factionRep.js";
 import { COOKWARE_MILESTONES } from "../economy/cookArt.js";
 import { QUALITY } from "../economy/equipment.js";
-import { RECIPES, availableMaterials } from "../economy/cooking.js";
+import { RECIPES, availableMaterials, isRecipeUnlocked } from "../economy/cooking.js";
 import { dayOfTime } from "../economy/pouch.js";
 import { ceremonyNpcAvailable } from "../npc/ceremonyNpcAvailable.js";
 
@@ -128,11 +128,12 @@ export function errandDishes(ledger, active, p) {
 }
 
 // 苏唐全包代劳：按 RECIPES 顺序取背包料够的三道（喇嘛庙跳荤），料逐件扣
-export function suTangProxyMenu(inv, p) {
+export function suTangProxyMenu(inv, p, unlockedRecipes = []) {
   const have = new Map(availableMaterials(inv).map((m) => [m.name, m.count]));
   const picks = [];
   for (const r of RECIPES) {
     if (picks.length >= ERRAND_DISHES) break;
+    if (!isRecipeUnlocked(r, unlockedRecipes)) continue;
     const need = {};
     for (const m of r.materials) need[m] = (need[m] || 0) + 1;
     if (!Object.entries(need).every(([m, c]) => (have.get(m) || 0) >= c)) continue;

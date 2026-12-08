@@ -3,7 +3,7 @@
 // 评分/潜能一律复用 cookArt.cookScore/cookLedgerOf/POT_DAILY_CAP，本插件不建平行体系；
 // ⟦心愿⟧ 只是给 AI 的提示词事实，绝不预制玩家可见正文；酒窖跨日酿酒等 #857 苏唐酿酒
 // 纯函数合入后复用，本批不另造。
-import { RECIPES } from "../../../domain/rules/economy/cooking.js";
+import { RECIPES, isRecipeUnlocked } from "../../../domain/rules/economy/cooking.js";
 import { cookLedgerOf, POT_DAILY_CAP } from "../../../domain/rules/economy/cookArt.js";
 import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
 import { set } from "../../../domain/rules/state/applyWrite.js";
@@ -92,7 +92,7 @@ export function wishTagFor(npc) {
 export function kitchenMenu(state) {
   const ledger = cookLedgerOf(state);
   const known = new Set([...(ledger.techs || []), "炖", "炒", "烤", "腌", "蒸"]);
-  return RECIPES.filter((r) => known.has(r.technique))
+  return RECIPES.filter((r) => known.has(r.technique) && isRecipeUnlocked(r, ledger.unlockedRecipes))
     .slice(0, 8)
     .map((r) => ({ name: r.name, materials: [...r.materials], techniqueId: r.technique }));
 }

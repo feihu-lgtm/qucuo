@@ -130,8 +130,9 @@ export function probeOpenShop(state, { managerId, pots = [], dishes = [] } = {})
   const took = takeFromInv(state.inv, pots);
   if (!took) return refuse("包里没有这几口锅。");
   if (dishes.length !== SHOP_DISHES || new Set(dishes).size !== SHOP_DISHES) return refuse(`主打菜要定${SHOP_DISHES}道不同的。`);
-  const privateRecipes = cookLedgerOf(state).privateRecipes;
-  const menu = dishes.map((d) => menuDishOf(d, privateRecipes));
+  const ledger = cookLedgerOf(state);
+  const privateRecipes = ledger.privateRecipes;
+  const menu = dishes.map((d) => menuDishOf(d, privateRecipes, ledger.unlockedRecipes));
   if (menu.some((d) => !d)) return refuse("主打菜只能从菜谱或你的私房谱里选。");
   if (site.meatless && menu.some(isMeatDish)) return refuse(`${site.room}是香客斋堂，荤腥上不了桌。`);
   if ((Number(state.char?.money) || 0) < site.capital) return refuse(`盘下${site.room}要本金${site.capital}两，银两不够。`);
