@@ -7,6 +7,7 @@ import { QUCUO_SHOPS } from "../../data/shops/shopCatalog.js";
 import { CATALOG, makeNamedItem } from "../../data/items/catalog.js";
 import { getBuildingsForLocation } from "../../data/buildings/qucuoBuildings.js";
 import { getBuildingIdForInnerRoom } from "../map/innerMap.js";
+import { FACTION } from "../../data/factions/npcFactions.js";
 
 const QORD = { 白: 0, 绿: 1, 蓝: 2, 紫: 3, 橙: 4, 红: 5 };
 const LEDGER = "铁匠账";
@@ -42,8 +43,13 @@ function takeMaterials(inv, need) {
   });
 }
 
+// 可被消去的印记：门派/势力标签（含常见简称）与原主记号 fromNpc
+const MARK_TAGS = new Set([...Object.values(FACTION), "血刀", "欢喜", "土司府", "锦官", "青城", "峨眉", "丐帮", "三星", "苯门", "萨迦", "噶举"]);
+const itemMarks = (item) => [...(item?.tags || []).filter((t) => MARK_TAGS.has(t)), ...(item?.fromNpc ? [`原主·${item.fromNpc}`] : [])];
+
 export function serviceEligible(item, svc, shopKey) {
   if (!item || !svc.targets.includes(item.category)) return false;
+  if (svc.markless && !itemMarks(item).length) return false;
   if ((item.smithyMods || []).includes(shopKey)) return false;
   if (svc.minQuality && (QORD[item.quality] ?? 0) < QORD[svc.minQuality]) return false;
   return true;
@@ -58,8 +64,14 @@ function modded(item, svc, shopKey, engraveName) {
     for (const [k, v] of Object.entries(svc.sixDim)) six[k] = (six[k] || 0) + v;
     out.sixDim = six;
   }
-  if (svc.engrave) { out.engravedFrom = item.engravedFrom || item.name; out.name = engraveName; }
-  if (svc.markless) { out.markless = true; delete out.fromNpc; }
+  // 刻铭只加显示铭名，不改物品名——名字是身份（灶台认锅、图鉴、任务都按名认），改了会把兼作炊具的鼎认丢
+  if (svc.engrave) { out.engraveName = engraveName; out.desc = `刀身刻铭「${engraveName}」。${String(item.desc || "").replace(/^刀身刻铭「[^」]*」。/, "")}`; }
+  // 消印：去掉门派标签与原主印记（fromNpc），其余标签原样保留
+  if (svc.markless) {
+    out.tags = (item.tags || []).filter((t) => !MARK_TAGS.has(t));
+    delete out.fromNpc;
+    out.markless = true;
+  }
   return out;
 }
 
@@ -72,7 +84,7 @@ export function applySmithyService(state, { itemId, engraveName } = {}) {
   const inv = state?.inv || [];
   const item = inv.find((it) => it?.id === itemId);
   if (!item) return refuse("包里没有这件东西。");
-  if (!serviceEligible(item, svc, shopKey)) return refuse(`「${item.name}」${(item.smithyMods || []).includes(shopKey) ? "已经在这里改过一回了" : "不合这门手艺"}。`);
+  if (!serviceEligible(item, svc, shopKey)) return refuse(`「${item.name}」${(item.smithyMods || []).includes(shopKey) ? "已经在这里改过一回了" : svc.markless ? "上头没有可消的门派印记" : "不合这门手艺"}。`);
   if (svc.minFavor && favorOf(state, shopKey) < svc.minFavor) return refuse(`${smith}跟你还不够熟（好感需 ${svc.minFavor}），不肯接这活。`);
   if (svc.engrave && !ENGRAVE_RE.test(String(engraveName || ""))) return refuse("铭名要两到八个汉字。");
   if ((state?.char?.money || 0) < svc.money) return refuse(`工钱要 ${svc.money} 两，你身上不够。`);
@@ -85,7 +97,7 @@ export function applySmithyService(state, { itemId, engraveName } = {}) {
       inv: (prev) => takeMaterials((prev || []).map((it) => (it?.id === itemId ? next : it)), need),
       char: (prev) => ({ ...prev, money: (prev?.money || 0) - svc.money }),
     },
-    logs: [{ t: "sys", text: `  ${smith}为「${item.name}」做了「${svc.name}」${svc.engrave ? `，刻名「${engraveName}」` : ""}，收工钱 ${svc.money} 两${svc.materials.length ? `，耗 ${svc.materials.join("、")}` : ""}。` }],
+    logs: [{ t: "sys", text: `  ${smith}为「${item.name}」做了「${svc.name}」${svc.engrave ? `，刻铭「${engraveName}」` : ""}${svc.markless ? `，消去${itemMarks(item).join("、")}` : ""}，收工钱 ${svc.money} 两${svc.materials.length ? `，耗 ${svc.materials.join("、")}` : ""}。` }],
   };
 }
 

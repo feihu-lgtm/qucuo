@@ -25,10 +25,13 @@ const keyOf = (npc) => npc?.id ?? npc?.name;
 const qualityOf = (item) => item?.quality || CATALOG_INDEX[item?.name]?.quality || "白";
 const categoryOf = (item) => item?.category || CATALOG_INDEX[item?.name]?.category;
 
+const restockable = (e) => !e.noRandomDrop && !e.forgeOnly && !e.uniqueArtifact && !(e.tags || []).includes("试刀");
+
 function replacementFor(category, quality, drop, rng) {
   const idx = Math.max(0, QUALITIES.indexOf(quality) - drop);
   for (let q = idx; q >= 0; q -= 1) {
-    const pool = Object.keys(CATALOG_INDEX).filter((n) => CATALOG_INDEX[n].category === category && CATALOG_INDEX[n].quality === QUALITIES[q]);
+    // 试刀兵刃（只经铁匠来信）、镇店橙红（只经镇店锻造）与其他 noRandomDrop 物不进补货池，逐级回落时也一样
+    const pool = Object.keys(CATALOG_INDEX).filter((n) => CATALOG_INDEX[n].category === category && CATALOG_INDEX[n].quality === QUALITIES[q] && restockable(CATALOG_INDEX[n]));
     if (pool.length) return makeNamedItem(pool[Math.floor(rng() * pool.length)]);
   }
   return null;

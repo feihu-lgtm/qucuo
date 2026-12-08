@@ -12,7 +12,7 @@ export function smithyServiceView(state, shopKey) {
     shopKey, smith: smithOf(shopKey)?.smith || "铁匠", favor,
     service: {
       name: svc.name, desc: svc.desc, money: svc.money, materials: svc.materials, minFavor: svc.minFavor || 0, engrave: !!svc.engrave,
-      items: inv.filter((it) => serviceEligible(it, svc, shopKey)).map((it) => ({ id: it.id, name: it.name, quality: it.quality })),
+      items: inv.filter((it) => serviceEligible(it, svc, shopKey)).map((it) => ({ id: it.id, name: it.engraveName ? `${it.name}「${it.engraveName}」` : it.name, quality: it.quality })),
     },
     forge: Object.entries(SMITHY_FORGE_TIERS).map(([tier, rule]) => ({
       tier, name: forgeWeaponOf(shopKey, tier), minFavor: rule.minFavor, money: rule.money,

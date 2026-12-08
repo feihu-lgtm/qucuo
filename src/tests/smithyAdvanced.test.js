@@ -10,6 +10,10 @@ import { SMITHY_SERVICES } from "../domain/data/shops/smithyServices.js";
 import { applySmithyService, forgeSmithyWeapon, forgeWeaponOf } from "../domain/rules/economy/smithyService.js";
 import { smithyServiceView } from "../store/smithyServiceView.js";
 import pack2 from "../content/item/smithy-2.js";
+import { ownedCookware } from "../domain/rules/economy/cooking.js";
+import { inboundLetterResult } from "../features/pigeon/inbound.js";
+import { restockGear } from "../domain/rules/npc/gearRestock.js";
+import { makeNamedItem } from "../domain/data/items/catalog.js";
 
 const ALL = Object.values(RESIDENT_NPCS).flat();
 const DESIGN_SMITHS = {
@@ -119,7 +123,7 @@ describe("18 项本地改造服务与镇店锻造", () => {
     expect(applySmithyService(at("琼隆古墟", "天铁矿炉坊", { inv: tianInv, varTree: fav }), { itemId: "w1" }).ok).toBe(true);
     expect(applySmithyService(at("锦官城", "铸剑坊", { inv: [sword] }), { itemId: "w1", engraveName: "x" }).ok).toBe(false);
     const named = applySmithyService(at("锦官城", "铸剑坊", { inv: [sword] }), { itemId: "w1", engraveName: "寒江雪" });
-    expect(named.changes.inv([sword])[0]).toMatchObject({ name: "寒江雪", engravedFrom: "寒铁长剑" });
+    expect(named.changes.inv([sword])[0]).toMatchObject({ name: "寒铁长剑", engraveName: "寒江雪" }); // 名字是身份，刻铭另记
   });
 
   it("镇店锻造：橙要好感 60、红要好感 80；锻成入包、扣钱扣锻材、每铺每档终身一把", () => {
@@ -150,5 +154,59 @@ describe("18 项本地改造服务与镇店锻造", () => {
   it("面板零内联样式、样式零硬编码颜色", () => {
     expect(readFileSync("src/ui/screens/buildings/SmithyServicesPanel.jsx", "utf8")).not.toMatch(/style=\{\{/);
     expect(readFileSync("src/ui/screens/buildings/smithyServices.css", "utf8")).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+  });
+});
+
+describe("Review 回归（#964）", () => {
+  const at = (district, inner, over = {}) => ({
+    time: 24 * 3, room: { name: district }, innerRoomName: inner,
+    char: { money: 1000 }, inv: [], varTree: { 角色: {}, 世界: {} }, ...over,
+  });
+
+  it("刻铭不改物品名：兼作炊具的金银错鼎刻铭后灶台仍认得这口锅", () => {
+    const ding = { ...makeNamedItem("琼隆古墟金银错鼎"), id: "ding" };
+    expect(ding.category).toBe("weapon");
+    const r = applySmithyService(at("锦官城", "铸剑坊", { inv: [ding] }), { itemId: "ding", engraveName: "镇山铜鼎" });
+    expect(r.ok).toBe(true);
+    const inv = r.changes.inv([ding]);
+    expect(inv[0]).toMatchObject({ name: "琼隆古墟金银错鼎", engraveName: "镇山铜鼎" });
+    expect(inv[0].desc).toContain("刻铭「镇山铜鼎」");
+    expect(ownedCookware(inv).map((c) => c.name)).toContain("琼隆古墟金银错鼎");
+  });
+
+  it("消印真正去掉门派标签与原主印记、其余标签保留；没有可消印记的装备拒绝", () => {
+    const blade = { ...makeNamedItem("血槽铁刀"), id: "b", fromNpc: "血刀部某人" };
+    const acid = { id: "acid", name: "黑市消印酸" };
+    const r = applySmithyService(at("焚风渡", "热风黑炉坊", { inv: [blade, acid] }), { itemId: "b" });
+    expect(r.ok).toBe(true);
+    const after = r.changes.inv([blade, acid]).find((it) => it.id === "b");
+    expect(after.tags).toEqual(["武器"]);
+    expect(after.fromNpc).toBeUndefined();
+    expect(after.name).toBe("血槽铁刀");
+    const plain = { id: "p", name: "寒铁长剑", category: "weapon", quality: "紫", atk: 40, tags: ["铁匠铺"] };
+    expect(applySmithyService(at("焚风渡", "热风黑炉坊", { inv: [plain, acid] }), { itemId: "p" }).ok).toBe(false);
+  });
+
+  it("在途旧试刀信（兵刃已退役、终身记号已记）送达时换成接替的新试刀兵刃，不空着落地", () => {
+    const letter = { id: "L-old", npcName: "沈清锋", arriveTime: 100, sentAt: 96, smithyTrial: { key: "青莲铸剑坊", item: "青莲试水软剑" } };
+    const state = { time: 100, char: { name: "你" }, inv: [], varTree: { 角色: { 沈清锋: { 好感度: 60 } }, 世界: { 来信待发: [letter], 来信箱: [], 信件记忆: { "smithy_trial:青莲铸剑坊": 4 } } } };
+    const r = inboundLetterResult(state, letter, "", () => 0.5);
+    const tree = r.changes.varTree(state.varTree);
+    const entry = tree.角色.沈清锋.飞鸽.at(-1);
+    expect(entry.giftItem).toMatchObject({ name: "青莲试剑青锋", id: "trial_青莲铸剑坊" });
+    expect(entry.giftClaimed).toBe(false);
+    expect(entry.content).toContain("青莲试剑青锋");
+  });
+
+  it("NPC 补装备不会补出试刀兵刃、镇店橙红或其他不进随机池的兵器", () => {
+    const restock = Array.from({ length: 60 }, (_, i) => ({ lostKey: `k${i}`, category: "weapon", quality: ["紫", "橙", "红", "蓝"][i % 4], dueDay: 0 }));
+    const npcState = Object.fromEntries(Array.from({ length: 8 }, (_, j) => [`npc${j}`, { name: `某人${j}`, restock }]));
+    const out = restockGear({ time: 24 * 5, room: { name: "锦官城", npcs: [] }, npcState });
+    const picked = Object.values(out.npcState).flatMap((r) => r.trade?.bought || []);
+    expect(picked.length).toBeGreaterThan(100);
+    for (const it of picked) {
+      const e = CATALOG_INDEX[it.name];
+      expect(!!(e.noRandomDrop || e.forgeOnly || (e.tags || []).includes("试刀")), it.name).toBe(false);
+    }
   });
 });
