@@ -28,13 +28,13 @@ const PROTECTED = ["id", "name", "innerRoom", "brief", "personality", "levelCap"
 
 // 对齐前（origin/main f8c26ed0）逐人快照：[据点|pool, nemesisFactionOf, sellCoefOf, inferQuirks, 亲密门槛, 签名招名|null, 非对齐字段哈希]
 const BEFORE = {
-  // SMITHY-2 十八名匠新入册（新签名招组，快照随入册冻结）
-resident_zhoumao: ["雅江", null, 1, "", 60, null, "hp5h8n"],
-  resident_tiezhang_luosang: ["大草甸", null, 1, "", 60, null, "e0fqw3"],
-  resident_ayinpo: ["雾隐寨", null, 1, "", 60, null, "sieng"],
-  resident_tiezhen_hasang: ["天龙营", null, 1, "惜器爱美", 60, null, "ai0oq7"],
-  resident_zhaxiduoji: ["丹霞城", null, 1, "惜器爱美", 60, null, "1gmav61"],
-  resident_shaxie_abudu: ["焚风渡", null, 1, "惜器爱美", 60, null, "z9ihjs"],
+  // SMITHY-2 十八名匠新入册（新签名招组，快照随入册冻结）；SMITHY 进阶按设计稿第三章重塑名匠
+  resident_jiangxiaowu: ["雅江", null, 1, "", 60, null, "1oybfpd"],
+  resident_tiezhang_tajie: ["大草甸", null, 1, "惜器爱美", 60, null, "1rr6px1"],
+  resident_lanyiner: ["雾隐寨", null, 1, "", 60, null, "f7o8eo"],
+  resident_ayina: ["天龙营", null, 1, "惜器爱美", 60, null, "4j8z5e"],
+  resident_gesanglamu: ["丹霞城", null, 1, "惜器爱美", 60, null, "1khi7bt"],
+  resident_shaxie_ailike: ["焚风渡", null, 1, "惜器爱美", 60, null, "isg4o8"],
   resident_zhaxi_tiejian: ["打箭炉", null, 1, "饕客+惜器爱美", 60, "弯刀破雪|吊壶镇顶|锅头号令|驮步千斤", "iizojh"],
   resident_gesang_wangmu: ["打箭炉", null, 1, "", 60, "沸掌催心|铜锅盖顶|至阳焚劲|评席侧步", "10dhxvx"],
   resident_xie_zhuxi: ["雅江", null, 1, "饕客+惜器爱美", 60, "竹影连环|蒸笼雾障|匠心守一|竹枝轻点", "1wiz9yw"],

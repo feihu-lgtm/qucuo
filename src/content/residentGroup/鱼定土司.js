@@ -270,19 +270,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：甲仗库外坊
     {
-      "name": "巴登匠官",
-      "id": "resident_badeng_jiangguan",
+      "name": "石云衣",
+      "id": "resident_shiyunyi",
       "levelCap": 3,
-      "gender": "男",
-      "title": "土司府甲仗库匠官",
+      "gender": "女",
+      "title": "土司府甲仗库女匠官",
       "archetype": "proud",
-      "archetypeLabel": "严苛认印",
+      "archetypeLabel": "清冷认印",
       "faction": "鱼定土司府",
       "homeDistrict": "鱼定土司",
       "homeResident": true,
       "innerRoom": "甲仗库外坊",
-      "lifeHistory": "管着土司府甲仗库的外坊，制式兵甲样样经他手点验，骑战马具也是他的拿手活。",
-      "fullBio": "管着土司府甲仗库的外坊，制式兵甲样样经他手点验，骑战马具也是他的拿手活。铺里的独门手艺是制式兵甲精修、骑战马具强化。",
+      "lifeHistory": "管着土司府甲仗库外坊，制式兵甲样样经她点验，骑战马具也是她的拿手活。",
+      "fullBio": "管着土司府甲仗库外坊，制式兵甲样样经她点验，骑战马具也是她的拿手活。铺里的独门手艺是制式兵甲精修、骑战马具强化。",
       "likes": "府印齐全的文书、好马",
       "hobby": "擦拭府库马刀",
       "tradeStyle": "官价照章，私货看交情",
@@ -341,7 +341,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "甲仗库外坊的铁匠，制式兵甲精修、骑战马具强化",
-      "personality": "土司府老匠官，严苛认印，规矩大，好感够了才肯放私货",
+      "personality": "土司府女匠官，银甲束腰，清冷干练，认印不认人，好感够了才肯放私货",
       "carry": [
         {
           "name": "制式马刀",

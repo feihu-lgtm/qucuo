@@ -10,6 +10,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "天都镇",
     items: [
+      { name: "孟记铁皮指虎", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "孟记青竹齐眉棍", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "天都南街折铁剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "孟记熟铁朴刀", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "孟记镶铁皮甲", category: ITEM_CATEGORY.ARMOR, quality: "蓝" },
       { name: "孟记百炼短剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -17,11 +20,13 @@ export const shopsSmithy = {
       { name: "磨刀青石", category: ITEM_CATEGORY.MISC, quality: "白" },
     ],
   },
-  "村东老铁铺": {
-    shopName: "村东老铁铺",
+  "村东新炉铁铺": {
+    shopName: "村东新炉铁铺",
     fixedShelf: true,
     district: "鱼定村",
     items: [
+      { name: "溪边割草短镰", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "青禾熟铁打米棍", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "鱼定改制柴刀", category: ITEM_CATEGORY.WEAPON, quality: "白" },
       { name: "粗铁护腕", category: ITEM_CATEGORY.ARMOR, quality: "绿" },
       { name: "溪口短匕", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
@@ -34,6 +39,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "打箭炉",
     items: [
+      { name: "炉城生铁破风箭", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "折多水车熟铁斧", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "武侯铁骨重拳套", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "武侯破甲铁箭", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "精钢重甲", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
       { name: "长柄战刀", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -46,6 +54,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "锦官城",
     items: [
+      { name: "锦官青石竹节尺", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "蜀锦缠柄柳叶剑", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "锦城银丝梅花针", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "青莲细剑", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "锦官软剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "蜀锦剑穗护手", category: ITEM_CATEGORY.ACCESSORY, quality: "蓝" },
@@ -58,6 +69,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "雅江",
     items: [
+      { name: "渡口船钉铁抓钩", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "雅江桐油分水叉", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "急流踏浪铁底靴", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "三股鱼叉", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "防潮油布皮甲", category: ITEM_CATEGORY.ARMOR, quality: "蓝" },
       { name: "防滑铁抓钩", category: ITEM_CATEGORY.ACCESSORY, quality: "紫" },
@@ -70,6 +84,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "焚风渡",
     items: [
+      { name: "沙风黑铁短匕", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "焚风铁蝎倒钩爪", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "黑市消印淬毒刃", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "西域弯刀", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "锯齿毒匕", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "锁子轻甲", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
@@ -82,6 +99,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "丹霞城",
     items: [
+      { name: "红铜嵌骨小藏刀", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "丹霞鎏金铜护手", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "萨迦赤铜长禅杖", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "丹霞藏刀", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "鎏金铜护心镜", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
       { name: "松石嵌柄短刃", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
@@ -94,6 +114,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "琼隆古墟",
     items: [
+      { name: "古墟矿渣粗铁镐", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "象雄陨铁短指虎", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "古墟玄石黑长矛", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "陨铁短矛", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "古象雄天铁护符", category: ITEM_CATEGORY.ACCESSORY, quality: "紫" },
       { name: "天铁陨屑", category: ITEM_CATEGORY.MISC, quality: "紫" },
@@ -105,6 +128,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "鱼定土司",
     items: [
+      { name: "官造熟铁巡营棍", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "土司马靴踢铁刺", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "石云铁掌护腕套", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "制式马刀", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "土司长枪", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "镶铁皮甲", category: ITEM_CATEGORY.ARMOR, quality: "蓝" },
@@ -117,6 +143,8 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "大草甸",
     items: [
+      { name: "马掌铁钉指套", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "草原牛筋飞石索", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "护商短弩", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "长马鞭铁头", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "防风铁火折", category: ITEM_CATEGORY.ACCESSORY, quality: "白" },
@@ -129,6 +157,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "喇嘛庙",
     items: [
+      { name: "酥油磨光铜念珠", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "圣火熟铜伏魔棍", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "莲台铭文铜掌套", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "降魔铜杵", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "转经筒护腕", category: ITEM_CATEGORY.ARMOR, quality: "蓝" },
       { name: "避邪铜镜", category: ITEM_CATEGORY.ACCESSORY, quality: "蓝" },
@@ -141,6 +172,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "天龙营",
     items: [
+      { name: "西域军用熟铁拳套", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "天龙铁骨重步靴", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "西域百炼破阵斧", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "重型陌刀", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "铁骨大盾", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
       { name: "百炼寒铁块", category: ITEM_CATEGORY.MISC, quality: "紫" },
@@ -152,6 +186,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "广汉",
     items: [
+      { name: "古蜀残纹小铜戈", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "赤炉铸砂青铜拳", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "神树祭祀双铜钺", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "青铜古剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "青铜面具护额", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
       { name: "古蜀赤铜锭", category: ITEM_CATEGORY.MISC, quality: "紫" },
@@ -163,6 +200,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "蜀南唐堡",
     items: [
+      { name: "竹林精钢梅花镖", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "紫檀机括铁指爪", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "千机淬毒细银针", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "折叠机括弩", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "机关手套", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
       { name: "紫檀机括芯", category: ITEM_CATEGORY.MISC, quality: "紫" },
@@ -174,6 +214,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "雾隐寨",
     items: [
+      { name: "苗银花纹试毒钗", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "百花溪银铃双钩", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "五灵银砂掌心刺", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "苗银软鞭", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "防毒银护指", category: ITEM_CATEGORY.ACCESSORY, quality: "紫" },
       { name: "五灵银砂", category: ITEM_CATEGORY.MISC, quality: "紫" },
@@ -185,6 +228,9 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "雪山派",
     items: [
+      { name: "雪山松石寒铁匕", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "冰纹雪蚕丝掌套", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
+      { name: "寒泉淬冰双玉刺", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "寒铁长剑", category: ITEM_CATEGORY.WEAPON, quality: "紫" },
       { name: "雪蚕丝护腕", category: ITEM_CATEGORY.ARMOR, quality: "紫" },
       { name: "雪线寒铁", category: ITEM_CATEGORY.MISC, quality: "紫" },
@@ -196,6 +242,8 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "黑风寨",
     items: [
+      { name: "打铁坡粗钢狼牙棒", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "寨制黑铁开山斧", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "厚背鬼头刀", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "红缨铁枪", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "带刺铁护肩", category: ITEM_CATEGORY.ARMOR, quality: "蓝" },
@@ -208,6 +256,8 @@ export const shopsSmithy = {
     fixedShelf: true,
     district: "玉泉寨",
     items: [
+      { name: "玉泉采药熟铁锄", category: ITEM_CATEGORY.WEAPON, quality: "白" },
+      { name: "山民复合猎虎弓", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },
       { name: "猎山短叉", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "防狼铁套袖", category: ITEM_CATEGORY.ARMOR, quality: "绿" },
       { name: "山民短弓", category: ITEM_CATEGORY.WEAPON, quality: "蓝" },

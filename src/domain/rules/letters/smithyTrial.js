@@ -2,7 +2,7 @@
 // 同时记 世界.信件记忆[smithy_trial:<铺名>]——终身一次，读档重跑也不会再寄。信落地时（features/pigeon/inbound.js）
 // 试刀兵刃作为随信礼挂在这封信上，书信里点「领取」入背包，领取沿用既有 giftClaimed 幂等锁。
 // 「三战回信升阶 + 刻字」随 18 项本地改造服务另开 PR。
-import { SMITHY_TRIALS } from "../../data/shops/smithyTrials.js";
+import { RETIRED_TRIAL_ITEMS, SMITHY_TRIALS } from "../../data/shops/smithyTrials.js";
 import { CATALOG_INDEX, makeNamedItem } from "../../data/items/catalog.js";
 
 export const SMITHY_TRIAL_FAVOR = 50;
@@ -48,14 +48,18 @@ export const smithyTrialLetterRule = {
 
 // 信落地时挂在信上的试刀兵刃：按 catalog 具名成品装备构造（atk/def、价格、词条齐全，装上即生效、能卖），
 // 确定性——与 AI 成败无关，唯一 id 与来信 id 绑定
+// 信上记的兵刃名若已退役（RETIRED_TRIAL_ITEMS），换成接替的新试刀兵刃
+const trialItemName = (meta) => (meta ? (CATALOG_INDEX[meta.item] ? meta.item : RETIRED_TRIAL_ITEMS[meta.item] || null) : null);
+
 export function smithyTrialGift(letter) {
   const meta = letter?.smithyTrial;
-  const item = meta ? makeNamedItem(meta.item) : null;
+  const name = trialItemName(meta);
+  const item = name ? makeNamedItem(name) : null;
   return item ? { ...item, id: `trial_${meta.key}`, letterId: letter.id, equipped: false } : null;
 }
 
 export function smithyTrialFallbackLine(letter) {
-  const meta = letter?.smithyTrial;
-  const entry = meta ? CATALOG_INDEX[meta.item] : null;
+  const name = trialItemName(letter?.smithyTrial);
+  const entry = name ? CATALOG_INDEX[name] : null;
   return entry ? `${entry.desc}这把「${entry.name}」先交你试，用着顺不顺手，回头来信说一声。` : null;
 }

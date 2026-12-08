@@ -1779,7 +1779,7 @@ export default { residentGroup: {
       "gender": "男",
       "title": "青莲铸剑坊坊主",
       "archetype": "proud",
-      "archetypeLabel": "文雅清高",
+      "archetypeLabel": "冷傲剑匠",
       "faction": "青莲铸剑坊",
       "homeDistrict": "锦官城",
       "homeResident": true,
@@ -1844,7 +1844,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "青莲铸剑坊的铁匠，文士刻铭、轻剑减重",
-      "personality": "文雅清高，写信用红格信笺落私章，瞧不起粗笨铁棒，只肯给识剑的人铸剑",
+      "personality": "冷傲剑匠，青衫束袖，写信用红格信笺落私章，瞧不起粗笨铁棒，只认轻灵名锋",
       "carry": [
         {
           "name": "青莲细剑",

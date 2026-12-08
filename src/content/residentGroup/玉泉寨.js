@@ -289,19 +289,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：寨门铁作棚
     {
-      "name": "阿木铁匠",
-      "id": "resident_amu_tiejiang",
+      "name": "阿木兰",
+      "id": "resident_amulan",
       "levelCap": 3,
-      "gender": "男",
+      "gender": "女",
       "title": "寨门铁作棚铁匠",
       "archetype": "gentle",
-      "archetypeLabel": "憨厚实在",
+      "archetypeLabel": "笑眼实在",
       "faction": "寨门铁作棚",
       "homeDistrict": "玉泉寨",
       "homeResident": true,
       "innerRoom": "寨门铁作棚",
-      "lifeHistory": "玉泉寨寨门铁作棚的铁匠，猎叉、套袖、短弓、兽夹都会做，寨民的镰刀他从不收钱。",
-      "fullBio": "玉泉寨寨门铁作棚的铁匠，猎叉、套袖、短弓、兽夹都会做，寨民的镰刀他从不收钱。铺里的独门手艺是猎具与防兽护具改造、免费修补农具厨刀。",
+      "lifeHistory": "玉泉寨寨门铁作棚的铁匠，猎叉、套袖、短弓、药锄都会做，寨民的镰刀她从不收钱。",
+      "fullBio": "玉泉寨寨门铁作棚的铁匠，猎叉、套袖、短弓、药锄都会做，寨民的镰刀她从不收钱。铺里的独门手艺是猎具与防兽护具改造、免费修补农具厨刀。",
       "likes": "梅朵、山泉水、勤快的人",
       "hobby": "帮寨民修农具",
       "tradeStyle": "寨民免费，外人按件",
@@ -360,7 +360,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "寨门铁作棚的铁匠，猎具与防兽护具改造、免费修补农具厨刀",
-      "personality": "憨厚实在，爱帮寨民免费打镰刀，敬重梅朵",
+      "personality": "笑眼弯弯，束发斜插野山花，憨厚实在，爱帮寨民免费打镰刀，敬重梅朵",
       "carry": [
         {
           "name": "猎山短叉",

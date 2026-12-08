@@ -1597,20 +1597,20 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：孟记铁铺
     {
-      "name": "孟老汉",
-      "id": "resident_menglaohan",
+      "name": "孟小棠",
+      "id": "resident_mengxiaotang",
       "levelCap": 4,
-      "gender": "男",
-      "title": "孟记铁铺掌柜",
+      "gender": "女",
+      "title": "孟记铁铺掌炉",
       "archetype": "lively",
-      "archetypeLabel": "实在热心",
+      "archetypeLabel": "爽利能干",
       "faction": "孟记铁铺",
       "homeDistrict": "天都镇",
       "homeResident": true,
       "innerRoom": "孟记铁铺",
-      "lifeHistory": "开天都镇孟记铁铺三十年，刀剑护甲样样现货，平价给新入江湖的后生开刃，也替铁伯紧过螺丝。",
-      "fullBio": "开天都镇孟记铁铺三十年，刀剑护甲样样现货，平价给新入江湖的后生开刃，也替铁伯紧过螺丝。铺里的独门手艺是新手平价开刃、全品类维修。",
-      "likes": "趁手的好铁、肯听劝的后生",
+      "lifeHistory": "接下孟家老炉，刀剑拳棍护甲样样现货，给新入江湖的人平价开刃，也常替元朵朵免费紧铁伯的螺丝。",
+      "fullBio": "接下孟家老炉，刀剑拳棍护甲样样现货，给新入江湖的人平价开刃，也常替元朵朵免费紧铁伯的螺丝。铺里的独门手艺是新手平价开刃、全品类维修。",
+      "likes": "趁手的好铁、熊山冷水、肯听劝的客人",
       "hobby": "夜里对着炉火算账",
       "tradeStyle": "新手开刃少收一半，修补按件算",
       "kungfu": {
@@ -1629,10 +1629,10 @@ export default { residentGroup: {
             "desc": "孟家铁锤一路的火钳夹腕"
           },
           {
-            "name": "围裙挡招",
+            "name": "铁围裙挡招",
             "slot": "防御",
-            "effect": "孟家铁锤一路的围裙挡招",
-            "desc": "孟家铁锤一路的围裙挡招"
+            "effect": "孟家铁锤一路的铁围裙挡招",
+            "desc": "孟家铁锤一路的铁围裙挡招"
           },
           {
             "name": "淬火油回气",
@@ -1668,7 +1668,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "孟记铁铺的铁匠，新手平价开刃、全品类维修",
-      "personality": "实在热心、嗓门大，账本上油渍斑斑，见了新手先问用不用得惯手里的家伙",
+      "personality": "孟家铁铺的新掌炉，腕系牛皮护腕、高马尾缀着铜环，嗓门清亮，算账麻利，见了新手先问手里的家伙用不用得惯",
       "carry": [
         {
           "name": "孟记熟铁朴刀",

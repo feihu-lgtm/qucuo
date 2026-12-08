@@ -121,13 +121,13 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：伏魔铜铁作
     {
-      "name": "老铜匠次仁",
-      "id": "resident_tongjiang_ciren",
+      "name": "铜匠·强巴",
+      "id": "resident_tongjiang_qiangba",
       "levelCap": 3,
       "gender": "男",
       "title": "伏魔铜铁作铜匠",
       "archetype": "gentle",
-      "archetypeLabel": "半僧半匠",
+      "archetypeLabel": "温和缓言",
       "faction": "伏魔铜铁作",
       "homeDistrict": "喇嘛庙",
       "homeResident": true,
@@ -192,7 +192,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "伏魔铜铁作的铁匠，法器开光铭文、修补禅杖",
-      "personality": "半僧半匠，和蔼缓言，信纸上总带着酥油香",
+      "personality": "半僧半匠，性情温和，说话缓慢，信纸带着酥油与檀香，手艺沉稳",
       "carry": [
         {
           "name": "降魔铜杵",

@@ -160,19 +160,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：千机淬铁坊
     {
-      "name": "唐九机",
-      "id": "resident_tangjiuji",
+      "name": "唐九巧",
+      "id": "resident_tangjiuqiao",
       "levelCap": 4,
-      "gender": "男",
+      "gender": "女",
       "title": "千机淬铁坊机括匠",
       "archetype": "eccentric",
-      "archetypeLabel": "机括痴人",
+      "archetypeLabel": "机括巧手",
       "faction": "千机淬铁坊",
       "homeDistrict": "蜀南唐堡",
       "homeResident": true,
       "innerRoom": "千机淬铁坊",
-      "lifeHistory": "唐堡外围的机括匠人，暴雨袖箭胚、折叠弩、精钢飞镖都出自他的手。",
-      "fullBio": "唐堡外围的机括匠人，暴雨袖箭胚、折叠弩、精钢飞镖都出自他的手。铺里的独门手艺是暗器校准、铁伯紫檀机括改装。",
+      "lifeHistory": "唐堡外围的机括匠，暴雨袖箭胚、折叠弩、精钢飞镖都出自她手。",
+      "fullBio": "唐堡外围的机括匠，暴雨袖箭胚、折叠弩、精钢飞镖都出自她手。铺里的独门手艺是暗器校准、铁伯紫檀机括改装。",
       "likes": "精巧的机括、紫檀木、懂行的人",
       "hobby": "拆装机括",
       "tradeStyle": "懂行的客人少收两成",
@@ -231,7 +231,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "千机淬铁坊的铁匠，暗器校准、铁伯紫檀机括改装",
-      "personality": "机括痴人，挑剔讲究，和元朵朵的铁伯一见如故",
+      "personality": "戴细丝铜框护目镜，指尖常绕着银丝，挑剔讲究，和元朵朵的铁伯一见如故",
       "carry": [
         {
           "name": "折叠机括弩",

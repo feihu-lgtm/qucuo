@@ -708,22 +708,22 @@ export default { residentGroup: {
         ],
       },
     },
-    // SMITHY-2 十八名匠：村东老铁铺
+    // SMITHY-2 十八名匠：村东新炉铁铺
     {
-      "name": "赵老栓",
-      "id": "resident_zhaolaoshuan",
+      "name": "赵青禾",
+      "id": "resident_zhaoqinghe",
       "levelCap": 3,
-      "gender": "男",
-      "title": "村东老铁铺铁匠",
+      "gender": "女",
+      "title": "村东新炉铁匠",
       "archetype": "devoted",
-      "archetypeLabel": "少言护短",
-      "faction": "村东老铁铺",
+      "archetypeLabel": "秀手重锤",
+      "faction": "村东新炉铁铺",
       "homeDistrict": "鱼定村",
       "homeResident": true,
       "innerRoom": "铁匠铺",
-      "lifeHistory": "祖上三代在鱼定村打铁，农具、柴刀、铁锅补丁都出自他手，村里谁家刀钝了都往他这送。",
-      "fullBio": "祖上三代在鱼定村打铁，农具、柴刀、铁锅补丁都出自他手，村里谁家刀钝了都往他这送。铺里的独门手艺是修补厨刀、平价改短兵器。",
-      "likes": "苏唐的米酒、好用的老铁",
+      "lifeHistory": "在鱼定村东头起了新炉，农具改刀、柴刀、粗铁护腕、铁锅补丁都出自她手，村里谁家刀钝了都往她这送。",
+      "fullBio": "在鱼定村东头起了新炉，农具改刀、柴刀、粗铁护腕、铁锅补丁都出自她手，村里谁家刀钝了都往她这送。铺里的独门手艺是修补厨刀、平价改短兵器。",
+      "likes": "苏唐的米酒、青禾纹绣样、好用的老铁",
       "hobby": "给村里娃子削木刀",
       "tradeStyle": "乡亲修补不收钱，外人按件算",
       "kungfu": {
@@ -780,8 +780,8 @@ export default { residentGroup: {
       "intimacy": {
         "threshold": 60
       },
-      "brief": "村东老铁铺的铁匠，修补厨刀、平价改短兵器",
-      "personality": "话少手稳，护着村里人，爱喝苏唐酿的米酒，喝到微醺才肯多说两句",
+      "brief": "村东新炉铁铺的铁匠，修补厨刀、平价改短兵器",
+      "personality": "眉目清秀却拎得动八斤铁锤，爱在袖口绣青禾纹，偏爱苏唐酿的米酒，护着村里人",
       "carry": [
         {
           "name": "鱼定改制柴刀",
