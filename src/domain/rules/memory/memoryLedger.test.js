@@ -45,6 +45,22 @@ describe("记忆上账", () => {
       prose: ["你问元朵朵，「要喝茶吗？」", "「不知怎么回事。」"],
     });
     expect(ambiguous).toBe("你说「要喝茶吗？」");
+
+    const pronounLed = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["元朵朵把茶盏搁在案上。她低声道「好啊。」"],
+    });
+    expect(pronounLed).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
+
+    const subjectSwitched = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["元朵朵坐在案旁。苏唐推门进来。他低声道「先别忙。」"],
+    });
+    expect(subjectSwitched).toBe("你说「要喝茶吗？」");
   });
   it("落成账行（stat）并给新心账补上 detail", () => {
     const res = memoryLedgerResult({ beforeTree: before, afterTree: after, cmd: "怎么啦 有什么事", isTalk: true, prose: [] });
