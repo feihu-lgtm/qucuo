@@ -3,6 +3,7 @@
 // 返回 { judgeVerdict, isGroupTalk, visibleNpcsPre, stale }；deps 按引用原位写入
 // （groupTalkRuleBlock/derivedRespondedNpcs/judgePipelineActive/judgeVerdict/causalBudget/
 // judgeRuleBlock/routeReceipts/deferredIntents），与搬家前完全同口径。
+import { atCmdLine } from "../../domain/rules/input/atCmdLine.js";
 import { judgeTurn } from "../../domain/rules/judge/judgeTurn.js";
 import { buildCausalBudgetInput } from "../../domain/rules/judge/budgetInput.js";
 import { getInnerRoom, isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
@@ -105,7 +106,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
             const forceIntimate = !gate.unlocked && hasTicket && !npc.beast;
             if (!gate.unlocked && !forceIntimate) {
               const { line, loss } = intimacyRefusal(npc);
-              const logs = [{ t: "cmd", text: `> ${cmd}` }, { t: "desc", text: `  ${line}` }];
+              const logs = [{ t: "cmd", text: atCmdLine(cmd, npc.name, { speech: false }) }, { t: "desc", text: `  ${line}` }];
               if (loss > 0) {
                 const cur = aff;
                 const written = applyWrite({ varTree: vtCur, inv: invNow, char: ctx.getGameState?.()?.char || {} }, add(["角色", npc.name, "好感度"], -loss));
