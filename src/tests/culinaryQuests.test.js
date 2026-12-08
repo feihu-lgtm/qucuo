@@ -210,4 +210,3 @@ describe("可达性（Review 回归）", () => {
     expect(tomePlayerReconcileRule.run({ ...state, room: after, roomCache: {} })).toBeNull();
   });
 });
-
