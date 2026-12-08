@@ -5,10 +5,10 @@
 //   低语（varTree.世界.低语录）       同屋两人凑一处说的话：主栏先落「低声说了几句」，点一下变成真正说的内容
 // 纯函数：回合前后两棵 varTree 做差，返回 { changes, logs }；整合视图 buildMemoryBook 只读。
 import { normalizeLedgerEntries } from "./npcLedgerCore.js";
+import { extractSpeakerQuote } from "../../../utils/dialogueSpeaker.js";
 
 const PLAYER_NAMES = new Set(["主角", "你", "玩家"]);
 const clip = (s, n) => { const t = String(s ?? "").trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
-const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const factsOf = (tree) => tree?.世界?.知识领域?.事实 || {};
 const knowersOf = (fact) => {
   const raw = fact?.知晓者 || {};
@@ -41,8 +41,7 @@ export function memoryDelta(beforeTree, afterTree, { playerName = "" } = {}) {
 // 具体内容：这一回合你说了（做了）什么，对方开口回了哪一句。
 export function concreteDetail({ who, cmd = "", prose = [], isTalk = false } = {}) {
   const said = String(cmd || "").trim();
-  const text = Array.isArray(prose) ? prose.join("\n") : String(prose || "");
-  const quote = who ? text.match(new RegExp(`${escapeRe(who)}[^「\\n]{0,40}「([^」]{1,80})」`))?.[1] : null;
+  const quote = extractSpeakerQuote(prose, who);
   const parts = [];
   if (said) parts.push(isTalk ? `你说「${clip(said, 40)}」` : `你${clip(said.replace(/^你/, ""), 40)}`);
   if (quote) parts.push(`${who}回了一句「${clip(quote, 50)}」`);
