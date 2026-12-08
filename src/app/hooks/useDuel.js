@@ -21,7 +21,7 @@ import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene, parleyFailedResult, parleyTerms, rollParley } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
-import { completeSparAgenda, settleAgenda } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
 export function consumeDuelRequest(result, {
@@ -168,9 +168,15 @@ export function useDuel({
 
   const confirmDuel = useCallback(() => applyResult(featureCtx(), () => {
     if (!duelPending) return;
+    // 赴约切磋：这一约已推辞或已了结，就不再开这一场（Devin Review）
+    if (duelPending.agendaId && !sparAgendaStillOpen(gameStore.getState(), duelPending.agendaId)) {
+      addLog([{ t: "sys", text: `  这一约已经作罢，${duelPending.name}收起了架势。` }]);
+      setDuelPending(null);
+      return;
+    }
     setDuelingNpc(duelPending);
     setDuelPending(null);
-  }, { feature: "duel.confirm" }), [duelPending]);
+  }, { feature: "duel.confirm" }), [duelPending, addLog]);
 
   const cancelDuel = useCallback(() => applyResult(featureCtx(), () => {
     if (!duelPending) return;
@@ -397,6 +403,8 @@ export function useDuel({
 
   // 书信之约见面后的事务表态：结算全在规则层，切磋应下另开一场点到为止的切磋
   const chooseAgenda = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
+    // 开打确认框开着时不接事务条（条本身也已收起）：推辞要先在确认框里点「算了」
+    if (duelPending) return;
     const res = settleAgenda(gameStore.getState(), rdvId, choice);
     if (!res) return;
     const { sparNpc, sparAgendaId, ...rest } = res;
@@ -404,7 +412,7 @@ export function useDuel({
     if (sparNpc || (rest.changes && Object.keys(rest.changes).length)) captureUndo();
     applyResult(featureCtx(), rest, { feature: "rendezvous.agenda" });
     if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true, skipCaptureUndo: true, agendaId: sparAgendaId });
-  }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo]);
+  }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo, duelPending]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);

@@ -8,6 +8,8 @@
 //   看货（wares）     拿出一件新收来的货，按七折让给你——买下实扣银两、入包
 // 赠物与看货的东西是新做、新收来的，不从她身上的家当里挪：常驻者散约回家时按名册与买卖台账重建随身物，
 // 从赴约副本身上挪走的东西会在家里重新长出来（Devin Review 实证），所以这两类一律不动她的家当。
+// 两类东西都经 economy/equipment 的 makeItem 按品阶出攻防与买卖价（能装备、能卖回铺子），只把 id 钉成稳定值；
+// 看货的标价取 makeItem 同一把尺子的买价打七折，立约时写进事由的价钱与见面时的实扣一致。
 // 类型优先取标记第四段，其次按事由用词推断，都推不出按（写信人, 落地时刻）种子挑一种，同档重放结果不变。
 // 存档：约会条目上挂 agenda（kind/text/params）与 agendaStatus（open 待表态 / done 已办 / declined 推辞）；
 // 托付单 varTree.世界.托付：[{ id, from, to, toDistrict, item, itemId, reward, since, status }]。
@@ -18,6 +20,7 @@ import { systemAffectionDelta } from "../state/affection.js";
 import { registerFact } from "../prompt/knowledge.js";
 import { findNpcObject } from "../npc/npcLookup.js";
 import { getDistrictAnchor } from "../map/innerMap.js";
+import { makeItem, priceForQuality } from "../economy/equipment.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 
@@ -40,11 +43,11 @@ const KEYWORDS = [
 const ERRAND_ITEMS = ["一包伤药", "一封家书", "一坛青稞酒", "一匣胭脂", "一块茶砖", "一卷经文抄本", "一只铜手炉", "一袋盐巴", "一副新打的马镫", "一包川椒"];
 const OUTING_SPOTS = ["溪边", "后山坡上", "集市上", "草甸边", "寺前转经道", "老桥头"];
 const WARES = [
-  { name: "错金银小刀", category: "weapon", quality: "绿", buyPrice: 90, desc: "刀身短小，刀背错着细细的金银丝。" },
-  { name: "老蜜蜡串子", category: "accessory", quality: "绿", buyPrice: 70, desc: "一串油润的老蜜蜡，颗颗大小不一。" },
-  { name: "牦牛角鼻烟壶", category: "misc", quality: "白", buyPrice: 40, desc: "牦牛角磨成的鼻烟壶，塞子是一颗小绿松石。" },
-  { name: "铜鎏金小佛龛", category: "misc", quality: "绿", buyPrice: 110, desc: "巴掌大的随身佛龛，鎏金已磨淡了几处。" },
-  { name: "嵌珊瑚火镰", category: "accessory", quality: "白", buyPrice: 35, desc: "皮面火镰，铁口锃亮，扣上嵌一粒红珊瑚。" },
+  { name: "错金银小刀", category: "weapon", quality: "绿", desc: "刀身短小，刀背错着细细的金银丝。" },
+  { name: "老蜜蜡串子", category: "accessory", quality: "绿", desc: "一串油润的老蜜蜡，颗颗大小不一。" },
+  { name: "牦牛角鼻烟壶", category: "misc", quality: "白", desc: "牦牛角磨成的鼻烟壶，塞子是一颗小绿松石。" },
+  { name: "铜鎏金小佛龛", category: "misc", quality: "绿", desc: "巴掌大的随身佛龛，鎏金已磨淡了几处。" },
+  { name: "嵌珊瑚火镰", category: "accessory", quality: "白", desc: "皮面火镰，铁口锃亮，扣上嵌一粒红珊瑚。" },
 ];
 const KEEPSAKES = [
   { name: "亲手缝的香囊", category: "accessory", desc: "针脚细密的香囊，里头塞着晒干的格桑花。" },
@@ -55,6 +58,8 @@ const KEEPSAKES = [
 
 const pronOf = (state, name) => (findNpcObject(state, name)?.gender === "女" ? "她" : "他");
 const placeLabel = (district, inner) => (inner ? `${district}·${inner}` : district);
+const waresPrice = (ware) => Math.max(1, Math.round(priceForQuality(ware.category, ware.quality).buyPrice * 0.7));
+const stableItem = (spec, id) => ({ ...makeItem(spec), id });
 const ITEM_IN_TEXT = /把(.{1,8}?)(?:捎|送|带|交|转)/;
 
 export function inferAgendaKind(matter = "", hint = "") {
@@ -115,7 +120,7 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
   const ware = WARES[Math.floor(rng() * WARES.length)];
   return { kind: "wares", label: AGENDA_KINDS.wares.label, params: { ware },
-    text: `把${pron}新收来的${ware.name}拿给你看，按七折${Math.round(ware.buyPrice * 0.7)}两让给你` };
+    text: `把${pron}新收来的${ware.name}拿给你看，按七折${waresPrice(ware)}两让给你` };
 }
 
 // ── 见面后的现场抉择 ──
@@ -128,12 +133,13 @@ const playerAt = (state, r) => state?.room?.name === r.district
 function waresOffer(rdv) {
   const ware = rdv?.agenda?.params?.ware
     || WARES[Math.floor(seededRand(Number(rdv?.arriveAt) || 0, `rdv-wares:${rdv?.npcName}`)() * WARES.length)];
-  return { item: { ...ware, id: `rdv_ware_${rdv.id}` }, price: Math.max(1, Math.round(Number(ware.buyPrice) * 0.7)) };
+  const { name, category, quality, desc } = ware;
+  return { item: stableItem({ name, category, quality, desc }, `rdv_ware_${rdv.id}`), price: waresPrice(ware) };
 }
 function giftPick(rdv) {
   const rng = seededRand(Number(rdv?.metAt ?? rdv?.arriveAt) || 0, `rdv-gift:${rdv?.npcName}`);
   const k = KEEPSAKES[Math.floor(rng() * KEEPSAKES.length)];
-  return { name: `${rdv.npcName}${k.name}`, category: k.category, quality: "白", desc: k.desc, id: `rdv_gift_${rdv.id}` };
+  return stableItem({ name: `${rdv.npcName}${k.name}`, category: k.category, quality: "白", desc: k.desc }, `rdv_gift_${rdv.id}`);
 }
 
 // 底部抉择栏要显示的现场：玩家在约定处、人在场、事务待表态。
@@ -258,6 +264,11 @@ export function settleAgenda(state, rdvId, choice) {
       { t: "sys", text: `  ${name}把货递过来：「这个价，也就是你。」` },
     ],
   };
+}
+
+// 挂着约会 id 的切磋，确认开打时这一约还得是待表态（推辞过就不许再打成「赴约切磋」）。
+export function sparAgendaStillOpen(state, rdvId) {
+  return listOf(state?.varTree).some((r) => r?.id === rdvId && r.status === "met" && r.agendaStatus === "open");
 }
 
 // 赴约切磋真打完了才算这一约办成（取消切磋则事务仍待表态）。

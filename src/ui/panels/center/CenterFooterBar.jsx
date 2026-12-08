@@ -149,7 +149,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
       {/* 开打确认框开着时收起抉择条：确认框已经接管了这一场，再点「迎战」会顶掉交涉前的回滚点（Devin Review） */}
       {!duelPending && <StreetCrimeCard onChoose={handlers.duelHandlers?.chooseCrime} />}
       {/* 书信之约见上面后的事务抉择（托付、赠物、同游、切磋、看货） */}
-      <RendezvousAgendaCard onChoose={handlers.duelHandlers?.chooseAgenda} />
+      {!duelPending && <RendezvousAgendaCard onChoose={handlers.duelHandlers?.chooseAgenda} />}
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
 
