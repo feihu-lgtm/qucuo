@@ -16,7 +16,8 @@ export function atCmdLine(cmd, target, { speech } = {}) {
   const text = String(cmd ?? "").trim();
   const name = String(target ?? "").trim();
   if (!name) return `> ${text}`;
-  const body = text.replace(new RegExp(`^@${escapeRe(name)}[\\s，,：:]*`), "").trim() || text;
+  // 名字后必须跟分隔符（或句末）才算重复的 @，「@元朵朵的师父」这类更长的称呼原样保留
+  const body = text.replace(new RegExp(`^@${escapeRe(name)}(?:[\\s，,：:]+|$)`), "").trim() || text;
   const isSpeech = typeof speech === "boolean" ? speech : looksLikeSpeech(body);
   return isSpeech ? `> 我 @${name} 说：${body}` : `> 我 @${name}：${body}`;
 }

@@ -15,7 +15,7 @@ export function selectCrimeChoice(state) {
   const terms = parleyTerms(state, scene.active);
   return {
     id: scene.active.id, label: scene.label, perp: scene.active.perp, victim: scene.active.victim, canAbet: scene.canAbet,
-    canParley: scene.canParley, parleyTenths: terms.oddsTenths, parleyPrice: terms.price, parleyAffordable: terms.affordable,
+    canParley: scene.canParley, parleyFailed: scene.parleyFailed, parleyTenths: terms.oddsTenths, parleyPrice: terms.price, parleyAffordable: terms.affordable,
   };
 }
 

@@ -16,7 +16,9 @@ export default function StreetCrimeCard({ onChoose }) {
   const crime = JSON.parse(key);
   const parleyOpen = parleyOpenFor === crime.id && crime.canParley;
   const pick = (choice) => { setParleyOpenFor(null); onChoose?.(choice); };
-  const options = parleyOpen
+  const options = crime.parleyFailed
+    ? [{ key: CRIME_CHOICES.BRAVE, label: "迎战", title: `说和不成，${crime.perp}已亮出兵刃` }]
+    : parleyOpen
     ? [
       { key: CRIME_CHOICES.PARLEY_REASON, label: `晓之以理（约${TENTHS[crime.parleyTenths] || "一"}成把握）`, title: `劝${crime.perp}罢手；说不动他就当场翻脸，只能动手` },
       { key: CRIME_CHOICES.PARLEY_PAY, label: `破财消灾（${crime.parleyPrice}两）`, title: crime.parleyAffordable ? `替${crime.victim}掏钱打发${crime.perp}` : `身上银两不够${crime.parleyPrice}两`, disabled: !crime.parleyAffordable },

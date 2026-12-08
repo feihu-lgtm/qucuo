@@ -53,4 +53,21 @@ describe("市井恶行·交涉", () => {
     expect(closed.logs[0].text).toContain("说和不成");
     expect(closed.logs[0].text).toContain("结了仇");
   });
+  it("交涉平息的收场叙事不要求打斗与结仇", () => {
+    const res = closeCrime(stateOf(), active, { outcome: "parley_pay", price: 45 });
+    expect(res.crimeNarration.request.sys).toContain("不写打斗");
+    expect(res.crimeNarration.request.sys).not.toContain("怎么交的手");
+    const fought = closeCrime(stateOf(), active, { outcome: "standby" });
+    expect(fought.crimeNarration.request.sys).toContain("怎么交的手");
+  });
+  it("说和不成后只剩迎战；退开按 parley_backdown 收场并结仇", () => {
+    const tree = parleyFailedResult(active).changes.varTree({ 世界: { 市井恶行: { active } } });
+    const st = stateOf({ varTree: tree });
+    const scene = crimeScene(st);
+    expect(scene.parleyFailed).toBe(true);
+    expect(scene.canAbet).toBe(false);
+    const closed = closeCrime(st, tree.世界.市井恶行.active, { outcome: "parley_backdown" });
+    expect(closed.logs[0].text).toContain("又收手退开");
+    expect(closed.logs[0].text).toContain("结了仇");
+  });
 });
