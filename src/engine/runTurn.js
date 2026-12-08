@@ -422,6 +422,8 @@ async function runTurnSteps(ctx, cmd, opts) {
     };
   })();
 
+  const gateInfo = judgePhaseOut?.intimateGateInfo || deps.intimateGateInfo || null;
+  const singleCallIntimateConfirmed = !deps.judgePipelineActive && isSingleCallIntimateConfirmed(p, gateInfo);
   return {
     // 空输出判败：顶层透传——playTurn 通例守卫读它（此前只在 prosePayload 里，
     // 真实流程根本到不了 playTurn，风月/forcedEvent 的空正文保护单靠 narrativeText 兜底）。
@@ -440,7 +442,11 @@ async function runTurnSteps(ctx, cmd, opts) {
     recallBlock: recall.recallBlock,
     newConvo,
     judgeEffects,
-    intimateTicket: judgeVerdict?.intimateTicket || deps.intimateTicket || null,
+    intimateTicket: deps.judgePipelineActive
+      ? (judgeVerdict?.intimateTicket || deps.intimateTicket || null)
+      : (singleCallIntimateConfirmed ? (gateInfo?.ticket || null) : null),
+    intimateGateInfo: gateInfo,
+    intimateSceneConfirmed: singleCallIntimateConfirmed,
     derivedRespondedNpcs: deps.derivedRespondedNpcs || null,
     intakeTargets: deps.intakeTargets || null,
     intakeRefIds: deps.intakeRefIds || null,
@@ -461,6 +467,16 @@ async function runTurnSteps(ctx, cmd, opts) {
     // useTurn 在 result.ok && !stale 后复用 intentRouter runDeferred 消费。
     deferredIntents: deps.deferredIntents || null,
   };
+}
+
+function isSingleCallIntimateConfirmed(p, gateInfo) {
+  if (!gateInfo?.npc) return false;
+  const flag = p?.intimateExecuted;
+  if (flag === true) return true;
+  if (typeof flag !== "string") return false;
+  const name = flag.trim();
+  if (!name) return false;
+  return name === gateInfo.npc || (!!gateInfo.displayName && name === gateInfo.displayName);
 }
 
 // WO-15：normalizeDuelRequest 自 extractionEngine 内联——单调用 JSON 模式的

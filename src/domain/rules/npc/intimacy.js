@@ -29,22 +29,41 @@ export function resolveIntimateTarget({ targetName = "", cmd = "", npcs = [], co
   const rosterMap = new Map();
   for (const n of [...(allNpcs || []), ...(npcs || [])]) if (n?.name && !rosterMap.has(n.name)) rosterMap.set(n.name, n);
   const roster = [...rosterMap.values()];
+  const namesOf = (n) => [...new Set([n?.name, n?.displayName, n?.humanName].filter(Boolean))];
   const cmdText = String(cmd);
   const visibleNames = new Set((npcs || []).map((n) => n?.name).filter(Boolean));
+  const resolvedTargetName = (() => {
+    if (!targetName || targetName === "无") return targetName;
+    if (visibleNames.has(targetName)) return targetName;
+    const byAlias = (npcs || []).find((n) => namesOf(n).includes(targetName));
+    return byAlias?.name || targetName;
+  })();
+  const firstMatchIdx = (n) => {
+    let best = Infinity;
+    for (const alias of namesOf(n)) {
+      const idx = cmdText.indexOf(alias);
+      if (idx >= 0 && idx < best) best = idx;
+    }
+    return best;
+  };
   const explicitHit = roster
-    .filter((n) => n?.name && cmdText.includes(n.name))
-    .sort((a, b) => cmdText.indexOf(a.name) - cmdText.indexOf(b.name))[0] || null;
+    .map((n) => ({ n, idx: firstMatchIdx(n) }))
+    .filter((x) => Number.isFinite(x.idx))
+    .sort((a, b) => a.idx - b.idx)[0]?.n || null;
   // 证据优先级（Review 0002 修）：intake 的 targetName 若有 cmd 字面证据且在场——信 intake
   // （它读对了谁是被亲的人；「跟甲打招呼又抱住乙」乙在 cmd 里就是铁证，不能按出现序错绑甲）。
   // targetName 无字面证据（代词错猜/幻觉人名）时，cmd 显名在场者才压过它（fuzz#192）。
-  if (targetName && targetName !== "无" && cmdText.includes(targetName) && visibleNames.has(targetName)) {
-    return { targetName, explicitHit: rosterMap.get(targetName) || null };
+  if (resolvedTargetName && resolvedTargetName !== "无" && visibleNames.has(resolvedTargetName)) {
+    const matched = rosterMap.get(resolvedTargetName);
+    if (matched && namesOf(matched).some((alias) => cmdText.includes(alias))) {
+      return { targetName: resolvedTargetName, explicitHit: matched };
+    }
   }
   // 显名压 targetName 只在被点者确实在场（visible npcs）时——点名别屋者维持旧口径
   // targetName 不动、不顶包（gate 找不到人自然不触发），explicitHit 仅供排查参考。
   const hitVisible = explicitHit && visibleNames.has(explicitHit.name);
   if (hitVisible) return { targetName: explicitHit.name, explicitHit };
-  if (targetName || explicitHit) return { targetName, explicitHit };
+  if (resolvedTargetName || explicitHit) return { targetName: resolvedTargetName, explicitHit };
   const visible = (npcs || []).filter((n) => n?.name && n.companion !== true);
   if (visible.length === 1) return { targetName: visible[0].name, explicitHit: null };
   if (visible.length > 1 && /她|他|凑上去|对方/.test(String(cmd))) {
@@ -53,8 +72,11 @@ export function resolveIntimateTarget({ targetName = "", cmd = "", npcs = [], co
     const speakerOf = (c) => [c?.npc, ...(Array.isArray(c?.respondedNpcs) ? c.respondedNpcs : [])].filter(Boolean);
     const lastSpoke = [...(convo || [])].reverse()
       .flatMap((c) => speakerOf(c))
-      .find((nm) => visible.some((n) => n.name === nm));
-    if (lastSpoke) return { targetName: lastSpoke, explicitHit: null };
+      .find((nm) => visible.some((n) => namesOf(n).includes(nm)));
+    if (lastSpoke) {
+      const matched = visible.find((n) => namesOf(n).includes(lastSpoke));
+      return { targetName: matched?.name || lastSpoke, explicitHit: null };
+    }
   }
   return { targetName: "", explicitHit: null };
 }

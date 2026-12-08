@@ -727,3 +727,268 @@ describe("空输出判败（核心律）", () => {
     expect(result.ok).not.toBe(false);
   });
 });
+
+describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () => {
+  const buildSingleCallHarness = ({ room, varTree, inv = [], companionState = {}, reply }) => {
+    initGameStore({
+      room,
+      char: { name: "测试主角", gender: "男", hp: [10, 10], special: { 魅力: 5, 气运: 5 }, neigong: 0, waigong: 0 },
+      varTree,
+      time: 300,
+      inv,
+      flags: [],
+      skills: [],
+      companionState,
+      questProgress: {},
+      convo: [],
+      log: [],
+    });
+    const chatCalls = [];
+    const baseAi = createMockAi([reply]);
+    const ai = {
+      chat: vi.fn(async (msgs, opts) => {
+        chatCalls.push({ msgs, opts });
+        return baseAi.chat(msgs, opts);
+      }),
+    };
+    const ctx = createPlayTurnContext(ai, commitRound);
+    ctx.apiCfg = { ...ctx.apiCfg, extractionEnabled: false, judgePipelineEnabled: true };
+    ctx.prompt = { ...ctx.prompt, room, varTree, inv, companionState, time: 300, nsfwOn: true };
+    const baseCallDeps = ctx.callDeps;
+    ctx.callDeps = () => ({
+      ...baseCallDeps(),
+      room: gameStore.getState().room,
+      varTree: gameStore.getState().varTree,
+      inv: gameStore.getState().inv,
+      companionState: gameStore.getState().companionState,
+      time: gameStore.getState().time,
+      nsfwOn: true,
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+    });
+    ctx.commitDeps = (turn) => ({
+      ...turn,
+      cmd: turn.cmd || "",
+      time: gameStore.getState().time,
+      room: gameStore.getState().room,
+      char: gameStore.getState().char,
+      inv: gameStore.getState().inv,
+      skills: gameStore.getState().skills,
+      dao: gameStore.getState().dao,
+      flags: gameStore.getState().flags,
+      questProgress: gameStore.getState().questProgress,
+      companionState: gameStore.getState().companionState,
+      convo: gameStore.getState().convo,
+      isTalk: false,
+      apiCfg: ctx.apiCfg,
+      getGameState: () => gameStore.getState(),
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+      setChar: gameActions.setChar,
+      setInv: gameActions.setInv,
+      setFlags: gameActions.setFlags,
+      setCompanionState: gameActions.setCompanionState,
+      setTime: gameActions.setTime,
+      setConvo: gameActions.setConvo,
+      setPot: gameActions.setPot,
+      setExp: gameActions.setExp,
+      setDao: gameActions.setDao,
+      setSkills: gameActions.setSkills,
+      setQuestProgress: gameActions.setQuestProgress,
+      addLog: () => {},
+    });
+    return { ctx, chatCalls };
+  };
+
+  it("extractionEnabled=false 默认单调用下，放行并确认执行的亲密动作写入闺房心账并切换私密立绘，离场/推时即退", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
+    const varTree = { 角色: { 苏唐: { 好感度: 80 } }, 世界: {}, 主角: {} };
+    const { ctx } = buildSingleCallHarness({
+      room, varTree,
+      reply: '{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"intimateExecuted":"苏唐","delta":{}}',
+    });
+
+    const res = await playTurn(ctx, "抱住苏唐亲吻她");
+    expect(res.ok).toBe(true);
+
+    const after = gameStore.getState();
+    expect(after.time).toBe(301);
+    const ledger = after.varTree?.角色?.["苏唐"]?.心账 || [];
+    expect(ledger.at(-1)).toMatchObject({ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" });
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_深夜温柔.webp");
+
+    // 离开事发据点或时间继续推进 → 立刻退出私密立绘
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, time: 302 }))).toBe("/art/npc/苏唐.webp");
+  });
+
+  it("普通谈论双修话题但未实际执行亲密时，不写闺房心账、不切私密立绘", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
+    const varTree = { 角色: { 苏唐: { 好感度: 80 } }, 世界: {}, 主角: {} };
+    const { ctx } = buildSingleCallHarness({
+      room, varTree,
+      reply: '{"output":["苏唐眨眨眼，把茶盏推过来：「不过是江湖传闻罢了，少听那些话本。」"],"delta":{}}',
+    });
+
+    const res = await playTurn(ctx, "苏唐，何谓双修？");
+    expect(res.ok).toBe(true);
+
+    const after = gameStore.getState();
+    expect(after.varTree?.角色?.["苏唐"]?.心账 || []).toHaveLength(0);
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐.webp");
+  });
+
+  it("单调用凭卡强开：出站提示词含强开授权；正文拒斥（未确认执行）不焚卡不落心账，确认执行才焚卡落账", async () => {
+    const { INTIMATE_TICKET_NAME } = await import("../domain/rules/npc/goldenEgg.js");
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
+    const varTree = { 角色: { 苏唐: { 好感度: 10 } }, 世界: {}, 主角: {} };
+    const ticket = { id: "t1", name: INTIMATE_TICKET_NAME, category: "misc" };
+
+    // 1) 正文拒斥（无 intimateExecuted）→ 提示词收到强开授权，但背包保住一次卡且无闺房心账
+    const refused = buildSingleCallHarness({
+      room, varTree, inv: [ticket],
+      reply: '{"output":["她别过脸去推开你的肩，终究没成。"],"delta":{}}',
+    });
+    const res1 = await playTurn(refused.ctx, "抱住苏唐亲吻她");
+    expect(res1.ok).toBe(true);
+    const outgoingPrompt = refused.chatCalls[0].msgs.map((m) => m.content).join("\n");
+    expect(outgoingPrompt).toContain("凭「女眷一次卡·不可拒绝」强开");
+    expect(gameStore.getState().inv.some((i) => i.name === INTIMATE_TICKET_NAME)).toBe(true);
+    expect(gameStore.getState().varTree?.角色?.["苏唐"]?.心账 || []).toHaveLength(0);
+
+    // 2) 正文确认执行（intimateExecuted: "苏唐"）→ 焚卡 + 写闺房被迫
+    const confirmed = buildSingleCallHarness({
+      room, varTree, inv: [ticket],
+      reply: '{"output":["金线化入灯影，她咬唇垂睫，终是顺从地靠入你怀中。"],"intimateExecuted":"苏唐","delta":{}}',
+    });
+    const res2 = await playTurn(confirmed.ctx, "抱住苏唐亲吻她");
+    expect(res2.ok).toBe(true);
+    expect(gameStore.getState().inv.some((i) => i.name === INTIMATE_TICKET_NAME)).toBe(false);
+    expect(gameStore.getState().varTree?.角色?.["苏唐"]?.心账?.at(-1)).toMatchObject({ summary: "闺房被迫", turn: 300 });
+  });
+
+  it("真实化形同伴 companionNpcEntry（雪豹/白栖雪）：心账落雪豹键下，立绘切至白栖雪·私密_深夜温柔，离场/推时复原", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const { companionNpcEntry, migrateCompanionState } = await import("../domain/rules/companion/companion.js");
+    const companionState = migrateCompanionState({
+      snowLeopard: { unlocked: true, form: "human", humanName: "白栖雪", data: { name: "白栖雪", id: "comp_snow", levelCap: 4 } },
+    });
+    const entry = companionNpcEntry(companionState, "snowLeopard", { party: true });
+    expect(entry.name).toBe("雪豹");
+    expect(entry.displayName).toBe("白栖雪");
+
+    const room = { name: "鱼定村", exits: [], npcs: [entry], items: [] };
+    const varTree = { 角色: { 雪豹: { 好感度: 90 } }, 世界: {}, 主角: {} };
+    const { ctx } = buildSingleCallHarness({
+      room, varTree, companionState,
+      reply: '{"output":["银发滑落肩头，白栖雪静静依偎进你怀中。"],"intimateExecuted":"白栖雪","delta":{}}',
+    });
+
+    const res = await playTurn(ctx, "抱住白栖雪亲吻她");
+    expect(res.ok).toBe(true);
+
+    const after = gameStore.getState();
+    expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_深夜温柔.webp");
+
+    // 离场或继续推进时间 → 退出私密立绘，回落非私密形态
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, { ...after, room: { name: "打箭炉" } }))).not.toContain("私密_");
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, { ...after, time: 302 }))).not.toContain("私密_");
+  });
+
+  it("双调用判官模式：intake 传人名「白栖雪」时归一化为「雪豹」，handleIntimate 正常落闺房心账并切私密立绘", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const { companionNpcEntry, migrateCompanionState } = await import("../domain/rules/companion/companion.js");
+    const companionState = migrateCompanionState({
+      snowLeopard: { unlocked: true, form: "human", humanName: "白栖雪", data: { name: "白栖雪", id: "comp_snow", levelCap: 4 } },
+    });
+    const entry = companionNpcEntry(companionState, "snowLeopard", { party: true });
+    const room = { name: "鱼定村", exits: [], npcs: [entry], items: [] };
+    const varTree = { 角色: { 雪豹: { 好感度: 90 } }, 世界: {}, 主角: {} };
+    initGameStore({
+      room,
+      char: { name: "测试主角", gender: "男", hp: [10, 10], special: { 魅力: 5, 气运: 5 }, neigong: 0, waigong: 0 },
+      varTree,
+      time: 300,
+      inv: [],
+      flags: [],
+      skills: [],
+      companionState,
+      questProgress: {},
+      convo: [],
+      log: [],
+    });
+
+    const intakeJson = JSON.stringify({
+      read: "抱住白栖雪亲吻她",
+      refIds: [],
+      actions: [{ kind: "free_act", target: "白栖雪", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "抱住白栖雪亲吻她", useKind: "", intimate: true }],
+      proposals: [],
+    });
+    const ai = {
+      chat: vi.fn(async (msgs, opts) => {
+        const text = String(opts?.systemPrompt || "") + "\n" + (msgs || []).map((m) => String(typeof m === "string" ? m : (m?.content ?? m?.text ?? ""))).join("\n");
+        if (text.includes("听意员")) return { text: intakeJson };
+        return { text: '银发倾落肩头，白栖雪垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["雪豹"],"spontaneousPact":null}' };
+      }),
+    };
+
+    const { buildPresence } = await import("./prompt/index.js");
+    const ctx = createPlayTurnContext(ai, commitRound);
+    ctx.memory = null;
+    ctx.apiCfg = { ...ctx.apiCfg, extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, extractionModel: "e" };
+    ctx.prompt = { ...ctx.prompt, apiCfg: ctx.apiCfg, buildPresence, room, varTree, companionState, time: 300, nsfwOn: true };
+    const baseCallDeps = ctx.callDeps;
+    ctx.callDeps = () => ({
+      ...baseCallDeps(),
+      apiCfg: ctx.apiCfg,
+      room: gameStore.getState().room,
+      varTree: gameStore.getState().varTree,
+      companionState: gameStore.getState().companionState,
+      time: gameStore.getState().time,
+      nsfwOn: true,
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+    });
+    ctx.commitDeps = (turn) => ({
+      ...turn,
+      cmd: "抱住白栖雪亲吻她",
+      time: gameStore.getState().time,
+      room: gameStore.getState().room,
+      char: gameStore.getState().char,
+      inv: gameStore.getState().inv,
+      skills: gameStore.getState().skills,
+      dao: gameStore.getState().dao,
+      flags: gameStore.getState().flags,
+      questProgress: gameStore.getState().questProgress,
+      companionState: gameStore.getState().companionState,
+      convo: gameStore.getState().convo,
+      isTalk: false,
+      apiCfg: ctx.apiCfg,
+      getGameState: () => gameStore.getState(),
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+      setChar: gameActions.setChar,
+      setInv: gameActions.setInv,
+      setFlags: gameActions.setFlags,
+      setCompanionState: gameActions.setCompanionState,
+      setTime: gameActions.setTime,
+      setConvo: gameActions.setConvo,
+      setPot: gameActions.setPot,
+      setExp: gameActions.setExp,
+      setDao: gameActions.setDao,
+      setSkills: gameActions.setSkills,
+      setQuestProgress: gameActions.setQuestProgress,
+      addLog: () => {},
+    });
+
+    const res = await playTurn(ctx, "抱住白栖雪亲吻她");
+    expect(res.ok).toBe(true);
+
+    const after = gameStore.getState();
+    expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_深夜温柔.webp");
+  });
+});
