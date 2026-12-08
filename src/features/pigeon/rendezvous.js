@@ -1,6 +1,7 @@
 // 书信约会：托信鸽约某人在某地相见，一天之后 ta 到你选的内层房间，在那里等足一日。
 // ---------------------------------------------------------------------------
-// 存档键 varTree.世界.约会：[{ id, npcName, district, inner, note, sentAt, arriveAt, leaveAt, status }]
+// 存档键 varTree.世界.约会：[{ id, npcName, district, inner, note, sentAt, arriveAt, leaveAt, status, kind?, questId?, origin? }]
+//   MAIL-1：kind（date / invite / funeral / feast / festival / urgent / missing，缺省 date）、questId（邀约会面挂的支线）、origin（发起方）
 //   status：pending 在路上 → arrived 已到、等你 → met 见到了 / missed 没等到你 / declined 没来；
 //   见到或没等到之后，到 leaveAt 收尾（done），人回到原来的营生。
 // 落点只能是玩家解锁了的内层房间（界面经 app/letters.js 的 useRendezvousPlaces 给候选）。
@@ -77,6 +78,7 @@ export function sendRendezvousLetter(state, npcName, { district, inner, note = "
     id: `rdv_${npcName}_${time}`,
     npcName, district, inner: inner || null, note: String(note || "").trim(),
     sentAt: time, arriveAt, leaveAt: arriveAt + RENDEZVOUS_TUNE.waitTurns, status: "pending",
+    kind: "date", origin: "player", // MAIL-1：行程种类与来源（老约会无 kind 视作 date）
     answer: decision.answer, reason: decision.reason, replied: false,
   };
   const text = `想约你一见：${placeLabel(entry)}，明日此时，我在那里等你。${entry.note ? `\n${entry.note}` : ""}`;

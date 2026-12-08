@@ -1,0 +1,22 @@
+/* MAIL-1 任务栏行程：夜色精修细线，圆角 0 / 2px，颜色只取令牌。 */
+.quest-tabs { display: flex; margin-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+.quest-tab { padding: 4px 12px 6px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.quest-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.itin-top { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.itin-list { display: flex; flex-direction: column; }
+.itin-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 5px 0 5px 8px; border-left: 2px solid var(--border); border-bottom: 1px solid var(--hairline); font-size: var(--fs-sm); }
+.itin-row[data-tone="soon"] { border-left-color: var(--warn); }
+.itin-row[data-tone="late"] { border-left-color: var(--accent); }
+.itin-row[data-tone="arrived"] { border-left-color: var(--good); }
+.itin-row[data-tone="missed"] { opacity: 0.5; }
+.itin-kind { padding: 0 6px; border: 1px solid var(--hairline); border-radius: 2px; color: var(--text-dim); font-size: var(--fs-2xs); }
+.itin-main { display: flex; flex-direction: column; min-width: 0; }
+.itin-who { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.itin-place { color: var(--text-dim); font-size: var(--fs-xs); }
+.itin-time { display: flex; flex-direction: column; align-items: flex-end; color: var(--text-sub); font-size: var(--fs-xs); white-space: nowrap; }
+.itin-time small { font-size: var(--fs-2xs); }
+.itin-row[data-tone="soon"] .itin-time small { color: var(--warn); }
+.itin-row[data-tone="late"] .itin-time small { color: var(--danger-text); }
+.itin-row[data-tone="arrived"] .itin-time small { color: var(--good); }
+.itin-more { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -12,10 +12,11 @@ import NpcAvatar from "../../components/NpcAvatar.jsx";
 import ItemThumb from "../../components/ItemThumb.jsx";
 import GiftPicker from "../../components/GiftPicker.jsx";
 import RendezvousPicker from "../../components/RendezvousPicker.jsx";
+import { contactTagsOf, letterTagOf } from "../../../store/letterView.js";
 
 const EMPTY = [];
 
-function ContactRow({ contact, active, onOpen }) {
+function ContactRow({ contact, active, onOpen, tag }) {
   const preview = contact.lastTurn == null ? "尚未通信" : `${contact.fromMe ? "你：" : ""}${contact.preview}`;
   return (
     <button type="button" className="letters-contact" aria-current={active ? "true" : undefined} onClick={() => onOpen(contact.name)}>
@@ -27,6 +28,7 @@ function ContactRow({ contact, active, onOpen }) {
         </span>
         <span className="letters-contact-line">
           <span className="letters-contact-preview" data-silent={contact.lastTurn == null ? "" : undefined}>{preview}</span>
+          {tag && <span className="letters-tag" data-tone={tag.tone}>{tag.label}</span>}
           {contact.pendingGifts > 0 && <span className="letters-tag" data-tone="gift">有礼</span>}
           {contact.unread > 0 && <span className="letters-tag" data-tone="unread">{contact.unread}</span>}
           {contact.inTransit && <span className="letters-tag">在途</span>}
@@ -66,11 +68,16 @@ function RendezvousCard({ rdv }) {
 
 function Bubble({ msg, name, onClaim, rendezvous }) {
   const kindLabel = msg.fromMe ? "你寄出" : msg.kind === "reply" ? `${name}回信` : `${name}来信`;
+  // MAIL-2：带事由的来信标频道事由（急报 / 邀约 / 节令……），寒暄不标
+  const tag = msg.fromMe ? null : letterTagOf(msg);
   return (
     <div className="letters-msg" data-mine={msg.fromMe ? "" : undefined}>
       {!msg.fromMe && <NpcAvatar name={name} size="sm" />}
       <div className="letters-bubble">
-        <div className="letters-bubble-meta">{kindLabel}　{getTimeStr(msg.turn).split("·").slice(0, 2).join("　")}</div>
+        <div className="letters-bubble-meta">
+          {kindLabel}　{getTimeStr(msg.turn).split("·").slice(0, 2).join("　")}
+          {tag && <span className="letters-tag" data-tone={tag.tone}>{tag.label}</span>}
+        </div>
         {!msg.fromMe && msg.causeEvents?.length > 0 && (
           <div className="letters-cause">为何来信：前些日子{msg.causeEvents[0]}。</div>
         )}
@@ -225,12 +232,13 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
 export default function LettersView({ hidden, pigeonHandlers }) {
   const contacts = useLetterContacts();
   const contact = useSessionUi((s) => s.letterContact);
+  const varTree = useGameStore((s) => s.varTree);
   if (hidden) return null;
-  return <LettersBoard contacts={contacts} contact={contact} pigeonHandlers={pigeonHandlers} />;
+  return <LettersBoard contacts={contacts} contact={contact} pigeonHandlers={pigeonHandlers} contactTags={contactTagsOf(varTree)} />;
 }
 
 // 通讯录 + 对话两栏（只吃 props；对话栏仍经 Thread 读当前联系人的往来）。
-export function LettersBoard({ contacts = EMPTY, contact = null, pigeonHandlers, renderThread }) {
+export function LettersBoard({ contacts = EMPTY, contact = null, pigeonHandlers, renderThread, contactTags = {} }) {
   return (
     <section className="letters-view" data-open={contact ? "" : undefined} aria-label="书信">
       <aside className="letters-contacts">
@@ -241,7 +249,7 @@ export function LettersBoard({ contacts = EMPTY, contact = null, pigeonHandlers,
         {contacts.length === 0 && <div className="letters-empty">还没有可通信的人。与人结识之后，就能互通书信。</div>}
         <div className="letters-contact-list">
           {contacts.map((c) => (
-            <ContactRow key={c.name} contact={c} active={c.name === contact} onOpen={setLetterContact} />
+            <ContactRow key={c.name} contact={c} active={c.name === contact} onOpen={setLetterContact} tag={contactTags[c.name]} />
           ))}
         </div>
       </aside>
