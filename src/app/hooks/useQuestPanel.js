@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
+import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { applyResult } from "../../features/run.js";
 import { activeCrimeById, borrowMarkResult } from "../../domain/rules/livingWorld/streetCrime.js";
 import { forceAdvanceQuest as forceAdvanceQuestFeature, playLocalQuestStage } from "../../features/quest/logic.js";
@@ -17,23 +18,32 @@ import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { currentTurnContext } from "./useUndo.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 
-export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, active, result) {
+export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog, getActivePersuasion }, active, result) {
   return applyResult(null, () => {
+    const currentActive = getActivePersuasion ? getActivePersuasion() : undefined;
+    if (currentActive !== undefined && currentActive !== active) return;
     const { questId, flag } = active || {};
+    // 借刀·当面说服：说动则记「已说动」，说不动则记「不肯」；不推进任务、不耗时辰
+    if (active?.kind === "borrowBlade") {
+      const crime = activeCrimeById(gameStore.getState(), active.crimeId);
+      if (crime && crime.borrow?.[active.helper] !== "failed") return;
+      setActivePersuasion(null);
+      setPersuasionProgress(progress => {
+        const rest = { ...progress };
+        delete rest[`${questId}|${flag}`];
+        return rest;
+      });
+      if (!crime) { addLog([{ t: "sys", text: "  那桩事已经了结了。" }]); return; }
+      if (result.outcome === "success" && result.via === "bribe" && result.cost) setChar(c => ({ ...c, money: (c.money || 0) - result.cost }));
+      applyResult(featureCtx(), borrowMarkResult(crime, active.helper, result.outcome === "success" ? "won" : "refused"), { feature: "crime.borrowTalk" });
+      return;
+    }
     setActivePersuasion(null);
     setPersuasionProgress(progress => {
       const rest = { ...progress };
       delete rest[`${questId}|${flag}`];
       return rest;
     });
-    // 借刀·当面说服：说动则记「已说动」，说不动则记「不肯」；不推进任务、不耗时辰
-    if (active?.kind === "borrowBlade") {
-      const crime = activeCrimeById(gameStore.getState(), active.crimeId);
-      if (!crime) { addLog([{ t: "sys", text: "  那桩事已经了结了。" }]); return; }
-      if (result.outcome === "success" && result.via === "bribe" && result.cost) setChar(c => ({ ...c, money: (c.money || 0) - result.cost }));
-      applyResult(featureCtx(), borrowMarkResult(crime, active.helper, result.outcome === "success" ? "won" : "refused"), { feature: "crime.borrowTalk" });
-      return;
-    }
     if (result.outcome !== "success") {
       addLog([{ t: "sys", text: "  没谈成——这条路暂时没走通，可换个法子再试。" }]);
       return;
@@ -329,6 +339,7 @@ export function useQuestPanel({
 
   const finishPersuasion = useCallback((active, result) => settlePersuasion({
     setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog,
+    getActivePersuasion: () => sessionUiStore.getState().activePersuasion,
   }, active, result), [setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog]);
 
   return { forceAdvanceQuest, triggerQuestFromPanel, triggerQuestChoice, savePersuasionProgress, finishPersuasion };

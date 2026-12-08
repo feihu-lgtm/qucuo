@@ -41,6 +41,39 @@ it("records persuasion settlement as one command and clears only that attempt", 
   });
 });
 
+it("ignores late borrowBlade persuasion success after leaving or when persuasion instance is inactive", () => {
+  const crime = { id: "crime_鱼定村_10", type: "oppress", perp: "恶徒", victim: "苏唐", district: "鱼定村", since: 10, until: 12, borrow: { 铁伯: "refused" } };
+  const restoreStore = freshStore({ varTree: { 世界: { 市井恶行: { active: crime } } } });
+  try {
+    const setActivePersuasion = vi.fn();
+    const setPersuasionProgress = vi.fn();
+    const setChar = vi.fn();
+    const forceAdvanceQuest = vi.fn();
+    const addLog = vi.fn();
+    const active = { kind: "borrowBlade", questId: "borrowBlade", flag: "crime_鱼定村_10:铁伯", crimeId: crime.id, helper: "铁伯" };
+    // 1) 已不是当前打开的说服实例：不清空 UI、不扣钱、不改借刀账
+    settlePersuasion(
+      { setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog, getActivePersuasion: () => null },
+      active,
+      { outcome: "success", via: "bribe", cost: 30 },
+    );
+    expect(setActivePersuasion).not.toHaveBeenCalled();
+    expect(setChar).not.toHaveBeenCalled();
+    expect(gameStore.getState().varTree.世界.市井恶行.active.borrow.铁伯).toBe("refused");
+    // 2) 即使实例匹配，旁人状态已不是 failed（已 refused）：也不覆写为 won、不扣钱
+    settlePersuasion(
+      { setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog, getActivePersuasion: () => active },
+      active,
+      { outcome: "success", via: "bribe", cost: 30 },
+    );
+    expect(setActivePersuasion).not.toHaveBeenCalled();
+    expect(setChar).not.toHaveBeenCalled();
+    expect(gameStore.getState().varTree.世界.市井恶行.active.borrow.铁伯).toBe("refused");
+  } finally {
+    restoreStore();
+  }
+});
+
 function createController(overrides = {}) {
   const pendingQueue = { current: ["next"] };
   const autoTravelRef = { current: true };
