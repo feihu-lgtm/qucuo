@@ -167,7 +167,9 @@ export const SNOWLAND_SECTS_GOODS = getContent("itemGroup", "SNOWLAND_SECTS_GOOD
 // COOK-1 锅具谱 18 口锅与熟铁料（灶性与来路见 domain/rules/economy/cooking.js）
 export const COOKWARE_GOODS = getContent("itemGroup", "COOKWARE_GOODS").map(id => getContent("item", id));
 // COOK-2 食材袋：西蜀豆花庄移植的食材调料与背篓、马帮驮袋
-export const INGREDIENT_GOODS = getContent("itemGroup", "INGREDIENT_GOODS").map(id => getContent("item", id));
+export const INGREDIENT_GOODS_1 = getContent("itemGroup", "INGREDIENT_GOODS").map(id => getContent("item", id));
+export const INGREDIENT_GOODS_2 = getContent("itemGroup", "INGREDIENT_GOODS_2").map(id => getContent("item", id));
+export const INGREDIENT_GOODS = [...INGREDIENT_GOODS_1, ...INGREDIENT_GOODS_2];
 export const CELLAR_WINE_GOODS = getContent("itemGroup", "CELLAR_WINES").map(id => getContent("item", id));
 export const RECIPE_GOODS = getContent("itemGroup", "RECIPE_GOODS").map(id => getContent("item", id));
 
@@ -232,6 +234,7 @@ export function makeCatalogItem(entry) {
   // 消耗品即时效果（食物 buff 系统接通后生效）
   if (entry.consumable) out.consumable = { ...entry.consumable };
   if (entry.tags) out.tags = [...entry.tags];
+  if (Object.hasOwn(entry, "freshnessDays")) out.freshnessDays = entry.freshnessDays;
   // 表里双轨：innerName/innerDesc 等 inner* 字段随实例走，展示层按 nsfwOn 换层
   for (const key of Object.keys(entry)) {
     if (/^inner[A-Z]/.test(key)) out[key] = entry[key];

@@ -6,6 +6,7 @@
 //     天数按游戏日计，物件第一次进袋时由 pouchFreshnessRule 盖上 bornDay（旧存档首见即盖，不迁移）。
 // 成品菜、酒、药、遗物信物不进袋，留在普通包袱。
 import { POUCH_ZONE_BY_NAME } from "../../data/items/ingredients.js";
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { calendarOf } from "../time/calendar.js";
 
 export const POUCH_ZONES = Object.freeze(["调料", "肉", "鱼", "菜", "主食", "基底与曲", "其他"]);
@@ -21,7 +22,11 @@ const NOT_POUCH_TAGS = ["酒", "丹药", "菜肴", "遗物", "任务", "信物",
 export const POUCH_ORIGIN_GOODS = Object.freeze([{ name: "背篓", district: "鱼定村", shop: "杂货" }]);
 
 const nameOf = (it) => (typeof it === "object" ? it?.name : it) || "";
-const tagsOf = (it) => (typeof it === "object" && Array.isArray(it?.tags) ? it.tags : []);
+const tagsOf = (it) => {
+  if (typeof it === "object" && Array.isArray(it?.tags)) return it.tags;
+  const n = nameOf(it);
+  return n && Array.isArray(CATALOG_INDEX[n]?.tags) ? CATALOG_INDEX[n].tags : [];
+};
 
 export function pouchZoneOf(item) {
   const name = nameOf(item);
@@ -50,11 +55,20 @@ export function pouchCapacity(inv) {
 
 export function shelfDaysOf(item) {
   const zone = pouchZoneOf(item);
-  if (!zone || KEEPS.has(nameOf(item)) || tagsOf(item).includes("腌卤")) return null;
+  const name = nameOf(item);
+  if (!zone || KEEPS.has(name) || tagsOf(item).includes("腌卤")) return null;
   // 单件覆盖优先（COOK-8）：物件自带 shelfDays（奇珍母版 fingerprint，如高原奶酥 5/秘境灵果 7）
-  // 压过分区默认——珍稀物料性各异， zone 一刀切会错账。
+  // 压过分区默认——珍稀物料性各异，zone 一刀切会错账。
   const own = Number(typeof item === "object" ? item?.shelfDays : NaN);
   if (Number.isFinite(own) && own > 0) return own;
+  // COOK-10：名录显式声明 freshnessDays（null=干货/腌腊/调料不坏，正整数=自定义保鲜天数）
+  const hasOwnFresh = typeof item === "object" && item != null && Object.hasOwn(item, "freshnessDays");
+  const freshSpec = hasOwnFresh
+    ? item.freshnessDays
+    : (CATALOG_INDEX[name] && Object.hasOwn(CATALOG_INDEX[name], "freshnessDays") ? CATALOG_INDEX[name].freshnessDays : undefined);
+  if (freshSpec === null) return null;
+  const freshNum = Number(freshSpec);
+  if (Number.isFinite(freshNum) && freshNum > 0) return freshNum;
   return SHELF_DAYS[zone] ?? null;
 }
 
