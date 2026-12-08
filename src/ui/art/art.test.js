@@ -123,7 +123,8 @@ describe("按字段查图", () => {
     it("图鉴目录：17 人各一条人物立绘，档位缩略图同漏斗（苏酥 lite 回退常服）", () => {
       const portrait = (n) => GALLERY_ENTRIES.filter((e) => e.npc === n && e.category === GALLERY_CATEGORY.PORTRAIT);
       for (const n of WAVE2) expect(portrait(n), n).toHaveLength(1);
-      expect(npcTierVariants("苏唐").map((v) => v.key)).toEqual(["normal", "lite", "v3"]);
+      expect(npcTierVariants("苏唐").map((v) => v.key).slice(0, 3)).toEqual(["normal", "lite", "v3"]);
+      expect(npcTierVariants("苏唐").map((v) => v.key)).toHaveLength(3 + 27);
       expect(npcTierVariants("苏酥").map((v) => v.key)).toEqual(["normal", "v3"]);
       const [su] = portrait("苏酥");
       expect(entryUrlForTier(su, "lite")).toBe(su.url);

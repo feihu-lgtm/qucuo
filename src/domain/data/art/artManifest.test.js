@@ -8,6 +8,7 @@ import {
   ITEM_NAME_ART,
   MAP_ART,
   NPC_ART,
+  NPC_ART_PRIVATE_VARIANTS,
   NPC_ART_VARIANTS, NPC_ART_LITE,
   NPC_ART_V3,
   OUTLAW_ART,
@@ -129,9 +130,44 @@ describe("美术素材登记表", () => {
       ...WAVE2_NORMAL, ...WAVE2_LITE.map((n) => `${n}·lite`), ...WAVE2_V3.map((n) => `${n}·v3`),
     ].map((f) => `${f}.webp`).sort();
     expect(registered).toHaveLength(20);
-    const onDisk = readdirSync("public/art/npc").filter((f) => /^(苏唐|苏酥)(·|\.)/.test(f) || WAVE2_NORMAL.includes(f.slice(0, -5)));
+    const registeredVariantFiles = new Set(Object.values(NPC_ART_VARIANTS).flatMap((t) => Object.values(t)).map((f) => `${f}.webp`));
+    const onDisk = readdirSync("public/art/npc").filter((f) => !registeredVariantFiles.has(f) && (/^(苏唐|苏酥)(·|\.)/.test(f) || WAVE2_NORMAL.includes(f.slice(0, -5))));
     expect(onDisk.sort(), "登记 ↔ 文件").toEqual(registered);
     for (const f of registered) expect(f, "NFC 文件名").toBe(f.normalize("NFC"));
+  });
+
+  it("随从变体第一批（63 张）：苏唐 27、呼延雪 27、白栖雪 +9 与私密表双向齐全", () => {
+    const MOODS = ["委屈", "害羞", "开心", "得意", "思念", "惊讶", "撒娇", "犯困", "生气", "紧张"];
+    const FESTIVALS = ["春节", "元宵", "花朝", "端午", "七夕", "中秋", "重阳", "冬至", "腊八", "生辰"];
+    const PRIVATE_MAP = {
+      苏唐: ["深夜温柔", "清晨", "温泉", "烛影丝带", "蒙眼", "闺房红纱", "雨夜"],
+      呼延雪: ["冰丝缠腰", "深夜温柔", "清晨", "温泉", "蒙眼", "闺房白纱", "雪夜微醺"],
+      白栖雪: ["深夜温柔", "清晨", "温泉", "蒙眼", "银丝缠肩", "闺房白纱", "雪夜微醺"],
+    };
+
+    for (const npc of ["苏唐", "呼延雪"]) {
+      const table = NPC_ART_VARIANTS[npc];
+      expect(Object.keys(table)).toHaveLength(27);
+      for (const m of MOODS) expect(table[`心情_${m}`]).toBe(`${npc}·心情_${m}`);
+      for (const fest of FESTIVALS) expect(table[`节日_${fest}`]).toBe(`${npc}·节日_${fest}`);
+    }
+    expect(NPC_ART_VARIANTS["白栖雪"]["心情_撒娇"]).toBe("白栖雪·心情_撒娇");
+    expect(NPC_ART_VARIANTS["白栖雪"]["节日_生辰"]).toBe("白栖雪·节日_生辰");
+    expect(Object.keys(NPC_ART_VARIANTS["白栖雪"])).toHaveLength(27 + 9);
+
+    for (const [npc, privNames] of Object.entries(PRIVATE_MAP)) {
+      const privKeys = privNames.map((k) => `私密_${k}`);
+      expect(NPC_ART_PRIVATE_VARIANTS[npc]).toEqual(privKeys);
+      for (const k of privKeys) {
+        expect(NPC_ART_VARIANTS[npc][k], `${npc}·${k}`).toBe(`${npc}·${k}`);
+        expect(existsSync(webpFile("npc", `${npc}·${k}`)), `${npc}·${k}`).toBe(true);
+      }
+    }
+    for (const [npc, privKeys] of Object.entries(NPC_ART_PRIVATE_VARIANTS)) {
+      for (const k of privKeys) {
+        expect(Object.hasOwn(NPC_ART_VARIANTS[npc] || {}, k), `${npc} 私密键 ${k} 须在变体表内`).toBe(true);
+      }
+    }
   });
 
   it("十五位厨侠与苏唐、苏酥都是游戏里真实常驻 NPC", () => {
