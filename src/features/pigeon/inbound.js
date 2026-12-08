@@ -12,6 +12,8 @@ import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { ADVENTURER_BY_NAME } from "../../domain/data/adventurers/adventurers.js";
 import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurersIP.js";
 import { NPC_POOL } from "../../domain/data/npc/npcPool.js";
+import { LETTER_REASONS, collectLetterReasons, dayOf, pickLetters } from "../../domain/rules/letters/reasons.js";
+import { penFallbackLine, penProfileOf } from "../../domain/rules/letters/penProfile.js";
 
 // 可调参数：每 12 格（6 时辰，一日 24 格）抽一次；45% 中；同一写信人 48 格（2 日）
 // 冷却；任一封落地后 24 格（1 日）内不再来新信；来信箱存最近 60 封。
@@ -84,33 +86,56 @@ export function pickLetterSender(state, rng = Math.random) {
   };
 }
 
-// 抽签入队：到点掷一次；中了挑一个写信人按距离排到达时刻，鸽子正在路上。
+// 入队一封：带 letterId / 频道 / 事由 / reasonKey / 事实；有 reasonKey 的同时记进信件记忆（同事由只寄一次）。
+function queueLetterChanges(letter, day) {
+  return {
+    changes: {
+      varTree: (previous) => {
+        const 世界 = { ...(previous?.世界 || {}) };
+        世界.来信待发 = [...(世界.来信待发 || []), letter];
+        if (letter.reasonKey) 世界.信件记忆 = { ...(世界.信件记忆 || {}), [letter.reasonKey]: day };
+        return { ...previous, 世界 };
+      },
+    },
+  };
+}
+
+// 抽签入队（MAIL-2：先取事由、无事由才寒暄）：到点先扫各批登记的事由候选，按名额锁与优先级挑一封；
+// 没有事由时照旧掷寒暄签（概率、全局冷却、同人冷却），寒暄同样受当日主动信名额与同人每日一封约束。
 export function queueInboundLetter(state, rng = Math.random) {
   const 世界 = 世界信箱(state.varTree);
   if ((世界.来信待发 || []).length) return null; // 一封信路上时不再发第二封
+  const day = dayOf(state.time);
+  const [reasoned] = pickLetters(collectLetterReasons(state), { varTree: state.varTree, day });
+  if (reasoned) {
+    const { delay } = pigeonDelayShichen(state, reasoned.npcName);
+    const head = reasoned.parts[0];
+    const id = `letter_in_${reasoned.npcName}_${state.time}`;
+    return queueLetterChanges({
+      id, letterId: id, npcName: reasoned.npcName, arriveTime: state.time + delay * 2, sentAt: state.time,
+      channel: reasoned.channel, reason: reasoned.reason, reasonKey: head.reasonKey || null,
+      priority: LETTER_REASONS[reasoned.reason].priority,
+      facts: { summary: reasoned.parts.map((p) => p.facts?.summary).filter(Boolean).join("；") },
+    }, day);
+  }
   const inbox = 世界.来信箱 || [];
   const lastArrival = inbox.length ? Math.max(...inbox.map((l) => l.turn)) : -Infinity;
   if (state.time - lastArrival < LETTER_TUNE.globalCooldown) return null;
   if (rng() >= LETTER_TUNE.chance) return null;
   const picked = pickLetterSender(state, rng);
   if (!picked) return null;
+  // 寒暄也过名额锁：当日主动信满额或此人今天已来过信，就不寄
+  if (!pickLetters([{ npcName: picked.name, reason: "chitchat" }], { varTree: state.varTree, day }).length) return null;
   const { delay } = pigeonDelayShichen(state, picked.name);
-  const letter = {
-    id: `letter_in_${picked.name}_${state.time}`,
+  const id = `letter_in_${picked.name}_${state.time}`;
+  return queueLetterChanges({
+    id, letterId: id,
     npcName: picked.name,
     arriveTime: state.time + delay * 2,
     sentAt: state.time,
+    channel: "daily_bond", reason: "chitchat", priority: LETTER_REASONS.chitchat.priority,
     ...(picked.hint && (picked.hint.events?.length || picked.hint.poorPurse) ? { hint: picked.hint } : {}),
-  };
-  return {
-    changes: {
-      varTree: (previous) => {
-        const 世界 = { ...(previous?.世界 || {}) };
-        世界.来信待发 = [...(世界.来信待发 || []), letter];
-        return { ...previous, 世界 };
-      },
-    },
-  };
+  }, day);
 }
 
 export function dueInboundLetters(state) {
@@ -157,6 +182,10 @@ export function inboundFallbackLine(state, letter, rng = Math.random) {
   const name = letter.npcName;
   const attrs = state.varTree?.角色?.[name] || {};
   const npc = findNpcObject(state, name, importedRegistry);
+  // MAIL-2：有事由的信（非寒暄）按书信性情卡拼兜底短信，事实一字不差
+  if (letter?.reason && letter.reason !== "chitchat" && letter.facts?.summary) {
+    return penFallbackLine(penProfileOf(npc, attrs), letter.facts, name);
+  }
   const aff = Number(attrs.好感度) || 0;
   const flirty = /媚|浪|婊|撩|妖/.test(`${npc.personality || ""}${npc.archetypeLabel || ""}${npc.brief || ""}`);
   const poor = /穷|破|落魄|乞|债|穷酸/.test(`${npc.brief || ""}${npc.personality || ""}`);
@@ -226,14 +255,14 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         const cur = chars[npcName] || {};
         chars[npcName] = {
           ...cur,
-          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
+          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.来信待发 = (世界.来信待发 || []).filter((pending) => pending.id !== id);
         世界.来信箱 = [
           // pactMeta 透传（WO-22B-P1）：契约信的事由/期限/酬谢随信入箱，
           // 供 P4 来信 prompt 换块与 UI 取用；非契约信无此字段不污染旧形状。
-          { id, npcName, content: text, turn: letter.arriveTime, read: false, ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
+          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
         const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);

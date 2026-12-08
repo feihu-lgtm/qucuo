@@ -313,19 +313,23 @@ function withSentGiftDelivered(state, letter, result) {
 }
 
 // 领取书信附的礼：找 角色[npcName].飞鸽 里第 index 条、带 giftItem 且未领的那封，礼入背包并记已领。
+// MAIL-2 领礼幂等：礼件带 fromLetter（这封信的 letterId，老信按人名 + 序号 + 时辰拼），入包时包里已有同一封信的礼就不再放，
+// 记已领时也只在仍未领时写——重复点击、排队重放、读档回滚都不会双领。
+const letterGiftKeyOf = (npcName, index, entry) => entry?.letterId || `${npcName}#${index}#${entry?.turn ?? 0}`;
 export function claimLetterGift(state, npcName, index) {
   const thread = state.varTree?.角色?.[npcName]?.飞鸽 || [];
   const entry = thread[index];
   if (!entry?.giftItem || entry.giftClaimed !== false) return { logs: [{ t: "sys", text: "  这封信里没有待领的礼。" }] };
-  const item = { ...entry.giftItem, equipped: false };
+  const key = letterGiftKeyOf(npcName, index, entry);
+  const item = { ...entry.giftItem, equipped: false, fromLetter: key };
   return {
     changes: {
-      inv: updateField("inv", (previous) => set("inv", [...(previous || []), item])),
+      inv: updateField("inv", (previous) => set("inv", (previous || []).some((it) => it?.fromLetter === key) ? (previous || []) : [...(previous || []), item])),
       varTree: (previous) => {
         const chars = { ...(previous?.角色 || {}) };
         const cur = chars[npcName] || {};
         const list = [...(cur.飞鸽 || [])];
-        if (list[index]) list[index] = { ...list[index], giftClaimed: true };
+        if (list[index] && list[index].giftClaimed === false) list[index] = { ...list[index], giftClaimed: true };
         chars[npcName] = { ...cur, 飞鸽: list };
         return { ...previous, 角色: chars };
       },
