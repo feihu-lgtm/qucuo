@@ -48,7 +48,7 @@ export function teamWithdrawView({ fightKind, enemies = [], allies = [], foes = 
   const theirs = Math.max(0.1, ...foes.filter((u) => u.alive).map(speedOf));
   const baseOdds = withdrawOdds({ mySpeed: mine, foeSpeed: theirs, attempts: attempts + 1, lethal: fightKind === "lethal" });
   const hasMount = Boolean(gameStore.getState().companionState?.pearl?.active) || alive.some((u) => /珍珠/.test(u.name || ""));
-  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount }) : [];
+  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount, lethal: fightKind === "lethal" }) : [];
   return { ...gate, baseOdds, methods, attempts };
 }
 export const rollTeamWithdraw = rollWithdraw;
