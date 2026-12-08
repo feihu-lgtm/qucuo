@@ -12,7 +12,7 @@
 // 硬护栏：事发 1–2 日内触发、同事至多两人报（MAX_REPORTERS_PER_EVENT = 2）、亲历只收后话信、死人不写信。
 // 纯函数、确定性、零 AI。
 import { HOURS_PER_DAY } from "../time/calendar.js";
-import { SHOP_SITE_BY_KEY } from "../kitchen/foodNetwork.js";
+import { ARREARS_HELP_DAYS, LETTER_COOLDOWN_DAYS, SHOP_SITE_BY_KEY } from "../kitchen/foodNetwork.js";
 
 export const MAX_REPORTERS_PER_EVENT = 2;
 export const SNOWSTORM_DELAY_TICKS = HOURS_PER_DAY; // 大雪封山远信延迟 +1 日
@@ -179,6 +179,7 @@ export function scanWorldNewsReasons(state) {
         place: ev.district || "街市",
         perp: g?.a || null,
         victim: g?.b || null,
+        text: ev.text || "",
       };
     });
   const legacyCrimes = (Array.isArray(world.市井恶行?.history) ? world.市井恶行.history : []).filter((ev) => ev?.outcome === "bystander");
@@ -190,6 +191,19 @@ export function scanWorldNewsReasons(state) {
     seenCrimeIds.add(cid);
     const evDay = ev.day != null ? Number(ev.day) : dayOf(ev.turn);
     if (day < evDay || day - evDay > 2) continue;
+    const rawText = String(ev.text || "");
+    const victimName = ev.victim || "苦主";
+    const perpName = ev.perp || "歹徒";
+    const crimeResult = /挣脱跑了/.test(rawText) || ev.result === "escaped"
+      ? "escaped"
+      : (/拼死打退|打退了/.test(rawText) || ev.winner === "victim" || ev.result === "repelled")
+        ? "repelled"
+        : "harmed";
+    const summary = crimeResult === "escaped"
+      ? `${ev.place || "街市"}那桩恶行你明明在场却袖手旁观，幸亏${victimName}机灵趁隙挣脱跑了，可街坊们都在议论你见死不救`
+      : crimeResult === "repelled"
+        ? `${ev.place || "街市"}那桩恶行你明明在场却袖手旁观，多亏${victimName}拼死打退了${perpName}，可你站在一旁不动手的事乡里人都看在眼里`
+        : `${ev.place || "街市"}那桩恶行你明明在场却袖手旁观，${victimName}吃了大亏，这笔账乡里人都看在眼里`;
     const reporters = pickReporters(varTree, [ev.kin, ev.victim, "老孙"].filter(Boolean), new Set([ev.perp].filter(Boolean)));
     for (const rep of reporters) {
       pushCandidate({
@@ -199,7 +213,9 @@ export function scanWorldNewsReasons(state) {
         facts: {
           eventType: "street_crime",
           crimeId: ev.id || null,
-          summary: `${ev.place || "街市"}那桩恶行你明明在场却袖手旁观，${ev.victim || "苦主"}吃了大亏，这笔账乡里人都看在眼里`,
+          crimeResult,
+          ...(rawText ? { outcomeText: rawText } : {}),
+          summary,
         },
       });
     }
@@ -291,19 +307,23 @@ export function scanWorldNewsReasons(state) {
     }
   }
 
-  // ── 7. 分号与生意：开新分号 / 分号急报 / 酒窖酸败（对齐 foodNetwork.js 真实账本 世界.食业.shops） ──
+  // ── 7. 分号与生意：开新分号 / 分号急报 / 酒窖酸败（对齐 foodNetwork.js 真实账本 世界.食业.shops 与预警冷却） ──
   const foodNet = world.食业 || {};
   const realBranches = Object.entries(foodNet.shops || {}).map(([siteKey, shop]) => {
     const site = SHOP_SITE_BY_KEY[siteKey] || SHOP_SITE_BY_KEY[shop?.siteKey];
     const mgr = shop?.managerId ? foodNet.apprentices?.[shop.managerId]?.name : null;
-    const crisis = shop?.needsHelp ? (typeof shop.needsHelp === "string" ? shop.needsHelp : "分号告急")
-      : (Number(shop?.arrearsDays) > 0 ? `欠租 ${shop.arrearsDays} 日` : null);
+    const arrearsDays = Number(shop?.arrearsDays) || 0;
+    const canWriteAlert = !Number.isFinite(shop?.lastLetterDay) || day - shop.lastLetterDay >= LETTER_COOLDOWN_DAYS;
+    const hasRentCrisis = (shop?.needsHelp === true || arrearsDays >= ARREARS_HELP_DAYS) && !shop?.helpLettered && canWriteAlert;
+    const crisis = hasRentCrisis ? `连欠租金 ${Math.max(arrearsDays, ARREARS_HELP_DAYS)} 日` : null;
+    const episodeKey = hasRentCrisis ? `ep${Math.max(0, day - arrearsDays)}` : null;
     return {
       key: siteKey,
       district: site?.district || shop?.district || siteKey,
       openedDay: shop?.openedDay,
       manager: mgr,
       crisis,
+      episodeKey,
     };
   });
   const legacyBranches = Array.isArray(world.食业网?.branches) ? world.食业网.branches : [];
@@ -340,10 +360,11 @@ export function scanWorldNewsReasons(state) {
     if (br.crisis) {
       const rep = pickReporters(varTree, [br.manager, "苏唐"].filter(Boolean))[0];
       if (rep) {
+        const epTag = br.episodeKey || `legacy_${br.crisis}`;
         pushCandidate({
           npcName: rep,
           reason: "urgent",
-          reasonKey: `world_event:branch_crisis:${brId}:d${day}:${rep}`,
+          reasonKey: `world_event:branch_crisis:${brId}:${epTag}:${rep}`,
           facts: { eventType: "food_network_crisis", branch: brId, summary: `急报：${br.district || brId}分号出了状况（${br.crisis}），盼速归坐镇` },
           itinerary: { kind: "urgent", district: br.district || "鱼定村", note: `赶回处置${br.district || brId}分号急报`, startAt: time + 4, endAt: time + HOURS_PER_DAY * 2 },
         });

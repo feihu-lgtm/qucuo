@@ -105,8 +105,8 @@ describe("MAIL-6b 江湖趣味菜单六项与护栏", () => {
   it("2. 至交秘传武学 / 孤本菜谱（好感 ≥ 75 终身 1 次 + 研读按钮）", () => {
     const list = scanDailyBondReasons(mkState({ day: 10, known: ["余味"], roles: { 余味: { 好感度: 80, 信任度: 70 } } }));
     const hit = list.find((c) => c.facts.menuKind === "secret_manual");
-    expect(hit.facts.title).toBe("《西蜀醉蟹方》");
-    expect(hit.actions[0].id).toBe("study_manual");
+    expect(hit.facts.title).toBe("《水煮牦牛肉配方》");
+    expect(hit.actions[0].id).toBe("study_recipe");
   });
 
   it("3. 私密情人诱惑私物与夜约（成年白名单、好感 ≥ 80、15 日冷却、可关闭、落约会行程）", () => {

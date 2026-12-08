@@ -13,9 +13,12 @@ import { claimLetterGift, resolveLetterAction } from "../features/pigeon/logic.j
 import { threadOf } from "../domain/rules/letters/threads.js";
 import { scanWorldNewsReasons } from "../domain/rules/letters/worldNews.js";
 import { settleOpenShop } from "../features/buildings/foodNetwork.js";
-import { COOKWARE, RECIPES } from "../domain/rules/economy/cooking.js";
+import { COOKWARE, RECIPES, recipeForScrollItem } from "../domain/rules/economy/cooking.js";
 import { CRIME_TYPES, closeCrime } from "../domain/rules/livingWorld/streetCrime.js";
 import { HUB_LEDGER_KEY } from "../domain/rules/livingWorld/corridorHub.js";
+import { scanDailyBondReasons } from "../domain/rules/letters/dailyBond.js";
+import { runRendezvous } from "../features/pigeon/rendezvous.js";
+import { isInnerRoomReachable } from "../domain/rules/map/innerMap.js";
 
 const apply = (state, result) => {
   const next = { ...state };
@@ -95,12 +98,12 @@ describe("PR #965 Devin Review 6 项 🔴 Bug 回归", () => {
 
     // 酒肆试酿评语：发免费赊酒券 + 记口碑
     const s2 = apply(s1, resolveLetterAction(s1, "余味", 1, "rate_mellow"));
-    expect(s2.inv.some((it) => it.name === "余味免费赊酒券")).toBe(true);
+    expect(s2.inv.some((it) => it.name === "虎骨酒" && it.consumable?.hpRestore > 0)).toBe(true);
     expect(s2.varTree.世界.试酿口碑.余味).toBe("评：醇");
 
     // 挑战书应战：落 urgent 行程进 世界.约会
     const s3 = apply(s2, resolveLetterAction(s2, "无名剑客", 0, "accept_duel"));
-    expect(s3.varTree.世界.约会.some((d) => d.kind === "urgent" && d.npcName === "无名剑客")).toBe(true);
+    expect(s3.varTree.世界.约会.some((d) => d.kind === "urgent" && d.npcName === "无名剑客" && d.district === "锦官城" && d.inner === "城西破庙")).toBe(true);
 
     // 说书人定调：记录定调 + 威望 +2
     const s4 = apply(s3, resolveLetterAction(s3, "茶楼说书人", 0, "tone_heroic"));
@@ -251,5 +254,158 @@ describe("PR #965 Devin Review 6 项 🔴 Bug 回归", () => {
     expect(basangTusi).toBeTruthy();
     expect(basangTusi.facts.outcome).toBe("tusi");
     expect(basangTusi.facts.summary).toContain("绝交信");
+  });
+});
+
+describe("PR #965 Round 2 Devin Review 6 项（3🔴 + 3🟡）回归", () => {
+  it("R2-🔴#1：匿名挑战书落真可达据点「锦官城·城西破庙」且接入真实挑战者「来访武者」，赴约可遇敌不取消", () => {
+    expect(isInnerRoomReachable("锦官城", "城西破庙", [])).toBe(true);
+    const s0 = {
+      time: 10 * 24 + 8,
+      room: { name: "锦官城", npcs: [] },
+      innerRoomName: "城西破庙",
+      char: { name: "主角", pigeons: 0 },
+      flags: [],
+      varTree: { 世界: { 已认识人物: [], 威望: 50 }, 角色: {} },
+    };
+    const chal = scanDailyBondReasons(s0).find((c) => c.facts.menuKind === "anonymous_challenge");
+    expect(chal.npcName).toBe("来访武者");
+    expect(chal.itinerary).toMatchObject({ district: "锦官城", inner: "城西破庙", requireAccept: true });
+
+    // 投递时不提前立约
+    const landed = apply(s0, applyInboundLetter(s0, {
+      id: "L_chal", letterId: "L_chal", npcName: chal.npcName, arriveTime: s0.time,
+      channel: "daily_bond", reason: "menu", actions: chal.actions, itinerary: chal.itinerary,
+    }, chal.facts.summary, { note: false }));
+    expect(landed.varTree.世界.约会 || []).toHaveLength(0);
+
+    // 玩家点「应战记入行程」→ 写入正式行程 → 到点 runRendezvous 真把「来访武者」摆进城西破庙
+    const accepted = apply(landed, resolveLetterAction(landed, "来访武者", 0, "accept_duel"));
+    const rdv = accepted.varTree.世界.约会[0];
+    expect(rdv).toMatchObject({ npcName: "来访武者", district: "锦官城", inner: "城西破庙", status: "pending" });
+
+    const atTime = { ...accepted, time: rdv.arriveAt };
+    const ran = runRendezvous(atTime, { roomMap: {} });
+    expect(ran).toBeTruthy();
+    const afterMeet = apply(atTime, ran);
+    expect(afterMeet.room.npcs.some((n) => n.name === "来访武者" && n.pursuitInnerRoom === "城西破庙")).toBe(true);
+    expect(afterMeet.varTree.世界.约会[0].status).toBe("met");
+  });
+
+  it("R2-🔴#2：食谱研读信带 recipeForScrollItem 认可卷轴，点击 study_recipe 真解锁菜谱；仅武学研读加潜能", () => {
+    const s0 = {
+      time: 240, room: { name: "鱼定村", npcs: [] }, char: { name: "主角", pigeons: 0 }, pot: 10,
+      varTree: { 世界: { 已认识人物: ["余味", "呼延雪"] }, 角色: { 余味: { 好感度: 85, 信任度: 80 }, 呼延雪: { 好感度: 85, 信任度: 80 } } },
+    };
+    const offers = scanDailyBondReasons(s0).filter((c) => c.facts.menuKind === "secret_manual");
+    const recipeOffer = offers.find((o) => o.npcName === "余味");
+    expect(recipeOffer.actions[0].id).toBe("study_recipe");
+    expect(recipeForScrollItem(recipeOffer.giftItem)?.name).toBe("水煮牦牛肉");
+
+    const landed = apply(s0, applyInboundLetter(s0, {
+      id: "L_rec", letterId: "L_rec", npcName: "余味", arriveTime: 240,
+      channel: "daily_bond", reason: "menu", recipeName: recipeOffer.recipeName, actions: recipeOffer.actions,
+    }, recipeOffer.facts.summary, { giftItem: recipeOffer.giftItem, skipFavorLedger: true, note: false }));
+    const studied = apply(landed, resolveLetterAction(landed, "余味", 0, "study_recipe"));
+    expect(studied.varTree.世界.灶艺.unlockedRecipes).toContain("水煮牦牛肉");
+    expect(studied.pot).toBe(10); // 食谱研读不乱加武学潜能
+  });
+
+  it("R2-🔴#3：夜约信投递时不自动开约（未点不扣好感），点今夜赴约才建约，过期点则标过期", () => {
+    const s0 = {
+      time: 240, room: { name: "鱼定村", npcs: [] }, char: { name: "主角", pigeons: 0 },
+      varTree: { 世界: { 已认识人物: ["笑敖"] }, 角色: { 笑敖: { 好感度: 85 } } },
+    };
+    const intimate = scanDailyBondReasons(s0).find((c) => c.facts.menuKind === "intimate_night_date");
+    expect(intimate.itinerary.requireAccept).toBe(true);
+
+    // 投递后 世界.约会 仍为空
+    const landed = apply(s0, applyInboundLetter(s0, {
+      id: "L_night", letterId: "L_night", npcName: "笑敖", arriveTime: 240,
+      channel: "rendezvous", reason: "date_confirm", actions: intimate.actions, itinerary: intimate.itinerary,
+    }, intimate.facts.summary, { note: false }));
+    expect(landed.varTree.世界.约会 || []).toHaveLength(0);
+
+    // 超时后点击 → 标 expired，不落死约
+    const late = { ...landed, time: intimate.itinerary.endAt + 5 };
+    const expired = apply(late, resolveLetterAction(late, "笑敖", 0, "accept_night_date"));
+    expect(expired.varTree.世界.约会 || []).toHaveLength(0);
+    expect(threadOf(expired.varTree, "笑敖")[0].actionDone).toBe("expired");
+
+    // 期内点击 → 正式写入 世界.约会
+    const accepted = apply(landed, resolveLetterAction(landed, "笑敖", 0, "accept_night_date"));
+    expect(accepted.varTree.世界.约会.some((d) => d.npcName === "笑敖" && d.kind === "date" && d.replied)).toBe(true);
+  });
+
+  it("R2-🟡#4：试药评语发放真实可用丹药（雪山当归丸），试酒评语发放真实可用药酒（虎骨酒），不再发空券", () => {
+    const s0 = {
+      time: 240, room: { name: "鱼定村", npcs: [] }, char: { name: "主角", pigeons: 0 }, inv: [],
+      varTree: {
+        世界: { 已认识人物: ["龙汐月"] },
+        角色: {
+          龙汐月: {
+            好感度: 60,
+            飞鸽: [{
+              dir: "recv", turn: 240, letterId: "L_med", content: "试配五灵解毒散", tastingKind: "medicine",
+              actions: [{ id: "rate_mellow", label: "评：醇" }],
+            }],
+          },
+        },
+      },
+    };
+    const s1 = apply(s0, resolveLetterAction(s0, "龙汐月", 0, "rate_mellow"));
+    const med = s1.inv.find((it) => it.name === "雪山当归丸");
+    expect(med).toBeTruthy();
+    expect(med.consumable?.hpRestore).toBeGreaterThan(0);
+    expect(s1.varTree.世界.试药口碑.龙汐月).toBe("评：醇");
+  });
+
+  it("R2-🟡#5：欠租 1 日不提前急报、同批次欠租不按日重复报，复用 helpLettered 与 7 日冷却；开张贺信独立", () => {
+    const mkShopState = (day, shop) => ({
+      time: day * 24 + 8,
+      room: { name: "鱼定村", npcs: [] },
+      char: { name: "主角" },
+      varTree: {
+        世界: {
+          已认识人物: ["元朵朵", "苏唐"],
+          食业: { shops: { jinguan: shop }, apprentices: {} },
+        },
+        角色: { 元朵朵: { 好感度: 65 }, 苏唐: { 好感度: 70 } },
+      },
+    });
+    // 欠租 1 日不报急报
+    expect(scanWorldNewsReasons(mkShopState(20, { siteKey: "jinguan", openedDay: 1, arrearsDays: 1, needsHelp: false })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
+    // 欠租 3 日且未报过 → 触发一次，key 按批次 ep17 而非当日 d20
+    const alerts = scanWorldNewsReasons(mkShopState(20, { siteKey: "jinguan", openedDay: 1, arrearsDays: 3, needsHelp: true, helpLettered: false })).filter((c) => c.facts.eventType === "food_network_crisis");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].reasonKey).toBe("world_event:branch_crisis:jinguan:ep17:苏唐");
+    // 已报过 helpLettered: true 或 7 日冷却内 → 不重复发
+    expect(scanWorldNewsReasons(mkShopState(21, { siteKey: "jinguan", openedDay: 1, arrearsDays: 4, needsHelp: true, helpLettered: true })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
+    expect(scanWorldNewsReasons(mkShopState(22, { siteKey: "jinguan", openedDay: 1, arrearsDays: 5, needsHelp: true, helpLettered: false, lastLetterDay: 18 })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
+  });
+
+  it("R2-🟡#6：市井恶行旁观来信保留真实战果（挣脱/打退绝不编造成吃大亏）", () => {
+    const mkCrimeState = (text) => ({
+      time: 10 * 24 + 8,
+      room: { name: "鱼定村", npcs: [] },
+      char: { name: "主角" },
+      varTree: {
+        世界: {
+          已认识人物: ["老孙"],
+          市井恶行: { grudges: [{ a: "地痞甲", b: "阿婆", crimeId: "c_out" }] },
+          事件录: [{ id: "c_out", day: 10, turn: 10 * 24 + 8, kind: "市井恶行", district: "天都镇", text }],
+        },
+        角色: { 老孙: { 好感度: 60 } },
+      },
+    });
+    const escaped = scanWorldNewsReasons(mkCrimeState("天都镇：你袖手旁观。阿婆趁地痞甲不备挣脱跑了；地痞甲与阿婆结了仇"))[0];
+    expect(escaped.facts.crimeResult).toBe("escaped");
+    expect(escaped.facts.summary).toContain("挣脱跑了");
+    expect(escaped.facts.summary).not.toContain("吃了大亏");
+
+    const repelled = scanWorldNewsReasons(mkCrimeState("天都镇：你袖手旁观。地痞甲与阿婆当场交手，阿婆拼死打退了地痞甲；地痞甲与阿婆结了仇"))[0];
+    expect(repelled.facts.crimeResult).toBe("repelled");
+    expect(repelled.facts.summary).toContain("拼死打退");
+    expect(repelled.facts.summary).not.toContain("吃了大亏");
   });
 });

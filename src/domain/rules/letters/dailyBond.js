@@ -31,11 +31,11 @@ const dayOf = (t) => Math.floor((Number(t) || 0) / HOURS_PER_DAY);
 
 const BOND_MILESTONE_TIERS = new Set(["熟络", "默契", "过命"]);
 
-// 至交秘传武学 / 孤本菜谱白名单（每人每本终身仅寄 1 次）
+// 至交秘传武学 / 孤本菜谱白名单（每人每本终身仅寄 1 次；食谱类绑定真实 RECIPES 菜名与 recipeForScrollItem 认可卷轴）
 export const SECRET_MANUAL_OFFERS = Object.freeze([
-  { npcName: "余味", key: "secret_yuwei_crab", title: "《西蜀醉蟹方》", kind: "recipe", itemName: "西蜀醉蟹方孤本", quality: "紫", summary: "整理旧灶笔记翻出孤本《西蜀醉蟹方》，托鸽寄你研读" },
-  { npcName: "福贵", key: "secret_fugui_broth", title: "《天厨吊汤诀》", kind: "recipe", itemName: "天厨吊汤诀孤本", quality: "紫", summary: "将压箱底的《天厨吊汤诀》抄成一册寄你，拆封研读即可领会火候" },
-  { npcName: "苏唐", key: "secret_sutang_brew", title: "《溪边百花酿谱》", kind: "recipe", itemName: "溪边百花酿谱残卷", quality: "蓝", summary: "把溪边小屋试出的《溪边百花酿谱》抄好寄你研读" },
+  { npcName: "余味", key: "secret_yuwei_crab", title: "《水煮牦牛肉配方》", kind: "recipe", recipeName: "水煮牦牛肉", itemName: "水煮牦牛肉配方", quality: "蓝", summary: "整理旧灶笔记翻出珍稀食谱《水煮牦牛肉配方》，托鸽寄你拆封研读" },
+  { npcName: "福贵", key: "secret_fugui_broth", title: "《雕梅扣肉配方》", kind: "recipe", recipeName: "雕梅扣肉", itemName: "雕梅扣肉配方", quality: "紫", summary: "将压箱底的《雕梅扣肉配方》抄成一册寄你，拆封研读即可学会这道名肴" },
+  { npcName: "苏唐", key: "secret_sutang_brew", title: "《椒麻雪鸡配方》", kind: "recipe", recipeName: "椒麻雪鸡", itemName: "椒麻雪鸡配方", quality: "蓝", summary: "把溪边灶房试成的《椒麻雪鸡配方》抄好寄你，拆封研读便可在灶台烹制" },
   { npcName: "呼延雪", key: "secret_huyan_sword", title: "《雪山寒梅剑意残页》", kind: "martial", itemName: "雪山寒梅剑意残页", quality: "紫", summary: "练剑偶有所得，手抄一页《雪山寒梅剑意残页》寄你参详" },
   { npcName: "陈狐飞", key: "secret_chen_blade", title: "《官道快刀心得》", kind: "martial", itemName: "官道快刀心得残页", quality: "蓝", summary: "行路整理出几招《官道快刀心得》，拆封研读可添武学体会" },
 ]);
@@ -51,8 +51,8 @@ export const INTIMATE_WHITELIST = Object.freeze({
 });
 
 const TASTING_OFFERS = Object.freeze([
-  { npcName: "余味", key: "tasting_yuwei", item: "未上市头锅新酒", quality: "绿", summary: "灶房新酿出一小葫芦头锅新酒，请你尝后回信评一评烈、醇还是太冲" },
-  { npcName: "龙汐月", key: "tasting_longxiyue", item: "试配五灵解毒散", quality: "蓝", summary: "刚配好一剂新方解毒散，托你试后回信写评语，次月便按你口径定方" },
+  { npcName: "余味", key: "tasting_yuwei", tastingKind: "wine", item: "未上市头锅新酒", quality: "绿", summary: "灶房新酿出一小葫芦头锅新酒，请你尝后回信评一评烈、醇还是太冲" },
+  { npcName: "龙汐月", key: "tasting_longxiyue", tastingKind: "medicine", item: "试配五灵解毒散", quality: "蓝", summary: "刚配好一剂新方解毒散，托你试后回信写评语，次月便按你口径定方" },
 ]);
 
 const PAWN_HOLD_OFFERS = Object.freeze([
@@ -202,13 +202,21 @@ export function scanDailyBondReasons(state) {
     if (aff < MENTOR_MIN_FAVOR || trust < MENTOR_MIN_TRUST || attrs.生气状态) continue;
     const key = `daily_bond:${offer.key}`;
     if (!isFresh(memory, key, day, Infinity)) continue;
+    const isRecipe = offer.kind === "recipe";
     out.push({
       npcName: offer.npcName,
       reason: "menu",
       reasonKey: key,
-      facts: { menuKind: "secret_manual", manualKind: offer.kind, title: offer.title, summary: offer.summary },
-      giftItem: { name: offer.itemName, quality: offer.quality, category: "misc", tags: ["孤本", offer.kind === "recipe" ? "菜谱" : "武学"] },
-      actions: [{ id: "study_manual", label: "拆封研读" }],
+      ...(isRecipe ? { recipeName: offer.recipeName } : {}),
+      facts: { menuKind: "secret_manual", manualKind: offer.kind, ...(isRecipe ? { recipeName: offer.recipeName } : {}), title: offer.title, summary: offer.summary },
+      giftItem: {
+        name: offer.itemName,
+        quality: offer.quality,
+        category: "misc",
+        tags: isRecipe ? ["食谱", "孤本"] : ["孤本", "武学"],
+        ...(isRecipe ? { recipeName: offer.recipeName } : {}),
+      },
+      actions: [{ id: isRecipe ? "study_recipe" : "study_manual", label: isRecipe ? "研读食谱" : "研读武学" }],
     });
   }
 
@@ -230,7 +238,7 @@ export function scanDailyBondReasons(state) {
         facts: { menuKind: "intimate_night_date", district: cfg.district, place: cfg.place, summary: cfg.summary },
         giftItem: { name: cfg.item, quality: cfg.quality, category: "misc", tags: ["心意·私藏"] },
         actions: [{ id: "accept_night_date", label: "今夜赴约" }],
-        itinerary: { kind: "date", district: cfg.district, inner: cfg.place, note: `${name}亥时夜约`, startAt: time + 6, endAt: time + 16 },
+        itinerary: { kind: "date", district: cfg.district, inner: cfg.place, note: `${name}亥时夜约`, startAt: time + 6, endAt: time + 16, requireAccept: true },
       });
     }
   }
@@ -247,7 +255,8 @@ export function scanDailyBondReasons(state) {
       reason: "menu",
       reasonKey: key,
       coolDays: 20,
-      facts: { menuKind: "tasting", item: offer.item, summary: offer.summary },
+      tastingKind: offer.tastingKind,
+      facts: { menuKind: "tasting", tastingKind: offer.tastingKind, item: offer.item, summary: offer.summary },
       giftItem: { name: offer.item, quality: offer.quality, category: "misc", tags: ["试品"] },
       actions: [
         { id: "rate_strong", label: "评：烈" },
@@ -283,13 +292,24 @@ export function scanDailyBondReasons(state) {
     const key = "daily_bond:anonymous_challenge";
     if (isFresh(memory, key, day, 15)) {
       out.push({
-        npcName: "无名剑客",
+        npcName: "来访武者",
         reason: "menu",
         reasonKey: key,
         coolDays: 15,
         facts: {
           menuKind: "anonymous_challenge",
-          summary: "一封无落款黑纸挑战书：三更城外破庙一决高下，赌你接不住我三招",
+          district: "锦官城",
+          inner: "城西破庙",
+          summary: "一封黑纸挑战书（来访武者所留）：三更锦官城·城西破庙一决高下，赌你接不住我三招",
+        },
+        itinerary: {
+          kind: "urgent",
+          district: "锦官城",
+          inner: "城西破庙",
+          note: "锦官城·城西破庙应战来访武者",
+          startAt: time + 6,
+          endAt: time + 24,
+          requireAccept: true,
         },
         actions: [
           { id: "accept_duel", label: "应战记入行程" },

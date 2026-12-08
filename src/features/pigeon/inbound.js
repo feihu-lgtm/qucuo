@@ -119,6 +119,8 @@ export function queueInboundLetter(state, rng = Math.random) {
     const coSenders = reasoned.parts.find((p) => p.coSenders?.length)?.coSenders || null;
     const itinerary = reasoned.parts.find((p) => p.itinerary)?.itinerary || null;
     const smithyTrial = reasoned.parts.find((p) => p.smithyTrial)?.smithyTrial || null;
+    const recipeName = reasoned.parts.find((p) => p.recipeName)?.recipeName || null;
+    const tastingKind = reasoned.parts.find((p) => p.tastingKind)?.tastingKind || null;
     const moneyGift = reasoned.parts.reduce((sum, p) => sum + (Number(p.moneyGift) || 0), 0);
     return queueLetterChanges({
       id, letterId: id, npcName: reasoned.npcName, arriveTime: state.time + delay * 2 + stormExtra, sentAt: state.time,
@@ -130,6 +132,8 @@ export function queueInboundLetter(state, rng = Math.random) {
       ...(coSenders ? { coSenders } : {}),
       ...(itinerary ? { itinerary } : {}),
       ...(smithyTrial ? { smithyTrial } : {}),
+      ...(recipeName ? { recipeName } : {}),
+      ...(tastingKind ? { tastingKind } : {}),
       ...(moneyGift > 0 ? { moneyGift } : {}),
     }, day);
   }
@@ -280,7 +284,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         const cur = chars[npcName] || {};
         chars[npcName] = {
           ...cur,
-          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(letter.itinerary ? { itinerary: letter.itinerary } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift), moneyClaimed: false } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
+          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(letter.itinerary ? { itinerary: letter.itinerary } : {}), ...(letter.recipeName ? { recipeName: letter.recipeName } : {}), ...(letter.tastingKind ? { tastingKind: letter.tastingKind } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift), moneyClaimed: false } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.来信待发 = (世界.来信待发 || []).filter((pending) => pending.id !== id);
@@ -290,7 +294,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
           { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
-        if (letter.itinerary?.district) {
+        if (letter.itinerary?.district && !letter.itinerary.requireAccept) {
           const itId = `itinerary_${id}`;
           const prevDates = Array.isArray(世界.约会) ? 世界.约会 : [];
           if (!prevDates.some((d) => d?.id === itId)) {
