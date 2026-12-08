@@ -52,6 +52,12 @@ export const ENTRY_COPY = {
     versionTitle: (codename) => `当前版本「${codename}」，点击查看版本历史`,
     langSwitchAria: "切换首页语言",
     langSwitchTitle: "首页语言：中文 / English",
+    bgModeAria: "切换首页背景：色 / 不色",
+    bgModeTitle: "首页背景两版：色 / 不色（默认）",
+    bgSensual: "色",
+    bgClassic: "不色",
+    introAria: "开场动画",
+    introSkip: "跳过",
   },
   en: {
     titleAlt: "Tiandu · Qucuo",
@@ -96,6 +102,12 @@ export const ENTRY_COPY = {
     versionTitle: (codename) => `Current build "${codename}". Click for version history`,
     langSwitchAria: "Switch start-screen language",
     langSwitchTitle: "Start-screen language: 中文 / English",
+    bgModeAria: "Switch start-screen background: Allure / Classic",
+    bgModeTitle: "Two start-screen backgrounds: Allure / Classic (default)",
+    bgSensual: "Allure",
+    bgClassic: "Classic",
+    introAria: "Opening animation",
+    introSkip: "Skip",
   },
 };
 
