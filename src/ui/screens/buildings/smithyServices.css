@@ -1,0 +1,12 @@
+/* 铁匠铺改造面板：夜色令牌、零硬编码颜色、圆角 0/2px */
+.smithy-svc { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.smithy-svc-head { color: var(--accent); font-size: var(--fs-sm); }
+.smithy-svc-card { background: var(--bg-item); border: 1px solid var(--hairline); border-radius: 2px; padding: 8px 10px; }
+.smithy-svc-card[data-tier="红"] { border-color: var(--quality-red); }
+.smithy-svc-card[data-tier="橙"] { border-color: var(--quality-orange); }
+.smithy-svc-title { color: var(--text); font-size: var(--fs-sm); }
+.smithy-svc-desc { color: var(--text-sub); font-size: var(--fs-xs); margin-top: 2px; }
+.smithy-svc-dim { color: var(--text-dim); font-size: var(--fs-xs); margin-top: 2px; }
+.smithy-svc-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.smithy-svc-select, .smithy-svc-input { background: var(--bg-panel); border: 1px solid var(--hairline); border-radius: 2px; color: var(--text); font: inherit; font-size: var(--fs-xs); padding: 2px 6px; }
+.smithy-svc-btn { background: var(--bg-panel); border: 1px solid var(--accent-dim); border-radius: 2px; color: var(--text); font: inherit; font-size: var(--fs-xs); padding: 3px 10px; cursor: pointer; margin-top: 6px; }

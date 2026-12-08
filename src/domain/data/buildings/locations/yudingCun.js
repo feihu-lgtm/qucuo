@@ -47,7 +47,7 @@ export const yudingCun = [
       desc: "村长院后侧一片压得死实的夯土晒谷场，秋收晒青稞，平日里老猎户和护镖老卒就在这儿指点村中后生练些护身实招。",
     },
     {
-      id: "forge_yiding", name: "村东老铁铺", type: BUILDING_TYPE.SMITHY, shopKey: "村东老铁铺", craft: "forge",
+      id: "forge_yiding", name: "村东新炉铁铺", type: BUILDING_TYPE.SMITHY, shopKey: "村东新炉铁铺", craft: "forge",
       desc: "村东头一间冒着黑烟的铁匠铺，老铁匠祖上三代打铁，寻常农具兵器都能打，也接客人拿料定制的活计。",
     },
     {

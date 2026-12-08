@@ -178,6 +178,8 @@ export const RECIPE_GOODS_ZHONGYUAN = getContent("itemGroup", "RECIPE_GOODS_ZHON
 export const RECIPE_GOODS = [...RECIPE_GOODS_1, ...RECIPE_GOODS_2, ...RECIPE_GOODS_ZHONGYUAN];
 // SMITHY-2 十八铁匠铺货架、锻材与试刀兵刃
 const SMITHY_GOODS = getContent("itemGroup", "SMITHY_GOODS").map(id => getContent("item", id));
+// SMITHY 进阶：108 把十二路外功专属兵器（与 SMITHY_GOODS 重名的试刀兵刃不重复收）
+const SMITHY_WEAPONS = getContent("itemGroup", "SMITHY_WEAPONS").map(id => getContent("item", id));
 
 // ============================================================================
 // 核心：把 catalog 条目实例化成一个完整物品对象
@@ -286,6 +288,7 @@ export const CATALOG = [
   ...CELLAR_WINE_GOODS,        // COOK-7A 溪边酒窖十八成品酒+酸败酒
   ...RECIPE_GOODS,             // PR-4A 19 道可学名菜与对应食谱配方
   ...SMITHY_GOODS,             // SMITHY-2 十八铁匠铺一地一绝货架、独门锻材与试刀兵刃
+  ...SMITHY_WEAPONS,           // SMITHY 进阶 108 把十二路外功专属兵器
 ];
 
 // name → 条目，供"按名取物"（任务发放具名物品、商店铺货、AI 引用时反查数值）
