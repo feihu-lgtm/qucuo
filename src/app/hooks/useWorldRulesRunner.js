@@ -10,6 +10,7 @@ import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
 import { questYuweiPinRule, yuweiStarRule } from "../../domain/rules/kitchen/yuweiPin.js";
 import { chefDuelLedgerRule } from "../../domain/rules/kitchen/chefDuel.js";
+import { masterChefTeachRule } from "../../domain/rules/kitchen/masterChefs.js";
 import { copyrightRoyaltyRule } from "../../domain/rules/kitchen/recipeCopyright.js";
 import { cellarBrewingRule } from "../../domain/rules/kitchen/cellarBrewing.js";
 import { livelihoodAdvanceRule } from "../../domain/rules/life/livelihoodAdvance.js";
@@ -152,6 +153,7 @@ export function useWorldRulesRunner({
         questYuweiPinRule,
         yuweiStarRule,
         chefDuelLedgerRule,
+        masterChefTeachRule,
         foodNetworkRule,
         paomaAnnualChampionRule,
         copyrightRoyaltyRule,

@@ -7,7 +7,7 @@ import CulinaryCompendium, {
   COMPENDIUM_PAGES, INITIAL_COMPENDIUM_UI, NO_ORIGIN, compendiumUiReducer, filterByOwn, groupByOrigin,
 } from "./CulinaryCompendium.jsx";
 import { culinaryCompendiumView } from "../../../store/culinaryCompendiumView.js";
-import { INGREDIENT_GOODS_2 } from "../../../domain/data/items/catalog.js";
+import { INGREDIENT_GOODS_2, INGREDIENT_GOODS_ZHONGYUAN } from "../../../domain/data/items/catalog.js";
 
 const render = (view, page) => renderToStaticMarkup(createElement(CulinaryCompendium, { view, initialUi: { ...INITIAL_COMPENDIUM_UI, page } }));
 
@@ -116,12 +116,15 @@ describe("风物录与锅具谱的物品专图", () => {
   const empty = culinaryCompendiumView({});
   const cellsOf = (html) => html.split('class="cook-cmp-cell"').slice(1);
 
-  it("风物录双轨验收（阶段 A）：既有 70 种必带 .webp 专图，全量 170 种合法渲染且零断图", () => {
+  it("风物录双轨验收（阶段 A）：既有 70 种必带 .webp 专图，全量 220 种合法渲染且零断图（含中原五脉产地筛选）", () => {
     const html = render(empty, "terroir");
     const cells = cellsOf(html);
-    const newNames = new Set(INGREDIENT_GOODS_2.map((i) => i.name));
+    const newNames = new Set([...INGREDIENT_GOODS_2, ...INGREDIENT_GOODS_ZHONGYUAN].map((i) => i.name));
     expect(cells).toHaveLength(empty.ingredients.total);
-    expect(empty.ingredients.total).toBe(170);
+    expect(empty.ingredients.total).toBe(220);
+    for (const origin of ["汴梁豫地", "齐鲁胶东", "淮扬江南", "关中秦晋", "岭南楚湘"]) {
+      expect(html).toContain(`>${origin}</button>`);
+    }
     let legacyCount = 0;
     for (const cell of cells) {
       const nameMatch = cell.match(/class="cook-cmp-name" data-quality="[白绿蓝紫橙红]">([^<]+)<\/span>/);

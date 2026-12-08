@@ -21,6 +21,9 @@ const items = {
   "高原烈酒": { name: "高原烈酒", category: "misc", noRandomDrop: true, quality: "蓝", tags: ["酒", "食品"], consumable: { hpRestore: 0.12, sixDimTemp: { 体魄: 2 }, buffDuration: 20 }, desc: "藏曲青稞再经天锅，烈得像雪线风，康巴汉子也要眯眼。" },
   "固本药酒": { name: "固本药酒", category: "misc", noRandomDrop: true, quality: "蓝", tags: ["酒", "药酒"], consumable: { hpRestore: 0.15, sixDimTemp: { 根骨: 1, 体魄: 1 }, buffDuration: 30 }, desc: "黄酒底蒸馏提醇泡药材，温补固本，战前饮一盏气血绵长。" },
   "清风药酒": { name: "清风药酒", category: "misc", noRandomDrop: true, quality: "蓝", tags: ["酒", "药酒"], consumable: { energyRestore: 3, dispel: true }, desc: "药香清冽，解乏散瘴，行路人葫芦里常备的一口。" },
+  // ── COOK-14 中原名曲本酿（即墨老黄酒曲 / 绍兴花雕陈曲）──
+  "即墨老黄酒": { name: "即墨老黄酒", category: "misc", noRandomDrop: true, quality: "蓝", tags: ["酒", "食品"], consumable: { hpRestore: 0.12, sixDimTemp: { 根骨: 1 }, buffDuration: 25 }, desc: "即墨老黄酒曲配麦芽慢酿陈化，酒色琥珀带焦香，温饮暖胃吊鲜。" },
+  "绍兴花雕女儿红": { name: "绍兴花雕女儿红", category: "misc", noRandomDrop: true, quality: "蓝", tags: ["酒", "食品"], consumable: { hpRestore: 0.14, sixDimTemp: { 魅力: 1, 悟性: 1 }, buffDuration: 25 }, desc: "绍兴花雕陈曲配蜀南大米封坛陈酿，醇厚绵甜，江南醉蟹与雅集上选。" },
   // ── 错期变味产物 ──
   "酸败酒": { name: "酸败酒", category: "misc", noRandomDrop: true, quality: "白", tags: ["酒"], consumable: { hpRestore: 0.01 }, desc: "起了白醭的酸水，酒气全失，只剩一股醋味——错期未起的下场。" },
 };

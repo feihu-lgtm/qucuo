@@ -20,8 +20,8 @@ const withInv = (s, names) => ({ ...s, inv: names.map((n) => ({ name: n })) });
 
 describe("cellarBrewing 配方表与名录锁", () => {
   it("18 配方确定性：result/基底/曲全在 CATALOG", () => {
-    expect(CELLAR_RECIPES).toHaveLength(18);
-    expect(new Set(CELLAR_RECIPES.map((r) => r.id)).size).toBe(18);
+    expect(CELLAR_RECIPES).toHaveLength(20);
+    expect(new Set(CELLAR_RECIPES.map((r) => r.id)).size).toBe(20);
     for (const r of CELLAR_RECIPES) {
       expect(CATALOG[r.result], r.result).toBeTruthy();
       expect(CATALOG[r.base], r.base).toBeTruthy();

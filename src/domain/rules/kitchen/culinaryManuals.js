@@ -13,7 +13,13 @@
 //              critDamage（暴击伤害加成）、hpMax（气血上限）、statusChance{状态: 率}（只抬既有招式的触发率）、
 //              statusResist{状态: 率}（压低对手施加该状态的率）。状态只认 气乱 / 麻穴 / 淬毒 / 昏厥点。
 // 汇总时逐项上限钳制（MOD_CAPS），学满 50 门也不会让任何一项爆表；本模块不碰厨武潜能（日上限 15）与分号流水（日上限 120）。
-import { CULINARY_MANUALS, CULINARY_MANUAL_BY_ID, CULINARY_MANUAL_BY_NAME } from "../../../content/teachableSkill/culinaryArts.js";
+import { CULINARY_MANUALS as BASE_CULINARY_MANUALS } from "../../../content/teachableSkill/culinaryArts.js";
+import { ZHONGYUAN_CULINARY_MANUALS } from "../../../content/teachableSkill/culinaryArtsZhongyuan.js";
+
+const CULINARY_MANUALS = Object.freeze([...BASE_CULINARY_MANUALS, ...ZHONGYUAN_CULINARY_MANUALS]);
+const CULINARY_MANUAL_BY_ID = Object.freeze(Object.fromEntries(CULINARY_MANUALS.map((m) => [m.id, m])));
+const CULINARY_MANUAL_BY_NAME = Object.freeze(Object.fromEntries(CULINARY_MANUALS.map((m) => [m.name, m])));
+export { CULINARY_MANUALS as ALL_CULINARY_MANUALS, CULINARY_MANUAL_BY_ID as ALL_CULINARY_MANUAL_BY_ID, CULINARY_MANUAL_BY_NAME as ALL_CULINARY_MANUAL_BY_NAME };
 
 export const MANUALS_PATH = "manuals";
 export const LEGAL_MANUAL_STATUSES = Object.freeze(["气乱", "麻穴", "淬毒", "昏厥点"]);

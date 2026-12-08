@@ -75,7 +75,9 @@ describe("奖励引用与前置图", () => {
   it("菜谱表里写明「完成任务 QST-xxx」才解锁的亲授菜，正好由那个任务奖励", () => {
     for (const r of RECIPES.filter((x) => /完成任务 QST-\d{3}/.test(x.unlockCond || ""))) {
       const qid = r.unlockCond.match(/QST-\d{3}/)[0];
-      expect(reward(byId[qid]).recipes || [], `${r.id} ← ${qid}`).toContain(r.id);
+      const target = byId[qid] || QUCUO_QUESTS.find((q) => q.id === qid || q.questCode === qid);
+      expect(target, `${r.id} ← ${qid}`).toBeTruthy();
+      expect(reward(target).recipes || [], `${r.id} ← ${qid}`).toContain(r.id);
     }
   });
 

@@ -355,9 +355,12 @@ function normKey(names) {
 // 键是物品名，值是一句风物白描。cookDesign 把命中料的条目拼进 prompt，
 // AI 据此给自由组合的菜起名、写说书人风味介绍——想象有据，不凭空瞎编。
 export const INGREDIENT_LORE = {
-  // COOK-10 八域常驻食材风物白描自动并入（不覆盖下方既有手写词条）
+  // COOK-10 八域 + COOK-14 中原常驻食材风物白描自动并入（不覆盖下方既有手写词条）
   ...Object.fromEntries(
-    (getContent("itemGroup", "INGREDIENT_GOODS_2") || [])
+    [
+      ...(getContent("itemGroup", "INGREDIENT_GOODS_2") || []),
+      ...(getContent("itemGroup", "INGREDIENT_GOODS_ZHONGYUAN") || []),
+    ]
       .map((id) => getContent("item", id))
       .filter((it) => it?.name && it?.desc)
       .map((it) => [it.name, it.desc]),

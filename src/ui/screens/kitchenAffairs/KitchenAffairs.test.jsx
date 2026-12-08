@@ -34,7 +34,7 @@ describe("灶事簿", () => {
   it("溪边酒窖：选基底与曲出预演，封坛下窖与开坛取酒走 handleCellar", () => {
     const h = { handleCellar: vi.fn() };
     act(() => root.render(<KitchenAffairsBody tab="cellar" state={STATE} handlers={h} />));
-    expect(host.querySelectorAll(".ka-recipe")).toHaveLength(18);
+    expect(host.querySelectorAll(".ka-recipe")).toHaveLength(20);
     expect(host.textContent).toContain("溪边青稞米酒");
     click(btn("封坛下窖"));
     expect(h.handleCellar).toHaveBeenCalledWith("down", { recipeId: "brew_qk_tian" });

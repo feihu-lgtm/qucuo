@@ -16,7 +16,7 @@ import { consumeItem } from "../../features/items/logic.js";
 import { ingredientCatalog } from "../../store/culinaryCompendiumView.js";
 
 const REGIONS = ["YUN", "GUI", "CHU", "DIA", "ZAN", "MEN", "KAN", "XIY"];
-const REGIONAL_RECIPES = RECIPES.filter((r) => r.id && /^RCP-\d{3}$/.test(r.id));
+const REGIONAL_RECIPES = RECIPES.filter((r) => r.id && /^RCP-\d{3}$/.test(r.id) && REGIONS.includes(r.region));
 
 describe("COOK-11 八域风土菜谱全集（recipes-2.js）", () => {
   it("8 区严格各 25 道（合计 200 道），每区 15 常规 + 10 大厨亲授（120 常规 + 80 亲授）", () => {
@@ -38,7 +38,7 @@ describe("COOK-11 八域风土菜谱全集（recipes-2.js）", () => {
     expect(allRecipeNames.size).toBe(RECIPES.length);
 
     const permanentIngs = new Set(ingredientCatalog().map((i) => i.name));
-    expect(permanentIngs.size).toBe(170);
+    expect(permanentIngs.size).toBe(220);
 
     for (const r of REGIONAL_RECIPES) {
       expect(legacyNames.has(r.name), `成菜与 recipes-1 重名: ${r.name}`).toBe(false);
@@ -55,7 +55,7 @@ describe("COOK-11 八域风土菜谱全集（recipes-2.js）", () => {
 
   it("10 位区域镇店大厨档案齐备（全图 29 位授艺大厨），全部 80 道 master_teach 绑定有效 masterId", () => {
     expect(REGIONAL_MASTER_CHEFS).toHaveLength(10);
-    expect(MASTER_CHEFS).toHaveLength(29);
+    expect(MASTER_CHEFS).toHaveLength(36);
     const expectedTen = ["花解语", "段玉勺", "龙阿婆", "沈盐翁", "蓝蛊婆", "玉罕", "洛桑丹巴", "罗布僧", "乌云娜", "古丽娜"];
     for (const n of expectedTen) {
       const chef = MASTER_CHEF_BY_NAME[n];
