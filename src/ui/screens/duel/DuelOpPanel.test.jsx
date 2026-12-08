@@ -29,3 +29,23 @@ describe("胜负措辞分档（#667）", () => {
     expect(html).not.toContain("切磋");
   });
 });
+
+describe("BATTLE-3 四门", () => {
+  const gates = {
+    satchel: { tabs: { 丹药: [], 膳食: [{ item: { name: "黄金家族诈马全席" }, total: 1, ok: true, eff: { kind: "荤膳", hpRestore: 0.46, bellyCost: 1, scale: 1 } }] }, bellyUsed: 0, bellyMax: 3 },
+    withdraw: { allowed: true, label: "抽身", baseOdds: 0.6, methods: [], attempts: 0 },
+  };
+  it("选招时先见四门：出招、锦囊、易位、抽身，抽身写明成算", () => {
+    const html = panelHtml({ selecting: true, phase: "select", npc: { name: "甲" }, combatBuff: {}, gates });
+    for (const word of ["出招", "锦囊", "易位", "抽身", "约6成", "腹余3"]) expect(html).toContain(word);
+    expect(html).not.toContain("用道具");
+  });
+  it("切磋时抽身一门作拱手", () => {
+    const html = panelHtml({ selecting: true, phase: "select", npc: { name: "甲" }, combatBuff: {}, gates: { ...gates, withdraw: { allowed: true, label: "拱手" } } });
+    expect(html).toContain("拱手");
+  });
+  it("抽身而去、拱手认输各有收场措辞", () => {
+    expect(panelHtml({ outcome: "withdraw", phase: "result", endNote: "withdraw" })).toContain("你抽身而去");
+    expect(panelHtml({ outcome: "lose", phase: "result", endNote: "yield" })).toContain("你拱手认输");
+  });
+});

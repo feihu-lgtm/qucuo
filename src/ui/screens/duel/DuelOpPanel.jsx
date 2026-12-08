@@ -5,6 +5,7 @@ import { MOVE_TYPE } from "../../../domain/rules/combat/moveTypes.js";
 import { MoveButton } from "./MoveButton.jsx";
 import { TYPE_ICON, styles } from "./duelShared.js";
 import { THEME_VARS } from "../../../utils/theme.js";
+import BattleGates from "./BattleGates.jsx";
 
 // 胜负标语与收尾按钮按战斗性质分档（#667）：切磋是点到为止（不伤人命，但赢了照样有战利品）；地宫遭遇战与镇宫首领战
 // 是真打，赢了即清场/通关——沿用「切磋已分胜负」会让玩家以为没打出结果。
@@ -19,15 +20,19 @@ export default function DuelOpPanel({
   npc,
   selecting, phase, outcome, error, round, combatBuff,
   moveset, playerEnergy, playerDefenseBroken, onSelectMove, onInspect,
-  battleItems, showItemPanel, onToggleItemPanel, onUseItem,
+  battleItems, onUseItem,
+  gates = null, onWithdraw, endNote = null,
   npcMovesetLocal, revealedNpcMoves,
   onContinue, onClose,
 }) {
   const wording = DUEL_WORDING[kind] || DUEL_WORDING.spar;
+  // BATTLE-3：抽身而去与拱手认输各有收场措辞
+  const endLabel = endNote === "withdraw" ? "◆ 你抽身而去" : endNote === "yield" ? "◆ 你拱手认输" : null;
+  const usableMoves = moveset.filter((m) => !(m.energyCost > playerEnergy[0]) && !(m.type === MOVE_TYPE.DEFENSE && playerDefenseBroken)).length;
   return (
     <div className="duel-op" style={styles.opSection}>
       <div style={styles.sectionLabel(THEME_VARS)}>
-        {selecting ? "◆ 请出招" : outcome ? (outcome === "win" ? wording.win : wording.lose) : "◆ 结算中"}
+        {selecting ? "◆ 请拿主意" : outcome ? (endLabel || (outcome === "win" ? wording.win : wording.lose)) : "◆ 结算中"}
       </div>
 
       {selecting && (
@@ -45,62 +50,44 @@ export default function DuelOpPanel({
               ].filter(Boolean).join("，")}
             </div>
           ) : null}
-          <div className="duel-move-grid" style={styles.moveGrid}>
-            {moveset.map((move, i) => {
-              const blockedByRepeat = move.type === MOVE_TYPE.DEFENSE && playerDefenseBroken;
-              return (
-                <MoveButton key={move.id || i} move={move}
-                  disabled={move.energyCost > playerEnergy[0] || blockedByRepeat} onClick={() => onSelectMove(move)}
-                  onInspect={() => onInspect({ ...move, side: "你" })} />
-              );
-            })}
-          </div>
-
-          {/* ── 战斗内道具栏：服药消耗本回合行动，对方照常出招 ── */}
-          <div style={styles.itemBarRow}>
-            <span
-              onClick={() => battleItems.length > 0 && onToggleItemPanel()}
-              style={styles.itemToggle(THEME_VARS, battleItems.length === 0)}
-              title={battleItems.length === 0 ? "身上没有可在战斗中服用的丹药" : "服药消耗本回合，对方照常出招"}>
-              {showItemPanel ? "▾" : "▸"} ⊙ 用道具{battleItems.length > 0 ? `（${battleItems.length}）` : "（无）"}
-            </span>
-          </div>
-          {showItemPanel && battleItems.length > 0 && (
-            <div style={styles.itemGrid}>
-              {battleItems.map(({ item, total }) => {
-                const c = item.consumable || {};
-                const effBits = [];
-                if (c.hpRestore) effBits.push(`回血${Math.round(c.hpRestore * 100)}%`);
-                if (c.energyRestore) effBits.push(`回气${c.energyRestore}`);
-                if (c.dispel || c.dispelAll) effBits.push("解异常");
-                if (c.rebirthOnce) effBits.push("假死保命");
-                return (
-                  <div key={item.name} onClick={() => onUseItem(item)}
-                    style={styles.itemBtn(THEME_VARS, item.quality)}
-                    title={item.desc || ""}>
-                    <div style={styles.itemName}>{item.name} ×{total}</div>
-                    <div style={styles.itemEff(THEME_VARS)}>{effBits.join(" · ")}</div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* 敌招迷雾：用过才揭示，可点开详细察看 */}
-          <div style={styles.enemyStripLabel(THEME_VARS)}>{npc.name}的招式（用过才可察看）</div>
-          <div style={styles.enemyStrip}>
-            {npcMovesetLocal.map((m, i) => {
-              const revealed = revealedNpcMoves.has(m.id);
-              return (
-                <div key={m.id || i}
-                  onClick={revealed ? () => onInspect({ ...m, side: npc.name }) : undefined}
-                  style={styles.enemyChip(THEME_VARS, revealed)}
-                  title={revealed ? "点击详细察看" : "尚未见识过这一招"}>
-                  {revealed ? `${TYPE_ICON[m.type]} ${m.name}` : "？ 未知"}
+          {/* BATTLE-3 四门：出招 · 锦囊 · 易位 · 抽身，原地变换（旧的可展开道具栏退役） */}
+          <BattleGates
+            moveCount={usableMoves}
+            satchel={gates?.satchel}
+            onUseItem={onUseItem}
+            withdraw={gates?.withdraw}
+            onWithdraw={onWithdraw}
+            renderMoves={() => (
+              <>
+                <div className="duel-move-grid" style={styles.moveGrid}>
+                  {moveset.map((move, i) => {
+                    const blockedByRepeat = move.type === MOVE_TYPE.DEFENSE && playerDefenseBroken;
+                    return (
+                      <MoveButton key={move.id || i} move={move}
+                        disabled={move.energyCost > playerEnergy[0] || blockedByRepeat} onClick={() => onSelectMove(move)}
+                        onInspect={() => onInspect({ ...move, side: "你" })} />
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
+
+                {/* 敌招迷雾：用过才揭示，可点开详细察看 */}
+                <div style={styles.enemyStripLabel(THEME_VARS)}>{npc.name}的招式（用过才可察看）</div>
+                <div style={styles.enemyStrip}>
+                  {npcMovesetLocal.map((m, i) => {
+                    const revealed = revealedNpcMoves.has(m.id);
+                    return (
+                      <div key={m.id || i}
+                        onClick={revealed ? () => onInspect({ ...m, side: npc.name }) : undefined}
+                        style={styles.enemyChip(THEME_VARS, revealed)}
+                        title={revealed ? "点击详细察看" : "尚未见识过这一招"}>
+                        {revealed ? `${TYPE_ICON[m.type]} ${m.name}` : "？ 未知"}
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          />
         </>
       )}
 

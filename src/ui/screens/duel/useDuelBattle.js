@@ -19,6 +19,7 @@ import { resolveCombatBuff } from "../../../utils/buffSystem.js";
 import { effectiveMaxHp } from "../../../domain/data/kungfu/qucuoKungfu.js";
 import { listBattleItems, consumablePseudoMove } from "./battleItems.js";
 import { addDodgeStealNote, excludeDodgeStolenItems, useDuelDodgeSteal } from "../useDuelDodgeSteal.js";
+import { battleGatesView, idleMove, takeItemPlan, withdrawPlan, BACK_EXPOSED_MUL } from "../../../store/battleGatesView.js";
 
 // 把装备特效叠进本回合招式。原则：招式自带的标志位优先（玩家主动选的招 >
 // 被动装备增益），装备只补招式尚未拥有的字段——不覆盖、不叠加数值，避免
@@ -26,7 +27,7 @@ import { addDodgeStealNote, excludeDodgeStolenItems, useDuelDodgeSteal } from ".
 // 攻击招也能挂上内伤印；但配一个已经自带更高层内伤印的招时，以招式的为准。
 // mergeMoveWithEquip / tickCostPenalty 与 teamBattleEngine.js 共用一份实现。
 
-export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills = [], onFinish }) {
+export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills = [], onFinish, kind = "spar" }) {
   // 战前餐 buff（消耗品系统第3步）：进场一次性应用。resolveCombatBuff 把 pendingCombatBuff
   // 规整成 { waigong, moveMul, energyBonus, hpBonusRatio }。起手血/气在这里落到初始 state 上，
   // waigong/moveMul 在每回合结算时叠进玩家攻击（见 handleSelectMove）。
@@ -94,6 +95,11 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   // 在战斗外吃更合理，战斗内不列出（见下方 isBattleUsableConsumable 过滤）。
   const [usedItems, setUsedItems] = useState([]);
   const [showItemPanel, setShowItemPanel] = useState(false);
+  // BATTLE-3 四门：锦囊的腹余与丹毒、抽身已试几次、收场是拱手还是抽身
+  const [bellyUsed, setBellyUsed] = useState(0);
+  const [pillDose, setPillDose] = useState({});
+  const [withdrawAttempts, setWithdrawAttempts] = useState(0);
+  const [endNote, setEndNote] = useState(null);
   // 假死保命（消耗品版 rebirthOnce）：本场是否已备好续命、是否已触发
   const consumableRebirthArmedRef = useRef(false);
   const consumableRebirthUsedRef = useRef(false);
@@ -108,6 +114,10 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   const moveset = playerMovesetLocal;
 
   const battleItems = listBattleItems(playerInv, usedItems);
+  const gates = battleGatesView({
+    npc, playerChar, kind, playerInv, usedItems, bellyUsed, pillDose,
+    playerHp, playerStatus, withdrawAttempts,
+  });
 
   const [error, setError] = useState(null);
 
@@ -115,7 +125,9 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   // playerMove 是由该消耗品即时效果构造出的临时"疗伤型"状态招（见 handleUseItem），
   // 走完全相同的结算主体——玩家服药这回合 NPC 照常出招攻击，净值决定续航（复用项目
   // 既有"疗伤"家族的博弈设计，不新增特殊分支）。结算成功后记录进 usedItems 供扣背包。
-  const handleSelectMove = (playerMove, consumedItem = null) => {
+  // opts.pre：锦囊先于招式生效（先回血再挨打）；opts.backExposed：抽身未成，对方攻招打在背后空门；
+  // opts.shielded：策马未成，坐骑替你挨了这一招。
+  const handleSelectMove = (playerMove, consumedItem = null, opts = {}) => {
     if (phase !== "select") return;
     setError(null);
     setPhase("resolving");
@@ -127,6 +139,17 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       // 都是空的（数据严重残缺），它会返回null。此时不能把 undefined 送进 resolveTurn
       // （会读 move.type 崩 → 黑屏），显式抛一句能被下方catch接住的错，退回select。
       if (!npcMove) throw new Error("这个对手没有可用的招式（NPC数据残缺），已中止本回合");
+      const pre = opts.pre || null;
+      let hpNow = playerHp;
+      let energyNow = playerEnergy;
+      let statusNow = playerStatus;
+      if (pre) {
+        hpNow = [Math.min(playerHp[1], playerHp[0] + Math.round(playerHp[1] * (pre.hpRestore || 0))), playerHp[1]];
+        energyNow = [Math.min(10, playerEnergy[0] + (pre.energyRestore || 0)), playerEnergy[1]];
+        if (pre.dispel) statusNow = dispelControlDrain(statusNow);
+        if (pre.dispelMarks) statusNow = { ...statusNow, mark: null };
+        if (pre.qiluan) statusNow = applyStatus(statusNow, "气乱");
+      }
 
       // 攻击输出 = (基础攻击力+装备攻击力) × 招式倍率 × 体魄系数；
       // 防御力 = (基础防御力+装备防御力) × 防御系数(招式) × 根骨系数，从攻击输出里
@@ -154,7 +177,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       }
       const sideA = {
         move: playerMoveEquipped, special: playerEffSpecial, waigong: playerChar.waigong, neigong: playerChar.neigong,
-        baseAtk: playerBaseAtk, equipAtk: playerEquipAtk, equipDef: playerEquipDef, hp: playerHp, energy: playerEnergy, statusSlots: playerStatus,
+        baseAtk: playerBaseAtk, equipAtk: playerEquipAtk, equipDef: playerEquipDef, hp: hpNow, energy: energyNow, statusSlots: statusNow,
         lastCounterSuccess: playerLastCounter, pendingAtkBonus: playerPendingAtk, costPenalty: playerCostPenalty?.value ?? 0,
         lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null,
       };
@@ -171,25 +194,29 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       };
 
       const result = resolveTurn(sideA, sideB);
+      if (opts.backExposed && result.damageToA > 0) result.damageToA = Math.round(result.damageToA * BACK_EXPOSED_MUL);
+      if (opts.shielded) result.damageToA = 0;
+      if (pre?.note) result.notes.unshift(pre.note);
+      if (opts.note) result.notes.unshift(opts.note);
       addDodgeStealNote(result, playerMoveEquipped, npc.carriedItems, tryStealOnDodge);
       // 博弈层的生命消耗（selfSacrifice）跟对方伤害是两件独立的事，一起扣；疗伤回血（hpRestore）
       // 同回合一并结算——净值决定生死（一边疗伤一边挨打，回血抵掉多少算多少），并夹在 0~上限之间
-      const newPlayerHp = Math.max(0, Math.min(playerHp[1], playerHp[0] - result.damageToA - result.selfHpCostA + (result.hpRestoreA || 0)));
+      const newPlayerHp = Math.max(0, Math.min(hpNow[1], hpNow[0] - result.damageToA - result.selfHpCostA + (result.hpRestoreA || 0)));
       const newNpcHp = Math.max(0, Math.min(npcHp[1], npcHp[0] - result.damageToB - result.selfHpCostB + (result.hpRestoreB || 0)));
       // 冻气：本回合被封住回气的一方，正向能量增量（回气/应对回气）作废，只保留消耗
       let deltaA = result.energyDeltaA, deltaB = result.energyDeltaB;
       if (playerFrozen && deltaA > 0) deltaA = 0;
       if (npcFrozen && deltaB > 0) deltaB = 0;
-      const newPlayerEnergy = Math.max(0, Math.min(10, playerEnergy[0] + deltaA));
+      const newPlayerEnergy = Math.max(0, Math.min(10, energyNow[0] + deltaA));
       const newNpcEnergy = Math.max(0, Math.min(10, npcEnergy[0] + deltaB));
 
-      let newPlayerStatus = playerStatus;
+      let newPlayerStatus = statusNow;
       let newNpcStatus = npcStatus;
       // 免控（不动明王杵 immuneControl）：装备此特效者，控制/掉血/印记类状态施加全部无效
       // 学会的免控武学（冰心掌、药息）出手这一回合同样免控。
       const playerImmune = !!(playerEquipEffects?.immuneControl || playerMoveEquipped.immuneControl);
       const npcImmune = !!(npcEquipEffects?.immuneControl || npcMoveEquipped.immuneControl);
-      if (result.statusAppliedToA && !playerImmune) newPlayerStatus = applyStatus(playerStatus, result.statusAppliedToA);
+      if (result.statusAppliedToA && !playerImmune) newPlayerStatus = applyStatus(statusNow, result.statusAppliedToA);
       if (result.statusAppliedToB && !npcImmune) newNpcStatus = applyStatus(npcStatus, result.statusAppliedToB);
       // ── 印记（第三批）：叠印 / 被引爆清空 / 运功自解 ──
       // 叠印：对方状态招在我方身上积内伤印（免控者不吃印）
@@ -309,8 +336,12 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       // 服药回合结算成功 → 登记这件消耗品，战斗结束时从背包扣除。假死保命类
       // （_armRebirth）不产生即时数值，只是把本场"续命一次"的开关备好，真正生效
       // 在下方 finalPlayerHp<=0 的判定里。
+      // 出过一招，抽身累计清零（宝可梦口径）
+      if (!playerMove.fromItem && playerMove.type === MOVE_TYPE.ATTACK) setWithdrawAttempts(0);
       if (consumedItem) {
         setUsedItems(prev => [...prev, consumedItem.name]);
+        if (consumedItem.kind === "丹药") setPillDose(d => ({ ...d, [consumedItem.name]: (d[consumedItem.name] || 0) + 1 }));
+        else if (consumedItem.bellyCost) setBellyUsed(b => b + consumedItem.bellyCost);
         if (consumedItem._armRebirth) consumableRebirthArmedRef.current = true;
       }
 
@@ -343,10 +374,31 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   // 交给 handleSelectMove 走正常回合结算——服药这回合玩家不攻击，NPC 照常出招，
   // 净值决定续航（跟项目既有"疗伤"招式一个模型）。只处理 A 档即时效果：
   //   hpRestore（比例回血）/ energyRestore（回气）/ 解异常（dispelSelf）/ 假死保命（armRebirth）。
+  // BATTLE-3 锦囊：丹药照丹药自带、膳食照菜谱自带的数值，先于招式生效；占腹余、计丹毒。
+  // 这一回合你只顾着吃，出的是一个空招，对方照常出手。
   const handleUseItem = (invItem) => {
     if (phase !== "select") return;
-    const { pseudoMove, armRebirth } = consumablePseudoMove(invItem);
-    handleSelectMove(pseudoMove, { name: invItem.name, _armRebirth: armRebirth });
+    const plan = takeItemPlan(invItem, { bellyUsed, pillDose, round, takenSoFar: usedItems.length });
+    if (!plan.ok) return;
+    handleSelectMove(idleMove(`服「${invItem.name}」`), { name: invItem.name, _armRebirth: plan.armRebirth, kind: plan.kind, bellyCost: plan.bellyCost }, { pre: plan.pre });
+  };
+  void consumablePseudoMove; // 旧的服药构造保留给 2v2 团战与既有测试，单挑改走锦囊
+
+  // BATTLE-3 抽身与拱手：切磋拱手当场认输；抽身按成算掷一次，退成即收场，退不成白费一回合
+  const handleWithdraw = (methodId) => {
+    if (phase !== "select" || !gates.withdraw.allowed) return;
+    const plan = withdrawPlan(gates.withdraw, methodId, { npcName: npc.name, round, attempts: withdrawAttempts + 1 });
+    if (!plan) return;
+    if (plan.itemName) setUsedItems(prev => [...prev, plan.itemName]);
+    if (plan.yield || plan.success) {
+      setEndNote(plan.yield ? "yield" : "withdraw");
+      setOutcome(plan.yield ? "lose" : "withdraw");
+      setLastResult(null);
+      setPhase("result");
+      return;
+    }
+    setWithdrawAttempts(withdrawAttempts + 1);
+    handleSelectMove(idleMove(plan.label), null, { backExposed: !plan.shielded, shielded: plan.shielded, note: plan.note });
   };
 
   const handleContinue = () => {
@@ -383,10 +435,10 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   return {
     // 区块组件要读的状态
     playerHp, playerEnergy, npcHp, npcEnergy, round, phase, outcome,
-    battleLog, error, moveset, battleItems, showItemPanel,
+    battleLog, error, moveset, battleItems, showItemPanel, gates, endNote,
     npcMovesetLocal, revealedNpcMoves, inspectMove, playerDefenseBroken, combatBuff,
     // 区块组件要调的处理
     setShowItemPanel, setInspectMove,
-    handleSelectMove, handleUseItem, handleContinue, handleClose,
+    handleSelectMove, handleUseItem, handleWithdraw, handleContinue, handleClose,
   };
 }
