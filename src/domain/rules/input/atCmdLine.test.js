@@ -15,15 +15,9 @@ describe("atCmdLine：主屏命令行写明 @对象", () => {
     expect(atCmdLine("拔刀砍他一刀", "苏唐", { speech: true })).toBe("> 我 @苏唐 说：拔刀砍他一刀");
     expect(atCmdLine("你好", "苏唐", { speech: false })).toBe("> 我 @苏唐：你好");
   });
-  it("@名字 后没有分隔符时是更长的称呼，原样保留", () => {
-    expect(atCmdLine("@元朵朵的师父，你好", "元朵朵", { speech: true })).toBe("> 我 @元朵朵 说：@元朵朵的师父，你好");
-  });
-  it("@名字 后紧跟叹号问号等标点也算分隔", () => {
-    expect(atCmdLine("@元朵朵！你在吗？", "元朵朵", { speech: true })).toBe("> 我 @元朵朵 说：你在吗？");
-    expect(atCmdLine("@元朵朵?在吗", "元朵朵", { speech: true })).toBe("> 我 @元朵朵 说：在吗");
-  });
-  it("原话自带 @名字 时不重复", () => {
-    expect(atCmdLine("@元朵朵 你好呀", "元朵朵", { speech: true })).toBe("> 我 @元朵朵 说：你好呀");
+  it("对象只认胶囊，正文一字不动（不解析正文里手打的 @）", () => {
+    expect(atCmdLine("你在吗？", "元朵朵", { speech: true })).toBe("> 我 @元朵朵 说：你在吗？");
+    expect(atCmdLine("@苏唐 你好", "元朵朵", { speech: true })).toBe("> 我 @元朵朵 说：@苏唐 你好");
   });
 });
 
