@@ -83,6 +83,7 @@ function runMidnightGauntlet(state, foes, seedNum) {
   const player = buildPlayerUnit({
     playerChar: char, playerInv: inv || [], playerMoveset: char?.moveset || [],
     combatBuff: resolveCombatBuff(char?.pendingCombatBuff), playerSkills: skills || [],
+    varTree: state.varTree, // COOK-12 厨艺功法战斗加成（Review 修：子夜车轮战原先漏传，加成丢失）
   });
   const enemies = foes.map((npc, i) => buildEnemyUnit(ensureNpcCombatData(npc, { levelCap: npc.levelCap || 2 }), i));
   const { state: fin, log } = autoRunGauntlet(createGauntlet({ allies: [player], enemies, carryHp: true }), { seed: seedNum >>> 0 });

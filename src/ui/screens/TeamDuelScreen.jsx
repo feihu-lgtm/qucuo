@@ -15,7 +15,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { MOVE_TYPE } from "../../domain/rules/combat/moveTypes.js";
 import { runTeamTurn, decideUnitMove, decideUnitTarget, checkBattleOver } from "../../domain/rules/combat/teamBattleEngine.js";
-import { FIELD_MAX, refillField } from "../../domain/rules/combat/gauntlet.js";
+import { FIELD_MAX, refillField, refillAllyField, PLAYER_UNIT_ID } from "../../domain/rules/combat/gauntlet.js";
 import { GauntletRelay } from "./duel/GauntletRelay.jsx";
 import { buildPlayerUnit, buildLeopardUnit, buildEnemyUnit } from "../../domain/rules/combat/teamUnits.js";
 import { gameStore } from "../../store/gameStore.js";
@@ -83,7 +83,8 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   const [usedItems, setUsedItems] = useState([]); // COOK-5：已用道具名列表，结束随 onFinish 第五参真扣背包
   const battleItems = listTeamBattleItems(playerInv, usedItems);
 
-  const playerUnit = allyUnits[0];
+  // 按真实身份取玩家单位（id = "player"），不按 0 号位
+  const playerUnit = allyUnits.find((u) => u.id === PLAYER_UNIT_ID) || allyUnits[0];
   const leopardUnit = allyUnits[1]; // 第一位伙伴（变量名沿用雪豹时代）；无伙伴时为 undefined
   const autoAllyUnits = allyUnits.slice(2); // 其余伙伴恒托管
   const partnerName = leopardUnit?.name || "队友";
@@ -178,7 +179,8 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
       const withHist = (units) => units.map(u => intents[u.id]?.move
         ? { ...u, history: [...(u.history || []), intents[u.id].move.type] }
         : u);
-      const { field: nextAlly, queue: nextAllyQueue } = refillField(withHist(updatedAlly), allyQueueRef.current);
+      // 己方替补只补同伴空位，玩家那一格倒了也留着（Review 修：替补顶进 0 号位被当成玩家结算）
+      const { field: nextAlly, queue: nextAllyQueue } = refillAllyField(withHist(updatedAlly), allyQueueRef.current);
       allyQueueRef.current = nextAllyQueue;
       const { field: nextEnemy, queue: enemyQueue } = refillField(withHist(updatedEnemy), enemyQueueRef.current);
       enemyQueueRef.current = enemyQueue;

@@ -41,6 +41,19 @@ export function refillField(field, queue, fieldMax = FIELD_MAX) {
   return { field: next, queue: pending, fallen, entered };
 }
 
+// 己方替补（COMP-1 团战，Review 修）：玩家单位（id = "player"）永远钉在原位——倒了也留着倒地态，
+// 绝不让替补顶进玩家那一格（否则结算时把替补的招式与余血当成玩家的）。只有同伴的空位由队列补，
+// 同伴最多占 fieldMax - 1 格。没有玩家单位（纯同伴阵）时照常 refillField。
+export const PLAYER_UNIT_ID = "player";
+export function refillAllyField(field, queue, fieldMax = FIELD_MAX) {
+  const list = Array.isArray(field) ? field : [];
+  const player = list.find((u) => u?.id === PLAYER_UNIT_ID);
+  if (!player) return refillField(list, queue, fieldMax);
+  const others = list.filter((u) => u?.id !== PLAYER_UNIT_ID);
+  const res = refillField(others, queue, Math.max(0, fieldMax - 1));
+  return { ...res, field: [player, ...res.field] };
+}
+
 const sumMaxHp = (units) => units.reduce((s, u) => s + (u.hp?.[1] || 0), 0);
 const splitField = (units, fieldMax) => ({ field: units.slice(0, fieldMax), queue: units.slice(fieldMax) });
 

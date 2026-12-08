@@ -6,7 +6,7 @@ import {
   FIELD_MAX, GAUNTLET_PHASE, refillField, createGauntlet, stepGauntlet, appendMoveHistory,
   breatherHeal, nextWave, addLoot, sideVitality, autoRunGauntlet, survivorsOf,
 } from "./gauntlet.js";
-import { conflictWaves, rollWorldConflict } from "./gauntlet.js";
+import { conflictWaves, PLAYER_UNIT_ID, refillAllyField, rollWorldConflict } from "./gauntlet.js";
 
 const unit = (id, side, hp = [100, 100]) => ({ id, name: id, side, alive: hp[0] > 0, hp: [...hp], energy: [10, 10] });
 const down = (u) => ({ ...u, alive: false, hp: [0, u.hp[1]] });
@@ -261,5 +261,35 @@ describe("Review 回归：回合上限判胜按开局总气血", () => {
     g = stepGauntlet(g, {}).state;
     expect(g.fallen).toEqual([]);
     expect(g.enemyField[0].alive).toBe(false);
+  });
+});
+
+describe("refillAllyField：玩家那一格倒了也不被替补顶掉（PR #952 Review）", () => {
+  const u = (id, alive = true) => ({ id, name: id, alive, hp: alive ? [10, 10] : [0, 10] });
+  it("玩家先倒：留在原位（倒地态），替补只补同伴空位", () => {
+    const { field, queue } = refillAllyField([u(PLAYER_UNIT_ID, false), u("ally1")], [u("sub1"), u("sub2")]);
+    expect(field.map((x) => x.id)).toEqual([PLAYER_UNIT_ID, "ally1"]);
+    expect(field[0].alive).toBe(false);
+    expect(queue.map((x) => x.id)).toEqual(["sub1", "sub2"]);
+  });
+  it("同伴倒下：替补原位顶上，玩家不动", () => {
+    const { field, queue } = refillAllyField([u(PLAYER_UNIT_ID), u("ally1", false)], [u("sub1")]);
+    expect(field.map((x) => x.id)).toEqual([PLAYER_UNIT_ID, "sub1"]);
+    expect(queue).toEqual([]);
+  });
+  it("玩家与同伴都倒：同伴空位由替补补上，玩家仍是倒地态不被冒名", () => {
+    const { field } = refillAllyField([u(PLAYER_UNIT_ID, false), u("ally1", false)], [u("sub1")]);
+    expect(field.map((x) => [x.id, x.alive])).toEqual([[PLAYER_UNIT_ID, false], ["sub1", true]]);
+  });
+  it("没有玩家单位：照常替补", () => {
+    const { field } = refillAllyField([u("a", false), u("b")], [u("c")]);
+    expect(field.map((x) => x.id)).toEqual(["c", "b"]);
+  });
+  it("团战屏按真实身份取玩家单位、己方替补走 refillAllyField", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/ui/screens/TeamDuelScreen.jsx", "utf8");
+    expect(src).toContain("const playerUnit = allyUnits.find((u) => u.id === PLAYER_UNIT_ID)");
+    expect(src).toContain("refillAllyField(withHist(updatedAlly), allyQueueRef.current)");
+    expect(src).not.toMatch(/refillField\(withHist\(updatedAlly\)/);
   });
 });

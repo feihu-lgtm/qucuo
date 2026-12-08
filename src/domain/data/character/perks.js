@@ -71,15 +71,6 @@ export const LEGAL_PERK_EFFECT_KEYS = Object.freeze([
   "potentialGainBonus",
 ]);
 
-export const PLAYER_PERK_BRANCHES = Object.freeze([
-  "交涉舌辩",
-  "武道杀伐",
-  "灶艺食道",
-  "商贸人情",
-  "暗流诡道",
-  "江湖历练",
-]);
-
 // 24 主角成长 Perk（6 分支 × 4）
 export const PLAYER_PERKS = Object.freeze([
   // 1. 交涉舌辩

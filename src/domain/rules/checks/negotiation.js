@@ -10,8 +10,6 @@ export const NEGOTIATION_DC = Object.freeze({
   extreme: 120,
 });
 
-export const NEGOTIATION_TACTICS = Object.freeze(["情理", "利诱", "威慑", "随从出面"]);
-
 export const TACTIC_MOD = Object.freeze({
   match: 10,
   neutral: 0,

@@ -26,10 +26,6 @@ export function getCoreCompanion(idOrName) {
   return CORE_COMPANION_BY_NAME[stripped] || null;
 }
 
-export function isCoreCompanion(idOrName) {
-  return getCoreCompanion(idOrName) !== null;
-}
-
 function resolveTrustKey(companionState, keyOrName) {
   if (!keyOrName) return null;
   if (companionState?.[keyOrName]) return keyOrName;

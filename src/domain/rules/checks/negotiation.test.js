@@ -14,9 +14,11 @@ import {
   createNegotiationSession,
   degradeNegotiationToL0,
 } from "./negotiationBudget.js";
-import { climaxTalkBlock, CLIMAX_TALK_STAT } from "../../../plugins/dungeon/rules/feastClimax.js";
 import { probeMidnightResolve } from "../../../features/festival/paomaMidnight.js";
 
+// 宴席压轴旧门槛（feastClimax.CLIMAX_TALK_STAT = 6）。地宫插件内的文解闸对照测试在
+// plugins/dungeon/rules/feastClimax.negotiation.test.js（主干测试不越界 import 地宫，DUNGEON-1 B）。
+const FEAST_LEGACY_DC = 6;
 const mkVarTree = (successes = 0, achieved = false) => ({
   世界: { 灶艺: { checks: { 口才: { successes, achieved } } } },
 });
@@ -30,13 +32,11 @@ describe("NEGOT-1 & NEGOT-2 全域交涉引擎与零退化回归单测", () => {
     const feastRes = resolveNegotiation({
       char: { special: { 魅力: 6, 智谋: 1 } },
       varTree: mkVarTree(0, false),
-      dc: legacyDcToNegotiationDc(CLIMAX_TALK_STAT),
+      dc: legacyDcToNegotiationDc(FEAST_LEGACY_DC),
       level: "L0",
       tacticFit: "neutral",
     });
     expect(feastRes).toMatchObject({ score: 33, success: true, band: "guaranteed_success" });
-    expect(climaxTalkBlock({ char: { special: { 魅力: 6, 智谋: 1 } }, varTree: mkVarTree(0, false) }, { type: "heist", npc: "劫匪" })).toBeNull();
-    expect(climaxTalkBlock({ char: { special: { 魅力: 0, 智谋: 1 } }, varTree: mkVarTree(0, false) }, { type: "heist", npc: "劫匪" })).not.toBeNull();
 
     const midnightRes = resolveNegotiation({
       char: { special: { 魅力: 7, 智谋: 1 } },
