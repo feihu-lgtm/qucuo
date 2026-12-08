@@ -18,6 +18,7 @@ import { registerMemoryFact, normalizeMemoryText } from "./postCommit/memoryFact
 import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { warmTalkAffection } from "./postCommit/talkWarmth.js";
 import { memoryLedgerResult } from "../../domain/rules/memory/memoryLedger.js";
+import { fillLedgerDetailsInBackground } from "../ports/ledgerDetail.js";
 import { burnIntimateTicket, recordIntimateScene, stampPrivateScene } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
@@ -230,10 +231,15 @@ export function commitRound(d) {
     activeTarget: d.activeTarget, talkTarget: d.talkTarget, settleNpc: d.settleNpc,
     presentNames: systemAcceptedNames, time: d.time,
   }));
-  applyPostResult(d, memoryLedgerResult({ // 谁记了什么：新心账补具体内容，落「账」行
-    beforeTree: memoryBefore, afterTree: d.getGameState?.()?.varTree, cmd: d.cmd, prose: d.p?.output || [],
-    isTalk: d.isTalk, playerName: d.char?.name || "",
-  }));
+  // 谁记了什么：落「账」行；新心账的具体内容交记账模型后台补写（不用正则摘原话）
+  const ledgerRes = memoryLedgerResult({ beforeTree: memoryBefore, afterTree: d.getGameState?.()?.varTree, playerName: d.char?.name || "" });
+  applyPostResult(d, ledgerRes);
+  if (ledgerRes?.detailJobs?.length) {
+    fillLedgerDetailsInBackground({
+      jobs: ledgerRes.detailJobs, cmd: d.cmd, narration: (d.p?.output || []).join("\n"), isTalk: d.isTalk,
+      apiCfg: d.apiCfg, ai: d.ai, setVarTree: d.setVarTree, setLog: d.setLog, isStale: d.isStale,
+    });
+  }
   applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 
   if (roundNoteBefore && d.setRoundNotes) {
