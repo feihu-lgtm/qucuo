@@ -447,6 +447,11 @@ async function runTurnSteps(ctx, cmd, opts) {
       : (singleCallIntimateConfirmed ? (gateInfo?.ticket || null) : null),
     intimateGateInfo: gateInfo,
     intimateSceneConfirmed: singleCallIntimateConfirmed,
+    // 双调用：判官真执行了门禁对象的亲密动作（与 gateInfo.npc 一致）才透出受控 NPC，供私密立绘门控；
+    // 不看 ticket 有无——免票达阈值同样算，带票但判官跳过（前提未成/对象不符）不算
+    judgeIntimateNpc: deps.judgePipelineActive && judgeVerdict?.intimateCtxExecuted === true
+      && judgeVerdict?.intimateCtxNpc && judgeVerdict.intimateCtxNpc === gateInfo?.npc
+      ? judgeVerdict.intimateCtxNpc : null,
     derivedRespondedNpcs: deps.derivedRespondedNpcs || null,
     intakeTargets: deps.intakeTargets || null,
     intakeRefIds: deps.intakeRefIds || null,

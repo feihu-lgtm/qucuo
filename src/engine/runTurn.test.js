@@ -1024,4 +1024,78 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
   });
+
+  // #966 Review：双调用模式的私密现场标记只认「判官已执行 + 受控 NPC 一致」，不看凭卡有无
+  const runDualIntimate = async ({ affection, inv = [], world = {}, action = {}, human = false }) => {
+    const { companionNpcEntry, migrateCompanionState } = await import("../domain/rules/companion/companion.js");
+    const companionState = migrateCompanionState({
+      snowLeopard: { unlocked: true, form: "human", humanName: "白栖雪", data: { name: "白栖雪", id: "comp_snow", levelCap: 4 } },
+    });
+    // human：用常人苏唐（凭卡只对非兽身生效）；默认用雪豹人形
+    const entry = human ? { name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } } : companionNpcEntry(companionState, "snowLeopard", { party: true });
+    const who = human ? "苏唐" : "白栖雪";
+    const room = { name: "鱼定村", exits: [], npcs: [entry], items: [] };
+    const varTree = { 角色: { [human ? "苏唐" : "雪豹"]: { 好感度: affection } }, 世界: { ...world }, 主角: {} };
+    initGameStore({
+      room, varTree, time: 300, inv, flags: [], skills: [], companionState, questProgress: {}, convo: [], log: [],
+      char: { name: "测试主角", gender: "男", hp: [10, 10], special: { 魅力: 5, 气运: 5 }, neigong: 0, waigong: 0 },
+    });
+    const intakeJson = JSON.stringify({
+      read: `抱住${who}亲吻她`, refIds: [], proposals: [],
+      actions: [{ kind: "free_act", target: who, item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: `抱住${who}亲吻她`, useKind: "", intimate: true, ...action }],
+    });
+    const ai = {
+      chat: vi.fn(async (msgs, opts) => {
+        const text = String(opts?.systemPrompt || "") + "\n" + (msgs || []).map((m) => String(typeof m === "string" ? m : (m?.content ?? m?.text ?? ""))).join("\n");
+        if (text.includes("听意员")) return { text: intakeJson };
+        return { text: `${who}垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["${human ? "苏唐" : "雪豹"}"],"spontaneousPact":null}` };
+      }),
+    };
+    const { buildPresence } = await import("./prompt/index.js");
+    const ctx = createPlayTurnContext(ai, commitRound);
+    ctx.memory = null;
+    ctx.apiCfg = { ...ctx.apiCfg, extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, extractionModel: "e" };
+    ctx.prompt = { ...ctx.prompt, apiCfg: ctx.apiCfg, buildPresence, room, varTree, companionState, time: 300, nsfwOn: true };
+    const baseCallDeps = ctx.callDeps;
+    const g = () => gameStore.getState();
+    ctx.callDeps = () => ({
+      ...baseCallDeps(), apiCfg: ctx.apiCfg, room: g().room, varTree: g().varTree, inv: g().inv, companionState: g().companionState,
+      time: g().time, nsfwOn: true, setVarTree: gameActions.setVarTreeState, setRoom: gameActions.setRoom,
+    });
+    ctx.commitDeps = (turn) => ({
+      ...turn, cmd: `抱住${who}亲吻她`, time: g().time, room: g().room, char: g().char, inv: g().inv, skills: g().skills, dao: g().dao,
+      flags: g().flags, questProgress: g().questProgress, companionState: g().companionState, convo: g().convo, isTalk: false,
+      apiCfg: ctx.apiCfg, getGameState: () => g(),
+      setVarTree: gameActions.setVarTreeState, setRoom: gameActions.setRoom, setChar: gameActions.setChar, setInv: gameActions.setInv,
+      setFlags: gameActions.setFlags, setCompanionState: gameActions.setCompanionState, setTime: gameActions.setTime,
+      setConvo: gameActions.setConvo, setPot: gameActions.setPot, setExp: gameActions.setExp, setDao: gameActions.setDao,
+      setSkills: gameActions.setSkills, setQuestProgress: gameActions.setQuestProgress, addLog: () => {},
+    });
+    const res = await playTurn(ctx, `抱住${who}亲吻她`);
+    return { res, entry, after: g(), ctx };
+  };
+
+  it("双调用：存档已有 null 现场标记后，达阈值免票亲密（判官执行）仍写标记并切私密立绘", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const { res, entry, after } = await runDualIntimate({ affection: 90, world: { 私密现场: null } });
+    expect(res.ok).toBe(true);
+    expect(after.inv.some((it) => (it?.name || it) === "女眷一次卡·不可拒绝")).toBe(false); // 全程无凭卡
+    expect(after.varTree.世界.私密现场).toMatchObject({ npc: "雪豹", place: "鱼定村", turn: 300 });
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
+  });
+
+  it("双调用：带凭卡的亲密动作前提未成、被判官跳过时，不写现场标记、不切私密立绘", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const ticket = { id: "tk", name: "女眷一次卡·不可拒绝", category: "misc" };
+    // 对照：前提成立时凭卡放行、判官执行 → 切私密（证明凭卡这条路在本夹具里是通的）
+    const ok = await runDualIntimate({ human: true, affection: 10, inv: [ticket] });
+    expect(ok.after.varTree.世界.私密现场).toMatchObject({ npc: "苏唐" });
+    // 前提未成（遇敌却没遇敌）→ 判官跳过：verdict 不焚卡，旧逻辑却因 deps 兜底 ticket 误写标记
+    const { after, entry } = await runDualIntimate({
+      human: true, affection: 10, inv: [ticket],
+      action: { condition: "遇敌", condition_text: "要是碰上" },
+    });
+    expect(after.varTree.世界.私密现场 ?? null).toBeNull();
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", entry, after))).not.toContain("私密_");
+  });
 });

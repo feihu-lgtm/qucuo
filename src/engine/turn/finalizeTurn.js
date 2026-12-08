@@ -29,6 +29,7 @@ export async function finalizeTurn({ ctx, trace, turn, turnOpts, opts, setPhase 
       intimateTicket: turn?.intimateTicket || null,
       intimateGateInfo: turn?.intimateGateInfo || null,
       intimateSceneConfirmed: !!turn?.intimateSceneConfirmed,
+      judgeIntimateNpc: turn?.judgeIntimateNpc || null, // 双调用：判官实际执行的亲密受控 NPC
       _trace: trace,
     });
     return result;
