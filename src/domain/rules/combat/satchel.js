@@ -3,20 +3,26 @@
 // 纯函数；战中只读物件 consumable，不改物件数据。
 import { BATTLE_TUNE } from "./battleTune.js";
 import { isBattleUsableConsumable } from "./battleItems.js";
+import { WINE_TAGS } from "../kitchen/chefErrand.js";
 
 const MEAT_RE = /肉|鸡|鸭|鹅|羊|牛|猪|肘|蹄|鱼|虾|蟹|排骨|腿|肠|驼|马奶|全席|大宴|锅庄|烤|卤|腊/;
 const SOUP_RE = /汤|羹|粥|茶/;
 const WINE_RE = /酒/;
+const DISH_TAGS = new Set(["菜品", "宴席", "名菜", "素斋", "素", "荤"]);
 
 const tagsOf = (item) => (Array.isArray(item?.tags) ? item.tags : []);
-const isFood = (item) => item?.category === "food" || item?.category === "drink" || tagsOf(item).some((t) => t === "食品" || t === "宴席" || t === "名菜" || t === "药酒");
+const isFood = (item) => item?.category === "food" || item?.category === "drink" || tagsOf(item).some((t) => t === "食品" || DISH_TAGS.has(t) || WINE_TAGS.includes(t));
 
 // 锦囊里归哪一类：丹药 / 荤膳 / 素膳 / 羹汤 / 酒
+// 优先认显式酒标签（WINE_TAGS）与饮品类，再避开带菜品元数据或荤汤名眼的菜肴（如「药酒煨血肠」），最后才按名含「酒」兜底。
 export function satchelKind(item) {
   if (!item || typeof item !== "object") return null;
   const name = String(item.name || "");
   const tags = tagsOf(item);
-  if (tags.includes("药酒") || WINE_RE.test(name) || item.category === "drink" && WINE_RE.test(name)) return "酒";
+  if (tags.some((t) => WINE_TAGS.includes(t))) return "酒";
+  if (item.category === "drink" && WINE_RE.test(name)) return "酒";
+  const isExplicitDish = tags.some((t) => DISH_TAGS.has(t)) || Boolean(item.technique || item.flavor || item.flavorId || item.dishDesc);
+  if (!isExplicitDish && !MEAT_RE.test(name) && !SOUP_RE.test(name) && WINE_RE.test(name)) return "酒";
   if (!isFood(item)) return "丹药";
   if (tags.includes("素斋") || tags.includes("素")) return SOUP_RE.test(name) ? "羹汤" : "素膳";
   if (SOUP_RE.test(name)) return "羹汤";
