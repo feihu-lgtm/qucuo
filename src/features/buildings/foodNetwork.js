@@ -287,10 +287,22 @@ export function settleFoodNetwork(state) {
     const site = SHOP_SITE_BY_KEY[a.shopKey];
     const inc = shop?.incident;
     const selfResolved = a.kind !== "求援" && inc?.kind === a.kind && inc.status !== "open";
+    const arriveTime = (state.time || 0) + pigeonDelayShichen({ room: state.room, varTree: { 角色: { [name]: { 所在地: site.district } } } }, name).delay * 2;
     return [{
       id: foodLetterId(a.shopKey, day), npcName: name, sentAt: state.time || 0,
-      arriveTime: (state.time || 0) + pigeonDelayShichen({ room: state.room, varTree: { 角色: { [name]: { 所在地: site.district } } } }, name).delay * 2,
+      arriveTime,
       foodMeta: { shopKey: a.shopKey, kind: a.kind, selfResolved, arrears: a.arrears, district: site.district, room: site.room, day },
+      // 欠租求援信落地时自动登记回店处置行程（由 foodNetwork.js 单口权威负责，避免与 worldNews 重复或丢行程）
+      ...(a.kind === "求援" ? {
+        itinerary: {
+          kind: "urgent",
+          district: site.district,
+          inner: site.room,
+          note: `赶回处置${site.district}${site.room}欠租求援`,
+          startAt: arriveTime,
+          endAt: arriveTime + 48,
+        },
+      } : {}),
     }];
   });
   const shops = { ...resolved.net.shops };

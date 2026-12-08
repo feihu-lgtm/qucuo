@@ -8,11 +8,11 @@
 import { describe, expect, it } from "vitest";
 import "../domain/rules/prompt/calls/sideCalls.js";
 import { buildPrompt } from "../domain/rules/prompt/buildPrompt.js";
-import { applyInboundLetter } from "../features/pigeon/inbound.js";
+import { applyInboundLetter, queueInboundLetter } from "../features/pigeon/inbound.js";
 import { claimLetterGift, resolveLetterAction } from "../features/pigeon/logic.js";
 import { threadOf } from "../domain/rules/letters/threads.js";
-import { scanWorldNewsReasons } from "../domain/rules/letters/worldNews.js";
-import { settleOpenShop } from "../features/buildings/foodNetwork.js";
+import { SNOWSTORM_DELAY_TICKS, scanWorldNewsReasons } from "../domain/rules/letters/worldNews.js";
+import { foodLetterResult, settleFoodNetwork, settleOpenShop } from "../features/buildings/foodNetwork.js";
 import { COOKWARE, RECIPES, recipeForScrollItem } from "../domain/rules/economy/cooking.js";
 import { CRIME_TYPES, closeCrime } from "../domain/rules/livingWorld/streetCrime.js";
 import { HUB_LEDGER_KEY } from "../domain/rules/livingWorld/corridorHub.js";
@@ -360,7 +360,7 @@ describe("PR #965 Round 2 Devin Review 6 项（3🔴 + 3🟡）回归", () => {
     expect(s1.varTree.世界.试药口碑.龙汐月).toBe("评：醇");
   });
 
-  it("R2-🟡#5：欠租 1 日不提前急报、同批次欠租不按日重复报，复用 helpLettered 与 7 日冷却；开张贺信独立", () => {
+  it("R2-🟡#5：真实分号 世界.食业.shops 欠租求援由 foodNetwork.js 单口负责，worldNews 不重复发急报但保留新分号开张贺信", () => {
     const mkShopState = (day, shop) => ({
       time: day * 24 + 8,
       room: { name: "鱼定村", npcs: [] },
@@ -373,15 +373,8 @@ describe("PR #965 Round 2 Devin Review 6 项（3🔴 + 3🟡）回归", () => {
         角色: { 元朵朵: { 好感度: 65 }, 苏唐: { 好感度: 70 } },
       },
     });
-    // 欠租 1 日不报急报
-    expect(scanWorldNewsReasons(mkShopState(20, { siteKey: "jinguan", openedDay: 1, arrearsDays: 1, needsHelp: false })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
-    // 欠租 3 日且未报过 → 触发一次，key 按批次 ep17 而非当日 d20
-    const alerts = scanWorldNewsReasons(mkShopState(20, { siteKey: "jinguan", openedDay: 1, arrearsDays: 3, needsHelp: true, helpLettered: false })).filter((c) => c.facts.eventType === "food_network_crisis");
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0].reasonKey).toBe("world_event:branch_crisis:jinguan:ep17:苏唐");
-    // 已报过 helpLettered: true 或 7 日冷却内 → 不重复发
-    expect(scanWorldNewsReasons(mkShopState(21, { siteKey: "jinguan", openedDay: 1, arrearsDays: 4, needsHelp: true, helpLettered: true })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
-    expect(scanWorldNewsReasons(mkShopState(22, { siteKey: "jinguan", openedDay: 1, arrearsDays: 5, needsHelp: true, helpLettered: false, lastLetterDay: 18 })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
+    expect(scanWorldNewsReasons(mkShopState(20, { siteKey: "jinguan", openedDay: 1, arrearsDays: 3, needsHelp: true, helpLettered: false })).filter((c) => c.facts.eventType === "food_network_crisis")).toHaveLength(0);
+    expect(scanWorldNewsReasons(mkShopState(2, { siteKey: "jinguan", openedDay: 1, arrearsDays: 0 })).filter((c) => c.facts.eventType === "food_network_open").length).toBeGreaterThanOrEqual(1);
   });
 
   it("R2-🟡#6：市井恶行旁观来信保留真实战果（挣脱/打退绝不编造成吃大亏）", () => {
@@ -407,5 +400,137 @@ describe("PR #965 Round 2 Devin Review 6 项（3🔴 + 3🟡）回归", () => {
     expect(repelled.facts.crimeResult).toBe("repelled");
     expect(repelled.facts.summary).toContain("拼死打退");
     expect(repelled.facts.summary).not.toContain("吃了大亏");
+  });
+});
+
+describe("PR #965 Round 3 Devin Review 3 项（2🔴 + 1🟡）回归", () => {
+  it("R3-🔴#1：首次未访锦官城时跨过 arriveAt 仍保持 pending 不取消，在 leaveAt 前入城正常落点；超 leaveAt 正常标 missed", () => {
+    const s0 = {
+      time: 10 * 24 + 8,
+      room: { name: "鱼定村", npcs: [] },
+      innerRoomName: null,
+      char: { name: "主角", pigeons: 0 },
+      flags: [],
+      varTree: { 世界: { 已认识人物: [], 威望: 50 }, 角色: {} },
+    };
+    const chal = scanDailyBondReasons(s0).find((c) => c.facts.menuKind === "anonymous_challenge");
+    const landed = apply(s0, applyInboundLetter(s0, {
+      id: "L_chal_unvisited", letterId: "L_chal_unvisited", npcName: chal.npcName, arriveTime: s0.time,
+      channel: "daily_bond", reason: "menu", actions: chal.actions, itinerary: chal.itinerary,
+    }, chal.facts.summary, { note: false }));
+    const accepted = apply(landed, resolveLetterAction(landed, "来访武者", 0, "accept_duel"));
+    const rdv = accepted.varTree.世界.约会[0];
+    expect(rdv.status).toBe("pending");
+
+    // 1) arriveAt 已到但玩家仍在鱼定村且 roomMap 未加载锦官城 → 不得取消，保持 pending
+    const travelingAtStart = { ...accepted, time: rdv.arriveAt + 2 };
+    const tickAway = runRendezvous(travelingAtStart, { roomMap: {} });
+    expect(tickAway).toBeNull();
+    expect(travelingAtStart.varTree.世界.约会[0].status).toBe("pending");
+
+    // 2) leaveAt 之前玩家首次抵达锦官城·城西破庙 → 顺利放置来访武者并转 met
+    const arrivedInTime = {
+      ...travelingAtStart,
+      time: rdv.leaveAt - 2,
+      room: { name: "锦官城", npcs: [] },
+      innerRoomName: "城西破庙",
+    };
+    const tickInTime = runRendezvous(arrivedInTime, { roomMap: {} });
+    expect(tickInTime).toBeTruthy();
+    const afterMeet = apply(arrivedInTime, tickInTime);
+    expect(afterMeet.room.npcs.some((n) => n.name === "来访武者" && n.pursuitInnerRoom === "城西破庙")).toBe(true);
+    expect(afterMeet.varTree.世界.约会[0].status).toBe("met");
+
+    // 3) 若始终未入城且越过 leaveAt → 正常标 missed 过期
+    const pastWindow = { ...travelingAtStart, time: rdv.leaveAt };
+    const tickExpired = runRendezvous(pastWindow, { roomMap: {} });
+    expect(tickExpired).toBeTruthy();
+    const afterMiss = apply(pastWindow, tickExpired);
+    expect(afterMiss.varTree.世界.约会[0].status).toBe("missed");
+  });
+
+  it("R3-🔴#2：大雪封山顺延远地夜约信到达时刻时同步顺延 startAt/endAt，送达即可应约；逾顺延截期仍标过期", () => {
+    const s0 = {
+      time: 240,
+      flags: ["snowstorm_sealed"],
+      room: { name: "鱼定村", npcs: [] },
+      char: { name: "主角", pigeons: 0 },
+      varTree: {
+        世界: { 已认识人物: ["笑敖"] },
+        角色: { 笑敖: { 好感度: 85, 所在地: "锦官城" } },
+      },
+    };
+    const qRes = queueInboundLetter(s0, () => 0.99);
+    expect(qRes).toBeTruthy();
+    const queuedState = apply(s0, qRes);
+    const pending = queuedState.varTree.世界.来信待发[0];
+    expect(pending.npcName).toBe("笑敖");
+    expect(pending.arriveTime).toBeGreaterThanOrEqual(s0.time + SNOWSTORM_DELAY_TICKS);
+    expect(pending.itinerary.startAt).toBeGreaterThanOrEqual(pending.arriveTime);
+    expect(pending.itinerary.endAt).toBeGreaterThan(pending.arriveTime);
+
+    // 到达时刻投递落地
+    const atArrival = { ...queuedState, time: pending.arriveTime };
+    const landed = apply(atArrival, applyInboundLetter(atArrival, pending, "雪阻飞鸽，今夜仍在老地方等你。", { note: false }));
+
+    // 送达立即点击应约 → 成功写入 世界.约会，不得误判过期
+    const accepted = apply(landed, resolveLetterAction(landed, "笑敖", 0, "accept_night_date"));
+    expect(threadOf(accepted.varTree, "笑敖")[0].actionDone).toBe("accept_night_date");
+    expect(accepted.varTree.世界.约会.some((d) => d.npcName === "笑敖" && d.kind === "date")).toBe(true);
+
+    // 逾顺延后的 endAt 再点 → 仍正常标 expired
+    const tooLate = { ...landed, time: pending.itinerary.endAt + 1 };
+    const expired = apply(tooLate, resolveLetterAction(tooLate, "笑敖", 0, "accept_night_date"));
+    expect(threadOf(expired.varTree, "笑敖")[0].actionDone).toBe("expired");
+    expect(expired.varTree.世界.约会 || []).toHaveLength(0);
+  });
+
+  it("R3-🟡#3：分号连欠 3 日铺租经 settleFoodNetwork 发出求援信携带回店行程，落地写入 世界.约会 且 worldNews 不双发", () => {
+    const s0 = {
+      time: 20 * 24 + 8,
+      room: { name: "锦官城", npcs: [] },
+      innerRoomName: null,
+      char: { name: "主角", money: 500, pigeons: 0 },
+      varTree: {
+        世界: {
+          已认识人物: ["元朵朵", "苏唐"],
+          势力声誉: { 鱼定村: -60 },
+          食业: {
+            apprentices: { app_1: { id: "app_1", name: "小兰", stage: "出师" } },
+            shops: {
+              yuding: {
+                siteKey: "yuding",
+                openedDay: 1,
+                lastSettledDay: 18,
+                lastIncidentWeek: Math.floor(20 / 7),
+                managerId: "app_1",
+                till: 0,
+                arrears: 4,
+                arrearsDays: 2,
+                stock: {},
+                menu: [],
+              },
+            },
+          },
+        },
+        角色: { 元朵朵: { 好感度: 65 }, 苏唐: { 好感度: 70 }, 小兰: { 好感度: 60 } },
+      },
+    };
+    const settled = settleFoodNetwork(s0);
+    expect(settled).toBeTruthy();
+    const s1 = apply(s0, settled);
+    const helpLetter = (s1.varTree.世界.来信待发 || []).find((l) => l.foodMeta?.kind === "求援");
+    expect(helpLetter).toBeTruthy();
+    expect(helpLetter.itinerary).toMatchObject({ kind: "urgent", district: "鱼定村", inner: "老孙饭馆" });
+
+    // 经 foodLetterResult 落地 → 世界.约会 恰好登记 1 条回店处置行程
+    const delivered = apply(s1, foodLetterResult(s1, helpLetter, "东家，鱼定村分号连欠三日铺租，撑不住了，盼速归！"));
+    const urgentTrips = (delivered.varTree.世界.约会 || []).filter((d) => d.kind === "urgent" && d.district === "鱼定村");
+    expect(urgentTrips).toHaveLength(1);
+    expect(urgentTrips[0].inner).toBe("老孙饭馆");
+
+    // worldNews 不再为 世界.食业.shops 重复发第二封欠租急报
+    const dupNews = scanWorldNewsReasons(delivered).filter((c) => c.facts.eventType === "food_network_crisis");
+    expect(dupNews).toHaveLength(0);
   });
 });

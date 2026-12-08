@@ -112,18 +112,33 @@ export function queueInboundLetter(state, rng = Math.random) {
   if (reasoned) {
     const { delay, loc } = pigeonDelayShichen(state, reasoned.npcName);
     const stormExtra = isSnowstormSealed(state) && (delay > 1 || (loc && loc !== state.room?.name)) ? SNOWSTORM_DELAY_TICKS : 0;
+    const arriveTime = state.time + delay * 2 + stormExtra;
     const head = reasoned.parts[0];
     const id = `letter_in_${reasoned.npcName}_${state.time}`;
     const giftItem = reasoned.parts.find((p) => p.giftItem)?.giftItem || null;
     const actions = reasoned.parts.find((p) => p.actions?.length)?.actions || null;
     const coSenders = reasoned.parts.find((p) => p.coSenders?.length)?.coSenders || null;
-    const itinerary = reasoned.parts.find((p) => p.itinerary)?.itinerary || null;
+    const rawItinerary = reasoned.parts.find((p) => p.itinerary)?.itinerary || null;
+    // 大雪封山顺延寄达时刻时，同步顺延定时邀约窗口（startAt / endAt），防止信未送到便先过期；
+    // 保留原有效期跨度，玩家若在顺延后的 endAt 之后才点应约，仍正常判过期。
+    const itinerary = rawItinerary && stormExtra > 0
+      ? (() => {
+        const span = rawItinerary.endAt != null
+          ? Math.max(1, Number(rawItinerary.endAt) - Number(rawItinerary.startAt ?? state.time))
+          : null;
+        return {
+          ...rawItinerary,
+          ...(rawItinerary.startAt != null ? { startAt: Math.max(arriveTime, Number(rawItinerary.startAt) + stormExtra) } : {}),
+          ...(rawItinerary.endAt != null ? { endAt: Math.max(arriveTime + span, Number(rawItinerary.endAt) + stormExtra) } : {}),
+        };
+      })()
+      : rawItinerary;
     const smithyTrial = reasoned.parts.find((p) => p.smithyTrial)?.smithyTrial || null;
     const recipeName = reasoned.parts.find((p) => p.recipeName)?.recipeName || null;
     const tastingKind = reasoned.parts.find((p) => p.tastingKind)?.tastingKind || null;
     const moneyGift = reasoned.parts.reduce((sum, p) => sum + (Number(p.moneyGift) || 0), 0);
     return queueLetterChanges({
-      id, letterId: id, npcName: reasoned.npcName, arriveTime: state.time + delay * 2 + stormExtra, sentAt: state.time,
+      id, letterId: id, npcName: reasoned.npcName, arriveTime, sentAt: state.time,
       channel: reasoned.channel, reason: reasoned.reason, reasonKey: head.reasonKey || null,
       priority: LETTER_REASONS[reasoned.reason].priority,
       facts: { summary: reasoned.parts.map((p) => p.facts?.summary).filter(Boolean).join("；") },
