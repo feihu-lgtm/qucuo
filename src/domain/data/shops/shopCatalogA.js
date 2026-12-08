@@ -43,6 +43,8 @@ export const shopsA = {
       { name: "清瘴丸", category: ITEM_CATEGORY.MISC, quality: "绿" },
       { name: "碧竹吹箭", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
       { name: "蛇药粉", category: ITEM_CATEGORY.MISC, quality: "绿" },
+      // COOK-13：苗疆毒菌见手青（毒膳药引）在此有售——厨艺任务 QST-012/QST-033 要用，平民可买，不是任务专属物
+      { name: "见手青", category: ITEM_CATEGORY.MISC, quality: "绿" },
       { name: "五步断肠散", category: ITEM_CATEGORY.MISC, quality: "蓝", minRep: 15 },
       { name: "靛蓝百草衫", category: ITEM_CATEGORY.ARMOR, quality: "蓝", minRep: 15 },
       { name: "银铃护腕", category: ITEM_CATEGORY.ACCESSORY, quality: "蓝", minRep: 15 },

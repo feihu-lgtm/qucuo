@@ -7,6 +7,8 @@ import { getPaomaCycleInfo } from "../festival/paomaSchedule.js";
 import { QUEST_TYPE } from "../../data/quests/questTypes.js";
 import { factionRepOf } from "../economy/factionRep.js";
 import { isNpcKnown } from "../npc/npcAwareness.js";
+import { readRenownLedger } from "../life/renown.js";
+import { LIVELIHOOD_STAGES, livelihoodRank, readLivelihood } from "../life/livelihood.js";
 
 // 一个任务实例的完整结构（数据由预设/剧情作者手写，不是运行时生成）：
 // {
@@ -144,6 +146,16 @@ export function questGateReqs(quest, varTree, flags = []) {
   for (const f of quest.requiresFlags || []) {
     const ok = (flags || []).includes(f);
     reqs.push({ key: `flag:${f}`, label: `经历「${f}」`, have: ok, ok });
+  }
+  // COOK-13：名号（侠名/厨名/商名）与营生阶门槛——读既有名号账与营生账，玩家正常游玩可达
+  for (const [kind, min] of Object.entries(quest.requiresRenown || {})) {
+    const have = Number(readRenownLedger(varTree)?.[kind]) || 0;
+    reqs.push({ key: `renown:${kind}`, label: `${kind} ≥ ${min}`, have, ok: have >= min });
+  }
+  if (quest.requiresLivelihood) {
+    const need = LIVELIHOOD_STAGES.find((st) => st.label === quest.requiresLivelihood)?.rank ?? 1;
+    const have = livelihoodRank(readLivelihood(varTree));
+    reqs.push({ key: "livelihood", label: `营生达「${quest.requiresLivelihood}」`, have, ok: have >= need });
   }
   if (quest.requiresFlagsAny?.length) {
     const ok = quest.requiresFlagsAny.some((f) => (flags || []).includes(f));
