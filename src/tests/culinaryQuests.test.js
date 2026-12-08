@@ -17,7 +17,7 @@ import { isQuestExclusiveItem } from "./questItemGuard.js";
 import { dishRenownOf } from "../domain/rules/life/livelihoodAdvance.js";
 import { tomeLedgerOf, tomePlayerReconcileRule, SCROLL_ITEM_NAMES } from "../domain/rules/lore/heavenlyTome.js";
 import { BUILDINGS_BY_LOCATION, BUILDING_TYPE } from "../domain/data/buildings/qucuoBuildings.js";
-import { readdirSync } from "node:fs";
+import { INNER_MAP } from "../domain/rules/map/innerMap.js";
 
 const QUESTS = Object.values(pack.quest);
 const byId = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
@@ -173,18 +173,13 @@ describe("可达性（Review 回归）", () => {
     expect(byId["QST-032"].stages.find((st) => st.cookScoreCheck).cookScoreCheck.district).toBe("锦官城");
   });
 
-  it("每个评分检定据点至少有一间不设进入门槛的灶房（本房与一个相邻房都无 unlockCondition）", async () => {
-    const files = readdirSync("src/content/district").filter((f) => f.endsWith(".js") && !f.endsWith(".test.js"));
-    const rooms = {};
-    for (const f of files) {
-      const mod = (await import(`../content/district/${f}`)).default;
-      for (const [d, def] of Object.entries(mod.district || {})) rooms[d] = { ...(rooms[d] || {}), ...(def.rooms || {}) };
-    }
+  it("每个评分检定据点至少有一间不设进入门槛的灶房（本房与一个相邻房都无 unlockCondition）", () => {
     for (const q of QUESTS) {
       const d = q.stages.find((st) => st.cookScoreCheck).cookScoreCheck.district;
+      const rooms = INNER_MAP[d]?.rooms || {};
       const kitchenIds = new Set((BUILDINGS_BY_LOCATION[d] || []).filter((b) => b.type === BUILDING_TYPE.KITCHEN).map((b) => b.id));
-      const open = Object.entries(rooms[d] || {}).some(([, r]) => kitchenIds.has(r.buildingId) && !r.unlockCondition
-        && Object.values(r.exits || {}).some((n) => rooms[d][n] && !rooms[d][n].unlockCondition));
+      const open = Object.entries(rooms).some(([, r]) => kitchenIds.has(r.buildingId) && !r.unlockCondition
+        && Object.values(r.exits || {}).some((n) => rooms[n] && !rooms[n].unlockCondition));
       expect(open, `${q.id} 在 ${d} 检定`).toBe(true);
     }
   });
