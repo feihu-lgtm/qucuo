@@ -53,6 +53,35 @@ describe("事务类型", () => {
     expect(a.params.toDistrict).toBe(district);
     expect(a.params.item).toBe("伤药");
   });
+  it("托付兼容「送X给Y」「给Y送X」等无「把」句式，并在提及多名常驻者时锁定真正收件人", () => {
+    const residents = Object.entries(RESIDENT_NPCS)
+      .flatMap(([d, l]) => (l || []).map((n) => ({ d, n })))
+      .filter(({ n }) => n?.name && n.name !== "元朵朵" && !n.beast);
+    const bystander = residents[0];
+    const target = residents.find(({ n }) => n.name !== bystander.n.name);
+    const a1 = planAgenda(baseState(), {
+      npcName: "元朵朵",
+      district: "鱼定村",
+      matter: "帮忙跑一趟",
+      hint: "托付",
+      letterText: `昨日我在集市遇见${bystander.n.name}，聊起近况。明日麻烦你送一包伤药给${target.n.name}。`,
+      seedTime: 5,
+    });
+    expect(a1.kind).toBe("errand");
+    expect(a1.params.to).toBe(target.n.name);
+    expect(a1.params.toDistrict).toBe(target.d);
+    expect(a1.params.item).toBe("一包伤药");
+
+    const a2 = planAgenda(baseState(), {
+      npcName: "元朵朵",
+      district: "鱼定村",
+      matter: `给${target.n.name}送伤药`,
+      hint: "托付",
+      seedTime: 5,
+    });
+    expect(a2.params.to).toBe(target.n.name);
+    expect(a2.params.item).toBe("伤药");
+  });
   it("托付挑别处常驻的人当收件人，写明东西、地方与酬银", () => {
     const a = planAgenda(baseState(), { npcName: "元朵朵", district: "鱼定村", hint: "托付", seedTime: 7 });
     expect(a.kind).toBe("errand");
