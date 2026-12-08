@@ -169,11 +169,13 @@ export const COOKWARE_GOODS = getContent("itemGroup", "COOKWARE_GOODS").map(id =
 // COOK-2 食材袋：西蜀豆花庄移植的食材调料与背篓、马帮驮袋
 export const INGREDIENT_GOODS_1 = getContent("itemGroup", "INGREDIENT_GOODS").map(id => getContent("item", id));
 export const INGREDIENT_GOODS_2 = getContent("itemGroup", "INGREDIENT_GOODS_2").map(id => getContent("item", id));
-export const INGREDIENT_GOODS = [...INGREDIENT_GOODS_1, ...INGREDIENT_GOODS_2];
+export const INGREDIENT_GOODS_ZHONGYUAN = getContent("itemGroup", "INGREDIENT_GOODS_ZHONGYUAN").map(id => getContent("item", id));
+export const INGREDIENT_GOODS = [...INGREDIENT_GOODS_1, ...INGREDIENT_GOODS_2, ...INGREDIENT_GOODS_ZHONGYUAN];
 export const CELLAR_WINE_GOODS = getContent("itemGroup", "CELLAR_WINES").map(id => getContent("item", id));
 export const RECIPE_GOODS_1 = getContent("itemGroup", "RECIPE_GOODS").map(id => getContent("item", id));
 export const RECIPE_GOODS_2 = getContent("itemGroup", "RECIPE_GOODS_2").map(id => getContent("item", id));
-export const RECIPE_GOODS = [...RECIPE_GOODS_1, ...RECIPE_GOODS_2];
+export const RECIPE_GOODS_ZHONGYUAN = getContent("itemGroup", "RECIPE_GOODS_ZHONGYUAN").map(id => getContent("item", id));
+export const RECIPE_GOODS = [...RECIPE_GOODS_1, ...RECIPE_GOODS_2, ...RECIPE_GOODS_ZHONGYUAN];
 
 // ============================================================================
 // 核心：把 catalog 条目实例化成一个完整物品对象

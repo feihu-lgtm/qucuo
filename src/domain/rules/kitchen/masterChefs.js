@@ -199,6 +199,144 @@ export const REGIONAL_MASTER_CHEFS = Object.freeze([
   },
 ]);
 
+
+// COOK-14 7 位中原宗师大厨档案（补齐中原 32 道大厨亲授菜谱的授课大厨）
+export const ZHONGYUAN_MASTER_CHEFS = Object.freeze([
+  {
+    id: "kong_deming",
+    name: "孔德明",
+    epithet: "齐鲁老灶宗师",
+    gender: "男",
+    region: "LU",
+    faction: "齐鲁游方",
+    districts: ["锦官城", "天都镇"],
+    role: "齐鲁老灶宗师",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["鲜香", "酱香"],
+      techniques: ["烧", "煨", "烩"],
+      taboos: [],
+      chefTier: 5,
+      judgeWeight: 1.8,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "zhou_wenyuan",
+    name: "周文渊",
+    epithet: "淮扬刀圣",
+    gender: "男",
+    region: "HUAIYANG",
+    faction: "淮扬游方",
+    districts: ["锦官城"],
+    role: "淮扬刀圣",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["清淡", "鲜香"],
+      techniques: ["片", "烩", "煨"],
+      taboos: [],
+      chefTier: 5,
+      judgeWeight: 1.8,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "zhao_jiuding",
+    name: "赵九鼎",
+    epithet: "汴梁御厨后人",
+    gender: "男",
+    region: "YUQIN",
+    faction: "汴梁御厨",
+    districts: ["天都镇", "锦官城"],
+    role: "汴梁御厨后人",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["甜酸", "鲜香"],
+      techniques: ["炸", "蒸", "烩"],
+      taboos: [],
+      chefTier: 5,
+      judgeWeight: 1.8,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "qin_dashao",
+    name: "秦大勺",
+    epithet: "关中面王",
+    gender: "男",
+    region: "YUQIN",
+    faction: "关中游方",
+    districts: ["天都镇"],
+    role: "关中面王",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["鲜香", "酸辣"],
+      techniques: ["煨", "焖", "炸"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "liang_guangsheng",
+    name: "梁广生",
+    epithet: "岭南广府大厨",
+    gender: "男",
+    region: "LINGNAN",
+    faction: "广府游方",
+    districts: ["锦官城"],
+    role: "岭南广府大厨",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["清淡", "鲜香"],
+      techniques: ["煨", "烩", "烤"],
+      taboos: [],
+      chefTier: 5,
+      judgeWeight: 1.8,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "lei_liehuo",
+    name: "雷烈火",
+    epithet: "湘菜辣王",
+    gender: "男",
+    region: "LINGNAN",
+    faction: "湘楚游方",
+    districts: ["锦官城"],
+    role: "湘菜辣王",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["麻辣", "酸辣"],
+      techniques: ["爆", "蒸", "炒"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "lin_haichao",
+    name: "林海潮",
+    epithet: "闽菜老厨",
+    gender: "男",
+    region: "LINGNAN",
+    faction: "闽海游方",
+    districts: ["雅江", "锦官城"],
+    role: "闽菜老厨",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["糟香", "鲜香"],
+      techniques: ["煨", "烩", "腌"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+]);
+
 const SU_TANG_CHEF = Object.freeze({
   id: "su_tang",
   name: "苏唐",
@@ -241,6 +379,7 @@ export const MASTER_CHEFS = Object.freeze([
   })),
   SU_TANG_CHEF,
   ...REGIONAL_MASTER_CHEFS,
+  ...ZHONGYUAN_MASTER_CHEFS,
 ]);
 
 export const MASTER_CHEF_BY_ID = Object.freeze(Object.fromEntries(MASTER_CHEFS.map((c) => [c.id, c])));
@@ -262,7 +401,8 @@ export function unlockMasterTeachRecipe(state, recipeOrId, masterIdOrName) {
   }
   const master = resolveMasterChef(masterIdOrName);
   if (!master) return { ok: false, reason: "unknown_master" };
-  if (master.id !== recipe.masterId && master.id !== recipe.coMasterId) {
+  const extraCo = Array.isArray(recipe.coMasterIds) ? recipe.coMasterIds : [];
+  if (master.id !== recipe.masterId && master.id !== recipe.coMasterId && !extraCo.includes(master.id)) {
     return { ok: false, reason: "master_mismatch", expected: recipe.masterId };
   }
   const ledger = cookLedgerOf(state);

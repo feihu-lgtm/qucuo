@@ -206,8 +206,8 @@ describe("上限与护栏", () => {
 
   it("视图：全表带已学标记与六类统计；没学功法时战斗修正为 null", () => {
     const v = culinaryManualView({ varTree: tree(["ART-01", "ART-45"]) });
-    expect(v).toMatchObject({ total: 50, learned: 2 });
-    expect(v.byGroup.刀剑片斩).toEqual({ total: 10, learned: 1 });
+    expect(v).toMatchObject({ total: 60, learned: 2 });
+    expect(v.byGroup.刀剑片斩).toEqual({ total: 12, learned: 1 });
     expect(v.manuals.filter((m) => m.learned).map((m) => m.id)).toEqual(["ART-01", "ART-45"]);
     expect(manualCombatModsOf({})).toBeNull();
     expect(manualCombatModsOf(tree(["ART-21"]))).toEqual({ dodge: 0.03 });

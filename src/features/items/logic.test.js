@@ -173,7 +173,7 @@ describe("PR #941 Devin Review 追修回归", () => {
     const { RECIPES } = await import("../../domain/rules/economy/cooking.js");
     const { ITEM_DISTRIBUTION } = await import("../../domain/data/items/distribution.js");
     const purchasable = RECIPES.filter((r) => r.requiresUnlock && !r.noShopRandom && r.scrollName !== "狗不理包子配方");
-    expect(purchasable).toHaveLength(138);
+    expect(purchasable).toHaveLength(186);
     for (const r of purchasable) {
       const entry = ITEM_DISTRIBUTION[r.scrollName];
       expect(entry, r.scrollName).toBeTruthy();

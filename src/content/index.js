@@ -1,5 +1,6 @@
 import pack5 from "./teachableSkill/teachableSkill-1.js";
 import culinaryManuals from "./teachableSkill/culinaryArts.js";
+import culinaryManualsZhongyuan from "./teachableSkill/culinaryArtsZhongyuan.js";
 import pack6 from "./item/weapons-1.js";
 import pack7 from "./item/armors-1.js";
 import pack8 from "./item/accessories-1.js";
@@ -85,6 +86,7 @@ import questSuTang from "./quest/sutang-1.js";
 import questYuwei from "./quest/yuwei-1.js";
 import questChefDuels from "./quest/chef-duels-1.js";
 import questChefDuels2 from "./quest/chef-duels-2.js";
+import culinaryQuestsZhongyuan from "./quest/culinaryQuestsZhongyuan.js";
 import tangmen from "./quest/tangmen-1.js";
 import tangmen2 from "./quest/tangmen-2.js";
 import tangmenItems from "./item/tangmen-1.js";
@@ -95,9 +97,11 @@ import snowlandSectsItems from "./item/snowland-sects-1.js";
 import cookwareItems from "./item/cookware-1.js";
 import ingredientItems from "./item/ingredients-1.js";
 import ingredientItems2 from "./item/ingredients-2.js";
+import ingredientItemsZhongyuan from "./item/ingredients-zhongyuan.js";
 import cellarwineItems from "./item/cellarwines-1.js";
 import recipeItems from "./item/recipes-1.js";
 import recipeItems2 from "./item/recipes-2.js";
+import recipeItemsZhongyuan from "./item/recipes-zhongyuan.js";
 import wuxianjiao from "./quest/wuxianjiao-1.js";
 import emei from "./quest/emei-1.js";
 import emei2 from "./quest/emei-2.js";
@@ -137,13 +141,13 @@ const withFengyue = (pack) => ({
 
 export const DEFAULT_CONTENT_PACKS = [
   quest0, quest1, quest2, quest3, quest4, quest5, quest6, jinguancheng2, quest7, quest8,
-  questSuTang, questYuwei, questChefDuels, questChefDuels2, tangmen, wuxianjiao, emei, emei2, gaibang, xueshan, qingcheng, qingcheng2, tianlong, tianlong2, tianlong3, finaleNeutral, yudingtusi, baihuamen, tangmen2, yudingcun, sanxingpai, lamamiao, baihuamen2, wuxianjiao2, paomadahui, tusiline, xian2side, tigerside, blackmarket1, huachi1, xueyao1, huanhua1, suwanBond, motuanRecruit,
-  pack5, culinaryManuals, pack6, pack7, pack8, pack9, pack10, pack11, pack12, pack13, pack14, packTome,
+  questSuTang, questYuwei, questChefDuels, questChefDuels2, culinaryQuestsZhongyuan, tangmen, wuxianjiao, emei, emei2, gaibang, xueshan, qingcheng, qingcheng2, tianlong, tianlong2, tianlong3, finaleNeutral, yudingtusi, baihuamen, tangmen2, yudingcun, sanxingpai, lamamiao, baihuamen2, wuxianjiao2, paomadahui, tusiline, xian2side, tigerside, blackmarket1, huachi1, xueyao1, huanhua1, suwanBond, motuanRecruit,
+  pack5, culinaryManuals, culinaryManualsZhongyuan, pack6, pack7, pack8, pack9, pack10, pack11, pack12, pack13, pack14, packTome,
   pack15, pack16, pack17, pack18, pack19, pack20, pack21, pack22, withFengyue(pack23),
   pack24, pack25, withFengyue(pack26), pack27, pack28, pack29, pack30, pack31, pack32,
   pack33, pack34, pack35, pack36, pack37, pack38, pack39, pack40, pack41,
   pack42, pack43, pack44, pack45, pack46, pack47, pack48, pack49, pack50, pack51,
-  pack52, pack53, pack54, pack55, pack56, tangmenItems, yudingItems, pack57, lamaItems, tianlongItems, qingchengItems, residentsFillItems, feihuItems, hero54Items, paomaItems, snowlandSectsItems, brothelBmItems, cookwareItems, ingredientItems, ingredientItems2, cellarwineItems, recipeItems, recipeItems2,
+  pack52, pack53, pack54, pack55, pack56, tangmenItems, yudingItems, pack57, lamaItems, tianlongItems, qingchengItems, residentsFillItems, feihuItems, hero54Items, paomaItems, snowlandSectsItems, brothelBmItems, cookwareItems, ingredientItems, ingredientItems2, ingredientItemsZhongyuan, cellarwineItems, recipeItems, recipeItems2, recipeItemsZhongyuan,
   residentDajianlu, districtDajianlu, residentDanxiacheng, districtDanxiacheng, residentFenfengdu, districtFenfengdu, residentQionglong, districtQionglong, residentGongcuohai,
   residentBaita, residentHoushan,
 ];

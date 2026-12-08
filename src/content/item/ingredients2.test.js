@@ -40,7 +40,7 @@ describe("COOK-10 八域常驻风物食材（ingredients-2.js）", () => {
       newNames.add(item.name);
       expect(CATALOG_INDEX[item.name], `未入 CATALOG_INDEX: ${item.name}`).toBeTruthy();
     }
-    expect(ingredientCatalog()).toHaveLength(170);
+    expect(ingredientCatalog()).toHaveLength(220);
   });
 
   it("品阶、七区食材袋归属、保鲜期（含不坏与自定义天数）与基准价全合规", () => {
