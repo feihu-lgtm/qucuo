@@ -104,6 +104,11 @@ export function rollShopStock(shopKey, gameTime = 0) {
     picked.push(sorted[0]);
     if (sorted[1]) picked.push(sorted[1]);
   }
+  // 每日按本店确定性种子洗牌，避免靠后条目（如八域菜谱卷轴）被顺序截断永远刷不到
+  for (let i = picked.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [picked[i], picked[j]] = [picked[j], picked[i]];
+  }
   // 上限：店越高阶货越多，避免一屏塞太多
   const cap = tier === "高" ? 14 : tier === "中" ? 10 : 7;
   const finalNames = picked.slice(0, cap);

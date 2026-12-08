@@ -539,6 +539,24 @@ export function availableMaterials(inv) {
   return Object.entries(counts).map(([name, count]) => ({ name, count }));
 }
 
+export const STOVE_SLOT_COUNT = 5;
+
+export function fillRecipeSlots(recipe, availableMats, slotCount = STOVE_SLOT_COUNT) {
+  const slots = Array(slotCount).fill(null);
+  const missing = [];
+  const bagCounts = new Map((availableMats || []).map((m) => [m.name, m.count]));
+  (recipe?.materials || []).forEach((matName, idx) => {
+    const cnt = bagCounts.get(matName) || 0;
+    if (cnt > 0 && idx < slotCount) {
+      slots[idx] = matName;
+      bagCounts.set(matName, cnt - 1);
+    } else {
+      missing.push(matName);
+    }
+  });
+  return { slots, missing };
+}
+
 export function reconcileCookingSlots(slots, materials) {
   const remaining = new Map((materials || []).map(({ name, count }) => [name, count]));
   return slots.map(name => {

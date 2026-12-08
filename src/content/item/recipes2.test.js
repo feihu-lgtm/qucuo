@@ -4,13 +4,14 @@ import { CATALOG_INDEX, RECIPE_GOODS_1, RECIPE_GOODS_2, makeNamedItem } from "..
 import { ITEM_DISTRIBUTION } from "../../domain/data/items/distribution.js";
 import { SHOP_PROFILE, TIER_PROFILE } from "../../domain/data/items/regionMap.js";
 import { rollShopStock } from "../../domain/data/shops/qucuoShops.js";
-import { RECIPES, TECHNIQUES, isRecipeUnlocked, matchRecipe } from "../../domain/rules/economy/cooking.js";
+import { RECIPES, STOVE_SLOT_COUNT, TECHNIQUES, fillRecipeSlots, isRecipeUnlocked, matchRecipe } from "../../domain/rules/economy/cooking.js";
 import { cookLedgerOf } from "../../domain/rules/economy/cookArt.js";
 import {
   MASTER_CHEFS, MASTER_CHEF_BY_ID, MASTER_CHEF_BY_NAME, REGIONAL_MASTER_CHEFS,
   resolveMasterChef, unlockMasterTeachRecipe,
 } from "../../domain/rules/kitchen/masterChefs.js";
-import { npcDailyStock } from "../../domain/rules/npc/npcShop.js";
+import { npcDailyStock, parseBuyRequest, planVerbalPurchase } from "../../domain/rules/npc/npcShop.js";
+import { isPickableCarryItem } from "../../ui/screens/cards/CarryPicker.jsx";
 import { consumeItem } from "../../features/items/logic.js";
 import { ingredientCatalog } from "../../store/culinaryCompendiumView.js";
 
@@ -175,5 +176,54 @@ describe("COOK-11 八域风土菜谱全集（recipes-2.js）", () => {
     const jointRes = unlockMasterTeachRecipe(baseState, joint.id, joint.coMasterId);
     expect(jointRes.ok).toBe(true);
     expect(cookLedgerOf({ varTree: jointRes.changes.varTree(baseState.varTree) }).unlockedRecipes).toContain(joint.name);
+  });
+
+  it("Devin Review 追修 #1：开局行囊 CarryPicker 过滤全部 80 道大厨亲授菜谱与卷轴", () => {
+    const masterRecipes = REGIONAL_RECIPES.filter((r) => r.unlockType === "master_teach");
+    for (const r of masterRecipes) {
+      expect(isPickableCarryItem(CATALOG_INDEX[r.name]), `成菜 ${r.name} 应被过滤`).toBe(false);
+      expect(isPickableCarryItem(CATALOG_INDEX[r.scrollName]), `卷轴 ${r.scrollName} 应被过滤`).toBe(false);
+    }
+    expect(isPickableCarryItem(CATALOG_INDEX["经典过桥米线配方"])).toBe(true);
+  });
+
+  it("Devin Review 追修 #2：灶台 5 格槽位支持全部 5 食材大宴菜谱装槽与 matchRecipe 命中", () => {
+    expect(STOVE_SLOT_COUNT).toBe(5);
+    const fiveMatRecipes = REGIONAL_RECIPES.filter((r) => r.materials.length === 5);
+    expect(fiveMatRecipes.length).toBeGreaterThanOrEqual(14);
+    for (const r of fiveMatRecipes) {
+      const mats = r.materials.map((name) => ({ name, count: 1 }));
+      const { slots, missing } = fillRecipeSlots(r, mats, STOVE_SLOT_COUNT);
+      expect(missing, `${r.id} ${r.name} 不应缺料`).toEqual([]);
+      expect(slots.filter(Boolean)).toHaveLength(5);
+      expect(matchRecipe(slots.filter(Boolean), r.technique, [r.name])?.name).toBe(r.name);
+    }
+  });
+
+  it("Devin Review 追修 #3：rollShopStock 按日洗牌轮换，全部 120 份常规卷轴均可在真实货架刷出", () => {
+    const normalScrolls = new Set(REGIONAL_RECIPES.filter((r) => r.unlockType === "normal").map((r) => r.scrollName));
+    const seen = new Set();
+    const shopKeys = Object.keys(SHOP_PROFILE);
+    for (let day = 0; day < 240 && seen.size < normalScrolls.size; day += 1) {
+      for (const shopKey of shopKeys) {
+        const stock = rollShopStock(shopKey, day * 24);
+        for (const it of stock?.items || []) {
+          if (normalScrolls.has(it.name)) seen.add(it.name);
+        }
+      }
+    }
+    const missed = [...normalScrolls].filter((n) => !seen.has(n));
+    expect(missed, `未刷出的常规卷轴: ${missed.join("、")}`).toEqual([]);
+  });
+
+  it("Devin Review 追修 #4：parseBuyRequest 与 planVerbalPurchase 正确识别带中文括号的在售卷轴", () => {
+    expect(parseBuyRequest("买一份夫妻肺片（牛腱版）配方")).toEqual({ want: "夫妻肺片（牛腱版）配方", qty: 1 });
+    expect(parseBuyRequest("给我来两份夫妻肺片（牛腱版）配方吧")).toEqual({ want: "夫妻肺片（牛腱版）配方", qty: 2 });
+    const shelf = [
+      { ...makeNamedItem("夫妻肺片（牛腱版）配方"), buyPrice: 18, qty: 2 },
+    ];
+    const deal = planVerbalPurchase(shelf, "买一份夫妻肺片（牛腱版）配方", 100);
+    expect(deal.status).toBe("deal");
+    expect(deal.item.name).toBe("夫妻肺片（牛腱版）配方");
   });
 });

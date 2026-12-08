@@ -5,7 +5,7 @@ import ModalShell from "../../primitives/ModalShell.jsx";
 import {
   TECHNIQUES, TECHNIQUE_IDS, COOKWARE, COOKWARE_BY_ID, DEFAULT_COOKWARE_ID,
   matchRecipe, canUseTechnique, computeDish, genericDishEffect, missingStoveHint, techniqueTrait,
-  ownedCookware, availableMaterials, INGREDIENT_LORE, reconcileCookingSlots,
+  ownedCookware, availableMaterials, INGREDIENT_LORE, reconcileCookingSlots, STOVE_SLOT_COUNT, fillRecipeSlots,
 } from "../../../domain/rules/economy/cooking.js";
 import { shareKitchenOf } from "../../../features/buildings/venue.js";
 import { cookPanelView } from "../../../store/cookView.js";
@@ -77,7 +77,7 @@ const CK_CSS = `
 
 export default function CookingScreen({ building, char, inv, inline, onClose, onCook, onEnterKitchen, kitchenActive = false }) {
   const closeGuard = useOverlayCloseGuard(onClose);
-  const [slots, setSlots] = useState([null, null, null, null]); // 料①~④，调味料/食材混装
+  const [slots, setSlots] = useState(() => Array(STOVE_SLOT_COUNT).fill(null)); // 料①~⑤，调味料/食材混装
   const [techniqueId, setTechniqueId] = useState("炖");
   const [cookwareId, setCookwareId] = useState(DEFAULT_COOKWARE_ID);
   const [flavorId, setFlavorId] = useState(null);
@@ -130,23 +130,12 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
   function clearSlot(i) {
     setSlots(prev => { const next = [...prev]; next[i] = null; return next; });
   }
-  function clearAll() { setSlots([null, null, null, null]); setWarn(""); setFx(null); }
+  function clearAll() { setSlots(Array(STOVE_SLOT_COUNT).fill(null)); setWarn(""); setFx(null); }
 
   function pickLearnedRecipe(r) {
     if (fx?.kind === "ok") return;
     if (knownTechIds.includes(r.technique)) setTechniqueId(r.technique);
-    const nextSlots = [null, null, null, null];
-    const missing = [];
-    const bagCounts = new Map(mats.map((m) => [m.name, m.count]));
-    r.materials.forEach((matName, idx) => {
-      const cnt = bagCounts.get(matName) || 0;
-      if (cnt > 0 && idx < 4) {
-        nextSlots[idx] = matName;
-        bagCounts.set(matName, cnt - 1);
-      } else {
-        missing.push(matName);
-      }
-    });
+    const { slots: nextSlots, missing } = fillRecipeSlots(r, mats, STOVE_SLOT_COUNT);
     setSlots(nextSlots);
     setWarn(missing.length ? `做「${r.name}」还缺：${missing.join("、")}。` : "");
   }
@@ -173,7 +162,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
       share: share && !!shareRule,
     });
     setFx({ kind: "ok", dish: { ...dish, name: dish.name || "妙手偶得" }, freestyle });
-    setTimeout(() => { setFx(null); setSlots([null, null, null, null]); }, 1500);
+    setTimeout(() => { setFx(null); setSlots(Array(STOVE_SLOT_COUNT).fill(null)); }, 1500);
   }
 
   const panel = (
@@ -208,7 +197,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
         {/* ── ① 四格料槽 ── */}
         <div style={{ color: "var(--ink-bronze)", fontSize: "var(--fs-xs)", letterSpacing: 2, marginBottom: 8 }}>料 · 调味料与食材混装（点击放入，点格取回）</div>
         <div className={fx?.kind === "fail" ? "ck-shake" : undefined}
-          style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, position: "relative", paddingBottom: 26 }}>
+          style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10, position: "relative", paddingBottom: 26 }}>
           {cookingSlots.map((s, i) => (
             <div key={i} onClick={() => s && clearSlot(i)}
               className="ck-chip"

@@ -19,6 +19,9 @@ import ItemForgePane from "./ItemForgePane.jsx";
  * 随机抽（按品阶给武器/护甲/饰品/杂物），不至于两手空空。只有你想精确指定
  * 「这人身上一定有那把刀」时才需要在这儿挑。
  */
+// 大厨亲授菜谱与卷轴（noShopRandom / master_teach）禁止在开局行囊自选，避免绕过师承解锁。
+export const isPickableCarryItem = (e) => !!(e && !e.noShopRandom && e.unlockType !== "master_teach");
+
 export default function CarryPicker({ carry, onChange, levelCap, apiCfg }) {
   const [cat, setCat] = useState("");
   const [qual, setQual] = useState("");
@@ -37,7 +40,8 @@ export default function CarryPicker({ carry, onChange, levelCap, apiCfg }) {
   const list = useMemo(() => {
     const k = kw.trim();
     return CATALOG.filter(e =>
-      (!cat || e.category === cat)
+      isPickableCarryItem(e)
+      && (!cat || e.category === cat)
       && (!qual || e.quality === qual)
       && (!k || e.name.includes(k) || (e.desc || "").includes(k)));
   }, [cat, qual, kw]);
