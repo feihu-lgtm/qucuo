@@ -137,31 +137,25 @@ describe("美术素材登记表", () => {
   });
 
   it("随从变体第一批（63 张）：苏唐 27、呼延雪 27、白栖雪 +9 与私密表双向齐全", () => {
-    const MOODS = ["委屈", "害羞", "开心", "得意", "思念", "惊讶", "撒娇", "犯困", "生气", "紧张"];
-    const FESTIVALS = ["春节", "元宵", "花朝", "端午", "七夕", "中秋", "重阳", "冬至", "腊八", "生辰"];
-    const PRIVATE_MAP = {
-      苏唐: ["深夜温柔", "清晨", "温泉", "烛影丝带", "蒙眼", "闺房红纱", "雨夜"],
-      呼延雪: ["冰丝缠腰", "深夜温柔", "清晨", "温泉", "蒙眼", "闺房白纱", "雪夜微醺"],
-      白栖雪: ["深夜温柔", "清晨", "温泉", "蒙眼", "银丝缠肩", "闺房白纱", "雪夜微醺"],
-    };
-
-    for (const npc of ["苏唐", "呼延雪"]) {
+    for (const npc of ["苏唐", "呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
       const table = NPC_ART_VARIANTS[npc];
-      expect(Object.keys(table)).toHaveLength(27);
-      for (const m of MOODS) expect(table[`心情_${m}`]).toBe(`${npc}·心情_${m}`);
-      for (const fest of FESTIVALS) expect(table[`节日_${fest}`]).toBe(`${npc}·节日_${fest}`);
-    }
-    expect(NPC_ART_VARIANTS["白栖雪"]["心情_撒娇"]).toBe("白栖雪·心情_撒娇");
-    expect(NPC_ART_VARIANTS["白栖雪"]["节日_生辰"]).toBe("白栖雪·节日_生辰");
-    expect(Object.keys(NPC_ART_VARIANTS["白栖雪"])).toHaveLength(27 + 9);
-
-    for (const [npc, privNames] of Object.entries(PRIVATE_MAP)) {
-      const privKeys = privNames.map((k) => `私密_${k}`);
-      expect(NPC_ART_PRIVATE_VARIANTS[npc]).toEqual(privKeys);
-      for (const k of privKeys) {
-        expect(NPC_ART_VARIANTS[npc][k], `${npc}·${k}`).toBe(`${npc}·${k}`);
+      const keys = Object.keys(table);
+      expect(keys, npc).toHaveLength(27);
+      expect(keys.filter((k) => k.startsWith("心情_")), `${npc} 心情`).toHaveLength(10);
+      expect(keys.filter((k) => k.startsWith("节日_")), `${npc} 节日`).toHaveLength(10);
+      const privKeys = keys.filter((k) => k.startsWith("私密_"));
+      expect(privKeys, `${npc} 私密`).toHaveLength(7);
+      expect(NPC_ART_PRIVATE_VARIANTS[npc], `${npc} 私密门控`).toEqual(privKeys);
+      for (const k of keys) {
+        expect(table[k], `${npc}·${k}`).toBe(`${npc}·${k}`);
         expect(existsSync(webpFile("npc", `${npc}·${k}`)), `${npc}·${k}`).toBe(true);
       }
+    }
+    expect(Object.keys(NPC_ART_VARIANTS["白栖雪"])).toHaveLength(27 + 9);
+    expect(NPC_ART_PRIVATE_VARIANTS["白栖雪"]).toHaveLength(9);
+    for (const k of NPC_ART_PRIVATE_VARIANTS["白栖雪"]) {
+      expect(NPC_ART_VARIANTS["白栖雪"][k], `白栖雪·${k}`).toBe(`白栖雪·${k}`);
+      expect(existsSync(webpFile("npc", `白栖雪·${k}`)), `白栖雪·${k}`).toBe(true);
     }
     for (const [npc, privKeys] of Object.entries(NPC_ART_PRIVATE_VARIANTS)) {
       for (const k of privKeys) {

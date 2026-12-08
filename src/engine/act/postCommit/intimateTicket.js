@@ -52,3 +52,23 @@ export function recordIntimateScene({ intimateGateInfo, confirmed, judgePipeline
     },
   };
 }
+
+// 私密立绘的现场标记：绑定「最近一次已提交的回合」。亲密回合提交时记 世界.私密现场 = { npc, place }，
+// 之后任何一次普通提交（闲聊不推进时间、也未必写心账）都把它清空——私密立绘只在亲密回合刚结束时展示，
+// 下一回合立即回落普通/情绪立绘。只在需要变化时写（亲密回合记标记、其后首个普通回合清成 null），不每回合翻写。
+// 亲密回合的判定：单调用看 intimateSceneConfirmed；双调用只认「判官已执行 + 受控 NPC 与门禁对象一致」
+// （judgeIntimateNpc，经 runTurn→finalizeTurn→commitRound 透传），不看 ticket 有无。
+export function stampPrivateScene({ intimateGateInfo, confirmed, judgePipelineActive, judgeIntimateNpc, roomName, time, prevWorld } = {}) {
+  const gateNpc = intimateGateInfo?.npc || null;
+  const npc = judgePipelineActive
+    ? (judgeIntimateNpc && judgeIntimateNpc === gateNpc ? judgeIntimateNpc : null)
+    : (confirmed ? gateNpc : null);
+  // 非亲密回合且当前没有在场标记：什么都不写（不往存档里塞空键）
+  if (!npc && !prevWorld?.私密现场) return null;
+  const marker = npc ? { npc, place: String(roomName || ""), turn: Number.isFinite(Number(time)) ? Number(time) : 0 } : null;
+  return {
+    changes: {
+      varTree: (prev) => ({ ...prev, 世界: { ...(prev?.世界 || {}), 私密现场: marker } }),
+    },
+  };
+}

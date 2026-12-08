@@ -60,6 +60,22 @@ function latestHeartEntry(entries) {
 }
 
 export function isPrivateMoment(name, state = {}) {
+  // 现场标记（commitRound 的 stampPrivateScene）：只认最近一次已提交回合——亲密回合刚提交时在场展示，
+  // 之后任何一次普通提交（即便不推进时间、不写心账）都清空标记，立绘立即回落。
+  const world = state?.varTree?.世界;
+  if (world && Object.prototype.hasOwnProperty.call(world, "私密现场")) {
+    const marker = world.私密现场;
+    if (!marker?.npc) return false;
+    const key = companionLedgerName(name, state?.companionState);
+    if (marker.npc !== name && marker.npc !== key) return false;
+    const hereNow = String(state?.room?.name || "");
+    if (marker.place && hereNow && marker.place !== hereNow) return false; // 离开事发据点即退
+    const time = Number(state?.time);
+    const turn = Number(marker.turn);
+    // 亲密回合本身（推进前时刻）或其刚推进的下一时刻；时间再往后走即退（与旧判据同口径）
+    return !Number.isFinite(time) || !Number.isFinite(turn) || time === turn || time === turn + 1;
+  }
+  // 旧档（尚无现场标记、还没提交过新回合）：沿用心账 + 游戏时间判据
   const roles = state?.varTree?.角色;
   const direct = latestHeartEntry(roles?.[name]?.心账);
   const ledgerKey = companionLedgerName(name, state?.companionState);
@@ -246,7 +262,10 @@ export function npcArtVariantKey(name, ctx = {}) {
   const hour = Number(ctx.hour) || 0;
   // 深夜温柔：实际私密场景才换（不再按深夜+高好感自动触发）。
   if (ctx.privateNow && has("深夜温柔")) return "深夜温柔";
-  if (ctx.privateNow && has("私密_深夜温柔")) return "私密_深夜温柔";
+  if (ctx.privateNow) {
+    const defPriv = has("私密_深夜温柔") ? "私密_深夜温柔" : (privateKeys || []).find((k) => has(k));
+    if (defPriv) return defPriv;
+  }
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";
   if (ctx.isActiveCompanion && has("游侠")) return "游侠";
   // ③ 逐日换装：候选=当前节气服+常服，确定性按日按心情挑。
