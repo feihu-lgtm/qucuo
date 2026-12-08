@@ -1,6 +1,6 @@
 // BATTLE-1/2：给 UI 读市井恶行现场——UI 不直连 domain/rules（ratchet 红线），经 store 层转一手。
 import { gameStore } from "./gameStore.js";
-import { activeCrimeOf, CRIME_CHOICES, crimeScene, parleyTerms } from "../domain/rules/livingWorld/streetCrime.js";
+import { activeCrimeOf, aftermathScene, CRIME_CHOICES, crimeScene, parleyTerms } from "../domain/rules/livingWorld/streetCrime.js";
 
 export { CRIME_CHOICES };
 
@@ -30,4 +30,10 @@ export function oddsTone(odds) {
 export function selectCrimeChoiceKey(state) {
   const view = selectCrimeChoice(state);
   return view ? JSON.stringify(view) : "";
+}
+
+// 借刀事后：谢不谢的表态条
+export function selectAftermathKey(state) {
+  const a = aftermathScene(state);
+  return a ? JSON.stringify({ helper: a.helper, win: a.win, temper: a.temperLabel, price: a.price, affordable: a.affordable, crimeId: a.crimeId }) : "";
 }

@@ -5,16 +5,18 @@
 // 只读 store 层的现场摘要，点按钮交给上层 duelHandlers.chooseCrime，不碰任何状态直写。
 import { useState } from "react";
 import { useGameStore } from "../../store/gameStore.js";
-import { CRIME_CHOICES, selectCrimeChoiceKey } from "../../store/crimeView.js";
+import { CRIME_CHOICES, selectAftermathKey, selectCrimeChoiceKey } from "../../store/crimeView.js";
 
 const TENTHS = ["一", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 
 export default function StreetCrimeCard({ onChoose }) {
   // 选成字符串再解析：zustand v5 无比较函数，返回新对象会每帧重渲
   const key = useGameStore(selectCrimeChoiceKey);
+  const afterKey = useGameStore(selectAftermathKey);
   const [parleyOpenFor, setParleyOpenFor] = useState(null);
   const [borrowOpenFor, setBorrowOpenFor] = useState(null);
   const [armed, setArmed] = useState(null);
+  if (!key && afterKey) return <AftermathBar after={JSON.parse(afterKey)} onChoose={onChoose} />;
   if (!key) return null;
   const crime = JSON.parse(key);
   const parleyOpen = parleyOpenFor === crime.id && crime.canParley;
@@ -65,6 +67,29 @@ export default function StreetCrimeCard({ onChoose }) {
             disabled={option.disabled} onClick={option.onClick || (() => pick(option.key))}>
             {/* 成算色调：七成以上泥金流光，四到七成暖黄 */}
             <span className="odds-text" data-tone={option.tone || "plain"}>{option.label}</span>
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+// 借刀事后：出手的人还在跟前，道谢、酬谢、与他攀谈，或作罢；他怎么回应交说书人现写
+function AftermathBar({ after, onChoose }) {
+  const options = [
+    { key: CRIME_CHOICES.AFTER_THANK, label: "道谢", title: `向${after.helper}道谢` },
+    { key: CRIME_CHOICES.AFTER_PAY, label: `${after.win ? "酬谢" : "付汤药钱"}（${after.price}两）`, title: after.affordable ? "" : `银两不足${after.price}两`, disabled: !after.affordable },
+    { key: CRIME_CHOICES.AFTER_TALK, label: "与他攀谈", title: `道谢之后 @${after.helper} 接着说话` },
+    { key: CRIME_CHOICES.AFTER_SKIP, label: "作罢", title: "不作表示，转身离开" },
+  ];
+  return (
+    <div className="footer-action-bar footer-crime-bar" data-part="crime-aftermath-bar">
+      <span className="footer-choice-tag">{`事后·${after.helper}（${after.temper}）`}</span>
+      <span className="footer-choice-group">
+        {options.map((option) => (
+          <button key={option.key} type="button" className="quest-choice-btn footer-crime-btn" data-choice={option.key} title={option.title}
+            disabled={option.disabled} onClick={() => onChoose?.(option.key)}>
+            {option.label}
           </button>
         ))}
       </span>
