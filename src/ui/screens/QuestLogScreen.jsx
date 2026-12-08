@@ -10,6 +10,8 @@ import { questStageBrief } from "../../domain/rules/quests/stageBrief.js";
 import { useGameStore } from "../../store/gameStore.js";
 import { itineraryView } from "../../store/itineraryView.js";
 import { ItineraryList, ItineraryTop } from "./itinerary/ItineraryParts.jsx";
+import { NudgeBadge } from "./itinerary/NudgeBadge.jsx";
+import { questNudgeBadgesOf } from "../../store/letterView.js";
 
 // 本阶段说明：目标、要满足的条件默认展开；剧情、要点概括默认收起。每块都可点标题折叠。
 function StageBrief({ brief }) {
@@ -62,6 +64,8 @@ export function QuestList({ questProgress, flags = [], scene }) {
   // MAIL-1：顶部「待赴约 / 邀约会面」分组（至多 3 条）+「任务 / 行程」页签，共用 itineraryView 一个数据源
   const [tab, setTab] = useState("quests");
   const itinerary = itineraryView({ varTree, room, innerRoomName, time });
+  // MAIL-3：信箱里该任务当前段的催办信 → 卡片「来信催促」角标（封次越高颜色越深），推进一段即消
+  const nudges = questNudgeBadgesOf(varTree, questProgress);
   const stageQuests = QUCUO_QUESTS.filter(q => q.stages?.length);
   const active = stageQuests.filter(q => questProgress[q.id]?.status === "active");
   const completed = stageQuests.filter(q => questProgress[q.id]?.status === "completed");
@@ -98,6 +102,7 @@ export function QuestList({ questProgress, flags = [], scene }) {
                   <span className="quest-card-title">{q.title}</span>
                   <span className="quest-card-count">{idx}/{q.stages.length}</span>
                 </summary>
+                {nudges[q.id] && <NudgeBadge nudge={nudges[q.id]} />}
                 {q.id === SNOW_QUEST_ID && (
                   <div className="quest-snow-block">
                     <div>{stage?.title} · {snowSpiritCount(flags)}/5</div>

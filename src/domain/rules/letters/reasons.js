@@ -4,6 +4,9 @@
 // 名额锁：主动信每日 ≤ 2；事务信 + 主动信合计 ≤ 4（事务信先占、不被主动信挤）；急报丧讯另计 ≤ 2；同人每日 ≤ 1 封。
 // 同日同人合并：多个事由命中同一人合成一封，频道取优先级最高者，段落按优先级排。同 reasonKey 只寄一次（信件记忆）。
 // 纯函数、确定性，零 AI。
+import { questNudgeReasons } from "./questNudge.js";
+import { questInviteReasons } from "./questInvite.js";
+
 export const LETTER_CHANNELS = Object.freeze({
   quest_nudge: { label: "催办", quota: "affairs" },
   quest_invite: { label: "邀约", quota: "affairs" },
@@ -100,7 +103,7 @@ export function pickLetters(candidates, { varTree, day }) {
 
 // 事由来源：MAIL-3 起各批（催办 / 邀约 / 节令 / 江湖大事 / 羁绊与趣味菜单）往这里登记扫描函数，
 // 每个 (state) => 候选数组。MAIL-2 只立框架——没有事由时 inbound 走寒暄。
-const REASON_SOURCES = [];
+const REASON_SOURCES = [questNudgeReasons, questInviteReasons];
 export function collectLetterReasons(state) {
   return REASON_SOURCES.flatMap((scan) => {
     try {

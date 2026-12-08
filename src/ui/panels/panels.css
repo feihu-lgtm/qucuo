@@ -2922,6 +2922,8 @@
 .letters-tag[data-tone="affairs"] { border-color: var(--warn); color: var(--text); }
 .letters-tag[data-tone="active"] { border-color: var(--hairline); color: var(--text-dim); }
 .letters-bubble-meta .letters-tag { margin-left: 6px; }
+/* MAIL-4 邀约信三按钮 */
+.letters-invite { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--hairline); }
 
 .letters-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .letters-thread--placeholder { align-items: center; justify-content: center; }

@@ -28,6 +28,7 @@ export function threadOf(varTree, name) {
       rendezvousId: entry?.rendezvousId || null,
       causeEvents: Array.isArray(entry?.causeEvents) ? entry.causeEvents : null,
       channel: entry?.channel || null, // MAIL-2：来信频道与事由（老信无，视作寒暄）
+      letterId: entry?.letterId || null, // MAIL-4：邀约信作答按 letterId 对账
       reason: entry?.reason || null,
     }))
     .sort((a, b) => a.turn - b.turn || a.index - b.index);

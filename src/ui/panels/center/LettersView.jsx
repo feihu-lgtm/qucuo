@@ -12,7 +12,7 @@ import NpcAvatar from "../../components/NpcAvatar.jsx";
 import ItemThumb from "../../components/ItemThumb.jsx";
 import GiftPicker from "../../components/GiftPicker.jsx";
 import RendezvousPicker from "../../components/RendezvousPicker.jsx";
-import { contactTagsOf, letterTagOf } from "../../../store/letterView.js";
+import { contactTagsOf, inviteAnswerableOf, letterTagOf } from "../../../store/letterView.js";
 
 const EMPTY = [];
 
@@ -66,7 +66,7 @@ function RendezvousCard({ rdv }) {
   );
 }
 
-function Bubble({ msg, name, onClaim, rendezvous }) {
+function Bubble({ msg, name, onClaim, rendezvous, onInvite, inviteOpen }) {
   const kindLabel = msg.fromMe ? "你寄出" : msg.kind === "reply" ? `${name}回信` : `${name}来信`;
   // MAIL-2：带事由的来信标频道事由（急报 / 邀约 / 节令……），寒暄不标
   const tag = msg.fromMe ? null : letterTagOf(msg);
@@ -83,6 +83,13 @@ function Bubble({ msg, name, onClaim, rendezvous }) {
         )}
         <div className="letters-bubble-body">{msg.content}</div>
         {msg.rendezvousId && <RendezvousCard rdv={rendezvous?.[msg.rendezvousId]} />}
+        {inviteOpen && (
+          <div className="letters-invite" role="group" aria-label="邀约作答">
+            <button type="button" className="entry-btn" data-variant="primary" data-size="sm" onClick={() => onInvite(msg.letterId, "accept")}>应下</button>
+            <button type="button" className="entry-btn" data-size="sm" onClick={() => onInvite(msg.letterId, "decline")}>婉拒</button>
+            <button type="button" className="entry-btn" data-size="sm" onClick={() => onInvite(msg.letterId, "defer")}>回头再说</button>
+          </div>
+        )}
         {msg.giftItem && (
           <div className="letters-gift">
             <ItemThumb item={msg.giftItem} size="sm" />
@@ -119,11 +126,14 @@ function Thread({ name, pigeonHandlers, onBack }) {
   const rendezvous = useRendezvousById();
   const activeRdv = useRendezvousWith(name);
   const now = useGameStore((s) => s.time || 0);
+  const varTree = useGameStore((s) => s.varTree);
+  // MAIL-4：邀约信还没定论的，在信里出「应下 / 婉拒 / 回头再说」
+  const inviteOpen = (msg) => inviteAnswerableOf(varTree, msg, now);
   return (
     <ThreadPane
       name={name} thread={thread} inTransit={inTransit} pigeons={pigeons} inv={inv}
       draftGift={draftGift} pigeonHandlers={pigeonHandlers} onBack={onBack}
-      places={places} rendezvous={rendezvous} activeRdv={activeRdv} now={now}
+      places={places} rendezvous={rendezvous} activeRdv={activeRdv} now={now} inviteOpen={inviteOpen}
     />
   );
 }
@@ -134,7 +144,7 @@ export function whenSent(outcome, onSent) {
 }
 
 // 往来对话（只吃 props，便于测试）：消息流 + 写信栏 + 附礼弹层。
-export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack, places = EMPTY, rendezvous = null, activeRdv = null, now = 0 }) {
+export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack, places = EMPTY, rendezvous = null, activeRdv = null, now = 0, inviteOpen = () => false }) {
   const [text, setText] = useState("");
   const [planning, setPlanning] = useState(false);
   const [gift, setGift] = useState(draftGift || null);
@@ -169,7 +179,8 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
       <div className="letters-messages">
         {thread.length === 0 && <div className="letters-empty">还没有和{name}通过信。写一封吧，信鸽认得路。</div>}
         {thread.map((msg) => (
-          <Bubble key={`${msg.index}-${msg.turn}`} msg={msg} name={name} rendezvous={rendezvous} onClaim={(index) => pigeonHandlers?.claimLetterGift?.(name, index)} />
+          <Bubble key={`${msg.index}-${msg.turn}`} msg={msg} name={name} rendezvous={rendezvous} onClaim={(index) => pigeonHandlers?.claimLetterGift?.(name, index)}
+            inviteOpen={inviteOpen(msg)} onInvite={(letterId, answer) => pigeonHandlers?.answerInvite?.(letterId, answer)} />
         ))}
         <div ref={endRef} />
       </div>

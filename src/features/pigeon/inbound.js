@@ -117,6 +117,7 @@ export function queueInboundLetter(state, rng = Math.random) {
       channel: reasoned.channel, reason: reasoned.reason, reasonKey: head.reasonKey || null,
       priority: LETTER_REASONS[reasoned.reason].priority,
       facts: { summary: reasoned.parts.map((p) => p.facts?.summary).filter(Boolean).join("；") },
+      ...(head.meta ? { meta: head.meta } : {}), // MAIL-3/4：催办 / 邀约挂的任务信息（questId、段、封次……）
     }, day);
   }
   const inbox = 世界.来信箱 || [];
@@ -268,7 +269,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         世界.来信箱 = [
           // pactMeta 透传（WO-22B-P1）：契约信的事由/期限/酬谢随信入箱，
           // 供 P4 来信 prompt 换块与 UI 取用；非契约信无此字段不污染旧形状。
-          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
+          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.meta ? { meta: letter.meta, facts: letter.facts } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
         const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);

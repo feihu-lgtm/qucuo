@@ -245,7 +245,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       updates.set(r.id, { status: r.status === "met" ? "done" : "missed", endedAt: time });
       repin(r.npcName);
       if (r.status === "arrived") {
-        affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
+        // MAIL-4：邀约会面失约另由 questInviteRule 两档结算，不叠加约会通用扣分
+        if (r.kind !== "invite") affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
         logs.push({ t: "sys", text: `  ${r.npcName}在${placeLabel(r)}等了一日，没等到你，悻悻离开了。` });
       }
     }
