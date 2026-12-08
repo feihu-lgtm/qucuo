@@ -61,6 +61,7 @@ const MECHANICAL_FALLBACK = [
 // 不会说人话的同伴也走 AI：提示词写清它怎么「开口」，由 AI 按人设现写，不用预制句。
 // 兽/机关的兜底句库只在没配 API 时用；哑巴随从没配 API 就不插话（不拿别人的句子凑）。
 const VOICE_RULE = {
+  // B类纯台词：外层渲染器（useTurn.js / useScreenHandlers.js）会自动补「」包裹，故此处明确不带引号防双层「「…」」
   human: "只说一句贴合人设的话（不超过30字），不带引号",
   beast: "它是不会说人话的灵兽：只写一句它的叫声或动作（不超过25字，用全角括号包住），不出人言",
   mechanical: "它是无通灵的机关造物，不会说话：只写一句机括声响或动作（不超过25字，用全角括号包住），不出人言",
@@ -239,7 +240,8 @@ async function duoChatter({ pool, companionState, roomName, activity, state, rng
   let parsed = null;
   if (typeof ask === "function") {
     const raw = await ask(
-      `你是武侠MUD的编剧。写两位随行同伴之间的一来一往短交锋（互怼或接茬）：${a.name}一句、${b.name}一句，各不超 30 字，贴合各自性子与两人关系，围绕玩家刚做的事或眼前景；不推进事件、不描述玩家动作。只回 JSON：{"lines":{"${a.name}":"…","${b.name}":"…"},"bondDelta":-5到5的整数（这趟往来让两人更近还是更疏）,"ledgerNote":"可选，一句不超过20字的心账由头","transfer":{"from":"${a.name}或${b.name}","to":"另一位","itemName":"必须是 from 真实持有的东西，不确定就别给"}可选}`,
+      // B类纯台词：useTurn.js 外层已按「${l.text}」包裹，故台词本身不带引号防双层「「…」」
+      `你是武侠MUD的编剧。写两位随行同伴之间的一来一往短交锋（互怼或接茬）：${a.name}一句、${b.name}一句，各不超 30 字、不带引号，贴合各自性子与两人关系，围绕玩家刚做的事或眼前景；不推进事件、不描述玩家动作。只回 JSON：{"lines":{"${a.name}":"…","${b.name}":"…"},"bondDelta":-5到5的整数（这趟往来让两人更近还是更疏）,"ledgerNote":"可选，一句不超过20字的心账由头","transfer":{"from":"${a.name}或${b.name}","to":"另一位","itemName":"必须是 from 真实持有的东西，不确定就别给"}可选}`,
       `同伴甲：${a.name}（${a.personality || a.brief || "江湖中人"}）\n同伴乙：${b.name}（${b.personality || b.brief || "江湖中人"}）\n两人关系：${bond.tier}（${bond.score}）\n近互涉心账：${ledgerLines.join("；") || "无"}\n当前所在：${roomName || "赶路途中"}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
       { callLabel: "companion-chatter-duo", maxTokens: CHATTER_MAX_TOKENS * 2 },
     );

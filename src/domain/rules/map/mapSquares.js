@@ -45,7 +45,7 @@ export function buildSquarePrompt(batch) {
 2. lookText：环顾四周文本，60字内——站在此地放眼可见的格局。
 3. 若该据点"埋有物件"（系统已定品质与分类）：findLine，1-2句，发现它的那一刻（半掩泥中/石缝反光/草丛遗落之类，贴合此地地貌）；itemName，贴合品质的具体名字（品阶越高越有分量，不脱离世界观）；itemDesc，一句话物件描述。
 4. 若该据点"埋有路遇"（系统已定势力）：encounterName（符合其身份的名字或称谓）；encounterBrief（15字内，点明势力归属）；encounterTier（白|绿|蓝|紫 之一，寻常奔波者白|绿，有职事者蓝，头目级紫）；encounterLine（40字内，此人正忙着自己的营生、与玩家短暂照面的一刻，不是专程来找玩家的）。
-输出纯JSON数组，元素 {"name":"据点名","desc":"...","lookText":"...","findLine":"...","itemName":"...","itemDesc":"...","encounterName":"...","encounterBrief":"...","encounterTier":"...","encounterLine":"..."}，未埋的项对应字段省略。除数组外不要输出任何内容。`;
+输出纯JSON数组，元素 {"name":"据点名","desc":"...","lookText":"...","findLine":"...","itemName":"...","itemDesc":"...","encounterName":"...","encounterBrief":"...","encounterTier":"...","encounterLine":"..."}，未埋的项对应字段省略。白描不用冒号破折号，若有人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述。除数组外不要输出任何内容。`;
   const user = batch.map(b => {
     const lines = [`据点：${b.name}｜底本：${b.base}｜出口：${b.exits}`];
     lines.push(b.item ? `埋有物件：品质「${b.item.quality}」、分类「${b.item.category}」` : `埋有物件：无`);

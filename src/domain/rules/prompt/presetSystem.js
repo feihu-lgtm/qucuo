@@ -52,7 +52,7 @@ function renderNarrativeConstraint(c) {
   if (c.bannedWords?.length) lines.push(`禁止使用以下词汇：${c.bannedWords.join("、")}`);
   if (c.bannedPatterns?.length) lines.push(`禁止使用以下句式：${c.bannedPatterns.join("；")}`);
   if (c.noColonDash) lines.push("禁用冒号、破折号");
-  if (c.dialogueQuoteMark) lines.push("对话必须用「」包裹，不加「」的对话不要混在旁白里");
+  if (c.dialogueQuoteMark) lines.push("凡人物开口说话一律用直角引号「」直接包住原话，禁止写成无引号的逗号转述，不加「」的对话不要混在旁白里");
   if (c.noAbstractSummary) lines.push("段落结尾以具体动作或台词收束，禁止用抽象总结句收尾");
   if (c.maxIdiomsPerParagraph != null) lines.push(`单段成语数量不超过 ${c.maxIdiomsPerParagraph} 个`);
   if (!lines.length) return "";

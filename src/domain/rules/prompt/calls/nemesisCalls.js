@@ -4,6 +4,7 @@
 import { definePrompt } from "../registry.js";
 
 export function registerNemesisCalls() {
+  // B类结构化单句字段：tauntLine/rumorSnippet 供下游卡片或转述直接拼装，保留不带外层引号
   definePrompt("block", "nemesis.epithet.sys", {
     label: "宿敌赐号系统指令",
     slot: "sys",
