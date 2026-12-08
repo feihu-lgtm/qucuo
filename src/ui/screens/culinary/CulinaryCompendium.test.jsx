@@ -7,6 +7,7 @@ import CulinaryCompendium, {
   COMPENDIUM_PAGES, INITIAL_COMPENDIUM_UI, NO_ORIGIN, compendiumUiReducer, filterByOwn, groupByOrigin,
 } from "./CulinaryCompendium.jsx";
 import { culinaryCompendiumView } from "../../../store/culinaryCompendiumView.js";
+import { INGREDIENT_GOODS_2 } from "../../../domain/data/items/catalog.js";
 
 const render = (view, page) => renderToStaticMarkup(createElement(CulinaryCompendium, { view, initialUi: { ...INITIAL_COMPENDIUM_UI, page } }));
 
@@ -115,15 +116,27 @@ describe("风物录与锅具谱的物品专图", () => {
   const empty = culinaryCompendiumView({});
   const cellsOf = (html) => html.split('class="cook-cmp-cell"').slice(1);
 
-  it("风物录每张卡片都挂食材专图（共 70 张），图在前、品阶色名与分区标签在后", () => {
+  it("风物录双轨验收（阶段 A）：既有 70 种必带 .webp 专图，全量 170 种合法渲染且零断图", () => {
     const html = render(empty, "terroir");
     const cells = cellsOf(html);
+    const newNames = new Set(INGREDIENT_GOODS_2.map((i) => i.name));
     expect(cells).toHaveLength(empty.ingredients.total);
-    expect(empty.ingredients.total).toBe(70);
+    expect(empty.ingredients.total).toBe(170);
+    let legacyCount = 0;
     for (const cell of cells) {
-      expect(cell).toMatch(/^ data-owned="(true|false)"><span class="item-art item-art--md[^"]*cook-cmp-art"><img src="[^"]+\.webp"/);
+      const nameMatch = cell.match(/class="cook-cmp-name" data-quality="[白绿蓝紫橙红]">([^<]+)<\/span>/);
+      expect(nameMatch).toBeTruthy();
+      const name = nameMatch[1];
+      if (!newNames.has(name)) {
+        legacyCount += 1;
+        expect(cell).toMatch(/^ data-owned="(true|false)"><span class="item-art item-art--md[^"]*cook-cmp-art"><img src="[^"]+\.webp"/);
+      } else {
+        // 新增八域食材支持 .webp 专图或 ItemIcon 行囊线描兜底，确保零断图
+        expect(cell).toMatch(/^ data-owned="(true|false)"><span class="item-art item-art--md[^"]*cook-cmp-art">(<img src="[^"]+\.webp"|<svg )/);
+      }
       expect(cell).toMatch(/<div class="cook-cmp-cell-text"><span class="cook-cmp-name" data-quality="[白绿蓝紫橙红]">[^<]+<\/span><span class="cook-cmp-meta">[^<]+<\/span><\/div>/);
     }
+    expect(legacyCount).toBe(70);
   });
 
   it("已见与未见：未见卡片专图降饱和（is-dim）、文字淡化；已见专图不降", () => {

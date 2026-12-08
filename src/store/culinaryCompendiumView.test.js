@@ -13,8 +13,8 @@ describe("分母锁定（以名录实有为准，与设计稿数字核对）", (
     expect(TECHNIQUE_IDS.length).toBe(27);
     expect(FLAVORS.length).toBe(15);
   });
-  it("风物录分母=名录食材袋可装条目实有数（当前 70，设计稿 66 不一致——已报派工，不凑数）", () => {
-    expect(ingredientCatalog().length).toBe(70);
+  it("风物录分母=名录食材袋可装条目实有数（既有 70 + COOK-10 八域 100 = 170）", () => {
+    expect(ingredientCatalog().length).toBe(170);
   });
 });
 

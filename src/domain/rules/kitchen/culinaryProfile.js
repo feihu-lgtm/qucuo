@@ -2,7 +2,7 @@
 // 全部确定性纯函数：不落持久字段、零 AI——口味一律按 NPC 既有数据
 // （likes 文本/ faction / archetype）推导，同一 NPC 任何时候推导结果一致。
 // 逐人判定是「同桌不同口味与禁忌」验收硬标准的唯一出处。
-import { pouchZoneOf } from "../economy/pouch.js";
+import { isMeatSeasoning, pouchZoneOf } from "../economy/pouch.js";
 
 // ── 味型偏好关键词 → 味型 id（命中先后有序，取前两条）─────────────────
 const FLAVOR_HINTS = Object.freeze([
@@ -85,6 +85,8 @@ const meatByName = (m) => {
   const name = String(m);
   // 蛋类属腥（寺院素斋真实口径），名录把蛋归「其他」区，须在分区判定前拦截（Review 二轮 0001 修）
   if (/蛋/.test(name)) return true;
+  // 荤油/荤汁类调料（如瀚海黑羊尾油、滇南苦撒汁）仍留「调料」区，须在分区判定前按显式「荤」标拦截
+  if (isMeatSeasoning(name)) return true;
   // 名录分区为准：肉/鱼两区判荤，其余区（调料/菜/主食…）判素，不被地名误导
   const zone = pouchZoneOf(name);
   if (zone) return zone === "肉" || zone === "鱼";
