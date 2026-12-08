@@ -166,12 +166,17 @@ export function resolveTurn(sideA, sideB) {
     result[`statusSuccess${winnerTag}`] = true;
   };
   // 引爆印记：读被引爆方当前印记层数，按 baseAtk×perStackRatio×层数 追加伤害，并标记清空。
+  // 菩萨低眉「止水」叠出的「沉疴」：带「破」字的攻招命中亦可引爆（不顺带引爆其他印记）。
   const detonate = (move, loserSide, dmgTargetTag, attacker) => {
-    if (!move.detonateMark) return;
     const mk = loserSide.statusSlots?.mark;
     const stacks = mk?.stacks ?? 0;
     if (stacks <= 0) return;
-    const perStack = move.detonateMark.perStackRatio ?? 0.4;
+    const isBreakChenKe = !move.detonateMark
+      && move.type === MOVE_TYPE.ATTACK
+      && mk?.name === "沉疴"
+      && String(move.name || "").includes("破");
+    if (!move.detonateMark && !isBreakChenKe) return;
+    const perStack = move.detonateMark?.perStackRatio ?? 0.4;
     const atk = (attacker?.baseAtk ?? BASE_ATK) + (attacker?.equipAtk ?? 0);
     result[`damageTo${dmgTargetTag}`] += Math.round(atk * perStack * stacks);
     result[`markDetonatedOn${dmgTargetTag}`] = stacks;
@@ -292,8 +297,10 @@ export function resolveTurn(sideA, sideB) {
       result.speedWinner = winner;
       const dmgA = calcBaseDamage(sideA.move, sideA, sideB);
       const dmgB = calcBaseDamage(sideB.move, sideB, sideA);
-      const first = winner === "A" ? { dmg: dmgA, targetHp: sideB.hp?.[0] ?? 1 } : { dmg: dmgB, targetHp: sideA.hp?.[0] ?? 1 };
-      const firstKills = first.dmg >= first.targetHp;
+      const first = winner === "A"
+        ? { dmg: dmgA, targetHp: sideB.hp?.[0] ?? 1, shield: sideB.shield || 0 }
+        : { dmg: dmgB, targetHp: sideA.hp?.[0] ?? 1, shield: sideA.shield || 0 };
+      const firstKills = Math.max(0, first.dmg - first.shield) >= first.targetHp;
       result.damageToB = dmgA;
       result.damageToA = dmgB;
       if (firstKills) { // 被先手击倒的一方招式取消：显式标 moveCancelledA/B 给战报（零伤害本身不等于取消）
@@ -377,11 +384,11 @@ export function resolveTurn(sideA, sideB) {
 
   // 蓄势：把 nextAttackBonus 记成"给下回合的威力加成"（真正生效，不再只是文字）
   if (sideA.move.nextAttackBonus) { result.pendingAtkBonusToA = sideA.move.nextAttackBonus; result.notes.push("蓄势已成，下一击威力大涨"); }
-  if (sideB.move.nextAttackBonus) result.pendingAtkBonusToB = sideB.move.nextAttackBonus;
+  if (sideB.move.nextAttackBonus) { result.pendingAtkBonusToB = sideB.move.nextAttackBonus; }
 
   // 博弈层：燃血 / 孤注 / 永久成长 / 永久降耗
   if (sideA.move.selfSacrifice) { result.selfHpCostA = Math.round((sideA.hp?.[1] ?? 100) * sideA.move.selfSacrifice.hpCost); result.notes.push(`${sideA.move.name}燃烧自身气血催动`); }
-  if (sideB.move.selfSacrifice) result.selfHpCostB = Math.round((sideB.hp?.[1] ?? 100) * sideB.move.selfSacrifice.hpCost);
+  if (sideB.move.selfSacrifice) { result.selfHpCostB = Math.round((sideB.hp?.[1] ?? 100) * sideB.move.selfSacrifice.hpCost); }
   if (sideA.move.allInDamage) result.energyDeltaA = -(sideA.energy?.[0] ?? 0);
   if (sideB.move.allInDamage) result.energyDeltaB = -(sideB.energy?.[0] ?? 0);
   if (sideA.move.permanentGrowthOnUse) result.moveGrowthA = { moveId: sideA.move.id, delta: sideA.move.permanentGrowthOnUse };

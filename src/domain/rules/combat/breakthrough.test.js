@@ -1,3 +1,4 @@
+import { resolveTurn } from "./resolveTurn.js";
 import { describe, expect, it } from "vitest";
 import { MOVE_TYPE } from "./moveTypes.js";
 import { absorbDamage, addHeartFire, eligibleForms, enterForm, formMove, heartFireGain, jingHong, npcBreakStep } from "./breakthrough.js";
@@ -31,5 +32,51 @@ describe("破境", () => {
     expect(npcBreakStep({ heartFire: 100, hpRatio: 0.4 })).toBe("omen");
     expect(npcBreakStep({ heartFire: 100, hpRatio: 0.4, omen: true })).toBe("break");
     expect(npcBreakStep({ heartFire: 100, hpRatio: 0.6 })).toBe("none");
+  });
+});
+
+describe("破境 Devin Review 回归", () => {
+  it("惊鸿一式：0 费回气招仍为 0 费，4 费攻招降至 2 费且不重复叠加", () => {
+    const rec = jingHong({ id: "rec", name: "吐纳调息", type: MOVE_TYPE.STATUS, energyCost: 0 });
+    expect(rec.energyCost).toBe(0);
+    const atk = jingHong({ id: "a1", name: "重斩", type: MOVE_TYPE.ATTACK, energyCost: 4, baseDamageMultiplier: 1.2 });
+    expect(atk.energyCost).toBe(2);
+    expect(atk.jingHong).toBe(true);
+  });
+
+  it("护体罡气救下慢手时，不误判击倒取消其攻招（含攻攻对撞与先手反击）", () => {
+    const sideA = {
+      move: { id: "a1", name: "直拳", type: MOVE_TYPE.ATTACK, energyCost: 1, baseDamageMultiplier: 1 },
+      special: { 体魄: 5, 根骨: 5, 身法: 3 }, waigong: 10, neigong: 10, baseAtk: 25, equipAtk: 0, equipDef: 0,
+      hp: [15, 100], energy: [5, 10], statusSlots: null, shield: 40,
+    };
+    const sideB = {
+      move: { id: "b1", name: "快剑", type: MOVE_TYPE.ATTACK, energyCost: 1, baseDamageMultiplier: 1 },
+      special: { 体魄: 5, 根骨: 5, 身法: 9 }, waigong: 10, neigong: 10, baseAtk: 25, equipAtk: 0, equipDef: 0,
+      hp: [100, 100], energy: [5, 10], statusSlots: null, shield: 0,
+    };
+    const clash = resolveTurn(sideA, sideB);
+    expect(clash.moveCancelledA).toBeFalsy();
+    expect(clash.damageToB).toBeGreaterThan(0);
+
+    const sideBPreempt = {
+      ...sideB,
+      move: { id: "b2", name: "先手反震", type: MOVE_TYPE.DEFENSE, energyCost: 1, baseDamageMultiplier: 0.5, onCounterSuccessDamageRatio: 1, onCounterSuccessPreemptive: true },
+    };
+    const counter = resolveTurn(sideA, sideBPreempt);
+    expect(counter.damageToB).toBeGreaterThan(0);
+  });
+
+  it("带「破」字的攻招命中可引爆「沉疴」，但不引爆其他印记", () => {
+    const atkBreak = { id: "jw", name: "金乌破妄剑", type: MOVE_TYPE.ATTACK, energyCost: 2, baseDamageMultiplier: 1 };
+    const statusMove = { id: "st", name: "运功", type: MOVE_TYPE.STATUS, energyCost: 0, baseDamageMultiplier: 0 };
+    const mkSideA = (move) => ({ move, special: { 体魄: 5, 根骨: 5, 身法: 5 }, waigong: 10, neigong: 10, baseAtk: 30, equipAtk: 0, equipDef: 0, hp: [100, 100], energy: [5, 10], statusSlots: null });
+    const mkSideB = (mark) => ({ move: statusMove, special: { 体魄: 5, 根骨: 5, 身法: 5 }, waigong: 10, neigong: 10, baseAtk: 20, equipAtk: 0, equipDef: 0, hp: [100, 100], energy: [5, 10], statusSlots: { mark } });
+
+    const hitChenKe = resolveTurn(mkSideA(atkBreak), mkSideB({ name: "沉疴", stacks: 2 }));
+    expect(hitChenKe.markDetonatedOnB).toBe(2);
+
+    const hitOther = resolveTurn(mkSideA(atkBreak), mkSideB({ name: "内伤", stacks: 2 }));
+    expect(hitOther.markDetonatedOnB).toBe(0);
   });
 });

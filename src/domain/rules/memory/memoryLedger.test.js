@@ -21,6 +21,47 @@ describe("记忆上账", () => {
     const detail = concreteDetail({ who: "元朵朵", cmd: "怎么啦 有什么事", isTalk: true, prose: ["元朵朵脆生生地哼了一声，「你还有脸问怎么啦？」"] });
     expect(detail).toBe("你说「怎么啦 有什么事」，元朵朵回了一句「你还有脸问怎么啦？」");
   });
+  it("玩家问话带出对方名字时，不把玩家的话错记成对方回复，只取对方真正开口那句", () => {
+    const multiLine = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["你问元朵朵，「要喝茶吗？」", "元朵朵点头道：「好啊。」"],
+    });
+    expect(multiLine).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
+
+    const sameLine = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["你问元朵朵，「要喝茶吗？」元朵朵点头道：「好啊。」"],
+    });
+    expect(sameLine).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
+
+    const ambiguous = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["你问元朵朵，「要喝茶吗？」", "「不知怎么回事。」"],
+    });
+    expect(ambiguous).toBe("你说「要喝茶吗？」");
+
+    const pronounLed = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["元朵朵把茶盏搁在案上。她低声道「好啊。」"],
+    });
+    expect(pronounLed).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
+
+    const subjectSwitched = concreteDetail({
+      who: "元朵朵",
+      cmd: "要喝茶吗？",
+      isTalk: true,
+      prose: ["元朵朵坐在案旁。苏唐推门进来。他低声道「先别忙。」"],
+    });
+    expect(subjectSwitched).toBe("你说「要喝茶吗？」");
+  });
   it("落成账行（stat）并给新心账补上 detail", () => {
     const res = memoryLedgerResult({ beforeTree: before, afterTree: after, cmd: "怎么啦 有什么事", isTalk: true, prose: [] });
     expect(res.logs.every((l) => l.t === "stat" && l.memory)).toBe(true);
