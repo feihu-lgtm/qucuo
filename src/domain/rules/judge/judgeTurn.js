@@ -283,6 +283,8 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
   // ── 第四步：签发 JudgeVerdict（契约 C） ──
   return {
     intimateCtxExecuted,
+    // 私密立绘门控用：门禁选定对象（未设门禁时为 null）——与 intimateCtxExecuted 同时为真才算亲密真执行
+    intimateCtxNpc: gateNpc || null,
     venueServiceSettle: envelope.venueServiceSettle || null,
     causalTier: budget.tier,
     pacingWords: Number.isInteger(envelope.pacingWords) ? envelope.pacingWords : 320,
