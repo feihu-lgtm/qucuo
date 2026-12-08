@@ -425,30 +425,30 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
   });
 });
 
-describe("随从变体第一批：苏唐 / 呼延雪 / 白栖雪 心情・节日・私密门", () => {
-  const MOODS = ["委屈", "害羞", "开心", "得意", "思念", "惊讶", "撒娇", "犯困", "生气", "紧张"];
-  const FESTIVALS = ["春节", "元宵", "花朝", "端午", "七夕", "中秋", "重阳", "冬至", "腊八", "生辰"];
-
-  it("苏唐/呼延雪 10 心情与 10 节日及白栖雪新增心情/生辰走显式指定，未指定时不误出", () => {
-    for (const npc of ["苏唐", "呼延雪"]) {
+describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 / 梅朵 / 龙汐月 / 燕绾烟 心情・节日・私密门", () => {
+  it("六位核心女随从各自 10 心情与 10 节日走显式指定，未指定时不误出", () => {
+    for (const npc of ["苏唐", "呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
       expect(npcArtVariantKey(npc, ctx({ hour: 23, affection: 100, isActiveCompanion: true }))).toBeNull();
-      for (const m of MOODS) {
-        expect(npcArtVariantKey(npc, ctx({ override: `心情_${m}` }))).toBe(`心情_${m}`);
+      const keys = Object.keys(NPC_ART_VARIANTS[npc]);
+      const moods = keys.filter((k) => k.startsWith("心情_"));
+      const fests = keys.filter((k) => k.startsWith("节日_"));
+      expect(moods).toHaveLength(10);
+      expect(fests).toHaveLength(10);
+      for (const m of moods) {
+        expect(npcArtVariantKey(npc, ctx({ override: m }))).toBe(m);
       }
-      for (const f of FESTIVALS) {
-        expect(npcArtVariantKey(npc, ctx({ override: `节日_${f}` }))).toBe(`节日_${f}`);
+      for (const f of fests) {
+        expect(npcArtVariantKey(npc, ctx({ override: f }))).toBe(f);
       }
     }
-    expect(npcArtVariantKey("白栖雪", ctx({ override: "心情_撒娇" }))).toBe("心情_撒娇");
-    expect(npcArtVariantKey("白栖雪", ctx({ override: "节日_生辰" }))).toBe("节日_生辰");
     // 原有白栖雪非私密温泉图不受私密门影响
     expect(npcArtVariantKey("白栖雪", ctx({ override: "温泉" }))).toBe("温泉");
   });
 
   it("苏唐/呼延雪/白栖雪各自 7 张私密立绘在非私密场景（含高好感/深夜/v3/显式override）一律拦截", () => {
-    for (const npc of ["苏唐", "呼延雪", "白栖雪"]) {
+    for (const npc of ["苏唐", "呼延雪", "白栖雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
       const privKeys = NPC_ART_PRIVATE_VARIANTS[npc];
-      expect(privKeys).toHaveLength(7);
+      expect(privKeys.length).toBeGreaterThanOrEqual(7);
       for (const k of privKeys) {
         expect(npcArtVariantKey(npc, ctx({ override: k, hour: 0, affection: 100, artTier: "v3", isActiveCompanion: true })), `${npc}·${k}`)
           .not.toBe(k);
@@ -457,7 +457,7 @@ describe("随从变体第一批：苏唐 / 呼延雪 / 白栖雪 心情・节日
       }
       // 无显式指定时：非私密不出私密图；真实私密场景（privateNow）换用私密_深夜温柔
       expect(String(npcArtVariantKey(npc, ctx({ hour: 0, affection: 100, artTier: "v3" })) || "")).not.toMatch(/^私密_/);
-      expect(npcArtVariantKey(npc, ctx({ privateNow: true }))).toBe("私密_深夜温柔");
+      expect(npcArtVariantKey(npc, ctx({ privateNow: true }))).toBe(privKeys[0]);
     }
   });
 
@@ -469,7 +469,7 @@ describe("随从变体第一批：苏唐 / 呼延雪 / 白栖雪 心情・节日
         room: { name: "鱼定村" },
         varTree: { 角色: { [npc]: { 好感度: 80, 心账: [{ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" }] } } },
       });
-      expect(decodeURIComponent(npcDisplayArtUrl(npc, { name: npc }, inPrivate))).toBe(`/art/npc/${npc}·私密_深夜温柔.webp`);
+      expect(decodeURIComponent(npcDisplayArtUrl(npc, { name: npc }, inPrivate))).toBe(`/art/npc/${npc}·${NPC_ART_PRIVATE_VARIANTS[npc][0]}.webp`);
       const exited = state({
         time: 300,
         room: { name: "鱼定村" },

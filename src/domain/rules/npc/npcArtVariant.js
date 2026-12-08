@@ -246,7 +246,10 @@ export function npcArtVariantKey(name, ctx = {}) {
   const hour = Number(ctx.hour) || 0;
   // 深夜温柔：实际私密场景才换（不再按深夜+高好感自动触发）。
   if (ctx.privateNow && has("深夜温柔")) return "深夜温柔";
-  if (ctx.privateNow && has("私密_深夜温柔")) return "私密_深夜温柔";
+  if (ctx.privateNow) {
+    const defPriv = has("私密_深夜温柔") ? "私密_深夜温柔" : (privateKeys || []).find((k) => has(k));
+    if (defPriv) return defPriv;
+  }
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";
   if (ctx.isActiveCompanion && has("游侠")) return "游侠";
   // ③ 逐日换装：候选=当前节气服+常服，确定性按日按心情挑。

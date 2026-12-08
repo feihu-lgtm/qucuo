@@ -816,7 +816,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     expect(after.time).toBe(301);
     const ledger = after.varTree?.角色?.["苏唐"]?.心账 || [];
     expect(ledger.at(-1)).toMatchObject({ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" });
-    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_深夜温柔.webp");
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_头一口.webp");
 
     // 离开事发据点或时间继续推进 → 立刻退出私密立绘
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
@@ -891,7 +891,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
 
     const after = gameStore.getState();
     expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
-    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_深夜温柔.webp");
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
 
     // 离场或继续推进时间 → 退出私密立绘，回落非私密形态
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, { ...after, room: { name: "打箭炉" } }))).not.toContain("私密_");
@@ -989,6 +989,6 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
 
     const after = gameStore.getState();
     expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
-    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_深夜温柔.webp");
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
   });
 });
