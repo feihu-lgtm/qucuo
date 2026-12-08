@@ -2,6 +2,7 @@
 // 低语（同屋两人凑一处说的话，点一下变成真正说的内容）。可按类别、按人筛。只读。
 import { useMemo, useState } from "react";
 import { useGameStore } from "../../../store/gameStore.js";
+import { setCenterView } from "../../../store/sessionUiStore.js";
 import { MEMORY_BOOK_FILTERS, memoryBookPeople, memoryBookRows } from "../../../store/memoryBookView.js";
 import SwapText from "../../components/SwapText.jsx";
 
@@ -27,6 +28,7 @@ export default function MemoryBookView({ hidden }) {
           <option value="">所有人</option>
           {people.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
+        <button type="button" className="entry-btn memory-book-back" data-variant="text" onClick={() => setCenterView("story")}>回到正文</button>
       </div>
       {rows.length === 0 ? (
         <div className="memory-book-empty">还没有人记下什么。和人搭话、办事、赴约之后，谁记了什么都会落在这里。</div>

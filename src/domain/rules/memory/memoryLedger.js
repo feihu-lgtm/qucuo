@@ -8,7 +8,6 @@ import { normalizeLedgerEntries } from "./npcLedgerCore.js";
 
 const PLAYER_NAMES = new Set(["主角", "你", "玩家"]);
 const clip = (s, n) => { const t = String(s ?? "").trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
-const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const factsOf = (tree) => tree?.世界?.知识领域?.事实 || {};
 const knowersOf = (fact) => {
   const raw = fact?.知晓者 || {};
@@ -38,53 +37,46 @@ export function memoryDelta(beforeTree, afterTree, { playerName = "" } = {}) {
   return { heart, know };
 }
 
-// 具体内容：这一回合你说了（做了）什么，对方开口回了哪一句。
-export function concreteDetail({ who, cmd = "", prose = [], isTalk = false } = {}) {
-  const said = String(cmd || "").trim();
-  const text = Array.isArray(prose) ? prose.join("\n") : String(prose || "");
-  const quote = who ? text.match(new RegExp(`${escapeRe(who)}[^「\\n]{0,40}「([^」]{1,80})」`))?.[1] : null;
-  const parts = [];
-  if (said) parts.push(isTalk ? `你说「${clip(said, 40)}」` : `你${clip(said.replace(/^你/, ""), 40)}`);
-  if (quote) parts.push(`${who}回了一句「${clip(quote, 50)}」`);
-  return parts.join("，");
-}
-
-// 回合收尾的记忆上账：给新心账补 detail，并落一组「账」行（t: stat，主栏账行与卷宗「账」都收）。
-export function memoryLedgerResult({ beforeTree, afterTree, cmd = "", prose = [], isTalk = false, playerName = "" } = {}) {
+// 回合收尾的记忆上账：落一组「账」行（t: stat，主栏账行与卷宗「账」都收）。
+// 新心账的「具体内容」不在这里用正则摘，交记账模型（ledger.detail）写好后再回填：
+// 这里只给出要补的条目（detailJobs），账行挂 memoryKey 供回填时接上那一句。
+export const ledgerKey = (who, id) => `${who}\u0000${id}`;
+export function memoryLedgerResult({ beforeTree, afterTree, playerName = "" } = {}) {
   if (!afterTree) return null;
   const { heart, know } = memoryDelta(beforeTree || {}, afterTree, { playerName });
   if (!heart.length && !know.length) return null;
-  const details = new Map();
   const logs = [];
+  const detailJobs = [];
   for (const { who, entry } of heart) {
-    const detail = entry.detail || concreteDetail({ who, cmd, prose, isTalk });
-    if (detail && !entry.detail) details.set(`${who}\u0000${entry.id}`, detail);
     const what = [entry.tag, entry.summary].filter(Boolean).join("·");
-    logs.push({ t: "stat", memory: "heart", text: `  📒 ${who}记下一笔${what ? `〔${what}〕` : ""}${detail ? `：${detail}` : ""}` });
+    const key = entry.detail ? null : ledgerKey(who, entry.id);
+    if (key) detailJobs.push({ who, id: entry.id, tag: entry.tag || "", summary: entry.summary || "" });
+    logs.push({ t: "stat", memory: "heart", ...(key ? { memoryKey: key } : {}), text: `  📒 ${who}记下一笔${what ? `〔${what}〕` : ""}${entry.detail ? `：${entry.detail}` : ""}` });
   }
   for (const { summary, knowers } of know) {
     if (!summary) continue;
     const vias = [...new Set(knowers.map((k) => k.via).filter(Boolean))];
     logs.push({ t: "stat", memory: "know", text: `  📒 ${knowers.map((k) => k.name).join("、")}知道了：${clip(summary, 80)}${vias.length ? `（${vias.join("、")}）` : ""}` });
   }
-  if (!logs.length && !details.size) return null;
-  return {
-    ...(details.size ? {
-      changes: {
-        varTree: (prev) => {
-          const 角色 = { ...(prev?.角色 || {}) };
-          for (const key of details.keys()) {
-            const [who, id] = key.split("\u0000");
-            const rec = 角色[who];
-            if (!Array.isArray(rec?.心账)) continue;
-            角色[who] = { ...rec, 心账: rec.心账.map((e) => (e?.id === id && !e.detail ? { ...e, detail: details.get(key) } : e)) };
-          }
-          return { ...(prev || {}), 角色 };
-        },
-      },
-    } : {}),
-    logs,
-  };
+  if (!logs.length) return null;
+  return { logs, ...(detailJobs.length ? { detailJobs } : {}) };
+}
+
+// 记账模型回来后：把一句具体内容写进心账条目，并接到对应账行末尾
+export function applyLedgerDetails(varTree, jobs = [], details = {}) {
+  const 角色 = { ...(varTree?.角色 || {}) };
+  for (const job of jobs) {
+    const detail = details[job.who];
+    const rec = 角色[job.who];
+    if (!detail || !Array.isArray(rec?.心账)) continue;
+    角色[job.who] = { ...rec, 心账: rec.心账.map((e) => (e?.id === job.id && !e.detail ? { ...e, detail } : e)) };
+  }
+  return { ...(varTree || {}), 角色 };
+}
+export function patchLedgerLogs(log = [], jobs = [], details = {}) {
+  const keyed = new Map(jobs.filter((j) => details[j.who]).map((j) => [ledgerKey(j.who, j.id), details[j.who]]));
+  if (!keyed.size) return log;
+  return log.map((e) => (e?.memoryKey && keyed.has(e.memoryKey) && !e.detailFilled ? { ...e, text: `${e.text}：${keyed.get(e.memoryKey)}`, detailFilled: true } : e));
 }
 
 // 低语录：同屋微互动的原话留底，整合视图里同样点一下就变成真正的内容。

@@ -56,6 +56,7 @@ const IDLE_STATUS_MOVE = { id: "idle_no_defense", type: MOVE_TYPE.STATUS, name: 
 // 把装备特效叠进本回合招式（与 DuelScreen.jsx 共用本份实现：
 // 招式自带的标志位优先，装备只补招式没有的字段）。
 export function mergeMoveWithEquip(move, equipEffects) {
+  if (move?.noEquipEffects) return { ...move };
   if (!equipEffects || !Object.keys(equipEffects).length) return move;
   const merged = { ...move };
   for (const [k, v] of Object.entries(equipEffects)) {
