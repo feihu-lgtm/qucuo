@@ -1,3 +1,4 @@
+import { legacyDcToNegotiationDc, resolveNegotiation } from "../../../domain/rules/checks/negotiation.js";
 // FEAST-2 PR-B 压轴冲突动态生成（设计稿 §6.1「零预写剧本，直读人情账、仇怨账与十二路暗流」）。
 // 严格溯源三本真实账：人情账（life/favorLedger）、宿敌谱（nemesis）、暗流（outlawGroups
 // + factionWeb 断线率）。取不到候选就不出压轴——绝不用固定池硬凑。全部确定性纯函数。
@@ -89,9 +90,17 @@ export function climaxTalkBlock(state, climax) {
     const money = Number(state?.char?.money) || 0;
     return money >= need ? null : { reason: `还债需${need}两，银两不足` };
   }
-  const spec = state?.char?.special || {};
-  const best = Math.max(Number(spec["口才"]) || 0, Number(spec["魅力"]) || 0);
-  return best >= CLIMAX_TALK_STAT ? null : { reason: `口才或魅力需达${CLIMAX_TALK_STAT}才能说退` };
+  // NEGOT-1：废除悬空 special.口才，接入 resolveNegotiation（旧 dc=6 → DC=33，魅力 6 零 AI 必成）
+  const res = resolveNegotiation({
+    char: state?.char,
+    varTree: state?.varTree,
+    dc: legacyDcToNegotiationDc(CLIMAX_TALK_STAT),
+    level: "L0",
+    tacticFit: "neutral",
+    sceneId: `feast_climax_${climax.type || "event"}`,
+    npcId: climax.npc || "guest",
+  });
+  return res.success ? null : { reason: `说服分 ${res.score}/${res.dc} 未达标（需魅力达${CLIMAX_TALK_STAT}或补足口才）` };
 }
 
 // 文解落账计算（纯函数，返回账目增量描述，不写账——写账在 features settle）：
