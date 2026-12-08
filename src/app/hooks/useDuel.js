@@ -19,7 +19,11 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
-import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene, parleyFailedResult, parleyTerms, rollParley } from "../../domain/rules/livingWorld/streetCrime.js";
+import {
+  activeCrimeById, activeCrimeOf, borrowMarkResult, borrowPersuadeSpec, closeCrime, CRIME_CHOICES, crimeScene,
+  parleyFailedResult, parleyTerms, proxyBout, rollBorrow, rollParley,
+} from "../../domain/rules/livingWorld/streetCrime.js";
+import { setActivePersuasion } from "../../store/sessionUiStore.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
@@ -115,7 +119,7 @@ export function useDuel({
   // V3：autoProceedAfterLook——队列/判官链接续路径下未端详目标只做纯状态落账+
   // 简短系统提示，不再 act("look ...") 跑一整轮说书（多扣 1-2 时辰且中断流程），
   // 随后直接 recognize+拉起切磋确认。skipCaptureUndo=true 即队列接续路径默认开启。
-  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false, abetCrimeId = null, abetAlly = null, agendaId = null } = {}) => applyResult(featureCtx(), async () => {
+  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false, abetCrimeId = null, abetAlly = null, agendaId = null, tempAllies = null, crimeHelper = "" } = {}) => applyResult(featureCtx(), async () => {
     const isStale = createTurnStaleCheck(turnGenerationRef);
     // BATTLE-1：对正在行凶的人出手就是见义勇为——一律生死相搏，可以下杀手
     // BATTLE-2 助纣为虐：对受害者出手，行凶者站到你这边二打一，同样生死相搏
@@ -161,6 +165,8 @@ export function useDuel({
       crimeId: crime.id,
       crimeRole: abetCrime ? CRIME_CHOICES.ABET : CRIME_CHOICES.BRAVE,
       ...(abetCrime && abetAlly ? { abetAlly: ensureNpcCombatData(abetAlly) } : {}),
+      // 借刀·与他同去：说动的旁人作临时随从上阵（不听调遣）
+      ...(tempAllies?.length ? { tempAllies: tempAllies.map((a) => ({ ...ensureNpcCombatData(a), tempAlly: true })), crimeHelper } : {}),
     } : {};
     // 赴约切磋的约会 id 随 duelPending 走，打完才落「赴了这一约」
     await openDuelAfterNarration({ addLog, setDuelPending, isStale }, lethal ? { ...npc, lethal: true, ...crimeTag } : agendaId ? { ...npc, agendaId } : npc);
@@ -301,7 +307,7 @@ export function useDuel({
         const role = finishedNpc.crimeRole === CRIME_CHOICES.ABET ? "abet" : "brave";
         // BATTLE-3 抽身：见义勇为半途退走按「临阵脱逃」收场
         const closeAs = outcome === "withdraw" && role === "brave" ? "brave_withdraw" : `${role}_${won ? "win" : "lose"}`;
-        const closed = closeCrime(gameStore.getState(), crimeNow, { outcome: closeAs });
+        const closed = closeCrime(gameStore.getState(), crimeNow, { outcome: closeAs, helper: finishedNpc.crimeHelper || "" });
         applyResult(featureCtx(), closed);
         narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
       }
@@ -363,7 +369,7 @@ export function useDuel({
   }, { feature: "duel.finish" }), [duelingNpc, pendingQuestBranch, noteAction, addLog, jotNote, aiSummarizeFact, setDuelingNpc, setPendingQuestBranch, narrator, apiCfg]);
 
   // BATTLE-2 四路抉择：见义勇为 1v1、交涉（说和掷成算 / 破财消灾）、袖手旁观双方自己打、助纣为虐 2v1。
-  const chooseCrime = useCallback((choice) => applyResult(featureCtx(), () => {
+  const chooseCrime = useCallback((choice, payload = null) => applyResult(featureCtx(), () => {
     // 开打确认框开着时不接抉择条：那一场已经挂起，重入会顶掉交涉前的回滚点
     if (duelPending) return;
     const scene = crimeScene(gameStore.getState());
@@ -378,6 +384,28 @@ export function useDuel({
       const closed = closeCrime(gameStore.getState(), scene.active, { outcome: "standby" });
       applyResult(featureCtx(), closed);
       narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+    } else if (choice === CRIME_CHOICES.BORROW || choice === CRIME_CHOICES.BORROW_TALK || choice === CRIME_CHOICES.BORROW_WATCH || choice === CRIME_CHOICES.BORROW_JOIN) {
+      // 借刀：请旁人出手。请与说服都不耗时辰；说动了或看他出手，或与他同去
+      const cand = (scene.borrow || []).find((c) => c.name === payload?.helper);
+      if (!cand) return;
+      const state = gameStore.getState();
+      const helperNpc = (state.room?.npcs || []).find((n) => n?.name === cand.name) || null;
+      if (choice === CRIME_CHOICES.BORROW && cand.status === "untried") {
+        captureUndo();
+        applyResult(featureCtx(), borrowMarkResult(scene.active, cand.name, rollBorrow(scene.active, cand.name, cand.odds) ? "won" : "failed"));
+      } else if (choice === CRIME_CHOICES.BORROW_TALK && cand.status === "failed") {
+        setActivePersuasion({
+          kind: "borrowBlade", questId: "borrowBlade", flag: `${scene.active.id}:${cand.name}`,
+          crimeId: scene.active.id, helper: cand.name, persuade: borrowPersuadeSpec(state, scene.active, cand.name),
+        });
+      } else if (choice === CRIME_CHOICES.BORROW_WATCH && cand.status === "won" && helperNpc) {
+        captureUndo();
+        const closed = closeCrime(state, scene.active, { outcome: proxyBout(scene.active, { helperNpc, perpNpc: scene.perpNpc }), helper: cand.name });
+        applyResult(featureCtx(), closed);
+        narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+      } else if (choice === CRIME_CHOICES.BORROW_JOIN && cand.status === "won" && helperNpc) {
+        handleNpcDuel(scene.perpNpc, { lethal: true, autoProceedAfterLook: true, tempAllies: [helperNpc], crimeHelper: cand.name });
+      }
     } else if (choice === CRIME_CHOICES.PARLEY_REASON || choice === CRIME_CHOICES.PARLEY_PAY) {
       // 交涉落地：成算与价钱都由系统定，叙事只照收场事实写
       if (!scene.canParley) return;

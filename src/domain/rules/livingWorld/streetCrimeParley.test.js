@@ -80,3 +80,35 @@ describe("BATTLE-3 临阵脱逃", () => {
     expect(res.changes.varTree({ 世界: { 市井恶行: { active } }, 角色: {} }).角色.苏唐.好感度).toBe(-5);
   });
 });
+
+describe("借刀", () => {
+  const withBystanders = (over = {}) => stateOf({
+    room: { name: "鱼定村", npcs: [{ name: active.perp, levelCap: 3 }, { name: "苏唐" }, { name: "铁伯", levelCap: 4 }, { name: "泼皮张三", title: "泼皮" }] },
+    ...over,
+  });
+  it("旁人名单不含恶徒、受害者与坏人；说服越高、好感越高越易请动", async () => {
+    const { borrowCandidates } = await import("./streetCrime.js");
+    const low = borrowCandidates(withBystanders({ char: { special: { 魅力: 2, 智谋: 2 } } }), active);
+    expect(low.map((c) => c.name)).toEqual(["铁伯"]);
+    const high = borrowCandidates(withBystanders({ char: { special: { 魅力: 10, 智谋: 10 } }, varTree: { 角色: { 铁伯: { 好感度: 80 } }, 世界: { 市井恶行: { active } } } }), active);
+    expect(high[0].odds).toBeGreaterThan(low[0].odds);
+  });
+  it("掷骰确定；掷不中记 failed，可当面说服；说服题面写明心结", async () => {
+    const { borrowMarkResult, borrowPersuadeSpec, rollBorrow } = await import("./streetCrime.js");
+    expect(rollBorrow(active, "铁伯", 0.5)).toBe(rollBorrow(active, "铁伯", 0.5));
+    const tree = borrowMarkResult(active, "铁伯", "failed").changes.varTree({ 世界: { 市井恶行: { active } } });
+    expect(tree.世界.市井恶行.active.borrow.铁伯).toBe("failed");
+    expect(borrowPersuadeSpec(withBystanders(), active, "铁伯").knot).toContain("惹祸上身");
+  });
+  it("看他出手：确定性一架，收场写明借刀之人", async () => {
+    const { proxyBout } = await import("./streetCrime.js");
+    const out = proxyBout(active, { helperNpc: { levelCap: 9 }, perpNpc: { levelCap: 1 } });
+    expect(out).toBe("proxy_win");
+    const closed = closeCrime(stateOf(), active, { outcome: out, helper: "铁伯" });
+    expect(closed.logs[0].text).toContain("你说动铁伯出手");
+    expect(closed.changes.varTree({ 世界: { 市井恶行: { active } }, 角色: {} }).角色.铁伯.好感度).toBe(2);
+  });
+  it("与他同去打完，收场写并肩出手", () => {
+    expect(closeCrime(stateOf(), active, { outcome: "brave_win", helper: "铁伯" }).logs[0].text).toContain("你与铁伯并肩出手");
+  });
+});

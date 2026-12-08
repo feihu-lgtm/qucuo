@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
+import { activeCrimeById, borrowMarkResult } from "../../domain/rules/livingWorld/streetCrime.js";
 import { forceAdvanceQuest as forceAdvanceQuestFeature, playLocalQuestStage } from "../../features/quest/logic.js";
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
@@ -16,7 +17,8 @@ import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { currentTurnContext } from "./useUndo.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 
-export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, { questId, flag }, result) {
+export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, active, result) {
+  const { questId, flag } = active || {};
   return applyResult(null, () => {
     setActivePersuasion(null);
     setPersuasionProgress(progress => {
@@ -24,6 +26,14 @@ export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, s
       delete rest[`${questId}|${flag}`];
       return rest;
     });
+    // 借刀·当面说服：说动则记「已说动」，说不动则记「不肯」；不推进任务、不耗时辰
+    if (active?.kind === "borrowBlade") {
+      const crime = activeCrimeById(gameStore.getState(), active.crimeId);
+      if (!crime) { addLog([{ t: "sys", text: "  那桩事已经了结了。" }]); return; }
+      if (result.outcome === "success" && result.via === "bribe" && result.cost) setChar(c => ({ ...c, money: (c.money || 0) - result.cost }));
+      applyResult(featureCtx(), borrowMarkResult(crime, active.helper, result.outcome === "success" ? "won" : "refused"), { feature: "crime.borrowTalk" });
+      return;
+    }
     if (result.outcome !== "success") {
       addLog([{ t: "sys", text: "  没谈成——这条路暂时没走通，可换个法子再试。" }]);
       return;

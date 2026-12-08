@@ -71,7 +71,7 @@ export function teamFormOptions(allies = []) {
   const vt = gameStore.getState().varTree || {};
   const out = [];
   for (const u of allies) {
-    if (!u?.alive) continue;
+    if (!u?.alive || u.tempAlly) continue;
     const isPlayer = u.id === "player";
     if (!isPlayer && (Number(vt?.角色?.[u.name]?.好感度) || 0) < BATTLE_TUNE.partnerBreakAffection) continue;
     for (const f of eligibleForms(u)) out.push({ ...FORMS[f], id: `${u.id}:${f}`, name: `${FORMS[f].name} · ${isPlayer ? "你" : u.name}` });

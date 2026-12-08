@@ -83,6 +83,7 @@ export function buildLeopardUnit(leopardData) {
     statusSlots: createEmptyStatusSlots(),
     movesetLocal: (leopardData.moveset || []).map(m => ({ ...m })),
     profile: leopardData.profile || SNOW_LEOPARD_PROFILE, // 性格随伙伴数据走（雪豹猛兽本能/珍珠坐骑护主），缺省兜底雪豹
+    ...(leopardData.tempAlly ? { tempAlly: true } : {}), // 借刀请来的临时随从：只按自己的路数出手，不听调遣
     ...freshCombatMemory(),
   };
 }
