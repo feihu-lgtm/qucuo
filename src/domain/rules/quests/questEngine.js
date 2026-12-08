@@ -8,6 +8,7 @@ import { QUEST_TYPE } from "../../data/quests/questTypes.js";
 import { factionRepOf } from "../economy/factionRep.js";
 import { isNpcKnown } from "../npc/npcAwareness.js";
 import { readRenownLedger } from "../life/renown.js";
+import { playerHoldsAllScrolls } from "../lore/heavenlyTome.js";
 import { LIVELIHOOD_STAGES, livelihoodRank, readLivelihood } from "../life/livelihood.js";
 
 // 一个任务实例的完整结构（数据由预设/剧情作者手写，不是运行时生成）：
@@ -151,6 +152,11 @@ export function questGateReqs(quest, varTree, flags = []) {
   for (const [kind, min] of Object.entries(quest.requiresRenown || {})) {
     const have = Number(readRenownLedger(varTree)?.[kind]) || 0;
     reqs.push({ key: `renown:${kind}`, label: `${kind} ≥ ${min}`, have, ok: have >= min });
+  }
+  // COOK-13：《三江天烹录》三卷真实归属（账本记玩家持有），终局 QST-036 用
+  if (quest.requiresAllScrolls) {
+    const ok = playerHoldsAllScrolls(varTree);
+    reqs.push({ key: "tome", label: "手握《三江天烹录》蜀、藏、滇三卷", have: ok, ok });
   }
   if (quest.requiresLivelihood) {
     const need = LIVELIHOOD_STAGES.find((st) => st.label === quest.requiresLivelihood)?.rank ?? 1;

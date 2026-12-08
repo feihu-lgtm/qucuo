@@ -17,6 +17,7 @@
 //   arts: ["ART-08"],                                   // COOK-13 厨艺功法，经 COOK-12 learnCulinaryArt 写 世界.灶艺.manuals
 //   renown: { "厨名": 25 },                              // COOK-13 名号（侠名/厨名/商名），经 addRenown（1000 硬顶）
 //   title: "天烹宗师",                                    // COOK-13 尊号，记 世界.人生.尊号（去重）
+//   scrolls: ["shu"],                                   // COOK-13 《三江天烹录》卷册经 heavenlyTome 合法过户给玩家（账本+背包实物）
 // }
 // 分支点（completionFlag 是数组）额外支持 onReach.byFlag：{ 具体flag: {同上结构} }，
 // 按这次真正命中的 flag 取对应的分支专属奖励，跟 base（byFlag 以外的字段）合并。
@@ -29,6 +30,7 @@ import { SECT_MEMBER_FLAGS, defectedFlag, sectTokenOf } from "../character/facti
 import { RECIPES } from "../economy/cooking.js";
 import { learnCulinaryArt } from "../kitchen/culinaryManuals.js";
 import { addRenown, RENOWN_KINDS } from "../life/renown.js";
+import { grantScrollInv, grantScrollLedger } from "../lore/heavenlyTome.js";
 
 // COOK-13 奖励落 varTree（纯）：菜谱按编号找到菜名写进 unlockedRecipes，功法走 learnCulinaryArt，
 // 名号走 addRenown，尊号记 世界.人生.尊号。认不出的编号直接跳过（专项测试保证数据里不会有）。
@@ -53,7 +55,7 @@ export function applyCulinaryQuestRewards(tree, rewards) {
 }
 
 export function mergeRewardParts(...parts) {
-  const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], flags: [], recipes: [], arts: [], renown: {}, titles: [] };
+  const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], flags: [], recipes: [], arts: [], renown: {}, titles: [], scrolls: [] };
   for (const p of parts) {
     if (!p) continue;
     if (p.items) out.items.push(...p.items);
@@ -77,6 +79,7 @@ export function mergeRewardParts(...parts) {
     if (p.arts) out.arts.push(...p.arts);
     for (const [kind, delta] of Object.entries(p.renown || {})) out.renown[kind] = (out.renown[kind] || 0) + delta;
     if (p.title) out.titles.push(p.title);
+    if (p.scrolls) out.scrolls.push(...p.scrolls);
   }
   return out;
 }
@@ -168,6 +171,10 @@ export function stageRewardPatches(rewards, now = Date.now()) {
   // COOK-13：菜谱解锁 / 厨艺功法 / 名号 / 尊号，都并进 varTree（幂等：已会的不重复记）
   if (rewards.recipes?.length || rewards.arts?.length || Object.keys(rewards.renown || {}).length || rewards.titles?.length) {
     patches.push(merge("varTree", (tree) => applyCulinaryQuestRewards(tree, rewards)));
+  }
+  for (const scroll of rewards.scrolls || []) {
+    patches.push(merge("varTree", (tree) => grantScrollLedger(tree, scroll)));
+    patches.push(merge("inv", (inv) => grantScrollInv(inv, scroll)));
   }
   return patches;
 }

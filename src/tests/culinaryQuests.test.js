@@ -14,12 +14,16 @@ import { applyPatches } from "../domain/rules/state/applyPatches.js";
 import { dishesMeetCookReq } from "../domain/rules/quests/questCookGate.js";
 import { readManuals } from "../domain/rules/kitchen/culinaryManuals.js";
 import { isQuestExclusiveItem } from "./questItemGuard.js";
+import { dishRenownOf } from "../domain/rules/life/livelihoodAdvance.js";
+import { tomeLedgerOf, tomePlayerReconcileRule, SCROLL_ITEM_NAMES } from "../domain/rules/lore/heavenlyTome.js";
+import { BUILDINGS_BY_LOCATION, BUILDING_TYPE } from "../domain/data/buildings/qucuoBuildings.js";
+import { readdirSync } from "node:fs";
 
 const QUESTS = Object.values(pack.quest);
 const byId = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 const finalStage = (q) => q.stages[q.stages.length - 1];
 const reward = (q) => finalStage(q).onReach;
-const GATE_KEYS = new Set(["requiresQuestCompleted", "requiresRenown", "requiresLivelihood", "requiresFavor", "requiresFlags"]);
+const GATE_KEYS = new Set(["requiresQuestCompleted", "requiresRenown", "requiresLivelihood", "requiresFavor", "requiresFlags", "requiresAllScrolls"]);
 
 describe("数据完整性", () => {
   it("36 个任务，编号 QST-001..QST-036 连续，编号与名称零重复，进了全局任务表", () => {
@@ -146,3 +150,64 @@ describe("灶台检定与奖励兑现", () => {
     expect(readManuals(twice.varTree)).toEqual(["ART-35", "ART-47"]);
   });
 });
+
+describe("可达性（Review 回归）", () => {
+  it("名号门槛不超过全图确定可达的量：厨名有做菜出名这条无上限来源，商名只算任务奖励里拿得到的总和（不含依赖本任务的后续）", () => {
+    expect(dishRenownOf(95)).toBeGreaterThan(0); // 厨名：每道好菜都涨，没有上限来源
+    const dependsOn = (id, target, seen = new Set()) => [].concat(byId[id]?.requiresQuestCompleted || []).some((d) => d === target || (!seen.has(d) && (seen.add(d), dependsOn(d, target, seen))));
+    for (const q of QUESTS) {
+      for (const [kind, min] of Object.entries(q.requiresRenown || {})) {
+        if (kind === "厨名") continue;
+        const pool = QUESTS.filter((o) => o.id !== q.id && !dependsOn(o.id, q.id)).reduce((sum, o) => sum + (reward(o).renown?.[kind] || 0), 0);
+        expect(min, `${q.id} ${kind}门槛 ${min} vs 可达 ${pool}`).toBeLessThanOrEqual(pool);
+      }
+    }
+    expect(byId["QST-027"].requiresRenown).toEqual({ 商名: 60 });
+  });
+
+  it("唐门分支不软锁：唐堡试毒灶房要唐门线旗标才进得去，QST-005/012/032 的评分检定都改在常开灶房", () => {
+    expect(byId["QST-005"].stages.find((st) => st.cookScoreCheck).cookScoreCheck.district).toBe("锦官城");
+    expect(byId["QST-012"].stages.find((st) => st.cookScoreCheck).cookScoreCheck.district).toBe("天都镇");
+    expect(byId["QST-032"].stages.find((st) => st.cookScoreCheck).cookScoreCheck.district).toBe("锦官城");
+  });
+
+  it("每个评分检定据点至少有一间不设进入门槛的灶房（本房与一个相邻房都无 unlockCondition）", async () => {
+    const files = readdirSync("src/content/district").filter((f) => f.endsWith(".js") && !f.endsWith(".test.js"));
+    const rooms = {};
+    for (const f of files) {
+      const mod = (await import(`../content/district/${f}`)).default;
+      for (const [d, def] of Object.entries(mod.district || {})) rooms[d] = { ...(rooms[d] || {}), ...(def.rooms || {}) };
+    }
+    for (const q of QUESTS) {
+      const d = q.stages.find((st) => st.cookScoreCheck).cookScoreCheck.district;
+      const kitchenIds = new Set((BUILDINGS_BY_LOCATION[d] || []).filter((b) => b.type === BUILDING_TYPE.KITCHEN).map((b) => b.id));
+      const open = Object.entries(rooms[d] || {}).some(([, r]) => kitchenIds.has(r.buildingId) && !r.unlockCondition
+        && Object.values(r.exits || {}).some((n) => rooms[d][n] && !rooms[d][n].unlockCondition));
+      expect(open, `${q.id} 在 ${d} 检定`).toBe(true);
+    }
+  });
+
+  it("三卷过户闭环：QST-029/033/034 末段把蜀/滇/藏卷过户给玩家（账本+背包实物），原持卷人身上的实物由世界规则收走；三卷齐了 QST-036 才放行", () => {
+    let state = { varTree: { 世界: { 威望: 0, 灶艺: {}, 人生: { 营生: { stage: "宗师" } } } }, flags: [], inv: [], char: { money: 0 }, exp: 0 };
+    const fin = byId["QST-036"];
+    const gate = () => questGateReqs(fin, state.varTree, state.flags).find((r) => r.key === "tome").ok;
+    expect(gate()).toBe(false);
+    for (const [qid, scroll] of [["QST-029", "shu"], ["QST-033", "dian"], ["QST-034", "zang"]]) {
+      expect(reward(byId[qid]).scrolls).toEqual([scroll]);
+      state = applyPatches(state, stageRewardPatches(resolveStageRewards(finalStage(byId[qid])))).state;
+      expect(tomeLedgerOf(state.varTree)[scroll]).toEqual({ holderKind: "player", holderId: "player" });
+      expect(state.inv.filter((it) => it.scrollId === scroll)).toHaveLength(1);
+    }
+    expect(gate()).toBe(true);
+    // 重复兑现不复制卷册
+    state = applyPatches(state, stageRewardPatches(resolveStageRewards(finalStage(byId["QST-029"])))).state;
+    expect(state.inv.filter((it) => it.scrollId === "shu")).toHaveLength(1);
+    // 原持卷人苏酥身上还挂着蜀卷实物 → 世界规则收走（标记离身），全图卷册不多出一件
+    const room = { name: "锦官城", npcs: [{ name: "苏酥", carriedItems: [{ name: SCROLL_ITEM_NAMES.shu, scrollId: "shu" }] }] };
+    const r = tomePlayerReconcileRule.run({ ...state, room, roomCache: {} });
+    const after = r.changes.room(room);
+    expect(after.npcs[0].carriedItems[0].dropped).toBe(true);
+    expect(tomePlayerReconcileRule.run({ ...state, room: after, roomCache: {} })).toBeNull();
+  });
+});
+
