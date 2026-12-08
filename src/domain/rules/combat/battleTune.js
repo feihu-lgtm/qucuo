@@ -36,4 +36,5 @@ export const BATTLE_TUNE = Object.freeze({
   jingHongMul: 1.25, // 再乘 1.25
   jingHongEnergyCut: 2, // 真气少耗 2（至少 1）
   npcBreakHpLine: 0.5, // 对手破境：气血低于一半且心火满
+  partnerBreakAffection: 80, // 双打里同伴代破境：好感或羁绊到八十
 });

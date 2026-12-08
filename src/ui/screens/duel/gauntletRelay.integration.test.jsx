@@ -57,6 +57,8 @@ describe("暗流群战车轮战接力（#897 crimeGang → duelLineup → TeamDu
     act(() => root.render(<TeamDuelScreen enemies={enemies} companions={[]} playerChar={char} playerInv={[]} playerMoveset={moveset} onFinish={() => {}} />));
     expect(relayText()).toContain("替补：黑指姆·乙");
     // 出招向导：选一招（攻击类优先）→ 打谁选黑指姆 → 就绪 → 出击
+    // BATTLE-3 四门：先开「出招」一门，招式卡才出来
+    clickEl(findText(".bg-gate", "出招"));
     const moves = [...host.querySelectorAll(".move-button-1")].filter((el) => el.getAttribute("data-on") === "false");
     const attack = moves.find((el) => !/防|守|御/.test(el.textContent)) || moves[0];
     clickEl(attack);

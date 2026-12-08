@@ -1,0 +1,115 @@
+// BATTLE-3 双打四门与破境的视图与编排（团战界面只经这一层取数，不直连规则层）。
+// 锦囊按「正在下令的那一位」算腹余与丹毒；可喂同伴；羹汤在双打里同席，场上两人同饮。
+// 抽身取己方在场者身法均值对敌方在场者最高身法；破境全队一排心火、一场一次，可给主角也可给同伴。
+import { BATTLE_TUNE } from "../domain/rules/combat/battleTune.js";
+import { applySupportToUnit, battleItemKind, listTeamBattleItems } from "../domain/rules/combat/battleItems.js";
+import { canTake, satchelEffect, satchelKind, satchelView } from "../domain/rules/combat/satchel.js";
+import { rollWithdraw, speedOf, withdrawGate, withdrawMethods, withdrawOdds } from "../domain/rules/combat/withdraw.js";
+import { FORMS, eligibleForms, formStats } from "../domain/rules/combat/breakthrough.js";
+import { applyMark } from "../domain/rules/combat/statusEffects.js";
+import { gameStore } from "./gameStore.js";
+
+export const THROW_LIMIT = 3;
+
+// 锦囊：丹药、膳食两页（按下令者的腹余、丹毒算），再加暗器一页（每场至多三掷）
+export function teamSatchelView(playerInv, usedItems, unitId, { bellyByUnit = {}, doseByUnit = {}, throwsUsed = 0 } = {}) {
+  const view = satchelView(playerInv, usedItems, { bellyUsed: bellyByUnit[unitId] || 0, pillDose: doseByUnit[unitId] || {} });
+  const throws = listTeamBattleItems(playerInv, usedItems)
+    .filter((e) => battleItemKind(e.item) === "throw")
+    .map(({ item, total }) => ({ item, total, ok: throwsUsed < THROW_LIMIT, reason: throwsUsed < THROW_LIMIT ? "" : "暗器已掷满三次", eff: { kind: "暗器", scale: 1, bellyCost: 0 } }));
+  return { ...view, tabs: { ...view.tabs, ...(throws.length ? { 暗器: throws } : {}) } };
+}
+
+// 喂给谁吃：校验受食者的腹余与丹毒，返回按丹毒折算后的物件副本与要记的账
+export function teamTakePlan(item, eaterId, { bellyByUnit = {}, doseByUnit = {} } = {}) {
+  if (battleItemKind(item) === "throw") return { ok: true, item, kind: "暗器", heartFire: 0 };
+  const dose = (doseByUnit[eaterId] || {})[item.name] || 0;
+  const gate = canTake(item, { bellyUsed: bellyByUnit[eaterId] || 0, dose });
+  if (!gate.ok) return { ok: false, reason: gate.reason };
+  const eff = satchelEffect(item, { dose });
+  const c = item.consumable || {};
+  const scaled = eff.scale === 1 ? item : { ...item, consumable: { ...c, hpRestore: eff.hpRestore, energyRestore: eff.energyRestore } };
+  return { ok: true, item: scaled, kind: eff.kind, bellyCost: eff.bellyCost, heartFire: eff.heartFire || 0, shared: eff.kind === "羹汤" };
+}
+
+// 同席：羹汤一份，场上另一名己方也得全效
+export function shareSoup(allyField, item, eaterId) {
+  const other = allyField.find((u) => u.alive && u.id !== eaterId);
+  if (!other || satchelKind(item) !== "羹汤") return { allyField, log: null };
+  const { unit, facts } = applySupportToUnit(other, item);
+  return { allyField: allyField.map((u) => (u.id === other.id ? unit : u)), log: { actor: { id: other.id, name: other.name }, itemUse: { item: `${item.name}（同席）`, target: other.name, facts, kind: "support" } } };
+}
+
+// 抽身：己方在场者身法均值对敌方在场者最高身法；切磋作拱手
+export function teamWithdrawView({ fightKind, enemies = [], allies = [], foes = [], attempts = 0, usedItems = [], playerInv = [], playerStatus = null }) {
+  const gate = withdrawGate({ kind: "spar", fightKind, npc: enemies[0] || {}, statusSlots: playerStatus });
+  const alive = allies.filter((u) => u.alive);
+  const mine = alive.length ? alive.reduce((s, u) => s + speedOf(u), 0) / alive.length : 1;
+  const theirs = Math.max(0.1, ...foes.filter((u) => u.alive).map(speedOf));
+  const baseOdds = withdrawOdds({ mySpeed: mine, foeSpeed: theirs, attempts: attempts + 1, lethal: fightKind === "lethal" });
+  const hasMount = Boolean(gameStore.getState().companionState?.pearl?.active) || alive.some((u) => /珍珠/.test(u.name || ""));
+  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount }) : [];
+  return { ...gate, baseOdds, methods, attempts };
+}
+export const rollTeamWithdraw = rollWithdraw;
+
+// 心火（全队一排）：己方气血共掉了几成、命中、守住；膳食另添
+export function teamHeartGain({ before = [], after = [], turnLog = [], allyIds = [], food = 0 }) {
+  const maxSum = before.reduce((s, u) => s + (u.hp?.[1] || 0), 0) || 1;
+  const lost = before.reduce((s, u) => s + Math.max(0, (u.hp?.[0] || 0) - ((after.find((a) => a.id === u.id)?.hp?.[0]) ?? 0)), 0);
+  let g = Math.floor((lost / maxSum) * 100) * BATTLE_TUNE.heartFirePerHpPct + food;
+  for (const e of turnLog) {
+    if (!e?.actor || !allyIds.includes(e.actor.id) || e.skipped || !e.result) continue;
+    if (e.result.damageToB > 0) g += BATTLE_TUNE.heartFireHit;
+    if (e.result.counterSuccessA && e.actor.move?.type === "防御") g += BATTLE_TUNE.heartFireBlock;
+  }
+  return g;
+}
+
+// 谁能破境：主角常开；同伴好感或羁绊到八十
+export function teamFormOptions(allies = []) {
+  const vt = gameStore.getState().varTree || {};
+  const out = [];
+  for (const u of allies) {
+    if (!u?.alive) continue;
+    const isPlayer = u.id === "player";
+    if (!isPlayer && (Number(vt?.角色?.[u.name]?.好感度) || 0) < BATTLE_TUNE.partnerBreakAffection) continue;
+    for (const f of eligibleForms(u)) out.push({ ...FORMS[f], id: `${u.id}:${f}`, name: `${FORMS[f].name} · ${isPlayer ? "你" : u.name}` });
+  }
+  return out;
+}
+
+// 入相：改写那一位的攻击与真气上限；气脉相通——场上己方真气补满
+export function applyTeamBreak(allies, unitId, form) {
+  const fs = formStats(form);
+  return allies.map((u) => {
+    if (!u.alive) return u;
+    const cap = u.id === unitId ? Math.max(u.energy?.[1] || 10, fs.energyCap) : (u.energy?.[1] || 10);
+    const next = { ...u, energy: [cap, cap] };
+    if (u.id === unitId) next.baseAtk = Math.round((u.baseAtk || 0) * fs.atkMul);
+    return next;
+  });
+}
+
+// 护体罡气：回合前把罡气当作一截额外气血垫上，回合后按实吃伤害折回
+export function shieldPre(allies, unitId, shield) {
+  if (!shield) return allies;
+  return allies.map((u) => (u.id === unitId && u.alive ? { ...u, hp: [u.hp[0] + shield, u.hp[1] + shield] } : u));
+}
+export function shieldPost(allies, unitId, shield, hpBefore) {
+  if (!shield) return { allies, shield: 0 };
+  let left = shield;
+  const out = allies.map((u) => {
+    if (u.id !== unitId) return u;
+    const taken = Math.max(0, hpBefore + shield - u.hp[0]);
+    const used = Math.min(shield, taken);
+    left = shield - used;
+    return { ...u, hp: [Math.max(0, u.hp[0] - shield + used), u.hp[1] - shield] };
+  });
+  return { allies: out, shield: left };
+}
+
+// 止水罩全场：敌方在场者各积一层沉疴
+export function stillWaterTick(foes) {
+  return foes.map((u) => (u.alive ? { ...u, statusSlots: applyMark(u.statusSlots || { control: null, drain: null, mark: null }, "沉疴", 1, BATTLE_TUNE.chenKeMax) } : u));
+}

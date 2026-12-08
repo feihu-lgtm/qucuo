@@ -41,6 +41,13 @@ const itemBtnStyle = (chosen) => ({
 });
 // COOK-5 团战道具栏：最小数据接线（视觉样式复用既有 style 对象，不新增样式）
 import { battleItemKind, listTeamBattleItems, resolveItemIntents } from "../../domain/rules/combat/battleItems.js";
+import BattleGates from "./duel/BattleGates.jsx";
+import { BreakthroughBar, BreakthroughCutIn, HeartFire } from "./duel/Breakthrough.jsx";
+import { addHeartFire, enterForm, formMove, heartFireFull, idleMove, jingHong, startingHeartFire } from "../../store/battleGatesView.js";
+import {
+  applyTeamBreak, rollTeamWithdraw, shareSoup, shieldPost, shieldPre, stillWaterTick, teamFormOptions, teamHeartGain,
+  teamSatchelView, teamTakePlan, teamWithdrawView,
+} from "../../store/teamGatesView.js";
 export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
   const fightKind = enemies?.[0]?.lethal ? "lethal" : enemies?.[0]?.forcedHostile ? "hostile" : "spar";
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
@@ -82,6 +89,17 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   const [rounds, setRounds] = useState([]);
   const [usedItems, setUsedItems] = useState([]); // COOK-5：已用道具名列表，结束随 onFinish 第五参真扣背包
   const battleItems = listTeamBattleItems(playerInv, usedItems);
+  // BATTLE-3 双打四门与破境：每人腹余与丹毒、暗器掷数、抽身次数、收场措辞；全队一排心火、一场一次破境
+  const [bellyByUnit, setBellyByUnit] = useState({});
+  const [doseByUnit, setDoseByUnit] = useState({});
+  const [throwsUsed, setThrowsUsed] = useState(0);
+  const [withdrawAttempts, setWithdrawAttempts] = useState(0);
+  const [endNote, setEndNote] = useState(null);
+  const [teamHeart, setTeamHeart] = useState(() => startingHeartFire(enemies?.[0]));
+  const [breakUsed, setBreakUsed] = useState(false);
+  const [broken, setBroken] = useState(null);
+  const [jingHongFor, setJingHongFor] = useState(null);
+  const [cutIn, setCutIn] = useState(null);
 
   // 按真实身份取玩家单位（id = "player"），不按 0 号位
   const playerUnit = allyUnits.find((u) => u.id === PLAYER_UNIT_ID) || allyUnits[0];
@@ -131,14 +149,28 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   const leopardReady = !needLeopardPick || intentReady(leopardIntent);
 
   // 出击：集齐全部存活单位意图，调一次 runTeamTurn 结算本回合
-  const handleResolve = () => {
+  // opts.playerIdle：抽身未成，这一回合主角出空招
+  const handleResolve = (opts) => {
     if (phase !== "select") return;
+    const o = opts && opts.playerIdle ? opts : {};
     setError(null);
     try {
       const intents = {};
-      if (playerUnit.alive && playerIntent?.useItem) {
+      const plans = [];
+      // 锦囊：按受食者算腹余与丹毒，丹毒折算后的物件副本才进引擎
+      const planUse = (unitId, use) => {
+        const eaterId = battleItemKind(use.item) === "throw" ? unitId : (use.targetId || unitId);
+        const plan = teamTakePlan(use.item, eaterId, { bellyByUnit, doseByUnit });
+        if (!plan.ok) throw new Error(plan.reason);
+        plans.push({ ...plan, eaterId, name: use.item.name });
+        return plan.item;
+      };
+      if (playerUnit.alive && o.playerIdle) {
+        intents[playerUnit.id] = { move: idleMove(o.label || "抽身未成"), targetId: aliveEnemies[0]?.id ?? null };
+      } else if (playerUnit.alive && playerIntent?.useItem) {
         const use = playerIntent.useItem;
-        intents[playerUnit.id] = { move: null, targetId: null, useItem: { item: use.item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? playerUnit.id } };
+        const item = planUse(playerUnit.id, { ...use, targetId: use.targetId ?? (battleItemKind(use.item) === "throw" ? null : playerUnit.id) });
+        intents[playerUnit.id] = { move: null, targetId: null, useItem: { item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? playerUnit.id } };
       } else if (playerUnit.alive && playerIntent?.move) {
         let move = playerIntent.move;
         // 战前餐 moveMul：攻击招倍率加一截"武功发挥更强"（跟 DuelScreen 同一处理点）
@@ -157,7 +189,8 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
       }
       if (leopardUnit?.alive && !leopardAuto && leopardIntent?.useItem) {
         const use = leopardIntent.useItem;
-        intents[leopardUnit.id] = { move: null, targetId: null, useItem: { item: use.item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? leopardUnit.id } };
+        const item = planUse(leopardUnit.id, { ...use, targetId: use.targetId ?? (battleItemKind(use.item) === "throw" ? null : leopardUnit.id) });
+        intents[leopardUnit.id] = { move: null, targetId: null, useItem: { item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? leopardUnit.id } };
       } else if (leopardUnit?.alive && !leopardAuto && leopardIntent?.move) {
         intents[leopardUnit.id] = { move: leopardIntent.move, targetId: leopardIntent.targetId ?? aliveEnemies[0]?.id ?? null };
       }
@@ -168,10 +201,51 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
         intents[e.id] = { move, targetId: decideUnitTarget(allyUnits.filter(u => u.alive)) };
       }
 
+      // 破境：当回合第一招化惊鸿一式；入相者的招式冠相字
+      if (jingHongFor && intents[jingHongFor]?.move) intents[jingHongFor] = { ...intents[jingHongFor], move: jingHong(intents[jingHongFor].move) };
+      if (broken && intents[broken.unitId]?.move) intents[broken.unitId] = { ...intents[broken.unitId], move: formMove(intents[broken.unitId].move, broken.form) };
+
       // COOK-5：道具意图先落定（耗当回合行动、效果入现有状态槽），再交引擎结算
       const pre = resolveItemIntents({ allyField: allyUnits, enemyField: enemyUnits, intents });
-      const { updatedAlly, updatedEnemy, turnLog } = runTeamTurn(pre.allyField, pre.enemyField, pre.intents);
+      // 同席：羹汤在双打里场上两人同饮
+      let preAlly = pre.allyField;
+      for (const plan of plans) {
+        if (!plan.shared) continue;
+        const shared = shareSoup(preAlly, plan.item, plan.eaterId);
+        preAlly = shared.allyField;
+        if (shared.log) pre.itemLogs.push(shared.log);
+      }
+      // 护体罡气：回合前垫上、回合后按实吃伤害折回
+      const shieldHolder = broken?.shield ? preAlly.find((u) => u.id === broken.unitId) : null;
+      const hpBeforeShield = shieldHolder?.hp?.[0] ?? 0;
+      const turn = runTeamTurn(shieldPre(preAlly, broken?.unitId, broken?.shield || 0), pre.enemyField, pre.intents);
+      const turnLog = turn.turnLog;
+      const post = shieldPost(turn.updatedAlly, broken?.unitId, shieldHolder ? broken.shield : 0, hpBeforeShield);
+      let updatedAlly = post.allies;
+      let updatedEnemy = turn.updatedEnemy;
+      if (shieldHolder && post.shield < broken.shield) turnLog.push({ skipped: true, actor: { id: broken.unitId, name: shieldHolder.name }, reason: "", text: `护体罡气替${broken.unitId === playerUnit.id ? "你" : shieldHolder.name}挡下${broken.shield - post.shield}点` });
+      // 菩萨低眉：每回合多回一点真气；止水罩全场，敌方各积一层沉疴
+      if (broken?.form === "低眉") {
+        updatedAlly = updatedAlly.map((u) => (u.id === broken.unitId && u.alive ? { ...u, energy: [Math.min(u.energy[1], u.energy[0] + 1), u.energy[1]] } : u));
+        if (broken.stillWater > 0) updatedEnemy = stillWaterTick(updatedEnemy);
+      }
+      if (broken) setBroken({ ...broken, shield: post.shield, stillWater: Math.max(0, (broken.stillWater || 0) - 1) });
+      if (jingHongFor && intents[jingHongFor]?.move) setJingHongFor(null);
+      // 心火（全队一排）：已破境后不再涨
+      if (!breakUsed) {
+        const food = plans.reduce((sum, p) => sum + (p.heartFire || 0), 0);
+        setTeamHeart(addHeartFire(teamHeart, teamHeartGain({ before: allyUnits, after: updatedAlly, turnLog, allyIds: allyUnits.map((u) => u.id), food })));
+      }
+      // 锦囊记账：腹余、丹毒、暗器掷数；出过一招，抽身累计清零
+      if (plans.length) {
+        setBellyByUnit((prev) => { const next = { ...prev }; for (const p of plans) if (p.bellyCost) next[p.eaterId] = (next[p.eaterId] || 0) + p.bellyCost; return next; });
+        setDoseByUnit((prev) => { const next = { ...prev }; for (const p of plans) if (p.kind === "丹药") next[p.eaterId] = { ...(next[p.eaterId] || {}), [p.name]: ((next[p.eaterId] || {})[p.name] || 0) + 1 }; return next; });
+        const throwsNow = plans.filter((p) => p.kind === "暗器").length;
+        if (throwsNow) setThrowsUsed((n) => n + throwsNow);
+      }
+      if (intents[playerUnit.id]?.move?.type === MOVE_TYPE.ATTACK && !o.playerIdle) setWithdrawAttempts(0);
       turnLog.unshift(...pre.itemLogs);
+      if (o.note) turnLog.unshift({ skipped: true, actor: { id: playerUnit.id, name: playerUnit.name }, reason: "", text: o.note });
       if (pre.usedItemNames.length) setUsedItems(prev => [...prev, ...pre.usedItemNames]);
 
       // 已用招式类型历史（avoidRepeat 决策依据）：引擎 {...unit} 展开保留 history 字段，
@@ -204,6 +278,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
       // 本回合战报文字：渲染用 + 结束时打包给外层（teamText 单行格式，
       // MudRPG onFinish 的逐回合系统日志和AI整场战报都直接复用这行文字）
       const lines = turnLog.map(e => {
+        if (e.skipped && e.text) return { ...e, notes: [], statusLog: [] };
         if (e.itemUse) {
           const who = e.actor?.id === playerUnit.id ? "你" : e.actor?.name;
           return { ...e, notes: [], statusLog: [], text: `${who}使出${e.itemUse.item}${e.itemUse.kind === "throw" ? `掷向${e.itemUse.target}` : ""}，${(e.itemUse.facts || []).join("，")}。` };
@@ -212,7 +287,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
         // BATTLE-1 战报行：「谁以什么招打谁，谁怎么招架，打中多少/反被震伤多少」，玩家一律称「你」，
         // 回气守势这类不伤人的招写「运起」；不再出「占了上风」「同门相撞」这类系统用语。
         const who = (u) => (u?.id === playerUnit.id ? "你" : u?.name);
-        if (e.skipped) return { ...e, text: `${who(e.actor)}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
+        if (e.skipped) return { ...e, text: e.text || `${who(e.actor)}这一击落了空（${e.reason}）。`, notes: [], statusLog: [] };
         const { actor, target, result } = e;
         // BATTLE-2：交叉动作矩阵出句——每个动作分句带显式主语，趁隙打断写明是谁用什么招，
         // 倒下紧跟致命一击；占位留点数，promptFact 只给档位喂说书人。
@@ -244,6 +319,41 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
     }
   };
 
+  // BATTLE-3 双打抽身与拱手：切磋拱手当场认输；抽身按己方均值对敌方最高身法掷，退不成主角这一回合出空招
+  const withdrawView = teamWithdrawView({
+    fightKind, enemies, allies: allyUnits, foes: enemyUnits, attempts: withdrawAttempts, usedItems, playerInv, playerStatus: playerUnit?.statusSlots,
+  });
+  const handleTeamWithdraw = (methodId) => {
+    if (phase !== "select" || !withdrawView.allowed) return;
+    if (withdrawView.label === "拱手") { setEndNote("yield"); setOutcome("lose"); setPhase("result"); return; }
+    const m = withdrawView.methods.find((x) => x.id === methodId);
+    if (!m) return;
+    if (m.itemName) setUsedItems((prev) => [...prev, m.itemName]);
+    if (rollTeamWithdraw({ odds: m.odds, npcName: enemies?.[0]?.name || "", round, attempts: withdrawAttempts + 1 })) {
+      setEndNote("withdraw"); setOutcome("withdraw"); setPhase("result");
+      return;
+    }
+    setWithdrawAttempts((n) => n + 1);
+    handleResolve({ playerIdle: true, label: m.label, note: "你抽身欲走，被截住了" });
+  };
+
+  // BATTLE-3 双打破境：全队一排心火满、本场未破，给主角或同伴入相；气脉相通，场上己方真气补满
+  const formOptions = breakUsed ? [] : teamFormOptions(allyUnits);
+  const canBreak = phase === "select" && !breakUsed && heartFireFull(teamHeart) && formOptions.length > 0;
+  const handleTeamBreak = (optionId) => {
+    if (!canBreak) return;
+    const option = formOptions.find((f) => f.id === optionId);
+    const [unitId, form] = String(optionId).split(":");
+    const unit = allyUnits.find((u) => u.id === unitId);
+    if (!option || !unit?.alive) return;
+    setAllyUnits(applyTeamBreak(allyUnits, unitId, form));
+    setBroken({ unitId, ...enterForm(form, { hpMax: unit.hp[1] }) });
+    setBreakUsed(true);
+    setTeamHeart(0);
+    setJingHongFor(unitId);
+    setCutIn({ side: "player", name: option.name.split(" · ")[0] });
+  };
+
   const handleContinue = () => {
     if (outcome) { setPhase("over"); return; }
     setRound(r => r + 1);
@@ -273,6 +383,23 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   const pickingMoveChosen = !!pickingIntent?.move || !!pickingIntent?.useItem;
   const pickingIsThrow = !!pickingIntent?.useItem && battleItemKind(pickingIntent.useItem.item) === "throw";
   const pickingNeedTarget = pickingMoveChosen && aliveEnemies.length > 1 && (!pickingIntent?.useItem || pickingIsThrow);
+  // 出招面板（四门里「出招」一门点开后的内容）
+  const movesGrid = (
+    <div style={styles.moveGrid}>
+                {pickingMoveset.map((move, i) => {
+                  const blockedByRepeat = move.type === MOVE_TYPE.DEFENSE && pickingUnit?.defenseBroken;
+                  const chosen = pickingIntent?.move?.id === move.id;
+                  return (
+                    <div key={move.id || i} style={chosen ? { outline: `2px solid var(--accent)`, borderRadius: 0 } : undefined}>
+                      <MoveButton move={move}
+                        disabled={move.energyCost > (pickingUnit?.energy?.[0] ?? 0) || blockedByRepeat}
+                        onClick={() => pickMoveForUnit(stage, move)}
+                        onInspect={() => setInspectMove({ ...move, side: stage === "player" ? "你" : partnerName })} />
+                    </div>
+                  );
+                })}
+              </div>
+  );
 
   return (
     <div className="mobile-duel-root" style={styles.overlay}>
@@ -285,7 +412,10 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
               <TeamUnitCard key={u.id} unit={u} color={u.id === "player" ? "var(--accent)" : "var(--violet)"} />
             ))}
           </div>
-          <div style={styles.vsCol(THEME_VARS)}>第{round}回合</div>
+          <div style={styles.vsCol(THEME_VARS)}>
+            第{round}回合
+            <HeartFire value={teamHeart} form={broken ? (broken.form === "怒目" ? "金刚怒目" : "菩萨低眉") : null} />
+          </div>
           <div style={styles.teamCol}>
             {enemyUnits.map(u => (
               <TeamUnitCard key={u.id} unit={u} color="var(--red-soft)" right />
@@ -300,7 +430,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
         <div style={styles.opSection}>
           <div style={styles.sectionLabel(THEME_VARS)}>
             {!selecting
-              ? (outcome ? (outcome === "win" ? "◆ 切磋已分胜负" : outcome === "lose" ? "◆ 你落败了" : "◆ 两败俱伤") : "◆ 结算中")
+              ? (outcome ? (endNote === "withdraw" ? "◆ 你们抽身而去" : endNote === "yield" ? "◆ 你拱手认输" : outcome === "win" ? "◆ 切磋已分胜负" : outcome === "lose" ? "◆ 你落败了" : "◆ 两败俱伤") : "◆ 结算中")
               : stage === "player" ? "◆ 你的出招"
               : stage === "leopard" ? `◆ ${partnerName}的出招`
               : "◆ 本回合就绪"}
@@ -327,35 +457,26 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
                 </div>
               ) : null}
 
-              {/* 选招：当前单位的招式格 */}
-              <div style={styles.moveGrid}>
-                {pickingMoveset.map((move, i) => {
-                  const blockedByRepeat = move.type === MOVE_TYPE.DEFENSE && pickingUnit?.defenseBroken;
-                  const chosen = pickingIntent?.move?.id === move.id;
-                  return (
-                    <div key={move.id || i} style={chosen ? { outline: `2px solid var(--accent)`, borderRadius: 0 } : undefined}>
-                      <MoveButton move={move}
-                        disabled={move.energyCost > (pickingUnit?.energy?.[0] ?? 0) || blockedByRepeat}
-                        onClick={() => pickMoveForUnit(stage, move)}
-                        onInspect={() => setInspectMove({ ...move, side: stage === "player" ? "你" : partnerName })} />
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* COOK-5 道具栏：丹药/药酒/战前餐/邪道落己，黑暗料理掷敌；样式复用既有对象 */}
-              {battleItems.length > 0 && (
+              {/* BATTLE-3 破境：全队心火满时亮出，可给主角或同伴 */}
+              <BreakthroughBar canBreak={canBreak} formOptions={formOptions} onBreak={handleTeamBreak} jingHongPending={Boolean(jingHongFor)} />
+              {/* BATTLE-3 四门：出招 · 锦囊 · 易位 · 抽身；同伴那一步不出抽身（由你下令） */}
+              <BattleGates
+                moveCount={pickingMoveset.length}
+                satchel={teamSatchelView(playerInv, usedItems, pickingUnit?.id, { bellyByUnit, doseByUnit, throwsUsed })}
+                onUseItem={(item) => pickItemForUnit(stage, item)}
+                withdraw={stage === "player" ? withdrawView : { allowed: false, label: "抽身", reason: "由你下令抽身" }}
+                onWithdraw={handleTeamWithdraw}
+                swapHint="倒下自有候阵接位"
+                renderMoves={() => movesGrid}
+              />
+              {/* 喂同伴：选了丹药或膳食后，点给谁吃 */}
+              {pickingIntent?.useItem && battleItemKind(pickingIntent.useItem.item) !== "throw" && allyUnits.filter((u) => u.alive).length > 1 && (
                 <div style={styles.targetRow}>
-                  <span style={ITEM_ROW_LABEL_STYLE}>道具：</span>
-                  {battleItems.map((entry) => {
-                    const item = entry.item || entry;
-                    const chosen = pickingIntent?.useItem?.item?.name === item.name;
-                    return (
-                      <span key={item.name} className="mobile-duel-control"
-                        onClick={() => pickItemForUnit(stage, entry)}
-                        style={itemBtnStyle(chosen)}>{item.name}{entry.total > 1 ? `×${entry.total}` : ""}</span>
-                    );
-                  })}
+                  <span style={ITEM_ROW_LABEL_STYLE}>{`「${pickingIntent.useItem.item.name}」给谁：`}</span>
+                  {allyUnits.filter((u) => u.alive).map((u) => (
+                    <span key={u.id} className="mobile-duel-control" onClick={() => pickTargetForUnit(stage, u.id)}
+                      style={itemBtnStyle((pickingIntent.useItem.targetId || pickingUnit?.id) === u.id)}>{u.id === playerUnit.id ? "你" : u.name}</span>
+                  ))}
                 </div>
               )}
 
@@ -467,6 +588,8 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
           ))}
         </div>
       </div>
+
+      <BreakthroughCutIn cutIn={cutIn} onDone={() => setCutIn(null)} />
 
       {inspectMove && (
         <MoveInspect move={inspectMove} onClose={() => setInspectMove(null)} />
