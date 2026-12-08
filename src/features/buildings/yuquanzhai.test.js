@@ -29,7 +29,7 @@ describe("玉泉寨", () => {
     const at = (inner) => buildings.find((building) => building.id === getBuildingIdForInnerRoom("玉泉寨", inner));
     expect(at("玉泉小栈")).toMatchObject({ type: "inn" });
     expect(at("玉泉练武场")).toMatchObject({ type: "wuguan", skillSet: "玉泉" });
-    expect(at("寨门铁作棚")).toMatchObject({ type: "forge" });
+    expect(at("寨门铁作棚")).toMatchObject({ type: "smithy", shopKey: "寨门铁作棚", craft: "forge" }); // SMITHY-1：铸坊升格铁匠铺
     expect(at("巴登草药棚")).toMatchObject({ type: "hospital" });
     expect(at("寨场酥油茶棚")).toMatchObject({ type: "teahouse" });
     expect(at("狼曲篝火灶台")).toMatchObject({ type: "kitchen" });

@@ -46,9 +46,14 @@ export default { district: {
       寨门铁作棚: {
         x: 2, y: 1,
         desc: "寨门口的露天铁作棚，索朗在这里给全寨打马掌、打牧刀。",
-        exits: { w: "寨口牧场" },
+        exits: { d: "寨门铁作棚·山泉淬火槽", w: "寨口牧场" },
         buildingId: "forge_yuquan",
         residentNpcName: "索朗",
+      },
+      "寨门铁作棚·山泉淬火槽": {
+        x: 5, y: -4,
+        desc: "石槽里引来山泉，淬火的铁器浸下去冒起一团白汽。",
+        exits: { u: "寨门铁作棚" },
       },
       巴登草药棚: {
         x: -2, y: 2,

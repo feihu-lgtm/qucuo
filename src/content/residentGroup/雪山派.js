@@ -365,5 +365,117 @@ export default { residentGroup: {
         ],
       },
     },
-  ]
+    // SMITHY-2 十八名匠：寒泉淬剑庐
+    {
+      "name": "白眉剑匠·陆沉",
+      "id": "resident_luchen",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "寒泉淬剑庐剑匠",
+      "archetype": "proud",
+      "archetypeLabel": "清冷寡言",
+      "faction": "寒泉淬剑庐",
+      "homeDistrict": "雪山派",
+      "homeResident": true,
+      "innerRoom": "寒泉淬剑庐",
+      "lifeHistory": "雪山派的剑匠，以寒泉淬剑，专为门中剑客养剑。",
+      "fullBio": "雪山派的剑匠，以寒泉淬剑，专为门中剑客养剑。铺里的独门手艺是寒泉二次淬剑。",
+      "likes": "寒泉、好剑、沉得住气的人",
+      "hobby": "对着寒泉静坐",
+      "tradeStyle": "同门免费养剑，外人看剑说话",
+      "kungfu": {
+        "school": "寒泉剑法",
+        "moves": [
+          {
+            "name": "寒锋直刺",
+            "slot": "攻击",
+            "effect": "寒泉剑法一路的寒锋直刺",
+            "desc": "寒泉剑法一路的寒锋直刺"
+          },
+          {
+            "name": "冰纹回剑",
+            "slot": "状态",
+            "effect": "寒泉剑法一路的冰纹回剑",
+            "desc": "寒泉剑法一路的冰纹回剑"
+          },
+          {
+            "name": "雪蚕护腕",
+            "slot": "防御",
+            "effect": "寒泉剑法一路的雪蚕护腕",
+            "desc": "寒泉剑法一路的雪蚕护腕"
+          },
+          {
+            "name": "寒泉吐纳",
+            "slot": "回气",
+            "effect": "寒泉剑法一路的寒泉吐纳",
+            "desc": "寒泉剑法一路的寒泉吐纳"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "雪蚕丝护腕",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "雪线寒铁",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "寒泉淬剑庐的铁匠，寒泉二次淬剑",
+      "personality": "清冷寡言，惜字如金，字迹如冰裂",
+      "carry": [
+        {
+          "name": "寒铁长剑",
+          "category": "weapon",
+          "quality": "紫"
+        },
+        {
+          "name": "雪蚕丝护腕",
+          "category": "armor",
+          "quality": "紫"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "雪线寒铁",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "寒泉淬冰晶",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

@@ -38,4 +38,8 @@ export const danxiacheng = [
     faction: "萨迦世家", minRep: 40,
     desc: "密藏前朝皇帝赐给帝师八思巴的玉印、金字铁券与全城田契总册。",
   },
+    {
+      id: "smithy_danxiacheng", name: "红铜藏刀坊", type: BUILDING_TYPE.SMITHY, shopKey: "红铜藏刀坊", craft: "forge",
+      desc: "外城街转角的藏刀坊，门楣挂着鎏金刀鞘，铜器在日光下熠熠生辉。",
+    },
 ];

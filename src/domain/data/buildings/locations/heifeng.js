@@ -18,4 +18,8 @@ export const heifeng = [
       id: "kitchen_heifeng", name: "伙房大灶", type: BUILDING_TYPE.KITCHEN,
       desc: "寨门东侧的露天大灶，老阿雅婶掌勺。出征前一席饭全员同吃是寨规，铁锅底结着十几年的锅巴，熬出来的牦牛肉汤格外厚。",
     },
+    {
+      id: "smithy_heifeng", name: "打铁坡铁作坊", type: BUILDING_TYPE.SMITHY, shopKey: "打铁坡铁作坊", craft: "forge",
+      desc: "打铁坡上的露天铁作坊，鬼头刀和红缨枪插在木架上，火星溅了一地。",
+    },
 ];

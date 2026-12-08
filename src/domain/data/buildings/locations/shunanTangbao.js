@@ -25,4 +25,8 @@ export const shunanTangbao = [
       id: "tangmen_tianji_pavilion", name: "唐门天机阁", type: BUILDING_TYPE.DUNGEON, dungeonId: "tangmen_tianji_pavilion",
       desc: "千机竹林底下的水力机关总枢，泄压铜管密布如蛛网，总控天枢阁里锁着唐门失传的暴雨梨花机括。",
     },
+    {
+      id: "smithy_tangbao", name: "千机淬铁坊", type: BUILDING_TYPE.SMITHY, shopKey: "千机淬铁坊", craft: "forge",
+      desc: "竹林外堡工坊区的机括陈列阁，架上摆着袖箭胚、折叠弩和机关手套。",
+    },
 ];

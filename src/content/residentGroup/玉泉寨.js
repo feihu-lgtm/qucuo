@@ -287,6 +287,117 @@ export default { residentGroup: {
         ],
       },
     },
-
-  ]
+    // SMITHY-2 十八名匠：寨门铁作棚
+    {
+      "name": "阿木铁匠",
+      "id": "resident_amu_tiejiang",
+      "levelCap": 3,
+      "gender": "男",
+      "title": "寨门铁作棚铁匠",
+      "archetype": "gentle",
+      "archetypeLabel": "憨厚实在",
+      "faction": "寨门铁作棚",
+      "homeDistrict": "玉泉寨",
+      "homeResident": true,
+      "innerRoom": "寨门铁作棚",
+      "lifeHistory": "玉泉寨寨门铁作棚的铁匠，猎叉、套袖、短弓、兽夹都会做，寨民的镰刀他从不收钱。",
+      "fullBio": "玉泉寨寨门铁作棚的铁匠，猎叉、套袖、短弓、兽夹都会做，寨民的镰刀他从不收钱。铺里的独门手艺是猎具与防兽护具改造、免费修补农具厨刀。",
+      "likes": "梅朵、山泉水、勤快的人",
+      "hobby": "帮寨民修农具",
+      "tradeStyle": "寨民免费，外人按件",
+      "kungfu": {
+        "school": "猎叉法",
+        "moves": [
+          {
+            "name": "猎叉突刺",
+            "slot": "攻击",
+            "effect": "猎叉法一路的猎叉突刺",
+            "desc": "猎叉法一路的猎叉突刺"
+          },
+          {
+            "name": "铁套袖格挡",
+            "slot": "状态",
+            "effect": "猎叉法一路的铁套袖格挡",
+            "desc": "猎叉法一路的铁套袖格挡"
+          },
+          {
+            "name": "短弓射击",
+            "slot": "防御",
+            "effect": "猎叉法一路的短弓射击",
+            "desc": "猎叉法一路的短弓射击"
+          },
+          {
+            "name": "山泉回气",
+            "slot": "回气",
+            "effect": "猎叉法一路的山泉回气",
+            "desc": "猎叉法一路的山泉回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "防狼铁套袖",
+            "quality": "绿",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "玉泉山矿铁",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "寨门铁作棚的铁匠，猎具与防兽护具改造、免费修补农具厨刀",
+      "personality": "憨厚实在，爱帮寨民免费打镰刀，敬重梅朵",
+      "carry": [
+        {
+          "name": "猎山短叉",
+          "category": "weapon",
+          "quality": "绿"
+        },
+        {
+          "name": "防狼铁套袖",
+          "category": "armor",
+          "quality": "绿"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "玉泉山矿铁",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "山泉磨石",
+          "category": "misc",
+          "quality": "绿"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

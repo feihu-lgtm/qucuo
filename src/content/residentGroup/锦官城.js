@@ -1771,6 +1771,117 @@ export default { residentGroup: {
         ],
       },
     },
-
-  ]
+    // SMITHY-2 十八名匠：青莲铸剑坊
+    {
+      "name": "沈清锋",
+      "id": "resident_shenqingfeng",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "青莲铸剑坊坊主",
+      "archetype": "proud",
+      "archetypeLabel": "文雅清高",
+      "faction": "青莲铸剑坊",
+      "homeDistrict": "锦官城",
+      "homeResident": true,
+      "innerRoom": "铸剑坊",
+      "lifeHistory": "锦官城青莲铸剑坊的坊主，专铸细剑与软剑，叠锻百折，剑成必试于竹院。",
+      "fullBio": "锦官城青莲铸剑坊的坊主，专铸细剑与软剑，叠锻百折，剑成必试于竹院。铺里的独门手艺是文士刻铭、轻剑减重。",
+      "likes": "青竹、懂剑的客人、上好的蜀锦",
+      "hobby": "在竹院里一剑一剑削竹",
+      "tradeStyle": "识剑的客人少收两成，粗人加价",
+      "kungfu": {
+        "school": "青莲剑法",
+        "moves": [
+          {
+            "name": "青莲出鞘",
+            "slot": "攻击",
+            "effect": "青莲剑法一路的青莲出鞘",
+            "desc": "青莲剑法一路的青莲出鞘"
+          },
+          {
+            "name": "折钢回旋",
+            "slot": "状态",
+            "effect": "青莲剑法一路的折钢回旋",
+            "desc": "青莲剑法一路的折钢回旋"
+          },
+          {
+            "name": "竹影护身",
+            "slot": "防御",
+            "effect": "青莲剑法一路的竹影护身",
+            "desc": "青莲剑法一路的竹影护身"
+          },
+          {
+            "name": "清茶回气",
+            "slot": "回气",
+            "effect": "青莲剑法一路的清茶回气",
+            "desc": "青莲剑法一路的清茶回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "锦官软剑",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "青莲折叠钢",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "青莲铸剑坊的铁匠，文士刻铭、轻剑减重",
+      "personality": "文雅清高，写信用红格信笺落私章，瞧不起粗笨铁棒，只肯给识剑的人铸剑",
+      "carry": [
+        {
+          "name": "青莲细剑",
+          "category": "weapon",
+          "quality": "蓝"
+        },
+        {
+          "name": "锦官坊标兵甲",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "蜀锦剑穗护手",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "青莲折叠钢",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "蜀锦护手",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

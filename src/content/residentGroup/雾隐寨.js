@@ -457,6 +457,117 @@ export default { residentGroup: {
         ],
       },
     },
-
-  ]
+    // SMITHY-2 十八名匠：银鳞锻银坊
+    {
+      "name": "阿银婆",
+      "id": "resident_ayinpo",
+      "levelCap": 4,
+      "gender": "女",
+      "title": "银鳞锻银坊银匠",
+      "archetype": "proud",
+      "archetypeLabel": "毒舌护短",
+      "faction": "银鳞锻银坊",
+      "homeDistrict": "雾隐寨",
+      "homeResident": true,
+      "innerRoom": "银鳞锻银坊",
+      "lifeHistory": "在雾隐寨锻银几十年，苗银软鞭、银钩、防毒银护指都是她的手艺。",
+      "fullBio": "在雾隐寨锻银几十年，苗银软鞭、银钩、防毒银护指都是她的手艺。铺里的独门手艺是银器试毒镀层、精修银鳞缠丝鞭。",
+      "likes": "纯银、五仙信物、龙汐月",
+      "hobby": "打银花",
+      "tradeStyle": "五仙门人不收工钱，外人看心情",
+      "kungfu": {
+        "school": "苗银鞭法",
+        "moves": [
+          {
+            "name": "银鞭缠绕",
+            "slot": "攻击",
+            "effect": "苗银鞭法一路的银鞭缠绕",
+            "desc": "苗银鞭法一路的银鞭缠绕"
+          },
+          {
+            "name": "银钩回拉",
+            "slot": "状态",
+            "effect": "苗银鞭法一路的银钩回拉",
+            "desc": "苗银鞭法一路的银钩回拉"
+          },
+          {
+            "name": "银护指挡毒",
+            "slot": "防御",
+            "effect": "苗银鞭法一路的银护指挡毒",
+            "desc": "苗银鞭法一路的银护指挡毒"
+          },
+          {
+            "name": "百草汤回气",
+            "slot": "回气",
+            "effect": "苗银鞭法一路的百草汤回气",
+            "desc": "苗银鞭法一路的百草汤回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "防毒银护指",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "五灵银砂",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "银鳞锻银坊的铁匠，银器试毒镀层、精修银鳞缠丝鞭",
+      "personality": "苗银老匠，嘴毒心软，护短，只认龙汐月或五仙信物",
+      "carry": [
+        {
+          "name": "苗银软鞭",
+          "category": "weapon",
+          "quality": "紫"
+        },
+        {
+          "name": "锦官坊标兵甲",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "防毒银护指",
+          "category": "accessory",
+          "quality": "紫"
+        },
+        {
+          "name": "五灵银砂",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "试毒纯银针",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

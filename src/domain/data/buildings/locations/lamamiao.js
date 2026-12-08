@@ -26,4 +26,8 @@ export const lamamiao = [
       id: "hospital_lamamiao_yizhen", name: "山门施药棚", type: BUILDING_TYPE.HOSPITAL, healPerLiang: 3,
       desc: "搭在山门外避风处的粗布药棚，专供过路冻伤者与穷苦牧民即时诊治调息，不误时辰。凡获喇嘛庙善缘者，可于此直接疗伤回气。",
     },
+    {
+      id: "smithy_lamamiao", name: "伏魔铜铁作", type: BUILDING_TYPE.SMITHY, shopKey: "伏魔铜铁作", craft: "forge",
+      desc: "山门外石阶东侧的铜铁作坊，铜铃法器挂满屋檐，风一吹叮当作响。",
+    },
 ];

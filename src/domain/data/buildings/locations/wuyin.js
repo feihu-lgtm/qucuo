@@ -38,4 +38,8 @@ export const wuyin = [
       id: "wuxian_centipede_den", name: "五仙百毒禁谷", type: BUILDING_TYPE.DUNGEON, dungeonId: "wuxian_centipede_den",
       desc: "雾隐寨后山吊脚药楼下的毒瘴禁谷，五仙教世代在此炮制毒草药方、试药护坛，各路采药盗药高手云集其间。",
     },
+    {
+      id: "smithy_wuyin", name: "银鳞锻银坊", type: BUILDING_TYPE.SMITHY, shopKey: "银鳞锻银坊", craft: "forge",
+      desc: "百花溪桥头的苗银器架，银钩、银钗和软鞭挂满竹架，叮当作响。",
+    },
 ];

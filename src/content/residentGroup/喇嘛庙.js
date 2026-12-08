@@ -119,5 +119,117 @@ export default { residentGroup: {
         { name: "高原酥油膏", category: "misc", quality: "白" },
       ],
     },
-  ],
+    // SMITHY-2 十八名匠：伏魔铜铁作
+    {
+      "name": "老铜匠次仁",
+      "id": "resident_tongjiang_ciren",
+      "levelCap": 3,
+      "gender": "男",
+      "title": "伏魔铜铁作铜匠",
+      "archetype": "gentle",
+      "archetypeLabel": "半僧半匠",
+      "faction": "伏魔铜铁作",
+      "homeDistrict": "喇嘛庙",
+      "homeResident": true,
+      "innerRoom": "伏魔铜铁作",
+      "lifeHistory": "在喇嘛庙山门外打铜铁法器，降魔杵、铁念珠、转经筒护腕都出自他手。",
+      "fullBio": "在喇嘛庙山门外打铜铁法器，降魔杵、铁念珠、转经筒护腕都出自他手。铺里的独门手艺是法器开光铭文、修补禅杖。",
+      "likes": "酥油灯、清净的炉火",
+      "hobby": "边打铜边念经",
+      "tradeStyle": "布施随缘，法器按料",
+      "kungfu": {
+        "school": "伏魔杵法",
+        "moves": [
+          {
+            "name": "降魔杵击",
+            "slot": "攻击",
+            "effect": "伏魔杵法一路的降魔杵击",
+            "desc": "伏魔杵法一路的降魔杵击"
+          },
+          {
+            "name": "念珠缠腕",
+            "slot": "状态",
+            "effect": "伏魔杵法一路的念珠缠腕",
+            "desc": "伏魔杵法一路的念珠缠腕"
+          },
+          {
+            "name": "铜镜避邪",
+            "slot": "防御",
+            "effect": "伏魔杵法一路的铜镜避邪",
+            "desc": "伏魔杵法一路的铜镜避邪"
+          },
+          {
+            "name": "酥油茶回气",
+            "slot": "回气",
+            "effect": "伏魔杵法一路的酥油茶回气",
+            "desc": "伏魔杵法一路的酥油茶回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "转经筒护腕",
+            "quality": "蓝",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "圣火熟铜",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "伏魔铜铁作的铁匠，法器开光铭文、修补禅杖",
+      "personality": "半僧半匠，和蔼缓言，信纸上总带着酥油香",
+      "carry": [
+        {
+          "name": "降魔铜杵",
+          "category": "weapon",
+          "quality": "蓝"
+        },
+        {
+          "name": "转经筒护腕",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "避邪铜镜",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "圣火熟铜",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "伏魔刻纹片",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+],
 } };

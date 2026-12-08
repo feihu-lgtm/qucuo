@@ -32,4 +32,8 @@ export const yudingTusi = [
       id: "tusi_inner_vault", name: "鱼定土司内府禁库", type: BUILDING_TYPE.DUNGEON, dungeonId: "tusi_inner_vault",
       desc: "高台黑宅之下藏匿三十年的私密暗仓，锁着超额税粮账册、伪造地契与管家私兵牢狱。",
     },
+    {
+      id: "smithy_yudingtusi", name: "甲仗库外坊", type: BUILDING_TYPE.SMITHY, shopKey: "甲仗库外坊", craft: "forge",
+      desc: "军需司旁的甲仗库外坊，墙上挂着一排制式马刀与土司长枪，件件刻着府印。",
+    },
 ];

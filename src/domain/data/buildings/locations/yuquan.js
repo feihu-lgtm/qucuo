@@ -11,7 +11,7 @@ export const yuquan = [
       desc: "玉泉寨猎人和牧民自发组的练武场，藏地摔跤和步法为主，平时也传外人。",
     },
     {
-      id: "forge_yuquan", name: "寨门铁作棚", type: BUILDING_TYPE.FORGE,
+      id: "forge_yuquan", name: "寨门铁作棚", type: BUILDING_TYPE.SMITHY, shopKey: "寨门铁作棚", craft: "forge",
       desc: "索朗的露天铁作棚，打马掌、修牧刀，炉火常年不熄。",
     },
     {

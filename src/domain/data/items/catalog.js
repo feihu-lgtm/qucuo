@@ -174,6 +174,8 @@ export const CELLAR_WINE_GOODS = getContent("itemGroup", "CELLAR_WINES").map(id 
 export const RECIPE_GOODS_1 = getContent("itemGroup", "RECIPE_GOODS").map(id => getContent("item", id));
 export const RECIPE_GOODS_2 = getContent("itemGroup", "RECIPE_GOODS_2").map(id => getContent("item", id));
 export const RECIPE_GOODS = [...RECIPE_GOODS_1, ...RECIPE_GOODS_2];
+// SMITHY-2 十八铁匠铺货架、锻材与试刀兵刃
+const SMITHY_GOODS = getContent("itemGroup", "SMITHY_GOODS").map(id => getContent("item", id));
 
 // ============================================================================
 // 核心：把 catalog 条目实例化成一个完整物品对象
@@ -281,6 +283,7 @@ export const CATALOG = [
   ...INGREDIENT_GOODS,         // COOK-2 食材调料与行囊扩容
   ...CELLAR_WINE_GOODS,        // COOK-7A 溪边酒窖十八成品酒+酸败酒
   ...RECIPE_GOODS,             // PR-4A 19 道可学名菜与对应食谱配方
+  ...SMITHY_GOODS,             // SMITHY-2 十八铁匠铺一地一绝货架、独门锻材与试刀兵刃
 ];
 
 // name → 条目，供"按名取物"（任务发放具名物品、商店铺货、AI 引用时反查数值）

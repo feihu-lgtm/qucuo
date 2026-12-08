@@ -38,4 +38,8 @@ export const xueshan = [
       id: "library_xueshan", name: "寒玉旧剑阁", type: BUILDING_TYPE.LIBRARY,
       desc: "深藏内堂后壁的寒玉暗阁，木架上封存着雪山百年剑论、川西正道旧函与三十年前的未完手札。落灰极厚，却处处擦拭得没有半点潮霉。",
     },
+    {
+      id: "smithy_xueshan", name: "寒泉淬剑庐", type: BUILDING_TYPE.SMITHY, shopKey: "寒泉淬剑庐", craft: "forge",
+      desc: "练功堂西侧的剑庐石室，墙上挂着寒铁长剑，地上铺着防滑的毡子。",
+    },
 ];

@@ -18,4 +18,8 @@ export const dacaodian = [
       id: "dacaodian_duanan_post", name: "断鞍古驿", type: BUILDING_TYPE.DUNGEON, dungeonId: "dacaodian_duanan_post",
       desc: "大草甸东隅荒废多年的军马古驿，残墙底下暗道纵横，天龙、血刀、黑风与各路散客正聚在里面抢宝火并。",
     },
+    {
+      id: "smithy_dacaodian", name: "马帮大车铁棚", type: BUILDING_TYPE.SMITHY, shopKey: "马帮大车铁棚", craft: "forge",
+      desc: "古驿旁马帮扎下的毡帐铁棚，货摊上摆着马掌、弩机和铁火折。",
+    },
 ];

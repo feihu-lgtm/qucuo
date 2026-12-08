@@ -158,5 +158,117 @@ export default { residentGroup: {
         ],
       },
     },
-  ]
+    // SMITHY-2 十八名匠：千机淬铁坊
+    {
+      "name": "唐九机",
+      "id": "resident_tangjiuji",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "千机淬铁坊机括匠",
+      "archetype": "eccentric",
+      "archetypeLabel": "机括痴人",
+      "faction": "千机淬铁坊",
+      "homeDistrict": "蜀南唐堡",
+      "homeResident": true,
+      "innerRoom": "千机淬铁坊",
+      "lifeHistory": "唐堡外围的机括匠人，暴雨袖箭胚、折叠弩、精钢飞镖都出自他的手。",
+      "fullBio": "唐堡外围的机括匠人，暴雨袖箭胚、折叠弩、精钢飞镖都出自他的手。铺里的独门手艺是暗器校准、铁伯紫檀机括改装。",
+      "likes": "精巧的机括、紫檀木、懂行的人",
+      "hobby": "拆装机括",
+      "tradeStyle": "懂行的客人少收两成",
+      "kungfu": {
+        "school": "千机暗器",
+        "moves": [
+          {
+            "name": "袖箭连发",
+            "slot": "攻击",
+            "effect": "千机暗器一路的袖箭连发",
+            "desc": "千机暗器一路的袖箭连发"
+          },
+          {
+            "name": "飞镖穿杨",
+            "slot": "状态",
+            "effect": "千机暗器一路的飞镖穿杨",
+            "desc": "千机暗器一路的飞镖穿杨"
+          },
+          {
+            "name": "机关手套格挡",
+            "slot": "防御",
+            "effect": "千机暗器一路的机关手套格挡",
+            "desc": "千机暗器一路的机关手套格挡"
+          },
+          {
+            "name": "药丸回气",
+            "slot": "回气",
+            "effect": "千机暗器一路的药丸回气",
+            "desc": "千机暗器一路的药丸回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "机关手套",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "紫檀机括芯",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "千机淬铁坊的铁匠，暗器校准、铁伯紫檀机括改装",
+      "personality": "机括痴人，挑剔讲究，和元朵朵的铁伯一见如故",
+      "carry": [
+        {
+          "name": "折叠机括弩",
+          "category": "weapon",
+          "quality": "紫"
+        },
+        {
+          "name": "机关手套",
+          "category": "armor",
+          "quality": "紫"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "紫檀机括芯",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "精钢发条",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

@@ -11,9 +11,20 @@ export default { district: {
       军需司: {
         x: -1, y: 0,
         desc: "西厢外院的军需库房，青稞干粮码到房梁，墙上挂着成排的牦牛皮护胸。差役拨着算盘，眼皮都不抬一下。",
-        exits: { e: "府门" },
+        exits: { w: "甲仗库外坊", e: "府门" },
         buildingId: "shop_yudingtusi",
         residentNpcName: "白玛次仁",
+      },
+      "甲仗库外坊": {
+        x: -2, y: 0,
+        desc: "军需司旁的甲仗库外坊，墙上挂着一排制式马刀与土司长枪，件件刻着府印。",
+        exits: { e: "军需司", d: "甲仗库外坊·马具锻炉" },
+        buildingId: "smithy_yudingtusi",
+      },
+      "甲仗库外坊·马具锻炉": {
+        x: 4, y: -8,
+        desc: "锻炉边堆着马镫、马嚼子和半成品的马鞍铁架，空气里是皮革和铁锈的味道。",
+        exits: { u: "甲仗库外坊" },
       },
       护卫厅: {
         x: 1, y: 0,

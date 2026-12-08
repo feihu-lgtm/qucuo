@@ -1595,6 +1595,117 @@ export default { residentGroup: {
         ],
       },
     },
-
-  ]
+    // SMITHY-2 十八名匠：孟记铁铺
+    {
+      "name": "孟老汉",
+      "id": "resident_menglaohan",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "孟记铁铺掌柜",
+      "archetype": "lively",
+      "archetypeLabel": "实在热心",
+      "faction": "孟记铁铺",
+      "homeDistrict": "天都镇",
+      "homeResident": true,
+      "innerRoom": "孟记铁铺",
+      "lifeHistory": "开天都镇孟记铁铺三十年，刀剑护甲样样现货，平价给新入江湖的后生开刃，也替铁伯紧过螺丝。",
+      "fullBio": "开天都镇孟记铁铺三十年，刀剑护甲样样现货，平价给新入江湖的后生开刃，也替铁伯紧过螺丝。铺里的独门手艺是新手平价开刃、全品类维修。",
+      "likes": "趁手的好铁、肯听劝的后生",
+      "hobby": "夜里对着炉火算账",
+      "tradeStyle": "新手开刃少收一半，修补按件算",
+      "kungfu": {
+        "school": "孟家铁锤",
+        "moves": [
+          {
+            "name": "抡锤开刃",
+            "slot": "攻击",
+            "effect": "孟家铁锤一路的抡锤开刃",
+            "desc": "孟家铁锤一路的抡锤开刃"
+          },
+          {
+            "name": "火钳夹腕",
+            "slot": "状态",
+            "effect": "孟家铁锤一路的火钳夹腕",
+            "desc": "孟家铁锤一路的火钳夹腕"
+          },
+          {
+            "name": "围裙挡招",
+            "slot": "防御",
+            "effect": "孟家铁锤一路的围裙挡招",
+            "desc": "孟家铁锤一路的围裙挡招"
+          },
+          {
+            "name": "淬火油回气",
+            "slot": "回气",
+            "effect": "孟家铁锤一路的淬火油回气",
+            "desc": "孟家铁锤一路的淬火油回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "孟记镶铁皮甲",
+            "quality": "蓝",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "孟记铁铺淬火油",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "孟记铁铺的铁匠，新手平价开刃、全品类维修",
+      "personality": "实在热心、嗓门大，账本上油渍斑斑，见了新手先问用不用得惯手里的家伙",
+      "carry": [
+        {
+          "name": "孟记熟铁朴刀",
+          "category": "weapon",
+          "quality": "绿"
+        },
+        {
+          "name": "孟记镶铁皮甲",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "孟记铁铺淬火油",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "磨刀青石",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

@@ -10,7 +10,7 @@ export const dajianlu = [
     desc: "官督商办的茶马总驿，备有快马与驼队，可直达已探索各据点。",
   },
   {
-    id: "forge_dajianlu", name: "武侯造箭坊", type: BUILDING_TYPE.FORGE,
+    id: "forge_dajianlu", name: "武侯造箭坊", type: BUILDING_TYPE.SMITHY, shopKey: "武侯造箭坊", craft: "forge",
     desc: "引折多河急流水车鼓风的百年官炉，既打破甲重箭，也铸密宗金银飞轮。",
   },
   {

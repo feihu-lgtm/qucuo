@@ -685,6 +685,117 @@ export default { residentGroup: {
         ],
       },
     },
-
-  ]
+    // SMITHY-2 十八名匠：江岸船铁铺
+    {
+      "name": "水老鬼·周锚",
+      "id": "resident_zhoumao",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "江岸船铁铺铁匠",
+      "archetype": "eccentric",
+      "archetypeLabel": "江湖老船工",
+      "faction": "江岸船铁铺",
+      "homeDistrict": "雅江",
+      "homeResident": true,
+      "innerRoom": "江岸船铁铺",
+      "lifeHistory": "在雅江撑了半辈子船，后来在渡口开了船铁铺，船钉鱼叉分水刺样样拿手。",
+      "fullBio": "在雅江撑了半辈子船，后来在渡口开了船铁铺，船钉鱼叉分水刺样样拿手。铺里的独门手艺是防潮防滑改造、修补船桨勾索。",
+      "likes": "江鱼、桐油、肯听他讲江的客人",
+      "hobby": "在渡口钓鱼",
+      "tradeStyle": "渔民船工半价，外客照价",
+      "kungfu": {
+        "school": "分水刺法",
+        "moves": [
+          {
+            "name": "分水突刺",
+            "slot": "攻击",
+            "effect": "分水刺法一路的分水突刺",
+            "desc": "分水刺法一路的分水突刺"
+          },
+          {
+            "name": "鱼叉横扫",
+            "slot": "状态",
+            "effect": "分水刺法一路的鱼叉横扫",
+            "desc": "分水刺法一路的鱼叉横扫"
+          },
+          {
+            "name": "油布挡浪",
+            "slot": "防御",
+            "effect": "分水刺法一路的油布挡浪",
+            "desc": "分水刺法一路的油布挡浪"
+          },
+          {
+            "name": "江风回气",
+            "slot": "回气",
+            "effect": "分水刺法一路的江风回气",
+            "desc": "分水刺法一路的江风回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "防潮油布皮甲",
+            "quality": "蓝",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "防锈桐油漆",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "江岸船铁铺的铁匠，防潮防滑改造、修补船桨勾索",
+      "personality": "老船工改行打铁，满口江话，爱用桦树皮写信，说铁和船一样怕潮",
+      "carry": [
+        {
+          "name": "三股鱼叉",
+          "category": "weapon",
+          "quality": "蓝"
+        },
+        {
+          "name": "防潮油布皮甲",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "防滑铁抓钩",
+          "category": "accessory",
+          "quality": "紫"
+        },
+        {
+          "name": "防锈桐油漆",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "沉江旧锚铁",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };
