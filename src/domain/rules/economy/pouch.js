@@ -47,6 +47,8 @@ export function pouchZoneOf(item) {
 }
 
 export const isPouchItem = (item) => pouchZoneOf(item) != null;
+// 荤油/荤汁类调料（如瀚海黑羊尾油、滇南苦撒汁）仍归「调料」区，但显式标「荤」供素斋忌口判定。
+export const isMeatSeasoning = (item) => tagsOf(item).includes("荤");
 
 export function pouchCapacity(inv) {
   const names = new Set((inv || []).map(nameOf));

@@ -1,10 +1,14 @@
 // COOK-10 八域常驻风物食材（ING-001 ~ ING-100）自动化验收守卫：
-// 100 条分域数量、与既有 70 种零重名（合计 170）、七区标签/品阶/保鲜期/产地/商铺分布全校验。
+// 100 条分域数量、与既有 70 种零重名（合计 170）、七区标签/品阶/保鲜期/显式基准价/真实商铺池/荤素判定全校验。
 import { describe, expect, it } from "vitest";
-import { CATALOG_INDEX, INGREDIENT_GOODS_1, INGREDIENT_GOODS_2, makeNamedItem } from "../../domain/data/items/catalog.js";
+import { CATALOG_INDEX, INGREDIENT_GOODS_1, INGREDIENT_GOODS_2, catalogBuyPrice, makeNamedItem } from "../../domain/data/items/catalog.js";
 import { ITEM_DISTRIBUTION } from "../../domain/data/items/distribution.js";
-import { POUCH_ZONES, freshnessOf, pouchZoneOf, shelfDaysOf } from "../../domain/rules/economy/pouch.js";
+import { SHOP_PROFILE, TIER_PROFILE } from "../../domain/data/items/regionMap.js";
+import { rollShopStock } from "../../domain/data/shops/qucuoShops.js";
+import { priceForQuality } from "../../domain/rules/economy/equipment.js";
+import { POUCH_ZONES, freshnessOf, isMeatSeasoning, pouchZoneOf, shelfDaysOf } from "../../domain/rules/economy/pouch.js";
 import { INGREDIENT_ORIGIN } from "../../domain/rules/economy/terroirResonance.js";
+import { deriveCulinaryProfile, dishTasteFacts, scoreDishForDiner } from "../../domain/rules/kitchen/culinaryProfile.js";
 import { ingredientCatalog } from "../../store/culinaryCompendiumView.js";
 
 const EXPECTED_REGION_COUNTS = {
@@ -66,7 +70,42 @@ describe("COOK-10 八域常驻风物食材（ingredients-2.js）", () => {
     }
   });
 
-  it("全部 100 条食材已登记风物录产地与商铺分布，调料均进香料铺", () => {
+  it("显式 basePrice 走共享定价路径：makeNamedItem / catalogBuyPrice / 真实商铺货架价格一致，普通物品保持品阶公式", () => {
+    for (const item of INGREDIENT_GOODS_2) {
+      expect(catalogBuyPrice(item), `${item.name} catalogBuyPrice`).toBe(item.basePrice);
+      const inst = makeNamedItem(item.name);
+      expect(inst.buyPrice, `${item.name} buyPrice`).toBe(item.basePrice);
+      expect(inst.sellPrice, `${item.name} sellPrice`).toBe(Math.max(1, Math.round(item.basePrice / 2)));
+    }
+    // 典型回归：绿品拉萨金酥油为 4 两而非通用品阶公式 18 两
+    expect(makeNamedItem("拉萨金酥油").buyPrice).toBe(4);
+    expect(catalogBuyPrice(CATALOG_INDEX["拉萨金酥油"])).toBe(4);
+
+    // 未设 basePrice 的普通物品仍走通用 priceForQuality 公式
+    const honey = CATALOG_INDEX["雪山野蜂蜜"];
+    expect(honey.basePrice).toBeUndefined();
+    const expectedHoneyPrice = priceForQuality(honey.category, honey.quality).buyPrice;
+    expect(catalogBuyPrice(honey)).toBe(expectedHoneyPrice);
+    expect(makeNamedItem("雪山野蜂蜜").buyPrice).toBe(expectedHoneyPrice);
+
+    // 经真实 rollShopStock 上架的 COOK-10 食材均以显式 basePrice 标价
+    const newNames = new Set(INGREDIENT_GOODS_2.map((i) => i.name));
+    let observedOnShelf = 0;
+    for (const shopKey of ["永丰粮行", "天都香行", "天下商行", "达磨药堂", "杂货商人"]) {
+      for (let day = 0; day < 10; day += 1) {
+        const stock = rollShopStock(shopKey, day * 24);
+        for (const it of stock?.items || []) {
+          if (!newNames.has(it.name)) continue;
+          observedOnShelf += 1;
+          expect(it.buyPrice, `${shopKey} 货架 ${it.name} 价格偏差`).toBe(CATALOG_INDEX[it.name].basePrice);
+        }
+      }
+    }
+    expect(observedOnShelf).toBeGreaterThan(0);
+  });
+
+  it("全部 100 条食材已登记风物录产地与商铺分布，且每条至少命中一个真实可售商铺池（含品阶概率 > 0）", () => {
+    const shops = Object.entries(SHOP_PROFILE);
     for (const item of INGREDIENT_GOODS_2) {
       expect(typeof INGREDIENT_ORIGIN[item.name] === "string" && INGREDIENT_ORIGIN[item.name].length > 0, `缺少产地: ${item.name}`).toBe(true);
       const dist = ITEM_DISTRIBUTION[item.name];
@@ -77,6 +116,28 @@ describe("COOK-10 八域常驻风物食材（ingredients-2.js）", () => {
       if (pouchZoneOf(item) === "调料") {
         expect(dist.shopTypes, `调料 ${item.name} 未进香料铺`).toContain("香料");
       }
+      const reachableShops = shops.filter(([, prof]) => (
+        dist.regions.includes(prof.region)
+        && dist.shopTypes.some((st) => prof.shopTypes.includes(st))
+        && (TIER_PROFILE[prof.tier]?.[item.quality] || 0) > 0
+      ));
+      expect(reachableShops.length, `${item.name}（${item.quality}）无法进入任何真实可售商铺池`).toBeGreaterThan(0);
+    }
+  });
+
+  it("荤油/荤汁调料留在「调料」区但素斋宴判荤犯忌；含动物字的素料不被误判", () => {
+    const monk = deriveCulinaryProfile({ name: "僧", faction: "喇嘛庙" });
+    for (const name of ["瀚海黑羊尾油", "滇南苦撒汁"]) {
+      expect(pouchZoneOf(name), `${name} 应留在调料区`).toBe("调料");
+      expect(isMeatSeasoning(name), `${name} 应带荤标`).toBe(true);
+      expect(dishTasteFacts({ materials: [name] }).meat, `${name} 应判荤`).toBe(true);
+      const res = scoreDishForDiner({ score: 70, materials: [name] }, monk);
+      expect(res.offended, `${name} 在素席应犯荤腥忌`).toBe(true);
+      expect(res.violations.some((v) => v.includes("荤腥"))).toBe(true);
+    }
+    // 名称含动物字的素料仍判素
+    for (const veg of ["鱼定村野葱油", "鸡枞菌", "景颇鬼鸡料", "熊山松茸"]) {
+      expect(dishTasteFacts({ materials: [veg] }).meat, `${veg} 不应被误判为荤`).toBe(false);
     }
   });
 });

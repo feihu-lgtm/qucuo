@@ -216,7 +216,7 @@ const items = {
     desc: "秘配草果姜黄辣子拌盐，拌手撕乌骨鸡酸辣冲脑，江湖号称鬼鸡魂。",
   },
   "滇南苦撒汁": {
-    name: "滇南苦撒汁", category: "misc", quality: "蓝", tags: ["调味品", "调料", "DIA"],
+    name: "滇南苦撒汁", category: "misc", quality: "蓝", tags: ["调味品", "调料", "DIA", "荤"],
     freshnessDays: 2, basePrice: 5,
     desc: "牛苦肠熬出的墨绿苦汁，初入口苦极、回甘无穷，配米线生肉为滇南奇味。",
   },
@@ -490,7 +490,7 @@ const items = {
     desc: "筋道极强的西域冬麦粉，打馕、拉条子、烤包子全靠这股筋骨。",
   },
   "瀚海黑羊尾油": {
-    name: "瀚海黑羊尾油", category: "misc", quality: "绿", tags: ["调味品", "调料", "XIY"],
+    name: "瀚海黑羊尾油", category: "misc", quality: "绿", tags: ["调味品", "调料", "XIY", "荤"],
     freshnessDays: 5, basePrice: 3,
     desc: "炼出金黄清亮羊尾油，焖抓饭、刷烤串，满巷子都是霸道肉香。",
   },

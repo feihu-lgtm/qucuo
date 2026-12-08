@@ -185,6 +185,8 @@ export const RECIPE_GOODS = getContent("itemGroup", "RECIPE_GOODS").map(id => ge
 // 杂物/饰品用品质基准价。makeCatalogItem 与判官破费查价同源调用——不产生 id/Date.now。
 export function catalogBuyPrice(entry) {
   if (!entry) return 0;
+  // 显式基准价优先（COOK-10 食材自带 basePrice，避免走通用品阶公式被抬价）
+  if (Number.isFinite(entry.basePrice) && entry.basePrice > 0) return Math.round(entry.basePrice);
   const price = priceForQuality(entry.category, entry.quality);
   const base = statsForQuality(entry.category, entry.quality);
   if (base.atk != null) return Math.round(price.buyPrice * (entry.atkMul ?? 1));
@@ -194,7 +196,6 @@ export function catalogBuyPrice(entry) {
 
 export function makeCatalogItem(entry) {
   const base = statsForQuality(entry.category, entry.quality); // { atk?/def?/durability?/bonus? }
-  const price = priceForQuality(entry.category, entry.quality);
 
   const out = {
     id: `${entry.name}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -211,16 +212,14 @@ export function makeCatalogItem(entry) {
   if (base.atk != null) {
     const mul = entry.atkMul ?? 1;
     out.atk = Math.round(base.atk * mul);
-    out.buyPrice = Math.round(price.buyPrice * mul);
   }
   // 防御倍率（仅护甲有 def 基准）
   if (base.def != null) {
     const mul = entry.defMul ?? 1;
     out.def = Math.round(base.def * mul);
-    out.buyPrice = Math.round(price.buyPrice * mul);
   }
-  // 饰品/杂物没有攻防基准，价格用基准价（饰品的价值在 effect/sixDim，不体现在攻防倍率）
-  if (out.buyPrice == null) out.buyPrice = price.buyPrice;
+  // 统一走 catalogBuyPrice 共享定价路径（武器/护甲吃倍率、显式食材吃 basePrice、其余吃品阶基准价）
+  out.buyPrice = catalogBuyPrice(entry);
   out.sellPrice = Math.max(1, Math.round(out.buyPrice / 2));
   // 信物/证物类条目显式标价（0=不可变卖）与 unsellable 标记须随实例走——
   // 丢了它们信件领奖/当铺/商店会把通行信物套现，回程锁死（Review #757）
