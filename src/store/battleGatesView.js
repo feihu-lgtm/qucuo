@@ -34,7 +34,7 @@ export function battleGatesView({ npc, playerChar, kind = "spar", playerInv, use
   const hasMount = hasMountOverride !== undefined
     ? Boolean(hasMountOverride)
     : Boolean(pearl?.unlocked && !pearl?.stationed && !isPearlNpc(npc));
-  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount }) : [];
+  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount, lethal: fightKind === "lethal" }) : [];
   return { satchel, withdraw: { ...gate, baseOdds, methods, attempts: withdrawAttempts } };
 }
 

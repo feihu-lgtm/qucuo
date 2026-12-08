@@ -76,3 +76,12 @@ describe("抽身与拱手", () => {
     expect(withdrawMethods({ baseOdds: 0.4, inv: [{ name: "烟丸" }], usedItems: ["烟丸"] }).map((m) => m.id)).toEqual(["run"]);
   });
 });
+
+describe("生死相搏策马也封顶", () => {
+  it("基础八成五再加二成，仍封顶八成五", async () => {
+    const { withdrawMethods } = await import("./withdraw.js");
+    const m = withdrawMethods({ baseOdds: 0.85, hasMount: true, lethal: true }).find((x) => x.id === "mount");
+    expect(m.odds).toBe(0.85);
+    expect(withdrawMethods({ baseOdds: 0.85, hasMount: true }).find((x) => x.id === "mount").odds).toBe(1);
+  });
+});
