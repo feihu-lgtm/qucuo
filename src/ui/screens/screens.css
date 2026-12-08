@@ -2101,11 +2101,12 @@
   padding: 8px 10px;
   margin-bottom: 8px;
 }
-.cook-cmp-card[data-owned="false"],
-.cook-cmp-cell[data-owned="false"] { opacity: 0.55; }
+.cook-cmp-card[data-owned="false"] { opacity: 0.55; }
+/* 风物录未见条目：文字柔和淡化，专图只降饱和（ItemIcon dim），仍清晰可辨 */
+.cook-cmp-cell[data-owned="false"] .cook-cmp-cell-text { opacity: 0.55; }
 .cook-cmp-card-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -2132,15 +2133,23 @@
 .cook-cmp-star { color: var(--quality-orange); letter-spacing: 1px; }
 .cook-cmp-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 6px;
 }
+/* 风物录卡片：左侧食材专图，右侧品阶色名 + 分区标签 */
 .cook-cmp-cell {
   background: var(--bg-item);
   border: 1px solid var(--hairline);
   border-radius: 2px;
   padding: 5px 8px;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cook-cmp-cell-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cook-cmp-cell-text .cook-cmp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cook-cmp-art { border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg); }
+@media (max-width: 767px) {
+  .cook-cmp-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 }
