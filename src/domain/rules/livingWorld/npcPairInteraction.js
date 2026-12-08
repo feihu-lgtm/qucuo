@@ -9,6 +9,7 @@
 // 稀疏关系边账本：varTree.世界.关系册——只在微互动发生时落边，不为全图 NPC 建全量账。
 // 与 ocWander 的分工同 WO-25J：位置账一分不碰，本模块只读在场名单、写关系与传闻。
 
+import { appendWhisper } from "../memory/memoryLedger.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { isCompanionUnlockedByName, unlockedCompanions } from "../companion/companion.js";
 import { inferQuirks } from "./npcGoals.js";
@@ -90,8 +91,11 @@ function settleOutcome(best, time) {
   const { a, b, rumor, sharedQuirks, sharedSects } = best;
   const key = pairKey(a.name, b.name);
   if (rumor) {
+    const said = String(rumor.fact.摘要).trim().replace(/[。.]$/, "");
     return {
       kind: "rumor",
+      // reveal：给玩家看的真正内容（主栏点一下由「低声说了几句」变过来，记忆页同样收着）
+      reveal: `${rumor.from}凑到${rumor.to}耳边，压低声音说起一件事：${said}。${rumor.to}先前并不知情，这下记在了心里。`,
       outcome: `${rumor.from}把一桩风声（「${String(rumor.fact.摘要).slice(0, 30)}」）低声说给了${rumor.to}——此事后者原本不知情，此刻起知晓`,
       relationTag: "交换风声的交情",
       writeWorld: (w) => {
@@ -115,6 +119,7 @@ function settleOutcome(best, time) {
       : `${a.name}与${b.name}老相识碰面，拼桌叙旧`;
   return {
     kind: "bond",
+    reveal: `${scene}，说着说着，两人又近了一分。`,
     outcome: `${scene}——两人关系又近了半分（既成事实，不得推翻成冲突）`,
     relationTag: `${tag}相交`,
     writeWorld: (w) => ({
@@ -158,6 +163,7 @@ export function pickPairVignette(state) {
     kind: settled.kind,
     outcome: settled.outcome,
     relationTag: settled.relationTag,
+    reveal: settled.reveal,
     line: `  ${best.a.name}与${best.b.name}凑在一旁，低声说了几句话。`,
     writeWorld: settled.writeWorld,
     // STAGE-1：冷却账顺带记下最近一幕的既成事实，主回合 11 号位【本刻舞台余光】只读它
@@ -182,11 +188,13 @@ export const npcPairVignetteRule = {
     const picked = pickPairVignette(state);
     if (!picked) return null;
     return {
-      logs: [{ t: "sys", text: picked.line }],
+      // 占位行带 reveal：主栏点一下变成真正说的内容；同一份留进 世界.低语录，记忆页也看得到
+      logs: [{ t: "sys", text: picked.line, reveal: picked.reveal }],
       changes: {
         varTree: (prev) => {
           const pw = prev?.世界 || {};
-          const w = { ...pw, ...picked.writeWorld(pw), 微戏: { ...(pw.微戏 || {}), ...picked.cooldownWrite } };
+          const record = { turn: state.time, place: state.room?.name || "", inner: state.innerRoomName ?? null, a: picked.a.name, b: picked.b.name, kind: picked.kind, line: picked.line.trim(), reveal: picked.reveal };
+          const w = { ...pw, ...picked.writeWorld(pw), 微戏: { ...(pw.微戏 || {}), ...picked.cooldownWrite }, 低语录: appendWhisper(pw, record) };
           return { ...(prev || {}), 世界: w };
         },
       },

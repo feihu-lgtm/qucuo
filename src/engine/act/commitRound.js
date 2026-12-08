@@ -17,6 +17,7 @@ import { writeMemoryNote } from "./postCommit/memoryNote.js";
 import { registerMemoryFact, normalizeMemoryText } from "./postCommit/memoryFact.js";
 import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { warmTalkAffection } from "./postCommit/talkWarmth.js";
+import { memoryLedgerResult } from "../../domain/rules/memory/memoryLedger.js";
 import { burnIntimateTicket, recordIntimateScene, stampPrivateScene } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
@@ -35,6 +36,8 @@ import { appendRoundNote, buildRoundNote } from "../../domain/rules/annote/round
 export function commitRound(d) {
   // 批语快照（夜色精修 §三）：入口捕回合前切片引用（store 不可变即快照），
   // 尾部与判官/听意摘要合成批语条写 roundNotes——同事务落盘，回滚连它一起复原。
+  // 记忆上账的回合前切片（与批语快照不同：不依赖判官链，每回合都捕）
+  const memoryBefore = d.getGameState?.()?.varTree || null;
   const roundNoteBefore = d.roundNoteSrc ? (() => {
     const s = d.getGameState?.() || {};
     return { varTree: s.varTree, exp: s.exp, pot: s.pot, char: s.char, companionState: s.companionState, time: s.time };
@@ -226,6 +229,10 @@ export function commitRound(d) {
     intakeTargets: d.intakeTargets, respondedNpcs: d.p?.respondedNpcs, derivedRespondedNpcs: d.derivedRespondedNpcs,
     activeTarget: d.activeTarget, talkTarget: d.talkTarget, settleNpc: d.settleNpc,
     presentNames: systemAcceptedNames, time: d.time,
+  }));
+  applyPostResult(d, memoryLedgerResult({ // 谁记了什么：新心账补具体内容，落「账」行
+    beforeTree: memoryBefore, afterTree: d.getGameState?.()?.varTree, cmd: d.cmd, prose: d.p?.output || [],
+    isTalk: d.isTalk, playerName: d.char?.name || "",
   }));
   applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 

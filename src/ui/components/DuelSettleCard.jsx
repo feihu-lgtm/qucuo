@@ -93,6 +93,20 @@ export default function DuelSettleCard({ entries = [] }) {
           const stats = itemStatBits(item);
           return (
             <React.Fragment key={key}>
+              {hi && openItems[key] ? (
+                // 点一下变换：这一行原地换成大卡，再点大卡换回一行（不在下面另起展开）
+                <div
+                  className="settle-loot-swap"
+                  role="button"
+                  tabIndex={0}
+                  title="点一下换回一行"
+                  onClick={() => toggle(key)}
+                  onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(key); } }}
+                >
+                  <LootCard entry={entry} />
+                  <span className="swap-text-tag" aria-hidden="true">大卡 ⇄ 一行</span>
+                </div>
+              ) : (
               <div
                 className={hi ? "settle-row settle-row--item settle-row--hi" : "settle-row settle-row--item"}
                 style={vars}
@@ -100,12 +114,12 @@ export default function DuelSettleCard({ entries = [] }) {
                 {...(hi ? {
                   role: "button",
                   tabIndex: 0,
-                  "aria-expanded": !!openItems[key],
+                  "aria-pressed": !!openItems[key],
                   onKeyDown: (ev) => {
                     if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(key); }
                   },
                 } : {})}
-                title={hi ? "点开看完整大卡" : undefined}
+                title={hi ? "点一下换成大卡" : undefined}
               >
                 <ItemThumb item={item} size="sm" />
                 <span className="settle-item-main">
@@ -120,12 +134,8 @@ export default function DuelSettleCard({ entries = [] }) {
                     </span>
                   )}
                 </span>
-                {hi && <span className="settle-open-hint">{openItems[key] ? "收起▲" : "大卡▼"}</span>}
+                {hi && <span className="swap-text-tag" aria-hidden="true">一行 ⇄ 大卡</span>}
               </div>
-              {hi && openItems[key] && (
-                <div className="settle-loot-expand">
-                  <LootCard entry={entry} />
-                </div>
               )}
             </React.Fragment>
           );

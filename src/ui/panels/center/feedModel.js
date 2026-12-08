@@ -28,11 +28,21 @@ export function ledgerText(entry) {
 }
 
 // 把一个回合的回复切成渲染单元：连续的账目行合成一个 ledger 单元，其余逐条。
+// 战报回填后「正文段 + 紧随其后的同 fillKey 招式账行（folded）」合成一个 swap 单元：
+// 同一处点一下在正文与招式账之间变换，不再把招式账作为可收起的小折叠挂在正文下面。
 // B17：连续同 settleId 的行合成一个 settle 单元（一场结算一张卡），
 // 落组优先于账行合并——卡内各行自带账式排版。
 export function groupReplies(replies) {
   const units = [];
   for (const entry of replies || []) {
+    if (entry?.folded && entry.fillKey) {
+      const last = units[units.length - 1];
+      const prose = last?.kind === "entry" ? last.entry : null;
+      if (prose?.fillProse && prose.fillKey === entry.fillKey && !prose.settleId) {
+        units[units.length - 1] = { kind: "swap", entries: [prose, entry] };
+        continue;
+      }
+    }
     if (entry?.settleId) {
       const last = units[units.length - 1];
       if (last?.kind === "settle" && last.settleId === entry.settleId) last.entries.push(entry);
