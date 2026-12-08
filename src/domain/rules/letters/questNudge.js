@@ -1,7 +1,10 @@
 // MAIL-3 催办信（设计稿《鸿雁千里与活世界书信系统合稿终版》§四）：按游戏日、按任务段计时，推进一段即重置。
 //   主线（带 chapter 的章节任务）：停滞 5 / 10 日各一封，不发第三封、无惩罚；第二封起附一条相邻新线索（当前段 playerHint）。
 //   限时支线（任务或进度带 timeLimitDays）：剩 3 / 1 日与到期当日各一封；到期失败，委托人好感 -10、记一笔「怨」。
-//   无时限支线：停滞 7 / 14 / 21 日各一封；第三封最后通牒后再停滞 7 日（第 28 日）委托人另请高明，支线关闭、好感 -5。
+//   无时限支线：停滞 7 / 14 / 21 日各一封。只有任务或其进度显式 opt-in（closeOnNeglect: true）才在第三封最后通牒后再停滞 7 日
+//   （第 28 日）由委托人另请高明、支线关闭、好感 -5；没有 opt-in 的村庄 / 支线任务只发提醒、永不因停滞失败——
+//   否则会锁死依赖它完成的后续任务链（PR #967 Review：《路见不平》→《界石下的旧账》）。
+//   限时失败同理只认显式 timeLimitDays（任务或进度上写明）。
 //   随从个人支线（COMP-3）：停滞 10 / 20 日各一封，不关闭；第二封起随从情绪转低（冷落），推进一段即恢复。
 // 写信人：当前段 giver 优先、否则任务 giver；主线（章节任务多无发布人字段）再退同行同伴；
 // 写信人亡故则本段不寄（无可靠亲属代笔名单时宁缺毋滥）；
@@ -104,7 +107,7 @@ export function settleQuestNudges(state) {
         const who = writerOf(id, quest, progress);
         if (who) { favor[who] = (favor[who] || 0) + NUDGE_FAVOR.timedFail; (grudge[who] ||= []).push(quest?.title || id); }
       }
-    } else if (line === "side" && stallDays >= SIDE_CLOSE_DAY && !prev.closedAt) {
+    } else if (line === "side" && (quest?.closeOnNeglect === true || progress.closeOnNeglect === true) && stallDays >= SIDE_CLOSE_DAY && !prev.closedAt) {
       entry.closedAt = time; close.push(id);
       const who = writerOf(id, quest, progress);
       if (who) favor[who] = (favor[who] || 0) + NUDGE_FAVOR.sideClose;

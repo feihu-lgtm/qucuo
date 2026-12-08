@@ -33,6 +33,7 @@ import { cookoffRule } from "../../plugins/dungeon/rules/cookoffEvents.js";
 import { npcLetterRule } from "../../features/pigeon/inbound.js";
 import { questNudgeRule } from "../../domain/rules/letters/questNudge.js";
 import { questInviteRule } from "../../domain/rules/letters/questInvite.js";
+import { companionTrustRule } from "../../domain/rules/companion/companionTrustGrowth.js";
 import { rendezvousRule } from "../../features/pigeon/rendezvous.js";
 import { pactWatchRule } from "../../features/pigeon/pactWatch.js";
 import { foodNetworkRule } from "../../features/buildings/foodNetwork.js";
@@ -168,6 +169,7 @@ export function useWorldRulesRunner({
         tomeLedgerRule,
         questNudgeRule, // MAIL-3：催办停滞账对齐与后果（限时误期 / 支线另请高明 / 随从冷落）
         questInviteRule, // MAIL-4：邀约会面开篇、失约两档、回头再说过期、信物定金守恒
+        companionTrustRule, // 随从同行一日信任 +2（经 adjustTrust），随从支线与邀约才解得开
         estateAnnouncementRule,
         estateProgressRule,
         xuannuTriggerRule,

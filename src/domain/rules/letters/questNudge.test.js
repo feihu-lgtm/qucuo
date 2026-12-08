@@ -77,9 +77,9 @@ describe("停滞账与后果（questNudgeRule）", () => {
     const s2 = { ...s1, questProgress: { [SIDE.id]: prog(1) }, time: 9 * DAY };
     expect(apply(s2, settleQuestNudges(s2)).varTree.世界.催办[SIDE.id]).toEqual({ stage: 1, since: 9 * DAY });
   });
-  it("无时限支线停滞满 28 日：委托人另请高明，支线关闭、好感 -5", () => {
+  it("无时限支线显式 opt-in（closeOnNeglect）才在停滞满 28 日关闭：委托人另请高明、好感 -5", () => {
     const who = writer(SIDE);
-    const s = at({ qp: { [SIDE.id]: prog() }, ledger: { [SIDE.id]: { stage: 0, since: 0 } }, days: SIDE_CLOSE_DAY, chars: { [who]: { 好感度: 30 } } });
+    const s = at({ qp: { [SIDE.id]: prog(0, { closeOnNeglect: true }) }, ledger: { [SIDE.id]: { stage: 0, since: 0 } }, days: SIDE_CLOSE_DAY, chars: { [who]: { 好感度: 30 } } });
     const r = settleQuestNudges(s);
     const s1 = apply(s, r);
     expect(s1.questProgress[SIDE.id]).toMatchObject({ status: "failed", failedReason: "委托人另请高明" });
@@ -117,5 +117,24 @@ describe("任务栏角标", () => {
     ];
     expect(questNudgeBadges({ 世界: { 来信箱: inbox } }, { [SIDE.id]: prog() })).toEqual({ [SIDE.id]: { level: 2, npcName: "甲", summary: "搁了 14 日", read: false } });
     expect(questNudgeBadges({ 世界: { 来信箱: inbox } }, { [SIDE.id]: prog(1) })).toEqual({});
+  });
+});
+
+describe("没有 opt-in 的支线只提醒、永不因停滞失败（PR #967 Review）", () => {
+  const LU = "village1_lubujianbuping"; // 《路见不平》（无 chapter、无 closeOnNeglect）
+  const JIE = "village2_jieshixiajiu"; // 《界石下的旧账》requiresQuestCompleted 路见不平
+  it("《路见不平》停滞 60 日：仍在进行中、委托人好感不动、催办照发；《界石下的旧账》前置仍可达", () => {
+    const lu = QUCUO_QUESTS.find((q) => q.id === LU);
+    const jie = QUCUO_QUESTS.find((q) => q.id === JIE);
+    expect(lu.chapter).toBeUndefined();
+    expect(lu.closeOnNeglect).toBeUndefined();
+    expect([].concat(jie.requiresQuestCompleted)).toContain(LU);
+    const s = at({ qp: { [LU]: prog() }, ledger: { [LU]: { stage: 0, since: 0 } }, days: 60, chars: { [lu.giver]: { 好感度: 30 } } });
+    const r = settleQuestNudges(s);
+    const after = r ? { ...s, ...(r.changes.questProgress ? { questProgress: r.changes.questProgress(s.questProgress) } : {}), varTree: r.changes.varTree(s.varTree) } : s;
+    expect(after.questProgress[LU].status).toBe("active");
+    expect(after.varTree.角色?.[lu.giver]?.好感度 ?? 30).toBe(30);
+    const reminders = questNudgeReasons(s);
+    expect(reminders.map((c) => [c.meta.questId, c.meta.level])).toEqual([[LU, 3]]);
   });
 });

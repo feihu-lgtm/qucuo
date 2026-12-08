@@ -10,7 +10,7 @@
 import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
 import { getDistrictAnchor, getResidentRoomForNpc, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
-import { isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
+import { activeCompanion, isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
 import { keepGiftsAcrossRotation } from "../../domain/rules/npc/itemDelivery.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
@@ -143,8 +143,11 @@ function locateNpc(state, roomMap, name) {
   return found && Object.keys(found).length > 1 ? { ...found, id: found.id || `npc_${name}` } : null;
 }
 
-// 到点落地的同源防线：gone/同伴不得当普通 NPC 摆到约会地（Review 实证）
-const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !isCompanionUnlockedByName(state.companionState, npcName);
+// 到点落地的同源防线：gone / 正随你同行的同伴不得当普通 NPC 摆到约会地（Review 实证）。
+// 已解锁但驻守在外（未同行）的随从可以赴约——邀约会面、随从个人支线当面开篇都靠这一步（PR #967 Review）。
+const companionTravelingWithYou = (companionState, npcName) => isCompanionUnlockedByName(companionState, npcName)
+  && activeCompanion(companionState)?.label === npcName;
+const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !companionTravelingWithYou(state.companionState, npcName);
 
 const playerAt = (state, r) => state.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
@@ -211,6 +214,16 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     if (r.status === "pending" && time >= r.arriveAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
       const npc = (angry && !r.shopKey) || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
+      // 目的地据点尚未加载（玩家没去过 / 不在缓存）≠ 对方来不了：人能来就留在待放置，等玩家进了这个据点再摆上去开篇；
+      // 整个等候窗口都没加载（玩家始终没去）才按失约结（PR #967 Review：未访据点的邀约被直接取消）。
+      const destLoaded = room?.name === r.district || Boolean(cache[r.district]);
+      if (npc && !r.shopKey && !destLoaded) {
+        if (time < r.leaveAt) continue;
+        updates.set(r.id, { status: "missed", endedAt: time });
+        if (r.kind !== "invite") affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
+        logs.push({ t: "sys", text: `  ${r.npcName}在${placeLabel(r)}等了一日，没等到你，悻悻离开了。` });
+        continue;
+      }
       // COOK-9b 分号掌柜驻店：同一落点钉人，钉不上（据点未载入/人暂不在）就留待下一拍，不作废、不涨好感。
       if (r.shopKey && (!npc || !placeAt(r, npc))) continue;
       if (!npc || !placeAt(r, npc)) {

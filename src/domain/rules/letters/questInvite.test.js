@@ -131,3 +131,39 @@ describe("会面与失约", () => {
     expect(s3.inv).toEqual([]);
   });
 });
+
+describe("重寄邀约可应答：首次失约 → 回池重寄 → 应答 → 二次失约（PR #967 Review）", () => {
+  it("按当前信件 letterId 追踪：旧信不再能答、新信能答，累计失约次数保留", () => {
+    // 第一封：应下后失约
+    let s = landed(base());
+    s = apply(s, answerInvite(s, "L1", "accept"));
+    s = { ...s, varTree: { ...s.varTree, 世界: { ...s.varTree.世界, 约会: s.varTree.世界.约会.map((r) => ({ ...r, status: "missed" })) } } };
+    s = apply(s, settleInvites(s));
+    expect(s.varTree.世界.邀约[SIDE.id]).toMatchObject({ status: "missed", misses: 1 });
+    // 回池重寄：第二天事由来源再出一封，reasonKey 递增
+    s = { ...s, time: s.time + DAY, char: { money: 999 } };
+    const [again] = questInviteReasons({ ...s, varTree: { ...s.varTree, 世界: { ...s.varTree.世界, 信件记忆: { [`invite:${SIDE.id}:1`]: 10 } } } });
+    expect(again.reasonKey).toBe(`invite:${SIDE.id}:2`);
+    expect(again.meta.misses).toBe(1);
+    const L2 = { id: "L2", letterId: "L2", npcName: again.npcName, turn: s.time, reason: "invite", facts: again.facts, meta: again.meta };
+    s = { ...s, varTree: { ...s.varTree, 世界: { ...s.varTree.世界, 来信箱: [...s.varTree.世界.来信箱, L2] } } };
+    // 旧信不能再答，新信能答
+    expect(inviteAnswerable(s.varTree, s.varTree.世界.来信箱[0], s.time)).toBe(false);
+    expect(inviteAnswerable(s.varTree, L2, s.time)).toBe(true);
+    expect(answerInvite(s, "L1", "accept").changes).toBeUndefined();
+    s = apply(s, answerInvite(s, "L2", "accept"));
+    expect(s.varTree.世界.邀约[SIDE.id]).toMatchObject({ status: "accepted", letterId: "L2", misses: 1, answered: ["L1", "L2"] });
+    // 二次失约：好感 -5、60 日禁邀
+    s = { ...s, varTree: { ...s.varTree, 世界: { ...s.varTree.世界, 约会: s.varTree.世界.约会.map((r) => (r.id === s.varTree.世界.邀约[SIDE.id].rdvId ? { ...r, status: "missed" } : r)) } } };
+    s = apply(s, settleInvites(s));
+    expect(s.varTree.世界.邀约[SIDE.id]).toMatchObject({ status: "banned", misses: 2 });
+    expect(s.varTree.角色.乌婆婆.好感度).toBe(25 + INVITE_TUNE.secondMissFavor);
+  });
+  it("另一封还在「回头再说」期内：别的信不能答", () => {
+    let s = landed(base());
+    s = apply(s, answerInvite(s, "L1", "defer"));
+    const L2 = { ...s.varTree.世界.来信箱[0], id: "L2", letterId: "L2" };
+    expect(inviteAnswerable(s.varTree, L2, s.time + DAY)).toBe(false);
+    expect(inviteAnswerable(s.varTree, s.varTree.世界.来信箱[0], s.time + DAY)).toBe(true);
+  });
+});

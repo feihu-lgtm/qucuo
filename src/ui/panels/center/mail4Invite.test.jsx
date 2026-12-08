@@ -63,3 +63,26 @@ describe("邀约信三按钮", () => {
     expect(host.querySelector(".letters-invite")).toBeNull();
   });
 });
+
+describe("未访据点的邀约（PR #967 Review）", () => {
+  const rdvTo = (district, extra = {}) => ({ id: "rv", npcName: "鱼丽", district, inner: null, sentAt: 80, arriveAt: 100, leaveAt: 124, status: "pending", kind: "invite", questId: "q1", ...extra });
+  const st = (time, roomName, roomCache = { 鱼定村: { npcs: [{ name: "鱼丽", id: "npc_yuli", carriedItems: [] }] } }) => ({
+    time, char: {}, room: { name: roomName, npcs: [] }, innerRoomName: null, roomCache,
+    varTree: { 角色: { 鱼丽: { 好感度: 40 } }, 世界: { 约会: [rdvTo("喇嘛庙")] } },
+  });
+  it("到点时目的地据点未加载：留在待放置，不取消；玩家进了据点即放上去开篇", () => {
+    const s1 = st(100, "雅江");
+    const r1 = runRendezvous(s1, { roomMap: s1.roomCache });
+    expect(r1 ? apply(s1, r1).varTree.世界.约会[0].status : "pending").toBe("pending");
+    const s2 = { ...s1, time: 110, room: { name: "喇嘛庙", npcs: [] } };
+    const after = apply(s2, runRendezvous(s2, { roomMap: s2.roomCache }));
+    expect(after.varTree.世界.约会[0].status).toBe("met");
+    expect(after.room.npcs.some((n) => n.name === "鱼丽")).toBe(true);
+  });
+  it("整个等候窗口都没去：按失约结（邀约不叠加通用扣分）", () => {
+    const s = st(124, "雅江");
+    const after = apply(s, runRendezvous(s, { roomMap: s.roomCache }));
+    expect(after.varTree.世界.约会[0].status).toBe("missed");
+    expect(after.varTree.角色.鱼丽.好感度).toBe(40);
+  });
+});

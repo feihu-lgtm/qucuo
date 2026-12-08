@@ -12,6 +12,7 @@ import { itineraryView } from "../../store/itineraryView.js";
 import { ItineraryList, ItineraryTop } from "./itinerary/ItineraryParts.jsx";
 import { NudgeBadge } from "./itinerary/NudgeBadge.jsx";
 import { questNudgeBadgesOf } from "../../store/letterView.js";
+import { companionQuestCardsOf } from "../../store/companionQuestView.js";
 
 // 本阶段说明：目标、要满足的条件默认展开；剧情、要点概括默认收起。每块都可点标题折叠。
 function StageBrief({ brief }) {
@@ -70,6 +71,8 @@ export function QuestList({ questProgress, flags = [], scene }) {
   const active = stageQuests.filter(q => questProgress[q.id]?.status === "active");
   const completed = stageQuests.filter(q => questProgress[q.id]?.status === "completed");
   const locked = stageQuests.filter(q => questProgress[q.id]?.status === "locked_by_exclusive");
+  // 已接的随从个人支线（COMP-3）：不在普通任务表里，单独列一组
+  const companionQuests = companionQuestCardsOf(questProgress);
 
   const tabs = (
     <div className="quest-tabs" role="tablist" aria-label="任务栏页签">
@@ -83,7 +86,22 @@ export function QuestList({ questProgress, flags = [], scene }) {
     <>
       {tabs}
       <ItineraryTop view={itinerary} onShowAll={() => setTab("itinerary")} />
-      {!active.length && !completed.length && !locked.length && (
+      {companionQuests.length > 0 && (
+        <div className="quest-group" aria-label="随从支线">
+          <div className="panel-sec-label">随从支线（{companionQuests.length}）</div>
+          {companionQuests.map(cq => (
+            <div key={cq.id} className="quest-card" data-kind="companion">
+              <div className="quest-card-head">
+                <span className="quest-card-title">{cq.title}</span>
+                <span className="quest-card-count">{cq.actIndex}/{cq.actCount}</span>
+              </div>
+              <div className="quest-card-desc">{cq.companionName} · {cq.act}</div>
+              {nudges[cq.id] && <NudgeBadge nudge={nudges[cq.id]} />}
+            </div>
+          ))}
+        </div>
+      )}
+      {!active.length && !completed.length && !locked.length && !companionQuests.length && (
         <div className="quest-empty-hint">尚无已接取的任务。与故事中的人物深入交谈，也许会有委托。</div>
       )}
 
