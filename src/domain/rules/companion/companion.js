@@ -406,23 +406,75 @@ export function duelAlly(companionState, foe) {
   return comp;
 }
 
+// COMP-1 四态编制常量：出战(active=1) / 同行替补(reserve<=1) / 托管(stationed) / 自由驻地(home)
+export const ROSTER_STATE = Object.freeze({
+  ACTIVE: "active",
+  RESERVE: "reserve",
+  STATIONED: "stationed",
+  HOME: "home",
+});
+
+export function companionRosterState(companionState, key) {
+  const c = companionState?.[key];
+  if (!c?.unlocked || !c?.data) return ROSTER_STATE.HOME;
+  if (c.active) return ROSTER_STATE.ACTIVE;
+  if (c.stationed) return ROSTER_STATE.STATIONED;
+  if (c.reserve) return ROSTER_STATE.RESERVE;
+  return ROSTER_STATE.HOME;
+}
+
+export function reserveCompanion(companionState) {
+  for (const k of allCompanionKeys(companionState)) {
+    const c = companionState?.[k];
+    if (c?.unlocked && c?.data && c.reserve && !c.active && !c.stationed) {
+      return { key: k, ...companionMeta(companionState, k), data: c.data };
+    }
+  }
+  return null;
+}
+
+// 设置唯一同行替补（reserve<=1，与 active/stationed 严格互斥；传 null 清空替补位）
+export function setReserveCompanion(companionState, key) {
+  if (key !== null) {
+    const target = companionState?.[key];
+    if (!target?.unlocked || !target?.data || target.active || target.stationed) return companionState;
+  }
+  const next = { ...companionState };
+  for (const k of allCompanionKeys(next)) {
+    if (!next[k]) continue;
+    const want = k === key;
+    if (!!next[k].reserve !== want) next[k] = { ...next[k], reserve: want };
+  }
+  return next;
+}
+
 // 切磋只带出战位那一个上场：主人和随从是两个人，谁在出战位谁上，另一个不跟着下场。
 export function duelAllies(companionState, foe) {
   const lead = duelAlly(companionState, foe);
   return lead ? [lead] : [];
 }
 
-// 切磋阵容：己方=玩家+出战伙伴，敌方=对手+其随从（followerDuel.js）；任一边多于一人走团战，否则 1v1。
+// COMP-1 车轮战替补队列：优先同行替补（reserve），不与出战位或对手重复，严守场上 FIELD_MAX=2。
+export function duelAllyQueue(companionState, foe) {
+  const lead = duelAlly(companionState, foe);
+  const res = reserveCompanion(companionState);
+  if (!res?.data || isCompanionFoe(res, foe) || (lead && res.key === lead.key)) return [];
+  return [res];
+}
+
+// 切磋阵容：己方=玩家+出战伙伴（场上≤FIELD_MAX，reserve 进 allyQueue 接力），敌方=对手+其随从（followerDuel.js）；任一边多于一人走团战，否则 1v1。
 export function duelLineup(companionState, foe) {
   // BATTLE-2 助纣为虐：行凶者站到你这边，排在出战伙伴之后（无伙伴时由他顶出战位）。
   const baseAllies = foe?.questAlly ? [{ data: foe.questAlly }] : duelAllies(companionState, foe);
-  const allies = [...baseAllies, ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])], enemies = (() => {
+  const allies = [...baseAllies, ...(foe?.abetAlly ? [{ data: foe.abetAlly }] : [])];
+  const allyQueue = foe?.questAlly ? [] : duelAllyQueue(companionState, foe);
+  const enemies = (() => {
     const extras = [...foeFollowerUnits(foe), ...foeCrimeGangUnits(foe)].filter((u) => !followingCompanionKey(companionState, u.name));
     // 主犯原样出阵：过路恶徒的战斗数据在罪行事件生成时已一次补齐持久化（streetCrime.js），
     // 这里纯读零生成——render 路径重掷会污染共享 RNG 且每次渲染属性漂移。
     return [foe, ...extras];
   })();
-  return { allies, enemies, team: allies.length > 0 || enemies.length > 1 };
+  return { allies, allyQueue, enemies, team: allies.length > 0 || allyQueue.length > 0 || enemies.length > 1 };
 }
 
 // 已解锁的候选（供 UI 列出可切换的队友）。返回 {key,label,beast}，形状同 COMPANION_SLOTS。
@@ -471,7 +523,8 @@ export function setActiveCompanion(companionState, key) {
   const next = { ...companionState };
   for (const k of allCompanionKeys(next)) {
     if (!next[k]) continue;
-    next[k] = { ...next[k], active: k === key };
+    const isNowActive = k === key;
+    next[k] = { ...next[k], active: isNowActive, ...(isNowActive && next[k].reserve ? { reserve: false } : {}) };
   }
   return next;
 }
@@ -486,7 +539,7 @@ export function stationCompanion(companionState, key, spot = {}) {
   if (!c?.unlocked || !c?.data || c.active) return companionState;
   // since 记留守起点（state.time），供重逢台词算"被丢了多久"
   const stationed = { district: spot.district || null, roomId: spot.roomId || null, roomName: spot.roomName || null, since: spot.since ?? null };
-  return { ...companionState, [key]: { ...c, stationed } };
+  return { ...companionState, [key]: { ...c, stationed, ...(c.reserve ? { reserve: false } : {}) } };
 }
 
 // 「跟上我」唤回：清 stationed，回随行队列。

@@ -105,7 +105,7 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
     const progress = state.questProgress?.[quest.id];
     // 交物任务还没「接」也能交到收件人手上：无发布人（山3·上山）和有发布人
     // （村2 替才旦送糌粑）都一样，门开着交到即开启并推进，不会被当普通礼物吞掉。
-    const unstartedHandIn = !progress && isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree, state.time);
+    const unstartedHandIn = !progress && isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree, state.time, state.char);
     if (progress?.status !== "active" && !unstartedHandIn) continue;
     const stage = progress ? getCurrentStage(quest, progress) : quest.stages[0];
     const delivery = stage?.deliver;

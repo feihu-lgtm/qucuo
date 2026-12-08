@@ -78,7 +78,7 @@ export function pendingGroundItems(roomName, ctx) {
     if (prog && prog.status !== "active") continue;
     // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
     //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
-    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree, ctx.time, ctx.char)) continue;
     const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     // 当前段的 collect 全撒；另外当前段 deliver 要的物若是本任务某段的 collect 目标，
     // 一并补撒——旧存档点击跳过采集段、或证物被误送/丢失后，回采集点还能补回（Review 实证）。
@@ -129,7 +129,7 @@ export function detectCollectPickup(cmd, roomName, roomItems, ctx) {
     if (prog && prog.status !== "active") continue;
     // 未开启任务必须先过门槛——requiresQuestCompleted/requiresFlags 没到的后续章
     //（「归途」腰牌、2a/2b 分支证物）不得提前撒地上任人捡（Review 实证）。
-    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree)) continue;
+    if (unstarted && !isQuestGateOpen(quest, questProgress, ctx.flags || [], ctx.varTree, ctx.time, ctx.char)) continue;
     const stage = prog ? getCurrentStage(quest, prog) : quest.stages?.[0];
     // 当前段的 collect 全撒；另外当前段 deliver 要的物若是本任务某段的 collect 目标，
     // 一并补撒——旧存档点击跳过采集段、或证物被误送/丢失后，回采集点还能补回（Review 实证）。

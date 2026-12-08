@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import {
   GALLERY_CATEGORIES, GALLERY_CATEGORY, GALLERY_ENTRIES, filterGallery, galleryCounts, npcTierVariants, entryUrlForTier,
 } from "./galleryCatalog.js";
-import { NPC_ART, NPC_ART_LITE, NPC_ART_V3, QUEST_ART } from "../../domain/data/art/artManifest.js";
+import { NPC_ART, NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, QUEST_ART } from "../../domain/data/art/artManifest.js";
 
 const fileOf = (url) => `public/${decodeURIComponent(url.replace(/^\//, ""))}`;
 
@@ -51,5 +51,19 @@ describe("galleryCatalog", () => {
     expect(hits.length).toBeGreaterThanOrEqual(3);
     expect(filterGallery(GALLERY_ENTRIES, { category: GALLERY_CATEGORY.PORTRAIT, query: "雪满弓" })).toHaveLength(1);
     expect(filterGallery(GALLERY_ENTRIES, { query: "绝无此名zzz" })).toHaveLength(0);
+  });
+
+  it("私密立绘不进开局图鉴独立条目与灯箱变体选项", () => {
+    const entryUrls = new Set(GALLERY_ENTRIES.map((e) => decodeURIComponent(e.url)));
+    for (const [npc, privKeys] of Object.entries(NPC_ART_PRIVATE_VARIANTS)) {
+      const variants = npcTierVariants(npc).map((v) => v.key);
+      const portrait = GALLERY_ENTRIES.find((e) => e.npc === npc && e.category === GALLERY_CATEGORY.PORTRAIT);
+      for (const k of privKeys) {
+        expect(variants, `${npc} 灯箱含私密 ${k}`).not.toContain(k);
+        expect(portrait?.variants?.map((v) => v.key) || [], `${npc} 条目含私密 ${k}`).not.toContain(k);
+        expect(entryUrls.has(`/art/npc/${npc}·${k}.webp`), `独立条目泄漏 ${npc}·${k}`).toBe(false);
+      }
+    }
+    expect(filterGallery(GALLERY_ENTRIES, { query: "私密_" })).toHaveLength(0);
   });
 });

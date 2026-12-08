@@ -27,6 +27,8 @@ export async function finalizeTurn({ ctx, trace, turn, turnOpts, opts, setPhase 
       materialized: turn.judgeEffects?.materialized || null,
       // D8 Review修：凭卡 ticket 随 turn 载荷直传——commit 成功才焚（中断/回滚不吞卡）。
       intimateTicket: turn?.intimateTicket || null,
+      intimateGateInfo: turn?.intimateGateInfo || null,
+      intimateSceneConfirmed: !!turn?.intimateSceneConfirmed,
       _trace: trace,
     });
     return result;

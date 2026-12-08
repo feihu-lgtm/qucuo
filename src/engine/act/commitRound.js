@@ -17,7 +17,7 @@ import { writeMemoryNote } from "./postCommit/memoryNote.js";
 import { registerMemoryFact, normalizeMemoryText } from "./postCommit/memoryFact.js";
 import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { warmTalkAffection } from "./postCommit/talkWarmth.js";
-import { burnIntimateTicket } from "./postCommit/intimateTicket.js";
+import { burnIntimateTicket, recordIntimateScene } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
@@ -184,6 +184,13 @@ export function commitRound(d) {
       }, d.materialized.patches);
     }
   }
+  applyPostResult(d, recordIntimateScene({
+    intimateGateInfo: d.intimateGateInfo,
+    confirmed: d.intimateSceneConfirmed,
+    judgePipelineActive: d.judgePipelineActive,
+    time: d.time,
+    roomName: d.room?.name || "",
+  }));
   applyPostResult(d, emitChoices({ choices: d.p.choices })); // 选项延时浮现
   if (!d.isTalk) d.setTime(t => t + 1);
   // 当日开盘衣章：跨日（或旧档/GM 跳时后的首笔提交）一次性签定当日逐日换装，

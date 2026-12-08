@@ -48,6 +48,11 @@ describe("props 传递链的两个方向都不能断", () => {
 // 直接加载，不走 import 图，天然零入度——不算死文件。
 const SRC_DIR = "src";
 const ENTRY_WHITELIST = new Set([
+  // COMP-2 Perk 引擎、COMP-3 核心随从个人支线状态机、NEGOT-2 L1/L2 AI 预算调度：纯后端引擎随 PR #952 先落库
+  // （各有单测覆盖），前端 Perk 面板 / 随从支线派发 / 交涉 AI 回合接线时从此名单摘掉。
+  "domain/rules/character/perks.js",
+  "domain/rules/quests/coreCompanionQuests.js",
+  "domain/rules/checks/negotiationBudget.js",
   // COOK-7A 酒窖最小视图：先落库不接 UI（工单明确禁改 src/ui，HomesteadPanel 为前端跟进项），
   // UI 接线后从此名单摘掉。
   "store/cellarView.js",

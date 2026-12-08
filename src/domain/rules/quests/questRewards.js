@@ -32,18 +32,20 @@ import { learnCulinaryArt } from "../kitchen/culinaryManuals.js";
 import { addRenown, RENOWN_KINDS } from "../life/renown.js";
 import { grantScrollInv, grantScrollLedger } from "../lore/heavenlyTome.js";
 
-// COOK-13 奖励落 varTree（纯）：菜谱按编号找到菜名写进 unlockedRecipes，功法走 learnCulinaryArt，
-// 名号走 addRenown，尊号记 世界.人生.尊号。认不出的编号直接跳过（专项测试保证数据里不会有）。
+// COOK-13 / COOK-14 奖励落 varTree（纯）：菜谱按编号或菜名找到菜名写进 unlockedRecipes，
+// 功法（arts / manuals 别名同口径）走 learnCulinaryArt，名号走 addRenown，尊号记 世界.人生.尊号。
 export function applyCulinaryQuestRewards(tree, rewards) {
   let next = tree || {};
   const world = next.世界 || {};
   const stove = world.灶艺 || {};
-  const names = (rewards.recipes || []).map((id) => RECIPES.find((r) => r.id === id)?.name).filter(Boolean);
+  const names = (rewards.recipes || []).map((idOrName) => RECIPES.find((r) => r.id === idOrName || r.name === idOrName)?.name).filter(Boolean);
   if (names.length) {
     const prev = Array.isArray(stove.unlockedRecipes) ? stove.unlockedRecipes : [];
     next = { ...next, 世界: { ...world, 灶艺: { ...stove, unlockedRecipes: [...new Set([...prev, ...names])] } } };
   }
-  for (const id of rewards.arts || []) next = learnCulinaryArt(next, id).varTree;
+  for (const idOrName of [...(rewards.arts || []), ...(rewards.manuals || [])]) {
+    next = learnCulinaryArt(next, idOrName).varTree;
+  }
   const life = next.世界?.人生 || {};
   let renown = life.名号 || {};
   for (const [kind, delta] of Object.entries(rewards.renown || {})) if (RENOWN_KINDS.includes(kind) && delta) renown = addRenown(renown, kind, delta);
@@ -55,7 +57,7 @@ export function applyCulinaryQuestRewards(tree, rewards) {
 }
 
 export function mergeRewardParts(...parts) {
-  const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], flags: [], recipes: [], arts: [], renown: {}, titles: [], scrolls: [] };
+  const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], flags: [], recipes: [], arts: [], manuals: [], renown: {}, titles: [], scrolls: [] };
   for (const p of parts) {
     if (!p) continue;
     if (p.items) out.items.push(...p.items);
@@ -74,6 +76,7 @@ export function mergeRewardParts(...parts) {
     if (p.factionRepSet) Object.assign(out.factionRepSet, p.factionRepSet);
     if (p.expelFrom) out.expelFrom.push(p.expelFrom);
     if (p.consumeItems) out.consumeItems.push(...p.consumeItems);
+    if (p.manuals) out.manuals.push(...p.manuals);
     if (p.flags) out.flags.push(...p.flags);
     if (p.recipes) out.recipes.push(...p.recipes);
     if (p.arts) out.arts.push(...p.arts);
@@ -169,7 +172,7 @@ export function stageRewardPatches(rewards, now = Date.now()) {
     patches.push(merge("flags", (f) => [...new Set([...f, ...rewards.flags])]));
   }
   // COOK-13：菜谱解锁 / 厨艺功法 / 名号 / 尊号，都并进 varTree（幂等：已会的不重复记）
-  if (rewards.recipes?.length || rewards.arts?.length || Object.keys(rewards.renown || {}).length || rewards.titles?.length) {
+  if (rewards.recipes?.length || rewards.arts?.length || rewards.manuals?.length || Object.keys(rewards.renown || {}).length || rewards.titles?.length) {
     patches.push(merge("varTree", (tree) => applyCulinaryQuestRewards(tree, rewards)));
   }
   for (const scroll of rewards.scrolls || []) {

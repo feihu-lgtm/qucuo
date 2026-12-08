@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
+import { NPC_ART_PRIVATE_VARIANTS, NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
 import {
   DUODUO_BIRTHDAY_DOY,
@@ -422,5 +422,63 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
       varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 开盘衣: stamped, 心账: [{ tag: "恩", summary: "闺房被迫", turn: 300, place: "鱼定村" }] } } },
     });
     expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, exitedByPlace))).toBe("立春");
+  });
+});
+
+describe("随从变体第一批：苏唐 / 呼延雪 / 白栖雪 心情・节日・私密门", () => {
+  const MOODS = ["委屈", "害羞", "开心", "得意", "思念", "惊讶", "撒娇", "犯困", "生气", "紧张"];
+  const FESTIVALS = ["春节", "元宵", "花朝", "端午", "七夕", "中秋", "重阳", "冬至", "腊八", "生辰"];
+
+  it("苏唐/呼延雪 10 心情与 10 节日及白栖雪新增心情/生辰走显式指定，未指定时不误出", () => {
+    for (const npc of ["苏唐", "呼延雪"]) {
+      expect(npcArtVariantKey(npc, ctx({ hour: 23, affection: 100, isActiveCompanion: true }))).toBeNull();
+      for (const m of MOODS) {
+        expect(npcArtVariantKey(npc, ctx({ override: `心情_${m}` }))).toBe(`心情_${m}`);
+      }
+      for (const f of FESTIVALS) {
+        expect(npcArtVariantKey(npc, ctx({ override: `节日_${f}` }))).toBe(`节日_${f}`);
+      }
+    }
+    expect(npcArtVariantKey("白栖雪", ctx({ override: "心情_撒娇" }))).toBe("心情_撒娇");
+    expect(npcArtVariantKey("白栖雪", ctx({ override: "节日_生辰" }))).toBe("节日_生辰");
+    // 原有白栖雪非私密温泉图不受私密门影响
+    expect(npcArtVariantKey("白栖雪", ctx({ override: "温泉" }))).toBe("温泉");
+  });
+
+  it("苏唐/呼延雪/白栖雪各自 7 张私密立绘在非私密场景（含高好感/深夜/v3/显式override）一律拦截", () => {
+    for (const npc of ["苏唐", "呼延雪", "白栖雪"]) {
+      const privKeys = NPC_ART_PRIVATE_VARIANTS[npc];
+      expect(privKeys).toHaveLength(7);
+      for (const k of privKeys) {
+        expect(npcArtVariantKey(npc, ctx({ override: k, hour: 0, affection: 100, artTier: "v3", isActiveCompanion: true })), `${npc}·${k}`)
+          .not.toBe(k);
+        expect(npcArtVariantKey(npc, ctx({ override: k, privateNow: true })), `${npc}·${k} privateNow`)
+          .toBe(k);
+      }
+      // 无显式指定时：非私密不出私密图；真实私密场景（privateNow）换用私密_深夜温柔
+      expect(String(npcArtVariantKey(npc, ctx({ hour: 0, affection: 100, artTier: "v3" })) || "")).not.toMatch(/^私密_/);
+      expect(npcArtVariantKey(npc, ctx({ privateNow: true }))).toBe("私密_深夜温柔");
+    }
+  });
+
+  it("真实 state 链路：闺房心账放行私密立绘，正常搭话或离场立刻退出", async () => {
+    const { npcDisplayArtUrl } = await import("../../../ui/art/art.js");
+    for (const npc of ["苏唐", "呼延雪"]) {
+      const inPrivate = state({
+        time: 300,
+        room: { name: "鱼定村" },
+        varTree: { 角色: { [npc]: { 好感度: 80, 心账: [{ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" }] } } },
+      });
+      expect(decodeURIComponent(npcDisplayArtUrl(npc, { name: npc }, inPrivate))).toBe(`/art/npc/${npc}·私密_深夜温柔.webp`);
+      const exited = state({
+        time: 300,
+        room: { name: "鱼定村" },
+        varTree: { 角色: { [npc]: { 好感度: 80, 心账: [
+          { tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" },
+          { tag: "恩", summary: "搭话投机", turn: 300, place: "鱼定村" },
+        ] } } },
+      });
+      expect(decodeURIComponent(npcDisplayArtUrl(npc, { name: npc }, exited))).toBe(`/art/npc/${npc}.webp`);
+    }
   });
 });

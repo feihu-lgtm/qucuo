@@ -89,6 +89,9 @@ export function climaxTalkBlock(state, climax) {
     const money = Number(state?.char?.money) || 0;
     return money >= need ? null : { reason: `还债需${need}两，银两不足` };
   }
+  // 文解门槛（确定性、零掷骰）：口才或魅力达 CLIMAX_TALK_STAT 即可说退。
+  // NEGOT-1 迁移在本插件内保持原门槛：DUNGEON-1 边界冻结地宫对主干的依赖，不引 domain/rules/checks/negotiation.js；
+  // 门槛本身无随机，自然没有「各场抢礼金箱同分同骰」的问题（PR #952 Review）。零退化对照见插件内 feastClimax.negotiation.test.js。
   const spec = state?.char?.special || {};
   const best = Math.max(Number(spec["口才"]) || 0, Number(spec["魅力"]) || 0);
   return best >= CLIMAX_TALK_STAT ? null : { reason: `口才或魅力需达${CLIMAX_TALK_STAT}才能说退` };

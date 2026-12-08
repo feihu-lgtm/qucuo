@@ -2,7 +2,7 @@
 // 只读 src/domain/data/ 的清单与 public/ 下的固定开场图，不碰 infra、不碰 domain/rules；
 // URL 一律走 Vite BASE_URL + encodeURIComponent，与 art.js 的拼法一致。
 import {
-  NPC_ART, NPC_ART_LITE, NPC_ART_V3, NPC_ART_VARIANTS, YUANDUODUO_V3_BLINDFOLD,
+  NPC_ART, NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, NPC_ART_VARIANTS,
   PLACE_ART, ROOM_ART, MAP_ART, BUILDING_ART, BUILDING_ID_ART, HOME_ART,
   ITEM_NAME_ART, ITEM_ART, QUEST_ART,
 } from "../../domain/data/art/artManifest.js";
@@ -29,15 +29,15 @@ export const GALLERY_CATEGORIES = Object.freeze(Object.values(GALLERY_CATEGORY))
 const LITE_SET = new Set(NPC_ART_LITE);
 const V3_SET = new Set(NPC_ART_V3);
 
-// 人物可用档位：常服 + 清凉（lite）+ 更清凉（v3）+ 节气/情境变体，供灯箱原地切换。
+// 人物可用档位：常服 + 清凉（lite）+ 更清凉（v3）+ 非私密节气/情境变体，供开局图鉴灯箱原地切换。
+// 私密限定变体（NPC_ART_PRIVATE_VARIANTS）仅在局内真实私密场景放行，不入开局图鉴与灯箱。
 export function npcTierVariants(name) {
+  const privateSet = new Set(NPC_ART_PRIVATE_VARIANTS[name] || []);
   const list = [{ key: "normal", label: "常服", url: artFileUrl("npc", name) }];
   if (LITE_SET.has(name)) list.push({ key: "lite", label: "清凉", url: artFileUrl("npc", `${name}·lite`) });
   if (V3_SET.has(name)) list.push({ key: "v3", label: "更清凉", url: artFileUrl("npc", `${name}·v3`) });
-  if (name === "元朵朵") {
-    YUANDUODUO_V3_BLINDFOLD.forEach((file) => list.push({ key: file, label: file.split("·")[1], url: artFileUrl("npc", file) }));
-  }
   for (const [key, file] of Object.entries(NPC_ART_VARIANTS[name] || {})) {
+    if (privateSet.has(key)) continue;
     list.push({ key, label: key, url: artFileUrl("npc", file) });
   }
   return list;

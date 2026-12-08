@@ -17,7 +17,7 @@ describe("溪边酒窖", () => {
   it("十八配方、选基底与曲的预演、背包料齐才亮；不在灶房写明原因", () => {
     const s = at({ inv: [{ name: "鱼定村青稞" }, { name: "甜酒曲" }] });
     const v = cellarView(s, { base: "鱼定村青稞", qu: "甜酒曲", distilled: false });
-    expect(v.recipes).toHaveLength(18);
+    expect(v.recipes).toHaveLength(20);
     expect(v.recipes.filter((r) => r.ready).map((r) => r.result)).toEqual(["溪边青稞米酒"]);
     expect(v.preview).toMatchObject({ result: "溪边青稞米酒", ripenDays: 2, instant: false, haveBase: 1, haveQu: 1, block: null });
     expect(cellarView({ ...s, innerRoomName: "卧房" }, { base: "鱼定村青稞", qu: "甜酒曲" }).preview.block).toContain("溪边小屋灶房");

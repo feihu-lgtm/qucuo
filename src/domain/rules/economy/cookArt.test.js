@@ -31,7 +31,7 @@ describe("移植·西蜀豆花庄：配方与灶台味型", () => {
     expect(judgeFlavor("hongyou", ["二荆条辣椒", "雅江菜籽油"], learned)).toBe("hongyou");
   });
   it("全部 39 道配方（20 基础 + 19 可学）用料、成菜与配方卷轴都在物品名录里", () => {
-    expect(RECIPES).toHaveLength(239);
+    expect(RECIPES).toHaveLength(319);
     for (const r of RECIPES.filter((x) => x.requiresUnlock)) {
       expect(CATALOG_INDEX[r.name], `成菜:${r.name}`).toBeTruthy();
       expect(CATALOG_INDEX[r.scrollName], `配方:${r.scrollName}`).toBeTruthy();
