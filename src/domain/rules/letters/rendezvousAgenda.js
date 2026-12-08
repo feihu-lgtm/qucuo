@@ -1,10 +1,13 @@
 // 约定要真开出事情来：书信里的约（⟦约:据点·房间|几日后|事由|类型⟧）落地时由系统定下「这一约到底干什么」，
 // 见面那一刻在底部抉择栏落成真的状态变化，不靠说书人自由发挥。五种：
-//   托付（errand）    托你把一件东西捎给别处一位常驻的人——接下即入包一件托付之物，对那人点「对话」交付，领酬银
-//   赠物（gift）      当面送你一件随身之物（身上没有合适的就是亲手做的小物件），收下入包、东西从她身上挪走
+//   托付（errand）    托你把一件东西捎给一位常驻的人——收件人与东西以信里写的为准（信里点到的常驻者、「把X捎/送…」），
+//                    信里没写清才由系统挑；接下即入包一件托付之物，对那人点「对话」交付，领酬银
+//   赠物（gift）      当面送你一件亲手做的小物件，收下入包
 //   同游（outing）    约你去附近走一走——同去耗一个时辰，好感涨，记一段共同往事
-//   切磋（spar）      找你过几招——应下即开一场点到为止的切磋
-//   看货（wares）     摆出一件随身货，七折让给你——买下实扣银两、东西过手
+//   切磋（spar）      找你过几招——应下即开一场点到为止的切磋，打完才算赴了这一约，取消切磋事务仍待表态
+//   看货（wares）     拿出一件新收来的货，按七折让给你——买下实扣银两、入包
+// 赠物与看货的东西是新做、新收来的，不从她身上的家当里挪：常驻者散约回家时按名册与买卖台账重建随身物，
+// 从赴约副本身上挪走的东西会在家里重新长出来（Devin Review 实证），所以这两类一律不动她的家当。
 // 类型优先取标记第四段，其次按事由用词推断，都推不出按（写信人, 落地时刻）种子挑一种，同档重放结果不变。
 // 存档：约会条目上挂 agenda（kind/text/params）与 agendaStatus（open 待表态 / done 已办 / declined 推辞）；
 // 托付单 varTree.世界.托付：[{ id, from, to, toDistrict, item, itemId, reward, since, status }]。
@@ -36,6 +39,13 @@ const KEYWORDS = [
 ];
 const ERRAND_ITEMS = ["一包伤药", "一封家书", "一坛青稞酒", "一匣胭脂", "一块茶砖", "一卷经文抄本", "一只铜手炉", "一袋盐巴", "一副新打的马镫", "一包川椒"];
 const OUTING_SPOTS = ["溪边", "后山坡上", "集市上", "草甸边", "寺前转经道", "老桥头"];
+const WARES = [
+  { name: "错金银小刀", category: "weapon", quality: "绿", buyPrice: 90, desc: "刀身短小，刀背错着细细的金银丝。" },
+  { name: "老蜜蜡串子", category: "accessory", quality: "绿", buyPrice: 70, desc: "一串油润的老蜜蜡，颗颗大小不一。" },
+  { name: "牦牛角鼻烟壶", category: "misc", quality: "白", buyPrice: 40, desc: "牦牛角磨成的鼻烟壶，塞子是一颗小绿松石。" },
+  { name: "铜鎏金小佛龛", category: "misc", quality: "绿", buyPrice: 110, desc: "巴掌大的随身佛龛，鎏金已磨淡了几处。" },
+  { name: "嵌珊瑚火镰", category: "accessory", quality: "白", buyPrice: 35, desc: "皮面火镰，铁口锃亮，扣上嵌一粒红珊瑚。" },
+];
 const KEEPSAKES = [
   { name: "亲手缝的香囊", category: "accessory", desc: "针脚细密的香囊，里头塞着晒干的格桑花。" },
   { name: "开过光的平安符", category: "accessory", desc: "红布包着的平安符，边角已被摩挲得发软。" },
@@ -45,8 +55,7 @@ const KEEPSAKES = [
 
 const pronOf = (state, name) => (findNpcObject(state, name)?.gender === "女" ? "她" : "他");
 const placeLabel = (district, inner) => (inner ? `${district}·${inner}` : district);
-const carriedOf = (npc) => (Array.isArray(npc?.carriedItems) ? npc.carriedItems : Array.isArray(npc?.carry) ? npc.carry : []);
-const looseItem = (it) => it && typeof it === "object" && it.name && !it.equipped && !it.stolen && !it.dropped && !it.named;
+const ITEM_IN_TEXT = /把(.{1,8}?)(?:捎|送|带|交|转)/;
 
 export function inferAgendaKind(matter = "", hint = "") {
   const h = String(hint || "").trim();
@@ -68,16 +77,31 @@ function pickRecipient(state, from, district, rng) {
   return list.length ? list[Math.floor(rng() * list.length)] : null;
 }
 
+// 信里点到名的常驻者（事由优先，其次正文），当托付的收件人。
+function recipientFromText(state, from, texts) {
+  const flags = state?.flags || [];
+  const residents = Object.entries(RESIDENT_NPCS || {})
+    .filter(([d]) => QUCUO_MAP[d])
+    .flatMap(([d, list]) => (list || []).map((n) => ({ d, n })))
+    .filter(({ n }) => n?.name && n.name !== from && !n.beast && !(n.goneFlags || []).some((f) => flags.includes(f)));
+  for (const text of texts) {
+    const hit = residents.filter(({ n }) => String(text || "").includes(n.name)).sort((a, b) => b.n.name.length - a.n.name.length)[0];
+    if (hit) return hit;
+  }
+  return null;
+}
+
 // 约定落地时定下事务（不需要见面时的现场就能算的部分）。
-export function planAgenda(state, { npcName, district, matter = "", hint = "", seedTime = 0 } = {}) {
+export function planAgenda(state, { npcName, district, matter = "", hint = "", letterText = "", seedTime = 0 } = {}) {
   const rng = seededRand(Number(seedTime) || 0, `rdv-agenda:${npcName}`);
   let kind = inferAgendaKind(matter, hint) || KIND_ORDER[Math.floor(rng() * KIND_ORDER.length)];
   const pron = pronOf(state, npcName);
   if (kind === "errand") {
-    const to = pickRecipient(state, npcName, district, rng);
+    const to = recipientFromText(state, npcName, [matter, letterText]) || pickRecipient(state, npcName, district, rng);
     if (!to) kind = "gift";
     else {
-      const item = ERRAND_ITEMS[Math.floor(rng() * ERRAND_ITEMS.length)];
+      const named = (String(matter).match(ITEM_IN_TEXT) || String(letterText).match(ITEM_IN_TEXT) || [])[1];
+      const item = named ? named.trim() : ERRAND_ITEMS[Math.floor(rng() * ERRAND_ITEMS.length)];
       const reward = 20 + 5 * Math.floor(rng() * 9);
       return { kind, label: AGENDA_KINDS.errand.label, params: { to: to.n.name, toDistrict: to.d, item, reward },
         text: `托你把${item}捎到${to.d}，交到${to.n.name}手上，事成酬银${reward}两` };
@@ -89,7 +113,9 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", s
     return { kind, label: AGENDA_KINDS.outing.label, params: { spot }, text: `约你去${district}${spot}走一走，说说话` };
   }
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
-  return { kind: "wares", label: AGENDA_KINDS.wares.label, params: {}, text: `把${pron}新得的一件货拿给你看，七折让给你` };
+  const ware = WARES[Math.floor(rng() * WARES.length)];
+  return { kind: "wares", label: AGENDA_KINDS.wares.label, params: { ware },
+    text: `把${pron}新收来的${ware.name}拿给你看，按七折${Math.round(ware.buyPrice * 0.7)}两让给你` };
 }
 
 // ── 见面后的现场抉择 ──
@@ -98,17 +124,16 @@ const listOf = (varTree) => (Array.isArray(varTree?.世界?.约会) ? varTree.�
 const playerAt = (state, r) => state?.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
-// 看货：她身上一件能卖的散件（七折），没有就不开张（降级成同游）。
-function waresOffer(npc) {
-  const it = carriedOf(npc).find((x) => looseItem(x) && Number(x.buyPrice) > 0);
-  return it ? { item: it, price: Math.max(1, Math.round(Number(it.buyPrice) * 0.7)) } : null;
+// 看货：新收来的货（立约时定下，旧约没有就按约会 id 种子补一件），七折。
+function waresOffer(rdv) {
+  const ware = rdv?.agenda?.params?.ware
+    || WARES[Math.floor(seededRand(Number(rdv?.arriveAt) || 0, `rdv-wares:${rdv?.npcName}`)() * WARES.length)];
+  return { item: { ...ware, id: `rdv_ware_${rdv.id}` }, price: Math.max(1, Math.round(Number(ware.buyPrice) * 0.7)) };
 }
-function giftPick(npc, rdv) {
-  const it = carriedOf(npc).find((x) => looseItem(x) && (x.category === "misc" || x.category === "accessory" || x.slot === "bag"));
-  if (it) return { item: it, fromBody: true };
+function giftPick(rdv) {
   const rng = seededRand(Number(rdv?.metAt ?? rdv?.arriveAt) || 0, `rdv-gift:${rdv?.npcName}`);
   const k = KEEPSAKES[Math.floor(rng() * KEEPSAKES.length)];
-  return { item: { name: `${rdv.npcName}${k.name}`, category: k.category, quality: "白", desc: k.desc }, fromBody: false };
+  return { name: `${rdv.npcName}${k.name}`, category: k.category, quality: "白", desc: k.desc, id: `rdv_gift_${rdv.id}` };
 }
 
 // 底部抉择栏要显示的现场：玩家在约定处、人在场、事务待表态。
@@ -118,7 +143,7 @@ export function agendaScene(state) {
     if (r?.status !== "met" || !r.agenda || r.agendaStatus !== "open" || !playerAt(state, r)) continue;
     const npc = npcs.find((n) => n?.name === r.npcName);
     if (!npc) continue;
-    const offer = r.agenda.kind === "wares" ? waresOffer(npc) : null;
+    const offer = r.agenda.kind === "wares" ? waresOffer(r) : null;
     return { rdv: r, npc, agenda: r.agenda, offer, money: Number(state?.char?.money) || 0 };
   }
   return null;
@@ -143,15 +168,6 @@ export function agendaButtons(scene) {
 
 const markAgenda = (id, status, extra = {}) => (tree) => ({
   ...tree, 世界: { ...(tree?.世界 || {}), 约会: listOf(tree).map((r) => (r.id === id ? { ...r, agendaStatus: status, ...extra } : r)) },
-});
-const removeFromNpc = (name, item) => (room) => ({
-  ...room,
-  npcs: (room?.npcs || []).map((n) => {
-    if (n?.name !== name) return n;
-    const key = Array.isArray(n.carriedItems) ? "carriedItems" : "carry";
-    let gone = false;
-    return { ...n, [key]: (n[key] || []).filter((x) => { if (gone) return true; const hit = x === item || (x?.id && x.id === item.id) || (!item.id && x?.name === item.name); if (hit) gone = true; return !hit; }) };
-  }),
 });
 const toInv = (item, extra = {}) => (inv) => [...(inv || []), { ...item, equipped: false, ...extra }];
 
@@ -193,12 +209,11 @@ export function settleAgenda(state, rdvId, choice) {
     };
   }
   if (agenda.kind === "gift") {
-    const { item, fromBody } = giftPick(npc, rdv);
+    const item = giftPick(rdv);
     const delta = affPreview(2);
     return {
       changes: {
-        inv: toInv({ ...item, id: item.id || `rdv_gift_${rdv.id}` }),
-        ...(fromBody ? { room: removeFromNpc(name, item) } : {}),
+        inv: toInv(item),
         varTree: (prev) => registerFact(aff(2)(markAgenda(rdv.id, "done")(prev)), fact(`${name}在赴约时当面送了主角「${item.name}」。`), time),
       },
       logs: [
@@ -223,11 +238,8 @@ export function settleAgenda(state, rdvId, choice) {
     };
   }
   if (agenda.kind === "spar") {
-    return {
-      changes: { varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，与${pron}切磋了一场。`), time) },
-      logs: [{ t: "sys", text: `  ${name}拉开架势：「点到为止，来吧。」` }],
-      sparNpc: npc,
-    };
+    // 不在这里记「切磋过了」：确认框可以取消，打完由 completeSparAgenda 落账（Devin Review）
+    return { logs: [{ t: "sys", text: `  ${name}拉开架势：「点到为止，来吧。」` }], sparNpc: npc, sparAgendaId: rdv.id };
   }
   // wares
   const offer = scene.offer;
@@ -238,14 +250,26 @@ export function settleAgenda(state, rdvId, choice) {
   return {
     changes: {
       char: updateField("char", add("char.money", -offer.price)),
-      inv: toInv({ ...offer.item, stolen: false }),
-      room: removeFromNpc(name, offer.item),
+      inv: toInv(offer.item),
       varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」。`), time),
     },
     logs: [
       { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
       { t: "sys", text: `  ${name}把货递过来：「这个价，也就是你。」` },
     ],
+  };
+}
+
+// 赴约切磋真打完了才算这一约办成（取消切磋则事务仍待表态）。
+export function completeSparAgenda(state, rdvId, outcome) {
+  const rdv = listOf(state?.varTree).find((r) => r?.id === rdvId && r.agendaStatus === "open");
+  if (!rdv) return null;
+  const time = Number(state?.time) || 0;
+  const pron = pronOf(state, rdv.npcName);
+  const how = outcome === "win" ? "你占了上风" : outcome === "lose" ? `${pron}技高一筹` : "两人不分高下";
+  return {
+    changes: { varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), { id: `rdv_agenda_${rdv.id}`, 摘要: `主角赴${rdv.npcName}之约，与${pron}切磋了一场，${how}。`, 标签: "赴约", 知晓者: [{ name: rdv.npcName, 途径: "亲历" }] }, time) },
+    logs: [],
   };
 }
 

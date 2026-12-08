@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { agendaButtons, agendaScene, buildRendezvousInjectBlock, errandDeliveryResult, inferAgendaKind, planAgenda, recentlyStoodUp, settleAgenda } from "./rendezvousAgenda.js";
+import { agendaButtons, agendaScene, buildRendezvousInjectBlock, completeSparAgenda, errandDeliveryResult, inferAgendaKind, planAgenda, recentlyStoodUp, settleAgenda } from "./rendezvousAgenda.js";
+import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { parsePromise, promiseFromLetter } from "../../../features/pigeon/letterPromises.js";
 import { letterDrifted } from "../../../app/hooks/useNpcLetters.js";
 
@@ -43,6 +44,15 @@ describe("事务类型", () => {
     expect(a).toEqual(b);
     expect(a.text.length).toBeGreaterThan(4);
   });
+  it("托付以信里点到的常驻者与东西为准", () => {
+    const [district, list] = Object.entries(RESIDENT_NPCS).find(([, l]) => (l || []).some((n) => n?.name && n.name !== "元朵朵" && !n.beast));
+    const who = list.find((n) => n?.name && n.name !== "元朵朵" && !n.beast).name;
+    const a = planAgenda(baseState(), { npcName: "元朵朵", district: "鱼定村", matter: `托你把伤药捎给${who}`, seedTime: 3 });
+    expect(a.kind).toBe("errand");
+    expect(a.params.to).toBe(who);
+    expect(a.params.toDistrict).toBe(district);
+    expect(a.params.item).toBe("伤药");
+  });
   it("托付挑别处常驻的人当收件人，写明东西、地方与酬银", () => {
     const a = planAgenda(baseState(), { npcName: "元朵朵", district: "鱼定村", hint: "托付", seedTime: 7 });
     expect(a.kind).toBe("errand");
@@ -53,15 +63,22 @@ describe("事务类型", () => {
 });
 
 describe("见面后的抉择落地", () => {
-  it("看货：七折实扣银两、东西过手、从她身上挪走", () => {
-    const st = withRdv(metRdv({ kind: "wares", label: "看稀奇货", text: "x", params: {} }));
+  it("看货：新收来的货七折实扣银两入包，不动她身上的家当", () => {
+    const ware = { name: "老蜜蜡串子", category: "accessory", quality: "绿", buyPrice: 70 };
+    const st = withRdv(metRdv({ kind: "wares", label: "看稀奇货", text: "x", params: { ware } }));
     const scene = agendaScene(st);
-    expect(agendaButtons(scene)[0].label).toContain("42两");
+    expect(agendaButtons(scene)[0].label).toContain("49两");
     const res = settleAgenda(st, "rdv_x", "accept");
-    expect(res.changes.char({ money: 150 }).money).toBe(108);
-    expect(res.changes.inv([]).map((i) => i.name)).toEqual(["豆种玉坠"]);
-    expect(res.changes.room(st.room).npcs[0].carriedItems).toHaveLength(0);
+    expect(res.changes.char({ money: 150 }).money).toBe(101);
+    expect(res.changes.inv([]).map((i) => i.name)).toEqual(["老蜜蜡串子"]);
+    expect(res.changes.room).toBeUndefined();
     expect(res.changes.varTree(st.varTree).世界.约会[0].agendaStatus).toBe("done");
+  });
+  it("赠物：亲手做的小物件，不从她身上挪", () => {
+    const st = withRdv(metRdv({ kind: "gift", label: "当面赠物", text: "x", params: {} }));
+    const res = settleAgenda(st, "rdv_x", "accept");
+    expect(res.changes.room).toBeUndefined();
+    expect(res.changes.inv([])[0].name.startsWith("元朵朵")).toBe(true);
   });
   it("同游：耗一个时辰、好感上涨、记共同往事", () => {
     const st = withRdv(metRdv({ kind: "outing", label: "同游", text: "x", params: { spot: "溪边" } }));
@@ -69,9 +86,15 @@ describe("见面后的抉择落地", () => {
     expect(res.changes.time).toBe(30);
     expect(res.changes.varTree(st.varTree).角色.元朵朵.好感度).toBeGreaterThan(10);
   });
-  it("切磋：交给上层开打", () => {
+  it("切磋：应下时不落账，打完才算赴约；取消则仍待表态", () => {
     const st = withRdv(metRdv({ kind: "spar", label: "切磋讨教", text: "x", params: {} }));
-    expect(settleAgenda(st, "rdv_x", "accept").sparNpc.name).toBe("元朵朵");
+    const res = settleAgenda(st, "rdv_x", "accept");
+    expect(res.sparNpc.name).toBe("元朵朵");
+    expect(res.sparAgendaId).toBe("rdv_x");
+    expect(res.changes).toBeUndefined();
+    expect(agendaScene(st)).not.toBe(null);
+    const tree = completeSparAgenda(st, "rdv_x", "win").changes.varTree(st.varTree);
+    expect(tree.世界.约会[0].agendaStatus).toBe("done");
   });
   it("推辞：记 declined，抉择条消失", () => {
     const st = withRdv(metRdv({ kind: "gift", label: "当面赠物", text: "x", params: {} }));

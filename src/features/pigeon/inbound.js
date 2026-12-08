@@ -302,7 +302,8 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
   const landedAt = Math.max(Number(state.time) || 0, Number(letter.arriveTime) || 0);
   // 7.26：信里约了什么（即使是说书人编的）落成真约会与事实
   const { meet, cleaned } = parsePromise(content);
-  const promise = meet ? promiseFromLetter(state, npcName, meet, { at: landedAt }) : null;
+  // 信正文一并交给立约：托付的收件人与东西以信里写的为准（Devin Review：系统另编会与信不符）
+  const promise = meet ? promiseFromLetter(state, npcName, { ...meet, letterText: cleaned }, { at: landedAt }) : null;
   const text = cleaned.replace(/⟦[^⟧]*⟧/g, "").trim()
     || "（信纸上字迹潦草，辨不出写了什么。）";
   const fact = {

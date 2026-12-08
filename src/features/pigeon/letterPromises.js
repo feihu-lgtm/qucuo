@@ -69,7 +69,7 @@ export function promiseFromLetter(state, npcName, meet, { at } = {}) {
   const arriveAt = Math.max(time + Math.max(MIN_LEAD_TICKS, meet.days * 24), now + MIN_LEAD_TICKS);
   const placeText = spot.inner ? `${spot.district}·${spot.inner}` : spot.district;
   const whenText = getTimeStr(arriveAt).split("·").slice(0, 2).join("");
-  const agenda = planAgenda(state, { npcName, district: spot.district, matter: meet.matter, hint: meet.hint, seedTime: time });
+  const agenda = planAgenda(state, { npcName, district: spot.district, matter: meet.matter, hint: meet.hint, letterText: meet.letterText, seedTime: time });
   const pron = findNpcObject(state, npcName)?.gender === "女" ? "她" : "他";
   const entry = {
     id: `rdv_${npcName}_${time}_letter`, npcName, district: spot.district, inner: spot.inner, note: agenda.text, matter: meet.matter || "",

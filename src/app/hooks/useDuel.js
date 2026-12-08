@@ -21,7 +21,7 @@ import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene, parleyFailedResult, parleyTerms, rollParley } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
-import { settleAgenda } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { completeSparAgenda, settleAgenda } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
 export function consumeDuelRequest(result, {
@@ -115,7 +115,7 @@ export function useDuel({
   // V3：autoProceedAfterLook——队列/判官链接续路径下未端详目标只做纯状态落账+
   // 简短系统提示，不再 act("look ...") 跑一整轮说书（多扣 1-2 时辰且中断流程），
   // 随后直接 recognize+拉起切磋确认。skipCaptureUndo=true 即队列接续路径默认开启。
-  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false, abetCrimeId = null, abetAlly = null } = {}) => applyResult(featureCtx(), async () => {
+  const handleNpcDuel = useCallback((npc, { skipCaptureUndo = false, lethal: lethalOpt = false, autoProceedAfterLook = false, abetCrimeId = null, abetAlly = null, agendaId = null } = {}) => applyResult(featureCtx(), async () => {
     const isStale = createTurnStaleCheck(turnGenerationRef);
     // BATTLE-1：对正在行凶的人出手就是见义勇为——一律生死相搏，可以下杀手
     // BATTLE-2 助纣为虐：对受害者出手，行凶者站到你这边二打一，同样生死相搏
@@ -162,7 +162,8 @@ export function useDuel({
       crimeRole: abetCrime ? CRIME_CHOICES.ABET : CRIME_CHOICES.BRAVE,
       ...(abetCrime && abetAlly ? { abetAlly: ensureNpcCombatData(abetAlly) } : {}),
     } : {};
-    await openDuelAfterNarration({ addLog, setDuelPending, isStale }, lethal ? { ...npc, lethal: true, ...crimeTag } : npc);
+    // 赴约切磋的约会 id 随 duelPending 走，打完才落「赴了这一约」
+    await openDuelAfterNarration({ addLog, setDuelPending, isStale }, lethal ? { ...npc, lethal: true, ...crimeTag } : agendaId ? { ...npc, agendaId } : npc);
   }, { feature: "npc.duel" }), [act, addLog, captureUndo, interactMode, setActiveTarget, setDuelPending, turnGenerationRef]);
 
   const confirmDuel = useCallback(() => applyResult(featureCtx(), () => {
@@ -296,6 +297,10 @@ export function useDuel({
         applyResult(featureCtx(), closed);
         narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
       }
+      if (finishedNpc.agendaId) {
+        const sparDone = completeSparAgenda(gameStore.getState(), finishedNpc.agendaId, outcome);
+        if (sparDone) applyResult(featureCtx(), sparDone);
+      }
       // ④ 同伴旁观搭话：切磋期间回包压住的，等 ①②③ 的日志与锚点都落定后再放出
       flushAfterDuel();
       // 任务分支战斗打赢后，aftermath（任务数据登记的收尾梗概）交给叙事段写成
@@ -392,10 +397,12 @@ export function useDuel({
   const chooseAgenda = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
     const res = settleAgenda(gameStore.getState(), rdvId, choice);
     if (!res) return;
-    const { sparNpc, ...rest } = res;
+    const { sparNpc, sparAgendaId, ...rest } = res;
+    // 回滚点钉在表态之前；只出日志的（钱不够）不动回滚点。切磋的开打路径不再另捕
+    if (sparNpc || (rest.changes && Object.keys(rest.changes).length)) captureUndo();
     applyResult(featureCtx(), rest, { feature: "rendezvous.agenda" });
-    if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true });
-  }, { feature: "rendezvous.agenda" }), [handleNpcDuel]);
+    if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true, skipCaptureUndo: true, agendaId: sparAgendaId });
+  }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
