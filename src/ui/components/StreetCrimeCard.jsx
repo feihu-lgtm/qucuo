@@ -32,7 +32,12 @@ export default function StreetCrimeCard({ onChoose }) {
     if (c.status === "failed") return [{ key: `t:${c.name}`, label: `当面说服${c.name}`, title: "开口说服，不耗时辰；说不动就作罢", onClick: () => pick(CRIME_CHOICES.BORROW_TALK, { helper: c.name }) }];
     if (c.status === "refused") return [{ key: `r:${c.name}`, label: `${c.name}（不肯）`, title: "已说不动", disabled: true }];
     const key = `b:${c.name}`;
-    return [{ key, label: armed === key ? `再点一下请${c.name}` : `请${c.name}（约${TENTHS[c.tenths] || "一"}成）`, title: `说服越高越易请动`, onClick: () => { if (armed !== key) { setArmed(key); return; } pick(CRIME_CHOICES.BORROW, { helper: c.name }); } }];
+    return [{
+      key, tone: c.tone,
+      label: armed === key ? `再点一下请${c.name}` : `请${c.name}（${c.temper ? `${c.temper}·` : ""}约${TENTHS[c.tenths] || "一"}成）`,
+      title: `${c.temper || ""}；说服越高、交情越深越易请动`,
+      onClick: () => { if (armed !== key) { setArmed(key); return; } pick(CRIME_CHOICES.BORROW, { helper: c.name }); },
+    }];
   });
   const options = crime.parleyFailed
     ? [{ key: CRIME_CHOICES.BRAVE, label: "迎战", title: `说和不成，${crime.perp}已亮出兵刃` }]
@@ -40,7 +45,7 @@ export default function StreetCrimeCard({ onChoose }) {
     ? [...borrowOptions, { key: "back", label: "罢了", title: "收回，另作打算", onClick: () => { setBorrowOpenFor(null); setArmed(null); } }]
     : parleyOpen
     ? [
-      { key: CRIME_CHOICES.PARLEY_REASON, label: `晓之以理（约${TENTHS[crime.parleyTenths] || "一"}成把握）`, title: `劝${crime.perp}罢手；说不动他就当场翻脸，只能动手` },
+      { key: CRIME_CHOICES.PARLEY_REASON, tone: crime.parleyTone, label: `晓之以理（约${TENTHS[crime.parleyTenths] || "一"}成把握）`, title: `劝${crime.perp}罢手；说不动他就当场翻脸，只能动手` },
       { key: CRIME_CHOICES.PARLEY_PAY, label: `破财消灾（${crime.parleyPrice}两）`, title: crime.parleyAffordable ? `替${crime.victim}掏钱打发${crime.perp}` : `身上银两不够${crime.parleyPrice}两`, disabled: !crime.parleyAffordable },
       { key: "back", label: "罢了", title: "收回，另作打算", onClick: () => setParleyOpenFor(null) },
     ]
@@ -58,7 +63,8 @@ export default function StreetCrimeCard({ onChoose }) {
         {options.map((option) => (
           <button key={option.key} type="button" className="quest-choice-btn footer-crime-btn" data-choice={option.key} title={option.title}
             disabled={option.disabled} onClick={option.onClick || (() => pick(option.key))}>
-            {option.label}
+            {/* 成算色调：七成以上泥金流光，四到七成暖黄 */}
+            <span className="odds-text" data-tone={option.tone || "plain"}>{option.label}</span>
           </button>
         ))}
       </span>

@@ -16,6 +16,7 @@ import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../d
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
+import { temperamentOf } from "./temperament.js";
 
 // seedCue 是喂给说书人的结构化事实，不是成品正文。
 export const CRIME_TYPES = Object.freeze([
@@ -183,8 +184,10 @@ export function borrowCandidates(state, active) {
       && isNpcVisibleInInnerRoom(active.district, active.inner ?? null, n))
     .map((n) => {
       const aff = Number(state?.varTree?.角色?.[n.name]?.好感度) || 0;
-      const raw = 0.2 + ((Number(sp.魅力) || 0) + (Number(sp.智谋) || 0) - 10) * 0.04 + clampNum(aff, -50, 100) / 200 + (levelOf(n) - perpLv) * 0.05;
-      return { name: n.name, odds: Math.round(clampNum(raw, 0.05, 0.9) * 20) / 20, status: tried[n.name] || "untried" };
+      // 性情：嫉恶如仇的几乎不用开口，胆小怕事的最难请
+      const temper = temperamentOf(n);
+      const raw = 0.2 + temper.oddsMod + ((Number(sp.魅力) || 0) + (Number(sp.智谋) || 0) - 10) * 0.04 + clampNum(aff, -50, 100) / 200 + (levelOf(n) - perpLv) * 0.05;
+      return { name: n.name, odds: Math.round(clampNum(raw, 0.05, 0.95) * 20) / 20, status: tried[n.name] || "untried", temper: temper.label };
     });
 }
 
@@ -202,22 +205,18 @@ export function borrowMarkResult(active, helperName, status) {
   };
 }
 
-// 当面说服的题面（PersuasionScreen 同任务说服一套）：心结是怕惹祸上身
+// 当面说服的题面（PersuasionScreen 同任务说服一套）：心结与突破口随此人性情走
 export function borrowPersuadeSpec(state, active, helperName) {
   const helper = (state?.room?.npcs || []).find((n) => n?.name === helperName) || { name: helperName };
   const aff = Number(state?.varTree?.角色?.[helperName]?.好感度) || 0;
-  const group = OUTLAW_BY_ID[active.outlaw];
+  const temper = temperamentOf(helper);
   return {
     who: helperName,
-    knot: `怕惹祸上身，和${group ? group.label : active.perp}结下梁子`,
-    opening: `${active.perp}那号人，谁惹得起？你自己怎么不上？`,
-    keys: [
-      { id: "k1", hint: `说${active.perp}欺人太甚，今日不管明日就轮到别人`, need: null },
-      { id: "k2", hint: `许他事后一份人情或酬谢`, need: null },
-      { id: "k3", hint: `点出${active.victim}与他同在一地、抬头不见低头见`, need: null },
-    ],
-    resistance: aff >= 40 ? 1 : 2,
-    bribe: Math.max(10, Math.round(15 * Math.max(1, levelOf(helper)))),
+    knot: `${temper.label}：${temper.knot}`,
+    opening: temper.opening,
+    keys: temper.keys(active),
+    resistance: aff >= 40 ? Math.max(1, temper.resistance - 1) : temper.resistance,
+    bribe: Math.max(10, Math.round(15 * Math.max(1, levelOf(helper)) * temper.bribeMul)),
   };
 }
 

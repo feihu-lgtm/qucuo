@@ -16,8 +16,15 @@ export function selectCrimeChoice(state) {
   return {
     id: scene.active.id, label: scene.label, perp: scene.active.perp, victim: scene.active.victim, canAbet: scene.canAbet,
     canParley: scene.canParley, parleyFailed: scene.parleyFailed,
-    borrow: (scene.borrow || []).map((c) => ({ name: c.name, tenths: Math.max(1, Math.round(c.odds * 10)), status: c.status })), parleyTenths: terms.oddsTenths, parleyPrice: terms.price, parleyAffordable: terms.affordable,
+    borrow: (scene.borrow || []).map((c) => ({ name: c.name, tenths: Math.max(1, Math.round(c.odds * 10)), status: c.status, temper: c.temper, tone: oddsTone(c.odds) })),
+    parleyTone: oddsTone(parleyTerms(state, scene.active).odds), parleyTenths: terms.oddsTenths, parleyPrice: terms.price, parleyAffordable: terms.affordable,
   };
+}
+
+// 成算的色调（全局同一口径）：七成以上泥金流光，四到七成暖黄，以下不着色
+export function oddsTone(odds) {
+  const p = Number(odds) || 0;
+  return p >= 0.7 ? "gold" : p >= 0.4 ? "warm" : "plain";
 }
 
 export function selectCrimeChoiceKey(state) {
