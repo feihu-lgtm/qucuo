@@ -12,10 +12,16 @@ import LiveClockText from "../components/LiveClockText.jsx";
 import { styles } from "./startScreenStyles.js";
 import { ENTRY_COPY } from "../i18n/entryCopy.js";
 import { useEntryLang } from "../i18n/useEntryLang.js";
+import { startBgStyle, useStartBgMode } from "./startBgMode.js";
+import { prefersReducedMotion } from "../../utils/viewport.js";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
 const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
+const StartIntro = lazy(() => import("./StartIntro.jsx"));
+
+// 两版背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象
+const BG_STYLE = { classic: startBgStyle("classic"), sensual: startBgStyle("sensual") };
 
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || "/";
@@ -59,7 +65,11 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const [showVersionHistory, setShowVersionHistory] = useState(false); // 版本日志，与内页共用 VersionHistoryPanel 与 version.js
   const [showGallery, setShowGallery] = useState(false); // 全图图鉴（懒加载）
   const [slots, setSlots] = useState([]);
-  const [panel, setPanel] = useState(null); // null 主菜单 / "start" 开局二选一 / "load" 选存档
+  const [panel, setPanel] = useState(null); // null 主菜单 / "load" 选存档
+  // 首图「色 / 不色」两版（localStorage qucuo.startBgMode，默认不色 classic），与创角背景同一来源
+  const [bgMode, setBgMode] = useStartBgMode();
+  // 点「开始游戏」：先放全屏开场动画，播完 / 跳过 / 出错再进创角；系统要求减少动效时直接进
+  const [showIntro, setShowIntro] = useState(false);
   // 访客计数（图个乐呵）：借 Supabase 当账本（见 visitorCount.js）。服务挂了、超时或被墙时
   // 数字保持 null，页脚那一段静默不显示，绝不拖累游戏本身。
   const [visitStats, setVisitStats] = useState({ visitors: null, hits: null });
@@ -82,7 +92,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const hasAnySave = hasAutoSave || slotCount > 0;
 
   const menuItems = [
-    { key: "start", label: t.start, sub: t.startSub, action: () => setPanel("start"), always: true, primary: true },
+    // 「导入角色卡」下架后开局只剩新建角色：开始游戏直接放开场动画，不再弹只有一项的子面板
+    { key: "start", label: t.start, sub: t.startSub, action: () => (prefersReducedMotion() ? onStart() : setShowIntro(true)), always: true, primary: true },
     {
       key: "load",
       label: t.load,
@@ -103,14 +114,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const hasVisitLine = visitStats.hits != null || visitStats.todayActive != null;
 
   let body;
-  if (panel === "start") {
-    body = (
-      <SubPanel title={t.newJourney} backLabel={t.back} onBack={() => setPanel(null)}>
-        <PanelItem label={t.newChar} meta={t.newCharSub} onClick={() => { setPanel(null); onStart(); }} />
-        {/* v0.24.21 「导入角色卡」功能下架：入口撤除，底层解析/旧档兼容保留 */}
-      </SubPanel>
-    );
-  } else if (panel === "load") {
+  if (panel === "load") {
     body = (
       <SubPanel title={t.chooseSave} backLabel={t.back} onBack={() => setPanel(null)}>
         {hasAutoSave && (
@@ -152,7 +156,9 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
 
   return (
     <div className="start-screen-root" data-theme="night" style={styles.container}>
-      <div className="entry-backdrop" style={styles.backdrop} />
+      {/* 两版背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
+      <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
+      <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
 
       <div className={`start-screen-content${panel ? " start-screen-panel-content" : ""}`} style={styles.content}>
         <TitleBlock t={t} />
@@ -200,6 +206,18 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
           </div>
         </div>
       </div>
+
+      {/* 右下角「色 / 不色」：切首图两版，克制的暗底细边胶囊，不用 emoji */}
+      <div className="start-bg-toggle" role="group" aria-label={t.bgModeAria} title={t.bgModeTitle}>
+        <button type="button" className="start-bg-toggle-btn" data-mode="sensual" aria-pressed={bgMode === "sensual"} data-active={bgMode === "sensual" ? "" : undefined} onClick={() => setBgMode("sensual")}>{t.bgSensual}</button>
+        <button type="button" className="start-bg-toggle-btn" data-mode="classic" aria-pressed={bgMode === "classic"} data-active={bgMode === "classic" ? "" : undefined} onClick={() => setBgMode("classic")}>{t.bgClassic}</button>
+      </div>
+
+      {showIntro && (
+        <Suspense fallback={null}>
+          <StartIntro onDone={() => { setShowIntro(false); onStart(); }} skipLabel={t.introSkip} ariaLabel={t.introAria} />
+        </Suspense>
+      )}
 
       {showBugReport && (
         <Suspense fallback={null}>

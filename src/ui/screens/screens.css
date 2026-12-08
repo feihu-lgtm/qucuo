@@ -1349,6 +1349,75 @@
 }
 .entry-backdrop[data-dim="deep"]::after { background: rgba(12, 11, 9, 0.72); }
 
+/* 首页两版背景（色 / 不色）叠放，切换时交叉淡入淡出，不黑屏闪烁；首页压暗调轻，让元朵朵看得清 */
+.start-screen-backdrop { opacity: 0; transition: opacity 0.6s ease; }
+.start-screen-backdrop[data-on="true"] { opacity: 1; }
+.start-screen-backdrop::after { background: rgba(12, 11, 9, 0.20); }
+/* 桌面端（左侧栏在）：背景从侧栏右缘铺开，人物居右侧画布中，不被菜单挡脸 */
+@media (min-width: 768px) and (min-height: 501px), (min-width: 768px) and (orientation: portrait) {
+  .start-screen-backdrop { left: min(400px, 100%); }
+}
+
+/* 右下角「色 / 不色」：半透明暗底细边胶囊，两个文字按钮，当前项亮字 */
+.start-bg-toggle {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: rgba(12, 11, 9, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.start-bg-toggle-btn {
+  min-width: 44px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.start-bg-toggle-btn:hover { color: var(--text); }
+.start-bg-toggle-btn[data-active] { color: var(--ink-text); background: var(--bg-raise); cursor: default; }
+.start-bg-toggle-btn:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 1px; }
+
+/* 开场动画：全屏墨黑底，淡入；视频铺满视口；右下角克制的「跳过」 */
+.start-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #0c0b09;
+  animation: start-intro-fade-in 0.5s ease both;
+}
+.start-intro-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.start-intro-skip {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  padding: 6px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: rgba(12, 11, 9, 0.55);
+  color: var(--text-sub);
+  font: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+.start-intro-skip:hover { color: var(--text); }
+.start-intro-skip:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 2px; }
+@keyframes start-intro-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
 /* 按钮两种：主按钮朱红填色，次按钮件色平块；另有只露文字的轻按钮。 */
 .entry-btn {
   display: inline-flex;
@@ -1571,9 +1640,12 @@
 
 @media (max-width: 767px) {
   .start-screen-content { width: 100%; border-right: none; }
+  /* 窄屏：「色 / 不色」不浮在主菜单上，排到页面最底、居中 */
+  .start-bg-toggle { position: relative; right: auto; bottom: auto; display: flex; width: max-content; margin: 12px auto max(16px, env(safe-area-inset-bottom)); }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .start-screen-content { width: 100%; border-right: none; }
+  .start-bg-toggle { position: relative; right: auto; bottom: auto; display: flex; width: max-content; margin: 12px auto max(16px, env(safe-area-inset-bottom)); }
 }
 
 /* ── 创角：居中一块栏色面板，顶上一排步骤，当前步下一条朱红短线 ── */
