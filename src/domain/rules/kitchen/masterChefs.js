@@ -4,6 +4,8 @@
 import { CHEF_ROSTER } from "./chefRoster.js";
 import { cookLedgerOf } from "../economy/cookArt.js";
 import { RECIPES } from "../economy/cooking.js";
+import { duelWonCount, readDuelLedger } from "./chefDuel.js";
+import { livelihoodRank, readLivelihood } from "../life/livelihood.js";
 
 // 10 位区域镇店/游方名厨（补齐十八厨侠与苏唐之外的八域授艺大厨）
 export const REGIONAL_MASTER_CHEFS = Object.freeze([
@@ -435,3 +437,86 @@ export function unlockMasterTeachRecipe(state, recipeOrId, masterIdOrName) {
     logs: [{ t: "sys", text: `  【大厨亲授】${master.name}倾囊相授「${recipe.name}」，已录入灶台菜谱。` }],
   };
 }
+
+// COOK-14 其余 18 道非任务奖励中原大厨亲授菜谱的师承解锁条件（斗厨胜出 / 好感 / 厨行阶位）。
+export const ZHONGYUAN_TRAINING_UNLOCKS = Object.freeze([
+  { recipeId: "RCP-214", masterId: "kong_deming", minFavor: 65, requiresDuelWon: true },
+  { recipeId: "RCP-215", masterId: "kong_deming", minFavor: 80, minChefTier: 4 },
+  { recipeId: "RCP-216", masterId: "lao_sun", coMasterId: "kong_deming", minFavor: 65 },
+  { recipeId: "RCP-217", masterId: "meng_sanniang", requiresDuelWon: "meng_sanniang" },
+  { recipeId: "RCP-218", masterId: "xie_zhuxi", minFavor: 75 },
+  { recipeId: "RCP-234", masterId: "zhou_wenyuan", minFavor: 70, minChefTier: 4 },
+  { recipeId: "RCP-236", masterId: "zhou_wenyuan", requiresDuelWon: true },
+  { recipeId: "RCP-237", masterId: "bai_yanzhou", minFavor: 75 },
+  { recipeId: "RCP-239", masterId: "zhou_wenyuan", minFavor: 85 },
+  { recipeId: "RCP-254", masterId: "zhao_jiuding", minFavor: 75, minChefTier: 3 },
+  { recipeId: "RCP-256", masterId: "zhao_jiuding", requiresDuelWon: true },
+  { recipeId: "RCP-257", masterId: "hua_jieyu", coMasterId: "qin_dashao", minFavor: 65 },
+  { recipeId: "RCP-258", masterId: "qin_dashao", minFavor: 70 },
+  { recipeId: "RCP-259", masterId: "qin_dashao", requiresDuelWon: true },
+  { recipeId: "RCP-274", masterId: "liang_guangsheng", requiresDuelWon: true },
+  { recipeId: "RCP-277", masterId: "liang_guangsheng", minFavor: 70 },
+  { recipeId: "RCP-278", masterId: "lei_liehuo", minFavor: 65 },
+  { recipeId: "RCP-279", masterId: "liang_guangsheng", coMasterId: "hua_jieyu", minFavor: 80 },
+].map((e) => Object.freeze(e)));
+
+// 师承检定结算（纯函数、幂等）：玩家切磋斗厨胜出或好感/阶位达标时自动触发 unlockMasterTeachRecipe。
+export function checkMasterTeachUnlocks(state) {
+  const varTree = state?.varTree || {};
+  const ledger = cookLedgerOf(state);
+  const unlocked = new Set(Array.isArray(ledger.unlockedRecipes) ? ledger.unlockedRecipes : []);
+  const duels = readDuelLedger(varTree);
+  const wonCount = duelWonCount(varTree);
+  const rank = livelihoodRank(readLivelihood(varTree));
+  const favorOf = (chefId) => {
+    const name = MASTER_CHEF_BY_ID[chefId]?.name;
+    return name ? Number(varTree?.角色?.[name]?.好感度 ?? 0) : 0;
+  };
+
+  const pending = [];
+  for (const spec of ZHONGYUAN_TRAINING_UNLOCKS) {
+    const recipe = RECIPES.find((r) => r.id === spec.recipeId);
+    if (!recipe || unlocked.has(recipe.name)) continue;
+    if (spec.minChefTier != null && rank < spec.minChefTier) continue;
+    if (typeof spec.requiresDuelWon === "string") {
+      if (!duels[spec.requiresDuelWon]?.won) continue;
+    } else if (spec.requiresDuelWon === true) {
+      if (wonCount < 1 && !duels[spec.masterId]?.won) continue;
+    }
+    const candidates = [spec.masterId, ...(spec.coMasterId ? [spec.coMasterId] : [])];
+    const matchedMasterId = spec.minFavor != null
+      ? candidates.find((cid) => favorOf(cid) >= spec.minFavor)
+      : spec.masterId;
+    if (!matchedMasterId) continue;
+
+    const res = unlockMasterTeachRecipe({ ...state, varTree }, recipe, matchedMasterId);
+    if (res.ok && !res.alreadyKnown) {
+      pending.push({ recipe, res });
+      unlocked.add(recipe.name);
+    }
+  }
+  if (!pending.length) return null;
+  return {
+    unlockedIds: pending.map((p) => p.recipe.id),
+    changes: {
+      varTree: (prev) => pending.reduce((acc, p) => p.res.changes.varTree(acc), prev),
+    },
+    logs: pending.flatMap((p) => p.res.logs || []),
+  };
+}
+
+// 世界规则包装：好感、踢馆账或厨行阶位变化时自动结算大厨亲授菜谱（幂等、无新解锁返回 null）。
+export const masterChefTeachRule = {
+  id: "masterChefTeach",
+  deps: (state) => [
+    state.varTree?.角色,
+    state.varTree?.世界?.灶艺?.踢馆,
+    state.varTree?.世界?.人生?.营生,
+    state.varTree?.世界?.灶艺?.unlockedRecipes,
+  ],
+  run(state) {
+    const out = checkMasterTeachUnlocks(state);
+    if (!out) return null;
+    return { changes: out.changes, logs: out.logs };
+  },
+};

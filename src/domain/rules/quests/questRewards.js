@@ -22,9 +22,13 @@ import { merge } from "../state/applyPatches.js";
 import { makeNamedItem } from "../../data/items/catalog.js";
 import { applyFactionRep } from "../economy/factionRep.js";
 import { SECT_MEMBER_FLAGS, defectedFlag, sectTokenOf } from "../character/factionEntry.js";
+import { RECIPES } from "../economy/cooking.js";
+import { cookLedgerOf, withCookLedger } from "../economy/cookArt.js";
+import { learnCulinaryArt } from "../kitchen/culinaryManuals.js";
+import { addRenown, readRenownLedger } from "../life/renown.js";
 
 export function mergeRewardParts(...parts) {
-  const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], flags: [] };
+  const out = { items: [], favorability: {}, favorabilitySet: {}, money: 0, exp: 0, pot: 0, reputation: 0, renown: {}, factionRep: {}, quietFactionRep: {}, factionRepSet: {}, expelFrom: [], consumeItems: [], recipes: [], manuals: [], flags: [] };
   for (const p of parts) {
     if (!p) continue;
     if (p.items) out.items.push(...p.items);
@@ -34,6 +38,9 @@ export function mergeRewardParts(...parts) {
     if (p.exp) out.exp += p.exp;
     if (p.pot) out.pot += p.pot;
     if (p.reputation) out.reputation += p.reputation;
+    for (const [kind, delta] of Object.entries(p.renown || {})) {
+      out.renown[kind] = (out.renown[kind] || 0) + delta;
+    }
     for (const [faction, delta] of Object.entries(p.factionRep || {})) {
       out.factionRep[faction] = (out.factionRep[faction] || 0) + delta;
     }
@@ -43,6 +50,8 @@ export function mergeRewardParts(...parts) {
     if (p.factionRepSet) Object.assign(out.factionRepSet, p.factionRepSet);
     if (p.expelFrom) out.expelFrom.push(p.expelFrom);
     if (p.consumeItems) out.consumeItems.push(...p.consumeItems);
+    if (p.recipes) out.recipes.push(...p.recipes);
+    if (p.manuals) out.manuals.push(...p.manuals);
     if (p.flags) out.flags.push(...p.flags);
   }
   return out;
@@ -99,6 +108,41 @@ export function stageRewardPatches(rewards, now = Date.now()) {
     patches.push(merge("varTree", (tree) => {
       const prestige = Math.max(-100, Math.min(100, (Number(tree?.世界?.威望) || 0) + rewards.reputation));
       return { ...tree, 世界: { ...tree?.世界, 威望: prestige } };
+    }));
+  }
+  if (Object.values(rewards.renown || {}).some(Boolean)) {
+    patches.push(merge("varTree", (tree) => {
+      let ledger = readRenownLedger(tree);
+      for (const [kind, delta] of Object.entries(rewards.renown || {})) {
+        if (delta) ledger = addRenown(ledger, kind, delta);
+      }
+      return {
+        ...tree,
+        世界: { ...tree?.世界, 人生: { ...tree?.世界?.人生, 名号: ledger } },
+      };
+    }));
+  }
+  if (rewards.recipes?.length) {
+    patches.push(merge("varTree", (tree) => {
+      const ledger = cookLedgerOf({ varTree: tree });
+      const prevList = Array.isArray(ledger.unlockedRecipes) ? ledger.unlockedRecipes : [];
+      const nextList = [...prevList];
+      for (const idOrName of rewards.recipes) {
+        const rec = RECIPES.find((r) => r.id === idOrName || r.name === idOrName);
+        if (rec && !nextList.includes(rec.name)) nextList.push(rec.name);
+      }
+      if (nextList.length === prevList.length) return tree;
+      return withCookLedger({ ...ledger, unlockedRecipes: nextList })(tree);
+    }));
+  }
+  if (rewards.manuals?.length) {
+    patches.push(merge("varTree", (tree) => {
+      let next = tree;
+      for (const idOrName of rewards.manuals) {
+        const res = learnCulinaryArt(next, idOrName);
+        if (res.learned) next = res.varTree;
+      }
+      return next;
     }));
   }
   if (Object.values(rewards.factionRep || {}).some(Boolean)) {

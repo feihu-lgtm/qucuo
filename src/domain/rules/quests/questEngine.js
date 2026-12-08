@@ -7,6 +7,8 @@ import { getPaomaCycleInfo } from "../festival/paomaSchedule.js";
 import { QUEST_TYPE } from "../../data/quests/questTypes.js";
 import { factionRepOf } from "../economy/factionRep.js";
 import { isNpcKnown } from "../npc/npcAwareness.js";
+import { readRenownLedger } from "../life/renown.js";
+import { livelihoodRank, readLivelihood } from "../life/livelihood.js";
 
 // 一个任务实例的完整结构（数据由预设/剧情作者手写，不是运行时生成）：
 // {
@@ -116,7 +118,7 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
 //   requiresFlagsMin:       { flags, min }     —— 列出的旗至少持有 min 面（官2-A 有利选项 ≥2）
 // 不涉及互斥锁（exclusiveGroup）那套逻辑，两者可以同时用在同一个任务上。
 // 声誉/威望门槛要传 varTree 才卡；没传（只做展示的调用方）时不卡。
-export function questGateReqs(quest, varTree, flags = []) {
+export function questGateReqs(quest, varTree, flags = [], char = null) {
   const reqs = Object.entries(quest.requiresFactionRep || {}).map(([faction, min]) => {
     const have = factionRepOf(varTree, faction);
     return { key: `rep:${faction}`, label: `${faction}声誉 ≥ ${min}`, have, ok: have >= min };
@@ -153,6 +155,39 @@ export function questGateReqs(quest, varTree, flags = []) {
     const have = quest.requiresFlagsMin.flags.filter((f) => (flags || []).includes(f)).length;
     const min = quest.requiresFlagsMin.min ?? 1;
     reqs.push({ key: "flagsMin", label: `已历「${quest.requiresFlagsMin.flags.join("」「")}」至少 ${min} 项`, have, ok: have >= min });
+  }
+  for (const [kind, min] of Object.entries(quest.requiresRenown || {})) {
+    const have = readRenownLedger(varTree)[kind] || 0;
+    reqs.push({ key: `renown:${kind}`, label: `${kind} ≥ ${min}`, have, ok: have >= min });
+  }
+  if (quest.requiresChefTier != null) {
+    const have = livelihoodRank(readLivelihood(varTree));
+    reqs.push({ key: "chefTier", label: `厨行阶位 ≥ ${quest.requiresChefTier}阶`, have, ok: have >= quest.requiresChefTier });
+  }
+  if (quest.requiresCellarBuilt) {
+    const cellar = varTree?.世界?.酒窖;
+    const ok = Boolean(
+      cellar?.built
+      || (Array.isArray(cellar?.tanks) && cellar.tanks.length > 0)
+      || (Number(cellar?.brewed) || 0) > 0
+      || (flags || []).includes("cellar_built"),
+    );
+    reqs.push({ key: "cellarBuilt", label: "溪边酒窖已建", have: ok, ok });
+  }
+  for (const [dim, min] of Object.entries(quest.requiresMartialDim || {})) {
+    const have = Math.max(
+      Number(varTree?.世界?.灶艺?.arts?.[dim]) || 0,
+      Number(char?.martialDims?.basic?.[dim]) || 0,
+    );
+    reqs.push({ key: `dim:${dim}`, label: `${dim} ≥ ${min}`, have, ok: have >= min });
+  }
+  if (quest.requiresMartialArtAny?.arts?.length) {
+    const { arts, min } = quest.requiresMartialArtAny;
+    const have = Math.max(...arts.map((a) => Math.max(
+      Number(varTree?.世界?.灶艺?.arts?.[a]) || 0,
+      Number(char?.martialDims?.ext?.[a]) || 0,
+    )));
+    reqs.push({ key: "artAny", label: `${arts.join("/")} ≥ ${min}`, have, ok: have >= min });
   }
   return reqs;
 }
@@ -200,7 +235,7 @@ export function isQuestChoiceOpen(choice, { questProgress, flags, varTree, inv, 
   return true;
 }
 
-export function isQuestGateOpen(quest, allProgress, flags, varTree, time) {
+export function isQuestGateOpen(quest, allProgress, flags, varTree, time, char = null) {
   const isDone = (qid) => allProgress?.[qid]?.status === "completed";
   // 门槛只管「能不能接」：已接下的任务不因后加的前置/声誉门槛中断，只认 blockedByFlags。
   if (allProgress?.[quest.id]) return !(quest.blockedByFlags?.length && quest.blockedByFlags.some(f => flags?.includes(f)));
@@ -211,10 +246,18 @@ export function isQuestGateOpen(quest, allProgress, flags, varTree, time) {
   if (quest.requiresPaomaPhase && time != null
       && getPaomaCycleInfo(time).phase !== quest.requiresPaomaPhase
       && getPaomaCycleInfo(time - 1).phase !== quest.requiresPaomaPhase) return false;
-  if (varTree && !questGateReqs(quest, varTree, flags).every((r) => r.ok)) return false;
+  if ((varTree || char) && !questGateReqs(quest, varTree, flags, char).every((r) => r.ok)) return false;
   if (quest.requiresQuestCompleted) {
     const list = Array.isArray(quest.requiresQuestCompleted) ? quest.requiresQuestCompleted : [quest.requiresQuestCompleted];
     if (!list.every(isDone)) return false;
+  }
+  if (quest.requiresAllQuests?.length && !quest.requiresAllQuests.every(isDone)) return false;
+  if (quest.requiresQuestCodes?.length) {
+    const codeToId = (code) => {
+      const m = /^QST-(\d{3})$/.exec(String(code));
+      return m ? `cook_zy_qst${m[1]}` : code;
+    };
+    if (!quest.requiresQuestCodes.every((code) => isDone(code) || isDone(codeToId(code)))) return false;
   }
   if (quest.requiresAnyOf?.length && !quest.requiresAnyOf.some(isDone)) return false;
   if (quest.blockedByFlags?.length && quest.blockedByFlags.some(f => flags?.includes(f))) return false;

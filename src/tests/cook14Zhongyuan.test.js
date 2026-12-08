@@ -17,8 +17,17 @@ import {
   INGREDIENT_LORE, RECIPES, STOVE_SLOT_COUNT, fillRecipeSlots, matchRecipe,
 } from "../domain/rules/economy/cooking.js";
 import {
-  MASTER_CHEFS, ZHONGYUAN_MASTER_CHEFS, resolveMasterChef, unlockMasterTeachRecipe,
+  MASTER_CHEFS, ZHONGYUAN_MASTER_CHEFS, ZHONGYUAN_TRAINING_UNLOCKS,
+  checkMasterTeachUnlocks, masterChefTeachRule, resolveMasterChef, unlockMasterTeachRecipe,
 } from "../domain/rules/kitchen/masterChefs.js";
+import { resolveStageRewards, stageRewardPatches } from "../domain/rules/quests/questRewards.js";
+import { applyPatches } from "../domain/rules/state/applyPatches.js";
+import { isQuestGateOpen } from "../domain/rules/quests/questEngine.js";
+import { dishesMeetCookReq, hitDishForCookReq } from "../domain/rules/quests/questCookGate.js";
+import { CELLAR_RECIPES, probeCellarDown, settleCellarDown } from "../domain/rules/kitchen/cellarBrewing.js";
+import { readRenownLedger } from "../domain/rules/life/renown.js";
+import { factionRepOf } from "../domain/rules/economy/factionRep.js";
+import { readManuals } from "../domain/rules/kitchen/culinaryManuals.js";
 import { isPickableCarryItem } from "../ui/screens/cards/CarryPicker.jsx";
 import { ingredientCatalog, culinaryCompendiumView } from "../store/culinaryCompendiumView.js";
 import { ZHONGYUAN_CULINARY_MANUALS } from "../content/teachableSkill/culinaryArtsZhongyuan.js";
@@ -230,7 +239,7 @@ describe("COOK-14 12 个中原厨艺任务（QST-037 ~ QST-048）", () => {
     for (const q of ZHONGYUAN_CULINARY_QUESTS) {
       expect(getContent("quest", q.id), q.id).toBeTruthy();
       expect(/^.{1,5}\d+(\.\d+)?(-[A-Za-z])?·/u.test(q.title), `非法编号前缀: ${q.title}`).toBe(false);
-      if (q.requiresQuestCompleted) expect(questById.has(q.requiresQuestCompleted), q.id).toBe(true);
+      for (const reqId of [].concat(q.requiresQuestCompleted || [])) expect(questById.has(reqId), `${q.id} req ${reqId}`).toBe(true);
       for (const code of q.requiresQuestCodes || []) expect(questByCode.has(code), `${q.id} prereq ${code}`).toBe(true);
       for (const mid of q.masterIds) expect(resolveMasterChef(mid), `${q.id} master ${mid}`).toBeTruthy();
       for (const rid of q.rewardRecipes) expect(recipeById.has(rid), `${q.id} recipe ${rid}`).toBe(true);
@@ -249,5 +258,152 @@ describe("COOK-14 12 个中原厨艺任务（QST-037 ~ QST-048）", () => {
         }
       }
     }
+  });
+});
+
+describe("COOK-14 PR #955 Devin Review 追修回归（6 项闭环）", () => {
+  const applyVarTreePatches = (patches, initTree = { 世界: { 威望: 0, 灶艺: {} } }) => {
+    const res = applyPatches({ char: { money: 0 }, inv: [], flags: [], exp: 0, pot: 0, varTree: initTree }, patches);
+    return res.state.varTree;
+  };
+
+  it("追修 #1 & #5：12 个中原任务末段 onReach 真实解锁菜谱与功法，且厨名/商名/侠名/丐帮声誉落进各自真实账本", () => {
+    for (const q of ZHONGYUAN_CULINARY_QUESTS) {
+      const lastStage = q.stages[q.stages.length - 1];
+      const rewards = resolveStageRewards(lastStage, [lastStage.completionFlag]);
+      expect(rewards, q.id).toBeTruthy();
+      expect(rewards.recipes, `${q.id} onReach.recipes`).toEqual(q.rewardRecipes);
+      expect(rewards.manuals, `${q.id} onReach.manuals`).toEqual(q.rewardManuals);
+      expect(rewards.reputation || 0, `${q.id} 不混进世界威望`).toBe(0);
+
+      const vt = applyVarTreePatches(stageRewardPatches(rewards));
+      for (const rid of q.rewardRecipes) {
+        const rec = RECIPES.find((r) => r.id === rid);
+        expect(vt.世界.灶艺.unlockedRecipes || [], `${q.id} 应解锁 ${rid}`).toContain(rec.name);
+      }
+      for (const aid of q.rewardManuals) {
+        expect(readManuals(vt), `${q.id} 应学会 ${aid}`).toContain(aid);
+      }
+      expect(vt.世界.威望).toBe(0);
+    }
+
+    // 专项抽检：QST-037 厨名+30、QST-040 商名+30、QST-043 侠名+25、QST-041 丐帮声誉+20
+    const q37 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-037");
+    const vt37 = applyVarTreePatches(stageRewardPatches(resolveStageRewards(q37.stages.at(-1))));
+    expect(readRenownLedger(vt37).厨名).toBe(30);
+
+    const q40 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-040");
+    const vt40 = applyVarTreePatches(stageRewardPatches(resolveStageRewards(q40.stages.at(-1))));
+    expect(readRenownLedger(vt40).商名).toBe(30);
+
+    const q43 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-043");
+    const vt43 = applyVarTreePatches(stageRewardPatches(resolveStageRewards(q43.stages.at(-1))));
+    expect(readRenownLedger(vt43).侠名).toBe(25);
+
+    const q41 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-041");
+    const vt41 = applyVarTreePatches(stageRewardPatches(resolveStageRewards(q41.stages.at(-1))));
+    expect(factionRepOf(vt41, "丐帮")).toBe(20);
+  });
+
+  it("追修 #2：其余 18 道非任务中原大厨亲授菜谱可经斗厨胜出/好感/阶位自动触发 unlockMasterTeachRecipe 学会", () => {
+    const questRecipeIds = new Set(ZHONGYUAN_CULINARY_QUESTS.flatMap((q) => q.rewardRecipes));
+    const nonQuestMasters = ZY_RECIPES
+      .filter((r) => r.unlockType === "master_teach" && !questRecipeIds.has(r.id))
+      .map((r) => r.id)
+      .sort();
+    expect(nonQuestMasters).toHaveLength(18);
+    expect(ZHONGYUAN_TRAINING_UNLOCKS.map((u) => u.recipeId).sort()).toEqual(nonQuestMasters);
+
+    // 零进度状态不解锁任何亲授
+    expect(checkMasterTeachUnlocks({ varTree: { 世界: { 灶艺: {} } } })).toBeNull();
+
+    // 达标状态（好感 85 + 四阶主厨 + 孟三娘踢馆胜出）应一次性解锁全部 18 道且幂等
+    const roles = Object.fromEntries(MASTER_CHEFS.map((c) => [c.name, { 好感度: 85 }]));
+    const fullState = {
+      varTree: {
+        角色: roles,
+        世界: {
+          人生: { 营生: { stage: "主厨" } },
+          灶艺: { 踢馆: { meng_sanniang: { won: true, score: 88, day: 10 } } },
+        },
+      },
+    };
+    const out = checkMasterTeachUnlocks(fullState);
+    expect(out).toBeTruthy();
+    expect(out.unlockedIds.sort()).toEqual(nonQuestMasters);
+    const nextVt = out.changes.varTree(fullState.varTree);
+    expect(nextVt.世界.灶艺.unlockedRecipes).toHaveLength(18);
+    // 幂等：再跑 masterChefTeachRule 返回 null
+    expect(masterChefTeachRule.run({ varTree: nextVt })).toBeNull();
+  });
+
+  it("追修 #3：isQuestGateOpen 严格校验多前置任务与阶位/属性/酒窖门槛（缺一不开，全齐才开）", () => {
+    const q37 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-037");
+    expect(isQuestGateOpen(q37, {}, [], { 世界: { 人生: { 营生: { stage: "帮厨" }, 名号: { 厨名: 250 } } } })).toBe(false);
+    expect(isQuestGateOpen(q37, {}, [], { 世界: { 人生: { 营生: { stage: "掌勺" }, 名号: { 厨名: 199 } } } })).toBe(false);
+    expect(isQuestGateOpen(q37, {}, [], { 世界: { 人生: { 营生: { stage: "掌勺" }, 名号: { 厨名: 200 } } } })).toBe(true);
+
+    const q48 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-048");
+    const gmVt = { 世界: { 人生: { 营生: { stage: "宗师" } } } };
+    // 只完成 QST-039 不能开 QST-048
+    expect(isQuestGateOpen(q48, { cook_zy_qst039: { status: "completed" } }, [], gmVt)).toBe(false);
+    // 四前置全齐但阶位不够四阶也不开
+    const all4 = {
+      cook_zy_qst039: { status: "completed" },
+      cook_zy_qst044: { status: "completed" },
+      cook_zy_qst045: { status: "completed" },
+      cook_zy_qst046: { status: "completed" },
+    };
+    expect(isQuestGateOpen(q48, all4, [], { 世界: { 人生: { 营生: { stage: "主厨" } } } })).toBe(false);
+    // 四前置 + 五阶宗师才开
+    expect(isQuestGateOpen(q48, all4, [], gmVt)).toBe(true);
+
+    const q46 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-046");
+    expect(isQuestGateOpen(q46, {}, [], { 世界: {} })).toBe(false);
+    expect(isQuestGateOpen(q46, {}, ["cellar_built"], { 世界: {} })).toBe(true);
+  });
+
+  it("追修 #4：dishesMeetCookReq 校验核心食材约束，无关高分菜不通过、对口菜品高分通过", () => {
+    const q37 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-037");
+    const cookReq = q37.stages.find((st) => st.requiresCook).requiresCook;
+    const unrelatedFish = [{
+      seq: 5, district: "锦官城", inner: "醉仙楼·后厨", score: 96,
+      name: "冷锅鱼", materials: ["青衣江团鱼", "熊山花椒"],
+    }];
+    expect(dishesMeetCookReq(unrelatedFish, cookReq, 0)).toBe(false);
+    expect(hitDishForCookReq(unrelatedFish, cookReq, 0)).toBeNull();
+
+    const matchingSeaCucumber = [{
+      seq: 6, district: "锦官城", inner: "醉仙楼·后厨", score: 86,
+      name: "鲁味葱烧辽海参", materials: ["胶东干海参", "章丘甜杆大葱", "烟台干贝瑶柱"],
+    }];
+    expect(dishesMeetCookReq(matchingSeaCucumber, cookReq, 0)).toBe(true);
+    expect(hitDishForCookReq(matchingSeaCucumber, cookReq, 0)?.seq).toBe(6);
+  });
+
+  it("追修 #6：即墨老黄酒曲与绍兴花雕陈曲接入溪边酒窖 CELLAR_RECIPES 可真实开酿", () => {
+    const jimo = CELLAR_RECIPES.find((r) => r.qu === "即墨老黄酒曲");
+    const huadiao = CELLAR_RECIPES.find((r) => r.qu === "绍兴花雕陈曲");
+    expect(jimo?.result).toBe("即墨老黄酒");
+    expect(huadiao?.result).toBe("绍兴花雕女儿红");
+
+    const baseState = {
+      time: 240,
+      room: { name: "鱼定村" },
+      innerRoomName: "灶房",
+      inv: [{ name: "麦芽" }, { name: "即墨老黄酒曲" }, { name: "蜀南大米" }, { name: "绍兴花雕陈曲" }],
+      char: { special: { 根骨: 5, 悟性: 5, 体魄: 5, 身法: 5 } },
+      varTree: { 世界: {} },
+    };
+    expect(probeCellarDown(baseState, { recipeId: jimo.id }).pass).toBe(true);
+    const down1 = settleCellarDown(baseState, { recipeId: jimo.id });
+    expect(down1?.changes?.varTree).toBeTypeOf("function");
+    const vt1 = down1.changes.varTree(baseState.varTree);
+    expect(vt1.世界.酒窖.tanks[0].recipeId).toBe(jimo.id);
+    expect(probeCellarDown(baseState, { recipeId: huadiao.id }).pass).toBe(true);
+    const down2 = settleCellarDown(baseState, { recipeId: huadiao.id });
+    expect(down2?.changes?.varTree).toBeTypeOf("function");
+    const vt2 = down2.changes.varTree(baseState.varTree);
+    expect(vt2.世界.酒窖.tanks[0].recipeId).toBe(huadiao.id);
   });
 });

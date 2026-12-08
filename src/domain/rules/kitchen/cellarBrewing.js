@@ -36,6 +36,9 @@ export const CELLAR_RECIPES = Object.freeze([
   { id: "dist_qk_zang", base: "鱼定村青稞", qu: "藏曲", distilled: true, family: "白酒", ageDays: 6, result: "高原烈酒" },
   { id: "dist_dm_mai", base: "蜀南大米", qu: "麦曲", distilled: true, family: "药酒", ageDays: 6, result: "固本药酒" },
   { id: "dist_my_mai", base: "麦芽", qu: "麦曲", distilled: true, family: "药酒", ageDays: 6, result: "清风药酒" },
+  // COOK-14 中原新酒曲（即墨老黄酒曲 / 绍兴花雕陈曲）本酿配方
+  { id: "brew_my_jimo", base: "麦芽", qu: "即墨老黄酒曲", distilled: false, family: "黄酒", ageDays: 4, result: "即墨老黄酒" },
+  { id: "brew_dm_huadiao", base: "蜀南大米", qu: "绍兴花雕陈曲", distilled: false, family: "黄酒", ageDays: 4, result: "绍兴花雕女儿红" },
 ]);
 
 export const recipeOf = (recipeId) => CELLAR_RECIPES.find((r) => r.id === recipeId) || null;
