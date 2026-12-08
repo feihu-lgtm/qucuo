@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { appendWhisper, buildMemoryBook, concreteDetail, memoryDelta, memoryLedgerResult } from "./memoryLedger.js";
+import { appendWhisper, applyLedgerDetails, buildMemoryBook, ledgerKey, memoryDelta, memoryLedgerResult, patchLedgerLogs } from "./memoryLedger.js";
+import { parseLedgerDetail } from "./ledgerDetail.js";
+import { fillLedgerDetailsInBackground } from "../../../engine/ports/ledgerDetail.js";
+import { createMockAi } from "../../../engine/ports/ai.js";
 
 const before = { 角色: { 元朵朵: { 心账: [] } }, 世界: { 知识领域: { 事实: { f1: { 摘要: "旧事", 知晓者: { 元朵朵: { 途径: "亲历" } } } } } } };
 const after = {
@@ -17,58 +20,37 @@ describe("记忆上账", () => {
     expect(d.know.find((k) => k.id === "f1").knowers.map((k) => k.name)).toEqual(["苏唐"]);
     expect(d.know.find((k) => k.id === "f2").knowers.map((k) => k.name)).toEqual(["大公鸡"]);
   });
-  it("具体内容写你说了什么、对方回了哪一句", () => {
-    const detail = concreteDetail({ who: "元朵朵", cmd: "怎么啦 有什么事", isTalk: true, prose: ["元朵朵脆生生地哼了一声，「你还有脸问怎么啦？」"] });
-    expect(detail).toBe("你说「怎么啦 有什么事」，元朵朵回了一句「你还有脸问怎么啦？」");
-  });
-  it("玩家问话带出对方名字时，不把玩家的话错记成对方回复，只取对方真正开口那句", () => {
-    const multiLine = concreteDetail({
-      who: "元朵朵",
-      cmd: "要喝茶吗？",
-      isTalk: true,
-      prose: ["你问元朵朵，「要喝茶吗？」", "元朵朵点头道：「好啊。」"],
-    });
-    expect(multiLine).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
-
-    const sameLine = concreteDetail({
-      who: "元朵朵",
-      cmd: "要喝茶吗？",
-      isTalk: true,
-      prose: ["你问元朵朵，「要喝茶吗？」元朵朵点头道：「好啊。」"],
-    });
-    expect(sameLine).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
-
-    const ambiguous = concreteDetail({
-      who: "元朵朵",
-      cmd: "要喝茶吗？",
-      isTalk: true,
-      prose: ["你问元朵朵，「要喝茶吗？」", "「不知怎么回事。」"],
-    });
-    expect(ambiguous).toBe("你说「要喝茶吗？」");
-
-    const pronounLed = concreteDetail({
-      who: "元朵朵",
-      cmd: "要喝茶吗？",
-      isTalk: true,
-      prose: ["元朵朵把茶盏搁在案上。她低声道「好啊。」"],
-    });
-    expect(pronounLed).toBe("你说「要喝茶吗？」，元朵朵回了一句「好啊。」");
-
-    const subjectSwitched = concreteDetail({
-      who: "元朵朵",
-      cmd: "要喝茶吗？",
-      isTalk: true,
-      prose: ["元朵朵坐在案旁。苏唐推门进来。他低声道「先别忙。」"],
-    });
-    expect(subjectSwitched).toBe("你说「要喝茶吗？」");
-  });
-  it("落成账行（stat）并给新心账补上 detail", () => {
-    const res = memoryLedgerResult({ beforeTree: before, afterTree: after, cmd: "怎么啦 有什么事", isTalk: true, prose: [] });
+  it("账行先落事实，新心账的具体内容交记账模型：上账只给待补条目、不用正则摘原话", () => {
+    const res = memoryLedgerResult({ beforeTree: before, afterTree: after });
     expect(res.logs.every((l) => l.t === "stat" && l.memory)).toBe(true);
-    expect(res.logs[0].text).toContain("元朵朵记下一笔〔恩·搭话投机〕：你说「怎么啦 有什么事」");
+    expect(res.logs[0].text).toBe("  📒 元朵朵记下一笔〔恩·搭话投机〕");
+    expect(res.logs[0].memoryKey).toBe(ledgerKey("元朵朵", "hl_28_恩_搭话投机"));
+    expect(res.detailJobs).toEqual([{ who: "元朵朵", id: "hl_28_恩_搭话投机", tag: "恩", summary: "搭话投机" }]);
     expect(res.logs.some((l) => l.text.includes("大公鸡知道了：你在村口与恶人动了手（亲历）"))).toBe(true);
-    const tree = res.changes.varTree(after);
-    expect(tree.角色.元朵朵.心账[0].detail).toBe("你说「怎么啦 有什么事」");
+  });
+  it("模型回来：写进心账条目、接到账行末尾，名单外的人剔除", () => {
+    const res = memoryLedgerResult({ beforeTree: before, afterTree: after });
+    const details = parseLedgerDetail('{"detail":{"元朵朵":"你问「怎么啦」，元朵朵回「你还有脸问」","苏唐":"不在名单"}}', ["元朵朵"]);
+    expect(details).toEqual({ 元朵朵: "你问「怎么啦」，元朵朵回「你还有脸问」" });
+    expect(applyLedgerDetails(after, res.detailJobs, details).角色.元朵朵.心账[0].detail).toContain("你还有脸问");
+    const log = patchLedgerLogs(res.logs, res.detailJobs, details);
+    expect(log[0].text).toBe("  📒 元朵朵记下一笔〔恩·搭话投机〕：你问「怎么啦」，元朵朵回「你还有脸问」");
+    expect(patchLedgerLogs(log, res.detailJobs, details)[0].text).toBe(log[0].text); // 不重复接
+  });
+  it("后台补写走记账模型，过期不写", async () => {
+    const res = memoryLedgerResult({ beforeTree: before, afterTree: after });
+    let tree = after;
+    let log = res.logs;
+    const ai = createMockAi(['{"detail":{"元朵朵":"你说「有什么事」，元朵朵没接话"}}']);
+    const ok = await fillLedgerDetailsInBackground({
+      jobs: res.detailJobs, cmd: "有什么事", narration: "元朵朵别过脸去。", isTalk: true, ai, apiCfg: {},
+      setVarTree: (fn) => { tree = fn(tree); }, setLog: (fn) => { log = fn(log); },
+    });
+    expect(ok).toBe(true);
+    expect(tree.角色.元朵朵.心账[0].detail).toBe("你说「有什么事」，元朵朵没接话");
+    expect(log[0].text).toContain("元朵朵没接话");
+    const stale = await fillLedgerDetailsInBackground({ jobs: res.detailJobs, narration: "x", ai: createMockAi(['{"detail":{"元朵朵":"x"}}']), apiCfg: {}, setVarTree: () => { throw new Error("不该写"); }, isStale: () => true });
+    expect(stale).toBe(false);
   });
   it("没有新记忆不出账", () => {
     expect(memoryLedgerResult({ beforeTree: after, afterTree: after })).toBe(null);

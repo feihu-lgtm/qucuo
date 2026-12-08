@@ -19,6 +19,7 @@ const REGISTERING_MODULES = [
   "../src/engine/ports/cardScan/scanCalls.js",
   "../src/app/calls/hookCalls.js",
   "../src/domain/rules/memory/bookkeep.js",
+  "../src/domain/rules/memory/ledgerDetail.js",
   "../src/domain/rules/prompt/calls/domainCalls.js",
   "../src/domain/rules/prompt/calls/unifiedCalls.js",
   "../src/domain/rules/prompt/calls/sideCalls.js",
