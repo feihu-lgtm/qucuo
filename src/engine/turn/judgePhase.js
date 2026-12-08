@@ -124,6 +124,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
             }
             intimacyGateInfoOut.info = {
               npc: npc.name,
+              displayName: npc.displayName || npc.humanName || npc.name,
               note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff),
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
@@ -145,7 +146,6 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
     if (runIntimacyGate(null, false) === "refused") return { intimacyRefused: true, stale: false };
     if (intimacyGateInfoOut.info) {
       deps.intimatePromptNote = intimacyGateInfoOut.info.note;
-      if (intimacyGateInfoOut.info.ticket) deps.intimateTicket = intimacyGateInfoOut.info.ticket;
       deps.intimateGateInfo = intimacyGateInfoOut.info;
     }
   }

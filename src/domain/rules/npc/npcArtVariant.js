@@ -42,23 +42,41 @@ export function solarTermOfDay(day) {
 //   · 行动轮提交后时间 +1——闺房条目 turn === time-1 是「刚结束的那一幕」，
 //     正文渲染一小时余温，且仅在玩家仍处事发据点时成立；跨据点即视为已退出。
 // 最新一条不是闺房（同小时里更晚的正常搭话）即视为已退出私密。
+function companionLedgerName(name, companionState) {
+  if (!name) return null;
+  const slot = COMPANION_SLOTS.find((s) => s.humanForm
+    && (s.label === name || s.beastName === name || s.humanName === name || (s.aliases || []).includes(name)));
+  if (!slot || !companionState?.[slot.key]?.unlocked) return null;
+  return slot.label !== name ? slot.label : null;
+}
+
+function latestHeartEntry(entries) {
+  if (!Array.isArray(entries)) return null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (e && typeof e === "object") return e;
+  }
+  return null;
+}
+
 export function isPrivateMoment(name, state = {}) {
-  const entries = state?.varTree?.角色?.[name]?.心账;
-  if (!Array.isArray(entries) || !entries.length) return false;
+  const roles = state?.varTree?.角色;
+  const direct = latestHeartEntry(roles?.[name]?.心账);
+  const ledgerKey = companionLedgerName(name, state?.companionState);
+  const companion = ledgerKey ? latestHeartEntry(roles?.[ledgerKey]?.心账) : null;
+  const e = (direct && companion)
+    ? (Number(companion.turn) > Number(direct.turn) ? companion : direct)
+    : (direct || companion);
+  if (!e) return false;
   const time = Number(state?.time);
   if (!Number.isFinite(time)) return false;
   const hereNow = String(state?.room?.name || "");
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const e = entries[i];
-    if (!e || typeof e !== "object") continue; // 历史字符串条目不参与私密判定
-    if (!/^闺房/.test(String(e.summary || ""))) return false; // 只认最新一条
-    if (Number(e.turn) === time) return true; // 本小时现场
-    if (Number(e.turn) === time - 1) {
-      // 行动轮余温：事实记的据点与当前一致（无记录按在场处理）才算仍在现场
-      const sceneAt = String(e.place || "");
-      return !sceneAt || !hereNow || sceneAt === hereNow;
-    }
-    return false;
+  if (!/^闺房/.test(String(e.summary || ""))) return false; // 只认最新一条
+  if (Number(e.turn) === time) return true; // 本小时现场
+  if (Number(e.turn) === time - 1) {
+    // 行动轮余温：事实记的据点与当前一致（无记录按在场处理）才算仍在现场
+    const sceneAt = String(e.place || "");
+    return !sceneAt || !hereNow || sceneAt === hereNow;
   }
   return false;
 }
@@ -89,18 +107,21 @@ export function npcArtVariantContext(name, state = {}) {
   const time = Number.isFinite(Number(state.time)) ? Number(state.time) : 0;
   const day = Math.floor(time / 24) + 1;
   const attrs = state?.varTree?.角色?.[name] || {};
+  const ledgerKey = companionLedgerName(name, state?.companionState);
+  const ledgerAttrs = ledgerKey ? (state?.varTree?.角色?.[ledgerKey] || {}) : {};
+  const moodAttrs = (Array.isArray(attrs?.心账) && attrs.心账.length) || attrs?.生气状态?.active ? attrs : ledgerAttrs;
   return {
     hour: ((Math.floor(time) % 24) + 24) % 24,
     day,
     dayOfYear: ((day - 1) % 360) + 1,
     term: solarTermOfDay(day),
-    affection: Number(attrs?.好感度) || 0,
+    affection: Number(attrs?.好感度 ?? ledgerAttrs?.好感度) || 0,
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
-    override: attrs?.立绘 || null,
+    override: attrs?.立绘 || ledgerAttrs?.立绘 || null,
     // 当日开盘衣章（commitRound 跨日时盖章）：{day, key, prevKey, mood}；日内恒定。
-    outfit: attrs?.开盘衣 || null,
+    outfit: attrs?.开盘衣 || ledgerAttrs?.开盘衣 || null,
     // 无章回退用的开盘心情（与盖章同式现算）；已盖章时不消费。
-    moodDawn: dawnMoodOf(attrs, Math.floor(time / 24) * 24),
+    moodDawn: dawnMoodOf(moodAttrs, Math.floor(time / 24) * 24),
     privateNow: isPrivateMoment(name, state),
   };
 }

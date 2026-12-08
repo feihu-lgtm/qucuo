@@ -26,8 +26,8 @@ export function burnIntimateTicket({ intimateTicket }) {
 // 单调用模式（或判官管线未激活时）在 commitRound 内写下本回合真实闺房心账，
 // 与双调用判官模式（handleIntimate → materializeFacts）同口径，确保 isPrivateMoment
 // 能识别已放行的亲密场景，同时不以持久「已亲密」旗标代替现场判据。
-export function recordIntimateScene({ intimateGateInfo, judgePipelineActive, time, roomName } = {}) {
-  if (judgePipelineActive || !intimateGateInfo?.npc || intimateGateInfo.noAffectionTrack) return null;
+export function recordIntimateScene({ intimateGateInfo, confirmed, judgePipelineActive, time, roomName } = {}) {
+  if (judgePipelineActive || !confirmed || !intimateGateInfo?.npc || intimateGateInfo.noAffectionTrack) return null;
   const margin = (Number(intimateGateInfo.affection) || 0) - (Number(intimateGateInfo.threshold) || 0);
   const tier = intimateTier({ ticket: !!intimateGateInfo.ticket, margin });
   const entry = createHeartLedgerEntry({

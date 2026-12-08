@@ -186,6 +186,7 @@ export function commitRound(d) {
   }
   applyPostResult(d, recordIntimateScene({
     intimateGateInfo: d.intimateGateInfo,
+    confirmed: d.intimateSceneConfirmed,
     judgePipelineActive: d.judgePipelineActive,
     time: d.time,
     roomName: d.room?.name || "",

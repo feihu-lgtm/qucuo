@@ -200,6 +200,13 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const sealRulePart = d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock
     : d.groupTalkRuleBlock ? "\n\n" + d.groupTalkRuleBlock
     : "";
+  const intimateTargetLabel = d.intimateGateInfo?.displayName || d.intimateGateInfo?.npc || "";
+  const intimateConfirmRule = (!narrativeOnly && intimateTargetLabel)
+    ? `\n若本轮正文实际发生了与「${intimateTargetLabel}」的亲密/闺房互动（非单纯口头谈论，亦非拒绝），请在回复 JSON 顶层附 "intimateExecuted":"${intimateTargetLabel}"；若仅口头谈论或被拒，请勿输出该字段。`
+    : "";
+  const intimateRulePart = !d.judgeRuleBlock && d.intimatePromptNote
+    ? `\n\n${d.intimatePromptNote}${intimateConfirmRule}`
+    : "";
   // WO-16H-H1 非 settle 拼装固定十二段（roadmap 4.4）：①规则前缀 ②动态前缀（声线/
   // 场景/人物小传/物件志/谈物规矩/心海）③状态与@体感态势（d.ctx 内含在场活人切片）
   // ④远方消息 ⑤往事召回 ⑥目标旧账 ⑦久别重逢 ⑧信息域 ⑨@江湖契约与宿敌
@@ -258,7 +265,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const legendPart = legendBlock ? `\n\n${legendBlock}` : "";
   const inChatContent = d.isSettle
     ? rulesPrefix + dynPrefix + (d.snowLeopardContext || "") + (d.settleNpc ? reunionPart : "") + ledgerSuffix + angrySettleNote + legendPart + (d.judgeRuleBlock ? "\n\n" + d.judgeRuleBlock : "") + "\n\n" + steerSuffix
-    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + glowPart + paomaPart + prepPart + legendPart + sealRulePart + "\n\n" + steerSuffix;
+    : rulesPrefix + dynPrefix + d.ctx + distantBlock + recallPart + ledgerSuffix + reunionPart + infoDomainPart + pactNemesisPart + livingPart + glowPart + paomaPart + prepPart + legendPart + sealRulePart + intimateRulePart + "\n\n" + steerSuffix;
   const latestUserContent = cmdSuffix + (extraNudge || "");
 
   // 10 号位 Chat History / 11 号位 In-Chat Injection / 12 号位 User's Latest Message。
