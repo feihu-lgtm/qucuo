@@ -129,3 +129,66 @@ export const tomeHolderCarryRule = {
     return { changes: merged };
   },
 };
+
+// ── COOK-13 厨艺任务奖励过户（蜀卷 QST-029、滇卷 QST-033、藏卷 QST-034）──────────────────
+// 账本：从当前持有者（不论是谁）经 transferScroll(cause=赠与) 合法过户给玩家；已在玩家手里不重写。
+// 实物：卷册物件进玩家背包（已有不重复）；原持卷人身上那件由 tomePlayerReconcileRule 收走——
+// 任务奖励的提交通道只写 varTree/inv，NPC 携带（room/roomCache/游走册）交给世界规则，账物最终守恒。
+export const scrollItemOf = (scroll) => ({
+  name: SCROLL_ITEM_NAMES[scroll], category: "misc", quality: "红", scrollId: scroll,
+  uniqueArtifact: true, noShop: true, noGift: true, noRandomDrop: true, id: `tome_${scroll}`,
+});
+
+export function grantScrollLedger(varTree, scroll, cause = "赠与") {
+  const ledger = tomeLedgerOf(varTree);
+  const cur = ledger[scroll];
+  if (!cur || cur.holderKind === "player") return varTree;
+  const moved = transferScroll(ledger, scroll, { from: cur, to: { holderKind: "player", holderId: "player" }, cause });
+  if (!moved?.transferred) return varTree;
+  return { ...(varTree || {}), 世界: { ...(varTree?.世界 || {}), 天烹录: moved.ledger } };
+}
+
+export function grantScrollInv(inv, scroll) {
+  const list = Array.isArray(inv) ? inv : [];
+  return list.some((it) => it?.scrollId === scroll) ? list : [...list, scrollItemOf(scroll)];
+}
+
+export const playerHoldsAllScrolls = (varTree) => SCROLL_IDS.every((s) => tomeLedgerOf(varTree)[s]?.holderKind === "player");
+
+const liveScroll = (it, scroll) => (it?.scrollId === scroll || it?.name === SCROLL_ITEM_NAMES[scroll]) && !it?.stolen && !it?.dropped && !it?.sold;
+const stripCarry = (items, scrolls) => (Array.isArray(items) && items.some((it) => scrolls.some((s) => liveScroll(it, s)))
+  ? items.map((it) => (scrolls.some((s) => liveScroll(it, s)) ? { ...it, dropped: true } : it)) // 与 itemDelivery.markGiven 同口径：dropped 即已离身
+  : items);
+const stripNpcs = (npcs, scrolls) => {
+  if (!Array.isArray(npcs)) return npcs;
+  let changed = false;
+  const out = npcs.map((n) => {
+    const next = stripCarry(n?.carriedItems, scrolls);
+    if (next === n?.carriedItems) return n;
+    changed = true;
+    return { ...n, carriedItems: next };
+  });
+  return changed ? out : npcs;
+};
+
+// 世界规则：账本记玩家持有的卷，任何 NPC 身上（在场、据点缓存、游走册）还挂着的同卷实物一律收走——全图卷册恒 3 件。
+export const tomePlayerReconcileRule = {
+  id: "lore.tome-player-reconcile",
+  deps: (state) => [JSON.stringify(state.varTree?.世界?.天烹录 || {}), state.room?.name],
+  run(state) {
+    const ledger = tomeLedgerOf(state.varTree);
+    const scrolls = SCROLL_IDS.filter((s) => ledger[s]?.holderKind === "player");
+    if (!scrolls.length) return null;
+    const changes = {};
+    if (stripNpcs(state.room?.npcs, scrolls) !== state.room?.npcs) changes.room = (prev) => ({ ...prev, npcs: stripNpcs(prev?.npcs, scrolls) });
+    const cache = state.roomCache || {};
+    if (Object.values(cache).some((c) => stripNpcs(c?.npcs, scrolls) !== c?.npcs)) {
+      changes.roomCache = (prev) => Object.fromEntries(Object.entries(prev || {}).map(([d, c]) => [d, c?.npcs ? { ...c, npcs: stripNpcs(c.npcs, scrolls) } : c]));
+    }
+    const wander = state.varTree?.世界?.游走册 || {};
+    if (Object.values(wander).some((w) => stripCarry(w?.carrySnapshot, scrolls) !== w?.carrySnapshot)) {
+      changes.varTree = (prev) => ({ ...prev, 世界: { ...prev.世界, 游走册: Object.fromEntries(Object.entries(prev.世界?.游走册 || {}).map(([k, w]) => [k, w?.carrySnapshot ? { ...w, carrySnapshot: stripCarry(w.carrySnapshot, scrolls) } : w])) } });
+    }
+    return Object.keys(changes).length ? { changes } : null;
+  },
+};
