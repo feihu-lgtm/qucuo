@@ -82,6 +82,54 @@ describe("事务类型", () => {
     expect(a2.params.to).toBe(target.n.name);
     expect(a2.params.item).toBe("伤药");
   });
+  it("事由中的收件人与含收件人名/动词字的物件不被正文往事或内嵌动词截断", () => {
+    const residents = Object.entries(RESIDENT_NPCS)
+      .flatMap(([d, l]) => (l || []).map((n) => ({ d, n })))
+      .filter(({ n }) => n?.name && n.name !== "元朵朵" && !n.beast);
+    const pastPerson = residents[0];
+    const target = residents.find(({ n }) => n.name !== pastPerson.n.name);
+
+    const aPast = planAgenda(baseState(), {
+      npcName: "元朵朵",
+      district: "鱼定村",
+      matter: `把伤药送至${target.n.name}家`,
+      hint: "托付",
+      letterText: `昨日我把银子交给${pastPerson.n.name}。明日请把伤药送至${target.n.name}家。`,
+      seedTime: 9,
+    });
+    expect(aPast.params.to).toBe(target.n.name);
+    expect(aPast.params.item).toBe("伤药");
+
+    const aOwned = planAgenda(baseState(), {
+      npcName: "元朵朵",
+      district: "鱼定村",
+      matter: `把${target.n.name}的账册送给${target.n.name}`,
+      hint: "托付",
+      seedTime: 10,
+    });
+    expect(aOwned.params.to).toBe(target.n.name);
+    expect(aOwned.params.item).toBe(`${target.n.name}的账册`);
+
+    const aEmbedded = planAgenda(baseState(), {
+      npcName: "元朵朵",
+      district: "鱼定村",
+      matter: `把刚递来的信送给${target.n.name}`,
+      hint: "托付",
+      seedTime: 11,
+    });
+    expect(aEmbedded.params.to).toBe(target.n.name);
+    expect(aEmbedded.params.item).toBe("刚递来的信");
+
+    const aGenuineDi = planAgenda(baseState(), {
+      npcName: "元朵朵",
+      district: "鱼定村",
+      matter: `把一封急信递给${target.n.name}`,
+      hint: "托付",
+      seedTime: 12,
+    });
+    expect(aGenuineDi.params.to).toBe(target.n.name);
+    expect(aGenuineDi.params.item).toBe("一封急信");
+  });
   it("托付挑别处常驻的人当收件人，写明东西、地方与酬银", () => {
     const a = planAgenda(baseState(), { npcName: "元朵朵", district: "鱼定村", hint: "托付", seedTime: 7 });
     expect(a.kind).toBe("errand");
