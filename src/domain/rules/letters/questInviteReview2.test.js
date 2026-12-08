@@ -108,7 +108,24 @@ describe("驻守白栖雪赴约", () => {
     const s = { time: 10, room: { name: "鱼定村", npcs: [] }, innerRoomName: "灶房", companionState: cs, varTree: { 世界: { 约会: [rdv] }, 角色: {} } };
     const after = apply(s, runRendezvous(s, { roomMap: {} }));
     expect(after.varTree.世界.约会[0].status).toBe("met");
-    expect(after.room.npcs.some((n) => n.id === "snowLeopard")).toBe(true);
+    const placed = after.room.npcs.find((n) => n.id === "snowLeopard");
+    expect(placed).toMatchObject({ rendezvousId: "rb" });
+    expect(placed.name).not.toBe("白栖雪"); // 名册规范名（槽位名）照留，不改给其他交互用的名字
+    // 约会到期：按 rendezvousId 认出放置的副本，彻底撤走，不滞留灶房
+    const end = { ...after, time: 34 };
+    const ended = apply(end, runRendezvous(end, { roomMap: {} }));
+    expect(ended.varTree.世界.约会[0].status).toBe("done");
+    expect(ended.room.npcs.some((n) => n.id === "snowLeopard" || n.rendezvousId === "rb")).toBe(false);
+    expect(ended.varTree.角色?.雪豹?.收到的礼).toBeUndefined(); // 随从副本不进散场寄存
+  });
+  it("驻场者赴约到期：仍按原样解钉留在原地（按 rendezvousId 认，不误删同名别人）", () => {
+    const rdv = { id: "rz", npcName: "鱼丽", district: "鱼定村", inner: "灶房", sentAt: 0, arriveAt: 10, leaveAt: 34, status: "met", metAt: 10 };
+    const pinned = { name: "鱼丽", id: "npc_yuli", rendezvousId: "rz", pursuitInnerRoom: "灶房", innerRoom: "灶房" };
+    const other = { name: "鱼丽", id: "npc_yuli_2" }; // 同名但不是这一约放上去的
+    const s = { time: 34, room: { name: "鱼定村", npcs: [pinned, other] }, innerRoomName: "灶房", companionState: {}, varTree: { 世界: { 约会: [rdv] }, 角色: {} } };
+    const ended = apply(s, runRendezvous(s, { roomMap: {} }));
+    expect(ended.room.npcs.find((n) => n.id === "npc_yuli_2")).toEqual(other);
+    expect(ended.room.npcs.some((n) => n.rendezvousId === "rz")).toBe(false);
   });
 });
 

@@ -194,8 +194,13 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   };
   const departedCopies = []; // 散场时被清掉的唯一副本——身上的礼要寄存，不能跟着没了（#745 口径）
   const releaseAt = (r) => {
+    // 按唯一的 rendezvousId 认放置的赴约副本，不要求条目名与约会单上的名字相同（PR #967 Review）：
+    // 从随从名册放上去的驻守随从（化形白栖雪）条目名是槽位规范名「雪豹」，约会单记的是「白栖雪」。
+    // 随从副本散约后直接撤走（她的东西随名册走，不进散场寄存）；驻场 / 游走者照旧解钉留在原地。
+    const companionKey = unlockedCompanionKeyByName(state.companionState, r.npcName);
     const strip = (npcs) => (npcs || []).flatMap((n) => {
-      if (n.name !== r.npcName || n.rendezvousId !== r.id) return [n];
+      if (!n?.rendezvousId || n.rendezvousId !== r.id) return [n];
+      if (companionKey && n.id === companionKey) return [];
       if (isResidentOf(r.district, n.name) || isWanderer(state.varTree, n.name)) return [unpin(n)];
       departedCopies.push(n);
       return [];
