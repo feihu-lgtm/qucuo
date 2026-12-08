@@ -8,6 +8,7 @@ import {
   ITEM_NAME_ART,
   MAP_ART,
   NPC_ART,
+  NPC_ART_PRIVATE_VARIANTS,
   NPC_ART_VARIANTS, NPC_ART_LITE,
   NPC_ART_V3,
   OUTLAW_ART,
@@ -145,6 +146,37 @@ describe("美术素材登记表", () => {
     const keys = [...new Set([...roles].flatMap(({ art, gender }) => gender
       ? [`passer-${art}`] : [`passer-${art}-male`, `passer-${art}-female`]))];
     expect(readdirSync("public/art/passer").sort()).toEqual(keys.map((key) => `${key}.webp`).sort());
+  });
+
+  it("随从变体第二批（81 张）：梅朵 27、龙汐月 27、笑敖 27 与私密表双向齐全", () => {
+    const MOODS = ["委屈", "害羞", "开心", "得意", "思念", "惊讶", "撒娇", "犯困", "生气", "紧张"];
+    const FESTIVALS = ["春节", "元宵", "花朝", "端午", "七夕", "中秋", "重阳", "冬至", "腊八", "生辰"];
+    const PRIVATE_MAP = {
+      梅朵: ["彩绳缠肩", "深夜温柔", "清晨", "温泉", "蒙眼", "闺房红纱", "雨夜微醺"],
+      龙汐月: ["深夜温柔", "清晨", "温泉", "蒙眼", "银铃丝带", "闺房紫纱", "雨夜微醺"],
+      笑敖: ["深夜温柔", "清晨", "温泉", "细带银铃", "蒙眼", "闺房红纱", "雨夜微醺"],
+    };
+
+    for (const npc of ["梅朵", "龙汐月", "笑敖"]) {
+      const table = NPC_ART_VARIANTS[npc];
+      expect(Object.keys(table)).toHaveLength(27);
+      for (const m of MOODS) expect(table[`心情_${m}`]).toBe(`${npc}·心情_${m}`);
+      for (const fest of FESTIVALS) expect(table[`节日_${fest}`]).toBe(`${npc}·节日_${fest}`);
+    }
+
+    for (const [npc, privNames] of Object.entries(PRIVATE_MAP)) {
+      const privKeys = privNames.map((k) => `私密_${k}`);
+      expect(NPC_ART_PRIVATE_VARIANTS[npc]).toEqual(privKeys);
+      for (const k of privKeys) {
+        expect(NPC_ART_VARIANTS[npc][k], `${npc}·${k}`).toBe(`${npc}·${k}`);
+        expect(existsSync(webpFile("npc", `${npc}·${k}`)), `${npc}·${k}`).toBe(true);
+      }
+    }
+    for (const [npc, privKeys] of Object.entries(NPC_ART_PRIVATE_VARIANTS)) {
+      for (const k of privKeys) {
+        expect(Object.hasOwn(NPC_ART_VARIANTS[npc] || {}, k), `${npc} 私密键 ${k} 须在变体表内`).toBe(true);
+      }
+    }
   });
 });
 
