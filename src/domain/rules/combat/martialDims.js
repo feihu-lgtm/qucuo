@@ -112,17 +112,33 @@ export function gainArt(char, key, amount) {
 // ── 战斗接入系数（最小接缝，全部 0 基线：无 martialDims 时各接口恰为 0，
 //    战斗结算走原公式逐字不变）────────────────────────────
 // 轻功→先手：在身法比较上加成，每 25 点轻功合 1 点等效身法（满 100 = +4）
+// COOK-12：已学厨艺功法的战斗修正挂在单位的 manualMods 上（culinaryManuals.charWithManualCombat），
+// 各接缝在基本功之外再加这一份；没学功法时 manualMods 为空，结算逐字不变。
+const manual = (char, key) => Number(char?.manualMods?.[key]) || 0;
 export function firstStrikeBonus(char) {
-  return hasMartialDims(char) ? Math.max(0, dimOf(char, "轻功") - baseOf(char, "轻功")) / 25 : 0;
+  return (hasMartialDims(char) ? Math.max(0, dimOf(char, "轻功") - baseOf(char, "轻功")) / 25 : 0) + manual(char, "firstStrike") / 4;
 }
 // 耳功→闪避：额外闪避概率（满 100 = +0.10）
 export function dodgeBonus(char) {
-  return hasMartialDims(char) ? Math.max(0, dimOf(char, "耳功") - baseOf(char, "耳功")) / 1000 : 0;
+  return (hasMartialDims(char) ? Math.max(0, dimOf(char, "耳功") - baseOf(char, "耳功")) / 1000 : 0) + manual(char, "dodge");
 }
 // 硬功→防御：基础防御加成系数（满 100 = +20%）
 export function defenseCoefBonus(char) {
-  return hasMartialDims(char) ? Math.max(0, dimOf(char, "硬功") - baseOf(char, "硬功")) / 500 : 0;
+  return (hasMartialDims(char) ? Math.max(0, dimOf(char, "硬功") - baseOf(char, "硬功")) / 500 : 0) + manual(char, "defense");
 }
+// COOK-12 功法：压低对手闪避率（识破虚招、投掷命中）
+export const accuracyBonus = (char) => manual(char, "accuracy");
+// COOK-12 功法：伤害系数——伤害倍率、对手起守势时的破防、暴击（只在学过暴击功法时才掷骰，random 序列不受影响）
+export function manualDamageCoef(attacker, defender, roll) {
+  let coef = 1 + manual(attacker, "damage");
+  if (defender?.move?.type === "防御") coef *= 1 + manual(attacker, "pierce");
+  const crit = manual(attacker, "crit");
+  if (crit > 0 && roll() < crit) coef *= 1.5 + manual(attacker, "critDamage");
+  return coef;
+}
+// COOK-12 功法：既有合法状态的触发率加成与抗性（只调既有招式已带的状态，不新增状态）
+export const statusChanceBonus = (char, status) => Number(char?.manualMods?.statusChance?.[status]) || 0;
+export const statusResistBonus = (char, status) => Number(char?.manualMods?.statusResist?.[status]) || 0;
 // 眼功→暴击/识破（满 100 = +0.10 暴击概率），供战斗暴击与鉴宝/识破复用
 export function critBonus(char) {
   return hasMartialDims(char) ? Math.max(0, dimOf(char, "眼功") - baseOf(char, "眼功")) / 1000 : 0;

@@ -20,6 +20,7 @@ import { createEmptyStatusSlots } from "./statusEffects.js";
 import { getDefaultProfile } from "./personalityProfile.js";
 import { SNOW_LEOPARD_PROFILE } from "../companion/companion.js";
 import { companionEquippedItems } from "../companion/companionEquip.js";
+import { charWithManualCombat } from "../kitchen/culinaryManuals.js";
 
 // 跨回合战斗状态的统一初始值（每个单位进场时都是一张白纸）
 function freshCombatMemory() {
@@ -34,12 +35,14 @@ function freshCombatMemory() {
 // 玩家单位：跟 DuelScreen.jsx 的进场装配逐字段对齐——外功梯子 baseAtk、
 // 装备聚合攻防/特效、有效七维（基础+装备sixDim）、战前餐气血上限整体抬高。
 // combatBuff 是 resolveCombatBuff(pendingCombatBuff) 的产物（由调用方备好）。
-export function buildPlayerUnit({ playerChar, playerInv = [], playerMoveset = [], combatBuff = {}, playerSkills = [] }) {
+// varTree 可选：自动战斗（盛事车轮战、子夜之变、任务野战）没走界面装配时，从账本读已学厨艺功法的战斗修正
+export function buildPlayerUnit({ playerChar: rawChar, playerInv = [], playerMoveset = [], combatBuff = {}, playerSkills = [], varTree = null }) {
+  const playerChar = rawChar?.manualMods || !varTree ? rawChar : charWithManualCombat(rawChar, varTree);
   const { totalAtk, totalDef, equipEffects } = computeEquippedStats(playerInv);
   const buffedWaigong = (playerChar.waigong ?? 0) + (combatBuff.waigong || 0);
   // 内功被动（紫阳神功/青城玄门气/雪山养气诀…）叠进入场血量上限。
   const baseMax = effectiveMaxHp(playerChar.hp[1], playerSkills);
-  const boostedMax = Math.round(baseMax * (1 + (combatBuff.hpBonusRatio || 0)));
+  const boostedMax = Math.round(baseMax * (1 + (combatBuff.hpBonusRatio || 0) + (playerChar.manualMods?.hpMax || 0))); // COOK-12 功法气血上限
   return {
     id: "player", name: playerChar.name || "你", side: "ally", alive: true,
     special: effectiveSpecial(playerChar.special, playerInv, playerSkills),
@@ -51,6 +54,7 @@ export function buildPlayerUnit({ playerChar, playerInv = [], playerMoveset = []
     statusSlots: createEmptyStatusSlots(),
     movesetLocal: (playerMoveset || []).map(m => ({ ...m })),
     profile: null, // 玩家由人操作，不需要AI性格
+    manualMods: playerChar.manualMods || null, // COOK-12 厨艺功法战斗修正（各结算接缝读它）
     ...freshCombatMemory(),
   };
 }

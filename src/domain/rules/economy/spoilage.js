@@ -6,6 +6,7 @@
 // 铁律：堆肥账落 varTree 不建平行库存；地点闸不到场零状态；概率翻倍必须可测（有账 vs 无账）。
 import { freshnessOf, dayOfTime } from "./pouch.js";
 import { homesteadHouseOf } from "../map/homestead.js";
+import { aggregateCulinaryArtCookMods } from "../kitchen/culinaryManuals.js";
 
 export const COMPOST_KEY = "堆肥";
 // 异变 baseline：菜畦本无异变机制（收获原样产出）——COOK-8 立 baseline 10%，堆肥翻倍 20%。
@@ -41,7 +42,7 @@ export function compostSpoiled(state, invIndex) {
   if (!item || typeof item !== "object") return null;
   // 日历口径与 bornDay/freshnessOf 同源（pouch.dayOfTime=calendarOf，主审修：time/24 会错日判馊）
   const day = dayOfTime(state?.time);
-  if (freshnessOf(item, day).state !== "馊了") return null;
+  if (freshnessOf(item, day, aggregateCulinaryArtCookMods(state?.varTree).freshDays).state !== "馊了") return null;
   return {
     changes: {
       inv: (prev) => (prev || []).filter((_, i) => i !== invIndex),
@@ -81,8 +82,8 @@ export function consumeCompostPatch() {
 }
 
 // 馊料计数（cookAlchemy 黑暗料理判共用，单一实现不两处手写）。
-export function spoiledCountOf(items, day) {
-  return (items || []).filter((it) => freshnessOf(it, day).state === "馊了").length;
+export function spoiledCountOf(items, day, extraDays = 0) {
+  return (items || []).filter((it) => freshnessOf(it, day, extraDays).state === "馊了").length;
 }
 
 // 黑暗料理「故意下锅」辅助：馊料可作主料下锅（cookArt 评分已扣、馊料主用触发黑暗料理判），

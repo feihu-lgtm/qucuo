@@ -6,6 +6,7 @@ import { advanceBrewing, suTangTendsCellar } from "../companion/suTangKitchen.js
 import { dayOfTime } from "../economy/pouch.js";
 import { homesteadHouseOf } from "../map/homestead.js";
 import { makeNamedItem } from "../../data/items/catalog.js";
+import { aggregateCulinaryArtCookMods } from "./culinaryManuals.js";
 
 export const CELLAR_PATH = "酒窖";
 export const DISTILLER_ITEM = "锦官城蒸馏器";
@@ -48,9 +49,10 @@ export function neigongOf(state) {
 }
 
 // 催酿表（确定性无骰子）：内功≥50 米酒立等可取；≥80 余类 -2 日；≥50 -1 日；下限 1 日。
-export function dueDayOf(recipe, neigong, downDay) {
+// manualCut：COOK-12 厨艺功法的出酒天数减少（缺省 0，与内功催酿相加，下限仍 1 日）
+export function dueDayOf(recipe, neigong, downDay, manualCut = 0) {
   if (recipe.family === INSTANT_FAMILY && neigong >= NEIGONG_INSTANT_RICEWINE) return downDay;
-  const cut = neigong >= 80 ? 2 : neigong >= 50 ? 1 : 0;
+  const cut = (neigong >= 80 ? 2 : neigong >= 50 ? 1 : 0) + Math.max(0, Number(manualCut) || 0);
   return downDay + Math.max(1, recipe.ageDays - cut);
 }
 
@@ -109,7 +111,7 @@ export function settleCellarDown(state, { recipeId } = {}) {
   const recipe = recipeOf(recipeId);
   const day = dayOfTime(state.time);
   const neigong = neigongOf(state);
-  const dueDay = dueDayOf(recipe, neigong, day);
+  const dueDay = dueDayOf(recipe, neigong, day, aggregateCulinaryArtCookMods(state.varTree).brewDaysCut);
   const inv = [...(state.inv || [])];
   for (const name of [recipe.base, recipe.qu]) {
     const idx = inv.findIndex((it) => itemName(it) === name);
@@ -150,6 +152,8 @@ export function harvestQualityOf(tank, day) {
 }
 
 const QUALITY_DOWN = { 蓝: "绿", 绿: "白", 白: "白" };
+const QUALITY_UP = { 白: "绿", 绿: "蓝", 蓝: "紫" };
+export const BREW_QUALITY_STEP = 10;
 
 // 起坛产出（玩家亲手与苏唐看坛共用一账）：产物经 makeNamedItem 取名录实物——
 // tags/category/consumable 全带（战前餐/道具槽/三菜一酒/米酒配甜按 tag 认得到），降质只覆盖品质档。
@@ -163,6 +167,8 @@ export function harvestTank(state, tankId, day) {
   const spoiled = q.spoiled || tank.state === "spoiled";
   const item = makeNamedItem(spoiled ? "酸败酒" : recipe.result) || { name: spoiled ? "酸败酒" : recipe.result, category: "misc" };
   if (!spoiled && q.degraded) item.quality = QUALITY_DOWN[item.quality] || "白";
+  // COOK-12：陈酿品质点满 10 升一档（打狗搅曲催酿棍、琼隆古窖封坛术等），酸败不升
+  if (!spoiled && (aggregateCulinaryArtCookMods(state.varTree).brewQuality || 0) >= BREW_QUALITY_STEP) item.quality = QUALITY_UP[item.quality] || item.quality;
   return { tank, recipe, item, spoiled };
 }
 

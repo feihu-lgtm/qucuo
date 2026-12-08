@@ -23,7 +23,7 @@ export function runFeastGauntlet(state, foes, seedNum, { fightKind = "hostile", 
   const combatBuff = resolveCombatBuff(char?.pendingCombatBuff);
   const player = buildPlayerUnit({
     playerChar: char, playerInv: inv || [], playerMoveset: char?.moveset || [],
-    combatBuff, playerSkills: skills || [],
+    combatBuff, playerSkills: skills || [], varTree: state.varTree, // COOK-12 厨艺功法战斗修正
   });
   const enemyUnits = foes.map((npc, i) => buildEnemyUnit(ensureNpcCombatData(npc, { levelCap: npc.levelCap || 2 }), i));
   const g = createGauntlet({ allies: [player], enemies: enemyUnits, carryHp: true });
