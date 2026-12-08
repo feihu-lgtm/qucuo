@@ -53,6 +53,46 @@ describe("借刀事后与零预制台词", () => {
     expect(res.changes.varTree(tree).角色.侠客甲.好感度).toBe(6);
     expect(res.crimeNarration.request.user).toContain("主角的表示：你向侠客甲道谢");
   });
+  it("走到同城别的子房间后，事后条隐藏且拒绝酬谢扣钱", async () => {
+    const { aftermathScene, closeCrime, settleAftermath } = await import("./streetCrime.js");
+    const gateActive = { ...active, district: "锦官城", inner: "城门" };
+    const helper = { name: "福贵", levelCap: 4, personality: "嫉恶如仇", innerRoom: "城门" };
+    const base = state({
+      room: { name: "锦官城", npcs: [{ name: "恶徒", levelCap: 2 }, { name: "苏唐" }, helper] },
+      innerRoomName: "城门",
+      varTree: { 世界: { 市井恶行: { active: gateActive } }, 角色: {} },
+    });
+    const tree = closeCrime(base, gateActive, { outcome: "proxy_win", helper: "福贵" }).changes.varTree(base.varTree);
+    expect(aftermathScene({ ...base, varTree: tree })).not.toBeNull();
+    const moved = { ...base, innerRoomName: "天下商行", varTree: tree };
+    expect(aftermathScene(moved)).toBeNull();
+    expect(settleAftermath(moved, "pay")).toBeNull();
+  });
+  it("带着跨地失效的事后抵达新地点时，既清掉旧事后也不吞掉新恶行", async () => {
+    const { maybeStartCrime, streetCrimeRule } = await import("./streetCrime.js");
+    const makeArrival = (time, aftermath = null) => ({
+      time,
+      room: { name: "锦官城", npcs: [{ name: "苏唐", gender: "女" }, { name: "林老板", gender: "男" }] },
+      innerRoomName: "城门",
+      char: { money: 100, special: {} },
+      varTree: { 世界: { 市井恶行: { ...(aftermath ? { aftermath } : {}) } }, 角色: {} },
+    });
+    let hitTime = null;
+    for (let t = 1; t <= 200; t += 1) {
+      if (maybeStartCrime(makeArrival(t))) { hitTime = t; break; }
+    }
+    expect(hitTime).not.toBeNull();
+    const stale = { crimeId: "c_old", helper: "福贵", win: true, temper: "嫉恶", district: "鱼定村", since: hitTime - 1, price: 30 };
+    const arrival = makeArrival(hitTime, stale);
+    const res = streetCrimeRule.run(arrival);
+    expect(res).not.toBeNull();
+    expect(res.logs?.length).toBeGreaterThan(0);
+    expect(res.crimeNarration).toBeTruthy();
+    expect(typeof res.changes?.room).toBe("function");
+    const nextTree = res.changes.varTree(arrival.varTree);
+    expect(nextTree.世界.市井恶行.aftermath).toBeNull();
+    expect(nextTree.世界.市井恶行.active).toBeTruthy();
+  });
 });
 
 describe("本系列新写的规则与视图不许预制台词", () => {

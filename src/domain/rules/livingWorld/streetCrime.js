@@ -228,7 +228,7 @@ export function aftermathScene(state) {
   const a = ledgerOf(state).aftermath;
   if (!a || a.district !== state?.room?.name) return null;
   if ((Number(state?.time) || 0) - (Number(a.since) || 0) > AFTERMATH_HOURS) return null;
-  if (!(state?.room?.npcs || []).some((n) => n?.name === a.helper)) return null;
+  if (!(state?.room?.npcs || []).some((n) => n?.name === a.helper && isNpcVisibleInInnerRoom(a.district, state?.innerRoomName ?? null, n))) return null;
   const temper = temperamentById(a.temper);
   return { ...a, temperLabel: temper.label, affordable: (Number(state?.char?.money) || 0) >= a.price };
 }
@@ -557,9 +557,25 @@ export const streetCrimeRule = {
   run(state, { firstRun, roomMap } = {}) {
     if (firstRun) return null;
     const active = ledgerOf(state).active;
-    // 事后那一桩：人走了、换了地方或过了一个时辰，就悄悄收掉
-    if (!active && ledgerOf(state).aftermath && !aftermathScene(state)) return { changes: { varTree: withLedger((l) => ({ ...l, aftermath: null })) } };
-    if (!active) return maybeStartCrime(state);
+    if (!active) {
+      // 事后那一桩：人走了、换了地方或过了时限就悄悄收掉，但不吞掉本次抵达的新恶行判定
+      const staleAftermath = Boolean(ledgerOf(state).aftermath && !aftermathScene(state));
+      const started = maybeStartCrime(state);
+      if (!staleAftermath) return started;
+      const clearAftermath = withLedger((l) => ({ ...l, aftermath: null }));
+      if (!started) return { changes: { varTree: clearAftermath } };
+      const startVarTree = started.changes?.varTree;
+      return {
+        ...started,
+        changes: {
+          ...started.changes,
+          varTree: (prev) => {
+            const cleared = clearAftermath(prev);
+            return typeof startVarTree === "function" ? startVarTree(cleared) : cleared;
+          },
+        },
+      };
+    }
     // 玩家离开案发地，或超时未选：按袖手旁观收场
     const away = state?.room?.name !== active.district;
     if (!away && (Number(state.time) || 0) < active.until) return null;
