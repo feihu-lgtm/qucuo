@@ -441,6 +441,7 @@ async function runTurnSteps(ctx, cmd, opts) {
     newConvo,
     judgeEffects,
     intimateTicket: judgeVerdict?.intimateTicket || deps.intimateTicket || null,
+    intimateGateInfo: judgePhaseOut?.intimateGateInfo || deps.intimateGateInfo || null,
     derivedRespondedNpcs: deps.derivedRespondedNpcs || null,
     intakeTargets: deps.intakeTargets || null,
     intakeRefIds: deps.intakeRefIds || null,

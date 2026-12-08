@@ -727,3 +727,83 @@ describe("空输出判败（核心律）", () => {
     expect(result.ok).not.toBe(false);
   });
 });
+
+describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () => {
+  it("extractionEnabled=false 默认单调用下，放行亲密动作在 commitRound 写入闺房心账并切换私密立绘，离场/推时即退", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const initialRoom = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
+    const initialVarTree = { 角色: { 苏唐: { 好感度: 80 } }, 世界: {}, 主角: {} };
+    initGameStore({
+      room: initialRoom,
+      char: { name: "测试主角", gender: "男", hp: [10, 10], special: { 魅力: 5, 气运: 5 }, neigong: 0, waigong: 0 },
+      varTree: initialVarTree,
+      time: 300,
+      inv: [],
+      flags: [],
+      skills: [],
+      companionState: {},
+      questProgress: {},
+      convo: [],
+      log: [],
+    });
+
+    const ai = createMockAi(['{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"delta":{}}']);
+    const ctx = createPlayTurnContext(ai, commitRound);
+    ctx.apiCfg = { ...ctx.apiCfg, extractionEnabled: false, judgePipelineEnabled: true };
+    ctx.prompt = { ...ctx.prompt, room: initialRoom, varTree: initialVarTree, time: 300, nsfwOn: true };
+    const baseCallDeps = ctx.callDeps;
+    ctx.callDeps = () => ({
+      ...baseCallDeps(),
+      room: gameStore.getState().room,
+      varTree: gameStore.getState().varTree,
+      time: gameStore.getState().time,
+      nsfwOn: true,
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+    });
+    ctx.commitDeps = (turn) => ({
+      ...turn,
+      cmd: "抱住苏唐亲吻她",
+      time: gameStore.getState().time,
+      room: gameStore.getState().room,
+      char: gameStore.getState().char,
+      inv: gameStore.getState().inv,
+      skills: gameStore.getState().skills,
+      dao: gameStore.getState().dao,
+      flags: gameStore.getState().flags,
+      questProgress: gameStore.getState().questProgress,
+      companionState: gameStore.getState().companionState,
+      convo: gameStore.getState().convo,
+      isTalk: false,
+      apiCfg: ctx.apiCfg,
+      getGameState: () => gameStore.getState(),
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+      setChar: gameActions.setChar,
+      setInv: gameActions.setInv,
+      setFlags: gameActions.setFlags,
+      setCompanionState: gameActions.setCompanionState,
+      setTime: gameActions.setTime,
+      setConvo: gameActions.setConvo,
+      setPot: gameActions.setPot,
+      setExp: gameActions.setExp,
+      setDao: gameActions.setDao,
+      setSkills: gameActions.setSkills,
+      setQuestProgress: gameActions.setQuestProgress,
+      addLog: () => {},
+    });
+
+    const res = await playTurn(ctx, "抱住苏唐亲吻她");
+    expect(res.ok).toBe(true);
+
+    const after = gameStore.getState();
+    expect(after.time).toBe(301);
+    const ledger = after.varTree?.角色?.["苏唐"]?.心账 || [];
+    expect(ledger.at(-1)).toMatchObject({ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" });
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_深夜温柔.webp");
+
+    // 离开事发据点或时间继续推进 → 立刻退出私密立绘
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
+    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, time: 302 }))).toBe("/art/npc/苏唐.webp");
+  });
+});

@@ -21,6 +21,7 @@ import { resolveFloatingItems } from "../../domain/rules/judge/floatingRelics.js
 import { questAdvanceCandidates } from "../../domain/rules/quests/questAdvanceCandidates.js";
 import { withAI } from "../ports/withAI.js";
 import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, resolveIntimateTarget } from "../../domain/rules/npc/intimacy.js";
+import { hasNoAffectionTrack } from "../../domain/rules/npc/npcTrack.js";
 import { isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
 import { INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
 import { add, set, applyWrite } from "../../domain/rules/state/applyWrite.js";
@@ -125,6 +126,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               npc: npc.name,
               note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff),
               ticket: forceIntimate ? npc.name : null,
+              noAffectionTrack: hasNoAffectionTrack(npc),
               // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。
               threshold: gate.threshold,
               affection: aff,
@@ -141,6 +143,11 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
   // D8：单调用/管线外无 intake——正则兜底先跑一道；管线内 AI 判意在 judgeTurn 前再跑。
   if (!(deps.apiCfg?.judgePipelineEnabled && deps.apiCfg?.extractionEnabled && (!isSettle || isAppeaseSettle || isGiftSettle || isLearnSettle) && !isGroupTalk)) {
     if (runIntimacyGate(null, false) === "refused") return { intimacyRefused: true, stale: false };
+    if (intimacyGateInfoOut.info) {
+      deps.intimatePromptNote = intimacyGateInfoOut.info.note;
+      if (intimacyGateInfoOut.info.ticket) deps.intimateTicket = intimacyGateInfoOut.info.ticket;
+      deps.intimateGateInfo = intimacyGateInfoOut.info;
+    }
   }
 
   if (deps.apiCfg?.judgePipelineEnabled && deps.apiCfg?.extractionEnabled && (!isSettle || isAppeaseSettle || isGiftSettle || isLearnSettle) && !isGroupTalk) {
@@ -565,5 +572,5 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
     }
   }
 
-  return { judgeVerdict, isGroupTalk, visibleNpcsPre, stale: false };
+  return { judgeVerdict, isGroupTalk, visibleNpcsPre, intimateGateInfo: intimacyGateInfoOut.info || null, stale: false };
 }

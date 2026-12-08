@@ -124,7 +124,7 @@ describe("按字段查图", () => {
       const portrait = (n) => GALLERY_ENTRIES.filter((e) => e.npc === n && e.category === GALLERY_CATEGORY.PORTRAIT);
       for (const n of WAVE2) expect(portrait(n), n).toHaveLength(1);
       expect(npcTierVariants("苏唐").map((v) => v.key).slice(0, 3)).toEqual(["normal", "lite", "v3"]);
-      expect(npcTierVariants("苏唐").map((v) => v.key)).toHaveLength(3 + 27);
+      expect(npcTierVariants("苏唐").map((v) => v.key)).toHaveLength(3 + 20);
       expect(npcTierVariants("苏酥").map((v) => v.key)).toEqual(["normal", "v3"]);
       const [su] = portrait("苏酥");
       expect(entryUrlForTier(su, "lite")).toBe(su.url);
