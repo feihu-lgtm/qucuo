@@ -28,7 +28,13 @@ export default function PersuasionScreen({ persuade, apiCfg, ownedFlags = [], pl
   const [done, setDone] = useState(null); // null | "yield" | "bribe" | "identity" | "leave"
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
+  const settledRef = useRef(false);
+  const timerRef = useRef(null);
 
+  useEffect(() => () => {
+    settledRef.current = true;
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+  }, []);
   useEffect(() => { scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight); }, [turns, busy]);
   useEffect(() => { inputRef.current?.focus(); }, [done]);
   // 每当进度变化，写回外部持久化（供存档 + 再次打开时续接）。
@@ -52,37 +58,52 @@ export default function PersuasionScreen({ persuade, apiCfg, ownedFlags = [], pl
   const unlockedCount = hintsUnlockedByGuard(guard, p.keys.length);
   const unlockedHints = p.keys.slice(0, unlockedCount).map(k => k.hint);
 
+  function scheduleFinish(payload) {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      onFinish?.(payload);
+    }, 1400);
+  }
+
   async function send() {
     const say = input.trim();
-    if (!say || busy || done) return;
+    if (!say || busy || done || settledRef.current) return;
     setInput("");
     setTurns(prev => [...prev, { who: "player", text: say }]);
     setBusy(true);
     const history = turns.map(x => ({ role: x.who === "npc" ? "assistant" : "user", content: x.text }));
     const res = await runPersuadeTurn(p, say, hitKeys, ownedFlags, history, apiCfg, guard, playerSpecial?.智谋 ?? 5, webAi);
+    if (settledRef.current) return;
     setHitKeys(res.newHitKeys);
     setGuard(res.newGuard);
     setTurns(prev => [...prev, { who: "npc", text: res.line, struck: !!res.hit }]);
     setBusy(false);
     if (res.yield) {
+      settledRef.current = true;
       setDone("yield");
-      setTimeout(() => onFinish?.({ outcome: "success", via: "talk" }), 1400);
+      scheduleFinish({ outcome: "success", via: "talk" });
     }
   }
 
   function doBribe() {
-    if (!canBribe || playerMoney < p.bribe || done) return;
+    if (!canBribe || playerMoney < p.bribe || done || settledRef.current) return;
+    settledRef.current = true;
     setTurns(prev => [...prev, { who: "player", text: `（掏出 ${p.bribe} 两银子推过去）` }, { who: "npc", text: "……话不必多说，事我替你办了。" }]);
     setDone("bribe");
-    setTimeout(() => onFinish?.({ outcome: "success", via: "bribe", cost: p.bribe }), 1400);
+    scheduleFinish({ outcome: "success", via: "bribe", cost: p.bribe });
   }
   function doIdentity() {
-    if (!canIdentity || done) return;
+    if (!canIdentity || done || settledRef.current) return;
+    settledRef.current = true;
     setTurns(prev => [...prev, { who: "player", text: `（亮出${p.identity}的身份）` }, { who: "npc", text: "原来是您，失敬。这事好说。" }]);
     setDone("identity");
-    setTimeout(() => onFinish?.({ outcome: "success", via: "identity" }), 1400);
+    scheduleFinish({ outcome: "success", via: "identity" });
   }
   function leave() {
+    if (done || settledRef.current) return;
+    settledRef.current = true;
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
     setDone("leave");
     onFinish?.({ outcome: "leave", via: "leave" });
   }

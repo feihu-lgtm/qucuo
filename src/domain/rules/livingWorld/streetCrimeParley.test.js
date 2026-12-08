@@ -111,4 +111,29 @@ describe("借刀", () => {
   it("与他同去打完，收场写并肩出手", () => {
     expect(closeCrime(stateOf(), active, { outcome: "brave_win", helper: "铁伯" }).logs[0].text).toContain("你与铁伯并肩出手");
   });
+  it("嫉恶如仇的侠义旁人不被误筛为恶徒", async () => {
+    const { borrowCandidates } = await import("./streetCrime.js");
+    const st = withBystanders({
+      room: {
+        name: "鱼定村",
+        npcs: [
+          { name: active.perp, levelCap: 3 },
+          { name: "苏唐" },
+          { name: "裴炽野", archetype: "chivalrous", brief: "剑客，嫉恶如仇", levelCap: 5 },
+          { name: "泼皮张三", title: "泼皮" },
+        ],
+      },
+    });
+    expect(borrowCandidates(st, active).map((c) => c.name)).toEqual(["裴炽野"]);
+  });
+  it("玩家走到同城别的子房间后，不能再借原房间的旁人", async () => {
+    const { borrowCandidates } = await import("./streetCrime.js");
+    const innerActive = { ...active, district: "锦官城", inner: "城门" };
+    const st = stateOf({
+      room: { name: "锦官城", npcs: [{ name: active.perp, levelCap: 3 }, { name: "苏唐" }, { name: "铁伯", levelCap: 4 }] },
+      innerRoomName: "天下商行",
+      varTree: { 世界: { 市井恶行: { active: innerActive } } },
+    });
+    expect(borrowCandidates(st, innerActive)).toEqual([]);
+  });
 });
