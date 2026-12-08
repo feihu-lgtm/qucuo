@@ -76,7 +76,7 @@ export function promiseFromLetter(state, npcName, meet, { at } = {}) {
     sentAt: time, arriveAt, leaveAt: arriveAt + WAIT_TURNS, status: "pending",
     answer: "accept", reason: "", replied: true, origin: "letter", kind: "date", agenda,
   };
-  const summary = `${npcName}在信里约你${whenText}到${placeText}相见，要${agenda.text}。`;
+  const summary = `${npcName}在信里约你${whenText}到${placeText}相见，要${agenda.text}${meet.matter && meet.matter !== agenda.text ? `（信里说：${meet.matter}）` : ""}。`;
   const lead = Math.ceil((arriveAt - now) / 2);
   return {
     entry,
