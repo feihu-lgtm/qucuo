@@ -6,8 +6,9 @@ import NpcAvatar from "../../components/NpcAvatar.jsx";
 import { styles } from "./duelShared.js";
 import { THEME_VARS } from "../../../utils/theme.js";
 import { useArtTier } from "../../../store/sessionUiStore.js";
+import { HeartFire } from "./Breakthrough.jsx";
 
-export default function DuelTopBar({ npc, playerHp, playerEnergy, npcHp, npcEnergy, round }) {
+export default function DuelTopBar({ npc, playerHp, playerEnergy, npcHp, npcEnergy, round, heartFire = [0, 0], playerFormName = null, npcFormName = null, npcOmen = false }) {
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const playerHpPct = (playerHp[0] / playerHp[1]) * 100;
   const npcHpPct = (npcHp[0] / npcHp[1]) * 100;
@@ -18,6 +19,7 @@ export default function DuelTopBar({ npc, playerHp, playerEnergy, npcHp, npcEner
         <HpBar pct={playerHpPct} color={"var(--accent)"} />
         <div style={styles.hpText}>{playerHp[0]}/{playerHp[1]}</div>
         <EnergyDots value={playerEnergy[0]} color={"var(--accent)"} />
+        <HeartFire value={heartFire[0]} form={playerFormName} />
       </div>
       <div style={styles.vsBadge(THEME_VARS)}>第{round}回合</div>
       <div style={{ ...styles.sideInfo, textAlign: "right" }}>
@@ -28,6 +30,7 @@ export default function DuelTopBar({ npc, playerHp, playerEnergy, npcHp, npcEner
         <HpBar pct={npcHpPct} color="var(--red-soft)" />
         <div style={styles.hpText}>{npcHp[0]}/{npcHp[1]}</div>
         <EnergyDots value={npcEnergy[0]} color="var(--red-soft)" right />
+        <HeartFire value={heartFire[1]} form={npcFormName} omen={npcOmen} right />
       </div>
     </div>
   );

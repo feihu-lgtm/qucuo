@@ -17,4 +17,23 @@ export const BATTLE_TUNE = Object.freeze({
   lowHpPenalty: 0.1, // 自身气血不足四分之一
   lowHpLine: 0.25,
   victimAffectionOnFlee: -5, // 市井恶行里临阵脱逃，受害者好感
+  // 破境（第二期）
+  heartFireMax: 100,
+  heartFirePerHpPct: 1, // 自己每掉气血上限的 1% → +1
+  heartFireBlock: 8, // 守招应对成功
+  heartFireInterrupt: 6, // 状态招施加成功
+  heartFireHit: 3, // 出招命中
+  heartFireDuelStart: 20, // 生死相搏或宿敌在场，开局
+  nuMuAtkMul: 1.3, // 金刚怒目 外功 +30%
+  nuMuShieldRatio: 0.2, // 护体罡气：气血上限 20%
+  nuMuDefensePenalty: 1.15, // 守招减伤少一成五 → 守招回合所受伤害 ×1.15
+  diMeiEnergyCap: 13, // 菩萨低眉 真气上限 +3
+  diMeiRegen: 1, // 每回合多回 1 点真气
+  diMeiAtkMul: 0.9, // 外功 −10%
+  stillWaterTurns: 3, // 止水
+  chenKeMax: 5, // 沉疴至多 5 层
+  jingHongMinMul: 1.2, // 惊鸿一式：攻招威力倍率至少 1.2
+  jingHongMul: 1.25, // 再乘 1.25
+  jingHongEnergyCut: 2, // 真气少耗 2（至少 1）
+  npcBreakHpLine: 0.5, // 对手破境：气血低于一半且心火满
 });

@@ -6,6 +6,7 @@ import { MoveButton } from "./MoveButton.jsx";
 import { TYPE_ICON, styles } from "./duelShared.js";
 import { THEME_VARS } from "../../../utils/theme.js";
 import BattleGates from "./BattleGates.jsx";
+import { BreakthroughBar } from "./Breakthrough.jsx";
 
 // 胜负标语与收尾按钮按战斗性质分档（#667）：切磋是点到为止（不伤人命，但赢了照样有战利品）；地宫遭遇战与镇宫首领战
 // 是真打，赢了即清场/通关——沿用「切磋已分胜负」会让玩家以为没打出结果。
@@ -22,6 +23,7 @@ export default function DuelOpPanel({
   moveset, playerEnergy, playerDefenseBroken, onSelectMove, onInspect,
   battleItems, onUseItem,
   gates = null, onWithdraw, endNote = null,
+  canBreak = false, formOptions = [], onBreak, jingHongPending = false,
   npcMovesetLocal, revealedNpcMoves,
   onContinue, onClose,
 }) {
@@ -55,6 +57,8 @@ export default function DuelOpPanel({
             </div>
           ) : null}
           {/* BATTLE-3 四门：出招 · 锦囊 · 易位 · 抽身，原地变换（旧的可展开道具栏退役） */}
+          {/* BATTLE-3 第二期 破境：心火满时在四门上沿亮出 */}
+          <BreakthroughBar canBreak={canBreak} formOptions={formOptions} onBreak={onBreak} jingHongPending={jingHongPending} />
           <BattleGates
             moveCount={usableMoves}
             satchel={gates?.satchel}

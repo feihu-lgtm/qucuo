@@ -6,6 +6,11 @@ import { canTake, satchelView } from "../domain/rules/combat/satchel.js";
 import { rollWithdraw, selfMod, speedOf, withdrawGate, withdrawMethods, withdrawOdds } from "../domain/rules/combat/withdraw.js";
 import { seededRand } from "../utils/seededRandom.js";
 import { gameStore } from "./gameStore.js";
+export {
+  FORMS, absorbDamage, addHeartFire, eligibleForms, enterForm, formMove, formStats, heartFireFull, heartFireGain,
+  jingHong, npcBreakStep, npcForm, startingHeartFire,
+} from "../domain/rules/combat/breakthrough.js";
+export const STILL_WATER_MAX_STACKS = BATTLE_TUNE.chenKeMax;
 
 export const BACK_EXPOSED_MUL = BATTLE_TUNE.backExposedMul;
 
@@ -43,7 +48,7 @@ export function takeItemPlan(invItem, { bellyUsed = 0, pillDose = {}, round = 0,
     qiluan ? "酒劲上头，气息乱了" : "",
   ].filter(Boolean);
   return {
-    ok: true, kind: e.kind, bellyCost: e.bellyCost, armRebirth: e.armRebirth,
+    ok: true, kind: e.kind, bellyCost: e.bellyCost, armRebirth: e.armRebirth, heartFire: e.heartFire || 0,
     pre: {
       hpRestore: e.hpRestore, energyRestore: e.energyRestore, dispel: e.dispel, dispelMarks: e.dispelMarks, qiluan,
       note: `你${e.kind === "丹药" ? "服下" : "吃下"}「${invItem.name}」${bits.length ? `，${bits.join("，")}` : ""}`,
