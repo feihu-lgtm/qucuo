@@ -89,6 +89,7 @@ function unitToSide(unit, move) {
     lastStatusApplied: unit.lastStatusApplied, counterStacks: unit.counterStacks ?? 0,
     scarKinds: unit.scarKinds, // WO-23C5 旧伤弱点透传（装配层注入，谱只读）
     manualMods: unit.manualMods || null, // COOK-12 厨艺功法战斗修正透传（先手/闪避/命中/防御/伤害/破防/暴击/状态率）
+    shield: Math.max(0, Number(unit.shield) || 0),
   };
 }
 
@@ -113,7 +114,11 @@ export function applyRebirthIfDead(unit, notes = []) {
 }
 
 function applyResultToUnit(unit, result, tag, move) {
-  const dmg = result[`damageTo${tag}`] || 0;
+  const rawDmg = result[`damageTo${tag}`] || 0;
+  const curShield = Math.max(0, Number(unit.shield) || 0);
+  const absorbed = Math.min(curShield, rawDmg);
+  const dmg = rawDmg - absorbed;
+  const nextShield = curShield - absorbed;
   const selfCost = result[`selfHpCost${tag}`] || 0;
   const hpRestore = result[`hpRestore${tag}`] || 0;
   const newHp = Math.max(0, Math.min(unit.hp[1], unit.hp[0] - dmg - selfCost + hpRestore));
@@ -148,6 +153,7 @@ function applyResultToUnit(unit, result, tag, move) {
   return {
     ...unit,
     hp: [newHp, unit.hp[1]], // 这一步的 hp 还未经过 applyEndOfTurnStatus 的状态跳动伤害，调用方随后统一处理
+    ...(unit.shield != null ? { shield: nextShield } : {}),
     energy: [newEnergy, unit.energy[1] ?? 10],
     statusSlots: newStatus,
     movesetLocal,

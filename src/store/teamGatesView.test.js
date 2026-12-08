@@ -1,3 +1,5 @@
+import { runTeamTurn } from "../domain/rules/combat/teamBattleEngine.js";
+import { MOVE_TYPE } from "../domain/rules/combat/moveTypes.js";
 import { describe, expect, it } from "vitest";
 import { applyTeamBreak, shareSoup, shieldPost, shieldPre, stillWaterTick, teamHeartGain, teamSatchelView, teamTakePlan, teamWithdrawView } from "./teamGatesView.js";
 
@@ -36,12 +38,33 @@ describe("双打抽身与破境", () => {
     expect(out.every((u) => u.energy[0] === u.energy[1])).toBe(true);
     expect(out[0].baseAtk).toBe(26);
   });
-  it("护体罡气垫上又折回，按实吃伤害扣罡气", () => {
-    const pre = shieldPre([unit("player", 50)], "player", 20);
-    const hit = [{ ...pre[0], hp: [pre[0].hp[0] - 30, pre[0].hp[1]] }];
-    const { allies, shield } = shieldPost(hit, "player", 20, 50);
-    expect(allies[0].hp).toEqual([40, 100]);
-    expect(shield).toBe(0);
+  it("护体罡气独立记扣：同回合受伤并回血时护盾与血量不串账，且不垫高最大气血", () => {
+    const ally = unit("player", 50, { side: "ally", movesetLocal: [], special: { 体魄: 5, 根骨: 5, 身法: 5 } });
+    const foe = unit("enemy", 100, { side: "enemy", baseAtk: 10, movesetLocal: [], special: { 体魄: 5, 根骨: 5, 身法: 9 } });
+    const pre = shieldPre([ally], "player", 20);
+    // 不垫高 hp[1]，保持真实最大气血 100
+    expect(pre[0].hp).toEqual([50, 100]);
+    expect(pre[0].shield).toBe(20);
+    const turn = runTeamTurn(pre, [foe], {
+      player: { move: { id: "heal", name: "自疗", type: MOVE_TYPE.STATUS, fromItem: true, energyCost: 0, baseDamageMultiplier: 0, hpRestore: 0.12 }, targetId: "enemy" },
+      enemy: { move: { id: "hit", name: "轻击", type: MOVE_TYPE.ATTACK, energyCost: 0, baseDamageMultiplier: 1 }, targetId: "player" },
+    });
+    const { allies, shield } = shieldPost(turn.updatedAlly, "player", 20);
+    // 受到 10 点伤害由 20 点护盾全吃（剩 10 护盾），自疗回 12 血 → 气血涨到 62
+    expect(allies[0].hp).toEqual([62, 100]);
+    expect(shield).toBe(10);
+    expect(allies[0].shield).toBeUndefined();
+  });
+  it("同回合暗器受三掷上限约束；行动者吃饱时只要有存活友方能吃仍可点选喂人", () => {
+    const dark = { name: "焦糊断肠羹", darkDish: true };
+    expect(teamTakePlan(dark, "a", { throwsUsed: 2 }).ok).toBe(true);
+    expect(teamTakePlan(dark, "b", { throwsUsed: 3 }).ok).toBe(false);
+
+    const meal = { name: "烤羊腿", tags: ["食品"], consumable: { hpRestore: 0.2 } };
+    const blockedAlone = teamSatchelView([meal], [], "player", { bellyByUnit: { player: 3, leopard: 0 } });
+    expect(blockedAlone.tabs.膳食[0].ok).toBe(false);
+    const canFeedAlly = teamSatchelView([meal], [], "player", { bellyByUnit: { player: 3, leopard: 0 }, aliveAllyIds: ["player", "leopard"] });
+    expect(canFeedAlly.tabs.膳食[0].ok).toBe(true);
   });
   it("止水罩全场积沉疴；心火按全队掉血算", () => {
     expect(stillWaterTick([unit("x", 50)])[0].statusSlots.mark).toEqual({ name: "沉疴", stacks: 1 });
