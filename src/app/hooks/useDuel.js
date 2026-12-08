@@ -19,7 +19,7 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
-import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene } from "../../domain/rules/livingWorld/streetCrime.js";
+import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene, parleyFailedResult, parleyTerms, rollParley } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
@@ -339,7 +339,7 @@ export function useDuel({
     if (result.factId) aiSummarizeFact(result.factId, result.cue);
   }, { feature: "duel.finish" }), [duelingNpc, pendingQuestBranch, noteAction, addLog, jotNote, aiSummarizeFact, setDuelingNpc, setPendingQuestBranch, narrator, apiCfg]);
 
-  // BATTLE-2 三路抉择：见义勇为 1v1、袖手旁观双方自己打、助纣为虐 2v1，三条路都打一架收场。
+  // BATTLE-2 四路抉择：见义勇为 1v1、交涉（说和掷成算 / 破财消灾）、袖手旁观双方自己打、助纣为虐 2v1。
   const chooseCrime = useCallback((choice) => applyResult(featureCtx(), () => {
     const scene = crimeScene(gameStore.getState());
     if (!scene) return;
@@ -351,8 +351,28 @@ export function useDuel({
       const closed = closeCrime(gameStore.getState(), scene.active, { outcome: "standby" });
       applyResult(featureCtx(), closed);
       narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+    } else if (choice === CRIME_CHOICES.PARLEY_REASON || choice === CRIME_CHOICES.PARLEY_PAY) {
+      // 交涉落地：成算与价钱都由系统定，叙事只照收场事实写
+      if (!scene.canParley) return;
+      const state = gameStore.getState();
+      const terms = parleyTerms(state, scene.active);
+      if (choice === CRIME_CHOICES.PARLEY_PAY) {
+        if (!terms.affordable) { addLog([{ t: "sys", text: `  你摸了摸钱袋，凑不出${terms.price}两，这条路走不通。` }]); return; }
+        const closed = closeCrime(state, scene.active, { outcome: "parley_pay", price: terms.price });
+        applyResult(featureCtx(), closed);
+        narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+        return;
+      }
+      if (rollParley(scene.active, terms.odds)) {
+        const closed = closeCrime(state, scene.active, { outcome: "parley_reason" });
+        applyResult(featureCtx(), closed);
+        narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+        return;
+      }
+      applyResult(featureCtx(), parleyFailedResult(scene.active));
+      handleNpcDuel(scene.perpNpc, { lethal: true, autoProceedAfterLook: true });
     }
-  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg]);
+  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
