@@ -4,6 +4,8 @@
 //   「行程」页签：完整列表——距开始不足 6 时辰标黄、进入等候时段且人不在约定处标红、arrived 标绿、missed 灰置保留 3 日。
 // 老约会无 kind 视作 date；分号掌柜驻店钉点（shopKey）不是行程，不列。只读不写。
 import { getDistrictAnchor } from "../domain/rules/map/innerMap.js";
+import { upcomingNpcBirthdays } from "../domain/rules/letters/festivalCalendar.js";
+import { missingContactAlerts } from "../domain/rules/letters/dailyBond.js";
 
 export const ITINERARY_TOP_MAX = 3;
 // 时间口径（PR #962 Review 修）：存档 time / arriveAt / leaveAt 是「格」，一日 24 格 = 12 时辰，2 格合 1 时辰
@@ -82,8 +84,29 @@ function ceremonyItems(state) {
     });
 }
 
+function birthdayItems(state) {
+  return upcomingNpcBirthdays(state).map((b) => ({
+    id: b.id, source: "birthday", kind: "festival", kindLabel: ITINERARY_KIND_LABEL.festival,
+    npcName: b.npcName, questId: null, origin: "npc_birthday",
+    district: null, inner: null, place: "",
+    note: b.note, startAt: b.startAt, endAt: null, status: "pending",
+    hoursLeft: ticksToShichen(b.startAt - (Number(state?.time) || 0)),
+    hoursToEnd: null, replied: false,
+  }));
+}
+
+function missingItems(state) {
+  return missingContactAlerts(state).map((m) => ({
+    id: m.id, source: "missing", kind: "missing", kindLabel: ITINERARY_KIND_LABEL.missing,
+    npcName: m.npcName, questId: null, origin: "missing_contact",
+    district: m.district, inner: null, place: placeOf(m.district, null),
+    note: m.note, startAt: m.startAt, endAt: null, status: "pending",
+    hoursLeft: null, hoursToEnd: null, replied: false,
+  }));
+}
+
 export function itineraryView(state) {
-  const items = [...rendezvousItems(state), ...ceremonyItems(state)]
+  const items = [...rendezvousItems(state), ...ceremonyItems(state), ...birthdayItems(state), ...missingItems(state)]
     .map((it) => ({ ...it, tone: it.source === "ceremony" ? "arrived" : toneOf(it, state) }));
   const order = { late: 0, arrived: 1, soon: 2, normal: 3, missed: 4 };
   const all = [...items].sort((a, b) => order[a.tone] - order[b.tone] || a.startAt - b.startAt);

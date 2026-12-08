@@ -1,3 +1,7 @@
+import { scanFestivalReasons } from "./festivalCalendar.js";
+import { scanWorldNewsReasons } from "./worldNews.js";
+import { scanDailyBondReasons } from "./dailyBond.js";
+
 // MAIL-2 来信事由队列（设计稿《鸿雁千里与活世界书信系统合稿终版》§三、§11.3）：
 // 系统先定频道与事由、再交 AI 现写正文。十四种事由各归一个频道；三类名额：
 //   事务信（催办 / 邀约 / 约会 / 契约）、主动信（节令 / 传闻 / 羁绊 / 趣味菜单 / 寒暄）、急报与丧讯（单列）。
@@ -103,7 +107,8 @@ export function pickLetters(candidates, { varTree, day }) {
 
 // 事由来源：MAIL-3 起各批（催办 / 邀约 / 节令 / 江湖大事 / 羁绊与趣味菜单）往这里登记扫描函数，
 // 每个 (state) => 候选数组。MAIL-2 只立框架——没有事由时 inbound 走寒暄。
-const REASON_SOURCES = [questNudgeReasons, questInviteReasons];
+// MAIL-3 / MAIL-4（催办、邀约）与 MAIL-5 / MAIL-6（节令、江湖大事、羁绊）的事由来源合在一处，按优先级统一挑
+const REASON_SOURCES = [questNudgeReasons, questInviteReasons, scanFestivalReasons, scanWorldNewsReasons, scanDailyBondReasons];
 export function collectLetterReasons(state) {
   return REASON_SOURCES.flatMap((scan) => {
     try {

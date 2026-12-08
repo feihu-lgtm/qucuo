@@ -237,6 +237,17 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       }
       // COOK-9b 分号掌柜驻店：同一落点钉人，钉不上（据点未载入/人暂不在）就留待下一拍，不作废、不涨好感。
       if (r.shopKey && (!npc || !placeAt(r, npc))) continue;
+      // 已接战的远地挑战 / 急件行程：区分「据点尚未加载」与「NPC 不可用」——
+      // 过 leaveAt 窗口正常标 missed 过期；未过窗口且目标据点未加载时留 pending 待命，玩家入城再放置。
+      const districtLoaded = room?.name === r.district || Boolean(cache[r.district]);
+      if (r.origin === "accept_duel" || r.kind === "urgent") {
+        if (time >= r.leaveAt) {
+          updates.set(r.id, { status: "missed", endedAt: time });
+          logs.push({ t: "sys", text: `  ${r.npcName}在${placeLabel(r)}候过了时辰，没等到你，自行离去了。` });
+          continue;
+        }
+        if (npc && !districtLoaded) continue;
+      }
       if (!npc || !placeAt(r, npc)) {
         updates.set(r.id, { status: "declined", endedAt: time });
         logs.push({ t: "sys", text: angry ? `  ${r.npcName}气还没消，没有赴${placeLabel(r)}之约。` : `  ${r.npcName}没能赶到${placeLabel(r)}，这一约落了空。` });

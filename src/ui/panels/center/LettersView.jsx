@@ -66,8 +66,9 @@ function RendezvousCard({ rdv }) {
   );
 }
 
-function Bubble({ msg, name, onClaim, rendezvous, onInvite, inviteOpen }) {
-  const kindLabel = msg.fromMe ? "你寄出" : msg.kind === "reply" ? `${name}回信` : `${name}来信`;
+function Bubble({ msg, name, onClaim, onAction, rendezvous, onInvite, inviteOpen }) {
+  const senderLabel = !msg.fromMe && msg.coSenders?.length > 1 ? msg.coSenders.join("、") : name;
+  const kindLabel = msg.fromMe ? "你寄出" : msg.kind === "reply" ? `${senderLabel}回信` : `${senderLabel}来信`;
   // MAIL-2：带事由的来信标频道事由（急报 / 邀约 / 节令……），寒暄不标
   const tag = msg.fromMe ? null : letterTagOf(msg);
   return (
@@ -105,6 +106,35 @@ function Bubble({ msg, name, onClaim, rendezvous, onInvite, inviteOpen }) {
         )}
         {!msg.giftItem && msg.gift && (
           <div className="letters-gift-text">{msg.fromMe ? `随信附礼「${msg.gift}」` : `随信回赠「${msg.gift}」`}</div>
+        )}
+        {!msg.fromMe && msg.moneyGift > 0 && (
+          <div className="letters-gift letters-money-gift">
+            <span className="letters-gift-main">
+              <span className="letters-gift-label">随信附银</span>
+              <span>{msg.moneyGift} 两</span>
+            </span>
+            {!msg.giftItem && msg.giftPending && (
+              <button type="button" className="entry-btn" data-variant="primary" data-size="sm" onClick={() => onClaim(msg.index)}>领取</button>
+            )}
+            {msg.moneyClaimed && <span className="letters-gift-done">已领</span>}
+          </div>
+        )}
+        {!msg.fromMe && msg.actions?.length > 0 && (
+          <div className="letters-actions">
+            {msg.actionDone
+              ? <span className="letters-action-done">已选：{msg.actionLabel || msg.actionDone}</span>
+              : msg.actions.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  className="entry-btn letters-action-btn"
+                  data-size="sm"
+                  onClick={() => onAction?.(msg.index, act.id)}
+                >
+                  {act.label}
+                </button>
+              ))}
+          </div>
         )}
       </div>
     </div>
@@ -179,8 +209,16 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
       <div className="letters-messages">
         {thread.length === 0 && <div className="letters-empty">还没有和{name}通过信。写一封吧，信鸽认得路。</div>}
         {thread.map((msg) => (
-          <Bubble key={`${msg.index}-${msg.turn}`} msg={msg} name={name} rendezvous={rendezvous} onClaim={(index) => pigeonHandlers?.claimLetterGift?.(name, index)}
-            inviteOpen={inviteOpen(msg)} onInvite={(letterId, answer) => pigeonHandlers?.answerInvite?.(letterId, answer)} />
+          <Bubble
+            key={`${msg.index}-${msg.turn}`}
+            msg={msg}
+            name={name}
+            rendezvous={rendezvous}
+            onClaim={(index) => pigeonHandlers?.claimLetterGift?.(name, index)}
+            onAction={(index, actionId) => pigeonHandlers?.resolveLetterAction?.(name, index, actionId)}
+            inviteOpen={inviteOpen(msg)}
+            onInvite={(letterId, answer) => pigeonHandlers?.answerInvite?.(letterId, answer)}
+          />
         ))}
         <div ref={endRef} />
       </div>

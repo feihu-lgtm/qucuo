@@ -14,6 +14,7 @@ import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurers
 import { NPC_POOL } from "../../domain/data/npc/npcPool.js";
 import { LETTER_REASONS, collectLetterReasons, dayOf, pickLetters } from "../../domain/rules/letters/reasons.js";
 import { penFallbackLine, penProfileOf } from "../../domain/rules/letters/penProfile.js";
+import { SNOWSTORM_DELAY_TICKS, isSnowstormSealed } from "../../domain/rules/letters/worldNews.js";
 
 // 可调参数：每 12 格（6 时辰，一日 24 格）抽一次；45% 中；同一写信人 48 格（2 日）
 // 冷却；任一封落地后 24 格（1 日）内不再来新信；来信箱存最近 60 封。
@@ -109,14 +110,46 @@ export function queueInboundLetter(state, rng = Math.random) {
   const day = dayOf(state.time);
   const [reasoned] = pickLetters(collectLetterReasons(state), { varTree: state.varTree, day });
   if (reasoned) {
-    const { delay } = pigeonDelayShichen(state, reasoned.npcName);
+    const { delay, loc } = pigeonDelayShichen(state, reasoned.npcName);
+    const stormExtra = isSnowstormSealed(state) && (delay > 1 || (loc && loc !== state.room?.name)) ? SNOWSTORM_DELAY_TICKS : 0;
+    const arriveTime = state.time + delay * 2 + stormExtra;
     const head = reasoned.parts[0];
     const id = `letter_in_${reasoned.npcName}_${state.time}`;
+    const giftItem = reasoned.parts.find((p) => p.giftItem)?.giftItem || null;
+    const actions = reasoned.parts.find((p) => p.actions?.length)?.actions || null;
+    const coSenders = reasoned.parts.find((p) => p.coSenders?.length)?.coSenders || null;
+    const rawItinerary = reasoned.parts.find((p) => p.itinerary)?.itinerary || null;
+    // 大雪封山顺延寄达时刻时，同步顺延定时邀约窗口（startAt / endAt），防止信未送到便先过期；
+    // 保留原有效期跨度，玩家若在顺延后的 endAt 之后才点应约，仍正常判过期。
+    const itinerary = rawItinerary && stormExtra > 0
+      ? (() => {
+        const span = rawItinerary.endAt != null
+          ? Math.max(1, Number(rawItinerary.endAt) - Number(rawItinerary.startAt ?? state.time))
+          : null;
+        return {
+          ...rawItinerary,
+          ...(rawItinerary.startAt != null ? { startAt: Math.max(arriveTime, Number(rawItinerary.startAt) + stormExtra) } : {}),
+          ...(rawItinerary.endAt != null ? { endAt: Math.max(arriveTime + span, Number(rawItinerary.endAt) + stormExtra) } : {}),
+        };
+      })()
+      : rawItinerary;
+    const smithyTrial = reasoned.parts.find((p) => p.smithyTrial)?.smithyTrial || null;
+    const recipeName = reasoned.parts.find((p) => p.recipeName)?.recipeName || null;
+    const tastingKind = reasoned.parts.find((p) => p.tastingKind)?.tastingKind || null;
+    const moneyGift = reasoned.parts.reduce((sum, p) => sum + (Number(p.moneyGift) || 0), 0);
     return queueLetterChanges({
-      id, letterId: id, npcName: reasoned.npcName, arriveTime: state.time + delay * 2, sentAt: state.time,
+      id, letterId: id, npcName: reasoned.npcName, arriveTime, sentAt: state.time,
       channel: reasoned.channel, reason: reasoned.reason, reasonKey: head.reasonKey || null,
       priority: LETTER_REASONS[reasoned.reason].priority,
       facts: { summary: reasoned.parts.map((p) => p.facts?.summary).filter(Boolean).join("；") },
+      ...(giftItem ? { giftItem } : {}),
+      ...(actions ? { actions } : {}),
+      ...(coSenders ? { coSenders } : {}),
+      ...(itinerary ? { itinerary } : {}),
+      ...(smithyTrial ? { smithyTrial } : {}),
+      ...(recipeName ? { recipeName } : {}),
+      ...(tastingKind ? { tastingKind } : {}),
+      ...(moneyGift > 0 ? { moneyGift } : {}),
       ...(head.meta ? { meta: head.meta } : {}), // MAIL-3/4：催办 / 邀约挂的任务信息（questId、段、封次……）
     }, day);
   }
@@ -230,6 +263,11 @@ export function inboundLetterResult(state, letter, aiText, rng = Math.random) {
     return applyInboundLetter(state, letter, text, { giftItem: smithyTrialGift(letter), skipFavorLedger: true });
   }
   const text = ok ? aiText : inboundFallbackLine(state, letter, rng);
+  // MAIL-5 / MAIL-6：系统定好的节礼/奇物/心意确定性随信（不因 AI 失败丢失），走 letterId 幂等锁
+  if (letter?.giftItem) {
+    const fixedGift = { ...letter.giftItem, id: letter.giftItem.id || `letter_gift_${letter.id}`, letterId: letter.letterId || letter.id, equipped: false };
+    return applyInboundLetter(state, letter, text, { giftItem: fixedGift, skipFavorLedger: true });
+  }
   return applyInboundLetter(state, letter, text, { giftItem: ok ? rollInboundGift(state, letter.npcName, rng) : null });
 }
 
@@ -262,16 +300,34 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         const cur = chars[npcName] || {};
         chars[npcName] = {
           ...cur,
-          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
+          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(letter.itinerary ? { itinerary: letter.itinerary } : {}), ...(letter.recipeName ? { recipeName: letter.recipeName } : {}), ...(letter.tastingKind ? { tastingKind: letter.tastingKind } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift), moneyClaimed: false } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.来信待发 = (世界.来信待发 || []).filter((pending) => pending.id !== id);
         世界.来信箱 = [
           // pactMeta 透传（WO-22B-P1）：契约信的事由/期限/酬谢随信入箱，
           // 供 P4 来信 prompt 换块与 UI 取用；非契约信无此字段不污染旧形状。
-          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.meta ? { meta: letter.meta, facts: letter.facts } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
+          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.meta ? { meta: letter.meta, facts: letter.facts } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
+        if (letter.itinerary?.district && !letter.itinerary.requireAccept) {
+          const itId = `itinerary_${id}`;
+          const prevDates = Array.isArray(世界.约会) ? 世界.约会 : [];
+          if (!prevDates.some((d) => d?.id === itId)) {
+            世界.约会 = [...prevDates, {
+              id: itId,
+              npcName,
+              kind: letter.itinerary.kind || "festival",
+              origin: letter.reason || "letter",
+              district: letter.itinerary.district,
+              inner: letter.itinerary.inner || null,
+              note: letter.itinerary.note || "",
+              arriveAt: letter.itinerary.startAt ?? letter.arriveTime + 6,
+              leaveAt: letter.itinerary.endAt ?? letter.arriveTime + 48,
+              status: "pending",
+            }];
+          }
+        }
         const next = registerFact({ ...previous, 角色: chars, 世界 }, fact, letter.arriveTime);
         return promise ? registerFact(promise.varTree(next), promise.fact, letter.arriveTime) : next;
       },
@@ -281,6 +337,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
       { t: "item", text: `  🕊 一只信鸽落下，${npcName}捎来一封信。`, standalone: true },
       { t: "narrator", text: `  「${npcName}来信」${text}`, standalone: true, letterFrom: npcName, letterBody: text },
       ...(opts.giftItem ? [{ t: "item", text: `  🎁 随信捎来「${opts.giftItem.name}」（${opts.giftItem.quality}），到书信里领取。` }] : []),
+      ...(Number(letter.moneyGift) > 0 ? [{ t: "item", text: `  💰 随信捎来银两 ${Number(letter.moneyGift)} 两，到书信里领取。` }] : []),
       ...(promise ? promise.logs : []),
     ],
     note: opts.note === false ? undefined : {

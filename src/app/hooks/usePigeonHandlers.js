@@ -8,6 +8,7 @@ import {
   pigeonDelayShichen as pigeonDelayShichenLogic,
   sendPigeonLetter as sendPigeonLetterLogic,
   claimLetterGift as claimLetterGiftLogic,
+  resolveLetterAction as resolveLetterActionLogic,
   markLettersReadFrom as markLettersReadFromLogic,
 } from "../../features/pigeon/logic.js";
 import { sendRendezvousLetter } from "../../features/pigeon/rendezvous.js";
@@ -56,6 +57,11 @@ export function usePigeonHandlers({
     applyPigeonResult(claimLetterGiftLogic(gameStore.getState(), npcName, index));
   }, { feature: "pigeon.claimGift" }), [applyPigeonResult, captureUndo]);
 
+  const resolveLetterAction = useCallback((npcName, index, actionId) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyPigeonResult(resolveLetterActionLogic(gameStore.getState(), npcName, index, actionId));
+  }, { feature: "pigeon.letterAction" }), [applyPigeonResult, captureUndo]);
+
   const markLettersRead = useCallback((npcName) => applyResult(featureCtx(), () => {
     const res = markLettersReadFromLogic(gameStore.getState(), npcName);
     if (res.changes) applyResult(featureCtx(), res, { feature: "pigeon.lettersRead", background: true });
@@ -87,6 +93,7 @@ export function usePigeonHandlers({
     handleCollectPigeons,
     handlePostSend,
     claimLetterGift,
+    resolveLetterAction,
     markLettersRead,
     sendRendezvous,
     answerInvite,
