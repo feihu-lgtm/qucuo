@@ -157,7 +157,7 @@ describe("COOK-14 中原 80 道名菜与 7 位中原宗师大厨", () => {
   it("7 位中原宗师大厨入驻 MASTER_CHEFS（总计 36 位），32 道亲授 masterId 全部有效且支持多师合授", () => {
     expect(ZHONGYUAN_MASTER_CHEFS).toHaveLength(7);
     expect(MASTER_CHEFS).toHaveLength(36);
-    for (const name of ["孔德明", "周文渊", "赵九鼎", "秦大勺", "梁广生", "雷烈火", "林海潮"]) {
+    for (const name of ["孔令仪", "周清漪", "赵明凰", "秦红勺", "梁玉盏", "雷湘君", "林海棠"]) {
       expect(resolveMasterChef(name), name).toBeTruthy();
     }
     for (const r of ZY_RECIPES.filter((x) => x.unlockType === "master_teach")) {
@@ -165,12 +165,12 @@ describe("COOK-14 中原 80 道名菜与 7 位中原宗师大厨", () => {
       if (r.coMasterId) expect(resolveMasterChef(r.coMasterId), `${r.id} coMasterId`).toBeTruthy();
       for (const cm of r.coMasterIds || []) expect(resolveMasterChef(cm), `${r.id} coMasterIds`).toBeTruthy();
     }
-    // 验多师合授（RCP-280 岭南山海百鲜聚宝盆：梁广生 / 林海潮 / 雷烈火）
+    // 验多师合授（RCP-280 岭南山海百鲜聚宝盆：梁玉盏 / 林海棠 / 雷湘君）
     const baseState = { varTree: { 世界: { 灶艺: {} } } };
-    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "梁广生").ok).toBe(true);
-    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "林海潮").ok).toBe(true);
-    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "雷烈火").ok).toBe(true);
-    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "孔德明").ok).toBe(false);
+    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "梁玉盏").ok).toBe(true);
+    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "林海棠").ok).toBe(true);
+    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "雷湘君").ok).toBe(true);
+    expect(unlockMasterTeachRecipe(baseState, "RCP-280", "孔令仪").ok).toBe(false);
   });
 });
 
