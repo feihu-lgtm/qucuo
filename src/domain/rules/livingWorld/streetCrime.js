@@ -131,7 +131,9 @@ export function crimeScene(state) {
   const perpNpc = npcs.find((n) => n?.name === active.perp) || null;
   const victimNpc = npcs.find((n) => n?.name === active.victim) || null;
   if (!perpNpc || !victimNpc) return null;
-  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim, canParley: active.parley !== "failed" };
+  // 说和不成之后只剩迎战一条路（取消迎战按 parley_backdown 收场），不再回到四路菜单
+  const parleyFailed = active.parley === "failed";
+  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim && !parleyFailed, canParley: !parleyFailed, parleyFailed };
 }
 
 // ── 交涉：晓之以理看魅力、智谋、威望、善缘对上恶徒品阶，成算一成到八成半；
@@ -171,11 +173,12 @@ export function parleyFailedResult(active) {
 const backfillKeyOf = (active) => `crime:${active.id}`;
 
 // 说书人现场一段的请求：事实种子 + 双方人设；成品不预制。
-export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "" } = {}) {
+export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "", peaceful = false } = {}) {
   const type = CRIME_BY_ID[active?.type];
   const group = OUTLAW_BY_ID[active?.outlaw];
   const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
-  const sys = phase === "start"
+  const peacefulEnd = `你是曲措乡的说书人。下面一桩市井恶行已经由主角出面交涉平息，经过由系统定好。用白话古文写一段六十到一百二十字，写主角怎么开口说和或掏钱打发、行凶者怎么罢手离开、受害者怎样脱了身。这件事没有动手，不写打斗，不写谁胜谁负，也不写谁与谁结仇。照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
+  const sys = phase !== "start" && peaceful ? peacefulEnd : phase === "start"
     ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${active?.minorVictim ? "受害者是孩子，只写险境，不写伤害细节。" : ""}${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」），不写任何数字。只输出正文。`
     : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const user = [
@@ -279,6 +282,7 @@ const bumpAffection = (角色, name, delta, extra = {}) => {
 //   brave_win / brave_lose   见义勇为打赢 / 打输（交涉不成转来的同此）
 //   parley_reason            晓之以理劝住了（不结仇）
 //   parley_pay               破财消灾（opts.price 两，不结仇）
+//   parley_backdown          说和不成后又不肯动手（取消了那一场），恶行得逞，照样结仇
 //   standby                   袖手旁观（含超时未选），双方自己打
 //   abet_win / abet_lose     助纣为虐二打一打赢 / 打输
 // 旧档兼容：win → brave_win，lose → brave_lose，ignored → standby。
@@ -318,6 +322,10 @@ export function closeCrime(state, active, { outcome = "standby", price = 0 } = {
       { t: "affection", text: `  💗 ${active.victim}欠下你一份人情，好感 +6` },
       { t: "sys", text: "  破财消灾，善缘 +1" },
     );
+  } else if (out === "parley_backdown") {
+    fact = active.minorVictim
+      ? `你说和不成，又收手退开，${active.victim}自己趁乱挣脱跑了`
+      : `你说和不成，又收手退开，${active.perp}得逞而去`;
   } else if (out === "brave_win") {
     fact = active.members?.length
       ? `你见义勇为，打赢了${active.perp}一伙，救下${active.victim}，${active.members.join("、")}四散而逃`
@@ -384,7 +392,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0 } = {
       ...(active.transient ? { room: (prev) => ({ ...prev, npcs: (prev?.npcs || []).filter((n) => n?.name !== active.perp) }) } : {}),
     },
     logs,
-    crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc, victimNpc, phase: "end", outcomeFact: fact }) },
+    crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc, victimNpc, phase: "end", outcomeFact: fact, peaceful: parleyed }) },
   };
 }
 
