@@ -98,7 +98,7 @@ describe("hookCalls parity with legacy requests", () => {
       const kindNoun = KIND_NOUN[kind] || "随身物品";
       const sys = `你是曲措乡这个武侠世界的说书人，现在玩家想仔细端详一件${kindNoun}。
 用 3-5 句话、章回说书人口吻描述这个${kindLabel}的来历、外观或效用，符合当前世界观（澜湄雪域、曲措乡）。不需要 JSON，不需要更新任何状态，纯文本即可。
-如果给出了品质和数值信息，请在描述里自然地体现这个品阶应有的分量感（品质越高描述越有气势），但不要机械地报数字。`;
+如果给出了品质和数值信息，请在描述里自然地体现这个品阶应有的分量感（品质越高描述越有气势），但不要机械地报数字。不用冒号破折号，若有人物开口一律用直角引号「」直接包住原话，禁无引号逗号转述。`;
       let prompt = kind === "skill"
         ? `功法名称：${name}${extra ? `，当前修炼进度：${extra}` : ""}`
         : kind === "pigeon"
@@ -155,7 +155,7 @@ describe("hookCalls parity with legacy requests", () => {
   });
 
   it("crafting.appraise matches legacy gamble inspect prompt and options", async () => {
-    const expectedSys = `你是曲措乡这个武侠世界的说书人。玩家在天都镇玉石料场端详一块未开的赌石，请一位老师傅的口吻看皮相石。用3-5句章回说书人口吻，把下面的看皮线索演成一段相石评语（可用"雾""砂""蟒带"等行话），只说表象与吉凶暗示，绝不断言内里种水成色，绝不编造线索之外的判断。纯文本，不要JSON。`;
+    const expectedSys = `你是曲措乡这个武侠世界的说书人。玩家在天都镇玉石料场端详一块未开的赌石，请一位老师傅的口吻看皮相石。用3-5句章回说书人口吻，把下面的看皮线索演成一段相石评语（可用"雾""砂""蟒带"等行话），只说表象与吉凶暗示，绝不断言内里种水成色，绝不编造线索之外的判断。不用冒号破折号，若老师傅开口说话一律用直角引号「」直接包住原话，禁无引号逗号转述。纯文本，不要JSON。`;
     const clues = [
       { skinLabel: "黑乌砂", skinClue: "砂粒紧实带隐约松花", changKouHint: "似莫西沙老坑料", mistHint: "切口隐见白雾" },
       { skinLabel: "黄盐砂", skinClue: "皮厚微糙", changKouHint: "", mistHint: "" },

@@ -52,6 +52,7 @@ export function registerDomainCalls() {
     },
   });
 
+  // B类纯台词：PersuasionScreen.jsx 以聊天气泡直接渲染 line，故保留不带引号
   definePrompt("block", "persuasion.turn.sys", {
     label: "说服交锋系统指令",
     slot: "sys",

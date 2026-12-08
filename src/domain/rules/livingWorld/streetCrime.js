@@ -139,8 +139,8 @@ export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null
   const group = OUTLAW_BY_ID[active?.outlaw];
   const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
   const sys = phase === "start"
-    ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${active?.minorVictim ? "受害者是孩子，只写险境，不写伤害细节。" : ""}${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，不写任何数字。只输出正文。`
-    : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号。只输出正文。`;
+    ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${active?.minorVictim ? "受害者是孩子，只写险境，不写伤害细节。" : ""}${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」），不写任何数字。只输出正文。`
+    : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const user = [
     `地点：${[active?.district, active?.inner].filter(Boolean).join("·")}`,
     `恶行：${type?.label || ""}。${type ? type.seedCue(active.perp, active.victim) : ""}`,

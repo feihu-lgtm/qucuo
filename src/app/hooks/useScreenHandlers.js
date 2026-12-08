@@ -155,7 +155,7 @@ export function useScreenHandlers({
       favor: Number(cur.varTree?.角色?.[npc.name]?.好感度 ?? 0), ask: askStoryteller,
     }).then((r) => {
       if (!r || isGameEpochStale(epoch)) return;
-      addLog([{ t: "desc", text: `  ${r.speaker}：“${r.line}”` }]);
+      addLog([{ t: "desc", text: `  ${r.speaker}：「${r.line}」` }]);
       featureCtx().io?.jotNote?.({ text: `${r.speaker}见你回来接她，说道：“${r.line}”`, owner: [r.speaker] });
     }).catch(() => {});
   }, { feature: "npc.recallCompanion" }), [captureUndo]);

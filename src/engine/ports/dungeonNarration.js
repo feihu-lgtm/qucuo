@@ -6,7 +6,7 @@ import { askStoryteller, hasApiKey } from "./storyteller.js";
 const SYSTEM_PROMPT = [
   "你是武侠MUD《天都·曲措》的江湖说书人。",
   "请根据当前地宫探索节点的既定事实，用简练克制的水墨武侠笔触补写1到2句环境氛围与动作细节（不超过70字）。",
-  "不得改动胜负、伤害或掉落结果，不输出标题、序号或括号注释。",
+  "不得改动胜负、伤害或掉落结果，不输出标题、序号或括号注释；不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话，禁无引号逗号转述。",
 ].join("\n");
 
 export async function narrateDungeonEvent({ dungeonName, floorName, nodeTitle, summary }) {

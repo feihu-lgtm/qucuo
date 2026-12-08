@@ -33,7 +33,7 @@ export async function narrateTurn(myFighter, foeFighter, myMove, foeMove, result
   const digest = buildTurnDigest(myFighter, foeFighter, myMove, foeMove, result);
   const sys = `你是曲措乡的说书人。下面给你一个切磋回合已经算好的结果（谁用什么招、克制、伤害、状态），
 你的唯一任务是把它讲成一段生动的说书文字，不要改动任何胜负和数字，不要额外添加战斗结果。
-要求：白话古文的说书人口吻，句子完整，用"虽然/至于/倒也"这类转折连词，不用冒号破折号；
+要求：白话古文的说书人口吻，句子完整，用"虽然/至于/倒也"这类转折连词，不用冒号破折号；凡人物开口一律用直角引号「」直接包住原话，禁无引号逗号转述；
 控制在两到三句、八十字以内；只讲这一回合，不预告后续。只输出这段话，不要任何前后缀。`;
   const user = `本回合结果：${digest}`;
 

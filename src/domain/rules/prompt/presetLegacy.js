@@ -2,6 +2,7 @@
 import { loadCopy } from "../../../copy/loadCopy.js";
 
 const legacyWenfengV2 = loadCopy("wenfengLegacy.txt");
+const legacyWenfengV3 = loadCopy("wenfengLegacyV3.txt");
 
 export const LEGACY_DEFAULT_CONTENT = {
   genrules: [
@@ -43,6 +44,7 @@ export const LEGACY_DEFAULT_CONTENT = {
 - 比喻须新颖具体，禁陈腐喻体（"涟漪""惊雷""潮水""投石入湖"等）
 - 禁"不是X，而是Y"，直接说Y；形容词副词不连用，单段成语≤2个`,
     legacyWenfengV2,
+    legacyWenfengV3,
   ],
 };
 

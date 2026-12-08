@@ -292,8 +292,8 @@ export function cookMeal(state, {
   const place = buildingName || "灶房";
   const ending = shareRule ? "玩家把菜分给了灶外流民，又盛一碗请严九斤尝。" : darkPacked ? "这锅馊坏的黑暗料理没人吃得下，玩家盛出打包收了起来。" : "玩家随即趁热吃了。";
   const settle = freestyle
-    ? `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这几样本无成法，全凭灶上灵机——请你给这道菜起个贴切的名字（不超过七字，要见料性、见手法），并就其色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号。${ending}`
-    : `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这一番炮制，做出一道「${dish.name}」。请就这道菜的色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号。${ending}`;
+    ? `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这几样本无成法，全凭灶上灵机——请你给这道菜起个贴切的名字（不超过七字，要见料性、见手法），并就其色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号、人物开口用直角引号「」直引禁无引号逗号转述。${ending}`
+    : `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这一番炮制，做出一道「${dish.name}」。请就这道菜的色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号、人物开口用直角引号「」直引禁无引号逗号转述。${ending}`;
   const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${shareRule ? "分赠给了流民与严九斤" : darkPacked ? "馊坏难咽，盛出打包入包" : "趁热吃了"}${busySnack ? `；苏唐在旁并行备了一碟「${busySnack.name}」` : ""}`;
   const settle2 = busySnack
     ? `${settle}与此同时，苏唐在旁边的自用小灶上并行备出一碟「${busySnack.name}」（${busySnack.desc}），不叨扰主厨——请就这双灶并行的烟火气再补一两句，收在她盖碟搁篮的小动作上。`
