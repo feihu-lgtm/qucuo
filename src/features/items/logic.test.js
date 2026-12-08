@@ -172,8 +172,8 @@ describe("PR #941 Devin Review 追修回归", () => {
   it("除狗不理包子配方外，其余 18 份新配方卷轴均已登记至 ITEM_DISTRIBUTION 商铺来源", async () => {
     const { RECIPES } = await import("../../domain/rules/economy/cooking.js");
     const { ITEM_DISTRIBUTION } = await import("../../domain/data/items/distribution.js");
-    const purchasable = RECIPES.filter((r) => r.requiresUnlock && r.scrollName !== "狗不理包子配方");
-    expect(purchasable).toHaveLength(18);
+    const purchasable = RECIPES.filter((r) => r.requiresUnlock && !r.noShopRandom && r.scrollName !== "狗不理包子配方");
+    expect(purchasable).toHaveLength(138);
     for (const r of purchasable) {
       const entry = ITEM_DISTRIBUTION[r.scrollName];
       expect(entry, r.scrollName).toBeTruthy();

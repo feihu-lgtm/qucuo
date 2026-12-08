@@ -32,7 +32,7 @@ describe("cooking · 配方裁决 matchRecipe", () => {
 
   it("每道配方都能被自己的料×技法复现（未学会的专属配方不提前匹配，学会后精确命中）", () => {
     const allUnlocked = RECIPES.filter((r) => r.requiresUnlock).map((r) => r.name);
-    expect(allUnlocked.length).toBe(19);
+    expect(allUnlocked.length).toBe(219);
     for (const r of RECIPES) {
       if (r.requiresUnlock) {
         expect(matchRecipe(r.materials, r.technique, [])).toBeNull();
@@ -254,7 +254,7 @@ describe("cooking · 自由组合保底 genericDishEffect", () => {
 
 describe("cooking · 风物志 INGREDIENT_LORE", () => {
   it("食材调味料都有风物白描（AI 出菜的想象依据）", () => {
-    expect(Object.keys(INGREDIENT_LORE)).toHaveLength(65); // 原 31 件 + COOK-3 西蜀豆花庄移植 34 件
+    expect(Object.keys(INGREDIENT_LORE)).toHaveLength(165); // 原 31 件 + COOK-3 西蜀豆花庄移植 34 件
     for (const [name, lore] of Object.entries(INGREDIENT_LORE)) {
       expect(name.length, `${name} 名字非空`).toBeGreaterThan(0);
       expect(lore.length, `${name} 风物志非空`).toBeGreaterThan(0);

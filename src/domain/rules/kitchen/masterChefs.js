@@ -1,0 +1,297 @@
+// COOK-11 全图 29 位授艺大厨档案（十八厨侠 + 苏唐 + 10 位区域镇店大厨）与大厨亲授解锁通道。
+// 不改写 CHEF_ROSTER（18 厨侠硬锁），以只读扩展层补齐 10 位区域镇店名厨的 npc.culinary 档案，
+// 确保全部 80 道 master_teach 菜谱的 masterId / coMasterId 均可解析到有效大厨，并支持纯函数亲授解锁。
+import { CHEF_ROSTER } from "./chefRoster.js";
+import { cookLedgerOf } from "../economy/cookArt.js";
+import { RECIPES } from "../economy/cooking.js";
+
+// 10 位区域镇店/游方名厨（补齐十八厨侠与苏唐之外的八域授艺大厨）
+export const REGIONAL_MASTER_CHEFS = Object.freeze([
+  {
+    id: "hua_jieyu",
+    name: "花解语",
+    epithet: "百花门药膳女厨",
+    gender: "女",
+    region: "YUN",
+    faction: "百花门",
+    districts: ["百花楼"],
+    role: "百花门药膳女厨",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["鲜香", "清淡"],
+      techniques: ["蒸", "煨", "煎"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "duan_yushao",
+    name: "段玉勺",
+    epithet: "云岭游方名厨",
+    gender: "男",
+    region: "YUN",
+    faction: "云岭游方",
+    districts: ["大理", "天都镇"],
+    role: "云岭游方名厨",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["酱香", "甜酸"],
+      techniques: ["焖", "烤"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "long_apo",
+    name: "龙阿婆",
+    epithet: "黔山酸厨",
+    gender: "女",
+    region: "GUI",
+    faction: "五仙教外镇",
+    districts: ["雾隐寨", "黑风寨"],
+    role: "黔山酸厨",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["酸辣", "麻辣"],
+      techniques: ["烤", "炖", "煨"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "shen_yanweng",
+    name: "沈盐翁",
+    epithet: "盐帮灶神",
+    gender: "男",
+    region: "CHU",
+    faction: "锦官盐帮",
+    districts: ["锦官城", "天都镇"],
+    role: "盐帮灶神",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["麻辣", "鲜香"],
+      techniques: ["爆", "灼", "炒"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "lan_gupo",
+    name: "蓝蛊婆",
+    epithet: "五仙毒膳长老",
+    gender: "女",
+    region: "DIA",
+    faction: "五仙教",
+    districts: ["雾隐寨"],
+    role: "五仙毒膳长老",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["怪味", "酸辣"],
+      techniques: ["凉拌", "炸", "炖"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: true,
+    }),
+  },
+  {
+    id: "yu_han",
+    name: "玉罕",
+    epithet: "傣家火塘厨娘",
+    gender: "女",
+    region: "DIA",
+    faction: "滇南傣寨",
+    districts: ["雾隐寨", "百花楼"],
+    role: "傣家火塘厨娘",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["酸辣", "鲜香"],
+      techniques: ["凉拌", "烤", "焖"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "luosang_danba",
+    name: "洛桑丹巴",
+    epithet: "萨迦御膳师",
+    gender: "男",
+    region: "ZAN",
+    faction: "萨迦世家",
+    districts: ["喇嘛庙", "琼隆古墟"],
+    role: "萨迦御膳师",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["酱香", "糊辣"],
+      techniques: ["烤", "煨"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "luobu_seng",
+    name: "罗布僧",
+    epithet: "喇嘛庙斋堂首座",
+    gender: "男",
+    region: "ZAN",
+    faction: "喇嘛庙",
+    districts: ["喇嘛庙"],
+    role: "喇嘛庙斋堂首座",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["清淡", "甜"],
+      techniques: ["蒸", "炖"],
+      taboos: ["荤腥", "酒"],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "wuyunna",
+    name: "乌云娜",
+    epithet: "漠北帐王厨",
+    gender: "女",
+    region: "MEN",
+    faction: "跑马会北营",
+    districts: ["大草甸"],
+    role: "漠北帐王厨",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["鲜香", "酱香"],
+      techniques: ["烩", "煨", "蒸"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+  {
+    id: "gulina",
+    name: "古丽娜",
+    epithet: "丹霞风月掌勺",
+    gender: "女",
+    region: "XIY",
+    faction: "丹霞城",
+    districts: ["丹霞城", "焚风渡"],
+    role: "丹霞风月掌勺",
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: ["甜酸", "椒麻", "甜"],
+      techniques: ["焖", "凉拌", "烘"],
+      taboos: [],
+      chefTier: 4,
+      judgeWeight: 1.5,
+      weirdoDarkLover: false,
+    }),
+  },
+]);
+
+const SU_TANG_CHEF = Object.freeze({
+  id: "su_tang",
+  name: "苏唐",
+  epithet: "溪边灶伴",
+  gender: "女",
+  region: "KAN",
+  faction: "鱼定村",
+  districts: ["鱼定村"],
+  role: "溪边小屋灶伴·酿酒厨娘",
+  culinary: Object.freeze({
+    role: "mentor",
+    flavors: ["甜酸", "糟香", "家常"],
+    techniques: ["炖", "烧", "酿"],
+    taboos: [],
+    chefTier: 3,
+    judgeWeight: 1.0,
+    weirdoDarkLover: false,
+  }),
+});
+
+// 全图 29 位具名授艺大厨（18 厨侠 + 苏唐 + 10 位区域镇店大厨）
+export const MASTER_CHEFS = Object.freeze([
+  ...CHEF_ROSTER.map((c) => Object.freeze({
+    id: c.key,
+    name: c.name,
+    epithet: c.epithet,
+    gender: c.gender,
+    faction: c.faction,
+    districts: c.districts,
+    role: c.role,
+    culinary: Object.freeze({
+      role: "mentor",
+      flavors: [...(c.flavors || [])],
+      techniques: [...(c.techniques || [])],
+      taboos: [],
+      chefTier: c.key === "gu_xuanyi" || c.key === "yu_wei" ? 5 : 4,
+      judgeWeight: c.key === "yu_wei" ? 2.0 : 1.5,
+      weirdoDarkLover: c.key === "tang_wuwei",
+    }),
+  })),
+  SU_TANG_CHEF,
+  ...REGIONAL_MASTER_CHEFS,
+]);
+
+export const MASTER_CHEF_BY_ID = Object.freeze(Object.fromEntries(MASTER_CHEFS.map((c) => [c.id, c])));
+export const MASTER_CHEF_BY_NAME = Object.freeze(Object.fromEntries(MASTER_CHEFS.map((c) => [c.name, c])));
+
+export function resolveMasterChef(idOrName) {
+  if (!idOrName) return null;
+  return MASTER_CHEF_BY_ID[idOrName] || MASTER_CHEF_BY_NAME[idOrName] || null;
+}
+
+// 大厨亲授解锁：校验菜谱为 master_teach 且授课大厨匹配 masterId / coMasterId，
+// 幂等写入 varTree.世界.灶艺.unlockedRecipes（与 PR #941 背包研读同源账本）。
+export function unlockMasterTeachRecipe(state, recipeOrId, masterIdOrName) {
+  const recipe = typeof recipeOrId === "object" && recipeOrId
+    ? recipeOrId
+    : RECIPES.find((r) => r.id === recipeOrId || r.name === recipeOrId);
+  if (!recipe || recipe.unlockType !== "master_teach") {
+    return { ok: false, reason: "not_master_teach" };
+  }
+  const master = resolveMasterChef(masterIdOrName);
+  if (!master) return { ok: false, reason: "unknown_master" };
+  if (master.id !== recipe.masterId && master.id !== recipe.coMasterId) {
+    return { ok: false, reason: "master_mismatch", expected: recipe.masterId };
+  }
+  const ledger = cookLedgerOf(state);
+  const prevUnlocked = Array.isArray(ledger.unlockedRecipes) ? ledger.unlockedRecipes : [];
+  if (prevUnlocked.includes(recipe.name)) {
+    return {
+      ok: true,
+      alreadyKnown: true,
+      recipe,
+      master,
+      logs: [{ t: "sys", text: `  你早已习得「${recipe.name}」，${master.name}微微颔首，不再重述。` }],
+    };
+  }
+  return {
+    ok: true,
+    alreadyKnown: false,
+    recipe,
+    master,
+    changes: {
+      varTree: (previous) => {
+        const next = JSON.parse(JSON.stringify(previous || {}));
+        if (!next.世界) next.世界 = { 威望: 0 };
+        const prevLedger = cookLedgerOf({ varTree: next });
+        const prevList = Array.isArray(prevLedger.unlockedRecipes) ? prevLedger.unlockedRecipes : [];
+        const nextList = prevList.includes(recipe.name) ? prevList : [...prevList, recipe.name];
+        next.世界.灶艺 = { ...prevLedger, unlockedRecipes: nextList };
+        return next;
+      },
+    },
+    logs: [{ t: "sys", text: `  【大厨亲授】${master.name}倾囊相授「${recipe.name}」，已录入灶台菜谱。` }],
+  };
+}

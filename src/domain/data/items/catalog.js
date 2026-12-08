@@ -171,7 +171,9 @@ export const INGREDIENT_GOODS_1 = getContent("itemGroup", "INGREDIENT_GOODS").ma
 export const INGREDIENT_GOODS_2 = getContent("itemGroup", "INGREDIENT_GOODS_2").map(id => getContent("item", id));
 export const INGREDIENT_GOODS = [...INGREDIENT_GOODS_1, ...INGREDIENT_GOODS_2];
 export const CELLAR_WINE_GOODS = getContent("itemGroup", "CELLAR_WINES").map(id => getContent("item", id));
-export const RECIPE_GOODS = getContent("itemGroup", "RECIPE_GOODS").map(id => getContent("item", id));
+export const RECIPE_GOODS_1 = getContent("itemGroup", "RECIPE_GOODS").map(id => getContent("item", id));
+export const RECIPE_GOODS_2 = getContent("itemGroup", "RECIPE_GOODS_2").map(id => getContent("item", id));
+export const RECIPE_GOODS = [...RECIPE_GOODS_1, ...RECIPE_GOODS_2];
 
 // ============================================================================
 // 核心：把 catalog 条目实例化成一个完整物品对象
@@ -234,6 +236,11 @@ export function makeCatalogItem(entry) {
   if (entry.consumable) out.consumable = { ...entry.consumable };
   if (entry.tags) out.tags = [...entry.tags];
   if (Object.hasOwn(entry, "freshnessDays")) out.freshnessDays = entry.freshnessDays;
+  if (entry.recipeName) out.recipeName = entry.recipeName;
+  if (entry.recipeId) out.recipeId = entry.recipeId;
+  if (entry.unlockType) out.unlockType = entry.unlockType;
+  if (entry.masterId) out.masterId = entry.masterId;
+  if (entry.noShopRandom) out.noShopRandom = true;
   // 表里双轨：innerName/innerDesc 等 inner* 字段随实例走，展示层按 nsfwOn 换层
   for (const key of Object.keys(entry)) {
     if (/^inner[A-Z]/.test(key)) out[key] = entry[key];

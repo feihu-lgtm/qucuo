@@ -3,6 +3,7 @@
 // （likes 文本/ faction / archetype）推导，同一 NPC 任何时候推导结果一致。
 // 逐人判定是「同桌不同口味与禁忌」验收硬标准的唯一出处。
 import { isMeatSeasoning, pouchZoneOf } from "../economy/pouch.js";
+import { MASTER_CHEF_BY_NAME } from "./masterChefs.js";
 
 // ── 味型偏好关键词 → 味型 id（命中先后有序，取前两条）─────────────────
 const FLAVOR_HINTS = Object.freeze([
@@ -53,6 +54,12 @@ export function deriveTaboos(npc) {
 }
 
 // 完整口味档案（§8 diner 行子集：flavors/techs/cravings/taboos/weirdoDarkLover）
+const FLAVOR_NAME_TO_ID = Object.freeze({
+  清淡: "qingdan", 麻辣: "mala", 酸辣: "suanla", 甜酸: "tiansuan", 甜: "tian",
+  鲜香: "xianxiang", 家常: "jiachang", 鱼香: "yuxiang", 酱香: "jiangxiang",
+  椒麻: "jiaoma", 红油: "hongyou", 糟香: "zaoxiang", 怪味: "guaiwei", 糊辣: "hula",
+});
+
 export function deriveCulinaryProfile(npc) {
   const text = `${npc?.likes || ""}　${npc?.fullBio || ""}`;
   const flavors = [];
@@ -65,13 +72,33 @@ export function deriveCulinaryProfile(npc) {
     if (re.test(text) && !techs.includes(id)) techs.push(id);
     if (techs.length >= 2) break;
   }
+  const preset = npc?.culinary || (npc?.name ? MASTER_CHEF_BY_NAME[npc.name]?.culinary : null);
+  if (preset) {
+    if (!flavors.length && Array.isArray(preset.flavors)) {
+      for (const f of preset.flavors) {
+        const fid = FLAVOR_NAME_TO_ID[f] || f;
+        if (fid && !flavors.includes(fid)) flavors.push(fid);
+        if (flavors.length >= 2) break;
+      }
+    }
+    if (!techs.length && Array.isArray(preset.techniques)) {
+      for (const t of preset.techniques) {
+        if (t && !techs.includes(t)) techs.push(t);
+        if (techs.length >= 2) break;
+      }
+    }
+  }
+  const taboos = deriveTaboos(npc);
+  if (Array.isArray(preset?.taboos)) {
+    for (const tb of preset.taboos) if (tb && !taboos.includes(tb)) taboos.push(tb);
+  }
   return {
-    role: "diner",
+    role: preset?.role || "diner",
     flavors,
     techs,
     cravings: [], // 点名食材由 ⟦心愿⟧ 动态通道覆盖，静态档案不猜
-    taboos: deriveTaboos(npc),
-    weirdoDarkLover: /怪味|黑暗料理/.test(text),
+    taboos,
+    weirdoDarkLover: /怪味|黑暗料理/.test(text) || !!preset?.weirdoDarkLover,
   };
 }
 
