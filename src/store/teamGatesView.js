@@ -11,18 +11,36 @@ import { gameStore } from "./gameStore.js";
 
 export const THROW_LIMIT = 3;
 
-// 锦囊：丹药、膳食两页（按下令者的腹余、丹毒算），再加暗器一页（每场至多三掷）
-export function teamSatchelView(playerInv, usedItems, unitId, { bellyByUnit = {}, doseByUnit = {}, throwsUsed = 0 } = {}) {
+// 锦囊：丹药、膳食两页（只要场上至少一名存活友方可用即可点选喂人），再加暗器一页（每场至多三掷）
+export function teamSatchelView(playerInv, usedItems, unitId, { bellyByUnit = {}, doseByUnit = {}, throwsUsed = 0, aliveAllyIds = null } = {}) {
   const view = satchelView(playerInv, usedItems, { bellyUsed: bellyByUnit[unitId] || 0, pillDose: doseByUnit[unitId] || {} });
+  const targets = Array.isArray(aliveAllyIds) && aliveAllyIds.length ? aliveAllyIds : [unitId];
+  const refineEntries = (entries = []) => entries.map((entry) => {
+    if (entry.ok) return entry;
+    const altId = targets.find((id) => id !== unitId && canTake(entry.item, {
+      bellyUsed: bellyByUnit[id] || 0,
+      dose: (doseByUnit[id] || {})[entry.item.name] || 0,
+    }).ok);
+    if (!altId) return entry;
+    const altGate = canTake(entry.item, {
+      bellyUsed: bellyByUnit[altId] || 0,
+      dose: (doseByUnit[altId] || {})[entry.item.name] || 0,
+    });
+    return { ...entry, ok: true, reason: "", eff: altGate.eff };
+  });
+  const tabs = Object.fromEntries(Object.entries(view.tabs).map(([k, list]) => [k, refineEntries(list)]));
   const throws = listTeamBattleItems(playerInv, usedItems)
     .filter((e) => battleItemKind(e.item) === "throw")
     .map(({ item, total }) => ({ item, total, ok: throwsUsed < THROW_LIMIT, reason: throwsUsed < THROW_LIMIT ? "" : "暗器已掷满三次", eff: { kind: "暗器", scale: 1, bellyCost: 0 } }));
-  return { ...view, tabs: { ...view.tabs, ...(throws.length ? { 暗器: throws } : {}) } };
+  return { ...view, tabs: { ...tabs, ...(throws.length ? { 暗器: throws } : {}) } };
 }
 
-// 喂给谁吃：校验受食者的腹余与丹毒，返回按丹毒折算后的物件副本与要记的账
-export function teamTakePlan(item, eaterId, { bellyByUnit = {}, doseByUnit = {} } = {}) {
-  if (battleItemKind(item) === "throw") return { ok: true, item, kind: "暗器", heartFire: 0 };
+// 喂给谁吃：校验受食者的腹余与丹毒（暗器校验全场三掷上限），返回按丹毒折算后的物件副本与要记的账
+export function teamTakePlan(item, eaterId, { bellyByUnit = {}, doseByUnit = {}, throwsUsed = 0 } = {}) {
+  if (battleItemKind(item) === "throw") {
+    if (throwsUsed >= THROW_LIMIT) return { ok: false, reason: "暗器已掷满三次" };
+    return { ok: true, item, kind: "暗器", heartFire: 0 };
+  }
   const dose = (doseByUnit[eaterId] || {})[item.name] || 0;
   const gate = canTake(item, { bellyUsed: bellyByUnit[eaterId] || 0, dose });
   if (!gate.ok) return { ok: false, reason: gate.reason };
@@ -91,20 +109,19 @@ export function applyTeamBreak(allies, unitId, form) {
   });
 }
 
-// 护体罡气：回合前把罡气当作一截额外气血垫上，回合后按实吃伤害折回
+// 护体罡气：独立挂在 unit.shield 上，由引擎在扣血点独立扣减，不垫高 hp[1]（避免污染毒伤比例与同回合回血分摊）
 export function shieldPre(allies, unitId, shield) {
   if (!shield) return allies;
-  return allies.map((u) => (u.id === unitId && u.alive ? { ...u, hp: [u.hp[0] + shield, u.hp[1] + shield] } : u));
+  return allies.map((u) => (u.id === unitId && u.alive ? { ...u, shield } : u));
 }
-export function shieldPost(allies, unitId, shield, hpBefore) {
+export function shieldPost(allies, unitId, shield) {
   if (!shield) return { allies, shield: 0 };
   let left = shield;
   const out = allies.map((u) => {
     if (u.id !== unitId) return u;
-    const taken = Math.max(0, hpBefore + shield - u.hp[0]);
-    const used = Math.min(shield, taken);
-    left = shield - used;
-    return { ...u, hp: [Math.max(0, u.hp[0] - shield + used), u.hp[1] - shield] };
+    left = Math.max(0, Number(u.shield) || 0);
+    const { shield: _s, ...rest } = u;
+    return rest;
   });
   return { allies: out, shield: left };
 }

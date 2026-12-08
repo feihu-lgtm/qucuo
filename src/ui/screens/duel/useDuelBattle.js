@@ -129,7 +129,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   // 未使用博弈层招式的角色，这份拷贝跟原始moveset内容完全一致，不影响。
   const [playerMovesetLocal, setPlayerMovesetLocal] = useState(() => (playerMoveset || []).map(m => ({ ...m })));
   const [npcMovesetLocal, setNpcMovesetLocal] = useState(() => (npc.moveset || []).map(m => ({ ...m })));
-  const moveset = playerMovesetLocal;
+  const moveset = jingHongPending ? playerMovesetLocal.map((m) => (m && !m.fromItem ? jingHong(m) : m)) : playerMovesetLocal;
 
   const battleItems = listBattleItems(playerInv, usedItems);
   const gates = battleGatesView({
@@ -189,7 +189,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       // 装备只补招式没有的那些字段——mergeMoveWithEquip 见下方 helper。
       let playerMoveEquipped = mergeMoveWithEquip(playerMove, playerEquipEffects);
       // 破境：当回合第一招化惊鸿一式；入相后招式冠相字
-      if (jingHongPending && !playerMove.fromItem) playerMoveEquipped = jingHong(playerMoveEquipped);
+      if (jingHongPending && !playerMove.fromItem && !playerMoveEquipped.jingHong) playerMoveEquipped = jingHong(playerMoveEquipped);
       playerMoveEquipped = formMove(playerMoveEquipped, pForm?.form);
       // 战前餐 moveMul：给攻击类招式的倍率加一截"武功发挥更强"（服药构造的疗伤型
       // 状态招不是攻击、不受影响）。
@@ -200,7 +200,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         move: playerMoveEquipped, special: playerEffSpecial, waigong: playerChar.waigong, neigong: playerChar.neigong,
         baseAtk: playerBaseAtk, equipAtk: playerEquipAtk, equipDef: playerEquipDef, hp: hpNow, energy: energyNow, statusSlots: statusNow,
         lastCounterSuccess: playerLastCounter, pendingAtkBonus: playerPendingAtk, costPenalty: playerCostPenalty?.value ?? 0,
-        lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null,
+        lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null, shield: pForm?.shield || 0,
       };
       // NPC 侧：如果 NPC 带了已装备的具名 carriedItems（有 effect 的），同样叠进它的招式
       const npcEquipEffects = mergeItemEffects((npc.carriedItems || []).filter(i => i.equipped && i.effect));
@@ -209,7 +209,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         move: npcMoveEquipped, special: npc.special, waigong: npc.waigong, neigong: npc.neigong,
         baseAtk: Math.round((npc.baseAtk || 0) * formStats(nForm?.form).atkMul), equipAtk: npc.equipAtk, equipDef: npc.equipDef, hp: npcHp, energy: npcEnergy, statusSlots: npcStatus,
         lastCounterSuccess: npcLastCounter, pendingAtkBonus: npcPendingAtk, costPenalty: npcCostPenalty?.value ?? 0,
-        lastStatusApplied: npcLastStatusApplied, counterStacks: npcCounterStacks,
+        lastStatusApplied: npcLastStatusApplied, counterStacks: npcCounterStacks, shield: nForm?.shield || 0,
         // WO-23C5：宿敌谱 active entry 旧伤属性（谱只读，战斗中不变，逐回合照账查）
         scarKinds: scarKindsOfNemesis(gameStore.getState().varTree?.世界?.宿敌谱, nemesisFactionOf(npc), npc.name),
       };

@@ -48,7 +48,8 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
       result.counterTriggered = true;
     }
     const attackerHp = loserSide.hp?.[0] ?? 1;
-    const preemptiveKill = winnerMove.onCounterSuccessPreemptive && counterDmg >= attackerHp;
+    const attackerShield = loserSide.shield || 0;
+    const preemptiveKill = winnerMove.onCounterSuccessPreemptive && Math.max(0, counterDmg - attackerShield) >= attackerHp;
     if (winnerIsA) {
       result.damageToB += counterDmg;
       result.damageToA = preemptiveKill ? 0 : finalReduced;

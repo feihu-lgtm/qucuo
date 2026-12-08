@@ -65,7 +65,9 @@ export function formMove(move, form) {
 // 惊鸿一式：破境当回合第一招
 export function jingHong(move) {
   if (!move || move.fromItem) return move;
-  const out = { ...move, name: `惊鸿·${move.name}`, jingHong: true, energyCost: Math.max(1, (Number(move.energyCost) || 0) - T.jingHongEnergyCut) };
+  const origCost = Number(move.energyCost) || 0;
+  const energyCost = origCost <= 0 ? 0 : Math.max(1, origCost - T.jingHongEnergyCut);
+  const out = { ...move, name: `惊鸿·${move.name}`, jingHong: true, energyCost };
   if (move.type === MOVE_TYPE.ATTACK) out.baseDamageMultiplier = Math.max(Number(move.baseDamageMultiplier) || 1, T.jingHongMinMul) * T.jingHongMul;
   return out;
 }
