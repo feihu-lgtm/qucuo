@@ -34,7 +34,9 @@ export function withdrawOdds({ mySpeed, foeSpeed, attempts = 1, lethal = false, 
 const SMOKE_RE = /烟丸|烟遁/;
 
 // 可用的抽身法：抽身而退（按公式）、烟遁（身上有烟丸，必成）、策马（坐骑在场，加二成）
-export function withdrawMethods({ baseOdds, inv = [], usedItems = [], hasMount = false } = {}) {
+// lethal：生死相搏时策马加成后同样封顶八成五，不能凭坐骑必走（Devin Review）
+export function withdrawMethods({ baseOdds, inv = [], usedItems = [], hasMount = false, lethal = false } = {}) {
+  const cap = lethal ? BATTLE_TUNE.lethalCap : 1;
   const left = (re) => {
     const have = (inv || []).filter((it) => it && re.test(String(it.name || ""))).map((it) => it.name);
     const name = have.find((n) => have.filter((x) => x === n).length > usedItems.filter((u) => u === n).length);
@@ -43,7 +45,7 @@ export function withdrawMethods({ baseOdds, inv = [], usedItems = [], hasMount =
   const out = [{ id: "run", label: "抽身而退", odds: baseOdds, cost: "退不成白费一回合，对方攻招打在背后空门" }];
   const smoke = left(SMOKE_RE);
   if (smoke) out.push({ id: "smoke", label: "烟遁", odds: 1, cost: `耗一枚${smoke}`, itemName: smoke });
-  if (hasMount) out.push({ id: "mount", label: "策马", odds: Math.min(1, baseOdds + BATTLE_TUNE.mountBonus), cost: "退不成坐骑替你挨这一招" });
+  if (hasMount) out.push({ id: "mount", label: "策马", odds: Math.min(cap, baseOdds + BATTLE_TUNE.mountBonus), cost: "退不成坐骑替你挨这一招" });
   return out;
 }
 

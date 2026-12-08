@@ -16,12 +16,17 @@ export const BACK_EXPOSED_MUL = BATTLE_TUNE.backExposedMul;
 
 export const fightKindOfNpc = (npc) => (npc?.lethal ? "lethal" : npc?.forcedHostile || (npc?.hostile && !npc?.spar) ? "hostile" : "spar");
 
-// 一个什么也不做的空招：服丹进膳、抽身未成的这一回合都出它，对方照常出手
+// 一个什么也不做的空招：服丹进膳、抽身未成的这一回合都出它，对方照常出手。
+// noEquipEffects 阻止把铁网僧袍反弹等招式级装备特效混进空招，同时保留被动护甲防御与免控/复活。
 export function idleMove(name) {
-  return { id: "__idle", name, type: MOVE_TYPE.STATUS, fromItem: true, energyCost: 0, baseDamageMultiplier: 0 };
+  return { id: "__idle", name, type: MOVE_TYPE.STATUS, fromItem: true, noEquipEffects: true, energyCost: 0, baseDamageMultiplier: 0 };
 }
 
-export function battleGatesView({ npc, playerChar, kind = "spar", playerInv, usedItems = [], bellyUsed = 0, pillDose = {}, playerHp, playerStatus, withdrawAttempts = 0 }) {
+function isPearlNpc(npc) {
+  return Boolean(npc && (npc.name === "珍珠" || npc.name === "夏明珠" || npc.id === "companion_pearl"));
+}
+
+export function battleGatesView({ npc, playerChar, kind = "spar", playerInv, usedItems = [], bellyUsed = 0, pillDose = {}, playerHp, playerStatus, withdrawAttempts = 0, hasMount: hasMountOverride } = {}) {
   const satchel = satchelView(playerInv, usedItems, { bellyUsed, pillDose });
   const fightKind = fightKindOfNpc(npc);
   const gate = withdrawGate({ kind, fightKind, npc, statusSlots: playerStatus });
@@ -29,20 +34,25 @@ export function battleGatesView({ npc, playerChar, kind = "spar", playerInv, use
     mySpeed: speedOf(playerChar), foeSpeed: speedOf(npc), attempts: withdrawAttempts + 1,
     lethal: fightKind === "lethal", mod: selfMod(playerHp),
   });
-  const hasMount = Boolean(gameStore.getState().companionState?.pearl?.active);
-  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount }) : [];
+  // 单挑屏只有在珍珠未占出战/替补位时才会进入：只要珍珠已认主且未托管、且对手不是珍珠本人，她就能作为坐骑助你策马抽身。
+  const pearl = gameStore.getState().companionState?.pearl;
+  const hasMount = hasMountOverride !== undefined
+    ? Boolean(hasMountOverride)
+    : Boolean(pearl?.unlocked && !pearl?.stationed && !isPearlNpc(npc));
+  const methods = gate.allowed && gate.label === "抽身" ? withdrawMethods({ baseOdds, inv: playerInv, usedItems, hasMount, lethal: fightKind === "lethal" }) : [];
   return { satchel, withdraw: { ...gate, baseOdds, methods, attempts: withdrawAttempts } };
 }
 
 // 吃一件：能否吃、先于招式生效的部分、酒的气乱
-export function takeItemPlan(invItem, { bellyUsed = 0, pillDose = {}, round = 0, takenSoFar = 0 } = {}) {
+export function takeItemPlan(invItem, { bellyUsed = 0, pillDose = {}, round = 0, takenSoFar = 0, frozen = false } = {}) {
   const gate = canTake(invItem, { bellyUsed, dose: pillDose[invItem.name] || 0 });
   if (!gate.ok) return { ok: false, reason: gate.reason };
   const e = gate.eff;
+  const energyRestore = frozen ? 0 : e.energyRestore;
   const qiluan = e.qiluanChance > 0 && seededRand(Number(round) || 0, `wine:${invItem.name}:${takenSoFar}`)() < e.qiluanChance;
   const bits = [
     e.hpRestore ? `气血回了${Math.round(e.hpRestore * 100)}%` : "",
-    e.energyRestore ? `真气回了${e.energyRestore}` : "",
+    energyRestore ? `真气回了${energyRestore}` : (frozen && e.energyRestore > 0 ? "回气被封，真气未涨" : ""),
     e.dispel ? "身上的异常解了" : "",
     e.scale > 0 && e.scale < 1 ? "丹毒：药效减半" : "",
     qiluan ? "附气乱" : "",
@@ -50,7 +60,7 @@ export function takeItemPlan(invItem, { bellyUsed = 0, pillDose = {}, round = 0,
   return {
     ok: true, kind: e.kind, bellyCost: e.bellyCost, armRebirth: e.armRebirth, heartFire: e.heartFire || 0,
     pre: {
-      hpRestore: e.hpRestore, energyRestore: e.energyRestore, dispel: e.dispel, dispelMarks: e.dispelMarks, qiluan,
+      hpRestore: e.hpRestore, energyRestore, dispel: e.dispel, dispelMarks: e.dispelMarks, qiluan,
       note: `${e.kind === "丹药" ? "服" : "食"}「${invItem.name}」${bits.length ? `：${bits.join("，")}` : ""}`,
     },
   };

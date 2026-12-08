@@ -163,7 +163,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       let statusNow = playerStatus;
       if (pre) {
         hpNow = [Math.min(playerHp[1], playerHp[0] + Math.round(playerHp[1] * (pre.hpRestore || 0))), playerHp[1]];
-        energyNow = [Math.min(10, playerEnergy[0] + (pre.energyRestore || 0)), playerEnergy[1]];
+        energyNow = [Math.min(10, playerEnergy[0] + (playerFrozen ? 0 : (pre.energyRestore || 0))), playerEnergy[1]];
         if (pre.dispel) statusNow = dispelControlDrain(statusNow);
         if (pre.dispelMarks) statusNow = { ...statusNow, mark: null };
         if (pre.qiluan) statusNow = applyStatus(statusNow, "气乱");
@@ -440,7 +440,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   // 这一回合你只顾着吃，出的是一个空招，对方照常出手。
   const handleUseItem = (invItem) => {
     if (phase !== "select") return;
-    const plan = takeItemPlan(invItem, { bellyUsed, pillDose, round, takenSoFar: usedItems.length });
+    const plan = takeItemPlan(invItem, { bellyUsed, pillDose, round, takenSoFar: usedItems.length, frozen: playerFrozen });
     if (!plan.ok) return;
     handleSelectMove(idleMove(`服「${invItem.name}」`), { name: invItem.name, _armRebirth: plan.armRebirth, kind: plan.kind, bellyCost: plan.bellyCost, heartFire: plan.heartFire }, { pre: plan.pre });
   };

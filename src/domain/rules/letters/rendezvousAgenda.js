@@ -60,7 +60,46 @@ const pronOf = (state, name) => (findNpcObject(state, name)?.gender === "女" ? 
 const placeLabel = (district, inner) => (inner ? `${district}·${inner}` : district);
 const waresPrice = (ware) => Math.max(1, Math.round(priceForQuality(ware.category, ware.quality).buyPrice * 0.7));
 const stableItem = (spec, id) => ({ ...makeItem(spec), id });
-const ITEM_IN_TEXT = /把(.{1,8}?)(?:捎|送|带|交|转)/;
+const escapeRe = (s) => String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const DELIVER_VERB_SRC = "(?:交给|送给|捎给|带给|转交给|转交|递给|送到|送去|送至|捎到|捎去|捎至|带到|带去|带至|交至|转至)";
+const ITEM_BA_DELIVER_RE = new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)${DELIVER_VERB_SRC}`);
+const ITEM_BA_RE = /(?:把|将)([^，。！？、；\n]{1,10}?)(?:捎|送|带|交|转|递)/;
+const ITEM_VERB_RE = /(?:捎|送|带|转交|递|交给)(?:去|过去)?([^，。！？、；\n给到去至]{1,10}?)(?:交给|转交给|转交|送到|送去|送至|带给|捎给|递给|给|去|到|至)/;
+const NON_ITEM_RE = /^(?:一趟|个话|过来|过去|你|我|他|她|它|这|那)$/;
+
+function cleanItemText(raw, recipientName = "") {
+  let s = String(raw || "").trim().replace(/(?:过去|过来|一下|去|来)$/, "").trim();
+  if (!s || NON_ITEM_RE.test(s) || s === recipientName) return null;
+  return s;
+}
+
+// 从事由或正文中提取托付物品：优先匹配带收件人/完整交付动词的「把/将X送给Y」，再回退「送X给Y」「给Y送X」等句式。
+function itemFromText(texts, recipientName = "") {
+  const esc = recipientName ? escapeRe(recipientName) : "";
+  const baToRecipientRe = esc
+    ? new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`)
+    : null;
+  const giveToRe = esc
+    ? new RegExp(`(?:给|替|帮|向)${esc}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\n]{1,10})`)
+    : null;
+  const patterns = [
+    ...(baToRecipientRe ? [baToRecipientRe] : []),
+    ITEM_BA_DELIVER_RE,
+    ITEM_VERB_RE,
+    ...(giveToRe ? [giveToRe] : []),
+    ITEM_BA_RE,
+  ];
+  for (const rawText of texts) {
+    const text = String(rawText || "");
+    if (!text) continue;
+    for (const re of patterns) {
+      const m = text.match(re);
+      const cleaned = cleanItemText(m?.[1], recipientName);
+      if (cleaned) return cleaned;
+    }
+  }
+  return null;
+}
 
 export function inferAgendaKind(matter = "", hint = "") {
   const h = String(hint || "").trim();
@@ -70,27 +109,47 @@ export function inferAgendaKind(matter = "", hint = "") {
   return KEYWORDS.find(([, re]) => re.test(text))?.[0] || null;
 }
 
-// 托付的收件人：别处一位常驻的人（有据点、不是写信人、不是兽、没有离场标记），找不到别处就同处。
-function pickRecipient(state, from, district, rng) {
+function validResidents(state, from) {
   const flags = state?.flags || [];
-  const pool = Object.entries(RESIDENT_NPCS || {})
+  return Object.entries(RESIDENT_NPCS || {})
     .filter(([d]) => QUCUO_MAP[d])
     .flatMap(([d, list]) => (list || []).map((n) => ({ d, n })))
     .filter(({ n }) => n?.name && n.name !== from && !n.beast && !(n.goneFlags || []).some((f) => flags.includes(f)));
+}
+
+// 托付的收件人：别处一位常驻的人（有据点、不是写信人、不是兽、没有离场标记），找不到别处就同处。
+function pickRecipient(state, from, district, rng) {
+  const pool = validResidents(state, from);
   const away = pool.filter(({ d }) => d !== district);
   const list = away.length ? away : pool;
   return list.length ? list[Math.floor(rng() * list.length)] : null;
 }
 
-// 信里点到名的常驻者（事由优先，其次正文），当托付的收件人。
+// 信里点到名的常驻者（按 texts 顺序先解事由再解正文：每段优先匹配明确收件语境，其次该段唯一点名的常驻者），当托付的收件人。
 function recipientFromText(state, from, texts) {
-  const flags = state?.flags || [];
-  const residents = Object.entries(RESIDENT_NPCS || {})
-    .filter(([d]) => QUCUO_MAP[d])
-    .flatMap(([d, list]) => (list || []).map((n) => ({ d, n })))
-    .filter(({ n }) => n?.name && n.name !== from && !n.beast && !(n.goneFlags || []).some((f) => flags.includes(f)));
-  for (const text of texts) {
-    const hit = residents.filter(({ n }) => String(text || "").includes(n.name)).sort((a, b) => b.n.name.length - a.n.name.length)[0];
+  const residents = validResidents(state, from);
+  const sorted = [...residents].sort((a, b) => b.n.name.length - a.n.name.length);
+  for (const rawText of texts) {
+    const text = String(rawText || "");
+    if (!text) continue;
+    const targeted = sorted.find(({ n }) => {
+      const esc = escapeRe(n.name);
+      return new RegExp(`(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`).test(text)
+        || new RegExp(`${esc}(?:手上|手里|那里|那儿|处|亲启)`).test(text);
+    });
+    if (targeted) return targeted;
+    const mentioned = [];
+    for (const r of sorted) {
+      if (text.includes(r.n.name) && !mentioned.some((m) => m.n.name.includes(r.n.name))) {
+        mentioned.push(r);
+      }
+    }
+    if (mentioned.length === 1) return mentioned[0];
+  }
+  for (const rawText of texts) {
+    const text = String(rawText || "");
+    if (!text) continue;
+    const hit = sorted.find(({ n }) => text.includes(n.name));
     if (hit) return hit;
   }
   return null;
@@ -105,8 +164,8 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
     const to = recipientFromText(state, npcName, [matter, letterText]) || pickRecipient(state, npcName, district, rng);
     if (!to) kind = "gift";
     else {
-      const named = (String(matter).match(ITEM_IN_TEXT) || String(letterText).match(ITEM_IN_TEXT) || [])[1];
-      const item = named ? named.trim() : ERRAND_ITEMS[Math.floor(rng() * ERRAND_ITEMS.length)];
+      const named = itemFromText([matter, letterText], to.n.name);
+      const item = named || ERRAND_ITEMS[Math.floor(rng() * ERRAND_ITEMS.length)];
       const reward = 20 + 5 * Math.floor(rng() * 9);
       return { kind, label: AGENDA_KINDS.errand.label, params: { to: to.n.name, toDistrict: to.d, item, reward },
         text: `托你把${item}捎到${to.d}，交到${to.n.name}手上，事成酬银${reward}两` };
