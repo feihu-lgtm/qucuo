@@ -36,7 +36,7 @@ describe("物品获得卡挂缩略图", () => {
     expect(out.match(/class="item-thumb /g)).toHaveLength(2);
     expect(out).toContain("攻 88");
     expect(out).toContain("身法 +1");
-    expect(out).toContain("大卡▼");
+    expect(out).toContain("一行 ⇄ 大卡"); // 点一下原地换成大卡，不在下面展开
   });
 
   it("天机落账卡：物品回执带缩略图，武学回执不带", () => {
