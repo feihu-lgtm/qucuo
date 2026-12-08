@@ -176,4 +176,3 @@ describe("Review 回归：成品装备、具名货架、固定货架、试刀兵
     expect(readFileSync("src/domain/rules/npc/npcGeneration.js", "utf8")).toMatch(/!i\.noRandomDrop/);
   });
 });
-
