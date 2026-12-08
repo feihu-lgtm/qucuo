@@ -172,9 +172,9 @@ export function rollParley(active, odds) {
 // ── 借刀：请在场旁人替你出手。成算看魅力、智谋（说服）、对方对你的好感、对方与恶徒的品阶差；
 // 每人只掷一次，掷不中可以当面说服一回（对话不耗时辰，说服界面同任务说服）；说动之后，
 // 或看他出手（确定性当场一架，你观战），或与他同去（他作临时随从上阵，不听你调遣）。
-const BORROW_EXCLUDE_RE = /恶|贼|匪|泼皮|打手|无赖/;
 export function borrowCandidates(state, active) {
   if (!active) return [];
+  if (active.district !== state?.room?.name || (active.inner ?? null) !== (state?.innerRoomName ?? null)) return [];
   const npcs = state?.room?.npcs || [];
   const perpNpc = npcs.find((n) => n?.name === active.perp) || null;
   const perpLv = levelOf(perpNpc);
@@ -182,7 +182,7 @@ export function borrowCandidates(state, active) {
   const tried = active.borrow || {};
   return npcs
     .filter((n) => eligible(n) && n.name !== active.perp && n.name !== active.victim && !(active.members || []).includes(n.name)
-      && !isMinor(n) && !n.beast && !isVillain(n) && !BORROW_EXCLUDE_RE.test(textOf(n))
+      && !isMinor(n) && !n.beast && !isVillain(n)
       && isNpcVisibleInInnerRoom(active.district, active.inner ?? null, n))
     .map((n) => {
       const aff = Number(state?.varTree?.角色?.[n.name]?.好感度) || 0;
