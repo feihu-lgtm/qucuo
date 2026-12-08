@@ -131,7 +131,12 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
     const kind = battleItemKind(item);
     if (!kind) return;
     const autoTarget = aliveEnemies.length === 1 ? aliveEnemies[0].id : null;
-    const intent = { useItem: { item, targetId: kind === "throw" ? autoTarget : (which === "player" ? playerUnit.id : leopardUnit?.id) } };
+    let defaultSupportTarget = which === "player" ? playerUnit.id : leopardUnit?.id;
+    if (kind !== "throw" && !teamTakePlan(item, defaultSupportTarget, { bellyByUnit, doseByUnit }).ok) {
+      const alt = allyUnits.find((u) => u.alive && teamTakePlan(item, u.id, { bellyByUnit, doseByUnit }).ok);
+      if (alt) defaultSupportTarget = alt.id;
+    }
+    const intent = { useItem: { item, targetId: kind === "throw" ? autoTarget : defaultSupportTarget } };
     if (which === "player") setPlayerIntent(intent);
     else setLeopardIntent(intent);
   };
@@ -157,12 +162,21 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
     try {
       const intents = {};
       const plans = [];
+      // 工作副本逐条校验并预留同回合计数，防止两人同回合吃爆腹余、错算丹毒或超三掷上限
+      const workBelly = { ...bellyByUnit };
+      const workDose = Object.fromEntries(Object.entries(doseByUnit).map(([k, v]) => [k, { ...v }]));
+      let workThrows = throwsUsed;
       // 锦囊：按受食者算腹余与丹毒，丹毒折算后的物件副本才进引擎
       const planUse = (unitId, use) => {
         const eaterId = battleItemKind(use.item) === "throw" ? unitId : (use.targetId || unitId);
-        const plan = teamTakePlan(use.item, eaterId, { bellyByUnit, doseByUnit });
+        const plan = teamTakePlan(use.item, eaterId, { bellyByUnit: workBelly, doseByUnit: workDose, throwsUsed: workThrows });
         if (!plan.ok) throw new Error(plan.reason);
-        plans.push({ ...plan, eaterId, name: use.item.name });
+        if (plan.bellyCost) workBelly[eaterId] = (workBelly[eaterId] || 0) + plan.bellyCost;
+        if (plan.kind === "丹药") {
+          workDose[eaterId] = { ...(workDose[eaterId] || {}), [use.item.name]: ((workDose[eaterId] || {})[use.item.name] || 0) + 1 };
+        }
+        if (plan.kind === "暗器") workThrows += 1;
+        plans.push({ ...plan, actorId: unitId, eaterId, name: use.item.name });
         return plan.item;
       };
       if (playerUnit.alive && o.playerIdle) {
@@ -207,20 +221,21 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
 
       // COOK-5：道具意图先落定（耗当回合行动、效果入现有状态槽），再交引擎结算
       const pre = resolveItemIntents({ allyField: allyUnits, enemyField: enemyUnits, intents });
+      const consumedActors = new Set(pre.itemLogs.map((l) => l.actor?.id).filter(Boolean));
+      const committedPlans = plans.filter((p) => consumedActors.has(p.actorId));
       // 同席：羹汤在双打里场上两人同饮
       let preAlly = pre.allyField;
-      for (const plan of plans) {
+      for (const plan of committedPlans) {
         if (!plan.shared) continue;
         const shared = shareSoup(preAlly, plan.item, plan.eaterId);
         preAlly = shared.allyField;
         if (shared.log) pre.itemLogs.push(shared.log);
       }
-      // 护体罡气：回合前垫上、回合后按实吃伤害折回
+      // 护体罡气：挂在 unit.shield 上交引擎独立扣减，回合后回收余盾
       const shieldHolder = broken?.shield ? preAlly.find((u) => u.id === broken.unitId) : null;
-      const hpBeforeShield = shieldHolder?.hp?.[0] ?? 0;
       const turn = runTeamTurn(shieldPre(preAlly, broken?.unitId, broken?.shield || 0), pre.enemyField, pre.intents);
       const turnLog = turn.turnLog;
-      const post = shieldPost(turn.updatedAlly, broken?.unitId, shieldHolder ? broken.shield : 0, hpBeforeShield);
+      const post = shieldPost(turn.updatedAlly, broken?.unitId, shieldHolder ? broken.shield : 0);
       let updatedAlly = post.allies;
       let updatedEnemy = turn.updatedEnemy;
       if (shieldHolder && post.shield < broken.shield) turnLog.push({ skipped: true, actor: { id: broken.unitId, name: shieldHolder.name }, reason: "", text: `护体罡气替${broken.unitId === playerUnit.id ? "你" : shieldHolder.name}挡下${broken.shield - post.shield}点` });
@@ -233,14 +248,14 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
       if (jingHongFor && intents[jingHongFor]?.move) setJingHongFor(null);
       // 心火（全队一排）：已破境后不再涨
       if (!breakUsed) {
-        const food = plans.reduce((sum, p) => sum + (p.heartFire || 0), 0);
+        const food = committedPlans.reduce((sum, p) => sum + (p.heartFire || 0), 0);
         setTeamHeart(addHeartFire(teamHeart, teamHeartGain({ before: allyUnits, after: updatedAlly, turnLog, allyIds: allyUnits.map((u) => u.id), food })));
       }
-      // 锦囊记账：腹余、丹毒、暗器掷数；出过一招，抽身累计清零
-      if (plans.length) {
-        setBellyByUnit((prev) => { const next = { ...prev }; for (const p of plans) if (p.bellyCost) next[p.eaterId] = (next[p.eaterId] || 0) + p.bellyCost; return next; });
-        setDoseByUnit((prev) => { const next = { ...prev }; for (const p of plans) if (p.kind === "丹药") next[p.eaterId] = { ...(next[p.eaterId] || {}), [p.name]: ((next[p.eaterId] || {})[p.name] || 0) + 1 }; return next; });
-        const throwsNow = plans.filter((p) => p.kind === "暗器").length;
+      // 锦囊记账：仅对引擎实际消耗的行动落账；出过一招，抽身累计清零
+      if (committedPlans.length) {
+        setBellyByUnit((prev) => { const next = { ...prev }; for (const p of committedPlans) if (p.bellyCost) next[p.eaterId] = (next[p.eaterId] || 0) + p.bellyCost; return next; });
+        setDoseByUnit((prev) => { const next = { ...prev }; for (const p of committedPlans) if (p.kind === "丹药") next[p.eaterId] = { ...(next[p.eaterId] || {}), [p.name]: ((next[p.eaterId] || {})[p.name] || 0) + 1 }; return next; });
+        const throwsNow = committedPlans.filter((p) => p.kind === "暗器").length;
         if (throwsNow) setThrowsUsed((n) => n + throwsNow);
       }
       if (intents[playerUnit.id]?.move?.type === MOVE_TYPE.ATTACK && !o.playerIdle) setWithdrawAttempts(0);
@@ -462,21 +477,29 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
               {/* BATTLE-3 四门：出招 · 锦囊 · 易位 · 抽身；同伴那一步不出抽身（由你下令） */}
               <BattleGates
                 moveCount={pickingMoveset.length}
-                satchel={teamSatchelView(playerInv, usedItems, pickingUnit?.id, { bellyByUnit, doseByUnit, throwsUsed })}
+                satchel={teamSatchelView(playerInv, usedItems, pickingUnit?.id, { bellyByUnit, doseByUnit, throwsUsed, aliveAllyIds: allyUnits.filter((u) => u.alive).map((u) => u.id) })}
                 onUseItem={(item) => pickItemForUnit(stage, item)}
                 withdraw={stage === "player" ? withdrawView : { allowed: false, label: "抽身", reason: "由你下令抽身" }}
                 onWithdraw={handleTeamWithdraw}
                 swapHint="倒下自有候阵接位"
                 renderMoves={() => movesGrid}
               />
-              {/* 喂同伴：选了丹药或膳食后，点给谁吃 */}
+              {/* 喂同伴：选了丹药或膳食后，点给谁吃（按各自腹余/丹毒显示可用性） */}
               {pickingIntent?.useItem && battleItemKind(pickingIntent.useItem.item) !== "throw" && allyUnits.filter((u) => u.alive).length > 1 && (
                 <div style={styles.targetRow}>
                   <span style={ITEM_ROW_LABEL_STYLE}>{`「${pickingIntent.useItem.item.name}」给谁：`}</span>
-                  {allyUnits.filter((u) => u.alive).map((u) => (
-                    <span key={u.id} className="mobile-duel-control" onClick={() => pickTargetForUnit(stage, u.id)}
-                      style={itemBtnStyle((pickingIntent.useItem.targetId || pickingUnit?.id) === u.id)}>{u.id === playerUnit.id ? "你" : u.name}</span>
-                  ))}
+                  {allyUnits.filter((u) => u.alive).map((u) => {
+                    const recPlan = teamTakePlan(pickingIntent.useItem.item, u.id, { bellyByUnit, doseByUnit });
+                    const label = u.id === playerUnit.id ? "你" : u.name;
+                    return (
+                      <span key={u.id} className="mobile-duel-control"
+                        onClick={() => recPlan.ok && pickTargetForUnit(stage, u.id)}
+                        title={recPlan.ok ? "" : recPlan.reason}
+                        style={itemBtnStyle((pickingIntent.useItem.targetId || pickingUnit?.id) === u.id)}>
+                        {recPlan.ok ? label : `${label}（${recPlan.reason}）`}
+                      </span>
+                    );
+                  })}
                 </div>
               )}
 
