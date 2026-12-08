@@ -29,6 +29,10 @@ export default function DuelOpPanel({
   // BATTLE-3：抽身而去与拱手认输各有收场措辞
   const endLabel = endNote === "withdraw" ? "◆ 你抽身而去" : endNote === "yield" ? "◆ 你拱手认输" : null;
   const usableMoves = moveset.filter((m) => !(m.energyCost > playerEnergy[0]) && !(m.type === MOVE_TYPE.DEFENSE && playerDefenseBroken)).length;
+  const movesNode = selecting ? (
+    <MovesPanel npc={npc} moveset={moveset} playerEnergy={playerEnergy} playerDefenseBroken={playerDefenseBroken}
+      onSelectMove={onSelectMove} onInspect={onInspect} npcMovesetLocal={npcMovesetLocal} revealedNpcMoves={revealedNpcMoves} />
+  ) : null;
   return (
     <div className="duel-op" style={styles.opSection}>
       <div style={styles.sectionLabel(THEME_VARS)}>
@@ -57,36 +61,7 @@ export default function DuelOpPanel({
             onUseItem={onUseItem}
             withdraw={gates?.withdraw}
             onWithdraw={onWithdraw}
-            renderMoves={() => (
-              <>
-                <div className="duel-move-grid" style={styles.moveGrid}>
-                  {moveset.map((move, i) => {
-                    const blockedByRepeat = move.type === MOVE_TYPE.DEFENSE && playerDefenseBroken;
-                    return (
-                      <MoveButton key={move.id || i} move={move}
-                        disabled={move.energyCost > playerEnergy[0] || blockedByRepeat} onClick={() => onSelectMove(move)}
-                        onInspect={() => onInspect({ ...move, side: "你" })} />
-                    );
-                  })}
-                </div>
-
-                {/* 敌招迷雾：用过才揭示，可点开详细察看 */}
-                <div style={styles.enemyStripLabel(THEME_VARS)}>{npc.name}的招式（用过才可察看）</div>
-                <div style={styles.enemyStrip}>
-                  {npcMovesetLocal.map((m, i) => {
-                    const revealed = revealedNpcMoves.has(m.id);
-                    return (
-                      <div key={m.id || i}
-                        onClick={revealed ? () => onInspect({ ...m, side: npc.name }) : undefined}
-                        style={styles.enemyChip(THEME_VARS, revealed)}
-                        title={revealed ? "点击详细察看" : "尚未见识过这一招"}>
-                        {revealed ? `${TYPE_ICON[m.type]} ${m.name}` : "？ 未知"}
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+            renderMoves={() => movesNode}
           />
         </>
       )}
@@ -101,5 +76,36 @@ export default function DuelOpPanel({
         <div style={styles.continueRow}><span onClick={onClose} style={styles.continueBtn(THEME_VARS)}>{wording.close}</span></div>
       )}
     </div>
+  );
+}
+
+// 出招面板（四门里「出招」一门点开后的内容）：招式网格 + 敌招迷雾条
+function MovesPanel({ npc, moveset, playerEnergy, playerDefenseBroken, onSelectMove, onInspect, npcMovesetLocal, revealedNpcMoves }) {
+  const moveButtons = moveset.map((move, i) => {
+    const blockedByRepeat = move.type === MOVE_TYPE.DEFENSE && playerDefenseBroken;
+    return (
+      <MoveButton key={move.id || i} move={move}
+        disabled={move.energyCost > playerEnergy[0] || blockedByRepeat} onClick={() => onSelectMove(move)}
+        onInspect={() => onInspect({ ...move, side: "你" })} />
+    );
+  });
+  // 敌招迷雾：用过才揭示，可点开详细察看
+  const enemyChips = npcMovesetLocal.map((m, i) => {
+    const revealed = revealedNpcMoves.has(m.id);
+    return (
+      <div key={m.id || i}
+        onClick={revealed ? () => onInspect({ ...m, side: npc.name }) : undefined}
+        style={styles.enemyChip(THEME_VARS, revealed)}
+        title={revealed ? "点击详细察看" : "尚未见识过这一招"}>
+        {revealed ? `${TYPE_ICON[m.type]} ${m.name}` : "？ 未知"}
+      </div>
+    );
+  });
+  return (
+    <>
+      <div className="duel-move-grid" style={styles.moveGrid}>{moveButtons}</div>
+      <div style={styles.enemyStripLabel(THEME_VARS)}>{npc.name}的招式（用过才可察看）</div>
+      <div style={styles.enemyStrip}>{enemyChips}</div>
+    </>
   );
 }
