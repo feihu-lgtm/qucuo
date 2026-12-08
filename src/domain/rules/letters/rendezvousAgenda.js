@@ -61,25 +61,38 @@ const placeLabel = (district, inner) => (inner ? `${district}·${inner}` : distr
 const waresPrice = (ware) => Math.max(1, Math.round(priceForQuality(ware.category, ware.quality).buyPrice * 0.7));
 const stableItem = (spec, id) => ({ ...makeItem(spec), id });
 const escapeRe = (s) => String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const DELIVER_VERB_SRC = "(?:交给|送给|捎给|带给|转交给|转交|递给|送到|送去|送至|捎到|捎去|捎至|带到|带去|带至|交至|转至)";
+const ITEM_BA_DELIVER_RE = new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)${DELIVER_VERB_SRC}`);
 const ITEM_BA_RE = /(?:把|将)([^，。！？、；\n]{1,10}?)(?:捎|送|带|交|转|递)/;
-const ITEM_VERB_RE = /(?:捎|送|带|转交|递|交给)(?:去|过去)?([^，。！？、；\n给到去]{1,10}?)(?:交给|转交给|转交|送到|送去|带给|捎给|递给|给|去|到)/;
+const ITEM_VERB_RE = /(?:捎|送|带|转交|递|交给)(?:去|过去)?([^，。！？、；\n给到去至]{1,10}?)(?:交给|转交给|转交|送到|送去|送至|带给|捎给|递给|给|去|到|至)/;
 const NON_ITEM_RE = /^(?:一趟|个话|过来|过去|你|我|他|她|它|这|那)$/;
 
 function cleanItemText(raw, recipientName = "") {
   let s = String(raw || "").trim().replace(/(?:过去|过来|一下|去|来)$/, "").trim();
-  if (!s || NON_ITEM_RE.test(s) || (recipientName && s.includes(recipientName))) return null;
+  if (!s || NON_ITEM_RE.test(s) || s === recipientName) return null;
   return s;
 }
 
-// 从事由或正文中提取托付物品：兼容「把/将X捎给Y」「送X给Y」「给Y送X」等常见中文句式。
+// 从事由或正文中提取托付物品：优先匹配带收件人/完整交付动词的「把/将X送给Y」，再回退「送X给Y」「给Y送X」等句式。
 function itemFromText(texts, recipientName = "") {
-  const giveToRe = recipientName
-    ? new RegExp(`(?:给|替|帮|向)${escapeRe(recipientName)}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\n]{1,10})`)
+  const esc = recipientName ? escapeRe(recipientName) : "";
+  const baToRecipientRe = esc
+    ? new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`)
     : null;
+  const giveToRe = esc
+    ? new RegExp(`(?:给|替|帮|向)${esc}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\n]{1,10})`)
+    : null;
+  const patterns = [
+    ...(baToRecipientRe ? [baToRecipientRe] : []),
+    ITEM_BA_DELIVER_RE,
+    ITEM_VERB_RE,
+    ...(giveToRe ? [giveToRe] : []),
+    ITEM_BA_RE,
+  ];
   for (const rawText of texts) {
     const text = String(rawText || "");
     if (!text) continue;
-    for (const re of [ITEM_BA_RE, ITEM_VERB_RE, ...(giveToRe ? [giveToRe] : [])]) {
+    for (const re of patterns) {
       const m = text.match(re);
       const cleaned = cleanItemText(m?.[1], recipientName);
       if (cleaned) return cleaned;
@@ -112,7 +125,7 @@ function pickRecipient(state, from, district, rng) {
   return list.length ? list[Math.floor(rng() * list.length)] : null;
 }
 
-// 信里点到名的常驻者（优先匹配「送给/捎给/交给/给X送」等明确收件语境，其次事由/正文直提），当托付的收件人。
+// 信里点到名的常驻者（按 texts 顺序先解事由再解正文：每段优先匹配明确收件语境，其次该段唯一点名的常驻者），当托付的收件人。
 function recipientFromText(state, from, texts) {
   const residents = validResidents(state, from);
   const sorted = [...residents].sort((a, b) => b.n.name.length - a.n.name.length);
@@ -121,10 +134,17 @@ function recipientFromText(state, from, texts) {
     if (!text) continue;
     const targeted = sorted.find(({ n }) => {
       const esc = escapeRe(n.name);
-      return new RegExp(`(?:交给|送给|捎给|带给|转交给|转交|递给|送到|送去|捎到|捎去|带到|带去|给)[^，。！？、；\n]{0,6}?${esc}`).test(text)
+      return new RegExp(`(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`).test(text)
         || new RegExp(`${esc}(?:手上|手里|那里|那儿|处|亲启)`).test(text);
     });
     if (targeted) return targeted;
+    const mentioned = [];
+    for (const r of sorted) {
+      if (text.includes(r.n.name) && !mentioned.some((m) => m.n.name.includes(r.n.name))) {
+        mentioned.push(r);
+      }
+    }
+    if (mentioned.length === 1) return mentioned[0];
   }
   for (const rawText of texts) {
     const text = String(rawText || "");
