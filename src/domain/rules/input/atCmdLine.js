@@ -4,6 +4,8 @@
 // 点了「对话」再输入的话默认算对白；只有判得出是打斗、送礼、买卖这类明确动作才写成做事。
 import { classifyIntent, isGiftInput, isQuestionShape, isTradeInput } from "../prompt/inputIntent.js";
 
+// 名字之后算作分隔的字符：空白与中英文标点（逗号、冒号、叹号、问号、句号、顿号、分号、省略号、波浪号）
+const MENTION_END = "[\\s，,：:！!？?。.、；;…~～]";
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function looksLikeSpeech(text) {
@@ -17,7 +19,7 @@ export function atCmdLine(cmd, target, { speech } = {}) {
   const name = String(target ?? "").trim();
   if (!name) return `> ${text}`;
   // 名字后必须跟分隔符（或句末）才算重复的 @，「@元朵朵的师父」这类更长的称呼原样保留
-  const body = text.replace(new RegExp(`^@${escapeRe(name)}(?:[\\s，,：:]+|$)`), "").trim() || text;
+  const body = text.replace(new RegExp(`^@${escapeRe(name)}(?:${MENTION_END}+|$)`), "").trim() || text;
   const isSpeech = typeof speech === "boolean" ? speech : looksLikeSpeech(body);
   return isSpeech ? `> 我 @${name} 说：${body}` : `> 我 @${name}：${body}`;
 }
