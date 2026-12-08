@@ -9,7 +9,7 @@ import { itineraryView } from "../../../store/itineraryView.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const T = 100;
-const rdv = (id, extra = {}) => ({ id, npcName: id, district: "锦官城", arriveAt: T + 5, leaveAt: T + 29, status: "pending", ...extra });
+const rdv = (id, extra = {}) => ({ id, npcName: id, district: "锦官城", arriveAt: T + 10, leaveAt: T + 34, status: "pending", ...extra });
 const view = (list) => itineraryView({ time: T, room: { name: "鱼定村" }, varTree: { 世界: { 约会: list } } });
 
 let host, root;
@@ -19,13 +19,13 @@ afterEach(() => { act(() => root.unmount()); host.remove(); });
 describe("行程组件", () => {
   it("顶部分组：人在等的在前、带色调与时辰；超出 3 条给「见行程」", () => {
     const onShowAll = vi.fn();
-    const v = view([rdv("苏唐", { status: "arrived", arriveAt: T - 1 }), rdv("甲"), rdv("乙"), rdv("丙", { arriveAt: T + 8 })]);
+    const v = view([rdv("苏唐", { status: "arrived", arriveAt: T - 1 }), rdv("甲"), rdv("乙"), rdv("丙", { arriveAt: T + 16 })]);
     act(() => root.render(<ItineraryTop view={v} onShowAll={onShowAll} />));
     const rows = [...host.querySelectorAll(".itin-row")];
     expect(rows).toHaveLength(3);
     expect(rows[0].dataset.tone).toBe("late");
     expect(rows[0].textContent).toContain("再不去就误了");
-    expect(rows[1].textContent).toContain("还有 5 时辰");
+    expect(rows[1].textContent).toContain("还有 5 时辰"); // 10 格 = 5 时辰
     act(() => host.querySelector(".itin-more").click());
     expect(onShowAll).toHaveBeenCalled();
   });

@@ -1,7 +1,8 @@
-// MAIL-1 行程视图：约会单（kind 缺省 date）+ 在办盛事；顶部分组 arrived 优先、12 时辰内 pending、至多 3 条；
+// MAIL-1 行程视图：约会单（kind 缺省 date）+ 在办盛事；顶部分组 arrived 优先、12 时辰（24 格）内 pending、至多 3 条；
+// 时间口径：存档是「格」，一日 24 格 = 12 时辰，2 格合 1 时辰；
 // 色调 soon / late / arrived / missed；分号驻店钉点与已婉拒、过期过久的不列。
 import { describe, expect, it } from "vitest";
-import { itineraryView, ITINERARY_TOP_MAX } from "./itineraryView.js";
+import { itineraryView, ITINERARY_TOP_MAX, ticksToShichen } from "./itineraryView.js";
 
 const T = 100;
 const rdv = (id, extra = {}) => ({ id, npcName: id, district: "锦官城", inner: null, sentAt: 80, arriveAt: T + 10, leaveAt: T + 34, status: "pending", ...extra });
@@ -15,7 +16,7 @@ describe("itineraryView", () => {
   it("顶部：arrived 全收 + 12 时辰内 pending，arrived 在前，至多 3 条，超出给条数", () => {
     const list = [
       rdv("far", { arriveAt: T + 30 }),
-      rdv("p1", { arriveAt: T + 5 }), rdv("p2", { arriveAt: T + 2 }), rdv("p3", { arriveAt: T + 12 }),
+      rdv("p1", { arriveAt: T + 10 }), rdv("p2", { arriveAt: T + 4 }), rdv("p3", { arriveAt: T + 24 }),
       rdv("wait", { status: "arrived", arriveAt: T - 2 }),
     ];
     const v = itineraryView(st(list));
@@ -24,10 +25,10 @@ describe("itineraryView", () => {
     expect(v.topOverflow).toBe(1);
     expect(v.all.some((i) => i.id === "far")).toBe(true);
   });
-  it("色调：6 时辰内 soon；等候时段内人不在约定处 late、人在 arrived；missed 保留 3 日后收起", () => {
+  it("色调：6 时辰（12 格）内 soon；等候时段内人不在约定处 late、人在 arrived；missed 保留 3 日（72 格）后收起", () => {
     const list = [
       rdv("soon", { arriveAt: T + 4 }),
-      rdv("normal", { arriveAt: T + 9 }),
+      rdv("normal", { arriveAt: T + 14 }),
       rdv("late", { status: "arrived", arriveAt: T - 1 }),
       rdv("miss", { status: "missed", endedAt: T - 10 }),
       rdv("old", { status: "missed", endedAt: T - 100 }),
@@ -54,5 +55,19 @@ describe("itineraryView", () => {
   });
   it("旧档没有约会与盛事：空列表不炸", () => {
     expect(itineraryView({ time: 0, varTree: {} })).toEqual({ top: [], topOverflow: 0, all: [], count: 0 });
+  });
+  it("24 格边界（Review 修）：飞鸽约人 24 格后到 = 12 时辰——显示 12 时辰、进顶部、尚不标黄；12 格 = 6 时辰标黄、13 格不标", () => {
+    expect([ticksToShichen(24), ticksToShichen(25), ticksToShichen(12), ticksToShichen(13), ticksToShichen(1), ticksToShichen(0), ticksToShichen(-3)]).toEqual([12, 13, 6, 7, 1, 0, 0]);
+    const v = itineraryView(st([
+      rdv("d24", { arriveAt: T + 24, leaveAt: T + 48 }),
+      rdv("d26", { arriveAt: T + 26, leaveAt: T + 50 }),
+      rdv("d12", { arriveAt: T + 12 }),
+      rdv("d13", { arriveAt: T + 13 }),
+    ]));
+    const by = Object.fromEntries(v.all.map((i) => [i.id, i]));
+    expect(by.d24).toMatchObject({ hoursLeft: 12, hoursToEnd: 24, tone: "normal", startAt: T + 24 });
+    expect(by.d26.hoursLeft).toBe(13);
+    expect(v.top.map((i) => i.id)).toEqual(["d12", "d13", "d24"]);
+    expect([by.d12.tone, by.d13.tone]).toEqual(["soon", "normal"]);
   });
 });

@@ -1,14 +1,19 @@
 // MAIL-1 行程视图（设计稿《鸿雁千里与活世界书信系统合稿终版》§六）：底层不另起账，只读拼装
-// varTree.世界.约会（带 kind）与 世界.盛事（在办的喜事 / 白事），给任务栏两处呈现：
+// varTree.世界.约会（带 kind）与 世界.盛事（在办的喜事 / 白事），给任务栏两处呈现（时辰 = 2 格，见下方换算）：
 //   顶部「待赴约 / 邀约会面」分组：全部 arrived（人在等）+ 12 时辰内开始的 pending，按开始时间排，至多 3 条；
 //   「行程」页签：完整列表——距开始不足 6 时辰标黄、进入等候时段且人不在约定处标红、arrived 标绿、missed 灰置保留 3 日。
 // 老约会无 kind 视作 date；分号掌柜驻店钉点（shopKey）不是行程，不列。只读不写。
 import { getDistrictAnchor } from "../domain/rules/map/innerMap.js";
 
 export const ITINERARY_TOP_MAX = 3;
-export const ITINERARY_SOON_HOURS = 12;
-export const ITINERARY_WARN_HOURS = 6;
-export const MISSED_KEEP_HOURS = 3 * 24;
+// 时间口径（PR #962 Review 修）：存档 time / arriveAt / leaveAt 是「格」，一日 24 格 = 12 时辰，2 格合 1 时辰
+// （mudHelpers.getTimeStr 同口径）。倒计时与 12 / 6 时辰阈值一律先把格数换成时辰再比；绝对时间戳与三日保留期仍按格算。
+export const TICKS_PER_SHICHEN = 2;
+export const ITINERARY_SOON_SHICHEN = 12;
+export const ITINERARY_WARN_SHICHEN = 6;
+export const MISSED_KEEP_TICKS = 3 * 24;
+// 剩余格数 → 剩余时辰（不足一时辰按一时辰计，0 格即 0）
+export const ticksToShichen = (ticks) => Math.ceil(Math.max(0, Number(ticks) || 0) / TICKS_PER_SHICHEN);
 
 export const ITINERARY_KIND_LABEL = Object.freeze({
   date: "约会", invite: "邀约会面", funeral: "吊唁", feast: "赴宴", festival: "节会", urgent: "急", missing: "失联",
@@ -29,7 +34,7 @@ function toneOf(item, state) {
   if (item.status === "arrived" || item.status === "met") {
     return item.status === "arrived" && !playerAtPlace(state, item.district, item.inner) ? "late" : "arrived";
   }
-  if (item.status === "pending" && item.hoursLeft !== null && item.hoursLeft <= ITINERARY_WARN_HOURS) return "soon";
+  if (item.status === "pending" && item.hoursLeft !== null && item.hoursLeft <= ITINERARY_WARN_SHICHEN) return "soon";
   return "normal";
 }
 
@@ -39,7 +44,7 @@ function rendezvousItems(state) {
   return list
     .filter((r) => r && !r.shopKey && r.id)
     .filter((r) => r.status === "pending" || r.status === "arrived" || r.status === "met"
-      || (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= MISSED_KEEP_HOURS))
+      || (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= MISSED_KEEP_TICKS))
     .filter((r) => !(r.status === "pending" && r.answer === "decline"))
     .map((r) => {
       const kind = ITINERARY_KIND_LABEL[r.kind] ? r.kind : "date";
@@ -50,8 +55,9 @@ function rendezvousItems(state) {
         npcName: r.npcName || "", questId: r.questId || null, origin: r.origin || null,
         district: r.district, inner: r.inner || null, place: placeOf(r.district, r.inner),
         note: r.note || "", startAt, endAt, status: r.status,
-        hoursLeft: r.status === "pending" ? Math.max(0, startAt - time) : null,
-        hoursToEnd: Math.max(0, endAt - time),
+        // hoursLeft / hoursToEnd 单位是时辰（格数折算），startAt / endAt 仍是格
+        hoursLeft: r.status === "pending" ? ticksToShichen(startAt - time) : null,
+        hoursToEnd: ticksToShichen(endAt - time),
         replied: Boolean(r.replied || r.answer === "accept"),
       };
     });
@@ -84,7 +90,7 @@ export function itineraryView(state) {
   // 顶部分组：只取约会单里人在等的（arrived）与 12 时辰内开始的 pending；盛事不进顶部（不占「待赴约」名额）
   const topPool = items
     .filter((it) => it.source === "rendezvous")
-    .filter((it) => it.status === "arrived" || (it.status === "pending" && it.hoursLeft <= ITINERARY_SOON_HOURS))
+    .filter((it) => it.status === "arrived" || (it.status === "pending" && it.hoursLeft <= ITINERARY_SOON_SHICHEN))
     .sort((a, b) => (a.status === "arrived" ? 0 : 1) - (b.status === "arrived" ? 0 : 1) || a.startAt - b.startAt);
   return {
     top: topPool.slice(0, ITINERARY_TOP_MAX),
