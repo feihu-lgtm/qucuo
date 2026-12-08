@@ -40,6 +40,7 @@ export const LETTER_TUNE = {
 import { getNpcRecentEvents } from "../../domain/rules/livingWorld/projectWorld.js";
 import { inferQuirks, purseTierOf } from "../../domain/rules/livingWorld/npcGoals.js";
 import { parsePromise, promiseFromLetter } from "./letterPromises.js";
+import { smithyTrialFallbackLine, smithyTrialGift } from "../../domain/rules/letters/smithyTrial.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 export { findNpcObject };
@@ -222,6 +223,11 @@ export function rollInboundGift(state, npcName, rng = Math.random) {
 // 来信落地的确定性收口：AI 失败（无正文）走人设兜底句且不附礼——AI 失败不动物品/人情账。
 export function inboundLetterResult(state, letter, aiText, rng = Math.random) {
   const ok = !!aiText?.trim();
+  // SMITHY-3 试刀来信：兵刃确定性随信（与 AI 成败无关），不走人情赠礼账；AI 失败落试刀兜底句
+  if (letter?.smithyTrial) {
+    const text = ok ? aiText : smithyTrialFallbackLine(letter) || inboundFallbackLine(state, letter, rng);
+    return applyInboundLetter(state, letter, text, { giftItem: smithyTrialGift(letter), skipFavorLedger: true });
+  }
   const text = ok ? aiText : inboundFallbackLine(state, letter, rng);
   return applyInboundLetter(state, letter, text, { giftItem: ok ? rollInboundGift(state, letter.npcName, rng) : null });
 }
@@ -241,7 +247,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
     标签: "飞鸽传书",
     知晓者: [{ name: npcName, 途径: "亲历" }],
   };
-  const giftChanges = opts.giftItem
+  const giftChanges = opts.giftItem && !opts.skipFavorLedger
     ? npcGiftChanges(state, npcName, {
       item: opts.giftItem, tier: giftTierOf(state.varTree?.角色?.[npcName]?.好感度), source: "npcGift", day: dayOfTime(state.time),
     })

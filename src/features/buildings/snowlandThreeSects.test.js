@@ -24,10 +24,10 @@ describe("雪域三宗与打箭炉 · 拓扑与箱庭", () => {
   });
 
   it("四据点箱庭与白塔十房升格房间数齐备", () => {
-    expect(Object.keys(INNER_MAP.打箭炉.rooms)).toHaveLength(14);
-    expect(Object.keys(INNER_MAP.丹霞城.rooms)).toHaveLength(13);
-    expect(Object.keys(INNER_MAP.焚风渡.rooms)).toHaveLength(13);
-    expect(Object.keys(INNER_MAP.琼隆古墟.rooms)).toHaveLength(12);
+    expect(Object.keys(INNER_MAP.打箭炉.rooms)).toHaveLength(16); // SMITHY-1 铁匠铺微地图
+    expect(Object.keys(INNER_MAP.丹霞城.rooms)).toHaveLength(16); // SMITHY-1 铁匠铺微地图
+    expect(Object.keys(INNER_MAP.焚风渡.rooms)).toHaveLength(16); // SMITHY-1 铁匠铺微地图
+    expect(Object.keys(INNER_MAP.琼隆古墟.rooms)).toHaveLength(14); // SMITHY-1 铁匠铺微地图
     expect(Object.keys(INNER_MAP.白塔.rooms)).toHaveLength(10);
     expect(INNER_MAP.白塔.anchor).toBe("塔基石柱前院");
     expect(getBuildingsForLocation("白塔").map((b) => b.id)).toEqual(
@@ -106,10 +106,10 @@ describe("雪域三宗与打箭炉 · 18 门武学与常驻人物", () => {
 
   // 口径依据 docs/_archive/雪域三宗_据点与门派设计稿.md「七、青年人物落点」：
   // 每据点常驻人物 = 原班底 + 一男一女两名常驻青年（打箭炉 8+2、丹霞城 7+2、焚风渡 8+2、琼隆古墟 7+2）。
-  it("49 位常驻 NPC 落位对应内层房间且核心高手配齐四槽专属招式（含 KITCHEN-3 厨侠 3 人与 PR-C 游方名厨 8 人）", () => {
+  it("51 位常驻 NPC 落位对应内层房间且核心高手配齐四槽专属招式（含 KITCHEN-3 厨侠 3 人、PR-C 游方名厨 8 人与 SMITHY-2 铁匠 2 人）", () => {
     expect(RESIDENT_NPCS.打箭炉).toHaveLength(17);
-    expect(RESIDENT_NPCS.丹霞城).toHaveLength(9);
-    expect(RESIDENT_NPCS.焚风渡).toHaveLength(14);
+    expect(RESIDENT_NPCS.丹霞城).toHaveLength(10); // SMITHY-2 铁匠
+    expect(RESIDENT_NPCS.焚风渡).toHaveLength(15); // SMITHY-2 铁匠
     expect(RESIDENT_NPCS.琼隆古墟).toHaveLength(9);
     for (const d of ["打箭炉", "丹霞城", "焚风渡", "琼隆古墟"]) {
       for (const npc of RESIDENT_NPCS[d]) {

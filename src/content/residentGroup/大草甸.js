@@ -374,5 +374,117 @@ export default { residentGroup: {
         ],
       },
     },
-  ]
+    // SMITHY-2 十八名匠：马帮大车铁棚
+    {
+      "name": "铁掌洛桑",
+      "id": "resident_tiezhang_luosang",
+      "levelCap": 3,
+      "gender": "男",
+      "title": "马帮随行铁匠",
+      "archetype": "chivalrous",
+      "archetypeLabel": "嗓音沙哑",
+      "faction": "马帮大车铁棚",
+      "homeDistrict": "大草甸",
+      "homeResident": true,
+      "innerRoom": "马帮大车铁棚",
+      "lifeHistory": "跟着马帮走茶马古道，钉马掌、修弩机、打铁火折，大车走到哪，炉火就跟到哪。",
+      "fullBio": "跟着马帮走茶马古道，钉马掌、修弩机、打铁火折，大车走到哪，炉火就跟到哪。铺里的独门手艺是马蹄钉掌与马具快修。",
+      "likes": "好马、热茶、讲义气的客人",
+      "hobby": "给马钉掌",
+      "tradeStyle": "马帮兄弟半价",
+      "kungfu": {
+        "school": "马帮短刀",
+        "moves": [
+          {
+            "name": "短刀快斩",
+            "slot": "攻击",
+            "effect": "马帮短刀一路的短刀快斩",
+            "desc": "马帮短刀一路的短刀快斩"
+          },
+          {
+            "name": "马鞭抽击",
+            "slot": "状态",
+            "effect": "马帮短刀一路的马鞭抽击",
+            "desc": "马帮短刀一路的马鞭抽击"
+          },
+          {
+            "name": "毡帐护身",
+            "slot": "防御",
+            "effect": "马帮短刀一路的毡帐护身",
+            "desc": "马帮短刀一路的毡帐护身"
+          },
+          {
+            "name": "酥油茶回气",
+            "slot": "回气",
+            "effect": "马帮短刀一路的酥油茶回气",
+            "desc": "马帮短刀一路的酥油茶回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "长马鞭铁头",
+            "quality": "蓝",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "康巴冷锻条",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "马帮大车铁棚的铁匠，马蹄钉掌与马具快修",
+      "personality": "随马帮游走的铁匠，嗓音沙哑，识字不多，常托人代笔写信",
+      "carry": [
+        {
+          "name": "护商短弩",
+          "category": "weapon",
+          "quality": "绿"
+        },
+        {
+          "name": "锦官坊标兵甲",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "防风铁火折",
+          "category": "accessory",
+          "quality": "白"
+        },
+        {
+          "name": "康巴冷锻条",
+          "category": "misc",
+          "quality": "绿"
+        },
+        {
+          "name": "马掌铁钉",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

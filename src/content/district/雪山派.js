@@ -18,9 +18,20 @@ export default { district: {
       雪山练功堂: {
         x: 0, y: -1,
         desc: "门派日常练功之地，兵器架、桩靶一应俱全。",
-        exits: { s: "山门", w: "门派商坊", n: "内堂" },
+        exits: { e: "寒泉淬剑庐", s: "山门", w: "门派商坊", n: "内堂" },
         buildingId: "wuguan_xueshan",
         residentNpcName: "陆寒枝",
+      },
+      "寒泉淬剑庐": {
+        x: 1, y: -1,
+        desc: "练功堂西侧的剑庐石室，墙上挂着寒铁长剑，地上铺着防滑的毡子。",
+        exits: { w: "雪山练功堂", d: "寒泉淬剑庐·寒泉冰槽" },
+        buildingId: "smithy_xueshan",
+      },
+      "寒泉淬剑庐·寒泉冰槽": {
+        x: 5, y: -8,
+        desc: "冰槽里引来山上的寒泉，水面结着薄冰，剑胚浸下去嘶嘶作响。",
+        exits: { u: "寒泉淬剑庐" },
       },
       门派商坊: {
         x: -1, y: -1,

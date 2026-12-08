@@ -10,7 +10,7 @@ export const qionglong = [
     desc: "象雄遗民聚居的石板街市，售卖矿石、骨器、青稞铁朵玛与天铁小器。",
   },
   {
-    id: "forge_qionglong", name: "天铁矿炉坊", type: BUILDING_TYPE.FORGE,
+    id: "forge_qionglong", name: "天铁矿炉坊", type: BUILDING_TYPE.SMITHY, shopKey: "天铁矿炉坊", craft: "forge",
     desc: "苯门辖下的冶铁重地，以雪山雷击天铁与寒铁混锻九股黑杵与掘藏钢钎。",
   },
   {

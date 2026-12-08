@@ -117,7 +117,7 @@ export const jinguan = [
       desc: "直接付银两大幅回血，不需要推时间，比住客栈贵，但快。还能解毒。",
     },
     {
-      id: "forge_jingguan", name: "铸剑坊", type: BUILDING_TYPE.FORGE,
+      id: "forge_jingguan", name: "青莲铸剑坊", type: BUILDING_TYPE.SMITHY, shopKey: "青莲铸剑坊", craft: "forge",
       desc: "拿材料加银两定制武器，品质受气运影响，交货需等24时间单位。",
     },
     {

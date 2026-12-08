@@ -443,5 +443,117 @@ export default { residentGroup: {
         { name: "胡杨炭火酒", category: "misc", quality: "绿" },
       ],
     },
-  ]
+    // SMITHY-2 十八名匠：西域铁砧炉
+    {
+      "name": "铁砧·哈桑",
+      "id": "resident_tiezhen_hasang",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "天龙营军械铁匠",
+      "archetype": "devoted",
+      "archetypeLabel": "雷厉风行",
+      "faction": "西域铁砧炉",
+      "homeDistrict": "天龙营",
+      "homeResident": true,
+      "innerRoom": "西域铁砧炉",
+      "lifeHistory": "天龙营的军械铁匠，重型陌刀、铁骨大盾、军阵链甲都由他督造。",
+      "fullBio": "天龙营的军械铁匠，重型陌刀、铁骨大盾、军阵链甲都由他督造。铺里的独门手艺是军阵重甲加厚、大盾翻新。",
+      "likes": "整齐的军械、守时的人",
+      "hobby": "点验军械",
+      "tradeStyle": "军中兄弟按军价，外人加三成",
+      "kungfu": {
+        "school": "陌刀阵法",
+        "moves": [
+          {
+            "name": "陌刀横斩",
+            "slot": "攻击",
+            "effect": "陌刀阵法一路的陌刀横斩",
+            "desc": "陌刀阵法一路的陌刀横斩"
+          },
+          {
+            "name": "大盾格挡",
+            "slot": "状态",
+            "effect": "陌刀阵法一路的大盾格挡",
+            "desc": "陌刀阵法一路的大盾格挡"
+          },
+          {
+            "name": "链甲硬抗",
+            "slot": "防御",
+            "effect": "陌刀阵法一路的链甲硬抗",
+            "desc": "陌刀阵法一路的链甲硬抗"
+          },
+          {
+            "name": "军粮回气",
+            "slot": "回气",
+            "effect": "陌刀阵法一路的军粮回气",
+            "desc": "陌刀阵法一路的军粮回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "铁骨大盾",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "百炼寒铁块",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "西域铁砧炉的铁匠，军阵重甲加厚、大盾翻新",
+      "personality": "军旅铁匠，雷厉风行，写信短得像军令",
+      "carry": [
+        {
+          "name": "重型陌刀",
+          "category": "weapon",
+          "quality": "紫"
+        },
+        {
+          "name": "铁骨大盾",
+          "category": "armor",
+          "quality": "紫"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "百炼寒铁块",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "军用牛皮绑带",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

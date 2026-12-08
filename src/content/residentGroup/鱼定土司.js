@@ -268,5 +268,117 @@ export default { residentGroup: {
 府1「巡山催粮」由他带队：玩家是帮他铁腕催缴、替村民垫付，还是当场护民抗差，
 土司府声誉就往不同方向走。他也是军需司的常客，替巡捕营领军粮、点军械。`,
     },
-  ]
+    // SMITHY-2 十八名匠：甲仗库外坊
+    {
+      "name": "巴登匠官",
+      "id": "resident_badeng_jiangguan",
+      "levelCap": 3,
+      "gender": "男",
+      "title": "土司府甲仗库匠官",
+      "archetype": "proud",
+      "archetypeLabel": "严苛认印",
+      "faction": "鱼定土司府",
+      "homeDistrict": "鱼定土司",
+      "homeResident": true,
+      "innerRoom": "甲仗库外坊",
+      "lifeHistory": "管着土司府甲仗库的外坊，制式兵甲样样经他手点验，骑战马具也是他的拿手活。",
+      "fullBio": "管着土司府甲仗库的外坊，制式兵甲样样经他手点验，骑战马具也是他的拿手活。铺里的独门手艺是制式兵甲精修、骑战马具强化。",
+      "likes": "府印齐全的文书、好马",
+      "hobby": "擦拭府库马刀",
+      "tradeStyle": "官价照章，私货看交情",
+      "kungfu": {
+        "school": "土司马刀",
+        "moves": [
+          {
+            "name": "马刀劈砍",
+            "slot": "攻击",
+            "effect": "土司马刀一路的马刀劈砍",
+            "desc": "土司马刀一路的马刀劈砍"
+          },
+          {
+            "name": "长枪突刺",
+            "slot": "状态",
+            "effect": "土司马刀一路的长枪突刺",
+            "desc": "土司马刀一路的长枪突刺"
+          },
+          {
+            "name": "皮甲硬抗",
+            "slot": "防御",
+            "effect": "土司马刀一路的皮甲硬抗",
+            "desc": "土司马刀一路的皮甲硬抗"
+          },
+          {
+            "name": "马奶酒回气",
+            "slot": "回气",
+            "effect": "土司马刀一路的马奶酒回气",
+            "desc": "土司马刀一路的马奶酒回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "土司长枪",
+            "quality": "蓝",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "官造熟铁片",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "甲仗库外坊的铁匠，制式兵甲精修、骑战马具强化",
+      "personality": "土司府老匠官，严苛认印，规矩大，好感够了才肯放私货",
+      "carry": [
+        {
+          "name": "制式马刀",
+          "category": "weapon",
+          "quality": "蓝"
+        },
+        {
+          "name": "镶铁皮甲",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "官造熟铁片",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "土司马镫",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

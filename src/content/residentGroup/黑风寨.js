@@ -260,5 +260,117 @@ export default { residentGroup: {
         ],
       },
     },
-  ]
+    // SMITHY-2 十八名匠：打铁坡铁作坊
+    {
+      "name": "黑风老匠·嘎玛",
+      "id": "resident_heifeng_gama",
+      "levelCap": 3,
+      "gender": "男",
+      "title": "打铁坡铁作坊铁匠",
+      "archetype": "chivalrous",
+      "archetypeLabel": "重义好酒",
+      "faction": "打铁坡铁作坊",
+      "homeDistrict": "黑风寨",
+      "homeResident": true,
+      "innerRoom": "打铁坡铁作坊",
+      "lifeHistory": "在黑风寨打铁坡打了半辈子铁，鬼头刀、红缨枪、带刺护肩样样拿手，也能把断刃重新接上。",
+      "fullBio": "在黑风寨打铁坡打了半辈子铁，鬼头刀、红缨枪、带刺护肩样样拿手，也能把断刃重新接上。铺里的独门手艺是断刃重接、加重改造。",
+      "likes": "烈酒、讲义气的兄弟",
+      "hobby": "喝酒划拳",
+      "tradeStyle": "寨里兄弟白打，外人收酒钱",
+      "kungfu": {
+        "school": "黑风刀法",
+        "moves": [
+          {
+            "name": "鬼头刀劈",
+            "slot": "攻击",
+            "effect": "黑风刀法一路的鬼头刀劈",
+            "desc": "黑风刀法一路的鬼头刀劈"
+          },
+          {
+            "name": "红缨枪挑",
+            "slot": "状态",
+            "effect": "黑风刀法一路的红缨枪挑",
+            "desc": "黑风刀法一路的红缨枪挑"
+          },
+          {
+            "name": "刺护肩撞",
+            "slot": "防御",
+            "effect": "黑风刀法一路的刺护肩撞",
+            "desc": "黑风刀法一路的刺护肩撞"
+          },
+          {
+            "name": "烈酒回气",
+            "slot": "回气",
+            "effect": "黑风刀法一路的烈酒回气",
+            "desc": "黑风刀法一路的烈酒回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "红缨铁枪",
+            "quality": "绿",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "黑风粗钢",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "打铁坡铁作坊的铁匠，断刃重接、加重改造",
+      "personality": "粗犷的义匪铁匠，重义好酒，打铁的手艺和喝酒的量一样大",
+      "carry": [
+        {
+          "name": "厚背鬼头刀",
+          "category": "weapon",
+          "quality": "蓝"
+        },
+        {
+          "name": "带刺铁护肩",
+          "category": "armor",
+          "quality": "蓝"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "黑风粗钢",
+          "category": "misc",
+          "quality": "绿"
+        },
+        {
+          "name": "土烧淬火酒",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

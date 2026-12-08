@@ -42,4 +42,8 @@ export const yajiang = [
       id: "yajiang_chensha_dock", name: "沉沙古坞", type: BUILDING_TYPE.DUNGEON, dungeonId: "yajiang_chensha_dock",
       desc: "安澜索桥下游悬崖底藏着的一处沉船旧坞，治水暗闸与盐帮沉银引起巴蜀群雄云集抢宝。",
     },
+    {
+      id: "smithy_yajiang", name: "江岸船铁铺", type: BUILDING_TYPE.SMITHY, shopKey: "江岸船铁铺", craft: "forge",
+      desc: "老渡口边一间临水的铁铺，门口晾着渔网和铁钩，墙上挂满分水刺与鱼叉。",
+    },
 ];

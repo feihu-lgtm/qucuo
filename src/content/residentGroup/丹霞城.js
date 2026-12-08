@@ -410,5 +410,117 @@ export default { residentGroup: {
       { name: "酥油茶", category: "misc", quality: "白" },
     ],
   },
+    // SMITHY-2 十八名匠：红铜藏刀坊
+    {
+      "name": "扎西多吉",
+      "id": "resident_zhaxiduoji",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "红铜藏刀坊匠师",
+      "archetype": "gentle",
+      "archetypeLabel": "庄重守礼",
+      "faction": "红铜藏刀坊",
+      "homeDistrict": "丹霞城",
+      "homeResident": true,
+      "innerRoom": "红铜藏刀坊",
+      "lifeHistory": "丹霞城红铜藏刀坊的匠师，鎏金、嵌石、打藏刀样样精到，刀鞘纹饰是他的招牌。",
+      "fullBio": "丹霞城红铜藏刀坊的匠师，鎏金、嵌石、打藏刀样样精到，刀鞘纹饰是他的招牌。铺里的独门手艺是镶嵌松石珊瑚护符、精修藏刀鞘。",
+      "likes": "松石、红珊瑚、懂规矩的客人",
+      "hobby": "描刀鞘纹样",
+      "tradeStyle": "守礼的客人送一条刀鞘丝绦",
+      "kungfu": {
+        "school": "藏刀刀法",
+        "moves": [
+          {
+            "name": "藏刀斜劈",
+            "slot": "攻击",
+            "effect": "藏刀刀法一路的藏刀斜劈",
+            "desc": "藏刀刀法一路的藏刀斜劈"
+          },
+          {
+            "name": "铜镜护心",
+            "slot": "状态",
+            "effect": "藏刀刀法一路的铜镜护心",
+            "desc": "藏刀刀法一路的铜镜护心"
+          },
+          {
+            "name": "刀鞘格挡",
+            "slot": "防御",
+            "effect": "藏刀刀法一路的刀鞘格挡",
+            "desc": "藏刀刀法一路的刀鞘格挡"
+          },
+          {
+            "name": "酥油茶回气",
+            "slot": "回气",
+            "effect": "藏刀刀法一路的酥油茶回气",
+            "desc": "藏刀刀法一路的酥油茶回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "鎏金铜护心镜",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "丹霞红铜",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "红铜藏刀坊的铁匠，镶嵌松石珊瑚护符、精修藏刀鞘",
+      "personality": "庄重守礼，写信用藏纸朱笔，讲究刀鞘纹饰，一把刀的鞘要配得上刀",
+      "carry": [
+        {
+          "name": "丹霞藏刀",
+          "category": "weapon",
+          "quality": "蓝"
+        },
+        {
+          "name": "鎏金铜护心镜",
+          "category": "armor",
+          "quality": "紫"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "丹霞红铜",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "高原牦牛筋",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
 ],
 } };

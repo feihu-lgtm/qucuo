@@ -48,16 +48,7 @@ export const shopsB = {  鱼定商号: {
   },
 
   // ── 孟记铁铺 ──
-  孟记铁铺: {
-    shopName: "孟记铁铺",
-    items: [
-      { name: "精铁长剑", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
-      { name: "精铁短刀", category: ITEM_CATEGORY.WEAPON, quality: "绿" },
-      { name: "精铁护手", category: ITEM_CATEGORY.ARMOR, quality: "绿" },
-      { name: "链甲背心", category: ITEM_CATEGORY.ARMOR, quality: "蓝" },
-      { name: "铁甲腕护", category: ITEM_CATEGORY.ARMOR, quality: "绿" },
-    ],
-  },
+  // 孟记铁铺货架已并入 shopCatalogSmithy.js（SMITHY-2 十八铁匠铺统一货架）
 
   // ── 天都镖局 ──
   天都镖局: {

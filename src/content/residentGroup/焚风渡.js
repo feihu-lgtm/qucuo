@@ -638,6 +638,117 @@ export default { residentGroup: {
         ],
       },
     },
-
+    // SMITHY-2 十八名匠：热风黑炉坊
+    {
+      "name": "沙蝎·阿卜杜",
+      "id": "resident_shaxie_abudu",
+      "levelCap": 4,
+      "gender": "男",
+      "title": "热风黑炉坊怪匠",
+      "archetype": "opportunist",
+      "archetypeLabel": "贪财守密",
+      "faction": "热风黑炉坊",
+      "homeDistrict": "焚风渡",
+      "homeResident": true,
+      "innerRoom": "热风黑炉坊",
+      "lifeHistory": "在焚风渡暗巷开黑炉坊，打西域弯刀与锯齿匕，也接抹去兵刃印记的私活。",
+      "fullBio": "在焚风渡暗巷开黑炉坊，打西域弯刀与锯齿匕，也接抹去兵刃印记的私活。铺里的独门手艺是抹去兵刃门派印记、黑市私改暗刃。",
+      "likes": "现银、西域炽沙、不多嘴的客人",
+      "hobby": "擦拭弯刀",
+      "tradeStyle": "只收现银，私活另议",
+      "kungfu": {
+        "school": "沙蝎弯刀",
+        "moves": [
+          {
+            "name": "弯刀回旋",
+            "slot": "攻击",
+            "effect": "沙蝎弯刀一路的弯刀回旋",
+            "desc": "沙蝎弯刀一路的弯刀回旋"
+          },
+          {
+            "name": "锯齿撕扯",
+            "slot": "状态",
+            "effect": "沙蝎弯刀一路的锯齿撕扯",
+            "desc": "沙蝎弯刀一路的锯齿撕扯"
+          },
+          {
+            "name": "锁甲硬抗",
+            "slot": "防御",
+            "effect": "沙蝎弯刀一路的锁甲硬抗",
+            "desc": "沙蝎弯刀一路的锁甲硬抗"
+          },
+          {
+            "name": "烈酒回气",
+            "slot": "回气",
+            "effect": "沙蝎弯刀一路的烈酒回气",
+            "desc": "沙蝎弯刀一路的烈酒回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "锯齿毒匕",
+            "quality": "紫",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "焚风炽沙",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "热风黑炉坊的铁匠，抹去兵刃门派印记、黑市私改暗刃",
+      "personality": "西域混血怪匠，贪财却守密，只认现银，问来路一概不答",
+      "carry": [
+        {
+          "name": "西域弯刀",
+          "category": "weapon",
+          "quality": "绿"
+        },
+        {
+          "name": "锁子轻甲",
+          "category": "armor",
+          "quality": "紫"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "焚风炽沙",
+          "category": "misc",
+          "quality": "蓝"
+        },
+        {
+          "name": "黑市消印酸",
+          "category": "misc",
+          "quality": "紫"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
 ],
 } };

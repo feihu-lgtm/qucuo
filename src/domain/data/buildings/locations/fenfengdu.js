@@ -37,4 +37,8 @@ export const fenfengdu = [
     id: "temple_gaju", name: "指月断崖台", type: BUILDING_TYPE.TEMPLE, karmaPerPray: 10,
     desc: "平顶大院最南端探出峡谷的巨石露台，十七岁的转世少年掌门在此唱道歌、指冷月。",
   },
+    {
+      id: "smithy_fenfengdu", name: "热风黑炉坊", type: BUILDING_TYPE.SMITHY, shopKey: "热风黑炉坊", craft: "forge",
+      desc: "集市暗巷里挂着帷幕的铁铺，门口摆着西域弯刀，帷幕后炉火通红。",
+    },
 ];

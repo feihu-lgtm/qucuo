@@ -15,7 +15,7 @@ export const tianlongying = [
       desc: "半敞的皮顶货棚，弯刀皮甲止血散一应俱全。军需官记账先看你脸——在天龙教挣的声名，在这里直接抵银子。",
     },
     {
-      id: "forge_xifeng", name: "西域铁砧炉", type: BUILDING_TYPE.FORGE,
+      id: "forge_xifeng", name: "西域铁砧炉", type: BUILDING_TYPE.SMITHY, shopKey: "西域铁砧炉", craft: "forge",
       desc: "依岩壁砌的两座炭炉，火色不熄。砧上打的不是农具——弯刀、马镫、玄甲的铆片。",
     },
     {

@@ -11,7 +11,8 @@ export function buildShopInventory(shopKey) {
     currency: shop.currency || "silver",
     karmaLoss: shop.karmaLoss || 0,
     items: shop.items.map(cfg => ({
-      ...makeItem({ name: cfg.name, category: cfg.category, quality: cfg.quality }),
+      // fixedShelf（十八铁匠铺）：货架件按 catalog 具名成品出货，攻防倍率、六维加成、词条与对应价格都不丢
+      ...((shop.fixedShelf && makeNamedItem(cfg.name)) || makeItem({ name: cfg.name, category: cfg.category, quality: cfg.quality })),
       ...(CATALOG_INDEX[cfg.name]?.consumable ? { consumable: CATALOG_INDEX[cfg.name].consumable } : {}),
       // 表里双轨：catalog 条目的 desc/inner* 字段落到铺货实例，黑市里层文案才不丢
       ...(CATALOG_INDEX[cfg.name]?.desc ? { desc: CATALOG_INDEX[cfg.name].desc } : {}),
@@ -82,6 +83,8 @@ function candidatesFor(region, shopTypes) {
 export function rollShopStock(shopKey, gameTime = 0) {
   const profile = SHOP_PROFILE[shopKey];
   const legacy = QUCUO_SHOPS[shopKey];
+  // 固定特色货架（十八铁匠铺，含进了四池档案的孟记铁铺）：不随机轮换，一地一绝货件每天都在架
+  if (legacy?.fixedShelf) return buildShopInventory(shopKey);
   // 没进四池档案的店（特殊功能店等）回退旧固定逻辑，保证不崩
   if (!profile) return legacy ? buildShopInventory(shopKey) : null;
 

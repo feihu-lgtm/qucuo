@@ -708,6 +708,117 @@ export default { residentGroup: {
         ],
       },
     },
-
-  ]
+    // SMITHY-2 十八名匠：村东老铁铺
+    {
+      "name": "赵老栓",
+      "id": "resident_zhaolaoshuan",
+      "levelCap": 3,
+      "gender": "男",
+      "title": "村东老铁铺铁匠",
+      "archetype": "devoted",
+      "archetypeLabel": "少言护短",
+      "faction": "村东老铁铺",
+      "homeDistrict": "鱼定村",
+      "homeResident": true,
+      "innerRoom": "铁匠铺",
+      "lifeHistory": "祖上三代在鱼定村打铁，农具、柴刀、铁锅补丁都出自他手，村里谁家刀钝了都往他这送。",
+      "fullBio": "祖上三代在鱼定村打铁，农具、柴刀、铁锅补丁都出自他手，村里谁家刀钝了都往他这送。铺里的独门手艺是修补厨刀、平价改短兵器。",
+      "likes": "苏唐的米酒、好用的老铁",
+      "hobby": "给村里娃子削木刀",
+      "tradeStyle": "乡亲修补不收钱，外人按件算",
+      "kungfu": {
+        "school": "赵家柴刀",
+        "moves": [
+          {
+            "name": "劈柴开路",
+            "slot": "攻击",
+            "effect": "赵家柴刀一路的劈柴开路",
+            "desc": "赵家柴刀一路的劈柴开路"
+          },
+          {
+            "name": "铁锤砸腕",
+            "slot": "状态",
+            "effect": "赵家柴刀一路的铁锤砸腕",
+            "desc": "赵家柴刀一路的铁锤砸腕"
+          },
+          {
+            "name": "围裙挡尘",
+            "slot": "防御",
+            "effect": "赵家柴刀一路的围裙挡尘",
+            "desc": "赵家柴刀一路的围裙挡尘"
+          },
+          {
+            "name": "米酒回气",
+            "slot": "回气",
+            "effect": "赵家柴刀一路的米酒回气",
+            "desc": "赵家柴刀一路的米酒回气"
+          }
+        ]
+      },
+      "stealables": {
+        "equipment": [
+          {
+            "name": "粗铁护腕",
+            "quality": "绿",
+            "desc": "铺里自用的一件",
+            "slot": "equipment"
+          }
+        ],
+        "sundries": [
+          {
+            "name": "鱼定黑砂磨粉",
+            "desc": "随身带着的锻材",
+            "slot": "bag"
+          },
+          {
+            "name": "金疮药",
+            "desc": "打铁烫伤时敷的药",
+            "slot": "bag"
+          }
+        ]
+      },
+      "intimacy": {
+        "threshold": 60
+      },
+      "brief": "村东老铁铺的铁匠，修补厨刀、平价改短兵器",
+      "personality": "话少手稳，护着村里人，爱喝苏唐酿的米酒，喝到微醺才肯多说两句",
+      "carry": [
+        {
+          "name": "鱼定改制柴刀",
+          "category": "weapon",
+          "quality": "白"
+        },
+        {
+          "name": "粗铁护腕",
+          "category": "armor",
+          "quality": "绿"
+        },
+        {
+          "name": "锦官验讫牙牌",
+          "category": "accessory",
+          "quality": "蓝"
+        },
+        {
+          "name": "鱼定黑砂磨粉",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "回炉熟铁片",
+          "category": "misc",
+          "quality": "绿"
+        },
+        {
+          "name": "金疮药",
+          "category": "misc",
+          "quality": "白"
+        },
+        {
+          "name": "青稞饼",
+          "category": "misc",
+          "quality": "白"
+        }
+      ]
+    },
+]
 } };

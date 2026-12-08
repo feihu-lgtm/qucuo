@@ -3,6 +3,7 @@ import { featureCtx } from "../runtime/gameRuntime.js";
 import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map/ambush.js";
 import { tomeAmbushRule } from "../../domain/rules/lore/tomeAmbush.js";
 import { tomeHolderCarryRule, tomePlayerReconcileRule } from "../../domain/rules/lore/heavenlyTome.js";
+import { smithyTrialLetterRule } from "../../domain/rules/letters/smithyTrial.js";
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
 import { terroirResonanceRule } from "../../domain/rules/economy/terroirResonance.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
@@ -147,6 +148,7 @@ export function useWorldRulesRunner({
         tomeAmbushRule,
         tomeHolderCarryRule,
         tomePlayerReconcileRule, // COOK-13：任务过户给玩家的卷，收走原持卷人身上的实物
+        smithyTrialLetterRule, // SMITHY-3：铁匠好感 ≥50 寄试刀兵刃，终身一次
         streetCrimeRule,
         gearRestockRule,
         cookwareFoundRule,

@@ -76,4 +76,8 @@ export const guanghan = [
       id: "sanxing_bronze_abyss", name: "归墟青铜宫", type: BUILDING_TYPE.DUNGEON, dungeonId: "sanxing_bronze_abyss",
       desc: "青铜神树井底贯通千年的古蜀遗宫，由武功高强的守宫武族世代扼守，深处嵌着赤炉铸台与先秦铜器重宝。",
     },
+    {
+      id: "smithy_guanghan", name: "赤炉铸铜坊", type: BUILDING_TYPE.SMITHY, shopKey: "赤炉铸铜坊", craft: "forge",
+      desc: "古蜀祭坛外侧的铜器陈列棚，青铜古剑、铜钺与青铜面具一字排开。",
+    },
 ];
