@@ -110,3 +110,50 @@ describe("视觉硬约束", () => {
     expect(imports.join("\n")).not.toMatch(/plugins\/dungeon|domain\/rules/);
   });
 });
+
+describe("风物录与锅具谱的物品专图", () => {
+  const empty = culinaryCompendiumView({});
+  const cellsOf = (html) => html.split('class="cook-cmp-cell"').slice(1);
+
+  it("风物录每张卡片都挂食材专图（共 70 张），图在前、品阶色名与分区标签在后", () => {
+    const html = render(empty, "terroir");
+    const cells = cellsOf(html);
+    expect(cells).toHaveLength(empty.ingredients.total);
+    expect(empty.ingredients.total).toBe(70);
+    for (const cell of cells) {
+      expect(cell).toMatch(/^ data-owned="(true|false)"><span class="item-art item-art--md[^"]*cook-cmp-art"><img src="[^"]+\.webp"/);
+      expect(cell).toMatch(/<div class="cook-cmp-cell-text"><span class="cook-cmp-name" data-quality="[白绿蓝紫橙红]">[^<]+<\/span><span class="cook-cmp-meta">[^<]+<\/span><\/div>/);
+    }
+  });
+
+  it("已见与未见：未见卡片专图降饱和（is-dim）、文字淡化；已见专图不降", () => {
+    const seenName = empty.ingredients.entries[0].name;
+    const view = { ...empty, ingredients: { ...empty.ingredients, seen: 1, entries: empty.ingredients.entries.map((e) => ({ ...e, seen: e.name === seenName })) } };
+    const html = render(view, "terroir");
+    const seenCell = cellsOf(html).find((c) => c.includes(`>${seenName}<`));
+    const unseenCell = cellsOf(html).find((c) => !c.includes(`>${seenName}<`));
+    expect(seenCell).toMatch(/^ data-owned="true"><span class="item-art item-art--md cook-cmp-art">/);
+    expect(unseenCell).toMatch(/^ data-owned="false"><span class="item-art item-art--md is-dim cook-cmp-art">/);
+    const css = readFileSync(new URL("../screens.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.cook-cmp-cell\[data-owned="false"\] \.cook-cmp-cell-text \{ opacity: 0\.55; \}/);
+    expect(css).not.toMatch(/\.cook-cmp-cell\[data-owned="false"\] \{ opacity/);
+  });
+
+  it("按「已得」筛选之后卡片照样带图；★ 奇珍纪念册照旧", () => {
+    const seenName = empty.ingredients.entries[0].name;
+    const view = { ...empty, ingredients: { ...empty.ingredients, seen: 1, entries: empty.ingredients.entries.map((e) => ({ ...e, seen: e.name === seenName })) } };
+    const html = renderToStaticMarkup(createElement(CulinaryCompendium, { view, initialUi: { ...INITIAL_COMPENDIUM_UI, page: "terroir", own: { ...INITIAL_COMPENDIUM_UI.own, terroir: "have" } } }));
+    const cells = cellsOf(html);
+    expect(cells).toHaveLength(1);
+    expect(cells[0]).toContain('<img src="');
+    expect(html).toContain("★ 奇珍纪念册");
+  });
+
+  it("锅具谱卡片头部挂锅具专图（18 口都有现成图），未得的降饱和", () => {
+    const html = render(empty, "cookware");
+    const heads = html.split('class="cook-cmp-card-head"').slice(1);
+    expect(heads).toHaveLength(empty.cookware.total);
+    for (const head of heads) expect(head).toMatch(/^><span class="item-art item-art--md( is-dim)? cook-cmp-art"><img src="[^"]+\.webp"/);
+    expect(heads.some((h) => h.includes("is-dim"))).toBe(true);
+  });
+});

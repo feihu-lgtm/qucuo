@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { gameStore, useGameStore } from "../../../store/gameStore.js";
 import { culinaryCompendiumView } from "../../../store/culinaryCompendiumView.js";
+import ItemIcon from "../../components/ItemIcon.jsx";
 
 export const COMPENDIUM_PAGES = Object.freeze([
   { key: "cookware", label: "锅具谱" },
@@ -74,6 +75,7 @@ function CookwarePage({ data, own, kw, setOwn }) {
         {list.map((c) => (
           <div key={c.name} className="cook-cmp-card" data-owned={c.owned}>
             <div className="cook-cmp-card-head">
+              <ItemIcon item={{ name: c.name, quality: c.quality }} size="md" fallbackIcon="行囊" dim={!c.owned} className="cook-cmp-art" />
               <span className="cook-cmp-name" data-quality={c.quality}>{c.name}</span>
               <span className="cook-cmp-meta">{c.quality}品{c.origin ? ` · ${c.origin}` : ""}</span>
               <span className="cook-cmp-state">{c.owned ? "已得" : "未得"}</span>
@@ -110,8 +112,11 @@ function TerroirPage({ data, own, origin, kw, setOwn, setOrigin }) {
             <div className="cook-cmp-grid">
               {g.items.map((e) => (
                 <div key={e.name} className="cook-cmp-cell" data-owned={e.seen}>
-                  <span className="cook-cmp-name" data-quality={e.quality}>{e.name}</span>
-                  <span className="cook-cmp-meta">{e.zone}</span>
+                  <ItemIcon item={{ name: e.name, quality: e.quality }} size="md" fallbackIcon="行囊" dim={!e.seen} className="cook-cmp-art" />
+                  <div className="cook-cmp-cell-text">
+                    <span className="cook-cmp-name" data-quality={e.quality}>{e.name}</span>
+                    <span className="cook-cmp-meta">{e.zone}</span>
+                  </div>
                 </div>
               ))}
             </div>
