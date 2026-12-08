@@ -1,3 +1,4 @@
+import "./mobileCenterViewBar.css";
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
 import RoadEventBar from "../components/RoadEventBar.jsx";
@@ -230,6 +231,16 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
           <DevControls theme={THEME_VARS} addLog={addLog} />
         </span>
       </div>
+      {isMobile && !hideNarrative && (
+        <div className="mobile-center-view-bar" role="group" aria-label="江湖栏视图">
+          <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "memory"} aria-pressed={centerView === "memory"} onClick={() => setCenterView("memory")}>记忆</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
+            书信{unreadLetters > 0 ? <span className="center-view-badge">{unreadLetters}</span> : null}
+          </button>
+        </div>
+      )}
 
       {showDebug && (
         <Suspense fallback={<ScreenFallback />}>
