@@ -367,10 +367,10 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：寒泉淬剑庐
     {
-      "name": "白眉剑匠·陆沉",
-      "id": "resident_luchen",
+      "name": "陆雪凝",
+      "id": "resident_luxuening",
       "levelCap": 4,
-      "gender": "男",
+      "gender": "女",
       "title": "寒泉淬剑庐剑匠",
       "archetype": "proud",
       "archetypeLabel": "清冷寡言",
@@ -438,7 +438,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "寒泉淬剑庐的铁匠，寒泉二次淬剑",
-      "personality": "清冷寡言，惜字如金，字迹如冰裂",
+      "personality": "素白狐裘半褪露出雪肩，清冷寡言，惜字如金，字迹如冰裂",
       "carry": [
         {
           "name": "寒铁长剑",

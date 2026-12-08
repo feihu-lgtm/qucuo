@@ -687,20 +687,20 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：江岸船铁铺
     {
-      "name": "水老鬼·周锚",
-      "id": "resident_zhoumao",
+      "name": "江小五",
+      "id": "resident_jiangxiaowu",
       "levelCap": 4,
-      "gender": "男",
+      "gender": "女",
       "title": "江岸船铁铺铁匠",
       "archetype": "eccentric",
-      "archetypeLabel": "江湖老船工",
+      "archetypeLabel": "江上行话",
       "faction": "江岸船铁铺",
       "homeDistrict": "雅江",
       "homeResident": true,
       "innerRoom": "江岸船铁铺",
-      "lifeHistory": "在雅江撑了半辈子船，后来在渡口开了船铁铺，船钉鱼叉分水刺样样拿手。",
-      "fullBio": "在雅江撑了半辈子船，后来在渡口开了船铁铺，船钉鱼叉分水刺样样拿手。铺里的独门手艺是防潮防滑改造、修补船桨勾索。",
-      "likes": "江鱼、桐油、肯听他讲江的客人",
+      "lifeHistory": "在雅江老渡口开船铁铺，短斧、分水刺、鱼叉、防滑抓钩样样拿手，渔家船工的活计从不推辞。",
+      "fullBio": "在雅江老渡口开船铁铺，短斧、分水刺、鱼叉、防滑抓钩样样拿手，渔家船工的活计从不推辞。铺里的独门手艺是防潮防滑改造、修补船桨勾索。",
+      "likes": "江鱼、桐油、肯听她讲江的客人",
       "hobby": "在渡口钓鱼",
       "tradeStyle": "渔民船工半价，外客照价",
       "kungfu": {
@@ -758,7 +758,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "江岸船铁铺的铁匠，防潮防滑改造、修补船桨勾索",
-      "personality": "老船工改行打铁，满口江话，爱用桦树皮写信，说铁和船一样怕潮",
+      "personality": "扎双麻花辫、穿水靠短衫，满口江上行话，爱用桦树皮写信，说铁和船一样怕潮",
       "carry": [
         {
           "name": "三股鱼叉",

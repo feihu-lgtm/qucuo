@@ -262,19 +262,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：打铁坡铁作坊
     {
-      "name": "黑风老匠·嘎玛",
-      "id": "resident_heifeng_gama",
+      "name": "黑风阿玛",
+      "id": "resident_heifeng_ama",
       "levelCap": 3,
-      "gender": "男",
+      "gender": "女",
       "title": "打铁坡铁作坊铁匠",
       "archetype": "chivalrous",
-      "archetypeLabel": "重义好酒",
+      "archetypeLabel": "豪迈好酒",
       "faction": "打铁坡铁作坊",
       "homeDistrict": "黑风寨",
       "homeResident": true,
       "innerRoom": "打铁坡铁作坊",
-      "lifeHistory": "在黑风寨打铁坡打了半辈子铁，鬼头刀、红缨枪、带刺护肩样样拿手，也能把断刃重新接上。",
-      "fullBio": "在黑风寨打铁坡打了半辈子铁，鬼头刀、红缨枪、带刺护肩样样拿手，也能把断刃重新接上。铺里的独门手艺是断刃重接、加重改造。",
+      "lifeHistory": "在黑风寨打铁坡掌炉，鬼头刀、红缨枪、开山双斧样样拿手，也能把断刃重新接上。",
+      "fullBio": "在黑风寨打铁坡掌炉，鬼头刀、红缨枪、开山双斧样样拿手，也能把断刃重新接上。铺里的独门手艺是断刃重接、加重改造。",
       "likes": "烈酒、讲义气的兄弟",
       "hobby": "喝酒划拳",
       "tradeStyle": "寨里兄弟白打，外人收酒钱",
@@ -333,7 +333,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "打铁坡铁作坊的铁匠，断刃重接、加重改造",
-      "personality": "粗犷的义匪铁匠，重义好酒，打铁的手艺和喝酒的量一样大",
+      "personality": "飒爽豪迈，腰悬黑葫芦酒壶，肩披狼皮坎肩，重义好酒",
       "carry": [
         {
           "name": "厚背鬼头刀",

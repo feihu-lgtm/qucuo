@@ -376,19 +376,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：马帮大车铁棚
     {
-      "name": "铁掌洛桑",
-      "id": "resident_tiezhang_luosang",
+      "name": "铁掌·塔杰",
+      "id": "resident_tiezhang_tajie",
       "levelCap": 3,
       "gender": "男",
       "title": "马帮随行铁匠",
       "archetype": "chivalrous",
-      "archetypeLabel": "嗓音沙哑",
+      "archetypeLabel": "嗓音低沉",
       "faction": "马帮大车铁棚",
       "homeDistrict": "大草甸",
       "homeResident": true,
       "innerRoom": "马帮大车铁棚",
-      "lifeHistory": "跟着马帮走茶马古道，钉马掌、修弩机、打铁火折，大车走到哪，炉火就跟到哪。",
-      "fullBio": "跟着马帮走茶马古道，钉马掌、修弩机、打铁火折，大车走到哪，炉火就跟到哪。铺里的独门手艺是马蹄钉掌与马具快修。",
+      "lifeHistory": "跟着马帮走茶马古道，钉马掌、修弩机、打冷锻短刀，大车走到哪，炉火就跟到哪。",
+      "fullBio": "跟着马帮走茶马古道，钉马掌、修弩机、打冷锻短刀，大车走到哪，炉火就跟到哪。铺里的独门手艺是马蹄钉掌与马具快修。",
       "likes": "好马、热茶、讲义气的客人",
       "hobby": "给马钉掌",
       "tradeStyle": "马帮兄弟半价",
@@ -447,7 +447,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "马帮大车铁棚的铁匠，马蹄钉掌与马具快修",
-      "personality": "随马帮游走的铁匠，嗓音沙哑，识字不多，常托人代笔写信",
+      "personality": "草原游方匠，随马帮游走，嗓音低沉，识字不多，常托人代笔写信",
       "carry": [
         {
           "name": "护商短弩",

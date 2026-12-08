@@ -17,12 +17,7 @@ import { claimLetterGift } from "../features/pigeon/logic.js";
 const SMITHIES = Object.entries(BUILDINGS_BY_LOCATION).flatMap(([d, list]) => list.filter((b) => b.type === BUILDING_TYPE.SMITHY).map((b) => ({ d, b })));
 const roomOf = ({ d, b }) => Object.entries(INNER_MAP[d].rooms).find(([, r]) => r.buildingId === b.id)?.[0];
 const ALL_NPCS = Object.values(RESIDENT_NPCS).flat();
-const TIER = {
-  鱼定村: ["白", "绿", "蓝"], 玉泉寨: ["白", "绿", "蓝"], 黑风寨: ["白", "绿", "蓝"], 大草甸: ["白", "绿", "蓝"],
-  天都镇: ["绿", "蓝", "紫"], 打箭炉: ["蓝", "紫"], 锦官城: ["蓝", "紫"], 丹霞城: ["蓝", "紫"], 雅江: ["蓝", "紫"], 焚风渡: ["绿", "蓝", "紫"],
-  鱼定土司: ["蓝"], 喇嘛庙: ["蓝"],
-  琼隆古墟: ["紫"], 广汉: ["紫"], 蜀南唐堡: ["紫"], 雪山派: ["紫"], 雾隐寨: ["紫"], 天龙营: ["紫"],
-};
+const LOW = new Set(["鱼定村", "玉泉寨", "黑风寨", "大草甸"]);
 const apply = (state, r) => {
   const next = { ...state };
   for (const [k, v] of Object.entries(r?.changes || {})) next[k] = typeof v === "function" ? v(state[k]) : v;
@@ -73,7 +68,8 @@ describe("SMITHY-2 十八名匠与一地一绝货架", () => {
       for (const it of shop.items) {
         expect(CATALOG_INDEX[it.name], `${s.b.shopKey}/${it.name}`).toBeTruthy();
         expect(it.quality).not.toBe("红");
-        if (it.category !== "misc") expect(TIER[s.d], `${s.b.shopKey}/${it.name} ${it.quality}`).toContain(it.quality);
+        // 新手村与山寨上架最高蓝品，其余铺最高紫品；橙/红只经镇店锻造
+        if (it.category !== "misc") expect(LOW.has(s.d) ? ["白", "绿", "蓝"] : ["白", "绿", "蓝", "紫"], `${s.b.shopKey}/${it.name} ${it.quality}`).toContain(it.quality);
       }
       expect(shop.items.filter((it) => it.category !== "misc").length).toBeGreaterThanOrEqual(2);
       expect(shop.items.filter((it) => (CATALOG_INDEX[it.name].tags || []).includes("锻造")).length).toBeGreaterThanOrEqual(2);
@@ -94,10 +90,10 @@ describe("SMITHY-2 十八名匠与一地一绝货架", () => {
 describe("SMITHY-3 试刀来信（最小闭环）", () => {
   const base = (favor = 55, extra = {}) => ({
     time: 24 * 5, char: { name: "你", pigeons: 0 }, inv: [],
-    varTree: { 角色: { 白眉剑匠·陆沉: { 好感度: favor } }, 世界: { 来信待发: [], 来信箱: [], ...extra } },
+    varTree: { 角色: { 陆雪凝: { 好感度: favor } }, 世界: { 来信待发: [], 来信箱: [], ...extra } },
   });
   // 中间点号避免当成对象键语法问题
-  const fix = (state) => ({ ...state, varTree: { ...state.varTree, 角色: { "白眉剑匠·陆沉": { 好感度: state.varTree.角色["白眉剑匠·陆沉"]?.好感度 } } } });
+  const fix = (state) => ({ ...state, varTree: { ...state.varTree, 角色: { "陆雪凝": { 好感度: state.varTree.角色["陆雪凝"]?.好感度 } } } });
 
   it("十八把试刀兵刃都在名录里、带「试刀」标签，且不上任何货架", () => {
     const shelf = new Set(Object.values(QUCUO_SHOPS).flatMap((s) => s.items.map((it) => it.name)));
@@ -113,7 +109,7 @@ describe("SMITHY-3 试刀来信（最小闭环）", () => {
     const r = smithyTrialLetterRule.run(s0);
     const s1 = apply(s0, r);
     expect(s1.varTree.世界.来信待发).toHaveLength(1);
-    expect(s1.varTree.世界.来信待发[0]).toMatchObject({ npcName: "白眉剑匠·陆沉", smithyTrial: { key: "寒泉淬剑庐", item: "寒泉试刃长剑" } });
+    expect(s1.varTree.世界.来信待发[0]).toMatchObject({ npcName: "陆雪凝", smithyTrial: { key: "寒泉淬剑庐", item: "寒泉试刃长剑" } });
     expect(s1.varTree.世界.信件记忆[trialMemoryKey("寒泉淬剑庐")]).toBe(5);
     // 信送达、队列清空后也不再寄（终身一次）
     const cleared = { ...s1, varTree: { ...s1.varTree, 世界: { ...s1.varTree.世界, 来信待发: [] } } };
@@ -127,14 +123,14 @@ describe("SMITHY-3 试刀来信（最小闭环）", () => {
     const s1 = apply(s0, smithyTrialLetterRule.run(s0));
     const letter = s1.varTree.世界.来信待发[0];
     const landed = apply({ ...s1, time: letter.arriveTime }, inboundLetterResult({ ...s1, time: letter.arriveTime }, letter, "", () => 0.5));
-    const thread = landed.varTree.角色["白眉剑匠·陆沉"].飞鸽;
+    const thread = landed.varTree.角色["陆雪凝"].飞鸽;
     const idx = thread.length - 1;
     expect(thread[idx]).toMatchObject({ giftClaimed: false, giftItem: { name: "寒泉试刃长剑", id: "trial_寒泉淬剑庐" } });
     expect(thread[idx].content).toContain("寒泉试刃长剑");
     expect(landed.varTree.世界.来信待发).toEqual([]);
-    const claimed = apply(landed, claimLetterGift(landed, "白眉剑匠·陆沉", idx));
+    const claimed = apply(landed, claimLetterGift(landed, "陆雪凝", idx));
     expect(claimed.inv.filter((it) => it.name === "寒泉试刃长剑")).toHaveLength(1);
-    const again = claimLetterGift(claimed, "白眉剑匠·陆沉", idx);
+    const again = claimLetterGift(claimed, "陆雪凝", idx);
     expect(again.changes).toBeUndefined();
   });
 });

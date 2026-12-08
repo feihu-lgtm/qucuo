@@ -38,7 +38,7 @@ export const tiandu = [
     },
     {
       id: "smithy_tiandu", name: "孟记铁铺", type: BUILDING_TYPE.SMITHY, shopKey: "孟记铁铺", craft: "forge",
-      desc: "孟老汉开的铁匠铺，炉火熊熊，武器护甲现货齐全，也接拿料定制的活计。",
+      desc: "孟小棠掌炉的铁匠铺，炉火熊熊，武器护甲现货齐全，也接拿料定制与改造的活计。",
     },
     {
       id: "escort_tiandu", name: "天都镖局", type: BUILDING_TYPE.ESCORT, shopKey: "天都镖局",
