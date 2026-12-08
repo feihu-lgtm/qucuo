@@ -44,9 +44,21 @@ function stationedCompanionKey(companionState, npcName) {
   return followingCompanionKey(asFollowing, npcName);
 }
 
+// 赴约挂进房间的随从临时副本（约会放置的 companionNpcEntry，带 rendezvousId、id 即随从槽位键）：
+// 它只是名册的一份影子，礼物要写进随从花名册，散约撤副本时才不会跟着丢（PR #967 Review）。
+export function rendezvousCompanionKey(state, npc) {
+  if (!npc?.rendezvousId || !npc?.id) return null;
+  const slot = state?.companionState?.[npc.id];
+  return slot?.unlocked && slot?.data ? npc.id : null;
+}
+
 // 在 state 里找此人现在落在哪个池子。只读，不写。
 export function locateRecipient(state, npcName) {
-  if ((state.room?.npcs || []).some((n) => sameNpc(n, npcName))) return { kind: "room" };
+  const inRoom = (state.room?.npcs || []).find((n) => sameNpc(n, npcName));
+  if (inRoom) {
+    const pinnedKey = rendezvousCompanionKey(state, inRoom);
+    return pinnedKey ? { kind: "companion", key: pinnedKey } : { kind: "room" };
+  }
   // 留守的同伴也算：他们不在 room.npcs，也不被「跟随中」口径收录，漏了礼就凭空消失。
   const ckey = followingCompanionKey(state.companionState, npcName) || stationedCompanionKey(state.companionState, npcName);
   if (ckey) return { kind: "companion", key: ckey };

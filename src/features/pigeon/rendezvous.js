@@ -131,6 +131,20 @@ function unpin(npc) {
   return rest;
 }
 
+// 副本身上有、花名册里没有的物件（多重集差：有 id 按 id，无 id 按名 + 品质计数），用于散约归并不重复复制。
+function itemsMissingFrom(roster = [], copy = []) {
+  const keyOf = (it) => (it?.id ? `id:${it.id}` : `n:${typeof it === "string" ? it : it?.name}|${it?.quality || ""}`);
+  const left = new Map();
+  for (const it of roster || []) left.set(keyOf(it), (left.get(keyOf(it)) || 0) + 1);
+  const extra = [];
+  for (const it of copy || []) {
+    const k = keyOf(it);
+    if ((left.get(k) || 0) > 0) left.set(k, left.get(k) - 1);
+    else extra.push(it);
+  }
+  return extra;
+}
+
 // 从当前房间、各据点缓存与名册里找出这个人的完整条目（带战斗数据、随身物）。
 function locateNpc(state, roomMap, name) {
   const here = (state.room?.npcs || []).find((n) => n.name === name);
@@ -193,6 +207,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     return true;
   };
   const departedCopies = []; // 散场时被清掉的唯一副本——身上的礼要寄存，不能跟着没了（#745 口径）
+  const companionReturns = {}; // 随从临时副本身上、花名册里还没有的现场礼物 → 散约时归并回花名册（兜底旧状态）
   const releaseAt = (r) => {
     // 按唯一的 rendezvousId 认放置的赴约副本，不要求条目名与约会单上的名字相同（PR #967 Review）：
     // 从随从名册放上去的驻守随从（化形白栖雪）条目名是槽位规范名「雪豹」，约会单记的是「白栖雪」。
@@ -200,7 +215,11 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     const companionKey = unlockedCompanionKeyByName(state.companionState, r.npcName);
     const strip = (npcs) => (npcs || []).flatMap((n) => {
       if (!n?.rendezvousId || n.rendezvousId !== r.id) return [n];
-      if (companionKey && n.id === companionKey) return [];
+      if (companionKey && n.id === companionKey) {
+        const extra = itemsMissingFrom(state.companionState?.[companionKey]?.data?.carriedItems, n.carriedItems);
+        if (extra.length) companionReturns[companionKey] = [...(companionReturns[companionKey] || []), ...extra];
+        return [];
+      }
       if (isResidentOf(r.district, n.name) || isWanderer(state.varTree, n.name)) return [unpin(n)];
       departedCopies.push(n);
       return [];
@@ -294,6 +313,19 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     changes: {
       // 本规则同步跑在同一拍里，按据点名对上才替换，换了房就不动
       ...(roomTouched ? { room: (prev) => (prev?.name === room.name ? room : prev) } : {}),
+      ...(Object.keys(companionReturns).length ? {
+        // 随从临时副本身上的现场礼物归并回随从花名册（只补花名册里还没有的，不重复复制）
+        companionState: (prev) => {
+          let next = prev;
+          for (const [key, items] of Object.entries(companionReturns)) {
+            const slot = next?.[key];
+            if (!slot?.data) continue;
+            // items 已在撤副本时按当拍花名册做过多重集差，这里原样补上
+            next = { ...next, [key]: { ...slot, data: { ...slot.data, carriedItems: [...(slot.data.carriedItems || []), ...items] } } };
+          }
+          return next;
+        },
+      } : {}),
       varTree: (previous) => {
         let tree = { ...previous, 世界: { ...(previous?.世界 || {}) } };
         tree.世界.约会 = listOf(previous).map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));
