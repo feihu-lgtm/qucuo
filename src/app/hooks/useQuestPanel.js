@@ -18,8 +18,8 @@ import { currentTurnContext } from "./useUndo.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog }, active, result) {
-  const { questId, flag } = active || {};
   return applyResult(null, () => {
+    const { questId, flag } = active || {};
     setActivePersuasion(null);
     setPersuasionProgress(progress => {
       const rest = { ...progress };
