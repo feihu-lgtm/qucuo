@@ -41,18 +41,21 @@ const itemBtnStyle = (chosen) => ({
 });
 // COOK-5 团战道具栏：最小数据接线（视觉样式复用既有 style 对象，不新增样式）
 import { battleItemKind, listTeamBattleItems, resolveItemIntents } from "../../domain/rules/combat/battleItems.js";
-export default function TeamDuelScreen({ enemies, companions = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
+export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
   const fightKind = enemies?.[0]?.lethal ? "lethal" : enemies?.[0]?.forcedHostile ? "hostile" : "spar";
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
   // moveMul 在出招时叠进攻击招倍率——见下方 pickMoveForUnit）。
   const combatBuff = resolveCombatBuff(pendingCombatBuff);
 
-  // 己方 = 玩家 + 随行伙伴们（companions[0] 是出战伙伴，可手动/托管；第三位起如铁伯恒托管）。
-  // 引擎的单位数组本就不限人数，这里只是不再写死"玩家+1"。
-  const [allyUnits, setAllyUnits] = useState(() => [
+  // COMP-1 己方统一 FIELD_MAX 守卫：场上至多 FIELD_MAX 人（主角 + 1 出战伙伴），
+  // 溢出伙伴与同行替补（allyQueue）一律进 allyQueueRef，出战伙伴倒下后原位接力，彻底杜绝五打二。
+  const [initialAllies] = useState(() => [
     buildPlayerUnit({ playerChar, playerInv, playerMoveset, combatBuff, playerSkills }),
     ...companions.map(buildLeopardUnit),
+    ...allyQueue.map(buildLeopardUnit),
   ]);
+  const [allyUnits, setAllyUnits] = useState(() => initialAllies.slice(0, FIELD_MAX));
+  const allyQueueRef = useRef(initialAllies.slice(FIELD_MAX));
   // WO-23C5：装配时按谱注入旧伤属性（谱只读，战斗中不变）；无谱/非五势力空数组零效果
   // COMBAT-3 车轮战：场上至多 FIELD_MAX 人，其余排队，倒下一人原位替补（≤2 人时队列为空，旧行为不变）
   const [initialEnemies] = useState(() => (enemies || []).map((n, i) => ({
@@ -175,7 +178,8 @@ export default function TeamDuelScreen({ enemies, companions = [], playerChar, p
       const withHist = (units) => units.map(u => intents[u.id]?.move
         ? { ...u, history: [...(u.history || []), intents[u.id].move.type] }
         : u);
-      const nextAlly = withHist(updatedAlly);
+      const { field: nextAlly, queue: nextAllyQueue } = refillField(withHist(updatedAlly), allyQueueRef.current);
+      allyQueueRef.current = nextAllyQueue;
       const { field: nextEnemy, queue: enemyQueue } = refillField(withHist(updatedEnemy), enemyQueueRef.current);
       enemyQueueRef.current = enemyQueue;
       setAllyUnits(nextAlly);
