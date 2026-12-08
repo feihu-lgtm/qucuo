@@ -66,7 +66,7 @@ export function promiseFromLetter(state, npcName, meet, { at } = {}) {
   const entry = {
     id: `rdv_${npcName}_${time}_letter`, npcName, district: spot.district, inner: spot.inner, note: meet.matter,
     sentAt: time, arriveAt, leaveAt: arriveAt + WAIT_TURNS, status: "pending",
-    answer: "accept", reason: "", replied: true, origin: "letter",
+    answer: "accept", reason: "", replied: true, origin: "letter", kind: "date",
   };
   const summary = `${npcName}在信里约你${whenText}到${placeText}相见${meet.matter ? `，为的是${meet.matter}` : ""}。`;
   return {

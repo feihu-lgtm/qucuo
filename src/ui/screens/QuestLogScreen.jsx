@@ -8,6 +8,8 @@ import { SNOW_QUEST_ID, SNOW_SPIRITS, snowSpiritCount } from "../../domain/rules
 import { getCurrentStage } from "../../domain/rules/quests/questEngine.js";
 import { questStageBrief } from "../../domain/rules/quests/stageBrief.js";
 import { useGameStore } from "../../store/gameStore.js";
+import { itineraryView } from "../../store/itineraryView.js";
+import { ItineraryList, ItineraryTop } from "./itinerary/ItineraryParts.jsx";
 
 // 本阶段说明：目标、要满足的条件默认展开；剧情、要点概括默认收起。每块都可点标题折叠。
 function StageBrief({ brief }) {
@@ -55,14 +57,28 @@ export function QuestList({ questProgress, flags = [], scene }) {
   const innerRoomName = useGameStore((s) => s.innerRoomName);
   const char = useGameStore((s) => s.char);
   const varTree = useGameStore((s) => s.varTree);
+  const time = useGameStore((s) => s.time);
   const here = scene || { inv, room, innerRoomName, char, flags, questProgress, varTree };
+  // MAIL-1：顶部「待赴约 / 邀约会面」分组（至多 3 条）+「任务 / 行程」页签，共用 itineraryView 一个数据源
+  const [tab, setTab] = useState("quests");
+  const itinerary = itineraryView({ varTree, room, innerRoomName, time });
   const stageQuests = QUCUO_QUESTS.filter(q => q.stages?.length);
   const active = stageQuests.filter(q => questProgress[q.id]?.status === "active");
   const completed = stageQuests.filter(q => questProgress[q.id]?.status === "completed");
   const locked = stageQuests.filter(q => questProgress[q.id]?.status === "locked_by_exclusive");
 
+  const tabs = (
+    <div className="quest-tabs" role="tablist" aria-label="任务栏页签">
+      <button type="button" role="tab" className="quest-tab" aria-selected={tab === "quests"} onClick={() => setTab("quests")}>任务（{active.length}）</button>
+      <button type="button" role="tab" className="quest-tab" aria-selected={tab === "itinerary"} onClick={() => setTab("itinerary")}>行程（{itinerary.count}）</button>
+    </div>
+  );
+  if (tab === "itinerary") return <>{tabs}<ItineraryList view={itinerary} /></>;
+
   return (
     <>
+      {tabs}
+      <ItineraryTop view={itinerary} onShowAll={() => setTab("itinerary")} />
       {!active.length && !completed.length && !locked.length && (
         <div className="quest-empty-hint">尚无已接取的任务。与故事中的人物深入交谈，也许会有委托。</div>
       )}

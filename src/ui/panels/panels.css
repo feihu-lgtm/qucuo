@@ -2917,6 +2917,11 @@
 }
 .letters-tag[data-tone="unread"] { min-width: 16px; border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); text-align: center; }
 .letters-tag[data-tone="gift"] { border-color: var(--warn); color: var(--warn); }
+/* MAIL-2 来信频道事由标签：急报丧讯朱红、事务（催办 / 邀约 / 约会）金、主动（节令 / 传闻 / 羁绊）淡 */
+.letters-tag[data-tone="urgent"] { border-color: var(--accent); color: var(--danger-text); }
+.letters-tag[data-tone="affairs"] { border-color: var(--warn); color: var(--text); }
+.letters-tag[data-tone="active"] { border-color: var(--hairline); color: var(--text-dim); }
+.letters-bubble-meta .letters-tag { margin-left: 6px; }
 
 .letters-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .letters-thread--placeholder { align-items: center; justify-content: center; }
