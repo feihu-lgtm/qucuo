@@ -2,7 +2,35 @@
 // 严格区分「对某人说 / 问某人」（受格）与「某人开口说」（主语），避免把玩家的话错记成 NPC 的回复。
 
 const TARGET_PREPOSITIONS = /(?:对|朝|向|跟|同|给|冲|问|看着|望着|盯住)$/;
-const PRONOUN_LEAD_RE = /^(?:她|他|对方)/;
+// 「对方」指交互里的另一方，不是前句主语：不参与主语沿用，宁可判不出也不张冠李戴（Devin Review）
+const PRONOUN_LEAD_RE = /^(?:她|他)/;
+// 分句首的状语虚词：「这时元朵朵道」「随即她笑道」去掉这些再看主语
+const LEAD_ADVERB_RE = /^(?:这时|此时|随即|于是|便|又|也|却|只见|忽然|当即|旋即|接着|跟着|然后)+/;
+const SPLIT_RE = /[。；！？]/;
+
+// 成对括住的内心独白、注释、引语里的句末标点不算断句（「元朵朵想着*来得倒快！*，……」）
+function maskBalanced(text) {
+  const pairs = [["*", "*"], ["（", "）"], ["(", ")"], ["『", "』"], ["“", "”"]];
+  let out = "";
+  let closer = null;
+  for (const ch of text) {
+    if (closer) {
+      if (ch === closer) closer = null;
+      out += SPLIT_RE.test(ch) ? "，" : ch;
+      continue;
+    }
+    const pair = pairs.find(([open]) => open === ch);
+    if (pair) closer = pair[1];
+    out += ch;
+  }
+  return out;
+}
+
+// 严格主语：分句（去掉句首状语虚词后）以此人开头；动词后的宾语位置一律不认
+function subjectAtStart(clause, candidates) {
+  const body = String(clause || "").replace(LEAD_ADVERB_RE, "");
+  return candidates.find((name) => body.startsWith(name)) || null;
+}
 const QUOTE_RE = /「([^」]{1,80})」/g;
 
 function findSubjectInClause(clause, candidates) {
@@ -30,7 +58,8 @@ function findSubjectInClause(clause, candidates) {
   return best;
 }
 
-export function detectDialogueSpeaker(trimmed, candidates = []) {
+// opts.strict：只认分句主语位置（记忆上账用：只给一位候选人时，宁缺毋错）
+export function detectDialogueSpeaker(trimmed, candidates = [], { strict = false } = {}) {
   if (!candidates.length) return null;
   const openIdx = trimmed.indexOf("「");
   if (openIdx === -1) return null;
@@ -46,15 +75,15 @@ export function detectDialogueSpeaker(trimmed, candidates = []) {
     return null;
   }
 
-  const lead = trimmed.slice(0, openIdx).trim();
+  const lead = maskBalanced(trimmed.slice(0, openIdx).trim());
   // 玩家自己开口（且没有句末断句转交他人），不归给 NPC
-  if (/^你(?![们]|我)/.test(lead) && !/[。；！？]/.test(lead)) return null;
+  if (/^你(?![们]|我)/.test(lead) && !SPLIT_RE.test(lead)) return null;
 
-  const clauses = lead.split(/[。；！？]/).map((s) => s.trim()).filter(Boolean);
+  const clauses = lead.split(SPLIT_RE).map((s) => s.trim()).filter(Boolean);
   const lastClause = clauses[clauses.length - 1] || lead;
   if (/^你/.test(lastClause)) return null;
 
-  const direct = findSubjectInClause(lastClause, candidates);
+  const direct = strict ? subjectAtStart(lastClause, candidates) : findSubjectInClause(lastClause, candidates);
   if (direct) return direct;
 
   // 末句以第三人称代词领起（如「元朵朵把茶盏搁在案上。她低声道「好啊。」」）：
@@ -63,8 +92,10 @@ export function detectDialogueSpeaker(trimmed, candidates = []) {
     for (let i = clauses.length - 2; i >= 0; i -= 1) {
       const prev = clauses[i];
       if (/^你(?![们]|我)/.test(prev)) return null;
-      const carried = findSubjectInClause(prev, candidates);
+      // 沿用只认前句主语；前句另有他人作主语（「苏唐扶住元朵朵。她道……」）就不沿用
+      const carried = subjectAtStart(prev, candidates);
       if (carried) return carried;
+      if (/^[\u4e00-\u9fa5]{2,4}(?:把|将|扶|拉|拽|推|按|递|朝|冲|向|对|跟)/.test(prev.replace(LEAD_ADVERB_RE, ""))) return null;
       if (!PRONOUN_LEAD_RE.test(prev)) break;
     }
   }
@@ -86,7 +117,7 @@ export function extractSpeakerQuote(prose, who) {
       const lead = line.slice(cursor, quoteStart).trim();
       const tail = line.slice(quoteEnd, quoteEnd + 24);
       const segment = lead ? `${lead}${m[0]}` : `${m[0]}${tail}`;
-      if (detectDialogueSpeaker(segment, [name]) === name) {
+      if (detectDialogueSpeaker(segment, [name], { strict: true }) === name) {
         return m[1];
       }
       cursor = quoteEnd;
