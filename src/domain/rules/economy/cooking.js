@@ -1,3 +1,5 @@
+import "../content/loadDefaultContent.js";
+import { allContent, getContent } from "../content/registry.js";
 // ============================================================================
 // 烹饪系统 —— 技法 / 炊具 / 配方 数据与裁决逻辑
 // ----------------------------------------------------------------------------
@@ -317,6 +319,8 @@ export const RECIPES = [
     quality: "绿", requiresUnlock: true, scrollName: "绿豆醪糟冰酪配方",
     hpRestore: 0.20, buffs: [{ attr: "根骨", val: 1, turns: 35 }],
     desc: "起沙圆绿豆拌入鱼定村甜醪糟与鲜牦牛奶酪，冰爽绵密、豆香酒香奶香层层化开。" },
+  // ── COOK-11 八域风土菜谱（200 道：120 常规卷轴 + 80 大厨亲授，来自 content.recipe）──
+  ...allContent("recipe"),
 ];
 
 export const RECIPE_BY_NAME = Object.fromEntries(RECIPES.map((r) => [r.name, r]));
@@ -351,6 +355,13 @@ function normKey(names) {
 // 键是物品名，值是一句风物白描。cookDesign 把命中料的条目拼进 prompt，
 // AI 据此给自由组合的菜起名、写说书人风味介绍——想象有据，不凭空瞎编。
 export const INGREDIENT_LORE = {
+  // COOK-10 八域常驻食材风物白描自动并入（不覆盖下方既有手写词条）
+  ...Object.fromEntries(
+    (getContent("itemGroup", "INGREDIENT_GOODS_2") || [])
+      .map((id) => getContent("item", id))
+      .filter((it) => it?.name && it?.desc)
+      .map((it) => [it.name, it.desc]),
+  ),
   // 调味料
   熊山花椒: "麻得舌尖打颤，冷锅鱼底料的灵魂，产自曲措乡熊山。",
   贡措海盐: "咸而微甘，贡措海畔石上自结的霜，不是晒的，是湖水自己结的。",

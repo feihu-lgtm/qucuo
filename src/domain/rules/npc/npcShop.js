@@ -78,7 +78,7 @@ function identityGoods(npc, { region, rng, count, taken = new Set() }) {
   const weights = TIER_PROFILE[tierOf(npc)] || TIER_PROFILE.中;
   const pick = (localOnly, exclude, n) => {
     const pool = Object.entries(ITEM_DISTRIBUTION)
-      .filter(([name, tag]) => CATALOG_INDEX[name] && !exclude.has(name)
+      .filter(([name, tag]) => CATALOG_INDEX[name] && !CATALOG_INDEX[name].noShopRandom && !exclude.has(name)
         && tag.shopTypes.some((t) => types.includes(t))
         && (!localOnly || tag.regions.includes(region)))
       .map(([name]) => ({ name, w: weights[CATALOG_INDEX[name].quality] ?? 0 }));

@@ -67,7 +67,7 @@ function candidatesFor(region, shopTypes) {
   for (const [name, tag] of Object.entries(ITEM_DISTRIBUTION)) {
     if (!tag.regions.includes(region)) continue;
     if (!tag.shopTypes.some(s => wanted.includes(s))) continue;
-    if (!CATALOG_INDEX[name]) continue; // 防脏名
+    if (!CATALOG_INDEX[name] || CATALOG_INDEX[name].noShopRandom) continue; // 防脏名 + 亲授秘谱禁入随机货架
     names.push(name);
   }
   return names;
