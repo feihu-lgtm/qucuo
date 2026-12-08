@@ -49,7 +49,8 @@ export function buildPlayerUnit({ playerChar: rawChar, playerInv = [], playerMov
     waigong: playerChar.waigong ?? 0, neigong: playerChar.neigong ?? 0,
     baseAtk: atkFromWaigong(buffedWaigong),
     equipAtk: totalAtk, equipDef: totalDef, equipEffects,
-    hp: [Math.min(playerChar.hp[0], boostedMax), boostedMax],
+    // COOK-12 功法抬气血上限时当前血同比抬高：满血进场仍是满血，车轮战按 hp/maxHp 折回时不会凭空扣血
+    hp: [Math.min(Math.round(playerChar.hp[0] * (1 + (playerChar.manualMods?.hpMax || 0))), boostedMax), boostedMax],
     energy: [10, 10],
     statusSlots: createEmptyStatusSlots(),
     movesetLocal: (playerMoveset || []).map(m => ({ ...m })),

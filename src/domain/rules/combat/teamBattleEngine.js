@@ -87,6 +87,7 @@ function unitToSide(unit, move) {
     costPenalty: unit.costPenalty?.value ?? 0,
     lastStatusApplied: unit.lastStatusApplied, counterStacks: unit.counterStacks ?? 0,
     scarKinds: unit.scarKinds, // WO-23C5 旧伤弱点透传（装配层注入，谱只读）
+    manualMods: unit.manualMods || null, // COOK-12 厨艺功法战斗修正透传（先手/闪避/命中/防御/伤害/破防/暴击/状态率）
   };
 }
 

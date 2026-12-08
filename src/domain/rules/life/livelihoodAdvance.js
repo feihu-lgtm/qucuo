@@ -12,6 +12,7 @@ import { readLivelihood, promoteLivelihood, recordDish, recordHelpedSession, LIV
 import { readRenownLedger, addRenown } from "./renown.js";
 import { readCulinaryArts, MASTER_CHEFS, APPRENTICE_FAVOR_MIN } from "../kitchen/culinaryArts.js";
 import { cookLedgerOf } from "../economy/cookArt.js";
+import { hasLearnedCulinaryArt, learnCulinaryArt, manualOf } from "../kitchen/culinaryManuals.js";
 
 // 拜师灶的真实灶房（房间名经 innerMap 核验——测试锁）。
 // 大娘家灶房不报：content 里「大娘家」是 privateHome 无 KITCHEN 灶间，玩家在该处
@@ -48,7 +49,11 @@ export function foldDishesIntoLivelihood(ledger, dishes, { baselineSeq = null } 
   const apprentice = next.stage === "学徒";
   for (const dish of dishes || []) {
     if (!Number.isFinite(dish?.seq) || dish.seq <= next.lastDishSeq) continue;
-    if (apprentice && isMasterKitchenDish(dish)) next = recordHelpedSession(next, 1);
+    if (apprentice && isMasterKitchenDish(dish)) {
+      next = recordHelpedSession(next, 1);
+      // COOK-12：按据点记帮厨席（「老孙饭馆学徒满 10 席」类功法领悟的判据）
+      next.helpedAt = { ...(next.helpedAt || {}), [dish.district]: (Number(next.helpedAt?.[dish.district]) || 0) + 1 };
+    }
     else {
       next = recordDish(next, dish.score);
       renownGain += dishRenownOf(dish.score);
@@ -92,6 +97,17 @@ export function promoteChain(ledger, facts) {
   return { ledger: next, promotions };
 }
 
+// COOK-12 生计里程碑功法（非任务获取路径；其余任务奖励留给 COOK-13）：
+//   ART-11 灶门养火呼吸法 —— 在任一真实拜师灶房帮厨满 1 席（入灶即赠）；
+//   ART-01 鱼定快切手     —— 在鱼定村老孙饭馆灶房帮厨满 10 席。
+export const LIVELIHOOD_MANUAL_MILESTONES = Object.freeze([
+  { id: "ART-11", test: (ledger) => (Number(ledger.helped) || 0) >= 1, text: "入灶帮厨" },
+  { id: "ART-01", test: (ledger) => (Number(ledger.helpedAt?.["鱼定村"]) || 0) >= 10, text: "在老孙饭馆帮厨满十席" },
+]);
+export function livelihoodManualGrants(ledger, varTree) {
+  return LIVELIHOOD_MANUAL_MILESTONES.filter((m) => m.test(ledger) && !hasLearnedCulinaryArt(varTree, m.id));
+}
+
 // ── 世界规则：deps 变才跑，无变化返 null 零写入 ──
 export const livelihoodAdvanceRule = {
   id: "life.livelihood-advance",
@@ -107,6 +123,7 @@ export const livelihoodAdvanceRule = {
     // 扩展键透传（readLivelihood 只白名单骨架字段）：renownDuels/lastDishSeq 丢钥匙则每轮重写永不幂等
     const rawLife = varTree?.世界?.人生?.营生 || {};
     ledger.renownDuels = Array.isArray(rawLife.renownDuels) ? rawLife.renownDuels : [];
+    ledger.helpedAt = rawLife.helpedAt && typeof rawLife.helpedAt === "object" ? rawLife.helpedAt : {};
     const rawSeq = rawLife.lastDishSeq;
     const hasHistory = ledger.dishes > 0;
     const baselinePersisted = Number.isFinite(rawSeq);
@@ -125,15 +142,18 @@ export const livelihoodAdvanceRule = {
     ledger = promoted;
     // 幂等：无任何折叠/晋升/出名零写入。但基线未持久化且有历史时必须落账一次——
     // 否则每轮重算基线，新到的菜变成新基线被永久跳过（Review：旧档新菜不计）。
-    if (JSON.stringify(ledger) === beforeKey && renownDelta === 0 && (baselinePersisted || !hasHistory)) return null;
+    const grants = livelihoodManualGrants(ledger, varTree);
+    if (JSON.stringify(ledger) === beforeKey && renownDelta === 0 && !grants.length && (baselinePersisted || !hasHistory)) return null;
     const logs = promotions.map((p) => ({ t: "sys", text: `  ✦ 营生晋阶：${p.from}→${p.to}。` }));
+    for (const g of grants) logs.push({ t: "sys", text: `  ✦ ${g.text}，领悟厨艺功法「${manualOf(g.id).name}」。` });
     if (renownDelta > 0) logs.unshift({ t: "sys", text: `  ✦ 厨名+${renownDelta}。` });
     return {
       changes: {
         varTree: (prev) => {
           const life = prev?.世界?.人生 || {};
           const renown = renownDelta > 0 ? addRenown(life.名号 || {}, "厨名", renownDelta) : (life.名号 || {});
-          return { ...prev, 世界: { ...prev.世界, 人生: { ...life, 营生: ledger, 名号: renown } } };
+          const out = { ...prev, 世界: { ...prev.世界, 人生: { ...life, 营生: ledger, 名号: renown } } };
+          return grants.reduce((vt, g) => learnCulinaryArt(vt, g.id).varTree, out);
         },
       },
       ...(logs.length ? { logs } : {}),
