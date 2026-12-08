@@ -125,6 +125,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
             intimacyGateInfoOut.info = {
               npc: npc.name,
               displayName: npc.displayName || npc.humanName || npc.name,
+              aliases: [...new Set([npc.name, npc.displayName, npc.humanName].filter(Boolean))],
               note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff),
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
@@ -350,8 +351,9 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           // 保守不回写（宁可签空也不错账：把指向乙的动作改签到甲头上是倒贴好感）。
           if (intimateActs.length === 1) {
             const a = intimateActs[0];
+            const isSameGatedAlias = (intimacyGateInfoOut.info.aliases || []).includes(a.target);
             if (a.target !== gateName
-              && (!a.target || a.target === "无" || !String(cmd).includes(a.target))) {
+              && (isSameGatedAlias || !a.target || a.target === "无" || !String(cmd).includes(a.target))) {
               a.target = gateName;
             }
           }

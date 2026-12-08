@@ -897,4 +897,98 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, { ...after, room: { name: "打箭炉" } }))).not.toContain("私密_");
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, { ...after, time: 302 }))).not.toContain("私密_");
   });
+
+  it("双调用判官模式：intake 传人名「白栖雪」时归一化为「雪豹」，handleIntimate 正常落闺房心账并切私密立绘", async () => {
+    const { npcDisplayArtUrl } = await import("../ui/art/art.js");
+    const { companionNpcEntry, migrateCompanionState } = await import("../domain/rules/companion/companion.js");
+    const companionState = migrateCompanionState({
+      snowLeopard: { unlocked: true, form: "human", humanName: "白栖雪", data: { name: "白栖雪", id: "comp_snow", levelCap: 4 } },
+    });
+    const entry = companionNpcEntry(companionState, "snowLeopard", { party: true });
+    const room = { name: "鱼定村", exits: [], npcs: [entry], items: [] };
+    const varTree = { 角色: { 雪豹: { 好感度: 90 } }, 世界: {}, 主角: {} };
+    initGameStore({
+      room,
+      char: { name: "测试主角", gender: "男", hp: [10, 10], special: { 魅力: 5, 气运: 5 }, neigong: 0, waigong: 0 },
+      varTree,
+      time: 300,
+      inv: [],
+      flags: [],
+      skills: [],
+      companionState,
+      questProgress: {},
+      convo: [],
+      log: [],
+    });
+
+    const intakeJson = JSON.stringify({
+      read: "抱住白栖雪亲吻她",
+      refIds: [],
+      actions: [{ kind: "free_act", target: "白栖雪", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "抱住白栖雪亲吻她", useKind: "", intimate: true }],
+      proposals: [],
+    });
+    const ai = {
+      chat: vi.fn(async (msgs, opts) => {
+        const text = String(opts?.systemPrompt || "") + "\n" + (msgs || []).map((m) => String(typeof m === "string" ? m : (m?.content ?? m?.text ?? ""))).join("\n");
+        if (text.includes("听意员")) return { text: intakeJson };
+        return { text: '银发倾落肩头，白栖雪垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["雪豹"],"spontaneousPact":null}' };
+      }),
+    };
+
+    const { buildPresence } = await import("./prompt/index.js");
+    const ctx = createPlayTurnContext(ai, commitRound);
+    ctx.memory = null;
+    ctx.apiCfg = { ...ctx.apiCfg, extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, extractionModel: "e" };
+    ctx.prompt = { ...ctx.prompt, apiCfg: ctx.apiCfg, buildPresence, room, varTree, companionState, time: 300, nsfwOn: true };
+    const baseCallDeps = ctx.callDeps;
+    ctx.callDeps = () => ({
+      ...baseCallDeps(),
+      apiCfg: ctx.apiCfg,
+      room: gameStore.getState().room,
+      varTree: gameStore.getState().varTree,
+      companionState: gameStore.getState().companionState,
+      time: gameStore.getState().time,
+      nsfwOn: true,
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+    });
+    ctx.commitDeps = (turn) => ({
+      ...turn,
+      cmd: "抱住白栖雪亲吻她",
+      time: gameStore.getState().time,
+      room: gameStore.getState().room,
+      char: gameStore.getState().char,
+      inv: gameStore.getState().inv,
+      skills: gameStore.getState().skills,
+      dao: gameStore.getState().dao,
+      flags: gameStore.getState().flags,
+      questProgress: gameStore.getState().questProgress,
+      companionState: gameStore.getState().companionState,
+      convo: gameStore.getState().convo,
+      isTalk: false,
+      apiCfg: ctx.apiCfg,
+      getGameState: () => gameStore.getState(),
+      setVarTree: gameActions.setVarTreeState,
+      setRoom: gameActions.setRoom,
+      setChar: gameActions.setChar,
+      setInv: gameActions.setInv,
+      setFlags: gameActions.setFlags,
+      setCompanionState: gameActions.setCompanionState,
+      setTime: gameActions.setTime,
+      setConvo: gameActions.setConvo,
+      setPot: gameActions.setPot,
+      setExp: gameActions.setExp,
+      setDao: gameActions.setDao,
+      setSkills: gameActions.setSkills,
+      setQuestProgress: gameActions.setQuestProgress,
+      addLog: () => {},
+    });
+
+    const res = await playTurn(ctx, "抱住白栖雪亲吻她");
+    expect(res.ok).toBe(true);
+
+    const after = gameStore.getState();
+    expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
+    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_深夜温柔.webp");
+  });
 });
