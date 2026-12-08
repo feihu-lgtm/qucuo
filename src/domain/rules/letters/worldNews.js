@@ -12,6 +12,7 @@
 // 硬护栏：事发 1–2 日内触发、同事至多两人报（MAX_REPORTERS_PER_EVENT = 2）、亲历只收后话信、死人不写信。
 // 纯函数、确定性、零 AI。
 import { HOURS_PER_DAY } from "../time/calendar.js";
+import { SHOP_SITE_BY_KEY } from "../kitchen/foodNetwork.js";
 
 export const MAX_REPORTERS_PER_EVENT = 2;
 export const SNOWSTORM_DELAY_TICKS = HOURS_PER_DAY; // 大雪封山远信延迟 +1 日
@@ -97,13 +98,23 @@ export function scanWorldNewsReasons(state) {
     }
   }
 
-  // ── 2. 局势升级：狼曲走廊定局（巴桑按四解法寄绝交信或土烧信） ──
+  // ── 2. 局势升级：狼曲走廊定局（对齐 corridorHub.js 真实账本 世界.局势枢纽.langqu_corridor 与 flags） ──
   const ws = world.活世界?.worldStates || {};
-  const corridorOutcome = ws.ws_langqu_brokered ? "brokered"
-    : (ws.ws_langqu_force || flags.includes("langqu_resolved_force")) ? "force"
-      : (ws.ws_langqu_tusi || flags.includes("langqu_resolved_tusi")) ? "tusi"
-        : (ws.ws_langqu_truce || flags.includes("langqu_resolved_truce")) ? "truce"
-          : null;
+  const hubLangqu = world.局势枢纽?.langqu_corridor || null;
+  const hubResolved = hubLangqu?.stage === "resolved" && hubLangqu.resolutionId
+    && (hubLangqu.resolutionDay == null || (day >= Number(hubLangqu.resolutionDay) && day - Number(hubLangqu.resolutionDay) <= 2));
+  const HUB_OPT_MAP = {
+    o_player_broker: "brokered",
+    o_tusi_enforce: "tusi",
+    o_langqu_raid: "force",
+    o_caravan_escort: "truce",
+  };
+  const corridorOutcome = (hubResolved && HUB_OPT_MAP[hubLangqu.resolutionId])
+    || (flags.includes("hub_langqu_corridor_o_player_broker") || ws.ws_langqu_brokered ? "brokered"
+      : (flags.includes("hub_langqu_corridor_o_langqu_raid") || ws.ws_langqu_force || flags.includes("langqu_resolved_force")) ? "force"
+        : (flags.includes("hub_langqu_corridor_o_tusi_enforce") || ws.ws_langqu_tusi || flags.includes("langqu_resolved_tusi")) ? "tusi"
+          : (flags.includes("hub_langqu_corridor_o_caravan_escort") || ws.ws_langqu_truce || flags.includes("langqu_resolved_truce")) ? "truce"
+            : null);
   if (corridorOutcome) {
     const reporters = pickReporters(varTree, ["巴桑", "陈狐飞"]);
     for (const rep of reporters) {
@@ -150,18 +161,41 @@ export function scanWorldNewsReasons(state) {
     }
   }
 
-  // ── 4. 市井大案：玩家袖手旁观之案（受害者亲友点破） ──
-  const crimeHistory = Array.isArray(world.市井恶行?.history) ? world.市井恶行.history : [];
-  for (const ev of crimeHistory) {
-    if (!ev || ev.outcome !== "bystander") continue;
+  // ── 4. 市井大案：玩家袖手旁观之案（对齐 streetCrime.js closeCrime 写入的 事件录 + 市井恶行.grudges） ──
+  const grudgesById = new Map(
+    (Array.isArray(world.市井恶行?.grudges) ? world.市井恶行.grudges : [])
+      .filter((g) => g?.crimeId)
+      .map((g) => [g.crimeId, g]),
+  );
+  const eventCrimes = (Array.isArray(world.事件录) ? world.事件录 : [])
+    .filter((ev) => ev?.kind === "市井恶行" && /袖手旁观/.test(ev.text || ""))
+    .map((ev) => {
+      const g = grudgesById.get(ev.id);
+      return {
+        id: ev.id,
+        day: ev.day,
+        turn: ev.turn,
+        outcome: "bystander",
+        place: ev.district || "街市",
+        perp: g?.a || null,
+        victim: g?.b || null,
+      };
+    });
+  const legacyCrimes = (Array.isArray(world.市井恶行?.history) ? world.市井恶行.history : []).filter((ev) => ev?.outcome === "bystander");
+  const seenCrimeIds = new Set();
+  for (const ev of [...eventCrimes, ...legacyCrimes]) {
+    if (!ev) continue;
+    const cid = ev.id || `d${ev.day ?? dayOf(ev.turn)}`;
+    if (seenCrimeIds.has(cid)) continue;
+    seenCrimeIds.add(cid);
     const evDay = ev.day != null ? Number(ev.day) : dayOf(ev.turn);
     if (day < evDay || day - evDay > 2) continue;
-    const reporters = pickReporters(varTree, [ev.kin, ev.victim, "老孙"].filter(Boolean), new Set([ev.perp]));
+    const reporters = pickReporters(varTree, [ev.kin, ev.victim, "老孙"].filter(Boolean), new Set([ev.perp].filter(Boolean)));
     for (const rep of reporters) {
       pushCandidate({
         npcName: rep,
         reason: "rumor",
-        reasonKey: `world_event:crime_bystander:${ev.id || evDay}:${rep}`,
+        reasonKey: `world_event:crime_bystander:${cid}:${rep}`,
         facts: {
           eventType: "street_crime",
           crimeId: ev.id || null,
@@ -257,8 +291,29 @@ export function scanWorldNewsReasons(state) {
     }
   }
 
-  // ── 7. 分号与生意：开新分号 / 分号急报 / 酒窖酸败 ──
-  const branches = Array.isArray(world.食业网?.branches) ? world.食业网.branches : [];
+  // ── 7. 分号与生意：开新分号 / 分号急报 / 酒窖酸败（对齐 foodNetwork.js 真实账本 世界.食业.shops） ──
+  const foodNet = world.食业 || {};
+  const realBranches = Object.entries(foodNet.shops || {}).map(([siteKey, shop]) => {
+    const site = SHOP_SITE_BY_KEY[siteKey] || SHOP_SITE_BY_KEY[shop?.siteKey];
+    const mgr = shop?.managerId ? foodNet.apprentices?.[shop.managerId]?.name : null;
+    const crisis = shop?.needsHelp ? (typeof shop.needsHelp === "string" ? shop.needsHelp : "分号告急")
+      : (Number(shop?.arrearsDays) > 0 ? `欠租 ${shop.arrearsDays} 日` : null);
+    return {
+      key: siteKey,
+      district: site?.district || shop?.district || siteKey,
+      openedDay: shop?.openedDay,
+      manager: mgr,
+      crisis,
+    };
+  });
+  const legacyBranches = Array.isArray(world.食业网?.branches) ? world.食业网.branches : [];
+  const seenBranchKeys = new Set();
+  const branches = [...realBranches, ...legacyBranches].filter((br) => {
+    const k = br?.key || br?.district;
+    if (!k || seenBranchKeys.has(k)) return false;
+    seenBranchKeys.add(k);
+    return true;
+  });
   for (const br of branches) {
     if (!br?.key && !br?.district) continue;
     const brId = br.key || br.district;

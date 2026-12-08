@@ -280,14 +280,14 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         const cur = chars[npcName] || {};
         chars[npcName] = {
           ...cur,
-          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
+          飞鸽: [...(cur.飞鸽 || []), { dir: "recv", content: text, turn: letter.arriveTime, letterId: letter.letterId || id, ...(letter.channel ? { channel: letter.channel, reason: letter.reason } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(letter.itinerary ? { itinerary: letter.itinerary } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift), moneyClaimed: false } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(opts.giftItem ? { gift: opts.giftItem.name, giftItem: opts.giftItem, giftClaimed: false } : {}) }],
         };
         const 世界 = { ...(previous?.世界 || {}) };
         世界.来信待发 = (世界.来信待发 || []).filter((pending) => pending.id !== id);
         世界.来信箱 = [
           // pactMeta 透传（WO-22B-P1）：契约信的事由/期限/酬谢随信入箱，
           // 供 P4 来信 prompt 换块与 UI 取用；非契约信无此字段不污染旧形状。
-          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
+          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
         if (letter.itinerary?.district) {
@@ -317,6 +317,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
       { t: "item", text: `  🕊 一只信鸽落下，${npcName}捎来一封信。`, standalone: true },
       { t: "narrator", text: `  「${npcName}来信」${text}`, standalone: true, letterFrom: npcName, letterBody: text },
       ...(opts.giftItem ? [{ t: "item", text: `  🎁 随信捎来「${opts.giftItem.name}」（${opts.giftItem.quality}），到书信里领取。` }] : []),
+      ...(Number(letter.moneyGift) > 0 ? [{ t: "item", text: `  💰 随信捎来银两 ${Number(letter.moneyGift)} 两，到书信里领取。` }] : []),
       ...(promise ? promise.logs : []),
     ],
     note: opts.note === false ? undefined : {
