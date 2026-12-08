@@ -11,7 +11,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["内功", "眼功"], ext: [] },
     cookMod: { techBonus: { 烩: 8, 煨: 8, 炖: 8 } },
     combatMod: {},
-    source: "齐鲁老灶宗师·孔德明（任务 QST-037）",
+    source: "齐鲁玉箸宗师·孔令仪（任务 QST-037）",
     desc: "灶台：烩/煨/炖清汤与奶汤菜品评分 +8，撇沫清汤必出上品。战斗与江湖：内力续航 +8%。",
   },
   {
@@ -22,7 +22,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["软功", "内功"], ext: [] },
     cookMod: { flavorBonus: { guaiwei: 10, tiansuan: 10, yuxiang: 10 } },
     combatMod: { statusResist: { 气乱: 0.08, 麻穴: 0.08 } },
-    source: "齐鲁老灶宗师·孔德明（任务 QST-038）",
+    source: "齐鲁玉箸宗师·孔令仪（任务 QST-038）",
     desc: "灶台：复合味型（怪味/甜酸/鱼香）烧制评分 +10，内脏类零腥味。战斗与江湖：软功反击与解控率 +8%。",
   },
   {
@@ -33,7 +33,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: [], ext: ["剑法", "指爪"] },
     cookMod: { techBonus: { 片: 12, 烩: 12 } },
     combatMod: { accuracy: 0.1, crit: 0.06 },
-    source: "淮扬刀圣·周文渊（任务 QST-039）",
+    source: "淮扬细刀仙·周清漪（任务 QST-039）",
     desc: "灶台：豆腐/干丝/精细刀工菜评分 +12，切配速度翻倍。战斗与江湖：剑法/指爪命中 +10%，暴击 +6%。",
   },
   {
@@ -55,7 +55,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["软功"], ext: ["暗器投掷"] },
     cookMod: { techBonus: { 炸: 8 } },
     combatMod: { defense: 0.08 },
-    source: "汴梁御厨后人·赵九鼎（任务 QST-042）",
+    source: "汴梁金凤御厨·赵明凰（任务 QST-042）",
     desc: "灶台：面食/油炸焙面评分 +8，出餐摆盘场面 +8。战斗与江湖：暗器/柔劲卸力 +8%。",
   },
   {
@@ -66,7 +66,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["硬功"], ext: ["拳法", "掌法"] },
     cookMod: { techBonus: { 贴: 7, 烙: 7, 烤: 7 } },
     combatMod: { pierce: 0.06 },
-    source: "关中面王·秦大勺（任务 QST-043）",
+    source: "关中红勺女侠·秦红勺（任务 QST-043）",
     desc: "灶台：扯面/烤馍/烙饼类评分 +7，体魄战前餐 +3 回合。战斗与江湖：拳掌刚劲破防 +6%。",
   },
   {
@@ -77,7 +77,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["内功"], ext: [] },
     cookMod: { patinaStreakCut: 2 },
     combatMod: { hpMax: 0.06 },
-    source: "岭南广府大厨·梁广生（任务 QST-044）",
+    source: "岭南玉盏茶厨·梁玉盏（任务 QST-044）",
     desc: "灶台：砂锅煲仔饭与老火靓汤回血 +6%，养包浆速度翻倍。战斗与江湖：气血上限 +6%，回血药效 +10%。",
   },
   {
@@ -88,7 +88,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["硬功"], ext: ["棍法"] },
     cookMod: { synergyFor: { 肉: 6 } },
     combatMod: { statusChance: { 昏厥点: 0.05 } },
-    source: "岭南广府大厨·梁广生（斗厨胜出）",
+    source: "岭南玉盏茶厨·梁玉盏（斗厨胜出）",
     desc: "灶台：捶肉/丸滑类菜品评分 +9，肉食配合度 +6。战斗与江湖：棍法重击附「昏厥点」率 +5%。",
   },
   {
@@ -99,7 +99,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["硬功"], ext: ["掌法"] },
     cookMod: { techBonus: { 爆: 9, 炒: 9, 蒸: 9 }, flavorBonus: { mala: 6 } },
     combatMod: { damage: 0.08 },
-    source: "湘菜辣王·雷烈火（任务 QST-045）",
+    source: "湘楚烈焰娘子·雷湘君（任务 QST-045）",
     desc: "灶台：爆/炒/蒸辣味菜评分 +9，辣椒系配合度 +6。战斗与江湖：掌法爆发伤害 +8%。",
   },
   {
@@ -110,7 +110,7 @@ export const ZHONGYUAN_CULINARY_MANUALS = Object.freeze([
     links: { basic: ["内功"], ext: ["毒术药理"] },
     cookMod: { brewQuality: 10, brewDaysCut: 1 },
     combatMod: { statusResist: { 淬毒: 0.08, 气乱: 0.08 } },
-    source: "闽菜老厨·林海潮（任务 QST-046）",
+    source: "闽海醉棠厨娘·林海棠（任务 QST-046）",
     desc: "灶台：红糟/花雕/黄酒腌渍与酿酒品质 +10，酒窖出酒 -1 天。战斗与江湖：抗毒抗寒 +8%，战前饮酒不触发气乱。",
   },
 ].map((entry) => Object.freeze(entry)));
