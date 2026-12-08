@@ -9,6 +9,7 @@ import { buildPlayerUnit, buildEnemyUnit } from "../../domain/rules/combat/teamU
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
 import { makeTransientOutlaw } from "../../domain/rules/livingWorld/streetCrime.js";
 import { checkSeed } from "../../domain/rules/checks/attributeCheck.js";
+import { legacyDcToNegotiationDc, resolveNegotiation } from "../../domain/rules/checks/negotiation.js";
 import { slainNames } from "../../domain/rules/combat/lethal.js";
 import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { createRng, getRngState, setRngState, setSeed } from "../../utils/rng.js";
@@ -18,7 +19,7 @@ export const MIDNIGHT_MODES = Object.freeze(["talk", "pay", "fight"]);
 const MODE_LABEL = { talk: "出面说和", pay: "赔银了事", fight: "动手镇场" };
 const REFUSE = (refuse) => ({ pass: false, refuse });
 const hpCur = (char) => (Array.isArray(char?.hp) ? char.hp[0] : Number(char?.hp) || 0);
-const talkStat = (char) => Math.max(Number(char?.special?.口才) || 0, Number(char?.special?.魅力) || 0);
+// NEGOT-1：已废除悬空 special.口才，文解统一走 resolveNegotiation（旧 dc → 30 + (dc - 5) * 3）
 
 // 武解敌队：暗流路取该帮真生成徒众两名，定员路照 MIDNIGHT_RESOLVE。战斗数据按届种子固化
 // （gauntlet.conflictWaves 同律，跑完恢复共享 RNG）——叙事预裁与落账重裁同一战况。
@@ -56,7 +57,19 @@ export function probeMidnightResolve(state, { mode } = {}) {
   const spec = MIDNIGHT_RESOLVE[event?.id];
   if (!spec) return REFUSE("变故已经了过。");
   if (event.rider && slainNames(state.varTree).has(event.rider.name)) return REFUSE(`${event.rider.name}已经不在了。`);
-  if (mode === "talk" && talkStat(state.char) < spec.talk) return REFUSE(`口才或魅力需达${spec.talk}才能说和`);
+  if (mode === "talk") {
+    const negot = resolveNegotiation({
+      char: state.char,
+      varTree: state.varTree,
+      dc: legacyDcToNegotiationDc(spec.talk),
+      level: "L0",
+      tacticFit: "neutral",
+      sceneId: `paoma_midnight_${event.id}`,
+      day: Math.floor(state.time || 0),
+      npcId: event.id,
+    });
+    if (!negot.success) return REFUSE(`说服分 ${negot.score}/${negot.dc} 未达标（需魅力达${spec.talk}或补足口才）`);
+  }
   if (mode === "pay") {
     if (spec.pay == null) return REFUSE("这桩事不是银子能了的。");
     if ((Number(state.char?.money) || 0) < spec.pay) return REFUSE(`赔银需${spec.pay}两，银两不足`);
@@ -69,7 +82,8 @@ function runMidnightGauntlet(state, foes, seedNum) {
   const { char, inv, skills } = state;
   const player = buildPlayerUnit({
     playerChar: char, playerInv: inv || [], playerMoveset: char?.moveset || [],
-    combatBuff: resolveCombatBuff(char?.pendingCombatBuff), playerSkills: skills || [], varTree: state.varTree, // COOK-12
+    combatBuff: resolveCombatBuff(char?.pendingCombatBuff), playerSkills: skills || [],
+    varTree: state.varTree, // COOK-12 厨艺功法战斗加成（Review 修：子夜车轮战原先漏传，加成丢失）
   });
   const enemies = foes.map((npc, i) => buildEnemyUnit(ensureNpcCombatData(npc, { levelCap: npc.levelCap || 2 }), i));
   const { state: fin, log } = autoRunGauntlet(createGauntlet({ allies: [player], enemies, carryHp: true }), { seed: seedNum >>> 0 });
