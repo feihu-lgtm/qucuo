@@ -95,11 +95,28 @@ function queueLetterChanges(letter, day) {
       varTree: (previous) => {
         const 世界 = { ...(previous?.世界 || {}) };
         世界.来信待发 = [...(世界.来信待发 || []), letter];
-        if (letter.reasonKey) 世界.信件记忆 = { ...(世界.信件记忆 || {}), [letter.reasonKey]: day };
+        // 实际随这封信送达的每个合并部分都记各自的源 reasonKey（PR #967 Review：只记头部会让被吸收的夜约信次日再寄、礼领两次）
+        const keys = [...new Set([...(letter.reasonKeys || []), ...(letter.reasonKey ? [letter.reasonKey] : [])])];
+        if (keys.length) 世界.信件记忆 = { ...(世界.信件记忆 || {}), ...Object.fromEntries(keys.map((k) => [k, day])) };
         return { ...previous, 世界 };
       },
     },
   };
+}
+
+const EXCLUSIVE_SLOTS = Object.freeze(["giftItem", "actions", "coSenders", "itinerary", "smithyTrial", "recipeName", "tastingKind", "meta"]);
+const hasSlot = (part, slot) => (slot === "actions" || slot === "coSenders" ? Boolean(part?.[slot]?.length) : Boolean(part?.[slot]));
+// 合信里实际送得出去的部分（头部必送）：与已收部分抢同一独占位的、带 meta 却不是头部的，一律留待后信
+export function deliverableParts(parts = []) {
+  const taken = new Set();
+  const out = [];
+  parts.forEach((part, i) => {
+    const slots = EXCLUSIVE_SLOTS.filter((slot) => hasSlot(part, slot));
+    if (i > 0 && (hasSlot(part, "meta") || slots.some((slot) => taken.has(slot)))) return;
+    slots.forEach((slot) => taken.add(slot));
+    out.push(part);
+  });
+  return out;
 }
 
 // 抽签入队（MAIL-2：先取事由、无事由才寒暄）：到点先扫各批登记的事由候选，按名额锁与优先级挑一封；
@@ -108,12 +125,17 @@ export function queueInboundLetter(state, rng = Math.random) {
   const 世界 = 世界信箱(state.varTree);
   if ((世界.来信待发 || []).length) return null; // 一封信路上时不再发第二封
   const day = dayOf(state.time);
-  const [reasoned] = pickLetters(collectLetterReasons(state), { varTree: state.varTree, day });
+  let [reasoned] = pickLetters(collectLetterReasons(state), { varTree: state.varTree, day });
   if (reasoned) {
     const { delay, loc } = pigeonDelayShichen(state, reasoned.npcName);
     const stormExtra = isSnowstormSealed(state) && (delay > 1 || (loc && loc !== state.room?.name)) ? SNOWSTORM_DELAY_TICKS : 0;
     const arriveTime = state.time + delay * 2 + stormExtra;
-    const head = reasoned.parts[0];
+    // 合信只装得下各一份的独占负载（赠礼、信内动作、联名、行程、试刀、菜谱、品鉴、任务元信息）：按优先级逐部分收，
+    // 撞上已占的独占位就整部分留给后续来信（不记 reasonKey、不写进正文）；带应答 / 任务追踪的部分（邀约、催办的 meta）
+    // 只有自己当头时才随信送出——并进别的事由当头的信里会丢掉应答按钮与角标（PR #967 Review）。
+    const parts = deliverableParts(reasoned.parts);
+    reasoned = { ...reasoned, parts };
+    const head = parts[0];
     const id = `letter_in_${reasoned.npcName}_${state.time}`;
     const giftItem = reasoned.parts.find((p) => p.giftItem)?.giftItem || null;
     const actions = reasoned.parts.find((p) => p.actions?.length)?.actions || null;
@@ -140,6 +162,7 @@ export function queueInboundLetter(state, rng = Math.random) {
     return queueLetterChanges({
       id, letterId: id, npcName: reasoned.npcName, arriveTime, sentAt: state.time,
       channel: reasoned.channel, reason: reasoned.reason, reasonKey: head.reasonKey || null,
+      reasonKeys: parts.map((p) => p.reasonKey).filter(Boolean),
       priority: LETTER_REASONS[reasoned.reason].priority,
       facts: { summary: reasoned.parts.map((p) => p.facts?.summary).filter(Boolean).join("；") },
       ...(giftItem ? { giftItem } : {}),
@@ -150,6 +173,7 @@ export function queueInboundLetter(state, rng = Math.random) {
       ...(recipeName ? { recipeName } : {}),
       ...(tastingKind ? { tastingKind } : {}),
       ...(moneyGift > 0 ? { moneyGift } : {}),
+      ...(head.meta ? { meta: head.meta } : {}), // MAIL-3/4：催办 / 邀约挂的任务信息（questId、段、封次……）
     }, day);
   }
   const inbox = 世界.来信箱 || [];
@@ -306,7 +330,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
         世界.来信箱 = [
           // pactMeta 透传（WO-22B-P1）：契约信的事由/期限/酬谢随信入箱，
           // 供 P4 来信 prompt 换块与 UI 取用；非契约信无此字段不污染旧形状。
-          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
+          { id, letterId: letter.letterId || id, npcName, content: text, turn: letter.arriveTime, sentAt: letter.sentAt ?? letter.arriveTime, read: false, ...(letter.channel ? { channel: letter.channel, reason: letter.reason, ...(letter.reasonKey ? { reasonKey: letter.reasonKey } : {}) } : {}), ...(letter.meta ? { meta: letter.meta, facts: letter.facts } : {}), ...(letter.coSenders?.length ? { coSenders: letter.coSenders } : {}), ...(letter.actions?.length ? { actions: letter.actions } : {}), ...(Number(letter.moneyGift) > 0 ? { moneyGift: Number(letter.moneyGift) } : {}), ...(letter.hint?.events?.length ? { causeEvents: letter.hint.events } : {}), ...(letter.pactMeta ? { pactMeta: letter.pactMeta } : {}), ...(letter.foodMeta ? { foodMeta: letter.foodMeta } : {}) },
           ...(世界.来信箱 || []),
         ].slice(0, LETTER_TUNE.maxInbox);
         if (letter.itinerary?.district && !letter.itinerary.requireAccept) {

@@ -38,6 +38,7 @@ import { adjustTension } from "../conflict/tension.js";
 import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
 import { displayNameOf } from "../companion/displayName.js";
 import { signCopyrightFromFact } from "../kitchen/recipeCopyright.js";
+import { rendezvousCompanionKey } from "../npc/itemDelivery.js";
 
 const PLAYER = "player";
 
@@ -230,8 +231,17 @@ export function materializeFacts(state, facts, compiledWarrants) {
         } else if (fact.to) {
           if (loc.pool === "inv") repayGiftPatch(fact.to, fact.id);
           const target = room.npcs.find((n) => n.name === fact.to);
+          // 赴约挂进房间的随从临时副本：礼物写进随从花名册（散约撤副本不丢物，PR #967 Review）
+          const pinnedKey = target ? rendezvousCompanionKey(state, target) : null;
           // 玩家亲手给出去的打上收礼记号——轮换离场时凭它寄存、人回来再还（keepGiftsAcrossRotation）。
-          if (target) target.carriedItems.push({ ...moving, dropped: undefined, equipped: false, ...(loc.pool === "inv" ? { gift: true } : {}) });
+          if (pinnedKey) {
+            const entry = { ...moving, dropped: undefined, equipped: false, ...(loc.pool === "inv" ? { gift: true } : {}) };
+            patches.push({
+              op: "merge", path: ["companionState", pinnedKey, "data", "carriedItems"],
+              value: (prev) => [...(Array.isArray(prev) ? prev : []), entry],
+              factId: fact.id,
+            });
+          } else if (target) target.carriedItems.push({ ...moving, dropped: undefined, equipped: false, ...(loc.pool === "inv" ? { gift: true } : {}) });
           else {
             // D6 Review 修：目标是跟随同伴时进 companionState carrier——同伴形影不离在场
             // （判官名单可见），但不挂 room.npcs；之前一律落地上，玩家「送出」的礼躺原地。

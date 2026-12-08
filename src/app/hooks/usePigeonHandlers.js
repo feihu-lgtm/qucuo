@@ -12,6 +12,7 @@ import {
   markLettersReadFrom as markLettersReadFromLogic,
 } from "../../features/pigeon/logic.js";
 import { sendRendezvousLetter } from "../../features/pigeon/rendezvous.js";
+import { answerInvite as answerInviteLogic } from "../../domain/rules/letters/questInvite.js";
 
 export function usePigeonHandlers({
   aiSummarizeFact, setInput, setPigeonTarget,
@@ -73,6 +74,12 @@ export function usePigeonHandlers({
     return result;
   }, { feature: "pigeon.rendezvous" }), [applyPigeonResult, captureUndo]);
 
+  // MAIL-4 邀约信三按钮：应下 / 婉拒 / 回头再说（纯本地零 AI，后端 answerInvite 重验能否作答）
+  const answerInvite = useCallback((letterId, answer) => applyResult(featureCtx(), () => {
+    captureUndo();
+    applyPigeonResult(answerInviteLogic(gameStore.getState(), letterId, answer));
+  }, { feature: "pigeon.answerInvite" }), [applyPigeonResult, captureUndo]);
+
   const handlePostSend = useCallback(({ npcName, content, channel, gift }) => {
     setActiveBuilding(null);
     sendPigeonLetter(npcName, content, { channel, gift });
@@ -89,5 +96,6 @@ export function usePigeonHandlers({
     resolveLetterAction,
     markLettersRead,
     sendRendezvous,
+    answerInvite,
   };
 }

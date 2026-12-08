@@ -47,7 +47,7 @@ export const HOOK_ENTRIES = [
     },
   },
   { id: "meditate", hooks: { useProgressionHandlers: ["meditate"] } },
-  { id: "pigeonLetter", hooks: { usePigeonHandlers: ["pigeonDelayShichen", "sendPigeonLetter", "buyPigeon", "handleCollectPigeons", "handlePostSend", "claimLetterGift", "resolveLetterAction", "markLettersRead", "sendRendezvous"] } },
+  { id: "pigeonLetter", hooks: { usePigeonHandlers: ["pigeonDelayShichen", "sendPigeonLetter", "buyPigeon", "handleCollectPigeons", "handlePostSend", "claimLetterGift", "resolveLetterAction", "markLettersRead", "sendRendezvous", "answerInvite"] } },
   { id: "pigeonReply", hooks: { usePigeonHandlers: ["applyPigeonResult"] } },
   { id: "persuasionTurn", hooks: { useQuestPanel: ["savePersuasionProgress", "finishPersuasion"] } },
   { id: "duel", hooks: { useDuel: ["handleNpcDuel", "confirmDuel", "cancelDuel", "duelFinishHandler", "resetDuel", "chooseCrime"] } },

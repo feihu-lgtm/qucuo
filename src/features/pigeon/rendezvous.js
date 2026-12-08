@@ -10,7 +10,7 @@
 import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
 import { getDistrictAnchor, getResidentRoomForNpc, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
-import { isCompanionUnlockedByName } from "../../domain/rules/companion/companion.js";
+import { companionNpcEntry, isCompanionUnlockedByName, travelingCompanionKeys, unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
 import { keepGiftsAcrossRotation } from "../../domain/rules/npc/itemDelivery.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
@@ -131,6 +131,20 @@ function unpin(npc) {
   return rest;
 }
 
+// 副本身上有、花名册里没有的物件（多重集差：有 id 按 id，无 id 按名 + 品质计数），用于散约归并不重复复制。
+function itemsMissingFrom(roster = [], copy = []) {
+  const keyOf = (it) => (it?.id ? `id:${it.id}` : `n:${typeof it === "string" ? it : it?.name}|${it?.quality || ""}`);
+  const left = new Map();
+  for (const it of roster || []) left.set(keyOf(it), (left.get(keyOf(it)) || 0) + 1);
+  const extra = [];
+  for (const it of copy || []) {
+    const k = keyOf(it);
+    if ((left.get(k) || 0) > 0) left.set(k, left.get(k) - 1);
+    else extra.push(it);
+  }
+  return extra;
+}
+
 // 从当前房间、各据点缓存与名册里找出这个人的完整条目（带战斗数据、随身物）。
 function locateNpc(state, roomMap, name) {
   const here = (state.room?.npcs || []).find((n) => n.name === name);
@@ -139,12 +153,20 @@ function locateNpc(state, roomMap, name) {
     const hit = (cached?.npcs || []).find((n) => n.name === name);
     if (hit) return hit;
   }
+  // 驻守 / 自由驻地的随从（如化形后的白栖雪）不在普通 NPC 目录里：按名字 / 化形人名 / 别名从实时随从名册取当前条目
+  const companionKey = unlockedCompanionKeyByName(state.companionState, name);
+  if (companionKey) return companionNpcEntry(state.companionState, companionKey);
   const found = findNpcObject(state, name);
   return found && Object.keys(found).length > 1 ? { ...found, id: found.id || `npc_${name}` } : null;
 }
 
-// 到点落地的同源防线：gone/同伴不得当普通 NPC 摆到约会地（Review 实证）
-const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !isCompanionUnlockedByName(state.companionState, npcName);
+// 到点落地的同源防线：gone / 正随你同行（出战或同行替补）的同伴不得当普通 NPC 摆到约会地（Review 实证）。
+// 已解锁但托管 / 自由驻地（未同行）的随从可以赴约——邀约会面、随从个人支线当面开篇都靠这一步（PR #967 Review）。
+const companionTravelingWithYou = (companionState, npcName) => {
+  const key = unlockedCompanionKeyByName(companionState, npcName);
+  return Boolean(key) && travelingCompanionKeys(companionState).includes(key);
+};
+const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !companionTravelingWithYou(state.companionState, npcName);
 
 const playerAt = (state, r) => state.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
@@ -185,9 +207,19 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     return true;
   };
   const departedCopies = []; // 散场时被清掉的唯一副本——身上的礼要寄存，不能跟着没了（#745 口径）
+  const companionReturns = {}; // 随从临时副本身上、花名册里还没有的现场礼物 → 散约时归并回花名册（兜底旧状态）
   const releaseAt = (r) => {
+    // 按唯一的 rendezvousId 认放置的赴约副本，不要求条目名与约会单上的名字相同（PR #967 Review）：
+    // 从随从名册放上去的驻守随从（化形白栖雪）条目名是槽位规范名「雪豹」，约会单记的是「白栖雪」。
+    // 随从副本散约后直接撤走（她的东西随名册走，不进散场寄存）；驻场 / 游走者照旧解钉留在原地。
+    const companionKey = unlockedCompanionKeyByName(state.companionState, r.npcName);
     const strip = (npcs) => (npcs || []).flatMap((n) => {
-      if (n.name !== r.npcName || n.rendezvousId !== r.id) return [n];
+      if (!n?.rendezvousId || n.rendezvousId !== r.id) return [n];
+      if (companionKey && n.id === companionKey) {
+        const extra = itemsMissingFrom(state.companionState?.[companionKey]?.data?.carriedItems, n.carriedItems);
+        if (extra.length) companionReturns[companionKey] = [...(companionReturns[companionKey] || []), ...extra];
+        return [];
+      }
       if (isResidentOf(r.district, n.name) || isWanderer(state.varTree, n.name)) return [unpin(n)];
       departedCopies.push(n);
       return [];
@@ -211,6 +243,17 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     if (r.status === "pending" && time >= r.arriveAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
       const npc = (angry && !r.shopKey) || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
+      // 目的地据点尚未加载（玩家没去过 / 不在缓存）≠ 对方来不了：人能来就留在待放置，等玩家进了这个据点再摆上去开篇；
+      // 整个等候窗口都没加载（玩家始终没去）才按失约结（PR #967 Review：未访据点的邀约被直接取消）。
+      const destLoaded = room?.name === r.district || Boolean(cache[r.district]);
+      // 截止时刻优先（PR #967 Review）：已过等候窗口才头一回落地（含刚刚加载的据点）一律按失约结，不再放人判会面
+      if (npc && !r.shopKey && (!destLoaded || time >= r.leaveAt)) {
+        if (time < r.leaveAt) continue;
+        updates.set(r.id, { status: "missed", endedAt: time });
+        if (r.kind !== "invite") affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
+        logs.push({ t: "sys", text: `  ${r.npcName}在${placeLabel(r)}等了一日，没等到你，悻悻离开了。` });
+        continue;
+      }
       // COOK-9b 分号掌柜驻店：同一落点钉人，钉不上（据点未载入/人暂不在）就留待下一拍，不作废、不涨好感。
       if (r.shopKey && (!npc || !placeAt(r, npc))) continue;
       // 已接战的远地挑战 / 急件行程：区分「据点尚未加载」与「NPC 不可用」——
@@ -245,7 +288,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       continue;
     }
     if (r.shopKey) continue;
-    if (r.status === "arrived" && playerAt(state, r)) {
+    // arrived 也先判截止：到了截止时刻才踩进约定处，按失约结（落到下方过期分支）
+    if (r.status === "arrived" && playerAt(state, r) && time < r.leaveAt) {
       updates.set(r.id, { status: "met", metAt: time });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
       logs.push({ t: "affection", text: `  ✦ ${r.npcName}正在${placeLabel(r)}等你——这一约，赴上了。` });
@@ -256,7 +300,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       updates.set(r.id, { status: r.status === "met" ? "done" : "missed", endedAt: time });
       repin(r.npcName);
       if (r.status === "arrived") {
-        affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
+        // MAIL-4：邀约会面失约另由 questInviteRule 两档结算，不叠加约会通用扣分
+        if (r.kind !== "invite") affection.push([r.npcName, RENDEZVOUS_TUNE.missedAffection]);
         logs.push({ t: "sys", text: `  ${r.npcName}在${placeLabel(r)}等了一日，没等到你，悻悻离开了。` });
       }
     }
@@ -268,6 +313,19 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     changes: {
       // 本规则同步跑在同一拍里，按据点名对上才替换，换了房就不动
       ...(roomTouched ? { room: (prev) => (prev?.name === room.name ? room : prev) } : {}),
+      ...(Object.keys(companionReturns).length ? {
+        // 随从临时副本身上的现场礼物归并回随从花名册（只补花名册里还没有的，不重复复制）
+        companionState: (prev) => {
+          let next = prev;
+          for (const [key, items] of Object.entries(companionReturns)) {
+            const slot = next?.[key];
+            if (!slot?.data) continue;
+            // items 已在撤副本时按当拍花名册做过多重集差，这里原样补上
+            next = { ...next, [key]: { ...slot, data: { ...slot.data, carriedItems: [...(slot.data.carriedItems || []), ...items] } } };
+          }
+          return next;
+        },
+      } : {}),
       varTree: (previous) => {
         let tree = { ...previous, 世界: { ...(previous?.世界 || {}) } };
         tree.世界.约会 = listOf(previous).map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));

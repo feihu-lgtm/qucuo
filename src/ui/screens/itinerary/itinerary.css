@@ -20,3 +20,15 @@
 .itin-row[data-tone="late"] .itin-time small { color: var(--danger-text); }
 .itin-row[data-tone="arrived"] .itin-time small { color: var(--good); }
 .itin-more { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* MAIL-3 任务卡「来信催促」角标：封次越高颜色越深（提醒淡金 → 着急金 → 最后通牒朱红） */
+.nudge-badge { margin: 4px 0 6px; border-left: 2px solid var(--warn); padding-left: 8px; font-size: var(--fs-xs); }
+.nudge-badge[data-level="2"] { border-left-color: var(--warn); background: var(--bg-item); }
+.nudge-badge[data-level="3"] { border-left-color: var(--accent); background: var(--bg-item); }
+.nudge-badge-head { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+.nudge-badge-tag { color: var(--warn); }
+.nudge-badge[data-level="3"] .nudge-badge-tag { color: var(--danger-text); }
+.nudge-badge-who { color: var(--text-dim); }
+.nudge-badge-body p { margin: 4px 0; color: var(--text-sub); line-height: var(--lh-snug); }
+.nudge-badge-reply { padding: 2px 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.nudge-badge-reply:hover { background: var(--bg-raise); }
