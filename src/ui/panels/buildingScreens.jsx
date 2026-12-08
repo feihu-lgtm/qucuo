@@ -50,6 +50,8 @@ import CookingScreen from "../screens/buildings/CookingScreen.jsx";
 import ChestScreen from "../screens/buildings/ChestScreen.jsx";
 import FestivalScreen from "../screens/buildings/FestivalScreen.jsx";
 import { Button } from "../primitives/index.js";
+import SmithyServicesPanel from "../screens/buildings/SmithyServicesPanel.jsx";
+import { smithyServiceView } from "../../store/smithyServiceView.js";
 
 // DUNGEON-1：地宫只经插件门面懒加载；插件禁用时不挂 DUNGEON 屏幕。
 const DungeonScreen = dungeonPlugin.loadScreen ? lazy(dungeonPlugin.loadScreen) : null;
@@ -73,6 +75,10 @@ const BM_SHOP_KEYS = new Set(["渡鸦暗市", "桥洞鬼灯市", "九袋鬼墟",
 function shopScreen(c) {
   const shopData = rollShopStock(c.building.shopKey, c.time) || buildShopInventory(c.building.shopKey);
   if (!shopData) return null;
+  // SMITHY 进阶：铁匠铺商店屏底部挂「本地改造 + 镇店锻造」面板（走 TradingScreen 的 footer 插槽）
+  const smithyPanel = c.building.type === BUILDING_TYPE.SMITHY
+    ? <SmithyServicesPanel view={smithyServiceView({ inv: c.inv, varTree: c.varTree }, c.building.shopKey)} onService={c.handleSmithyService} />
+    : null;
   // WO-27E：三大黑市透镜——议价三档/子夜孤品/阶梯销赃（设计稿 §6.2）
   const bmLens = BM_SHOP_KEYS.has(c.building.shopKey)
     ? blackMarketLens({ char: c.char, inv: c.inv, flags: c.flags, dao: c.dao, varTree: c.varTree, time: c.time, questProgress: c.questProgress }, c.building.shopKey)
@@ -136,7 +142,7 @@ function shopScreen(c) {
             </Button>
           )}
         </div>
-      ) : null}
+      ) : smithyPanel}
       playerWit={c.effectiveSpecialNow?.智谋 ?? 5} repCoef={(factionShop ? factionShop.coef : isKarma ? 1 : factionShopCoef(c.varTree, c.building.district ?? c.room?.name)) * paomaMod} onClose={c.closeBuilding} onInspect={c.inspectItem}
       onBuy={factionShop
         ? (item) => c.handleBuyTangmenItem(item.name, c.building.shopKey)

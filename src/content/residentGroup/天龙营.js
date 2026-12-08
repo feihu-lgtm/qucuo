@@ -445,19 +445,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：西域铁砧炉
     {
-      "name": "铁砧·哈桑",
-      "id": "resident_tiezhen_hasang",
+      "name": "阿依娜",
+      "id": "resident_ayina",
       "levelCap": 4,
-      "gender": "男",
-      "title": "天龙营军械铁匠",
+      "gender": "女",
+      "title": "天龙营军械女匠",
       "archetype": "devoted",
-      "archetypeLabel": "雷厉风行",
+      "archetypeLabel": "飒爽利落",
       "faction": "西域铁砧炉",
       "homeDistrict": "天龙营",
       "homeResident": true,
       "innerRoom": "西域铁砧炉",
-      "lifeHistory": "天龙营的军械铁匠，重型陌刀、铁骨大盾、军阵链甲都由他督造。",
-      "fullBio": "天龙营的军械铁匠，重型陌刀、铁骨大盾、军阵链甲都由他督造。铺里的独门手艺是军阵重甲加厚、大盾翻新。",
+      "lifeHistory": "天龙营的军械匠，重型战刀、铁骨大盾、军阵链甲都由她督造。",
+      "fullBio": "天龙营的军械匠，重型战刀、铁骨大盾、军阵链甲都由她督造。铺里的独门手艺是军阵重甲加厚、大盾翻新。",
       "likes": "整齐的军械、守时的人",
       "hobby": "点验军械",
       "tradeStyle": "军中兄弟按军价，外人加三成",
@@ -516,7 +516,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "西域铁砧炉的铁匠，军阵重甲加厚、大盾翻新",
-      "personality": "军旅铁匠，雷厉风行，写信短得像军令",
+      "personality": "高挑飒爽，古铜肤色缠红巾，铁锤抡得虎虎生风，写信短得像军令",
       "carry": [
         {
           "name": "重型陌刀",

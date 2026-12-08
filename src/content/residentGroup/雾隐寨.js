@@ -459,19 +459,19 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：银鳞锻银坊
     {
-      "name": "阿银婆",
-      "id": "resident_ayinpo",
+      "name": "蓝银儿",
+      "id": "resident_lanyiner",
       "levelCap": 4,
       "gender": "女",
       "title": "银鳞锻银坊银匠",
       "archetype": "proud",
-      "archetypeLabel": "毒舌护短",
+      "archetypeLabel": "娇俏嘴硬",
       "faction": "银鳞锻银坊",
       "homeDistrict": "雾隐寨",
       "homeResident": true,
       "innerRoom": "银鳞锻银坊",
-      "lifeHistory": "在雾隐寨锻银几十年，苗银软鞭、银钩、防毒银护指都是她的手艺。",
-      "fullBio": "在雾隐寨锻银几十年，苗银软鞭、银钩、防毒银护指都是她的手艺。铺里的独门手艺是银器试毒镀层、精修银鳞缠丝鞭。",
+      "lifeHistory": "在雾隐寨锻银，苗银软鞭、银钩、防毒银针都是她的手艺。",
+      "fullBio": "在雾隐寨锻银，苗银软鞭、银钩、防毒银针都是她的手艺。铺里的独门手艺是银器试毒镀层、精修银鳞缠丝鞭。",
       "likes": "纯银、五仙信物、龙汐月",
       "hobby": "打银花",
       "tradeStyle": "五仙门人不收工钱，外人看心情",
@@ -530,7 +530,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "银鳞锻银坊的铁匠，银器试毒镀层、精修银鳞缠丝鞭",
-      "personality": "苗银老匠，嘴毒心软，护短，只认龙汐月或五仙信物",
+      "personality": "靛蓝苗裙缀满响银铃，笑意娇俏却嘴硬护短，只认龙汐月或五仙信物",
       "carry": [
         {
           "name": "苗银软鞭",

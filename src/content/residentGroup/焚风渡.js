@@ -640,8 +640,8 @@ export default { residentGroup: {
     },
     // SMITHY-2 十八名匠：热风黑炉坊
     {
-      "name": "沙蝎·阿卜杜",
-      "id": "resident_shaxie_abudu",
+      "name": "沙蝎·艾力克",
+      "id": "resident_shaxie_ailike",
       "levelCap": 4,
       "gender": "男",
       "title": "热风黑炉坊怪匠",
@@ -651,8 +651,8 @@ export default { residentGroup: {
       "homeDistrict": "焚风渡",
       "homeResident": true,
       "innerRoom": "热风黑炉坊",
-      "lifeHistory": "在焚风渡暗巷开黑炉坊，打西域弯刀与锯齿匕，也接抹去兵刃印记的私活。",
-      "fullBio": "在焚风渡暗巷开黑炉坊，打西域弯刀与锯齿匕，也接抹去兵刃印记的私活。铺里的独门手艺是抹去兵刃门派印记、黑市私改暗刃。",
+      "lifeHistory": "在焚风渡暗巷开黑炉坊，打西域弯刀与锯齿匕，也接抹去兵刃印记的私活，问来路一概不答。",
+      "fullBio": "在焚风渡暗巷开黑炉坊，打西域弯刀与锯齿匕，也接抹去兵刃印记的私活，问来路一概不答。铺里的独门手艺是抹去兵刃门派印记、黑市私改暗刃。",
       "likes": "现银、西域炽沙、不多嘴的客人",
       "hobby": "擦拭弯刀",
       "tradeStyle": "只收现银，私活另议",
@@ -711,7 +711,7 @@ export default { residentGroup: {
         "threshold": 60
       },
       "brief": "热风黑炉坊的铁匠，抹去兵刃门派印记、黑市私改暗刃",
-      "personality": "西域混血怪匠，贪财却守密，只认现银，问来路一概不答",
+      "personality": "西域怪匠，蒙面只露一双金瞳，贪财守密，只认现银，不与胡厨阿卜杜同流",
       "carry": [
         {
           "name": "西域弯刀",
