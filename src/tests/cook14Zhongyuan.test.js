@@ -22,6 +22,7 @@ import {
 } from "../domain/rules/kitchen/masterChefs.js";
 import { resolveStageRewards, stageRewardPatches } from "../domain/rules/quests/questRewards.js";
 import { applyPatches } from "../domain/rules/state/applyPatches.js";
+import { QUCUO_QUESTS } from "../domain/data/quests/qucuoQuests.js";
 import { isQuestGateOpen } from "../domain/rules/quests/questEngine.js";
 import { dishesMeetCookReq, hitDishForCookReq } from "../domain/rules/quests/questCookGate.js";
 import { CELLAR_RECIPES, probeCellarDown, settleCellarDown } from "../domain/rules/kitchen/cellarBrewing.js";
@@ -358,9 +359,28 @@ describe("COOK-14 PR #955 Devin Review 追修回归（6 项闭环）", () => {
     // 四前置 + 五阶宗师才开
     expect(isQuestGateOpen(q48, all4, [], gmVt)).toBe(true);
 
+    // 溪边小屋灶房自带酒窖：空酒窖（尚未开酿）也满足 QST-046，不卡死 QST-048；显式禁用/未建时才拦下
     const q46 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-046");
-    expect(isQuestGateOpen(q46, {}, [], { 世界: {} })).toBe(false);
-    expect(isQuestGateOpen(q46, {}, ["cellar_built"], { 世界: {} })).toBe(true);
+    expect(isQuestGateOpen(q46, {}, [], { 世界: {} })).toBe(true);
+    expect(isQuestGateOpen(q46, {}, [], { 世界: { 酒窖: { tanks: [] } } })).toBe(true);
+    expect(isQuestGateOpen(q46, {}, [], { 世界: { 酒窖: { built: false } } })).toBe(false);
+    expect(isQuestGateOpen(q46, {}, ["cellar_locked"], { 世界: {} })).toBe(false);
+
+    // 武学门控（QST-039 剑法/刀法 ≥ 50、QST-043 硬功 ≥ 35）：兼容 martialDims.js 真实 dims/arts 字段及 varTree 兜底
+    const q39 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-039");
+    expect(isQuestGateOpen(q39, {}, [], { 世界: {} }, 0, { martialDims: { dims: {}, arts: { 剑法: 49, 刀法: 40 } } })).toBe(false);
+    expect(isQuestGateOpen(q39, {}, [], { 世界: {} }, 0, { martialDims: { dims: {}, arts: { 剑法: 50 } } })).toBe(true);
+    expect(isQuestGateOpen(q39, {}, [], { 世界: {} }, 0, { martialDims: { dims: {}, arts: { 刀法: 55 } } })).toBe(true);
+    expect(isQuestGateOpen(q39, {}, [], { 角色: { 玩家: { martialDims: { arts: { 剑法: 52 } } } } })).toBe(true);
+
+    const q43 = ZHONGYUAN_CULINARY_QUESTS.find((q) => q.questCode === "QST-043");
+    expect(isQuestGateOpen(q43, {}, [], { 世界: {} }, 0, { martialDims: { dims: { 硬功: 34 }, arts: {} } })).toBe(false);
+    expect(isQuestGateOpen(q43, {}, [], { 世界: {} }, 0, { martialDims: { dims: { 硬功: 35 }, arts: {} } })).toBe(true);
+    expect(isQuestGateOpen(q43, {}, [], { 角色: { 玩家: { martialDims: { dims: { 硬功: 40 } } } } })).toBe(true);
+
+    // COOK-13 (36) + COOK-14 (12) 共 48 个厨艺任务全部并存
+    const culinaryIds = QUCUO_QUESTS.filter((q) => /^QST-\d{3}$/.test(q.id) || /^QST-\d{3}$/.test(q.questCode || ""));
+    expect(culinaryIds).toHaveLength(48);
   });
 
   it("追修 #4：dishesMeetCookReq 校验核心食材约束，无关高分菜不通过、对口菜品高分通过", () => {

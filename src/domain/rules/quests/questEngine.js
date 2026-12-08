@@ -8,7 +8,9 @@ import { QUEST_TYPE } from "../../data/quests/questTypes.js";
 import { factionRepOf } from "../economy/factionRep.js";
 import { isNpcKnown } from "../npc/npcAwareness.js";
 import { readRenownLedger } from "../life/renown.js";
-import { livelihoodRank, readLivelihood } from "../life/livelihood.js";
+import { playerHoldsAllScrolls } from "../lore/heavenlyTome.js";
+import { LIVELIHOOD_STAGES, livelihoodRank, readLivelihood } from "../life/livelihood.js";
+import { artOf, dimOf } from "../combat/martialDims.js";
 
 // 一个任务实例的完整结构（数据由预设/剧情作者手写，不是运行时生成）：
 // {
@@ -147,6 +149,21 @@ export function questGateReqs(quest, varTree, flags = [], char = null) {
     const ok = (flags || []).includes(f);
     reqs.push({ key: `flag:${f}`, label: `经历「${f}」`, have: ok, ok });
   }
+  // COOK-13：名号（侠名/厨名/商名）与营生阶门槛——读既有名号账与营生账，玩家正常游玩可达
+  for (const [kind, min] of Object.entries(quest.requiresRenown || {})) {
+    const have = Number(readRenownLedger(varTree)?.[kind]) || 0;
+    reqs.push({ key: `renown:${kind}`, label: `${kind} ≥ ${min}`, have, ok: have >= min });
+  }
+  // COOK-13：《三江天烹录》三卷真实归属（账本记玩家持有），终局 QST-036 用
+  if (quest.requiresAllScrolls) {
+    const ok = playerHoldsAllScrolls(varTree);
+    reqs.push({ key: "tome", label: "手握《三江天烹录》蜀、藏、滇三卷", have: ok, ok });
+  }
+  if (quest.requiresLivelihood) {
+    const need = LIVELIHOOD_STAGES.find((st) => st.label === quest.requiresLivelihood)?.rank ?? 1;
+    const have = livelihoodRank(readLivelihood(varTree));
+    reqs.push({ key: "livelihood", label: `营生达「${quest.requiresLivelihood}」`, have, ok: have >= need });
+  }
   if (quest.requiresFlagsAny?.length) {
     const ok = quest.requiresFlagsAny.some((f) => (flags || []).includes(f));
     reqs.push({ key: "flagsAny", label: `已历「${quest.requiresFlagsAny.join("」或「")}」`, have: ok, ok });
@@ -156,37 +173,38 @@ export function questGateReqs(quest, varTree, flags = [], char = null) {
     const min = quest.requiresFlagsMin.min ?? 1;
     reqs.push({ key: "flagsMin", label: `已历「${quest.requiresFlagsMin.flags.join("」「")}」至少 ${min} 项`, have, ok: have >= min });
   }
-  for (const [kind, min] of Object.entries(quest.requiresRenown || {})) {
-    const have = readRenownLedger(varTree)[kind] || 0;
-    reqs.push({ key: `renown:${kind}`, label: `${kind} ≥ ${min}`, have, ok: have >= min });
-  }
   if (quest.requiresChefTier != null) {
     const have = livelihoodRank(readLivelihood(varTree));
     reqs.push({ key: "chefTier", label: `厨行阶位 ≥ ${quest.requiresChefTier}阶`, have, ok: have >= quest.requiresChefTier });
   }
   if (quest.requiresCellarBuilt) {
     const cellar = varTree?.世界?.酒窖;
-    const ok = Boolean(
-      cellar?.built
-      || (Array.isArray(cellar?.tanks) && cellar.tanks.length > 0)
-      || (Number(cellar?.brewed) || 0) > 0
-      || (flags || []).includes("cellar_built"),
-    );
+    // 溪边小屋灶房自带石窖（HOMESTEAD_FEATURES.溪边小屋.features.wine），开局即建好可用；
+    // 不要求先酿过酒才算「酒窖已建」，仅显式标记 built: false / locked: true 或 cellar_locked 时拦下。
+    const ok = cellar?.built !== false && cellar?.locked !== true && !(flags || []).includes("cellar_locked");
     reqs.push({ key: "cellarBuilt", label: "溪边酒窖已建", have: ok, ok });
   }
+  const readMartialDim = (dim) => Math.max(
+    dimOf(char, dim),
+    Number(char?.martialDims?.basic?.[dim]) || 0,
+    Number(varTree?.角色?.玩家?.martialDims?.dims?.[dim]) || 0,
+    Number(varTree?.主角?.martialDims?.dims?.[dim]) || 0,
+    Number(varTree?.世界?.灶艺?.arts?.[dim]) || 0,
+  );
+  const readMartialArt = (art) => Math.max(
+    artOf(char, art),
+    Number(char?.martialDims?.ext?.[art]) || 0,
+    Number(varTree?.角色?.玩家?.martialDims?.arts?.[art]) || 0,
+    Number(varTree?.主角?.martialDims?.arts?.[art]) || 0,
+    Number(varTree?.世界?.灶艺?.arts?.[art]) || 0,
+  );
   for (const [dim, min] of Object.entries(quest.requiresMartialDim || {})) {
-    const have = Math.max(
-      Number(varTree?.世界?.灶艺?.arts?.[dim]) || 0,
-      Number(char?.martialDims?.basic?.[dim]) || 0,
-    );
+    const have = readMartialDim(dim);
     reqs.push({ key: `dim:${dim}`, label: `${dim} ≥ ${min}`, have, ok: have >= min });
   }
   if (quest.requiresMartialArtAny?.arts?.length) {
     const { arts, min } = quest.requiresMartialArtAny;
-    const have = Math.max(...arts.map((a) => Math.max(
-      Number(varTree?.世界?.灶艺?.arts?.[a]) || 0,
-      Number(char?.martialDims?.ext?.[a]) || 0,
-    )));
+    const have = Math.max(...arts.map(readMartialArt));
     reqs.push({ key: "artAny", label: `${arts.join("/")} ≥ ${min}`, have, ok: have >= min });
   }
   return reqs;

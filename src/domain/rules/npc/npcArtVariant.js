@@ -168,26 +168,38 @@ export function dailyOutfitKey(name, table, ctx = {}) {
   if (stamp && Number(stamp.day) === Number(ctx.day)) {
     return candidates.includes(stamp.key) ? stamp.key : candidates[0];
   }
-  // 无章回退：与盖章同式现算；「昨日实穿」取章上 key（若跨多日未盖章，按中间日顺推至昨日实穿）。
-  let prevOutfit = stamp?.key;
-  const stampDay = Number(stamp?.day);
-  const curDay = Number(ctx.day);
-  if (stamp && Number.isFinite(stampDay) && Number.isFinite(curDay) && curDay - stampDay > 1) {
-    const startDay = Math.max(stampDay + 1, curDay - 30);
-    for (let d = startDay; d < curDay; d += 1) {
-      const doy = ((d - 1) % 360) + 1;
-      const term = solarTermOfDay(d);
-      const dayCands = dailyOutfitCandidates(table, term);
-      prevOutfit = dayCands.length < 2
-        ? (dayCands[0] ?? null)
-        : dawnOutfitKeyOf(name, dayCands, { dayOfYear: doy, mood: ctx.moodDawn || "如常", prevOutfit });
-    }
-  }
+  // 无章回退：与盖章同式现算；「昨日实穿」由共享解析器推（含跨多日未盖章的中间日顺推）。
+  const prevOutfit = yesterdayOutfitOf(name, table, {
+    stampDay: stamp?.day, stampKey: stamp?.key, curDay: ctx.day, mood: ctx.moodDawn || "如常",
+  });
   return dawnOutfitKeyOf(name, candidates, {
     dayOfYear: ctx.dayOfYear,
     mood: ctx.moodDawn || "如常",
     prevOutfit,
   });
+}
+
+// 「昨日实穿」共享解析器（显示回退与补章规划共用唯一规则，2026-12-07 复现修）：
+// 从最后一枚章（stampDay 穿 stampKey）顺推到 curDay 前一天。中间未盖章的日
+// （本地练功/客栈安睡/GM 调时等绕过回合的时间跳）按 (角色|日|开盘心情) 逐日推演，
+// 相邻日严格不重样；两侧用同一心情入链，结算前后算出的「昨日实穿」恒一致，
+// 不会出现结算落章瞬间换回昨日款的翻转。stampKey undefined = 无章记录（无消重样依据）。
+// 上限 30 天：更早的洞不追（真跳一个月的章断随读档对齐，推演只保最近的连贯性）。
+export function yesterdayOutfitOf(name, table, { stampDay, stampKey, curDay, mood }) {
+  let prevOutfit = stampKey;
+  const sd = Number(stampDay);
+  const cd = Number(curDay);
+  if (prevOutfit === undefined || !Number.isFinite(sd) || !Number.isFinite(cd) || cd - sd <= 1) return prevOutfit;
+  const startDay = Math.max(sd + 1, cd - 30);
+  for (let d = startDay; d < cd; d += 1) {
+    const doy = ((d - 1) % 360) + 1;
+    const term = solarTermOfDay(d);
+    const dayCands = dailyOutfitCandidates(table, term);
+    prevOutfit = dayCands.length < 2
+      ? (dayCands[0] ?? null)
+      : dawnOutfitKeyOf(name, dayCands, { dayOfYear: doy, mood: mood || "如常", prevOutfit });
+  }
+  return prevOutfit;
 }
 
 // 挑变体键；name 没登记变体表或没有命中条件时返回 null。

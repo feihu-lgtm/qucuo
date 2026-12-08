@@ -141,7 +141,7 @@ export const questFlagRule = {
     const consumedDeliveries = [];
 
     for (const quest of stageQuests) {
-      if (!isQuestGateOpen(quest, next, flags, state.varTree || {}, state.time)) continue;
+      if (!isQuestGateOpen(quest, next, flags, state.varTree || {}, state.time, state.char)) continue;
       if (quest.id === "hidden_all_collect_line" && !canBypassExclusive(gameState)) continue;
 
       let progress = next[quest.id];

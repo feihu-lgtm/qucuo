@@ -2,7 +2,7 @@ import { snowLeopardRule } from "../../features/quest/snowLeopard.js";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { factionAmbushRule, factionRoomAmbushRule } from "../../domain/rules/map/ambush.js";
 import { tomeAmbushRule } from "../../domain/rules/lore/tomeAmbush.js";
-import { tomeHolderCarryRule } from "../../domain/rules/lore/heavenlyTome.js";
+import { tomeHolderCarryRule, tomePlayerReconcileRule } from "../../domain/rules/lore/heavenlyTome.js";
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
 import { terroirResonanceRule } from "../../domain/rules/economy/terroirResonance.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
@@ -146,6 +146,7 @@ export function useWorldRulesRunner({
         factionRoomAmbushRule,
         tomeAmbushRule,
         tomeHolderCarryRule,
+        tomePlayerReconcileRule, // COOK-13：任务过户给玩家的卷，收走原持卷人身上的实物
         streetCrimeRule,
         gearRestockRule,
         cookwareFoundRule,

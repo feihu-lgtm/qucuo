@@ -91,7 +91,7 @@ export function questAdvanceCandidates({
     if (!quest.stages?.length || quest.localOnly || quest.id === "snow_leopard_quest") continue;
     const prog = questProgress[quest.id];
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed" || prog?.status === "failed") continue;
-    if (!isQuestGateOpen(quest, questProgress, flags, varTree, time)) continue;
+    if (!isQuestGateOpen(quest, questProgress, flags, varTree, time, char)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
     const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char, varTree, cookMark: prog?.cookMark ?? 0 };
     if (prog?.status === "active") {
