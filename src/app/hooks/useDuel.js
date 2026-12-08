@@ -350,6 +350,8 @@ export function useDuel({
 
   // BATTLE-2 四路抉择：见义勇为 1v1、交涉（说和掷成算 / 破财消灾）、袖手旁观双方自己打、助纣为虐 2v1。
   const chooseCrime = useCallback((choice) => applyResult(featureCtx(), () => {
+    // 开打确认框开着时不接抉择条：那一场已经挂起，重入会顶掉交涉前的回滚点
+    if (duelPending) return;
     const scene = crimeScene(gameStore.getState());
     if (!scene) return;
     // 说和不成之后只认迎战
@@ -385,7 +387,7 @@ export function useDuel({
       applyResult(featureCtx(), parleyFailedResult(scene.active));
       handleNpcDuel(scene.perpNpc, { lethal: true, autoProceedAfterLook: true, skipCaptureUndo: true });
     }
-  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog, captureUndo]);
+  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog, captureUndo, duelPending]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
