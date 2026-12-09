@@ -47,3 +47,42 @@
   .bg-gate, .bg-card { transition: none; }
   .bg-gate:hover:not(:disabled), .bg-card:hover:not(:disabled) { transform: none; }
 }
+
+/* ── BATTLE-3 第二期 破境：心火、破境按钮、选相卡、入相过场 ── */
+.bt-heart { display: flex; gap: 3px; margin-top: 4px; min-height: 12px; }
+.bt-heart[data-right="true"] { justify-content: flex-end; }
+.bt-lamp { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid var(--border); background: transparent; transition: background-color 400ms var(--ease-out, ease-out), border-color 400ms var(--ease-out, ease-out); }
+.bt-lamp[data-lit="true"] { background: var(--gold); border-color: var(--gold); }
+@keyframes bt-breathe { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+.bt-heart[data-full="true"] .bt-lamp { animation: bt-breathe 2.4s ease-in-out infinite; }
+.bt-heart[data-omen="true"] .bt-lamp[data-lit="true"] { background: var(--accent); border-color: var(--accent); }
+.bt-form { font-size: var(--fs-xs); letter-spacing: 2px; color: var(--gold); border: 1px solid var(--gold); border-radius: 2px; padding: 0 6px; }
+.bt-break {
+  display: block; width: 100%; margin: 6px 0 2px; padding: 6px; font: inherit; font-size: var(--fs-md); letter-spacing: 8px;
+  color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); border: 1px solid var(--gold); border-radius: 2px; cursor: pointer;
+  animation: bt-breathe 2.4s ease-in-out infinite;
+}
+.bt-break:hover { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+.bt-choose { display: grid; grid-template-columns: auto repeat(auto-fill, minmax(12em, 1fr)); gap: 8px; align-items: stretch; margin: 6px 0 2px; animation: bg-swap-in 180ms var(--ease-out, ease-out) both; }
+.bt-card[data-form="怒目"] { border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
+.bt-card[data-form="低眉"] { border-color: color-mix(in srgb, var(--info, var(--text-dim)) 50%, var(--card-border)); }
+.bt-hint { margin: 6px 0 2px; font-size: var(--fs-xs); color: var(--gold); letter-spacing: 1px; }
+
+@keyframes bt-cutin { 0% { opacity: 0; } 17% { opacity: 1; } 83% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bt-ink { 0%, 17% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 0.9; } 83% { transform: scale(1.05); opacity: 0.9; } 100% { transform: scale(1.2); opacity: 0; } }
+@keyframes bt-name { 0%, 50% { opacity: 0; transform: scale(1.15); } 83% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+.bt-cutin {
+  position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: color-mix(in srgb, var(--bg) 70%, transparent); animation: bt-cutin 900ms var(--ease-out, ease-out) both;
+}
+.bt-cutin[data-side="npc"] { animation-duration: 600ms; }
+.bt-cutin-ink { position: absolute; width: min(60vmin, 360px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--text) 85%, transparent) 0%, transparent 70%); animation: bt-ink 900ms var(--ease-out, ease-out) both; }
+.bt-cutin[data-side="npc"] .bt-cutin-ink, .bt-cutin[data-side="npc"] .bt-cutin-name { animation-duration: 600ms; }
+.bt-cutin-name { position: relative; font-size: var(--fs-2xl, var(--fs-xl)); letter-spacing: 0.4em; color: var(--gold); animation: bt-name 900ms var(--ease-out, ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .bt-cutin, .bt-cutin[data-side="npc"] { animation: bt-cutin 200ms linear both; }
+  .bt-cutin-ink { display: none; }
+  .bt-cutin-name { animation: none; }
+  .bt-break, .bt-heart[data-full="true"] .bt-lamp { animation: none; }
+  .bt-lamp { transition: none; }
+}

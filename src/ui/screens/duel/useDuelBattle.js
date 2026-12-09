@@ -19,7 +19,15 @@ import { resolveCombatBuff } from "../../../utils/buffSystem.js";
 import { effectiveMaxHp } from "../../../domain/data/kungfu/qucuoKungfu.js";
 import { listBattleItems, consumablePseudoMove } from "./battleItems.js";
 import { addDodgeStealNote, excludeDodgeStolenItems, useDuelDodgeSteal } from "../useDuelDodgeSteal.js";
-import { battleGatesView, idleMove, takeItemPlan, withdrawPlan, BACK_EXPOSED_MUL } from "../../../store/battleGatesView.js";
+import {
+  battleGatesView, idleMove, takeItemPlan, withdrawPlan, BACK_EXPOSED_MUL,
+  FORMS, STILL_WATER_MAX_STACKS, absorbDamage, addHeartFire, eligibleForms, enterForm, formMove, formStats, heartFireFull,
+  heartFireGain, jingHong, npcBreakStep, npcForm, startingHeartFire,
+} from "../../../store/battleGatesView.js";
+
+// 对手会不会破境：生死相搏、宿敌、首领与高手才会，寻常路人不破
+const npcCanBreak = (npc) => Boolean(npc?.lethal || npc?.nemesis || npc?.isNemesis || (Number(npc?.levelCap) || 0) >= 4
+  || /掌门|首领|寨主|长老|高手|宗师/.test(`${npc?.title || ""}${npc?.brief || ""}`));
 
 // 把装备特效叠进本回合招式。原则：招式自带的标志位优先（玩家主动选的招 >
 // 被动装备增益），装备只补招式尚未拥有的字段——不覆盖、不叠加数值，避免
@@ -100,6 +108,16 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   const [pillDose, setPillDose] = useState({});
   const [withdrawAttempts, setWithdrawAttempts] = useState(0);
   const [endNote, setEndNote] = useState(null);
+  // BATTLE-3 第二期 破境：双方心火、入相（含护体罡气余量、止水余下回合）、一场一次、对手示兆、惊鸿一式、过场
+  const [heartFire, setHeartFire] = useState(() => [startingHeartFire(npc), startingHeartFire(npc)]);
+  const [pForm, setPForm] = useState(null);
+  const [nForm, setNForm] = useState(null);
+  const [breakUsed, setBreakUsed] = useState(false);
+  const [npcBreakUsed, setNpcBreakUsed] = useState(false);
+  const [npcOmen, setNpcOmen] = useState(false);
+  const [jingHongPending, setJingHongPending] = useState(false);
+  const [cutIn, setCutIn] = useState(null);
+  const forms = eligibleForms(playerChar);
   // 假死保命（消耗品版 rebirthOnce）：本场是否已备好续命、是否已触发
   const consumableRebirthArmedRef = useRef(false);
   const consumableRebirthUsedRef = useRef(false);
@@ -111,7 +129,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   // 未使用博弈层招式的角色，这份拷贝跟原始moveset内容完全一致，不影响。
   const [playerMovesetLocal, setPlayerMovesetLocal] = useState(() => (playerMoveset || []).map(m => ({ ...m })));
   const [npcMovesetLocal, setNpcMovesetLocal] = useState(() => (npc.moveset || []).map(m => ({ ...m })));
-  const moveset = playerMovesetLocal;
+  const moveset = jingHongPending ? playerMovesetLocal.map((m) => (m && !m.fromItem ? jingHong(m) : m)) : playerMovesetLocal;
 
   const battleItems = listBattleItems(playerInv, usedItems);
   const gates = battleGatesView({
@@ -164,12 +182,15 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       // 不再恒为 20——这是"玩家和 NPC 战力统一"的落地。
       // 战前餐 waigong：当作临时外功点数直接叠加（进 atkFromWaigong 抬高本场基础攻击）。
       const buffedWaigong = (playerChar.waigong ?? 0) + (combatBuff.waigong || 0);
-      const playerBaseAtk = atkFromWaigong(buffedWaigong);
+      const playerBaseAtk = Math.round(atkFromWaigong(buffedWaigong) * formStats(pForm?.form).atkMul);
       // 有效七维 = 基础(已含探索态临时buff) + 装备 sixDim + 武学被动 speedBonus
       const playerEffSpecial = effectiveSpecial(playerChar.special, playerInv || [], playerSkills);
       // 装备特效叠进本回合招式：招式自带的标志位优先（主动招 > 被动装备增益），
       // 装备只补招式没有的那些字段——mergeMoveWithEquip 见下方 helper。
-      const playerMoveEquipped = mergeMoveWithEquip(playerMove, playerEquipEffects);
+      let playerMoveEquipped = mergeMoveWithEquip(playerMove, playerEquipEffects);
+      // 破境：当回合第一招化惊鸿一式；入相后招式冠相字
+      if (jingHongPending && !playerMove.fromItem && !playerMoveEquipped.jingHong) playerMoveEquipped = jingHong(playerMoveEquipped);
+      playerMoveEquipped = formMove(playerMoveEquipped, pForm?.form);
       // 战前餐 moveMul：给攻击类招式的倍率加一截"武功发挥更强"（服药构造的疗伤型
       // 状态招不是攻击、不受影响）。
       if (combatBuff.moveMul && playerMoveEquipped.type === MOVE_TYPE.ATTACK) {
@@ -179,16 +200,16 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         move: playerMoveEquipped, special: playerEffSpecial, waigong: playerChar.waigong, neigong: playerChar.neigong,
         baseAtk: playerBaseAtk, equipAtk: playerEquipAtk, equipDef: playerEquipDef, hp: hpNow, energy: energyNow, statusSlots: statusNow,
         lastCounterSuccess: playerLastCounter, pendingAtkBonus: playerPendingAtk, costPenalty: playerCostPenalty?.value ?? 0,
-        lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null,
+        lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null, shield: pForm?.shield || 0,
       };
       // NPC 侧：如果 NPC 带了已装备的具名 carriedItems（有 effect 的），同样叠进它的招式
       const npcEquipEffects = mergeItemEffects((npc.carriedItems || []).filter(i => i.equipped && i.effect));
-      const npcMoveEquipped = mergeMoveWithEquip(npcMove, npcEquipEffects);
+      const npcMoveEquipped = formMove(mergeMoveWithEquip(npcMove, npcEquipEffects), nForm?.form);
       const sideB = {
         move: npcMoveEquipped, special: npc.special, waigong: npc.waigong, neigong: npc.neigong,
-        baseAtk: npc.baseAtk, equipAtk: npc.equipAtk, equipDef: npc.equipDef, hp: npcHp, energy: npcEnergy, statusSlots: npcStatus,
+        baseAtk: Math.round((npc.baseAtk || 0) * formStats(nForm?.form).atkMul), equipAtk: npc.equipAtk, equipDef: npc.equipDef, hp: npcHp, energy: npcEnergy, statusSlots: npcStatus,
         lastCounterSuccess: npcLastCounter, pendingAtkBonus: npcPendingAtk, costPenalty: npcCostPenalty?.value ?? 0,
-        lastStatusApplied: npcLastStatusApplied, counterStacks: npcCounterStacks,
+        lastStatusApplied: npcLastStatusApplied, counterStacks: npcCounterStacks, shield: nForm?.shield || 0,
         // WO-23C5：宿敌谱 active entry 旧伤属性（谱只读，战斗中不变，逐回合照账查）
         scarKinds: scarKindsOfNemesis(gameStore.getState().varTree?.世界?.宿敌谱, nemesisFactionOf(npc), npc.name),
       };
@@ -198,6 +219,13 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       if (opts.shielded) result.damageToA = 0;
       if (pre?.note) result.notes.unshift(pre.note);
       if (opts.note) result.notes.unshift(opts.note);
+      // 护体罡气先吃伤害；金刚怒目在守招回合多吃一成五
+      const pAbs = absorbDamage(result.damageToA, { form: pForm?.form, shield: pForm?.shield || 0, myMoveType: playerMoveEquipped.type });
+      const nAbs = absorbDamage(result.damageToB, { form: nForm?.form, shield: nForm?.shield || 0, myMoveType: npcMoveEquipped.type });
+      result.damageToA = pAbs.damage;
+      result.damageToB = nAbs.damage;
+      if (pAbs.absorbed) result.notes.push(`护体罡气替你挡下${pAbs.absorbed}点`);
+      if (nAbs.absorbed) result.notes.push(`${npc.name}周身罡气挡下${nAbs.absorbed}点`);
       addDodgeStealNote(result, playerMoveEquipped, npc.carriedItems, tryStealOnDodge);
       // 博弈层的生命消耗（selfSacrifice）跟对方伤害是两件独立的事，一起扣；疗伤回血（hpRestore）
       // 同回合一并结算——净值决定生死（一边疗伤一边挨打，回血抵掉多少算多少），并夹在 0~上限之间
@@ -205,10 +233,15 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       const newNpcHp = Math.max(0, Math.min(npcHp[1], npcHp[0] - result.damageToB - result.selfHpCostB + (result.hpRestoreB || 0)));
       // 冻气：本回合被封住回气的一方，正向能量增量（回气/应对回气）作废，只保留消耗
       let deltaA = result.energyDeltaA, deltaB = result.energyDeltaB;
+      // 菩萨低眉：每回合多回一点真气、真气上限加三
+      const pCap = formStats(pForm?.form).energyCap;
+      const nCap = formStats(nForm?.form).energyCap;
+      if (pForm?.form === "低眉") deltaA += 1;
+      if (nForm?.form === "低眉") deltaB += 1;
       if (playerFrozen && deltaA > 0) deltaA = 0;
       if (npcFrozen && deltaB > 0) deltaB = 0;
-      const newPlayerEnergy = Math.max(0, Math.min(10, energyNow[0] + deltaA));
-      const newNpcEnergy = Math.max(0, Math.min(10, npcEnergy[0] + deltaB));
+      const newPlayerEnergy = Math.max(0, Math.min(pCap, energyNow[0] + deltaA));
+      const newNpcEnergy = Math.max(0, Math.min(nCap, npcEnergy[0] + deltaB));
 
       let newPlayerStatus = statusNow;
       let newNpcStatus = npcStatus;
@@ -235,6 +268,9 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       // （比如"损失1/8最大气血"），之前这里只传了 statusSlots，完全没传 hp，
       // 导致 resolveTurn.js 里访问 sideA.hp[1] 直接抛 TypeError——
       // 这正是"点了武学之后就卡死"的真正根因，不是兼容性或字段名问题。
+      // 止水：入菩萨低眉的一方，三回合内每回合末给对手积一层沉疴（带「破」字的攻招打中即化开）
+      if (pForm?.stillWater > 0 && !npcImmune) newNpcStatus = applyMark(newNpcStatus, "沉疴", 1, STILL_WATER_MAX_STACKS);
+      if (nForm?.stillWater > 0 && !playerImmune) newPlayerStatus = applyMark(newPlayerStatus, "沉疴", 1, STILL_WATER_MAX_STACKS);
       const endTick = applyEndOfTurnStatus(
         { statusSlots: newPlayerStatus, hp: [newPlayerHp, playerHp[1]] },
         { statusSlots: newNpcStatus, hp: [newNpcHp, npcHp[1]] },
@@ -255,10 +291,36 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         result.notes.push("对方气血将尽，却凭一缕异香生生续住了性命");
       }
 
+      // 心火：挨打、守住、命中都涨；荤膳与酒另添；已破境的一方不再涨
+      const pGain = heartFireGain({ hpBefore: hpNow[0], hpAfter: finalPlayerHp, hpMax: playerHp[1], myMoveType: playerMoveEquipped.type,
+        counterSuccess: result.counterSuccessA, statusSuccess: result.statusSuccessA, dealtDamage: result.damageToB }) + (consumedItem?.heartFire || 0);
+      const nGain = heartFireGain({ hpBefore: npcHp[0], hpAfter: finalNpcHp, hpMax: npcHp[1], myMoveType: npcMoveEquipped.type,
+        counterSuccess: result.counterSuccessB, statusSuccess: result.statusSuccessB, dealtDamage: result.damageToA });
+      const nextPHeart = breakUsed ? 0 : addHeartFire(heartFire[0], pGain);
+      const nextNHeart = npcBreakUsed ? 0 : addHeartFire(heartFire[1], nGain);
+      let nextNForm = nForm ? { ...nForm, shield: nAbs.shield, stillWater: Math.max(0, (nForm.stillWater || 0) - 1) } : null;
+      // 对手破境：心火满、气血过半掉下，先示兆一回合再破
+      const step = npcCanBreak(npc) && finalNpcHp > 0 ? npcBreakStep({ heartFire: nextNHeart, hpRatio: finalNpcHp / npcHp[1], omen: npcOmen, used: npcBreakUsed }) : "none";
+      if (step === "omen") {
+        setNpcOmen(true);
+        result.notes.push(`${npc.name}眼底透出一线赤光，气势陡然一沉`);
+      } else if (step === "break") {
+        const f = npcForm(npc);
+        nextNForm = enterForm(f, { hpMax: npcHp[1] });
+        setNpcBreakUsed(true);
+        setNpcOmen(false);
+        setCutIn({ side: "npc", name: FORMS[f].name });
+        result.notes.push(`${npc.name}破境，入${FORMS[f].name}`);
+      }
+      setNForm(nextNForm);
+      setPForm(pForm ? { ...pForm, shield: pAbs.shield, stillWater: Math.max(0, (pForm.stillWater || 0) - 1) } : null);
+      setHeartFire([nextPHeart, step === "break" ? 0 : nextNHeart]);
+      if (jingHongPending && !playerMove.fromItem) setJingHongPending(false);
+
       setPlayerHp([finalPlayerHp, playerHp[1]]);
       setNpcHp([finalNpcHp, npcHp[1]]);
-      setPlayerEnergy([newPlayerEnergy, 10]);
-      setNpcEnergy([newNpcEnergy, 10]);
+      setPlayerEnergy([newPlayerEnergy, pCap]);
+      setNpcEnergy([newNpcEnergy, nCap]);
       setPlayerStatus(endTick.statusSlotsA);
       setNpcStatus(endTick.statusSlotsB);
       setPlayerHistory(h => [...h, playerMove.type]);
@@ -380,9 +442,21 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
     if (phase !== "select") return;
     const plan = takeItemPlan(invItem, { bellyUsed, pillDose, round, takenSoFar: usedItems.length, frozen: playerFrozen });
     if (!plan.ok) return;
-    handleSelectMove(idleMove(`服「${invItem.name}」`), { name: invItem.name, _armRebirth: plan.armRebirth, kind: plan.kind, bellyCost: plan.bellyCost }, { pre: plan.pre });
+    handleSelectMove(idleMove(`服「${invItem.name}」`), { name: invItem.name, _armRebirth: plan.armRebirth, kind: plan.kind, bellyCost: plan.bellyCost, heartFire: plan.heartFire }, { pre: plan.pre });
   };
   void consumablePseudoMove; // 旧的服药构造保留给 2v2 团战与既有测试，单挑改走锦囊
+
+  // BATTLE-3 第二期 破境：心火满、本场未破、能入这一路，即入相（不占回合），当回合第一招化惊鸿一式
+  const canBreak = phase === "select" && !breakUsed && heartFireFull(heartFire[0]) && forms.length > 0;
+  const handleBreakthrough = (form) => {
+    if (!canBreak || !forms.includes(form)) return;
+    setPForm(enterForm(form, { hpMax: playerHp[1] }));
+    if (form === "低眉") setPlayerEnergy(([cur]) => [cur, formStats(form).energyCap]);
+    setBreakUsed(true);
+    setHeartFire(([, n]) => [0, n]);
+    setJingHongPending(true);
+    setCutIn({ side: "player", name: FORMS[form].name });
+  };
 
   // BATTLE-3 抽身与拱手：切磋拱手当场认输；抽身按成算掷一次，退成即收场，退不成白费一回合
   const handleWithdraw = (methodId) => {
@@ -436,9 +510,11 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
     // 区块组件要读的状态
     playerHp, playerEnergy, npcHp, npcEnergy, round, phase, outcome,
     battleLog, error, moveset, battleItems, showItemPanel, gates, endNote,
+    heartFire, pForm, nForm, npcOmen, cutIn, canBreak, breakUsed, jingHongPending,
+    formOptions: forms.map((f) => FORMS[f]),
     npcMovesetLocal, revealedNpcMoves, inspectMove, playerDefenseBroken, combatBuff,
     // 区块组件要调的处理
     setShowItemPanel, setInspectMove,
-    handleSelectMove, handleUseItem, handleWithdraw, handleContinue, handleClose,
+    handleSelectMove, handleUseItem, handleWithdraw, handleBreakthrough, clearCutIn: () => setCutIn(null), handleContinue, handleClose,
   };
 }

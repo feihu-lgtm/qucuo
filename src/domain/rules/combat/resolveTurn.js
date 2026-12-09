@@ -12,7 +12,7 @@
 import { random } from "../../../utils/rng.js";
 import { MOVE_TYPE, resolveMatchupRule } from "./moveTypes.js";
 import { resolveDefenseBlock } from "./resolveDefenseBlock.js";
-import { applyDodgeResult } from "./dodgeTurn.js";
+import { applyDodgeResult, rollDodge } from "./dodgeTurn.js";
 import { rollStatusApply } from "./resolveStatus.js";
 import { applyStatus, tickStatusEffects } from "./statusEffects.js";
 import { defFromNeigong } from "../npc/npcGeneration.js";
@@ -166,14 +166,26 @@ export function resolveTurn(sideA, sideB) {
     result[`statusSuccess${winnerTag}`] = true;
   };
   // 引爆印记：读被引爆方当前印记层数，按 baseAtk×perStackRatio×层数 追加伤害，并标记清空。
-  const detonate = (move, loserSide, dmgTargetTag, attacker) => {
-    if (!move.detonateMark) return;
+  // 菩萨低眉「止水」叠出的「沉疴」：带「破」字的攻招命中亦可引爆（不顺带引爆其他印记）。
+  // 引爆量单独算出（不落账），先手致死判定也要把它算进去（Devin Review：只看基础伤害会漏判，让对方还手）
+  const detonationOf = (move, loserSide, attacker) => {
     const mk = loserSide.statusSlots?.mark;
     const stacks = mk?.stacks ?? 0;
-    if (stacks <= 0) return;
-    const perStack = move.detonateMark.perStackRatio ?? 0.4;
+    if (stacks <= 0) return null;
+    const isBreakChenKe = !move.detonateMark
+      && move.type === MOVE_TYPE.ATTACK
+      && mk?.name === "沉疴"
+      && String(move.name || "").includes("破");
+    if (!move.detonateMark && !isBreakChenKe) return null;
+    const perStack = move.detonateMark?.perStackRatio ?? 0.4;
     const atk = (attacker?.baseAtk ?? BASE_ATK) + (attacker?.equipAtk ?? 0);
-    result[`damageTo${dmgTargetTag}`] += Math.round(atk * perStack * stacks);
+    return { amount: Math.round(atk * perStack * stacks), stacks, mk };
+  };
+  const detonate = (move, loserSide, dmgTargetTag, attacker) => {
+    const det = detonationOf(move, loserSide, attacker);
+    if (!det) return;
+    const { stacks, mk } = det;
+    result[`damageTo${dmgTargetTag}`] += det.amount;
     result[`markDetonatedOn${dmgTargetTag}`] = stacks;
     result.notes.push(`${move.name}震爆对方体内积压的${stacks}道${mk.name}，暗伤迸发`);
   };
@@ -284,6 +296,7 @@ export function resolveTurn(sideA, sideB) {
   if (sideA.pendingAtkBonus) result.consumedPendingA = true;
   if (sideB.pendingAtkBonus) result.consumedPendingB = true;
 
+  const preDodge = {}; // 已在攻招硬碰里先掷过的闪避结果，收尾复用不重掷
   const rule = resolveMatchupRule(sideA.move, sideB.move);
   result.matchup = rule.winner;
   const handlers = {
@@ -292,8 +305,19 @@ export function resolveTurn(sideA, sideB) {
       result.speedWinner = winner;
       const dmgA = calcBaseDamage(sideA.move, sideA, sideB);
       const dmgB = calcBaseDamage(sideB.move, sideB, sideA);
-      const first = winner === "A" ? { dmg: dmgA, targetHp: sideB.hp?.[0] ?? 1 } : { dmg: dmgB, targetHp: sideA.hp?.[0] ?? 1 };
-      const firstKills = first.dmg >= first.targetHp;
+      // 先手致死判定与最终结算同一口径（Devin Review）：先掷后手一方的闪避（结果留给收尾复用），
+      // 闪开了就不算致死；后手一方本招自带的回血（如装备回血）照样到账，也要算进去。
+      const slowTag = winner === "A" ? "B" : "A";
+      const slowSide = winner === "A" ? sideB : sideA;
+      const fastSide = winner === "A" ? sideA : sideB;
+      preDodge[slowTag] = rollDodge(slowSide, fastSide);
+      const slowHeal = slowSide.move.hpRestore ? Math.round((slowSide.hp?.[1] ?? 100) * slowSide.move.hpRestore) : 0;
+      const first = {
+        dmg: (winner === "A" ? dmgA : dmgB) + (detonationOf(fastSide.move, slowSide, fastSide)?.amount || 0),
+        targetHp: (slowSide.hp?.[0] ?? 1) + slowHeal,
+        shield: slowSide.shield || 0,
+      };
+      const firstKills = !preDodge[slowTag] && Math.max(0, first.dmg - first.shield) >= first.targetHp;
       result.damageToB = dmgA;
       result.damageToA = dmgB;
       if (firstKills) { // 被先手击倒的一方招式取消：显式标 moveCancelledA/B 给战报（零伤害本身不等于取消）
@@ -377,11 +401,11 @@ export function resolveTurn(sideA, sideB) {
 
   // 蓄势：把 nextAttackBonus 记成"给下回合的威力加成"（真正生效，不再只是文字）
   if (sideA.move.nextAttackBonus) { result.pendingAtkBonusToA = sideA.move.nextAttackBonus; result.notes.push("蓄势已成，下一击威力大涨"); }
-  if (sideB.move.nextAttackBonus) result.pendingAtkBonusToB = sideB.move.nextAttackBonus;
+  if (sideB.move.nextAttackBonus) { result.pendingAtkBonusToB = sideB.move.nextAttackBonus; }
 
   // 博弈层：燃血 / 孤注 / 永久成长 / 永久降耗
   if (sideA.move.selfSacrifice) { result.selfHpCostA = Math.round((sideA.hp?.[1] ?? 100) * sideA.move.selfSacrifice.hpCost); result.notes.push(`${sideA.move.name}燃烧自身气血催动`); }
-  if (sideB.move.selfSacrifice) result.selfHpCostB = Math.round((sideB.hp?.[1] ?? 100) * sideB.move.selfSacrifice.hpCost);
+  if (sideB.move.selfSacrifice) { result.selfHpCostB = Math.round((sideB.hp?.[1] ?? 100) * sideB.move.selfSacrifice.hpCost); }
   if (sideA.move.allInDamage) result.energyDeltaA = -(sideA.energy?.[0] ?? 0);
   if (sideB.move.allInDamage) result.energyDeltaB = -(sideB.energy?.[0] ?? 0);
   if (sideA.move.permanentGrowthOnUse) result.moveGrowthA = { moveId: sideA.move.id, delta: sideA.move.permanentGrowthOnUse };
@@ -389,8 +413,8 @@ export function resolveTurn(sideA, sideB) {
   if (sideA.move.permanentCostReductionOnUse) result.moveCostReductionA = { moveId: sideA.move.id, delta: sideA.move.permanentCostReductionOnUse };
   if (sideB.move.permanentCostReductionOnUse) result.moveCostReductionB = { moveId: sideB.move.id, delta: sideB.move.permanentCostReductionOnUse };
 
-  applyDodgeResult(result, sideA, "A", sideB, "B", markSources);
-  applyDodgeResult(result, sideB, "B", sideA, "A", markSources);
+  applyDodgeResult(result, sideA, "A", sideB, "B", markSources, preDodge.A);
+  applyDodgeResult(result, sideB, "B", sideA, "A", markSources, preDodge.B);
   if (sideA.move.type === MOVE_TYPE.ATTACK && sideA.move.applyStatus && result.damageToB > 0) result.statusAppliedToB = rollStatusApply(sideA.move);
   if (sideB.move.type === MOVE_TYPE.ATTACK && sideB.move.applyStatus && result.damageToA > 0) result.statusAppliedToA = rollStatusApply(sideB.move);
 

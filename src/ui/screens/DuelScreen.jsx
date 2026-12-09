@@ -13,6 +13,7 @@ import DuelOpPanel from "./duel/DuelOpPanel.jsx";
 import DuelLog from "./duel/DuelLog.jsx";
 import { MoveInspect } from "./duel/MoveInspect.jsx";
 import { styles } from "./duel/duelShared.js";
+import { BreakthroughCutIn } from "./duel/Breakthrough.jsx";
 
 // TYPE_ICON / HpBar / EnergyDots / MoveButton / MoveInspect 同时导出给
 // TeamDuelScreen.jsx（2v2团战界面）复用——纯展示组件，不含任何1v1状态逻辑。
@@ -35,6 +36,9 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
           npc={npc} round={b.round}
           playerHp={b.playerHp} playerEnergy={b.playerEnergy}
           npcHp={b.npcHp} npcEnergy={b.npcEnergy}
+          heartFire={b.heartFire} npcOmen={b.npcOmen}
+          playerFormName={b.pForm ? (b.pForm.form === "怒目" ? "金刚怒目" : "菩萨低眉") : null}
+          npcFormName={b.nForm ? (b.nForm.form === "怒目" ? "金刚怒目" : "菩萨低眉") : null}
         />
 
         {/* ── 上半：操作区 ── */}
@@ -47,6 +51,7 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
           onSelectMove={b.handleSelectMove} onInspect={b.setInspectMove}
           battleItems={b.battleItems} onUseItem={b.handleUseItem}
           gates={b.gates} onWithdraw={b.handleWithdraw} endNote={b.endNote}
+          canBreak={b.canBreak} formOptions={b.formOptions} onBreak={b.handleBreakthrough} jingHongPending={b.jingHongPending}
           npcMovesetLocal={b.npcMovesetLocal} revealedNpcMoves={b.revealedNpcMoves}
           onContinue={b.handleContinue} onClose={b.handleClose}
         />
@@ -54,6 +59,8 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
         {/* ── 下半：MUD形式的结算展示 ── */}
         <DuelLog battleLog={b.battleLog} npc={npc} />
       </div>
+
+      <BreakthroughCutIn cutIn={b.cutIn} onDone={b.clearCutIn} />
 
       {b.inspectMove && (
         <MoveInspect move={b.inspectMove} onClose={() => b.setInspectMove(null)} />

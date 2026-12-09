@@ -49,3 +49,16 @@ describe("BATTLE-3 四门", () => {
     expect(panelHtml({ outcome: "lose", phase: "result", endNote: "yield" })).toContain("你拱手认输");
   });
 });
+
+describe("BATTLE-3 破境", () => {
+  const gates = { satchel: { tabs: { 丹药: [], 膳食: [] }, bellyUsed: 0, bellyMax: 3 }, withdraw: { allowed: true, label: "拱手" } };
+  it("心火满时四门上沿亮出破境；未满不出", () => {
+    const on = panelHtml({ selecting: true, phase: "select", npc: { name: "甲" }, combatBuff: {}, gates, canBreak: true, formOptions: [{ id: "怒目", name: "金刚怒目", gain: "", loss: "" }] });
+    expect(on).toContain("破 境");
+    const off = panelHtml({ selecting: true, phase: "select", npc: { name: "甲" }, combatBuff: {}, gates });
+    expect(off).not.toContain("破 境");
+  });
+  it("破境当回合提示惊鸿一式", () => {
+    expect(panelHtml({ selecting: true, phase: "select", npc: { name: "甲" }, combatBuff: {}, gates, jingHongPending: true })).toContain("惊鸿一式");
+  });
+});
