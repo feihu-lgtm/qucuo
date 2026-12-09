@@ -32,9 +32,10 @@ export function pauseVenueRun(districtKey, run, { currentWorld, fallbackTime = 0
   const wallet = Math.max(0, Number(gameStore?.getState?.()?.char?.money) || 0);
   const spent = Math.min(wallet, Math.max(0, Number(run.spentMoney) || 0));
   if (spent > 0) gameActions.setChar?.((c) => ({ ...c, money: Math.max(0, (Number(c?.money) || 0) - spent) }));
-  const parked = { ...run, spentMoney: 0, charMoney: Math.max(0, (Number(run.charMoney) || 0) - spent) };
   const baseWorld = latest.worlds?.[districtKey] || currentWorld;
-  const synced = baseWorld ? syncDungeonWorld(baseWorld, parked, { time: gameStore?.getState?.()?.time ?? fallbackTime }) : { districtKey };
+  const parked = { ...run, spentMoney: 0, charMoney: Math.max(0, (Number(run.charMoney) || 0) - spent), worldSeed: run.worldSeed || baseWorld?.seed || null };
+  const onThisMap = !parked.worldSeed || !baseWorld?.seed || parked.worldSeed === baseWorld.seed;
+  const synced = baseWorld ? (onThisMap ? syncDungeonWorld(baseWorld, parked, { time: gameStore?.getState?.()?.time ?? fallbackTime }) : baseWorld) : { districtKey };
   gameActions.setDungeonRun({
     active: latest.active?.districtKey === districtKey ? null : latest.active,
     worlds: { ...latest.worlds, [districtKey]: { ...synced, pausedRun: parked } },
@@ -61,7 +62,9 @@ export function persistActiveDungeonMapRun(districtKey, nextMapRun, { currentWor
   if (!districtKey || !nextMapRun) return;
   const latest = normalizeDungeonStore(gameStore?.getState?.()?.dungeonRun);
   const baseWorld = latest.worlds?.[districtKey] || currentWorld;
-  const synced = baseWorld
+  // 暂离那一趟属于哪张图（worldSeed）：会场按日换代后再续上，旧图上开的近路、开过的箱不记到新图上（Devin Review，PR 993）
+  const sameWorld = !nextMapRun.worldSeed || !baseWorld?.seed || nextMapRun.worldSeed === baseWorld.seed;
+  const synced = baseWorld && sameWorld
     ? syncDungeonWorld(baseWorld, nextMapRun, { time: gameStore?.getState?.()?.time ?? fallbackTime })
     : baseWorld;
   gameActions.setDungeonRun({

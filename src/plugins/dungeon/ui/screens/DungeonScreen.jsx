@@ -256,8 +256,10 @@ export default function DungeonScreen({
     setWorldVersion((v) => v + 1);
   };
 
+  // 暂离之后这一屏的 run 作废：还在等说书人的买卖、动作回包一律不再落盘，免得把暂离前的旧进度写回活动槽（Devin Review，PR 993）
+  const retiredRef = useRef(false);
   const updateMapRun = (next) => {
-    if (isGameEpochStale(mountEpochRef.current)) return;
+    if (isGameEpochStale(mountEpochRef.current) || retiredRef.current) return;
     setMapRun(next);
     persistActiveMapRun(next);
     mapRunRef.current = next;
@@ -408,10 +410,12 @@ export default function DungeonScreen({
     const live = mapRunRef.current;
     if (!live || live.status !== "exploring") return;
     settledRef.current = true;
+    retiredRef.current = true;
     // 会场里花的银子当场实扣，暂离后在外头不会多花一遍（Devin Review #993）
     const spent = isGameEpochStale(mountEpochRef.current) ? 0 : pauseVenueRun(mapDistrictKey, live, { currentWorld, fallbackTime: currentTime });
     echo(`暂离${live.displayName || live.districtKey}`);
     addLog?.([{ t: "sys", text: `暂离${live.displayName || live.districtKey}，进度留在「${live.current}」，随时可再进${spent > 0 ? `；会场里花的 ${spent} 两已从钱袋扣下` : ""}。` }]);
+    mapRunRef.current = null;
     onClose?.();
   };
 

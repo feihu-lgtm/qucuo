@@ -234,9 +234,12 @@ export function settleMapRun(state, mapRun, opts = {}) {
   // 持久化 7 天地宫世界状态（保留已解锁入口、已开箱、迷雾与冒险者）
   const store = normalizeDungeonStore(state.dungeonRun);
   if (store.worlds?.[mapRun.districtKey]) {
-    const updatedWorld = syncDungeonWorld(store.worlds[mapRun.districtKey], mapRun, {
+    // 续上旧图的那一趟（会场按日换代后）：所得照结，图上进度不并进新图（Devin Review，PR 993）
+    const curWorld = store.worlds[mapRun.districtKey];
+    const sameWorld = !mapRun.worldSeed || !curWorld.seed || mapRun.worldSeed === curWorld.seed;
+    const updatedWorld = sameWorld ? syncDungeonWorld(curWorld, mapRun, {
       time: res.changes.time ?? state.time ?? 0,
-    });
+    }) : curWorld;
     res.changes.dungeonRun = {
       active: null,
       worlds: { ...store.worlds, [mapRun.districtKey]: updatedWorld },

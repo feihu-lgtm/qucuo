@@ -1079,7 +1079,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
-  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId",
+  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId", "worldSeed",
 ];
 
 export function deserializeMapRun(data) {

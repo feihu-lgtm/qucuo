@@ -60,3 +60,19 @@ describe("村口大集暂离", () => {
     expect(res.changes.char.money).toBeGreaterThanOrEqual(5);
   });
 });
+
+describe("村口大集暂离 · 复审", () => {
+  it("会场按日换代后续上旧图那一趟：再走一步、再结算，旧图开的近路都不记到新图上", () => {
+    gameStore.setState({ dungeonRun: { active: null, worlds: { 村口大集: { districtKey: "村口大集", seed: "旧的一天", unlockedExits: [] } } } });
+    const fair = { ...boughtAtFair(), unlockedExits: ["老槐树近路"] };
+    pauseVenueRun("村口大集", fair, {});
+    expect(pausedVenueRun(store(), "村口大集").worldSeed).toBe("旧的一天");
+    persistDungeonWorld(store(), "村口大集", { districtKey: "村口大集", seed: "新的一天", unlockedExits: [] });
+    const back = resumeVenueRun("村口大集");
+    expect(back.worldSeed).toBe("旧的一天");
+    persistActiveDungeonMapRun("村口大集", { ...back, step: back.step + 1 }, {});
+    expect(store().worlds["村口大集"].unlockedExits).toEqual([]);
+    const res = settleMapRun(gameStore.getState(), { ...store().active, status: "retreated" });
+    expect(res.changes.dungeonRun.worlds["村口大集"].unlockedExits).toEqual([]);
+  });
+});
