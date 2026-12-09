@@ -9,6 +9,7 @@
 
 import { classifyIntent, INTENT, isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
 import { buildCompositeNote, findLookTargetsInText } from "../../domain/rules/input/compositeInput.js";
+import { atCmdLine, atTargetOf } from "../../domain/rules/input/atCmdLine.js";
 import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, resolveIntimateTarget } from "../../domain/rules/npc/intimacy.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
@@ -189,7 +190,10 @@ export async function resolveIntent(cmd, env) {
 
   // 指令显示：默认显示 `> ${cmd}`；但某些内部指令（如战斗结算发给AI写战报的
   if (!opts.silentCmd) {
-    addLog([{ t: "cmd", text: `> ${opts.displayCmd || cmd}` }, ...extraReplies]);
+    // @对象写进命令行：「> 我 @元朵朵 说：……」（内部指令的 displayCmd 原样显示）
+    const atTarget = opts.displayCmd ? "" : atTargetOf({ targetHint: opts.targetHint, talkTarget, isTalk });
+    const cmdText = opts.displayCmd ? `> ${opts.displayCmd}` : atCmdLine(cmd, atTarget, isTalk ? { speech: true } : {});
+    addLog([{ t: "cmd", text: cmdText }, ...extraReplies]);
   } else if (extraReplies.length) {
     addLog([...extraReplies]);
   }
