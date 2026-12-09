@@ -13,6 +13,10 @@
 // 纯函数、确定性、零 AI。
 import { HOURS_PER_DAY } from "../time/calendar.js";
 import { SHOP_SITE_BY_KEY } from "../kitchen/foodNetwork.js";
+import { isOutlawName } from "../../data/livingWorld/outlawGroups.js";
+import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { COMPANION_PROFILES } from "../../data/npc/companionProfiles.js";
+import { travelingCompanionKeys, unlockedCompanionKeyByName } from "../companion/companion.js";
 
 export const MAX_REPORTERS_PER_EVENT = 2;
 export const SNOWSTORM_DELAY_TICKS = HOURS_PER_DAY; // 大雪封山远信延迟 +1 日
@@ -29,12 +33,50 @@ function liveKnown(varTree) {
   return known.filter((n) => n && !isDead(varTree, n));
 }
 
-function pickReporters(varTree, preferred = [], exclude = new Set()) {
-  const known = liveKnown(varTree).filter((n) => !exclude.has(n));
+const NON_HUMAN_NAMES = (() => {
+  const names = new Set(["大公鸡"]);
+  for (const list of Object.values(RESIDENT_NPCS || {})) {
+    for (const n of list || []) {
+      if (n?.name && (n.beast || n.cannotSpeak)) names.add(n.name);
+    }
+  }
+  for (const prof of Object.values(COMPANION_PROFILES || {})) {
+    if (prof?.beastName) names.add(prof.beastName);
+  }
+  return names;
+})();
+
+function ineligibleSenders(state) {
+  const blocked = new Set(NON_HUMAN_NAMES);
+  for (const n of state?.room?.npcs || []) {
+    if (!n?.name) continue;
+    // 同室 NPC（就在身边）与禽畜/不能言语者不发飞鸽来信
+    blocked.add(n.name);
+  }
+  const cs = state?.companionState;
+  if (cs) {
+    const traveling = new Set(travelingCompanionKeys(cs));
+    const known = Array.isArray(state?.varTree?.世界?.已认识人物) ? state.varTree.世界.已认识人物 : [];
+    for (const name of known) {
+      const key = unlockedCompanionKeyByName(cs, name);
+      if (key && traveling.has(key)) blocked.add(name);
+    }
+    for (const [key, entry] of Object.entries(cs)) {
+      if (traveling.has(key) || (entry?.unlocked && (entry?.active || entry?.reserve) && !entry?.stationed)) {
+        if (entry?.label) blocked.add(entry.label);
+        if (entry?.data?.name) blocked.add(entry.data.name);
+      }
+    }
+  }
+  return blocked;
+}
+
+function pickReporters(varTree, preferred = [], exclude = new Set(), blocked = new Set()) {
+  const known = liveKnown(varTree).filter((n) => !exclude.has(n) && !blocked.has(n));
   const roles = varTree?.角色 || {};
   const out = [];
   for (const name of preferred) {
-    if (name && !exclude.has(name) && !isDead(varTree, name) && known.includes(name) && !out.includes(name)) {
+    if (name && !exclude.has(name) && !blocked.has(name) && !isDead(varTree, name) && known.includes(name) && !out.includes(name)) {
       out.push(name);
       if (out.length >= MAX_REPORTERS_PER_EVENT) return out;
     }
@@ -68,24 +110,28 @@ export function scanWorldNewsReasons(state) {
   const time = Number(state?.time) || 0;
   const day = dayOf(time);
   const out = [];
+  const blockedSenders = ineligibleSenders(state);
 
   const pushCandidate = (c) => {
-    if (!c?.npcName || isDead(varTree, c.npcName)) return;
+    if (!c?.npcName || isDead(varTree, c.npcName) || blockedSenders.has(c.npcName)) return;
     if (c.reasonKey && memory[c.reasonKey] != null) return;
     out.push(c);
   };
 
-  // ── 1. 熟人身故（生死簿近 2 日新增 → 丧讯单列 urgent + 吊唁行程） ──
+  // ── 1. 熟人身故（生死簿近 2 日新增 → 丧讯单列 urgent + 吊唁行程；恶徒伏诛不发丧讯） ──
   const deathBook = world.生死 || {};
+  const playerName = state?.char?.name || "你";
   for (const [deceased, rec] of Object.entries(deathBook)) {
     if (!rec || (rec.status !== "dead" && rec.status !== "dying")) continue;
+    if (rec.villain || isOutlawName(deceased)) continue;
     const evDay = dayOf(rec.turn);
     if (day < evDay || day - evDay > 2) continue;
-    const reporters = pickReporters(varTree, [rec.kin, "苏唐", "老孙"].filter(Boolean), new Set([deceased]));
+    const reporters = pickReporters(varTree, [rec.kin, "苏唐", "老孙"].filter(Boolean), new Set([deceased]), blockedSenders);
+    const killerLabel = rec.killer === "玩家" ? playerName : rec.killer;
     for (const rep of reporters) {
       const violent = Boolean(rec.violent || rec.killer);
       const summary = violent
-        ? `${deceased}在${rec.place || "外头"}遇害身亡，${rec.killer ? `传闻凶手与${rec.killer}有关，` : ""}亲友定于明日设灵，邀你前往吊唁`
+        ? `${deceased}在${rec.place || "外头"}遇害身亡，${killerLabel ? `传闻凶手与${killerLabel}有关，` : ""}亲友定于明日设灵，邀你前往吊唁`
         : `${deceased}于${rec.place || "故里"}病逝，灵堂已设，特致丧讯邀你送最后一程`;
       pushCandidate({
         npcName: rep,
@@ -116,7 +162,7 @@ export function scanWorldNewsReasons(state) {
           : (flags.includes("hub_langqu_corridor_o_caravan_escort") || ws.ws_langqu_truce || flags.includes("langqu_resolved_truce")) ? "truce"
             : null);
   if (corridorOutcome) {
-    const reporters = pickReporters(varTree, ["巴桑", "陈狐飞"]);
+    const reporters = pickReporters(varTree, ["巴桑", "陈狐飞"], new Set(), blockedSenders);
     for (const rep of reporters) {
       const isBasang = rep === "巴桑";
       const summary = isBasang
@@ -143,7 +189,7 @@ export function scanWorldNewsReasons(state) {
     const isPlayerWin = champ.isPlayer || champ.winner === state?.char?.name || champ.winner === "主角";
     const evDay = champ.day != null ? Number(champ.day) : day;
     if (day - evDay > 2) continue;
-    const reporters = pickReporters(varTree, ["笑敖", "梅朵"]);
+    const reporters = pickReporters(varTree, ["笑敖", "梅朵"], new Set(), blockedSenders);
     for (const rep of reporters) {
       const summary = rep === "笑敖"
         ? (isPlayerWin
@@ -204,7 +250,7 @@ export function scanWorldNewsReasons(state) {
       : crimeResult === "repelled"
         ? `${ev.place || "街市"}那桩恶行你明明在场却袖手旁观，多亏${victimName}拼死打退了${perpName}，可你站在一旁不动手的事乡里人都看在眼里`
         : `${ev.place || "街市"}那桩恶行你明明在场却袖手旁观，${victimName}吃了大亏，这笔账乡里人都看在眼里`;
-    const reporters = pickReporters(varTree, [ev.kin, ev.victim, "老孙"].filter(Boolean), new Set([ev.perp].filter(Boolean)));
+    const reporters = pickReporters(varTree, [ev.kin, ev.victim, "老孙"].filter(Boolean), new Set([ev.perp].filter(Boolean)), blockedSenders);
     for (const rep of reporters) {
       pushCandidate({
         npcName: rep,
@@ -230,7 +276,7 @@ export function scanWorldNewsReasons(state) {
       if (entry.status === "dead") {
         const slainDay = entry.slainDay != null ? Number(entry.slainDay) : dayOf(entry.slainAt ?? time);
         if (day - slainDay <= 2) {
-          const reporters = pickReporters(varTree, ["燕绾烟", "呼延雪"], new Set([nemName]));
+          const reporters = pickReporters(varTree, ["燕绾烟", "呼延雪"], new Set([nemName]), blockedSenders);
           for (const rep of reporters) {
             const isYan = rep === "燕绾烟";
             pushCandidate({
@@ -251,7 +297,7 @@ export function scanWorldNewsReasons(state) {
       } else if (entry.status === "active" && entry.sightedDistrict) {
         const seenDay = entry.sightedDay != null ? Number(entry.sightedDay) : day;
         if (day - seenDay <= 2) {
-          const reporters = pickReporters(varTree, ["陈狐飞", "苏唐"], new Set([nemName]));
+          const reporters = pickReporters(varTree, ["陈狐飞", "苏唐"], new Set([nemName]), blockedSenders);
           for (const rep of reporters.slice(0, 1)) {
             pushCandidate({
               npcName: rep,
@@ -275,7 +321,7 @@ export function scanWorldNewsReasons(state) {
   const wuxianLost = flags.includes("wuxian_chiwu_crowned") || flags.includes("wuxian_crown_lost");
   const wuxianKept = flags.includes("wuxian_holy_oath") && !wuxianLost;
   if (wuxianLost) {
-    const reporters = pickReporters(varTree, ["燕绾烟", "龙汐月"]);
+    const reporters = pickReporters(varTree, ["燕绾烟", "龙汐月"], new Set(), blockedSenders);
     for (const rep of reporters) {
       pushCandidate({
         npcName: rep,
@@ -291,7 +337,7 @@ export function scanWorldNewsReasons(state) {
       });
     }
   } else if (wuxianKept) {
-    const reporters = pickReporters(varTree, ["龙汐月"]);
+    const reporters = pickReporters(varTree, ["龙汐月"], new Set(), blockedSenders);
     for (const rep of reporters.slice(0, 1)) {
       pushCandidate({
         npcName: rep,
@@ -336,7 +382,7 @@ export function scanWorldNewsReasons(state) {
     const brId = br.key || br.district;
     const openDay = br.openedDay != null ? Number(br.openedDay) : day;
     if (day - openDay <= 2) {
-      const reporters = pickReporters(varTree, ["元朵朵", "苏唐"]);
+      const reporters = pickReporters(varTree, ["元朵朵", "苏唐"], new Set(), blockedSenders);
       for (const rep of reporters) {
         const isSu = rep === "苏唐";
         pushCandidate({
@@ -355,7 +401,7 @@ export function scanWorldNewsReasons(state) {
       }
     }
     if (br.crisis) {
-      const rep = pickReporters(varTree, [br.manager, "苏唐"].filter(Boolean))[0];
+      const rep = pickReporters(varTree, [br.manager, "苏唐"].filter(Boolean), new Set(), blockedSenders)[0];
       if (rep) {
         const epTag = br.episodeKey || `legacy_${br.crisis}`;
         pushCandidate({
@@ -370,7 +416,7 @@ export function scanWorldNewsReasons(state) {
   }
   const spoiledTanks = (world.酒窖?.tanks || []).filter((tk) => tk?.state === "spoiled");
   if (spoiledTanks.length) {
-    const rep = pickReporters(varTree, ["苏唐", "福贵"])[0];
+    const rep = pickReporters(varTree, ["苏唐", "福贵"], new Set(), blockedSenders)[0];
     if (rep) {
       pushCandidate({
         npcName: rep,
@@ -384,7 +430,7 @@ export function scanWorldNewsReasons(state) {
 
   // ── 8. 天时异象：大雪封山 / 灾年粮贵（福贵急信引出《百味施粥账》） ──
   if (isSnowstormSealed(state)) {
-    const reporters = pickReporters(varTree, ["福贵", "白栖雪"]);
+    const reporters = pickReporters(varTree, ["福贵", "白栖雪"], new Set(), blockedSenders);
     for (const rep of reporters) {
       pushCandidate({
         npcName: rep,
