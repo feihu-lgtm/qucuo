@@ -24,6 +24,7 @@ export { computeCausalBudget, DAILY_LOOT_CAP } from "../../domain/rules/judge/ca
 export { allowedAffixesForBudget, compileAffix, affixCost } from "../../domain/rules/effects/affixPointTable.js";
 export { compileEmergentItem } from "../../domain/rules/effects/compileEmergentItem.js";
 export { compileEmergentSkill } from "../../domain/rules/effects/compileEmergentSkill.js";
+export { clampPromise, compilePromise } from "../../domain/rules/economy/promiseWarrant.js";
 
 // WO-11 零入度接线：十二律落盘引擎经此挂入依赖图（消费方在 WO-13 主链路）。
 export { materializeFacts } from "../../domain/rules/effects/materializeFacts.js";

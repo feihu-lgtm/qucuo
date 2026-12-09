@@ -116,3 +116,63 @@ describe("compileEmergentSkill 原型创招", () => {
     expect(compileEmergentSkill(sw, {})).toBeNull();
   });
 });
+
+describe("compileEmergentItem 奇珍食材与成品食物分支（X1）", () => {
+  it("GRANT_INGREDIENT：按奇珍母版确定性编译，支持 AI 赋魂与离线母版兜底", () => {
+    const ingWarrant = {
+      warrantId: "W51_1", factId: "F51_1", op: "GRANT_INGREDIENT",
+      quality: "紫", templateId: "cliff_mushroom",
+      origin: { turn: 51, day: 4, place: "丹霞城", fromNpc: "山客" },
+    };
+    // 离线无名兜底
+    const offlineA = compileEmergentItem(ingWarrant, {});
+    const offlineB = compileEmergentItem(ingWarrant, {});
+    expect(offlineA).toBeTruthy();
+    expect(offlineA.id).toBe(offlineB.id);
+    expect(offlineA.treasureId).toBe("cliff_mushroom");
+    expect(offlineA.quality).toBe("紫");
+    expect(offlineA.stars).toBeGreaterThanOrEqual(1);
+    expect(offlineA.stars).toBeLessThanOrEqual(5);
+    expect(offlineA.tags).toContain("食材");
+    expect(offlineA.tags).toContain("奇珍");
+    expect(offlineA.provenance.fromNpc).toBe("山客");
+
+    // AI 赋魂换显示名但数值不变量不动
+    const souled = compileEmergentItem(ingWarrant, { name: "赤壁雪耳", desc: "悬崖背阴处采得" });
+    expect(souled.soulNamed).toBe(true);
+    expect(souled.name).toContain("赤壁雪耳");
+    expect(souled.quality).toBe(offlineA.quality);
+    expect(souled.stars).toBe(offlineA.stars);
+    expect(souled.appraisedValue).toBe(offlineA.appraisedValue);
+  });
+
+  it("GRANT_FOOD：编译成品食物/秘酿，挂载合法 consumable 词条，越界词条驳回", () => {
+    const foodWarrant = {
+      warrantId: "W52_2", factId: "F52_2", op: "GRANT_FOOD",
+      quality: "蓝", pointBudget: 2, flavor: "麻辣",
+      allowedAffixes: ["consumable:dishHeal", "consumable:dishHearty", "consumable:brewAgility"],
+      origin: { turn: 52, day: 5, place: "锦官城", fromNpc: "灶头师傅" },
+    };
+    const dish = compileEmergentItem(foodWarrant, {
+      name: "红油牛杂煲", chosenAffix: "consumable:dishHearty", desc: "滚油泼辣，回味绵长",
+    });
+    expect(dish).toBeTruthy();
+    expect(dish.name).toBe("红油牛杂煲");
+    expect(dish.quality).toBe("蓝");
+    expect(dish.flavor).toBe("麻辣");
+    expect(dish.tags).toContain("食品");
+    expect(dish.consumable.hpRestore).toBeCloseTo(0.25);
+    expect(dish.consumable.hpRestoreOverTime).toEqual({ ratio: 0.05, turns: 2 });
+    expect(dish.id).toMatch(/^it_[0-9a-f]{6}$/);
+
+    // 离线空填空仍可产可食用成品，永不返回 null
+    const fallback = compileEmergentItem(foodWarrant, {});
+    expect(fallback).toBeTruthy();
+    expect(fallback.consumable.hpRestore).toBeGreaterThan(0);
+
+    // 越界词条驳回但保留基础回血可服食
+    const badAffix = compileEmergentItem(foodWarrant, { name: "越界灵丹", chosenAffix: "consumable:elixirPeak" });
+    expect(badAffix.rejectedAffix).toBe(true);
+    expect(badAffix.consumable.kind).toBe("food");
+  });
+});
