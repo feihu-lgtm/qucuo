@@ -30,7 +30,11 @@ export const CRIME_TYPES = Object.freeze([
 const CRIME_BY_ID = Object.fromEntries(CRIME_TYPES.map((c) => [c.id, c]));
 export const CRIME_COOLDOWN_HOURS = 6;
 export const CRIME_WINDOW_HOURS = 2;
-export const CRIME_CHOICES = Object.freeze({ BRAVE: "brave", STANDBY: "standby", ABET: "abet", PARLEY_REASON: "parley_reason", PARLEY_PAY: "parley_pay" });
+export const CRIME_CHOICES = Object.freeze({
+  BRAVE: "brave", STANDBY: "standby", ABET: "abet", PARLEY_REASON: "parley_reason", PARLEY_PAY: "parley_pay",
+  // 借刀：请旁人出手
+  BORROW: "borrow", BORROW_TALK: "borrow_talk", BORROW_WATCH: "borrow_watch", BORROW_JOIN: "borrow_join",
+});
 const BASE_CHANCE = 0.07;
 const CRIME_REP_GAIN = 3;
 
@@ -133,7 +137,7 @@ export function crimeScene(state) {
   if (!perpNpc || !victimNpc) return null;
   // 说和不成之后只剩迎战一条路（取消迎战按 parley_backdown 收场），不再回到四路菜单
   const parleyFailed = active.parley === "failed";
-  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim && !parleyFailed, canParley: !parleyFailed, parleyFailed };
+  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim && !parleyFailed, canParley: !parleyFailed, parleyFailed, borrow: parleyFailed ? [] : borrowCandidates(state, active) };
 }
 
 // ── 交涉：晓之以理看魅力、智谋、威望、善缘对上恶徒品阶，成算一成到八成半；
@@ -160,6 +164,74 @@ export function parleyTerms(state, active) {
 export function rollParley(active, odds) {
   const rng = seededRand(Number(active?.since) || 0, `crime-parley:${active?.id || ""}`);
   return rng() < odds;
+}
+
+// ── 借刀：请在场旁人替你出手。成算看魅力、智谋（说服）、对方对你的好感、对方与恶徒的品阶差；
+// 每人只掷一次，掷不中可以当面说服一回（对话不耗时辰，说服界面同任务说服）；说动之后，
+// 或看他出手（确定性当场一架，你观战），或与他同去（他作临时随从上阵，不听你调遣）。
+// 借刀不请恶人：名号或来历写明是恶汉、泼皮、恶霸、勒索收过路费之流的，不进名单（Devin Review：
+// 天都镇口的赫连铸没有恶人标记，isVillain 漏掉他）。只看名号与来历，不看性格，免得误筛「嫉恶如仇」。
+// 只认「此人是加害者」的名号与写法：被勒索、遭拦路的苦主（「曾遭勒索的镖师」）不算（Devin Review）
+const BORROW_BAD_RE = /恶汉|泼皮|无赖|恶霸|地痞|混混|打手|(?<![被遭受])(?:勒索|收过路费|拦路)/;
+const badForBorrow = (n) => BORROW_BAD_RE.test(`${n?.title || ""} ${n?.brief || ""}`);
+export function borrowCandidates(state, active) {
+  if (!active) return [];
+  if (active.district !== state?.room?.name || (active.inner ?? null) !== (state?.innerRoomName ?? null)) return [];
+  const npcs = state?.room?.npcs || [];
+  const perpNpc = npcs.find((n) => n?.name === active.perp) || null;
+  const perpLv = levelOf(perpNpc);
+  const sp = state?.char?.special || {};
+  const tried = active.borrow || {};
+  return npcs
+    .filter((n) => eligible(n) && n.name !== active.perp && n.name !== active.victim && !(active.members || []).includes(n.name)
+      && !isMinor(n) && !n.beast && !isVillain(n) && !badForBorrow(n)
+      && isNpcVisibleInInnerRoom(active.district, active.inner ?? null, n))
+    .map((n) => {
+      const aff = Number(state?.varTree?.角色?.[n.name]?.好感度) || 0;
+      const raw = 0.2 + ((Number(sp.魅力) || 0) + (Number(sp.智谋) || 0) - 10) * 0.04 + clampNum(aff, -50, 100) / 200 + (levelOf(n) - perpLv) * 0.05;
+      return { name: n.name, odds: Math.round(clampNum(raw, 0.05, 0.9) * 20) / 20, status: tried[n.name] || "untried" };
+    });
+}
+
+export function rollBorrow(active, helperName, odds) {
+  return seededRand(Number(active?.since) || 0, `crime-borrow:${active?.id || ""}:${helperName}`)() < odds;
+}
+
+// 借刀的账：untried → won（说动）/ failed（掷不中，还能当面说一次）→ won / refused（说不动）
+export function borrowMarkResult(active, helperName, status) {
+  return {
+    changes: { varTree: withLedger((l) => ({ ...l, active: l.active && l.active.id === active.id ? { ...l.active, borrow: { ...(l.active.borrow || {}), [helperName]: status } } : l.active })) },
+    logs: [{ t: "sys", text: status === "won"
+      ? `  ${helperName}点了点头：「这口气我替你出。」`
+      : status === "failed" ? `  ${helperName}摆摆手，不愿蹚这趟浑水。（还可当面再说一回）` : `  ${helperName}到底没被说动。` }],
+  };
+}
+
+// 当面说服的题面（PersuasionScreen 同任务说服一套）：心结是怕惹祸上身
+export function borrowPersuadeSpec(state, active, helperName) {
+  const helper = (state?.room?.npcs || []).find((n) => n?.name === helperName) || { name: helperName };
+  const aff = Number(state?.varTree?.角色?.[helperName]?.好感度) || 0;
+  const group = OUTLAW_BY_ID[active.outlaw];
+  return {
+    who: helperName,
+    knot: `怕惹祸上身，和${group ? group.label : active.perp}结下梁子`,
+    opening: `${active.perp}那号人，谁惹得起？你自己怎么不上？`,
+    keys: [
+      { id: "k1", hint: `说${active.perp}欺人太甚，今日不管明日就轮到别人`, need: null },
+      { id: "k2", hint: `许他事后一份人情或酬谢`, need: null },
+      { id: "k3", hint: `点出${active.victim}与他同在一地、抬头不见低头见`, need: null },
+    ],
+    resistance: aff >= 40 ? 1 : 2,
+    bribe: Math.max(10, Math.round(15 * Math.max(1, levelOf(helper)))),
+  };
+}
+
+// 看他出手：他与恶徒当场一架，按品阶与种子确定性结算
+export function proxyBout(active, { helperNpc = null, perpNpc = null } = {}) {
+  const rng = seededRand(Number(active?.since) || 0, `crime-proxy:${active?.id || ""}`);
+  const h = levelOf(helperNpc) + rng() * 1.5;
+  const p = levelOf(perpNpc) + rng() * 1.5;
+  return h >= p ? "proxy_win" : "proxy_lose";
 }
 
 // 说和不成：记在现场上（不能再交涉第二回），随后由上层转见义勇为的生死相搏。
@@ -286,7 +358,7 @@ const bumpAffection = (角色, name, delta, extra = {}) => {
 //   standby                   袖手旁观（含超时未选），双方自己打
 //   abet_win / abet_lose     助纣为虐二打一打赢 / 打输
 // 旧档兼容：win → brave_win，lose → brave_lose，ignored → standby。
-export function closeCrime(state, active, { outcome = "standby", price = 0 } = {}) {
+export function closeCrime(state, active, { outcome = "standby", price = 0, helper = "" } = {}) {
   const LEGACY = { win: "brave_win", lose: "brave_lose", ignored: "standby" };
   const out = LEGACY[outcome] || outcome;
   const type = CRIME_BY_ID[active?.type];
@@ -322,6 +394,18 @@ export function closeCrime(state, active, { outcome = "standby", price = 0 } = {
       { t: "affection", text: `  💗 ${active.victim}欠下你一份人情，好感 +6` },
       { t: "sys", text: "  破财消灾，善缘 +1" },
     );
+  } else if (out === "proxy_win" || out === "proxy_lose") {
+    const h = helper || "旁人";
+    fact = out === "proxy_win"
+      ? `你说动${h}出手，${h}打退了${active.perp}，救下${active.victim}`
+      : active.minorVictim ? `你说动${h}出手，${h}不敌${active.perp}，${active.victim}自己趁乱挣脱跑了` : `你说动${h}出手，${h}不敌${active.perp}，${active.perp}得逞而去`;
+    角色Fn = out === "proxy_win"
+      ? (r) => bumpAffection(bumpAffection(r, active.victim, 4), h, 2)
+      : (r) => bumpAffection(r, h, -3);
+    if (out === "proxy_win") dao = { ...(state?.dao || {}), karma: ((state?.dao || {}).karma || 0) + 2 };
+    logs.push(out === "proxy_win"
+      ? { t: "affection", text: `  💗 ${active.victim}好感 +4，${h}好感 +2；借刀退恶，善缘 +2` }
+      : { t: "affection", text: `  💔 ${h}替你吃了亏，好感 −3` });
   } else if (out === "brave_withdraw") {
     fact = active.minorVictim
       ? `你出手后临阵脱逃，${active.victim}自己趁乱挣脱跑了`
@@ -372,6 +456,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0 } = {
 
   const day = calendarOf(time).day;
   if (active.parley === "failed" && out.startsWith("brave_")) fact = `你说和不成，${fact}`;
+  if (helper && out.startsWith("brave_")) fact = `你与${helper}并肩出手，${fact.replace(/^你/, "")}`;
   const grudge = { a: active.perp, b: active.victim, crimeId: active.id, since: time };
   const key = `${backfillKeyOf(active)}:end`;
   logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${parleyed ? "这件事就此平息。" : `${active.perp}与${active.victim}从此结了仇。`}`, fillKey: key, fillSlot: 0 });

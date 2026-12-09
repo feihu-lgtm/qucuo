@@ -15,7 +15,8 @@ export function selectCrimeChoice(state) {
   const terms = parleyTerms(state, scene.active);
   return {
     id: scene.active.id, label: scene.label, perp: scene.active.perp, victim: scene.active.victim, canAbet: scene.canAbet,
-    canParley: scene.canParley, parleyFailed: scene.parleyFailed, parleyTenths: terms.oddsTenths, parleyPrice: terms.price, parleyAffordable: terms.affordable,
+    canParley: scene.canParley, parleyFailed: scene.parleyFailed,
+    borrow: (scene.borrow || []).map((c) => ({ name: c.name, tenths: Math.max(1, Math.round(c.odds * 10)), status: c.status })), parleyTenths: terms.oddsTenths, parleyPrice: terms.price, parleyAffordable: terms.affordable,
   };
 }
 

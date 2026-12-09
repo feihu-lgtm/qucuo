@@ -104,11 +104,14 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   // 按真实身份取玩家单位（id = "player"），不按 0 号位
   const playerUnit = allyUnits.find((u) => u.id === PLAYER_UNIT_ID) || allyUnits[0];
   const leopardUnit = allyUnits[1]; // 第一位伙伴（变量名沿用雪豹时代）；无伙伴时为 undefined
+  // 借刀请来的临时随从：只按自己的路数出手，不听调遣（恒托管，开关不出）
+  const leopardLocked = !!leopardUnit?.tempAlly;
+  const leopardIsAuto = leopardAuto || leopardLocked;
   const autoAllyUnits = allyUnits.slice(2); // 其余伙伴恒托管
   const partnerName = leopardUnit?.name || "队友";
   const aliveEnemies = enemyUnits.filter(u => u.alive);
   const needPlayerPick = playerUnit?.alive;
-  const needLeopardPick = !!leopardUnit?.alive && !leopardAuto;
+  const needLeopardPick = !!leopardUnit?.alive && !leopardIsAuto;
   // 当前阶段的初始段（本回合从哪一段开始）：玩家活着先玩家，否则雪豹，都不行就 ready
   const firstStage = () => (needPlayerPick ? "player" : needLeopardPick ? "leopard" : "ready");
 
@@ -194,14 +197,14 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
         intents[playerUnit.id] = { move, targetId: playerIntent.targetId ?? aliveEnemies[0]?.id ?? null };
       }
       // 托管单位：第一位伙伴（托管时）+ 其余伙伴。按各自战斗性格选招，随机选目标，不配合玩家战术
-      const autoUnits = [...(leopardUnit?.alive && leopardAuto ? [leopardUnit] : []), ...autoAllyUnits.filter(u => u.alive)];
+      const autoUnits = [...(leopardUnit?.alive && leopardIsAuto ? [leopardUnit] : []), ...autoAllyUnits.filter(u => u.alive)];
       for (const u of autoUnits) {
         const bs = { npcHistory: u.history, npcEnergy: u.energy[0], forbidDefense: u.defenseBroken };
         const move = decideUnitMove(u, bs);
         if (!move) throw new Error(`${u.name}没有可用的招式（数据残缺），已中止本回合`);
         intents[u.id] = { move, targetId: decideUnitTarget(aliveEnemies) };
       }
-      if (leopardUnit?.alive && !leopardAuto && leopardIntent?.useItem) {
+      if (leopardUnit?.alive && !leopardIsAuto && leopardIntent?.useItem) {
         const use = leopardIntent.useItem;
         let item;
         try {
@@ -213,7 +216,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
           throw err;
         }
         intents[leopardUnit.id] = { move: null, targetId: null, useItem: { item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? leopardUnit.id } };
-      } else if (leopardUnit?.alive && !leopardAuto && leopardIntent?.move) {
+      } else if (leopardUnit?.alive && !leopardIsAuto && leopardIntent?.move) {
         intents[leopardUnit.id] = { move: leopardIntent.move, targetId: leopardIntent.targetId ?? aliveEnemies[0]?.id ?? null };
       }
       for (const e of aliveEnemies) {
@@ -457,7 +460,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
               : stage === "player" ? "◆ 你的出招"
               : stage === "leopard" ? `◆ ${partnerName}的出招`
               : "◆ 本回合就绪"}
-            {selecting && leopardUnit?.alive && (
+            {selecting && leopardUnit?.alive && !leopardLocked && (
               <span
                 onClick={() => { setLeopardAuto(v => !v); setLeopardIntent(null); if (stage === "leopard") setStage(firstStage()); }}
                 title={`托管=${partnerName}按自己的路数自行出招选目标；手动=你替${partnerName}选招选目标`}
@@ -557,7 +560,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
             <div style={{ textAlign: "center" }}>
               <div style={styles.hintLine(THEME_VARS)}>
                 {playerUnit.alive && playerIntent?.move ? `你使「${playerIntent.move.name}」${aliveEnemies.length > 1 ? `击向${enemyUnits.find(e => e.id === playerIntent.targetId)?.name || "?"}` : ""}` : "你已无法行动"}
-                {leopardUnit?.alive ? `　·　${partnerName}${leopardAuto ? "自行出招" : leopardIntent?.move ? `使「${leopardIntent.move.name}」${aliveEnemies.length > 1 ? `击向${enemyUnits.find(e => e.id === leopardIntent.targetId)?.name || "?"}` : ""}` : "待定"}` : ""}
+                {leopardUnit?.alive ? `　·　${partnerName}${leopardIsAuto ? (leopardLocked ? "临时助拳，自行出手" : "自行出招") : leopardIntent?.move ? `使「${leopardIntent.move.name}」${aliveEnemies.length > 1 ? `击向${enemyUnits.find(e => e.id === leopardIntent.targetId)?.name || "?"}` : ""}` : "待定"}` : ""}
                 {autoAllyUnits.filter(u => u.alive).map(u => `　·　${u.name}自行出招`).join("")}
               </div>
               {error && <div style={styles.warnLine}>⚠ 上一回合结算出错：{error}（可重新出击）</div>}

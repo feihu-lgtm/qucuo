@@ -270,7 +270,12 @@ export default function GlobalOverlays({
       // 1v1 还是团战统一由 duelLineup 裁决：己方=出战伙伴+同主仆组随从（朵朵+铁伯），
       // 敌方=对手+其随从（打元朵朵时铁伯陪着迎战）；玩家无伙伴时单挑两人也走团战。
       // 对手就是出战伙伴本人时没有己方上场，走 1v1。
-      const lineup = duelLineup(companionState, duelingNpc);
+      // 借刀·与他同去：说动的旁人作临时随从排在最前，单挑也改走团战
+      const tempAllies = duelingNpc.tempAllies || [];
+      const baseLineup = duelLineup(companionState, duelingNpc);
+      const lineup = tempAllies.length
+        ? { ...baseLineup, team: true, enemies: baseLineup.team ? baseLineup.enemies : [duelingNpc], allies: [...tempAllies.map((data) => ({ data })), ...baseLineup.allies] }
+        : baseLineup;
       return (
       <ErrorBoundary label="切磋界面" onReset={resetDuel}>
       {lineup.team ? (
