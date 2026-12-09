@@ -15,7 +15,7 @@ vi.mock("../../../../store/gameStore.js", async (o) => { const a = await o(); re
 vi.mock("../../../../store/sessionUiStore.js", async (o) => { const a = await o(); return { ...a, useSessionUi: (s) => s(a.sessionUiStore.getState()) }; });
 vi.mock("./shellStore.js", async (o) => { const a = await o(); return { ...a, useDungeonShell: (s) => s(a.dungeonShellStore.getState()) }; });
 
-const { withFightLock, CeremonyRightColumn } = await import("./CeremonyShell.jsx");
+const { withFightLock, fightPending, CeremonyRightColumn } = await import("./CeremonyShell.jsx");
 const { CeremonyScreen } = await import("../screens/ceremony/CeremonyScreen.jsx");
 
 const CFG = buildWeddingConfig({ id: "wedding_1", district: "鱼定村" });
@@ -78,5 +78,27 @@ describe("仪程走完的盛事", () => {
     const html = renderToStaticMarkup(createElement(CeremonyScreen, { handlers: {} }));
     expect(html).toContain("这场盛事已经散了");
     expect(html).not.toContain("data-part=\"ceremony-bar\"");
+  });
+});
+
+describe("复审：打斗锁不被绕开", () => {
+  it("说书人没写完时再点一次开打，第二下作废，锁一直在；离席也走不了", async () => {
+    setWorld(wedding());
+    sessionUiStore.setState({ ceremonyOpenId: "wedding_1", ceremonyEntrance: "participant" });
+    const owner = openDungeonShell({ mode: "ceremony", ceremonyId: "wedding_1", building: { id: "wedding_1", name: "成亲" }, actions: { handlers: {} } });
+    let finish;
+    const fight = vi.fn(() => new Promise((r) => { finish = r; }));
+    const handlers = withFightLock({ handleBiwuChallenge: fight }, owner);
+    const first = handlers.handleBiwuChallenge("wedding_1");
+    expect(handlers.handleBiwuChallenge("wedding_1")).toBeUndefined();
+    expect(fight).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    expect(dungeonShellStore.getState().fighting).toBe(true);
+    expect(fightPending(owner)).toBe(true);
+    finish();
+    await first;
+    await Promise.resolve();
+    expect(dungeonShellStore.getState().fighting).toBe(false);
+    expect(fightPending(owner)).toBe(false);
   });
 });

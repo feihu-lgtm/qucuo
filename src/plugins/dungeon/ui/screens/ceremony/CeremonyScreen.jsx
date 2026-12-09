@@ -6,7 +6,8 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useGameStore } from "../../../../../store/gameStore.js";
 import { closeCeremony, openCeremony, useSessionUi } from "../../../../../store/sessionUiStore.js";
-import { closeDungeonShell, openDungeonShell } from "../../shell/shellStore.js";
+import { closeDungeonShell, openDungeonShell, useDungeonShell } from "../../shell/shellStore.js";
+import { fightPending } from "../../shell/CeremonyShell.jsx";
 import { ceremonyView, runningCeremonies } from "./ceremonyView.js";
 import {
   ArtisanPanel, CeremonyClock, CeremonyGrid, ClimaxBar, CustomsTags, EntranceTabs, MeterBar, OrganizerPanel, ParticipantPanel, RitePanel,
@@ -56,6 +57,8 @@ function CeremonyScreen({ handlers = {} }) {
   handlersRef.current = handlers;
   // 只有还在办的盛事才接管两栏：仪程走完（status 变 ended）就交还，中栏落「已经散了」（Devin Review，PR 998）
   const live = Boolean(openId && view && view.status === "running");
+  // 打斗没落账之前不许换到别的盛事：换走就交还战备，落账会和写出来的胜负对不上
+  const fighting = useDungeonShell((st) => st.fighting);
   useEffect(() => {
     if (!live) return undefined;
     const relay = new Proxy({}, { get: (_, key) => handlersRef.current?.[key] });
@@ -77,7 +80,8 @@ function CeremonyScreen({ handlers = {} }) {
         <div className="cm-switch" role="tablist" aria-label="正在办的盛事">
           {list.map(c => (
             <button type="button" role="tab" key={c.id} className="cm-op" aria-selected={c.id === openId} data-on={c.id === openId}
-              onClick={() => openCeremony(c.id, entrance)}>{c.district}{c.kindLabel}</button>
+              disabled={fighting && c.id !== openId}
+              onClick={() => { if (!fightPending(`ceremony:${openId}`)) openCeremony(c.id, entrance); }}>{c.district}{c.kindLabel}</button>
           ))}
         </div>
       )}
