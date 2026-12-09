@@ -12,7 +12,7 @@
 import { random } from "../../../utils/rng.js";
 import { MOVE_TYPE, resolveMatchupRule } from "./moveTypes.js";
 import { resolveDefenseBlock } from "./resolveDefenseBlock.js";
-import { applyDodgeResult } from "./dodgeTurn.js";
+import { applyDodgeResult, rollDodge } from "./dodgeTurn.js";
 import { rollStatusApply } from "./resolveStatus.js";
 import { applyStatus, tickStatusEffects } from "./statusEffects.js";
 import { defFromNeigong } from "../npc/npcGeneration.js";
@@ -296,6 +296,7 @@ export function resolveTurn(sideA, sideB) {
   if (sideA.pendingAtkBonus) result.consumedPendingA = true;
   if (sideB.pendingAtkBonus) result.consumedPendingB = true;
 
+  const preDodge = {}; // 已在攻招硬碰里先掷过的闪避结果，收尾复用不重掷
   const rule = resolveMatchupRule(sideA.move, sideB.move);
   result.matchup = rule.winner;
   const handlers = {
@@ -304,10 +305,19 @@ export function resolveTurn(sideA, sideB) {
       result.speedWinner = winner;
       const dmgA = calcBaseDamage(sideA.move, sideA, sideB);
       const dmgB = calcBaseDamage(sideB.move, sideB, sideA);
-      const first = winner === "A"
-        ? { dmg: dmgA + (detonationOf(sideA.move, sideB, sideA)?.amount || 0), targetHp: sideB.hp?.[0] ?? 1, shield: sideB.shield || 0 }
-        : { dmg: dmgB + (detonationOf(sideB.move, sideA, sideB)?.amount || 0), targetHp: sideA.hp?.[0] ?? 1, shield: sideA.shield || 0 };
-      const firstKills = Math.max(0, first.dmg - first.shield) >= first.targetHp;
+      // 先手致死判定与最终结算同一口径（Devin Review）：先掷后手一方的闪避（结果留给收尾复用），
+      // 闪开了就不算致死；后手一方本招自带的回血（如装备回血）照样到账，也要算进去。
+      const slowTag = winner === "A" ? "B" : "A";
+      const slowSide = winner === "A" ? sideB : sideA;
+      const fastSide = winner === "A" ? sideA : sideB;
+      preDodge[slowTag] = rollDodge(slowSide, fastSide);
+      const slowHeal = slowSide.move.hpRestore ? Math.round((slowSide.hp?.[1] ?? 100) * slowSide.move.hpRestore) : 0;
+      const first = {
+        dmg: (winner === "A" ? dmgA : dmgB) + (detonationOf(fastSide.move, slowSide, fastSide)?.amount || 0),
+        targetHp: (slowSide.hp?.[0] ?? 1) + slowHeal,
+        shield: slowSide.shield || 0,
+      };
+      const firstKills = !preDodge[slowTag] && Math.max(0, first.dmg - first.shield) >= first.targetHp;
       result.damageToB = dmgA;
       result.damageToA = dmgB;
       if (firstKills) { // 被先手击倒的一方招式取消：显式标 moveCancelledA/B 给战报（零伤害本身不等于取消）
@@ -403,8 +413,8 @@ export function resolveTurn(sideA, sideB) {
   if (sideA.move.permanentCostReductionOnUse) result.moveCostReductionA = { moveId: sideA.move.id, delta: sideA.move.permanentCostReductionOnUse };
   if (sideB.move.permanentCostReductionOnUse) result.moveCostReductionB = { moveId: sideB.move.id, delta: sideB.move.permanentCostReductionOnUse };
 
-  applyDodgeResult(result, sideA, "A", sideB, "B", markSources);
-  applyDodgeResult(result, sideB, "B", sideA, "A", markSources);
+  applyDodgeResult(result, sideA, "A", sideB, "B", markSources, preDodge.A);
+  applyDodgeResult(result, sideB, "B", sideA, "A", markSources, preDodge.B);
   if (sideA.move.type === MOVE_TYPE.ATTACK && sideA.move.applyStatus && result.damageToB > 0) result.statusAppliedToB = rollStatusApply(sideA.move);
   if (sideB.move.type === MOVE_TYPE.ATTACK && sideB.move.applyStatus && result.damageToA > 0) result.statusAppliedToA = rollStatusApply(sideB.move);
 
