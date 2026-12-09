@@ -2146,6 +2146,9 @@
 .commission-item[data-quality="红"] { color: var(--quality-red); }
 .commission-boost { padding: 0 6px; border: 1px solid var(--gold-deep); color: var(--gold-bright); font-size: var(--fs-2xs); }
 .commission-wait { color: var(--text-dim); font-size: var(--fs-xs); }
+/* 右栏任务面顶上的「手头委托」（CommissionTracker）：沿用告示栏卡片样式，只收紧间距 */
+.commission-tracker { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
+.commission-tracker .commission-card { padding: 8px 10px; }
 /* 手写反差委托：卡片左上一道金细线标出「这张有意思」，事由用楷体批语写，报酬前挂「箱底」小签 */
 .commission-card[data-quirk] { border-color: var(--gold-deep); box-shadow: inset 0 1px 0 var(--npc-name); }
 .commission-reason { margin: 6px 0 4px; color: var(--note); font-family: var(--font-note); font-size: var(--fs-sm); line-height: var(--lh-snug); }
