@@ -3,6 +3,7 @@
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { commissionBoard } from "../../domain/rules/quests/radiantCommission.js";
+import { commissionBoardArgs } from "../quest/logic.js";
 
 export function readBook(_state, book) {
   if (!book?.name || !book?.topic) return noOpResult();
@@ -34,7 +35,7 @@ export function teahouseFacts(state, heard = []) {
   const facts = (Array.isArray(heard) ? heard : [heard]).map((t) => String(t || "").trim()).filter(Boolean).slice(0, 3);
   const district = state?.room?.name || "";
   const day = Math.floor((state?.time || 0) / 24);
-  const board = district ? commissionBoard({ district, time: state?.time || 0, varTree: state?.varTree, flags: state?.flags || [] }) : [];
+  const board = district ? commissionBoard(commissionBoardArgs(state, district)) : [];
   const asks = board.slice(0, 2).map((c) => {
     const what = c.kind === "fetch" ? `想要一件「${c.item.name}」` : c.kind === "spar" ? `想找人去跟${c.target.name}切磋一场` : `想找人去教训${c.target.name}`;
     return `${c.giver}${c.giverTitle ? `（${c.giverTitle}）` : ""}${what}`;
@@ -75,9 +76,13 @@ export function listenToRumor(state, heard, cost) {
     changes: {
       char: (previous) => ({ ...previous, money: (previous.money || 0) - cost }),
     },
-    // 回合里说书人照 forcedEvent 写掌柜的话；这一行只是玩家动作的事实
+    // 这一行只是玩家动作的事实；掌柜说的风声是付了钱买的，走后台补写时也得交到说书人手上，
+    // 由 narrationContext 带进结算描写（Devin Review #989：后台补写原先只带动作行）
     settle: `在茶馆花${cost}两，听掌柜说几句本地风声`,
-    settleOptions: { forcedEvent: teahouseForcedEvent(facts, cost), displayCmd: "听掌柜说几句" },
+    settleOptions: (() => {
+      const event = teahouseForcedEvent(facts, cost);
+      return { forcedEvent: event, narrationContext: event, displayCmd: "听掌柜说几句" };
+    })(),
   };
 }
 

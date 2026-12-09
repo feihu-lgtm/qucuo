@@ -11,7 +11,8 @@ export function settleFactText(cmd) {
   return text.split(/[。！？]/).map((part) => part.trim()).filter(Boolean)[0] || text;
 }
 
-export function buildSettleNarrationPrompt(cmd, { place = "", npc = "" } = {}) {
+// context：结果之外，说书人这一笔必须用上的材料（茶馆付钱买的风声之类）。只许从中取，不许编材料里没有的人和事。
+export function buildSettleNarrationPrompt(cmd, { place = "", npc = "", context = "" } = {}) {
   const sys = `你是曲措乡的说书人。玩家刚做完一件事，结果已由系统算定并入账。
 写一段两到四句的描写（不超过一百二十字），写当时的情景和在场人的反应。
 铁律：数额、物品、得失一律照给定事实，不改判、不添新物品新结果、不替玩家做新决定、不向玩家提问；
@@ -20,6 +21,7 @@ export function buildSettleNarrationPrompt(cmd, { place = "", npc = "" } = {}) {
     place ? `地点：${place}` : "",
     npc ? `相关人物：${npc}` : "",
     `事实：${String(cmd || "").trim()}`,
+    context ? `这一笔要用上的材料（只许从中取，不许编出材料里没有的消息、人和事）：\n${String(context).trim()}` : "",
   ].filter(Boolean).join("\n");
   return { sys, user };
 }

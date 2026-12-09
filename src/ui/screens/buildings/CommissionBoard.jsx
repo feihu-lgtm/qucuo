@@ -11,7 +11,7 @@ import { factTitle } from "../../../domain/data/quests/commissionFacts.js";
 const factLine = (c) => {
   if (c.kind === "punish") return `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`;
   if (c.kind === "spar") return `跟${c.target.name}${c.target.title ? `（${c.target.title}）` : ""}切磋赢一场 · 人在${c.target.district}`;
-  return `要「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`;
+  return `要${c.item.quality ? `${c.item.quality}品` : ""}「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`;
 };
 const waitLine = (c) => (c.kind === "fetch" ? "东西还没到手" : c.kind === "spar" ? "还没赢下这一场" : "人还没打服");
 
@@ -58,9 +58,11 @@ export default function CommissionBoard({ district, onAccept, onClaim, extraCard
   const flags = useGameStore((s) => s.flags);
   const special = useGameStore((s) => s.char?.special);
   const inv = useGameStore((s) => s.inv);
+  const npcState = useGameStore((s) => s.npcState);
+  const char = useGameStore((s) => s.char);
   const view = useMemo(
-    () => commissionBoardView({ district, time, varTree, questProgress, flags, special, inv }),
-    [district, time, varTree, questProgress, flags, special, inv],
+    () => commissionBoardView({ district, time, varTree, questProgress, flags, special, inv, npcState, char }),
+    [district, time, varTree, questProgress, flags, special, inv, npcState, char],
   );
   const texts = useBoardTexts(district, [...view.available, ...extraCards]);
   if (!view.available.length && !view.active.length) return null;
