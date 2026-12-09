@@ -366,10 +366,22 @@ export const commissionBoardArgs = (state, district) => ({
 function escrowGift(state, giver, item) {
   const roomId = String(item.id).replace(/_ci\d+$/, "");
   const npcState = applyTradeToNpcState(state.npcState, { id: roomId, name: giver }, { sold: item });
+  const hasItem = (n) => n?.name === giver && (n.carriedItems || []).some((it) => it?.id === item.id);
+  const stripItem = (list) => list.map((n) => (hasItem(n) ? { ...n, carriedItems: (n.carriedItems || []).filter((it) => it?.id !== item.id) } : n));
   const npcs = state.room?.npcs;
-  const here = Array.isArray(npcs) && npcs.some((n) => n?.name === giver && (n.carriedItems || []).some((it) => it?.id === item.id));
-  const room = here ? { ...state.room, npcs: npcs.map((n) => (n?.name === giver ? { ...n, carriedItems: (n.carriedItems || []).filter((it) => it?.id !== item.id) } : n)) } : null;
-  return { npcState, ...(room ? { room } : {}) };
+  const here = Array.isArray(npcs) && npcs.some(hasItem);
+  const room = here ? { ...state.room, npcs: stripItem(npcs) } : null;
+  // 远地曾到访并落过 roomCache 的据点也要同步划走这件随身物，否则回头进城恢复缓存 NPC 后仍能买/偷/掉（Devin Review #989）
+  const cachedEntries = Object.entries(state.roomCache || {});
+  const inCache = cachedEntries.some(([, c]) => Array.isArray(c?.npcs) && c.npcs.some(hasItem));
+  const roomCache = inCache
+    ? (prev) => Object.fromEntries(
+      Object.entries(prev || {}).map(([d, c]) => (
+        Array.isArray(c?.npcs) && c.npcs.some(hasItem) ? [d, { ...c, npcs: stripItem(c.npcs) }] : [d, c]
+      )),
+    )
+    : null;
+  return { npcState, ...(room ? { room } : {}), ...(roomCache ? { roomCache } : {}) };
 }
 
 export function acceptCommission(state, ref, { district } = {}) {
@@ -385,7 +397,7 @@ export function acceptCommission(state, ref, { district } = {}) {
   const written = { ...core, title: t.title || factTitle(c), ...(t.reason ? { reason: t.reason } : {}), reward: { ...c.reward, item: named } };
   const { reward, tags } = commissionBoosts(written, state.char?.special);
   // 报酬锁成实物：具名货的攻防倍率、七维与词条一样不丢，气运抬档按新品阶重算
-  const item = named ? rewardItemInstance(named, reward.item?.quality) : null;
+  const item = named ? rewardItemInstance(named, reward.item?.quality, { heirloom: Boolean(c.reward?.heirloom) }) : null;
   const escrow = item && c.reward?.item?.carryId ? escrowGift(state, c.giver, item) : {};
   return {
     changes: {
@@ -440,7 +452,7 @@ export function claimCommission(state, ref) {
   const raw = s.reward?.item;
   const gift = raw
     ? (raw.id ? { ...raw, id: resolveBuyInId(raw, inv), equipped: false, desc: raw.desc || `${s.giver}的委托报酬` }
-      : rewardItemInstance({ ...raw, desc: raw.desc || `${s.giver}的委托报酬` }))
+      : rewardItemInstance({ ...raw, desc: raw.desc || `${s.giver}的委托报酬` }, raw.quality, { heirloom: Boolean(s.reward?.heirloom) }))
     : null;
   return {
     changes: {

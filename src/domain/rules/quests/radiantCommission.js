@@ -139,10 +139,13 @@ function upgradeQuality(item, up) {
     ...(item.sellPrice ? { sellPrice: Math.max(1, Math.round(item.sellPrice * ratio)) } : {}),
   };
 }
-export function rewardItemInstance(item, quality = item?.quality) {
+export function rewardItemInstance(item, quality = item?.quality, { heirloom = Boolean(item?.heirloom) } = {}) {
   if (!item?.name) return null;
   const spec = { name: item.name, category: item.category, quality: item.quality || "白", ...(item.sixDim ? { sixDim: { ...item.sixDim } } : {}) };
-  const made = CATALOG_INDEX[item.name] ? makeItemSmart(spec, makeItem) : makeItem({ ...spec, quality: quality || spec.quality });
+  // 箱底报酬的名字来自说书人现写，必须始终按系统裁定的品类与品阶走 makeItem，不得因重名撞进 CATALOG_INDEX 改掉品类与词条（Devin Review #989）
+  const made = !heirloom && CATALOG_INDEX[item.name]
+    ? makeItemSmart(spec, makeItem)
+    : makeItem({ ...spec, quality: quality || spec.quality });
   const out = { ...made, ...(item.desc ? { desc: item.desc } : {}), ...(item.carryId ? { id: item.carryId } : {}), equipped: false };
   return quality && quality !== out.quality ? upgradeQuality(out, quality) : out;
 }

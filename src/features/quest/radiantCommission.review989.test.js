@@ -210,3 +210,39 @@ describe("Devin Review #989：动态悬赏随目击处换写", () => {
     expect(dynamicBountyCard({ id: "raid_hf", origin: "有人在玉泉寨见到黑风骑手", reward: 80 }).id).toBe(a.id);
   });
 });
+
+describe("Devin Review #989 复审：远地缓存 NPC 押金与箱底重名不串品类", () => {
+  it("委托人在曾到访过的远地 roomCache 中：接单同步从 roomCache 划走该随身物，回头进城不再上货架", () => {
+    const { c, time } = firstGiftJob();
+    const otherDistrict = c.giverDistrict || "雅江";
+    const roomCache = {
+      [otherDistrict]: {
+        npcs: [{ name: c.giver, carriedItems: [{ id: c.reward.item.carryId, name: c.reward.item.name }, { id: "keep_1", name: "留着的物件" }] }],
+      },
+    };
+    const accepted = acceptCommission(base(time, { room: { name: c.boardDistrict, npcs: [] }, roomCache }), c, { district: c.boardDistrict });
+    expect(typeof accepted.changes.roomCache).toBe("function");
+    const nextCache = accepted.changes.roomCache(roomCache);
+    expect(nextCache[otherDistrict].npcs[0].carriedItems.map((it) => it.id)).toEqual(["keep_1"]);
+  });
+
+  it("箱底报酬说书人起名与 catalog 别品类道具重名（如饰品起名红缨枪）：仍按系统品类造饰品，不变成兵器", () => {
+    const got = rewardItemInstance({ name: "红缨枪", category: "accessory", quality: "橙", desc: "老掌柜压箱底的玉佩" }, "橙", { heirloom: true });
+    expect(got.category).toBe("accessory");
+    expect(got.name).toBe("红缨枪");
+    expect(got.quality).toBe("橙");
+    // 走 acceptCommission 全链路同样守住品类
+    let c = null; let time = 0;
+    for (let w = 0; w < 60 && !c; w++) {
+      for (const district of BOARDS) {
+        c = commissionBoard({ district, time: 72 * w }).find((x) => x.quirk && x.reward?.heirloom && x.reward?.item?.category !== "weapon");
+        if (c) { time = 72 * w; break; }
+      }
+    }
+    expect(c).toBeTruthy();
+    const accepted = acceptCommission(base(time), { ...c, text: { title: "试单", rewardName: "红缨枪", rewardDesc: "家传旧物" } }, { district: c.boardDistrict });
+    const snapItem = accepted.changes.questProgress[c.id].snapshot.reward.item;
+    expect(snapItem.category).toBe(c.reward.item.category);
+    expect(snapItem.name).toBe("红缨枪");
+  });
+});
