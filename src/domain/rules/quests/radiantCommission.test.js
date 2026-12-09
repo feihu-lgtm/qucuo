@@ -37,15 +37,27 @@ describe("commissionBoard", () => {
             expect(QUALITY.indexOf(c.reward.item.quality)).toBeLessThanOrEqual(Math.min(4, Math.max(1, giver.levelCap || 1)));
           }
           if (c.quirk) continue; // 手写反差委托另有逐条核对
+          expect(typeof c.factLine === "string" && c.factLine.length > 0, c.id).toBe(true);
           if (c.kind === "punish") {
             punish++;
             const t = residentOf(c.target.name, around);
             expect(["opportunist", "lustful"]).toContain(t.archetype);
             expect(t.levelCap || 1).toBeLessThanOrEqual(3);
             expect(t.name).not.toBe(c.giver);
-          } else {
+          } else if (c.kind === "fetch") {
             const shopKey = (BUILDINGS_BY_LOCATION[c.item.district] || []).find((b) => b.name === c.item.shopName)?.shopKey;
             expect(QUCUO_SHOPS[shopKey].items.some((it) => it.name === c.item.name)).toBe(true);
+          } else if (["deliver", "collect_debt", "brawl"].includes(c.kind)) {
+            const t = residentOf(c.target.name, around);
+            expect(t, c.target.name).toBeTruthy();
+            expect(t.beast).toBeFalsy();
+            expect(t.name).not.toBe(c.giver);
+          } else if (c.kind === "cook") {
+            expect(c.cookReq?.district).toBe(c.giverDistrict);
+            expect(["中品", "上品"]).toContain(c.cookReq?.minTier);
+          } else if (c.kind === "craft") {
+            expect(["weapon", "armor", "accessory"]).toContain(c.craftReq?.category);
+            expect(["绿", "蓝"]).toContain(c.craftReq?.minQuality);
           }
         }
       }
