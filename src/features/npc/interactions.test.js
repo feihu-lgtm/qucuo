@@ -290,7 +290,8 @@ describe("NPC stealing logic", () => {
     expect(result.changes.room({ npcs: [npc] }).npcs[0].carriedItems[0].stolen).toBe(true);
     expect(result.changes).not.toHaveProperty("varTree");
     expectStealNote(result, "steal");
-    expect(result.logs.map(({ t }) => t)).toEqual(["cmd", "desc", "loot"]);
+    // 偷窃只落事实行（sys），不预制「运指如风」这类叙事
+    expect(result.logs.map(({ t }) => t)).toEqual(["cmd", "sys", "loot"]);
   });
 
   it("records a caught attempt with a deterministic angry-state timestamp", () => {

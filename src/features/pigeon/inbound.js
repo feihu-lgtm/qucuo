@@ -13,7 +13,6 @@ import { ADVENTURER_BY_NAME } from "../../domain/data/adventurers/adventurers.js
 import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurersIP.js";
 import { NPC_POOL } from "../../domain/data/npc/npcPool.js";
 import { LETTER_REASONS, collectLetterReasons, dayOf, pickLetters } from "../../domain/rules/letters/reasons.js";
-import { penFallbackLine, penProfileOf } from "../../domain/rules/letters/penProfile.js";
 import { SNOWSTORM_DELAY_TICKS, isSnowstormSealed } from "../../domain/rules/letters/worldNews.js";
 
 // 可调参数：每 12 格（6 时辰，一日 24 格）抽一次；45% 中；同一写信人 48 格（2 日）
@@ -41,7 +40,7 @@ export const LETTER_TUNE = {
 import { getNpcRecentEvents } from "../../domain/rules/livingWorld/projectWorld.js";
 import { inferQuirks, purseTierOf } from "../../domain/rules/livingWorld/npcGoals.js";
 import { parsePromise, promiseFromLetter } from "./letterPromises.js";
-import { smithyTrialFallbackLine, smithyTrialGift } from "../../domain/rules/letters/smithyTrial.js";
+import { smithyTrialGift } from "../../domain/rules/letters/smithyTrial.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 export { findNpcObject };
@@ -201,62 +200,43 @@ export function dueInboundLetters(state) {
 }
 
 // ── 无 API 兜底：按人物成色（生气/媚骨/好感档）挑手写句，{name}=写信人自称。
-const FALLBACK = {
-  grudge: [
-    "上回的事我还记着。这信不为和好，只想叫你知道——我可没忘。",
-    "笔落成字，气还没消。你自己心里有数。",
-  ],
-  flirty: [
-    "昨夜睡不着，枕畔翻来覆去想的尽是你。什么时候来看我？别叫我等得太久。",
-    "鸽子比人乖，叫它来它就来了。你呢？什么时候才肯来？",
-  ],
-  warm: [
-    "别来无恙？这几日总想起你，托这只鸽子捎句话——得空来寻我，煮茶等你。",
-    "前几日说到的事有了眉目，你来了我细讲。近来可还顺遂？",
-  ],
-  poor: [
-    "手头近来紧了些……你若宽裕，能不能看交情借我几两？来日必还。",
-    "今年光景不好，揭锅都难。你若得空来一趟，我有事相求。",
-  ],
-  plain: [
-    "一别多日，近来可还顺遂？乡里闲话多，念起旧交便写一笔，勿怪打扰。",
-    "许久未通音讯。外头风紧，凡事多留个心眼。",
-    "见字如面。你在那头闯荡，消息传回来时听一耳朵，便想写信问问近况。",
-  ],
-  cold: [
-    "许久未有音讯。各忙各的也好——这封信只当留个记号，他日江湖再见。",
-  ],
-};
+// 说书人没写成这封信（未配 Key、失败、空白）时，不拿成句顶替——只记一行事实：谁来的信、为何事、
+// 随信捎了什么、约在何处，并写明信文没能誊出。礼物、银两、行程照常随信落账，不因 AI 失败丢失。
+function formatItineraryFact(it) {
+  if (!it?.district) return null;
+  const loc = `${it.district}${it.inner ? `·${it.inner}` : ""}`;
+  const note = String(it.note || "").trim();
+  if (it.kind === "urgent") return it.requireAccept
+    ? `应下后前往${loc}${note ? `（${note}）` : ""}`
+    : `急报前往${loc}${note ? `（${note}）` : ""}`;
+  if (it.kind === "funeral") return `前往${loc}${note ? `（${note}）` : ""}`;
+  if (it.requireAccept) return `邀约在${loc}${note ? `（${note}）` : ""}相见（待应约）`;
+  return `约在${loc}相见${note ? `（${note}）` : ""}`;
+}
 
-export function inboundFallbackLine(state, letter, rng = Math.random) {
-  // WO-22B-P4a 复审：契约信 AI 失败/空白时不得落闲谈兜底——违约后收到
-  // 「别来无恙」比没有信更穿帮。按 pactMeta 给确定性的催问句，点名原约。
+export function inboundFallbackLine(state, letter) {
+  const name = letter?.npcName || "有人";
   if (letter?.pactMeta?.reason) {
-    const promise = String(letter.pactMeta.promise || "").trim();
-    return promise
-      ? `你我之约「${promise.slice(0, 20)}」，期限已过。这笔账我记着，你好自为之。`
-      : "你我之约期限已过。这笔账我记着，你好自为之。";
+    const promise = String(letter.pactMeta.promise || "").trim().slice(0, 20);
+    return `${name}来信催问：你们的约定${promise ? `「${promise}」` : ""}期限已过。信文没能誊出。`;
   }
-  const name = letter.npcName;
-  const attrs = state.varTree?.角色?.[name] || {};
-  const npc = findNpcObject(state, name, importedRegistry);
-  // MAIL-2：有事由的信（非寒暄）按书信性情卡拼兜底短信，事实一字不差
-  if (letter?.reason && letter.reason !== "chitchat" && letter.facts?.summary) {
-    return penFallbackLine(penProfileOf(npc, attrs), letter.facts, name);
+  const label = LETTER_REASONS[letter?.reason]?.label;
+  const bits = [];
+  if (letter?.meta?.invite) {
+    if (letter.meta.title) bits.push(`邀你同办「${letter.meta.title}」`);
+    if (letter.meta.place?.district) {
+      const place = `${letter.meta.place.district}${letter.meta.place.inner ? `·${letter.meta.place.inner}` : ""}`;
+      bits.push(`应下后在${place}相见`);
+    }
+    if (Number(letter.meta.variant?.deposit) > 0) bits.push(`应下后先付定金${letter.meta.variant.deposit}两`);
+    if (letter.meta.variant?.token) bits.push(`应下后附信物「${letter.meta.variant.token}」`);
   }
-  const aff = Number(attrs.好感度) || 0;
-  const flirty = /媚|浪|婊|撩|妖/.test(`${npc.personality || ""}${npc.archetypeLabel || ""}${npc.brief || ""}`);
-  const poor = /穷|破|落魄|乞|债|穷酸/.test(`${npc.brief || ""}${npc.personality || ""}`);
-  const pool = attrs.生气状态 ? FALLBACK.grudge
-    : flirty && aff >= 30 ? FALLBACK.flirty
-    : poor || letter?.hint?.poorPurse ? FALLBACK.poor
-    : aff >= 60 ? FALLBACK.warm
-    : aff >= 30 ? FALLBACK.plain
-    : FALLBACK.cold;
-  const body = pool[Math.floor(rng() * pool.length)];
-  // WO-25J：近期真实事件作由头——兜底句也不再是空泛问候。
-  const evHead = letter?.hint?.events?.[0];
-  return evHead ? `前些日子${evHead}，一言难尽。${body}` : body;
+  if (letter?.smithyTrial?.item) bits.push(`寄来试手兵刃「${letter.smithyTrial.item}」`);
+  if (letter?.giftItem?.name) bits.push(`随信捎来「${letter.giftItem.name}」`);
+  if (Number(letter?.moneyGift) > 0) bits.push(`附碎银${letter.moneyGift}两`);
+  const itineraryFact = formatItineraryFact(letter?.itinerary);
+  if (itineraryFact) bits.push(itineraryFact);
+  return `${name}来信${label && letter?.reason !== "chitchat" ? `（${label}）` : ""}${bits.length ? `：${bits.join("，")}` : ""}。信文没能誊出。`;
 }
 
 // 交情深的人来信时偶尔随信捎一件心意（COOK-6 四档关系赠礼）：好感 60 起三成机会，
@@ -282,10 +262,17 @@ export function inboundLetterResult(state, letter, aiText, rng = Math.random) {
   const ok = !!aiText?.trim();
   // SMITHY-3 试刀来信：兵刃确定性随信（与 AI 成败无关），不走人情赠礼账；AI 失败落试刀兜底句
   if (letter?.smithyTrial) {
-    const text = ok ? aiText : smithyTrialFallbackLine(letter) || inboundFallbackLine(state, letter, rng);
-    return applyInboundLetter(state, letter, text, { giftItem: smithyTrialGift(letter), skipFavorLedger: true });
+    // 事实行只写实际随信送达的试刀兵刃；未随此分支送达的合信礼不列入，blade 为空时也不虚报
+    const blade = smithyTrialGift(letter);
+    const fallbackLetter = {
+      ...letter,
+      giftItem: null,
+      smithyTrial: blade ? { ...letter.smithyTrial, item: blade.name } : null,
+    };
+    const text = ok ? aiText : inboundFallbackLine(state, fallbackLetter);
+    return applyInboundLetter(state, letter, text, { giftItem: blade, skipFavorLedger: true });
   }
-  const text = ok ? aiText : inboundFallbackLine(state, letter, rng);
+  const text = ok ? aiText : inboundFallbackLine(state, letter);
   // MAIL-5 / MAIL-6：系统定好的节礼/奇物/心意确定性随信（不因 AI 失败丢失），走 letterId 幂等锁
   if (letter?.giftItem) {
     const fixedGift = { ...letter.giftItem, id: letter.giftItem.id || `letter_gift_${letter.id}`, letterId: letter.letterId || letter.id, equipped: false };

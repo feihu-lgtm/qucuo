@@ -4,6 +4,7 @@ import { isPoliteNpc } from "../../npc/manners.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
 import { buildNpcContext } from "../../npc/npcContext.js";
 import { LETTER_REASONS } from "../../letters/reasons.js";
+import { penProfileOf, penStyleLine } from "../../letters/penProfile.js";
 import { RESIDENT_NPCS } from "../../../data/npc/residentNpcs.js";
 import { CATALOG_INDEX } from "../../../data/items/catalog.js";
 import { COMPANION_PROFILES } from "../../../data/npc/companionProfiles.js";
@@ -186,7 +187,9 @@ ${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "�
         ].filter(Boolean).join("\n");
         return `【这封信是因特定事由而写，严禁写成无关寒暄】\n事由类型：${label}\n必写核心事实：${evLetter.facts.summary}${extras ? `\n${extras}` : ""}\n\n第一句即切入上述事由，按你的身份与口吻写成书信，事实与人名地名一字不差，不许编造事实之外的新物品或新承诺。`;
       })() : null;
-      const 写信缘起 = pv
+      // MAIL-2 书信性情卡：识字、纸张、落款、口气只作写法事实，信文由你现写
+      const 书信体 = penStyleLine(penProfileOf(npcObj || {}, state?.varTree?.角色?.[npcName] || {}));
+      const 写信缘起Base = pv
         ? `【这封信是为一桩约定而写】
 事由：${pv.reasonLabel}
 约定：${pv.place ? `在${pv.place}` : ""}说定「${pv.promise}」，${pv.deadlineText}
@@ -197,6 +200,7 @@ ${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "�
 
 写成书信，四到八句，第一句就点明是哪一桩约定。立诺留凭的，只记事由与期限；如约致谢的，写清酬谢怎么交到对方手上；逾期催问的，按上面的分寸定轻重。不许许下约定之外的新酬谢，不许编造写信人不在场时发生的事。`
         : evBlock || "你心血来潮，主动给主角写信。按你的性情与近况起笔：落魄就诉穷借钱、受过恩惠就问候致谢、被他怠慢过或卖过他东西就夹枪带棒埋怨两句、油滑风流就婊里婊气撩拨——写什么由你的成色定。";
+      const 写信缘起 = `${写信缘起Base}\n${书信体}`;
       return render(`你是武侠世界「曲措乡」中的【@npcName】@bio
 你与主角的关系：好感度 @通信.好感度/100@通信.态度。好感越低越冷淡疏离，越高越亲近热络。
 剧本背景：@scenario
