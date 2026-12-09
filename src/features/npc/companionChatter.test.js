@@ -8,13 +8,20 @@ import {
   createChatterMemory,
   eligibleChatters,
   pickChatter,
-  chatterFallback,
   companionChatterTick,
   companionReunionLine,
 } from "./companionChatter.js";
 
 const mkCs = (entries) => ({ ...entries });
 const c = (name, opts = {}) => ({ unlocked: true, label: name, data: { name, personality: opts.personality || "" }, beast: !!opts.beast, stationed: opts.stationed });
+const fakeAsk = () => vi.fn(async (_sys, user) => {
+  if (user.includes("同伴甲：")) {
+    const a = user.match(/同伴甲：([^（\n]+)/)?.[1]?.trim() || "甲";
+    const b = user.match(/同伴乙：([^（\n]+)/)?.[1]?.trim() || "乙";
+    return JSON.stringify({ lines: { [a]: "前面风大。", [b]: "跟紧些。" }, bondDelta: 1 });
+  }
+  return "这趟走得挺顺。";
+});
 
 const FOLL = {
   a: c("元朵朵", { personality: "迷之自信·商业奇才妄想、娇憨仗义" }),
@@ -37,7 +44,7 @@ describe("pickChatter：概率触发可打桩", () => {
   });
 });
 
-describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () => {
+describe("companionChatterTick：评价玩家活动，AI 现写，写不成不说话", () => {
   it("AI 句原样产出 {speaker,line}", async () => {
     const ask = vi.fn(async () => "这次买卖分红可别忘了本小姐！");
     const out = await companionChatterTick({
@@ -48,16 +55,21 @@ describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () =>
     expect(ask).toHaveBeenCalledOnce();
   });
 
-  it("无 API 走兜底——偷东西的活动类评价", async () => {
-    const out = await companionChatterTick({
+  it("没配 AI 或 AI 返回空时同伴不插话（返回 null，不走预制池）", async () => {
+    const noAi = await companionChatterTick({
       companionState: mkCs({ a: FOLL.a }), memory: createChatterMemory(),
       activity: { text: "偷她荷包", intent: "STEAL" }, rng: () => 0,
     });
-    expect(out.speaker).toBe("元朵朵");
-    expect(out.line).toMatch(/手脚|营生/);
+    expect(noAi).toBeNull();
+
+    const emptyAi = await companionChatterTick({
+      companionState: mkCs({ a: FOLL.a }), memory: createChatterMemory(),
+      activity: { text: "偷她荷包", intent: "STEAL" }, ask: vi.fn(async () => "  "), rng: () => 0,
+    });
+    expect(emptyAi).toBeNull();
   });
 
-  it("雪豹/珍珠已化形：按人说话，走 AI；兜底是各自的人话句库而非兽声", async () => {
+  it("雪豹/珍珠已化形：按人说话，走 AI，人设写入提示词", async () => {
     const ask = vi.fn(async () => "前面有风。");
     const cs = mkCs({ snowLeopard: c("雪豹", { beast: true }) });
     const out = await companionChatterTick({ companionState: cs, activity: {}, ask, rng: () => 0, memory: createChatterMemory() });
@@ -67,7 +79,7 @@ describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () =>
 
     const pearl = eligibleChatters(mkCs({ pearl: c("珍珠", { beast: true }) }))[0];
     expect(pearl.voice).toBe("human");
-    expect(chatterFallback(pearl, () => 0.99, "NONE")).toMatch(/“/);
+    expect(pearl.personality).toMatch(/小白马珍珠化形/);
   });
 
   it("不会说人话的同伴也走 AI，提示词写清开口方式", async () => {
@@ -86,28 +98,30 @@ describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () =>
     }
   });
 
-  it("没配 API 时：兽与机关用旧兜底句，哑巴随从不插话", async () => {
+  it("没配 AI 时：兽、机关与哑巴随从都不插话", async () => {
     const tick = (slot) => companionChatterTick({ companionState: mkCs({ k: slot }), activity: {}, rng: () => 0, memory: createChatterMemory() });
-    expect((await tick(c("墨团", { beast: true }))).line).toMatch(/呜|尾巴/);
-    expect((await tick({ ...c("铁伯"), mute: true })).line).toMatch(/机括|发条/);
+    expect(await tick(c("墨团", { beast: true }))).toBeNull();
+    expect(await tick({ ...c("铁伯"), mute: true })).toBeNull();
     expect(await tick({ ...c("哑奴"), voice: "silent" })).toBeNull();
   });
 
   it("没人随行/概率未中 → null", async () => {
-    expect(await companionChatterTick({ companionState: {}, rng: () => 0, memory: createChatterMemory() })).toBeNull();
-    expect(await companionChatterTick({ companionState: mkCs(FOLL), rng: () => 0.99, memory: createChatterMemory() })).toBeNull();
+    const ask = fakeAsk();
+    expect(await companionChatterTick({ companionState: {}, ask, rng: () => 0, memory: createChatterMemory() })).toBeNull();
+    expect(await companionChatterTick({ companionState: mkCs(FOLL), ask, rng: () => 0.99, memory: createChatterMemory() })).toBeNull();
   });
 });
 
 describe("开口节奏：只从随行队友里抽，全队间隔 + 个人冷却", () => {
-  const tick = (cs, memory) => companionChatterTick({ companionState: cs, activity: {}, rng: () => 0, memory });
+  const tick = (cs, memory, ask, rng = () => 0) => companionChatterTick({ companionState: cs, activity: {}, ask, rng, memory });
 
   it("留守的永远不开口", async () => {
     const cs = mkCs({ a: c("元朵朵"), s: { ...c("阿香"), stationed: { district: "天都镇" } } });
     const memory = createChatterMemory();
+    const ask = fakeAsk();
     const speakers = new Set();
     for (let i = 0; i < 60; i++) {
-      const out = await tick(cs, memory);
+      const out = await tick(cs, memory, ask);
       if (out) speakers.add(out.speaker);
     }
     expect([...speakers]).toEqual(["元朵朵"]);
@@ -116,9 +130,13 @@ describe("开口节奏：只从随行队友里抽，全队间隔 + 个人冷却"
   it("同一人两次开口至少隔 COOLDOWN 回合，全队任意两句至少隔 GAP 回合", async () => {
     const cs = mkCs({ a: c("元朵朵"), b: c("阿香") });
     const memory = createChatterMemory();
+    const ask = fakeAsk();
     const spoke = [];
+    // 用确定性序列让单人抽签命中且跳过双人互怼（0.05 过概率，0.9 避开 0.35 双人阈值）
     for (let turn = 1; turn <= 80; turn++) {
-      const out = await tick(cs, memory);
+      const seq = [0.05, 0.05, 0.9];
+      let idx = 0;
+      const out = await tick(cs, memory, ask, () => seq[idx++ % seq.length]);
       if (out) spoke.push({ turn, who: out.speaker });
     }
     expect(spoke.length).toBeGreaterThan(2);
@@ -209,31 +227,41 @@ describe("V7b 事件加权+双人互怼（验收）", () => {
     expect(res2.transferRejected).toContain("绑定装备");
   });
 
-  it("双人离线兜底：无 API 也有两句对口词", async () => {
+  it("双人无 API 或 AI 解析失败时不插话（返回 null）", async () => {
     const cs = mkCs({ pearl: c("珍珠", { beast: true }), snowLeopard: c("雪豹", { beast: true }) });
-    const out = await companionChatterTick({
+    const outNoAi = await companionChatterTick({
       companionState: cs, memory: createChatterMemory(),
       activity: { text: "赶路", intent: "MOVE" }, rng: () => 0,
     });
-    expect(out.duo).toBe(true);
-    expect(out.lines).toHaveLength(2);
-    expect(out.lines[0].text.length).toBeGreaterThan(0);
+    expect(outNoAi).toBeNull();
+
+    const outBadJson = await companionChatterTick({
+      companionState: cs, memory: createChatterMemory(),
+      activity: { text: "赶路", intent: "MOVE" }, ask: vi.fn(async () => "不是JSON"), rng: () => 0,
+    });
+    expect(outBadJson).toBeNull();
   });
 });
 
 describe("companionReunionLine：留守时长+好感演开口第一句", () => {
   const stationedCs = (since) => mkCs({ a: { ...FOLL.a, stationed: { district: "天都镇", roomId: "客栈", since } } });
 
-  it("丢久了幽怨（兜底）", async () => {
-    const out = await companionReunionLine({ companionState: stationedCs(0), slotKey: "a", favor: 80, now: 24 * 5 });
+  it("丢久了把幽怨基调与天数喂给 AI", async () => {
+    const ask = vi.fn(async () => "五天不见人影，亏你还记得我。");
+    const out = await companionReunionLine({ companionState: stationedCs(0), slotKey: "a", favor: 80, now: 24 * 5, ask });
     expect(out.dayCount).toBe(5);
-    expect(out.line).toMatch(/天/);
+    expect(out.line).toContain("五天");
+    expect(ask.mock.calls[0][0]).toMatch(/又幽又嗔/);
   });
 
-  it("刚留守开心接你（兜底）", async () => {
-    const out = await companionReunionLine({ companionState: stationedCs(99), slotKey: "a", favor: 80, now: 99 });
+  it("刚留守把开心基调喂给 AI；没配 AI 时不说话", async () => {
+    const ask = vi.fn(async () => "回来啦？走罢！");
+    const out = await companionReunionLine({ companionState: stationedCs(99), slotKey: "a", favor: 80, now: 99, ask });
     expect(out.dayCount).toBe(0);
-    expect(out.line).toMatch(/回来/);
+    expect(out.line).toContain("回来");
+    expect(ask.mock.calls[0][0]).toMatch(/开心/);
+
+    expect(await companionReunionLine({ companionState: stationedCs(99), slotKey: "a", favor: 80, now: 99 })).toBeNull();
   });
 
   it("AI 句携带留守天数与好感进上下文", async () => {
@@ -244,7 +272,7 @@ describe("companionReunionLine：留守时长+好感演开口第一句", () => {
   });
 
   it("未解锁槽位 → null", async () => {
-    expect(await companionReunionLine({ companionState: {}, slotKey: "a", favor: 0, now: 0 })).toBeNull();
+    expect(await companionReunionLine({ companionState: {}, slotKey: "a", favor: 0, now: 0, ask: fakeAsk() })).toBeNull();
   });
 });
 
@@ -263,6 +291,5 @@ describe("冒险者和随从入队后两个人都会插话", () => {
       voices[followerName] = chatters.find((w) => w.name === followerName).voice;
     }
     expect(voices).toEqual({ 铁伯: "mechanical", 阿财: "beast", 哑奴: "silent", 醉花: "human" });
-    expect(chatterFallback({ voice: "silent" }, () => 0)).toBeNull();
   });
 });
