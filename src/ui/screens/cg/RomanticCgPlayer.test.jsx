@@ -72,3 +72,16 @@ describe("专属浪漫 CG", () => {
   });
 });
 
+
+describe("专属浪漫 CG · 点原画空白处", () => {
+  it("点舞台空白处翻页；点工具条、文字框不算舞台", async () => {
+    const { isCgStageTarget } = await import("./RomanticCgPlayer.jsx");
+    mount();
+    const stage = host.querySelector(".cg-stage");
+    expect(isCgStageTarget(stage)).toBe(true);
+    expect(isCgStageTarget(host.querySelector(".cg-tool"))).toBe(false);
+    expect(isCgStageTarget(host.querySelector(".cg-beat"))).toBe(false);
+    click(stage);
+    expect(text()).toContain("铁伯");
+  });
+});

@@ -9,6 +9,9 @@ import { writeLiveCg } from "../../../app/calls/romanticCgLive.js";
 import "./romanticCg.css";
 
 const LIVE_STAGES = new Set(["duoduo_yaochi"]);
+// CG 里哪些点按归舞台出涟漪：落在播放器里、又不在工具条、文字框、回顾面板上的
+const CG_UI = ".cg-toolbar, .cg-textbox, .cg-review";
+export const isCgStageTarget = (t) => Boolean(t?.closest?.(".cg-player")) && !t.closest(CG_UI);
 
 export function cgScriptOf(cgId) {
   const raw = cgId ? loadCgCopy(`${cgId}.txt`) : null;
@@ -50,9 +53,11 @@ export default function RomanticCgPlayer({ cgId, record = {}, hoard = [], onClos
   };
   const showingLive = mode === "live" && live.paras;
   return (
-    <div className="cg-player" role="dialog" aria-modal="true" aria-label={record.label ? `专属 CG · ${record.label}` : "专属 CG"} data-bare={bare || undefined}>
+    // 点原画空白处：舞台出涟漪的同时翻到下一段（设计稿第五节第 1 小节）；键盘照旧点文字框翻页
+    <div className="cg-player" role="dialog" aria-modal="true" aria-label={record.label ? `专属 CG · ${record.label}` : "专属 CG"} data-bare={bare || undefined}
+      onClick={(e) => { if (isCgStageTarget(e.target)) next(); }}>
       <div className="cg-stage" aria-hidden="true">
-        {LIVE_STAGES.has(cgId) ? <YuanDuoduoLiveStage active /> : <div className="cg-stage-plain" />}
+        {LIVE_STAGES.has(cgId) ? <YuanDuoduoLiveStage active isTarget={isCgStageTarget} /> : <div className="cg-stage-plain" />}
       </div>
       <div className="cg-toolbar" role="group" aria-label="CG 工具">
         <button type="button" className="cg-tool" aria-pressed={mode === "live"} onClick={toLive}>{mode === "live" ? "现写演绎" : "典藏剧本"}</button>
