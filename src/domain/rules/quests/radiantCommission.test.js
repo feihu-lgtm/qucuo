@@ -164,3 +164,16 @@ describe("箱底报酬读档不串图鉴", () => {
     expect(reloaded).toEqual(made);
   });
 });
+
+describe("Devin Review #995：取物单不挂未解锁黑市/上锁铺子的货", () => {
+  it("打箭炉 720 时渡鸦暗市未解锁时，告示栏与反差变体（含 forge_envy）都不指向渡鸦暗市", () => {
+    const board = commissionBoard({ district: "打箭炉", time: 720, flags: [] });
+    for (const c of board.filter((x) => x.kind === "fetch")) {
+      expect(c.item?.shopName).not.toBe("渡鸦暗市");
+    }
+    const candidates = variantCandidates({ district: "打箭炉", time: 720, flags: [] });
+    for (const { entry } of candidates) {
+      if (entry.item) expect(entry.item.shopName).not.toBe("渡鸦暗市");
+    }
+  });
+});

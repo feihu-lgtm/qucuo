@@ -26,7 +26,7 @@ import { SHOP_PROFILE } from "../../data/items/regionMap.js";
 import { CATALOG_INDEX, makeItemSmart } from "../../data/items/catalog.js";
 import { makeItem, priceForQuality, statsForQuality } from "../economy/equipment.js";
 import { npcTradeOf } from "../npc/npcTrade.js";
-import { getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
+import { INNER_MAP, getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
 
 export const COMMISSION_WINDOW_DAYS = 3;
 export const COMMISSIONS_PER_BOARD = 3;
@@ -75,12 +75,21 @@ export function stableShelfOf(shopKey) {
     && !it.nightOnly && !it.notForSale);
 }
 
-function shopItemsAround(districts) {
+// 藏在上锁内室里的铺子（如渡鸦暗市）：玩家眼下进不去，就不把它的货挂上取物单（Devin Review #995）
+function canReachBuilding(district, buildingId, reach) {
+  const rooms = INNER_MAP[district]?.rooms;
+  if (!rooms || !buildingId) return true;
+  const matched = Object.entries(rooms).find(([, r]) => r?.buildingId === buildingId);
+  return !matched || isInnerRoomReachable(district, matched[0], reach);
+}
+
+function shopItemsAround(districts, reach = {}) {
   const out = [];
   for (const d of districts) {
     for (const b of BUILDINGS_BY_LOCATION[d] || []) {
+      if (!canReachBuilding(d, b.id, reach)) continue;
       for (const it of stableShelfOf(b.shopKey)) {
-        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name });
+        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name, buildingId: b.id });
       }
     }
   }
@@ -301,7 +310,7 @@ export function variantCandidates({ district, time = 0, varTree = null, flags = 
   const residents = everyone.filter((n) => !n.beast && !n.cannotSpeak);
   const beasts = everyone.filter((n) => n.beast);
   const shops = {};
-  for (const w of shopItemsAround(around)) (shops[w.district] ||= []).push(w);
+  for (const w of shopItemsAround(around, ctx)) (shops[w.district] ||= []).push(w);
   const out = [];
   const seen = new Set();
   for (const v of QUIRK_VARIANTS) {
@@ -349,7 +358,7 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
     .filter((n) => !dead.has(n.name) && !n.beast && !n.cannotSpeak && canReach(n, ctx));
   const targets = residents.filter(isRoughTarget);
   const givers = residents.filter((n) => !isRoughTarget(n) && (n.carry || []).length);
-  const wares = shopItemsAround(around);
+  const wares = shopItemsAround(around, ctx);
   const procedural = [];
   const usedGivers = new Set();
   const usedTargets = new Set();
