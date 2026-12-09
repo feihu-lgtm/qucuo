@@ -6,7 +6,7 @@ import { commissionBoardArgs, commissionReady } from "../features/quest/logic.js
 export function commissionBoardView({ district, time, varTree, questProgress = {}, flags = [], special = {}, inv = [], npcState = null, char = null } = {}) {
   const active = Object.entries(questProgress || {})
     .filter(([, p]) => p?.active && p?.snapshot?.radiant)
-    .map(([id, p]) => ({ ...p.snapshot, id, ready: commissionReady(p, inv) }));
+    .map(([id, p]) => ({ ...p.snapshot, id, ready: commissionReady(p, inv, { varTree }) }));
   const state = { time, varTree, flags, questProgress, inv, npcState, char: char || { special } };
   const available = commissionBoard(commissionBoardArgs(state, district))
     .filter((c) => !flags.includes(`quest_done_${c.id}`) && !questProgress?.[c.id]?.active)
