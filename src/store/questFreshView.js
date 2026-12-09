@@ -10,5 +10,10 @@ export function questSignatures(questProgress = {}) {
     if (q.stages?.length && p?.status === "active") out.push({ id: q.id, key: `quest:${q.id}:${p.currentStageIndex ?? 0}` });
   }
   for (const cq of companionQuestCardsOf(questProgress)) out.push({ id: cq.id, key: `cquest:${cq.id}:${cq.actIndex}` });
+  // 民间委托：接下亮一次；惩戒、切磋打赢了再亮一次（取物要看包里，留给告示栏）
+  for (const [id, p] of Object.entries(questProgress || {})) {
+    if (!p?.active || !p?.snapshot?.radiant) continue;
+    out.push({ id, key: `rc:${id}:${(p.count || 0) >= 1 ? "done" : "open"}` });
+  }
   return out;
 }

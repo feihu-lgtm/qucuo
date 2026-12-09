@@ -23,7 +23,7 @@ export default function QuestModule({ questProgress = {}, flags = [], scene, isM
   }, [visible, sigs, seen]);
   return (
     <section aria-label="任务">
-      <CommissionTracker />
+      <CommissionTracker freshIds={freshIds} />
       <QuestList questProgress={questProgress} flags={flags} scene={scene} freshIds={freshIds} onTabChange={setListTab} />
     </section>
   );

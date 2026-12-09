@@ -13,3 +13,13 @@ describe("questSignatures", () => {
     expect(questSignatures({})).toEqual([]);
   });
 });
+
+describe("民间委托的红点签名", () => {
+  it("接下亮一次；惩戒、切磋打赢后换新键再亮一次；交了差就不再有键", async () => {
+    const { questSignatures } = await import("./questFreshView.js");
+    const snap = { radiant: true, kind: "punish", giver: "泽仁", title: "t" };
+    expect(questSignatures({ rq_a: { active: true, count: 0, snapshot: snap } })).toContainEqual({ id: "rq_a", key: "rc:rq_a:open" });
+    expect(questSignatures({ rq_a: { active: true, count: 1, snapshot: snap } })).toContainEqual({ id: "rq_a", key: "rc:rq_a:done" });
+    expect(questSignatures({ rq_a: { active: false } }).some((s) => s.id === "rq_a")).toBe(false);
+  });
+});

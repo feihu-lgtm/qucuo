@@ -5,7 +5,7 @@ import { useGameStore } from "../../../store/gameStore.js";
 import { activeCommissionsView } from "../../../store/commissionBoardView.js";
 import { factLine, waitLine } from "../../screens/buildings/commissionLines.js";
 
-export default function CommissionTracker() {
+export default function CommissionTracker({ freshIds = new Set() }) {
   const questProgress = useGameStore((s) => s.questProgress);
   const inv = useGameStore((s) => s.inv);
   const list = useMemo(() => activeCommissionsView({ questProgress, inv }), [questProgress, inv]);
@@ -16,6 +16,7 @@ export default function CommissionTracker() {
       {list.map((c) => (
         <div key={c.id} className="commission-card" data-state={c.ready ? "ready" : "active"} data-quirk={c.quirk ? "" : undefined}>
           <div className="commission-title">
+            {freshIds.has(c.id) && <span className="commission-fresh" aria-label="有新动静" />}
             <span className="commission-giver">{c.giver}</span>
             <span>{c.title}</span>
           </div>

@@ -31,4 +31,13 @@ describe("CommissionTracker", () => {
     expect(host.querySelector(".commission-card").dataset.state).toBe("ready");
     expect(host.querySelector(".commission-wait").textContent).toBe("办妥了，回鱼定土司告示栏交差");
   });
+
+  it("任务面给的新动静集合里有这件委托时，卡上挂一粒红点", () => {
+    act(() => gameStore.setState({ questProgress: { rq_x: { active: true, count: 0, snapshot: fetchSnap } }, inv: [] }));
+    act(() => root.render(<CommissionTracker freshIds={new Set(["rq_x"])} />));
+    expect(host.querySelector(".commission-fresh")).not.toBeNull();
+    act(() => root.render(<CommissionTracker freshIds={new Set()} />));
+    expect(host.querySelector(".commission-fresh")).toBeNull();
+  });
 });
+
