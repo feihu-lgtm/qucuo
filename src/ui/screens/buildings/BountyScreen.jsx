@@ -45,7 +45,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
             <div style={{ color: "var(--ink-fern)", fontSize: "var(--fs-xs)", marginBottom: 6 }}>可领取赏金：</div>
             {claimable.map(q => (
               <div key={q.id} style={{ padding: "8px 10px", background: "var(--quest-success-bg)", borderRadius: 0, border: "1px solid var(--ink-accent)", marginBottom: 6 }}>
-                <div style={{ color: "var(--ink-leaf)", fontSize: "var(--fs-sm)" }}>{q.title} · {q.reward} 两 · +{q.karmaBonus} 功德</div>
+                <div style={{ color: "var(--ink-leaf)", fontSize: "var(--fs-sm)" }}>{q.title} · {q.reward} 两{q.rewardItem ? ` · ${q.rewardItem.name}` : ` · +${q.karmaBonus} 功德`}</div>
                 <Btn label="领取赏金" onClick={() => onClaimBounty(q)} />
               </div>
             ))}
@@ -92,8 +92,8 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
         {available.map(q => (
           <div key={q.id} className="world-bounty-card">
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{q.title}</span>
-              <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>{q.reward} 两 +{q.karmaBonus}功德</span>
+              <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{q.giver ? `${q.giver}私托 · ` : ""}{q.title}</span>
+              <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>{q.reward} 两{q.rewardItem ? ` · 箱底「${q.rewardItem.name}」` : ` +${q.karmaBonus}功德`}</span>
             </div>
             <div className="world-bounty-desc">
               <div>{officialCards[q.id].factLine}</div>
