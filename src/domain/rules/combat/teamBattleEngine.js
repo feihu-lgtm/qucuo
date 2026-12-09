@@ -190,10 +190,18 @@ function resolveOneOnOne(attackerUnit, attackerMove, defenderUnit, defenderMove)
   );
   // COOK-5 错账修正：已跳标记侧毒伤归零——本回合毒跳已在 resolveItemIntents 落账，
   // final*Hp、复活判定、finalizeDuelRound 全部按不含重复毒伤的口径走
-  const dmgA = attackerUnit.itemStatusTicked ? 0 : endTick.statusDamageA;
-  const dmgB = defenderUnit.itemStatusTicked ? 0 : endTick.statusDamageB;
-  const finalAttackerHp = Math.max(0, newAttacker.hp[0] - dmgA);
-  const finalDefenderHp = Math.max(0, newDefender.hp[0] - dmgB);
+  // 破境护体罡气同样先吃回合末毒伤、流血，余下才落到气血（Devin Review：原先毒伤绕过罡气直接扣血）
+  const shieldTick = (unit, dmg) => {
+    const cur = Math.max(0, Number(unit.shield) || 0);
+    const used = Math.min(cur, dmg);
+    return { dmg: dmg - used, unit: unit.shield != null && used ? { ...unit, shield: cur - used } : unit };
+  };
+  const tickA = shieldTick(newAttacker, attackerUnit.itemStatusTicked ? 0 : endTick.statusDamageA);
+  const tickB = shieldTick(newDefender, defenderUnit.itemStatusTicked ? 0 : endTick.statusDamageB);
+  newAttacker = tickA.unit;
+  newDefender = tickB.unit;
+  const finalAttackerHp = Math.max(0, newAttacker.hp[0] - tickA.dmg);
+  const finalDefenderHp = Math.max(0, newDefender.hp[0] - tickB.dmg);
   if (attackerUnit.itemStatusTicked) { endTick.statusDamageA = 0; endTick.logA = []; }
   if (defenderUnit.itemStatusTicked) { endTick.statusDamageB = 0; endTick.logB = []; }
 

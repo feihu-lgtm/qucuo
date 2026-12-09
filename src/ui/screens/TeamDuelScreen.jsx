@@ -45,7 +45,7 @@ import BattleGates from "./duel/BattleGates.jsx";
 import { BreakthroughBar, BreakthroughCutIn, HeartFire } from "./duel/Breakthrough.jsx";
 import { addHeartFire, enterForm, formMove, heartFireFull, idleMove, jingHong, startingHeartFire } from "../../store/battleGatesView.js";
 import {
-  applyTeamBreak, rollTeamWithdraw, shareSoup, shieldPost, shieldPre, stillWaterTick, teamFormOptions, teamHeartGain,
+  applyTeamBreak, reserveCounters, rollTeamWithdraw, shareSoup, shieldPost, shieldPre, stillWaterTick, teamFormOptions, teamHeartGain,
   teamSatchelView, teamTakePlan, teamWithdrawView,
 } from "../../store/teamGatesView.js";
 export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
@@ -203,7 +203,15 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
       }
       if (leopardUnit?.alive && !leopardAuto && leopardIntent?.useItem) {
         const use = leopardIntent.useItem;
-        const item = planUse(leopardUnit.id, { ...use, targetId: use.targetId ?? (battleItemKind(use.item) === "throw" ? null : leopardUnit.id) });
+        let item;
+        try {
+          item = planUse(leopardUnit.id, { ...use, targetId: use.targetId ?? (battleItemKind(use.item) === "throw" ? null : leopardUnit.id) });
+        } catch (err) {
+          // 同伴的单与主角的单合起来超限：清掉同伴这一单、退回同伴那一步重选，不让回合卡死
+          setLeopardIntent(null);
+          setStage("leopard");
+          throw err;
+        }
         intents[leopardUnit.id] = { move: null, targetId: null, useItem: { item, targetId: use.targetId ?? aliveEnemies[0]?.id ?? leopardUnit.id } };
       } else if (leopardUnit?.alive && !leopardAuto && leopardIntent?.move) {
         intents[leopardUnit.id] = { move: leopardIntent.move, targetId: leopardIntent.targetId ?? aliveEnemies[0]?.id ?? null };
@@ -221,7 +229,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
 
       // COOK-5：道具意图先落定（耗当回合行动、效果入现有状态槽），再交引擎结算
       const pre = resolveItemIntents({ allyField: allyUnits, enemyField: enemyUnits, intents });
-      const consumedActors = new Set(pre.itemLogs.map((l) => l.actor?.id).filter(Boolean));
+      const consumedActors = new Set(pre.itemLogs.filter((l) => !l.itemUse?.undelivered).map((l) => l.actor?.id).filter(Boolean));
       const committedPlans = plans.filter((p) => consumedActors.has(p.actorId));
       // 同席：羹汤在双打里场上两人同饮
       let preAlly = pre.allyField;
@@ -477,7 +485,10 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
               {/* BATTLE-3 四门：出招 · 锦囊 · 易位 · 抽身；同伴那一步不出抽身（由你下令） */}
               <BattleGates
                 moveCount={pickingMoveset.length}
-                satchel={teamSatchelView(playerInv, usedItems, pickingUnit?.id, { bellyByUnit, doseByUnit, throwsUsed, aliveAllyIds: allyUnits.filter((u) => u.alive).map((u) => u.id) })}
+                satchel={teamSatchelView(playerInv, usedItems, pickingUnit?.id, {
+                  ...(stage === "leopard" ? reserveCounters({ bellyByUnit, doseByUnit, throwsUsed }, playerIntent?.useItem, playerUnit.id) : { bellyByUnit, doseByUnit, throwsUsed }),
+                  aliveAllyIds: allyUnits.filter((u) => u.alive).map((u) => u.id),
+                })}
                 onUseItem={(item) => pickItemForUnit(stage, item)}
                 withdraw={stage === "player" ? withdrawView : { allowed: false, label: "抽身", reason: "由你下令抽身" }}
                 onWithdraw={handleTeamWithdraw}
