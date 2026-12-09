@@ -13,16 +13,22 @@ import { styles } from "./startScreenStyles.js";
 import { ENTRY_COPY } from "../i18n/entryCopy.js";
 import { useEntryLang } from "../i18n/useEntryLang.js";
 import { startBgStyle, useStartBgMode } from "./startBgMode.js";
-import { prefersReducedMotion } from "../../utils/viewport.js";
+import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewport.js";
 import { useViewport } from "../hooks/useViewport.js";
-import { isMobileStage, layoutForViewport, stageBgVars } from "./yuanStageLayout.js";
+import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
+import { loadOptionalChunk } from "../../app/preloadErrorFallback.js";
+import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
 const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
 const StartIntro = lazy(() => import("./StartIntro.jsx"));
-// 元朵朵花池 WebGL 动态层：懒加载，首屏先露静态不色首图，动态层就绪后淡入
-const YuanDuoduoLiveStage = lazy(() => import("./YuanDuoduoLiveStage.jsx"));
+// 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露静态不色首图，动态层就绪后淡入；
+// 分块拿不到（断网、404、旧页面）时回退空组件，preloadErrorFallback 也不会为它整页刷新
+const NoLiveStage = () => null;
+const YuanDuoduoLiveStage = lazy(() => loadOptionalChunk(() => import("./YuanDuoduoLiveStage.jsx"))
+  .then((m) => (m && typeof m.default === "function" ? m : { default: NoLiveStage }))
+  .catch(() => ({ default: NoLiveStage })));
 
 // 两版背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象
 const BG_STYLE = { classic: startBgStyle("classic"), sensual: startBgStyle("sensual") };
@@ -85,6 +91,14 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const stage = useMemo(() => layoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   const rootStyle = useMemo(() => ({ ...styles.container, ...stageBgVars(stage.layout) }), [stage]);
   const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
+  // 动态层按需加载：只有「不色 + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
+  // 一旦挂上就常驻（切色版只停播不卸载，切回立即恢复）
+  const [liveCapable] = useState(webglAvailable);
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
+  useEffect(() => subscribeReducedMotion(setReducedMotion), []);
+  const wantLive = liveCapable && !reducedMotion && bgMode === "classic";
+  const [liveMounted, setLiveMounted] = useState(wantLive);
+  if (wantLive && !liveMounted) setLiveMounted(true);
 
   useEffect(() => {
     setHasAutoSave(!!loadAutoSave());
@@ -168,10 +182,14 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       {/* 两版背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
       <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
       <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
-      {/* 不色版之上的动态花池；色版时淡出并停播，减少动效 / 无 WebGL 时不画，露出上面的静态首图 */}
-      <Suspense fallback={null}>
-        <YuanDuoduoLiveStage active={bgMode === "classic"} layout={stageLayout} mobile={isMobileStage(viewport.width)} />
-      </Suspense>
+      {/* 不色版之上的动态花池；色版时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
+      {liveMounted && (
+        <OptionalLayerBoundary>
+          <Suspense fallback={null}>
+            <YuanDuoduoLiveStage active={bgMode === "classic"} layout={stageLayout} mobile={isMobileStage(viewport.width)} />
+          </Suspense>
+        </OptionalLayerBoundary>
+      )}
 
       <div className={`start-screen-content${panel ? " start-screen-panel-content" : ""}`} style={styles.content}>
         <TitleBlock t={t} />

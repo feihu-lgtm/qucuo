@@ -71,20 +71,34 @@ describe("降级", () => {
     expect(stage().getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("首页集成：动态层懒加载挂在两版首图之上，jsdom 下回退且不影响「不色」静态首图", async () => {
+  it("首页集成：有 WebGL 时动态层挂在两版首图之上，上下文拿不到就回退，不影响「不色」静态首图", async () => {
+    window.localStorage.clear();
+    window.WebGLRenderingContext = function WebGLRenderingContext() {};
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      act(() => root.render(<StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={() => {}} onExit={() => {}} />));
+      await flush();
+      const live = host.querySelector(".start-live-stage");
+      expect(live).toBeTruthy();
+      expect(live.dataset.state).toBe("fallback");
+      expect(live.dataset.active).toBe("true");
+      expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("classic");
+      // 构图变量写在根节点上，两版静态首图与动态层共用
+      expect(host.querySelector(".start-screen-root").style.getPropertyValue("--start-bg-size")).toMatch(/px/);
+      // 切色版：动态层留着但标记停用（停播不卸载）
+      act(() => host.querySelector('.start-bg-toggle-btn[data-mode="sensual"]').click());
+      expect(host.querySelector(".start-live-stage").dataset.active).toBe("false");
+    } finally {
+      delete window.WebGLRenderingContext;
+    }
+  });
+
+  it("首页在 jsdom（无 WebGL）下根本不挂动态层", async () => {
     window.localStorage.clear();
     act(() => root.render(<StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={() => {}} onExit={() => {}} />));
     await flush();
-    const live = host.querySelector(".start-live-stage");
-    expect(live).toBeTruthy();
-    expect(live.dataset.state).toBe("fallback");
-    expect(live.dataset.active).toBe("true");
+    expect(host.querySelector(".start-live-stage")).toBeNull();
     expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("classic");
-    // 构图变量写在根节点上，两版静态首图与动态层共用
-    expect(host.querySelector(".start-screen-root").style.getPropertyValue("--start-bg-size")).toMatch(/px/);
-    // 切色版：动态层标记停用
-    act(() => host.querySelector('.start-bg-toggle-btn[data-mode="sensual"]').click());
-    expect(host.querySelector(".start-live-stage").dataset.active).toBe("false");
   });
 
   it("prefers-reduced-motion：不建引擎；中途关掉减少动效再恢复动态层", () => {

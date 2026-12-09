@@ -3,6 +3,7 @@
 // 坐标一律是 1248×832 画布像素，uXf 把它按焦点锁定的 cover 布局映射到裁剪空间。
 // 创建失败（没有 WebGL、上下文拿不到、着色器编译失败）返回 null，由上层回退静态图；dispose 释放全部 GPU 资源。
 import { W, H } from "./yuanduoduoRigCore.js";
+import { webglAvailable } from "./yuanStageLayout.js";
 
 export const MAX_RIPPLES = 8;
 
@@ -67,7 +68,7 @@ function program(gl, fs) {
 
 /** 能否创建 WebGL：jsdom 与老浏览器没有 WebGLRenderingContext，直接判否，不去碰 getContext */
 export function hasWebGL() {
-  return typeof window !== "undefined" && typeof window.WebGLRenderingContext !== "undefined";
+  return webglAvailable();
 }
 
 export function createStageGL(canvas) {

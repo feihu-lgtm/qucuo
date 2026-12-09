@@ -90,6 +90,11 @@ export function stageBgVars(layout) {
   };
 }
 
+/** 浏览器有没有 WebGL（只看构造器，不建上下文）：首页据此决定要不要去拉动态层分块 */
+export function webglAvailable() {
+  return typeof window !== "undefined" && typeof window.WebGLRenderingContext !== "undefined";
+}
+
 /** 窄屏或粗指针（手机 / 平板触屏）启用移动端性能档（落花上限 5）。coarse 可注入，测试用 */
 export function isMobileStage(vw, coarse) {
   if (vw > 0 && vw <= PHONE_MAX) return true;
