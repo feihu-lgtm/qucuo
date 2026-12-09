@@ -43,7 +43,7 @@ describe("手机端中栏记忆页可达与返回", () => {
     const barChunk = src.slice(barIdx, barIdx + 800);
     expect(barChunk).toContain('setCenterView("memory")');
     expect(barChunk).toContain('setCenterView("story")');
-    expect(readFileSync("src/ui/panels/mobileCenterViewBar.css", "utf8")).toContain(".mobile-center-view-bar");
+    expect(readFileSync("src/ui/panels/centerViewBar.css", "utf8")).toContain(".mobile-center-view-bar");
   });
 
   it("点击记忆切换到记忆页，点击「回到正文」切回正文", () => {
