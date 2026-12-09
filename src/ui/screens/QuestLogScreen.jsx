@@ -53,7 +53,12 @@ function StageBrief({ brief }) {
 }
 
 // 任务面板——分三组：进行中 / 已完成 / 被锁定（互斥线用），附带委托人小像与任务插图。
-export function QuestList({ questProgress, flags = [], scene }) {
+// freshIds：这一眼里新出现（或推进了一段）的任务 id，卡片标题旁点一粒朱砂；任务日志弹窗不传，不打点。
+const FreshDot = () => (
+  <span className="quest-card-fresh" role="img" aria-label="新进展" />
+);
+
+export function QuestList({ questProgress, flags = [], scene, freshIds = null }) {
   const [hiddenArt, setHiddenArt] = useState({});
   const inv = useGameStore((s) => s.inv);
   const room = useGameStore((s) => s.room);
@@ -92,7 +97,7 @@ export function QuestList({ questProgress, flags = [], scene }) {
           {companionQuests.map(cq => (
             <div key={cq.id} className="quest-card" data-kind="companion">
               <div className="quest-card-head">
-                <span className="quest-card-title">{cq.title}</span>
+                <span className="quest-card-title">{cq.title}{freshIds?.has(cq.id) && <FreshDot />}</span>
                 <span className="quest-card-count">{cq.actIndex}/{cq.actCount}</span>
               </div>
               <div className="quest-card-desc">{cq.companionName} · {cq.act}</div>
@@ -117,7 +122,7 @@ export function QuestList({ questProgress, flags = [], scene }) {
             return (
               <details key={q.id} className="quest-card" open>
                 <summary className="quest-card-head">
-                  <span className="quest-card-title">{q.title}</span>
+                  <span className="quest-card-title">{q.title}{freshIds?.has(q.id) && <FreshDot />}</span>
                   <span className="quest-card-count">{idx}/{q.stages.length}</span>
                 </summary>
                 {nudges[q.id] && <NudgeBadge nudge={nudges[q.id]} />}

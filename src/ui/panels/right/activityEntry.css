@@ -1,0 +1,140 @@
+/* 右栏顶「此地可入」入口条（ActivityEntryBar）。
+   比侠客面深一档的抬起底，下沿一道实线与侠客面隔开；去处名用人名金，按钮只描金边。
+   朱红只出现在「新开」那一粒点上（同顶栏来信未读点），不给整条上红——据点里常驻的地宫
+   要是天天一块红，朱红就不再意味着「此刻要紧」。 */
+.activity-entry {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-item);
+  border-bottom: 1px solid var(--border);
+}
+
+.activity-entry-label {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-wider);
+  color: var(--text-dim);
+}
+
+.activity-entry-solo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.activity-entry-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.activity-entry-name {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  padding-right: 10px;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: var(--ls-wider);
+  color: var(--npc-name);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-entry-sub,
+.activity-entry-state {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-wide);
+  color: var(--text-dim);
+}
+
+.activity-entry-state { flex: none; }
+
+.activity-entry-go {
+  flex: none;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 var(--sp-4);
+  background: transparent;
+  border: 1px solid var(--npc-name);
+  border-radius: 2px;
+  color: var(--npc-name);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  letter-spacing: var(--ls-wider);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.activity-entry-go:hover { background: var(--bg-raise); }
+.activity-entry-go:focus-visible,
+.activity-entry-tag:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 2px; }
+
+.activity-entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.activity-entry-tag {
+  position: relative;
+  min-height: 44px;
+  padding: 4px 16px 4px 12px;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--npc-name);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+button.activity-entry-tag:hover { border-color: var(--npc-name); }
+/* 此刻在内 / 不在眼前：虚线框、不可点，名字退成次级色 */
+.activity-entry-tag[data-state] {
+  border-style: dashed;
+  color: var(--text-sub);
+  cursor: default;
+}
+
+.activity-entry-tag-name {
+  font-size: var(--fs-md);
+  letter-spacing: var(--ls-wide);
+}
+
+.activity-entry-tag-sub {
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+}
+
+/* 「新开」一粒朱砂：与顶栏来信未读点同尺寸同色 */
+.activity-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+.activity-entry-name .activity-dot { top: 3px; right: 0; }
+
+.activity-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -24,7 +24,8 @@ function placePill(nav, pill, prev, animate) {
   nav.setAttribute("data-pill", "on");
 }
 
-export default function MobileTabBar({ theme, column, onSelect, leftFaces, rightFaces }) {
+// fresh：哪一栏有新动静（如右栏「此地可入」新开了副本、任务推进了一段），没切到那一栏时按钮右上角点一粒朱砂。
+export default function MobileTabBar({ theme, column, onSelect, leftFaces, rightFaces, fresh = null }) {
   const navRef = useRef(null);
   const pillRef = useRef(null);
   const columnRef = useRef(null);
@@ -53,9 +54,13 @@ export default function MobileTabBar({ theme, column, onSelect, leftFaces, right
       <span ref={pillRef} className="mobile-tab-pill" aria-hidden="true" />
       {[["left", "左", leftFaces], ["center", "中"], ["right", "右", rightFaces]].map(([id, label, faces]) => {
         const text = faces ? `${label} ${faces.index + 1}/${faces.count}` : label;
-        const description = faces ? `${text} · ${faces.face.name}` : (id === "center" ? "中 · 叙事" : label);
+        const dot = Boolean(fresh?.[id]) && column !== id;
+        const description = `${faces ? `${text} · ${faces.face.name}` : (id === "center" ? "中 · 叙事" : label)}${dot ? "，有新动静" : ""}`;
         return <Button variant="chrome" font="native" active={column === id} key={id} type="button" aria-label={description} title={description}
-          aria-current={column === id ? "page" : undefined} onClick={() => onSelect(id)} style={{ minWidth: 44, height: 44, fontFamily: "inherit" }}>{text}</Button>;
+          className="mobile-tab-btn" data-fresh={dot ? "" : undefined}
+          aria-current={column === id ? "page" : undefined} onClick={() => onSelect(id)} style={{ minWidth: 44, height: 44, fontFamily: "inherit" }}>
+          {text}{dot && <span className="mobile-tab-dot" aria-hidden="true" />}
+        </Button>;
       })}
     </nav>
   );
