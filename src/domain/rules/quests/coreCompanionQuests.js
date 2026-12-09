@@ -203,6 +203,7 @@ export function completeCompanionQuest(questId, choice, state = {}) {
   nextFlags[picked.flag] = true;
   delete nextFlags[other.flag];
   for (const wb of picked.writebacks || []) nextFlags[wb] = true;
+  for (const swb of quest.sharedWritebacks || []) nextFlags[swb] = true;
 
   // 龙汐月失冠线 B 结局（反夺银冠）：与 quest_wx5_end 严格互斥校验并显式写回格局标记
   if (questId === "comp_quest_longxiyue" && choice === "B" && hasFlag(state.flags, "quest_wx5_centipede")) {
@@ -214,6 +215,7 @@ export function completeCompanionQuest(questId, choice, state = {}) {
     questId,
     choice,
     awakenedPerkId: picked.perkId,
+    sharedPerkId: quest.sharedPerkId || null,
     flags: nextFlags,
     // 明确只读不篡改走廊 hub 状态机
     hubs: state.hubs ? { ...state.hubs } : undefined,
@@ -240,3 +242,5 @@ export function validateCompanionQuests() {
   }
   return errors;
 }
+
+export * from "./duoduoQuestChain.js";
