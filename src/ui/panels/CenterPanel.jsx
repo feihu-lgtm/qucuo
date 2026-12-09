@@ -1,4 +1,4 @@
-import "./mobileCenterViewBar.css";
+import "./centerViewBar.css";
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
 import RoadEventBar from "../components/RoadEventBar.jsx";

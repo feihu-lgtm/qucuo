@@ -3321,14 +3321,7 @@
    输入框随之拉宽。动效只做三件事：条目入场（淡入、上浮两像素、按钮逐个错开四十毫秒）、
    按钮与输入框的状态过渡（边线、底色、阴影一百六十毫秒内渐变）、胶囊与 @ 菜单的轻缩放浮现；
    全部在 prefers-reduced-motion 下关闭。 */
-:root {
-  --footer-col: 60em;
-  --footer-gutter: 24px;
-  --footer-tag-col: 7.5em;
-  --footer-ease: var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
-  --footer-fast: var(--motion-1, 160ms);
-  --footer-slow: var(--motion-2, 280ms);
-}
+/* 版心与动效变量定义在 tokens.css（所有 CSS 变量只在 tokens 定义一处），这里只用。 */
 .footer-action-bar,
 .footer-hint-bar,
 .footer-wait-bar,
