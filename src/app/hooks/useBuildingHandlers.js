@@ -28,6 +28,8 @@ import {
 } from "../../features/crafting/logic.js";
 import {
   acceptBounty,
+  acceptCommission,
+  claimCommission,
   acceptEscort,
   acceptDynamicBounty,
   claimDynamicBounty,
@@ -382,6 +384,16 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo();
     applyResult(featureCtx(), claimDynamicBounty(gameStore.getState(), quest));
   }, { feature: "building.claimDynamicBounty" }), [captureUndo]);
+
+  const handleAcceptCommission = useCallback((c) => applyResult(featureCtx(), () => {
+    captureUndo?.();
+    applyResult(featureCtx(), acceptCommission(gameStore.getState(), c, { district: c?.boardDistrict }));
+  }, { feature: "building.acceptCommission" }), [captureUndo]);
+
+  const handleClaimCommission = useCallback((c) => applyResult(featureCtx(), () => {
+    captureUndo?.();
+    applyResult(featureCtx(), claimCommission(gameStore.getState(), c));
+  }, { feature: "building.claimCommission" }), [captureUndo]);
 
   const handleAcceptBounty = useCallback((quest) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -940,6 +952,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleAcceptEscort,
     handleAcceptBounty,
     handleClaimBounty,
+    handleAcceptCommission,
+    handleClaimCommission,
     handleAcceptDynamicBounty,
     handleClaimDynamicBounty,
     handleGambleSettle,

@@ -1,5 +1,5 @@
 // MAIL-2 书信性情卡（设计稿 §10.2）：按营生、品阶、性情生成写信口吻——识字程度、纸张、落款习惯、情绪基调；
-// 没配 AI 或 AI 失败时用它拼一句短信兜底，事实（谁 / 何时 / 何地 / 何物）由系统给、一字不差。纯函数零 AI。
+// 交给写信的说书人当书信体写法（penStyleLine）；AI 写不出时来信只记事实行（inbound.js），不拿它拼成句。纯函数零 AI。
 const text = (npc) => `${npc?.personality || ""}${npc?.archetypeLabel || ""}${npc?.brief || ""}${npc?.occupation || ""}`;
 
 export function penProfileOf(npc, attrs = {}) {
@@ -15,11 +15,9 @@ export function penProfileOf(npc, attrs = {}) {
   };
 }
 
-// 兜底短信：事实摘要原样嵌入，口吻随性情卡；unlettered 的人用大白话、短句。
-export function penFallbackLine(profile, facts, npcName) {
-  const fact = String(facts?.summary || "").trim();
-  if (!fact) return "";
-  const open = profile.literacy === "粗通" ? "托人写几句：" : profile.mood === "暖" ? "见字如面。" : profile.mood === "冷" ? "长话短说。" : "";
-  const close = profile.signoff === "画押" ? `——${npcName}（按了个手印）` : profile.signoff === "亲笔" ? `——${npcName}亲笔` : `——${npcName}`;
-  return `${open}${fact}${close}`;
+// 书信体写法提示：交给写信的说书人（sideCalls），信文仍由他现写；这里只给识字、纸张、落款、口气四样事实。
+export function penStyleLine(profile) {
+  if (!profile) return "";
+  const signoff = profile.signoff === "画押" ? "末尾按手印画押" : profile.signoff === "亲笔" ? "落款写亲笔" : "落款具名";
+  return `书信体：识字${profile.literacy}，用${profile.paper}写，${signoff}，口气偏${profile.mood}。`;
 }

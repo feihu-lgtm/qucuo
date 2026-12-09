@@ -46,7 +46,8 @@ export function settleInBackground(cmd, opts = {}, {
   });
   noteAction?.("settle");
 
-  const { sys, user } = buildSettleNarrationPrompt(cmd, { place: room.name, npc });
+  // narrationContext：结算之外必须交给说书人的材料（如茶馆买到的风声）；后台补写不再只带一行动作
+  const { sys, user } = buildSettleNarrationPrompt(cmd, { place: room.name, npc, context: opts.narrationContext || "" });
   return backfillInBackground(key, {
     canAsk,
     isStale: () => isGameEpochStale(epoch),

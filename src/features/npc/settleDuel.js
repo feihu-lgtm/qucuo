@@ -7,7 +7,7 @@ import { random } from "../../utils/rng.js";
 import { buildDuelReportRounds } from "../../domain/rules/combat/duelReport.js";
 import { QUEST_TYPE } from "../../domain/data/quests/questTypes.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
-import { BOUNTY_QUESTS } from "../../domain/data/quests/bountyQuests.js";
+import { BOUNTY_QUESTS, bountyMatchesFoe } from "../../domain/data/quests/bountyQuests.js";
 import { createQuestProgress, getCurrentStage, advanceQuestStages, lockExclusiveSiblings } from "../../domain/rules/quests/questEngine.js";
 import { resolveStageRewards } from "../../domain/rules/quests/questRewards.js";
 import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
@@ -593,7 +593,7 @@ export function settleNpcDuel(state, npc, {
   if (outcome === "win") {
     // 悬赏榜：击杀目标名（档案名或 tag 皆可）计入已接悬赏的进度，攒够回镖局领赏。
     for (const bounty of BOUNTY_QUESTS) {
-      if (bounty.target !== npc.name && bounty.target !== npc.tag) continue;
+      if (!bountyMatchesFoe(bounty, npc)) continue;
       const progress = state.questProgress?.[bounty.id];
       if (!progress?.active) continue;
       const need = bounty.requiredCount || 1;
@@ -603,6 +603,14 @@ export function settleNpcDuel(state, npc, {
         [bounty.id]: { ...prev[bounty.id], count: nextCount },
       }));
       logs.push({ t: "sys", text: `  悬赏「${bounty.title}」进度 ${nextCount}/${need}${nextCount >= need ? "，可回镖局领赏" : ""}` });
+    }
+    // 民间委托·惩戒 / 切磋：赢下快照里点名的那个人即算办妥（只记一次）
+    for (const [id, prog] of Object.entries(state.questProgress || {})) {
+      const snap = prog?.snapshot;
+      if (!prog?.active || !snap?.radiant || !["punish", "spar"].includes(snap.kind) || (prog.count || 0) >= 1) continue;
+      if (snap.target?.name !== npc.name) continue;
+      addChange(changes, working, "questProgress", (prev) => ({ ...prev, [id]: { ...prev[id], count: 1 } }));
+      logs.push({ t: "sys", text: `  委托「${snap.title}」办妥，可回告示栏交差` });
     }
   }
 
