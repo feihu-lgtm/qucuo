@@ -39,6 +39,7 @@ import {
   redeem as redeemFeature,
   withdraw as withdrawFeature,
 } from "../../features/bank/logic.js";
+import { appraiseAtPawn, buyBlindBox } from "../../features/bank/appraisal.js";
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { narrateWeddingBeat } from "../../plugins/dungeon/app/weddingBeat.js";
@@ -367,6 +368,19 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo();
     applyResult(featureCtx(), redeemFeature(gameStore.getState(), index, redeemCost));
   }, { feature: "building.redeem" }), [captureUndo]);
+
+  // K5 当铺鉴宝：买绝当盲盒、请朝奉鉴定（闸没过时只落一行提示，不吃回滚点）
+  const handleBuyBlindBox = useCallback((boxId) => applyResult(featureCtx(), () => {
+    const st = gameStore.getState();
+    const result = buyBlindBox(st, boxId, { district: st.room?.name });
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "building.buyBlindBox" }), [captureUndo]);
+  const handleAppraise = useCallback((itemId) => applyResult(featureCtx(), () => {
+    const result = appraiseAtPawn(gameStore.getState(), itemId);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "building.appraise" }), [captureUndo]);
 
   const handleAcceptEscort = useCallback((quest) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -942,6 +956,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleWithdraw,
     handlePledge,
     handleRedeem,
+    handleBuyBlindBox,
+    handleAppraise,
     handleAcceptEscort,
     handleAcceptBounty,
     handleClaimBounty,

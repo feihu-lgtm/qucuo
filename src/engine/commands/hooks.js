@@ -23,7 +23,7 @@ export const HOOK_ENTRIES = [
   { id: "homeCooking", hooks: { useBuildingHandlers: ["handleCook", "handleFoodNetwork", "handleKitchenEnter", "handleKitchenExit", "handleKitchenServe", "handleKitchenDraft", "handleSuTangSnack", "handleCellar", "handleCompost", "handleDarkCook"] } },
   { id: "prayer", hooks: { useBuildingHandlers: ["handlePray"] } },
   { id: "book", hooks: { useBuildingHandlers: ["handleReadBook", "handleReadChronicle", "handleBuyBook", "handleChaojing"] } },
-  { id: "bank", hooks: { useBuildingHandlers: ["handleDeposit", "handleWithdraw", "handlePledge", "handleRedeem"] } },
+  { id: "bank", hooks: { useBuildingHandlers: ["handleDeposit", "handleWithdraw", "handlePledge", "handleRedeem", "handleBuyBlindBox", "handleAppraise"] } },
   {
     id: "questChoice",
     hooks: {

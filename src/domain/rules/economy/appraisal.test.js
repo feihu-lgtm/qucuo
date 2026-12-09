@@ -1,0 +1,74 @@
+// K5：七维正态鉴定。确定性、参数口径、真眼抬档、盲盒、出货都按名录。
+import { describe, expect, it } from "vitest";
+import { QUALITY, appraisalParams, appraiseItem, appraiseTier, hasTrueEye, pawnBlindBoxes } from "./appraisal.js";
+import { CATALOG_INDEX } from "../../data/items/catalog.js";
+
+const box = (id, hiddenTier = 2.0, poolKind = "antique_gear") => ({ id, name: "蒙尘旧兵", unidentified: true, appraisalSpec: { hiddenTier, poolKind } });
+const NEWBIE = { 气运: 5, 悟性: 5, 智谋: 5 };
+const EXPERT = { 气运: 9, 悟性: 8, 智谋: 7 };
+
+describe("鉴定参数", () => {
+  it("设计稿速查表三种状态的均值与标准差", () => {
+    expect(appraisalParams(NEWBIE)).toMatchObject({ shift: 0, sigma: 1.15 });
+    const e = appraisalParams(EXPERT);
+    expect(2 + e.shift).toBeCloseTo(2.58, 2);
+    expect(e.sigma).toBeCloseTo(1.0, 2);
+    const t = appraisalParams(EXPERT, { trueEye: true });
+    expect(2 + t.shift).toBeCloseTo(3.43, 2);
+    expect(t.sigma).toBeCloseTo(0.85, 2);
+  });
+});
+
+describe("鉴定结果", () => {
+  it("同一件东西同一状态下结果恒定", () => {
+    const item = box("unid_x_1");
+    expect(appraiseTier(item, EXPERT)).toBe(appraiseTier(item, EXPERT));
+    expect(appraiseItem(item, EXPERT)).toEqual(appraiseItem(item, EXPERT));
+  });
+
+  it("两百件盲盒的品阶分布与速查表同向：真眼在队时橙红明显多、白绿明显少", () => {
+    const tally = (special, trueEye) => {
+      const c = [0, 0, 0, 0, 0, 0];
+      for (let i = 0; i < 200; i++) c[appraiseTier(box(`unid_s_${i}`), special, { trueEye })]++;
+      return { low: (c[0] + c[1]) / 200, high: (c[4] + c[5]) / 200 };
+    };
+    const n = tally(NEWBIE, false);
+    const t = tally(EXPERT, true);
+    expect(n.low).toBeGreaterThan(0.2);
+    expect(t.high).toBeGreaterThan(n.high + 0.2);
+    expect(t.low).toBeLessThan(0.08);
+  });
+
+  it("鉴出来的是名录里的具名货，品阶与鉴出的一致", () => {
+    for (let i = 0; i < 30; i++) {
+      const got = appraiseItem(box(`unid_r_${i}`, 2.5, i % 2 ? "jade_accessory" : "antique_gear"), EXPERT);
+      expect(CATALOG_INDEX[got.item.name]).toBeTruthy();
+      expect(QUALITY.indexOf(got.item.quality)).toBeLessThanOrEqual(got.tier);
+      expect(got.item.unidentified).toBeUndefined();
+    }
+  });
+
+  it("没鉴定标记的东西不鉴", () => {
+    expect(appraiseItem({ id: "a", name: "刀" }, EXPERT)).toBeNull();
+  });
+});
+
+describe("真眼与盲盒", () => {
+  it("真眼只认特质 id：随行同伴带着才算，留守的不算", () => {
+    const comp = (extra) => ({ companionState: { d: { unlocked: true, label: "元朵朵", data: { perkIds: { eye: "cp_duoduo_true_eye" } }, ...extra } } });
+    expect(hasTrueEye(comp({}))).toBe(true);
+    expect(hasTrueEye(comp({ stationed: { district: "鱼定村" } }))).toBe(false);
+    expect(hasTrueEye({ char: { perks: ["cp_duoduo_true_eye"] } })).toBe(true);
+    expect(hasTrueEye({})).toBe(false);
+  });
+
+  it("每城每日 2~4 件，同日重算一致，换日换一批；银根紧时盲价跟着涨", () => {
+    const a = pawnBlindBoxes("锦官城", 10);
+    expect(a.length).toBeGreaterThanOrEqual(2);
+    expect(a.length).toBeLessThanOrEqual(4);
+    expect(pawnBlindBoxes("锦官城", 10)).toEqual(a);
+    expect(pawnBlindBoxes("锦官城", 11).map((b) => b.id)).not.toEqual(a.map((b) => b.id));
+    expect(pawnBlindBoxes("锦官城", 10, { priceMul: 1.5 })[0].buyPrice).toBeGreaterThan(a[0].buyPrice);
+    for (const b of a) expect(b.unidentified).toBe(true);
+  });
+});
