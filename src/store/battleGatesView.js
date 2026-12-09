@@ -54,14 +54,14 @@ export function takeItemPlan(invItem, { bellyUsed = 0, pillDose = {}, round = 0,
     e.hpRestore ? `气血回了${Math.round(e.hpRestore * 100)}%` : "",
     energyRestore ? `真气回了${energyRestore}` : (frozen && e.energyRestore > 0 ? "回气被封，真气未涨" : ""),
     e.dispel ? "身上的异常解了" : "",
-    e.scale > 0 && e.scale < 1 ? "丹毒在身，药力只剩一半" : "",
-    qiluan ? "酒劲上头，气息乱了" : "",
+    e.scale > 0 && e.scale < 1 ? "丹毒：药效减半" : "",
+    qiluan ? "附气乱" : "",
   ].filter(Boolean);
   return {
     ok: true, kind: e.kind, bellyCost: e.bellyCost, armRebirth: e.armRebirth, heartFire: e.heartFire || 0,
     pre: {
       hpRestore: e.hpRestore, energyRestore, dispel: e.dispel, dispelMarks: e.dispelMarks, qiluan,
-      note: `你${e.kind === "丹药" ? "服下" : "吃下"}「${invItem.name}」${bits.length ? `，${bits.join("，")}` : ""}`,
+      note: `${e.kind === "丹药" ? "服" : "食"}「${invItem.name}」${bits.length ? `：${bits.join("，")}` : ""}`,
     },
   };
 }
@@ -76,6 +76,6 @@ export function withdrawPlan(withdraw, methodId, { npcName = "", round = 0, atte
   return {
     success, itemName: method.itemName || null, label: method.label,
     shielded: !success && method.id === "mount",
-    note: success ? "" : method.id === "mount" ? "你策马欲走，被截住了，坐骑替你挨了这一招" : "你抽身欲走，被截住了，背后空门大开",
+    note: success ? "" : method.id === "mount" ? "策马未成：坐骑替你挨了这一招" : `抽身未成：背后空门，所受伤害 ×${BATTLE_TUNE.backExposedMul}`,
   };
 }

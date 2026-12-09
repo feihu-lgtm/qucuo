@@ -20,10 +20,10 @@ import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import {
-  activeCrimeById, activeCrimeOf, borrowMarkResult, borrowPersuadeSpec, closeCrime, CRIME_CHOICES, crimeScene,
+  activeCrimeById, activeCrimeOf, borrowMarkResult, borrowPersuadeSpec, closeCrime, CRIME_CHOICES, crimeScene, settleAftermath,
   parleyFailedResult, parleyTerms, proxyBout, rollBorrow, rollParley,
 } from "../../domain/rules/livingWorld/streetCrime.js";
-import { setActivePersuasion } from "../../store/sessionUiStore.js";
+import { setActivePersuasion, setInputCapsule } from "../../store/sessionUiStore.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
@@ -372,6 +372,20 @@ export function useDuel({
   const chooseCrime = useCallback((choice, payload = null) => applyResult(featureCtx(), () => {
     // 开打确认框开着时不接抉择条：那一场已经挂起，重入会顶掉交涉前的回滚点
     if (duelPending) return;
+    // 借刀事后：道谢、酬谢、攀谈（道谢后 @他 接着说）、作罢；他的回应交说书人现写
+    if (String(choice).startsWith("after_")) {
+      const kind = { [CRIME_CHOICES.AFTER_PAY]: "pay", [CRIME_CHOICES.AFTER_SKIP]: "skip" }[choice] || "thank";
+      const state = gameStore.getState();
+      const helper = state.varTree?.世界?.市井恶行?.aftermath?.helper;
+      const res = settleAftermath(state, kind);
+      if (!res) return;
+      if (res.changes) captureUndo();
+      const { crimeNarration, ...rest } = res;
+      applyResult(featureCtx(), rest);
+      if (crimeNarration) narrateCrimeInBackground(crimeNarration, { apiCfg: apiCfg || null });
+      if (choice === CRIME_CHOICES.AFTER_TALK && helper) setInputCapsule({ kind: "target", name: helper });
+      return;
+    }
     const scene = crimeScene(gameStore.getState());
     if (!scene) return;
     // 说和不成之后只认迎战

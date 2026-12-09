@@ -5,16 +5,18 @@
 // 只读 store 层的现场摘要，点按钮交给上层 duelHandlers.chooseCrime，不碰任何状态直写。
 import { useState } from "react";
 import { useGameStore } from "../../store/gameStore.js";
-import { CRIME_CHOICES, selectCrimeChoiceKey } from "../../store/crimeView.js";
+import { CRIME_CHOICES, selectAftermathKey, selectCrimeChoiceKey } from "../../store/crimeView.js";
 
 const TENTHS = ["一", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 
 export default function StreetCrimeCard({ onChoose }) {
   // 选成字符串再解析：zustand v5 无比较函数，返回新对象会每帧重渲
   const key = useGameStore(selectCrimeChoiceKey);
+  const afterKey = useGameStore(selectAftermathKey);
   const [parleyOpenFor, setParleyOpenFor] = useState(null);
   const [borrowOpenFor, setBorrowOpenFor] = useState(null);
   const [armed, setArmed] = useState(null);
+  if (!key && afterKey) return <AftermathBar after={JSON.parse(afterKey)} onChoose={onChoose} />;
   if (!key) return null;
   const crime = JSON.parse(key);
   const parleyOpen = parleyOpenFor === crime.id && crime.canParley;
@@ -32,7 +34,12 @@ export default function StreetCrimeCard({ onChoose }) {
     if (c.status === "failed") return [{ key: `t:${c.name}`, label: `当面说服${c.name}`, title: "开口说服，不耗时辰；说不动就作罢", onClick: () => pick(CRIME_CHOICES.BORROW_TALK, { helper: c.name }) }];
     if (c.status === "refused") return [{ key: `r:${c.name}`, label: `${c.name}（不肯）`, title: "已说不动", disabled: true }];
     const key = `b:${c.name}`;
-    return [{ key, label: armed === key ? `再点一下请${c.name}` : `请${c.name}（约${TENTHS[c.tenths] || "一"}成）`, title: `说服越高越易请动`, onClick: () => { if (armed !== key) { setArmed(key); return; } pick(CRIME_CHOICES.BORROW, { helper: c.name }); } }];
+    return [{
+      key, tone: c.tone,
+      label: armed === key ? `再点一下请${c.name}` : `请${c.name}（${c.temper ? `${c.temper}·` : ""}约${TENTHS[c.tenths] || "一"}成）`,
+      title: `${c.temper || ""}；说服越高、交情越深越易请动`,
+      onClick: () => { if (armed !== key) { setArmed(key); return; } pick(CRIME_CHOICES.BORROW, { helper: c.name }); },
+    }];
   });
   const options = crime.parleyFailed
     ? [{ key: CRIME_CHOICES.BRAVE, label: "迎战", title: `说和不成，${crime.perp}已亮出兵刃` }]
@@ -40,7 +47,7 @@ export default function StreetCrimeCard({ onChoose }) {
     ? [...borrowOptions, { key: "back", label: "罢了", title: "收回，另作打算", onClick: () => { setBorrowOpenFor(null); setArmed(null); } }]
     : parleyOpen
     ? [
-      { key: CRIME_CHOICES.PARLEY_REASON, label: `晓之以理（约${TENTHS[crime.parleyTenths] || "一"}成把握）`, title: `劝${crime.perp}罢手；说不动他就当场翻脸，只能动手` },
+      { key: CRIME_CHOICES.PARLEY_REASON, tone: crime.parleyTone, label: `晓之以理（约${TENTHS[crime.parleyTenths] || "一"}成把握）`, title: `劝${crime.perp}罢手；说不动他就当场翻脸，只能动手` },
       { key: CRIME_CHOICES.PARLEY_PAY, label: `破财消灾（${crime.parleyPrice}两）`, title: crime.parleyAffordable ? `替${crime.victim}掏钱打发${crime.perp}` : `身上银两不够${crime.parleyPrice}两`, disabled: !crime.parleyAffordable },
       { key: "back", label: "罢了", title: "收回，另作打算", onClick: () => setParleyOpenFor(null) },
     ]
@@ -58,6 +65,30 @@ export default function StreetCrimeCard({ onChoose }) {
         {options.map((option) => (
           <button key={option.key} type="button" className="quest-choice-btn footer-crime-btn" data-choice={option.key} title={option.title}
             disabled={option.disabled} onClick={option.onClick || (() => pick(option.key))}>
+            {/* 成算色调：七成以上泥金流光，四到七成暖黄 */}
+            <span className="odds-text" data-tone={option.tone || "plain"}>{option.label}</span>
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+// 借刀事后：出手的人还在跟前，道谢、酬谢、与他攀谈，或作罢；他怎么回应交说书人现写
+function AftermathBar({ after, onChoose }) {
+  const options = [
+    { key: CRIME_CHOICES.AFTER_THANK, label: "道谢", title: `向${after.helper}道谢` },
+    { key: CRIME_CHOICES.AFTER_PAY, label: `${after.win ? "酬谢" : "付汤药钱"}（${after.price}两）`, title: after.affordable ? "" : `银两不足${after.price}两`, disabled: !after.affordable },
+    { key: CRIME_CHOICES.AFTER_TALK, label: "与他攀谈", title: `道谢之后 @${after.helper} 接着说话` },
+    { key: CRIME_CHOICES.AFTER_SKIP, label: "作罢", title: "不作表示，转身离开" },
+  ];
+  return (
+    <div className="footer-action-bar footer-crime-bar" data-part="crime-aftermath-bar">
+      <span className="footer-choice-tag">{`事后·${after.helper}（${after.temper}）`}</span>
+      <span className="footer-choice-group">
+        {options.map((option) => (
+          <button key={option.key} type="button" className="quest-choice-btn footer-crime-btn" data-choice={option.key} title={option.title}
+            disabled={option.disabled} onClick={() => onChoose?.(option.key)}>
             {option.label}
           </button>
         ))}

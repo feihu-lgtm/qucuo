@@ -248,7 +248,7 @@ export function settleAgenda(state, rdvId, choice) {
   if (choice === AGENDA_CHOICES.DECLINE) {
     return {
       changes: { varTree: markAgenda(rdv.id, "declined") },
-      logs: [{ t: "sys", text: `  你婉言推了这件事。${name}${agenda.kind === "errand" || agenda.kind === "wares" ? "也不强求" : "有些失望，倒也没多说"}。` }],
+      logs: [{ t: "sys", text: `  ✦ 推辞了${name}的「${agenda.label}」` }],
     };
   }
   const fact = (摘要) => ({ id: `rdv_agenda_${rdv.id}`, 摘要, 标签: "赴约", 知晓者: [{ name, 途径: "亲历" }] });
@@ -268,7 +268,7 @@ export function settleAgenda(state, rdvId, choice) {
         },
       },
       logs: [
-        { t: "sys", text: `  你应下了。${name}把${item}交到你手里：「捎到${toDistrict}，交给${to}，可别弄丢了。」` },
+        { t: "sys", text: `  ✦ 接下托付：把${item}捎到${toDistrict}交给${to}` },
         { t: "item", text: `  📦 「${itemName}」已入行囊。到${toDistrict}找${to}，点${to}的「对话」即可交付，酬银${reward}两。` },
       ],
     };
@@ -282,7 +282,7 @@ export function settleAgenda(state, rdvId, choice) {
         varTree: (prev) => registerFact(aff(2)(markAgenda(rdv.id, "done")(prev)), fact(`${name}在赴约时当面送了主角「${item.name}」。`), time),
       },
       logs: [
-        { t: "sys", text: `  ${name}把「${item.name}」塞到你手里，${pron}说这是一点心意。` },
+        { t: "sys", text: `  ✦ 收下${name}所赠「${item.name}」` },
         { t: "item", text: `  🎁 「${item.name}」已入行囊。` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
@@ -297,21 +297,21 @@ export function settleAgenda(state, rdvId, choice) {
         varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${rdv.district}${spot}走了一个时辰，说了好些话。`), time),
       },
       logs: [
-        { t: "desc", text: `  你随${name}往${spot}去，一路说着闲话，不觉过了一个时辰。` },
+        { t: "sys", text: `  ✦ 与${name}同游${rdv.district}${spot}，耗一个时辰` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
     };
   }
   if (agenda.kind === "spar") {
     // 不在这里记「切磋过了」：确认框可以取消，打完由 completeSparAgenda 落账（Devin Review）
-    return { logs: [{ t: "sys", text: `  ${name}拉开架势：「点到为止，来吧。」` }], sparNpc: npc, sparAgendaId: rdv.id };
+    return { logs: [{ t: "sys", text: `  ✦ 应下${name}的切磋` }], sparNpc: npc, sparAgendaId: rdv.id };
   }
   // wares
   const offer = scene.offer;
   if (!offer) {
-    return { changes: { varTree: markAgenda(rdv.id, "done") }, logs: [{ t: "sys", text: `  ${name}翻了翻行囊，那件货已经出手了，只好赔笑说下回再留给你。` }] };
+    return { changes: { varTree: markAgenda(rdv.id, "done") }, logs: [{ t: "sys", text: `  ${name}那件货已经不在了` }] };
   }
-  if ((Number(state?.char?.money) || 0) < offer.price) return { logs: [{ t: "sys", text: `  你摸了摸钱袋，凑不出${offer.price}两。` }] };
+  if ((Number(state?.char?.money) || 0) < offer.price) return { logs: [{ t: "sys", text: `  银两不足${offer.price}两` }] };
   return {
     changes: {
       char: updateField("char", add("char.money", -offer.price)),
@@ -320,7 +320,7 @@ export function settleAgenda(state, rdvId, choice) {
     },
     logs: [
       { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
-      { t: "sys", text: `  ${name}把货递过来：「这个价，也就是你。」` },
+      { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」` },
     ],
   };
 }
@@ -365,7 +365,7 @@ export function errandDeliveryResult(state, npc) {
       },
     },
     logs: [
-      { t: "sys", text: `  你把${errand.from}托付的${errand.item}交到${errand.to}手上，这趟差事办完了。` },
+      { t: "sys", text: `  ✦ 托付交割：${errand.from}的${errand.item}已交到${errand.to}手上` },
       { t: "item", text: `  💰 酬银 +${errand.reward}` },
       ...(fromDelta > 0 ? [{ t: "affection", text: `  💗 ${errand.from} 好感度 +${fromDelta}（托付办妥）` }] : []),
     ],

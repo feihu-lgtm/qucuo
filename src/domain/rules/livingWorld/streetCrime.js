@@ -16,6 +16,7 @@ import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../d
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
+import { afterAffection, temperamentById, temperamentOf } from "./temperament.js";
 
 // seedCue 是喂给说书人的结构化事实，不是成品正文。
 export const CRIME_TYPES = Object.freeze([
@@ -34,6 +35,8 @@ export const CRIME_CHOICES = Object.freeze({
   BRAVE: "brave", STANDBY: "standby", ABET: "abet", PARLEY_REASON: "parley_reason", PARLEY_PAY: "parley_pay",
   // 借刀：请旁人出手
   BORROW: "borrow", BORROW_TALK: "borrow_talk", BORROW_WATCH: "borrow_watch", BORROW_JOIN: "borrow_join",
+  // 借刀事后：道谢、酬谢、与他攀谈、作罢
+  AFTER_THANK: "after_thank", AFTER_PAY: "after_pay", AFTER_TALK: "after_talk", AFTER_SKIP: "after_skip",
 });
 const BASE_CHANCE = 0.07;
 const CRIME_REP_GAIN = 3;
@@ -188,8 +191,10 @@ export function borrowCandidates(state, active) {
       && isNpcVisibleInInnerRoom(active.district, active.inner ?? null, n))
     .map((n) => {
       const aff = Number(state?.varTree?.角色?.[n.name]?.好感度) || 0;
-      const raw = 0.2 + ((Number(sp.魅力) || 0) + (Number(sp.智谋) || 0) - 10) * 0.04 + clampNum(aff, -50, 100) / 200 + (levelOf(n) - perpLv) * 0.05;
-      return { name: n.name, odds: Math.round(clampNum(raw, 0.05, 0.9) * 20) / 20, status: tried[n.name] || "untried" };
+      // 性情：嫉恶如仇的几乎不用开口，胆小怕事的最难请
+      const temper = temperamentOf(n);
+      const raw = 0.2 + temper.oddsMod + ((Number(sp.魅力) || 0) + (Number(sp.智谋) || 0) - 10) * 0.04 + clampNum(aff, -50, 100) / 200 + (levelOf(n) - perpLv) * 0.05;
+      return { name: n.name, odds: Math.round(clampNum(raw, 0.05, 0.95) * 20) / 20, status: tried[n.name] || "untried", temper: temper.label };
     });
 }
 
@@ -202,27 +207,72 @@ export function borrowMarkResult(active, helperName, status) {
   return {
     changes: { varTree: withLedger((l) => ({ ...l, active: l.active && l.active.id === active.id ? { ...l.active, borrow: { ...(l.active.borrow || {}), [helperName]: status } } : l.active })) },
     logs: [{ t: "sys", text: status === "won"
-      ? `  ${helperName}点了点头：「这口气我替你出。」`
-      : status === "failed" ? `  ${helperName}摆摆手，不愿蹚这趟浑水。（还可当面再说一回）` : `  ${helperName}到底没被说动。` }],
+      ? `  ✦ ${helperName}答应出手（可看他出手，或与他同去）`
+      : status === "failed" ? `  ${helperName}没有答应（还可当面说服一回）` : `  ${helperName}没被说动` }],
   };
 }
 
-// 当面说服的题面（PersuasionScreen 同任务说服一套）：心结是怕惹祸上身
+// 当面说服的题面（PersuasionScreen 同任务说服一套）：心结与突破口随此人性情走
 export function borrowPersuadeSpec(state, active, helperName) {
   const helper = (state?.room?.npcs || []).find((n) => n?.name === helperName) || { name: helperName };
   const aff = Number(state?.varTree?.角色?.[helperName]?.好感度) || 0;
-  const group = OUTLAW_BY_ID[active.outlaw];
+  const temper = temperamentOf(helper);
   return {
     who: helperName,
-    knot: `怕惹祸上身，和${group ? group.label : active.perp}结下梁子`,
-    opening: `${active.perp}那号人，谁惹得起？你自己怎么不上？`,
-    keys: [
-      { id: "k1", hint: `说${active.perp}欺人太甚，今日不管明日就轮到别人`, need: null },
-      { id: "k2", hint: `许他事后一份人情或酬谢`, need: null },
-      { id: "k3", hint: `点出${active.victim}与他同在一地、抬头不见低头见`, need: null },
+    knot: `${temper.label}：${temper.knot}`,
+    opening: temper.opening,
+    keys: temper.keys(active),
+    resistance: aff >= 40 ? Math.max(1, temper.resistance - 1) : temper.resistance,
+    bribe: Math.max(10, Math.round(15 * Math.max(1, levelOf(helper)) * temper.bribeMul)),
+  };
+}
+
+// 事后：出手的人还在跟前、还没过一个时辰，就有一桩「谢不谢」等你表态
+export const AFTERMATH_HOURS = 2;
+export function aftermathScene(state) {
+  const a = ledgerOf(state).aftermath;
+  if (!a || a.district !== state?.room?.name) return null;
+  if ((Number(state?.time) || 0) - (Number(a.since) || 0) > AFTERMATH_HOURS) return null;
+  if (!(state?.room?.npcs || []).some((n) => n?.name === a.helper && isNpcVisibleInInnerRoom(a.district, state?.innerRoomName ?? null, n))) return null;
+  const temper = temperamentById(a.temper);
+  return { ...a, temperLabel: temper.label, affordable: (Number(state?.char?.money) || 0) >= a.price };
+}
+
+// 表态：道谢、酬谢（实扣银两）、与他攀谈（转去真对话，好感照道谢算）、作罢
+export function settleAftermath(state, choice) {
+  const a = aftermathScene(state);
+  if (!a) return null;
+  const kind = choice === "pay" ? "pay" : choice === "skip" ? "skip" : "thank";
+  if (kind === "pay" && !a.affordable) return { logs: [{ t: "sys", text: `  银两不足${a.price}两` }] };
+  const delta = afterAffection(a.temper, kind);
+  const fact = {
+    thank: `你向${a.helper}道谢`,
+    pay: `你付给${a.helper}${a.price}两，作${a.win ? "酬谢" : "汤药钱"}`,
+    skip: `你没有表示，转身离开`,
+  }[kind];
+  const temper = temperamentById(a.temper);
+  const key = `crime:${a.crimeId}:after:${kind}`;
+  return {
+    changes: {
+      varTree: (prev) => {
+        const world = prev?.世界 || {};
+        const ledger = world.市井恶行 || {};
+        const 角色 = { ...(prev?.角色 || {}) };
+        if (delta) 角色[a.helper] = { ...(角色[a.helper] || {}), 好感度: Math.max(-100, Math.min(100, (Number(角色[a.helper]?.好感度) || 0) + delta)) };
+        return { ...(prev || {}), 角色, 世界: { ...world, 市井恶行: { ...ledger, aftermath: null } } };
+      },
+      ...(kind === "pay" ? { char: updateField("char", add("char.money", -a.price)) } : {}),
+    },
+    // 事实行先落，两人这一来一往的对话交说书人现写（零预制台词）
+    logs: [
+      { t: "sys", text: `  ✦ ${fact}`, fillKey: key, fillSlot: 0 },
+      ...(kind === "pay" ? [{ t: "item", text: `  💰 银两 −${a.price}` }] : []),
+      ...(delta ? [{ t: "affection", text: `  ${delta > 0 ? "💗" : "💔"} ${a.helper} 好感度 ${delta > 0 ? "+" : ""}${delta}` }] : []),
     ],
-    resistance: aff >= 40 ? 1 : 2,
-    bribe: Math.max(10, Math.round(15 * Math.max(1, levelOf(helper)))),
+    crimeNarration: { key, request: {
+      sys: "你是曲措乡的说书人。一桩市井恶行刚由旁人出手了结，下面是主角事后的表示，事实由系统定好。用白话古文写一段四十到九十字：主角怎么表示，出手之人怎么回应，回应贴着他的性情与这一架的胜负。不改事实，不写任何数字，不用冒号破折号，人物开口一律用直角引号「」直接包住原话。主角称「你」。只输出正文。",
+      user: [`出手之人：${a.helper}，性情${temper.label}（${temper.knot}）`, `这一架：${a.win ? "他赢了" : "他输了"}`, `主角的表示：${fact}`, kind === "skip" ? "主角没有道谢，他对此有些在意" : ""].filter(Boolean).join("\n"),
+    } },
   };
 }
 
@@ -238,14 +288,14 @@ export function proxyBout(active, { helperNpc = null, perpNpc = null } = {}) {
 export function parleyFailedResult(active) {
   return {
     changes: { varTree: withLedger((l) => ({ ...l, active: l.active && l.active.id === active.id ? { ...l.active, parley: "failed" } : l.active })) },
-    logs: [{ t: "sys", text: `  你上前说和，${active.perp}不吃这一套，冷笑一声亮出了兵刃，这一架躲不过了。` }],
+    logs: [{ t: "sys", text: `  说和不成：${active.perp}翻脸，只能迎战` }],
   };
 }
 
 const backfillKeyOf = (active) => `crime:${active.id}`;
 
 // 说书人现场一段的请求：事实种子 + 双方人设；成品不预制。
-export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "", peaceful = false } = {}) {
+export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "", peaceful = false, helper = null } = {}) {
   const type = CRIME_BY_ID[active?.type];
   const group = OUTLAW_BY_ID[active?.outlaw];
   const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
@@ -260,6 +310,7 @@ export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null
     group ? `行凶者出身：${group.label}，${group.lore}` : "",
     persona(victimNpc, "受害者"),
     outcomeFact ? `收场：${outcomeFact}` : "",
+    helper ? `出手之人：${helper.name}，性情${helper.temper}（${helper.knot}），这一架${helper.won ? "赢了" : "输了"}。末尾另写一两句他收势后走到主角跟前说的话，贴着他的性情与胜负，原话用直角引号「」包住。` : "",
   ].filter(Boolean).join("\n");
   return { sys, user };
 }
@@ -454,6 +505,12 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
     fact = `你袖手旁观。${bout.fact}`;
   }
 
+  // 借刀：出手之后他先开口说一句，事后留一桩「谢不谢」等你表态（底部抉择条）
+  const helperFought = helper && (out === "proxy_win" || out === "proxy_lose" || out === "brave_win" || out === "brave_lose");
+  const helperNpc = helperFought ? npcs.find((n) => n?.name === helper) || { name: helper } : null;
+  const helperTemper = helperNpc ? temperamentOf(helperNpc) : null;
+  const helperWon = out === "proxy_win" || out === "brave_win";
+  const aftermath = helperNpc ? { crimeId: active.id, helper, win: helperWon, temper: helperTemper.id, district: active.district, since: time, price: Math.max(10, 10 * Math.max(1, levelOf(helperNpc))) } : null;
   const day = calendarOf(time).day;
   if (active.parley === "failed" && out.startsWith("brave_")) fact = `你说和不成，${fact}`;
   if (helper && out.startsWith("brave_")) fact = `你与${helper}并肩出手，${fact.replace(/^你/, "")}`;
@@ -465,6 +522,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
       varTree: (prev) => {
         const next = withLedger((l) => ({
           ...l, active: null,
+          ...(aftermath ? { aftermath } : {}),
           grudges: parleyed ? (l.grudges || []) : [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
           ...(unlock ? { 门路: [...new Set([...(l.门路 || []), unlock])] } : {}),
         }))(prev);
@@ -483,7 +541,11 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
       ...(active.transient ? { room: (prev) => ({ ...prev, npcs: (prev?.npcs || []).filter((n) => n?.name !== active.perp) }) } : {}),
     },
     logs,
-    crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc, victimNpc, phase: "end", outcomeFact: fact, peaceful: parleyed }) },
+    // 出手之人收势后对主角说的那一两句，同这段收场一起交说书人现写（只给性情与胜负，零预制台词）
+    crimeNarration: { key, request: crimeNarrationRequest(active, {
+      perpNpc, victimNpc, phase: "end", outcomeFact: fact, peaceful: parleyed,
+      helper: helperNpc ? { name: helper, temper: helperTemper.label, knot: helperTemper.knot, won: helperWon } : null,
+    }) },
   };
 }
 
@@ -500,7 +562,25 @@ export const streetCrimeRule = {
   run(state, { firstRun, roomMap } = {}) {
     if (firstRun) return null;
     const active = ledgerOf(state).active;
-    if (!active) return maybeStartCrime(state);
+    if (!active) {
+      // 事后那一桩：人走了、换了地方或过了时限就悄悄收掉，但不吞掉本次抵达的新恶行判定
+      const staleAftermath = Boolean(ledgerOf(state).aftermath && !aftermathScene(state));
+      const started = maybeStartCrime(state);
+      if (!staleAftermath) return started;
+      const clearAftermath = withLedger((l) => ({ ...l, aftermath: null }));
+      if (!started) return { changes: { varTree: clearAftermath } };
+      const startVarTree = started.changes?.varTree;
+      return {
+        ...started,
+        changes: {
+          ...started.changes,
+          varTree: (prev) => {
+            const cleared = clearAftermath(prev);
+            return typeof startVarTree === "function" ? startVarTree(cleared) : cleared;
+          },
+        },
+      };
+    }
     // 玩家离开案发地，或超时未选：按袖手旁观收场
     const away = state?.room?.name !== active.district;
     if (!away && (Number(state.time) || 0) < active.until) return null;

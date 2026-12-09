@@ -9,6 +9,7 @@ const crimeKey = { current: null };
 vi.mock("../../store/crimeView.js", () => ({
   CRIME_CHOICES: { BRAVE: "brave", STANDBY: "standby", ABET: "abet" },
   selectCrimeChoiceKey: () => crimeKey.current,
+  selectAftermathKey: () => "",
 }));
 const { default: StreetCrimeCard } = await import("./StreetCrimeCard.jsx");
 

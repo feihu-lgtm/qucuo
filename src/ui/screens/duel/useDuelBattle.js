@@ -303,7 +303,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
       const step = npcCanBreak(npc) && finalNpcHp > 0 ? npcBreakStep({ heartFire: nextNHeart, hpRatio: finalNpcHp / npcHp[1], omen: npcOmen, used: npcBreakUsed }) : "none";
       if (step === "omen") {
         setNpcOmen(true);
-        result.notes.push(`${npc.name}眼底透出一线赤光，气势陡然一沉`);
+        result.notes.push(`${npc.name}示兆：心火已满，下一回合将破境`);
       } else if (step === "break") {
         const f = npcForm(npc);
         nextNForm = enterForm(f, { hpMax: npcHp[1] });

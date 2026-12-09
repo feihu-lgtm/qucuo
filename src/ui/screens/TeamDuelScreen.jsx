@@ -360,7 +360,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
       return;
     }
     setWithdrawAttempts((n) => n + 1);
-    handleResolve({ playerIdle: true, label: m.label, note: "你抽身欲走，被截住了" });
+    handleResolve({ playerIdle: true, label: m.label, note: "抽身未成：本回合空过" });
   };
 
   // BATTLE-3 双打破境：全队一排心火满、本场未破，给主角或同伴入相；气脉相通，场上己方真气补满

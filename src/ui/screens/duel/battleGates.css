@@ -11,9 +11,7 @@
 .bg-gate:focus-visible, .bg-card:focus-visible, .bg-back:focus-visible, .bg-tab:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
 .bg-gate-name { font-size: var(--fs-md); letter-spacing: 4px; }
 .bg-gate-sub { font-size: var(--fs-xs); color: var(--text-dim); }
-.bg-gate[data-tone="good"] .bg-gate-sub, .bg-card[data-tone="good"] .bg-card-eff { color: var(--good); }
-.bg-gate[data-tone="warn"] .bg-gate-sub, .bg-card[data-tone="warn"] .bg-card-eff { color: var(--warn); }
-.bg-gate[data-tone="bad"] .bg-gate-sub, .bg-card[data-tone="bad"] .bg-card-eff { color: var(--accent); }
+/* 成算色调走全局 .odds-text（panels.css）：七成以上泥金流光、四到七成暖黄 */
 
 @keyframes bg-swap-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .bg-gates, .bg-panel { animation: bg-swap-in 180ms var(--ease-out, ease-out) both; }

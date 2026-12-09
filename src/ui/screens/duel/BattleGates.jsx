@@ -7,7 +7,8 @@ import "./battleGates.css";
 const TABS = ["丹药", "膳食"];
 const pct = (v) => `${Math.round((Number(v) || 0) * 100)}%`;
 export const oddsText = (odds) => (odds >= 1 ? "必成" : `约${Math.max(1, Math.round(odds * 10))}成`);
-const oddsTone = (odds) => (odds >= 0.8 ? "good" : odds >= 0.4 ? "warn" : "bad");
+// 成算色调与恶行抉择条同一口径：七成以上泥金流光，四到七成暖黄
+const oddsTone = (odds) => (odds >= 0.7 ? "gold" : odds >= 0.4 ? "warm" : "plain");
 
 function effectBits(eff) {
   return [
@@ -51,7 +52,8 @@ export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUse
         </button>
         <button type="button" className="bg-gate" disabled={!w.allowed} data-tone={w.allowed && w.label === "抽身" ? oddsTone(w.baseOdds) : undefined}
           onClick={() => open("withdraw")} title={w.allowed ? "" : w.reason}>
-          <span className="bg-gate-name">{w.label || "抽身"}</span><span className="bg-gate-sub">{wSub}</span>
+          <span className="bg-gate-name">{w.label || "抽身"}</span>
+          <span className="bg-gate-sub"><span className="odds-text" data-tone={w.allowed && w.label === "抽身" ? oddsTone(w.baseOdds) : "plain"}>{wSub}</span></span>
         </button>
       </div>
     );
@@ -117,7 +119,7 @@ export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUse
             <button key={key} type="button" className="bg-card" data-armed={armed === key} data-tone={m.id === "yield" ? undefined : oddsTone(m.odds)}
               onClick={() => confirm(key, () => onWithdraw?.(m.id))}>
               <span className="bg-card-name">{m.label}</span>
-              <span className="bg-card-eff">{m.id === "yield" ? "切磋点到为止" : `成算 ${oddsText(m.odds)}`}</span>
+              <span className="bg-card-eff"><span className="odds-text" data-tone={m.id === "yield" ? "plain" : oddsTone(m.odds)}>{m.id === "yield" ? "切磋点到为止" : `成算 ${oddsText(m.odds)}`}</span></span>
               <span className="bg-card-foot">{armed === key ? "再点一下动身" : m.cost}</span>
             </button>
           );
