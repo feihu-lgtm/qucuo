@@ -18,6 +18,9 @@
    已知不一致（保持现状）：--bp-compact-max 是 768px，宽度恰好 768px 时紧凑布局的规则生效，
    而 isMobile 为否。改动会改变该宽度下的显示，记作遗留项。 */
 :root {
+  /* 首页焦点锁定构图兜底值：yuanStageLayout.js 运行时写到 .start-screen-root 上覆盖 */
+  --start-bg-size: cover;
+  --start-bg-pos: center;
   color-scheme: dark;
   /* GameLayout 按字号设置内联覆盖，CSS 里用来抵消 zoom。 */
   --ui-scale: 1;

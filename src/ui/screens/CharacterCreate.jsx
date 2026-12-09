@@ -12,6 +12,7 @@ import StatAllocator from "./StatAllocator.jsx";
 import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
+import { readStartBgMode, startBgStyle } from "./startBgMode.js";
 import {
   applyBodyPreset,
   getPortraitPreset,
@@ -184,7 +185,7 @@ export default function CharacterCreate({ onConfirm }) {
 
   return (
     <div className="character-create-root" data-theme="night">
-      <div className="entry-backdrop" data-dim="deep" style={backdropStyle} />
+      <div className="entry-backdrop" data-dim="deep" style={backdropStyle()} />
       <div className={`character-create-card${step === "appearance" ? " character-create-card--wide" : ""}`} data-step={step}>
         <div className="character-create-title">初入江湖</div>
         <div className="character-create-sub">报上名号，方好行走曲措乡。</div>
@@ -351,4 +352,5 @@ export default function CharacterCreate({ onConfirm }) {
 }
 
 // 背景卷轴要读 BASE_URL，只这一处留在 JS 里；整屏定位在 tokens.css 的 .character-create-root。
-const backdropStyle = { backgroundImage: `url('${BASE}start-bg.webp')` };
+// 创角背景随首页「色 / 不色」选择（同一个 localStorage 键，默认不色 start-bg.png），保持 data-dim="deep" 压暗
+const backdropStyle = () => startBgStyle(readStartBgMode());
