@@ -24,7 +24,8 @@ describe("首页触屏热区", () => {
     expect(num(b, /\.start-screen-corner-status \{ gap:\s*(\d+)px !important/)).toBeGreaterThan(0);
     expect(num(b, /\.start-screen-corner-status \{ padding-top:\s*(\d+)px !important/)).toBeGreaterThan(0);
     expect(b).toMatch(/\.start-screen-footer,\s*\n\s*\.start-screen-corner-status \{ gap:/);
-    expect(b).toMatch(/\.start-bg-toggle-btn \{[^}]*min-height:\s*44px/);
+    expect(b).toMatch(/\.start-bg-toggle \{[^}]*min-height:\s*44px/);
+    expect(CSS).not.toMatch(/\.start-bg-toggle-btn/); // 旧双段子按钮样式已清理
   });
 
   it("矮横屏菜单行压缩到 44px 起，极矮横屏收起副题，一屏放下", () => {

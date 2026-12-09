@@ -1349,7 +1349,7 @@
 }
 .entry-backdrop[data-dim="deep"]::after { background: rgba(12, 11, 9, 0.72); }
 
-/* 首页两版背景（色 / 不色）叠放，切换时交叉淡入淡出，不黑屏闪烁；首页压暗调轻，让元朵朵看得清 */
+/* 首页两版背景（classic / sensual）叠放，切换时交叉淡入淡出，不黑屏闪烁；首页压暗调轻，让元朵朵看得清 */
 .start-screen-backdrop {
   opacity: 0;
   transition: opacity 0.6s ease;
@@ -1360,7 +1360,7 @@
 .start-screen-backdrop[data-on="true"] { opacity: 1; }
 .start-screen-backdrop::after { background: rgba(12, 11, 9, 0.20); }
 
-/* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在不色首图上，首帧画好才淡入；切色版淡出并停播 */
+/* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在 classic 首图上，首帧画好才淡入；切到 sensual 淡出并停播 */
 .start-live-stage { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
 .start-live-stage[data-ready="true"][data-active="true"] { opacity: 1; }
 .start-live-stage[data-active="false"] { transition-duration: 0.6s; }
@@ -1373,7 +1373,7 @@
   .start-live-stage { left: min(400px, 100%); }
 }
 
-/* 右下角「色 / 不色」：半透明暗底细边胶囊，两个文字按钮，当前项亮字 */
+/* 右下角「切换」：单个半透明暗底细边胶囊按钮，在两版首页画面之间往返 */
 .start-bg-toggle {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -1381,30 +1381,23 @@
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
+  justify-content: center;
+  min-width: 44px;
+  padding: 7px 16px;
   border: 1px solid var(--hairline);
   border-radius: 2px;
   background: rgba(12, 11, 9, 0.55);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-}
-.start-bg-toggle-btn {
-  min-width: 44px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
   color: var(--text-dim);
   font: inherit;
   font-size: var(--fs-sm);
   letter-spacing: 2px;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
-.start-bg-toggle-btn:hover { color: var(--text); }
-.start-bg-toggle-btn[data-active] { color: var(--ink-text); background: var(--bg-raise); cursor: default; }
-.start-bg-toggle-btn:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 1px; }
+.start-bg-toggle:hover { color: var(--text); border-color: var(--border); }
+.start-bg-toggle:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 2px; }
 
 /* 开场动画：全屏墨黑底，淡入；视频铺满视口；右下角克制的「跳过」 */
 .start-intro {
@@ -1655,7 +1648,7 @@
 
 @media (max-width: 767px) {
   .start-screen-content { width: 100%; border-right: none; }
-  /* 窄屏：「色 / 不色」不浮在主菜单上，排进内容流最底、居中（侧板底部已留安全区） */
+  /* 窄屏：「切换」不浮在主菜单上，排进内容流最底、居中（侧板底部已留安全区） */
   .start-bg-toggle { position: relative; right: auto; bottom: auto; display: flex; width: max-content; margin: 12px auto 0; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -1712,7 +1705,7 @@
    改成链接自身带 6px 内边距的实心盒子：可点区就是它的盒子，排版保证盒子互不重叠，行与行、项与项之间再留 2px 空隙。
    下划线改用 text-decoration 贴着文字，不随内边距下移。startScreenHitArea.test.js 核对这组数。 */
 @media (pointer: coarse), (max-width: 767px), (orientation: landscape) and (max-height: 520px) {
-  .start-bg-toggle-btn { min-width: 56px; min-height: 44px; }
+  .start-bg-toggle { min-width: 72px; min-height: 44px; }
   .start-screen-footer,
   .start-screen-corner-status { gap: 2px !important; }
   .start-screen-corner-status { padding-top: 2px !important; }

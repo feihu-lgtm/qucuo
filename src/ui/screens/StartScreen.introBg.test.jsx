@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 首页元朵朵花池双版首图（默认不色）+ 右下「色 / 不色」切换 + 点「开始游戏」全屏开场原片。
+// 首页元朵朵花池双版首图（默认 classic）+ 右下单个「切换」按钮 + 点「开始游戏」全屏开场原片。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,7 +23,7 @@ const mountStart = (onStart = vi.fn()) => {
   return onStart;
 };
 const shown = () => host.querySelector('.start-screen-backdrop[data-on="true"]');
-const toggleBtn = (mode) => host.querySelector(`.start-bg-toggle-btn[data-mode="${mode}"]`);
+const switchBtn = () => host.querySelector("button.start-bg-toggle");
 const flush = async () => { for (let i = 0; i < 5; i += 1) await act(async () => { await Promise.resolve(); }); };
 const waitFor = async (sel) => { for (let i = 0; i < 30 && !document.querySelector(sel); i += 1) await flush(); return document.querySelector(sel); };
 
@@ -38,7 +38,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); });
 
 describe("startBgMode 工具", () => {
-  it("默认不色 classic → start-bg.png；色 sensual → start-bg-sensual.png；路径走 BASE", () => {
+  it("默认 classic → start-bg.png；sensual → start-bg-sensual.png；路径走 BASE", () => {
     expect(DEFAULT_START_BG_MODE).toBe("classic");
     expect(readStartBgMode()).toBe("classic");
     expect(startBgUrl("classic")).toBe(`${BASE}start-bg.png`);
@@ -60,43 +60,76 @@ describe("startBgMode 工具", () => {
   });
 });
 
-describe("首页「色 / 不色」", () => {
-  it("默认显示不色版、高亮「不色」；点「色」切到色版并记住；两层背景都走 BASE", () => {
+describe("首页「切换」按钮", () => {
+  it("默认 classic；单个按钮，文案「切换」，中性 aria-label / title；点击往返两版背景并写入 localStorage", () => {
     mountStart();
-    const group = host.querySelector('.start-bg-toggle[role="group"]');
-    expect(group).toBeTruthy();
-    expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["色", "不色"]);
+    const btn = switchBtn();
+    expect(btn).toBeTruthy();
+    expect(host.querySelectorAll("button.start-bg-toggle")).toHaveLength(1);
+    expect(host.querySelector('.start-bg-toggle[role="group"]')).toBeNull();
+    expect(btn.getAttribute("type")).toBe("button");
+    expect(btn.textContent).toBe("切换");
+    expect(btn.getAttribute("aria-label")).toBe("切换首页画面");
+    expect(btn.getAttribute("title")).toBe("切换首页画面");
+    expect(btn.getAttribute("aria-pressed")).toBe("false");
     expect(shown().dataset.bg).toBe("classic");
     expect(shown().style.backgroundImage).toContain(`${BASE}start-bg.png`);
-    expect(toggleBtn("classic").getAttribute("aria-pressed")).toBe("true");
-    act(() => toggleBtn("sensual").click());
+
+    act(() => btn.click());
     expect(shown().dataset.bg).toBe("sensual");
     expect(shown().style.backgroundImage).toContain(`${BASE}start-bg-sensual.png`);
     expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("sensual");
+    expect(switchBtn().getAttribute("aria-pressed")).toBe("true");
+    expect(switchBtn().textContent).toBe("切换");
+
+    act(() => switchBtn().click());
+    expect(shown().dataset.bg).toBe("classic");
+    expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("classic");
+    expect(switchBtn().getAttribute("aria-pressed")).toBe("false");
     // 两层叠放，切换只换 data-on（交叉淡入），不卸载图层
     expect(host.querySelectorAll(".start-screen-backdrop")).toHaveLength(2);
   });
-  it("记住的色版：再进首页直接显示色版；localStorage 不可用时照样渲染默认不色", () => {
+  it("页面可见文案、aria-label、title 里没有旧的二选一字样（中英两种模式）", () => {
+    const banned = /色|Allure|Classic/;
+    for (const lang of ["zh", "en"]) {
+      window.localStorage.setItem("qucuo.entryLang", lang);
+      act(() => root.unmount());
+      root = createRoot(host);
+      mountStart();
+      expect(host.textContent, lang).not.toMatch(banned);
+      for (const el of host.querySelectorAll("[aria-label], [title]")) {
+        expect(`${el.getAttribute("aria-label") || ""}${el.getAttribute("title") || ""}`, lang).not.toMatch(banned);
+      }
+    }
+    expect(switchBtn().textContent).toBe("Switch");
+    expect(switchBtn().getAttribute("aria-label")).toBe("Switch scene");
+    expect(switchBtn().getAttribute("title")).toBe("Switch scene");
+  });
+  it("记住的 sensual：再进首页直接显示 sensual；localStorage 不可用时照样渲染默认 classic", () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "sensual");
     mountStart();
     expect(shown().dataset.bg).toBe("sensual");
+    expect(switchBtn().getAttribute("aria-pressed")).toBe("true");
     act(() => root.unmount());
     root = createRoot(host);
     vi.spyOn(Storage.prototype, "getItem").mockImplementation((k) => { if (k === START_BG_MODE_KEY) throw new Error("x"); return null; });
     mountStart();
     expect(shown().dataset.bg).toBe("classic");
   });
-  it("英文模式：Allure / Classic 与 aria 文案", () => {
+  it("文案：中英键一致，旧键已清理，SSR 输出单个按钮", () => {
     const html = renderToStaticMarkup(<StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={() => {}} onExit={() => {}} />);
-    expect(html).toMatch(/class="start-bg-toggle" role="group" aria-label="[^"]+"/);
-    expect(ENTRY_COPY.en).toMatchObject({ bgSensual: "Allure", bgClassic: "Classic", introSkip: "Skip" });
-    expect(ENTRY_COPY.zh).toMatchObject({ bgSensual: "色", bgClassic: "不色", introSkip: "跳过" });
+    expect(html).toMatch(/<button type="button" class="start-bg-toggle" data-mode="classic" aria-pressed="false" aria-label="[^"]+" title="[^"]+">[^<]+<\/button>/);
+    expect(ENTRY_COPY.zh).toMatchObject({ bgSwitch: "切换", bgSwitchLabel: "切换首页画面", introSkip: "跳过" });
+    expect(ENTRY_COPY.en).toMatchObject({ bgSwitch: "Switch", bgSwitchLabel: "Switch scene", introSkip: "Skip" });
+    for (const lang of ["zh", "en"]) {
+      for (const dead of ["bgModeAria", "bgModeTitle", "bgSensual", "bgClassic"]) expect(ENTRY_COPY[lang], `${lang}.${dead}`).not.toHaveProperty(dead);
+    }
     expect(Object.keys(ENTRY_COPY.zh).sort()).toEqual(Object.keys(ENTRY_COPY.en).sort());
   });
 });
 
 describe("创角背景同步", () => {
-  it("默认 start-bg.png；首页选了色版则读 start-bg-sensual.png；保持深压暗", () => {
+  it("默认 start-bg.png；首页切到 sensual 后创角读 start-bg-sensual.png、切回读 start-bg.png；保持深压暗", () => {
     const bgOf = () => {
       const html = renderToStaticMarkup(<CharacterCreate onConfirm={() => {}} />);
       return html.match(/class="entry-backdrop" data-dim="deep" style="([^"]+)"/)?.[1] || "";
@@ -104,11 +137,18 @@ describe("创角背景同步", () => {
     expect(bgOf()).toContain(`${BASE}start-bg.png`);
     writeStartBgMode("sensual");
     expect(bgOf()).toContain(`${BASE}start-bg-sensual.png`);
+    // 经首页按钮切换，创角同步
+    window.localStorage.removeItem(START_BG_MODE_KEY);
+    mountStart();
+    act(() => switchBtn().click());
+    expect(bgOf()).toContain(`${BASE}start-bg-sensual.png`);
+    act(() => switchBtn().click());
+    expect(bgOf()).toContain(`${BASE}start-bg.png`);
   });
 });
 
 describe("开始游戏 → 全屏开场原片", () => {
-  it("点「开始游戏」渲染动画层（原片 + 不色首图做海报、playsInline、preload）；播完调 onStart 且只一次", async () => {
+  it("点「开始游戏」渲染动画层（原片 + classic 首图做海报、playsInline、preload）；播完调 onStart 且只一次", async () => {
     const onStart = mountStart();
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent.includes("开始游戏")).click());
     const video = await waitFor(".start-intro video");

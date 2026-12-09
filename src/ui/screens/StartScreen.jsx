@@ -22,7 +22,7 @@ const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
 const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
 const StartIntro = lazy(() => import("./StartIntro.jsx"));
-// 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露静态不色首图，动态层就绪后淡入。
+// 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露 classic 静态首图，动态层就绪后淡入。
 // 分块拿不到（断网、404、旧页面）时回退空组件：报错点名了本分块时 preloadErrorFallback 不刷新、错误落到这里的 catch；
 // 报错不带 URL（Safari）时它按核心分块刷新一次并 preventDefault，vite 此时返回 undefined，同样由下面的 then 回退
 const NoLiveStage = () => null;
@@ -76,7 +76,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const [showGallery, setShowGallery] = useState(false); // 全图图鉴（懒加载）
   const [slots, setSlots] = useState([]);
   const [panel, setPanel] = useState(null); // null 主菜单 / "load" 选存档
-  // 首图「色 / 不色」两版（localStorage qucuo.startBgMode，默认不色 classic），与创角背景同一来源
+  // 首图两版背景（localStorage qucuo.startBgMode，默认 classic），与创角背景同一来源
   const [bgMode, setBgMode] = useStartBgMode();
   // 点「开始游戏」：先放全屏开场动画，播完 / 跳过 / 出错再进创角；系统要求减少动效时直接进
   const [showIntro, setShowIntro] = useState(false);
@@ -91,8 +91,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const stage = useMemo(() => layoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   const rootStyle = useMemo(() => ({ ...styles.container, ...stageBgVars(stage.layout) }), [stage]);
   const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
-  // 动态层按需加载：只有「不色 + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
-  // 一旦挂上就常驻（切色版只停播不卸载，切回立即恢复）
+  // 动态层按需加载：只有「classic + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
+  // 一旦挂上就常驻（切到 sensual 只停播不卸载，切回立即恢复）
   const [liveCapable] = useState(webglAvailable);
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   useEffect(() => subscribeReducedMotion(setReducedMotion), []);
@@ -182,7 +182,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       {/* 两版背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
       <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
       <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
-      {/* 不色版之上的动态花池；色版时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
+      {/* classic 之上的动态花池；切到 sensual 时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
       {liveMounted && (
         <OptionalLayerBoundary>
           <Suspense fallback={null}>
@@ -236,11 +236,19 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
             </span>
           </div>
         </div>
-        {/* 「色 / 不色」：桌面固定在右下角；手机与矮横屏排进内容流最底，一屏可见。克制的暗底细边胶囊，不用 emoji */}
-        <div className="start-bg-toggle" role="group" aria-label={t.bgModeAria} title={t.bgModeTitle}>
-          <button type="button" className="start-bg-toggle-btn" data-mode="sensual" aria-pressed={bgMode === "sensual"} data-active={bgMode === "sensual" ? "" : undefined} onClick={() => setBgMode("sensual")}>{t.bgSensual}</button>
-          <button type="button" className="start-bg-toggle-btn" data-mode="classic" aria-pressed={bgMode === "classic"} data-active={bgMode === "classic" ? "" : undefined} onClick={() => setBgMode("classic")}>{t.bgClassic}</button>
-        </div>
+        {/* 首页画面切换：单个「切换」按钮，在两版背景之间往返（classic ⇄ sensual）。桌面固定在右下角；
+            手机与矮横屏排进内容流最底，一屏可见。克制的暗底细边胶囊，不用 emoji。类名 start-bg-toggle 同时是动态层的点按排除名单 */}
+        <button
+          type="button"
+          className="start-bg-toggle"
+          data-mode={bgMode}
+          aria-pressed={bgMode === "sensual"}
+          aria-label={t.bgSwitchLabel}
+          title={t.bgSwitchLabel}
+          onClick={() => setBgMode(bgMode === "sensual" ? "classic" : "sensual")}
+        >
+          {t.bgSwitch}
+        </button>
       </div>
 
       {showIntro && (
