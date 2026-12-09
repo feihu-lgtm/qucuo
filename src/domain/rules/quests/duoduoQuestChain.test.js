@@ -50,13 +50,13 @@ describe("X7 元朵朵人设重塑与三段个人支线闭环", () => {
 
     const ip = ADVENTURER_POOL_IP.find((a) => a.id === DUODUO_COMPANION_ID);
     const core = CORE_COMPANION_BY_ID[DUODUO_COMPANION_ID];
-    expect(core.personaCore.inner).toContain("真少主");
-    expect(core.personaCore.valuationLens).toContain("文化意义");
+    expect(ip.personaCore.inner).toContain("真少主");
+    expect(ip.personaCore.valuationLens).toContain("文化意义");
     expect(core.sevenDims.智谋).toBe(3);
     expect(resolveEffectiveSevenDims(DUODUO_COMPANION_ID, {}).智谋).toBe(3);
     expect(resolveEffectiveSevenDims(DUODUO_COMPANION_ID, { [DUODUO_TRUE_HEIR_FLAG]: true }).智谋).toBe(7);
 
-    for (const txt of [core.tradeStyle, core.personaCore.surface, core.personaCore.inner, core.personaCore.valuationLens, ip.personality, ip.fullBio]) {
+    for (const txt of [ip.personality, ip.fullBio, ip.lifeHistory, ip.tradeStyle, ip.hobby, ip.likes]) {
       expect(AGE_WORD_RE.test(txt), txt).toBe(false);
     }
     expect(COMPANION_SHARED_PERKS.some((p) => p.id === DUODUO_TRUE_EYE_PERK_ID)).toBe(true);
