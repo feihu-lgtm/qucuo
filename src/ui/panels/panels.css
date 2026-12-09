@@ -1841,7 +1841,7 @@
   position: relative;
 }
 .footer-input-inner {
-  max-width: 44em;
+  max-width: var(--footer-col);
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -3313,3 +3313,182 @@
 .memory-book-when { margin-left: auto; color: var(--ink-dim-deep); }
 .memory-book-text { margin-top: 2px; }
 .memory-book-via { margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-dim-deep); }
+
+
+/* ── 底部一栏对齐（FOOTER-ALIGN）──────────────────────────────────────────────
+   抉择条（任务推进、行动抉择、市井恶行、赴约事务）、提示条、等待条、地上物件条与输入框共用一根版心：
+   底色仍铺满整宽，内容左右边缘一律对到输入栏的同一列（--footer-col），按钮列也从同一条竖线起排。
+   输入框随之拉宽。动效只做三件事：条目入场（淡入、上浮两像素、按钮逐个错开四十毫秒）、
+   按钮与输入框的状态过渡（边线、底色、阴影一百六十毫秒内渐变）、胶囊与 @ 菜单的轻缩放浮现；
+   全部在 prefers-reduced-motion 下关闭。 */
+/* 版心与动效变量定义在 tokens.css（所有 CSS 变量只在 tokens 定义一处），这里只用。 */
+.footer-action-bar,
+.footer-hint-bar,
+.footer-wait-bar,
+.ground-strip {
+  padding-left: max(var(--footer-gutter), calc((100% - var(--footer-col)) / 2));
+  padding-right: max(var(--footer-gutter), calc((100% - var(--footer-col)) / 2));
+  box-sizing: border-box;
+}
+.footer-input-bar {
+  padding-left: var(--footer-gutter);
+  padding-right: var(--footer-gutter);
+}
+/* 左侧标签占一根固定宽的列：各条按钮从同一条竖线起排，长标签（赴约事务）可占满一行后换行 */
+.footer-action-bar > .footer-choice-tag,
+.footer-action-bar > .footer-progress-tag,
+.ground-strip-label {
+  min-width: var(--footer-tag-col);
+}
+.footer-agenda-bar > .footer-choice-tag {
+  flex: 1 1 20em;
+  min-width: var(--footer-tag-col);
+  color: var(--text-sub);
+  line-height: 1.6;
+}
+.footer-agenda-bar > .footer-choice-group { margin-left: auto; }
+
+/* 入场：淡入、上浮两像素；按钮逐个错开 */
+@keyframes footer-bar-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes footer-chip-in {
+  from { opacity: 0; transform: translateY(2px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.footer-action-bar,
+.footer-hint-bar,
+.footer-wait-bar,
+.ground-strip {
+  animation: footer-bar-in var(--footer-slow) var(--footer-ease) both;
+}
+.footer-action-bar .quest-choice-btn,
+.footer-action-bar .quest-progress-btn,
+.ground-strip .ground-chip {
+  animation: footer-chip-in var(--footer-slow) var(--footer-ease) both;
+}
+.footer-action-bar .quest-choice-btn:nth-child(2), .footer-action-bar .quest-progress-btn:nth-child(2), .ground-strip .ground-chip:nth-child(2) { animation-delay: 40ms; }
+.footer-action-bar .quest-choice-btn:nth-child(3), .footer-action-bar .quest-progress-btn:nth-child(3), .ground-strip .ground-chip:nth-child(3) { animation-delay: 80ms; }
+.footer-action-bar .quest-choice-btn:nth-child(4), .footer-action-bar .quest-progress-btn:nth-child(4), .ground-strip .ground-chip:nth-child(4) { animation-delay: 120ms; }
+.footer-action-bar .quest-choice-btn:nth-child(n+5), .footer-action-bar .quest-progress-btn:nth-child(n+5), .ground-strip .ground-chip:nth-child(n+5) { animation-delay: 160ms; }
+
+/* 按钮：边线与底色渐变，悬停上提一像素，按下回落；键盘焦点一圈细线 */
+.quest-choice-btn,
+.quest-progress-btn,
+.ground-chip {
+  transition:
+    border-color var(--footer-fast) var(--footer-ease),
+    background-color var(--footer-fast) var(--footer-ease),
+    color var(--footer-fast) var(--footer-ease),
+    box-shadow var(--footer-fast) var(--footer-ease),
+    transform var(--footer-fast) var(--footer-ease);
+}
+.quest-choice-btn:hover:not(:disabled),
+.quest-progress-btn:hover,
+.ground-chip:hover {
+  transform: translateY(-1px);
+  background-color: color-mix(in srgb, var(--accent) 6%, var(--bg-item));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.quest-choice-btn:active:not(:disabled),
+.quest-progress-btn:active,
+.ground-chip:active {
+  transform: translateY(0);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+.quest-choice-btn:focus-visible,
+.quest-progress-btn:focus-visible,
+.ground-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* 输入框：聚焦时边线转深、外圈一层很淡的光晕 */
+.footer-input-box {
+  transition:
+    border-color var(--footer-fast) var(--footer-ease),
+    box-shadow var(--footer-slow) var(--footer-ease),
+    background-color var(--footer-fast) var(--footer-ease);
+}
+.footer-input-box:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--text-dim));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.footer-input-field::placeholder {
+  color: var(--text-dim);
+  opacity: 0.75;
+  transition: opacity var(--footer-slow) var(--footer-ease);
+}
+.footer-input-box:focus-within .footer-input-field::placeholder { opacity: 0.45; }
+.footer-at-btn { transition: color var(--footer-fast) var(--footer-ease), transform var(--footer-fast) var(--footer-ease); }
+.footer-at-btn:hover { color: var(--accent); }
+.footer-at-btn[data-active="true"] { transform: scale(1.06); }
+
+/* 胶囊浮现、@ 菜单从输入框处展开 */
+@keyframes footer-pop-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes footer-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.footer-capsule {
+  transform-origin: left center;
+  animation: footer-pop-in var(--footer-fast) var(--footer-ease) both;
+}
+.footer-capsule-clear { transition: color var(--footer-fast) var(--footer-ease); }
+.footer-capsule-clear:hover { color: var(--accent); }
+.footer-at-menu {
+  transform-origin: left bottom;
+  animation: footer-menu-in var(--footer-fast) var(--footer-ease) both;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.at-menu-item { transition: background-color var(--footer-fast) var(--footer-ease), color var(--footer-fast) var(--footer-ease); }
+
+/* 发送与打坐：可点与不可点之间渐变，按下回落 */
+.game-send-button,
+.game-meditate-button {
+  transition:
+    background-color var(--footer-fast) var(--footer-ease),
+    border-color var(--footer-fast) var(--footer-ease),
+    color var(--footer-fast) var(--footer-ease),
+    opacity var(--footer-slow) var(--footer-ease),
+    transform var(--footer-fast) var(--footer-ease),
+    box-shadow var(--footer-fast) var(--footer-ease);
+}
+.game-send-button[data-on="true"]:hover { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent); transform: translateY(-1px); }
+.game-send-button[data-on="true"]:active,
+.game-meditate-button:active:not(:disabled) { transform: translateY(0) scale(0.985); box-shadow: none; transition-duration: 60ms; }
+.game-send-button:focus-visible,
+.game-meditate-button:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* 等待条的圆点慢慢呼吸 */
+@keyframes footer-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.footer-wait-dot { animation: footer-breathe 1.6s ease-in-out infinite; }
+
+@media (max-width: 767px) {
+  :root { --footer-gutter: max(12px, env(safe-area-inset-left)); --footer-tag-col: 5.5em; }
+  .footer-action-bar,
+  .footer-hint-bar,
+  .footer-wait-bar,
+  .ground-strip {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-action-bar, .footer-hint-bar, .footer-wait-bar, .ground-strip,
+  .footer-action-bar .quest-choice-btn, .footer-action-bar .quest-progress-btn, .ground-strip .ground-chip,
+  .footer-capsule, .footer-at-menu, .footer-wait-dot { animation: none; }
+  .quest-choice-btn, .quest-progress-btn, .ground-chip, .footer-input-box, .footer-at-btn,
+  .game-send-button, .game-meditate-button, .footer-input-field::placeholder { transition: none; }
+  .quest-choice-btn:hover:not(:disabled), .quest-progress-btn:hover, .ground-chip:hover,
+  .game-send-button[data-on="true"]:hover, .footer-at-btn[data-active="true"] { transform: none; }
+}
+.footer-hint-title { min-width: var(--footer-tag-col); }
