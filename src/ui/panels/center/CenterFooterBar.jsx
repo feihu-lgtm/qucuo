@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import GroundItemStrip from "../../components/GroundItemStrip.jsx";
 import StreetCrimeCard from "../../components/StreetCrimeCard.jsx";
+import RendezvousAgendaCard from "../../components/RendezvousAgendaCard.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
@@ -144,9 +145,11 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         </div>
       )}
 
-      {/* 市井恶行（见义勇为）三路抉择：即时剧情后在底部多一行，紧贴行动抉择条、输入框之上 */}
+      {/* 市井恶行四路抉择：即时剧情后在底部多一行，紧贴行动抉择条、输入框之上 */}
       {/* 开打确认框开着时收起抉择条：确认框已经接管了这一场，再点「迎战」会顶掉交涉前的回滚点（Devin Review） */}
       {!duelPending && <StreetCrimeCard onChoose={handlers.duelHandlers?.chooseCrime} />}
+      {/* 书信之约见上面后的事务抉择（托付、赠物、同游、切磋、看货） */}
+      {!duelPending && <RendezvousAgendaCard onChoose={handlers.duelHandlers?.chooseAgenda} />}
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
 

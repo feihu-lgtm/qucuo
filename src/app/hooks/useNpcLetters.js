@@ -17,10 +17,21 @@ import { turnMonitor } from "../../infra/turnMonitor.js";
 import { playLetterChime } from "../../infra/sfx.js";
 
 const webAi = createWebAi();
+// AI 现写一封信要几秒，玩家这几秒里连点修炼能把时辰推过一整天：信里的「今日」「约在今日酉初」就全错了。
+// 落地时与开写时不在同一日、或已差两个时辰以上，就丢掉这版重写（至多两回），第三回照收、约定按落地时刻顺延。
+export const LETTER_DRIFT_TICKS = 4;
+export const LETTER_REWRITE_MAX = 2;
+export function letterDrifted(genTime, landTime) {
+  const a = Number(genTime) || 0;
+  const b = Number(landTime) || 0;
+  return b - a >= LETTER_DRIFT_TICKS || Math.floor(a / 24) !== Math.floor(b / 24);
+}
 
 export function useNpcLetters({ apiCfg }) {
   const processing = useRef(new Set());
   const foodFailedAt = useRef(new Map());
+  const rewrites = useRef(new Map());
+  const deliverRef = useRef(null);
   const time = useGameStore((s) => s.time);
   const varTree = useGameStore((s) => s.varTree);
 
@@ -65,9 +76,18 @@ export function useNpcLetters({ apiCfg }) {
     const latestState = gameStore.getState();
     const stillPending = (latestState.varTree?.世界?.来信待发 || []).some((l) => l.id === letter.id);
     if (!stillPending) return;
+    const tries = rewrites.current.get(letter.id) || 0;
+    if (text && tries < LETTER_REWRITE_MAX && letterDrifted(state.time, latestState.time)) {
+      rewrites.current.set(letter.id, tries + 1);
+      processing.current.add(letter.id);
+      setTimeout(() => deliverRef.current?.(letter), 0);
+      return;
+    }
+    rewrites.current.delete(letter.id);
     applyResult(featureCtx(), inboundLetterResult(latestState, letter, text, random), { feature: "pigeon.inbound", background: true });
     playLetterChime();
   }, [apiCfg]);
+  deliverRef.current = deliverLetter;
 
   useEffect(() => {
     const now = gameStore.getState().time;

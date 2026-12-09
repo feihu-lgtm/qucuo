@@ -56,7 +56,9 @@ function rendezvousItems(state) {
         id: r.id, source: "rendezvous", kind, kindLabel: ITINERARY_KIND_LABEL[kind],
         npcName: r.npcName || "", questId: r.questId || null, origin: r.origin || null,
         district: r.district, inner: r.inner || null, place: placeOf(r.district, r.inner),
-        note: r.note || "", startAt, endAt, status: r.status,
+        // 书信约定的事务（托付、赠物、同游……）写进备注，任务栏一眼看得到她到底要干什么
+        note: r.agenda?.text ? `${r.agenda.label}：${r.agenda.text}` : r.note || "", startAt, endAt, status: r.status,
+        agendaOpen: r.status === "met" && r.agendaStatus === "open",
         // hoursLeft / hoursToEnd 单位是时辰（格数折算），startAt / endAt 仍是格
         hoursLeft: r.status === "pending" ? ticksToShichen(startAt - time) : null,
         hoursToEnd: ticksToShichen(endAt - time),
@@ -113,8 +115,8 @@ export function itineraryView(state) {
   // 顶部分组：只取约会单里人在等的（arrived）与 12 时辰内开始的 pending；盛事不进顶部（不占「待赴约」名额）
   const topPool = items
     .filter((it) => it.source === "rendezvous")
-    .filter((it) => it.status === "arrived" || (it.status === "pending" && it.hoursLeft <= ITINERARY_SOON_SHICHEN))
-    .sort((a, b) => (a.status === "arrived" ? 0 : 1) - (b.status === "arrived" ? 0 : 1) || a.startAt - b.startAt);
+    .filter((it) => it.status === "arrived" || it.agendaOpen || (it.status === "pending" && it.hoursLeft <= ITINERARY_SOON_SHICHEN))
+    .sort((a, b) => (a.status === "pending" ? 1 : 0) - (b.status === "pending" ? 1 : 0) || a.startAt - b.startAt);
   return {
     top: topPool.slice(0, ITINERARY_TOP_MAX),
     topOverflow: Math.max(0, topPool.length - ITINERARY_TOP_MAX),
