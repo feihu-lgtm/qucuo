@@ -1201,3 +1201,14 @@ div[style*="position: fixed"][style*="z-index"],
   inset: 0;
   z-index: var(--z-top);
 }
+
+/* 底部一栏对齐（FOOTER-ALIGN）：抉择条、提示条、等待条、地上物件条与输入栏共用的版心与动效变量；
+   手机端在 panels.css 的窄屏段里改 --footer-gutter 与 --footer-tag-col。 */
+:root {
+  --footer-col: 60em;
+  --footer-gutter: 24px;
+  --footer-tag-col: 7.5em;
+  --footer-ease: var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  --footer-fast: var(--motion-1, 160ms);
+  --footer-slow: var(--motion-2, 280ms);
+}
