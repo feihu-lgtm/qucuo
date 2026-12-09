@@ -100,7 +100,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           if (npc?.name) {
             const vtCur = ctx.getGameState?.()?.varTree || deps.varTree || {};
             const aff = Number(vtCur?.角色?.[npc.name]?.好感度) || 0;
-            const gate = intimacyGate(npc, aff);
+            const gate = intimacyGate(npc, aff, { varTree: vtCur });
             const invNow = ctx.getGameState?.()?.inv || deps.inv || [];
             const hasTicket = invNow.some((it) => (typeof it === "object" && it ? it.name : it) === INTIMATE_TICKET_NAME);
             const forceIntimate = !gate.unlocked && hasTicket && !npc.beast;
@@ -127,7 +127,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               npc: npc.name,
               displayName: npc.displayName || npc.humanName || npc.name,
               aliases: [...new Set([npc.name, npc.displayName, npc.humanName].filter(Boolean))],
-              note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff),
+              note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff, { varTree: vtCur }),
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
               // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。
