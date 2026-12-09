@@ -74,42 +74,46 @@ export default function PersuasionScreen({ persuade, apiCfg, ownedFlags = [], pl
     const say = input.trim();
     if (!say || busy || done || settledRef.current) return;
     setInput("");
-    setTurns(prev => [...prev, { who: "player", text: say }]);
+    const afterPlayer = [...turns, { who: "player", text: say }];
+    setTurns(afterPlayer);
     setBusy(true);
     const history = turns.map(x => ({ role: x.who === "npc" ? "assistant" : "user", content: x.text }));
     const res = await runPersuadeTurn(p, say, hitKeys, ownedFlags, history, apiCfg, guard, playerSpecial?.智谋 ?? 5, webAi);
     if (settledRef.current) return;
     setHitKeys(res.newHitKeys);
     setGuard(res.newGuard);
-    setTurns(prev => [...prev, { who: "npc", text: res.line, struck: !!res.hit }]);
+    const afterNpc = [...afterPlayer, { who: "npc", text: res.line, struck: !!res.hit }];
+    setTurns(afterNpc);
     setBusy(false);
     if (res.yield) {
       settledRef.current = true;
       setDone("yield");
-      scheduleFinish({ outcome: "success", via: "talk" });
+      scheduleFinish({ outcome: "success", via: "talk", turns: afterNpc });
     }
   }
 
   function doBribe() {
     if (!canBribe || playerMoney < p.bribe || done || settledRef.current) return;
     settledRef.current = true;
-    setTurns(prev => [...prev, { who: "player", text: `（掏出 ${p.bribe} 两银子推过去）` }, { who: "npc", text: "……话不必多说，事我替你办了。" }]);
+    const nextTurns = [...turns, { who: "player", text: `（掏出 ${p.bribe} 两银子推过去）` }, { who: "npc", text: "……话不必多说，事我替你办了。" }];
+    setTurns(nextTurns);
     setDone("bribe");
-    scheduleFinish({ outcome: "success", via: "bribe", cost: p.bribe });
+    scheduleFinish({ outcome: "success", via: "bribe", cost: p.bribe, turns: nextTurns });
   }
   function doIdentity() {
     if (!canIdentity || done || settledRef.current) return;
     settledRef.current = true;
-    setTurns(prev => [...prev, { who: "player", text: `（亮出${p.identity}的身份）` }, { who: "npc", text: "原来是您，失敬。这事好说。" }]);
+    const nextTurns = [...turns, { who: "player", text: `（亮出${p.identity}的身份）` }, { who: "npc", text: "原来是您，失敬。这事好说。" }];
+    setTurns(nextTurns);
     setDone("identity");
-    scheduleFinish({ outcome: "success", via: "identity" });
+    scheduleFinish({ outcome: "success", via: "identity", turns: nextTurns });
   }
   function leave() {
     if (done || settledRef.current) return;
     settledRef.current = true;
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
     setDone("leave");
-    onFinish?.({ outcome: "leave", via: "leave" });
+    onFinish?.({ outcome: "leave", via: "leave", turns });
   }
 
   // 游说要走「拂袖而去」或谈成才收场：不开放点遮罩与 Esc 关闭。遮罩色随主题，留在 rootStyle。
