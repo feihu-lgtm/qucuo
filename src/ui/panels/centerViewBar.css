@@ -1,0 +1,9 @@
+/* 中栏视图切换条（手机端用）：窄屏隐藏桌面 center-header 时提供正文/卷宗/记忆/书信入口。文件名不带 mobile：手机样式只许 mobile.css 一份（viewport 守卫） */
+.mobile-center-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
