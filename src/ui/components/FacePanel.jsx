@@ -17,7 +17,7 @@ function currentLabelBox(labels) {
 }
 
 export default function FacePanel({ faces, theme, renderModule, isMobile = false, swipe = true,
-  isModuleVisible = visible, isKeyboardBlocked = unblocked, label = "面板", className = "" }) {
+  isModuleVisible = visible, isKeyboardBlocked = unblocked, label = "面板", className = "", badges = null }) {
   const [editing, setEditing] = useState(false);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const contentRef = useRef(null);
@@ -67,7 +67,7 @@ export default function FacePanel({ faces, theme, renderModule, isMobile = false
         <div className="face-labels" role="group" aria-label={`${label}各面`} ref={labelsRef}>
           {preferences.faces.map((item, index) => (
             <FaceLabel key={item.id} item={item} index={index} preferences={preferences}
-              instanceId={instanceId} rotate={rotate} select={select} />
+              instanceId={instanceId} rotate={rotate} select={select} fresh={Boolean(badges?.has?.(item.id))} />
           ))}
           <span className="face-label-ink" ref={inkRef} aria-hidden="true" />
         </div>
@@ -90,7 +90,8 @@ export default function FacePanel({ faces, theme, renderModule, isMobile = false
   );
 }
 
-function FaceLabel({ item, index, preferences, instanceId, rotate, select }) {
+// fresh：这一面有新动静（如任务面有新的一段），标签右上角点一粒朱砂，口径同来信未读。
+function FaceLabel({ item, index, preferences, instanceId, rotate, select, fresh = false }) {
   const count = preferences.faces.length;
   const offset = (index - preferences.currentIndex + count) % count;
   const position = offset === 0 ? "current" : offset === 1 ? "next"
@@ -102,11 +103,12 @@ function FaceLabel({ item, index, preferences, instanceId, rotate, select }) {
     else rotate(offset);
   };
   return (
-    <div id={`${instanceId}-label-${item.id}`} className={`face-label face-label-${position}`}>
+    <div id={`${instanceId}-label-${item.id}`} className={`face-label face-label-${position}`} data-fresh={fresh ? "" : undefined}>
       {position === "current"
         ? <span aria-current="true">{item.name || "未命名"}</span>
-        : <button type="button" aria-label={side ? (position === "previous" ? "上一面" : "下一面") : undefined}
-            onClick={onPick}>{item.name || "未命名"}</button>}
+        : <button type="button" aria-label={side ? `${position === "previous" ? "上一面" : "下一面"}${fresh ? "，有新动静" : ""}` : undefined}
+            onClick={onPick}>{item.name || "未命名"}{fresh && !side && <span className="face-label-sr">，有新动静</span>}</button>}
+      {fresh && <span className="face-label-dot" aria-hidden="true" />}
     </div>
   );
 }
