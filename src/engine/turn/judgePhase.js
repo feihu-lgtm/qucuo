@@ -75,7 +75,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
   // 才带 giftRequest；任务交付/雪豹/草药/信物/生气/送银 settle 不带此键，仍排除在外。
   const isGiftSettle = !!isSettle && opts.settleKind === "gift" && !!opts.settleNpc && !!opts.giftRequest;
   // WO-16F-F4b：按钮求教 settle 进判官——learnNpcSkill 判官链下 defer（不前置扣银/加技能/
-  // 写好感）才带 learnRequest；门规不过/束脩不足/legacy/特殊通道 settle 不带此键，仍排除。
+  // 写好感）才带 learnRequest；门规不过/束脩不足/legacy/特殊通道 settle 不带此键，仍排除在外。
   const isLearnSettle = !!isSettle && opts.settleKind === "learn_skill" && !!opts.settleNpc && !!opts.learnRequest;
 
   const intimacyGateInfoOut = { info: null };
@@ -166,6 +166,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         room: deps.room || {}, inv: liveNow.inv || deps.inv || [],
         innerRoomName: liveNow.innerRoomName ?? deps.innerRoomName ?? null,
         questTriggerMode: deps.apiCfg?.questTriggerMode || "prompt",
+        companionState: liveNow.companionState ?? deps.companionState ?? null,
         time: liveNow.time ?? deps.time,
       });
       // WO-22A 容器视图：房间内容表声明 ∪ varTree 坍缩状态。
