@@ -5,6 +5,7 @@ import JianghuDials from "./jianghuDials.jsx";
 import { Button } from "../../primitives/index.js";
 import { reputationLabel } from "../../format/reputation.js";
 import { CeremonyEntry } from "../../screens/ceremony/CeremonyEntry.jsx";
+import { CgGalleryEntry } from "../../screens/cg/RomanticCgHost.jsx";
 import { openKitchenAffairs, openStable } from "../../../store/sessionUiStore.js";
 
 export const JIANGHU_ENTRIES = [
@@ -38,6 +39,7 @@ export default function JianghuModule({ isMobile }) {
       <Button variant="chrome" type="button" className="stable-entry" title="坐骑六维、喂料歇蹄、换出赛马；相马、套野马、借马"
         onClick={openStable}>马厩</Button>
       <CeremonyEntry />
+      <CgGalleryEntry />
       <div aria-label="声誉" title="威望是全江湖的总名声；势力声誉到「友善」起，在该势力据点买东西打折"
         style={{ width: "100%", fontSize: "var(--fs-xs)", color: "var(--text-dim)", lineHeight: 1.7 }}>
         威望 {fame}（{reputationLabel(fame)}）
