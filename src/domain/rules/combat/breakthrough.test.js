@@ -80,3 +80,27 @@ describe("破境 Devin Review 回归", () => {
     expect(hitOther.markDetonatedOnB).toBe(0);
   });
 });
+
+describe("先手致死判定计入沉疴引爆（Devin Review）", () => {
+  const atk = (name, mult = 1) => ({ id: name, name, type: MOVE_TYPE.ATTACK, baseDamageMultiplier: mult, energyCost: 0 });
+  const side = (move, { hp = 100, speed = 5, mark = null, baseAtk = 30 } = {}) => ({
+    move, special: { 体魄: 5, 根骨: 5, 身法: speed }, waigong: 10, neigong: 10, baseAtk, equipAtk: 0, equipDef: 0,
+    hp: [hp, 100], energy: [5, 10], statusSlots: mark ? { control: null, drain: null, mark } : null,
+  });
+  it("快的一方基础伤害不致死、加上引爆致死：慢的一方不得还手", () => {
+    // 先摸出基础伤害，再把对方血量设在「基础伤害之上、基础+引爆之下」
+    const probe = resolveTurn(side(atk("破空拳"), { speed: 9 }), side(atk("直拳"), { speed: 1 }));
+    const base = probe.damageToB;
+    const r = resolveTurn(side(atk("破空拳"), { speed: 9 }), side(atk("直拳"), { speed: 1, hp: base + 5, mark: { name: "沉疴", stacks: 2 } }));
+    expect(r.damageToB).toBeGreaterThanOrEqual(base + 5);
+    expect(r.moveCancelledB).toBe(true);
+    expect(r.damageToA).toBe(0);
+  });
+  it("反过来对方先手同理", () => {
+    const probe = resolveTurn(side(atk("直拳"), { speed: 1 }), side(atk("破空拳"), { speed: 9 }));
+    const base = probe.damageToA;
+    const r = resolveTurn(side(atk("直拳"), { speed: 1, hp: base + 5, mark: { name: "沉疴", stacks: 2 } }), side(atk("破空拳"), { speed: 9 }));
+    expect(r.moveCancelledA).toBe(true);
+    expect(r.damageToB).toBe(0);
+  });
+});

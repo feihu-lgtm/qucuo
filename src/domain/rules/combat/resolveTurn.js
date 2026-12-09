@@ -167,18 +167,25 @@ export function resolveTurn(sideA, sideB) {
   };
   // 引爆印记：读被引爆方当前印记层数，按 baseAtk×perStackRatio×层数 追加伤害，并标记清空。
   // 菩萨低眉「止水」叠出的「沉疴」：带「破」字的攻招命中亦可引爆（不顺带引爆其他印记）。
-  const detonate = (move, loserSide, dmgTargetTag, attacker) => {
+  // 引爆量单独算出（不落账），先手致死判定也要把它算进去（Devin Review：只看基础伤害会漏判，让对方还手）
+  const detonationOf = (move, loserSide, attacker) => {
     const mk = loserSide.statusSlots?.mark;
     const stacks = mk?.stacks ?? 0;
-    if (stacks <= 0) return;
+    if (stacks <= 0) return null;
     const isBreakChenKe = !move.detonateMark
       && move.type === MOVE_TYPE.ATTACK
       && mk?.name === "沉疴"
       && String(move.name || "").includes("破");
-    if (!move.detonateMark && !isBreakChenKe) return;
+    if (!move.detonateMark && !isBreakChenKe) return null;
     const perStack = move.detonateMark?.perStackRatio ?? 0.4;
     const atk = (attacker?.baseAtk ?? BASE_ATK) + (attacker?.equipAtk ?? 0);
-    result[`damageTo${dmgTargetTag}`] += Math.round(atk * perStack * stacks);
+    return { amount: Math.round(atk * perStack * stacks), stacks, mk };
+  };
+  const detonate = (move, loserSide, dmgTargetTag, attacker) => {
+    const det = detonationOf(move, loserSide, attacker);
+    if (!det) return;
+    const { stacks, mk } = det;
+    result[`damageTo${dmgTargetTag}`] += det.amount;
     result[`markDetonatedOn${dmgTargetTag}`] = stacks;
     result.notes.push(`${move.name}震爆对方体内积压的${stacks}道${mk.name}，暗伤迸发`);
   };
@@ -298,8 +305,8 @@ export function resolveTurn(sideA, sideB) {
       const dmgA = calcBaseDamage(sideA.move, sideA, sideB);
       const dmgB = calcBaseDamage(sideB.move, sideB, sideA);
       const first = winner === "A"
-        ? { dmg: dmgA, targetHp: sideB.hp?.[0] ?? 1, shield: sideB.shield || 0 }
-        : { dmg: dmgB, targetHp: sideA.hp?.[0] ?? 1, shield: sideA.shield || 0 };
+        ? { dmg: dmgA + (detonationOf(sideA.move, sideB, sideA)?.amount || 0), targetHp: sideB.hp?.[0] ?? 1, shield: sideB.shield || 0 }
+        : { dmg: dmgB + (detonationOf(sideB.move, sideA, sideB)?.amount || 0), targetHp: sideA.hp?.[0] ?? 1, shield: sideA.shield || 0 };
       const firstKills = Math.max(0, first.dmg - first.shield) >= first.targetHp;
       result.damageToB = dmgA;
       result.damageToA = dmgB;
