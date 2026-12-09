@@ -13,12 +13,13 @@ export function useActivityFresh() {
   const innerRoomName = useGameStore((s) => s.innerRoomName);
   const varTree = useGameStore((s) => s.varTree);
   const questProgress = useGameStore((s) => s.questProgress);
+  const inv = useGameStore((s) => s.inv);
   const seen = useSeenKeys();
   const entries = useMemo(
     () => activityEntriesAt({ room, innerRoomName, varTree, dungeonEnabled: dungeonPlugin.enabled }),
     [room, innerRoomName, varTree],
   );
-  const quests = useMemo(() => questSignatures(questProgress), [questProgress]);
+  const quests = useMemo(() => questSignatures(questProgress, inv), [questProgress, inv]);
   return useMemo(() => {
     const known = new Set(seen);
     const freshEntryKeys = entries.filter((e) => !known.has(e.key)).map((e) => e.key);

@@ -59,7 +59,8 @@ const FreshDot = () => (
 );
 
 // onTabChange：任务面据此判断任务卡片是否真在眼前（切到「行程」时不算看过新进展）。
-export function QuestList({ questProgress, flags = [], scene, freshIds = null, onTabChange }) {
+// commissions：手头接着的民间委托卡（任务面传；任务日志弹窗不传，不列）
+export function QuestList({ questProgress, flags = [], scene, freshIds = null, onTabChange, commissions = [] }) {
   const [hiddenArt, setHiddenArt] = useState({});
   const inv = useGameStore((s) => s.inv);
   const room = useGameStore((s) => s.room);
@@ -93,6 +94,21 @@ export function QuestList({ questProgress, flags = [], scene, freshIds = null, o
     <>
       {tabs}
       <ItineraryTop view={itinerary} onShowAll={() => setTab("itinerary")} />
+      {commissions.length > 0 && (
+        <div className="quest-group" aria-label="民间委托">
+          <div className="panel-sec-label">民间委托（{commissions.length}）</div>
+          {commissions.map(c => (
+            <div key={c.id} className="quest-card" data-kind="commission" data-ready={c.ready || undefined}>
+              <div className="quest-card-head">
+                <span className="quest-card-title">{c.title}{freshIds?.has(c.id) && <FreshDot />}</span>
+                <span className="quest-card-count">{c.giver}</span>
+              </div>
+              <div className="quest-card-desc">{c.fact}</div>
+              <div className="quest-card-desc">{c.status}</div>
+            </div>
+          ))}
+        </div>
+      )}
       {companionQuests.length > 0 && (
         <div className="quest-group" aria-label="随从支线">
           <div className="panel-sec-label">随从支线（{companionQuests.length}）</div>
