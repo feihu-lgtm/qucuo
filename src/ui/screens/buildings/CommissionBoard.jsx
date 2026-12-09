@@ -5,27 +5,31 @@ import { Btn } from "./common.jsx";
 import { useGameStore } from "../../../store/gameStore.js";
 import { commissionBoardView } from "../../../store/commissionBoardView.js";
 
-const factLine = (c) => (c.kind === "punish"
-  ? `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`
-  : `要「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`);
+const factLine = (c) => {
+  if (c.kind === "punish") return `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`;
+  if (c.kind === "spar") return `跟${c.target.name}${c.target.title ? `（${c.target.title}）` : ""}切磋赢一场 · 人在${c.target.district}`;
+  return `要「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`;
+};
+const waitLine = (c) => (c.kind === "fetch" ? "东西还没到手" : c.kind === "spar" ? "还没赢下这一场" : "人还没打服");
 
 function CommissionReward({ reward }) {
   return (
     <span className="commission-reward">
       {reward.money} 两
-      {reward.item && <> · <span className="commission-item" data-quality={reward.item.quality}>{reward.item.name}</span></>}
+      {reward.item && <> · {reward.heirloom && <span className="commission-heirloom">箱底</span>}<span className="commission-item" data-quality={reward.item.quality}>{reward.item.name}</span></>}
     </span>
   );
 }
 
 function CommissionCard({ c, children }) {
   return (
-    <div className="commission-card" data-state={c.ready ? "ready" : c.active ? "active" : "open"}>
+    <div className="commission-card" data-state={c.ready ? "ready" : c.active ? "active" : "open"} data-quirk={c.quirk ? "" : undefined}>
       <div className="commission-title">
         <span className="commission-giver">{c.giver}</span>
         {c.giverTitle && <span className="commission-giver-title">{c.giverTitle}</span>}
         <span>{c.title}</span>
       </div>
+      {c.reason && <p className="commission-reason">{c.reason}</p>}
       <div className="commission-fact">{factLine(c)}</div>
       <div className="commission-foot">
         <CommissionReward reward={c.reward} />
@@ -55,7 +59,7 @@ export default function CommissionBoard({ district, onAccept, onClaim }) {
         <CommissionCard key={c.id} c={{ ...c, active: true }}>
           {c.ready
             ? <Btn label="交差" onClick={() => onClaim?.(c)} />
-            : <div className="commission-wait">{c.kind === "punish" ? "人还没打服" : "东西还没到手"}</div>}
+            : <div className="commission-wait">{waitLine(c)}</div>}
         </CommissionCard>
       ))}
       {view.available.map((c) => (

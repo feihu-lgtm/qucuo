@@ -361,7 +361,7 @@ export function claimBounty(state, questRef) {
 const activeCommissions = (qp) => Object.values(qp || {}).filter((p) => p?.active && p?.snapshot?.radiant);
 
 export function acceptCommission(state, ref, { district } = {}) {
-  const board = commissionBoard({ district: district || ref?.boardDistrict || state.room?.name, time: state.time, varTree: state.varTree });
+  const board = commissionBoard({ district: district || ref?.boardDistrict || state.room?.name, time: state.time, varTree: state.varTree, flags: state.flags || [] });
   const c = board.find((x) => x.id === ref?.id);
   if (!c) return noOpResult();
   if ((state.flags || []).includes(`quest_done_${c.id}`) || state.questProgress?.[c.id]?.active) return noOpResult();
@@ -379,7 +379,7 @@ export function acceptCommission(state, ref, { district } = {}) {
 export function commissionReady(progress, inv = []) {
   const s = progress?.snapshot;
   if (!progress?.active || !s?.radiant) return false;
-  if (s.kind === "punish") return (progress.count || 0) >= 1;
+  if (s.kind === "punish" || s.kind === "spar") return (progress.count || 0) >= 1;
   if (s.kind === "fetch") return inv.some((it) => (typeof it === "object" ? it?.name === s.item?.name && !it.equipped : it === s.item?.name));
   return false;
 }
@@ -395,7 +395,8 @@ export function claimCommission(state, ref) {
   }
   const money = Number(s.reward?.money) || 0;
   if (!Number.isFinite(money) || money < 0) return invalidAmountResult();
-  const gift = s.reward?.item ? makeItem({ ...s.reward.item, desc: `${s.giver}交差时从随身拿出来相赠。` }) : null;
+  // 反差委托的报酬自带来历；程序化的写明是委托人随身拿出来的
+  const gift = s.reward?.item ? makeItem({ ...s.reward.item, desc: s.reward.item.desc || `${s.giver}交差时从随身拿出来相赠。` }) : null;
   return {
     changes: {
       questProgress: { ...(state.questProgress || {}), [ref.id]: { active: false } },
@@ -403,6 +404,6 @@ export function claimCommission(state, ref) {
       char: { ...state.char, money: (state.char?.money || 0) + money },
       inv: gift ? [...inv, gift] : inv,
     },
-    settle: `回来交差${s.giver}的委托「${s.title}」，得赏钱${money}两${gift ? `，另得「${gift.name}」` : ""}`,
+    settle: `回来交差${s.giver}的委托「${s.title}」，得赏钱${money}两${gift ? (s.reward?.heirloom ? `，${s.giver}又从箱底拿出「${gift.name}」相赠` : `，另得「${gift.name}」`) : ""}`,
   };
 }

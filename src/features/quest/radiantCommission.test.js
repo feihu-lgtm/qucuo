@@ -49,4 +49,23 @@ describe("民间委托", () => {
     expect(acceptCommission({ ...base(time), questProgress: five }, c, { district: c.boardDistrict }).changes).toBeUndefined();
     expect(acceptCommission(base(time), { id: "rc_假的_0_0" }, { district: c.boardDistrict }).changes).toBeUndefined();
   });
+
+  it("手写反差的切磋单：赢下那一场才能交差，交差时委托人从箱底拿出写好来历的那件东西", () => {
+    let c = null; let time = 0;
+    for (let w = 0; w < 60 && !c; w++) {
+      c = commissionBoard({ district: "锦官城", time: 24 * 3 * w }).find((x) => x.quirk && x.kind === "spar");
+      time = 24 * 3 * w;
+    }
+    expect(c).toBeTruthy();
+    const st = base(time);
+    const qp = acceptCommission(st, c, { district: c.boardDistrict }).changes.questProgress;
+    expect(qp[c.id].snapshot.reward.heirloom).toBe(true);
+    expect(claimCommission({ ...st, questProgress: qp }, c).changes).toBeUndefined();
+    const done = claimCommission({ ...st, questProgress: { ...qp, [c.id]: { ...qp[c.id], count: 1 } } }, c);
+    const gift = done.changes.inv.at(-1);
+    expect(gift.name).toBe(c.reward.item.name);
+    expect(gift.desc).toBe(c.reward.item.desc);
+    expect(done.settle).toContain(`${c.giver}又从箱底拿出「${gift.name}」相赠`);
+  });
 });
+
