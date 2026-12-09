@@ -124,3 +124,42 @@ describe("calcAdventurerDiveProb / rollDungeonDiveSquad（~8人下本模型）",
     }
   });
 });
+
+describe("X4 就地签入与离场解占用", () => {
+  it("rollDungeonDiveSquad 优先签入本据点游走侠客并标记 checkedIn，跳过已占用者", async () => {
+    const { ADVENTURER_POOL } = await import("../../../domain/data/adventurers/adventurers.js");
+    const advA = ADVENTURER_POOL[0];
+    const advB = ADVENTURER_POOL[1];
+    const squad = rollDungeonDiveSquad("断鞍古驿", "x4-plugin-seed", {
+      targetCount: 4,
+      localWandererNames: [advA.name],
+      occupiedNames: [advB.name],
+      mapRooms: { 入口: {}, 厅堂: {}, 偏室: {}, 藏室: { roomKind: "chest" }, 秘室: { roomKind: "neutral" } },
+      anchor: "入口",
+      bossRoom: "厅堂",
+    });
+    const hitA = squad.find((a) => a.name === advA.name);
+    const hitB = squad.find((a) => a.name === advB.name);
+    expect(hitA).toBeTruthy();
+    expect(hitA.checkedIn).toBe(true);
+    expect(hitB).toBeUndefined();
+  });
+
+  it("settleMapRun 离场时自动释放本副本的 副本占用 锁且保留其他副本锁", async () => {
+    const { startMapRun } = await import("./mapRun.js");
+    const { settleMapRun } = await import("../features/logic.js");
+    const varTree = {
+      世界: {
+        副本占用: {
+          鱼丽: { dungeonId: "沉沙古坞", since: 10 },
+          燕绾烟: { dungeonId: "白塔地宫", since: 10 },
+        },
+      },
+    };
+    const run = startMapRun("沉沙古坞", "x4-settle-seed", { char: { hp: [100, 100], money: 10 }, time: 10 });
+    const settled = settleMapRun({ char: { hp: [100, 100], money: 10 }, inv: [], time: 10, varTree }, { ...run, status: "retreated" });
+    const nextVt = typeof settled.changes.varTree === "function" ? settled.changes.varTree(varTree) : varTree;
+    expect(nextVt.世界.副本占用.鱼丽).toBeUndefined();
+    expect(nextVt.世界.副本占用.燕绾烟).toEqual({ dungeonId: "白塔地宫", since: 10 });
+  });
+});

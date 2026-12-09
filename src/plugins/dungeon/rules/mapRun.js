@@ -103,6 +103,8 @@ export function normalizeDungeonStore(raw) {
 export function ensureDungeonWorld(districtKey, prevWorld, {
   time = 0,
   excludedNames = [],
+  localWandererNames = [],
+  occupiedNames = [],
   forceReset = false,
 } = {}) {
   const config = DUNGEON_DISTRICTS_ALL[districtKey];
@@ -118,6 +120,8 @@ export function ensureDungeonWorld(districtKey, prevWorld, {
     ? rollDungeonDiveSquad(districtKey, seed, {
         targetCount: config.targetAdventurers || 8,
         excludedNames,
+        localWandererNames,
+        occupiedNames,
         mapRooms: map.rooms,
         anchor: map.anchor,
         bossRoom: map.bossRoom,
@@ -608,7 +612,7 @@ export function reconcileGridRoomEvents(runState) {
  * 开局：按 seed 生成本宫地图，人物落在入口（可指定已解锁的战术入口）。
  */
 export function startMapRun(districtKey, seed, opts = {}) {
-  const { char, world, entryRoom, flags = [], skills = [], inv = [] } = opts;
+  const { char, world, entryRoom, flags = [], skills = [], inv = [], localWandererNames = [], occupiedNames = [], time = 0 } = opts;
   const config = DUNGEON_DISTRICTS_ALL[districtKey];
   if (!config) throw new Error(`未知地宫：${districtKey}`);
 
@@ -647,6 +651,7 @@ export function startMapRun(districtKey, seed, opts = {}) {
     entryHp: hp[0],
     loot: emptyLoot(),
     status: "exploring",
+    enteredAt: Number.isFinite(time) ? time : 0,
     step: 0,
     checkpoint: null,
     log: [`踏入${displayName}，落脚${startRoom}。`],
@@ -660,6 +665,8 @@ export function startMapRun(districtKey, seed, opts = {}) {
     ? JSON.parse(JSON.stringify(world.adventurers))
     : rollDungeonDiveSquad(districtKey, baseSeed, {
         targetCount: config.targetAdventurers || 8,
+        localWandererNames,
+        occupiedNames,
         mapRooms: map.rooms,
         anchor: map.anchor,
         bossRoom: map.bossRoom,
@@ -1079,7 +1086,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
-  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId",
+  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId", "enteredAt",
 ];
 
 export function deserializeMapRun(data) {

@@ -143,24 +143,34 @@ const SQUAD_IDENTITY = (r) => (r < 0.5 ? "roamer" : r < 0.75 ? "treasureGuard" :
 export function rollDungeonDiveSquad(districtKey, seed, {
   targetCount = 8,
   excludedNames = [],
+  localWandererNames = [],
+  occupiedNames = [],
   mapRooms = {},
   anchor,
   bossRoom,
 } = {}) {
   const config = DUNGEON_DISTRICTS_ALL[districtKey] || {};
   const rng = seededRand(0, `diveSquad|${districtKey}|${seed}`);
-  const excluded = new Set(excludedNames);
+  const excluded = new Set([...excludedNames, ...occupiedNames]);
+  const localSet = new Set(localWandererNames);
   const near = getNearbyDistricts(config.outerDistrict);
   const minCount = Math.max(1, targetCount - 1);
   const maxCount = Math.max(minCount, targetCount + 1);
 
   const candidates = FULL_POOL
     .filter((adv) => !excluded.has(adv.name) && !excluded.has(adv.id))
-    .map((adv) => ({ adv, prob: calcAdventurerDiveProb(adv, config, { nearbyDistricts: near }) }));
+    .map((adv) => ({
+      adv,
+      prob: calcAdventurerDiveProb(adv, config, { nearbyDistricts: near }),
+      checkedIn: localSet.has(adv.name),
+    }));
 
-  const chosen = [];
+  // X4：游走侠客正好在本据点的优先就地签入（上限 maxCount），剩余名额按原概率池补齐
+  const localChosen = candidates.filter((item) => item.checkedIn).slice(0, maxCount);
+  const chosen = [...localChosen];
   const rest = [];
   for (const item of candidates) {
+    if (item.checkedIn) continue;
     if (rng() < item.prob) chosen.push(item);
     else rest.push(item);
   }
@@ -168,10 +178,10 @@ export function rollDungeonDiveSquad(districtKey, seed, {
     chosen.push(pickWeightedOne(rest, rng));
   }
   if (chosen.length > maxCount) {
-    const trimmed = [];
-    const pool = chosen.slice();
-    while (trimmed.length < maxCount && pool.length) {
-      trimmed.push(pickWeightedOne(pool, rng));
+    const trimmed = [...localChosen];
+    const nonLocal = chosen.filter((item) => !item.checkedIn);
+    while (trimmed.length < maxCount && nonLocal.length) {
+      trimmed.push(pickWeightedOne(nonLocal, rng));
     }
     chosen.length = 0;
     chosen.push(...trimmed);
@@ -194,7 +204,7 @@ export function rollDungeonDiveSquad(districtKey, seed, {
   };
 
   const usedRooms = new Set();
-  return chosen.map(({ adv }, i) => {
+  return chosen.map(({ adv, checkedIn }, i) => {
     const identity = i === 0 ? "roamer" : i === 1 ? "hiddenHireable" : SQUAD_IDENTITY(rng());
     return {
       advId: adv.id,
@@ -209,6 +219,7 @@ export function rollDungeonDiveSquad(districtKey, seed, {
       recruited: false,
       met: false,
       cooldownStep: 0,
+      checkedIn: Boolean(checkedIn),
     };
   });
 }
