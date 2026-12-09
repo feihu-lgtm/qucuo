@@ -1,3 +1,4 @@
+import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { escortNotice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
 import { dynamicBounties, raiderBountyClaimable } from "../../domain/rules/livingWorld/buildingRules/bounty.js";
@@ -337,6 +338,8 @@ export function claimBounty(state, questRef) {
     return invalidAmountResult();
   }
 
+  // 反差私托：压箱底的真东西按统一公式现造入包（数值不由数据表写死）
+  const heirloom = quest.rewardItem ? makeItem(quest.rewardItem) : null;
   return {
     changes: {
       questProgress: { ...(state.questProgress || {}), [quest.id]: { active: false } },
@@ -344,7 +347,10 @@ export function claimBounty(state, questRef) {
       char: { ...state.char, money: (state.char.money || 0) + quest.reward },
       dao: { ...(state.dao || {}), karma: ((state.dao || {}).karma || 0) + (quest.karmaBonus || 0) },
       pot: (state.pot || 0) + 10,
+      ...(heirloom ? { inv: [...(state.inv || []), heirloom] } : {}),
     },
-    settle: `回来交付悬赏「${quest.title}」，领取赏金${quest.reward}两`,
+    settle: heirloom
+      ? `回来交差「${quest.title}」，${quest.giver || "托付人"}给了赏钱${quest.reward}两，又从箱底拿出「${heirloom.name}」相赠`
+      : `回来交付悬赏「${quest.title}」，领取赏金${quest.reward}两`,
   };
 }
