@@ -34,7 +34,7 @@ export function commissionCardsOf(questProgress = {}, inv = []) {
     .map(([id, p]) => {
       const s = p.snapshot;
       const ready = readyOf(p, inv);
-      return { id, title: s.title || "", giver: s.giver || "", fact: commissionFact(s), status: ready ? `办妥了，回${s.boardDistrict || "告示栏"}交差` : commissionWait(s), ready };
+      return { id, title: s.title || "", giver: s.giver || "", fact: commissionFact(s), status: ready ? "办妥了，可到任一告示栏交差" : commissionWait(s), ready };
     });
 }
 

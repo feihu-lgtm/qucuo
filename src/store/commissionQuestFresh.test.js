@@ -32,7 +32,7 @@ describe("任务面里的民间委托", () => {
     const [card] = commissionCardsOf(qp, []);
     expect(card).toMatchObject({ id: c.id, giver: c.giver, ready: false, status: "东西还没到手" });
     expect(card.fact).toContain(c.item.name);
-    expect(commissionCardsOf(qp, [{ name: c.item.name, quality: c.item.quality }])[0].status).toContain("交差");
+    expect(commissionCardsOf(qp, [{ name: c.item.name, quality: c.item.quality }])[0].status).toBe("办妥了，可到任一告示栏交差");
   });
 
   it("能否交差与结算模块同一口径：各种包里情形逐一对账", () => {
