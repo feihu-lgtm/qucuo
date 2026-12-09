@@ -26,6 +26,7 @@ describe("X4 副本人物隔离 · 占用锁与外层静默", () => {
     const state = {
       time: 50,
       varTree: vt,
+      dungeonShell: { id: "dacaodian_duanan_post", name: "断鞍古驿", mode: "map" },
       dungeonRun: {
         active: {
           districtKey: "断鞍古驿",
@@ -144,6 +145,7 @@ describe("X4 副本人物隔离 · 占用锁与外层静默", () => {
       innerRoomName: "广汉·破庙前院·粥棚与竹坪",
       flags: [],
       inv: [{ name: "三江天烹录·蜀卷" }],
+      dungeonShell: { id: "white_pagoda_crypt", name: "白塔地宫", mode: "map" },
       dungeonRun: { active: { districtKey: "白塔地宫", status: "exploring" }, worlds: {} },
       varTree: {
         世界: {
@@ -170,10 +172,109 @@ describe("X4 副本人物隔离 · 占用锁与外层静默", () => {
     expect(pactWatchRule.run(inDungeonState, { firstRun: false })).toBeNull();
     expect(rendezvousRule.run(inDungeonState, { firstRun: false })).toBeNull();
 
-    // 离场后恢复正常触发
-    const outerState = { ...inDungeonState, dungeonRun: { active: null, worlds: {} } };
+    // 离场后恢复正常触发（只看 dungeonShell 是否接管，不看存档槽）
+    const outerState = { ...inDungeonState, dungeonShell: null, dungeonRun: { active: null, worlds: {} } };
     expect(isInDungeonSession(outerState)).toBe(false);
     expect(pickAmbusher(outerState, () => 0)).not.toBeNull();
     expect(scanPactBreaches(outerState)).not.toBeNull();
+  });
+
+  it("回归 #994-3：读档带着未续探的 dungeonRun.active 但在外层行走（dungeonShell 为 null）时，不静默外层规则也不锁休眠名单", () => {
+    const loadedSaveOuterState = {
+      time: 100,
+      room: { name: "黑风寨", npcs: [] },
+      innerRoomName: "广汉·破庙前院·粥棚与竹坪",
+      flags: [],
+      inv: [{ name: "三江天烹录·蜀卷" }],
+      dungeonShell: null,
+      dungeonRun: {
+        active: {
+          districtKey: "白塔地宫",
+          status: "exploring",
+          enteredAt: 90,
+          adventurers: [{ name: "燕绾烟", alive: true, recruited: false }],
+        },
+        worlds: {},
+      },
+      varTree: {
+        世界: {
+          势力声誉: { 黑风寨: -80, 丐帮三星分舵: -80 },
+          契约: {
+            某侠客: {
+              p1: { promise: "送信", bindTurn: 10, deadlineHours: 12, settled: false },
+            },
+          },
+        },
+      },
+    };
+    expect(isInDungeonSession(loadedSaveOuterState)).toBe(false);
+    expect(occupancyOf(loadedSaveOuterState)).toEqual({});
+    expect(isOccupiedInDungeon(loadedSaveOuterState, "燕绾烟")).toBe(false);
+    expect(pickAmbusher(loadedSaveOuterState, () => 0)).not.toBeNull();
+    expect(scanPactBreaches(loadedSaveOuterState)).not.toBeNull();
+  });
+
+  it("回归 #994-1：常驻人物随身物被扒后签入副本再离场，外层记录完整保留 stolen 标记不重生新货", () => {
+    const district = "锦官城";
+    const baseState = {
+      time: 24,
+      room: { name: district, npcs: [] },
+      flags: [],
+      questProgress: {},
+      companionState: {},
+      char: { special: { 气运: 5 } },
+      varTree: { 世界: {} },
+    };
+
+    // 1. 进入锦官城生成常驻 景天
+    const init = residentNpcRule.run(baseState, { importedRegistry: mockImportedRegistry, roomMap: {} });
+    const room0 = init.changes.room(baseState.room);
+    const jingtian0 = room0.npcs.find((n) => n.name === "景天");
+    expect(jingtian0).toBeTruthy();
+    const abacus0 = (jingtian0.carriedItems || []).find((i) => i.name === "缺齿黄杨算盘");
+    expect(abacus0).toBeTruthy();
+
+    // 2. 标记 缺齿黄杨算盘 为已扒（stolen: true）
+    const roomStolen = {
+      ...room0,
+      npcs: room0.npcs.map((n) => (n.name !== "景天" ? n : {
+        ...n,
+        carriedItems: n.carriedItems.map((i) => (i.name === "缺齿黄杨算盘" ? { ...i, stolen: true } : i)),
+      })),
+    };
+
+    // 3. 签入 锦官鬼市（通过 live dungeonShell + active run 占用 景天）
+    const inDungeonState = {
+      ...baseState,
+      room: roomStolen,
+      dungeonShell: { id: "jingguan_ghost_market", name: "锦官鬼市", mode: "map" },
+      dungeonRun: {
+        active: {
+          districtKey: "锦官鬼市",
+          enteredAt: 24,
+          adventurers: [{ name: "景天", alive: true, recruited: false }],
+        },
+        worlds: {},
+      },
+    };
+    const during = residentNpcRule.run(inDungeonState, { importedRegistry: mockImportedRegistry, roomMap: {} });
+    const roomDuring = during.changes.room(inDungeonState.room);
+    expect(roomDuring.npcs.some((n) => n.name === "景天")).toBe(false);
+    expect(roomDuring.parkedDungeonNpcs?.景天).toBeTruthy();
+
+    // 4. 离场释放占用（dungeonShell 归 null）→ 景天回归且 缺齿黄杨算盘 仍为 stolen: true
+    const afterState = {
+      ...baseState,
+      room: roomDuring,
+      dungeonShell: null,
+      dungeonRun: { active: null, worlds: {} },
+    };
+    const after = residentNpcRule.run(afterState, { importedRegistry: mockImportedRegistry, roomMap: {} });
+    const roomAfter = after.changes.room(afterState.room);
+    const jingtianAfter = roomAfter.npcs.find((n) => n.name === "景天");
+    expect(jingtianAfter).toBeTruthy();
+    const abacusAfter = (jingtianAfter.carriedItems || []).find((i) => i.name === "缺齿黄杨算盘");
+    expect(abacusAfter?.stolen).toBe(true);
+    expect(roomAfter.parkedDungeonNpcs).toBeUndefined();
   });
 });

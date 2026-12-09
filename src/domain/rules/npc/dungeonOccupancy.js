@@ -27,7 +27,7 @@ export function occupancyOf(state) {
       };
     }
   }
-  const active = state?.dungeonRun?.active;
+  const active = isInDungeonSession(state) ? state?.dungeonRun?.active : null;
   if (active && typeof active === "object" && Array.isArray(active.adventurers)) {
     const dungeonId = String(active.districtKey || active.id || "dungeon");
     const since = Number.isFinite(active.enteredAt) ? active.enteredAt : (Number(state?.time) || 0);
@@ -55,10 +55,9 @@ export function isOccupiedInDungeon(state, name) {
  */
 export function isInDungeonSession(state) {
   if (!state || typeof state !== "object") return false;
-  if (state.dungeonRun?.active) return true;
-  if (state.activeDungeon) return true;
-  if (state.varTree?.世界?.副本会话?.active) return true;
-  return false;
+  // 冻结接口：外层静默与活跃地宫占用只认外壳实时接管态 sessionUiStore.dungeonShell，
+  // 绝不读存档槽 dungeonRun.active（读档未续探时玩家仍在外层，外层规则不得静默）。
+  return Boolean(state.dungeonShell && typeof state.dungeonShell === "object" && state.dungeonShell.id);
 }
 
 /**
