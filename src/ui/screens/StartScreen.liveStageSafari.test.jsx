@@ -22,6 +22,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let host, root, handler, reload;
 const flush = async () => { for (let i = 0; i < 8; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
+// 懒加载与 Suspense 的落定时机受并行负载影响：按条件轮询（最多约 3 秒），不靠固定拍数
+const waitUntil = async (cond) => { for (let i = 0; i < 150 && !cond(); i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); return cond(); };
 beforeEach(() => {
   window.localStorage.clear();
   window.localStorage.setItem("qucuo.entryLang", "zh");
@@ -45,6 +47,7 @@ afterEach(() => {
 it("Safari 无 URL 失败：按核心刷新一次，首页回退静态首图，主菜单完好可点", async () => {
   const onOpenSettings = vi.fn();
   act(() => root.render(<ErrorBoundary label="程序" onReset={() => {}}><StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={onOpenSettings} onExit={() => {}} /></ErrorBoundary>));
+  await waitUntil(() => reload.mock.calls.length > 0);
   await flush();
   expect(reload).toHaveBeenCalledTimes(1);
   expect(host.querySelector(".start-live-stage")).toBeNull();

@@ -28,6 +28,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let host, root, handler, reload, prevMatchMedia;
 const flush = async () => { for (let i = 0; i < 8; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
+// 懒加载与 Suspense 的落定时机受并行负载影响：按条件轮询（最多约 3 秒），不靠固定拍数
+const waitUntil = async (cond) => { for (let i = 0; i < 150 && !cond(); i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); return cond(); };
 const btn = (text) => [...host.querySelectorAll("button")].find((b) => b.textContent.includes(text));
 const props = () => ({ onStart: vi.fn(), onLoadSlot: vi.fn(), onOpenSettings: vi.fn(), onOpenCardImport: vi.fn(), onQuickBattle: vi.fn(), onTavernSim: vi.fn(), onExit: vi.fn() });
 const mount = (p) => act(() => root.render(<ErrorBoundary label="程序" onReset={() => {}}><StartScreen {...p} /></ErrorBoundary>));
@@ -84,6 +86,7 @@ describe("可选 chunk 加载失败", () => {
   it("不整页刷新、不进全局崩溃页，静态首图在，主菜单与「色 / 不色」全部可用", async () => {
     const p = props();
     mount(p);
+    await waitUntil(() => chunk.loads === 1);
     await flush();
     expect(chunk.loads).toBe(1); // 确实去拉了，而且失败了
     expect(reload).not.toHaveBeenCalled();
@@ -102,8 +105,7 @@ describe("可选 chunk 加载失败", () => {
     await flush();
     expect(reload).not.toHaveBeenCalled();
     act(() => btn("开始游戏").click());
-    await flush();
-    expect(document.querySelector(".start-intro")).toBeTruthy(); // 开场原片照放
+    expect(await waitUntil(() => !!document.querySelector(".start-intro"))).toBe(true); // 开场原片照放
   });
 
   it("有存档时「加载游戏」→ 选档 → 读档，全程不受动态层失败影响", async () => {
