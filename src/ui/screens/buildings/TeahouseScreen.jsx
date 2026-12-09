@@ -5,19 +5,8 @@ import { useTeahouseEventTexts } from "../../../app/hooks/teahouseEvents.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { Overlay, Header, Btn } from "./common.jsx";
 
-// 茶馆：花少量银两听掌柜说话，注入随机传闻
-const RUMORS = [
-  "听说锦官城最近来了个神秘的外乡剑客，据说跟雪山派有什么渊源。",
-  "最近大草甸那边有狼群出没，猎户们都绕路走了。",
-  "玉泉寨有个老牧民说，贡措海底下藏着前朝的宝藏，但也只是传说。",
-  "喇嘛庙最近不太平，听说藏经阁少了几卷重要的经书，老和尚急得不行。",
-  "鱼定土司在和锦官城的某个官员谈买卖，说是土地的事。",
-  "天都镇最近多了几个陌生人，打扮像是镖师，但问起来谁也不知道跑哪个镖。",
-  "后山有人目击到奇异的亮光，有人说是妖，有人说是雪山派在试法术。",
-  "大路马那伙人最近行事更猖獗了，官府的缉拿队已经去了三回了。",
-  "最近有商队说路上遭了劫，但奇怪的是，货没少，就像是被人搜了一遍。",
-  "雪山派说最近开始收外门弟子，但要通过一关比试才行。",
-];
+// 茶馆：花少量银两听掌柜说话。掌柜说什么由说书人照此刻真有的风声现写（features/buildings/study.js），
+// 这里不预制任何一句传闻。
 
 export default function TeahouseScreen({ building, char, flags, time, onClose, inline, onListenRumor }) {
   const money = char.money || 0;
@@ -38,7 +27,9 @@ export default function TeahouseScreen({ building, char, flags, time, onClose, i
   const dedup = (texts) => texts.filter((t) => !stripTexts.has(String(t).trim()));
   const heardDynamic = dedup(dynamicTexts);
   const heardEvents = dedup(eventTexts);
-  const pool = [...heardDynamic, ...heardDynamic, ...heardEvents, ...heardEvents, ...RUMORS];
+  // 新鲜的传闻与时事各挑一两条交给说书人（按出现先后加一点随机，免得回回同一条）
+  const pickHeard = () => [...heardDynamic, ...heardEvents]
+    .map((t) => ({ t, k: random() })).sort((a, b) => a.k - b.k).slice(0, 3).map((x) => x.t);
 
   return (
     <Overlay onClose={onClose} inline={inline}>
@@ -53,10 +44,7 @@ export default function TeahouseScreen({ building, char, flags, time, onClose, i
         <Btn
           label={`听掌柜说几句（${COST}两）`}
           disabled={money < COST}
-          onClick={() => {
-            const idx = Math.floor(random() * pool.length);
-            onListenRumor(pool[idx], COST);
-          }}
+          onClick={() => onListenRumor(pickHeard(), COST)}
         />
         <div style={{ color: "var(--building-desc)", fontSize: "var(--fs-2xs)", marginTop: 12 }}>
           江湖消息真假参半，听个热闹，说不定能有用。

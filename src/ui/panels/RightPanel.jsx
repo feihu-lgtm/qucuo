@@ -13,6 +13,8 @@ import InventoryModule from "./right/InventoryModule.jsx";
 import NarratorModule from "./right/NarratorModule.jsx";
 import JianghuModule from "./right/JianghuModule.jsx";
 import QuestModule from "./right/QuestModule.jsx";
+import ActivityEntryBar from "./right/ActivityEntryBar.jsx";
+import { useActivityFresh } from "../hooks/useActivityFresh.js";
 import { THEME_VARS } from "../../utils/theme.js";
 
 const MODULES = {
@@ -24,6 +26,9 @@ const MODULES = {
 
 const isKeyboardBlocked = () => uiStore.getState().overlays.length > 0;
 
+// 装着「任务」模块的面（玩家可能编排过，不一定叫任务）
+const faceIdsWithModule = (faces, moduleId) => new Set((faces || []).filter(f => f.modules?.includes(moduleId)).map(f => f.id));
+
 export default function RightPanel(props) {
   const { isMobile, mobileColumn, faces, S, companionState, char, kitchenHandlers } = props;
   const isModuleVisible = id => {
@@ -31,6 +36,9 @@ export default function RightPanel(props) {
     if (id === "combatMoves") return (char.moveset || []).some(move => !move.sourceSkill);
     return true;
   };
+  // 任务面红点：进行中任务有新的一段还没看过（看过即消，口径同来信未读）
+  const { questFresh } = useActivityFresh();
+  const badges = questFresh ? faceIdsWithModule(faces?.preferences?.faces, "quest") : null;
   const renderModule = id => {
     const Component = MODULES[id];
     return <Component {...props} />;
@@ -42,7 +50,9 @@ export default function RightPanel(props) {
       data-mobile={Boolean(isMobile)}
     >
       <KitchenRightColumn handlers={kitchenHandlers}>
-        <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile}
+        {/* 右栏顶进出同位：外头是「此地可入」入口条，无活动零占位（设计稿第二节） */}
+        <ActivityEntryBar />
+        <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
           renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
       </KitchenRightColumn>
     </div>
