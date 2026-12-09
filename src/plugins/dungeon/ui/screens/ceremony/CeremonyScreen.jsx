@@ -1,12 +1,12 @@
 // 切片 3·盛事仪程与 13×13 副本界面（地宫插件内；主干经门面 dungeonPlugin.loadScreen 懒加载 CeremonyHost）：
-// ModalShell screen 档，从江湖栏原位拉起（CenterPanel 挂宿主，
+// 原为 ModalShell screen 档；C4 起收编进副本三栏外壳（CenterPanel 仍挂宿主，
 // 动作走 buildingHandlers：仪程/随礼/敬酒/吊唁/分家/压轴文武解/掌勺三巡/开灶，处理器内判门落账）。
 // 顶部仪程钟与限时房开闭；三入口同图切视角；13×13 细线网格 + 3px 共享双计量细条 + 风俗禁忌签；
 // 底部明暗双线压轴区与 A/B/C/D 四路抉择。
-import React, { useMemo } from "react";
-import { ModalShell } from "../../../../../ui/primitives/index.js";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useGameStore } from "../../../../../store/gameStore.js";
-import { closeCeremony, openCeremony, openOrganizer, setCeremonyEntrance, useSessionUi } from "../../../../../store/sessionUiStore.js";
+import { closeCeremony, openCeremony, useSessionUi } from "../../../../../store/sessionUiStore.js";
+import { closeDungeonShell, openDungeonShell } from "../../shell/shellStore.js";
 import { ceremonyView, runningCeremonies } from "./ceremonyView.js";
 import {
   ArtisanPanel, CeremonyClock, CeremonyGrid, ClimaxBar, CustomsTags, EntranceTabs, MeterBar, OrganizerPanel, ParticipantPanel, RitePanel,
@@ -37,6 +37,9 @@ function CeremonyBody({ view, entrance, handlers, onEntrance, onKitchen, onLeave
   );
 }
 
+// C4：盛事不再弹全屏 ModalShell。打开即把左右栏交给副本外壳（主家宾客与会场图在左，仪程、计量、
+// 入口面板与压轴在右），中栏只留一条所在与切场条，正文照常在主叙事流里走。退出即暂离：仪程照走，
+// 回到右栏入口再进接着办；掌勺「暂离去灶台」开灶下厨，做好再回来。
 function CeremonyScreen({ handlers = {} }) {
   const openId = useSessionUi((s) => s.ceremonyOpenId);
   const entrance = useSessionUi((s) => s.ceremonyEntrance);
@@ -48,25 +51,37 @@ function CeremonyScreen({ handlers = {} }) {
   const state = useMemo(() => ({ varTree, room, char, time, inv }), [varTree, room, char, time, inv]);
   const list = useMemo(() => runningCeremonies(state), [state]);
   const view = useMemo(() => (openId ? ceremonyView(state, openId) : null), [state, openId]);
+  // 处理器每轮可能换新对象：外壳拿到的是一层转手，永远调到这一刻的那一份
+  const handlersRef = useRef(handlers);
+  handlersRef.current = handlers;
+  const live = Boolean(openId && view);
+  useEffect(() => {
+    if (!live) return undefined;
+    const relay = new Proxy({}, { get: (_, key) => handlersRef.current?.[key] });
+    openDungeonShell({ mode: "ceremony", ceremonyId: openId, building: { id: openId, name: view.title }, actions: { handlers: relay, onPause: () => closeCeremony() } });
+    return () => closeDungeonShell();
+  }, [live, openId]);
   if (!openId) return null;
-  const close = () => closeCeremony();
-  const switcher = list.length > 1 && (
-    <div className="cm-switch">
-      {list.map(c => (
-        <button type="button" key={c.id} className="cm-op" data-on={c.id === openId} onClick={() => openCeremony(c.id, entrance)}>{c.district}{c.kindLabel}</button>
-      ))}
-    </div>
-  );
+  if (!view) {
+    return (
+      <div className="cm-centerbar" data-part="ceremony-gone">
+        <span className="cm-dim">这场盛事已经散了。</span>
+        <button type="button" className="cm-btn" onClick={() => closeCeremony()}>回江湖</button>
+      </div>
+    );
+  }
   return (
-    <ModalShell title={view ? view.title : "盛事"} onClose={close} layer="screen" panelClassName="ceremony-panel" headerExtra={switcher}>
-      {view
-        ? <CeremonyBody view={view} entrance={entrance} handlers={handlers}
-            onEntrance={(key) => setCeremonyEntrance(key)}
-            onKitchen={() => { handlers.handleKitchenEnter?.(); close(); }}
-            onLeave={close}
-            onOrganizer={() => { openOrganizer("feast", view.id); close(); }} />
-        : <p className="cm-dim">这场盛事已经散了。</p>}
-    </ModalShell>
+    <div className="cm-centerbar" data-part="ceremony-bar">
+      {list.length > 1 && (
+        <div className="cm-switch" role="tablist" aria-label="正在办的盛事">
+          {list.map(c => (
+            <button type="button" role="tab" key={c.id} className="cm-op" aria-selected={c.id === openId} data-on={c.id === openId}
+              onClick={() => openCeremony(c.id, entrance)}>{c.district}{c.kindLabel}</button>
+          ))}
+        </div>
+      )}
+      <span className="cm-centerbar-line">{view.title} · 「{view.stageLabel}」余 {view.clock.hoursLeft} 时辰 · {view.here ? "人在会场" : `人在别处，${view.district}的仪程照走`}</span>
+    </div>
   );
 }
 

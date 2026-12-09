@@ -5,14 +5,15 @@ import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { sessionUiStore } from "../../../../store/sessionUiStore.js";
 
-const IDLE = Object.freeze({ open: false, busy: false, building: null, actions: {} });
+// mode："map" 地宫与村口大集（进度在存档槽 dungeonRun.active），"ceremony" 红白喜事（进度在 varTree.世界.盛事[ceremonyId]）
+const IDLE = Object.freeze({ open: false, busy: false, mode: "map", ceremonyId: null, building: null, actions: {} });
 export const dungeonShellStore = createStore(() => IDLE);
 export const useDungeonShell = (selector) => useStore(dungeonShellStore, selector);
 
-/** 地宫屏进入内层后登记：building 供外壳显示名号，actions 是地宫屏自己的处理器 */
-export function openDungeonShell({ building, actions }) {
-  dungeonShellStore.setState({ open: true, busy: false, building: building || null, actions: actions || {} });
-  sessionUiStore.setState({ dungeonShell: { id: building?.dungeonId || building?.id || "", name: building?.name || "" } });
+/** 地宫屏进入内层、或盛事界面打开后登记：building 供外壳显示名号，actions 是该界面自己的处理器 */
+export function openDungeonShell({ building, actions, mode = "map", ceremonyId = null }) {
+  dungeonShellStore.setState({ open: true, busy: false, mode, ceremonyId, building: building || null, actions: actions || {} });
+  sessionUiStore.setState({ dungeonShell: { id: building?.dungeonId || building?.id || "", name: building?.name || "", mode } });
 }
 
 export function updateDungeonShell(patch) {
