@@ -29,7 +29,9 @@ function renderInnerCells(roomName, innerRoomName, ctx) {
   const cells = {};
   for (const dir of DIRS8) {
     const dest = curExits[dir];
-    cells[dir] = dest ? { explored: true, name: dest, dir } : rawExits[dir] ? { explored: false, dir } : { blocked: true, dir };
+    // 私密胜景（K6）：解锁后才进得了九宫格，格上另标一个「幽」字
+    cells[dir] = dest ? { explored: true, name: dest, dir, secluded: Boolean(getInnerRoom(roomName, dest)?.secludedRomantic) }
+      : rawExits[dir] && !getInnerRoom(roomName, rawExits[dir])?.secludedRomantic ? { explored: false, dir } : { blocked: true, dir };
   }
   return { curRoom, curExits, rawExits, cells };
 }
