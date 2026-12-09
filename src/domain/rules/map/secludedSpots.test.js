@@ -42,4 +42,24 @@ describe("私密胜景", () => {
     expect(raw.rooms["瑶池暖泉"]).toBeUndefined();
     expect(INNER_MAP["雪山派"].rooms["瑶池暖泉"]).toBeTruthy();
   });
+
+  it("复审：没解锁时打字往那个方向走，照常落到外层大路；点内层按钮才报此路不通", async () => {
+    const { tryInnerMove } = await import("./innerMove.js");
+    const spot = SECLUDED_SPOTS.find((s) => s.room === "狼曲白桦林");
+    const rooms = INNER_MAP[spot.district].rooms;
+    const from = Object.values(rooms[spot.room].exits)[0];
+    const dir = Object.entries(rooms[from].exits).find(([, t]) => t === spot.room)[0];
+    const base = { isTalk: false, movingDir: dir, room: { name: spot.district, npcs: [] }, innerRoomName: from, flags: [], varTree: cold.varTree, questProgress: {}, inv: [], char: {} };
+    expect(tryInnerMove(base)).toBeNull();
+    expect(tryInnerMove({ ...base, forceLayer: "inner" })).toMatchObject({ kind: "blocked", summary: "内层此路不通" });
+    expect(tryInnerMove({ ...base, varTree: sweet.varTree })).toMatchObject({ kind: "move", innerDest: spot.room });
+  });
+
+  it("复审：私密胜景里不出市井恶行", async () => {
+    const { maybeStartCrime } = await import("../livingWorld/streetCrime.js");
+    const spot = SECLUDED_SPOTS[0];
+    for (let t = 0; t < 200; t += 7) {
+      expect(maybeStartCrime({ time: t, room: { name: spot.district, npcs: [{ name: "鱼定大娘", gender: "女" }] }, innerRoomName: spot.room, varTree: {} })).toBeNull();
+    }
+  });
 });
