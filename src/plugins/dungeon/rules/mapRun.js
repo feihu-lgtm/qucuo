@@ -7,7 +7,9 @@ import { genDungeonMap } from "./genMap.js";
 import { ENV_TAG_HANDLERS } from "./envTags.js";
 import { COOKWARE, cookwareFoundFlag } from "../../../domain/rules/economy/cooking.js";
 import { resolveNpcById } from "../../../domain/rules/npc/resolveNpcById.js";
-import { rollDungeonDiveSquad, getAdventurerById } from "./dungeonPool.js";
+import { rollDungeonDiveSquad, revalidateDungeonSquad, getAdventurerById } from "./dungeonPool.js";
+import { positionsWithFallback } from "../../../domain/rules/npc/ocWander.js";
+import { occupancyOf, pickLocalWandererNames } from "../../../domain/rules/npc/dungeonOccupancy.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { clamp, normalizeHp, mergeLoot, buildCombatNpc } from "./internal.js";
 
@@ -100,18 +102,71 @@ export function normalizeDungeonStore(raw) {
  * 7 天周期持久化世界：未到期复用同图、同出口与同下本冒险者；
  * 到期（或 forceReset）则按新 epoch/day 重生成 13×13 地宫与 ~8 名冒险者。
  */
+// 生产入口只读上下文挂钩（由 app 层注册，纯规则层不反向依赖 store）
+let _worldContextReader = null;
+export function registerDungeonWorldContextReader(reader) {
+  _worldContextReader = typeof reader === "function" ? reader : null;
+}
+
+function resolveEntryRosterInputs(districtKey, config, {
+  time = 0,
+  excludedNames = [],
+  localWandererNames,
+  occupiedNames,
+  state,
+} = {}) {
+  const liveState = state ?? (_worldContextReader ? _worldContextReader() : null);
+  const rawOcc = liveState ? occupancyOf(liveState) : {};
+  const otherOcc = {};
+  for (const [name, entry] of Object.entries(rawOcc)) {
+    if (entry?.dungeonId !== districtKey) otherOcc[name] = entry;
+  }
+  const resolvedOccupied = Array.isArray(occupiedNames) ? occupiedNames : Object.keys(otherOcc);
+  const occupiedLookup = Array.isArray(occupiedNames)
+    ? Object.fromEntries(occupiedNames.map((n) => [n, true]))
+    : otherOcc;
+  const wanderRegistry = positionsWithFallback(liveState?.varTree?.世界?.游走册, time);
+  const resolvedLocals = Array.isArray(localWandererNames)
+    ? localWandererNames
+    : pickLocalWandererNames(wanderRegistry, config.outerDistrict, {
+        excludedNames,
+        occupied: occupiedLookup,
+      });
+  return { localWandererNames: resolvedLocals, occupiedNames: resolvedOccupied };
+}
+
 export function ensureDungeonWorld(districtKey, prevWorld, {
   time = 0,
   excludedNames = [],
-  localWandererNames = [],
-  occupiedNames = [],
+  localWandererNames,
+  occupiedNames,
+  state,
   forceReset = false,
 } = {}) {
   const config = DUNGEON_DISTRICTS_ALL[districtKey];
   if (!config) throw new Error(`未知地宫：${districtKey}`);
   const day = getGameDayFromTime(time);
+  const roster = resolveEntryRosterInputs(districtKey, config, {
+    time,
+    excludedNames,
+    localWandererNames,
+    occupiedNames,
+    state,
+  });
   if (prevWorld && !forceReset && prevWorld.map?.rooms && day < (prevWorld.expiresAtDay ?? 0)) {
-    return prevWorld;
+    if (!config.gridSize || !Array.isArray(prevWorld.adventurers)) return prevWorld;
+    const nextAdvs = revalidateDungeonSquad(prevWorld.adventurers, {
+      districtKey,
+      seed: prevWorld.seed,
+      targetCount: config.targetAdventurers || 8,
+      excludedNames,
+      localWandererNames: roster.localWandererNames,
+      occupiedNames: roster.occupiedNames,
+      mapRooms: prevWorld.map.rooms,
+      anchor: prevWorld.map.anchor,
+      bossRoom: prevWorld.map.bossRoom,
+    });
+    return nextAdvs === prevWorld.adventurers ? prevWorld : { ...prevWorld, adventurers: nextAdvs };
   }
   const epoch = (prevWorld?.epoch || 0) + 1;
   const seed = `${districtKey}|e${epoch}|d${day}`;
@@ -120,8 +175,8 @@ export function ensureDungeonWorld(districtKey, prevWorld, {
     ? rollDungeonDiveSquad(districtKey, seed, {
         targetCount: config.targetAdventurers || 8,
         excludedNames,
-        localWandererNames,
-        occupiedNames,
+        localWandererNames: roster.localWandererNames,
+        occupiedNames: roster.occupiedNames,
         mapRooms: map.rooms,
         anchor: map.anchor,
         bossRoom: map.bossRoom,
@@ -612,7 +667,7 @@ export function reconcileGridRoomEvents(runState) {
  * 开局：按 seed 生成本宫地图，人物落在入口（可指定已解锁的战术入口）。
  */
 export function startMapRun(districtKey, seed, opts = {}) {
-  const { char, world, entryRoom, flags = [], skills = [], inv = [], localWandererNames = [], occupiedNames = [], time = 0 } = opts;
+  const { char, world, entryRoom, flags = [], skills = [], inv = [], excludedNames = [], localWandererNames, occupiedNames, state, time = 0 } = opts;
   const config = DUNGEON_DISTRICTS_ALL[districtKey];
   if (!config) throw new Error(`未知地宫：${districtKey}`);
 
@@ -661,12 +716,16 @@ export function startMapRun(districtKey, seed, opts = {}) {
     return baseRun;
   }
 
+  const startRoster = world?.adventurers
+    ? null
+    : resolveEntryRosterInputs(districtKey, config, { time, excludedNames, localWandererNames, occupiedNames, state });
   const adventurers = world?.adventurers
     ? JSON.parse(JSON.stringify(world.adventurers))
     : rollDungeonDiveSquad(districtKey, baseSeed, {
         targetCount: config.targetAdventurers || 8,
-        localWandererNames,
-        occupiedNames,
+        excludedNames,
+        localWandererNames: startRoster.localWandererNames,
+        occupiedNames: startRoster.occupiedNames,
         mapRooms: map.rooms,
         anchor: map.anchor,
         bossRoom: map.bossRoom,
