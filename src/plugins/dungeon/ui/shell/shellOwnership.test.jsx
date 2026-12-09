@@ -15,7 +15,7 @@ vi.mock("../../../../store/gameStore.js", async (o) => { const a = await o(); re
 vi.mock("../../../../store/sessionUiStore.js", async (o) => { const a = await o(); return { ...a, useSessionUi: (s) => s(a.sessionUiStore.getState()) }; });
 vi.mock("./shellStore.js", async (o) => { const a = await o(); return { ...a, useDungeonShell: (s) => s(a.dungeonShellStore.getState()) }; });
 
-const { withFightLock, fightPending, CeremonyRightColumn } = await import("./CeremonyShell.jsx");
+const { withFightLock, fightPending, lockedView, CeremonyRightColumn } = await import("./CeremonyShell.jsx");
 const { CeremonyScreen } = await import("../screens/ceremony/CeremonyScreen.jsx");
 
 const CFG = buildWeddingConfig({ id: "wedding_1", district: "鱼定村" });
@@ -102,3 +102,12 @@ describe("复审：打斗锁不被绕开", () => {
     expect(fightPending(owner)).toBe(false);
   });
 });
+
+describe("复审（PR 998）：比武挑战在打斗未落账时置灰", () => {
+  it("原本可挑战（challenge 为 null）时写成等待；原有拦阻原因照留；已赢的不动", () => {
+    expect(lockedView({ actions: { biwu: { challenge: null } } }).actions.biwu.challenge).toBe("这一场还没打完");
+    expect(lockedView({ actions: { biwu: { challenge: "已守满三擂" } } }).actions.biwu.challenge).toBe("已守满三擂");
+    expect(lockedView({ actions: { biwu: { won: true, challenge: null } } }).actions.biwu).toEqual({ won: true, challenge: null });
+  });
+});
+

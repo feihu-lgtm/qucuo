@@ -79,7 +79,7 @@ export function withFightLock(handlers, owner) {
 
 // 打斗没落账之前：三种开打按钮置灰，离席、暂离去灶台也不放人走——走了就不锁战备，落账会和写出来的胜负对不上
 const FIGHT_WAIT = "这一场还没打完";
-function lockedView(c) {
+export function lockedView(c) {
   const a = c.actions || {};
   return {
     ...c,
@@ -87,7 +87,8 @@ function lockedView(c) {
       ...a,
       ...(a.climaxFight !== undefined ? { climaxFight: FIGHT_WAIT } : {}),
       ...(a.feud !== undefined ? { feud: FIGHT_WAIT } : {}),
-      ...(a.biwu ? { biwu: { ...a.biwu, challenge: a.biwu.challenge === null ? null : FIGHT_WAIT } } : {}),
+      // challenge 为 null 在 RitePanel 里表示「可以挑战」：打斗没落账时一律写成等待，不再当作可点（Devin Review，PR 998）
+      ...(a.biwu && !a.biwu.won ? { biwu: { ...a.biwu, challenge: a.biwu.challenge ?? FIGHT_WAIT } } : {}),
     },
   };
 }
