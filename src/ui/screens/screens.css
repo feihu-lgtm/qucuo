@@ -2136,6 +2136,30 @@
 /* WO-26C 动态悬赏卡片（与既有固定悬赏卡片同色系，类承载不写内联） */
 .world-bounty-card { margin-bottom: 10px; padding: 10px 12px; background: var(--bg-ink); border-radius: 0; border: 1px solid var(--border); }
 .world-bounty-card-active { padding: 8px 10px; background: var(--bounty-card-bg); border-radius: 0; border: 1px solid var(--bounty-card-edge); margin-bottom: 8px; }
+/* 告示栏「民间委托」（CommissionBoard）：委托人名用人名金，报酬物按品阶着色，七维加成用泥金小签明写 */
+.commission-board { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+.commission-head { margin-bottom: 8px; color: var(--text-sub); font-size: var(--fs-sm); letter-spacing: var(--ls-wider); }
+.commission-sub { margin-left: 10px; color: var(--text-dim); font-size: var(--fs-2xs); letter-spacing: var(--ls-wide); }
+.commission-card { margin-bottom: 8px; padding: 10px 12px; background: var(--bg-ink); border: 1px solid var(--border); }
+.commission-card[data-state="active"] { border-style: dashed; }
+.commission-card[data-state="ready"] { border-color: var(--npc-name); }
+.commission-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: var(--text); font-size: var(--fs-md); }
+.commission-giver { color: var(--npc-name); font-weight: 600; }
+.commission-giver-title { color: var(--text-dim); font-size: var(--fs-xs); }
+.commission-fact { margin: 4px 0 6px; color: var(--text-dim); font-size: var(--fs-xs); }
+.commission-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; font-size: var(--fs-sm); color: var(--text-sub); }
+.commission-item[data-quality="白"] { color: var(--quality-white); }
+.commission-item[data-quality="绿"] { color: var(--quality-green); }
+.commission-item[data-quality="蓝"] { color: var(--quality-blue); }
+.commission-item[data-quality="紫"] { color: var(--quality-purple); }
+.commission-item[data-quality="橙"] { color: var(--quality-orange); }
+.commission-item[data-quality="红"] { color: var(--quality-red); }
+.commission-boost { padding: 0 6px; border: 1px solid var(--gold-deep); color: var(--gold-bright); font-size: var(--fs-2xs); }
+.commission-wait { color: var(--text-dim); font-size: var(--fs-xs); }
+/* 手写反差委托：卡片左上一道金细线标出「这张有意思」，事由用楷体批语写，报酬前挂「箱底」小签 */
+.commission-card[data-quirk] { border-color: var(--gold-deep); box-shadow: inset 0 1px 0 var(--npc-name); }
+.commission-reason { margin: 6px 0 4px; color: var(--note); font-family: var(--font-note); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.commission-heirloom { margin-right: 4px; padding: 0 4px; border: 1px solid var(--npc-name); color: var(--npc-name); font-size: var(--fs-2xs); }
 .world-bounty-head { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .world-bounty-title { color: var(--ink-text); font-size: var(--fs-md); }
 .world-bounty-reward { color: var(--ink-fern); font-size: var(--fs-sm); }

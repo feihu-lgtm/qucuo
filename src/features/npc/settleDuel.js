@@ -604,6 +604,14 @@ export function settleNpcDuel(state, npc, {
       }));
       logs.push({ t: "sys", text: `  悬赏「${bounty.title}」进度 ${nextCount}/${need}${nextCount >= need ? "，可回镖局领赏" : ""}` });
     }
+    // 民间委托·惩戒 / 切磋：赢下快照里点名的那个人即算办妥（只记一次）
+    for (const [id, prog] of Object.entries(state.questProgress || {})) {
+      const snap = prog?.snapshot;
+      if (!prog?.active || !snap?.radiant || !["punish", "spar"].includes(snap.kind) || (prog.count || 0) >= 1) continue;
+      if (snap.target?.name !== npc.name) continue;
+      addChange(changes, working, "questProgress", (prev) => ({ ...prev, [id]: { ...prev[id], count: 1 } }));
+      logs.push({ t: "sys", text: `  委托「${snap.title}」办妥，可回告示栏交差` });
+    }
   }
 
   if (spoilsOk && loot?.droppedItem) {
