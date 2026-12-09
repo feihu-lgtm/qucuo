@@ -146,7 +146,8 @@ export function rewardItemInstance(item, quality = item?.quality, { heirloom = B
   const made = !heirloom && CATALOG_INDEX[item.name]
     ? makeItemSmart(spec, makeItem)
     : makeItem({ ...spec, quality: quality || spec.quality });
-  const out = { ...made, ...(item.desc ? { desc: item.desc } : {}), ...(item.carryId ? { id: item.carryId } : {}), equipped: false };
+  // 箱底报酬打 noCatalog：读档时 backfillInventoryFromCatalog 按名补图鉴词条，重名的箱底物会被补上别人的加成（Devin Review #989）
+  const out = { ...made, ...(item.desc ? { desc: item.desc } : {}), ...(item.carryId ? { id: item.carryId } : {}), ...(heirloom ? { noCatalog: true } : {}), equipped: false };
   return quality && quality !== out.quality ? upgradeQuality(out, quality) : out;
 }
 
