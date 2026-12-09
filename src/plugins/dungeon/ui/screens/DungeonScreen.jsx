@@ -30,6 +30,7 @@ import { applyResult } from "../../../../features/run.js";
 import DungeonMapPanel from "../components/DungeonMapPanel.jsx";
 import { narrateDungeonBeat } from "../../app/dungeonBeat.js";
 import { dungeonForcedEvent, narrateDungeonScene, newLogFacts } from "../../app/dungeonNarrator.js";
+import { fightEndMoment } from "../../app/beatCues.js";
 import { sceneArtFor } from "../sceneArt.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale, subscribeGameReplaced } from "../../../../store/gameStore.js";
 import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
@@ -126,6 +127,9 @@ export default function DungeonScreen({
     && (run.step ?? 0) === 0 && !run.activeNode && !run.activeEnemy;
 
   // 旧层节点地宫：每次抉择/战斗新落的 run.log 行即系统事实，交说书人写进主聊天框（同共屏口径）。
+  // 节点类型只用来挑说书写法（beatCues）：结算后 activeNode 已清，故先记下最近一次的节点类型
+  const lastNodeTypeRef = useRef("");
+  if (run.activeNode?.type) lastNodeTypeRef.current = run.activeNode.type;
   useEffect(() => {
     if (mapDistrictKey) return;
     const fresh = run.log.slice(oldLogSeenRef.current);
@@ -134,6 +138,7 @@ export default function DungeonScreen({
     const seq = ++narrationSeqRef.current;
     void narrateDungeonScene({
       kind: "action_outcome", facts: fresh.join("；"), districtName: `${run.dungeonName}·${run.floorName}`, addLog,
+      moment: "node", nodeType: lastNodeTypeRef.current, districtKey: run.dungeonName,
       isStale: () => narrationSeqRef.current !== seq, onStale: "facts",
     });
   }, [run.log.length]);
@@ -157,7 +162,8 @@ export default function DungeonScreen({
   // 地宫事件写进主聊天框：递增序号 + 同一趟/同一间房指纹守卫，旧回包不污染新房；进房描写陈旧即丢，
   // 动作结果陈旧时退回系统事实摘要（账已落，字不能丢）。落笔期间 narrating 置灰互动按钮防连点。
   // 读档/新开局（存档代次变）即硬丢弃：正文、事实摘要、run 落盘一概不写进新存档（Review 修）。
-  const tellScene = (kind, facts, forRun) => {
+  // cue：给说书人的写法时刻（enter / resume / exit / fight_start / fight_won / fight_lost / fight_fled），缺省按 kind 推
+  const tellScene = (kind, facts, forRun, cue = {}) => {
     if (!facts || !forRun) return;
     const seq = ++narrationSeqRef.current;
     const epoch = getGameEpoch();
@@ -169,7 +175,7 @@ export default function DungeonScreen({
     };
     setNarrating(true);
     void narrateDungeonScene({
-      kind, facts, mapRun: forRun, addLog, isStale: stale, onStale: kind === "room_enter" ? "drop" : "facts",
+      kind, facts, mapRun: forRun, addLog, isStale: stale, onStale: kind === "room_enter" ? "drop" : "facts", ...cue,
       isDead: () => isGameEpochStale(epoch),
     }).finally(() => { if (narrationSeqRef.current === seq) setNarrating(false); });
   };
@@ -223,7 +229,7 @@ export default function DungeonScreen({
     persistActiveMapRun(nextRun);
     mapRunRef.current = nextRun;
     addLog?.([{ t: "room", text: `${nextRun.displayName || mapDistrictKey}·${nextRun.current}` }]);
-    tellScene("room_enter", `玩家潜入${nextRun.displayName || mapDistrictKey}内层，立足「${nextRun.current}」`, nextRun);
+    tellScene("room_enter", `玩家潜入${nextRun.displayName || mapDistrictKey}内层，立足「${nextRun.current}」`, nextRun, { moment: "enter" });
   };
 
   const resumeSavedMap = () => {
@@ -231,7 +237,7 @@ export default function DungeonScreen({
     setMapRun(savedActiveRun);
     mapRunRef.current = savedActiveRun;
     addLog?.([{ t: "room", text: `${savedActiveRun.displayName || mapDistrictKey}·${savedActiveRun.current}` }]);
-    tellScene("room_enter", `玩家循旧路回到${savedActiveRun.displayName || mapDistrictKey}内层，接着上回停步的「${savedActiveRun.current}」`, savedActiveRun);
+    tellScene("room_enter", `玩家循旧路回到${savedActiveRun.displayName || mapDistrictKey}内层，接着上回停步的「${savedActiveRun.current}」`, savedActiveRun, { moment: "resume" });
   };
 
   const resetWorldMap = () => {
@@ -310,11 +316,13 @@ export default function DungeonScreen({
         status: "combat",
         activeBattle: { npc: res.combatNpc, reward: { money: 25, exp: 5, pot: 3 }, roomName: next.current },
       });
-      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 「${res.combatNpc.name || "对手"}」拔刀相向，交上手了`, next);
+      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 「${res.combatNpc.name || "对手"}」拔刀相向，交上手了`, next, { moment: "fight_start" });
       return;
     }
     updateMapRun(next);
-    tellScene("action_outcome", newLogFacts(prev, next, text), next);
+    // 走出口离宫 / 清宫：这一笔按出宫写（外城天光、身上的地宫气味）
+    const leaving = prev.status === "exploring" && ["retreated", "victory"].includes(next.status);
+    tellScene("action_outcome", newLogFacts(prev, next, text), next, leaving ? { moment: "exit" } : {});
   };
 
   const handleMapAction = (label) => {
@@ -332,7 +340,7 @@ export default function DungeonScreen({
     const next = retreatRun(prev).runState;
     echo(prev.current === prev.map.anchor ? "撤回外城" : `经「${prev.current}」撤回外城`);
     updateMapRun(next);
-    tellScene("action_outcome", newLogFacts(prev, next) || `玩家经「${prev.current}」撤出地宫，回到外城`, next);
+    tellScene("action_outcome", newLogFacts(prev, next) || `玩家经「${prev.current}」撤出地宫，回到外城`, next, { moment: "exit" });
   };
   const handleMapRestoreCheckpoint = () => {
     const res = restoreCheckpoint(mapRun);
@@ -343,7 +351,7 @@ export default function DungeonScreen({
     const prev = mapRunRef.current || mapRun;
     const next = applyMapBattleResult(prev, { outcome, loot, playerHp, usedItems, dodgeStolenItems });
     updateMapRun(next);
-    tellScene("action_outcome", newLogFacts(prev, next, "战罢"), next);
+    tellScene("action_outcome", newLogFacts(prev, next, "战罢"), next, { moment: fightEndMoment(outcome) });
   };
 
   // 读档/新开局：挂着的地宫 run 整体作废——不再结算进新存档、不再接回包、注销输入路由（Review 修）。
