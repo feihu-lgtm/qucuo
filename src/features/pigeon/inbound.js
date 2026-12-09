@@ -240,8 +240,10 @@ export function inboundLetterResult(state, letter, aiText, rng = Math.random) {
   const ok = !!aiText?.trim();
   // SMITHY-3 试刀来信：兵刃确定性随信（与 AI 成败无关），不走人情赠礼账；AI 失败落试刀兜底句
   if (letter?.smithyTrial) {
-    const text = ok ? aiText : inboundFallbackLine(state, letter);
-    return applyInboundLetter(state, letter, text, { giftItem: smithyTrialGift(letter), skipFavorLedger: true });
+    // 事实行写实际随信的那把（旧试刀兵刃已退役时换成接替的新兵刃）
+    const blade = smithyTrialGift(letter);
+    const text = ok ? aiText : inboundFallbackLine(state, { ...letter, smithyTrial: { ...letter.smithyTrial, item: blade?.name || letter.smithyTrial.item } });
+    return applyInboundLetter(state, letter, text, { giftItem: blade, skipFavorLedger: true });
   }
   const text = ok ? aiText : inboundFallbackLine(state, letter);
   // MAIL-5 / MAIL-6：系统定好的节礼/奇物/心意确定性随信（不因 AI 失败丢失），走 letterId 幂等锁
