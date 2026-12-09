@@ -28,11 +28,22 @@ describe("民间委托的红点签名 · 取物", () => {
   it("取物单包里有了够成色的那件就换新键；成色不够、穿在身上都不算", async () => {
     const { questSignatures } = await import("./questFreshView.js");
     const snap = { radiant: true, kind: "fetch", item: { name: "止血散", quality: "白" } };
-    const key = (inv) => questSignatures({ rq_f: { active: true, count: 0, snapshot: snap } }, inv).find((s) => s.id === "rq_f").key;
-    expect(key([])).toBe("rc:rq_f:open");
-    expect(key([{ name: "止血散", quality: "白" }])).toBe("rc:rq_f:done");
-    expect(key([{ name: "止血散", quality: "绿" }])).toBe("rc:rq_f:done");
-    expect(key([{ name: "止血散", quality: "白", equipped: true }])).toBe("rc:rq_f:open");
+    const key = (inv) => questSignatures({ rq_f: { active: true, count: 0, snapshot: snap } }, inv).filter((s) => s.id === "rq_f").map((s) => s.key);
+    expect(key([])).toEqual(["rc:rq_f:open"]);
+    expect(key([{ name: "止血散", quality: "白" }])).toEqual(["rc:rq_f:open", "rc:rq_f:done"]);
+    expect(key([{ name: "止血散", quality: "绿" }])).toEqual(["rc:rq_f:open", "rc:rq_f:done"]);
+    expect(key([{ name: "止血散", quality: "白", equipped: true }])).toEqual(["rc:rq_f:open"]);
   });
 });
 
+
+describe("复审（PR 1002）：东西丢了不误报", () => {
+  it("接单时东西就在包里、看过之后东西丢了：没有新键", async () => {
+    const { questSignatures } = await import("./questFreshView.js");
+    const { unseenKeys } = await import("./activitySeenStore.js");
+    const qp = { rq_f: { active: true, count: 0, snapshot: { radiant: true, kind: "fetch", item: { name: "止血散", quality: "白" } } } };
+    const seen = questSignatures(qp, [{ name: "止血散", quality: "白" }]).map((s) => s.key);
+    const after = questSignatures(qp, []).map((s) => s.key);
+    expect(unseenKeys(after, seen)).toEqual([]);
+  });
+});

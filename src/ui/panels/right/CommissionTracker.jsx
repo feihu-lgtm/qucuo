@@ -16,7 +16,7 @@ export default function CommissionTracker({ freshIds = new Set() }) {
       {list.map((c) => (
         <div key={c.id} className="commission-card" data-state={c.ready ? "ready" : "active"} data-quirk={c.quirk ? "" : undefined}>
           <div className="commission-title">
-            {freshIds.has(c.id) && <span className="commission-fresh" aria-label="有新动静" />}
+            {freshIds.has(c.id) && <span className="commission-fresh" role="img" aria-label="有新动静" />}
             <span className="commission-giver">{c.giver}</span>
             <span>{c.title}</span>
           </div>

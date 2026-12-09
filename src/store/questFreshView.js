@@ -27,7 +27,10 @@ export function questSignatures(questProgress = {}, inv = []) {
   // 民间委托：接下亮一次；办妥能交差时再亮一次——惩戒、切磋打赢了，取物是包里有了够成色的那件
   for (const [id, p] of Object.entries(questProgress || {})) {
     if (!p?.active || !p?.snapshot?.radiant) continue;
-    out.push({ id, key: `rc:${id}:${commissionDone(p, inv) ? "done" : "open"}` });
+    // 「接下」这一键恒在：接单时东西就已在包里、先看到的是「办妥」，之后东西丢了退回未办妥，也不会被当成新动静
+    //（Devin Review，PR 1002）
+    out.push({ id, key: `rc:${id}:open` });
+    if (commissionDone(p, inv)) out.push({ id, key: `rc:${id}:done` });
   }
   return out;
 }

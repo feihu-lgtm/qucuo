@@ -9,8 +9,10 @@ import CommissionTracker from "./CommissionTracker.jsx";
 export default function QuestModule({ questProgress = {}, flags = [], scene, isMobile = false, mobileColumn = "right", inv = [] }) {
   // 真在眼前：右栏可见（手机上切到右栏），且任务列表停在「任务」页签（「行程」页签上卡片是藏着的）
   const [listTab, setListTab] = useState("quests");
-  const visible = (!isMobile || mobileColumn === "right") && listTab === "quests";
-  const sigs = useMemo(() => questSignatures(questProgress, inv), [questProgress, inv]);
+  // 「行程」页签上任务卡藏着，但上面的「手头委托」照样看得见：只认委托那几键（Devin Review，PR 1002）
+  const visible = !isMobile || mobileColumn === "right";
+  const all = useMemo(() => questSignatures(questProgress, inv), [questProgress, inv]);
+  const sigs = useMemo(() => (listTab === "quests" ? all : all.filter((s) => s.key.startsWith("rc:"))), [all, listTab]);
   const seen = useSeenKeys();
   const [freshIds, setFreshIds] = useState(() => new Set());
   useEffect(() => {
