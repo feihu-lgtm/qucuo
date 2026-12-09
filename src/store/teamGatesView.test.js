@@ -71,3 +71,18 @@ describe("双打抽身与破境", () => {
     expect(teamHeartGain({ before: [unit("a", 100), unit("b", 100)], after: [unit("a", 80), unit("b", 100)], food: 10 })).toBe(20);
   });
 });
+
+describe("Devin Review 第三轮", () => {
+  it("同伴那一步按主角已下的单占用后计数：主角已掷第三枚暗器，同伴不能再掷", async () => {
+    const { reserveCounters, teamSatchelView } = await import("./teamGatesView.js");
+    const dark = { name: "焦糊断肠羹", darkDish: true };
+    const reserved = reserveCounters({ throwsUsed: 2 }, { item: dark }, "player");
+    expect(reserved.throwsUsed).toBe(3);
+    expect(teamSatchelView([dark, dark], [], "b", reserved).tabs.暗器[0].ok).toBe(false);
+  });
+  it("主角喂同伴的膳食先占同伴的腹余", async () => {
+    const { reserveCounters } = await import("./teamGatesView.js");
+    const meat = { name: "烤羊腿", tags: ["食品"], consumable: { hpRestore: 0.2 } };
+    expect(reserveCounters({}, { item: meat, targetId: "b" }, "player").bellyByUnit.b).toBe(1);
+  });
+});
