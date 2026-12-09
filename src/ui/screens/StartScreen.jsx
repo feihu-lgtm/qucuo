@@ -16,17 +16,17 @@ import { startBgStyle, useStartBgMode } from "./startBgMode.js";
 import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewport.js";
 import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
-import { loadOptionalChunk } from "../../app/preloadErrorFallback.js";
 import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
 const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
 const StartIntro = lazy(() => import("./StartIntro.jsx"));
-// 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露静态不色首图，动态层就绪后淡入；
-// 分块拿不到（断网、404、旧页面）时回退空组件，preloadErrorFallback 也不会为它整页刷新
+// 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露静态不色首图，动态层就绪后淡入。
+// 分块拿不到（断网、404、旧页面）时回退空组件：报错点名了本分块时 preloadErrorFallback 不刷新、错误落到这里的 catch；
+// 报错不带 URL（Safari）时它按核心分块刷新一次并 preventDefault，vite 此时返回 undefined，同样由下面的 then 回退
 const NoLiveStage = () => null;
-const YuanDuoduoLiveStage = lazy(() => loadOptionalChunk(() => import("./YuanDuoduoLiveStage.jsx"))
+const YuanDuoduoLiveStage = lazy(() => import("./YuanDuoduoLiveStage.jsx")
   .then((m) => (m && typeof m.default === "function" ? m : { default: NoLiveStage }))
   .catch(() => ({ default: NoLiveStage })));
 

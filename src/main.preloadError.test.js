@@ -149,16 +149,32 @@ describe("vite:preloadError 兜底", () => {
     expect(isOptionalChunkError(new Error("Unable to preload CSS for /assets/YuanDuoduoLiveStage-x.css"))).toBe(true);
   });
 
-  it("Safari 不带 URL 的报错：只在可选 chunk 在途时算它的", async () => {
-    const { isOptionalChunkError, loadOptionalChunk } = await load();
+  it("回归（Devin Review）：可选动效 chunk 仍在加载时，核心分块的 Safari 无 URL 报错照旧 preventDefault + 自动刷新", async () => {
+    const { installPreloadErrorFallback, isOptionalChunkError } = await load();
+    const storage = mkStorage();
+    const reload = vi.fn();
+    let t = 100000;
+    const h = installPreloadErrorFallback({ saveSnapshot: () => {}, storage, reload, now: () => t });
+    // 首页不色版刚开始拉动态层，分块迟迟没回来（pending）
+    let settle;
+    const optionalPending = new Promise((resolve) => { settle = resolve; });
+    // 这期间带动效分块 URL 的报错：跳过，不刷新、不拦截
+    const optionalEvt = { preventDefault: vi.fn(), payload: new TypeError("Failed to fetch dynamically imported module: https://x/assets/YuanDuoduoLiveStage-Qg1-4Lt6.js") };
+    h(optionalEvt);
+    expect(optionalEvt.preventDefault).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+    // 同时主游戏分块在 Safari 上失败，只报一句不带 URL 的话：来源无法识别，必须按核心处理
     const safari = new TypeError("Importing a module script failed.");
     expect(isOptionalChunkError(safari)).toBe(false);
-    let seen;
-    await loadOptionalChunk(async () => { seen = isOptionalChunkError(safari); }).catch(() => {});
-    expect(seen).toBe(true);
-    expect(isOptionalChunkError(safari)).toBe(false);
-    await expect(loadOptionalChunk(() => Promise.reject(safari))).rejects.toBe(safari);
-    expect(isOptionalChunkError(safari)).toBe(false); // 失败后计数也归零
+    const coreEvt = { preventDefault: vi.fn(), payload: safari };
+    h(coreEvt);
+    expect(coreEvt.preventDefault).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(storage.getItem("qucuo_preload_reload_at")).toBe("100000");
+    settle({}); await optionalPending;
+    // 其它模糊报错同理：没点名分块的一律不算可选
+    for (const m of ["error loading dynamically imported module", "", "Unable to preload CSS"]) expect(isOptionalChunkError(new Error(m)), m).toBe(false);
+    expect(isOptionalChunkError(null)).toBe(false);
   });
 });
 
