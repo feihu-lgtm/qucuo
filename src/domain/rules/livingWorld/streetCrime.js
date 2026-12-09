@@ -325,7 +325,13 @@ export function maybeStartCrime(state) {
   const inner = state.innerRoomName ?? null;
   const rng = seededRand(time, `crime:${district}:${inner || ""}`);
   if (rng() >= BASE_CHANCE * (isNight(time) ? 1.6 : 1)) return null;
-  const present = (state.room?.npcs || []).filter((n) => eligible(n) && isNpcVisibleInInnerRoom(district, inner, n));
+  const deathBook = state.varTree?.世界?.生死 || {};
+  const deadNames = new Set(
+    Object.entries(deathBook)
+      .filter(([, rec]) => rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead))
+      .map(([name]) => name)
+  );
+  const present = (state.room?.npcs || []).filter((n) => eligible(n) && !deadNames.has(n?.name) && isNpcVisibleInInnerRoom(district, inner, n));
   const villains = present.filter(isVillain);
   const victimsFor = (type, perpName) => present.filter((n) => n.name !== perpName && !isVillain(n)
     && (!type.victimFemale || (n.gender === "女" && !isMinor(n))));
@@ -343,9 +349,9 @@ export function maybeStartCrime(state) {
     const allowed = CRIME_TYPES.filter((c) => group.crimes.includes(c.id));
     type = pickWeighted(allowed, (c) => (victimsFor(c, null).length ? c.w : 0), rng);
     if (type) {
-      perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set(present.map((n) => n.name)) });
+      perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), ...deadNames]) });
       if (perp) {
-        const gang = composeCrimeGang(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), perp.name]) });
+        const gang = composeCrimeGang(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), ...deadNames, perp.name]) });
         if (gang.length) perp = { ...perp, crimeGang: gang };
         // 战斗数据在事件生成时一次补齐并持久化——开打前已是状态里真实存在的完整单位，
         // duelLineup/开打时零生成零重掷（render 路径调用 ensureNpcCombatData 会每次重掷

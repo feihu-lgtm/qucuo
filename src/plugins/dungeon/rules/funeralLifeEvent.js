@@ -7,6 +7,7 @@ import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
 import { projectedRunningFeasts } from "./feastCap.js";
 import { FEAST_GLOBAL_CAP } from "./feastVariantLifeEvent.js";
 import { RESIDENT_NPCS } from "../../../domain/data/npc/residentNpcs.js";
+import { isOutlawName } from "../../../domain/data/livingWorld/outlawGroups.js";
 
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
@@ -17,6 +18,7 @@ export function deathsNeedingFuneral(varTree) {
   const out = [];
   for (const [name, e] of Object.entries(book)) {
     if (!e || e.returnedAt) continue;
+    if (e.villain || isOutlawName(name)) continue;
     if (!["dead", "dying"].includes(e.status) && !e.fakeDead) continue;
     out.push({ name, deathTurn: e.turn ?? 0, place: e.place || "", fakeDead: !!e.fakeDead });
   }
