@@ -104,3 +104,29 @@ describe("先手致死判定计入沉疴引爆（Devin Review）", () => {
     expect(r.damageToB).toBe(0);
   });
 });
+
+describe("先手致死判定与最终结算同口径（Devin Review 第二轮）", () => {
+  const atk = (name, extra = {}) => ({ id: name, name, type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 0, ...extra });
+  const side = (move, { hp = 100, speed = 5, mark = null } = {}) => ({
+    move, special: { 体魄: 5, 根骨: 5, 身法: speed }, waigong: 10, neigong: 10, baseAtk: 30, equipAtk: 0, equipDef: 0,
+    hp: [hp, 100], energy: [5, 10], statusSlots: mark ? { control: null, drain: null, mark } : null,
+  });
+  const base = () => resolveTurn(side(atk("破空拳"), { speed: 9 }), side(atk("直拳"), { speed: 1 })).damageToB;
+  it("后手闪开了先手那一击：不算致死，后手照常出招，沉疴不引爆", () => {
+    const hp = base() + 5;
+    const r = resolveTurn(side(atk("破空拳"), { speed: 9 }), side(atk("直拳", { dodgeChance: 1 }), { speed: 1, hp, mark: { name: "沉疴", stacks: 2 } }));
+    expect(r.dodgeSuccessB).toBe(true);
+    expect(r.moveCancelledB).toBeFalsy();
+    expect(r.damageToB).toBe(0);
+    expect(r.damageToA).toBeGreaterThan(0);
+  });
+  it("后手本招回血够撑过合计伤害：不取消后手", () => {
+    const b = base();
+    const r0 = resolveTurn(side(atk("破空拳"), { speed: 9 }), side(atk("直拳"), { speed: 1, hp: b + 5, mark: { name: "沉疴", stacks: 2 } }));
+    const total = r0.damageToB;
+    // 气血比合计伤害少 3，但本招回一成气血（10 点）：活得下来
+    const r = resolveTurn(side(atk("破空拳"), { speed: 9 }), side(atk("直拳", { hpRestore: 0.1 }), { speed: 1, hp: total - 3, mark: { name: "沉疴", stacks: 2 } }));
+    expect(r.moveCancelledB).toBeFalsy();
+    expect(r.damageToA).toBeGreaterThan(0);
+  });
+});
