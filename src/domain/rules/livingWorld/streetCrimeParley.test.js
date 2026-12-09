@@ -146,7 +146,8 @@ describe("借刀不请恶人", () => {
       { name: "过路恶徒" }, { name: "商客" },
       { name: "赫连铸", levelCap: 2, brief: "堵在镇口收过路费的恶汉", personality: "欺软怕硬，嘴臭，仗着一身蛮力横行" },
       { name: "侠客甲", levelCap: 2, brief: "嫉恶如仇的游侠" },
+      { name: "赵镖师", levelCap: 2, brief: "曾遭勒索的镖师" },
     ] } };
-    expect(borrowCandidates(st, act).map((c) => c.name)).toEqual(["侠客甲"]);
+    expect(borrowCandidates(st, act).map((c) => c.name)).toEqual(["侠客甲", "赵镖师"]);
   });
 });
