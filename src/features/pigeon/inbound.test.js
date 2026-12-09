@@ -159,19 +159,19 @@ describe("dueInboundLetters · 到点过滤", () => {
   });
 });
 
-describe("inboundFallbackLine · 人设成色兜底", () => {
-  const letter = { npcName: "元朵朵" };
-  it("生气状态 → 埋怨档", () => {
+describe("inboundFallbackLine · 写不成信只记事实", () => {
+  it("寒暄信：只记谁来的信，写明信文没能誊出，不论好感生气都不拿成句顶替", () => {
     const s = base();
     s.varTree.角色.元朵朵.生气状态 = { reason: "被偷" };
-    expect(inboundFallbackLine(s, letter, () => 0)).toContain("忘");
+    expect(inboundFallbackLine(s, { npcName: "元朵朵", reason: "chitchat" })).toBe("元朵朵来信。信文没能誊出。");
+    expect(inboundFallbackLine(base(), { npcName: "元朵朵" })).toBe("元朵朵来信。信文没能誊出。");
   });
-  it("好感 ≥60 → 温言档", () => {
-    expect(inboundFallbackLine(base(), letter, () => 0)).toContain("茶");
-  });
-  it("好感 <30 → 冷淡档", () => {
-    const s = base();
-    s.varTree.角色.元朵朵.好感度 = 5;
-    expect(inboundFallbackLine(s, letter, () => 0)).toContain("江湖再见");
+  it("有事由的信：事由、随信的东西、银两、约见地点逐项记成事实；事实摘要原句不搬进信里", () => {
+    const line = inboundFallbackLine(base(), {
+      npcName: "元朵朵", reason: "festival", facts: { summary: "拜年问你新年打算，顺手塞了核桃糕——夸她聪明次日还会多塞一块糕" },
+      giftItem: { name: "核桃糕" }, moneyGift: 15, itinerary: { district: "鱼定村", inner: "溪边小屋" },
+    });
+    expect(line).toBe("元朵朵来信（节令问候）：随信捎来「核桃糕」，附碎银15两，约在鱼定村·溪边小屋相见。信文没能誊出。");
+    expect(line).not.toContain("夸她聪明");
   });
 });
