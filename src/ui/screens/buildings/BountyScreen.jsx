@@ -23,7 +23,8 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
   const texts = useCommissionTexts((s) => s.texts);
   const officialCards = Object.fromEntries(available.map((q) => [q.id, officialBountyCard(q)]));
   const dynCards = Object.fromEntries(dynAvailable.map((b) => [b.id, dynamicBountyCard(b)]));
-  const reasonOf = (card) => texts[card.id]?.reason || card.factLine;
+  // 现写的事由只是补在事实行旁边：要击败几个、在哪出没这些硬条件恒在卡上，不会被事由盖掉（Devin Review #989）
+  const reasonOf = (card) => texts[card.id]?.reason || "";
   const claimable = active.filter(q => {
     const prog = questProgress[q.id];
     return prog?.count >= (q.requiredCount || 1);
@@ -78,7 +79,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
             {dynAvailable.map(b => (
               <div key={b.id} className="world-bounty-card">
                 <div className="world-bounty-head"><span className="world-bounty-title">{b.title}</span><span className="world-bounty-reward">{b.reward} 两 +{b.karmaBonus}功德</span></div>
-                <div className="world-bounty-desc">{reasonOf(dynCards[b.id])}</div>
+                {reasonOf(dynCards[b.id]) && <div className="world-bounty-desc">{reasonOf(dynCards[b.id])}</div>}
                 <div className="world-rule-origin">{b.origin}</div>
                 <Btn label="接受" onClick={() => onAcceptDynamicBounty && onAcceptDynamicBounty(b)} />
               </div>
@@ -94,7 +95,10 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
               <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{q.title}</span>
               <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>{q.reward} 两 +{q.karmaBonus}功德</span>
             </div>
-            <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 }}>{reasonOf(officialCards[q.id])}</div>
+            <div className="world-bounty-desc">
+              <div>{officialCards[q.id].factLine}</div>
+              {reasonOf(officialCards[q.id]) && <div>{reasonOf(officialCards[q.id])}</div>}
+            </div>
             <Btn label="接受" onClick={() => onAcceptBounty(q)} />
           </div>
         ))}

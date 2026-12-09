@@ -132,3 +132,15 @@ describe("悬赏目标别名", () => {
     expect(bountyMatchesFoe(BOUNTY_QUESTS[0], { name: "母鸡" })).toBe(false);
   });
 });
+
+describe("箱底报酬读档不串图鉴", () => {
+  it("说书人起的名字撞了图鉴名时，读档补全不给它补上那件图鉴物的加成", async () => {
+    const { rewardItemInstance } = await import("./radiantCommission.js");
+    const { backfillInventoryFromCatalog, CATALOG_INDEX } = await import("../../data/items/catalog.js");
+    const name = Object.keys(CATALOG_INDEX).find((n) => CATALOG_INDEX[n]?.category === "weapon");
+    const made = rewardItemInstance({ name, category: "accessory", quality: "紫", heirloom: true }, "紫", { heirloom: true });
+    expect(made.noCatalog).toBe(true);
+    const [reloaded] = backfillInventoryFromCatalog([made]);
+    expect(reloaded).toEqual(made);
+  });
+});

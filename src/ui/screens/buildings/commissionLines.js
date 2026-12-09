@@ -2,6 +2,6 @@
 export const factLine = (c) => {
   if (c.kind === "punish") return `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`;
   if (c.kind === "spar") return `跟${c.target.name}${c.target.title ? `（${c.target.title}）` : ""}切磋赢一场 · 人在${c.target.district}`;
-  return `要「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`;
+  return `要${c.item.quality ? `${c.item.quality}品` : ""}「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`;
 };
 export const waitLine = (c) => (c.kind === "fetch" ? "东西还没到手" : c.kind === "spar" ? "还没赢下这一场" : "人还没打服");

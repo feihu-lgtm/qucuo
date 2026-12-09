@@ -8,9 +8,18 @@ export function officialBountyCard(q) {
   };
 }
 
+// 动态悬赏的目击处会随马匪挪窝而变、悬赏编号却不变：现写文字按「编号 + 目击处」认，
+// 人挪了就重写一回，旧目击处的事由不再挂着（Devin Review #989）。进度与领赏照旧认 questId。
+const shortHash = (str) => {
+  let h = 5381;
+  for (const ch of String(str || "")) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+  return h.toString(36);
+};
+export const dynamicBountyTextId = (b) => `${b.id}~${shortHash(b.origin || "")}`;
+
 export function dynamicBountyCard(b) {
   return {
-    id: b.id, kind: "bounty", name: b.title, reward: { money: b.reward },
+    id: dynamicBountyTextId(b), questId: b.id, kind: "bounty", name: b.title, reward: { money: b.reward },
     factLine: b.origin || b.title,
     factLines: [b.origin || "", b.faction ? `所属：${b.faction}` : "", `赏银 ${b.reward} 两，功德 +${b.karmaBonus || 0}`].filter(Boolean),
   };

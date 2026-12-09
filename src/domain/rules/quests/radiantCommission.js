@@ -4,18 +4,29 @@
 //   · 委托人：本据点与相邻据点的在世驻场（非兽、能开口、未阵亡）；
 //   · 惩戒（punish）的对象：只挑滑头、恶汉、亡命徒一类（opportunist / lustful 原型且名号或门户带凶相），
 //     等级不过 3——不会让玩家去打老村长、伙房阿婶；
-//   · 取物（fetch）的东西：本据点或相邻据点铺子里买得到的白、绿品杂物，跑一趟一定办得成；
-//   · 报酬：从委托人自己随身的东西里挑（他真有，才拿得出），品阶不过他的身家上限，按行当偏好加权。
+//   · 取物（fetch）的东西：本据点或相邻据点铺子里天天在架的白、绿品杂物（固定货架、不设声望门槛与限购，
+//     势力铺和每日轮换的货架都不算），跑一趟一定办得成；
+//   · 报酬：从委托人此刻还带在身上的东西里挑（随身交易台账划走的不算），品阶不过他的身家上限，
+//     按行当偏好加权；接单当刻把那一件押下（记进台账，不再上货架、不再被偷），交差时原件交到玩家手上。
+//   · 对手要真能见到：住在上锁内室里的人，玩家眼下走不进去就不出这张单子。
 // 七维修正只做看得见的两处（第十节修订二）：气运 8 起成色抬一档、智谋 7 起赏钱多两成——都写在告示栏卡片上。
 // 每块榜三张里保底一张反差变体委托（QUIRK_VARIANTS），报酬破格出箱底。
 // 卡片上的标题、事由、箱底报酬名与来历一律由说书人现写；这里只出事实。
 // 全程 seededRand，同一块榜同一窗口重放一致；接单时把整张单子存成快照，交差只认快照。
+// 单子编号按内容取（据点 + 窗口 + 类别 + 委托人 + 对象），程序化的两张先抽、与反差单互不牵连：
+// 交掉一张反差单换上来的只是反差那一格，另外两张原样不动。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { BUILDINGS_BY_LOCATION } from "../../data/buildings/qucuoBuildings.js";
 import { QUCUO_SHOPS } from "../../data/shops/shopCatalog.js";
 import { slainNames } from "../combat/lethal.js";
+import { FACTION_SHOP_KEYS } from "../../data/shops/factionShopKeys.js";
+import { SHOP_PROFILE } from "../../data/items/regionMap.js";
+import { CATALOG_INDEX, makeItemSmart } from "../../data/items/catalog.js";
+import { makeItem, priceForQuality, statsForQuality } from "../economy/equipment.js";
+import { npcTradeOf } from "../npc/npcTrade.js";
+import { getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
 
 export const COMMISSION_WINDOW_DAYS = 3;
 export const COMMISSIONS_PER_BOARD = 3;
@@ -52,17 +63,34 @@ export function districtsAround(district) {
   return [...out].filter((d) => RESIDENT_NPCS[d] || BUILDINGS_BY_LOCATION[d]);
 }
 
+// 天天在架的货架：固定货架（fixedShelf）与没进四池轮换档案的老铺子才按 items 原样出货；
+// 四池轮换的铺子每天从 catalog 另抽，势力铺按声望、入门、限购现算——这两类都不保证买得到（Devin Review #989）。
+const FACTION_SHOPS = new Set(FACTION_SHOP_KEYS);
+export function stableShelfOf(shopKey) {
+  const shop = shopKey && QUCUO_SHOPS[shopKey];
+  if (!shop || FACTION_SHOPS.has(shopKey)) return [];
+  if (!shop.fixedShelf && SHOP_PROFILE[shopKey]) return [];
+  // 黑市入夜才开柜的、标明不卖的也不算：白天去就买不着
+  return (shop.items || []).filter((it) => it?.name && it.minRep == null && !it.member && !it.limit && !it.limitOnce
+    && !it.nightOnly && !it.notForSale);
+}
+
 function shopItemsAround(districts) {
   const out = [];
   for (const d of districts) {
     for (const b of BUILDINGS_BY_LOCATION[d] || []) {
-      const shop = b.shopKey && QUCUO_SHOPS[b.shopKey];
-      for (const it of shop?.items || []) {
-        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, district: d, shopName: b.name });
+      for (const it of stableShelfOf(b.shopKey)) {
+        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name });
       }
     }
   }
   return out;
+}
+
+// 住在上锁内室里的人：玩家眼下走不进那间房，就见不着他，不出找他的单子（Devin Review #989）
+function canReach(n, reach) {
+  const room = getResidentRoomForNpc(n.district, n.name);
+  return !room || isInnerRoomReachable(n.district, room, reach);
 }
 
 const pick = (list, rng) => (list.length ? list[Math.floor(rng() * list.length) % list.length] : null);
@@ -75,13 +103,52 @@ function weightedPick(list, weightOf, rng) {
   return list[list.length - 1];
 }
 
-// 委托人拿得出手的东西：只从他自己随身的里挑，品阶不过身家上限，按行当偏好加权
-function giftFor(giver, rng) {
+// 委托人此刻还带在身上的东西：与出场固化同一口径（房间实例 pool_<id>，第 i 件 <实例>_ci<i>），
+// 随身交易台账里划走的（被买走、或已押给别的委托）不算。
+export const residentRoomId = (n) => `pool_${n.id || n.name}`;
+export function liveCarryOf(giver, npcState = null) {
+  const roomId = residentRoomId(giver);
+  const sold = npcTradeOf(npcState, { id: roomId, name: giver.name })?.sold || {};
+  return (giver.carry || []).map((it, i) => ({ ...it, carryId: `${roomId}_ci${i}` }))
+    .filter((it) => it?.name && !sold[it.carryId]);
+}
+
+// 委托人拿得出手的东西：只从他还带着的里挑，品阶不过身家上限，按行当偏好加权；带着随身件编号，接单时按编号押下
+function giftFor(giver, rng, npcState, notName = "") {
   const cap = qIndex(capOfLevel(giver.levelCap));
   const w = profileOf(giver.title);
-  const pool = (giver.carry || []).filter((it) => it?.name && w[it.category] > 0 && qIndex(it.quality || "白") <= cap);
+  const pool = liveCarryOf(giver, npcState).filter((it) => it.name !== notName && w[it.category] > 0 && qIndex(it.quality || "白") <= cap);
   const it = weightedPick(pool, (x) => w[x.category] || 0, rng);
-  return it ? { name: it.name, category: it.category, quality: it.quality || "白" } : null;
+  return it ? { name: it.name, category: it.category, quality: it.quality || "白", carryId: it.carryId } : null;
+}
+
+// 报酬实物：具名货按 catalog 出（攻防倍率、七维、词条一样不丢，Devin Review #989）；
+// 气运抬档时按新品阶重算攻防耐久与价钱，倍率与词条照留。箱底报酬是说书人起的名，按品类品阶现造。
+function upgradeQuality(item, up) {
+  const entry = CATALOG_INDEX[item.name];
+  const st = statsForQuality(item.category, up);
+  const was = priceForQuality(item.category, item.quality).buyPrice || 1;
+  const now = priceForQuality(item.category, up).buyPrice;
+  const ratio = now / was;
+  return {
+    ...item, quality: up,
+    ...(st.atk != null && item.atk != null ? { atk: Math.round(st.atk * (entry?.atkMul ?? 1)) } : {}),
+    ...(st.def != null && item.def != null ? { def: Math.round(st.def * (entry?.defMul ?? 1)) } : {}),
+    ...(st.durability != null ? { durability: st.durability } : {}),
+    ...(item.buyPrice ? { buyPrice: Math.round(item.buyPrice * ratio) } : {}),
+    ...(item.sellPrice ? { sellPrice: Math.max(1, Math.round(item.sellPrice * ratio)) } : {}),
+  };
+}
+export function rewardItemInstance(item, quality = item?.quality, { heirloom = Boolean(item?.heirloom) } = {}) {
+  if (!item?.name) return null;
+  const spec = { name: item.name, category: item.category, quality: item.quality || "白", ...(item.sixDim ? { sixDim: { ...item.sixDim } } : {}) };
+  // 箱底报酬的名字来自说书人现写，必须始终按系统裁定的品类与品阶走 makeItem，不得因重名撞进 CATALOG_INDEX 改掉品类与词条（Devin Review #989）
+  const made = !heirloom && CATALOG_INDEX[item.name]
+    ? makeItemSmart(spec, makeItem)
+    : makeItem({ ...spec, quality: quality || spec.quality });
+  // 箱底报酬打 noCatalog：读档时 backfillInventoryFromCatalog 按名补图鉴词条，重名的箱底物会被补上别人的加成（Devin Review #989）
+  const out = { ...made, ...(item.desc ? { desc: item.desc } : {}), ...(item.carryId ? { id: item.carryId } : {}), ...(heirloom ? { noCatalog: true } : {}), equipped: false };
+  return quality && quality !== out.quality ? upgradeQuality(out, quality) : out;
 }
 
 
@@ -168,7 +235,7 @@ function variantEntry(v, c, district, win) {
     kind: v.kind, window: win, boardDistrict: district,
     giver: c.giver.name, giverTitle: c.giver.title || "", giverDistrict: c.giver.district,
     ...(c.target ? { target: { name: c.target.name, title: c.target.title || "", district: c.target.district } } : {}),
-    ...(c.item ? { item: { name: c.item.name, district: c.item.district, shopName: c.item.shopName } } : {}),
+    ...(c.item ? { item: { name: c.item.name, quality: c.item.quality || "白", district: c.item.district, shopName: c.item.shopName } } : {}),
     // 供说书人写事由的事实（性情、喜好原样从名册取）
     facts: { giver: brief(c.giver), ...(c.target ? { target: brief(c.target) } : {}), ...(c.related ? { related: brief(c.related) } : {}) },
     // 箱底报酬：品类与品阶由系统定（破格），名字与来历待说书人写；写不出就用事实占位名
@@ -181,10 +248,11 @@ function variantEntry(v, c, district, win) {
 const CATEGORY_NAME = { weapon: "兵刃", armor: "护身", accessory: "旧物", misc: "存货" };
 
 /** 一块榜周边所有能成立的变体委托（不含已交差的、人已阵亡的）。导出供测试与调试。 */
-export function variantCandidates({ district, time = 0, varTree = null, flags = [] } = {}) {
+export function variantCandidates({ district, time = 0, varTree = null, flags = [], reach = null } = {}) {
   if (!district) return [];
   const win = windowOf(time);
   const dead = slainNames(varTree);
+  const ctx = { flags, varTree, ...(reach || {}) };
   const around = districtsAround(district);
   const everyone = around.flatMap((d) => (RESIDENT_NPCS[d] || []).map((n) => ({ ...n, district: d }))).filter((n) => !dead.has(n.name));
   const residents = everyone.filter((n) => !n.beast && !n.cannotSpeak);
@@ -195,6 +263,9 @@ export function variantCandidates({ district, time = 0, varTree = null, flags = 
   const seen = new Set();
   for (const v of QUIRK_VARIANTS) {
     for (const c of v.match({ residents, beasts, shops })) {
+      // 要打要切磋的对手得见得着；委托人自己也得在玩家走得到的地方
+      if (c.target && !canReach(c.target, ctx)) continue;
+      if (!canReach(c.giver, ctx)) continue;
       const e = variantEntry(v, c, district, win);
       if (seen.has(e.id) || flags.includes(`quest_done_${e.id}`)) continue;
       seen.add(e.id);
@@ -219,57 +290,64 @@ const windowOf = (time) => Math.floor(Math.floor((Number(time) || 0) / 24) / COM
 
 /**
  * 一块告示栏此刻挂的民间委托。district 是告示栏所在据点；time 是游戏小时。
- * 返回的每张单子都带稳定 id（据点 + 窗口 + 序号），接单与交差都按 id 重算比对。
+ * npcState 是随身交易台账（委托人已卖掉、已押下的东西不再许出去）；reach 是玩家此刻的解锁情形
+ * （questProgress / inv / char，flags 与 varTree 另传），用来判上锁内室里的人见不见得着。
+ * 排法：程序化委托先按本窗口的随机流抽满三张，前两张恒挂；第三格挂一张反差变体（避开前两张的人），
+ * 本窗口没有能出的反差单时才挂第三张程序化的。单子编号按内容取，交掉哪一张都不牵动另外两张。
  */
-export function commissionBoard({ district, time = 0, varTree = null, flags = [] } = {}) {
+export function commissionBoard({ district, time = 0, varTree = null, flags = [], npcState = null, reach = null } = {}) {
   if (!district) return [];
   const win = windowOf(time);
   const rng = seededRand(win, `民间委托·${district}`);
   const dead = slainNames(varTree);
+  const ctx = { flags, varTree, ...(reach || {}) };
   const around = districtsAround(district);
   const residents = around.flatMap((d) => (RESIDENT_NPCS[d] || []).map((n) => ({ ...n, district: d })))
-    .filter((n) => !dead.has(n.name) && !n.beast && !n.cannotSpeak);
+    .filter((n) => !dead.has(n.name) && !n.beast && !n.cannotSpeak && canReach(n, ctx));
   const targets = residents.filter(isRoughTarget);
   const givers = residents.filter((n) => !isRoughTarget(n) && (n.carry || []).length);
   const wares = shopItemsAround(around);
-  const out = [];
+  const procedural = [];
   const usedGivers = new Set();
   const usedTargets = new Set();
-  // 保底一张反差变体委托：三张里至少一张有意思的，不全是跑腿。变体单独一条随机流，
-  // 交掉一张后补上来的是另一张，不打乱另外两张程序化委托
-  const vrng = seededRand(win, `反差委托·${district}`);
-  const quirk = weightedPick(variantCandidates({ district, time, varTree, flags }), (x) => x.weight, vrng)?.entry;
-  if (quirk) {
-    out.push(quirk);
-    usedGivers.add(quirk.giver);
-    if (quirk.target) usedTargets.add(quirk.target.name);
-  }
-  for (let i = 0; i < COMMISSIONS_PER_BOARD * 3 && out.length < COMMISSIONS_PER_BOARD; i++) {
+  const usedWares = new Set();
+  for (let i = 0; i < COMMISSIONS_PER_BOARD * 3 && procedural.length < COMMISSIONS_PER_BOARD; i++) {
     const giver = pick(givers.filter((g) => !usedGivers.has(g.name)), rng);
     if (!giver) break;
     // 同一块榜不让同一个人挨两次打：没剩可教训的就改成取物
     const freeTargets = targets.filter((x) => x.name !== giver.name && !usedTargets.has(x.name));
     const kind = freeTargets.length && rng() < 0.5 ? "punish" : "fetch";
-    const gift = giftFor(giver, rng);
     const money = 20 + Math.floor(rng() * 5) * 10;
+    // 报酬按委托人单独一条随机流挑：他身上少了一件，只换他这一张的报酬，不打乱别的单子；
+    // 取物单不拿他要的那样东西当报酬
+    const giftOf = (notName) => giftFor(giver, seededRand(win, `委托报酬·${district}·${giver.name}`), npcState, notName);
     const base = {
-      id: `rc_${district}_${win}_${out.length}`, kind, window: win, boardDistrict: district,
+      kind, window: win, boardDistrict: district,
       giver: giver.name, giverTitle: giver.title || "", giverDistrict: giver.district,
-      reward: { money, item: gift },
     };
     if (kind === "punish") {
       const t = pick(freeTargets, rng);
       if (!t) continue;
       usedTargets.add(t.name);
-      out.push({ ...base, target: { name: t.name, title: t.title || "", district: t.district }, facts: { giver: brief(giver), target: brief(t) } });
+      procedural.push({ id: `rc_${district}_${win}_punish_${giver.name}_${t.name}`, ...base, reward: { money, item: giftOf() }, target: { name: t.name, title: t.title || "", district: t.district }, facts: { giver: brief(giver), target: brief(t) } });
     } else {
-      const ware = pick(wares, rng);
+      // 一块榜上不让两个人同时要同一样东西
+      const ware = pick(wares.filter((w) => !usedWares.has(w.name)), rng);
       if (!ware) continue;
-      out.push({ ...base, item: ware, facts: { giver: brief(giver) } });
+      usedWares.add(ware.name);
+      procedural.push({ id: `rc_${district}_${win}_fetch_${giver.name}_${ware.name}`, ...base, reward: { money, item: giftOf(ware.name) }, item: ware, facts: { giver: brief(giver) } });
     }
     usedGivers.add(giver.name);
   }
-  return out;
+  const fixed = procedural.slice(0, COMMISSIONS_PER_BOARD - 1);
+  const busy = new Set(fixed.flatMap((c) => [c.giver, c.target?.name].filter(Boolean)));
+  // 保底一张反差变体委托：三张里至少一张有意思的，不全是跑腿。变体单独一条随机流，
+  // 只从与前两张不撞人的里挑——交掉一张后补上来的是另一张反差单，前两张原样不动
+  const vrng = seededRand(win, `反差委托·${district}`);
+  const free = variantCandidates({ district, time, varTree, flags, reach })
+    .filter(({ entry }) => !busy.has(entry.giver) && !(entry.target && busy.has(entry.target.name)));
+  const quirk = weightedPick(free, (x) => x.weight, vrng)?.entry;
+  return quirk ? [quirk, ...fixed] : procedural;
 }
 
 /**
@@ -282,7 +360,9 @@ export function commissionBoosts(commission, special = {}) {
   let { money, item } = commission.reward || {};
   const extra = commission.reward || {};
   if (item && luck >= 8) {
-    const up = QUALITY[Math.min(4, qIndex(item.quality) + 1)];
+    // 寻常报酬最高抬到橙；箱底报酬本就破格，橙品还能抬到红（Devin Review #989）
+    const ceiling = extra.heirloom ? QUALITY.length - 1 : 4;
+    const up = QUALITY[Math.min(ceiling, qIndex(item.quality) + 1)];
     if (up !== item.quality) { item = { ...item, quality: up }; tags.push(`气运 ${luck}：成色看涨`); }
   }
   if (wit >= 7) { money = Math.round(money * 1.2); tags.push(`智谋 ${wit}：多抠两成`); }

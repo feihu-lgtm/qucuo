@@ -52,9 +52,11 @@ export default function CommissionBoard({ district, onAccept, onClaim, extraCard
   const flags = useGameStore((s) => s.flags);
   const special = useGameStore((s) => s.char?.special);
   const inv = useGameStore((s) => s.inv);
+  const npcState = useGameStore((s) => s.npcState);
+  const char = useGameStore((s) => s.char);
   const view = useMemo(
-    () => commissionBoardView({ district, time, varTree, questProgress, flags, special, inv }),
-    [district, time, varTree, questProgress, flags, special, inv],
+    () => commissionBoardView({ district, time, varTree, questProgress, flags, special, inv, npcState, char }),
+    [district, time, varTree, questProgress, flags, special, inv, npcState, char],
   );
   const texts = useBoardTexts(district, [...view.available, ...extraCards]);
   if (!view.available.length && !view.active.length) return null;
