@@ -96,6 +96,13 @@ function shopItemsAround(districts, reach = {}) {
   return out;
 }
 
+// 周边实际拥有可用灶台（kitchen）且可达的据点：防止在丹霞城/鱼定土司/喇嘛庙等无灶台据点出做饭死单（Devin Review #996）
+function kitchenDistrictsAround(districts, reach = {}) {
+  return districts.filter((d) => (BUILDINGS_BY_LOCATION[d] || []).some(
+    (b) => b.type === "kitchen" && canReachBuilding(d, b.id, reach),
+  ));
+}
+
 // 住在上锁内室里的人：玩家眼下走不进那间房，就见不着他，不出找他的单子（Devin Review #989）
 function canReach(n, reach) {
   const room = getResidentRoomForNpc(n.district, n.name);
@@ -361,6 +368,7 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
   const targets = residents.filter(isRoughTarget);
   const givers = residents.filter((n) => !isRoughTarget(n) && (n.carry || []).length);
   const wares = shopItemsAround(around, ctx);
+  const cookDistricts = kitchenDistrictsAround(around, ctx);
   const NEW_KINDS = ["deliver", "cook", "collect_debt", "brawl", "craft"];
   const CRAFT_CATS = ["weapon", "armor", "accessory"];
   const CRAFT_LABEL = { weapon: "兵刃", armor: "护甲", accessory: "饰物" };
@@ -405,13 +413,15 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
         facts: { giver: brief(giver), target: brief(t) },
       }));
     } else if (kind === "cook") {
+      if (!cookDistricts.length) continue;
+      const cookDistrict = cookDistricts.includes(giver.district) ? giver.district : pick(cookDistricts, rng);
       const minTier = rng() < 0.35 ? "上品" : "中品";
-      const cookReq = { district: giver.district, minTier };
+      const cookReq = { district: cookDistrict, minTier };
       procedural.push(withFactLine({
         id: `rc_${district}_${win}_cook_${giver.name}_${minTier}`, ...base,
         reward: { money: money + 10, item: giftOf() },
         cookReq,
-        item: { name: `${minTier}以上菜肴`, quality: "", district: giver.district, shopName: "灶台" },
+        item: { name: `${minTier}以上菜肴`, quality: "", district: cookDistrict, shopName: "灶台" },
         facts: { giver: brief(giver) },
       }));
     } else if (kind === "collect_debt") {

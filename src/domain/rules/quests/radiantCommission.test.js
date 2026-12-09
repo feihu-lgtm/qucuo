@@ -53,7 +53,8 @@ describe("commissionBoard", () => {
             expect(t.beast).toBeFalsy();
             expect(t.name).not.toBe(c.giver);
           } else if (c.kind === "cook") {
-            expect(c.cookReq?.district).toBe(c.giverDistrict);
+            expect(around).toContain(c.cookReq?.district);
+            expect((BUILDINGS_BY_LOCATION[c.cookReq?.district] || []).some((b) => b.type === "kitchen")).toBe(true);
             expect(["中品", "上品"]).toContain(c.cookReq?.minTier);
           } else if (c.kind === "craft") {
             expect(["weapon", "armor", "accessory"]).toContain(c.craftReq?.category);

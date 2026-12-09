@@ -12,6 +12,9 @@ import {
 import { commissionBoard, factLine, factTitle } from "../../domain/rules/quests/radiantCommission.js";
 import { commissionBoardView } from "../../store/commissionBoardView.js";
 import { settleNpcDuel } from "../npc/settleDuel.js";
+import { giftNpc } from "../npc/exchange.js";
+import { talkToNpc } from "../npc/social.js";
+import { BUILDINGS_BY_LOCATION } from "../../domain/data/buildings/qucuoBuildings.js";
 
 const BOARDS = ["鱼定土司", "锦官城", "打箭炉", "丹霞城"];
 const firstOfKind = (kind) => {
@@ -177,6 +180,58 @@ describe("X2 新五类民间委托：捎信、做饭、收账、带打、造器"
         varTree: { 世界: { 生死: { [c.target.name]: { status: "dead" } } } },
       });
       expect(after.some((x) => x.target?.name === c.target.name), `${kind} 目标 ${c.target.name} 阵亡后不应再出单`).toBe(false);
+    }
+  });
+});
+
+describe("Devin Review #996：生产交互接线与做饭委托可达灶台", () => {
+  it("捎信委托经生产送礼入口 giftNpc 交给收信人可推进至可交差，交错人时不吞信", () => {
+    const { c, time } = firstOfKind("deliver");
+    const st = base(time);
+    const accepted = acceptCommission(st, c, { district: c.boardDistrict });
+    const letter = accepted.changes.inv.find((it) => it.commissionId === c.id);
+    const s1 = {
+      ...st,
+      ...accepted.changes,
+      room: { name: c.target.district, npcs: [{ name: c.target.name, carriedItems: [] }, { name: "路人甲", carriedItems: [] }] },
+    };
+    const wrong = giftNpc(s1, { name: "路人甲" }, letter);
+    expect(wrong.changes).toBeUndefined();
+    const ok = giftNpc(s1, { name: c.target.name }, letter);
+    expect(ok.changes.questProgress[c.id].count).toBe(1);
+    expect(ok.changes.inv.some((it) => it.commissionId === c.id)).toBe(false);
+    expect(commissionReady(ok.changes.questProgress[c.id], ok.changes.inv)).toBe(true);
+    const done = claimCommission({ ...s1, ...ok.changes }, c);
+    expect(done.changes.flags).toContain(`quest_done_${c.id}`);
+  });
+
+  it("收账委托经生产对话入口 talkToNpc 当面催讨可推进至可交差", () => {
+    const { c, time } = firstOfKind("collect_debt");
+    const st = base(time);
+    const accepted = acceptCommission(st, c, { district: c.boardDistrict });
+    const s1 = {
+      ...st,
+      ...accepted.changes,
+      room: { name: c.target.district, npcs: [{ name: c.target.name, carriedItems: [] }] },
+    };
+    const talked = talkToNpc(s1, { name: c.target.name });
+    expect(talked.changes.questProgress[c.id].count).toBe(1);
+    expect(commissionReady(talked.changes.questProgress[c.id], [])).toBe(true);
+    const done = claimCommission({ ...s1, questProgress: talked.changes.questProgress }, c);
+    expect(done.changes.flags).toContain(`quest_done_${c.id}`);
+  });
+
+  it("丹霞城/鱼定土司/喇嘛庙等无灶台据点出做饭委托时，cookReq.district 必指向实际拥有可用灶台的据点", () => {
+    for (const district of ["丹霞城", "鱼定土司", "喇嘛庙", "打箭炉", "锦官城"]) {
+      for (let w = 0; w < 40; w++) {
+        const board = commissionBoard({ district, time: 72 * w, flags: [] });
+        for (const c of board.filter((x) => x.kind === "cook")) {
+          const hasKitchen = (BUILDINGS_BY_LOCATION[c.cookReq.district] || []).some((b) => b.type === "kitchen");
+          expect(hasKitchen, `${district}#${w} cookReq.district=${c.cookReq.district} 必须有灶台`).toBe(true);
+          expect(c.item.district).toBe(c.cookReq.district);
+          expect(c.factLine).toContain(c.cookReq.district);
+        }
+      }
     }
   });
 });
