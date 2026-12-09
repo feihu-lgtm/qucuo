@@ -11,6 +11,8 @@ export const covetPendingOf = (state) => state?.varTree?.世界?.朵朵心动 ||
 const withCovet = (varTree, covet) => ({ ...(varTree || {}), 世界: { ...(varTree?.世界 || {}), 朵朵心动: covet } });
 import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
 import { selectEffectiveStats } from "../stats/logic.js";
+import { worldLensForState } from "../buildings/worldLens.js";
+import { pawnRedeemMod } from "../../domain/rules/livingWorld/buildingRules/finance.js";
 
 const noOp = (text) => ({ logs: text ? [{ t: "sys", text: `  ${text}` }] : [] });
 const boughtFlag = (id) => `pawn_blind_bought:${id}`;
@@ -21,10 +23,15 @@ export const effectiveSpecialOf = (state) => {
 };
 
 /** 此刻这家当铺摆着的绝当盲盒（已买走的不再摆），价钱带智谋议价 */
-export function pawnBlindShelf(state, district, { special = null } = {}) {
+// 银根紧时绝当跟着赎当价一起涨一成（finance.js 的 TIGHT_SITUATIONS，与赎当同一倍率）；界面已有局势透镜时直接传 priceMul
+export function blindPriceMul(state, district) {
+  try { return pawnRedeemMod(worldLensForState(state, district)); } catch { return 1; }
+}
+
+export function pawnBlindShelf(state, district, { special = null, priceMul = null } = {}) {
   const flags = state?.flags || [];
   const wit = (special || effectiveSpecialOf(state))?.智谋 ?? 5;
-  return pawnBlindBoxes(district, dayOf(state?.time))
+  return pawnBlindBoxes(district, dayOf(state?.time), { priceMul: priceMul ?? blindPriceMul(state, district) })
     .filter((b) => !flags.includes(boughtFlag(b.id)))
     .map((b) => ({ ...b, buyPrice: discountedBuyPrice(b.buyPrice, wit) }));
 }

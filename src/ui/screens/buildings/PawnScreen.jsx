@@ -3,6 +3,7 @@ import { Overlay, Header, Btn } from "./common.jsx";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { pawnPledgeQuote, pawnRedeemQuote, pawnNote } from "../../../app/buildingWorld.js";
+import { pawnRedeemMod } from "../../../domain/rules/livingWorld/buildingRules/finance.js";
 import { pawnBlindShelf, unidentifiedIn } from "../../../features/bank/appraisal.js";
 import { APPRAISAL_FEE, appraisalParams, hasTrueEye } from "../../../domain/rules/economy/appraisal.js";
 import "./pawnAppraisal.css";
@@ -61,14 +62,14 @@ export default function PawnScreen({ building, char, inv, pledgedItems, onClose,
   const money = char.money || 0;
 
   const pawnable = inv.filter(i => typeof i === "object" && !i.equipped && i.sellPrice && !i.unidentified);
+  const lens = useBuildingLens(building);
   const district = building?.district || "";
   const appraiseState = { time, flags, char, inv, companionState };
-  const shelf = pawnBlindShelf(appraiseState, district, { special: effectiveSpecial });
+  const shelf = pawnBlindShelf(appraiseState, district, { special: effectiveSpecial, priceMul: lens ? pawnRedeemMod(lens) : 1 });
   const unknown = unidentifiedIn(inv);
   const trueEye = hasTrueEye(appraiseState);
   // 眼力按生效七维显示（装备、增益都算），与鉴定结算同一份
   const eye = { ...appraisalParams(effectiveSpecial || char?.special || {}, { trueEye }), trueEye };
-  const lens = useBuildingLens(building);
   const note = pawnNote(lens);
 
   return (

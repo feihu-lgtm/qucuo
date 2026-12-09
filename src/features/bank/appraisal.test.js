@@ -68,3 +68,12 @@ describe("元朵朵看上了（稿 2.4）", () => {
     expect(k.changes.varTree.角色.元朵朵.好感度).toBe(69);
   });
 });
+
+describe("银根紧缩", () => {
+  it("局势倍率进盲价：priceMul 1.1 时比 1 贵", () => {
+    const a = pawnBlindShelf(st(), "锦官城", { priceMul: 1 })[0].buyPrice;
+    const b = pawnBlindShelf(st(), "锦官城", { priceMul: 1.1 })[0].buyPrice;
+    expect(b).toBeGreaterThan(a);
+  });
+});
+
