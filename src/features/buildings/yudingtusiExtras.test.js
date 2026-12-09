@@ -36,7 +36,7 @@ describe("鱼定土司府·终局补完", () => {
 
   it("intercepts players at rep ≤ -60 at the gate and closes every manor building", () => {
     expect(intoManor(-59)).toMatchObject({ kind: "move", innerDest: "护卫厅" });
-    expect(intoManor(-60)).toMatchObject({ kind: "blocked", lockedMsg: expect.stringContaining("巡捕营") });
+    expect(intoManor(-60)).toMatchObject({ kind: "blocked", lockedMsg: expect.stringContaining("内层只能站在府门") });
     for (const building of getBuildingsForLocation("鱼定土司")) {
       expect(buildingClosedReason(building, "鱼定土司", tree(-60)), building.id).toBeTruthy();
     }
@@ -104,7 +104,7 @@ describe("鱼定土司府·终局补完", () => {
     const state = { room: { name: "鱼定土司" }, innerRoomName: "护卫厅", flags: ["tusi_gesang_true_heir"], varTree: tree(-60), skills: [], char: { money: 9999 } };
     const result = buySkill(state, skill("雪域不动诀"));
     expect(result.changes).toBeUndefined();
-    expect(result.logs[0].text).toContain("不伺候你");
+    expect(result.logs[0].text).toContain("鱼定土司府声誉已到不共戴天");
     expect(buySkill({ ...state, varTree: tree(-59) }, skill("雪域不动诀")).changes?.skills).toHaveLength(1);
   });
 
