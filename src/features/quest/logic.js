@@ -477,7 +477,9 @@ export function completeCommissionDeliver(state, ref) {
   if (!progress?.active || !s?.radiant || s.kind !== "deliver" || (progress.count || 0) >= 1) return noOpResult();
   if (!isCommissionTargetVisible(state, s.target?.name)) return { logs: [{ t: "sys", text: `  ${s.target?.name || "收信人"}此刻不在此处。` }] };
   const inv = [...(state.inv || [])];
-  const idx = inv.findIndex((it) => it && typeof it === "object" && (it.commissionId === id || (s.deliverItem?.name && it.name === s.deliverItem.name)));
+  // 先认带这张委托编号的那封；没有才退回同名、且不属于别的委托的老信（Devin Review，PR 996）
+  const byId = inv.findIndex((it) => it && typeof it === "object" && it.commissionId === id);
+  const idx = byId >= 0 ? byId : inv.findIndex((it) => it && typeof it === "object" && !it.commissionId && s.deliverItem?.name && it.name === s.deliverItem.name);
   if (idx === -1) return { logs: [{ t: "sys", text: "  包里没有要捎的信件。" }] };
   const nextInv = [...inv.slice(0, idx), ...inv.slice(idx + 1)];
   return {

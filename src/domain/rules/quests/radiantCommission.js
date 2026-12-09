@@ -27,6 +27,7 @@ import { CATALOG_INDEX, makeItemSmart } from "../../data/items/catalog.js";
 import { makeItem, priceForQuality, statsForQuality } from "../economy/equipment.js";
 import { npcTradeOf } from "../npc/npcTrade.js";
 import { INNER_MAP, getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
+import { buildingClosedReason } from "../economy/strongholdGate.js";
 
 export const COMMISSION_WINDOW_DAYS = 3;
 export const COMMISSIONS_PER_BOARD = 3;
@@ -97,9 +98,10 @@ function shopItemsAround(districts, reach = {}) {
 }
 
 // 周边实际拥有可用灶台（kitchen）且可达的据点：防止在丹霞城/鱼定土司/喇嘛庙等无灶台据点出做饭死单（Devin Review #996）
+// 灶台得「走得到」也得「开着门」：势力声望掉下去、据点闭门时那口灶不接客，做饭单就不往那里派（Devin Review，PR 996）
 function kitchenDistrictsAround(districts, reach = {}) {
   return districts.filter((d) => (BUILDINGS_BY_LOCATION[d] || []).some(
-    (b) => b.type === "kitchen" && canReachBuilding(d, b.id, reach),
+    (b) => b.type === "kitchen" && canReachBuilding(d, b.id, reach) && !buildingClosedReason(b, d, reach.varTree || null),
   ));
 }
 

@@ -190,3 +190,17 @@ describe("Devin Review #995：取物单不挂未解锁黑市/上锁铺子的货"
     }
   });
 });
+
+describe("复审（PR 996）：做饭单不派到关门的灶", () => {
+  it("丐帮三星分舵声望 -60 时广汉的灶不接客，锦官城告示栏不派广汉的做饭单；声望正常时会派", () => {
+    let normal = 0;
+    for (let w = 0; w < 40; w++) for (const c of commissionBoard({ district: "锦官城", time: 72 * w })) if (c.kind === "cook" && c.cookReq.district === "广汉") normal++;
+    expect(normal).toBeGreaterThan(0);
+    const hostile = { 世界: { 势力声誉: { 丐帮三星分舵: -60 } } };
+    for (let w = 0; w < 40; w++) {
+      for (const c of commissionBoard({ district: "锦官城", time: 72 * w, varTree: hostile })) {
+        if (c.kind === "cook") expect(c.cookReq.district, c.id).not.toBe("广汉");
+      }
+    }
+  });
+});

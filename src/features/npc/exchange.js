@@ -130,10 +130,11 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
     const activeDelivers = Object.entries(state.questProgress || {}).filter(([, p]) => (
       p?.active && p?.snapshot?.radiant && p.snapshot.kind === "deliver" && (p.count || 0) < 1
     ));
-    const matchedCommission = activeDelivers.find(([cid, p]) => (
-      (typeof item === "object" && item.commissionId === cid)
-      || (p.snapshot.deliverItem?.name && itemName === p.snapshot.deliverItem.name)
-    ));
+    // 递出去的信若带着委托编号就只认编号：同名的两封信各归各的委托；没编号的老信才按名字认（Devin Review，PR 996）
+    const selectedCid = typeof item === "object" ? item.commissionId : null;
+    const matchedCommission = selectedCid
+      ? activeDelivers.find(([cid]) => cid === selectedCid)
+      : activeDelivers.find(([, p]) => p.snapshot.deliverItem?.name && itemName === p.snapshot.deliverItem.name);
     if (matchedCommission) {
       const [cid, prog] = matchedCommission;
       if (prog.snapshot.target?.name === npc.name) {
