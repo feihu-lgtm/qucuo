@@ -115,8 +115,8 @@ export const residentNpcRule = {
     state.varTree?.世界?.游走册,
     // X4 副本人物占用锁：签入副本时外层立刻隐去、离场后原地恢复
     state.varTree?.世界?.副本占用,
-    Boolean(state.dungeonRun?.active),
-    state.varTree?.世界?.编队册, // WO-25H 活世界：编队册/据点局势/势力账/人物动态/生死簿变动都可能改写驻场
+    state.dungeonShell?.id ?? null,
+    state.varTree?.世界?.编队册, // WO-25H 活世界：编队册/据点局势/tension/势力战力/势力声誉/人物动态/生死簿变动都可能改写驻场
     state.varTree?.世界?.据点局势,
     state.varTree?.世界?.tension,
     state.varTree?.世界?.势力战力,
@@ -131,8 +131,14 @@ export const residentNpcRule = {
     if (!room?.name) return null;
     const dayIdx = Math.floor(time / 24);
     const luck = char?.special?.气运 ?? 5;
-    const existingByName = new Map((room.npcs || []).map((npc) => [npc.name, npc]));
-    const currentNpcNames = new Set(existingByName.keys());
+    const parkedByName = room.parkedDungeonNpcs && typeof room.parkedDungeonNpcs === "object"
+      ? room.parkedDungeonNpcs
+      : {};
+    const currentNpcNames = new Set((room.npcs || []).map((npc) => npc.name));
+    const existingByName = new Map([
+      ...Object.entries(parkedByName),
+      ...(room.npcs || []).map((npc) => [npc.name, npc]),
+    ]);
     const cachedNpcNames = new Set(
       Object.entries(roomMap || {})
         .filter(([roomName]) => roomName !== room.name)
@@ -448,7 +454,8 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
     });
     const crowdChanged = JSON.stringify(room.crowd || []) !== JSON.stringify(crowd);
     const hasStaleArena = (room.npcs || []).some(isStaleArenaNpc);
-    if (!toInject.length && !staleNames.size && !hasStalePassers && !hasStaleAdventurers && !crowdChanged && !hasStaleArena) return null;
+    const hasReleasedParked = Object.keys(parkedByName).some((name) => !occupiedNames.has(name));
+    if (!toInject.length && !staleNames.size && !hasStalePassers && !hasStaleAdventurers && !crowdChanged && !hasStaleArena && !hasReleasedParked) return null;
 
     if (hasInnerMap(room.name)) {
       const rooms = getPublicInnerRoomNames(room.name);
@@ -507,7 +514,7 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
     const settleGifts = (prevNpcs) => keepGiftsAcrossRotation({
       // 别处缓存里已有同名副本的不寄存：编队挪窝时新驻地的副本已接走旧身随身物账，
       // 再寄存一遍会让同一件礼（哪怕已被买回）回来时多出一份。
-      departing: (prevNpcs || []).filter((npc) => !keepsCopy(npc) && !livesElsewhere(npc.name)),
+      departing: (prevNpcs || []).filter((npc) => !keepsCopy(npc) && !occupiedNames.has(npc.name) && !livesElsewhere(npc.name)),
       present: injectNpcs((prevNpcs || []).filter(keepsCopy), toInject),
       ledger: giftLedger,
     });
@@ -518,11 +525,26 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
 
     return {
       changes: {
-        room: (previous) => ({
-          ...previous,
-          npcs: settleGifts(previous.npcs).npcs,
-          crowd,
-        }),
+        room: (previous) => {
+          const prevParked = previous.parkedDungeonNpcs && typeof previous.parkedDungeonNpcs === "object"
+            ? previous.parkedDungeonNpcs
+            : {};
+          const nextParked = {};
+          for (const [name, rec] of Object.entries(prevParked)) {
+            if (occupiedNames.has(name)) nextParked[name] = rec;
+          }
+          for (const npc of previous.npcs || []) {
+            if (occupiedNames.has(npc.name)) nextParked[npc.name] = npc;
+          }
+          const nextRoom = {
+            ...previous,
+            npcs: settleGifts(previous.npcs).npcs,
+            crowd,
+          };
+          if (Object.keys(nextParked).length) nextRoom.parkedDungeonNpcs = nextParked;
+          else delete nextRoom.parkedDungeonNpcs;
+          return nextRoom;
+        },
         ...(ledgerChanged ? {
           varTree: (prev) => {
             const chars = { ...(prev?.角色 || {}) };
