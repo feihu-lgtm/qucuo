@@ -73,12 +73,13 @@ export function getActiveCompanionPerks(companionState, flags = {}) {
     if (base) result.push(base);
     const branchA = owned.find((p) => p.tier === "branchA");
     const branchB = owned.find((p) => p.tier === "branchB");
-    if (branchA && flags?.[branchA.requiresFlag]) result.push(branchA);
-    else if (branchB && flags?.[branchB.requiresFlag]) result.push(branchB);
+    const flagOn = (f) => (Array.isArray(flags) ? flags.includes(f) : !!flags?.[f]);
+    if (branchA && flagOn(branchA.requiresFlag)) result.push(branchA);
+    else if (branchB && flagOn(branchB.requiresFlag)) result.push(branchB);
     for (const sp of COMPANION_SHARED_PERKS) {
       if (sp.companionId !== coreId) continue;
-      const unlocked = (sp.requiresFlag && flags?.[sp.requiresFlag])
-        || (Array.isArray(sp.requiresAnyFlags) && sp.requiresAnyFlags.some((f) => flags?.[f]));
+      const unlocked = (sp.requiresFlag && flagOn(sp.requiresFlag))
+        || (Array.isArray(sp.requiresAnyFlags) && sp.requiresAnyFlags.some(flagOn));
       if (unlocked) result.push(sp);
     }
   }

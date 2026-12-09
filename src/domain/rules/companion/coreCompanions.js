@@ -21,7 +21,8 @@ const CORE_BY_COMPANION_KEY = Object.freeze(
 export function resolveEffectiveSevenDims(idOrName, flags = {}) {
   const core = getCoreCompanion(idOrName);
   if (!core) return null;
-  if (core.awakenedSevenDims && core.awakenedFlag && flags?.[core.awakenedFlag]) {
+  const hasAwakened = Array.isArray(flags) ? flags.includes(core.awakenedFlag) : !!flags?.[core.awakenedFlag];
+  if (core.awakenedSevenDims && core.awakenedFlag && hasAwakened) {
     return { ...core.awakenedSevenDims };
   }
   return core.sevenDims ? { ...core.sevenDims } : null;

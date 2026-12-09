@@ -10,7 +10,9 @@ import { readTrust } from "../companion/coreCompanions.js";
 
 export { CORE_COMPANION_QUESTS, CORE_COMPANION_QUEST_BY_ID };
 
-const hasFlag = (flags, flag) => !!flags?.[flag];
+const hasFlag = (flags, flag) => (Array.isArray(flags) ? flags.includes(flag) : !!flags?.[flag]);
+
+export const companionActFlag = (questId, actIndex) => `${questId}_act_${actIndex + 1}`;
 const isQuestCompleted = (questProgress, questId) => {
   const entry = questProgress?.[questId];
   return entry === true || entry === "completed" || entry?.status === "completed";
