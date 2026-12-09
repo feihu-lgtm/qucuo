@@ -7,7 +7,8 @@
 //   · 取物（fetch）的东西：本据点或相邻据点铺子里买得到的白、绿品杂物，跑一趟一定办得成；
 //   · 报酬：从委托人自己随身的东西里挑（他真有，才拿得出），品阶不过他的身家上限，按行当偏好加权。
 // 七维修正只做看得见的两处（第十节修订二）：气运 8 起成色抬一档、智谋 7 起赏钱多两成——都写在告示栏卡片上。
-// 每块榜三张里保底一张手写反差委托（QUIRKY_COMMISSIONS），报酬破格；手写池用完才全是程序化的。
+// 每块榜三张里保底一张反差变体委托（QUIRK_VARIANTS），报酬破格出箱底。
+// 卡片上的标题、事由、箱底报酬名与来历一律由说书人现写；这里只出事实。
 // 全程 seededRand，同一块榜同一窗口重放一致；接单时把整张单子存成快照，交差只认快照。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
@@ -84,119 +85,135 @@ function giftFor(giver, rng) {
 }
 
 
-// ── 手写反差委托（设计稿第四节 QUIRKY_HEIRLOOM_QUESTS）────────────────────────────
-// 每块告示栏三张里保底一张从这里出：小人物的私仇、嘴硬、暗地较劲，报酬是压箱底的真东西，
-// 破格不受身家上限（heirloom）。委托人、对手、货源全是名册与铺子里真有的，由测试逐条核对。
-// reason 是告示栏上写的事由（界面文案，不是说书正文）；接单、交差时人物说什么仍由说书人现写。
-// kind：punish 教训恶人 / spar 切磋赢一场（对手不是恶人，打服即可）/ fetch 捎一件东西。
-export const QUIRKY_COMMISSIONS = Object.freeze([
+// ── 反差变体（设计稿第四节 QUIRKY_HEIRLOOM_QUESTS，按「只预制提示词」改写）───────────────
+// 手写的不是成句，而是一种变体：① 在真实名册里怎么配人配物（match），② 给说书人的写法方案（cue）。
+// 告示栏上玩家读到的标题、事由、箱底报酬的名字与来历，一律由说书人按事实与 cue 现写（app/calls/commissionText.js）；
+// AI 不可用时卡片只显示事实行，不落任何预制正文。每块榜三张里保底一张变体委托，报酬破格出箱底。
+const TRADES = [
+  ["铁", /铁匠|铁铺|掌炉|铸|锻/], ["说书", /说书/], ["厨", /厨|菜|饭馆|灶|烧腊|酒楼/],
+  ["药", /郎中|药|医/], ["香", /香/],
+];
+const tradeOf = (n) => TRADES.find(([, re]) => re.test(`${n.title || ""}${n.faction || ""}`))?.[0] || "";
+const SECT_RE = /派|帮|宗|寺|观|门|世家|武馆/;
+
+export const QUIRK_VARIANTS = Object.freeze([
   {
-    key: "zeren_tobacco", giver: "泽仁", giverDistrict: "鱼定村", kind: "punish",
-    title: "替泽仁把那一脚还回去", target: { name: "白玛次仁", district: "鱼定土司" },
-    reason: "白玛次仁来村里催差役，一脚踢翻了泽仁晒了一冬的烟叶。泽仁当面赔笑弯腰，背地里把烟杆磨了三夜。",
-    reward: { money: 30, item: { name: "灌铅黑檀烟杆", category: "weapon", quality: "紫", desc: "泽仁跟马帮走藏边时用的烟杆，铁箍里灌了铅，夜里敲过狼头。如今只拿来敲鞋底。" } },
+    id: "rival_craft", label: "同行嘴硬", kind: "fetch", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人和对方吃同一碗手艺饭，嘴上看不起对方，暗地里却想要对方那边的这样东西来琢磨；写出他嘴硬的样子，和他千叮万嘱别说是他要的那份别扭。",
+    match: ({ residents, shops }) => residents.flatMap((g) => {
+      const t = tradeOf(g);
+      if (!t) return [];
+      return residents.filter((r) => r.name !== g.name && r.district !== g.district && tradeOf(r) === t).flatMap((r) => {
+        const wares = shops[r.district] || [];
+        // 只认对方本行的铺子（铁匠找铁铺、厨子找食铺）；对方那边没有本行铺子就不成立，不拿别的货凑数
+        const ware = wares.find((w) => TRADES.find(([k]) => k === t)[1].test(w.shopName));
+        return ware ? [{ giver: g, related: r, item: ware }] : [];
+      });
+    }),
   },
   {
-    key: "caidan_teabrick", giver: "才旦", giverDistrict: "鱼定村", kind: "fetch",
-    title: "替才旦买一块茶砖较真", item: { name: "雅州边茶砖", district: "丹霞城", shopName: "溪卡纳租庄仓" },
-    reason: "才旦算出周铭章柜上的茶砖少了一块，周掌柜咬定是他算错。才旦宁可自掏腰包买一块原样的摆回去，也要看看到底是谁错了。",
-    reward: { money: 20, item: { name: "页脚画小人的收支册", category: "accessory", quality: "紫", sixDim: { 智谋: 2 }, desc: "才旦誊账的小册子，每页页脚都画着一个板着脸的小人，越翻越像周掌柜。" } },
+    id: "smile_grudge", label: "当面赔笑背后记仇", kind: "punish", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人当着对方的面赔笑弯腰，背地里一直记着这口气；写出对方欺到他头上的那件具体小事，和他背地里憋着的那股劲。",
+    match: ({ residents }) => residents.filter((g) => ["gentle", "devoted"].includes(g.archetype) && (g.levelCap || 1) <= 3)
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.archetype === "opportunist" && (t.levelCap || 1) <= 3
+        && /差|管事|副手|收租|恶汉|混混|耳目|掮客/.test(t.title || "")).map((t) => ({ giver: g, target: t }))),
   },
   {
-    key: "sutang_rose", giver: "苏唐", giverDistrict: "鱼定村", kind: "fetch",
-    title: "替苏唐捎一瓶玫瑰花酿", item: { name: "玫瑰花酿", district: "天都镇", shopName: "百花暗阁" },
-    reason: "苏唐说师兄最爱她做的玫瑰糖糕，偏偏玫瑰花酱用完了。百花暗阁那地方她红着脸不肯去，问她为什么也不说。",
-    reward: { money: 20, item: { name: "錾猫纹的切糕银刀", category: "weapon", quality: "紫", desc: "苏唐切糖糕用的小银刀，刀背錾着一只撅嘴的猫。她说吃醋的时候拿它切得最匀。" } },
+    id: "lost_often", label: "屡败求看", kind: "spar", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人在同门这位前辈手下输过很多回；他不求谁替他报仇，只想站在边上看清对方那一招到底是怎么出的。写出他不服又服气的样子。",
+    // 委托人得是门里的晚辈：名号带弟子 / 徒 / 新，或等级 1 以下；掌柜、管事之流不算
+    match: ({ residents }) => residents.filter((g) => SECT_RE.test(g.faction || "") && g.archetype !== "opportunist"
+      && (/弟子|徒|门人|新/.test(g.title || "") || (g.levelCap || 0) <= 1) && (g.levelCap || 0) <= 2)
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.faction === g.faction
+        && ["chivalrous", "proud", "devoted"].includes(t.archetype)
+        && (t.levelCap || 0) >= (g.levelCap || 0) + 2 && (t.levelCap || 0) <= 4).map((t) => ({ giver: g, target: t }))),
   },
   {
-    key: "qinghe_quenchoil", giver: "赵青禾", giverDistrict: "鱼定村", kind: "fetch",
-    title: "替赵青禾偷偷买罐淬火油", item: { name: "孟记铁铺淬火油", district: "天都镇", shopName: "孟记铁铺" },
-    reason: "赵青禾嘴上说孟记那是花架子，听说他家淬火油淬出的刀会泛青光，却托人去买一罐回来夜里偷偷试。千万别让孟小棠知道是她要的。",
-    reward: { money: 30, item: { name: "青禾纹试手护腕", category: "armor", quality: "紫", desc: "赵青禾出师后打的第一件好活，袖口一样绣着青禾纹，她一直没舍得卖。" } },
+    id: "beast_bully", label: "村霸畜生", kind: "punish", quality: "紫", category: "weapon", weight: 3, beastTarget: true,
+    cue: "委托人被这只畜生欺负过，丢过一回脸，至今见了绕道走；写出那件丢脸事里最可笑的一个细节，和他说起报酬时又心疼又狠下心的样子。",
+    match: ({ residents, beasts }) => beasts.filter((b) => b.archetype === "eccentric")
+      .flatMap((b) => residents.filter((g) => g.district === b.district && ["gentle", "devoted"].includes(g.archetype)).map((g) => ({ giver: g, target: b }))),
   },
   {
-    key: "xiaotang_blacksand", giver: "孟小棠", giverDistrict: "天都镇", kind: "fetch",
-    title: "替孟小棠捎一包黑砂磨粉", item: { name: "鱼定黑砂磨粉", district: "鱼定村", shopName: "村东新炉铁铺" },
-    reason: "孟小棠逢人就说鱼定村那座新炉不成气候，却想要一包赵青禾的黑砂磨粉，看看人家的刀口凭什么磨得那么亮。别说是她要的。",
-    reward: { money: 30, item: { name: "没开刃的雪花钢短刀", category: "weapon", quality: "紫", desc: "孟小棠拿雪花钢胚试手的短刀，只差最后一道开刃。她说等哪天服了赵家，再亲手开。" } },
+    id: "riddle_treasure", label: "出题挖宝", kind: "spar", quality: "橙", category: "weapon", weight: 3,
+    cue: "委托人爱出难题，这回的题目就是叫你去赢下这位高手；他笑嘻嘻地吊着胃口，许下一件埋着或藏着的老东西。写出他出题时那股得意劲，别点破东西是谁留下的。",
+    match: ({ residents }) => residents.filter((g) => g.archetype === "eccentric" && /问题|谜|有趣|故事/.test([].concat(g.likes || []).join("")))
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.archetype === "proud" && (t.levelCap || 0) >= 4 && (t.levelCap || 0) <= 4)
+        .map((t) => ({ giver: g, target: t }))),
   },
   {
-    key: "chenqi_heckler", giver: "说书人陈七", giverDistrict: "天都镇", kind: "punish",
-    title: "替陈七把前排那位请出去", target: { name: "赫连铸", district: "天都镇" },
-    reason: "赫连铸天天占着陈七场子的头排，听完不给茶钱，还专挑关子处喝倒彩。陈七放话，谁把他请出去，下一回书就拿谁当主角说。",
-    reward: { money: 20, item: { name: "黄杨木醒木", category: "accessory", quality: "紫", sixDim: { 魅力: 2 }, desc: "陈七拍了半辈子的醒木，四角磨得溜圆，一拍下去满堂都静。" } },
+    id: "nitpick_ledger", label: "较真算账", kind: "fetch", quality: "紫", category: "accessory", weight: 3, sixDim: { 智谋: 2 },
+    cue: "委托人跟这位掌柜为一笔账较上了真，对方咬定是他算错；他宁可自掏腰包买这样东西摆回去对账，也要争个明白。写出那笔账差在哪、他较真的那股倔劲。",
+    match: ({ residents, shops }) => residents.filter((g) => ["gentle", "devoted"].includes(g.archetype) && /账/.test(`${g.title || ""}${[].concat(g.likes || []).join("")}`))
+      .flatMap((g) => residents.filter((r) => r.name !== g.name && r.district === g.district && r.archetype === "opportunist" && /掌柜|商/.test(r.title || ""))
+        .flatMap((r) => (shops[g.district] || shops[r.district] || []).slice(0, 1).map((item) => ({ giver: g, related: r, item })))),
   },
   {
-    key: "aji_incense", giver: "说书瞎子阿吉", giverDistrict: "打箭炉", kind: "fetch",
-    title: "替阿吉闻一闻陈七的香", item: { name: "云南沉水香块", district: "天都镇", shopName: "天都香行" },
-    reason: "阿吉听说天都镇的陈七说书时点沉水香，客人一坐就是半日。他眼睛看不见，非要亲鼻子闻一闻那香到底有什么讲究。",
-    reward: { money: 20, item: { name: "缺了一根弦的旧三弦", category: "accessory", quality: "紫", sixDim: { 魅力: 1, 悟性: 1 }, desc: "阿吉说书时弹的三弦，少了一根弦也照弹。他说缺的那根留给听书的人自己补。" } },
-  },
-  {
-    key: "qingxuan_48th", giver: "青玄", giverDistrict: "雅江", kind: "spar",
-    title: "替青玄赢松鹤道长一场", target: { name: "松鹤道长", district: "雅江" },
-    reason: "青玄在剑坪上被松鹤道长一剑拍翻了四十七回。她不求别的，只想站在边上看清楚，那一剑到底是怎么拍下来的。",
-    reward: { money: 20, item: { name: "刻满正字的木剑", category: "weapon", quality: "紫", desc: "青玄练剑用的木剑，剑身刻满了正字，每摔一回刻一笔。刻到第四十八笔她就不刻了。" } },
-  },
-  {
-    key: "qingyi_pepper", giver: "青衣楼老板娘", giverDistrict: "雅江", kind: "fetch",
-    title: "替老板娘买一包熊山花椒", item: { name: "熊山花椒", district: "雅江", shopName: "雅纸铺" },
-    reason: "冷锅鱼断了花椒，老板娘急得三天没睡好。雅纸铺明明有货，可她前些日子刚当街骂过雅纸铺掌柜的字丑，死也不肯自己去买。",
-    reward: { money: 30, item: { name: "捞鱼的老铜漏勺", category: "weapon", quality: "紫", desc: "江门街冷锅鱼老字号捞了几十年鱼的铜漏勺，柄上一道道全是牙印似的磕痕，打在人身上也疼。" } },
-  },
-  {
-    key: "situ_smile", giver: "司徒瑛", giverDistrict: "锦官城", kind: "spar",
-    title: "替司徒瑛试一试照微那一笑", target: { name: "照微", district: "锦官城" },
-    reason: "司徒瑛想看清照微笑着说话时剑是怎么出鞘的，自己去试又怕挨玄尘师太的骂，托你先去替他挨这一剑。",
-    reward: { money: 20, item: { name: "白猿献果木雕", category: "accessory", quality: "紫", sixDim: { 身法: 2 }, desc: "司徒瑛照着传说雕的白猿，猴爪托着一只果子，他说练拳卡住时摸一摸就通了。" } },
-  },
-  {
-    key: "wuwei_scorpion", giver: "唐无味", giverDistrict: "蜀南唐堡", kind: "fetch",
-    title: "替唐无味买一撮毒蝎粉", item: { name: "毒蝎粉", district: "锦官城", shopName: "唐门暗器铺" },
-    reason: "唐无味在配一道没人敢下筷的菜，就差一撮毒蝎粉。可锦官城那家暗器铺是唐三少开的，两人见面连眼皮都不抬。",
-    reward: { money: 30, item: { name: "试过百毒的银筷", category: "accessory", quality: "紫", desc: "唐无味试毒用的银筷，试过的毒数不过来，如今什么都不变色了。他说筷子也学会了不怕。" } },
-  },
-  {
-    key: "yundan_scale", giver: "云丹梅朵", giverDistrict: "丹霞城", kind: "punish",
-    title: "替云丹梅朵讨回三斗青稞", target: { name: "收租管事·旺堆", district: "丹霞城" },
-    reason: "旺堆收租时秤砣偏了半分，短了佃户三斗青稞。云丹梅朵隔着人群一听铜秤落盘就知道，可同是萨迦的人，她不便亲自出手。",
-    reward: { money: 30, item: { name: "准得过分的铜秤砣", category: "accessory", quality: "紫", sixDim: { 气运: 1, 智谋: 1 }, desc: "十八溪卡庄仓里最准的一枚铜秤砣，挂在腰间走路都端正。云丹梅朵说有它在，谁也短不了谁。" } },
-  },
-  {
-    key: "luosang_fivewheels", giver: "洛桑曲培", giverDistrict: "丹霞城", kind: "spar",
-    title: "替洛桑曲培接大轮法王五轮", target: { name: "大轮法王·卓玛嘉", district: "丹霞城" },
-    reason: "洛桑曲培笑嘻嘻地出了道题：谁能接住大轮法王五轮回旋而不退半步，他就把辩经坛底下埋着的东西挖出来。",
-    reward: { money: 40, item: { name: "辩经坛下的金铜飞轮", category: "weapon", quality: "橙", desc: "埋在辩经坛石板底下的一枚金铜飞轮，轮齿已经磨钝，转起来还是嗡嗡作响。谁埋的，洛桑曲培笑而不答。" } },
-  },
-  {
-    key: "yunyi_whetsand", giver: "石云衣", giverDistrict: "鱼定土司", kind: "fetch",
-    title: "替石云衣捎一包磨刀砂", item: { name: "鱼定黑砂磨粉", district: "鱼定村", shopName: "村东新炉铁铺" },
-    reason: "府库的磨刀砂用完了，领用文书卡在陆福生那儿批不下来。石云衣认印不认人，宁可自掏腰包，也不去求那个铁面账房。",
-    reward: { money: 30, item: { name: "府库旧马刀", category: "weapon", quality: "紫", desc: "甲仗库里一把没登册的旧马刀，石云衣擦了好几年，说它比册子上那些都老实。" } },
+    id: "cant_face", label: "拉不下脸", kind: "fetch", quality: "紫", category: "accessory", weight: 1,
+    cue: "东西就在委托人自家门口的铺子里有卖，可他跟那家铺子结过一个可笑的小梁子，拉不下脸自己去买；写出那个梁子是怎么结下的。",
+    match: ({ residents, shops }) => residents.filter((g) => !["opportunist", "lustful"].includes(g.archetype))
+      .flatMap((g) => (shops[g.district] || []).slice(0, 2).map((item) => ({ giver: g, item }))),
   },
 ]);
 
-const quirkId = (q) => `rq_${q.key}`;
+const brief = (n) => ({
+  name: n.name, title: n.title || "", district: n.district,
+  personality: String(n.personality || "").slice(0, 60), likes: [].concat(n.likes || []).join("、").slice(0, 60),
+});
 
-// 这一块榜此刻能出的手写反差委托：委托人在榜的周边、在世；对手在世；没交过差。
-// 「正接着」不在此排除（界面另行滤掉），免得一接单整块榜跟着重排。
-function quirkCandidates(around, dead, flags = []) {
-  const near = new Set(around);
-  return QUIRKY_COMMISSIONS.filter((q) => near.has(q.giverDistrict) && !dead.has(q.giver)
-    && (!q.target || !dead.has(q.target.name))
-    && !flags.includes(`quest_done_${quirkId(q)}`));
-}
-
-function quirkEntry(q, district, win) {
+function variantEntry(v, c, district, win) {
+  const anchor = c.target?.name || c.item?.name || "";
   return {
-    id: quirkId(q), quirk: true, kind: q.kind, window: win, boardDistrict: district,
-    giver: q.giver, giverTitle: (RESIDENT_NPCS[q.giverDistrict] || []).find((n) => n.name === q.giver)?.title || "",
-    giverDistrict: q.giverDistrict, title: q.title, reason: q.reason,
-    ...(q.target ? { target: { ...q.target, title: (RESIDENT_NPCS[q.target.district] || []).find((n) => n.name === q.target.name)?.title || "" } } : {}),
-    ...(q.item ? { item: { ...q.item } } : {}),
-    reward: { money: q.reward.money, item: { ...q.reward.item }, heirloom: true },
+    id: `rq_${v.id}_${c.giver.name}_${anchor}`, quirk: true, variant: v.id, variantLabel: v.label, cue: v.cue,
+    kind: v.kind, window: win, boardDistrict: district,
+    giver: c.giver.name, giverTitle: c.giver.title || "", giverDistrict: c.giver.district,
+    ...(c.target ? { target: { name: c.target.name, title: c.target.title || "", district: c.target.district } } : {}),
+    ...(c.item ? { item: { name: c.item.name, district: c.item.district, shopName: c.item.shopName } } : {}),
+    // 供说书人写事由的事实（性情、喜好原样从名册取）
+    facts: { giver: brief(c.giver), ...(c.target ? { target: brief(c.target) } : {}), ...(c.related ? { related: brief(c.related) } : {}) },
+    // 箱底报酬：品类与品阶由系统定（破格），名字与来历待说书人写；写不出就用事实占位名
+    reward: {
+      money: 20 + (v.quality === "橙" ? 20 : 10), heirloom: true,
+      item: { name: `${c.giver.name}压箱底的${CATEGORY_NAME[v.category] || "旧物"}`, category: v.category, quality: v.quality, ...(v.sixDim ? { sixDim: { ...v.sixDim } } : {}) },
+    },
   };
 }
+const CATEGORY_NAME = { weapon: "兵刃", armor: "护身", accessory: "旧物", misc: "存货" };
+
+/** 一块榜周边所有能成立的变体委托（不含已交差的、人已阵亡的）。导出供测试与调试。 */
+export function variantCandidates({ district, time = 0, varTree = null, flags = [] } = {}) {
+  if (!district) return [];
+  const win = windowOf(time);
+  const dead = slainNames(varTree);
+  const around = districtsAround(district);
+  const everyone = around.flatMap((d) => (RESIDENT_NPCS[d] || []).map((n) => ({ ...n, district: d }))).filter((n) => !dead.has(n.name));
+  const residents = everyone.filter((n) => !n.beast && !n.cannotSpeak);
+  const beasts = everyone.filter((n) => n.beast);
+  const shops = {};
+  for (const w of shopItemsAround(around)) (shops[w.district] ||= []).push(w);
+  const out = [];
+  const seen = new Set();
+  for (const v of QUIRK_VARIANTS) {
+    for (const c of v.match({ residents, beasts, shops })) {
+      const e = variantEntry(v, c, district, win);
+      if (seen.has(e.id) || flags.includes(`quest_done_${e.id}`)) continue;
+      seen.add(e.id);
+      out.push({ entry: e, weight: v.weight });
+    }
+  }
+  return out;
+}
+
+/** 说书人现写的卡片文字过一道闸：去掉换行与引号外壳、按长度截断；空的当没写 */
+export function sanitizeCommissionText(t = {}) {
+  const clean = (x, max) => String(x || "").replace(/[\r\n]+/g, "").replace(/^["「『]|["」』]$/g, "").trim().slice(0, max);
+  return {
+    title: clean(t.title, 16), reason: clean(t.reason, 90),
+    rewardName: clean(t.rewardName, 10), rewardDesc: clean(t.rewardDesc, 50),
+  };
+}
+
+export { factTitle } from "../../data/quests/commissionFacts.js";
 
 const windowOf = (time) => Math.floor(Math.floor((Number(time) || 0) / 24) / COMMISSION_WINDOW_DAYS);
 
@@ -218,11 +235,12 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
   const out = [];
   const usedGivers = new Set();
   const usedTargets = new Set();
-  // 保底一张手写反差委托：三张里至少一张有意思的，不全是跑腿
-  // 手写池单独一条随机流：交掉一张反差单后补上来的是另一张，不打乱另外两张程序化委托
-  const quirk = pick(quirkCandidates(around, dead, flags), seededRand(win, `反差委托·${district}`));
+  // 保底一张反差变体委托：三张里至少一张有意思的，不全是跑腿。变体单独一条随机流，
+  // 交掉一张后补上来的是另一张，不打乱另外两张程序化委托
+  const vrng = seededRand(win, `反差委托·${district}`);
+  const quirk = weightedPick(variantCandidates({ district, time, varTree, flags }), (x) => x.weight, vrng)?.entry;
   if (quirk) {
-    out.push(quirkEntry(quirk, district, win));
+    out.push(quirk);
     usedGivers.add(quirk.giver);
     if (quirk.target) usedTargets.add(quirk.target.name);
   }
@@ -243,11 +261,11 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
       const t = pick(freeTargets, rng);
       if (!t) continue;
       usedTargets.add(t.name);
-      out.push({ ...base, title: `教训${t.title || ""}${t.name}`, target: { name: t.name, title: t.title || "", district: t.district } });
+      out.push({ ...base, target: { name: t.name, title: t.title || "", district: t.district }, facts: { giver: brief(giver), target: brief(t) } });
     } else {
       const ware = pick(wares, rng);
       if (!ware) continue;
-      out.push({ ...base, title: `替${giver.name}捎一件「${ware.name}」`, item: ware });
+      out.push({ ...base, item: ware, facts: { giver: brief(giver) } });
     }
     usedGivers.add(giver.name);
   }

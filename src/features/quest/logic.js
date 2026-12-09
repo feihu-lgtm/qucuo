@@ -1,5 +1,5 @@
 import { makeItem } from "../../domain/rules/economy/equipment.js";
-import { MAX_ACTIVE_COMMISSIONS, commissionBoard, commissionBoosts } from "../../domain/rules/quests/radiantCommission.js";
+import { MAX_ACTIVE_COMMISSIONS, commissionBoard, commissionBoosts, factTitle, sanitizeCommissionText } from "../../domain/rules/quests/radiantCommission.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { escortNotice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
 import { dynamicBounties, raiderBountyClaimable } from "../../domain/rules/livingWorld/buildingRules/bounty.js";
@@ -339,8 +339,6 @@ export function claimBounty(state, questRef) {
     return invalidAmountResult();
   }
 
-  // 反差私托：压箱底的真东西按统一公式现造入包（数值不由数据表写死）
-  const heirloom = quest.rewardItem ? makeItem(quest.rewardItem) : null;
   return {
     changes: {
       questProgress: { ...(state.questProgress || {}), [quest.id]: { active: false } },
@@ -348,11 +346,8 @@ export function claimBounty(state, questRef) {
       char: { ...state.char, money: (state.char.money || 0) + quest.reward },
       dao: { ...(state.dao || {}), karma: ((state.dao || {}).karma || 0) + (quest.karmaBonus || 0) },
       pot: (state.pot || 0) + 10,
-      ...(heirloom ? { inv: [...(state.inv || []), heirloom] } : {}),
     },
-    settle: heirloom
-      ? `回来交差「${quest.title}」，${quest.giver || "托付人"}给了赏钱${quest.reward}两，又从箱底拿出「${heirloom.name}」相赠`
-      : `回来交付悬赏「${quest.title}」，领取赏金${quest.reward}两`,
+    settle: `回来交付悬赏「${quest.title}」，领取赏金${quest.reward}两`,
   };
 }
 
@@ -366,12 +361,17 @@ export function acceptCommission(state, ref, { district } = {}) {
   if (!c) return noOpResult();
   if ((state.flags || []).includes(`quest_done_${c.id}`) || state.questProgress?.[c.id]?.active) return noOpResult();
   if (activeCommissions(state.questProgress).length >= MAX_ACTIVE_COMMISSIONS) return noOpResult();
-  const { reward, tags } = commissionBoosts(c, state.char?.special);
+  // 说书人现写的卡片文字（界面传来的只信文字，人地物与报酬品阶一律按重算的为准），过闸后锁进快照
+  const t = sanitizeCommissionText(ref?.text || {});
+  const item = c.reward?.item && c.reward.heirloom && t.rewardName ? { ...c.reward.item, name: t.rewardName, desc: t.rewardDesc } : c.reward?.item;
+  const { facts: _facts, cue: _cue, ...core } = c;
+  const written = { ...core, title: t.title || factTitle(c), ...(t.reason ? { reason: t.reason } : {}), reward: { ...c.reward, item } };
+  const { reward, tags } = commissionBoosts(written, state.char?.special);
   return {
     changes: {
-      questProgress: { ...(state.questProgress || {}), [c.id]: { active: true, count: 0, snapshot: { ...c, reward, boosts: tags, radiant: true } } },
+      questProgress: { ...(state.questProgress || {}), [c.id]: { active: true, count: 0, snapshot: { ...written, reward, boosts: tags, radiant: true } } },
     },
-    settle: `接下${c.giver}的委托「${c.title}」`,
+    settle: `接下${c.giver}的委托「${written.title}」`,
   };
 }
 
@@ -395,8 +395,8 @@ export function claimCommission(state, ref) {
   }
   const money = Number(s.reward?.money) || 0;
   if (!Number.isFinite(money) || money < 0) return invalidAmountResult();
-  // 反差委托的报酬自带来历；程序化的写明是委托人随身拿出来的
-  const gift = s.reward?.item ? makeItem({ ...s.reward.item, desc: s.reward.item.desc || `${s.giver}交差时从随身拿出来相赠。` }) : null;
+  // 来历是说书人接单时写的；没写就只记事实
+  const gift = s.reward?.item ? makeItem({ ...s.reward.item, desc: s.reward.item.desc || `${s.giver}的委托报酬` }) : null;
   return {
     changes: {
       questProgress: { ...(state.questProgress || {}), [ref.id]: { active: false } },
@@ -404,6 +404,6 @@ export function claimCommission(state, ref) {
       char: { ...state.char, money: (state.char?.money || 0) + money },
       inv: gift ? [...inv, gift] : inv,
     },
-    settle: `回来交差${s.giver}的委托「${s.title}」，得赏钱${money}两${gift ? (s.reward?.heirloom ? `，${s.giver}又从箱底拿出「${gift.name}」相赠` : `，另得「${gift.name}」`) : ""}`,
+    settle: `回来交差${s.giver}的委托「${s.title}」，得赏钱${money}两${gift ? `，另得${s.reward?.heirloom ? `${s.giver}箱底的` : ""}「${gift.name}」` : ""}`,
   };
 }

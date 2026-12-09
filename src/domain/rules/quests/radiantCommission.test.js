@@ -1,7 +1,8 @@
 // 民间委托引擎：全从真实活世界抽（委托人在世、对手是恶人、东西铺子里有卖、报酬是委托人自己的随身物），
 // 同一窗口重放一致，七维修正只做看得见的两处。
 import { describe, expect, it } from "vitest";
-import { COMMISSIONS_PER_BOARD, QUIRKY_COMMISSIONS, commissionBoard, commissionBoosts, districtsAround } from "./radiantCommission.js";
+import { COMMISSIONS_PER_BOARD, QUIRK_VARIANTS, commissionBoard, commissionBoosts, districtsAround, sanitizeCommissionText, variantCandidates } from "./radiantCommission.js";
+import { BOUNTY_QUESTS, bountyMatchesFoe } from "../../data/quests/bountyQuests.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { BUILDINGS_BY_LOCATION } from "../../data/buildings/qucuoBuildings.js";
 import { QUCUO_SHOPS } from "../../data/shops/shopCatalog.js";
@@ -71,50 +72,63 @@ describe("commissionBoosts", () => {
   });
 });
 
-describe("手写反差委托", () => {
-  const residentAt = (name, d) => (RESIDENT_NPCS[d] || []).find((n) => n.name === name);
-  it("每一条的委托人、对手都在名册上写的那个据点；要买的东西确实在那家铺子；报酬都破格到紫品以上并写了来历", () => {
-    expect(QUIRKY_COMMISSIONS.length).toBeGreaterThanOrEqual(12);
-    for (const q of QUIRKY_COMMISSIONS) {
-      expect(residentAt(q.giver, q.giverDistrict), `${q.key} 委托人`).toBeTruthy();
-      expect(["punish", "spar", "fetch"]).toContain(q.kind);
-      if (q.kind === "fetch") {
-        const shopKey = (BUILDINGS_BY_LOCATION[q.item.district] || []).find((b) => b.name === q.item.shopName)?.shopKey;
-        expect(QUCUO_SHOPS[shopKey]?.items.some((it) => it.name === q.item.name), `${q.key} 货源`).toBe(true);
-      } else {
-        const t = residentAt(q.target.name, q.target.district);
-        expect(t, `${q.key} 对手`).toBeTruthy();
-        expect(t.beast).toBeFalsy();
-      }
-      expect(QUALITY.indexOf(q.reward.item.quality), q.key).toBeGreaterThanOrEqual(3);
-      expect(q.reward.item.desc.length, q.key).toBeGreaterThan(10);
-      expect(q.reason.length, q.key).toBeGreaterThan(20);
-      expect(q.reason + q.reward.item.desc, q.key).not.toMatch(/\d+\s*岁|岁数|年方/);
+describe("反差变体（手写的是配对规则与写法方案，不是成句）", () => {
+  const pairs = () => {
+    const out = {};
+    for (const d of BOARDS) for (const { entry } of variantCandidates({ district: d })) (out[entry.variant] ||= []).push(entry);
+    return out;
+  };
+
+  it("每个变体都有写法方案、破格品阶，且不含任何玩家可见的成句字段", () => {
+    for (const v of QUIRK_VARIANTS) {
+      expect(v.cue.length, v.id).toBeGreaterThan(20);
+      expect(["紫", "橙"]).toContain(v.quality);
+      expect(v).not.toHaveProperty("title");
+      expect(v).not.toHaveProperty("reason");
     }
   });
 
-  it("四块榜每个窗口三张里都至少有一张手写反差委托，报酬带「箱底」标记", () => {
+  it("各变体在真实名册里配得出该有的人：屡败求看是同门晚辈对前辈，同行嘴硬找对方本行的铺子，村霸畜生是同村受气的人", () => {
+    const p = pairs();
+    expect(p.lost_often.some((e) => e.giver === "青玄" && e.target.name === "松鹤道长")).toBe(true);
+    for (const e of p.lost_often) expect(e.facts.giver.name).not.toBe(e.target.name);
+    expect(p.rival_craft.some((e) => e.giver === "赵青禾" && e.item.shopName === "孟记铁铺")).toBe(true);
+    expect(p.beast_bully.some((e) => e.giver === "老孙" && e.target.name === "大公鸡")).toBe(true);
+    expect(p.riddle_treasure.some((e) => e.giver === "洛桑曲培" && e.target.name === "大轮法王·卓玛嘉")).toBe(true);
+    expect(p.nitpick_ledger.some((e) => e.giver === "才旦" && e.facts.related.name === "周铭章")).toBe(true);
+  });
+
+  it("变体委托只带事实与写法方案：箱底报酬的名字是事实占位，品阶破格，事由留空待说书人现写", () => {
+    for (const d of BOARDS) {
+      for (const { entry } of variantCandidates({ district: d })) {
+        expect(entry.reason).toBeUndefined();
+        expect(entry.title).toBeUndefined();
+        expect(entry.reward.heirloom).toBe(true);
+        expect(entry.reward.item.name).toBe(`${entry.giver}压箱底的${{ weapon: "兵刃", armor: "护身", accessory: "旧物" }[entry.reward.item.category]}`);
+        expect(QUALITY.indexOf(entry.reward.item.quality)).toBeGreaterThanOrEqual(3);
+        expect(entry.facts.giver.name).toBe(entry.giver);
+      }
+    }
+  });
+
+  it("四块榜每个窗口三张里都至少有一张变体委托；交过差的不再出", () => {
     for (const district of BOARDS) {
-      for (let w = 0; w < 30; w++) {
-        const board = commissionBoard({ district, time: 24 * 3 * w });
-        const quirks = board.filter((c) => c.quirk);
-        expect(quirks.length, `${district}#${w}`).toBeGreaterThanOrEqual(1);
-        expect(quirks[0].reward.heirloom).toBe(true);
-        expect(quirks[0].reason).toBeTruthy();
-      }
+      for (let w = 0; w < 30; w++) expect(commissionBoard({ district, time: 72 * w }).some((c) => c.quirk), `${district}#${w}`).toBe(true);
     }
+    const q = commissionBoard({ district: "锦官城", time: 0 }).find((c) => c.quirk);
+    expect(commissionBoard({ district: "锦官城", time: 0, flags: [`quest_done_${q.id}`] }).map((c) => c.id)).not.toContain(q.id);
   });
 
-  it("交过差的不再出；对手阵亡的不再出；接着但没交的不让整块榜重排", () => {
-    const board = commissionBoard({ district: "锦官城", time: 0 });
-    const q = board.find((c) => c.quirk);
-    const after = commissionBoard({ district: "锦官城", time: 0, flags: [`quest_done_${q.id}`] });
-    expect(after.map((c) => c.id)).not.toContain(q.id);
-    const spar = QUIRKY_COMMISSIONS.find((x) => x.key === "qingxuan_48th");
-    const slain = { 世界: { 生死: { [spar.target.name]: { status: "dead" } } } };
-    for (let w = 0; w < 30; w++) {
-      expect(commissionBoard({ district: "锦官城", time: 24 * 3 * w, varTree: slain }).map((c) => c.id)).not.toContain(`rq_${spar.key}`);
-    }
+  it("现写文字过闸：去换行与引号外壳、按长度截断", () => {
+    expect(sanitizeCommissionText({ title: "「替老孙出口恶气，顺便把村口那只鸡收拾了」", reason: "甲\n乙", rewardName: "一二三四五六七八九十十一" }))
+      .toEqual({ title: "替老孙出口恶气，顺便把村口那只鸡", reason: "甲乙", rewardName: "一二三四五六七八九十", rewardDesc: "" });
   });
 });
 
+describe("悬赏目标别名", () => {
+  it("档案名或 tag 命中 target / targets 任一即算", () => {
+    expect(bountyMatchesFoe({ target: "大公鸡", targets: ["村口大公鸡"] }, { name: "某某", tag: "村口大公鸡" })).toBe(true);
+    expect(bountyMatchesFoe(BOUNTY_QUESTS[0], { name: "大路马" })).toBe(true);
+    expect(bountyMatchesFoe(BOUNTY_QUESTS[0], { name: "母鸡" })).toBe(false);
+  });
+});

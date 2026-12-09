@@ -50,22 +50,31 @@ describe("民间委托", () => {
     expect(acceptCommission(base(time), { id: "rc_假的_0_0" }, { district: c.boardDistrict }).changes).toBeUndefined();
   });
 
-  it("手写反差的切磋单：赢下那一场才能交差，交差时委托人从箱底拿出写好来历的那件东西", () => {
+  it("变体切磋单：接单时锁进说书人写的标题、事由与箱底报酬名；赢下那一场才能交差，得的就是那件东西", () => {
     let c = null; let time = 0;
     for (let w = 0; w < 60 && !c; w++) {
-      c = commissionBoard({ district: "锦官城", time: 24 * 3 * w }).find((x) => x.quirk && x.kind === "spar");
-      time = 24 * 3 * w;
+      c = commissionBoard({ district: "打箭炉", time: 72 * w }).find((x) => x.quirk && x.kind === "spar");
+      time = 72 * w;
     }
     expect(c).toBeTruthy();
     const st = base(time);
-    const qp = acceptCommission(st, c, { district: c.boardDistrict }).changes.questProgress;
-    expect(qp[c.id].snapshot.reward.heirloom).toBe(true);
+    const text = { title: "看清那一剑", reason: "他输了好多回，只想看清。", rewardName: "刻满正字的木剑", rewardDesc: "每摔一回刻一笔。" };
+    const qp = acceptCommission(st, { ...c, text, giver: "冒名的人" }, { district: c.boardDistrict }).changes.questProgress;
+    const snap = qp[c.id].snapshot;
+    expect(snap).toMatchObject({ title: "看清那一剑", reason: "他输了好多回，只想看清。", giver: c.giver });
+    expect(snap.reward.item).toMatchObject({ name: "刻满正字的木剑", desc: "每摔一回刻一笔。", quality: "橙" }); // 紫品经气运 8 抬一档，橙品已到顶
+    expect(snap.facts).toBeUndefined();
     expect(claimCommission({ ...st, questProgress: qp }, c).changes).toBeUndefined();
     const done = claimCommission({ ...st, questProgress: { ...qp, [c.id]: { ...qp[c.id], count: 1 } } }, c);
-    const gift = done.changes.inv.at(-1);
-    expect(gift.name).toBe(c.reward.item.name);
-    expect(gift.desc).toBe(c.reward.item.desc);
-    expect(done.settle).toContain(`${c.giver}又从箱底拿出「${gift.name}」相赠`);
+    expect(done.changes.inv.at(-1)).toMatchObject({ name: "刻满正字的木剑", desc: "每摔一回刻一笔。" });
+    expect(done.settle).toContain(`${c.giver}箱底的「刻满正字的木剑」`);
+  });
+
+  it("说书人没写成：标题落事实标题，箱底报酬用事实占位名，来历只记事实", () => {
+    const { c, time } = firstOf("fetch");
+    const st = base(time);
+    const snap = acceptCommission(st, c, { district: c.boardDistrict }).changes.questProgress[c.id].snapshot;
+    expect(snap.title).toBe(`捎一件「${c.item.name}」`);
+    expect(snap.reason).toBeUndefined();
   });
 });
-
