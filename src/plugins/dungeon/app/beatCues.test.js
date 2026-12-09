@@ -45,6 +45,7 @@ describe("beatCueFor", () => {
     expect(beatCueFor({ moment: "room", exitState: "封堵出口" }).howLines.join()).toContain("被堵死");
     expect(beatCueFor({ moment: "node", nodeType: "trap" }).howLines).toContain(NODE_TYPE_CUES.trap);
     expect(beatCueFor({ moment: "bogus" }).moment).toBe("action");
+    expect(beatCueFor({ moment: "fight_start", roomKind: "boss" }).howLines.join()).toContain("首领一战");
     // 房型写法只在进房类时刻叠加，战罢不叠
     expect(beatCueFor({ moment: "fight_won", roomKind: "boss" }).howLines).not.toContain(ROOM_KIND_CUES.boss);
   });

@@ -177,6 +177,7 @@ export function beatCueFor({ moment = "action", districtKey = "", roomKind = "",
   if (["room", "look", "enter", "resume"].includes(m) && ROOM_KIND_CUES[roomKind]) how.push(ROOM_KIND_CUES[roomKind]);
   if (exitState === "封堵出口" && ["room", "look"].includes(m)) how.push("这处出口还封着，写被堵死的样子和缝里透出的一点外头气息");
   if (m === "node" && NODE_TYPE_CUES[nodeType]) how.push(NODE_TYPE_CUES[nodeType]);
+  if (m === "fight_start" && roomKind === "boss") how.push("这是首领一战，写出他坐镇全宫的分量，他起手之前四下先静下来");
   if (companionName) how.push(`随行的${companionName}给一个小动作或小反应，不替同伴编长篇台词`);
   const palette = DUNGEON_PALETTES[districtKey] || null;
   return {

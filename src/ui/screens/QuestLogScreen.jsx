@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Overlay, Header, Btn } from "./buildings/common.jsx";
 import { Icon } from "../primitives/index.js";
 import NpcAvatar from "../components/NpcAvatar.jsx";
@@ -58,7 +58,8 @@ const FreshDot = () => (
   <span className="quest-card-fresh" role="img" aria-label="新进展" />
 );
 
-export function QuestList({ questProgress, flags = [], scene, freshIds = null }) {
+// onTabChange：任务面据此判断任务卡片是否真在眼前（切到「行程」时不算看过新进展）。
+export function QuestList({ questProgress, flags = [], scene, freshIds = null, onTabChange }) {
   const [hiddenArt, setHiddenArt] = useState({});
   const inv = useGameStore((s) => s.inv);
   const room = useGameStore((s) => s.room);
@@ -69,6 +70,7 @@ export function QuestList({ questProgress, flags = [], scene, freshIds = null })
   const here = scene || { inv, room, innerRoomName, char, flags, questProgress, varTree };
   // MAIL-1：顶部「待赴约 / 邀约会面」分组（至多 3 条）+「任务 / 行程」页签，共用 itineraryView 一个数据源
   const [tab, setTab] = useState("quests");
+  useEffect(() => { onTabChange?.(tab); }, [tab, onTabChange]);
   const itinerary = itineraryView({ varTree, room, innerRoomName, time });
   // MAIL-3：信箱里该任务当前段的催办信 → 卡片「来信催促」角标（封次越高颜色越深），推进一段即消
   const nudges = questNudgeBadgesOf(varTree, questProgress);

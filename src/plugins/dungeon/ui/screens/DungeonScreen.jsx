@@ -320,6 +320,12 @@ export default function DungeonScreen({
       return;
     }
     updateMapRun(next);
+    // 路由层已直接开战（首领、守出口的人、冒险者小队）：这一笔按交手前写，不当普通动作
+    if (next.status === "combat" && prev.status !== "combat") {
+      const foe = res.combatNpc?.name || next.activeBattle?.npc?.name || "对手";
+      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 「${foe}」亮出兵刃，交上手了`, next, { moment: "fight_start" });
+      return;
+    }
     // 走出口离宫 / 清宫：这一笔按出宫写（外城天光、身上的地宫气味）
     const leaving = prev.status === "exploring" && ["retreated", "victory"].includes(next.status);
     tellScene("action_outcome", newLogFacts(prev, next, text), next, leaving ? { moment: "exit" } : {});
@@ -393,8 +399,9 @@ export default function DungeonScreen({
 
   const handleHeaderClose = () => {
     if (mapRun) {
+      // 页眉「撤出」与地图栏「撤回外城」同一条路：同样落出宫那一笔
       if (mapRun.status === "exploring") {
-        updateMapRun(retreatRun(mapRun).runState);
+        handleMapRetreat();
         return;
       }
       if (mapRun.status === "combat") return;
