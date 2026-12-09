@@ -166,13 +166,22 @@ export function resolveItemIntents({ allyField, enemyField, intents }) {
       if (userSide === "ally") enemyField = touch(enemyField, hit.id, () => hit); else allyField = touch(allyField, hit.id, () => hit);
       itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
     } else {
-      const target = (use.targetId && own.find((u) => u.id === use.targetId && u.alive)) || user;
-      const { unit: healed0, facts, armRebirth } = applySupportToUnit(target, item, random);
-      const healed = armRebirth ? { ...healed0, itemRebirthArmed: true } : healed0;
-      if (userSide === "ally") allyField = touch(allyField, healed.id, () => healed); else enemyField = touch(enemyField, healed.id, () => healed);
-      itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
+      // 指名喂给别人、那人却已倒下：东西没递出去、不消耗，也不改道喂给使用者自己
+      // （改道会让腹余记到原定受食者头上，Devin Review）
+      const explicit = use.targetId && use.targetId !== user.id;
+      const target = explicit ? own.find((u) => u.id === use.targetId && u.alive) : user;
+      if (!target) {
+        const meant = own.find((u) => u.id === use.targetId);
+        itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: meant?.name || "", facts: ["对方已倒下，没有递出去"], kind, undelivered: true } });
+      } else {
+        const { unit: healed0, facts, armRebirth } = applySupportToUnit(target, item, random);
+        const healed = armRebirth ? { ...healed0, itemRebirthArmed: true } : healed0;
+        if (userSide === "ally") allyField = touch(allyField, healed.id, () => healed); else enemyField = touch(enemyField, healed.id, () => healed);
+        itemLogs.push({ actor: { id: user.id, name: user.name }, itemUse: { item: item.name, target: target.name, facts, kind } });
+        usedItemNames.push(item.name);
+      }
     }
-    usedItemNames.push(item.name);
+    if (kind === "throw") usedItemNames.push(item.name);
     // 协调者裁定 C：道具使用者本回合不入交锋，对其本人补一次状态跳（复用交锋内同一
     // tickStatusEffects，口径逐值一致），并打已跳标记——若被敌方主动打进交锋，引擎跳过重复跳。
     for (const [pool, key] of [[allyField, "ally"], [enemyField, "enemy"]]) {

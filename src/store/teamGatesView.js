@@ -36,6 +36,20 @@ export function teamSatchelView(playerInv, usedItems, unitId, { bellyByUnit = {}
 }
 
 // 喂给谁吃：校验受食者的腹余与丹毒（暗器校验全场三掷上限），返回按丹毒折算后的物件副本与要记的账
+// 同一回合里主角已下的锦囊单先占上计数，同伴那一步的锦囊与受食者按占用后的余量算（Devin Review：
+// 原先两步各按上回合计数，能下出合起来超限的两张单，到结算才卡住）
+export function reserveCounters(counters = {}, use = null, actorId = "") {
+  if (!use?.item) return counters;
+  const eaterId = battleItemKind(use.item) === "throw" ? actorId : (use.targetId || actorId);
+  const plan = teamTakePlan(use.item, eaterId, counters);
+  if (!plan.ok) return counters;
+  const next = { bellyByUnit: { ...(counters.bellyByUnit || {}) }, doseByUnit: { ...(counters.doseByUnit || {}) }, throwsUsed: counters.throwsUsed || 0 };
+  if (plan.kind === "暗器") next.throwsUsed += 1;
+  else if (plan.kind === "丹药") next.doseByUnit[eaterId] = { ...(next.doseByUnit[eaterId] || {}), [use.item.name]: ((next.doseByUnit[eaterId] || {})[use.item.name] || 0) + 1 };
+  else if (plan.bellyCost) next.bellyByUnit[eaterId] = (next.bellyByUnit[eaterId] || 0) + plan.bellyCost;
+  return next;
+}
+
 export function teamTakePlan(item, eaterId, { bellyByUnit = {}, doseByUnit = {}, throwsUsed = 0 } = {}) {
   if (battleItemKind(item) === "throw") {
     if (throwsUsed >= THROW_LIMIT) return { ok: false, reason: "暗器已掷满三次" };

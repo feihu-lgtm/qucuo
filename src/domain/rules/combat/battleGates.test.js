@@ -85,3 +85,16 @@ describe("生死相搏策马也封顶", () => {
     expect(withdrawMethods({ baseOdds: 0.85, hasMount: true }).find((x) => x.id === "mount").odds).toBe(1);
   });
 });
+
+describe("双打指名喂食的人倒下：不改道、不消耗", () => {
+  it("resolveItemIntents 记一行没递出去，不进用掉的物件", async () => {
+    const { resolveItemIntents } = await import("./battleItems.js");
+    const u = (id, hp) => ({ id, name: id, alive: hp > 0, hp: [hp, 100], energy: [5, 10], statusSlots: { control: null, drain: null, mark: null } });
+    const meat = { name: "烤羊腿", tags: ["食品"], consumable: { hpRestore: 0.2 } };
+    const res = resolveItemIntents({ allyField: [u("a", 50), u("b", 0)], enemyField: [u("x", 50)], intents: { a: { useItem: { item: meat, targetId: "b" } } } });
+    expect(res.usedItemNames).toEqual([]);
+    expect(res.itemLogs[0].itemUse.undelivered).toBe(true);
+    expect(res.allyField[0].hp[0]).toBe(50);
+  });
+});
+

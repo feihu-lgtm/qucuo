@@ -68,7 +68,8 @@ describe("先手击倒取消后手：被取消方的印记施加与引爆一并�
   });
 
   it("没被取消时，带引爆的招式照常引爆预存印记（不误伤正常结算）", () => {
-    const r = resolveTurn(unit("震爆掌", { spd: 30, mark: true }), unit("快刀", { spd: 1, stored: 3 }));
+    // 引爆量也计入先手致死判定，这里给慢的一方足够气血，确保没被一击带走
+    const r = resolveTurn(unit("震爆掌", { spd: 30, mark: true }), unit("快刀", { spd: 1, stored: 3, hp: 1000 }));
     expect(r.moveCancelledA || r.moveCancelledB).toBeFalsy();
     expect(r.markDetonatedOnB).toBe(3);
   });
