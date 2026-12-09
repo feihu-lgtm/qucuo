@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// 队伍栏队友装备三槽：展开/收起、装配列表与参数、卸下与全部卸下、留守异地置灰、主角已穿不进候选、样式红线
+// 队友装备三槽（挂在「详」菜单里，CompanionGearSection）：装配列表与参数、卸下与全部卸下、留守异地与交手中置灰、主角已穿不进候选、样式红线；
+// 队伍栏不再就地出「装备」按钮
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
@@ -14,6 +15,7 @@ vi.mock("../../../copy/loadCopy.js", async () => {
 
 const { default: TeamModule } = await import("./TeamModule.jsx");
 const { bagCandidates, gearStatText } = await import("./CompanionGearPanel.jsx");
+const { default: CompanionGearSection } = await import("./CompanionGearSection.jsx");
 let host, root;
 beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -28,26 +30,24 @@ const inv = [
 const cs = (extra = {}) => ({
   asuka: { unlocked: true, active: true, data: { name: "明日香", equipment: { weapon: null, armor: { id: "a0", name: "旧布甲", category: "armor", def: 4 }, accessory: null } }, ...extra },
 });
-const render = (props) => act(() => root.render(<TeamModule companionState={cs()} varTree={{}} inv={inv} room={{ name: "鱼定村" }} {...props} />));
+const render = (props) => act(() => root.render(<CompanionGearSection companionKey="asuka" name="明日香" companionState={cs()} inv={inv} room={{ name: "鱼定村" }} onEquip={vi.fn()} {...props} />));
 
 describe("队友装备面板", () => {
-  it("点「装备」展开三槽，再点收起；没有回调时不出按钮", () => {
-    render({ onCompanionEquip: vi.fn() });
-    expect(host.querySelector("[data-part='companion-gear']")).toBeNull();
-    click(btns("装备")[0]);
-    const panel = host.querySelector("[data-part='companion-gear']");
-    expect([...panel.querySelectorAll(".cg-slot")].map((s) => s.getAttribute("data-slot"))).toEqual(["weapon", "armor", "accessory"]);
-    expect(panel.textContent).toContain("旧布甲");
-    click(btns("装备")[0]);
-    expect(host.querySelector("[data-part='companion-gear']")).toBeNull();
+  it("详情菜单里直接出三槽；没有回调时不出；队伍栏不再有「装备」按钮", () => {
     render({});
+    const panel = host.querySelector("[data-part='companion-gear']");
+    expect([...panel.querySelectorAll(".cg-slot")].map((x) => x.getAttribute("data-slot"))).toEqual(["weapon", "armor", "accessory"]);
+    expect(panel.textContent).toContain("旧布甲");
+    render({ onEquip: undefined });
+    expect(host.querySelector("[data-part='companion-gear']")).toBeNull();
+    act(() => root.render(<TeamModule companionState={cs()} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={vi.fn()} />));
     expect(btns("装备")).toHaveLength(0);
+    expect(btns("详")).toHaveLength(1);
   });
 
   it("装配：列出包里该槽可用的件（主角正穿着的不列），点选回调带 key/action/itemId", () => {
     const onEquip = vi.fn();
-    render({ onCompanionEquip: onEquip });
-    click(btns("装备")[0]);
+    render({ onEquip });
     const weaponSlot = host.querySelector(".cg-slot[data-slot='weapon']");
     click(btns("装配", weaponSlot)[0]);
     const pick = weaponSlot.querySelector(".cg-pick");
@@ -59,8 +59,7 @@ describe("队友装备面板", () => {
 
   it("卸下与全部卸下带对应参数", () => {
     const onEquip = vi.fn();
-    render({ onCompanionEquip: onEquip });
-    click(btns("装备")[0]);
+    render({ onEquip });
     const armorSlot = host.querySelector(".cg-slot[data-slot='armor']");
     click(btns("卸下", armorSlot)[0]);
     expect(onEquip).toHaveBeenLastCalledWith({ key: "asuka", action: "unequip", slot: "armor" });
@@ -69,11 +68,27 @@ describe("队友装备面板", () => {
   });
 
   it("留守在外地：写明原因、按钮全部置灰", () => {
-    act(() => root.render(<TeamModule companionState={cs({ active: false, stationed: { district: "锦官城", roomName: "醉仙楼" } })} varTree={{}} inv={inv} room={{ name: "鱼定村" }} onCompanionEquip={vi.fn()} />));
-    click(btns("装备")[0]);
+    render({ companionState: cs({ active: false, stationed: { district: "锦官城", roomName: "醉仙楼" } }) });
     const panel = host.querySelector("[data-part='companion-gear']");
     expect(panel.textContent).toContain("留守在醉仙楼，接回来才能换装");
     expect([...panel.querySelectorAll("button")].every((b) => b.disabled)).toBe(true);
+  });
+
+  it("交手中：写明原因、按钮全部置灰", () => {
+    render({ dueling: true });
+    const panel = host.querySelector("[data-part='companion-gear']");
+    expect(panel.textContent).toContain("交手中换不了行头");
+    expect([...panel.querySelectorAll("button")].every((b) => b.disabled)).toBe(true);
+  });
+
+  it("队伍栏对齐：每行右侧都是定宽两格，出战的那位占位写「出战中」", () => {
+    const two = { ...cs(), snowLeopard: { unlocked: true, active: false, data: { name: "雪豹" } } };
+    act(() => root.render(<TeamModule companionState={two} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={vi.fn()} />));
+    const rows = [...host.querySelectorAll(".team-row")];
+    expect(rows).toHaveLength(2);
+    for (const r of rows) expect(r.querySelectorAll(".team-row-ctrl > *")).toHaveLength(2);
+    expect(host.querySelector(".team-station-ph").textContent).toBe("出战中");
+    expect(host.querySelectorAll(".team-station-select")).toHaveLength(1);
   });
 
   it("纯函数：候选只要带 id 的同类未穿戴件；主属性文案", () => {
