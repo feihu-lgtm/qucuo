@@ -7,6 +7,7 @@ import CommissionBoard from "./CommissionBoard.jsx";
 import { gameStore } from "../../../store/gameStore.js";
 import { commissionBoard } from "../../../domain/rules/quests/radiantCommission.js";
 
+vi.mock("../../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
 beforeEach(() => {

@@ -9,7 +9,7 @@ const factLine = (c) => (c.kind === "punish"
   ? `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`
   : `要「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`);
 
-function Reward({ reward }) {
+function CommissionReward({ reward }) {
   return (
     <span className="commission-reward">
       {reward.money} 两
@@ -18,7 +18,7 @@ function Reward({ reward }) {
   );
 }
 
-function Card({ c, children }) {
+function CommissionCard({ c, children }) {
   return (
     <div className="commission-card" data-state={c.ready ? "ready" : c.active ? "active" : "open"}>
       <div className="commission-title">
@@ -28,7 +28,7 @@ function Card({ c, children }) {
       </div>
       <div className="commission-fact">{factLine(c)}</div>
       <div className="commission-foot">
-        <Reward reward={c.reward} />
+        <CommissionReward reward={c.reward} />
         {(c.tags || c.boosts || []).map((t) => <span key={t} className="commission-boost">{t}</span>)}
       </div>
       {children}
@@ -52,18 +52,18 @@ export default function CommissionBoard({ district, onAccept, onClaim }) {
     <section className="commission-board" aria-label="民间委托">
       <div className="commission-head">民间委托<span className="commission-sub">每三日换一批 · 手头最多接五件</span></div>
       {view.active.map((c) => (
-        <Card key={c.id} c={{ ...c, active: true }}>
+        <CommissionCard key={c.id} c={{ ...c, active: true }}>
           {c.ready
             ? <Btn label="交差" onClick={() => onClaim?.(c)} />
             : <div className="commission-wait">{c.kind === "punish" ? "人还没打服" : "东西还没到手"}</div>}
-        </Card>
+        </CommissionCard>
       ))}
       {view.available.map((c) => (
-        <Card key={c.id} c={c}>
+        <CommissionCard key={c.id} c={c}>
           {view.full
             ? <div className="commission-wait">手头差事已满五件，先交了再接</div>
             : <Btn label="接下" onClick={() => onAccept?.(c)} />}
-        </Card>
+        </CommissionCard>
       ))}
     </section>
   );
