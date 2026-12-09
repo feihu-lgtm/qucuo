@@ -21,7 +21,7 @@ export default function CommissionTracker({ freshIds = new Set() }) {
             <span>{c.title}</span>
           </div>
           <div className="commission-fact">{factLine(c)}</div>
-          <div className="commission-wait">{c.ready ? `办妥了，回${c.boardDistrict || ""}告示栏交差` : waitLine(c)}</div>
+          <div className="commission-wait">{c.ready ? "办妥了，可到任一告示栏交差" : waitLine(c)}</div>
         </div>
       ))}
     </section>

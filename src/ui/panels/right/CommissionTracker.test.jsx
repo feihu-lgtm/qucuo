@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 右栏「手头委托」：接下的民间委托在任务面看得见；办妥了提示回哪块告示栏交差；没接就不占位置。
+// 右栏「手头委托」：接下的民间委托在任务面看得见；办妥了提示可到任一告示栏交差（每块告示栏都收）；没接就不占位置。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,7 +20,7 @@ describe("CommissionTracker", () => {
     expect(host.innerHTML).toBe("");
   });
 
-  it("列出手头委托与还差什么；东西到手后改提示回哪块告示栏交差", () => {
+  it("列出手头委托与还差什么；东西到手后改提示可到任一告示栏交差", () => {
     act(() => gameStore.setState({ questProgress: { rq_x: { active: true, count: 0, snapshot: fetchSnap }, done_y: { active: false } }, inv: [] }));
     act(() => root.render(<CommissionTracker />));
     expect(host.querySelectorAll(".commission-card")).toHaveLength(1);
@@ -29,7 +29,7 @@ describe("CommissionTracker", () => {
     expect(host.querySelector(".commission-wait").textContent).toBe("东西还没到手");
     act(() => gameStore.setState({ inv: [{ name: "雅州边茶砖", quality: "白", equipped: false }] }));
     expect(host.querySelector(".commission-card").dataset.state).toBe("ready");
-    expect(host.querySelector(".commission-wait").textContent).toBe("办妥了，回鱼定土司告示栏交差");
+    expect(host.querySelector(".commission-wait").textContent).toBe("办妥了，可到任一告示栏交差");
   });
 
   it("任务面给的新动静集合里有这件委托时，卡上挂一粒红点", () => {

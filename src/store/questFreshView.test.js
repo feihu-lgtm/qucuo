@@ -23,3 +23,16 @@ describe("民间委托的红点签名", () => {
     expect(questSignatures({ rq_a: { active: false } }).some((s) => s.id === "rq_a")).toBe(false);
   });
 });
+
+describe("民间委托的红点签名 · 取物", () => {
+  it("取物单包里有了够成色的那件就换新键；成色不够、穿在身上都不算", async () => {
+    const { questSignatures } = await import("./questFreshView.js");
+    const snap = { radiant: true, kind: "fetch", item: { name: "止血散", quality: "白" } };
+    const key = (inv) => questSignatures({ rq_f: { active: true, count: 0, snapshot: snap } }, inv).find((s) => s.id === "rq_f").key;
+    expect(key([])).toBe("rc:rq_f:open");
+    expect(key([{ name: "止血散", quality: "白" }])).toBe("rc:rq_f:done");
+    expect(key([{ name: "止血散", quality: "绿" }])).toBe("rc:rq_f:done");
+    expect(key([{ name: "止血散", quality: "白", equipped: true }])).toBe("rc:rq_f:open");
+  });
+});
+
