@@ -58,8 +58,3 @@ export function smithyTrialGift(letter) {
   return item ? { ...item, id: `trial_${meta.key}`, letterId: letter.id, equipped: false } : null;
 }
 
-export function smithyTrialFallbackLine(letter) {
-  const name = trialItemName(letter?.smithyTrial);
-  const entry = name ? CATALOG_INDEX[name] : null;
-  return entry ? `${entry.desc}这把「${entry.name}」先交你试，用着顺不顺手，回头来信说一声。` : null;
-}

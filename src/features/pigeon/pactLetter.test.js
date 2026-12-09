@@ -104,7 +104,7 @@ describe("WO-22B-P4a pactLetterView", () => {
 });
 
 describe("WO-22B-P4a 复审修复钉测试", () => {
-  it("契约信 fallback 给催问句不给闲谈", async () => {
+  it("契约信 fallback 记催问的事实，点名原约，不给闲谈也不给写死的狠话", async () => {
     const { inboundFallbackLine } = await import("./inbound.js");
     const state = makeState();
     const letter = pactLetter();
@@ -112,6 +112,8 @@ describe("WO-22B-P4a 复审修复钉测试", () => {
     expect(line).toContain("三日内送还猎刀");
     expect(line).toContain("期限已过");
     expect(line).not.toContain("别来无恙");
+    expect(line).not.toContain("这笔账我记着");
+    expect(line).toContain("信文没能誊出");
     // 非契约信不受影响
     const plain = inboundFallbackLine(state, { id: "x", npcName: "才旦" }, () => 0);
     expect(plain).not.toContain("期限已过");

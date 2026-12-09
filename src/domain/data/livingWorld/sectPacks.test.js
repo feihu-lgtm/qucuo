@@ -78,6 +78,7 @@ describe("WO-25L 议价钳制", () => {
   });
 });
 
+// 智谋解出的天数与原委如今是交给说书人的事实（forcedEvent），不再是写死的掌柜台词
 describe("WO-25L 打探暗线解码", () => {
   const mkState = (wit, extra = {}) => ({
     char: { money: 100, special: { 智谋: wit } },
@@ -89,18 +90,18 @@ describe("WO-25L 打探暗线解码", () => {
 
   it("智谋 >=6 解出剩余天数、>=8 再解势力原委", () => {
     const dull = listenToRumor(mkState(5), "有风声", 5);
-    expect(dull.settle).not.toContain("天才散");
+    expect(dull.settleOptions.forcedEvent).not.toContain("天才散");
     const sharp = listenToRumor(mkState(6), "有风声", 5);
-    expect(sharp.settle).toContain("天才散");
-    expect(sharp.settle).not.toContain("唐门暗中放货");
+    expect(sharp.settleOptions.forcedEvent).toContain("天才散");
+    expect(sharp.settleOptions.forcedEvent).not.toContain("唐门暗中放货");
     const sharper = listenToRumor(mkState(8), "有风声", 5);
-    expect(sharper.settle).toContain("唐门暗中放货");
+    expect(sharper.settleOptions.forcedEvent).toContain("唐门暗中放货");
   });
 
   it("无活跃局势时不多嘴", () => {
     const st = mkState(9);
     st.varTree.世界.据点局势 = {};
     const r = listenToRumor(st, "有风声", 5);
-    expect(r.settle).not.toContain("压低嗓子");
+    expect(r.settleOptions.forcedEvent).not.toContain("压低嗓子");
   });
 });
