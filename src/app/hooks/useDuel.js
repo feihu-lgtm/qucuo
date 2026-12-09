@@ -19,7 +19,7 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
 import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
-import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene } from "../../domain/rules/livingWorld/streetCrime.js";
+import { activeCrimeById, activeCrimeOf, closeCrime, CRIME_CHOICES, crimeScene, parleyFailedResult, parleyTerms, rollParley } from "../../domain/rules/livingWorld/streetCrime.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
@@ -172,9 +172,18 @@ export function useDuel({
 
   const cancelDuel = useCallback(() => applyResult(featureCtx(), () => {
     if (!duelPending) return;
+    // 说和不成后对方已亮出兵刃：取消迎战不是回到四路菜单，而是按「说和不成又退开」收场
+    const failedCrime = duelPending.crimeId ? activeCrimeById(gameStore.getState(), duelPending.crimeId) : null;
+    if (failedCrime?.parley === "failed") {
+      setDuelPending(null);
+      const closed = closeCrime(gameStore.getState(), failedCrime, { outcome: "parley_backdown" });
+      applyResult(featureCtx(), closed);
+      narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+      return;
+    }
     addLog([{ t: "sys", text: `  你收起架势，这场切磋作罢，${duelPending.name}也顺势松了口气。` }]);
     setDuelPending(null);
-  }, { feature: "duel.cancel" }), [duelPending, addLog]);
+  }, { feature: "duel.cancel" }), [duelPending, addLog, apiCfg]);
 
   const duelFinishHandler = useCallback((outcome, loot, battleLog, grownMoveset, usedItems, remainingHp, dodgeStolenItems) => applyResult(featureCtx(), () => {
     const finishedNpc = duelingNpc;
@@ -339,10 +348,14 @@ export function useDuel({
     if (result.factId) aiSummarizeFact(result.factId, result.cue);
   }, { feature: "duel.finish" }), [duelingNpc, pendingQuestBranch, noteAction, addLog, jotNote, aiSummarizeFact, setDuelingNpc, setPendingQuestBranch, narrator, apiCfg]);
 
-  // BATTLE-2 三路抉择：见义勇为 1v1、袖手旁观双方自己打、助纣为虐 2v1，三条路都打一架收场。
+  // BATTLE-2 四路抉择：见义勇为 1v1、交涉（说和掷成算 / 破财消灾）、袖手旁观双方自己打、助纣为虐 2v1。
   const chooseCrime = useCallback((choice) => applyResult(featureCtx(), () => {
+    // 开打确认框开着时不接抉择条：那一场已经挂起，重入会顶掉交涉前的回滚点
+    if (duelPending) return;
     const scene = crimeScene(gameStore.getState());
     if (!scene) return;
+    // 说和不成之后只认迎战
+    if (scene.parleyFailed && choice !== CRIME_CHOICES.BRAVE) return;
     if (choice === CRIME_CHOICES.BRAVE) {
       handleNpcDuel(scene.perpNpc, { lethal: true, autoProceedAfterLook: true });
     } else if (choice === CRIME_CHOICES.ABET) {
@@ -351,8 +364,30 @@ export function useDuel({
       const closed = closeCrime(gameStore.getState(), scene.active, { outcome: "standby" });
       applyResult(featureCtx(), closed);
       narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+    } else if (choice === CRIME_CHOICES.PARLEY_REASON || choice === CRIME_CHOICES.PARLEY_PAY) {
+      // 交涉落地：成算与价钱都由系统定，叙事只照收场事实写
+      if (!scene.canParley) return;
+      const state = gameStore.getState();
+      const terms = parleyTerms(state, scene.active);
+      if (choice === CRIME_CHOICES.PARLEY_PAY) {
+        if (!terms.affordable) { addLog([{ t: "sys", text: `  你摸了摸钱袋，凑不出${terms.price}两，这条路走不通。` }]); return; }
+        captureUndo(); // 回滚点钉在交涉之前：撤销即退钱、恶行重现
+        const closed = closeCrime(state, scene.active, { outcome: "parley_pay", price: terms.price });
+        applyResult(featureCtx(), closed);
+        narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+        return;
+      }
+      captureUndo(); // 说和成败都从这一刻回滚；不成转打时开打路径不再另捕
+      if (rollParley(scene.active, terms.odds)) {
+        const closed = closeCrime(state, scene.active, { outcome: "parley_reason" });
+        applyResult(featureCtx(), closed);
+        narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
+        return;
+      }
+      applyResult(featureCtx(), parleyFailedResult(scene.active));
+      handleNpcDuel(scene.perpNpc, { lethal: true, autoProceedAfterLook: true, skipCaptureUndo: true });
     }
-  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg]);
+  }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog, captureUndo, duelPending]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);

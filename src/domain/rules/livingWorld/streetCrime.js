@@ -1,11 +1,14 @@
 // BATTLE-2 市井恶行：玩家所在的地方冒出一桩恶行——泼皮滋事、拦路抢劫、欺压良民、调戏欺辱、扒窃、强买强卖。
 // 行凶者只从坏人池出（身份带泼皮恶霸贼匪之类字样、显式 villain/敌对、悬赏在身、暗流中人）；
 // 眼前没有坏人时，按 (time, 地点) 种子从当地活跃的十二路川康暗流里现生成一名过路恶徒注入房间。
-// 现场正文不预制，只落一行系统标头并挂回填槽，由说书人现写；玩家在输入框上方三路抉择：
-// 见义勇为（1v1 生死相搏）、袖手旁观（双方自己当场打一场，确定性结算）、助纣为虐（2v1 围攻受害者）。
-// 三条路都打一架，打完这件事即刻收场；行凶者与受害者从此结仇，过路恶徒没被打死就离开房间。
+// 现场正文不预制，只落一行系统标头并挂回填槽，由说书人现写；玩家在输入框上方四路抉择：
+// 见义勇为（1v1 生死相搏）、交涉（晓之以理按成算掷一次，或破财消灾替受害者掏钱）、
+// 袖手旁观（双方自己当场打一场，确定性结算）、助纣为虐（2v1 围攻受害者）。
+// 交涉成了不动刀、双方不结仇；说和不成对方当场翻脸，转成见义勇为的生死相搏。其余三路都打一架，
+// 打完这件事即刻收场；行凶者与受害者从此结仇，过路恶徒没被打死就离开房间。
 // 未成年人：可以受害，但一定有惊无险，不行凶，不卷入调戏欺辱，助纣为虐对其禁用。
 import { seededRand } from "../../../utils/seededRandom.js";
+import { add, updateField } from "../state/applyWrite.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { calendarOf } from "../time/calendar.js";
 import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
@@ -27,7 +30,7 @@ export const CRIME_TYPES = Object.freeze([
 const CRIME_BY_ID = Object.fromEntries(CRIME_TYPES.map((c) => [c.id, c]));
 export const CRIME_COOLDOWN_HOURS = 6;
 export const CRIME_WINDOW_HOURS = 2;
-export const CRIME_CHOICES = Object.freeze({ BRAVE: "brave", STANDBY: "standby", ABET: "abet" });
+export const CRIME_CHOICES = Object.freeze({ BRAVE: "brave", STANDBY: "standby", ABET: "abet", PARLEY_REASON: "parley_reason", PARLEY_PAY: "parley_pay" });
 const BASE_CHANCE = 0.07;
 const CRIME_REP_GAIN = 3;
 
@@ -128,17 +131,54 @@ export function crimeScene(state) {
   const perpNpc = npcs.find((n) => n?.name === active.perp) || null;
   const victimNpc = npcs.find((n) => n?.name === active.victim) || null;
   if (!perpNpc || !victimNpc) return null;
-  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim };
+  // 说和不成之后只剩迎战一条路（取消迎战按 parley_backdown 收场），不再回到四路菜单
+  const parleyFailed = active.parley === "failed";
+  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim && !parleyFailed, canParley: !parleyFailed, parleyFailed };
+}
+
+// ── 交涉：晓之以理看魅力、智谋、威望、善缘对上恶徒品阶，成算一成到八成半；
+// 破财消灾按恶行类型、恶徒品阶与同伙人数定价，钱不够不能选。掷骰按恶行 id 定种子，读档重来结果不变。
+const PARLEY_BASE_PRICE = Object.freeze({ ruffian: 20, robbery: 40, oppress: 30, harass: 30, pickpocket: 15, coerce: 25 });
+const clampNum = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+export function parleyTerms(state, active) {
+  if (!active) return null;
+  const perpNpc = (state?.room?.npcs || []).find((n) => n?.name === active.perp) || null;
+  const lv = levelOf(perpNpc);
+  const sp = state?.char?.special || {};
+  const prestige = Number(state?.varTree?.世界?.威望) || 0;
+  const karma = Number(state?.dao?.karma) || 0;
+  const raw = 0.3 + ((Number(sp.魅力) || 0) + (Number(sp.智谋) || 0) - 10) * 0.04
+    + clampNum(prestige, -50, 100) / 250 + clampNum(karma, -50, 50) / 250 - Math.max(0, lv - 1) * 0.06;
+  const odds = Math.round(clampNum(raw, 0.1, 0.85) * 20) / 20;
+  const gang = active.members?.length || 0;
+  const price = Math.max(5, Math.round(((PARLEY_BASE_PRICE[active.type] || 25) * (1 + 0.5 * Math.max(0, lv - 1)) * (1 + 0.5 * gang)) / 5) * 5);
+  const money = Number(state?.char?.money) || 0;
+  return { odds, oddsTenths: Math.round(odds * 10), price, affordable: money >= price, canParley: active.parley !== "failed" };
+}
+
+export function rollParley(active, odds) {
+  const rng = seededRand(Number(active?.since) || 0, `crime-parley:${active?.id || ""}`);
+  return rng() < odds;
+}
+
+// 说和不成：记在现场上（不能再交涉第二回），随后由上层转见义勇为的生死相搏。
+export function parleyFailedResult(active) {
+  return {
+    changes: { varTree: withLedger((l) => ({ ...l, active: l.active && l.active.id === active.id ? { ...l.active, parley: "failed" } : l.active })) },
+    logs: [{ t: "sys", text: `  你上前说和，${active.perp}不吃这一套，冷笑一声亮出了兵刃，这一架躲不过了。` }],
+  };
 }
 
 const backfillKeyOf = (active) => `crime:${active.id}`;
 
 // 说书人现场一段的请求：事实种子 + 双方人设；成品不预制。
-export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "" } = {}) {
+export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "", peaceful = false } = {}) {
   const type = CRIME_BY_ID[active?.type];
   const group = OUTLAW_BY_ID[active?.outlaw];
   const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
-  const sys = phase === "start"
+  const peacefulEnd = `你是曲措乡的说书人。下面一桩市井恶行已经由主角出面交涉平息，经过由系统定好。用白话古文写一段六十到一百二十字，写主角怎么开口说和或掏钱打发、行凶者怎么罢手离开、受害者怎样脱了身。这件事没有动手，不写打斗，不写谁胜谁负，也不写谁与谁结仇。照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
+  const sys = phase !== "start" && peaceful ? peacefulEnd : phase === "start"
     ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${active?.minorVictim ? "受害者是孩子，只写险境，不写伤害细节。" : ""}${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」），不写任何数字。只输出正文。`
     : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const user = [
@@ -215,7 +255,8 @@ export function maybeStartCrime(state) {
       ...(perp.transientOutlaw ? { room: (prev) => ({ ...prev, npcs: [...(prev?.npcs || []).filter((n) => n?.name !== perp.name), perp] }) } : {}),
     },
     logs: [
-      { t: "err", text: `  ⚠ 市井恶行·${type.label}：${perp.name}　${victim.name}`, fillKey: key, fillSlot: 0 },
+      // 标头一并点明下方抉择栏，免得玩家没留意底部就接着修炼走开
+      { t: "err", text: `  ⚠ 市井恶行·${type.label}：${perp.name}　${victim.name}（下方抉择栏：见义勇为、交涉、袖手旁观${isMinor(victim) ? "" : "、助纣为虐"}）`, fillKey: key, fillSlot: 0 },
     ],
     crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc: perp, victimNpc: victim }) },
   };
@@ -238,11 +279,14 @@ const bumpAffection = (角色, name, delta, extra = {}) => {
 };
 
 // 恶行收场。outcome：
-//   brave_win / brave_lose   见义勇为打赢 / 打输
+//   brave_win / brave_lose   见义勇为打赢 / 打输（交涉不成转来的同此）
+//   parley_reason            晓之以理劝住了（不结仇）
+//   parley_pay               破财消灾（opts.price 两，不结仇）
+//   parley_backdown          说和不成后又不肯动手（取消了那一场），恶行得逞，照样结仇
 //   standby                   袖手旁观（含超时未选），双方自己打
 //   abet_win / abet_lose     助纣为虐二打一打赢 / 打输
 // 旧档兼容：win → brave_win，lose → brave_lose，ignored → standby。
-export function closeCrime(state, active, { outcome = "standby" } = {}) {
+export function closeCrime(state, active, { outcome = "standby", price = 0 } = {}) {
   const LEGACY = { win: "brave_win", lose: "brave_lose", ignored: "standby" };
   const out = LEGACY[outcome] || outcome;
   const type = CRIME_BY_ID[active?.type];
@@ -260,7 +304,29 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
   let unlock = null;
   let repDeltas = null;
   let flag = null;
-  if (out === "brave_win") {
+  let charChange = null;
+  const parleyed = out === "parley_reason" || out === "parley_pay";
+  if (out === "parley_reason") {
+    fact = `你出面说和，劝住了${active.perp}，${active.victim}免了这一劫`;
+    角色Fn = (r) => bumpAffection(r, active.victim, 5);
+    dao = { ...(state?.dao || {}), karma: ((state?.dao || {}).karma || 0) + 2 };
+    logs.push({ t: "affection", text: `  💗 ${active.victim}承你说和之情，好感 +5` }, { t: "sys", text: "  息事宁人，善缘 +2" });
+  } else if (out === "parley_pay") {
+    const paid = Math.max(0, Math.round(Number(price) || 0));
+    fact = `你替${active.victim}掏了${paid}两银子，${active.perp}拿了钱走人`;
+    角色Fn = (r) => bumpAffection(bumpAffection(r, active.victim, 6), active.perp, 2);
+    dao = { ...(state?.dao || {}), karma: ((state?.dao || {}).karma || 0) + 1 };
+    charChange = updateField("char", add("char.money", -paid));
+    logs.push(
+      { t: "item", text: `  💰 银两 −${paid}` },
+      { t: "affection", text: `  💗 ${active.victim}欠下你一份人情，好感 +6` },
+      { t: "sys", text: "  破财消灾，善缘 +1" },
+    );
+  } else if (out === "parley_backdown") {
+    fact = active.minorVictim
+      ? `你说和不成，又收手退开，${active.victim}自己趁乱挣脱跑了`
+      : `你说和不成，又收手退开，${active.perp}得逞而去`;
+  } else if (out === "brave_win") {
     fact = active.members?.length
       ? `你见义勇为，打赢了${active.perp}一伙，救下${active.victim}，${active.members.join("、")}四散而逃`
       : `你见义勇为，打赢了${active.perp}，救下${active.victim}`;
@@ -299,20 +365,21 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
   }
 
   const day = calendarOf(time).day;
+  if (active.parley === "failed" && out.startsWith("brave_")) fact = `你说和不成，${fact}`;
   const grudge = { a: active.perp, b: active.victim, crimeId: active.id, since: time };
   const key = `${backfillKeyOf(active)}:end`;
-  logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${active.perp}与${active.victim}从此结了仇。`, fillKey: key, fillSlot: 0 });
+  logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${parleyed ? "这件事就此平息。" : `${active.perp}与${active.victim}从此结了仇。`}`, fillKey: key, fillSlot: 0 });
   return {
     changes: {
       varTree: (prev) => {
         const next = withLedger((l) => ({
           ...l, active: null,
-          grudges: [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
+          grudges: parleyed ? (l.grudges || []) : [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
           ...(unlock ? { 门路: [...new Set([...(l.门路 || []), unlock])] } : {}),
         }))(prev);
         const events = [...(next.世界?.事件录 || []), {
           id: active.id, day, turn: time, kind: "市井恶行",
-          text: `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
+          text: parleyed ? `${active.district}：${fact}` : `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
           district: active.district, knownDistricts: [active.district],
         }].slice(-40);
         const settled = { ...next, 角色: 角色Fn({ ...(next.角色 || {}) }), 世界: { ...next.世界, 事件录: events } };
@@ -320,11 +387,12 @@ export function closeCrime(state, active, { outcome = "standby" } = {}) {
       },
       ...(flag ? { flags: [...(state?.flags || []), flag] } : {}),
       ...(dao ? { dao } : {}),
+      ...(charChange ? { char: charChange } : {}),
       // 过路恶徒事了离场（被打死的已由生死簿清出房间，这里过滤是空操作）
       ...(active.transient ? { room: (prev) => ({ ...prev, npcs: (prev?.npcs || []).filter((n) => n?.name !== active.perp) }) } : {}),
     },
     logs,
-    crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc, victimNpc, phase: "end", outcomeFact: fact }) },
+    crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc, victimNpc, phase: "end", outcomeFact: fact, peaceful: parleyed }) },
   };
 }
 

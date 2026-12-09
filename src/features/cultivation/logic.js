@@ -4,6 +4,14 @@ import { isSkillBreakthroughLocked } from "../../domain/rules/economy/skillUnloc
 import { hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
 import { formatMeditateStat } from "../../domain/rules/log/repeatLogs.js";
 import { STAGES, STAGE_UP_COST } from "../../utils/mudHelpers.js";
+import { crimeScene } from "../../domain/rules/livingWorld/streetCrime.js";
+
+// 眼前有恶行没了结时不许闭目修炼：修炼一次推两个时辰，连点会把抉择窗口整个吞掉（只判成袖手旁观）。
+function crimeHoldsTraining(state) {
+  const scene = crimeScene(state);
+  if (!scene) return null;
+  return { logs: [{ t: "err", text: `  眼前${scene.label}正闹着，${scene.active.perp}还没罢手，先在下方拿个主意，再静心修炼。` }] };
+}
 
 export const trainCost = (value) => 4 + Math.floor((value ?? 0) / 10);
 
@@ -40,6 +48,8 @@ export function meditate(state) {
 }
 
 export function trainNeigong(state) {
+  const held = crimeHoldsTraining(state);
+  if (held) return held;
   const char = state.char;
   const current = char.neigong ?? 0;
   if (current >= 100) {
@@ -82,6 +92,8 @@ export function trainNeigong(state) {
 }
 
 export function trainWaigong(state) {
+  const held = crimeHoldsTraining(state);
+  if (held) return held;
   const char = state.char;
   const current = char.waigong ?? 0;
   if (current >= 100) {
