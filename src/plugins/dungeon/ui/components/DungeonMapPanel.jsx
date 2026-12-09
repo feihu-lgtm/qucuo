@@ -176,7 +176,8 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
           </span>
         )}
         {room?.isCheckpoint && <span className="dungeon-map-chip dungeon-map-chip-head">◈ 检点</span>}
-        {room?.envTag && <span className="dungeon-map-chip dungeon-map-chip-head">{room.envTag}</span>}
+        {/* envTag 多是机关规则的内部键（baitaPrayerWheel 之类），只有写成中文的才给玩家看 */}
+        {/[\u4e00-\u9fff]/.test(room?.envTag || "") && <span className="dungeon-map-chip dungeon-map-chip-head">{room.envTag}</span>}
       </div>}
 
       {/* 13x13 迷雾平面图（无 data-part，不影响现有契约顺序） */}

@@ -39,8 +39,9 @@ export function DungeonLeftColumn() {
   const locked = view.exitPolicy.inCombat;
   return (
     <section className="dsh-col dsh-left" aria-label="副本人物与地图">
+      {/* 房名与藏宝、出口、检点标记在下面地图块的抬头里，这里只写副本名与性质 */}
       <header className="dsh-left-head">
-        <h2 className="dsh-cell">{run.current}</h2>
+        <h2 className="dsh-cell">{view.meta.name}</h2>
         <span className="dsh-kind">{view.meta.kind === "venue" ? "开放会场" : "封闭探险"}</span>
       </header>
       <div className="dsh-group">

@@ -471,7 +471,7 @@ export default function DungeonScreen({
   const daysLeft = currentWorld ? Math.max(0, (currentWorld.expiresAtDay ?? currentDay + 7) - currentDay) : 7;
 
   const sceneArt = mapRun ? sceneArtFor(building?.dungeonId, curMapRoom) : sceneArtFor(building?.dungeonId, { isAnchor: true });
-  const envLabel = curMapRoom?.envTag || "";
+  const envLabel = /[\u4e00-\u9fff]/.test(curMapRoom?.envTag || "") ? curMapRoom.envTag : "";
   const exploring = Boolean(mapRun && (mapRun.status === "exploring" || mapRun.status === "combat"));
 
   return (

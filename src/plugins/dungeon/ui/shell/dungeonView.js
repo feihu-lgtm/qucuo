@@ -66,7 +66,9 @@ function eventsOf(run, room) {
   }
   const options = (room?.roomEvent?.options || []).map((o) => ({ label: o.label, check: o.check || null, dc: o.dc ?? null }));
   const loot = (room?.groundLoot || []).map((g) => (typeof g === "string" ? g : g?.name)).filter(Boolean);
-  const tags = [room?.isTreasure && "藏宝", room?.isExit && (room.exitUnlocked ? "已通出口" : "封堵出口"), room?.isCheckpoint && "检点", room?.envTag].filter(Boolean);
+  // envTag 多是机关规则的内部键，只有写成中文的才给玩家看
+  const env = /[\u4e00-\u9fff]/.test(room?.envTag || "") ? room.envTag : "";
+  const tags = [room?.isTreasure && "藏宝", room?.isExit && (room.exitUnlocked ? "已通出口" : "封堵出口"), room?.isCheckpoint && "检点", env].filter(Boolean);
   return {
     title: run.current, sub: tags.join(" · "),
     items: [...options.map((o) => ({ kind: "action", ...o })), ...loot.map((name) => ({ kind: "loot", label: `拾取地上的${name}`, name }))],
