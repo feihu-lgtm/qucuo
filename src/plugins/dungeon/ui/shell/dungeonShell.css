@@ -76,3 +76,23 @@
 .dsh-ceremony .cm-climax { margin-top: 4px; }
 .dsh-venue .cm-grid { max-width: 100%; }
 .dsh-venue .cm-tab { min-height: 44px; }
+
+/* K3：左栏十字方向键（44px），上下两向挂在右下角 */
+.dungeon-map-cross {
+  display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px;
+  grid-template-areas: ". n u" "w hub e" ". s d"; justify-content: start; margin-top: 8px;
+}
+.dungeon-map-cross-btn {
+  border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text);
+  font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.dungeon-map-cross-btn:hover:not(:disabled) { background: var(--bg-raise); }
+.dungeon-map-cross-btn:disabled { color: var(--text-dim); border-style: dashed; cursor: default; }
+.dungeon-map-cross-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dungeon-map-cross-btn[data-dir="n"] { grid-area: n; }
+.dungeon-map-cross-btn[data-dir="s"] { grid-area: s; }
+.dungeon-map-cross-btn[data-dir="e"] { grid-area: e; }
+.dungeon-map-cross-btn[data-dir="w"] { grid-area: w; }
+.dungeon-map-cross-btn[data-dir="u"] { grid-area: u; font-size: var(--fs-xs); }
+.dungeon-map-cross-btn[data-dir="d"] { grid-area: d; font-size: var(--fs-xs); }
+.dungeon-map-cross-hub { grid-area: hub; display: flex; align-items: center; justify-content: center; color: var(--text-dim); font-size: var(--fs-xs); }

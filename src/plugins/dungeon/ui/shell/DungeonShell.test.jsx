@@ -20,7 +20,7 @@ vi.mock("./shellStore.js", async (importOriginal) => {
 const { DungeonLeftColumn, DungeonRightColumn } = await import("./DungeonShell.jsx");
 const CHAR = { hp: [100, 100], money: 50, special: {} };
 const enter = (run) => {
-  gameStore.setState({ dungeonRun: { active: run, worlds: {} }, room: { name: "打箭炉" }, companionState: { a: { unlocked: true, active: true, label: "荆棘" } }, inv: [] });
+  gameStore.setState({ dungeonRun: { active: run, worlds: {} }, room: { name: "打箭炉" }, companionState: { a: { unlocked: true, active: true, label: "荆棘" } }, inv: [], skills: [{ name: "霜天落雪剑", active: true, moveType: "攻击" }, { name: "铁布衫", active: true, moveType: "防御" }] });
   openDungeonShell({ building: { dungeonId: run.districtKey, name: run.displayName }, actions: {} });
 };
 
@@ -42,7 +42,7 @@ describe("副本三栏外壳", () => {
     expect(html).toContain("当前");
     expect(html).toContain(">退出<");
     expect(html).toContain("战备");
-    expect(html).toContain("荆棘出战");
+    expect(html).toContain("荆棘出战 · 霜天落雪剑");
     expect(html).not.toContain("整备模块");
     expect(html).toContain(run.current);
   });
@@ -72,6 +72,8 @@ describe("副本三栏外壳", () => {
     expect(html).toContain("荆棘");
     expect(html).toContain("dungeon-map-fog");
     expect(html).toContain("data-part=\"room-exits\"");
+    expect(html).toContain("dungeon-map-cross");
+    expect(html).toContain(">你<");
     expect(html).not.toContain("data-part=\"room-actions\"");
   });
 });

@@ -102,6 +102,7 @@ function MapRightColumn({ renderGear }) {
   const run = useGameStore((s) => s.dungeonRun?.active);
   const companionState = useGameStore((s) => s.companionState);
   const inv = useGameStore((s) => s.inv);
+  const skills = useGameStore((s) => s.skills);
   const [confirming, setConfirming] = useState(false);
   if (!view || !run) return null;
   const lock = { active: true, inCombat: view.exitPolicy.inCombat };
@@ -115,7 +116,7 @@ function MapRightColumn({ renderGear }) {
   return (
     <section className="dsh-col dsh-right" aria-label="副本开关、战备与事件">
       <SwitchRow view={view} onExit={() => setConfirming(true)} />
-      <GearSection lock={lock} summary={gearSummaryOf({ inv }, companionState)} renderGear={renderGear} openSignal={openSignal} />
+      <GearSection lock={lock} summary={gearSummaryOf({ inv, skills }, companionState)} renderGear={renderGear} openSignal={openSignal} />
       <EventSection view={view} run={run} actions={actions} busy={busy} />
       {confirming && <ExitConfirm policy={view.exitPolicy} name={view.meta.name} onStay={() => setConfirming(false)} onLeave={leave} />}
     </section>
