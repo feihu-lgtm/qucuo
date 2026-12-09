@@ -176,3 +176,16 @@ describe("compileEmergentItem 奇珍食材与成品食物分支（X1）", () => 
     expect(badAffix.consumable.kind).toBe("food");
   });
 });
+
+describe("食物词条（Devin Review，PR 992）", () => {
+  it("food 只给带回血的服用词条，不给只在战斗里生效的回气、解毒、战斗增益；杂物照旧都给", async () => {
+    const { allowedAffixesForBudget, CONSUMABLE_AFFIXES } = await import("./affixPointTable.js");
+    const food = allowedAffixesForBudget("food", 3).filter((k) => k.startsWith("consumable:"));
+    for (const k of food) expect(CONSUMABLE_AFFIXES[k].consumable.hpRestore, k).toBeGreaterThan(0);
+    expect(food).not.toContain("consumable:energy");
+    expect(food).not.toContain("consumable:antidote");
+    expect(food).not.toContain("consumable:combatBuff");
+    expect(allowedAffixesForBudget("misc", 3)).toContain("consumable:energy");
+  });
+});
+

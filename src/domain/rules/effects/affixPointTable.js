@@ -121,7 +121,11 @@ export function allowedAffixesForBudget(category, pointBudget) {
   }
   if (isConsumableCat) {
     for (const [key, def] of Object.entries(CONSUMABLE_AFFIXES)) {
-      if (def.cost <= budget) out.push(key);
+      if (def.cost > budget) continue;
+      // 食物只挂带回血的服用词条：内联的 consumable 会顶掉食物默认的回血，挂上只在战斗里生效的
+      // 回气、解毒、战斗增益，受伤了平时反倒吃不了（Devin Review，PR 992）
+      if (cat === "food" && !(def.consumable?.hpRestore > 0)) continue;
+      out.push(key);
     }
   }
   for (let n = 1; n <= Math.min(3, budget); n++) {
