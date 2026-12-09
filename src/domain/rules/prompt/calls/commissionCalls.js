@@ -2,7 +2,7 @@
 // 标题、事由、箱底报酬的名字与来历一律由说书人现写。铁律：预制的只有这份提示词，没有一句正文。
 import { definePrompt, getPromptDef } from "../registry.js";
 
-const KIND_LABEL = { punish: "教训一个人", spar: "切磋赢一场", fetch: "捎一件东西" };
+const KIND_LABEL = { punish: "教训一个人", spar: "切磋赢一场", fetch: "捎一件东西", bounty: "官府悬赏", escort: "镖局差事" };
 const QUALITY_HINT = { 紫: "紫品，委托人压箱底的好东西", 橙: "橙品，难得一见的老物件" };
 
 function personLine(label, p) {
@@ -11,6 +11,14 @@ function personLine(label, p) {
 }
 
 export function commissionCardFacts(c) {
+  // 官府悬赏、镖局差事：系统只给事实行，标题照抄差事名，事由写成告示或镖单的口吻
+  if (Array.isArray(c.factLines)) {
+    return [
+      `【${c.id}】${KIND_LABEL[c.kind] || "差事"}「${c.name || ""}」`,
+      ...c.factLines,
+      "写法：title 照抄差事名；reason 写成告示或镖单上的口吻，一到两句，交代这件事为什么要人去办；报酬已定，rewardName、rewardDesc 留空字符串",
+    ].join("\n");
+  }
   const lines = [
     `【${c.id}】${KIND_LABEL[c.kind] || "差事"}`,
     personLine("委托人", c.facts?.giver),

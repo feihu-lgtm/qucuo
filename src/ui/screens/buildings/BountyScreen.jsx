@@ -4,6 +4,8 @@ import { BOUNTY_QUESTS } from "../../../domain/data/quests/bountyQuests.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { dynamicBountiesFor, raiderBountyClaimable } from "../../../app/buildingWorld.js";
 import CommissionBoard from "./CommissionBoard.jsx";
+import { useCommissionTexts } from "../../../store/commissionTextStore.js";
+import { dynamicBountyCard, officialBountyCard } from "../../../store/boardCardsView.js";
 export { BOUNTY_QUESTS } from "../../../domain/data/quests/bountyQuests.js";
 
 // 悬赏任务列表：官府发布的通缉/清剿任务
@@ -17,6 +19,11 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
   const dynAvailable = dynBounties.filter(b => !questProgress[b.id]?.active);
   const dynActive = dynBounties.filter(b => questProgress[b.id]?.active);
   const active = BOUNTY_QUESTS.filter(q => questProgress[q.id]?.active);
+  // 告示上的事由一律说书人现写（与民间委托同一次请）；写成之前与写不出时显示事实行
+  const texts = useCommissionTexts((s) => s.texts);
+  const officialCards = Object.fromEntries(available.map((q) => [q.id, officialBountyCard(q)]));
+  const dynCards = Object.fromEntries(dynAvailable.map((b) => [b.id, dynamicBountyCard(b)]));
+  const reasonOf = (card) => texts[card.id]?.reason || card.factLine;
   const claimable = active.filter(q => {
     const prog = questProgress[q.id];
     return prog?.count >= (q.requiredCount || 1);
@@ -30,7 +37,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
           官府发布的悬赏任务，完成后来此领赏。赏金丰厚，功德亦有增益。
         </div>
 
-        <CommissionBoard district={building?.district} onAccept={onAcceptCommission} onClaim={onClaimCommission} />
+        <CommissionBoard district={building?.district} onAccept={onAcceptCommission} onClaim={onClaimCommission} extraCards={[...Object.values(officialCards), ...Object.values(dynCards)]} />
 
         {claimable.length > 0 && (
           <div style={{ marginBottom: 14 }}>
@@ -71,7 +78,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
             {dynAvailable.map(b => (
               <div key={b.id} className="world-bounty-card">
                 <div className="world-bounty-head"><span className="world-bounty-title">{b.title}</span><span className="world-bounty-reward">{b.reward} 两 +{b.karmaBonus}功德</span></div>
-                <div className="world-bounty-desc">{b.desc}</div>
+                <div className="world-bounty-desc">{reasonOf(dynCards[b.id])}</div>
                 <div className="world-rule-origin">{b.origin}</div>
                 <Btn label="接受" onClick={() => onAcceptDynamicBounty && onAcceptDynamicBounty(b)} />
               </div>
@@ -87,7 +94,7 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
               <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{q.title}</span>
               <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>{q.reward} 两 +{q.karmaBonus}功德</span>
             </div>
-            <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 }}>{q.desc}</div>
+            <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 }}>{reasonOf(officialCards[q.id])}</div>
             <Btn label="接受" onClick={() => onAcceptBounty(q)} />
           </div>
         ))}

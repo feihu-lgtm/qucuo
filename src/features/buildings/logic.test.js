@@ -144,10 +144,11 @@ describe("building feature logic", () => {
   });
 
   it("spends money on rumors and refuses missing rumors, invalid prices, or insufficient funds", () => {
-    const result = listenToRumor(state(), "雪山有客", 10);
+    const result = listenToRumor(state(), ["雪山有客"], 10);
     expect(result.changes.char(state().char).money).toBe(90);
-    expect(result.settle).toContain("雪山有客");
-    expect(listenToRumor(state(), "", 10)).toEqual({ logs: [] });
+    // 风声只进说书人的事实，不进玩家动作那一行
+    expect(result.settle).not.toContain("雪山有客");
+    expect(result.settleOptions.forcedEvent).toContain("· 雪山有客");
     expect(listenToRumor(state(), "雪山有客", -1)).toEqual({ logs: [{ t: "err", text: "  数额无效" }] });
     expect(listenToRumor(state({ char: { ...state().char, money: 1 } }), "雪山有客", 10)).toEqual({ logs: [] });
   });

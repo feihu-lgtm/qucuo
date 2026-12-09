@@ -1,12 +1,11 @@
 // 告示栏「民间委托」一栏：委托人、对手、要的东西都是活世界里真有的；
 // 卡片上的标题、事由、箱底报酬名与来历由说书人现写（app/calls/commissionText.js），写成之前与写不出时只显示事实行。
 // 七维加成在卡片上明写，看得见才有意义。
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { Btn } from "./common.jsx";
 import { useGameStore } from "../../../store/gameStore.js";
 import { commissionBoardView } from "../../../store/commissionBoardView.js";
-import { useCommissionTexts } from "../../../store/commissionTextStore.js";
-import { writeCommissionTexts } from "../../../app/calls/commissionText.js";
+import { useBoardTexts } from "../../hooks/useBoardTexts.js";
 import { factTitle } from "../../../domain/data/quests/commissionFacts.js";
 
 const factLine = (c) => {
@@ -51,22 +50,19 @@ function withText(c, t) {
   return { ...c, title: t.title || factTitle(c), reason: t.reason || "", reward: { ...c.reward, item }, text: t };
 }
 
-export default function CommissionBoard({ district, onAccept, onClaim }) {
+// extraCards：同一块榜上的官府悬赏等事实卡，与委托一并交说书人现写（一块榜只请一次）
+export default function CommissionBoard({ district, onAccept, onClaim, extraCards = [] }) {
   const time = useGameStore((s) => s.time);
   const varTree = useGameStore((s) => s.varTree);
   const questProgress = useGameStore((s) => s.questProgress);
   const flags = useGameStore((s) => s.flags);
   const special = useGameStore((s) => s.char?.special);
   const inv = useGameStore((s) => s.inv);
-  const texts = useCommissionTexts((s) => s.texts);
   const view = useMemo(
     () => commissionBoardView({ district, time, varTree, questProgress, flags, special, inv }),
     [district, time, varTree, questProgress, flags, special, inv],
   );
-  const openIds = view.available.map((c) => c.id).join(",");
-  useEffect(() => {
-    if (view.available.length) void writeCommissionTexts({ district, cards: view.available });
-  }, [district, openIds]);
+  const texts = useBoardTexts(district, [...view.available, ...extraCards]);
   if (!view.available.length && !view.active.length) return null;
   return (
     <section className="commission-board" aria-label="民间委托">
