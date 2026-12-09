@@ -20,7 +20,7 @@ function effectBits(eff) {
   ].filter(Boolean);
 }
 
-export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUseItem, withdraw, onWithdraw }) {
+export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUseItem, withdraw, onWithdraw, swapHint = "单挑无人可易" }) {
   const [gate, setGate] = useState(null);
   const [tab, setTab] = useState("膳食");
   const [armed, setArmed] = useState(null);
@@ -46,8 +46,8 @@ export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUse
           <span className="bg-gate-name">锦囊</span>
           <span className="bg-gate-sub">{`丹${(tabs.丹药 || []).length} 膳${(tabs.膳食 || []).length} · 腹余${bellyLeft}`}</span>
         </button>
-        <button type="button" className="bg-gate" disabled title="单挑无人可易">
-          <span className="bg-gate-name">易位</span><span className="bg-gate-sub">单挑无人可易</span>
+        <button type="button" className="bg-gate" disabled title={swapHint}>
+          <span className="bg-gate-name">易位</span><span className="bg-gate-sub">{swapHint}</span>
         </button>
         <button type="button" className="bg-gate" disabled={!w.allowed} data-tone={w.allowed && w.label === "抽身" ? oddsTone(w.baseOdds) : undefined}
           onClick={() => open("withdraw")} title={w.allowed ? "" : w.reason}>
@@ -71,11 +71,12 @@ export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUse
 
   if (gate === "satchel") {
     const list = tabs[tab] || [];
+    const tabNames = TABS.concat(Object.keys(tabs).filter((t) => !TABS.includes(t)));
     return (
       <div className="bg-panel" data-gate="satchel">
         {head("锦囊", <span className="bg-belly" aria-label={`腹余${bellyLeft}分`}>腹余 {bellyLeft} / {satchel?.bellyMax || 0}</span>)}
         <div className="bg-tabs" role="tablist">
-          {TABS.map((t) => (
+          {tabNames.map((t) => (
             <button key={t} type="button" role="tab" className="bg-tab" aria-selected={tab === t} data-on={tab === t} onClick={() => { setTab(t); setArmed(null); }}>
               {t}（{(tabs[t] || []).length}）
             </button>
@@ -91,7 +92,7 @@ export default function BattleGates({ moveCount = 0, renderMoves, satchel, onUse
                   <span className="bg-card-name">{item.name} ×{total}</span>
                   <span className="bg-card-eff">{effectBits(eff).join(" · ") || "照物件自带"}</span>
                   <span className="bg-card-foot">
-                    {!ok ? reason : armed === key ? "再点一下吃下" : eff.kind === "丹药" ? "不占腹余" : `${eff.kind} · 占${eff.bellyCost}分`}
+                    {!ok ? reason : armed === key ? (eff.kind === "暗器" ? "再点一下掷出" : "再点一下吃下") : eff.kind === "暗器" ? "掷向对方" : eff.kind === "丹药" ? "不占腹余" : `${eff.kind} · 占${eff.bellyCost}分`}
                   </span>
                 </button>
               );
