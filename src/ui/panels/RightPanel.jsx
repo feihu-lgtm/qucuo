@@ -14,6 +14,7 @@ import NarratorModule from "./right/NarratorModule.jsx";
 import JianghuModule from "./right/JianghuModule.jsx";
 import QuestModule from "./right/QuestModule.jsx";
 import ActivityEntryBar from "./right/ActivityEntryBar.jsx";
+import { DungeonRightColumn } from "./dungeon/DungeonColumns.jsx";
 import { useActivityFresh } from "../hooks/useActivityFresh.js";
 import { THEME_VARS } from "../../utils/theme.js";
 
@@ -49,12 +50,15 @@ export default function RightPanel(props) {
       className={`right-panel-col${isMobile && mobileColumn !== "right" ? " mobile-col-hidden" : ""}`}
       data-mobile={Boolean(isMobile)}
     >
-      <KitchenRightColumn handlers={kitchenHandlers}>
-        {/* 右栏顶进出同位：外头是「此地可入」入口条，无活动零占位（设计稿第二节） */}
-        <ActivityEntryBar />
-        <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
-          renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
-      </KitchenRightColumn>
+      {/* 进了副本：右栏整列换成顶开关、战备、事件三段（同一位置的开关翻成「当前：某某 ⇄ 退出 / 暂离」） */}
+      <DungeonRightColumn moduleProps={props}>
+        <KitchenRightColumn handlers={kitchenHandlers}>
+          {/* 右栏顶进出同位：外头是「此地可入」入口条，无活动零占位（设计稿第二节） */}
+          <ActivityEntryBar />
+          <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
+            renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
+        </KitchenRightColumn>
+      </DungeonRightColumn>
     </div>
   );
 }

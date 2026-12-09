@@ -38,6 +38,9 @@ export const sessionUiStore = createStore(() => ({
   duelingNpc: null,
   // 主栏后台忙碌提示（如元朵朵金鸟开蛋期间「开蛋中」）：字符串即显示，null 不显示（纯界面态）
   mainBusyLabel: null,
+  // 副本三栏外壳接管（地宫插件进内层时写入 { id, name }，离开置 null）：主干左右栏据此换成副本栏，
+  // 插件禁用时永远是 null，三栏原样透传
+  dungeonShell: null,
   duelPending: null,
   pendingQuestBranch: null,
   activePersuasion: null,

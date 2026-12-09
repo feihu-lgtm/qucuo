@@ -7,7 +7,10 @@ import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import { moveStatLabel } from "../../format/itemStats.js";
 import { Icon } from "../../primitives/index.js";
 
-export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill }) {
+// dungeonLock（副本三栏外壳传入的只读锁）：在副本里不许花潜能突破；交手中连上阵卸下也锁住。
+export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill, dungeonLock = null }) {
+  const combatLock = Boolean(dungeonLock?.inCombat);
+  const trainLock = Boolean(dungeonLock?.active);
   const [showIdleSkills, setShowIdleSkills] = useState(false);
   const [openSkill, setOpenSkill] = useState(null);
   return (
@@ -38,7 +41,7 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
           <div key={i} className="skill-row" data-active={Boolean(s.active)} style={{ borderLeftColor: s.active ? qc : "transparent" }}>
             <div className="skill-row-head">
               <span
-                onClick={() => setSkills(sk => {
+                onClick={() => !combatLock && setSkills(sk => {
                   const tgt = sk[i];
                   const tType = tgt.moveType;
                   const turningOn = !tgt.active;
@@ -49,7 +52,8 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
                   });
                 })}
                 className="skill-active-btn"
-                title={s.active ? "已上阵，点击卸下" : "运功上阵"}
+                title={combatLock ? "交手中换不了武学" : s.active ? "已上阵，点击卸下" : "运功上阵"}
+                data-locked={combatLock || undefined}
               ><Icon name={s.active ? "已上阵" : "未上阵"} size={12} /></span>
               <span className="skill-kind-icon" title={mType ? `${mType}类武学` : kindIcon}>
                 <Icon name={mType || kindIcon} size={13} />
@@ -103,8 +107,9 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
                       {maxed
                         ? <span className="skill-maxed" style={{ color: qc }}><Icon name="登峰造极" size={12} /> 登峰造极</span>
                         : <span
-                            onClick={() => afford && breakthroughSkill(s.id ?? s.name)}
-                            title={afford ? `潜心修炼：花${cost}潜能，${s.stage}→${nextStage}（现有潜能${pot}）` : `潜能不足，突破${nextStage}需${cost}点（现有${pot}）`} className="skills-train-btn" data-on={Boolean(afford)}
+                            onClick={() => afford && !trainLock && breakthroughSkill(s.id ?? s.name)}
+                            data-locked={trainLock || undefined}
+                            title={trainLock ? "副本里静不下心修炼，出去再突破" : afford ? `潜心修炼：花${cost}潜能，${s.stage}→${nextStage}（现有潜能${pot}）` : `潜能不足，突破${nextStage}需${cost}点（现有${pot}）`} className="skills-train-btn" data-on={Boolean(afford)}
                           >↑修炼·{nextStage}（{cost}潜能）</span>}
                     </div>
                   );
