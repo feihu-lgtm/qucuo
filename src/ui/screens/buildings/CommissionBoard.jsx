@@ -3,17 +3,11 @@
 // 七维加成在卡片上明写，看得见才有意义。
 import { useMemo } from "react";
 import { Btn } from "./common.jsx";
+import { factLine, waitLine } from "./commissionLines.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import { commissionBoardView } from "../../../store/commissionBoardView.js";
 import { useBoardTexts } from "../../hooks/useBoardTexts.js";
 import { factTitle } from "../../../domain/data/quests/commissionFacts.js";
-
-const factLine = (c) => {
-  if (c.kind === "punish") return `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`;
-  if (c.kind === "spar") return `跟${c.target.name}${c.target.title ? `（${c.target.title}）` : ""}切磋赢一场 · 人在${c.target.district}`;
-  return `要${c.item.quality ? `${c.item.quality}品` : ""}「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`;
-};
-const waitLine = (c) => (c.kind === "fetch" ? "东西还没到手" : c.kind === "spar" ? "还没赢下这一场" : "人还没打服");
 
 function CommissionReward({ reward }) {
   return (
