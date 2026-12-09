@@ -3,11 +3,12 @@ import { Overlay, Header, Btn } from "./common.jsx";
 import { BOUNTY_QUESTS } from "../../../domain/data/quests/bountyQuests.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { dynamicBountiesFor, raiderBountyClaimable } from "../../../app/buildingWorld.js";
+import CommissionBoard from "./CommissionBoard.jsx";
 export { BOUNTY_QUESTS } from "../../../domain/data/quests/bountyQuests.js";
 
 // 悬赏任务列表：官府发布的通缉/清剿任务
 // 完成条件通过 flags 判断（击败目标时由 DuelScreen 写入）
-export default function BountyScreen({ building, flags, questProgress, onClose, inline, onAcceptBounty, onClaimBounty, onAcceptDynamicBounty, onClaimDynamicBounty, varTree }) {
+export default function BountyScreen({ building, flags, questProgress, onClose, inline, onAcceptBounty, onClaimBounty, onAcceptDynamicBounty, onClaimDynamicBounty, onAcceptCommission, onClaimCommission, varTree }) {
   const available = BOUNTY_QUESTS.filter(q => !flags.includes(`quest_done_${q.id}`) && !questProgress[q.id]?.active);
   // WO-26C：世界事件与马匪编队生成的动态悬赏（来由只写事实标签）
   const lens = useBuildingLens(building);
@@ -28,6 +29,8 @@ export default function BountyScreen({ building, flags, questProgress, onClose, 
         <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 12 }}>
           官府发布的悬赏任务，完成后来此领赏。赏金丰厚，功德亦有增益。
         </div>
+
+        <CommissionBoard district={building?.district} onAccept={onAcceptCommission} onClaim={onClaimCommission} />
 
         {claimable.length > 0 && (
           <div style={{ marginBottom: 14 }}>

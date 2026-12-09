@@ -1,0 +1,70 @@
+// 告示栏「民间委托」一栏：每三日换一批，委托人、对手、要的东西都是活世界里真有的。
+// 卡片只写事实（谁托的、找谁、去哪买、给什么），七维加成在卡片上明写，看得见才有意义。
+import { useMemo } from "react";
+import { Btn } from "./common.jsx";
+import { useGameStore } from "../../../store/gameStore.js";
+import { commissionBoardView } from "../../../store/commissionBoardView.js";
+
+const factLine = (c) => (c.kind === "punish"
+  ? `找${c.target.name}${c.target.title ? `（${c.target.title}）` : ""} · 人在${c.target.district}`
+  : `要「${c.item.name}」 · ${c.item.district}「${c.item.shopName}」有卖`);
+
+function Reward({ reward }) {
+  return (
+    <span className="commission-reward">
+      {reward.money} 两
+      {reward.item && <> · <span className="commission-item" data-quality={reward.item.quality}>{reward.item.name}</span></>}
+    </span>
+  );
+}
+
+function Card({ c, children }) {
+  return (
+    <div className="commission-card" data-state={c.ready ? "ready" : c.active ? "active" : "open"}>
+      <div className="commission-title">
+        <span className="commission-giver">{c.giver}</span>
+        {c.giverTitle && <span className="commission-giver-title">{c.giverTitle}</span>}
+        <span>{c.title}</span>
+      </div>
+      <div className="commission-fact">{factLine(c)}</div>
+      <div className="commission-foot">
+        <Reward reward={c.reward} />
+        {(c.tags || c.boosts || []).map((t) => <span key={t} className="commission-boost">{t}</span>)}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export default function CommissionBoard({ district, onAccept, onClaim }) {
+  const time = useGameStore((s) => s.time);
+  const varTree = useGameStore((s) => s.varTree);
+  const questProgress = useGameStore((s) => s.questProgress);
+  const flags = useGameStore((s) => s.flags);
+  const special = useGameStore((s) => s.char?.special);
+  const inv = useGameStore((s) => s.inv);
+  const view = useMemo(
+    () => commissionBoardView({ district, time, varTree, questProgress, flags, special, inv }),
+    [district, time, varTree, questProgress, flags, special, inv],
+  );
+  if (!view.available.length && !view.active.length) return null;
+  return (
+    <section className="commission-board" aria-label="民间委托">
+      <div className="commission-head">民间委托<span className="commission-sub">每三日换一批 · 手头最多接五件</span></div>
+      {view.active.map((c) => (
+        <Card key={c.id} c={{ ...c, active: true }}>
+          {c.ready
+            ? <Btn label="交差" onClick={() => onClaim?.(c)} />
+            : <div className="commission-wait">{c.kind === "punish" ? "人还没打服" : "东西还没到手"}</div>}
+        </Card>
+      ))}
+      {view.available.map((c) => (
+        <Card key={c.id} c={c}>
+          {view.full
+            ? <div className="commission-wait">手头差事已满五件，先交了再接</div>
+            : <Btn label="接下" onClick={() => onAccept?.(c)} />}
+        </Card>
+      ))}
+    </section>
+  );
+}

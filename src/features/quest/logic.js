@@ -1,4 +1,5 @@
 import { makeItem } from "../../domain/rules/economy/equipment.js";
+import { MAX_ACTIVE_COMMISSIONS, commissionBoard, commissionBoosts } from "../../domain/rules/quests/radiantCommission.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { escortNotice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
 import { dynamicBounties, raiderBountyClaimable } from "../../domain/rules/livingWorld/buildingRules/bounty.js";
@@ -352,5 +353,56 @@ export function claimBounty(state, questRef) {
     settle: heirloom
       ? `回来交差「${quest.title}」，${quest.giver || "托付人"}给了赏钱${quest.reward}两，又从箱底拿出「${heirloom.name}」相赠`
       : `回来交付悬赏「${quest.title}」，领取赏金${quest.reward}两`,
+  };
+}
+
+// ── 民间委托（程序化随机支线，设计稿《随机支线委托与开源奖励生成》第二节）──────────────
+// 接单按此刻告示栏重算比对（不信界面快照），七维加成在接单当刻锁进快照；交差只认快照。
+const activeCommissions = (qp) => Object.values(qp || {}).filter((p) => p?.active && p?.snapshot?.radiant);
+
+export function acceptCommission(state, ref, { district } = {}) {
+  const board = commissionBoard({ district: district || ref?.boardDistrict || state.room?.name, time: state.time, varTree: state.varTree });
+  const c = board.find((x) => x.id === ref?.id);
+  if (!c) return noOpResult();
+  if ((state.flags || []).includes(`quest_done_${c.id}`) || state.questProgress?.[c.id]?.active) return noOpResult();
+  if (activeCommissions(state.questProgress).length >= MAX_ACTIVE_COMMISSIONS) return noOpResult();
+  const { reward, tags } = commissionBoosts(c, state.char?.special);
+  return {
+    changes: {
+      questProgress: { ...(state.questProgress || {}), [c.id]: { active: true, count: 0, snapshot: { ...c, reward, boosts: tags, radiant: true } } },
+    },
+    settle: `接下${c.giver}的委托「${c.title}」`,
+  };
+}
+
+/** 这件委托此刻能不能交差：惩戒要已打服，取物要包里有那件东西（未装备的） */
+export function commissionReady(progress, inv = []) {
+  const s = progress?.snapshot;
+  if (!progress?.active || !s?.radiant) return false;
+  if (s.kind === "punish") return (progress.count || 0) >= 1;
+  if (s.kind === "fetch") return inv.some((it) => (typeof it === "object" ? it?.name === s.item?.name && !it.equipped : it === s.item?.name));
+  return false;
+}
+
+export function claimCommission(state, ref) {
+  const progress = state.questProgress?.[ref?.id];
+  const s = progress?.snapshot;
+  if (!commissionReady(progress, state.inv || [])) return noOpResult();
+  let inv = [...(state.inv || [])];
+  if (s.kind === "fetch") {
+    const at = inv.findIndex((it) => (typeof it === "object" ? it?.name === s.item.name && !it.equipped : it === s.item.name));
+    inv = [...inv.slice(0, at), ...inv.slice(at + 1)];
+  }
+  const money = Number(s.reward?.money) || 0;
+  if (!Number.isFinite(money) || money < 0) return invalidAmountResult();
+  const gift = s.reward?.item ? makeItem({ ...s.reward.item, desc: `${s.giver}交差时从随身拿出来相赠。` }) : null;
+  return {
+    changes: {
+      questProgress: { ...(state.questProgress || {}), [ref.id]: { active: false } },
+      flags: [...(state.flags || []), `quest_done_${ref.id}`],
+      char: { ...state.char, money: (state.char?.money || 0) + money },
+      inv: gift ? [...inv, gift] : inv,
+    },
+    settle: `回来交差${s.giver}的委托「${s.title}」，得赏钱${money}两${gift ? `，另得「${gift.name}」` : ""}`,
   };
 }
