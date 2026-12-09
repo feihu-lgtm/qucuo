@@ -14,7 +14,7 @@ describe("建筑面板必须独占整条主叙事栏（地宫共屏除外）", (
       .toMatch(/hideNarrative\s*=\s*Boolean\(\(activeBuilding \|\| tradingShop\) && !buildingPanelMinimized && !dungeonCohab\)/);
     expect(SRC, "地宫共屏判定缺失").toMatch(/dungeonCohab = activeBuilding\?\.type === BUILDING_TYPE\.DUNGEON && !tradingShop/);
     // 正文与卷宗两种视图都要给建筑面板让位：hidden 条件里都必须带 hideNarrative。
-    expect(SRC, "NarrativeLogFeed 未接上 hideNarrative").toMatch(/<NarrativeLogFeed[\s\S]{0,80}hidden=\{hideNarrative \|\| centerView === "journal" \|\| centerView === "letters"\}/);
+    expect(SRC, "NarrativeLogFeed 未接上 hideNarrative").toMatch(/<NarrativeLogFeed[\s\S]{0,80}hidden=\{hideNarrative \|\| centerView === "journal" \|\| centerView === "letters" \|\| centerView === "memory"\}/);
     expect(SRC, "JuanzongView 未接上 hideNarrative").toMatch(/<JuanzongView hidden=\{hideNarrative \|\| centerView !== "journal"\}/);
     const line = FEED_SRC.split("\n").find(l => l.includes('padding: "20px 32px"') && l.includes('lineHeight: "var(--lh-narrative)"'));
     expect(line, "没找到叙事正文区容器，指纹可能变了，请同步这条守卫").toBeTruthy();

@@ -1,4 +1,4 @@
-// 战报排版：查招式账默认展开不缩放；战报回填段不按对白挂同伴头像
+// 战报排版：招式账不做可收起的折叠（配对的由主栏合成正文 ⇄ 招式账变换单元）；战报回填段不按对白挂同伴头像
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
@@ -8,11 +8,19 @@ import LogEntry from "./LogEntry.jsx";
 const render = (entry, props = {}) => renderToStaticMarkup(createElement(LogEntry, { entry, color: "var(--text)", onAction: () => {}, ...props }));
 const para = "苏唐娇叱一声「看刀」，竹刀斜斜削向恶丐的手腕，恶丐吃痛缩手。\n\n苏唐又抢上一步，刀背拍在他膝弯，喝道「还敢撒野」，他踉跄跪倒。";
 
-describe("查招式账默认展开", () => {
-  it("收折的数字账行渲染为默认打开的 details", () => {
+describe("落单的招式账行不缩放", () => {
+  it("渲染为带「招式账」标签的一行，不是可收起的 details", () => {
     const html = render({ t: "sys", text: "  第1回合 苏唐以「斜削」攻向恶丐，恶丐受创12点（余40/52）。", folded: true });
-    expect(html).toMatch(/<details[^>]*class="[^"]*log-ledger-fold[^"]*"[^>]*open/);
-    expect(html).toContain("查招式账");
+    expect(html).not.toContain("<details");
+    expect(html).toContain("招式账");
+    expect(html).toContain("受创12点");
+  });
+  it("带 reveal 的低语行渲染为点按变换，先显示占位、标明可换成原话", () => {
+    const html = render({ t: "sys", text: "  苏唐与元朵朵凑在一旁，低声说了几句话。", reveal: "苏唐凑到元朵朵耳边，压低声音说起一件事。" });
+    expect(html).toContain("swap-text");
+    expect(html).toContain("低声说了几句话");
+    expect(html).toContain("低语 ⇄ 原话");
+    expect(html).not.toContain("压低声音说起一件事");
   });
   it("样式不缩放字号、不降透明度", () => {
     const css = readFileSync("src/ui/panels/panels.css", "utf8");

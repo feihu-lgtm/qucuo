@@ -1,3 +1,4 @@
+import "./centerViewBar.css";
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
 import RoadEventBar from "../components/RoadEventBar.jsx";
@@ -32,6 +33,7 @@ import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
 import { CeremonyHostGate, OrganizerHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
 import LettersView from "./center/LettersView.jsx";
+import MemoryBookView from "./center/MemoryBookView.jsx";
 import CenterFooterBar from "./center/CenterFooterBar.jsx";
 
 const TradingScreen = lazy(() => import("../screens/TradingScreen.jsx"));
@@ -178,6 +180,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
           <span className="center-view-switch" role="group" aria-label="江湖栏视图">
             <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
             <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
+            <button type="button" className="center-view-tab" data-on={centerView === "memory"} aria-pressed={centerView === "memory"} onClick={() => setCenterView("memory")} title="谁记了什么：心账、知晓、低语合在一处">记忆</button>
             <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
               书信{unreadLetters > 0 ? <span className="center-view-badge">{unreadLetters}</span> : null}
             </button>
@@ -228,6 +231,16 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
           <DevControls theme={THEME_VARS} addLog={addLog} />
         </span>
       </div>
+      {isMobile && !hideNarrative && (
+        <div className="mobile-center-view-bar" role="group" aria-label="江湖栏视图">
+          <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "memory"} aria-pressed={centerView === "memory"} onClick={() => setCenterView("memory")}>记忆</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
+            书信{unreadLetters > 0 ? <span className="center-view-badge">{unreadLetters}</span> : null}
+          </button>
+        </div>
+      )}
 
       {showDebug && (
         <Suspense fallback={<ScreenFallback />}>
@@ -365,8 +378,9 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       <OrganizerHostGate handlers={buildingHandlers} />
       <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
       <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
+      <MemoryBookView hidden={hideNarrative || centerView !== "memory"} />
       <NarrativeLogFeed
-        hidden={hideNarrative || centerView === "journal" || centerView === "letters"} clr={clr} isDayMode={isDayMode} act={turn.act}
+        hidden={hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory"} clr={clr} isDayMode={isDayMode} act={turn.act}
         collapsedGroups={collapsedGroups} setCollapsedGroups={setCollapsedGroups}
         loading={loading} queueCount={queueCount} pendingTalks={pendingTalks}
         inspecting={aiInspect.inspecting} busyLabel={mainBusyLabel} logEnd={logEnd} playerAvatar={ui.playerAvatar}

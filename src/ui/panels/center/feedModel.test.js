@@ -130,3 +130,19 @@ describe("主栏渲染文本量上限", () => {
     expect(capGroupsByText(groups).hiddenCount).toBe(1);
   });
 });
+
+describe("战报正文 ⇄ 招式账变换单元", () => {
+  it("回填正文后紧随的同 key 招式账行合成 swap 单元", async () => {
+    const { groupReplies } = await import("./feedModel.js");
+    const prose = { t: "desc", text: "  正文", fillKey: "duel-1", fillProse: true };
+    const folded = { t: "sys", text: "  第1回合 打了12点", fillKey: "duel-1", folded: true };
+    const units = groupReplies([prose, folded, { t: "desc", text: "  别的" }]);
+    expect(units[0]).toEqual({ kind: "swap", entries: [prose, folded] });
+    expect(units[1].kind).toBe("entry");
+  });
+  it("配不上对的招式账行照旧单独成行", async () => {
+    const { groupReplies } = await import("./feedModel.js");
+    const units = groupReplies([{ t: "sys", text: "  第1回合", fillKey: "duel-2", folded: true }]);
+    expect(units[0].kind).toBe("entry");
+  });
+});

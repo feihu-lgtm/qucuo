@@ -1,3 +1,4 @@
+import SwapText from "../../components/SwapText.jsx";
 import { openLetters } from "../../../store/sessionUiStore.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import LogEntry, { NarrativeSkeleton, isNarrativePlaceholder } from "../../components/LogEntry.jsx";
@@ -107,7 +108,10 @@ function renderLedgerText(text) {
 }
 
 function LedgerRow({ entries }) {
-  const items = entries.map((entry, i) => (
+  // 记忆上账（谁记了什么）写的是一整句具体内容：单独成行排在数值之后，不和数字挤在一行
+  const numbers = entries.filter((entry) => !entry?.memory);
+  const memories = entries.filter((entry) => entry?.memory);
+  const items = numbers.map((entry, i) => (
     <span key={i} className="narrative-ledger-item">
       {renderLedgerText(ledgerText(entry))}
       {/* 连着打坐：次数叠在行尾，以次数为 key 重挂，每叠一回弹一下 */}
@@ -119,7 +123,12 @@ function LedgerRow({ entries }) {
   return (
     <div className="narrative-ledger">
       <span className="narrative-ledger-tag">账</span>
-      <span className="narrative-ledger-items">{items}</span>
+      <span className="narrative-ledger-items">
+        {items}
+        {memories.map((entry, i) => (
+          <span key={`m${i}`} className="narrative-ledger-memory" data-memory={entry.memory}>{ledgerText(entry)}</span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -486,7 +495,8 @@ export default function NarrativeLogFeed({
                   // 立绘只包住细看那一回合：同组后面换了回合（切磋、搭话接在后头）的行回到版心左边界。
                   let lookRowCount = units.length;
                   const rows = units.map((unit, ri) => {
-                  const entry = unit.kind === "ledger" || unit.kind === "settle" ? unit.entries[0] : unit.entry;
+                  const multi = unit.kind === "ledger" || unit.kind === "settle" || unit.kind === "swap";
+                  const entry = multi ? unit.entries[0] : unit.entry;
                   const entryTurn = typeof entry?.turn === "number" ? entry.turn : null;
                   const turnChanged = entryTurn !== null && trackedTurn !== null && entryTurn !== trackedTurn;
                   const isLetterRow = unit.kind === "entry" && isLetterEntry(entry);
@@ -494,7 +504,7 @@ export default function NarrativeLogFeed({
                   const showDivider = Boolean(dividerMark) || (isLetterRow && ri > 0 && entry?.realTs != null);
                   if (entryTurn !== null) trackedTurn = entryTurn;
                   if ((turnChanged || showDivider) && ri < lookRowCount) lookRowCount = ri;
-                  const unitEntries = unit.kind === "ledger" || unit.kind === "settle" ? unit.entries : [entry];
+                  const unitEntries = multi ? unit.entries : [entry];
                   for (const e of unitEntries) if (e && typeof e === "object") renderedEntries.add(e);
                   return (
                     <div key={getEntryRenderKey(entry, `reply-${groupKey}`)} className="narrative-reply-slot"
@@ -507,6 +517,17 @@ export default function NarrativeLogFeed({
                       )}
                       {unit.kind === "ledger"
                         ? <LedgerRow entries={unit.entries} />
+                        : unit.kind === "swap"
+                          ? (
+                            <SwapText
+                              className="swap-text--battle"
+                              faces={unit.entries}
+                              labels={["正文", "招式账"]}
+                              renderFace={(e, face) => (face === 0
+                                ? <LogEntry entry={e} color={colorFor(e)} onAction={handleEntryAction} isDayMode={isDayMode} knownSpeakers={knownSpeakers} dialoguePortraitMode={dialoguePortraitMode} />
+                                : <div className="log-entry log-ledger-swap-text">{String(e.text || "").replace(/^[\s\u3000]+/, "")}</div>)}
+                            />
+                          )
                         : unit.kind === "settle"
                           ? <DuelSettleCard entries={unit.entries} />
                         : (

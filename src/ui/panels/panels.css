@@ -3228,9 +3228,8 @@
 /* BATTLE-2：回填后收折的招式账（带点数的占位行） */
 /* 查招式账默认展开、不缩放字号：标签作小标题，账行与正文同字号，只用次要色区分 */
 .log-ledger-fold { margin: 0 0 4px; color: var(--text-dim); }
-.log-ledger-fold-tag { cursor: pointer; display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; list-style: none; }
-.log-ledger-fold-tag::-webkit-details-marker { display: none; }
-.log-ledger-fold-text { display: block; margin-top: 2px; white-space: pre-wrap; }
+.log-ledger-fold-tag { display: inline-block; padding: 0 6px; margin-right: 6px; border: 1px solid currentColor; border-radius: 3px; }
+.log-ledger-fold-text { white-space: pre-wrap; }
 
 /* COOK-1：铁铺定制锅具 */
 .forge-cookware { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--hairline); }
@@ -3283,3 +3282,34 @@
 .footer-crime-btn[data-choice="brave"] { border-color: var(--clay); }
 .footer-crime-btn[data-choice="parley"], .footer-crime-btn[data-choice="parley_reason"] { border-color: var(--gold); }
 .footer-crime-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 点一下变换（SwapText）：同一处在两面之间切换，不展开不缩放 */
+.swap-text { position: relative; cursor: pointer; border-radius: 4px; outline: none; }
+.swap-text:hover, .swap-text:focus-visible { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.swap-text:focus-visible { box-shadow: 0 0 0 1px var(--accent); }
+.swap-text-face { min-width: 0; }
+.swap-text-tag { display: inline-block; margin-left: 0.5em; font-size: var(--fs-xs); color: var(--ink-dim-deep); white-space: nowrap; }
+.swap-text--battle .swap-text-tag { float: right; }
+.log-reveal .swap-text-face { display: inline; }
+.log-ledger-swap-text { font-variant-numeric: tabular-nums; }
+.settle-loot-swap { cursor: pointer; }
+/* 账行里的记忆上账：一句一行 */
+.narrative-ledger-memory { display: block; margin-top: 2px; }
+/* 中栏「记忆」页 */
+.memory-book { display: flex; flex-direction: column; gap: 8px; padding: 8px 4px; overflow-y: auto; min-height: 0; flex: 1; }
+.memory-book-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.memory-book-filters { display: inline-flex; gap: 4px; }
+.memory-book-who { font: inherit; font-size: var(--fs-xs); }
+.memory-book-empty { color: var(--ink-dim-deep); font-size: var(--fs-sm); padding: 12px 4px; }
+.memory-book-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.memory-book-row { border-left: 2px solid var(--accent); padding: 4px 8px; }
+.memory-book-row[data-kind="know"] { border-left-color: var(--gold); }
+.memory-book-row[data-kind="whisper"] { border-left-color: var(--ink-dim-deep); }
+.memory-book-row[data-resolved="true"] .memory-book-text { text-decoration: line-through; }
+.memory-book-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: var(--fs-xs); }
+.memory-book-kind { color: var(--accent); }
+.memory-book-who-name { font-weight: 600; }
+.memory-book-label { color: var(--ink-dim-deep); }
+.memory-book-when { margin-left: auto; color: var(--ink-dim-deep); }
+.memory-book-text { margin-top: 2px; }
+.memory-book-via { margin-top: 2px; font-size: var(--fs-xs); color: var(--ink-dim-deep); }

@@ -1,3 +1,4 @@
+import SwapText from "./SwapText.jsx";
 import React from "react";
 import LootCard from "./LootCard.jsx";
 import EffectReceiptCard from "./EffectReceiptCard.jsx";
@@ -184,13 +185,25 @@ export default function LogEntry({
     return <div className={`${baseCls} log-map-arrive`}>{stripLeadingSpace(rawText)}</div>;
   }
 
-  // BATTLE-2：回填到位后的带点数占位账行——「查招式账」默认展开、正常字号，玩家不用逐个点开；需要时仍可点标签收起。
+  // BATTLE-2：回填到位后的带点数占位账行。和正文段配上对的由主栏合成「正文 ⇄ 招式账」变换单元；
+  // 落单的（旧档或正文缺段）原样一行带「招式账」标签，不做可收起的折叠。
   if (entry.folded) {
     return (
-      <details className={`${baseCls} log-ledger-fold`} open>
-        <summary className="log-ledger-fold-tag">查招式账</summary>
+      <div className={`${baseCls} log-ledger-fold`}>
+        <span className="log-ledger-fold-tag">招式账</span>
         <span className="log-ledger-fold-text">{stripLeadingSpace(rawText)}</span>
-      </details>
+      </div>
+    );
+  }
+
+  // 同屋低语等占位行：点一下变成真正说的内容（reveal），再点变回来
+  if (entry.reveal) {
+    return (
+      <SwapText
+        className={`${baseCls} log-reveal`}
+        faces={[stripLeadingSpace(rawText), String(entry.reveal)]}
+        labels={["低语", "原话"]}
+      />
     );
   }
 

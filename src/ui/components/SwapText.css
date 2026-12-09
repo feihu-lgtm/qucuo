@@ -1,0 +1,15 @@
+/* SwapText 切换角标是真 button，重置浏览器默认样式并保留焦点环 */
+button.swap-text-tag {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--ink-dim-deep);
+  cursor: pointer;
+}
+button.swap-text-tag:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
