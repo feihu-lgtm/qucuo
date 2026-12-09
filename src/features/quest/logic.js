@@ -1,4 +1,5 @@
 import { MAX_ACTIVE_COMMISSIONS, commissionBoard, commissionBoosts, factTitle, rewardItemInstance, sanitizeCommissionText } from "../../domain/rules/quests/radiantCommission.js";
+import { slainNames } from "../../domain/rules/combat/lethal.js";
 import { applyTradeToNpcState, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { escortNotice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
@@ -399,9 +400,24 @@ export function acceptCommission(state, ref, { district } = {}) {
   // 报酬锁成实物：具名货的攻防倍率、七维与词条一样不丢，气运抬档按新品阶重算
   const item = named ? rewardItemInstance(named, reward.item?.quality, { heirloom: Boolean(c.reward?.heirloom) }) : null;
   const escrow = item && c.reward?.item?.carryId ? escrowGift(state, c.giver, item) : {};
+  const dishes = state.varTree?.世界?.灶艺?.dishes || [];
+  const cookMark = c.kind === "cook" ? dishes.reduce((m, d) => Math.max(m, Number(d?.seq) || 0), 0) : undefined;
+  const deliverProp = c.kind === "deliver" && c.deliverItem?.name
+    ? { id: `comm_letter_${c.id}`, name: c.deliverItem.name, category: "misc", quality: "白", questProp: true, commissionId: c.id, equipped: false }
+    : null;
+  const invNext = deliverProp ? [...(state.inv || []), deliverProp] : null;
   return {
     changes: {
-      questProgress: { ...(state.questProgress || {}), [c.id]: { active: true, count: 0, snapshot: { ...written, reward: { ...reward, item }, boosts: tags, radiant: true } } },
+      questProgress: {
+        ...(state.questProgress || {}),
+        [c.id]: {
+          active: true,
+          count: 0,
+          ...(cookMark !== undefined ? { cookMark } : {}),
+          snapshot: { ...written, reward: { ...reward, item }, boosts: tags, radiant: true },
+        },
+      },
+      ...(invNext ? { inv: invNext } : {}),
       ...escrow,
     },
     settle: `接下${c.giver}的委托「${written.title}」`,
@@ -428,23 +444,94 @@ export function commissionItemIndex(inv = [], want = {}) {
   return best;
 }
 
-/** 这件委托此刻能不能交差：惩戒要已打服，取物要包里有够成色的那件东西（未装备的） */
-export function commissionReady(progress, inv = []) {
+/** 造器单交差用哪一件：同品类、未穿戴、品阶不低于要求；多件时取品阶最低的那件 */
+export function commissionCraftItemIndex(inv = [], craftReq = {}) {
+  if (!craftReq?.category) return -1;
+  const need = craftReq.minQuality ? QUALITY_ORDER.indexOf(craftReq.minQuality) : 0;
+  let best = -1;
+  let bestQ = Infinity;
+  (inv || []).forEach((it, i) => {
+    if (!it || typeof it !== "object" || it.equipped || it.category !== craftReq.category) return;
+    const q = it.quality ? QUALITY_ORDER.indexOf(it.quality) : -1;
+    if (q < need || q >= bestQ) return;
+    best = i;
+    bestQ = q;
+  });
+  return best;
+}
+
+/** 捎信/收账在场闸（复用 isNpcVisibleInInnerRoom 同口径）：目标存活且此刻在玩家当前房间可见 */
+function isCommissionTargetVisible(state, targetName) {
+  if (!targetName) return false;
+  if (slainNames(state?.varTree).has(targetName)) return false;
+  const roomNpcs = state?.room?.npcs;
+  if (!Array.isArray(roomNpcs)) return false;
+  return roomNpcs.some((n) => n?.name === targetName && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n));
+}
+
+/** 捎信委托办事：玩家身在收信人面前且包里带着信件时交信，置 count = 1 */
+export function completeCommissionDeliver(state, ref) {
+  const id = typeof ref === "string" ? ref : ref?.id;
+  const progress = state?.questProgress?.[id];
+  const s = progress?.snapshot;
+  if (!progress?.active || !s?.radiant || s.kind !== "deliver" || (progress.count || 0) >= 1) return noOpResult();
+  if (!isCommissionTargetVisible(state, s.target?.name)) return { logs: [{ t: "sys", text: `  ${s.target?.name || "收信人"}此刻不在此处。` }] };
+  const inv = [...(state.inv || [])];
+  const idx = inv.findIndex((it) => it && typeof it === "object" && (it.commissionId === id || (s.deliverItem?.name && it.name === s.deliverItem.name)));
+  if (idx === -1) return { logs: [{ t: "sys", text: "  包里没有要捎的信件。" }] };
+  const nextInv = [...inv.slice(0, idx), ...inv.slice(idx + 1)];
+  return {
+    changes: {
+      inv: nextInv,
+      questProgress: { ...(state.questProgress || {}), [id]: { ...progress, count: 1 } },
+    },
+    settle: `把${s.giver}托带的信交给${s.target.name}，可回告示栏交差`,
+  };
+}
+
+/** 收账委托办事（当面催讨/说服路径；切磋/决斗赢下也会在 settleDuel 置 count = 1） */
+export function completeCommissionDebt(state, ref) {
+  const id = typeof ref === "string" ? ref : ref?.id;
+  const progress = state?.questProgress?.[id];
+  const s = progress?.snapshot;
+  if (!progress?.active || !s?.radiant || s.kind !== "collect_debt" || (progress.count || 0) >= 1) return noOpResult();
+  if (!isCommissionTargetVisible(state, s.target?.name)) return { logs: [{ t: "sys", text: `  ${s.target?.name || "欠债人"}此刻不在此处。` }] };
+  return {
+    changes: {
+      questProgress: { ...(state.questProgress || {}), [id]: { ...progress, count: 1 } },
+    },
+    settle: `向${s.target.name}追回${s.debtAmount || 30}两欠账，可回告示栏交差`,
+  };
+}
+
+/** 这件委托此刻能不能交差：支持惩戒/切磋/取物/捎信/做饭/收账/带打/造器全类 */
+export function commissionReady(progress, inv = [], state = null) {
   const s = progress?.snapshot;
   if (!progress?.active || !s?.radiant) return false;
-  if (s.kind === "punish" || s.kind === "spar") return (progress.count || 0) >= 1;
+  if (["punish", "spar", "brawl", "deliver", "collect_debt"].includes(s.kind)) return (progress.count || 0) >= 1;
   if (s.kind === "fetch") return commissionItemIndex(inv, s.item) >= 0;
+  if (s.kind === "cook") {
+    if ((progress.count || 0) >= 1) return true;
+    return dishesMeetCookReq(state?.varTree?.世界?.灶艺?.dishes, s.cookReq, progress.cookMark ?? 0);
+  }
+  if (s.kind === "craft") {
+    if ((progress.count || 0) >= 1) return true;
+    return commissionCraftItemIndex(inv, s.craftReq) >= 0;
+  }
   return false;
 }
 
 export function claimCommission(state, ref) {
   const progress = state.questProgress?.[ref?.id];
   const s = progress?.snapshot;
-  if (!commissionReady(progress, state.inv || [])) return noOpResult();
+  if (!commissionReady(progress, state.inv || [], state)) return noOpResult();
   let inv = [...(state.inv || [])];
   if (s.kind === "fetch") {
     const at = commissionItemIndex(inv, s.item);
     inv = [...inv.slice(0, at), ...inv.slice(at + 1)];
+  } else if (s.kind === "craft" && (progress.count || 0) < 1) {
+    const at = commissionCraftItemIndex(inv, s.craftReq);
+    if (at >= 0) inv = [...inv.slice(0, at), ...inv.slice(at + 1)];
   }
   const money = Number(s.reward?.money) || 0;
   if (!Number.isFinite(money) || money < 0) return invalidAmountResult();
