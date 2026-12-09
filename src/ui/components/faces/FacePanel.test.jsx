@@ -12,14 +12,23 @@ const defaults = { faces: [
 ], currentIndex: 0 };
 const availableModules = [{ id: "alpha", label: "Alpha" }, { id: "beta", label: "Beta" }];
 
-function Demo({ editable = true, empty = false, hidden = false, swipe = true }) {
+function Demo({ editable = true, empty = false, hidden = false, swipe = true, badges = null }) {
   const faces = useFaces("generic_test", { ...defaults, currentIndex: empty ? 1 : 0 }, { availableModules, editable });
   return createElement("div", null, createElement("output", null, `Example ${faces.index + 1}/${faces.count}`),
-    createElement(FacePanel, { faces, theme: THEME_VARS, label: "Example", swipe,
+    createElement(FacePanel, { faces, theme: THEME_VARS, label: "Example", swipe, badges,
       renderModule: id => createElement("p", null, `Rendered ${id}`), isModuleVisible: () => !hidden }));
 }
 
 describe("generic FacePanel", () => {
+  it("badges 里的面在标签右上角点一粒朱砂，并给读屏补一句「有新动静」；没有 badges 不打点", () => {
+    const html = renderToStaticMarkup(createElement(Demo, { badges: new Set(["two"]) }));
+    const label = html.match(/<div id="[^"]*-label-two"[^>]*>[\s\S]*?<\/div>/)[0];
+    expect(label).toContain("data-fresh");
+    expect(label).toContain('class="face-label-dot" aria-hidden="true"');
+    expect(label).toContain("有新动静");
+    expect(renderToStaticMarkup(createElement(Demo))).not.toContain("face-label-dot");
+  });
+
   it("renders caller-supplied modules and a labeled carousel without panel-specific data", () => {
     const html = renderToStaticMarkup(createElement(Demo));
     expect(html).toContain("Rendered alpha");

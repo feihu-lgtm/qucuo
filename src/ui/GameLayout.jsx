@@ -8,6 +8,7 @@ import { OVERLAY, useOverlay } from "../store/uiStore.js";
 import { gameActions, useGameStore } from "../store/gameStore.js";
 import { useSessionUi, setInteractMode, setMobileColumn } from "../store/sessionUiStore.js";
 import { THEME_VARS } from "../utils/theme.js";
+import { useActivityFresh } from "./hooks/useActivityFresh.js";
 
 const BigMapModal = lazy(() => import("./components/BigMapModal.jsx"));
 
@@ -38,6 +39,9 @@ export default function GameLayout({ layout }) {
   const { setSkills, setInv } = gameActions;
 
   const { leftFaces, rightFaces } = usePanelFaces();
+  // 手机底栏「右」的红点：入口条新开了副本 / 盛事，或任务推进了一段还没看（同来信未读）
+  const activityFresh = useActivityFresh();
+  const rightFresh = { right: activityFresh.entryFresh || activityFresh.questFresh };
   const showDebug = useOverlay(OVERLAY.DEBUG);
   const showBasement = useOverlay(OVERLAY.BASEMENT);
   const previousCenterContent = useRef(null);
@@ -191,7 +195,7 @@ export default function GameLayout({ layout }) {
       </div>
 
       {isMobile && <MobileTabBar theme={THEME_VARS} column={mobileColumn} onSelect={setMobileColumn}
-        leftFaces={null} rightFaces={rightFaces} />}
+        leftFaces={null} rightFaces={rightFaces} fresh={rightFresh} />}
 
       {mapBig && (
         <Suspense fallback={null}>
