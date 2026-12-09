@@ -34,7 +34,7 @@ import { fightEndMoment } from "../../app/beatCues.js";
 import { sceneArtFor } from "../sceneArt.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale, subscribeGameReplaced } from "../../../../store/gameStore.js";
 import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
-import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../store/dungeonWrites.js";
+import { pauseVenueRun, pausedVenueRun, persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun, resumeVenueRun } from "../../store/dungeonWrites.js";
 import { closeDungeonShell, openDungeonShell, updateDungeonShell } from "../shell/shellStore.js";
 import "./dungeonCohab.css";
 
@@ -103,9 +103,11 @@ export default function DungeonScreen({
         excludedNames: companionNames,
       })
     : null;
+  // 会场暂离的那一趟单独挂在会场世界上，不占活动槽；进别的地宫不会冲掉它（Devin Review #993）
+  const pausedHere = mapDistrictKey ? pausedVenueRun(dungeonStore, mapDistrictKey) : null;
   const savedActiveRun = dungeonStore.active && dungeonStore.active.districtKey === mapDistrictKey
     ? dungeonStore.active
-    : null;
+    : pausedHere;
 
   // 若首次为本宫生成了 7 天世界，写回 store 保证离开时可直接读取
   useEffect(() => {
@@ -235,8 +237,10 @@ export default function DungeonScreen({
 
   const resumeSavedMap = () => {
     if (!savedActiveRun) return;
-    setMapRun(savedActiveRun);
-    mapRunRef.current = savedActiveRun;
+    // 暂离的会场：取下挂着的那一趟放回活动槽，可花的银子按此刻钱袋重算
+    const back = savedActiveRun === pausedHere ? (resumeVenueRun(mapDistrictKey) || savedActiveRun) : savedActiveRun;
+    setMapRun(back);
+    mapRunRef.current = back;
     addLog?.([{ t: "room", text: `${savedActiveRun.displayName || mapDistrictKey}·${savedActiveRun.current}` }]);
     tellScene("room_enter", `玩家循旧路回到${savedActiveRun.displayName || mapDistrictKey}内层，接着上回停步的「${savedActiveRun.current}」`, savedActiveRun, { moment: "resume" });
   };
@@ -404,8 +408,10 @@ export default function DungeonScreen({
     const live = mapRunRef.current;
     if (!live || live.status !== "exploring") return;
     settledRef.current = true;
+    // 会场里花的银子当场实扣，暂离后在外头不会多花一遍（Devin Review #993）
+    const spent = isGameEpochStale(mountEpochRef.current) ? 0 : pauseVenueRun(mapDistrictKey, live, { currentWorld, fallbackTime: currentTime });
     echo(`暂离${live.displayName || live.districtKey}`);
-    addLog?.([{ t: "sys", text: `暂离${live.displayName || live.districtKey}，进度留在「${live.current}」，随时可再进。` }]);
+    addLog?.([{ t: "sys", text: `暂离${live.displayName || live.districtKey}，进度留在「${live.current}」，随时可再进${spent > 0 ? `；会场里花的 ${spent} 两已从钱袋扣下` : ""}。` }]);
     onClose?.();
   };
 
@@ -600,7 +606,8 @@ export default function DungeonScreen({
                     继续上次进度（{savedActiveRun.current}）
                   </button>
                 )}
-                {(currentWorld?.unlockedEntries || [currentWorld?.map?.anchor]).filter(Boolean).map((entryName) => (
+                {/* 会场有暂离着的一趟时只给「继续」：另开一趟会把挂着的所得冲掉 */}
+                {!pausedHere && (currentWorld?.unlockedEntries || [currentWorld?.map?.anchor]).filter(Boolean).map((entryName) => (
                   <button
                     key={entryName}
                     type="button"
