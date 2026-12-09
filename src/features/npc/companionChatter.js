@@ -86,7 +86,7 @@ export function eligibleChatters(companionState) {
 
 // 回合计数 + 各人上次开口的回合。tick 每回合 turn+1；测试注入新实例隔离。
 export function createChatterMemory() {
-  return { turn: 0, lastAny: -Infinity, last: {} };
+  return { turn: 0, lastAny: -Infinity, last: {}, pending: false };
 }
 const sharedMemory = createChatterMemory();
 
@@ -175,36 +175,42 @@ async function duoChatter({ pool, companionState, roomName, activity, state, rng
 // activity={text,intent,narrative?,deltas?,scene?,newPlace?,setback?}。
 export async function companionChatterTick({ companionState, roomName, activity, state, rng = random, ask, memory = sharedMemory } = {}) {
   memory.turn += 1;
-  if (typeof ask !== "function") return null;
+  if (typeof ask !== "function" || memory.pending) return null;
   const weight = eventChatterWeight(activity);
   const strong = weight > COMPANION_CHATTER_CHANCE;
   const cooldownTurns = strong ? Math.ceil(CHATTER_COOLDOWN_TURNS / 2) : CHATTER_COOLDOWN_TURNS;
   const gapTurns = strong ? 1 : CHATTER_GAP_TURNS;
   const who = pickChatter(companionState, { rng, chance: weight, memory, cooldownTurns, gapTurns });
   if (!who) return null;
-  // 双人互怼/接茬：满 2 人在场池时 35% 触发，两人同记冷却
-  const pool = eligibleChatters(companionState)
-    .filter((w) => memory.turn - (memory.last[w.key] ?? -Infinity) >= cooldownTurns);
-  if (pool.length >= 2 && rng() < DUO_CHATTER_CHANCE) {
-    const duo = await duoChatter({ pool, companionState, roomName, activity, state, rng, ask });
-    if (!duo) return null;
-    memory.lastAny = memory.turn;
-    memory.last[duo.keys[0]] = memory.turn;
-    memory.last[duo.keys[1]] = memory.turn;
-    return duo;
+  const startTurn = memory.turn;
+  memory.pending = true;
+  try {
+    // 双人互怼/接茬：满 2 人在场池时 35% 触发，两人同记冷却
+    const pool = eligibleChatters(companionState)
+      .filter((w) => startTurn - (memory.last[w.key] ?? -Infinity) >= cooldownTurns);
+    if (pool.length >= 2 && rng() < DUO_CHATTER_CHANCE) {
+      const duo = await duoChatter({ pool, companionState, roomName, activity, state, rng, ask });
+      if (!duo) return null;
+      memory.lastAny = startTurn;
+      memory.last[duo.keys[0]] = startTurn;
+      memory.last[duo.keys[1]] = startTurn;
+      return duo;
+    }
+    const npcCtx = buildNpcContext({ name: who.name, personality: who.personality, brief: who.brief }, state || {}, { includeOcPool: true });
+    const favorLine = npcCtx.favorability != null ? `\n对主角好感度：${npcCtx.favorability}/100` : "";
+    const exposureLine = npcCtx.exposure ? `\n当下衣着状态：${npcCtx.exposure}` : "";
+    const line = await ask(
+      `你是武侠MUD里玩家的随行同伴。玩家刚做了一件事（或只是在赶路），${VOICE_RULE[who.voice] || VOICE_RULE.human}——可以赞、嗔、调侃、讨赏、提醒，或随口感叹周遭，照你的性子来；不推进事件、不描述玩家动作。`,
+      `同伴：${who.name}（${npcCtx.chatterPersona}）\n当前所在：${roomName || "赶路途中"}${favorLine}${exposureLine}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
+      { callLabel: "companion-chatter", maxTokens: CHATTER_MAX_TOKENS },
+    );
+    if (!line || !String(line).trim()) return null;
+    memory.lastAny = startTurn;
+    memory.last[who.key] = startTurn;
+    return { speaker: who.name, line: String(line).trim() };
+  } finally {
+    memory.pending = false;
   }
-  const npcCtx = buildNpcContext({ name: who.name, personality: who.personality, brief: who.brief }, state || {}, { includeOcPool: true });
-  const favorLine = npcCtx.favorability != null ? `\n对主角好感度：${npcCtx.favorability}/100` : "";
-  const exposureLine = npcCtx.exposure ? `\n当下衣着状态：${npcCtx.exposure}` : "";
-  const line = await ask(
-    `你是武侠MUD里玩家的随行同伴。玩家刚做了一件事（或只是在赶路），${VOICE_RULE[who.voice] || VOICE_RULE.human}——可以赞、嗔、调侃、讨赏、提醒，或随口感叹周遭，照你的性子来；不推进事件、不描述玩家动作。`,
-    `同伴：${who.name}（${npcCtx.chatterPersona}）\n当前所在：${roomName || "赶路途中"}${favorLine}${exposureLine}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
-    { callLabel: "companion-chatter", maxTokens: CHATTER_MAX_TOKENS },
-  );
-  if (!line || !String(line).trim()) return null;
-  memory.lastAny = memory.turn;
-  memory.last[who.key] = memory.turn;
-  return { speaker: who.name, line: String(line).trim() };
 }
 
 // 重逢台词：唤回留守队友时，开口第一句按留守时长+好感由 AI 现写。

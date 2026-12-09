@@ -241,6 +241,49 @@ describe("V7b 事件加权+双人互怼（验收）", () => {
     });
     expect(outBadJson).toBeNull();
   });
+
+  it("W3 回归：并发在途请求占位防绕过好感冷却，失败/拒绝释放占位且不记冷却", async () => {
+    const cs = mkCs({ pearl: c("珍珠", { beast: true }), snowLeopard: c("雪豹", { beast: true }) });
+    const memory = createChatterMemory();
+    let resolveFirst;
+    const ask = vi.fn(() => new Promise((r) => { resolveFirst = r; }));
+
+    // 第 1 轮发起双人互怼（挂起中）
+    const p1 = companionChatterTick({
+      companionState: cs, memory, activity: { text: "赶路", intent: "MOVE" }, ask, rng: () => 0,
+    });
+    // 第 2 轮紧接到来时第 1 轮尚未回包，应直接跳过，不重复发起 AI 请求
+    const p2 = companionChatterTick({
+      companionState: cs, memory, activity: { text: "赶路", intent: "MOVE" }, ask, rng: () => 0,
+    });
+    expect(await p2).toBeNull();
+    expect(ask).toHaveBeenCalledTimes(1);
+
+    resolveFirst(JSON.stringify({ lines: { 珍珠: "前面风大。", 雪豹: "跟紧些。" }, bondDelta: 5 }));
+    const out1 = await p1;
+    expect(out1?.duo).toBe(true);
+    expect(out1?.outcome?.bondDelta).toBe(5);
+
+    // 失败/拒绝时释放占位，且不写冷却，下一合法回合可立即再开口
+    const mem2 = createChatterMemory();
+    let rejectFirst;
+    const askFail = vi.fn(() => new Promise((_, rej) => { rejectFirst = rej; }));
+    const f1 = companionChatterTick({
+      companionState: mkCs({ a: FOLL.a }), memory: mem2, activity: { text: "赶路" }, ask: askFail, rng: () => 0,
+    });
+    const f2 = companionChatterTick({
+      companionState: mkCs({ a: FOLL.a }), memory: mem2, activity: { text: "赶路" }, ask: askFail, rng: () => 0,
+    });
+    expect(await f2).toBeNull();
+    rejectFirst(new Error("network"));
+    await expect(f1).rejects.toThrow("network");
+
+    const okAsk = vi.fn(async () => "这回总算说上了话。");
+    const nextOut = await companionChatterTick({
+      companionState: mkCs({ a: FOLL.a }), memory: mem2, activity: { text: "赶路" }, ask: okAsk, rng: () => 0,
+    });
+    expect(nextOut).toEqual({ speaker: "元朵朵", line: "这回总算说上了话。" });
+  });
 });
 
 describe("companionReunionLine：留守时长+好感演开口第一句", () => {
