@@ -74,6 +74,9 @@ export function appraiseAtPawn(state, itemId) {
       ...(covets ? { varTree: withCovet(state.varTree, { itemId: res.item.id, itemName: res.item.name, quality: res.item.quality, price }) } : {}),
     },
     settle: `请朝奉鉴定「${raw.name}」，鉴出是${QUALITY[res.tier]}品「${res.item.name}」${trueEye ? "，元朵朵在旁边一眼看出了门道" : ""}${covets ? "，她盯着它不肯撒手，想要这一件" : ""}；付茶水钱 ${APPRAISAL_FEE} 两`,
+    // 真眼在队：给说书人的写法提示，写她一句老掌柜式的真话短评（稿 2.4 第 1 条）；只预制提示，不预制她的话。
+    // narrationContext 由后台补写交给说书人（main 的 settleBackfill 已支持；未合入的分支上按普通结算写）
+    ...(trueEye ? { settleOptions: { narrationContext: `元朵朵在一旁看着。写她一句一针见血的真话短评：点出「${res.item.name}」的工艺与来历，估个市价大约 ${Number(res.item.buyPrice) || "若干"} 两；平时装傻的她此刻像老掌柜一样毫不含糊，台词用「」直接包住，只写这一句和她当时的神情。` } } : {}),
     result: { ...res, covets },
   };
 }

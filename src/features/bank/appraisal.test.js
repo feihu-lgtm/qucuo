@@ -77,3 +77,12 @@ describe("银根紧缩", () => {
   });
 });
 
+describe("朵朵真话短评", () => {
+  it("没有真眼时不给写法提示", () => {
+    const [box] = pawnBlindShelf(st(), "锦官城");
+    const s1 = { ...st(), ...buyBlindBox(st(), box.id, { district: "锦官城" }).changes };
+    const res = appraiseAtPawn(s1, unidentifiedIn(s1.inv)[0].id);
+    expect(res.settleOptions).toBeUndefined();
+  });
+});
+
