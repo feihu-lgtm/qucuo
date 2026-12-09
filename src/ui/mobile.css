@@ -815,16 +815,17 @@
         max(16px, env(safe-area-inset-left)) !important;
     }
 
+    /* 标题收到左上角，左列中部留给元朵朵的脸（构图见 yuanStageLayout.js 的矮横屏焦点） */
     .start-screen-title {
       grid-column: 1;
       grid-row: 1;
-      align-self: center;
+      align-self: start;
       margin-bottom: 0 !important;
     }
 
     .start-screen-title-image {
-      width: min(380px, 100%) !important;
-      max-height: 35dvh;
+      width: min(220px, 30vw) !important;
+      max-height: 24dvh;
       object-fit: contain;
       object-position: center center;
     }

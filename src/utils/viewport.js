@@ -34,6 +34,23 @@ export function subscribeViewport(onChange) {
   };
 }
 
+// 粗指针（触屏为主的设备）：首页动态花池据此启用移动端性能档（落花上限 5）。
+export function prefersCoarsePointer() {
+  return typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia("(pointer: coarse)").matches;
+}
+
+// 订阅「减少动态效果」开关的中途变化，回调参数为当前是否要求减少；返回取消订阅函数。
+export function subscribeReducedMotion(onChange) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!mq || typeof mq.addEventListener !== "function") return () => {};
+  const handler = () => onChange(!!mq.matches);
+  mq.addEventListener("change", handler);
+  return () => mq.removeEventListener("change", handler);
+}
+
 // 系统是否设了「减少动态效果」：数值滚动等用 JS 驱动的动效据此直接跳到终值（CSS 动效由 tokens.css 统一处理）。
 export function prefersReducedMotion() {
   return typeof window !== "undefined"
