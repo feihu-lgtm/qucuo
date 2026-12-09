@@ -33,3 +33,38 @@ describe("当铺鉴宝", () => {
     expect(smart).toBeLessThan(base);
   });
 });
+
+describe("元朵朵看上了（稿 2.4）", () => {
+  const covetState = (extra = {}) => ({ ...st(), varTree: { 角色: { 元朵朵: { 好感度: 70 } }, 世界: { 朵朵心动: { itemId: "x_ok", itemName: "青玉镯", quality: "紫", price: 90 } } }, inv: [{ id: "x_ok", name: "青玉镯" }], companionState: {}, ...extra });
+
+  it("只在真眼在队、蓝品以上、带她心头好标签、没锁定时才可能看上；同一件东西结果恒定", async () => {
+    const { duoduoCovets } = await import("../../domain/rules/economy/appraisal.js");
+    const item = (i, tags = ["文化孤品"], extra = {}) => ({ id: `unid_c_${i}`, appraisalSpec: { storyTags: tags, ...extra } });
+    expect(duoduoCovets(item(1), 5, { trueEye: false })).toBe(false);
+    expect(duoduoCovets(item(1), 1, { trueEye: true })).toBe(false);
+    expect(duoduoCovets(item(1, []), 5, { trueEye: true })).toBe(false);
+    expect(duoduoCovets(item(1, ["文化孤品"], { lockedByPlayer: true }), 5, { trueEye: true })).toBe(false);
+    let hit = 0;
+    for (let i = 0; i < 400; i++) {
+      const v = duoduoCovets(item(i), 5, { trueEye: true });
+      expect(duoduoCovets(item(i), 5, { trueEye: true })).toBe(v);
+      if (v) hit++;
+    }
+    expect(hit / 400).toBeGreaterThan(0.3);
+    expect(hit / 400).toBeLessThan(0.6);
+  });
+
+  it("笑着让给她：东西进私藏、铁伯付银票、好感 +8；护住不给：东西留下、好感 -1", async () => {
+    const { giveToDuoduo, keepFromDuoduo } = await import("./appraisal.js");
+    const g = giveToDuoduo(covetState());
+    expect(g.changes.inv).toEqual([]);
+    expect(g.changes.char.money).toBe(290);
+    expect(g.changes.varTree.世界.朵朵私藏).toEqual(["青玉镯"]);
+    expect(g.changes.varTree.世界.朵朵心动).toBeNull();
+    expect(g.changes.varTree.角色.元朵朵.好感度).toBe(78);
+    const k = keepFromDuoduo(covetState());
+    expect(k.changes.inv).toBeUndefined();
+    expect(k.changes.varTree.世界.朵朵心动).toBeNull();
+    expect(k.changes.varTree.角色.元朵朵.好感度).toBe(69);
+  });
+});

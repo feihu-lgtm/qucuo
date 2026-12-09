@@ -278,7 +278,8 @@ export const BUILDING_SCREENS = {
   ),
   [BUILDING_TYPE.PAWN]: (c) => (
     <PawnScreen building={c.building} char={c.char} inv={c.inv} pledgedItems={c.pledgedItems} inline onClose={c.closeBuilding} onPledge={c.handlePledge} onRedeem={c.handleRedeem}
-      time={c.time} flags={c.flags} companionState={c.companionState || gameStore.getState().companionState} onBuyBlind={c.handleBuyBlindBox} onAppraise={c.handleAppraise} effectiveSpecial={c.effectiveSpecialNow} />
+      time={c.time} flags={c.flags} companionState={c.companionState || gameStore.getState().companionState} onBuyBlind={c.handleBuyBlindBox} onAppraise={c.handleAppraise} effectiveSpecial={c.effectiveSpecialNow}
+      covet={c.varTree?.世界?.朵朵心动 || null} onCovet={c.handleDuoduoCovet} />
   ),
   [BUILDING_TYPE.BOUNTY]: (c) => (
     <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} />

@@ -1,6 +1,14 @@
 // 当铺「鉴宝 / 淘绝当」（K5，设计稿第二节）：买绝当盲盒、请朝奉鉴定未鉴定物。
 // 鉴定结果由 domain/rules/economy/appraisal.js 的纯函数定，这里只做闸与落账；说书人照事实行写朝奉的话。
-import { APPRAISAL_FEE, QUALITY, appraiseItem, hasTrueEye, pawnBlindBoxes } from "../../domain/rules/economy/appraisal.js";
+import { APPRAISAL_FEE, QUALITY, appraiseItem, duoduoCovets, hasTrueEye, pawnBlindBoxes } from "../../domain/rules/economy/appraisal.js";
+import { adjustTrust } from "../../domain/rules/companion/coreCompanions.js";
+import { add, applyWrite } from "../../domain/rules/state/applyWrite.js";
+import { seededRand } from "../../utils/seededRandom.js";
+
+const DUODUO = "元朵朵";
+// 看上了的那件先挂在 varTree.世界.朵朵心动 上，等玩家在当铺页签里二选一（稿 2.4：绝不强抢）
+export const covetPendingOf = (state) => state?.varTree?.世界?.朵朵心动 || null;
+const withCovet = (varTree, covet) => ({ ...(varTree || {}), 世界: { ...(varTree?.世界 || {}), 朵朵心动: covet } });
 import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
 import { selectEffectiveStats } from "../stats/logic.js";
 
@@ -50,9 +58,39 @@ export function appraiseAtPawn(state, itemId) {
   const res = appraiseItem(raw, effectiveSpecialOf(state), { trueEye });
   if (!res) return noOp("这件东西朝奉也看不出门道。");
   const inv = [...state.inv.slice(0, at), res.item, ...state.inv.slice(at + 1)];
+  const covets = duoduoCovets(raw, res.tier, { trueEye });
+  // 让给她时铁伯照市价的 1.4~1.6 倍掏银票：倍数按物品 id 定，读档重来也一样
+  const price = Math.max(1, Math.round((Number(res.item.buyPrice) || Number(res.item.sellPrice) * 2 || 10) * (1.4 + seededRand(0, `朵朵银票·${raw.id}`)() * 0.2)));
   return {
-    changes: { char: { ...state.char, money: money - APPRAISAL_FEE }, inv },
-    settle: `请朝奉鉴定「${raw.name}」，鉴出是${QUALITY[res.tier]}品「${res.item.name}」${trueEye ? "，元朵朵在旁边一眼看出了门道" : ""}；付茶水钱 ${APPRAISAL_FEE} 两`,
-    result: res,
+    changes: {
+      char: { ...state.char, money: money - APPRAISAL_FEE }, inv,
+      ...(covets ? { varTree: withCovet(state.varTree, { itemId: res.item.id, itemName: res.item.name, quality: res.item.quality, price }) } : {}),
+    },
+    settle: `请朝奉鉴定「${raw.name}」，鉴出是${QUALITY[res.tier]}品「${res.item.name}」${trueEye ? "，元朵朵在旁边一眼看出了门道" : ""}${covets ? "，她盯着它不肯撒手，想要这一件" : ""}；付茶水钱 ${APPRAISAL_FEE} 两`,
+    result: { ...res, covets },
   };
+}
+
+/** 笑着让给她：东西进她的私藏，铁伯照市价 1.4~1.6 倍掏银票，她好感 +8、信任 +5（稿 2.4 选项 A） */
+export function giveToDuoduo(state) {
+  const c = covetPendingOf(state);
+  if (!c) return noOp("");
+  const at = (state.inv || []).findIndex((it) => it?.id === c.itemId);
+  if (at < 0) return { changes: { varTree: withCovet(state.varTree, null) }, logs: [{ t: "sys", text: "  那件东西已经不在包里了。" }] };
+  const inv = [...state.inv.slice(0, at), ...state.inv.slice(at + 1)];
+  let varTree = withCovet(state.varTree, null);
+  varTree = { ...varTree, 世界: { ...varTree.世界, 朵朵私藏: [...(varTree.世界.朵朵私藏 || []), c.itemName] } };
+  varTree = applyWrite({ ...state, varTree }, add(["角色", DUODUO, "好感度"], 8)).state.varTree;
+  return {
+    changes: { inv, varTree, char: { ...state.char, money: (Number(state.char?.money) || 0) + c.price }, companionState: adjustTrust(state.companionState || {}, DUODUO, 5) },
+    settle: `把${c.quality}品「${c.itemName}」笑着让给了${DUODUO}，铁伯掏出一张 ${c.price} 两的银票；${DUODUO}好感 +8、信任 +5`,
+  };
+}
+
+/** 护住不给，哄她下次再找：东西留下，她哼一声，好感 -1（稿 2.4 选项 B） */
+export function keepFromDuoduo(state) {
+  const c = covetPendingOf(state);
+  if (!c) return noOp("");
+  const varTree = applyWrite({ ...state, varTree: withCovet(state.varTree, null) }, add(["角色", DUODUO, "好感度"], -1)).state.varTree;
+  return { changes: { varTree }, settle: `护住了「${c.itemName}」，哄${DUODUO}下回再给她找；${DUODUO}哼了一声，好感 -1` };
 }

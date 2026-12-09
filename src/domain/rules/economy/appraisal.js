@@ -98,11 +98,26 @@ export function appraiseItem(item, special = {}, opts = {}) {
 }
 
 // ── 当铺绝当盲盒：各城当铺每日 2~4 件死当无主货，只给外观名与盲价 ─────────────────────────
+// 各类绝当可能带的来历标签：命中元朵朵的心头好（DUODUO_FAVORITE_TAGS）才可能被她看上（稿 2.4）
 const BLIND_KINDS = Object.freeze([
-  { poolKind: "antique_gear", name: "蒙尘旧兵", base: 2.0 },
-  { poolKind: "jade_accessory", name: "缠线旧玉", base: 2.2 },
-  { poolKind: "curio_misc", name: "封口旧匣", base: 1.8 },
+  { poolKind: "antique_gear", name: "蒙尘旧兵", base: 2.0, tags: ["故事旧物", "巧工机括"] },
+  { poolKind: "jade_accessory", name: "缠线旧玉", base: 2.2, tags: ["文化孤品", "西域奇珍"] },
+  { poolKind: "curio_misc", name: "封口旧匣", base: 1.8, tags: ["巧工机括", "故事旧物"] },
 ]);
+export const DUODUO_FAVORITE_TAGS = Object.freeze(["西域奇珍", "文化孤品", "巧工机括", "故事旧物"]);
+const COVET_CHANCE = Object.freeze({ 2: 0.20, 3: 0.30, 4: 0.40, 5: 0.45 });
+
+/**
+ * 「本小姐看上了，顺走！」（稿 2.4）：真眼在队、鉴出蓝及以上、带她心头好的来历标签、没被玩家锁定、不是任务要件时，
+ * 按品阶给定概率判一次；种子只认物品 id，同一件东西反复读档也是同一个结果。
+ */
+export function duoduoCovets(item, tier, { trueEye = false } = {}) {
+  if (!trueEye || !(tier >= 2)) return false;
+  const spec = item?.appraisalSpec || {};
+  if (spec.lockedByPlayer || item?.questProp) return false;
+  if (!(spec.storyTags || []).some((t) => DUODUO_FAVORITE_TAGS.includes(t))) return false;
+  return seededRand(tier, `朵朵看上·${item?.id || ""}`)() < (COVET_CHANCE[tier] || 0);
+}
 export const APPRAISAL_FEE = 2;
 
 /** 某城当铺某日的绝当盲盒。priceMul 是银根倍率（finance.js 的局势），由调用方传入 */
@@ -113,10 +128,11 @@ export function pawnBlindBoxes(district, day, { priceMul = 1 } = {}) {
   return Array.from({ length: count }, (_, i) => {
     const k = BLIND_KINDS[Math.floor(rng() * BLIND_KINDS.length) % BLIND_KINDS.length];
     const hiddenTier = Math.round((k.base + (rng() - 0.5) * 1.6) * 10) / 10;
+    const storyTags = rng() < 0.5 ? [k.tags[Math.floor(rng() * k.tags.length) % k.tags.length]] : [];
     const price = Math.max(5, Math.round((18 + hiddenTier * 14) * priceMul));
     return {
       id: `unid_${district}_${day}_${i}`, name: k.name, category: "misc", quality: "白", unidentified: true,
-      appraisalSpec: { hiddenTier, poolKind: k.poolKind, region: district, storyTags: [], origin: `${district}当铺·绝当盲盒`, lockedByPlayer: false },
+      appraisalSpec: { hiddenTier, poolKind: k.poolKind, region: district, storyTags, origin: `${district}当铺·绝当盲盒`, lockedByPlayer: false },
       sellPrice: Math.max(1, Math.round(price / 3)), buyPrice: price,
     };
   });

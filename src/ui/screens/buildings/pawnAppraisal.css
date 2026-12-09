@@ -13,3 +13,7 @@
 .pawn-appraise-act { display: flex; align-items: center; gap: 8px; }
 .pawn-appraise-empty, .pawn-appraise-note { margin: 0; color: var(--text-dim); font-size: var(--fs-xs); }
 .pawn-appraise-odds { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-sub); font-size: var(--fs-2xs); }
+
+/* 元朵朵看上了刚鉴出的那件：金色细框，两条路并排，绝不强抢 */
+.pawn-covet { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--gold); background: var(--bg-ink); }
+.pawn-covet-line { margin: 0; color: var(--text); font-size: var(--fs-sm); }

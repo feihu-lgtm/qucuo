@@ -39,7 +39,7 @@ import {
   redeem as redeemFeature,
   withdraw as withdrawFeature,
 } from "../../features/bank/logic.js";
-import { appraiseAtPawn, buyBlindBox } from "../../features/bank/appraisal.js";
+import { appraiseAtPawn, buyBlindBox, giveToDuoduo, keepFromDuoduo } from "../../features/bank/appraisal.js";
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { narrateWeddingBeat } from "../../plugins/dungeon/app/weddingBeat.js";
@@ -381,6 +381,13 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     if (result.changes) captureUndo();
     applyResult(featureCtx(), result);
   }, { feature: "building.appraise" }), [captureUndo]);
+  // 元朵朵看上了刚鉴出的那件：give = 笑着让给她，keep = 护住不给
+  const handleDuoduoCovet = useCallback((choice) => applyResult(featureCtx(), () => {
+    const st = gameStore.getState();
+    const result = choice === "give" ? giveToDuoduo(st) : keepFromDuoduo(st);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "building.duoduoCovet" }), [captureUndo]);
 
   const handleAcceptEscort = useCallback((quest) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -958,6 +965,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleRedeem,
     handleBuyBlindBox,
     handleAppraise,
+    handleDuoduoCovet,
     handleAcceptEscort,
     handleAcceptBounty,
     handleClaimBounty,

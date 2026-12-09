@@ -9,9 +9,18 @@ import "./pawnAppraisal.css";
 
 // K5 第三页签「鉴宝 / 淘绝当」：买当日绝当盲盒、请朝奉鉴定包里未鉴定的东西。
 // 鉴出什么由 appraisal.js 的纯函数定（同一件东西同一状态下结果恒定），界面只摆货与眼力；朝奉的话由说书人照事实行写
-function AppraiseTab({ shelf, unknown, money, eye, onBuy, onAppraise }) {
+function AppraiseTab({ shelf, unknown, money, eye, onBuy, onAppraise, covet, onCovet }) {
   return (
     <div className="pawn-appraise">
+      {covet && (
+        <section className="pawn-covet" aria-label="元朵朵看上了">
+          <p className="pawn-covet-line">元朵朵盯着刚鉴出的{covet.quality}品「{covet.itemName}」不肯撒手。</p>
+          <div className="pawn-appraise-act">
+            <Btn label={`笑着让给她（铁伯付 ${covet.price} 两）`} onClick={() => onCovet?.("give")} />
+            <Btn label="护住不给，哄她下次再找" onClick={() => onCovet?.("keep")} />
+          </div>
+        </section>
+      )}
       <p className="pawn-appraise-odds" aria-label="眼力">
         <span>眼力 {eye.S.toFixed(1)}（气运、悟性、智谋合算）</span>
         <span>{eye.shift >= 0 ? "看高" : "看低"} {Math.abs(eye.shift).toFixed(2)} 档</span>
@@ -47,7 +56,7 @@ function AppraiseTab({ shelf, unknown, money, eye, onBuy, onAppraise }) {
 }
 
 // 当铺：质押物品换银两，可以赎回
-export default function PawnScreen({ building, char, inv, pledgedItems, onClose, inline, onPledge, onRedeem, time = 0, flags = [], companionState = {}, onBuyBlind, onAppraise, effectiveSpecial = null }) {
+export default function PawnScreen({ building, char, inv, pledgedItems, onClose, inline, onPledge, onRedeem, time = 0, flags = [], companionState = {}, onBuyBlind, onAppraise, effectiveSpecial = null, covet = null, onCovet }) {
   const [tab, setTab] = useState("pledge");
   const money = char.money || 0;
 
@@ -96,7 +105,7 @@ export default function PawnScreen({ building, char, inv, pledgedItems, onClose,
         )}
 
         {tab === "appraise" && (
-          <AppraiseTab shelf={shelf} unknown={unknown} money={money} eye={eye} onBuy={onBuyBlind} onAppraise={onAppraise} />
+          <AppraiseTab shelf={shelf} unknown={unknown} money={money} eye={eye} onBuy={onBuyBlind} onAppraise={onAppraise} covet={covet} onCovet={onCovet} />
         )}
 
         {tab === "redeem" && (
