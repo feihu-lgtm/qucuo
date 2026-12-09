@@ -658,12 +658,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   const handleClimaxTalk = useCallback((id) => {
     variantBeat("climaxTalk", id, null, getGameEpoch());
   }, [captureUndo]);
-  const handleClimaxFight = useCallback((id) => {
-    variantBeat("climaxFight", id, null, getGameEpoch());
-  }, [captureUndo]);
-  const handleBiwuChallenge = useCallback((id) => {
-    variantBeat("biwu", id, null, getGameEpoch());
-  }, [captureUndo]);
+  // 三种自动结算的打斗把流程的 promise 交回去：副本外壳据此在说书人落笔到落账之间锁住战备（Devin Review #998）
+  const handleClimaxFight = useCallback((id) => variantBeat("climaxFight", id, null, getGameEpoch()), [captureUndo]);
+  const handleBiwuChallenge = useCallback((id) => variantBeat("biwu", id, null, getGameEpoch()), [captureUndo]);
   // 合龙自查缺口①②：FEAST-4 礼账台两件与 FEAST-5 白事三件——beat probe/settle 全备而
   // 入口断链，照 handleVariantRite 同模瘦 handler 接线（variantBeat 透传+epoch 防护）。
   const handleOrganizerSetup = useCallback((id, config) => {
@@ -678,9 +675,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   const handleInheritance = useCallback((id) => {
     variantBeat("inheritance", id, null, getGameEpoch());
   }, [captureUndo]);
-  const handleFeudFight = useCallback((id) => {
-    variantBeat("feudFight", id, null, getGameEpoch());
-  }, [captureUndo]);
+  const handleFeudFight = useCallback((id) => variantBeat("feudFight", id, null, getGameEpoch()), [captureUndo]);
   // 合龙自查缺口④：FEAST-6 托人捎信随礼——确定性无 AI，applyResult 直落+epoch 防护；
   // 拒绝（钱不够/已捎过/无此宴）零状态只回事实行。
   const handleSendRegards = useCallback((id) => {

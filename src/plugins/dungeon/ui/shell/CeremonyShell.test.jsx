@@ -30,7 +30,7 @@ const enter = (state = STATE(), entrance = "participant", handlers = {}) => {
   openDungeonShell({ mode: "ceremony", ceremonyId: "wedding_1", building: { id: "wedding_1", name: "成亲" }, actions: { handlers, onPause: () => sessionUiStore.setState({ ceremonyOpenId: null }) } });
 };
 
-afterEach(() => { closeDungeonShell(); sessionUiStore.setState({ ceremonyOpenId: null, duelingNpc: null }); });
+afterEach(() => { closeDungeonShell("*"); sessionUiStore.setState({ ceremonyOpenId: null, duelingNpc: null }); });
 
 describe("ceremonyShellViewOf", () => {
   it("开放会场：退出即暂离，后果写会场、时辰、下厨；人物分新人与宾客；计量是场面与礼数", () => {

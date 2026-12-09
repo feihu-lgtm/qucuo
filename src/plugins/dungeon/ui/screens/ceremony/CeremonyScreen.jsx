@@ -54,15 +54,16 @@ function CeremonyScreen({ handlers = {} }) {
   // 处理器每轮可能换新对象：外壳拿到的是一层转手，永远调到这一刻的那一份
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
-  const live = Boolean(openId && view);
+  // 只有还在办的盛事才接管两栏：仪程走完（status 变 ended）就交还，中栏落「已经散了」（Devin Review，PR 998）
+  const live = Boolean(openId && view && view.status === "running");
   useEffect(() => {
     if (!live) return undefined;
     const relay = new Proxy({}, { get: (_, key) => handlersRef.current?.[key] });
-    openDungeonShell({ mode: "ceremony", ceremonyId: openId, building: { id: openId, name: view.title }, actions: { handlers: relay, onPause: () => closeCeremony() } });
-    return () => closeDungeonShell();
+    const owner = openDungeonShell({ mode: "ceremony", ceremonyId: openId, building: { id: openId, name: view.title }, actions: { handlers: relay, onPause: () => closeCeremony() } });
+    return () => closeDungeonShell(owner);
   }, [live, openId]);
   if (!openId) return null;
-  if (!view) {
+  if (!live) {
     return (
       <div className="cm-centerbar" data-part="ceremony-gone">
         <span className="cm-dim">这场盛事已经散了。</span>

@@ -9,7 +9,7 @@ import {
 } from "../screens/ceremony/CeremonyParts.jsx";
 import { ceremonyShellViewOf } from "./ceremonyShellView.js";
 import { ExitConfirm, GearSection, PeopleGroups, SwitchRow, gearSummaryOf } from "./ShellParts.jsx";
-import { useDungeonShell } from "./shellStore.js";
+import { updateDungeonShell, useDungeonShell } from "./shellStore.js";
 import "../screens/ceremony/ceremony.css";
 
 function useCeremonyShellView() {
@@ -20,8 +20,10 @@ function useCeremonyShellView() {
   const time = useGameStore((s) => s.time);
   const inv = useGameStore((s) => s.inv);
   const companionState = useGameStore((s) => s.companionState);
-  // 盛事里的比武、压轴武解走切磋屏：切磋屏开着就算交手中，开关与战备都锁住
-  const fighting = useSessionUi((s) => Boolean(s.duelingNpc || s.forcedDuelNpc));
+  // 交手中：切磋屏开着，或盛事里自动结算的那一场从点下到落账之间（说书人落笔时也算），开关与战备都锁住
+  const dueling = useSessionUi((s) => Boolean(s.duelingNpc || s.forcedDuelNpc));
+  const pending = useDungeonShell((s) => s.fighting);
+  const fighting = dueling || pending;
   return useMemo(
     () => (id ? ceremonyShellViewOf({ varTree, room, char, time, inv, companionState }, id, { inCombat: fighting }) : null),
     [id, varTree, room, char, time, inv, companionState, fighting],
@@ -50,8 +52,28 @@ export function CeremonyLeftColumn() {
   );
 }
 
-function CeremonyEvents({ view, handlers, entrance, onPause }) {
+// 盛事里自动结算的三种打斗：先算胜负、等说书人写完再按最新状态落账。这期间改了行头，
+// 落账就会和刚写出来的胜负对不上，所以从点下到落账（或失败）都锁着战备（Devin Review，PR 998）
+const AUTO_FIGHTS = new Set(["handleClimaxFight", "handleFeudFight", "handleBiwuChallenge"]);
+export function withFightLock(handlers, owner) {
+  return new Proxy({}, {
+    get: (_, key) => {
+      const fn = handlers?.[key];
+      if (!AUTO_FIGHTS.has(key) || typeof fn !== "function") return fn;
+      return (...args) => {
+        updateDungeonShell({ fighting: true }, owner);
+        let out;
+        try { out = fn(...args); } catch (e) { updateDungeonShell({ fighting: false }, owner); throw e; }
+        Promise.resolve(out).finally(() => updateDungeonShell({ fighting: false }, owner));
+        return out;
+      };
+    },
+  });
+}
+
+function CeremonyEvents({ view, handlers: rawHandlers, entrance, onPause }) {
   const c = view.ceremony;
+  const handlers = useMemo(() => withFightLock(rawHandlers, `ceremony:${c.id}`), [rawHandlers, c.id]);
   const onRite = (riteId) => (c.kind === "wedding" ? handlers.handleWeddingRite?.(c.id, riteId) : handlers.handleVariantRite?.(c.id, riteId));
   return (
     <div className="dsh-events dsh-ceremony">
