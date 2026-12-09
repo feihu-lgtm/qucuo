@@ -3,7 +3,7 @@
 // 剩余气血（战败保底留 1 血）、时辰推进与首通 flag 打包成 { changes, logs, note }。
 
 import { computeSettledLoot } from "../rules/engine.js";
-import { normalizeDungeonStore, syncDungeonWorld } from "../rules/mapRun.js";
+import { normalizeDungeonStore, stampFairExpiry, syncDungeonWorld } from "../rules/mapRun.js";
 import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 import { getAdventurerById } from "../rules/dungeonPool.js";
 import { unlockImportedCompanion } from "../../../domain/rules/companion/companion.js";
@@ -237,9 +237,8 @@ export function settleMapRun(state, mapRun, opts = {}) {
     // 续上旧图的那一趟（会场按日换代后）：所得照结，图上进度不并进新图（Devin Review，PR 993）
     const curWorld = store.worlds[mapRun.districtKey];
     const sameWorld = !mapRun.worldSeed || !curWorld.seed || mapRun.worldSeed === curWorld.seed;
-    const updatedWorld = sameWorld ? syncDungeonWorld(curWorld, mapRun, {
-      time: res.changes.time ?? state.time ?? 0,
-    }) : curWorld;
+    const at = { time: res.changes.time ?? state.time ?? 0 };
+    const updatedWorld = sameWorld ? syncDungeonWorld(curWorld, mapRun, at) : stampFairExpiry(curWorld, mapRun, at);
     res.changes.dungeonRun = {
       active: null,
       worlds: { ...store.worlds, [mapRun.districtKey]: updatedWorld },

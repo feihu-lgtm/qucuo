@@ -2,6 +2,7 @@
 // 世界生成回写/活动图档持久化/换图重置三处写收在这里，ui 层只调语义化函数。
 import { gameActions, gameStore } from "../../../store/gameStore.js";
 import { deserializeMapRun, normalizeDungeonStore, syncDungeonWorld } from "../rules/engine.js";
+import { stampFairExpiry } from "../rules/mapRun.js";
 
 // 开放会场暂离的那一趟单独挂在该会场自己的世界上（worlds[districtKey].pausedRun），不占唯一的活动槽：
 // 暂离后再进别的地宫，活动槽换成那座宫的进度，会场的所得原样等着（Devin Review #993）。
@@ -64,9 +65,8 @@ export function persistActiveDungeonMapRun(districtKey, nextMapRun, { currentWor
   const baseWorld = latest.worlds?.[districtKey] || currentWorld;
   // 暂离那一趟属于哪张图（worldSeed）：会场按日换代后再续上，旧图上开的近路、开过的箱不记到新图上（Devin Review，PR 993）
   const sameWorld = !nextMapRun.worldSeed || !baseWorld?.seed || nextMapRun.worldSeed === baseWorld.seed;
-  const synced = baseWorld && sameWorld
-    ? syncDungeonWorld(baseWorld, nextMapRun, { time: gameStore?.getState?.()?.time ?? fallbackTime })
-    : baseWorld;
+  const at = { time: gameStore?.getState?.()?.time ?? fallbackTime };
+  const synced = baseWorld && sameWorld ? syncDungeonWorld(baseWorld, nextMapRun, at) : stampFairExpiry(baseWorld, nextMapRun, at);
   gameActions.setDungeonRun({
     active: nextMapRun.status === "exploring" || nextMapRun.status === "combat" ? nextMapRun : null,
     worlds: synced ? { ...latest.worlds, [districtKey]: synced } : latest.worlds,
