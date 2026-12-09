@@ -12,13 +12,38 @@ export const ARCHETYPE_INTIMACY = {
   none: 60,          // 无 archetype 通用人
 };
 
-// intimacyGate(npc, affection) → {unlocked, threshold, style, forbidden, reason}
-export function intimacyGate(npc = {}, affection = 0) {
+// 读取角色定情档位（如 varTree.世界.定情["adv_yuanduoduo"].tier === "soulmate"）
+export function readBondTier(npc = {}, varTree = null) {
+  const bonds = varTree?.世界?.定情;
+  if (!bonds || typeof bonds !== "object") return null;
+  if (npc?.id && bonds[npc.id]?.tier) return bonds[npc.id].tier;
+  if (npc?.name && bonds[npc.name]?.tier) return bonds[npc.name].tier;
+  if (npc?.name) {
+    for (const entry of Object.values(bonds)) {
+      if (entry && entry.companionName === npc.name && entry.tier) return entry.tier;
+    }
+  }
+  return null;
+}
+
+// intimacyGate(npc, affection, options?) → {unlocked, threshold, style, forbidden, bondTier?, reason}
+export function intimacyGate(npc = {}, affection = 0, options = null) {
   const spec = npc.intimacy || {};
   const archKey = ARCHETYPE_INTIMACY[npc.archetype] != null ? npc.archetype : "none";
   const threshold = spec.threshold ?? ARCHETYPE_INTIMACY[archKey];
   if (spec.forbidden === true) {
     return { unlocked: false, threshold, style: spec.style || null, forbidden: true, reason: "forbidden" };
+  }
+  const bondTier = options?.bondTier ?? readBondTier(npc, options?.varTree);
+  if (bondTier === "soulmate") {
+    return {
+      unlocked: true,
+      threshold,
+      style: spec.style || null,
+      forbidden: false,
+      bondTier: "soulmate",
+      reason: "soulmate",
+    };
   }
   const unlocked = Number(affection) >= threshold;
   return {

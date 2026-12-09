@@ -2,6 +2,7 @@
 import {
   BRANCH_DAILY_PROFIT_CAP,
   COMPANION_PERKS,
+  COMPANION_SHARED_PERKS,
   DAILY_POTENTIAL_CAP,
   LEGAL_PERK_EFFECT_KEYS,
   LEGAL_STATUS_SLOTS,
@@ -16,6 +17,7 @@ import { getCoreCompanion } from "../companion/coreCompanions.js";
 export {
   BRANCH_DAILY_PROFIT_CAP,
   COMPANION_PERKS,
+  COMPANION_SHARED_PERKS,
   DAILY_POTENTIAL_CAP,
   LEGAL_PERK_EFFECT_KEYS,
   LEGAL_STATUS_SLOTS,
@@ -73,8 +75,19 @@ export function getActiveCompanionPerks(companionState, flags = {}) {
     const branchB = owned.find((p) => p.tier === "branchB");
     if (branchA && flags?.[branchA.requiresFlag]) result.push(branchA);
     else if (branchB && flags?.[branchB.requiresFlag]) result.push(branchB);
+    for (const sp of COMPANION_SHARED_PERKS) {
+      if (sp.companionId !== coreId) continue;
+      const unlocked = (sp.requiresFlag && flags?.[sp.requiresFlag])
+        || (Array.isArray(sp.requiresAnyFlags) && sp.requiresAnyFlags.some((f) => flags?.[f]));
+      if (unlocked) result.push(sp);
+    }
   }
   return result;
+}
+
+export function hasCompanionPerk(companionState, flags = {}, perkId) {
+  if (!perkId) return false;
+  return getActiveCompanionPerks(companionState, flags).some((p) => p.id === perkId);
 }
 
 function companionCanonicalName(entry) {
@@ -152,7 +165,7 @@ export function applyBranchProfitWithCap(baseTotalProfit, modifiers = {}) {
 // COMP-2 自动化强断言校验
 export function validateAllPerks() {
   const errors = [];
-  const all = [...PLAYER_PERKS, ...COMPANION_PERKS, ...SYNERGY_PERKS];
+  const all = [...PLAYER_PERKS, ...COMPANION_PERKS, ...COMPANION_SHARED_PERKS, ...SYNERGY_PERKS];
   const seen = new Set();
   for (const p of all) {
     if (seen.has(p.id)) errors.push(`重复 Perk ID: ${p.id}`);
