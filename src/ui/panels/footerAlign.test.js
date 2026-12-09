@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync("src/ui/panels/panels.css", "utf8");
+const tokens = readFileSync("src/ui/tokens.css", "utf8");
 const block = css.slice(css.indexOf("底部一栏对齐（FOOTER-ALIGN）"));
 
 describe("底部一栏对齐", () => {
   it("输入栏版心取 --footer-col，且比原先 44em 更宽", () => {
     expect(css).toMatch(/\.footer-input-inner\s*\{\s*max-width:\s*var\(--footer-col\)/);
-    const col = Number(block.match(/--footer-col:\s*([\d.]+)em/)[1]);
+    const col = Number(tokens.match(/--footer-col:\s*([\d.]+)em/)[1]);
     expect(col).toBeGreaterThan(44);
   });
   it("各条内容左右边缘按同一版心计算", () => {
