@@ -3,7 +3,7 @@
 // 右侧露出压暗的背景卷轴。菜单是一列文字行，朱红竖线只标「开始游戏」这一个主行动；
 // 分组之间用一像素细线隔开，不用描边方框、投影和 emoji。样式在 screens.css。
 
-import React, { lazy, Suspense, useState, useEffect } from "react";
+import React, { lazy, Suspense, useState, useEffect, useMemo } from "react";
 import { NIGHT_VARS } from "../../utils/theme.js";
 import { listSlots, loadAutoSave } from "../../infra/saves.js";
 import { registerVisit } from "../../infra/visitorCount.js";
@@ -13,12 +13,22 @@ import { styles } from "./startScreenStyles.js";
 import { ENTRY_COPY } from "../i18n/entryCopy.js";
 import { useEntryLang } from "../i18n/useEntryLang.js";
 import { startBgStyle, useStartBgMode } from "./startBgMode.js";
-import { prefersReducedMotion } from "../../utils/viewport.js";
+import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewport.js";
+import { useViewport } from "../hooks/useViewport.js";
+import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
+import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
 const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
 const StartIntro = lazy(() => import("./StartIntro.jsx"));
+// 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露静态不色首图，动态层就绪后淡入。
+// 分块拿不到（断网、404、旧页面）时回退空组件：报错点名了本分块时 preloadErrorFallback 不刷新、错误落到这里的 catch；
+// 报错不带 URL（Safari）时它按核心分块刷新一次并 preventDefault，vite 此时返回 undefined，同样由下面的 then 回退
+const NoLiveStage = () => null;
+const YuanDuoduoLiveStage = lazy(() => import("./YuanDuoduoLiveStage.jsx")
+  .then((m) => (m && typeof m.default === "function" ? m : { default: NoLiveStage }))
+  .catch(() => ({ default: NoLiveStage })));
 
 // 两版背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象
 const BG_STYLE = { classic: startBgStyle("classic"), sensual: startBgStyle("sensual") };
@@ -76,6 +86,19 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   // 首页中英切换：只翻入口外壳，游戏正文仍是中文（见 i18n/entryCopy.js 顶部说明）
   const [lang, setLang] = useEntryLang();
   const t = ENTRY_COPY[lang];
+  // 焦点锁定构图：静态两版首图与动态层共用一份 cover 布局（手机竖屏把元朵朵的脸锁在标题与菜单之间）
+  const viewport = useViewport();
+  const stage = useMemo(() => layoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  const rootStyle = useMemo(() => ({ ...styles.container, ...stageBgVars(stage.layout) }), [stage]);
+  const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
+  // 动态层按需加载：只有「不色 + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
+  // 一旦挂上就常驻（切色版只停播不卸载，切回立即恢复）
+  const [liveCapable] = useState(webglAvailable);
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
+  useEffect(() => subscribeReducedMotion(setReducedMotion), []);
+  const wantLive = liveCapable && !reducedMotion && bgMode === "classic";
+  const [liveMounted, setLiveMounted] = useState(wantLive);
+  if (wantLive && !liveMounted) setLiveMounted(true);
 
   useEffect(() => {
     setHasAutoSave(!!loadAutoSave());
@@ -155,10 +178,18 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   }
 
   return (
-    <div className="start-screen-root" data-theme="night" style={styles.container}>
+    <div className="start-screen-root" data-theme="night" style={rootStyle}>
       {/* 两版背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
       <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
       <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
+      {/* 不色版之上的动态花池；色版时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
+      {liveMounted && (
+        <OptionalLayerBoundary>
+          <Suspense fallback={null}>
+            <YuanDuoduoLiveStage active={bgMode === "classic"} layout={stageLayout} mobile={isMobileStage(viewport.width)} />
+          </Suspense>
+        </OptionalLayerBoundary>
+      )}
 
       <div className={`start-screen-content${panel ? " start-screen-panel-content" : ""}`} style={styles.content}>
         <TitleBlock t={t} />
@@ -205,12 +236,11 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
             </span>
           </div>
         </div>
-      </div>
-
-      {/* 右下角「色 / 不色」：切首图两版，克制的暗底细边胶囊，不用 emoji */}
-      <div className="start-bg-toggle" role="group" aria-label={t.bgModeAria} title={t.bgModeTitle}>
-        <button type="button" className="start-bg-toggle-btn" data-mode="sensual" aria-pressed={bgMode === "sensual"} data-active={bgMode === "sensual" ? "" : undefined} onClick={() => setBgMode("sensual")}>{t.bgSensual}</button>
-        <button type="button" className="start-bg-toggle-btn" data-mode="classic" aria-pressed={bgMode === "classic"} data-active={bgMode === "classic" ? "" : undefined} onClick={() => setBgMode("classic")}>{t.bgClassic}</button>
+        {/* 「色 / 不色」：桌面固定在右下角；手机与矮横屏排进内容流最底，一屏可见。克制的暗底细边胶囊，不用 emoji */}
+        <div className="start-bg-toggle" role="group" aria-label={t.bgModeAria} title={t.bgModeTitle}>
+          <button type="button" className="start-bg-toggle-btn" data-mode="sensual" aria-pressed={bgMode === "sensual"} data-active={bgMode === "sensual" ? "" : undefined} onClick={() => setBgMode("sensual")}>{t.bgSensual}</button>
+          <button type="button" className="start-bg-toggle-btn" data-mode="classic" aria-pressed={bgMode === "classic"} data-active={bgMode === "classic" ? "" : undefined} onClick={() => setBgMode("classic")}>{t.bgClassic}</button>
+        </div>
       </div>
 
       {showIntro && (

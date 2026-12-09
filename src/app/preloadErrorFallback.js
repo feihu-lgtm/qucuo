@@ -3,6 +3,19 @@
 // 回滚等边界）。vite 分块加载失败时抛 vite:preloadError——兜底：
 // 先 preventDefault 阻止 vite 默认行为，30 秒内最多自动刷新一次（sessionStorage 记时），
 // 刷新前尽力触发一次自动存档；存储不可用（隐私模式等）不自动刷新，只提示手动刷新。
+// 可选 chunk：只做锦上添花的分块（首页元朵朵花池动态层）。只有报错里明确点名的分块 URL / 文件名全部是可选 chunk 时，
+// 这里才既不刷新也不 preventDefault——让 vite 把错误原样抛回调用方，由 StartScreen 的加载点回退空组件、
+// OptionalLayerBoundary 兜底。无法识别来源的报错（如 Safari 只报 "Importing a module script failed."，不带 URL）
+// 一律按核心分块处理、照旧自动刷新恢复：宁可多刷新一次，也不能吞掉主游戏等核心分块的失败。
+export const OPTIONAL_CHUNKS = Object.freeze(["YuanDuoduoLiveStage"]);
+
+/** payload 是 vite:preloadError 的错误对象：报错里点名了分块，且点名的全是可选 chunk */
+export function isOptionalChunkError(payload) {
+  const msg = String((payload && payload.message) || payload || "");
+  const urls = msg.match(/[^\s"'()]+\.(?:m?js|jsx|css)\b/g) || [];
+  return urls.length > 0 && urls.every((u) => OPTIONAL_CHUNKS.some((name) => new RegExp(`(?:^|/)${name}[-.]`).test(u)));
+}
+
 export function installPreloadErrorFallback({
   saveSnapshot = null, storage = null, reload = null, now = () => Date.now(),
 } = {}) {
@@ -21,6 +34,7 @@ export function installPreloadErrorFallback({
     }
   };
   const handler = (event) => {
+    if (event && isOptionalChunkError(event.payload)) return; // 可选动效：不刷新、不拦截，交回调用方静默回退
     event.preventDefault();
     // Review 修：手动刷新路径也要先尽力存档——autosave 走 IDB/LS 不依赖 sessionStorage，
     // 玩家手动刷新前不存会丢未存档进度（错误边界卸载后连关页兜底都没了）。
