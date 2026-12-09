@@ -162,4 +162,49 @@ describe("X4 就地签入与离场解占用", () => {
     expect(nextVt.世界.副本占用.鱼丽).toBeUndefined();
     expect(nextVt.世界.副本占用.燕绾烟).toEqual({ dungeonId: "白塔地宫", since: 10 });
   });
+
+  it("回归 #994-2：生产入口 ensureDungeonWorld（不手传 localWandererNames）也能自动签入本据点游走侠客并在 7 天复用时无损重校验", async () => {
+    const { ensureDungeonWorld, registerDungeonWorldContextReader } = await import("./mapRun.js");
+    // 1. 不手传 localWandererNames/occupiedNames：首日大草甸游走侠客（如 史燕）在断鞍古驿自动优先签入并标 checkedIn
+    const w1 = ensureDungeonWorld("断鞍古驿", null, { time: 0, excludedNames: [] });
+    const shiyan = w1.adventurers.find((a) => a.name === "史燕");
+    expect(shiyan).toBeTruthy();
+    expect(shiyan.checkedIn).toBe(true);
+
+    // 2. 通过生产上下文挂钩注入实时游走册与他处副本占用，复用 7 天世界时保留探索进度且同步重校验名单
+    const { ADVENTURER_POOL } = await import("../../../domain/data/adventurers/adventurers.js");
+    const newcomer = ADVENTURER_POOL.find((a) => !w1.adventurers.some((m) => m.name === a.name));
+    const blocked = w1.adventurers.find((m) => m.name !== "史燕");
+    const progressedWorld = {
+      ...w1,
+      openedChests: ["某宝匣房"],
+      clearedRooms: ["某已清房"],
+      adventurers: w1.adventurers.map((m) => (m.name === "史燕" ? { ...m, met: true } : m)),
+    };
+    registerDungeonWorldContextReader(() => ({
+      varTree: {
+        世界: {
+          游走册: {
+            史燕: { at: "大草甸", inner: null, since: 0 },
+            [newcomer.name]: { at: "大草甸", inner: null, since: 12 },
+          },
+          副本占用: {
+            [blocked.name]: { dungeonId: "白塔地宫", since: 12 },
+          },
+        },
+      },
+    }));
+    try {
+      const w2 = ensureDungeonWorld("断鞍古驿", progressedWorld, { time: 24, excludedNames: [] });
+      expect(w2.openedChests).toEqual(["某宝匣房"]);
+      expect(w2.clearedRooms).toEqual(["某已清房"]);
+      expect(w2.adventurers.find((a) => a.name === "史燕")?.met).toBe(true);
+      expect(w2.adventurers.find((a) => a.name === blocked.name)).toBeUndefined();
+      const added = w2.adventurers.find((a) => a.name === newcomer.name);
+      expect(added).toBeTruthy();
+      expect(added.checkedIn).toBe(true);
+    } finally {
+      registerDungeonWorldContextReader(null);
+    }
+  });
 });
