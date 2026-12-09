@@ -89,11 +89,16 @@ function companionQuestCandidates({ questProgress, flags, room, innerRoomName, c
   const out = [];
   const flagOn = (f) => (Array.isArray(flags) ? flags.includes(f) : !!flags?.[f]);
   const traveling = new Set(travelingCompanionKeys(companionState));
+  // 在场按同伴槽位认：赴约名单里的人可能用的是规范名（如白栖雪以「雪豹」入场），支线里写的是人名，
+  // 两边解析到同一个同伴槽位就算同一个人；解析不出槽位时退回按名字精确比对（Devin Review，PR 997）
   const companionHere = (name) => {
-    if (traveling.has(unlockedCompanionKeyByName(companionState, name))) return true;
-    return (room?.npcs || []).some(
-      (n) => n?.name === name && isNpcVisibleInInnerRoom(room?.name, innerRoomName, n),
-    );
+    const slot = unlockedCompanionKeyByName(companionState, name);
+    if (traveling.has(slot)) return true;
+    return (room?.npcs || []).some((n) => {
+      if (!n?.name || !isNpcVisibleInInnerRoom(room?.name, innerRoomName, n)) return false;
+      if (n.name === name) return true;
+      return Boolean(slot) && unlockedCompanionKeyByName(companionState, n.name) === slot;
+    });
   };
   for (const quest of companionQuests || []) {
     const prog = questProgress?.[quest.id];

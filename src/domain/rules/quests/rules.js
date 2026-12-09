@@ -261,8 +261,15 @@ export const questFlagRule = {
         idx += 1;
         cChanged = true;
       }
-      const hitChoice = idx >= acts.length - 1
-        ? (flags.includes(cQuest.outcomes.A.flag) ? "A" : flags.includes(cQuest.outcomes.B.flag) ? "B" : null)
+      // 同一回合两个结局都被签下来：玩家到底选了哪条说不准，两条都不记，留着下回合再定（Devin Review，PR 997）
+      const hasA = flags.includes(cQuest.outcomes.A.flag);
+      const hasB = flags.includes(cQuest.outcomes.B.flag);
+      if (idx >= acts.length - 1 && hasA && hasB) {
+        companionFlagsToRemove.add(cQuest.outcomes.A.flag);
+        companionFlagsToRemove.add(cQuest.outcomes.B.flag);
+      }
+      const hitChoice = idx >= acts.length - 1 && !(hasA && hasB)
+        ? (hasA ? "A" : hasB ? "B" : null)
         : null;
       if (hitChoice) {
         const flagsMap = Object.fromEntries(flags.map((f) => [f, true]));

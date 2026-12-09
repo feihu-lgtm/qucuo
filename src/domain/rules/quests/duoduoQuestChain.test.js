@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CORE_COMPANION_QUESTS as CORE_COMPANION_QUESTS_FOR_TEST } from "../../data/quests/coreCompanionQuests.js";
 import { ADVENTURER_POOL_IP } from "../../data/adventurers/adventurersIP.js";
 import { CORE_COMPANION_BY_ID } from "../../data/companion/coreCompanions.js";
 import {
@@ -332,3 +333,33 @@ describe("X7 元朵朵人设重塑与三段个人支线闭环", () => {
     }
   });
 });
+
+describe("复审（Devin Review，PR 997）", () => {
+  it("白栖雪留守时赴约，以规范名「雪豹」入场，第一幕候选照样给出", () => {
+    const cs = { snowLeopard: { unlocked: true, active: false, label: "雪豹", data: { name: "雪豹" }, stationed: { district: "鱼定村", roomName: "鱼定村" } } };
+    const state = {
+      time: 48, flags: [], inv: [], char: {}, varTree: {}, companionState: cs,
+      questProgress: { comp_quest_baiqixue: { status: "active", currentStageIndex: 0 } },
+      room: { name: "鱼定村", npcs: [{ name: "雪豹" }] }, innerRoomName: null,
+    };
+    expect(questAdvanceCandidates(state).some((c) => c.questId === "comp_quest_baiqixue")).toBe(true);
+    expect(questAdvanceCandidates({ ...state, room: { name: "鱼定村", npcs: [] } }).some((c) => c.questId === "comp_quest_baiqixue")).toBe(false);
+  });
+
+  it("同一回合两个结局都签下来：两条都不记，支线不结算，下回合还能选", () => {
+    const quest = CORE_COMPANION_QUESTS_FOR_TEST.find((q) => q.id === "comp_quest_yuanduoduo");
+    const last = quest.acts.length - 1;
+    const state = {
+      time: 100, inv: [], char: {}, varTree: {}, companionState: {},
+      flags: [quest.outcomes.A.flag, quest.outcomes.B.flag],
+      questProgress: { comp_quest_yuanduoduo: { status: "active", currentStageIndex: last } },
+    };
+    const out = questFlagRule.run(state, { getNow: () => 1 });
+    const qp = out?.changes?.questProgress ? out.changes.questProgress(state.questProgress) : state.questProgress;
+    expect(qp.comp_quest_yuanduoduo.status).toBe("active");
+    const flags = out?.changes?.flags ? out.changes.flags(state.flags) : state.flags;
+    expect(flags).not.toContain(quest.outcomes.A.flag);
+    expect(flags).not.toContain(quest.outcomes.B.flag);
+  });
+});
+
