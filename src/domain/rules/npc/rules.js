@@ -8,6 +8,7 @@ import { NPC_POOL, getScheduledNpcs, toRoomNpc } from "../../data/npc/npcPool.js
 import { getCrowd, getRandomPassers } from "../../data/npc/randomPassers.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { positionsWithFallback } from "./ocWander.js";
+import { occupancyOf } from "./dungeonOccupancy.js";
 import { keepGiftsAcrossRotation } from "./itemDelivery.js";
 import { injectNpcs } from "./roomNpcs.js";
 import { getResidentNpcs, RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
@@ -112,6 +113,9 @@ export const residentNpcRule = {
     state.varTree?.世界?.驻足锁,
     // 游走册即 OC 冒险者位置真源：有人挪窝/进出本据点都要触发重建
     state.varTree?.世界?.游走册,
+    // X4 副本人物占用锁：签入副本时外层立刻隐去、离场后原地恢复
+    state.varTree?.世界?.副本占用,
+    Boolean(state.dungeonRun?.active),
     state.varTree?.世界?.编队册, // WO-25H 活世界：编队册/据点局势/势力账/人物动态/生死簿变动都可能改写驻场
     state.varTree?.世界?.据点局势,
     state.varTree?.世界?.tension,
@@ -143,8 +147,9 @@ export const residentNpcRule = {
     const slain = slainNames(state.varTree), isGoneResident = (npc) => slain.has(npc.name) || (npc.goneFlags || []).some((flag) => flags.includes(flag));
     const goneResidentNames = new Set(getResidentNpcs(room.name).filter(isGoneResident).map((npc) => npc.name));
     const recruitedInRoom = recruitedNemesisNames(state.varTree);
+    const occupiedNames = new Set(Object.keys(occupancyOf(state)));
     const staleNames = new Set((room.npcs || [])
-      .filter((npc) => !npc.imported && (RELOCATED_RESIDENTS[npc.name] === room.name || goneResidentNames.has(npc.name) || recruitedInRoom.has(npc.name)))
+      .filter((npc) => occupiedNames.has(npc.name) || (!npc.imported && (RELOCATED_RESIDENTS[npc.name] === room.name || goneResidentNames.has(npc.name) || recruitedInRoom.has(npc.name))))
       .map((npc) => npc.name));
     const toRoomNpcWithCombat = (poolNpc) => buildRoomNpcWithCombat(poolNpc, {
       existingNpc: existingByName.get(poolNpc.name),
@@ -413,7 +418,7 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
     const arenaRosterNames = new Set(arenaNpcs.map((npc) => npc.name));
     const isStaleArenaNpc = (npc) => npc?.arenaBout != null && !arenaRosterNames.has(npc.name);
     const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...scheduledHomeNpcs, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject, ...arenaNpcs]
-      .filter((npc) => !livingStaleIds.has(npc.name));
+      .filter((npc) => !livingStaleIds.has(npc.name) && !occupiedNames.has(npc.name));
     // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
     // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时
     // 留住的是无账版，编队挪窝后离场清理认不出他（Review 修）
@@ -471,6 +476,8 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
     // Review 三轮修：游走池按时辰抽样——已不在当前时辰样本里的池客（非时段表
     // 走班的）同样算离场，不然名单只进不出、越聊越膨胀；锁未过期者同例保留。
     const keepsCopy = (npc) => {
+      // X4 副本占用锁：签入副本期间外层绝不留分身（哪怕原带驻足锁）
+      if (occupiedNames.has(npc.name)) return false;
       // #764 Review 四轮实证：节期已过的驻场副本就算带行窃/礼物痕迹也不赖在会场——
       // 人回原处是设计本意；痕迹随副本寄存在会场缓存无碍（真身不再上场），
       // 行窃防二刷由 R2 的跨房缓存继承兜底。
