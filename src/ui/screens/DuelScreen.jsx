@@ -23,7 +23,7 @@ export { MoveInspect } from "./duel/MoveInspect.jsx";
 
 // kind：spar（默认，点到为止的切磋）/ fight（地宫遭遇战）/ boss（镇宫首领战），只影响胜负标语与收尾按钮措辞。
 export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills = [], onFinish, kind = "spar" }) {
-  const b = useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills, onFinish });
+  const b = useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills, onFinish, kind });
   const selecting = b.phase === "select";
 
   return (
@@ -45,8 +45,8 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
           round={b.round} combatBuff={b.combatBuff}
           moveset={b.moveset} playerEnergy={b.playerEnergy} playerDefenseBroken={b.playerDefenseBroken}
           onSelectMove={b.handleSelectMove} onInspect={b.setInspectMove}
-          battleItems={b.battleItems} showItemPanel={b.showItemPanel}
-          onToggleItemPanel={() => b.setShowItemPanel(v => !v)} onUseItem={b.handleUseItem}
+          battleItems={b.battleItems} onUseItem={b.handleUseItem}
+          gates={b.gates} onWithdraw={b.handleWithdraw} endNote={b.endNote}
           npcMovesetLocal={b.npcMovesetLocal} revealedNpcMoves={b.revealedNpcMoves}
           onContinue={b.handleContinue} onClose={b.handleClose}
         />

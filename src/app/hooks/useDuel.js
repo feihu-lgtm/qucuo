@@ -299,7 +299,9 @@ export function useDuel({
       if (crimeNow) {
         const won = outcome === "win";
         const role = finishedNpc.crimeRole === CRIME_CHOICES.ABET ? "abet" : "brave";
-        const closed = closeCrime(gameStore.getState(), crimeNow, { outcome: `${role}_${won ? "win" : "lose"}` });
+        // BATTLE-3 抽身：见义勇为半途退走按「临阵脱逃」收场
+        const closeAs = outcome === "withdraw" && role === "brave" ? "brave_withdraw" : `${role}_${won ? "win" : "lose"}`;
+        const closed = closeCrime(gameStore.getState(), crimeNow, { outcome: closeAs });
         applyResult(featureCtx(), closed);
         narrateCrimeInBackground(closed.crimeNarration, { apiCfg: apiCfg || null });
       }

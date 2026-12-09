@@ -89,6 +89,8 @@ export function fightKindOf(npc, { lethal = false } = {}) {
   return "spar";
 }
 export function duelOutcomeText(outcome, name, fightKind = "spar") {
+  // BATTLE-3 抽身：退成了，不分胜负、不得战利品
+  if (outcome === "withdraw") return `你抽身而去，${name}没能追上`;
   if (fightKind === "lethal") {
     return outcome === "win" ? `你取胜，${name}气绝身亡` : outcome === "lose" ? `你落败，重伤倒地` : "这场生死相搏未分胜负";
   }

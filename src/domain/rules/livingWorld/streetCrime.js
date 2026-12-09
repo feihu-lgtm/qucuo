@@ -322,6 +322,12 @@ export function closeCrime(state, active, { outcome = "standby", price = 0 } = {
       { t: "affection", text: `  💗 ${active.victim}欠下你一份人情，好感 +6` },
       { t: "sys", text: "  破财消灾，善缘 +1" },
     );
+  } else if (out === "brave_withdraw") {
+    fact = active.minorVictim
+      ? `你出手后临阵脱逃，${active.victim}自己趁乱挣脱跑了`
+      : `你出手后临阵脱逃，${active.perp}得逞而去`;
+    角色Fn = (r) => bumpAffection(r, active.victim, -5);
+    logs.push({ t: "affection", text: `  💔 ${active.victim}眼看你抽身走了，好感 −5` });
   } else if (out === "parley_backdown") {
     fact = active.minorVictim
       ? `你说和不成，又收手退开，${active.victim}自己趁乱挣脱跑了`

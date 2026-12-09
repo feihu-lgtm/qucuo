@@ -71,3 +71,12 @@ describe("市井恶行·交涉", () => {
     expect(closed.logs[0].text).toContain("结了仇");
   });
 });
+
+describe("BATTLE-3 临阵脱逃", () => {
+  it("见义勇为半途抽身：恶行得逞、受害者好感 −5、照样结仇", () => {
+    const res = closeCrime(stateOf(), active, { outcome: "brave_withdraw" });
+    expect(res.logs[0].text).toContain("临阵脱逃");
+    expect(res.logs[0].text).toContain("结了仇");
+    expect(res.changes.varTree({ 世界: { 市井恶行: { active } }, 角色: {} }).角色.苏唐.好感度).toBe(-5);
+  });
+});

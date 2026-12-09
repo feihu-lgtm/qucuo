@@ -1,0 +1,49 @@
+/* BATTLE-3 四门：出招 · 锦囊 · 易位 · 抽身。原地变换，不弹窗、不展开收起；减弱动态时不做位移动画。 */
+.bg-gates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.bg-gate {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px;
+  font: inherit; color: var(--text); background: var(--bg-item); border: 1px solid var(--card-border); border-radius: 2px; cursor: pointer;
+  transition: border-color 160ms var(--ease-out, ease-out), background-color 160ms var(--ease-out, ease-out), transform 160ms var(--ease-out, ease-out);
+}
+.bg-gate:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+.bg-gate:active:not(:disabled) { transform: none; transition-duration: 60ms; }
+.bg-gate:disabled { opacity: 0.5; cursor: not-allowed; }
+.bg-gate:focus-visible, .bg-card:focus-visible, .bg-back:focus-visible, .bg-tab:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+.bg-gate-name { font-size: var(--fs-md); letter-spacing: 4px; }
+.bg-gate-sub { font-size: var(--fs-xs); color: var(--text-dim); }
+.bg-gate[data-tone="good"] .bg-gate-sub, .bg-card[data-tone="good"] .bg-card-eff { color: var(--good); }
+.bg-gate[data-tone="warn"] .bg-gate-sub, .bg-card[data-tone="warn"] .bg-card-eff { color: var(--warn); }
+.bg-gate[data-tone="bad"] .bg-gate-sub, .bg-card[data-tone="bad"] .bg-card-eff { color: var(--accent); }
+
+@keyframes bg-swap-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.bg-gates, .bg-panel { animation: bg-swap-in 180ms var(--ease-out, ease-out) both; }
+.bg-panel { margin: 6px 0 10px; }
+.bg-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bg-back { font: inherit; font-size: var(--fs-sm); color: var(--text-dim); background: transparent; border: 1px solid var(--border); border-radius: 2px; padding: 1px 8px; cursor: pointer; }
+.bg-back:hover { color: var(--accent); border-color: var(--accent); }
+.bg-panel-title { font-size: var(--fs-sm); color: var(--text-dim); letter-spacing: 2px; }
+.bg-belly { margin-left: auto; font-size: var(--fs-xs); color: var(--text-dim); }
+.bg-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.bg-tab { font: inherit; font-size: var(--fs-xs); color: var(--text-dim); background: transparent; border: 1px solid var(--border); border-radius: 2px; padding: 2px 10px; cursor: pointer; }
+.bg-tab[data-on="true"] { color: var(--text); border-color: var(--accent); }
+.bg-empty { font-size: var(--fs-xs); color: var(--text-dim); padding: 6px 2px; }
+.bg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; }
+.bg-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; text-align: left;
+  font: inherit; color: var(--text); background: var(--bg-item); border: 1px solid var(--card-border); border-radius: 2px; cursor: pointer;
+  transition: border-color 160ms var(--ease-out, ease-out), box-shadow 160ms var(--ease-out, ease-out), transform 160ms var(--ease-out, ease-out);
+}
+.bg-card:hover:not(:disabled) { border-color: var(--text-dim); transform: translateY(-1px); }
+.bg-card[data-armed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+.bg-card:disabled { opacity: 0.5; cursor: not-allowed; }
+.bg-card-name { font-size: var(--fs-sm); }
+.bg-card-eff { font-size: var(--fs-xs); color: var(--text-sub, var(--text-dim)); }
+.bg-card-foot { font-size: var(--fs-xs); color: var(--text-dim); }
+.bg-card[data-armed="true"] .bg-card-foot { color: var(--accent); }
+
+@media (max-width: 767px) { .bg-gates { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) {
+  .bg-gates, .bg-panel { animation: none; }
+  .bg-gate, .bg-card { transition: none; }
+  .bg-gate:hover:not(:disabled), .bg-card:hover:not(:disabled) { transform: none; }
+}
