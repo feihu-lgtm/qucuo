@@ -316,14 +316,15 @@ export default function DungeonScreen({
         status: "combat",
         activeBattle: { npc: res.combatNpc, reward: { money: 25, exp: 5, pot: 3 }, roomName: next.current },
       });
-      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 「${res.combatNpc.name || "对手"}」拔刀相向，交上手了`, next, { moment: "fight_start" });
+      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 与「${res.combatNpc.name || "对手"}」交上手了`, next, { moment: "fight_start" });
       return;
     }
     updateMapRun(next);
     // 路由层已直接开战（首领、守出口的人、冒险者小队）：这一笔按交手前写，不当普通动作
     if (next.status === "combat" && prev.status !== "combat") {
+      // 事实行只写交上手：对手可能是大集里的公鸡、野兽，兵刃与否交给说书人按对手本身来写（Devin Review #986）
       const foe = res.combatNpc?.name || next.activeBattle?.npc?.name || "对手";
-      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 「${foe}」亮出兵刃，交上手了`, next, { moment: "fight_start" });
+      tellScene("action_outcome", `${newLogFacts(prev, next, text)} 与「${foe}」交上手了`, next, { moment: "fight_start" });
       return;
     }
     // 走出口离宫 / 清宫：这一笔按出宫写（外城天光、身上的地宫气味）

@@ -26,9 +26,12 @@ vi.mock("../../rules/engine.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    routeRoomAction: (run, label) => (label === "挑战首座"
-      ? { runState: { ...run, status: "combat", activeBattle: { npc: { name: "守塔首座·罗布桑" }, isBoss: true }, log: [...run.log, "首座起身"] }, combatNpc: { name: "守塔首座·罗布桑" } }
-      : actual.routeRoomAction(run, label)),
+    routeRoomAction: (run, label) => {
+      if (label === "挑战首座") return { runState: { ...run, status: "combat", activeBattle: { npc: { name: "守塔首座·罗布桑" }, isBoss: true }, log: [...run.log, "首座起身"] }, combatNpc: { name: "守塔首座·罗布桑" } };
+      if (label === "撵公鸡") return { runState: { ...run, status: "combat", activeBattle: { npc: { name: "大公鸡" } }, log: [...run.log, "公鸡扑过来"] } };
+      if (label === "惹恼鸭群") return { runState: { ...run, log: [...run.log, "鸭群围上来"] }, combatNpc: { name: "鸭群" } };
+      return actual.routeRoomAction(run, label);
+    },
   };
 });
 
@@ -61,7 +64,24 @@ describe("地宫说书时刻（Review 修）", () => {
     const tree = render();
     tree.find((n) => n.type === DungeonMapPanel).props.onAction("挑战首座");
     expect(narrations.at(-1)).toMatchObject({ moment: "fight_start" });
-    expect(narrations.at(-1).facts).toContain("「守塔首座·罗布桑」亮出兵刃");
+    expect(narrations.at(-1).facts).toContain("与「守塔首座·罗布桑」交上手了");
+    expect(narrations.at(-1).facts).not.toContain("兵刃");
+  });
+
+  it("大集公鸡开战：事实行只写交上手，不替它编兵刃（Review 修）", () => {
+    const tree = render();
+    tree.find((n) => n.type === DungeonMapPanel).props.onAction("撵公鸡");
+    expect(narrations.at(-1)).toMatchObject({ moment: "fight_start" });
+    expect(narrations.at(-1).facts).toContain("与「大公鸡」交上手了");
+    expect(narrations.at(-1).facts).not.toMatch(/兵刃|拔刀/);
+  });
+
+  it("兜底开战（路由只给 combatNpc）：同样不写拔刀", () => {
+    const tree = render();
+    tree.find((n) => n.type === DungeonMapPanel).props.onAction("惹恼鸭群");
+    expect(narrations.at(-1)).toMatchObject({ moment: "fight_start" });
+    expect(narrations.at(-1).facts).toContain("与「鸭群」交上手了");
+    expect(narrations.at(-1).facts).not.toMatch(/兵刃|拔刀/);
   });
 
   it("页眉撤出：与地图栏撤回外城同样落出宫那一笔", () => {
