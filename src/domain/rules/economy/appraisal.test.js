@@ -79,3 +79,21 @@ describe("真眼与盲盒", () => {
     for (const b of a) expect(b.unidentified).toBe(true);
   });
 });
+
+describe("复审（PR 1003）", () => {
+  it("鉴定力钳在 0~10：装备把气运抬到 17 也只算到 10", () => {
+    expect(appraisalParams({ 气运: 17, 悟性: 10, 智谋: 0 }).S).toBe(10);
+    expect(appraisalParams({ 气运: 17, 悟性: 10, 智谋: 0 }).shift).toBeCloseTo(0.9, 5);
+    expect(appraisalParams({ 气运: -3, 悟性: 0, 智谋: 0 }).S).toBe(0);
+  });
+
+  it("盲盒不出证据证物、凭证印信、地契地图一类（伪造地契样本顶不了老土司密门）", () => {
+    for (let i = 0; i < 400; i++) {
+      const got = appraiseItem(box(`unid_e_${i}`, 2 + (i % 4), ["antique_gear", "jade_accessory", "curio_misc"][i % 3]), { 气运: 5 + (i % 6), 悟性: 5, 智谋: 5 });
+      expect(got.item.name).not.toBe("伪造地契样本");
+      const tags = CATALOG_INDEX[got.item.name].tags || [];
+      expect(tags.filter((t) => ["证据", "证物", "凭证", "印信", "地契", "令牌"].includes(t)), got.item.name).toEqual([]);
+    }
+  });
+});
+

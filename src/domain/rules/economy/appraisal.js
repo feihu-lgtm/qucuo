@@ -15,15 +15,17 @@ const num = (v, d = 5) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** 综合七维鉴定力 S = 0.45 气运 + 0.30 悟性 + 0.25 智谋（0~10，基准 5） */
+// 七维可以靠装备抬过 10，但鉴定力按稿钳在 0~10：装备只帮到顶，不能把均值推出速查表（Devin Review，PR 1003）
 export function appraisalPower(special = {}) {
-  return 0.45 * num(special.气运) + 0.30 * num(special.悟性) + 0.25 * num(special.智谋);
+  return clamp(0.45 * num(special.气运) + 0.30 * num(special.悟性) + 0.25 * num(special.智谋), 0, 10);
 }
 
 /** 均值偏移与标准差：真眼在队时均值再抬 0.85、标准差再收 0.15，标准差钳在 0.65~1.35 */
 export function appraisalParams(special = {}, { trueEye = false } = {}) {
   const S = appraisalPower(special);
   const shift = (S - 5) * 0.18 + (trueEye ? 0.85 : 0);
-  const sigma = clamp(1.15 - ((num(special.悟性) + num(special.智谋)) / 2 - 5) * 0.06 - (trueEye ? 0.15 : 0), 0.65, 1.35);
+  const sharp = clamp((num(special.悟性) + num(special.智谋)) / 2, 0, 10);
+  const sigma = clamp(1.15 - (sharp - 5) * 0.06 - (trueEye ? 0.15 : 0), 0.65, 1.35);
   return { S, shift, sigma };
 }
 
@@ -63,7 +65,9 @@ const POOL_CATEGORIES = Object.freeze({
   curio_misc: ["misc"],
   skill_fragment: ["misc"],
 });
-const NOT_LOOT_TAGS = new Set(["任务", "信物", "钥匙", "镇店", "秘籍", "令牌"]);
+// 证据、证物、凭证、印信、地契、账册、情报、地图类也不出：伪造地契样本能顶老土司密门的悟性检定，
+// 印信令牌能开势力门禁（Devin Review，PR 1003）
+const NOT_LOOT_TAGS = new Set(["任务", "信物", "钥匙", "镇店", "秘籍", "令牌", "证据", "证物", "凭证", "印信", "地契", "账册", "情报", "地图", "图谱", "权柄"]);
 const CANDIDATES = (() => {
   const out = {};
   for (const [name, e] of Object.entries(CATALOG_INDEX)) {
