@@ -1,3 +1,4 @@
+import { isInDungeonSession } from "../npc/dungeonOccupancy.js";
 // BATTLE-2 市井恶行：玩家所在的地方冒出一桩恶行——泼皮滋事、拦路抢劫、欺压良民、调戏欺辱、扒窃、强买强卖。
 // 行凶者只从坏人池出（身份带泼皮恶霸贼匪之类字样、显式 villain/敌对、悬赏在身、暗流中人）；
 // 眼前没有坏人时，按 (time, 地点) 种子从当地活跃的十二路川康暗流里现生成一名过路恶徒注入房间。
@@ -317,6 +318,7 @@ export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null
 
 // 起一桩恶行（不触发返回 null）。
 export function maybeStartCrime(state) {
+  if (isInDungeonSession(state)) return null;
   const district = state?.room?.name;
   if (!district) return null;
   const time = Number(state.time) || 0;
@@ -560,7 +562,7 @@ export const streetCrimeRule = {
   id: "livingWorld.street-crime",
   deps: (state) => [state.time, state.room?.name, state.innerRoomName],
   run(state, { firstRun, roomMap } = {}) {
-    if (firstRun) return null;
+    if (firstRun || isInDungeonSession(state)) return null;
     const active = ledgerOf(state).active;
     if (!active) {
       // 事后那一桩：人走了、换了地方或过了时限就悄悄收掉，但不吞掉本次抵达的新恶行判定

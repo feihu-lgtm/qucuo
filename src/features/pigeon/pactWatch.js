@@ -13,6 +13,7 @@ import { createHeartLedgerEntry, dedupeHeartLedgerId, capHeartLedgerEntries } fr
 import { pigeonDelayShichen } from "./logic.js";
 import { findNpcObject } from "./inbound.js";
 import { isFierceNpc as isFierce } from "./pactLetter.js"; // 一处定义两侧共用（裁决顺手去重）
+import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
 
 // 起步数额（手册未定，最小起步并在 docs 写明）：每桩违约扣威望 5。
 export const PACT_BREACH_PRESTIGE_COST = 5;
@@ -22,6 +23,7 @@ export const PACT_BREACH_LETTER_TIER = 3;
 
 // 扫一遍契约账，产出 { changes, logs } 或 null。纯函数：不掷骰、不读时钟、不调 AI。
 export function scanPactBreaches(state, { importedRegistry = null } = {}) {
+  if (isInDungeonSession(state)) return null;
   const pacts = state.varTree?.世界?.契约;
   if (!pacts || typeof pacts !== "object") return null;
   const now = state.time || 0;
@@ -126,7 +128,7 @@ export const pactWatchRule = {
   id: "pact.watch",
   deps: (state) => [Math.floor((state.time || 0) / 2), state.varTree?.世界?.契约],
   run(state, { firstRun, importedRegistry } = {}) {
-    if (firstRun) return null;
+    if (firstRun || isInDungeonSession(state)) return null;
     return scanPactBreaches(state, { importedRegistry });
   },
 };
