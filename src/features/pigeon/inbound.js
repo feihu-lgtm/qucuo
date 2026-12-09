@@ -202,6 +202,16 @@ export function dueInboundLetters(state) {
 // ── 无 API 兜底：按人物成色（生气/媚骨/好感档）挑手写句，{name}=写信人自称。
 // 说书人没写成这封信（未配 Key、失败、空白）时，不拿成句顶替——只记一行事实：谁来的信、为何事、
 // 随信捎了什么、约在何处，并写明信文没能誊出。礼物、银两、行程照常随信落账，不因 AI 失败丢失。
+function formatItineraryFact(it) {
+  if (!it?.district) return null;
+  const loc = `${it.district}${it.inner ? `·${it.inner}` : ""}`;
+  const note = String(it.note || "").trim();
+  if (it.kind === "urgent") return `急报前往${loc}${note ? `（${note}）` : ""}`;
+  if (it.kind === "funeral") return `前往${loc}${note ? `（${note}）` : ""}`;
+  if (it.requireAccept) return `邀约在${loc}${note ? `（${note}）` : ""}相见（待应约）`;
+  return `约在${loc}相见${note ? `（${note}）` : ""}`;
+}
+
 export function inboundFallbackLine(state, letter) {
   const name = letter?.npcName || "有人";
   if (letter?.pactMeta?.reason) {
@@ -210,10 +220,20 @@ export function inboundFallbackLine(state, letter) {
   }
   const label = LETTER_REASONS[letter?.reason]?.label;
   const bits = [];
+  if (letter?.meta?.invite) {
+    if (letter.meta.title) bits.push(`邀你同办「${letter.meta.title}」`);
+    if (letter.meta.place?.district) {
+      const place = `${letter.meta.place.district}${letter.meta.place.inner ? `·${letter.meta.place.inner}` : ""}`;
+      bits.push(`应下后在${place}相见`);
+    }
+    if (Number(letter.meta.variant?.deposit) > 0) bits.push(`应下后先付定金${letter.meta.variant.deposit}两`);
+    if (letter.meta.variant?.token) bits.push(`应下后附信物「${letter.meta.variant.token}」`);
+  }
   if (letter?.smithyTrial?.item) bits.push(`寄来试手兵刃「${letter.smithyTrial.item}」`);
   if (letter?.giftItem?.name) bits.push(`随信捎来「${letter.giftItem.name}」`);
   if (Number(letter?.moneyGift) > 0) bits.push(`附碎银${letter.moneyGift}两`);
-  if (letter?.itinerary?.district) bits.push(`约在${letter.itinerary.district}${letter.itinerary.inner ? `·${letter.itinerary.inner}` : ""}相见`);
+  const itineraryFact = formatItineraryFact(letter?.itinerary);
+  if (itineraryFact) bits.push(itineraryFact);
   return `${name}来信${label && letter?.reason !== "chitchat" ? `（${label}）` : ""}${bits.length ? `：${bits.join("，")}` : ""}。信文没能誊出。`;
 }
 
@@ -240,9 +260,14 @@ export function inboundLetterResult(state, letter, aiText, rng = Math.random) {
   const ok = !!aiText?.trim();
   // SMITHY-3 试刀来信：兵刃确定性随信（与 AI 成败无关），不走人情赠礼账；AI 失败落试刀兜底句
   if (letter?.smithyTrial) {
-    // 事实行写实际随信的那把（旧试刀兵刃已退役时换成接替的新兵刃）
+    // 事实行只写实际随信送达的试刀兵刃；未随此分支送达的合信礼不列入，blade 为空时也不虚报
     const blade = smithyTrialGift(letter);
-    const text = ok ? aiText : inboundFallbackLine(state, { ...letter, smithyTrial: { ...letter.smithyTrial, item: blade?.name || letter.smithyTrial.item } });
+    const fallbackLetter = {
+      ...letter,
+      giftItem: null,
+      smithyTrial: blade ? { ...letter.smithyTrial, item: blade.name } : null,
+    };
+    const text = ok ? aiText : inboundFallbackLine(state, fallbackLetter);
     return applyInboundLetter(state, letter, text, { giftItem: blade, skipFavorLedger: true });
   }
   const text = ok ? aiText : inboundFallbackLine(state, letter);

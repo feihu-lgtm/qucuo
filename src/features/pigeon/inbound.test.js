@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyInboundLetter, dueInboundLetters, inboundFallbackLine, markAllLettersRead,
+  applyInboundLetter, dueInboundLetters, inboundFallbackLine, inboundLetterResult, markAllLettersRead,
   npcLetterRule, pickLetterSender, queueInboundLetter, unreadLetterCount, LETTER_TUNE,
 } from "./inbound.js";
+import { questInviteReasons } from "../../domain/rules/letters/questInvite.js";
 
 const base = (over = {}) => ({
   time: 100,
@@ -173,5 +174,123 @@ describe("inboundFallbackLine · 写不成信只记事实", () => {
     });
     expect(line).toBe("元朵朵来信（节令问候）：随信捎来「核桃糕」，附碎银15两，约在鱼定村·溪边小屋相见。信文没能誊出。");
     expect(line).not.toContain("夸她聪明");
+  });
+
+  it("X5 #1：委托邀约信 AI 空白时落差事名、地点与定金/信物，且区分应下定金与随信碎银", () => {
+    const inviteState = base({
+      flags: ["f_main"],
+      varTree: {
+        世界: { 已认识人物: ["元朵朵", "陈狐飞"], 来信待发: [], 来信箱: [], 信件记忆: {} },
+        角色: {
+          元朵朵: { 好感度: 80, 所在地: "鱼定村" },
+          陈狐飞: { 好感度: 80, 所在地: "锦官城" },
+        },
+      },
+    });
+    // 真实 questInviteReasons 产出的邀约应携带 meta.title
+    const reasons = questInviteReasons(inviteState);
+    if (reasons.length) {
+      expect(reasons[0].meta.title).toBeTruthy();
+    }
+    const letter = {
+      id: "letter_in_invite_1",
+      npcName: "陈狐飞",
+      arriveTime: 100,
+      reason: "invite",
+      meta: {
+        questId: "q_test",
+        title: "茶马古道寻货",
+        invite: true,
+        kind: "side",
+        place: { district: "锦官城", inner: "悦来客栈" },
+        variant: { deposit: 30 },
+      },
+    };
+    const res = inboundLetterResult(inviteState, letter, "");
+    const body = res.changes.varTree(inviteState.varTree).世界.来信箱[0].content;
+    expect(body).toContain("茶马古道寻货");
+    expect(body).toContain("锦官城·悦来客栈");
+    expect(body).toContain("应下后先付定金30两");
+    expect(body).not.toContain("附碎银");
+
+    const compLine = inboundFallbackLine(inviteState, {
+      npcName: "元朵朵",
+      reason: "invite",
+      meta: {
+        questId: "q_comp",
+        title: "假地契与少主心",
+        invite: true,
+        kind: "companion",
+        place: { district: "鱼定村", inner: "灶房" },
+        variant: { token: "元朵朵的信物" },
+      },
+    });
+    expect(compLine).toContain("假地契与少主心");
+    expect(compLine).toContain("鱼定村·灶房");
+    expect(compLine).toContain("应下后附信物「元朵朵的信物」");
+  });
+
+  it("X5 #2：急报与丧讯行程不写成「约…相见」，待应约与已定行程区分", () => {
+    const urgentLine = inboundFallbackLine(base(), {
+      npcName: "元朵朵",
+      reason: "urgent",
+      itinerary: { kind: "urgent", district: "锦官城", note: "追踪宿敌黑风煞" },
+    });
+    expect(urgentLine).toContain("急报前往锦官城（追踪宿敌黑风煞）");
+    expect(urgentLine).not.toContain("相见");
+
+    const funeralLine = inboundFallbackLine(base(), {
+      npcName: "老孙",
+      reason: "obituary",
+      itinerary: { kind: "funeral", district: "鱼定村", note: "张屠户吊唁" },
+    });
+    expect(funeralLine).toContain("前往鱼定村（张屠户吊唁）");
+    expect(funeralLine).not.toContain("相见");
+
+    const pendingDate = inboundFallbackLine(base(), {
+      npcName: "元朵朵",
+      reason: "night_date",
+      itinerary: { kind: "date", district: "鱼定村", inner: "老柳树", note: "元朵朵亥时夜约", requireAccept: true },
+    });
+    expect(pendingDate).toContain("待应约");
+  });
+
+  it("X5 #3：合并试刀信 AI 空白时不列未随信送达的固定赠礼，无兵刃时也不虚报", () => {
+    const s = base();
+    const mergedTrial = {
+      id: "letter_in_trial_1",
+      npcName: "铁伯",
+      arriveTime: 100,
+      reason: "smithy_trial",
+      giftItem: { name: "核桃糕", quality: "绿", category: "misc" },
+      smithyTrial: { item: "冷铁砍刀", id: "trial_1" },
+    };
+    const res = inboundLetterResult(s, mergedTrial, "");
+    const nextTree = res.changes.varTree(s.varTree);
+    const body = nextTree.世界.来信箱[0].content;
+    const delivered = nextTree.角色.铁伯.飞鸽[0].giftItem;
+    expect(body).not.toContain("核桃糕");
+    if (delivered) {
+      expect(body).toContain(delivered.name);
+    } else {
+      expect(body).not.toContain("寄来试手兵刃");
+    }
+
+    const noBlade = {
+      id: "letter_in_trial_2",
+      npcName: "铁伯",
+      arriveTime: 100,
+      reason: "smithy_trial",
+      giftItem: { name: "核桃糕", quality: "绿", category: "misc" },
+      smithyTrial: { item: "不存在的试刀名" },
+    };
+    const res2 = inboundLetterResult(s, noBlade, "");
+    const nextTree2 = res2.changes.varTree(s.varTree);
+    const body2 = nextTree2.世界.来信箱[0].content;
+    const delivered2 = nextTree2.角色.铁伯.飞鸽[0].giftItem;
+    expect(body2).not.toContain("核桃糕");
+    if (!delivered2) {
+      expect(body2).not.toContain("寄来试手兵刃");
+    }
   });
 });
