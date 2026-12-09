@@ -690,6 +690,8 @@ export default function DungeonScreen({
 
 // 副本三栏外壳随地宫屏同一懒加载入口出门（门面只开 loadScreen/loadRoster 两个声明入口）。
 export { DungeonLeftColumn as DungeonShellLeft, DungeonRightColumn as DungeonShellRight } from "../shell/DungeonShell.jsx";
+// C5：跑马会期与厨艺大赛的会场宿主随同一懒加载入口出门
+export { VenueScreen as VenueHost } from "./venue/VenueScreen.jsx";
 // 切片 3：盛事仪程界面随地宫屏同一懒加载入口出门（门面只开 loadScreen/loadRoster 两个声明入口）。
 export { CeremonyScreen as CeremonyHost } from "./ceremony/CeremonyScreen.jsx";
 // 切片 2：组织者 8+3 维后台同走这一入口。

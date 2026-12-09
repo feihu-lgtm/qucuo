@@ -22,7 +22,7 @@ describe("activityEntriesAt", () => {
     expect(jin.map((e) => [e.name, e.atHand, e.where])).toEqual([["锦官鬼市", true, ""], ["蜀王府地宫", false, "王府枯井"]]);
   });
 
-  it("盛事只列本据点正在办、界面支持的场次，排在地宫前面", () => {
+  it("盛事只列本据点正在办、界面支持的场次，排在地宫前面；厨艺大赛有了会场外壳，列在盛事之后", () => {
     const varTree = { 世界: { 盛事: {
       wedding_1: running({ couple: ["阿甲", "阿乙"], district: "鱼定村" }),
       funeral_1: running({ kind: "funeral", deceased: "丹增", district: "天都镇" }),
@@ -30,7 +30,8 @@ describe("activityEntriesAt", () => {
       cook_1: running({ kind: "cookoff", district: "鱼定村" }),
     } } };
     const list = activityEntriesAt({ room: { name: "鱼定村" }, innerRoomName: "村口", varTree });
-    expect(list.map((e) => e.key)).toEqual(["ceremony:wedding_1", "dungeon:yuding_market_fair"]);
+    expect(list.map((e) => e.key)).toEqual(["ceremony:wedding_1", "venue:cook_1", "dungeon:yuding_market_fair"]);
+    expect(list[1]).toMatchObject({ kind: "venue", name: "厨艺大赛", venue: { kind: "cookoff", id: "cook_1" } });
     expect(list[0]).toMatchObject({ kind: "ceremony", name: "阿甲、阿乙的喜宴", sub: "开放会场 · 盛事", atHand: true, ceremonyId: "wedding_1" });
   });
 
@@ -48,3 +49,13 @@ describe("ceremonyTitle", () => {
     expect(ceremonyTitle("x", running({ kind: "shou" }))).toBe("寿宴");
   });
 });
+
+describe("跑马会期入口", () => {
+  it("后山平台有正在办的一届会期才列；别处、已散都不列", () => {
+    const pf = (status) => ({ fair: { 3: { status } } });
+    expect(activityEntriesAt({ room: { name: "后山平台" }, paomaFestival: pf("running") }).map((e) => e.key)).toContain("venue:paoma");
+    expect(activityEntriesAt({ room: { name: "后山平台" }, paomaFestival: pf("ended") }).map((e) => e.key)).not.toContain("venue:paoma");
+    expect(activityEntriesAt({ room: { name: "鱼定村" }, paomaFestival: pf("running") }).map((e) => e.key)).not.toContain("venue:paoma");
+  });
+});
+

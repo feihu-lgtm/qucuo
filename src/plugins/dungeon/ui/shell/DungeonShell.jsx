@@ -9,6 +9,7 @@ import { useGameStore } from "../../../../store/gameStore.js";
 import DungeonMapPanel from "../components/DungeonMapPanel.jsx";
 import { ExitConfirm, GearSection, PeopleGroups, SwitchRow, gearSummaryOf } from "./ShellParts.jsx";
 import { CeremonyLeftColumn, CeremonyRightColumn } from "./CeremonyShell.jsx";
+import { VenueLeftColumn, VenueRightColumn } from "./VenueShell.jsx";
 import { dungeonViewOf } from "./dungeonView.js";
 import { useDungeonShell } from "./shellStore.js";
 import "./dungeonShell.css";
@@ -23,6 +24,7 @@ function useShellView() {
 export function DungeonLeftColumn() {
   const mode = useDungeonShell((s) => s.mode);
   if (mode === "ceremony") return <CeremonyLeftColumn />;
+  if (mode === "venue") return <VenueLeftColumn />;
   return <MapLeftColumn />;
 }
 
@@ -92,6 +94,7 @@ function EventSection({ view, run, actions, busy }) {
 export function DungeonRightColumn({ renderGear }) {
   const mode = useDungeonShell((s) => s.mode);
   if (mode === "ceremony") return <CeremonyRightColumn renderGear={renderGear} />;
+  if (mode === "venue") return <VenueRightColumn renderGear={renderGear} />;
   return <MapRightColumn renderGear={renderGear} />;
 }
 

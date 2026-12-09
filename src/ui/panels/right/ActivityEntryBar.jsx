@@ -3,7 +3,7 @@
 // 去处名用人名金、按钮只描金边，朱红只留给「新开」那一粒点（口径同来信未读：点开即消）。
 // 多个活动并存时并排成签条；建筑不在眼前（另一间内层房）只写在哪，不假装能一键进。
 import { useEffect } from "react";
-import { openCeremony, setActiveBuilding, useSessionUi } from "../../../store/sessionUiStore.js";
+import { openCeremony, openVenue, setActiveBuilding, useSessionUi } from "../../../store/sessionUiStore.js";
 import { markActivitySeen } from "../../../store/activitySeenStore.js";
 import { useActivityFresh } from "../../hooks/useActivityFresh.js";
 import "./activityEntry.css";
@@ -56,8 +56,10 @@ export default function ActivityEntryBar() {
   const { entries, freshEntryKeys, district } = useActivityFresh();
   const activeBuildingId = useSessionUi((s) => s.activeBuilding?.id);
   const ceremonyOpenId = useSessionUi((s) => s.ceremonyOpenId);
+  const venueOpen = useSessionUi((s) => s.venueOpen);
   const inside = entries.find((e) => (e.building && e.building.id === activeBuildingId)
-    || (e.ceremonyId && e.ceremonyId === ceremonyOpenId));
+    || (e.ceremonyId && e.ceremonyId === ceremonyOpenId)
+    || (e.venue && venueOpen && e.venue.kind === venueOpen.kind && (e.venue.id || null) === (venueOpen.id || null)));
   const insideKey = inside?.key || null;
 
   // 从左栏建筑、文字指令「进某某」或江湖面进去的也算看过——红点只问「点开过没有」，不问从哪进
@@ -69,6 +71,7 @@ export default function ActivityEntryBar() {
   const enter = (item) => {
     markActivitySeen([item.key]);
     if (item.ceremonyId) openCeremony(item.ceremonyId);
+    else if (item.venue) openVenue(item.venue.kind, item.venue.id);
     else setActiveBuilding(item.building);
   };
   const many = items.length > 1;

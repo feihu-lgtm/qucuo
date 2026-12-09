@@ -56,7 +56,22 @@ function dungeonEntry(b, district, atHand) {
  * 当前据点可入的副本与盛事。盛事排前（限时），地宫按建筑表顺序。
  * dungeonEnabled=false（插件整体禁用）时一条都不给：入口条零占位。
  */
-export function activityEntriesAt({ room, innerRoomName, varTree, dungeonEnabled = true } = {}) {
+// 跑马会期在 state.paomaFestival.fair[第几届] 里（系统态），厨艺大赛是 varTree.世界.盛事 里 cast.kind = cookoff 的一场；
+// 主干只读「在不在办、办在哪」两样，会期与赛程的细节由插件外壳按账出视图
+const PAOMA_DISTRICT = "后山平台";
+function venueEntries(district, varTree, paomaFestival) {
+  const out = [];
+  if (district === PAOMA_DISTRICT && Object.values(paomaFestival?.fair || {}).some((f) => f?.status === "running")) {
+    out.push({ key: "venue:paoma", kind: "venue", name: "跑马会期", sub: "开放会场 · 会期", atHand: true, where: "", venue: { kind: "paoma", id: null } });
+  }
+  for (const [id, cur] of Object.entries(varTree?.世界?.盛事 || {})) {
+    if (cur?.status !== "running" || cur?.cast?.kind !== "cookoff" || cur?.cast?.district !== district) continue;
+    out.push({ key: `venue:${id}`, kind: "venue", name: "厨艺大赛", sub: "开放会场 · 赛事", atHand: true, where: "", venue: { kind: "cookoff", id } });
+  }
+  return out;
+}
+
+export function activityEntriesAt({ room, innerRoomName, varTree, paomaFestival = null, dungeonEnabled = true } = {}) {
   const district = room?.name;
   if (!district || !dungeonEnabled) return [];
   const here = new Set(visibleBuildingsAt(district, innerRoomName).map((b) => b.id));
@@ -69,5 +84,5 @@ export function activityEntriesAt({ room, innerRoomName, varTree, dungeonEnabled
       key: `ceremony:${id}`, kind: "ceremony", name: ceremonyTitle(id, cur),
       sub: "开放会场 · 盛事", atHand: true, where: "", ceremonyId: id,
     }));
-  return [...ceremonies, ...dungeons];
+  return [...ceremonies, ...venueEntries(district, varTree, paomaFestival), ...dungeons];
 }
