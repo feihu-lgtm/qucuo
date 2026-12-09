@@ -169,6 +169,10 @@ export function rollParley(active, odds) {
 // ── 借刀：请在场旁人替你出手。成算看魅力、智谋（说服）、对方对你的好感、对方与恶徒的品阶差；
 // 每人只掷一次，掷不中可以当面说服一回（对话不耗时辰，说服界面同任务说服）；说动之后，
 // 或看他出手（确定性当场一架，你观战），或与他同去（他作临时随从上阵，不听你调遣）。
+// 借刀不请恶人：名号或来历写明是恶汉、泼皮、恶霸、勒索收过路费之流的，不进名单（Devin Review：
+// 天都镇口的赫连铸没有恶人标记，isVillain 漏掉他）。只看名号与来历，不看性格，免得误筛「嫉恶如仇」。
+const BORROW_BAD_RE = /恶汉|泼皮|无赖|恶霸|地痞|混混|打手|勒索|收过路费|拦路/;
+const badForBorrow = (n) => BORROW_BAD_RE.test(`${n?.title || ""} ${n?.brief || ""}`);
 export function borrowCandidates(state, active) {
   if (!active) return [];
   if (active.district !== state?.room?.name || (active.inner ?? null) !== (state?.innerRoomName ?? null)) return [];
@@ -179,7 +183,7 @@ export function borrowCandidates(state, active) {
   const tried = active.borrow || {};
   return npcs
     .filter((n) => eligible(n) && n.name !== active.perp && n.name !== active.victim && !(active.members || []).includes(n.name)
-      && !isMinor(n) && !n.beast && !isVillain(n)
+      && !isMinor(n) && !n.beast && !isVillain(n) && !badForBorrow(n)
       && isNpcVisibleInInnerRoom(active.district, active.inner ?? null, n))
     .map((n) => {
       const aff = Number(state?.varTree?.角色?.[n.name]?.好感度) || 0;

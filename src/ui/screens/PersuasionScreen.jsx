@@ -31,9 +31,13 @@ export default function PersuasionScreen({ persuade, apiCfg, ownedFlags = [], pl
   const settledRef = useRef(false);
   const timerRef = useRef(null);
 
-  useEffect(() => () => {
-    settledRef.current = true;
-    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+  // 开发模式下 Strict Mode 会把挂载效果重放一遍：挂载时复位，卸载时才封口（Devin Review）
+  useEffect(() => {
+    settledRef.current = false;
+    return () => {
+      settledRef.current = true;
+      if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+    };
   }, []);
   useEffect(() => { scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight); }, [turns, busy]);
   useEffect(() => { inputRef.current?.focus(); }, [done]);

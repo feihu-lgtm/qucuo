@@ -137,3 +137,16 @@ describe("借刀", () => {
     expect(borrowCandidates(st, innerActive)).toEqual([]);
   });
 });
+
+describe("借刀不请恶人", () => {
+  it("赫连铸（镇口收过路费的恶汉）不进名单，嫉恶如仇的侠客照常在", async () => {
+    const { borrowCandidates } = await import("./streetCrime.js");
+    const act = { id: "c9", since: 1, perp: "过路恶徒", victim: "商客", district: "天都镇", inner: null };
+    const st = { char: { special: {} }, varTree: {}, room: { name: "天都镇", npcs: [
+      { name: "过路恶徒" }, { name: "商客" },
+      { name: "赫连铸", levelCap: 2, brief: "堵在镇口收过路费的恶汉", personality: "欺软怕硬，嘴臭，仗着一身蛮力横行" },
+      { name: "侠客甲", levelCap: 2, brief: "嫉恶如仇的游侠" },
+    ] } };
+    expect(borrowCandidates(st, act).map((c) => c.name)).toEqual(["侠客甲"]);
+  });
+});
