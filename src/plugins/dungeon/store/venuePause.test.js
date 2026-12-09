@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { gameStore } from "../../../store/gameStore.js";
 import { startMapRun } from "../rules/mapRun.js";
-import { normalizeDungeonStore } from "../rules/engine.js";
+import { getGameDayFromTime, normalizeDungeonStore } from "../rules/engine.js";
 import { pauseVenueRun, pausedVenueRun, persistActiveDungeonMapRun, persistDungeonWorld, resumeVenueRun } from "./dungeonWrites.js";
 import { settleMapRun } from "../features/logic.js";
 
@@ -75,4 +75,18 @@ describe("村口大集暂离 · 复审", () => {
     const res = settleMapRun(gameStore.getState(), { ...store().active, status: "retreated" });
     expect(res.changes.dungeonRun.worlds["村口大集"].unlockedExits).toEqual([]);
   });
+
+  it("复审：续上旧图那一趟走完，新图也按当天散集、次日换图到期", () => {
+    gameStore.setState({ time: 240, dungeonRun: { active: null, worlds: { 村口大集: { districtKey: "村口大集", seed: "旧的一天", unlockedExits: [], expiresAtDay: 11 } } } });
+    const fair = { ...boughtAtFair() };
+    pauseVenueRun("村口大集", fair, {});
+    persistDungeonWorld(store(), "村口大集", { districtKey: "村口大集", seed: "新的一天", unlockedExits: [], expiresAtDay: 17 });
+    const back = resumeVenueRun("村口大集");
+    persistActiveDungeonMapRun("村口大集", { ...back, step: back.step + 1 }, {});
+    const due = getGameDayFromTime(240) + 1;
+    expect(store().worlds["村口大集"].expiresAtDay).toBe(due);
+    const res = settleMapRun(gameStore.getState(), { ...store().active, status: "retreated" });
+    expect(res.changes.dungeonRun.worlds["村口大集"].expiresAtDay).toBe(due);
+  });
 });
+
