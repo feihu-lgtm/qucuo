@@ -581,6 +581,16 @@
   color: var(--text);
   font-size: var(--fs-md);
 }
+/* 任务面这一眼里新出现或推进了一段的卡片：标题后一粒朱砂，同来信未读点 */
+.quest-card-fresh {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: 0.45em;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .quest-card-count {
   color: var(--text-dim);
   font-size: var(--fs-xs);
