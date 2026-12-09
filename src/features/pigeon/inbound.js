@@ -206,7 +206,9 @@ function formatItineraryFact(it) {
   if (!it?.district) return null;
   const loc = `${it.district}${it.inner ? `·${it.inner}` : ""}`;
   const note = String(it.note || "").trim();
-  if (it.kind === "urgent") return `急报前往${loc}${note ? `（${note}）` : ""}`;
+  if (it.kind === "urgent") return it.requireAccept
+    ? `应下后前往${loc}${note ? `（${note}）` : ""}`
+    : `急报前往${loc}${note ? `（${note}）` : ""}`;
   if (it.kind === "funeral") return `前往${loc}${note ? `（${note}）` : ""}`;
   if (it.requireAccept) return `邀约在${loc}${note ? `（${note}）` : ""}相见（待应约）`;
   return `约在${loc}相见${note ? `（${note}）` : ""}`;

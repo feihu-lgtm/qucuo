@@ -231,6 +231,14 @@ describe("inboundFallbackLine · 写不成信只记事实", () => {
   });
 
   it("X5 #2：急报与丧讯行程不写成「约…相见」，待应约与已定行程区分", () => {
+    const duelChallengeLine = inboundFallbackLine(base(), {
+      npcName: "无名侠客",
+      reason: "anon_challenge",
+      itinerary: { kind: "urgent", district: "锦官城", inner: "城西破庙", note: "无名约斗", requireAccept: true },
+    });
+    expect(duelChallengeLine).toContain("应下后前往锦官城·城西破庙（无名约斗）");
+    expect(duelChallengeLine).not.toContain("急报前往");
+
     const urgentLine = inboundFallbackLine(base(), {
       npcName: "元朵朵",
       reason: "urgent",
