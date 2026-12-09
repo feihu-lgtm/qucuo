@@ -56,16 +56,20 @@ function readFavor(state = {}) {
   return Number.isFinite(fromVarTree) ? fromVarTree : 0;
 }
 
+const hasFlag = (flags, name) => (Array.isArray(flags) ? flags.includes(name) : !!flags?.[name]);
+
 export function isDuoduoStage1Done(flags = {}) {
-  return !!(flags?.comp_quest_yuanduoduo_A || flags?.comp_quest_yuanduoduo_B || flags?.[DUODUO_TRUE_HEIR_FLAG]);
+  return hasFlag(flags, "comp_quest_yuanduoduo_A")
+    || hasFlag(flags, "comp_quest_yuanduoduo_B")
+    || hasFlag(flags, DUODUO_TRUE_HEIR_FLAG);
 }
 
 export function isDuoduoStage2Done(flags = {}) {
-  return !!flags?.[DUODUO_STAGE2_DONE_FLAG];
+  return hasFlag(flags, DUODUO_STAGE2_DONE_FLAG);
 }
 
 export function isDuoduoStage3Done(flags = {}, varTree = null) {
-  return !!flags?.[DUODUO_STAGE3_DONE_FLAG] || varTree?.世界?.定情?.[DUODUO_COMPANION_ID]?.tier === "soulmate";
+  return hasFlag(flags, DUODUO_STAGE3_DONE_FLAG) || varTree?.世界?.定情?.[DUODUO_COMPANION_ID]?.tier === "soulmate";
 }
 
 // 判定元朵朵当前是否随行（active 或 reserve）
@@ -84,7 +88,7 @@ export function readDuoduoHeistMethod(state = {}) {
     const found = records.find((e) => e?.id === DUODUO_HEIST_EVENT_ID && DUODUO_HEIST_METHODS.includes(e?.heistMethod));
     if (found) return found.heistMethod;
   }
-  const flagMethod = state.flags?.[DUODUO_HEIST_METHOD_FLAG];
+  const flagMethod = Array.isArray(state.flags) ? null : state.flags?.[DUODUO_HEIST_METHOD_FLAG];
   return DUODUO_HEIST_METHODS.includes(flagMethod) ? flagMethod : null;
 }
 
@@ -97,7 +101,7 @@ export function evaluateDuoduoStage1(state = {}) {
     reasons.push("该随从个人支线已完结");
   }
   const hasItemOrFlag = (quest.requiresAnyItemOrFlag || []).some((k) =>
-    !!flags[k] || (state.inventory || []).some((it) => (typeof it === "string" ? it : it?.name) === k),
+    hasFlag(flags, k) || (state.inventory || []).some((it) => (typeof it === "string" ? it : it?.name) === k),
   );
   if (!hasItemOrFlag) {
     reasons.push(`需持有或见过: ${(quest.requiresAnyItemOrFlag || []).join(" / ")}`);
@@ -242,7 +246,7 @@ export function getDuoduoRomanceHintState(state = {}) {
     };
   }
   const flags = state.flags || {};
-  const alreadySent = !!flags[DUODUO_HINT_SENT_FLAG];
+  const alreadySent = hasFlag(flags, DUODUO_HINT_SENT_FLAG);
   const now = Number.isFinite(state.time) ? state.time : 0;
   const eligibleSince = Number.isFinite(state.eligibleSince) ? state.eligibleSince : 0;
   const delayMet = (now - eligibleSince) >= (quest.hintTriggerDelayHours ?? 1);
@@ -358,7 +362,7 @@ export function getDuoduoQuestStageStatus(state = {}) {
     trueEyeActive: hasCompanionPerk(state.companionState, flags, DUODUO_TRUE_EYE_PERK_ID),
     effectiveSevenDims: resolveEffectiveSevenDims(DUODUO_COMPANION_ID, flags),
     heistMethod: readDuoduoHeistMethod(state),
-    cgReady: cgCheck.ready || !!flags[DUODUO_CG_READY_FLAG],
+    cgReady: cgCheck.ready || hasFlag(flags, DUODUO_CG_READY_FLAG),
     cgId: DUODUO_CG_ID,
     soulmate: stage3Done,
     bondRecord: state.varTree?.世界?.定情?.[DUODUO_COMPANION_ID] || null,
