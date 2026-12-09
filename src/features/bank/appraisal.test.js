@@ -26,4 +26,10 @@ describe("当铺鉴宝", () => {
     expect(res.settle).toContain(expected.item.name);
     expect(unidentifiedIn(res.changes.inv)).toHaveLength(0);
   });
+
+  it("议价按生效智谋：装备加了智谋，盲价跟着降", () => {
+    const base = pawnBlindShelf(st(), "锦官城")[0].buyPrice;
+    const smart = pawnBlindShelf(st(), "锦官城", { special: { 气运: 7, 悟性: 6, 智谋: 10 } })[0].buyPrice;
+    expect(smart).toBeLessThan(base);
+  });
 });

@@ -54,12 +54,19 @@ describe("鉴定结果", () => {
 });
 
 describe("真眼与盲盒", () => {
-  it("真眼只认特质 id：随行同伴带着才算，留守的不算", () => {
-    const comp = (extra) => ({ companionState: { d: { unlocked: true, label: "元朵朵", data: { perkIds: { eye: "cp_duoduo_true_eye" } }, ...extra } } });
-    expect(hasTrueEye(comp({}))).toBe(true);
-    expect(hasTrueEye(comp({ stationed: { district: "鱼定村" } }))).toBe(false);
-    expect(hasTrueEye({ char: { perks: ["cp_duoduo_true_eye"] } })).toBe(true);
+  it("真眼走同伴特质表：表里还没登记 cp_duoduo_true_eye 时谁带着都不算（X7 登记后自动生效）", () => {
+    const comp = { companionState: { d: { unlocked: true, active: true, label: "元朵朵", data: { perkIds: { eye: "cp_duoduo_true_eye" } } } } };
+    expect(hasTrueEye(comp)).toBe(false);
     expect(hasTrueEye({})).toBe(false);
+  });
+
+  it("盲盒出货不出任务要件、信物与钥匙（转经铜钥顶不了白塔门锁）", () => {
+    for (let i = 0; i < 300; i++) {
+      const got = appraiseItem(box(`unid_q_${i}`, 2 + (i % 4), ["antique_gear", "jade_accessory", "curio_misc"][i % 3]), EXPERT);
+      const tags = CATALOG_INDEX[got.item.name].tags || [];
+      expect(tags.filter((t) => ["任务", "信物", "钥匙", "镇店"].includes(t)), got.item.name).toEqual([]);
+      expect(got.item.name).not.toBe("转经铜钥");
+    }
   });
 
   it("每城每日 2~4 件，同日重算一致，换日换一批；银根紧时盲价跟着涨", () => {

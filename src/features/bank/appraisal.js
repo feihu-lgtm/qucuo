@@ -2,18 +2,23 @@
 // 鉴定结果由 domain/rules/economy/appraisal.js 的纯函数定，这里只做闸与落账；说书人照事实行写朝奉的话。
 import { APPRAISAL_FEE, QUALITY, appraiseItem, hasTrueEye, pawnBlindBoxes } from "../../domain/rules/economy/appraisal.js";
 import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
+import { selectEffectiveStats } from "../stats/logic.js";
 
 const noOp = (text) => ({ logs: text ? [{ t: "sys", text: `  ${text}` }] : [] });
 const boughtFlag = (id) => `pawn_blind_bought:${id}`;
 const dayOf = (time) => Math.floor((Number(time) || 0) / 24);
-const witOf = (state) => state?.char?.special?.智谋 ?? 5;
+// 议价与鉴定都按生效七维（装备、增益都算），与势力铺买货同一口径（Devin Review，PR 1003）
+export const effectiveSpecialOf = (state) => {
+  try { return selectEffectiveStats(state)?.effectiveSpecialNow || state?.char?.special || {}; } catch { return state?.char?.special || {}; }
+};
 
 /** 此刻这家当铺摆着的绝当盲盒（已买走的不再摆），价钱带智谋议价 */
-export function pawnBlindShelf(state, district) {
+export function pawnBlindShelf(state, district, { special = null } = {}) {
   const flags = state?.flags || [];
+  const wit = (special || effectiveSpecialOf(state))?.智谋 ?? 5;
   return pawnBlindBoxes(district, dayOf(state?.time))
     .filter((b) => !flags.includes(boughtFlag(b.id)))
-    .map((b) => ({ ...b, buyPrice: discountedBuyPrice(b.buyPrice, witOf(state)) }));
+    .map((b) => ({ ...b, buyPrice: discountedBuyPrice(b.buyPrice, wit) }));
 }
 
 /** 背包里还没鉴定的东西 */
@@ -42,7 +47,7 @@ export function appraiseAtPawn(state, itemId) {
   if (money < APPRAISAL_FEE) return noOp(`鉴定要 ${APPRAISAL_FEE} 两茶水钱。`);
   const raw = state.inv[at];
   const trueEye = hasTrueEye(state);
-  const res = appraiseItem(raw, state?.char?.special || {}, { trueEye });
+  const res = appraiseItem(raw, effectiveSpecialOf(state), { trueEye });
   if (!res) return noOp("这件东西朝奉也看不出门道。");
   const inv = [...state.inv.slice(0, at), res.item, ...state.inv.slice(at + 1)];
   return {

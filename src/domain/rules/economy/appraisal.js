@@ -5,6 +5,8 @@
 // 元朵朵《少主真眼》只按特质 id 认（cp_duoduo_true_eye），不 import 支线文件。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { CATALOG_INDEX, makeNamedItem } from "../../data/items/catalog.js";
+import { COMPANION_PERKS } from "../../data/character/perks.js";
+import { getActiveCompanionPerks } from "../character/perks.js";
 
 export const QUALITY = Object.freeze(["白", "绿", "蓝", "紫", "橙", "红"]);
 export const TRUE_EYE_PERK = "cp_duoduo_true_eye";
@@ -25,11 +27,19 @@ export function appraisalParams(special = {}, { trueEye = false } = {}) {
   return { S, shift, sigma };
 }
 
-/** 玩家队里有没有《少主真眼》：玩家自己的特质，或随行（未留守）同伴身上的特质 */
+/**
+ * 玩家队里有没有《少主真眼》。走同伴特质的同一套解析（出战与替补两人、按支线旗标认分支），
+ * 不另认一份：X7（PR 997）在特质表里登记 cp_duoduo_true_eye 并在第一段支线结算时落旗标，
+ * 这里就自动生效；特质表里还没有这一条时一律为 false（Devin Review，PR 1003）。
+ */
 export function hasTrueEye(state = {}) {
-  if ([].concat(state?.char?.perks || []).includes(TRUE_EYE_PERK)) return true;
-  return Object.values(state?.companionState || {}).some((c) => c?.unlocked && !c?.stationed
-    && ([].concat(c?.perks || []).includes(TRUE_EYE_PERK) || Object.values(c?.data?.perkIds || {}).includes(TRUE_EYE_PERK)));
+  const def = COMPANION_PERKS.find((p) => p.id === TRUE_EYE_PERK);
+  if (!def) return false;
+  const flags = Object.fromEntries((state?.flags || []).map((f) => [f, true]));
+  if (getActiveCompanionPerks(state?.companionState || {}, flags).some((p) => p.id === TRUE_EYE_PERK)) return true;
+  // 真眼若登记成不属于 base / branchA / branchB 的第四档：同伴在队、旗标已落即生效
+  const inParty = getActiveCompanionPerks(state?.companionState || {}, {}).some((p) => p.companionId === def.companionId);
+  return inParty && (!def.requiresFlag || Boolean(flags[def.requiresFlag]));
 }
 
 function gaussian(rng) {
@@ -53,10 +63,13 @@ const POOL_CATEGORIES = Object.freeze({
   curio_misc: ["misc"],
   skill_fragment: ["misc"],
 });
+const NOT_LOOT_TAGS = new Set(["任务", "信物", "钥匙", "镇店", "秘籍", "令牌"]);
 const CANDIDATES = (() => {
   const out = {};
   for (const [name, e] of Object.entries(CATALOG_INDEX)) {
     if (!e?.category || !e?.quality || e.noShopRandom || e.scrollId || e.uniqueArtifact || e.unsellable || e.questProp) continue;
+    // 任务要件、信物、钥匙、镇店货不进当铺盲盒：转经铜钥之类拿去能顶任务门锁（Devin Review，PR 1003）
+    if ((e.tags || []).some((t) => NOT_LOOT_TAGS.has(t))) continue;
     (out[`${e.category}|${e.quality}`] ||= []).push(name);
   }
   for (const k of Object.keys(out)) out[k].sort();

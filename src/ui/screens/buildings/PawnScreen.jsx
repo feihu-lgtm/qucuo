@@ -47,17 +47,18 @@ function AppraiseTab({ shelf, unknown, money, eye, onBuy, onAppraise }) {
 }
 
 // 当铺：质押物品换银两，可以赎回
-export default function PawnScreen({ building, char, inv, pledgedItems, onClose, inline, onPledge, onRedeem, time = 0, flags = [], companionState = {}, onBuyBlind, onAppraise }) {
+export default function PawnScreen({ building, char, inv, pledgedItems, onClose, inline, onPledge, onRedeem, time = 0, flags = [], companionState = {}, onBuyBlind, onAppraise, effectiveSpecial = null }) {
   const [tab, setTab] = useState("pledge");
   const money = char.money || 0;
 
   const pawnable = inv.filter(i => typeof i === "object" && !i.equipped && i.sellPrice && !i.unidentified);
   const district = building?.district || "";
   const appraiseState = { time, flags, char, inv, companionState };
-  const shelf = pawnBlindShelf(appraiseState, district);
+  const shelf = pawnBlindShelf(appraiseState, district, { special: effectiveSpecial });
   const unknown = unidentifiedIn(inv);
   const trueEye = hasTrueEye(appraiseState);
-  const eye = { ...appraisalParams(char?.special || {}, { trueEye }), trueEye };
+  // 眼力按生效七维显示（装备、增益都算），与鉴定结算同一份
+  const eye = { ...appraisalParams(effectiveSpecial || char?.special || {}, { trueEye }), trueEye };
   const lens = useBuildingLens(building);
   const note = pawnNote(lens);
 
