@@ -27,12 +27,14 @@ const text = () => host.textContent;
 const click = (el) => act(() => { el.click(); });
 const byText = (sel, t) => [...host.querySelectorAll(sel)].find((el) => el.textContent.includes(t));
 
-afterEach(() => { act(() => root?.unmount()); host?.remove(); });
+afterEach(() => { if (root) act(() => root.unmount()); root = null; host?.remove(); });
 
 describe("专属浪漫 CG", () => {
   it("默认方案 A：开场在瑶池，翻页走到抢婚回忆（按 force），再到问话与选项", () => {
     mount();
-    expect(host.querySelector("[data-testid=live-stage]")).toBeTruthy();
+    // jsdom 没有 WebGL：只垫静态首图，不挂动态层，舞台不会是一片空白（Devin Review，PR 1005）
+    expect(host.querySelector(".cg-backdrop")).toBeTruthy();
+    expect(host.querySelector("[data-testid=live-stage]")).toBeNull();
     expect(text()).toContain("热泉的水汽漫过石栏");
     click(host.querySelector(".cg-beat"));
     expect(text()).toContain("铁伯");
@@ -85,3 +87,30 @@ describe("专属浪漫 CG · 点原画空白处", () => {
     expect(text()).toContain("铁伯");
   });
 });
+
+describe("复审（PR 1005）：焦点与读屏", () => {
+  it("打开时焦点进到工具条；收尾后焦点还给打开它的按钮；Esc 也能收尾", () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const onClose = vi.fn();
+    mount({ onClose });
+    expect(host.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement.className).toBe("cg-tool");
+    act(() => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(onClose).toHaveBeenCalled();
+    act(() => root.unmount());
+    root = null;
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it("正文单独一块、随翻页播报；翻页按钮指向这块正文", () => {
+    mount();
+    const passage = host.querySelector(".cg-passage");
+    expect(passage.getAttribute("aria-live")).toBe("polite");
+    expect(passage.textContent).toContain("热泉的水汽漫过石栏");
+    expect(host.querySelector(".cg-beat").getAttribute("aria-describedby")).toBe(passage.id);
+  });
+});
+

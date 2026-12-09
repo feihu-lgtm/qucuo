@@ -22,3 +22,11 @@
 .cg-gallery-label { color: var(--text-sub); font-size: var(--fs-xs); }
 .cg-gallery-btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--gold); border-radius: 2px; background: transparent; color: var(--gold); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .cg-player * { transition: none !important; animation: none !important; } }
+
+/* 复审（PR 1005）：瑶池舞台垫一张静态首图，动态层同构图叠在上面；正文与翻页按钮分开，读屏读得到正文 */
+.cg-stage-root { position: absolute; inset: 0; }
+.cg-backdrop { position: absolute; }
+.cg-beat-wrap { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: 2px; background: var(--ink-overlay); }
+.cg-passage { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 4px; }
+.cg-beat-wrap .cg-beat { border: 0; background: transparent; padding: 4px 20px 12px; align-items: flex-end; min-height: 44px; }
+.cg-beat:disabled { cursor: default; }
