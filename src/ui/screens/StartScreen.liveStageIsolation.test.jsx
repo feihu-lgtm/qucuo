@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 回归（Devin Review）：首页元朵朵花池动态层是可选 chunk。它加载失败时只撤掉这一层：
 // 不触发 preloadErrorFallback 整页刷新、不冒泡到全局 ErrorBoundary，主菜单照常可用；
-// 不需要动态层（初始即色版、开了减少动效、没有 WebGL）时根本不去拉这个 chunk。
+// 不需要动态层（初始即 sensual、开了减少动效、没有 WebGL）时根本不去拉这个 chunk。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 describe("不需要动态层时不拉可选 chunk", () => {
-  it("初始即色版：不加载；切回不色才加载", async () => {
+  it("初始即 sensual：不加载", async () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "sensual");
     mount(props());
     await flush();
@@ -83,7 +83,7 @@ describe("不需要动态层时不拉可选 chunk", () => {
 });
 
 describe("可选 chunk 加载失败", () => {
-  it("不整页刷新、不进全局崩溃页，静态首图在，主菜单与「色 / 不色」全部可用", async () => {
+  it("不整页刷新、不进全局崩溃页，静态首图在，主菜单与「切换」按钮全部可用", async () => {
     const p = props();
     mount(p);
     await waitUntil(() => chunk.loads === 1);
@@ -99,9 +99,10 @@ describe("可选 chunk 加载失败", () => {
     expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
     act(() => btn("退出").click());
     expect(p.onExit).toHaveBeenCalledTimes(1);
-    act(() => host.querySelector('.start-bg-toggle-btn[data-mode="sensual"]').click());
+    act(() => host.querySelector("button.start-bg-toggle").click());
     expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("sensual");
-    act(() => host.querySelector('.start-bg-toggle-btn[data-mode="classic"]').click());
+    act(() => host.querySelector("button.start-bg-toggle").click());
+    expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("classic");
     await flush();
     expect(reload).not.toHaveBeenCalled();
     act(() => btn("开始游戏").click());
