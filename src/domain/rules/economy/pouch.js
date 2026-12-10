@@ -8,6 +8,7 @@
 import { POUCH_ZONE_BY_NAME } from "../../data/items/ingredients.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
 import { calendarOf } from "../time/calendar.js";
+import { evaluateAging, isDarkOrCompostItem, isPreservedItem } from "../kitchen/preservation.js";
 
 export const POUCH_ZONES = Object.freeze(["调料", "肉", "鱼", "菜", "主食", "基底与曲", "其他"]);
 export const POUCH_BASE_CAPACITY = 40;
@@ -55,9 +56,11 @@ export function pouchCapacity(inv) {
   return POUCH_BASE_CAPACITY + Object.entries(POUCH_EXPANSIONS).reduce((s, [n, add]) => s + (names.has(n) ? add : 0), 0);
 }
 
-export function shelfDaysOf(item) {
+export function shelfDaysOf(item, options = {}) {
   const zone = pouchZoneOf(item);
   const name = nameOf(item);
+  if (isPreservedItem(item, options)) return null;
+  if (!isDarkOrCompostItem(item) && item?.perishable !== true && CATALOG_INDEX[name]?.perishable === false) return null;
   if (!zone || KEEPS.has(name) || tagsOf(item).includes("腌卤")) return null;
   // 单件覆盖优先（COOK-8）：物件自带 shelfDays（奇珍母版 fingerprint，如高原奶酥 5/秘境灵果 7）
   // 压过分区默认——珍稀物料性各异，zone 一刀切会错账。
@@ -78,8 +81,13 @@ export const dayOfTime = (time) => calendarOf(Number(time) || 0).day;
 
 // 新鲜度：{ state: 不坏 | 新鲜 | 不新鲜 | 馊了, daysLeft }；daysLeft 是到下一档还剩几天。
 // extraDays：COOK-12 厨艺功法的随身保鲜延长（缺省 0，逐字不变）
-export function freshnessOf(item, day, extraDays = 0) {
-  const base = shelfDaysOf(item);
+export function freshnessOf(item, day, extraDays = 0, options = {}) {
+  if (isDarkOrCompostItem(item) && item?.spoiled === true) return { state: "馊了", daysLeft: 0 };
+  if (isPreservedItem(item, options)) {
+    const aging = evaluateAging(item, day);
+    return aging ? { state: "不坏", daysLeft: null, aging } : { state: "不坏", daysLeft: null };
+  }
+  const base = shelfDaysOf(item, options);
   if (base == null) return { state: "不坏", daysLeft: null };
   const shelf = base + Math.max(0, Number(extraDays) || 0);
   const born = Number(item?.bornDay);
@@ -97,7 +105,7 @@ const Q_RANK = { 红: 6, 橙: 5, 紫: 4, 蓝: 3, 绿: 2, 白: 1 };
 
 // 把背包拆成食材袋与普通包袱：按背包顺序数，前 capacity 份进袋，多的留在包袱（overflow）。
 // 袋里同名同品阶同新鲜度叠一格，高品阶、★ 奇珍、快坏的排前面。
-export function pouchView(inv, day) {
+export function pouchView(inv, day, options = {}) {
   const list = Array.isArray(inv) ? inv : [];
   const capacity = pouchCapacity(list);
   const inPouch = [];
@@ -112,7 +120,7 @@ export function pouchView(inv, day) {
   });
   const cells = new Map();
   for (const { item, index } of inPouch) {
-    const fresh = freshnessOf(item, day);
+    const fresh = freshnessOf(item, day, 0, options);
     const quality = (typeof item === "object" && item?.quality) || "白";
     const key = `${nameOf(item)}|${quality}|${fresh.state}|${fresh.daysLeft ?? "x"}`;
     const cell = cells.get(key);
@@ -147,11 +155,12 @@ export const pouchFreshnessRule = {
   run(state) {
     const day = dayOfTime(state.time);
     const inv = state.inv || [];
-    if (!inv.some((it) => typeof it === "object" && it && shelfDaysOf(it) != null && !Number.isFinite(Number(it.bornDay)))) return null;
+    const opts = { perishable: state?.perishable };
+    if (!inv.some((it) => typeof it === "object" && it && shelfDaysOf(it, opts) != null && !Number.isFinite(Number(it.bornDay)))) return null;
     return {
       changes: {
         inv: (prev) => (prev || []).map((it) => (
-          typeof it === "object" && it && shelfDaysOf(it) != null && !Number.isFinite(Number(it.bornDay))
+          typeof it === "object" && it && shelfDaysOf(it, opts) != null && !Number.isFinite(Number(it.bornDay))
             ? { ...it, bornDay: day } : it
         )),
       },

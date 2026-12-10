@@ -7,6 +7,7 @@ import { dayOfTime } from "../economy/pouch.js";
 import { homesteadHouseOf } from "../map/homestead.js";
 import { makeNamedItem } from "../../data/items/catalog.js";
 import { aggregateCulinaryArtCookMods, learnCulinaryArt, manualOf } from "./culinaryManuals.js";
+import { agingKindOf, applyQualitySteps, evaluateAging } from "./preservation.js";
 
 export const CELLAR_PATH = "酒窖";
 export const DISTILLER_ITEM = "锦官城蒸馏器";
@@ -168,8 +169,13 @@ export function probeCellarUp(state, { tankId } = {}) {
   return PASS;
 }
 
-// 产物定质：逾期 1-2 天降一档；3 天及以上早已酸败（world rule 转 spoiled）。
+// 产物定质：perishable: false 或显式坛藏/老卤/晾腊工艺永不酸败降质，支持越陈越香；
+// 其余旧坛维持逾期 1-2 天降一档、3 天及以上酸败。
 export function harvestQualityOf(tank, day) {
+  if (tank?.perishable === false || agingKindOf(tank) !== null) {
+    const aging = evaluateAging({ ...tank, agingKind: agingKindOf(tank) || "坛藏" }, day);
+    return { spoiled: false, degraded: false, aged: true, aging };
+  }
   const overdue = day - tank.dueDay;
   if (overdue >= OVERDUE_SPOIL_DAYS) return { spoiled: true };
   if (overdue >= OVERDUE_DEGRADE_DAYS) return { degraded: true };
@@ -192,6 +198,11 @@ export function harvestTank(state, tankId, day) {
   const spoiled = q.spoiled || tank.state === "spoiled";
   const item = makeNamedItem(spoiled ? "酸败酒" : recipe.result) || { name: spoiled ? "酸败酒" : recipe.result, category: "misc" };
   if (!spoiled && q.degraded) item.quality = QUALITY_DOWN[item.quality] || "白";
+  if (!spoiled && q.aged) {
+    if (q.aging?.qualitySteps > 0) item.quality = applyQualitySteps(item.quality, q.aging.qualitySteps);
+    item.perishable = false;
+    item.aging = q.aging;
+  }
   // COOK-12：陈酿品质点满 10 升一档（打狗搅曲催酿棍、琼隆古窖封坛术等），酸败不升
   if (!spoiled && (aggregateCulinaryArtCookMods(state.varTree).brewQuality || 0) >= BREW_QUALITY_STEP) item.quality = QUALITY_UP[item.quality] || item.quality;
   return { tank, recipe, item, spoiled };
@@ -232,6 +243,7 @@ function planTick(varTree, day, tends) {
   for (const tank of cur.tanks) {
     if (tank.state === "brewing" || tank.state === "mature") {
       const overdue = day - tank.dueDay;
+      const preservedTank = tank.perishable === false || agingKindOf(tank) !== null;
       if (overdue >= 0 && tends) {
         // 苏唐在队/留守：到期即自动起酒（跨多日跳天也照起，按实际逾期判降质），绝不令错期酸败
         const recipe = recipeOf(tank.recipeId);
@@ -239,13 +251,18 @@ function planTick(varTree, day, tends) {
           const q = harvestQualityOf(tank, day);
           const item = makeNamedItem(recipe.result) || { name: recipe.result, category: "misc" };
           if (q.degraded) item.quality = QUALITY_DOWN[item.quality] || "白";
+          if (q.aged) {
+            if (q.aging?.qualitySteps > 0) item.quality = applyQualitySteps(item.quality, q.aging.qualitySteps);
+            item.perishable = false;
+            item.aging = q.aging;
+          }
           autoItems.push(item);
           changed = true;
           continue;
         }
       }
       if (!tends) {
-        if (overdue >= OVERDUE_SPOIL_DAYS) {
+        if (!preservedTank && overdue >= OVERDUE_SPOIL_DAYS) {
           tanks.push({ ...tank, state: "spoiled" });
           changed = true;
           continue;
