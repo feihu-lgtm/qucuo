@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 首页元朵朵花池双版首图（默认 classic）+ 右下单个「切换」按钮 + 点「开始游戏」全屏开场原片。
+// 首页三态画面（默认 classic 元朵朵花池清雅版 → sensual → yuwei 余味夜窗）+ 右下单个「切换」按钮 + 点「开始游戏」全屏开场原片。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -8,7 +8,7 @@ import StartScreen from "./StartScreen.jsx";
 import CharacterCreate from "./CharacterCreate.jsx";
 import StartIntro, { playWithMutedFallback } from "./StartIntro.jsx";
 import {
-  DEFAULT_START_BG_MODE, START_BG_MODE_KEY, readStartBgMode, startBgStyle, startBgUrl, writeStartBgMode,
+  DEFAULT_START_BG_MODE, START_BG_MODE_KEY, START_BG_MODES, nextStartBgMode, readStartBgMode, startBgStyle, startBgUrl, writeStartBgMode,
 } from "./startBgMode.js";
 import { ENTRY_COPY } from "../i18n/entryCopy.js";
 import * as viewport from "../../utils/viewport.js";
@@ -38,8 +38,11 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); });
 
 describe("startBgMode 工具", () => {
-  it("默认 classic → start-bg.png；sensual → start-bg-sensual.png；路径走 BASE", () => {
+  it("默认 classic → start-bg.png；sensual → start-bg-sensual.png；yuwei → 余味无损回退图；路径走 BASE", () => {
     expect(DEFAULT_START_BG_MODE).toBe("classic");
+    expect(START_BG_MODES).toEqual(["classic", "sensual", "yuwei"]);
+    expect(startBgUrl("yuwei")).toBe(`${BASE}start-rig-yuwei/yuwei-fallback.png`);
+    expect(startBgUrl("yuwei", "/qucuo/")).toBe("/qucuo/start-rig-yuwei/yuwei-fallback.png");
     expect(readStartBgMode()).toBe("classic");
     expect(startBgUrl("classic")).toBe(`${BASE}start-bg.png`);
     expect(startBgUrl("sensual")).toBe(`${BASE}start-bg-sensual.png`);
@@ -53,15 +56,24 @@ describe("startBgMode 工具", () => {
     expect(writeStartBgMode("sensual")).toBe(true);
     expect(readStartBgMode()).toBe("sensual");
     expect(writeStartBgMode("weird")).toBe(false);
+    expect(writeStartBgMode("yuwei")).toBe(true);
+    expect(readStartBgMode()).toBe("yuwei");
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("private mode"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
     expect(readStartBgMode()).toBe("classic");
     expect(writeStartBgMode("sensual")).toBe(false);
   });
+  it("循环顺序 classic → sensual → yuwei → classic；非法值视同默认", () => {
+    expect(nextStartBgMode("classic")).toBe("sensual");
+    expect(nextStartBgMode("sensual")).toBe("yuwei");
+    expect(nextStartBgMode("yuwei")).toBe("classic");
+    expect(nextStartBgMode("bogus")).toBe("sensual");
+    expect(nextStartBgMode(null)).toBe("sensual");
+  });
 });
 
 describe("首页「切换」按钮", () => {
-  it("默认 classic；单个按钮，文案「切换」，中性 aria-label / title；点击往返两版背景并写入 localStorage", () => {
+  it("默认 classic；单个按钮，文案「切换」，中性 aria-label / title；点击按三态循环并写入 localStorage", () => {
     mountStart();
     const btn = switchBtn();
     expect(btn).toBeTruthy();
@@ -71,7 +83,9 @@ describe("首页「切换」按钮", () => {
     expect(btn.textContent).toBe("切换");
     expect(btn.getAttribute("aria-label")).toBe("切换首页画面");
     expect(btn.getAttribute("title")).toBe("切换首页画面");
-    expect(btn.getAttribute("aria-pressed")).toBe("false");
+    // 循环按钮不是开关：不带 aria-pressed，当前画面只记在 data-mode
+    expect(btn.hasAttribute("aria-pressed")).toBe(false);
+    expect(btn.dataset.mode).toBe("classic");
     expect(shown().dataset.bg).toBe("classic");
     expect(shown().style.backgroundImage).toContain(`${BASE}start-bg.png`);
 
@@ -79,26 +93,37 @@ describe("首页「切换」按钮", () => {
     expect(shown().dataset.bg).toBe("sensual");
     expect(shown().style.backgroundImage).toContain(`${BASE}start-bg-sensual.png`);
     expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("sensual");
-    expect(switchBtn().getAttribute("aria-pressed")).toBe("true");
+    expect(switchBtn().dataset.mode).toBe("sensual");
+    expect(switchBtn().textContent).toBe("切换");
+
+    act(() => switchBtn().click());
+    expect(shown().dataset.bg).toBe("yuwei");
+    expect(shown().style.backgroundImage).toContain(`${BASE}start-rig-yuwei/yuwei-fallback.png`);
+    expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("yuwei");
     expect(switchBtn().textContent).toBe("切换");
 
     act(() => switchBtn().click());
     expect(shown().dataset.bg).toBe("classic");
     expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("classic");
-    expect(switchBtn().getAttribute("aria-pressed")).toBe("false");
-    // 两层叠放，切换只换 data-on（交叉淡入），不卸载图层
-    expect(host.querySelectorAll(".start-screen-backdrop")).toHaveLength(2);
+    expect(switchBtn().hasAttribute("aria-pressed")).toBe(false);
+    // 三层叠放，切换只换 data-on（交叉淡入），不卸载图层
+    expect(host.querySelectorAll(".start-screen-backdrop")).toHaveLength(3);
   });
-  it("页面可见文案、aria-label、title 里没有旧的二选一字样（中英两种模式）", () => {
+  it("页面可见文案、aria-label、title 里没有旧的二选一字样（中英两种模式 × 三态画面）", () => {
     const banned = /色|Allure|Classic/;
     for (const lang of ["zh", "en"]) {
       window.localStorage.setItem("qucuo.entryLang", lang);
+      window.localStorage.removeItem(START_BG_MODE_KEY);
       act(() => root.unmount());
       root = createRoot(host);
       mountStart();
-      expect(host.textContent, lang).not.toMatch(banned);
-      for (const el of host.querySelectorAll("[aria-label], [title]")) {
-        expect(`${el.getAttribute("aria-label") || ""}${el.getAttribute("title") || ""}`, lang).not.toMatch(banned);
+      for (let i = 0; i < 3; i += 1) {
+        expect(host.textContent, `${lang}#${i}`).not.toMatch(banned);
+        for (const el of host.querySelectorAll("[aria-label], [title]")) {
+          expect(`${el.getAttribute("aria-label") || ""}${el.getAttribute("title") || ""}`, `${lang}#${i}`).not.toMatch(banned);
+        }
+        expect(switchBtn().textContent).toBe(lang === "zh" ? "切换" : "Switch");
+        act(() => switchBtn().click());
       }
     }
     expect(switchBtn().textContent).toBe("Switch");
@@ -109,7 +134,7 @@ describe("首页「切换」按钮", () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "sensual");
     mountStart();
     expect(shown().dataset.bg).toBe("sensual");
-    expect(switchBtn().getAttribute("aria-pressed")).toBe("true");
+    expect(switchBtn().dataset.mode).toBe("sensual");
     act(() => root.unmount());
     root = createRoot(host);
     vi.spyOn(Storage.prototype, "getItem").mockImplementation((k) => { if (k === START_BG_MODE_KEY) throw new Error("x"); return null; });
@@ -118,7 +143,9 @@ describe("首页「切换」按钮", () => {
   });
   it("文案：中英键一致，旧键已清理，SSR 输出单个按钮", () => {
     const html = renderToStaticMarkup(<StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={() => {}} onExit={() => {}} />);
-    expect(html).toMatch(/<button type="button" class="start-bg-toggle" data-mode="classic" aria-pressed="false" aria-label="[^"]+" title="[^"]+">[^<]+<\/button>/);
+    expect(html).toMatch(/<button type="button" class="start-bg-toggle" data-mode="classic" aria-label="[^"]+" title="[^"]+">[^<]+<\/button>/);
+    expect(html.match(/class="start-bg-toggle"/g)).toHaveLength(1);
+    expect(html.match(/<button[^>]*class="start-bg-toggle"[^>]*>/)[0]).not.toContain("aria-pressed");
     expect(ENTRY_COPY.zh).toMatchObject({ bgSwitch: "切换", bgSwitchLabel: "切换首页画面", introSkip: "跳过" });
     expect(ENTRY_COPY.en).toMatchObject({ bgSwitch: "Switch", bgSwitchLabel: "Switch scene", introSkip: "Skip" });
     for (const lang of ["zh", "en"]) {
@@ -129,7 +156,7 @@ describe("首页「切换」按钮", () => {
 });
 
 describe("创角背景同步", () => {
-  it("默认 start-bg.png；首页切到 sensual 后创角读 start-bg-sensual.png、切回读 start-bg.png；保持深压暗", () => {
+  it("默认 start-bg.png；首页切到 sensual / yuwei 后创角跟着读对应底图、循环回来读 start-bg.png；保持深压暗", () => {
     const bgOf = () => {
       const html = renderToStaticMarkup(<CharacterCreate onConfirm={() => {}} />);
       return html.match(/class="entry-backdrop" data-dim="deep" style="([^"]+)"/)?.[1] || "";
@@ -142,6 +169,8 @@ describe("创角背景同步", () => {
     mountStart();
     act(() => switchBtn().click());
     expect(bgOf()).toContain(`${BASE}start-bg-sensual.png`);
+    act(() => switchBtn().click());
+    expect(bgOf()).toContain(`${BASE}start-rig-yuwei/yuwei-fallback.png`);
     act(() => switchBtn().click());
     expect(bgOf()).toContain(`${BASE}start-bg.png`);
   });

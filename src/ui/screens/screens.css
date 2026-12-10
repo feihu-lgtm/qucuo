@@ -1369,6 +1369,11 @@
 }
 .start-screen-backdrop[data-on="true"] { opacity: 1; }
 .start-screen-backdrop::after { background: rgba(12, 11, 9, 0.20); }
+/* 余味酒楼夜窗静态底图：构图焦点与元朵朵不同（yuweiStageLayout.js 另算一组变量写在根节点上） */
+.start-screen-backdrop[data-bg="yuwei"] {
+  background-size: var(--yuwei-bg-size, cover);
+  background-position: var(--yuwei-bg-pos, center);
+}
 
 /* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在 classic 首图上，首帧画好才淡入；切到 sensual 淡出并停播 */
 .start-live-stage { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
@@ -1706,6 +1711,28 @@
   .start-screen-menu-item { min-height: 44px; padding-top: 6px !important; padding-bottom: 6px !important; }
   .start-screen-footer { grid-column: 1; grid-row: 3; margin-top: 0; }
   .start-screen-corner-status { grid-column: 1; grid-row: 4; }
+}
+/* 余味夜窗画面的手机竖屏：画面竖向铺满一屏没有余量，银鱼发簪在原图顶部约 11%，所以首页标题收成一行小题、
+   题下副题与英文说明收起、菜单副题收起，把屏幕上半让给发簪、脸与唇边竹箸（构图见 yuweiStageLayout.js）。
+   只在 data-scene="yuwei" 时生效，默认的元朵朵首页不受影响；菜单行仍 ≥ 44px，「切换」与页脚排布不变 */
+@media (max-width: 767px) and (orientation: portrait) {
+  .start-screen-root[data-scene="yuwei"] .start-screen-content {
+    background:
+      linear-gradient(to bottom, rgba(12, 11, 9, 0.5) 0, rgba(12, 11, 9, 0) 96px),
+      linear-gradient(to top, rgba(12, 11, 9, 0.9) 0, rgba(12, 11, 9, 0.8) 240px, rgba(12, 11, 9, 0.3) 360px, rgba(12, 11, 9, 0) 420px);
+  }
+  .start-screen-root[data-scene="yuwei"] .start-screen-title { gap: 0; margin-bottom: 8px !important; }
+  .start-screen-root[data-scene="yuwei"] .start-screen-title-image {
+    width: auto !important;
+    height: min(52px, 7dvh) !important;
+    max-height: none;
+    margin-bottom: 0 !important;
+  }
+  .start-screen-root[data-scene="yuwei"] .start-screen-subtitle,
+  .start-screen-root[data-scene="yuwei"] .start-screen-intro,
+  .start-screen-root[data-scene="yuwei"] .start-screen-scope-note,
+  .start-screen-root[data-scene="yuwei"] .start-screen-menu-sub { display: none; }
+  .start-screen-root[data-scene="yuwei"] .start-screen-menu-item { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 }
 /* 极矮横屏（如 667×375）：菜单副题收起，五行菜单一屏放下 */
 @media (orientation: landscape) and (max-height: 400px) {

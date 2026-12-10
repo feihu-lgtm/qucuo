@@ -85,11 +85,14 @@ describe("降级", () => {
       expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("classic");
       // 构图变量写在根节点上，两版静态首图与动态层共用
       expect(host.querySelector(".start-screen-root").style.getPropertyValue("--start-bg-size")).toMatch(/px/);
-      // 点「切换」到 sensual：动态层留着但标记停用（停播不卸载）；再点切回 classic 重新激活
+      // 点「切换」到 sensual、再到 yuwei：花池动态层留着但标记停用（停播不卸载）；第三下循环回 classic 重新激活
+      const yuan = () => [...host.querySelectorAll(".start-live-stage")].find((el) => !el.dataset.stage);
       act(() => host.querySelector("button.start-bg-toggle").click());
-      expect(host.querySelector(".start-live-stage").dataset.active).toBe("false");
+      expect(yuan().dataset.active).toBe("false");
       act(() => host.querySelector("button.start-bg-toggle").click());
-      expect(host.querySelector(".start-live-stage").dataset.active).toBe("true");
+      expect(yuan().dataset.active).toBe("false");
+      act(() => host.querySelector("button.start-bg-toggle").click());
+      expect(yuan().dataset.active).toBe("true");
     } finally {
       delete window.WebGLRenderingContext;
     }
@@ -174,6 +177,29 @@ describe("生命周期", () => {
     mountStage({ createEngine: create, layout: land, mobile: true });
     expect(create).toHaveBeenCalledTimes(1);
     expect(engine.setLayout).toHaveBeenLastCalledWith(land, expect.any(Number));
+  });
+
+  it("切到别的画面（active=false）：引擎留着只停播，document 监听当拍摘净；切回再挂上并补报可见性", () => {
+    const added = [], removed = [];
+    const origAdd = document.addEventListener.bind(document), origRemove = document.removeEventListener.bind(document);
+    vi.spyOn(document, "addEventListener").mockImplementation((t, f, o) => { added.push([t, f]); return origAdd(t, f, o); });
+    vi.spyOn(document, "removeEventListener").mockImplementation((t, f, o) => { removed.push([t, f]); return origRemove(t, f, o); });
+    const engine = fakeEngine();
+    const create = () => engine;
+    mountStage({ createEngine: create });
+    const mine = added.filter(([t]) => ["pointerdown", "pointermove", "visibilitychange"].includes(t));
+    expect(mine).toHaveLength(3);
+    mountStage({ createEngine: create, active: false });
+    expect(engine.dispose).not.toHaveBeenCalled();
+    expect(engine.setActive).toHaveBeenLastCalledWith(false);
+    for (const [t, f] of mine) expect(removed.some(([rt, rf]) => rt === t && rf === f)).toBe(true);
+    pointerdown(host.querySelector(".bg-hit"), 195, 250);
+    expect(engine.pointer).not.toHaveBeenCalled();
+    const visibleCalls = engine.setVisible.mock.calls.length;
+    mountStage({ createEngine: create, active: true });
+    expect(engine.setVisible.mock.calls.length).toBe(visibleCalls + 1);
+    pointerdown(host.querySelector(".bg-hit"), 195, 250);
+    expect(engine.pointer).toHaveBeenCalledTimes(1);
   });
 
   it("卸载：释放引擎、摘掉监听，之后的点按不再进引擎", () => {

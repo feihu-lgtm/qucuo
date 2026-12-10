@@ -352,5 +352,5 @@ export default function CharacterCreate({ onConfirm }) {
 }
 
 // 背景卷轴要读 BASE_URL，只这一处留在 JS 里；整屏定位在 tokens.css 的 .character-create-root。
-// 创角背景随首页「色 / 不色」选择（同一个 localStorage 键，默认不色 start-bg.png），保持 data-dim="deep" 压暗
+// 创角背景随首页三态画面（同一个 localStorage 键，默认 start-bg.png），保持 data-dim="deep" 压暗
 const backdropStyle = () => startBgStyle(readStartBgMode());
