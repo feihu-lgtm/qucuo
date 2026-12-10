@@ -17,7 +17,8 @@ function currentLabelBox(labels) {
 }
 
 export default function FacePanel({ faces, theme, renderModule, isMobile = false, swipe = true,
-  isModuleVisible = visible, isKeyboardBlocked = unblocked, label = "面板", className = "", badges = null }) {
+  isModuleVisible = visible, isKeyboardBlocked = unblocked, label = "面板", className = "", badges = null,
+  splitFace = null }) {
   const [editing, setEditing] = useState(false);
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const contentRef = useRef(null);
@@ -80,6 +81,7 @@ export default function FacePanel({ faces, theme, renderModule, isMobile = false
       <div className="face-stage" ref={contentRef} style={{ touchAction: swipe ? "pan-y pinch-zoom" : "auto" }}>
         <FaceContent key={face.id} face={face} panelId={panelId} labelId={`${instanceId}-label-${face.id}`}
           direction={direction} modules={modules} renderModule={renderModule} editable={editable}
+          split={splitFace ? splitFace(face, modules) : null}
           onScrollbarChange={setScrollbarWidth} />
         <button type="button" className="face-edge face-edge-previous" aria-label="上一面"
           style={{ color: theme.textDim }} onClick={() => rotate(-1)}>‹</button>

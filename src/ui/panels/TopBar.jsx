@@ -22,6 +22,7 @@ import {
   useSessionUi, setGm, setIsDayMode, setMobileTopMenu, setSettingsInitialTab,
 } from "../../store/sessionUiStore.js";
 import TurnStatusPill from "../components/TurnStatusPill.jsx";
+import { CenterViewTabs, CenterViewTools } from "./center/CenterHeaderBar.jsx";
 import { Button, Icon } from "../primitives/index.js";
 import { getGameDay, getTimeStr } from "../../utils/mudHelpers.js";
 
@@ -47,25 +48,13 @@ function ShichenRing({ time }) {
   );
 }
 
-// 回合控制（停止/回滚）：桌面在中栏标题行，手机并入顶栏同一行；一律图标，文字进悬停提示
-export function TurnControls({ theme, loading, stopRunning, rollbackBlocked, rollbackOneStep, onMeditate }) {
+// 回合控制（停止/回滚）：桌面并在顶栏中段，手机并入顶栏同一行；一律图标，文字进悬停提示。
+// 打坐只留底栏「⊙ 打坐」一处（那里生成中自动置灰），顶栏不再重复一枚。
+export function TurnControls({ loading, stopRunning, rollbackBlocked, rollbackOneStep }) {
   return (
     <span className="mobile-center-toolbar-controls topbar-turn-controls">
-      {onMeditate && (
-        // 生成中不收打坐：排进队列的回调会带着旧的 loading 回放、什么也不做，所以这时直接置灰。
-        <Button
-          variant="chrome"
-          onClick={loading ? undefined : onMeditate}
-          className={`mobile-touch-target topbar-icon-btn${loading ? " topbar-btn-disabled" : ""}`}
-          aria-disabled={loading}
-          aria-label="打坐"
-          title={loading ? "本回合生成中，结束后才能打坐" : "打坐运功：不耗时辰，恢复部分气血（也可输入「打坐」）"}
-        >
-          <Icon name="打坐" size={15} />
-        </Button>
-      )}
       {loading && (
-        <Button variant="chrome" onClick={stopRunning} className="mobile-touch-target topbar-icon-btn" aria-label="停止" title="停止本回合生成">
+        <Button variant="chrome" onClick={stopRunning} className="mobile-touch-target topbar-icon-btn" aria-label="停止" data-tip="停止本回合生成">
           <Icon name="停止" size={15} />
         </Button>
       )}
@@ -75,7 +64,7 @@ export function TurnControls({ theme, loading, stopRunning, rollbackBlocked, rol
         onClick={rollbackBlocked ? undefined : rollbackOneStep}
         aria-disabled={rollbackBlocked}
         aria-label={rollbackBlocked ? "等待落盘" : "回滚"}
-        title={rollbackBlocked ? "等待落盘后才能回滚" : "撤销上一步行动，还原到落子之前"}
+        data-tip={rollbackBlocked ? "回滚：等待落盘后才能用" : "回滚：撤销上一步行动，还原到落子之前"}
       >
         <Icon name="回滚" size={15} />
       </Button>
@@ -89,13 +78,61 @@ export function DevControls({ theme, addLog, inMenu = false }) {
   const showDebug = useOverlay(OVERLAY.DEBUG);
   return (
     <>
-      <Button variant="chrome" active={showDebug} className="mobile-touch-target topbar-icon-btn" onClick={() => toggleOverlay(OVERLAY.DEBUG)} aria-label="调试" title="调试面板">
+      <Button variant="chrome" active={showDebug} className="mobile-touch-target topbar-icon-btn" onClick={() => toggleOverlay(OVERLAY.DEBUG)} aria-label="调试" data-tip={showDebug ? "调试面板：开着，点一下收起" : "调试面板"}>
         {inMenu ? "调试" : <Icon name="调试" size={15} />}
       </Button>
-      <Button variant="chrome" active={gm} className="mobile-touch-target topbar-icon-btn" aria-label={`/gamemode ${gm ? "0" : "1"}`} title={gm ? "创造模式开着：点一下回到生存模式（/gamemode 0）" : "切到创造模式：无敌，战斗必胜（/gamemode 1）"} onClick={() => { setGm(g => { const nv = !g; addLog([{ t: "sys", text: nv ? "  [/gamemode 1] 创造模式：无敌，战斗必胜，啥都能干" : "  [/gamemode 0] 生存模式：回归凡人之躯" }]); return nv; }); }}>
+      <Button variant="chrome" active={gm} className="mobile-touch-target topbar-icon-btn" aria-label={`/gamemode ${gm ? "0" : "1"}`} data-tip={gm ? "创造模式开着：点一下回到生存模式（/gamemode 0）" : "生存模式：点一下切到创造模式，无敌、战斗必胜（/gamemode 1）"} onClick={() => { setGm(g => { const nv = !g; addLog([{ t: "sys", text: nv ? "  [/gamemode 1] 创造模式：无敌，战斗必胜，啥都能干" : "  [/gamemode 0] 生存模式：回归凡人之躯" }]); return nv; }); }}>
         {inMenu ? `/gamemode ${gm ? "0" : "1"}` : <Icon name="创造模式" size={15} />}
       </Button>
     </>
+  );
+}
+
+// 全屏：浏览器不支持（如 iPhone Safari）就不出这枚按钮；退出全屏也可按 Esc，状态跟着 fullscreenchange 走。
+function fullscreenElement() {
+  if (typeof document === "undefined") return null;
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function fullscreenSupported() {
+  if (typeof document === "undefined") return false;
+  return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+export function toggleFullscreen() {
+  const doc = document;
+  if (fullscreenElement()) {
+    const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+    return Promise.resolve(exit?.call(doc)).catch(() => {});
+  }
+  const root = doc.documentElement;
+  const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+  return Promise.resolve(enter?.call(root)).catch(() => {});
+}
+
+export function FullscreenButton({ isMobile = false }) {
+  const [supported] = useState(fullscreenSupported);
+  const [on, setOn] = useState(() => Boolean(fullscreenElement()));
+  useEffect(() => {
+    if (!supported) return undefined;
+    const sync = () => setOn(Boolean(fullscreenElement()));
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+    };
+  }, [supported]);
+  if (!supported) return null;
+  return (
+    <Button
+      variant="chrome"
+      active={on}
+      className="qbtn topbar-icon-btn"
+      onClick={toggleFullscreen}
+      aria-label={on ? "退出全屏" : "全屏"}
+      data-tip={on ? "全屏中：点一下退出（也可按 Esc）" : "全屏：铺满整块屏幕"}
+    >
+      {isMobile ? (on ? "退出全屏" : "全屏") : <Icon name={on ? "退出全屏" : "全屏"} size={17} />}
+    </Button>
   );
 }
 
@@ -147,7 +184,7 @@ export default function TopBar({
           <>
             <Button variant="chrome" active={mobileTopMenu} className="mobile-touch-target mobile-menu-toggle" onClick={() => setMobileTopMenu(v => !v)}>☰ 菜单</Button>
             <span className="topbar-spacer" />
-            {!mobileTopMenu && turnControls && <><TurnControls theme={THEME_VARS} {...turnControls} /><TurnStatusPill theme={THEME_VARS} mobile /></>}
+            {!mobileTopMenu && turnControls && <><TurnControls {...turnControls} /><TurnStatusPill theme={THEME_VARS} mobile /></>}
             {mobileTopMenu && <span className="mobile-touch-target topbar-mobile-collapse" onClick={() => setMobileTopMenu(false)}>收起 ✕</span>}
           </>
         )}
@@ -162,6 +199,19 @@ export default function TopBar({
             <VersionHistoryButton theme={THEME_VARS} compact />
           </div>
         )}
+        {/* 原中栏标题行并进顶栏：左段视图切换，右段正文工具与回合控制 */}
+        {!isMobile && (
+          <div className="topbar-center">
+            <CenterViewTabs />
+            <span className="topbar-spacer" />
+            <span className="topbar-center-right">
+              <CenterViewTools />
+              {turnControls && <TurnControls {...turnControls} />}
+              <span className="topbar-sep" aria-hidden="true" />
+              <DevControls theme={THEME_VARS} addLog={addLog} />
+            </span>
+          </div>
+        )}
         {/* 顶栏功能入口：桌面常显；手机仅在展开菜单时显示（换行铺开） */}
         <div
           className="mobile-top-menu topbar-actions"
@@ -172,12 +222,12 @@ export default function TopBar({
           {isMobile && <Button variant="chrome" className="qbtn" onClick={() => openOverlay(OVERLAY.TRACE)}>日志</Button>}
           {[
             ["图鉴", "百物·武学总览：看全所有物品与武学的介绍、品阶、效果", () => openOverlay(OVERLAY.CODEX)],
-            ["日志", "全流程日志", () => openOverlay(OVERLAY.TRACE)],
-            ["存档", "存档", () => openSettings("saves")],
-            ["设置", "设置", () => openSettings(null)],
-            ["主菜单", "返回主菜单", confirmMainMenu],
+            ["日志", "全流程日志：每回合的调用与落账明细", () => openOverlay(OVERLAY.TRACE)],
+            ["存档", "存档：读档、导出与云端存档", () => openSettings("saves")],
+            ["设置", "设置：模型、显示与玩法选项", () => openSettings(null)],
+            ["主菜单", "返回主菜单（进度已自动保存）", confirmMainMenu],
           ].filter(([icon]) => !(isMobile && icon === "日志")).map(([icon, title, onClick]) => (
-            <Button key={icon} variant="chrome" className="qbtn topbar-icon-btn" onClick={onClick} aria-label={icon} title={title}>
+            <Button key={icon} variant="chrome" className="qbtn topbar-icon-btn" onClick={onClick} aria-label={icon} data-tip={title}>
               {isMobile ? icon : <Icon name={icon} size={17} />}
             </Button>
           ))}
@@ -187,10 +237,11 @@ export default function TopBar({
             className="qbtn topbar-icon-btn"
             onClick={() => setIsDayMode(d => !d)}
             aria-label={isDayMode ? "切回暗夜模式" : "切换到日间模式"}
-            title={isDayMode ? "切回暗夜模式" : "切换到日间模式（米色底+棕框）"}
+            data-tip={isDayMode ? "日间模式：点一下切回暗夜" : "暗夜模式：点一下切到日间（米色底+棕框）"}
           >
             {isMobile ? (isDayMode ? "日间" : "夜间") : <Icon name="夜间" size={17} />}
           </Button>
+          <FullscreenButton isMobile={isMobile} />
           {musicEnabled && (
             <Button
               variant="chrome"
@@ -198,7 +249,7 @@ export default function TopBar({
               className="qbtn topbar-icon-btn"
               onClick={() => openOverlay(OVERLAY.MUSIC_PANEL)}
               aria-label="音乐面板"
-              title={musicState.error ? `音乐出错：${musicState.error}` : "音乐面板 — 曲库切换"}
+              data-tip={musicState.error ? `音乐出错：${musicState.error}` : musicPlaying ? "音乐：播放中，点开曲库面板" : "音乐：未播放，点开曲库面板"}
             >
               {isMobile ? (musicPlaying ? "音乐·播放中" : "音乐") : <Icon name="音乐" size={17} />}
             </Button>
@@ -208,7 +259,7 @@ export default function TopBar({
             className="qbtn topbar-icon-btn"
             onClick={() => openOverlay(OVERLAY.TUTORIAL)}
             aria-label="新手教程"
-            title="新手教程"
+            data-tip="新手教程"
           >
             {isMobile ? "新手教程" : <Icon name="教程" size={17} />}
           </Button>
@@ -217,26 +268,20 @@ export default function TopBar({
             className="qbtn topbar-icon-btn"
             onClick={() => openOverlay(OVERLAY.BUG_REPORT)}
             aria-label="上报问题"
-            title="遇到问题或有建议，点这里上报"
+            data-tip="上报问题：遇到问题或有建议，点这里"
           >
             {isMobile ? "上报bug" : <Icon name="上报" size={17} />}
           </Button>
           {!isMobile && <span className="topbar-sep" aria-hidden="true" />}
-          {/* 书信长在中栏：手机上也常驻入口（此前没有未读就找不到），有未读再带数 */}
-          {(
+          {/* 书信：桌面端已有顶栏「书信」页签（带未读数），这枚只留给手机菜单 */}
+          {isMobile && (
             <Button
               variant="chrome"
               className={`qbtn topbar-icon-btn${unreadLetters > 0 ? " topbar-letter-unread" : ""}`}
               onClick={() => { openLetters(); if (isMobile) setMobileTopMenu(false); }}
               aria-label={unreadLetters > 0 ? `来信 ${unreadLetters} 封未读` : "来信"}
-              title={unreadLetters > 0 ? `${unreadLetters} 封未读来信——点开查看` : "查看全部来信"}
             >
-              {isMobile ? (unreadLetters > 0 ? `书信×${unreadLetters}` : "书信") : (
-                <span className="topbar-letter-wrap">
-                  <Icon name="来信" size={17} />
-                  {unreadLetters > 0 && <span className="topbar-unread-dot" aria-hidden="true" />}
-                </span>
-              )}
+              {unreadLetters > 0 ? `书信×${unreadLetters}` : "书信"}
             </Button>
           )}
           {!isMobile && <span className="topbar-sep" aria-hidden="true" />}
@@ -245,13 +290,13 @@ export default function TopBar({
               className="topbar-save-err"
               role="status"
               aria-label="存档失败"
-              title={`自动存档失败：${autoSaveError}。当前进度可能无法保存，建议尽快手动导出或清理浏览器存储空间。`}
+              data-tip={`自动存档失败：${autoSaveError}。当前进度可能无法保存，建议尽快手动导出或清理浏览器存储空间。`}
             >
               {isMobile ? "存档失败" : <Icon name="存档失败" size={16} />}
             </span>
           )}
           {!autoSaveError && lastAutoSave && (
-            <span className="topbar-save-ok" role="status" aria-label="已保存" title="已自动保存">
+            <span className="topbar-save-ok" role="status" aria-label="已保存" data-tip="已自动保存">
               {isMobile ? "已保存" : <Icon name="已保存" size={16} />}
             </span>
           )}

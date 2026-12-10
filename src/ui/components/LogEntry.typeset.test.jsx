@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -92,13 +93,15 @@ describe("包袱与装备的放大入口可用键盘", () => {
 });
 
 describe("打坐按钮", () => {
-  it("生成中置灰且不挂点击，闲时可点", async () => {
+  it("顶栏回合控制不再出打坐，只留底栏一处", async () => {
     const { TurnControls } = await import("../panels/TopBar.jsx");
-    const props = { theme: {}, stopRunning: () => {}, rollbackBlocked: false, rollbackOneStep: () => {}, onMeditate: () => {} };
-    const busy = renderToStaticMarkup(createElement(TurnControls, { ...props, loading: true }));
-    expect(busy).toMatch(/aria-disabled="true"[^>]*aria-label="打坐"|aria-label="打坐"[^>]*aria-disabled="true"/);
-    const idle = renderToStaticMarkup(createElement(TurnControls, { ...props, loading: false }));
-    expect(idle).toContain('aria-label="打坐"');
-    expect(idle).not.toMatch(/aria-disabled="true"[^>]*aria-label="打坐"/);
+    const props = { stopRunning: () => {}, rollbackBlocked: false, rollbackOneStep: () => {}, onMeditate: () => {} };
+    for (const loading of [true, false]) {
+      const html = renderToStaticMarkup(createElement(TurnControls, { ...props, loading }));
+      expect(html).not.toContain("打坐");
+      expect(html).toContain('aria-label="回滚"');
+    }
+    const footer = readFileSync("src/ui/panels/center/CenterFooterBar.jsx", "utf8");
+    expect(footer).toMatch(/data-testid="footer-meditate"[\s\S]{0,40}disabled=\{loading\}/);
   });
 });
