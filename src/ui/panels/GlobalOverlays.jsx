@@ -19,6 +19,7 @@
 // 在表尾登记一行；数组顺序即 DOM 顺序（与原条件分支的书写顺序一致）。
 // 已迁到 ModalShell 的弹层同档之间靠 DOM 顺序决定上下，所以这张表的顺序不能随意调。
 import { unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
+import { companionEquipmentOf } from "../../domain/rules/companion/companionEquip.js";
 import CompanionGearSection from "./right/CompanionGearSection.jsx";
 import { Fragment, lazy, Suspense, useCallback, useMemo } from "react";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
@@ -238,6 +239,7 @@ export default function GlobalOverlays({
         sparBlockReason={ownTeamSparBlock({ companionState }, activeNpcMenu)}
         extra={gearKey ? (
           <CompanionGearSection companionKey={gearKey} name={activeNpcMenu.name} companionState={companionState}
+            equipment={companionEquipmentOf(companionState?.[gearKey]?.data)}
             inv={inv} room={room} dueling={Boolean(duelingNpc)} onEquip={handleCompanionEquip} />
         ) : null}
       />

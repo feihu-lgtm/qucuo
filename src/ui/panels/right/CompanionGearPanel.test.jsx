@@ -30,7 +30,8 @@ const inv = [
 const cs = (extra = {}) => ({
   asuka: { unlocked: true, active: true, data: { name: "明日香", equipment: { weapon: null, armor: { id: "a0", name: "旧布甲", category: "armor", def: 4 }, accessory: null } }, ...extra },
 });
-const render = (props) => act(() => root.render(<CompanionGearSection companionKey="asuka" name="明日香" companionState={cs()} inv={inv} room={{ name: "鱼定村" }} onEquip={vi.fn()} {...props} />));
+const equipmentOf = (state) => state.asuka?.data?.equipment || {};
+const render = (props) => act(() => root.render(<CompanionGearSection companionKey="asuka" name="明日香" companionState={cs()} equipment={equipmentOf(props?.companionState || cs())} inv={inv} room={{ name: "鱼定村" }} onEquip={vi.fn()} {...props} />));
 
 describe("队友装备面板", () => {
   it("详情菜单里直接出三槽；没有回调时不出；队伍栏不再有「装备」按钮", () => {
