@@ -738,22 +738,7 @@
   color: var(--text);
 }
 
-/* ── 江湖栏视图切换：正文 / 卷宗 ── */
-.center-view-head {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 16px;
-  height: 100%;
-}
-.center-view-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-sub);
-  padding-right: 12px;
-  border-right: 1px solid var(--hairline);
-  margin: 10px 0;
-}
+/* ── 江湖栏视图切换：正文 / 卷宗 / 记忆 / 书信（桌面在顶栏，手机在中栏切换条） ── */
 .center-view-switch {
   display: inline-flex;
   align-items: flex-end;
@@ -1169,6 +1154,9 @@
 
 /* 顶栏与状态胶囊 */
 .topbar-root {
+  position: relative;
+  /* 悬停提示要压过下方三栏，仍低于一切浮层（hud 起） */
+  z-index: calc(var(--z-hud) - 1);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1179,14 +1167,91 @@
   border-bottom: 1px solid var(--hairline);
   flex-shrink: 0;
 }
+/* 品牌段最先让位：窄窗口下地名与时辰先省略，中段页签与右侧按钮不被挤掉 */
 .topbar-brand {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   overflow: hidden;
   white-space: nowrap;
+}
+/* 原中栏标题行并进顶栏：左为正文/卷宗/记忆/书信页签（下划线落在顶栏底边），右为正文工具与回合控制 */
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  margin: -3px 0;
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline);
+}
+.topbar-center .center-view-switch {
+  flex-shrink: 0;
+  align-self: stretch;
+  height: auto;
+}
+.topbar-center .center-view-tab {
+  padding-bottom: 10px;
+}
+.topbar-center-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.topbar-cycle-btn {
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  color: var(--text-sub);
+}
+/* 只有图标的按钮：悬停或键盘聚焦时立刻浮出一张小签，写明它是什么、眼下是哪一档。
+   只在有鼠标的设备上出（触屏上悬停会粘住）；品牌段 overflow 隐藏，那里的版本号仍用原生 title。 */
+@media (hover: hover) {
+  .topbar-root [data-tip] {
+    position: relative;
+  }
+  .topbar-root [data-tip]:hover::after,
+  .topbar-root [data-tip]:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    width: max-content;
+    max-width: 260px;
+    padding: 5px 9px;
+    font-family: var(--font-body);
+    font-size: var(--fs-2xs);
+    font-weight: normal;
+    line-height: 1.55;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    text-align: left;
+    color: var(--text);
+    background: var(--bg-raise);
+    border: 1px solid var(--card-border);
+    border-radius: 2px;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--bg) 70%, transparent);
+    pointer-events: none;
+  }
+  .topbar-center .center-view-switch [data-tip]:hover::after,
+  .topbar-center .center-view-switch [data-tip]:focus-visible::after {
+    top: calc(100% + 4px);
+    left: 0;
+    transform: none;
+  }
+  .topbar-actions [data-tip]:hover::after,
+  .topbar-actions [data-tip]:focus-visible::after {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
 }
 .topbar-ring {
   flex-shrink: 0;
@@ -1281,20 +1346,6 @@
 }
 .topbar-letter-unread {
   color: var(--text);
-}
-.topbar-letter-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-.topbar-unread-dot {
-  position: absolute;
-  top: -2px;
-  right: -3px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 /* 存档状态：桌面只留一枚图标（已保存绿、失败朱红），详情在悬停提示；手机菜单里照旧写字。 */
 .topbar-save-err,
@@ -1603,6 +1654,44 @@
   letter-spacing: 2px;
   text-shadow: none;
 }
+/* 左栏人物面下半区：建筑卡位固定只露一张，其余在卡位内上下滑动、逐张对齐 */
+.left-buildings[data-slot="bottom"] {
+  border-top: none;
+  padding: 0;
+}
+.left-buildings-head {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.left-buildings-more {
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.5px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+.left-building-reel {
+  --reel-h: 84px;
+  display: flex;
+  flex-direction: column;
+  height: var(--reel-h);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 2px;
+}
+.left-building-reel::-webkit-scrollbar { display: none; }
+.left-building-reel > .left-building-card {
+  flex: 0 0 var(--reel-h);
+  height: var(--reel-h);
+  aspect-ratio: auto;
+  scroll-snap-align: start;
+}
+.left-building-reel:focus-visible {
+  outline: 1px solid var(--text-dim);
+  outline-offset: 1px;
+}
 .left-building-meta {
   position: relative;
   z-index: 1;
@@ -1649,34 +1738,6 @@
 }
 
 /* 中栏：顶条、正文账目、地上物品、底栏输入 */
-.center-header {
-  justify-content: space-between;
-  padding: 0 18px;
-}
-/* 窄桌面窗口下工具行放不下时横向滑动，最右的按钮不会被中栏裁掉。 */
-.center-header-tools {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.center-header-tools::-webkit-scrollbar {
-  display: none;
-}
-.center-header-tools > * {
-  flex-shrink: 0;
-}
-.center-view-head {
-  flex-shrink: 0;
-}
-.center-tool-sep {
-  width: 1px;
-  height: 12px;
-  background: var(--hairline);
-  margin: 0 2px;
-}
 .log-entry--loot {
   padding-left: 8px;
   color: var(--note);

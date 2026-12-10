@@ -4,15 +4,13 @@ import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
 import RoadEventBar from "../components/RoadEventBar.jsx";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
-import { DevControls, TurnControls } from "./TopBar.jsx";
-import { Icon } from "../primitives/index.js";
 import { THEME_VARS, chromeBtn } from "../../utils/theme.js";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { OVERLAY, closeOverlay, openOverlay, useOverlay } from "../../store/uiStore.js";
 import { gameActions, useGameStore } from "../../store/gameStore.js";
 import {
   useSessionUi, setInteractMode, setActiveBuilding, setTradingShop,
-  setBuildingPanelMinimized, setCollapsedGroups, setCenterView, setDialoguePortraitMode, setAnnoteMode,
+  setBuildingPanelMinimized, setCollapsedGroups, setCenterView,
 } from "../../store/sessionUiStore.js";
 import { BUILDING_TYPE } from "../../domain/data/buildings/qucuoBuildings.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
@@ -60,8 +58,6 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   const collapsedGroups = useSessionUi(s => s.collapsedGroups);
   const centerView = useSessionUi(s => s.centerView);
   const unreadLetters = useGameStore(s => (s.varTree?.世界?.来信箱 || []).filter((l) => !l.read).length);
-  const dialoguePortraitMode = useSessionUi(s => s.dialoguePortraitMode);
-  const annoteMode = useSessionUi(s => s.annoteMode || "brief");
   const isMobile = useSessionUi(s => s.isMobile);
   const mobileColumn = useSessionUi(s => s.mobileColumn);
   const loading = useSessionUi(s => s.loading);
@@ -182,63 +178,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
 
   return (
     <div className={`center-panel-col${isMobile && mobileColumn !== "center" ? " mobile-col-hidden" : ""}`} data-mobile={Boolean(isMobile)}>
-      <div className="mobile-hide panel-col-head center-header">
-        <span className="center-view-head">
-          <span className="center-view-title" title="江湖" aria-label="江湖"><Icon name="江湖" size={17} /></span>
-          <span className="center-view-switch" role="group" aria-label="江湖栏视图">
-            <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
-            <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
-            <button type="button" className="center-view-tab" data-on={centerView === "memory"} aria-pressed={centerView === "memory"} onClick={() => setCenterView("memory")} title="谁记了什么：心账、知晓、低语合在一处">记忆</button>
-            <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
-              书信{unreadLetters > 0 ? <span className="center-view-badge">{unreadLetters}</span> : null}
-            </button>
-          </span>
-        </span>
-        <span className="center-header-tools">
-          {centerView === "story" && !hideNarrative && (
-            <span className="center-portrait-switch" role="group" aria-label="中栏头像">
-              {[
-                ["gutter", "书页像", "对白头像落在书页左侧"],
-                ["inline", "行内像", "对白头像缩成行首小像"],
-                ["off", "纯文", "不显示头像，只留文字"],
-              ].map(([key, label, hint]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="center-portrait-tab"
-                  data-on={dialoguePortraitMode === key}
-                  aria-pressed={dialoguePortraitMode === key}
-                  aria-label={label}
-                  title={`${label}：${hint}`}
-                  onClick={() => setDialoguePortraitMode(key)}
-                >
-                  <Icon name={label} size={15} />
-                </button>
-              ))}
-            </span>
-          )}
-          {centerView === "story" && !hideNarrative && (
-            <span className="center-portrait-switch" role="group" aria-label="批语栏档位">
-              {[["off", "合"], ["brief", "略"], ["detail", "详"]].map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="center-portrait-tab"
-                  data-on={annoteMode === key}
-                  aria-pressed={annoteMode === key}
-                  aria-label={`批语·${label}`}
-                  title={`批语栏·${label}${key === "off" ? "：不显示" : key === "brief" ? "：好感/心账/数值/队友/事实/威望/起居" : "：略批全类加听意/定案/授信/体感/活人等"}`}
-                  onClick={() => setAnnoteMode(key)}
-                >{label}</button>
-              ))}
-            </span>
-          )}
-          {centerView === "story" && !hideNarrative && <span className="center-tool-sep" aria-hidden="true" />}
-          <TurnControls theme={THEME_VARS} loading={loading} stopRunning={turn.stopRunning} rollbackBlocked={turn.rollbackBlocked} rollbackOneStep={turn.rollbackOneStep} onMeditate={handlers.progressionHandlers?.meditate} />
-          <span className="center-tool-sep" aria-hidden="true" />
-          <DevControls theme={THEME_VARS} addLog={addLog} />
-        </span>
-      </div>
+      {/* 桌面端正文/卷宗/记忆/书信切换与正文工具已并进顶栏（center/CenterHeaderBar.jsx），这里只留手机端切换条 */}
       {isMobile && !hideNarrative && (
         <div className="mobile-center-view-bar" role="group" aria-label="江湖栏视图">
           <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>

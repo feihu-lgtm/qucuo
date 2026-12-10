@@ -11,8 +11,9 @@ export function usePanelFaces() {
   const leftFaces = useFaces(LEFT_FACE_PREF_KEY, LEFT_FACE_DEFAULTS, {
     availableModules: LEFT_MODULES, editable: false, enableKeyboard: false, migrate: migrateLeftFaces,
   });
+  // 右栏不再出「编排」齿轮（小狐狸钦定隐藏）：面序固定走默认与迁移，已存的编排照旧读取
   const rightFaces = useFaces(FACE_PREF_KEY, RIGHT_FACE_DEFAULTS, {
-    availableModules: RIGHT_MODULES, enableKeyboard: true, migrate: migrateRightFaces,
+    availableModules: RIGHT_MODULES, editable: false, enableKeyboard: true, migrate: migrateRightFaces,
   });
   return { leftFaces, rightFaces };
 }

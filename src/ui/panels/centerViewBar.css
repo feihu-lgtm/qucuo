@@ -1,4 +1,4 @@
-/* 中栏视图切换条（手机端用）：窄屏隐藏桌面 center-header 时提供正文/卷宗/记忆/书信入口。文件名不带 mobile：手机样式只许 mobile.css 一份（viewport 守卫） */
+/* 中栏视图切换条（手机端用）：桌面端这组页签在顶栏，窄屏另给正文/卷宗/记忆/书信入口。文件名不带 mobile：手机样式只许 mobile.css 一份（viewport 守卫） */
 .mobile-center-view-bar {
   display: flex;
   align-items: center;

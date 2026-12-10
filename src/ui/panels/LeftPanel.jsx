@@ -14,6 +14,16 @@ import MapModule, { OuterMapModule, InnerMapModule } from "./left/MapModule.jsx"
 import { THEME_VARS } from "../../utils/theme.js";
 import { TakeoverLeft } from "./takeover/TakeoverColumns.jsx";
 
+// 桌面人物面上下分半（小狐狸钦定）：上半人物，下半固定一张建筑卡（其余在卡位里上下滑）加内层图。
+// 只要这一面既有人物又有任一下半模块就分；其余面照旧整面滚动。
+const SPLIT_BOTTOM = ["buildings", "homestead", "innerMap"];
+export function splitPeopleFace(face, modules) {
+  if (!modules.includes("npcs")) return null;
+  const bottom = SPLIT_BOTTOM.filter(id => modules.includes(id));
+  if (!bottom.length) return null;
+  return { top: modules.filter(id => !SPLIT_BOTTOM.includes(id)), bottom };
+}
+
 const MODULES = {
   location: LocationModule,
   exits: ExitsModule,
@@ -48,9 +58,9 @@ export default function LeftPanel(props) {
     if (id === "innerMap") return hasInnerMap(room.name);
     return true;
   };
-  const renderModule = id => {
+  const renderModule = (id, ctx) => {
     const Component = MODULES[id];
-    return <Component {...props} loading={loading} onGoOuter={onGoOuter} />;
+    return <Component {...props} loading={loading} onGoOuter={onGoOuter} slot={ctx?.slot} />;
   };
   // 手机窄屏（小狐狸钦定）：不分面不滑动——上半屏滚动区先人物再建筑（家园/位置/外图殿后），
   // 下半屏锁死移动（邻近地点）+内层小地图，不随内容滚动。桌面端布局不动，仍走面孔切换。
@@ -88,7 +98,7 @@ export default function LeftPanel(props) {
     >
       <TakeoverLeft ctx={{ handlers: kitchenHandlers }}>
         <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
-          renderModule={renderModule} isModuleVisible={isModuleVisible} />
+          renderModule={renderModule} isModuleVisible={isModuleVisible} splitFace={splitPeopleFace} />
       </TakeoverLeft>
     </div>
   );
