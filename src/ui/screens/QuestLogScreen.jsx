@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./buildings/common.jsx";
 import { Icon } from "../primitives/index.js";
 import NpcAvatar from "../components/NpcAvatar.jsx";
@@ -8,8 +8,6 @@ import { SNOW_QUEST_ID, SNOW_SPIRITS, snowSpiritCount } from "../../domain/rules
 import { getCurrentStage } from "../../domain/rules/quests/questEngine.js";
 import { questStageBrief } from "../../domain/rules/quests/stageBrief.js";
 import { useGameStore } from "../../store/gameStore.js";
-import { itineraryView } from "../../store/itineraryView.js";
-import { ItineraryList, ItineraryTop } from "./itinerary/ItineraryParts.jsx";
 import { NudgeBadge } from "./itinerary/NudgeBadge.jsx";
 import { questNudgeBadgesOf } from "../../store/letterView.js";
 import { companionQuestCardsOf } from "../../store/companionQuestView.js";
@@ -58,20 +56,15 @@ const FreshDot = () => (
   <span className="quest-card-fresh" role="img" aria-label="新进展" />
 );
 
-// onTabChange：任务面据此判断任务卡片是否真在眼前（切到「行程」时不算看过新进展）。
-export function QuestList({ questProgress, flags = [], scene, freshIds = null, onTabChange }) {
+export function QuestList({ questProgress, flags = [], scene, freshIds = null }) {
   const [hiddenArt, setHiddenArt] = useState({});
   const inv = useGameStore((s) => s.inv);
   const room = useGameStore((s) => s.room);
   const innerRoomName = useGameStore((s) => s.innerRoomName);
   const char = useGameStore((s) => s.char);
   const varTree = useGameStore((s) => s.varTree);
-  const time = useGameStore((s) => s.time);
   const here = scene || { inv, room, innerRoomName, char, flags, questProgress, varTree };
-  // MAIL-1：顶部「待赴约 / 邀约会面」分组（至多 3 条）+「任务 / 行程」页签，共用 itineraryView 一个数据源
-  const [tab, setTab] = useState("quests");
-  useEffect(() => { onTabChange?.(tab); }, [tab, onTabChange]);
-  const itinerary = itineraryView({ varTree, room, innerRoomName, time });
+  // 行程（约会、邀约、盛事）已拆成右栏独立的「行程」面，任务栏只管任务
   // MAIL-3：信箱里该任务当前段的催办信 → 卡片「来信催促」角标（封次越高颜色越深），推进一段即消
   const nudges = questNudgeBadgesOf(varTree, questProgress);
   const stageQuests = QUCUO_QUESTS.filter(q => q.stages?.length);
@@ -81,18 +74,8 @@ export function QuestList({ questProgress, flags = [], scene, freshIds = null, o
   // 已接的随从个人支线（COMP-3）：不在普通任务表里，单独列一组
   const companionQuests = companionQuestCardsOf(questProgress);
 
-  const tabs = (
-    <div className="quest-tabs" role="tablist" aria-label="任务栏页签">
-      <button type="button" role="tab" className="quest-tab" aria-selected={tab === "quests"} onClick={() => setTab("quests")}>任务（{active.length}）</button>
-      <button type="button" role="tab" className="quest-tab" aria-selected={tab === "itinerary"} onClick={() => setTab("itinerary")}>行程（{itinerary.count}）</button>
-    </div>
-  );
-  if (tab === "itinerary") return <>{tabs}<ItineraryList view={itinerary} /></>;
-
   return (
     <>
-      {tabs}
-      <ItineraryTop view={itinerary} onShowAll={() => setTab("itinerary")} />
       {companionQuests.length > 0 && (
         <div className="quest-group" aria-label="随从支线">
           <div className="panel-sec-label">随从支线（{companionQuests.length}）</div>

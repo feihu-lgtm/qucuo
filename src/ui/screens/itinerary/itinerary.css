@@ -1,11 +1,10 @@
-/* MAIL-1 任务栏行程：夜色精修细线，圆角 0 / 2px，颜色只取令牌。 */
-.quest-tabs { display: flex; margin-bottom: 8px; border-bottom: 1px solid var(--hairline); }
-.quest-tab { padding: 4px 12px 6px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
-.quest-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-
-.itin-top { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+/* MAIL-1 行程（右栏独立一面）：夜色精修细线，圆角 0 / 2px，颜色只取令牌。每条可点开看详情。 */
 .itin-list { display: flex; flex-direction: column; }
-.itin-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 5px 0 5px 8px; border-left: 2px solid var(--border); border-bottom: 1px solid var(--hairline); font-size: var(--fs-sm); }
+.itin-item { border-bottom: 1px solid var(--hairline); }
+.itin-row { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 2px 8px; padding: 6px 0 6px 8px; border: 0; border-left: 2px solid var(--border); background: none; color: inherit; font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.itin-row:hover { background: var(--bg-item); }
+.itin-row:focus-visible { outline: 1px solid var(--text-dim); outline-offset: -1px; }
+.itin-item[data-open="true"] .itin-row { background: var(--bg-item); }
 .itin-row[data-tone="soon"] { border-left-color: var(--warn); }
 .itin-row[data-tone="late"] { border-left-color: var(--accent); }
 .itin-row[data-tone="arrived"] { border-left-color: var(--good); }
@@ -19,7 +18,15 @@
 .itin-row[data-tone="soon"] .itin-time small { color: var(--warn); }
 .itin-row[data-tone="late"] .itin-time small { color: var(--danger-text); }
 .itin-row[data-tone="arrived"] .itin-time small { color: var(--good); }
-.itin-more { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.itin-detail { display: flex; flex-direction: column; gap: 3px; padding: 6px 4px 10px 10px; border-left: 2px solid var(--hairline); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+.itin-detail-line { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 6px; }
+.itin-detail-label { color: var(--text-dim); }
+.itin-detail-value { color: var(--text-sub); }
+.itin-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.itin-detail-btn { padding: 2px 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.itin-detail-btn:hover { background: var(--bg-raise); }
+.itin-detail-btn[data-gold] { border-color: var(--gold); color: var(--gold); }
+.itin-detail-hint { color: var(--text-dim); }
 
 /* MAIL-3 任务卡「来信催促」角标：封次越高颜色越深（提醒淡金 → 着急金 → 最后通牒朱红） */
 .nudge-badge { margin: 4px 0 6px; border-left: 2px solid var(--warn); padding-left: 8px; font-size: var(--fs-xs); }

@@ -46,13 +46,4 @@ describe("任务面新进展", () => {
     expect(freshDots()).toBe(0);
   });
 
-  it("任务列表切在「行程」页签时，新进展不算看过；切回「任务」才记", () => {
-    mount();
-    const tab = (name) => [...host.querySelectorAll('[role="tab"]')].find((b) => b.textContent.startsWith(name));
-    act(() => tab("行程").click());
-    act(() => root.render(<QuestModule questProgress={{ snow_leopard_quest: { status: "active", currentStageIndex: 1 } }} flags={[]} />));
-    expect(activitySeenStore.getState().keys).not.toContain("quest:snow_leopard_quest:1");
-    act(() => tab("任务").click());
-    expect(activitySeenStore.getState().keys).toContain("quest:snow_leopard_quest:1");
-  });
 });

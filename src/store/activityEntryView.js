@@ -7,27 +7,13 @@ import { BUILDING_TYPE } from "../domain/data/buildings/buildingType.js";
 import { getBuildingsForLocation } from "../domain/data/buildings/qucuoBuildings.js";
 import { visibleBuildingsAt } from "../domain/rules/map/placeIntent.js";
 import { getBuildingIdForInnerRoom, getInnerRoomNames, hasInnerMap } from "../domain/rules/map/innerMap.js";
-import { ceremonyKindOfState, isSupportedCeremony } from "./ceremonyKinds.js";
+import { isSupportedCeremony } from "./ceremonyKinds.js";
+import { ceremonyTitle } from "../domain/rules/festival/ceremonyKinds.js";
 
 const FAIR_DUNGEON_IDS = new Set(["yuding_market_fair"]);
 
-const CEREMONY_LABEL = Object.freeze({
-  wedding: "喜宴", funeral: "白事", shou: "寿宴", manyue: "满月酒",
-  kaiye: "开业酒", baishi: "拜师礼", chushi: "出师礼", biwu: "比武招亲",
-});
-
-const names = (list) => (Array.isArray(list) ? list.filter(Boolean) : []);
-
-// 盛事的显示名：喜宴写新人，白事写逝者，其余写主角，都没有就只写种类。
-export function ceremonyTitle(id, cur) {
-  const kind = ceremonyKindOfState(id, cur);
-  const label = CEREMONY_LABEL[kind] || "盛事";
-  const cast = cur?.cast || {};
-  if (kind === "wedding" && names(cast.couple).length) return `${names(cast.couple).join("、")}的${label}`;
-  if (kind === "funeral" && cast.deceased) return `${cast.deceased}的${label}`;
-  if (cast.protagonist) return `${cast.protagonist}的${label}`;
-  return label;
-}
+// 盛事显示名口径在 domain（喜宴写新人、满月酒写哪家、白事写逝者、其余写主角）
+export { ceremonyTitle };
 
 // 建筑落在本据点哪间内层房（没有内层图或查不到时退回建筑自带的 innerRoom）
 function innerRoomOf(district, b) {

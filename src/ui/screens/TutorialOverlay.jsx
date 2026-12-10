@@ -68,7 +68,7 @@ export default function TutorialOverlay({ onClose }) {
             <div><b style={{ color: "var(--tutorial-nsfw)" }}>NSFW</b>：开关。开启后注入成人向写作规则；关闭则为常规叙事。默认关闭，按需点亮。</div>
           </div>
           <div style={{ marginTop: 8, color: "var(--tutorial-note)", fontSize: "var(--fs-sm)" }}>
-            ➡️ <b>右栏「侠客」→「江湖」面</b>（手机用底部「左 · 中 · 右」标签切栏，点「右」后滑动切面）：<b>任务</b> 看任务进度；<b>人物关系</b> 看各角色好感；<b>见闻录</b> 看已知世界情报；<b>起居注</b> 看逐日行迹。
+            ➡️ <b>右栏「侠客」→「江湖」面</b>（手机用底部「左 · 中 · 右」标签切栏，点「右」后滑动切面）：<b>任务</b> 看任务进度；<b>人物关系</b> 看各角色好感；<b>见闻录</b> 看已知世界情报；<b>起居注</b> 看逐日行迹。右栏另有<b>「行程」面</b>：顶端是此地能进的去处，下面是约会、邀约，以及你亲眼见到或熟人来信告知的盛事，每条点开看详情。
           </div>
           <div style={{ marginTop: 6, color: "var(--tutorial-note)", fontSize: "var(--fs-sm)" }}>
             ⚙ <b>其他功能</b>：<b>⚙设置</b> 里配置 API 密钥、存档、字号；<b>💾存档</b>随时读写；<b>⏻主菜单</b>返回开始界面；<b>🧭全流程日志</b>看系统每一步怎么跑的（喂给 AI 的完整 prompt 和回复）。

@@ -38,12 +38,14 @@ describe("itineraryView", () => {
     const there = itineraryView(st([rdv("here", { status: "arrived", arriveAt: T - 1 })], { room: { name: "锦官城" } }));
     expect(there.all[0].tone).toBe("arrived");
   });
-  it("邀约会面挂支线；在办盛事作赴宴 / 吊唁列入完整行程、不占顶部", () => {
+  it("邀约会面挂支线；知道的在办盛事作赴宴 / 吊唁列入完整行程、不占顶部；不知道的不列", () => {
     const v = itineraryView({
       ...st([rdv("inv", { kind: "invite", questId: "q_tiger", arriveAt: T + 3 })]),
       varTree: { 世界: {
-        约会: [rdv("inv", { kind: "invite", questId: "q_tiger", arriveAt: T + 3 })],
+        约会: [rdv("inv", { kind: "invite", questId: "q_tiger", arriveAt: T + 3 }), rdv("letter", { kind: "feast", ceremonyId: "funeral_1", npcName: "卓玛" })],
+        盛事知悉: { wedding_1: { via: "目睹" } },
         盛事: {
+          unknown_1: { kind: "ceremony", status: "running", cast: { kind: "shou", district: "锦官城", protagonist: "某人" }, clock: { stageStartHour: 90 } },
           wedding_1: { kind: "ceremony", status: "running", cast: { district: "雅江", couple: ["甲", "乙"] }, clock: { stageStartHour: 90 } },
           funeral_1: { kind: "ceremony", status: "running", cast: { kind: "funeral", district: "天都镇", deceased: "丹增" }, clock: { stageStartHour: 95 } },
           done_1: { kind: "ceremony", status: "done", cast: { district: "x" } },
@@ -51,7 +53,9 @@ describe("itineraryView", () => {
       } },
     });
     expect(v.top.map((i) => [i.id, i.kindLabel, i.questId])).toEqual([["inv", "邀约会面", "q_tiger"]]);
-    expect(v.all.filter((i) => i.source === "ceremony").map((i) => [i.kindLabel, i.place])).toEqual([["赴宴", "雅江"], ["吊唁", "天都镇"]]);
+    expect(v.all.filter((i) => i.source === "ceremony").map((i) => [i.kindLabel, i.place, i.knownVia, i.knownFrom])).toEqual([["赴宴", "雅江", "目睹", ""], ["吊唁", "天都镇", "书信", "卓玛"]]);
+    // 请柬落下的约并进盛事那一条，不另列
+    expect(v.all.some((i) => i.id === "letter")).toBe(false);
   });
   it("旧档没有约会与盛事：空列表不炸", () => {
     expect(itineraryView({ time: 0, varTree: {} })).toEqual({ top: [], topOverflow: 0, all: [], count: 0 });

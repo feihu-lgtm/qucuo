@@ -2,7 +2,7 @@
 // 覆盖八类江湖大事 + 说书人采风定调：
 //   1. 熟人身故（生死簿新增 → 亲友丧讯 + 吊唁行程）
 //   2. 局势升级（狼曲走廊定局 → 巴桑按四解法寄绝交信或土烧信）
-//   3. 盛事与赛会（跑马夺魁 → 笑敖吐槽庄家赔惨并附黑市情报）
+//   3. 盛事与赛会（跑马夺魁 → 笑敖吐槽庄家赔惨并附黑市情报；各地喜事主家或受邀宾客里的熟人来信相请）
 //   4. 市井大案（玩家袖手旁观之案 → 受害者亲友点破）
 //   5. 宿敌动向（宿敌出没落追踪行程 / 斩宿敌后熟人贺喜与燕绾烟分战利品）
 //   6. 门派大事（五仙保冠龙汐月谢礼 / 五仙失冠易主燕绾烟密报荒庙《银冠余烬》）
@@ -17,6 +17,7 @@ import { isOutlawName } from "../../data/livingWorld/outlawGroups.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { COMPANION_PROFILES } from "../../data/npc/companionProfiles.js";
 import { travelingCompanionKeys, unlockedCompanionKeyByName } from "../companion/companion.js";
+import { ceremonyFacts, ceremonyKnownVia, runningCeremonies } from "../festival/ceremonyKnowledge.js";
 
 export const MAX_REPORTERS_PER_EVENT = 2;
 export const SNOWSTORM_DELAY_TICKS = HOURS_PER_DAY; // 大雪封山远信延迟 +1 日
@@ -118,6 +119,9 @@ export function scanWorldNewsReasons(state) {
     out.push(c);
   };
 
+  const funeralIdOf = (deceased) => runningCeremonies(varTree)
+    .find(([, cur]) => cur?.cast?.kind === "funeral" && cur.cast.deceased === deceased)?.[0] || null;
+
   // ── 1. 熟人身故（生死簿近 2 日新增 → 丧讯单列 urgent + 吊唁行程；恶徒伏诛不发丧讯） ──
   const deathBook = world.生死 || {};
   const playerName = state?.char?.name || "你";
@@ -139,7 +143,9 @@ export function scanWorldNewsReasons(state) {
         reasonKey: `world_event:obituary:${deceased}:${rep}`,
         facts: { eventType: "bereavement", deceased, place: rec.place || "鱼定村", summary },
         ...(rec.relic ? { giftItem: { ...rec.relic, tags: ["遗物"] }, gifts: [{ ...rec.relic, tags: ["遗物"] }] } : {}),
-        itinerary: { kind: "funeral", district: rec.place || "鱼定村", note: `${deceased}吊唁`, startAt: time + 6, endAt: time + HOURS_PER_DAY * 2 },
+        itinerary: { kind: "funeral", district: rec.place || "鱼定村", note: `${deceased}吊唁`, startAt: time + 6, endAt: time + HOURS_PER_DAY * 2,
+          // 这位熟人的白事若已开办，丧讯即是这场白事的知会：约会条目带 ceremonyId，行程并进那场白事
+          ...(funeralIdOf(deceased) ? { ceremonyId: funeralIdOf(deceased) } : {}) },
       });
     }
   }
@@ -205,6 +211,35 @@ export function scanWorldNewsReasons(state) {
         facts: { eventType: "paoma_champion", seasonKey, isPlayerWin, summary },
       });
     }
+  }
+
+  // ── 3b. 盛事请柬：各地在办的喜事与五种变体。玩家不全知——主家或受邀宾客里有熟人，才有人来信相请；
+  // 没有熟人就没人告诉你，只能自己撞见。白事走上面的丧讯，拜师 / 出师是自家的事，都不在此列；
+  // 人已在当地（亲眼看得见）或已经知道的不再寄。只寄一封：主家优先，其次宾客里好感最高的熟人。
+  const knownAlive = new Set(liveKnown(varTree));
+  const roles = varTree?.角色 || {};
+  for (const [id, cur] of runningCeremonies(varTree)) {
+    if (cur.cast.kind === "funeral" || cur.cast.playerCentered) continue;
+    if (ceremonyKnownVia(varTree, id, cur) || state?.room?.name === cur.cast.district) continue;
+    const opened = Number(cur.startHour ?? cur.clock?.hour);
+    if (Number.isFinite(opened) && day - dayOf(opened) > 1) continue;
+    const facts = ceremonyFacts(id, cur, varTree);
+    const eligible = (n) => knownAlive.has(n) && !blockedSenders.has(n);
+    const host = facts.hosts.find(eligible);
+    const guest = facts.guests.filter(eligible)
+      .sort((a, b) => (Number(roles[b]?.好感度) || 0) - (Number(roles[a]?.好感度) || 0))[0];
+    const rep = host || guest;
+    if (!rep) continue;
+    const summary = host
+      ? `${facts.cause}，酒席设在${facts.place}，正在办，特来信请你去吃杯酒`
+      : `${rep}受邀去${facts.place}赴${facts.title}（${facts.cause}），来信问你去不去`;
+    pushCandidate({
+      npcName: rep,
+      reason: "good_news",
+      reasonKey: `world_event:ceremony:${id}:${rep}`,
+      facts: { eventType: "ceremony_invite", ceremonyId: id, title: facts.title, cause: facts.cause, place: facts.place, host: facts.hosts.join("、"), hostTitle: facts.hostTitle, fromHost: Boolean(host), summary },
+      itinerary: { kind: "feast", district: facts.district, inner: facts.inner, note: facts.title, startAt: time, endAt: time + HOURS_PER_DAY, ceremonyId: id },
+    });
   }
 
   // ── 4. 市井大案：玩家袖手旁观之案（对齐 streetCrime.js closeCrime 写入的 事件录 + 市井恶行.grudges） ──

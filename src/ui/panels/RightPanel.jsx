@@ -13,20 +13,20 @@ import InventoryModule from "./right/InventoryModule.jsx";
 import NarratorModule from "./right/NarratorModule.jsx";
 import JianghuModule from "./right/JianghuModule.jsx";
 import QuestModule from "./right/QuestModule.jsx";
-import ActivityEntryBar from "./right/ActivityEntryBar.jsx";
-import { useActivityFresh } from "../hooks/useActivityFresh.js";
+import ItineraryModule from "./right/ItineraryModule.jsx";
+import { useActivityInside } from "./right/ActivityEntryBar.jsx";
 import { THEME_VARS } from "../../utils/theme.js";
 
 const MODULES = {
   profile: ProfileModule, equipmentBonus: EquipmentBonusModule, attributes: AttributesModule,
   team: TeamModule, skills: SkillsModule, combatMoves: CombatMovesModule,
   equipment: EquipmentModule, inventory: InventoryModule, narrator: NarratorModule, jianghu: JianghuModule,
-  quest: QuestModule,
+  quest: QuestModule, itinerary: ItineraryModule,
 };
 
 const isKeyboardBlocked = () => uiStore.getState().overlays.length > 0;
 
-// 装着「任务」模块的面（玩家可能编排过，不一定叫任务）
+// 装着某模块的面（玩家可能编排过，面名不一定对得上）
 const faceIdsWithModule = (faces, moduleId) => new Set((faces || []).filter(f => f.modules?.includes(moduleId)).map(f => f.id));
 
 export default function RightPanel(props) {
@@ -36,9 +36,15 @@ export default function RightPanel(props) {
     if (id === "combatMoves") return (char.moveset || []).some(move => !move.sourceSkill);
     return true;
   };
-  // 任务面红点：进行中任务有新的一段还没看过（看过即消，口径同来信未读）
-  const { questFresh } = useActivityFresh();
-  const badges = questFresh ? faceIdsWithModule(faces?.preferences?.faces, "quest") : null;
+  // 面标签红点（看过即消，口径同来信未读）：任务面看进行中任务有没有新的一段，行程面看此地有没有新开的去处。
+  // 行程面不在眼前也要记「已在里头」，所以这个钩子挂在右栏本身。
+  const { questFresh, entryFresh } = useActivityInside();
+  const faceList = faces?.preferences?.faces;
+  const badgeIds = [
+    ...(questFresh ? faceIdsWithModule(faceList, "quest") : []),
+    ...(entryFresh ? faceIdsWithModule(faceList, "itinerary") : []),
+  ];
+  const badges = badgeIds.length ? new Set(badgeIds) : null;
   const renderModule = id => {
     const Component = MODULES[id];
     return <Component {...props} />;
@@ -51,8 +57,7 @@ export default function RightPanel(props) {
     >
       {/* 三栏接管槽：进了副本右栏整列换成顶开关、战备、事件三段；驻灶时多一面灶台（模式表见 takeover/takeoverModes.js） */}
       <TakeoverRight ctx={{ handlers: kitchenHandlers, moduleProps: props }}>
-        {/* 右栏顶进出同位：外头是「此地可入」入口条，无活动零占位（设计稿第二节） */}
-        <ActivityEntryBar />
+        {/* 「此地可入」已并进「行程」面顶端，右栏顶不再单占一条 */}
         <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
           renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
       </TakeoverRight>
