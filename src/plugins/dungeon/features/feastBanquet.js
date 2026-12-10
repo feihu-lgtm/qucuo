@@ -16,7 +16,7 @@ import {
   banquetHelpers, helperBonusOf, shortageRoundOf, shortageCover, SHORTAGE_SILVER,
   poisonRoundOf, poisonSourceOf, poisonDetect,
 } from "../rules/feastService.js";
-import { recordBusySnack, nextBusySnack, busySnackEligible } from "../../../domain/rules/companion/suTangKitchen.js";
+import { suTangHelperEligible } from "../../../domain/rules/companion/suTangKitchen.js";
 import { createAngryState } from "../../../domain/rules/combat/stealSystem.js";
 import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
 import { applyFactionRipple, applyTownRep } from "../../../domain/data/factions/factionWeb.js";
@@ -99,10 +99,10 @@ export function settleBanquetRound(state, { id } = {}) {
   // ── FEAST-3 PR-B 三意外确定性判定（全部随玩家主动上菜这一行动结算）──────
   const round = b.round + 1;
   const day = dayOfTime(state.time);
-  // 帮厨分派：好感≥40 在队同伴并行帮厨加成；苏唐走 busySnack 通道占当日额度
+  // 帮厨分派：好感≥40 在队同伴并行帮厨加成；苏唐在队给 +5
   const helpers = banquetHelpers(state);
-  const suTangActive = helpers.includes("苏唐") && busySnackEligible(state?.companionState, day);
-  const helperBonus = helperBonusOf(helpers, state, day);
+  const suTangActive = helpers.includes("苏唐") && suTangHelperEligible(state?.companionState);
+  const helperBonus = helperBonusOf(helpers, state);
   const meterDeltaTotal = result.meterDelta + helperBonus;
   // 断料：probe 已保覆盖；这里取定实扣清单。
   // 采买银只落一处：后台在册且招商未结算 → 累进采买账 spent（散席统一结）；
@@ -222,11 +222,6 @@ export function settleBanquetRound(state, { id } = {}) {
     if (shortage.silver > 0 && !budgetPath) {
       changes.char = { ...(state.char || {}), money: Math.max(0, (state.char?.money ?? 0) - shortage.silver) };
     }
-  }
-  // 苏唐帮厨占用当日 busySnack 额度（她的同行账走 #857 通道，银两/时间一概不碰）
-  if (suTangActive) {
-    const pick = nextBusySnack(state.companionState);
-    changes.companionState = recordBusySnack(state.companionState, { day, index: pick.index });
   }
 
   // 事实种子：只预制提示词事实，正文 AI 现写

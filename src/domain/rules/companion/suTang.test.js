@@ -5,11 +5,10 @@ import { createSuTang, unlockSuTang, isSuTangAvailable } from "./companionAnimal
 import { COMPANION_PROFILES, resolveCompanionKeyByAlias } from "../../data/npc/companionProfiles.js";
 import { companionInviteBlock, SU_TANG_TRUSTED } from "./companionInvite.js";
 import {
-  SU_TANG_SNACKS, SU_TANG_RICE_WINE_SWEET_BONUS, busySnackBlocked, busySnackEligible,
-  nextBusySnack, recordBusySnack, brewingSkillOf, advanceBrewing, SU_TANG_BREWING_CAP,
+  SU_TANG_SNACKS, SU_TANG_RICE_WINE_SWEET_BONUS, suTangHelperEligible,
+  brewingSkillOf, advanceBrewing, SU_TANG_BREWING_CAP,
   suTangFullServiceUnlocked, SU_TANG_FULL_SERVICE_FAVOR, applySuTangMood, suTangMoodOf, SU_TANG_MOODS,
 } from "./suTangKitchen.js";
-import { cookMeal } from "../../../features/buildings/venue.js";
 import { ocSignatureMoves } from "./ocKungfu.js";
 import { isQuestExclusiveItem } from "../../../tests/questItemGuard.js";
 import { formatCompanionBodyBlock } from "../character/companionBodyProfiles.js";
@@ -115,58 +114,14 @@ describe("comp_su_tang 档案与入队", () => {
   });
 });
 
-describe("副厨双通道 busySnack", () => {
-  const baseState = (cs) => ({
-    inv: ["鱼定村青稞"], flags: [], time: 0,
-    char: { hp: [10, 10] }, skills: {}, companionState: cs,
-  });
-  const meal = { materials: ["鱼定村青稞"], dish: { name: "青稞饼", hpDelta: 5, buffs: [] }, buildingName: "溪边小屋·灶房" };
-
-  it("在队即并行出一道小吃：入背包、写当日戳与轮转位、settle 提示词带苏唐", () => {
-    const r = cookMeal(baseState(unlockSuTang({}, {})), meal);
-    expect(r.changes.inv.some((it) => it?.name === "醪糟红糖羹")).toBe(true);
-    expect(r.changes.companionState.suTang.busySnackDay).toBe(0);
-    expect(r.changes.companionState.suTang.snackRotation).toBe(0);
-    expect(r.settle).toContain("苏唐");
-    expect(r.logs.some((l) => l.text.includes("苏唐"))).toBe(true);
-  });
-
-  it("一日一道：同日再下厨不再出；跨日轮转下一件", () => {
-    const cs1 = recordBusySnack(unlockSuTang({}, {}), { day: 3, index: 0 });
-    expect(busySnackBlocked(cs1, 3)).toBe("already_today");
-    expect(busySnackEligible(cs1, 3)).toBe(false);
-    expect(busySnackEligible(cs1, 4)).toBe(true);
-    const pick = nextBusySnack(cs1);
-    expect(pick.index).toBe(1);
-    expect(pick.snack.name).toBe("玫瑰酒酿");
-  });
-
-  it("轮转满四件回到头一件；未入队不触发", () => {
-    let cs = unlockSuTang({}, {});
-    cs = recordBusySnack(cs, { day: 1, index: 3 });
-    expect(nextBusySnack(cs).index).toBe(0);
-    expect(busySnackEligible({}, 0)).toBe(false);
-    const r = cookMeal(baseState({}), meal);
-    expect(r.changes.inv.some((it) => it?.name === "醪糟红糖羹")).toBe(false);
-    expect(r.changes.companionState).toBeUndefined();
-  });
-
-  it("不动银两与时间账；玩家食材只扣主料", () => {
-    const st = baseState(unlockSuTang({}, {}));
-    st.silver = 88;
-    const r = cookMeal(st, meal);
-    expect(r.changes.silver).toBeUndefined();
-    expect(r.changes.time).toBeUndefined();
-    expect(r.changes.inv.filter((it) => it === "鱼定村青稞")).toHaveLength(0);
-  });
-
+describe("苏唐小吃名录与帮厨可用闸", () => {
   it("四件小吃库与米酒配甜加分常量在册", () => {
     expect(SU_TANG_SNACKS.map((s) => s.name)).toEqual(["醪糟红糖羹", "玫瑰酒酿", "冰粉", "油茶"]);
     expect(SU_TANG_SNACKS.filter((s) => s.sweet && s.pairsRiceWine).length).toBe(2);
     expect(SU_TANG_RICE_WINE_SWEET_BONUS).toBe(10);
   });
 
-  it("busySnack 产物在册可服食（Review 必修）：consumableOfItem 非空、实例出名录、食材袋拒收口径不变", () => {
+  it("小吃名录产物在册可服食：consumableOfItem 非空、实例出名录、食材袋拒收口径不变", () => {
     for (const { name } of SU_TANG_SNACKS) {
       const entry = CATALOG_INDEX[name];
       expect(entry, `${name} 未入册`).toBeTruthy();
@@ -179,19 +134,6 @@ describe("副厨双通道 busySnack", () => {
       // 熟食不是食材——食材袋/下锅材料口径不收（拒收口径不变）
       expect(isCookingMaterial(instance), `${name} 被误当食材`).toBe(false);
     }
-  });
-
-  it("cookMeal 产出的 busySnack 小吃是名录实例、当场可服食", () => {
-    const st = {
-      inv: ["鱼定村青稞"], flags: [], time: 0,
-      char: { hp: [10, 10] }, skills: {}, companionState: unlockSuTang({}, {}),
-    };
-    const r = cookMeal(st, { materials: ["鱼定村青稞"], dish: { name: "青稞饼", hpDelta: 5, buffs: [] }, buildingName: "灶房" });
-    const snack = r.changes.inv.find((it) => it?.name === "醪糟红糖羹");
-    expect(snack).toBeTruthy();
-    expect(snack.noCatalog).not.toBe(true);
-    expect(consumableOfItem(snack)).toBeTruthy();
-    expect(snack.sellPrice).toBeGreaterThan(0);
   });
 });
 
@@ -268,14 +210,14 @@ describe("Review 回归：随行语义与档案注入", () => {
     // switchCompanion 只换谁上场打架，不换谁跟着走——雪豹/珍珠上场时苏唐仍随行。
     let cs = unlockSuTang({}, {});
     cs = { ...cs, suTang: { ...cs.suTang, active: false } };
-    expect(busySnackEligible(cs, 7)).toBe(true);
+    expect(suTangHelperEligible(cs)).toBe(true);
     expect(isSuTangAvailable(cs)).toBe(true);
   });
 
   it("0003：留守在房间（stationed）才是真不在队，不出点心", () => {
     let cs = unlockSuTang({}, {});
     cs = { ...cs, suTang: { ...cs.suTang, stationed: { roomName: "村口" } } };
-    expect(busySnackEligible(cs, 7)).toBe(false);
+    expect(suTangHelperEligible(cs)).toBe(false);
     expect(isSuTangAvailable(cs)).toBe(false);
   });
 

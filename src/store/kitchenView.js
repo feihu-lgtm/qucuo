@@ -23,8 +23,9 @@ import { cookScoreBasis } from "../features/buildings/venue.js";
 import { isNpcVisibleInInnerRoom } from "../domain/rules/map/innerMap.js";
 import { pouchView } from "../domain/rules/economy/pouch.js";
 import {
-  SU_TANG_RICE_WINE_SWEET_BONUS, brewingSkillOf, busySnackBlocked, nextBusySnack, suTangFullServiceUnlocked, suTangMoodOf,
+  SU_TANG_RICE_WINE_SWEET_BONUS, SU_TANG_SNACKS, brewingSkillOf, suTangFullServiceUnlocked, suTangMoodOf,
 } from "../domain/rules/companion/suTangKitchen.js";
+import { readStove } from "../domain/rules/kitchen/qizaoLedger.js";
 import { isSuTangAvailable } from "../domain/rules/companion/companionAnimals.js";
 
 export { enterKitchen, exitKitchen, seatGuests, draftTomorrow, serveDishToGuest, SERVE_PAY, SERVE_FAVOR, DRAFT_CAP, SEAT_CAP };
@@ -79,18 +80,20 @@ export const withKitchenLocation = (write, state) => (write
   ? { ...write, value: { ...write.value, district: state?.room?.name || null, innerRoom: state?.innerRoomName || null } }
   : write);
 
-// 苏唐副厨通道（#857 SU-TANG-1）：未入队/未解锁时整段为 null，界面照常可开。
-function suTangView(state, day) {
+// 苏唐副厨通道（起灶统一线 5）：未入队/未解锁时整段为 null，界面照常可开。
+function suTangView(state) {
   const cs = state?.companionState;
   const st = cs?.suTang;
   if (!st?.unlocked) return null;
   const favor = Number(state?.varTree?.角色?.苏唐?.好感度);
-  const blocked = busySnackBlocked(cs, day);
+  const available = isSuTangAvailable(cs);
+  const snackStore = readStove(state?.varTree).snackStore;
   return {
-    available: isSuTangAvailable(cs),
-    snackBlocked: blocked,
-    nextSnack: nextBusySnack(cs).snack,
-    snackDoneToday: blocked === "already_today",
+    available,
+    snackBlocked: available ? null : "unavailable",
+    nextSnack: SU_TANG_SNACKS[0],
+    snackDoneToday: false,
+    snackStore,
     mood: suTangMoodOf(cs),
     favor: Number.isFinite(favor) ? favor : null,
     fullService: suTangFullServiceUnlocked(cs, favor),
@@ -137,7 +140,7 @@ export function kitchenModeView(state, { presentNpcs = presentGuestsOf(state) } 
     potCap: POT_DAILY_CAP,
     menu, cookware, techniques, flavors,
     pouch: { used: pouch.used, capacity: pouch.capacity, spoiling: pouch.spoilingCount, cells: pouch.cells.map((c) => ({ key: c.key, name: c.name, count: c.count, quality: c.quality, zone: c.zone, star: c.star, fresh: c.freshness.state, daysLeft: c.freshness.daysLeft ?? null, spoiling: c.spoiling })) },
-    suTang: suTangView(state, day),
+    suTang: suTangView(state),
   };
 }
 

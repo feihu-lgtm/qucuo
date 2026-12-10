@@ -5,8 +5,7 @@ import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
 import { kitchenDraftResult, kitchenEnterResult, kitchenExitResult, kitchenServeResult } from "../../store/kitchenView.js";
-import { dayOfTime } from "../../domain/rules/economy/pouch.js";
-import { busySnackEligible, nextBusySnack, recordBusySnack } from "../../domain/rules/companion/suTangKitchen.js";
+import { prepareSuTangSnack } from "../../domain/rules/kitchen/suTangRules.js";
 import {
   buySkill as buySkillFeature,
   buyBook as buyBookFeature,
@@ -912,12 +911,11 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
 
   const handleSuTangSnack = useCallback(() => applyResult(featureCtx(), () => {
     const state = gameStore.getState();
-    const day = dayOfTime(state.time);
-    if (!busySnackEligible(state.companionState, day)) return;
-    const { index, snack } = nextBusySnack(state.companionState);
+    const res = prepareSuTangSnack(state);
+    if (!res.ok) return;
     applyResult(featureCtx(), {
-      changes: { companionState: recordBusySnack(state.companionState, { day, index }) },
-      logs: [{ t: "sys", text: `  副灶上，苏唐并行熬好一碗「${snack.name}」。` }],
+      changes: { varTree: res.writeVarTree },
+      logs: [{ t: "sys", text: `  副灶上，苏唐备好「${res.snack.name}」×${res.added} 入小吃库（库存 ${res.total} 份）。` }],
       feature: "kitchen.suTangSnack",
     });
   }, { feature: "kitchen.suTangSnackClick" }), []);

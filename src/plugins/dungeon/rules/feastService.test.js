@@ -34,13 +34,13 @@ describe("banquetHelpers 帮厨分派", () => {
     expect(banquetHelpers(null)).toEqual([]);
   });
 
-  it("加成：普通 +3，苏唐 busySnack 当日可用 +5", () => {
-    expect(helperBonusOf(["甲"], { companionState: {} }, 1)).toBe(HELPER_BONUS);
+  it("加成：普通 +3，苏唐在队 +5，留守回落 +3", () => {
+    expect(helperBonusOf(["甲"], { companionState: {} })).toBe(HELPER_BONUS);
     const st = { companionState: { suTang: { unlocked: true, data: { name: "苏唐" } } } };
-    expect(helperBonusOf(["苏唐"], st, 1)).toBe(SU_TANG_HELPER_BONUS);
-    // 当日已出 → 回落普通加成
-    const used = { companionState: { suTang: { unlocked: true, data: { name: "苏唐" }, busySnackDay: 1 } } };
-    expect(helperBonusOf(["苏唐"], used, 1)).toBe(HELPER_BONUS);
+    expect(helperBonusOf(["苏唐"], st)).toBe(SU_TANG_HELPER_BONUS);
+    // 留守别处 → 回落普通加成
+    const away = { companionState: { suTang: { unlocked: true, data: { name: "苏唐" }, stationed: { roomName: "村口" } } } };
+    expect(helperBonusOf(["苏唐"], away)).toBe(HELPER_BONUS);
   });
 });
 

@@ -217,7 +217,7 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
     ...over,
   });
 
-  it("帮厨分派：好感≥40 在队同伴加成入席评，苏唐占当日 busySnack 额度", async () => {
+  it("帮厨分派：好感≥40 在队同伴加成入席评，好感不足不上灶", async () => {
     const { id, inst } = seedFeast("shou");
     const st = mkFull(inst, id, [dish(1)]);
     st.companionState = { suTang: { unlocked: true, data: { name: "苏唐" } } };
@@ -228,14 +228,12 @@ describe("FEAST-3 PR-B 帮厨/断料/投毒", () => {
     const st0 = mkFull(inst, id, [dish(1)]);
     const bare = applyChanges(st0, settleBanquetRound(st0, { id }).changes);
     expect(next.varTree.世界.盛事[id].meters["寿数"]).toBeGreaterThan(bare.varTree.世界.盛事[id].meters["寿数"]);
-    // busySnack 当日额度已占
-    expect(next.companionState?.suTang?.busySnackDay).toBe(Math.floor(10 / 24));
-    // 好感不够不上灶
+    // 好感不够不上灶，与无帮厨同分
     const stLow = mkFull(inst, id, [dish(1)]);
     stLow.companionState = { suTang: { unlocked: true, data: { name: "苏唐" } } };
     stLow.varTree.角色 = { 苏唐: { 好感度: 39 } };
     const low = applyChanges(stLow, settleBanquetRound(stLow, { id }).changes);
-    expect(low.companionState?.suTang?.busySnackDay).toBeUndefined();
+    expect(low.varTree.世界.盛事[id].meters["寿数"]).toBe(bare.varTree.世界.盛事[id].meters["寿数"]);
     // 事实种子写明帮厨
     expect(baseOut.facts).toContain("苏唐");
   });
