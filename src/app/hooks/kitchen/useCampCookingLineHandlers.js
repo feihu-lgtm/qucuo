@@ -7,8 +7,10 @@
 //   handleCampSiteCheck        换房扫账：人离了篝火就替他收灶
 //   handleCampNarrationPrompt  野炊四时刻的说书人提示词（只读，零写入）
 // 纯结果构造器同步导出供单测直接验证；写入一律经 applyResult(featureCtx(), …)，厨房事件经 emitKitchenEvent 广播。
-// 起灶外壳的接线（行动条「起灶」按钮、右栏「熄火出灶」在野炊时改调 handleCampExtinguish）留给收尾包 QZ-Z.1。
-import { useCallback, useMemo } from "react";
+// 起灶外壳的接线（收尾包 W4-1 · QZ-Z.1 接实）：中栏野炊起灶条调 handleCampLight；中栏顶条「收灶」与右栏「熄火出灶」
+// 在野炊时调 handleCampExtinguish；主厨开火、备餐上菜按野炊场合走 campCookDish 与篝火分食去处；
+// 换房扫账由本 hook 订阅 gameStore，人一离开篝火就替他收灶（幂等，CenterPanel 与 GameLayout 各调一次也只收一次）。
+import { useCallback, useEffect, useMemo } from "react";
 import { featureCtx } from "../../runtime/gameRuntime.js";
 import { gameStore } from "../../../store/gameStore.js";
 import { applyResult } from "../../../features/run.js";
@@ -95,7 +97,20 @@ export function createCampCookingHandlers({
   };
 }
 
+// 换房扫账：store 一变就排一个微任务看人是否离了篝火；同一轮变更只排一次，结果为 null（没在野炊或人还在火边）就什么都不写
+let siteCheckScheduled = false;
+export function scheduleCampSiteCheck(run = () => createCampCookingHandlers().handleCampSiteCheck()) {
+  if (siteCheckScheduled) return false;
+  siteCheckScheduled = true;
+  queueMicrotask(() => {
+    siteCheckScheduled = false;
+    try { run(); } catch { /* 扫账出错不拖垮别的订阅者，下次变更再试 */ }
+  });
+  return true;
+}
+
 export function useCampCookingLineHandlers() {
+  useEffect(() => gameStore.subscribe(() => { scheduleCampSiteCheck(); }), []);
   const api = useMemo(() => createCampCookingHandlers(), []);
   const handleCampLight = useCallback((payload) => api.handleCampLight(payload), [api]);
   const handleCampCook = useCallback((payload) => api.handleCampCook(payload), [api]);

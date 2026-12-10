@@ -4,6 +4,7 @@ import { kitchenModeView } from "../kitchenView.js";
 import { stoveSessionView } from "./stoveSessionView.js";
 import { dishStoreView } from "./dishView.js";
 import { suTangLedgerView } from "./suTangView.js";
+import { campSessionView } from "./campView.js";
 import { getBuildingsForLocation } from "../../domain/data/buildings/qucuoBuildings.js";
 
 /** 这口灶的建筑（打开灶房面板用）：按驻灶记下的据点与灶 id 找；找不到返回 null */
@@ -20,9 +21,12 @@ export function stoveShellView(state) {
   const su = suTangLedgerView(state);
   const { district, innerRoom } = mode.location || {};
   const money = Number(state?.char?.money);
+  const camp = campSessionView(state);
   return {
     atStove: session.atStove,
-    place: [district, innerRoom].filter(Boolean).join("·") || mode.venueId || "灶房",
+    // 野炊时地点取篝火所在（驻灶账不记 district/innerRoom 两键，记在场合位 scene 里）
+    place: camp.camping ? camp.place : ([district, innerRoom].filter(Boolean).join("·") || mode.venueId || "灶房"),
+    camp,
     clockLabel: mode.clock.label,
     money: Number.isFinite(money) ? money : 0,
     servedToday: mode.servedToday,

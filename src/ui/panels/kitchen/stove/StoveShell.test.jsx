@@ -72,6 +72,20 @@ describe("三栏接管", () => {
   });
 });
 
+describe("熄火出灶按场合分流（起灶统一 W4-1）", () => {
+  it("野炊时右栏熄火出灶改调 handleCampExtinguish，地点取篝火所在", async () => {
+    const { STOVE_EXIT_MENU_ITEM } = await import("./stoveCoreEntries.jsx");
+    const handlers = { handleKitchenExit: vi.fn(), handleCampExtinguish: vi.fn() };
+    STOVE_EXIT_MENU_ITEM.action({ handlers, view: { camp: { camping: true } } });
+    expect(handlers.handleCampExtinguish).toHaveBeenCalledTimes(1);
+    STOVE_EXIT_MENU_ITEM.action({ handlers, view: { camp: { camping: false } } });
+    expect(handlers.handleKitchenExit).toHaveBeenCalledTimes(1);
+    const { stoveShellView } = await import("../../../../store/kitchen/stoveShellView.js");
+    const view = stoveShellView({ varTree: { 世界: { 驻灶: { atStove: true, service: "closed", queue: [], scene: { kind: "camp", district: "大草甸", innerRoom: null, cookwareId: "x" } } } } });
+    expect(view).toMatchObject({ atStove: true, place: "大草甸", camp: { camping: true } });
+  });
+});
+
 describe("菜单项与快捷键", () => {
   const panelItem = { key: "serve", label: "备餐", order: 1, hotkey: "X", panel: "serve" };
   const ctx = () => ({ openPanel: vi.fn(), handlers: {}, view: {} });

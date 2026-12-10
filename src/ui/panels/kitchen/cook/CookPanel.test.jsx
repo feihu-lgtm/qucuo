@@ -3,7 +3,7 @@
 // 开火交给 handleCookFire（拒了面板不关、过了收起），扩展插槽，菜库三用法，输入框直接备料。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gameStore } from "../../../../store/gameStore.js";
 import { sessionUiStore } from "../../../../store/sessionUiStore.js";
@@ -54,11 +54,10 @@ describe("登记", () => {
     expect(["S", "K", "A", "W"]).not.toContain(COOK_MENU_ITEM.hotkey);
     expect(sessionUiStore.getState().stoveTextRouter).toBe(cookTextRouter);
   });
-  it("外壳自动发现主厨登记，过渡主厨项已删，不碰其他面板位", async () => {
+  it("外壳自动发现主厨登记，过渡登记表已整文件退场", async () => {
     const { STOVE_REGISTRARS } = await import("../stove/StoveShell.jsx");
     expect(STOVE_REGISTRARS.find((r) => r.name === "registerCookStoveEntries")?.register).toBe(registerCookStoveEntries);
-    const interim = readFileSync("src/ui/panels/kitchen/stove/interimEntries.jsx", "utf8");
-    expect(interim).not.toMatch(/key: "cook"/);
+    expect(existsSync("src/ui/panels/kitchen/stove/interimEntries.jsx")).toBe(false);
   });
   it("中栏顶条、下拉面板、手机行动条拿各线合并后的处理器（主厨、副厨面板才接得上 handleCookFire 等）", () => {
     const center = readFileSync("src/ui/panels/CenterPanel.jsx", "utf8");

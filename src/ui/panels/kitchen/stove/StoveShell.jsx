@@ -21,21 +21,19 @@ import "../kitchenMode.css";
 import "./stoveShell.css";
 
 // 起灶登记自动发现（import.meta.glob，构建期内联）：后续新增面板不必再改本文件。
-//   发现范围：同目录的 *Entries.jsx（过渡登记），与 kitchen/ 及其子目录下的 *Panel.jsx（不含测试）；
+//   发现范围：同目录的 *Entries.jsx（外壳自带项，如熄火出灶），与 kitchen/ 及其子目录下的 *Panel.jsx（不含测试）；
 //   登记函数：模块里以 register 开头、首字母大写续接的零参导出（如 registerServePanel、registerCookStoveEntries）。
-//   调用顺序：过渡登记 interimEntries 永远最先（各线落地后用同一个 key 登记替换过渡项），其余按路径、再按导出名排序。
+//   调用顺序：按路径、再按导出名排序，与文件新增先后无关（起灶统一 W4-1 过渡登记退场，不再有排在最先的特例）。
 const STOVE_MODULES = import.meta.glob(
   ["./*Entries.jsx", "../*Panel.jsx", "../*/*Panel.jsx", "!../**/*.test.jsx"],
   { eager: true },
 );
 
-const INTERIM_RE = /\/interimEntries\.jsx$/;
 const REGISTRAR_RE = /^register[A-Z]\w*$/;
 
 /** 把发现到的模块表排成确定顺序的登记函数列表（纯函数，单测直接喂假模块表） */
 export function collectStoveRegistrars(modules) {
-  const rank = (path) => (INTERIM_RE.test(path) ? 0 : 1);
-  const paths = Object.keys(modules || {}).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  const paths = Object.keys(modules || {}).sort();
   return paths.flatMap((path) => Object.keys(modules[path] || {})
     .filter((name) => REGISTRAR_RE.test(name) && typeof modules[path][name] === "function")
     .sort()
