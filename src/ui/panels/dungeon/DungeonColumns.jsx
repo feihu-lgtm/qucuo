@@ -8,7 +8,6 @@ import { useSessionUi } from "../../../store/sessionUiStore.js";
 import TeamModule from "../right/TeamModule.jsx";
 import SkillsModule from "../right/SkillsModule.jsx";
 import EquipmentModule from "../right/EquipmentModule.jsx";
-import { unlockedCompanions } from "../../../domain/rules/companion/companion.js";
 
 const ShellLeft = dungeonPlugin.loadScreen
   ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.DungeonShellLeft })))
@@ -27,7 +26,8 @@ export function DungeonLeftColumn({ children }) {
 
 /** 战备段：队伍（有同伴时）、武学、装备三个模块原样复用，只多一把只读的 dungeonLock */
 export function DungeonGear({ moduleProps, lock }) {
-  const hasTeam = unlockedCompanions(moduleProps?.companionState).length > 0;
+  // 有没有已入队的同伴：只看槽位的 unlocked 旗（界面层不直接引领域规则，JSX 引 domain/rules 的文件数只减不增）
+  const hasTeam = Object.values(moduleProps?.companionState || {}).some((c) => c?.unlocked);
   return (
     <div className="dungeon-gear-modules" data-locked={lock?.inCombat || undefined}>
       {hasTeam && <TeamModule {...moduleProps} dungeonLock={lock} />}
