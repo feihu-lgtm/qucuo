@@ -9,7 +9,7 @@ import { tagBackfill } from "../log/backfill.js";
 import { isQuietMove } from "./moveVerb.js";
 import { formatClashFact } from "./clashFact.js";
 import { normalizeFightKind } from "./vitalityScale.js";
-import { itemTier } from "../../data/items/tierNames.js";
+import { itemTierFact } from "../../data/items/tierNames.js";
 
 // 玩家一侧一律写「你」：名字是纯数字（如「123」）时，「123−41」这种写法会让说书人把伤害读反。
 const sideName = (round, tag) => (tag === "A" ? "你" : round?.result?.nameB || "对手");
@@ -119,7 +119,7 @@ export function buildDuelNarrationPrompt(rounds, { outcomeText = "", place = "",
   // 输出多要一个 loot 键：一句交接收束，贴胜负情态，不改判不添新物。
   const lootLines = [];
   if (lootFacts) {
-    for (const item of lootFacts.items || []) lootLines.push(`· ${item.name}${item.quality ? `（${itemTier(item).name}）` : ""}`);
+    for (const item of lootFacts.items || []) lootLines.push(`· ${item.name}${item.quality ? `（${itemTierFact(item)}）` : ""}`);
     if (lootFacts.money > 0) lootLines.push(`· 银两 ${lootFacts.money} 两`);
   }
   const lootHint = lootLines.length

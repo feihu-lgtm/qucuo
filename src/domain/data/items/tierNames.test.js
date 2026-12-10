@@ -28,6 +28,8 @@ describe("档位名", () => {
     expect(itemTierKind({ category: "misc", tags: ["食材"] })).toBe("ingredient");
     expect(itemTierKind({ category: "book" })).toBe("martial");
     expect(itemTierKind({ category: "misc", tags: ["炊具"] })).toBe("misc");
+    expect(["medicine", "food", "drink", "martial", "cookware", "sundry"].map((category) => itemTierKind({ category })))
+      .toEqual(["medicine", "ingredient", "ingredient", "martial", "misc", "misc"]);
     expect(itemTier({ category: "weapon", quality: "红" })).toEqual({ tier: 5, kind: "weapon", name: "龙渊泰阿" });
   });
   it("菜品六档：旧分界 45/65/85 不动，两头各拆一档", () => {

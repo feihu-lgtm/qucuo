@@ -18,7 +18,7 @@ import { getPresentNpcs } from "../../state/fields.js";
 import { buildDistantViewBlock } from "../../memory/daySummary.js";
 import { isNpcKnown } from "../../npc/npcAwareness.js";
 import { getGroundItems } from "../../map/groundScope.js";
-import { itemTier } from "../../../data/items/tierNames.js";
+import { itemTierFact } from "../../../data/items/tierNames.js";
 
 const INNER = (snap) => snap.innerRoom ?? snap.innerRoomName ?? "";
 const cut = (text, n) => {
@@ -121,7 +121,7 @@ function itemLine(item, owner) {
   if (!it.name) return "";
   const catLabel = CATEGORY_LABEL[it.category] || (it.category ? String(it.category) : "杂物");
   const look = it.desc ? `，${cut(it.desc, 30)}` : "";
-  return `· ${it.name}（${owner}，${catLabel}${it.quality ? `·${itemTier(it).name}` : ""}${look}）`;
+  return `· ${it.name}（${owner}，${catLabel}${it.quality ? `·${itemTierFact(it)}` : ""}${look}）`;
 }
 
 export function items(snap) {

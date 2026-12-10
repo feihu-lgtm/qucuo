@@ -55,7 +55,7 @@ function formatInventory(scope) {
   return (scope.inv || []).map((item) => {
     if (typeof item === "string") return item;
     if (inventoryNames) return item.name;
-    return `${item.name}（${itemTier(item).name}${item.equipped ? "·已装备" : ""}）`;
+    return `${item.name}（${itemTierFact(item)}${item.equipped ? "·已装备" : ""}）`;
   }).join(inventorySeparator) || emptyInventory;
 }
 
@@ -299,7 +299,7 @@ export const FIELDS = Object.freeze({
 // readPath/statePath 已拆入叶子模块 paths.js（拆循环依赖），此处转出保旧引用不破。
 export { readPath, statePath } from "./paths.js";
 import { readPath, statePath } from "./paths.js";
-import { itemTier } from "../../data/items/tierNames.js";
+import { itemTierFact } from "../../data/items/tierNames.js";
 
 const refs = new Map(Object.entries(FIELDS).flatMap(([path, field]) =>
   Object.entries(field.refs || {}).map(([ref, format]) => [ref, { path, field, format }])));

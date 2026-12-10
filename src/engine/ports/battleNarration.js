@@ -8,13 +8,13 @@
 // 一秒都不依赖网络。
 
 import { hasApiKey, askStoryteller } from "./storyteller.js";
-import { tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
+import { martialTierFact } from "../../domain/data/items/tierNames.js";
 
 // 把一回合的结构化结果拼成给 AI 的输入摘要（纯数据，AI 不改判、只润色）。
 function buildTurnDigest(myFighter, foeFighter, myMove, foeMove, result) {
   const lines = [];
-  lines.push(`我方【${myFighter.name}】使出「${myMove.name}」（${myMove.type}类，${tierNameOf("martial", tierOfQuality(myMove.quality))}）`);
-  lines.push(`敌方【${foeFighter.name}】使出「${foeMove.name}」（${foeMove.type}类，${tierNameOf("martial", tierOfQuality(foeMove.quality))}）`);
+  lines.push(`我方【${myFighter.name}】使出「${myMove.name}」（${myMove.type}类，${martialTierFact(myMove.quality)}）`);
+  lines.push(`敌方【${foeFighter.name}】使出「${foeMove.name}」（${foeMove.type}类，${martialTierFact(foeMove.quality)}）`);
   if (result.matchup === "tie") lines.push("同类相搏，比拼身法先手");
   else lines.push(`相克判定：${result.matchup === "A" ? "我方招式克制得手" : "敌方招式克制得手"}`);
   if (result.damageToB > 0) lines.push(`敌方受创 ${result.damageToB} 点气血`);

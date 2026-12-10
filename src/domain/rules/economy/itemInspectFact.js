@@ -6,7 +6,7 @@ import { consumableOfItem } from "../../data/items/catalogOps.js";
 import { CATEGORY_LABEL } from "./equipment.js";
 import { MOVE_RULES, PARAM_KEYS, effectBrief } from "./itemEffectText.js";
 import { recipeForScrollItem } from "./cooking.js";
-import { itemTier } from "../../data/items/tierNames.js";
+import { itemTierFact } from "../../data/items/tierNames.js";
 
 const EXTENDED_CAT_LABEL = {
   ...CATEGORY_LABEL,
@@ -92,7 +92,7 @@ export function buildItemFactLines(name, itemObj) {
 
   const lines = [];
   const catLabel = EXTENDED_CAT_LABEL[item.category] || "杂物";
-  const qualityLabel = item.quality ? itemTier(item).name : "寻常";
+  const qualityLabel = item.quality ? itemTierFact(item) : "寻常";
   const headBits = [`【${qualityLabel}·${catLabel}】`];
   if (item.atk != null) headBits.push(`攻击 +${item.atk}`);
   if (item.def != null) headBits.push(`防御 +${item.def}`);

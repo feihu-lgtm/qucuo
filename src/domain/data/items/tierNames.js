@@ -47,18 +47,25 @@ export function tierOfQuality(quality) {
 export const tierOfLevel = (levelCap) => clampTier(Number(levelCap));
 
 const tagsOf = (item) => (Array.isArray(item?.tags) ? item.tags : []);
-const FOOD_TAG_RE = /^(食材|食品|菜肴|调味品|调料)$/;
+const FOOD_TAG_RE = /^(食材|食品|菜肴|调味品|调料|酒)$/;
 const MED_TAG_RE = /药|丹/;
+// 物品类目全集（代码里出现过的）：weapon、armor、accessory、misc、food、drink、consumable、medicine、book、martial、cookware、sundry
+const KIND_BY_CATEGORY = Object.freeze({
+  weapon: "weapon", armor: "armor", accessory: "armor",
+  consumable: "medicine", medicine: "medicine",
+  food: "ingredient", drink: "ingredient",
+  book: "martial", martial: "martial",
+  cookware: "misc", sundry: "misc",
+});
 
-/** 物品归哪一套档位名 */
+/** 物品归哪一套档位名：先认类目，杂物再看标签（丹药、食材、武学），都不像就归杂物器物 */
 export function itemTierKind(item) {
-  const cat = item?.category;
-  if (cat === "weapon") return "weapon";
-  if (cat === "armor" || cat === "accessory") return "armor";
+  const byCat = KIND_BY_CATEGORY[item?.category];
+  if (byCat) return byCat;
   const tags = tagsOf(item);
-  if (cat === "consumable" || tags.some((t) => MED_TAG_RE.test(t) && !FOOD_TAG_RE.test(t))) return "medicine";
-  if (cat === "food" || tags.some((t) => FOOD_TAG_RE.test(t))) return "ingredient";
-  if (cat === "martial" || cat === "book" || tags.includes("武学")) return "martial";
+  if (tags.some((t) => MED_TAG_RE.test(t) && !FOOD_TAG_RE.test(t))) return "medicine";
+  if (tags.some((t) => FOOD_TAG_RE.test(t))) return "ingredient";
+  if (tags.includes("武学")) return "martial";
   return "misc";
 }
 
@@ -88,3 +95,15 @@ export function dishTierOfScore(score) {
 
 /** 菜品档 id 的显示名（日志、说明用）；认不出原样返回 */
 export const dishTierName = (id) => dishTierOf(id)?.name || id;
+
+// 给 AI 看的档位写法：四字名后补「六档之几」，免得说书人只见雅名、不知轻重；正文里照写四字名即可。
+const RANK_CN = "一二三四五六";
+export const tierRankText = (tier) => `六档之${RANK_CN[Math.max(0, Math.min(TOP_TIER, Number(tier) || 0))]}`;
+export function itemTierFact(item) {
+  const { tier, name } = itemTier(item);
+  return `${name}·${tierRankText(tier)}`;
+}
+export function martialTierFact(quality) {
+  const tier = tierOfQuality(quality);
+  return `${tierNameOf("martial", tier)}·${tierRankText(tier)}`;
+}

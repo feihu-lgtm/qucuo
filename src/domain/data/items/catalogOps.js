@@ -1,6 +1,6 @@
 import { WEAPONS, ARMORS, ACCESSORIES, SUNDRIES, STANDARD_WEAPONS, STANDARD_ARMORS, STANDARD_ACCESSORIES, LEGENDARY, CATALOG, CATALOG_INDEX, makeCatalogItem } from "./catalog.js";
 import { ITEM_CATEGORY, statsForQuality, priceForQuality } from "../../rules/economy/equipment.js";
-import { itemTier } from "./tierNames.js";
+import { itemTierFact } from "./tierNames.js";
 
 export function filterCatalog({ category, quality, tag, tier } = {}) {
   return CATALOG.filter(e =>
@@ -29,13 +29,13 @@ export function describeCatalogForAI({ categories } = {}) {
   for (const k of keys) {
     const all = [...(named[k] || []), ...(legendaryByCat[k] || [])];
     if (!all.length) continue;
-    namedLines.push(`【${CAT_NAME[k]}】` + all.map(e => `${e.name}（${itemTier(e).name}）`).join("、"));
+    namedLines.push(`【${CAT_NAME[k]}】` + all.map(e => `${e.name}（${itemTierFact(e)}）`).join("、"));
   }
   const stdLines = [];
   for (const k of ["weapon", "armor", "accessory"]) {
     if (categories && !categories.includes(k)) continue;
     if (!std[k]?.length) continue;
-    stdLines.push(`【${CAT_NAME[k]}】` + std[k].map(e => `${e.name}（${itemTier(e).name}）`).join("、"));
+    stdLines.push(`【${CAT_NAME[k]}】` + std[k].map(e => `${e.name}（${itemTierFact(e)}）`).join("、"));
   }
   return [
     "曲措乡的物件分两层，叙事时可自然引用其名与来历，但不得虚构其数值属性，",
