@@ -31,7 +31,7 @@ export const wuyin = [
       desc: "搭在紫岚藤桥内侧的半敞竹棚，卖粗碗烤茶和凉拌折耳根。往来雅江采药客、天都镇脚夫和教中巡山女都在这儿歇脚，雾里藏不住的风声多半先落在这张桌子上。",
     },
     {
-      id: "kitchen_wuxian", name: "酸汤竹灶", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_wuxian", name: "酸汤竹灶", type: BUILDING_TYPE.KITCHEN, frontRoom: "银铃吊脚集",
       desc: "用湿泥糊成的苗家地灶，吊锅里常年咕嘟着红亮酸汤，墙上挂满腊肉、山椒与野菌。寨里人说，进了毒瘴谷要想不烂肠子，每天得吃三口滚烫酸辣。",
     },
     {

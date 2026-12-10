@@ -3,7 +3,7 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 锦官城（20 种，乡外门户） ──
 export const jinguan = [
     {
-      id: "kitchen_dache", name: "大车店·灶房", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_dache", name: "大车店·灶房", type: BUILDING_TYPE.KITCHEN, frontRoom: "锦官大车店",
       desc: "大车店后头的大灶房，酒坛沿墙码到房梁，灶上一口大锅常年不熄，馏酒的铜器在角落泛着光。",
     },
     {
@@ -85,7 +85,7 @@ export const jinguan = [
       desc: "锦官城最好的酒楼，菜式精细，佐酒话聊，临时战斗加成比村里饭馆更强。",
     },
     {
-      id: "kitchen_zuixian", name: "醉仙楼·后厨", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_zuixian", name: "醉仙楼·后厨", type: BUILDING_TYPE.KITCHEN, frontRoom: "醉仙楼",
       desc: "醉仙楼后院大厨房，三眼大灶、蒸笼案板俱全。楼里设席，灶上真章都出自这间厨房。",
     },
     {

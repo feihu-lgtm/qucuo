@@ -3,7 +3,7 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 贡措海（1 种，令狐冲墓） ──
 export const gongcuohai = [
     {
-      id: "kitchen_gongcuo", name: "湖畔渔火灶棚", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_gongcuo", name: "湖畔渔火灶棚", type: BUILDING_TYPE.KITCHEN, frontRoom: "湖畔",
       desc: "湖畔背风处的灶棚，一口鱼釜架在石灶上，锅底柴灰积了厚厚一层，棚外就是结冰的湖面。",
     },
     {

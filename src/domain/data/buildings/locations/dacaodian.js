@@ -3,11 +3,11 @@ import { BUILDING_TYPE } from "../buildingType.js";
   // ── 大草甸：血刀磨刀坪挂在已有的血刀营地内层房间 ──
 export const dacaodian = [
     {
-      id: "kitchen_duanan", name: "古驿炙棚", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_duanan", name: "古驿炙棚", type: BUILDING_TYPE.KITCHEN, frontRoom: "断鞍古驿",
       desc: "古驿旁的炙烤棚，炭烤架横在火槽上，串好的肉在炭火上滋滋冒油，油滴落进炭里腾起一阵糊辣的香。",
     },
     {
-      id: "kitchen_xiongshankou", name: "熊山口·陶罐灶", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_xiongshankou", name: "熊山口·陶罐灶", type: BUILDING_TYPE.KITCHEN, frontRoom: "熊山口",
       desc: "熊山口的石垒灶棚，老陶炖罐在炭火上咕嘟作响，罐里老汤养了不知多少年，肉香混着草场的奶腥气。",
     },
     {

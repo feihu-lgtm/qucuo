@@ -2,7 +2,7 @@ import { BUILDING_TYPE } from "../buildingType.js";
 
 export const shunanTangbao = [
     {
-      id: "kitchen_shidu", name: "试毒灶房", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_shidu", name: "试毒灶房", type: BUILDING_TYPE.KITCHEN, frontRoom: "试毒暗阁",
       desc: "暗阁深处的灶房，机关笼屉层层叠叠，每道菜出锅前先过银针与试毒碟，灶台上摆满贴着签的小瓷瓶。",
     },
     {

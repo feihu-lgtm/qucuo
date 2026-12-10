@@ -86,6 +86,7 @@ const FEATURES_BY_ROOM = {
   溪边小屋: { house: "溪边小屋", ids: [] },
   起居室: { house: "溪边小屋", ids: [] },   // 木箱已独立成建筑 chest_xibian
   灶房: { house: "溪边小屋", ids: ["cooking", "wine"] },
+  灶棚: { house: "溪边小屋", ids: ["cooking", "wine"] },
   菜园子: { house: "溪边小屋", ids: ["garden"] },
   // 弟子别院（雪山派）：院里练功、东厢存物、西厢读书抚琴
   弟子别院: { house: "弟子别院", ids: ["training", "garden"] },
