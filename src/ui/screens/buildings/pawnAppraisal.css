@@ -1,0 +1,19 @@
+/* K5 当铺「鉴宝 / 淘绝当」页签：夜色精修，平面色与细线，圆角只 0 / 2px，颜色只取 tokens（新增零内联样式） */
+.pawn-tabs { display: flex; border-bottom: 1px solid var(--border); }
+.pawn-tab { padding: 8px 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--accent-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.pawn-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.pawn-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.pawn-appraise { display: flex; flex-direction: column; gap: 12px; }
+.pawn-appraise-sec { display: flex; flex-direction: column; gap: 6px; }
+.pawn-appraise-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.pawn-appraise-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); background: var(--bg-ink); }
+.pawn-appraise-name { color: var(--text); font-size: var(--fs-sm); }
+.pawn-appraise-sub { margin-left: 6px; color: var(--text-dim); font-size: var(--fs-2xs); }
+.pawn-appraise-price { color: var(--gold-bright); font-size: var(--fs-xs); }
+.pawn-appraise-act { display: flex; align-items: center; gap: 8px; }
+.pawn-appraise-empty, .pawn-appraise-note { margin: 0; color: var(--text-dim); font-size: var(--fs-xs); }
+.pawn-appraise-odds { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-sub); font-size: var(--fs-2xs); }
+
+/* 元朵朵看上了刚鉴出的那件：金色细框，两条路并排，绝不强抢 */
+.pawn-covet { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--gold); background: var(--bg-ink); }
+.pawn-covet-line { margin: 0; color: var(--text); font-size: var(--fs-sm); }
