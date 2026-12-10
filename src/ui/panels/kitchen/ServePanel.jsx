@@ -12,7 +12,7 @@ import { useKitchenState } from "./useKitchenMode.js";
 import { kitchenSelection, useKitchenSelection } from "./kitchenSelection.js";
 import "./servePanel.css";
 import TierName from "../../components/TierName.jsx";
-import { dishTierOf } from "../../../domain/data/items/tierNames.js";
+import { dishTierOf, tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 const WINE_RULE_LABELS = {
   none: "不可配酒",
@@ -178,7 +178,7 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
                 <option value="">{wineRule === "required" ? "请选一壶酒" : "不配酒"}</option>
                 {view.wines.map((w) => (
                   <option key={`${w.index}-${w.name}`} value={w.name}>
-                    {w.name}（{w.quality}{w.isRiceWine ? " · 米酒" : ""}）
+                    {w.name}（{tierNameOf("ingredient", tierOfQuality(w.quality))}{w.isRiceWine ? " · 米酒" : ""}）
                   </option>
                 ))}
               </select>
@@ -392,7 +392,7 @@ function YuweiTab({ view, handlers }) {
               <option value="">请选一壶酒</option>
               {view.wines.map((w) => (
                 <option key={`${w.index}-${w.name}`} value={String(w.index)}>
-                  {w.name}（{w.quality} · 酒分 {w.score}{w.isRiceWine ? " · 米酒系" : ""}）
+                  {w.name}（{tierNameOf("ingredient", tierOfQuality(w.quality))} · 酒分 {w.score}{w.isRiceWine ? " · 米酒系" : ""}）
                 </option>
               ))}
             </select>

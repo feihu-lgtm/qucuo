@@ -6,6 +6,7 @@ import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { makeItem, QUALITY } from "../../domain/rules/economy/equipment.js";
 import { makeSkillEntry, SKILL_CATALOG } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { placeGroundItems, removeGroundItems } from "../../domain/rules/map/groundScope.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -90,7 +91,7 @@ export function commitProposalWrites({ p, isTalk, giftAlreadySettled, deliveredI
         // judgment 照常消费清空不残留；单调用旧路（judgePipelineActive 假）行为不变。
         trace?.("拾取判定", "judge", "判官条件券通道接管，跳过单调用后处理");
       } else if (pickupExtractionFailed) {
-        const name = `${judgment.quality === "白" ? "" : judgment.quality}品路遇之物`;
+        const name = `路遇之物·${itemTier(judgment).name}`;
         const gained = makeGameItem({ name, category: judgment.category, quality: judgment.quality, desc: "路上拾得的物件。" });
         const prevInv = changes.inv;
         changes.inv = (inv) => {

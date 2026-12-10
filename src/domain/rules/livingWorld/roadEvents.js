@@ -290,9 +290,9 @@ const describeFact = (f) => {
   switch (f.op) {
     case "CHANGE_VITALS_SILVER": return f.moneyDelta != null ? `银两 ${f.moneyDelta > 0 ? "+" : ""}${f.moneyDelta}` : `气血 ${f.hpDelta}`;
     case "GRANT_ITEM": return f.itemName && !f.warrant
-      ? `得「${f.itemName}」（${f.quality}品）`
-      : `得一件${f.quality}品${{ weapon: "兵刃", armor: "护甲", accessory: "饰物", misc: "杂物" }[f.category]}（待命名）`;
-    case "BESTOW_SKILL": return `得一门${f.quality}品${f.school === "any" ? "" : `${f.school}一路的`}武学（${f.growthMode === "独门" ? "完整传授" : "入门可成长"}，待命名）`;
+      ? `得「${f.itemName}」（${itemTier(f).name}）`
+      : `得一件${itemTier(f).name}的${{ weapon: "兵刃", armor: "护甲", accessory: "饰物", misc: "杂物" }[f.category]}（待命名）`;
+    case "BESTOW_SKILL": return `得一门${tierNameOf("martial", tierOfQuality(f.quality))}的${f.school === "any" ? "" : `${f.school}一路的`}武学（${f.growthMode === "独门" ? "完整传授" : "入门可成长"}，待命名）`;
     case "SHIFT_SPECIAL_STAT": return `${f.attr} ${f.delta > 0 ? "+" : ""}${f.delta}`;
     case "PROGRESS_CULTIVATION": return f.expDelta != null ? `江湖经验 +${f.expDelta}` : `潜能 +${f.potDelta}`;
     case "FACTION_REP": return `【${f.faction}】声誉 ${f.delta > 0 ? "+" : ""}${f.delta}`;
@@ -370,6 +370,7 @@ export function buildResolutionNote(roll, outcome) {
 //                人没被邀走留在册里日后还能重逢；严守 #685 驻足锁：同步目标就是事发现场
 //                节点，同房锁定语义天然不冲突（册上人在玩家眼前，不会被挪走）。
 import { EVENT_CAP } from "./worldPulse.js";
+import { itemTier, tierNameOf, tierOfQuality } from "../../data/items/tierNames.js";
 
 export function buildRoadEventWritesResult(writes, state) {
   if (!writes) return null;

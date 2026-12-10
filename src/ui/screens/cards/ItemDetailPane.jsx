@@ -10,6 +10,7 @@ import {
   nameOf, CAT_LABEL, ITEM_EFFECT_CHOICES, effectHas, toggleItemEffect,
   computeAtk, computeDef,
 } from "./carryItemModel.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 export default function ItemDetailPane({ item, onClose, onPatch }) {
   const custom = typeof item !== "string";
@@ -28,7 +29,7 @@ export default function ItemDetailPane({ item, onClose, onPatch }) {
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
         <span style={{ color: "var(--paper)", fontSize: "var(--fs-sm)" }}>{nameOf(item)}</span>
         <span style={{ fontSize: "var(--fs-2xs)", color: "var(--quest-stage-desc)" }}>
-          {CAT_LABEL[category] || category} · {quality}档
+          {CAT_LABEL[category] || category} · {itemTier({ category, quality }).name}
         </span>
         <span style={{ flex: 1 }} />
         <span onClick={onClose} style={{ cursor: "pointer", fontSize: "var(--fs-2xs)", color: "var(--ink-text-dim)" }}>收起</span>

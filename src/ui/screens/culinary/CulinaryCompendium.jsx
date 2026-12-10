@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { gameStore, useGameStore } from "../../../store/gameStore.js";
 import { culinaryCompendiumView } from "../../../store/culinaryCompendiumView.js";
 import ItemIcon from "../../components/ItemIcon.jsx";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 export const COMPENDIUM_PAGES = Object.freeze([
   { key: "cookware", label: "锅具谱" },
@@ -77,7 +78,7 @@ function CookwarePage({ data, own, kw, setOwn }) {
             <div className="cook-cmp-card-head">
               <ItemIcon item={{ name: c.name, quality: c.quality }} size="md" fallbackIcon="行囊" dim={!c.owned} className="cook-cmp-art" />
               <span className="cook-cmp-name" data-quality={c.quality}>{c.name}</span>
-              <span className="cook-cmp-meta">{c.quality}品{c.origin ? ` · ${c.origin}` : ""}</span>
+              <span className="cook-cmp-meta">{tierNameOf("ingredient", tierOfQuality(c.quality))}{c.origin ? ` · ${c.origin}` : ""}</span>
               <span className="cook-cmp-state">{c.owned ? "已得" : "未得"}</span>
             </div>
             <CookwareTags traits={c.traits} camp={c.camp} />

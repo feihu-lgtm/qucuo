@@ -14,6 +14,7 @@ import { add, applyWrite, set, updateField } from "../../domain/rules/state/appl
 import { systemAffectionDelta, hasNoAffectionTrack } from "../../domain/rules/state/affection.js";
 import { learnRange } from "../../domain/rules/state/fields.js";
 import { selectEffectiveStats } from "../stats/logic.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -101,7 +102,7 @@ export function stealFromNpc(state, npc, { now = Date.now() } = {}) {
       },
       logs: [
         { t: "cmd", text: `> 偷窃 ${npc.name}` },
-        { t: "sys", text: `  趁${npc.name}不备，顺走「${target.name}」（${target.quality}）· 对方没有察觉。` },
+        { t: "sys", text: `  趁${npc.name}不备，顺走「${target.name}」（${itemTier(target).name}）· 对方没有察觉。` },
         { t: "loot", text: `🤫 妙手空空 「${target.name}」`, item: fullItem, source: "steal", fromNpc: npc.name },
         ...(scrollLog ? [scrollLog] : []),
       ],

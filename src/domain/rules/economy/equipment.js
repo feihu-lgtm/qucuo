@@ -1,5 +1,6 @@
 import { random } from "../../../utils/rng.js";
 import { computePassiveBonus } from "../../data/kungfu/qucuoKungfu.js";
+import { itemTier } from "../../data/items/tierNames.js";
 // 装备与物品系统
 // 三大分类（武器/护甲/饰品）各自不限数量存放在背包里，
 // 但同一时间只有被标记为"已装备"的那些才真正生效，其余是背包存货。
@@ -110,7 +111,7 @@ export function toggleEquip(inv, itemId) {
 export function describeEquipment(inv) {
   const cats = [ITEM_CATEGORY.WEAPON, ITEM_CATEGORY.ARMOR, ITEM_CATEGORY.ACCESSORY];
   return cats.map(cat => {
-    const equipped = getEquipped(inv, cat).map(i => `${i.name}(${i.quality})`);
+    const equipped = getEquipped(inv, cat).map(i => `${i.name}（${itemTier(i).name}）`);
     return `${CATEGORY_LABEL[cat]}:${equipped.length ? equipped.join("、") : "无"}`;
   }).join(" ");
 }

@@ -9,6 +9,7 @@ import React from "react";
 import { useGameStore } from "../../../../store/gameStore.js";
 import { stovePanelOf } from "../stoveRegistry.js";
 import { closeStovePanel, useStoveUi } from "./stoveUi.js";
+import { tierNameOf, tierOfQuality } from "../../../../domain/data/items/tierNames.js";
 
 const PANEL_TITLES = { cook: "主厨", serve: "备餐", snack: "副厨", workshop: "工坊", almanac: "黄历" };
 
@@ -53,7 +54,7 @@ export function StoveLedger({ view, guests }) {
       <section className="km-sec" aria-label="家什">
         <h3 className="km-sec-label">家什<span className="km-sec-sub">{view.cookware.length} 口</span></h3>
         {view.cookware.length === 0 && <p className="km-empty">身边没有锅。</p>}
-        {view.cookware.map((c) => <div key={c.id} className="km-row km-row-h"><span>{c.name}</span><span className="km-dim">{c.quality}</span></div>)}
+        {view.cookware.map((c) => <div key={c.id} className="km-row km-row-h"><span>{c.name}</span><span className="km-dim">{tierNameOf("misc", tierOfQuality(c.quality))}</span></div>)}
       </section>
       <section className="km-sec" aria-label="手艺">
         <h3 className="km-sec-label">手艺</h3>

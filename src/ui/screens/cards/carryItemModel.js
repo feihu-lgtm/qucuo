@@ -8,6 +8,7 @@ import { callCardModel } from "../../../engine/ports/cardScan/scanCalls.js";
 import { CATALOG } from "../../../domain/data/items/catalog.js";
 import { statsForQuality } from "../../../domain/rules/economy/equipment.js";
 import { ITEM_DESC_MAX_TOKENS } from "./reviewShared.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 export const CAT_LABEL = { weapon: "兵器", armor: "护具", accessory: "饰物", misc: "杂物" };
 
@@ -95,7 +96,7 @@ export async function fetchAiDesc(draft, apiCfg) {
 直接输出描述正文，不要引号、不要标题、不要任何说明。`;
   const usr = `名称：${draft.name}
 类别：${CAT_LABEL[draft.category] || draft.category}
-品阶：${draft.quality}档${six ? `\n附带：${six}` : ""}`;
+品阶：${itemTier(draft).name}${six ? `\n附带：${six}` : ""}`;
   const res = await callCardModel(apiCfg, sys, usr, { maxTokens: ITEM_DESC_MAX_TOKENS, temperature: 0.8, callLabel: "卡面随身物描述" });
   return (res.text || "").trim().replace(/^["「『]|["」』]$/g, "").slice(0, 200);
 }

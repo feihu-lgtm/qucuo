@@ -13,6 +13,7 @@ import ModalShell from "../primitives/ModalShell.jsx";
 import { THEME_VARS } from "../../utils/theme.js";
 import { maskText, previewText } from "../format/bodyProfile.js";
 import BodySnippetComposer from "../components/BodySnippetComposer.jsx";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 export default function BodyProfilePanel({
   profile, onChange, onClose, nsfwOn, onRecommend, recommendState,
@@ -218,7 +219,7 @@ export default function BodyProfilePanel({
               <div key={i} style={{ border: `1px solid ${border}`, borderRadius: 0, padding: "8px 10px", background: "var(--bg-panel)" }}>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginBottom: 3 }}>
                   <span style={{ fontSize: "var(--fs-sm)", color: it.qualityColor || "var(--text)" }}>{it.name}</span>
-                  <span style={{ fontSize: "var(--fs-2xs)", color: textDim }}>{it.categoryLabel} · {it.quality}档</span>
+                  <span style={{ fontSize: "var(--fs-2xs)", color: textDim }}>{it.categoryLabel} · {itemTier(it).name}</span>
                 </div>
                 <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", lineHeight: 1.7, marginBottom: 4 }}>{it.desc}</div>
                 <div style={{ fontSize: "var(--fs-xs)", color: accent }}>{it.statLine}</div>

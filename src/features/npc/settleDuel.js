@@ -27,6 +27,7 @@ import { isOutlawName } from "../../domain/data/livingWorld/outlawGroups.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 // 一场切磋占用的游戏时间（time 一格 = 一小时），由系统直接加，不经过 AI
@@ -575,7 +576,7 @@ export function settleNpcDuel(state, npc, {
       const pick = bonusTable[Math.floor(rng() * bonusTable.length)];
       const bonusItem = makeGameItem(pick);
       addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, bonusItem])));
-      logs.push({ t: "loot", text: `✦ 搜检${npc.name}随身行囊，得了「${bonusItem.name}」（${bonusItem.quality}）`, item: bonusItem, source: "duel", fromNpc: npc.name, settlePart: "loot" });
+      logs.push({ t: "loot", text: `✦ 搜检${npc.name}随身行囊，得了「${bonusItem.name}」（${itemTier(bonusItem).name}）`, item: bonusItem, source: "duel", fromNpc: npc.name, settlePart: "loot" });
       grantedLoot.push({ name: bonusItem.name, quality: bonusItem.quality });
     }
   }
@@ -660,7 +661,7 @@ export function settleNpcDuel(state, npc, {
   if (spoilsOk && loot?.guaranteedLoot?.length) {
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, ...loot.guaranteedLoot])));
     for (const item of loot.guaranteedLoot) {
-      logs.push({ t: "item", text: `  ⚔ 战利品 取得「${item.name}」（${item.quality}）`, settlePart: "loot", item });
+      logs.push({ t: "item", text: `  ⚔ 战利品 取得「${item.name}」（${itemTier(item).name}）`, settlePart: "loot", item });
     }
   }
 

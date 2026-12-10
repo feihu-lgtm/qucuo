@@ -17,6 +17,7 @@ import {
 import { SU_TANG_SNACKS } from "../../../domain/rules/companion/suTangKitchen.js";
 import { SuTangFullServiceSlot } from "./SuTangFullServiceSlot.jsx";
 import "./snackPanel.css";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 export const SNACK_MENU_ITEM = Object.freeze({
   key: "snack",
@@ -124,7 +125,7 @@ function SnackPanel({ ctx, onDone }) {
                 <div className="snack-card-head">
                   <div className="snack-tags">
                     <span className="km-name">{s.name}</span>
-                    <span className="km-chip">{s.quality}品</span>
+                    <span className="km-chip">{tierNameOf("ingredient", tierOfQuality(s.quality))}</span>
                     {s.pairsRiceWine && <span className="km-chip" data-tone="info">配米酒甜</span>}
                   </div>
                   <span className={full ? "km-good" : count > 0 ? "km-gold" : "km-dim"}>

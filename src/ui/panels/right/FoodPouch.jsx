@@ -6,6 +6,7 @@ import { useGameStore } from "../../../store/gameStore.js";
 import { setActiveItemMenu } from "../../../store/sessionUiStore.js";
 import { POUCH_ZONES } from "../../../store/pouchView.js";
 import ItemIcon from "../../components/ItemIcon.jsx";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 const MODES = ["收起", "格子", "放大"];
 const freshLabel = (f) => (f.state === "不坏" ? "" : f.state === "新鲜" ? `鲜 ${f.daysLeft} 天` : f.state);
@@ -44,7 +45,7 @@ export default function FoodPouch({ view }) {
               <button
                 type="button" key={cell.key} className="food-pouch-cell" data-quality={cell.quality}
                 data-spoiling={cell.spoiling || undefined} data-fresh={cell.freshness.state}
-                title={`${cell.name}（${cell.quality}）${freshLabel(cell.freshness) ? `·${freshLabel(cell.freshness)}` : ""}`}
+                title={`${cell.name}（${tierNameOf("ingredient", tierOfQuality(cell.quality))}）${freshLabel(cell.freshness) ? `·${freshLabel(cell.freshness)}` : ""}`}
                 onClick={() => open(cell)}
               >
                 <ItemIcon item={cell.item} size="xs" />

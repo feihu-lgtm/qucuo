@@ -8,6 +8,7 @@ import { invHasItemNamed } from "../../../domain/rules/map/safeHouse.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { auctionExtraLotEvents } from "../../../app/buildingWorld.js";
 import { AUCTION_EXTRA_LOT } from "../../../features/auction/logic.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 // 宝丰拍卖行——锦官城，聚宝当铺隔壁。目前只拍一件东西：衔尾蛇门环（蜀王庄钥匙）。
 // 竞价状态机在 ../auction.js（纯函数、可测），这里只管画和收结果。
@@ -54,7 +55,7 @@ export default function AuctionScreen({ building, char, inv, onClose, inline, on
         {extraLot && !extraOwned && (
           <div className="auction-extra-lot">
             <div className="auction-extra-title">
-              【加拍】{extraLot.name}　<span className="auction-extra-quality">{extraLot.quality}档</span>
+              【加拍】{extraLot.name}　<span className="auction-extra-quality">{itemTier(extraLot).name}</span>
             </div>
             <div className="auction-extra-desc">{extraLot.desc}</div>
             {extraLot.origin && (
@@ -76,7 +77,7 @@ export default function AuctionScreen({ building, char, inv, onClose, inline, on
               padding: "10px 12px", marginBottom: 12, background: "rgba(255,255,255,.02)",
             }}>
               <div style={{ color: "var(--violet)", fontSize: "var(--fs-md)", marginBottom: 4 }}>
-                【拍品】{AUCTION_LOT.name}　<span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)" }}>{AUCTION_LOT.quality}档</span>
+                【拍品】{AUCTION_LOT.name}　<span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)" }}>{itemTier(AUCTION_LOT).name}</span>
               </div>
               <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-sm)" }}>{AUCTION_LOT.blurb}</div>
             </div>

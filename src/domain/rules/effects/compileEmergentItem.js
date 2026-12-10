@@ -16,6 +16,7 @@ import {
 import { ensureItemId, mintItemId } from "../clapboard/entityId.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { compileAffix } from "./affixPointTable.js";
+import { tierNameOf, tierOfQuality } from "../../data/items/tierNames.js";
 
 function qualityRank(q) {
   const i = QUALITY.indexOf(q);
@@ -132,7 +133,7 @@ function compileFoodBranch(warrant, sealFill, { turn, seq }) {
       category: "misc",
       quality,
       desc: (typeof sealFill?.desc === "string" && sealFill.desc.trim())
-        || `${flavor}风味，${quality}品成品吃食。`,
+        || `${flavor}风味，${tierNameOf("ingredient", tierOfQuality(quality))}的成品吃食。`,
       consumable,
       ...(sixDim ? { sixDim } : {}),
       tags,

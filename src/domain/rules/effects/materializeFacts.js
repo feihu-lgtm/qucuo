@@ -39,6 +39,7 @@ import { buildDefaultRegistry } from "../../data/livingWorld/index.js";
 import { displayNameOf } from "../companion/displayName.js";
 import { signCopyrightFromFact } from "../kitchen/recipeCopyright.js";
 import { rendezvousCompanionKey } from "../npc/itemDelivery.js";
+import { itemTier, tierNameOf, tierOfQuality } from "../../data/items/tierNames.js";
 
 const PLAYER = "player";
 
@@ -192,7 +193,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         // lookupCompiled 命中即编译产物；预设物/备料物/悬空秘宝/兜底物不占配额。
         if (lookupCompiled(compiledWarrants, fact)) warrantLootCount += 1;
         receipts.push({ kind: "grant_item", factId: fact.id || "", item: { ...item } });
-        logs.push({ t: "item", text: `  获得 ${item.name}${item.quality ? `（${item.quality}）` : ""}` });
+        logs.push({ t: "item", text: `  获得 ${item.name}${item.quality ? `（${itemTier(item).name}）` : ""}` });
         // WO-22B-P2 唯一锁最小扩展：GRANT 的 itemId 命中悬空秘宝登记 id 时，
         // 写 varTree.世界.悬空秘宝[id] = { placed, droppedAt, turn }——之后注入侧
         // 不再放行，世间无第二件。碎片（fragment_ 前缀）不命中登记表，天然不锁。
@@ -305,7 +306,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
             skills.push(entry);
             skillsDirty = true;
             receipts.push({ kind: "bestow_skill", factId: fact.id || "", skill: { ...entry } });
-            logs.push({ t: "skill", text: `  习得武学 ${entry.name}${entry.quality ? `（${entry.quality}）` : ""}` });
+            logs.push({ t: "skill", text: `  习得武学 ${entry.name}${entry.quality ? `（${tierNameOf("martial", tierOfQuality(entry.quality))}）` : ""}` });
           }
           break;
         }
@@ -324,7 +325,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         skills.push(entry);
         skillsDirty = true;
         receipts.push({ kind: "bestow_skill", factId: fact.id || "", skill: { ...entry } });
-        logs.push({ t: "skill", text: `  习得武学 ${entry.name}${entry.quality ? `（${entry.quality}）` : ""}` });
+        logs.push({ t: "skill", text: `  习得武学 ${entry.name}${entry.quality ? `（${tierNameOf("martial", tierOfQuality(entry.quality))}）` : ""}` });
         break;
       }
 

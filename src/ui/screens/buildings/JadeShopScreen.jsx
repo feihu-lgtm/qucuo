@@ -2,6 +2,7 @@ import { effectBrief } from "../../../domain/rules/economy/itemEffectText.js";
 import React, { useState } from "react";
 import { Overlay, Header, Btn } from "./common.jsx";
 import { JADE_WARES } from "../../../domain/data/items/catalog.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 // 金玉行：一个 building 两柜台，都消耗背包里的玉料(赌石"据为己有"收来的、带 jadeSpec 的物品)。
 // ① 选购成品柜：列 20 种玉器成品(词条预制)，选一块玉料 + 选一件成品 → 打造。
@@ -105,7 +106,7 @@ export default function JadeShopScreen({ building, char, inv = [], time, onClose
                       <div key={i} style={{ marginBottom: 8, padding: "8px 10px", background: "var(--ink-coffee)", borderRadius: 0, border: `1px solid var(--border)` }}>
                         <div style={{ display: "flex", justifyContent: "space-between" }}>
                           <span style={{ color: "var(--ink-cream-dim)", fontSize: "var(--fs-md)" }}>{w.name}</span>
-                          <span style={{ color: QUAL_COLOR[w.quality], fontSize: "var(--fs-2xs)" }}>{CAT_CN[w.category]}·本档{w.quality}</span>
+                          <span style={{ color: QUAL_COLOR[w.quality], fontSize: "var(--fs-2xs)" }}>{CAT_CN[w.category]}·{itemTier(w).name}</span>
                         </div>
                         {eff && <div style={{ color: "var(--ink-sky-soft)", fontSize: "var(--fs-2xs)", margin: "3px 0" }}>词条：{eff}</div>}
                         <div style={{ color: "var(--ink-stone-dim)", fontSize: "var(--fs-xs)", marginBottom: 6, lineHeight: 1.5 }}>{w.desc}</div>

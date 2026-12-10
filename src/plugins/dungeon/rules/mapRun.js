@@ -12,6 +12,7 @@ import { positionsWithFallback } from "../../../domain/rules/npc/ocWander.js";
 import { occupancyOf, pickLocalWandererNames } from "../../../domain/rules/npc/dungeonOccupancy.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { clamp, normalizeHp, mergeLoot, buildCombatNpc } from "./internal.js";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 const emptyLoot = () => ({ money: 0, exp: 0, pot: 0, items: [] });
 
@@ -296,7 +297,7 @@ export function rollChestRewards(chestTier, config, {
       out.notes.push(`已习得《${sk.name}》，融会心得转化为潜能 +${bonus}`);
     } else {
       out.learnedSkill = { ...sk };
-      out.notes.push(`领悟武学《${sk.name}》（${sk.quality}）`);
+      out.notes.push(`领悟武学《${sk.name}》（${tierNameOf("martial", tierOfQuality(sk.quality))}）`);
     }
   }
 

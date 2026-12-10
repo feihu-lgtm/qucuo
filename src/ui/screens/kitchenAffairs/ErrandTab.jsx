@@ -3,6 +3,7 @@
 // 零内联样式、零 emoji，不直连 domain/rules，全部文案与判门取自 errandView。
 import React, { useMemo, useState } from "react";
 import { ERRAND_DISHES, ZAOWANG_REP_MULT } from "../../../store/kitchenAffairsView.js";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 function Act({ label, block, onClick, primary = false }) {
   return (
@@ -127,7 +128,7 @@ function DishStoreDeliver({ c, onFood, onErrandServe }) {
               <option value="">请选一壶酒</option>
               {wines.map((w) => (
                 <option key={`${w.index}-${w.name}`} value={w.name}>
-                  {w.name}（{w.quality}）
+                  {w.name}（{tierNameOf("ingredient", tierOfQuality(w.quality))}）
                 </option>
               ))}
             </select>
@@ -209,7 +210,7 @@ function ErrandTab({ view, onFood, onErrandServe }) {
         <p className="ka-note">今日在此灶亲手出的菜合口味、壶里有蓝品以上的好酒，熟人话匣子才打得开：锅具下落与黑市秘货。</p>
         <Act label="围炉" block={view.fireside.block} onClick={() => onFood?.("fireside", {})} primary />
         {view.fireside.last.map(c => (
-          <div key={c.id} className="ka-clue">{c.type === "锅具下落" ? `锅具「${c.name}」（${c.quality}品）：${c.place}，${c.how}` : `黑市秘货「${c.name}」：${c.place}，要价 ${c.price} 两`}</div>
+          <div key={c.id} className="ka-clue">{c.type === "锅具下落" ? `锅具「${c.name}」（${tierNameOf("misc", tierOfQuality(c.quality))}）：${c.place}，${c.how}` : `黑市秘货「${c.name}」：${c.place}，要价 ${c.price} 两`}</div>
         ))}
       </section>
     </div>

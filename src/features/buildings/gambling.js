@@ -3,6 +3,7 @@
 import { random } from "../../utils/rng.js";
 import { ITEM_CATEGORY } from "../../domain/rules/economy/equipment.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount, makeGameItem } from "./helpers.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 export function gamble(state, { mode, bet, luck, dayIdx, maxBet = 200 } = {}, now = Date.now()) {
   if (!isPositiveAmount(bet)) return invalidAmountResult();
@@ -33,7 +34,7 @@ export function gamble(state, { mode, bet, luck, dayIdx, maxBet = 200 } = {}, no
     const item = makeGameItem({ name, category, quality });
     changes.char = { ...state.char, money: (state.char.money || 0) - bet };
     changes.inv = [...(state.inv || []), { ...item, id: `gamble_${now}`, equipped: false }];
-    narrateLine = `在赌坊押了${bet}两玩物品抽奖，抽中了「${name}」（${quality}）`;
+    narrateLine = `在赌坊押了${bet}两玩物品抽奖，抽中了「${name}」（${itemTier(item).name}）`;
   } else {
     const roll = random() * 100;
     const loseChance = 60 - 30 * (currentLuck / 10);

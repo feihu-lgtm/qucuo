@@ -5,6 +5,7 @@ import { useOverlayCloseGuard } from "../../../utils/overlayClose.js";
 import { TYPE_ICON, describeMoveEffects, styles } from "./duelShared.js";
 import { THEME_VARS } from "../../../utils/theme.js";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 export function MoveInspect({ move, onClose }) {
   const closeGuard = useOverlayCloseGuard(onClose);
@@ -13,7 +14,7 @@ export function MoveInspect({ move, onClose }) {
   return (
     <div style={styles.inspectOverlay} onMouseDown={closeGuard.onMouseDown} onClick={closeGuard.onClick}>
       <div style={{ ...styles.inspectCard, background: "var(--bg-panel)", border: `1px solid ${color}` }} onClick={e => e.stopPropagation()}>
-        <div style={{ fontSize: "var(--fs-2xs)", color }}>{TYPE_ICON[move.type]} {move.quality}袍 · {move.side}的招式</div>
+        <div style={{ fontSize: "var(--fs-2xs)", color }}>{TYPE_ICON[move.type]} {tierNameOf("martial", tierOfQuality(move.quality))} · {move.side}的招式</div>
         <div style={{ fontSize: "var(--fs-lg)", color: "var(--text)", margin: "4px 0 2px" }}>{move.name}</div>
         {move.desc && <div style={{ fontSize: "var(--fs-sm)", color: "var(--text-dim)", lineHeight: 1.6, margin: "6px 0" }}>{move.desc}</div>}
         <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent-dim)", margin: "8px 0 4px" }}>耗能 {move.energyCost ?? 0}</div>

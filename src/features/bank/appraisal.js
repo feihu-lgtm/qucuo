@@ -13,6 +13,7 @@ import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
 import { selectEffectiveStats } from "../stats/logic.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { pawnRedeemMod } from "../../domain/rules/livingWorld/buildingRules/finance.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const noOp = (text) => ({ logs: text ? [{ t: "sys", text: `  ${text}` }] : [] });
 const boughtFlag = (id) => `pawn_blind_bought:${id}`;
@@ -93,7 +94,7 @@ export function giveToDuoduo(state) {
   varTree = applyWrite({ ...state, varTree }, add(["角色", DUODUO, "好感度"], 8)).state.varTree;
   return {
     changes: { inv, varTree, char: { ...state.char, money: (Number(state.char?.money) || 0) + c.price }, companionState: adjustTrust(state.companionState || {}, DUODUO, 5) },
-    settle: `把${c.quality}品「${c.itemName}」笑着让给了${DUODUO}，铁伯掏出一张 ${c.price} 两的银票；${DUODUO}好感 +8、信任 +5`,
+    settle: `把「${c.itemName}」（${itemTier({ category: c.category, quality: c.quality }).name}）笑着让给了${DUODUO}，铁伯掏出一张 ${c.price} 两的银票；${DUODUO}好感 +8、信任 +5`,
   };
 }
 

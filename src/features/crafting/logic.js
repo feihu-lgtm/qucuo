@@ -6,6 +6,7 @@ import { CHANG_KOU, JADE_TIERS } from "../../domain/rules/economy/gambleStone.js
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { craftQuote } from "../../domain/rules/livingWorld/buildingRules/craft.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const noOpResult = () => ({ logs: [] });
 const invalidAmountResult = () => ({ logs: [{ t: "err", text: "  数额无效" }] });
@@ -98,7 +99,7 @@ export function settleGambleStone(state, res, now = Date.now()) {
         char: { ...state.char, money: (state.char.money || 0) - 200 },
       },
       settle: success
-        ? `在天都镇玉石料场，把开出的料子委托温掌柜的老工匠雕琢，做成一件${result.quality}档玉器`
+        ? `在天都镇玉石料场，把开出的料子委托温掌柜的老工匠雕琢，做成一件玉器（${itemTier({ category: "accessory", quality: result.quality }).name}）`
         : result.result === "stolen"
           ? "在天都镇玉石料场委托做玉器，料却被料场老师傅偷梁换柱，血本无归"
           : "在天都镇玉石料场委托做玉器，料在砣机上崩废了",
@@ -197,6 +198,6 @@ export function commissionCookware(state, potId, { district = state?.room?.name 
       char: { ...state.char, money: (state.char.money || 0) - option.cost },
       inv: nextInv,
     },
-    logs: [{ t: "item", text: `  🍳 铁匠收下熟铁料，付工钱 ${option.cost} 两，当场替你打好「${option.name}」（${option.quality}）。` }],
+    logs: [{ t: "item", text: `  🍳 铁匠收下熟铁料，付工钱 ${option.cost} 两，当场替你打好「${option.name}」（${itemTier(option).name}）。` }],
   };
 }

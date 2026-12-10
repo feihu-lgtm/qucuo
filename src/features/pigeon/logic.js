@@ -14,6 +14,7 @@ import { carryEntryOf, deliverItemChanges, liveCarryOf, mergeChangeSets, npcGift
 import { planNpcGift, readFavorLedger, repayNpcGifts } from "../../domain/rules/life/favorLedger.js";
 import { questPropHolder } from "../npc/exchange.js";
 import { isPoliteNpc, parsePromise, promiseFromLetter } from "./letterPromises.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
@@ -225,7 +226,7 @@ export function applyPigeonReply(state, letter, responseText) {
     { t: "narrator", text: `  「${npcName}来信」${reply}`, standalone: true, letterFrom: npcName, letterBody: reply },
   ];
   if (affDelta !== 0) logs.push({ t: "affection", text: `  💗 ${npcName} 好感度 ${affDelta > 0 ? "+" : ""}${affDelta}（${curAff} → ${newAff}）` });
-  if (doReturnGift) logs.push({ t: "item", text: `  🎁 随信附回礼一件：「${giftItem.name}」（${giftItem.quality}），到书信里领取。` });
+  if (doReturnGift) logs.push({ t: "item", text: `  🎁 随信附回礼一件：「${giftItem.name}」（${itemTier(giftItem).name}），到书信里领取。` });
   else if (canReturnGift) logs.push({ t: "sys", text: `  （${npcName}收下了礼，没有回赠。）` });
   if (promise) logs.push(...promise.logs);
 

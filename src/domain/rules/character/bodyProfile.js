@@ -13,6 +13,7 @@
 //     这是硬条件，不受关键词或场合影响。关着就一个字不发。
 // 灭灯不是省事，是防串味：赶路轮塞一段私处描写，模型真的会往那个方向写。
 // ============================================================================
+import { itemTier } from "../../data/items/tierNames.js";
 
 export const BODY_LAYER = { PUBLIC: "public", INTIMATE: "intimate" };
 
@@ -143,7 +144,7 @@ export function buildOutfitRequest(profile, poolEntries) {
   const body = written.map(f => `  ${f.label}: ${profile[f.key].trim()}`).join("\n");
 
   const list = poolEntries
-    .map(e => `· ${e.name}｜${CAT_LABEL[e.category] || e.category}｜${e.quality}档｜${(e.desc || "").slice(0, 40)}`)
+    .map(e => `· ${e.name}｜${CAT_LABEL[e.category] || e.category}｜${itemTier(e).name}｜${(e.desc || "").slice(0, 40)}`)
     .join("\n");
 
   const system = "你是曲措乡这个武侠世界的掌柜，替客人从现有货架上挑趁手的行头。只挑，不编——货架上没有的东西一律不许提。";

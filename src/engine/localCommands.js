@@ -19,6 +19,7 @@ import { pickGroundItem } from "../features/items/logic.js";
 import { autoFightQuestChoice } from "../features/quest/combatChoice.js";
 import { playLocalQuestStage } from "../features/quest/logic.js";
 import { meditate } from "../features/cultivation/logic.js";
+import { itemTier } from "../domain/data/items/tierNames.js";
 
 const ROOM_LOOK_COMMANDS = new Set(["看", "look", "l", "看看", "环顾", "环顾四周", "环视", "环视四周", "查看四周"]);
 
@@ -186,7 +187,7 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
       ...inv.map((item) => {
         if (typeof item === "string") return { t: "item", text: `  · ${item}` };
         const equipped = item.equipped ? "[已装备] " : "";
-        return { t: "item", text: `  · ${equipped}${item.name}（${item.quality}）` };
+        return { t: "item", text: `  · ${equipped}${item.name}（${itemTier(item).name}）` };
       }),
       ...(inv.length === 0 ? [{ t: "sys", text: "  （空空如也）" }] : []),
     ]);
@@ -209,7 +210,7 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
       ...categories.map((category) => {
         const items = getEquipped(state.inv || [], category);
         const label = CATEGORY_LABEL[category];
-        return { t: "item", text: `  ${label}：${items.length ? items.map((item) => `${item.name}(${item.quality})`).join("、") : "无"}` };
+        return { t: "item", text: `  ${label}：${items.length ? items.map((item) => `${item.name}（${itemTier(item).name}）`).join("、") : "无"}` };
       }),
     ]);
   }
