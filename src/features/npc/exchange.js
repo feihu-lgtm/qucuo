@@ -11,6 +11,7 @@ import { isNpcAngry } from "../../domain/rules/combat/stealSystem.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getCurrentStage, isQuestGateOpen } from "../../domain/rules/quests/questEngine.js";
 import { snowMedicineGift, snowMeatGift } from "../quest/snowLeopard.js";
+import { completeCommissionDeliver } from "../quest/logic.js";
 import { buildShopInventory, buildOcShopInventory, rollShopStock } from "../../domain/data/shops/qucuoShops.js";
 import { affectionOf, buildCarryShelf, flattenShelf, sellCoefOf, tradeDiscountSummary } from "../../domain/rules/npc/npcTradeFlow.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -125,6 +126,29 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
   }
 
   if (!deliveredQuest) {
+    // 民间委托捎信：交信给收信人走 completeCommissionDeliver，交错人时保护信件不被当普通礼物吞掉（Devin Review #996）
+    const activeDelivers = Object.entries(state.questProgress || {}).filter(([, p]) => (
+      p?.active && p?.snapshot?.radiant && p.snapshot.kind === "deliver" && (p.count || 0) < 1
+    ));
+    // 递出去的信若带着委托编号就只认编号：同名的两封信各归各的委托；没编号的老信才按名字认（Devin Review，PR 996）
+    const selectedCid = typeof item === "object" ? item.commissionId : null;
+    const matchedCommission = selectedCid
+      ? activeDelivers.find(([cid]) => cid === selectedCid)
+      : activeDelivers.find(([, p]) => p.snapshot.deliverItem?.name && itemName === p.snapshot.deliverItem.name);
+    if (matchedCommission) {
+      const [cid, prog] = matchedCommission;
+      if (prog.snapshot.target?.name === npc.name) {
+        const delivered = completeCommissionDeliver(state, cid);
+        if (delivered?.changes) {
+          return {
+            ...delivered,
+            logs: [{ t: "quest", text: `  ❖ 委托进展：${delivered.settle}` }],
+          };
+        }
+        return delivered;
+      }
+      return { logs: [{ t: "sys", text: `  「${itemName}」是委托信件，需交给${prog.snapshot.target?.name || "收信人"}，没有送出。` }] };
+    }
     const held = questPropHolder(state, itemName);
     if (held) {
       return { logs: [{ t: "sys", text: `  「${itemName}」是「${held.title}」还要用的东西，没有送出——到任务面板里推进那一步时再交。` }] };

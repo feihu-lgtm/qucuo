@@ -231,6 +231,17 @@ export function settleMapRun(state, mapRun, opts = {}) {
     }
   }
 
+  // X4：离场结算时同步释放本副本的人物占用锁，游走册原位不动、外层自然恢复
+  if (state.varTree?.世界?.副本占用 && mapRun.districtKey) {
+    const targetId = String(mapRun.districtKey);
+    res.changes = mergeChange(res.changes, "varTree", (prev) => {
+      const prevOcc = prev?.世界?.副本占用;
+      if (!prevOcc || typeof prevOcc !== "object") return prev;
+      const nextOcc = Object.fromEntries(Object.entries(prevOcc).filter(([, e]) => e?.dungeonId !== targetId));
+      return { ...prev, 世界: { ...(prev?.世界 || {}), 副本占用: nextOcc } };
+    });
+  }
+
   // 持久化 7 天地宫世界状态（保留已解锁入口、已开箱、迷雾与冒险者）
   const store = normalizeDungeonStore(state.dungeonRun);
   if (store.worlds?.[mapRun.districtKey]) {

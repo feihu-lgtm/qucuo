@@ -5,6 +5,8 @@ import { artifactFollowerIdentities, findAdventurerByName } from "../follower/fo
 import { ocSignatureMovesByName } from "../companion/ocKungfu.js";
 import { deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { scrubLogEntries } from "../log/logTypes.js";
+import { isOutlawName } from "../../data/livingWorld/outlawGroups.js";
+import { COMPANION_PROFILES } from "../../data/npc/companionProfiles.js";
 
 // 历史版本人物改名迁移表：同一个 NPC 在旧版本里叫别的名字/用别的 id 时，
 // 老存档里按旧名/旧 id 记下的数据（角色面板键、在场 NPC、roomMap、日志文本等）
@@ -105,7 +107,7 @@ export function migrateLegacySnapshot(snap) {
   const migrated = migrateValue(snap);
   if (migrated.char && snap.char && snap.char.name != null) migrated.char.name = snap.char.name;
   if (Array.isArray(migrated.log)) migrated.log = scrubLogEntries(migrated.log);
-  return migrateOcContent(backfillQuestEvidence(realignQuestStages(migrated)));
+  return cleanLegacyWorldArtifacts(migrateOcContent(backfillQuestEvidence(realignQuestStages(migrated))));
 }
 
 // 跑腿化补证迁移（幂等）：新版给任务段加了 requiresItems/deliver 实物闸，
@@ -270,4 +272,79 @@ function realignQuestStages(snap) {
     questProgress = { ...questProgress, [id]: { ...progress, currentStageIndex: index } };
   }
   return questProgress === snap.questProgress ? snap : { ...snap, questProgress };
+}
+
+
+// 老存档脏数据清洗（幂等，不碰装备穿戴）：
+//   1. 仍在办的恶徒白事（funeral_<恶徒>）收口为 ended；
+//   2. 未结束的禽畜/兽名来信约定，或恶徒丧讯吊唁约定收口为 declined；
+//   3. 市井恶行 grudges 里涉及已死/垂死 NPC 的「死人结仇」记录清掉。
+const LEGACY_BEAST_NAMES = (() => {
+  const s = new Set(["大公鸡"]);
+  for (const prof of Object.values(COMPANION_PROFILES || {})) {
+    if (prof?.beastName) s.add(prof.beastName);
+  }
+  return s;
+})();
+const TERMINAL_RDV_STATUS = new Set(["done", "declined", "missed", "expired", "cancelled", "closed", "fulfilled"]);
+
+function isSlainRecord(rec) {
+  return !!rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead);
+}
+
+function mentionsOutlawText(text, deathBook) {
+  const s = String(text || "");
+  if (!s) return false;
+  for (const [name, rec] of Object.entries(deathBook || {})) {
+    if ((rec?.villain || isOutlawName(name)) && s.includes(name)) return true;
+  }
+  return false;
+}
+
+function cleanLegacyWorldArtifacts(snap) {
+  const world = snap?.varTree?.世界;
+  if (!world || typeof world !== "object") return snap;
+  const deathBook = world.生死 || {};
+  let nextWorld = world;
+
+  // 1. 进行中的恶徒白事 → ended
+  if (world.盛事 && typeof world.盛事 === "object") {
+    let nextCeremonies = world.盛事;
+    for (const [id, c] of Object.entries(world.盛事)) {
+      if (!c || c.status !== "running") continue;
+      if (!String(id).startsWith("funeral_") && c?.cast?.kind !== "funeral") continue;
+      const deceased = c?.cast?.deceased || String(id).replace(/^funeral_/, "");
+      if (isOutlawName(deceased) || deathBook[deceased]?.villain) {
+        nextCeremonies = { ...nextCeremonies, [id]: { ...c, status: "ended" } };
+      }
+    }
+    if (nextCeremonies !== world.盛事) nextWorld = { ...nextWorld, 盛事: nextCeremonies };
+  }
+
+  // 2. 未结束的兽类来信约定 / 恶徒吊唁约定 → declined
+  if (Array.isArray(world.约会)) {
+    let changed = false;
+    const nextRdv = world.约会.map((r) => {
+      if (!r || typeof r !== "object" || TERMINAL_RDV_STATUS.has(r.status)) return r;
+      const isBeast = LEGACY_BEAST_NAMES.has(r.npcName);
+      const isOutlawObit = (r.origin === "obituary" || r.kind === "funeral")
+        && (mentionsOutlawText(r.note, deathBook) || mentionsOutlawText(r.matter, deathBook));
+      if (!isBeast && !isOutlawObit) return r;
+      changed = true;
+      return { ...r, status: "declined" };
+    });
+    if (changed) nextWorld = { ...nextWorld, 约会: nextRdv };
+  }
+
+  // 3. 死人结仇记录清理
+  const crimeLedger = world.市井恶行;
+  if (crimeLedger && Array.isArray(crimeLedger.grudges) && crimeLedger.grudges.length) {
+    const nextGrudges = crimeLedger.grudges.filter((g) => !isSlainRecord(deathBook[g?.a]) && !isSlainRecord(deathBook[g?.b]));
+    if (nextGrudges.length !== crimeLedger.grudges.length) {
+      nextWorld = { ...nextWorld, 市井恶行: { ...crimeLedger, grudges: nextGrudges } };
+    }
+  }
+
+  if (nextWorld === world) return snap;
+  return { ...snap, varTree: { ...snap.varTree, 世界: nextWorld } };
 }

@@ -16,6 +16,7 @@ import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { pigeonDelayShichen } from "./logic.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
+import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
 
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
@@ -369,9 +370,7 @@ export const rendezvousRule = {
   id: "pigeon.rendezvous",
   deps: (state) => [state.time, state.room?.name, state.innerRoomName],
   run(state, { firstRun, roomMap } = {}) {
-    if (firstRun) return null;
+    if (firstRun || isInDungeonSession(state)) return null;
     return runRendezvous(state, { roomMap: roomMap || state.roomCache || {} });
   },
 };
-
-

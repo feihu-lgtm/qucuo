@@ -289,8 +289,10 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
   const landedAt = Math.max(Number(state.time) || 0, Number(letter.arriveTime) || 0);
   // 7.26：信里约了什么（即使是说书人编的）落成真约会与事实
   const { meet, cleaned } = parsePromise(content);
+  // 江湖大事来信或已带行程的信不再叠立额外书信约定，防止约定泛滥
+  const allowPromise = meet && letter.channel !== "world_event" && !letter.itinerary;
   // 信正文一并交给立约：托付的收件人与东西以信里写的为准（Devin Review：系统另编会与信不符）
-  const promise = meet ? promiseFromLetter(state, npcName, { ...meet, letterText: cleaned }, { at: landedAt }) : null;
+  const promise = allowPromise ? promiseFromLetter(state, npcName, { ...meet, letterText: cleaned }, { at: landedAt }) : null;
   const text = cleaned.replace(/⟦[^⟧]*⟧/g, "").trim()
     || "（信纸上字迹潦草，辨不出写了什么。）";
   const fact = {
@@ -308,6 +310,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
     factSummary: { id, cue: `${npcName}主动来信问候主角，信中大意：${text.slice(0, 50)}` },
     changes: mergeChangeSets({
       char: updateField("char", add("char.pigeons", 1)), // 来信的鸽子留了下来，回信可用
+      convo: (prev) => [...(Array.isArray(prev) ? prev : []), { role: "assistant", kind: "letter", npcName, content: `[${npcName}来信] ${text}` }],
       varTree: (previous) => {
         const chars = { ...(previous?.角色 || {}) };
         const cur = chars[npcName] || {};

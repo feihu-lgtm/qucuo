@@ -8,6 +8,7 @@ import { withAI } from "../../engine/ports/withAI.js";
 import { gameActions, gameStore } from "../../store/gameStore.js";
 import "../calls/hookCalls.js";
 import { presentError } from "../../utils/apiErrors.js";
+import { buildItemFactLines } from "../../domain/rules/economy/itemInspectFact.js";
 
 const webAi = createWebAi();
 
@@ -47,11 +48,18 @@ export function useAiInspect({
     // 教程任务「四宅家产」触发点之一：端详溪边小屋钥匙即开任务（幂等，见 startEstateTutorial）
     if (name === "溪边小屋钥匙") setFlags(f => f.includes("tutorial_estate_started") ? f : [...f, "tutorial_estate_started"]);
 
+    // 查看物品时先输出系统裁决的确定字段（品阶/类别/攻防/六维/特效/服用效果/耐久/市价），
+    // 再输出 AI 生成的说书描述；命中缓存与现场生成走同一顺序，AI 慢或报错时也能立刻看到硬属性。
+    const factLogs = kind === "item"
+      ? buildItemFactLines(name, itemObj).map((line) => ({ t: "sys", text: "  " + line }))
+      : [];
+
     // 缓存命中：不论 worldLook 与否都先查缓存。命中就直接用缓存文本，不调 LLM、不显示加载态。
     const cached = getCachedInspect(kind, name, extra, itemObj);
     if (cached) {
       addLog([
         { t: "cmd", text: `> 查看${kindLabel}：${name}` },
+        ...factLogs,
         { t: "desc", text: "  " + cached.text },
       ]);
       // worldLook 命中缓存也要执行副作用（端详动作本身发生了）。
@@ -64,7 +72,10 @@ export function useAiInspect({
     }
 
     setInspecting(name);
-    addLog([{ t: "cmd", text: `> 查看${kindLabel}：${name}` }]);
+    addLog([
+      { t: "cmd", text: `> 查看${kindLabel}：${name}` },
+      ...factLogs,
+    ]);
     try {
       const text = await genInspectText(kind, name, extra, itemObj, turn);
       turnMonitor.transition(turn, PHASE.COMMIT);

@@ -9,7 +9,7 @@ import { INNER_MAP, isInnerExitUnlocked, isInnerRoomReachable, getDistrictAnchor
 
 const EMPTY = [];
 
-// 通讯录：有过往来的人按最近一封倒排；已认识、能通信的人排在后面（兽类不通书信，不列）。
+// 通讯录：有过往来的人按最近一封倒排；已认识、能通信的人排在后面（兽类与已身故者不通书信，不列）。
 export function useLetterContacts() {
   const varTree = useGameStore((s) => s.varTree);
   const room = useGameStore((s) => s.room);
@@ -17,7 +17,11 @@ export function useLetterContacts() {
     const known = varTree?.世界?.已认识人物 || EMPTY;
     const state = { room, varTree };
     const beasts = known.filter((name) => findNpcObject(state, name, importedRegistry)?.beast);
-    return buildContacts(varTree, { extraNames: known, exclude: beasts });
+    const deathBook = varTree?.世界?.生死 || {};
+    const dead = Object.entries(deathBook)
+      .filter(([, rec]) => rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead))
+      .map(([name]) => name);
+    return buildContacts(varTree, { extraNames: known, exclude: [...beasts, ...dead] });
   }, [varTree, room]);
 }
 

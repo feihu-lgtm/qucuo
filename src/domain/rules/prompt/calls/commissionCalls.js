@@ -2,7 +2,7 @@
 // 标题、事由、箱底报酬的名字与来历一律由说书人现写。铁律：预制的只有这份提示词，没有一句正文。
 import { definePrompt, getPromptDef } from "../registry.js";
 
-const KIND_LABEL = { punish: "教训一个人", spar: "切磋赢一场", fetch: "捎一件东西", bounty: "官府悬赏", escort: "镖局差事" };
+const KIND_LABEL = { punish: "教训一个人", spar: "切磋赢一场", fetch: "捎一件东西", deliver: "替人捎信", cook: "下厨做菜", collect_debt: "替人收账", brawl: "替人出头带打", craft: "打造器物", bounty: "官府悬赏", escort: "镖局差事" };
 const QUALITY_HINT = { 紫: "紫品，委托人压箱底的好东西", 橙: "橙品，难得一见的老物件" };
 
 function personLine(label, p) {
@@ -23,7 +23,7 @@ export function commissionCardFacts(c) {
     `【${c.id}】${KIND_LABEL[c.kind] || "差事"}`,
     personLine("委托人", c.facts?.giver),
     personLine(c.kind === "fetch" ? "相关的人" : "对手", c.kind === "fetch" ? c.facts?.related : c.facts?.target),
-    c.kind === "fetch" && c.item ? `要的东西：「${c.item.name}」，${c.item.district}「${c.item.shopName}」有卖` : "",
+    c.kind === "fetch" && c.item ? `要的东西：「${c.item.name}」，${c.item.district}「${c.item.shopName}」有卖` : (c.factLine ? `差事要求：${c.factLine}` : ""),
     c.quirk ? `反差变体「${c.variantLabel}」写法：${c.cue}` : "这是一张寻常委托：事由写得具体、贴着委托人的性情与喜好即可。",
     c.reward?.heirloom ? `箱底报酬：${c.reward.item.category === "weapon" ? "一件兵刃" : c.reward.item.category === "armor" ? "一件护身之物" : "一件随身旧物"}，${QUALITY_HINT[c.reward.item.quality] || c.reward.item.quality}；请起名并写来历` : "报酬已由系统定好，不用起名（rewardName、rewardDesc 留空字符串）",
   ];

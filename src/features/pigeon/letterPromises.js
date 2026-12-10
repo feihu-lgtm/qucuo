@@ -53,14 +53,22 @@ function resolvePlace(state, npcName, place) {
   return { district, inner };
 }
 
+export const MAX_OPEN_LETTER_RDV = 3;
+
+const isOpenRdv = (r) => r && !r.shopKey && (r.status === "pending" || r.status === "arrived");
+
 const hasOpenRendezvous = (varTree, npcName) => (varTree?.世界?.约会 || [])
-  .some((r) => !r.shopKey && r.npcName === npcName && (r.status === "pending" || r.status === "arrived"));
+  .some((r) => isOpenRdv(r) && r.npcName === npcName);
+
+const openLetterRdvCount = (varTree) => (varTree?.世界?.约会 || [])
+  .filter((r) => isOpenRdv(r) && r.origin === "letter").length;
 
 /**
- * 把信里的约定落成约会 + 事实。返回 { varTree(updater) , logs, factSummary } 或 null（没约定/已有约在身）。
+ * 把信里的约定落成约会 + 事实。返回 { varTree(updater) , logs, factSummary } 或 null（没约定/已有约在身/超上限）。
  */
 export function promiseFromLetter(state, npcName, meet, { at } = {}) {
   if (!meet || !npcName || hasOpenRendezvous(state.varTree, npcName)) return null;
+  if (openLetterRdvCount(state.varTree) >= MAX_OPEN_LETTER_RDV) return null;
   const spot = resolvePlace(state, npcName, meet.place);
   if (!spot) return null;
   // 基准取信真正落到玩家手里的时刻（不早于当前时辰），并且至少留出两个时辰
