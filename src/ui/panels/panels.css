@@ -3529,3 +3529,6 @@
 /* 回合末的一行风闻（记忆账摘要）：次要色细字，「详见卷宗」走既有内联链接样式 */
 .log-rumor-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 4px; color: var(--text-dim); font-size: var(--fs-xs); }
 .log-rumor-text { color: var(--text-sub); }
+
+/* 物品菜单的确定性数值与特效字段（ItemActionMenu，先于 AI 描述展示）：迁出内联样式，颜色只取 tokens */
+.item-menu-facts { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; padding: 6px 8px; background: var(--bg-ink); border: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text); line-height: 1.55; }

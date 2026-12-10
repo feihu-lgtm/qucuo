@@ -7,7 +7,7 @@
 import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import { recipeNameOfItem } from "../../domain/data/items/catalogOps.js";
-import { buildItemMenuFacts } from "../../domain/rules/economy/itemInspectFact.js";
+import { buildItemMenuFacts } from "../../app/buildingWorld.js";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
 import {
   beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
@@ -152,10 +152,8 @@ export default function ItemActionMenu({
           : isRecipeScroll ? "可研读菜谱" : canConsume ? "可服用之物" : "随身之物"}
       </div>
       {menuFacts.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 3, marginBottom: 14, padding: "6px 8px", background: "rgba(0,0,0,.22)", border: "1px solid var(--border)", fontSize: "var(--fs-xs)", color: "var(--text)", lineHeight: 1.55 }}>
-          {menuFacts.map((line) => (
-            <div key={line}>{line}</div>
-          ))}
+        <div className="item-menu-facts">
+          {menuFacts.map(fact => <div key={fact}>{fact}</div>)}
         </div>
       )}
       <div className="mobile-action-grid" style={{ display: "grid", gridTemplateColumns: mode === "ground" ? "1fr 1fr" : "1fr 1fr", gap: 8 }}>
