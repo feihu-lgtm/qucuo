@@ -1358,6 +1358,13 @@
   background: rgba(12, 11, 9, 0.42);
 }
 .entry-backdrop[data-dim="deep"]::after { background: rgba(12, 11, 9, 0.72); }
+/* ── 设置遮罩：不再半透明透出游戏界面，整屏换成首页 CG 垫底 + 夜色压暗（图层由 SettingsPanel 的 settingsBackdropStyle 写入） ── */
+.ui-modal-root.settings-root--cg {
+  background-color: var(--bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
 
 /* 首页两版背景（classic / sensual）叠放，切换时交叉淡入淡出，不黑屏闪烁；首页压暗调轻，让元朵朵看得清 */
 .start-screen-backdrop {
@@ -2430,13 +2437,4 @@
 .cook-cmp-art { border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg); }
 @media (max-width: 767px) {
   .cook-cmp-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
-}
-
-/* ── 设置遮罩：不再半透明透出游戏界面，整屏换成首页 CG 垫底 + 夜色压暗（图层由 SettingsPanel 的 settingsBackdropStyle 写入） ── */
-.ui-modal-root.settings-root--cg {
-  --settings-dim: rgba(12, 11, 9, 0.72);
-  background-color: var(--bg);
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
 }

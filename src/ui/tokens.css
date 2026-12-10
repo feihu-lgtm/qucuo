@@ -317,6 +317,8 @@
   /* 设置面板定色（原字面量，不随日间模式变） */
   --ink-overlay: rgba(4,4,10,0.92);
   --ink-overlay-soft: rgba(4,4,10,0.75);
+  /* 设置遮罩压在首页 CG 上的夜色，与创角入口 data-dim="deep" 同一档 */
+  --settings-dim: rgba(12, 11, 9, 0.72);
   --gamble-veil: rgba(5,4,2,.55);
   --gamble-veil-deep: rgba(5,4,2,.72);
   --ink-divider: #1a1d2e;

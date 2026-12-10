@@ -110,6 +110,7 @@ describe("SettingsPanel 遮罩", () => {
     expect(settingsBackdropStyle("yuwei").backgroundImage).toContain("start-rig-yuwei/yuwei-fallback.png");
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("./screens.css", import.meta.url), "utf-8");
-    expect(css).toMatch(/\.ui-modal-root\.settings-root--cg \{[^}]*--settings-dim:[^}]*background-color: var\(--bg\);[^}]*background-size: cover;/);
+    expect(css).toMatch(/\.ui-modal-root\.settings-root--cg \{[^}]*background-color: var\(--bg\);[^}]*background-size: cover;/);
+    expect(readFileSync(new URL("../tokens.css", import.meta.url), "utf-8")).toMatch(/--settings-dim:/);
   });
 });
