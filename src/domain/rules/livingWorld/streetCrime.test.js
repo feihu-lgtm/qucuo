@@ -189,3 +189,50 @@ describe("三路收场与结仇", () => {
     for (let dt = 0; dt < CRIME_COOLDOWN_HOURS; dt += 1) expect(maybeStartCrime({ ...closed, time: t + dt })).toBeNull();
   });
 });
+
+describe("降频与免扰（玩家反馈：太频繁、新手村满是恶人、推支线与回气血时乱入）", () => {
+  const room = roomOf([...GOOD, VILLAIN]);
+  it("开局两日内不起；全图一日至多一桩；同地两日内不起第二桩", async () => {
+    const { CRIME_GRACE_HOURS, CRIME_GLOBAL_COOLDOWN_HOURS } = await import("./streetCrime.js");
+    for (let t = 0; t < CRIME_GRACE_HOURS; t += 1) expect(maybeStartCrime(mk(t, room))).toBeNull();
+    const hit = firstCrime(room, CRIME_GRACE_HOURS);
+    expect(hit).not.toBeNull();
+    const s = apply(mk(hit.t, room), hit.res);
+    const closed = apply(s, closeCrime(s, s.varTree.世界.市井恶行.active, {}));
+    expect(closed.varTree.世界.市井恶行.lastAny).toBe(hit.t);
+    const elsewhere = { ...closed, room: roomOf([...GOOD, VILLAIN], "天都镇") };
+    for (let dt = 0; dt < CRIME_GLOBAL_COOLDOWN_HOURS; dt += 1) expect(maybeStartCrime({ ...elsewhere, time: hit.t + dt })).toBeNull();
+    // 旧档没有 lastAny：按各地 last 的最大值算全图冷却
+    const legacy = { ...elsewhere, varTree: { ...elsewhere.varTree, 世界: { 市井恶行: { last: { 锦官城: hit.t } } } } };
+    expect(maybeStartCrime({ ...legacy, time: hit.t + 1 })).toBeNull();
+  });
+  it("鱼定村不起恶行、不生过路恶徒", () => {
+    const village = roomOf([...GOOD, VILLAIN], "鱼定村");
+    for (let t = 48; t < 3000; t += 1) expect(maybeStartCrime(mk(t, village))).toBeNull();
+  });
+  it("人在回气血（气血未满）时不起", () => {
+    const hit = firstCrime(room, 48);
+    const hurt = { ...mk(hit.t, room), char: { hp: [60, 116] } };
+    expect(maybeStartCrime(hurt)).toBeNull();
+    expect(maybeStartCrime({ ...hurt, char: { hp: [116, 116] } })).not.toBeNull();
+  });
+  it("进行中支线的当前一步落在此地时不起；支线牵着的人不当行凶者与受害者", async () => {
+    const { questBusyHere, questBoundNames } = await import("./streetCrime.js");
+    const busy = { questProgress: { sutang_1_xibian: { status: "active", currentStageIndex: 1 } } };
+    expect(questBusyHere(busy, "鱼定村", "村口")).toBe(true);
+    expect(questBusyHere(busy, "鱼定村", "老孙饭馆")).toBe(false);
+    expect(questBusyHere(busy, "锦官城", null)).toBe(false);
+    expect(questBusyHere({ questProgress: { sutang_1_xibian: { status: "completed", currentStageIndex: 1 } } }, "鱼定村", "村口")).toBe(false);
+    const hit = firstCrime(room, 48);
+    const { QUCUO_QUESTS } = await import("../../data/quests/qucuoQuests.js");
+    const withGiver = QUCUO_QUESTS.find((q) => q.giver && q.stages?.length);
+    const bound = questBoundNames({ questProgress: { [withGiver.id]: { status: "active", currentStageIndex: 0 } } });
+    expect(bound.has(withGiver.giver)).toBe(true);
+    // 把这一桩里的受害者设成支线发布人，同一时刻就不再挑他
+    const victim = hit.res.logs[0].text.split("　")[1].split("（")[0];
+    const fakeQuest = { questProgress: { [withGiver.id]: { status: "active", currentStageIndex: 0 } } };
+    const renamed = roomOf(room.npcs.map((n) => (n.name === victim ? { ...n, name: withGiver.giver } : n)));
+    const again = maybeStartCrime({ ...mk(hit.t, renamed), ...fakeQuest });
+    if (again) expect(again.logs[0].text).not.toContain(withGiver.giver);
+  });
+});
