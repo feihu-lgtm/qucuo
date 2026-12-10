@@ -2,6 +2,7 @@
 // 后续节日赛事（festival.beat）、风月服务走同一套公共通道（narrativeBeat）。
 // 铁律：预制文字只作提示词事实，正文一律 AI 现写；写不出就零落账。
 import { definePrompt, getPromptDef } from "../registry.js";
+import { loadCopy } from "../../../../copy/loadCopy.js";
 
 export function registerBeatCalls() {
   definePrompt("block", "dungeon.beat.sys", {
@@ -182,6 +183,37 @@ export function registerBeatCalls() {
     defaultMaxTokens: 600,
     join: "",
     blocks: ["food.letter.sys", "food.beat.user"],
+  });
+
+  // 起灶统一 W3-1（QZ-7.1）：盛事掌勺上席叙事提示词（单源文本 src/copy/festivalBanquetServe.sys.txt）
+  definePrompt("block", "festivalBanquet.beat.sys", {
+    label: "盛事掌勺上席叙事系统指令",
+    slot: "sys",
+    text: () => loadCopy("festivalBanquetServe.sys.txt").trim(),
+  });
+
+  definePrompt("block", "festivalBanquet.beat.user", {
+    label: "盛事掌勺上席叙事任务",
+    slot: "user",
+    text: (ctx) => {
+      const beat = ctx.beat || {};
+      return [
+        beat.scene ? `场景：${beat.scene}` : "",
+        `系统事实：${beat.prompt || ""}`,
+        "请把这一巡盛事掌勺上席的锅气、宾客神态与点评写成正文。",
+      ].filter(Boolean).join("\n");
+    },
+  });
+
+  definePrompt("call", "festivalBanquet.beat", {
+    group: "async",
+    label: "盛事掌勺上席叙事",
+    execution: "sync_pipeline",
+    route: "primary",
+    reviewDesc: "起灶统一 W3-1 盛事掌勺上席：正文须贴合系统事实与烟火气，落账由确定性结算执行",
+    defaultMaxTokens: 900,
+    join: "",
+    blocks: ["festivalBanquet.beat.sys", "festivalBanquet.beat.user"],
   });
 }
 
