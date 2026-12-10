@@ -1,0 +1,22 @@
+/* 黄历下拉对账与收功面板（起灶统一 W2-4 · QZ-5.3）。全部颜色与字号仅取 tokens.css 变量。 */
+.alm-root { display: flex; flex-direction: column; gap: 16px; }
+.alm-pager { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.alm-pager .km-select { max-width: 240px; }
+.alm-pager-btn { padding: 4px 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.alm-pager-btn:hover:not(:disabled) { background: var(--bg-raise); }
+.alm-pager-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.alm-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); margin-bottom: 10px; }
+.alm-stat { padding: 8px 10px; background: var(--bg-item); }
+.alm-stat-label { display: block; font-size: var(--fs-2xs); color: var(--text-dim); }
+.alm-stat-val { display: block; margin-top: 2px; font-size: var(--fs-base); color: var(--text); }
+
+.alm-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.alm-tag { padding: 4px 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text-sub); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.alm-tag:hover:not(:disabled) { background: var(--bg-raise); color: var(--text); }
+.alm-tag[aria-pressed="true"] { border-color: var(--accent); background: var(--bg-raise); color: var(--text); }
+.alm-tag:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.alm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.alm-actions .km-btn { margin-top: 0; }
+.alm-clue { margin-top: 6px; padding: 6px 10px; border-left: 2px solid var(--accent); background: var(--bg-item); font-size: var(--fs-xs); color: var(--text-sub); }
