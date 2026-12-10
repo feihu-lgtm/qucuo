@@ -36,3 +36,26 @@ describe("activitySeenStore", () => {
     expect(unseenKeys(["a", "b"], new Set(["a"]))).toEqual(["b"]);
   });
 });
+
+describe("已看账按局号分开", () => {
+  it("换一局（局号变了）就不继承上一局看过的键；老存档没局号时照旧", async () => {
+    const { gameStore } = await import("./gameStore.js");
+    const { activitySeenStore, markActivitySeen, keysInScope } = await import("./activitySeenStore.js");
+    gameStore.setState({ varTree: { 世界: { 局号: "第一局" } } });
+    markActivitySeen(["quest:snow:0"]);
+    expect(keysInScope(activitySeenStore.getState().keys, "第一局")).toContain("quest:snow:0");
+    expect(keysInScope(activitySeenStore.getState().keys, "第二局")).not.toContain("quest:snow:0");
+    gameStore.setState({ varTree: { 世界: {} } });
+    markActivitySeen(["quest:old:0"]);
+    expect(keysInScope(activitySeenStore.getState().keys, "")).toContain("quest:old:0");
+    expect(keysInScope(activitySeenStore.getState().keys, "第一局")).not.toContain("quest:old:0");
+  });
+
+  it("新开一局发新局号", async () => {
+    const { withNewRunId } = await import("../utils/runId.js");
+    const a = withNewRunId({ 世界: { 威望: 3, 局号: "旧" } });
+    expect(a.世界.威望).toBe(3);
+    expect(a.世界.局号).toBeTruthy();
+    expect(a.世界.局号).not.toBe("旧");
+  });
+});
