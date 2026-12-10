@@ -37,15 +37,28 @@ describe("commissionBoard", () => {
             expect(QUALITY.indexOf(c.reward.item.quality)).toBeLessThanOrEqual(Math.min(4, Math.max(1, giver.levelCap || 1)));
           }
           if (c.quirk) continue; // 手写反差委托另有逐条核对
+          expect(typeof c.factLine === "string" && c.factLine.length > 0, c.id).toBe(true);
           if (c.kind === "punish") {
             punish++;
             const t = residentOf(c.target.name, around);
             expect(["opportunist", "lustful"]).toContain(t.archetype);
             expect(t.levelCap || 1).toBeLessThanOrEqual(3);
             expect(t.name).not.toBe(c.giver);
-          } else {
+          } else if (c.kind === "fetch") {
             const shopKey = (BUILDINGS_BY_LOCATION[c.item.district] || []).find((b) => b.name === c.item.shopName)?.shopKey;
             expect(QUCUO_SHOPS[shopKey].items.some((it) => it.name === c.item.name)).toBe(true);
+          } else if (["deliver", "collect_debt", "brawl"].includes(c.kind)) {
+            const t = residentOf(c.target.name, around);
+            expect(t, c.target.name).toBeTruthy();
+            expect(t.beast).toBeFalsy();
+            expect(t.name).not.toBe(c.giver);
+          } else if (c.kind === "cook") {
+            expect(around).toContain(c.cookReq?.district);
+            expect((BUILDINGS_BY_LOCATION[c.cookReq?.district] || []).some((b) => b.type === "kitchen")).toBe(true);
+            expect(["中品", "上品"]).toContain(c.cookReq?.minTier);
+          } else if (c.kind === "craft") {
+            expect(["weapon", "armor", "accessory"]).toContain(c.craftReq?.category);
+            expect(["绿", "蓝"]).toContain(c.craftReq?.minQuality);
           }
         }
       }
@@ -174,6 +187,20 @@ describe("Devin Review #995：取物单不挂未解锁黑市/上锁铺子的货"
     const candidates = variantCandidates({ district: "打箭炉", time: 720, flags: [] });
     for (const { entry } of candidates) {
       if (entry.item) expect(entry.item.shopName).not.toBe("渡鸦暗市");
+    }
+  });
+});
+
+describe("复审（PR 996）：做饭单不派到关门的灶", () => {
+  it("丐帮三星分舵声望 -60 时广汉的灶不接客，锦官城告示栏不派广汉的做饭单；声望正常时会派", () => {
+    let normal = 0;
+    for (let w = 0; w < 40; w++) for (const c of commissionBoard({ district: "锦官城", time: 72 * w })) if (c.kind === "cook" && c.cookReq.district === "广汉") normal++;
+    expect(normal).toBeGreaterThan(0);
+    const hostile = { 世界: { 势力声誉: { 丐帮三星分舵: -60 } } };
+    for (let w = 0; w < 40; w++) {
+      for (const c of commissionBoard({ district: "锦官城", time: 72 * w, varTree: hostile })) {
+        if (c.kind === "cook") expect(c.cookReq.district, c.id).not.toBe("广汉");
+      }
     }
   });
 });
