@@ -1,0 +1,22 @@
+/* 起灶统一 W2-3：副厨小吃下拉面板与苏唐全包挂点（零内联样式，颜色与间距取 tokens.css 变量） */
+.snack-panel { display: flex; flex-direction: column; gap: 16px; }
+.snack-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.snack-toolbar .km-btn { margin-top: 0; }
+.snack-list { display: flex; flex-direction: column; gap: 8px; }
+.snack-card { padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); }
+.snack-card[data-full="true"] { border-color: var(--border); }
+.snack-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 10px; }
+.snack-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.snack-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }
+.snack-actions .km-btn { margin-top: 0; }
+.snack-feedback { margin: 8px 0 0; padding: 6px 10px; border-left: 2px solid var(--accent); background: var(--bg-item); font-size: var(--fs-xs); color: var(--text-sub); }
+.snack-feedback[data-tone="warn"] { border-left-color: var(--warn); color: var(--danger-text); }
+
+.stfs-slot { display: flex; flex-direction: column; gap: 10px; }
+.stfs-routes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stfs-route { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); }
+.stfs-route .km-btn { margin-top: auto; width: 100%; justify-content: center; }
+.stfs-check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--text-sub); cursor: pointer; }
+@media (max-width: 640px) {
+  .stfs-routes { grid-template-columns: 1fr; }
+}
