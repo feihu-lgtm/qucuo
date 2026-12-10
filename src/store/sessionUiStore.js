@@ -78,6 +78,8 @@ export const sessionUiStore = createStore(() => ({
   kitchenAffairsTab: null,
   // 地宫共屏：活跃探索中由地宫屏注册的主输入栏文本路由（(text) => { handled } | { forcedEvent } | null），离宫即清空
   dungeonTextRouter: null,
+  // 起灶统一 QZ-2.4：人在灶前时由主厨面板登记的主输入栏文本路由（(text) => { handled } | null）；只开面板备料，不跑回合
+  stoveTextRouter: null,
   // PAOMA-2 马厩面板开合（纯界面态）
   stableOpen: false,
   // ARC-5 局势枢纽详情：打开哪一处枢纽（hubId）或 null（纯界面态）
@@ -142,6 +144,7 @@ export const openKitchenAffairs = (tab = "cellar") => sessionUiStore.setState((s
 }));
 export const closeKitchenAffairs = () => sessionUiStore.setState({ kitchenAffairsTab: null });
 export const setDungeonTextRouter = (fn) => sessionUiStore.setState({ dungeonTextRouter: typeof fn === "function" ? fn : null });
+export const setStoveTextRouter = (fn) => sessionUiStore.setState({ stoveTextRouter: typeof fn === "function" ? fn : null });
 // 马厩面板挂在中栏：手机端打开时切回中栏，否则整层被藏（同灶事簿口径）。
 export const openStable = () => sessionUiStore.setState((state) => ({ stableOpen: true, ...(state.isMobile ? { mobileColumn: "center" } : {}) }));
 export const closeStable = () => sessionUiStore.setState({ stableOpen: false });

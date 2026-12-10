@@ -1,0 +1,132 @@
+// 起灶统一·线 2（W2-1 · QZ-2.3 + QZ-2.4）主厨处理器：开火与菜库四用法。独立 hook，在 useKitchenLineHandlers 合并。
+// 开火走公共「叙事先行」通道 narrateBeat：
+//   预裁（cookFirePlan，不过就把原因交回面板，面板不关）→ 主栏系统行：用到的手艺、食材配合、基础分
+//   → withAI("kitchen.cook") 说书人写出菜；自由组合以 ⟦菜名⟧ 交回菜名，苏唐在灶边时 ⟦苏唐批⟧ 写进苏唐栏
+//   → 切档/换房守卫 → 用最新状态重裁 cookDish → 落账（扣料、灶艺账、菜入库，份数按地点时辰菜名散列）→ 出锅行。
+// AI 失败或空正文零落账：料不扣、菜不入库，只记一行系统提示。代码只写事实行，正文一律由说书人现写。
+import { useCallback, useMemo } from "react";
+import { applyResult } from "../../../features/run.js";
+import { featureCtx } from "../../runtime/gameRuntime.js";
+import { gameStore, getGameEpoch, isGameEpochStale } from "../../../store/gameStore.js";
+import { sessionUiStore } from "../../../store/sessionUiStore.js";
+import { withAI } from "../../../engine/ports/withAI.js";
+import { createWebAi } from "../../../engine/ports/ai.js";
+import { narrateBeat } from "../narrativeBeat.js";
+import { cookDish, useStoredDish as storedDishUse } from "../../../domain/rules/kitchen/cookDish.js";
+import { readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
+import {
+  cookDoneLine, cookPortionsOf, cookPracticeLine, extractCookMarks,
+} from "../../../domain/rules/kitchen/cookFire.js";
+import { cookFirePlan } from "../../../store/kitchen/cookPanelView.js";
+import "../../../domain/rules/prompt/calls/cookCalls.js";
+
+const webAi = createWebAi();
+const SUTANG_CHANNEL = "sutang";
+export const COOK_FAIL_TEXT = "  灶火一跳一暗，这一锅没能成菜——料都还在。";
+const COOK_NOT_YET_TEXT = "  灶上情形变了，这一锅没开成——料都还在。";
+let firing = false;
+
+const logTo = (addLog) => addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
+const roomKeyOf = (s) => `${s?.room?.name || ""}|${s?.innerRoomName ?? ""}`;
+
+// 最终入库：菜名定了以后按菜名散列份数，再用最新状态做一次 cookDish
+function settleCook(state, plan, dishName) {
+  const named = cookDish(state, { ...plan.args, dishName });
+  if (named.refuse) return named;
+  const name = named.dish.name;
+  const portions = cookPortionsOf({ place: plan.place, time: state.time, name });
+  const res = portions === 1 ? named : cookDish(state, { ...plan.args, dishName: name, portions });
+  const stacked = readStove(state.varTree).dishStore.some((d) => d.name === name && d.by === plan.args.by);
+  return { ...res, doneLine: cookDoneLine({ name, portions, stacked }) };
+}
+
+/**
+ * 开火（可测入口）。draft 是面板草稿；narrateOverride(beat) 测试替身。
+ * 返回 Promise<{ ok, refuse?, dish? }>：预裁不过立刻返回 refuse，不调 AI、不写日志。
+ */
+export async function narrateCookFire({
+  draft, addLog, captureUndo, ai = webAi, apiCfg = sessionUiStore.getState().apiCfg, narrateOverride,
+} = {}) {
+  const plan = cookFirePlan(gameStore.getState(), draft);
+  if (!plan.ok) return { ok: false, refuse: plan.refuse };
+  if (firing) return { ok: false, refuse: "灶上这一锅还没出锅。" };
+  firing = true;
+  const log = logTo(addLog);
+  const epoch = getGameEpoch();
+  const roomKey = roomKeyOf(gameStore.getState());
+  let dishName = plan.recipeName;
+  let settled = null;
+  try {
+    await narrateBeat({
+      addLog: log,
+      captureUndo,
+      pureNarration: true,
+      adjudicate: () => {
+        const res = cookDish(gameStore.getState(), { ...plan.args, dishName });
+        return res.refuse ? { changes: {} } : { changes: res.changes };
+      },
+      narrate: async () => {
+        log([{ t: "sys", text: cookPracticeLine({ techniqueId: plan.args.techniqueId, synergy: plan.synergy, base: plan.base }) }]);
+        const beat = {
+          place: plan.placeLabel, materials: plan.materialsLabel, technique: plan.args.techniqueId, cookware: plan.potName,
+          flavor: plan.flavorName, dishName: plan.recipeName, recipeNames: plan.recipeNames, suTang: plan.suTang,
+          diners: plan.diners.join("、"), intent: String(draft?.intent || "").trim().slice(0, 80),
+          facts: `主角在${plan.placeLabel || "灶前"}用${plan.potName}以「${plan.args.techniqueId}」做菜，下料${plan.materialsLabel}。`,
+        };
+        const out = narrateOverride
+          ? await narrateOverride(beat)
+          : await withAI("kitchen.cook", { beat }, { ai, apiCfg, isStale: () => isGameEpochStale(epoch), throwOnError: false });
+        if (isGameEpochStale(epoch) || roomKeyOf(gameStore.getState()) !== roomKey) return { drop: true };
+        const marks = extractCookMarks(out?.text);
+        if (!out?.ok || !marks.prose) return { ok: false };
+        if (!plan.recipeName && marks.dishName) dishName = marks.dishName;
+        const lines = [{ t: "narrator", text: `  ${marks.prose}` }];
+        if (plan.suTang && marks.suTangNote) lines.push({ t: "narrator", text: `  苏唐批：${marks.suTangNote}`, channel: SUTANG_CHANNEL });
+        log(lines);
+        return { ok: true };
+      },
+      failText: COOK_FAIL_TEXT,
+      notYetText: COOK_NOT_YET_TEXT,
+      apply: () => {
+        const res = settleCook(gameStore.getState(), plan, dishName);
+        if (res.refuse) { log([{ t: "sys", text: COOK_NOT_YET_TEXT }]); return; }
+        applyResult(featureCtx(), { changes: res.changes, logs: [...(res.logs || []), { t: "sys", text: res.doneLine }] }, { feature: "kitchen.cookFire" });
+        settled = res.dish;
+      },
+    });
+  } finally {
+    firing = false;
+  }
+  return settled ? { ok: true, dish: settled } : { ok: false };
+}
+
+const USE_LABEL = { eat: "吃一份", gift: "分赠", pack: "打包" };
+
+/** 菜库已入库的菜：吃一份、分赠、打包（上菜走备餐面板）。同步落账，返回 { ok, refuse? } */
+export function applyStoredDishUse(seq, use, { target = null } = {}) {
+  const state = gameStore.getState();
+  const res = storedDishUse(state, seq, use, { target });
+  if (res.refuse) return { ok: false, refuse: res.refuse };
+  const name = res.entry.name;
+  let line = `  ${name}打包了一份，收进行囊。`;
+  if (use === "eat") {
+    const before = Array.isArray(state.char?.hp) ? state.char.hp[0] : 0;
+    const after = res.changes.char?.hp?.[0] ?? before;
+    line = `  吃了一份${name}，气血回了 ${Math.max(0, after - before)}。`;
+  } else if (use === "gift") {
+    line = `  把一份${name}送给了${target}。`;
+  }
+  applyResult(featureCtx(), { changes: res.changes, logs: [{ t: "sys", text: line }] }, { feature: `kitchen.dish.${use}` });
+  return { ok: true, label: USE_LABEL[use] };
+}
+
+export function useCookLineHandlers() {
+  const handleCookFire = useCallback((draft) => {
+    const plan = cookFirePlan(gameStore.getState(), draft);
+    if (!plan.ok) return { ok: false, refuse: plan.refuse };
+    narrateCookFire({ draft }).catch(() => logTo(null)([{ t: "sys", text: COOK_FAIL_TEXT }]));
+    return { ok: true };
+  }, []);
+  const handleCookDishUse = useCallback((seq, use, opts) => applyStoredDishUse(seq, use, opts), []);
+  return useMemo(() => ({ handleCookFire, handleCookDishUse }), [handleCookFire, handleCookDishUse]);
+}

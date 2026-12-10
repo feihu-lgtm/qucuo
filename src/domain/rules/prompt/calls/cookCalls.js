@@ -1,0 +1,51 @@
+// 起灶统一 W2-1（QZ-2.3）主厨开火叙事：食材、技法、锅、味型、评分都由 cookDish 定死，说书人只写出菜。
+// 自由组合由说书人用 ⟦菜名:…⟧ 交回菜名，苏唐在灶边时另交一句 ⟦苏唐批⟧；两种标记由 cookFire.extractCookMarks 剥除。
+// 叙事先行：AI 失败或空正文零落账（料不扣、菜不入库），走 app/hooks/kitchen/useCookLineHandlers 的 narrateBeat 通道。
+import { definePrompt, getPromptDef } from "../registry.js";
+import { loadCopy } from "../../../../copy/loadCopy.js";
+
+const COOK_SYS = loadCopy("kitchenCook.sys.txt").trim();
+
+/** 任务行：beat 由 app 层拼好，这里只排版，不加任何正文 */
+export function cookBeatLines(beat = {}) {
+  return [
+    "场景：主厨开火",
+    beat.place ? `地点：${beat.place}` : "",
+    beat.materials ? `食材：${beat.materials}` : "",
+    beat.technique ? `技法：${beat.technique}` : "",
+    beat.cookware ? `炊具：${beat.cookware}` : "",
+    beat.flavor ? `味型：${beat.flavor}` : "",
+    beat.dishName ? `菜名：${beat.dishName}` : "菜名：须起名",
+    beat.recipeNames ? `现成菜谱（起名不许重名）：${beat.recipeNames}` : "",
+    beat.suTang ? "苏唐在灶边" : "",
+    beat.diners ? `在座：${beat.diners}` : "",
+    beat.intent ? `玩家的打算：${beat.intent}` : "",
+    `系统事实：${beat.facts || ""}`,
+    "请把这一锅写成正文。",
+  ].filter(Boolean).join("\n");
+}
+
+export function registerCookCalls() {
+  definePrompt("block", "kitchen.cook.sys", {
+    label: "主厨开火叙事系统指令",
+    slot: "sys",
+    text: () => COOK_SYS,
+  });
+  definePrompt("block", "kitchen.cook.user", {
+    label: "主厨开火叙事任务",
+    slot: "user",
+    text: (ctx) => cookBeatLines(ctx.beat || {}),
+  });
+  definePrompt("call", "kitchen.cook", {
+    group: "async",
+    label: "主厨开火叙事",
+    execution: "sync_pipeline",
+    route: "primary",
+    reviewDesc: "叙事先行通道：正文只许依照系统事实写，自由组合以 ⟦菜名⟧ 交回菜名；落账由 cookDish 重裁后执行，AI 失败零落账",
+    defaultMaxTokens: 700,
+    join: "",
+    blocks: ["kitchen.cook.sys", "kitchen.cook.user"],
+  });
+}
+
+if (!getPromptDef("call", "kitchen.cook")) registerCookCalls();
