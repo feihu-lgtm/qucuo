@@ -51,12 +51,12 @@ export function memoryLedgerResult({ beforeTree, afterTree, playerName = "" } = 
     const what = [entry.tag, entry.summary].filter(Boolean).join("·");
     const key = entry.detail ? null : ledgerKey(who, entry.id);
     if (key) detailJobs.push({ who, id: entry.id, tag: entry.tag || "", summary: entry.summary || "" });
-    logs.push({ t: "stat", memory: "heart", ...(key ? { memoryKey: key } : {}), text: `  📒 ${who}记下一笔${what ? `〔${what}〕` : ""}${entry.detail ? `：${entry.detail}` : ""}` });
+    logs.push({ t: "stat", memory: "heart", who, ...(key ? { memoryKey: key } : {}), text: `  📒 ${who}记下一笔${what ? `〔${what}〕` : ""}${entry.detail ? `：${entry.detail}` : ""}` });
   }
   for (const { summary, knowers } of know) {
     if (!summary) continue;
     const vias = [...new Set(knowers.map((k) => k.via).filter(Boolean))];
-    logs.push({ t: "stat", memory: "know", text: `  📒 ${knowers.map((k) => k.name).join("、")}知道了：${clip(summary, 80)}${vias.length ? `（${vias.join("、")}）` : ""}` });
+    logs.push({ t: "stat", memory: "know", knowers: knowers.map((k) => k.name), text: `  📒 ${knowers.map((k) => k.name).join("、")}知道了：${clip(summary, 80)}${vias.length ? `（${vias.join("、")}）` : ""}` });
   }
   if (!logs.length) return null;
   return { logs, ...(detailJobs.length ? { detailJobs } : {}) };

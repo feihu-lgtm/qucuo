@@ -224,6 +224,7 @@ export const FIELDS = Object.freeze({
     scale: "玩家与一方势力的关系；替该势力办成事、护其人可加3~10，坏其大事、伤其门人同量扣减。" },
   "varTree.世界.驻足锁.**": { label: "NPC交互驻足锁", ai: false },
   "varTree.世界.游走册.**": { label: "OC冒险者游走位置册", ai: false },
+  "varTree.世界.副本占用.**": { label: "副本人物占用锁", ai: false },
   "varTree.世界.旁白.**": { label: "旁白个人线", ai: false },
   "varTree.世界.好感日增.**": { label: "好感日增账本", ai: false },
   "varTree.世界.马厩.**": { label: "马厩坐骑", ai: false },
@@ -238,6 +239,9 @@ export const FIELDS = Object.freeze({
   "varTree.世界.食业.**": { label: "食业网徒弟与分号账房", ai: false },
   "varTree.世界.请厨差事.**": { label: "请厨差事账（接单/上席/复命）", ai: false },
   "varTree.世界.围炉夜话.**": { label: "围炉夜话已透露线索", ai: false },
+  "varTree.世界.定情.**": { label: "同伴定情名录", ai: false },
+  "varTree.世界.朵朵私藏.**": { label: "元朵朵顺走私藏名录", ai: false },
+  "varTree.世界.事件录.**": { label: "江湖大事事件录", ai: false },
   "varTree.世界.起居注.**": { label: "起居注", ai: false, refs: {
     今日起居: (s) => s.describeTodayForAI?.(s.varTree?.世界?.起居注, s.timeForToday ?? s.time) || "",
   } },

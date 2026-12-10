@@ -1,11 +1,29 @@
 // FEAST-2 成亲世界规则行为级回归：按日种子开张（真实驻场表/取不到不出/上限）、
 // 仪程钟真实流逝、到场复命自动落账+真实耗时+挡酒真扣气血、不在场零复命、
 // firstRun 不补账、幂等。
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { weddingLifeEventRule, WEDDING_DAILY_MOD, WEDDING_GLOBAL_CAP } from "./weddingLifeEvent.js";
 import { buildWeddingConfig } from "./weddingFeast.js";
 import { currentStage, startCeremony } from "./ceremony.js";
-import { RESIDENT_NPCS, getResidentNpcs } from "../../../domain/data/npc/residentNpcs.js";
+import * as residentNpcsMod from "../../../domain/data/npc/residentNpcs.js";
+const { RESIDENT_NPCS, getResidentNpcs } = residentNpcsMod;
+
+// 重要/可攻略 NPC（才旦、老孙、周铭章）不再标 marriageable；测试开张机制时临时向鱼定村注入一对普通村民。
+const TEST_VILLAGERS = [
+  { name: "阿木", id: "test_villager_amu", gender: "男", faction: "鱼定村", marriageable: true, levelCap: 1 },
+  { name: "卓玛", id: "test_villager_zhuoma", gender: "女", faction: "鱼定村", marriageable: true, levelCap: 1 },
+];
+let origGetResidentNpcs;
+beforeEach(() => {
+  origGetResidentNpcs = residentNpcsMod.getResidentNpcs;
+  vi.spyOn(residentNpcsMod, "getResidentNpcs").mockImplementation((d) => {
+    const base = origGetResidentNpcs(d);
+    return d === "鱼定村" ? [...base, ...TEST_VILLAGERS] : base;
+  });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 // 找一个确定性开张的 (day, district)：扫前 60 天取第一个 hash 命中且有合格配对的据点
 function findSpawnDay() {
@@ -17,7 +35,7 @@ function findSpawnDay() {
   for (let day = 1; day < 60; day++) {
     for (const district of Object.keys(RESIDENT_NPCS)) {
       if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD === 0) {
-        const residents = RESIDENT_NPCS[district];
+        const residents = residentNpcsMod.getResidentNpcs(district);
         const men = residents.filter((n) => n.gender === "男" && n.marriageable === true && n.faction);
         const women = residents.filter((n) => n.gender === "女" && n.marriageable === true && n.faction);
         if (men.some((m) => women.some((w) => w.faction === m.faction))) return { day, district };
@@ -60,7 +78,7 @@ describe("FEAST-2 世界规则开张", () => {
     expect(inst.cast.couple).toHaveLength(2);
     // 新人必须是驻场表真实人物
     // Review 0002 后选角扩到 getResidentNpcs（含 OC 真实常驻），名册按同口径核
-    const names = getResidentNpcs(found.district).map((n) => n.name);
+    const names = residentNpcsMod.getResidentNpcs(found.district).map((n) => n.name);
     for (const c of inst.cast.couple) expect(names).toContain(c);
     for (const g of inst.cast.guests) expect(names).toContain(g);
   });
@@ -166,7 +184,7 @@ describe("FEAST-2 Review 0001/0002/0003 回归锁", () => {
     const found = findSpawnDay();
     expect(found).not.toBeNull();
     // 把该据点全部男/女可婚配者写进击杀账 → 配对必须失败、婚礼不开
-    const residents = getResidentNpcs(found.district);
+    const residents = residentNpcsMod.getResidentNpcs(found.district);
     const marriable = residents.filter((n) => n.marriageable === true).map((n) => n.name);
     expect(marriable.length).toBeGreaterThan(0);
     const st = mkState({ time: found.day * 24 + 8 });
@@ -178,7 +196,7 @@ describe("FEAST-2 Review 0001/0002/0003 回归锁", () => {
 
   it("0002：已入队同伴不入选（苏唐被招走就不会出现在自己村的喜宴）", () => {
     const found = findSpawnDay();
-    const residents = getResidentNpcs(found.district);
+    const residents = residentNpcsMod.getResidentNpcs(found.district);
     const joined = residents.find((n) => n.marriageable === true);
     if (!joined) return; // 该据点无可婚配者时本锁空转（防御）
     const st = mkState({ time: found.day * 24 + 8 });
@@ -204,7 +222,7 @@ describe("FEAST-2 Review 0001/0002/0003 回归锁", () => {
     const vt = applyVarTree(st, res.changes);
     const inst = vt.世界.盛事[`wedding_${found.district}_${found.day}`];
     expect(inst).toBeTruthy();
-    const byName = Object.fromEntries(getResidentNpcs(found.district).map((n) => [n.name, n]));
+    const byName = Object.fromEntries(residentNpcsMod.getResidentNpcs(found.district).map((n) => [n.name, n]));
     for (const g of inst.cast.guests) {
       expect(["男", "女"]).toContain(byName[g]?.gender);
     }

@@ -5,13 +5,16 @@ export const CORE_COMPANION_QUESTS = Object.freeze([
     id: "comp_quest_yuanduoduo",
     companionId: "adv_yuanduoduo",
     companionName: "元朵朵",
-    title: "叮叮车与假地契",
+    stage: 1,
+    title: "假地契与少主心",
     requiresQuestCompleted: [],
     requiresFlags: [],
     requiresAnyItemOrFlag: ["伪造地契样本", "seen_fake_deed_sample"],
     requiresFavor: 55,
     requiresTrust: 50,
-    acts: ["暗查假契样本", "锦官二房对质", "歪打正着收官"],
+    acts: ["暗查假契", "查访暗账", "堂前对质", "收官抉择"],
+    sharedPerkId: "cp_duoduo_true_eye",
+    sharedWritebacks: ["duoduo_true_heir_awakened"],
     outcomes: {
       A: { flag: "comp_quest_yuanduoduo_A", perkId: "cp_duoduo_a", label: "盘活烂铺成旺肆", writebacks: ["renqing_duoduo_boom", "jinguang_trade_buzz"] },
       B: { flag: "comp_quest_yuanduoduo_B", perkId: "cp_duoduo_b", label: "重修紫檀机括改铁伯", writebacks: ["tiebo_rosewood_upgrade"] },
@@ -178,4 +181,54 @@ export const CORE_COMPANION_QUESTS = Object.freeze([
 
 export const CORE_COMPANION_QUEST_BY_ID = Object.freeze(
   Object.fromEntries(CORE_COMPANION_QUESTS.map((q) => [q.id, q])),
+);
+
+// 多段个人支线续篇注册表（不破坏 12 条 COMP-3 首段支线守卫）
+export const EXTENDED_COMPANION_QUESTS = Object.freeze([
+  {
+    id: "comp_quest_yuanduoduo_2_heist",
+    companionId: "adv_yuanduoduo",
+    companionName: "元朵朵",
+    stage: 2,
+    title: "十里红妆·抢婚",
+    requiresAnyFlags: ["comp_quest_yuanduoduo_A", "comp_quest_yuanduoduo_B", "duoduo_true_heir_awakened"],
+    requiresFavor: 70,
+    requiresTrust: 65,
+    deadlineDays: 3,
+    targetDistrict: "锦官城",
+    targetRoom: "元府大堂",
+    acts: ["金鸟急信", "夜探筹谋", "礼堂抢婚", "城外喘息"],
+    heistMethods: Object.freeze({
+      force: { id: "force", label: "武力硬闯", waves: 3, tieboDefectionWave: 2 },
+      persuade: { id: "persuade", label: "交涉掀桌", checkDims: ["智谋", "魅力"] },
+      stealth: { id: "stealth", label: "轻功劫人", checkDims: ["身法"] },
+    }),
+    completionFlag: "comp_quest_yuanduoduo_2_done",
+  },
+  {
+    id: "comp_quest_yuanduoduo_3_romance",
+    companionId: "adv_yuanduoduo",
+    companionName: "元朵朵",
+    stage: 3,
+    title: "雪山瑶池·心心相印",
+    requiresFlags: ["comp_quest_yuanduoduo_2_done"],
+    requiresAnyFlags: ["comp_quest_yuanduoduo_A", "comp_quest_yuanduoduo_B", "duoduo_true_heir_awakened"],
+    requiresFavor: 85,
+    requiresTrust: 80,
+    hintTriggerDelayHours: 1,
+    acts: ["暖泉暗示", "心愿同行", "胜景定情"],
+    cgId: "duoduo_yaochi",
+    cgReadyFlag: "duoduo_cg_yaochi_ready",
+    completionFlag: "comp_quest_yuanduoduo_3_done",
+    preferredScenicTags: Object.freeze(["温泉", "瀑布", "雅间"]),
+    canonicalScenicId: "雪山派:瑶池暖泉",
+    wishEntry: Object.freeze({
+      id: "wish_duoduo_yaochi",
+      label: "✦ 心愿·共赴暖泉（携元朵朵前往雪山瑶池暖泉、瀑布或私密风月雅间）",
+    }),
+  },
+]);
+
+export const EXTENDED_COMPANION_QUEST_BY_ID = Object.freeze(
+  Object.fromEntries(EXTENDED_COMPANION_QUESTS.map((q) => [q.id, q])),
 );

@@ -32,9 +32,44 @@ export function ledgerText(entry) {
 // 同一处点一下在正文与招式账之间变换，不再把招式账作为可收起的小折叠挂在正文下面。
 // B17：连续同 settleId 的行合成一个 settle 单元（一场结算一张卡），
 // 落组优先于账行合并——卡内各行自带账式排版。
+// 记忆账（谁知道了哪件事、谁记下一笔）整条只进卷宗：主栏这一回合的末尾只落一行风闻，写几桩事传进了几人耳朵、
+// 谁各记了一笔，点「详见卷宗」看明细。账行本身仍在存档日志里，卷宗的「账」照收。
+export const isMemoryLedgerEntry = (entry) => entry?.memory === "know" || entry?.memory === "heart";
+
+const CN_DIGIT = "〇一二三四五六七八九";
+export function cnCount(n) {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  if (v < 10) return CN_DIGIT[v];
+  if (v < 20) return `十${v % 10 ? CN_DIGIT[v % 10] : ""}`;
+  if (v < 100) return `${CN_DIGIT[Math.floor(v / 10)]}十${v % 10 ? CN_DIGIT[v % 10] : ""}`;
+  return String(v);
+}
+
+/** 一回合记忆账的文言摘要：「〔风闻〕三桩事已入十一人之耳；郭三、赵铁山各记一笔。」 */
+export function rumorLine(entries = []) {
+  const know = entries.filter((e) => e?.memory === "know");
+  const heart = entries.filter((e) => e?.memory === "heart");
+  const parts = [];
+  if (know.length) {
+    const people = new Set(know.flatMap((e) => (Array.isArray(e.knowers) ? e.knowers : [])));
+    parts.push(people.size
+      ? `${cnCount(know.length)}桩事已入${cnCount(people.size)}人之耳`
+      : `${cnCount(know.length)}桩事已然传开`);
+  }
+  if (heart.length) {
+    const who = [...new Set(heart.map((e) => e.who).filter(Boolean))];
+    if (!who.length) parts.push(`有人暗记${cnCount(heart.length)}笔`);
+    else if (who.length === 1) parts.push(`${who[0]}记下${heart.length > 1 ? `${cnCount(heart.length)}笔` : "一笔"}`);
+    else parts.push(`${who.slice(0, 2).join("、")}${who.length > 2 ? "等" : ""}各记一笔`);
+  }
+  return parts.length ? `〔风闻〕${parts.join("；")}。` : "";
+}
+
 export function groupReplies(replies) {
   const units = [];
+  const rumors = [];
   for (const entry of replies || []) {
+    if (isMemoryLedgerEntry(entry)) { rumors.push(entry); continue; }
     if (entry?.folded && entry.fillKey) {
       const last = units[units.length - 1];
       const prose = last?.kind === "entry" ? last.entry : null;
@@ -57,6 +92,7 @@ export function groupReplies(replies) {
       units.push({ kind: "entry", entry });
     }
   }
+  if (rumors.length) units.push({ kind: "rumor", entries: rumors });
   return units;
 }
 

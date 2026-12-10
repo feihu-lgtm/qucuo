@@ -76,3 +76,7 @@
   .cm-main { grid-template-columns: minmax(0, 1fr); }
   .cm-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* C4 中栏条：盛事收编进副本外壳后中栏只留这一条（所在、当前仪程段、余几个时辰；多场盛事时可切） */
+.cm-centerbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; border-bottom: 1px solid var(--hairline); }
+.cm-centerbar-line { color: var(--text-sub); font-size: var(--fs-xs); }

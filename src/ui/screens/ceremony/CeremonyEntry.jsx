@@ -11,6 +11,9 @@ import { dungeonPlugin } from "../../plugins/dungeonPlugin.js";
 const CeremonyHost = dungeonPlugin.loadScreen
   ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.CeremonyHost })))
   : null;
+const VenueHost = dungeonPlugin.loadScreen
+  ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.VenueHost })))
+  : null;
 const OrganizerHost = dungeonPlugin.loadScreen
   ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.OrganizerHost })))
   : null;
@@ -41,6 +44,13 @@ function CeremonyHostGate({ handlers }) {
   return <Suspense fallback={null}><CeremonyHost handlers={handlers} /></Suspense>;
 }
 
+// C5：跑马会期与厨艺大赛会场的懒加载闸（会场开着才拉插件代码；插件禁用时不出现）
+function VenueHostGate({ handlers }) {
+  const open = useSessionUi((s) => s.venueOpen);
+  if (!open || !VenueHost) return null;
+  return <Suspense fallback={null}><VenueHost handlers={handlers} /></Suspense>;
+}
+
 // 切片 2：组织者后台的懒加载闸（礼账台 / 会首大帐打开时才拉插件代码）。
 function OrganizerHostGate({ handlers }) {
   const open = useSessionUi((s) => s.organizerOpen);
@@ -48,4 +58,4 @@ function OrganizerHostGate({ handlers }) {
   return <Suspense fallback={null}><OrganizerHost handlers={handlers} /></Suspense>;
 }
 
-export { CeremonyEntry, CeremonyHostGate, OrganizerHostGate, runningCeremonyIds };
+export { CeremonyEntry, CeremonyHostGate, OrganizerHostGate, VenueHostGate, runningCeremonyIds };

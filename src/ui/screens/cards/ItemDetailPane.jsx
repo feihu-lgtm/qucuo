@@ -66,22 +66,9 @@ export default function ItemDetailPane({ item, onClose, onPatch }) {
         )}
       </div>
 
-      {/* 描述：自造物可改，在册物只读 */}
+      {/* 攻击特效与六维加成：确定字段先于描述展示 */}
       {custom ? (
-        <textarea rows={2}
-          value={item.desc || ""}
-          placeholder="写它什么样、什么手感或什么来历"
-          onChange={e => onPatch(nameOf(item), { desc: e.target.value.slice(0, 200) })}
-          style={{ width: "100%", boxSizing: "border-box", background: "rgba(0,0,0,.35)", border: "1px solid var(--border-deep)", borderRadius: 0, padding: "5px 8px", color: "var(--ink-text)", fontSize: "var(--fs-xs)", lineHeight: 1.7, resize: "vertical", fontFamily: "inherit" }} />
-      ) : (
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--ink-text)", lineHeight: 1.6 }}>
-          {desc || "在册物品，运行时按名字查百物录补全数值与词条。"}
-        </div>
-      )}
-
-      {/* 攻击特效：自造物可勾选，在册物只读列出 */}
-      {custom ? (
-        <div style={{ marginTop: 6 }}>
+        <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: "var(--fs-2xs)", color: "var(--ink-muted)", marginBottom: 4 }}>攻击特效 · 点一下加上/去掉</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
             {ITEM_EFFECT_CHOICES.map(choice => {
@@ -101,12 +88,25 @@ export default function ItemDetailPane({ item, onClose, onPatch }) {
         </div>
       ) : (
         effectText && (
-          <div style={{ marginTop: 5, fontSize: "var(--fs-2xs)", color: "var(--green-soft)" }}>特效：{effectText}</div>
+          <div style={{ marginBottom: 5, fontSize: "var(--fs-2xs)", color: "var(--green-soft)" }}>特效：{effectText}</div>
         )
       )}
 
       {sixDim.length > 0 && (
-        <div style={{ marginTop: 4, fontSize: "var(--fs-2xs)", color: "var(--green-soft)" }}>加成：{sixDim.map(([k, v]) => `${k}+${v}`).join("、")}</div>
+        <div style={{ marginBottom: 6, fontSize: "var(--fs-2xs)", color: "var(--green-soft)" }}>加成：{sixDim.map(([k, v]) => `${k}+${v}`).join("、")}</div>
+      )}
+
+      {/* 描述：自造物可改，在册物只读 */}
+      {custom ? (
+        <textarea rows={2}
+          value={item.desc || ""}
+          placeholder="写它什么样、什么手感或什么来历"
+          onChange={e => onPatch(nameOf(item), { desc: e.target.value.slice(0, 200) })}
+          style={{ width: "100%", boxSizing: "border-box", background: "rgba(0,0,0,.35)", border: "1px solid var(--border-deep)", borderRadius: 0, padding: "5px 8px", color: "var(--ink-text)", fontSize: "var(--fs-xs)", lineHeight: 1.7, resize: "vertical", fontFamily: "inherit" }} />
+      ) : (
+        <div style={{ fontSize: "var(--fs-xs)", color: "var(--ink-text)", lineHeight: 1.6 }}>
+          {desc || "在册物品，运行时按名字查百物录补全数值与词条。"}
+        </div>
       )}
     </div>
   );

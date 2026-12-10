@@ -21,8 +21,7 @@ const FACTION_SHOPS = {
     faction: "唐门", idPrefix: "tangmen_purchase",
     outlets: { tangmen_shop: "outer", sectshop_tangmen: "vault" },
     nowhere: "须到锦官城唐门暗器铺或蜀南唐堡内库才能买暗器。",
-    banned: "唐门已把你记上黑账，哪处铺面都不卖你东西。",
-    hostileClosed: { vault: "内库铁门紧闭，守库子弟说你如今不便进来。" },
+    hostileClosed: { vault: true },
     hostileQualities: ["绿"],
     // 合稿「唐门·七、1」加分行为 1：暗器铺/唐堡内库累计大额消费，每满 300 两 +3，上限 3 次。
     spendBonus: { per: 300, rep: 3, times: 3 },
@@ -32,7 +31,6 @@ const FACTION_SHOPS = {
     faction: "欢喜教", idPrefix: "huanxi_purchase",
     outlets: { chest_xianghangkufang: "vault" },
     nowhere: "须到天都镇欢喜堂库房才能买欢喜教的香料秘货。",
-    banned: "守库香女收了灯：「欢喜教不做死敌的生意。」",
     hostileClosed: {},
     hostileQualities: ["绿"],
   },
@@ -40,7 +38,6 @@ const FACTION_SHOPS = {
     faction: "青城派", idPrefix: "qingcheng_purchase",
     outlets: { sectshop_yajiang: "vault" },
     nowhere: "须到青城山三清玄阁才能买青城商坊的货。",
-    banned: "持堂道人横剑拦在阁前：「青城山门不做你的生意。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -48,7 +45,6 @@ const FACTION_SHOPS = {
     faction: "峨眉派", idPrefix: "emei_purchase",
     outlets: { sectshop_emei: "vault" },
     nowhere: "须到锦官城峨眉剑庐后院的锻簪坊才能买峨眉坊的货。",
-    banned: "簪娘冷言：「峨眉的铁，不沾脏手。」",
     hostileClosed: {},
     hostileQualities: ["绿"],
   },
@@ -58,7 +54,6 @@ const FACTION_SHOPS = {
     faction: "五仙教", idPrefix: "wuxian_purchase",
     outlets: { medicine_wuxian: "outer" },
     nowhere: "须到雾隐寨百蛊药房才能买五仙教的蛊药。",
-    banned: "阿萝把陶罐往柜台上一磕：「五仙教的药，不卖仇人。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
     coldItems: ["清瘴丸", "蛇药粉"],
@@ -67,9 +62,8 @@ const FACTION_SHOPS = {
     faction: "五仙教", idPrefix: "wuxian_purchase",
     outlets: { sectshop_wuxian: "vault" },
     nowhere: "须到雾隐寨百蛊湿廊尽头的秘珍坊才能买五仙教的秘货。",
-    banned: "守廊弟子收刀入鞘：「秘珍坊不做死敌的生意。」",
-    closedBelowRep: { rep: 40, text: "秘珍坊的暗门纹丝不动——你在五仙教的名声还不够进这间门。" },
-    hostileClosed: { vault: "秘珍坊的暗门紧闭，廊下灯笼全灭。" },
+    closedBelowRep: { rep: 40 },
+    hostileClosed: { vault: true },
     hostileQualities: [],
   },
   // 喇嘛庙达摩药堂（合稿「喇嘛庙·六、3」）：交恶（-59~-20）加价两成、只留前 3 味保命药，≤-60 拒售。
@@ -77,7 +71,6 @@ const FACTION_SHOPS = {
     faction: "喇嘛庙", idPrefix: "lama_purchase",
     outlets: { medicine_lama: "outer" },
     nowhere: "须到喇嘛庙达摩药堂才能买藏药。",
-    banned: "山门护法僧横杵拦路：「施主与喇嘛庙结怨太深，请下山。」",
     hostileClosed: {},
     hostileQualities: [],
     hostileItems: ["高原酥油膏", "藏青稞健脾散", "藏红花活血丸"],
@@ -90,7 +83,6 @@ const FACTION_SHOPS = {
     faction: "玉泉寨", idPrefix: "yuquan_purchase",
     outlets: { shop_yuquan: "outer" },
     nowhere: "须到玉泉寨的茶马货栈才能买寨里的货。",
-    banned: "掌柜把茶砖往货架里一推：「玉泉寨不做死敌的生意。」",
     hostileClosed: {},
     hostileQualities: ["白"],
     coldItems: ["狼曲酥油炒面", "牦牛粪饼"],
@@ -99,7 +91,6 @@ const FACTION_SHOPS = {
     faction: "丐帮三星分舵", idPrefix: "gaibang_purchase",
     outlets: { sectshop_gaibang: "vault" },
     nowhere: "须到广汉破庙粥棚后耳房的分舵义坊才能买丐帮的货。",
-    banned: "白婶拎起大汤勺：「分舵不做你的生意，走吧。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿", "蓝"],
   },
@@ -108,7 +99,6 @@ const FACTION_SHOPS = {
     faction: "鱼定村", idPrefix: "yuding_purchase",
     outlets: { shop_yiding: "outer" },
     nowhere: "须到鱼定村的鱼定商号才能买商号的货。",
-    banned: "周铭章拱手赔笑，伙计却已把门板上了：「小号今日不做您的生意。」",
     hostileClosed: {},
     hostileQualities: ["白"],
   },
@@ -118,7 +108,6 @@ const FACTION_SHOPS = {
     faction: "雪山派", idPrefix: "xueshan_purchase",
     outlets: { sectshop_xueshan: "outer" },
     nowhere: "须到雪山派门派商坊才能买雪山的山货。",
-    banned: "沈既白把柜台一合：「商坊不做你的生意，请下山。」",
     hostileClosed: {},
     hostileItems: ["雪山姜枣干粮", "寒岭冻伤膏"],
     coldItems: ["雪山姜枣干粮", "寒岭冻伤膏", "雪松木剑"],
@@ -128,7 +117,6 @@ const FACTION_SHOPS = {
     faction: "欢喜教", idPrefix: "huanxi_purchase",
     outlets: { grocery_tiandu: "vault" },
     nowhere: "须到天都镇西市的天都香行才能买欢喜教的货。",
-    banned: "老何领着两名内院弟子堵在门口，短弯刀半出鞘：「香行不做你的生意。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -138,7 +126,6 @@ const FACTION_SHOPS = {
     faction: "黑风寨", idPrefix: "heifeng_purchase",
     outlets: { sectshop_heifeng: "vault" },
     nowhere: "须到黑风寨的山寨货栈才能买黑风寨的货。",
-    banned: "守仓汉子把门一横：「巴桑哥说了，仇家一根针也不卖。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -148,7 +135,6 @@ const FACTION_SHOPS = {
     faction: "锦官城", idPrefix: "guan_purchase",
     outlets: { sectshop_guan: "vault" },
     nowhere: "须到锦官城城东营房的都事府兵备库才能买官仓的货。",
-    banned: "班头侯敢把册子一合：「库里的东西，不卖给你。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -156,7 +142,6 @@ const FACTION_SHOPS = {
     faction: "三星派", idPrefix: "sanxing_purchase",
     outlets: { sanxing_sect_shop: "vault" },
     nowhere: "须到广汉祭祀坑西石室的古墟秘藏阁才能买三星派的货。",
-    banned: "姜泠把铜镜扣在案上：「古墟不与你做买卖。」",
     hostileClosed: {},
     hostileQualities: ["绿"],
   },
@@ -164,7 +149,6 @@ const FACTION_SHOPS = {
     faction: "鱼定土司府", idPrefix: "tusi_purchase",
     outlets: { shop_yudingtusi: "vault" },
     nowhere: "须到鱼定土司府西厢外院的军需司才能买土司府的军需。",
-    banned: "军需司的差役把账簿一合：「府里有令，不卖你东西。滚。」",
     hostileClosed: {},
     hostileQualities: ["白"],
   },
@@ -174,7 +158,6 @@ const FACTION_SHOPS = {
     faction: "天龙教", idPrefix: "tianlong_purchase",
     outlets: { sectshop_tianlong: "vault" },
     nowhere: "须到西风隘天龙营的军需坊才能买天龙教的军货。",
-    banned: "玄甲兵把长刀往柜台上一横：「军需坊不做死敌的生意。」",
     hostileClosed: {},
     hostileQualities: ["绿"],
     deepCoef: { rep: 100, coef: 0.7 },
@@ -185,7 +168,6 @@ const FACTION_SHOPS = {
     faction: "百花门", idPrefix: "baihua_purchase",
     outlets: { med_baihua_ange: "vault" },
     nowhere: "须到天都镇百花楼暖棚拐角的暗阁才能买百花门的秘货。",
-    banned: "阿芷的短鞭横在门口：「暗阁不做死敌的生意——滚出东街。」",
     hostileClosed: {},
     hostileItems: ["玫瑰花酿", "祛瘴花茶"],
     coldItems: ["玫瑰花酿", "祛瘴花茶", "苗银花簪刺"],
@@ -194,7 +176,6 @@ const FACTION_SHOPS = {
     faction: "萨迦世家", idPrefix: "sajia_purchase",
     outlets: { sectshop_sajia: "vault" },
     nowhere: "须到丹霞城外姓护法堂才能买萨迦世家的法器。",
-    banned: "达尔巴把金铜飞轮往案上一扣：「萨迦不与死敌交易。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -202,7 +183,6 @@ const FACTION_SHOPS = {
     faction: "噶举山人", idPrefix: "gaju_purchase",
     outlets: { sectshop_gaju: "vault" },
     nowhere: "须到焚风渡四大八小盘道廊才能买噶举山人的器物。",
-    banned: "楚臣合上木匣：「白门盘道廊不接你的来意，下山吧。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -210,7 +190,6 @@ const FACTION_SHOPS = {
     faction: "古象雄苯门", idPrefix: "benmen_purchase",
     outlets: { sectshop_benmen: "vault" },
     nowhere: "须到琼隆古墟掘藏奇珍阁才能买苯门的天铁秘物。",
-    banned: "阿旺把掘藏钢钎往门槛前一插：「黑门的东西，不给外贼。」",
     hostileClosed: {},
     hostileQualities: ["白", "绿"],
   },
@@ -237,12 +216,13 @@ const hostileStock = (shop, item) => shop.hostileItems ? shop.hostileItems.inclu
 export function factionShopOffer(shopKey, varTree, outlet, flags = []) {
   const shop = FACTION_SHOPS[shopKey];
   const closed = (text) => ({ closed: text, items: [], coef: 1 });
+  // 闭门只给事实行（哪一派、卡在哪道声誉门槛）；掌柜、守库人说什么由说书人现写，这里不预制台词
   if (!outlet) return closed(shop.nowhere);
   const rep = factionRepOf(varTree, shop.faction);
-  if (rep <= -60) return closed(shop.banned);
+  if (rep <= -60) return closed(`${shop.faction}已与你结下死仇（声誉 ≤ -60），名下铺面一概不卖。`);
   const hostile = rep <= -20;
-  if (hostile && shop.hostileClosed[outlet]) return closed(shop.hostileClosed[outlet]);
-  if (!hostile && shop.closedBelowRep && rep < shop.closedBelowRep.rep) return closed(shop.closedBelowRep.text);
+  if (hostile && shop.hostileClosed[outlet]) return closed(`${shop.faction}与你交恶（声誉 ≤ -20），内库不开。`);
+  if (!hostile && shop.closedBelowRep && rep < shop.closedBelowRep.rep) return closed(`在${shop.faction}的声誉未到 ${shop.closedBelowRep.rep}，此门不开。`);
   const cold = !hostile && rep < 0 && shop.coldItems;
   const items = buildShopInventory(shopKey).items
     .filter((item) => (!item.member || flags.includes(SECT_MEMBER_FLAGS[shop.faction]))

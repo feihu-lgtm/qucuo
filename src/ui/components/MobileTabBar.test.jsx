@@ -18,4 +18,15 @@ describe("mobile column tabs", () => {
     expect(html).toContain("height:44px");
     expect(html).toContain("min-width:44px");
   });
+
+  it("没切到的那一栏有新动静时，按钮右上角一粒朱砂、读屏多一句；切到该栏就不打点", () => {
+    const render = (column) => renderToStaticMarkup(createElement(MobileTabBar, {
+      theme: THEME_VARS, column, onSelect: () => {}, leftFaces: null,
+      rightFaces: { index: 1, count: 6, face: { name: "任务" } }, fresh: { right: true },
+    }));
+    const away = render("center");
+    expect(away).toContain('aria-label="右 2/6 · 任务，有新动静"');
+    expect(away.match(/mobile-tab-dot/g)).toHaveLength(1);
+    expect(render("right")).not.toContain("mobile-tab-dot");
+  });
 });

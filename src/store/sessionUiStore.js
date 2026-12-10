@@ -38,6 +38,9 @@ export const sessionUiStore = createStore(() => ({
   duelingNpc: null,
   // 主栏后台忙碌提示（如元朵朵金鸟开蛋期间「开蛋中」）：字符串即显示，null 不显示（纯界面态）
   mainBusyLabel: null,
+  // 副本三栏外壳接管（地宫插件进内层时写入 { id, name }，离开置 null）：主干左右栏据此换成副本栏，
+  // 插件禁用时永远是 null，三栏原样透传
+  dungeonShell: null,
   duelPending: null,
   pendingQuestBranch: null,
   activePersuasion: null,
@@ -82,6 +85,8 @@ export const sessionUiStore = createStore(() => ({
   // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
   ceremonyOpenId: null,
   ceremonyEntrance: "participant",
+  // C5 跑马会期与厨艺大赛的会场：{ kind: "paoma" | "cookoff", id } 或 null（纯界面态）
+  venueOpen: null,
   // 切片 2 组织者后台：{ mode: "feast" | "paoma", id } 或 null（纯界面态）
   organizerOpen: null,
   portraitTarget: null,
@@ -148,6 +153,8 @@ export const openCeremony = (id, entrance = "participant") => sessionUiStore.set
 }));
 export const setCeremonyEntrance = (entrance) => sessionUiStore.setState({ ceremonyEntrance: entrance });
 export const closeCeremony = () => sessionUiStore.setState({ ceremonyOpenId: null });
+export const openVenue = (kind, id = null) => sessionUiStore.setState((state) => ({ venueOpen: { kind, id }, ...(state.isMobile ? { mobileColumn: "center" } : {}) }));
+export const closeVenue = () => sessionUiStore.setState({ venueOpen: null });
 export const openOrganizer = (mode, id = null) => sessionUiStore.setState((state) => ({
   organizerOpen: { mode, id }, ...(state.isMobile ? { mobileColumn: "center" } : {}),
 }));

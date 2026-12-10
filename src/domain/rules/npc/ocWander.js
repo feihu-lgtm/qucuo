@@ -32,6 +32,7 @@ import { getBuildingsForLocation } from "../../data/buildings/qucuoBuildings.js"
 import { getDistrictAnchor, getPublicInnerRoomNames, hasInnerMap } from "../map/innerMap.js";
 import { isCompanionUnlockedByName } from "../companion/companion.js";
 import { carryDefSig, reconcileCarrySnapshot } from "./npcCarry.js";
+import { occupancyOf } from "./dungeonOccupancy.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 const EXCLUDED_DISTRICTS = new Set(["心灵之海", "第三新东京市", "白塔", "山洞", "顶峰"]);
@@ -157,6 +158,7 @@ export const ocWanderRule = {
     const district = room?.name;
     const playerSpot = state.innerRoomName || (district ? getDistrictAnchor(district) : null);
     const locks = state.varTree?.世界?.驻足锁 || {};
+    const occupied = occupancyOf(state);
     const registry = state.varTree?.世界?.游走册 || {};
     const positions = positionsWithFallback(registry, time);
     const presentByName = new Map((room?.npcs || []).map((npc) => [npc.name, npc]));
@@ -195,9 +197,10 @@ export const ocWanderRule = {
       const sceneOf = (e) => (e.at === district ? (e.inner || getDistrictAnchor(e.at) || null) : null);
       const pinnedByPlayer = Boolean(district) && entry.at === district;
       const pinnedByLock = (locks[adv.name] ?? -1) > time;
+      const pinnedByDungeon = Boolean(occupied[adv.name]);
       const frozen = isCompanionUnlockedByName(companionState, adv.name);
 
-      if (!pinnedByPlayer && !pinnedByLock && !frozen) {
+      if (!pinnedByPlayer && !pinnedByLock && !pinnedByDungeon && !frozen) {
         const rng = seededRand(time, `ocWanderStep|${adv.name}`);
         if (rng() < OC_MOVE_CHANCE) {
           const dest = pickDestination(adv, entry.at, rng);

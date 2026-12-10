@@ -7,6 +7,9 @@
 //   除非 questTriggerMode==="script" 且非全战斗（旧 script 通道的系统内替代）；
 //   localOnly / 雪豹排除——前者有专属 feature，后者 resolveSnowInteraction 确定性发旗。
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { CORE_COMPANION_QUESTS } from "../../data/quests/coreCompanionQuests.js";
+import { companionActFlag } from "./coreCompanionQuests.js";
+import { travelingCompanionKeys, unlockedCompanionKeyByName } from "../companion/companion.js";
 import { getCurrentStage, isChoiceOpen, isQuestGateOpen, canBypassExclusive } from "./questEngine.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { isAtQuestPlace } from "./questPlace.js";
@@ -82,9 +85,58 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
     }));
 }
 
+function companionQuestCandidates({ questProgress, flags, room, innerRoomName, companionState, companionQuests }) {
+  const out = [];
+  const flagOn = (f) => (Array.isArray(flags) ? flags.includes(f) : !!flags?.[f]);
+  const traveling = new Set(travelingCompanionKeys(companionState));
+  // 在场按同伴槽位认：赴约名单里的人可能用的是规范名（如白栖雪以「雪豹」入场），支线里写的是人名，
+  // 两边解析到同一个同伴槽位就算同一个人；解析不出槽位时退回按名字精确比对（Devin Review，PR 997）
+  const companionHere = (name) => {
+    const slot = unlockedCompanionKeyByName(companionState, name);
+    if (traveling.has(slot)) return true;
+    return (room?.npcs || []).some((n) => {
+      if (!n?.name || !isNpcVisibleInInnerRoom(room?.name, innerRoomName, n)) return false;
+      if (n.name === name) return true;
+      return Boolean(slot) && unlockedCompanionKeyByName(companionState, n.name) === slot;
+    });
+  };
+  for (const quest of companionQuests || []) {
+    const prog = questProgress?.[quest.id];
+    if (prog?.status !== "active") continue;
+    if (flagOn(quest.outcomes?.A?.flag) || flagOn(quest.outcomes?.B?.flag)) continue;
+    const acts = Array.isArray(quest.acts) ? quest.acts : [];
+    if (!acts.length || !companionHere(quest.companionName)) continue;
+    const idx = Math.max(0, Math.min(prog.currentStageIndex ?? 0, acts.length - 1));
+    const actTitle = acts[idx] || "";
+    if (idx < acts.length - 1) {
+      out.push({
+        questId: quest.id,
+        flag: companionActFlag(quest.id, idx),
+        title: quest.title,
+        isFinalStage: false,
+        stageBrief: `${quest.companionName}个人支线·第${idx + 1}幕：${actTitle}`.slice(0, 40),
+      });
+    } else {
+      for (const side of ["A", "B"]) {
+        const outcome = quest.outcomes?.[side];
+        if (!outcome?.flag) continue;
+        out.push({
+          questId: quest.id,
+          flag: outcome.flag,
+          title: quest.title,
+          isFinalStage: true,
+          stageBrief: `${actTitle}·结局${side}：${outcome.label || side}`.slice(0, 40),
+        });
+      }
+    }
+  }
+  return out;
+}
+
 export function questAdvanceCandidates({
   questProgress = {}, flags = [], varTree = {}, char = {}, room = {}, inv = [],
-  innerRoomName = null, questTriggerMode = "prompt", quests = QUCUO_QUESTS, time,
+  innerRoomName = null, questTriggerMode = "prompt", quests = QUCUO_QUESTS,
+  companionQuests = CORE_COMPANION_QUESTS, companionState = null, time,
 } = {}) {
   const out = [];
   for (const quest of quests) {
@@ -119,5 +171,8 @@ export function questAdvanceCandidates({
       }
     }
   }
+  out.push(...companionQuestCandidates({
+    questProgress, flags, room, innerRoomName, companionState, companionQuests,
+  }));
   return out;
 }

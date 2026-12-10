@@ -1,3 +1,6 @@
+import { MAX_ACTIVE_COMMISSIONS, commissionBoard, commissionBoosts, factTitle, rewardItemInstance, sanitizeCommissionText } from "../../domain/rules/quests/radiantCommission.js";
+import { slainNames } from "../../domain/rules/combat/lethal.js";
+import { applyTradeToNpcState, resolveBuyInId } from "../../domain/rules/npc/npcTradeFlow.js";
 import { worldLensForState } from "../buildings/worldLens.js";
 import { escortNotice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
 import { dynamicBounties, raiderBountyClaimable } from "../../domain/rules/livingWorld/buildingRules/bounty.js";
@@ -346,5 +349,207 @@ export function claimBounty(state, questRef) {
       pot: (state.pot || 0) + 10,
     },
     settle: `回来交付悬赏「${quest.title}」，领取赏金${quest.reward}两`,
+  };
+}
+
+// ── 民间委托（程序化随机支线，设计稿《随机支线委托与开源奖励生成》第二节）──────────────
+// 接单按此刻告示栏重算比对（不信界面快照），七维加成在接单当刻锁进快照；交差只认快照。
+const activeCommissions = (qp) => Object.values(qp || {}).filter((p) => p?.active && p?.snapshot?.radiant);
+
+/** 告示栏重算要用的世界情形：死活、解锁、随身交易台账都按此刻存档 */
+export const commissionBoardArgs = (state, district) => ({
+  district, time: state?.time || 0, varTree: state?.varTree || null, flags: state?.flags || [], npcState: state?.npcState || null,
+  reach: { questProgress: state?.questProgress || {}, inv: state?.inv || [], char: state?.char || {} },
+});
+
+// 押下委托人随身的那件报酬：记进随身交易台账（同买走一样从他身上划走，不再上货架、不再被偷被掉），
+// 他若正站在眼前，房间名单里也一并拿掉；交差时这件原物交到玩家手上（Devin Review #989）
+function escrowGift(state, giver, item) {
+  const roomId = String(item.id).replace(/_ci\d+$/, "");
+  const npcState = applyTradeToNpcState(state.npcState, { id: roomId, name: giver }, { sold: item });
+  const hasItem = (n) => n?.name === giver && (n.carriedItems || []).some((it) => it?.id === item.id);
+  const stripItem = (list) => list.map((n) => (hasItem(n) ? { ...n, carriedItems: (n.carriedItems || []).filter((it) => it?.id !== item.id) } : n));
+  const npcs = state.room?.npcs;
+  const here = Array.isArray(npcs) && npcs.some(hasItem);
+  const room = here ? { ...state.room, npcs: stripItem(npcs) } : null;
+  // 远地曾到访并落过 roomCache 的据点也要同步划走这件随身物，否则回头进城恢复缓存 NPC 后仍能买/偷/掉（Devin Review #989）
+  const cachedEntries = Object.entries(state.roomCache || {});
+  const inCache = cachedEntries.some(([, c]) => Array.isArray(c?.npcs) && c.npcs.some(hasItem));
+  const roomCache = inCache
+    ? (prev) => Object.fromEntries(
+      Object.entries(prev || {}).map(([d, c]) => (
+        Array.isArray(c?.npcs) && c.npcs.some(hasItem) ? [d, { ...c, npcs: stripItem(c.npcs) }] : [d, c]
+      )),
+    )
+    : null;
+  return { npcState, ...(room ? { room } : {}), ...(roomCache ? { roomCache } : {}) };
+}
+
+export function acceptCommission(state, ref, { district } = {}) {
+  const board = commissionBoard(commissionBoardArgs(state, district || ref?.boardDistrict || state.room?.name));
+  const c = board.find((x) => x.id === ref?.id);
+  if (!c) return noOpResult();
+  if ((state.flags || []).includes(`quest_done_${c.id}`) || state.questProgress?.[c.id]?.active) return noOpResult();
+  if (activeCommissions(state.questProgress).length >= MAX_ACTIVE_COMMISSIONS) return noOpResult();
+  // 说书人现写的卡片文字（界面传来的只信文字，人地物与报酬品阶一律按重算的为准），过闸后锁进快照
+  const t = sanitizeCommissionText(ref?.text || {});
+  const named = c.reward?.item && c.reward.heirloom && t.rewardName ? { ...c.reward.item, name: t.rewardName, desc: t.rewardDesc } : c.reward?.item;
+  const { facts: _facts, cue: _cue, ...core } = c;
+  const written = { ...core, title: t.title || factTitle(c), ...(t.reason ? { reason: t.reason } : {}), reward: { ...c.reward, item: named } };
+  const { reward, tags } = commissionBoosts(written, state.char?.special);
+  // 报酬锁成实物：具名货的攻防倍率、七维与词条一样不丢，气运抬档按新品阶重算
+  const item = named ? rewardItemInstance(named, reward.item?.quality, { heirloom: Boolean(c.reward?.heirloom) }) : null;
+  const escrow = item && c.reward?.item?.carryId ? escrowGift(state, c.giver, item) : {};
+  const dishes = state.varTree?.世界?.灶艺?.dishes || [];
+  const cookMark = c.kind === "cook" ? dishes.reduce((m, d) => Math.max(m, Number(d?.seq) || 0), 0) : undefined;
+  const deliverProp = c.kind === "deliver" && c.deliverItem?.name
+    ? { id: `comm_letter_${c.id}`, name: c.deliverItem.name, category: "misc", quality: "白", questProp: true, commissionId: c.id, equipped: false }
+    : null;
+  const invNext = deliverProp ? [...(state.inv || []), deliverProp] : null;
+  return {
+    changes: {
+      questProgress: {
+        ...(state.questProgress || {}),
+        [c.id]: {
+          active: true,
+          count: 0,
+          ...(cookMark !== undefined ? { cookMark } : {}),
+          snapshot: { ...written, reward: { ...reward, item }, boosts: tags, radiant: true },
+        },
+      },
+      ...(invNext ? { inv: invNext } : {}),
+      ...escrow,
+    },
+    settle: `接下${c.giver}的委托「${written.title}」`,
+  };
+}
+
+const QUALITY_ORDER = ["白", "绿", "蓝", "紫", "橙", "红"];
+/**
+ * 取物单交差用哪一件：同名、没穿戴、品阶不低于单子要的；有几件时取品阶最低的那件，
+ * 玩家自己攒下的更好的一件不会被顺手交掉（Devin Review #989）。readiness 与交差共用这一个判定。
+ */
+export function commissionItemIndex(inv = [], want = {}) {
+  const need = want?.quality ? QUALITY_ORDER.indexOf(want.quality) : -1;
+  let best = -1;
+  let bestQ = Infinity;
+  (inv || []).forEach((it, i) => {
+    const obj = it && typeof it === "object";
+    if ((obj ? it.name : it) !== want?.name || (obj && it.equipped)) return;
+    const q = obj && it.quality ? QUALITY_ORDER.indexOf(it.quality) : need;
+    if (q < need || q >= bestQ) return;
+    best = i;
+    bestQ = q;
+  });
+  return best;
+}
+
+/** 造器单交差用哪一件：同品类、未穿戴、品阶不低于要求；多件时取品阶最低的那件 */
+export function commissionCraftItemIndex(inv = [], craftReq = {}) {
+  if (!craftReq?.category) return -1;
+  const need = craftReq.minQuality ? QUALITY_ORDER.indexOf(craftReq.minQuality) : 0;
+  let best = -1;
+  let bestQ = Infinity;
+  (inv || []).forEach((it, i) => {
+    if (!it || typeof it !== "object" || it.equipped || it.category !== craftReq.category) return;
+    const q = it.quality ? QUALITY_ORDER.indexOf(it.quality) : -1;
+    if (q < need || q >= bestQ) return;
+    best = i;
+    bestQ = q;
+  });
+  return best;
+}
+
+/** 捎信/收账在场闸（复用 isNpcVisibleInInnerRoom 同口径）：目标存活且此刻在玩家当前房间可见 */
+function isCommissionTargetVisible(state, targetName) {
+  if (!targetName) return false;
+  if (slainNames(state?.varTree).has(targetName)) return false;
+  const roomNpcs = state?.room?.npcs;
+  if (!Array.isArray(roomNpcs)) return false;
+  return roomNpcs.some((n) => n?.name === targetName && isNpcVisibleInInnerRoom(state.room?.name, state.innerRoomName, n));
+}
+
+/** 捎信委托办事：玩家身在收信人面前且包里带着信件时交信，置 count = 1 */
+export function completeCommissionDeliver(state, ref) {
+  const id = typeof ref === "string" ? ref : ref?.id;
+  const progress = state?.questProgress?.[id];
+  const s = progress?.snapshot;
+  if (!progress?.active || !s?.radiant || s.kind !== "deliver" || (progress.count || 0) >= 1) return noOpResult();
+  if (!isCommissionTargetVisible(state, s.target?.name)) return { logs: [{ t: "sys", text: `  ${s.target?.name || "收信人"}此刻不在此处。` }] };
+  const inv = [...(state.inv || [])];
+  // 先认带这张委托编号的那封；没有才退回同名、且不属于别的委托的老信（Devin Review，PR 996）
+  const byId = inv.findIndex((it) => it && typeof it === "object" && it.commissionId === id);
+  const idx = byId >= 0 ? byId : inv.findIndex((it) => it && typeof it === "object" && !it.commissionId && s.deliverItem?.name && it.name === s.deliverItem.name);
+  if (idx === -1) return { logs: [{ t: "sys", text: "  包里没有要捎的信件。" }] };
+  const nextInv = [...inv.slice(0, idx), ...inv.slice(idx + 1)];
+  return {
+    changes: {
+      inv: nextInv,
+      questProgress: { ...(state.questProgress || {}), [id]: { ...progress, count: 1 } },
+    },
+    settle: `把${s.giver}托带的信交给${s.target.name}，可回告示栏交差`,
+  };
+}
+
+/** 收账委托办事（当面催讨/说服路径；切磋/决斗赢下也会在 settleDuel 置 count = 1） */
+export function completeCommissionDebt(state, ref) {
+  const id = typeof ref === "string" ? ref : ref?.id;
+  const progress = state?.questProgress?.[id];
+  const s = progress?.snapshot;
+  if (!progress?.active || !s?.radiant || s.kind !== "collect_debt" || (progress.count || 0) >= 1) return noOpResult();
+  if (!isCommissionTargetVisible(state, s.target?.name)) return { logs: [{ t: "sys", text: `  ${s.target?.name || "欠债人"}此刻不在此处。` }] };
+  return {
+    changes: {
+      questProgress: { ...(state.questProgress || {}), [id]: { ...progress, count: 1 } },
+    },
+    settle: `向${s.target.name}追回${s.debtAmount || 30}两欠账，可回告示栏交差`,
+  };
+}
+
+/** 这件委托此刻能不能交差：支持惩戒/切磋/取物/捎信/做饭/收账/带打/造器全类 */
+export function commissionReady(progress, inv = [], state = null) {
+  const s = progress?.snapshot;
+  if (!progress?.active || !s?.radiant) return false;
+  if (["punish", "spar", "brawl", "deliver", "collect_debt"].includes(s.kind)) return (progress.count || 0) >= 1;
+  if (s.kind === "fetch") return commissionItemIndex(inv, s.item) >= 0;
+  if (s.kind === "cook") {
+    if ((progress.count || 0) >= 1) return true;
+    return dishesMeetCookReq(state?.varTree?.世界?.灶艺?.dishes, s.cookReq, progress.cookMark ?? 0);
+  }
+  if (s.kind === "craft") {
+    if ((progress.count || 0) >= 1) return true;
+    return commissionCraftItemIndex(inv, s.craftReq) >= 0;
+  }
+  return false;
+}
+
+export function claimCommission(state, ref) {
+  const progress = state.questProgress?.[ref?.id];
+  const s = progress?.snapshot;
+  if (!commissionReady(progress, state.inv || [], state)) return noOpResult();
+  let inv = [...(state.inv || [])];
+  if (s.kind === "fetch") {
+    const at = commissionItemIndex(inv, s.item);
+    inv = [...inv.slice(0, at), ...inv.slice(at + 1)];
+  } else if (s.kind === "craft" && (progress.count || 0) < 1) {
+    const at = commissionCraftItemIndex(inv, s.craftReq);
+    if (at >= 0) inv = [...inv.slice(0, at), ...inv.slice(at + 1)];
+  }
+  const money = Number(s.reward?.money) || 0;
+  if (!Number.isFinite(money) || money < 0) return invalidAmountResult();
+  // 接单时押下的就是这件原物（具名数值、词条都在）；老快照只有名字品阶的，按名字现造。来历没写就只记事实
+  const raw = s.reward?.item;
+  const gift = raw
+    ? (raw.id ? { ...raw, id: resolveBuyInId(raw, inv), equipped: false, desc: raw.desc || `${s.giver}的委托报酬` }
+      : rewardItemInstance({ ...raw, desc: raw.desc || `${s.giver}的委托报酬` }, raw.quality, { heirloom: Boolean(s.reward?.heirloom) }))
+    : null;
+  return {
+    changes: {
+      questProgress: { ...(state.questProgress || {}), [ref.id]: { active: false } },
+      flags: [...(state.flags || []), `quest_done_${ref.id}`],
+      char: { ...state.char, money: (state.char?.money || 0) + money },
+      inv: gift ? [...inv, gift] : inv,
+    },
+    settle: `回来交差${s.giver}的委托「${s.title}」，得赏钱${money}两${gift ? `，另得${s.reward?.heirloom ? `${s.giver}箱底的` : ""}「${gift.name}」` : ""}`,
   };
 }

@@ -282,7 +282,7 @@ export const BUILDING_SCREENS = {
       covet={c.varTree?.世界?.朵朵心动 || null} onCovet={c.handleDuoduoCovet} />
   ),
   [BUILDING_TYPE.BOUNTY]: (c) => (
-    <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} />
+    <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} onAcceptCommission={c.handleAcceptCommission} onClaimCommission={c.handleClaimCommission} />
   ),
   [BUILDING_TYPE.FORGE]: (c) => (
     <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onCookwareCommission={c.handleCookwareCommission} onDesign={c.handleForgeDesign} />
