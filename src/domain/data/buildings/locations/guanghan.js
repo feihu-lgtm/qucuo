@@ -28,7 +28,7 @@ export const guanghan = [
       desc: "搭在西厢房梁上的三层竹笼，养着川西飞得最稳的灰背山鸽。鸽爪上的小竹筒跑过雪山风雪，也穿过血刀部的刀林。",
     },
     {
-      id: "kitchen_gaibang_zhoupeng", name: "破庙大灶", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_gaibang_zhoupeng", name: "破庙大灶", type: BUILDING_TYPE.KITCHEN, frontRoom: "土地庙正殿·聚义堂",
       desc: "三口生铁大锅连灶而砌，常年飘着糙米粥与叫化土鸡的焦泥香。白婶嘴上嫌你费柴，真要借灶台炖锅肉汤，她反手就往你手里塞一把干花椒。",
     },
     {

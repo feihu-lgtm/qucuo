@@ -23,7 +23,7 @@ export const yuquan = [
       desc: "寨场边的酥油茶棚，茶马古道的行商歇脚处，消息比酥油茶还热乎。",
     },
     {
-      id: "kitchen_yuquan", name: "狼曲篝火灶台", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_yuquan", name: "狼曲篝火灶台", type: BUILDING_TYPE.KITCHEN, frontRoom: "寨场酥油茶棚",
       desc: "狼曲河边的公共篝火灶台，牧民共用的炊事地。",
     },
     {

@@ -2,7 +2,7 @@ import { BUILDING_TYPE } from "../buildingType.js";
 
 export const dajianlu = [
     {
-      id: "kitchen_changqing", name: "长青春茶馆·灶房", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_changqing", name: "长青春茶馆·灶房", type: BUILDING_TYPE.KITCHEN, frontRoom: "长青春茶馆",
       desc: "茶馆后厨，紫铜炉上酥油茶翻滚，火锅铜锅擦得锃亮挂在梁下，茶马行馆的席面都打这间灶上过。",
     },
   {
@@ -26,7 +26,7 @@ export const dajianlu = [
     desc: "康定最大的一家锅庄，二层平顶石柱回廊深院，包揽住宿与大宗茶马交易。",
   },
   {
-    id: "kitchen_guozhuang", name: "大锅庄总号·灶房", type: BUILDING_TYPE.KITCHEN,
+    id: "kitchen_guozhuang", name: "大锅庄总号·灶房", type: BUILDING_TYPE.KITCHEN, frontRoom: "大锅庄总号",
     desc: "锅庄底层的大灶房，酥油茶大铜锅与青稞面案并排，藏汉两口灶火同烧。",
   },
   {

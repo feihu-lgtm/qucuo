@@ -51,7 +51,7 @@ export const yudingCun = [
       desc: "村东头一间冒着黑烟的铁匠铺，老铁匠祖上三代打铁，寻常农具兵器都能打，也接客人拿料定制的活计。",
     },
     {
-      id: "kitchen_laosun", name: "老孙饭馆·灶房", type: BUILDING_TYPE.KITCHEN,
+      id: "kitchen_laosun", name: "老孙饭馆·灶房", type: BUILDING_TYPE.KITCHEN, frontRoom: "老孙饭馆",
       desc: "饭馆后头的小灶房，一口溪边旧铁锅墩在灶口，墙上挂着一排风干腊肉与干椒串，案板被刀背磨得发亮。",
     },
     {

@@ -14,7 +14,7 @@ export const qionglong = [
     desc: "苯门辖下的冶铁重地，以雪山雷击天铁与寒铁混锻九股黑杵与掘藏钢钎。",
   },
   {
-    id: "kitchen_benmen", name: "青稞朵玛庄房", type: BUILDING_TYPE.KITCHEN,
+    id: "kitchen_benmen", name: "青稞朵玛庄房", type: BUILDING_TYPE.KITCHEN, frontRoom: "黑石山民集",
     desc: "领地庄户缴纳青稞炒面与酥油的总坊，门人在此揉制坚如铁石的朵玛与干粮。",
   },
   {
