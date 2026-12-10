@@ -1,0 +1,33 @@
+/* 起灶外壳（起灶统一 QZ-1.2）。夜色精修：平面色与细线，圆角只 0 / 2px，颜色全部取 tokens.css 变量。
+   右栏菜单照西蜀豆花庄的侧栏：一行一项，左名右键，灰着的项下面写原因；苏唐栏用楷体。 */
+.stove-wrap { word-break: break-all; }
+
+.stove-menu { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
+.stove-menu-item { display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 10px 4px 10px 10px; border: 0; border-left: 2px solid transparent; border-bottom: 1px solid var(--hairline); background: none; color: var(--text); font: inherit; font-size: var(--fs-base); letter-spacing: var(--ls-wide); text-align: left; cursor: pointer; }
+.stove-menu-item:hover:not(:disabled) { background: var(--bg-item); }
+.stove-menu-item:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.stove-menu-item[data-open="true"] { border-left-color: var(--accent); background: var(--bg-item); }
+.stove-menu-item:disabled { color: var(--text-dim); cursor: not-allowed; }
+.stove-menu-key { color: var(--text-dim); font-size: var(--fs-xs); letter-spacing: var(--ls-none); }
+.stove-menu-reason { margin: 0; padding: 0 4px 8px 12px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-2xs); color: var(--text-dim); }
+
+.stove-su-card { margin-top: 18px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); }
+
+/* 中栏：正文与苏唐栏并排；下拉面板盖在两条日志上，不盖顶条与输入栏 */
+.takeover-feed-wrap { position: relative; display: flex; flex: 1; min-height: 0; }
+.takeover-feed-wrap[data-hidden="true"] { display: none; }
+.stove-sulog { flex: 1 1 0; min-width: 0; overflow-y: auto; padding: 20px 24px; border-left: 1px solid var(--hairline); background: var(--bg-panel); font-family: var(--font-note); font-size: var(--fs-md); line-height: var(--lh-normal); color: var(--note); }
+.stove-sulog-head { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-family: var(--font-body); font-size: var(--fs-xs); letter-spacing: 3px; color: var(--text-dim); }
+.stove-sulog-line { margin: 0 0 10px; }
+
+.stove-dropdown { position: absolute; top: 0; right: 0; left: 0; z-index: 5; max-height: 80%; overflow-y: auto; border-bottom: 1px solid var(--border); background: var(--bg-panel); animation: stove-drop 160ms ease-out; }
+.stove-dropdown-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; padding: 10px 24px; border-bottom: 1px solid var(--hairline); background: var(--bg-panel); }
+.stove-dropdown-title { font-size: var(--fs-base); letter-spacing: var(--ls-wider); color: var(--text); }
+.stove-dropdown-body { max-width: 760px; padding: 12px 24px 20px; }
+@keyframes stove-drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .stove-dropdown { animation: none; } }
+
+.stove-mobile-bar { display: flex; flex-shrink: 0; border-top: 1px solid var(--hairline); background: var(--bg-panel); }
+.stove-mobile-btn { flex: 1; min-height: 44px; border: 0; border-right: 1px solid var(--hairline); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); }
+.stove-mobile-btn:last-child { border-right: 0; }
+.stove-mobile-btn:disabled { color: var(--text-dim); }

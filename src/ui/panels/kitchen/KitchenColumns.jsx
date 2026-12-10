@@ -67,4 +67,4 @@ function KitchenRightColumn({ handlers, children }) {
   );
 }
 
-export { KitchenCenterBar, KitchenLeftColumn, KitchenRightColumn };
+export { ColumnSwitch, KitchenCenterBar, KitchenLeftColumn, KitchenRightColumn };
