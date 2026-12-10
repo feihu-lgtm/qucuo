@@ -19,6 +19,8 @@ import { runJudgePhase, getGameStateTime } from "./turn/judgePhase.js";
 import { verifyJudgeTail, runAppeaseVerdict, composeJudgeMemory } from "./turn/judgeTail.js";
 import { questAdvanceCandidates } from "../domain/rules/quests/questAdvanceCandidates.js";
 import { getPresentNpcs } from "../domain/rules/prompt/promptRefs.js";
+import { stripAbsentPresence } from "../domain/rules/npc/presenceGuard.js";
+import { companionNames } from "./act/commitHelpers.js";
 
 const MAX_AUTO_RETRY = 2;
 
@@ -349,6 +351,28 @@ async function runTurnSteps(ctx, cmd, opts) {
   let judgeEffects = judgeTailOut.judgeEffects;
   narrativeText = judgeTailOut.narrativeText;
   p = judgeTailOut.p;
+
+  // ── 在场核验（presenceGuard）：游走册登记在别处的熟人被写成此刻在眼前，剥掉那一段 ──
+  // 正文、对话历史与原文段落库同源取 p.output / rawFull，三处一起剥，免得下一轮模型照着旧文接着写。
+  {
+    const here = deps.lockedDestName || deps.room?.name || "";
+    const presentNames = [
+      ...(preparedPrompt.visibleNpcsForAI || preparedPrompt.visibleNpcs || []).map((n) => n?.name),
+      ...(deps.room?.npcs || []).map((n) => n?.name),
+      // 同伴恒在身边；游走册里可能还挂着他入队前的落脚处
+      ...companionNames(ctx.getGameState?.()?.companionState || deps.companionState),
+    ].filter(Boolean);
+    const varTreeNow = ctx.getGameState?.()?.varTree || deps.varTree;
+    const presenceCheck = stripAbsentPresence(p?.output, { varTree: varTreeNow, here, presentNames });
+    for (const hit of presenceCheck.stripped) {
+      trace("在场核验", "warn", `「${hit.name}」眼下在${hit.at}，不在${here}，正文却写他在场，已剥掉这一段：${hit.text.slice(0, 40)}`);
+      if (typeof rawFull === "string") rawFull = rawFull.replace(hit.text, "");
+    }
+    if (presenceCheck.stripped.length) {
+      p = { ...p, output: presenceCheck.lines };
+      narrativeText = presenceCheck.lines.join("");
+    }
+  }
 
   // settle 回合提取被跳过（或没吐出 memory）时，把结算文本登记为本轮事实：
   // 事实账本/小纸条/日总结都走 p.memory 这一个入口，不能因为是结算轮就漏记。
