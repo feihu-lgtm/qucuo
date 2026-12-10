@@ -11,6 +11,8 @@ import { registerStoveMenuItem, registerStovePanel } from "./stoveRegistry.js";
 import { useKitchenState } from "./useKitchenMode.js";
 import { kitchenSelection, useKitchenSelection } from "./kitchenSelection.js";
 import "./servePanel.css";
+import TierName from "../../components/TierName.jsx";
+import { dishTierOf } from "../../../domain/data/items/tierNames.js";
 
 const WINE_RULE_LABELS = {
   none: "不可配酒",
@@ -192,7 +194,7 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
             <div key={`${p.seq}-${p.guest}`} className="km-row">
               <div className="km-row-h">
                 <span>{p.dish} → {p.guest}</span>
-                <span className="km-gold">实评 {p.score}（{p.band}）</span>
+                <span className="km-gold">实评 {p.score}（<TierName tier={dishTierOf(p.band)?.tier ?? 0} mark={dishTierOf(p.band)?.tier === 5 ? "✶" : null}>{dishTierOf(p.band)?.name || p.band}</TierName>）</span>
               </div>
               <div className="km-sub">
                 收银 {p.pay} 两 · 好感 +{p.favor}
@@ -261,7 +263,7 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
           {view.roundLog.slice(-5).reverse().map((r, i) => (
             <div key={`${r.seq}-${r.guest}-${i}`} className="km-row km-row-h">
               <span>「{r.dish}」→ {r.guest}{r.wishBonus ? `（心愿 +${r.wishBonus}）` : ""}</span>
-              <span className="km-dim">{r.score} 分 · {r.band} · +{r.pay} 两</span>
+              <span className="km-dim">{r.score} 分 · <TierName tier={dishTierOf(r.band)?.tier ?? 0}>{dishTierOf(r.band)?.name || r.band}</TierName> · +{r.pay} 两</span>
             </div>
           ))}
         </section>

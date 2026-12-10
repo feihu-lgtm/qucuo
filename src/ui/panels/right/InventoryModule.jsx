@@ -6,6 +6,8 @@ import ItemIcon from "../../components/ItemIcon.jsx";
 import { useGameStore } from "../../../store/gameStore.js";
 import { pouchViewFor } from "../../../store/pouchView.js";
 import FoodPouch from "./FoodPouch.jsx";
+import TierName from "../../components/TierName.jsx";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 export default function InventoryModule({ inv }) {
   // COOK-2：食材、调料、曲与奇珍归食材袋陈列（同一个背包，只换陈列）；其余照旧列在包袱里
@@ -39,7 +41,7 @@ export default function InventoryModule({ inv }) {
           <ItemIcon item={it} size="xs" />
         </button>
         <span className="pack-row-name" style={{ color }}>
-          {name}{isObj && quality !== "白" ? <span className="pack-row-q">（{quality}）</span> : ""}
+          {name}{isObj && quality !== "白" ? <span className="pack-row-q">（<TierName tier={itemTier(it).tier} glow={it.glow}>{itemTier(it).name}</TierName>）</span> : ""}
         </span>
         {tag && <span className="pack-row-tag">{tag}</span>}
       </div>

@@ -60,6 +60,13 @@
   --quality-purple: #a98bd0;
   --quality-orange: #d9925a;
   --quality-red: #e0605a;
+  /* 第六档流光的四个数（默认值；每个名字经 TierName 用自己的一组覆盖，见 motion.css 第 9 节） */
+  --tg-h: 30;
+  --tg-h2: 50;
+  --tg-p: 4s;
+  --tg-c1: hsl(30 78% 60%);
+  --tg-c2: hsl(50 90% 76%);
+  --tg-c3: hsl(42 70% 90%);
   --font-body: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", "NSimSun", serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
   /* 批语与说书人旁白用楷体（设计稿 §二「正文宋体、批语楷体」）：霞鹜文楷 Lite 网络字体（unicode-range 分片按需加载），回退系统楷体。 */
   --font-note: "LXGW WenKai Lite", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", serif;

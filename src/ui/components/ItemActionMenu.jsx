@@ -14,6 +14,8 @@ import {
 } from "../motion/flip.js";
 import ItemIcon from "./ItemIcon.jsx";
 import { itemArtUrl } from "../art/art.js";
+import TierName from "./TierName.jsx";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 // 放大/收起时点中的面板：事件里记下、提交后的 useLayoutEffect 里取走（同一时刻只开一张菜单）。
 let zoomPanel = null;
@@ -144,7 +146,7 @@ export default function ItemActionMenu({
         </button>
       )}
       <div style={{ color: quality ? undefined : "var(--accent)", fontSize: "var(--fs-base)", marginBottom: 4 }}>
-        {name}{quality ? <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginLeft: 6 }}>（{quality}）</span> : null}
+        {name}{quality ? <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginLeft: 6 }}>（<TierName tier={itemTier(item).tier} glow={item.glow}>{itemTier(item).name}</TierName>）</span> : null}
       </div>
       <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: menuFacts.length ? 8 : 16 }}>
         {mode === "ground" ? "地上之物"

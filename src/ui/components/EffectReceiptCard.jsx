@@ -3,6 +3,7 @@ import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { effectBrief, passiveBonusBrief } from "../../domain/rules/economy/itemEffectText.js";
 import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
 import ItemThumb from "./ItemThumb.jsx";
+import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
 
 // WO-14 水墨竹简「天机落账卡」：日志项携带 receipts 时，在正文下方渲染的紧凑
 // 落账条。对照 WO-11 materializeFacts 的真实 receipt 形状：
@@ -126,7 +127,7 @@ export default function EffectReceiptCard({ receipt, onAction }) {
             <span style={{ fontSize: "var(--fs-2xs)", letterSpacing: "0.18em", opacity: 0.72 }}>{title}</span>
             <span style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: qc }}>{payload.name || "无名"}</span>
             <span style={{ fontSize: "var(--fs-2xs)", color: qc, border: `1px solid ${qc}`, padding: "0 6px", borderRadius: 2 }}>
-              {quality}
+              {isSkill ? tierNameOf("martial", tierOfQuality(quality)) : itemTier(payload).name}
             </span>
             {!isSkill && (
               <span style={{ fontSize: "var(--fs-2xs)", opacity: 0.65 }}>

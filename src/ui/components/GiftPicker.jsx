@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { ModalShell } from "../primitives/index.js";
 import { ModalCancel } from "../primitives/ModalShell.jsx";
 import ItemThumb from "./ItemThumb.jsx";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const CATEGORY_LABEL = { weapon: "兵器", armor: "护甲", accessory: "饰品", misc: "杂物", food: "食物" };
 
@@ -45,7 +46,7 @@ export default function GiftPicker({ title, note, inv = [], confirmLabel = "送�
               <span className="gift-picker-main">
                 <span className="gift-picker-name q" data-quality={obj.quality || "白"}>{obj.name}</span>
                 <span className="gift-picker-meta">
-                  {[CATEGORY_LABEL[obj.category] || "杂物", obj.quality ? `${obj.quality}品` : "", obj.equipped ? "已披挂" : ""].filter(Boolean).join("　")}
+                  {[CATEGORY_LABEL[obj.category] || "杂物", obj.quality ? itemTier(obj).name : "", obj.equipped ? "已披挂" : ""].filter(Boolean).join("　")}
                 </span>
               </span>
             </button>

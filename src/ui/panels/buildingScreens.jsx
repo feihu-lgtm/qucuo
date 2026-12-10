@@ -53,6 +53,7 @@ import FestivalScreen from "../screens/buildings/FestivalScreen.jsx";
 import { Button } from "../primitives/index.js";
 import SmithyServicesPanel from "../screens/buildings/SmithyServicesPanel.jsx";
 import { smithyServiceView } from "../../store/smithyServiceView.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 // DUNGEON-1：地宫只经插件门面懒加载；插件禁用时不挂 DUNGEON 屏幕。
 const DungeonScreen = dungeonPlugin.loadScreen ? lazy(dungeonPlugin.loadScreen) : null;
@@ -147,7 +148,7 @@ function shopScreen(c) {
       playerWit={c.effectiveSpecialNow?.智谋 ?? 5} repCoef={(factionShop ? factionShop.coef : isKarma ? 1 : factionShopCoef(c.varTree, c.building.district ?? c.room?.name)) * paomaMod} onClose={c.closeBuilding} onInspect={c.inspectItem}
       onBuy={factionShop
         ? (item) => c.handleBuyTangmenItem(item.name, c.building.shopKey)
-        : (item) => c.runCommand("shopBuy", () => { if (isKarma) { if ((c.dao.karma||0)<item.buyPrice) return; c.captureUndo(); c.setDao(d=>({...d,karma:d.karma-item.buyPrice})); } else { if ((c.char.money||0)<item.buyPrice) return; c.captureUndo(); c.setChar(ch=>({...ch,money:ch.money-item.buyPrice})); if (shopData.karmaLoss) c.setDao(d=>({...d,karma:(d.karma||0)-shopData.karmaLoss})); } c.setInv(prev=>[...prev,{...item,id:`${item.name}_${Date.now()}`,equipped:false}]); c.addLog([{t:"item",text:`  购得「${item.name}」（${item.quality}），花费${item.buyPrice}${isKarma?"功德":"两"}。`}]); c.jotNote({ text:`购得「${item.name}」，花${item.buyPrice}${isKarma?"功德":"两"}。`, source: NOTE_SOURCE.DUMB }); })}
+        : (item) => c.runCommand("shopBuy", () => { if (isKarma) { if ((c.dao.karma||0)<item.buyPrice) return; c.captureUndo(); c.setDao(d=>({...d,karma:d.karma-item.buyPrice})); } else { if ((c.char.money||0)<item.buyPrice) return; c.captureUndo(); c.setChar(ch=>({...ch,money:ch.money-item.buyPrice})); if (shopData.karmaLoss) c.setDao(d=>({...d,karma:(d.karma||0)-shopData.karmaLoss})); } c.setInv(prev=>[...prev,{...item,id:`${item.name}_${Date.now()}`,equipped:false}]); c.addLog([{t:"item",text:`  购得「${item.name}」（${itemTier(item).name}），花费${item.buyPrice}${isKarma?"功德":"两"}。`}]); c.jotNote({ text:`购得「${item.name}」，花${item.buyPrice}${isKarma?"功德":"两"}。`, source: NOTE_SOURCE.DUMB }); })}
       onSell={factionShop
         ? (item) => c.runCommand("shopSell", () => { if (item.equipped) return; c.handleSellFactionItem(item, c.building.shopKey); })
         : (item) => c.runCommand("shopSell", () => { if (item.equipped||isKarma) return;const qh=questPropNeededByProgress(c.questProgress,item?.name);if(qh){c.addLog([{t:"sys",text:`  「${item.name}」是「${qh.title}」还要用的东西，掌柜的摆手不收——先紧着任务用。`}]);return;} c.captureUndo(); c.setInv(prev=>prev.filter(i=>(typeof i==="object"?i.id:i)!==item.id)); c.setChar(ch=>({...ch,money:(ch.money||0)+item.sellPrice})); c.addLog([{t:"item",text:`  卖出「${item.name}」，得${item.sellPrice}两。`}]); c.jotNote({ text:`卖出「${item.name}」，得银${item.sellPrice}两。`, source: NOTE_SOURCE.DUMB }); })}
