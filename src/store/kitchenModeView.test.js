@@ -1,8 +1,6 @@
-// 切片 1·驻灶营业视图：给定 state 即可算一帧；未开灶/无苏唐时安全兜底；预估分与呈菜结算同源。
+// 切片 1·驻灶营业视图：给定 state 即可算一帧；未开灶/无苏唐时安全兜底；在座客读契约 queue。
 import { describe, expect, it } from "vitest";
-import { SERVE_PAY, kitchenModeView, previewServeScore, tickLabel } from "./kitchenView.js";
-import { cookLedgerOf, cookScore, scoreTier } from "../domain/rules/economy/cookArt.js";
-import { COOKWARE_BY_ID } from "../domain/rules/economy/cooking.js";
+import { kitchenModeView, tickLabel } from "./kitchenView.js";
 import { SU_TANG_SNACKS } from "../domain/rules/companion/suTangKitchen.js";
 
 const DAY = 24 * 3;
@@ -50,23 +48,7 @@ describe("kitchenModeView", () => {
   });
 });
 
-describe("previewServeScore 与呈菜结算同源", () => {
-  it("同输入下等于 cookScore，收银按评分档", () => {
-    const state = base();
-    const p = previewServeScore(state, { techniqueId: "炖", cookwareId: "jiutieguo", materials: [] });
-    const expected = cookScore({ special: {}, ledger: cookLedgerOf(state), techniqueId: "炖", cookware: COOKWARE_BY_ID.jiutieguo, items: [], flavorId: null, day: 3 });
-    expect(p.total).toBe(expected.total);
-    expect(p.tier).toBe(scoreTier(expected.total).label);
-    expect(p.pay).toBe(SERVE_PAY[p.tier]);
-  });
-  it("锅开不了这门火时给出原因；未知技法返回 null", () => {
-    expect(previewServeScore(base(), { techniqueId: "蒸", cookwareId: "jiutieguo" }).blocked).toContain("开不了");
-    expect(previewServeScore(base(), { techniqueId: "不存在" })).toBeNull();
-  });
-});
-
-import { cookMeal } from "../features/buildings/venue.js";
-import { kitchenAway, kitchenEnterResult, kitchenServeResult, presentGuestsOf } from "./kitchenView.js";
+import { kitchenAway, kitchenEnterResult, presentGuestsOf } from "./kitchenView.js";
 
 const applyVt = (result, vt) => result.changes.varTree(vt);
 
@@ -99,35 +81,21 @@ describe("离开灶房后不得对旧客席上菜（Review 修）", () => {
     expect(kitchenAway({ ...s, room: { name: "雅江", npcs: [] } })).toBe(true);
     expect(kitchenModeView({ ...s, innerRoomName: "河滩" }).away).toBe(true);
   });
-  it("离场时上菜：自动收灶、不扣料不收银、不记菜账；回到原处才走呈菜结算", () => {
-    const s = opened();
-    const away = { ...s, innerRoomName: "河滩", inv: ["牦牛腱子肉", "贡措海盐"] };
-    const result = kitchenServeResult(away, { guestName: "老孙", dish: { name: "牦牛骨汤", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖" }, cookwareId: "jiutieguo" });
-    expect(Object.keys(result.changes)).toEqual(["varTree"]);
-    const vt = applyVt(result, away.varTree);
-    expect(vt.世界.驻灶.active).toBe(false);
-    expect(vt.世界.灶艺).toBeUndefined();
-    expect(result.logs[0].text).toContain("驻灶自动收灶");
-    const here = kitchenServeResult({ ...s, inv: ["牦牛腱子肉", "贡措海盐"] }, { guestName: "老孙", dish: { name: "牦牛骨汤", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖" }, cookwareId: "jiutieguo" });
-    expect(here.served).toMatchObject({ guest: "老孙" });
-  });
 });
 
-describe("预估分与上菜结算同一口径（Review 修：菜谱/包浆/味型）", () => {
-  const settle = (state, sel) => cookMeal(state, { ...sel, dish: { name: "试菜" } }).cook.score;
-  const cases = [
-    ["命中菜谱", base({ inv: ["牦牛腱子肉", "贡措海盐"] }), { techniqueId: "炖", cookwareId: "jiutieguo", materials: ["牦牛腱子肉", "贡措海盐"] }],
-    ["锅具包浆", base({ inv: ["牦牛腱子肉"], varTree: { 世界: { 灶艺: { patina: { 溪边旧铁锅: { level: 2, fouled: false, streak: 6 } } } } } }), { techniqueId: "炖", cookwareId: "jiutieguo", materials: ["牦牛腱子肉"] }],
-    ["非法味型（缺花椒的麻辣）", base({ inv: ["牦牛腱子肉"] }), { techniqueId: "炖", cookwareId: "jiutieguo", flavorId: "mala", materials: ["牦牛腱子肉"] }],
-    ["有效味型（带海盐的鲜香）", base({ inv: ["牦牛腱子肉", "贡措海盐"] }), { techniqueId: "炖", cookwareId: "jiutieguo", flavorId: "xianxiang", materials: ["牦牛腱子肉", "贡措海盐"] }],
-  ];
-  it.each(cases)("%s：预估分 = cookMeal 实际评分", (_label, state, sel) => {
-    expect(previewServeScore(state, sel).total).toBe(settle(state, sel));
+describe("在座客读契约 queue（起灶统一 W4-1）", () => {
+  it("野炊火边来客只记在 queue，视图照样列出；旧档 seats 由 readStove 兜底读作 queue", () => {
+    const camp = base({ varTree: { 世界: { 驻灶: { atStove: true, service: "closed", queue: ["过路人"], scene: { kind: "camp" } } } } });
+    expect(kitchenModeView(camp, { presentNpcs: [] }).guests.map((g) => g.name)).toEqual(["过路人"]);
+    const legacy = base({ varTree: { 世界: { 驻灶: { active: true, seats: ["老孙"] } } } });
+    expect(kitchenModeView(legacy, { presentNpcs: [] }).guests.map((g) => g.name)).toEqual(["老孙"]);
   });
-  it("命中菜谱、包浆加成、味型作废都在预估里说清", () => {
-    expect(previewServeScore(cases[0][1], cases[0][2]).recipe).toBe("牦牛骨汤");
-    expect(previewServeScore(cases[1][1], cases[1][2]).patinaBonus).toBeGreaterThan(0);
-    expect(previewServeScore(cases[2][1], cases[2][2])).toMatchObject({ flavorDropped: true, flavorId: null });
-    expect(previewServeScore(cases[3][1], cases[3][2])).toMatchObject({ flavorDropped: false, flavorId: "xianxiang" });
+  it("开灶落座同时写进 queue；野炊这一摊没收时不在别处另开灶", () => {
+    const room = { name: "鱼定村", npcs: [{ name: "老孙", pursuitInnerRoom: "老孙饭馆" }] };
+    const s = base({ room, innerRoomName: "老孙饭馆" });
+    const vt = applyVt(kitchenEnterResult(s, { venueId: "老孙饭馆" }), {});
+    expect(vt.世界.驻灶).toMatchObject({ seats: ["老孙"], queue: ["老孙"], atStove: true, service: "open" });
+    const camping = { ...s, varTree: { 世界: { 驻灶: { atStove: true, service: "closed", queue: [], scene: { kind: "camp", district: "大草甸" } } } } };
+    expect(kitchenEnterResult(camping, { venueId: "老孙饭馆" })).toBeNull();
   });
 });

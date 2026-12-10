@@ -16,7 +16,7 @@
 3. **单一写入边界**：回合状态只经 `src/engine/act/commitRound.js` 写；功能转移是 `src/features/` 纯函数，经 `src/features/run.js` 的 applyResult 派发；旧直写由 ratchet 封顶。
 4. **层级方向**：entry/debug/ui → app/store → features/engine → domain/core/utils → infra/content，只许向下依赖，ESLint 与 ratchet 执法。
 5. **异步护栏（无机器执法，必须自觉）**：任何 await 之后，先过 isStale() 或核对存档与待办身份，再写日志、convo、varTree 或 gameStore；禁止在 await 前截取 gameStore 快照、之后据此回写。
-6. **不建平行子系统**：扩展 companion、npcTrade 与统一提示词/上下文助手，不为单屏另造 NPC 上下文片段。
+6. **不建平行子系统**：扩展 companion、npcTrade 与统一提示词/上下文助手，不为单屏另造 NPC 上下文片段。灶台同理：起灶场合一律走起灶外壳（指针图六之八），不另造烹饪弹窗。
 7. **必读文本预算**：本文件加 `docs/架构指针图.md` 合计不超过 15 KB，反引号路径必须真实存在，`npm run docs-gate` 硬拦截。能写成 lint、测试或类型的规则，转成代码后删文。
 
 ## 流程

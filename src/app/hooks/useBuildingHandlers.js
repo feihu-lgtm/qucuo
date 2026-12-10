@@ -4,8 +4,7 @@ import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
-import { kitchenDraftResult, kitchenEnterResult, kitchenExitResult, kitchenServeResult } from "../../store/kitchenView.js";
-import { prepareSuTangSnack } from "../../domain/rules/kitchen/suTangRules.js";
+import { kitchenDraftResult, kitchenEnterResult, kitchenExitResult } from "../../store/kitchenView.js";
 import {
   buySkill as buySkillFeature,
   buyBook as buyBookFeature,
@@ -303,23 +302,6 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
       apply: (post) => applyResult(featureCtx(), strip(post), { feature: "building.blackMarket" }),
     });
   }, { feature: "building.blackMarketServiceClick" }), [captureUndo]);
-
-  const handleCook = useCallback(({ materials, technique, cookware, freestyle, dish, share, techniqueId, cookwareId, flavorId }) => applyResult(featureCtx(), () => {
-    captureUndo();
-    applyResult(featureCtx(), cookMeal(gameStore.getState(), {
-      materials,
-      technique,
-      cookware,
-      freestyle,
-      dish,
-      techniqueId,
-      cookwareId,
-      flavorId,
-      buildingName: activeBuilding?.name,
-      buildingId: activeBuilding?.id,
-      share,
-    }));
-  }, { feature: "building.cook" }), [activeBuilding, captureUndo]);
 
   const handlePray = useCallback(() => applyResult(featureCtx(), () => {
     captureUndo();
@@ -853,8 +835,8 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     setDuelingNpc(buildQuestFoe({ flag: choice.flag, combatNpc: choice.combatNpc }));
   }, { feature: "festival.midnight" }), [captureUndo, setPendingQuestBranch, setDuelingNpc, handleFestivalMidnightResolve]);
 
-  // ── 切片 1·驻灶营业（KITCHEN-2 底座接线）：开灶迎客 / 熄火出灶 / 呈菜上席 / 点将明日 / 苏唐并行出小吃。
-  // 写入构造来自插件门面位 store/kitchenView.js 与苏唐纯函数；这里只经 applyResult 派发，开灶只换中栏视图不换存档。
+  // ── 切片 1·驻灶营业（KITCHEN-2 底座接线）：开灶迎客 / 熄火出灶 / 点将明日。上菜、苏唐小吃已归起灶统一各线处理器。
+  // 写入构造来自插件门面位 store/kitchenView.js；这里只经 applyResult 派发，开灶只换中栏视图不换存档。
   const handleKitchenEnter = useCallback(() => applyResult(featureCtx(), () => {
     const result = kitchenEnterResult(gameStore.getState(), { venueId: activeBuilding?.id });
     if (!result) return;
@@ -868,12 +850,6 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo?.();
     applyResult(featureCtx(), result);
   }, { feature: "kitchen.exitClick" }), [captureUndo]);
-
-  // 上菜前强校验人还在开灶的据点与内室（kitchenServeResult 内判；离场自动收灶不上菜）。
-  const handleKitchenServe = useCallback((payload) => applyResult(featureCtx(), () => {
-    captureUndo?.();
-    applyResult(featureCtx(), kitchenServeResult(gameStore.getState(), payload), { feature: "kitchen.serve" });
-  }, { feature: "kitchen.serveClick" }), [captureUndo]);
 
   const handleKitchenDraft = useCallback((names) => applyResult(featureCtx(), () => {
     applyResult(featureCtx(), kitchenDraftResult(gameStore.getState(), names));
@@ -908,17 +884,6 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo?.();
     applyResult(featureCtx(), cookMeal(gameStore.getState(), { ...payload, buildingName: activeBuilding?.name, buildingId: activeBuilding?.id }), { feature: "kitchen.darkCook" });
   }, { feature: "kitchen.darkCookClick" }), [activeBuilding, captureUndo]);
-
-  const handleSuTangSnack = useCallback(() => applyResult(featureCtx(), () => {
-    const state = gameStore.getState();
-    const res = prepareSuTangSnack(state);
-    if (!res.ok) return;
-    applyResult(featureCtx(), {
-      changes: { varTree: res.writeVarTree },
-      logs: [{ t: "sys", text: `  副灶上，苏唐备好「${res.snack.name}」×${res.added} 入小吃库（库存 ${res.total} 份）。` }],
-      feature: "kitchen.suTangSnack",
-    });
-  }, { feature: "kitchen.suTangSnackClick" }), []);
 
   return {
     handleFestivalEnter,
@@ -966,7 +931,6 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleVenueService,
     handleXueyaoService,
     handleBlackMarketService,
-    handleCook,
     handlePray,
     handleReadBook,
     handleReadChronicle,
@@ -997,9 +961,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleAuctionExtraWin,
     handleKitchenEnter,
     handleKitchenExit,
-    handleKitchenServe,
     handleKitchenDraft,
-    handleSuTangSnack,
     handleCellar,
     handleCompost,
     handleDarkCook,

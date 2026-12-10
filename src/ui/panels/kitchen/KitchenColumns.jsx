@@ -1,12 +1,15 @@
-// 驻灶营业的三栏接入（原生无缝：只在开灶时把三栏换成灶上视图，不弹窗、不换存档）。
-//   KitchenCenterBar   江湖栏顶条（开灶时才出现）
-//   KitchenLeftColumn  天地栏：开灶时多一面「食客」，可切回「天地」
-//   KitchenRightColumn 侠客栏：开灶时多一面「灶台」，可切回「侠客」
-// 写入一律走 handlers（app 层 useBuildingHandlers 的五个驻灶处理器 → applyResult），界面不直写状态。
-import React, { useMemo, useState } from "react";
-import { KitchenBar, KitchenGuests, KitchenStove } from "./KitchenParts.jsx";
-import { useKitchenMode, useKitchenState, previewServeScore } from "./useKitchenMode.js";
-import { kitchenSelection, useKitchenSelection } from "./kitchenSelection.js";
+// 起灶外壳的中栏顶条与栏面切换（起灶统一 W4-1 收口）：旧驻灶三栏的左右两栏已由 StoveShell 接管撤除，
+// 这里只留外壳借用的两件：
+//   ColumnSwitch      左右栏「灶房 | 天地」「灶务 | 侠客」两面切换
+//   KitchenCenterBar  中栏顶条：人在灶前才出现；野炊时换成篝火顶条，收灶改走野炊处理器
+// 写入一律走 handlers（各线处理器 → applyResult），界面不直写状态。
+import React, { useMemo } from "react";
+import { useGameStore } from "../../../store/gameStore.js";
+import { kitchenModeView } from "../../../store/kitchenView.js";
+import { campSessionView } from "../../../store/kitchen/campView.js";
+import { stoveSessionView } from "../../../store/kitchen/stoveSessionView.js";
+import { CampBar, KitchenBar } from "./KitchenParts.jsx";
+import { useKitchenState } from "./useKitchenMode.js";
 import "./kitchenMode.css";
 
 function ColumnSwitch({ labels, value, onChange }) {
@@ -21,50 +24,13 @@ function ColumnSwitch({ labels, value, onChange }) {
 }
 
 function KitchenCenterBar({ handlers }) {
-  const view = useKitchenMode();
-  if (!view.active) return null;
+  const state = useKitchenState();
+  const atStove = useGameStore((s) => stoveSessionView(s).atStove);
+  const camp = useMemo(() => campSessionView(state), [state]);
+  const view = useMemo(() => kitchenModeView(state), [state]);
+  if (!atStove) return null;
+  if (camp.camping) return <CampBar camp={camp} onExtinguish={handlers?.handleCampExtinguish} />;
   return <KitchenBar view={view} onExit={handlers?.handleKitchenExit} />;
 }
 
-function KitchenLeftColumn({ handlers, children }) {
-  const view = useKitchenMode();
-  const [face, setFace] = useState(0);
-  const guest = useKitchenSelection((s) => s.guest);
-  if (!view.active) return children;
-  return (
-    <>
-      <ColumnSwitch labels={["食客", "天地"]} value={face} onChange={setFace} />
-      {face === 0
-        ? <div className="km-scroll"><KitchenGuests view={view} selected={guest} onSelect={(name) => kitchenSelection.getState().set({ guest: name })} onDraft={handlers?.handleKitchenDraft} /></div>
-        : children}
-    </>
-  );
-}
-
-function KitchenRightColumn({ handlers, children }) {
-  const view = useKitchenMode();
-  const state = useKitchenState();
-  const [face, setFace] = useState(0);
-  const selection = useKitchenSelection((s) => s);
-  const dish = view.menu[selection.dish] || null;
-  const preview = useMemo(() => (dish ? previewServeScore(state, {
-    techniqueId: dish.techniqueId, cookwareId: selection.cookwareId || view.cookware[0]?.id, flavorId: selection.flavorId, materials: dish.materials,
-  }) : null), [state, dish, selection.cookwareId, selection.flavorId, view.cookware]);
-  if (!view.active) return children;
-  return (
-    <>
-      <ColumnSwitch labels={["灶台", "侠客"]} value={face} onChange={setFace} />
-      {face === 0
-        ? (
-          <div className="km-scroll">
-            <KitchenStove view={view} selection={selection} preview={preview}
-              onPick={(patch) => kitchenSelection.getState().set(patch)}
-              onServe={handlers?.handleKitchenServe} onSnack={handlers?.handleSuTangSnack} />
-          </div>
-        )
-        : children}
-    </>
-  );
-}
-
-export { ColumnSwitch, KitchenCenterBar, KitchenLeftColumn, KitchenRightColumn };
+export { ColumnSwitch, KitchenCenterBar };

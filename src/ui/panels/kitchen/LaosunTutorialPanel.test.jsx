@@ -8,7 +8,8 @@ import { laosunTutorialView } from "../../../store/kitchen/borrowView.js";
 import { LAOSUN_TUTORIAL_ASIDE, LaosunTutorialAside, LaosunTutorialCard, LaosunTutorialLead, registerLaosunTutorialEntry } from "./LaosunTutorialPanel.jsx";
 import { resetStoveRegistry, stoveAsides } from "./stoveRegistry.js";
 import { STOVE_REGISTRARS, collectStoveRegistrars } from "./stove/StoveShell.jsx";
-import { registerInterimStoveEntries } from "./stove/interimEntries.jsx";
+import { registerStoveCoreEntries } from "./stove/stoveCoreEntries.jsx";
+import { registerShareKitchenAside } from "./ShareKitchenPanel.jsx";
 import { registerServePanel } from "./ServePanel.jsx";
 import { registerSnackStoveEntry } from "./SnackPanel.jsx";
 import { registerWorkshopStoveEntry } from "./WorkshopPanel.jsx";
@@ -78,20 +79,21 @@ describe("灶前帖", () => {
 });
 
 describe("外壳登记自动发现", () => {
-  it("过渡登记最先，其余按路径；老孙学灶帖登记成右栏附卡", () => {
+  it("全部按路径排序（过渡登记已退场）；老孙学灶帖登记成右栏附卡", () => {
     expect(STOVE_REGISTRARS.map((r) => r.name)).toEqual([
-      "registerInterimStoveEntries",
       "registerAlmanacEntry",
       "registerLaosunTutorialEntry",
       "registerServePanel",
+      "registerShareKitchenAside",
       "registerSnackStoveEntry",
       "registerWorkshopStoveEntry",
       "registerCookStoveEntries",
+      "registerStoveCoreEntries",
     ]);
     const byName = Object.fromEntries(STOVE_REGISTRARS.map((r) => [r.name, r.register]));
     expect(byName).toMatchObject({
-      registerInterimStoveEntries, registerAlmanacEntry, registerLaosunTutorialEntry, registerServePanel,
-      registerSnackStoveEntry, registerWorkshopStoveEntry, registerCookStoveEntries,
+      registerAlmanacEntry, registerLaosunTutorialEntry, registerServePanel, registerShareKitchenAside,
+      registerSnackStoveEntry, registerWorkshopStoveEntry, registerCookStoveEntries, registerStoveCoreEntries,
     });
     resetStoveRegistry();
     registerLaosunTutorialEntry();
@@ -102,10 +104,10 @@ describe("外壳登记自动发现", () => {
     const one = () => {};
     const list = collectStoveRegistrars({
       "../ZPanel.jsx": { registerZ: one, ZPanel: one, helper: one },
-      "./interimEntries.jsx": { registerInterim: one },
+      "./coreEntries.jsx": { registerCore: one },
       "../APanel.jsx": { registerA: one },
     });
-    expect(list.map((r) => r.name)).toEqual(["registerInterim", "registerA", "registerZ"]);
+    expect(list.map((r) => r.name)).toEqual(["registerA", "registerZ", "registerCore"]);
     expect(() => collectStoveRegistrars({ "../BadPanel.jsx": { registerBad: (x) => x } })).toThrow("零参");
   });
 });

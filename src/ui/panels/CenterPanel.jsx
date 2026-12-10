@@ -29,6 +29,7 @@ import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
 import { TakeoverCenterBar, TakeoverCenterOverlay, TakeoverMobileBar, useTakeoverMode } from "./takeover/TakeoverColumns.jsx";
 import { KitchenAffairsScreen } from "../screens/kitchenAffairs/KitchenAffairsScreen.jsx";
 import { useKitchenLineHandlers } from "../../app/hooks/kitchen/useKitchenLineHandlers.js";
+import { CampStoveBar } from "./kitchen/CampStoveBar.jsx";
 import { StableScreen } from "../screens/stable/StableScreen.jsx";
 import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
 import { CeremonyHostGate, OrganizerHostGate, VenueHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
@@ -275,6 +276,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
 
       <IntentConfirmBar />
       <RoadEventBar onChoose={(label) => turn.act(label)} />
+      <CampStoveBar onLight={stoveHandlers.handleCampLight} />
       {duelPending && (
         <div className="center-confirm-bar center-confirm-bar--duel">
           <span className="center-confirm-text">{duelPending.lethal

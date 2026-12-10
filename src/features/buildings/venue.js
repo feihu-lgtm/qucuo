@@ -20,23 +20,10 @@ import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js"
 import { worldLensForState } from "./worldLens.js";
 import { templeBlessing, prayGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
 import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/rules/livingWorld/buildingRules/venue.js";
-import { grantFactionRep } from "../../domain/rules/economy/factionRep.js";
-import { add, applyWrite, set } from "../../domain/rules/state/applyWrite.js";
-import { INITIAL_FAVORABILITY } from "../../domain/rules/npc/npcAwareness.js";
 import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
 import { terroirSynergyBonus } from "../../domain/rules/economy/terroirResonance.js";
 
-// 烹饪分赠（合稿「丐帮·七、7.1」加分行为 4）：在破庙大灶亲手烹饪分赠流民、
-// 请严九斤品鉴，丐帮三星分舵 +4，严九斤/白婶好感微增。菜不分出去自己吃就无此收益。
-export const SHARE_KITCHENS = {
-  kitchen_gaibang_zhoupeng: {
-    faction: "丐帮三星分舵", rep: 4,
-    favors: { 严九斤: 2, 白婶: 2 },
-    log: "你把出锅的菜分去粥棚外的流民堆里，又盛了一碗请严九斤尝，老头子难得笑了声。",
-  },
-};
-
-export function shareKitchenOf(buildingId) { return SHARE_KITCHENS[buildingId] || null; }
+// 烹饪分赠（丐帮破庙大灶分给流民）已移到 shareKitchen.js：起灶统一后从灶上菜库取菜分赠，不再挂在 cookMeal 上。
 
 export function orderService(state, item, karmaChange = 0, { restaurant = false, opera = false } = {}) {
   if (!item || !isPositiveAmount(item.price) || !Number.isFinite(karmaChange)) {
@@ -112,11 +99,10 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
 }
 
 export function cookMeal(state, {
-  materials, technique, cookware, freestyle, dish, buildingName, buildingId, share,
+  materials, technique, cookware, freestyle, dish, buildingName,
   techniqueId: techniqueIdArg, cookwareId: cookwareIdArg, flavorId: flavorIdArg, invIndices = null,
 } = {}) {
   if (!dish || !Array.isArray(materials) || materials.length === 0) return noOpResult();
-  const shareRule = share ? shareKitchenOf(buildingId) : null;
   // 旧调用（不带技法）按炖算，菜名与是否自由组合照调用方给的
   const legacyCall = !techniqueIdArg && !technique?.id;
   const techniqueId = techniqueIdArg || technique?.id || "炖";
@@ -204,23 +190,8 @@ export function cookMeal(state, {
   if (potGain > 0) changes.pot = (state.pot || 0) + potGain;
 
   // 馊/毒驱动的黑暗料理：盛出打包入包、不回血不入腹（下方分支）；日志与给 AI 的事实据此不再写「气血回复 / 趁热吃了」。
-  const darkPacked = !shareRule && verdict?.tier === "黑暗料理" && Boolean(verdict.deliberateDark || (verdict.toxicLoad || 0) > 0);
-  if (shareRule) {
-    const writeLedger = changes.varTree;
-    changes.varTree = (prev) => {
-      let next = grantFactionRep(writeLedger(prev), { [shareRule.faction]: shareRule.rep }).varTree;
-      for (const [npcName, favor] of Object.entries(shareRule.favors || {})) {
-        // 没照过面的人先按初始好感起底再加，免得 2 点顶掉见面时的 10 点底分；
-        // 已有分（认识过或上次分赠已写）就往上累加。
-        const existing = next.角色?.[npcName]?.好感度;
-        const write = typeof existing === "number"
-          ? add(["角色", npcName, "好感度"], favor)
-          : set(["角色", npcName, "好感度"], INITIAL_FAVORABILITY + favor);
-        next = applyWrite({ varTree: next }, write).state.varTree;
-      }
-      return next;
-    };
-  } else if (darkPacked) {
+  const darkPacked = verdict?.tier === "黑暗料理" && Boolean(verdict.deliberateDark || (verdict.toxicLoad || 0) > 0);
+  if (darkPacked) {
     // COOK-8 断点补：馊料/毒料的黑暗料理没人吃得下——盛出打包入包（darkDish 印记），
     // 接既有暗器（battleItems darkDishPayload）与怪人知音（exchange darkGiftHook）管线；
     // 不回血不入腹。无此印记则成品永远进不了背包，两条管线对自制黑暗料理全断（Review 0006）。
@@ -237,7 +208,7 @@ export function cookMeal(state, {
     };
   }
   const buffs = dish.buffs || [];
-  if (buffs.length && !shareRule) {
+  if (buffs.length) {
     changes.flags = [
       ...(state.flags || []),
       ...buffs.map((buff) => makeBuffFlag(buff.attr, buff.val, state.time, buff.turns)),
@@ -255,18 +226,13 @@ export function cookMeal(state, {
     ...unlocked.flavor.map((id) => ({ t: "sys", text: `  ✦ 悟出新味型「${FLAVOR_BY_ID[id].name}」` })),
     ...(potGain > 0 ? [{ t: "stat", text: `  厨武合一：${TECHNIQUES[techniqueId].train}的手上功夫跟着长进，潜能 +${potGain}` }] : []),
   ];
-  const logs = shareRule
-    ? [
-      { t: "stat", text: `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`} · 没舍得吃，分了出去` },
-      { t: "affection", text: `  ✦ ${shareRule.log}（${shareRule.faction}声誉 +${shareRule.rep}）` },
-    ]
-    : [{
-      t: "stat",
-      // 日志对齐实账（PR #915 顺修）：只有真写了 char 回血才报「气血回复」；黑暗料理打包入包另说
-      text: darkPacked
-        ? `  「${dish.name || "无名黑暗料理"}」出锅 · 馊坏难咽，盛出打包入包（不回血）`
-        : `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`}${changes.char ? ` · 气血回复 ${dish.hpDelta} 点` : ""}${buffText ? ` · ${buffText}` : ""}`,
-    }];
+  const logs = [{
+    t: "stat",
+    // 日志对齐实账（PR #915 顺修）：只有真写了 char 回血才报「气血回复」；黑暗料理打包入包另说
+    text: darkPacked
+      ? `  「${dish.name || "无名黑暗料理"}」出锅 · 馊坏难咽，盛出打包入包（不回血）`
+      : `  ${freestyle ? "妙手偶得" : `「${dish.name}」出锅`}${changes.char ? ` · 气血回复 ${dish.hpDelta} 点` : ""}${buffText ? ` · ${buffText}` : ""}`,
+  }];
   logs.push(...artLogs);
   const ingredients = materials.map((name) => (INGREDIENT_LORE[name] ? `${name}（${INGREDIENT_LORE[name]}）` : name)).join("、");
   const techDesc = TECHNIQUES[techniqueId]?.desc;
@@ -274,11 +240,11 @@ export function cookMeal(state, {
   const techniqueClause = `用「${techniqueId}」法${techDesc ? `（${techDesc}）` : ""}${flavorClause}`;
   const cookwareClause = `使${pot.name}${pot.desc ? `（${pot.desc}）` : ""}`;
   const place = buildingName || "灶房";
-  const ending = shareRule ? "玩家把菜分给了灶外流民，又盛一碗请严九斤尝。" : darkPacked ? "这锅馊坏的黑暗料理没人吃得下，玩家盛出打包收了起来。" : "玩家随即趁热吃了。";
+  const ending = darkPacked ? "这锅馊坏的黑暗料理没人吃得下，玩家盛出打包收了起来。" : "玩家随即趁热吃了。";
   const settle = freestyle
     ? `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这几样本无成法，全凭灶上灵机——请你给这道菜起个贴切的名字（不超过七字，要见料性、见手法），并就其色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号、人物开口用直角引号「」直引禁无引号逗号转述。${ending}`
     : `在${place}生火下厨。手边的料是：${ingredients}；${techniqueClause}，${cookwareClause}。这一番炮制，做出一道「${dish.name}」。请就这道菜的色香味与来由写一两句说书人风味的白话古文小总结，收在具体动作或滋味上，禁冒号破折号、人物开口用直角引号「」直引禁无引号逗号转述。${ending}`;
-  const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${shareRule ? "分赠给了流民与严九斤" : darkPacked ? "馊坏难咽，盛出打包入包" : "趁热吃了"}`;
+  const settleFact = `在${place}用${materials.join("、")}下厨，${freestyle ? "妙手偶得一道菜" : `做出一道「${dish.name}」`}，${darkPacked ? "馊坏难咽，盛出打包入包" : "趁热吃了"}`;
   // cook 带出灶上实际评分（KITCHEN-2 呈菜定价同源用，纯增字段不改现有调用方）
   return { changes, logs, settle, settleOptions: { settleFact }, cook: { score: effectiveTotal, tier: scoreTier(effectiveTotal).label } };
 }

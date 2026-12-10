@@ -48,17 +48,23 @@ export const kitchenOpenAt = (time) => {
 };
 
 // ── 进出模式：只写驻灶账一棵树 ─────────────────────────────────────────
+// 起灶统一 W4-1：开灶、出灶同时写契约新字段（atStove、service、queue、served）。读档兜底 readStove
+// 见到 atStove 就不再看旧 active/seats，野炊收灶留下 atStove:false 后，只写旧字段的开灶会进不了起灶外壳。
+const OPEN_STOVE = Object.freeze({ atStove: true, service: "open" });
+const CLOSED_STOVE = Object.freeze({ atStove: false, service: "closed", queue: [], served: 0 });
+
 export function enterKitchen(state, { venueId, seats = [] } = {}) {
   if (!venueId) return null;
-  const session = { ...kitchenSessionOf(state), active: true, venueId, seats: seats.slice(0, SEAT_CAP) };
-  return set(KITCHEN_PATH, { ...(state.varTree?.世界?.驻灶 || {}), ...session });
+  const seated = seats.slice(0, SEAT_CAP);
+  const session = { ...kitchenSessionOf(state), active: true, venueId, seats: seated };
+  return set(KITCHEN_PATH, { ...(state.varTree?.世界?.驻灶 || {}), ...session, ...OPEN_STOVE, queue: [...seated], served: 0 });
 }
 
 export function exitKitchen(state) {
   const session = kitchenSessionOf(state);
   if (!session.active) return null;
   // 收灶零读条：未竟客位由掌柜代收——只翻 active/seats，战绩保留
-  return set(KITCHEN_PATH, { ...(state.varTree?.世界?.驻灶 || {}), active: false, seats: [] });
+  return set(KITCHEN_PATH, { ...(state.varTree?.世界?.驻灶 || {}), active: false, seats: [], ...CLOSED_STOVE });
 }
 
 // ── 本地真客人：取在场真实 NPC（调用方给当下在场名单，本函数确定性落座）──

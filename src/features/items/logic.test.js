@@ -98,11 +98,11 @@ describe("PR-4A 菜谱配方研读解锁与烹饪栏闭环", () => {
     expect(second.logs[0].text).toContain("烂熟于心");
   });
 
-  it("未学会「狗不理包子」时无法在灶台命中成谱；研读学会后烹饪栏与 cookMeal 均可按真实食材下锅制作", async () => {
+  it("未学会「狗不理包子」时无法在灶台命中成谱；研读学会后灶艺账解锁菜谱，cookMeal 可按真实食材下锅制作", async () => {
     const { cookMeal } = await import("../buildings/venue.js");
     const { matchRecipe } = await import("../../domain/rules/economy/cooking.js");
     const { gameStore } = await import("../../store/gameStore.js");
-    const { cookPanelView } = await import("../../store/cookView.js");
+    const { cookLedgerOf } = await import("../../domain/rules/economy/cookArt.js");
     const { itemArtUrl } = await import("../../ui/art/art.js");
 
     const mats = ["藏香猪五花", "鱼定村野葱油", "鱼定村青稞", "天都镇酱油"];
@@ -121,8 +121,8 @@ describe("PR-4A 菜谱配方研读解锁与烹饪栏闭环", () => {
     expect(matchRecipe(mats, "蒸", [])).toBeNull();
     const prevStore = gameStore.getState();
     gameStore.setState({ ...prevStore, ...baseSt });
-    const viewBefore = cookPanelView({ materials: mats, techniqueId: "蒸" });
-    expect(viewBefore.learnedExclusiveRecipes.map((r) => r.name)).not.toContain("狗不理包子");
+    const ledgerBefore = cookLedgerOf(gameStore.getState());
+    expect(matchRecipe(mats, "蒸", ledgerBefore.unlockedRecipes || [])?.name).not.toBe("狗不理包子");
 
     const cookedBefore = cookMeal(baseSt, {
       materials: mats,
@@ -145,9 +145,8 @@ describe("PR-4A 菜谱配方研读解锁与烹饪栏闭环", () => {
 
     // 3. 学会后：烹饪栏列出「狗不理包子」，matchRecipe 命中，cookMeal 真实做成「狗不理包子」并回血
     gameStore.setState({ ...prevStore, ...learnedSt });
-    const viewAfter = cookPanelView({ materials: mats, techniqueId: "蒸" });
-    expect(viewAfter.learnedExclusiveRecipes.map((r) => r.name)).toContain("狗不理包子");
-    expect(matchRecipe(mats, "蒸", viewAfter.unlockedRecipes)?.name).toBe("狗不理包子");
+    const ledgerAfter = cookLedgerOf(gameStore.getState());
+    expect(matchRecipe(mats, "蒸", ledgerAfter.unlockedRecipes || [])?.name).toBe("狗不理包子");
 
     const cookedAfter = cookMeal(learnedSt, {
       materials: mats,

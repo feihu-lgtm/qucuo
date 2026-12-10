@@ -24,6 +24,7 @@ describe("自动发现", () => {
       "useFestivalServeLineHandlers",
       "useLaosunTutorialLineHandlers",
       "useServeLineHandlers",
+      "useShareKitchenLineHandlers",
       "useSnackLineHandlers",
       "useWorkshopLineHandlers",
     ]);

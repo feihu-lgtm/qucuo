@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import {
   campCookResult, campExtinguishResult, campLightResult, campNarrationPromptResult, campSeatGuestResult,
-  campServeResult, campSiteCheckResult, createCampCookingHandlers, useCampCookingLineHandlers,
+  campServeResult, campSiteCheckResult, createCampCookingHandlers, scheduleCampSiteCheck, useCampCookingLineHandlers,
 } from "./useCampCookingLineHandlers.js";
 import { useKitchenLineHandlers } from "./useKitchenLineHandlers.js";
 import { KITCHEN_EVENTS, readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
@@ -103,6 +103,28 @@ describe("野炊整圈", () => {
     expect(res.feature).toBe("kitchen.campAway");
     expect(h.dispatched).toHaveLength(before + 1);
     expect(res.packed).toHaveLength(1);
+  });
+});
+
+describe("换房扫账订阅（起灶统一 W4-1 接线）", () => {
+  it("同一轮 store 变更只排一次扫账，微任务里跑完后可再排", async () => {
+    const run = vi.fn();
+    expect(scheduleCampSiteCheck(run)).toBe(true);
+    expect(scheduleCampSiteCheck(run)).toBe(false);
+    await Promise.resolve();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(scheduleCampSiteCheck(run)).toBe(true);
+    await Promise.resolve();
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+  it("扫账幂等：收过一次灶后再扫不出任何结果", () => {
+    const h = harness();
+    h.api.handleCampLight();
+    let state = { ...h.state, room: { name: "后山平台" } };
+    const dispatch = (r) => { state = { ...state, varTree: r.changes.varTree(state.varTree) }; };
+    const away = createCampCookingHandlers({ getState: () => state, dispatch, emit: () => {} });
+    expect(away.handleCampSiteCheck()?.feature).toBe("kitchen.campAway");
+    expect(away.handleCampSiteCheck()).toBeNull();
   });
 });
 

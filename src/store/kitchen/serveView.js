@@ -15,7 +15,13 @@ import {
   RICE_WINE_NAMES, composeGrandLines, dishLineOf, sweetSnackOf, wineLineScore, yuweiGrandVerdict,
 } from "../../domain/rules/kitchen/yuweiPin.js";
 import { ROVING_CHEFS } from "../../content/quest/chef-duels-2.js";
+import { CAMP_SERVE_DESTINATION, campSceneOf } from "../../domain/rules/kitchen/campCooking.js";
 import { dishStoreView } from "./dishView.js";
+
+/** 灶前备餐默认去处：野炊时是篝火分食（先核人在火边），否则是营业上席（起灶统一 W4-1 野炊接线） */
+export function stoveServeDestinationOf(state) {
+  return campSceneOf(state?.varTree) ? CAMP_SERVE_DESTINATION : STOVE_SERVE_DESTINATION;
+}
 
 const itemNameOf = (it) => (typeof it === "object" ? it?.name : it) || "";
 const isRiceWineItem = (it) => {

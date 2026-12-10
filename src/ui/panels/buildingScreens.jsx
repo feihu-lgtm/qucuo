@@ -47,7 +47,7 @@ import GambleStoneScreen from "../screens/buildings/GambleStoneScreen.jsx";
 import TeahouseScreen from "../screens/buildings/TeahouseScreen.jsx";
 import SectEntryScreen from "../screens/buildings/SectEntryScreen.jsx";
 import AuctionScreen from "../screens/buildings/AuctionScreen.jsx";
-import CookingScreen from "../screens/buildings/CookingScreen.jsx";
+import KitchenDoorScreen from "../screens/buildings/KitchenDoorScreen.jsx";
 import ChestScreen from "../screens/buildings/ChestScreen.jsx";
 import FestivalScreen from "../screens/buildings/FestivalScreen.jsx";
 import { Button } from "../primitives/index.js";
@@ -309,8 +309,7 @@ export const BUILDING_SCREENS = {
     <AuctionScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onWin={c.handleAuctionWin} onExtraWin={c.handleAuctionExtraWin} />
   ),
   [BUILDING_TYPE.KITCHEN]: (c) => (
-    <CookingScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onCook={c.handleCook}
-      onEnterKitchen={c.handleKitchenEnter} kitchenActive={c.varTree?.世界?.驻灶?.active === true}
+    <KitchenDoorScreen building={c.building} inline onClose={c.closeBuilding} onEnterKitchen={c.handleKitchenEnter}
       lead={<LaosunTutorialLead building={c.building} handlers={c.kitchenHandlers} />} />
   ),
   [BUILDING_TYPE.CHEST]: (c) => (

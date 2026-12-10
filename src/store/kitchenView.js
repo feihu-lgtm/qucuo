@@ -16,10 +16,8 @@ import { firesideClues, firesideLedgerOf, FIRESIDE_TOLD_CAP } from "../domain/ru
 // UI 读 kitchenModeView（只读、给定 state 即可测）；app 层的处理器经这里拿插件的
 // 进出模式 / 呈菜 / 点将写入构造（插件边界守卫：主干只经本门面位读驻灶插件）。
 import { enterKitchen, exitKitchen, seatGuests, draftTomorrow, kitchenSessionOf as sessionOf, DRAFT_CAP, SEAT_CAP } from "../plugins/kitchen/rules/sessionCore.js";
-import { serveDishToGuest, SERVE_PAY, SERVE_FAVOR } from "../plugins/kitchen/features/serve.js";
-import { FLAVORS, TECHNIQUES, availableMaterials, canUseTechnique, ownedCookware } from "../domain/rules/economy/cooking.js";
-import { knownFlavors, knownTechniques, scoreTier } from "../domain/rules/economy/cookArt.js";
-import { cookScoreBasis } from "../features/buildings/venue.js";
+import { FLAVORS, TECHNIQUES, availableMaterials, ownedCookware } from "../domain/rules/economy/cooking.js";
+import { knownFlavors, knownTechniques } from "../domain/rules/economy/cookArt.js";
 import { isNpcVisibleInInnerRoom } from "../domain/rules/map/innerMap.js";
 import { pouchView } from "../domain/rules/economy/pouch.js";
 import {
@@ -28,7 +26,7 @@ import {
 import { readStove } from "../domain/rules/kitchen/qizaoLedger.js";
 import { isSuTangAvailable } from "../domain/rules/companion/companionAnimals.js";
 
-export { enterKitchen, exitKitchen, seatGuests, draftTomorrow, serveDishToGuest, SERVE_PAY, SERVE_FAVOR, DRAFT_CAP, SEAT_CAP };
+export { enterKitchen, exitKitchen, seatGuests, draftTomorrow, DRAFT_CAP, SEAT_CAP };
 export { SU_TANG_RICE_WINE_SWEET_BONUS };
 
 const SHICHEN = "子丑寅卯辰巳午未申酉戌亥";
@@ -111,7 +109,8 @@ export function kitchenModeView(state, { presentNpcs = presentGuestsOf(state) } 
   const have = new Map(availableMaterials(inv).map((m) => [m.name, m.count]));
   const byName = new Map((presentNpcs || []).map((n) => [n?.name, n]));
   const roles = state?.varTree?.角色 || {};
-  const guests = session.seats.map((name) => {
+  // 在座客读契约 queue（旧档 seats 由 readStove 兜底读作 queue；野炊火边来客也只在 queue）
+  const guests = readStove(state?.varTree).queue.map((name) => {
     const npc = byName.get(name) || { name };
     const favor = Number(roles[name]?.好感度);
     return { name, wish: wishTagFor(npc), favor: Number.isFinite(favor) ? favor : null, drafted: session.draft.includes(name), brief: npc.brief || npc.desc || "" };
@@ -144,24 +143,6 @@ export function kitchenModeView(state, { presentNpcs = presentGuestsOf(state) } 
   };
 }
 
-// 呈菜前的预估分：与 serveDishToGuest → cookMeal 结算读同一份 cookScoreBasis（命中菜谱、有效味型、
-// 锅具包浆、奇书加成、合一保底全含），只算不写。
-export function previewServeScore(state, { techniqueId, cookwareId, flavorId = null, materials = [] } = {}) {
-  if (!TECHNIQUES[techniqueId]) return null;
-  const basis = cookScoreBasis(state, { materials, techniqueId, cookwareId, flavorId });
-  if (!knownTechniques(basis.ledger).includes(techniqueId)) return { blocked: `「${techniqueId}」这门技法还没练成` };
-  if (!canUseTechnique(techniqueId, basis.pot)) return { blocked: `${basis.pot.name}开不了「${techniqueId}」的火` };
-  const total = basis.effectiveTotal;
-  const tier = scoreTier(total).label;
-  return {
-    total, tier, parts: basis.score.parts, pay: SERVE_PAY[tier], favor: SERVE_FAVOR[tier],
-    recipe: basis.recipe?.name || null,
-    flavorId: basis.flavorId,
-    flavorDropped: Boolean(flavorId) && !basis.flavorId,
-    patinaBonus: basis.patina?.synergyBonus || 0,
-  };
-}
-
 // ── 处理器用的结果构造（纯函数，app 层只管 applyResult 派发）──────────────────────
 import { applyWrite } from "../domain/rules/state/applyWrite.js";
 
@@ -169,13 +150,15 @@ const writeChange = (write) => (prev) => applyWrite({ varTree: prev }, write).st
 
 // 开灶迎客：只请当前内室真在场的客人落座，并把据点/内室绑进驻灶账。
 export function kitchenEnterResult(state, { venueId } = {}) {
+  // 野炊这一摊火还没收，不在别处另开灶（野炊收灶走 handleCampExtinguish）
+  if (readStove(state?.varTree).scene?.kind === "camp") return null;
   const seats = kitchenSeatsFor(state);
-  const write = withKitchenLocation(enterKitchen(state, { venueId: venueId || state?.room?.name }), state);
+  const write = withKitchenLocation(enterKitchen(state, { venueId: venueId || state?.room?.name, seats }), state);
   if (!write) return null;
   const session = sessionOf(state);
   // 点将名单过了点将日即用掉/作废：次日开灶落座后清空，当日开灶不动
   const draftSpent = session.draftDay !== null && dayOfTime(state?.time) > session.draftDay;
-  const seated = { ...write, value: { ...write.value, seats: seats.slice(0, SEAT_CAP), seatedDay: dayOfTime(state?.time), ...(draftSpent ? { draft: [], draftDay: null } : {}) } };
+  const seated = { ...write, value: { ...write.value, seatedDay: dayOfTime(state?.time), ...(draftSpent ? { draft: [], draftDay: null } : {}) } };
   return {
     changes: { varTree: writeChange(seated) },
     logs: [{ t: "sys", text: seats.length ? `  开灶迎客：${seats.join("、")}落了座。` : "  开灶迎客：眼下这间屋里还没有客人，灶先烧着。" }],
@@ -187,23 +170,6 @@ export function kitchenExitResult(state, reason = "熄火出灶：未竟客位�
   const write = exitKitchen(state);
   if (!write) return null;
   return { changes: { varTree: writeChange(write) }, logs: [{ t: "sys", text: `  ${reason}` }], feature: "kitchen.exit" };
-}
-
-// 呈菜上席：先强校验人还在开灶的据点与内室，离场则自动收灶、不上菜不记账。
-export function kitchenServeResult(state, { guestName, dish, cookwareId, flavorId } = {}) {
-  if (kitchenAway(state)) {
-    const { district, innerRoom } = kitchenLocationOf(state);
-    return kitchenExitResult(state, `人已离开${[district, innerRoom].filter(Boolean).join("·")}的灶房，驻灶自动收灶，这一席没上。`);
-  }
-  // 驻灶过夜：新的一天先按当日（含点将）重新落座，这一席不上，客位换过再呈
-  const seatedDay = state?.varTree?.世界?.驻灶?.seatedDay;
-  if (sessionOf(state).active && Number.isFinite(seatedDay) && dayOfTime(state?.time) > seatedDay) {
-    const reseat = kitchenEnterResult(state, { venueId: sessionOf(state).venueId });
-    if (reseat) return { ...reseat, logs: [{ t: "sys", text: "  新的一天，昨日客位散了，重新迎客。" }, ...reseat.logs] };
-  }
-  return serveDishToGuest(state, {
-    guestName, materials: dish?.materials || [], techniqueId: dish?.techniqueId, cookwareId, flavorId, dishName: dish?.name,
-  });
 }
 
 export function kitchenDraftResult(state, names = []) {

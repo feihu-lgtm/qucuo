@@ -1,4 +1,4 @@
-// KITCHEN-2 驻灶营业行为回归：进出模式字段锁、呈菜结算链、时辰映射、
+// KITCHEN-2 驻灶营业行为回归：进出模式字段锁、契约新字段双写、时辰映射、
 // 本地真客人确定性、⟦心愿⟧ 稳定、点将上限、夜话事实、旧档不炸。
 import { describe, it, expect } from "vitest";
 import {
@@ -6,7 +6,7 @@ import {
   draftTomorrow, firesideFacts, kitchenOpenAt,
   SERVICE_OPEN_TICK, SERVICE_CLOSE_TICK, GUEST_HOURS,
 } from "../rules/sessionCore.js";
-import { serveDishToGuest, SERVE_PAY } from "./serve.js";
+import { readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
 import { applyWrite } from "../../../domain/rules/state/applyWrite.js";
 
 const mkState = (over = {}) => ({
@@ -94,54 +94,6 @@ describe("8 道菜库与点将明日", () => {
   });
 });
 
-describe("呈菜上席结算链（复用 cookMeal，不建平行体系）", () => {
-  const seatedState = () => {
-    const state = mkState();
-    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
-    return state;
-  };
-  it("未开灶/客不在座/时辰窗外三态拒绝且零状态变化", () => {
-    const closed = serveDishToGuest(mkState(), { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖" });
-    expect(closed.changes).toBeUndefined();
-    const noGuest = serveDishToGuest(seatedState(), { guestName: "不存在的人", materials: ["牦牛腱子肉"], techniqueId: "炖" });
-    expect(noGuest.changes).toBeUndefined();
-    const night = seatedState();
-    night.time = 0; // 子初窗外
-    expect(serveDishToGuest(night, { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖" }).changes).toBeUndefined();
-  });
-  it("上席结算：客位移除、2 时辰推进、银两按档入、好感入账、灶艺账同树增长", async () => {
-    const state = seatedState();
-    const result = serveDishToGuest(state, {
-      guestName: "拉姆", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖",
-    });
-    expect(result.changes).toBeTruthy();
-    expect(result.served.pay).toBe(SERVE_PAY[result.served.tier]);
-    expect(result.changes.time).toBe(state.time + GUEST_HOURS);
-    expect(result.changes.char.money).toBe(100 + result.served.pay);
-    const vt = result.changes.varTree(state.varTree);
-    expect(vt.世界.驻灶.seats).toEqual([]); // 客位清空
-    expect(vt.世界.驻灶.totalServed).toBe(1);
-    expect(vt.世界.驻灶.earningsToday).toBe(result.served.pay);
-    expect(vt.角色.拉姆.好感度).toBeGreaterThan(0);
-    expect(vt.世界.灶艺.cooked).toBe(1); // COOK-3 账同树增长（复用链实证）
-    // 单一事实源（Review 双计修）：呈菜链不再直写营生——seq 折叠恰 +1
-    expect(vt.世界.人生?.营生?.dishes || 0).toBe(0);
-    const { livelihoodAdvanceRule } = await import("../../../domain/rules/life/livelihoodAdvance.js");
-    const out = livelihoodAdvanceRule.run({ varTree: vt, questProgress: {} });
-    expect(out).toBeTruthy();
-    const vt2 = out.changes.varTree(vt);
-    expect(vt2.世界.人生?.营生?.dishes).toBe(1);
-    expect(livelihoodAdvanceRule.run({ varTree: vt2, questProgress: {} })).toBeNull(); // 幂等
-  });
-  it("材料真实消耗、气血银两装备不变量、旧档无驻灶字段不炸", () => {
-    const state = seatedState();
-    const invBefore = state.inv.length;
-    const result = serveDishToGuest(state, { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖" });
-    expect(result.changes.inv.length).toBeLessThan(invBefore);
-    expect(state.char.hp).toEqual([50, 100]); // 输入态不被 mutate
-  });
-});
-
 describe("围炉夜话事实束（只给事实，绝不预制正文）", () => {
   it("firesideFacts 全确定性字段、旧档零值不炸", () => {
     const state = mkState();
@@ -157,68 +109,32 @@ describe("围炉夜话事实束（只给事实，绝不预制正文）", () => {
 describe("AI 失败零状态变化（本层零 AI 调用的结构性保证）", () => {
   it("插件层无任何 AI 端口 import——叙事由主干 narrativeBeat 负责，失败即不调用本层", async () => {
     const fs = await import("node:fs");
-    for (const f of ["./serve.js", "../rules/sessionCore.js"]) {
+    for (const f of ["../rules/sessionCore.js"]) {
       const src = fs.readFileSync(new URL(f, import.meta.url), "utf8");
       expect(src).not.toMatch(/withAI|callModel|definePrompt/);
     }
   });
 });
 
-describe("定价同源回归（Review 错账修：served 分=灶上实际评分）", () => {
-  it("result.served.score 与 cookMeal 返回值 cook.score 逐分相同", async () => {
-    const { cookMeal } = await import("../../../features/buildings/venue.js");
+describe("开灶出灶双写契约新字段（起灶统一 W4-1）", () => {
+  it("enterKitchen 写 atStove/service/queue/served，readStove 读到人在灶前且在营", () => {
     const state = mkState();
-    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
-    const args = { materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖", dish: { name: "x" } };
-    const direct = cookMeal(state, args);
-    const served = serveDishToGuest(state, { guestName: "拉姆", materials: args.materials, techniqueId: "炖" });
-    expect(served.served.score).toBe(direct.cook.score);
-    expect(served.served.tier).toBe(direct.cook.tier);
+    const vt = apply(state, enterKitchen(state, { venueId: "v", seats: ["甲", "乙"] }));
+    expect(vt.世界.驻灶).toMatchObject({ active: true, seats: ["甲", "乙"], atStove: true, service: "open", queue: ["甲", "乙"], served: 0 });
+    expect(readStove(vt)).toMatchObject({ atStove: true, service: "open", queue: ["甲", "乙"], served: 0 });
   });
-  it("换上品锅具评分升高、pay 不降（锅质含进定价）", async () => {
-    const { COOKWARE_BY_ID } = await import("../../../domain/rules/economy/cooking.js");
-    const better = Object.values(COOKWARE_BY_ID).find((c) => c.quality === "紫" || c.quality === "蓝");
-    if (!better) return; // 名录若无高档锅则跳过（名录守卫另有测试）
-    const mk = () => {
-      const st = mkState();
-      st.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
-      return st;
-    };
-    const plain = serveDishToGuest(mk(), { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖" });
-    const fancy = serveDishToGuest(mk(), { guestName: "拉姆", materials: ["牦牛腱子肉"], techniqueId: "炖", cookwareId: better.id });
-    expect(fancy.served.score).toBeGreaterThanOrEqual(plain.served.score);
-    expect(fancy.served.pay).toBeGreaterThanOrEqual(plain.served.pay);
-  });
-});
-
-describe("客人吃≠玩家吃（Review 修：自用回血/buff 不进玩家账）", () => {
-  it("上回血菜给客人：玩家气血不变、零食物 buff 旗，材料照扣", () => {
+  it("野炊收灶留下 atStove:false 后再开灶，照样站到灶前（不被新字段挡住）", () => {
     const state = mkState();
-    state.char.hp = [40, 100]; // 非满血，回血若漏剥立刻显形
-    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
-    // 牦牛骨汤 hpRestore 0.18——cookMeal 自用链本会给玩家回血
-    const result = serveDishToGuest(state, { guestName: "拉姆", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖" });
-    expect(result.changes).toBeTruthy();
-    expect(result.changes.char.hp).toEqual([40, 100]); // 气血不动
-    expect(result.changes.flags).toBeUndefined(); // 无 buff 旗写入
-    expect(result.changes.inv.length).toBeLessThan(state.inv.length); // 材料照扣
-    expect(result.changes.char.money).toBeGreaterThan(100); // 银两照收
+    state.varTree = { 世界: { 驻灶: { atStove: false, service: "closed", queue: [], served: 0, dishStore: [{ seq: 1, name: "菜" }] } } };
+    const vt = apply(state, enterKitchen(state, { venueId: "v", seats: ["甲"] }));
+    expect(readStove(vt)).toMatchObject({ atStove: true, queue: ["甲"] });
+    expect(vt.世界.驻灶.dishStore).toEqual([{ seq: 1, name: "菜" }]); // 菜库不动
   });
-});
-
-describe("叙事事实同源（Review 修：不写玩家自食）", () => {
-  it("logs 不含气血回复增益行、settleFact 含客人名且不含「趁热吃了」、settle 写明客人吃", () => {
+  it("exitKitchen 写回 atStove:false、service closed、queue 清空，战绩与菜库保留", () => {
     const state = mkState();
-    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["拉姆"] } } };
-    const result = serveDishToGuest(state, { guestName: "拉姆", materials: ["牦牛腱子肉", "贡措海盐"], techniqueId: "炖", dishName: "牦牛骨汤" });
-    const allLogs = (result.logs || []).map((l) => l.text).join("\n");
-    expect(allLogs).not.toMatch(/气血回复/);
-    expect(allLogs).toContain("拉姆"); // 收银/好感行在
-    expect(allLogs).toContain("灶上评分"); // 评分行保留
-    expect(result.settleOptions.settleFact).toContain("拉姆");
-    expect(result.settleOptions.settleFact).not.toContain("趁热吃了");
-    expect(result.settleFact ?? result.settleOptions.settleFact).toContain("收银");
-    expect(result.settle).toContain("客人吃");
-    expect(result.settle).not.toContain("玩家随即趁热吃了");
+    state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", seats: ["甲"], atStove: true, service: "open", queue: ["甲"], served: 1, totalServed: 4, dishStore: [{ seq: 2 }] } } };
+    const vt = apply(state, exitKitchen(state));
+    expect(vt.世界.驻灶).toMatchObject({ active: false, atStove: false, service: "closed", queue: [], served: 0, totalServed: 4, dishStore: [{ seq: 2 }] });
+    expect(readStove(vt).atStove).toBe(false);
   });
 });
