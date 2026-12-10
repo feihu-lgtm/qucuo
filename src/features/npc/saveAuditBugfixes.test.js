@@ -207,3 +207,103 @@ describe("存档审计修复回归", () => {
     expect(Object.keys(nextTree.世界.器物谱 || {})).toEqual(["w_main"]);
   });
 });
+
+describe("二轮存档审计补修（死人通讯录 / 死人结仇 / 婚丧嫁娶月限 / 重要NPC不乱成亲 / 老档自动清洗）", () => {
+  it("1. 通讯录排除已身故/垂死 NPC（buildContacts + 生死簿口径）", async () => {
+    const { buildContacts } = await import("../../domain/rules/letters/threads.js");
+    const vt = {
+      角色: {},
+      世界: {
+        已认识人物: ["元朵朵", "疯背篼·王独眼", "歪签子·谭麻子"],
+        生死: {
+          "疯背篼·王独眼": { status: "dying", turn: 311, killer: "玩家" },
+          "歪签子·谭麻子": { status: "dead", turn: 305, killer: "玩家" },
+        },
+      },
+    };
+    const dead = Object.entries(vt.世界.生死)
+      .filter(([, rec]) => rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead))
+      .map(([name]) => name);
+    const contacts = buildContacts(vt, { extraNames: vt.世界.已认识人物, exclude: dead });
+    expect(contacts.map((c) => c.name)).toEqual(["元朵朵"]);
+  });
+
+  it("2. 恶徒已在生死搏中伏诛时，closeCrime 不再写入 grudges 与「结了仇」事件录", async () => {
+    const { closeCrime } = await import("../../domain/rules/livingWorld/streetCrime.js");
+    const state = {
+      time: 312,
+      room: { name: "打箭炉", npcs: [] },
+      char: { name: "陈狐" },
+      varTree: {
+        世界: {
+          生死: { "疯背篼·王独眼": { status: "dying", turn: 311, killer: "玩家", villain: true } },
+          市井恶行: { grudges: [] },
+          事件录: [],
+        },
+        角色: {},
+      },
+    };
+    const active = {
+      id: "crime_打箭炉_311",
+      type: "ruffian",
+      district: "打箭炉",
+      perp: "疯背篼·王独眼",
+      victim: "守关把总赵铁山",
+      transient: true,
+    };
+    const res = closeCrime(state, active, { outcome: "brave_win" });
+    const nextVt = res.changes.varTree(state.varTree);
+    expect(nextVt.世界.市井恶行.grudges).toHaveLength(0);
+    expect(nextVt.世界.事件录[0].text).not.toContain("结了仇");
+    expect(res.logs[0].text).toContain("已伏诛");
+  });
+
+  it("3. 重要/可攻略 NPC（才旦、老孙、周铭章）不再标记 marriageable", async () => {
+    const { RESIDENT_NPCS } = await import("../../domain/data/npc/residentNpcs.js");
+    const yuding = RESIDENT_NPCS["鱼定村"] || [];
+    for (const name of ["才旦", "老孙", "周铭章"]) {
+      const npc = yuding.find((n) => n.name === name);
+      expect(npc).toBeTruthy();
+      expect(npc.marriageable).not.toBe(true);
+    }
+  });
+
+  it("5. migrateLegacySnapshot 自动清洗老档恶徒白事、兽类/恶徒丧讯约定与死人结仇，但不动多装备穿戴", async () => {
+    const { migrateLegacySnapshot } = await import("../../domain/rules/npc/legacyContent.js");
+    const legacy = {
+      inv: [
+        { id: "w1", name: "鱼定枪", category: "weapon", equipped: true },
+        { id: "w2", name: "青锋剑", category: "weapon", equipped: true },
+      ],
+      varTree: {
+        世界: {
+          生死: { "疯背篼·王独眼": { status: "dying", turn: 311, killer: "玩家" } },
+          盛事: {
+            "funeral_疯背篼·王独眼": { status: "running", cast: { kind: "funeral", deceased: "疯背篼·王独眼" } },
+          },
+          约会: [
+            { id: "itinerary_letter_in_珍珠_312", npcName: "珍珠", kind: "funeral", origin: "obituary", note: "疯背篼·王独眼吊唁", status: "open" },
+            { id: "rdv_元朵朵_320", npcName: "元朵朵", kind: "date", origin: "letter", note: "喝茶", status: "open" },
+          ],
+          市井恶行: {
+            grudges: [
+              { a: "疯背篼·王独眼", b: "守关把总赵铁山", crimeId: "crime_打箭炉_311", since: 312 },
+              { a: "张三", b: "李四", crimeId: "crime_鱼定村_100", since: 101 },
+            ],
+          },
+        },
+      },
+    };
+    const once = migrateLegacySnapshot(legacy);
+    expect(once.varTree.世界.盛事["funeral_疯背篼·王独眼"].status).toBe("ended");
+    expect(once.varTree.世界.约会[0].status).toBe("declined");
+    expect(once.varTree.世界.约会[1].status).toBe("open");
+    expect(once.varTree.世界.市井恶行.grudges).toHaveLength(1);
+    expect(once.varTree.世界.市井恶行.grudges[0].a).toBe("张三");
+    // 特色保留：多件装备不拆
+    expect(once.inv.every((i) => i.equipped)).toBe(true);
+    // 幂等
+    const twice = migrateLegacySnapshot(once);
+    expect(twice).toEqual(once);
+  });
+});
