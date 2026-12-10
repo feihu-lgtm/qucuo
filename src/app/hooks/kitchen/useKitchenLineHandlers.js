@@ -6,6 +6,7 @@ import { mergeKitchenLineHandlers } from "./lineHandlers.js";
 import { useServeLineHandlers } from "./useServeLineHandlers.js";
 import { useSnackLineHandlers } from "./useSnackLineHandlers.js";
 import { useWorkshopLineHandlers } from "./useWorkshopLineHandlers.js";
+import { useFestivalServeHandlers } from "./useFestivalServeHandlers.js";
 import { useAlmanacLineHandlers } from "./useAlmanacLineHandlers.js";
 import { useChefDuelLineHandlers } from "./useChefDuelLineHandlers.js";
 import { useCookLineHandlers } from "./useCookLineHandlers.js";
@@ -14,6 +15,7 @@ export function useKitchenLineHandlers(buildingHandlers) {
   const serveHandlers = useServeLineHandlers();
   const snackHandlers = useSnackLineHandlers();
   const workshopHandlers = useWorkshopLineHandlers();
+  const festivalServeHandlers = useFestivalServeHandlers();
   const almanacHandlers = useAlmanacLineHandlers(buildingHandlers);
   const chefDuelHandlers = useChefDuelLineHandlers();
   const cookHandlers = useCookLineHandlers();
@@ -24,6 +26,7 @@ export function useKitchenLineHandlers(buildingHandlers) {
         serveHandlers,
         snackHandlers,
         workshopHandlers,
+        festivalServeHandlers,
         almanacHandlers,
         chefDuelHandlers,
         cookHandlers,
@@ -33,6 +36,7 @@ export function useKitchenLineHandlers(buildingHandlers) {
       serveHandlers,
       snackHandlers,
       workshopHandlers,
+      festivalServeHandlers,
       almanacHandlers,
       chefDuelHandlers,
       cookHandlers,
