@@ -18,11 +18,13 @@ import { kitchenSelection, useKitchenSelection } from "../kitchenSelection.js";
 import { closeStovePanel, openStovePanel, stoveUi, useStoveUi } from "./stoveUi.js";
 import { StoveDropdown, StoveLedger, StoveMenu, StoveMobileBar, SuTangCard, SuTangLog, SUTANG_CHANNEL, runMenuItem } from "./StoveParts.jsx";
 import { registerInterimStoveEntries } from "./interimEntries.jsx";
+import { registerSnackStoveEntry } from "../SnackPanel.jsx";
 import { registerAlmanacEntry } from "../AlmanacPanel.jsx";
 import "../kitchenMode.css";
 import "./stoveShell.css";
 
 registerInterimStoveEntries();
+registerSnackStoveEntry();
 registerAlmanacEntry();
 
 function useStoveShellView() {

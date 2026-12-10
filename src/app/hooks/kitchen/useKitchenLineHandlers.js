@@ -3,12 +3,14 @@
 // 其余文件（GameLayout、三个栏位）不用再改。
 import { useMemo } from "react";
 import { mergeKitchenLineHandlers } from "./lineHandlers.js";
+import { useSnackLineHandlers } from "./useSnackLineHandlers.js";
 import { useAlmanacLineHandlers } from "./useAlmanacLineHandlers.js";
 
 export function useKitchenLineHandlers(buildingHandlers) {
+  const snackHandlers = useSnackLineHandlers();
   const almanacHandlers = useAlmanacLineHandlers(buildingHandlers);
   return useMemo(
-    () => mergeKitchenLineHandlers(buildingHandlers, almanacHandlers),
-    [buildingHandlers, almanacHandlers],
+    () => mergeKitchenLineHandlers(buildingHandlers, snackHandlers, almanacHandlers),
+    [buildingHandlers, snackHandlers, almanacHandlers],
   );
 }
