@@ -1,0 +1,7 @@
+/* K6 私密胜景专属交互栏：挂在内层九宫格下面；金色只给「开启专属 CG」，其余平面细线 */
+.secluded-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.secluded-bar-btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.secluded-bar-btn:hover { background: var(--bg-raise); }
+.secluded-bar-btn[data-gold] { border-color: var(--gold); color: var(--gold); }
+.secluded-bar-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.secluded-bar-note { margin: 8px 0 0; color: var(--text-dim); font-size: var(--fs-2xs); }

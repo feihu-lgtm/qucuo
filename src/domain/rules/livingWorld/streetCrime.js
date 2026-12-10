@@ -10,7 +10,7 @@ import { isInDungeonSession } from "../npc/dungeonOccupancy.js";
 // 未成年人：可以受害，但一定有惊无险，不行凶，不卷入调戏欺辱，助纣为虐对其禁用。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { add, updateField } from "../state/applyWrite.js";
-import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
+import { getInnerRoom, isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { calendarOf } from "../time/calendar.js";
 import { formatRepChanges, grantFactionRep } from "../economy/factionRep.js";
 import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../data/livingWorld/outlawGroups.js";
@@ -325,6 +325,8 @@ export function maybeStartCrime(state) {
   const ledger = ledgerOf(state);
   if (ledger.active || time - (ledger.last?.[district] ?? -Infinity) < CRIME_COOLDOWN_HOURS) return null;
   const inner = state.innerRoomName ?? null;
+  // 私密胜景里只有玩家、随行同伴与飞鸽约来的人：赴约的人到了也不在这里出市井恶行（Devin Review，PR 1004）
+  if (inner && getInnerRoom(district, inner)?.secludedRomantic) return null;
   const rng = seededRand(time, `crime:${district}:${inner || ""}`);
   if (rng() >= BASE_CHANCE * (isNight(time) ? 1.6 : 1)) return null;
   const deathBook = state.varTree?.世界?.生死 || {};

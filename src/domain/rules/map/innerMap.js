@@ -39,6 +39,7 @@ import { contentEntries } from "../content/registry.js";
 import { invHasItemNamed } from "./safeHouse.js";
 import { factionRepOf } from "../economy/factionRep.js";
 
+// 私密浪漫胜景（K6）在装载默认内容时就挂进各据点（domain/rules/map/secludedAttach.js），这里读到的已含胜景
 export const INNER_MAP = Object.fromEntries(contentEntries("district"));
 
 
@@ -131,7 +132,8 @@ export function getInnerRoomNames(districtName) {
 // privateHome 标的是别人家（大娘家、才旦家这类）：不上锁，玩家能进，但闲人不该天天坐在里头。
 export function getPublicInnerRoomNames(districtName) {
   const rooms = INNER_MAP[districtName]?.rooms || {};
-  return Object.keys(rooms).filter(n => !rooms[n].unlockCondition && !rooms[n].privateHome);
+  // secludedRomantic：私密胜景，只有玩家、随行同伴与飞鸽邀约来的人会出现在那里（K6）
+  return Object.keys(rooms).filter(n => !rooms[n].unlockCondition && !rooms[n].privateHome && !rooms[n].secludedRomantic);
 }
 
 // 检查某据点内某房间的某方向是否有效出口，返回目的房间名或 null。
@@ -223,6 +225,10 @@ export function isInnerExitUnlocked(unlockCondition, { questProgress, flags, inv
   if (unlockCondition.type === "favor") {
     return Number(varTree?.角色?.[unlockCondition.npc]?.好感度 ?? 10) >= unlockCondition.min;
   }
+  // 任一人好感到门槛（私密胜景用：和谁交了心才找得到这条小径）
+  if (unlockCondition.type === "anyFavor") {
+    return Object.values(varTree?.角色 || {}).some((r) => Number(r?.好感度) >= unlockCondition.min);
+  }
   if (unlockCondition.type === "anyFlag") {
     return (unlockCondition.flags || []).some(f => (flags || []).includes(f));
   }
@@ -254,6 +260,7 @@ export function isInnerExitUnlocked(unlockCondition, { questProgress, flags, inv
 export function describeInnerLock(unlockCondition) {
   if (!unlockCondition) return "";
   if (unlockCondition.type === "item") return `门锁着，你没有「${unlockCondition.itemName}」。`;
+  if (unlockCondition.type === "anyFavor") return "这条小径只有和谁交了心，才找得着。";
   if (["flag", "any", "all", "questStarted", "factionRep", "favor"].includes(unlockCondition.type)) return "门锁着，此刻还进不去。";
   if (unlockCondition.type === "questCompleted") return "门锁着，似乎还有事没了结。";
   if (unlockCondition.type === "stat") {

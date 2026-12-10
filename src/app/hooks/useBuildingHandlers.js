@@ -1,4 +1,5 @@
 import { restaurantMenuLike } from "../buildingWorld.js";
+import { admireTogether } from "../../features/map/secludedSpot.js";
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
@@ -390,6 +391,12 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     if (result.changes) captureUndo();
     applyResult(featureCtx(), result);
   }, { feature: "building.duoduoCovet" }), [captureUndo]);
+  // K6 私密胜景：并肩赏景（歇一个时辰、回气血、同伴好感 +2）
+  const handleSecludedAdmire = useCallback(() => applyResult(featureCtx(), () => {
+    const result = admireTogether(gameStore.getState());
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "map.secludedAdmire" }), [captureUndo]);
 
   const handleAcceptEscort = useCallback((quest) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -973,6 +980,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleBuyBlindBox,
     handleAppraise,
     handleDuoduoCovet,
+    handleSecludedAdmire,
     handleAcceptEscort,
     handleAcceptBounty,
     handleClaimBounty,
