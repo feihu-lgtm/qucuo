@@ -52,4 +52,3 @@ export function parseGlowMark(text) {
   if (!m) return null;
   return normalizeGlow({ h: m[1], o: m[2], d: m[3], t: m[4] });
 }
-export const GLOW_MARK_STRIP_RE = /⟦流光[:：][^⟧]*⟧/g;
