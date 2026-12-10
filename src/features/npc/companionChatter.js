@@ -2,8 +2,8 @@
 // 插话不是闲聊——是队友看到玩家干了什么（打了架/买了东西/偷了东西/赢了切磋）
 // 按概率插一句评价，按各自人设语气（朵朵嚷分红、侠义系赞或嗔）。
 // 重逢：唤回留守队友时开口第一句按"被留守多久+好感度"演——丢久了幽怨、刚留守就开心。
-// 话让 AI 现写（ask 注入 askStoryteller，features 层不直接引 engine/ports，守住依赖红线）；
-// 无 API 走手写兜底句库。产物由调用方记日志 + jotNote 进记忆链，本模块不碰状态。
+// 话一律由 AI 现写（ask 注入 askStoryteller，features 层不直接引 engine/ports，守住依赖红线）；
+// 没配 AI 或写不成就不说话（返回 null，不拿预制台词池顶替）。产物由调用方记日志 + jotNote 进记忆链，本模块不碰状态。
 //
 // 【开口节奏】useTurn 每个成功回合调一次 companionChatterTick，节奏在这里裁决：
 //   每回合 COMPANION_CHATTER_CHANCE(20%) 开口一次；全队任意两句至少隔 CHATTER_GAP_TURNS(3) 回合；
@@ -11,15 +11,15 @@
 //   平均约每 5~6 回合有人说一句，4 位同伴轮着说，不会一人刷屏。
 //   回合计数/冷却记在模块级 memory（不进存档：读档后冷却清零，最多多说一句，无害）。
 //
-// 【谁怎么说话】voice 四种：human 能说人话（走 AI+兜底）；beast 真兽（只出声）；
+// 【谁怎么说话】voice 四种：human 能说人话；beast 真兽（只出声）；
 //   mechanical 机关人偶（铁伯等，只出机括声）；silent 哑巴随从（铁牛、哑奴……只比划）。
-//   雪豹/珍珠已娘化为人形成年女子（humanForm），按 human 开口，用各自人设与兜底句库。
+//   雪豹/珍珠已娘化为人形成年女子（humanForm），按 human 开口，用各自人设。
 //   冒险者的随从入队时把 voice 写进槽位（见 companion.js followerPreset）。
 
 import { random } from "../../utils/rng.js";
 import { buildNpcContext } from "../../domain/rules/npc/npcContext.js";
 import { isHumanFormCompanion } from "../../domain/rules/companion/companionSlots.js";
-import { readBond, pairKey } from "../../domain/rules/companion/companionBonds.js";
+import { readBond } from "../../domain/rules/companion/companionBonds.js";
 
 export const COMPANION_CHATTER_CHANCE = 0.2;
 export const CHATTER_COOLDOWN_TURNS = 8;
@@ -47,19 +47,7 @@ export function eventChatterWeight(activity) {
 }
 export const REUNION_MAX_TOKENS = 60;
 
-// 真兽（墨团这类没化形的）只出声
-const BEAST_FALLBACK = [
-  "低低呜了一声，蹭了蹭你的衣角。",
-  "甩了甩尾巴，东嗅嗅西嗅嗅。",
-];
-// 机关人偶：无通灵、不开口，只有机括声和动作
-const MECHANICAL_FALLBACK = [
-  "（一身机括轻响，亦步亦趋地跟着。）",
-  "（机括咔哒一声，朝你缓缓点了点头。）",
-  "（肚膛里传来发条咯吱上紧的声响。）",
-];
 // 不会说人话的同伴也走 AI：提示词写清它怎么「开口」，由 AI 按人设现写，不用预制句。
-// 兽/机关的兜底句库只在没配 API 时用；哑巴随从没配 API 就不插话（不拿别人的句子凑）。
 const VOICE_RULE = {
   // B类纯台词：外层渲染器（useTurn.js / useScreenHandlers.js）会自动补「」包裹，故此处明确不带引号防双层「「…」」
   human: "只说一句贴合人设的话（不超过30字），不带引号",
@@ -67,51 +55,11 @@ const VOICE_RULE = {
   mechanical: "它是无通灵的机关造物，不会说话：只写一句机括声响或动作（不超过25字，用全角括号包住），不出人言",
   silent: "此人是哑巴，不能出声：只写一句手势、神情或动作（不超过25字，用全角括号包住），不出人言",
 };
-const PLAIN_FALLBACK = [
-  "打了个哈欠：“这路还得走多久？”",
-  "左右张望：“这地方倒有几分意思。”",
-  "抱着胳膊嘀咕：“饿了，寻个地方歇脚罢。”",
-  "忽道：“你身上这股江湖气，倒是越来越足了。”",
-  "轻声道：“跟着你，比一个人闯荡有趣些。”",
-];
+
 // 化形的灵兽伙伴（雪豹→白栖雪 / 珍珠→夏明珠）：人形成年女子，说人话，保留兽形出身的习性
 const HUMAN_FORM_PERSONA = {
   snowLeopard: "雪豹化形女子白栖雪（22岁，名号「雪线孤影」）：清冷孤高、话少而简短，认主后黏人忠贞，习武雪隐三绝·栖雪剑掌，保留猫科习性（豹耳轻抖、斑尾缠腕、喉间呼噜）",
   pearl: "小白马珍珠化形女子夏明珠（20岁，藏名哈瓦夏日，名号「踏雪白驹」）：惫懒贪吃、直白坦率，爱干饭躺平，护主时使白驹踏云劲·游缰腿法，保留马的习性（马耳转动、长尾轻扫）",
-};
-const HUMAN_FORM_FALLBACK = {
-  snowLeopard: [
-    "豹耳微微一动，淡淡道：“前面有风，当心。”",
-    "斑尾轻轻扫过你的手背：“……我在。”",
-    "望着远处的雪线，低声道：“这里的风，不如山上干净。”",
-  ],
-  pearl: [
-    "打了个哈欠，马耳朵抖了抖：“走了这么久，该找点吃的了吧？”",
-    "吸了吸鼻子：“前面有青草的味道，我先去尝尝？”",
-    "懒洋洋靠过来：“让我歇一会儿嘛，就一小会儿。”",
-  ],
-};
-// 按活动类别的兜底评价——AI 不在时队友也不至于对玩家干的事装没看见
-const ACTIVITY_FALLBACK = {
-  combat: ["咂咂嘴：“刚才那几下，干净利落。”", "拍着胳膊笑：“打得好！下次让我也凑个热闹。”"],
-  trade: ["眼睛一亮：“这件货色不错，多少钱出的手？”", "小声嘀咕：“这价钱……要是我，再砍三成。”"],
-  steal: ["压着嗓子：“手脚挺麻利，下回带上我？”", "别过脸去：“这营生……你自己掂量。”"],
-  gift: ["弯起眼：“出手这么大方，谁教你的？”", "笑盈盈：“人家收了你的礼，回头准念你的好。”"],
-  intimate: ["耳根一红，别过脸去：“咳咳，我什么都没瞧见。”", "促狭一笑：“哟，这就好上了？”"],
-  duel: ["竖起大拇指：“点到为止，切磋得漂亮！”", "揉着胳膊：“看得我手痒，回头咱也过两招。”"],
-};
-// 给几类常见气质各备一句，命中即用
-const PERSONA_FALLBACK = [
-  [/娇憨|天真|自信|奇/, "眼珠一转：“本小姐有种预感，接下来准有好事——我投过钱的直觉，从不落空！”"],
-  [/傲|冷|孤/, "淡淡道：“你走你的，不必管我。”"],
-  [/侠|义|正/, "沉声道：“行路在外，多长个心眼总没错。”"],
-  [/机灵|狡|贪|商/, "搓了搓手：“这地方看着就有油水，可惜了，没带算盘。”"],
-  [/温柔|温婉|柔/, "轻声道：“跟紧些，别走散了。”"],
-];
-// 活动类别兜底→意图码粗映射（兜底句用，判定语义归 AI）
-const INTENT_TO_ACTIVITY = {
-  COMBAT: "combat", EXPLORE_ACTION: "combat", TRADE: "trade", STEAL: "steal",
-  GIFT: "gift", INTIMATE: "intimate", DUEL: "duel",
 };
 
 // 开口方式：冒险者随从入队时写进槽位的 voice 为准；旧档的铁伯（只有 mute）=机括声；
@@ -138,7 +86,7 @@ export function eligibleChatters(companionState) {
 
 // 回合计数 + 各人上次开口的回合。tick 每回合 turn+1；测试注入新实例隔离。
 export function createChatterMemory() {
-  return { turn: 0, lastAny: -Infinity, last: {} };
+  return { turn: 0, lastAny: -Infinity, last: {}, pending: false };
 }
 const sharedMemory = createChatterMemory();
 
@@ -155,21 +103,6 @@ export function pickChatter(companionState, { rng = random, chance = COMPANION_C
   return pool[Math.floor(rng() * pool.length) % pool.length];
 }
 
-export function chatterFallback(who, rng = random, activityCode) {
-  const pick = (arr) => arr[Math.floor(rng() * arr.length) % arr.length];
-  if (who.voice === "beast") return pick(BEAST_FALLBACK);
-  if (who.voice === "mechanical") return pick(MECHANICAL_FALLBACK);
-  if (who.voice === "silent") return null;
-  const own = HUMAN_FORM_FALLBACK[who.key];
-  const actLines = ACTIVITY_FALLBACK[INTENT_TO_ACTIVITY[activityCode]];
-  // 有专属句库的（雪豹/珍珠）多让她说自己的话，别总是套通用评价
-  if (actLines && rng() < (own ? 0.35 : 0.7)) return pick(actLines);
-  if (own) return pick(own);
-  const hit = PERSONA_FALLBACK.find(([re]) => re.test(`${who.personality}${who.brief}`));
-  if (hit) return hit[1];
-  return pick(PLAIN_FALLBACK);
-}
-
 // V7b 上下文补入：说书正文末尾 120 字、关键数值变化、当前场景对象。
 function activityContextBlock(activity) {
   const parts = [];
@@ -180,7 +113,7 @@ function activityContextBlock(activity) {
 }
 
 // 双人互怼/接茬：从在场池抽两人，装配彼此关系档位与近 2 条互涉心账，
-// AI 输出极简结构化结果 {lines,bondDelta,ledgerNote?,transfer?}；离线走兜底对口词。
+// AI 输出极简结构化结果 {lines,bondDelta,ledgerNote?,transfer?}；写不成则返回 null。
 function mutualLedgerLines(state, aName, bName) {
   const out = [];
   for (const [name, other] of [[aName, bName], [bName, aName]]) {
@@ -219,78 +152,71 @@ function parseDuoOutcome(raw, aName, bName) {
   } catch { return null; }
 }
 
-function duoFallback(a, b, rng, activityCode) {
-  const first = chatterFallback(a, rng, activityCode) || "瞥了同伴一眼，没说话。";
-  const second = chatterFallback(b, rng, activityCode) || "哼了一声，别过脸去。";
-  return {
-    lines: [
-      { speaker: a.name, text: first.replace(/^[（(]|[）)]$/g, "").slice(0, 60) },
-      { speaker: b.name, text: second.replace(/^[（(]|[）)]$/g, "").slice(0, 60) },
-    ],
-    outcome: {},
-  };
-}
-
 async function duoChatter({ pool, companionState, roomName, activity, state, rng, ask }) {
+  if (typeof ask !== "function") return null;
   const a = pool[Math.floor(rng() * pool.length) % pool.length];
   const rest = pool.filter((w) => w.key !== a.key);
   const b = rest[Math.floor(rng() * rest.length) % rest.length];
   const bond = readBond(companionState, a.name, b.name);
   const ledgerLines = mutualLedgerLines(state, a.name, b.name);
-  let parsed = null;
-  if (typeof ask === "function") {
-    const raw = await ask(
-      // B类纯台词：useTurn.js 外层已按「${l.text}」包裹，故台词本身不带引号防双层「「…」」
-      `你是武侠MUD的编剧。写两位随行同伴之间的一来一往短交锋（互怼或接茬）：${a.name}一句、${b.name}一句，各不超 30 字、不带引号，贴合各自性子与两人关系，围绕玩家刚做的事或眼前景；不推进事件、不描述玩家动作。只回 JSON：{"lines":{"${a.name}":"…","${b.name}":"…"},"bondDelta":-5到5的整数（这趟往来让两人更近还是更疏）,"ledgerNote":"可选，一句不超过20字的心账由头","transfer":{"from":"${a.name}或${b.name}","to":"另一位","itemName":"必须是 from 真实持有的东西，不确定就别给"}可选}`,
-      `同伴甲：${a.name}（${a.personality || a.brief || "江湖中人"}）\n同伴乙：${b.name}（${b.personality || b.brief || "江湖中人"}）\n两人关系：${bond.tier}（${bond.score}）\n近互涉心账：${ledgerLines.join("；") || "无"}\n当前所在：${roomName || "赶路途中"}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
-      { callLabel: "companion-chatter-duo", maxTokens: CHATTER_MAX_TOKENS * 2 },
-    );
-    parsed = parseDuoOutcome(raw, a.name, b.name);
-  }
-  const duo = parsed || duoFallback(a, b, rng, activity?.intent);
-  return { duo: true, speakers: [a.name, b.name], keys: [a.key, b.key], lines: duo.lines, outcome: duo.outcome || {} };
+  const raw = await ask(
+    // B类纯台词：useTurn.js 外层已按「${l.text}」包裹，故台词本身不带引号防双层「「…」」
+    `你是武侠MUD的编剧。写两位随行同伴之间的一来一往短交锋（互怼或接茬）：${a.name}一句、${b.name}一句，各不超 30 字、不带引号，贴合各自性子与两人关系，围绕玩家刚做的事或眼前景；不推进事件、不描述玩家动作。只回 JSON：{"lines":{"${a.name}":"…","${b.name}":"…"},"bondDelta":-5到5的整数（这趟往来让两人更近还是更疏）,"ledgerNote":"可选，一句不超过20字的心账由头","transfer":{"from":"${a.name}或${b.name}","to":"另一位","itemName":"必须是 from 真实持有的东西，不确定就别给"}可选}`,
+    `同伴甲：${a.name}（${a.personality || a.brief || "江湖中人"}）\n同伴乙：${b.name}（${b.personality || b.brief || "江湖中人"}）\n两人关系：${bond.tier}（${bond.score}）\n近互涉心账：${ledgerLines.join("；") || "无"}\n当前所在：${roomName || "赶路途中"}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
+    { callLabel: "companion-chatter-duo", maxTokens: CHATTER_MAX_TOKENS * 2 },
+  );
+  const parsed = parseDuoOutcome(raw, a.name, b.name);
+  if (!parsed) return null;
+  return { duo: true, speakers: [a.name, b.name], keys: [a.key, b.key], lines: parsed.lines, outcome: parsed.outcome || {} };
 }
 
 // 回合尾触发一次：计回合→事件加权抽人（强事件抬权重+缩冷却）→满 2 人 35% 双人互怼→
-// AI 按"玩家刚干了什么+说书末尾+数值变化+场景对象"现写→兜底。
-// activity={text,intent,narrative?,deltas?,scene?,newPlace?,setback?}。ask 缺省=离线兜底。
+// AI 按"玩家刚干了什么+说书末尾+数值变化+场景对象"现写。没配 AI 或写不成则不说话（返回 null）。
+// activity={text,intent,narrative?,deltas?,scene?,newPlace?,setback?}。
 export async function companionChatterTick({ companionState, roomName, activity, state, rng = random, ask, memory = sharedMemory } = {}) {
   memory.turn += 1;
+  if (typeof ask !== "function" || memory.pending) return null;
   const weight = eventChatterWeight(activity);
   const strong = weight > COMPANION_CHATTER_CHANCE;
   const cooldownTurns = strong ? Math.ceil(CHATTER_COOLDOWN_TURNS / 2) : CHATTER_COOLDOWN_TURNS;
   const gapTurns = strong ? 1 : CHATTER_GAP_TURNS;
   const who = pickChatter(companionState, { rng, chance: weight, memory, cooldownTurns, gapTurns });
   if (!who) return null;
-  memory.lastAny = memory.turn;
-  // 双人互怼/接茬：满 2 人在场池时 35% 触发，两人同记冷却
-  const pool = eligibleChatters(companionState)
-    .filter((w) => memory.turn - (memory.last[w.key] ?? -Infinity) >= cooldownTurns);
-  if (pool.length >= 2 && rng() < DUO_CHATTER_CHANCE) {
-    const duo = await duoChatter({ pool, companionState, roomName, activity, state, rng, ask });
-    memory.last[duo.keys[0]] = memory.turn;
-    memory.last[duo.keys[1]] = memory.turn;
-    return duo;
-  }
-  memory.last[who.key] = memory.turn;
-  let line = null;
-  if (typeof ask === "function") {
+  const startTurn = memory.turn;
+  memory.pending = true;
+  try {
+    // 双人互怼/接茬：满 2 人在场池时 35% 触发，两人同记冷却
+    const pool = eligibleChatters(companionState)
+      .filter((w) => startTurn - (memory.last[w.key] ?? -Infinity) >= cooldownTurns);
+    if (pool.length >= 2 && rng() < DUO_CHATTER_CHANCE) {
+      const duo = await duoChatter({ pool, companionState, roomName, activity, state, rng, ask });
+      if (!duo) return null;
+      memory.lastAny = startTurn;
+      memory.last[duo.keys[0]] = startTurn;
+      memory.last[duo.keys[1]] = startTurn;
+      return duo;
+    }
     const npcCtx = buildNpcContext({ name: who.name, personality: who.personality, brief: who.brief }, state || {}, { includeOcPool: true });
     const favorLine = npcCtx.favorability != null ? `\n对主角好感度：${npcCtx.favorability}/100` : "";
     const exposureLine = npcCtx.exposure ? `\n当下衣着状态：${npcCtx.exposure}` : "";
-    line = await ask(
+    const line = await ask(
       `你是武侠MUD里玩家的随行同伴。玩家刚做了一件事（或只是在赶路），${VOICE_RULE[who.voice] || VOICE_RULE.human}——可以赞、嗔、调侃、讨赏、提醒，或随口感叹周遭，照你的性子来；不推进事件、不描述玩家动作。`,
       `同伴：${who.name}（${npcCtx.chatterPersona}）\n当前所在：${roomName || "赶路途中"}${favorLine}${exposureLine}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
       { callLabel: "companion-chatter", maxTokens: CHATTER_MAX_TOKENS },
     );
+    if (!line || !String(line).trim()) return null;
+    memory.lastAny = startTurn;
+    memory.last[who.key] = startTurn;
+    return { speaker: who.name, line: String(line).trim() };
+  } finally {
+    memory.pending = false;
   }
-  if (!line) line = chatterFallback(who, rng, activity?.intent);
-  return line ? { speaker: who.name, line } : null;
 }
 
-// 重逢台词：唤回留守队友时，开口第一句按留守时长+好感演。
-// 丢久了（days≥3）幽怨/阴阳怪气，刚留守（days<1）开心；中等平叙。返回 {speaker,line,dayCount} 或 null。
-export async function companionReunionLine({ companionState, slotKey, favor, now, state, rng = random, ask } = {}) {
+// 重逢台词：唤回留守队友时，开口第一句按留守时长+好感由 AI 现写。
+// 丢久了（days≥3）幽怨/阴阳怪气，刚留守（days<1）开心；中等平叙。没配 AI 或写不成返回 null。
+export async function companionReunionLine({ companionState, slotKey, favor, now, state, ask } = {}) {
+  if (typeof ask !== "function") return null;
   const c = companionState?.[slotKey];
   if (!c?.unlocked || !c?.data) return null;
   const stationed = c.stationed;
@@ -298,22 +224,13 @@ export async function companionReunionLine({ companionState, slotKey, favor, now
   const name = c.label || c.data?.name || slotKey;
   const voice = chatterVoice(slotKey, c);
   const mood = days >= 3 ? "被丢久了，又幽又嗔" : days >= 1 ? "等了几日，嘴上埋怨心里欢喜" : "刚留守就等到你回来，开心";
-  let line = null;
-  if (typeof ask === "function") {
-    const npcCtx = buildNpcContext({ name, personality: c.data?.personality || HUMAN_FORM_PERSONA[slotKey] || "", brief: c.data?.brief || "" }, state || {}, { includeOcPool: true });
-    const resolvedFavor = favor ?? npcCtx.favorability ?? "？";
-    line = await ask(
-      `你是武侠MUD里被玩家留守后重逢的同伴。见面第一下：${mood}。${VOICE_RULE[voice] || VOICE_RULE.human}，提及被丢在此地多久/好感深浅的分寸由你拿捏；不推进事件。`,
-      `同伴：${name}（${npcCtx.chatterPersona}）\n留守地点：${stationed?.roomName || stationed?.district || "此地"}\n留守天数：${days}天\n对你的好感度：${resolvedFavor}/100`,
-      { callLabel: "companion-reunion", maxTokens: REUNION_MAX_TOKENS },
-    );
-  }
-  if (!line && voice !== "silent") {
-    line = voice === "beast" ? "（高兴地绕着你转了一圈。）"
-      : voice === "mechanical" ? "（机括咔哒一响，缓缓朝你躬了躬身。）"
-      : days >= 3 ? `幽幽道：“${days}天了……你可算想起我来了。”`
-      : days >= 1 ? "嗔怪道：“就知道你会回来接我。”"
-      : "眼睛一亮：“回来啦？走罢！”";
-  }
-  return line ? { speaker: name, line, dayCount: days } : null;
+  const npcCtx = buildNpcContext({ name, personality: c.data?.personality || HUMAN_FORM_PERSONA[slotKey] || "", brief: c.data?.brief || "" }, state || {}, { includeOcPool: true });
+  const resolvedFavor = favor ?? npcCtx.favorability ?? "？";
+  const line = await ask(
+    `你是武侠MUD里被玩家留守后重逢的同伴。见面第一下：${mood}。${VOICE_RULE[voice] || VOICE_RULE.human}，提及被丢在此地多久/好感深浅的分寸由你拿捏；不推进事件。`,
+    `同伴：${name}（${npcCtx.chatterPersona}）\n留守地点：${stationed?.roomName || stationed?.district || "此地"}\n留守天数：${days}天\n对你的好感度：${resolvedFavor}/100`,
+    { callLabel: "companion-reunion", maxTokens: REUNION_MAX_TOKENS },
+  );
+  if (!line || !String(line).trim()) return null;
+  return { speaker: name, line: String(line).trim(), dayCount: days };
 }
