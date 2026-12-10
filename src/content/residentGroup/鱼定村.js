@@ -78,7 +78,7 @@ export default { residentGroup: {
       fullBio: "自打姐姐苏酥去锦官城走商，她一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。灶台边练出一身软功轻功，双柄汤勺使得比筷子还溜，心里却一直念着要跟师兄把川菜的正正经经做出来。",
     },
     {
-      name: "周铭章", id: "resident_zhoumingzhang", levelCap: 2, marriageable: true,
+      name: "周铭章", id: "resident_zhoumingzhang", levelCap: 2,
       brief: "鱼定商号大掌柜，圆滑精明，暗有茶马分利",
       personality: "圆滑世故、利己怯乱、重商轻义；见人先拱手带三分温和笑意，眼底算盘打得比霜还冷，既帮陆管家游说村民换签新契，又忌惮锦官城设卡抢生意。口吻：「咱们做买卖的，和气才生财嘛。」",
       carry: [
@@ -212,7 +212,7 @@ export default { residentGroup: {
       fullBio: "自父辈手里接下乡约铜印，带着村民在土司与商帮的夹缝里讨生活。当年老土司倒下那一夜他在场，真账册至今缝在他炕头的羊皮褥子里，连女儿才旦也只知一半。",
     },
     {
-      name: "才旦", innerRoom: "才旦家", id: "resident_caidan", levelCap: 1, archetype: "gentle", marriageable: true,
+      name: "才旦", innerRoom: "才旦家", id: "resident_caidan", levelCap: 1, archetype: "gentle",
       brief: "村长之女，鱼定村算账最精明的年轻账房",
       personality: "工于心计说话不留破绽，卸下防备才露出年纪相符的脆弱",
       carry: [
@@ -278,7 +278,7 @@ export default { residentGroup: {
       fullBio: "自小跟着父亲泽仁认字算账，村里各家各户的粮账、商号的流水都在她肚子里。土司差役来催捐时她出面应对，账目做得滴水不漏，暗地里替父亲抄过几页真账册的副本。",
     },
     {
-      name: "老孙", marriageable: true, innerRoom: "老孙饭馆", id: "resident_laosun", levelCap: 1,
+      name: "老孙", innerRoom: "老孙饭馆", id: "resident_laosun", levelCap: 1,
       brief: "老孙饭馆掌柜，颠勺走镖出身的汉人汉子",
       personality: "实在憨厚，藏着当年被岳父嫌弃的心结，嘴上不饶人心里认账",
       carry: [
