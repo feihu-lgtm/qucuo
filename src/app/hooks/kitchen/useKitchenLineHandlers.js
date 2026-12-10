@@ -5,12 +5,14 @@ import { useMemo } from "react";
 import { mergeKitchenLineHandlers } from "./lineHandlers.js";
 import { useServeLineHandlers } from "./useServeLineHandlers.js";
 import { useSnackLineHandlers } from "./useSnackLineHandlers.js";
+import { useWorkshopLineHandlers } from "./useWorkshopLineHandlers.js";
 
 export function useKitchenLineHandlers(buildingHandlers) {
   const serveHandlers = useServeLineHandlers();
   const snackHandlers = useSnackLineHandlers();
+  const workshopHandlers = useWorkshopLineHandlers();
   return useMemo(
-    () => mergeKitchenLineHandlers(buildingHandlers, serveHandlers, snackHandlers),
-    [buildingHandlers, serveHandlers, snackHandlers],
+    () => mergeKitchenLineHandlers(buildingHandlers, serveHandlers, snackHandlers, workshopHandlers),
+    [buildingHandlers, serveHandlers, snackHandlers, workshopHandlers],
   );
 }

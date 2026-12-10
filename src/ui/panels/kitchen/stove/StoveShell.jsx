@@ -20,12 +20,14 @@ import { StoveDropdown, StoveLedger, StoveMenu, StoveMobileBar, SuTangCard, SuTa
 import { registerInterimStoveEntries } from "./interimEntries.jsx";
 import { registerServePanel } from "../ServePanel.jsx";
 import { registerSnackStoveEntry } from "../SnackPanel.jsx";
+import { registerWorkshopStoveEntry } from "../WorkshopPanel.jsx";
 import "../kitchenMode.css";
 import "./stoveShell.css";
 
 registerInterimStoveEntries();
 registerServePanel();
 registerSnackStoveEntry();
+registerWorkshopStoveEntry();
 
 function useStoveShellView() {
   const state = useKitchenState();
