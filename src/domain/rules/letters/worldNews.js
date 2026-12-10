@@ -15,6 +15,7 @@ import { HOURS_PER_DAY } from "../time/calendar.js";
 import { SHOP_SITE_BY_KEY } from "../kitchen/foodNetwork.js";
 import { isOutlawName } from "../../data/livingWorld/outlawGroups.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { isBeast } from "../../data/npc/beastNames.js";
 import { COMPANION_PROFILES } from "../../data/npc/companionProfiles.js";
 import { travelingCompanionKeys, unlockedCompanionKeyByName } from "../companion/companion.js";
 
@@ -123,7 +124,7 @@ export function scanWorldNewsReasons(state) {
   const playerName = state?.char?.name || "你";
   for (const [deceased, rec] of Object.entries(deathBook)) {
     if (!rec || (rec.status !== "dead" && rec.status !== "dying")) continue;
-    if (rec.villain || isOutlawName(deceased)) continue;
+    if (rec.villain || rec.beast || isOutlawName(deceased) || isBeast(deceased)) continue;
     const evDay = dayOf(rec.turn);
     if (day < evDay || day - evDay > 2) continue;
     const reporters = pickReporters(varTree, [rec.kin, "苏唐", "老孙"].filter(Boolean), new Set([deceased]), blockedSenders);
