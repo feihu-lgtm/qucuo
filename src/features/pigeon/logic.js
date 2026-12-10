@@ -98,6 +98,7 @@ export function sendPigeonLetter(state, npcName, content, opts = {}) {
         inv: updateField("inv", (previous) => set("inv", takeFromInv(previous, giftTaken.item)?.nextInv ?? (previous || []))),
       } : {}),
       time: state.time + 1,
+      convo: (prev) => [...(Array.isArray(prev) ? prev : []), { role: "user", kind: "letter", npcName, content: `[${chLabel}致${npcName}${giftName ? `（附礼：${giftName}）` : ""}] ${text}` }],
       varTree: (previous) => {
         const chars = { ...(previous?.角色 || {}) };
         const current = chars[npcName] || {};
@@ -234,6 +235,7 @@ export function applyPigeonReply(state, letter, responseText) {
       cue: `${npcName}回信${state.char?.name || "主角"}${doReturnGift ? `，并回赠「${giftItem.name}」` : ""}，信中大意：${reply.slice(0, 50)}`,
     },
     changes: {
+      convo: (prev) => [...(Array.isArray(prev) ? prev : []), { role: "assistant", kind: "letter", npcName, content: `[${npcName}回信${doReturnGift ? `（回礼：${giftItem.name}）` : ""}] ${reply}` }],
       varTree: (previous) => {
         const { state: { varTree } } = applyWrite({ varTree: previous }, set(affectionPath, newAff));
         const chars = { ...varTree.角色 };

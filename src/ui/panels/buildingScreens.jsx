@@ -277,10 +277,12 @@ export const BUILDING_SCREENS = {
     <BankScreen building={c.building} char={c.char} time={c.time} deposit={c.deposit} depositedAt={c.depositedAt} inline onClose={c.closeBuilding} onDeposit={c.handleDeposit} onWithdraw={c.handleWithdraw} />
   ),
   [BUILDING_TYPE.PAWN]: (c) => (
-    <PawnScreen building={c.building} char={c.char} inv={c.inv} pledgedItems={c.pledgedItems} inline onClose={c.closeBuilding} onPledge={c.handlePledge} onRedeem={c.handleRedeem} />
+    <PawnScreen building={c.building} char={c.char} inv={c.inv} pledgedItems={c.pledgedItems} inline onClose={c.closeBuilding} onPledge={c.handlePledge} onRedeem={c.handleRedeem}
+      time={c.time} flags={c.flags} companionState={c.companionState || gameStore.getState().companionState} onBuyBlind={c.handleBuyBlindBox} onAppraise={c.handleAppraise} effectiveSpecial={c.effectiveSpecialNow}
+      covet={c.varTree?.世界?.朵朵心动 || null} onCovet={c.handleDuoduoCovet} />
   ),
   [BUILDING_TYPE.BOUNTY]: (c) => (
-    <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} />
+    <BountyScreen building={c.building} flags={c.flags} questProgress={c.questProgress} varTree={c.varTree} inline onClose={c.closeBuilding} onAcceptBounty={c.handleAcceptBounty} onClaimBounty={c.handleClaimBounty} onAcceptDynamicBounty={c.handleAcceptDynamicBounty} onClaimDynamicBounty={c.handleClaimDynamicBounty} onAcceptCommission={c.handleAcceptCommission} onClaimCommission={c.handleClaimCommission} />
   ),
   [BUILDING_TYPE.FORGE]: (c) => (
     <ForgeScreen building={c.building} char={c.char} time={c.time} flags={c.flags} inline onClose={c.closeBuilding} onCommission={c.handleForgeCommission} onCookwareCommission={c.handleCookwareCommission} onDesign={c.handleForgeDesign} />

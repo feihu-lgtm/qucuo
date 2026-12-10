@@ -146,3 +146,28 @@ describe("战报正文 ⇄ 招式账变换单元", () => {
     expect(units[0].kind).toBe("entry");
   });
 });
+
+describe("记忆账只进卷宗，主栏回合末落一行风闻", () => {
+  it("知晓与心账从正文里抽走，并成回合末一条 rumor 单元；其余账行照旧合并", async () => {
+    const { groupReplies, rumorLine } = await import("./feedModel.js");
+    const replies = [
+      { t: "desc", text: "正文" },
+      { t: "stat", memory: "know", knowers: ["郭三", "赵铁山"], text: "  📒 郭三、赵铁山知道了：……" },
+      { t: "item", text: "  得到 止血散" },
+      { t: "stat", memory: "know", knowers: ["郭三", "扎巴"], text: "  📒 郭三、扎巴知道了：……" },
+      { t: "stat", memory: "heart", who: "珍珠", text: "  📒 珍珠记下一笔〔恩〕" },
+    ];
+    const units = groupReplies(replies);
+    expect(units.map((u) => u.kind)).toEqual(["entry", "ledger", "rumor"]);
+    expect(units[2].entries).toHaveLength(3);
+    expect(rumorLine(units[2].entries)).toBe("〔风闻〕二桩事已入三人之耳；珍珠记下一笔。");
+  });
+
+  it("文言数字与多人心账：十一人、各记一笔；老存档没有名单时只说传开", async () => {
+    const { rumorLine, cnCount } = await import("./feedModel.js");
+    expect(cnCount(11)).toBe("十一");
+    expect(cnCount(21)).toBe("二十一");
+    expect(rumorLine([{ memory: "heart", who: "甲" }, { memory: "heart", who: "乙" }, { memory: "heart", who: "丙" }])).toBe("〔风闻〕甲、乙等各记一笔。");
+    expect(rumorLine([{ memory: "know", text: "x" }])).toBe("〔风闻〕一桩事已然传开。");
+  });
+});

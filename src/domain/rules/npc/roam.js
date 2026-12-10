@@ -24,6 +24,7 @@ import { getResidentNpcs } from "../../data/npc/residentNpcs.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { questPlaceDistrict } from "../quests/questPlace.js";
 import { seededRand } from "../../../utils/seededRandom.js";
+import { occupancyOf } from "./dungeonOccupancy.js";
 import { DIRS } from "../../../utils/mudHelpers.js";
 
 // 没有目的地的游走者每刻动身的概率。
@@ -114,9 +115,10 @@ export const npcRoamRule = {
     const playerSpot = state.innerRoomName || anchor;
     // W-ROAM 十回合交互驻足锁：玩家找过的人钉在原地，锁期内的随机游走与时段表换班一律跳过。
     const roamLocks = state.varTree?.世界?.驻足锁 || {};
+    const occupied = occupancyOf(state);
     const movements = []; // 玩家视野内的进出记录 → room.recentMovements（主叙事同源感知）
     for (const npc of room.npcs || []) {
-      if (!npc?.name || npc.companion || npc.stationed || npc.hostile) continue;
+      if (!npc?.name || npc.companion || npc.stationed || npc.hostile || occupied[npc.name]) continue;
       if (partyNames.has(npc.name) || isCompanionUnlockedByName(companionState, npc.name)) continue;
       if (typeof npc.pursuitInnerRoom === "string") continue;
       // 只有"游走身份"的人才走：游走池、过路人、冒险者、导入角色卡

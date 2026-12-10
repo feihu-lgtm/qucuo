@@ -29,6 +29,8 @@ import {
 } from "../../features/crafting/logic.js";
 import {
   acceptBounty,
+  acceptCommission,
+  claimCommission,
   acceptEscort,
   acceptDynamicBounty,
   claimDynamicBounty,
@@ -40,6 +42,7 @@ import {
   redeem as redeemFeature,
   withdraw as withdrawFeature,
 } from "../../features/bank/logic.js";
+import { appraiseAtPawn, buyBlindBox, giveToDuoduo, keepFromDuoduo } from "../../features/bank/appraisal.js";
 import { joinSect, leaveSect } from "../../features/sect/logic.js";
 import { auctionWin, auctionExtraWin } from "../../features/auction/logic.js";
 import { narrateWeddingBeat } from "../../plugins/dungeon/app/weddingBeat.js";
@@ -369,6 +372,25 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     applyResult(featureCtx(), redeemFeature(gameStore.getState(), index, redeemCost));
   }, { feature: "building.redeem" }), [captureUndo]);
 
+  // K5 当铺鉴宝：买绝当盲盒、请朝奉鉴定（闸没过时只落一行提示，不吃回滚点）
+  const handleBuyBlindBox = useCallback((boxId) => applyResult(featureCtx(), () => {
+    const st = gameStore.getState();
+    const result = buyBlindBox(st, boxId, { district: st.room?.name });
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "building.buyBlindBox" }), [captureUndo]);
+  const handleAppraise = useCallback((itemId) => applyResult(featureCtx(), () => {
+    const result = appraiseAtPawn(gameStore.getState(), itemId);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "building.appraise" }), [captureUndo]);
+  // 元朵朵看上了刚鉴出的那件：give = 笑着让给她，keep = 护住不给
+  const handleDuoduoCovet = useCallback((choice) => applyResult(featureCtx(), () => {
+    const st = gameStore.getState();
+    const result = choice === "give" ? giveToDuoduo(st) : keepFromDuoduo(st);
+    if (result.changes) captureUndo();
+    applyResult(featureCtx(), result);
+  }, { feature: "building.duoduoCovet" }), [captureUndo]);
   // K6 私密胜景：并肩赏景（歇一个时辰、回气血、同伴好感 +2）
   const handleSecludedAdmire = useCallback(() => applyResult(featureCtx(), () => {
     const result = admireTogether(gameStore.getState());
@@ -390,6 +412,16 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     captureUndo();
     applyResult(featureCtx(), claimDynamicBounty(gameStore.getState(), quest));
   }, { feature: "building.claimDynamicBounty" }), [captureUndo]);
+
+  const handleAcceptCommission = useCallback((c) => applyResult(featureCtx(), () => {
+    captureUndo?.();
+    applyResult(featureCtx(), acceptCommission(gameStore.getState(), c, { district: c?.boardDistrict }));
+  }, { feature: "building.acceptCommission" }), [captureUndo]);
+
+  const handleClaimCommission = useCallback((c) => applyResult(featureCtx(), () => {
+    captureUndo?.();
+    applyResult(featureCtx(), claimCommission(gameStore.getState(), c));
+  }, { feature: "building.claimCommission" }), [captureUndo]);
 
   const handleAcceptBounty = useCallback((quest) => applyResult(featureCtx(), () => {
     captureUndo();
@@ -666,12 +698,9 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   const handleClimaxTalk = useCallback((id) => {
     variantBeat("climaxTalk", id, null, getGameEpoch());
   }, [captureUndo]);
-  const handleClimaxFight = useCallback((id) => {
-    variantBeat("climaxFight", id, null, getGameEpoch());
-  }, [captureUndo]);
-  const handleBiwuChallenge = useCallback((id) => {
-    variantBeat("biwu", id, null, getGameEpoch());
-  }, [captureUndo]);
+  // 三种自动结算的打斗把流程的 promise 交回去：副本外壳据此在说书人落笔到落账之间锁住战备（Devin Review #998）
+  const handleClimaxFight = useCallback((id) => variantBeat("climaxFight", id, null, getGameEpoch()), [captureUndo]);
+  const handleBiwuChallenge = useCallback((id) => variantBeat("biwu", id, null, getGameEpoch()), [captureUndo]);
   // 合龙自查缺口①②：FEAST-4 礼账台两件与 FEAST-5 白事三件——beat probe/settle 全备而
   // 入口断链，照 handleVariantRite 同模瘦 handler 接线（variantBeat 透传+epoch 防护）。
   const handleOrganizerSetup = useCallback((id, config) => {
@@ -686,9 +715,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
   const handleInheritance = useCallback((id) => {
     variantBeat("inheritance", id, null, getGameEpoch());
   }, [captureUndo]);
-  const handleFeudFight = useCallback((id) => {
-    variantBeat("feudFight", id, null, getGameEpoch());
-  }, [captureUndo]);
+  const handleFeudFight = useCallback((id) => variantBeat("feudFight", id, null, getGameEpoch()), [captureUndo]);
   // 合龙自查缺口④：FEAST-6 托人捎信随礼——确定性无 AI，applyResult 直落+epoch 防护；
   // 拒绝（钱不够/已捎过/无此宴）零状态只回事实行。
   const handleSendRegards = useCallback((id) => {
@@ -950,10 +977,15 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     handleWithdraw,
     handlePledge,
     handleRedeem,
+    handleBuyBlindBox,
+    handleAppraise,
+    handleDuoduoCovet,
     handleSecludedAdmire,
     handleAcceptEscort,
     handleAcceptBounty,
     handleClaimBounty,
+    handleAcceptCommission,
+    handleClaimCommission,
     handleAcceptDynamicBounty,
     handleClaimDynamicBounty,
     handleGambleSettle,

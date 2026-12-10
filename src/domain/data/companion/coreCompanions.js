@@ -24,7 +24,14 @@ export const CORE_COMPANIONS = Object.freeze([
     intimacy: { threshold: 40, style: "娇憨仗义" },
     trust: { initial: 25, questThreshold: 50 },
     sevenDims: { 根骨: 4, 悟性: 5, 体魄: 4, 魅力: 9, 智谋: 3, 身法: 5, 气运: 10 },
-    tradeStyle: "大冤种砍价——夸她聪明她反而主动加钱",
+    awakenedSevenDims: { 根骨: 4, 悟性: 5, 体魄: 4, 魅力: 9, 智谋: 7, 身法: 5, 气运: 10 },
+    awakenedFlag: "duoduo_true_heir_awakened",
+    personaCore: {
+      surface: "散财娇蕊",
+      inner: "不在乎交换价值、重文化意义与人情故事的锦官元家真少主",
+      valuationLens: "文化意义、人情故事与精神寄托",
+    },
+    tradeStyle: "装傻式豪爽——不在乎市价高低，故事动人便肯多掏银子，但真假成色心里门儿清",
     follower: { name: "铁伯", kind: "机关人偶", joinParty: "tank" },
     duelProxyFollower: "铁伯",
     kungfu: {
@@ -37,7 +44,9 @@ export const CORE_COMPANIONS = Object.freeze([
       },
     },
     perkIds: { base: "cp_duoduo_base", branchA: "cp_duoduo_a", branchB: "cp_duoduo_b" },
+    sharedPerkId: "cp_duoduo_true_eye",
     questId: "comp_quest_yuanduoduo",
+    questChainIds: ["comp_quest_yuanduoduo", "comp_quest_yuanduoduo_2_heist", "comp_quest_yuanduoduo_3_romance"],
   },
   {
     id: "adv_yu_wei",

@@ -23,11 +23,11 @@ export const HOOK_ENTRIES = [
   { id: "homeCooking", hooks: { useBuildingHandlers: ["handleCook", "handleFoodNetwork", "handleKitchenEnter", "handleKitchenExit", "handleKitchenServe", "handleKitchenDraft", "handleSuTangSnack", "handleCellar", "handleCompost", "handleDarkCook"] } },
   { id: "prayer", hooks: { useBuildingHandlers: ["handlePray"] } },
   { id: "book", hooks: { useBuildingHandlers: ["handleReadBook", "handleReadChronicle", "handleBuyBook", "handleChaojing"] } },
-  { id: "bank", hooks: { useBuildingHandlers: ["handleDeposit", "handleWithdraw", "handlePledge", "handleRedeem"] } },
+  { id: "bank", hooks: { useBuildingHandlers: ["handleDeposit", "handleWithdraw", "handlePledge", "handleRedeem", "handleBuyBlindBox", "handleAppraise", "handleDuoduoCovet"] } },
   {
     id: "questChoice",
     hooks: {
-      useBuildingHandlers: ["handleAcceptEscort", "handleAcceptBounty", "handleClaimBounty", "handleAcceptDynamicBounty", "handleClaimDynamicBounty", "handleJoinSect", "handleLeaveSect", "handleWorldHub", "handleSmithyService"],
+      useBuildingHandlers: ["handleAcceptEscort", "handleAcceptBounty", "handleClaimBounty", "handleAcceptCommission", "handleClaimCommission", "handleAcceptDynamicBounty", "handleClaimDynamicBounty", "handleJoinSect", "handleLeaveSect", "handleWorldHub", "handleSmithyService"],
       useQuestPanel: ["forceAdvanceQuest", "triggerQuestFromPanel", "triggerQuestChoice"],
     },
   },

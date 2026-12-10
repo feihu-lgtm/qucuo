@@ -18,7 +18,10 @@ const SLOT_ICON = {
   [ITEM_CATEGORY.ACCESSORY]: "饰品",
 };
 
-export default function EquipmentModule({ inv, setInv }) {
+// dungeonLock（副本三栏外壳传入的只读锁）：交手中穿脱一概锁住，看图照常。
+export default function EquipmentModule({ inv, setInv, dungeonLock = null }) {
+  const locked = Boolean(dungeonLock?.inCombat);
+  const toggle = (id) => { if (!locked) setInv(v => toggleEquip(v, id)); };
   return (
     <div className="right-section">
       <div className="panel-sec-label">
@@ -42,7 +45,7 @@ export default function EquipmentModule({ inv, setInv }) {
                 const eff = effectBrief(item.effect, item.sixDim);
                 const qc = QUALITY_COLOR[item.quality] || "var(--text)";
                 return (
-                  <div key={item.id} className="equip-slot" onClick={() => setInv(v => toggleEquip(v, item.id))}>
+                  <div key={item.id} className="equip-slot" data-locked={locked || undefined} onClick={() => toggle(item.id)}>
                     <button type="button" className="equip-slot-ib is-clickable" onClick={openItem(item)} title="放大看看" aria-label={`放大看看${item.name}`}>
                       <ItemIcon item={item} size="md" fallbackIcon={iconName} />
                     </button>
@@ -62,7 +65,7 @@ export default function EquipmentModule({ inv, setInv }) {
                 const stat = statLabel(item);
                 const eff = effectBrief(item.effect, item.sixDim);
                 return (
-                  <div key={item.id} className="equip-spare-row" onClick={() => setInv(v => toggleEquip(v, item.id))}>
+                  <div key={item.id} className="equip-spare-row" data-locked={locked || undefined} onClick={() => toggle(item.id)}>
                     <div className="equip-spare-title">
                       <span>
                         <button type="button" className="equip-spare-art" onClick={openItem(item)} title="放大看看" aria-label={`放大看看${item.name}`}>

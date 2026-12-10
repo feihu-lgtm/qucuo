@@ -13,6 +13,7 @@ import { npcTradeOf } from "../domain/rules/npc/npcTrade.js";
 import { CURRENT_VERSION } from "../utils/version.js";
 import { setRngState, setSeed } from "../utils/rng.js";
 import { stampLogEntries } from "../domain/rules/log/logTypes.js";
+import { withNewRunId } from "../utils/runId.js";
 
 export const DEFAULT_PRESETS = [QUCUO_PRESET];
 
@@ -114,7 +115,7 @@ export function buildInitialGameState(restored, seed) {
       if (restored?.snap.varTree) return restored.snap.varTree; // 读档：存档里已含知识领域，不重复灌
       const base = initialVarTree();
       const p = restored?.preset || DEFAULT_PRESETS[0];
-      return seedKnowledge(base, p.知识基底, 0); // 新局：灌入剧本写死的知识基底
+      return withNewRunId(seedKnowledge(base, p.知识基底, 0)); // 新局：灌入剧本写死的知识基底，并发一个新局号
     })(),
     deposit: restored?.snap.deposit || 0,
     depositedAt: restored?.snap.depositedAt ?? null,

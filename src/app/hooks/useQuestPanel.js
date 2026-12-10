@@ -18,10 +18,31 @@ import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { currentTurnContext } from "./useUndo.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 
-export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog, getActivePersuasion }, active, result) {
+function recordPersuasionTranscript({ addLog, setConvo }, active, result) {
+  const turns = Array.isArray(result?.turns) ? result.turns.filter((t) => t && t.text) : [];
+  if (!turns.length) return;
+  const npcName = active?.persuade?.who || active?.helper || "对方";
+  const logLines = turns.map((t) => (
+    t.who === "player"
+      ? { t: "cmd", text: `> [说服·${npcName}] ${t.text}` }
+      : { t: "narrator", text: `  ${npcName}：「${t.text}」` }
+  ));
+  addLog?.(logLines);
+  const transcript = turns
+    .map((t) => `${t.who === "player" ? "你" : npcName}：${t.text}`)
+    .join("\n");
+  const updateConvo = setConvo || featureCtx()?.gameActions?.setConvo;
+  updateConvo?.((prev) => [
+    ...(Array.isArray(prev) ? prev : []),
+    { role: "assistant", kind: "persuasion", npcName, outcome: result?.outcome || "leave", content: `[说服·${npcName}]\n${transcript}` },
+  ]);
+}
+
+export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, setConvo, forceAdvanceQuest, addLog, getActivePersuasion }, active, result) {
   return applyResult(null, () => {
     const currentActive = getActivePersuasion ? getActivePersuasion() : undefined;
     if (currentActive !== undefined && currentActive !== active) return;
+    recordPersuasionTranscript({ addLog, setConvo }, active, result);
     const { questId, flag } = active || {};
     // 借刀·当面说服：说动则记「已说动」，说不动则记「不肯」；不推进任务、不耗时辰
     if (active?.kind === "borrowBlade") {

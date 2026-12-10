@@ -114,7 +114,7 @@ export function questInviteReasons(state) {
   return [{
     npcName: pick.npcName, reason: "invite", reasonKey: `invite:${pick.questId}:${offers + 1}`,
     facts: { summary: `想请你同办「${pick.title}」，应下便在${placeText}一叙${extra}` },
-    meta: { questId: pick.questId, invite: true, kind: pick.kind, place: pick.place, variant: pick.variant, misses },
+    meta: { questId: pick.questId, title: pick.title, invite: true, kind: pick.kind, place: pick.place, variant: pick.variant, misses },
   }];
 }
 

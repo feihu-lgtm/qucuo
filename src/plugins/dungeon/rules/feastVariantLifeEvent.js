@@ -17,7 +17,7 @@ import { MASTER_CHEFS } from "../../../domain/rules/kitchen/culinaryArts.js";
 import { buildVariantConfig, castVariant, VARIANT_KINDS, VARIANT_LABELS } from "./feastVariants.js";
 import { pickClimax } from "./feastClimax.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
-import { projectedRunningFeasts } from "./feastCap.js";
+import { projectedRunningFeasts, districtHasRecentCeremony, marriedNamesOf, protagonistHostedVariantRecently } from "./feastCap.js";
 
 export const VARIANT_DAILY_MOD = 11; // 变体比成亲稀罕：按 (日,据点,kind) 哈希取模
 export const FEAST_GLOBAL_CAP = 3;   // 设计稿 §6.3：全图同期限 3 场（含成亲）
@@ -161,18 +161,25 @@ export const feastVariantLifeEventRule = {
     }
 
     if (roomLeft()) {
-      // A. 据点日常三变体（寿宴/开业/比武招亲）：按日种子扫真实驻场表
+      // A. 据点日常三变体（寿宴/开业/比武招亲）：按日种子扫真实驻场表；
+      // 同一据点 30 天内合计最多一场婚丧嫁娶，无宾客不开空场，同人寿宴一年不重办。
+      const married = marriedNamesOf(state.varTree);
+      const spawnedDistricts = new Set();
       for (const district of Object.keys(RESIDENT_NPCS)) {
         if (!roomLeft()) break;
+        if (spawnedDistricts.has(district) || districtHasRecentCeremony(state.varTree, district, day)) continue;
         const residents = (getResidentNpcs(district) || []).filter(available);
         if (!residents.length) continue;
         for (const kind of ["shou", "kaiye", "biwu"]) {
-          if (!roomLeft()) break;
+          if (!roomLeft() || spawnedDistricts.has(district)) break;
           if (hashOf(`${day}|${district}|${kind}`) % VARIANT_DAILY_MOD !== 0) continue;
           const id = `${kind}_${district}_${day}`;
           if ((state.varTree?.世界?.盛事 || {})[id]) continue;
-          const cast = castVariant(kind, { residents, seedStr: `${district}|${day}` });
-          if (!cast) continue; // 取不到角不出
+          const pool = kind === "biwu" ? residents.filter((n) => !married.has(n.name)) : residents;
+          const cast = castVariant(kind, { residents: pool, seedStr: `${district}|${day}` });
+          if (!cast || !cast.guests?.length) continue; // 取不到角或无宾客不出空场
+          const cooldown = kind === "shou" ? 360 : 30;
+          if (protagonistHostedVariantRecently(state.varTree, kind, cast.protagonist, day, cooldown)) continue;
           const config = buildVariantConfig(kind, { id, district });
           const climax = pickClimax(state.varTree, { district, seedStr: id, day });
           mutations.push({
@@ -180,12 +187,13 @@ export const feastVariantLifeEventRule = {
             target: {
               ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
               cast: {
-                kind, district, protagonist: cast.protagonist, guests: cast.guests,
+                kind, district, day, protagonist: cast.protagonist, guests: cast.guests,
                 dishSeqMark: state.varTree?.世界?.灶艺?.dishSeq || 0,
                 ...(climax ? { climax: { ...climax, resolved: false } } : {}),
               },
             },
           });
+          spawnedDistricts.add(district);
           spawnCount += 1;
         }
       }

@@ -145,6 +145,7 @@ export async function runShadowJudge({
       room: preState?.room || {}, inv: preState?.inv || [],
       innerRoomName: preState?.innerRoomName ?? null,
       questTriggerMode: apiCfg?.questTriggerMode || "prompt",
+      companionState: preState?.companionState ?? null,
       time: preState?.time,
     });
     // recentTurns 与 runTurn 同口径：convo 尾四条 user/engine 配对折叠。
