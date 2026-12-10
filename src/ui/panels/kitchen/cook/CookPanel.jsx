@@ -47,6 +47,13 @@ function Slots({ slots }) {
   );
 }
 
+// 标签条一格：点一下只看这一类，再点取消
+function ZoneTag({ zone, on }) {
+  return (
+    <button type="button" className="ckp-tag" aria-pressed={on} onClick={() => cookDraft.getState().set({ tag: on ? null : zone })}>{zone}</button>
+  );
+}
+
 function Materials({ model, tag }) {
   const hasRoom = model.slots.includes(null);
   const put = (name) => {
@@ -61,10 +68,7 @@ function Materials({ model, tag }) {
     <>
       {model.zones.length > 1 && (
         <div className="ckp-tags" role="toolbar" aria-label="按类筛选">
-          {model.zones.map((z) => (
-            <button type="button" key={z} className="ckp-tag" aria-pressed={tag === z}
-              onClick={() => cookDraft.getState().set({ tag: tag === z ? null : z })}>{z}</button>
-          ))}
+          {model.zones.map((zone) => <ZoneTag key={zone} zone={zone} on={tag === zone} />)}
         </div>
       )}
       {model.materials.length === 0 && <p className="km-empty">囊中没有食材与调料。去铺子买、去野外捡，或从人家那里讨一点。</p>}
