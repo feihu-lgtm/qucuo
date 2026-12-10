@@ -15,6 +15,9 @@ const PLUGIN_CORE_DEPS = [
   "domain/rules/economy/cookArt.js", "domain/rules/economy/cooking.js", "domain/rules/economy/pouch.js",
   "domain/rules/npc/npcAwareness.js", "domain/rules/state/applyWrite.js",
   "features/buildings/venue.js",
+  // 起灶统一 W1-C：支付/好感档唯一出处迁入 domain/rules/kitchen（契约四棵账主人制），
+  // 旧 serve.js 只读 SERVE_PAY_BANDS 不再私订口径——迁移期特许，随插件搬迁收尾。
+  "domain/rules/kitchen/serveRules.js",
 ];
 
 const isPlugin = (rel) => KITCHEN_PLUGIN_PATHS.some((p) => rel === p || rel.startsWith(p));
