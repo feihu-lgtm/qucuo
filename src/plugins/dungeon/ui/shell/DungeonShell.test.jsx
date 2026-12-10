@@ -24,7 +24,7 @@ const enter = (run) => {
   openDungeonShell({ building: { dungeonId: run.districtKey, name: run.displayName }, actions: {} });
 };
 
-afterEach(() => closeDungeonShell());
+afterEach(() => closeDungeonShell("*"));
 
 describe("副本三栏外壳", () => {
   it("登记后会话里有接管标记，交还后清掉", () => {

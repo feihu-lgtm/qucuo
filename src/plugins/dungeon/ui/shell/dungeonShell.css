@@ -70,3 +70,9 @@
 .dsh-btn:hover { background: var(--bg-raise); }
 .dsh-btn[data-primary] { border-color: var(--accent); color: var(--accent); }
 .dsh-btn:focus-visible, .dsh-switch-exit:focus-visible, .dsh-gear-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* 盛事（C4）：仪程钟在 376px 宽的右栏里排成三列两行，会场图占满左栏宽 */
+.dsh-ceremony .cm-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dsh-ceremony .cm-climax { margin-top: 4px; }
+.dsh-venue .cm-grid { max-width: 100%; }
+.dsh-venue .cm-tab { min-height: 44px; }
