@@ -16,8 +16,12 @@ import { cookLedgerOf } from "../domain/rules/economy/cookArt.js";
 import { PIN_TIERS, readYuweiStars } from "../domain/rules/kitchen/chefRoster.js";
 import { composeGrandLines, yuweiGrandVerdict } from "../domain/rules/kitchen/yuweiPin.js";
 import {
-  ERRAND_DISHES, ZAOWANG_FLAG, ZAOWANG_REP_MULT, errandBoard, errandDishes, pickWineIndex, publisherByKey,
+  ERRAND_DISHES, ZAOWANG_FLAG, ZAOWANG_REP_MULT,
+  errandBoard, errandDeliverCopy, errandDishes, errandOrderCopy, errandPayout, errandRewardCopy,
+  makeErrandServeDestination, pickWineIndex, publisherByKey,
 } from "../domain/rules/kitchen/chefErrand.js";
+import { dishStoreView } from "./kitchen/dishView.js";
+import { availableWinesView } from "./kitchen/serveView.js";
 import { liveActive, probeErrandDeliver, probeErrandReport, probeErrandTake } from "../features/buildings/chefErrand.js";
 import { firesideLedgerOf } from "../domain/rules/kitchen/firesideClues.js";
 import { kitchenAway, kitchenModeView, probeFireside } from "./kitchenView.js";
@@ -131,16 +135,57 @@ export function yuweiView(state) {
 export function errandView(state) {
   // 直接复用后端 liveActive：过周未上席、发布者已死/离场/入队的旧单都作废（PR #915 Review 修：原先只抄了周次判断）
   const active = liveActive(state);
-  const board = errandBoard(state).map((e) => ({ ...e, block: e.pointer ? null : blockOf(() => probeErrandTake(state, e.id)) }));
+  const zaowang = (state?.flags || []).includes(ZAOWANG_FLAG);
+  const board = errandBoard(state).map((e) => ({
+    ...e,
+    orderCopy: e.pointer ? null : errandOrderCopy(e),
+    block: e.pointer ? null : blockOf(() => probeErrandTake(state, e.id)),
+  }));
   let current = null;
   if (active) {
     const p = publisherByKey(active.key);
     const made = p ? errandDishes(cookLedgerOf(state), active, p) : [];
+    const store = dishStoreView(state);
+    const wines = availableWinesView(state);
+    const dest = makeErrandServeDestination(p);
+    const atVenue = p ? (state?.room?.name === p.district && (!p.inner || state?.innerRoomName === p.inner)) : false;
+    const place = [p?.district, p?.inner].filter(Boolean).join("·");
+    const deliverStoreBlock = !atVenue
+      ? `得到${place}去上菜。`
+      : store.portions < ERRAND_DISHES
+        ? `菜库眼下只有 ${store.portions} 份菜，凑满 ${ERRAND_DISHES} 道才能交差。`
+        : (!p?.strict && wines.length === 0 ? "三菜一酒，背包里还缺一壶酒。" : null);
+    const payout = active.delivered && p
+      ? errandPayout(p, { roundAvg: active.delivered.avg, offendedNames: active.delivered.offendedNames }, { zaowang })
+      : null;
+    const deliverCopy = active.delivered && p
+      ? errandDeliverCopy({
+        publisher: p,
+        dishes: active.delivered.dishes || [],
+        wineName: active.delivered.wine || null,
+        avg: active.delivered.avg,
+        offendedNames: active.delivered.offendedNames || [],
+        delegate: Boolean(active.delivered.delegate),
+        fromDishStore: Boolean(active.delivered.fromDishStore),
+      })
+      : null;
+    const rewardCopy = payout && p
+      ? errandRewardCopy({ publisher: p, payout, delivered: active.delivered, zaowang })
+      : null;
     current = {
       id: active.id, kind: p?.kind || "", npcName: p?.npcName || "", district: p?.district || "", inner: p?.inner || null, strict: Boolean(p?.strict),
+      orderCopy: p ? errandOrderCopy(p) : null,
+      destination: { key: dest.key, label: dest.label, maxFood: dest.maxFood, wineRule: dest.wineRule },
+      dishStore: store.dishes,
+      dishPortions: store.portions,
+      wines,
+      deliverStoreBlock,
       made: made.map((d) => ({ name: d.name, score: Math.round(Number(d.score) || 0) })), need: ERRAND_DISHES,
       delivered: active.delivered || null,
-      step: active.delivered ? "report" : made.length >= ERRAND_DISHES ? "deliver" : "prepare",
+      deliverCopy,
+      payout,
+      rewardCopy,
+      step: active.delivered ? "report" : (made.length >= ERRAND_DISHES || store.portions >= ERRAND_DISHES ? "deliver" : "prepare"),
       deliverSelf: blockOf(() => probeErrandDeliver(state, { delegate: false })),
       deliverSuTang: blockOf(() => probeErrandDeliver(state, { delegate: true })),
       report: blockOf(() => probeErrandReport(state)),
@@ -152,7 +197,7 @@ export function errandView(state) {
   const km = kitchenModeView(state);
   return {
     board, current,
-    zaowang: (state?.flags || []).includes(ZAOWANG_FLAG),
+    zaowang,
     suTangProxy: suTangFullServiceUnlocked(cs, favor) && isSuTangAvailable(cs),
     draft: km.draft, draftCap: km.draftCap, kitchenActive: km.active,
     fireside: { block: blockOf(() => probeFireside(state, {})), last: Array.isArray(fire.last) ? fire.last : [], toldCount: fire.told.length },

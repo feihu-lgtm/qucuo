@@ -75,6 +75,12 @@
 .ka-btn[data-variant="primary"] { border-color: var(--accent); background: var(--accent); color: var(--btn-primary-text); }
 .ka-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+.ka-dishes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 6px 0; padding: 1px; background: var(--hairline); }
+.ka-select { margin-left: 4px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); }
+.ka-feedback { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--border); background: var(--bg-raise); color: var(--text-sub); font-size: var(--fs-xs); }
+.ka-feedback[data-tone="ok"] { border-left-color: var(--good); color: var(--text); }
+.ka-feedback[data-tone="err"] { border-left-color: var(--danger-text); color: var(--danger-text); }
+
 @media (max-width: 767px) {
   .ui-modal-panel.kitchen-affairs-panel { width: auto; max-width: none; }
   .ka-tab { grid-template-columns: minmax(0, 1fr); }

@@ -18,7 +18,7 @@ function KitchenAffairsBody({ tab, state, handlers }) {
   if (tab === "cellar") return <CellarTab state={state} onCellar={handlers.handleCellar} />;
   if (tab === "network") return <FoodNetworkTab state={state} handlers={handlers} />;
   if (tab === "pouch") return <PouchTab pouch={pouch} onCompost={handlers.handleCompost} onDarkCook={handlers.handleDarkCook} />;
-  return <ErrandTab view={errand} onFood={handlers.handleFoodNetwork} />;
+  return <ErrandTab view={errand} onFood={handlers.handleFoodNetwork} onErrandServe={handlers.handleErrandServe} />;
 }
 
 function KitchenAffairsTabs({ tab }) {

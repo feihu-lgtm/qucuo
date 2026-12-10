@@ -29,7 +29,7 @@ const PROBES = {
   collect: (s) => probeCollect(s),
   delegate: (s, p) => probeDelegate(s, p.budget),
   errandTake: (s, p) => probeErrandTake(s, p.errandId),
-  errandDeliver: (s, p) => probeErrandDeliver(s, { delegate: p.delegate === true }),
+  errandDeliver: (s, p) => probeErrandDeliver(s, { delegate: p.delegate === true, picks: p.picks }),
   errandReport: (s) => probeErrandReport(s),
   fireside: (s, p) => probeFireside(s, { guests: p.guests, dayKey: p.dayKey }),
 };
@@ -41,7 +41,7 @@ const SETTLES = {
   collect: (s) => settleCollect(s),
   delegate: (s, p) => settleDelegate(s, p.budget),
   errandTake: (s, p) => settleErrandTake(s, p.errandId),
-  errandDeliver: (s, p) => settleErrandDeliver(s, { delegate: p.delegate === true }),
+  errandDeliver: (s, p) => settleErrandDeliver(s, { delegate: p.delegate === true, picks: p.picks }),
   errandReport: (s) => settleErrandReport(s),
   fireside: (s, p) => settleFireside(s, { guests: p.guests, dayKey: p.dayKey }),
 };

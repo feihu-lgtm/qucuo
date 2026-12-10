@@ -6,13 +6,15 @@ import { mergeKitchenLineHandlers } from "./lineHandlers.js";
 import { useServeLineHandlers } from "./useServeLineHandlers.js";
 import { useSnackLineHandlers } from "./useSnackLineHandlers.js";
 import { useWorkshopLineHandlers } from "./useWorkshopLineHandlers.js";
+import { useErrandLineHandlers } from "./useErrandLineHandlers.js";
 
 export function useKitchenLineHandlers(buildingHandlers) {
   const serveHandlers = useServeLineHandlers();
   const snackHandlers = useSnackLineHandlers();
   const workshopHandlers = useWorkshopLineHandlers();
+  const errandHandlers = useErrandLineHandlers();
   return useMemo(
-    () => mergeKitchenLineHandlers(buildingHandlers, serveHandlers, snackHandlers, workshopHandlers),
-    [buildingHandlers, serveHandlers, snackHandlers, workshopHandlers],
+    () => mergeKitchenLineHandlers(buildingHandlers, serveHandlers, snackHandlers, workshopHandlers, errandHandlers),
+    [buildingHandlers, serveHandlers, snackHandlers, workshopHandlers, errandHandlers],
   );
 }
