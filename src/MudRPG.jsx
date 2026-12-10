@@ -1,10 +1,10 @@
-import React, { useRef, useEffect, useCallback, useMemo } from "react";
+import React, { lazy, Suspense, useRef, useEffect, useCallback, useMemo, useState } from "react";
 import {
   OVERLAY, openOverlay, useOverlay,
 } from "./store/uiStore.js";
 import { gameActions, gameStore, useGameStore } from "./store/gameStore.js";
 import { slimNpcForCache, normalizeRoomCache } from "./app/hooks/roomCacheRef.js";
-import { useSessionUi, setInputCapsule } from "./store/sessionUiStore.js";
+import { useSessionUi, setInputCapsule, setApiCfg } from "./store/sessionUiStore.js";
 import OverlayHost from "./ui/OverlayHost.jsx";
 import GameLayout from "./ui/GameLayout.jsx";
 import { useAutosave } from "./app/hooks/useAutosave.js";
@@ -42,7 +42,7 @@ import { useWorldRulesRunner } from "./app/hooks/useWorldRulesRunner.js";
 import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
-import { THEME_VARS, chromeBtn } from "./utils/theme.js";
+const ApiSetupStep = lazy(() => import("./ui/screens/ApiSetupStep.jsx"));
 
 export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings = false, onReturnToStart } = {}) {
   const bootedForSettingsRef = useRef(initialOpenSettings);
@@ -381,26 +381,27 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     onGameStarted: markGameStarted,
   });
   const apiReady = hasApiCredentials(apiCfg);
+  // 开局一条线：没配 API 就进来（且不是从首页点「设置」），先走接通说书人，接通后再进创角或读档
+  const [apiStepWalked] = useState(() => !initialOpenSettings && !hasApiCredentials(apiCfg));
+  const [apiStepOpen, setApiStepOpen] = useState(apiStepWalked);
   const returnToStart = useCallback(() => onReturnToStart?.(), [onReturnToStart]);
-  const overlayHost = <OverlayHost ctx={overlayCtx} apiReady={apiReady}
+  const overlayHost = <OverlayHost ctx={overlayCtx} apiReady={apiReady} apiStepWalked={apiStepWalked}
     onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart(); }} />;
   const layout = buildLayoutCtx({
     ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote,
   });
 
-  if (!apiReady) {
+  // 游戏中途在设置里清空了密钥：设置面板开着时照常留在面板里改，关掉后同样落到接通说书人（开着直到点接通，不随打字闪走）
+  if (!apiReady && !showSettings && !apiStepOpen) setApiStepOpen(true);
+  if (apiStepOpen) {
     return (
-      <div style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", padding: 24, textAlign: "center" }}>
-        <div>
-          <p style={{ color: "var(--red-soft)" }}>尚未配置 API 凭证</p>
-          <p>打开设置，填入 API Key 或导入 Vertex AI 的 ADC JSON 文件后即可开始游戏。</p>
-          <span onClick={() => openOverlay(OVERLAY.SETTINGS)} style={{ cursor: "pointer", color: "var(--accent)", padding: "6px 14px", background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0, display: "inline-block", marginTop: 10 }}>⚙ 打开设置</span>
-          <button type="button" onClick={returnToStart} style={{ ...chromeBtn(THEME_VARS), marginTop: 10, marginLeft: 8 }}>返回主菜单</button>
-        </div>
-        {overlayHost}
-      </div>
+      <Suspense fallback={null}>
+        <ApiSetupStep cfg={apiCfg} setCfg={(update) => dispatchCommand("settings", () => setApiCfg(update))}
+          newGame={apiStepWalked && initialLoadSlotId === "new"} onDone={() => setApiStepOpen(false)} onBack={returnToStart} />
+      </Suspense>
     );
   }
+  if (!apiReady) return <div className="character-create-root" data-theme="night">{overlayHost}</div>;
 
   if (showCharCreate || showOpening) return overlayHost;
 

@@ -11,6 +11,7 @@ import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.j
 import StatAllocator from "./StatAllocator.jsx";
 import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
+import EntrySteps from "./EntrySteps.jsx";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { readStartBgMode, startBgStyle } from "./startBgMode.js";
 import {
@@ -41,33 +42,8 @@ const GENDERS = [
   { value: "其他", label: "其他" },
 ];
 
-const STEPS = [
-  { id: "identity", label: "名号" },
-  { id: "appearance", label: "形貌" },
-  { id: "stats", label: "七维" },
-  { id: "skills", label: "武学" },
-];
-
-function StepBar({ step, onlyIdentity }) {
-  const items = onlyIdentity ? STEPS.slice(0, 1) : STEPS;
-  const at = items.findIndex((item) => item.id === step);
-  return (
-    <ol className="character-create-steps" aria-label="创角步骤">
-      {items.map((item, i) => (
-        <li
-          key={item.id}
-          className="character-create-step"
-          data-state={i < at ? "done" : i === at ? "current" : "todo"}
-          aria-current={i === at ? "step" : undefined}
-        >
-          {item.label}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export default function CharacterCreate({ onConfirm }) {
+// apiStepDone：本局开头刚走过接通说书人（ApiSetupStep），步骤栏把「说书人」排在线首，前后连成一条线
+export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
   // 待用主角卡：开始界面入册时若勾了「这张卡当我自己」，卡会存在这里等着。
   // 开局前是唯一能用它的时机——角色一旦创建，再导入就是覆盖了。
   const [pending, setPending] = useState(() => getPendingPlayerCard());
@@ -189,7 +165,7 @@ export default function CharacterCreate({ onConfirm }) {
       <div className={`character-create-card${step === "appearance" ? " character-create-card--wide" : ""}`} data-step={step}>
         <div className="character-create-title">初入江湖</div>
         <div className="character-create-sub">报上名号，方好行走曲措乡。</div>
-        <StepBar step={step} onlyIdentity={usingCard} />
+        <EntrySteps step={step} withApi={apiStepDone} onlyIdentity={usingCard} />
 
         {pending && step === "identity" && (
           <div className="character-create-cardbox">

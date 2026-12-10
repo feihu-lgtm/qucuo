@@ -1,9 +1,8 @@
 import React from "react";
 import {
   listConfigProfiles, saveConfigProfile, loadConfigProfile, deleteConfigProfile,
-  exportConfigProfiles, importConfigProfiles, migrateProvider,
-} from "../../../infra/apiConfig.js";
-import { getApiModel } from "../../../infra/apiModel.js";
+  exportConfigProfiles, importConfigProfiles, migrateProvider, getApiModel,
+} from "./apiKit.js";
 import { downloadText, pickTextFile, ts } from "./fileIo.js";
 import { Button, Panel } from "../../primitives/index.js";
 

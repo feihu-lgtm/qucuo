@@ -1,7 +1,7 @@
 import React from "react";
 import {
   API_TYPES, wordCountToMaxTokens, DEFAULT_INTENT_BUDGETS, DEFAULT_CALL_TOKEN_LIMITS, CALL_TOKEN_LIMIT_MAX,
-} from "../../../infra/apiConfig.js";
+} from "./apiKit.js";
 import { Button, FieldLabel } from "../../primitives/index.js";
 
 // API 配置 ·「篇幅与超时」组：超时、叙事字数、各意图篇幅、各类调用 token 上限、上下文窗口。

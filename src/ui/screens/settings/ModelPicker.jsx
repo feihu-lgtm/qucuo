@@ -1,5 +1,5 @@
 import React from "react";
-import { API_TYPES } from "../../../infra/apiConfig.js";
+import { API_TYPES } from "./apiKit.js";
 
 // 模型检测结果的展示块：错误行 + 可点选列表（原 api tab 里重复 3 份的同一结构）。
 // target 命中 modelPickerTarget 时才显示；shortHeader 用于意图行里的紧凑文案。

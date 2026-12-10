@@ -1,10 +1,8 @@
 import React from "react";
 import {
   testConnection, listModels, hasApiCredentials, importVertexCredential, isDefaultEndpoint,
-  migrateProvider, providerApiType, PROVIDERS,
-} from "../../../infra/apiConfig.js";
-import { classifyError } from "../../../utils/apiErrors.js";
-import { getApiModel } from "../../../infra/apiModel.js";
+  migrateProvider, providerApiType, PROVIDERS, probeConnection,
+} from "./apiKit.js";
 import { clearMemories } from "../../../infra/memoryStore.js";
 import ApiProviderSettings, { ApiSettingsGroup } from "../ApiProviderSettings.jsx";
 import ModelPicker from "./ModelPicker.jsx";
@@ -38,16 +36,9 @@ export default function ApiTab({
 
   const handleTest = async () => {
     setTestStatus("testing"); setTestMsg("");
-    const startedAt = Date.now();
-    try {
-      await testConnection(cfg);
-      setTestStatus("ok");
-      setTestMsg(`✓ 连通 · ${getApiModel(cfg)} · ${Date.now() - startedAt}ms`);
-    } catch (e) {
-      const { connection } = classifyError(e, { connection: true, apiKey: cfg.apiKey });
-      setTestStatus("error");
-      setTestMsg(`✕ ${connection.code} · ${connection.cause} · ${connection.fix}`);
-    }
+    const r = await probeConnection(cfg);
+    setTestStatus(r.ok ? "ok" : "error");
+    setTestMsg(r.ok ? `✓ 连通 · ${r.model} · ${r.ms}ms` : `✕ ${r.code} · ${r.cause} · ${r.fix}`);
   };
 
   const handleDetectModels = async (target = null) => {

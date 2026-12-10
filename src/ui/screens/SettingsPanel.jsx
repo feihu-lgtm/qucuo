@@ -1,6 +1,6 @@
 import { OVERLAY, closeOverlay, openOverlay } from "../../store/uiStore.js";
 import React, { useState } from "react";
-import { hasApiCredentials, listConfigProfiles } from "../../infra/apiConfig.js";
+import { hasApiCredentials, listConfigProfiles } from "./settings/apiKit.js";
 import { listSlots } from "../../infra/saves.js";
 import { countMemories } from "../../infra/memoryStore.js";
 import ModalShell from "../primitives/ModalShell.jsx";
