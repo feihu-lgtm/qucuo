@@ -57,10 +57,18 @@ describe("SettingsPanel provider models", () => {
     expect(html).toContain('id="api-provider"');
     expect(html).toContain('id="api-key"');
     expect(html).toContain('id="api-model"');
+    expect(html).toContain('id="api-cors-proxy"');
     expect(html).not.toContain('id="api-temperature"');
     expect(html).toContain("生成参数");
     expect(html).toContain("篇幅与超时");
     expect(html).toContain("配置管理");
+  });
+
+  it("displays configurable default CORS proxy directly on the API tab", () => {
+    const proxy = "https://argonmeow.online/cors-proxy/?url=";
+    const html = render({ provider: "anthropic", apiType: "anthropic", corsProxy: proxy }, "api");
+    expect(html).toContain('id="api-cors-proxy"');
+    expect(html).toContain(`value="${proxy}"`);
   });
 });
 

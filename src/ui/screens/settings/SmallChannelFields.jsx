@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { SMALL_CHANNEL_PROVIDERS, smallChannelOf, smallChannelReady } from "../../../content/smallChannel.js";
+import {
+  SMALL_CHANNEL_PROVIDERS, smallChannelOf, smallChannelReady, switchSmallChannelProvider,
+} from "../../../content/smallChannel.js";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./smallChannel.css";
 
@@ -23,15 +25,31 @@ const CHANNEL_GUIDE = Object.freeze({
     modelHint: "到 build.nvidia.com 的模型页复制模型 ID",
     note: "免费档只限速、不扣额度，但按英伟达条款只许用于开发、测试与学习。",
   },
+  custom: {
+    label: "自定义 OpenAI 兼容",
+    endpointHint: "完整地址（如 https://api.example.com/v1/chat/completions）或填到 /v1 自动补全",
+    keyHint: "填写该兼容接口的 API Key",
+    modelHint: "填写该接口支持的小模型名",
+    note: "支持任意 OpenAI 兼容协议接口；填到 /v1 会自动补 /chat/completions，其余地址原样发送。",
+  },
 });
 
+const EMPTY_TEST = Object.freeze({ state: "", text: "" });
+
 // 小模型渠道：双调用的听意与判定、回合记账、心账、事实摘要、盛事风声这些判断题改走这里，
-// 主叙事仍用上面的主配置。没选渠道或三样没填全，一律沿用主配置。
+// 主叙事仍用上面的主配置。没选渠道或必填项没填全，一律沿用主配置。
 export default function SmallChannelFields({ cfg, patch, onTest }) {
   const ch = smallChannelOf(cfg);
   const guide = CHANNEL_GUIDE[ch.provider];
-  const set = (fields) => patch({ smallChannel: { ...(cfg.smallChannel || {}), ...fields } });
-  const [test, setTest] = useState({ state: "", text: "" });
+  const [test, setTest] = useState(EMPTY_TEST);
+  const set = (fields) => {
+    setTest(EMPTY_TEST);
+    patch({ smallChannel: { ...(cfg.smallChannel || {}), ...fields } });
+  };
+  const selectProvider = (nextProvider) => {
+    setTest(EMPTY_TEST);
+    patch({ smallChannel: switchSmallChannelProvider(cfg.smallChannel, nextProvider) });
+  };
   const ready = smallChannelReady(cfg);
   const runTest = async () => {
     setTest({ state: "loading", text: "测试中……" });
@@ -50,14 +68,24 @@ export default function SmallChannelFields({ cfg, patch, onTest }) {
         密钥和模型名请自己填写；没选渠道或没填全时，这些调用沿用主配置。
       </div>
       <div className="small-channel-tabs" role="group" aria-label="小模型渠道">
-        <button type="button" className="api-generation-fields-1" data-on={!ch.provider} onClick={() => set({ provider: "" })}>沿用主配置</button>
+        <button type="button" className="api-generation-fields-1" data-on={!ch.provider} onClick={() => selectProvider("")}>沿用主配置</button>
         {SMALL_CHANNEL_PROVIDERS.map((id) => (
           <button key={id} type="button" className="api-generation-fields-1" data-on={ch.provider === id}
-            onClick={() => set({ provider: id })}>{CHANNEL_GUIDE[id].label}</button>
+            onClick={() => selectProvider(id)}>{CHANNEL_GUIDE[id].label}</button>
         ))}
       </div>
       {guide && (
         <>
+          {ch.provider === "custom" && (
+            <>
+              <FieldLabel as="label" htmlFor="small-channel-endpoint">API 地址（Endpoint）</FieldLabel>
+              <div className="small-channel-row">
+                <input id="small-channel-endpoint" className="ui-input"
+                  value={cfg.smallChannel?.endpoint || ""} placeholder={guide.endpointHint}
+                  onChange={(e) => set({ endpoint: e.target.value })} />
+              </div>
+            </>
+          )}
           <FieldLabel as="label" htmlFor="small-channel-key">API Key</FieldLabel>
           <div className="small-channel-row">
             <input id="small-channel-key" className="ui-input" type="password" autoComplete="off"
@@ -83,7 +111,11 @@ export default function SmallChannelFields({ cfg, patch, onTest }) {
               测试小模型渠道
             </Button>
           </div>
-          {!ready && <div className="small-channel-status">API Key 和模型名都填好后才生效。</div>}
+          {!ready && (
+            <div className="small-channel-status">
+              {ch.provider === "custom" ? "API 地址、API Key 和模型名都填好后才生效。" : "API Key 和模型名都填好后才生效。"}
+            </div>
+          )}
           {test.text && <div className="small-channel-status" data-state={test.state}>{test.text}</div>}
           {ready && !cfg.extractionEnabled && (
             <div className="small-channel-row">

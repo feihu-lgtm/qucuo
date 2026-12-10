@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DEFAULT_VERTEX_MODEL } from "../../content/apiModel.js";
 import { FieldLabel } from "../primitives/index.js";
 import { Button } from "../primitives/index.js";
@@ -40,10 +40,6 @@ export default function ApiProviderSettings({
   const vertex = provider.protocol === "vertex";
   const vertexModel = cfg.vertexModel ?? DEFAULT_VERTEX_MODEL;
   const preset = VERTEX_MODELS.some(([id]) => id === vertexModel) ? vertexModel : "";
-
-  useEffect(() => {
-    if (provider.corsProxyRequired && !String(cfg.corsProxy || "").trim()) setEndpointExpanded(true);
-  }, [cfg.provider]);
 
   function selectProvider(providerId) {
     const selected = providers[providerId];
@@ -140,18 +136,18 @@ export default function ApiProviderSettings({
               </div>
             </>
               )}
-              <label className="ui-field-label ui-field-label--block">CORS 代理地址（可选）</label>
-              <input id="api-cors-proxy" className="ui-input" value={cfg.corsProxy || ""} onChange={e => patch({ corsProxy: e.target.value })} placeholder="例如 https://your-proxy.com/?url=" />
-              <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3 }}>
-                如果目标 API 不支持浏览器直连（CORS 报错），可以填一个中转代理服务的地址前缀。
-              </div>
             </div>
           )}
           <FieldLabel>API Key</FieldLabel>
           <input id="api-key" className="ui-input" type="password" value={cfg.apiKey || ""} onChange={e => patch({ apiKey: e.target.value })} placeholder="sk-..." />
+          <label className="ui-field-label ui-field-label--block" htmlFor="api-cors-proxy">CORS 代理地址（可选）</label>
+          <input id="api-cors-proxy" className="ui-input" value={cfg.corsProxy || ""} onChange={e => patch({ corsProxy: e.target.value })} placeholder="例如 https://your-proxy.com/?url=" />
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3 }}>
+            如果目标 API 不支持浏览器直连（CORS 报错），可以填一个中转代理服务的地址前缀。
+          </div>
           {provider.corsProxyRequired && !String(cfg.corsProxy || "").trim() && (
             <div role="status" style={{ color: "var(--accent)", fontSize: "var(--fs-xs)", marginTop: 5 }}>
-              此厂商不允许浏览器直连，请在下方填 CORS 代理
+              此厂商不允许浏览器直连，请在上方填 CORS 代理
             </div>
           )}
         </>

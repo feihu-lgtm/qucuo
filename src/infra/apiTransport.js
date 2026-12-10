@@ -38,7 +38,8 @@ function stripAdditionalProperties(schema) {
 }
 
 export function withProxy(url, cfg) {
-  if (cfg.corsProxy) return cfg.corsProxy + encodeURIComponent(url);
+  const proxy = String(cfg?.corsProxy || "").trim();
+  if (proxy) return proxy + encodeURIComponent(url);
   if (typeof window !== "undefined" && window.location.hostname === "localhost") {
     return "/api/proxy?url=" + encodeURIComponent(url);
   }
