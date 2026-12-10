@@ -3,16 +3,9 @@
 //   2. 黄历按日翻阅对账：按日下拉选择或前后翻页，查看营收、待客、菜品清单与苏唐总评；
 //   3. 邀请闲坐与围炉夜话：挑选在场熟人邀坐围炉，展示可否开炉与已得线索；
 //   4. 点将明日：调用 updateSuTangDraft 写入世界.驻灶.draft，至多点将 3 位。
-// 零内联样式、零 emoji，颜色与字号全部取 tokens。
+// 零内联样式、零 emoji、零直连 domain/rules，颜色与字号全部取 tokens。
 import React, { useMemo, useState } from "react";
-import { ALMANAC_DAYS, ROUND_GUESTS, SERVICE } from "../../../domain/rules/kitchen/qizaoLedger.js";
-import { almanacSummary, pruneAlmanacPages } from "../../../domain/rules/kitchen/suTangRules.js";
-import { firesideLedgerOf } from "../../../domain/rules/kitchen/firesideClues.js";
-import { isNpcKnown } from "../../../domain/rules/npc/npcAwareness.js";
-import { dailyShopDayKey } from "../../../domain/rules/npc/dailyShop.js";
-import { stoveSessionView } from "../../../store/kitchen/stoveSessionView.js";
-import { suTangLedgerView } from "../../../store/kitchen/suTangView.js";
-import { presentGuestsOf, probeFireside } from "../../../store/kitchenView.js";
+import { almanacPanelView } from "../../../app/hooks/kitchen/useAlmanacLineHandlers.js";
 import { useKitchenState } from "./useKitchenMode.js";
 import { registerStoveMenuItem, registerStovePanel } from "./stoveRegistry.js";
 import "./almanacPanel.css";
@@ -25,12 +18,6 @@ export const ALMANAC_MENU_ITEM = Object.freeze({
   panel: "almanac",
 });
 
-const SERVICE_LABELS = Object.freeze({
-  [SERVICE.CLOSED]: "已打烊",
-  [SERVICE.OPEN]: "营业中",
-  [SERVICE.CLOSING]: "收尾中",
-});
-
 const FULL_SERVICE_LABELS = Object.freeze({
   prep: "代劳备餐",
   train: "指挥练外功",
@@ -38,18 +25,11 @@ const FULL_SERVICE_LABELS = Object.freeze({
 
 export function AlmanacPanel({ ctx }) {
   const state = useKitchenState();
-  const session = useMemo(() => stoveSessionView(state), [state]);
-  const su = useMemo(() => suTangLedgerView(state), [state]);
-  const pages = useMemo(() => pruneAlmanacPages(su.almanac).slice().reverse(), [su.almanac]);
-  const summary = useMemo(() => almanacSummary(su.almanac), [su.almanac]);
-  const firesideLedger = useMemo(() => firesideLedgerOf(state?.varTree), [state?.varTree]);
-  const firesideLast = useMemo(() => {
-    const raw = state?.varTree?.世界?.围炉夜话?.last;
-    return Array.isArray(raw) ? raw : [];
-  }, [state?.varTree]);
-
   const [selectedDay, setSelectedDay] = useState(null);
   const [invitees, setInvitees] = useState([]);
+
+  const view = useMemo(() => almanacPanelView(state, { invitees }), [state, invitees]);
+  const { pages, summary, roundGuests, almanacDays } = view;
 
   const activeIndex = useMemo(() => {
     if (!pages.length) return -1;
@@ -59,46 +39,22 @@ export function AlmanacPanel({ ctx }) {
   }, [pages, selectedDay]);
 
   const activePage = activeIndex >= 0 ? pages[activeIndex] : null;
-
-  const presentAcquaintances = useMemo(() => {
-    const present = presentGuestsOf(state).filter(
-      (n) => n?.name && n.gender !== "雄" && n.gender !== "雌" && isNpcKnown(state?.varTree || {}, n.name),
-    );
-    return present.map((n) => n.name);
-  }, [state]);
-
-  const draftCandidates = useMemo(() => {
-    const presentNames = presentGuestsOf(state)
-      .filter((n) => n?.name && n.gender !== "雄" && n.gender !== "雌")
-      .map((n) => n.name);
-    return [...new Set([...session.queue, ...presentNames, ...su.draft])];
-  }, [state, session.queue, su.draft]);
-
-  const validInvitees = useMemo(
-    () => invitees.filter((name) => presentAcquaintances.includes(name)).slice(0, ROUND_GUESTS),
-    [invitees, presentAcquaintances],
-  );
-
-  const dayKey = dailyShopDayKey();
-  const firesideProbe = useMemo(
-    () => probeFireside(state, { guests: validInvitees.length ? validInvitees : undefined, dayKey }),
-    [state, validInvitees, dayKey],
-  );
+  const serviceLabel = view.serviceOpen ? "营业中" : view.serviceClosing ? "收尾中" : "已打烊";
 
   const toggleInvitee = (name) => {
     setInvitees((prev) => {
-      const cleaned = prev.filter((n) => presentAcquaintances.includes(n));
+      const cleaned = prev.filter((n) => view.presentAcquaintances.includes(n));
       if (cleaned.includes(name)) return cleaned.filter((n) => n !== name);
-      if (cleaned.length >= ROUND_GUESTS) return cleaned;
+      if (cleaned.length >= roundGuests) return cleaned;
       return [...cleaned, name];
     });
   };
 
   const toggleDraft = (name) => {
-    const current = su.draft;
+    const current = view.draft;
     const next = current.includes(name)
       ? current.filter((n) => n !== name)
-      : [...current, name].slice(0, ROUND_GUESTS);
+      : [...current, name].slice(0, roundGuests);
     ctx?.handlers?.handleAlmanacDraft?.(next);
   };
 
@@ -109,8 +65,8 @@ export function AlmanacPanel({ ctx }) {
 
   const handleFireside = () => {
     ctx?.handlers?.handleAlmanacFireside?.({
-      guests: validInvitees.length ? validInvitees : undefined,
-      dayKey,
+      guests: view.validInvitees.length ? view.validInvitees : undefined,
+      dayKey: view.dayKey,
     });
   };
 
@@ -120,7 +76,7 @@ export function AlmanacPanel({ ctx }) {
         <h3 className="km-sec-label">
           收功与对账总览
           <span className="km-sec-sub">
-            {SERVICE_LABELS[session.service] || "已打烊"} · 留存 {summary.days} / {ALMANAC_DAYS} 日
+            {serviceLabel} · 留存 {summary.days} / {almanacDays} 日
           </span>
         </h3>
         <div className="alm-summary">
@@ -151,7 +107,7 @@ export function AlmanacPanel({ ctx }) {
         </h3>
         {!activePage ? (
           <p className="km-empty">
-            黄历尚无记页。打烊收功后，苏唐会在此记下当日营收、菜品与总评（留存最近 {ALMANAC_DAYS} 日）。
+            黄历尚无记页。打烊收功后，苏唐会在此记下当日营收、菜品与总评（留存最近 {almanacDays} 日）。
           </p>
         ) : (
           <>
@@ -221,23 +177,23 @@ export function AlmanacPanel({ ctx }) {
       <section className="km-sec" aria-label="邀请闲坐与围炉">
         <h3 className="km-sec-label">
           邀请闲坐与围炉
-          <span className="km-sec-sub">已听线索 {firesideLedger.told.length} 条</span>
+          <span className="km-sec-sub">已听线索 {view.firesideToldCount} 条</span>
         </h3>
-        {presentAcquaintances.length === 0 ? (
+        {view.presentAcquaintances.length === 0 ? (
           <p className="km-empty">眼下灶房里没有在场的熟人可邀闲坐。</p>
         ) : (
           <>
-            <div className="km-sub">点选要邀来围炉闲坐的熟人（至多 {ROUND_GUESTS} 位；不选则邀全部在场熟人）：</div>
+            <div className="km-sub">点选要邀来围炉闲坐的熟人（至多 {roundGuests} 位；不选则邀全部在场熟人）：</div>
             <div className="alm-tags">
-              {presentAcquaintances.map((name) => {
-                const picked = validInvitees.includes(name);
+              {view.presentAcquaintances.map((name) => {
+                const picked = view.validInvitees.includes(name);
                 return (
                   <button
                     key={name}
                     type="button"
                     className="alm-tag"
                     aria-pressed={picked}
-                    disabled={!picked && validInvitees.length >= ROUND_GUESTS}
+                    disabled={!picked && view.validInvitees.length >= roundGuests}
                     onClick={() => toggleInvitee(name)}
                   >
                     {name}{picked ? " · 已邀" : ""}
@@ -251,14 +207,14 @@ export function AlmanacPanel({ ctx }) {
           <button
             type="button"
             className="km-btn"
-            disabled={!firesideProbe.pass}
+            disabled={!view.firesideProbe.pass}
             onClick={handleFireside}
           >
             邀人围炉闲坐
           </button>
-          {!firesideProbe.pass && <span className="km-note">{firesideProbe.refuse}</span>}
+          {!view.firesideProbe.pass && <span className="km-note">{view.firesideProbe.refuse}</span>}
         </div>
-        {firesideLast.map((c) => (
+        {view.firesideLast.map((c) => (
           <div key={c.id} className="alm-clue">
             {c.type === "锅具下落"
               ? `锅具「${c.name}」（${c.quality}品）：${c.place}，${c.how}`
@@ -270,21 +226,21 @@ export function AlmanacPanel({ ctx }) {
       <section className="km-sec" aria-label="点将明日">
         <h3 className="km-sec-label">
           点将明日
-          <span className="km-sec-sub">{su.draft.length} / {ROUND_GUESTS} 位</span>
+          <span className="km-sec-sub">{view.draft.length} / {roundGuests} 位</span>
         </h3>
-        {draftCandidates.length === 0 ? (
+        {view.draftCandidates.length === 0 ? (
           <p className="km-empty">暂无可点将的食客。迎客或有熟人在场时可在此点将明日优先入座。</p>
         ) : (
           <div className="alm-tags">
-            {draftCandidates.map((name) => {
-              const drafted = su.draft.includes(name);
+            {view.draftCandidates.map((name) => {
+              const drafted = view.draft.includes(name);
               return (
                 <button
                   key={name}
                   type="button"
                   className="alm-tag"
                   aria-pressed={drafted}
-                  disabled={!drafted && su.draft.length >= ROUND_GUESTS}
+                  disabled={!drafted && view.draft.length >= roundGuests}
                   onClick={() => toggleDraft(name)}
                 >
                   {name}{drafted ? " · 已点将" : ""}
@@ -295,9 +251,9 @@ export function AlmanacPanel({ ctx }) {
         )}
         <div className="alm-actions">
           <span className="km-note">
-            明日名单：{su.draft.length ? su.draft.join("、") : "未点将"}
+            明日名单：{view.draft.length ? view.draft.join("、") : "未点将"}
           </span>
-          {su.draft.length > 0 && (
+          {view.draft.length > 0 && (
             <button
               type="button"
               className="km-link"

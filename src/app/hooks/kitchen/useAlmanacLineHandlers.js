@@ -6,16 +6,18 @@ import { useCallback, useEffect, useMemo } from "react";
 import { applyResult } from "../../../features/run.js";
 import { featureCtx } from "../../runtime/gameRuntime.js";
 import { gameStore } from "../../../store/gameStore.js";
-import { KITCHEN_EVENTS, ROUND_GUESTS } from "../../../domain/rules/kitchen/qizaoLedger.js";
-import { recordAlmanacPage, updateSuTangDraft } from "../../../domain/rules/kitchen/suTangRules.js";
+import { ALMANAC_DAYS, KITCHEN_EVENTS, ROUND_GUESTS, SERVICE } from "../../../domain/rules/kitchen/qizaoLedger.js";
+import { almanacSummary, pruneAlmanacPages, recordAlmanacPage, updateSuTangDraft } from "../../../domain/rules/kitchen/suTangRules.js";
+import { firesideLedgerOf } from "../../../domain/rules/kitchen/firesideClues.js";
 import { SU_TANG_MOODS, suTangMoodOf } from "../../../domain/rules/companion/suTangKitchen.js";
 import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
 import { cookLedgerOf } from "../../../domain/rules/economy/cookArt.js";
 import { dailyShopDayKey } from "../../../domain/rules/npc/dailyShop.js";
+import { isNpcKnown } from "../../../domain/rules/npc/npcAwareness.js";
 import { stoveSessionView } from "../../../store/kitchen/stoveSessionView.js";
 import { suTangLedgerView } from "../../../store/kitchen/suTangView.js";
 import { serveLedgerView } from "../../../store/kitchen/serveView.js";
-import { kitchenModeView, probeFireside, settleFireside } from "../../../store/kitchenView.js";
+import { kitchenModeView, presentGuestsOf, probeFireside, settleFireside } from "../../../store/kitchenView.js";
 
 const SUTANG_LOG_CHANNEL = "sutang";
 const listenersByType = new Map();
@@ -90,6 +92,48 @@ function collectRoundStats(state, day, venueId) {
     revenue: roundLog.length > 0 && logRevenue > 0 ? logRevenue : nonNegInt(mode.earningsToday),
     dishes,
     snacksUsed: logSnacks,
+  };
+}
+
+/**
+ * 纯函数：为 AlmanacPanel 拼装一帧只读视图数据，避免 JSX 直连 domain/rules。
+ */
+export function almanacPanelView(state, { invitees = [], dayKey = dailyShopDayKey() } = {}) {
+  const session = stoveSessionView(state);
+  const su = suTangLedgerView(state);
+  const pages = pruneAlmanacPages(su.almanac).slice().reverse();
+  const summary = almanacSummary(su.almanac);
+  const firesideLedger = firesideLedgerOf(state?.varTree);
+  const rawLast = state?.varTree?.世界?.围炉夜话?.last;
+  const firesideLast = Array.isArray(rawLast) ? rawLast : [];
+  const present = presentGuestsOf(state).filter((n) => n?.name && n.gender !== "雄" && n.gender !== "雌");
+  const presentAcquaintances = present
+    .filter((n) => isNpcKnown(state?.varTree || {}, n.name))
+    .map((n) => n.name);
+  const draftCandidates = [...new Set([...session.queue, ...present.map((n) => n.name), ...su.draft])];
+  const validInvitees = (Array.isArray(invitees) ? invitees : [])
+    .filter((name) => presentAcquaintances.includes(name))
+    .slice(0, ROUND_GUESTS);
+  const firesideProbe = probeFireside(state, {
+    guests: validInvitees.length ? validInvitees : undefined,
+    dayKey,
+  });
+  return {
+    service: session.service,
+    serviceOpen: session.service === SERVICE.OPEN,
+    serviceClosing: session.service === SERVICE.CLOSING,
+    almanacDays: ALMANAC_DAYS,
+    roundGuests: ROUND_GUESTS,
+    pages,
+    summary,
+    draft: su.draft,
+    draftCandidates,
+    presentAcquaintances,
+    validInvitees,
+    dayKey,
+    firesideProbe,
+    firesideToldCount: firesideLedger.told.length,
+    firesideLast,
   };
 }
 
