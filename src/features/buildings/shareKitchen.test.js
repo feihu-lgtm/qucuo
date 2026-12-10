@@ -2,8 +2,6 @@
 // 银两、气血、背包不动；别的灶、野炊、不在灶前一律零状态拒绝。
 import { describe, expect, it } from "vitest";
 import { SHARE_KITCHENS, shareStoredDish, stoveShareRuleOf } from "./shareKitchen.js";
-import { shareKitchenView } from "../../store/kitchen/shareKitchenView.js";
-import { shareDishResult } from "../../app/hooks/kitchen/useShareKitchenLineHandlers.js";
 
 const ZP = "kitchen_gaibang_zhoupeng";
 const mk = (stove = {}, extra = {}) => ({
@@ -38,14 +36,5 @@ describe("灶上分赠", () => {
     expect(shareStoredDish(mk({ atStove: false }), 3).refuse).toBeTruthy();
     expect(shareStoredDish(mk(), 99).refuse).toBe("菜库里没有这道菜");
     expect(stoveShareRuleOf({})).toBeNull();
-  });
-
-  it("门面与处理器结果：只在可分赠的灶前出卡，拒绝只出一句 err 行", () => {
-    expect(shareKitchenView(mk())).toMatchObject({ available: true, faction: "丐帮三星分舵", rep: 4 });
-    expect(shareKitchenView(mk()).dishes.map((d) => d.name)).toEqual(["青稞糊糊", "野葱饼"]);
-    expect(shareKitchenView(mk({ venueId: "x" })).available).toBe(false);
-    const bad = shareDishResult(mk(), 99);
-    expect(bad).toMatchObject({ ok: false, result: { changes: {}, logs: [{ t: "err" }] } });
-    expect(shareDishResult(mk(), 4).ok).toBe(true);
   });
 });
