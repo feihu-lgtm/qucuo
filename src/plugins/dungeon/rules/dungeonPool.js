@@ -143,24 +143,34 @@ const SQUAD_IDENTITY = (r) => (r < 0.5 ? "roamer" : r < 0.75 ? "treasureGuard" :
 export function rollDungeonDiveSquad(districtKey, seed, {
   targetCount = 8,
   excludedNames = [],
+  localWandererNames = [],
+  occupiedNames = [],
   mapRooms = {},
   anchor,
   bossRoom,
 } = {}) {
   const config = DUNGEON_DISTRICTS_ALL[districtKey] || {};
   const rng = seededRand(0, `diveSquad|${districtKey}|${seed}`);
-  const excluded = new Set(excludedNames);
+  const excluded = new Set([...excludedNames, ...occupiedNames]);
+  const localSet = new Set(localWandererNames);
   const near = getNearbyDistricts(config.outerDistrict);
   const minCount = Math.max(1, targetCount - 1);
   const maxCount = Math.max(minCount, targetCount + 1);
 
   const candidates = FULL_POOL
     .filter((adv) => !excluded.has(adv.name) && !excluded.has(adv.id))
-    .map((adv) => ({ adv, prob: calcAdventurerDiveProb(adv, config, { nearbyDistricts: near }) }));
+    .map((adv) => ({
+      adv,
+      prob: calcAdventurerDiveProb(adv, config, { nearbyDistricts: near }),
+      checkedIn: localSet.has(adv.name),
+    }));
 
-  const chosen = [];
+  // X4：游走侠客正好在本据点的优先就地签入（上限 maxCount），剩余名额按原概率池补齐
+  const localChosen = candidates.filter((item) => item.checkedIn).slice(0, maxCount);
+  const chosen = [...localChosen];
   const rest = [];
   for (const item of candidates) {
+    if (item.checkedIn) continue;
     if (rng() < item.prob) chosen.push(item);
     else rest.push(item);
   }
@@ -168,10 +178,10 @@ export function rollDungeonDiveSquad(districtKey, seed, {
     chosen.push(pickWeightedOne(rest, rng));
   }
   if (chosen.length > maxCount) {
-    const trimmed = [];
-    const pool = chosen.slice();
-    while (trimmed.length < maxCount && pool.length) {
-      trimmed.push(pickWeightedOne(pool, rng));
+    const trimmed = [...localChosen];
+    const nonLocal = chosen.filter((item) => !item.checkedIn);
+    while (trimmed.length < maxCount && nonLocal.length) {
+      trimmed.push(pickWeightedOne(nonLocal, rng));
     }
     chosen.length = 0;
     chosen.push(...trimmed);
@@ -194,7 +204,7 @@ export function rollDungeonDiveSquad(districtKey, seed, {
   };
 
   const usedRooms = new Set();
-  return chosen.map(({ adv }, i) => {
+  return chosen.map(({ adv, checkedIn }, i) => {
     const identity = i === 0 ? "roamer" : i === 1 ? "hiddenHireable" : SQUAD_IDENTITY(rng());
     return {
       advId: adv.id,
@@ -209,6 +219,95 @@ export function rollDungeonDiveSquad(districtKey, seed, {
       recruited: false,
       met: false,
       cooldownStep: 0,
+      checkedIn: Boolean(checkedIn),
     };
   });
+}
+
+/**
+ * 复用 7 天地宫世界时重校验冒险者名单：
+ * - 剔除已入队（excludedNames）或已被他处副本占用（occupiedNames）的成员；
+ * - 已在名单中的本地游走侠客补标 checkedIn: true；
+ * - 新抵达本据点的本地游走侠客就地签入（优先补空位，满员时仅替换未照面且非本地的非入队成员），
+ *   完整保留既有成员的 currentRoom / met / alive / recruited 与地图探索进度。
+ * 无变更时原样返回 prevAdventurers 引用。
+ */
+export function revalidateDungeonSquad(prevAdventurers, {
+  districtKey = "",
+  seed = "",
+  targetCount = 8,
+  excludedNames = [],
+  localWandererNames = [],
+  occupiedNames = [],
+  mapRooms = {},
+  anchor,
+  bossRoom,
+} = {}) {
+  if (!Array.isArray(prevAdventurers)) return prevAdventurers;
+  const blocked = new Set([...excludedNames, ...occupiedNames]);
+  const localSet = new Set(localWandererNames);
+  const maxCount = Math.max(1, targetCount + 1);
+  let changed = false;
+
+  const kept = [];
+  for (const member of prevAdventurers) {
+    if (blocked.has(member.name) || blocked.has(member.advId)) {
+      changed = true;
+      continue;
+    }
+    const shouldCheckIn = localSet.has(member.name);
+    if (shouldCheckIn && !member.checkedIn) {
+      kept.push({ ...member, checkedIn: true });
+      changed = true;
+    } else {
+      kept.push(member);
+    }
+  }
+
+  const presentNames = new Set(kept.map((m) => m.name));
+  const missingLocals = localWandererNames
+    .filter((name) => !presentNames.has(name) && !blocked.has(name))
+    .map((name) => FULL_POOL.find((adv) => adv.name === name))
+    .filter(Boolean);
+
+  if (missingLocals.length) {
+    const rng = seededRand(0, `revalidateSquad|${districtKey}|${seed}`);
+    const allRoomNames = Object.keys(mapRooms).filter((n) => n !== anchor && n !== bossRoom);
+    const usedRooms = new Set(kept.map((m) => m.currentRoom).filter(Boolean));
+    const pickRoom = () => {
+      const free = allRoomNames.filter((n) => !usedRooms.has(n));
+      const pool = free.length ? free : (allRoomNames.length ? allRoomNames : [anchor || ""]);
+      const chosen = pool[Math.floor(rng() * pool.length) % pool.length];
+      usedRooms.add(chosen);
+      return chosen;
+    };
+    for (const adv of missingLocals) {
+      let replaceIdx = -1;
+      if (kept.length >= maxCount) {
+        replaceIdx = kept.findIndex((m) => !m.checkedIn && !m.met && !m.recruited && m.alive !== false);
+        if (replaceIdx === -1) break;
+      }
+      const identity = SQUAD_IDENTITY(rng());
+      const entry = {
+        advId: adv.id,
+        name: adv.name,
+        title: adv.title,
+        faction: adv.faction,
+        levelCap: adv.levelCap ?? 2,
+        identity,
+        roomRole: ROOM_ROLE[identity] || "any",
+        currentRoom: replaceIdx !== -1 ? kept[replaceIdx].currentRoom : pickRoom(),
+        alive: true,
+        recruited: false,
+        met: false,
+        cooldownStep: 0,
+        checkedIn: true,
+      };
+      if (replaceIdx !== -1) kept[replaceIdx] = entry;
+      else kept.push(entry);
+      changed = true;
+    }
+  }
+
+  return changed ? kept : prevAdventurers;
 }

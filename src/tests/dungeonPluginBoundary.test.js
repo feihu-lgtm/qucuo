@@ -57,6 +57,8 @@ const PLUGIN_CORE_DEPS = [
   // LORE-1c 动态化：在世可用滤上移到 npc/ 叶模块（lore 与 dungeon 共用同一口径，防 core→plugin 越界），
   // dungeon 侧原文件转为纯转口；契约性新增在此申报。
   "domain/rules/npc/ceremonyNpcAvailable.js",
+  // X4 副本人物隔离（交接文档 X4）：进副本时按游走册就地签入、外层占用锁，地宫开图须读这两处
+  "domain/rules/npc/ocWander.js", "domain/rules/npc/dungeonOccupancy.js",
   // LORE-1c 动态化：宿敌行刺候选扫描抽为 nemesis/ 叶模块（lore 截杀组队与 feastClimax 压轴同源），
   // feastClimax 保留转口；契约性新增在此申报。
   "domain/rules/nemesis/nemesisAssassins.js",

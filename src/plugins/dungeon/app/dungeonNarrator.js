@@ -9,6 +9,13 @@ import { sessionUiStore } from "../../../store/sessionUiStore.js";
 import { gameStore } from "../../../store/gameStore.js";
 import { activeCompanion } from "../../../domain/rules/companion/companion.js";
 import { beatCueFor } from "./beatCues.js";
+import { registerDungeonWorldContextReader } from "../rules/mapRun.js";
+
+// X4：把生产 store 游走册与副本占用上下文挂入 ensureDungeonWorld，地宫入口无需改 UI 即可就地优先签入。
+registerDungeonWorldContextReader(() => ({
+  ...gameStore.getState(),
+  dungeonShell: sessionUiStore.getState().dungeonShell ?? null,
+}));
 
 const webAi = createWebAi();
 
