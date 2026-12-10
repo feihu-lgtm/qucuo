@@ -177,3 +177,13 @@ describe("处理器合并", () => {
     expect(Object.keys(merged)).toEqual(["handleCook", "handleSnackPrepare", "handleCookFire", "handleCookDishUse"]);
   });
 });
+
+describe("仙品菜记流光（档位改名 · 第六档流光）", () => {
+  it("withDishGlow 只改菜库里那一条的 glow 键；没有流光原样返回", async () => {
+    const { withDishGlow } = await import("./useCookLineHandlers.js");
+    const changes = { varTree: (vt) => ({ ...vt, 世界: { 驻灶: { dishStore: [{ seq: 1, name: "甲" }, { seq: 2, name: "乙" }] } } }) };
+    const out = withDishGlow(changes, 2, { h: 9, o: 9, d: "v", t: 3 });
+    expect(out.varTree({}).世界.驻灶.dishStore).toEqual([{ seq: 1, name: "甲" }, { seq: 2, name: "乙", glow: { h: 9, o: 9, d: "v", t: 3 } }]);
+    expect(withDishGlow(changes, 2, null)).toBe(changes);
+  });
+});

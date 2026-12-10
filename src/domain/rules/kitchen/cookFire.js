@@ -5,6 +5,7 @@
 //   cookPracticeLine / cookDoneLine  主栏两行系统事实（只记事实，不写正文）
 // 全确定性，零 AI、零 UI、零存档写入；评分与入库仍只走 cookDish.js。
 import { techniqueArtKeys } from "./culinaryArts.js";
+import { parseGlowMark } from "../../data/items/tierGlow.js";
 
 export const COOK_INTENT_VERBS = Object.freeze(["做", "炒", "炖", "烤", "蒸", "腌", "来一", "整一"]);
 export const DISH_NAME_MIN = 2;
@@ -57,7 +58,9 @@ export function extractCookMarks(text) {
   if (suHit) src = src.replace(suHit[0], "");
   const prose = src.replace(ANY_MARK_RE, "").replace(/⟦[^⟧]*$/, "").replace(/\n{3,}/g, "\n\n").trim();
   const note = suHit ? suHit[1].replace(/\s+/g, " ").trim() : "";
-  return { dishName: nameHit ? cleanDishName(nameHit[1]) : null, suTangNote: note || null, prose };
+  // ⟦流光：…⟧ 四个数越界或缺项一律作废（返回 null），由界面按菜名散列兜底
+  const glow = parseGlowMark(text);
+  return { dishName: nameHit ? cleanDishName(nameHit[1]) : null, suTangNote: note || null, prose, ...(glow ? { glow } : {}) };
 }
 
 // FNV-1a 32 位：同一输入恒得同一份数，不吃 Math.random

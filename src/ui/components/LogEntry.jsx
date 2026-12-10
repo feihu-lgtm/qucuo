@@ -29,6 +29,12 @@ function withTierNames(text, baseColor, index, key) {
   });
 }
 
+// 单独一个名字（如新人物出现行）：在索引里就按档上色，不在就原样
+function tierLabel(name, index) {
+  const hit = index?.byName?.get(name);
+  return hit ? <TierName tier={hit.tier} glow={hit.glow} mark={hit.mark}>{name}</TierName> : name;
+}
+
 function renderMixed(text, baseColor, isDayMode, tierIndex = null) {
   if (!text) return text;
   const dialogueColor = isDayMode ? DIALOGUE_COLOR.day : DIALOGUE_COLOR.night;
@@ -377,8 +383,8 @@ export default function LogEntry({
       <>
         ※ 新人物出现{" "}
         {onOpenNpc
-          ? <button type="button" className="log-npc-name log-npc-link" onClick={() => onOpenNpc(newFace[1])}>{newFace[1]}</button>
-          : <span className="log-npc-name">{newFace[1]}</span>}
+          ? <button type="button" className="log-npc-name log-npc-link" onClick={() => onOpenNpc(newFace[1])}>{tierLabel(newFace[1], tierIndex)}</button>
+          : <span className="log-npc-name">{tierLabel(newFace[1], tierIndex)}</span>}
         <span className="log-fact-note">（{newFace[2]}）</span>
       </>
     )
@@ -389,7 +395,7 @@ export default function LogEntry({
         })()
       : isRoom && displayText.trim()
         ? `— ${displayText.trim()} —`
-        : displayText;
+        : withTierNames(displayText, color, tierIndex, "f");
 
   return (
     <div className={cls} style={{ color }}>

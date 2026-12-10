@@ -90,3 +90,18 @@ describe("菜库同名菜叠份数", () => {
     expect(res.store.map((d) => d.by)).toEqual(["玩家", "苏唐"]);
   });
 });
+
+describe("仙品流光标记（档位改名 · 第六档流光）", () => {
+  it("extractCookMarks 交出合规的流光四个数并从正文剥掉，格式不对不带 glow 键", async () => {
+    const { extractCookMarks } = await import("./cookFire.js");
+    const out = extractCookMarks("汤色如金。\n⟦菜名：雪鸡金汤⟧\n⟦流光：20,30,放射,4⟧");
+    expect(out.glow).toEqual({ h: 20, o: 30, d: "r", t: 4 });
+    expect(out.prose).toBe("汤色如金。");
+    expect(extractCookMarks("汤色如金。⟦流光：99,30,放射,4⟧").glow ?? null).toBeNull();
+  });
+  it("菜库条目保留 glow 键，没有就不带", async () => {
+    const { normalizeDishEntry } = await import("./qizaoLedger.js");
+    expect(normalizeDishEntry({ seq: 1, name: "x", glow: { h: 1, o: 2, d: "h", t: 3 } }).glow).toEqual({ h: 1, o: 2, d: "h", t: 3 });
+    expect("glow" in normalizeDishEntry({ seq: 1, name: "x" })).toBe(false);
+  });
+});
