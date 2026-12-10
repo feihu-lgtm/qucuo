@@ -19,7 +19,8 @@ vi.mock("../../engine/playTurn.js", async (importOriginal) => ({
   ...await importOriginal(),
   playTurn: vi.fn(),
 }));
-vi.mock("../../features/npc/companionChatter.js", () => ({
+vi.mock("../../features/npc/companionChatter.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   companionChatterTick: vi.fn(() => Promise.resolve(null)),
 }));
 
