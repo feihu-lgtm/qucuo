@@ -19,11 +19,13 @@ import { closeStovePanel, openStovePanel, stoveUi, useStoveUi } from "./stoveUi.
 import { StoveDropdown, StoveLedger, StoveMenu, StoveMobileBar, SuTangCard, SuTangLog, SUTANG_CHANNEL, runMenuItem } from "./StoveParts.jsx";
 import { registerInterimStoveEntries } from "./interimEntries.jsx";
 import { registerSnackStoveEntry } from "../SnackPanel.jsx";
+import { registerCookStoveEntries } from "../cook/CookPanel.jsx";
 import "../kitchenMode.css";
 import "./stoveShell.css";
 
 registerInterimStoveEntries();
 registerSnackStoveEntry();
+registerCookStoveEntries();
 
 function useStoveShellView() {
   const state = useKitchenState();

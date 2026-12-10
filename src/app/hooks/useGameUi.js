@@ -255,6 +255,18 @@ function dungeonRouteOf(input) {
   }
 }
 
+// 起灶输入路由（QZ-2.4，主厨面板登记到 sessionUiStore.stoveTextRouter）：说的是要做哪道菜就直接开面板备料，
+// 路由自己判断人在不在灶前；出错一律退回普通回合。
+function stoveRouteOf(input) {
+  const router = sessionUiStore.getState().stoveTextRouter;
+  if (typeof router !== "function" || !String(input || "").trim()) return null;
+  try {
+    return router(input) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function createInputKeyHandler({
   composingRef, interactMode, sendPigeonLetter, pigeonTarget, input, act,
   cmdHistory, histIdx, setHistIdx, setInput,
@@ -303,6 +315,7 @@ export function createInputKeyHandler({
     if (interactMode === "pigeon") { sendPigeonLetter(pigeonTarget, input, { channel: "pigeon" }); return; }
     // 地宫共屏：活跃探索中先交地宫屏注册的路由——命中确定性机关/动作即本地裁决；
     // 未命中则照常走主回合 act，但带上地宫上下文 forcedEvent，免得说书人以为人还在外城大街。
+    if (stoveRouteOf(input)?.handled) { setInput(""); return; }
     const dungeonRoute = dungeonRouteOf(input);
     if (dungeonRoute?.handled) { setInput(""); return; }
     if (dungeonRoute?.forcedEvent) { act(input, [], { forcedEvent: dungeonRoute.forcedEvent, dungeonScene: true }); return; }
