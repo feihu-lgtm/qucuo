@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { withNewRunId } from "../../utils/runId.js";
 import { createAutosaveScheduler, noteAutosaveSaved, resetAutosaveProgress, getRoundsSinceLastSave, getPlayedThisSession, notePlayed } from "../../features/autosaveScheduler.js";
 import { snapshotFromStore } from "../../store/persist.js";
 import { setRngState } from "../../utils/rng.js";
@@ -311,7 +312,7 @@ export function useAutosave({
       setInnerRoomName(hasInnerMap(p.room.name) ? getDistrictAnchor(p.room.name) : null);
       setMapData({ [p.room.name]: { x: 0, y: 0 } });
       setNarrator(initialNarratorState());
-      setVarTree(prev => seedKnowledge(prev, p.知识基底, 0)); // 换预设开新局也灌基底（registerFact 幂等）
+      setVarTree(prev => withNewRunId(seedKnowledge(prev, p.知识基底, 0))); // 换预设开新局也灌基底（registerFact 幂等），并换新局号
       setCompanionState(initCompanionState()); // 新开局重置雪豹解锁/出战状态，不带上一局的伙伴进度
       setNpcState({}); // 新开局清空 NPC 随身交易账，不带上一局的买卖记录
       setRoomCache({ [p.room.name]: { items: [...p.room.items], npcs: [...p.room.npcs] } });
