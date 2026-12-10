@@ -29,3 +29,54 @@ export function projectedRunningFeasts(varTree, elapsed) {
   }
   return count;
 }
+
+// 婚丧嫁娶频率护栏：同一据点一个月（30 天）内合计最多办 1 场红白喜事（成亲/白事/寿宴/开业/比武招亲/满月酒）。
+// 厨艺大赛（cookoff）与玩家一生一次的拜师/出师席（baishi/chushi）不计入此据点月限。
+export const DISTRICT_CEREMONY_COOLDOWN_DAYS = 30;
+const NON_RED_WHITE_KINDS = new Set(["cookoff", "baishi", "chushi"]);
+
+export function ceremonyDayOf(id, c) {
+  if (Number.isFinite(c?.cast?.day)) return Math.floor(c.cast.day);
+  if (Number.isFinite(c?.cast?.deathDay)) return Math.floor(c.cast.deathDay);
+  if (Number.isFinite(c?.cast?.invitation?.day)) return Math.floor(c.cast.invitation.day);
+  const m = String(id || "").match(/_(\d+)$/);
+  if (m) return Number(m[1]);
+  if (Number.isFinite(c?.clock?.startHour)) return Math.floor(c.clock.startHour / 24);
+  if (Number.isFinite(c?.clock?.hour)) return Math.floor(c.clock.hour / 24);
+  return null;
+}
+
+export function districtHasRecentCeremony(varTree, district, day, cooldownDays = DISTRICT_CEREMONY_COOLDOWN_DAYS) {
+  if (!district) return false;
+  for (const [id, c] of Object.entries(varTree?.世界?.盛事 || {})) {
+    if (!c || c?.cast?.district !== district) continue;
+    const kind = c?.cast?.kind;
+    if (kind && NON_RED_WHITE_KINDS.has(kind)) continue;
+    if (c.status === "running") return true;
+    const evDay = ceremonyDayOf(id, c);
+    if (evDay != null && day >= evDay && day - evDay < cooldownDays) return true;
+  }
+  return false;
+}
+
+// 已在婚账成过亲的人物名集合（无论喜宴在办还是已散席），防止同一 NPC 反复成亲或再去比武招亲。
+export function marriedNamesOf(varTree) {
+  const out = new Set();
+  for (const [id, c] of Object.entries(varTree?.世界?.盛事 || {})) {
+    if (!String(id).startsWith("wedding_") && c?.cast?.kind !== "wedding") continue;
+    for (const name of c?.cast?.couple || []) if (name) out.add(name);
+  }
+  return out;
+}
+
+// 同一主角在冷却期内不重复办同类型变体盛事（如寿宴一年最多一次，开业/招亲至少隔 30 天）。
+export function protagonistHostedVariantRecently(varTree, kind, protagonist, day, cooldownDays = DISTRICT_CEREMONY_COOLDOWN_DAYS) {
+  if (!kind || !protagonist) return false;
+  for (const [id, c] of Object.entries(varTree?.世界?.盛事 || {})) {
+    if (!c || c?.cast?.kind !== kind || c?.cast?.protagonist !== protagonist) continue;
+    if (c.status === "running") return true;
+    const evDay = ceremonyDayOf(id, c);
+    if (evDay != null && day >= evDay && day - evDay < cooldownDays) return true;
+  }
+  return false;
+}

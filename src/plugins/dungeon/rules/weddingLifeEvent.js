@@ -14,7 +14,7 @@ import {
   buildWeddingConfig, pairWeddingCouple, castWeddingGuests,
 } from "./weddingFeast.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
-import { projectedRunningFeasts } from "./feastCap.js";
+import { projectedRunningFeasts, districtHasRecentCeremony, marriedNamesOf } from "./feastCap.js";
 
 // 开张频率：按 (日,据点) 哈希取模，平均每天全局约一场上下（据点越多越密）。
 export const WEDDING_DAILY_MOD = 7;
@@ -61,12 +61,14 @@ export const weddingLifeEventRule = {
     // 在场可用滤（Review 0002）：死亡（slainNames）、goneFlags 触发、已入队同伴
     // （苏唐被招走就不会出现在自己村的喜宴上——入队即不在场，不按静态表出席）。
     const slain = slainNames(state.varTree);
+    const married = marriedNamesOf(state.varTree);
     const flags = state.flags || [];
     const available = (npc) => npc?.name
       && !slain.has(npc.name)
       && !(npc.goneFlags || []).some((f) => flags.includes(f))
       && !isCompanionUnlockedByName(state.companionState, npc.name);
     let spawnCount = 0;
+    const spawnedDistricts = new Set();
     const totalRunning = projectedRunningFeasts(state.varTree, elapsed);
     if (totalRunning + spawnCount < WEDDING_GLOBAL_CAP) {
       for (const district of Object.keys(RESIDENT_NPCS)) {
@@ -76,10 +78,12 @@ export const weddingLifeEventRule = {
         if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD !== 0) continue;
         const id = `wedding_${district}_${day}`;
         if ((state.varTree?.世界?.盛事 || {})[id]) continue; // 同日同场不重复（含已散席）
+        if (spawnedDistricts.has(district) || districtHasRecentCeremony(state.varTree, district, day)) continue;
         if (weddingsOf(state.varTree).some(([, c]) => c?.cast?.district === district)) continue;
-        const couple = pairWeddingCouple(residents, `${district}|${day}`);
+        const couple = pairWeddingCouple(residents.filter((n) => !married.has(n.name)), `${district}|${day}`);
         if (!couple) continue; // 取不到合格新人就不出
         const guests = castWeddingGuests(residents, [couple.a.name, couple.b.name], `${district}|${day}`);
+        if (!guests.length) continue; // 无宾客不出空席
         const config = buildWeddingConfig({ id, district });
         const dishSeqMark = state.varTree?.世界?.灶艺?.dishSeq || 0;
         mutations.push({
@@ -92,10 +96,12 @@ export const weddingLifeEventRule = {
               source: couple.source,
               guests,
               district,
+              day,
               dishSeqMark,
             },
           },
         });
+        spawnedDistricts.add(district);
         spawnCount += 1;
       }
     }
