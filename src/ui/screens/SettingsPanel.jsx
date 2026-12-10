@@ -3,6 +3,14 @@ import { listConfigProfiles } from "./settings/apiKit.js";
 import { listSlots } from "../../infra/saves.js";
 import { countMemories } from "../../infra/memoryStore.js";
 import ModalShell from "../primitives/ModalShell.jsx";
+import { readStartBgMode, startBgStyle } from "./startBgMode.js";
+
+// 设置遮罩：整屏盖住游戏界面，底层垫首页同款 CG，上面压一层夜色（--settings-dim，见 screens.css），面板浮在最上面。
+// 两层叠在同一个 background-image 里，不另加伪元素，手机全屏面板的定位不受影响。
+export function settingsBackdropStyle(mode = readStartBgMode()) {
+  const { backgroundImage } = startBgStyle(mode);
+  return { backgroundImage: `linear-gradient(var(--settings-dim), var(--settings-dim)), ${backgroundImage}` };
+}
 import InjectionStructurePanel from "./InjectionStructurePanel.jsx";
 import ApiTab from "./settings/ApiTab.jsx";
 import NarratorTab from "./settings/NarratorTab.jsx";
@@ -63,7 +71,8 @@ export default function SettingsPanel({ cfg, setCfg, dispatchCommand, onClose, o
     <ModalShell
       onClose={onClose}
       layer="screen"
-      className="settings-root"
+      className="settings-root settings-root--cg"
+      rootStyle={settingsBackdropStyle()}
       panelClassName="mobile-settings-panel settings-panel"
       panelStyle={{ width: 520 }}
       title={tab === null ? "⚙ 游戏设置" : (
