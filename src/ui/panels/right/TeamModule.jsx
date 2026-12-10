@@ -1,8 +1,6 @@
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
-import React, { useState } from "react";
+import React from "react";
 import { unlockedCompanions, activeCompanionKey, companionNpcEntry } from "../../../domain/rules/companion/companion.js";
-import { companionEquipmentOf } from "../../../domain/rules/companion/companionEquip.js";
-import CompanionGearPanel from "./CompanionGearPanel.jsx";
 import { INNER_MAP, getDistrictAnchor, getPublicInnerRoomNames } from "../../../domain/rules/map/innerMap.js";
 import { setActiveNpcMenu } from "../../../store/sessionUiStore.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
@@ -15,10 +13,10 @@ const STATION_SPOTS = Object.keys(INNER_MAP).flatMap((d) => [
 ]);
 
 // dungeonLock（副本三栏外壳传入的只读锁）：副本里不许派人留守（派出去就召不回来）；交手中换人、给同伴换装也锁住。
-export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, inv = [], room = null, onCompanionEquip, dungeonLock = null }) {
+// 队友装备三槽已挪进「详」菜单（GlobalOverlays → CompanionGearSection），这里只管出战、去留与开详情。
+export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, dungeonLock = null }) {
   const combatLock = Boolean(dungeonLock?.inCombat);
   const stationLock = Boolean(dungeonLock?.active);
-  const [gearOpen, setGearOpen] = useState(null); // 展开装备三槽的队友 key（同一时刻只展开一位）
   if (!unlockedCompanions(companionState).length) return null;
   // 队伍栏：已解锁的队友都列出来，点头像换出战（单槽互斥）。
   // 【为什么要能换】战斗引擎是 2v2，同时只带一个；明日香入队时会自动顶掉雪豹，
@@ -34,77 +32,78 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
         <span className="panel-sec-label">队伍</span>
         <span className="panel-sec-sub panel-sec-sub--grow" />
         {unlockedCompanions(companionState).length > 1 && (
-          <span className="panel-sec-sub">只能带一个 · 点名字换</span>
+          <span className="panel-sec-sub">只带一位出战 · 点卡片换人</span>
         )}
       </div>
+      <ul className="team-list">
       {unlockedCompanions(companionState).map(slot => {
         const isOn = activeKey === slot.key;
         const stationedAt = companionState[slot.key].stationed;
         const aff = varTree.角色?.[slot.label]?.好感度;
-        // 留守在外地：人不在身边，不能换装（规则层同口径拒绝，这里先置灰写明）
-        const awayNote = stationedAt && stationedAt.district !== room?.name ? `${slot.label}留守在${stationedAt.roomName || stationedAt.district}，接回来才能换装。` : null;
+        const switchTo = () => { if (!combatLock) onSwitchCompanion?.(isOn ? null : slot.key); };
         return (
-          <React.Fragment key={slot.key}>
-          <div className="team-row">
-            {/* 换出战：点整行左侧区域 */}
+          <li key={slot.key} className="team-row" data-on={Boolean(isOn)}>
+            {/* 换出战：点整张卡（键盘 Enter / 空格同样生效） */}
             <div
-              onClick={() => !combatLock && onSwitchCompanion?.(isOn ? null : slot.key)}
+              role="button" tabIndex={0} aria-pressed={Boolean(isOn)}
+              onClick={switchTo}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); switchTo(); } }}
               data-locked={combatLock || undefined}
-              title={isOn ? "点一下换下出战位" : stationedAt ? `${slot.label}留守在${stationedAt.roomName || stationedAt.district}，先去接回来` : `换 ${slot.label} 出战`} className="team-portrait-card" data-on={Boolean(isOn)}
+              title={isOn ? "点一下换下出战位" : stationedAt ? `${slot.label}留守在${stationedAt.roomName || stationedAt.district}，先去接回来` : `换 ${slot.label} 出战`}
+              className="team-portrait-card" data-on={Boolean(isOn)}
             >
               <NpcAvatar name={slot.label} size="md" dim={!isOn && Boolean(stationedAt)} />
               <div className="team-card-body">
                 <div className="team-card-name" data-on={Boolean(isOn)}>
-                  {slot.label}
+                  <span className="team-card-label">{slot.label}</span>
                   {isOn && <span className="team-active-tag">出战</span>}
-                  {stationedAt && <span className="team-stationed-tag">留守于{stationedAt.roomName || stationedAt.district}</span>}
                 </div>
                 {typeof aff === "number" ? (
                   <div className="team-aff-line">{npcAffectionLabel(aff)} · {aff}/100</div>
                 ) : (
                   <div className="team-sub-line">{isOn ? "随行在侧" : "留守"}</div>
                 )}
+                {stationedAt && <div className="team-stationed-tag">留守于{stationedAt.roomName || stationedAt.district}</div>}
               </div>
             </div>
-            {!isOn && onStationCompanion && (
-              <select
-                value={stationedAt ? `${stationedAt.district}|${stationedAt.roomId}` : ""}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (!v) { onStationCompanion(slot.key, null); return; }
-                  const [district, roomId] = v.split("|");
-                  const spot = STATION_SPOTS.find((s) => s.district === district && s.roomId === roomId);
-                  if (spot) onStationCompanion(slot.key, spot);
-                }}
-                title={stationLock ? "副本里派不了人留守" : "随行在侧，或留守在某处"}
-                disabled={stationLock}
-                className="team-station-select"
-              >
-                <option value="">{stationedAt ? "唤回随行" : "随行"}</option>
-                {STATION_SPOTS.map((s) => (
-                  <option key={`${s.district}|${s.roomId}`} value={`${s.district}|${s.roomId}`}>守·{s.label}</option>
-                ))}
-                {stationedAt && !STATION_SPOTS.some((s) => s.district === stationedAt.district && s.roomId === stationedAt.roomId) && (
-                  <option value={`${stationedAt.district}|${stationedAt.roomId}`}>守·{stationedAt.roomName || stationedAt.district}</option>
-                )}
-              </select>
-            )}
-            <span
-              onClick={() => setActiveNpcMenu(companionNpcEntry(companionState, slot.key, BRIEF[slot.key] ? { brief: BRIEF[slot.key] } : {}))}
-              title="细看/切磋/送礼等" className="team-detail-btn"
-            >详</span>
-            {onCompanionEquip && (
-              <button type="button" className="cg-toggle" data-on={gearOpen === slot.key} aria-expanded={gearOpen === slot.key}
-                onClick={() => setGearOpen(gearOpen === slot.key ? null : slot.key)}>装备</button>
-            )}
-          </div>
-          {gearOpen === slot.key && onCompanionEquip && (
-            <CompanionGearPanel companionKey={slot.key} name={slot.label} inv={inv} blocked={combatLock ? "交手中换不了行头。" : awayNote}
-              equipment={companionEquipmentOf(companionState[slot.key]?.data)} onEquip={onCompanionEquip} />
-          )}
-          </React.Fragment>
+            {/* 右侧控件两格定宽：出战的那位没有去留下拉，占位写「出战中」，几行的「详」才对得齐 */}
+            <div className="team-row-ctrl">
+              {!isOn && onStationCompanion ? (
+                <select
+                  value={stationedAt ? `${stationedAt.district}|${stationedAt.roomId}` : ""}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!v) { onStationCompanion(slot.key, null); return; }
+                    const [district, roomId] = v.split("|");
+                    const spot = STATION_SPOTS.find((sp) => sp.district === district && sp.roomId === roomId);
+                    if (spot) onStationCompanion(slot.key, spot);
+                  }}
+                  aria-label={`${slot.label}随行或留守`}
+                  title={stationLock ? "副本里派不了人留守" : "随行在侧，或留守在某处"}
+                  disabled={stationLock}
+                  className="team-station-select"
+                >
+                  <option value="">{stationedAt ? "唤回随行" : "随行"}</option>
+                  {STATION_SPOTS.map((sp) => (
+                    <option key={`${sp.district}|${sp.roomId}`} value={`${sp.district}|${sp.roomId}`}>守·{sp.label}</option>
+                  ))}
+                  {stationedAt && !STATION_SPOTS.some((sp) => sp.district === stationedAt.district && sp.roomId === stationedAt.roomId) && (
+                    <option value={`${stationedAt.district}|${stationedAt.roomId}`}>守·{stationedAt.roomName || stationedAt.district}</option>
+                  )}
+                </select>
+              ) : (
+                <span className="team-station-ph">{isOn ? "出战中" : ""}</span>
+              )}
+              {/* 详：细看、切磋、送礼，以及这位队友的装备三槽 */}
+              <button type="button" className="team-detail-btn" aria-label={`${slot.label}的详情与装备`}
+                title="细看、切磋、送礼、换装备"
+                onClick={() => setActiveNpcMenu(companionNpcEntry(companionState, slot.key, BRIEF[slot.key] ? { brief: BRIEF[slot.key] } : {}))}
+              >详</button>
+            </div>
+          </li>
         );
       })}
+      </ul>
     </div>
   );
 }
