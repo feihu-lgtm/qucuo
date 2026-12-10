@@ -12,7 +12,7 @@ import { buildPaomaPreHeatNote, buildPaomaRumorNote, buildPaomaArrivalNote } fro
 import { buildArenaNote } from "../../domain/rules/festival/huanxiArena.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { applyDynamicInjectBudget, buildStageGlowBlock } from "../../domain/rules/prompt/stageGlow.js";
-import { ceremonyFacts, runningCeremonies } from "../../domain/rules/festival/ceremonyKnowledge.js";
+import { ceremonyFacts, ceremonyKnownVia, runningCeremonies } from "../../domain/rules/festival/ceremonyKnowledge.js";
 import { buildRendezvousInjectBlock } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -20,6 +20,7 @@ import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { targetLedger } from "../../domain/rules/prompt/materials/index.js";
 import { embeddingReady } from "../ports/embeddingService.js";
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
+import { applySmallChannel } from "../../content/smallChannel.js";
 import { applyPresetOverrides, getActivePreset } from "../../domain/rules/prompt/presetSystem.js";
 import { createWebAi } from "../ports/ai.js";
 import { withAI } from "../ports/withAI.js";
@@ -345,7 +346,8 @@ ${dealFmt}`;
     // 与 MudRPG.act 里的 extractionSpecKey 保持同一套判定：对话模式走 TALK_CASUAL。
     // 两处若不一致，这行 trace 报的模型名就会和真正发起提取的那个对不上。
     const exKey = d.isTalk ? "TALK_CASUAL" : d.intent.code;
-    const exCfg = buildExtractionCfg(exKey, d.apiCfg);
+    // 小模型渠道填全时，听意 / 判定 / 记账等标了 small 的小调用都改走那条渠道（withAI 统一换）
+    const exCfg = applySmallChannel(buildExtractionCfg(exKey, d.apiCfg), d.apiCfg);
     traceEvents.push({
       kind: "step", label: "调用模式", level: "info",
       text: `双调用（叙事/状态分离）　主叙事模型=${getApiModel(d.apiCfg) || "未设置"}　提取模型(spec=${exKey})=${getApiModel(exCfg) || "未设置"}${getApiModel(exCfg) === getApiModel(d.apiCfg) ? "（未单独配置，沿用主模型）" : ""}`,
@@ -589,6 +591,20 @@ export function buildLivingSituationBlock(d) {
   }
   for (const sit of (snap.situations || []).slice(0, 2)) {
     lines.push(sit.promptHint || `此地正逢「${sit.label}」。`);
+  }
+  // 别处在办、玩家还不知道的盛事：只有在场者里有它的主家或受邀宾客，才给说书人一条可提起的风声
+  //（提没提由回合末的风声判定记账，见 src/engine/act/ceremonyRumorTurn.js）
+  if (lines.length < 3) {
+    const present = new Set(Array.isArray(d.visibleNpcNames) ? d.visibleNpcNames : (d.room?.npcs || []).map((n) => n?.name));
+    for (const [id, cur] of runningCeremonies(d.varTree)) {
+      if (cur.cast.district === district || ceremonyKnownVia(d.varTree, id, cur)) continue;
+      const f = ceremonyFacts(id, cur, d.varTree);
+      const who = [...f.hosts, ...f.guests].find((n) => present.has(n));
+      if (!who) continue;
+      const role = f.hosts.includes(who) ? "正是主家" : "受了邀";
+      lines.push(`风声：在场的${who}知道${f.place}正在办${f.title}（${f.cause}），自己${role}；说话间若自然，可以向少侠提起。`);
+      break;
+    }
   }
   for (const ev of (snap.events || [])) {
     if (lines.length >= 3) break;

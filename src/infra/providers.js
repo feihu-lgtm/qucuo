@@ -63,6 +63,10 @@ export const PROVIDERS = {
       "MiniMax-M2.1", "MiniMax-M2.1-highspeed", "MiniMax-M2", "M2-her",
     ],
   }),
+  // 英伟达 API 目录（build.nvidia.com）：OpenAI 兼容，Bearer 鉴权；免费档按官方条款只限开发测试用途。
+  nvidia: OPENAI("nvidia", "英伟达 NIM", "https://integrate.api.nvidia.com/v1/chat/completions", {
+    corsProxyRequired: true,
+  }),
   volcengine: OPENAI("volcengine", "火山方舟·豆包", "https://ark.cn-beijing.volces.com/api/v3/chat/completions"),
   qianfan: OPENAI("qianfan", "百度千帆", "https://qianfan.baidubce.com/v2/chat/completions"),
   mistral: OPENAI("mistral", "Mistral", "https://api.mistral.ai/v1/chat/completions"),

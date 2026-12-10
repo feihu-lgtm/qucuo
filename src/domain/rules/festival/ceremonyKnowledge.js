@@ -2,7 +2,7 @@
 // 各地的喜事、白事、六种变体由地宫插件的世界规则开张；玩家只经三条路知道一场盛事：
 //   1. 目睹：人到了那个据点，眼前就是（本文件 ceremonySightRule 记账）；
 //   2. 书信：主家或受邀宾客里有熟人，来信相请（letters/worldNews.js 起信，来信落地时约会条目带 ceremonyId）；
-//   3. 主栏有人提起：须经模型抽取落账，未接（见 PR 说明）。
+//   3. 主栏有人提起：回合末小模型判定后记账（ceremonyRumor.js，via「风声」）。
 // 行程只列玩家知道的盛事；不知道的一概不列、不告示。纯函数、确定性、零 AI。
 import { ceremonyKindOfState, ceremonyTitle, isSupportedCeremony } from "./ceremonyKinds.js";
 import { getResidentNpcs } from "../../data/npc/residentNpcs.js";
@@ -64,7 +64,7 @@ export function runningCeremonies(varTree) {
     .filter(([id, cur]) => isSupportedCeremony(id, cur) && cur?.cast?.district);
 }
 
-// 你怎么知道这场的：{ via: "自家" | "目睹" | "书信", from? }；不知道返回 null
+// 你怎么知道这场的：{ via: "自家" | "目睹" | "风声" | "书信", from? }；不知道返回 null
 export function ceremonyKnownVia(varTree, id, cur) {
   if (cur?.cast?.playerCentered) return { via: "自家" };
   const seen = varTree?.世界?.盛事知悉?.[id];

@@ -250,6 +250,7 @@ ${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "�
     label: "事实摘要",
     execution: "sync_pipeline",
     route: "light",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "截取首行 ≤40 字落入知识账本摘要，失败留空下回合自愈",
     tokenLimitKey: "knowledge",
     defaultMaxTokens: 120,
@@ -277,6 +278,7 @@ ${gaveGift ? `② ⟦回礼:物品名|类别⟧：${polite ? "回赠一件" : "�
     label: "旧事归纳摘要",
     execution: "sync_pipeline",
     route: "light",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "严格基于召回旧事截取 ≤40 字摘要，严禁编造片段外情节",
     tokenLimitKey: "knowledge",
     defaultMaxTokens: 120,

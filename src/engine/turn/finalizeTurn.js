@@ -6,6 +6,7 @@ import { commitRound } from "../act/commitRound.js";
 import { writeTurnProse } from "../act/proseWrite.js";
 import { addProseChunks as proseChunkSink } from "../ports/recallBlock.js";
 import { runBookkeepAfterTurn } from "../act/bookkeepTurn.js";
+import { runCeremonyRumorAfterTurn } from "../act/ceremonyRumorTurn.js";
 import { backfillFactSummaries } from "../act/memoryLayer.js";
 import { PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 
@@ -83,6 +84,13 @@ export async function finalizeTurn({ ctx, trace, turn, turnOpts, opts, setPhase 
     } catch (error) {
       recordBookkeepError(error);
     }
+  }
+  // 盛事风声（玩家不全知的第三条路：主栏有人提起）：后台小调用，失败静默
+  const rumor = ctx.ceremonyRumor === false ? null : ctx.ceremonyRumor || runCeremonyRumorAfterTurn;
+  if (rumor) {
+    try {
+      Promise.resolve(rumor({ ctx: bookkeepCtx, turn, trace })).catch(() => {});
+    } catch { /* 风声丢一轮不碍事 */ }
   }
   if (!ctx.isStale?.() && turn?.pendingFactIds?.length && ctx.memory) {
     const setVarTree = commitDeps.setVarTree || ctx.setVarTree || ctx.gameActions?.setVarTreeState;

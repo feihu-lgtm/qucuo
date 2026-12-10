@@ -155,6 +155,7 @@ export function registerIntakeCalls() {
     label: "前哨听意",
     execution: "sync_pipeline",
     route: "light",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "契约 B 扁平听意单：关思考 maxTokens 1024（WO-16G roadmap 口径），原生 schema 通道，本地 validateJsonSchema 复核",
     defaultMaxTokens: 1024,
     cfg: (_apiCfg, ctx) => (ctx.cfg ? { ...ctx.cfg, thinkingMode: "off" } : undefined),
@@ -330,6 +331,7 @@ export function registerAppeaseCall() {
     label: "赔罪消气仲裁",
     execution: "sync_pipeline",
     route: "light",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "WO-15 窄过渡：三选一消气裁定，数值由系统钉死，WO-16 统一清",
     tokenLimitKey: "extraction",
     defaultMaxTokens: 256,

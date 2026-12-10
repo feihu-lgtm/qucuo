@@ -126,6 +126,7 @@ ${ledgerBlock || "（无）"}`;
     label: "回合记账",
     execution: "async_background",
     route: "extraction",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "提取在场 NPC 增量旧账，不合法名单自动剔除",
     tokenLimitKey: "extraction",
     defaultMaxTokens: 1200,

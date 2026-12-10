@@ -33,6 +33,7 @@ export function registerDomainCalls() {
     label: "旁白观感裁决",
     execution: "sync_pipeline",
     route: "light",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "三选一观感分类（投机贴心/寻常闲聊/敷衍冒犯），数值与日上限账本全在系统侧",
     tokenLimitKey: "extraction",
     defaultMaxTokens: 512,
