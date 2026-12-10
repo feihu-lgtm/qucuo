@@ -1,15 +1,18 @@
 // KITCHEN-2 呈菜上席（features 层）：复用 cookMeal 结算链——评分/潜能/十一艺/营生账
 // 全走既有链，不建平行体系；附加驻灶账（客位/2时辰/银两/好感按评分档确定性结付）。
+// 起灶统一 W1-C（遗产标记）：本文件是旧 sessionCore 驻灶的呈菜路径；
+// 新「营业上席」结算器在 src/domain/rules/kitchen/serveRules.js（isServeDestination 契约），
+// 支付/好感档以该处 SERVE_PAY_BANDS 为唯一出处，本文件不再私订口径。
 import { cookMeal } from "../../../features/buildings/venue.js";
 import { INITIAL_FAVORABILITY } from "../../../domain/rules/npc/npcAwareness.js";
 import { add, applyWrite, set } from "../../../domain/rules/state/applyWrite.js";
 import { kitchenSessionOf, kitchenOpenAt, GUEST_HOURS } from "../rules/sessionCore.js";
 import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
+import { SERVE_PAY_BANDS } from "../../../domain/rules/kitchen/serveRules.js";
 
-// ── 呈菜上席：复用 cookMeal 结算（评分/潜能/十一艺/营生账全走既有链）────
-// 附加驻灶账：客位清空、2 时辰推进、银两按评分档确定性结付、好感随档。
-export const SERVE_PAY = Object.freeze({ 绝品: 12, 上品: 8, 中品: 5, 下品: 2 });
-export const SERVE_FAVOR = Object.freeze({ 绝品: 4, 上品: 3, 中品: 2, 下品: 1 });
+// 支付/好感档：派生自 serveRules 的 SERVE_PAY_BANDS（唯一出处），不许在此另写数字。
+export const SERVE_PAY = Object.freeze(Object.fromEntries(SERVE_PAY_BANDS.map((b) => [b.label, b.pay])));
+export const SERVE_FAVOR = Object.freeze(Object.fromEntries(SERVE_PAY_BANDS.map((b) => [b.label, b.favor])));
 
 export function serveDishToGuest(state, { guestName, materials, techniqueId, cookwareId, flavorId, dishName }) {
   const session = kitchenSessionOf(state);
