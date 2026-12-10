@@ -21,6 +21,7 @@ import { registerInterimStoveEntries } from "./interimEntries.jsx";
 import { registerServePanel } from "../ServePanel.jsx";
 import { registerSnackStoveEntry } from "../SnackPanel.jsx";
 import { registerWorkshopStoveEntry } from "../WorkshopPanel.jsx";
+import { registerAlmanacEntry } from "../AlmanacPanel.jsx";
 import "../kitchenMode.css";
 import "./stoveShell.css";
 
@@ -28,6 +29,7 @@ registerInterimStoveEntries();
 registerServePanel();
 registerSnackStoveEntry();
 registerWorkshopStoveEntry();
+registerAlmanacEntry();
 
 function useStoveShellView() {
   const state = useKitchenState();
