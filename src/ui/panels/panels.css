@@ -3503,3 +3503,7 @@
   animation: motion-sheen 7s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .odds-text[data-tone="gold"] { animation: none; background-position: 50% 50%; } }
+
+/* 回合末的一行风闻（记忆账摘要）：次要色细字，「详见卷宗」走既有内联链接样式 */
+.log-rumor-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 4px; color: var(--text-dim); font-size: var(--fs-xs); }
+.log-rumor-text { color: var(--text-sub); }

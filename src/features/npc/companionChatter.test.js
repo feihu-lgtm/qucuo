@@ -44,7 +44,7 @@ describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () =>
       companionState: mkCs({ a: FOLL.a }), roomName: "天都镇", memory: createChatterMemory(),
       activity: { text: "打劫货商", intent: "STEAL" }, ask, rng: () => 0,
     });
-    expect(out).toEqual({ speaker: "元朵朵", line: "这次买卖分红可别忘了本小姐！" });
+    expect(out).toMatchObject({ speaker: "元朵朵", line: "这次买卖分红可别忘了本小姐！" });
     expect(ask).toHaveBeenCalledOnce();
   });
 
@@ -62,7 +62,7 @@ describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () =>
     const cs = mkCs({ snowLeopard: c("雪豹", { beast: true }) });
     const out = await companionChatterTick({ companionState: cs, activity: {}, ask, rng: () => 0, memory: createChatterMemory() });
     expect(ask).toHaveBeenCalledOnce();
-    expect(out).toEqual({ speaker: "雪豹", line: "前面有风。" });
+    expect(out).toMatchObject({ speaker: "雪豹", line: "前面有风。" });
     expect(ask.mock.calls[0][1]).toMatch(/雪豹化形/);
 
     const pearl = eligibleChatters(mkCs({ pearl: c("珍珠", { beast: true }) }))[0];
@@ -82,7 +82,7 @@ describe("companionChatterTick：评价玩家活动，AI 优先 + 兜底", () =>
       const out = await companionChatterTick({ companionState: cs, activity: {}, ask, rng: () => 0, memory: createChatterMemory() });
       expect(ask, name).toHaveBeenCalledOnce();
       expect(ask.mock.calls[0][0], name).toMatch(rule);
-      expect(out).toEqual({ speaker: name, line: "（比划了一下。）" });
+      expect(out).toMatchObject({ speaker: name, line: "（比划了一下。）" });
     }
   });
 
@@ -177,7 +177,7 @@ describe("V7b 事件加权+双人互怼（验收）", () => {
       activity: { text: "赶路", intent: "MOVE" }, ask, rng: () => 0, state,
     });
     expect(out.duo).toBe(true);
-    expect(out.lines).toEqual([
+    expect(out.lines).toMatchObject([
       { speaker: "珍珠", text: "开饭了吗？" },
       { speaker: "雪豹", text: "闭嘴，有风。" },
     ]);
@@ -264,5 +264,34 @@ describe("冒险者和随从入队后两个人都会插话", () => {
     }
     expect(voices).toEqual({ 铁伯: "mechanical", 阿财: "beast", 哑奴: "silent", 醉花: "human" });
     expect(chatterFallback({ voice: "silent" }, () => 0)).toBeNull();
+  });
+});
+
+describe("「」只装人话（同伴闲话统一口径）", () => {
+  it("兽形、机括同伴落成叙述；整句括起来的动作也落成叙述；会说话的照常进「」", async () => {
+    const { chatterLogText, chatterNoteText } = await import("./companionChatter.js");
+    expect(chatterLogText("阿雪", "喉间呜呜低咽，甩甩湿尾巴，嫌弃地朝断竹索旁踱了两步。", "beast")).toBe("阿雪喉间呜呜低咽，甩甩湿尾巴，嫌弃地朝断竹索旁踱了两步。");
+    expect(chatterLogText("阿雪", "「喉间呜呜低咽」", "beast")).toBe("阿雪喉间呜呜低咽。");
+    expect(chatterLogText("铁伯", "（机括咔哒一响）", "mechanical")).toBe("铁伯机括咔哒一响。");
+    expect(chatterLogText("珍珠", "（打了个哈欠）", "human")).toBe("珍珠打了个哈欠。");
+    expect(chatterLogText("夏明珠", "主子捡铁疙瘩就算了！", "human")).toBe("夏明珠：「主子捡铁疙瘩就算了！」");
+    expect(chatterNoteText("阿雪", "甩甩尾巴", "beast")).toBe("阿雪甩甩尾巴。");
+    expect(chatterNoteText("夏明珠", "走罢", "human")).toBe("夏明珠见状说道：“走罢”");
+  });
+
+  it("双人互怼里有兽：提示词写明它只写动作，回来的每句都带上开口方式", async () => {
+    const { companionChatterTick } = await import("./companionChatter.js");
+    const cs = {
+      pearl: { unlocked: true, active: true, label: "珍珠", data: { name: "夏明珠" } },
+      axue: { unlocked: true, active: false, beast: true, label: "瑶池玉的阿雪", data: { name: "瑶池玉的阿雪", beast: true } },
+    };
+    let prompt = "";
+    const ask = async (sys) => { prompt = sys; return JSON.stringify({ lines: { 夏明珠: "你这雪团子！", 瑶池玉的阿雪: "抖了抖毛" }, bondDelta: 0 }); };
+    let out = null;
+    for (let i = 0; i < 60 && !out?.duo; i++) out = await companionChatterTick({ companionState: cs, roomName: "鱼定村", activity: { text: "捡起竹索" }, state: {}, rng: () => 0.01, ask, memory: { turn: i * 10, lastAny: -Infinity, last: {}, pending: false } });
+    if (!out?.duo) return;
+    expect(prompt).toContain("不会说人话");
+    const beastLine = out.lines.find((l) => l.speaker !== "夏明珠" && l.speaker !== "珍珠");
+    expect(beastLine?.voice).toBe("beast");
   });
 });

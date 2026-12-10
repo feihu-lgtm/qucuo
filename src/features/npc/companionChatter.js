@@ -241,14 +241,15 @@ async function duoChatter({ pool, companionState, roomName, activity, state, rng
   if (typeof ask === "function") {
     const raw = await ask(
       // B类纯台词：useTurn.js 外层已按「${l.text}」包裹，故台词本身不带引号防双层「「…」」
-      `你是武侠MUD的编剧。写两位随行同伴之间的一来一往短交锋（互怼或接茬）：${a.name}一句、${b.name}一句，各不超 30 字、不带引号，贴合各自性子与两人关系，围绕玩家刚做的事或眼前景；不推进事件、不描述玩家动作。只回 JSON：{"lines":{"${a.name}":"…","${b.name}":"…"},"bondDelta":-5到5的整数（这趟往来让两人更近还是更疏）,"ledgerNote":"可选，一句不超过20字的心账由头","transfer":{"from":"${a.name}或${b.name}","to":"另一位","itemName":"必须是 from 真实持有的东西，不确定就别给"}可选}`,
+      `你是武侠MUD的编剧。写两位随行同伴之间的一来一往短交锋（互怼或接茬）：${a.name}一句、${b.name}一句，各不超 30 字、不带引号，贴合各自性子与两人关系，围绕玩家刚做的事或眼前景；不推进事件、不描述玩家动作。${[a, b].filter((w) => ACTION_VOICES.has(w.voice)).map((w) => `${w.name}不会说人话：它那一句只写动作或叫声（不加括号、不加名字），不写人言。`).join("")}只回 JSON：{"lines":{"${a.name}":"…","${b.name}":"…"},"bondDelta":-5到5的整数（这趟往来让两人更近还是更疏）,"ledgerNote":"可选，一句不超过20字的心账由头","transfer":{"from":"${a.name}或${b.name}","to":"另一位","itemName":"必须是 from 真实持有的东西，不确定就别给"}可选}`,
       `同伴甲：${a.name}（${a.personality || a.brief || "江湖中人"}）\n同伴乙：${b.name}（${b.personality || b.brief || "江湖中人"}）\n两人关系：${bond.tier}（${bond.score}）\n近互涉心账：${ledgerLines.join("；") || "无"}\n当前所在：${roomName || "赶路途中"}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
       { callLabel: "companion-chatter-duo", maxTokens: CHATTER_MAX_TOKENS * 2 },
     );
     parsed = parseDuoOutcome(raw, a.name, b.name);
   }
   const duo = parsed || duoFallback(a, b, rng, activity?.intent);
-  return { duo: true, speakers: [a.name, b.name], keys: [a.key, b.key], lines: duo.lines, outcome: duo.outcome || {} };
+  const voiceOf = (name) => (name === a.name ? a.voice : name === b.name ? b.voice : "human");
+  return { duo: true, speakers: [a.name, b.name], keys: [a.key, b.key], lines: duo.lines.map((l) => ({ ...l, voice: voiceOf(l.speaker) })), outcome: duo.outcome || {} };
 }
 
 // 回合尾触发一次：计回合→事件加权抽人（强事件抬权重+缩冷却）→满 2 人 35% 双人互怼→
@@ -285,7 +286,7 @@ export async function companionChatterTick({ companionState, roomName, activity,
     );
   }
   if (!line) line = chatterFallback(who, rng, activity?.intent);
-  return line ? { speaker: who.name, line } : null;
+  return line ? { speaker: who.name, line, voice: who.voice } : null;
 }
 
 // 重逢台词：唤回留守队友时，开口第一句按留守时长+好感演。
@@ -315,5 +316,25 @@ export async function companionReunionLine({ companionState, slotKey, favor, now
       : days >= 1 ? "嗔怪道：“就知道你会回来接我。”"
       : "眼睛一亮：“回来啦？走罢！”";
   }
-  return line ? { speaker: name, line, dayCount: days } : null;
+  return line ? { speaker: name, line, dayCount: days, voice } : null;
+}
+
+// 「」只装人话（全局统一口径）：不会说人话的同伴（兽形、机括）与整句括起来的动作，一律落成叙述，
+// 不写成「名字：「……」」；会说话的照常是「名字：「台词」」。主栏与札记都走这两个函数。
+const ACTION_VOICES = new Set(["beast", "mechanical"]);
+const bareLine = (t) => String(t || "").trim().replace(/^[「『“"]+|[」』”"]+$/g, "").trim();
+const isParenAction = (t) => /^[（(][\s\S]*[）)]$/.test(t);
+export function isChatterAction(text, voice) {
+  return ACTION_VOICES.has(voice) || isParenAction(bareLine(text));
+}
+export function chatterLogText(name, text, voice) {
+  const t = bareLine(text);
+  if (!isChatterAction(t, voice)) return `${name}：「${t}」`;
+  const act = t.replace(/^[（(]|[）)]$/g, "").trim();
+  return `${name}${act}${/[。！？…」]$/.test(act) ? "" : "。"}`;
+}
+export function chatterNoteText(name, text, voice, lead = "见状说道") {
+  const t = bareLine(text);
+  if (!isChatterAction(t, voice)) return `${name}${lead}：“${t}”`;
+  return chatterLogText(name, t, voice);
 }
