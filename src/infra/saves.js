@@ -223,11 +223,30 @@ export function exportSave(snapshot, label) {
 
 // WO-19 file 档整包导出：快照 + 原文段落库（prose_chunks 全量）+ 导出版记。
 // 异步是因为段落库在 IndexedDB 里只能异步读；导出文件自包含，换设备可完整还原。
+function isChunkVisibleInLineage(chunk, lineage, currentTurn) {
+  const bid = chunk?.branchId;
+  if (!bid || !Array.isArray(lineage)) return false;
+  const branch = lineage.find((e) => e && e.b === bid);
+  if (!branch) return false;
+  const turn = chunk?.turn;
+  if (!Number.isFinite(turn)) return false;
+  if (branch.upTo === null) return Number.isFinite(currentTurn) ? turn <= currentTurn : true;
+  if (turn < branch.upTo) return true;
+  if (turn > branch.upTo) return false;
+  if (!Number.isFinite(branch.upToSeq)) return true;
+  return Number.isFinite(chunk?.seq) ? chunk.seq <= branch.upToSeq : true;
+}
+
 export async function exportFullSave(snapshot, label) {
   let prose = [];
   try {
     const { getAllProseChunks } = await import("./proseStore.js");
-    prose = await getAllProseChunks().catch(() => []);
+    const rawProse = await getAllProseChunks().catch(() => []);
+    if (Array.isArray(rawProse) && Array.isArray(snapshot?.proseLineage) && snapshot.proseLineage.length) {
+      prose = rawProse.filter((chunk) => isChunkVisibleInLineage(chunk, snapshot.proseLineage, snapshot.time));
+    } else {
+      prose = rawProse;
+    }
   } catch { prose = []; }
   return JSON.stringify({
     kind: "qucuo-save-export",

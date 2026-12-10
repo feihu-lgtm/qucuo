@@ -4,9 +4,10 @@
 import { getResidentNpcs } from "../../../domain/data/npc/residentNpcs.js";
 import { buildFuneralConfig, castFuneral, burialCustomOf, FUNERAL_KIND } from "./funeralVariants.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
-import { projectedRunningFeasts } from "./feastCap.js";
+import { projectedRunningFeasts, districtHasRecentCeremony } from "./feastCap.js";
 import { FEAST_GLOBAL_CAP } from "./feastVariantLifeEvent.js";
 import { RESIDENT_NPCS } from "../../../domain/data/npc/residentNpcs.js";
+import { isOutlawName } from "../../../domain/data/livingWorld/outlawGroups.js";
 
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
@@ -17,6 +18,7 @@ export function deathsNeedingFuneral(varTree) {
   const out = [];
   for (const [name, e] of Object.entries(book)) {
     if (!e || e.returnedAt) continue;
+    if (e.villain || isOutlawName(name)) continue;
     if (!["dead", "dying"].includes(e.status) && !e.fakeDead) continue;
     out.push({ name, deathTurn: e.turn ?? 0, place: e.place || "", fakeDead: !!e.fakeDead });
   }
@@ -62,6 +64,7 @@ export const funeralLifeEventRule = {
     // ── ①开张：生死簿真实死亡 → 办丧（id 幂等只办一次，cap 与红事同口径）──
     const projectedBase = projectedRunningFeasts(projectedTree, 0);
     let spawnCount = 0;
+    const spawnedDistricts = new Set();
     const roomLeft = () => projectedBase + spawnCount < FEAST_GLOBAL_CAP;
     for (const death of deathsNeedingFuneral(state.varTree)) {
       if (!roomLeft()) break;
@@ -69,6 +72,7 @@ export const funeralLifeEventRule = {
       if ((projectedTree?.世界?.盛事 || {})[id]) continue;
       const district = districtOfDeceased(death.name, death.place);
       if (!district || !RESIDENT_NPCS[district]) continue; // 无归属据点不出
+      if (spawnedDistricts.has(district) || districtHasRecentCeremony(projectedTree, district, day)) continue;
       const cast = castFuneral({ residents: getResidentNpcs(district) || [], seedStr: `${id}|${day}`, deceasedName: death.name, state });
       if (!cast) continue; // 取不到家属宾客不出
       const config = buildFuneralConfig({ id, district });
@@ -84,6 +88,7 @@ export const funeralLifeEventRule = {
           },
         },
       });
+      spawnedDistricts.add(district);
       spawnCount += 1;
     }
 

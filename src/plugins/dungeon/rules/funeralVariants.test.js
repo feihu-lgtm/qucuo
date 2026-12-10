@@ -41,6 +41,15 @@ describe("生死簿触发（绝不制造死亡）", () => {
     const out = deathsNeedingFuneral(tree);
     expect(out.map((d) => d.name).sort()).toEqual(["张三", "王五"]);
   });
+
+  it("恶徒与暗流匪众伏诛不触发白事", () => {
+    const tree = { 世界: { 生死: {
+      "乌拉鬼·阿旺疯狗": { status: "dead", turn: 10, place: "鱼定村" },
+      "无名恶霸": { status: "dead", turn: 10, place: "鱼定村", villain: true },
+      "老孙": { status: "dead", turn: 10, place: "鱼定村" },
+    } } };
+    expect(deathsNeedingFuneral(tree).map((d) => d.name)).toEqual(["老孙"]);
+  });
 });
 
 describe("开办生成与推钟", () => {

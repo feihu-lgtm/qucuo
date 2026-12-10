@@ -142,13 +142,13 @@ export default { quest: {
     giverId: "resident_qingxuan",
     localOnly: true,
     requiresFactionRep: { [QC]: 0 },
-    description: "青玄又一次被松鹤道长一记剑背震飞木剑，这是她连输的第四十七场。她气鼓鼓地钻进后山竹林，拉住路过的你评理。",
+    description: "路过后山竹林时，你见青城弟子青玄正闷头劈竹泄气——她刚在剑坪上第四十七次被松鹤道长震飞木剑。见你驻足观望，她耳根一红，收剑抱拳请教。",
     stages: [
       {
         id: "bamboo",
         requireLocation: at("后山竹林"),
         playerHint: "在后山竹林陪青玄切磋一场，看出她的症结。",
-        description: "青玄把剑往地上一戳：「你来得正好，陪我打一场。别让我。」她一味学松鹤的刚猛直劈，每次收剑换气都慢半拍。",
+        description: "青玄见你停步看她练剑，窘迫地挠了挠头，旋即郑重抱拳：「方才失态让少侠见笑了……我连输给师叔四十七场，总觉得剑路卡着一口气。少侠若不嫌弃，可否赐教几招，千万别让我？」她一味学松鹤的刚猛直劈，每次收剑换气都慢半拍。",
         completionFlag: ["quest_qcs1_full", "quest_qcs1_soft"],
         choices: [
           { flag: "quest_qcs1_full", label: "全力指点·当场点出她的破绽", resolve: "combat", combatNpc: { name: "青玄", id: "resident_qingxuan", levelCap: 2 }, preBattle: "竹林沙沙作响，青玄满怀期待地摆开起手式。你凝神观她步法，决意不再藏私，拔刃迎上直点她转折间的几处破绽。", aftermath: "一招点破关窍，青玄怔在原地回味片刻，眼底骤然亮起，欢喜地收剑深深一揖：「原来卡了半年的滞涩在这里！多谢少侠倾囊相授！」" },
@@ -206,14 +206,31 @@ export default { quest: {
     giverId: "resident_yuzhenzi",
     localOnly: true,
     requiresFactionRep: { [QC]: 15 },
-    description: "雅江西城门外的骡马夫浑身起紫斑、高烧不退，寻常草药压不住。玉真子说这是苗疆秘传的残瘴余毒，要三味药，还要一根「针」。",
+    description: "雅江西城门外的骡马夫身中苗疆残瘴、浑身紫斑高烧不退，被人抬来求医。玉真子正守着病人稳住心脉，见你登门，方才说明缺的三味药与以剑逼毒之法，是否搭手救人由你决断。",
     stages: [
       {
         id: "diagnose",
         requireLocation: at("药圃"),
-        playerHint: "在药圃听玉真子说清解毒要的三味药。",
-        description: "玉真子在纸上写了三样：后山的七叶莲、离堆的冷水苔、熊山的花椒。「前两样我腿脚不便，劳你跑一趟。花椒江门街的铺子就有。」",
-        completionFlag: "quest_qcs2_diagnose",
+        playerHint: "在药圃听玉真子说明骡马夫的瘴毒与三味药方：可应下采药救人，也可婉辞。",
+        description: "药圃竹榻上躺着昏迷不醒的骡马夫，紫斑已爬到锁骨。玉真子满头大汗地收针，见你进来，先叹了口气拱手致歉：「人命关天，让少侠撞见这等狼狈场面。此乃苗疆残瘴余毒，须凑齐后山竹林陡崖的山阴七叶莲、伏龙观江畔的离堆冷水苔、江门街铺子的熊山花椒三味药入汤，再以剑气逼毒。贫道腿脚有旧伤，此刻又走不开身——若少侠方便，不知可愿援手采来这两味山野草药，带齐三样去西城门与贫道会合？」",
+        completionFlag: ["quest_qcs2_diagnose", "quest_qcs2_decline"],
+        endByFlag: {
+          quest_qcs2_decline: "failed",
+        },
+        choices: [
+          {
+            flag: "quest_qcs2_diagnose",
+            label: "人命关天，接下药方去采药救人",
+            resolve: "auto",
+            narration: "你二话不说接过药方。玉真子郑重拱手致谢：「山阴七叶莲生在后山竹林背阴陡崖，离堆冷水苔在伏龙观江畔石缝，熊山花椒去江门街铺子买即可。三味备齐后，请速去雅江·西城门与贫道会合施救。」",
+          },
+          {
+            flag: "quest_qcs2_decline",
+            label: "另有急事，暂且婉辞",
+            resolve: "auto",
+            narration: "你抱拳婉辞，玉真子点点头不再多言，只转身唤来药童去剑坪请同门弟子下山采药。",
+          },
+        ],
       },
       {
         id: "lotus",
