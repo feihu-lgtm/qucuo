@@ -45,6 +45,7 @@ ${(ctx.entries || []).map((e) => `${e.who}：${[e.tag, e.summary].filter(Boolean
     label: "心账具体内容",
     execution: "async_background",
     route: "extraction",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
     reviewDesc: "按本轮叙事给新心账补一句具体内容（主角说了什么、对方回了什么），不在名单里的人自动剔除",
     tokenLimitKey: "extraction",
     defaultMaxTokens: 600,

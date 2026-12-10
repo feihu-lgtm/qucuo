@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ceremonyFacts, ceremonyKnownVia, ceremonySightRule } from "./ceremonyKnowledge.js";
 import { scanWorldNewsReasons } from "../letters/worldNews.js";
+import { applyRumorMentions, parseRumor, rumorCandidates } from "./ceremonyRumor.js";
 
 const shou = { kind: "ceremony", status: "running", startHour: 96, clock: { hour: 96, stageStartHour: 96 },
   cast: { kind: "shou", district: "雅江", protagonist: "老道士", guests: ["一清道长", "持堂道人"] } };
@@ -58,5 +59,31 @@ describe("盛事请柬", () => {
     expect(invites(base({ 已认识人物: ["一清道长", "老道士"] }))[0].npcName).toBe("老道士");
     expect(invites({ ...base({ 已认识人物: ["老道士"] }), room: { name: "雅江", npcs: [] } })).toEqual([]);
     expect(invites(base({ 已认识人物: ["老道士"], 盛事知悉: { shou_1: { via: "目睹" } } }))).toEqual([]);
+  });
+});
+
+describe("盛事风声", () => {
+  const vt = { 世界: { 盛事: { shou_1: shou } } };
+
+  it("只问正文里出现了主家、宾客或据点、且玩家还不知道的场次", () => {
+    expect(rumorCandidates(vt, "一清道长拂尘一摆，说起山下的事")).toMatchObject([{ id: "shou_1", title: "老道士的寿宴", place: "雅江·伏龙观" }]);
+    expect(rumorCandidates(vt, "鱼定村的大公鸡又叫了")).toEqual([]);
+    expect(rumorCandidates({ 世界: { ...vt.世界, 盛事知悉: { shou_1: { via: "目睹" } } } }, "一清道长")).toEqual([]);
+  });
+
+  it("模型答的场次与人名都要对得上名单和正文，乱答的一律丢掉", () => {
+    const cands = rumorCandidates(vt, "一清道长说老道士过两天做寿");
+    const text = "一清道长说老道士过两天做寿";
+    expect(parseRumor('{"mentions":[{"id":"shou_1","by":"一清道长"}]}', cands, text)).toEqual({ mentions: [{ id: "shou_1", by: "一清道长" }] });
+    expect(parseRumor('{"mentions":[{"id":"别的","by":"一清道长"},{"id":"shou_1","by":"编出来的人"}]}', cands, text)).toEqual({ mentions: [] });
+    expect(parseRumor("不是 JSON", cands, text)).toEqual({ mentions: [] });
+  });
+
+  it("记进盛事知悉为「风声」，已知道的不覆盖，行程来由写谁提起", () => {
+    const next = applyRumorMentions(vt, [{ id: "shou_1", by: "一清道长" }], 120);
+    expect(next.世界.盛事知悉.shou_1).toEqual({ via: "风声", from: "一清道长", at: 120 });
+    expect(ceremonyKnownVia(next, "shou_1", shou)).toEqual({ via: "风声", from: "一清道长", at: 120 });
+    const seen = { 世界: { ...vt.世界, 盛事知悉: { shou_1: { via: "目睹" } } } };
+    expect(applyRumorMentions(seen, [{ id: "shou_1", by: "一清道长" }], 1)).toBe(seen);
   });
 });

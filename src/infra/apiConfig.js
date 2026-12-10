@@ -101,6 +101,9 @@ export function defaultConfig() {
     extractionModels: {   // 各意图可单独指定（空 = 回退到 extractionModel）
       LOOK: "", MOVE: "", TALK_CASUAL: "", EXPLORE_ACTION: "", COMBAT: "", UNKNOWN: "",
     },
+    // 小模型渠道：双调用的听意 / 判定、回合记账、风声抽取等结构化小调用改走这条独立渠道
+    //（智谱 GLM / OpenRouter / 英伟达 NIM），密钥与模型名由玩家自己填，出厂一律留空 = 沿用主配置。
+    smallChannel: { provider: "", apiKey: "", model: "", corsProxy: "" },
     // 向量化记忆（可选）
     embeddingEnabled: false,
     embeddingEndpoint: "",
@@ -134,6 +137,7 @@ export function loadConfig() {
     // 丢掉新增项，故按 默认 <- 存档 的顺序逐键补全，确保九项/五项始终齐全。
     merged.callTokenLimits = { ...DEFAULT_CALL_TOKEN_LIMITS, ...(saved.callTokenLimits || {}) };
     merged.intentBudgets = { ...DEFAULT_INTENT_BUDGETS, ...(saved.intentBudgets || {}) };
+    merged.smallChannel = { ...defaultConfig().smallChannel, ...(saved.smallChannel || {}) };
     if (saved.narratorWhisperWords) merged.narratorWhisperWords = saved.narratorWhisperWords;
     // 迁移：剧情类两档（战斗/事件行动）由旧出厂值 700/500 上调到 900 线。
     // 只把\"恰好等于旧默认\"的值顶上来（几乎必是没手动改过的），用户特意调过的别值不动。

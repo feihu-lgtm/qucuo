@@ -33,10 +33,11 @@ function DetailLine({ label, children }) {
   );
 }
 
-// 盛事是怎么知道的：亲眼见过、熟人来信、自家的事（玩家不全知，不知道的根本不会列出来）
+// 盛事是怎么知道的：亲眼见过、熟人来信、有人提起、自家的事（玩家不全知，不知道的根本不会列出来）
 function knownText(item) {
   if (item.knownVia === "目睹") return `你在${item.district}亲眼见着`;
   if (item.knownVia === "书信") return item.knownFrom ? `${item.knownFrom}来信相告` : "来信相告";
+  if (item.knownVia === "风声") return item.knownFrom ? `${item.knownFrom}说话间提起` : "听人提起";
   if (item.knownVia === "自家") return "你自己的事";
   return "";
 }

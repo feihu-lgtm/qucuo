@@ -2,6 +2,7 @@ import React from "react";
 import { getApiModel } from "../../../infra/apiModel.js";
 import IntentRecognitionToggle from "../IntentRecognitionToggle.jsx";
 import ModelPicker from "./ModelPicker.jsx";
+import SmallChannelFields from "./SmallChannelFields.jsx";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
 const EXTRACTION_INTENT_LABELS = [
@@ -16,7 +17,7 @@ const EXTRACTION_INTENT_LABELS = [
 // API 配置 ·「生成参数」组：温度、意图识别、双调用提取模型、任务触发、流式、思考、向量记忆。
 export default function ApiGenerationFields({
   cfg, patch, isVertex, onDetectModels: handleDetectModels, onClearMemory: handleClearMemory,
-  modelStatus, modelPickerTarget, modelErr, modelList, setModelList, memCount,
+  modelStatus, modelPickerTarget, modelErr, modelList, setModelList, memCount, onTestSmallChannel,
 }) {
   return (
     <>
@@ -49,9 +50,10 @@ export default function ApiGenerationFields({
       <div style={{ borderTop: "1px solid var(--ink-divider-blue)", paddingTop: 12, marginTop: 12 }}>
         <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 8, lineHeight: 1.5 }}>赔罪是否奏效先由小模型判一道选择题，系统定数值，叙事照写</div>
       </div>
+      <SmallChannelFields cfg={cfg} patch={patch} onTest={onTestSmallChannel} />
       {cfg.extractionEnabled && (
         <>
-          <FieldLabel>默认提取模型（所有意图共用，空则沿用主模型）</FieldLabel>
+          <FieldLabel>默认提取模型（所有意图共用，空则沿用主模型；填了小模型渠道时以渠道为准）</FieldLabel>
           <div style={{ display: "flex", gap: 6 }}>
             <input className="ui-input" style={{ flex: 1 }}
               value={cfg.extractionModel || ""}
@@ -99,7 +101,7 @@ export default function ApiGenerationFields({
             })}
           </div>
           <div style={{ fontSize: "var(--fs-2xs)", color: "var(--ink-note-teal)", lineHeight: 1.5 }}>
-            优先级：意图专属模型 → 默认提取模型 → 主模型。渠道（Endpoint / Key）始终沿用主配置。
+            优先级：小模型渠道（填全时整套接管）→ 意图专属模型 → 默认提取模型 → 主模型。
           </div>
         </>
       )}

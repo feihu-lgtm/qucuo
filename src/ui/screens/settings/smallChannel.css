@@ -1,0 +1,46 @@
+/* 小模型渠道设置块：与双调用设置同一档灰蓝细线分隔，字号走令牌。 */
+.small-channel {
+  border-top: 1px solid var(--ink-divider-blue);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.small-channel-head {
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.small-channel-note {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.small-channel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.small-channel-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.small-channel-row > .ui-input {
+  flex: 1;
+  min-width: 0;
+}
+.small-channel-hint {
+  font-size: var(--fs-2xs);
+  color: var(--ink-note-teal);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.small-channel-status {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  margin-bottom: 8px;
+  color: var(--text-dim);
+}
+.small-channel-status[data-state="ok"] { color: var(--good); }
+.small-channel-status[data-state="fail"] { color: var(--danger-text); }

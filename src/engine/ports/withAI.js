@@ -2,6 +2,7 @@ import { getPromptDef } from "../../domain/rules/prompt/registry.js";
 import { buildPrompt, estimatePromptTokens } from "../../domain/rules/prompt/buildPrompt.js";
 import { validateJsonSchema } from "../../utils/schemaValidate.js";
 import { recordIntakeMetric } from "./releaseMetrics.js";
+import { applySmallChannel } from "../../content/smallChannel.js";
 
 const THINKING_TAG_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>|<think(?:ing)?\b[^>]*>[\s\S]*$/gi;
 
@@ -45,7 +46,9 @@ export async function withAI(
   const defaultMax = typeof call.defaultMaxTokens === "function"
     ? call.defaultMaxTokens(ctx)
     : call.defaultMaxTokens;
-  const cfg = built.cfg !== undefined ? built.cfg : resolveCallCfg(call, apiCfg, ctx);
+  const resolvedCfg = built.cfg !== undefined ? built.cfg : resolveCallCfg(call, apiCfg, ctx);
+  // 标了 small 的结构化小调用：玩家填好小模型渠道就改走那条渠道，没填全原样沿用
+  const cfg = call.small ? applySmallChannel(resolvedCfg || apiCfg, apiCfg) : resolvedCfg;
   const maxTokens = optMaxTokens
     ?? (call.tokenLimitKey ? apiCfg?.callTokenLimits?.[call.tokenLimitKey] : undefined)
     ?? built.maxTokens

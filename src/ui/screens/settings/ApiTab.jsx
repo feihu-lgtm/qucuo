@@ -10,6 +10,7 @@ import ApiProviderSettings, { ApiSettingsGroup } from "../ApiProviderSettings.js
 import ModelPicker from "./ModelPicker.jsx";
 import ApiLengthFields from "./ApiLengthFields.jsx";
 import ApiGenerationFields from "./ApiGenerationFields.jsx";
+import { applySmallChannel } from "../../../content/smallChannel.js";
 import ApiProfilesFields from "./ApiProfilesFields.jsx";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
@@ -103,7 +104,8 @@ export default function ApiTab({
         <ApiGenerationFields cfg={cfg} patch={patch} isVertex={isVertex}
           onDetectModels={handleDetectModels} onClearMemory={handleClearMemory}
           modelStatus={modelStatus} modelPickerTarget={modelPickerTarget} modelErr={modelErr}
-          modelList={modelList} setModelList={setModelList} memCount={memCount} />
+          modelList={modelList} setModelList={setModelList} memCount={memCount}
+          onTestSmallChannel={(c) => testConnection(applySmallChannel(c, c))} />
       </ApiSettingsGroup>
 
       <ApiSettingsGroup title="配置管理" expanded={apiGroups.profiles}
