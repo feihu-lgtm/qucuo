@@ -41,3 +41,7 @@ export function sectGateForState(stateSlice, targetSect, stats) {
     : 0;
   return sectGateRule(lensFor(stateSlice, {}, stats || {}), tension);
 }
+
+// 物品菜单的确定性数值与特效字段：界面层不直接引领域规则（ItemActionMenu 有「不引 domain/rules」的冻结守卫）
+export { buildItemMenuFacts } from "../domain/rules/economy/itemInspectFact.js";
+
