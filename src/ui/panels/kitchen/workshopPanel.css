@@ -1,0 +1,75 @@
+/* 起灶统一 W2-5（QZ-8.5）五坊 50 工艺自由下料面板。夜色精修：平面色与细线，圆角 0/2px，全部颜色与字号取 tokens.css。 */
+.ws-panel { display: flex; flex-direction: column; gap: 14px; font-size: var(--fs-sm); color: var(--text); }
+
+.ws-gate-banner { padding: 8px 12px; border: 1px solid var(--accent); border-left-width: 3px; border-radius: 2px; background: var(--bg-item); color: var(--danger-text); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.ws-location-note { padding: 6px 10px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); color: var(--warn); font-size: var(--fs-xs); }
+
+.ws-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--hairline); padding-bottom: 8px; }
+.ws-tab { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); color: var(--text-sub); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ws-tab:hover { background: var(--bg-raise); color: var(--text); }
+.ws-tab[aria-selected="true"] { border-color: var(--accent); background: var(--bg-raise); color: var(--text); }
+.ws-tab-count { font-size: var(--fs-2xs); color: var(--text-dim); }
+.ws-tab-ready { padding: 0 5px; border-radius: 2px; background: var(--accent); color: var(--btn-primary-text); font-size: var(--fs-2xs); }
+
+.ws-head { display: flex; flex-direction: column; gap: 4px; }
+.ws-head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ws-title { margin: 0; font-size: var(--fs-md); font-weight: normal; letter-spacing: var(--ls-wide); color: var(--text); }
+.ws-desc { margin: 0; font-size: var(--fs-xs); color: var(--text-dim); line-height: var(--lh-snug); }
+
+.ws-sec { display: flex; flex-direction: column; gap: 8px; }
+.ws-sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding-bottom: 5px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); font-weight: normal; letter-spacing: var(--ls-wider); color: var(--text-dim); }
+.ws-sec-meta { font-size: var(--fs-2xs); letter-spacing: var(--ls-none); color: var(--text-dim); }
+
+.ws-slot-list { display: flex; flex-direction: column; gap: 8px; }
+.ws-slot { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--card-border); border-left: 2px solid var(--border); border-radius: 2px; background: var(--bg-item); }
+.ws-slot[data-ready="true"] { border-left-color: var(--good); }
+.ws-slot[data-sweet="true"] { border-left-color: var(--warn); }
+.ws-slot-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ws-slot-name { font-size: var(--fs-base); color: var(--text); }
+.ws-slot-phase { font-size: var(--fs-xs); color: var(--info); }
+.ws-slot-phase[data-ready="true"] { color: var(--good); }
+
+.ws-progress { width: 100%; height: 6px; appearance: none; border: 0; background: var(--hairline); }
+.ws-progress::-webkit-progress-bar { background: var(--hairline); }
+.ws-progress::-webkit-progress-value { background: var(--accent); }
+.ws-progress[data-ready="true"]::-webkit-progress-value { background: var(--good); }
+.ws-progress::-moz-progress-bar { background: var(--accent); }
+.ws-progress[data-ready="true"]::-moz-progress-bar { background: var(--good); }
+
+.ws-slot-meta { font-size: var(--fs-xs); color: var(--text-sub); line-height: var(--lh-snug); }
+.ws-slot-naming { padding: 6px 8px; border-left: 2px solid var(--gold); background: var(--bg-panel); font-size: var(--fs-xs); }
+.ws-slot-note { margin: 3px 0 0; font-family: var(--font-note); font-size: var(--fs-sm); color: var(--note); line-height: var(--lh-normal); }
+.ws-slot-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ws-slot-actions .km-btn { margin-top: 0; padding: 4px 10px; font-size: var(--fs-xs); }
+
+.ws-craft-toolbar { display: flex; align-items: center; gap: 8px; }
+.ws-search { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-xs); }
+.ws-craft-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--hairline); border: 1px solid var(--hairline); }
+.ws-craft-card { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border: 0; border-left: 2px solid transparent; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.ws-craft-card:hover { background: var(--bg-raise); }
+.ws-craft-card[data-selected="true"] { border-left-color: var(--accent); background: var(--bg-raise); }
+.ws-craft-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.ws-craft-sub { font-size: var(--fs-2xs); color: var(--text-dim); }
+.ws-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.ws-badge { padding: 0 5px; border: 1px solid var(--card-border); border-radius: 2px; font-size: var(--fs-2xs); color: var(--text-sub); }
+.ws-badge[data-tone="good"] { color: var(--good); border-color: var(--good); }
+.ws-badge[data-tone="warn"] { color: var(--warn); border-color: var(--warn); }
+.ws-badge[data-tone="gold"] { color: var(--gold-bright); border-color: var(--gold); }
+
+.ws-form { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); }
+.ws-picked-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; align-items: center; }
+.ws-picked-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--accent-dim); border-radius: 2px; background: var(--bg-raise); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.ws-picked-chip:hover { border-color: var(--accent); }
+
+.ws-inv-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 140px; overflow-y: auto; padding: 4px 0; }
+.ws-inv-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-panel); color: var(--text-sub); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.ws-inv-btn:hover:not(:disabled) { border-color: var(--border); color: var(--text); background: var(--bg-raise); }
+.ws-inv-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.ws-inv-btn[data-match="true"] { border-color: var(--gold-deep); color: var(--text); }
+
+.ws-preview { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); font-size: var(--fs-xs); color: var(--text-sub); }
+.ws-preview-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ws-preview-score { font-size: var(--fs-md); color: var(--warn); }
+.ws-submit-row { display: flex; flex-direction: column; gap: 6px; }
+.ws-submit-row .km-btn { margin-top: 0; }
+.ws-refuse { margin: 0; font-size: var(--fs-xs); color: var(--danger-text); }
