@@ -1,56 +1,108 @@
-// MAIL-1 任务栏行程（设计稿 §六）：顶部「待赴约 / 邀约会面」分组与「行程」页签（纯展示，喂 itineraryView 一帧即可渲染）。
-// 色调：soon 黄（6 时辰内开始）、late 红（等候时段内人不在约定处）、arrived 绿（人在等 / 已在场）、missed 灰。
+// 行程（MAIL-1，设计稿 §六；右栏独立一面）：每条一行，点开看详情——何人何事、在哪、几时、因何而来，
+// 能当场做的事（进盛事、写信问一声）就在详情里给按钮。纯展示，喂 itineraryView 一帧即可渲染。
+// 色调：soon 黄（6 时辰内开始）、late 红（等候时段内人不在约定处）、arrived 绿（人在等 / 盛事就在此地）、missed 灰。
 // 零内联样式，颜色只取令牌；组件写成普通 function、文件末尾统一导出。
-import React from "react";
+import React, { useState } from "react";
+import { QUCUO_QUESTS } from "../../../domain/data/quests/qucuoQuests.js";
+import { openCeremony, openLetters } from "../../../store/sessionUiStore.js";
 import "./itinerary.css";
 
-const TONE_NOTE = Object.freeze({ late: "再不去就误了", arrived: "人在等", soon: "快到时辰了", missed: "没赶上", normal: "" });
+const ORIGIN_TEXT = Object.freeze({
+  player: "你飞鸽约下的", letter: "对方来信里约下的", invite: "对方邀你会面",
+  ceremony: "活世界里正在办的盛事", npc_birthday: "熟人的生辰", missing_contact: "久未通信的熟人",
+});
 
 function timeNote(item) {
   if (item.ongoing) return "正在办";
-  if (item.status === "pending") return item.hoursLeft === 0 ? "此刻开始" : `还有 ${item.hoursLeft} 时辰`;
+  if (item.status === "pending") return item.hoursLeft === null ? "" : item.hoursLeft === 0 ? "此刻开始" : `还有 ${item.hoursLeft} 时辰`;
   if (item.status === "arrived") return `再等 ${item.hoursToEnd} 时辰`;
   if (item.status === "met") return "已见上";
   if (item.status === "missed") return "已错过";
   return "";
 }
 
-function ItineraryRow({ item }) {
+const questTitle = (id) => (id ? QUCUO_QUESTS.find((q) => q.id === id)?.title || "" : "");
+
+function DetailLine({ label, children }) {
+  if (!children) return null;
   return (
-    <div className="itin-row" data-tone={item.tone} data-kind={item.kind}>
-      <span className="itin-kind">{item.kindLabel}</span>
-      <span className="itin-main">
-        <span className="itin-who">{item.npcName || item.note}</span>
-        <span className="itin-place">{item.place}</span>
-      </span>
-      <span className="itin-time">
-        {timeNote(item)}
-        {TONE_NOTE[item.tone] && item.tone !== "missed" && <small>{TONE_NOTE[item.tone]}</small>}
-      </span>
+    <div className="itin-detail-line">
+      <span className="itin-detail-label">{label}</span>
+      <span className="itin-detail-value">{children}</span>
     </div>
   );
 }
 
-function ItineraryTop({ view, onShowAll }) {
-  if (!view.top.length) return null;
+function guestText(guests) {
+  if (!guests?.length) return "";
+  const shown = guests.slice(0, 6).join("、");
+  return guests.length > 6 ? `${shown}等 ${guests.length} 人` : shown;
+}
+
+function ItineraryDetail({ item }) {
+  const ceremony = item.source === "ceremony";
+  const when = ceremony
+    ? (item.startLabel ? `${item.startLabel}开办，仪程随时辰推进，去晚了可能已散席` : "")
+    : [item.startLabel && `${item.startLabel}起`, item.endLabel && item.endLabel !== item.startLabel && `等到${item.endLabel}`].filter(Boolean).join("，");
+  const status = [timeNote(item), item.toneNote].filter(Boolean).join("，");
+  const matter = item.agendaLabel ? `${item.agendaLabel}：${item.agendaText}` : (!ceremony && item.note && item.note !== item.title ? item.note : "");
+  const place = item.place ? (item.here ? `${item.place}（你就在此地）` : item.place) : "";
   return (
-    <div className="itin-top" aria-label="待赴约与邀约会面">
-      <div className="panel-sec-label">待赴约 / 邀约会面</div>
-      {view.top.map(item => <ItineraryRow key={item.id} item={item} />)}
-      {view.topOverflow > 0 && (
-        <button type="button" className="itin-more" onClick={onShowAll}>另有 {view.topOverflow} 条，见行程</button>
-      )}
+    <div className="itin-detail">
+      <DetailLine label={ceremony ? "何事" : "何人"}>{ceremony ? item.title : item.npcName}</DetailLine>
+      <DetailLine label="何处">{place}</DetailLine>
+      <DetailLine label="时辰">{when}</DetailLine>
+      <DetailLine label="眼下">{status}</DetailLine>
+      <DetailLine label="事由">{matter}</DetailLine>
+      <DetailLine label="宾客">{guestText(item.guests)}</DetailLine>
+      <DetailLine label="来由">{ORIGIN_TEXT[item.origin] || ""}</DetailLine>
+      <DetailLine label="关联任务">{questTitle(item.questId)}</DetailLine>
+      <div className="itin-detail-actions">
+        {ceremony && item.here && item.ceremonyId && (
+          <button type="button" className="itin-detail-btn" data-gold="" onClick={() => openCeremony(item.ceremonyId)}>
+            进去{item.kindLabel}
+          </button>
+        )}
+        {ceremony && !item.here && <span className="itin-detail-hint">到了{item.place}，在本面「此地可入」就能进去。</span>}
+        {!ceremony && item.npcName && item.status !== "missed" && (
+          <button type="button" className="itin-detail-btn" onClick={() => openLetters(item.npcName)}>写信给{item.npcName}</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ItineraryRow({ item, open, onToggle }) {
+  return (
+    <div className="itin-item" data-open={open}>
+      <button type="button" className="itin-row" data-tone={item.tone} data-kind={item.kind}
+        aria-expanded={open} onClick={onToggle}>
+        <span className="itin-kind">{item.kindLabel}</span>
+        <span className="itin-main">
+          <span className="itin-who">{item.title || item.npcName || item.note}</span>
+          <span className="itin-place">{item.place}</span>
+        </span>
+        <span className="itin-time">
+          {timeNote(item)}
+          {item.toneNote && <small>{item.toneNote}</small>}
+        </span>
+      </button>
+      {open && <ItineraryDetail item={item} />}
     </div>
   );
 }
 
 function ItineraryList({ view }) {
+  const [openId, setOpenId] = useState(null);
   if (!view.all.length) return <div className="quest-empty-hint">眼下没有约下的行程。飞鸽约人、应下邀约或赶赴盛事，都会记在这里。</div>;
   return (
     <div className="itin-list" aria-label="行程">
-      {view.all.map(item => <ItineraryRow key={item.id} item={item} />)}
+      {view.all.map(item => (
+        <ItineraryRow key={item.id} item={item} open={openId === item.id}
+          onToggle={() => setOpenId(cur => (cur === item.id ? null : item.id))} />
+      ))}
     </div>
   );
 }
 
-export { ItineraryTop, ItineraryList };
+export { ItineraryList };

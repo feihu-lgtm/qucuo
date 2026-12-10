@@ -6,6 +6,8 @@
 import { getDistrictAnchor } from "../domain/rules/map/innerMap.js";
 import { upcomingNpcBirthdays } from "../domain/rules/letters/festivalCalendar.js";
 import { missingContactAlerts } from "../domain/rules/letters/dailyBond.js";
+import { ceremonyTitle } from "../domain/rules/festival/ceremonyKinds.js";
+import { getTimeStr } from "../utils/mudHelpers.js";
 
 export const ITINERARY_TOP_MAX = 3;
 // 时间口径（PR #962 Review 修）：存档 time / arriveAt / leaveAt 是「格」，一日 24 格 = 12 时辰，2 格合 1 时辰
@@ -29,6 +31,10 @@ function playerAtPlace(state, district, inner) {
   const here = state?.innerRoomName || getDistrictAnchor(district) || null;
   return here === (inner || getDistrictAnchor(district) || null);
 }
+
+// 行程卡右侧那行小注：约会按色调写；盛事只在人就在当地时写「就在此地」（远处的盛事没人在等你）。
+const TONE_NOTE = Object.freeze({ late: "再不去就误了", arrived: "人在等", soon: "快到时辰了", missed: "", normal: "" });
+const timeLabel = (ticks) => (Number.isFinite(ticks) ? getTimeStr(ticks).replace(/·\d+:\d+$/, "") : "");
 
 // 行程色调：arrived 绿；等候时段内人不在 → late 红；6 时辰内开始 → soon 黄；missed 灰；其余 normal
 function toneOf(item, state) {
@@ -63,6 +69,8 @@ function rendezvousItems(state) {
         hoursLeft: r.status === "pending" ? ticksToShichen(startAt - time) : null,
         hoursToEnd: ticksToShichen(endAt - time),
         replied: Boolean(r.replied || r.answer === "accept"),
+        title: r.npcName || "", agendaLabel: r.agenda?.label || "", agendaText: r.agenda?.text || "",
+        startLabel: timeLabel(startAt), endLabel: timeLabel(endAt),
       };
     });
 }
@@ -75,13 +83,20 @@ function ceremonyItems(state) {
     .map(([id, cur]) => {
       const funeral = cur.cast.kind === "funeral";
       const kind = funeral ? "funeral" : "feast";
-      const who = funeral ? cur.cast.deceased : (Array.isArray(cur.cast.couple) ? cur.cast.couple.join("、") : cur.cast.protagonist || "");
+      const who = funeral ? cur.cast.deceased
+        : Array.isArray(cur.cast.couple) ? cur.cast.couple.join("、")
+          : Array.isArray(cur.cast.coupleNames) ? cur.cast.coupleNames.join("、") : cur.cast.protagonist || "";
+      const title = ceremonyTitle(id, cur);
+      const startAt = Number(cur.clock?.stageStartHour ?? cur.startHour) || 0;
       return {
         id: `ceremony:${id}`, source: "ceremony", kind, kindLabel: ITINERARY_KIND_LABEL[kind],
-        npcName: who || "", questId: null, origin: "ceremony",
+        npcName: who || "", questId: null, origin: "ceremony", ceremonyId: id,
         district: cur.cast.district, inner: null, place: cur.cast.district,
-        note: funeral ? `${who || "逝者"}的白事` : `${who || "主家"}的盛事`, startAt: Number(cur.clock?.stageStartHour ?? cur.startHour) || 0,
+        note: title, title, startAt,
         endAt: null, status: "met", hoursLeft: null, hoursToEnd: null, replied: true, ongoing: true,
+        here: state?.room?.name === cur.cast.district,
+        guests: Array.isArray(cur.cast.guests) ? cur.cast.guests.filter((g) => typeof g === "string") : [],
+        startLabel: timeLabel(Number(cur.startHour ?? cur.clock?.hour ?? startAt) || startAt),
       };
     });
 }
@@ -109,7 +124,12 @@ function missingItems(state) {
 
 export function itineraryView(state) {
   const items = [...rendezvousItems(state), ...ceremonyItems(state), ...birthdayItems(state), ...missingItems(state)]
-    .map((it) => ({ ...it, tone: it.source === "ceremony" ? "arrived" : toneOf(it, state) }));
+    .map((it) => {
+      // 盛事：人就在当地才算「在场」（绿），远处在办的只是寻常一条，不写「人在等」
+      const tone = it.source === "ceremony" ? (it.here ? "arrived" : "normal") : toneOf(it, state);
+      const toneNote = it.source === "ceremony" ? (it.here ? "就在此地" : "") : TONE_NOTE[tone];
+      return { ...it, title: it.title || it.npcName || it.note, tone, toneNote };
+    });
   const order = { late: 0, arrived: 1, soon: 2, normal: 3, missed: 4 };
   const all = [...items].sort((a, b) => order[a.tone] - order[b.tone] || a.startAt - b.startAt);
   // 顶部分组：只取约会单里人在等的（arrived）与 12 时辰内开始的 pending；盛事不进顶部（不占「待赴约」名额）

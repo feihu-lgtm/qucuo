@@ -138,3 +138,22 @@ button.activity-entry-tag:hover { border-color: var(--npc-name); }
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* 并进「行程」面顶端：不再贴着右栏顶全宽铺底，改成面内一块，与下方行程列表用细线隔开 */
+.itinerary-face .activity-entry {
+  margin: 0 0 var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+}
+.itinerary-here-empty {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.itinerary-here-empty .panel-sec-label { margin-bottom: 0; }
+.itinerary-head { margin-bottom: 4px; }

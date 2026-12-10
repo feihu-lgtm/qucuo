@@ -29,6 +29,7 @@ import { weddingLifeEventRule, weddingRuleEnabled } from "../../plugins/dungeon/
 import { feastVariantLifeEventRule } from "../../plugins/dungeon/rules/feastVariantLifeEvent.js";
 import { lifeEventsRule } from "../../plugins/dungeon/rules/lifeEventsRule.js";
 import { funeralLifeEventRule } from "../../plugins/dungeon/rules/funeralLifeEvent.js";
+import { ceremonyNoticeRule } from "../../domain/rules/festival/ceremonyNotice.js";
 import { cookoffRule } from "../../plugins/dungeon/rules/cookoffEvents.js";
 import { npcLetterRule } from "../../features/pigeon/inbound.js";
 import { questNudgeRule } from "../../domain/rules/letters/questNudge.js";
@@ -130,7 +131,7 @@ export function useWorldRulesRunner({
         stationedFavorDecayRule,
         lifeFavorDecayRule,
         // 地宫插件禁用（VITE_QUCUO_DISABLE_DUNGEON=1）时成亲盛事/跑马会期/白事一并停摆（Review 0001）
-        ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule, paomaFairRule, funeralLifeEventRule, lifeEventsRule, cookoffRule] : []),
+        ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule, paomaFairRule, funeralLifeEventRule, lifeEventsRule, cookoffRule, ceremonyNoticeRule] : []),
         followFavorDriftRule,
         npcLetterRule,
         rendezvousRule,

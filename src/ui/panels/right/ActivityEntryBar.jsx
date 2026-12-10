@@ -1,5 +1,5 @@
-// 右栏顶「此地可入」入口条（设计稿《全副本前端统一与人物隔离》第二节：进出同位开关的外头一侧）。
-// 当前据点有可进的地宫、大集或正在办的盛事时浮在侠客面之上；一样都没有就不渲染，零占位。
+// 「此地可入」入口条（设计稿《全副本前端统一与人物隔离》第二节：进出同位开关的外头一侧）。
+// 并进右栏「行程」面顶端（小狐狸钦定）：当前据点有可进的地宫、大集或正在办的盛事时列出；一样都没有就不渲染，零占位。
 // 去处名用人名金、按钮只描金边，朱红只留给「新开」那一粒点（口径同来信未读：点开即消）。
 // 多个活动并存时并排成签条；建筑不在眼前（另一间内层房）只写在哪，不假装能一键进。
 import { useEffect } from "react";
@@ -52,18 +52,23 @@ function TagEntry({ item, onEnter }) {
   return <button type="button" className="activity-entry-tag" onClick={() => onEnter(item)}>{body}</button>;
 }
 
-export default function ActivityEntryBar() {
-  const { entries, freshEntryKeys, district } = useActivityFresh();
+// 眼下人在哪个入口里头；进去即记看过。行程面不在眼前时右栏也调用它——
+// 从左栏建筑、文字指令「进某某」或江湖面进去的也算看过，红点只问「点开过没有」，不问从哪进。
+export function useActivityInside() {
+  const fresh = useActivityFresh();
   const activeBuildingId = useSessionUi((s) => s.activeBuilding?.id);
   const ceremonyOpenId = useSessionUi((s) => s.ceremonyOpenId);
   const venueOpen = useSessionUi((s) => s.venueOpen);
-  const inside = entries.find((e) => (e.building && e.building.id === activeBuildingId)
+  const inside = fresh.entries.find((e) => (e.building && e.building.id === activeBuildingId)
     || (e.ceremonyId && e.ceremonyId === ceremonyOpenId)
     || (e.venue && venueOpen && e.venue.kind === venueOpen.kind && (e.venue.id || null) === (venueOpen.id || null)));
   const insideKey = inside?.key || null;
-
-  // 从左栏建筑、文字指令「进某某」或江湖面进去的也算看过——红点只问「点开过没有」，不问从哪进
   useEffect(() => { if (insideKey) markActivitySeen([insideKey]); }, [insideKey]);
+  return { ...fresh, insideKey };
+}
+
+export default function ActivityEntryBar() {
+  const { entries, freshEntryKeys, district, insideKey } = useActivityInside();
 
   if (!entries.length) return null;
   const fresh = new Set(freshEntryKeys);
