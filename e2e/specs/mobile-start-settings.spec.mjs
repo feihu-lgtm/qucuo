@@ -67,8 +67,7 @@ export default async function mobileStartSettings({ page, game }) {
 
   await configureApi(page);
   await page.getByText("设置", { exact: true }).click();
-  await page.getByText("立绘管理", { exact: true }).click();
-  await page.getByText("为旁白、主角本人、或任意已登场角色导入立绘图片", { exact: false }).waitFor();
+  assert.equal(await page.getByText("立绘管理", { exact: true }).count(), 0);
   await page.getByText("× 关闭", { exact: true }).click();
   await page.locator(".game-input").waitFor({ state: "visible" });
 

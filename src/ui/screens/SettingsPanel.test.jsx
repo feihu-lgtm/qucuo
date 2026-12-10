@@ -13,15 +13,11 @@ const render = (cfg, initialTab, props = {}) => renderToStaticMarkup(createEleme
   cfg, initialTab, font: "pixel", setFont: () => {}, ...props,
 }));
 
-describe("SettingsPanel portrait management entry", () => {
-  it.each([{}, { apiKey: "" }])("hides portrait management without a configured API key: %s", (cfg) => {
+describe("SettingsPanel home cards", () => {
+  it.each([{}, { apiKey: "" }, { apiKey: "test-placeholder" }])("设置首页不再有立绘管理入口：%s", (cfg) => {
     const html = render(cfg);
     expect(html).not.toContain("立绘管理");
     expect(html).toContain("API 配置");
-  });
-
-  it("shows portrait management when the game overlays are available", () => {
-    expect(render({ apiKey: "test-placeholder" })).toContain("立绘管理");
   });
 });
 

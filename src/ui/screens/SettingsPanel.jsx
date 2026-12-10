@@ -1,6 +1,5 @@
-import { OVERLAY, closeOverlay, openOverlay } from "../../store/uiStore.js";
 import React, { useState } from "react";
-import { hasApiCredentials, listConfigProfiles } from "./settings/apiKit.js";
+import { listConfigProfiles } from "./settings/apiKit.js";
 import { listSlots } from "../../infra/saves.js";
 import { countMemories } from "../../infra/memoryStore.js";
 import ModalShell from "../primitives/ModalShell.jsx";
@@ -79,14 +78,8 @@ export default function SettingsPanel({ cfg, setCfg, dispatchCommand, onClose, o
             ["narrator", "🎭 旁白", "好感度 · 阶段 · 私聊篇幅 · 专属世界书"],
             ["saves", "💾 存档管理", "读取 · 导出 · 删除"],
             ["other", "🎚 其他", "字号 · 显示"],
-            ["__portraits", "立绘管理", "上传 · 更换人物立绘"],
-          ].filter(([id]) => id !== "__portraits" || hasApiCredentials(cfg)).map(([id, title, sub]) => (
-            <div key={id} className="settings-home-card" onClick={() => {
-              // 入册界面本身是全屏浮层，塞在设置里会套两层弹窗。
-              // 这里改成关掉设置、把浮层交给 MudRPG 开。
-              if (id === "__portraits") { closeOverlay(OVERLAY.SETTINGS); openOverlay(OVERLAY.PORTRAIT_MANAGER); return; }
-              selectTab(id);
-            }}
+          ].map(([id, title, sub]) => (
+            <div key={id} className="settings-home-card" onClick={() => selectTab(id)}
               style={{
                 cursor: "pointer", padding: "20px 16px", borderRadius: 0,
                 background: "var(--bg-panel)", border: "1px solid var(--border)",
