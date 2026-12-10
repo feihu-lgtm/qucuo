@@ -6,8 +6,8 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import {
   campCookResult, campExtinguishResult, campLightResult, campNarrationPromptResult, campSeatGuestResult,
-  campServeResult, campSiteCheckResult, createCampCookingHandlers, useCampCookingHandlers,
-} from "./useCampCookingHandlers.js";
+  campServeResult, campSiteCheckResult, createCampCookingHandlers, useCampCookingLineHandlers,
+} from "./useCampCookingLineHandlers.js";
 import { useKitchenLineHandlers } from "./useKitchenLineHandlers.js";
 import { KITCHEN_EVENTS, readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
 
@@ -112,7 +112,7 @@ describe("并进 kitchenHandlers", () => {
     let own = null;
     function Probe() {
       merged = useKitchenLineHandlers({ handleKitchenEnter: vi.fn(), handleKitchenExit: vi.fn(), handleFoodNetwork: vi.fn() });
-      own = useCampCookingHandlers();
+      own = useCampCookingLineHandlers();
       return null;
     }
     const container = document.createElement("div");

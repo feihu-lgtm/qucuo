@@ -1,6 +1,6 @@
 // 起灶统一 W3-1（QZ-7.1）盛事掌勺上席独立 hook 与厨房处理器总装回归测试。
 import { describe, it, expect } from "vitest";
-import { festivalServeResult } from "./useFestivalServeHandlers.js";
+import { festivalServeResult } from "./useFestivalServeLineHandlers.js";
 import { mergeKitchenLineHandlers } from "./lineHandlers.js";
 import { readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
 
@@ -37,7 +37,7 @@ const makeState = () => ({
   },
 });
 
-describe("useFestivalServeHandlers 盛事掌勺处理器", () => {
+describe("useFestivalServeLineHandlers 盛事掌勺处理器", () => {
   it("festivalServeResult 经统一去处校验后落账并消耗菜库与酒水", () => {
     const st = makeState();
     const out = festivalServeResult(st, [{ seq: 1, wine: "青稞酒" }], { ceremonyId: "shou_yuding_1" });

@@ -27,7 +27,7 @@ export function festivalServeResult(state, picks, { ceremonyId = null } = {}) {
   return dest.settle(state, picks);
 }
 
-export function useFestivalServeHandlers() {
+export function useFestivalServeLineHandlers() {
   const handleFestivalServe = useCallback((picks, options = {}) => {
     let settled = null;
     applyResult(featureCtx(), () => {

@@ -54,9 +54,9 @@ describe("登记", () => {
     expect(["S", "K", "A", "W"]).not.toContain(COOK_MENU_ITEM.hotkey);
     expect(sessionUiStore.getState().stoveTextRouter).toBe(cookTextRouter);
   });
-  it("外壳挂上主厨登记，过渡主厨项已删，不碰其他面板位", () => {
-    const shell = readFileSync("src/ui/panels/kitchen/stove/StoveShell.jsx", "utf8");
-    expect(shell).toContain("registerCookStoveEntries();");
+  it("外壳自动发现主厨登记，过渡主厨项已删，不碰其他面板位", async () => {
+    const { STOVE_REGISTRARS } = await import("../stove/StoveShell.jsx");
+    expect(STOVE_REGISTRARS.find((r) => r.name === "registerCookStoveEntries")?.register).toBe(registerCookStoveEntries);
     const interim = readFileSync("src/ui/panels/kitchen/stove/interimEntries.jsx", "utf8");
     expect(interim).not.toMatch(/key: "cook"/);
   });

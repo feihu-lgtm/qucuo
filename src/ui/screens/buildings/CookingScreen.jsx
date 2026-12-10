@@ -75,7 +75,7 @@ const CK_CSS = `
   .ck-learned-mats{ color:var(--ink-tan); margin-left:5px; }
 `;
 
-export default function CookingScreen({ building, char, inv, inline, onClose, onCook, onEnterKitchen, kitchenActive = false }) {
+export default function CookingScreen({ building, char, inv, inline, onClose, onCook, onEnterKitchen, kitchenActive = false, lead = null }) {
   const closeGuard = useOverlayCloseGuard(onClose);
   const [slots, setSlots] = useState(() => Array(STOVE_SLOT_COUNT).fill(null)); // 料①~⑤，调味料/食材混装
   const [techniqueId, setTechniqueId] = useState("炖");
@@ -186,6 +186,7 @@ export default function CookingScreen({ building, char, inv, inline, onClose, on
       {/* 切片 1·驻灶营业入口：开灶迎客后关掉灶房面板，三栏原位换成灶上视图（不弹窗、不换存档） */}
       {onEnterKitchen && (
         <div className="km-enter">
+          {lead}
           <button type="button" className="km-btn" disabled={kitchenActive}
             onClick={() => { onEnterKitchen(); onClose?.(); }}>{kitchenActive ? "已在驻灶营业" : "驻灶营业 · 开灶迎客"}</button>
           <span className="km-note">请在场真客人落座，按评分档收银、涨好感；每客推进 2 时辰。</span>

@@ -58,8 +58,8 @@ const ENTRY_WHITELIST = new Set([
   "store/cellarView.js",
   // ARC-5 走廊局势枢纽大地图徽章视图：纯后端视图模型先落库（工单明确禁改 JSX/CSS，前端大地图徽章接力单接线后从此名单摘掉）。
   "store/worldHubView.js",
-  // 起灶统一 QZ-0.1 契约：借灶、上菜、工坊三个门面先落库，由借灶线（QZ-6.3）、上菜线（QZ-3.1）、工坊线（QZ-8.1）接线后从此名单摘掉。
-  "store/kitchen/borrowView.js",
+  // 起灶统一 QZ-0.1 契约：上菜、工坊两个门面先落库，由上菜线（QZ-3.1）、工坊线（QZ-8.1）接线后从此名单摘掉
+  // （借灶门面已由老孙教学线 QZ-6.4 的灶前帖接线摘掉）。
   "store/kitchen/serveView.js",
   "store/kitchen/workshopView.js",
   // 起灶统一 W1-D 营业线纯规则（营业状态机/来客/离场/苏唐守灶）：先落库不接交互入口（工单明确只交纯规则与单测），
@@ -130,6 +130,59 @@ function localImports(source) {
   return [...source.matchAll(imports)].map(([, fromPath, sideEffectPath, , dynamicPath]) => fromPath ?? sideEffectPath ?? dynamicPath);
 }
 
+// Vite 的 import.meta.glob 字面量模式：构建期展开成静态 import，同样算作接线（起灶统一 W3-5 自动发现改造）。
+// 只认字符串或字符串数组字面量；以 ! 开头的是排除模式。返回 { include, exclude } 两组相对模式。
+function globImports(source) {
+  const out = [];
+  const re = /import\.meta\.glob\(\s*(\[[^\]]*\]|"[^"]*"|'[^']*')/g;
+  for (const [, arg] of source.matchAll(re)) {
+    const patterns = [...arg.matchAll(/["']([^"']+)["']/g)].map(([, p]) => p);
+    out.push({
+      include: patterns.filter((p) => !p.startsWith("!") && p.startsWith(".")),
+      exclude: patterns.filter((p) => p.startsWith("!")).map((p) => p.slice(1)),
+    });
+  }
+  return out;
+}
+
+function globToRegExp(absPattern) {
+  const escaped = absPattern.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^${escaped.replace(/\*\*\/?/g, "\u0000").replace(/\*/g, "[^/\\\\]*").replace(/\u0000/g, "(?:.*[/\\\\])?")}$`);
+}
+
+/** 把一个文件里的 glob 模式在给定文件集合里展开成命中的绝对路径 */
+function expandGlobImports(file, source, files) {
+  const dir = join(file, "..");
+  const hits = new Set();
+  for (const { include, exclude } of globImports(source)) {
+    const inc = include.map((p) => globToRegExp(resolve(dir, p)));
+    const exc = exclude.map((p) => globToRegExp(resolve(dir, p)));
+    for (const f of files) {
+      if (f !== file && inc.some((r) => r.test(f)) && !exc.some((r) => r.test(f))) hits.add(f);
+    }
+  }
+  return [...hits];
+}
+
+describe("import.meta.glob 自动发现算接线", () => {
+  it("抽出包含与排除模式", () => {
+    const src = 'const m = import.meta.glob(["./use*LineHandlers.js", "!./useKitchenLineHandlers.js", "!./*.test.*"], { eager: true });';
+    expect(globImports(src)).toEqual([{ include: ["./use*LineHandlers.js"], exclude: ["./useKitchenLineHandlers.js", "./*.test.*"] }]);
+    expect(globImports('import.meta.glob("./*.txt", { eager: true })')).toEqual([{ include: ["./*.txt"], exclude: [] }]);
+  });
+
+  it("按目录展开，排除自身与排除模式", () => {
+    const base = resolve("src/app/hooks/kitchen");
+    const files = ["useKitchenLineHandlers.js", "useCookLineHandlers.js", "useCookLineHandlers.test.js", "lineHandlers.js"].map((f) => join(base, f));
+    const src = 'import.meta.glob(["./use*LineHandlers.js", "!./useKitchenLineHandlers.js", "!./*.test.*"])';
+    expect(expandGlobImports(files[0], src, files)).toEqual([join(base, "useCookLineHandlers.js")]);
+    const panelBase = resolve("src/ui/panels/kitchen");
+    const panels = [join(panelBase, "stove/StoveShell.jsx"), join(panelBase, "ServePanel.jsx"), join(panelBase, "cook/CookPanel.jsx"), join(panelBase, "KitchenParts.jsx")];
+    const shell = 'import.meta.glob(["./*Entries.jsx", "../*Panel.jsx", "../*/*Panel.jsx", "!../**/*.test.jsx"])';
+    expect(expandGlobImports(panels[0], shell, panels).sort()).toEqual([panels[2], panels[1]].sort());
+  });
+});
+
 describe("src 下没有零入度的死文件", () => {
   it.each([
     ["import Screen from './Screen.jsx';", ["./Screen.jsx"]],
@@ -161,12 +214,14 @@ describe("src 下没有零入度的死文件", () => {
     const rel = (f) => relative(resolve(SRC_DIR), f);
     const deps = new Map(importers.map((f) => [f, new Set()]));
     for (const f of importers) {
-      for (const path of localImports(readFileSync(f, "utf-8"))) {
+      const source = readFileSync(f, "utf-8");
+      for (const path of localImports(source)) {
         let p = join(f, "..", path);
         if (!/\.(?:js|jsx|mjs|cjs)$/.test(p)) p += ".js";
         const r = resolve(p);
         if (srcFiles.has(r)) deps.get(f).add(r);
       }
+      for (const r of expandGlobImports(f, source, files)) deps.get(f).add(r);
     }
 
     const indeg = new Map(files.map((f) => [f, 0]));

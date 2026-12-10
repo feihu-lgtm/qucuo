@@ -335,6 +335,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
               closeBuilding: () => setActiveBuilding(null),
               openBasement: () => openOverlay(OVERLAY.BASEMENT),
               ...buildingHandlers,
+              // 起灶各线合并后的处理器（灶房面板里老孙学灶帖等用）
+              kitchenHandlers: stoveHandlers,
               ...craftingAI,
               handleCollectPigeons: pigeonHandlers.handleCollectPigeons,
               buyPigeon: pigeonHandlers.buyPigeon,

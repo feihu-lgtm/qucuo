@@ -19,6 +19,7 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { buildingClosedReason } from "../../domain/rules/economy/strongholdGate.js";
 import { buildingArtUrl } from "../art/art.js";
 import TradingScreen from "../screens/TradingScreen.jsx";
+import { LaosunTutorialLead } from "./kitchen/LaosunTutorialPanel.jsx";
 import BuildingWorldStrip from "../components/BuildingWorldStrip.jsx";
 import { applyWorldPriceToShopItems, lensFor, worldPriceNotes, paomaMarketPriceMod, chronicleCopyBook } from "../../app/buildingWorld.js";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
@@ -309,7 +310,8 @@ export const BUILDING_SCREENS = {
   ),
   [BUILDING_TYPE.KITCHEN]: (c) => (
     <CookingScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onCook={c.handleCook}
-      onEnterKitchen={c.handleKitchenEnter} kitchenActive={c.varTree?.世界?.驻灶?.active === true} />
+      onEnterKitchen={c.handleKitchenEnter} kitchenActive={c.varTree?.世界?.驻灶?.active === true}
+      lead={<LaosunTutorialLead building={c.building} handlers={c.kitchenHandlers} />} />
   ),
   [BUILDING_TYPE.CHEST]: (c) => (
     <ChestScreen building={c.building} inv={c.inv} setInv={c.setInv} inline onClose={c.closeBuilding} />
