@@ -9,7 +9,7 @@ import "./itinerary.css";
 
 const ORIGIN_TEXT = Object.freeze({
   player: "你飞鸽约下的", letter: "对方来信里约下的", invite: "对方邀你会面",
-  ceremony: "活世界里正在办的盛事", npc_birthday: "熟人的生辰", missing_contact: "久未通信的熟人",
+  npc_birthday: "熟人的生辰", missing_contact: "久未通信的熟人",
 });
 
 function timeNote(item) {
@@ -33,6 +33,14 @@ function DetailLine({ label, children }) {
   );
 }
 
+// 盛事是怎么知道的：亲眼见过、熟人来信、自家的事（玩家不全知，不知道的根本不会列出来）
+function knownText(item) {
+  if (item.knownVia === "目睹") return `你在${item.district}亲眼见着`;
+  if (item.knownVia === "书信") return item.knownFrom ? `${item.knownFrom}来信相告` : "来信相告";
+  if (item.knownVia === "自家") return "你自己的事";
+  return "";
+}
+
 function guestText(guests) {
   if (!guests?.length) return "";
   const shown = guests.slice(0, 6).join("、");
@@ -54,8 +62,9 @@ function ItineraryDetail({ item }) {
       <DetailLine label="时辰">{when}</DetailLine>
       <DetailLine label="眼下">{status}</DetailLine>
       <DetailLine label="事由">{matter}</DetailLine>
+      <DetailLine label="缘由">{item.cause}</DetailLine>
       <DetailLine label="宾客">{guestText(item.guests)}</DetailLine>
-      <DetailLine label="来由">{ORIGIN_TEXT[item.origin] || ""}</DetailLine>
+      <DetailLine label="来由">{ceremony ? knownText(item) : ORIGIN_TEXT[item.origin] || ""}</DetailLine>
       <DetailLine label="关联任务">{questTitle(item.questId)}</DetailLine>
       <div className="itin-detail-actions">
         {ceremony && item.here && item.ceremonyId && (

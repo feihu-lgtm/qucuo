@@ -6,7 +6,7 @@
 import { getDistrictAnchor } from "../domain/rules/map/innerMap.js";
 import { upcomingNpcBirthdays } from "../domain/rules/letters/festivalCalendar.js";
 import { missingContactAlerts } from "../domain/rules/letters/dailyBond.js";
-import { ceremonyTitle } from "../domain/rules/festival/ceremonyKinds.js";
+import { ceremonyFacts, ceremonyKnownVia } from "../domain/rules/festival/ceremonyKnowledge.js";
 import { getTimeStr } from "../utils/mudHelpers.js";
 
 export const ITINERARY_TOP_MAX = 3;
@@ -50,7 +50,8 @@ function rendezvousItems(state) {
   const time = Number(state?.time) || 0;
   const list = Array.isArray(state?.varTree?.世界?.约会) ? state.varTree.世界.约会 : [];
   return list
-    .filter((r) => r && !r.shopKey && r.id)
+    // 带 ceremonyId 的是盛事请柬落下的约，并进那场盛事一条里列（见 ceremonyItems），不另起一条
+    .filter((r) => r && !r.shopKey && r.id && !r.ceremonyId)
     .filter((r) => r.status === "pending" || r.status === "arrived" || r.status === "met"
       || (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= MISSED_KEEP_TICKS))
     .filter((r) => !(r.status === "pending" && r.answer === "decline"))
@@ -75,27 +76,29 @@ function rendezvousItems(state) {
     });
 }
 
-// 在办的盛事（喜事 / 白事 / 六种变体）：进行中即列入行程（赴宴 / 吊唁），开始时刻取仪程起点。
+// 在办的盛事（喜事 / 白事 / 六种变体）：只列玩家知道的（亲眼见过、熟人来信相请、自家的拜师出师宴），
+// 不知道的不列——玩家不全知。开始时刻取仪程起点。
 function ceremonyItems(state) {
-  const all = state?.varTree?.世界?.盛事 || {};
+  const varTree = state?.varTree;
+  const all = varTree?.世界?.盛事 || {};
   return Object.entries(all)
     .filter(([, cur]) => cur?.kind === "ceremony" && cur?.status === "running" && cur?.cast?.district)
-    .map(([id, cur]) => {
-      const funeral = cur.cast.kind === "funeral";
+    .map(([id, cur]) => [id, cur, ceremonyKnownVia(varTree, id, cur)])
+    .filter(([, , known]) => known)
+    .map(([id, cur, known]) => {
+      const facts = ceremonyFacts(id, cur, varTree);
+      const funeral = facts.kind === "funeral";
       const kind = funeral ? "funeral" : "feast";
-      const who = funeral ? cur.cast.deceased
-        : Array.isArray(cur.cast.couple) ? cur.cast.couple.join("、")
-          : Array.isArray(cur.cast.coupleNames) ? cur.cast.coupleNames.join("、") : cur.cast.protagonist || "";
-      const title = ceremonyTitle(id, cur);
       const startAt = Number(cur.clock?.stageStartHour ?? cur.startHour) || 0;
       return {
         id: `ceremony:${id}`, source: "ceremony", kind, kindLabel: ITINERARY_KIND_LABEL[kind],
-        npcName: who || "", questId: null, origin: "ceremony", ceremonyId: id,
-        district: cur.cast.district, inner: null, place: cur.cast.district,
-        note: title, title, startAt,
+        npcName: facts.hosts.join("、"), questId: null, origin: "ceremony", ceremonyId: id,
+        district: facts.district, inner: facts.inner, place: facts.place,
+        note: facts.title, title: facts.title, cause: facts.cause, hostTitle: facts.hostTitle, startAt,
         endAt: null, status: "met", hoursLeft: null, hoursToEnd: null, replied: true, ongoing: true,
-        here: state?.room?.name === cur.cast.district,
-        guests: Array.isArray(cur.cast.guests) ? cur.cast.guests.filter((g) => typeof g === "string") : [],
+        here: state?.room?.name === facts.district,
+        knownVia: known.via, knownFrom: known.from || "",
+        guests: facts.guests,
         startLabel: timeLabel(Number(cur.startHour ?? cur.clock?.hour ?? startAt) || startAt),
       };
     });

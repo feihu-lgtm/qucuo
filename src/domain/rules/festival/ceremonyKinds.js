@@ -36,5 +36,3 @@ export function ceremonyTitle(id, cur) {
   return label;
 }
 
-// 白事去吊唁，其余去赴宴
-export const ceremonyVerb = (id, cur) => (ceremonyKindOfState(id, cur) === CEREMONY_FUNERAL_KIND ? "吊唁" : "赴宴");

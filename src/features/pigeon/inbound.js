@@ -210,6 +210,7 @@ function formatItineraryFact(it) {
     ? `应下后前往${loc}${note ? `（${note}）` : ""}`
     : `急报前往${loc}${note ? `（${note}）` : ""}`;
   if (it.kind === "funeral") return `前往${loc}${note ? `（${note}）` : ""}`;
+  if (it.kind === "feast") return `请去${loc}${note ? `赴${note}` : "赴宴"}`;
   if (it.requireAccept) return `邀约在${loc}${note ? `（${note}）` : ""}相见（待应约）`;
   return `约在${loc}相见${note ? `（${note}）` : ""}`;
 }
@@ -341,6 +342,8 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
               arriveAt: letter.itinerary.startAt ?? letter.arriveTime + 6,
               leaveAt: letter.itinerary.endAt ?? letter.arriveTime + 48,
               status: "pending",
+              // 盛事请柬 / 丧讯：记下是哪一场，行程把这封信算作你知道那场盛事的来由
+              ...(letter.itinerary.ceremonyId ? { ceremonyId: letter.itinerary.ceremonyId } : {}),
             }];
           }
         }

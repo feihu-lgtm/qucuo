@@ -230,6 +230,7 @@ export const FIELDS = Object.freeze({
   "varTree.世界.马厩.**": { label: "马厩坐骑", ai: false },
   "varTree.世界.天烹录.**": { label: "三江天烹录归属账本", ai: false },
   "varTree.世界.盛事.**": { label: "盛事仪程（喜事成亲等）", ai: false },
+  "varTree.世界.盛事知悉.**": { label: "玩家知道哪几场盛事（目睹）", ai: false },
   "varTree.世界.天烹录抄录.**": { label: "三江天烹录抄录事实", ai: false },
   "varTree.世界.天烹录合一.**": { label: "天烹归元诀合一事实", ai: false },
   "varTree.世界.跨界换物.**": { label: "跨界换物终局账", ai: false },

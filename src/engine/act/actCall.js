@@ -12,6 +12,7 @@ import { buildPaomaPreHeatNote, buildPaomaRumorNote, buildPaomaArrivalNote } fro
 import { buildArenaNote } from "../../domain/rules/festival/huanxiArena.js";
 import { buildNemesisInjectBlock } from "../../domain/rules/nemesis/nemesisLines.js";
 import { applyDynamicInjectBudget, buildStageGlowBlock } from "../../domain/rules/prompt/stageGlow.js";
+import { ceremonyFacts, runningCeremonies } from "../../domain/rules/festival/ceremonyKnowledge.js";
 import { buildRendezvousInjectBlock } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { buildPrepMaterialBlock } from "../../domain/rules/prep/prepConsumption.js";
 import { getDistrictSnapshot } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -573,13 +574,19 @@ setMainTurnAssembler((ctx) => buildMainCallPayload(ctx.extraNudge, ctx.narrative
 // ── WO-25H 活世界注册表（模块级单例，纯数据装配）──────────────────────────
 const LIVING_WORLD_REGISTRY = buildDefaultRegistry();
 
-// 【此地局势与风声】最多 3 行确定性文本：活跃局势卡 promptHint 优先，
+// 【此地局势与风声】最多 3 行确定性文本：此地正在办的盛事最先，其次活跃局势卡 promptHint，
 // 余量补已传播到本据点的世界事件摘要；全空返回 ""（调用方零注入）。
 export function buildLivingSituationBlock(d) {
   const district = d?.room?.name;
   if (!district) return "";
   const snap = getDistrictSnapshot({ time: d.time, varTree: d.varTree }, district, LIVING_WORLD_REGISTRY);
   const lines = [];
+  // 此地正在办的盛事：人到了这里就看得见，交说书人自然带进正文（玩家由此「目睹」知道这一场）
+  const here = runningCeremonies(d.varTree).find(([, cur]) => cur.cast.district === district);
+  if (here) {
+    const f = ceremonyFacts(here[0], here[1], d.varTree);
+    lines.push(`此地正在办${f.title}：${f.cause}${f.hostTitle ? `（${f.hosts[0]}是${f.hostTitle}）` : ""}，设在${f.inner || district}。`);
+  }
   for (const sit of (snap.situations || []).slice(0, 2)) {
     lines.push(sit.promptHint || `此地正逢「${sit.label}」。`);
   }
