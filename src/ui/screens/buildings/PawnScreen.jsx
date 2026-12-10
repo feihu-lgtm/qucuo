@@ -3,9 +3,7 @@ import { Overlay, Header, Btn } from "./common.jsx";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { pawnPledgeQuote, pawnRedeemQuote, pawnNote } from "../../../app/buildingWorld.js";
-import { pawnRedeemMod } from "../../../domain/rules/livingWorld/buildingRules/finance.js";
-import { pawnBlindShelf, unidentifiedIn } from "../../../features/bank/appraisal.js";
-import { APPRAISAL_FEE, appraisalParams, hasTrueEye } from "../../../domain/rules/economy/appraisal.js";
+import { APPRAISAL_FEE, appraisalParams, hasTrueEye, pawnBlindShelf, pawnRedeemMod, unidentifiedIn } from "../../../features/bank/appraisal.js";
 import "./pawnAppraisal.css";
 
 // K5 第三页签「鉴宝 / 淘绝当」：买当日绝当盲盒、请朝奉鉴定包里未鉴定的东西。

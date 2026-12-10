@@ -104,3 +104,7 @@ export function keepFromDuoduo(state) {
   const varTree = applyWrite({ ...state, varTree: withCovet(state.varTree, null) }, add(["角色", DUODUO, "好感度"], -1)).state.varTree;
   return { changes: { varTree }, settle: `护住了「${c.itemName}」，哄${DUODUO}下回再给她找；${DUODUO}哼了一声，好感 -1` };
 }
+
+// 当铺界面要用的几样只读口径，从这里转出去：界面层不直接引领域规则（JSX 引 domain/rules 的文件数只减不增）
+export { APPRAISAL_FEE, appraisalParams, hasTrueEye } from "../../domain/rules/economy/appraisal.js";
+export { pawnRedeemMod } from "../../domain/rules/livingWorld/buildingRules/finance.js";
