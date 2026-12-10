@@ -96,7 +96,8 @@ export default function ApiTab({
           onDetectModels={handleDetectModels} onClearMemory={handleClearMemory}
           modelStatus={modelStatus} modelPickerTarget={modelPickerTarget} modelErr={modelErr}
           modelList={modelList} setModelList={setModelList} memCount={memCount}
-          onTestSmallChannel={(c) => testConnection(applySmallChannel(c, c))} />
+          onTestSmallChannel={(c) => testConnection(applySmallChannel(c, c))}
+          onDetectSmallChannel={(c) => listModels(applySmallChannel(c, { ...c, smallChannel: { ...c.smallChannel, model: c.smallChannel?.model || "-" } }))} />
       </ApiSettingsGroup>
 
       <ApiSettingsGroup title="配置管理" expanded={apiGroups.profiles}

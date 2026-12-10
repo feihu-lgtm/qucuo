@@ -46,7 +46,7 @@ export function CenterViewTabs() {
   const centerView = useSessionUi(s => s.centerView);
   const unreadLetters = useGameStore(unreadLetterCount);
   return (
-    <span className="center-view-switch topbar-center-tabs" role="group" aria-label="江湖栏视图">
+    <span className="center-view-switch" role="group" aria-label="江湖栏视图">
       {CENTER_VIEWS.map(([key, label, hint]) => (
         <button
           key={key}
@@ -54,7 +54,7 @@ export function CenterViewTabs() {
           className="center-view-tab"
           data-on={centerView === key}
           aria-pressed={centerView === key}
-          data-tip={key === "letters" && unreadLetters > 0 ? `${hint}，${unreadLetters} 封未读` : hint}
+          title={key === "letters" && unreadLetters > 0 ? `${hint}，${unreadLetters} 封未读` : hint}
           onClick={() => setCenterView(key)}
         >
           {label}

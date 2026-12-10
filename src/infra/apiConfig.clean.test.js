@@ -54,7 +54,7 @@ describe("cleanJsonString", () => {
 });
 
 describe("bookkeep and stream defaults", () => {
-  it("defaults bookkeepEnabled and streamEnabled on while honoring saved false overrides", () => {
+  it("defaults bookkeepEnabled and streamEnabled on; stream false is honored only after the v0.30 migration mark", () => {
     expect(defaultConfig().bookkeepEnabled).toBe(true);
     expect(defaultConfig().streamEnabled).toBe(true);
     vi.stubGlobal("localStorage", {
@@ -64,6 +64,10 @@ describe("bookkeep and stream defaults", () => {
     expect(loadConfig().streamEnabled).toBe(true);
     vi.stubGlobal("localStorage", {
       getItem: () => JSON.stringify({ apiType: "openai", streamEnabled: false }),
+    });
+    expect(loadConfig().streamEnabled).toBe(true);
+    vi.stubGlobal("localStorage", {
+      getItem: () => JSON.stringify({ apiType: "openai", streamEnabled: false, streamDefaultMigrated: 1 }),
     });
     expect(loadConfig().streamEnabled).toBe(false);
   });

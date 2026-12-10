@@ -43,8 +43,9 @@ function fallbackFeed(d) {
   const roomNpcs = d.room?.npcs || [];
   // 搭话对象优先：对象不在在场名册（离场/名册滞后）时也不能随便抓在场首位顶替——
   // 过渡句会念错人名；用 talkTarget 名字本身（personality 不可得就空着降级通用句）。
+  // 只认眼下真在场的人：搭话对象不在在场名册（离场、名册滞后、任务里提过的远处人物）时，
+  // 宁可降级成不点名的环境句，也不能念出一个此地没有的人。
   const hit = (d.talkTarget && roomNpcs.find((n) => n?.name === d.talkTarget))
-    || (d.talkTarget ? { name: d.talkTarget, personality: "" } : null)
     || roomNpcs[0] || null;
   return {
     // 类别匹配源必须带玩家原话：路由器 label（日常闲聊/调查搜索事件行动…）不含
@@ -525,6 +526,10 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
     },
   );
   if (fbTimer) clearTimeout(fbTimer);
+  if (stream && !firstChunkSeen && !String(res.text || "").trim()) {
+    // 报错或空响应且从没出过字：撤掉流式坑位（连同垫场的过渡句），不让它留成这一轮的正文
+    d.setLog((l) => (d.isStale?.() ? l : (l || []).filter((e) => e?.fillKey !== streamKey)));
+  }
   if (!res.ok && res.error) throw res.error;
   if (d.isStale?.() || res.finishReason === "stale") return { rawFull: "", finishReason: "stale" };
 

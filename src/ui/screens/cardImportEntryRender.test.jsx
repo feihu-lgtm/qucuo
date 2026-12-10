@@ -52,7 +52,7 @@ describe("导入角色卡入口渲染/行为级守卫（v0.24.21）", () => {
     initializeUiOverlays();
     closeOverlay(OVERLAY.CARD_IMPORT);
     const m = mount(<TopBar
-      zoneName="天都镇" dispatchCommand={(k, fn) => fn && fn()}
+      dispatchCommand={(k, fn) => fn && fn()}
       autoSaveError={null} lastAutoSave={null}
       playerAvatarCustom="" setPlayerAvatarCustom={() => {}}
       AV_BASE="/" genderAvatar={{ 男: "", 女: "" }}

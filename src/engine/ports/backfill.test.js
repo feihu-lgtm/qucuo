@@ -150,9 +150,9 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
     });
     expect(res.ok).toBe(false);
     expect(res.degraded).toBe(true);
-    const last = getLog().at(-1);
-    expect(last.text).toBe("  风雪掠过檐角，四下里静了一瞬。");
-    expect(last.timeoutFallback).toBe(true);
+    // 报错且没见过首字：垫场的过渡句整行撤掉，不留成正文
+    expect(getLog().some((e) => e?.fillKey === "k3")).toBe(false);
+    expect(getLog().some((e) => e?.timeoutFallback)).toBe(false);
   });
 
   it("降级但已见首字：流式部分内容保留，不硬掰回过渡行", async () => {
@@ -196,7 +196,7 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
     expect(getLog()).toHaveLength(1); // 只有前文
   });
 
-  it("空响应且从未见首字：过渡行静默降级保留", async () => {
+  it("空响应且从未见首字：过渡行撤掉，不留成正文", async () => {
     const { getLog, setLog } = harness();
     const res = await streamWithFirstTokenFallback({
       invoke: async () => {
@@ -210,7 +210,7 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
     });
     expect(res.ok).toBe(true);
     expect(res.degraded).toBe(true);
-    expect(getLog().at(-1).text).toContain("算盘");
+    expect(getLog().some((e) => e?.fillKey === "k6")).toBe(false);
   });
 
   it("placeholderImmediately 从 t=0 锁住流式坑位并全程继承 turn/day/realTs", async () => {

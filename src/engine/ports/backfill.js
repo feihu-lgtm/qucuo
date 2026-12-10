@@ -114,8 +114,8 @@ export async function streamWithFirstTokenFallback({
         // 有 chunk 但总文本为空：保留现有流式内容、只摘光标
         return upsertByKey(log, key, streamEntry("", true), gameTime);
       }
-      // 空响应且从未见首字：保留过渡行静默降级
-      return upsertByKey(log, key, { ...fallbackEntry() }, gameTime);
+      // 空响应且从未见首字：过渡句只是等首字时垫场的，不能留成这一轮的正文，整行撤掉
+      return dropByKey(log, key);
     });
     return {
       ok: true,
@@ -131,8 +131,9 @@ export async function streamWithFirstTokenFallback({
       if (isStale?.()) return log;
       if (!(log || []).some((e) => e?.fillKey === key)) return log;
       if (fallbackInserted || !firstChunkSeen) {
-        // 超时/报错且没见过首字：保留（或复位）过渡行，静默降级
-        return upsertByKey(log, key, fallbackEntry(), gameTime);
+        // 超时/报错且没见过首字：过渡句整行撤掉，只留报错行说明这一轮没成
+        // （以前留成正文，报错之上会凭空多出一句某某「抬眼看你」）
+        return dropByKey(log, key);
       }
       // 已见首字的半截流式：内容保留，但请求已终结——摘掉 streaming 旗与光标，
       // 否则这行永远挂着「▌」假装还在写。
@@ -152,6 +153,10 @@ export async function streamWithFirstTokenFallback({
       degraded: fallbackInserted || !firstChunkSeen,
     };
   }
+}
+
+function dropByKey(log, key) {
+  return (log || []).filter((e) => e?.fillKey !== key);
 }
 
 export function newBackfillKey(prefix = "fill") {

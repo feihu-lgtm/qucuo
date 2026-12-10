@@ -35,15 +35,17 @@ describe("三档轮换按钮", () => {
   });
 });
 
-describe("顶栏并入中栏标题行", () => {
-  it("桌面顶栏带正文/卷宗/记忆/书信页签与回滚，不再出打坐", () => {
+describe("顶栏与中栏第二行", () => {
+  it("桌面顶栏只留正文工具与回滚，不出页签、天地名、版本号与打坐", () => {
     sessionUiStore.setState({ isMobile: false, centerView: "story" });
     const html = renderToStaticMarkup(createElement(TopBar, {
-      zoneName: "人间烟火", addLog: () => {}, genderAvatar: {}, AV_BASE: "",
+      addLog: () => {}, genderAvatar: {}, AV_BASE: "",
       turnControls: { loading: false, stopRunning: () => {}, rollbackBlocked: false, rollbackOneStep: () => {} },
     }));
     expect(html).toContain('class="topbar-center"');
-    for (const label of ["正文", "卷宗", "记忆", "书信"]) expect(html).toContain(`>${label}`);
+    for (const label of ["卷宗", "记忆", "书信"]) expect(html).not.toContain(`>${label}`);
+    expect(html).not.toContain("天地 ·");
+    expect(html).not.toContain("版本历史");
     expect(html).toContain('aria-label="回滚"');
     expect(html).not.toContain("打坐");
     expect(html).toContain("data-tip=");
@@ -68,5 +70,20 @@ describe("左栏人物面上下分半", () => {
     const count = (html.match(/class="left-building-card/g) || []).length;
     if (count > 1) expect(html).toContain(`1 / ${count} · 上下滑动看其余`);
     else expect(html).not.toContain("上下滑动");
+  });
+});
+
+describe("中栏第二行页签", () => {
+  it("正文/卷宗/记忆/书信放在与左右两栏同款的 face-bar 里，标签底边留白与面标签一致", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { CenterViewTabs } = await import("./center/CenterHeaderBar.jsx");
+    const html = renderToStaticMarkup(createElement(CenterViewTabs));
+    for (const label of ["正文", "卷宗", "记忆", "书信"]) expect(html).toContain(`>${label}`);
+    const center = readFileSync(new URL("./CenterPanel.jsx", import.meta.url), "utf-8");
+    expect(center).toContain('className="face-bar center-face-bar"');
+    const css = readFileSync(new URL("./panels.css", import.meta.url), "utf-8");
+    const faces = readFileSync(new URL("../components/faces/faces.css", import.meta.url), "utf-8");
+    expect(css).toMatch(/\.center-face-bar \.center-view-tab \{ padding: 0 0 10px; \}/);
+    expect(faces).toMatch(/\.face-label \{[^}]*padding-bottom: 10px;/);
   });
 });

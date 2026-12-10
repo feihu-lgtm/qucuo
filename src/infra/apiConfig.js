@@ -77,7 +77,9 @@ export function defaultConfig() {
     // 有的中转站/供应商地址本就是完整或非标准路径，自动补反而变 404，
     // 所以改成显式勾选、勾了才补，不勾就用户填什么原样发什么。
     openaiAutoComplete: false,
-    streamEnabled: true, // 流式输出开关，出厂默认开启，降低首字延迟（尊重用户已保存的 false）
+    streamEnabled: true, // 流式输出开关，出厂默认开启，降低首字延迟
+    // 流式默认迁移标记：v0.30 起旧配置统一打开一次流式输出；打了标记之后玩家再手动关掉，照旧尊重
+    streamDefaultMigrated: 1,
     // 思考/推理控制（可在设置里大改特改）。默认 off：把 token 全留给正文，
     // 避免 Gemini 2.5 等模型的思考 token 吃穿额度导致正文被截断。
     thinkingMode: "off", // off | low | medium | high | custom
@@ -126,6 +128,12 @@ export function defaultConfig() {
   };
 }
 
+// 迁移（v0.30）：没打过标记的旧配置与旧配置档，流式输出一律打开一次，并补上标记。
+function applyStreamDefault(saved, merged) {
+  if (saved?.streamDefaultMigrated === 1) return merged;
+  return { ...merged, streamEnabled: true, streamDefaultMigrated: 1 };
+}
+
 export function loadConfig() {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
@@ -150,7 +158,7 @@ export function loadConfig() {
       merged.targetWordCount = Math.max(100, Math.round((saved.maxTokens - 300) / 2.2));
       merged.maxTokens = wordCountToMaxTokens(merged.targetWordCount);
     }
-    return merged;
+    return applyStreamDefault(saved, merged);
   } catch {
     return defaultConfig();
   }
@@ -189,7 +197,7 @@ export function saveConfigProfile(name, cfg) {
 
 export function loadConfigProfile(name) {
   const p = listConfigProfiles().find(x => x.name === name);
-  return p ? migrateProvider(p.cfg) : null;
+  return p ? applyStreamDefault(p.cfg, migrateProvider(p.cfg)) : null;
 }
 
 export function deleteConfigProfile(name) {

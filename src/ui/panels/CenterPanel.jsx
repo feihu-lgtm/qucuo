@@ -1,4 +1,5 @@
 import "./centerViewBar.css";
+import { CenterViewTabs } from "./center/CenterHeaderBar.jsx";
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
 import RoadEventBar from "../components/RoadEventBar.jsx";
@@ -178,7 +179,12 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
 
   return (
     <div className={`center-panel-col${isMobile && mobileColumn !== "center" ? " mobile-col-hidden" : ""}`} data-mobile={Boolean(isMobile)}>
-      {/* 桌面端正文/卷宗/记忆/书信切换与正文工具已并进顶栏（center/CenterHeaderBar.jsx），这里只留手机端切换条 */}
+      {/* 桌面端正文/卷宗/记忆/书信页签在中栏第二行，与左栏「此地/人物」、右栏面标签同高同底线；正文工具仍在顶栏 */}
+      {!isMobile && (
+        <div className="face-bar center-face-bar">
+          <CenterViewTabs />
+        </div>
+      )}
       {isMobile && !hideNarrative && (
         <div className="mobile-center-view-bar" role="group" aria-label="江湖栏视图">
           <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>

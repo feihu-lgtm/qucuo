@@ -13,7 +13,6 @@ import { openLetters } from "../../store/sessionUiStore.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import React, { useState, useEffect } from "react";
 import ModalShell from "../primitives/ModalShell.jsx";
-import { CURRENT_VERSION, BUILD_SHA } from "../../utils/version.js";
 import { getState as getMusicState, subscribe as subscribeMusic } from "../../infra/musicPlayer.js";
 import { OVERLAY, closeOverlay, openOverlay, toggleOverlay, useOverlay } from "../../store/uiStore.js";
 import { useGameStore } from "../../store/gameStore.js";
@@ -22,7 +21,7 @@ import {
   useSessionUi, setGm, setIsDayMode, setMobileTopMenu, setSettingsInitialTab,
 } from "../../store/sessionUiStore.js";
 import TurnStatusPill from "../components/TurnStatusPill.jsx";
-import { CenterViewTabs, CenterViewTools } from "./center/CenterHeaderBar.jsx";
+import { CenterViewTools } from "./center/CenterHeaderBar.jsx";
 import { Button, Icon } from "../primitives/index.js";
 import { getGameDay, getTimeStr } from "../../utils/mudHelpers.js";
 
@@ -136,15 +135,7 @@ export function FullscreenButton({ isMobile = false }) {
   );
 }
 
-export function VersionHistoryButton({ theme, compact = false }) {
-  const shaSuffix = BUILD_SHA && BUILD_SHA !== "dev" ? `+${BUILD_SHA}` : "";
-  const fullLabel = CURRENT_VERSION.version ? `${CURRENT_VERSION.version}${shaSuffix} · ${CURRENT_VERSION.time}` : CURRENT_VERSION.time;
-  const label = compact ? `${CURRENT_VERSION.version || CURRENT_VERSION.time}${shaSuffix}` : fullLabel;
-  return <Button variant="chrome" active={false} type="button" className={compact ? "topbar-version-btn" : undefined} onClick={() => openOverlay(OVERLAY.VERSION_HISTORY)} title={`当前版本「${CURRENT_VERSION.codename}」(${CURRENT_VERSION.time}) · 点击查看版本历史目录`}>{label}</Button>;
-}
-
 export default function TopBar({
-  zoneName,
   dispatchCommand,
   autoSaveError, lastAutoSave,
   playerAvatarCustom, setPlayerAvatarCustom,
@@ -191,18 +182,15 @@ export default function TopBar({
         {!isMobile && (
           <div className="topbar-brand">
             <span className="topbar-title">天都·曲措</span>
-            {zoneName && <span className="topbar-zone">天地 · {zoneName}</span>}
             <span className="topbar-clock">
               <ShichenRing time={gameTime} />
               <span>第{gameDay}日　<span className="topbar-shichen">{shichen}</span>　第{gameTime}回合</span>
             </span>
-            <VersionHistoryButton theme={THEME_VARS} compact />
           </div>
         )}
-        {/* 原中栏标题行并进顶栏：左段视图切换，右段正文工具与回合控制 */}
+        {/* 顶栏只留正文工具与回合控制；正文/卷宗/记忆/书信页签回到中栏第二行，与左右两栏的面标签同一行对齐 */}
         {!isMobile && (
           <div className="topbar-center">
-            <CenterViewTabs />
             <span className="topbar-spacer" />
             <span className="topbar-center-right">
               <CenterViewTools />
