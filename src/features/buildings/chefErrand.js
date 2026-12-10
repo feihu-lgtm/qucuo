@@ -1,19 +1,20 @@
-// COOK-7B 请厨差事三步：本人在发布者跟前接单 → 到真实据点交三菜一酒（苏唐全包可代做菜交菜）
+// COOK-7B / QZ-7.3 请厨差事三步：本人在发布者跟前接单 → 到真实据点交三菜一酒（支持统一菜库上菜去处、亲手现做或苏唐全包代劳）
 // → 回发布者跟前复命结算。probe/settle 全纯函数，经 narrateFoodBeat（app 层）先叙事后落账：
 // AI 失败/stale/换房零状态。银两走 char.money，声誉只走 applyFactionRipple（不碰城镇声望）。
 import { add, applyWrite } from "../../domain/rules/state/applyWrite.js";
 import { cookLedgerOf } from "../../domain/rules/economy/cookArt.js";
 import { applyFactionRipple } from "../../domain/data/factions/factionWeb.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
-import { ceremonyNpcAvailable } from "../../domain/rules/npc/ceremonyNpcAvailable.js";
 import { suTangFullServiceUnlocked } from "../../domain/rules/companion/suTangKitchen.js";
 import { isSuTangAvailable } from "../../domain/rules/companion/companionAnimals.js";
 import { dayOfTime } from "../../domain/rules/economy/pouch.js";
 import { composeGrandLines, yuweiGrandStarChanges } from "../../domain/rules/kitchen/yuweiPin.js";
 import {
   ERRAND_DISHES, SU_TANG_PROXY_HOURS, ZAOWANG_FLAG,
-  errandBoard, errandLedgerOf, errandWeek, errandDiners, errandDishes, errandPayout,
-  judgeErrandMenu, pickWineIndex, publisherByKey, publisherNpc, suTangProxyMenu,
+  errandBoard, errandDeliverCopy, errandDiners, errandDishes, errandLedgerOf, errandLiveActive,
+  errandOrderCopy, errandPayout, errandRewardCopy, errandWeek,
+  judgeErrandMenu, makeErrandServeDestination, pickWineIndex, probeErrandServeDestination,
+  publisherByKey, suTangProxyMenu,
 } from "../../domain/rules/kitchen/chefErrand.js";
 
 const DONE_CAP = 40;
@@ -27,19 +28,9 @@ const errandWrite = (update) => (prev) => ({ ...prev, 世界: { ...(prev?.世界
 const publisherHere = (state, p) => state?.room?.name === p.district && (state?.room?.npcs || []).some((n) =>
   n?.name === p.npcName && isNpcVisibleInInnerRoom(state.room.name, state?.innerRoomName, n));
 const atVenue = (state, p) => state?.room?.name === p.district && (!p.inner || state?.innerRoomName === p.inner);
-const publisherAlive = (state, p) => {
-  const npc = publisherNpc(p);
-  return !!npc && ceremonyNpcAvailable(state)(npc);
-};
-// 未交菜且已过周、或发布者已不在的旧单视为作废，可接新单（导出供灶事簿 errandView 同口径复用，PR #915 Review）
-export const liveActive = (state) => {
-  const { active } = errandLedgerOf(state?.varTree);
-  if (!active) return null;
-  const p = publisherByKey(active.key);
-  if (!p || !publisherAlive(state, p)) return null;
-  if (!active.delivered && active.week !== errandWeek(state?.time)) return null;
-  return active;
-};
+
+// 未交菜且已过周、或发布者已不在的旧单视为作废，可接新单（导出供灶事簿 errandView 同口径复用）
+export const liveActive = errandLiveActive;
 
 // —— 接单：差事板上真有这一单、本人在发布者跟前、手上没有未了的单 ——
 export function probeErrandTake(state, errandId) {
@@ -55,15 +46,19 @@ export function settleErrandTake(state, errandId) {
   const r = probeErrandTake(state, errandId);
   if (!r.pass) return err(r.refuse);
   const active = { id: r.e.id, key: r.p.key, week: errandWeek(state?.time), takenDay: today(state), mark: Number(cookLedgerOf(state).dishSeq) || 0, delivered: null };
+  const order = errandOrderCopy(r.p);
   return {
     changes: { time: nextTime(state), varTree: errandWrite((l) => ({ ...l, active })) },
-    logs: [],
-    facts: `${r.p.npcName}在${placeOf(r.p)}托主角掌勺一席：要三菜${r.p.strict ? "（寺规全素、滴酒不沾）" : "一酒"}，做好在${placeOf(r.p)}上席，再回来复命。只写托付的画面，不得许诺酬劳数目。`,
+    logs: [{ t: "sys", text: `  接下请厨差事：${order.heading}——${order.orderLine}` }],
+    facts: `${order.orderLine}（${order.wineNote}；${order.tabooNote}）。做好在${placeOf(r.p)}上席，再回${r.p.npcName}跟前复命。只写东家点菜与托付的画面，不得许诺酬劳数目。`,
   };
 }
 
-// —— 交菜：人在差事据点；三道接单后在此亲手做的菜（或苏唐全包代做）+ 一壶酒（喇嘛庙免酒）——
-export function probeErrandDeliver(state, { delegate = false } = {}) {
+// —— 交菜：人在差事据点；支持统一菜库 picks 上菜去处、接单后亲手三道或苏唐全包代做 + 一壶酒（喇嘛庙免酒）——
+export function probeErrandDeliver(state, { delegate = false, picks = null } = {}) {
+  if (!delegate && Array.isArray(picks)) {
+    return probeErrandServeDestination(state, picks);
+  }
   const active = liveActive(state);
   if (!active) return refuse("手上没有请厨差事。");
   if (active.delivered) return refuse("菜已经上过席了，回去复命吧。");
@@ -96,6 +91,11 @@ function removeMaterials(inv, dishes) {
   return next;
 }
 export function settleErrandDeliver(state, opts = {}) {
+  if (!opts.delegate && Array.isArray(opts.picks)) {
+    const active = liveActive(state);
+    const p = active ? publisherByKey(active.key) : null;
+    return makeErrandServeDestination(p).settle(state, opts.picks);
+  }
   const r = probeErrandDeliver(state, opts);
   if (!r.pass) return err(r.refuse);
   let inv = [...(state?.inv || [])];
@@ -111,6 +111,15 @@ export function settleErrandDeliver(state, opts = {}) {
     wine: wineName,
     delegate: !!r.delegate,
   };
+  const copy = errandDeliverCopy({
+    publisher: r.p,
+    dishes: delivered.dishes,
+    wineName,
+    avg: delivered.avg,
+    offendedNames: delivered.offendedNames,
+    delegate: !!r.delegate,
+    fromDishStore: false,
+  });
   const perDiner = r.round.perDiner.map((d) => `${d.name}均分${Math.round(d.avg)}${d.offended ? "（犯忌）" : ""}：${d.dishScores.map((x) => `${x.name}${x.score}${[...x.hits, ...x.violations].length ? `[${[...x.hits, ...x.violations].join("、")}]` : ""}`).join("，")}`).join("；");
   // COOK-8 大阵仗喂数（同一 changes 落账、AI 失败零状态）：余味在座（真实可见）才评——
   // 四线取本席实际呈菜分（主菜/汤/小吃按 dishLineOf，酒水按所上酒品阶），米酒配甜按 tags/材料事实。
@@ -136,10 +145,10 @@ export function settleErrandDeliver(state, opts = {}) {
       varTree: yuweiPatch ? (prev) => yuweiPatch(baseWrite(prev)) : baseWrite,
     },
     logs: [
-      { t: "sys", text: `  请厨上席：${delivered.dishes.join("、")}${wineName ? `，配${wineName}` : ""}${r.delegate ? "（苏唐全包代做）" : ""}。` },
+      { t: "sys", text: copy.logLine },
       ...(yuweiLog ? [yuweiLog] : []),
     ],
-    facts: `${r.delegate ? "苏唐代主角" : "主角"}在${placeOf(r.p)}为${r.p.npcName}一席上菜${delivered.dishes.join("、")}${wineName ? `，配酒${wineName}` : ""}。系统逐人判定：${perDiner}。席均${delivered.avg}${delivered.offendedNames.length ? `，${delivered.offendedNames.join("、")}犯了忌口` : ""}。只写上菜与食客反应，不得改分数。${yuweiLog ? "余味在座尝菜——她按四线定星落簪（系统已记账，照簪数实写，不得虚构评语改分）。" : ""}`,
+    facts: `${r.delegate ? "苏唐代主角" : "主角"}在${placeOf(r.p)}为${r.p.npcName}一席上菜${delivered.dishes.join("、")}${wineName ? `，配酒${wineName}` : "（素席免酒）"}。系统逐人判定：${perDiner}。席均${delivered.avg}（${copy.tier}）${delivered.offendedNames.length ? `，${delivered.offendedNames.join("、")}犯了忌口` : ""}。只写上菜与食客反应，不得改分数。${yuweiLog ? "余味在座尝菜——她按四线定星落簪（系统已记账，照簪数实写，不得虚构评语改分）。" : ""}`,
   };
 }
 
@@ -150,13 +159,15 @@ export function probeErrandReport(state) {
   if (!active.delivered) return refuse("菜还没上席，复命不了。");
   const p = publisherByKey(active.key);
   if (!publisherHere(state, p)) return refuse(`得回${p.npcName}跟前复命。`);
-  const payout = errandPayout(p, { roundAvg: active.delivered.avg, offendedNames: active.delivered.offendedNames }, { zaowang: (state?.flags || []).includes(ZAOWANG_FLAG) });
-  return { pass: true, active, p, payout };
+  const zaowang = (state?.flags || []).includes(ZAOWANG_FLAG);
+  const payout = errandPayout(p, { roundAvg: active.delivered.avg, offendedNames: active.delivered.offendedNames }, { zaowang });
+  return { pass: true, active, p, payout, zaowang };
 }
 export function settleErrandReport(state) {
   const r = probeErrandReport(state);
   if (!r.pass) return err(r.refuse);
   const { pay, rep, tier } = r.payout;
+  const reward = errandRewardCopy({ publisher: r.p, payout: r.payout, delivered: r.active.delivered, zaowang: r.zaowang });
   const record = { day: today(state), tier, pay, rep, avg: r.active.delivered.avg, delegate: r.active.delivered.delegate };
   const varTree = (prev) => {
     let vt = errandWrite((l) => ({ active: null, done: Object.fromEntries([...Object.entries(l.done), [r.active.id, record]].slice(-DONE_CAP)) }))(prev);
@@ -169,7 +180,7 @@ export function settleErrandReport(state) {
       varTree,
       ...(pay > 0 ? { char: applyWrite(state, add("char.money", pay)).state.char } : {}),
     },
-    logs: [{ t: "sys", text: `  请厨复命：${tier}，酬银 ${pay} 两${r.p.faction && rep ? `，${r.p.faction}声誉 ${rep > 0 ? "+" : ""}${rep}` : ""}。` }],
-    facts: `主角回${placeOf(r.p)}向${r.p.npcName}复命。系统判定：${tier}，酬银${pay}两${r.p.faction && rep ? `，${r.p.faction}声誉${rep > 0 ? "+" : ""}${rep}` : ""}。只写复命画面，不得改动酬银与声誉。`,
+    logs: [{ t: "sys", text: reward.logLine }],
+    facts: `主角回${placeOf(r.p)}向${r.p.npcName}复命。${reward.verdict}只写复命赏罚画面，不得改动酬银与声誉。`,
   };
 }
