@@ -41,9 +41,8 @@
   font-weight: 700;
   letter-spacing: var(--ls-wider);
   color: var(--npc-name);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 去处名一个字都不省：右栏窄时折行，不打省略号 */
+  overflow-wrap: anywhere;
 }
 
 .activity-entry-sub,
@@ -53,7 +52,8 @@
   color: var(--text-dim);
 }
 
-.activity-entry-state { flex: none; }
+/* 「在某处门前可入」可以长过半栏：允许收窄折行、靠右对齐，不再把去处名挤成省略号 */
+.activity-entry-state { flex: 0 1 auto; min-width: 0; max-width: 55%; text-align: right; overflow-wrap: anywhere; }
 
 .activity-entry-go {
   flex: none;

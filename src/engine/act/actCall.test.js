@@ -385,6 +385,34 @@ describe("WO-16H-H2 首字超时接主循环（叙事流式）", () => {
     expect(timeoutFallbackLine({ kind: "查看/环顾 查看一下四周", npc: null, place: "" })).toBe("风雪掠过檐角，四下里静了一瞬。");
   });
 
+  it("搭话对象不在此地：过渡句不点他的名，只点在场的人", async () => {
+    const h = streamHarness();
+    const snapshots = [];
+    const spySetLog = (fn) => { h.setLog((l) => { const next = fn(l); snapshots.push(next.map((e) => e?.text || "").join("|")); return next; }); };
+    const d = streamDeps({
+      ai: streamAi(["苏唐笑了。"], { preDelayMs: 40 }),
+      addLog: h.addLog, setLog: spySetLog,
+      talkTarget: "老猎户",
+      intent: { code: "TALK", label: "交谈" },
+      room: { name: "鱼定村·村口", npcs: [{ name: "苏唐", personality: "嘴甜手快" }] },
+    });
+    await callMainOnce("", true, d);
+    expect(snapshots.some((snap) => snap.includes("老猎户"))).toBe(false);
+  });
+
+  it("报错且从没出过字：流式坑位与垫场过渡句一并撤掉，不留成正文", async () => {
+    const h = streamHarness();
+    const d = streamDeps({
+      ai: { async chat() { await tick(40); throw new Error("请求参数被拒"); } },
+      addLog: h.addLog, setLog: h.setLog,
+      intent: { code: "TALK", label: "交谈" },
+      room: { name: "鱼定村", npcs: [{ name: "苏唐", personality: "嘴甜手快" }] },
+    });
+    await expect(callMainOnce("", true, d)).rejects.toThrow();
+    expect(h.getLog().some((e) => e?.fillKey)).toBe(false);
+    expect(h.getLog().some((e) => e?.timeoutFallback)).toBe(false);
+  });
+
   it("首字快到时：不插过渡句直接流式上屏", async () => {
     const h = streamHarness();
     const d = streamDeps({
