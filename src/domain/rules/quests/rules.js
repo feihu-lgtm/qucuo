@@ -1,6 +1,8 @@
 import { hitDishForCookReq } from "./questCookGate.js";
 import { alreadySatisfiedCollectStages, pendingGroundItems } from "./collect.js";
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { CORE_COMPANION_QUESTS } from "../../data/quests/coreCompanionQuests.js";
+import { companionActFlag, completeCompanionQuest } from "./coreCompanionQuests.js";
 import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import {
   advanceQuestStages,
@@ -246,8 +248,67 @@ export const questFlagRule = {
       logs.push({ t: "sys", text: `  ※ 任务「${quest.title}」已完成。${quest.rewardText || ""}` });
     }
 
+    const companionFlagsToAdd = new Set();
+    const companionFlagsToRemove = new Set();
+    for (const cQuest of CORE_COMPANION_QUESTS) {
+      const prog = next[cQuest.id];
+      if (!prog || prog.status !== "active") continue;
+      const acts = Array.isArray(cQuest.acts) ? cQuest.acts : [];
+      if (!acts.length) continue;
+      let idx = Math.max(0, prog.currentStageIndex ?? 0);
+      let cChanged = false;
+      while (idx < acts.length - 1 && flags.includes(companionActFlag(cQuest.id, idx))) {
+        idx += 1;
+        cChanged = true;
+      }
+      // 同一回合两个结局都被签下来：玩家到底选了哪条说不准，两条都不记，留着下回合再定（Devin Review，PR 997）
+      const hasA = flags.includes(cQuest.outcomes.A.flag);
+      const hasB = flags.includes(cQuest.outcomes.B.flag);
+      if (idx >= acts.length - 1 && hasA && hasB) {
+        companionFlagsToRemove.add(cQuest.outcomes.A.flag);
+        companionFlagsToRemove.add(cQuest.outcomes.B.flag);
+      }
+      const hitChoice = idx >= acts.length - 1 && !(hasA && hasB)
+        ? (hasA ? "A" : hasB ? "B" : null)
+        : null;
+      if (hitChoice) {
+        const flagsMap = Object.fromEntries(flags.map((f) => [f, true]));
+        const settled = completeCompanionQuest(cQuest.id, hitChoice, {
+          flags: flagsMap,
+          hubs: state.varTree?.世界?.局势,
+        });
+        for (const [k, v] of Object.entries(settled.flags || {})) {
+          if (v && !flags.includes(k)) companionFlagsToAdd.add(k);
+        }
+        for (const k of Object.keys(flagsMap)) {
+          if (!settled.flags?.[k]) companionFlagsToRemove.add(k);
+        }
+        next[cQuest.id] = {
+          ...prog,
+          currentStageIndex: acts.length,
+          status: "completed",
+          outcome: hitChoice,
+          completedAt: now,
+        };
+        changed = true;
+        logs.push({ t: "sys", text: `  ※ 同伴支线「${cQuest.title}」已完成（${cQuest.outcomes[hitChoice].label}）。` });
+      } else if (cChanged) {
+        next[cQuest.id] = { ...prog, currentStageIndex: idx };
+        changed = true;
+        logs.push({ t: "quest", text: `  ❖ 同伴支线「${cQuest.title}」推进至：${acts[idx]}` });
+      }
+    }
+
     const updates = createUpdateCollector(state);
     if (changed) updates.add("questProgress", next);
+    if (companionFlagsToAdd.size || companionFlagsToRemove.size) {
+      updates.add("flags", (previous) => {
+        const kept = (previous || []).filter((f) => !companionFlagsToRemove.has(f));
+        const set = new Set(kept);
+        for (const f of companionFlagsToAdd) set.add(f);
+        return [...set];
+      });
+    }
     if (consumedDeliveries.length) {
       updates.add("inv", (previous) => {
         let inv = previous || [];

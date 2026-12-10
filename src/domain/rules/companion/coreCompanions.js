@@ -17,6 +17,17 @@ const CORE_BY_COMPANION_KEY = Object.freeze(
   Object.fromEntries(CORE_COMPANIONS.filter((c) => c.companionKey).map((c) => [c.companionKey, c])),
 );
 
+// 解析核心随从当前生效七维（如元朵朵完成第一段《假地契与少主心》后解锁真少主态，智谋 3 → 7）
+export function resolveEffectiveSevenDims(idOrName, flags = {}) {
+  const core = getCoreCompanion(idOrName);
+  if (!core) return null;
+  const hasAwakened = Array.isArray(flags) ? flags.includes(core.awakenedFlag) : !!flags?.[core.awakenedFlag];
+  if (core.awakenedSevenDims && core.awakenedFlag && hasAwakened) {
+    return { ...core.awakenedSevenDims };
+  }
+  return core.sevenDims ? { ...core.sevenDims } : null;
+}
+
 export function getCoreCompanion(idOrName) {
   if (!idOrName || typeof idOrName !== "string") return null;
   if (CORE_COMPANION_BY_ID[idOrName]) return CORE_COMPANION_BY_ID[idOrName];
