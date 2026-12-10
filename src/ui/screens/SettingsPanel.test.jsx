@@ -100,3 +100,16 @@ describe("SettingsPanel unified prompt control center", () => {
     expect(html).not.toContain("旧控制台写入的秘密");
   });
 });
+
+describe("SettingsPanel 遮罩", () => {
+  it("整屏遮住游戏界面：根节点挂 CG 类，背景是夜色压暗层叠在首页 CG 上", async () => {
+    const { settingsBackdropStyle } = await import("./SettingsPanel.jsx");
+    const html = render({});
+    expect(html).toContain("settings-root--cg");
+    expect(html).toMatch(/background-image:linear-gradient\(var\(--settings-dim\), var\(--settings-dim\)\), url\(/);
+    expect(settingsBackdropStyle("yuwei").backgroundImage).toContain("start-rig-yuwei/yuwei-fallback.png");
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./screens.css", import.meta.url), "utf-8");
+    expect(css).toMatch(/\.ui-modal-root\.settings-root--cg \{[^}]*--settings-dim:[^}]*background-color: var\(--bg\);[^}]*background-size: cover;/);
+  });
+});
