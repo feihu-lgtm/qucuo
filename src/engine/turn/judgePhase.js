@@ -75,7 +75,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
   // 才带 giftRequest；任务交付/雪豹/草药/信物/生气/送银 settle 不带此键，仍排除在外。
   const isGiftSettle = !!isSettle && opts.settleKind === "gift" && !!opts.settleNpc && !!opts.giftRequest;
   // WO-16F-F4b：按钮求教 settle 进判官——learnNpcSkill 判官链下 defer（不前置扣银/加技能/
-  // 写好感）才带 learnRequest；门规不过/束脩不足/legacy/特殊通道 settle 不带此键，仍排除。
+  // 写好感）才带 learnRequest；门规不过/束脩不足/legacy/特殊通道 settle 不带此键，仍排除在外。
   const isLearnSettle = !!isSettle && opts.settleKind === "learn_skill" && !!opts.settleNpc && !!opts.learnRequest;
 
   const intimacyGateInfoOut = { info: null };
@@ -100,7 +100,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           if (npc?.name) {
             const vtCur = ctx.getGameState?.()?.varTree || deps.varTree || {};
             const aff = Number(vtCur?.角色?.[npc.name]?.好感度) || 0;
-            const gate = intimacyGate(npc, aff);
+            const gate = intimacyGate(npc, aff, { varTree: vtCur });
             const invNow = ctx.getGameState?.()?.inv || deps.inv || [];
             const hasTicket = invNow.some((it) => (typeof it === "object" && it ? it.name : it) === INTIMATE_TICKET_NAME);
             const forceIntimate = !gate.unlocked && hasTicket && !npc.beast;
@@ -127,7 +127,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               npc: npc.name,
               displayName: npc.displayName || npc.humanName || npc.name,
               aliases: [...new Set([npc.name, npc.displayName, npc.humanName].filter(Boolean))],
-              note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff),
+              note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff, { varTree: vtCur }),
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
               // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。
@@ -166,6 +166,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         room: deps.room || {}, inv: liveNow.inv || deps.inv || [],
         innerRoomName: liveNow.innerRoomName ?? deps.innerRoomName ?? null,
         questTriggerMode: deps.apiCfg?.questTriggerMode || "prompt",
+        companionState: liveNow.companionState ?? deps.companionState ?? null,
         time: liveNow.time ?? deps.time,
       });
       // WO-22A 容器视图：房间内容表声明 ∪ varTree 坍缩状态。

@@ -69,6 +69,10 @@ export const LEGAL_PERK_EFFECT_KEYS = Object.freeze([
   "horseRaceStaminaMul",
   "dualMarketAccess",
   "potentialGainBonus",
+  // 鉴宝与赌石眼力（供 C10 当铺七维正态鉴定系统消费）
+  "appraisalMeanBonus",
+  "appraisalSigmaBonus",
+  "appraisalTrueEye",
 ]);
 
 // 24 主角成长 Perk（6 分支 × 4）
@@ -155,6 +159,19 @@ export const COMPANION_PERKS = Object.freeze([
   { id: "cp_yanwanyan_base", companionId: "adv_yan_wanyan", tier: "base", name: "梁上旧路", effects: { stealAndLockSuccessBonus: 0.15, stealExposePenaltyMul: -0.2 } },
   { id: "cp_yanwanyan_a", companionId: "adv_yan_wanyan", tier: "branchA", name: "灵猫探囊", requiresFlag: "comp_quest_yanwanyan_A", effects: { stealRareDropWeightBonus: 0.2 } },
   { id: "cp_yanwanyan_b", companionId: "adv_yan_wanyan", tier: "branchB", name: "百花洗名", requiresFlag: "comp_quest_yanwanyan_B", effects: { dualMarketAccess: 1, factionRepGainMul: 0.1 } },
+]);
+
+// 随从共享觉醒被动 Perk（A/B 线共享解锁，不占基础/互斥觉醒 36 槽计数）
+export const COMPANION_SHARED_PERKS = Object.freeze([
+  {
+    id: "cp_duoduo_true_eye",
+    companionId: "adv_yuanduoduo",
+    tier: "shared",
+    name: "少主真眼",
+    requiresFlag: "duoduo_true_heir_awakened",
+    requiresAnyFlags: ["comp_quest_yuanduoduo_A", "comp_quest_yuanduoduo_B", "duoduo_true_heir_awakened"],
+    effects: { appraisalMeanBonus: 0.85, appraisalSigmaBonus: -0.15, appraisalTrueEye: 1 },
+  },
 ]);
 
 // 6 组双人羁绊协同 Perk（挂 companionBonds.js readBond，一人 active + 一人 reserve 即可触发）

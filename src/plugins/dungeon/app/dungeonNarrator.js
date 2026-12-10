@@ -6,6 +6,16 @@
 import { withAI } from "../../../engine/ports/withAI.js";
 import { createWebAi } from "../../../engine/ports/ai.js";
 import { sessionUiStore } from "../../../store/sessionUiStore.js";
+import { gameStore } from "../../../store/gameStore.js";
+import { activeCompanion } from "../../../domain/rules/companion/companion.js";
+import { beatCueFor } from "./beatCues.js";
+import { registerDungeonWorldContextReader } from "../rules/mapRun.js";
+
+// X4：把生产 store 游走册与副本占用上下文挂入 ensureDungeonWorld，地宫入口无需改 UI 即可就地优先签入。
+registerDungeonWorldContextReader(() => ({
+  ...gameStore.getState(),
+  dungeonShell: sessionUiStore.getState().dungeonShell ?? null,
+}));
 
 const webAi = createWebAi();
 
@@ -28,6 +38,7 @@ export function roomContext(mapRun) {
   return {
     districtName: mapRun.displayName || mapRun.districtKey || "地宫",
     roomName: mapRun.current,
+    roomKind: kind || "",
     roomKindLabel: ROOM_KIND_LABEL[kind] || "",
     roomDesc: room.desc || "",
     npcName: room.residentNpcName || "",
@@ -52,16 +63,34 @@ export function dungeonForcedEvent(mapRun) {
   ].filter(Boolean).join("");
 }
 
+// 时刻缺省按 kind 推：进房 → room，环顾 → look，其余动作 → action（调用方可显式给 enter / exit / fight_* / node）。
+const MOMENT_OF_KIND = Object.freeze({ room_enter: "room", scene: "look", action_outcome: "action" });
+
+const companionNameNow = () => {
+  try { return activeCompanion(gameStore.getState().companionState)?.label || ""; } catch { return ""; }
+};
+
 // 一桩地宫事件写进主聊天框。返回 { ok } / { fallback } / { drop }。
+// moment / nodeType / districtKey 只决定给说书人的写法提示（beatCues），不改事实、不改落账。
 export async function narrateDungeonScene({
-  kind = "scene", facts, mapRun, districtName, addLog,
+  kind = "scene", facts, mapRun, districtName, addLog, moment, nodeType = "", districtKey,
+  companionName = companionNameNow(),
   isStale, onStale = "drop", isDead,
   ai = webAi, apiCfg = sessionUiStore.getState().apiCfg, narrateOverride,
 }) {
   if (typeof addLog !== "function" || !String(facts || "").trim()) return { skip: true };
   if (isDead?.()) return { drop: true, dead: true };
   const ctx = mapRun ? roomContext(mapRun) : null;
-  const beat = { kind, prompt: facts, ...(ctx || {}), ...(districtName ? { districtName } : {}) };
+  const cue = beatCueFor({
+    moment: moment || MOMENT_OF_KIND[kind] || "action",
+    districtKey: districtKey || mapRun?.districtKey || "",
+    roomKind: ctx?.roomKind || "", exitState: ctx?.exitState || "",
+    nodeType, companionName, mapRun,
+  });
+  const beat = {
+    kind, prompt: facts, ...(ctx || {}), ...(districtName ? { districtName } : {}),
+    ...cue, ...(companionName ? { companionName } : {}),
+  };
   const factsLine = [{ t: "sys", text: `  【地宫】${facts}` }];
   let out = null;
   try {

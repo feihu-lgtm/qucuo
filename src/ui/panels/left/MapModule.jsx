@@ -1,8 +1,10 @@
 import { hasInnerMap, getDistrictAnchor, getInnerRoom, visibleInnerExits } from "../../../domain/rules/map/innerMap.js";
+import { secludedSpotView } from "../../../features/map/secludedSpot.js";
+import "./secludedBar.css";
 import { QUCUO_MAP } from "../../../domain/data/map/qucuoMap.js";
 import { blockedNoticeText, passableExits } from "../../../domain/rules/map/blockedNotice.js";
 import { showNotice } from "../../../store/uiStore.js";
-import { useSessionUi, setInteractMode, setMapView, setMapBig } from "../../../store/sessionUiStore.js";
+import { sessionUiStore, useSessionUi, setInteractMode, setMapView, setMapBig } from "../../../store/sessionUiStore.js";
 import { DIRS } from "../../../utils/mudHelpers.js";
 import NineGridMap from "../../components/NineGridMap.jsx";
 
@@ -29,7 +31,9 @@ function renderInnerCells(roomName, innerRoomName, ctx) {
   const cells = {};
   for (const dir of DIRS8) {
     const dest = curExits[dir];
-    cells[dir] = dest ? { explored: true, name: dest, dir } : rawExits[dir] ? { explored: false, dir } : { blocked: true, dir };
+    // 私密胜景（K6）：解锁后才进得了九宫格，格上另标一个「幽」字
+    cells[dir] = dest ? { explored: true, name: dest, dir, secluded: Boolean(getInnerRoom(roomName, dest)?.secludedRomantic) }
+      : rawExits[dir] && !getInnerRoom(roomName, rawExits[dir])?.secludedRomantic ? { explored: false, dir } : { blocked: true, dir };
   }
   return { curRoom, curExits, rawExits, cells };
 }
@@ -58,7 +62,21 @@ export function OuterMapModule({ room, questProgress, mapData, flags, autoTravel
   );
 }
 
-export function InnerMapModule({ room, innerRoomName, questProgress, flags, act, inv, char, varTree }) {
+// 私密胜景专属交互栏（K6）：并肩赏景落账走 buildingHandlers；倾心私语交给对话流；有定情记录才亮专属 CG
+function SecludedSpotBar({ view, act, handlers }) {
+  if (!view?.mate) return view ? <p className="secluded-bar-note">四下无人。带上同伴再来，这里才有话可说。</p> : null;
+  return (
+    <div className="secluded-bar" role="group" aria-label="私密胜景">
+      <button type="button" className="secluded-bar-btn" onClick={() => handlers?.handleSecludedAdmire?.()}>并肩赏景</button>
+      <button type="button" className="secluded-bar-btn" onClick={() => act?.(`低声对${view.mate}说说心里话`)}>倾心私语</button>
+      {view.cg && (
+        <button type="button" className="secluded-bar-btn" data-gold="" onClick={() => sessionUiStore.setState({ cgOpen: { cgId: view.cg.cgId, npcId: view.cg.npcId } })}>开启专属 CG</button>
+      )}
+    </div>
+  );
+}
+
+export function InnerMapModule({ room, innerRoomName, questProgress, flags, act, inv, char, varTree, companionState, kitchenHandlers }) {
   const loading = useSessionUi(s => s.loading);
   const mapBig = useSessionUi(s => s.mapBig);
   if (!hasInnerMap(room.name)) return null;
@@ -77,6 +95,7 @@ export function InnerMapModule({ room, innerRoomName, questProgress, flags, act,
           <button type="button" className="left-map-zoom" onClick={() => { setMapView("inner"); setMapBig(true); }}>放大</button>
         </div>
         <NineGridMap centerLabel={innerState.curRoom} cells={innerState.cells} onGo={goInner} loading={loading} big={mapBig} />
+        <SecludedSpotBar view={secludedSpotView({ room, innerRoomName, companionState, varTree })} act={act} handlers={kitchenHandlers} />
       </div>
     </div>
   );

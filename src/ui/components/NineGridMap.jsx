@@ -1,3 +1,4 @@
+import "./ngmSecluded.css";
 import { useRef } from "react";
 // 固定九宫格视窗地图：玩家永远居中不动，走一步「世界卷一格」（周围八格内容刷新）。内外层通用。
 // props:
@@ -34,10 +35,11 @@ export default function NineGridMap({ centerLabel, cells, onGo, loading, big = f
         const state = c.blocked ? "blocked" : c.explored ? "explored" : "fog";
         const label = c.blocked ? `${DIR_CN[c.dir || key]}不通` : c.explored ? `往${DIR_CN[key]}去${short(c.name)}` : `${DIR_CN[key]}方尚未探明`;
         return (
-          <div key={key} className="mobile-mini-map-cell ngm-cell" data-state={state} data-clickable={clickable}
+          <div key={key} className="mobile-mini-map-cell ngm-cell" data-state={state} data-clickable={clickable} data-secluded={c.secluded || undefined}
             role="button" aria-label={label} aria-disabled={!clickable} tabIndex={clickable ? 0 : -1}
             onClick={() => go(key)} onKeyDown={keyGo(key)}>
             {state === "explored" && <span className="ngm-name">{short(c.name)}</span>}
+            {state === "explored" && c.secluded && <span className="ngm-secluded" aria-label="私密胜景">幽</span>}
             {state === "fog" && <span className="ngm-mark" aria-hidden="true">？</span>}
             {state === "blocked" && <span className="ngm-mark" aria-hidden="true">✕</span>}
           </div>

@@ -42,6 +42,11 @@ export function tryInnerMove({ _trace, traceStep = NOOP, isTalk, movingDir, forc
     }
     if (innerDest) {
       const destRoom = getInnerRoom(room.name, innerDest);
+      // 没解锁的私密胜景：这条路本就不可见，打字往那个方向走要照常落到外层大路上，不报「门锁着」（Devin Review，PR 1004）
+      if (destRoom?.secludedRomantic && destRoom.unlockCondition && !isInnerExitUnlocked(destRoom.unlockCondition, { questProgress, flags, inv, char, varTree })) {
+        traceStep(_trace, "内层移动", "info", `「${innerDest}」是没解锁的私密胜景，按无内层出口处理`);
+        return forceLayer === "inner" ? { kind: "blocked", summary: "内层此路不通" } : null;
+      }
       if (destRoom?.unlockCondition && !isInnerExitUnlocked(destRoom.unlockCondition, { questProgress, flags, inv, char, varTree })) {
         traceStep(_trace, "内层移动", "block", `「${innerDest}」上锁（${describeInnerLock(destRoom.unlockCondition)}）`);
         return { kind: "blocked", summary: "门锁着", lockedMsg: describeInnerLock(destRoom.unlockCondition) };

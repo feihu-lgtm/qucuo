@@ -31,7 +31,7 @@ const MENU_PANEL = { width: 340 };
 // 放大/收起时点中的面板：事件里记下、提交后的 useLayoutEffect 里取走（同一时刻只开一张菜单）。
 let zoomPanel = null;
 
-export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onCopyTome, tomeCopy = null, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null }) {
+export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onCopyTome, tomeCopy = null, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null, extra = null }) {
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const [showGiftPicker, setShowGiftPicker] = useState(false);
   // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
@@ -180,6 +180,9 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
           );
         })}
       </div>
+
+      {/* 队友的装备三槽等额外区块（GlobalOverlays 按人物身份传入；非队友没有） */}
+      {extra}
 
       <div style={{ textAlign: "center", marginTop: 14 }}>
         <ModalCancel className="mobile-touch-target" onClick={onClose} style={{ cursor: "pointer", color: "var(--text-dim)", fontSize: "var(--fs-xs)" }}>取消</ModalCancel>

@@ -1,0 +1,122 @@
+/* 副本三栏外壳：夜色精修色板，平面色与细线，圆角只 0 / 2px，颜色只取 tokens（画布原型「曲措 · 副本整备区」）。
+   朱红只给主行动、当前所在与未读；去处名与签入标签用金，交手中的封存印斜六度只出现一次。 */
+.dsh-col { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.dsh-left { gap: 12px; padding: 12px; overflow-y: auto; }
+.dsh-left-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dsh-cell { margin: 0; color: var(--text); font-size: var(--fs-md); letter-spacing: var(--ls-wide); }
+.dsh-kind { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-group { display: flex; flex-direction: column; gap: 6px; }
+.dsh-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.dsh-people { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dsh-person { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-item); }
+.dsh-person-name { color: var(--gold); font-size: var(--fs-sm); }
+.dsh-person[data-hostile] .dsh-person-name { color: var(--danger-text); }
+.dsh-person-tag { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-person-checkin { margin-left: auto; color: var(--gold-bright); font-size: var(--fs-2xs); }
+.dsh-empty, .dsh-note { margin: 0; color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-map .dungeon-map-panel { padding: 0; }
+.dsh-map[data-locked] { opacity: 0.6; }
+
+.dsh-right { min-height: 0; }
+.dsh-switch { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: var(--bg-deep); border-bottom: 1px solid var(--border); }
+.dsh-switch-row { display: flex; align-items: center; gap: 8px; }
+.dsh-switch-cur { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-switch-name { color: var(--gold); font-size: var(--fs-base); letter-spacing: var(--ls-wide); }
+.dsh-switch-exit {
+  margin-left: auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 2px;
+  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.dsh-switch-exit:hover { background: var(--bg-raise); }
+.dsh-switch-exit:disabled { border-style: dashed; border-color: var(--border); color: var(--text-dim); cursor: not-allowed; }
+.dsh-switch-note { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-switch-note[data-warn] { color: var(--danger-text); }
+
+.dsh-gear { border-bottom: 1px solid var(--hairline); }
+.dsh-gear-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 0;
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.dsh-gear-toggle:hover { background: var(--bg-raise); }
+.dsh-gear-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.dsh-gear-summary { overflow: hidden; color: var(--text); font-size: var(--fs-xs); white-space: nowrap; text-overflow: ellipsis; }
+.dsh-gear-more { margin-left: auto; color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-gear-body { max-height: 45vh; overflow-y: auto; padding: 0 12px 12px; }
+.dsh-seal {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border: 1px solid var(--danger-text); border-radius: 2px; color: var(--danger-text); font-size: var(--fs-xs); transform: rotate(-6deg);
+}
+.dsh-seal-note { margin: 0 0 8px; color: var(--note); font-family: var(--font-note); font-size: var(--fs-sm); }
+
+.dsh-events { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding: 12px; }
+.dsh-events-head { display: flex; align-items: baseline; gap: 8px; }
+.dsh-events-title { color: var(--text); font-size: var(--fs-base); }
+.dsh-events-sub { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-gauges { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dsh-gauge { display: grid; grid-template-columns: 6em 1fr auto; align-items: center; gap: 8px; font-size: var(--fs-xs); }
+.dsh-gauge-name { color: var(--text-sub); }
+.dsh-gauge-bar { width: 100%; height: 6px; }
+.dsh-gauge-val { color: var(--text); font-variant-numeric: tabular-nums; }
+.dsh-events .dungeon-map-panel { padding: 0; }
+
+.dsh-exit-lines { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
+.dsh-exit-line { display: grid; grid-template-columns: 5em 1fr; gap: 12px; }
+.dsh-exit-line dt { color: var(--text-sub); font-size: var(--fs-sm); }
+.dsh-exit-line dd { margin: 0; color: var(--text); font-size: var(--fs-sm); }
+.dsh-exit-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dsh-btn {
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 2px;
+  background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.dsh-btn:hover { background: var(--bg-raise); }
+.dsh-btn[data-primary] { border-color: var(--accent); color: var(--accent); }
+.dsh-btn:focus-visible, .dsh-switch-exit:focus-visible, .dsh-gear-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* 盛事（C4）：仪程钟在 376px 宽的右栏里排成三列两行，会场图占满左栏宽 */
+.dsh-ceremony .cm-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dsh-ceremony .cm-climax { margin-top: 4px; }
+.dsh-venue .cm-grid { max-width: 100%; }
+.dsh-venue .cm-tab { min-height: 44px; }
+
+/* K3：左栏十字方向键（44px），上下两向挂在右下角 */
+.dungeon-map-cross {
+  display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px;
+  grid-template-areas: ". n u" "w hub e" ". s d"; justify-content: start; margin-top: 8px;
+}
+.dungeon-map-cross-btn {
+  border: 1px solid var(--border); border-radius: 2px; background: var(--bg-item); color: var(--text);
+  font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.dungeon-map-cross-btn:hover:not(:disabled) { background: var(--bg-raise); }
+.dungeon-map-cross-btn:disabled { color: var(--text-dim); border-style: dashed; cursor: default; }
+.dungeon-map-cross-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dungeon-map-cross-btn[data-dir="n"] { grid-area: n; }
+.dungeon-map-cross-btn[data-dir="s"] { grid-area: s; }
+.dungeon-map-cross-btn[data-dir="e"] { grid-area: e; }
+.dungeon-map-cross-btn[data-dir="w"] { grid-area: w; }
+.dungeon-map-cross-btn[data-dir="u"] { grid-area: u; font-size: var(--fs-xs); }
+.dungeon-map-cross-btn[data-dir="d"] { grid-area: d; font-size: var(--fs-xs); }
+.dungeon-map-cross-hub { grid-area: hub; display: flex; align-items: center; justify-content: center; color: var(--text-dim); font-size: var(--fs-xs); }
+
+/* 跑马会期与厨艺大赛（C5）：3×3 会场分区图，每格写区名；你在的那格描金，没开的虚线 */
+.dsh-zones-wrap { display: flex; flex-direction: column; gap: 8px; }
+.dsh-zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dsh-zone { display: flex; flex-direction: column; gap: 2px; min-height: 56px; padding: 6px; border: 1px dashed var(--border); border-radius: 2px; background: var(--bg); }
+.dsh-zone[data-open] { border-style: solid; background: var(--bg-item); }
+.dsh-zone[data-here] { border-color: var(--gold); }
+.dsh-zone[data-empty] { border-color: transparent; background: transparent; }
+.dsh-zone-name { color: var(--text); font-size: var(--fs-xs); }
+.dsh-zone[data-here] .dsh-zone-name { color: var(--gold); }
+.dsh-zone-sub { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-zone-moves { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; grid-template-areas: ". n ." "w . e" ". s ."; }
+.dsh-rite { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border: 1px solid var(--hairline); }
+.dsh-rite-step { padding: 6px 4px; border-left: 1px solid var(--hairline); text-align: center; color: var(--text-dim); font-size: var(--fs-xs); }
+.dsh-rite-step:first-child { border-left: 0; }
+.dsh-rite-step[data-phase="current"] { color: var(--text); background: var(--bg-item); }
+.dsh-rite-step[data-phase="done"] { color: var(--text-sub); }
+.dsh-venue-acts { display: flex; flex-direction: column; gap: 6px; }
+.dsh-venue-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dsh-venue-note { margin: 0; color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-venue-board { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
+.dsh-venue-board caption { text-align: left; color: var(--text-sub); padding-bottom: 4px; }
+.dsh-venue-board th, .dsh-venue-board td { padding: 4px 6px; border-bottom: 1px solid var(--hairline); text-align: left; }
+.dsh-btn:disabled { opacity: 0.45; cursor: not-allowed; }

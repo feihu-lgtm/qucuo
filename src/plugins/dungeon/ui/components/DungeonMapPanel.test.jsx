@@ -82,7 +82,10 @@ describe("DungeonMapPanel", () => {
     expect(texts(flatten(part(tree, "room-entities")))).toContain("半卷残经");
     expect(texts(flatten(part(tree, "room-name")))).toContain("✦ 藏宝");
     expect(texts(flatten(part(tree, "room-name")))).toContain("◈ 检点");
-    expect(texts(flatten(part(tree, "room-name")))).toContain("xueshanWindchill");
+    // envTag 是机关规则的内部键，不给玩家看；写成中文的环境名才上徽记
+    expect(texts(flatten(part(tree, "room-name")))).not.toContain("xueshanWindchill");
+    const zh = flatten(DungeonMapPanel({ room: { ...ROOM, envTag: "风雪刺骨" }, runState: null }));
+    expect(texts(flatten(part(zh, "room-name")))).toContain("风雪刺骨");
   });
 
   it("六向键按 n/s/e/w/u/d 序，有出口亮、无出口灭；点击仅亮键回调", () => {

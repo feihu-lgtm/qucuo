@@ -3,7 +3,7 @@ import { BUILDINGS_BY_LOCATION } from "../../data/buildings/qucuoBuildings.js";
 import { FACTIONS } from "../../data/map/factions.js";
 import { INNER_MAP } from "../map/innerMap.js";
 import { buySkill } from "../../../features/buildings/skills.js";
-import { HOSTILE_CLOSURES, buildingClosedReason } from "./strongholdGate.js";
+import { closureFactLine, HOSTILE_CLOSURES, buildingClosedReason } from "./strongholdGate.js";
 
 const tree = (faction, rep, prestige = 0) => ({ 世界: { 威望: prestige, 势力声誉: { [faction]: rep } } });
 const buildingById = Object.fromEntries(
@@ -24,7 +24,9 @@ describe("不共戴天档据点建筑闭门", () => {
     for (const entry of HOSTILE_CLOSURES) {
       for (const id of entry.buildings) {
         const building = buildingById[id];
-        expect(buildingClosedReason(building, building.district, tree(entry.faction, -60))).toBe(entry.closed);
+        // 事实行：哪座建筑、哪一派、卡在哪道门槛；守门人说什么由说书人现写，这里不预制台词
+        expect(buildingClosedReason(building, building.district, tree(entry.faction, -60))).toBe(closureFactLine(entry, building.name));
+        expect(closureFactLine(entry, building.name)).not.toMatch(/「/);
         expect(buildingClosedReason(building, building.district, tree(entry.faction, -59))).toBeNull();
       }
     }
@@ -41,7 +43,7 @@ describe("不共戴天档据点建筑闭门", () => {
 
   it("峨眉剑庐：全局威望 ≤ -60 也闭门", () => {
     const fotang = buildingById.hospital_emei_fotang;
-    expect(buildingClosedReason(fotang, "锦官城", tree("峨眉派", 0, -60))).toMatch(/剑庐/);
+    expect(buildingClosedReason(fotang, "锦官城", tree("峨眉派", 0, -60))).toMatch(/慈济佛堂.*峨眉派.*江湖威望 ≤ -60/);
     expect(buildingClosedReason(fotang, "锦官城", tree("峨眉派", 0, -59))).toBeNull();
   });
 
@@ -56,7 +58,7 @@ describe("不共戴天档据点建筑闭门", () => {
       varTree: tree("欢喜教", -60),
     };
     const result = buySkill(state, { id: "x", name: "x", price: 1 });
-    expect(result.logs[0].text).toContain("闭门落锁");
+    expect(result.logs[0].text).toContain("欢喜教声誉已到不共戴天");
     expect(result.skills).toBeUndefined();
   });
 });

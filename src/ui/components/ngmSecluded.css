@@ -1,0 +1,3 @@
+/* K6 私密胜景在九宫格小地图上的标记：金色细框加一个「幽」字，不用朱红（朱红只给主行动、当前所在与未读） */
+.ngm-cell[data-secluded] { position: relative; outline: 1px solid var(--gold); outline-offset: -3px; }
+.ngm-secluded { position: absolute; top: 2px; right: 3px; color: var(--gold); font-size: var(--fs-2xs); line-height: 1; }

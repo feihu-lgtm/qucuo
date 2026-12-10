@@ -3,6 +3,8 @@ import { Overlay, Header, Btn } from "./common.jsx";
 import { ESCORT_QUESTS } from "../../../domain/data/quests/escortQuests.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { escortNotice } from "../../../app/buildingWorld.js";
+import { useBoardTexts } from "../../hooks/useBoardTexts.js";
+import { escortCard } from "../../../store/boardCardsView.js";
 export { ESCORT_QUESTS } from "../../../domain/data/quests/escortQuests.js";
 
 export default function EscortScreen({ building, char, flags, questProgress, currentRoom, onClose, inline, onAcceptEscort, time }) {
@@ -20,6 +22,9 @@ export default function EscortScreen({ building, char, flags, questProgress, cur
   });
 
   const active = ESCORT_QUESTS.filter(q => questProgress[q.id]?.active);
+  // 镖单事由由说书人现写；写成之前与写不出时显示事实行
+  const cards = Object.fromEntries(available.map((q) => [q.id, escortCard(q)]));
+  const texts = useBoardTexts(currentRoom, Object.values(cards));
 
   return (
     <Overlay onClose={onClose} inline={inline}>
@@ -66,7 +71,7 @@ export default function EscortScreen({ building, char, flags, questProgress, cur
               <span style={{ color: "var(--ink-text)", fontSize: "var(--fs-md)" }}>{q.title}</span>
               <span style={{ color: "var(--ink-fern)", fontSize: "var(--fs-sm)" }}>报酬 {q.reward} 两</span>
             </div>
-            <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 4 }}>{q.desc}</div>
+            <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 4 }}>{texts[q.id]?.reason || cards[q.id].factLine}</div>
             <div style={{ color: "var(--escort-hint)", fontSize: "var(--fs-2xs)", marginBottom: 8 }}>
               → 前往 {q.targetLocation} · 找 {q.targetNpc} 完成交货
             </div>

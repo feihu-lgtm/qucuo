@@ -4,7 +4,7 @@
 
 
 // 拒词腔调与好感扣分按 archetype（§2）：侠义扣最狠，合欢系几乎不恼。
-export { ARCHETYPE_INTIMACY, intimacyGate } from "./intimacyGateLeaf.js";
+export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier } from "./intimacyGateLeaf.js";
 import { intimacyGate } from "./intimacyGateLeaf.js";
 const REFUSAL = {
   lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开：「急什么，火候还没到呢。」` },
@@ -110,15 +110,16 @@ export function intimateTicketNote(npc = {}) {
 }
 
 // 好感上下文注入（§4）：已亲密身份行；过线后附 nsfw 段 + style 提示给 AI。
-export function intimacyPromptNote(npc, affection) {
+export function intimacyPromptNote(npc, affection, options = null) {
   if (!npc?.name) return "";
-  const gate = intimacyGate(npc, affection);
+  const gate = intimacyGate(npc, affection, options);
   const head = `[亲密门槛] ${npc.name} 好感 ${Number(affection) || 0}/${gate.threshold}`;
   if (gate.forbidden) return `${head}（从不——任何亲密举动只写不解风情，不写暧昧）`;
   if (!gate.unlocked) return `${head}（未亲密——玩家若有亲密举动，写符合其性情的婉拒，不写擦边）`;
   const style = gate.style ? `，亲密画风「${gate.style}」` : "";
+  const tag = gate.bondTier === "soulmate" ? "已定情·心心相印" : "已亲密";
   const body = npc.nsfw ? `\n${npc.nsfw}` : "";
-  return `${head}（已亲密${style}）${body}`;
+  return `${head}（${tag}${style}）${body}`;
 }
 
 import { stationedCompanions } from "../companion/companion.js";

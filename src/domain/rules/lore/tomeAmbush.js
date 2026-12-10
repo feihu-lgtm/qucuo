@@ -11,6 +11,7 @@ import { resolveNpcById } from "../npc/resolveNpcById.js";
 import { PLACE_TAGS } from "../../data/roadEvents/categories.js";
 import { SCROLL_ITEM_NAMES, tomeLedgerOf, transferScroll, SCROLL_IDS } from "./heavenlyTome.js";
 import { pickDynamicSquad } from "./tomeAmbushSquads.js";
+import { isInDungeonSession } from "../npc/dungeonOccupancy.js";
 
 // 野外/路途房口径：有任一荒野标签且不带 城镇/官府 文明标签——对齐 roadevent PLACE_TAGS。
 const WILD_TAGS = new Set(["官道", "草原", "河谷", "山道", "雾林", "匪区", "雪山", "牧场", "秘境", "古墟", "圣湖", "关隘"]);
@@ -100,6 +101,7 @@ export function squadFromLedger(ledger) {
 // ②当日已起过新截杀→不再触发（按日限频）；③野外房才判；④持卷才成目标；
 // ⑤新触发组队：四源动态加权（结怨/宿敌/暗流活跃/势力涟漪），无候选回落既有固定队，快照一次落账不重抽。
 export function pickTomeAmbusher(state, rng = seededRand(Math.floor(Number(state?.time || 0) / 24), tomeAmbushSeed(state))) {
+  if (isInDungeonSession(state)) return null;
   if (!isWildRoom(state?.room?.name)) return null;
   const held = playerScrollsHeld(state);
   if (!held.length) return null;
@@ -137,7 +139,7 @@ export const tomeAmbushRule = {
   id: "map.tome-ambush",
   deps: (state) => [state.room?.name, playerScrollsHeld(state).join("+"), JSON.stringify(tomeAmbushLedgerOf(state) || {})],
   run(state, { firstRun } = {}) {
-    if (firstRun || !state.room?.name) return null;
+    if (firstRun || !state.room?.name || isInDungeonSession(state)) return null;
     const hit = pickTomeAmbusher(state);
     if (!hit) return null;
     const day = Math.floor(Number(state?.time || 0) / 24);
