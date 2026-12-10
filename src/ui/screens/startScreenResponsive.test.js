@@ -88,7 +88,8 @@ describe("StartScreen mobile layout", () => {
     // 这里确认它用外壳、没有关掉全屏，且根节点与面板带着 iOS 适配规则要的类。
     expect(settings).toContain("<ModalShell");
     expect(settings).not.toMatch(/mobile="(?:none|sheet)"/);
-    expect(settings).toContain('className="settings-root"');
+    // 根节点仍带 settings-root（iOS 适配规则挂在它上面），#1048 起另加 settings-root--cg 换 CG 遮罩
+    expect(settings).toMatch(/className="settings-root(?: [^"]*)?"/);
     expect(settings).toContain("mobile-settings-panel settings-panel");
     expect(settings).toContain('className="settings-home-grid"');
     expect(settings).toContain('className="settings-home-card"');
