@@ -129,6 +129,7 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
     const f = freshnessOf(it, day, mods.freshDays);
     if (f.state === "不新鲜") synergy -= 15;
     if (f.state === "馊了") synergy -= 30;
+    if (f.aging?.scoreBonus > 0) synergy += f.aging.scoreBonus;
   }
   // COOK-4 锅气包浆：配合度加成作为可选输入在钳制前并入、参与 total 加权——
   // 后补改 parts 不重算 total 的假生效口径已废（Review 修）。缺省 0，旧调用逐分不变。
@@ -190,7 +191,7 @@ export const hasFireEye = (flags = []) => (flags || []).includes(COOKWARE_MILEST
 // ── 溪边小屋储物架：放架上的料坏得慢三倍 ────────────────────────────────
 // 上架时记 shelvedDay；取下时把在架上的天数只按三分之一算进年龄（把 bornDay 往后推三分之二）。
 export function shelveItem(item, day) {
-  if (typeof item !== "object" || !item || !Number.isFinite(Number(item.bornDay))) return item;
+  if (typeof item !== "object" || !item || item.perishable === false || !Number.isFinite(Number(item.bornDay))) return item;
   return { ...item, shelvedDay: day };
 }
 
