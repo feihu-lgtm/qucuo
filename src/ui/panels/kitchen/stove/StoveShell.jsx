@@ -18,10 +18,12 @@ import { kitchenSelection, useKitchenSelection } from "../kitchenSelection.js";
 import { closeStovePanel, openStovePanel, stoveUi, useStoveUi } from "./stoveUi.js";
 import { StoveDropdown, StoveLedger, StoveMenu, StoveMobileBar, SuTangCard, SuTangLog, SUTANG_CHANNEL, runMenuItem } from "./StoveParts.jsx";
 import { registerInterimStoveEntries } from "./interimEntries.jsx";
+import { registerAlmanacEntry } from "../AlmanacPanel.jsx";
 import "../kitchenMode.css";
 import "./stoveShell.css";
 
 registerInterimStoveEntries();
+registerAlmanacEntry();
 
 function useStoveShellView() {
   const state = useKitchenState();
