@@ -62,6 +62,9 @@ const ENTRY_WHITELIST = new Set([
   "store/kitchen/borrowView.js",
   "store/kitchen/serveView.js",
   "store/kitchen/workshopView.js",
+  // 起灶统一 W1-D 营业线纯规则（营业状态机/来客/离场/苏唐守灶）：先落库不接交互入口（工单明确只交纯规则与单测），
+  // 线 4 交互接线（useKitchenLineHandlers 登记）后从此名单摘掉。
+  "domain/rules/kitchen/stoveService.js",
   "main.jsx",
   "debug/debug-main.jsx",
   "debug/debug-gamble.jsx",
