@@ -9,6 +9,7 @@ import { gameActions, useGameStore } from "../store/gameStore.js";
 import { useSessionUi, setInteractMode, setMobileColumn } from "../store/sessionUiStore.js";
 import { THEME_VARS } from "../utils/theme.js";
 import { useActivityFresh } from "./hooks/useActivityFresh.js";
+import { useKitchenLineHandlers } from "../app/hooks/kitchen/useKitchenLineHandlers.js";
 
 const BigMapModal = lazy(() => import("./components/BigMapModal.jsx"));
 
@@ -19,6 +20,8 @@ export default function GameLayout({ layout }) {
     ui, autosave, derived, turn, handlers,
   } = layout;
   const { playerActionHandlers, progressionHandlers, aiInspect } = handlers;
+  // 起灶统一·契约：三栏拿到的厨房处理器从这里总装，各线只在 app/hooks/kitchen/ 里接入
+  const kitchenHandlers = useKitchenLineHandlers(handlers.buildingHandlers);
 
   const room = useGameStore(s => s.room);
   const innerRoomName = useGameStore(s => s.innerRoomName);
@@ -170,7 +173,7 @@ export default function GameLayout({ layout }) {
           enterSeaOfMind={playerActionHandlers.enterSeaOfMind} leaveSeaOfMind={playerActionHandlers.leaveSeaOfMind}
           act={turn.act} autoTravelTo={turn.autoTravelTo}
           uiGreen={ui.uiGreen} uiPink={ui.uiPink}
-          kitchenHandlers={handlers.buildingHandlers}
+          kitchenHandlers={kitchenHandlers}
         />
 
         <CenterPanel ui={ui} derived={derived} turn={turn} handlers={handlers} addLog={addLog} jotNote={jotNote} setVarTree={setVarTree} />
@@ -190,7 +193,7 @@ export default function GameLayout({ layout }) {
           breakthroughSkill={progressionHandlers.breakthroughSkill}
           narrator={narrator} confessToNarrator={progressionHandlers.confessToNarrator}
           setInv={setInv}
-          kitchenHandlers={handlers.buildingHandlers}
+          kitchenHandlers={kitchenHandlers}
         />
       </div>
 
