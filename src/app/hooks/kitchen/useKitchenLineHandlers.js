@@ -4,11 +4,13 @@
 import { useMemo } from "react";
 import { mergeKitchenLineHandlers } from "./lineHandlers.js";
 import { useServeLineHandlers } from "./useServeLineHandlers.js";
+import { useSnackLineHandlers } from "./useSnackLineHandlers.js";
 
 export function useKitchenLineHandlers(buildingHandlers) {
   const serveHandlers = useServeLineHandlers();
+  const snackHandlers = useSnackLineHandlers();
   return useMemo(
-    () => mergeKitchenLineHandlers(buildingHandlers, serveHandlers),
-    [buildingHandlers, serveHandlers],
+    () => mergeKitchenLineHandlers(buildingHandlers, serveHandlers, snackHandlers),
+    [buildingHandlers, serveHandlers, snackHandlers],
   );
 }
