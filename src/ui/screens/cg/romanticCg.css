@@ -1,0 +1,32 @@
+/* K7 专属浪漫 CG：全幅舞台上压一条文字框与右上角工具条；颜色只取 tokens，圆角 0 / 2px，新增零内联样式 */
+.cg-player { position: fixed; inset: 0; z-index: var(--z-screen, 60); display: flex; flex-direction: column; justify-content: flex-end; background: var(--bg); padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.cg-stage { position: absolute; inset: 0; overflow: hidden; }
+.cg-stage .start-live-stage { position: absolute; inset: 0; }
+.cg-stage-plain { position: absolute; inset: 0; background: var(--bg-deep); }
+.cg-toolbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.cg-tool { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 2px; background: var(--ink-overlay); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.cg-tool[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+.cg-tool[data-primary] { border-color: var(--accent); }
+.cg-tool:focus-visible, .cg-beat:focus-visible, .cg-opt:focus-visible, .cg-gallery-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.cg-textbox { position: relative; display: flex; flex-direction: column; gap: 8px; margin: 0 auto 24px; width: min(760px, calc(100% - 24px)); }
+.cg-beat { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid var(--border); border-radius: 2px; background: var(--ink-overlay); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cg-speaker { color: var(--gold); font-size: var(--fs-sm); letter-spacing: var(--ls-wide); }
+.cg-text { white-space: pre-line; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.85; }
+.cg-more { align-self: flex-end; color: var(--text-dim); font-size: var(--fs-xs); }
+.cg-choices { display: flex; flex-direction: column; gap: 8px; }
+.cg-opt { min-height: 44px; padding: 10px 16px; border: 1px solid var(--gold); border-radius: 2px; background: var(--ink-overlay); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cg-note { margin: 0; padding: 8px 12px; background: var(--ink-overlay); color: var(--note); font-family: var(--font-note); font-size: var(--fs-sm); }
+.cg-review { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 68px); right: 12px; bottom: 140px; width: min(360px, calc(100% - 24px)); overflow-y: auto; padding: 12px; border: 1px solid var(--border); background: var(--ink-overlay); }
+.cg-review-line { margin: 0 0 8px; color: var(--text-sub); font-size: var(--fs-xs); line-height: 1.7; white-space: pre-line; }
+.cg-gallery { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.cg-gallery-label { color: var(--text-sub); font-size: var(--fs-xs); }
+.cg-gallery-btn { min-height: 44px; padding: 0 12px; border: 1px solid var(--gold); border-radius: 2px; background: transparent; color: var(--gold); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .cg-player * { transition: none !important; animation: none !important; } }
+
+/* 复审（PR 1005）：瑶池舞台垫一张静态首图，动态层同构图叠在上面；正文与翻页按钮分开，读屏读得到正文 */
+.cg-stage-root { position: absolute; inset: 0; }
+.cg-backdrop { position: absolute; }
+.cg-beat-wrap { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: 2px; background: var(--ink-overlay); }
+.cg-passage { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 4px; }
+.cg-beat-wrap .cg-beat { border: 0; background: transparent; padding: 4px 20px 12px; align-items: flex-end; min-height: 44px; }
+.cg-beat:disabled { cursor: default; }

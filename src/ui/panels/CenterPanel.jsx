@@ -31,6 +31,7 @@ import { KitchenAffairsScreen } from "../screens/kitchenAffairs/KitchenAffairsSc
 import { StableScreen } from "../screens/stable/StableScreen.jsx";
 import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
 import { CeremonyHostGate, OrganizerHostGate, VenueHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
+import { RomanticCgHost } from "../screens/cg/RomanticCgHost.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
 import LettersView from "./center/LettersView.jsx";
 import MemoryBookView from "./center/MemoryBookView.jsx";
@@ -375,6 +376,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       <WorldHubDrawer handlers={buildingHandlers} />
       {/* 切片 3·盛事仪程：从江湖栏原位拉起（开合态在 ceremonyNav，动作走 buildingHandlers） */}
       <CeremonyHostGate handlers={buildingHandlers} />
+      {/* K7 专属浪漫 CG（开合态在 sessionUiStore.cgOpen，回看不写存档） */}
+      <RomanticCgHost />
       {/* C5 跑马会期与厨艺大赛：开着时左右栏交给副本外壳，中栏只留一条会期条 */}
       <VenueHostGate handlers={buildingHandlers} />
       <OrganizerHostGate handlers={buildingHandlers} />

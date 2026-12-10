@@ -30,7 +30,10 @@ export function isStageBackgroundTarget(target) {
 const pageVisible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
 const currentDpr = () => stageDpr(typeof window !== "undefined" ? window.devicePixelRatio : 1);
 
-export default function YuanDuoduoLiveStage({ active = true, layout = null, mobile = false, createEngine = createLiveStageEngine }) {
+// isTarget：哪些点按归舞台（出涟漪）。缺省是首页口径；专属 CG 里传自己的判定（K7 小尾巴：CG 空白处点按也出涟漪）
+export default function YuanDuoduoLiveStage({ active = true, layout = null, mobile = false, createEngine = createLiveStageEngine, isTarget = isStageBackgroundTarget }) {
+  const isTargetRef = useRef(isTarget);
+  isTargetRef.current = isTarget;
   const supported = createEngine !== createLiveStageEngine || hasWebGL();
   const [phase, setPhase] = useState(() => (prefersReducedMotion() ? "reduced" : supported ? "live" : "fallback"));
   const [ready, setReady] = useState(false);
@@ -78,7 +81,7 @@ export default function YuanDuoduoLiveStage({ active = true, layout = null, mobi
     const onVisibility = () => engine.setVisible(pageVisible());
     const toCanvas = (e) => {
       const host = hostRef.current, L = layoutRef.current;
-      if (!host || !L || !isStageBackgroundTarget(e.target)) return null;
+      if (!host || !L || !isTargetRef.current(e.target)) return null;
       const r = host.getBoundingClientRect();
       if (!(r.width > 0 && r.height > 0)) return null;
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return null;
