@@ -6,6 +6,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import { START_BG_MODE_KEY } from "./startBgMode.js";
+// 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
+import { BATH_CG_ENABLED } from "./startBgMode.js";
 
 const chunk = vi.hoisted(() => ({ yuan: 0, yuwei: 0, yuweiFail: false, props: { yuan: [], yuwei: [] } }));
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
@@ -60,7 +62,7 @@ afterEach(() => {
 });
 
 describe("默认页不变", () => {
-  it("首次进入：classic 元朵朵花池清雅版 + 花池动态层；余味分块不拉、余味底图不挂图源", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("首次进入：classic 元朵朵花池清雅版 + 花池动态层；余味分块不拉、余味底图不挂图源", async () => {
     mount();
     await waitUntil(() => !!stub("yuan"));
     expect(shown()).toBe("classic");
@@ -76,7 +78,7 @@ describe("默认页不变", () => {
 });
 
 describe("三态循环 + 同一时刻最多一个舞台活跃", () => {
-  it("classic → sensual → yuwei → classic → …：每一步至多一个舞台 active，余味首次切到才拉分块、挂底图", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("classic → sensual → yuwei → classic → …：每一步至多一个舞台 active，余味首次切到才拉分块、挂底图", async () => {
     mount();
     await waitUntil(() => !!stub("yuan"));
     expect(activeStages()).toEqual(["yuan"]);
@@ -123,7 +125,7 @@ describe("三态循环 + 同一时刻最多一个舞台活跃", () => {
 });
 
 describe("持久化与旧档兼容", () => {
-  it("记住 yuwei：直接进余味，只拉余味分块不拉花池分块", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("记住 yuwei：直接进余味，只拉余味分块不拉花池分块", async () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "yuwei");
     mount();
     await waitUntil(() => !!stub("yuwei"));
@@ -135,7 +137,7 @@ describe("持久化与旧档兼容", () => {
     await waitUntil(() => !!stub("yuan"));
     expect(activeStages()).toEqual(["yuan"]);
   });
-  it("旧版存的 classic / sensual 原样读回；写坏的值与空值退回默认 classic，下一下切到 sensual", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("旧版存的 classic / sensual 原样读回；写坏的值与空值退回默认 classic，下一下切到 sensual", async () => {
     for (const [stored, expected] of [["classic", "classic"], ["sensual", "sensual"], ["allure", "classic"], ["", "classic"], ["{\"x\":1}", "classic"]]) {
       window.localStorage.setItem(START_BG_MODE_KEY, stored);
       act(() => root.unmount());
@@ -148,7 +150,7 @@ describe("持久化与旧档兼容", () => {
     expect(shown()).toBe("sensual");
     expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("sensual");
   });
-  it("localStorage 写入抛错：照样循环，只是不记住", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("localStorage 写入抛错：照样循环，只是不记住", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
     mount();
     click(); click();
@@ -159,7 +161,7 @@ describe("持久化与旧档兼容", () => {
 });
 
 describe("降级", () => {
-  it("减少动态效果：三态照样切换，但两个动态舞台都不挂、分块都不拉，余味露静态底图", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("减少动态效果：三态照样切换，但两个动态舞台都不挂、分块都不拉，余味露静态底图", async () => {
     window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     mount();
     click(); click();
@@ -177,7 +179,7 @@ describe("降级", () => {
     expect(shown()).toBe("yuwei");
     expect(chunk.yuwei).toBe(0);
   });
-  it("余味分块加载失败：只撤这一层，静态底图在，菜单与「切换」照常，不进全局崩溃页", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("余味分块加载失败：只撤这一层，静态底图在，菜单与「切换」照常，不进全局崩溃页", async () => {
     chunk.yuweiFail = true;
     mount();
     click(); click();

@@ -11,6 +11,8 @@ import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 import { installPreloadErrorFallback } from "../../app/preloadErrorFallback.js";
 import { START_BG_MODE_KEY } from "./startBgMode.js";
 import { saveToSlot } from "../../infra/saves.js";
+// 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
+import { BATH_CG_ENABLED } from "./startBgMode.js";
 
 const chunk = vi.hoisted(() => ({ loads: 0 }));
 // 模拟 vite 的 __vitePreload：分块拉不到时先派发 vite:preloadError（payload 点名分块 URL），未被拦就原样抛出
@@ -59,7 +61,7 @@ afterEach(() => {
 });
 
 describe("不需要动态层时不拉可选 chunk", () => {
-  it("初始即 sensual：不加载", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("初始即 sensual：不加载", async () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "sensual");
     mount(props());
     await flush();
@@ -83,7 +85,7 @@ describe("不需要动态层时不拉可选 chunk", () => {
 });
 
 describe("可选 chunk 加载失败", () => {
-  it("不整页刷新、不进全局崩溃页，静态首图在，主菜单与「切换」按钮全部可用", async () => {
+  it.skipIf(!BATH_CG_ENABLED)("不整页刷新、不进全局崩溃页，静态首图在，主菜单与「切换」按钮全部可用", async () => {
     const p = props();
     mount(p);
     await waitUntil(() => chunk.loads === 1);

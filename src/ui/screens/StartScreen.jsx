@@ -12,7 +12,7 @@ import LiveClockText from "../components/LiveClockText.jsx";
 import { styles } from "./startScreenStyles.js";
 import { ENTRY_COPY } from "../i18n/entryCopy.js";
 import { useEntryLang } from "../i18n/useEntryLang.js";
-import { startBgStyle, useStartBgMode } from "./startBgMode.js";
+import { BATH_CG_ENABLED, ENABLED_START_BG_MODES, START_INTRO_ENABLED, startBgStyle, useStartBgMode } from "./startBgMode.js";
 import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewport.js";
 import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
@@ -135,7 +135,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
 
   const menuItems = [
     // 「导入角色卡」下架后开局只剩新建角色：开始游戏直接放开场动画，不再弹只有一项的子面板
-    { key: "start", label: t.start, sub: t.startSub, action: () => (prefersReducedMotion() ? onStart() : setShowIntro(true)), always: true, primary: true },
+    { key: "start", label: t.start, sub: t.startSub, action: () => (!START_INTRO_ENABLED || prefersReducedMotion() ? onStart() : setShowIntro(true)), always: true, primary: true },
     {
       key: "load",
       label: t.load,
@@ -199,8 +199,13 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   return (
     <div className="start-screen-root" data-theme="night" data-scene={bgMode} style={rootStyle}>
       {/* 三态背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
-      <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
-      <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
+      {/* 浴池两张首图暂时下线（BATH_CG_ENABLED）：节点不渲染，图片也不去拉 */}
+      {BATH_CG_ENABLED && (
+        <>
+          <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
+          <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
+        </>
+      )}
       <div className="entry-backdrop start-screen-backdrop" data-bg="yuwei" data-on={bgMode === "yuwei" ? "true" : "false"} style={yuweiSeen ? BG_STYLE.yuwei : NO_BG} />
       {/* classic 之上的动态花池；切走时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
       {liveMounted && (
@@ -267,7 +272,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
         {/* 首页画面切换：单个「切换」按钮，在三态画面间循环（classic → sensual → yuwei → classic）。桌面固定在右下角；
             手机与矮横屏排进内容流最底，一屏可见。克制的暗底细边胶囊，不用 emoji。类名 start-bg-toggle 同时是动态层的点按排除名单。
             循环按钮不是开关，不带 aria-pressed；当前画面只记在 data-mode 上，文案始终是中性的「切换」 */}
-        <button
+        {ENABLED_START_BG_MODES.length > 1 && <button
           type="button"
           className="start-bg-toggle"
           data-mode={bgMode}
@@ -276,7 +281,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
           onClick={cycleBgMode}
         >
           {t.bgSwitch}
-        </button>
+        </button>}
       </div>
 
       {showIntro && (

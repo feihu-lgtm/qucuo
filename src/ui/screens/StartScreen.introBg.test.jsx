@@ -12,6 +12,8 @@ import {
 } from "./startBgMode.js";
 import { ENTRY_COPY } from "../i18n/entryCopy.js";
 import * as viewport from "../../utils/viewport.js";
+// 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
+import { BATH_CG_ENABLED, START_INTRO_ENABLED } from "./startBgMode.js";
 
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,7 +40,7 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); });
 
 describe("startBgMode 工具", () => {
-  it("默认 classic → start-bg.png；sensual → start-bg-sensual.png；yuwei → 余味无损回退图；路径走 BASE", () => {
+  it.skipIf(!BATH_CG_ENABLED)("默认 classic → start-bg.png；sensual → start-bg-sensual.png；yuwei → 余味无损回退图；路径走 BASE", () => {
     expect(DEFAULT_START_BG_MODE).toBe("classic");
     expect(START_BG_MODES).toEqual(["classic", "sensual", "yuwei"]);
     expect(startBgUrl("yuwei")).toBe(`${BASE}start-rig-yuwei/yuwei-fallback.png`);
@@ -50,7 +52,7 @@ describe("startBgMode 工具", () => {
     expect(startBgUrl("sensual", "/qucuo/")).toBe("/qucuo/start-bg-sensual.png");
     expect(startBgStyle("classic", "/qucuo/")).toEqual({ backgroundImage: "url('/qucuo/start-bg.png')" });
   });
-  it("读写兜底：非法值退回默认；localStorage 抛错时读回默认、写返回 false 不炸", () => {
+  it.skipIf(!BATH_CG_ENABLED)("读写兜底：非法值退回默认；localStorage 抛错时读回默认、写返回 false 不炸", () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "weird");
     expect(readStartBgMode()).toBe("classic");
     expect(writeStartBgMode("sensual")).toBe(true);
@@ -63,7 +65,7 @@ describe("startBgMode 工具", () => {
     expect(readStartBgMode()).toBe("classic");
     expect(writeStartBgMode("sensual")).toBe(false);
   });
-  it("循环顺序 classic → sensual → yuwei → classic；非法值视同默认", () => {
+  it.skipIf(!BATH_CG_ENABLED)("循环顺序 classic → sensual → yuwei → classic；非法值视同默认", () => {
     expect(nextStartBgMode("classic")).toBe("sensual");
     expect(nextStartBgMode("sensual")).toBe("yuwei");
     expect(nextStartBgMode("yuwei")).toBe("classic");
@@ -73,7 +75,7 @@ describe("startBgMode 工具", () => {
 });
 
 describe("首页「切换」按钮", () => {
-  it("默认 classic；单个按钮，文案「切换」，中性 aria-label / title；点击按三态循环并写入 localStorage", () => {
+  it.skipIf(!BATH_CG_ENABLED)("默认 classic；单个按钮，文案「切换」，中性 aria-label / title；点击按三态循环并写入 localStorage", () => {
     mountStart();
     const btn = switchBtn();
     expect(btn).toBeTruthy();
@@ -109,7 +111,7 @@ describe("首页「切换」按钮", () => {
     // 三层叠放，切换只换 data-on（交叉淡入），不卸载图层
     expect(host.querySelectorAll(".start-screen-backdrop")).toHaveLength(3);
   });
-  it("页面可见文案、aria-label、title 里没有旧的二选一字样（中英两种模式 × 三态画面）", () => {
+  it.skipIf(!BATH_CG_ENABLED)("页面可见文案、aria-label、title 里没有旧的二选一字样（中英两种模式 × 三态画面）", () => {
     const banned = /色|Allure|Classic/;
     for (const lang of ["zh", "en"]) {
       window.localStorage.setItem("qucuo.entryLang", lang);
@@ -130,7 +132,7 @@ describe("首页「切换」按钮", () => {
     expect(switchBtn().getAttribute("aria-label")).toBe("Switch scene");
     expect(switchBtn().getAttribute("title")).toBe("Switch scene");
   });
-  it("记住的 sensual：再进首页直接显示 sensual；localStorage 不可用时照样渲染默认 classic", () => {
+  it.skipIf(!BATH_CG_ENABLED)("记住的 sensual：再进首页直接显示 sensual；localStorage 不可用时照样渲染默认 classic", () => {
     window.localStorage.setItem(START_BG_MODE_KEY, "sensual");
     mountStart();
     expect(shown().dataset.bg).toBe("sensual");
@@ -141,7 +143,7 @@ describe("首页「切换」按钮", () => {
     mountStart();
     expect(shown().dataset.bg).toBe("classic");
   });
-  it("文案：中英键一致，旧键已清理，SSR 输出单个按钮", () => {
+  it.skipIf(!BATH_CG_ENABLED)("文案：中英键一致，旧键已清理，SSR 输出单个按钮", () => {
     const html = renderToStaticMarkup(<StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={() => {}} onExit={() => {}} />);
     expect(html).toMatch(/<button type="button" class="start-bg-toggle" data-mode="classic" aria-label="[^"]+" title="[^"]+">[^<]+<\/button>/);
     expect(html.match(/class="start-bg-toggle"/g)).toHaveLength(1);
@@ -156,7 +158,7 @@ describe("首页「切换」按钮", () => {
 });
 
 describe("创角背景同步", () => {
-  it("默认 start-bg.png；首页切到 sensual / yuwei 后创角跟着读对应底图、循环回来读 start-bg.png；保持深压暗", () => {
+  it.skipIf(!BATH_CG_ENABLED)("默认 start-bg.png；首页切到 sensual / yuwei 后创角跟着读对应底图、循环回来读 start-bg.png；保持深压暗", () => {
     const bgOf = () => {
       const html = renderToStaticMarkup(<CharacterCreate onConfirm={() => {}} />);
       return html.match(/class="entry-backdrop" data-dim="deep" style="([^"]+)"/)?.[1] || "";
@@ -177,7 +179,7 @@ describe("创角背景同步", () => {
 });
 
 describe("开始游戏 → 全屏开场原片", () => {
-  it("点「开始游戏」渲染动画层（原片 + classic 首图做海报、playsInline、preload）；播完调 onStart 且只一次", async () => {
+  it.skipIf(!START_INTRO_ENABLED)("点「开始游戏」渲染动画层（原片 + classic 首图做海报、playsInline、preload）；播完调 onStart 且只一次", async () => {
     const onStart = mountStart();
     act(() => [...host.querySelectorAll("button")].find((b) => b.textContent.includes("开始游戏")).click());
     const video = await waitFor(".start-intro video");
