@@ -17,6 +17,8 @@ import { OUTLAW_BY_ID, OUTLAW_LABELS, namePoolOf, outlawGroupsAt } from "../../d
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
 import { outlawLooksOf } from "../../data/livingWorld/outlawLooks.js";
 import { outlawUnrestRate } from "../../data/factions/factionWeb.js";
+import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { getCurrentStage } from "../quests/questEngine.js";
 import { afterAffection, temperamentById, temperamentOf } from "./temperament.js";
 
 // seedCue 是喂给说书人的结构化事实，不是成品正文。
@@ -30,7 +32,12 @@ export const CRIME_TYPES = Object.freeze([
 ]);
 
 const CRIME_BY_ID = Object.fromEntries(CRIME_TYPES.map((c) => [c.id, c]));
-export const CRIME_COOLDOWN_HOURS = 6;
+// 频率（玩家反馈「太频繁」后下调）：同一据点两日内不再起第二桩，全图一日至多一桩，开局头两日不起。
+export const CRIME_COOLDOWN_HOURS = 48;
+export const CRIME_GLOBAL_COOLDOWN_HOURS = 24;
+export const CRIME_GRACE_HOURS = 48;
+// 新手落脚的鱼定村不起市井恶行，也不往村里生过路恶徒（村口的恶丐、乌拉鬼另有任务线来演）。
+export const CRIME_SAFE_DISTRICTS = Object.freeze(new Set(["鱼定村"]));
 export const CRIME_WINDOW_HOURS = 2;
 export const CRIME_CHOICES = Object.freeze({
   BRAVE: "brave", STANDBY: "standby", ABET: "abet", PARLEY_REASON: "parley_reason", PARLEY_PAY: "parley_pay",
@@ -39,7 +46,7 @@ export const CRIME_CHOICES = Object.freeze({
   // 借刀事后：道谢、酬谢、与他攀谈、作罢
   AFTER_THANK: "after_thank", AFTER_PAY: "after_pay", AFTER_TALK: "after_talk", AFTER_SKIP: "after_skip",
 });
-const BASE_CHANCE = 0.07;
+const BASE_CHANCE = 0.04;
 const CRIME_REP_GAIN = 3;
 
 const MINOR_RE = /童|娃|孩|丫头|稚|少年|少女|小姑娘|小牧|学徒/;
@@ -316,15 +323,56 @@ export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null
   return { sys, user };
 }
 
+// 支线正在此地推进：进行中任务的当前一步落在这里（据点对上；写了内屋的连内屋一起对上）。
+// 这时不另起市井恶行，免得两桩事抢同一批人、同一个抉择栏。
+export function questBusyHere(state, district, inner) {
+  const progress = state?.questProgress || {};
+  return QUCUO_QUESTS.some((quest) => {
+    const prog = progress[quest.id];
+    if (prog?.status !== "active") return false;
+    const rl = getCurrentStage(quest, prog)?.requireLocation;
+    return Boolean(rl?.district) && rl.district === district && (!rl.inner || rl.inner === inner);
+  });
+}
+
+// 进行中支线牵着的人（发布人、当前一步的收件人）：不拿来当行凶者或受害者。
+export function questBoundNames(state) {
+  const progress = state?.questProgress || {};
+  const names = new Set();
+  for (const quest of QUCUO_QUESTS) {
+    const prog = progress[quest.id];
+    if (prog?.status !== "active") continue;
+    if (quest.giver) names.add(quest.giver);
+    const stage = getCurrentStage(quest, prog);
+    if (stage?.deliver?.to) names.add(stage.deliver.to);
+    for (const c of stage?.choices || []) if (c?.deliverTo) names.add(c.deliverTo);
+  }
+  return names;
+}
+
+// 人在回气血（气血未满，打坐、歇息、疗伤之间）时不起恶行，不把带伤的人往架上推。
+const recovering = (state) => {
+  const hp = state?.char?.hp;
+  return Array.isArray(hp) && Number(hp[0]) < Number(hp[1]);
+};
+
+const lastAnyOf = (ledger) => (Number.isFinite(ledger.lastAny)
+  ? ledger.lastAny
+  : Math.max(-Infinity, ...Object.values(ledger.last || {}).map(Number).filter(Number.isFinite)));
+
 // 起一桩恶行（不触发返回 null）。
 export function maybeStartCrime(state) {
   if (isInDungeonSession(state)) return null;
   const district = state?.room?.name;
-  if (!district) return null;
+  if (!district || CRIME_SAFE_DISTRICTS.has(district)) return null;
   const time = Number(state.time) || 0;
+  if (time < CRIME_GRACE_HOURS) return null;
   const ledger = ledgerOf(state);
   if (ledger.active || time - (ledger.last?.[district] ?? -Infinity) < CRIME_COOLDOWN_HOURS) return null;
+  if (time - lastAnyOf(ledger) < CRIME_GLOBAL_COOLDOWN_HOURS) return null;
+  if (recovering(state)) return null;
   const inner = state.innerRoomName ?? null;
+  if (questBusyHere(state, district, inner)) return null;
   // 私密胜景里只有玩家、随行同伴与飞鸽约来的人：赴约的人到了也不在这里出市井恶行（Devin Review，PR 1004）
   if (inner && getInnerRoom(district, inner)?.secludedRomantic) return null;
   const rng = seededRand(time, `crime:${district}:${inner || ""}`);
@@ -335,7 +383,9 @@ export function maybeStartCrime(state) {
       .filter(([, rec]) => rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead))
       .map(([name]) => name)
   );
-  const present = (state.room?.npcs || []).filter((n) => eligible(n) && !deadNames.has(n?.name) && isNpcVisibleInInnerRoom(district, inner, n));
+  const bound = questBoundNames(state);
+  const present = (state.room?.npcs || []).filter((n) => eligible(n) && !deadNames.has(n?.name) && !bound.has(n?.name)
+    && isNpcVisibleInInnerRoom(district, inner, n));
   const villains = present.filter(isVillain);
   const victimsFor = (type, perpName) => present.filter((n) => n.name !== perpName && !isVillain(n)
     && (!type.victimFemale || (n.gender === "女" && !isMinor(n))));
@@ -384,7 +434,7 @@ export function maybeStartCrime(state) {
   const key = backfillKeyOf(active);
   return {
     changes: {
-      varTree: withLedger((l) => ({ ...l, active, last: { ...(l.last || {}), [district]: time } })),
+      varTree: withLedger((l) => ({ ...l, active, last: { ...(l.last || {}), [district]: time }, lastAny: time })),
       ...(perp.transientOutlaw ? { room: (prev) => ({ ...prev, npcs: [...(prev?.npcs || []).filter((n) => n?.name !== perp.name), perp] }) } : {}),
     },
     logs: [
