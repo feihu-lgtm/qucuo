@@ -1670,10 +1670,9 @@
   white-space: nowrap;
 }
 .left-building-reel {
-  --reel-h: 84px;
   display: flex;
   flex-direction: column;
-  height: var(--reel-h);
+  height: 84px; /* 卡位高度，与下面每张卡同值 */
   overflow-y: auto;
   overflow-x: hidden;
   scroll-snap-type: y mandatory;
@@ -1683,8 +1682,8 @@
 }
 .left-building-reel::-webkit-scrollbar { display: none; }
 .left-building-reel > .left-building-card {
-  flex: 0 0 var(--reel-h);
-  height: var(--reel-h);
+  flex: 0 0 84px;
+  height: 84px;
   aspect-ratio: auto;
   scroll-snap-align: start;
 }
