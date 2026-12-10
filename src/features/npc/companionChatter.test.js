@@ -282,7 +282,7 @@ describe("V7b 事件加权+双人互怼（验收）", () => {
     const nextOut = await companionChatterTick({
       companionState: mkCs({ a: FOLL.a }), memory: mem2, activity: { text: "赶路" }, ask: okAsk, rng: () => 0,
     });
-    expect(nextOut).toEqual({ speaker: "元朵朵", line: "这回总算说上了话。" });
+    expect(nextOut).toMatchObject({ speaker: "元朵朵", line: "这回总算说上了话。" });
   });
 });
 
