@@ -257,12 +257,14 @@ export function probeBorrow(state, kitchenId) {
   };
 }
 
+// 只改 borrowed/pending 两键；借灶账里线 6 的其他键（如老孙教学线的 tutorial）原样保留
 const writeBorrowTree = (varTree, nextBorrow) => {
   const [worldKey, borrowKey] = BORROW_PATH;
   const world = varTree?.[worldKey] && typeof varTree[worldKey] === "object" ? varTree[worldKey] : {};
+  const cur = world[borrowKey] && typeof world[borrowKey] === "object" ? world[borrowKey] : {};
   return {
     ...(varTree && typeof varTree === "object" ? varTree : {}),
-    [worldKey]: { ...world, [borrowKey]: nextBorrow },
+    [worldKey]: { ...world, [borrowKey]: { ...cur, ...nextBorrow } },
   };
 };
 

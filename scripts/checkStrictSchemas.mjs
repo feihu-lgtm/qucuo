@@ -29,6 +29,7 @@ const REGISTERING_MODULES = [
   "../src/domain/rules/prompt/calls/beatCalls.js",
   "../src/domain/rules/prompt/calls/commissionCalls.js",
   "../src/domain/rules/prompt/calls/cookCalls.js",
+  "../src/domain/rules/prompt/calls/laosunTutorialCalls.js",
 ];
 
 function* walkObjects(node, path) {

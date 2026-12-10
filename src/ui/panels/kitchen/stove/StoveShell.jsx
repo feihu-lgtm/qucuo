@@ -3,35 +3,51 @@
 //   中栏：顶条沿用驻灶条；正文与苏唐栏并排（苏唐在队时）；面板从中栏顶部下拉，盖住正文、不盖左右栏；
 //   右栏「灶务 | 侠客」：登记表里的菜单项（单键快捷）与苏唐卡；
 //   手机：菜单前四项放到正文下方的行动条。
-// 外壳不认识任何一条线的面板，只读 stoveRegistry 的两张表；人一离开灶前，三栏全部还原。
+// 外壳不认识任何一条线的面板，只读 stoveRegistry 的三张表；人一离开灶前，三栏全部还原。
 import React, { useEffect, useMemo, useState } from "react";
 import { setActiveBuilding } from "../../../../store/sessionUiStore.js";
 import { uiStore } from "../../../../store/uiStore.js";
 import { useGameStore } from "../../../../store/gameStore.js";
 import { stoveSessionView } from "../../../../store/kitchen/stoveSessionView.js";
 import { stoveShellView } from "../../../../store/kitchen/stoveShellView.js";
-import { stoveMenuItems } from "../stoveRegistry.js";
+import { stoveAsides, stoveMenuItems } from "../stoveRegistry.js";
 import { ColumnSwitch, KitchenCenterBar } from "../KitchenColumns.jsx";
 import { KitchenGuests } from "../KitchenParts.jsx";
 import { useKitchenState } from "../useKitchenMode.js";
 import { kitchenSelection, useKitchenSelection } from "../kitchenSelection.js";
 import { closeStovePanel, openStovePanel, stoveUi, useStoveUi } from "./stoveUi.js";
 import { StoveDropdown, StoveLedger, StoveMenu, StoveMobileBar, SuTangCard, SuTangLog, SUTANG_CHANNEL, runMenuItem } from "./StoveParts.jsx";
-import { registerInterimStoveEntries } from "./interimEntries.jsx";
-import { registerServePanel } from "../ServePanel.jsx";
-import { registerSnackStoveEntry } from "../SnackPanel.jsx";
-import { registerWorkshopStoveEntry } from "../WorkshopPanel.jsx";
-import { registerAlmanacEntry } from "../AlmanacPanel.jsx";
-import { registerCookStoveEntries } from "../cook/CookPanel.jsx";
 import "../kitchenMode.css";
 import "./stoveShell.css";
 
-registerInterimStoveEntries();
-registerServePanel();
-registerSnackStoveEntry();
-registerWorkshopStoveEntry();
-registerAlmanacEntry();
-registerCookStoveEntries();
+// 起灶登记自动发现（import.meta.glob，构建期内联）：后续新增面板不必再改本文件。
+//   发现范围：同目录的 *Entries.jsx（过渡登记），与 kitchen/ 及其子目录下的 *Panel.jsx（不含测试）；
+//   登记函数：模块里以 register 开头、首字母大写续接的零参导出（如 registerServePanel、registerCookStoveEntries）。
+//   调用顺序：过渡登记 interimEntries 永远最先（各线落地后用同一个 key 登记替换过渡项），其余按路径、再按导出名排序。
+const STOVE_MODULES = import.meta.glob(
+  ["./*Entries.jsx", "../*Panel.jsx", "../*/*Panel.jsx", "!../**/*.test.jsx"],
+  { eager: true },
+);
+
+const INTERIM_RE = /\/interimEntries\.jsx$/;
+const REGISTRAR_RE = /^register[A-Z]\w*$/;
+
+/** 把发现到的模块表排成确定顺序的登记函数列表（纯函数，单测直接喂假模块表） */
+export function collectStoveRegistrars(modules) {
+  const rank = (path) => (INTERIM_RE.test(path) ? 0 : 1);
+  const paths = Object.keys(modules || {}).sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return paths.flatMap((path) => Object.keys(modules[path] || {})
+    .filter((name) => REGISTRAR_RE.test(name) && typeof modules[path][name] === "function")
+    .sort()
+    .map((name) => {
+      const register = modules[path][name];
+      if (register.length > 0) throw new Error(`起灶登记函数 ${path} · ${name} 须为零参`);
+      return Object.freeze({ path, name, register });
+    }));
+}
+
+export const STOVE_REGISTRARS = Object.freeze(collectStoveRegistrars(STOVE_MODULES));
+for (const entry of STOVE_REGISTRARS) entry.register();
 
 function useStoveShellView() {
   const state = useKitchenState();
@@ -104,7 +120,13 @@ function StoveRight({ ctx, children }) {
     <>
       <ColumnSwitch labels={["灶务", "侠客"]} value={face} onChange={setFace} />
       {face === 0
-        ? <div className="km-scroll"><StoveMenu items={items} ctx={menuCtx} openSlot={openSlot} /><SuTangCard su={view.suTang} /></div>
+        ? (
+          <div className="km-scroll">
+            <StoveMenu items={items} ctx={menuCtx} openSlot={openSlot} />
+            <SuTangCard su={view.suTang} />
+            {stoveAsides().map(({ key, Component }) => <Component key={key} ctx={menuCtx} />)}
+          </div>
+        )
         : children}
     </>
   );

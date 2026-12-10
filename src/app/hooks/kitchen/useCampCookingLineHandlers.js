@@ -95,7 +95,7 @@ export function createCampCookingHandlers({
   };
 }
 
-export function useCampCookingHandlers() {
+export function useCampCookingLineHandlers() {
   const api = useMemo(() => createCampCookingHandlers(), []);
   const handleCampLight = useCallback((payload) => api.handleCampLight(payload), [api]);
   const handleCampCook = useCallback((payload) => api.handleCampCook(payload), [api]);
