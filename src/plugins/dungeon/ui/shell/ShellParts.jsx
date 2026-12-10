@@ -75,10 +75,12 @@ export function GearSection({ lock, summary, renderGear, openSignal }) {
   );
 }
 
-export const gearSummaryOf = (char, companionState) => {
+// 战备摘要一行：出战的人 · 攻击那一门武学 · 兵器（设计稿第七节修订二）
+export const gearSummaryOf = ({ inv = [], skills = [] } = {}, companionState) => {
   const mate = Object.values(companionState || {}).find((c) => c?.unlocked && c?.active && !c?.stationed)?.label;
-  const weapon = (char?.inv || []).find?.((it) => it?.equipped && it?.category === "weapon")?.name;
-  return [mate ? `${mate}出战` : "独自上阵", weapon].filter(Boolean).join(" · ");
+  const attack = (skills || []).find((sk) => sk?.active && sk?.moveType === "攻击")?.name;
+  const weapon = (inv || []).find?.((it) => it?.equipped && it?.category === "weapon")?.name;
+  return [mate ? `${mate}出战` : "独自上阵", attack, weapon].filter(Boolean).join(" · ");
 };
 
 

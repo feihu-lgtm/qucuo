@@ -10,12 +10,13 @@ import { sessionUiStore } from "../../../../store/sessionUiStore.js";
 
 // mode："map" 地宫与村口大集（进度在存档槽 dungeonRun.active），"ceremony" 红白喜事（进度在 varTree.世界.盛事[ceremonyId]）
 // fighting：盛事里自动结算的一场打斗（压轴武解、血债动武、擂台车轮战）从点下到落账之间为 true，外壳据此锁开关与战备
-const IDLE = Object.freeze({ open: false, busy: false, fighting: false, mode: "map", ceremonyId: null, building: null, actions: {} });
+// mode "venue"：跑马会期与厨艺大赛，venueKind 是 "paoma" | "cookoff"，ceremonyId 记那一场的 id
+const IDLE = Object.freeze({ open: false, busy: false, fighting: false, mode: "map", ceremonyId: null, venueKind: null, building: null, actions: {} });
 export const dungeonShellStore = createStore(() => IDLE);
 export const useDungeonShell = (selector) => useStore(dungeonShellStore, selector);
 
 let registrations = [];
-const ownerOf = (mode, ceremonyId) => (mode === "ceremony" ? `ceremony:${ceremonyId}` : "map");
+const ownerOf = (mode, ceremonyId) => (mode === "ceremony" ? `ceremony:${ceremonyId}` : mode === "venue" ? `venue:${ceremonyId}` : "map");
 
 function showTop() {
   const top = registrations[registrations.length - 1];
@@ -30,9 +31,9 @@ function showTop() {
 }
 
 /** 地宫屏进入内层、或盛事界面打开后登记：building 供外壳显示名号，actions 是该界面自己的处理器。返回登记者，撤销时原样交回 */
-export function openDungeonShell({ building, actions, mode = "map", ceremonyId = null }) {
+export function openDungeonShell({ building, actions, mode = "map", ceremonyId = null, venueKind = null }) {
   const owner = ownerOf(mode, ceremonyId);
-  const entry = { ...IDLE, open: true, mode, ceremonyId, building: building || null, actions: actions || {} };
+  const entry = { ...IDLE, open: true, mode, ceremonyId, venueKind, building: building || null, actions: actions || {} };
   registrations = [...registrations.filter((r) => r.owner !== owner), { owner, entry }];
   showTop();
   return owner;

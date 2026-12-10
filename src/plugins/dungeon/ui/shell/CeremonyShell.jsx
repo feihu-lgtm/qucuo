@@ -122,6 +122,7 @@ export function CeremonyRightColumn({ renderGear }) {
   const entrance = useSessionUi((s) => s.ceremonyEntrance);
   const companionState = useGameStore((s) => s.companionState);
   const inv = useGameStore((s) => s.inv);
+  const skills = useGameStore((s) => s.skills);
   const [confirming, setConfirming] = useState(false);
   if (!view) return null;
   const lock = { active: true, inCombat: view.exitPolicy.inCombat };
@@ -129,7 +130,7 @@ export function CeremonyRightColumn({ renderGear }) {
   return (
     <section className="dsh-col dsh-right" aria-label="盛事开关、战备与事件">
       <SwitchRow view={view} onExit={() => setConfirming(true)} />
-      <GearSection lock={lock} summary={gearSummaryOf({ inv }, companionState)} renderGear={renderGear} openSignal={view.exitPolicy.inCombat ? "c" : "x"} />
+      <GearSection lock={lock} summary={gearSummaryOf({ inv, skills }, companionState)} renderGear={renderGear} openSignal={view.exitPolicy.inCombat ? "c" : "x"} />
       <CeremonyEvents view={view} handlers={actions.handlers || {}} entrance={entrance} onPause={pause} fighting={view.exitPolicy.inCombat} />
       {confirming && <ExitConfirm policy={view.exitPolicy} name={view.meta.name} onStay={() => setConfirming(false)} onLeave={pause} />}
     </section>
