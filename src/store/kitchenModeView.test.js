@@ -39,15 +39,14 @@ describe("kitchenModeView", () => {
     expect([9, 19, 0].map(tickLabel)).toEqual(["辰正", "酉正", "子初"]);
   });
 
-  it("苏唐入队：下一道小吃按轮转、今日出过即锁、心情与全包按账读", () => {
-    const companionState = { suTang: { unlocked: true, data: {}, snackRotation: 0, busySnackDay: null, mood: "吃醋", brewing: 12 } };
-    const state = base({ companionState, varTree: { 角色: { 苏唐: { 好感度: 63 } } } });
+  it("苏唐入队：小吃库与心情/全包/酿酒按账读，留守时副厨锁止", () => {
+    const companionState = { suTang: { unlocked: true, data: {}, mood: "吃醋", brewing: 12 } };
+    const state = base({ companionState, varTree: { 角色: { 苏唐: { 好感度: 63 } }, 世界: { 驻灶: { snackStore: { 冰粉: 3 } } } } });
     const v = kitchenModeView(state);
-    expect(v.suTang).toMatchObject({ available: true, snackBlocked: null, snackDoneToday: false, mood: "吃醋", fullService: true, brewing: 12, favor: 63 });
-    expect(v.suTang.nextSnack.name).toBe(SU_TANG_SNACKS[1].name);
-    const day = Math.floor(state.time / 24);
-    const done = kitchenModeView({ ...state, companionState: { suTang: { ...companionState.suTang, busySnackDay: day } } });
-    expect(done.suTang).toMatchObject({ snackDoneToday: true, snackBlocked: "already_today" });
+    expect(v.suTang).toMatchObject({ available: true, snackBlocked: null, snackStore: { 冰粉: 3 }, mood: "吃醋", fullService: true, brewing: 12, favor: 63 });
+    expect(v.suTang.nextSnack.name).toBe(SU_TANG_SNACKS[0].name);
+    const away = kitchenModeView({ ...state, companionState: { suTang: { ...companionState.suTang, stationed: { roomName: "村口" } } } });
+    expect(away.suTang).toMatchObject({ available: false, snackBlocked: "unavailable" });
   });
 });
 

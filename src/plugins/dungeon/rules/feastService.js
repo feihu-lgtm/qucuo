@@ -8,7 +8,7 @@ import { pouchZoneOf } from "../../../domain/rules/economy/pouch.js";
 import { nemesisAssassins, undercurrentHeists } from "./feastClimax.js";
 import { judgePoisonAttempt } from "../../../domain/rules/economy/cookAlchemy.js";
 import { seededRand } from "../../../utils/seededRandom.js";
-import { busySnackEligible } from "../../../domain/rules/companion/suTangKitchen.js";
+import { suTangHelperEligible } from "../../../domain/rules/companion/suTangKitchen.js";
 
 const hashOf = (s) => {
   let h = 2166136261;
@@ -21,7 +21,7 @@ const hashOf = (s) => {
 export const HELPER_FAVOR_MIN = 40;
 export const HELPER_CAP = 2;
 export const HELPER_BONUS = 3;       // 普通帮厨席评加成
-export const SU_TANG_HELPER_BONUS = 5; // 苏唐走 busySnack 通道（当日未出才加）
+export const SU_TANG_HELPER_BONUS = 5; // 苏唐在队帮厨加成
 
 export function banquetHelpers(state) {
   const cs = state?.companionState || {};
@@ -37,11 +37,11 @@ export function banquetHelpers(state) {
   return names.sort().slice(0, HELPER_CAP);
 }
 
-// 帮厨席评加成：苏唐在列且今日 busySnack 未出走 +5（占用当日额度由 settle 落账），其余 +3。
-export function helperBonusOf(helperNames, state, day) {
+// 帮厨席评加成：苏唐在列且在队走 +5，其余 +3。
+export function helperBonusOf(helperNames, state) {
   let bonus = 0;
   for (const name of helperNames || []) {
-    if (name === "苏唐" && busySnackEligible(state?.companionState, day)) bonus += SU_TANG_HELPER_BONUS;
+    if (name === "苏唐" && suTangHelperEligible(state?.companionState)) bonus += SU_TANG_HELPER_BONUS;
     else bonus += HELPER_BONUS;
   }
   return bonus;

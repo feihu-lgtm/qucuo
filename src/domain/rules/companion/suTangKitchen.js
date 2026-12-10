@@ -1,11 +1,9 @@
-// 小师妹苏唐四位一体玩法机制（设计稿 §10.2）——确定性纯函数层。
+// 小师妹苏唐四位一体玩法机制（设计稿 §10.2 / 起灶统一线 5）——确定性纯函数层。
 // 铁律：AI 只写叙事，账全在这里落；失败/缺料零状态变化；不碰银两与时间账。
+// 旧 busySnack 一日一道轮转已随起灶统一线 5 废弃，小吃库改由 kitchen/suTangRules.js 管辖。
 import { isSuTangAvailable } from "./companionAnimals.js";
 
-// ── 副厨双通道 busySnack ────────────────────────────────────────────────
-// 主厨掌勺做大菜时，苏唐在独立通道并行备一道拿手小吃，不阻塞主厨。
-// 选材只出她自己随身的料头（酒曲、糖粒、围裙兜里的存货），不动玩家食材账；
-// 一日只出一道（她只有两只手），按固定轮转走，玩家摸得着规律。
+// ── 苏唐小吃名录与米酒配甜加成 ──────────────────────────────────────────
 export const SU_TANG_SNACKS = Object.freeze([
   Object.freeze({ name: "醪糟红糖羹", quality: "绿", sweet: true, pairsRiceWine: true,
     desc: "醪糟滚红糖熬出的一碗甜羹，酒香不重、甜意绵软，是苏唐豆花摊的招牌。" }),
@@ -20,35 +18,9 @@ export const SU_TANG_SNACKS = Object.freeze([
 // 米酒配甜：甜品小吃与米酒同席时，余味「大阵仗」定星环节的额外加分（COOK 批次消费）。
 export const SU_TANG_RICE_WINE_SWEET_BONUS = 10;
 
-// 同一游戏日只出一道。day 用游戏日序（Math.floor(time/24) 或调用方同一口径）。
-export function busySnackBlocked(companionState, day) {
-  const st = companionState?.suTang;
-  if (!st?.unlocked) return "not_unlocked";
-  if (!Number.isFinite(day)) return null;
-  if (st.busySnackDay === day) return "already_today";
-  return null;
-}
-
-// 确定性轮转：上次出的是第几件，这次出下一件；从未出过从 0 开始。
-export function nextBusySnack(companionState) {
-  const idx = Number.isFinite(companionState?.suTang?.snackRotation)
-    ? (companionState.suTang.snackRotation + 1) % SU_TANG_SNACKS.length
-    : 0;
-  return { index: idx, snack: SU_TANG_SNACKS[idx] };
-}
-
-// 落账（纯）：写轮转位置与当日戳。item 由调用方决定要不要进玩家背包——
-// 通道只负责苏唐自己的账，银两/时间一概不碰。
-export function recordBusySnack(companionState, { day, index }) {
-  return {
-    ...companionState,
-    suTang: { ...companionState.suTang, snackRotation: index, busySnackDay: day },
-  };
-}
-
-// 并行通道总闸：在队（解锁且随行出战/陪同）且今日未出。
-export function busySnackEligible(companionState, day) {
-  return isSuTangAvailable(companionState) && !busySnackBlocked(companionState, day);
+// 帮厨可用闸（盛事三巡帮厨复用）：苏唐解锁在队且未派守别处。
+export function suTangHelperEligible(companionState) {
+  return isSuTangAvailable(companionState);
 }
 
 // ── 苏唐酿酒（0–100）────────────────────────────────────────────────────
@@ -75,7 +47,7 @@ export function suTangTendsCellar(companionState) {
 }
 
 // ── 苏唐全包 ────────────────────────────────────────────────────────────
-// 好感 ≥ 40 解锁：看库存代劳备餐或指挥师兄练外功。
+// 好感 ≥ 40 解锁：看库存代劳备餐或指挥师兄练外功（两路纯规则见 kitchen/suTangRules.js）。
 export const SU_TANG_FULL_SERVICE_FAVOR = 40;
 
 export function suTangFullServiceUnlocked(companionState, favor) {
