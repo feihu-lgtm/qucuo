@@ -89,7 +89,8 @@ export function defaultConfig() {
     // 提取层（叙事/状态分离模式）：大模型只输出叙事正文，状态由系统/软结算裁决后
     // 小模型按意图提取残余字段；settle 回合跳过提取。关掉则回到单调用 JSON 老路
     //（回放/离线兜底，确定性 fixture 依赖它）。
-    extractionEnabled: true,
+    // 出厂关：开着每回合多一次判官调用、接口费用跟着涨；想要精度的人在设置里自己开（#522 合入后按用户要求改回）。
+    extractionEnabled: false,
     // 判官管线（WO-13）：前哨听意+纯函数判官+锚点流式+尾章校对落账。默认开；
     // 关掉回到旧提取/单调用链路（留一个迭代供 CLI 老录制回放对比）。
     judgePipelineEnabled: true,

@@ -1,5 +1,5 @@
-// PR-A：web 默认切双调用判官链——出厂默认 extractionEnabled:true；
-// 老用户显式存过的 false 必须尊重（不迁移不改写）。
+// 判官双调用出厂关（#522 曾改为默认开，按用户要求改回：每回合多一次调用、费用上涨）；
+// 判官管线本身照旧默认开；用户显式存过的值一律尊重（不迁移不改写）。
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { defaultConfig, loadConfig } from "./apiConfig.js";
 
@@ -11,17 +11,17 @@ vi.stubGlobal("localStorage", {
   clear: () => { for (const k of Object.keys(mem)) delete mem[k]; },
 });
 
-describe("PR-A 默认双调用判官链", () => {
+describe("判官双调用出厂关", () => {
   beforeEach(() => localStorage.clear());
 
-  it("出厂默认 extractionEnabled+judgePipelineEnabled 双真", () => {
+  it("出厂默认 extractionEnabled 关、judgePipelineEnabled 开", () => {
     const cfg = defaultConfig();
-    expect(cfg.extractionEnabled).toBe(true);
+    expect(cfg.extractionEnabled).toBe(false);
     expect(cfg.judgePipelineEnabled).toBe(true);
   });
 
-  it("无存档新用户走默认双调用", () => {
-    expect(loadConfig().extractionEnabled).toBe(true);
+  it("无存档新用户走单调用", () => {
+    expect(loadConfig().extractionEnabled).toBe(false);
   });
 
   it("老用户显式存过的 false 被尊重，不被翻案", () => {
