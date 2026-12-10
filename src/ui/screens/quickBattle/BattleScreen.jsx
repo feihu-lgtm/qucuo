@@ -10,6 +10,7 @@ import { explainMove, moveTypeGist } from "../../../domain/rules/economy/itemEff
 import TextBtn from "./TextBtn.jsx";
 import { fighterArtUrl, UI, tierColor, tierName, sx } from "./qbShared.js";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 export default function BattleScreen({ battle, setBattle, mode, onFinish, onQuit }) {
   const ally = battle.allyTeam[battle.allyIdx];
@@ -329,7 +330,7 @@ function MoveButton({ move, usable, reason, onClick }) {
           onClick={() => setFlipped(true)} data-on={Boolean(usable)} style={{ border: `2px solid ${usable ? qc : "rgba(255,255,255,.1)"}` }}
         >
           <div style={{ fontSize: "var(--fs-base)", color: "var(--qb-text)", fontWeight: "bold" }}>{move.name}</div>
-          <div style={{ fontSize: "var(--fs-2xs)", color: qc, marginTop: 2 }}>{move.type} · {move.quality}品 · 耗气{move.energyCost}</div>
+          <div style={{ fontSize: "var(--fs-2xs)", color: qc, marginTop: 2 }}>{move.type} · {tierNameOf("martial", tierOfQuality(move.quality))} · 耗气{move.energyCost}</div>
           <div style={{ fontSize: "var(--fs-2xs)", color: "var(--qb-move-summary)", marginTop: 3, lineHeight: 1.35, overflow: "hidden",
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{mainLine}</div>
           {reason

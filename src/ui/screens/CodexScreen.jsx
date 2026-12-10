@@ -17,6 +17,8 @@ import ArtTierToggle from "../components/ArtTierToggle.jsx";
 import ItemIcon from "../components/ItemIcon.jsx";
 import CulinaryCompendium from "./culinary/CulinaryCompendium.jsx";
 import { useArtTier } from "../../store/sessionUiStore.js";
+import TierName from "../components/TierName.jsx";
+import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
 
 const REGION_DISTRICTS = (() => {
   const m = {};
@@ -46,7 +48,7 @@ function affectionTierName(v) {
 }
 
 function levelTierLabel(levelCap) {
-  return ["白袍", "绿袍", "蓝袍", "紫袍", "橙袍", "红袍"][levelCap] || "白袍";
+  return tierNameOf("person", levelCap);
 }
 
 const CAT_FILTERS = [
@@ -349,7 +351,7 @@ function ItemRow({ it, owned }) {
       <div className="codex-entry-main">
         <div className="codex-entry-head">
           <span className="codex-entry-name" style={{ color: qc }}>{it.name}</span>
-          <span className="codex-entry-quality" style={{ color: qc }}>{it.quality}</span>
+          <span className="codex-entry-quality"><TierName tier={itemTier(it).tier} glow={it.glow}>{itemTier(it).name}</TierName></span>
           <span className="codex-entry-cat">{CATEGORY_LABEL[it.category] || it.category}</span>
           {statBits.length > 0 && <span className="codex-entry-stat">{statBits.join(" · ")}</span>}
           {effectName && <span className="codex-entry-stat">· {effectName}</span>}
@@ -383,7 +385,7 @@ function SkillRow({ sk, owned }) {
       <div className="codex-entry-main">
         <div className="codex-entry-head">
           <span className="codex-entry-name" style={{ color: qc }}>{sk.name}</span>
-          <span className="codex-entry-quality" style={{ color: qc }}>{sk.quality}</span>
+          <span className="codex-entry-quality"><TierName tier={tierOfQuality(sk.quality)}>{tierNameOf("martial", tierOfQuality(sk.quality))}</TierName></span>
           <span className="codex-entry-cat">{sk.type}</span>
           {typeof sk.price === "number" && <span className="codex-entry-stat">{sk.price} 两</span>}
           {owned && <span className="codex-entry-owned">· 已习得</span>}

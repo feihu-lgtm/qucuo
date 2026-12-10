@@ -52,6 +52,8 @@ export function normalizeDishEntry(raw) {
     menuDesc: str(e.menuDesc),
     by: str(e.by) || "玩家",
     portions: Math.max(1, int0(e.portions) || 1),
+    // 仙品菜的流光四个数（说书人交回，见 tierGlow.js）；没有就不带这个键
+    ...(e.glow && typeof e.glow === "object" ? { glow: { ...e.glow } } : {}),
   };
 }
 

@@ -8,6 +8,7 @@ import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { CATALOG, makeItemSmart } from "../../data/items/catalog.js";
 import { makeItem } from "../economy/equipment.js";
 import { carryEntryOf, deliverItemChanges, takeFromNpcChanges, liveCarryOf, mergeChangeSets } from "../npc/itemDelivery.js";
+import { itemTierFact } from "../../data/items/tierNames.js";
 
 // 换物名册：want=玩家神兵品阶门槛，give=对方随身真物（守卫测试锁：名册真实+carry 真带）。
 export const SWAP_OFFERS = Object.freeze([
@@ -114,6 +115,6 @@ export function adjudicateCrossSwap(state, npc, { text = "", now = 0 } = {}) {
     logs: [
       { t: "sys", text: `  换物两讫：「${weapon.name}」归${npc.name}，「${offer.give}」归你——银两未动。` },
     ],
-    narrationPrompt: `${npc.name}看中了玩家身上的「${weapon.name}」（${weapon.quality}品神兵），提出以随身「${offer.give}」置换。玩家应允，两人当场验货两讫。请写这场以物易物的场面——${offer.hint}`,
+    narrationPrompt: `${npc.name}看中了玩家身上的「${weapon.name}」（${itemTierFact(weapon)}的神兵），提出以随身「${offer.give}」置换。玩家应允，两人当场验货两讫。请写这场以物易物的场面——${offer.hint}`,
   };
 }

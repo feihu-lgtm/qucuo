@@ -5,6 +5,7 @@ import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { pawnPledgeQuote, pawnRedeemQuote, pawnNote } from "../../../app/buildingWorld.js";
 import { APPRAISAL_FEE, appraisalParams, hasTrueEye, pawnBlindShelf, pawnRedeemMod, unidentifiedIn } from "../../../features/bank/appraisal.js";
 import "./pawnAppraisal.css";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 // K5 第三页签「鉴宝 / 淘绝当」：买当日绝当盲盒、请朝奉鉴定包里未鉴定的东西。
 // 鉴出什么由 appraisal.js 的纯函数定（同一件东西同一状态下结果恒定），界面只摆货与眼力；朝奉的话由说书人照事实行写
@@ -13,7 +14,7 @@ function AppraiseTab({ shelf, unknown, money, eye, onBuy, onAppraise, covet, onC
     <div className="pawn-appraise">
       {covet && (
         <section className="pawn-covet" aria-label="元朵朵看上了">
-          <p className="pawn-covet-line">元朵朵盯着刚鉴出的{covet.quality}品「{covet.itemName}」不肯撒手。</p>
+          <p className="pawn-covet-line">元朵朵盯着刚鉴出的「{covet.itemName}」（{itemTier({ category: covet.category, quality: covet.quality }).name}）不肯撒手。</p>
           <div className="pawn-appraise-act">
             <Btn label={`笑着让给她（铁伯付 ${covet.price} 两）`} onClick={() => onCovet?.("give")} />
             <Btn label="护住不给，哄她下次再找" onClick={() => onCovet?.("keep")} />
@@ -92,7 +93,7 @@ export default function PawnScreen({ building, char, inv, pledgedItems, onClose,
                 <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, padding: "8px 10px", background: "var(--bg-ink)", borderRadius: 0, border: `1px solid var(--border)` }}>
                   <div>
                     <span style={{ color: QUALITY_COLOR[item.quality] || "var(--ink-text)", fontSize: "var(--fs-sm)" }}>{item.name}</span>
-                    <span style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-2xs)", marginLeft: 6 }}>({item.quality})</span>
+                    <span style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-2xs)", marginLeft: 6 }}>({itemTier(item).name})</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <span style={{ color: "var(--gold-bright)", fontSize: "var(--fs-xs)" }}>+{pledgeValue} 两</span>

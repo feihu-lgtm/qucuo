@@ -92,8 +92,10 @@ describe("五项加权评分", () => {
     const fish = { name: "青衣江团鱼", tags: ["食材", "鱼"] };
     expect(cookScore({ ...base, ledger: empty, cookware: COOKWARE_BY_ID.yufu, items: [fish] }).parts.synergy).toBe(70);
   });
-  it("分档：85 绝品、65 上品、45 中品、其下下品", () => {
-    expect([90, 70, 50, 10].map((n) => scoreTier(n).label)).toEqual(["绝品", "上品", "中品", "下品"]);
+  it("分档：95 仙品、85 绝品、65 上品、45 中品、30 下品、其下劣品（旧分界 45/65/85 不动）", () => {
+    expect([97, 90, 70, 50, 35, 10].map((n) => scoreTier(n).label)).toEqual(["仙品", "绝品", "上品", "中品", "下品", "劣品"]);
+    expect([95, 94, 85, 84, 65, 64, 45, 44, 30, 29].map((n) => scoreTier(n).label))
+      .toEqual(["仙品", "绝品", "绝品", "上品", "上品", "中品", "中品", "下品", "下品", "劣品"]);
   });
 });
 
@@ -169,11 +171,11 @@ describe("做菜结算", () => {
     const ledger = res.changes.varTree({ 世界: {} }).世界.灶艺;
     expect(ledger.techUses.炒).toBe(1);
     expect(ledger.flavorUses.mala).toBe(1);
-    expect(res.logs.some((l) => /灶上评分 \d+ · (绝品|上品|中品|下品) · 调出「麻辣」味/.test(l.text))).toBe(true);
+    expect(res.logs.some((l) => /灶上评分 \d+ · (只应天上|不辞岭南|人间清欢|红泥火炉|丰年鸡豚|农家腊酒) · 调出「麻辣」味/.test(l.text))).toBe(true);
   });
   it("结算与旁白零耦合：交给说书人的话里没有分数与潜能", () => {
     const res = cookMeal(state(), args);
-    expect(res.settle).not.toMatch(/\d+ ?分|评分|潜能|绝品|上品|中品|下品/);
+    expect(res.settle).not.toMatch(/\d+ ?分|评分|潜能|仙品|绝品|上品|中品|下品|劣品|只应天上|不辞岭南|人间清欢|红泥火炉|丰年鸡豚|农家腊酒/);
     expect(res.settle).toContain("麻辣味");
   });
   it("没练成的技法、锅开不了的火都不下锅", () => {

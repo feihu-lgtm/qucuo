@@ -2,6 +2,7 @@
 // 铁律：确定性纯函数零 AI、零地宫插件耦合（只读 世界.盛事 与驻灶账）；
 // 任一校验不过整批拒绝零状态，通过则统一扣减菜库份数与配酒、推进三巡账、结算同桌宾客点评与好感。
 import { readStove, isServeDestination } from "./qizaoLedger.js";
+import { dishTierName } from "../../data/items/tierNames.js";
 import { scoreServeDish, serveBandOf } from "./serveRules.js";
 import { deriveCulinaryProfile } from "./culinaryProfile.js";
 import { isWineItem } from "./chefErrand.js";
@@ -249,7 +250,7 @@ export function formatFestivalServeFacts({
   const parts = [
     `地点与席面：${district || "本地"}·${ceremonyLabel}（${roundLabel}）`,
     `掌勺端上：${dishSummary}`,
-    `席面实评：均分 ${Math.round(scored.roundAvg)}（${scored.band.label}）${scored.meterDelta !== 0 ? `，${secondMeterKey || "席面口碑"}${scored.meterDelta > 0 ? "+" : ""}${scored.meterDelta}` : ""}`,
+    `席面实评：均分 ${Math.round(scored.roundAvg)}（${dishTierName(scored.band.label)}）${scored.meterDelta !== 0 ? `，${secondMeterKey || "席面口碑"}${scored.meterDelta > 0 ? "+" : ""}${scored.meterDelta}` : ""}`,
     pleased.length ? `吃得称心的宾客：${pleased.join("、")}` : "",
     scored.offendedNames.length
       ? `犯忌动怒的宾客：${scored.offendedNames.join("、")}（礼数 -${FESTIVAL_OFFEND_ETIQUETTE_COST * scored.offendedNames.length}，好感 -${FESTIVAL_OFFEND_FAVOR_PENALTY}）`
@@ -464,7 +465,7 @@ export function makeFestivalServeDestination({ ceremonyId = null } = {}) {
       const logs = [
         {
           t: "stat",
-          text: `  ${ceremonyLabel}${roundLabelOf(roundIndex)}上席：呈${dishText}${wineText} · 席面实评 ${Math.round(scored.roundAvg)}（${scored.band.label}）${offendText}`,
+          text: `  ${ceremonyLabel}${roundLabelOf(roundIndex)}上席：呈${dishText}${wineText} · 席面实评 ${Math.round(scored.roundAvg)}（${dishTierName(scored.band.label)}）${offendText}`,
         },
         ...critiques.slice(0, 3).map((c) => ({ t: "sys", text: `  ${c.text}` })),
       ];

@@ -382,3 +382,59 @@
 .ui-modal-panel[data-morph] > * {
   animation: cont-item-in var(--cont-menu) linear both;
 }
+
+/* ── 9. 六档品阶上色与第六档流光（仿西蜀豆花庄分层流光：静止渐变字 + 辉光呼吸 + 扫光带）──
+   一到五档只上品阶色；第六档读四个数：--tg-h 主色相、--tg-h2 副色相、--tg-p 周期，方向由类名 h/v/r 定。
+   扫光只动位移、缩放、透明度，不循环渐变位置；系统开了「减少动画」时只留静止渐变。 */
+.tier-name { font-weight: 500; }
+.tier-1 { color: var(--quality-white); }
+.tier-2 { color: var(--quality-green); }
+.tier-3 { color: var(--quality-blue); }
+.tier-4 { color: var(--quality-purple); }
+.tier-5 { color: var(--quality-orange); }
+.tier-glow {
+  --tg-c1: hsl(var(--tg-h) 78% 60%);
+  --tg-c2: hsl(var(--tg-h2) 90% 76%);
+  --tg-c3: hsl(calc(var(--tg-h) + 12) 70% 90%);
+  position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 1px;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: tier-breathe var(--tg-p) ease-in-out infinite;
+}
+.tier-glow--h { background-image: linear-gradient(90deg, var(--tg-c1), var(--tg-c2), var(--tg-c3), var(--tg-c2), var(--tg-c1)); }
+.tier-glow--v { background-image: linear-gradient(180deg, var(--tg-c1), var(--tg-c2), var(--tg-c3), var(--tg-c2), var(--tg-c1)); }
+.tier-glow--r { background-image: radial-gradient(circle, var(--tg-c3), var(--tg-c2) 45%, var(--tg-c1)); }
+.tier-glow::after { content: ""; position: absolute; pointer-events: none; }
+.tier-glow--h::after {
+  top: 0; bottom: 0; left: -60%; width: 45%;
+  background: linear-gradient(105deg, transparent, hsl(var(--tg-h2) 100% 95% / .45), transparent);
+  transform: skewX(-18deg); animation: tier-sweep-h var(--tg-p) ease-in-out infinite;
+}
+.tier-glow--v::after {
+  left: 0; right: 0; top: -80%; height: 60%;
+  background: linear-gradient(180deg, transparent, hsl(var(--tg-h2) 100% 95% / .45), transparent);
+  animation: tier-sweep-v var(--tg-p) ease-in-out infinite;
+}
+.tier-glow--r::after {
+  inset: 0; background: radial-gradient(circle, hsl(var(--tg-h2) 100% 95% / .5), transparent 70%);
+  animation: tier-pulse var(--tg-p) ease-in-out infinite;
+}
+@keyframes tier-breathe {
+  0%, 100% { text-shadow: 0 0 5px hsl(var(--tg-h) 90% 70% / .2), 0 0 14px hsl(var(--tg-h2) 90% 70% / .1); }
+  50% { text-shadow: 0 0 10px hsl(var(--tg-h) 90% 70% / .55), 0 0 26px hsl(var(--tg-h2) 90% 70% / .3); }
+}
+@keyframes tier-sweep-h { 0% { transform: skewX(-18deg) translateX(0); } 60%, 100% { transform: skewX(-18deg) translateX(420%); } }
+@keyframes tier-sweep-v { 0% { transform: translateY(0); } 60%, 100% { transform: translateY(320%); } }
+@keyframes tier-pulse { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.2); } }
+/* 人物名、菜品评分那一刻两侧的闪烁小符号 */
+.tier-mark { position: relative; display: inline-block; }
+.tier-mark::before, .tier-mark::after {
+  content: attr(data-mark); position: absolute; font-size: var(--fs-2xs); line-height: 1;
+  color: hsl(var(--tg-h) 90% 75%); animation: tier-spark 1.8s ease-in-out infinite; pointer-events: none;
+}
+.tier-mark::before { left: -0.75em; top: 0.1em; }
+.tier-mark::after { right: -0.75em; top: 0.7em; animation-delay: .6s; }
+@keyframes tier-spark { 0%, 100% { opacity: .15; transform: translateY(0) scale(.7); } 50% { opacity: 1; transform: translateY(-4px) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .tier-glow, .tier-glow::after, .tier-mark::before, .tier-mark::after { animation: none; }
+  .tier-glow::after { opacity: 0; }
+}

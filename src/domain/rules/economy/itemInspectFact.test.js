@@ -18,7 +18,7 @@ describe("itemInspectFact — 查看物品先给确定性字段", () => {
       inscription: "雪落寒江刃不折",
     };
     const lines = buildItemFactLines(weapon.name, weapon);
-    expect(lines[0]).toContain("【紫品·武器】");
+    expect(lines[0]).toContain("【干将莫邪·六档之四·武器】");
     expect(lines[0]).toContain("攻击 +46");
     expect(lines[0]).toContain("耐久 35");
     expect(lines[0]).toContain("已披挂");
@@ -38,7 +38,7 @@ describe("itemInspectFact — 查看物品先给确定性字段", () => {
       effect: { immuneControl: true },
     };
     const armorLines = buildItemFactLines(armor.name, armor);
-    expect(armorLines[0]).toContain("【蓝品·护甲】");
+    expect(armorLines[0]).toContain("【纫兰为佩·六档之三·护甲】");
     expect(armorLines[0]).toContain("防御 +22");
     expect(armorLines.some((l) => l.startsWith("特效：") && l.includes("免控"))).toBe(true);
 
@@ -49,7 +49,7 @@ describe("itemInspectFact — 查看物品先给确定性字段", () => {
       consumable: { hpRestore: 0.35, energyRestore: 3, sixDimTemp: { 体魄: 2 }, buffDuration: 24 },
     };
     const pillLines = buildItemFactLines(pill.name, pill);
-    expect(pillLines[0]).toContain("【蓝品·丹药】");
+    expect(pillLines[0]).toContain("【上药为君·六档之三·丹药】");
     expect(pillLines.some((l) => l.startsWith("服用效果：") && l.includes("回血 35%") && l.includes("战斗回气 +3") && l.includes("临时体魄+2（24时辰）"))).toBe(true);
   });
 
@@ -70,7 +70,7 @@ describe("itemInspectFact — 查看物品先给确定性字段", () => {
       noCatalog: true,
     };
     const lines = buildItemFactLines(forged.name, forged);
-    expect(lines[0]).toContain("【白品·武器】");
+    expect(lines[0]).toContain("【铅刀一割·六档之一·武器】");
     expect(lines[0]).toContain("攻击 +7");
     expect(lines.some((l) => l.startsWith("特效："))).toBe(false);
   });

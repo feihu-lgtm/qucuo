@@ -19,6 +19,7 @@ import {
   cookDoneLine, cookPortionsOf, cookPracticeLine, extractCookMarks,
 } from "../../../domain/rules/kitchen/cookFire.js";
 import { cookFirePlan } from "../../../store/kitchen/cookPanelView.js";
+import { DISH_TIERS } from "../../../domain/data/items/tierNames.js";
 import "../../../domain/rules/prompt/calls/cookCalls.js";
 
 const webAi = createWebAi();
@@ -26,6 +27,22 @@ const SUTANG_CHANNEL = "sutang";
 export const COOK_FAIL_TEXT = "  灶火一跳一暗，这一锅没能成菜——料都还在。";
 const COOK_NOT_YET_TEXT = "  灶上情形变了，这一锅没开成——料都还在。";
 let firing = false;
+const XIAN_MIN = DISH_TIERS[0].min; // 仙品分界
+
+// 仙品菜把说书人交回的流光四个数记到菜库这一条上（只改这一条的 glow 键）
+export function withDishGlow(changes, seq, glow) {
+  if (!glow || typeof changes?.varTree !== "function") return changes;
+  const inner = changes.varTree;
+  return {
+    ...changes,
+    varTree: (prev) => {
+      const vt = inner(prev);
+      const stove = vt?.世界?.驻灶 || {};
+      const dishStore = (stove.dishStore || []).map((d) => (d?.seq === seq ? { ...d, glow: { ...glow } } : d));
+      return { ...vt, 世界: { ...vt.世界, 驻灶: { ...stove, dishStore } } };
+    },
+  };
+}
 
 const logTo = (addLog) => addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
 const roomKeyOf = (s) => `${s?.room?.name || ""}|${s?.innerRoomName ?? ""}`;
@@ -62,6 +79,7 @@ export async function narrateCookFire({
   const epoch = getGameEpoch();
   const roomKey = roomKeyOf(gameStore.getState());
   let dishName = plan.recipeName;
+  let glow = null;
   let settled = null;
   try {
     await narrateBeat({
@@ -77,7 +95,7 @@ export async function narrateCookFire({
         const beat = {
           place: plan.placeLabel, materials: plan.materialsLabel, technique: plan.args.techniqueId, cookware: plan.potName,
           flavor: plan.flavorName, dishName: plan.recipeName, recipeNames: plan.recipeNames, suTang: plan.suTang,
-          diners: plan.diners.join("、"), intent: String(draft?.intent || "").trim().slice(0, 80),
+          diners: plan.diners.join("、"), intent: String(draft?.intent || "").trim().slice(0, 80), glowAsk: plan.base >= XIAN_MIN,
           facts: `主角在${plan.placeLabel || "灶前"}用${plan.potName}以「${plan.args.techniqueId}」做菜，下料${plan.materialsLabel}。`,
         };
         const out = narrateOverride
@@ -87,6 +105,7 @@ export async function narrateCookFire({
         const marks = extractCookMarks(out?.text);
         if (!out?.ok || !marks.prose) return { ok: false };
         if (!plan.recipeName && marks.dishName) dishName = marks.dishName;
+        if (plan.base >= XIAN_MIN) glow = marks.glow;
         const lines = [{ t: "narrator", text: `  ${marks.prose}` }];
         if (plan.suTang && marks.suTangNote) lines.push({ t: "narrator", text: `  苏唐批：${marks.suTangNote}`, channel: SUTANG_CHANNEL });
         log(lines);
@@ -97,7 +116,8 @@ export async function narrateCookFire({
       apply: () => {
         const res = settleCook(gameStore.getState(), plan, dishName);
         if (res.refuse) { log([{ t: "sys", text: COOK_NOT_YET_TEXT }]); return; }
-        applyResult(featureCtx(), { changes: res.changes, logs: [...(res.logs || []), ...(res.doneLine ? [{ t: "sys", text: res.doneLine }] : [])] }, { feature: "kitchen.cookFire" });
+        const changes = res.dish?.base >= XIAN_MIN ? withDishGlow(res.changes, res.dish.seq, glow) : res.changes;
+        applyResult(featureCtx(), { changes, logs: [...(res.logs || []), ...(res.doneLine ? [{ t: "sys", text: res.doneLine }] : [])] }, { feature: "kitchen.cookFire" });
         settled = res.dish;
       },
     });

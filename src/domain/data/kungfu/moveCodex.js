@@ -24,6 +24,7 @@ import { NPC_SIGNATURE_MOVES, SIGNATURE_SLOT_KEYS } from "../npc/npcSignatureMov
 import { MOVE_POOL, BURDEN_MOVE_POOL } from "../../rules/npc/npcGeneration.js";
 import { resolveArchetype } from "../../rules/combat/moveArchetypes.js";
 import { RESIDENT_NPCS } from "../npc/residentNpcs.js";
+import { tierNameOf, tierOfQuality } from "../items/tierNames.js";
 
 // 专属招的数值要按主人的档位现算，而档位的真值源是 RESIDENT_NPCS 的 levelCap。
 // 不在专属招表里另存一份 tier —— 存两份就会漂移（这个项目已经在别处栽过）。
@@ -128,10 +129,10 @@ function collectStandard() {
         key: `std:${quality}:${type}`,
         name: mv.name,
         source: MOVE_SOURCE.STANDARD,
-        group: `制式·${quality}档`,
+        group: `制式·${tierNameOf("martial", tierOfQuality(quality))}`,
         type,
         quality,
-        desc: mv.desc || `${quality}档通用${type}招，江湖上人人可能会的一手。`,
+        desc: mv.desc || `${tierNameOf("martial", tierOfQuality(quality))}的通用${type}招，江湖上人人可能会的一手。`,
       });
     }
   }

@@ -2,6 +2,7 @@
 // 纯展示：数据来自 store/smithyServiceView.js，动作交 buildingHandlers.handleSmithyService；零内联样式。
 import React, { useState } from "react";
 import "./smithyServices.css";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 export default function SmithyServicesPanel({ view, onService }) {
   const [itemId, setItemId] = useState("");
@@ -20,7 +21,7 @@ export default function SmithyServicesPanel({ view, onService }) {
         {service.items.length === 0 ? <div className="smithy-svc-dim">包里没有合这门手艺的装备。</div> : (
           <div className="smithy-svc-row">
             <select className="smithy-svc-select" value={picked} onChange={(e) => setItemId(e.target.value)} aria-label="选一件装备">
-              {service.items.map((it) => <option key={it.id} value={it.id}>{it.name}（{it.quality}）</option>)}
+              {service.items.map((it) => <option key={it.id} value={it.id}>{it.name}（{itemTier(it).name}）</option>)}
             </select>
             {service.engrave && (
               <input className="smithy-svc-input" value={engraveName} maxLength={8} placeholder="铭名（2–8 字）" onChange={(e) => setEngraveName(e.target.value)} />

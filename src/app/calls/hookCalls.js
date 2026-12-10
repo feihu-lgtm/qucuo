@@ -6,6 +6,7 @@ import { effectBrief } from "../../domain/rules/economy/itemEffectText.js";
 import { buildSquarePrompt } from "../../domain/rules/map/mapSquares.js";
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
 import { EGG_PRIZE_SCHEMA, eggPrizePrompt } from "../../domain/rules/npc/goldenEgg.js";
+import { itemTierFact } from "../../domain/data/items/tierNames.js";
 
 const INSPECT_KIND_LABEL = { skill: "武学", item: "物品", pigeon: "信鸽" };
 const INSPECT_KIND_NOUN = { skill: "武学功法", item: "随身物品", pigeon: "信鸽（用于飞鸽传书的鸟）" };
@@ -88,7 +89,7 @@ export function registerHookCalls() {
         if (itemObj.def != null) statBits.push(`防御力${itemObj.def}`);
         if (itemObj.sixDim) statBits.push(Object.entries(itemObj.sixDim).map(([k, v]) => `${k}+${v}`).join("，"));
         if (itemObj.effect) { const t = effectBrief(itemObj.effect, null); if (t) statBits.push(`特效：${t}`); }
-        prompt += `，品质：${itemObj.quality}${statBits.length ? `，${statBits.join("，")}` : ""}${itemObj.desc ? `，已知描述：${itemObj.desc}` : ""}`;
+        prompt += `，品阶：${itemTierFact(itemObj)}${statBits.length ? `，${statBits.join("，")}` : ""}${itemObj.desc ? `，已知描述：${itemObj.desc}` : ""}`;
       }
       return prompt;
     },

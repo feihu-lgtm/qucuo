@@ -8,14 +8,15 @@ import {
 import { freshnessOf, pouchZoneOf } from "./pouch.js";
 import { CULINARY_ART_KEYS, techniqueArtKeys } from "../kitchen/culinaryArts.js";
 import { aggregateCulinaryArtCookMods, readManuals } from "../kitchen/culinaryManuals.js";
+import { DISH_TIERS } from "../../data/items/tierNames.js";
 
 export const POT_DAILY_CAP = 15;
 export const POT_PER_DISH = [3, 5];
 const TECH_BASE = { 炖: 40, 炒: 55, 烤: 55, 腌: 50, 蒸: 70 };
 const COOKWARE_GRADE = { 白: 0, 绿: 5, 蓝: 10, 紫: 15, 橙: 15, 红: 15 };
-export const SCORE_TIERS = Object.freeze([
-  { min: 85, label: "绝品" }, { min: 65, label: "上品" }, { min: 45, label: "中品" }, { min: 0, label: "下品" },
-]);
+// 灶上评分六档（label 是档 id，显示名见 domain/data/items/tierNames.js 的 dishTierName）：
+// 旧四档分界 45/65/85 不动，两头各拆一档——0–29 劣品、95 以上仙品。
+export const SCORE_TIERS = Object.freeze(DISH_TIERS.map((t) => Object.freeze({ min: t.min, label: t.id })));
 export const COOKWARE_MILESTONES = Object.freeze([
   { count: 5, flag: "cook_milestone_5", label: "识火眼力", desc: "下锅前就看得出这锅能得几分" },
   { count: 10, flag: "cook_milestone_10", label: "行灶老手", desc: "野外起灶评分 +5" },

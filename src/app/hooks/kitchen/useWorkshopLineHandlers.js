@@ -26,6 +26,7 @@ import {
   settleWorkshopTend,
   slotBeatStatus,
 } from "../../../domain/rules/kitchen/workshopRules.js";
+import { itemTier, tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 export const WORKSHOP_SERVICE_OPEN_REASON = "营业中不可在工坊下料，请先打烊后再开槽";
 
@@ -34,7 +35,7 @@ export function isWorkshopStartBlockedByService(state) {
 }
 
 function buildStorytellerNamingPrompts(req) {
-  const mats = (req.materials || []).map((m) => `${m.name}（${m.quality}品·${m.zone}）`).join("、") || "无";
+  const mats = (req.materials || []).map((m) => `${m.name}（${tierNameOf("ingredient", tierOfQuality(m.quality))}·${m.zone}）`).join("、") || "无";
   const classic = req.cellarRecipeMatch
     ? `命中酒窖古方「${req.cellarRecipeMatch.canonicalResult}」${req.cellarRecipeMatch.adjuncts?.length ? `，另添辅料：${req.cellarRecipeMatch.adjuncts.join("、")}` : "（纯正古方）"}`
     : "自由下料手作";
@@ -159,7 +160,7 @@ export function createWorkshopLineHandlers({
         changes: {
           varTree: (prev) => applyAiNamingToSlot(prev, slotId, rawForSlot, latest).varTree,
         },
-        logs: [{ t: "sys", text: `  ${tag}：「${naming.name}」（${naming.stars}星·${naming.quality}品）${noteSuffix}` }],
+        logs: [{ t: "sys", text: `  ${tag}：「${naming.name}」（${naming.stars}星·${itemTier(naming).name}）${noteSuffix}` }],
       },
       { feature: "kitchen.workshop.name" },
     );

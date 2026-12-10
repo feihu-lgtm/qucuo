@@ -5,6 +5,7 @@ import { Overlay, Header, Btn } from "./common.jsx";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { tuitionPrice, wuguanNote } from "../../../app/buildingWorld.js";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 const SKILL_TYPE_LABEL = { 招式: "招", 内功: "内", 轻功: "轻" };
 
@@ -35,7 +36,7 @@ export default function WuguanScreen({ building, char, skills, flags, questProgr
                     <span style={{ color: QUALITY_COLOR[item.quality] || "var(--ink-text)", fontSize: "var(--fs-md)" }}>
                       {item.name}
                       <span style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-2xs)", marginLeft: 6 }}>
-                        {SKILL_TYPE_LABEL[item.type] || item.type}·{item.quality}·{item.moveType}
+                        {SKILL_TYPE_LABEL[item.type] || item.type}·{tierNameOf("martial", tierOfQuality(item.quality))}·{item.moveType}
                       </span>
                     </span>
                     <span style={{ color: item.insight ? "var(--ink-info)" : "var(--gold-bright)", fontSize: "var(--fs-sm)" }}>

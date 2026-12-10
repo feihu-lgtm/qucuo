@@ -6,6 +6,8 @@ import { skillDetail } from "../../../domain/rules/kungfu/skillDetail.js";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import { moveStatLabel } from "../../format/itemStats.js";
 import { Icon } from "../../primitives/index.js";
+import TierName from "../../components/TierName.jsx";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 // dungeonLock（副本三栏外壳传入的只读锁）：在副本里不许花潜能突破；交手中连上阵卸下也锁住。
 export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill, dungeonLock = null }) {
@@ -67,7 +69,7 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
                 className="skill-name-btn"
                 style={{ color: qc, fontWeight: s.active ? 600 : 400, opacity: inspecting === s.name ? 0.6 : 1 }}
               >{s.name}{s.fixed ? "" : `·${s.stage}`}{inspecting === s.name ? "…" : ""}</span>
-              <span className="skill-quality" style={{ color: qc }}>（{q}品）</span>
+              <span className="skill-quality">（<TierName tier={tierOfQuality(q)}>{tierNameOf("martial", tierOfQuality(q))}</TierName>）</span>
               {(() => {
                 const lbl = moveStatLabel(mv);
                 return lbl ? <span className="skill-stat-lbl">{lbl}</span> : null;

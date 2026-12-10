@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import ItemActionMenu from "../ui/components/ItemActionMenu.jsx";
 import { makeItem, ITEM_CATEGORY, toggleEquip } from "../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../domain/data/items/catalog.js";
+import { itemTier } from "../domain/data/items/tierNames.js";
 const makeGameItem = (s) => makeItemSmart(s, makeItem);
 
 const theme = { bg: "var(--gamble-bottom)", bgPanel: "var(--ink-wood-mid)", border: "var(--gamble-button-edge)", accent: "var(--gold-light)", accentDim: "var(--ink-bronze)", textDim: "var(--bug-dim-dark)" };
@@ -22,7 +23,7 @@ function Bench() {
       {inv.map((it) => (
         <div key={it.id} onClick={() => setOpen(it)}
           style={{ cursor: "pointer", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
-          · {it.name} ({it.quality}){it.equipped ? " [已装备]" : ""}
+          · {it.name} ({itemTier(it).name}){it.equipped ? " [已装备]" : ""}
           <span style={{ float: "right", color: theme.accentDim, fontSize: 11 }}>
             {["weapon","armor","accessory"].includes(it.category) ? (it.equipped ? "⊙卸" : "⊙穿") : ""}
           </span>

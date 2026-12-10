@@ -49,7 +49,7 @@ const SRC_RE = /^(src|scripts)\//;
 // 漏列会让 PR 快轨放行、main 全量才红（unusedExports、dungeonPluginBoundary 实证），verifyFast.test.mjs 锁住。
 export const GUARD_TESTS = [
   "src/tests/repoGuards.test.js", "src/boundary.test.js", "src/tests/dependencyGuards.test.js",
-  "src/tests/unusedExports.test.js", "src/tests/dungeonPluginBoundary.test.js", "src/tests/kitchenPluginBoundary.test.js", "src/tests/importCycles.test.js",
+  "src/tests/unusedExports.test.js", "src/tests/dungeonPluginBoundary.test.js", "src/tests/kitchenPluginBoundary.test.js", "src/tests/importCycles.test.js", "src/tests/tierNameGuard.test.js",
   "src/tests/liveStealablesQuestGuard.test.js", "src/tests/logTypes.test.js", "src/tests/noPrefabNarration.test.js",
   // noPrefabPools 自扫 src 拦成句的预制池（X6 收紧后改为目录扫描），related 分析不到
   "src/tests/noPrefabPools.test.js",

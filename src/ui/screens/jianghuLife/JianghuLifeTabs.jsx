@@ -8,6 +8,7 @@ import {
   FAVOR_FILTERS, FINAL_ART, HUAJING_AT, NAME_CAP, NAME_TIERS, SUPPLY_GOODS,
   checkValue, filterFavors,
 } from "../../../store/jianghuLifeView.js";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 // 细条：SVG 宽度走属性，不走 style，守零内联样式。
 function Bar({ value, max = 100, tone = "sub" }) {
@@ -71,7 +72,7 @@ function MartialTab({ view }) {
       <Section title="兵厨同源 · 双栖神兵">
         {view.weapons.map((weapon) => (
           <div className="jl-row" key={weapon.name}>
-            <div className="jl-row-h"><span className="jl-gold">{weapon.name}</span><span className="jl-dim">{weapon.quality}品 · {weapon.route} · {weapon.owned ? "在身" : "未得"}</span></div>
+            <div className="jl-row-h"><span className="jl-gold">{weapon.name}</span><span className="jl-dim">{tierNameOf("weapon", tierOfQuality(weapon.quality))} · {weapon.route} · {weapon.owned ? "在身" : "未得"}</span></div>
             <div className="jl-sub">战：{weapon.war}</div><div className="jl-sub">厨：{weapon.kitchen}</div>
           </div>
         ))}

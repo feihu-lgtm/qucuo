@@ -19,6 +19,7 @@ import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 import { getAdventurerById } from "./dungeonPool.js";
 import { rollChestRewards, runEnd, peddlerGoods } from "./mapRun.js";
 import { random } from "../../../utils/rng.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 const PICK_LABEL = /拾取|捡起|捡起来|拿走/;
 const SAVE_LABEL = /记录存档|存档|歇脚|休整/;
@@ -594,7 +595,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
       const fallback = config.texts?.blindBoxFallback || boxPool[0] || { name: "铁网僧袍", category: "armor", quality: "蓝" };
       const pick = boxPool[Math.floor(rng() * boxPool.length) % Math.max(1, boxPool.length)] || fallback;
       next.loot = mergeLoot(next.loot, { items: [pick] });
-      note += ` 当场拆封，开出「${pick.name}（${pick.quality}）」！`;
+      note += ` 当场拆封，开出「${pick.name}」（${itemTier(pick).name}）！`;
     } else {
       next.loot = mergeLoot(next.loot, { items: [{ name: good.name, category: good.category || "misc", quality: good.quality || "白", desc: good.desc }] });
     }

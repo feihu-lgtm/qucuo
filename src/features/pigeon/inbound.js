@@ -43,6 +43,7 @@ import { parsePromise, promiseFromLetter } from "./letterPromises.js";
 import { smithyTrialGift } from "../../domain/rules/letters/smithyTrial.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 export { findNpcObject };
 
 const 世界信箱 = (previous) => previous?.世界 || {};
@@ -355,7 +356,7 @@ export function applyInboundLetter(state, letter, content, opts = {}) {
       ...(letter.hint?.events?.length ? [{ t: "sys", text: `  为何来信：前些日子${letter.hint.events[0]}。`, standalone: true }] : []),
       { t: "item", text: `  🕊 一只信鸽落下，${npcName}捎来一封信。`, standalone: true },
       { t: "narrator", text: `  「${npcName}来信」${text}`, standalone: true, letterFrom: npcName, letterBody: text },
-      ...(opts.giftItem ? [{ t: "item", text: `  🎁 随信捎来「${opts.giftItem.name}」（${opts.giftItem.quality}），到书信里领取。` }] : []),
+      ...(opts.giftItem ? [{ t: "item", text: `  🎁 随信捎来「${opts.giftItem.name}」（${itemTier(opts.giftItem).name}），到书信里领取。` }] : []),
       ...(Number(letter.moneyGift) > 0 ? [{ t: "item", text: `  💰 随信捎来银两 ${Number(letter.moneyGift)} 两，到书信里领取。` }] : []),
       ...(promise ? promise.logs : []),
     ],

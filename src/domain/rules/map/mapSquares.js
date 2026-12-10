@@ -4,6 +4,7 @@ import { rollEncounter } from "./encounter.js";
 import { rollQuality, ITEM_CATEGORY } from "../economy/equipment.js";
 import { cleanJsonString } from "../../../utils/jsonClean.js";
 import { filterCatalog } from "../../data/items/catalogOps.js";
+import { itemTier } from "../../data/items/tierNames.js";
 
 // 地图格子系统（扫雷式预埋）
 // ---------------------------------------------------------------------------
@@ -115,7 +116,7 @@ function pickCatalogName(quality, category) {
   let pool = filterCatalog({ quality, category }).filter(notQuestItem);
   if (!pool.length) pool = filterCatalog({ category }).filter(notQuestItem);
   if (!pool.length) pool = filterCatalog({ quality }).filter(notQuestItem);
-  if (!pool.length) return { name: `${quality === "白" ? "" : quality}品物件`, desc: "路上拾得的物件。" };
+  if (!pool.length) return { name: `拾得之物·${itemTier({ quality }).name}`, desc: "路上拾得的物件。" };
   const e = pool[Math.floor(random() * pool.length)];
   return { name: e.name, desc: e.desc || "" };
 }

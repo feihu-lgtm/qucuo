@@ -145,9 +145,9 @@ describe("材料库", () => {
     expect(block).toContain("对方身上：");
     expect(block).toContain("我身上：");
     expect(block).toContain("地上：");
-    expect(block).toContain("藏银簪（对方，饰品·绿档，簪头錾着一朵小小的格桑花）");
-    expect(block).toContain("雪莲（我，杂物·蓝档，崖上采的，花瓣还凝着霜）");
-    expect(block).toContain("半袋青稞（地上，杂物·白档");
+    expect(block).toContain("藏银簪（对方，饰品·芰荷为衣·六档之二，簪头錾着一朵小小的格桑花）");
+    expect(block).toContain("雪莲（我，杂物·追琢其章·六档之三，崖上采的，花瓣还凝着霜）");
+    expect(block).toContain("半袋青稞（地上，杂物·他山之石·六档之一");
     expect(block).toContain("一把生锈的镰刀（地上，杂物）");
     expect(block).not.toContain("村口的界石碎块"); // 别的内层房间的地上物不出现
     expect(block).not.toMatch(/\d+两|atk|def/); // 不许有数值

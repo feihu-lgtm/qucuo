@@ -10,6 +10,7 @@ import { SKILL_TYPE } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { CLASSIC_STARTER_SKILLS, KUNGFU_CATEGORY } from "../../domain/data/kungfu/classicKungfu.js";
 import { STARTER_SKILL_GROUP, isAuxSkill, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
 import { Icon } from "../primitives/index.js";
+import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
 
 function typeLabel(skill) {
   return skill.type === SKILL_TYPE.MOVE ? `招式　${skill.moveType}` : skill.type;
@@ -90,7 +91,7 @@ function EquipmentPanel({ profile }) {
             <li key={`${item.category}-${item.name}`} className="starter-equip-item">
               <span className="starter-equip-name">{item.name}</span>
               <span className="starter-equip-cat">{item.categoryText}</span>
-              <span className="q" data-quality={item.quality}>{item.quality}</span>
+              <span className="q" data-quality={item.quality}>{itemTier(item).name}</span>
               {item.desc && <span className="starter-equip-desc">{item.desc}</span>}
             </li>
           ))}
@@ -191,7 +192,7 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
                       <Icon name={iconName(skill)} size={14} />
                       <span>{typeLabel(skill)}</span>
                       {skill.category && <span>{skill.category}</span>}
-                      <span className="q" data-quality={skill.quality}>{skill.quality}</span>
+                      <span className="q" data-quality={skill.quality}>{tierNameOf("martial", tierOfQuality(skill.quality))}</span>
                       {tag && <span className="starter-skill-badge">{tag}</span>}
                       {(isMain || isAux) && <span className="starter-skill-badge" data-state="on">{isMain ? "主修" : "辅修"}</span>}
                     </span>

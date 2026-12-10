@@ -39,6 +39,8 @@ const PLUGIN_CORE_DEPS = [
   // FEAST-2 PR-B：压轴溯源暗流/势力断线账（outlawGroups/factionWeb），武解走 gauntlet 引擎
   // 与 teamUnits 真实装配，敌人经 npcGeneration/streetCrime 真生成；拜师/出师溯源营生梯与 culinaryArts 师傅谱。
   "domain/data/livingWorld/outlawGroups.js", "domain/data/factions/factionWeb.js",
+  // 品阶四字显示名（纯展示数据）：地宫开箱、领悟武学的事实行改用档位名
+  "domain/data/items/tierNames.js",
   "domain/rules/combat/gauntlet.js", "domain/rules/combat/teamUnits.js", "domain/rules/festival/paomaSchedule.js",
   // PAOMA-5b：会期世界规则子时钉签复用主干 pinMidnightDraw（六路抽取同一纯函数，不另写）。
   "domain/rules/festival/rules.js",

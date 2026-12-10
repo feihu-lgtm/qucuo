@@ -7,6 +7,7 @@ import { SKILL_CATALOG, makeSkillEntry } from "../../domain/data/kungfu/qucuoKun
 import { CATALOG, CATALOG_INDEX, makeCatalogItem } from "../../domain/data/items/catalog.js";
 import { CATEGORY_LABEL, makeItem } from "../../domain/rules/economy/equipment.js";
 import { reputationLabel } from "../format/reputation.js";
+import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
 
 export default function DebugPanel({
   isMobile,
@@ -198,7 +199,7 @@ export default function DebugPanel({
               (dbgSkillType === "全部" || s.type === dbgSkillType) &&
               (dbgSkillQuality === "全部" || s.quality === dbgSkillQuality)
             );
-            return filtered.map(s => <option key={s.id} value={s.id}>{s.name}（{s.quality}·{s.type}）</option>);
+            return filtered.map(s => <option key={s.id} value={s.id}>{s.name}（{tierNameOf("martial", tierOfQuality(s.quality))}·{s.type}）</option>);
           })()}
         </select>
         <span onClick={() => {
@@ -209,7 +210,7 @@ export default function DebugPanel({
           const entry = makeSkillEntry(found);
           entry.active = true;
           setSkills(sk => [...sk, entry]);
-          addLog([{ t: "sys", text: `  [调试] 习得并运功「${found.name}」（${found.quality}·${found.type}）` }]);
+          addLog([{ t: "sys", text: `  [调试] 习得并运功「${found.name}」（${tierNameOf("martial", tierOfQuality(found.quality))}·${found.type}）` }]);
         }}
           className="debug-action" data-on={Boolean(dbgPickedSkill)}
         >增加并装备</span>
@@ -232,7 +233,7 @@ export default function DebugPanel({
           {CATALOG.filter(it =>
             (dbgItemCatF === "全部" || it.category === dbgItemCatF) &&
             (dbgItemQualF === "全部" || it.quality === dbgItemQualF)
-          ).map(it => <option key={it.name} value={it.name}>{it.name}（{it.quality}·{CATEGORY_LABEL[it.category] || it.category}）</option>)}
+          ).map(it => <option key={it.name} value={it.name}>{it.name}（{itemTier(it).name}·{CATEGORY_LABEL[it.category] || it.category}）</option>)}
         </select>
         <span onClick={() => {
           if (!dbgPickedItem) return;
@@ -240,7 +241,7 @@ export default function DebugPanel({
           if (!entry) return;
           const item = makeCatalogItem(entry);
           setInv(v => [...v, item]);
-          addLog([{ t: "sys", text: `  [调试] 获得「${item.name}」（${item.quality}·${CATEGORY_LABEL[item.category] || item.category}）` }]);
+          addLog([{ t: "sys", text: `  [调试] 获得「${item.name}」（${itemTier(item).name}·${CATEGORY_LABEL[item.category] || item.category}）` }]);
           setDbgPickedItem("");
         }}
           className="debug-action" data-on={Boolean(dbgPickedItem)}
@@ -262,7 +263,7 @@ export default function DebugPanel({
           if (!dbgItemName.trim()) return;
           const item = makeItem({ name: dbgItemName.trim(), category: dbgItemCat, quality: dbgItemQuality });
           setInv(v => [...v, item]);
-          addLog([{ t: "sys", text: `  [调试] 获得「${item.name}」（${item.quality}·${CATEGORY_LABEL[dbgItemCat] || dbgItemCat}）` }]);
+          addLog([{ t: "sys", text: `  [调试] 获得「${item.name}」（${itemTier(item).name}·${CATEGORY_LABEL[dbgItemCat] || dbgItemCat}）` }]);
           setDbgItemName("");
         }}
           className="debug-action" data-on={Boolean(dbgItemName.trim())}

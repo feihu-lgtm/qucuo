@@ -5,6 +5,8 @@ import { statLabel } from "../../format/itemStats.js";
 import { Icon } from "../../primitives/index.js";
 import ItemIcon from "../../components/ItemIcon.jsx";
 import { setActiveItemMenu } from "../../../store/sessionUiStore.js";
+import TierName from "../../components/TierName.jsx";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 // 点图标：打开物品菜单并放大实物图（可查看、卸下）；点图标以外的地方仍是一键穿脱。
 const openItem = (item) => (e) => {
@@ -53,7 +55,7 @@ export default function EquipmentModule({ inv, setInv, dungeonLock = null }) {
                       <div className="equip-slot-name">{item.name}</div>
                       <div className="equip-slot-meta">
                         <span>{CATEGORY_LABEL[cat]}</span>
-                        <span style={{ color: qc }}>{item.quality || "白"}</span>
+                        <TierName tier={itemTier(item).tier} glow={item.glow}>{itemTier(item).name}</TierName>
                         {stat && <span>{stat}</span>}
                       </div>
                       {eff && <div className="equip-slot-eff">{eff}</div>}
@@ -73,7 +75,7 @@ export default function EquipmentModule({ inv, setInv, dungeonLock = null }) {
                         </button>
                         {item.name}
                       </span>
-                      <span className="equip-spare-meta">({item.quality || "白"}{stat ? `·${stat}` : ""})</span>
+                      <span className="equip-spare-meta">({itemTier(item).name}{stat ? `·${stat}` : ""})</span>
                     </div>
                     {eff && <div className="equip-spare-eff">{eff}</div>}
                   </div>

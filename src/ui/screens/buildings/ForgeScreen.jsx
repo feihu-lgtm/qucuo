@@ -4,6 +4,7 @@ import { Overlay, Header, Btn } from "./common.jsx";
 import { useBuildingLens } from "../../../app/hooks/useBuildingLens.js";
 import { craftQuote, craftNote } from "../../../app/buildingWorld.js";
 import { COOKWARE_MATERIAL, cookwareCommissionsHere } from "../../../store/cookwareView.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 // 铁匠铺/铸剑坊：拿料定制。玩家填【材料/类别/要求】三栏 → 点"求个方案"→ 小模型出 3 个候选
 // 成品(名字/类别/词条/描述) → 三选一 → 选定才扣定金下单 → 约24时辰后自动送货入袋。
@@ -106,7 +107,7 @@ export default function ForgeScreen({ building, char, time, flags, onClose, inli
             <div className="forge-cookware-title">定制锅具 · 自带一块「{COOKWARE_MATERIAL}」，当场打好</div>
             {cookwareOptions.map((opt) => (
               <div className="forge-cookware-row" key={opt.id}>
-                <span className="forge-cookware-name">{opt.name}（{opt.quality}）</span>
+                <span className="forge-cookware-name">{opt.name}（{itemTier(opt).name}）</span>
                 <span className="forge-cookware-desc">{opt.desc}</span>
                 <Btn label={`工钱 ${opt.cost} 两`} disabled={(char?.money || 0) < opt.cost} onClick={() => onCookwareCommission(opt.id)} />
               </div>

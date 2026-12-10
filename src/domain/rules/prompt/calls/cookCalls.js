@@ -1,10 +1,12 @@
 // 起灶统一 W2-1（QZ-2.3）主厨开火叙事：食材、技法、锅、味型、评分都由 cookDish 定死，说书人只写出菜。
-// 自由组合由说书人用 ⟦菜名:…⟧ 交回菜名，苏唐在灶边时另交一句 ⟦苏唐批⟧；两种标记由 cookFire.extractCookMarks 剥除。
+// 自由组合由说书人用 ⟦菜名:…⟧ 交回菜名，苏唐在灶边时另交一句 ⟦苏唐批⟧，仙品那一锅另交 ⟦流光⟧ 四个数；标记由 cookFire.extractCookMarks 剥除。
 // 叙事先行：AI 失败或空正文零落账（料不扣、菜不入库），走 app/hooks/kitchen/useCookLineHandlers 的 narrateBeat 通道。
 import { definePrompt, getPromptDef } from "../registry.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
 
 const COOK_SYS = loadCopy("kitchenCook.sys.txt").trim();
+// 仙品那一锅：请说书人另交 ⟦流光⟧ 四个数，存进菜库条目，界面按它配第六档流光
+const COOK_GLOW_ASK = loadCopy("kitchenCookGlow.txt").trim();
 
 /** 任务行：beat 由 app 层拼好，这里只排版，不加任何正文 */
 export function cookBeatLines(beat = {}) {
@@ -20,6 +22,7 @@ export function cookBeatLines(beat = {}) {
     beat.suTang ? "苏唐在灶边" : "",
     beat.diners ? `在座：${beat.diners}` : "",
     beat.intent ? `玩家的打算：${beat.intent}` : "",
+    beat.glowAsk ? COOK_GLOW_ASK : "",
     `系统事实：${beat.facts || ""}`,
     "请把这一锅写成正文。",
   ].filter(Boolean).join("\n");

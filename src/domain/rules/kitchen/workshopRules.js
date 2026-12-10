@@ -15,6 +15,7 @@ import {
   matchCellarRecipeBonus,
   parseAiNamingProtocolResponse,
 } from "./workshopProtocol.js";
+import { itemTier } from "../../data/items/tierNames.js";
 
 const REFUSE = (text) => Object.freeze({ pass: false, refuse: text });
 const PASS = Object.freeze({ pass: true });
@@ -475,7 +476,7 @@ export function settleWorkshopHarvest(state, { slotId, aiResponse = null } = {})
         return workshopPatch(prev, cur.filter((_, i) => i !== at));
       },
     },
-    logs: [{ t: "sys", text: `  起收成货：「${product.name}」（${product.stars}星·${product.quality}品，${scoreCard.score}分）已入背包。` }],
+    logs: [{ t: "sys", text: `  起收成货：「${product.name}」（${product.stars}星·${itemTier(product).name}，${scoreCard.score}分）已入背包。` }],
     product,
     scoreCard,
     naming,

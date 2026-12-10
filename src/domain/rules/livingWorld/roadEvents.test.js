@@ -240,7 +240,7 @@ describe("提示词", () => {
     const roll = rollRoadEvent(day(), "打箭炉", { rng: seededRand(7, "n") });
     const res = { optionKey: "main", success: true, facts: parseRewardCodes("item:武器:蓝|silver:+20|situation:-sit_road_blockade", { cast: roll.cast, destNode: "打箭炉", rng: () => 0.5 }) };
     const r2 = buildResolutionNote(roll, res);
-    expect(r2).toContain("蓝品兵刃");
+    expect(r2).toContain("其利断金的兵刃");
     expect(r2).toContain("得以化解");
     expect(r2).toContain("天机券填空");
   });

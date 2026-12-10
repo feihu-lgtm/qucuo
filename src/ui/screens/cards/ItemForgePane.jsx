@@ -9,6 +9,7 @@ import { statsForQuality } from "../../../domain/rules/economy/equipment.js";
 import {
   CAT_LABEL, ITEM_EFFECT_CHOICES, effectHas, toggleItemEffect, blankDraft,
 } from "./carryItemModel.js";
+import { itemTier } from "../../../domain/data/items/tierNames.js";
 
 export default function ItemForgePane({ draft, setDraft, cat, levelCap, apiCfg, aiBusy, onAskAi, onAdd, onClose }) {
   return (
@@ -28,7 +29,7 @@ export default function ItemForgePane({ draft, setDraft, cat, levelCap, apiCfg, 
         <select value={draft.quality} onChange={e => setDraft(d => ({ ...d, quality: e.target.value }))}
           style={{ ...selStyle, width: 72 }}>
           {TIERS.map(t => (
-            <option key={t.label} value={t.label} style={{ background: "var(--bg-deep)", color: t.color }}>{t.label}档</option>
+            <option key={t.label} value={t.label} style={{ background: "var(--bg-deep)", color: t.color }}>{itemTier({ category: draft.category, quality: t.label }).name}</option>
           ))}
         </select>
       </div>

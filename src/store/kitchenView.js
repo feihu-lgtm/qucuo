@@ -145,6 +145,7 @@ export function kitchenModeView(state, { presentNpcs = presentGuestsOf(state) } 
 
 // ── 处理器用的结果构造（纯函数，app 层只管 applyResult 派发）──────────────────────
 import { applyWrite } from "../domain/rules/state/applyWrite.js";
+import { tierNameOf, tierOfQuality } from "../domain/data/items/tierNames.js";
 
 const writeChange = (write) => (prev) => applyWrite({ varTree: prev }, write).state.varTree;
 
@@ -219,7 +220,7 @@ export function probeFireside(state, { guests, dayKey } = {}) {
   return { pass: true, invited, round, wineIdx, clues, day };
 }
 const clueLine = (c) => (c.type === "锅具下落"
-  ? `锅具「${c.name}」（${c.quality}品）的下落：${c.place}，${c.how}`
+  ? `锅具「${c.name}」（${tierNameOf("misc", tierOfQuality(c.quality))}）的下落：${c.place}，${c.how}`
   : `今日${c.place}有黑市秘货「${c.name}」，要价${c.price}两`);
 export function settleFireside(state, opts = {}) {
   const r = probeFireside(state, opts);

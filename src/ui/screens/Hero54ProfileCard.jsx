@@ -2,6 +2,7 @@
 // 数据一律来自 getHero54Profile，不在 UI 里另拼；随身装备与开局功法在选武学步再展开。
 import React from "react";
 import { CLASSIC_SKILL_BY_ID } from "../../domain/data/kungfu/classicKungfu.js";
+import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const ROWS = [
   ["称号", "title"], ["路数", "archetypeLabel"], ["门派", "faction"], ["籍贯", "homeDistrict"],
@@ -11,7 +12,7 @@ const ROWS = [
 export default function Hero54ProfileCard({ profile }) {
   if (!profile) return null;
   const kungfu = (profile.starterKungfuIds || []).map((id) => CLASSIC_SKILL_BY_ID[id]?.name).filter(Boolean);
-  const equipment = (profile.equipment || []).map((item) => `${item.name}（${item.quality}）`);
+  const equipment = (profile.equipment || []).map((item) => `${item.name}（${itemTier(item).name}）`);
   return (
     <div className="hero54-profile" data-adv={profile.advId || undefined}>
       {profile.brief && <div className="hero54-profile-brief">{profile.brief}</div>}

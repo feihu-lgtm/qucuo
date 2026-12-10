@@ -9,6 +9,7 @@ import { almanacPanelView } from "../../../app/hooks/kitchen/useAlmanacLineHandl
 import { useKitchenState } from "./useKitchenMode.js";
 import { registerStoveMenuItem, registerStovePanel } from "./stoveRegistry.js";
 import "./almanacPanel.css";
+import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 export const ALMANAC_MENU_ITEM = Object.freeze({
   key: "almanac",
@@ -217,7 +218,7 @@ export function AlmanacPanel({ ctx }) {
         {view.firesideLast.map((c) => (
           <div key={c.id} className="alm-clue">
             {c.type === "锅具下落"
-              ? `锅具「${c.name}」（${c.quality}品）：${c.place}，${c.how}`
+              ? `锅具「${c.name}」（${tierNameOf("misc", tierOfQuality(c.quality))}）：${c.place}，${c.how}`
               : `黑市秘货「${c.name}」：${c.place}，要价 ${c.price} 两`}
           </div>
         ))}

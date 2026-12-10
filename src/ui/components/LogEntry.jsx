@@ -5,6 +5,9 @@ import EffectReceiptCard from "./EffectReceiptCard.jsx";
 import NpcAvatar from "./NpcAvatar.jsx";
 import { LOG_T } from "../../domain/data/log/logTypes.js";
 import { parseDuelOpponent, splitNarrativeParagraphs } from "../panels/center/dialogueModel.js";
+import TierName from "./TierName.jsx";
+import { useGameStore } from "../../store/gameStore.js";
+import { tierNameIndexView } from "../../store/tierNameIndexView.js";
 
 const ARRIVE_LINE_RE = /^[\s\u3000]*你自「[^」]+」向[^，]+，来到此处。?$/;
 
@@ -13,27 +16,57 @@ const DIALOGUE_COLOR = { night: "var(--log-dialogue)", day: "var(--log-dialogue)
 const QUOTE_COLOR = { night: "var(--warn)", day: "var(--warn)" };
 const EMPTY_SPEAKERS = [];
 
-function renderMixed(text, baseColor, isDayMode) {
+// 正文里叫得出名字的人、物、菜与档位名，直接按六档品阶上色（第六档流光）；索引见 store/tierNameIndexView.js。
+function withTierNames(text, baseColor, index, key) {
+  const base = { color: baseColor };
+  if (!index?.re || !text) return [<span key={key} style={base}>{text}</span>];
+  return String(text).split(index.re).map((part, k) => {
+    if (!part) return null;
+    const hit = k % 2 === 1 ? index.byName.get(part) : null;
+    return hit
+      ? <TierName key={`${key}-${k}`} tier={hit.tier} glow={hit.glow} mark={hit.mark}>{part}</TierName>
+      : <span key={`${key}-${k}`} style={base}>{part}</span>;
+  });
+}
+
+// 单独一个名字（如新人物出现行）：在索引里就按档上色，不在就原样
+function tierLabel(name, index) {
+  const hit = index?.byName?.get(name);
+  return hit ? <TierName tier={hit.tier} glow={hit.glow} mark={hit.mark}>{name}</TierName> : name;
+}
+
+function renderMixed(text, baseColor, isDayMode, tierIndex = null) {
   if (!text) return text;
   const dialogueColor = isDayMode ? DIALOGUE_COLOR.day : DIALOGUE_COLOR.night;
   const quoteColor = isDayMode ? QUOTE_COLOR.day : QUOTE_COLOR.night;
   // 先按「...」分割
   const segments = text.split(/(「[^」]+」)/g);
   return segments.flatMap((seg, i) => {
-    // 「」对话：亮粉/亮字加粗，最抢眼
     if (seg.startsWith("「") && seg.endsWith("」")) {
+      // 「」里正好是一个叫得出名字的物或人（如拾起「霜刃」）：名字按档上色，不当对白
+      const inner = seg.slice(1, -1);
+      const hit = tierIndex?.byName?.get(inner);
+      if (hit) {
+        const base = { color: baseColor };
+        return [
+          <span key={`${i}-l`} style={base}>「</span>,
+          <TierName key={`${i}-n`} tier={hit.tier} glow={hit.glow} mark={hit.mark}>{inner}</TierName>,
+          <span key={`${i}-r`} style={base}>」</span>,
+        ];
+      }
+      // 「」对话：亮粉/亮字加粗，最抢眼
       return <span key={i} style={{ color: dialogueColor, fontWeight: 600 }}>{seg}</span>;
     }
     // 普通叙述中再拆 "*...*" 心理描写 和 "..." 引语
     const subs = seg.split(/(\*[^*]+\*|"[^"]+")/g);
-    return subs.map((sub, j) => {
+    return subs.flatMap((sub, j) => {
       if (sub.startsWith('*') && sub.endsWith('*')) {
         return <span key={`${i}-${j}`} style={{ color: baseColor, fontStyle: "italic" }}>{sub}</span>;
       }
       if (sub.startsWith('"') && sub.endsWith('"')) {
         return <span key={`${i}-${j}`} style={{ color: quoteColor }}>{sub}</span>;
       }
-      return <span key={`${i}-${j}`} style={{ color: baseColor }}>{sub}</span>;
+      return withTierNames(sub, baseColor, tierIndex, `${i}-${j}`);
     });
   });
 }
@@ -87,6 +120,7 @@ export default function LogEntry({
   dialoguePortraitMode = "gutter", knownSpeakers = EMPTY_SPEAKERS, onOpenNpc, narratorPortraitSrc = null, playerAvatar = null,
   lookName = null,
 }) {
+  const tierIndex = useGameStore(tierNameIndexView);
   if (entry.t === LOG_T.LOOT && (entry.item || entry.skill)) {
     return (
       <div className="log-entry log-entry--loot">
@@ -140,7 +174,7 @@ export default function LogEntry({
               </button>
             )}
           </div>
-          <div className="log-letter-card-body">{renderMixed(body, "var(--center-letter-body)", isDayMode)}</div>
+          <div className="log-letter-card-body">{renderMixed(body, "var(--center-letter-body)", isDayMode, tierIndex)}</div>
           <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
         </div>
       </div>
@@ -156,7 +190,7 @@ export default function LogEntry({
         <div className={`${cls} log-dlg-inline log-dlg-inline--lotus`} style={{ color }}>
           <NpcAvatar name="旁白" src={narratorPortraitSrc} size="xs" lotus onClick={openNarrator} title="点名私聊旁白" />
           <span className="log-dlg-speaker is-lotus" onClick={openNarrator}>旁白　</span>
-          <span>{renderMixed(cleanNarrator, color, isDayMode)}</span>
+          <span>{renderMixed(cleanNarrator, color, isDayMode, tierIndex)}</span>
           {entry.streaming && <span className="log-stream-caret" aria-hidden="true" />}
           <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
         </div>
@@ -170,7 +204,7 @@ export default function LogEntry({
             <span className="log-dlg-speaker is-lotus" onClick={openNarrator}>旁白</span>
           </div>
           <div className="log-dlg-text">
-            {renderMixed(cleanNarrator, color, isDayMode)}
+            {renderMixed(cleanNarrator, color, isDayMode, tierIndex)}
             {entry.streaming && <span className="log-stream-caret" aria-hidden="true" />}
           </div>
           <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
@@ -292,7 +326,7 @@ export default function LogEntry({
                 return (
                   <div key={bi} className="log-dlg-inline">
                     <NpcAvatar name={block.speaker} size="xs" onClick={openSp} title={block.speaker} />
-                    <span>{renderMixed(cleanPara, color, isDayMode)}{caret}</span>
+                    <span>{renderMixed(cleanPara, color, isDayMode, tierIndex)}{caret}</span>
                   </div>
                 );
               }
@@ -304,7 +338,7 @@ export default function LogEntry({
                       <span className="log-dlg-speaker" onClick={openSp}>{block.speaker}</span>
                     </div>
                     <div className="log-dlg-text">
-                      {renderMixed(cleanPara, color, isDayMode)}
+                      {renderMixed(cleanPara, color, isDayMode, tierIndex)}
                       {caret}
                     </div>
                   </div>
@@ -313,7 +347,7 @@ export default function LogEntry({
             }
             return (
               <div key={bi} className="log-dlg-prose-line log-para">
-                {renderMixed(stripLeadingSpace(block.text), color, isDayMode)}
+                {renderMixed(stripLeadingSpace(block.text), color, isDayMode, tierIndex)}
                 {caret}
               </div>
             );
@@ -333,7 +367,7 @@ export default function LogEntry({
       <div className={cls} style={{ color }}>
         {paras.map((para, pi) => (
           <div key={pi} className="log-para">
-            {renderMixed(para, color, isDayMode)}
+            {renderMixed(para, color, isDayMode, tierIndex)}
             {pi === paras.length - 1 && caret}
           </div>
         ))}
@@ -349,8 +383,8 @@ export default function LogEntry({
       <>
         ※ 新人物出现{" "}
         {onOpenNpc
-          ? <button type="button" className="log-npc-name log-npc-link" onClick={() => onOpenNpc(newFace[1])}>{newFace[1]}</button>
-          : <span className="log-npc-name">{newFace[1]}</span>}
+          ? <button type="button" className="log-npc-name log-npc-link" onClick={() => onOpenNpc(newFace[1])}>{tierLabel(newFace[1], tierIndex)}</button>
+          : <span className="log-npc-name">{tierLabel(newFace[1], tierIndex)}</span>}
         <span className="log-fact-note">（{newFace[2]}）</span>
       </>
     )
@@ -361,7 +395,7 @@ export default function LogEntry({
         })()
       : isRoom && displayText.trim()
         ? `— ${displayText.trim()} —`
-        : displayText;
+        : withTierNames(displayText, color, tierIndex, "f");
 
   return (
     <div className={cls} style={{ color }}>

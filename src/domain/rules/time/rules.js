@@ -10,6 +10,7 @@ import { hasInnerMap, isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { cleanExpiredBuffs } from "../../../utils/buffSystem.js";
 import { buildRoomNpcWithCombat } from "../npc/rules.js";
 import { npcTradeOf } from "../npc/npcTrade.js";
+import { itemTier } from "../../data/items/tierNames.js";
 
 export const QUALITIES = ["白", "绿", "蓝", "紫", "橙", "红"];
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
@@ -126,7 +127,7 @@ function parseForgeOrder(flag) {
       id: `forge_${parts[2]}_${random().toString(36).slice(2, 6)}`,
       equipped: false,
     },
-    deliveredName: { text: `${name}（${quality}）`, jade: isJade },
+    deliveredName: { text: `${name}（${itemTier({ ...item, quality }).name}）`, jade: isJade },
   };
 }
 

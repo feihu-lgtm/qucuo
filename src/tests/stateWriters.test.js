@@ -270,7 +270,7 @@ it("keeps duel addChange ordering, counted removals, affection, silver and logs"
           "  ⊙ 切磋中服用 药丸×1",
           "  ✦ 与绿袍高手切磋获胜，长了见识，潜能 +20",
           "  💰 战利品 获得银两 5 两",
-          "  ⚔ 战利品 取得「剑谱」（绿）",
+          "  ⚔ 战利品 取得「剑谱」（如琢如磨）",
           "　◈ 你 恶战 师父 · 战斗结算",
         ],
         "money": 35,

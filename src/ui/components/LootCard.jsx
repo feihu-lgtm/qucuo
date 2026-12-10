@@ -3,6 +3,7 @@ import React from "react";
 import { CATEGORY_LABEL } from "../../domain/rules/economy/equipment.js";
 import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
 import ItemThumb from "./ItemThumb.jsx";
+import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
 
 // 切磋掉落 / 偷窃成功 / 偷师得手 三种"所得卡"——像素藏地武侠风，复用同一套
 // 卡框与排版。底图 loot_duel.webp（暖金·交叉双刀+金刚杵+莲花+余烬）/
@@ -172,7 +173,7 @@ export default function LootCard({ entry }) {
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
               <span className={`loot-name ${hi ? "loot-shimmer" : ""}`} style={{ color: hi ? undefined : qc }}>{showName}</span>
-              <span className="loot-chip" style={{ background: qc }}>{q}</span>
+              <span className="loot-chip" style={{ background: qc }}>{isSkill ? tierNameOf("martial", tierOfQuality(q)) : itemTier(item).name}</span>
               <span className="loot-chip" style={{ background: "rgba(255,255,255,.15)", color: "var(--loot-text)" }}>{typeChip}</span>
             </div>
 
