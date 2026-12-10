@@ -34,7 +34,8 @@ import { fightEndMoment } from "../../app/beatCues.js";
 import { sceneArtFor } from "../sceneArt.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale, subscribeGameReplaced } from "../../../../store/gameStore.js";
 import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
-import { persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun } from "../../store/dungeonWrites.js";
+import { pauseVenueRun, pausedVenueRun, persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun, resumeVenueRun } from "../../store/dungeonWrites.js";
+import { closeDungeonShell, openDungeonShell, updateDungeonShell } from "../shell/shellStore.js";
 import "./dungeonCohab.css";
 
 const DuelScreen = lazy(() => import("../../../../ui/screens/DuelScreen.jsx"));
@@ -102,9 +103,11 @@ export default function DungeonScreen({
         excludedNames: companionNames,
       })
     : null;
+  // 会场暂离的那一趟单独挂在会场世界上，不占活动槽；进别的地宫不会冲掉它（Devin Review #993）
+  const pausedHere = mapDistrictKey ? pausedVenueRun(dungeonStore, mapDistrictKey) : null;
   const savedActiveRun = dungeonStore.active && dungeonStore.active.districtKey === mapDistrictKey
     ? dungeonStore.active
-    : null;
+    : pausedHere;
 
   // 若首次为本宫生成了 7 天世界，写回 store 保证离开时可直接读取
   useEffect(() => {
@@ -234,8 +237,10 @@ export default function DungeonScreen({
 
   const resumeSavedMap = () => {
     if (!savedActiveRun) return;
-    setMapRun(savedActiveRun);
-    mapRunRef.current = savedActiveRun;
+    // 暂离的会场：取下挂着的那一趟放回活动槽，可花的银子按此刻钱袋重算
+    const back = savedActiveRun === pausedHere ? (resumeVenueRun(mapDistrictKey) || savedActiveRun) : savedActiveRun;
+    setMapRun(back);
+    mapRunRef.current = back;
     addLog?.([{ t: "room", text: `${savedActiveRun.displayName || mapDistrictKey}·${savedActiveRun.current}` }]);
     tellScene("room_enter", `玩家循旧路回到${savedActiveRun.displayName || mapDistrictKey}内层，接着上回停步的「${savedActiveRun.current}」`, savedActiveRun, { moment: "resume" });
   };
@@ -251,8 +256,10 @@ export default function DungeonScreen({
     setWorldVersion((v) => v + 1);
   };
 
+  // 暂离之后这一屏的 run 作废：还在等说书人的买卖、动作回包一律不再落盘，免得把暂离前的旧进度写回活动槽（Devin Review，PR 993）
+  const retiredRef = useRef(false);
   const updateMapRun = (next) => {
-    if (isGameEpochStale(mountEpochRef.current)) return;
+    if (isGameEpochStale(mountEpochRef.current) || retiredRef.current) return;
     setMapRun(next);
     persistActiveMapRun(next);
     mapRunRef.current = next;
@@ -398,6 +405,38 @@ export default function DungeonScreen({
     return () => setDungeonTextRouter(null);
   }, [exploringNow, mapRun?.runId]);
 
+  // 开放会场（村口大集）退出即暂离：不结算、进度留在存档槽，回到门前点「继续上次进度」就接着逛（设计稿第二节第 3 小节）
+  const handlePause = () => {
+    const live = mapRunRef.current;
+    if (!live || live.status !== "exploring") return;
+    settledRef.current = true;
+    retiredRef.current = true;
+    // 会场里花的银子当场实扣，暂离后在外头不会多花一遍（Devin Review #993）
+    const spent = isGameEpochStale(mountEpochRef.current) ? 0 : pauseVenueRun(mapDistrictKey, live, { currentWorld, fallbackTime: currentTime });
+    echo(`暂离${live.displayName || live.districtKey}`);
+    addLog?.([{ t: "sys", text: `暂离${live.displayName || live.districtKey}，进度留在「${live.current}」，随时可再进${spent > 0 ? `；会场里花的 ${spent} 两已从钱袋扣下` : ""}。` }]);
+    mapRunRef.current = null;
+    onClose?.();
+  };
+
+  // 副本三栏外壳：进了内层（探索或交手）就把左右栏交给外壳，动作仍走本屏处理器；离开或结算即交还
+  // 本屏自己记一份「外壳已接管」（不订阅外壳存储：屏幕测试按纯函数渲染，不挂 React 调度器）
+  const [shellOpen, setShellOpen] = useState(false);
+  const inInnerRun = Boolean(mapRun && (mapRun.status === "exploring" || mapRun.status === "combat"));
+  const shellActionsRef = useRef({});
+  shellActionsRef.current = {
+    onMove: (dir) => handleMapMove(dir), onAction: (label) => handleMapAction(label), onText: (t) => handleMapText(t),
+    onEntity: (e) => handleMapEntity(e), onRetreat: () => handleMapRetreat(), onPause: () => handlePause(),
+  };
+  useEffect(() => {
+    if (!inInnerRun) { closeDungeonShell(); setShellOpen(false); return undefined; }
+    const relay = Object.fromEntries(Object.keys(shellActionsRef.current).map((k) => [k, (...args) => shellActionsRef.current[k]?.(...args)]));
+    openDungeonShell({ building, actions: relay });
+    setShellOpen(true);
+    return () => closeDungeonShell();
+  }, [inInnerRun, mapRun?.runId]);
+  useEffect(() => { updateDungeonShell({ busy: narrating }); }, [narrating]);
+
   const handleHeaderClose = () => {
     if (mapRun) {
       // 页眉「撤出」与地图栏「撤回外城」同一条路：同样落出宫那一笔
@@ -442,18 +481,23 @@ export default function DungeonScreen({
   const daysLeft = currentWorld ? Math.max(0, (currentWorld.expiresAtDay ?? currentDay + 7) - currentDay) : 7;
 
   const sceneArt = mapRun ? sceneArtFor(building?.dungeonId, curMapRoom) : sceneArtFor(building?.dungeonId, { isAnchor: true });
-  const envLabel = curMapRoom?.envTag || "";
+  const envLabel = /[\u4e00-\u9fff]/.test(curMapRoom?.envTag || "") ? curMapRoom.envTag : "";
   const exploring = Boolean(mapRun && (mapRun.status === "exploring" || mapRun.status === "combat"));
 
   return (
-    <Overlay onClose={handleHeaderClose} inline={inline}>
+    <Overlay onClose={exploring && shellOpen ? () => {} : handleHeaderClose} inline={inline}>
       <div className="dungeon-cohab" data-world-v={worldVersion}>
         <div className="dungeon-cohab-head">
           <span className="dungeon-cohab-name">{building?.name || run.dungeonName}</span>
-          <button type="button" className="dungeon-cohab-close" onClick={handleHeaderClose}>
-            {mapRun?.status === "exploring" ? "撤出地宫" : "× 关闭"}
-          </button>
+          {/* 外壳接管时退出只走右栏顶的开关（带后果确认），中栏不再放第二个不确认的出口 */}
+          {!(exploring && shellOpen) && (
+            <button type="button" className="dungeon-cohab-close" onClick={handleHeaderClose}>
+              {mapRun?.status === "exploring" ? "撤出地宫" : "× 关闭"}
+            </button>
+          )}
         </div>
+        {!(exploring && shellOpen) && (
+          <>
         <SceneBanner
           art={sceneArt}
           title={mapRun ? mapRun.current : building?.name || run.dungeonName}
@@ -479,8 +523,16 @@ export default function DungeonScreen({
           )}
         </div>
 
+          </>
+        )}
         {mapRun ? (
-          exploring ? (
+          exploring && shellOpen ? (
+            // 外壳接管时中栏只留一行所在与说书状态：地图、出口、可行之事都在左右栏
+            <div className="dungeon-cohab-tools" data-part="shell-slim">
+              <span>{mapRun.displayName || mapRun.districtKey} · {mapRun.current} · 第 {mapRun.step} 步</span>
+              {narrating && <span className="dungeon-cohab-busy" role="status">江湖说书人落笔中…</span>}
+            </div>
+          ) : exploring ? (
             <>
               <div className="dungeon-cohab-tools">
                 {mapRun.map?.gridSize && (
@@ -558,7 +610,8 @@ export default function DungeonScreen({
                     继续上次进度（{savedActiveRun.current}）
                   </button>
                 )}
-                {(currentWorld?.unlockedEntries || [currentWorld?.map?.anchor]).filter(Boolean).map((entryName) => (
+                {/* 会场有暂离着的一趟时只给「继续」：另开一趟会把挂着的所得冲掉 */}
+                {!pausedHere && (currentWorld?.unlockedEntries || [currentWorld?.map?.anchor]).filter(Boolean).map((entryName) => (
                   <button
                     key={entryName}
                     type="button"
@@ -635,6 +688,8 @@ export default function DungeonScreen({
   );
 }
 
+// 副本三栏外壳随地宫屏同一懒加载入口出门（门面只开 loadScreen/loadRoster 两个声明入口）。
+export { DungeonLeftColumn as DungeonShellLeft, DungeonRightColumn as DungeonShellRight } from "../shell/DungeonShell.jsx";
 // 切片 3：盛事仪程界面随地宫屏同一懒加载入口出门（门面只开 loadScreen/loadRoster 两个声明入口）。
 export { CeremonyScreen as CeremonyHost } from "./ceremony/CeremonyScreen.jsx";
 // 切片 2：组织者 8+3 维后台同走这一入口。

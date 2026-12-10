@@ -205,6 +205,18 @@ export function ensureDungeonWorld(districtKey, prevWorld, {
 }
 
 /**
+ * 续上旧图那一趟（会场按日换代后）时不并图上进度，但会场「当天散集、次日换一张图」的到期仍要落到新图上：
+ * 否则新图沿用开图时给的七天寿命，第二天进去还是昨天那张（Devin Review，PR 993）。非会场原样返回。
+ */
+export function stampFairExpiry(world, runState, { time = 0 } = {}) {
+  if (!world || !runState) return world;
+  const isFair = runState.districtKey && (DUNGEON_DISTRICTS_ALL[runState.districtKey]?.kind === "marketFair");
+  if (!isFair) return world;
+  const due = getGameDayFromTime(time) + 1;
+  return (world.expiresAtDay ?? Infinity) <= due ? world : { ...world, expiresAtDay: due };
+}
+
+/**
  * 出宫/结算时把 runState 变更写回 7 天持久化世界，并顺延未通关周期至出宫后 7 天。
  */
 export function syncDungeonWorld(world, runState, { time = 0 } = {}) {
@@ -1145,7 +1157,7 @@ const OPTIONAL_RUN_KEYS = [
   "charMoney", "spentMoney", "playerFlags", "playerSkills", "playerInv",
   "learnedSkills", "unlockedCards", "divineFlags", "recruitedAdvIds", "usedItems",
   "activeBattle", "bossDefeated", "victoryNotes",
-  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId", "enteredAt",
+  "marketChampion", "pearlFed", "favorDeltas", "peddlerBought", "runId", "enteredAt", "worldSeed",
 ];
 
 export function deserializeMapRun(data) {

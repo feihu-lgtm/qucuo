@@ -139,7 +139,11 @@ function FogGrid({ runState, theme }) {
 // 地宫共屏（主聊天框融合）：showInput=false 时不出独立小输入框（打字走主聊天框底部输入栏），
 // showMap 控迷雾平面图展开收起，showDesc=false 时房间描写交给正文流；onEntity 让人物/物品芯片可点（交谈 / 拾取）；
 // busy 时（说书人落笔中）按钮置灰防连点。缺省值保持旧契约。
-export default function DungeonMapPanel({ room, runState, onMove, onAction, onText, onEntity, showInput = true, showMap = true, showDesc = true, busy = false }) {
+// sections：副本三栏外壳把一块面板拆到两栏——"map" 只出房名、迷雾图与出口（左栏），
+// "events" 只出房内人物物品、可行之事与机关谜题（右栏事件段）；缺省 "all" 维持旧契约顺序。
+export default function DungeonMapPanel({ room, runState, onMove, onAction, onText, onEntity, showInput = true, showMap = true, showDesc = true, busy = false, sections = "all" }) {
+  const mapPart = sections !== "events";
+  const eventPart = sections !== "map";
   const seqBufRef = useRef([]);
   const puzzleKey = `${runState?.current}|${runState?.activePuzzle?.instance?.type || ""}`;
   useEffect(() => { seqBufRef.current = []; }, [puzzleKey]);
@@ -163,7 +167,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
   return (
     <div className="dungeon-map-panel">
       {/* 1. 房名 */}
-      <div data-part="room-name" className="dungeon-map-room-name">
+      {mapPart && <div data-part="room-name" className="dungeon-map-room-name">
         {room?.name || "无名之室"}
         {room?.isTreasure && <span className="dungeon-map-chip dungeon-map-chip-head">✦ 藏宝</span>}
         {room?.isExit && (
@@ -172,11 +176,12 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
           </span>
         )}
         {room?.isCheckpoint && <span className="dungeon-map-chip dungeon-map-chip-head">◈ 检点</span>}
-        {room?.envTag && <span className="dungeon-map-chip dungeon-map-chip-head">{room.envTag}</span>}
-      </div>
+        {/* envTag 多是机关规则的内部键（baitaPrayerWheel 之类），只有写成中文的才给玩家看 */}
+        {/[\u4e00-\u9fff]/.test(room?.envTag || "") && <span className="dungeon-map-chip dungeon-map-chip-head">{room.envTag}</span>}
+      </div>}
 
       {/* 13x13 迷雾平面图（无 data-part，不影响现有契约顺序） */}
-      {isGrid && showMap && <FogGrid runState={runState} theme={theme} />}
+      {mapPart && isGrid && showMap && <FogGrid runState={runState} theme={theme} />}
 
       {/* 2. 描述 */}
       {showDesc && (
@@ -186,7 +191,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       )}
 
       {/* 3. 房内实体：人物 / 地面物品 */}
-      {(npcs.length > 0 || loot.length > 0) && (
+      {eventPart && (npcs.length > 0 || loot.length > 0) && (
         <div data-part="room-entities" className="dungeon-map-entities">
           {npcs.length > 0 && (
             <div className="dungeon-map-entity-group">
@@ -208,7 +213,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       )}
 
       {/* 4. 六向按钮：有出口的亮，无出口的暗置；大平面未探之地显示 ??? */}
-      <div data-part="room-exits" className={options.length > 0 ? "dungeon-map-exits" : "dungeon-map-exits-end"}>
+      {mapPart && <div data-part="room-exits" className={options.length > 0 ? "dungeon-map-exits" : "dungeon-map-exits-end"}>
         <div className="dungeon-map-label">出口</div>
         <div className="dungeon-map-flexrow">
           {DIR_KEYS.map(dir => {
@@ -237,10 +242,10 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
             );
           })}
         </div>
-      </div>
+      </div>}
 
       {/* 5. 房间事件动作按钮 */}
-      {options.length > 0 && (
+      {eventPart && options.length > 0 && (
         <div data-part="room-actions" className="dungeon-map-actions">
           <div className="dungeon-map-label">可行之事</div>
           <div className="dungeon-map-flexrow">
@@ -254,7 +259,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       )}
 
       {/* 5b. 谜题交互面板：按钮与打字同口径——点击即把同样文本喂给 onText → parseIntent */}
-      {runState?.activePuzzle?.instance && runState.activePuzzle.room === runState.current && (
+      {eventPart && runState?.activePuzzle?.instance && runState.activePuzzle.room === runState.current && (
         <div data-part="puzzle-panel" className="dungeon-map-actions">
           <div className="dungeon-map-label">机关谜题</div>
           <div className="dungeon-map-flexrow">
@@ -305,7 +310,7 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       )}
 
       {/* 底栏：runState 摘要（可选） */}
-      {runState && (
+      {sections === "all" && runState && (
         <div data-part="run-state" className="dungeon-map-runstate">
           {`第 ${runState.step ?? 0} 步`}{runState.hp != null && ` · 气血 ${Array.isArray(runState.hp) ? runState.hp[0] : runState.hp}`}
           {Array.isArray(runState.loot) && runState.loot.length > 0 && ` · 得物 ${runState.loot.length} 件`}

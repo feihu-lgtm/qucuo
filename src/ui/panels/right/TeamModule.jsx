@@ -14,7 +14,10 @@ const STATION_SPOTS = Object.keys(INNER_MAP).flatMap((d) => [
   ...getPublicInnerRoomNames(d).map((r) => ({ district: d, roomId: r, roomName: r, label: `${d}·${r}` })),
 ]);
 
-export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, inv = [], room = null, onCompanionEquip }) {
+// dungeonLock（副本三栏外壳传入的只读锁）：副本里不许派人留守（派出去就召不回来）；交手中换人、给同伴换装也锁住。
+export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, inv = [], room = null, onCompanionEquip, dungeonLock = null }) {
+  const combatLock = Boolean(dungeonLock?.inCombat);
+  const stationLock = Boolean(dungeonLock?.active);
   const [gearOpen, setGearOpen] = useState(null); // 展开装备三槽的队友 key（同一时刻只展开一位）
   if (!unlockedCompanions(companionState).length) return null;
   // 队伍栏：已解锁的队友都列出来，点头像换出战（单槽互斥）。
@@ -45,7 +48,8 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
           <div className="team-row">
             {/* 换出战：点整行左侧区域 */}
             <div
-              onClick={() => onSwitchCompanion?.(isOn ? null : slot.key)}
+              onClick={() => !combatLock && onSwitchCompanion?.(isOn ? null : slot.key)}
+              data-locked={combatLock || undefined}
               title={isOn ? "点一下换下出战位" : stationedAt ? `${slot.label}留守在${stationedAt.roomName || stationedAt.district}，先去接回来` : `换 ${slot.label} 出战`} className="team-portrait-card" data-on={Boolean(isOn)}
             >
               <NpcAvatar name={slot.label} size="md" dim={!isOn && Boolean(stationedAt)} />
@@ -72,7 +76,8 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
                   const spot = STATION_SPOTS.find((s) => s.district === district && s.roomId === roomId);
                   if (spot) onStationCompanion(slot.key, spot);
                 }}
-                title="随行在侧，或留守在某处"
+                title={stationLock ? "副本里派不了人留守" : "随行在侧，或留守在某处"}
+                disabled={stationLock}
                 className="team-station-select"
               >
                 <option value="">{stationedAt ? "唤回随行" : "随行"}</option>
@@ -94,7 +99,7 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
             )}
           </div>
           {gearOpen === slot.key && onCompanionEquip && (
-            <CompanionGearPanel companionKey={slot.key} name={slot.label} inv={inv} blocked={awayNote}
+            <CompanionGearPanel companionKey={slot.key} name={slot.label} inv={inv} blocked={combatLock ? "交手中换不了行头。" : awayNote}
               equipment={companionEquipmentOf(companionState[slot.key]?.data)} onEquip={onCompanionEquip} />
           )}
           </React.Fragment>

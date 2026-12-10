@@ -1,0 +1,72 @@
+/* 副本三栏外壳：夜色精修色板，平面色与细线，圆角只 0 / 2px，颜色只取 tokens（画布原型「曲措 · 副本整备区」）。
+   朱红只给主行动、当前所在与未读；去处名与签入标签用金，交手中的封存印斜六度只出现一次。 */
+.dsh-col { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.dsh-left { gap: 12px; padding: 12px; overflow-y: auto; }
+.dsh-left-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dsh-cell { margin: 0; color: var(--text); font-size: var(--fs-md); letter-spacing: var(--ls-wide); }
+.dsh-kind { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-group { display: flex; flex-direction: column; gap: 6px; }
+.dsh-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.dsh-people { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dsh-person { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-item); }
+.dsh-person-name { color: var(--gold); font-size: var(--fs-sm); }
+.dsh-person[data-hostile] .dsh-person-name { color: var(--danger-text); }
+.dsh-person-tag { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-person-checkin { margin-left: auto; color: var(--gold-bright); font-size: var(--fs-2xs); }
+.dsh-empty, .dsh-note { margin: 0; color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-map .dungeon-map-panel { padding: 0; }
+.dsh-map[data-locked] { opacity: 0.6; }
+
+.dsh-right { min-height: 0; }
+.dsh-switch { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: var(--bg-deep); border-bottom: 1px solid var(--border); }
+.dsh-switch-row { display: flex; align-items: center; gap: 8px; }
+.dsh-switch-cur { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-switch-name { color: var(--gold); font-size: var(--fs-base); letter-spacing: var(--ls-wide); }
+.dsh-switch-exit {
+  margin-left: auto; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 2px;
+  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.dsh-switch-exit:hover { background: var(--bg-raise); }
+.dsh-switch-exit:disabled { border-style: dashed; border-color: var(--border); color: var(--text-dim); cursor: not-allowed; }
+.dsh-switch-note { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-switch-note[data-warn] { color: var(--danger-text); }
+
+.dsh-gear { border-bottom: 1px solid var(--hairline); }
+.dsh-gear-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 0;
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.dsh-gear-toggle:hover { background: var(--bg-raise); }
+.dsh-gear-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: var(--ls-wide); }
+.dsh-gear-summary { overflow: hidden; color: var(--text); font-size: var(--fs-xs); white-space: nowrap; text-overflow: ellipsis; }
+.dsh-gear-more { margin-left: auto; color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-gear-body { max-height: 45vh; overflow-y: auto; padding: 0 12px 12px; }
+.dsh-seal {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border: 1px solid var(--danger-text); border-radius: 2px; color: var(--danger-text); font-size: var(--fs-xs); transform: rotate(-6deg);
+}
+.dsh-seal-note { margin: 0 0 8px; color: var(--note); font-family: var(--font-note); font-size: var(--fs-sm); }
+
+.dsh-events { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; padding: 12px; }
+.dsh-events-head { display: flex; align-items: baseline; gap: 8px; }
+.dsh-events-title { color: var(--text); font-size: var(--fs-base); }
+.dsh-events-sub { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dsh-gauges { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dsh-gauge { display: grid; grid-template-columns: 6em 1fr auto; align-items: center; gap: 8px; font-size: var(--fs-xs); }
+.dsh-gauge-name { color: var(--text-sub); }
+.dsh-gauge-bar { width: 100%; height: 6px; }
+.dsh-gauge-val { color: var(--text); font-variant-numeric: tabular-nums; }
+.dsh-events .dungeon-map-panel { padding: 0; }
+
+.dsh-exit-lines { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
+.dsh-exit-line { display: grid; grid-template-columns: 5em 1fr; gap: 12px; }
+.dsh-exit-line dt { color: var(--text-sub); font-size: var(--fs-sm); }
+.dsh-exit-line dd { margin: 0; color: var(--text); font-size: var(--fs-sm); }
+.dsh-exit-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dsh-btn {
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 2px;
+  background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.dsh-btn:hover { background: var(--bg-raise); }
+.dsh-btn[data-primary] { border-color: var(--accent); color: var(--accent); }
+.dsh-btn:focus-visible, .dsh-switch-exit:focus-visible, .dsh-gear-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

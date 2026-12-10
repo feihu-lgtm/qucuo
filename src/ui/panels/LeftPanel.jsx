@@ -13,6 +13,7 @@ import NpcsModule from "./left/NpcsModule.jsx";
 import MapModule, { OuterMapModule, InnerMapModule } from "./left/MapModule.jsx";
 import { THEME_VARS } from "../../utils/theme.js";
 import { KitchenLeftColumn } from "./kitchen/KitchenColumns.jsx";
+import { DungeonLeftColumn } from "./dungeon/DungeonColumns.jsx";
 
 const MODULES = {
   location: LocationModule,
@@ -64,6 +65,8 @@ export default function LeftPanel(props) {
         data-mobile="true"
       >
         {/* 驻灶营业时手机端同样多一面「食客」：选客后切到侠客栏「灶台」上菜（Review 修：原先手机端没有选客入口） */}
+        {/* 进了副本：左栏换成当前同处 / 随行同伴与副本小地图，外层人与大地图一概不出 */}
+        <DungeonLeftColumn>
         <KitchenLeftColumn handlers={kitchenHandlers}>
           <div className="mobile-left-scroll">
             {scrollIds.filter(isModuleVisible).map(id => (
@@ -76,6 +79,7 @@ export default function LeftPanel(props) {
             ))}
           </div>
         </KitchenLeftColumn>
+        </DungeonLeftColumn>
       </div>
     );
   }
@@ -85,10 +89,12 @@ export default function LeftPanel(props) {
       className="left-panel-col"
       data-mobile={Boolean(isMobile)}
     >
-      <KitchenLeftColumn handlers={kitchenHandlers}>
-        <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
-          renderModule={renderModule} isModuleVisible={isModuleVisible} />
-      </KitchenLeftColumn>
+      <DungeonLeftColumn>
+        <KitchenLeftColumn handlers={kitchenHandlers}>
+          <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
+            renderModule={renderModule} isModuleVisible={isModuleVisible} />
+        </KitchenLeftColumn>
+      </DungeonLeftColumn>
     </div>
   );
 }
