@@ -11,6 +11,7 @@
 import { factionRepOf } from "../economy/factionRep.js";
 import { defectedFlag } from "../character/factionEntry.js";
 import { ensureNpcCombatData } from "../npc/npcGeneration.js";
+import { isInDungeonSession } from "../npc/dungeonOccupancy.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 export const AMBUSH_SQUADS = [
@@ -163,6 +164,7 @@ const ambushOf = (squad) => ({ npc: ensureNpcCombatData({ ...squad.member }), te
 // 只写了 at/复合 places 的据点锁 squad 不参与大地图掷骰。
 // 纯判定便于测试：rng 可注入；命中返回伏击成员 NPC 或 null。
 export function pickAmbusher(state, rng = seededRand(Math.floor((state.time || 0) / 24), state.room?.name || "")) {
+  if (isInDungeonSession(state)) return null;
   for (const squad of AMBUSH_SQUADS) {
     if (!isHostile(state, squad)) continue;
     const chance = squad.places?.[state.room?.name] ?? (squad.at ? null : squad.chance);
@@ -175,6 +177,7 @@ export function pickAmbusher(state, rng = seededRand(Math.floor((state.time || 0
 // 内层房判定：places 的「据点·内层房」复合键，或 at:{district,inner} 单点登记。
 // 踏进指定房间才判定，不随大地图移动掷骰。
 export function pickRoomAmbusher(state, rng = seededRand(Math.floor((state.time || 0) / 24), `${state.room?.name || ""}/${state.innerRoomName || ""}`)) {
+  if (isInDungeonSession(state)) return null;
   const district = state.room?.name;
   const placeKey = `${district}·${state.innerRoomName}`;
   for (const squad of AMBUSH_SQUADS) {

@@ -408,6 +408,7 @@ export function useDuel({
         captureUndo();
         applyResult(featureCtx(), borrowMarkResult(scene.active, cand.name, rollBorrow(scene.active, cand.name, cand.odds) ? "won" : "failed"));
       } else if (choice === CRIME_CHOICES.BORROW_TALK && cand.status === "failed") {
+        captureUndo();
         setActivePersuasion({
           kind: "borrowBlade", questId: "borrowBlade", flag: `${scene.active.id}:${cand.name}`,
           crimeId: scene.active.id, helper: cand.name, persuade: borrowPersuadeSpec(state, scene.active, cand.name),

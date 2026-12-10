@@ -11,7 +11,7 @@ import {
 } from "../../../store/sessionUiStore.js";
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 import { NPC_ART } from "../../../domain/data/art/artManifest.js";
-import { RENDER_TEXT_BUDGET, capGroupsByText, createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText, repeatStack } from "./feedModel.js";
+import { RENDER_TEXT_BUDGET, capGroupsByText, createArrivalMarker, createClockMarker, createMapNoteFilter, foldFailedRuns, groupReplies, isRuleHint, ledgerText, repeatStack, rumorLine } from "./feedModel.js";
 import AnnoteBlock, { annoteCount } from "./AnnoteBlock.jsx";
 import ArtImage from "../../components/ArtImage.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
@@ -495,7 +495,7 @@ export default function NarrativeLogFeed({
                   // 立绘只包住细看那一回合：同组后面换了回合（切磋、搭话接在后头）的行回到版心左边界。
                   let lookRowCount = units.length;
                   const rows = units.map((unit, ri) => {
-                  const multi = unit.kind === "ledger" || unit.kind === "settle" || unit.kind === "swap";
+                  const multi = unit.kind === "ledger" || unit.kind === "settle" || unit.kind === "swap" || unit.kind === "rumor";
                   const entry = multi ? unit.entries[0] : unit.entry;
                   const entryTurn = typeof entry?.turn === "number" ? entry.turn : null;
                   const turnChanged = entryTurn !== null && trackedTurn !== null && entryTurn !== trackedTurn;
@@ -515,7 +515,14 @@ export default function NarrativeLogFeed({
                           <TimeBadge entry={entry} mark={dividerMark} />
                         </div>
                       )}
-                      {unit.kind === "ledger"
+                      {unit.kind === "rumor"
+                        ? (
+                          <div className="log-entry log-rumor-line">
+                            <span className="log-rumor-text">{rumorLine(unit.entries)}</span>
+                            <button type="button" className="log-inline-link" onClick={openJournal}>详见卷宗</button>
+                          </div>
+                        )
+                        : unit.kind === "ledger"
                         ? <LedgerRow entries={unit.entries} />
                         : unit.kind === "swap"
                           ? (

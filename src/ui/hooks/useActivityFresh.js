@@ -19,7 +19,8 @@ export function useActivityFresh() {
     () => activityEntriesAt({ room, innerRoomName, varTree, paomaFestival, dungeonEnabled: dungeonPlugin.enabled }),
     [room, innerRoomName, varTree, paomaFestival],
   );
-  const quests = useMemo(() => questSignatures(questProgress), [questProgress]);
+  const inv = useGameStore((s) => s.inv);
+  const quests = useMemo(() => questSignatures(questProgress, inv), [questProgress, inv]);
   return useMemo(() => {
     const known = new Set(seen);
     const freshEntryKeys = entries.filter((e) => !known.has(e.key)).map((e) => e.key);

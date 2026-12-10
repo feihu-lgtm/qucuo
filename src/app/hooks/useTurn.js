@@ -27,7 +27,7 @@ import { settleInBackground } from "./settleBackfill.js";
 import { lookInBackground } from "./lookBackfill.js";
 import { startRoadResolution } from "./roadResolutionBackfill.js";
 import { lookNpcInBackground } from "./npcLookBackfill.js";
-import { companionChatterTick } from "../../features/npc/companionChatter.js";
+import { chatterLogText, chatterNoteText, companionChatterTick } from "../../features/npc/companionChatter.js";
 import { askStoryteller } from "../../engine/ports/storyteller.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { addTurnError, applySquareOps, clearActiveTraceId, featureCtx as runtimeCtx, registerRuntime, setActiveTraceId } from "../runtime/gameRuntime.js";
@@ -333,8 +333,9 @@ export function useTurn({
           // 读档永久对不上）；纯嘴皮子无账可落，随时照写不进尾巴。
           const hasOutcome = c.outcome && (c.outcome.bondDelta || c.outcome.ledgerNote || c.outcome.transfer);
           const writeLines = () => {
-            addLog(c.lines.map((l) => ({ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, l.speaker)}：「${l.text}」` })));
-            for (const l of c.lines) jotNote({ text: `${l.speaker}见状说道：“${l.text}”`, owner: [l.speaker] });
+            // 「」只装人话：兽形、机括同伴与括起来的动作落成叙述（chatterLogText）
+            addLog(c.lines.map((l) => ({ t: "desc", text: `  ${chatterLogText(displayNameOf(gameStore.getState().companionState, l.speaker), l.text, l.voice)}` })));
+            for (const l of c.lines) jotNote({ text: chatterNoteText(l.speaker, l.text, l.voice), owner: [l.speaker] });
           };
           if (!hasOutcome) { later(writeLines); return; }
           const applyOutcome = () => {
@@ -350,8 +351,8 @@ export function useTurn({
           return;
         }
         later(() => {
-          addLog([{ t: "desc", text: `  ${displayNameOf(gameStore.getState().companionState, c.speaker)}：「${c.line}」` }]);
-          jotNote({ text: `${c.speaker}见状说道：“${c.line}”`, owner: [c.speaker] });
+          addLog([{ t: "desc", text: `  ${chatterLogText(displayNameOf(gameStore.getState().companionState, c.speaker), c.line, c.voice)}` }]);
+          jotNote({ text: chatterNoteText(c.speaker, c.line, c.voice), owner: [c.speaker] });
         });
       }).catch(() => {});
     }

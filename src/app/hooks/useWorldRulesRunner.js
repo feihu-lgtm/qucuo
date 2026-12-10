@@ -67,6 +67,7 @@ import { applyResult } from "../../features/run.js";
 import { recordWorldChronicle } from "../../engine/ports/recallBlock.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { gameActions, gameStore, subscribeGameReplaced } from "../../store/gameStore.js";
+import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { npcPairVignetteRule } from "../../domain/rules/livingWorld/npcPairInteraction.js";
 
 
@@ -180,6 +181,7 @@ export function useWorldRulesRunner({
         getState: () => ({
           ...gameStore.getState(),
           importedVer: importedRegistry.getImportedRevision(),
+          dungeonShell: sessionUiStore.getState().dungeonShell ?? null,
         }),
         ctx: {
           importedRegistry,
@@ -219,6 +221,9 @@ export function useWorldRulesRunner({
       if (!replacedRef.current) worldRulesRunnerRef.current.check();
     });
     const unsubscribeStore = gameStore.subscribe(scheduler.schedule);
+    const unsubscribeSessionUi = sessionUiStore.subscribe((next, prev) => {
+      if (next.dungeonShell !== prev.dungeonShell) scheduler.schedule();
+    });
     const unsubscribeImported = importedRegistry.subscribeImported(scheduler.schedule);
     const unsubscribeReplaced = subscribeGameReplaced(() => {
       worldRulesRunnerRef.current.reset();
@@ -228,6 +233,7 @@ export function useWorldRulesRunner({
     scheduler.schedule();
     return () => {
       unsubscribeStore();
+      unsubscribeSessionUi();
       unsubscribeReplaced();
       unsubscribeImported();
       scheduler.dispose();

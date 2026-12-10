@@ -7,6 +7,7 @@
 import React, { useLayoutEffect, useState } from "react";
 import { QUCUO_SHOPS, hasOcShop } from "../../domain/data/shops/qucuoShops.js";
 import { recipeNameOfItem } from "../../domain/data/items/catalogOps.js";
+import { buildItemMenuFacts } from "../../domain/rules/economy/itemInspectFact.js";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
 import {
   beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
@@ -63,6 +64,7 @@ export default function ItemActionMenu({
   const isRecipeScroll = !!recipeNameOfItem(item);
   const equipped = isObj && !!item.equipped;
   const statLabel = isObj ? (item.atk != null ? `攻${item.atk}` : item.def != null ? `防${item.def}` : "") : "";
+  const menuFacts = buildItemMenuFacts(item);
 
   const merchantsHere = roomNpcs.filter(n => QUCUO_SHOPS[n.name] || hasOcShop(n.name));
 
@@ -144,11 +146,18 @@ export default function ItemActionMenu({
       <div style={{ color: quality ? undefined : "var(--accent)", fontSize: "var(--fs-base)", marginBottom: 4 }}>
         {name}{quality ? <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginLeft: 6 }}>（{quality}）</span> : null}
       </div>
-      <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 16 }}>
+      <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: menuFacts.length ? 8 : 16 }}>
         {mode === "ground" ? "地上之物"
-          : canEquip ? `${{ weapon: "兵器", armor: "护身之具", accessory: "随身饰物" }[item.category]}${statLabel ? ` · ${statLabel}` : ""}${equipped ? " · 已在身" : ""}`
+          : canEquip ? `${{ weapon: "兵器", armor: "护身之具", accessory: "随身饰物" }[item.category]}${equipped ? " · 已在身" : ""}`
           : isRecipeScroll ? "可研读菜谱" : canConsume ? "可服用之物" : "随身之物"}
       </div>
+      {menuFacts.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 3, marginBottom: 14, padding: "6px 8px", background: "rgba(0,0,0,.22)", border: "1px solid var(--border)", fontSize: "var(--fs-xs)", color: "var(--text)", lineHeight: 1.55 }}>
+          {menuFacts.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      )}
       <div className="mobile-action-grid" style={{ display: "grid", gridTemplateColumns: mode === "ground" ? "1fr 1fr" : "1fr 1fr", gap: 8 }}>
         {actions.map((a) => (
           <div key={a.key} className="mobile-action-choice" onClick={a.onClick} style={cell(a.enabled)}>

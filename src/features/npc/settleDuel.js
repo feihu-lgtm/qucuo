@@ -23,6 +23,7 @@ import { recordNemesisDuel, scarFromBattleLog, nemesisFactionOf, findNemesisEntr
 import { settleTomeDefeat, advanceTomeAmbush } from "../../domain/rules/lore/tomeAmbush.js";
 import { recordWeaponVictory } from "../../domain/rules/items/itemAwaken.js";
 import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
+import { isOutlawName } from "../../domain/data/livingWorld/outlawGroups.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
@@ -304,6 +305,7 @@ export function settleNpcDuel(state, npc, {
       if (!it?.id || it.category !== "weapon" || !it.equipped) continue;
       const next = recordWeaponVictory(ledger, it, { turn: state.time || 0, battleKey, nemesisKill: nemesisHit });
       if (next) { ledger = next; ledgerChanged = true; }
+      break;
     }
     if (ledgerChanged) {
       const ledgerFinal = ledger;
@@ -322,8 +324,12 @@ export function settleNpcDuel(state, npc, {
     const rosterPre = state.varTree?.世界?.宿敌谱 || {};
     const nemesisActive = !!(faction0 && findNemesisEntry(rosterPre, faction0, npc.name)?.status === "active");
     const verdict = lethalVerdict({ outcome, lethal, spare, nemesisActive });
+    const villainFoe = Boolean(npc.villain || npc.outlawGroup || npc.transientOutlaw || npc.hostile || isOutlawName(npc.name));
     const bookNow = working.varTree?.世界?.生死 || {};
     let bookNext = recordLethalOutcome(bookNow, npc, verdict, { turn: state.time || 0, place: state.room?.name || "", killer: verdict?.status === "dying" ? "玩家" : "" });
+    if (villainFoe && bookNext?.[npc.name]) {
+      bookNext = { ...bookNext, [npc.name]: { ...bookNext[npc.name], villain: true } };
+    }
     // WO-23C2b 假死池：dying+候选才掷签（seeded 可复现，AI 无票）——
     // 进池：谱 status=fakeDead+池账 returnAfterDay；不进：status=dead 真死。
     // 玩家文案只有死亡表象，fakeDead 真相绝不进 logs。
@@ -371,6 +377,13 @@ export function settleNpcDuel(state, npc, {
           ? `  你收住杀招——${npc.name}捡回一条命，踉跄退开。`
           : facade,
       });
+      if (villainFoe && verdict.status === "dying") {
+        const prestigeGain = Math.max(2, Math.min(8, (Number(npc.levelCap) || 1) * 2));
+        addChange(changes, working, "varTree", (prev) => applyWrite(
+          { varTree: prev || {} }, add(["世界", "威望"], prestigeGain),
+        ).state.varTree);
+        logs.push({ t: "stat", text: `  ✦ 除暴安良！江湖威望（侠名）+${prestigeGain}`, settlePart: "fame" });
+      }
       // 世界版撤下：置谱（fakeDead/dead）的同名 NPC 当场退出房间，不能活人说笑
       if (deathMark && Array.isArray(working.room?.npcs)) {
         addChange(changes, working, "room", (prev) => ({
@@ -534,6 +547,7 @@ export function settleNpcDuel(state, npc, {
   }
 
   if (outcome === "win" && npc.name && !npc.tag && spoilsOk) {
+    const villainLootFoe = Boolean(npc.villain || npc.outlawGroup || npc.transientOutlaw || isOutlawName(npc.name) || (lethal && npc.hostile));
     const pool = (npc.carriedItems || []).filter((item) => !item.stolen && !item.dropped && !(dodgeStolenItems || []).some((stolen) => stolen.id ? item.id === stolen.id || (!item.id && item.name === stolen.name) : item.name === stolen.name));
     if (pool.length) {
       const dropChance = duelDropChance(working.char.special?.气运 ?? 5);
@@ -548,6 +562,21 @@ export function settleNpcDuel(state, npc, {
         logs.push({ t: "loot", text: `✦ 一番切磋，${npc.name}的「${dropped.name}」竟落入你手（福缘所致）`, item, source: "duel", fromNpc: npc.name, settlePart: "loot" });
         grantedLoot.push({ name: item.name, quality: item.quality });
       }
+    }
+    // 击败恶徒/敌对高手（levelCap >= 2）时，若尚未掉出绿品及以上战利品，按实力档补发一件对应品阶战利品，避免全白杂物
+    const foeTier = Number(npc.levelCap) || 0;
+    const hasQualityLoot = grantedLoot.some((g) => g?.quality && g.quality !== "白");
+    if (villainLootFoe && foeTier >= 2 && !hasQualityLoot) {
+      const bonusTable = foeTier >= 4
+        ? [{ name: "寒铁护心镜", category: "armor", quality: "紫" }, { name: "百炼玄铁刃", category: "weapon", quality: "紫" }, { name: "雪参回春丹", category: "consumable", quality: "紫" }]
+        : foeTier >= 3
+          ? [{ name: "精钢短刀", category: "weapon", quality: "蓝" }, { name: "嵌银皮甲", category: "armor", quality: "蓝" }, { name: "九花玉露丸", category: "consumable", quality: "蓝" }]
+          : [{ name: "淬火匕首", category: "weapon", quality: "绿" }, { name: "牛皮护腕", category: "armor", quality: "绿" }, { name: "金疮药膏", category: "consumable", quality: "绿" }];
+      const pick = bonusTable[Math.floor(rng() * bonusTable.length)];
+      const bonusItem = makeGameItem(pick);
+      addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, bonusItem])));
+      logs.push({ t: "loot", text: `✦ 搜检${npc.name}随身行囊，得了「${bonusItem.name}」（${bonusItem.quality}）`, item: bonusItem, source: "duel", fromNpc: npc.name, settlePart: "loot" });
+      grantedLoot.push({ name: bonusItem.name, quality: bonusItem.quality });
     }
   }
 
@@ -607,7 +636,7 @@ export function settleNpcDuel(state, npc, {
     // 民间委托·惩戒 / 切磋：赢下快照里点名的那个人即算办妥（只记一次）
     for (const [id, prog] of Object.entries(state.questProgress || {})) {
       const snap = prog?.snapshot;
-      if (!prog?.active || !snap?.radiant || !["punish", "spar"].includes(snap.kind) || (prog.count || 0) >= 1) continue;
+      if (!prog?.active || !snap?.radiant || !["punish", "spar", "brawl", "collect_debt"].includes(snap.kind) || (prog.count || 0) >= 1) continue;
       if (snap.target?.name !== npc.name) continue;
       addChange(changes, working, "questProgress", (prev) => ({ ...prev, [id]: { ...prev[id], count: 1 } }));
       logs.push({ t: "sys", text: `  委托「${snap.title}」办妥，可回告示栏交差` });
