@@ -63,6 +63,8 @@ export function buildOverlayCtx({ ui, game, overlayState, autosave, actions, add
       handleRecruitNemesis: screenHandlers.handleRecruitNemesis,
       handleOcRecruit: screenHandlers.handleOcRecruit, handleRecallCompanion: screenHandlers.handleRecallCompanion,
       handleGoldenEgg: screenHandlers.handleGoldenEgg,
+      // 队友装备三槽挂在「详」菜单里（原在队伍栏就地展开）
+      handleCompanionEquip: actions.playerActionHandlers?.handleCompanionEquip,
       inspectItem: aiInspect.inspectItem, handleConsumeItem: screenHandlers.handleConsumeItem,
       handleCollectGround: screenHandlers.handleCollectGround, handleToggleEquip: screenHandlers.handleToggleEquip,
       handleInscribeWeapon,

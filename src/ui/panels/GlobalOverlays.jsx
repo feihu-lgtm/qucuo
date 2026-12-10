@@ -18,6 +18,9 @@
 // 结构：下面 entries 是一张有序条目表，每行 = {show, render}。新增浮层只需
 // 在表尾登记一行；数组顺序即 DOM 顺序（与原条件分支的书写顺序一致）。
 // 已迁到 ModalShell 的弹层同档之间靠 DOM 顺序决定上下，所以这张表的顺序不能随意调。
+import { unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
+import { companionEquipmentOf } from "../../domain/rules/companion/companionEquip.js";
+import CompanionGearSection from "./right/CompanionGearSection.jsx";
 import { Fragment, lazy, Suspense, useCallback, useMemo } from "react";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { getWorldOverview } from "../../domain/rules/livingWorld/projectWorld.js";
@@ -72,7 +75,7 @@ export default function GlobalOverlays({
   buildBugReportTurns, debugSources,
   handleNpcLook, handleNpcTalk, handleNpcGift, handleNpcDuel, handleNpcSteal, handleNpcCopyTome,
   handleNpcLearnSkill, handleNpcTrade, handleInviteCompanion, handleRecruitNemesis,
-  handleOcRecruit, handleRecallCompanion, handleGoldenEgg,
+  handleOcRecruit, handleRecallCompanion, handleGoldenEgg, handleCompanionEquip,
   inspectItem, handleConsumeItem, handleCollectGround, handleToggleEquip, handleInscribeWeapon,
   persuasionProgress, savePersuasionProgress, finishPersuasion,
   resetDuel, duelFinishHandler,
@@ -86,6 +89,10 @@ export default function GlobalOverlays({
   const rawNpcMenu = useSessionUi(s => s.activeNpcMenu);
   // 原 ui.liveNpcMenu：NPC 已离场时退回快照菜单对象
   const activeNpcMenu = rawNpcMenu ? (room.npcs.find(n => n.name === rawNpcMenu.name) || rawNpcMenu) : null;
+  // 详情菜单里的装备三槽：只给已入队的队友（房里那份可能换了 id，按名字认回队伍槽位）
+  const gearKey = activeNpcMenu?.companion || rawNpcMenu?.companion
+    ? (companionState?.[rawNpcMenu?.id]?.unlocked ? rawNpcMenu.id : unlockedCompanionKeyByName(companionState, activeNpcMenu.name))
+    : null;
   const activeItemMenu = useSessionUi(s => s.activeItemMenu);
   const characterPageTarget = useSessionUi(s => s.characterPageTarget);
   const showTutorial = useOverlay(OVERLAY.TUTORIAL);
@@ -230,6 +237,11 @@ export default function GlobalOverlays({
         nemesisActive={isActiveNemesisNpc(varTree, activeNpcMenu)}
         lethalBlockReason={nemesisLethalBlockReason({ varTree, questProgress }, activeNpcMenu)}
         sparBlockReason={ownTeamSparBlock({ companionState }, activeNpcMenu)}
+        extra={gearKey ? (
+          <CompanionGearSection companionKey={gearKey} name={activeNpcMenu.name} companionState={companionState}
+            equipment={companionEquipmentOf(companionState?.[gearKey]?.data)}
+            inv={inv} room={room} dueling={Boolean(duelingNpc)} onEquip={handleCompanionEquip} />
+        ) : null}
       />
     )},
     { show: activeItemMenu, render: () => (

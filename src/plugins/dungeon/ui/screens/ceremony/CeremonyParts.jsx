@@ -142,12 +142,13 @@ function ParticipantPanel({ view, handlers }) {
   );
 }
 
-function ArtisanPanel({ view, handlers, onKitchen }) {
+// kitchenLabel：在副本外壳里会场没有灶，按钮写成「暂离去灶台」；旧弹窗沿用原名
+function ArtisanPanel({ view, handlers, onKitchen, kitchenLabel = "去灶棚开灶（驻灶营业）" }) {
   return (
     <section className="cm-sec" aria-label="掌勺者">
       <h3 className="cm-sec-label">掌勺者 · 灶棚</h3>
       <div className="cm-line">
-        <ActionButton label="去灶棚开灶（驻灶营业）" onClick={onKitchen} primary />
+        <ActionButton label={kitchenLabel} onClick={onKitchen} primary />
         <ActionButton label="掌勺三巡" block={view.actions.banquet} onClick={() => handlers.handleBanquetRound?.(view.id)} />
       </div>
       {view.customs?.banquet.length > 0 && <p className="cm-dim">席面须上齐：{view.customs.banquet.join("、")}；缺一道扣礼数。</p>}

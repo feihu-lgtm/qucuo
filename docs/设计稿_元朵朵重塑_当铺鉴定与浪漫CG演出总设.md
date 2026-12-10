@@ -5,6 +5,8 @@
 
 ---
 
+> **C9 拍板状态（2026-12-09 已拍板）**：第五节浪漫 CG 演出文本模式已拍板采纳 **方案 A（橘海棠式典藏预制剧本）**，豁免为固定 CG 演出，并保留「典藏剧本 ⇄ 现写演绎」双轨切换（默认方案 A）。代码对照勘误见文末「七、C9 代码对照勘误清单」，C10–C12 与 X7 可直接按本稿与勘误清单推进。
+
 ## 一、元朵朵人设深度重塑：不是傻帽，是「不在乎交换价值」的真少主
 
 ### 1. 现仓基线与修正方向
@@ -67,7 +69,7 @@
 全程走 `seededRand(seed)`，零裸调 `Math.random`：
 
 - **六档品阶坐标**：`白 = 0`、`绿 = 1`、`蓝 = 2`、`紫 = 3`、`橙 = 4`、`红 = 5`。
-- **综合七维鉴定力 $S$**（范围 `0~10`，基准 `5`）：
+- **综合七维鉴定力** $S$（范围 `0~10`，基准 `5`）：
   $$S = 0.45 \times \text{气运} + 0.30 \times \text{悟性} + 0.25 \times \text{智谋}$$
 - **分布参数**：
   - 均值偏移：$\Delta\mu = (S - 5) \times 0.18 + (\text{朵朵《少主真眼》生效} ?\ 0.85 : 0)$
@@ -181,6 +183,8 @@
 
 ## 五、专属浪漫 CG 演出系统（组件架构 + 双轨文本剧本规范）
 
+> **【C9 拍板结论】采纳方案 A（橘海棠式典藏预制剧本）**：专属浪漫 CG 的典藏剧本明确豁免为固定演出，统一存放在 `src/copy/cg/<cgId>.txt` 并以 `?raw` 原样加载；界面保留 `典藏剧本 ⇄ 现写演绎` 双轨切换（默认方案 A）。方案 B（AI 现写演绎）继续严格遵守「只预制提示词、AI 写不成时退回事实行」约束。
+
 ### 1. 通用组件 `RomanticCgPlayer`（复用 `YuanDuoduoLiveStage`）
 
 新建 `src/ui/screens/cg/RomanticCgPlayer.jsx`（样式独立写进 `screens.css`，零内联 style）：
@@ -275,3 +279,36 @@
    - 补 `duoduoQuestChain.test.js`：验证一→二→三段前置门禁、三种抢婚方式落账、第三段暗示触发与 `soulmate` 状态写入。
 4. **第四期（`RomanticCgPlayer` + 双轨剧本 + 画廊）**：
    - 补 `RomanticCgPlayer.test.jsx`：验证点击推进、`heistMethod` 分支命中、典藏/现写切换、`prefersReducedMotion` 降级，全仓跑通 `npm run copy-gate`、`npm run docs-gate`、`npm run verify:fast`、`npm run build`。
+
+---
+
+## 七、C9 代码对照勘误清单
+
+> 核对基准：分支 `docs/duoduo-appraisal-romantic-cg`（commit `6e3c458`）。C10、C11、C12 与 X7 落地时以本清单为准。
+
+### 1. 文件路径与函数签名勘误
+
+| 设计稿原写法 | 代码库实际位置 / 签名 | 影响包 | 处理方式 |
+| :--- | :--- | :---: | :--- |
+| `src/ui/styles/screens.css` | `src/ui/screens/screens.css` | C10、C12 | 样式统一写进 `src/ui/screens/screens.css` |
+| `buildingRules/finance.js`（`TIGHT_SITUATIONS`） | `src/domain/rules/livingWorld/buildingRules/finance.js`（`TIGHT_SITUATIONS` 存在） | C10 | 按完整路径引入 |
+| `dailyBond.js`（`pawn_hold`） | `src/domain/rules/letters/dailyBond.js`（`pawn_hold` 存在） | C10 | 按完整路径引入 |
+| `seededRand(dayKey, district)` | `src/utils/seededRandom.js` 导出 `seededRand(dayIdx, locationName)` | C10 | 复用既有导出签名 |
+| `noPrefabPools.test.js` | 基线分支实际为 `src/tests/noPrefabNarration.test.js`（只扫 `src/features` / `src/app` / `src/engine` / `src/ui` 中的 `text: ...narration/description`） | C12 | 方案 A 剧本放 `src/copy/cg/*.txt` 按 `?raw` 引入，不触发该门禁；若后续合入 `noPrefabPools.test.js`，将 `src/copy/cg/` 登记为固定 CG 演出豁免目录 |
+| `npm run copy-gate`（`scripts/checkPromptCopy.mjs`） | 当前扫描 `src/domain/rules/prompt`、`src/engine/prompt`、`src/engine/turn/intakeTurn.js` 中的内联长文案 | C12 | `src/copy/cg/*.txt` 与 `*.prompt.txt` 天然合规，无需豁免债务表 |
+
+### 2. 既有模块与符号核对（确认存在，可直接复用）
+
+- **人物与特质**：`src/domain/data/companion/coreCompanions.js` 存在 `adv_yuanduoduo`（基线 `sevenDims` 为 `{ 根骨: 4, 悟性: 5, 体魄: 4, 魅力: 9, 智谋: 3, 身法: 5, 气运: 10 }`）；`src/domain/data/character/perks.js` 存在 `cp_duoduo_base`、`cp_duoduo_a`、`cp_duoduo_b`（`cp_duoduo_true_eye` 为新增特质）。
+- **支线与亲密**：`src/domain/data/quests/coreCompanionQuests.js` 存在 `comp_quest_yuanduoduo` 与 `seen_fake_deed_sample`；`src/domain/rules/npc/intimacy.js` 与 `src/engine/turn/resolveIntent.js` 存在 `intimacyGate`、`intimacyPromptNote`、`intimateTicketNote`、`resolveIntimateTarget`。
+- **内层地图隔离**：`src/domain/rules/map/innerMap.js` 存在 `getPublicInnerRoomNames`（当前过滤 `!rooms[n].unlockCondition && !rooms[n].privateHome`，C11 追加 `&& !rooms[n].secludedRomantic` 即可）；`src/domain/rules/npc/roam.js`、`src/domain/rules/npc/ocWander.js`、`src/domain/rules/livingWorld/streetCrime.js` 均存在。
+- **当铺与舞台 UI**：`src/ui/screens/buildings/PawnScreen.jsx`（75 行，现有 `pledge` / `redeem` 两页签，含存量内联样式，C10 扩建第三页签时须将新增/改动样式迁入 `src/ui/screens/screens.css`）；`src/ui/screens/YuanDuoduoLiveStage.jsx` 存在 `YuanDuoduoLiveStage`、`STAGE_IGNORE_SELECTOR`、`prefersReducedMotion`，C12 可直接复用；`src/domain/rules/economy/gambleStone.js` 存在。
+
+### 3. 第四节「14 据点衔接既有房间建议」勘误（C11 必看）
+
+- 14 个据点文件（`src/content/district/<据点>.js`）全部存在，但第四节表格「衔接主据点既有房间建议」一栏所列的 27 个房间名（如雪山派的 `后山雪径` / `剑坪侧道`、鱼定村的 `溪边小屋外` / `村口小径`、锦官城的 `锦江码头` / `东市深巷` 等）均为概念草案名，在当前 `src/content/district/*.js` 中并不存在。
+- C11 落地时须以各 `src/content/district/<据点>.js` 的真实房间键名作为出口衔接点（例如 `雪山派.js` 已有 `后山温泉`、`山门`、`雪山练功堂`、`内堂`、`寒玉旧剑阁` 等既有房间，新增「瑶池暖泉」时可直接评估从 `后山温泉` 延伸）。
+
+### 4. 与 X7（PR `#997`）接口对齐状态
+
+- 本稿中规划的 `sharedPerkId`、`bondTier` / `readBondTier`、`varTree.角色.<npc>.定情`、`varTree.世界.朵朵私藏`、`varTree.世界.事件录` 以及元朵朵人设字段与三段个人支线（含 `duoduoQuestChain.test.js`），已在堆叠 PR `#997`（`feat/x7-duoduo-persona-quests`）中先行落地；C10–C12 直接对齐该接口实现即可。

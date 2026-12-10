@@ -21,7 +21,7 @@ import { gateGoldenEgg } from "../../features/npc/goldenEgg.js";
 import { eggPrizePending, markEggPrizeOpen, clearEggPrizeOpen, narrateEggPrize } from "./eggBackfill.js";
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { stationCompanion, unstationCompanion } from "../../domain/rules/companion/companion.js";
-import { companionReunionLine } from "../../features/npc/companionChatter.js";
+import { chatterLogText, chatterNoteText, companionReunionLine } from "../../features/npc/companionChatter.js";
 import { askStoryteller } from "../../engine/ports/storyteller.js";
 import { toggleEquip } from "../../domain/rules/economy/equipment.js";
 import { getPresentNpcs } from "../../domain/rules/state/fields.js";
@@ -155,8 +155,8 @@ export function useScreenHandlers({
       favor: Number(cur.varTree?.角色?.[npc.name]?.好感度 ?? 0), ask: askStoryteller,
     }).then((r) => {
       if (!r || isGameEpochStale(epoch)) return;
-      addLog([{ t: "desc", text: `  ${r.speaker}：「${r.line}」` }]);
-      featureCtx().io?.jotNote?.({ text: `${r.speaker}见你回来接她，说道：“${r.line}”`, owner: [r.speaker] });
+      addLog([{ t: "desc", text: `  ${chatterLogText(r.speaker, r.line, r.voice)}` }]);
+      featureCtx().io?.jotNote?.({ text: chatterNoteText(r.speaker, r.line, r.voice, "见你回来接她，说道"), owner: [r.speaker] });
     }).catch(() => {});
   }, { feature: "npc.recallCompanion" }), [captureUndo]);
 

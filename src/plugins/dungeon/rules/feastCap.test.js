@@ -44,3 +44,27 @@ describe("FEAST-2 并发额投影", () => {
     expect(projectedRunningFeasts(ended, 0)).toBe(0);
   });
 });
+
+describe("婚丧嫁娶据点月限与已婚/主角去重", () => {
+  it("每据点 30 天内合计最多一次婚丧嫁娶（跨成亲/寿宴/白事生效）且已婚者记入 marriedNamesOf", async () => {
+    const { districtHasRecentCeremony, marriedNamesOf, protagonistHostedVariantRecently, DISTRICT_CEREMONY_COOLDOWN_DAYS } = await import("./feastCap.js");
+    const vt = {
+      世界: {
+        盛事: {
+          wedding_鱼定村_3: { status: "ended", cast: { district: "鱼定村", couple: ["阿木", "卓玛"], day: 3 } },
+          shou_黑风寨_1: { status: "ended", cast: { kind: "shou", district: "黑风寨", protagonist: "老阿雅婶", day: 1 } },
+        },
+      },
+    };
+    expect(DISTRICT_CEREMONY_COOLDOWN_DAYS).toBe(30);
+    expect(districtHasRecentCeremony(vt, "鱼定村", 9)).toBe(true);
+    expect(districtHasRecentCeremony(vt, "鱼定村", 32)).toBe(true);
+    expect(districtHasRecentCeremony(vt, "鱼定村", 33)).toBe(false);
+    expect(districtHasRecentCeremony(vt, "黑风寨", 10)).toBe(true);
+    expect(districtHasRecentCeremony(vt, "丹霞城", 10)).toBe(false);
+    expect(marriedNamesOf(vt).has("阿木")).toBe(true);
+    expect(marriedNamesOf(vt).has("卓玛")).toBe(true);
+    expect(protagonistHostedVariantRecently(vt, "shou", "老阿雅婶", 200, 360)).toBe(true);
+    expect(protagonistHostedVariantRecently(vt, "shou", "老阿雅婶", 361, 360)).toBe(false);
+  });
+});

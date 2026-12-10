@@ -87,7 +87,6 @@ export function dynamicBounties(lens, squadBook = {}, registry) {
     out.push({
       id: `dynb_${squad.id}`,
       title: `缉拿${squad.name}`,
-      desc: `${squad.name}一带流窜劫掠，官府张榜缉拿。`,
       reward: RAIDER_BOUNTY_REWARD,
       karmaBonus: RAIDER_BOUNTY_KARMA,
       origin: `来由：${squad.name}在${entry.node}一带出没`,
@@ -107,7 +106,6 @@ export function dynamicBounties(lens, squadBook = {}, registry) {
     out.push({
       id: `dynb_ev_${ev.id}`,
       title: `追查${ev.district || "邻地"}劫案`,
-      desc: "日前有劫掠伤民之事传到本地，官府悬赏追查匪踪。",
       reward: 40,
       karmaBonus: 3,
       origin: `来由：${ev.text || ev.summary || ev.kind || "劫掠传闻"}`,

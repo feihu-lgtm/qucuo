@@ -1384,3 +1384,14 @@ html[data-keyboard-open] .mobile-tab-bar {
   border-color: transparent;
   background: transparent;
 }
+/* 没切到的那一栏有新动静（右栏入口条新开、任务推进一段）：按钮右上角一粒朱砂，同来信未读点 */
+.mobile-tab-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}

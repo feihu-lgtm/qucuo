@@ -186,12 +186,12 @@ describe("队伍行布局", () => {
     const at = css.indexOf(`${sel} {`);
     return css.slice(at, css.indexOf("}", at));
   };
-  it("行可换行，名字卡留底宽，下拉框可收缩，详字钮不收缩", () => {
-    expect(rule(".team-row")).toContain("flex-wrap: wrap;");
-    expect(rule(".team-portrait-card")).toContain("flex: 1 1 9em;");
-    expect(rule(".team-portrait-card")).toContain("min-width: min(9em, 100%);");
-    expect(rule(".team-station-select")).toMatch(/flex: 1 1 6em;[\s\S]*min-width: 0;[\s\S]*max-width: 100%;/);
-    expect(rule(".team-detail-btn")).toMatch(/flex: none;[\s\S]*white-space: nowrap;/);
+  it("每行左卡右控件：名字卡可收缩不撑破，右侧下拉与「详」两格定宽对齐，下拉可截断", () => {
+    expect(rule(".team-row")).toMatch(/display: grid;[\s\S]*grid-template-columns: minmax\(0, 1fr\) auto;/);
+    expect(rule(".team-portrait-card")).toContain("min-width: 0;");
+    expect(rule(".team-row-ctrl")).toContain("grid-template-columns: 7.5em 44px;");
+    expect(rule(".team-station-select")).toMatch(/width: 100%;[\s\S]*min-width: 0;[\s\S]*text-overflow: ellipsis;/);
+    expect(rule(".team-detail-btn")).toMatch(/width: 44px;[\s\S]*height: 44px;/);
     expect(rule(".npc-ava")).toContain("flex-shrink: 0;");
   });
 });

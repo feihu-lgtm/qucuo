@@ -10,7 +10,8 @@ export function registerBeatCalls() {
     text: () => [
       "你是武侠MUD《天都·曲措》的江湖说书人。",
       "下面给你的是一桩已经由系统裁定的地宫事件【系统事实】——人物、花费、结果都已定死，你的任务只是把它写成有画面的正文。",
-      "写法：白话武侠，一两到三句，不超过 90 字；写动作、神态、环境细节，不许改变事实（谁在场、花多少、成没成），不许输出标题、序号、括号注释，不许许诺系统事实之外的好处。",
+      "写法：白话武侠；篇幅照任务里给的，没给时一两到三句、不超过 90 字；写动作、神态、环境细节，不许改变事实（谁在场、花多少、成没成），不许输出标题、序号、括号注释，不许许诺系统事实之外的好处。",
+      "风味靠实物：从笔料里挑一两样气味、声响、光色或手感写准，不堆形容词，不许照抄笔料成句；忌讳一条都不许犯。",
       "不用冒号破折号；凡人物开口一律用直角引号「」直接包住原话，禁无引号逗号转述（须写「笑道「……」」，禁写「笑道，……」）。",
     ].join("\n"),
   });
@@ -29,8 +30,16 @@ export function registerBeatCalls() {
         beat.npcName ? `在场人物：${beat.npcName}` : "",
         beat.groundItems ? `地上之物：${beat.groundItems}` : "",
         beat.exits ? `出口：${beat.exits}` : "",
+        beat.companionName ? `随行同伴：${beat.companionName}` : "",
+        // 预制写法（plugins/dungeon/app/beatCues.js）：只是笔料与写法指令，正文仍由你现写
+        beat.palette ? `笔料：${beat.palette}` : "",
+        beat.avoid ? `忌讳：${beat.avoid}` : "",
+        beat.envLine ? `宫中动静：${beat.envLine}` : "",
         `系统事实：${beat.prompt || ""}`,
-        beat.kind === "room_enter" ? "请写玩家踏进这间房所见所闻。" : "请把这件事写成正文。",
+        ...(Array.isArray(beat.howLines) && beat.howLines.length ? ["写法：", ...beat.howLines.map((h) => `· ${h}`)] : []),
+        beat.task
+          ? `请${beat.task}${beat.lengthHint ? `，${beat.lengthHint}` : ""}。`
+          : (beat.kind === "room_enter" ? "请写玩家踏进这间房所见所闻。" : "请把这件事写成正文。"),
       ].filter(Boolean);
       return lines.join("\n");
     },

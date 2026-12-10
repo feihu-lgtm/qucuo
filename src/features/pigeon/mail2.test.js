@@ -30,10 +30,10 @@ describe("来信入队", () => {
 });
 
 describe("兜底与入箱", () => {
-  it("有事由的信 AI 失败：按性情卡拼兜底，事实一字不差", () => {
+  it("有事由的信 AI 失败：只记事实行，不拼「见字如面」「亲笔」这类成句", () => {
     const line = inboundFallbackLine(base(), { npcName: "苏唐", reason: "festival", facts: { summary: "上元夜溪边放灯" } }, always);
-    expect(line).toContain("上元夜溪边放灯");
-    expect(line).toMatch(/——苏唐/);
+    expect(line).toBe("苏唐来信（节令问候）。信文没能誊出。");
+    expect(line).not.toMatch(/见字如面|亲笔|手印/);
   });
   it("入箱与线程都带 letterId 与频道；老信（无频道）照旧", () => {
     const s = base();

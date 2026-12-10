@@ -139,40 +139,41 @@
   border: 1px solid var(--border);
 }
 
-/* ui/panels/right/TeamModule.jsx（设计稿·夜色精修换装第二批） */
+/* ui/panels/right/TeamModule.jsx（队伍栏重排：每行左卡右控件，右侧两格定宽，几行的「详」上下对齐） */
 .team-portrait-card {
-  flex: 1 1 9em;
-  /* 名字卡至少留 9 字宽：下拉框按最长选项撑宽时先整枚换行，不把卡片挤成竖条 */
-  min-width: min(9em, 100%);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+  min-height: 64px;
   cursor: pointer;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: 2px;
-  border: 1px solid var(--card-border);
-  /* 出战态的淡朱红底。U3-2c 曾把原 zoneTheme.accent + "18" 换成 "var(--accent)" + "18"，
-     拼出无效的 var(--accent)18，背景整条失效；这里按 0x18≈9.4% 改回 color-mix。 */
+  /* 出战态：朱红细边 + 淡朱红底（0x18≈9.4%，见 U2-7）；不出战的在下一条换回平底细线 */
+  border: 1px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 9.4%, transparent);
 }
 .team-portrait-card[data-on="false"] {
   border: 1px solid var(--hairline);
   background: var(--bg-item);
 }
+.team-portrait-card[data-on="false"]:hover { border-color: var(--card-border); }
+.team-portrait-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.team-portrait-card[data-locked] { cursor: not-allowed; opacity: 0.7; }
 
-/* ui/panels/right/TeamModule.jsx */
 .team-detail-btn {
-  flex: none;
-  white-space: nowrap;
+  width: 44px;
+  height: 44px;
   cursor: pointer;
-  font-size: var(--fs-2xs);
+  font: inherit;
+  font-size: var(--fs-sm);
   color: var(--text-sub);
   background: var(--bg-item);
-  padding: 5px 8px;
   border-radius: 2px;
   border: 1px solid var(--card-border);
 }
 .team-detail-btn:hover { color: var(--text); border-color: var(--text-dim); }
+.team-detail-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ui/panels/right/SkillsModule.jsx */
 .skills-idle-toggle {
@@ -2335,12 +2336,18 @@
   color: var(--text-dim);
 }
 
+.team-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .team-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.team-row-ctrl {
+  display: grid;
+  grid-template-columns: 7.5em 44px;
   align-items: center;
   gap: 6px;
-  margin-bottom: 6px;
 }
 .team-icon {
   color: var(--text-dim);
@@ -2351,22 +2358,30 @@
   color: var(--accent);
 }
 .team-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 .team-card-name {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  flex-wrap: wrap;
+  min-width: 0;
   font-size: var(--fs-sm);
   color: var(--text);
 }
+.team-card-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .team-active-tag {
+  flex: none;
   font-size: var(--fs-2xs);
   color: var(--accent);
 }
 .team-stationed-tag {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: var(--fs-2xs);
   color: var(--text-dim);
 }
@@ -2376,17 +2391,24 @@
   color: var(--text-dim);
 }
 .team-station-select {
-  flex: 1 1 6em;
+  width: 100%;
+  height: 44px;
   min-width: 0;
-  max-width: 100%;
   text-overflow: ellipsis;
   background: var(--bg-item);
   border: 1px solid var(--card-border);
+  border-radius: 2px;
   color: var(--text-sub);
   font-family: inherit;
-  font-size: var(--fs-2xs);
-  padding: 3px 5px;
+  font-size: var(--fs-xs);
+  padding: 0 6px;
 }
+.team-station-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.team-station-select:disabled { opacity: 0.5; cursor: not-allowed; }
+.team-station-ph { color: var(--accent); font-size: var(--fs-xs); text-align: center; }
+
+/* 「详」菜单里的队友装备三槽（CompanionGearSection） */
+.npc-menu-gear { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 
 .narrator-crashed {
   font-size: var(--fs-xs);
@@ -3503,3 +3525,7 @@
   animation: motion-sheen 7s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) { .odds-text[data-tone="gold"] { animation: none; background-position: 50% 50%; } }
+
+/* 回合末的一行风闻（记忆账摘要）：次要色细字，「详见卷宗」走既有内联链接样式 */
+.log-rumor-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 4px; color: var(--text-dim); font-size: var(--fs-xs); }
+.log-rumor-text { color: var(--text-sub); }
