@@ -1,4 +1,5 @@
 // 首页 / 创角背景的三态循环：右下角单个「切换」按钮按 classic → sensual → yuwei → classic 顺序轮换。
+// 眼下浴池两张（classic、sensual）暂时下线，只开余味一态，见下方 BATH_CG_ENABLED。
 //   · classic：元朵朵花池清雅版（默认，start-bg.png，上面叠 YuanDuoduoLiveStage 动态层）
 //   · sensual：元朵朵花池另一版静态首图（start-bg-sensual.png）
 //   · yuwei：余味酒楼夜窗（静态底图 start-rig-yuwei/yuwei-fallback.png，上面叠 YuweiTavernLiveStage 动态层）
@@ -11,7 +12,14 @@ import { useCallback, useState } from "react";
 export const START_BG_MODE_KEY = "qucuo.startBgMode";
 // 数组顺序就是「切换」按钮的循环顺序
 export const START_BG_MODES = Object.freeze(["classic", "sensual", "yuwei"]);
-export const DEFAULT_START_BG_MODE = "classic";
+// 开局浴池两张首图（classic 元朵朵花池清雅版 + 动态层、sensual 花池另一版）暂时下线（2026-12 小狐狸钦定）：
+// 图、动态层与代码都留在仓库，只是不开启；改回 true 即恢复三态循环。
+export const BATH_CG_ENABLED = false;
+// 点「开始游戏」后的全屏开场动画（StartIntro：元朵朵花池花瓣原片）同批暂时下线：组件与视频留着，改回 true 即恢复
+export const START_INTRO_ENABLED = false;
+// 眼下开放的画面：浴池两张关着时只剩余味夜窗，「切换」按钮随之不显示
+export const ENABLED_START_BG_MODES = Object.freeze(BATH_CG_ENABLED ? START_BG_MODES : ["yuwei"]);
+export const DEFAULT_START_BG_MODE = ENABLED_START_BG_MODES[0];
 const FILE = Object.freeze({
   classic: "start-bg.png",
   sensual: "start-bg-sensual.png",
@@ -19,12 +27,13 @@ const FILE = Object.freeze({
 });
 const BASE = (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.BASE_URL) || "/";
 
-const normalize = (mode) => (START_BG_MODES.includes(mode) ? mode : DEFAULT_START_BG_MODE);
+// 读存档里的画面：只认眼下开放的（浴池关着时旧档里的 classic / sensual 一律退回余味）
+const normalize = (mode) => (ENABLED_START_BG_MODES.includes(mode) ? mode : DEFAULT_START_BG_MODE);
 
-/** 循环里的下一个画面；非法值视同默认，下一个就是 sensual */
+/** 循环里的下一个画面（只在开放的画面间轮换）；非法值视同默认 */
 export function nextStartBgMode(mode) {
-  const i = START_BG_MODES.indexOf(normalize(mode));
-  return START_BG_MODES[(i + 1) % START_BG_MODES.length];
+  const i = ENABLED_START_BG_MODES.indexOf(normalize(mode));
+  return ENABLED_START_BG_MODES[(i + 1) % ENABLED_START_BG_MODES.length];
 }
 
 export function readStartBgMode() {
@@ -37,7 +46,7 @@ export function readStartBgMode() {
 }
 
 export function writeStartBgMode(mode) {
-  if (!START_BG_MODES.includes(mode)) return false;
+  if (!ENABLED_START_BG_MODES.includes(mode)) return false;
   try {
     if (typeof window === "undefined" || !window.localStorage) return false;
     window.localStorage.setItem(START_BG_MODE_KEY, mode);
@@ -47,8 +56,9 @@ export function writeStartBgMode(mode) {
   }
 }
 
+// 指名要哪张图就给哪张（游戏内瑶池 CG 仍用 classic 首图垫底，不受首页下线影响）；不认识的名字给默认
 export function startBgUrl(mode, base = BASE) {
-  return `${base}${FILE[normalize(mode)]}`;
+  return `${base}${FILE[mode] || FILE[DEFAULT_START_BG_MODE]}`;
 }
 
 // 背景层的内联背景图（读 BASE_URL 的只能放在 JS 里；外观在 screens.css）
@@ -58,7 +68,7 @@ export const startBgStyle = (mode, base = BASE) => ({ backgroundImage: `url('${s
 export function useStartBgMode() {
   const [mode, setMode] = useState(readStartBgMode);
   const choose = useCallback((next) => {
-    if (!START_BG_MODES.includes(next)) return;
+    if (!ENABLED_START_BG_MODES.includes(next)) return;
     writeStartBgMode(next);
     setMode(next);
   }, []);

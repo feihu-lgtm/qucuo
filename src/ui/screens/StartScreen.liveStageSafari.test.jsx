@@ -8,6 +8,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import StartScreen from "./StartScreen.jsx";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import { installPreloadErrorFallback } from "../../app/preloadErrorFallback.js";
+// 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
+import { BATH_CG_ENABLED } from "./startBgMode.js";
 
 vi.mock("./YuanDuoduoLiveStage.jsx", () => {
   const err = new TypeError("Importing a module script failed.");
@@ -44,7 +46,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("Safari 无 URL 失败：按核心刷新一次，首页回退静态首图，主菜单完好可点", async () => {
+it.skipIf(!BATH_CG_ENABLED)("Safari 无 URL 失败：按核心刷新一次，首页回退静态首图，主菜单完好可点", async () => {
   const onOpenSettings = vi.fn();
   act(() => root.render(<ErrorBoundary label="程序" onReset={() => {}}><StartScreen onStart={() => {}} onLoadSlot={() => {}} onOpenSettings={onOpenSettings} onExit={() => {}} /></ErrorBoundary>));
   await waitUntil(() => reload.mock.calls.length > 0);
