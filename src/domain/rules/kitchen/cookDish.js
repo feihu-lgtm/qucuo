@@ -58,12 +58,22 @@ export function packedDishItem(entry) {
   };
 }
 
-// 菜库入库：至多 DISH_STORE_CAP 样，溢出最旧者挤出打包入囊（不丢菜）
+// 菜库入库：至多 DISH_STORE_CAP 样，溢出最旧者挤出打包入囊（不丢菜）。
+// 同名同做菜人的菜叠份数（设计稿「同名菜叠份数」，苏唐做的另算一样）：原位叠，不占新位、不挤别的菜，
+// 基础分取两锅里高的一锅，菜牌、用料、技法沿用先入库那一锅。
 export function addToDishStore(store, entry, cap = DISH_STORE_CAP) {
-  const list = [...(store || []).map(normalizeDishEntry), normalizeDishEntry(entry)];
+  const current = (store || []).map(normalizeDishEntry);
+  const incoming = normalizeDishEntry(entry);
+  const same = incoming.name ? current.findIndex((d) => d.name === incoming.name && d.by === incoming.by) : -1;
+  if (same >= 0) {
+    const held = current[same];
+    const merged = { ...held, portions: held.portions + incoming.portions, base: Math.max(held.base, incoming.base) };
+    return { store: [...current.slice(0, same), merged, ...current.slice(same + 1)], evicted: [], stacked: true };
+  }
+  const list = [...current, incoming];
   const overflow = Math.max(0, list.length - cap);
   const evicted = list.slice(0, overflow);
-  return { store: list.slice(overflow), evicted };
+  return { store: list.slice(overflow), evicted, stacked: false };
 }
 
 // 菜库份数扣减：portions-1，归零除名。找不到条目返 null。

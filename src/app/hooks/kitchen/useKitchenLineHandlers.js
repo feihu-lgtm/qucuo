@@ -8,6 +8,7 @@ import { useSnackLineHandlers } from "./useSnackLineHandlers.js";
 import { useWorkshopLineHandlers } from "./useWorkshopLineHandlers.js";
 import { useAlmanacLineHandlers } from "./useAlmanacLineHandlers.js";
 import { useChefDuelLineHandlers } from "./useChefDuelLineHandlers.js";
+import { useCookLineHandlers } from "./useCookLineHandlers.js";
 
 export function useKitchenLineHandlers(buildingHandlers) {
   const serveHandlers = useServeLineHandlers();
@@ -15,6 +16,7 @@ export function useKitchenLineHandlers(buildingHandlers) {
   const workshopHandlers = useWorkshopLineHandlers();
   const almanacHandlers = useAlmanacLineHandlers(buildingHandlers);
   const chefDuelHandlers = useChefDuelLineHandlers();
+  const cookHandlers = useCookLineHandlers();
   return useMemo(
     () =>
       mergeKitchenLineHandlers(
@@ -24,6 +26,7 @@ export function useKitchenLineHandlers(buildingHandlers) {
         workshopHandlers,
         almanacHandlers,
         chefDuelHandlers,
+        cookHandlers,
       ),
     [
       buildingHandlers,
@@ -32,6 +35,7 @@ export function useKitchenLineHandlers(buildingHandlers) {
       workshopHandlers,
       almanacHandlers,
       chefDuelHandlers,
+      cookHandlers,
     ],
   );
 }

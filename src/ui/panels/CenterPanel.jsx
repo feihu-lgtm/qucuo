@@ -28,6 +28,7 @@ import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
 import { TakeoverCenterBar, TakeoverCenterOverlay, TakeoverMobileBar, useTakeoverMode } from "./takeover/TakeoverColumns.jsx";
 import { KitchenAffairsScreen } from "../screens/kitchenAffairs/KitchenAffairsScreen.jsx";
+import { useKitchenLineHandlers } from "../../app/hooks/kitchen/useKitchenLineHandlers.js";
 import { StableScreen } from "../screens/stable/StableScreen.jsx";
 import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
 import { CeremonyHostGate, OrganizerHostGate, VenueHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
@@ -77,6 +78,8 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
     playerActionHandlers, aiInspect,
   } = handlers;
   // 灶事簿食业网页的急报「记为已阅」走既有飞鸽处理器（按写信人记已读）
+  // 起灶外壳三处（顶条、下拉面板、手机行动条）拿各线合并后的处理器，与左右栏同一份口径
+  const stoveHandlers = useKitchenLineHandlers(buildingHandlers);
   const kitchenAffairsHandlers = useMemo(() => ({ ...buildingHandlers, markLettersRead: pigeonHandlers?.markLettersRead }), [buildingHandlers, pigeonHandlers]);
 
   const char = useGameStore(s => s.char);
@@ -370,7 +373,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       {/* 切片 1·驻灶营业：开灶时江湖栏顶上多一条驻灶条，正文照常流（原生无缝，不弹窗） */}
-      {!hideNarrative && <TakeoverCenterBar ctx={{ handlers: buildingHandlers }} />}
+      {!hideNarrative && <TakeoverCenterBar ctx={{ handlers: stoveHandlers }} />}
       {/* COOK-7/8 灶事簿：溪边酒窖 / 食材袋与定星 / 请厨差事与围炉夜话（开合态在 sessionUiStore） */}
       <KitchenAffairsScreen handlers={kitchenAffairsHandlers} />
       {/* PAOMA-2 马厩面板（开合态在 sessionUiStore，动作走 buildingHandlers.handlePaomaStable） */}
@@ -389,7 +392,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       <MemoryBookView hidden={hideNarrative || centerView !== "memory"} />
       {/* 起灶统一 QZ-1.2：正文区外包一层，三栏接管时可并排第二条日志（苏唐栏）、顶部下拉面板 */}
       <div className="takeover-feed-wrap" data-hidden={feedHidden || undefined}>
-      {!feedHidden && <TakeoverCenterOverlay ctx={{ handlers: buildingHandlers }} />}
+      {!feedHidden && <TakeoverCenterOverlay ctx={{ handlers: stoveHandlers }} />}
       <NarrativeLogFeed
         hidden={hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory"} clr={clr} isDayMode={isDayMode} act={turn.act}
         excludeChannel={FeedAside ? feedAsideMode.feedChannel : null}
@@ -400,7 +403,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       />
       {FeedAside && <FeedAside />}
       </div>
-      {isMobile && !hideNarrative && <TakeoverMobileBar ctx={{ handlers: buildingHandlers }} />}
+      {isMobile && !hideNarrative && <TakeoverMobileBar ctx={{ handlers: stoveHandlers }} />}
 
       {/* 书信有自己的写信栏，主输入栏让位，免得两个输入框同屏 */}
       {centerView !== "letters" && <CenterFooterBar ui={ui} turn={turn} handlers={handlers} />}
