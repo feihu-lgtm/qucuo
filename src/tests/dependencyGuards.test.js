@@ -58,6 +58,14 @@ const ENTRY_WHITELIST = new Set([
   "store/cellarView.js",
   // ARC-5 走廊局势枢纽大地图徽章视图：纯后端视图模型先落库（工单明确禁改 JSX/CSS，前端大地图徽章接力单接线后从此名单摘掉）。
   "store/worldHubView.js",
+  // 起灶统一 QZ-0.1 契约：各线视图门面与起灶外壳登记表先落库，由起灶外壳（QZ-1.2）与各线接线后从此名单摘掉。
+  "store/kitchen/borrowView.js",
+  "store/kitchen/dishView.js",
+  "store/kitchen/serveView.js",
+  "store/kitchen/stoveSessionView.js",
+  "store/kitchen/suTangView.js",
+  "store/kitchen/workshopView.js",
+  "ui/panels/kitchen/stoveRegistry.js",
   "main.jsx",
   "debug/debug-main.jsx",
   "debug/debug-gamble.jsx",
