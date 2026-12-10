@@ -1,20 +1,63 @@
 // 小模型渠道：结构化小调用（听意、赔罪仲裁、行动识别、回合记账、心账、事实摘要、盛事风声等）
 // 可以走一条与主叙事分开的渠道——大模型写正文，免费小模型做判断题。
-// 只开放三家：智谱 GLM、OpenRouter、英伟达 NIM，三家都是 OpenAI 兼容协议。密钥与模型名都由玩家
-// 自己填，代码里不带任何默认值；渠道、密钥、模型三样缺一就整条不生效，所有小调用沿用主配置。
-// 纯数据与纯函数（各层都可引用）；三家地址与 src/infra/providers.js 由测试锁同步。
+// 开放智谱 GLM、OpenRouter、英伟达 NIM 与自定义 OpenAI 兼容四路，均走 OpenAI 兼容协议。
+// 密钥、自定义地址与模型名都由玩家自己填，代码里不带任何默认值；任一必填项缺失就整条不生效，所有小调用沿用主配置。
+// 纯数据与纯函数（各层都可引用）；三家预设地址与 src/infra/providers.js 由测试锁同步。
 export const SMALL_CHANNEL_ENDPOINTS = Object.freeze({
   zhipu: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
   nvidia: "https://integrate.api.nvidia.com/v1/chat/completions",
 });
 
-export const SMALL_CHANNEL_PROVIDERS = Object.freeze(Object.keys(SMALL_CHANNEL_ENDPOINTS));
+export const SMALL_CHANNEL_PROVIDERS = Object.freeze([
+  ...Object.keys(SMALL_CHANNEL_ENDPOINTS),
+  "custom",
+]);
+
+const NON_OPENAI_CFG_FIELDS = Object.freeze([
+  "vertexProject",
+  "vertexLocation",
+  "vertexModel",
+  "qwenMaxTokens",
+  "thinkingBudget",
+  "topK",
+]);
+
+const EMPTY_SMALL_FIELDS = Object.freeze({
+  endpoint: "",
+  apiKey: "",
+  model: "",
+  corsProxy: "",
+});
+
+function readDraftFields(ch = {}) {
+  return {
+    endpoint: String(ch?.endpoint || ""),
+    apiKey: String(ch?.apiKey || ""),
+    model: String(ch?.model || ""),
+    corsProxy: String(ch?.corsProxy || ""),
+  };
+}
+
+// 自定义 OpenAI 兼容地址规整：支持完整 /chat/completions 地址，也兼容填到 /v1 自动补 /chat/completions；
+// 其余非标准路径保持原样，避免误补出 404。
+export function normalizeSmallChannelEndpoint(raw) {
+  const url = String(raw || "").trim().replace(/\/+$/, "");
+  if (!url) return "";
+  if (url.endsWith("/chat/completions")) return url;
+  if (url.endsWith("/v1")) return `${url}/chat/completions`;
+  return url;
+}
 
 export function smallChannelOf(apiCfg) {
   const ch = apiCfg?.smallChannel || {};
+  const provider = SMALL_CHANNEL_PROVIDERS.includes(ch.provider) ? ch.provider : "";
+  const endpoint = provider === "custom"
+    ? normalizeSmallChannelEndpoint(ch.endpoint)
+    : (SMALL_CHANNEL_ENDPOINTS[provider] || "");
   return {
-    provider: SMALL_CHANNEL_PROVIDERS.includes(ch.provider) ? ch.provider : "",
+    provider,
+    endpoint,
     apiKey: String(ch.apiKey || "").trim(),
     model: String(ch.model || "").trim(),
     corsProxy: String(ch.corsProxy || "").trim(),
@@ -23,20 +66,37 @@ export function smallChannelOf(apiCfg) {
 
 export function smallChannelReady(apiCfg) {
   const ch = smallChannelOf(apiCfg);
-  return Boolean(ch.provider && ch.apiKey && ch.model);
+  return Boolean(ch.provider && ch.endpoint && ch.apiKey && ch.model);
 }
 
-// 把一次小调用的 cfg 换到小模型渠道：渠道、地址、密钥、模型整套替换，关思考；
-// 主配置里的温度、token 上限等其余参数照旧。渠道没填全时原样返回。
+// 切换小模型渠道时按渠道分存草稿并加载目标渠道草稿，避免旧渠道的 Key/Model 误打到新渠道。
+export function switchSmallChannelProvider(smallChannel, nextProvider) {
+  const cur = smallChannel || {};
+  const curProvider = SMALL_CHANNEL_PROVIDERS.includes(cur.provider) ? cur.provider : "";
+  const target = SMALL_CHANNEL_PROVIDERS.includes(nextProvider) ? nextProvider : "";
+  if (curProvider === target) return cur;
+  const drafts = { ...(cur.drafts || {}) };
+  if (curProvider) drafts[curProvider] = readDraftFields(cur);
+  const nextFields = target ? readDraftFields(drafts[target]) : { ...EMPTY_SMALL_FIELDS };
+  return {
+    provider: target,
+    ...nextFields,
+    drafts,
+  };
+}
+
+// 把一次小调用的 cfg 换到小模型渠道：渠道、地址、密钥、模型整套替换，关思考并剥离非 OpenAI 专属字段；
+// 主配置里的温度、token 上限等通用参数照旧。渠道没填全时原样返回。
 export function applySmallChannel(cfg, apiCfg = cfg) {
   if (!smallChannelReady(apiCfg)) return cfg;
   const ch = smallChannelOf(apiCfg);
-  const base = cfg || apiCfg || {};
+  const base = { ...(cfg || apiCfg || {}) };
+  for (const field of NON_OPENAI_CFG_FIELDS) delete base[field];
   return {
     ...base,
     provider: ch.provider,
     apiType: "openai",
-    endpoint: SMALL_CHANNEL_ENDPOINTS[ch.provider],
+    endpoint: ch.endpoint,
     apiKey: ch.apiKey,
     model: ch.model,
     corsProxy: ch.corsProxy || apiCfg?.corsProxy || "",

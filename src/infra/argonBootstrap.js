@@ -15,8 +15,10 @@
 // 玩家后续在设置页填口令或换 provider 都行。
 //
 // 边界（全部是"静默跳过"，绝不阻塞启动）：
-//   · 文件 404 / 网络错 / JSON 坏 / 缺 endpoint 或 model → 什么都不写；
-//   · localStorage 已有玩家配置 → 绝不覆盖（托管值只当出厂默认，玩家改过就是玩家的）。
+//   · 文件 404 / 网络错 / JSON 坏 → 什么都不写；
+//   · 公开 BYOK 模式（{} / publicByok:true / 缺 endpoint 或 model）→ 不写托管接口与模型，
+//     保持出厂留空让玩家自填；若带 defaultCorsProxy 且本地尚未配置，仅写入该默认 CORS 代理；
+//   · localStorage 已有玩家配置 → 绝不覆盖（托管值只当出厂默认，玩家改过或清空过就是玩家的）。
 import { defaultConfig, migrateProvider, saveConfig } from "./apiConfig.js";
 
 const CONFIG_KEY = "wuxia_mud_api_config";
@@ -44,14 +46,26 @@ export async function bootstrapArgonConfig() {
   } finally {
     if (timer) clearTimeout(timer);
   }
-  if (!cfg || typeof cfg !== "object") return;
-  // endpoint 和 model 是托管给的硬条件，缺了这份 json 就不算"配好了"；
-  // apiKey 允许空——口令代理没口令会 401，玩家再去设置页填。
-  if (!String(cfg.endpoint || "").trim() || !String(cfg.model || "").trim()) return;
+  if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return;
+  const defaultCorsProxy = String(cfg.defaultCorsProxy || "").trim();
+  const hasHostedModel = !cfg.publicByok
+    && Boolean(String(cfg.endpoint || "").trim())
+    && Boolean(String(cfg.model || "").trim());
+
+  if (!hasHostedModel) {
+    if (!defaultCorsProxy) return;
+    saveConfig({ ...defaultConfig(), corsProxy: defaultCorsProxy });
+    return;
+  }
+
   // 口令运行时从主站登录态取的 meow_key；json 里没有 apiKey 字段。
   let meowKey = "";
   try { meowKey = localStorage.getItem("meow_key") || ""; } catch { /* ignore */ }
-  const merged = { ...cfg, apiKey: cfg.apiKey || meowKey };
+  const merged = {
+    ...cfg,
+    apiKey: cfg.apiKey || meowKey,
+    corsProxy: String(cfg.corsProxy || defaultCorsProxy || "").trim(),
+  };
   // 先 migrateProvider 托管 json（把 provider/apiType 规整成一致的一对——比如
   // provider:"custom" 而没写 apiType 时推出 openai），再叠在 defaultConfig 上；
   // 顺序不能反：先叠默认值会让出厂 apiType("anthropic") 把托管 provider 顶掉。

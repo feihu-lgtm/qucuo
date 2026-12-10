@@ -128,4 +128,48 @@ describe("bootstrapArgonConfig", () => {
     await bootstrapArgonConfig();
     expect(store[CONFIG_KEY]).toBeUndefined();
   });
+
+  it("公开 BYOK 模式（{} 或 publicByok:true）→ 安静跳过、保持出厂留空，不写入托管 endpoint/model", async () => {
+    const store = stubStore({ meow_key: "meow-should-not-fill" });
+    stubFetchOk({});
+    await bootstrapArgonConfig();
+    expect(store[CONFIG_KEY]).toBeUndefined();
+
+    stubFetchOk({
+      publicByok: true,
+      provider: "custom",
+      endpoint: HOSTED.endpoint,
+      model: HOSTED.model,
+    });
+    await bootstrapArgonConfig();
+    expect(store[CONFIG_KEY]).toBeUndefined();
+  });
+
+  it("公开 BYOK 带 defaultCorsProxy → 仅写入默认代理，保持出厂留空；玩家清空后重启不复写", async () => {
+    const proxy = "https://argonmeow.online/cors-proxy/?url=";
+    const store = stubStore({ meow_key: "meow-ignored" });
+    stubFetchOk({ publicByok: true, defaultCorsProxy: proxy });
+    await bootstrapArgonConfig();
+    const saved = JSON.parse(store[CONFIG_KEY]);
+    expect(saved.corsProxy).toBe(proxy);
+    expect(saved.apiKey).toBe("");
+    expect(saved.endpoint).not.toBe(HOSTED.endpoint);
+    expect(saved.provider).toBe("anthropic");
+
+    // 玩家手动清空代理并保存后，再次引导绝不覆盖玩家的选择
+    const cleared = JSON.stringify({ ...saved, corsProxy: "" });
+    store[CONFIG_KEY] = cleared;
+    await bootstrapArgonConfig();
+    expect(JSON.parse(store[CONFIG_KEY]).corsProxy).toBe("");
+  });
+
+  it("托管配置带 defaultCorsProxy 且未显式写 corsProxy → 沿用 defaultCorsProxy", async () => {
+    const proxy = "https://argonmeow.online/cors-proxy/?url=";
+    const store = stubStore();
+    stubFetchOk({ ...HOSTED, defaultCorsProxy: proxy });
+    await bootstrapArgonConfig();
+    const saved = JSON.parse(store[CONFIG_KEY]);
+    expect(saved.endpoint).toBe(HOSTED.endpoint);
+    expect(saved.corsProxy).toBe(proxy);
+  });
 });

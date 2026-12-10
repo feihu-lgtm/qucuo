@@ -102,8 +102,8 @@ export function defaultConfig() {
       LOOK: "", MOVE: "", TALK_CASUAL: "", EXPLORE_ACTION: "", COMBAT: "", UNKNOWN: "",
     },
     // 小模型渠道：双调用的听意 / 判定、回合记账、风声抽取等结构化小调用改走这条独立渠道
-    //（智谱 GLM / OpenRouter / 英伟达 NIM），密钥与模型名由玩家自己填，出厂一律留空 = 沿用主配置。
-    smallChannel: { provider: "", apiKey: "", model: "", corsProxy: "" },
+    //（智谱 GLM / OpenRouter / 英伟达 NIM / 自定义 OpenAI 兼容），密钥与模型名由玩家自己填，出厂一律留空 = 沿用主配置。
+    smallChannel: { provider: "", endpoint: "", apiKey: "", model: "", corsProxy: "" },
     // 向量化记忆（可选）
     embeddingEnabled: false,
     embeddingEndpoint: "",
