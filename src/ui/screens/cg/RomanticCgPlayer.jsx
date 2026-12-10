@@ -8,9 +8,9 @@ import { layoutForViewport, stageBgVars, webglAvailable } from "../yuanStageLayo
 import { startBgStyle } from "../startBgMode.js";
 import { useViewport } from "../../hooks/useViewport.js";
 import { prefersReducedMotion } from "../../../utils/viewport.js";
-import { cgFrames, parseCgScript } from "../../../domain/rules/cg/parseCgScript.js";
 import { loadCgCopy } from "../../../copy/cg/loadCgCopy.js";
 import { writeLiveCg } from "../../../app/calls/romanticCgLive.js";
+import { cgFrames, parseCgScript } from "../../../app/calls/cgScript.js";
 import "./romanticCg.css";
 
 const LIVE_STAGES = new Set(["duoduo_yaochi"]);

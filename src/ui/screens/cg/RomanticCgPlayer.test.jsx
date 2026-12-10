@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import RomanticCgPlayer from "./RomanticCgPlayer.jsx";
-import { parseCgScript } from "../../../domain/rules/cg/parseCgScript.js";
+import { parseCgScript } from "../../../app/calls/cgScript.js";
 
 // jsdom 环境里按仓库路径直接读剧本，再交给播放器（读取器本身在 node 环境的解析测试里另测）
 const SCRIPT = parseCgScript(readFileSync(resolve(process.cwd(), "src/copy/cg/duoduo_yaochi.txt"), "utf8"));
