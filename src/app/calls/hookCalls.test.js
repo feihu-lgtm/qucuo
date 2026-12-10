@@ -11,6 +11,7 @@ import { effectBrief } from "../../domain/rules/economy/itemEffectText.js";
 import { buildSquarePrompt } from "../../domain/rules/map/mapSquares.js";
 import { buildExtractionCfg } from "../../domain/rules/prompt/structuredCallCfg.js";
 import { registerHookCalls } from "./hookCalls.js";
+import { itemTierFact } from "../../domain/data/items/tierNames.js";
 
 describe("hookCalls parity with legacy requests", () => {
   beforeEach(() => {
@@ -110,7 +111,7 @@ describe("hookCalls parity with legacy requests", () => {
         if (itemObj.def != null) statBits.push(`防御力${itemObj.def}`);
         if (itemObj.sixDim) statBits.push(Object.entries(itemObj.sixDim).map(([k, v]) => `${k}+${v}`).join("，"));
         if (itemObj.effect) { const t = effectBrief(itemObj.effect, null); if (t) statBits.push(`特效：${t}`); }
-        prompt += `，品质：${itemObj.quality}${statBits.length ? `，${statBits.join("，")}` : ""}${itemObj.desc ? `，已知描述：${itemObj.desc}` : ""}`;
+        prompt += `，品阶：${itemTierFact(itemObj)}${statBits.length ? `，${statBits.join("，")}` : ""}${itemObj.desc ? `，已知描述：${itemObj.desc}` : ""}`;
       }
       return { sys, prompt };
     };

@@ -40,9 +40,9 @@ describe("parseLocalCommand", () => {
       inv: [{ name: "长剑", category: "weapon", quality: "蓝", equipped: true }],
       skills: [{ name: "铁指功", active: true, stage: "小成", quality: "绿" }],
     });
-    expect(parseLocalCommand("背包", current, { surface: "cli" }).lines[1].text).toBe("  · [已装备] 长剑（蓝）");
+    expect(parseLocalCommand("背包", current, { surface: "cli" }).lines[1].text).toBe("  · [已装备] 长剑（其利断金）");
     expect(parseLocalCommand("武学", current, { surface: "cli" }).lines[1].text).toBe("  ▶ 铁指功·小成（绿品）");
-    expect(parseLocalCommand("装备", current, { surface: "cli" }).lines[1].text).toBe("  武器：长剑(蓝)");
+    expect(parseLocalCommand("装备", current, { surface: "cli" }).lines[1].text).toBe("  武器：长剑（其利断金）");
   });
 
   it("returns cached room look as a state result and consumes one turn", () => {
