@@ -17,7 +17,7 @@ const EXTRACTION_INTENT_LABELS = [
 // API 配置 ·「生成参数」组：温度、意图识别、双调用提取模型、任务触发、流式、思考、向量记忆。
 export default function ApiGenerationFields({
   cfg, patch, isVertex, onDetectModels: handleDetectModels, onClearMemory: handleClearMemory,
-  modelStatus, modelPickerTarget, modelErr, modelList, setModelList, memCount, onTestSmallChannel,
+  modelStatus, modelPickerTarget, modelErr, modelList, setModelList, memCount, onTestSmallChannel, onDetectSmallChannel,
 }) {
   return (
     <>
@@ -50,7 +50,7 @@ export default function ApiGenerationFields({
       <div style={{ borderTop: "1px solid var(--ink-divider-blue)", paddingTop: 12, marginTop: 12 }}>
         <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 8, lineHeight: 1.5 }}>赔罪是否奏效先由小模型判一道选择题，系统定数值，叙事照写</div>
       </div>
-      <SmallChannelFields cfg={cfg} patch={patch} onTest={onTestSmallChannel} />
+      <SmallChannelFields cfg={cfg} patch={patch} onTest={onTestSmallChannel} onDetect={onDetectSmallChannel} />
       {cfg.extractionEnabled && (
         <>
           <FieldLabel>默认提取模型（所有意图共用，空则沿用主模型；填了小模型渠道时以渠道为准）</FieldLabel>

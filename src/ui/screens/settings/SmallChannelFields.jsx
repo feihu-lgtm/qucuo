@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  SMALL_CHANNEL_PROVIDERS, smallChannelOf, smallChannelReady, switchSmallChannelProvider,
+  SMALL_CHANNEL_FREE_MODELS, SMALL_CHANNEL_PROVIDERS, freeModelsFrom, smallChannelOf, smallChannelReady,
+  switchSmallChannelProvider,
 } from "../../../content/smallChannel.js";
+import { classifyError } from "../../../utils/apiErrors.js";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./smallChannel.css";
 
@@ -34,32 +36,111 @@ const CHANNEL_GUIDE = Object.freeze({
   },
 });
 
-const EMPTY_TEST = Object.freeze({ state: "", text: "" });
+// 每一个模型一份测试记录：idle 未测 / testing 测试中 / ok 通 / fail 不通。
+const IDLE = Object.freeze({ state: "idle" });
+const TEST_CAP = 8; // 「逐个测一遍」最多测这么多个：OpenRouter 免费额度失败也扣次数
+
+function okText(model, ms, reply) {
+  const said = String(reply || "").replace(/\s+/g, " ").trim().slice(0, 24);
+  return `连接成功：${model} · 用时 ${ms}ms${said ? ` · 回话「${said}」` : ""}`;
+}
+
+function failText(model, error, apiKey) {
+  const { connection } = classifyError(error, { connection: true, apiKey });
+  return `没通：${model} · ${connection.code} · ${connection.cause}。${connection.fix}`;
+}
+
+// 测试中每秒跳一次「已等 N 秒」，让人看得见它还在等，而不是卡死
+function useSecondsSince(startedAt) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!startedAt) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  return startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
+}
+
+function RowStatus({ row, label, model }) {
+  const waited = useSecondsSince(row.state === "testing" ? row.startedAt : 0);
+  if (row.state === "testing") return <span className="small-channel-status" data-state="loading">正在向{label}发一句测试（{model}），已等 {waited} 秒</span>;
+  if (row.state === "ok" || row.state === "fail") return <span className="small-channel-status" data-state={row.state}>{row.text}</span>;
+  return <span className="small-channel-status" data-state="idle">未测</span>;
+}
 
 // 小模型渠道：双调用的听意与判定、回合记账、心账、事实摘要、盛事风声这些判断题改走这里，
 // 主叙事仍用上面的主配置。没选渠道或必填项没填全，一律沿用主配置。
-export default function SmallChannelFields({ cfg, patch, onTest }) {
+// 免费模型一键选用、现拉检测、逐个测试，每个模型的未测 / 测试中 / 通 / 不通都写在它自己那一行。
+export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
   const ch = smallChannelOf(cfg);
   const guide = CHANNEL_GUIDE[ch.provider];
-  const [test, setTest] = useState(EMPTY_TEST);
+  const [rows, setRows] = useState({});
+  const [detected, setDetected] = useState(null);
+  const [detect, setDetect] = useState({ state: "idle", text: "" });
+  const [batch, setBatch] = useState(false);
+  const seqRef = useRef(0);
+  useEffect(() => () => { seqRef.current += 1; }, []);
+
+  const reset = () => { seqRef.current += 1; setRows({}); setBatch(false); };
   const set = (fields) => {
-    setTest(EMPTY_TEST);
+    if ("apiKey" in fields || "endpoint" in fields || "corsProxy" in fields) reset();
     patch({ smallChannel: { ...(cfg.smallChannel || {}), ...fields } });
   };
   const selectProvider = (nextProvider) => {
-    setTest(EMPTY_TEST);
+    reset();
+    setDetected(null);
+    setDetect({ state: "idle", text: "" });
     patch({ smallChannel: switchSmallChannelProvider(cfg.smallChannel, nextProvider) });
   };
+  const keyReady = Boolean(ch.provider && ch.endpoint && ch.apiKey);
   const ready = smallChannelReady(cfg);
-  const runTest = async () => {
-    setTest({ state: "loading", text: "测试中……" });
+  const withModel = (model) => ({ ...cfg, smallChannel: { ...(cfg.smallChannel || {}), model } });
+
+  const testOne = async (model, seq = seqRef.current) => {
+    if (!onTest || !model) return;
+    const startedAt = Date.now();
+    setRows((r) => ({ ...r, [model]: { state: "testing", startedAt } }));
+    let next;
     try {
-      const reply = await onTest(cfg);
-      setTest({ state: "ok", text: `连接成功：${String(reply || "").slice(0, 40)}` });
+      const reply = await onTest(withModel(model));
+      next = { state: "ok", text: okText(model, Date.now() - startedAt, reply) };
     } catch (error) {
-      setTest({ state: "fail", text: `连接失败：${error?.message || error}` });
+      next = { state: "fail", text: failText(model, error, ch.apiKey) };
+    }
+    if (seq !== seqRef.current) return;
+    setRows((r) => ({ ...r, [model]: next }));
+  };
+
+  const candidates = [...new Set([...(SMALL_CHANNEL_FREE_MODELS[ch.provider] || []), ...(detected || [])])];
+  const testAll = async () => {
+    const seq = ++seqRef.current;
+    setBatch(true);
+    for (const model of candidates.slice(0, TEST_CAP)) {
+      if (seq !== seqRef.current) return;
+      await testOne(model, seq);
+    }
+    if (seq === seqRef.current) setBatch(false);
+  };
+
+  const runDetect = async () => {
+    if (!onDetect) return;
+    const seq = seqRef.current;
+    setDetect({ state: "loading", text: `正在向${guide.label}要模型列表` });
+    try {
+      const list = freeModelsFrom(ch.provider, await onDetect(cfg));
+      if (seq !== seqRef.current) return;
+      setDetected(list);
+      setDetect(list.length
+        ? { state: "ok", text: `拉到 ${list.length} 个${ch.provider === "openrouter" ? "免费" : "可用"}模型，已列在下面，点「选用」填进模型名` }
+        : { state: "fail", text: "接口通了，但没有返回可用的免费模型" });
+    } catch (error) {
+      if (seq !== seqRef.current) return;
+      const { connection } = classifyError(error, { connection: true, apiKey: ch.apiKey });
+      setDetect({ state: "fail", text: `检测失败：${connection.code} · ${connection.cause}。${connection.fix}` });
     }
   };
+
+  const currentRow = rows[ch.model] || IDLE;
   return (
     <section className="small-channel" aria-label="小模型渠道">
       <div className="small-channel-head">小模型渠道（大模型写正文，小模型做判断）</div>
@@ -97,7 +178,41 @@ export default function SmallChannelFields({ cfg, patch, onTest }) {
             <input id="small-channel-model" className="ui-input"
               value={cfg.smallChannel?.model || ""} placeholder={guide.modelHint}
               onChange={(e) => set({ model: e.target.value })} />
+            <Button variant="settings" onClick={keyReady && onDetect && detect.state !== "loading" ? runDetect : undefined}
+              aria-disabled={!keyReady || !onDetect || detect.state === "loading"}>
+              {detect.state === "loading" ? "检测中" : "检测可用模型"}
+            </Button>
           </div>
+          {!keyReady && <div className="small-channel-status">先填 API Key{ch.provider === "custom" ? "和 API 地址" : ""}，才能检测和测试。</div>}
+          {detect.text && <div className="small-channel-status" data-state={detect.state} role="status">{detect.text}</div>}
+
+          {candidates.length > 0 && (
+            <div className="small-channel-models" aria-label="免费模型">
+              <div className="small-channel-models-head">
+                <span>免费模型{detected ? "（预制与检测到的）" : "（预制）"}</span>
+                <Button variant="settings" onClick={keyReady && onTest && !batch ? testAll : undefined}
+                  aria-disabled={!keyReady || !onTest || batch}>
+                  {batch ? "逐个测试中" : `逐个测一遍${candidates.length > TEST_CAP ? `（前 ${TEST_CAP} 个）` : ""}`}
+                </Button>
+              </div>
+              <ul className="small-channel-model-list">
+                {candidates.map((model) => (
+                  <li key={model} className="small-channel-model" data-on={ch.model === model}>
+                    <span className="small-channel-model-name">{model}</span>
+                    <RowStatus row={rows[model] || IDLE} label={guide.label} model={model} />
+                    <span className="small-channel-model-actions">
+                      <button type="button" className="api-generation-fields-1" data-on={ch.model === model}
+                        onClick={() => set({ model })}>{ch.model === model ? "已选" : "选用"}</button>
+                      <button type="button" className="api-generation-fields-1" data-on={false}
+                        disabled={!keyReady || !onTest || (rows[model] || IDLE).state === "testing"}
+                        onClick={() => testOne(model)}>测</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <FieldLabel as="label" htmlFor="small-channel-proxy">CORS 代理（可选，空则沿用主配置的代理）</FieldLabel>
           <div className="small-channel-row">
             <input id="small-channel-proxy" className="ui-input"
@@ -106,17 +221,13 @@ export default function SmallChannelFields({ cfg, patch, onTest }) {
           </div>
           <div className="small-channel-hint">{guide.note}</div>
           <div className="small-channel-row">
-            <Button variant="settings" onClick={ready && onTest && test.state !== "loading" ? runTest : undefined}
-              aria-disabled={!ready || !onTest || test.state === "loading"}>
+            <Button variant="settings" onClick={ready && onTest && currentRow.state !== "testing" ? () => testOne(ch.model) : undefined}
+              aria-disabled={!ready || !onTest || currentRow.state === "testing"}>
               测试小模型渠道
             </Button>
           </div>
-          {!ready && (
-            <div className="small-channel-status">
-              {ch.provider === "custom" ? "API 地址、API Key 和模型名都填好后才生效。" : "API Key 和模型名都填好后才生效。"}
-            </div>
-          )}
-          {test.text && <div className="small-channel-status" data-state={test.state}>{test.text}</div>}
+          {!ready && keyReady && <div className="small-channel-status">模型名填好（或在上面点「选用」）后才生效。</div>}
+          {ready && <div className="small-channel-current"><RowStatus row={currentRow} label={guide.label} model={ch.model} /></div>}
           {ready && !cfg.extractionEnabled && (
             <div className="small-channel-row">
               <Button variant="settings" onClick={() => patch({ extractionEnabled: true })}>顺手开启双调用</Button>

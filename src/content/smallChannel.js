@@ -9,6 +9,29 @@ export const SMALL_CHANNEL_ENDPOINTS = Object.freeze({
   nvidia: "https://integrate.api.nvidia.com/v1/chat/completions",
 });
 
+// 预制的免费小模型名，只是一键填进「模型名」的候选，不是默认值：玩家不点就不生效，密钥照旧自己填。
+// 2026 年 12 月按各家公开页面整理（OpenRouter 免费合集、智谱免费模型），免费名单变得快，
+// 设置里「检测可用模型」会现拉一份；英伟达 NIM 的模型 ID 以 build.nvidia.com 为准，这里不预填。
+export const SMALL_CHANNEL_FREE_MODELS = Object.freeze({
+  zhipu: Object.freeze(["glm-4.7-flash", "glm-4-flash-250414", "glm-4-flash"]),
+  openrouter: Object.freeze([
+    "openrouter/free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "baidu/ernie-5.5-flash-preview:free",
+    "inclusionai/ling-3.2-flash:free",
+  ]),
+  nvidia: Object.freeze([]),
+  custom: Object.freeze([]),
+});
+
+// 「检测可用模型」拉回的列表：OpenRouter 只留免费的（:free 结尾，外加自动挑免费的 openrouter/free），其余渠道原样。
+export function freeModelsFrom(provider, list) {
+  const ids = [...new Set((list || []).map((id) => String(id || "").trim()).filter(Boolean))];
+  if (provider !== "openrouter") return ids;
+  const free = ids.filter((id) => id.endsWith(":free"));
+  return ["openrouter/free", ...free.filter((id) => id !== "openrouter/free")];
+}
+
 export const SMALL_CHANNEL_PROVIDERS = Object.freeze([
   ...Object.keys(SMALL_CHANNEL_ENDPOINTS),
   "custom",

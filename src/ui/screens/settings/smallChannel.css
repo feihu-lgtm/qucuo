@@ -44,3 +44,24 @@
 }
 .small-channel-status[data-state="ok"] { color: var(--good); }
 .small-channel-status[data-state="fail"] { color: var(--danger-text); }
+.small-channel-status[data-state="loading"] { color: var(--gold); }
+.small-channel-status[data-state="idle"] { color: var(--text-dim); }
+.small-channel-current .small-channel-status { display: block; }
+
+/* 免费模型清单：一行一个模型，名字、这一行自己的测试结果、选用与测两个按钮 */
+.small-channel-models { margin-bottom: 10px; border: 1px solid var(--hairline); }
+.small-channel-models-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border-bottom: 1px solid var(--hairline);
+  font-size: var(--fs-xs); color: var(--text-sub);
+}
+.small-channel-model-list { margin: 0; padding: 0; list-style: none; }
+.small-channel-model {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center;
+  padding: 6px 8px; border-bottom: 1px solid var(--hairline);
+}
+.small-channel-model:last-child { border-bottom: 0; }
+.small-channel-model[data-on="true"] { background: var(--bg-item); }
+.small-channel-model-name { font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
+.small-channel-model-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; }
+.small-channel-model > .small-channel-status { grid-column: 1; margin-bottom: 0; overflow-wrap: anywhere; }
