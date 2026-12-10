@@ -1,5 +1,6 @@
 // COOK-7/8 灶事簿 · 溪边酒窖与食材袋两页（纯展示，喂 store/kitchenAffairsView 一帧即可渲染、可单测）。
 // 夜色精修：细线选项、SVG 熟成细条（零内联 style）、新鲜度三档语义色标（新鲜 / 临期 / 发馊）。
+// 起灶统一 W2-2（QZ-3.4）：余味大阵仗定星区块已迁至起灶备餐下拉面板 ServePanel，此处撤除。
 import React, { useState } from "react";
 import {
   CELLAR_BASES, CELLAR_QUS, DISTILLER_ITEM, NEIGONG_INSTANT_RICEWINE, OVERDUE_DEGRADE_DAYS, OVERDUE_SPOIL_DAYS, cellarView,
@@ -86,7 +87,7 @@ function CellarTab({ state, onCellar }) {
   );
 }
 
-function PouchTab({ pouch, yuwei, onCompost, onDarkCook }) {
+function PouchTab({ pouch, onCompost, onDarkCook }) {
   return (
     <div className="ka-tab">
       <section className="ka-sec" aria-label="食材袋新鲜度">
@@ -113,18 +114,6 @@ function PouchTab({ pouch, yuwei, onCompost, onDarkCook }) {
           </div>
         ))}
         {pouch.counts.spoiled > 0 && pouch.dark.block && <p className="ka-dim">{pouch.dark.block}</p>}
-      </section>
-      <section className="ka-sec" aria-label="余味大阵仗定星">
-        <h3 className="ka-sec-label">余味大阵仗 · 定星<span>{yuwei.tierLabel}</span></h3>
-        <div className="ka-lines">
-          {yuwei.lines.map(l => (
-            <div key={l.key} className="ka-line-score"><span>{l.key}</span><b className={l.score === null ? "ka-dim" : "ka-gold"}>{l.score === null ? "缺" : l.score}</b></div>
-          ))}
-        </div>
-        <p className="ka-note">{yuwei.verdict
-          ? `今日一席四线齐：均分 ${yuwei.verdict.avg}，够「${yuwei.verdict.label}」${yuwei.verdict.bonus ? `（米酒配甜，小吃线 +${yuwei.verdict.bonus}）` : ""}`
-          : "四线（主菜、汤、小吃、酒水）今日亲手凑齐，才判得了星；只升不降。"}{yuwei.wineName ? ` 席上酒：${yuwei.wineName}。` : ""}</p>
-        {yuwei.pinned.map(pin => <div key={`${pin.day}-${pin.tier}`} className="ka-sub">第 {pin.day} 日簪第 {pin.tier} 星 · 均分 {Math.round(pin.avg)}</div>)}
       </section>
     </div>
   );

@@ -45,7 +45,7 @@ describe("灶事簿", () => {
     expect(host.textContent).toContain("无人看坛：逾期 1 日降一档，3 日酸败");
   });
 
-  it("食材袋：发馊标红在前，单件沤肥/炼黑暗料理与一键沤肥走对应处理器；余味四线缺项写明", () => {
+  it("食材袋：发馊标红在前，单件沤肥/炼黑暗料理与一键沤肥走对应处理器；旧余味定星区块已撤除", () => {
     const h = { handleCompost: vi.fn(), handleDarkCook: vi.fn() };
     act(() => root.render(<KitchenAffairsBody tab="pouch" state={STATE} handlers={h} />));
     const first = host.querySelector(".ka-item");
@@ -58,7 +58,8 @@ describe("灶事簿", () => {
     expect(h.handleDarkCook).toHaveBeenCalledWith(expect.objectContaining({ index: 2, sig: expect.any(String) }));
     click(btn("一键沤肥"));
     expect(h.handleCompost).toHaveBeenLastCalledWith(null);
-    expect(host.textContent).toContain("四线（主菜、汤、小吃、酒水）今日亲手凑齐");
+    expect(host.textContent).not.toContain("余味大阵仗");
+    expect(host.querySelector('[aria-label="余味大阵仗定星"]')).toBeNull();
   });
 
   it("请厨差事：差事板与围炉判门原因；接单与围炉走 handleFoodNetwork", () => {
