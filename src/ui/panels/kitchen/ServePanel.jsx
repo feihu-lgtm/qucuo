@@ -5,7 +5,7 @@
 // 零内联样式、零 emoji，颜色全取 tokens；UI 只经 store/kitchen/serveView.js 读数、经 handlers 落账。
 import React, { useMemo, useState } from "react";
 import {
-  previewServePicks, servePanelView, validateServeSelection, yuweiGrandPreview,
+  previewServePicks, servePanelView, stoveServeDestinationOf, validateServeSelection, yuweiGrandPreview,
 } from "../../../store/kitchen/serveView.js";
 import { registerStoveMenuItem, registerStovePanel } from "./stoveRegistry.js";
 import { useKitchenState } from "./useKitchenMode.js";
@@ -431,8 +431,10 @@ function YuweiTab({ view, handlers }) {
   );
 }
 
-export function ServePanel({ ctx, onDone, destination }) {
+export function ServePanel({ ctx, onDone, destination: given }) {
   const state = useKitchenState();
+  // 没指定去处时按灶前场合取默认：野炊是篝火分食，其余是营业上席
+  const destination = useMemo(() => given || stoveServeDestinationOf(state), [given, state]);
   const view = useMemo(() => servePanelView(state, destination), [state, destination]);
   const [tab, setTab] = useState("serve");
 

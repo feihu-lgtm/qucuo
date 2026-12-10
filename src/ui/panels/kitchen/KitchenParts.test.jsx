@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-// 切片 1·驻灶营业三块界面：顶条、食客、灶台（含苏唐通道）——喂一帧视图即可渲染；点选/点将/呈菜走回调。
+// 起灶外壳借用的驻灶小件：顶条、野炊顶条、食客——喂一帧视图即可渲染；点选/点将/出灶走回调。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KitchenBar, KitchenGuests, KitchenStove } from "./KitchenParts.jsx";
+import { CampBar, KitchenBar, KitchenGuests } from "./KitchenParts.jsx";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -25,7 +25,6 @@ const VIEW = {
   pouch: { used: 3, capacity: 40, spoiling: 1, cells: [{ key: "a", name: "贡措冰鱼", count: 2, quality: "蓝", zone: "鱼", star: false, fresh: "新鲜", daysLeft: 1, spoiling: true }] },
   suTang: { available: true, snackBlocked: null, nextSnack: { name: "玫瑰酒酿", pairsRiceWine: true, desc: "甜酒酿里点了玫瑰花酱" }, snackDoneToday: false, mood: "吃醋", favor: 63, fullService: true, brewing: 12 },
 };
-const PREVIEW = { total: 66, tier: "上品", pay: 8, favor: 3, parts: { external: 50, internal: 40, difficulty: 45, synergy: 60, pot: 20 } };
 
 let host, root;
 beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
@@ -59,34 +58,17 @@ describe("驻灶营业三块界面", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it("灶台：未选食客/缺料/时辰未到都禁用呈菜并说明原因；条件齐了按选中菜与锅呈给食客", () => {
-    const onServe = vi.fn();
-    const render = (selection, view = VIEW) => act(() => root.render(<KitchenStove view={view} selection={selection} preview={PREVIEW} onServe={onServe} onPick={() => {}} onSnack={() => {}} />));
-    render({ guest: null, dish: 0 });
-    expect(host.textContent).toContain("先在天地栏点选一位食客");
-    render({ guest: "余味", dish: 1 });
-    expect(host.textContent).toContain("缺料：雪山雪鸡肉");
-    render({ guest: "余味", dish: 0 }, { ...VIEW, open: false });
-    expect(host.textContent).toContain("未到开灶时辰");
-    render({ guest: "余味", dish: 0, cookwareId: "jiutieguo", flavorId: null });
-    const btn = byText("button", "上菜呈给余味");
-    expect(btn.disabled).toBe(false);
-    expect(host.textContent).toContain("上品 · 收银 8 两 · 好感 +3");
-    click(btn);
-    expect(onServe).toHaveBeenCalledWith(expect.objectContaining({ guestName: "余味", cookwareId: "jiutieguo", dish: expect.objectContaining({ name: "牦牛骨汤" }) }));
-  });
-
-  it("苏唐副厨通道：可并行时出小吃；今日已出锁住；未入队显示空通道", () => {
-    const onSnack = vi.fn();
-    act(() => root.render(<KitchenStove view={VIEW} selection={{ guest: null, dish: 0 }} preview={null} onSnack={onSnack} onPick={() => {}} />));
-    expect(host.textContent).toContain("今日「苏唐批」");
-    expect(host.textContent).toContain("吃醋");
-    click(byText("button", "让苏唐并行出一道「玫瑰酒酿」"));
-    expect(onSnack).toHaveBeenCalledTimes(1);
-    act(() => root.render(<KitchenStove view={{ ...VIEW, suTang: { ...VIEW.suTang, snackBlocked: "already_today", snackDoneToday: true } }} selection={{ guest: null, dish: 0 }} preview={null} onPick={() => {}} />));
-    expect(byText("button", "让苏唐并行出一道").disabled).toBe(true);
-    act(() => root.render(<KitchenStove view={{ ...VIEW, suTang: null }} selection={{ guest: null, dish: 0 }} preview={null} onPick={() => {}} />));
-    expect(host.textContent).toContain("苏唐还没入队");
+  it("野炊顶条：地点、架的锅、火边来客、离火提示，收灶走回调", () => {
+    const onExtinguish = vi.fn();
+    const camp = { place: "大草甸", potName: "竹编蒸笼（三层）", guests: ["过路人"], guestCap: 1, away: true };
+    act(() => root.render(<CampBar camp={camp} onExtinguish={onExtinguish} />));
+    expect(host.textContent).toContain("野炊");
+    expect(host.textContent).toContain("大草甸");
+    expect(host.textContent).toContain("架着竹编蒸笼（三层）");
+    expect(host.textContent).toContain("火边 1 / 1 位来客");
+    expect(host.textContent).toContain("人已离开篝火");
+    click(byText("button", "收灶"));
+    expect(onExtinguish).toHaveBeenCalledTimes(1);
   });
 });
 

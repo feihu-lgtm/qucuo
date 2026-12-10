@@ -14,6 +14,7 @@ import { createWebAi } from "../../../engine/ports/ai.js";
 import { narrateBeat } from "../narrativeBeat.js";
 import { cookDish, useStoredDish as storedDishUse } from "../../../domain/rules/kitchen/cookDish.js";
 import { readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
+import { campCookDish } from "../../../domain/rules/kitchen/campCooking.js";
 import {
   cookDoneLine, cookPortionsOf, cookPracticeLine, extractCookMarks,
 } from "../../../domain/rules/kitchen/cookFire.js";
@@ -30,12 +31,18 @@ const logTo = (addLog) => addLog || ((lines) => applyResult(featureCtx(), { logs
 const roomKeyOf = (s) => `${s?.room?.name || ""}|${s?.innerRoomName ?? ""}`;
 
 // 最终入库：菜名定了以后按菜名散列份数，再用最新状态做一次 cookDish
+// 野炊（plan.camp）改走 campCookDish：它自带出锅事实行，不再另加出锅行
+const cookerOf = (plan) => (plan.camp ? campCookDish : cookDish);
+
 function settleCook(state, plan, dishName) {
-  const named = cookDish(state, { ...plan.args, dishName });
+  const cook = cookerOf(plan);
+  const named = cook(state, { ...plan.args, dishName });
   if (named.refuse) return named;
   const name = named.dish.name;
   const portions = cookPortionsOf({ place: plan.place, time: state.time, name });
-  const res = portions === 1 ? named : cookDish(state, { ...plan.args, dishName: name, portions });
+  const res = portions === 1 ? named : cook(state, { ...plan.args, dishName: name, portions });
+  if (res.refuse) return res;
+  if (plan.camp) return { ...res, doneLine: null };
   const stacked = readStove(state.varTree).dishStore.some((d) => d.name === name && d.by === plan.args.by);
   return { ...res, doneLine: cookDoneLine({ name, portions, stacked }) };
 }
@@ -62,7 +69,7 @@ export async function narrateCookFire({
       captureUndo,
       pureNarration: true,
       adjudicate: () => {
-        const res = cookDish(gameStore.getState(), { ...plan.args, dishName });
+        const res = cookerOf(plan)(gameStore.getState(), { ...plan.args, dishName });
         return res.refuse ? { changes: {} } : { changes: res.changes };
       },
       narrate: async () => {
@@ -90,7 +97,7 @@ export async function narrateCookFire({
       apply: () => {
         const res = settleCook(gameStore.getState(), plan, dishName);
         if (res.refuse) { log([{ t: "sys", text: COOK_NOT_YET_TEXT }]); return; }
-        applyResult(featureCtx(), { changes: res.changes, logs: [...(res.logs || []), { t: "sys", text: res.doneLine }] }, { feature: "kitchen.cookFire" });
+        applyResult(featureCtx(), { changes: res.changes, logs: [...(res.logs || []), ...(res.doneLine ? [{ t: "sys", text: res.doneLine }] : [])] }, { feature: "kitchen.cookFire" });
         settled = res.dish;
       },
     });

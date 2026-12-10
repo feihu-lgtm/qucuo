@@ -123,9 +123,22 @@ describe("备餐面板：选菜、配酒、去处校验与反馈", () => {
 
     expect(handleServeDishes).toHaveBeenCalledWith(
       [{ seq: 1, guest: "才旦", wine: "溪边青稞米酒" }],
-      undefined,
+      expect.objectContaining({ key: "stoveOpen" }),
     );
     expect(host.querySelector('[role="status"]').textContent).toContain("心愿对味+5");
+  });
+
+  it("野炊时没指定去处，默认走篝火分食去处（起灶统一 W4-1 野炊接线）", () => {
+    seedStore({ service: "closed", queue: ["才旦"], scene: { kind: "camp", district: "鱼定村", innerRoom: "老孙饭馆", cookwareId: "x" } });
+    const handleServeDishes = vi.fn(() => ({ served: [], logs: [] }));
+    render(<ServePanel ctx={{ handlers: { handleServeDishes } }} />);
+    expect(host.textContent).toContain("篝火分食");
+    click([...host.querySelectorAll(".km-cell")].find((b) => b.textContent.includes("红烧牦牛")));
+    click([...host.querySelectorAll("button")].find((b) => b.textContent === "端菜上席"));
+    expect(handleServeDishes).toHaveBeenCalledWith(
+      [expect.objectContaining({ seq: 1, guest: "才旦" })],
+      expect.objectContaining({ key: "campServe" }),
+    );
   });
 
   it("按自定义去处校验 maxFood 与 wineRule=required / none", () => {

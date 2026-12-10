@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { getResidentNpcByName } from "../domain/data/npc/residentNpcs.js";
 import { COOKWARE } from "../domain/rules/economy/cooking.js";
-import { draftableNames, kitchenDraftResult, kitchenEnterResult, kitchenServeResult, probeFireside, settleFireside } from "./kitchenView.js";
+import { draftableNames, kitchenDraftResult, kitchenEnterResult, probeFireside, settleFireside } from "./kitchenView.js";
 
 const D = 20;
 const laosun = getResidentNpcByName("老孙");
@@ -104,17 +104,15 @@ describe("围炉夜话", () => {
   });
 });
 
-describe("驻灶过夜不出灶", () => {
-  it("次日首次呈菜先按当日点将重新落座、这一席不上；点将清空", () => {
+describe("点将次日开灶", () => {
+  it("次日开灶先请点将之人落座、点将清空；当日开灶不动点将", () => {
     const today = apply(base(), kitchenDraftResult(base(), ["鱼定大娘"]));
     const open = apply(today, kitchenEnterResult(today, { venueId: "老孙饭馆" }));
-    expect(open.varTree.世界.驻灶).toMatchObject({ active: true, seatedDay: D });
-    const next = { ...open, time: (D + 1) * 24 + 10 };
-    const out = kitchenServeResult(next, { guestName: "老孙", dish: { name: "x", materials: [], techniqueId: "炒" } });
-    expect(out.feature).toBe("kitchen.enter");
-    const st = apply(next, out).varTree.世界.驻灶;
+    expect(open.varTree.世界.驻灶).toMatchObject({ active: true, seatedDay: D, draft: ["鱼定大娘"] });
+    const next = { ...today, time: (D + 1) * 24 + 10 };
+    const st = apply(next, kitchenEnterResult(next, { venueId: "老孙饭馆" })).varTree.世界.驻灶;
     expect(st.seats[0]).toBe("鱼定大娘");
-    expect(st).toMatchObject({ seatedDay: D + 1, draft: [], draftDay: null, active: true });
-    expect(kitchenServeResult({ ...next, varTree: apply(next, out).varTree }, { guestName: "查无此人" }).feature).not.toBe("kitchen.enter");
+    expect(st.queue[0]).toBe("鱼定大娘");
+    expect(st).toMatchObject({ seatedDay: D + 1, draft: [], draftDay: null, active: true, atStove: true });
   });
 });

@@ -10,6 +10,8 @@ import { POUCH_ZONES, dayOfTime, freshnessOf, isSpoilingSoon, pouchZoneOf } from
 import { consumeMaterials, cookDish, dishScoreInput } from "../../domain/rules/kitchen/cookDish.js";
 import { parseCookIntent } from "../../domain/rules/kitchen/cookFire.js";
 import { suTangFullServiceGate } from "../../domain/rules/kitchen/suTangRules.js";
+import { campCookDish, campCookwareOf, campSceneOf } from "../../domain/rules/kitchen/campCooking.js";
+import { campPlaceLabel } from "../../domain/rules/kitchen/campCookingCopy.js";
 import { dishStoreView } from "./dishView.js";
 import { stoveSessionView } from "./stoveSessionView.js";
 import { suTangLedgerView } from "./suTangView.js";
@@ -50,7 +52,13 @@ function materialRows(inv, day) {
   });
 }
 
-function resolvePot(inv, cookwareId) {
+// 野炊时只认背包里能架上篝火的锅，默认起灶时架上的那口（起灶统一 W4-1 野炊接线）
+function resolvePot(inv, cookwareId, camp = null) {
+  if (camp) {
+    const owned = campCookwareOf(inv);
+    const pot = owned.find((c) => c.id === cookwareId) || owned.find((c) => c.id === camp.cookwareId) || owned[0] || null;
+    if (pot) return { owned, pot };
+  }
   const owned = ownedCookware(inv);
   return { owned, pot: owned.find((c) => c.id === cookwareId) || owned.find((c) => c.default) || owned[0] || COOKWARE[0] };
 }
@@ -76,7 +84,7 @@ export function cookPanelModel(state, draft = emptyCookDraft()) {
   while (slots.length < COOK_SLOT_COUNT) slots.push(null);
   const filled = slots.filter(Boolean);
   const inSlots = filled.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map());
-  const { owned, pot } = resolvePot(inv, draft.cookwareId);
+  const { owned, pot } = resolvePot(inv, draft.cookwareId, campSceneOf(state?.varTree));
   const techniqueId = TECHNIQUES[draft.techniqueId] ? draft.techniqueId : "炖";
   const known = knownTech.includes(techniqueId);
   const usable = canUseTechnique(techniqueId, pot);
@@ -161,15 +169,18 @@ export function cookFirePlan(state, draft = emptyCookDraft()) {
   if (!model.filled.length) return { ok: false, refuse: "灶膛烧得正旺，锅里还空着，先下料。" };
   if (!model.canFire) return { ok: false, refuse: `${model.verdict.text}。` };
   const inv = Array.isArray(state?.inv) ? state.inv : [];
-  const { pot } = resolvePot(inv, model.cookwareId);
+  const camp = campSceneOf(state?.varTree);
+  const { pot } = resolvePot(inv, model.cookwareId, camp);
   const loc = kitchenLocationOf(state);
   const session = stoveSessionView(state);
-  const district = loc.district || state?.room?.name || null;
+  const district = camp ? camp.district || null : loc.district || state?.room?.name || null;
+  const inner = camp ? camp.innerRoom || null : loc.innerRoom || state?.innerRoomName || null;
   const args = {
     materials: [...model.filled], techniqueId: model.techniqueId, cookware: pot, flavorId: model.flavorId,
-    district, inner: loc.innerRoom || state?.innerRoomName || null, use: "store", by: "玩家",
+    district, inner, use: "store", by: "玩家", ...(camp ? { cookwareId: pot?.id } : {}),
   };
-  const trial = cookDish(state, args);
+  // 野炊开火走 campCookDish：只认能野炊的锅、不记据点流水、野炊加分落在底分上
+  const trial = camp ? campCookDish(state, args) : cookDish(state, args);
   if (trial.refuse) return { ok: false, refuse: trial.refuse };
   const recipeName = model.verdict.kind === "recipe" ? trial.dish.name : null;
   const day = dayOfTime(state?.time);
@@ -183,10 +194,11 @@ export function cookFirePlan(state, draft = emptyCookDraft()) {
     ok: true,
     args,
     recipeName,
+    camp: Boolean(camp),
     place: [district, session.venueId].filter(Boolean).join("|"),
-    placeLabel: [district, loc.innerRoom || state?.innerRoomName].filter(Boolean).join("·"),
+    placeLabel: camp ? campPlaceLabel(district, inner) : [district, inner].filter(Boolean).join("·"),
     synergy: trial.score?.parts?.synergy ?? 0,
-    base: trial.effectiveTotal,
+    base: camp ? trial.dish.base : trial.effectiveTotal,
     materialsLabel: model.filled.map(freshOf).join("、"),
     potName: pot?.name || "",
     flavorName: flavor && flavor.id ? flavor.name : "",
