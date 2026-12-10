@@ -65,6 +65,9 @@ const ENTRY_WHITELIST = new Set([
   // 起灶统一 W1-D 营业线纯规则（营业状态机/来客/离场/苏唐守灶）：先落库不接交互入口（工单明确只交纯规则与单测），
   // 线 4 交互接线（useKitchenLineHandlers 登记）后从此名单摘掉。
   "domain/rules/kitchen/stoveService.js",
+  // 起灶统一 W1-B 做菜线：统一 cookDish 纯规则先落库（工单明确只改纯规则与单测、不碰 UI/其他轨道），
+  // 由做菜线主厨面板/上菜线接线后从此名单摘掉。
+  "domain/rules/kitchen/cookDish.js",
   "main.jsx",
   "debug/debug-main.jsx",
   "debug/debug-gamble.jsx",
