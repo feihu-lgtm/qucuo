@@ -95,9 +95,8 @@ describe("left faces", () => {
 });
 
 describe("TopBar compact single-line header", () => {
-  it("renders brand, zone tag, time/turn, compact version button, and status pill in one row", () => {
+  it("renders brand, time/turn and status pill in one row, without zone tag or version", () => {
     const html = renderToStaticMarkup(createElement(TopBar, {
-      zoneName: "人间烟火",
       autoSaveError: null,
       lastAutoSave: 1700000000000,
       playerAvatarCustom: "",
@@ -107,8 +106,8 @@ describe("TopBar compact single-line header", () => {
       addLog: () => {},
     }));
     expect(html).toContain("天都·曲措");
-    expect(html).toContain("天地 · 人间烟火");
-    expect(html).toContain("点击查看版本历史目录");
+    expect(html).not.toContain("天地 · ");
+    expect(html).not.toContain("点击查看版本历史目录");
     expect(html).toContain("已保存");
 
     const panelsCss = readFileSync("src/ui/panels/panels.css", "utf-8");
@@ -118,7 +117,9 @@ describe("TopBar compact single-line header", () => {
     expect(panelsCss).toMatch(/\.topbar-actions\[data-mobile="true"\]\s*\{[^}]*overflow-y:\s*auto/);
     expect(panelsCss).toMatch(/\.topbar-brand\s*\{[^}]*flex:\s*0 1 auto;[^}]*overflow:\s*hidden/);
     expect(panelsCss).toMatch(/\.topbar-center\s*\{[^}]*flex:\s*1 1 auto;[^}]*min-width:\s*0/);
-    expect(panelsCss).toMatch(/\.topbar-version-btn\s*\{[^}]*flex-shrink:\s*0/);
+    expect(panelsCss).not.toMatch(/\.topbar-version-btn\s*\{/);
+    expect(panelsCss).toMatch(/\.topbar-title\s*\{[^}]*font-size:\s*var\(--fs-sm\)/);
+    expect(panelsCss).toMatch(/\.topbar-clock\s*\{[^}]*font-size:\s*var\(--fs-sm\)/);
   });
 });
 
