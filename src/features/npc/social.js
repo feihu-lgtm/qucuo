@@ -1,6 +1,7 @@
 // NPC 社交动作：认出 / 端详 / 搭话。
 // 从 logic.js 按动作分组拆出——这组只管"靠近与认识"，不涉及财物或学艺。
 import { errandDeliveryResult } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { completeCommissionDebt } from "../quest/logic.js";
 import { QUALITY } from "../../domain/rules/economy/equipment.js";
 import { markNpcAsKnown as markNpcKnown, markNpcAsLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { bar } from "../../utils/mudHelpers.js";
@@ -72,6 +73,22 @@ export function talkToNpc(state, npc, { now = Date.now() } = {}) {
     ];
     result.completedEscort = true;
     return result;
+  }
+  // 民间委托收账（和平催讨路径）：当面与欠债人对话即追回欠账置 count=1（Devin Review #996）
+  const activeDebtId = Object.keys(state.questProgress || {}).find((cid) => {
+    const p = state.questProgress?.[cid];
+    const s = p?.snapshot;
+    return p?.active && s?.radiant && s.kind === "collect_debt" && (p.count || 0) < 1 && s.target?.name === npc.name;
+  });
+  if (activeDebtId) {
+    const debtRes = completeCommissionDebt(state, activeDebtId);
+    if (debtRes?.changes) {
+      return {
+        ...debtRes,
+        changes: { ...debtRes.changes, varTree: result.changes.varTree },
+        logs: [{ t: "quest", text: `  ❖ 委托进展：${debtRes.settle}` }],
+      };
+    }
   }
   // 赴约接下的托付：在收件人据点对他点「对话」即交付领酬
   const delivery = errandDeliveryResult(state, npc);

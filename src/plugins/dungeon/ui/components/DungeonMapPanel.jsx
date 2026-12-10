@@ -8,17 +8,19 @@ import { placeCursor, shouldSlideCursor } from "../motion/dungeonMotion.js";
 // 纯受控组件：不读 domain/store 状态，接线方传入 room/runState 与三个回调。
 const DIR_KEYS = ["n", "s", "e", "w", "u", "d"];
 
+// 13×13 一格只有约 21px，只放单字（设计稿第七节修订四）：你、门、宝、阶、敌；其余房型按原字
 const KIND_GLYPH = {
-  entry: "入",
-  exit: "出",
-  boss: "王",
+  entry: "门",
+  exit: "门",
+  boss: "敌",
   merchant: "商",
   trade: "易",
   supply: "补",
   puzzle: "谜",
-  chest: "箱",
-  trap_chest: "险",
-  combat: "战",
+  chest: "宝",
+  trap_chest: "宝",
+  combat: "敌",
+  stairs: "阶",
   neutral: "·",
 };
 
@@ -60,7 +62,7 @@ function FogGrid({ runState, theme }) {
   return (
     <div className="dungeon-map-fog">
       <div className="dungeon-map-fog-hint">
-        内层平面迷雾（{size}×{size} · @当前 / ?未知路 / 出已探出口 · 中心待探）
+        内层平面迷雾（{size}×{size} · 你＝当前 / ?＝闻声未至 / 门＝出入口 / 宝＝宝箱 / 敌＝有人拦路）
       </div>
       <div ref={gridRef} className="dungeon-map-fog-grid" style={{
         display: "grid",
@@ -90,7 +92,7 @@ function FogGrid({ runState, theme }) {
           let border = `1px solid ${theme.border}`;
 
           if (isCur) {
-            ch = "@";
+            ch = "你";
             color = theme.bgPanel || "#111";
             bg = theme.accent;
             border = `1px solid ${theme.accent}`;
@@ -102,7 +104,7 @@ function FogGrid({ runState, theme }) {
             else color = theme.text;
             bg = "rgba(255,255,255,0.08)";
           } else if (isRev) {
-            ch = "出";
+            ch = "门";
             color = theme.gold;
             border = `1px dashed ${theme.gold}`;
           } else if (isAdj) {
@@ -213,7 +215,21 @@ export default function DungeonMapPanel({ room, runState, onMove, onAction, onTe
       )}
 
       {/* 4. 六向按钮：有出口的亮，无出口的暗置；大平面未探之地显示 ??? */}
-      {mapPart && <div data-part="room-exits" className={options.length > 0 ? "dungeon-map-exits" : "dungeon-map-exits-end"}>
+      {/* 外壳左栏：东南西北排成 44px 十字键，上下两向挂在右下角（画布原型「曲措 · 副本整备区」） */}
+      {sections === "map" && (
+        <div data-part="room-exits" className="dungeon-map-cross" aria-label="移动">
+          {DIR_KEYS.map((dir) => {
+            const target = exits[dir];
+            const label = !target ? DIRS[dir] : (visitedSet && !visitedSet.has(target)) ? `${DIRS[dir]}：未探` : `${DIRS[dir]}：${target}`;
+            return (
+              <button type="button" key={dir} className="dungeon-map-cross-btn" data-dir={dir} disabled={!target || busy}
+                aria-label={label} title={label} onClick={() => target && onMove?.(dir)}>{DIRS[dir]}</button>
+            );
+          })}
+          <span className="dungeon-map-cross-hub" aria-hidden="true">行</span>
+        </div>
+      )}
+      {sections === "all" && <div data-part="room-exits" className={options.length > 0 ? "dungeon-map-exits" : "dungeon-map-exits-end"}>
         <div className="dungeon-map-label">出口</div>
         <div className="dungeon-map-flexrow">
           {DIR_KEYS.map(dir => {

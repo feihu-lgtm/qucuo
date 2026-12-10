@@ -153,7 +153,8 @@ describe("Devin Review #989：交掉反差单不动另外两张", () => {
       for (let w = 0; w < 20; w++) {
         for (const c of commissionBoard({ district, time: 72 * w }).filter((x) => !x.quirk)) {
           expect(c.id).toContain(c.giver);
-          expect(c.id).toContain(c.kind === "fetch" ? c.item.name : c.target.name);
+          const anchor = c.kind === "fetch" ? c.item.name : c.kind === "cook" ? c.cookReq.minTier : c.kind === "craft" ? c.craftReq.category : c.target.name;
+          expect(c.id).toContain(anchor);
         }
       }
     }

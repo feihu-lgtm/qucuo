@@ -31,14 +31,19 @@ function peopleOf(run, room, state) {
   if (run.activeBattle?.npc?.name && !here.some((p) => p.name === run.activeBattle.npc.name)) {
     here.push({ name: run.activeBattle.npc.name, tag: run.activeBattle.isBoss ? "首领" : "对手", hostile: true, checkedIn: false });
   }
+  return { here, ...partyOf(state?.companionState) };
+}
+
+/** 随行同伴与留守的人（地宫、盛事共用）：留守的不算随行，另列出来供左栏写明召不回来 */
+export function partyOf(companionState) {
   const party = [];
   const left = [];
-  for (const c of Object.values(state?.companionState || {})) {
+  for (const c of Object.values(companionState || {})) {
     if (!c?.unlocked || !c?.label) continue;
     if (c.stationed) { left.push({ name: c.label, where: c.stationed.roomName || c.stationed.district || "别处" }); continue; }
     party.push({ name: c.label, tag: c.active ? "出战" : c.reserve ? "替补" : "随行" });
   }
-  return { here, party, left };
+  return { party, left };
 }
 
 function mapOf(run, room) {

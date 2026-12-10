@@ -26,7 +26,8 @@ import { SHOP_PROFILE } from "../../data/items/regionMap.js";
 import { CATALOG_INDEX, makeItemSmart } from "../../data/items/catalog.js";
 import { makeItem, priceForQuality, statsForQuality } from "../economy/equipment.js";
 import { npcTradeOf } from "../npc/npcTrade.js";
-import { getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
+import { INNER_MAP, getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
+import { buildingClosedReason } from "../economy/strongholdGate.js";
 
 export const COMMISSION_WINDOW_DAYS = 3;
 export const COMMISSIONS_PER_BOARD = 3;
@@ -75,16 +76,33 @@ export function stableShelfOf(shopKey) {
     && !it.nightOnly && !it.notForSale);
 }
 
-function shopItemsAround(districts) {
+// 藏在上锁内室里的铺子（如渡鸦暗市）：玩家眼下进不去，就不把它的货挂上取物单（Devin Review #995）
+function canReachBuilding(district, buildingId, reach) {
+  const rooms = INNER_MAP[district]?.rooms;
+  if (!rooms || !buildingId) return true;
+  const matched = Object.entries(rooms).find(([, r]) => r?.buildingId === buildingId);
+  return !matched || isInnerRoomReachable(district, matched[0], reach);
+}
+
+function shopItemsAround(districts, reach = {}) {
   const out = [];
   for (const d of districts) {
     for (const b of BUILDINGS_BY_LOCATION[d] || []) {
+      if (!canReachBuilding(d, b.id, reach)) continue;
       for (const it of stableShelfOf(b.shopKey)) {
-        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name });
+        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name, buildingId: b.id });
       }
     }
   }
   return out;
+}
+
+// 周边实际拥有可用灶台（kitchen）且可达的据点：防止在丹霞城/鱼定土司/喇嘛庙等无灶台据点出做饭死单（Devin Review #996）
+// 灶台得「走得到」也得「开着门」：势力声望掉下去、据点闭门时那口灶不接客，做饭单就不往那里派（Devin Review，PR 996）
+function kitchenDistrictsAround(districts, reach = {}) {
+  return districts.filter((d) => (BUILDINGS_BY_LOCATION[d] || []).some(
+    (b) => b.type === "kitchen" && canReachBuilding(d, b.id, reach) && !buildingClosedReason(b, d, reach.varTree || null),
+  ));
 }
 
 // 住在上锁内室里的人：玩家眼下走不进那间房，就见不着他，不出找他的单子（Devin Review #989）
@@ -215,6 +233,49 @@ export const QUIRK_VARIANTS = Object.freeze([
       .flatMap((g) => residents.filter((r) => r.name !== g.name && r.district === g.district && r.archetype === "opportunist" && /掌柜|商/.test(r.title || ""))
         .flatMap((r) => (shops[g.district] || shops[r.district] || []).slice(0, 1).map((item) => ({ giver: g, related: r, item })))),
   },
+  // ── 丹霞城、喇嘛庙、琼隆古墟一带扩充变体（X3：配对规则 + 写法方案，不写成句）────────
+  {
+    id: "debate_rival", label: "隔谷试锋", kind: "spar", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人与对面门户在经义或法统上素来针锋相对，嘴上说的是道理，心里却一直好奇对方那一门的实战底细；托你去跟这位好手过一招试出虚实，写出他既讲究体面又按捺不住好胜心的神态。",
+    match: ({ residents }) => residents.filter((g) => g.faction && /因明|辩经|神僧|沙弥|住持|长老|执事|护法/.test(g.title || "")
+      && ["gentle", "eccentric", "devoted", "proud"].includes(g.archetype) && (g.levelCap || 1) <= 4)
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.faction && t.faction !== g.faction
+        && ["chivalrous", "proud", "eccentric", "devoted"].includes(t.archetype)
+        && (t.levelCap || 1) >= 2 && (t.levelCap || 1) <= 4).map((t) => ({ giver: g, target: t }))),
+  },
+  {
+    id: "forge_envy", label: "炉火暗较", kind: "fetch", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人是手艺行里的老匠人，听闻邻近那座作坊的匠师近来风头正盛，自己拉不下身段上门打探，只托你从对方那边的集市捎回一样寻常物事拿来细看门道；写出他挑剔又藏不住好奇的匠人脾气。",
+    match: ({ residents, shops }) => residents.filter((g) => /匠|铸|锻|铜|铁|雕版/.test(`${g.title || ""}${g.faction || ""}`)
+      && ["gentle", "devoted", "proud"].includes(g.archetype))
+      .flatMap((g) => residents.filter((r) => r.name !== g.name && r.district !== g.district
+        && /匠|铸|锻|铜|铁|雕版/.test(`${r.title || ""}${r.faction || ""}`))
+        .flatMap((r) => (shops[r.district] || []).slice(0, 2).map((item) => ({ giver: g, related: r, item })))),
+  },
+  {
+    id: "temple_craving", label: "墙外解馋", kind: "fetch", quality: "紫", category: "accessory", weight: 3,
+    cue: "委托人平日里守着清规戒律、人前滴水不漏，暗地里却惦记着集市上那口寻常吃食或茶砖，偏偏不方便自己出面去买；写出他托人代买时一本正经找借口的滑稽模样。",
+    match: ({ residents, shops }) => {
+      const treats = Object.values(shops).flat().filter((w) => /茶|面|膏|朵玛|酒|糖|糕|果|药/.test(w.name));
+      return residents.filter((g) => /僧|住持|沙弥|护法|长老|执事|道长/.test(g.title || "") && (g.levelCap || 1) <= 4)
+        .flatMap((g) => treats.slice(0, 3).map((item) => ({ giver: g, item })));
+    },
+  },
+  {
+    id: "relic_skeptic", label: "煞煞歪风", kind: "punish", quality: "紫", category: "accessory", weight: 3,
+    cue: "委托人素来珍视古物旧籍或手艺规矩，看不惯对方拿歪门邪道唬人抬价、占人便宜，自己不便撕破脸，便托你去煞一煞对方的威风；写出他文雅外表下那股护短又较真的劲。",
+    match: ({ residents }) => residents.filter((g) => /匠|神婆|主讲|沙弥|主簿|医师|执事|首座|传人/.test(g.title || "")
+      && ["gentle", "eccentric", "devoted", "chivalrous"].includes(g.archetype))
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.archetype === "opportunist" && (t.levelCap || 1) <= 3
+        && /掘藏|相石|收租|账房|管事|馋僧|副手|掌柜/.test(t.title || "")).map((t) => ({ giver: g, target: t }))),
+  },
+  {
+    id: "diviner_omen", label: "借招破卦", kind: "spar", quality: "橙", category: "accessory", weight: 2, sixDim: { 气运: 2 },
+    cue: "委托人近日起了一卦或听了一句传闻，认定若有人能正面赢下这位硬手，便能应验一桩旧兆头；他不肯明说卦象里藏着什么，只许下压箱底的旧物作彩头，写出他神神叨叨却眼神发亮的样子。",
+    match: ({ residents }) => residents.filter((g) => g.archetype === "eccentric" && /神婆|卜|护法|僧|土司|耳目/.test(g.title || ""))
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && ["chivalrous", "proud"].includes(t.archetype)
+        && (t.levelCap || 1) >= 3 && (t.levelCap || 1) <= 4).map((t) => ({ giver: g, target: t }))),
+  },
   {
     id: "cant_face", label: "拉不下脸", kind: "fetch", quality: "紫", category: "accessory", weight: 1,
     cue: "东西就在委托人自家门口的铺子里有卖，可他跟那家铺子结过一个可笑的小梁子，拉不下脸自己去买；写出那个梁子是怎么结下的。",
@@ -245,6 +306,7 @@ function variantEntry(v, c, district, win) {
     },
   };
 }
+const withFactLine = (entry) => ({ ...entry, factLine: buildFactLine(entry) });
 const CATEGORY_NAME = { weapon: "兵刃", armor: "护身", accessory: "旧物", misc: "存货" };
 
 /** 一块榜周边所有能成立的变体委托（不含已交差的、人已阵亡的）。导出供测试与调试。 */
@@ -258,7 +320,7 @@ export function variantCandidates({ district, time = 0, varTree = null, flags = 
   const residents = everyone.filter((n) => !n.beast && !n.cannotSpeak);
   const beasts = everyone.filter((n) => n.beast);
   const shops = {};
-  for (const w of shopItemsAround(around)) (shops[w.district] ||= []).push(w);
+  for (const w of shopItemsAround(around, ctx)) (shops[w.district] ||= []).push(w);
   const out = [];
   const seen = new Set();
   for (const v of QUIRK_VARIANTS) {
@@ -266,7 +328,7 @@ export function variantCandidates({ district, time = 0, varTree = null, flags = 
       // 要打要切磋的对手得见得着；委托人自己也得在玩家走得到的地方
       if (c.target && !canReach(c.target, ctx)) continue;
       if (!canReach(c.giver, ctx)) continue;
-      const e = variantEntry(v, c, district, win);
+      const e = withFactLine(variantEntry(v, c, district, win));
       if (seen.has(e.id) || flags.includes(`quest_done_${e.id}`)) continue;
       seen.add(e.id);
       out.push({ entry: e, weight: v.weight });
@@ -284,7 +346,8 @@ export function sanitizeCommissionText(t = {}) {
   };
 }
 
-export { factTitle } from "../../data/quests/commissionFacts.js";
+import { factLine as buildFactLine } from "../../data/quests/commissionFacts.js";
+export { factTitle, factLine } from "../../data/quests/commissionFacts.js";
 
 const windowOf = (time) => Math.floor(Math.floor((Number(time) || 0) / 24) / COMMISSION_WINDOW_DAYS);
 
@@ -306,17 +369,23 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
     .filter((n) => !dead.has(n.name) && !n.beast && !n.cannotSpeak && canReach(n, ctx));
   const targets = residents.filter(isRoughTarget);
   const givers = residents.filter((n) => !isRoughTarget(n) && (n.carry || []).length);
-  const wares = shopItemsAround(around);
+  const wares = shopItemsAround(around, ctx);
+  const cookDistricts = kitchenDistrictsAround(around, ctx);
+  const NEW_KINDS = ["deliver", "cook", "collect_debt", "brawl", "craft"];
+  const CRAFT_CATS = ["weapon", "armor", "accessory"];
+  const CRAFT_LABEL = { weapon: "兵刃", armor: "护甲", accessory: "饰物" };
   const procedural = [];
   const usedGivers = new Set();
   const usedTargets = new Set();
   const usedWares = new Set();
-  for (let i = 0; i < COMMISSIONS_PER_BOARD * 3 && procedural.length < COMMISSIONS_PER_BOARD; i++) {
+  for (let i = 0; i < COMMISSIONS_PER_BOARD * 4 && procedural.length < COMMISSIONS_PER_BOARD; i++) {
     const giver = pick(givers.filter((g) => !usedGivers.has(g.name)), rng);
     if (!giver) break;
-    // 同一块榜不让同一个人挨两次打：没剩可教训的就改成取物
+    // 同一块榜不让同一个人挨两次打；第一格保底惩戒/取物，第二格起轮抽新五类（捎信/做饭/收账/带打/造器）
     const freeTargets = targets.filter((x) => x.name !== giver.name && !usedTargets.has(x.name));
-    const kind = freeTargets.length && rng() < 0.5 ? "punish" : "fetch";
+    const kind = procedural.length === 0
+      ? (freeTargets.length && rng() < 0.5 ? "punish" : "fetch")
+      : pick(NEW_KINDS, rng);
     const money = 20 + Math.floor(rng() * 5) * 10;
     // 报酬按委托人单独一条随机流挑：他身上少了一件，只换他这一张的报酬，不打乱别的单子；
     // 取物单不拿他要的那样东西当报酬
@@ -329,13 +398,78 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
       const t = pick(freeTargets, rng);
       if (!t) continue;
       usedTargets.add(t.name);
-      procedural.push({ id: `rc_${district}_${win}_punish_${giver.name}_${t.name}`, ...base, reward: { money, item: giftOf() }, target: { name: t.name, title: t.title || "", district: t.district }, facts: { giver: brief(giver), target: brief(t) } });
+      procedural.push(withFactLine({ id: `rc_${district}_${win}_punish_${giver.name}_${t.name}`, ...base, reward: { money, item: giftOf() }, target: { name: t.name, title: t.title || "", district: t.district }, facts: { giver: brief(giver), target: brief(t) } }));
+    } else if (kind === "deliver") {
+      const others = residents.filter((r) => r.name !== giver.name && !usedTargets.has(r.name));
+      const cross = others.filter((r) => r.district !== giver.district);
+      const t = pick(cross.length ? cross : others, rng);
+      if (!t) continue;
+      usedTargets.add(t.name);
+      const letterName = `${giver.name}托带给${t.name}的信`;
+      procedural.push(withFactLine({
+        id: `rc_${district}_${win}_deliver_${giver.name}_${t.name}`, ...base,
+        reward: { money, item: giftOf() },
+        target: { name: t.name, title: t.title || "", district: t.district },
+        deliverItem: { name: letterName, category: "misc", quality: "白" },
+        item: { name: letterName, quality: "", district: t.district, shopName: t.name },
+        facts: { giver: brief(giver), target: brief(t) },
+      }));
+    } else if (kind === "cook") {
+      if (!cookDistricts.length) continue;
+      const cookDistrict = cookDistricts.includes(giver.district) ? giver.district : pick(cookDistricts, rng);
+      const minTier = rng() < 0.35 ? "上品" : "中品";
+      const cookReq = { district: cookDistrict, minTier };
+      procedural.push(withFactLine({
+        id: `rc_${district}_${win}_cook_${giver.name}_${minTier}`, ...base,
+        reward: { money: money + 10, item: giftOf() },
+        cookReq,
+        item: { name: `${minTier}以上菜肴`, quality: "", district: cookDistrict, shopName: "灶台" },
+        facts: { giver: brief(giver) },
+      }));
+    } else if (kind === "collect_debt") {
+      const debtors = residents.filter((r) => r.name !== giver.name && !usedTargets.has(r.name) && (Number(r.levelCap) || 1) <= 3);
+      const roughDebtors = debtors.filter((r) => ["opportunist", "lustful"].includes(r.archetype));
+      const t = pick(roughDebtors.length ? roughDebtors : debtors, rng);
+      if (!t) continue;
+      usedTargets.add(t.name);
+      const debtAmount = 20 + Math.floor(rng() * 5) * 10;
+      procedural.push(withFactLine({
+        id: `rc_${district}_${win}_collect_debt_${giver.name}_${t.name}`, ...base,
+        reward: { money: money + 10, item: giftOf() },
+        target: { name: t.name, title: t.title || "", district: t.district },
+        debtAmount,
+        item: { name: `${debtAmount}两欠账`, quality: "", district: t.district, shopName: t.name },
+        facts: { giver: brief(giver), target: brief(t) },
+      }));
+    } else if (kind === "brawl") {
+      const fighters = residents.filter((r) => r.name !== giver.name && !usedTargets.has(r.name) && (Number(r.levelCap) || 1) >= 2 && (Number(r.levelCap) || 1) <= 4);
+      const t = pick(fighters.length ? fighters : freeTargets, rng);
+      if (!t) continue;
+      usedTargets.add(t.name);
+      procedural.push(withFactLine({
+        id: `rc_${district}_${win}_brawl_${giver.name}_${t.name}`, ...base,
+        reward: { money: money + 20, item: giftOf() },
+        target: { name: t.name, title: t.title || "", district: t.district },
+        item: { name: `打赢${t.name}`, quality: "", district: t.district, shopName: t.district },
+        facts: { giver: brief(giver), target: brief(t) },
+      }));
+    } else if (kind === "craft") {
+      const category = pick(CRAFT_CATS, rng);
+      const minQuality = rng() < 0.35 ? "蓝" : "绿";
+      const craftReq = { category, minQuality };
+      procedural.push(withFactLine({
+        id: `rc_${district}_${win}_craft_${giver.name}_${category}_${minQuality}`, ...base,
+        reward: { money: money + 20, item: giftOf() },
+        craftReq,
+        item: { name: `${minQuality}品${CRAFT_LABEL[category]}`, quality: minQuality, district: giver.district, shopName: "铁铺工坊" },
+        facts: { giver: brief(giver) },
+      }));
     } else {
       // 一块榜上不让两个人同时要同一样东西
       const ware = pick(wares.filter((w) => !usedWares.has(w.name)), rng);
       if (!ware) continue;
       usedWares.add(ware.name);
-      procedural.push({ id: `rc_${district}_${win}_fetch_${giver.name}_${ware.name}`, ...base, reward: { money, item: giftOf(ware.name) }, item: ware, facts: { giver: brief(giver) } });
+      procedural.push(withFactLine({ id: `rc_${district}_${win}_fetch_${giver.name}_${ware.name}`, ...base, reward: { money, item: giftOf(ware.name) }, item: ware, facts: { giver: brief(giver) } }));
     }
     usedGivers.add(giver.name);
   }
