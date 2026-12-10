@@ -46,3 +46,11 @@ export function DungeonRightColumn({ children, moduleProps }) {
     </Suspense>
   );
 }
+
+/** 三栏接管槽里的副本模式：插件禁用（门面不给 loadScreen）时永不接管 */
+export const dungeonTakeover = Object.freeze({
+  id: "dungeon",
+  useActive: () => useShellOn() && Boolean(ShellLeft && ShellRight),
+  Left: ({ children }) => <DungeonLeftColumn>{children}</DungeonLeftColumn>,
+  Right: ({ ctx, children }) => <DungeonRightColumn moduleProps={ctx?.moduleProps}>{children}</DungeonRightColumn>,
+});

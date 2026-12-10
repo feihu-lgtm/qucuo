@@ -62,7 +62,6 @@ const ENTRY_WHITELIST = new Set([
   "store/kitchen/borrowView.js",
   "store/kitchen/dishView.js",
   "store/kitchen/serveView.js",
-  "store/kitchen/stoveSessionView.js",
   "store/kitchen/suTangView.js",
   "store/kitchen/workshopView.js",
   "ui/panels/kitchen/stoveRegistry.js",

@@ -12,8 +12,7 @@ import BuildingsModule, { visibleBuildings } from "./left/BuildingsModule.jsx";
 import NpcsModule from "./left/NpcsModule.jsx";
 import MapModule, { OuterMapModule, InnerMapModule } from "./left/MapModule.jsx";
 import { THEME_VARS } from "../../utils/theme.js";
-import { KitchenLeftColumn } from "./kitchen/KitchenColumns.jsx";
-import { DungeonLeftColumn } from "./dungeon/DungeonColumns.jsx";
+import { TakeoverLeft } from "./takeover/TakeoverColumns.jsx";
 
 const MODULES = {
   location: LocationModule,
@@ -66,8 +65,7 @@ export default function LeftPanel(props) {
       >
         {/* 驻灶营业时手机端同样多一面「食客」：选客后切到侠客栏「灶台」上菜（Review 修：原先手机端没有选客入口） */}
         {/* 进了副本：左栏换成当前同处 / 随行同伴与副本小地图，外层人与大地图一概不出 */}
-        <DungeonLeftColumn>
-        <KitchenLeftColumn handlers={kitchenHandlers}>
+        <TakeoverLeft ctx={{ handlers: kitchenHandlers }}>
           <div className="mobile-left-scroll">
             {scrollIds.filter(isModuleVisible).map(id => (
               <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
@@ -78,8 +76,7 @@ export default function LeftPanel(props) {
               <div key={id} data-module={id} className="mobile-left-block">{renderModule(id)}</div>
             ))}
           </div>
-        </KitchenLeftColumn>
-        </DungeonLeftColumn>
+        </TakeoverLeft>
       </div>
     );
   }
@@ -89,12 +86,10 @@ export default function LeftPanel(props) {
       className="left-panel-col"
       data-mobile={Boolean(isMobile)}
     >
-      <DungeonLeftColumn>
-        <KitchenLeftColumn handlers={kitchenHandlers}>
-          <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
-            renderModule={renderModule} isModuleVisible={isModuleVisible} />
-        </KitchenLeftColumn>
-      </DungeonLeftColumn>
+      <TakeoverLeft ctx={{ handlers: kitchenHandlers }}>
+        <FacePanel faces={faces} theme={THEME_VARS} label="天地" isMobile={isMobile}
+          renderModule={renderModule} isModuleVisible={isModuleVisible} />
+      </TakeoverLeft>
     </div>
   );
 }

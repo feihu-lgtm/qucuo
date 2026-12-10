@@ -7,6 +7,8 @@ import React, { useMemo, useState } from "react";
 import { KitchenBar, KitchenGuests, KitchenStove } from "./KitchenParts.jsx";
 import { useKitchenMode, useKitchenState, previewServeScore } from "./useKitchenMode.js";
 import { kitchenSelection, useKitchenSelection } from "./kitchenSelection.js";
+import { useGameStore } from "../../../store/gameStore.js";
+import { stoveSessionView } from "../../../store/kitchen/stoveSessionView.js";
 import "./kitchenMode.css";
 
 function ColumnSwitch({ labels, value, onChange }) {
@@ -67,4 +69,13 @@ function KitchenRightColumn({ handlers, children }) {
   );
 }
 
-export { KitchenCenterBar, KitchenLeftColumn, KitchenRightColumn };
+/** 三栏接管槽里的驻灶模式：人在灶前就接管（旧档 active 由契约读作在灶前） */
+const kitchenTakeover = Object.freeze({
+  id: "kitchen",
+  useActive: () => useGameStore((s) => stoveSessionView(s).atStove),
+  Left: ({ ctx, children }) => <KitchenLeftColumn handlers={ctx?.handlers}>{children}</KitchenLeftColumn>,
+  Right: ({ ctx, children }) => <KitchenRightColumn handlers={ctx?.handlers}>{children}</KitchenRightColumn>,
+  CenterBar: ({ ctx }) => <KitchenCenterBar handlers={ctx?.handlers} />,
+});
+
+export { KitchenCenterBar, KitchenLeftColumn, KitchenRightColumn, kitchenTakeover };

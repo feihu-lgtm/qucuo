@@ -26,7 +26,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
-import { KitchenCenterBar } from "./kitchen/KitchenColumns.jsx";
+import { TakeoverCenterBar } from "./takeover/TakeoverColumns.jsx";
 import { KitchenAffairsScreen } from "../screens/kitchenAffairs/KitchenAffairsScreen.jsx";
 import { StableScreen } from "../screens/stable/StableScreen.jsx";
 import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
@@ -367,7 +367,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       {/* 切片 1·驻灶营业：开灶时江湖栏顶上多一条驻灶条，正文照常流（原生无缝，不弹窗） */}
-      {!hideNarrative && <KitchenCenterBar handlers={buildingHandlers} />}
+      {!hideNarrative && <TakeoverCenterBar ctx={{ handlers: buildingHandlers }} />}
       {/* COOK-7/8 灶事簿：溪边酒窖 / 食材袋与定星 / 请厨差事与围炉夜话（开合态在 sessionUiStore） */}
       <KitchenAffairsScreen handlers={kitchenAffairsHandlers} />
       {/* PAOMA-2 马厩面板（开合态在 sessionUiStore，动作走 buildingHandlers.handlePaomaStable） */}
