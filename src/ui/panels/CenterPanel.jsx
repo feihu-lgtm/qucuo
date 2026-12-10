@@ -26,7 +26,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { getBuildingInstanceKey } from "./buildingInstanceKey.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import NarrativeLogFeed from "./center/NarrativeLogFeed.jsx";
-import { KitchenCenterBar } from "./kitchen/KitchenColumns.jsx";
+import { TakeoverCenterBar, TakeoverCenterOverlay, TakeoverMobileBar, useTakeoverMode } from "./takeover/TakeoverColumns.jsx";
 import { KitchenAffairsScreen } from "../screens/kitchenAffairs/KitchenAffairsScreen.jsx";
 import { StableScreen } from "../screens/stable/StableScreen.jsx";
 import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
@@ -123,6 +123,9 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   // 地宫共屏：地宫屏只占顶部态势卡，主聊天框（正文流 + 底部输入栏）照常显示——地宫里的事全落进正文。
   const dungeonCohab = activeBuilding?.type === BUILDING_TYPE.DUNGEON && !tradingShop;
   const hideNarrative = Boolean((activeBuilding || tradingShop) && !buildingPanelMinimized && !dungeonCohab);
+  const feedHidden = hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory";
+  const feedAsideMode = useTakeoverMode("FeedAside");
+  const FeedAside = !feedHidden && feedAsideMode ? feedAsideMode.FeedAside : null;
 
   // WO-27D 小贩掀夹层：公共叙事先行通道（narrativeBeat）——过闸→AI 演抽夹板→重裁→成功才扣银置旗。
   const unlockPeddler = (free) => runCommand("peddlerUnlock", async () => {
@@ -367,7 +370,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       {/* 切片 1·驻灶营业：开灶时江湖栏顶上多一条驻灶条，正文照常流（原生无缝，不弹窗） */}
-      {!hideNarrative && <KitchenCenterBar handlers={buildingHandlers} />}
+      {!hideNarrative && <TakeoverCenterBar ctx={{ handlers: buildingHandlers }} />}
       {/* COOK-7/8 灶事簿：溪边酒窖 / 食材袋与定星 / 请厨差事与围炉夜话（开合态在 sessionUiStore） */}
       <KitchenAffairsScreen handlers={kitchenAffairsHandlers} />
       {/* PAOMA-2 马厩面板（开合态在 sessionUiStore，动作走 buildingHandlers.handlePaomaStable） */}
@@ -384,13 +387,20 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
       <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
       <MemoryBookView hidden={hideNarrative || centerView !== "memory"} />
+      {/* 起灶统一 QZ-1.2：正文区外包一层，三栏接管时可并排第二条日志（苏唐栏）、顶部下拉面板 */}
+      <div className="takeover-feed-wrap" data-hidden={feedHidden || undefined}>
+      {!feedHidden && <TakeoverCenterOverlay ctx={{ handlers: buildingHandlers }} />}
       <NarrativeLogFeed
         hidden={hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory"} clr={clr} isDayMode={isDayMode} act={turn.act}
+        excludeChannel={FeedAside ? feedAsideMode.feedChannel : null}
         collapsedGroups={collapsedGroups} setCollapsedGroups={setCollapsedGroups}
         loading={loading} queueCount={queueCount} pendingTalks={pendingTalks}
         inspecting={aiInspect.inspecting} busyLabel={mainBusyLabel} logEnd={logEnd} playerAvatar={ui.playerAvatar}
         isNpcHere={(npc) => isNpcVisibleInInnerRoom(room?.name, innerRoomName, npc)}
       />
+      {FeedAside && <FeedAside />}
+      </div>
+      {isMobile && !hideNarrative && <TakeoverMobileBar ctx={{ handlers: buildingHandlers }} />}
 
       {/* 书信有自己的写信栏，主输入栏让位，免得两个输入框同屏 */}
       {centerView !== "letters" && <CenterFooterBar ui={ui} turn={turn} handlers={handlers} />}

@@ -133,14 +133,19 @@ function LedgerRow({ entries }) {
   );
 }
 
+const EMPTY_LOG = [];
+
 export default function NarrativeLogFeed({
   hidden, clr, isDayMode, act,
   collapsedGroups, setCollapsedGroups,
   loading, queueCount, pendingTalks, inspecting, logEnd, busyLabel,
   playerAvatar = null,
   isNpcHere = () => true,
+  excludeChannel = null,
 }) {
-  const log = useGameStore(s => s?.log) || [];
+  const fullLog = useGameStore(s => s?.log) || EMPTY_LOG;
+  // 三栏接管时正文旁另有一条日志（如起灶时的苏唐栏）：那个频道的条目只在旁栏出，主叙事不重复
+  const log = useMemo(() => (excludeChannel ? fullLog.filter((e) => e?.channel !== excludeChannel) : fullLog), [fullLog, excludeChannel]);
   const roundNotes = useGameStore(s => s?.roundNotes);
   const annoteMode = useSessionUi(s => s?.annoteMode || "brief");
   const room = useGameStore(s => s?.room);

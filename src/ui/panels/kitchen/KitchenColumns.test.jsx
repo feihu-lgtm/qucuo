@@ -59,9 +59,9 @@ describe("驻灶三栏接入", () => {
     expect(host.textContent).toContain("人已离开开灶的鱼定村·老孙饭馆，回去才能上菜");
   });
 
-  it("LeftPanel 的手机分支与桌面分支都包了 KitchenLeftColumn", () => {
+  it("LeftPanel 的手机分支与桌面分支都经三栏接管槽交出驻灶处理器（QZ-1.1）", () => {
     const src = readFileSync("src/ui/panels/LeftPanel.jsx", "utf8");
-    expect(src.match(/<KitchenLeftColumn handlers=\{kitchenHandlers\}>/g)).toHaveLength(2);
-    expect(src.indexOf("<KitchenLeftColumn")).toBeLessThan(src.indexOf("mobile-left-scroll\">"));
+    expect(src.match(/<TakeoverLeft ctx=\{\{ handlers: kitchenHandlers \}\}>/g)).toHaveLength(2);
+    expect(src.indexOf("<TakeoverLeft")).toBeLessThan(src.indexOf("mobile-left-scroll\">"));
   });
 });

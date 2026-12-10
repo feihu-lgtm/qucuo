@@ -1,0 +1,40 @@
+// 起灶外壳一帧（起灶统一 QZ-1.2）：左栏西蜀版面要的全部只读数据，拼自契约门面与现有驻灶视图。
+// 只读不写；字段缺了就给默认值，各线的账落地后这里自动读到。
+import { kitchenModeView } from "../kitchenView.js";
+import { stoveSessionView } from "./stoveSessionView.js";
+import { dishStoreView } from "./dishView.js";
+import { suTangLedgerView } from "./suTangView.js";
+import { getBuildingsForLocation } from "../../domain/data/buildings/qucuoBuildings.js";
+
+/** 这口灶的建筑（打开灶房面板用）：按驻灶记下的据点与灶 id 找；找不到返回 null */
+export function stoveVenueBuilding(district, venueId) {
+  if (!district || !venueId) return null;
+  const found = getBuildingsForLocation(district).find((b) => b?.id === venueId);
+  return found ? { ...found, district } : null;
+}
+
+export function stoveShellView(state) {
+  const mode = kitchenModeView(state);
+  const session = stoveSessionView(state);
+  const dishes = dishStoreView(state);
+  const su = suTangLedgerView(state);
+  const { district, innerRoom } = mode.location || {};
+  const money = Number(state?.char?.money);
+  return {
+    atStove: session.atStove,
+    place: [district, innerRoom].filter(Boolean).join("·") || mode.venueId || "灶房",
+    clockLabel: mode.clock.label,
+    money: Number.isFinite(money) ? money : 0,
+    servedToday: mode.servedToday,
+    earningsToday: mode.earningsToday,
+    guests: mode.guests,
+    dishes: dishes.dishes,
+    dishCapacity: dishes.capacity,
+    cookware: mode.cookware,
+    techniques: mode.techniques,
+    flavors: mode.flavors,
+    suTang: su.present ? { present: true, mood: mode.suTang?.mood || null, favor: mode.suTang?.favor ?? null } : { present: false, mood: null, favor: null },
+    venueBuilding: stoveVenueBuilding(district, session.venueId),
+    mode,
+  };
+}

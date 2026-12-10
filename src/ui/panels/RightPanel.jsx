@@ -1,5 +1,5 @@
 import FacePanel from "../components/FacePanel.jsx";
-import { KitchenRightColumn } from "./kitchen/KitchenColumns.jsx";
+import { TakeoverRight } from "./takeover/TakeoverColumns.jsx";
 import { uiStore } from "../../store/uiStore.js";
 import { unlockedCompanions } from "../../domain/rules/companion/companion.js";
 import ProfileModule from "./right/ProfileModule.jsx";
@@ -14,7 +14,6 @@ import NarratorModule from "./right/NarratorModule.jsx";
 import JianghuModule from "./right/JianghuModule.jsx";
 import QuestModule from "./right/QuestModule.jsx";
 import ActivityEntryBar from "./right/ActivityEntryBar.jsx";
-import { DungeonRightColumn } from "./dungeon/DungeonColumns.jsx";
 import { useActivityFresh } from "../hooks/useActivityFresh.js";
 import { THEME_VARS } from "../../utils/theme.js";
 
@@ -50,15 +49,13 @@ export default function RightPanel(props) {
       className={`right-panel-col${isMobile && mobileColumn !== "right" ? " mobile-col-hidden" : ""}`}
       data-mobile={Boolean(isMobile)}
     >
-      {/* 进了副本：右栏整列换成顶开关、战备、事件三段（同一位置的开关翻成「当前：某某 ⇄ 退出 / 暂离」） */}
-      <DungeonRightColumn moduleProps={props}>
-        <KitchenRightColumn handlers={kitchenHandlers}>
-          {/* 右栏顶进出同位：外头是「此地可入」入口条，无活动零占位（设计稿第二节） */}
-          <ActivityEntryBar />
-          <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
-            renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
-        </KitchenRightColumn>
-      </DungeonRightColumn>
+      {/* 三栏接管槽：进了副本右栏整列换成顶开关、战备、事件三段；驻灶时多一面灶台（模式表见 takeover/takeoverModes.js） */}
+      <TakeoverRight ctx={{ handlers: kitchenHandlers, moduleProps: props }}>
+        {/* 右栏顶进出同位：外头是「此地可入」入口条，无活动零占位（设计稿第二节） */}
+        <ActivityEntryBar />
+        <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
+          renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
+      </TakeoverRight>
     </div>
   );
 }
