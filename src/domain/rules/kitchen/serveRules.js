@@ -3,6 +3,7 @@
 // （好感/银两/背包）——queue/served/service 是营业线字段，本模块只读不写；
 // dishStore 消耗是上菜这一动作的定义性行为（份数-1 经函数式补丁，不覆盖同 tick 其他写入）。
 import { readStove, isServeDestination } from "./qizaoLedger.js";
+import { dishTierName } from "../../data/items/tierNames.js";
 import { deriveCulinaryProfile, scoreDishForDiner } from "./culinaryProfile.js";
 import { readDuelLedger, DUEL_LEDGER_KEY } from "./chefDuel.js";
 import { dayOfTime } from "../economy/pouch.js";
@@ -79,11 +80,15 @@ export function scoreServeDish(dish, profile, wish) {
 }
 
 // 结付档（沿用旧 serve.js 口径，键改为客人实评分数段）：银两与好感永远对得上日志里的实评分。
+// 六档（起灶统一后菜品档改名扩档）：旧四档分界 60/75/90 与收银、好感不动，两头各拆一档——
+// 0–39 劣品（1 两、好感不涨），97 以上仙品（16 两、好感 +5）。label 是档 id，显示名走 dishTierName。
 export const SERVE_PAY_BANDS = Object.freeze([
+  { min: 97, pay: 16, favor: 5, label: "仙品" },
   { min: 90, pay: 12, favor: 4, label: "绝品" },
   { min: 75, pay: 8, favor: 3, label: "上品" },
   { min: 60, pay: 5, favor: 2, label: "中品" },
-  { min: 0, pay: 2, favor: 1, label: "下品" },
+  { min: 40, pay: 2, favor: 1, label: "下品" },
+  { min: 0, pay: 1, favor: 0, label: "劣品" },
 ]);
 export const serveBandOf = (score) => SERVE_PAY_BANDS.find((b) => score >= b.min) || SERVE_PAY_BANDS[SERVE_PAY_BANDS.length - 1];
 
@@ -187,7 +192,7 @@ export function makeStoveServeDestination() {
       }
       const logs = settled.map((s) => ({
         t: "stat",
-        text: `  「${s.dish.name}」端给${s.guest} · 实评 ${s.finalScore}（${s.band.label}）· 收银 ${s.band.pay} 两 · 好感 +${s.band.favor}${s.scored.wishBonus ? ` · 心愿对味+${s.scored.wishBonus}` : ""}${s.wine ? ` · 配${s.wine.name}` : ""}`,
+        text: `  「${s.dish.name}」端给${s.guest} · 实评 ${s.finalScore}（${dishTierName(s.band.label)}）· 收银 ${s.band.pay} 两 · 好感 +${s.band.favor}${s.scored.wishBonus ? ` · 心愿对味+${s.scored.wishBonus}` : ""}${s.wine ? ` · 配${s.wine.name}` : ""}`,
       }));
       return { changes, logs, served: settled.map((s) => ({ guest: s.guest, dish: s.dish.name, score: s.finalScore, band: s.band.label, pay: s.band.pay, favor: s.band.favor })) };
     },

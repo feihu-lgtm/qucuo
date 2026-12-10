@@ -72,10 +72,15 @@ describe("评分三式结算器", () => {
     expect(wished.score).toBe(100); // 封顶
   });
   it("serveBandOf 分数段映射", () => {
+    expect(serveBandOf(98).label).toBe("仙品");
     expect(serveBandOf(95).label).toBe("绝品");
     expect(serveBandOf(80).label).toBe("上品");
     expect(serveBandOf(65).label).toBe("中品");
-    expect(serveBandOf(30).label).toBe("下品");
+    expect(serveBandOf(45).label).toBe("下品");
+    expect(serveBandOf(30).label).toBe("劣品");
+    // 旧四档的收银与好感不动，两头新档：劣品 1 两不涨好感、仙品 16 两好感 +5
+    expect([97, 90, 75, 60, 40, 0].map((n) => [serveBandOf(n).pay, serveBandOf(n).favor]))
+      .toEqual([[16, 5], [12, 4], [8, 3], [5, 2], [2, 1], [1, 0]]);
   });
 });
 

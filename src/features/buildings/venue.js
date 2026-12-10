@@ -1,6 +1,7 @@
 // 场所消费：点单上菜 / 下厨做饭 / 佛前祈祷。
 // 从 logic.js 按动作分组拆出——这组是"在建筑里消费一项服务"。
 import { random } from "../../utils/rng.js";
+import { dishTierName } from "../../domain/data/items/tierNames.js";
 import { effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { makeBuffFlag } from "../../utils/buffSystem.js";
 import {
@@ -217,7 +218,7 @@ export function cookMeal(state, {
 
   const buffText = buffs.map((buff) => `${buff.attr}+${buff.val}（${buff.turns}回合）`).join("、");
   const artLogs = [
-    { t: "stat", text: `  灶上评分 ${score.total} · ${scoreTier(score.total).label}${flavorId ? ` · 调出「${FLAVOR_BY_ID[flavorId].name}」味` : ""} · ${tier}` },
+    { t: "stat", text: `  灶上评分 ${score.total} · ${dishTierName(scoreTier(score.total).label)}${flavorId ? ` · 调出「${FLAVOR_BY_ID[flavorId].name}」味` : ""} · ${tier}` },
     ...(verdict?.tropes?.length ? [{ t: "sys", text: `  ✦ 邪道词条：${verdict.tropes.join("、")}` }] : []),
     ...(privateHit ? [{ t: "sys", text: `  ✦ 私房复刻「${privateHit.name}」，名菜成谱` }] : []),
     ...(registeredRecipe ? [{ t: "sys", text: `  ✦ 此菜可立私房谱，记入「${registeredRecipe.name}」（谱中 ${finalLedger.privateRecipes.length} 道）` }] : []),
