@@ -10,10 +10,6 @@ const ROOTS = ["src/features", "src/app", "src/ui"];
 const EXEMPT = {
   "src/ui/screens/cards/ImportSelfTutorial.jsx:STEPS": "导入角色卡的操作说明，界面帮助文字",
   "src/features/buildings/brothel.js:HUANHUA_RUMOR_FALLBACK": "只填进浣花舫提示词槽位（venueService 提示词拼装，绝不进正文）",
-  // 待改，不是合规：同伴闲话 AI 失败时从这两个池抽成句顶替（另有兽声、机关、通用三池）。改法见工单第三节第 4 条；
-  // 改完删掉这两行豁免，守卫即对它们生效。
-  "src/features/npc/companionChatter.js:HUMAN_FORM_FALLBACK": "待改：同伴闲话离线兜底（工单第三节第 4 条）",
-  "src/features/npc/companionChatter.js:ACTIVITY_FALLBACK": "待改：同伴闲话离线兜底（工单第三节第 4 条）",
 };
 
 function walk(dir, out = []) {

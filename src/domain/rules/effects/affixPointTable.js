@@ -39,13 +39,20 @@ const NAMED_AFFIXES = {
   "afterStatusBonus:0.8": { cost: 3, effect: { afterStatusBonus: 0.8 } },
 };
 
-// 服用品词条（丹药酒食）：挂 consumable 而非 effect
-const CONSUMABLE_AFFIXES = {
+// 服用品词条（丹药酒食）：挂 consumable 而非 effect，全部对齐 catalogOps.useConsumable 消费字段
+export const CONSUMABLE_AFFIXES = Object.freeze({
   "consumable:heal": { cost: 1, consumable: { hpRestore: 0.2, kind: "heal" } },
   "consumable:antidote": { cost: 1, consumable: { dispelAll: true, kind: "antidote" } },
   "consumable:energy": { cost: 1, consumable: { energyRestore: 4, kind: "energy" } },
   "consumable:combatBuff": { cost: 2, consumable: { combatBuff: { waigong: 4, energyBonus: 1 }, combatBuffNote: "气力自不同往日", kind: "combatBuff" } },
-};
+  // 成品食物 / 干粮 / 秘酿 / 药膳扩展分支（X1）
+  "consumable:dishHeal": { cost: 1, consumable: { hpRestore: 0.15, kind: "food" } },
+  "consumable:dishHearty": { cost: 2, consumable: { hpRestore: 0.25, hpRestoreOverTime: { ratio: 0.05, turns: 2 }, kind: "food" } },
+  "consumable:brewBody": { cost: 1, consumable: { hpRestore: 0.1, sixDimTemp: { 体魄: 1 }, buffDuration: 30, kind: "brew" } },
+  "consumable:brewAgility": { cost: 2, consumable: { hpRestore: 0.12, sixDimTemp: { 身法: 2 }, buffDuration: 30, kind: "brew" } },
+  "consumable:elixirVital": { cost: 2, consumable: { hpRestore: 0.3, dispelAll: true, kind: "elixir" } },
+  "consumable:elixirPeak": { cost: 3, consumable: { hpRestore: 0.35, sixDimTemp: { 根骨: 2, 悟性: 2 }, buffDuration: 45, kind: "elixir" } },
+});
 
 // 攻击面特效：武器与饰品可挂，护甲不挂（护甲重心在防御/续航，与 catalog 注释一致）
 const ATTACK_SIDE = new Set([
@@ -77,7 +84,15 @@ export function compileAffix(key) {
     return { effect: { ...NAMED_AFFIXES[key].effect } };
   }
   if (CONSUMABLE_AFFIXES[key]) {
-    return { consumable: { ...CONSUMABLE_AFFIXES[key].consumable } };
+    const c = CONSUMABLE_AFFIXES[key].consumable;
+    return {
+      consumable: {
+        ...c,
+        ...(c.combatBuff ? { combatBuff: { ...c.combatBuff } } : {}),
+        ...(c.sixDimTemp ? { sixDimTemp: { ...c.sixDimTemp } } : {}),
+        ...(c.hpRestoreOverTime ? { hpRestoreOverTime: { ...c.hpRestoreOverTime } } : {}),
+      },
+    };
   }
   const m = typeof key === "string" ? key.match(SIXDIM_RE) : null;
   if (m && SIX_DIM_KEYS.includes(m[1])) {
@@ -88,14 +103,14 @@ export function compileAffix(key) {
 
 // 按分类与点数预算圈定词条白名单：
 // - weapon：攻击面 + 六维；armor：防御面 + 六维；accessory：两面皆可 + 六维；
-// - misc：consumable + 六维（丹药酒食/杂物不挂战斗特效）
+// - misc / food：consumable + 六维（丹药酒食/杂物不挂战斗特效）
 // 六维按预算展开：pointBudget≥n 时七维每维各出一条 +n（n 取 1/2/3 档）
 export function allowedAffixesForBudget(category, pointBudget) {
   const budget = Math.max(0, Math.floor(Number(pointBudget) || 0));
   if (budget <= 0) return [];
   const out = [];
   const cat = category || "misc";
-  const isConsumableCat = cat === "misc";
+  const isConsumableCat = cat === "misc" || cat === "food";
 
   for (const [key, def] of Object.entries(NAMED_AFFIXES)) {
     if (def.cost > budget) continue;
@@ -106,7 +121,11 @@ export function allowedAffixesForBudget(category, pointBudget) {
   }
   if (isConsumableCat) {
     for (const [key, def] of Object.entries(CONSUMABLE_AFFIXES)) {
-      if (def.cost <= budget) out.push(key);
+      if (def.cost > budget) continue;
+      // 食物只挂带回血的服用词条：内联的 consumable 会顶掉食物默认的回血，挂上只在战斗里生效的
+      // 回气、解毒、战斗增益，受伤了平时反倒吃不了（Devin Review，PR 992）
+      if (cat === "food" && !(def.consumable?.hpRestore > 0)) continue;
+      out.push(key);
     }
   }
   for (let n = 1; n <= Math.min(3, budget); n++) {

@@ -1,3 +1,4 @@
+import { isInDungeonSession } from "../npc/dungeonOccupancy.js";
 // BATTLE-2 市井恶行：玩家所在的地方冒出一桩恶行——泼皮滋事、拦路抢劫、欺压良民、调戏欺辱、扒窃、强买强卖。
 // 行凶者只从坏人池出（身份带泼皮恶霸贼匪之类字样、显式 villain/敌对、悬赏在身、暗流中人）；
 // 眼前没有坏人时，按 (time, 地点) 种子从当地活跃的十二路川康暗流里现生成一名过路恶徒注入房间。
@@ -317,6 +318,7 @@ export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null
 
 // 起一桩恶行（不触发返回 null）。
 export function maybeStartCrime(state) {
+  if (isInDungeonSession(state)) return null;
   const district = state?.room?.name;
   if (!district) return null;
   const time = Number(state.time) || 0;
@@ -325,7 +327,13 @@ export function maybeStartCrime(state) {
   const inner = state.innerRoomName ?? null;
   const rng = seededRand(time, `crime:${district}:${inner || ""}`);
   if (rng() >= BASE_CHANCE * (isNight(time) ? 1.6 : 1)) return null;
-  const present = (state.room?.npcs || []).filter((n) => eligible(n) && isNpcVisibleInInnerRoom(district, inner, n));
+  const deathBook = state.varTree?.世界?.生死 || {};
+  const deadNames = new Set(
+    Object.entries(deathBook)
+      .filter(([, rec]) => rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead))
+      .map(([name]) => name)
+  );
+  const present = (state.room?.npcs || []).filter((n) => eligible(n) && !deadNames.has(n?.name) && isNpcVisibleInInnerRoom(district, inner, n));
   const villains = present.filter(isVillain);
   const victimsFor = (type, perpName) => present.filter((n) => n.name !== perpName && !isVillain(n)
     && (!type.victimFemale || (n.gender === "女" && !isMinor(n))));
@@ -343,9 +351,9 @@ export function maybeStartCrime(state) {
     const allowed = CRIME_TYPES.filter((c) => group.crimes.includes(c.id));
     type = pickWeighted(allowed, (c) => (victimsFor(c, null).length ? c.w : 0), rng);
     if (type) {
-      perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set(present.map((n) => n.name)) });
+      perp = makeTransientOutlaw(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), ...deadNames]) });
       if (perp) {
-        const gang = composeCrimeGang(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), perp.name]) });
+        const gang = composeCrimeGang(group, { rng, district, time, taken: new Set([...present.map((n) => n.name), ...deadNames, perp.name]) });
         if (gang.length) perp = { ...perp, crimeGang: gang };
         // 战斗数据在事件生成时一次补齐并持久化——开打前已是状态里真实存在的完整单位，
         // duelLineup/开打时零生成零重掷（render 路径调用 ensureNpcCombatData 会每次重掷
@@ -516,19 +524,23 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
   if (helper && out.startsWith("brave_")) fact = `你与${helper}并肩出手，${fact.replace(/^你/, "")}`;
   const grudge = { a: active.perp, b: active.victim, crimeId: active.id, since: time };
   const key = `${backfillKeyOf(active)}:end`;
-  logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${parleyed ? "这件事就此平息。" : `${active.perp}与${active.victim}从此结了仇。`}`, fillKey: key, fillSlot: 0 });
+  // 恶徒已在这一架里伏诛（生死簿记着垂死或身亡）：死人不再跟谁结仇，收场只写伏诛（#1007 存档审计第 2 条）
+  const perpFate = state?.varTree?.世界?.生死?.[active.perp]?.status;
+  const perpSlain = perpFate === "dying" || perpFate === "dead";
+  const settledQuiet = parleyed || perpSlain;
+  logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${parleyed ? "这件事就此平息。" : perpSlain ? `${active.perp}已伏诛，这桩恶行就此了结。` : `${active.perp}与${active.victim}从此结了仇。`}`, fillKey: key, fillSlot: 0 });
   return {
     changes: {
       varTree: (prev) => {
         const next = withLedger((l) => ({
           ...l, active: null,
           ...(aftermath ? { aftermath } : {}),
-          grudges: parleyed ? (l.grudges || []) : [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
+          grudges: settledQuiet ? (l.grudges || []) : [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
           ...(unlock ? { 门路: [...new Set([...(l.门路 || []), unlock])] } : {}),
         }))(prev);
         const events = [...(next.世界?.事件录 || []), {
           id: active.id, day, turn: time, kind: "市井恶行",
-          text: parleyed ? `${active.district}：${fact}` : `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
+          text: parleyed ? `${active.district}：${fact}` : perpSlain ? `${active.district}：${fact}；${active.perp}已伏诛` : `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
           district: active.district, knownDistricts: [active.district],
         }].slice(-40);
         const settled = { ...next, 角色: 角色Fn({ ...(next.角色 || {}) }), 世界: { ...next.世界, 事件录: events } };
@@ -560,7 +572,7 @@ export const streetCrimeRule = {
   id: "livingWorld.street-crime",
   deps: (state) => [state.time, state.room?.name, state.innerRoomName],
   run(state, { firstRun, roomMap } = {}) {
-    if (firstRun) return null;
+    if (firstRun || isInDungeonSession(state)) return null;
     const active = ledgerOf(state).active;
     if (!active) {
       // 事后那一桩：人走了、换了地方或过了时限就悄悄收掉，但不吞掉本次抵达的新恶行判定

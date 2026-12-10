@@ -233,12 +233,12 @@ describe("FEAST-2 真实驻场数据锁", () => {
     const sutang = residents.find((n) => n.name === "苏唐");
     expect(sutang).toBeTruthy();
     expect(isMarriageableNpc(sutang)).toBe(false);
-    const caidan = residents.find((n) => n.name === "才旦");
-    expect(isMarriageableNpc(caidan)).toBe(true);
-    // 同势力成年男女在场 → 能配出真新人；灵兽家禽 gender 为雄/雌天然不入池
-    const pair = pairWeddingCouple(residents, "鱼定村|test");
-    expect(pair).not.toBeNull();
-    expect(pair.source).toBe("faction");
-    expect([pair.a.name, pair.b.name]).not.toContain("苏唐");
+    // 重要/可攻略 NPC（才旦、老孙、周铭章、苏唐）均不开 marriageable，不参与随机配婚
+    for (const name of ["才旦", "老孙", "周铭章"]) {
+      const npc = residents.find((n) => n.name === name);
+      expect(npc).toBeTruthy();
+      expect(isMarriageableNpc(npc)).toBe(false);
+    }
+    expect(pairWeddingCouple(residents, "鱼定村|test")).toBeNull();
   });
 });
