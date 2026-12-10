@@ -48,26 +48,11 @@ describe("props 传递链的两个方向都不能断", () => {
 // 直接加载，不走 import 图，天然零入度——不算死文件。
 const SRC_DIR = "src";
 const ENTRY_WHITELIST = new Set([
-  // COMP-2 Perk 引擎、COMP-3 核心随从个人支线状态机、NEGOT-2 L1/L2 AI 预算调度：纯后端引擎随 PR #952 先落库
-  // （各有单测覆盖），前端 Perk 面板 / 随从支线派发 / 交涉 AI 回合接线时从此名单摘掉。
-  "domain/rules/character/perks.js",
-  "domain/rules/quests/coreCompanionQuests.js",
+  // NEGOT-2 L1/L2 AI 预算调度：纯后端引擎随 PR #952 先落库（有单测覆盖），交涉 AI 回合接线时从此名单摘掉。
   "domain/rules/checks/negotiationBudget.js",
   // COOK-7A 酒窖最小视图：先落库不接 UI（工单明确禁改 src/ui，HomesteadPanel 为前端跟进项），
   // UI 接线后从此名单摘掉。
   "store/cellarView.js",
-  // ARC-5 走廊局势枢纽大地图徽章视图：纯后端视图模型先落库（工单明确禁改 JSX/CSS，前端大地图徽章接力单接线后从此名单摘掉）。
-  "store/worldHubView.js",
-  // 起灶统一 QZ-0.1 契约：上菜、工坊两个门面先落库，由上菜线（QZ-3.1）、工坊线（QZ-8.1）接线后从此名单摘掉
-  // （借灶门面已由老孙教学线 QZ-6.4 的灶前帖接线摘掉）。
-  "store/kitchen/serveView.js",
-  "store/kitchen/workshopView.js",
-  // 起灶统一 W1-D 营业线纯规则（营业状态机/来客/离场/苏唐守灶）：先落库不接交互入口（工单明确只交纯规则与单测），
-  // 线 4 交互接线（useKitchenLineHandlers 登记）后从此名单摘掉。
-  "domain/rules/kitchen/stoveService.js",
-  // 起灶统一 W1-B 做菜线：统一 cookDish 纯规则先落库（工单明确只改纯规则与单测、不碰 UI/其他轨道），
-  // 由做菜线主厨面板/上菜线接线后从此名单摘掉。
-  "domain/rules/kitchen/cookDish.js",
   "main.jsx",
   "debug/debug-main.jsx",
   "debug/debug-gamble.jsx",
@@ -76,45 +61,10 @@ const ENTRY_WHITELIST = new Set([
   // 任务物守卫纯函数 helper：仅供三批常驻对齐测试静态 import（vitest 专用，扫盘型不进运行时），
   // 测试文件在零入度图里不算消费方，故入白名单。
   "tests/questItemGuard.js",
-  // 地宫 v2 具名房间图生成器/十宫环境机制（设计稿 §A）：库模块先于消费方落库，
-  // 等十宫内层地图接线后从此名单摘掉。
-  "plugins/dungeon/rules/genMap.js",
-  "plugins/dungeon/rules/envTags.js",
-  // WO-24A 备料调度决策：纯函数模块先于 AI 生成链落库（工单明确不接 UI 不调 AI），
-  // 后续备料生成工单接线后从此名单摘掉。
-  "engine/turn/prepScheduler.js",
-  // 地宫内层地图房间面板：独立 UI 件先落库，等路由接线后从此名单摘掉。
-  "plugins/dungeon/ui/components/DungeonMapPanel.jsx",
-  // WO-17 原文段落库：增量层先落库不接主链路（调度批准），WO-18 写挂检索接线后摘掉。
-  "domain/rules/memory/proseChunker.js",
-  "infra/proseStore.js",
-  // 势力冲突/NPC 自动对战纯领域规则（原由 cli/npc-conflict.mjs 调用），CLI 退役后保留领域实现待 web 接线。
-  "domain/rules/conflict/npcAutoBattle.js",
-  "domain/rules/conflict/tension.js",
-  // WO-25C 活世界五表底座：注册内核与扩展包聚合入口先落库不接运行时（工单明确），
-  // WO-25D/E 内核消费与 WO-25G 首批数据包接线后从此名单摘掉。
-  "domain/rules/livingWorld/worldRegistry.js",
-  // COOK-8B 四页签数据层：store 视图先落库（工单明确零 UI），前端页签接线后从此名单摘掉。
-  "store/culinaryCompendiumView.js",
-  // WO-25N 前半截路遇 400 件数据入库：纯数据先落库不接线（工单明确机制归后半截），
-  // WO-25N 后半截/WO-25O 机制迁入与 encounter 接线后从此名单摘掉。
-  // WO-27A 风月黑市基座：双修提示词引擎与表里双轨工具先落库（拆分清单明确前置基座），
-  // WO-27B/C/D/E 服务面板与商店接线后从此名单摘掉。
-  "domain/rules/prompt/companionDualPrompt.js",
-  // FEAST-6 PR-A 十九家风俗包总入口：纯数据/校验层先落库（拆单认可：PR-B 请帖/事件录、
-  // PR-C 大赛副本接线消费后从此名单摘掉）。
-  "domain/rules/world/dualCopy.js",
-  "domain/data/roadEvents/index.js",
-  // 连续性动效首波：anchor/viewTransition 原语先落库（工单 A/B/C 明确首批不接消费方），
-  // 后续波次接线后从此名单摘掉。
-  "ui/motion/anchor.js",
+  // 连续性动效首波：viewTransition 原语先落库（工单 A/B/C 明确首批不接消费方），后续波次接线后从此名单摘掉。
   "ui/motion/viewTransition.js",
-  "domain/data/livingWorld/index.js",
-  // WO-25D 世界状态求值与覆写裁决：纯函数先落库，WO-25E/F 脉冲与投影接线后从此名单摘掉。
-  "domain/rules/livingWorld/evalWorld.js",
-  // WO-25N 路遇系统侧纯函数已迁入（数据/投影/谓词齐备），WO-25O encounter 分流接线后从此名单摘掉。
-  "domain/rules/livingWorld/roadEvents.js",
 ]);
+// 起灶统一 W4-1 收口时一次摘掉 24 项已接线的过时条目；下方「白名单不许过时」守卫此后自动拦截。
 
 function walkSource(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -183,6 +133,29 @@ describe("import.meta.glob 自动发现算接线", () => {
   });
 });
 
+function importIndegree() {
+  const files = walkSource(SRC_DIR).map((f) => resolve(f));
+  const srcFiles = new Set(files);
+  const importers = files;
+  const rel = (f) => relative(resolve(SRC_DIR), f);
+  const deps = new Map(importers.map((f) => [f, new Set()]));
+  for (const f of importers) {
+    const source = readFileSync(f, "utf-8");
+    for (const path of localImports(source)) {
+      let p = join(f, "..", path);
+      if (!/\.(?:js|jsx|mjs|cjs)$/.test(p)) p += ".js";
+      const r = resolve(p);
+      if (srcFiles.has(r)) deps.get(f).add(r);
+    }
+    for (const r of expandGlobImports(f, source, files)) deps.get(f).add(r);
+  }
+
+  const indeg = new Map(files.map((f) => [f, 0]));
+  for (const targets of deps.values()) for (const t of targets) indeg.set(t, indeg.get(t) + 1);
+
+  return { files, rel, indeg };
+}
+
 describe("src 下没有零入度的死文件", () => {
   it.each([
     ["import Screen from './Screen.jsx';", ["./Screen.jsx"]],
@@ -208,30 +181,21 @@ describe("src 下没有零入度的死文件", () => {
   });
 
   it("import 图零入度且不在入口白名单 → 报出来", () => {
-    const files = walkSource(SRC_DIR).map((f) => resolve(f));
-    const srcFiles = new Set(files);
-    const importers = files;
-    const rel = (f) => relative(resolve(SRC_DIR), f);
-    const deps = new Map(importers.map((f) => [f, new Set()]));
-    for (const f of importers) {
-      const source = readFileSync(f, "utf-8");
-      for (const path of localImports(source)) {
-        let p = join(f, "..", path);
-        if (!/\.(?:js|jsx|mjs|cjs)$/.test(p)) p += ".js";
-        const r = resolve(p);
-        if (srcFiles.has(r)) deps.get(f).add(r);
-      }
-      for (const r of expandGlobImports(f, source, files)) deps.get(f).add(r);
-    }
-
-    const indeg = new Map(files.map((f) => [f, 0]));
-    for (const targets of deps.values()) for (const t of targets) indeg.set(t, indeg.get(t) + 1);
-
+    const { files, rel, indeg } = importIndegree();
     const dead = files
       .map(rel)
       .filter((f) => !ENTRY_WHITELIST.has(f))
       .filter((f) => (indeg.get(resolve(SRC_DIR, f)) || 0) === 0);
 
     expect(dead, `以下文件无人 import（零入度死代码），删除或接线：\n  ${dead.join("\n  ")}`).toEqual([]);
+  });
+
+  it("白名单不许过时：名单里的文件必须还在、且确实还没人 import（接线或删除后就得摘掉）", () => {
+    const { indeg } = importIndegree();
+    const stale = [...ENTRY_WHITELIST].filter((f) => {
+      const abs = resolve(SRC_DIR, f);
+      return !indeg.has(abs) || indeg.get(abs) > 0;
+    });
+    expect(stale, `以下白名单项已删除或已接线，请从 ENTRY_WHITELIST 摘掉：\n  ${stale.join("\n  ")}`).toEqual([]);
   });
 });
