@@ -1,5 +1,14 @@
 [
   {
+    "version": "v0.30.1",
+    "codename": "设置遮罩换上夜窗 CG",
+    "time": "2026-12-11 07:43",
+    "notes": [
+      "①【设置遮罩】点设置不再半透明透出游戏界面：整屏盖住，底层垫首页同款余味夜窗 CG，上面压一层夜色，设置面板浮在最上面；从首页点设置进来也是这一套（#1048/#1050）。",
+      "验证：本地 src/ui 全目录与 engine、features、app、store、infra、content、utils、scripts 全部测试通过，ratchet、docs-gate 通过；CI verify 通过。"
+    ]
+  },
+  {
     "version": "v0.30.0",
     "codename": "品阶雅名与流光、开局接通说书人、顶栏并合与行程面、小模型渠道",
     "time": "2026-12-10 22:47",
