@@ -102,6 +102,8 @@ describe("可选 chunk 加载失败", () => {
     act(() => host.querySelector("button.start-bg-toggle").click());
     expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("sensual");
     act(() => host.querySelector("button.start-bg-toggle").click());
+    expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("yuwei");
+    act(() => host.querySelector("button.start-bg-toggle").click());
     expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("classic");
     await flush();
     expect(reload).not.toHaveBeenCalled();

@@ -21,6 +21,9 @@
   /* 首页焦点锁定构图兜底值：yuanStageLayout.js 运行时写到 .start-screen-root 上覆盖 */
   --start-bg-size: cover;
   --start-bg-pos: center;
+  /* 余味酒楼夜窗静态底图的构图（StartScreen 按 yuweiStageLayout.js 覆盖写到首页根节点） */
+  --yuwei-bg-size: cover;
+  --yuwei-bg-pos: center;
   color-scheme: dark;
   /* GameLayout 按字号设置内联覆盖，CSS 里用来抵消 zoom。 */
   --ui-scale: 1;

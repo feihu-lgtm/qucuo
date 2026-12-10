@@ -1,7 +1,8 @@
 // 首页元朵朵花池的 WebGL 动态层（Live2D 式 ArtMesh：软胸呼吸、左臂 FK、右臂石栏 IK、水波流场、眨眼、
 // 84 朵独立浮花、前景落花、点击涟漪）。叠在 StartScreen 静态不色首图之上，首帧画好才淡入，零白屏。
 // 以下任一情况不画动态层、露出下面的静态 start-bg.png：系统要求减少动态效果、没有 WebGL 或上下文创建失败、
-// 资源加载出错。切到色版（active=false）或页面不可见时停 rAF 并暂停水池视频，卸载时释放全部 GPU / 视频资源。
+// 资源加载出错。切到别的画面（active=false）或页面不可见时停 rAF 并暂停水池视频，同时摘掉 document 监听；
+// 卸载时释放全部 GPU / 视频资源。
 // 互动只听首页背景上的点按：按钮、链接、开关、菜单、弹窗上的点击一律放行，从不 preventDefault。
 // 两块画布（WebGL + 2D 叠层）由引擎在容器里现建现删；外观在 screens.css（.start-live-stage*），
 // 不写内联样式，正式首页不出现任何调试信息。
@@ -71,10 +72,24 @@ export default function YuanDuoduoLiveStage({ active = true, layout = null, mobi
       return () => { disposed = true; clearTimeout(id); };
     }
     engineRef.current = engine;
-    engine.setActive(activeRef.current);
-    engine.setVisible(pageVisible());
+    engine.setActive(activeRef.current); // 页面可见性由下面的监听 effect 在激活时报给引擎
     if (layoutRef.current) engine.setLayout(layoutRef.current, currentDpr());
 
+    if (typeof engine.load === "function") engine.load();
+
+    return () => {
+      disposed = true;
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, [enabled, createEngine]);
+
+  // document 监听只在本舞台是当前画面时挂着：切到别的画面（另一版静态首图、余味夜窗）立刻摘掉，
+  // 首页同一时刻只有一个舞台在跑 rAF、在听指针。每次激活（含首次）先报一次页面可见性
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!enabled || !active || !engine) return undefined;
+    engine.setVisible(pageVisible());
     const onVisibility = () => engine.setVisible(pageVisible());
     const toCanvas = (e) => {
       const host = hostRef.current, L = layoutRef.current;
@@ -85,29 +100,23 @@ export default function YuanDuoduoLiveStage({ active = true, layout = null, mobi
       return clientToCanvas(L, r, e.clientX, e.clientY);
     };
     const onDown = (e) => {
-      if (!activeRef.current) return;
       const p = toCanvas(e);
       if (p) engine.pointer("down", p[0], p[1], e.pointerType || "mouse");
     };
     const onMove = (e) => {
-      if (!activeRef.current || (e.pointerType && e.pointerType !== "mouse")) return;
+      if (e.pointerType && e.pointerType !== "mouse") return;
       const p = toCanvas(e);
       if (p) engine.pointer("move", p[0], p[1], "mouse");
     };
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("pointerdown", onDown, { passive: true });
     document.addEventListener("pointermove", onMove, { passive: true });
-    if (typeof engine.load === "function") engine.load();
-
     return () => {
-      disposed = true;
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("pointermove", onMove);
-      engine.dispose();
-      engineRef.current = null;
     };
-  }, [enabled, createEngine]);
+  }, [enabled, active, createEngine]);
 
   const state = enabled ? (ready ? "live" : "loading") : phase;
   return (
