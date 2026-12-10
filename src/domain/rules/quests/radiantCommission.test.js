@@ -119,6 +119,26 @@ describe("反差变体（手写的是配对规则与写法方案，不是成句�
     expect(commissionBoard({ district: "锦官城", time: 0, flags: [`quest_done_${q.id}`] }).map((c) => c.id)).not.toContain(q.id);
   });
 
+  it("丹霞城、喇嘛庙、琼隆古墟一带连做十张反差委托后仍有新的可出（X3 验收）", () => {
+    for (const district of ["丹霞城", "喇嘛庙", "琼隆古墟"]) {
+      const done = [];
+      const seen = new Set();
+      for (let i = 0; i < 11; i++) {
+        const board = commissionBoard({ district, time: 0, flags: done });
+        const q = board.find((c) => c.quirk);
+        expect(q, `${district} 第 ${i + 1} 张反差委托`).toBeTruthy();
+        expect(seen.has(q.id), `${district} 不应重复 ${q.id}`).toBe(false);
+        seen.add(q.id);
+        done.push(`quest_done_${q.id}`);
+      }
+      expect(seen.size).toBe(11);
+    }
+    const danxiaVariants = new Set(variantCandidates({ district: "丹霞城" }).map((x) => x.entry.variant));
+    for (const id of ["debate_rival", "forge_envy", "temple_craving", "relic_skeptic", "diviner_omen"]) {
+      expect(danxiaVariants.has(id), `丹霞城应能配出 ${id}`).toBe(true);
+    }
+  });
+
   it("现写文字过闸：去换行与引号外壳、按长度截断", () => {
     expect(sanitizeCommissionText({ title: "「替老孙出口恶气，顺便把村口那只鸡收拾了」", reason: "甲\n乙", rewardName: "一二三四五六七八九十十一" }))
       .toEqual({ title: "替老孙出口恶气，顺便把村口那只鸡", reason: "甲乙", rewardName: "一二三四五六七八九十", rewardDesc: "" });
@@ -142,5 +162,18 @@ describe("箱底报酬读档不串图鉴", () => {
     expect(made.noCatalog).toBe(true);
     const [reloaded] = backfillInventoryFromCatalog([made]);
     expect(reloaded).toEqual(made);
+  });
+});
+
+describe("Devin Review #995：取物单不挂未解锁黑市/上锁铺子的货", () => {
+  it("打箭炉 720 时渡鸦暗市未解锁时，告示栏与反差变体（含 forge_envy）都不指向渡鸦暗市", () => {
+    const board = commissionBoard({ district: "打箭炉", time: 720, flags: [] });
+    for (const c of board.filter((x) => x.kind === "fetch")) {
+      expect(c.item?.shopName).not.toBe("渡鸦暗市");
+    }
+    const candidates = variantCandidates({ district: "打箭炉", time: 720, flags: [] });
+    for (const { entry } of candidates) {
+      if (entry.item) expect(entry.item.shopName).not.toBe("渡鸦暗市");
+    }
   });
 });

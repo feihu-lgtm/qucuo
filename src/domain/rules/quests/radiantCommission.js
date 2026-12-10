@@ -26,7 +26,7 @@ import { SHOP_PROFILE } from "../../data/items/regionMap.js";
 import { CATALOG_INDEX, makeItemSmart } from "../../data/items/catalog.js";
 import { makeItem, priceForQuality, statsForQuality } from "../economy/equipment.js";
 import { npcTradeOf } from "../npc/npcTrade.js";
-import { getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
+import { INNER_MAP, getResidentRoomForNpc, isInnerRoomReachable } from "../map/innerMap.js";
 
 export const COMMISSION_WINDOW_DAYS = 3;
 export const COMMISSIONS_PER_BOARD = 3;
@@ -75,12 +75,21 @@ export function stableShelfOf(shopKey) {
     && !it.nightOnly && !it.notForSale);
 }
 
-function shopItemsAround(districts) {
+// 藏在上锁内室里的铺子（如渡鸦暗市）：玩家眼下进不去，就不把它的货挂上取物单（Devin Review #995）
+function canReachBuilding(district, buildingId, reach) {
+  const rooms = INNER_MAP[district]?.rooms;
+  if (!rooms || !buildingId) return true;
+  const matched = Object.entries(rooms).find(([, r]) => r?.buildingId === buildingId);
+  return !matched || isInnerRoomReachable(district, matched[0], reach);
+}
+
+function shopItemsAround(districts, reach = {}) {
   const out = [];
   for (const d of districts) {
     for (const b of BUILDINGS_BY_LOCATION[d] || []) {
+      if (!canReachBuilding(d, b.id, reach)) continue;
       for (const it of stableShelfOf(b.shopKey)) {
-        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name });
+        if (it.category === "misc" && qIndex(it.quality) <= 1) out.push({ name: it.name, quality: it.quality || "白", district: d, shopName: b.name, buildingId: b.id });
       }
     }
   }
@@ -215,6 +224,49 @@ export const QUIRK_VARIANTS = Object.freeze([
       .flatMap((g) => residents.filter((r) => r.name !== g.name && r.district === g.district && r.archetype === "opportunist" && /掌柜|商/.test(r.title || ""))
         .flatMap((r) => (shops[g.district] || shops[r.district] || []).slice(0, 1).map((item) => ({ giver: g, related: r, item })))),
   },
+  // ── 丹霞城、喇嘛庙、琼隆古墟一带扩充变体（X3：配对规则 + 写法方案，不写成句）────────
+  {
+    id: "debate_rival", label: "隔谷试锋", kind: "spar", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人与对面门户在经义或法统上素来针锋相对，嘴上说的是道理，心里却一直好奇对方那一门的实战底细；托你去跟这位好手过一招试出虚实，写出他既讲究体面又按捺不住好胜心的神态。",
+    match: ({ residents }) => residents.filter((g) => g.faction && /因明|辩经|神僧|沙弥|住持|长老|执事|护法/.test(g.title || "")
+      && ["gentle", "eccentric", "devoted", "proud"].includes(g.archetype) && (g.levelCap || 1) <= 4)
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.faction && t.faction !== g.faction
+        && ["chivalrous", "proud", "eccentric", "devoted"].includes(t.archetype)
+        && (t.levelCap || 1) >= 2 && (t.levelCap || 1) <= 4).map((t) => ({ giver: g, target: t }))),
+  },
+  {
+    id: "forge_envy", label: "炉火暗较", kind: "fetch", quality: "紫", category: "weapon", weight: 3,
+    cue: "委托人是手艺行里的老匠人，听闻邻近那座作坊的匠师近来风头正盛，自己拉不下身段上门打探，只托你从对方那边的集市捎回一样寻常物事拿来细看门道；写出他挑剔又藏不住好奇的匠人脾气。",
+    match: ({ residents, shops }) => residents.filter((g) => /匠|铸|锻|铜|铁|雕版/.test(`${g.title || ""}${g.faction || ""}`)
+      && ["gentle", "devoted", "proud"].includes(g.archetype))
+      .flatMap((g) => residents.filter((r) => r.name !== g.name && r.district !== g.district
+        && /匠|铸|锻|铜|铁|雕版/.test(`${r.title || ""}${r.faction || ""}`))
+        .flatMap((r) => (shops[r.district] || []).slice(0, 2).map((item) => ({ giver: g, related: r, item })))),
+  },
+  {
+    id: "temple_craving", label: "墙外解馋", kind: "fetch", quality: "紫", category: "accessory", weight: 3,
+    cue: "委托人平日里守着清规戒律、人前滴水不漏，暗地里却惦记着集市上那口寻常吃食或茶砖，偏偏不方便自己出面去买；写出他托人代买时一本正经找借口的滑稽模样。",
+    match: ({ residents, shops }) => {
+      const treats = Object.values(shops).flat().filter((w) => /茶|面|膏|朵玛|酒|糖|糕|果|药/.test(w.name));
+      return residents.filter((g) => /僧|住持|沙弥|护法|长老|执事|道长/.test(g.title || "") && (g.levelCap || 1) <= 4)
+        .flatMap((g) => treats.slice(0, 3).map((item) => ({ giver: g, item })));
+    },
+  },
+  {
+    id: "relic_skeptic", label: "煞煞歪风", kind: "punish", quality: "紫", category: "accessory", weight: 3,
+    cue: "委托人素来珍视古物旧籍或手艺规矩，看不惯对方拿歪门邪道唬人抬价、占人便宜，自己不便撕破脸，便托你去煞一煞对方的威风；写出他文雅外表下那股护短又较真的劲。",
+    match: ({ residents }) => residents.filter((g) => /匠|神婆|主讲|沙弥|主簿|医师|执事|首座|传人/.test(g.title || "")
+      && ["gentle", "eccentric", "devoted", "chivalrous"].includes(g.archetype))
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && t.archetype === "opportunist" && (t.levelCap || 1) <= 3
+        && /掘藏|相石|收租|账房|管事|馋僧|副手|掌柜/.test(t.title || "")).map((t) => ({ giver: g, target: t }))),
+  },
+  {
+    id: "diviner_omen", label: "借招破卦", kind: "spar", quality: "橙", category: "accessory", weight: 2, sixDim: { 气运: 2 },
+    cue: "委托人近日起了一卦或听了一句传闻，认定若有人能正面赢下这位硬手，便能应验一桩旧兆头；他不肯明说卦象里藏着什么，只许下压箱底的旧物作彩头，写出他神神叨叨却眼神发亮的样子。",
+    match: ({ residents }) => residents.filter((g) => g.archetype === "eccentric" && /神婆|卜|护法|僧|土司|耳目/.test(g.title || ""))
+      .flatMap((g) => residents.filter((t) => t.name !== g.name && ["chivalrous", "proud"].includes(t.archetype)
+        && (t.levelCap || 1) >= 3 && (t.levelCap || 1) <= 4).map((t) => ({ giver: g, target: t }))),
+  },
   {
     id: "cant_face", label: "拉不下脸", kind: "fetch", quality: "紫", category: "accessory", weight: 1,
     cue: "东西就在委托人自家门口的铺子里有卖，可他跟那家铺子结过一个可笑的小梁子，拉不下脸自己去买；写出那个梁子是怎么结下的。",
@@ -258,7 +310,7 @@ export function variantCandidates({ district, time = 0, varTree = null, flags = 
   const residents = everyone.filter((n) => !n.beast && !n.cannotSpeak);
   const beasts = everyone.filter((n) => n.beast);
   const shops = {};
-  for (const w of shopItemsAround(around)) (shops[w.district] ||= []).push(w);
+  for (const w of shopItemsAround(around, ctx)) (shops[w.district] ||= []).push(w);
   const out = [];
   const seen = new Set();
   for (const v of QUIRK_VARIANTS) {
@@ -306,7 +358,7 @@ export function commissionBoard({ district, time = 0, varTree = null, flags = []
     .filter((n) => !dead.has(n.name) && !n.beast && !n.cannotSpeak && canReach(n, ctx));
   const targets = residents.filter(isRoughTarget);
   const givers = residents.filter((n) => !isRoughTarget(n) && (n.carry || []).length);
-  const wares = shopItemsAround(around);
+  const wares = shopItemsAround(around, ctx);
   const procedural = [];
   const usedGivers = new Set();
   const usedTargets = new Set();
