@@ -520,21 +520,25 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
   const day = calendarOf(time).day;
   if (active.parley === "failed" && out.startsWith("brave_")) fact = `你说和不成，${fact}`;
   if (helper && out.startsWith("brave_")) fact = `你与${helper}并肩出手，${fact.replace(/^你/, "")}`;
+  const perpDeath = state?.varTree?.世界?.生死?.[active.perp];
+  const perpSlain = !!perpDeath && !perpDeath.returnedAt && (perpDeath.status === "dead" || perpDeath.status === "dying" || perpDeath.fakeDead);
+  const noGrudge = parleyed || perpSlain;
   const grudge = { a: active.perp, b: active.victim, crimeId: active.id, since: time };
   const key = `${backfillKeyOf(active)}:end`;
-  logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${parleyed ? "这件事就此平息。" : `${active.perp}与${active.victim}从此结了仇。`}`, fillKey: key, fillSlot: 0 });
+  const closing = parleyed ? "这件事就此平息。" : perpSlain ? `${active.perp}已伏诛，此案就此了结。` : `${active.perp}与${active.victim}从此结了仇。`;
+  logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${closing}`, fillKey: key, fillSlot: 0 });
   return {
     changes: {
       varTree: (prev) => {
         const next = withLedger((l) => ({
           ...l, active: null,
           ...(aftermath ? { aftermath } : {}),
-          grudges: parleyed ? (l.grudges || []) : [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
+          grudges: noGrudge ? (l.grudges || []) : [...(l.grudges || []).filter((g) => g.crimeId !== active.id), grudge].slice(-60),
           ...(unlock ? { 门路: [...new Set([...(l.门路 || []), unlock])] } : {}),
         }))(prev);
         const events = [...(next.世界?.事件录 || []), {
           id: active.id, day, turn: time, kind: "市井恶行",
-          text: parleyed ? `${active.district}：${fact}` : `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
+          text: noGrudge ? `${active.district}：${fact}` : `${active.district}：${fact}；${active.perp}与${active.victim}结了仇`,
           district: active.district, knownDistricts: [active.district],
         }].slice(-40);
         const settled = { ...next, 角色: 角色Fn({ ...(next.角色 || {}) }), 世界: { ...next.世界, 事件录: events } };
