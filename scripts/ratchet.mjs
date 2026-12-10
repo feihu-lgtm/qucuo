@@ -420,7 +420,7 @@ export const KNOWN_EXTERNAL_INFRA_CAP = {
   engine: 24,
   entry: 6,
   store: 2,
-  ui: 33,
+  ui: 25,
 };
 
 // 前端结构统一棘轮（路线图 U0）：五个数只许持平或下降。
@@ -428,7 +428,7 @@ export const KNOWN_EXTERNAL_INFRA_CAP = {
 // 下一次回涨一处也能被抓到。
 export const KNOWN_UI_STRUCTURE_CAP = {
   overlayFiles: 1,
-  inlineStyles: 1903,
+  inlineStyles: 1899,
   rulesImporters: 72,
   portsImporters: 1,
   zoneThemeFiles: 0,

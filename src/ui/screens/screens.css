@@ -1876,6 +1876,70 @@
 .character-create-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 .character-create-actions > .character-create-step-actions { margin-top: 0; }
 
+/* ── 开局接通说书人（ApiSetupStep）：创角同款卡片，字段借设置面板的 ApiProviderSettings，
+   在这里改成入口的样子：标签同 entry-label，输入框同 character-create-input，折叠钮只露文字。 */
+.api-setup-card { width: min(480px, 90vw); }
+.api-setup-form { min-width: 0; margin: 0; padding: 0; border: 0; }
+.api-setup-form:disabled { opacity: 0.55; }
+.api-setup-profiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.api-setup-profiles > .entry-chip { font-size: var(--fs-sm); padding: 6px 10px; }
+.api-setup-fields .ui-field-label {
+  display: block;
+  margin: 18px 0 8px;
+  font-size: var(--fs-sm);
+  letter-spacing: 4px;
+  color: var(--text-dim);
+}
+.api-setup-fields > .ui-field-label:first-child { margin-top: 0; }
+.api-setup-fields .ui-input {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 2px;
+  background: var(--bg-item);
+  font-size: var(--fs-base);
+  outline: none;
+}
+.api-setup-fields .ui-input::placeholder { color: var(--text-dim); }
+.api-setup-fields .ui-input:focus { border-color: var(--text-sub); }
+.api-setup-fields .ui-input[type="file"] { min-height: 0; padding: 8px 10px; font-size: var(--fs-sm); }
+.api-setup-fields .ui-btn[aria-expanded] {
+  height: auto;
+  min-height: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--text-sub);
+  font-size: var(--fs-sm);
+  letter-spacing: 2px;
+}
+.api-setup-fields .ui-btn[aria-expanded]:hover { border-color: transparent; color: var(--text); }
+.api-setup-fields .ui-btn[aria-expanded]:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 2px; }
+.api-setup-model-row { display: flex; gap: 8px; }
+.api-setup-model-row > .ui-input { flex: 1 1 auto; min-width: 0; }
+.api-setup-model-row > .entry-btn { flex: none; min-height: 44px; }
+.api-setup-status {
+  min-height: 1.6em;
+  margin-top: 16px;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--text-sub);
+}
+.api-setup-status[data-state="testing"] { font-family: var(--font-note); letter-spacing: 2px; color: var(--note); }
+.api-setup-status[data-state="error"] { padding-left: 10px; border-left: 2px solid var(--accent); }
+.api-setup-status-line { display: block; color: var(--text); }
+.api-setup-status-fix { display: block; margin-top: 2px; }
+.api-setup-note {
+  margin: 16px 0 0;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-normal);
+  color: var(--text-dim);
+}
+.api-setup-back { margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .api-setup-status[data-state="testing"]::after { content: "……"; animation: api-setup-breath 1.4s ease-in-out infinite; }
+}
+@keyframes api-setup-breath { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
 /* 七维：两列，每行一枚线描图标、名目、一条三像素刻度和加减钮 */
 .character-create-stat-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 .character-create-stat {

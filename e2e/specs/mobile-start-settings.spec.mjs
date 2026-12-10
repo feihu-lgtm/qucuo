@@ -57,9 +57,11 @@ export default async function mobileStartSettings({ page, game }) {
   await page.getByText("× 关闭", { exact: true }).click();
   await page.getByText("开始游戏", { exact: true }).waitFor();
 
+  // 没配 API 点开始游戏：直接落到开局一条线的第一步「接通说书人」
   await page.getByText("开始游戏", { exact: true }).click();
-  await page.getByText("新建角色", { exact: true }).click();
-  await page.getByText("尚未配置 API 凭证", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "接通，去报名号" }).waitFor();
+  assert.equal(await page.locator('.character-create-step[aria-current="step"]').innerText(), "说书人");
+  await capture(page, "api-setup-step.png");
   await page.getByRole("button", { name: "返回主菜单" }).click();
   assert.equal(await page.getByText("开始游戏", { exact: true }).count(), 1);
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { DEFAULT_CALL_TOKEN_LIMITS, CALL_TOKEN_LIMIT_MAX } from "../../../infra/apiConfig.js";
+import { DEFAULT_CALL_TOKEN_LIMITS, CALL_TOKEN_LIMIT_MAX } from "./apiKit.js";
 import { affectionLabel, AFFECTION_TIERS, affectionTier } from "../../../domain/rules/narrator/narrator.js";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 

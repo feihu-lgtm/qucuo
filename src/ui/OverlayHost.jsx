@@ -14,7 +14,7 @@ const HomesteadPanel = lazy(() => import("./screens/buildings/HomesteadPanel.jsx
 const CharacterCreate = lazy(() => import("./screens/CharacterCreate.jsx"));
 const OpeningSequence = lazy(() => import("./screens/OpeningSequence.jsx"));
 
-export default function OverlayHost({ ctx, apiReady, onCloseInitialSettings }) {
+export default function OverlayHost({ ctx, apiReady, apiStepWalked = false, onCloseInitialSettings }) {
   const apiCfg = useSessionUi(s => s.apiCfg);
   const settingsInitialTab = useSessionUi(s => s.settingsInitialTab);
   const uiScale = useSessionUi(s => s.uiScale);
@@ -55,7 +55,7 @@ export default function OverlayHost({ ctx, apiReady, onCloseInitialSettings }) {
   if (ctx.showCharCreate) {
     return (
       <Suspense fallback={null}>
-        <CharacterCreate onConfirm={ctx.handleCreateCharacter} />
+        <CharacterCreate onConfirm={ctx.handleCreateCharacter} apiStepDone={apiStepWalked} />
       </Suspense>
     );
   }

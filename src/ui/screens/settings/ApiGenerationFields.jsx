@@ -1,5 +1,5 @@
 import React from "react";
-import { getApiModel } from "../../../infra/apiModel.js";
+import { getApiModel } from "./apiKit.js";
 import IntentRecognitionToggle from "../IntentRecognitionToggle.jsx";
 import ModelPicker from "./ModelPicker.jsx";
 import SmallChannelFields from "./SmallChannelFields.jsx";
