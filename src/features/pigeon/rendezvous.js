@@ -10,7 +10,7 @@
 import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { systemAffectionDelta } from "../../domain/rules/state/affection.js";
 import { getDistrictAnchor, getResidentRoomForNpc, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
-import { companionNpcEntry, isCompanionUnlockedByName, travelingCompanionKeys, unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
+import { companionNpcEntry, isCompanionUnlockedByName, isTravelingWithYou, unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
 import { keepGiftsAcrossRotation } from "../../domain/rules/npc/itemDelivery.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
@@ -163,10 +163,7 @@ function locateNpc(state, roomMap, name) {
 
 // 到点落地的同源防线：gone / 正随你同行（出战或同行替补）的同伴不得当普通 NPC 摆到约会地（Review 实证）。
 // 已解锁但托管 / 自由驻地（未同行）的随从可以赴约——邀约会面、随从个人支线当面开篇都靠这一步（PR #967 Review）。
-const companionTravelingWithYou = (companionState, npcName) => {
-  const key = unlockedCompanionKeyByName(companionState, npcName);
-  return Boolean(key) && travelingCompanionKeys(companionState).includes(key);
-};
+const companionTravelingWithYou = (companionState, npcName) => isTravelingWithYou(companionState, npcName);
 const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) && !companionTravelingWithYou(state.companionState, npcName);
 
 const playerAt = (state, r) => state.room?.name === r.district
@@ -245,6 +242,15 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   };
   const metPatch = (r) => (r.agenda ? { agendaStatus: "open" } : {});
   for (const r of list) {
+    // 约的人如今随你同行：人就在身边，约见就地了结。普通约见直接结；带事由的约见当作已见上，
+    // 事由照常交给下方抉择栏表态（不丢支线）。到点落地那道防线只管不把同行者摆到约会地，管不到这里。
+    // 挂着任务的邀约（questId）不在这里结：照旧走到点逻辑（同行者判没来），不动支线流程，只在界面上不显示。
+    if (!r.shopKey && !r.questId && (r.status === "pending" || r.status === "arrived") && companionTravelingWithYou(state.companionState, r.npcName)) {
+      updates.set(r.id, r.agenda
+        ? { status: "met", metAt: time, together: true, ...metPatch(r) }
+        : { status: "done", endedAt: time, together: true });
+      continue;
+    }
     if (r.shopKey && r.status === "pending" && onDate(r.npcName)) continue;
     if (r.status === "pending" && time >= r.arriveAt && r.answer === "decline") {
       updates.set(r.id, { status: "declined", endedAt: time });

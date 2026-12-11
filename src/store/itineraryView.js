@@ -3,6 +3,7 @@
 //   顶部「待赴约 / 邀约会面」分组：全部 arrived（人在等）+ 12 时辰内开始的 pending，按开始时间排，至多 3 条；
 //   「行程」页签：完整列表——距开始不足 6 时辰标黄、进入等候时段且人不在约定处标红、arrived 标绿、missed 灰置保留 3 日。
 // 老约会无 kind 视作 date；分号掌柜驻店钉点（shopKey）不是行程，不列。只读不写。
+import { isTravelingWithYou } from "../domain/rules/companion/companion.js";
 import { getDistrictAnchor } from "../domain/rules/map/innerMap.js";
 import { upcomingNpcBirthdays } from "../domain/rules/letters/festivalCalendar.js";
 import { missingContactAlerts } from "../domain/rules/letters/dailyBond.js";
@@ -55,6 +56,8 @@ function rendezvousItems(state) {
     .filter((r) => r.status === "pending" || r.status === "arrived" || r.status === "met"
       || (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= MISSED_KEEP_TICKS))
     .filter((r) => !(r.status === "pending" && r.answer === "decline"))
+    // 约的人如今随你同行：人在身边，没了结的约（含挂任务、等到点的）不再列进行程
+    .filter((r) => !((r.status === "pending" || r.status === "arrived") && isTravelingWithYou(state?.companionState, r.npcName)))
     .map((r) => {
       const kind = ITINERARY_KIND_LABEL[r.kind] ? r.kind : "date";
       const startAt = Number(r.arriveAt) || 0;

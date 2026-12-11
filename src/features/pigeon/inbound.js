@@ -2,6 +2,7 @@
 // 到点由 useNpcLetters 生成正文（AI 现写 / 人设兜底）落盘成来信；玩家从「信」
 // 面板翻阅历史并直接回信（回信走现有 sendPigeonLetter，鸽子 -1）。
 // 存档键全在 varTree.世界：来信待发（在途）/来信箱（历史）。
+import { isTravelingWithYou } from "../../domain/rules/companion/companion.js";
 import { add, updateField } from "../../domain/rules/state/applyWrite.js";
 import { registerFact } from "../../domain/rules/prompt/knowledge.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
@@ -58,6 +59,7 @@ export function pickLetterSender(state, rng = Math.random) {
   const candidates = known
     .map((name) => ({ name, npc: findNpcObject(state, name, importedRegistry), aff: Number(state.varTree?.角色?.[name]?.好感度) || 0 }))
     .filter(({ name, npc }) => !npc.beast
+      && !isTravelingWithYou(state.companionState, name) // 随你同行的人就在身边，不写信
       && (npc.randomPasser == null || npc.ocAdventurer)
       && Object.keys(npc).length > 1
       && !inbox.some((letter) => letter.npcName === name && state.time - letter.turn < LETTER_TUNE.senderCooldown));
@@ -125,7 +127,9 @@ export function queueInboundLetter(state, rng = Math.random) {
   const 世界 = 世界信箱(state.varTree);
   if ((世界.来信待发 || []).length) return null; // 一封信路上时不再发第二封
   const day = dayOf(state.time);
-  let [reasoned] = pickLetters(collectLetterReasons(state), { varTree: state.varTree, day });
+  // 随你同行的人就在身边：无论什么事由都当面说，不飞鸽
+  const reasons = collectLetterReasons(state).filter((r) => !isTravelingWithYou(state.companionState, r.npcName));
+  let [reasoned] = pickLetters(reasons, { varTree: state.varTree, day });
   if (reasoned) {
     const { delay, loc } = pigeonDelayShichen(state, reasoned.npcName);
     const stormExtra = isSnowstormSealed(state) && (delay > 1 || (loc && loc !== state.room?.name)) ? SNOWSTORM_DELAY_TICKS : 0;
@@ -194,6 +198,23 @@ export function queueInboundLetter(state, rng = Math.random) {
     channel: "daily_bond", reason: "chitchat", priority: LETTER_REASONS.chitchat.priority,
     ...(picked.hint && (picked.hint.events?.length || picked.hint.poorPurse) ? { hint: picked.hint } : {}),
   }, day);
+}
+
+// 信在路上时寄信人已随你同行（入队、出战或同行替补）：人就在身边，这封信作废、不再请人代笔。
+// 从「来信待发」里撤掉，也解开「一封信路上时不再发第二封」的闸。
+export function isMootLetter(state, letter) {
+  return Boolean(letter?.npcName) && isTravelingWithYou(state?.companionState, letter.npcName);
+}
+export function dropPendingLetter(letter) {
+  return {
+    changes: {
+      varTree: (previous) => {
+        const 世界 = { ...(previous?.世界 || {}) };
+        世界.来信待发 = (世界.来信待发 || []).filter((l) => l.id !== letter.id);
+        return { ...previous, 世界 };
+      },
+    },
+  };
 }
 
 export function dueInboundLetters(state) {

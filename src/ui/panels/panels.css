@@ -3597,3 +3597,11 @@
   font-size: var(--fs-center-meta);
 }
 .narrative-ledger-tag.log-tag { opacity: 1; letter-spacing: 2px; }
+
+/* 书信页：对方随你同行时，写信框换成一句说明 */
+.letters-composer--together {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  letter-spacing: 1px;
+  text-align: center;
+}

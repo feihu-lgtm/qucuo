@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
 import { gameStore, getGameEpoch, isGameEpochStale, useGameStore } from "../../store/gameStore.js";
 import { applyResult } from "../../features/run.js";
-import { dueInboundLetters, findNpcObject, inboundLetterResult } from "../../features/pigeon/inbound.js";
+import { dropPendingLetter, dueInboundLetters, findNpcObject, inboundLetterResult, isMootLetter } from "../../features/pigeon/inbound.js";
 import { random } from "../../utils/rng.js";
 import { pactLetterView } from "../../features/pigeon/pactLetter.js";
 import { createWebAi } from "../../engine/ports/ai.js";
@@ -39,6 +39,12 @@ export function useNpcLetters({ apiCfg }) {
     const epoch = getGameEpoch();
     const isStale = () => isGameEpochStale(epoch);
     const state = gameStore.getState();
+    // 寄信人此刻已随你同行：信作废，不请 AI 代笔、不进来信箱
+    if (isMootLetter(state, letter)) {
+      processing.current.delete(letter.id);
+      applyResult(featureCtx(), dropPendingLetter(letter), { feature: "pigeon.inbound", background: true });
+      return;
+    }
     if (letter.foodMeta) {
       // COOK-9b 掌柜急报：AI 只写信，失败/空正文零状态，信留待发，同一时辰不重试。
       let out = null;
