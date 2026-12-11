@@ -23,6 +23,7 @@ import { companionEquipmentOf } from "../../domain/rules/companion/companionEqui
 import CompanionGearSection from "./right/CompanionGearSection.jsx";
 import { Fragment, lazy, Suspense, useCallback, useMemo } from "react";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { isPresentPerson } from "../../domain/rules/companion/presentPeople.js";
 import { getWorldOverview } from "../../domain/rules/livingWorld/projectWorld.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { listCharacters } from "../../domain/rules/prompt/mvu.js";
@@ -146,7 +147,7 @@ export default function GlobalOverlays({
         onClaimMilestone={claimMilestone}
         onGift={giftToCharacter}
         inv={inv}
-        isPresent={(name) => (room.npcs || []).some((npc) => npc.name === name && isNpcVisibleInInnerRoom(room.name, innerRoomName, npc))}
+        isPresent={(name) => isPresentPerson({ room, innerRoomName, companionState }, name)}
         initialSelected={characterPageTarget}
         onClose={() => { closeOverlay(OVERLAY.CHARACTER_PAGE); setCharacterPageTarget(null); }}
       />
