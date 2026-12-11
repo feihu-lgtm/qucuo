@@ -16,6 +16,7 @@
 // 所以默认关，跟 extractionEnabled 一个待遇——想要精度的人自己开。
 
 import { observeAi } from "../../infra/observeAi.js";
+import { withProxy } from "../../infra/proxyUrl.js";
 
 const DEFAULT_MODEL = "BAAI/bge-reranker-v2-m3";
 const DEFAULT_TIMEOUT = 12000;
@@ -43,7 +44,8 @@ export async function rerank(query, candidates, cfg = {}) {
   try {
     const model = cfg.model || DEFAULT_MODEL;
     const { rows } = await observeAi([], { model, callLabel: "召回精排" }, async () => {
-      const res = await fetch(url, {
+      // 与主模型同一条代理路由（cfg.corsProxy 由调用方从主配置带进来）。
+      const res = await fetch(withProxy(url, cfg), {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({

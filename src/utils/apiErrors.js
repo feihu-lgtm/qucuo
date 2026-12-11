@@ -45,6 +45,56 @@ export function playerLineFor(kind) {
   return PLAYER_LINE[kind] || PLAYER_LINE.unknown;
 }
 
+// 代理自身的拒绝（server/llm-proxy 回 x-qucuo-proxy: 1 + code，传输层记在 err.proxyCode）：
+// 与厂商报错分开说——代理拒了 403 时不该叫玩家去查 Key。
+const PROXY_FORMAT_ERROR = {
+  kind: "request", title: "CORS 代理地址格式不对", fix: "代理地址应以 ?url= 结尾",
+  hint: "设置里的 CORS 代理地址应形如 https://<域名>/qucuo-proxy/?url= ，以 ?url= 结尾。", retryable: false,
+};
+const PROXY_ERRORS = {
+  host_not_allowed: {
+    kind: "endpoint", title: "代理不放行这个接口地址", fix: "换代理，或清空代理改直连",
+    hint: "当前 CORS 代理只转发常见厂商的接口地址。可以换一个代理、请代理运维把这个地址加进允许列表，或在设置里清空代理改为直连。", retryable: false,
+  },
+  https_only: {
+    kind: "endpoint", title: "代理只转发 https 地址", fix: "接口地址改成 https 开头",
+    hint: "把设置里的接口地址改成 https:// 开头；本机或局域网里的 http 服务，请在本地运行游戏后直连。", retryable: false,
+  },
+  private_address: {
+    kind: "endpoint", title: "代理拒绝转发内网地址", fix: "内网服务请本地运行后直连",
+    hint: "这个接口地址解析到了内网或本机，托管代理不会转发。本机或局域网里的服务，请在本地运行游戏后直连。", retryable: false,
+  },
+  origin_not_allowed: {
+    kind: "request", title: "代理不接受来自本页面的请求", fix: "换代理，或请运维放行本网址",
+    hint: "这个 CORS 代理只服务指定的网站。换一个代理，或请代理运维把当前网址加入允许来源。", retryable: false,
+  },
+  rate_limited: {
+    kind: "rateLimit", title: "代理限流", fix: "稍后重试",
+    hint: "经代理的请求太密被限流，稍等一会儿再试。", retryable: true,
+  },
+  body_too_large: {
+    kind: "parameter", title: "请求超过代理的大小上限", fix: "调小保留轮数或上下文",
+    hint: "这次请求的上下文太长，超出了代理允许的大小。在设置里调小保留轮数或上下文长度，或请代理运维调高上限。", retryable: false,
+  },
+  upstream_timeout: {
+    kind: "timeout", title: "代理等接口超时", fix: "稍后重试",
+    hint: "代理迟迟等不到厂商回应。可稍等重试，或换个更快的模型。", retryable: true,
+  },
+  upstream_failed: {
+    kind: "network", title: "代理连不上接口", fix: "稍后重试，或检查接口地址",
+    hint: "代理到厂商之间的网络出了问题。稍后重试；反复出现请检查接口地址是否正确。", retryable: true,
+  },
+  missing_url: PROXY_FORMAT_ERROR,
+  bad_url: PROXY_FORMAT_ERROR,
+  bad_request: PROXY_FORMAT_ERROR,
+  method_not_allowed: PROXY_FORMAT_ERROR,
+};
+
+export function proxyErrorInfo(err) {
+  const code = err?.proxyCode;
+  return code && Object.prototype.hasOwnProperty.call(PROXY_ERRORS, code) ? PROXY_ERRORS[code] : null;
+}
+
 function redactRequestUrl(value, apiKey) {
   if (!value) return "";
   try {
@@ -63,6 +113,8 @@ function connectionError(err, apiKey) {
   const status = Number(err?.httpStatus) || Number(msg.match(/\bHTTP\s+(\d{3})\b/i)?.[1]);
   const requestUrl = redactRequestUrl(err?.requestUrl, apiKey);
   const result = (code, cause, fix, kind) => ({ code, cause, fix, kind });
+  const proxy = proxyErrorInfo(err);
+  if (proxy) return result("代理", proxy.title, proxy.fix, proxy.kind);
   if (err?.code === "html" || /网页而不是数据|text\/html|<!DOCTYPE|<html/i.test(msg)) {
     return result("HTML", "地址填成了网页", "检查接口地址", "endpoint");
   }
@@ -120,6 +172,9 @@ function classifyRaw(err, options = {}) {
 
   const timeout = { kind: "timeout", icon: "⏱", title: "接口超时", detail: msg, hint: "网络慢或模型太忙。可稍等重试，或在设置里换个更快的模型/中转站。", retryable: true };
   if (code === "timeout") return timeout;
+  // 代理自身的拒绝先于额度/状态码判断：代理回的 403/429 不是厂商的鉴权或额度问题。
+  const proxy = proxyErrorInfo(err);
+  if (proxy) return { kind: proxy.kind, icon: "🧱", title: proxy.title, detail: msg, hint: proxy.hint, retryable: proxy.retryable };
   const status = httpStatusOf(err);
   if (status && status >= 400 && status < 500 && status !== 401 && status !== 403 && QUOTA_TEXT.test(msg) && !RATE_TEXT.test(msg)) {
     return { kind: "quota", icon: "💳", title: `接口额度已尽（HTTP ${status}）`, detail: msg, hint: "账户余额或预算用完了，重试也不会好。去服务商充值/提额，或在设置里换个账号。", retryable: false };
@@ -137,7 +192,7 @@ function classifyRaw(err, options = {}) {
     return { kind: "empty", icon: "∅", title: "接口返回空响应", detail: msg, hint: "连上了接口，但它没返回任何内容。多为中转站故障；反复出现请换中转站，或检查模型名是否被该接口支持。", retryable: true };
   }
   if (code === "network" || has("Failed to fetch", "NetworkError", "网络请求失败", "ERR_")) {
-    return { kind: "network", icon: "🔌", title: "连不上接口", detail: msg, hint: "网络断开或接口不可达。检查网络；若用中转站，确认地址能访问、没被墙。", retryable: true };
+    return { kind: "network", icon: "🔌", title: "连不上接口", detail: msg, hint: "网络断开、接口不可达，或该厂商不允许浏览器直连。检查网络；若用中转站，确认地址能访问、没被墙；直连报错可在设置里填写 CORS 代理。", retryable: true };
   }
   if (has("invalid api key", "authentication", "unauthorized", "密钥", "api key")) {
     return { kind: "auth", icon: "🔑", title: "密钥/鉴权有误", detail: msg, hint: "到设置里核对 API 密钥是否填对、有没有多余空格、是否过期。", retryable: false };
