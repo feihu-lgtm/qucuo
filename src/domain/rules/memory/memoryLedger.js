@@ -97,13 +97,14 @@ export function appendWhisper(world, record) {
 export function buildMemoryBook(varTree, { playerName = "", limit = 300 } = {}) {
   const rows = [];
   for (const [who, attrs] of Object.entries(varTree?.角色 || {})) {
-    const raw = Array.isArray(attrs?.心账) ? attrs.心账 : [];
-    normalizeLedgerEntries(raw).forEach((e, i) => {
-      const detail = raw[i]?.detail || "";
+    // 直接读归一化后的条目（具体内容、好感增减、解开状态都在里头）；旧写法按下标回查原数组，
+    // 原数组里有空条目时会错位，把别笔账的内容挂到这一笔上。
+    normalizeLedgerEntries(attrs?.心账).forEach((e) => {
       rows.push({
         id: `heart:${who}:${e.id}`, kind: "heart", turn: e.turn, place: e.place, who,
-        label: `${e.tag}${e.summary ? `·${e.summary}` : ""}`, resolved: !!raw[i]?.resolved,
-        text: `${detail || e.summary || ""}${raw[i]?.resolved && raw[i]?.resolveWhy ? `（已说开：${raw[i].resolveWhy}）` : ""}`,
+        tag: e.tag, label: `${e.tag}${e.summary ? `·${e.summary}` : ""}`, text: e.detail || e.summary || "",
+        delta: Number.isFinite(e.delta) ? e.delta : null,
+        resolved: e.tag === "怨" && e.resolved, resolveWhy: e.resolveWhy || "", resolvedTurn: e.resolvedTurn,
       });
     });
   }
@@ -129,5 +130,18 @@ export function buildMemoryBook(varTree, { playerName = "", limit = 300 } = {}) 
 }
 
 export const MEMORY_BOOK_FILTERS = Object.freeze([
-  { id: "all", label: "全部" }, { id: "heart", label: "心账" }, { id: "know", label: "知晓" }, { id: "whisper", label: "低语" },
+  { id: "all", label: "全部" }, { id: "heart", label: "心账" }, { id: "grudge", label: "未解的怨" }, { id: "know", label: "知晓" }, { id: "whisper", label: "低语" },
 ]);
+
+// 账本里某人的一行总账：好感、恩几笔、怨几笔（其中已说开几笔）、欠诺见各几笔。
+export function heartTally(varTree, who) {
+  const rec = varTree?.角色?.[who];
+  const entries = normalizeLedgerEntries(rec?.心账);
+  const count = (tag) => entries.filter((e) => e.tag === tag).length;
+  const affection = Number(rec?.好感度);
+  return {
+    who, affection: Number.isFinite(affection) ? affection : null,
+    恩: count("恩"), 怨: count("怨"), 怨已说开: entries.filter((e) => e.tag === "怨" && e.resolved).length,
+    欠: count("欠"), 诺: count("诺"), 见: count("见"),
+  };
+}
