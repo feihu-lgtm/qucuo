@@ -3564,3 +3564,81 @@
 
 /* 物品菜单的确定性数值与特效字段（ItemActionMenu，先于 AI 描述展示）：迁出内联样式，颜色只取 tokens */
 .item-menu-facts { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; padding: 6px 8px; background: var(--bg-ink); border: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text); line-height: 1.55; }
+
+
+/* ── 中栏制式（令牌见 tokens.css「中栏制式」）────────────────────────────────
+   一、字号四档：正文 --fs-center-body、事件 --fs-center-card、栏目 --fs-center-dock、注脚 --fs-center-meta。
+   二、记号一套：事件行与底栏标签任务类 ◆、其余 ◇；承接上一行的不配记号、与上一行文字对齐。
+   三、括号：「」只括标题与选项；整行提示的〔〕改成小标签（.log-tag），不进正文。
+   四、对齐：事件行左侧一列等宽记号列；底栏各行标签列等宽。 */
+.log-entry--marked {
+  display: grid;
+  grid-template-columns: var(--center-mark-w) minmax(0, 1fr);
+  align-items: baseline;
+  font-size: var(--fs-center-card);
+  line-height: var(--lh-center-card);
+}
+.log-entry--marked > .log-mark {
+  font-size: 0.72em;
+  line-height: 1;
+  opacity: 0.85;
+  transform: translateY(-0.08em);
+}
+.log-entry--marked[data-mark="sub"] { color: var(--text-dim) !important; }
+.log-entry--marked > .log-mark-body { min-width: 0; }
+.log-entry--marked > .effect-receipt-strip { grid-column: 2; }
+
+.log-rumor-line,
+.log-map-arrive,
+.log-turn-error { font-size: var(--fs-center-meta); }
+.log-rumor-line { display: flex; align-items: baseline; gap: 0.6em; flex-wrap: wrap; }
+.log-tag {
+  flex: none;
+  padding: 0 0.45em;
+  border: 1px solid var(--hairline);
+  color: var(--text-dim);
+  font-size: var(--fs-center-badge);
+  letter-spacing: 2px;
+  line-height: 1.6;
+}
+
+/* 底栏：所有文字同一档，标签列等宽，记号与事件行同一套 */
+.footer-hint-row,
+.footer-hint-title,
+.footer-hint-text,
+.footer-progress-tag,
+.footer-choice-tag,
+.footer-choice-title,
+.footer-wait-bar,
+.footer-crime-btn,
+.ground-strip-label,
+.ground-chip,
+.quest-progress-btn,
+.quest-choice-btn { font-size: var(--fs-center-dock); }
+.footer-hint-title,
+.footer-progress-tag,
+.footer-choice-tag,
+.ground-strip-label {
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  min-width: var(--center-dock-label-w);
+  letter-spacing: 1px;
+}
+.dock-mark {
+  display: inline-block;
+  width: var(--center-mark-w);
+  font-size: 0.72em;
+  opacity: 0.85;
+}
+.dock-mark[data-mark="major"] { color: var(--gold); }
+.dock-mark[data-mark="minor"] { color: var(--text-dim); }
+
+/* 摘要行（账、风闻）：不挂记号，空出记号列，标签与文字从事件行文字的起点开始；两种标签同一样式 */
+.narrative-ledger,
+.log-rumor-line {
+  padding-left: var(--center-mark-w);
+  gap: 0.6em;
+  font-size: var(--fs-center-meta);
+}
+.narrative-ledger-tag.log-tag { opacity: 1; letter-spacing: 2px; }

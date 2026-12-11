@@ -108,7 +108,27 @@ const SETTLE_BANNER_RE = /^[\s\u3000]*◈\s*.+?·\s*战斗结算[\s\u3000]*$/;
 const LETTER_LINE_RE = /^[\s\u3000]*「([^」]+)来信」([\s\S]*)$/;
 const NARRATOR_PREFIX_RE = /^[\s\u3000]*「旁白」/;
 const escapeRe = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const NEW_FACE_RE = /^※\s*新人物出现\s+(.+?)（(.*)）$/;
+const NEW_FACE_RE = /^(?:※\s*)?新人物出现\s+(.+?)（(.*)）$/;
+
+// ── 中栏制式：事件行一律「记号列 + 文字」 ──
+// 写日志的各处习惯在文字前自带前导符号（❖ ※ ✦ ⚑ ↳ 等）和两格空格当缩进，六七种各不相同。
+// 这里在渲染时统一剥掉，按类型重配记号：任务类 ◆，其他事件 ◇；承接上一行的（下一步、整行〔…〕提示）
+// 不配记号，文字与上一行对齐。旧存档里的日志一样按此显示。「+」「＋」等带含义的开头不动。
+export const FACT_MARK = Object.freeze({ major: "◆", minor: "◇", sub: "" });
+const MARKED_TYPES = new Set([
+  LOG_T.SYS, LOG_T.QUEST, LOG_T.ITEM, LOG_T.STAT, LOG_T.SKILL, LOG_T.AFFECTION, LOG_T.CHOICE, LOG_T.ERR, LOG_T.CONFESS,
+]);
+const LEGACY_MARK_RE = /^[\s\u3000]*(?:[※❖✦⚑↳◆◇◈▸]\uFE0F?[\s\u3000]*)*/u;
+export function factLine(entry) {
+  const raw = String(entry?.text || "");
+  const continued = /^[\s\u3000]*↳/.test(raw);
+  const text = raw.replace(LEGACY_MARK_RE, "");
+  const bracketOnly = text.match(/^〔([^〔〕]+)〕$/);
+  if (bracketOnly) return { mark: "sub", text: bracketOnly[1] };
+  if (continued || /^下一步/.test(text)) return { mark: "sub", text };
+  return { mark: entry?.t === LOG_T.QUEST ? "major" : "minor", text };
+}
+const isMarkedEntry = (entry) => MARKED_TYPES.has(entry?.t);
 
 // 正文统一排版：每段去掉前导空白，缩进只交给样式表的 text-indent（2em），不再叠加原文里的空格。
 function proseParagraphs(text) {
@@ -377,11 +397,14 @@ export default function LogEntry({
     );
   }
 
-  const newFace = entry.t === LOG_T.SYS ? displayText.trim().match(NEW_FACE_RE) : null;
+  const marked = !isCmd && !isRoom && isMarkedEntry(entry);
+  const fact = marked ? factLine({ ...entry, text: displayText }) : null;
+  const factText = fact ? fact.text : displayText;
+  const newFace = entry.t === LOG_T.SYS ? factText.trim().match(NEW_FACE_RE) : null;
   const renderedContent = newFace
     ? (
       <>
-        ※ 新人物出现{" "}
+        新人物出现{" "}
         {onOpenNpc
           ? <button type="button" className="log-npc-name log-npc-link" onClick={() => onOpenNpc(newFace[1])}>{tierLabel(newFace[1], tierIndex)}</button>
           : <span className="log-npc-name">{tierLabel(newFace[1], tierIndex)}</span>}
@@ -395,14 +418,26 @@ export default function LogEntry({
         })()
       : isRoom && displayText.trim()
         ? `— ${displayText.trim()} —`
-        : withTierNames(displayText, color, tierIndex, "f");
+        : withTierNames(factText, color, tierIndex, "f");
 
+  const body = (
+    <span style={{ cursor: entry.action ? "pointer" : undefined }} onClick={entry.action ? () => onAction(entry.action) : undefined}>
+      {renderedContent}
+      {caret}
+    </span>
+  );
+  if (fact) {
+    return (
+      <div className={`${cls} log-entry--marked`} data-mark={fact.mark} style={{ color }}>
+        <span className="log-mark" aria-hidden="true">{FACT_MARK[fact.mark]}</span>
+        <span className="log-mark-body">{body}</span>
+        <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
+      </div>
+    );
+  }
   return (
     <div className={cls} style={{ color }}>
-      <span style={{ cursor: entry.action ? "pointer" : undefined }} onClick={entry.action ? () => onAction(entry.action) : undefined}>
-        {renderedContent}
-        {caret}
-      </span>
+      {body}
       <ReceiptStrip receipts={entry.receipts} onAction={onAction} />
     </div>
   );

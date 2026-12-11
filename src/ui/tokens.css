@@ -572,6 +572,11 @@
   --fs-center-cmd: var(--fs-md);
   --fs-center-meta: var(--fs-xs);
   --fs-center-badge: var(--fs-2xs);
+  /* 中栏制式：字号只用四档——正文 body、事件 card、栏目 dock（底部提示/抉择/地上/按钮）、注脚 meta（回合戳/风闻/进房）；
+     事件行与底栏标签共用一套记号（任务类 ◆、其余 ◇），记号列等宽，文字因此对齐成一条线。 */
+  --fs-center-dock: var(--fs-md);
+  --center-mark-w: 1.5em;
+  --center-dock-label-w: 7em;
   --lh-center-body: var(--lh-narrative);
   --lh-center-card: var(--lh-snug);
   --center-prose-indent: 2em;

@@ -6,7 +6,7 @@ export default function GroundItemStrip({ items = [], onPickUp }) {
   const visible = expanded ? items : items.slice(0, 3);
   return (
     <div className="mobile-ground-strip ground-strip" aria-label="地上物品">
-      <span className="ground-strip-label">地上</span>
+      <span className="ground-strip-label"><span className="dock-mark" data-mark="minor" aria-hidden="true">◇</span>地上</span>
       {visible.map((item, index) => (
         <button type="button" className="ground-chip" key={item?.id || index} onClick={() => onPickUp(item)} title="拾取">
           {typeof item === "object" ? item.name : item}
