@@ -1,14 +1,19 @@
 import React from "react";
 import { API_TYPES } from "./apiKit.js";
+import FailureNotice from "./FailureNotice.jsx";
 
-// 模型检测结果的展示块：错误行 + 可点选列表（原 api tab 里重复 3 份的同一结构）。
+// 模型检测结果的展示块：失败说明卡 + 可点选列表（原 api tab 里重复 3 份的同一结构）。
 // target 命中 modelPickerTarget 时才显示；shortHeader 用于意图行里的紧凑文案。
 export default function ModelPicker({ target, modelPickerTarget, modelStatus, modelErr, modelList, apiType, current, onPick, onClose, indent = 0, shortHeader = false }) {
   if (modelPickerTarget !== target) return null;
   return (
     <>
       {modelStatus === "error" && (
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--red-soft)", marginTop: 3, marginLeft: indent || undefined }}>✗ 检测失败：{modelErr}</div>
+        <div style={{ marginLeft: indent || undefined }}>
+          {/* modelErr 是 apiKit.noticeFor 生成的说明；旧调用方传字符串时退成只有标题的说明 */}
+          <FailureNotice lead="检测失败：" compact={!!indent}
+            notice={typeof modelErr === "string" ? { title: modelErr || "没拿到模型列表", steps: [] } : modelErr} />
+        </div>
       )}
       {modelList && modelList.length > 0 && (
         <div style={{ marginTop: indent ? 4 : 6, marginLeft: indent || undefined, maxHeight: 140, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 0 }}>

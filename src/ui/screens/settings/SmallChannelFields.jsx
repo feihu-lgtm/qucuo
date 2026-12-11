@@ -3,7 +3,8 @@ import {
   SMALL_CHANNEL_FREE_MODELS, SMALL_CHANNEL_PROVIDERS, freeModelsFrom, smallChannelOf, smallChannelReady,
   switchSmallChannelProvider,
 } from "../../../content/smallChannel.js";
-import { classifyError } from "../../../utils/apiErrors.js";
+import { noticeFor } from "./apiKit.js";
+import FailureNotice from "./FailureNotice.jsx";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./smallChannel.css";
 
@@ -45,9 +46,9 @@ function okText(model, ms, reply) {
   return `连接成功：${model} · 用时 ${ms}ms${said ? ` · 回话「${said}」` : ""}`;
 }
 
-function failText(model, error, apiKey) {
-  const { connection } = classifyError(error, { connection: true, apiKey });
-  return `没通：${model} · ${connection.code} · ${connection.cause}。${connection.fix}`;
+// 失败时：行内一句「没通：模型 · 标题」，完整说明（为什么、怎么办）挂在 notice 上另行展示
+function failRow(model, notice) {
+  return { state: "fail", text: `没通：${model} · ${notice.title}`, notice };
 }
 
 // 测试中每秒跳一次「已等 N 秒」，让人看得见它还在等，而不是卡死
@@ -64,7 +65,9 @@ function useSecondsSince(startedAt) {
 function RowStatus({ row, label, model }) {
   const waited = useSecondsSince(row.state === "testing" ? row.startedAt : 0);
   if (row.state === "testing") return <span className="small-channel-status" data-state="loading">正在向{label}发一句测试（{model}），已等 {waited} 秒</span>;
-  if (row.state === "ok" || row.state === "fail") return <span className="small-channel-status" data-state={row.state}>{row.text}</span>;
+  if (row.state === "ok" || row.state === "fail") {
+    return <span className="small-channel-status" data-state={row.state} title={row.notice?.why || undefined}>{row.text}</span>;
+  }
   return <span className="small-channel-status" data-state="idle">未测</span>;
 }
 
@@ -92,6 +95,9 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
     setDetect({ state: "idle", text: "" });
     patch({ smallChannel: switchSmallChannelProvider(cfg.smallChannel, nextProvider) });
   };
+  const channelNotice = (error) => noticeFor(error, {
+    apiKey: ch.apiKey, providerId: ch.provider, corsProxy: ch.corsProxy || cfg.corsProxy,
+  });
   const keyReady = Boolean(ch.provider && ch.endpoint && ch.apiKey);
   const ready = smallChannelReady(cfg);
   const withModel = (model) => ({ ...cfg, smallChannel: { ...(cfg.smallChannel || {}), model } });
@@ -105,7 +111,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
       const reply = await onTest(withModel(model));
       next = { state: "ok", text: okText(model, Date.now() - startedAt, reply) };
     } catch (error) {
-      next = { state: "fail", text: failText(model, error, ch.apiKey) };
+      next = failRow(model, channelNotice(error));
     }
     if (seq !== seqRef.current) return;
     setRows((r) => ({ ...r, [model]: next }));
@@ -135,8 +141,8 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
         : { state: "fail", text: "接口通了，但没有返回可用的免费模型" });
     } catch (error) {
       if (seq !== seqRef.current) return;
-      const { connection } = classifyError(error, { connection: true, apiKey: ch.apiKey });
-      setDetect({ state: "fail", text: `检测失败：${connection.code} · ${connection.cause}。${connection.fix}` });
+      const notice = channelNotice(error);
+      setDetect({ state: "fail", text: `检测失败：${notice.title}`, notice });
     }
   };
 
@@ -184,7 +190,9 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
             </Button>
           </div>
           {!keyReady && <div className="small-channel-status">先填 API Key{ch.provider === "custom" ? "和 API 地址" : ""}，才能检测和测试。</div>}
-          {detect.text && <div className="small-channel-status" data-state={detect.state} role="status">{detect.text}</div>}
+          {detect.notice
+            ? <FailureNotice lead="检测失败：" notice={detect.notice} />
+            : detect.text && <div className="small-channel-status" data-state={detect.state} role="status">{detect.text}</div>}
 
           {candidates.length > 0 && (
             <div className="small-channel-models" aria-label="免费模型">
@@ -222,11 +230,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
           </div>
           {!ready && keyReady && <div className="small-channel-status">模型名填好（或在上面点「选用」）后才生效。</div>}
           {ready && <div className="small-channel-current"><RowStatus row={currentRow} label={guide.label} model={ch.model} /></div>}
-          {ready && !cfg.extractionEnabled && (
-            <div className="small-channel-row">
-              <Button variant="settings" onClick={() => patch({ extractionEnabled: true })}>顺手开启双调用</Button>
-            </div>
-          )}
+          {ready && currentRow.state === "fail" && currentRow.notice && <FailureNotice notice={currentRow.notice} />}
         </>
       )}
     </section>

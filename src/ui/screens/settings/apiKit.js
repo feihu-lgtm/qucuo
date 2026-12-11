@@ -1,6 +1,6 @@
 // API 配置界面的唯一 infra 出入口：设置面板 API tab 与开局接通说书人（ApiSetupStep）共用。
 // 界面层只从这里拿配置读写、连接测试与服务商表，不再各自直连 infra/apiConfig.js。
-import { classifyError } from "../../../utils/apiErrors.js";
+import { classifyError, failureNotice } from "../../../utils/apiErrors.js";
 import { getApiModel } from "../../../content/apiModel.js";
 import {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,
@@ -16,7 +16,19 @@ export {
   saveConfigProfile, testConnection, wordCountToMaxTokens,
 };
 
-// 连接测试：发一次最小请求，成败都折成一行玩家能看懂的话（失败带错误码、原因与修法）。
+// 检测 / 测试失败的完整说明（标题、原因、可照做的几步），按服务商补针对性的话。
+// providerId 缺省时从 cfg 推；小模型渠道传自己的 providerId / apiKey / corsProxy。
+export function noticeFor(error, { cfg = {}, apiKey = cfg.apiKey, providerId = migrateProvider(cfg).provider, corsProxy = cfg.corsProxy } = {}) {
+  const p = PROVIDERS[providerId];
+  return failureNotice(error, {
+    apiKey,
+    provider: p ? { id: p.id, label: p.label, corsProxyRequired: !!p.corsProxyRequired } : null,
+    proxied: Boolean(String(corsProxy || "").trim()),
+  });
+}
+
+// 连接测试：发一次最小请求，成败都折成玩家能看懂的话——一行摘要（错误码、原因与修法）
+// 之外，notice 给出完整说明供设置页展示。
 export async function probeConnection(cfg, { test = testConnection, now = Date.now } = {}) {
   const startedAt = now();
   try {
@@ -24,7 +36,7 @@ export async function probeConnection(cfg, { test = testConnection, now = Date.n
     return { ok: true, model: getApiModel(cfg), ms: now() - startedAt };
   } catch (error) {
     const { connection } = classifyError(error, { connection: true, apiKey: cfg.apiKey });
-    return { ok: false, code: connection.code, cause: connection.cause, fix: connection.fix };
+    return { ok: false, code: connection.code, cause: connection.cause, fix: connection.fix, notice: noticeFor(error, { cfg }) };
   }
 }
 

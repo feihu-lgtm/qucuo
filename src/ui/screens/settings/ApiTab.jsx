@@ -1,7 +1,7 @@
 import React from "react";
 import {
   testConnection, listModels, hasApiCredentials, importVertexCredential, isDefaultEndpoint,
-  migrateProvider, providerApiType, PROVIDERS, probeConnection,
+  migrateProvider, providerApiType, PROVIDERS, probeConnection, noticeFor,
 } from "./apiKit.js";
 import { clearMemories } from "../../../infra/memoryStore.js";
 import ApiProviderSettings, { ApiSettingsGroup } from "../ApiProviderSettings.jsx";
@@ -10,6 +10,9 @@ import ApiLengthFields from "./ApiLengthFields.jsx";
 import ApiGenerationFields from "./ApiGenerationFields.jsx";
 import { applySmallChannel } from "../../../content/smallChannel.js";
 import ApiProfilesFields from "./ApiProfilesFields.jsx";
+import CallModeChooser from "./CallModeChooser.jsx";
+import DualCallFields from "./DualCallFields.jsx";
+import FailureNotice from "./FailureNotice.jsx";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
 // API 配置 tab。状态由 SettingsPanel 壳持有（切 tab 卸载后回来不丢），
@@ -38,7 +41,7 @@ export default function ApiTab({
     setTestStatus("testing"); setTestMsg("");
     const r = await probeConnection(cfg);
     setTestStatus(r.ok ? "ok" : "error");
-    setTestMsg(r.ok ? `✓ 连通 · ${r.model} · ${r.ms}ms` : `✕ ${r.code} · ${r.cause} · ${r.fix}`);
+    setTestMsg(r.ok ? `✓ 连通 · ${r.model} · ${r.ms}ms` : (r.notice || { title: `${r.code} · ${r.cause}`, steps: [r.fix] }));
   };
 
   const handleDetectModels = async (target = null) => {
@@ -48,7 +51,7 @@ export default function ApiTab({
       const models = await listModels(cfg);
       setModelList(models);
     } catch (e) {
-      setModelStatus("error"); setModelErr(e.message);
+      setModelStatus("error"); setModelErr(noticeFor(e, { cfg }));
       return;
     }
     setModelStatus(null);
@@ -58,8 +61,18 @@ export default function ApiTab({
     <div>
       {/* 【暂留·等会用】原多渠道说明文案，后续可能放到别处：
         支持 OpenAI 兼容格式、Gemini API、Anthropic 原生格式与千问。密钥仅保存在浏览器本地（localStorage），不会上传到任何服务器。 */}
-      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 8 }}>
-        选择服务商，并按其接口协议配置地址、密钥与模型。
+      <CallModeChooser cfg={cfg} patch={patch}>
+        <DualCallFields cfg={cfg} patch={patch}
+          onDetectModels={handleDetectModels}
+          modelStatus={modelStatus} modelPickerTarget={modelPickerTarget} modelErr={modelErr}
+          modelList={modelList} setModelList={setModelList}
+          onTestSmallChannel={(c) => testConnection(applySmallChannel(c, c))}
+          onDetectSmallChannel={(c) => listModels(applySmallChannel(c, { ...c, smallChannel: { ...c.smallChannel, model: c.smallChannel?.model || "-" } }))} />
+      </CallModeChooser>
+
+      <div className="api-tab-section-head">
+        <span className="call-mode-seal" aria-hidden="true">执笔</span>
+        <span>说书人（主模型）：选服务商，按其接口协议配置地址、密钥与模型</span>
       </div>
 
       <ApiProviderSettings cfg={cfg} patch={patch} providers={PROVIDERS}
@@ -78,7 +91,7 @@ export default function ApiTab({
       </div></>}
       {!isVertex && (
         <ModelPicker target={null} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-          modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
+          apiKey={cfg.apiKey} modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
           onPick={m => { patch({ model: m }); setModelList(null); }} />
       )}
       {!isVertex && modelList && modelList.length === 0 && (
@@ -93,11 +106,7 @@ export default function ApiTab({
       <ApiSettingsGroup title="生成参数" expanded={apiGroups.generation}
         onToggle={() => setApiGroups(groups => ({ ...groups, generation: !groups.generation }))}>
         <ApiGenerationFields cfg={cfg} patch={patch} isVertex={isVertex}
-          onDetectModels={handleDetectModels} onClearMemory={handleClearMemory}
-          modelStatus={modelStatus} modelPickerTarget={modelPickerTarget} modelErr={modelErr}
-          modelList={modelList} setModelList={setModelList} memCount={memCount}
-          onTestSmallChannel={(c) => testConnection(applySmallChannel(c, c))}
-          onDetectSmallChannel={(c) => listModels(applySmallChannel(c, { ...c, smallChannel: { ...c.smallChannel, model: c.smallChannel?.model || "-" } }))} />
+          onClearMemory={handleClearMemory} memCount={memCount} />
       </ApiSettingsGroup>
 
       <ApiSettingsGroup title="配置管理" expanded={apiGroups.profiles}
@@ -110,9 +119,12 @@ export default function ApiTab({
         <Button variant="settings" onClick={handleTest}>连接测试</Button>
         {testStatus === "testing" && <span style={{ color: "var(--text-dim)" }}>测试中...</span>}
       </Panel>
-      {testStatus && testStatus !== "testing" && (
-        <div data-testid="api-test-result" role="status" style={{ marginTop: 6, fontSize: "var(--fs-xs)", color: testStatus === "ok" ? "var(--good)" : "var(--accent)" }}>
-          {testMsg}
+      {testStatus === "ok" && (
+        <div data-testid="api-test-result" role="status" className="api-test-ok">{testMsg}</div>
+      )}
+      {testStatus === "error" && (
+        <div data-testid="api-test-result">
+          <FailureNotice lead="没接通：" notice={typeof testMsg === "string" ? { title: testMsg, steps: [] } : testMsg} />
         </div>
       )}
     </div>
