@@ -120,7 +120,7 @@ export default function GlobalOverlays({
       <VersionHistoryPanel onClose={() => closeOverlay(OVERLAY.VERSION_HISTORY)} accentDim={"var(--accent-dim)"} />
     )},
     { show: showCardImport, render: () => (
-      <Suspense fallback={<div role="status" aria-live="polite">载入中</div>}>
+      <Suspense fallback={null}>
       <CardImportScreen
         onClose={() => closeOverlay(OVERLAY.CARD_IMPORT)}
         apiCfg={apiCfg}
@@ -317,8 +317,10 @@ export default function GlobalOverlays({
   ];
 
   return (
-    <Suspense fallback={<div role="status" aria-live="polite">载入中</div>}>
-      {entries.map((e, i) => e.show && <Fragment key={i}>{e.render()}</Fragment>)}
-    </Suspense>
+    <>
+      {/* 每个浮层各包一层 Suspense、占位为空：浮层都是 fixed 定位，哪个分块慢只误它自己——
+          旧版整表共用一层、占位是一行进正常排版的「载入中」，一个分块卡住就把三栏整体往下挤（12-11 实测）。 */}
+      {entries.map((e, i) => e.show && <Suspense key={i} fallback={null}><Fragment>{e.render()}</Fragment></Suspense>)}
+    </>
   );
 }

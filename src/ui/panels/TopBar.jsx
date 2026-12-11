@@ -23,7 +23,7 @@ import {
 import TurnStatusPill from "../components/TurnStatusPill.jsx";
 import { CenterViewTools } from "./center/CenterHeaderBar.jsx";
 import { Button, Icon } from "../primitives/index.js";
-import { getGameDay, getTimeStr } from "../../utils/mudHelpers.js";
+import { getGameDay, getTimeStr, SHICHEN } from "../../utils/mudHelpers.js";
 
 function ShichenRing({ time }) {
   const frac = (((Number(time) || 0) % 24) + 24) % 24 / 24;
@@ -135,6 +135,44 @@ export function FullscreenButton({ isMobile = false }) {
   );
 }
 
+// 悬停时辰：十二时辰一览，此刻所在的那一个高亮（俗称与钟点并列，初/正落在当前格里）
+const SHICHEN_ALIAS = ["夜半", "鸡鸣", "平旦", "日出", "食时", "隅中", "日中", "日昳", "晡时", "日入", "黄昏", "人定"];
+const shichenSpan = (i) => {
+  const from = (i * 2 + 23) % 24;
+  return `${String(from).padStart(2, "0")}–${String((from + 2) % 24).padStart(2, "0")}时`;
+};
+// 顶栏品牌区为省略号截断设了 overflow:hidden，浮层只能 fixed 定位：悬停时量一下时钟落点，
+// 换算掉整页 zoom（--ui-scale），浮层贴在时钟正下方
+function placeShichenDial(e) {
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const z = parseFloat(getComputedStyle(el).getPropertyValue("--ui-scale")) || 1;
+  const dial = el.querySelector(".topbar-shichen-dial");
+  if (!dial) return;
+  dial.style.left = `${Math.max(8, r.left / z)}px`;
+  dial.style.top = `${r.bottom / z + 10}px`;
+}
+const SHICHEN_ROWS = SHICHEN.map((zhi, i) => ({ zhi, alias: SHICHEN_ALIAS[i], span: shichenSpan(i), i }));
+function ShichenDial({ time }) {
+  const idx = ((Number(time) || 0) % 24 + 24) % 24;
+  const cur = Math.min(11, Math.floor(idx / 2));
+  const half = idx % 2 === 0 ? "初" : "正";
+  return (
+    <div className="topbar-shichen-dial" id="topbar-shichen-dial" role="tooltip">
+      <div className="topbar-shichen-dial-head">十二时辰 · 此刻{SHICHEN[cur]}{half}</div>
+      <ol className="topbar-shichen-dial-grid">
+        {SHICHEN_ROWS.map((row) => (
+          <li key={row.zhi} data-now={row.i === cur || undefined}>
+            <span className="topbar-shichen-dial-name">{row.zhi}{row.i === cur ? half : "时"}</span>
+            <span className="topbar-shichen-dial-alias">{row.alias}</span>
+            <span className="topbar-shichen-dial-span">{row.span}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function TopBar({
   dispatchCommand,
   autoSaveError, lastAutoSave,
@@ -182,8 +220,10 @@ export default function TopBar({
         {!isMobile && (
           <div className="topbar-brand">
             <span className="topbar-title">天都·曲措</span>
-            <span className="topbar-clock">
+            <span className="topbar-clock" tabIndex={0} aria-describedby="topbar-shichen-dial"
+              onPointerEnter={placeShichenDial} onFocus={placeShichenDial}>
               <ShichenRing time={gameTime} />
+              <ShichenDial time={gameTime} />
               <span>第{gameDay}日　<span className="topbar-shichen">{shichen}</span>　第{gameTime}回合</span>
             </span>
           </div>

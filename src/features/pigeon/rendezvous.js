@@ -22,6 +22,7 @@ export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
   waitTurns: 24, // 到了等一天
   earlyArrivalTicks: 2, // 提前一个时辰（2 格）到场等候
+  earlyArriveTurns: 2, // 同上（#1071 写法的别名，保留给它的测试与调用）
   metAffection: 3,
   missedAffection: -2,
   minAffection: 15, // 好感不到这一档（陌生）婉拒
@@ -278,7 +279,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     const readyAt = r.shopKey
       ? r.arriveAt
       : Math.max(Number(r.sentAt ?? 0), r.arriveAt - RENDEZVOUS_TUNE.earlyArrivalTicks);
-    if (r.status === "pending" && time >= readyAt) {
+    if (r.status === "pending" && r.answer !== "decline" && time >= readyAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
       const npc = (angry && !r.shopKey) || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
       // 目的地据点尚未加载（玩家没去过 / 不在缓存）≠ 对方来不了：人能来就留在待放置，等玩家进了这个据点再摆上去开篇；

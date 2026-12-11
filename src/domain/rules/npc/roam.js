@@ -134,6 +134,9 @@ export const npcRoamRule = {
       if ((roamLocks[npc.name] ?? -1) > time) continue;
 
       const from = npc.innerRoom || anchor;
+      // 只进不出（玩家钦定）：与玩家同处一间屋的人只许别人走进来，不许从玩家眼前走开——
+      // 随机晃步与时段表换班一律等玩家先离开这间屋。
+      if (from === playerSpot) continue;
       let step = null;
       if (scheduled) {
         const spot = scheduledSpot(poolEntry, district, hour);

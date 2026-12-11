@@ -176,10 +176,15 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
   }
   if (kind === "gift") return { kind, label: AGENDA_KINDS.gift.label, params: {}, text: `当面送你一件${pron}的心意` };
   if (kind === "outing") {
+    // 同游去处从该据点真实公共内层房里挑，不再凭空拼接不存在的「寺前转经道」等地名。
     const spots = getPublicInnerRoomNames(district);
-    const spot = spots.length ? spots[Math.floor(rng() * spots.length)] : "附近";
-    const where = spot === "附近" ? `${district}附近` : `${district}·${spot}`;
-    return { kind, label: AGENDA_KINDS.outing.label, params: { spot }, text: `约你去${where}走一走，说说话` };
+    const spot = spots.length ? spots[Math.floor(rng() * spots.length)] : null;
+    return {
+      kind,
+      label: AGENDA_KINDS.outing.label,
+      params: { spot: spot || "附近" },
+      text: spot ? `约你去${district}·${spot}走一走，说说话` : `约你在${district}附近走一走，说说话`,
+    };
   }
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
   const ware = WARES[Math.floor(rng() * WARES.length)];

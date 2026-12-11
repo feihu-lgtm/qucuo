@@ -45,6 +45,16 @@ describe("事务类型", () => {
     expect(a).toEqual(b);
     expect(a.text.length).toBeGreaterThan(4);
   });
+  it("同游去处取自该据点真实公共内层房，不再凭空拼接不存在的地名", () => {
+    const valid = getPublicInnerRoomNames("鱼定村");
+    for (let t = 0; t < 12; t++) {
+      const a = planAgenda(baseState(), { npcName: "元朵朵", district: "鱼定村", hint: "同游", seedTime: t });
+      expect(a.kind).toBe("outing");
+      expect(valid).toContain(a.params.spot);
+      expect(a.text).toContain(`鱼定村·${a.params.spot}`);
+      expect(a.text).not.toContain("寺前转经道");
+    }
+  });
   it("托付以信里点到的常驻者与东西为准", () => {
     const [district, list] = Object.entries(RESIDENT_NPCS).find(([, l]) => (l || []).some((n) => n?.name && n.name !== "元朵朵" && !n.beast));
     const who = list.find((n) => n?.name && n.name !== "元朵朵" && !n.beast).name;

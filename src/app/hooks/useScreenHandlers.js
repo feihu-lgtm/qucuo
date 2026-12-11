@@ -55,7 +55,7 @@ export function useScreenHandlers({
     setActiveTarget(npc.name);
     const ctx = featureCtx();
     if (ctx?.lookNpcInBackground) { ctx.lookNpcInBackground(npc, result.extraReplies || []); return; }
-    act("look " + npc.id, result.extraReplies || [], { keepUndo: true, inspect: true });
+    act(`看 ${npc.name}`, result.extraReplies || [], { keepUndo: true, inspect: true });
   }, { feature: "npc.lookNpc" }), [act, captureUndo]);
 
   const handleNpcTalk = useCallback((npc) => applyResult(featureCtx(), () => {

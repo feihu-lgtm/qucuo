@@ -142,7 +142,7 @@ export function useDuel({
       applyResult(featureCtx(), look);
       setActiveTarget(npc.name);
       // 5.20：提示行跟在「> 看 某某」之后，不抢在指令前面
-      const lookLogs = [{ t: "sys", text: `  动手前，你先端详了${npc.name}——掂量清楚再决定动不动手。` }, ...(look.extraReplies || [])];
+      const lookLogs = [...(look.extraReplies || []), { t: "sys", text: `  你还没细看过${npc.name}，先端详一番；再点一次切磋才真的邀战。` }];
       if (autoProceed) {
         // V3：队列接续路径静默端详后直接邀战——端详结果落日志，不跑说书回合不中断。
         addLog(lookLogs);
@@ -153,7 +153,11 @@ export function useDuel({
           addLog(lookLogs);
           return;
         }
-        await act("look " + npc.id, lookLogs, { keepUndo: true, inspect: true, displayCmd: `看 ${npc.name}` });
+        // 与人物面板「看」同一条免费端详路：专用端详提示词按人名写这个人。旧路 act("look <id>") 把内部编号
+        // 喂给说书人，模型认不出编号就顺着上一幕写了别人（荆棘写成元朵朵，实测 12-11），还白扣一整轮。
+        const ctx = featureCtx();
+        if (ctx?.lookNpcInBackground) { ctx.lookNpcInBackground(npc, lookLogs); return; }
+        await act(`看 ${npc.name}`, lookLogs, { keepUndo: true, inspect: true, displayCmd: `看 ${npc.name}` });
         return;
       }
     }

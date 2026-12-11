@@ -73,6 +73,16 @@ export function useNpcLetters({ apiCfg }) {
         },
       }, { ai: webAi, apiCfg, isStale });
       if (ok) text = aiText;
+      // 思考型模型（Gemini Pro 档等）常把输出额度整个花在思考上，回包空白，信就成了「没能誊出」。
+      // 空白时关思考、放宽额度重写一次；仍失败才落事实兜底行。
+      if (!text && !isStale()) {
+        const retry = await withAI("pigeon.inbound", {
+          state,
+          letter: { ...letter, npc, pactView: pactLetterView(state, letter, npc) },
+          preset: state.preset,
+        }, { ai: webAi, apiCfg, isStale, maxTokens: 4000, modelOptions: { disableThinking: true } });
+        if (retry?.ok && String(retry.text || "").trim()) text = retry.text;
+      }
     } catch { /* 无 API/失败 → 人设兜底句 */ }
     finally {
       processing.current.delete(letter.id);

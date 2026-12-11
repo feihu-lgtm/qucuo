@@ -62,10 +62,11 @@ describe("第 8 项：栏目选定胶囊", () => {
 
 describe("第 9 项：日志尾窗（地宫共屏后由主聊天框承接）", () => {
   const src = read("../plugins/dungeon/ui/screens/DungeonScreen.jsx");
-  it("地宫屏不再挂五行尾窗；正文统一落主聊天框，头卡有状态条与说书人落笔提示", () => {
+  it("地宫屏不再挂五行尾窗；正文统一落主聊天框，头卡有状态条，说书人落笔提示落主栏底部", () => {
     expect(src).not.toMatch(/<DungeonLogTail/);
     expect(src).toMatch(/className="dungeon-screen-statbar dungeon-cohab-stat"/);
     expect(src).toMatch(/江湖说书人落笔中…/);
+    expect(src).toMatch(/mainBusyLabel: PEN_LABEL/);
     expect(src).toMatch(/narrateDungeonScene\(/);
   });
   it("钩子只在子组件里（DungeonScreen 直调测试不受影响）", () => {

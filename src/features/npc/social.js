@@ -2,7 +2,7 @@
 // 从 logic.js 按动作分组拆出——这组只管"靠近与认识"，不涉及财物或学艺。
 import { errandDeliveryResult } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { completeCommissionDebt } from "../quest/logic.js";
-import { QUALITY } from "../../domain/rules/economy/equipment.js";
+import { tierNameOf } from "../../domain/data/items/tierNames.js";
 import { markNpcAsKnown as markNpcKnown, markNpcAsLooked } from "../../domain/rules/npc/npcAwareness.js";
 import { bar } from "../../utils/mudHelpers.js";
 import { ESCORT_QUESTS } from "../../domain/data/quests/escortQuests.js";
@@ -24,8 +24,7 @@ export function lookNpc(_state, npc) {
     extraReplies.push({ t: "stat", text: `  ${npc.name} 气血 ${bar(hp, maxHp, 10)} ${hp}/${maxHp}` });
   }
   if (typeof npc.levelCap === "number") {
-    const tier = QUALITY[Math.max(0, Math.min(5, npc.levelCap))];
-    extraReplies.push({ t: "stat", text: `  ${npc.name} 品阶 ${tier}袍` });
+    extraReplies.push({ t: "stat", text: `  ${npc.name} 品阶 ${tierNameOf("person", npc.levelCap)}` });
   }
   return {
     changes: { varTree: (prev) => markNpcAsLooked(markNpcKnown(prev || {}, npc.name), npc.name) },
