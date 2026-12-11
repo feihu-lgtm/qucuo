@@ -1959,11 +1959,17 @@
 }
 
 /* ── 创角：居中一块栏色面板，顶上一排步骤，当前步下一条朱红短线 ── */
+/* 创角与 API 步骤共用外层。卡片可能比视口高（浏览器放大、字号调大、矮屏），所以外层始终可纵向滚动，
+   卡片用 margin-block:auto 做安全居中：放得下时上下居中，放不下时从顶边起排、整卡可滚到底，标题与确认键都不被裁。 */
 .character-create-root {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 16px;
+  box-sizing: border-box;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -1971,6 +1977,8 @@
 .character-create-card {
   position: relative;
   z-index: 1;
+  flex: 0 0 auto;
+  margin-block: auto;
   width: min(440px, 88vw);
   box-sizing: border-box;
   padding: 28px 32px 30px;
