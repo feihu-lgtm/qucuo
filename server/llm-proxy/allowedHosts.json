@@ -1,0 +1,30 @@
+{
+  "_comment": "由 scripts/buildLlmProxyHosts.mjs 从 src/infra/providers.js 生成，勿手改；运维追加主机用环境变量 LLM_PROXY_EXTRA_HOSTS",
+  "hosts": [
+    "api.anthropic.com",
+    "api.cohere.ai",
+    "api.deepseek.com",
+    "api.fireworks.ai",
+    "api.groq.com",
+    "api.minimax.io",
+    "api.minimaxi.com",
+    "api.mistral.ai",
+    "api.moonshot.ai",
+    "api.moonshot.cn",
+    "api.openai.com",
+    "api.perplexity.ai",
+    "api.siliconflow.cn",
+    "api.siliconflow.com",
+    "api.together.xyz",
+    "api.x.ai",
+    "api.z.ai",
+    "ark.cn-beijing.volces.com",
+    "dashscope-intl.aliyuncs.com",
+    "dashscope.aliyuncs.com",
+    "generativelanguage.googleapis.com",
+    "integrate.api.nvidia.com",
+    "open.bigmodel.cn",
+    "openrouter.ai",
+    "qianfan.baidubce.com"
+  ]
+}

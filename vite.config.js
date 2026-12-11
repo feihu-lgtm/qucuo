@@ -4,6 +4,7 @@ import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { classifyAll } from "./scripts/classifyTests.mjs";
+import { createLlmProxyHandler, devProxyOptions } from "./server/llm-proxy/proxyCore.mjs";
 
 const r = (p) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -33,80 +34,15 @@ export default defineConfig({
     react(),
     buildShaMetaPlugin,
     {
+      // 本地开发与本地预览共用的 /api/proxy：实现在 server/llm-proxy/proxyCore.mjs，
+      // 与部署到托管服务器的生产代理同一份代码；dev 口径放行任意目标（含 http 与本机，
+      // ComfyUI、本地中转靠它），不限流、不记日志。
       name: "cors-proxy",
       configureServer(server) {
-        server.middlewares.use("/api/proxy", async (req, res) => {
-          const urlParam = new URL(req.url, "http://localhost").searchParams.get("url");
-          if (!urlParam) {
-            res.writeHead(400, { "Content-Type": "text/plain" });
-            res.end("Missing ?url= parameter");
-            return;
-          }
-
-          const target = decodeURIComponent(urlParam);
-          let body = "";
-          if (req.method === "POST") {
-            body = await new Promise((resolve) => {
-              let data = "";
-              req.on("data", (chunk) => { data += chunk; });
-              req.on("end", () => resolve(data));
-            });
-          }
-
-          const fwdHeaders = {};
-          for (const [k, v] of Object.entries(req.headers)) {
-            if (k === "host") { fwdHeaders.host = new URL(target).host; continue; }
-            if (["content-type", "authorization", "x-api-key", "anthropic-version", "accept", "content-length"].includes(k)) {
-              fwdHeaders[k] = Array.isArray(v) ? v[0] : v;
-            }
-          }
-
-          // 下游（浏览器）中途断开时中止上游 provider 请求：否则浏览器端 idle 超时/
-          // 取消后，proxy 里的上游 fetch 仍挂着等 provider，重试会叠出同一回合的重复模型请求。
-          // res 的 close 在正常完成后也会触发，所以用 writableFinished 区分——
-          // 正常 SSE 收尾不误 abort。
-          const upstreamCtrl = new AbortController();
-          const onDownstreamClose = () => { if (!res.writableFinished) upstreamCtrl.abort(); };
-          res.on?.("close", onDownstreamClose);
-          try {
-            const fetchRes = await fetch(target, {
-              method: req.method,
-              headers: { ...fwdHeaders, "accept-encoding": "identity" },
-              body: body || undefined,
-              signal: upstreamCtrl.signal,
-            });
-            const resHeaders = {};
-            for (const [k, v] of fetchRes.headers) {
-              // undici 透明解压后 content-encoding 头与实际字节不符，且流式转发不能保留
-              // transfer-encoding: chunked（逐块 write 时 node 会自行分块）
-              if (!["content-encoding", "transfer-encoding", "content-length"].includes(k)) {
-                resHeaders[k] = v;
-              }
-            }
-            resHeaders["access-control-allow-origin"] = "*";
-            resHeaders["access-control-allow-headers"] = "*";
-            resHeaders["access-control-allow-methods"] = "*";
-            res.writeHead(fetchRes.status, resHeaders);
-            // 逐块转发而非 await .text() 整包缓冲——SSE 流式（OpenAI/Anthropic/Gemini）
-            // 依赖增量到达，整包读取会让玩家在等待期间看不到任何字。
-            if (fetchRes.body) {
-              for await (const chunk of fetchRes.body) res.write(chunk);
-            }
-            res.end();
-          } catch (e) {
-            if (!res.headersSent) {
-              res.writeHead(502, { "Content-Type": "text/plain" });
-              res.end("Proxy error: " + e.message);
-            } else {
-              // 流式转发途中上游断流：headers 早已发出，再 writeHead 会抛
-              // ERR_HTTP_HEADERS_SENT 打崩 dev server。直接销毁响应，让浏览器
-              // 读到连接中断（fetch 抛 network error），而不是干净结束半截正文。
-              res.destroy(e);
-            }
-          } finally {
-            res.off?.("close", onDownstreamClose);
-          }
-        });
+        server.middlewares.use("/api/proxy", createLlmProxyHandler(devProxyOptions()));
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use("/api/proxy", createLlmProxyHandler(devProxyOptions()));
       },
     },
   ],
