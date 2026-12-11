@@ -42,7 +42,7 @@ import { useWorldRulesRunner } from "./app/hooks/useWorldRulesRunner.js";
 import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
-import { SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/screens/settingsTransition.js";
+import { centerReach, SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/screens/settingsTransition.js";
 const ApiSetupStep = lazy(() => import("./ui/screens/ApiSetupStep.jsx"));
 
 export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings = false, onReturnToStart } = {}) {
@@ -411,7 +411,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 退场期间（设置已关、尚未回到首页）也留在舞台上，不让游戏画面闪出来。
   if (settingsOnly && (showSettings || stageLeaving)) {
     return (
-      <div className="settings-stage" data-theme="night" data-leaving={stageLeaving ? "" : undefined} style={settingsBackdropStyle()}>
+      <div className="settings-stage" data-theme="night" data-leaving={stageLeaving ? "" : undefined}
+        style={{ ...settingsBackdropStyle(), "--ink-from": `${centerReach() + 130}px` }}>
         {overlayHost}
       </div>
     );

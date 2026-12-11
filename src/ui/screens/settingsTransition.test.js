@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { settingsBackdropStyle, transitionDelay, waitMs, loadSettingsPanel } from "./settingsTransition.js";
+import { bloomOrigin, centerReach, farthestCorner, settingsBackdropStyle, transitionDelay, waitMs, loadSettingsPanel } from "./settingsTransition.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,6 +20,20 @@ describe("settingsTransition", () => {
   it("SettingsPanel 再导出的是同一个函数", async () => {
     const panel = await loadSettingsPanel();
     expect(panel.settingsBackdropStyle).toBe(settingsBackdropStyle);
+  });
+
+  it("墨晕圆心取点击元素中心；拿不到元素时取屏幕中心", () => {
+    const event = { currentTarget: { getBoundingClientRect: () => ({ left: 10, top: 100, width: 81, height: 41 }) } };
+    expect(bloomOrigin(event)).toEqual({ x: 51, y: 121 });
+    vi.stubGlobal("window", { innerWidth: 390, innerHeight: 693 });
+    expect(bloomOrigin(undefined)).toEqual({ x: 195, y: 347 });
+  });
+
+  it("墨晕半径取圆心到最远视口角的距离", () => {
+    vi.stubGlobal("window", { innerWidth: 300, innerHeight: 400 });
+    expect(farthestCorner(0, 0)).toBe(500);
+    expect(farthestCorner(150, 200)).toBe(250);
+    expect(centerReach()).toBe(250);
   });
 
   it("waitMs 按时长兑现", async () => {
