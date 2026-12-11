@@ -1366,6 +1366,53 @@
   background-repeat: no-repeat;
 }
 
+/* ── 首页 ⇄ 设置转场（时长与 settingsTransition.js 一致） ──
+   去：菜单向左收起，设置同款压暗 CG 在首页上淡入（.settings-stage--pre）；游戏挂好后
+       舞台（.settings-stage）铺同一张 CG 接手，设置遮罩在相同画面上淡入看不出接缝，面板浮起。
+   回：面板沉下、舞台退回夜色 → 首页从夜色淡入、菜单从左侧滑回。
+   全程不经过游戏画面；减少动效时 tokens.css 的全局规则把动画压到瞬时。 */
+.start-screen-root[data-leaving] {
+  pointer-events: none;
+}
+.start-screen-root[data-leaving] .start-screen-content {
+  animation: start-content-out 200ms ease-in forwards;
+}
+.start-screen-root[data-enter="settings"] {
+  animation: motion-fade 360ms ease-out both;
+}
+.start-screen-root[data-enter="settings"]:not([data-leaving]) .start-screen-content {
+  animation: start-content-in var(--motion-2) var(--ease-out) 80ms both;
+}
+@keyframes start-content-out { to { opacity: 0; transform: translateX(-14px); } }
+@keyframes start-content-in { from { opacity: 0; transform: translateX(-14px); } }
+
+.settings-stage {
+  position: fixed;
+  inset: 0;
+  background-color: var(--bg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.settings-stage--pre {
+  z-index: var(--z-screen);
+  animation: motion-fade 240ms ease-out both;
+}
+.settings-stage[data-leaving] {
+  pointer-events: none;
+  animation: settings-stage-out 220ms ease-in forwards;
+}
+.settings-stage[data-leaving] .settings-root > .ui-modal-panel {
+  animation: settings-panel-out 180ms ease-in forwards;
+}
+@keyframes settings-stage-out { to { opacity: 0; } }
+@keyframes settings-panel-out { to { opacity: 0; transform: translateY(10px) scale(0.985); } }
+
+/* 进游戏分块真的慢时才露「载入中」，快的时候不闪 */
+.ink-spinner-screen--delayed {
+  animation: motion-fade 200ms ease-out 450ms both;
+}
+
 /* 首页两版背景（classic / sensual）叠放，切换时交叉淡入淡出，不黑屏闪烁；首页压暗调轻，让元朵朵看得清 */
 .start-screen-backdrop {
   opacity: 0;

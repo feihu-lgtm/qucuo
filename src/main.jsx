@@ -7,10 +7,11 @@ import "./ui/panels/panels.css";
 import "./ui/screens/screens.css";
 import "./ui/components/components.css";
 import "./ui/motion.css";
-import React, { lazy, Suspense, useEffect, useState, useRef } from "react";
+import React, { lazy, Suspense, useEffect, useState, useRef, useTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { prefersReducedMotion } from "./utils/viewport.js";
 import StartScreen from "./ui/screens/StartScreen.jsx";
+import { loadSettingsPanel, settingsBackdropStyle, START_LEAVE_MS, transitionDelay, waitMs } from "./ui/screens/settingsTransition.js";
 import ErrorBoundary from "./ui/components/ErrorBoundary.jsx";
 import { loadAutoSave, init as initSaves } from "./infra/saves.js";
 import { loadConfig } from "./infra/apiConfig.js";
@@ -39,9 +40,10 @@ try {
   document.documentElement.dataset.font = "song";
 }
 
-function InkSpinner() {
+// delayed：只在加载真的慢时才露出来（CSS 延迟淡入），快的时候一帧都不闪。
+function InkSpinner({ delayed = false }) {
   return (
-    <div className="ink-spinner-screen" role="status" aria-live="polite">
+    <div className={`ink-spinner-screen${delayed ? " ink-spinner-screen--delayed" : ""}`} role="status" aria-live="polite">
       <span className="ink-spinner" aria-hidden="true" />
       <span>载入中</span>
     </div>
@@ -117,7 +119,7 @@ function App() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 1200));
     const cancel = window.cancelIdleCallback || window.clearTimeout;
-    const handle = idle(() => { loadMudRPG().catch(() => {}); });
+    const handle = idle(() => { loadMudRPG().catch(() => {}); loadSettingsPanel().catch(() => {}); });
     return () => cancel(handle);
   }, []);
 
@@ -129,6 +131,12 @@ function App() {
   const [booted, setBooted] = useState(false);            // 恒为 false：总是先显示开始界面
   const [pendingLoadSlotId, setPendingLoadSlotId] = useState("new");
   const [openSettingsOnBoot, setOpenSettingsOnBoot] = useState(false);
+  // 首页 ⇄ 设置转场：startEnter 记首页是从哪儿回来的（决定首页的入场动画）；
+  // 进设置用 transition 切换，已显示的首页（此时已合进夜色）保留到游戏分块就绪，不闪「载入中」。
+  const [startEnter, setStartEnter] = useState(null);
+  const [bootPending, startBoot] = useTransition();
+  // 点了设置、分块还在路上 / 游戏在后台挂载：首页上铺设置同款 CG；慢网下再靠延迟露面的「载入中」给反馈
+  const [openingSettings, setOpeningSettings] = useState(false);
   // 斗蛐蛐是脱离存档的独立沙盒：不经过 MudRPG，直接在开始界面之上挂一层。
   const [inQuickBattle, setInQuickBattle] = useState(false);
   // 酒馆经营同为独立沙盒（自带 localStorage 独立档，不碰主存档体系）。
@@ -183,7 +191,9 @@ function App() {
 
   if (!booted) {
     return (
+      <>
       <StartScreen
+        enterFrom={startEnter}
         onStart={() => {
           setPendingLoadSlotId("new");
           setOpenSettingsOnBoot(false);
@@ -197,10 +207,21 @@ function App() {
         }}
         onOpenSettings={() => {
           // 打开设置不需要新开局也不需要读档，用当前已有的自动存档兼容行为即可，
-          // 传 null 让 tryRestoreSave 走"尝试自动存档"的默认分支
-          setPendingLoadSlotId(null);
-          setOpenSettingsOnBoot(true);
-          setBooted(true);
+          // 传 null 让 tryRestoreSave 走"尝试自动存档"的默认分支。
+          // 首页先合进夜色，同时预取游戏主体与设置面板；两样都好了再切过去。
+          setOpeningSettings(true);
+          Promise.all([
+            waitMs(transitionDelay(START_LEAVE_MS)),
+            loadMudRPG().catch(() => {}),
+            loadSettingsPanel().catch(() => {}),
+          ]).then(() => {
+            startBoot(() => {
+              setPendingLoadSlotId(null);
+              setOpenSettingsOnBoot(true);
+              setOpeningSettings(false);
+              setBooted(true);
+            });
+          });
         }}
         onStartImportSelf={() => {
           // 开始游戏 → 导入卡当自己：以 playerMode 打开入册，走导主角流程
@@ -228,11 +249,24 @@ function App() {
           }, 200);
         }}
       />
+      {(openingSettings || bootPending) && (
+        <>
+          {/* 预铺层：设置同款 CG 在首页上淡入，游戏后台挂载期间画面停在这里，不黑屏 */}
+          <div className="settings-stage settings-stage--pre" data-theme="night" style={settingsBackdropStyle()} aria-hidden="true" />
+          <InkSpinner delayed />
+        </>
+      )}
+      </>
     );
   }
 
   return <MudRPG initialLoadSlotId={pendingLoadSlotId} initialOpenSettings={openSettingsOnBoot}
-    onReturnToStart={() => { setOpenSettingsOnBoot(false); setPendingLoadSlotId("new"); setBooted(false); }} />;
+    onReturnToStart={(reason) => {
+      setStartEnter(reason === "settings" ? "settings" : null);
+      setOpenSettingsOnBoot(false);
+      setPendingLoadSlotId("new");
+      setBooted(false);
+    }} />;
 }
 
 // 启动先把存档从 IndexedDB 全量灌进内存缓存（saves.init），之后所有存档读取都是同步的

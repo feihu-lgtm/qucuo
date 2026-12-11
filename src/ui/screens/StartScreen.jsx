@@ -75,7 +75,14 @@ function PanelItem({ label, meta, onClick }) {
   );
 }
 
-export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, onOpenSettings, onOpenCardImport, onQuickBattle, onTavernSim, onExit }) {
+export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, onOpenSettings, onOpenCardImport, onQuickBattle, onTavernSim, onExit, enterFrom = null }) {
+  // 点「设置」后首页先合进夜色再交给设置（转场见 settingsTransition.js）；期间菜单不再响应。
+  const [leavingTo, setLeavingTo] = useState(null);
+  const openSettings = () => {
+    if (leavingTo) return;
+    setLeavingTo("settings");
+    onOpenSettings?.();
+  };
   const [hasAutoSave, setHasAutoSave] = useState(false);
   const [showBugReport, setShowBugReport] = useState(false); // 意见信箱/上报bug
   const [showVersionHistory, setShowVersionHistory] = useState(false); // 版本日志，与内页共用 VersionHistoryPanel 与 version.js
@@ -149,7 +156,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
     // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。
     { key: "cards", label: t.cards, sub: t.cardsSub, action: onOpenCardImport, always: true, hidden: true },
     { key: "gallery", label: t.gallery, sub: t.gallerySub, action: () => setShowGallery(true), always: true },
-    { key: "settings", label: t.settings, sub: t.settingsSub, action: onOpenSettings, always: true },
+    { key: "settings", label: t.settings, sub: t.settingsSub, action: openSettings, always: true },
     { key: "exit", label: t.exit, sub: t.exitSub, action: onExit, always: true },
   ];
 
@@ -197,7 +204,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   }
 
   return (
-    <div className="start-screen-root" data-theme="night" data-scene={bgMode} style={rootStyle}>
+    <div className="start-screen-root" data-theme="night" data-scene={bgMode} style={rootStyle}
+      data-leaving={leavingTo || undefined} data-enter={enterFrom || undefined} aria-busy={leavingTo ? "true" : undefined}>
       {/* 三态背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
       {/* 浴池两张首图暂时下线（BATH_CG_ENABLED）：节点不渲染，图片也不去拉 */}
       {BATH_CG_ENABLED && (
