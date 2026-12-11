@@ -13,6 +13,14 @@ import { getGroundItems } from "../../../domain/rules/map/groundScope.js";
 import { THEME_VARS } from "../../../utils/theme.js";
 import { choiceDisplayLabel, stripMechanicTags } from "../../../domain/rules/quests/immersionText.js";
 
+// 「此处可推进」按钮的文字：任务名，后面括注委托人。阶段把 giver 明写成 null 表示这一步不提委托人；
+// 没写（undefined）就沿用任务的委托人。原先没写时会印出「（undefined）」。
+export function progressLabel(entry) {
+  const stageGiver = entry?.stage?.giver;
+  const giver = stageGiver === null ? "" : (stageGiver || entry?.quest?.giver || "");
+  return `${entry?.quest?.title || ""}${giver ? `（${giver}）` : ""}`;
+}
+
 export default function CenterFooterBar({ ui, turn, handlers }) {
   const room = useGameStore(s => s.room);
   const innerRoomName = useGameStore(s => s.innerRoomName);
@@ -113,7 +121,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
               title={stripMechanicTags(entry.stage.playerHint ?? entry.stage.description)}
               className="quest-progress-btn"
             >
-              {entry.quest.title}{entry.stage.giver !== null && entry.quest.giver ? `（${entry.stage.giver}）` : ""}
+              {progressLabel(entry)}
             </span>
           ))}
         </div>

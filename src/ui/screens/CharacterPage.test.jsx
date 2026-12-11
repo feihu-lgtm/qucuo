@@ -83,11 +83,11 @@ describe("WO-21A CharacterPage 心账五类展示", () => {
     expect(text).toContain("恩 1");
     expect(text).toContain("诺 1");
     expect(text).toContain("旧类 1");
-    expect(text).toContain("[恩]");
+    // 每条心账左侧一个类别签（制式：带边框的小签，不再用方括号），旧值「谊」兼容为「恩」
+    const tags = flatten(tree).filter((n) => n.props?.className === "char-ledger-tag").map((n) => n.props["data-tag"]);
+    expect(tags).toEqual(["恩", "诺", "旧怪谈"]);
     expect(text).toContain("替他挡了一箭");
-    expect(text).toContain("[诺]");
     expect(text).toContain("约定秋收同去茶马道");
-    expect(text).toContain("[旧怪谈]");
     expect(text).toContain("古早条目");
   });
 

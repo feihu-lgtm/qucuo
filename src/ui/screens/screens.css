@@ -2642,3 +2642,66 @@
 @media (max-width: 767px) {
   .cook-cmp-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
 }
+
+/* ── 人物详情（CharacterPage → CharacterDetail）：小节统一用右栏同款小节头；
+   心账是细线分隔的列表——左类别签（各类一色）、中事由、右回合与地点；送礼/寄礼是普通描边按钮 ── */
+.char-detail-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.char-detail-gift {
+  height: 32px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--card-border));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.char-detail-gift:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
+.char-detail-gift:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.char-detail-hint { font-size: var(--fs-xs); color: var(--text-dim); }
+.char-detail-section { padding-top: 12px; margin-bottom: 14px; border-top: 1px solid var(--hairline); }
+.char-detail-sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.char-detail-empty { font-size: var(--fs-xs); color: var(--text-dim); }
+.char-ledger-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.char-ledger-filter {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: pre;
+  padding: 1px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: none;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.char-ledger-filter[data-on="true"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+.char-ledger-filter:disabled { opacity: 0.4; cursor: default; }
+.char-ledger-count { font-size: var(--fs-2xs); font-variant-numeric: tabular-nums; opacity: 0.85; }
+.char-ledger-list { margin: 0; padding: 0; list-style: none; }
+.char-ledger-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--hairline);
+}
+.char-ledger-row:last-child { border-bottom: none; }
+.char-ledger-tag {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  font-size: var(--fs-2xs);
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.char-ledger-tag[data-tag="恩"] { color: var(--good); }
+.char-ledger-tag[data-tag="怨"] { color: var(--danger-text, var(--accent)); }
+.char-ledger-tag[data-tag="欠"] { color: var(--gold); }
+.char-ledger-tag[data-tag="诺"] { color: var(--accent); }
+.char-ledger-summary { min-width: 0; font-size: var(--fs-sm); color: var(--text); }
+.char-ledger-meta { display: inline-flex; gap: 6px; font-size: var(--fs-2xs); color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
