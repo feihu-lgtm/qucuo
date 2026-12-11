@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { orderedProviders, providerSwitchPatch } from "./settings/apiKit.js";
 import { DEFAULT_VERTEX_MODEL } from "../../content/apiModel.js";
 import { FieldLabel } from "../primitives/index.js";
 import { Button } from "../primitives/index.js";
@@ -46,7 +47,8 @@ export default function ApiProviderSettings({
   function selectProvider(providerId) {
     const selected = providers[providerId];
     const endpoint = !cfg.endpoint || isDefaultEndpoint(cfg.endpoint) ? selected.endpoint : cfg.endpoint;
-    patch({ provider: providerId, apiType: providerApiType(providerId), endpoint });
+    // 换服务商顺带换模型：旧模型名不在新服务商清单里就取清单第一项（设置页与开局同一行为）
+    patch({ provider: providerId, apiType: providerApiType(providerId), endpoint, ...providerSwitchPatch(cfg, providerId) });
   }
 
   async function importFile(event) {
@@ -66,7 +68,7 @@ export default function ApiProviderSettings({
     <>
       <label className="ui-field-label ui-field-label--block" htmlFor="api-provider">服务商</label>
       <select id="api-provider" className="ui-input" value={provider.id} onChange={e => selectProvider(e.target.value)}>
-        {Object.values(providers).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        {orderedProviders(providers).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>
       {vertex ? (
         <>

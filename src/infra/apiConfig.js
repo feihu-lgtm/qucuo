@@ -8,7 +8,7 @@ import {
 export { importVertexCredential } from "./vertexCredentials.js";
 export {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_ENDPOINTS,
-  isDefaultEndpoint, migrateProvider, providerApiType, PROVIDERS,
+  isDefaultEndpoint, migrateProvider, orderedProviders, providerApiType, PROVIDERS,
   QWEN_DEFAULT_ENDPOINT, QWEN_MAX_TOKENS_CAP,
 } from "./providers.js";
 export { callModel } from "./apiTransport.js";
@@ -44,13 +44,14 @@ export const DEFAULT_INTENT_BUDGETS = {
 
 export function defaultConfig() {
   return {
-    apiType: API_TYPES.ANTHROPIC,
-    provider: "anthropic",
-    endpoint: PROVIDERS.anthropic.endpoint,
+    // 出厂默认 DeepSeek：国内可直连、浏览器可直接访问、价钱低（旧版出厂是 Anthropic，见 loadConfig 迁移）
+    apiType: API_TYPES.OPENAI,
+    provider: "deepseek",
+    endpoint: PROVIDERS.deepseek.endpoint,
     apiKey: "",
     vertexProject: "",
     vertexLocation: "global",
-    model: "claude-sonnet-4-6",
+    model: "deepseek-chat",
     temperature: 1.0,
     targetWordCount: 900, // 用户真正关心的：这一轮想要大约多少个汉字，不是 token 数
     maxTokens: wordCountToMaxTokens(900), // 由 targetWordCount 换算出的 API token 上限，是安全余量，不是字数控制的主变量
@@ -135,11 +136,25 @@ function applyStreamDefault(saved, merged) {
   return { ...merged, streamEnabled: true, streamDefaultMigrated: 1 };
 }
 
+// 旧版出厂默认是 Anthropic，托管站引导还会把它写进本地。没填过密钥、地址与模型也还是旧出厂值的，
+// 视为从没动过，换成新的出厂默认；填过密钥或改过地址、模型的，一律尊重玩家的选择。
+const LEGACY_DEFAULT_MODELS = new Set(["", "claude-sonnet-4-6"]);
+export function untouchedLegacyDefault(saved) {
+  if (!saved || typeof saved !== "object") return saved;
+  const legacy = (saved.provider === "anthropic" || (!saved.provider && saved.apiType === API_TYPES.ANTHROPIC))
+    && !String(saved.apiKey || "").trim()
+    && (!saved.endpoint || saved.endpoint === PROVIDERS.anthropic.endpoint)
+    && LEGACY_DEFAULT_MODELS.has(String(saved.model || ""));
+  if (!legacy) return saved;
+  const fresh = defaultConfig();
+  return { ...saved, provider: fresh.provider, apiType: fresh.apiType, endpoint: fresh.endpoint, model: fresh.model };
+}
+
 export function loadConfig() {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
     if (!raw) return defaultConfig();
-    const saved = JSON.parse(raw);
+    const saved = untouchedLegacyDefault(JSON.parse(raw));
     const migrated = migrateProvider(saved);
     const merged = { ...defaultConfig(), ...migrated };
     // 嵌套兜底：callTokenLimits / intentBudgets 是对象，浅合并会整体替换、

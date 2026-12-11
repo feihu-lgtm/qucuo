@@ -33,7 +33,9 @@ export const PROVIDERS = {
     extraHeaders: { "HTTP-Referer": "https://feihu-lgtm.github.io/qucuo/", "X-Title": "Qucuo" },
     thinking: "openai-effort",
   }),
-  deepseek: OPENAI("deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", { thinking: "deepseek" }),
+  deepseek: OPENAI("deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", {
+    thinking: "deepseek", models: ["deepseek-chat", "deepseek-reasoner"],
+  }),
   qwen: OPENAI("qwen", "通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", {
     altEndpoints: [{ label: "国际", url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions" }],
     thinking: "qwen-enable", maxTokensCap: 65536,
@@ -96,6 +98,21 @@ export const PROVIDERS = {
     thinking: "openai-effort",
   }),
 };
+
+// 服务商下拉的展示顺序：国内可直连的在前，海外的在后，自定义压底。
+// 只管界面上怎么排，不改 PROVIDERS 本身（迁移、端点匹配等逻辑照旧按对象遍历）。
+export const PROVIDER_DISPLAY_ORDER = Object.freeze([
+  "deepseek", "qwen", "moonshot", "zhipu", "siliconflow", "volcengine", "minimax", "qianfan",
+  "openrouter", "gemini", "vertex", "openai", "anthropic", "xai", "mistral", "groq",
+  "perplexity", "fireworks", "together", "cohere", "nvidia", "custom",
+]);
+
+export function orderedProviders(providers = PROVIDERS) {
+  const listed = PROVIDER_DISPLAY_ORDER.filter((id) => providers[id]).map((id) => providers[id]);
+  const rest = Object.values(providers).filter((p) => !PROVIDER_DISPLAY_ORDER.includes(p.id));
+  const custom = listed.filter((p) => p.id === "custom");
+  return [...listed.filter((p) => p.id !== "custom"), ...rest, ...custom];
+}
 
 export const QWEN_DEFAULT_ENDPOINT = PROVIDERS.qwen.endpoint;
 export const QWEN_MAX_TOKENS_CAP = 32768;

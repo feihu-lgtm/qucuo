@@ -2074,7 +2074,22 @@
 
 /* ── 开局接通说书人（ApiSetupStep）：创角同款卡片，字段借设置面板的 ApiProviderSettings，
    在这里改成入口的样子：标签同 entry-label，输入框同 character-create-input，折叠钮只露文字。 */
-.api-setup-card { width: min(480px, 90vw); }
+/* 与设置页同一套配置主体（ApiConfigBoard），版面放宽；内容超出时卡内滚动 */
+.api-setup-card {
+  width: min(1000px, 94vw);
+  max-height: calc(var(--mobile-viewport-height, 100dvh) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.api-setup-card .api-board { margin-top: 14px; text-align: left; }
+/* 「接通」一排贴在卡底：配置再长，下一步也始终看得见 */
+.api-setup-card .api-setup-status:not(:empty),
+.api-setup-card .character-create-actions {
+  position: sticky;
+  z-index: 2;
+  background: linear-gradient(transparent, var(--bg-panel, var(--bg)) 18px);
+}
+.api-setup-card .character-create-actions { bottom: -30px; padding: 22px 0 30px; margin-bottom: -30px; }
 .api-setup-form { min-width: 0; margin: 0; padding: 0; border: 0; }
 .api-setup-form:disabled { opacity: 0.55; }
 .api-setup-profiles { display: flex; flex-wrap: wrap; gap: 6px; }
