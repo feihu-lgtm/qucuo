@@ -3,7 +3,7 @@
 //   托付（errand）    托你把一件东西捎给一位常驻的人——收件人与东西以信里写的为准（信里点到的常驻者、「把X捎/送…」），
 //                    信里没写清才由系统挑；接下即入包一件托付之物，对那人点「对话」交付，领酬银
 //   赠物（gift）      当面送你一件亲手做的小物件，收下入包
-//   同游（outing）    约你去附近走一走——同去耗一个时辰，好感涨，记一段共同往事
+//   同游（outing）    约你去该据点真实可达的公共去处走一走——同去耗一个时辰，好感涨，记一段共同往事
 //   切磋（spar）      找你过几招——应下即开一场点到为止的切磋，打完才算赴了这一约，取消切磋事务仍待表态
 //   看货（wares）     拿出一件新收来的货，按七折让给你——买下实扣银两、入包
 // 赠物与看货的东西是新做、新收来的，不从她身上的家当里挪：常驻者散约回家时按名册与买卖台账重建随身物，
@@ -300,14 +300,15 @@ export function settleAgenda(state, rdvId, choice) {
   }
   if (agenda.kind === "outing") {
     const spot = agenda.params?.spot || "附近";
+    const where = spot === "附近" ? `${rdv.district}附近` : `${rdv.district}·${spot}`;
     const delta = affPreview(4);
     return {
       changes: {
         time: time + 2,
-        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${rdv.district}${spot}走了一个时辰，说了好些话。`), time),
+        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${where}走了一个时辰，说了好些话。`), time),
       },
       logs: [
-        { t: "sys", text: `  ✦ 与${name}同游${rdv.district}${spot}，耗一个时辰` },
+        { t: "sys", text: `  ✦ 与${name}同游${where}，耗一个时辰` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
     };
@@ -394,7 +395,7 @@ export function buildRendezvousInjectBlock(varTree, presentNames = [], time = 0)
     const what = r.agenda?.text ? `，为的是${r.agenda.text}` : r.note ? `，为的是${r.note}` : "";
     const head = `${r.npcName}：约主角${when}在${placeLabel(r.district, r.inner)}相见${what}`;
     let state = "";
-    if (r.status === "pending") state = r.answer === "decline" ? "" : `还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约`;
+    if (r.status === "pending") state = r.answer === "decline" ? "" : "还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约";
     else if (r.status === "arrived") state = "已到约定处等着主角，主角还在约定时限之内，不算失约";
     else if (r.status === "met" && r.agendaStatus === "open") state = "已经见上面，这件事主角还没表态；开口就把这件事讲明白，不卖关子";
     else if (r.status === "met") state = "这一约已经办完";
