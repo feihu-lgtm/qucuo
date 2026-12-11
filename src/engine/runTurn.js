@@ -328,6 +328,12 @@ async function runTurnSteps(ctx, cmd, opts) {
       }
       if (!truncated) break;
     }
+    if (opts.questPanelStage) {
+      // 单调用模式也只采用正文。交付、任务旗、奖励均由面板叙事成功后重裁。
+      p = { output: p.output };
+      mvuCommands = [];
+      dealResult = null;
+    }
   }
 
   // ── WO-13 尾章校对与落账编译（S4 拆到 turn/judgePhase.js）──

@@ -92,6 +92,7 @@ export function createTurnContext({ plan, env }) {
     roadRoll: plan.roadRoll || null,
     collectGranted: plan.collectGranted || [],
     lookNpcs: plan.lookNpcs || [],
+    lookedNpc: plan.lookedNpc || null,
     snowSettled: !!plan.snowSettled,
     isTalk,
     isSettle,
