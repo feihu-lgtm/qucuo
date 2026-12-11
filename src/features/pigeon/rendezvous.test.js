@@ -86,6 +86,25 @@ describe("书信约会", () => {
     expect(sendRendezvousLetter(base({ char: { pigeons: 0 } }), "鱼丽", { district: "雅江", inner: "熊猫谷" }).sent).toBeUndefined();
   });
 
+  it("提前一个时辰（2 格）就到场钉住；未到提前窗不动；婉拒单不会提前到场", () => {
+    let state = apply(base(), sendRendezvousLetter(base(), "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    // arriveAt = 124：121（提前 3 格）还不到
+    expect(runRendezvous({ ...state, time: 121, roomCache: base().roomCache }, { roomMap: base().roomCache })).toBeNull();
+    // 122（提前 2 格 = 1 个时辰）：到场并钉住，leaveAt 仍是 148
+    const earlyState = { ...state, time: 122, roomCache: base().roomCache };
+    const out = runRendezvous(earlyState, { roomMap: earlyState.roomCache });
+    const next = apply(earlyState, out);
+    expect(next.room.npcs[0]).toMatchObject({ name: "鱼丽", pursuitInnerRoom: "熊猫谷", innerRoom: "熊猫谷" });
+    expect(next.varTree.世界.约会[0]).toMatchObject({ status: "arrived", leaveAt: 148 });
+    expect(next.varTree.世界.驻足锁.鱼丽).toBe(148);
+    expect(out.logs[0].text).toContain("已提前到了雅江·熊猫谷");
+
+    // 婉拒单在提前窗（122）不得提前到场
+    const cold = base({ varTree: { 角色: { 鱼丽: { 好感度: 5 } }, 世界: {} } });
+    const declinedSent = apply(cold, sendRendezvousLetter(cold, "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    expect(runRendezvous({ ...declinedSent, time: 122, roomCache: base().roomCache }, { roomMap: base().roomCache })).toBeNull();
+  });
+
   it("到点：人从别处挪到约好的房间并钉住；玩家不在场时只记已到", () => {
     let state = apply(base(), sendRendezvousLetter(base(), "鱼丽", { district: "雅江", inner: "熊猫谷" }));
     state = { ...state, time: 124, roomCache: base().roomCache };

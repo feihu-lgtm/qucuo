@@ -19,7 +19,7 @@ import { add, updateField } from "../state/applyWrite.js";
 import { systemAffectionDelta } from "../state/affection.js";
 import { registerFact } from "../prompt/knowledge.js";
 import { findNpcObject } from "../npc/npcLookup.js";
-import { getDistrictAnchor } from "../map/innerMap.js";
+import { getDistrictAnchor, getPublicInnerRoomNames } from "../map/innerMap.js";
 import { makeItem, priceForQuality } from "../economy/equipment.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
@@ -41,7 +41,6 @@ const KEYWORDS = [
   ["outing", /走走|赏|逛|同游|看雪|看花|喝一杯|散心|陪我|一道去|吃一顿/],
 ];
 const ERRAND_ITEMS = ["一包伤药", "一封家书", "一坛青稞酒", "一匣胭脂", "一块茶砖", "一卷经文抄本", "一只铜手炉", "一袋盐巴", "一副新打的马镫", "一包川椒"];
-const OUTING_SPOTS = ["溪边", "后山坡上", "集市上", "草甸边", "寺前转经道", "老桥头"];
 const WARES = [
   { name: "错金银小刀", category: "weapon", quality: "绿", desc: "刀身短小，刀背错着细细的金银丝。" },
   { name: "老蜜蜡串子", category: "accessory", quality: "绿", desc: "一串油润的老蜜蜡，颗颗大小不一。" },
@@ -62,7 +61,7 @@ const waresPrice = (ware) => Math.max(1, Math.round(priceForQuality(ware.categor
 const stableItem = (spec, id) => ({ ...makeItem(spec), id });
 const escapeRe = (s) => String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const DELIVER_VERB_SRC = "(?:交给|送给|捎给|带给|转交给|转交|递给|送到|送去|送至|捎到|捎去|捎至|带到|带去|带至|交至|转至)";
-const ITEM_BA_DELIVER_RE = new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)${DELIVER_VERB_SRC}`);
+const ITEM_BA_DELIVER_RE = new RegExp(`(?:把|将)([^，。！？、；\\n]{1,12}?)${DELIVER_VERB_SRC}`);
 const ITEM_BA_RE = /(?:把|将)([^，。！？、；\n]{1,10}?)(?:捎|送|带|交|转|递)/;
 const ITEM_VERB_RE = /(?:捎|送|带|转交|递|交给)(?:去|过去)?([^，。！？、；\n给到去至]{1,10}?)(?:交给|转交给|转交|送到|送去|送至|带给|捎给|递给|给|去|到|至)/;
 const NON_ITEM_RE = /^(?:一趟|个话|过来|过去|你|我|他|她|它|这|那)$/;
@@ -77,10 +76,10 @@ function cleanItemText(raw, recipientName = "") {
 function itemFromText(texts, recipientName = "") {
   const esc = recipientName ? escapeRe(recipientName) : "";
   const baToRecipientRe = esc
-    ? new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`)
+    ? new RegExp(`(?:把|将)([^，。！？、；\\n]{1,12}?)(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\\n]{0,6}?${esc}`)
     : null;
   const giveToRe = esc
-    ? new RegExp(`(?:给|替|帮|向)${esc}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\n]{1,10})`)
+    ? new RegExp(`(?:给|替|帮|向)${esc}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\\n]{1,10})`)
     : null;
   const patterns = [
     ...(baToRecipientRe ? [baToRecipientRe] : []),
@@ -138,7 +137,7 @@ function recipientFromText(state, from, texts) {
     if (!text) continue;
     const targeted = sorted.find(({ n }) => {
       const esc = escapeRe(n.name);
-      return new RegExp(`(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`).test(text)
+      return new RegExp(`(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\\n]{0,6}?${esc}`).test(text)
         || new RegExp(`${esc}(?:手上|手里|那里|那儿|处|亲启)`).test(text);
     });
     if (targeted) return targeted;
@@ -177,8 +176,15 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
   }
   if (kind === "gift") return { kind, label: AGENDA_KINDS.gift.label, params: {}, text: `当面送你一件${pron}的心意` };
   if (kind === "outing") {
-    const spot = OUTING_SPOTS[Math.floor(rng() * OUTING_SPOTS.length)];
-    return { kind, label: AGENDA_KINDS.outing.label, params: { spot }, text: `约你去${district}${spot}走一走，说说话` };
+    // 同游去处从该据点真实公共内层房里挑，不再凭空拼接不存在的「寺前转经道」等地名。
+    const spots = getPublicInnerRoomNames(district);
+    const spot = spots.length ? spots[Math.floor(rng() * spots.length)] : null;
+    return {
+      kind,
+      label: AGENDA_KINDS.outing.label,
+      params: { spot: spot || "附近" },
+      text: spot ? `约你去${district}·${spot}走一走，说说话` : `约你在${district}附近走一走，说说话`,
+    };
   }
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
   const ware = WARES[Math.floor(rng() * WARES.length)];
