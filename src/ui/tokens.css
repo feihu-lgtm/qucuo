@@ -331,8 +331,15 @@
   --ink-sage: #6a7a72;
   /* 运行时动态变量的静态兜底：JS 经 setProperty 覆写（NoticeToast 的 --toast-top、FacePanel 墨线的 --ink-x/--ink-s、
      ModalShell 锚点展开的 --cont-ox/--cont-oy、迷雾格游标的 --fx/--fy、栏目胶囊的 --pill-x/--pill-s/--pill-y/--pill-h、
-     地宫日志幽灵行的 --ghost-top），未覆写时回退 0 或居中，也让 tokens 守卫的 var() 引用闭合一一对应。 */
+     地宫日志幽灵行的 --ghost-top、首页水墨转场的 --bloom-x/--bloom-y/--ink-to 与设置舞台墨收的 --ink-from），
+     未覆写时回退 0 或居中，也让 tokens 守卫的 var() 引用闭合一一对应。
+     --ink-r 由 screens.css 的 @property 注册（不继承、初值 0px），这里只为守卫登记，值与注册初值一致。 */
   --toast-top: 0px;
+  --bloom-x: 50%;
+  --bloom-y: 50%;
+  --ink-to: calc(150vmax + 120px);
+  --ink-from: calc(80vmax + 120px);
+  --ink-r: 0px;
   --ink-x: 0px;
   --ink-s: 0;
   --cont-ox: 50%;
