@@ -1,12 +1,14 @@
-// 地宫共屏叙事：地宫里遇到的事（进宫、进房、拾取开箱、陷阱、交易、解谜、战斗、撤退……）先由系统确定性裁定，
-// 再把裁定后的【系统事实】连同房间上下文交给说书人（withAI "dungeon.beat"，kind = room_enter / action_outcome / scene）
-// 现写两三句正文，经主聊天框 addLog 落进正文流（t = "desc"）。
-// 降级：未配 Key、AI 失败/超时/空正文 → 把系统事实摘要以系统提示（t = "sys"）写进正文流，探索不卡、不吞状态、不双落账
-// （账早已由确定性裁定落好，这里只写字）。陈旧（换房/退宫/新一次叙事已开）：进房描写整条丢弃，动作结果退回事实摘要。
+// 地宫共屏叙事：
+//   - 内层进房（kind = "room_enter"，含进宫 / 走动换房 / 续进）：直接用房间内置底景拼成白话正文写进主聊天框，
+//     不调 AI；同一趟走回已经去过的房间或续进旧格不再复述描写（主聊天框已有房名分隔行）。
+//   - 其余时刻（细看 scene / 动作结果 action_outcome / 交手与战罢 / 出宫 / 旧层节点）：先由系统确定性裁定，
+//     再把裁定后的【系统事实】连同房间上下文交给说书人（withAI "dungeon.beat"）现写正文，经 addLog 落进正文流。
+// 降级：未配 Key、AI 失败/超时/空正文 → 把系统事实摘要以系统提示（t = "sys"）写进正文流，探索不卡、不吞状态、不双落账。
+// 陈旧（换房/退宫/新一次叙事已开）：进房描写整条丢弃，动作结果退回事实摘要。
 import { withAI } from "../../../engine/ports/withAI.js";
 import { createWebAi } from "../../../engine/ports/ai.js";
 import { sessionUiStore } from "../../../store/sessionUiStore.js";
-import { gameStore } from "../../../store/gameStore.js";
+import { gameStore, subscribeGameReplaced } from "../../../store/gameStore.js";
 import { activeCompanion } from "../../../domain/rules/companion/companion.js";
 import { beatCueFor } from "./beatCues.js";
 import { registerDungeonWorldContextReader } from "../rules/mapRun.js";
@@ -26,6 +28,61 @@ export const ROOM_KIND_LABEL = Object.freeze({
 });
 
 const nameOf = (it) => (typeof it === "string" ? it : it?.name);
+
+const MAX_TRACKED_RUNS = 64;
+const narratedRoomsByRun = new Map();
+subscribeGameReplaced(() => { narratedRoomsByRun.clear(); });
+
+function runTrackKey(mapRun) {
+  if (!mapRun) return "";
+  const id = mapRun.runId || "";
+  const seed = mapRun.seed || "";
+  const district = mapRun.districtKey || "";
+  return (id || seed || district) ? `${id}|${seed}|${district}` : "";
+}
+
+// 记录本趟已落过内置描写的房间；返回 true 表示走回旧格或续进已探之格，无需重复写描述。
+function markOrCheckVisitedRoom(mapRun, roomName, moment) {
+  const key = runTrackKey(mapRun);
+  if (!key || !roomName) return false;
+  let seen = moment === "enter" ? null : narratedRoomsByRun.get(key);
+  if (!seen) {
+    seen = new Set();
+    for (const name of mapRun?.visited || []) {
+      if (!name) continue;
+      if (moment === "resume" || name !== roomName) seen.add(name);
+    }
+    if (!narratedRoomsByRun.has(key) && narratedRoomsByRun.size >= MAX_TRACKED_RUNS) {
+      const oldest = narratedRoomsByRun.keys().next().value;
+      narratedRoomsByRun.delete(oldest);
+    }
+    narratedRoomsByRun.set(key, seen);
+  }
+  if (seen.has(roomName)) return true;
+  seen.add(roomName);
+  return false;
+}
+
+function ensureSentence(text) {
+  const s = String(text || "").trim();
+  if (!s) return "";
+  return /[。！？…—」』]$/.test(s) ? s : `${s}。`;
+}
+
+// 内层房间首访内置描写：直接取房间底景与可见事实（不重复底景里已提到的项），零 AI 调用。
+function builtinRoomProse(ctx, facts) {
+  const rawDesc = String(ctx?.roomDesc || "").trim();
+  const fallback = ctx?.roomName
+    ? `踏进「${ctx.roomName}」${ctx.roomKindLabel ? `（${ctx.roomKindLabel}）` : ""}。`
+    : String(facts || "").trim();
+  const base = rawDesc || fallback;
+  const parts = [ensureSentence(base)];
+  if (ctx?.exitState && !base.includes(ctx.exitState)) parts.push(`此处是${ctx.exitState}。`);
+  if (ctx?.npcName && !base.includes(ctx.npcName)) parts.push(`场中可见${ctx.npcName}。`);
+  if (ctx?.groundItems && !base.includes(ctx.groundItems)) parts.push(`地上散着${ctx.groundItems}。`);
+  if (ctx?.exits) parts.push(`去路：${ctx.exits}。`);
+  return parts.filter(Boolean).join("");
+}
 
 // 当前房间的可见上下文（只读 runState，不改账）。
 export function roomContext(mapRun) {
@@ -71,7 +128,7 @@ const companionNameNow = () => {
 };
 
 // 一桩地宫事件写进主聊天框。返回 { ok } / { fallback } / { drop }。
-// moment / nodeType / districtKey 只决定给说书人的写法提示（beatCues），不改事实、不改落账。
+// 内层进房（kind = "room_enter"）走内置底景且回走不复述；其余时刻由 beatCues 组写法提示交说书人现写。
 export async function narrateDungeonScene({
   kind = "scene", facts, mapRun, districtName, addLog, moment, nodeType = "", districtKey,
   companionName = companionNameNow(),
@@ -81,8 +138,18 @@ export async function narrateDungeonScene({
   if (typeof addLog !== "function" || !String(facts || "").trim()) return { skip: true };
   if (isDead?.()) return { drop: true, dead: true };
   const ctx = mapRun ? roomContext(mapRun) : null;
+  const resolvedMoment = moment || MOMENT_OF_KIND[kind] || "action";
+  if (kind === "room_enter") {
+    if (isStale?.()) return { drop: true };
+    if (markOrCheckVisitedRoom(mapRun, ctx?.roomName || "", resolvedMoment)) {
+      return { ok: true, builtin: true, revisit: true };
+    }
+    const text = builtinRoomProse(ctx, facts);
+    if (text) addLog([{ t: "desc", text }]);
+    return { ok: true, builtin: true };
+  }
   const cue = beatCueFor({
-    moment: moment || MOMENT_OF_KIND[kind] || "action",
+    moment: resolvedMoment,
     districtKey: districtKey || mapRun?.districtKey || "",
     roomKind: ctx?.roomKind || "", exitState: ctx?.exitState || "",
     nodeType, companionName, mapRun,
