@@ -47,6 +47,8 @@ function ItemRow({ it, rowKey }) {
   );
 }
 
+const dishRow = (dish) => <ItemRow key={dish.id} rowKey={dish.id} it={dish} />;
+
 function Section({ label, sub, children, empty }) {
   return (
     <div className="right-section">
@@ -74,7 +76,7 @@ export default function InventoryModule({ inv }) {
       )}
       {show("food") && (view.counts.food > 0 || tab === "food") && (
         <Section label={SECTION_LABEL.food} sub={view.dishes.length ? `食盒 ${view.dishes.length} 样 · 点开可吃可送人` : ""} empty={!view.counts.food}>
-          {view.dishes.map((d) => <ItemRow key={d.id} rowKey={d.id} it={d} />)}
+          {view.dishes.map(dishRow)}
           {rowsOf(view.sections.food)}
         </Section>
       )}

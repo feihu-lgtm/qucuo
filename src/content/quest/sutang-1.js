@@ -163,16 +163,91 @@ export default { quest: {
     ],
     rewardText: "苏唐拎起酒曲与账本随行，村口豆花摊的布招子换成了「摊主寻灶去也」。",
   },
+  // ── 灶前学艺：溪边借灶与姐姐查岗之间的手把手教灶（docs/任务设计原则.md）──
+  // 苏唐入队就在身边，不写信，当面开口：溪边借灶在村口落幕，本章首段也在村口，玩家抬眼就能接。
+  // 每一段都要真做到才推得动：锅在包里、灶上真做出菜、菜真端到人跟前、真请了人。
+  // description 只给说书人情节要点，人物原话由说书人现写，这里不预制台词。
+  sutang_1b_zaoqian: {
+    id: "sutang_1b_zaoqian",
+    type: "QT_TALK",
+    title: "灶前学艺",
+    giver: "苏唐",
+    description: "苏唐跟定了你，可你那双手只会握剑。她要把苏家灶头的规矩一样一样教给你：架锅、下锅、端给人尝、请客上门。",
+    requiresQuestCompleted: "sutang_1_xibian",
+    stages: [
+      {
+        id: "s1_offer",
+        description: "鱼定村村口，豆花摊的布招子已经卷好收进苏唐的布兜。苏唐看着你空着的双手，想起你在溪边小屋有一间空着的灶房，提出要教你掌灶。她把那口刚用过的苏家老铜锅擦净，交到你手里，叮嘱你回灶房把锅架上。写她开口提议、交锅、叮嘱的过程，玩家怎么答由玩家自己说。",
+        playerHint: "在鱼定村·村口听苏唐把话说完——她想教你掌灶。",
+        completionFlag: "quest_sutang1b_offer",
+        requireLocation: { district: "鱼定村", inner: "村口" },
+        onReach: {
+          exp: 1,
+          items: [
+            { name: "苏家老铜锅", category: "misc", quality: "绿", tags: ["炊具"], desc: "苏家传下来的厚底老铜锅，卷沿磨得发亮，熬醪糟红糖羹压得住火。苏唐交给你，让你架在自家灶上。" },
+          ],
+        },
+      },
+      {
+        id: "s2_pot",
+        description: "溪边小屋的灶房里，灶膛埋着昨夜的余烬。苏唐挽起袖口，教你把苏家老铜锅架上灶眼、扒开余烬添柴，讲这口铜锅导热匀、宜炖宜熬，与溪边旧铁锅各有所长。写架锅、生火的动作与她讲锅的话，不写下锅做菜。",
+        playerHint: "带着苏家老铜锅回鱼定村·灶房（溪边小屋：村口·广场往北，再穿过起居室往西），把锅架上灶。",
+        completionFlag: "quest_sutang1b_pot",
+        requireLocation: { district: "鱼定村", inner: "灶房" },
+        collect: { item: "苏家老铜锅", at: "鱼定村·村口", quality: "绿", hint: "苏唐在村口交给你的苏家老铜锅" },
+        onReach: { exp: 1 },
+      },
+      {
+        id: "s3_cook",
+        description: "苏唐站在灶边看你头一回下锅：挑哪几样料、用什么技法、调什么味型，火候到了没有。菜出锅后她用汤勺挑一点尝，照她记苏唐批的老习惯点评一句。写她怎么从旁指点、怎么尝、怎么评，评语要贴着这道菜的真实用料与火候。",
+        playerHint: "在鱼定村·灶房开灶，挑两三样料、定技法与味型，亲手做一道菜。料不够就去鱼定商号买，或到溪边小屋屋侧的菜园子摘。出锅的菜进背包食品栏的食盒。",
+        completionFlag: "quest_sutang1b_cook",
+        requireLocation: { district: "鱼定村", inner: "灶房" },
+        requiresCook: { district: "鱼定村", inner: "灶房" },
+        onReach: { exp: 2 },
+      },
+      {
+        id: "s4_taste",
+        description: "苏唐在灶房小桌边坐下，说做菜的人要先看吃的人。你把刚做好的菜盛进碗里，端到她面前。写她怎么吃、吃到哪一口停下、说哪里好哪里还差，最后提起光两个人吃不出名堂，该请街坊上门。",
+        playerHint: "在灶房开灶迎客，苏唐会在桌边落座；从食盒里挑一道菜端给她。",
+        completionFlag: "quest_sutang1b_taste",
+        requireLocation: { district: "鱼定村", inner: "灶房" },
+        requiresServe: { to: "苏唐" },
+        onReach: { exp: 2, favorability: { "苏唐": 5 } },
+      },
+      {
+        id: "s5_invite",
+        description: "苏唐掰着指头数村里认识的人：鱼定大娘、老猎户、才旦、乞丐老七。她教你请客的规矩：头一天说定，第二天开灶等人上门。写你们商量请谁、为什么请这人，不替玩家定下请谁。",
+        playerHint: "翻开黄历点将，请一两位认识的鱼定村街坊明日来吃饭。",
+        completionFlag: "quest_sutang1b_invite",
+        requireLocation: { district: "鱼定村" },
+        requiresDraft: true,
+        onReach: { exp: 1 },
+      },
+      {
+        id: "s6_host",
+        description: "请的客人如约上门，在灶房小桌边落座。苏唐在旁边帮你看火、递碗，悄悄提醒客人的口味。写客人进门、落座、吃你端上的菜、说出真实感受的过程，客人的反应照他吃到的那道菜与他自己的脾性来。席散后苏唐说你这灶算是立起来了。",
+        playerHint: "次日回鱼定村·灶房开灶迎客，等请的人落座，端一道菜给客人（苏唐之外的人）。",
+        completionFlag: "quest_sutang1b_host",
+        requireLocation: { district: "鱼定村", inner: "灶房" },
+        requiresServe: { exclude: ["苏唐"] },
+        onReach: { exp: 3, favorability: { "苏唐": 8 }, flags: ["sutang_kitchen_taught"] },
+      },
+    ],
+    rewardText: "溪边小屋的灶立起来了：苏家老铜锅架在灶上，请得来客，端得出菜。",
+  },
   sutang_2_chagang: {
     id: "sutang_2_chagang",
     type: "QT_TALK",
     title: "姐姐查岗",
     giver: "苏唐",
     description: "苏唐入队没多久便一直心神不宁：姐姐苏酥跑商回川西，捎话说要亲自上门「验收手艺」——看妹妹跟了个什么师兄。苏唐央你陪她演好这场双灶联手，「阿姐眼睛毒得很，敷衍不得。」",
-    requiresQuestCompleted: "sutang_1_xibian",
+    requiresQuestCompleted: "sutang_1b_zaoqian",
     stages: [
       {
         id: "s1_meet_sister",
+        // 苏酥常驻锦官城·天下商行；这三段由名册把她请到鱼定村（questVisitors.js），段完回锦官城
+        visitors: [{ name: "苏酥" }],
         description: "苏酥把行商担子往村口老槐树下一撂，先把屋里上下打量一遍，再把你看一遍。她不多话，只说今日要尝一桌兄妹联手的席面——「手艺骗不了人，灶台更骗不了人。」",
         playerHint: "回鱼定村·村口迎苏酥进村——她是来查岗的，礼数别缺。",
         completionFlag: "quest_sutang2_met",
@@ -186,6 +261,7 @@ export default { quest: {
         completionFlag: "quest_sutang2_stove",
         requireLocation: { district: "鱼定村", inner: "灶房" },
         requiresCook: { district: "鱼定村", inner: "灶房" },
+        visitors: [{ name: "苏酥" }],
         onReach: { exp: 3, favorability: { "苏酥": 12, "苏唐": 10 } },
       },
       {
@@ -195,7 +271,9 @@ export default { quest: {
         completionFlag: "quest_sutang2_done",
         requireLocation: { district: "鱼定村", inner: "村口" },
         isCgMoment: true,
-        onReach: { exp: 3, favorability: { "苏酥": 15 }, flags: ["sutang_branch_intro"] },
+        visitors: [{ name: "苏酥" }],
+        // 原 QST-001「姐姐查岗·双灶过关」与本线重复，已并入本线：双灶飞燕穿花步改在这里授
+        onReach: { exp: 3, favorability: { "苏酥": 15 }, flags: ["sutang_branch_intro"], arts: ["ART-25"] },
       },
     ],
     rewardText: "苏酥的名帖在锦官城几家商号都管用，苏唐悬了几日的心终于放回肚子里。",

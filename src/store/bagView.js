@@ -1,7 +1,6 @@
 // 背包分栏：武器装备、食品（含食盒里的菜）、食材（食材袋）、药品、任务道具、杂物。
 // 同一个背包只换陈列，不改存档；食品栏把菜库当作食盒一格列进来（domain/rules/kitchen/dishBag.js）。
-import { pouchView } from "../domain/rules/economy/pouch.js";
-import { dayOfTime } from "../domain/rules/economy/pouch.js";
+import { pouchViewFor } from "./pouchView.js";
 import { storedDishItems, isStoredDishItem, isPackedDishItem } from "../domain/rules/kitchen/dishBag.js";
 
 export { isStoredDishItem, isPackedDishItem };
@@ -41,7 +40,7 @@ export function bagSectionOf(item) {
  */
 export function bagView(inv, time, varTree) {
   const list = Array.isArray(inv) ? inv : [];
-  const pouch = pouchView(list, dayOfTime(time));
+  const pouch = pouchViewFor(list, time);
   const sections = { gear: [], food: [], med: [], quest: [], misc: [] };
   for (const i of pouch.restIndices) sections[bagSectionOf(list[i])].push(i);
   const dishes = storedDishItems(varTree);

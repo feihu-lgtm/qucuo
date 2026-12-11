@@ -221,3 +221,10 @@ describe("对话注入与交谈暖意", () => {
     expect(recentlyStoodUp(vt, "元朵朵", 100)).toBe(false);
   });
 });
+
+describe("事由优先于 hint", () => {
+  it("信里写了切磋，hint 说同游也判切磋；事由读不出时才用 hint", () => {
+    expect(inferAgendaKind("帮忙推豆花车至大草甸并切磋步法", "同游")).toBe("spar");
+    expect(inferAgendaKind("见一面", "同游")).toBe("outing");
+  });
+});

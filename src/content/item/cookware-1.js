@@ -1,4 +1,4 @@
-// COOK-1 锅具谱：18 口锅进物品名录，外加孟记定制锅具要用的「熟铁料」。
+// COOK-1 锅具谱：19 口锅进物品名录（苏家老铜锅由灶前学艺授予），外加孟记定制锅具要用的「熟铁料」。
 // 灶性、加成与来路的唯一真源是 src/domain/rules/economy/cooking.js 的 COOKWARE（内容层不反向依赖规则层），
 // 两边名字、品阶、描述一致由 cooking.test.js 守着。
 const items = {
@@ -6,6 +6,11 @@ const items = {
     name: "溪边旧铁锅", category: "misc", quality: "白",
     tags: ["炊具", "鱼定村"],
     desc: "锅沿磕了三个豁口，鱼定大娘说补补还能用十年。灶房自带，炖炒皆可。",
+  },
+  "苏家老铜锅": {
+    name: "苏家老铜锅", category: "misc", quality: "绿",
+    tags: ["炊具", "封坛", "鱼定村"],
+    desc: "苏家传下来的厚底老铜锅，卷沿磨得发亮，导热匀，熬醪糟红糖羹压得住火。炖、煨回血 +5%，封坛也使得。",
   },
   "熊山陶炖罐": {
     name: "熊山陶炖罐", category: "misc", quality: "白",

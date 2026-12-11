@@ -17,6 +17,7 @@ import { set, updateField } from "../../domain/rules/state/applyWrite.js";
 import { getLocalQuestStage, isLocalQuestStageFlag } from "../../domain/rules/quests/localStages.js";
 import { questAdvanceBlocker } from "../../domain/rules/quests/legworkGate.js";
 import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
+import { stageServeGateMet } from "../../domain/rules/quests/questServeGate.js";
 import { dishesMeetCookReq , hitDishForCookReq} from "../../domain/rules/quests/questCookGate.js";
 
 const noOpResult = () => ({ logs: [] });
@@ -50,6 +51,7 @@ export function forceAdvanceQuest(state, quest, targetFlag, now) {
   {
     const cur = progPre ? getCurrentStage(quest, progPre) : quest.stages?.[0];
     if (!dishesMeetCookReq(state.varTree?.世界?.灶艺?.dishes, cur?.requiresCook, progPre?.cookMark ?? 0)) return { changes: {} };
+    if (!stageServeGateMet(state.varTree, cur, progPre)) return { changes: {} };
     // 过闸即落事实：这段凭哪道菜过的闸记进 questProgress.cookHits——seq/score 快照，
     // 后查（余味簪星等）只读事实不回扫 dishes（FIFO 20 挤不掉、段前旧菜不算）。
     if (cur?.requiresCook) {

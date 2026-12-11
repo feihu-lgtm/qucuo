@@ -171,9 +171,11 @@ describe("三幕成长支线结构", () => {
   const quests = Object.values(QUCUO_QUESTS).filter((q) => q?.id?.startsWith("sutang"));
 
   it("三幕齐备、链式解锁、标题不露内部 ID", () => {
-    expect(quests.map((q) => q.id).sort()).toEqual(["sutang_1_xibian", "sutang_2_chagang", "sutang_3_yinzan"]);
+    expect(quests.map((q) => q.id).sort()).toEqual(["sutang_1_xibian", "sutang_1b_zaoqian", "sutang_2_chagang", "sutang_3_yinzan"]);
     const byId = Object.fromEntries(quests.map((q) => [q.id, q]));
-    expect(byId.sutang_2_chagang.requiresQuestCompleted).toBe("sutang_1_xibian");
+    // 灶前学艺插在溪边借灶与姐姐查岗之间：先教会掌灶，姐姐才来查岗
+    expect(byId.sutang_1b_zaoqian.requiresQuestCompleted).toBe("sutang_1_xibian");
+    expect(byId.sutang_2_chagang.requiresQuestCompleted).toBe("sutang_1b_zaoqian");
     expect(byId.sutang_3_yinzan.requiresQuestCompleted).toBe("sutang_2_chagang");
     for (const q of quests) {
       expect(q.title).not.toMatch(/sutang|comp_|_xibian|_chagang|_yinzan/);
@@ -408,7 +410,9 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     expect(cabin.unlockCondition).toEqual({ type: "item", itemName: "废弃小屋钥匙" });
     expect(s2.choices.map((c) => c.label)).toEqual(["出手帮苏唐", "袖手旁观", "帮恶丐说话"]);
     expect(s2.playerHint).not.toMatch(/（2v2）|（关闭支线）/);
-    expect(s2.choices[0].preBattle).toContain("我来助你");
+    // 战前过场只给情节要点，原话交说书人现写（docs/任务设计原则.md：代码不预制台词）
+    expect(s2.choices[0].preBattle).toContain("助苏唐一臂之力");
+    expect(s2.choices[0].preBattle).not.toMatch(/「/);
     expect(s2.onReach.byFlag.quest_sutang1_help_win.items.some((x) => x.name === "狗不理包子配方")).toBe(true);
     expect(s2.onReach.byFlag.quest_sutang1_help_win.items.some((x) => x.name === "废弃小屋钥匙")).toBe(false);
     const s2b = act1.stages[2];

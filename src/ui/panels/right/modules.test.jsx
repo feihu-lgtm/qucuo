@@ -76,15 +76,26 @@ describe("extracted right-panel modules", () => {
     expect(render(InventoryModule, { inv: ["半袋青稞"] })).toContain("半袋青稞");
   });
 
-  it("COOK-2 食材袋：食材归袋一行摘要，兵刃留在包袱", () => {
+  it("COOK-2 食材袋：食材归袋一行摘要，兵刃进武器装备栏", () => {
     const html = render(InventoryModule, { inv: [
       { id: "a", name: "锦官豆瓣酱", category: "misc", quality: "白", tags: ["调味品", "调料"] },
       { id: "b", name: "青锋剑", category: "weapon", quality: "白" },
     ] });
     expect(html).toContain("食材袋 · 1/40 份");
-    expect(html).toContain("包袱 <span");
+    expect(html).toContain("武器装备</div>");
     expect(html).toContain("青锋剑");
-    expect(html.slice(0, html.indexOf("包袱 <span"))).not.toContain("style="); // 食材袋零内联样式
+    const pouch = html.slice(html.indexOf("food-pouch"));
+    expect(pouch).not.toContain("style="); // 食材袋零内联样式
+  });
+
+  it("背包分栏：食盒（菜库）里的菜列在食品栏，带份数与菜品档", () => {
+    const html = render(InventoryModule, { inv: [
+      { id: "m", name: "金创药", category: "misc", quality: "白", tags: ["丹药", "疗伤"] },
+      { id: "k", name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"] },
+    ] });
+    for (const label of ["武器装备", "食品", "食材", "药品", "任务道具", "杂物"]) expect(html).toContain(label);
+    expect(html).toContain("药品</div>");
+    expect(html).toContain("任务道具</div>");
   });
 
   it("preserves narrator affection, confession and disconnected states", () => {
