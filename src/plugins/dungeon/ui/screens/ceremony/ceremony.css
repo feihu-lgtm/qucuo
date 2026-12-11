@@ -80,3 +80,12 @@
 /* C4 中栏条：盛事收编进副本外壳后中栏只留这一条（所在、当前仪程段、余几个时辰；多场盛事时可切） */
 .cm-centerbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 12px; border-bottom: 1px solid var(--hairline); }
 .cm-centerbar-line { color: var(--text-sub); font-size: var(--fs-xs); }
+
+/* 门前一步：选身份进门（不接管两栏，只占中栏一条） */
+.cm-door { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px; }
+.cm-door-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.cm-door-title { color: var(--text); font-size: var(--fs-md); }
+.cm-door-roles { display: flex; flex-wrap: wrap; gap: 8px; }
+.cm-door-role { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 22em; text-align: left; }
+.cm-door-role-name { font-size: var(--fs-sm); }
+.cm-door-role-desc { font-size: var(--fs-2xs); line-height: var(--lh-snug); opacity: 0.85; }

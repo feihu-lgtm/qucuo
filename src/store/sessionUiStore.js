@@ -156,6 +156,8 @@ export const closeWorldHub = () => sessionUiStore.setState({ worldHubOpenId: nul
 export const openCeremony = (id, entrance = "participant") => sessionUiStore.setState((state) => ({
   ceremonyOpenId: id, ceremonyEntrance: entrance, ...(state.isMobile ? { mobileColumn: "center" } : {}),
 }));
+// 从「此地可入」或行程走到会场门前：先停在门口（入口为 null），由玩家选以什么身份进门，不默认塞进宾客席。
+export const openCeremonyDoor = (id) => openCeremony(id, null);
 export const setCeremonyEntrance = (entrance) => sessionUiStore.setState({ ceremonyEntrance: entrance });
 export const closeCeremony = () => sessionUiStore.setState({ ceremonyOpenId: null });
 export const openCg = (cgId, npcId) => sessionUiStore.setState((state) => ({ cgOpen: { cgId, npcId }, ...(state.isMobile ? { mobileColumn: "center" } : {}) }));

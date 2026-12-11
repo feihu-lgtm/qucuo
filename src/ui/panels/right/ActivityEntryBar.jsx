@@ -3,7 +3,7 @@
 // 去处名用人名金、按钮只描金边，朱红只留给「新开」那一粒点（口径同来信未读：点开即消）。
 // 多个活动并存时并排成签条；建筑不在眼前（另一间内层房）只写在哪，不假装能一键进。
 import { useEffect } from "react";
-import { openCeremony, openVenue, setActiveBuilding, useSessionUi } from "../../../store/sessionUiStore.js";
+import { openCeremonyDoor, openVenue, setActiveBuilding, useSessionUi } from "../../../store/sessionUiStore.js";
 import { markActivitySeen } from "../../../store/activitySeenStore.js";
 import { useActivityFresh } from "../../hooks/useActivityFresh.js";
 import "./activityEntry.css";
@@ -75,7 +75,7 @@ export default function ActivityEntryBar() {
   const items = entries.map((e) => ({ ...e, fresh: fresh.has(e.key), inside: e.key === insideKey }));
   const enter = (item) => {
     markActivitySeen([item.key]);
-    if (item.ceremonyId) openCeremony(item.ceremonyId);
+    if (item.ceremonyId) openCeremonyDoor(item.ceremonyId);
     else if (item.venue) openVenue(item.venue.kind, item.venue.id);
     else setActiveBuilding(item.building);
   };

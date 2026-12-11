@@ -9,6 +9,7 @@ import { visibleBuildingsAt } from "../domain/rules/map/placeIntent.js";
 import { getBuildingIdForInnerRoom, getInnerRoomNames, hasInnerMap } from "../domain/rules/map/innerMap.js";
 import { isSupportedCeremony } from "./ceremonyKinds.js";
 import { ceremonyTitle } from "../domain/rules/festival/ceremonyKinds.js";
+import { ceremonyVenue, isAtCeremonyVenue } from "../domain/rules/festival/ceremonyKnowledge.js";
 
 const FAIR_DUNGEON_IDS = new Set(["yuding_market_fair"]);
 
@@ -66,9 +67,13 @@ export function activityEntriesAt({ room, innerRoomName, varTree, paomaFestival 
     .map((b) => dungeonEntry(b, district, here.has(b.id)));
   const ceremonies = Object.entries(varTree?.世界?.盛事 || {})
     .filter(([id, cur]) => isSupportedCeremony(id, cur) && cur?.cast?.district === district)
-    .map(([id, cur]) => ({
-      key: `ceremony:${id}`, kind: "ceremony", name: ceremonyTitle(id, cur),
-      sub: "开放会场 · 盛事", atHand: true, where: "", ceremonyId: id,
-    }));
+    .map(([id, cur]) => {
+      // 会场设在主家那间房：人不在门前只写在哪，自己走过去（与建筑同口径），不一键把人「传」进席
+      const atHand = isAtCeremonyVenue({ room, innerRoomName }, id, cur);
+      return {
+        key: `ceremony:${id}`, kind: "ceremony", name: ceremonyTitle(id, cur),
+        sub: "开放会场 · 盛事", atHand, where: atHand ? "" : (ceremonyVenue(id, cur).inner || "本地别处"), ceremonyId: id,
+      };
+    });
   return [...ceremonies, ...venueEntries(district, varTree, paomaFestival), ...dungeons];
 }

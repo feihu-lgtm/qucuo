@@ -2,7 +2,8 @@
 // 仪程钟真实流逝、到场复命自动落账+真实耗时+挡酒真扣气血、不在场零复命、
 // firstRun 不补账、幂等。
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { weddingLifeEventRule, WEDDING_DAILY_MOD, WEDDING_GLOBAL_CAP } from "./weddingLifeEvent.js";
+import { weddingLifeEventRule, WEDDING_GLOBAL_CAP } from "./weddingLifeEvent.js";
+import { FEAST_GRACE_DAYS, worldFeastKindOfDay } from "./feastCadence.js";
 import { buildWeddingConfig } from "./weddingFeast.js";
 import { currentStage, startCeremony } from "./ceremony.js";
 import * as residentNpcsMod from "../../../domain/data/npc/residentNpcs.js";
@@ -25,22 +26,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// 找一个确定性开张的 (day, district)：扫前 60 天取第一个 hash 命中且有合格配对的据点
+// 找一个确定性开张的 (day, district)：feastCadence 日签开喜宴的日子里，规则自己挑中的那个据点
 function findSpawnDay() {
-  const hashOf = (s) => {
-    let h = 2166136261;
-    for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  };
-  for (let day = 1; day < 60; day++) {
-    for (const district of Object.keys(RESIDENT_NPCS)) {
-      if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD === 0) {
-        const residents = residentNpcsMod.getResidentNpcs(district);
-        const men = residents.filter((n) => n.gender === "男" && n.marriageable === true && n.faction);
-        const women = residents.filter((n) => n.gender === "女" && n.marriageable === true && n.faction);
-        if (men.some((m) => women.some((w) => w.faction === m.faction))) return { day, district };
-      }
-    }
+  for (let day = FEAST_GRACE_DAYS; day < 200; day++) {
+    if (worldFeastKindOfDay(day) !== "wedding") continue;
+    const st = { time: day * 24 + 8, room: { name: "锦官城" }, char: { money: 100, hp: 80 }, varTree: { 世界: {} } };
+    const res = weddingLifeEventRule.run(st, { firstRun: false, previousDeps: [day * 24 + 8, "锦官城"] });
+    const vt = typeof res?.changes?.varTree === "function" ? res.changes.varTree(st.varTree) : null;
+    const id = Object.keys(vt?.世界?.盛事 || {}).find((k) => k.startsWith("wedding_"));
+    if (id) return { day, district: vt.世界.盛事[id].cast.district };
   }
   return null;
 }

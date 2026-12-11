@@ -68,17 +68,25 @@ describe("ActivityEntryBar", () => {
     expect(tags[1].querySelector(".activity-dot")).toBeNull();
   });
 
-  it("盛事与大集并存：点盛事签条打开仪程界面；从左栏建筑进大集也算看过", () => {
+  it("盛事与大集并存：人在大集时盛事只写在哪，走到会场门前点签条才停在门口选身份；从左栏建筑进大集也算看过", () => {
     const varTree = { 世界: { 盛事: { wedding_1: { kind: "ceremony", status: "running", cast: { couple: ["阿甲", "阿乙"], district: "鱼定村" } } } } };
     place("鱼定村", "大集彩旗牌坊", varTree);
     mount();
     expect(dots()).toBe(2);
-    const [wedding] = host.querySelectorAll("button.activity-entry-tag");
-    expect(wedding.textContent).toContain("阿甲、阿乙的喜宴");
+    // 会场在村口：人在大集，喜宴是虚线签，写明在哪，不给假按钮
+    const away = [...host.querySelectorAll("span.activity-entry-tag")].find((n) => n.textContent.includes("阿甲、阿乙的喜宴"));
+    expect(away?.textContent).toContain("村口");
+    act(() => setActiveBuilding({ id: "yuding_market_fair", name: "村口大集", district: "鱼定村" }));
+    expect(dots()).toBe(1);
+    act(() => setActiveBuilding(null));
+    // 走到村口：喜宴签条可点，点下只停在门口（入口未定），不默认塞进宾客席
+    place("鱼定村", "村口", varTree);
+    const [wedding] = [...host.querySelectorAll("button.activity-entry-tag, button.activity-entry-go")]
+      .filter((n) => n.closest(".activity-entry")?.textContent.includes("阿甲、阿乙的喜宴"));
     act(() => wedding.click());
     expect(sessionUiStore.getState().ceremonyOpenId).toBe("wedding_1");
+    expect(sessionUiStore.getState().ceremonyEntrance).toBeNull();
     act(() => sessionUiStore.setState({ ceremonyOpenId: null }));
-    act(() => setActiveBuilding({ id: "yuding_market_fair", name: "村口大集", district: "鱼定村" }));
     expect(dots()).toBe(0);
   });
 });

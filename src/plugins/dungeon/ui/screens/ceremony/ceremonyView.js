@@ -13,7 +13,7 @@ import { buildFuneralConfig, FUNERAL_KIND } from "../../../rules/funeralVariants
 import { buildVariantConfig, VARIANT_KINDS, VARIANT_LABELS } from "../../../rules/feastVariants.js";
 import { climaxDemandSilver, climaxTalkBlock } from "../../../rules/feastClimax.js";
 import { packForCast, packTaboosOf, requiredBanquetOf } from "../../../features/customsWiring.js";
-import { ceremonyKindOfState, isSupportedCeremony } from "../../../../../store/ceremonyKinds.js";
+import { ceremonyKindOfState, ceremonyVenue, isAtCeremonyVenue, isSupportedCeremony } from "../../../../../store/ceremonyKinds.js";
 import { WEDDING_GIFT_TIERS } from "../../../rules/weddingFeast.js";
 import { probeWeddingGift, probeWeddingRite, probeWeddingToast } from "../../../features/weddingFeast.js";
 import { probeBiwuChallenge, probeClimaxFight, probeClimaxTalk, probeVariantRite } from "../../../features/feastVariant.js";
@@ -44,7 +44,8 @@ export function runningCeremonies(state) {
     .filter(([id, cur]) => isSupportedCeremony(id, cur))
     .map(([id, cur]) => {
       const kind = ceremonyKindOf(id, cur);
-      return { id, kind, kindLabel: KIND_LABEL(kind), district: cur.cast?.district || "", here: state?.room?.name === cur.cast?.district };
+      // here：人站在会场那间房门前（同据点别的房不算，会场界面只给身在会场的人看）
+      return { id, kind, kindLabel: KIND_LABEL(kind), district: cur.cast?.district || "", here: isAtCeremonyVenue(state, id, cur) };
     });
 }
 
@@ -151,7 +152,9 @@ export function ceremonyView(state, id) {
   return {
     id, kind, kindLabel: KIND_LABEL(kind), title: config.displayName, district: cast.district || "",
     host: hostLine(kind, cast), guests: cast.guests || [],
-    here: state?.room?.name === cast.district,
+    here: isAtCeremonyVenue(state, id, cur),
+    venueRoom: ceremonyVenue(id, cur).inner || "",
+    invitation: cast.invitation?.tier || null,
     status: cur.status,
     stages: config.floors.map((f, i) => ({
       id: f.id, label: f.label, hours: f.hours, rooms: f.rooms || [],
