@@ -1,0 +1,381 @@
+/* ── API 设置首问：单调用 / 双调用 ──
+   两张卷签式卡片并排：悬停微抬；选中时金边描亮、顶沿一道金线自左扫过、右下角「已定」朱印盖下；
+   落选的一张退成暗墨。选双调用时，下方设置自上而下展开（grid 行高 0fr→1fr），内容依次浮现。
+   减少动效时 tokens.css 的全局规则把动画压到瞬时。 */
+.call-mode { margin-bottom: 14px; }
+.call-mode-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.call-mode-seal {
+  flex: none;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+  letter-spacing: 2px;
+  line-height: 1.3;
+}
+.call-mode-title { font-size: var(--fs-sm); letter-spacing: 3px; color: var(--text); }
+
+.call-mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .call-mode-cards { grid-template-columns: 1fr; } }
+
+.call-mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 14px 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-panel, var(--bg)) 92%, transparent);
+  color: var(--text-dim);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease, transform 0.25s var(--ease-out), box-shadow 0.3s ease, opacity 0.25s ease;
+}
+.call-mode-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--gold) 55%, var(--border)); }
+.call-mode-card:focus-visible { outline: 1px solid var(--gold-bright); outline-offset: 2px; }
+.call-mode-card:active { transform: translateY(0) scale(0.99); }
+
+/* 顶沿金线：选中时自左扫过 */
+.call-mode-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold-light), var(--gold-bright) 45%, transparent);
+  box-shadow: 0 0 10px rgba(232, 196, 104, 0.6);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+}
+/* 选中时卡面掠过一道斜光 */
+.call-mode-card::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -40%;
+  width: 35%;
+  background: linear-gradient(100deg, transparent, rgba(240, 208, 144, 0.14), transparent);
+  transform: skewX(-18deg) translateX(-120%);
+  pointer-events: none;
+}
+
+.call-mode-card[data-on] {
+  border-color: var(--gold);
+  color: var(--text);
+  background: linear-gradient(160deg, rgba(196, 160, 64, 0.13), transparent 55%), color-mix(in srgb, var(--bg-panel, var(--bg)) 92%, transparent);
+  box-shadow: 0 0 0 1px rgba(196, 160, 64, 0.25), 0 6px 22px rgba(0, 0, 0, 0.35), inset 0 0 24px rgba(196, 160, 64, 0.08);
+}
+.call-mode-card[data-on]::before { animation: call-mode-line 520ms var(--ease-out) both; }
+.call-mode-card[data-on]::after { animation: call-mode-sheen 900ms ease-out 120ms both; }
+.call-mode-cards:has(.call-mode-card[data-on]) .call-mode-card:not([data-on]) { opacity: 0.62; }
+.call-mode-cards:has(.call-mode-card[data-on]) .call-mode-card:not([data-on]):hover { opacity: 0.9; }
+
+.call-mode-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-lg);
+  letter-spacing: 4px;
+  color: inherit;
+}
+.call-mode-card[data-on] .call-mode-name { color: var(--gold-bright); text-shadow: 0 0 12px rgba(232, 196, 104, 0.35); }
+.call-mode-motto { font-size: var(--fs-xs); letter-spacing: 3px; color: var(--text-dim); }
+.call-mode-desc { font-size: var(--fs-xs); line-height: var(--lh-snug); color: inherit; }
+.call-mode-cost { font-size: var(--fs-2xs); letter-spacing: 1px; color: var(--text-dim); padding-top: 2px; border-top: 1px solid var(--hairline); width: 100%; }
+
+/* 「宜配小模型」角签：一道流光缓缓掠过 */
+.call-mode-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  color: var(--gold-bright);
+  font-size: var(--fs-2xs);
+  letter-spacing: 2px;
+  background: linear-gradient(110deg, transparent 30%, rgba(240, 208, 144, 0.35) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: call-mode-badge-flow 3.2s linear infinite;
+}
+
+/* 「已定」朱印：选中时自大而小、略带旋转盖下 */
+.call-mode-stamp {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 5px;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-size: var(--fs-2xs);
+  letter-spacing: 2px;
+  line-height: 1.2;
+  opacity: 0;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.call-mode-card[data-on] .call-mode-stamp { animation: call-mode-stamp 460ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 160ms both; }
+
+/* 展开区：grid 行高 0fr→1fr 平滑撑开，内容自上而下依次浮现 */
+.call-mode-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 420ms var(--ease-out), opacity 300ms ease, margin-top 420ms var(--ease-out);
+}
+.call-mode-reveal[data-open] { grid-template-rows: 1fr; opacity: 1; margin-top: 12px; }
+.call-mode-reveal-inner { min-height: 0; overflow: hidden; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > * { animation: call-mode-rise 420ms var(--ease-out) both; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > :nth-child(2) { animation-delay: 70ms; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > :nth-child(3) { animation-delay: 140ms; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > :nth-child(4) { animation-delay: 210ms; }
+.call-mode-reveal > .call-mode-reveal-inner > .dual-call > * { animation: none; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > .dual-call > * { animation: call-mode-rise 440ms var(--ease-out) both; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > .dual-call > :nth-child(2) { animation-delay: 90ms; }
+.call-mode-reveal[data-open] > .call-mode-reveal-inner > .dual-call > :nth-child(3) { animation-delay: 180ms; }
+
+.call-mode-aside {
+  margin-top: 8px;
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  animation: motion-fade 300ms ease-out both;
+}
+
+/* 小模型卡正文 */
+.dual-call { position: relative; }
+.dual-call-steps {
+  margin: 0 0 14px;
+  padding: 10px 14px 10px 2.2em;
+  border-left: 2px solid var(--gold);
+  background: rgba(196, 160, 64, 0.07);
+  color: var(--text-sub, var(--text));
+  font-size: var(--fs-md);
+  line-height: 1.75;
+}
+.dual-call-steps b { color: var(--gold-bright); font-weight: normal; letter-spacing: 1px; }
+.dual-call-steps li + li { margin-top: 2px; }
+.dual-call-advice-mark {
+  flex: none;
+  align-self: flex-start;
+  padding: 1px 5px;
+  border: 1px solid var(--gold);
+  color: var(--gold-bright);
+  font-size: var(--fs-xs);
+}
+.dual-call-tune { margin-top: 12px; border-top: 1px solid var(--hairline); padding-top: 8px; }
+.dual-call-tune-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--text-sub, var(--text));
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+.dual-call-tune-toggle:hover { color: var(--gold-bright); }
+.dual-call-tune-caret { display: inline-block; transition: transform 280ms var(--ease-out); }
+.dual-call-tune-toggle[aria-expanded="true"] .dual-call-tune-caret { transform: rotate(90deg); }
+.dual-call-tune-note { color: var(--text-dim); font-size: var(--fs-2xs); }
+.dual-call-tune-hint { font-size: var(--fs-2xs); color: var(--text-dim); margin-bottom: 4px; }
+.dual-call-tune .call-mode-reveal[data-open] { margin-top: 6px; }
+
+@keyframes call-mode-line { 0% { transform: scaleX(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: scaleX(1); opacity: 1; } }
+@keyframes call-mode-sheen { to { transform: skewX(-18deg) translateX(520%); } }
+@keyframes call-mode-stamp {
+  0% { opacity: 0; transform: scale(1.9) rotate(-22deg); }
+  65% { opacity: 1; transform: scale(0.9) rotate(-6deg); }
+  100% { opacity: 0.92; transform: scale(1) rotate(-8deg); }
+}
+@keyframes call-mode-badge-flow { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+@keyframes call-mode-rise { from { opacity: 0; transform: translateY(-6px); } }
+
+/* 折叠组：箭头随展开转向，正文自上浮现；「开发中」角签带一点朱砂 */
+.api-settings-group-caret { display: inline-block; margin-right: 6px; transition: transform 260ms var(--ease-out); }
+.api-settings-group[data-open] .api-settings-group-caret { transform: rotate(90deg); }
+.api-settings-group-body { animation: call-mode-rise 360ms var(--ease-out) both; }
+.api-settings-group-badge {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  color: color-mix(in srgb, var(--accent) 85%, var(--text));
+  font-size: var(--fs-2xs);
+  letter-spacing: 2px;
+  line-height: 1.6;
+}
+.dual-call-tune-toggle .api-settings-group-badge { margin-left: 8px; }
+.api-tab-dev-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  line-height: var(--lh-snug);
+}
+.api-tab-dev-note .api-settings-group-badge { margin-left: 0; }
+.api-test-ok {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--good);
+  animation: motion-fade 300ms ease-out both;
+}
+
+/* ── API 设置页（加宽版式）：章法卡 → 推荐 → 主模型卡 ⟶ 金线 ⟶ 小模型卡 → 进阶折叠 ──
+   电脑上面板约 1000px，正文 13–14px；手机上面板全屏，卡片单列。 */
+.api-tab { font-size: var(--fs-base); }
+.api-tab .ui-field-label { font-size: var(--fs-sm); }
+.api-tab .ui-input { font-size: var(--fs-base); }
+.api-tab .call-mode-title { font-size: var(--fs-lg); }
+.call-mode-hint { margin-left: auto; font-size: var(--fs-sm); color: var(--text-dim); letter-spacing: 1px; }
+.api-tab .call-mode-cards { gap: 14px; }
+.api-tab .call-mode-card { padding: 18px 20px 14px; gap: 8px; }
+.api-tab .call-mode-name { font-size: var(--fs-xl); }
+.api-tab .call-mode-motto { font-size: var(--fs-sm); }
+.api-tab .call-mode-desc { font-size: var(--fs-md); line-height: 1.7; }
+.api-tab .call-mode-cost { font-size: var(--fs-sm); padding-top: 6px; }
+.api-tab .call-mode-badge { font-size: var(--fs-xs); padding: 1px 9px; }
+.api-tab .call-mode-stamp { font-size: var(--fs-xs); }
+
+/* 单调用时的推荐：自上浮现，右侧一键改用双调用 */
+.call-mode-recommend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--border));
+  border-left: 3px solid var(--gold);
+  background: linear-gradient(90deg, rgba(196, 160, 64, 0.1), transparent 70%);
+  animation: call-mode-rise 420ms var(--ease-out) both;
+}
+.call-mode-recommend-text { flex: 1; min-width: 0; }
+.call-mode-recommend-text p { margin: 0; font-size: var(--fs-md); line-height: 1.7; color: var(--text); }
+.call-mode-recommend-text b { color: var(--gold-bright); font-weight: normal; letter-spacing: 1px; }
+.call-mode-recommend-text .call-mode-recommend-sub { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-dim); }
+.call-mode-recommend-go {
+  flex: none;
+  padding: 8px 16px;
+  border: 1px solid var(--gold);
+  background: rgba(196, 160, 64, 0.12);
+  color: var(--gold-bright);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s var(--ease-out);
+}
+.call-mode-recommend-go:hover { background: rgba(196, 160, 64, 0.22); box-shadow: 0 0 14px rgba(232, 196, 104, 0.35); transform: translateY(-1px); }
+@media (max-width: 640px) {
+  .call-mode-recommend { flex-direction: column; align-items: stretch; }
+  .call-mode-hint { display: none; }
+}
+
+/* 主模型卡 / 小模型卡 */
+.api-card {
+  position: relative;
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-panel, var(--bg)) 90%, transparent);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.api-card[data-role="small"] { margin-top: 0; border-color: color-mix(in srgb, var(--gold) 45%, var(--border)); box-shadow: 0 0 0 1px rgba(196, 160, 64, 0.12), inset 0 0 30px rgba(196, 160, 64, 0.05); }
+.api-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+}
+.api-card-titles { flex: 1; min-width: 0; }
+.api-card-title { font-size: var(--fs-lg); letter-spacing: 3px; color: var(--text); }
+.api-card-sub { margin-top: 3px; font-size: var(--fs-sm); color: var(--text-dim); line-height: 1.6; }
+.api-card-state {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  letter-spacing: 1px;
+}
+.api-card-state[data-ok] { border-color: color-mix(in srgb, var(--good) 55%, transparent); color: var(--good); }
+.api-card-state[data-ok]::before { content: "✓ "; }
+.api-card-toggle {
+  flex: none;
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-sub, var(--text));
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.api-card-toggle:hover { border-color: var(--gold); color: var(--gold-bright); }
+.api-card .call-mode-reveal[data-open] { margin-top: 0; }
+.api-card-body { padding: 0 18px; }
+.api-card .call-mode-reveal[data-open] > .api-card-body,
+.api-card[data-role="small"] > .api-card-body { padding: 4px 18px 18px; border-top: 1px solid var(--hairline); }
+@media (max-width: 640px) {
+  /* 手机上两行：印签 + 标题占满第一行；状态与「修改」落到第二行 */
+  .api-card-head { flex-wrap: wrap; padding: 12px 14px; row-gap: 10px; }
+  .api-card-titles { flex: 1 1 calc(100% - 70px); }
+  .api-card-state { max-width: calc(100% - 80px); order: 3; }
+  .api-card-toggle { order: 4; margin-left: auto; }
+  .api-card-body, .api-card .call-mode-reveal[data-open] > .api-card-body,
+  .api-card[data-role="small"] > .api-card-body { padding-left: 14px; padding-right: 14px; }
+}
+
+/* 主模型卡与小模型卡之间垂下的金线：选了双调用时展开，像一条丝线把两张卡串起来 */
+.api-card-link > .call-mode-reveal-inner { position: relative; }
+.api-card-link[data-open] > .call-mode-reveal-inner { padding-top: 26px; }
+.api-card-link > .call-mode-reveal-inner::before {
+  content: "";
+  position: absolute;
+  left: 38px;
+  top: 0;
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(var(--border), var(--gold));
+  box-shadow: 0 0 6px rgba(232, 196, 104, 0.5);
+  transform-origin: top center;
+}
+.api-card-link[data-open] > .call-mode-reveal-inner::before { animation: api-card-thread 420ms var(--ease-out) both; }
+.api-card-link > .call-mode-reveal-inner::after {
+  content: "接";
+  position: absolute;
+  left: 50px;
+  top: 5px;
+  font-size: var(--fs-xs);
+  color: var(--gold);
+  letter-spacing: 2px;
+}
+.api-card-link[data-open] { margin-top: 0; }
+@keyframes api-card-thread { from { transform: scaleY(0); opacity: 0; } }
+
+/* 小模型渠道在卡里放大字号 */
+.api-tab .small-channel-hint,
+.api-tab .small-channel-status { font-size: var(--fs-sm); }
+.api-tab .dual-call-tune-toggle { font-size: var(--fs-md); }
+.api-tab .dual-call-tune-note { font-size: var(--fs-sm); }
+.api-tab .api-tab-dev-note { font-size: var(--fs-sm); margin-top: 22px; }
+.api-tab .api-settings-group-badge { font-size: var(--fs-xs); }
+.api-tab .failure-notice { font-size: var(--fs-sm); }
+.api-tab .small-channel-tabs button { font-size: var(--fs-sm); padding: 6px 12px; }
+.api-tab .small-channel-model-name { font-size: var(--fs-sm); }
+.api-tab .api-settings-group > button { font-size: var(--fs-md); padding-top: 8px; padding-bottom: 8px; }

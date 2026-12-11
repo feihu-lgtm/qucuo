@@ -19,13 +19,15 @@ const VERTEX_MODELS = [
   ["google/gemini-4-carbon", "需开通 Gemini 4 额度"],
 ];
 
-export function ApiSettingsGroup({ title, expanded, onToggle, children }) {
+// 设置里的折叠组：标题按钮 + 展开时浮现的正文。badge 是标题右侧的角签（如「开发中」）。
+export function ApiSettingsGroup({ title, expanded, onToggle, children, badge = null }) {
   return (
-    <section>
+    <section className="api-settings-group" data-open={expanded ? "" : undefined}>
       <Button variant="chrome" active={expanded} type="button" aria-expanded={expanded} onClick={onToggle} style={{ width: "100%", justifyContent: "flex-start", marginTop: 8 }}>
-        {expanded ? "▾" : "▸"} {title}
+        <span className="api-settings-group-caret" aria-hidden="true">▸</span> {title}
+        {badge && <span className="api-settings-group-badge">{badge}</span>}
       </Button>
-      {expanded && <div style={{ paddingTop: 6 }}>{children}</div>}
+      {expanded && <div className="api-settings-group-body" style={{ paddingTop: 6 }}>{children}</div>}
     </section>
   );
 }

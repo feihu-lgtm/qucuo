@@ -138,6 +138,87 @@ function connectionError(err, apiKey) {
   return result("错误", msg.slice(0, 80) || "请求失败", "检查网络和接口配置", "unknown");
 }
 
+// 设置页检测 / 测试失败时的完整说明：在 connectionError 的一行摘要之外，补上「为什么」和「怎么办」。
+// opts.provider：{ label, corsProxyRequired, id }，用来给跨域、限流这类与厂商有关的情形补一句针对性的话；
+// opts.proxied：这次请求是否经过了 CORS 代理。文字只说事实与操作，不替玩家猜处境。
+export function failureNotice(err, { apiKey = "", provider = null, proxied = false } = {}) {
+  const c = connectionError(err, apiKey);
+  const msg = redactErrorValue(err?.message || err, apiKey);
+  const vendor = redactErrorValue(err?.vendorMessage || "", apiKey).replace(/\s+/g, " ").trim().slice(0, 120);
+  const status = Number(err?.httpStatus) || Number(msg.match(/\bHTTP\s+(\d{3})\b/i)?.[1]) || null;
+  const name = provider?.label || "服务商";
+  const n = (title, why, steps) => ({ code: c.code, kind: c.kind, title, why, steps: steps.filter(Boolean), vendor });
+  const proxy = proxyErrorInfo(err);
+  // 代理说明的 hint 已含处理办法，不再另列步骤，免得同一句话说两遍
+  if (proxy) return n(proxy.title, proxy.hint, []);
+  switch (c.code) {
+    case "请求头":
+      return n("请求还没发出：请求头里有浏览器不认的字符",
+        "浏览器只允许请求头用英文字符。密钥里混进全角字符、中文标点或换行，请求就会在发出前被拦下。",
+        ["重新复制密钥，确认首尾没有空格或换行", "密钥确认无误仍然失败，请把这条提示反馈给作者"]);
+    case "HTML":
+      return n("地址指向了一张网页，不是接口",
+        "接口本该回数据，这里却回了网页。多半是只填了网站首页，或填成了中转站的管理后台。",
+        ["填完整的接口地址，通常以 /v1 或 /v1/chat/completions 结尾", "用中转站时，以它文档里写的 API 地址为准"]);
+    case "400":
+      return n("接口收到了请求，但不认其中的参数",
+        vendor ? `${name}的原话：「${vendor}」` : "常见原因是模型名拼错，或这个模型不支持当前的输出上限、思考档位。",
+        ["核对模型名，或点「自动检测」从列表里挑", "把「篇幅与超时」里的输出上限调小，或把思考档位设为关闭再试"]);
+    case "401":
+      return n("密钥被拒（401）",
+        "接口不认这把密钥：可能抄错了、多了空格、已经过期，或密钥与所选服务商不是同一家。",
+        [`到${name}后台重新复制密钥`, "确认上面选中的服务商就是这把密钥的出处"]);
+    case "403":
+      return n("没有权限（403）",
+        "密钥本身有效，但账号没开通这个模型或这项服务，也可能是所在地区受限。",
+        [`到${name}后台确认已开通该模型`, "换一个账号下确定能用的模型再试"]);
+    case "404":
+      return n("地址或模型名对不上（404）",
+        err?.requestUrl ? `请求发到了 ${redactRequestUrl(err.requestUrl, apiKey)}，对方说找不到。` : "对方说找不到这个地址或这个模型。",
+        ["核对接口地址，看是否多写或少写了一段路径", "核对模型名，或点「自动检测」从列表里挑"]);
+    case "429": {
+      const exhausted = QUOTA_TEXT.test(msg) && !RATE_TEXT.test(msg);
+      if (exhausted) {
+        return n("额度用尽（429）", "账户余额或免费额度已经用完，重试也不会好转。",
+          [`到${name}后台充值或提额`, "或换一个还有额度的账号"]);
+      }
+      const openrouter = provider?.id === "openrouter";
+      return n("请求太密，被限流（429）",
+        openrouter ? "OpenRouter 的免费模型每分钟限 20 次、每天限 50 次，一回合可能用掉两三次。" : "短时间里请求太多，对方暂时拒收。",
+        ["稍等一分钟再试", openrouter && "当天额度用完要等次日；充值满 10 美元后每天可用 1000 次"]);
+    }
+    case "超时": {
+      const seconds = msg.match(/(?:超过|after)\s*(\d+)/i)?.[1];
+      return n(seconds ? `等了 ${seconds} 秒没有回音` : "等了很久没有回音",
+        "网络慢、模型正忙，或地址能连上却迟迟不回话。",
+        ["稍后再试", "在「篇幅与超时」里把接口超时调长", "换一个更快的模型或服务商"]);
+    }
+    case "空响应":
+      return n("接口回了话，但内容是空的",
+        "多见于中转站故障，或模型名被中转站识别错了。",
+        ["换一个模型名再试", "换一个中转站，或直连服务商"]);
+    case "网络":
+      if (proxied) {
+        return n("没连上：经代理也没有接通",
+          "请求交给了 CORS 代理，但代理没有回应，或代理到服务商之间断了。",
+          ["检查网络后重试", "核对「接口地址」里填的代理地址，或清空代理改为直连"]);
+      }
+      return n("没连上接口",
+        provider?.corsProxyRequired
+          ? `${name}不允许网页直接访问（跨域限制），浏览器在半路就把请求拦下了。`
+          : "网络断开、地址写错，或这家服务商不允许网页直接访问（跨域限制）。",
+        ["检查网络和接口地址",
+          provider?.corsProxyRequired ? "在「接口地址」里填写 CORS 代理后再试" : "别的网站都能打开时，可在「接口地址」里填写 CORS 代理再试"]);
+    default:
+      if (status >= 500) {
+        return n(`对方服务出错（${status}）`, "问题出在服务商那边，不是你的设置。",
+          ["过几分钟再试", "长时间不恢复，可换一个模型或服务商"]);
+      }
+      return n("请求失败", msg.slice(0, 120) || "没有拿到更具体的原因。",
+        ["检查网络与接口配置后重试", "仍然不行，请把这条提示反馈给作者"]);
+  }
+}
+
 export function httpStatusOf(err) {
   const msg = String(err?.message || err || "");
   const status = Number(err?.httpStatus) || Number(err?.status) || Number(msg.match(/\bHTTP\s+(\d{3})\b/i)?.[1]);

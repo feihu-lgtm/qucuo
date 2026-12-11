@@ -1,0 +1,53 @@
+/* 检测 / 测试失败的说明卡：朱砂竖线 + 标题、原因、可照做的步骤；出现时竖线自上而下描出，正文随后淡入 */
+.failure-notice {
+  position: relative;
+  margin-top: 8px;
+  padding: 9px 12px 9px 14px;
+  border: 1px solid color-mix(in srgb, var(--ink-danger, #c8323a) 35%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink-danger, #c8323a) 10%, transparent), transparent 75%);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug, 1.5);
+  color: var(--text);
+  animation: failure-notice-in 320ms var(--ease-out) both;
+}
+.failure-notice::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--ink-danger, #c8323a);
+  transform-origin: top center;
+  animation: failure-notice-rule 360ms var(--ease-out) both;
+}
+.failure-notice-head { display: flex; align-items: baseline; gap: 8px; }
+.failure-notice-mark {
+  flex: none;
+  color: var(--ink-danger, #c8323a);
+  font-size: var(--fs-sm);
+  animation: failure-notice-mark 420ms var(--ease-out) 80ms both;
+}
+.failure-notice-title { flex: 1; color: var(--text); letter-spacing: 1px; }
+.failure-notice-code {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: var(--fs-2xs);
+  letter-spacing: 1px;
+}
+.failure-notice-why { margin: 5px 0 0; color: var(--text-sub, var(--text-dim)); animation: motion-fade 260ms ease-out 120ms both; }
+.failure-notice-steps {
+  margin: 5px 0 0;
+  padding-left: 1.4em;
+  color: var(--text-dim);
+  animation: motion-fade 260ms ease-out 200ms both;
+}
+.failure-notice-steps li + li { margin-top: 2px; }
+.failure-notice[data-compact] { padding: 6px 10px 6px 12px; }
+.failure-notice[data-compact] .failure-notice-steps { display: none; }
+
+@keyframes failure-notice-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes failure-notice-rule { from { transform: scaleY(0); } }
+@keyframes failure-notice-mark { 0% { opacity: 0; transform: scale(1.8) rotate(-20deg); } 70% { opacity: 1; transform: scale(0.92); } 100% { transform: none; } }

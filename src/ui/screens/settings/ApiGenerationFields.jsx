@@ -1,24 +1,9 @@
 import React from "react";
-import { getApiModel } from "./apiKit.js";
 import IntentRecognitionToggle from "../IntentRecognitionToggle.jsx";
-import ModelPicker from "./ModelPicker.jsx";
-import SmallChannelFields from "./SmallChannelFields.jsx";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
-const EXTRACTION_INTENT_LABELS = [
-  ["LOOK",           "查看 / 环顾"],
-  ["MOVE",           "移动"],
-  ["TALK_CASUAL",    "日常对话 / 送礼"],
-  ["EXPLORE_ACTION", "调查 / 搜索"],
-  ["COMBAT",         "战斗 / 切磋"],
-  ["UNKNOWN",        "未知意图（兜底）"],
-];
-
-// API 配置 ·「生成参数」组：温度、意图识别、双调用提取模型、任务触发、流式、思考、向量记忆。
-export default function ApiGenerationFields({
-  cfg, patch, isVertex, onDetectModels: handleDetectModels, onClearMemory: handleClearMemory,
-  modelStatus, modelPickerTarget, modelErr, modelList, setModelList, memCount, onTestSmallChannel, onDetectSmallChannel,
-}) {
+// API 配置 ·「生成参数」组：温度、意图识别、回合记账、任务触发、流式、思考、向量记忆。
+export default function ApiGenerationFields({ cfg, patch, isVertex, onClearMemory: handleClearMemory, memCount }) {
   return (
     <>
     <div style={{ marginBottom: 10 }}>
@@ -26,85 +11,10 @@ export default function ApiGenerationFields({
       <input id="api-temperature" aria-label="温度" className="ui-input" type="number" min="0" max="2" step="0.1" value={cfg.temperature} onChange={e => patch({ temperature: parseFloat(e.target.value) || 0 })} />
     </div>
     <IntentRecognitionToggle cfg={cfg} patch={patch} />
-    {/* ── 提取层配置 ── */}
-    <div style={{ borderTop: "1px solid var(--ink-divider-blue)", paddingTop: 12, marginTop: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-        <input
-          type="checkbox"
-          id="extractionEnabled"
-          checked={!!cfg.extractionEnabled}
-          onChange={e => patch({ extractionEnabled: e.target.checked })}
-          style={{ cursor: "pointer" }} />
-        <label htmlFor="extractionEnabled" style={{ fontSize: "var(--fs-sm)", color: "var(--accent)", cursor: "pointer", userSelect: "none" }}>
-          启用双调用模式（大模型叙事 + 小模型提取状态）
-        </label>
-      </div>
-      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 8, lineHeight: 1.5 }}>
-        开启后：主调用只输出叙事散文，提取调用按意图类型单独提取状态变化。
-        提取调用可指定更小/更快的模型——空则沿用主模型。
-      </div>
-      <div style={{ borderTop: "1px solid var(--ink-divider-blue)", paddingTop: 12, marginTop: 12 }}>
-        <label htmlFor="bookkeepEnabled" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontSize: "var(--fs-sm)", color: "var(--accent)", cursor: "pointer", userSelect: "none" }}><input type="checkbox" id="bookkeepEnabled" checked={cfg.bookkeepEnabled !== false} onChange={e => patch({ bookkeepEnabled: e.target.checked })} style={{ cursor: "pointer" }} />回合记账（人物旧账）</label>
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 8, lineHeight: 1.5 }}>每回合结束后台用提取模型记一笔人物旧账，多一次小调用</div>
-      </div>
-      <div style={{ borderTop: "1px solid var(--ink-divider-blue)", paddingTop: 12, marginTop: 12 }}>
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 8, lineHeight: 1.5 }}>赔罪是否奏效先由小模型判一道选择题，系统定数值，叙事照写</div>
-      </div>
-      <SmallChannelFields cfg={cfg} patch={patch} onTest={onTestSmallChannel} onDetect={onDetectSmallChannel} />
-      {cfg.extractionEnabled && (
-        <>
-          <FieldLabel>默认提取模型（所有意图共用，空则沿用主模型；填了小模型渠道时以渠道为准）</FieldLabel>
-          <div style={{ display: "flex", gap: 6 }}>
-            <input className="ui-input" style={{ flex: 1 }}
-              value={cfg.extractionModel || ""}
-              onChange={e => patch({ extractionModel: e.target.value })}
-              placeholder={`留空则使用主模型 ${getApiModel(cfg)}`}
-            />
-            <Button variant="settings" style={{ whiteSpace: "nowrap", opacity: modelStatus === "loading" ? 0.5 : 1 }} onClick={modelStatus === "loading" ? undefined : () => handleDetectModels("extractionModel")}>
-              {modelStatus === "loading" && modelPickerTarget === "extractionModel" ? "检测中…" : "检测"}
-            </Button>
-          </div>
-          <ModelPicker target="extractionModel" modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-            modelList={modelList} apiType={cfg.apiType} current={cfg.extractionModel} onClose={() => setModelList(null)}
-            onPick={m => { patch({ extractionModel: m }); setModelList(null); }} />
-
-          <FieldLabel style={{ marginTop: 10 }}>各意图单独指定模型（空则使用默认提取模型）</FieldLabel>
-          <div style={{ fontSize: "var(--fs-2xs)", color: "var(--text-dim)", marginBottom: 4 }}>
-            下面每行都是可以点击填写的输入框——灰字是"当前会继承的模型"提示，不是禁用状态；要为某个意图单独指定模型，直接点进框里打字，或点「检测」从列表中选择。
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 6 }}>
-            {EXTRACTION_INTENT_LABELS.map(([key, label]) => {
-              const cur = cfg.extractionModels?.[key] ?? "";
-              const placeholder = cfg.extractionModel || getApiModel(cfg) || "主模型";
-              return (
-                <div key={key}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 120, fontSize: "var(--fs-xs)", color: "var(--text-dim)", flexShrink: 0 }}>{label}</span>
-                    <input className="ui-input" style={{ flex: 1, borderColor: cur ? "var(--ink-edge-active)" : "var(--border)" }}
-                      value={cur}
-                      onChange={e => patch({
-                        extractionModels: { ...(cfg.extractionModels || {}), [key]: e.target.value },
-                      })}
-                      placeholder={placeholder}
-                    />
-                    <Button variant="settings" style={{ whiteSpace: "nowrap", fontSize: "var(--fs-2xs)", padding: "4px 8px", flexShrink: 0, opacity: modelStatus === "loading" ? 0.5 : 1 }}
-                      onClick={modelStatus === "loading" ? undefined : () => handleDetectModels(key)}
-                    >
-                      {modelStatus === "loading" && modelPickerTarget === key ? "检测中…" : "检测"}
-                    </Button>
-                  </div>
-                  <ModelPicker target={key} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-                    modelList={modelList} apiType={cfg.apiType} current={cur} indent={128} shortHeader onClose={() => setModelList(null)}
-                    onPick={m => { patch({ extractionModels: { ...(cfg.extractionModels || {}), [key]: m } }); setModelList(null); }} />
-                </div>
-              );
-            })}
-          </div>
-          <div style={{ fontSize: "var(--fs-2xs)", color: "var(--ink-note-teal)", lineHeight: 1.5 }}>
-            优先级：小模型渠道（填全时整套接管）→ 意图专属模型 → 默认提取模型 → 主模型。
-          </div>
-        </>
-      )}
+    {/* 双调用开关、小模型渠道与提取模型已移到 API 设置最前面的「调用方式」（CallModeChooser） */}
+    <div style={{ borderTop: "1px solid var(--ink-divider-blue)", paddingTop: 12, marginTop: 12, marginBottom: 10 }}>
+      <label htmlFor="bookkeepEnabled" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, fontSize: "var(--fs-sm)", color: "var(--accent)", cursor: "pointer", userSelect: "none" }}><input type="checkbox" id="bookkeepEnabled" checked={cfg.bookkeepEnabled !== false} onChange={e => patch({ bookkeepEnabled: e.target.checked })} style={{ cursor: "pointer" }} />回合记账（人物旧账）</label>
+      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", lineHeight: 1.5 }}>每回合结束后台记一笔人物旧账，多一次小调用；配了小模型渠道时走小模型，否则由主模型兼任。</div>
     </div>
 
     <FieldLabel>❢ 感叹号任务面板触发方式</FieldLabel>

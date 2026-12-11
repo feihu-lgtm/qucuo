@@ -71,7 +71,7 @@ export default function SettingsPanel({ cfg, setCfg, dispatchCommand, onClose, o
       className="settings-root settings-root--cg"
       rootStyle={settingsBackdropStyle()}
       panelClassName="mobile-settings-panel settings-panel"
-      panelStyle={{ width: 520 }}
+      panelStyle={{ width: tab === "api" ? "min(1000px, 94vw)" : 520 }}
       title={tab === null ? "⚙ 游戏设置" : (
         <span style={{ cursor: "pointer" }} onClick={() => selectTab(null)}>← 返回 · <span style={{ color: "var(--text)" }}>{TAB_LABELS[tab] || ""}</span></span>
       )}

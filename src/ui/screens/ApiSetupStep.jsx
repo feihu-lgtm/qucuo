@@ -7,9 +7,10 @@ import { readStartBgMode, startBgStyle } from "./startBgMode.js";
 import EntrySteps from "./EntrySteps.jsx";
 import ApiProviderSettings from "./ApiProviderSettings.jsx";
 import ModelPicker from "./settings/ModelPicker.jsx";
+import FailureNotice from "./settings/FailureNotice.jsx";
 import {
   PROVIDERS, hasApiCredentials, importVertexCredential, isDefaultEndpoint, listConfigProfiles, listModels,
-  loadConfigProfile, migrateProvider, probeConnection, providerApiType, providerSwitchPatch,
+  loadConfigProfile, migrateProvider, noticeFor, probeConnection, providerApiType, providerSwitchPatch,
 } from "./settings/apiKit.js";
 
 const COPY = {
@@ -77,7 +78,7 @@ export default function ApiSetupStep({ cfg, setCfg, newGame = true, onDone, onBa
     } catch (error) {
       if (seq !== seqRef.current) return;
       setModelStatus("error");
-      setModelErr(error.message);
+      setModelErr(noticeFor(error, { cfg }));
     }
   };
 
@@ -160,8 +161,14 @@ export default function ApiSetupStep({ cfg, setCfg, newGame = true, onDone, onBa
           {testing && "正在请说书人开口"}
           {phase === "error" && failure && (
             <>
-              <span className="api-setup-status-line">没接通：{failureLine(failure)}</span>
-              <span className="api-setup-status-fix">{failure.fix}</span>
+              {failure.notice
+                ? <FailureNotice lead="没接通：" notice={failure.notice} />
+                : (
+                  <>
+                    <span className="api-setup-status-line">没接通：{failureLine(failure)}</span>
+                    <span className="api-setup-status-fix">{failure.fix}</span>
+                  </>
+                )}
             </>
           )}
         </div>
