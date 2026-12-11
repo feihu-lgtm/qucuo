@@ -3,6 +3,7 @@
 // 右侧露出压暗的背景卷轴。菜单是一列文字行，朱红竖线只标「开始游戏」这一个主行动；
 // 分组之间用一像素细线隔开，不用描边方框、投影和 emoji。样式在 screens.css。
 
+import { bloomOrigin, farthestCorner, settingsBackdropStyle } from "./settingsTransition.js";
 import React, { lazy, Suspense, useState, useEffect, useMemo } from "react";
 import { NIGHT_VARS } from "../../utils/theme.js";
 import { listSlots, loadAutoSave } from "../../infra/saves.js";
@@ -75,7 +76,31 @@ function PanelItem({ label, meta, onClick }) {
   );
 }
 
-export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, onOpenSettings, onOpenCardImport, onQuickBattle, onTavernSim, onExit }) {
+// 水墨晕开：外圈一层更淡的墨晕领在前面，主层随后铺满；点击处荡出两圈金色涟漪。
+// 「设置」晕开的是设置同款压暗 CG，「开始游戏」晕开的是夜色。纯 CSS 动画，圆心经 CSS 变量传入。
+function StartInkBloom({ to, x, y }) {
+  // --ink-to：墨晕恰好铺满所需的半径（最远角 + 软边），由 CSS 兜底一个足够大的值
+  const origin = { "--bloom-x": `${x}px`, "--bloom-y": `${y}px`, "--ink-to": `${farthestCorner(x, y) + 100}px` };
+  const fill = to === "settings" ? settingsBackdropStyle() : undefined;
+  return (
+    <div className="start-ink" data-to={to} style={origin} aria-hidden="true">
+      <div className="start-ink-halo" />
+      <div className="start-ink-bloom" style={fill} />
+      <span className="start-ink-ripple" />
+      <span className="start-ink-ripple" data-late="" />
+    </div>
+  );
+}
+
+export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, onOpenSettings, onOpenCardImport, onQuickBattle, onTavernSim, onExit, enterFrom = null }) {
+  // 点「开始游戏」「设置」：以点击处为圆心水墨晕开再交出去（转场见 settingsTransition.js）；期间菜单不再响应。
+  const [leaving, setLeaving] = useState(null); // null | { to: "start" | "settings", key, x, y }
+  const leaveTo = (to, key, event, action) => {
+    if (leaving) return;
+    setLeaving({ to, key, ...bloomOrigin(event) });
+    action?.();
+  };
+  const openSettings = (event) => leaveTo("settings", "settings", event, onOpenSettings);
   const [hasAutoSave, setHasAutoSave] = useState(false);
   const [showBugReport, setShowBugReport] = useState(false); // 意见信箱/上报bug
   const [showVersionHistory, setShowVersionHistory] = useState(false); // 版本日志，与内页共用 VersionHistoryPanel 与 version.js
@@ -135,7 +160,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
 
   const menuItems = [
     // 「导入角色卡」下架后开局只剩新建角色：开始游戏直接放开场动画，不再弹只有一项的子面板
-    { key: "start", label: t.start, sub: t.startSub, action: () => (!START_INTRO_ENABLED || prefersReducedMotion() ? onStart() : setShowIntro(true)), always: true, primary: true },
+    { key: "start", label: t.start, sub: t.startSub, action: (event) => (!START_INTRO_ENABLED || prefersReducedMotion() ? leaveTo("start", "start", event, onStart) : setShowIntro(true)), always: true, primary: true },
     {
       key: "load",
       label: t.load,
@@ -149,7 +174,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
     // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。
     { key: "cards", label: t.cards, sub: t.cardsSub, action: onOpenCardImport, always: true, hidden: true },
     { key: "gallery", label: t.gallery, sub: t.gallerySub, action: () => setShowGallery(true), always: true },
-    { key: "settings", label: t.settings, sub: t.settingsSub, action: onOpenSettings, always: true },
+    { key: "settings", label: t.settings, sub: t.settingsSub, action: openSettings, always: true },
     { key: "exit", label: t.exit, sub: t.exitSub, action: onExit, always: true },
   ];
 
@@ -185,7 +210,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
               className="start-screen-menu-item"
               data-primary={item.primary ? "" : undefined}
               disabled={disabled}
-              onClick={() => !disabled && item.action && item.action()}
+              data-chosen={leaving?.key === item.key ? "" : undefined}
+              onClick={(event) => !disabled && item.action && item.action(event)}
             >
               <span className="start-screen-menu-label">{item.label}</span>
               <span className="start-screen-menu-sub">{item.sub}</span>
@@ -197,7 +223,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   }
 
   return (
-    <div className="start-screen-root" data-theme="night" data-scene={bgMode} style={rootStyle}>
+    <div className="start-screen-root" data-theme="night" data-scene={bgMode} style={rootStyle}
+      data-leaving={leaving?.to || undefined} data-enter={enterFrom || undefined} aria-busy={leaving ? "true" : undefined}>
       {/* 三态背景叠放，切换时交叉淡入淡出，不黑屏闪烁 */}
       {/* 浴池两张首图暂时下线（BATH_CG_ENABLED）：节点不渲染，图片也不去拉 */}
       {BATH_CG_ENABLED && (
@@ -313,6 +340,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
           <VersionHistoryPanel lang={lang} onClose={() => setShowVersionHistory(false)} accentDim={theme.accentDim} />
         </Suspense>
       )}
+      {leaving && <StartInkBloom to={leaving.to} x={leaving.x} y={leaving.y} />}
     </div>
   );
 }

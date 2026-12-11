@@ -42,10 +42,16 @@ import { useWorldRulesRunner } from "./app/hooks/useWorldRulesRunner.js";
 import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
+import { centerReach, SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/screens/settingsTransition.js";
 const ApiSetupStep = lazy(() => import("./ui/screens/ApiSetupStep.jsx"));
 
 export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings = false, onReturnToStart } = {}) {
   const bootedForSettingsRef = useRef(initialOpenSettings);
+  // 从首页点「设置」进来时只开设置：底下垫 CG 舞台，不渲染游戏画面（否则读出的自动存档——
+  // 比如鱼定村——会在设置遮罩淡入前露出来）。读档或开局后（markGameStarted）回到正常游戏渲染。
+  const [settingsOnly, setSettingsOnly] = useState(initialOpenSettings);
+  const [stageLeaving, setStageLeaving] = useState(false);
+  const stageLeavingRef = useRef(false);
   const { restored } = useGameStartup({ initialLoadSlotId, initialOpenSettings });
   const showSettings = useOverlay(OVERLAY.SETTINGS);
   const showOpening = useOverlay(OVERLAY.OPENING);
@@ -55,6 +61,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   const showHomestead = useOverlay(OVERLAY.HOMESTEAD);
   const markGameStarted = useCallback(() => {
     bootedForSettingsRef.current = false;
+    setSettingsOnly(false);
     try {
       if (localStorage.getItem("qucuo_tutorial_seen") !== "1") openOverlay(OVERLAY.TUTORIAL);
     } catch {}
@@ -384,12 +391,32 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // 开局一条线：没配 API 就进来（且不是从首页点「设置」），先走接通说书人，接通后再进创角或读档
   const [apiStepWalked] = useState(() => !initialOpenSettings && !hasApiCredentials(apiCfg));
   const [apiStepOpen, setApiStepOpen] = useState(apiStepWalked);
-  const returnToStart = useCallback(() => onReturnToStart?.(), [onReturnToStart]);
+  const returnToStart = useCallback((reason) => onReturnToStart?.(reason), [onReturnToStart]);
+  // 首页进来的设置关闭时：先播退场（面板沉下、CG 退回夜色），播完再关设置、回首页。
+  const leaveSettingsStage = useCallback((finish) => {
+    if (!bootedForSettingsRef.current) { finish(); return; }
+    if (stageLeavingRef.current) return; // 退场中再按 Esc / 再点关闭不重复触发
+    stageLeavingRef.current = true;
+    setStageLeaving(true);
+    setTimeout(finish, transitionDelay(SETTINGS_STAGE_LEAVE_MS));
+  }, []);
   const overlayHost = <OverlayHost ctx={overlayCtx} apiReady={apiReady} apiStepWalked={apiStepWalked}
-    onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart(); }} />;
+    beforeCloseSettings={settingsOnly ? leaveSettingsStage : undefined}
+    onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart("settings"); }} />;
   const layout = buildLayoutCtx({
     ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote,
   });
+
+  // 只开设置：舞台垫的是设置同款 CG（与首页上的预铺层同一张），设置遮罩在相同画面上淡入看不出接缝。
+  // 退场期间（设置已关、尚未回到首页）也留在舞台上，不让游戏画面闪出来。
+  if (settingsOnly && (showSettings || stageLeaving)) {
+    return (
+      <div className="settings-stage" data-theme="night" data-leaving={stageLeaving ? "" : undefined}
+        style={{ ...settingsBackdropStyle(), "--ink-from": `${centerReach() + 130}px` }}>
+        {overlayHost}
+      </div>
+    );
+  }
 
   // 游戏中途在设置里清空了密钥：设置面板开着时照常留在面板里改，关掉后同样落到接通说书人（开着直到点接通，不随打字闪走）
   if (!apiReady && !showSettings && !apiStepOpen) setApiStepOpen(true);

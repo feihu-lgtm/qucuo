@@ -67,9 +67,13 @@ export default async function mobileStartSettings({ page, game }) {
 
   await configureApi(page);
   await page.getByText("设置", { exact: true }).click();
+  // 首页进来的设置：墨晕铺满后由 CG 舞台接手，不渲染游戏画面；关掉回首页
+  await page.locator(".settings-stage .settings-root").waitFor();
   assert.equal(await page.getByText("立绘管理", { exact: true }).count(), 0);
+  assert.equal(await page.locator(".game-input").count(), 0);
   await page.getByText("× 关闭", { exact: true }).click();
-  await page.locator(".game-input").waitFor({ state: "visible" });
+  await page.getByText("开始游戏", { exact: true }).waitFor();
+  assert.equal(await page.locator(".game-input").count(), 0);
 
   await configureApi(page);
   await page.getByText("开始游戏", { exact: true }).waitFor();
