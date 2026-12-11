@@ -48,16 +48,25 @@ describe("SettingsPanel provider models", () => {
     expect(render({ apiType: "openai" }, "api")).not.toContain('id="vertex-model-preset"');
   });
 
-  it("keeps core API fields visible and collapses secondary settings by default", () => {
+  it("单调用 / 双调用常驻最前；密钥已配时主模型与其余各组都收起，进阶组标「开发中」", () => {
     const html = render({ provider: "deepseek", apiType: "openai", apiKey: "test-key", model: "deepseek-chat" }, "api");
+    expect(html.indexOf("先定说书的章法")).toBeLessThan(html.indexOf("说书人（主模型）"));
+    expect(html).toContain("说书人（主模型）");
+    expect(html).not.toContain('id="api-provider"');
+    expect(html).not.toContain('id="api-key"');
+    expect(html).not.toContain('id="api-temperature"');
+    for (const title of ["篇幅与超时", "生成参数", "配置管理"]) expect(html).toContain(title);
+    expect(html.match(/api-settings-group-badge">开发中</g)?.length).toBeGreaterThanOrEqual(4);
+    expect(html).toContain("以下诸项尚在打磨");
+  });
+
+  it("密钥还没填时主模型一组默认展开，核心字段可见", () => {
+    const html = render({ provider: "deepseek", apiType: "openai", apiKey: "", model: "deepseek-chat" }, "api");
     expect(html).toContain('id="api-provider"');
     expect(html).toContain('id="api-key"');
     expect(html).toContain('id="api-model"');
     expect(html).not.toContain('id="api-cors-proxy"');
     expect(html).not.toContain('id="api-temperature"');
-    expect(html).toContain("生成参数");
-    expect(html).toContain("篇幅与超时");
-    expect(html).toContain("配置管理");
   });
 
   it.each(["anthropic", "zhipu", "custom"])("主配置和小模型配置不渲染 CORS 选项：%s", (provider) => {

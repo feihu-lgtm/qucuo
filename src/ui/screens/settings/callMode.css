@@ -214,18 +214,34 @@
 @keyframes call-mode-badge-flow { from { background-position: 125% 0; } to { background-position: -125% 0; } }
 @keyframes call-mode-rise { from { opacity: 0; transform: translateY(-6px); } }
 
-/* 主模型配置的小节头，与「章法」同一套印签样式 */
-.api-tab-section-head {
+/* 折叠组：箭头随展开转向，正文自上浮现；「开发中」角签带一点朱砂 */
+.api-settings-group-caret { display: inline-block; margin-right: 6px; transition: transform 260ms var(--ease-out); }
+.api-settings-group[data-open] .api-settings-group-caret { transform: rotate(90deg); }
+.api-settings-group-body { animation: call-mode-rise 360ms var(--ease-out) both; }
+.api-settings-group-badge {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  color: color-mix(in srgb, var(--accent) 85%, var(--text));
+  font-size: var(--fs-2xs);
+  letter-spacing: 2px;
+  line-height: 1.6;
+}
+.dual-call-tune-toggle .api-settings-group-badge { margin-left: 8px; }
+.api-tab-dev-note {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 16px 0 8px;
+  gap: 8px;
+  margin: 16px 0 2px;
   padding-top: 12px;
   border-top: 1px solid var(--hairline);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
   color: var(--text-dim);
   letter-spacing: 1px;
+  line-height: var(--lh-snug);
 }
+.api-tab-dev-note .api-settings-group-badge { margin-left: 0; }
 .api-test-ok {
   margin-top: 6px;
   font-size: var(--fs-xs);

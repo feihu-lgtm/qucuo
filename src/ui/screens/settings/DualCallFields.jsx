@@ -40,6 +40,7 @@ export default function DualCallFields({
         <button type="button" className="dual-call-tune-toggle" aria-expanded={tuneOpen} onClick={() => setTuneOpen((v) => !v)}>
           <span className="dual-call-tune-caret" aria-hidden="true">▸</span>
           提取模型细调<span className="dual-call-tune-note">（未配小模型渠道时才用得上）</span>
+          <span className="api-settings-group-badge">开发中</span>
         </button>
         <div className="call-mode-reveal" data-open={tuneOpen ? "" : undefined} aria-hidden={!tuneOpen}>
           <div className="call-mode-reveal-inner" inert={!tuneOpen}>

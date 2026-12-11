@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   testConnection, listModels, hasApiCredentials, importVertexCredential, isDefaultEndpoint,
   migrateProvider, providerApiType, PROVIDERS, probeConnection, noticeFor,
@@ -30,6 +30,8 @@ export default function ApiTab({
   } = st;
 
   const providerId = migrateProvider(cfg).provider;
+  // 主模型这一组：密钥还没填时默认展开（不配好就没法开局），配好后默认收起
+  const [mainOpen, setMainOpen] = useState(() => !hasApiCredentials(cfg));
   const isVertex = providerId === "vertex";
 
   const handleClearMemory = async () => {
@@ -70,63 +72,65 @@ export default function ApiTab({
           onDetectSmallChannel={(c) => listModels(applySmallChannel(c, { ...c, smallChannel: { ...c.smallChannel, model: c.smallChannel?.model || "-" } }))} />
       </CallModeChooser>
 
-      <div className="api-tab-section-head">
-        <span className="call-mode-seal" aria-hidden="true">执笔</span>
-        <span>说书人（主模型）：选服务商，按其接口协议配置地址、密钥与模型</span>
+      <ApiSettingsGroup title="执笔 · 说书人（主模型）" expanded={mainOpen} onToggle={() => setMainOpen((v) => !v)}>
+
+        <ApiProviderSettings cfg={cfg} patch={patch} providers={PROVIDERS}
+          isDefaultEndpoint={isDefaultEndpoint} migrateProvider={migrateProvider} providerApiType={providerApiType}
+          importCredential={importVertexCredential} hasCredential={isVertex && hasApiCredentials(cfg)} />
+
+        {!isVertex && <><FieldLabel as="label" htmlFor="api-model" style={{ display: "block" }}>模型名称</FieldLabel>
+        <div style={{ display: "flex", gap: 6 }}>
+          <input id="api-model" list="provider-model-suggestions" className="ui-input" style={{ flex: 1 }} value={cfg.model} onChange={e => patch({ model: e.target.value })} placeholder="输入服务商要求的模型名称" />
+          <datalist id="provider-model-suggestions">
+            {(PROVIDERS[providerId]?.models || []).map(model => <option key={model} value={model} />)}
+          </datalist>
+          <Button variant="settings" style={{ whiteSpace: "nowrap", opacity: modelStatus === "loading" ? 0.5 : 1 }} onClick={modelStatus === "loading" ? undefined : () => handleDetectModels(null)}>
+            {modelStatus === "loading" && modelPickerTarget === null ? "检测中…" : "自动检测"}
+          </Button>
+        </div></>}
+        {!isVertex && (
+          <ModelPicker target={null} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
+            modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
+            onPick={m => { patch({ model: m }); setModelList(null); }} />
+        )}
+        {!isVertex && modelList && modelList.length === 0 && (
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--gold)", marginTop: 3 }}>接口未返回任何模型，请手动填写模型名称</div>
+        )}
+        <Panel variant="section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Button variant="settings" onClick={handleTest}>连接测试</Button>
+          {testStatus === "testing" && <span style={{ color: "var(--text-dim)" }}>测试中...</span>}
+        </Panel>
+        {testStatus === "ok" && (
+          <div data-testid="api-test-result" role="status" className="api-test-ok">{testMsg}</div>
+        )}
+        {testStatus === "error" && (
+          <div data-testid="api-test-result">
+            <FailureNotice lead="没接通：" notice={typeof testMsg === "string" ? { title: testMsg, steps: [] } : testMsg} />
+          </div>
+        )}
+      </ApiSettingsGroup>
+
+      <div className="api-tab-dev-note" role="note">
+        <span className="api-settings-group-badge">开发中</span>
+        以下诸项尚在打磨，未必尽合心意，亦不保处处无虞；寻常游玩，保持原样即可。
       </div>
 
-      <ApiProviderSettings cfg={cfg} patch={patch} providers={PROVIDERS}
-        isDefaultEndpoint={isDefaultEndpoint} migrateProvider={migrateProvider} providerApiType={providerApiType}
-        importCredential={importVertexCredential} hasCredential={isVertex && hasApiCredentials(cfg)} />
-
-      {!isVertex && <><FieldLabel as="label" htmlFor="api-model" style={{ display: "block" }}>模型名称</FieldLabel>
-      <div style={{ display: "flex", gap: 6 }}>
-        <input id="api-model" list="provider-model-suggestions" className="ui-input" style={{ flex: 1 }} value={cfg.model} onChange={e => patch({ model: e.target.value })} placeholder="输入服务商要求的模型名称" />
-        <datalist id="provider-model-suggestions">
-          {(PROVIDERS[providerId]?.models || []).map(model => <option key={model} value={model} />)}
-        </datalist>
-        <Button variant="settings" style={{ whiteSpace: "nowrap", opacity: modelStatus === "loading" ? 0.5 : 1 }} onClick={modelStatus === "loading" ? undefined : () => handleDetectModels(null)}>
-          {modelStatus === "loading" && modelPickerTarget === null ? "检测中…" : "自动检测"}
-        </Button>
-      </div></>}
-      {!isVertex && (
-        <ModelPicker target={null} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-          modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
-          onPick={m => { patch({ model: m }); setModelList(null); }} />
-      )}
-      {!isVertex && modelList && modelList.length === 0 && (
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--gold)", marginTop: 3 }}>接口未返回任何模型，请手动填写模型名称</div>
-      )}
-
-      <ApiSettingsGroup title="篇幅与超时" expanded={apiGroups.length}
+      <ApiSettingsGroup title="篇幅与超时" badge="开发中" expanded={apiGroups.length}
         onToggle={() => setApiGroups(groups => ({ ...groups, length: !groups.length }))}>
         <ApiLengthFields cfg={cfg} patch={patch} />
       </ApiSettingsGroup>
 
-      <ApiSettingsGroup title="生成参数" expanded={apiGroups.generation}
+      <ApiSettingsGroup title="生成参数" badge="开发中" expanded={apiGroups.generation}
         onToggle={() => setApiGroups(groups => ({ ...groups, generation: !groups.generation }))}>
         <ApiGenerationFields cfg={cfg} patch={patch} isVertex={isVertex}
           onClearMemory={handleClearMemory} memCount={memCount} />
       </ApiSettingsGroup>
 
-      <ApiSettingsGroup title="配置管理" expanded={apiGroups.profiles}
+      <ApiSettingsGroup title="配置管理" badge="开发中" expanded={apiGroups.profiles}
         onToggle={() => setApiGroups(groups => ({ ...groups, profiles: !groups.profiles }))}>
         <ApiProfilesFields cfg={cfg} setCfg={setCfg} cfgProfiles={cfgProfiles} setCfgProfiles={setCfgProfiles}
           cfgProfileName={cfgProfileName} setCfgProfileName={setCfgProfileName} />
       </ApiSettingsGroup>
-
-      <Panel variant="section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <Button variant="settings" onClick={handleTest}>连接测试</Button>
-        {testStatus === "testing" && <span style={{ color: "var(--text-dim)" }}>测试中...</span>}
-      </Panel>
-      {testStatus === "ok" && (
-        <div data-testid="api-test-result" role="status" className="api-test-ok">{testMsg}</div>
-      )}
-      {testStatus === "error" && (
-        <div data-testid="api-test-result">
-          <FailureNotice lead="没接通：" notice={typeof testMsg === "string" ? { title: testMsg, steps: [] } : testMsg} />
-        </div>
-      )}
     </div>
   );
 }

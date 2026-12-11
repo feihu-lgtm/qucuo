@@ -151,6 +151,9 @@ export default async function mobileStartSettings({ page, game }) {
     await topMenu.getByText("设置", { exact: true }).click();
   }
   await page.getByText("API 配置", { exact: true }).click();
+  // 主模型配置收在折叠组里（密钥已填时默认收起）
+  const mainGroup = page.getByRole("button", { name: /说书人（主模型）/ });
+  if (await mainGroup.getAttribute("aria-expanded") !== "true") await mainGroup.click();
   assert.equal(await page.locator("#api-temperature").isVisible().catch(() => false), false);
   await page.getByRole("button", { name: /生成参数/ }).click();
   await page.locator("#api-temperature").waitFor({ state: "visible" });
