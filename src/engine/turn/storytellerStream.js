@@ -4,7 +4,7 @@
 // 纯函数式工厂，禁 Date.now/Math.random。
 
 const ANCHOR_RE = /⟦(F\d+_\d+)⟧/g;
-const SEAL_MARK = "\n---SEAL---";
+const SEAL_MARK = "---SEAL---";
 // 锚点/SEAL 标记可能跨 chunk 到达：尾部保留 HOLD 字不复查，防半截标记上屏。
 // V1：⟦⟧ 内部标记最长 60 字内容+双括号，跨 chunk 半截标记至少需保留 62 字不复查，
 // 否则 ⟦PROGRESS_CULTIVATION·...⟧ 一类长标记会截半裸泄公屏。
@@ -51,13 +51,14 @@ export function createStorytellerStream({ onScreen } = {}) {
         pending = "";
         break;
       }
-      const sealAt = pending.indexOf(SEAL_MARK);
+      const atStart = !screenText && pending.startsWith(SEAL_MARK);
+      const sealAt = atStart ? 0 : pending.indexOf(`\n${SEAL_MARK}`);
       if (sealAt !== -1) {
         // 标记前的正文剥锚上屏（SEAL 前的 \n 不显示），随后冻结屏幕
         const before = pending.slice(0, sealAt);
         emit(stripAnchors(before));
         sealed = true;
-        pending = pending.slice(sealAt + SEAL_MARK.length);
+        pending = pending.slice(sealAt + SEAL_MARK.length + (atStart ? 0 : 1));
         continue;
       }
       // 没找到完整 SEAL：可能是半截标记压在尾部。终审安全区 = 全长减 HOLD。

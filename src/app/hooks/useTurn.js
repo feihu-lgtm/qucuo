@@ -15,7 +15,8 @@ import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js
 import { createTurnStaleCheck } from "./useUndo.js";
 import { resolveInnerBlockedSummary, showOuterNoExitNotice } from "./blockedMovementNotice.js";
 import { classifyActCommand } from "../../engine/commands/index.js";
-import { routeAutoInput, findLookTargetsInText } from "../../domain/rules/input/compositeInput.js";
+import { routeAutoInput } from "../../domain/rules/input/compositeInput.js";
+import { getPresentNpcs } from "../../domain/rules/state/fields.js";
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
 import { captureSnapshot, playTurn } from "../../engine/playTurn.js";
@@ -101,7 +102,7 @@ export function useTurn({
       // 自动处理，只有 whisper/pigeon 保持原有语义。
       const nakedSubmit = !extraReplies?.length && !Object.values(opts).some(Boolean);
       if (nakedSubmit && (interactMode === "action" || interactMode === "talk")) {
-        const route = routeAutoInput(commandText, gameStore.getState().room?.npcs);
+        const route = routeAutoInput(commandText, getPresentNpcs(gameStore.getState()));
         if (route.kind === "lookNpc") {
           setInput("");
           setCmdHistory(p => [commandText, ...p].slice(0, 50));
@@ -123,6 +124,8 @@ export function useTurn({
       setInput("");
       return dispatchCommand(commandId, () => actRef.current(rawCmd, extraReplies, { ...opts, schedulerManaged: true }), { displayText: opts.displayCmd || commandText });
     }
+    // 排队时别的动作可能已结算本阶段，或让交付条件失效。
+    if (opts.questPanelStage && !opts.questPanelStage.isCurrent()) return { ok: false, stale: true };
     const cmd = rawCmd.trim(), isStale = createTurnStaleCheck(turnGenerationRef);
     const effMode = opts.talk ? "talk" : (opts.forceAction ? "action" : interactMode);
     const parent = getTurnContext() || opts.turn;
@@ -229,10 +232,12 @@ export function useTurn({
 
     // ── 第一段：意图识别 + 前置裁决（本地命令/META/路由/移动/采集）──
     const resolved = await resolveIntent(cmd, env);
+    if (isStale()) return;
     // proceed:false 多为本地瞬时动作（内层移动/本地命令）——状态已落且属成功，
     // 撤销点 install 进槽（与 deferred 前旧口径一致）；纯拒止无账可撤，装点亦无害。
     if (!resolved.proceed) { undoHandle?.install?.(); summary = resolved.summary; return; }
     const { isTalk, isSettle } = resolved.plan;
+    if (resolved.plan.lookedNpc) applyLocal(lookNpc(gameStore.getState(), resolved.plan.lookedNpc), "npc.lookNpc");
 
     // 复合句里点到名的「看X」段：行动回合照常跑，同轮插系统端详卡+后台
     // 补写（免费，同 lookNpcInBackground 路径），不写进行动配额。

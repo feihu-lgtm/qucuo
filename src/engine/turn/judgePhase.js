@@ -45,6 +45,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
   // 降级安全：intake 调用失败/不合形制一律空听意单，判官照常签发（多半空事实），
   // 主叙事拿不到锚点任务时退化为普通正文，锚点剥离/尾章校对全是 no-op。
   let judgeVerdict = null;
+  const hasResolvedIntent = !!(ctx.lookedNpc || opts.questPanelStage);
   // 闸门：① 单调用 JSON 模式的输出契约是纯 JSON，锚点+SEAL 的散文指令会让模型
   // 丢 JSON 骨架，故只在双调用叙事（extractionEnabled）模式激活；
   // ② settle 回合（赠礼/赔罪/求教等）状态在进叙事前已由 feature 层硬结算落账
@@ -80,6 +81,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
 
   const intimacyGateInfoOut = { info: null };
   const runIntimacyGate = (actsOrNull, aiVerdict, roster = null) => {
+    if (hasResolvedIntent) return null;
     // ══ D8 亲密门禁 runner：actsOrNull 为 null 表示 intake 未跑（单调用/管线外）→正则兜底。
       // 拦截逻辑与 V5 前相同只换判意来源——拒：固定性格化拒词+扣好感+中止管线；
       // 过：标已亲密+门槛行注入判官 notes 随定案单进主叙事；凭卡强开落 ticket 待焚。
@@ -240,6 +242,10 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           }],
           proposals: [],
         };
+      } else if (hasResolvedIntent) {
+        // 端详无硬动作；面板任务由任务规则在叙事成功后结算，判官不另签任务旗或交付。
+        intakeResult = { read: "", refIds: [], actions: [], proposals: [] };
+        trace("前哨听意", "skip", ctx.lookedNpc ? "已确认单一在场人物端详" : "任务面板已裁阶段");
       } else if (shouldSkipIntakeForTalk(isTalk, questCandidates) && !hasHostileHint(cmd)) {
         const soleTalkTarget = deps.talkTarget || (visibleNpcs.length === 1 ? visibleNpcs[0]?.name || "" : "");
         intakeResult = synthesizeTalkIntake(cmd, deps.talkTarget, soleTalkTarget);

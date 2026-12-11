@@ -48,15 +48,16 @@ const LOOK_WORDS = "(?:看|看看|打量|端详|观察|细看|查看)";
 
 // 整句纯「看X」：一个看字加一个在场人物名、没有别的行动尾巴。
 // 比 classifyIntent 的 LOOK 宽松——不要求"看"和名字之间有空格（"看铁伯"也算）。
-export function matchWholeLook(raw, npcs = []) {
+export function matchWholeLook(raw, npcs = [], { allowId = false } = {}) {
   const s = String(raw || "").trim();
   if (!s) return null;
-  for (const npc of npcs) {
-    if (!npc?.name) continue;
-    const re = new RegExp(`^(?:${LOOK_WORDS}|look|l)\\s*${escapeRe(npc.name)}[，,。.！!？?]*$`, "i");
-    if (re.test(s)) return npc;
-  }
-  return null;
+  const matches = npcs.filter((npc) => {
+    if (!npc?.name) return false;
+    const name = new RegExp(`^(?:${LOOK_WORDS}|look|l)\\s*${escapeRe(npc.name)}[，,。.！!？?]*$`, "i");
+    if (name.test(s)) return true;
+    return allowId && npc.id && new RegExp(`^(?:look|l)\\s+${escapeRe(npc.id)}[。.!！]*$`, "i").test(s);
+  });
+  return matches.length === 1 ? matches[0] : null;
 }
 
 // 句子里被"看/打量/端详"点到名的在场人物——行动回合里这些段照常触发

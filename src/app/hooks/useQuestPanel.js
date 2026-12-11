@@ -8,11 +8,12 @@ import { forceAdvanceQuest as forceAdvanceQuestFeature, playLocalQuestStage } fr
 import { buildQuestFoe } from "../../features/quest/combatChoice.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
-import { getCurrentStage, isQuestChoiceOpen } from "../../domain/rules/quests/questEngine.js";
+import { getCurrentStage, isQuestChoiceOpen, isQuestGateOpen } from "../../domain/rules/quests/questEngine.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { isAtQuestPlace } from "../../domain/rules/quests/questPlace.js";
 import { questAdvanceBlocker, questNotYetReason } from "../../domain/rules/quests/legworkGate.js";
 import { nextStageHintLine } from "../../domain/rules/quests/stageBrief.js";
-import { narrateBeat } from "./narrativeBeat.js";
+import { narrateBeat, UNDO_CLEARED_TEXT } from "./narrativeBeat.js";
 import { choiceDisplayLabel } from "../../domain/rules/quests/immersionText.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { currentTurnContext } from "./useUndo.js";
@@ -36,6 +37,79 @@ function recordPersuasionTranscript({ addLog, setConvo }, active, result) {
     ...(Array.isArray(prev) ? prev : []),
     { role: "assistant", kind: "persuasion", npcName, outcome: result?.outcome || "leave", content: `[说服·${npcName}]\n${transcript}` },
   ]);
+}
+
+function panelStageReady(state, quest, stage, flag) {
+  const progress = state.questProgress?.[quest.id];
+  if (progress && progress.status !== "active") return false;
+  if ((progress ? getCurrentStage(quest, progress) : quest.stages?.[0]) !== stage) return false;
+  if (!flag || (state.flags || []).includes(flag)) return false;
+  if (!isQuestGateOpen(quest, state.questProgress, state.flags, state.varTree, state.time, state.char)) return false;
+  const { district, inner } = stage.requireLocation || {};
+  if ((district && state.room?.name !== district) || (inner && state.innerRoomName !== inner)) return false;
+  const choice = stage.choices?.find((entry) => entry.flag === flag);
+  if (choice && !isQuestChoiceOpen(choice, state)) return false;
+  if (questAdvanceBlocker(state, quest, stage, flag)) return false;
+  if (!stage.requireLocation && !stage.deliver) {
+    const { room, innerRoomName } = state;
+    if (quest.giver && !room?.npcs?.some((npc) => npc.name === quest.giver
+      && isNpcVisibleInInnerRoom(room.name, innerRoomName, npc))) return false;
+    if (!quest.giver && stage.at && !isAtQuestPlace(stage.at, room?.name, innerRoomName)) return false;
+  }
+  return true;
+}
+
+const pendingPanelQuests = new Map();
+
+async function withPendingPanelQuest(questId, run) {
+  const epoch = getGameEpoch();
+  if (pendingPanelQuests.get(questId) === epoch) return;
+  pendingPanelQuests.set(questId, epoch);
+  try {
+    return await run();
+  } finally {
+    if (pendingPanelQuests.get(questId) === epoch) pendingPanelQuests.delete(questId);
+  }
+}
+
+// 面板已挑好阶段和分支。标题只供显示，旗、交付件和奖励仍由任务规则落账。
+async function narratePanelStage({ act, addLog, captureUndo, forceAdvanceQuest, isCancelled },
+  { quest, stage, flag, choice, forcedEvent, recipient }) {
+  const state = gameStore.getState();
+  const notYet = (current) => addLog([{ t: "sys", text: questNotYetReason(current, quest, stage, flag) }]);
+  if (!panelStageReady(state, quest, stage, flag)) { notYet(state); return false; }
+  const undo = (captureUndo.deferred || captureUndo)();
+  let advanced = false;
+  try {
+    const result = await act(`❢ ${quest.title}${choice ? `：${choiceDisplayLabel(choice)}` : ""}`, [], {
+      questPanelStage: {
+        questId: quest.id, stageId: stage.id, flag,
+        isCurrent: () => !isCancelled() && panelStageReady(gameStore.getState(), quest, stage, flag),
+      },
+      forcedEvent,
+      forcedEventNpc: recipient,
+      forceAction: true,
+      keepUndo: true,
+      deliveredItems: stage.deliver ? [stage.deliver.item] : undefined,
+    });
+    if (isCancelled() || result?.stale) return false;
+    if (!result?.ok || result.narrated === false) {
+      addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
+      return false;
+    }
+    const current = gameStore.getState();
+    if ((current.flags || []).includes(flag)) return false;
+    if (!panelStageReady(current, quest, stage, flag) || !forceAdvanceQuest(quest, flag, { skipCaptureUndo: true })) {
+      notYet(current);
+      return false;
+    }
+    advanced = true;
+    if (undo?.install?.({ isolate: true }) === "cleared") addLog([{ t: "sys", text: UNDO_CLEARED_TEXT }]);
+    return true;
+  } finally {
+    if (!advanced) undo?.discard?.();
+    undo?.release?.();
+  }
 }
 
 export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, setChar, setConvo, forceAdvanceQuest, addLog, getActivePersuasion }, active, result) {
@@ -86,7 +160,7 @@ export function settlePersuasion({ setActivePersuasion, setPersuasionProgress, s
 }
 
 export function runQuestChoice(ctx, entry, choice) {
-  return applyResult(null, () => resolveQuestChoice(ctx, entry, choice), { feature: "quest.choose" });
+  return applyResult(null, () => withPendingPanelQuest(entry.quest.id, () => resolveQuestChoice(ctx, entry, choice)), { feature: "quest.choose" });
 }
 
 export async function resolveQuestChoice({
@@ -105,9 +179,8 @@ export async function resolveQuestChoice({
     const state = gameStore.getState();
     choice = getLocalQuestStage(quest, state)?.choices?.find((entry) => entry.flag === pickedChoice.flag);
     if (!choice || !isQuestChoiceOpen(choice, state)) return;
-    if (choice.resolve !== "combat") return narrateLocalStage({ act, addLog, captureUndo }, quest, choice);
+    if (choice.resolve !== "combat") return narrateLocalStage({ act, addLog, captureUndo }, quest, choice, stage);
   }
-  captureUndo();
   // 复命闸在所有分支（combat/persuade/script/auto）之前——带 collect/deliver 的
   // choices 段，物没到手或人不在跟前，任何分支按钮都不该生效。
   const earlyState = gameStore.getState();
@@ -124,6 +197,7 @@ export async function resolveQuestChoice({
   const resolve = choice.resolve || "auto";
 
   if (resolve === "combat" && choice.combatNpc) {
+    captureUndo();
     addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choiceDisplayLabel(choice)}` }]);
     const scene = await narratePreBattle({ addLog, ask, canAsk, isCancelled }, quest, stage, choice);
     if (scene === "cancelled") return; // 停止或切档：不写兜底、不挂分支、不开打
@@ -143,25 +217,18 @@ export async function resolveQuestChoice({
   }
 
   if (resolve === "talk" && choice.persuade) {
+    captureUndo();
     addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choiceDisplayLabel(choice)}` }]);
     setActivePersuasion({ persuade: choice.persuade, questId: quest.id, flag: choice.flag });
     return;
   }
 
-  const choiceActResult = await act(`❢ ${quest.title}：${choiceDisplayLabel(choice)}`, [], { forcedEvent: `${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choiceDisplayLabel(choice)}）`, forcedEventNpc: choice.deliverTo || quest.giver, keepUndo: true });
-  if (!choiceActResult?.ok || choiceActResult.narrated === false) {
-    addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，等天时好转再试。` }]);
-    return;
-  }
-  // 若本轮 act 内的判官/规则已写入该 flag 并推进了这一步，不再重复报错「还没到时候」。
-  if ((gameStore.getState().flags || []).includes(choice.flag)) return;
-  const choiceAdvanced = forceAdvanceQuest(quest, choice.flag, { skipCaptureUndo: true });
-  if (!choiceAdvanced) {
-    const latest = gameStore.getState();
-    const curStage = latest.questProgress?.[quest.id] ? getCurrentStage(quest, latest.questProgress[quest.id]) : stage;
-    addLog([{ t: "sys", text: questNotYetReason(latest, quest, curStage || stage, choice.flag) }]);
-    return;
-  }
+  const choiceAdvanced = await narratePanelStage({ act, addLog, captureUndo, forceAdvanceQuest, isCancelled }, {
+    quest, stage, flag: choice.flag, choice,
+    forcedEvent: `${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choiceDisplayLabel(choice)}）`,
+    recipient: choice.deliverTo || stage.deliver?.to || quest.giver,
+  });
+  if (isCancelled() || !choiceAdvanced) return;
   const nextHint = nextStageHintLine(quest, gameStore.getState().questProgress?.[quest.id]);
   addLog([
     { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choiceDisplayLabel(choice)}` },
@@ -229,19 +296,39 @@ export async function narratePreBattle({ addLog, ask = askStoryteller, canAsk = 
 // 本地任务同守「叙事先行」：系统先裁决能否推进，预制 narration/description
 // 只作提示词交 AI 写正文；AI 没写成就不推进不发奖，写成后按最新状态重裁再落账。
 // 编排走公共通道 narrativeBeat.narrateBeat——与地宫/节日/风月同一套，不另起炉灶。
-export async function narrateLocalStage({ act, addLog, captureUndo }, quest, choice) {
+export async function narrateLocalStage({ act, addLog, captureUndo }, quest, choice, expectedStage) {
+  const epoch = getGameEpoch();
+  const trace = currentTurnContext();
+  const isCancelled = () => !!trace?.cancelled || isGameEpochStale(epoch);
   const stage = getLocalQuestStage(quest, gameStore.getState());
+  if (stage && expectedStage && stage !== expectedStage) return;
   const delivery = stage?.deliver;
   return narrateBeat({
     addLog,
     captureUndo,
-    adjudicate: () => playLocalQuestStage(gameStore.getState(), quest, choice?.label),
-    narrate: (pre) => act(`❢ ${quest.title}${choice ? `：${choiceDisplayLabel(choice)}` : ""}`, [], {
-      forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choiceDisplayLabel(choice)}）` : pre.narrationPrompt,
-      forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
-      keepUndo: true,
-      deliveredItems: delivery ? [delivery.item] : undefined,
-    }),
+    adjudicate: () => {
+      const current = gameStore.getState();
+      if (getLocalQuestStage(quest, current) !== stage) return { changes: {} };
+      return playLocalQuestStage(current, quest, choice?.label);
+    },
+    narrate: async (pre) => {
+      const result = await act(`❢ ${quest.title}${choice ? `：${choiceDisplayLabel(choice)}` : ""}`, [], {
+        questPanelStage: {
+          questId: quest.id, stageId: stage.id, flag: choice?.flag ?? stage.completionFlag,
+          isCurrent: () => {
+            const current = gameStore.getState();
+            return !isCancelled() && getLocalQuestStage(quest, current) === stage
+              && Object.keys(playLocalQuestStage(current, quest, choice?.label).changes || {}).length > 0;
+          },
+        },
+        forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choiceDisplayLabel(choice)}）` : pre.narrationPrompt,
+        forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
+        forceAction: true,
+        keepUndo: true,
+        deliveredItems: delivery ? [delivery.item] : undefined,
+      });
+      return isCancelled() || result?.stale ? { drop: true } : result;
+    },
     failText: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。`,
     notYetText: questNotYetReason(gameStore.getState(), quest, stage, choice?.flag),
   });
@@ -249,8 +336,12 @@ export async function narrateLocalStage({ act, addLog, captureUndo }, quest, cho
 
 // triggerQuestFromPanel 的主体（模块级，可直测）：叙事未落地不推进不发奖。
 export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, forceAdvanceQuest }, entry) {
+    const epoch = getGameEpoch();
+    const trace = currentTurnContext();
+    const isCancelled = () => !!trace?.cancelled || isGameEpochStale(epoch);
     const { quest, stage, isNewlyGiven } = entry;
-    if (quest.localOnly) return narrateLocalStage({ act, addLog, captureUndo }, quest, null);
+    if (stage.choices?.length || quest.hintOnly) return;
+    if (quest.localOnly) return narrateLocalStage({ act, addLog, captureUndo }, quest, null, stage);
     // 收件人在场而发布人不在 = 玩家站在交付点上——叙事/台词都应该写交付，
     // 不是又去问发布人（村2 在老孙饭馆点 ❢ 曾让旁白演才旦的戏）。
     const stateNow = gameStore.getState();
@@ -292,37 +383,18 @@ export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, force
     // 叙事先行：AI 写成了才推进发奖——此前先置旗发奖再请 AI 写，天机暂阻时
     // 任务已推进、剧情文字永久丢失、「本轮未计入」与事实不符（用户实证 4 点 2 丢）。
     // undo 快照在叙事前捕获——act 走 keepUndo 不自捕，回滚点是点 ❢ 之前。
-    captureUndo();
-    const actResult = await act(
-      `❢ ${quest.title}`,
-      [],
+    const advanced = await narratePanelStage({ act, addLog, captureUndo, forceAdvanceQuest, isCancelled },
       {
+        quest, stage, flag: targetFlag,
         // forcedEvent 必须带上 stage.description——交付戏的主体（巴桑讲税赋
         // 旧事）就在阶段描写里，只写"亲手交给"会把故事主体弄丢。
         forcedEvent: atRecipient
           ? `${stage.description}（玩家亲手把「${delivery.item}」交给${delivery.to}）`
           : stage.description,
-        forcedEventNpc: atRecipient ? delivery.to : quest.giver,
-        keepUndo: true,
-        // 交付件本轮已由 forceAdvanceQuest 结算——叙事回执的 items_rm 不得
-        // 再扣一次（重复扣件、或把剧情还回的 keep 件误删）。
-        deliveredItems: delivery ? [delivery.item] : undefined,
+        recipient: delivery?.to || quest.giver,
       },
     );
-    if (!actResult?.ok || actResult.narrated === false) {
-      addLog([{ t: "sys", text: `  天机暂阻——「${quest.title}」这一步没有推进，东西还在身上，等天时好转再试。` }]);
-      return;
-    }
-    // 若本轮 act 内判官已经 ADVANCE_QUEST 落旗并由 questFlagRule 推进了本步，直接视为已推进，
-    // 不再重复调用 forceAdvanceQuest 失败后误报「这一步还没到时候」。
-    if (targetFlag && (gameStore.getState().flags || []).includes(targetFlag)) return;
-    const advanced = forceAdvanceQuest(quest, targetFlag, { skipCaptureUndo: true });
-    if (!advanced) {
-      const latest = gameStore.getState();
-      const curStage = latest.questProgress?.[quest.id] ? getCurrentStage(quest, latest.questProgress[quest.id]) : stage;
-      addLog([{ t: "sys", text: questNotYetReason(latest, quest, curStage || stage, targetFlag) }]);
-      return;
-    }
+    if (isCancelled() || !advanced) return;
     const nextHint = nextStageHintLine(quest, gameStore.getState().questProgress?.[quest.id]);
     addLog([
       { t: "quest", text: `  ❖ ${entry.isNewlyGiven ? "任务开启" : "任务推进"} 「${quest.title}」` },
@@ -344,7 +416,9 @@ export function useQuestPanel({
     return true;
   }, [captureUndo]);
 
-  const triggerQuestFromPanel = useCallback((entry) => applyResult(featureCtx(), () => execQuestTrigger({ act, apiCfg, addLog, captureUndo, forceAdvanceQuest }, entry), { feature: "quest.trigger" }), [act, apiCfg, forceAdvanceQuest, addLog, captureUndo]);
+  const triggerQuestFromPanel = useCallback((entry) => applyResult(featureCtx(), () =>
+    withPendingPanelQuest(entry.quest.id, () => execQuestTrigger({ act, apiCfg, addLog, captureUndo, forceAdvanceQuest }, entry)),
+  { feature: "quest.trigger" }), [act, apiCfg, forceAdvanceQuest, addLog, captureUndo]);
 
   const triggerQuestChoice = useCallback((entry, choice) => runQuestChoice({
     act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc,

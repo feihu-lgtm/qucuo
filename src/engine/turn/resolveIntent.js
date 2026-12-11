@@ -8,7 +8,7 @@
 // 分层注记：app/store/infra 的依赖一律经 env.io/env.refs 注入，本文件不反向 import。
 
 import { classifyIntent, INTENT, isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
-import { buildCompositeNote, findLookTargetsInText } from "../../domain/rules/input/compositeInput.js";
+import { buildCompositeNote, findLookTargetsInText, matchWholeLook } from "../../domain/rules/input/compositeInput.js";
 import { atCmdLine, atTargetOf } from "../../domain/rules/input/atCmdLine.js";
 import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, resolveIntimateTarget } from "../../domain/rules/npc/intimacy.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
@@ -69,6 +69,11 @@ export async function resolveIntent(cmd, env) {
   // 地宫共屏自由叙事（主输入栏在地宫内、确定性路由未命中）：人在地宫房间里，外城的本地看房、大地图移动、
   // 路遇抉择、采集、外城人物端详一律不接，只带 forcedEvent 进 AI 回合（Review 修：look/方向串台外城）。
   const inDungeon = !!opts.dungeonScene;
+  const visibleLookNpcs = isTalk || inDungeon ? [] : (room?.npcs || [])
+    .filter((npc) => npc?.name && isNpcVisibleInInnerRoom(room.name, innerRoomName, npc));
+  const lookedNpc = !isSettle && !opts.forcedEvent && !opts.intentPlan && !opts.forceLayer
+    ? matchWholeLook(cmd, visibleLookNpcs, { allowId: true }) : null;
+  const pureLook = lookedNpc && (!opts.targetHint || opts.targetHint === lookedNpc.name) ? lookedNpc : null;
 
   traceStep(_trace, "意图分类", "pass", `模式=${isTalk ? "对话" : "行动"} · 意图=${intent?.label || intent || "未知"}`);
 
@@ -97,7 +102,7 @@ export async function resolveIntent(cmd, env) {
     } else if (!fresh) {
       clearRoadEventPending();
     }
-    const choiceKey = (!leftDistrict && fresh) ? matchRoadEventChoice(pendingRoad.roll, cmd) : null;
+    const choiceKey = (!leftDistrict && fresh && !opts.questPanelStage) ? matchRoadEventChoice(pendingRoad.roll, cmd) : null;
     if (choiceKey) {
       clearRoadEventPending();
       turnMonitor.activate(_trace);
@@ -184,9 +189,10 @@ export async function resolveIntent(cmd, env) {
   }
   // 行动识别路由接管（多步计划/确认挂起）：命中即本轮结束。
   // 路由函数签名不收 pending；它内部对 intentPendingStore 的读写属跨界引用（见 PR 标注）。
-  if (!isTalk && !isSettle && await intentRouterRef?.current?.(cmd, { _trace, opts })) {
+  if (!isTalk && !isSettle && !pureLook && !opts.questPanelStage && await intentRouterRef?.current?.(cmd, { _trace, opts })) {
     return { proceed: false };
   }
+  if (env.isStale?.()) return { proceed: false };
 
   // 指令显示：默认显示 `> ${cmd}`；但某些内部指令（如战斗结算发给AI写战报的
   if (!opts.silentCmd) {
@@ -396,7 +402,8 @@ export async function resolveIntent(cmd, env) {
   // 从地上抹去——「采没采到」不交给 AI 决定。推进则由背包变化触发的
   // alreadySatisfiedCollectRule 接管（采齐才推进）。
   let collectNote = "";
-  const collectHit = inDungeon ? null : judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, inv });
+  const collectHit = inDungeon || opts.questPanelStage || pureLook ? null
+    : judgeCollect({ isTalk, cmd, room, innerRoomName, questProgress, inv });
   if (collectHit) {
     withTurnContext(_trace, () => {
       setInv(v => [...v, collectHit.gained]);
@@ -410,15 +417,16 @@ export async function resolveIntent(cmd, env) {
   // LOOK 轮只写"看见什么"：有人正在动手或场上有进行中的事时，模型爱把
   // 查看当成新的一回合续写打斗/事件。这里钉死：本轮只描述被看对象的现状，
   // 谁都不再出手、不推进任何进行中的事。
-  if (!isTalk && intent.code === "LOOK") {
+  if (pureLook || (!isTalk && !inDungeon && isRoomLookCommand(cmd))) {
     collectNote += `\n[系统裁决：本轮仅是查看/端详，只描述被看对象此刻的所见现状（场景则写眼前所见，目标则写其容貌装束、气色伤势、当下举止）。任何人都不出手、不推进或续写进行中的打斗与事件，除认出在场人物外无其他状态变化。]`;
+    if (pureLook) collectNote += `\n[本轮只端详在场人物「${pureLook.name}」。]`;
   }
 
   // WO-16C-snow：自由文本「给雪豹挠痒/喂雪豹吃肉」确定性替代层——
   // 双调用判官链里旧提取断档，改由系统在叙事前经统一边界落定（否定/假设/
   // 询问不误触发、无肉不触发、flag 已有不重复），prompt 只接"已结算"说明。
   let snowSettled = false;
-  if (!isSettle && (!isTalk || talkTarget === "雪豹")) {
+  if (!isSettle && !opts.questPanelStage && !pureLook && (!isTalk || talkTarget === "雪豹")) {
     const snowHit = resolveSnowInteraction({
       questProgress, flags, inv, room, innerRoomName, char, focus: talkTarget || activeTarget,
     }, cmd);
@@ -432,7 +440,7 @@ export async function resolveIntent(cmd, env) {
   // 复合句（括号/多断句）：段标注透传给模型 + 硬行动配额一句一个；
   // 点到名的「看X」段在行动回合里照常插系统端详卡（由 useTurn 消费 lookNpcs）。
   if (!isTalk) collectNote += buildCompositeNote(cmd);
-  const lookNpcs = isTalk || inDungeon ? [] : findLookTargetsInText(cmd, room?.npcs).slice(0, 3);
+  const lookNpcs = pureLook ? [] : findLookTargetsInText(cmd, visibleLookNpcs).slice(0, 3);
 
   const activeGroundItemForTurn = env.state.activeGroundItem
     && collectHit?.item !== env.state.activeGroundItem
@@ -445,7 +453,7 @@ export async function resolveIntent(cmd, env) {
     plan: {
       intent, isTalk, isSettle, movingDir, lockedDestName, destinationLock,
       collectNote: collectNote + (opts.intentPlanNote || ""),
-      encounterToDescribe, roadRoll, activeGroundItemForTurn, lookNpcs, snowSettled,
+      encounterToDescribe, roadRoll, activeGroundItemForTurn, lookNpcs, lookedNpc: pureLook, snowSettled,
       // WO-06：只读 plan 字段直传 TurnEnvelope（原跨层 ref 透传）
       pendDir, outerDepart, pickupJudgment, collectGranted,
     },
