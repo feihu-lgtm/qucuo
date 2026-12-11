@@ -71,16 +71,16 @@ describe("进提示词，不进正文", () => {
   it("dungeon.beat 提示词带上笔料、忌讳、同伴、写法要点与按时刻的篇幅", async () => {
     let beat = null;
     await narrateDungeonScene({
-      kind: "room_enter", facts: "玩家走进明王石室", mapRun: RUN, addLog: () => {}, companionName: "雪豹",
+      kind: "scene", moment: "look", facts: "玩家细看明王石室", mapRun: RUN, addLog: () => {}, companionName: "雪豹",
       narrateOverride: async (b) => { beat = b; return { ok: true, text: "正文" }; },
     });
-    expect(beat).toMatchObject({ moment: "room", roomKind: "boss", companionName: "雪豹" });
+    expect(beat).toMatchObject({ moment: "look", roomKind: "boss", companionName: "雪豹" });
     const user = getPromptDef("block", "dungeon.beat.user").text({ beat });
     expect(user).toContain("随行同伴：雪豹");
     expect(user).toMatch(/笔料：气味酥油/);
     expect(user).toContain("忌讳：不写神佛显灵");
     expect(user).toContain(`· ${ROOM_KIND_CUES.boss}`);
-    expect(user.trim().split("\n").at(-1)).toBe("请写玩家踏进这间房所见所闻，两到三句，不超过 110 字。");
+    expect(user.trim().split("\n").at(-1)).toBe("请写玩家停下脚步细看这间房，两到三句，不超过 110 字。");
     expect(getPromptDef("block", "dungeon.beat.sys").text()).toContain("篇幅照任务里给的");
   });
 
@@ -92,11 +92,11 @@ describe("进提示词，不进正文", () => {
   it("AI 写不出：日志只落系统事实摘要，写法与笔料一个字都不落", async () => {
     const addLog = vi.fn();
     await narrateDungeonScene({
-      kind: "room_enter", facts: "玩家走进明王石室", mapRun: RUN, addLog, moment: "enter",
+      kind: "scene", moment: "look", facts: "玩家细看明王石室", mapRun: RUN, addLog,
       narrateOverride: async () => ({ ok: false }),
     });
     const text = addLog.mock.calls.flat(2).map((l) => l.text).join("\n");
-    expect(text).toBe("  【地宫】玩家走进明王石室");
-    expect(text).not.toMatch(/酥油|先写人后写房|跨进地宫/);
+    expect(text).toBe("  【地宫】玩家细看明王石室");
+    expect(text).not.toMatch(/酥油|先写人后写房|停下脚步/);
   });
 });
