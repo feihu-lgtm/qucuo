@@ -189,18 +189,27 @@ export function normalizeGeminiBase(endpoint) {
   return url + "/v1beta/models";
 }
 
+// Gemini / Vertex 的 maxOutputTokens 上限是 65537（不含），超过整条请求直接 400。
+// 自定义 OpenAI 兼容渠道常接到 Gemini 上，所以这条硬上限对所有供应商都生效。
+export const MAX_TOKENS_HARD_CAP = 65536;
+
+function clampToHardCap(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(1, Math.min(n, MAX_TOKENS_HARD_CAP)) : value;
+}
+
 export function clampMaxTokensForProvider(maxTokens, cfg, provider = PROVIDERS[cfg?.provider] || PROVIDERS.custom) {
   if (provider.id === "qwen") {
     const override = Number(cfg.qwenMaxTokens);
     const cap = override > 0 ? Math.min(override, provider.maxTokensCap) : QWEN_MAX_TOKENS_CAP;
     const requested = Number(maxTokens);
-    return Math.max(1, Math.min(Number.isFinite(requested) ? requested : cap, cap));
+    return clampToHardCap(Math.max(1, Math.min(Number.isFinite(requested) ? requested : cap, cap)));
   }
   if (provider.id === "vertex") return Math.min(maxTokens ?? 65535, 65535);
   const modelCap = provider.id === "minimax" && cfg.model === "M2-her" ? 2048 : provider.maxTokensCap;
-  if (modelCap == null) return maxTokens;
+  if (modelCap == null) return clampToHardCap(maxTokens);
   const requested = Number(maxTokens);
-  return Math.max(1, Math.min(Number.isFinite(requested) ? requested : modelCap, modelCap));
+  return clampToHardCap(Math.max(1, Math.min(Number.isFinite(requested) ? requested : modelCap, modelCap)));
 }
 
 function thinkingEffort(cfg) {

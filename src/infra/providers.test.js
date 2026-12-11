@@ -3,7 +3,7 @@ import { API_TYPES, callModel, callModelStream, defaultConfig, listModels, testC
 import { classifyError } from "../utils/apiErrors.js";
 import { buildVertexEndpoint, vertexReasoningEffort } from "./vertexAdc.js";
 import {
-  geminiMinThinkingLevel, isDefaultEndpoint, migrateProvider, providerApiType, PROVIDERS,
+  geminiMinThinkingLevel, isDefaultEndpoint, MAX_TOKENS_HARD_CAP, migrateProvider, providerApiType, PROVIDERS,
 } from "./providers.js";
 
 const responseBody = protocol => {
@@ -56,7 +56,8 @@ function expectedUrl(provider, cfg) {
 function expectedTokens(provider) {
   if (provider.id === "qwen") return 60000;
   if (provider.id === "vertex") return 65535;
-  return 90000;
+  // 其余供应商请求 90000，被 Gemini/Vertex 的 65537 硬上限夹到 65536。
+  return MAX_TOKENS_HARD_CAP;
 }
 
 function expectThinking(provider, off, high, model) {
