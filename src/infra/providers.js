@@ -30,7 +30,7 @@ export const PROVIDERS = {
     models: ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3-flash-preview", "gemini-3.1-pro-preview", "gemini-2.5-flash", "gemini-2.5-pro", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-carbon"],
   },
   openrouter: OPENAI("openrouter", "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", {
-    extraHeaders: { "HTTP-Referer": "https://feihu-lgtm.github.io/qucuo/", "X-Title": "曲措乡" },
+    extraHeaders: { "HTTP-Referer": "https://feihu-lgtm.github.io/qucuo/", "X-Title": "Qucuo" },
     thinking: "openai-effort",
   }),
   deepseek: OPENAI("deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", { thinking: "deepseek" }),

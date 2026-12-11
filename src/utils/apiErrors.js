@@ -113,6 +113,7 @@ function connectionError(err, apiKey) {
   const status = Number(err?.httpStatus) || Number(msg.match(/\bHTTP\s+(\d{3})\b/i)?.[1]);
   const requestUrl = redactRequestUrl(err?.requestUrl, apiKey);
   const result = (code, cause, fix, kind) => ({ code, cause, fix, kind });
+  if (err?.code === "headers") return result("请求头", "请求头含不支持的字符", "检查密钥字符，或联系站点维护者", "parameter");
   const proxy = proxyErrorInfo(err);
   if (proxy) return result("代理", proxy.title, proxy.fix, proxy.kind);
   if (err?.code === "html" || /网页而不是数据|text\/html|<!DOCTYPE|<html/i.test(msg)) {
@@ -172,6 +173,7 @@ function classifyRaw(err, options = {}) {
 
   const timeout = { kind: "timeout", icon: "⏱", title: "接口超时", detail: msg, hint: "网络慢或模型太忙。可稍等重试，或在设置里换个更快的模型/中转站。", retryable: true };
   if (code === "timeout") return timeout;
+  if (code === "headers") return { kind: "parameter", icon: "⚙", title: "请求头格式不合法", detail: msg, hint: "请求尚未发出。检查密钥是否含全角字符；若密钥无误，请联系站点维护者检查应用请求头。", retryable: false };
   // 代理自身的拒绝先于额度/状态码判断：代理回的 403/429 不是厂商的鉴权或额度问题。
   const proxy = proxyErrorInfo(err);
   if (proxy) return { kind: proxy.kind, icon: "🧱", title: proxy.title, detail: msg, hint: proxy.hint, retryable: proxy.retryable };

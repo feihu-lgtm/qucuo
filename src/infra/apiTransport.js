@@ -65,6 +65,12 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = _requestTi
       err.code = "timeout";
       throw err;
     }
+    // Headers/ByteString 构造错误发生在发请求之前，不能误报成网络或 Key 鉴权失败。
+    if (/ISO-8859-1|ByteString|invalid.*header|header.*invalid/i.test(String(e.message || ""))) {
+      const err = new Error("请求头包含浏览器不支持的字符");
+      err.code = "headers";
+      throw err;
+    }
     // fetch 本身抛错（DNS/连接失败/CORS/断网），标成网络错误
     const err = new Error(e.message || "网络请求失败");
     err.code = "network";
