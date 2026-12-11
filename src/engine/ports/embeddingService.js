@@ -11,7 +11,7 @@
 //      召回时对不上就跳过那条旧记忆，而不是拿错误向量去算相似度（见 recallEngine）。
 
 import { observeAi } from "../../infra/observeAi.js";
-import { withProxy } from "../../infra/proxyUrl.js";
+import { withProxy } from "./ai.js"; // 代理路由经 ports 出口取，不新增 engine→infra 直连
 
 // SiliconFlow 默认地址（用户不填 endpoint 时兜底）
 const DEFAULT_ENDPOINT = "https://api.siliconflow.cn/v1/embeddings";

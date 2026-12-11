@@ -16,7 +16,7 @@
 // 所以默认关，跟 extractionEnabled 一个待遇——想要精度的人自己开。
 
 import { observeAi } from "../../infra/observeAi.js";
-import { withProxy } from "../../infra/proxyUrl.js";
+import { withProxy } from "./ai.js"; // 代理路由经 ports 出口取，不新增 engine→infra 直连
 
 const DEFAULT_MODEL = "BAAI/bge-reranker-v2-m3";
 const DEFAULT_TIMEOUT = 12000;
