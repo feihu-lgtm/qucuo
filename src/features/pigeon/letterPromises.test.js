@@ -21,12 +21,34 @@ describe("parsePromise", () => {
 describe("promiseFromLetter", () => {
   it("落成一条已答应的约会（NPC 发起）+ 事实 + 已记下提示", () => {
     const p = promiseFromLetter(baseState(), "元朵朵", { place: "鱼定村", days: 1, matter: "帮忙搬货" });
-    expect(p.entry).toMatchObject({ npcName: "元朵朵", district: "鱼定村", status: "pending", answer: "accept", origin: "letter", matter: "帮忙搬货", arriveAt: 54 });
+    expect(p.entry).toMatchObject({ npcName: "元朵朵", district: "鱼定村", inner: "村口", status: "pending", answer: "accept", origin: "letter", matter: "帮忙搬货", arriveAt: 54 });
     const tree = p.varTree({ 世界: {} });
     expect(tree.世界.约会).toHaveLength(1);
     expect(p.fact.摘要).toContain("元朵朵在信里约你");
     expect(p.fact.摘要).toContain("帮忙搬货");
     expect(p.logs[0].text).toContain("约定已记下");
+    expect(p.logs[0].text).toContain("鱼定村·村口");
+    expect(p.logs[0].text).toContain("提前一个时辰到场，等你一日");
+  });
+
+  it("标记省掉房间时先从正文补抓可达内层房，抓不到则落到据点锚点房", () => {
+    const pText = promiseFromLetter(baseState(), "鹤鸣皋", {
+      place: "鱼定村",
+      days: 0,
+      matter: "同往喇嘛庙探查巡逻队消息",
+      letterText: "若有意，今日晌午不妨在老孙饭馆稍聚，同往喇嘛庙山路一行。",
+    });
+    expect(pText.entry.inner).toBe("老孙饭馆");
+    expect(pText.logs[0].text).toContain("鱼定村·老孙饭馆");
+
+    const pAnchor = promiseFromLetter(baseState(), "鹤鸣皋", {
+      place: "鱼定村·喇嘛庙山路",
+      days: 0,
+      matter: "探查消息",
+      letterText: "今日晌午一聚。",
+    });
+    expect(pAnchor.entry.inner).toBe("村口");
+    expect(pAnchor.logs[0].text).toContain("鱼定村·村口");
   });
 
   it("地名写错退回写信人所在据点；已有约在身不再叠约", () => {

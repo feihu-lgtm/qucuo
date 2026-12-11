@@ -1,10 +1,10 @@
 // 7.26 书信里的约定一律落成真的（主人口径：即使是 AI 编的，也要变成约，后面聊起来能想起）。
 // 说书人在信末附隐藏标记 ⟦约:地点|几日后|事由|类型⟧（类型可省），这里解析成：
-//   ① 世界.约会 里一条 NPC 发起、已答应的约会（与玩家约信同一套 runRendezvous 推进：到点人到、等一日）；
+//   ① 世界.约会 里一条 NPC 发起、已答应的约会（与玩家约信同一套 runRendezvous 推进：提前一个时辰到场、等一日）；
 //   ② 一条事实账（知晓者含写信人），之后对话检索得到；③ 一行「已记下」的系统提示。
 // 回礼按性情：知礼的人收了礼一定回礼（没写回礼标记也从随身杂物里挑一件），不讲礼数的可回可不回。
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
-import { getDistrictAnchor, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
+import { INNER_MAP, getDistrictAnchor, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { planAgenda } from "../../domain/rules/letters/rendezvousAgenda.js";
@@ -37,8 +37,24 @@ export function parsePromise(text) {
   return { meet: place ? { place, days: parseDays(m[2]), matter, ...(hint ? { hint } : {}) } : null, cleaned };
 }
 
-// 地点落到能走到的据点/内层房：写错或走不到的，退回写信人所在（或常驻）据点的锚点房。
-function resolvePlace(state, npcName, place) {
+// 从事由/信正文里补抓该据点真实可达的公共内层房（标记里省略房间或写偏时，以信里提到的去处为准）。
+function innerFromText(district, texts, ctx) {
+  const rooms = INNER_MAP[district]?.rooms;
+  if (!rooms) return null;
+  const names = Object.keys(rooms)
+    .filter((name) => !rooms[name]?.privateHome && isInnerRoomReachable(district, name, ctx))
+    .sort((a, b) => b.length - a.length);
+  for (const raw of texts) {
+    const text = String(raw || "");
+    if (!text) continue;
+    const hit = names.find((name) => text.includes(name));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// 地点落到能走到的据点/内层房：标记写明房间优先，其次从信正文补抓，否则落到据点锚点房，确保明确写出具体内层房。
+function resolvePlace(state, npcName, place, texts = []) {
   const [districtRaw, innerRaw] = String(place).split(/[·・]/).map((s) => s.trim());
   const ctx = { questProgress: state.questProgress, flags: state.flags, inv: state.inv, char: state.char, varTree: state.varTree };
   let district = QUCUO_MAP[districtRaw] ? districtRaw : null;
@@ -47,10 +63,11 @@ function resolvePlace(state, npcName, place) {
     district = [npc.homeDistrict, npc.district, state.room?.name].find((d) => d && QUCUO_MAP[d]) || null;
   }
   if (!district) return null;
-  const inner = innerRaw && isInnerRoomReachable(district, innerRaw, ctx) ? innerRaw : null;
-  const target = inner || getDistrictAnchor(district);
-  if (target && !isInnerRoomReachable(district, target, ctx)) return { district, inner: null };
-  return { district, inner };
+  const explicit = innerRaw && isInnerRoomReachable(district, innerRaw, ctx) ? innerRaw : null;
+  const fromText = !explicit ? innerFromText(district, texts, ctx) : null;
+  const anchor = getDistrictAnchor(district);
+  const fallback = anchor && isInnerRoomReachable(district, anchor, ctx) ? anchor : null;
+  return { district, inner: explicit || fromText || fallback };
 }
 
 export const MAX_OPEN_LETTER_RDV = 3;
@@ -69,7 +86,7 @@ const openLetterRdvCount = (varTree) => (varTree?.世界?.约会 || [])
 export function promiseFromLetter(state, npcName, meet, { at } = {}) {
   if (!meet || !npcName || hasOpenRendezvous(state.varTree, npcName)) return null;
   if (openLetterRdvCount(state.varTree) >= MAX_OPEN_LETTER_RDV) return null;
-  const spot = resolvePlace(state, npcName, meet.place);
+  const spot = resolvePlace(state, npcName, meet.place, [meet.matter, meet.letterText]);
   if (!spot) return null;
   // 基准取信真正落到玩家手里的时刻（不早于当前时辰），并且至少留出两个时辰
   const now = Number(state.time) || 0;
@@ -92,7 +109,7 @@ export function promiseFromLetter(state, npcName, meet, { at } = {}) {
     fact: { id: entry.id, 摘要: summary, 标签: "书信之约", 知晓者: [{ name: npcName, 途径: "亲历" }] },
     logs: [{
       t: "sys", standalone: true,
-      text: `  📜 约定已记下｜${npcName}约你${whenText}（约${lead}个时辰后）在${placeText}相见。${pron}要${agenda.text}${meet.matter && meet.matter !== agenda.text ? `（信里说的是：${meet.matter}）` : ""}。到时人在${placeText}即可赴约，${pron}会等你一日；见了面，下方抉择栏会请你表态。任务栏「待赴约」里也记着。`,
+      text: `  📜 约定已记下｜${npcName}约你${whenText}（约${lead}个时辰后）在${placeText}相见。${pron}要${agenda.text}${meet.matter && meet.matter !== agenda.text ? `（信里说的是：${meet.matter}）` : ""}。到时人在${placeText}即可赴约，${pron}会提前一个时辰到场，等你一日；见了面，下方抉择栏会请你表态。任务栏「待赴约」里也记着。`,
     }],
     varTree: (prev) => {
       const world = prev?.世界 || {};

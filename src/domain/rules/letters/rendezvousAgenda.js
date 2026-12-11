@@ -3,7 +3,7 @@
 //   托付（errand）    托你把一件东西捎给一位常驻的人——收件人与东西以信里写的为准（信里点到的常驻者、「把X捎/送…」），
 //                    信里没写清才由系统挑；接下即入包一件托付之物，对那人点「对话」交付，领酬银
 //   赠物（gift）      当面送你一件亲手做的小物件，收下入包
-//   同游（outing）    约你去附近走一走——同去耗一个时辰，好感涨，记一段共同往事
+//   同游（outing）    约你去该据点真实可达的公共去处走一走——同去耗一个时辰，好感涨，记一段共同往事
 //   切磋（spar）      找你过几招——应下即开一场点到为止的切磋，打完才算赴了这一约，取消切磋事务仍待表态
 //   看货（wares）     拿出一件新收来的货，按七折让给你——买下实扣银两、入包
 // 赠物与看货的东西是新做、新收来的，不从她身上的家当里挪：常驻者散约回家时按名册与买卖台账重建随身物，
@@ -19,7 +19,7 @@ import { add, updateField } from "../state/applyWrite.js";
 import { systemAffectionDelta } from "../state/affection.js";
 import { registerFact } from "../prompt/knowledge.js";
 import { findNpcObject } from "../npc/npcLookup.js";
-import { getDistrictAnchor } from "../map/innerMap.js";
+import { getDistrictAnchor, getPublicInnerRoomNames } from "../map/innerMap.js";
 import { makeItem, priceForQuality } from "../economy/equipment.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
@@ -41,7 +41,6 @@ const KEYWORDS = [
   ["outing", /走走|赏|逛|同游|看雪|看花|喝一杯|散心|陪我|一道去|吃一顿/],
 ];
 const ERRAND_ITEMS = ["一包伤药", "一封家书", "一坛青稞酒", "一匣胭脂", "一块茶砖", "一卷经文抄本", "一只铜手炉", "一袋盐巴", "一副新打的马镫", "一包川椒"];
-const OUTING_SPOTS = ["溪边", "后山坡上", "集市上", "草甸边", "寺前转经道", "老桥头"];
 const WARES = [
   { name: "错金银小刀", category: "weapon", quality: "绿", desc: "刀身短小，刀背错着细细的金银丝。" },
   { name: "老蜜蜡串子", category: "accessory", quality: "绿", desc: "一串油润的老蜜蜡，颗颗大小不一。" },
@@ -62,7 +61,7 @@ const waresPrice = (ware) => Math.max(1, Math.round(priceForQuality(ware.categor
 const stableItem = (spec, id) => ({ ...makeItem(spec), id });
 const escapeRe = (s) => String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const DELIVER_VERB_SRC = "(?:交给|送给|捎给|带给|转交给|转交|递给|送到|送去|送至|捎到|捎去|捎至|带到|带去|带至|交至|转至)";
-const ITEM_BA_DELIVER_RE = new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)${DELIVER_VERB_SRC}`);
+const ITEM_BA_DELIVER_RE = new RegExp(`(?:把|将)([^，。！？、；\\n]{1,12}?)${DELIVER_VERB_SRC}`);
 const ITEM_BA_RE = /(?:把|将)([^，。！？、；\n]{1,10}?)(?:捎|送|带|交|转|递)/;
 const ITEM_VERB_RE = /(?:捎|送|带|转交|递|交给)(?:去|过去)?([^，。！？、；\n给到去至]{1,10}?)(?:交给|转交给|转交|送到|送去|送至|带给|捎给|递给|给|去|到|至)/;
 const NON_ITEM_RE = /^(?:一趟|个话|过来|过去|你|我|他|她|它|这|那)$/;
@@ -77,10 +76,10 @@ function cleanItemText(raw, recipientName = "") {
 function itemFromText(texts, recipientName = "") {
   const esc = recipientName ? escapeRe(recipientName) : "";
   const baToRecipientRe = esc
-    ? new RegExp(`(?:把|将)([^，。！？、；\n]{1,12}?)(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`)
+    ? new RegExp(`(?:把|将)([^，。！？、；\\n]{1,12}?)(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\\n]{0,6}?${esc}`)
     : null;
   const giveToRe = esc
-    ? new RegExp(`(?:给|替|帮|向)${esc}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\n]{1,10})`)
+    ? new RegExp(`(?:给|替|帮|向)${esc}(?:捎|送|带|转交|交|递)(?:去|过去)?([^，。！？、；\\n]{1,10})`)
     : null;
   const patterns = [
     ...(baToRecipientRe ? [baToRecipientRe] : []),
@@ -138,7 +137,7 @@ function recipientFromText(state, from, texts) {
     if (!text) continue;
     const targeted = sorted.find(({ n }) => {
       const esc = escapeRe(n.name);
-      return new RegExp(`(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\n]{0,6}?${esc}`).test(text)
+      return new RegExp(`(?:${DELIVER_VERB_SRC}|给)[^，。！？、；\\n]{0,6}?${esc}`).test(text)
         || new RegExp(`${esc}(?:手上|手里|那里|那儿|处|亲启)`).test(text);
     });
     if (targeted) return targeted;
@@ -177,8 +176,10 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
   }
   if (kind === "gift") return { kind, label: AGENDA_KINDS.gift.label, params: {}, text: `当面送你一件${pron}的心意` };
   if (kind === "outing") {
-    const spot = OUTING_SPOTS[Math.floor(rng() * OUTING_SPOTS.length)];
-    return { kind, label: AGENDA_KINDS.outing.label, params: { spot }, text: `约你去${district}${spot}走一走，说说话` };
+    const spots = getPublicInnerRoomNames(district);
+    const spot = spots.length ? spots[Math.floor(rng() * spots.length)] : "附近";
+    const where = spot === "附近" ? `${district}附近` : `${district}·${spot}`;
+    return { kind, label: AGENDA_KINDS.outing.label, params: { spot }, text: `约你去${where}走一走，说说话` };
   }
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
   const ware = WARES[Math.floor(rng() * WARES.length)];
@@ -294,14 +295,15 @@ export function settleAgenda(state, rdvId, choice) {
   }
   if (agenda.kind === "outing") {
     const spot = agenda.params?.spot || "附近";
+    const where = spot === "附近" ? `${rdv.district}附近` : `${rdv.district}·${spot}`;
     const delta = affPreview(4);
     return {
       changes: {
         time: time + 2,
-        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${rdv.district}${spot}走了一个时辰，说了好些话。`), time),
+        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${where}走了一个时辰，说了好些话。`), time),
       },
       logs: [
-        { t: "sys", text: `  ✦ 与${name}同游${rdv.district}${spot}，耗一个时辰` },
+        { t: "sys", text: `  ✦ 与${name}同游${where}，耗一个时辰` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
     };
@@ -388,7 +390,7 @@ export function buildRendezvousInjectBlock(varTree, presentNames = [], time = 0)
     const what = r.agenda?.text ? `，为的是${r.agenda.text}` : r.note ? `，为的是${r.note}` : "";
     const head = `${r.npcName}：约主角${when}在${placeLabel(r.district, r.inner)}相见${what}`;
     let state = "";
-    if (r.status === "pending") state = r.answer === "decline" ? "" : `还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约`;
+    if (r.status === "pending") state = r.answer === "decline" ? "" : "还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约";
     else if (r.status === "arrived") state = "已到约定处等着主角，主角还在约定时限之内，不算失约";
     else if (r.status === "met" && r.agendaStatus === "open") state = "已经见上面，这件事主角还没表态；开口就把这件事讲明白，不卖关子";
     else if (r.status === "met") state = "这一约已经办完";

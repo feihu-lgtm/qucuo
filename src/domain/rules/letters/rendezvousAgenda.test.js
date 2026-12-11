@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agendaButtons, agendaScene, buildRendezvousInjectBlock, completeSparAgenda, sparAgendaStillOpen, errandDeliveryResult, inferAgendaKind, planAgenda, recentlyStoodUp, settleAgenda } from "./rendezvousAgenda.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
+import { getPublicInnerRoomNames } from "../map/innerMap.js";
 import { parsePromise, promiseFromLetter } from "../../../features/pigeon/letterPromises.js";
 import { letterDrifted } from "../../../app/hooks/useNpcLetters.js";
 
@@ -129,6 +130,16 @@ describe("事务类型", () => {
     });
     expect(aGenuineDi.params.to).toBe(target.n.name);
     expect(aGenuineDi.params.item).toBe("一封急信");
+  });
+  it("同游只挑据点真实存在的公共内层房，不再拼出不存在的地名", () => {
+    const publicRooms = getPublicInnerRoomNames("鱼定村");
+    for (let t = 0; t < 20; t += 1) {
+      const a = planAgenda(baseState(), { npcName: "鹤鸣皋", district: "鱼定村", hint: "同游", seedTime: t });
+      expect(a.kind).toBe("outing");
+      expect(publicRooms).toContain(a.params.spot);
+      expect(a.text).toContain(`鱼定村·${a.params.spot}`);
+      expect(a.text).not.toContain("寺前转经道");
+    }
   });
   it("托付挑别处常驻的人当收件人，写明东西、地方与酬银", () => {
     const a = planAgenda(baseState(), { npcName: "元朵朵", district: "鱼定村", hint: "托付", seedTime: 7 });

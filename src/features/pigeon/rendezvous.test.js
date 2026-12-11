@@ -98,6 +98,38 @@ describe("书信约会", () => {
     expect(out.logs[0].text).toContain("已到雅江·熊猫谷");
   });
 
+  it("提前一个时辰（2 格）就到场并钉死等候，更早不到", () => {
+    let state = apply(base(), sendRendezvousLetter(base(), "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    // arriveAt = 124；121（差 1.5 时辰）尚早，不提前到场
+    expect(runRendezvous({ ...state, time: 121 }, { roomMap: base().roomCache })).toBeNull();
+    // 122（提前 1 时辰 = 2 格）：提前到场并钉死在熊猫谷，等到 leaveAt=148
+    const earlyState = { ...state, time: 122, roomCache: base().roomCache };
+    const out = runRendezvous(earlyState, { roomMap: earlyState.roomCache });
+    const next = apply(earlyState, out);
+    expect(next.room.npcs[0]).toMatchObject({ name: "鱼丽", pursuitInnerRoom: "熊猫谷", innerRoom: "熊猫谷" });
+    expect(next.varTree.世界.约会[0].status).toBe("arrived");
+    expect(next.varTree.世界.驻足锁.鱼丽).toBe(148);
+    expect(out.logs[0].text).toContain("提前到了雅江·熊猫谷");
+  });
+
+  it("等候期内若跨子夜重刷丢了钉点，runRendezvous 自动补钉防乱走", () => {
+    const rdv = { id: "rdv_mid", npcName: "鱼丽", district: "雅江", inner: "熊猫谷", sentAt: 100, arriveAt: 124, leaveAt: 148, status: "arrived", answer: "accept" };
+    // 模拟子夜换日重刷把鱼丽身上的 pursuitInnerRoom 与 rendezvousId 洗掉了
+    const state = base({
+      time: 130,
+      room: { name: "雅江", npcs: [{ name: "鱼丽", id: "npc_yuli", innerRoom: "东城门" }] },
+      varTree: { 角色: { 鱼丽: { 好感度: 40 } }, 世界: { 约会: [rdv] } },
+    });
+    const out = runRendezvous(state, { roomMap: state.roomCache });
+    expect(out).not.toBeNull();
+    const next = apply(state, out);
+    expect(next.room.npcs.find((n) => n.name === "鱼丽")).toMatchObject({
+      pursuitInnerRoom: "熊猫谷",
+      innerRoom: "熊猫谷",
+      rendezvousId: "rdv_mid",
+    });
+  });
+
   it("玩家走进约好的房间：见到了，好感涨；等满一日收尾", () => {
     let state = apply(base(), sendRendezvousLetter(base(), "鱼丽", { district: "雅江", inner: "熊猫谷" }));
     state = apply({ ...state, time: 124 }, runRendezvous({ ...state, time: 124 }, { roomMap: base().roomCache }));

@@ -1,4 +1,4 @@
-// 书信约会：托信鸽约某人在某地相见，一天之后 ta 到你选的内层房间，在那里等足一日。
+// 书信约会：托信鸽约某人在某地相见，提前一个时辰到你选的内层房间，在那里等足一日。
 // ---------------------------------------------------------------------------
 // 存档键 varTree.世界.约会：[{ id, npcName, district, inner, note, sentAt, arriveAt, leaveAt, status, kind?, questId?, origin? }]
 //   MAIL-1：kind（date / invite / funeral / feast / festival / urgent / missing，缺省 date）、questId（邀约会面挂的支线）、origin（发起方）
@@ -21,6 +21,7 @@ import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
   waitTurns: 24, // 到了等一天
+  earlyArrivalTicks: 2, // 提前一个时辰（2 格）到场等候
   metAffection: 3,
   missedAffection: -2,
   minAffection: 15, // 好感不到这一档（陌生）婉拒
@@ -42,7 +43,10 @@ export function pendingRendezvousWith(varTree, npcName) {
   return listOf(varTree).find((r) => !r.shopKey && r.npcName === npcName && (r.status === "pending" || r.status === "arrived")) || null;
 }
 
-const placeLabel = (r) => (r.inner ? `${r.district}·${r.inner}` : r.district);
+const placeLabel = (r) => {
+  const inner = r.inner || getDistrictAnchor(r.district);
+  return inner ? `${r.district}·${inner}` : r.district;
+};
 
 // 寄约信：耗一只信鸽，写进往来与约会单；同一个人同时只能有一桩约。
 // 此人现在能否作为普通 NPC 登场（与 residentNpcRule 同源口径）：goneFlags 已立（被囚/处决/已死）不行。
@@ -204,6 +208,20 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     } else return false;
     return true;
   };
+  // 等候期间自愈补钉：游走冒险者跨子夜被 residentNpcRule 换新身时会丢掉 pursuitInnerRoom 与 rendezvousId，
+  // 这里按约会单当拍补钉回去，防人跑偏或散约清不掉。
+  const ensurePinned = (r) => {
+    if (r.shopKey || r.together) return;
+    const targetNpcs = room?.name === r.district ? (room.npcs || []) : (cache[r.district]?.npcs || null);
+    if (!targetNpcs) return;
+    const companionKey = unlockedCompanionKeyByName(state.companionState, r.npcName);
+    const existing = targetNpcs.find((n) => n?.rendezvousId === r.id
+      || n?.name === r.npcName
+      || (companionKey && n?.id === companionKey));
+    if (existing?.rendezvousId === r.id && typeof existing.pursuitInnerRoom === "string") return;
+    const npc = existing || (canAppearNormally(state, r.npcName) ? locateNpc(state, cache, r.npcName) : null);
+    if (npc) placeAt(r, npc);
+  };
   const departedCopies = []; // 散场时被清掉的唯一副本——身上的礼要寄存，不能跟着没了（#745 口径）
   const companionReturns = {}; // 随从临时副本身上、花名册里还没有的现场礼物 → 散约时归并回花名册（兜底旧状态）
   const releaseAt = (r) => {
@@ -252,11 +270,15 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       continue;
     }
     if (r.shopKey && r.status === "pending" && onDate(r.npcName)) continue;
-    if (r.status === "pending" && time >= r.arriveAt && r.answer === "decline") {
-      updates.set(r.id, { status: "declined", endedAt: time });
+    if (r.status === "pending" && r.answer === "decline") {
+      if (time >= r.arriveAt) updates.set(r.id, { status: "declined", endedAt: time });
       continue;
     }
-    if (r.status === "pending" && time >= r.arriveAt) {
+    // 提前一个时辰（earlyArrivalTicks = 2 格）就到约定内层房钉住等候，不再等到踩点前还在别处乱走。
+    const readyAt = r.shopKey
+      ? r.arriveAt
+      : Math.max(Number(r.sentAt ?? 0), r.arriveAt - RENDEZVOUS_TUNE.earlyArrivalTicks);
+    if (r.status === "pending" && time >= readyAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
       const npc = (angry && !r.shopKey) || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
       // 目的地据点尚未加载（玩家没去过 / 不在缓存）≠ 对方来不了：人能来就留在待放置，等玩家进了这个据点再摆上去开篇；
@@ -289,21 +311,27 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
         continue;
       }
       removeEverywhere(r.npcName, r.district);
-      if (state.varTree?.世界?.游走册?.[r.npcName]) wanderPatch[r.npcName] = { at: r.district, inner: r.inner || null };
+      const pinnedInner = r.inner || getDistrictAnchor(r.district) || null;
+      if (state.varTree?.世界?.游走册?.[r.npcName]) wanderPatch[r.npcName] = { at: r.district, inner: pinnedInner };
       lockPatch[r.npcName] = r.leaveAt;
       if (r.shopKey) {
         updates.set(r.id, { status: "arrived", arrivedAt: time });
         continue;
       }
       const met = playerAt(state, r);
+      const early = time < r.arriveAt;
       updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time, ...metPatch(r) } : {}) });
       if (met) affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
       logs.push(met
-        ? metLine(r, `${r.npcName}如约而至，在${placeLabel(r)}与你相见。`)
-        : { t: "sys", text: `  ${r.npcName}已到${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
+        ? metLine(r, early ? `${r.npcName}提前到了${placeLabel(r)}，正巧与你相见。` : `${r.npcName}如约而至，在${placeLabel(r)}与你相见。`)
+        : { t: "sys", text: early
+          ? `  ${r.npcName}提前到了${placeLabel(r)}，已在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。`
+          : `  ${r.npcName}已到${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
       continue;
     }
     if (r.shopKey) continue;
+    // 等候期内若跨子夜重刷丢了钉点，自愈补钉
+    if ((r.status === "arrived" || r.status === "met") && time < r.leaveAt) ensurePinned(r);
     // arrived 也先判截止：到了截止时刻才踩进约定处，按失约结（落到下方过期分支）
     if (r.status === "arrived" && playerAt(state, r) && time < r.leaveAt) {
       updates.set(r.id, { status: "met", metAt: time, ...metPatch(r) });
@@ -323,7 +351,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     }
   }
 
-  if (!updates.size) return null;
+  if (!updates.size && !roomTouched && !cacheTouched) return null;
   const charm = state.char?.special?.魅力 ?? 5;
   return {
     changes: {
@@ -342,30 +370,32 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
           return next;
         },
       } : {}),
-      varTree: (previous) => {
-        let tree = { ...previous, 世界: { ...(previous?.世界 || {}) } };
-        tree.世界.约会 = listOf(previous).map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));
-        if (departedCopies.length) {
-          // 散场丢礼修：异地赴约者（非驻场非游走）唯一副本被清，带 gift 记号的礼
-          // 寄存进 角色[名].收到的礼——与人轮换离场同一本账（keepGiftsAcrossRotation），
-          // 人再出现时由日更名单口径还回身上。
-          const pending = keepGiftsAcrossRotation({ departing: departedCopies, present: [], ledger: tree.角色 || {} }).pending;
-          const chars = { ...(tree.角色 || {}) };
-          for (const [name, owed] of Object.entries(pending)) {
-            if (!owed?.length) continue;
-            chars[name] = { ...(chars[name] || {}), 收到的礼: owed };
+      ...(updates.size ? {
+        varTree: (previous) => {
+          let tree = { ...previous, 世界: { ...(previous?.世界 || {}) } };
+          tree.世界.约会 = listOf(previous).map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));
+          if (departedCopies.length) {
+            // 散场丢礼修：异地赴约者（非驻场非游走）唯一副本被清，带 gift 记号的礼
+            // 寄存进 角色[名].收到的礼——与人轮换离场同一本账（keepGiftsAcrossRotation），
+            // 人再出现时由日更名单口径还回身上。
+            const pending = keepGiftsAcrossRotation({ departing: departedCopies, present: [], ledger: tree.角色 || {} }).pending;
+            const chars = { ...(tree.角色 || {}) };
+            for (const [name, owed] of Object.entries(pending)) {
+              if (!owed?.length) continue;
+              chars[name] = { ...(chars[name] || {}), 收到的礼: owed };
+            }
+            tree.角色 = chars;
           }
-          tree.角色 = chars;
-        }
-        if (Object.keys(wanderPatch).length) {
-          const book = { ...(tree.世界.游走册 || {}) };
-          for (const [name, p] of Object.entries(wanderPatch)) if (book[name]) book[name] = { ...book[name], ...p };
-          tree.世界.游走册 = book;
-        }
-        if (Object.keys(lockPatch).length) tree.世界.驻足锁 = { ...(tree.世界.驻足锁 || {}), ...lockPatch };
-        for (const [name, delta] of affection) tree = systemAffectionDelta(tree, name, delta, { charm, time }).tree;
-        return tree;
-      },
+          if (Object.keys(wanderPatch).length) {
+            const book = { ...(tree.世界.游走册 || {}) };
+            for (const [name, p] of Object.entries(wanderPatch)) if (book[name]) book[name] = { ...book[name], ...p };
+            tree.世界.游走册 = book;
+          }
+          if (Object.keys(lockPatch).length) tree.世界.驻足锁 = { ...(tree.世界.驻足锁 || {}), ...lockPatch };
+          for (const [name, delta] of affection) tree = systemAffectionDelta(tree, name, delta, { charm, time }).tree;
+          return tree;
+        },
+      } : {}),
     },
     ...(cacheTouched ? { roomMap: cache } : {}),
     logs,
