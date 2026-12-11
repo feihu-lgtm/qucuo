@@ -5,6 +5,7 @@ import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { useSessionUi, setInteractMode } from "../../store/sessionUiStore.js";
 import { DIRS } from "../../utils/mudHelpers.js";
 import FacePanel from "../components/FacePanel.jsx";
+import { LEFT_DOCK_MODULES, makeDockSplit } from "../components/faces/dockSplit.js";
 import LocationModule from "./left/LocationModule.jsx";
 import ExitsModule from "./left/ExitsModule.jsx";
 import HomesteadModule from "./left/HomesteadModule.jsx";
@@ -14,15 +15,9 @@ import MapModule, { OuterMapModule, InnerMapModule } from "./left/MapModule.jsx"
 import { THEME_VARS } from "../../utils/theme.js";
 import { TakeoverLeft } from "./takeover/TakeoverColumns.jsx";
 
-// 桌面人物面上下分半（小狐狸钦定）：上半人物，下半固定一张建筑卡（其余在卡位里上下滑）加内层图。
-// 只要这一面既有人物又有任一下半模块就分；其余面照旧整面滚动。
-const SPLIT_BOTTOM = ["buildings", "homestead", "innerMap"];
-export function splitPeopleFace(face, modules) {
-  if (!modules.includes("npcs")) return null;
-  const bottom = SPLIT_BOTTOM.filter(id => modules.includes(id));
-  if (!bottom.length) return null;
-  return { top: modules.filter(id => !SPLIT_BOTTOM.includes(id)), bottom };
-}
+// 桌面左栏上下分栏（规则见 faces/dockSplit.js）：人物面下方钉建筑卡、家园与内层村图，此地面下方钉外部舆图，
+// 都按内容定高贴住栏底，余下高度给上方的人物列表 / 地点与邻近地点。
+export const splitPeopleFace = makeDockSplit(LEFT_DOCK_MODULES);
 
 const MODULES = {
   location: LocationModule,

@@ -60,7 +60,9 @@ describe("左栏人物面上下分半", () => {
   it("人物在上，建筑、家园、内层图在下；没有人物或没有下半模块就不分", () => {
     expect(splitPeopleFace({}, ["npcs", "buildings", "homestead", "innerMap"]))
       .toEqual({ top: ["npcs"], bottom: ["buildings", "homestead", "innerMap"] });
-    expect(splitPeopleFace({}, ["location", "exits", "outerMap"])).toBeNull();
+    // 此地面也分：外部舆图钉底，地点与邻近地点在上
+    expect(splitPeopleFace({}, ["location", "exits", "outerMap"])).toEqual({ top: ["location", "exits"], bottom: ["outerMap"] });
+    expect(splitPeopleFace({}, ["location", "exits"])).toBeNull();
     expect(splitPeopleFace({}, ["npcs"])).toBeNull();
   });
 
