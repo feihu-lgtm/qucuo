@@ -333,7 +333,7 @@ describe("WO-16H-H2 首字超时接主循环（叙事流式）", () => {
     ...over,
   });
 
-  it("首字超时先放过渡句，首字到后原位抹掉替换且不重复", async () => {
+  it("首字超时先垫占位，首字到后原位替换且不重复", async () => {
     const h = streamHarness();
     const d = streamDeps({
       ai: streamAi(["风雪夜归人。"], { preDelayMs: 40 }),
@@ -376,16 +376,24 @@ describe("WO-16H-H2 首字超时接主循环（叙事流式）", () => {
     expect(final.text).not.toContain("SEAL");
   });
 
-  it("五类过渡句经玩家原话可选出（label 永不含关键词）", async () => {
-    const { timeoutFallbackLine } = await import("../../domain/rules/clapboard/timeoutFallback.js");
-    expect(timeoutFallbackLine({ kind: "无法判定，交由本次调用自行裁量 我要打坐调息", npc: null, place: "" })).toBe("你闭目收拢喘息，四下静了下来。");
-    expect(timeoutFallbackLine({ kind: "日常闲聊 我想拜师求教", npc: { name: "才旦" } })).toBe("才旦上下打量你，没立刻点头。");
-    expect(timeoutFallbackLine({ kind: "调查/搜索/事件行动 翻翻这口箱柜", npc: null, place: "" })).toBe("你伸手往里探去，指尖碰着些灰土。");
-    // 查看类原话不触发搜刮假动作
-    expect(timeoutFallbackLine({ kind: "查看/环顾 查看一下四周", npc: null, place: "" })).toBe("风雪掠过檐角，四下里静了一瞬。");
+  it("首字迟到时只垫正在生成的骨架占位，不写任何叙事、不点任何人名", async () => {
+    const h = streamHarness();
+    const snapshots = [];
+    const spySetLog = (fn) => { h.setLog((l) => { const next = fn(l); snapshots.push(next.filter((e) => e?.fillKey).map((e) => e.text)); return next; }); };
+    const d = streamDeps({
+      ai: streamAi(["苏唐笑了。"], { preDelayMs: 40 }),
+      addLog: h.addLog, setLog: spySetLog,
+      intent: { code: "TALK", label: "交谈" },
+      room: { name: "鱼定村", npcs: [{ name: "老猎户", personality: "只认山规" }, { name: "苏唐" }] },
+    });
+    await callMainOnce("", true, d);
+    const waiting = snapshots.filter((rows) => rows.length && !rows.some((t) => t.includes("苏唐笑了")));
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const rows of waiting) for (const text of rows) expect(text.trim()).toBe("▌");
+    expect(snapshots.flat().some((t) => t.includes("老猎户"))).toBe(false);
   });
 
-  it("搭话对象不在此地：过渡句不点他的名，只点在场的人", async () => {
+  it("搭话对象不在此地：等待期间屏上不出现他的名字", async () => {
     const h = streamHarness();
     const snapshots = [];
     const spySetLog = (fn) => { h.setLog((l) => { const next = fn(l); snapshots.push(next.map((e) => e?.text || "").join("|")); return next; }); };
@@ -400,7 +408,7 @@ describe("WO-16H-H2 首字超时接主循环（叙事流式）", () => {
     expect(snapshots.some((snap) => snap.includes("老猎户"))).toBe(false);
   });
 
-  it("报错且从没出过字：流式坑位与垫场过渡句一并撤掉，不留成正文", async () => {
+  it("报错且从没出过字：流式坑位与垫场占位一并撤掉，不留成正文", async () => {
     const h = streamHarness();
     const d = streamDeps({
       ai: { async chat() { await tick(40); throw new Error("请求参数被拒"); } },
@@ -413,7 +421,7 @@ describe("WO-16H-H2 首字超时接主循环（叙事流式）", () => {
     expect(h.getLog().some((e) => e?.timeoutFallback)).toBe(false);
   });
 
-  it("首字快到时：不插过渡句直接流式上屏", async () => {
+  it("首字快到时：不插占位直接流式上屏", async () => {
     const h = streamHarness();
     const d = streamDeps({
       ai: streamAi(["快。", ""], { preDelayMs: 1 }),

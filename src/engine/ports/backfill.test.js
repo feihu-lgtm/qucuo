@@ -88,7 +88,7 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
   };
   const tick = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  it("快响应：预算内首字到达，不插过渡行，直接流式上屏并转永久", async () => {
+  it("快响应：预算内首字到达，不插占位行，直接流式上屏并转永久", async () => {
     const { getLog, setLog } = harness();
     const res = await streamWithFirstTokenFallback({
       invoke: async (onChunk) => {
@@ -98,7 +98,6 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
       },
       setLog,
       key: "k1",
-      fallback: { kind: "交谈", npc: { name: "才旦" } },
       firstTokenBudgetMs: 50,
     });
     expect(res.ok).toBe(true);
@@ -110,11 +109,13 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
     expect(last.timeoutFallback).toBeUndefined();
   });
 
-  it("插入→原位替换：首字超时先插过渡行，首字抵达后同位置替换", async () => {
-    const { getLog, setLog } = harness();
+  it("插入→原位替换：首字超时先插占位行，首字抵达后同位置替换", async () => {
+    const { getLog, setLog: rawSetLog } = harness();
+    const waiting = [];
+    const setLog = (fn) => { rawSetLog(fn); const row = getLog().find((e) => e?.fillKey === "k2"); if (row) waiting.push(row.text); };
     const res = await streamWithFirstTokenFallback({
       invoke: async (onChunk) => {
-        await tick(30); // 超过 10ms 预算 → 过渡行先上屏
+        await tick(30); // 超过 10ms 预算 → 占位行先上屏
         onChunk("风雪", "风雪");
         await tick(1);
         onChunk("风雪夜归人", "风雪夜归人");
@@ -122,21 +123,22 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
       },
       setLog,
       key: "k2",
-      fallbackLine: "才旦抬眼看你，似在等你把话说完。",
       firstTokenBudgetMs: 10,
     });
     expect(res.ok).toBe(true);
     expect(res.fallbackUsed).toBe(true);
     expect(res.degraded).toBe(false);
     const rows = getLog();
-    // 过渡行已被原位替换：日志只有前文+最终行，位置仍在末尾同一行位
+    // 占位行已被原位替换：日志只有前文+最终行，位置仍在末尾同一行位
     expect(rows).toHaveLength(2);
     expect(rows[1].text).toBe("  风雪夜归人。");
     expect(rows[1].fillKey).toBe("k2");
     expect(rows[1].timeoutFallback).toBeUndefined();
+    // 等首字期间屏上只有骨架占位，不写任何叙事
+    expect(waiting[0].trim()).toBe("▌");
   });
 
-  it("降级：整次请求报错且从未见首字，过渡行原样保留", async () => {
+  it("降级：整次请求报错且从未见首字，占位行原样保留", async () => {
     const { getLog, setLog } = harness();
     const res = await streamWithFirstTokenFallback({
       invoke: async () => {
@@ -145,17 +147,16 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
       },
       setLog,
       key: "k3",
-      fallbackLine: "风雪掠过檐角，四下里静了一瞬。",
       firstTokenBudgetMs: 10,
     });
     expect(res.ok).toBe(false);
     expect(res.degraded).toBe(true);
-    // 报错且没见过首字：垫场的过渡句整行撤掉，不留成正文
+    // 报错且没见过首字：垫场的占位整行撤掉，不留成正文
     expect(getLog().some((e) => e?.fillKey === "k3")).toBe(false);
     expect(getLog().some((e) => e?.timeoutFallback)).toBe(false);
   });
 
-  it("降级但已见首字：流式部分内容保留，不硬掰回过渡行", async () => {
+  it("降级但已见首字：流式部分内容保留，不硬掰回占位行", async () => {
     const { getLog, setLog } = harness();
     const res = await streamWithFirstTokenFallback({
       invoke: async (onChunk) => {
@@ -164,7 +165,6 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
       },
       setLog,
       key: "k4",
-      fallbackLine: "过渡句",
       firstTokenBudgetMs: 10,
     });
     expect(res.ok).toBe(false);
@@ -189,14 +189,13 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
       setLog,
       isStale: () => stale,
       key: "k5",
-      fallbackLine: "过渡句",
       firstTokenBudgetMs: 10,
     });
     expect(res.ok).toBe(true);
     expect(getLog()).toHaveLength(1); // 只有前文
   });
 
-  it("空响应且从未见首字：过渡行撤掉，不留成正文", async () => {
+  it("空响应且从未见首字：占位行撤掉，不留成正文", async () => {
     const { getLog, setLog } = harness();
     const res = await streamWithFirstTokenFallback({
       invoke: async () => {
@@ -205,7 +204,6 @@ describe("streamWithFirstTokenFallback（WO-08 三态）", () => {
       },
       setLog,
       key: "k6",
-      fallback: { kind: "交易", npc: { name: "老孙" } },
       firstTokenBudgetMs: 10,
     });
     expect(res.ok).toBe(true);
