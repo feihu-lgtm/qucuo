@@ -3,12 +3,12 @@
 // 错误分类在 utils/apiErrors.js；JSON 清洗在 utils/jsonClean.js。
 import { hasVertexCredential } from "./vertexCredentials.js";
 import {
-  API_TYPES, DEFAULT_CALL_TOKEN_LIMITS, migrateProvider, PROVIDERS,
+  API_TYPES, DEFAULT_CALL_TOKEN_LIMITS, MAX_TOKENS_HARD_CAP, migrateProvider, PROVIDERS,
 } from "./providers.js";
 export { importVertexCredential } from "./vertexCredentials.js";
 export {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_ENDPOINTS,
-  isDefaultEndpoint, migrateProvider, orderedProviders, providerApiType, PROVIDERS,
+  isDefaultEndpoint, MAX_TOKENS_HARD_CAP, migrateProvider, orderedProviders, providerApiType, PROVIDERS,
   QWEN_DEFAULT_ENDPOINT, QWEN_MAX_TOKENS_CAP,
 } from "./providers.js";
 export { callModel } from "./apiTransport.js";
@@ -22,13 +22,13 @@ const CONFIG_KEY = "wuxia_mud_api_config";
 // 这里用 2.2 倍系数 + 300 固定余量，确保 token 上限不会成为字数不够的瓶颈；
 // 真正决定"写多少字"的是 prompt 里的文字指令（见 MudRPG.jsx 的 buildSysBase），
 // 这个函数算出来的只是一个宽松的安全上限，不是字数控制的主变量。
+// Gemini / Vertex 的 maxOutputTokens 上限是 65537（不含），超过整条请求直接 400。
+// 2026-12-11 实测：主叙事带 max_tokens=200000 时，Vertex A 路 400 拒绝 → 备用路 503 →
+// 回退到免费路由，首 token 要 54–58 秒；压回上限以内后由 Vertex 直出，首 token 1.9–3.3 秒。
 export function wordCountToMaxTokens(words) {
-  // 地板拉到 200000：不只是防止"思考"模型的思考token吃穿正文额度，而是
-  // 直接给到几乎不会再因为 maxTokens 不够导致截断的量级。如果实际对接的
-  // API/模型本身对 max_tokens 参数有更低的硬性上限（部分第三方兼容接口
-  // 可能如此），请求会在那一层报错，需要按具体供应商再调整，这里不做
-  // 针对某家供应商的特殊限制。
-  return Math.max(200000, Math.round(words * 2.2 + 300));
+  // 地板 32000：给带"思考"的模型留足思考 token，不让正文被思考吃穿；
+  // 天花板 MAX_TOKENS_HARD_CAP：再高就会被 Gemini / Vertex 整条拒绝。
+  return Math.min(MAX_TOKENS_HARD_CAP, Math.max(32000, Math.round(words * 2.2 + 300)));
 }
 
 
@@ -174,6 +174,9 @@ export function loadConfig() {
       merged.targetWordCount = Math.max(100, Math.round((saved.maxTokens - 300) / 2.2));
       merged.maxTokens = wordCountToMaxTokens(merged.targetWordCount);
     }
+    // 迁移：旧存档里的 maxTokens 可能是 200000（超过 Gemini / Vertex 的 65537 硬上限，
+    // 每次主叙事都被上游 400 拒绝并拖到回退路由上），统一夹回硬上限以内。
+    if (Number(merged.maxTokens) > MAX_TOKENS_HARD_CAP) merged.maxTokens = MAX_TOKENS_HARD_CAP;
     return applyStreamDefault(saved, merged);
   } catch {
     return defaultConfig();
