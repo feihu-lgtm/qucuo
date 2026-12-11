@@ -1,10 +1,6 @@
 import GiftPicker from "../components/GiftPicker.jsx";
 import { openLetters } from "../../store/sessionUiStore.js";
 import React, { useState } from "react";
-import { createPortal } from "react-dom";
-
-// 有 DOM 时挂到 body 上；无 DOM 的环境（服务端渲染、纯函数测试）原地渲染
-const portalToBody = (node) => (typeof document !== "undefined" && document.body ? createPortal(node, document.body) : node);
 import { listCharacters, npcAffectionLabel } from "../../domain/rules/prompt/mvu.js";
 import { getAvailableMilestone, getAllMilestonesForChar } from "../../domain/data/character/characterMilestones.js";
 import {
@@ -29,8 +25,9 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
 
   const selectedChar = selected ? characters.find(c => c.name === selected) : null;
 
-  // 标题栏沿用自己的（下边距 14）；详情弹窗挂在本面板里，按 Esc 先关详情、再关本页。
+  // 标题栏沿用自己的（下边距 14）；详情弹窗与本页平级、后挂载在模态栈顶，按 Esc 先关详情、再关本页。
   return (
+    <>
     <ModalShell onClose={onClose} layer="screen-high" showClose={false} ariaLabel="人物关系"
       panelClassName="mobile-character-panel" panelStyle={{ width: 640, maxWidth: "92vw" }}>
       <div className="mobile-overlay-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -71,9 +68,12 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
         })}
       </div>
 
-      {/* 详情挂到 body 上：留在人物页面板里时，面板入场动画的 transform 会让详情的 fixed 定位相对面板、
-          被面板边界裁掉——人物少时面板矮，详情只剩一条缝，标题行被挤出可视区 */}
-      {selectedChar && portalToBody(
+
+    </ModalShell>
+      {/* 详情与人物页弹窗平级渲染，不放进人物页面板里：面板入场动画的 transform 会让里层 fixed 定位
+          相对面板、被面板边界裁掉——人物少时面板矮，详情只剩一条缝，标题行被挤出可视区。
+          平级后外层只有透明度淡入，不改 fixed 的定位基准，也仍在同一棵（暗夜）子树里。 */}
+      {selectedChar && (
         <CharacterDetail
           name={selectedChar.name}
           attrs={selectedChar.attrs}
@@ -84,9 +84,9 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
           present={isPresent(selectedChar.name)}
           onClosePage={onClose}
           onClose={() => setSelected(null)}
-        />,
+        />
       )}
-    </ModalShell>
+    </>
   );
 }
 
