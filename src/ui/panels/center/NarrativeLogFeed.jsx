@@ -442,7 +442,8 @@ export default function NarrativeLogFeed({
           return next;
         });
         const headerMark = turnEntry && (g.cmd || g.replies.length > 0) ? markClock(turnEntry) : null;
-        const units = groupReplies(visibleReplies);
+        // 账目行（数值、得物、声誉、武学进度的变化）不在主栏显示：卷宗里照常可查，正文只留叙事与事件
+        const units = groupReplies(visibleReplies).filter((unit) => unit.kind !== "ledger");
         const lookName = lookTargetOf(g.cmd, knownSpeakers);
         const lookPortrait = lookName && dialoguePortraitMode !== "off";
         const foldKey = `unfold:${cmdIdx}`;
