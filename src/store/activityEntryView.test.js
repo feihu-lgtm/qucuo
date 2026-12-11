@@ -35,6 +35,14 @@ describe("activityEntriesAt", () => {
     expect(list[0]).toMatchObject({ kind: "ceremony", name: "阿甲、阿乙的喜宴", sub: "开放会场 · 盛事", atHand: true, ceremonyId: "wedding_1" });
   });
 
+  it("盛事会场设在主家那间房：人在家里只写在哪，走到门前才能进（不把人一键「传」进席）", () => {
+    const varTree = { 世界: { 盛事: { shou_鱼定村_5: running({ kind: "shou", protagonist: "鱼定大娘", district: "鱼定村" }) } } };
+    const [home] = activityEntriesAt({ room: { name: "鱼定村" }, innerRoomName: "溪边小屋", varTree });
+    expect(home).toMatchObject({ kind: "ceremony", ceremonyId: "shou_鱼定村_5", atHand: false, where: "大娘家" });
+    const [door] = activityEntriesAt({ room: { name: "鱼定村" }, innerRoomName: "大娘家", varTree });
+    expect(door).toMatchObject({ atHand: true, where: "" });
+  });
+
   it("插件禁用、没有据点、据点没有副本：一条都不给（入口条零占位）", () => {
     expect(activityEntriesAt({ room: { name: "白塔" }, dungeonEnabled: false })).toEqual([]);
     expect(activityEntriesAt({ room: null })).toEqual([]);

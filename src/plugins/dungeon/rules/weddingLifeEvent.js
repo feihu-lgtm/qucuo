@@ -1,7 +1,7 @@
 // FEAST-2 喜事成亲 · 世界规则（真实触发+真实落账链，零 AI）。
 // 三件事一条链：
-//   ①开张：按日种子确定性扫各据点真实驻场表（RESIDENT_NPCS），配对成功才开，
-//     取不到就不出；同据点同日不重复，全局同时在办 ≤3 场（设计稿 §6.3 上限）。
+//   ①开张：按 feastCadence 的节奏确定性扫各据点真实驻场表（RESIDENT_NPCS），配对成功才开，
+//     取不到就不出；同据点同日不重复，世事盛事同时只办一场，全部盛事在办 ≤3 场（设计稿 §6.3 上限）。
 //   ②推钟：仪程钟跟游戏时辰真实流逝，超时未办仪程由引擎按草草收场扣礼数。
 //   ③复命不在此处——仪程/随礼/敬酒全部由玩家主动行动触发（useBuildingHandlers
 //     → narrateWeddingBeat → probe/settle），世界规则绝不代劳（二轮审查裁定）。
@@ -15,9 +15,9 @@ import {
 } from "./weddingFeast.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
 import { projectedRunningFeasts, districtHasRecentCeremony, marriedNamesOf } from "./feastCap.js";
+import { canOpenWorldFeast, worldFeastDistrictOrder, worldFeastSlotFree } from "./feastCadence.js";
 
-// 开张频率：按 (日,据点) 哈希取模，平均每天全局约一场上下（据点越多越密）。
-export const WEDDING_DAILY_MOD = 7;
+// 开张频率与时辰见 feastCadence.js（旧的按据点取模口径几乎天天开满，已废）。
 export const WEDDING_GLOBAL_CAP = 3;
 
 const hashOf = (s) => {
@@ -68,17 +68,16 @@ export const weddingLifeEventRule = {
       && !(npc.goneFlags || []).some((f) => flags.includes(f))
       && !isCompanionUnlockedByName(state.companionState, npc.name);
     let spawnCount = 0;
-    const spawnedDistricts = new Set();
     const totalRunning = projectedRunningFeasts(state.varTree, elapsed);
-    if (totalRunning + spawnCount < WEDDING_GLOBAL_CAP) {
-      for (const district of Object.keys(RESIDENT_NPCS)) {
-        if (totalRunning + spawnCount >= WEDDING_GLOBAL_CAP) break;
+    if (totalRunning + spawnCount < WEDDING_GLOBAL_CAP && canOpenWorldFeast(state.varTree, hour, "wedding")) {
+      // 节奏见 feastCadence.js：开局头几日不开、全图约三日一场、同时只办一场、只在白天开席；
+      // 当日据点按日种子洗牌，挑第一个配得成对、请得到宾客的据点开一场。
+      for (const district of worldFeastDistrictOrder(Object.keys(RESIDENT_NPCS), day)) {
         const residents = (getResidentNpcs(district) || []).filter(available);
         if (!residents.length) continue;
-        if (hashOf(`${day}|${district}|wedding`) % WEDDING_DAILY_MOD !== 0) continue;
         const id = `wedding_${district}_${day}`;
         if ((state.varTree?.世界?.盛事 || {})[id]) continue; // 同日同场不重复（含已散席）
-        if (spawnedDistricts.has(district) || districtHasRecentCeremony(state.varTree, district, day)) continue;
+        if (districtHasRecentCeremony(state.varTree, district, day)) continue;
         if (weddingsOf(state.varTree).some(([, c]) => c?.cast?.district === district)) continue;
         const couple = pairWeddingCouple(residents.filter((n) => !married.has(n.name)), `${district}|${day}`);
         if (!couple) continue; // 取不到合格新人就不出
@@ -101,8 +100,8 @@ export const weddingLifeEventRule = {
             },
           },
         });
-        spawnedDistricts.add(district);
         spawnCount += 1;
+        break;
       }
     }
 
@@ -127,6 +126,8 @@ export const weddingLifeEventRule = {
             // 新开张：已存在则跳过（幂等）；推进/复命：直接写目标态
             // （run 与 apply 同 tick 串行，不存在竞态；重复 apply 同结果幂等）。
             if (m.spawn && existing) continue;
+            // 同一 tick 里别的规则已先开了一场世事盛事：这一场让掉，不并开
+            if (m.spawn && !worldFeastSlotFree(out, day)) continue;
             out = { ...out, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [m.id]: m.target } } };
           }
           return out;

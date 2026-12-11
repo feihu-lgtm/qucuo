@@ -1,11 +1,8 @@
-// 切片 3 主干侧：右栏江湖面「盛事 · N 场」入口 + 中栏盛事界面的懒加载闸。
-// 仪程引擎与盛事界面都在地宫插件里（DUNGEON-1 边界），主干只读 varTree.世界.盛事 的场次计数，
+// 切片 3 主干侧：中栏盛事界面的懒加载闸。
+// 仪程引擎与盛事界面都在地宫插件里（DUNGEON-1 边界），
 // 打开时经门面 dungeonPlugin.loadScreen 懒加载 CeremonyHost；插件禁用时入口与界面都不出现。
-import React, { lazy, Suspense, useMemo } from "react";
-import { Button } from "../../primitives/index.js";
-import { useGameStore } from "../../../store/gameStore.js";
-import { openCeremony, useSessionUi } from "../../../store/sessionUiStore.js";
-import { isSupportedCeremony } from "../../../store/ceremonyKinds.js";
+import React, { lazy, Suspense } from "react";
+import { useSessionUi } from "../../../store/sessionUiStore.js";
 import { dungeonPlugin } from "../../plugins/dungeonPlugin.js";
 
 const CeremonyHost = dungeonPlugin.loadScreen
@@ -18,25 +15,8 @@ const OrganizerHost = dungeonPlugin.loadScreen
   ? lazy(() => dungeonPlugin.loadScreen().then((m) => ({ default: m.OrganizerHost })))
   : null;
 
-// 盛事界面能开的场次：与插件 ceremonyConfigOf 共用 isSupportedCeremony（厨艺大赛、跑马会期各有界面，不计）。
-function runningCeremonyIds(varTree, roomName) {
-  const all = varTree?.世界?.盛事 || {};
-  const list = Object.entries(all).filter(([id, cur]) => isSupportedCeremony(id, cur));
-  const local = list.find(([, cur]) => cur?.cast?.district === roomName);
-  return { count: list.length, first: (local || list[0])?.[0] || null, local: Boolean(local) };
-}
-
-function CeremonyEntry() {
-  const varTree = useGameStore((s) => s.varTree);
-  const room = useGameStore((s) => s.room);
-  const { count, first, local } = useMemo(() => runningCeremonyIds(varTree, room?.name), [varTree, room]);
-  if (!CeremonyHost || !count) return null;
-  return (
-    <Button variant="chrome" type="button" className="ceremony-entry" onClick={() => openCeremony(first)}>
-      盛事 · {count} 场{local ? "（本地有一场）" : ""}
-    </Button>
-  );
-}
+// 江湖面原有一枚「盛事 · N 场」按钮，列全图在办的盛事、一点就远程接管两栏：既让玩家全知（没听说过的也列），
+// 又像把人「传」进会场。已撤掉——盛事只从「此地可入」与行程进，且须人站在会场门前（小狐狸实测反馈）。
 
 function CeremonyHostGate({ handlers }) {
   const openId = useSessionUi((s) => s.ceremonyOpenId);
@@ -58,4 +38,4 @@ function OrganizerHostGate({ handlers }) {
   return <Suspense fallback={null}><OrganizerHost handlers={handlers} /></Suspense>;
 }
 
-export { CeremonyEntry, CeremonyHostGate, OrganizerHostGate, VenueHostGate, runningCeremonyIds };
+export { CeremonyHostGate, OrganizerHostGate, VenueHostGate };

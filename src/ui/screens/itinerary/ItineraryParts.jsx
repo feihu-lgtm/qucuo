@@ -1,10 +1,10 @@
 // 行程（MAIL-1，设计稿 §六；右栏独立一面）：每条一行，点开看详情——何人何事、在哪、几时、因何而来，
-// 能当场做的事（进盛事、写信问一声）就在详情里给按钮。纯展示，喂 itineraryView 一帧即可渲染。
+// 能当场做的事（走到会场门前进盛事、人不到时托人捎礼、写信问一声）就在详情里给按钮。纯展示，喂 itineraryView 一帧即可渲染。
 // 色调：soon 黄（6 时辰内开始）、late 红（等候时段内人不在约定处）、arrived 绿（人在等 / 盛事就在此地）、missed 灰。
 // 零内联样式，颜色只取令牌；组件写成普通 function、文件末尾统一导出。
 import React, { useState } from "react";
 import { QUCUO_QUESTS } from "../../../domain/data/quests/qucuoQuests.js";
-import { openCeremony, openLetters } from "../../../store/sessionUiStore.js";
+import { openCeremonyDoor, openLetters } from "../../../store/sessionUiStore.js";
 import "./itinerary.css";
 
 const ORIGIN_TEXT = Object.freeze({
@@ -48,7 +48,7 @@ function guestText(guests) {
   return guests.length > 6 ? `${shown}等 ${guests.length} 人` : shown;
 }
 
-function ItineraryDetail({ item }) {
+function ItineraryDetail({ item, onRegards }) {
   const ceremony = item.source === "ceremony";
   const when = ceremony
     ? (item.startLabel ? `${item.startLabel}开办，仪程随时辰推进，去晚了可能已散席` : "")
@@ -68,12 +68,16 @@ function ItineraryDetail({ item }) {
       <DetailLine label="来由">{ceremony ? knownText(item) : ORIGIN_TEXT[item.origin] || ""}</DetailLine>
       <DetailLine label="关联任务">{questTitle(item.questId)}</DetailLine>
       <div className="itin-detail-actions">
-        {ceremony && item.here && item.ceremonyId && (
-          <button type="button" className="itin-detail-btn" data-gold="" onClick={() => openCeremony(item.ceremonyId)}>
-            进去{item.kindLabel}
+        {ceremony && item.atVenue && item.ceremonyId && (
+          <button type="button" className="itin-detail-btn" data-gold="" onClick={() => openCeremonyDoor(item.ceremonyId)}>
+            到门口看看
           </button>
         )}
+        {ceremony && item.here && !item.atVenue && <span className="itin-detail-hint">会场设在{item.place}，走到那间房门前才进得去。</span>}
         {ceremony && !item.here && <span className="itin-detail-hint">到了{item.place}，在本面「此地可入」就能进去。</span>}
+        {ceremony && !item.here && item.ceremonyId && onRegards && (
+          <button type="button" className="itin-detail-btn" onClick={() => onRegards(item.ceremonyId)}>人不到礼到 · 托人捎礼</button>
+        )}
         {!ceremony && item.npcName && item.status !== "missed" && (
           <button type="button" className="itin-detail-btn" onClick={() => openLetters(item.npcName)}>写信给{item.npcName}</button>
         )}
@@ -82,7 +86,7 @@ function ItineraryDetail({ item }) {
   );
 }
 
-function ItineraryRow({ item, open, onToggle }) {
+function ItineraryRow({ item, open, onToggle, onRegards }) {
   return (
     <div className="itin-item" data-open={open}>
       <button type="button" className="itin-row" data-tone={item.tone} data-kind={item.kind}
@@ -97,18 +101,18 @@ function ItineraryRow({ item, open, onToggle }) {
           {item.toneNote && <small>{item.toneNote}</small>}
         </span>
       </button>
-      {open && <ItineraryDetail item={item} />}
+      {open && <ItineraryDetail item={item} onRegards={onRegards} />}
     </div>
   );
 }
 
-function ItineraryList({ view }) {
+function ItineraryList({ view, onRegards = null }) {
   const [openId, setOpenId] = useState(null);
   if (!view.all.length) return <div className="quest-empty-hint">眼下没有约下的行程。飞鸽约人、应下邀约或赶赴盛事，都会记在这里。</div>;
   return (
     <div className="itin-list" aria-label="行程">
       {view.all.map(item => (
-        <ItineraryRow key={item.id} item={item} open={openId === item.id}
+        <ItineraryRow key={item.id} item={item} open={openId === item.id} onRegards={onRegards}
           onToggle={() => setOpenId(cur => (cur === item.id ? null : item.id))} />
       ))}
     </div>

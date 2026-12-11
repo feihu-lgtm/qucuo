@@ -5,7 +5,7 @@ import { itineraryView } from "../../../store/itineraryView.js";
 import { ItineraryList } from "../../screens/itinerary/ItineraryParts.jsx";
 import ActivityEntryBar, { useActivityInside } from "./ActivityEntryBar.jsx";
 
-export default function ItineraryModule() {
+export default function ItineraryModule({ kitchenHandlers }) {
   const varTree = useGameStore((s) => s.varTree);
   const room = useGameStore((s) => s.room);
   const innerRoomName = useGameStore((s) => s.innerRoomName);
@@ -23,7 +23,7 @@ export default function ItineraryModule() {
           </div>
         )}
       <div className="panel-sec-label itinerary-head">行程（{view.count}）</div>
-      <ItineraryList view={view} />
+      <ItineraryList view={view} onRegards={kitchenHandlers?.handleSendRegards || null} />
     </section>
   );
 }

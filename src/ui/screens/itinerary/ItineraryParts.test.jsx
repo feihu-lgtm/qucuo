@@ -43,13 +43,14 @@ describe("行程组件", () => {
     expect(host.querySelector(".itin-detail")).toBeNull();
   });
 
-  it("盛事：写主家名、内层房与缘由，来由写谁来信；远处不写「人在等」，人在当地才给「进去」按钮", () => {
-    const ceremonies = (room) => itineraryView({ time: T, room: { name: room }, varTree: { 世界: {
+  it("盛事：写主家名、内层房与缘由，来由写谁来信；远处不写「人在等」只给托人捎礼，走到会场门前才给「进去」按钮", () => {
+    const ceremonies = (room, innerRoomName = null) => itineraryView({ time: T, room: { name: room }, innerRoomName, varTree: { 世界: {
       约会: [{ id: "inv", npcName: "卓玛", ceremonyId: "shou_1", status: "pending" }],
       盛事: {
         shou_1: { kind: "ceremony", status: "running", startHour: 96, cast: { kind: "shou", district: "雅江", protagonist: "老道士", guests: ["甲", "乙"] }, clock: { stageStartHour: 96 } },
       } } } });
-    act(() => root.render(<ItineraryList view={ceremonies("鱼定村")} />));
+    const sent = [];
+    act(() => root.render(<ItineraryList view={ceremonies("鱼定村")} onRegards={(id) => sent.push(id)} />));
     expect(host.querySelector(".itin-who").textContent).toBe("老道士的寿宴");
     expect(host.textContent).not.toContain("人在等");
     act(() => host.querySelector(".itin-row").click());
@@ -58,14 +59,26 @@ describe("行程组件", () => {
     expect(host.textContent).toContain("老道士做寿");
     expect(host.textContent).toContain("卓玛来信相告");
     expect(host.textContent).toContain("到了雅江·伏龙观");
+    const regards = host.querySelector(".itin-detail-btn");
+    expect(regards.textContent).toContain("托人捎礼");
+    act(() => regards.click());
+    expect(sent).toEqual(["shou_1"]);
+    act(() => root.unmount());
+    // 人在雅江但不在伏龙观：就在此地，写明会场在哪，不给进门按钮
+    root = createRoot(host);
+    act(() => root.render(<ItineraryList view={ceremonies("雅江", "江门街")} />));
+    expect(host.textContent).toContain("就在此地");
+    act(() => host.querySelector(".itin-row").click());
+    expect(host.textContent).toContain("走到那间房门前");
     expect(host.querySelector(".itin-detail-btn")).toBeNull();
     act(() => root.unmount());
+    // 站在伏龙观门前：点了只停在门口选身份
     root = createRoot(host);
-    act(() => root.render(<ItineraryList view={ceremonies("雅江")} />));
-    expect(host.textContent).toContain("就在此地");
+    act(() => root.render(<ItineraryList view={ceremonies("雅江", "伏龙观")} />));
     act(() => host.querySelector(".itin-row").click());
     act(() => host.querySelector(".itin-detail-btn").click());
     expect(sessionUiStore.getState().ceremonyOpenId).toBe("shou_1");
+    expect(sessionUiStore.getState().ceremonyEntrance).toBeNull();
   });
 
   it("邀约会面标种类与地点", () => {

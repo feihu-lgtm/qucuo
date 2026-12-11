@@ -1,32 +1,26 @@
-// FEAST-2 PR-B 变体世界规则行为级回归：触发溯源（日种子/婚账满月/营生梯拜师出师）、
+// FEAST-2 PR-B 变体世界规则行为级回归：触发溯源（日签节奏/婚账满月/营生梯拜师出师）、
 // 全局 cap 含成亲、幂等、推钟真实流逝、firstRun 不补账、取不到角不出。
 import { describe, it, expect } from "vitest";
 import {
-  feastVariantLifeEventRule, VARIANT_DAILY_MOD, FEAST_GLOBAL_CAP, MANYUE_DELAY_DAYS,
+  feastVariantLifeEventRule, FEAST_GLOBAL_CAP, MANYUE_DELAY_DAYS,
   manyueCandidates, masterForFeast, effectiveLivelihoodRank,
 } from "./feastVariantLifeEvent.js";
 import { buildVariantConfig } from "./feastVariants.js";
 import { startCeremony, currentStage } from "./ceremony.js";
 import { RESIDENT_NPCS, getResidentNpcs } from "../../../domain/data/npc/residentNpcs.js";
+import { FEAST_GRACE_DAYS, worldFeastKindOfDay } from "./feastCadence.js";
 
-const hashOf = (s) => {
-  let h = 2166136261;
-  for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-};
-
-// 找一个确定性开张的 (day, district, kind)
+// 找一个全图开变体的日子（feastCadence 日签命中「variant」）；开在哪个据点、哪一种由规则自己定
 function findSpawn() {
-  for (let day = 1; day < 90; day++) {
-    for (const district of Object.keys(RESIDENT_NPCS)) {
-      for (const kind of ["shou", "kaiye", "biwu"]) {
-        if (hashOf(`${day}|${district}|${kind}`) % VARIANT_DAILY_MOD !== 0) continue;
-        return { day, district, kind };
-      }
-    }
+  for (let day = FEAST_GRACE_DAYS; day < 120; day++) {
+    if (worldFeastKindOfDay(day) === "variant") return { day };
   }
   return null;
 }
+
+// 这一 tick 新开的世事变体（寿宴/开业/比武招亲）
+const worldSpawnsOf = (vt) => Object.entries(vt?.世界?.盛事 || {})
+  .filter(([, c]) => ["shou", "kaiye", "biwu"].includes(c?.cast?.kind));
 
 const mkState = (over = {}) => ({
   time: 24,
@@ -44,26 +38,54 @@ describe("FEAST-2 PR-B 世界规则开张", () => {
     expect(feastVariantLifeEventRule.run(mkState(), { firstRun: true, previousDeps: null })).toBeNull();
   });
 
-  it("日种子命中开张：主角/宾客全真名（驻场表溯源），变体与 id 前缀一致", () => {
+  it("日签命中开张：全图只开一场，主角/宾客全真名（驻场表溯源），变体与 id 前缀一致", () => {
     const hit = findSpawn();
     expect(hit).not.toBeNull();
-    const st = mkState({ time: hit.day * 24 + 6 });
-    const res = runRule(st, hit.day * 24 + 6);
-    if (!res) return; // 该 (day,district,kind) 可能因取不到角不出——换一个命中重试由 findSpawn 覆盖多数情况
+    const st = mkState({ time: hit.day * 24 + 8 });
+    const res = runRule(st, hit.day * 24 + 8);
+    expect(res).not.toBeNull();
     const vt = applyVarTree(st, res.changes);
-    const id = `${hit.kind}_${hit.district}_${hit.day}`;
-    const inst = vt.世界.盛事[id];
-    if (!inst) return; // 取不到角合法不出（哈希命中但无长者/商贾/新娘）
+    const spawns = worldSpawnsOf(vt);
+    expect(spawns).toHaveLength(1);
+    const [id, inst] = spawns[0];
     expect(inst.status).toBe("running");
-    expect(inst.cast.kind).toBe(hit.kind);
-    const names = getResidentNpcs(hit.district).map((n) => n.name);
+    expect(id.startsWith(`${inst.cast.kind}_${inst.cast.district}_`)).toBe(true);
+    const names = getResidentNpcs(inst.cast.district).map((n) => n.name);
     if (inst.cast.protagonist) expect(names).toContain(inst.cast.protagonist);
     for (const g of inst.cast.guests) expect(names).toContain(g);
   });
 
+  it("节奏：开局保护期、非开席时辰、非开席日一律不开世事变体", () => {
+    const hit = findSpawn();
+    // 半夜丑时：只推钟不开张
+    const night = mkState({ time: hit.day * 24 + 2 });
+    const r1 = runRule(night);
+    expect(worldSpawnsOf(r1 ? applyVarTree(night, r1.changes) : night.varTree)).toHaveLength(0);
+    // 开局保护期
+    for (let d = 0; d < FEAST_GRACE_DAYS; d++) {
+      const st = mkState({ time: d * 24 + 8 });
+      const r = runRule(st);
+      expect(worldSpawnsOf(r ? applyVarTree(st, r.changes) : st.varTree)).toHaveLength(0);
+    }
+    // 非变体日
+    let off = hit.day + 1;
+    while (worldFeastKindOfDay(off) === "variant") off += 1;
+    const st = mkState({ time: off * 24 + 8 });
+    const r = runRule(st);
+    expect(worldSpawnsOf(r ? applyVarTree(st, r.changes) : st.varTree)).toHaveLength(0);
+  });
+
+  it("同时只办一场世事盛事：别处有一场在办就不再开", () => {
+    const hit = findSpawn();
+    const st = mkState({ time: hit.day * 24 + 8 });
+    st.varTree = { 世界: { 盛事: { wedding_虚构_1: { status: "running", cast: { district: "虚构", day: 1 }, clock: { stageIndex: 0, hour: 0, stageStartHour: 0 }, doneRites: [], meters: {} } } } };
+    const r = runRule(st);
+    expect(worldSpawnsOf(r ? applyVarTree(st, r.changes) : st.varTree)).toHaveLength(0);
+  });
+
   it("全局 cap 3 含成亲：满员零开张", () => {
     const hit = findSpawn();
-    const st = mkState({ time: hit.day * 24 + 6 });
+    const st = mkState({ time: hit.day * 24 + 8 });
     const fake = {};
     for (let i = 0; i < FEAST_GLOBAL_CAP; i++) {
       fake[`wedding_x${i}_1`] = { status: "running", cast: { district: `虚构${i}` }, clock: { stageIndex: 0, hour: 0, stageStartHour: 0 }, doneRites: [], meters: {} };
@@ -94,19 +116,17 @@ describe("FEAST-2 PR-B 世界规则开张", () => {
     expect(typeof m.master).toBe("string");
   });
 
-  it("幂等：同 id 已存在不重复开张", () => {
+  it("幂等：同一日再跑不重复开张", () => {
     const hit = findSpawn();
-    const st = mkState({ time: hit.day * 24 + 6 });
+    const st = mkState({ time: hit.day * 24 + 8 });
     const res = runRule(st);
-    if (!res) return;
+    expect(res).not.toBeNull();
     const vt = applyVarTree(st, res.changes);
     const count1 = Object.keys(vt.世界.盛事 || {}).length;
-    const st2 = { ...st, varTree: vt };
-    const res2 = runRule(st2);
-    if (res2) {
-      const vt2 = applyVarTree(st2, res2.changes);
-      expect(Object.keys(vt2.世界.盛事).length).toBe(count1);
-    }
+    const st2 = { ...st, time: hit.day * 24 + 9, varTree: vt };
+    const res2 = runRule(st2, hit.day * 24 + 8);
+    const vt2 = res2 ? applyVarTree(st2, res2.changes) : vt;
+    expect(Object.keys(vt2.世界.盛事).length).toBe(count1);
   });
 
   it("推钟：变体仪程钟随真实时辰流逝，成亲不由本规则推（分工锁）", () => {
@@ -131,15 +151,13 @@ describe("FEAST-2 PR-B 世界规则开张", () => {
 
   it("死亡/入队者不入选（在场可用滤与成亲同口径）", () => {
     const hit = findSpawn();
-    const st = mkState({ time: hit.day * 24 + 6 });
-    // 全据点可婚配/长者全灭：生死簿写满
+    const st = mkState({ time: hit.day * 24 + 8 });
+    // 全据点驻场全灭：生死簿写满，哪里都选不到角
     const all = [];
     for (const d of Object.keys(RESIDENT_NPCS)) for (const n of getResidentNpcs(d)) all.push(n.name);
     st.varTree = { 世界: { 生死: Object.fromEntries(all.map((n) => [n, { status: "dead", turn: 1 }])) } };
     const res = runRule(st);
-    if (!res) return; // 无人可开合法
-    const vt = applyVarTree(st, res.changes);
-    expect(vt.世界.盛事?.[`${hit.kind}_${hit.district}_${hit.day}`]).toBeUndefined();
+    expect(worldSpawnsOf(res ? applyVarTree(st, res.changes) : st.varTree)).toHaveLength(0);
   });
 });
 
@@ -159,14 +177,10 @@ describe("FEAST-2 PR-B Review 0002 有效晋升阶回归锁", () => {
   });
 
   it("有效 rank≥2 时拜师宴可开张（stage 字段空也照开——晋升事实溯源）", () => {
-    // 找一个日常三变体零命中的「安静日」，防止 cap 被日种子场挤占盖过本锁主题
-    let quietDay = 1;
-    for (let d = 1; d < 200; d++) {
-      const hits = Object.keys(RESIDENT_NPCS).some((district) =>
-        ["shou", "kaiye", "biwu"].some((kind) => hashOf(`${d}|${district}|${kind}`) % VARIANT_DAILY_MOD === 0));
-      if (!hits) { quietDay = d; break; }
-    }
-    const st = mkState({ time: quietDay * 24 + 6 });
+    // 找一个不开世事盛事的「安静日」，防止 cap 被日签场挤占盖过本锁主题
+    let quietDay = FEAST_GRACE_DAYS;
+    while (worldFeastKindOfDay(quietDay)) quietDay += 1;
+    const st = mkState({ time: quietDay * 24 + 8 });
     st.varTree = { 世界: {
       人生: { 营生: { stage: "学徒", helped: 20, dishes: 0, dishScoreTotal: 0, masterApproval: true }, 名号: {} },
       灶艺: { arts: { 刀法: 25 }, dishes: [], dishSeq: 0 },

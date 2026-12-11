@@ -6,7 +6,7 @@
 // 行程只列玩家知道的盛事；不知道的一概不列、不告示。纯函数、确定性、零 AI。
 import { ceremonyKindOfState, ceremonyTitle, isSupportedCeremony } from "./ceremonyKinds.js";
 import { getResidentNpcs } from "../../data/npc/residentNpcs.js";
-import { getResidentRoomForNpc } from "../map/innerMap.js";
+import { getDistrictAnchor, getResidentRoomForNpc } from "../map/innerMap.js";
 
 const names = (list) => (Array.isArray(list) ? list.filter(Boolean) : []);
 
@@ -56,6 +56,21 @@ export function ceremonyFacts(id, cur, varTree = null) {
     hosts, hostTitle: hosts[0] ? residentTitle(district, hosts[0]) : "",
     guests: names(cast.guests).filter((g) => typeof g === "string"),
   };
+}
+
+// 会场在哪：主家所在的内层房；查不到主家住处就落据点锚点（没有内层图的据点两者都是 null）
+export function ceremonyVenue(id, cur) {
+  const facts = ceremonyFacts(id, cur);
+  return { district: facts.district, inner: facts.inner || getDistrictAnchor(facts.district) || null };
+}
+
+// 人在不在会场门前：同一据点、同一间内层房才算（与约会 playerAtPlace 同口径）。
+// 人在家里、隔着几间房，盛事只是「此地有这么一场」，进门得自己走过去。
+export function isAtCeremonyVenue(state, id, cur) {
+  const venue = ceremonyVenue(id, cur);
+  if (!venue.district || state?.room?.name !== venue.district) return false;
+  const here = state?.innerRoomName || getDistrictAnchor(venue.district) || null;
+  return here === venue.inner;
 }
 
 // 正在办、种类受支持、有据点的盛事

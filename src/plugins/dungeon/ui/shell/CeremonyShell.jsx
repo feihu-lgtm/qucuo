@@ -8,6 +8,7 @@ import {
   ArtisanPanel, CeremonyClock, CeremonyGrid, ClimaxBar, CustomsTags, EntranceTabs, MeterBar, OrganizerPanel, ParticipantPanel, RitePanel,
 } from "../screens/ceremony/CeremonyParts.jsx";
 import { ceremonyShellViewOf } from "./ceremonyShellView.js";
+import { ENTRANCE_LABELS } from "../screens/ceremony/ceremonyView.js";
 import { ExitConfirm, GearSection, PeopleGroups, SwitchRow, gearSummaryOf } from "./ShellParts.jsx";
 import { updateDungeonShell, useDungeonShell } from "./shellStore.js";
 import "../screens/ceremony/ceremony.css";
@@ -16,6 +17,7 @@ function useCeremonyShellView() {
   const id = useDungeonShell((s) => s.ceremonyId);
   const varTree = useGameStore((s) => s.varTree);
   const room = useGameStore((s) => s.room);
+  const innerRoomName = useGameStore((s) => s.innerRoomName);
   const char = useGameStore((s) => s.char);
   const time = useGameStore((s) => s.time);
   const inv = useGameStore((s) => s.inv);
@@ -25,8 +27,8 @@ function useCeremonyShellView() {
   const pending = useDungeonShell((s) => s.fighting);
   const fighting = dueling || pending;
   return useMemo(
-    () => (id ? ceremonyShellViewOf({ varTree, room, char, time, inv, companionState }, id, { inCombat: fighting }) : null),
-    [id, varTree, room, char, time, inv, companionState, fighting],
+    () => (id ? ceremonyShellViewOf({ varTree, room, innerRoomName, char, time, inv, companionState }, id, { inCombat: fighting }) : null),
+    [id, varTree, room, innerRoomName, char, time, inv, companionState, fighting],
   );
 }
 
@@ -42,6 +44,7 @@ export function CeremonyLeftColumn() {
         <span className="dsh-kind">开放会场 · {c.district}</span>
       </header>
       {c.host && <p className="dsh-note">{c.host}</p>}
+      <p className="dsh-note">你以{ENTRANCE_LABELS[entrance] || "宾客"}身份在{c.venueRoom || c.district}。要走动：右上「暂离」回到{c.district}，或直接说去哪儿，人一离开会场就自动收起。</p>
       <PeopleGroups people={view.people} emptyHere="宾客还没到齐" />
       <div className="dsh-group dsh-venue">
         <EntranceTabs view={c} entrance={entrance} onEntrance={(key) => setCeremonyEntrance(key)} />

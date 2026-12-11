@@ -100,6 +100,8 @@ function ceremonyItems(state) {
         note: facts.title, title: facts.title, cause: facts.cause, hostTitle: facts.hostTitle, startAt,
         endAt: null, status: "met", hoursLeft: null, hoursToEnd: null, replied: true, ongoing: true,
         here: state?.room?.name === facts.district,
+        // 人就站在会场那间房门前，才能当场进去；同据点别的房只算「就在此地」，得自己走过去
+        atVenue: playerAtPlace(state, facts.district, facts.inner),
         knownVia: known.via, knownFrom: known.from || "",
         guests: facts.guests,
         startLabel: timeLabel(Number(cur.startHour ?? cur.clock?.hour ?? startAt) || startAt),

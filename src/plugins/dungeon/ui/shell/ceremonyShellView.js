@@ -1,6 +1,6 @@
 // 红白喜事接进副本统一视图（C4）：把盛事仪程的一帧（ceremonyView）翻成外壳认的同一份契约，
 // 外加 ceremony 字段原样带上，供事件段直接摆仪程钟、计量条与各入口面板。
-// 盛事都是开放会场：退出即暂离，仪程照走，回到右栏入口再进就接着办（设计稿第二节第 3 小节）。
+// 盛事都是开放会场：退出即暂离，仪程照走，回到会场门前再进就接着办（设计稿第二节第 3 小节）。
 import { ceremonyView } from "../screens/ceremony/ceremonyView.js";
 import { partyOf } from "./dungeonView.js";
 
@@ -37,7 +37,7 @@ export function ceremonyShellViewOf(state, id, { inCombat = false } = {}) {
     exitPolicy: {
       mode: "pause", inCombat, canLeaveHere: true,
       consequences: [
-        { k: "会场", v: "仪程照走，回到右栏入口再进就接着办" },
+        { k: "会场", v: `仪程照走，回到${v.venueRoom || v.district}门前再进就接着办` },
         { k: "时辰", v: `外头时辰照常流逝；「${v.stageLabel}」余 ${v.clock.hoursLeft} 时辰，未办完的仪程每件扣礼数` },
         { k: "下厨", v: "要掌勺就回本据点灶台做好菜，再端回来上席" },
       ],

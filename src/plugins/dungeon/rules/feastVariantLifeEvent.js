@@ -1,6 +1,6 @@
 // FEAST-2 PR-B 红事变体世界规则（与成亲同链：世界规则只开张推钟，仪程/压轴全玩家主动行动）。
 // 触发源全部真实账本确定性溯源（设计稿 §6.3）：
-//   寿宴/开业/比武招亲——按日种子扫各据点真实驻场表，选不到角不出；
+//   寿宴/开业/比武招亲——按 feastCadence 的节奏（约三日一场、同时一场、白天开席）扫真实驻场表，选不到角不出；
 //   满月酒——真实婚账溯源：成亲盛事 ended 满 30 游戏日，新人夫妇办满月酒；
 //   拜师宴/出师宴——玩家营生梯真实晋升（rank≥2 拜师席、rank≥4 出师席），
 //     师傅从人情账/营生认可溯源，取不到就不出。
@@ -18,8 +18,8 @@ import { buildVariantConfig, castVariant, VARIANT_KINDS, VARIANT_LABELS } from "
 import { pickClimax } from "./feastClimax.js";
 import { startCeremony, advanceCeremonyClock } from "./ceremony.js";
 import { projectedRunningFeasts, districtHasRecentCeremony, marriedNamesOf, protagonistHostedVariantRecently } from "./feastCap.js";
+import { canOpenWorldFeast, isFeastOpeningHour, WORLD_VARIANT_KINDS, worldFeastDistrictOrder, worldFeastSlotFree } from "./feastCadence.js";
 
-export const VARIANT_DAILY_MOD = 11; // 变体比成亲稀罕：按 (日,据点,kind) 哈希取模
 export const FEAST_GLOBAL_CAP = 3;   // 设计稿 §6.3：全图同期限 3 场（含成亲）
 
 const hashOf = (s) => {
@@ -100,7 +100,8 @@ export const feastVariantLifeEventRule = {
     // 占用按本 tick 流逝投影（feastCap，Review 0001）：将散未散的空壳不占额。
     let spawnCount = 0;
     const projectedBase = projectedRunningFeasts(state.varTree, elapsed);
-    const roomLeft = () => projectedBase + spawnCount < FEAST_GLOBAL_CAP;
+    // 席面只在白天摆：卯正到午前之外一概不开张（夜里只推钟），半夜不会冒出一场寿宴
+    const roomLeft = () => isFeastOpeningHour(hour) && projectedBase + spawnCount < FEAST_GLOBAL_CAP;
 
     // C. 拜师宴/出师宴：玩家营生梯真实晋升溯源（rank 单调，id 幂等只办一次）。
     // 有效 rank 按事实折叠（Review 0002）：营生 stage 字段的写入晋升链在 LIFE-1/KITCHEN 侧，
@@ -160,19 +161,18 @@ export const feastVariantLifeEventRule = {
       }
     }
 
-    if (roomLeft()) {
-      // A. 据点日常三变体（寿宴/开业/比武招亲）：按日种子扫真实驻场表；
+    if (roomLeft() && canOpenWorldFeast(state.varTree, hour, "variant")) {
+      // A. 据点日常三变体（寿宴/开业/比武招亲）：节奏见 feastCadence.js——开局头几日不开、全图约三日一场、
+      // 同时只办一场、只在白天开席；当日据点按日种子洗牌，挑第一个选得到角的据点开一场。
       // 同一据点 30 天内合计最多一场婚丧嫁娶，无宾客不开空场，同人寿宴一年不重办。
       const married = marriedNamesOf(state.varTree);
-      const spawnedDistricts = new Set();
-      for (const district of Object.keys(RESIDENT_NPCS)) {
-        if (!roomLeft()) break;
-        if (spawnedDistricts.has(district) || districtHasRecentCeremony(state.varTree, district, day)) continue;
+      const kinds = worldFeastDistrictOrder(WORLD_VARIANT_KINDS, day);
+      for (const district of worldFeastDistrictOrder(Object.keys(RESIDENT_NPCS), day)) {
+        if (districtHasRecentCeremony(state.varTree, district, day)) continue;
         const residents = (getResidentNpcs(district) || []).filter(available);
         if (!residents.length) continue;
-        for (const kind of ["shou", "kaiye", "biwu"]) {
-          if (!roomLeft() || spawnedDistricts.has(district)) break;
-          if (hashOf(`${day}|${district}|${kind}`) % VARIANT_DAILY_MOD !== 0) continue;
+        let opened = false;
+        for (const kind of kinds) {
           const id = `${kind}_${district}_${day}`;
           if ((state.varTree?.世界?.盛事 || {})[id]) continue;
           const pool = kind === "biwu" ? residents.filter((n) => !married.has(n.name)) : residents;
@@ -183,7 +183,7 @@ export const feastVariantLifeEventRule = {
           const config = buildVariantConfig(kind, { id, district });
           const climax = pickClimax(state.varTree, { district, seedStr: id, day });
           mutations.push({
-            id, spawn: true,
+            id, spawn: true, world: true,
             target: {
               ...startCeremony(config, `${id}|seed`, { startHour: hour, present: ["participant"] }),
               cast: {
@@ -193,9 +193,11 @@ export const feastVariantLifeEventRule = {
               },
             },
           });
-          spawnedDistricts.add(district);
           spawnCount += 1;
+          opened = true;
+          break;
         }
+        if (opened) break;
       }
     }
 
@@ -219,6 +221,8 @@ export const feastVariantLifeEventRule = {
             const world = out?.世界 || {};
             const existing = world.盛事?.[m.id];
             if (m.spawn && existing) continue;
+            // 同一 tick 里别的规则已先开了一场世事盛事：这一场让掉，不并开
+            if (m.world && !worldFeastSlotFree(out, day)) continue;
             out = { ...out, 世界: { ...world, 盛事: { ...(world.盛事 || {}), [m.id]: m.target } } };
           }
           return out;
