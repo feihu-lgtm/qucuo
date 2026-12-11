@@ -1,6 +1,6 @@
 // 主厨门面与起灶外壳接入库房单测：空背包直调家园食材与炊具、先背包后库房新鲜度标注、左栏家什同步。
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { COOKWARE, makeDefaultCookware } from "../../domain/rules/economy/cooking.js";
+import { COOKWARE } from "../../domain/rules/economy/cooking.js";
 import { saveChest } from "../../domain/rules/map/homestead.js";
 import { cookDraftFromIntent, cookFirePlan, cookPanelModel, emptyCookDraft } from "./cookPanelView.js";
 import { stoveShellView } from "./stoveShellView.js";
