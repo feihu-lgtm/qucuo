@@ -1000,6 +1000,15 @@ export function applyMapBattleResult(runState, {
 
   if (outcome === "win") {
     const reward = battle.reward || {};
+    // 打赢了总得有东西到手：切磋掉落按气运掷骰常常落空，地宫里赢下的对手至少交出随身一件
+    if (!items.length && !(reward.items || []).length) {
+      const carried = [...(battle.npc?.carry || []), ...(battle.npc?.carriedItems || [])]
+        .map((x) => (typeof x === "string" ? x : x?.name)).filter(Boolean);
+      if (carried.length) items.push(carried[0]);
+    }
+    const gotMoney = (reward.money || 0) + dropMoney;
+    const gotItems = [...(reward.items || []), ...items].map((x) => (typeof x === "string" ? x : x?.name)).filter(Boolean);
+    const gotText = [gotMoney ? `银 ${gotMoney} 两` : "", ...gotItems.map((n) => `「${n}」`)].filter(Boolean).join("、");
     let nextLoot = mergeLoot(runState.loot, {
       money: (reward.money || 0) + dropMoney,
       exp: reward.exp || 0,
@@ -1014,7 +1023,7 @@ export function applyMapBattleResult(runState, {
       usedItems: allUsed,
       activeBattle: null,
       clearedRooms: [...new Set([...(runState.clearedRooms || []), roomName])],
-      log: [...runState.log, `击退「${battle.npc?.name || "强敌"}」，拾得战利品。`],
+      log: [...runState.log, `击退「${battle.npc?.name || "强敌"}」，${gotText ? `得${gotText}` : "对手身上没摸出值钱东西"}${reward.exp || reward.pot ? `，阅历 +${reward.exp || 0}、潜能 +${reward.pot || 0}` : ""}。`],
     };
     // 详设 3.3：战斗胜利热闹度 +1（marketFair 环境槽显式递增，内联防循环依赖）
     if (config?.envMeter) {

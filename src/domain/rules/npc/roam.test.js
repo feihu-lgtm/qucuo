@@ -65,7 +65,7 @@ describe("npc.roam 一步一格", () => {
   it("游走者每一步都落在上一间的邻居，公屏只报玩家视野内的进出", () => {
     // 玩家在村口（innerRoomName null → playerSpot = 据点锚点村口）：
     // 只有进出村口的步子上公屏，别院动静静默。
-    let state = baseState({ name: "鱼定村", npcs: [{ name: "路人甲", isPoolNpc: true, innerRoom: "村口" }] });
+    let state = baseState({ name: "鱼定村", npcs: [{ name: "路人甲", isPoolNpc: true, innerRoom: "歇马居" }] });
     let moves = 0;
     const moveTimes = [];
     for (let time = 1; time <= 600; time++) {
@@ -77,6 +77,8 @@ describe("npc.roam 一步一格", () => {
         moves++;
         moveTimes.push(time);
         expect(neighborsOf("鱼定村", before)).toContain(after);
+        // 只进不出：人一旦在玩家眼前（村口），就不再走开
+        expect(before).not.toBe("村口");
         const visible = before === "村口" || after === "村口";
         if (visible) {
           expect(out.logs).toHaveLength(1);
@@ -106,7 +108,7 @@ describe("npc.roam 一步一格", () => {
     // 随机游走者被锁：锁到 time+10，期间一步不动
     let state = baseState(
       { name: "鱼定村", npcs: [{ name: "路人甲", isPoolNpc: true, innerRoom: "村口" }] },
-      { varTree: { 世界: { 驻足锁: { 路人甲: 11 } } } },
+      { varTree: { 世界: { 驻足锁: { 路人甲: 11 } } }, innerRoomName: "护镖站" },
     );
     for (let time = 1; time <= 10; time++) {
       state = tick(state, time).state;
@@ -132,8 +134,8 @@ describe("npc.roam 一步一格", () => {
   });
 
   it("W-ROAM 主叙事同源感知：视野内进出写入 recentMovements，隔街不入，旧记录清理", () => {
-    let state = baseState({ name: "鱼定村", npcs: [{ name: "路人甲", isPoolNpc: true, innerRoom: "村口" }] });
-    // 手工注入一条移动：从村口走出去——玩家在村口，应入记录
+    let state = baseState({ name: "鱼定村", npcs: [{ name: "路人甲", isPoolNpc: true, innerRoom: "歇马居" }] });
+    // 走进玩家所在的村口——应入记录
     let sawRecord = null;
     for (let time = 1; time <= 600 && !sawRecord; time++) {
       const out = tick(state, time);
@@ -151,15 +153,20 @@ describe("npc.roam 一步一格", () => {
     }
   });
 
-  it("日志按玩家所在房间换说法：离开此处 / 走了进来", () => {
-    let state = baseState({ name: "鱼定村", npcs: [{ name: "路人甲", isPoolNpc: true, innerRoom: "村口" }] }, { innerRoomName: "村口" });
-    let left;
-    for (let time = 1; time <= 100 && !left; time++) {
+  it("只进不出：与玩家同屋的人推 300 刻也不走开，别处的人照常走进来", () => {
+    let state = baseState({ name: "鱼定村", npcs: [
+      { name: "路人甲", isPoolNpc: true, innerRoom: "村口" },
+      { name: "路人乙", isPoolNpc: true, innerRoom: "歇马居" },
+    ] }, { innerRoomName: "村口" });
+    let arrived;
+    for (let time = 1; time <= 300; time++) {
       const out = tick(state, time);
       state = out.state;
-      if (out.logs.length) left = out.logs[0].text;
+      expect(state.room.npcs[0].innerRoom).toBe("村口");
+      for (const l of out.logs) expect(l.text).not.toContain("离开此处");
+      if (!arrived) arrived = out.logs.find((l) => l.text.includes("路人乙") && l.text.includes("走了过来"));
     }
-    expect(left).toMatch(/^ {2}路人甲转身离开此处，往.朝「.+」去了。$/);
+    expect(arrived).toBeTruthy();
     const step = { dir: "e", to: "歇马居" };
     expect(describeNpcMove("路人甲", "村口", step, "歇马居")).toBe("  脚步声近，路人甲从「村口」走了过来。");
     expect(describeNpcMove("路人甲", "村口", step, null)).toBe("  路人甲从「村口」往东去了「歇马居」。");
@@ -170,7 +177,7 @@ describe("npc.roam 一步一格", () => {
     const passable = new Set(getPublicInnerRoomNames(district));
     const total = shortestSteps(district, "玉石料场", "百花楼", passable);
     expect(total).toBeGreaterThan(1);
-    let state = baseState({ name: district, npcs: [{ name: "兰姐", isPoolNpc: true, innerRoom: "玉石料场" }] });
+    let state = baseState({ name: district, npcs: [{ name: "兰姐", isPoolNpc: true, innerRoom: "玉石料场" }] }, { innerRoomName: "别处" });
     let ticks = 0;
     for (let time = 18; time < 18 + 12 && state.room.npcs[0].innerRoom !== "百花楼"; time++) {
       const before = state.room.npcs[0].innerRoom;
@@ -190,7 +197,8 @@ describe("npc.roam 一步一格", () => {
   });
 
   it("兰姐白天不被绑定房间钉死在百花楼：走到赌石坊后在那里可见", () => {
-    const state = baseState({ name: "天都镇", npcs: [{ name: "兰姐", isPoolNpc: true, innerRoom: "百花楼" }] });
+    // 玩家不在她沿途任何一间（只进不出只钉玩家眼前的人）
+    const state = baseState({ name: "天都镇", npcs: [{ name: "兰姐", isPoolNpc: true, innerRoom: "百花楼" }] }, { innerRoomName: "别处" });
     // 08:00 起落点改成玉石料场；老存档的兰姐没带 schedule，首刻会补上
     let cur = state;
     for (let time = 8; time < 30 && cur.room.npcs[0].innerRoom !== "玉石料场"; time++) cur = tick(cur, time).state;

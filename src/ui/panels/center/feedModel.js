@@ -65,11 +65,19 @@ export function rumorLine(entries = []) {
   return parts.length ? `〔风闻〕${parts.join("；")}。` : "";
 }
 
-export function groupReplies(replies) {
+// memoryInline：账在主栏（批语钮非「卷」档，默认）时，记忆账与数值账一起合进这一回合的「账」行；
+// 「卷」档时记忆账收进卷宗，主栏只落一行风闻摘要。
+export function groupReplies(replies, { memoryInline = false } = {}) {
   const units = [];
   const rumors = [];
   for (const entry of replies || []) {
-    if (isMemoryLedgerEntry(entry)) { rumors.push(entry); continue; }
+    if (isMemoryLedgerEntry(entry)) {
+      if (!memoryInline) { rumors.push(entry); continue; }
+      const last = units[units.length - 1];
+      if (last?.kind === "ledger") last.entries.push(entry);
+      else units.push({ kind: "ledger", entries: [entry] });
+      continue;
+    }
     if (entry?.folded && entry.fillKey) {
       const last = units[units.length - 1];
       const prose = last?.kind === "entry" ? last.entry : null;

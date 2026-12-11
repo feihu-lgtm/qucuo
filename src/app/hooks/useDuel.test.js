@@ -314,7 +314,7 @@ describe("端详门槛", () => {
     const { npc, handlers, act, setDuelPending, restoreStore } = setupGate();
     try {
       await handlers.handleNpcDuel(npc);
-      expect(act).toHaveBeenCalledWith("look caidan", expect.any(Array), expect.objectContaining({ inspect: true }));
+      expect(act).toHaveBeenCalledWith("看 才旦", expect.any(Array), expect.objectContaining({ inspect: true }));
       expect(setDuelPending).not.toHaveBeenCalled();
       expect(gameStore.getState().varTree.世界.端详过人物).toContain("才旦");
       await handlers.handleNpcDuel(npc);
@@ -360,7 +360,7 @@ describe("端详门槛", () => {
     const { npc, handlers, act, setDuelPending, restoreStore } = setupGate();
     try {
       await handlers.handleNpcDuel(npc);
-      expect(act).toHaveBeenCalledWith("look caidan", expect.any(Array), expect.objectContaining({ inspect: true }));
+      expect(act).toHaveBeenCalledWith("看 才旦", expect.any(Array), expect.objectContaining({ inspect: true }));
       expect(setDuelPending).not.toHaveBeenCalled();
     } finally {
       restoreStore();

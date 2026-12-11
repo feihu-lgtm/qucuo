@@ -35,6 +35,9 @@ import { carryDefSig, reconcileCarrySnapshot } from "./npcCarry.js";
 import { occupancyOf } from "./dungeonOccupancy.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
+// 玩家本人占用的侠客在游走册里的落点：不是任何据点，名册注入永远对不上，人就不会再出现
+export const HERO_SELF_AT = "（玩家本人）";
+
 const EXCLUDED_DISTRICTS = new Set(["心灵之海", "第三新东京市", "白塔", "山洞", "顶峰"]);
 
 // 每个时辰刻每名游走 OC 动身跨据点的概率：均值约二十个时辰挪一次窝
@@ -168,8 +171,15 @@ export const ocWanderRule = {
     const evictions = [];
     let changed = false;
 
+    const heroSelf = state.char?.heroOrigin || null;
     for (const adv of WANDERING_OCS) {
       let entry = positions[adv.name];
+      // 开局选的那位侠客就是玩家本人：名册里把他记到「本人」处，世上不再另有一个他游走、到场
+      if (heroSelf && adv.name === heroSelf) {
+        if (entry?.at !== HERO_SELF_AT) changed = true;
+        next[adv.name] = { ...(entry || {}), at: HERO_SELF_AT, inner: null };
+        continue;
+      }
 
       // 玩家在册者若被 npc.roam 在据点内挪过房，以实际房间回写册子
       const present = presentByName.get(adv.name);

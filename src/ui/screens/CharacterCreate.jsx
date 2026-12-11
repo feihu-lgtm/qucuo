@@ -138,6 +138,8 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
       starterAuxSkillId: verdict.auxId,
       // 54 侠客立绘 = 认这位侠客的随身装备开局；旧八张立绘不带。
       starterCarry: heroProfile?.carry || null,
+      // 选的是哪位侠客：这位从此就是你本人，世上不再另有一个他游走（12-11 立春·折柳剑分身案）
+      heroOrigin: heroProfile?.name || null,
       bodyProfile,
       // 存档只记常服路径——lite 与否是显示期偏好，切换开关要对已建角色即时生效（v0.24.18 Review）
       portraitUrl: portraitPresetUrl(portrait, BASE, { lite: false }),

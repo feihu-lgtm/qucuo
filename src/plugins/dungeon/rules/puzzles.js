@@ -125,7 +125,10 @@ export function makeRecipeCraft(config) {
 // config: { size: 3, target: {x,y}, start: {x,y}, dc, stat, prompt }
 export function makePushPull(config) {
   const size = config.size || 3;
+  const obj = config.objectName || "石像";
   const inBounds = (p) => p.x >= 0 && p.x < size && p.y >= 0 && p.y < size;
+  const CN = ["零", "一", "两", "三", "四", "五", "六"];
+  const stepsLeft = (p, t) => Math.abs(p.x - t.x) + Math.abs(p.y - t.y);
   const dirs = {
     n: { x: 0, y: -1 }, s: { x: 0, y: 1 }, e: { x: 1, y: 0 }, w: { x: -1, y: 0 },
     上: { x: 0, y: -1 }, 下: { x: 0, y: 1 }, 左: { x: -1, y: 0 }, 右: { x: 1, y: 0 },
@@ -153,7 +156,7 @@ export function makePushPull(config) {
         return {
           done: false,
           fail: true,
-          log: "卡死了——这个方向推不动，只能换个方向。",
+          log: `${obj}抵在边上，这个方向推不动了，只能换个方向。`,
           state: { ...state, moves: state.moves + 1 },
         };
       }
@@ -162,7 +165,7 @@ export function makePushPull(config) {
         return {
           done: false,
           fail: false,
-          log: "力气不够，石像纹丝不动，手滑脱了力。",
+          log: `你一把力没使匀，${obj}纹丝不动，手上一滑脱了力。`,
           state: { ...state, moves: state.moves + 1 },
         };
       }
@@ -170,7 +173,9 @@ export function makePushPull(config) {
       return {
         done,
         fail: false,
-        log: done ? (config.successLog || "轰然入槽，机关解开了。") : "石像挪动了一格。",
+        log: done
+          ? (config.successLog || "轰然入槽，机关解开了。")
+          : `${obj}挪动了一格，离${config.goalName || "归位处"}还差${CN[stepsLeft(np, state.target)] || stepsLeft(np, state.target)}步。`,
         state: { ...state, pos: np, moves: state.moves + 1 },
       };
     },

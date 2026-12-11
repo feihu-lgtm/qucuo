@@ -14,7 +14,7 @@ afterEach(() => sessionUiStore.setState(initial, true));
 describe("三档轮换按钮", () => {
   it("cycleStep 三档循环，未知取值按第一档", () => {
     expect(cycleStep(ANNOTE_MODES, "off").next[0]).toBe("brief");
-    expect(cycleStep(ANNOTE_MODES, "detail").next[0]).toBe("off");
+    expect(cycleStep(ANNOTE_MODES, "journal").next[0]).toBe("off");
     expect(cycleStep(PORTRAIT_MODES, "什么").current[0]).toBe("gutter");
   });
 
@@ -25,7 +25,7 @@ describe("三档轮换按钮", () => {
     expect(html).toContain("对白头像·行内像");
     expect(html).toContain("点一下换成纯文");
     expect(html).toContain("批语栏·略");
-    expect(html).toContain("点一下换成详");
+    expect(html).toContain("点一下换成卷");
   });
 
   it("不在正文页或建筑面板展开时不出正文工具", () => {

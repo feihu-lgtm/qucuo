@@ -40,7 +40,7 @@ describe("NPC look and recognition logic", () => {
 
     expect(result.extraReplies).toHaveLength(2);
     expect(result.extraReplies[0]).toMatchObject({ t: "stat", text: expect.stringContaining("师父 气血") });
-    expect(result.extraReplies[1]).toMatchObject({ t: "stat", text: "  师父 品阶 绿袍" });
+    expect(result.extraReplies[1]).toMatchObject({ t: "stat", text: "  师父 品阶 林间鸣鸠" });
     const latest = { ...state.varTree, 世界: { 本日移动次数: 1 } };
     const updated = result.changes.varTree(latest);
     expect(updated.世界.本日移动次数).toBe(1);
