@@ -1,6 +1,7 @@
 // 地宫共屏叙事：
-//   - 内层进房（kind = "room_enter"，含进宫 / 走动换房 / 续进）：直接用房间内置底景拼成白话正文写进主聊天框，
-//     不调 AI；同一趟走回已经去过的房间或续进旧格不再复述描写（主聊天框已有房名分隔行）。
+//   - 内层进房（kind = "room_enter"，含进宫 / 走动换房 / 续进）：出口等专属底景原样保留，其余模板或空底景
+//     按地宫与房型从 roomProsePool 确定性取白话描写，再补足可见事实，不调 AI；同一趟走回已经去过的房间或
+//     续进旧格不再复述描写（主聊天框已有房名分隔行）。
 //   - 其余时刻（细看 scene / 动作结果 action_outcome / 交手与战罢 / 出宫 / 旧层节点）：先由系统确定性裁定，
 //     再把裁定后的【系统事实】连同房间上下文交给说书人（withAI "dungeon.beat"）现写正文，经 addLog 落进正文流。
 // 降级：未配 Key、AI 失败/超时/空正文 → 把系统事实摘要以系统提示（t = "sys"）写进正文流，探索不卡、不吞状态、不双落账。
@@ -10,7 +11,9 @@ import { createWebAi } from "../../../engine/ports/ai.js";
 import { sessionUiStore } from "../../../store/sessionUiStore.js";
 import { gameStore, subscribeGameReplaced } from "../../../store/gameStore.js";
 import { activeCompanion } from "../../../domain/rules/companion/companion.js";
+import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 import { beatCueFor } from "./beatCues.js";
+import { pickRoomProse } from "./roomProsePool.js";
 import { registerDungeonWorldContextReader } from "../rules/mapRun.js";
 
 // X4：把生产 store 游走册与副本占用上下文挂入 ensureDungeonWorld，地宫入口无需改 UI 即可就地优先签入。
@@ -30,6 +33,7 @@ export const ROOM_KIND_LABEL = Object.freeze({
 const nameOf = (it) => (typeof it === "string" ? it : it?.name);
 
 const MAX_TRACKED_RUNS = 64;
+const FALLBACK_EXIT_DESC = "一道通往地宫之外的偏僻暗口。";
 const narratedRoomsByRun = new Map();
 subscribeGameReplaced(() => { narratedRoomsByRun.clear(); });
 
@@ -69,13 +73,34 @@ function ensureSentence(text) {
   return /[。！？…—」』]$/.test(s) ? s : `${s}。`;
 }
 
-// 内层房间首访内置描写：直接取房间底景与可见事实（不重复底景里已提到的项），零 AI 调用。
-function builtinRoomProse(ctx, facts) {
+// 仅当底景为空、兜底出口句，或逐字来自本宫通用 descPool 模板时切入分房型变体池；战术出口等专属底景原样保留。
+function isGenericPoolDesc(rawDesc, districtKey, roomName) {
+  if (!rawDesc || rawDesc === FALLBACK_EXIT_DESC) return true;
+  const pool = DUNGEON_DISTRICTS_ALL[districtKey]?.descPool;
+  if (!Array.isArray(pool) || !pool.length) return false;
+  return pool.some((tpl) => String(tpl || "").replaceAll("{name}", roomName || "").trim() === rawDesc);
+}
+
+// 内层房间首访内置描写：保留专属底景、其余按地宫与房型确定性取变体，再补可见事实（不重复已提到的项），零 AI 调用。
+function builtinRoomProse(ctx, facts, mapRun, districtKey) {
   const rawDesc = String(ctx?.roomDesc || "").trim();
-  const fallback = ctx?.roomName
-    ? `踏进「${ctx.roomName}」${ctx.roomKindLabel ? `（${ctx.roomKindLabel}）` : ""}。`
+  const resolvedDistrict = districtKey || mapRun?.districtKey || "";
+  const roomName = ctx?.roomName || "";
+  const room = roomName ? mapRun?.map?.rooms?.[roomName] : null;
+  const pooled = ctx && isGenericPoolDesc(rawDesc, resolvedDistrict, roomName)
+    ? pickRoomProse({
+      districtKey: resolvedDistrict,
+      roomKind: ctx.roomKind || (room?.isCheckpoint ? "supply" : "neutral"),
+      seed: mapRun?.seed || mapRun?.runId || "",
+      x: room?.x ?? 0,
+      y: room?.y ?? 0,
+      roomName,
+    })
+    : "";
+  const fallback = roomName
+    ? `踏进「${roomName}」${ctx?.roomKindLabel ? `（${ctx.roomKindLabel}）` : ""}。`
     : String(facts || "").trim();
-  const base = rawDesc || fallback;
+  const base = pooled || rawDesc || fallback;
   const parts = [ensureSentence(base)];
   if (ctx?.exitState && !base.includes(ctx.exitState)) parts.push(`此处是${ctx.exitState}。`);
   if (ctx?.npcName && !base.includes(ctx.npcName)) parts.push(`场中可见${ctx.npcName}。`);
@@ -128,7 +153,7 @@ const companionNameNow = () => {
 };
 
 // 一桩地宫事件写进主聊天框。返回 { ok } / { fallback } / { drop }。
-// 内层进房（kind = "room_enter"）走内置底景且回走不复述；其余时刻由 beatCues 组写法提示交说书人现写。
+// 内层进房（kind = "room_enter"）走内置描写且回走不复述；其余时刻由 beatCues 组写法提示交说书人现写。
 export async function narrateDungeonScene({
   kind = "scene", facts, mapRun, districtName, addLog, moment, nodeType = "", districtKey,
   companionName = companionNameNow(),
@@ -144,7 +169,7 @@ export async function narrateDungeonScene({
     if (markOrCheckVisitedRoom(mapRun, ctx?.roomName || "", resolvedMoment)) {
       return { ok: true, builtin: true, revisit: true };
     }
-    const text = builtinRoomProse(ctx, facts);
+    const text = builtinRoomProse(ctx, facts, mapRun, districtKey);
     if (text) addLog([{ t: "desc", text }]);
     return { ok: true, builtin: true };
   }

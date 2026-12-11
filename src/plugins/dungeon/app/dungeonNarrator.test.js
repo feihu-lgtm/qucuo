@@ -1,8 +1,10 @@
-// 地宫共屏叙事器：房间上下文与 forcedEvent、内层进房直出内置底景且回走不复述（免调 AI）、
-// 细看与动作走 AI 写正文、未配 Key / 失败降级为系统事实、陈旧守卫与跨读档清理。
+// 地宫共屏叙事器：房间上下文与 forcedEvent、内层进房直出内置描写（专属底景保留、模板/空底景走十二宫分房型池）
+// 且回走不复述（免调 AI）、细看与动作走 AI 写正文、未配 Key / 失败降级为系统事实、陈旧守卫与跨读档清理。
 import { describe, expect, it, vi } from "vitest";
 import { markGameReplaced } from "../../../store/gameStore.js";
+import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 import { dungeonForcedEvent, narrateDungeonScene, newLogFacts, roomContext } from "./dungeonNarrator.js";
+import { pickRoomProse } from "./roomProsePool.js";
 
 const RUN = {
   districtKey: "白塔地宫", displayName: "白塔地宫", seed: "s", runId: "r1", current: "梵音甬道", step: 3,
@@ -38,7 +40,7 @@ describe("房间上下文", () => {
 });
 
 describe("内层进房内置描写（不调 AI、回走不复述）", () => {
-  it("首次进房直接落内置底景与可见信息，不调用 AI", async () => {
+  it("首次进房保留专属底景并拼可见信息，不调用 AI", async () => {
     const addLog = vi.fn();
     const override = vi.fn(async () => ({ ok: true, text: "不应触发" }));
     const run = { ...RUN, runId: "r-builtin-1", current: "梵音甬道", visited: ["塔底佛殿", "梵音甬道"] };
@@ -61,6 +63,32 @@ describe("内层进房内置描写（不调 AI、回走不复述）", () => {
     expect(fresh).toEqual({ ok: true, builtin: true });
     expect(addLog).toHaveBeenCalledWith([{ t: "desc", text: "四壁金漆斑驳。去路：南·梵音甬道。" }]);
     expect(override).not.toHaveBeenCalled();
+  });
+
+  it("空底景与通用 descPool 模板房改走十二宫分房型确定性变体池", async () => {
+    const tpl = DUNGEON_DISTRICTS_ALL["村口大集"].descPool[0].replaceAll("{name}", "扎堆套圈场");
+    const run = {
+      districtKey: "村口大集", displayName: "村口大集", seed: "fair-7", runId: "r-pool-1",
+      current: "扎堆套圈场", visited: ["扎堆套圈场"],
+      map: {
+        anchor: "大集彩旗牌坊",
+        rooms: {
+          扎堆套圈场: { desc: tpl, roomKind: "specialty_trade", x: 4, y: 8, exits: { s: "大集彩旗牌坊" } },
+          空棚茶角: { desc: "", roomKind: "supply", x: 5, y: 8, exits: { w: "扎堆套圈场" } },
+        },
+      },
+      log: [],
+    };
+    const addLog = vi.fn();
+    await narrateDungeonScene({ kind: "room_enter", facts: "走进扎堆套圈场", mapRun: run, addLog });
+    const expectedTrade = pickRoomProse({ districtKey: "村口大集", roomKind: "specialty_trade", seed: "fair-7", x: 4, y: 8, roomName: "扎堆套圈场" });
+    expect(addLog).toHaveBeenCalledWith([{ t: "desc", text: `${expectedTrade}去路：南·未探。` }]);
+
+    addLog.mockClear();
+    const nextRun = { ...run, current: "空棚茶角", visited: ["扎堆套圈场", "空棚茶角"] };
+    await narrateDungeonScene({ kind: "room_enter", facts: "走进空棚茶角", mapRun: nextRun, addLog });
+    const expectedSupply = pickRoomProse({ districtKey: "村口大集", roomKind: "supply", seed: "fair-7", x: 5, y: 8, roomName: "空棚茶角" });
+    expect(addLog).toHaveBeenCalledWith([{ t: "desc", text: `${expectedSupply}去路：西·扎堆套圈场。` }]);
   });
 
   it("续进（resume）已在 visited 中的房间不重复写描述，也不调 AI", async () => {
@@ -113,7 +141,7 @@ describe("写进主聊天框", () => {
     expect(await narrateDungeonScene({ kind: "room_enter", facts: "走进经阁", mapRun: staleRun, addLog: a })).toEqual({ ok: true, builtin: true });
     const b = vi.fn();
     await narrateDungeonScene({ kind: "action_outcome", facts: "拾得残经", mapRun: RUN, addLog: b, isStale: () => true, onStale: "facts", narrateOverride: async () => ({ ok: true, text: "x" }) });
-    expect(b).toHaveBeenCalledWith([{ t: "sys", text: "  【地宫】玩家拾得残经" }]);
+    expect(b).toHaveBeenCalledWith([{ t: "sys", text: "  【地宫】拾得残经" }]);
   });
   it("没有 addLog 或没有事实：什么都不做", async () => {
     expect(await narrateDungeonScene({ facts: "x" })).toEqual({ skip: true });
