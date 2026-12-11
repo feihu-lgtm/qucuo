@@ -236,7 +236,9 @@
   .face-label { transition: none; }
 }
 
-/* 上下分半（左栏人物面）：上半人物、下半建筑与内层图，两半等高固定，各自在区内滚动，整面不再一起滚。 */
+/* 上下分栏（左栏人物面）：下半建筑与内层图按内容定高、钉在栏底，最多占六成（矮屏超出时在区内滚动）；
+   余下高度全给上半人物，各自在区内滚动，整面不再一起滚。原先两半等高，下半填不满时村图下方空出一截、
+   人物又只能挤在上半。 */
 .face-content.face-split {
   display: flex;
   flex-direction: column;
@@ -244,11 +246,12 @@
 }
 .face-split-top,
 .face-split-bottom {
-  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
 }
+.face-split-top { flex: 1 1 auto; }
+.face-split-bottom { flex: 0 0 auto; max-height: 60%; }
 .face-split-top > .face-modules {
   min-height: 0;
 }

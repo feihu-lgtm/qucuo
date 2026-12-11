@@ -1,4 +1,5 @@
 import FacePanel from "../components/FacePanel.jsx";
+import { RIGHT_DOCK_MODULES, makeDockSplit } from "../components/faces/dockSplit.js";
 import { TakeoverRight } from "./takeover/TakeoverColumns.jsx";
 import { uiStore } from "../../store/uiStore.js";
 import { unlockedCompanions } from "../../domain/rules/companion/companion.js";
@@ -27,6 +28,10 @@ const MODULES = {
 const isKeyboardBlocked = () => uiStore.getState().overlays.length > 0;
 
 // 装着某模块的面（玩家可能编排过，面名不一定对得上）
+// 桌面右栏上下分栏（规则见 faces/dockSplit.js）：七维、临阵招式、装备、旁白卡钉在栏底，列表占满上方；
+// 手机上右栏照旧整面滚动
+const splitRightFace = makeDockSplit(RIGHT_DOCK_MODULES);
+
 const faceIdsWithModule = (faces, moduleId) => new Set((faces || []).filter(f => f.modules?.includes(moduleId)).map(f => f.id));
 
 export default function RightPanel(props) {
@@ -59,7 +64,8 @@ export default function RightPanel(props) {
       <TakeoverRight ctx={{ handlers: kitchenHandlers, moduleProps: props }}>
         {/* 「此地可入」已并进「行程」面顶端，右栏顶不再单占一条 */}
         <FacePanel faces={faces} theme={THEME_VARS} label="侠客" isMobile={isMobile} badges={badges}
-          renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked} />
+          renderModule={renderModule} isModuleVisible={isModuleVisible} isKeyboardBlocked={isKeyboardBlocked}
+          splitFace={isMobile ? null : splitRightFace} />
       </TakeoverRight>
     </div>
   );
