@@ -184,7 +184,7 @@ describe("bootstrapArgonConfig", () => {
     expect(saved.corsProxy).toBe(proxy);
     expect(saved.apiKey).toBe("");
     expect(saved.endpoint).not.toBe(HOSTED.endpoint);
-    expect(saved.provider).toBe("anthropic");
+    expect(saved.provider).toBe("deepseek"); // 出厂默认
 
     // 玩家手动清空代理并保存后，再次引导绝不覆盖玩家的选择
     const cleared = JSON.stringify({ ...saved, corsProxy: "" });

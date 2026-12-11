@@ -234,19 +234,19 @@
 
 /* ── API 设置页（加宽版式）：章法卡 → 推荐 → 主模型卡 ⟶ 金线 ⟶ 小模型卡 → 进阶折叠 ──
    电脑上面板约 1000px，正文 13–14px；手机上面板全屏，卡片单列。 */
-.api-tab { font-size: var(--fs-base); }
-.api-tab .ui-field-label { font-size: var(--fs-sm); }
-.api-tab .ui-input { font-size: var(--fs-base); }
-.api-tab .call-mode-title { font-size: var(--fs-lg); }
+:is(.api-tab, .api-board) { font-size: var(--fs-base); }
+:is(.api-tab, .api-board) .ui-field-label { font-size: var(--fs-sm); }
+:is(.api-tab, .api-board) .ui-input { font-size: var(--fs-base); }
+:is(.api-tab, .api-board) .call-mode-title { font-size: var(--fs-lg); }
 .call-mode-hint { margin-left: auto; font-size: var(--fs-sm); color: var(--text-dim); letter-spacing: 1px; }
-.api-tab .call-mode-cards { gap: 14px; }
-.api-tab .call-mode-card { padding: 18px 20px 14px; gap: 8px; }
-.api-tab .call-mode-name { font-size: var(--fs-xl); }
-.api-tab .call-mode-motto { font-size: var(--fs-sm); }
-.api-tab .call-mode-desc { font-size: var(--fs-md); line-height: 1.7; }
-.api-tab .call-mode-cost { font-size: var(--fs-sm); padding-top: 6px; }
-.api-tab .call-mode-badge { font-size: var(--fs-xs); padding: 1px 9px; }
-.api-tab .call-mode-stamp { font-size: var(--fs-xs); }
+:is(.api-tab, .api-board) .call-mode-cards { gap: 14px; }
+:is(.api-tab, .api-board) .call-mode-card { padding: 18px 20px 14px; gap: 8px; }
+:is(.api-tab, .api-board) .call-mode-name { font-size: var(--fs-xl); }
+:is(.api-tab, .api-board) .call-mode-motto { font-size: var(--fs-sm); }
+:is(.api-tab, .api-board) .call-mode-desc { font-size: var(--fs-md); line-height: 1.7; }
+:is(.api-tab, .api-board) .call-mode-cost { font-size: var(--fs-sm); padding-top: 6px; }
+:is(.api-tab, .api-board) .call-mode-badge { font-size: var(--fs-xs); padding: 1px 9px; }
+:is(.api-tab, .api-board) .call-mode-stamp { font-size: var(--fs-xs); }
 
 /* 单调用时的推荐：自上浮现，右侧一键改用双调用 */
 .call-mode-recommend {
@@ -369,13 +369,18 @@
 @keyframes api-card-thread { from { transform: scaleY(0); opacity: 0; } }
 
 /* 小模型渠道在卡里放大字号 */
-.api-tab .small-channel-hint,
-.api-tab .small-channel-status { font-size: var(--fs-sm); }
-.api-tab .dual-call-tune-toggle { font-size: var(--fs-md); }
-.api-tab .dual-call-tune-note { font-size: var(--fs-sm); }
+:is(.api-tab, .api-board) .small-channel-hint,
+:is(.api-tab, .api-board) .small-channel-status { font-size: var(--fs-sm); }
+:is(.api-tab, .api-board) .dual-call-tune-toggle { font-size: var(--fs-md); }
+:is(.api-tab, .api-board) .dual-call-tune-note { font-size: var(--fs-sm); }
 .api-tab .api-tab-dev-note { font-size: var(--fs-sm); margin-top: 22px; }
 .api-tab .api-settings-group-badge { font-size: var(--fs-xs); }
-.api-tab .failure-notice { font-size: var(--fs-sm); }
-.api-tab .small-channel-tabs button { font-size: var(--fs-sm); padding: 6px 12px; }
-.api-tab .small-channel-model-name { font-size: var(--fs-sm); }
+:is(.api-tab, .api-board) .failure-notice { font-size: var(--fs-sm); }
+:is(.api-tab, .api-board) .small-channel-tabs button { font-size: var(--fs-sm); padding: 6px 12px; }
+:is(.api-tab, .api-board) .small-channel-model-name { font-size: var(--fs-sm); }
 .api-tab .api-settings-group > button { font-size: var(--fs-md); padding-top: 8px; padding-bottom: 8px; }
+
+/* 主模型卡里的模型名一行（设置页与开局共用） */
+.api-model-row { display: flex; gap: 6px; }
+.api-model-row > .ui-input { flex: 1; min-width: 0; }
+.api-model-empty { font-size: var(--fs-sm); color: var(--gold); margin-top: 3px; }

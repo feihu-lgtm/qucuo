@@ -5,14 +5,14 @@ import { getApiModel } from "../../../content/apiModel.js";
 import {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,
   deleteConfigProfile, exportConfigProfiles, hasApiCredentials, importConfigProfiles, importVertexCredential,
-  isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, providerApiType,
+  isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   saveConfigProfile, testConnection, wordCountToMaxTokens,
 } from "../../../infra/apiConfig.js";
 
 export {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,
   deleteConfigProfile, exportConfigProfiles, getApiModel, hasApiCredentials, importConfigProfiles, importVertexCredential,
-  isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, providerApiType,
+  isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   saveConfigProfile, testConnection, wordCountToMaxTokens,
 };
 
