@@ -102,6 +102,9 @@ const pot = (spec) => Object.freeze({
 export const COOKWARE = [
   pot({ id: "jiutieguo", name: "溪边旧铁锅", quality: "白", default: true, origin: "鱼定村",
     desc: "锅沿磕了三个豁口，鱼定大娘说补补还能用十年。灶房自带，炖炒皆可。" }),
+  pot({ id: "sujia_tongguo", name: "苏家老铜锅", quality: "绿", origin: "鱼定村", traits: ["封坛"], gift: "苏唐", questReward: "sutang_1b_zaoqian",
+    hpBonus: { 炖: 0.05, 煨: 0.05 },
+    desc: "苏家传下来的厚底老铜锅，卷沿磨得发亮，导热匀，熬醪糟红糖羹压得住火。炖、煨回血 +5%，封坛也使得。" }),
   pot({ id: "taoguan", name: "熊山陶炖罐", quality: "白", origin: "熊山", traits: ["封坛"],
     hpBonus: { 炖: 0.05, 煨: 0.05 }, ground: "鱼定村·猎户小屋", groundDesc: "猎户小屋檐下倒扣着一只熊山红陶罐，罐底还粘着几粒干花椒，像是进山前随手搁下就忘了。", sellAt: [{ district: "鱼定村", shop: "杂货" }],
     desc: "熊山红陶，炖汤不夺味，摔不烂。炖回血 +5%，封坛也使得。" }),

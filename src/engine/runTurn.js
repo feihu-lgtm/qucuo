@@ -131,7 +131,8 @@ async function runTurnSteps(ctx, cmd, opts) {
   const knowledgeTurn = ctx.memory
     ? evolveKnowledgeSync({
       ...ctx.memory,
-      ...(preparedPrompt.visibleNpcsForAI ? { infoDomainNpcNames: preparedPrompt.visibleNpcsForAI.map(n => n.name) } : {}),
+      // 禽兽听不懂人话，不进传闻扩散名单（大公鸡、雪豹「知道了」某某搭话的实证）
+      ...(preparedPrompt.visibleNpcsForAI ? { infoDomainNpcNames: preparedPrompt.visibleNpcsForAI.filter(n => !n.beast && n.gender !== "雄" && n.gender !== "雌").map(n => n.name) } : {}),
     })
     : null;
   let recall = { recallInfo: null, recallBlock: "" };

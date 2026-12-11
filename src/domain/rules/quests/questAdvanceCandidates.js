@@ -7,6 +7,7 @@
 //   除非 questTriggerMode==="script" 且非全战斗（旧 script 通道的系统内替代）；
 //   localOnly / 雪豹排除——前者有专属 feature，后者 resolveSnowInteraction 确定性发旗。
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { stageServeGateMet } from "./questServeGate.js";
 import { CORE_COMPANION_QUESTS } from "../../data/quests/coreCompanionQuests.js";
 import { companionActFlag } from "./coreCompanionQuests.js";
 import { travelingCompanionKeys, unlockedCompanionKeyByName } from "../companion/companion.js";
@@ -35,7 +36,7 @@ function flagList(completionFlag) {
   return completionFlag ? [completionFlag] : [];
 }
 
-function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [], char, varTree, cookMark }) {
+function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerMode, flags = [], char, varTree, cookMark, serveMark = 0 }) {
   if (!stage) return [];
   // deliver 闸：收件人须此刻在场（过内层可见性），交付件须真在包里
   const deliver = stage.deliver;
@@ -55,6 +56,7 @@ function stageCandidates(quest, stage, { room, inv, innerRoomName, questTriggerM
   // 下厨闸（Review 0001）：本段激活后在该地真实做出的菜才候选——不到场点击≠做事，
   // 没开灶则旗根本不进候选，小模型想写也写不出（judgeTurn 白名单同源拦截）。
   if (!dishesMeetCookReq(varTree?.世界?.灶艺?.dishes, stage.requiresCook, cookMark)) return [];
+  if (!stageServeGateMet(varTree, stage, { serveMark })) return [];
   // choices 阶段：面板/说服/决斗确定性通道接管，不候选；
   // script 模式例外——非全战斗阶段保持旧「抉择走叙事」通道的系统内替代。
   if (stage.choices?.length && (questTriggerMode !== "script" || allCombat(stage))) return [];
@@ -145,7 +147,7 @@ export function questAdvanceCandidates({
     if (prog?.status === "locked_by_exclusive" || prog?.status === "completed" || prog?.status === "failed") continue;
     if (!isQuestGateOpen(quest, questProgress, flags, varTree, time, char)) continue;
     if (quest.id === "hidden_all_collect_line" && !canBypassExclusive({ char, flags })) continue;
-    const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char, varTree, cookMark: prog?.cookMark ?? 0 };
+    const ctx = { room, inv, innerRoomName, questTriggerMode, flags, char, varTree, cookMark: prog?.cookMark ?? 0, serveMark: prog?.serveMark ?? 0 };
     if (prog?.status === "active") {
       out.push(...stageCandidates(quest, getCurrentStage(quest, prog), ctx));
     } else {

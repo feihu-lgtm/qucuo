@@ -1,4 +1,5 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { stageServeGateMet } from "./questServeGate.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { getCurrentStage, isQuestGateOpen } from "./questEngine.js";
 import { dishesMeetCookReq } from "./questCookGate.js";
@@ -38,6 +39,7 @@ export function getLocalQuestStage(quest, state) {
   // 段级下厨闸（Review 0001）：「去某地做某事」的做——只认本段激活后（cookMark 之后入账）、
   // 在该地灶上真实做出的菜；分数线从 SCORE_TIERS 取，未达标/他处/旧菜一律推不动。
   if (!dishesMeetCookReq(state.varTree?.世界?.灶艺?.dishes, stage.requiresCook, progress?.cookMark ?? 0)) return null;
+  if (!stageServeGateMet(state.varTree, stage, progress)) return null;
   return stage;
 }
 

@@ -157,7 +157,8 @@ export function nextStageHintLine(quest, progress) {
     return { t: "sys", text: `  ✕ 「${quest.title}」支线已关闭。` };
   }
   if (progress.status === "completed") {
-    return { t: "sys", text: `  ✦ 「${quest.title}」已完结。` };
+    // followUp：同伴当面开口的下一章就在跟前（不写信），收尾这一行顺带点一句
+    return { t: "sys", text: `  ✦ 「${quest.title}」已完结。${quest.followUp ? quest.followUp : ""}` };
   }
   if (progress.status !== "active") return null;
   const nextStage = getCurrentStage(quest, progress);

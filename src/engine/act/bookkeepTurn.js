@@ -38,7 +38,7 @@ function turnHasStateWrites({ ctx, turn, opts }) {
     const facts = turn?.judgeEffects?.verdict?.facts || [];
     // 例行闲聊搭话投机（无 anger）已由 materializeFacts 确定性入心账，不值得再跑后台记账模型；
     // 透露秘闻、言语冲撞/生气、赠礼、窃取、赔罪、拜师、破费、得财等才启动记账。
-    return facts.some((f) => !(f?.op === "MUTATE_SOCIAL" && f?.reason === "搭话投机" && !f?.anger));
+    return facts.some((f) => !(f?.op === "MUTATE_SOCIAL" && (f?.reason === "搭话投机" || String(f?.reason || "").startsWith("同办")) && !f?.anger));
   }
 
   // 旧单调用/提取层模式：保留 memory 非空判定（可能承载纯文本承诺/人情）。

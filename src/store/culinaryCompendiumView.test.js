@@ -8,8 +8,8 @@ import { COOKWARE, FLAVORS, TECHNIQUE_IDS } from "../domain/rules/economy/cookin
 const mk = (patch = {}) => ({ time: 24 * 5, inv: [], flags: [], varTree: { 世界: { 灶艺: {} } }, ...patch });
 
 describe("分母锁定（以名录实有为准，与设计稿数字核对）", () => {
-  it("锅具 18 / 技法 27 / 味型 15 与设计稿一致", () => {
-    expect(COOKWARE.length).toBe(18);
+  it("锅具 19（设计稿 18 + 灶前学艺的苏家老铜锅）/ 技法 27 / 味型 15", () => {
+    expect(COOKWARE.length).toBe(19);
     expect(TECHNIQUE_IDS.length).toBe(27);
     expect(FLAVORS.length).toBe(15);
   });
@@ -21,7 +21,7 @@ describe("分母锁定（以名录实有为准，与设计稿数字核对）", (
 describe("锅具谱", () => {
   it("灶房自带旧铁锅恒 owned，其余按持有/已见/锅旗", () => {
     const v = cookwareCompendium(mk());
-    expect(v.total).toBe(18);
+    expect(v.total).toBe(19);
     expect(v.owned).toBe(1);
     expect(v.entries.find((e) => e.name === "溪边旧铁锅").owned).toBe(true);
     const v2 = cookwareCompendium(mk({ inv: [{ name: "孟记熟铁炒锅" }] }));

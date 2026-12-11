@@ -46,7 +46,7 @@ export default function GiftPicker({ title, note, inv = [], confirmLabel = "送�
               <span className="gift-picker-main">
                 <span className="gift-picker-name q" data-quality={obj.quality || "白"}>{obj.name}</span>
                 <span className="gift-picker-meta">
-                  {[CATEGORY_LABEL[obj.category] || "杂物", obj.quality ? itemTier(obj).name : "", obj.equipped ? "已披挂" : ""].filter(Boolean).join("　")}
+                  {[obj.dishBox ? "食盒" : (CATEGORY_LABEL[obj.category] || "杂物"), obj.dishBox ? obj.dishTier : (obj.quality ? itemTier(obj).name : ""), obj.dishBox ? `${obj.portions}份` : "", obj.equipped ? "已披挂" : ""].filter(Boolean).join("　")}
                 </span>
               </span>
             </button>

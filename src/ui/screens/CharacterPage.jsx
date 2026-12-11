@@ -12,6 +12,8 @@ import ModalShell from "../primitives/ModalShell.jsx";
 import { Button } from "../primitives/index.js";
 import { openLedgerFromCharacterPage } from "./jianghuLife/jianghuLifeNav.js";
 import NpcAvatar from "../components/NpcAvatar.jsx";
+import { giftableItems } from "../../store/bagView.js";
+import { gameStore } from "../../store/gameStore.js";
 
 const cardStyle = {
   background: "var(--bg-panel)", border: "1px solid var(--border)", borderRadius: 0,
@@ -145,7 +147,7 @@ function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onG
             <GiftPicker
               title={present ? `送给${name}` : `寄给${name}`}
               note={present ? "当面交到对方手上。" : `${name}不在此地。挑好的礼会带进书信，写几句再放飞信鸽，礼随信送到。`}
-              inv={inv}
+              inv={present ? giftableItems(inv, gameStore.getState().varTree) : inv}
               confirmLabel={present ? "送出" : "随信寄去"}
               onClose={() => setPickingGift(false)}
               onPick={(item) => {

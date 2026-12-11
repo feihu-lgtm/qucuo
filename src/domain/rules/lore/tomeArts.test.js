@@ -97,7 +97,7 @@ describe("双栖神兵：同名同物双通道 + 池扫描", () => {
     const { getContent } = await import("../content/registry.js");
     await import("../content/loadDefaultContent.js");
     const { COOKWARE } = await import("../economy/cooking.js");
-    expect(COOKWARE.length).toBe(18);
+    expect(COOKWARE.length).toBe(19);
     for (const nm of NAMES) {
       const w = getContent("item", nm);
       expect(w?.category).toBe("weapon");

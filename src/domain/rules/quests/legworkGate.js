@@ -5,6 +5,7 @@
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { dishesMeetCookReq, cookReqMinScore } from "./questCookGate.js";
 import { questStageConditions } from "./stageBrief.js";
+import { serveGateBlockText } from "./questServeGate.js";
 
 const normList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
@@ -46,6 +47,8 @@ export function questAdvanceBlocker(state, quest, stage, targetFlag) {
       return { text: `  「${quest.title}」要你在${place}${need}——灶上还没见真章，急不得。` };
     }
   }
+  const serveBlock = serveGateBlockText(quest, stage, state?.varTree, state?.questProgress?.[quest.id]);
+  if (serveBlock) return { text: serveBlock };
   const delivery = stage.deliver;
   if (delivery) {
     // 分支可点名自己的收件人（choices[].deliverTo，如毒经交唐老太或玉真子）：

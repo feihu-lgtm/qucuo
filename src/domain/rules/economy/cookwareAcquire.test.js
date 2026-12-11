@@ -136,7 +136,7 @@ describe("验收：每口锅至少一条可落地的获取通路", () => {
   it("灶房自带 / 上架 / 地上捡 / 地宫 / 定制 / 路遇 至少占一条", () => {
     for (const pot of COOKWARE) {
       const viaRoad = ROAD_EVENTS.some((e) => [e.win, e.alt].join("|").split("|").includes(`named:${pot.name}`));
-      const paths = [pot.default, pot.sellAt?.length, pot.ground, pot.dungeon, pot.commission, viaRoad].filter(Boolean);
+      const paths = [pot.default, pot.sellAt?.length, pot.ground, pot.dungeon, pot.commission, pot.questReward, viaRoad].filter(Boolean);
       expect(paths.length, pot.name).toBeGreaterThan(0);
     }
     expect(COOKWARE_BY_ID.jiutieguo.default).toBe(true);

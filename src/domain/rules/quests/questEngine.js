@@ -101,6 +101,8 @@ export function advanceQuestStages(quest, progress, gameState, now = Date.now())
     // 段激活刻出菜流水单调序号：requiresCook 段只认 seq 大于这一刻的菜——
     // 不用时钟对表（任务戳是真钟毫秒、灶账是游戏时辰），dishSeq 只增不减、FIFO 挤位不改号。
     cookMark: gameState.varTree?.世界?.灶艺?.dishSeq || 0,
+    // 段激活刻上菜流水条数：requiresServe 段只认这之后端上桌的菜（questServeGate.js）
+    serveMark: Array.isArray(gameState.varTree?.世界?.驻灶?.roundLog) ? gameState.varTree.世界.驻灶.roundLog.length : 0,
   };
   return { progress: nextProgress, advanced: true, justCompleted, completedStage: stage, hitFlags };
 }

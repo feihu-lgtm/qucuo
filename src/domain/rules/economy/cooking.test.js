@@ -185,13 +185,13 @@ describe("cooking · 数据自洽", () => {
     }
   });
 
-  it("锅具谱 18 口，品阶分布 白4/绿6/蓝5/紫2/红1，id 与名字都唯一", () => {
-    expect(COOKWARE).toHaveLength(18);
+  it("锅具谱 19 口，品阶分布 白4/绿7/蓝5/紫2/红1，id 与名字都唯一", () => {
+    expect(COOKWARE).toHaveLength(19);
     const byQ = {};
     COOKWARE.forEach(c => { byQ[c.quality] = (byQ[c.quality] || 0) + 1; });
-    expect(byQ).toEqual({ 白: 4, 绿: 6, 蓝: 5, 紫: 2, 红: 1 });
-    expect(new Set(COOKWARE.map((c) => c.id)).size).toBe(18);
-    expect(new Set(COOKWARE.map((c) => c.name)).size).toBe(18);
+    expect(byQ).toEqual({ 白: 4, 绿: 7, 蓝: 5, 紫: 2, 红: 1 });
+    expect(new Set(COOKWARE.map((c) => c.id)).size).toBe(19);
+    expect(new Set(COOKWARE.map((c) => c.name)).size).toBe(19);
   });
 
   it("灶性只取五种之一；canSteam 与「能蒸」一致", () => {

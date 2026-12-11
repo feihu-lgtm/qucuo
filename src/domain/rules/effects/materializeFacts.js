@@ -1,6 +1,15 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { advanceQuestStages, createQuestProgress } from "../quests/questEngine.js";
 import { nextStageHintLine } from "../quests/stageBrief.js";
+
+// 这面旗是不是属于已经走过的段：任务已结（完成/失败）或旗所在段早于当前段
+export function questFlagIsBehind(quest, progress, flag) {
+  if (!quest?.stages?.length || !progress) return false;
+  if (progress.status && progress.status !== "active") return true;
+  const flagsOf = (st) => [].concat(st?.completionFlag || [], (st?.choices || []).flatMap((c) => [c?.flag, c?.loseFlag]).filter(Boolean));
+  const idx = quest.stages.findIndex((st) => flagsOf(st).includes(flag));
+  return idx >= 0 && idx < (progress.currentStageIndex ?? 0);
+}
 // WO-11 十二律世界事实落盘引擎：把判官杀青的铁案 facts（契约 C 十二律事实码）
 // 一次性编译成可落盘的状态写指令。纯函数（不碰 store/Date.now/Math.random），同一输入必得同一输出，可重放可对账。
 //
@@ -485,9 +494,12 @@ export function materializeFacts(state, facts, compiledWarrants) {
       case "ADVANCE_QUEST": {
         const questFlag = typeof fact.flag === "string" ? fact.flag.trim() : "";
         if (!questFlag) break;
-        if (!flags.includes(questFlag)) { flags.push(questFlag); flagsDirty = true; }
-        logs.push({ t: "quest", text: `  ❖ 任务推进 「${fact.questTitle || fact.questId || "未知任务"}」` });
         const questObj = QUCUO_QUESTS.find((q) => q.id === fact.questId);
+        // 旧段的旗（早已走过的一步）或已立的旗不算推进：不写「任务推进」，也不把早已过去那一段的
+        // 抉择当「下一步」再报一遍（溪边借灶送锅、复命两轮都报出第二段三选一的实证）。
+        if (flags.includes(questFlag) || questFlagIsBehind(questObj, state.questProgress?.[fact.questId], questFlag)) break;
+        flags.push(questFlag); flagsDirty = true;
+        logs.push({ t: "quest", text: `  ❖ 任务推进 「${fact.questTitle || fact.questId || "未知任务"}」` });
         if (questObj?.stages?.length) {
           const curProg = state.questProgress?.[questObj.id] || createQuestProgress(questObj.id);
           const preview = advanceQuestStages(questObj, curProg, { flags, char: state.char || {}, varTree: state.varTree });

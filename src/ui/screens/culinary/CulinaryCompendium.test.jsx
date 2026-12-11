@@ -15,7 +15,7 @@ describe("空档与零进度", () => {
   const empty = culinaryCompendiumView({});
   it("新档四页签都能渲染，计数稳健", () => {
     expect(render(empty, "cookware")).toContain(`已得 1/${empty.cookware.total}`); // 灶房自带的旧铁锅恒算已得
-    expect(empty.cookware.total).toBe(18);
+    expect(empty.cookware.total).toBe(19);
     expect(render(empty, "terroir")).toContain(`已见 0/${empty.ingredients.total}`);
     expect(render(empty, "terroir")).toContain("还没有得过带星的奇珍");
     expect(render(empty, "flavor")).toContain(`技法 ${empty.flavors.counts.techniques}/27`);

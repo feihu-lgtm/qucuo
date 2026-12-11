@@ -409,6 +409,8 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           visibleNpcs,
           inviteRejected: preInviteRejected,
           inviteRejectedTarget: preInviteRejectedTarget,
+          // 任务栏 ❢ 推进的这一轮（指令以 ❢ 起头）：心账缘由记「同办某事」，不记成闲聊搭话
+          questTitle: (/^❢\s*([^：:]+)/.exec(String(cmd || ""))?.[1] || "").trim() || null,
         },
         budget: buildCausalBudgetInput({
           varTree: deps.varTree || ctx.memory?.varTreeLatest || {},

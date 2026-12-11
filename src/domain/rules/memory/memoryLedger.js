@@ -53,8 +53,16 @@ export function memoryLedgerResult({ beforeTree, afterTree, playerName = "" } = 
     if (key) detailJobs.push({ who, id: entry.id, tag: entry.tag || "", summary: entry.summary || "" });
     logs.push({ t: "stat", memory: "heart", who, ...(key ? { memoryKey: key } : {}), text: `  📒 ${who}记下一笔${what ? `〔${what}〕` : ""}${entry.detail ? `：${entry.detail}` : ""}` });
   }
+  // 同一句摘要的几条事实并成一行、同一个人只列一次（「珍珠知道了」同句连出三行的实证）
+  const bySummary = new Map();
   for (const { summary, knowers } of know) {
     if (!summary) continue;
+    const merged = bySummary.get(summary) || new Map();
+    for (const k of knowers) if (!merged.has(k.name)) merged.set(k.name, k);
+    bySummary.set(summary, merged);
+  }
+  for (const [summary, merged] of bySummary) {
+    const knowers = [...merged.values()];
     const vias = [...new Set(knowers.map((k) => k.via).filter(Boolean))];
     logs.push({ t: "stat", memory: "know", knowers: knowers.map((k) => k.name), text: `  📒 ${knowers.map((k) => k.name).join("、")}知道了：${clip(summary, 80)}${vias.length ? `（${vias.join("、")}）` : ""}` });
   }
