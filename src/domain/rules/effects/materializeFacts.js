@@ -623,7 +623,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
               if (fact.grudgeResolve) {
                 for (let i = list.length - 1; i >= 0; i--) {
                   if (list[i]?.tag === "怨" && !list[i]?.resolved) {
-                    list[i] = { ...list[i], resolved: true, resolvedTurn: turn };
+                    list[i] = { ...list[i], resolved: true, resolvedTurn: turn, resolveWhy: "你赔了不是，对方消了气" };
                     break;
                   }
                 }

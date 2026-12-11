@@ -3324,7 +3324,19 @@
 .memory-book-row { border-left: 2px solid var(--accent); padding: 4px 8px; }
 .memory-book-row[data-kind="know"] { border-left-color: var(--gold); }
 .memory-book-row[data-kind="whisper"] { border-left-color: var(--ink-dim-deep); }
-.memory-book-row[data-resolved="true"] .memory-book-text { text-decoration: line-through; }
+.memory-book-row[data-tag="恩"] { border-left-color: var(--gold); }
+.memory-book-row[data-tag="怨"] { border-left-color: var(--accent); }
+.memory-book-row[data-kind="heart"][data-tag="欠"], .memory-book-row[data-kind="heart"][data-tag="诺"], .memory-book-row[data-kind="heart"][data-tag="见"] { border-left-color: var(--ink-dim-deep); }
+.memory-book-row[data-resolved="true"] { border-left-style: dashed; border-left-color: var(--ink-dim-deep); }
+.memory-book-row[data-resolved="true"] .memory-book-text { color: var(--text-dim); text-decoration: line-through; text-decoration-color: var(--ink-dim-deep); }
+.memory-book-delta { font-size: var(--fs-2xs); color: var(--text-dim); }
+.memory-book-delta[data-sign="up"] { color: var(--gold); }
+.memory-book-delta[data-sign="down"] { color: var(--accent); }
+.memory-book-badge { font-size: var(--fs-2xs); padding: 0 6px; border: 1px solid var(--ink-dim-deep); border-radius: 2px; color: var(--text-sub); }
+.memory-book-resolve { margin-top: 2px; font-size: var(--fs-xs); color: var(--text-sub); }
+.memory-book-tally { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 2px; font-size: var(--fs-xs); color: var(--text-sub); }
+.memory-book-tally [data-tag="恩"] { color: var(--gold); }
+.memory-book-tally [data-tag="怨"] { color: var(--accent); }
 .memory-book-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: var(--fs-xs); }
 .memory-book-kind { color: var(--accent); }
 .memory-book-who-name { font-weight: 600; }
