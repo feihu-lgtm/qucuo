@@ -873,6 +873,17 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐.webp");
   });
 
+  it("身上有卡但这一句没说用卡：不替玩家亮卡，照常婉拒，卡还在", async () => {
+    const { INTIMATE_TICKET_NAME } = await import("../domain/rules/npc/goldenEgg.js");
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
+    const varTree = { 角色: { 苏唐: { 好感度: 10 } }, 世界: {}, 主角: {} };
+    const ticket = { id: "t1", name: INTIMATE_TICKET_NAME, category: "misc" };
+    const h = buildSingleCallHarness({ room, varTree, inv: [ticket], reply: '{"output":["她别过脸去。"],"delta":{}}' });
+    await playTurn(h.ctx, "抱住苏唐亲吻她");
+    expect(gameStore.getState().inv.some((i) => i?.name === INTIMATE_TICKET_NAME)).toBe(true);
+    expect(gameStore.getState().log.some((l) => String(l?.text || "").includes("无人能拒"))).toBe(false);
+  });
+
   it("单调用凭卡强开：出站提示词含强开授权；正文拒斥（未确认执行）不焚卡不落心账，确认执行才焚卡落账", async () => {
     const { INTIMATE_TICKET_NAME } = await import("../domain/rules/npc/goldenEgg.js");
     const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
@@ -884,7 +895,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       room, varTree, inv: [ticket],
       reply: '{"output":["她别过脸去推开你的肩，终究没成。"],"delta":{}}',
     });
-    const res1 = await playTurn(refused.ctx, "抱住苏唐亲吻她");
+    const res1 = await playTurn(refused.ctx, "抱住苏唐亲吻她（亮出「女眷一次卡·不可拒绝」）");
     expect(res1.ok).toBe(true);
     const outgoingPrompt = refused.chatCalls[0].msgs.map((m) => m.content).join("\n");
     expect(outgoingPrompt).toContain("凭「女眷一次卡·不可拒绝」强开");
@@ -896,7 +907,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       room, varTree, inv: [ticket],
       reply: '{"output":["金线化入灯影，她咬唇垂睫，终是顺从地靠入你怀中。"],"intimateExecuted":"苏唐","delta":{}}',
     });
-    const res2 = await playTurn(confirmed.ctx, "抱住苏唐亲吻她");
+    const res2 = await playTurn(confirmed.ctx, "抱住苏唐亲吻她（亮出「女眷一次卡·不可拒绝」）");
     expect(res2.ok).toBe(true);
     expect(gameStore.getState().inv.some((i) => i.name === INTIMATE_TICKET_NAME)).toBe(false);
     expect(gameStore.getState().varTree?.角色?.["苏唐"]?.心账?.at(-1)).toMatchObject({ summary: "闺房被迫", turn: 300 });
@@ -1063,7 +1074,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       time: g().time, nsfwOn: true, setVarTree: gameActions.setVarTreeState, setRoom: gameActions.setRoom,
     });
     ctx.commitDeps = (turn) => ({
-      ...turn, cmd: `抱住${who}亲吻她`, time: g().time, room: g().room, char: g().char, inv: g().inv, skills: g().skills, dao: g().dao,
+      ...turn, cmd: `抱住${who}亲吻她${inv.some((i) => i?.name === "女眷一次卡·不可拒绝") ? "（亮出「女眷一次卡·不可拒绝」）" : ""}`, time: g().time, room: g().room, char: g().char, inv: g().inv, skills: g().skills, dao: g().dao,
       flags: g().flags, questProgress: g().questProgress, companionState: g().companionState, convo: g().convo, isTalk: false,
       apiCfg: ctx.apiCfg, getGameState: () => g(),
       setVarTree: gameActions.setVarTreeState, setRoom: gameActions.setRoom, setChar: gameActions.setChar, setInv: gameActions.setInv,
@@ -1071,7 +1082,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       setConvo: gameActions.setConvo, setPot: gameActions.setPot, setExp: gameActions.setExp, setDao: gameActions.setDao,
       setSkills: gameActions.setSkills, setQuestProgress: gameActions.setQuestProgress, addLog: () => {},
     });
-    const res = await playTurn(ctx, `抱住${who}亲吻她`);
+    const res = await playTurn(ctx, `抱住${who}亲吻她${inv.some((i) => i?.name === "女眷一次卡·不可拒绝") ? "（亮出「女眷一次卡·不可拒绝」）" : ""}`);
     return { res, entry, after: g(), ctx };
   };
 

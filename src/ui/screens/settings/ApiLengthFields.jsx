@@ -75,6 +75,7 @@ export default function ApiLengthFields({ cfg, patch }) {
         ["TALK_CASUAL",    "日常对话 / 送礼"],
         ["EXPLORE_ACTION", "调查 / 搜索"],
         ["COMBAT",         "战斗 / 切磋"],
+        ["INTIMATE",       "亲密互动"],
       ].map(([key, label]) => {
         const cur = (cfg.intentBudgets && cfg.intentBudgets[key] != null)
           ? cfg.intentBudgets[key]

@@ -113,3 +113,19 @@ describe("V1 Review 修：安全区未闭合标记不半截漏屏", () => {
     expect(out.screenText).toBe("正文写完");
   });
 });
+
+describe("字面量「\\n」与缩进尾章（实测第 30、38 回合尾章漏上屏）", () => {
+  it("整段换行是反斜杠加 n 两个字符：还原换行再切，尾章不上屏", () => {
+    const out = splitStorytellerText("喂鱼……」\\n\\n屋外檐下机括空转。\\n---SEAL---\\n{\"respondedNpcs\":[\"元朵朵\"]}");
+    expect(out.sealed).toBe(true);
+    expect(out.screenText).toBe("喂鱼……」\n\n屋外檐下机括空转。");
+    expect(out.sealText).toContain("\"respondedNpcs\"");
+  });
+  it("跨 chunk 的半截反斜杠与缩进的标记也认得出", () => {
+    const s = createStorytellerStream();
+    for (const c of ["第一段。\\", "n\\n第二段。\\n", "  ---SE", "AL---\n{\"a\":1}"]) s.push(c);
+    const out = s.finish();
+    expect(out.screenText).toBe("第一段。\n\n第二段。");
+    expect(out.sealed).toBe(true);
+  });
+});

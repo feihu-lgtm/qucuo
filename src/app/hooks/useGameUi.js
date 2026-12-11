@@ -23,6 +23,7 @@ import { getGroundItems } from "../../domain/rules/map/groundScope.js";
 import { isAtQuestPlace } from "../../domain/rules/quests/questPlace.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { gameStore } from "../../store/gameStore.js";
+import { ticketPromptFor, withTicketMark } from "../../domain/rules/npc/intimateTicketPrompt.js";
 import { isMobileViewport } from "../../utils/viewport.js";
 import { redactSecrets } from "../../utils/apiErrors.js";
 
@@ -267,6 +268,24 @@ function stoveRouteOf(input) {
   }
 }
 
+// 「女眷一次卡」发出前一关：亮卡待用就把这句补上亮卡；没开、却是对没到线的人做亲密举动、身上又有卡，
+// 先停住，交给输入栏上方的抉择条问一声（不替玩家决定）。返回 { held } 或 { text } 或 null。
+export function interceptIntimateTicket(text, opts = {}) {
+  const ui = sessionUiStore.getState();
+  if (ui.ticketArmed) {
+    sessionUiStore.setState({ ticketArmed: false });
+    return { text: withTicketMark(text) };
+  }
+  const g = gameStore.getState();
+  const hit = ticketPromptFor({
+    cmd: text, targetHint: opts.targetHint || "", nsfwOn: ui.nsfwOn, inv: g.inv, varTree: g.varTree,
+    roomNpcs: g.room?.npcs || [], companionState: g.companionState, convo: g.convo || [],
+  });
+  if (!hit) return null;
+  sessionUiStore.setState({ ticketPrompt: { ...hit, text, opts } });
+  return { held: true };
+}
+
 export function createInputKeyHandler({
   composingRef, interactMode, sendPigeonLetter, pigeonTarget, input, act,
   cmdHistory, histIdx, setHistIdx, setInput,
@@ -307,9 +326,11 @@ export function createInputKeyHandler({
     }
     if (capsule?.kind === "target") {
       const name = capsule.name;
+      const gate = interceptIntimateTicket(input, { targetHint: name });
+      if (gate?.held) return;
       clearCapsule();
       clearTargets();
-      act(input, [], { targetHint: name });
+      act(gate?.text ?? input, [], { targetHint: name });
       return;
     }
     if (interactMode === "pigeon") { sendPigeonLetter(pigeonTarget, input, { channel: "pigeon" }); return; }
@@ -319,7 +340,9 @@ export function createInputKeyHandler({
     const dungeonRoute = dungeonRouteOf(input);
     if (dungeonRoute?.handled) { setInput(""); return; }
     if (dungeonRoute?.forcedEvent) { act(input, [], { forcedEvent: dungeonRoute.forcedEvent, dungeonScene: true }); return; }
-    act(input);
+    const gate = interceptIntimateTicket(input);
+    if (gate?.held) return;
+    act(gate?.text ?? input);
   };
   const handler = (e) => {
     if (e.key === "Enter") {
