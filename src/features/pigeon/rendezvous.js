@@ -1,4 +1,4 @@
-// 书信约会：托信鸽约某人在某地相见，一天之后 ta 到你选的内层房间，在那里等足一日。
+// 书信约会：托信鸽约某人在某地相见，一天之后 ta 到你选的内层房间，在那里等足一日（提前一个时辰到场钉住）。
 // ---------------------------------------------------------------------------
 // 存档键 varTree.世界.约会：[{ id, npcName, district, inner, note, sentAt, arriveAt, leaveAt, status, kind?, questId?, origin? }]
 //   MAIL-1：kind（date / invite / funeral / feast / festival / urgent / missing，缺省 date）、questId（邀约会面挂的支线）、origin（发起方）
@@ -21,6 +21,7 @@ import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
   waitTurns: 24, // 到了等一天
+  earlyArriveTurns: 2, // 提前一个时辰（2 格）到场并钉住，不再乱走
   metAffection: 3,
   missedAffection: -2,
   minAffection: 15, // 好感不到这一档（陌生）婉拒
@@ -256,7 +257,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       updates.set(r.id, { status: "declined", endedAt: time });
       continue;
     }
-    if (r.status === "pending" && time >= r.arriveAt) {
+    const readyAt = r.shopKey ? r.arriveAt : r.arriveAt - RENDEZVOUS_TUNE.earlyArriveTurns;
+    if (r.status === "pending" && r.answer !== "decline" && time >= readyAt) {
       const angry = state.varTree?.角色?.[r.npcName]?.生气状态?.active;
       const npc = (angry && !r.shopKey) || !canAppearNormally(state, r.npcName) ? null : locateNpc(state, cache, r.npcName);
       // 目的地据点尚未加载（玩家没去过 / 不在缓存）≠ 对方来不了：人能来就留在待放置，等玩家进了这个据点再摆上去开篇；
@@ -298,9 +300,10 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       const met = playerAt(state, r);
       updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time, ...metPatch(r) } : {}) });
       if (met) affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
+      const early = time < r.arriveAt;
       logs.push(met
         ? metLine(r, `${r.npcName}如约而至，在${placeLabel(r)}与你相见。`)
-        : { t: "sys", text: `  ${r.npcName}已到${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
+        : { t: "sys", text: `  ${r.npcName}${early ? "已提前到了" : "已到"}${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
       continue;
     }
     if (r.shopKey) continue;

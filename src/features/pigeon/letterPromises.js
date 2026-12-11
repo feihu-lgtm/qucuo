@@ -1,10 +1,10 @@
 // 7.26 书信里的约定一律落成真的（主人口径：即使是 AI 编的，也要变成约，后面聊起来能想起）。
 // 说书人在信末附隐藏标记 ⟦约:地点|几日后|事由|类型⟧（类型可省），这里解析成：
-//   ① 世界.约会 里一条 NPC 发起、已答应的约会（与玩家约信同一套 runRendezvous 推进：到点人到、等一日）；
+//   ① 世界.约会 里一条 NPC 发起、已答应的约会（与玩家约信同一套 runRendezvous 推进：提前一时辰到场、等一日）；
 //   ② 一条事实账（知晓者含写信人），之后对话检索得到；③ 一行「已记下」的系统提示。
 // 回礼按性情：知礼的人收了礼一定回礼（没写回礼标记也从随身杂物里挑一件），不讲礼数的可回可不回。
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
-import { getDistrictAnchor, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
+import { getDistrictAnchor, getPublicInnerRoomNames, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { planAgenda } from "../../domain/rules/letters/rendezvousAgenda.js";
@@ -37,8 +37,11 @@ export function parsePromise(text) {
   return { meet: place ? { place, days: parseDays(m[2]), matter, ...(hint ? { hint } : {}) } : null, cleaned };
 }
 
-// 地点落到能走到的据点/内层房：写错或走不到的，退回写信人所在（或常驻）据点的锚点房。
-function resolvePlace(state, npcName, place) {
+// 地点落到能走到的据点/内层房：
+//   1. 标记里写了可达内层房就直接用；
+//   2. 标记省了房间或写偏时，先从信正文里抓该据点可达的公共内层房（按房名长度降序，避免短名误伤）；
+//   3. 仍未命中则明确落成该据点锚点房（不再返回 inner: null，让日志与约会单写明具体内层房，与 playerAt 同源）。
+function resolvePlace(state, npcName, place, letterText = "") {
   const [districtRaw, innerRaw] = String(place).split(/[·・]/).map((s) => s.trim());
   const ctx = { questProgress: state.questProgress, flags: state.flags, inv: state.inv, char: state.char, varTree: state.varTree };
   let district = QUCUO_MAP[districtRaw] ? districtRaw : null;
@@ -47,10 +50,17 @@ function resolvePlace(state, npcName, place) {
     district = [npc.homeDistrict, npc.district, state.room?.name].find((d) => d && QUCUO_MAP[d]) || null;
   }
   if (!district) return null;
-  const inner = innerRaw && isInnerRoomReachable(district, innerRaw, ctx) ? innerRaw : null;
-  const target = inner || getDistrictAnchor(district);
+  let inner = innerRaw && isInnerRoomReachable(district, innerRaw, ctx) ? innerRaw : null;
+  if (!inner && letterText) {
+    const text = String(letterText);
+    const candidates = getPublicInnerRoomNames(district)
+      .filter((name) => name && isInnerRoomReachable(district, name, ctx))
+      .sort((a, b) => b.length - a.length);
+    inner = candidates.find((name) => text.includes(name)) || null;
+  }
+  const target = inner || getDistrictAnchor(district) || null;
   if (target && !isInnerRoomReachable(district, target, ctx)) return { district, inner: null };
-  return { district, inner };
+  return { district, inner: target };
 }
 
 export const MAX_OPEN_LETTER_RDV = 3;
@@ -69,7 +79,7 @@ const openLetterRdvCount = (varTree) => (varTree?.世界?.约会 || [])
 export function promiseFromLetter(state, npcName, meet, { at } = {}) {
   if (!meet || !npcName || hasOpenRendezvous(state.varTree, npcName)) return null;
   if (openLetterRdvCount(state.varTree) >= MAX_OPEN_LETTER_RDV) return null;
-  const spot = resolvePlace(state, npcName, meet.place);
+  const spot = resolvePlace(state, npcName, meet.place, meet.letterText);
   if (!spot) return null;
   // 基准取信真正落到玩家手里的时刻（不早于当前时辰），并且至少留出两个时辰
   const now = Number(state.time) || 0;
