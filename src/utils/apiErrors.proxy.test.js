@@ -82,12 +82,13 @@ describe("代理报错归类", () => {
   it("设置页连接测试显示代理原因", async () => {
     const err = await thrown(proxyResponse(403, "origin_not_allowed"));
     const { connection } = classifyError(err, { connection: true });
-    expect(connection).toEqual({ code: "代理", cause: "代理不接受来自本页面的请求", fix: "换代理，或请运维放行本网址", kind: "request" });
+    expect(connection).toEqual({ code: "代理", cause: "代理不接受来自本页面的请求", fix: "请站点维护者放行本网址", kind: "request" });
   });
 
-  it("直连网络错误的提示提到 CORS 代理", () => {
+  it("网络错误提示检查连接，不引导玩家填写代理", () => {
     const ec = classifyError(Object.assign(new Error("Failed to fetch"), { code: "network" }));
     expect(ec.kind).toBe("network");
-    expect(ec.hint).toContain("CORS 代理");
+    expect(ec.hint).toContain("检查网络");
+    expect(ec.hint).not.toMatch(/设置.*代理|填写.*代理/);
   });
 });

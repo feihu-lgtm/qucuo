@@ -1,6 +1,6 @@
 // 开局一条线的第一步：接通说书人。没配 API 就点「开始游戏」时，不再落到一张「尚未配置 API 凭证」的告示页，
 // 而是直接在创角同款卡片里把服务商、密钥、模型填好，点一下即测即走，接着进名号、形貌、七维、武学。
-// 复用：外观用创角卡片与 entry-* 原件，字段用设置面板的 ApiProviderSettings（compact）与 ModelPicker，
+// 复用：外观用创角卡片与 entry-* 原件，字段用设置面板的 ApiProviderSettings 与 ModelPicker，
 // 连接测试与服务商表走 settings/apiKit.js。样式在 screens.css 的「开局接通说书人」段。
 import React, { useEffect, useRef, useState } from "react";
 import { readStartBgMode, startBgStyle } from "./startBgMode.js";
@@ -105,7 +105,6 @@ export default function ApiSetupStep({ cfg, setCfg, newGame = true, onDone, onBa
 
           <div className="api-setup-fields">
             <ApiProviderSettings
-              compact
               cfg={cfg}
               patch={patch}
               providers={PROVIDERS}

@@ -1,8 +1,9 @@
 // 契约：argon-config.json 免配置引导——有托管配置且玩家无存档配置时写入；
 // 玩家已有配置绝不覆盖；文件缺失/网络错/JSON坏/缺字段一律静默不写。
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { bootstrapArgonConfig } from "./argonBootstrap.js";
 import { loadConfig } from "./apiConfig.js";
+import { setDefaultCorsProxy, withProxy } from "./proxyUrl.js";
 
 const CONFIG_KEY = "wuxia_mud_api_config";
 const HOSTED = {
@@ -35,6 +36,11 @@ function stubFetchFail() {
 
 beforeEach(() => {
   vi.unstubAllGlobals();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  setDefaultCorsProxy("");
 });
 
 describe("bootstrapArgonConfig", () => {
@@ -90,6 +96,30 @@ describe("bootstrapArgonConfig", () => {
     const store = stubStore({ [CONFIG_KEY]: mine });
     stubFetchOk(HOSTED);
     await bootstrapArgonConfig();
+    expect(store[CONFIG_KEY]).toBe(mine);
+  });
+
+  it("旧配置空代理也加载部署默认值，小模型共用且不改玩家存储", async () => {
+    vi.stubEnv("VITEST", false);
+    vi.stubGlobal("window", { location: new URL("https://argonmeow.online/qucuo/") });
+    const mine = JSON.stringify({ apiKey: "sk-mine", corsProxy: "" });
+    const store = stubStore({ [CONFIG_KEY]: mine });
+    stubFetchOk({ publicByok: true, defaultCorsProxy: "https://deployed.example/?url=" });
+    await bootstrapArgonConfig();
+    expect(store[CONFIG_KEY]).toBe(mine);
+    const target = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
+    expect(withProxy(target, JSON.parse(store[CONFIG_KEY]))).toBe("https://deployed.example/?url=" + encodeURIComponent(target));
+  });
+
+  it("拉取期间新存的配置不被迟到的托管配置覆盖", async () => {
+    const store = stubStore();
+    let resolve;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise((r) => { resolve = r; })));
+    const pending = bootstrapArgonConfig();
+    const mine = JSON.stringify({ apiKey: "sk-new", corsProxy: "" });
+    store[CONFIG_KEY] = mine;
+    resolve({ ok: true, json: async () => HOSTED });
+    await pending;
     expect(store[CONFIG_KEY]).toBe(mine);
   });
 

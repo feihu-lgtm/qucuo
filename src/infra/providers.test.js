@@ -297,7 +297,7 @@ describe("connection test error summaries", () => {
 
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     expect(await classifyFailure()).toMatchObject({
-      code: "网络", cause: "网络或浏览器被拦", fix: "可能需要 CORS 代理",
+      code: "网络", cause: "网络或浏览器被拦", fix: "检查网络和接口地址，或稍后重试",
     });
   });
 

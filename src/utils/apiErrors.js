@@ -49,12 +49,12 @@ export function playerLineFor(kind) {
 // 与厂商报错分开说——代理拒了 403 时不该叫玩家去查 Key。
 const PROXY_FORMAT_ERROR = {
   kind: "request", title: "CORS 代理地址格式不对", fix: "代理地址应以 ?url= 结尾",
-  hint: "设置里的 CORS 代理地址应形如 https://<域名>/qucuo-proxy/?url= ，以 ?url= 结尾。", retryable: false,
+  hint: "请联系站点维护者检查代理地址，地址应形如 https://<域名>/qucuo-proxy/?url= ，以 ?url= 结尾。", retryable: false,
 };
 const PROXY_ERRORS = {
   host_not_allowed: {
-    kind: "endpoint", title: "代理不放行这个接口地址", fix: "换代理，或清空代理改直连",
-    hint: "当前 CORS 代理只转发常见厂商的接口地址。可以换一个代理、请代理运维把这个地址加进允许列表，或在设置里清空代理改为直连。", retryable: false,
+    kind: "endpoint", title: "代理不放行这个接口地址", fix: "换接口地址，或联系站点维护者",
+    hint: "当前 CORS 代理只转发常见厂商的接口地址。请检查接口地址，或联系站点维护者把这个地址加进允许列表。", retryable: false,
   },
   https_only: {
     kind: "endpoint", title: "代理只转发 https 地址", fix: "接口地址改成 https 开头",
@@ -65,8 +65,8 @@ const PROXY_ERRORS = {
     hint: "这个接口地址解析到了内网或本机，托管代理不会转发。本机或局域网里的服务，请在本地运行游戏后直连。", retryable: false,
   },
   origin_not_allowed: {
-    kind: "request", title: "代理不接受来自本页面的请求", fix: "换代理，或请运维放行本网址",
-    hint: "这个 CORS 代理只服务指定的网站。换一个代理，或请代理运维把当前网址加入允许来源。", retryable: false,
+    kind: "request", title: "代理不接受来自本页面的请求", fix: "请站点维护者放行本网址",
+    hint: "这个 CORS 代理只服务指定的网站。请联系站点维护者把当前网址加入允许来源。", retryable: false,
   },
   rate_limited: {
     kind: "rateLimit", title: "代理限流", fix: "稍后重试",
@@ -132,7 +132,7 @@ function connectionError(err, apiKey) {
   }
   if (err?.code === "empty") return result("空响应", "接口没返回任何内容", "检查中转站和模型名", "empty");
   if (err?.code === "network" || err instanceof TypeError || /Failed to fetch|NetworkError|ERR_/i.test(msg)) {
-    return result("网络", "网络或浏览器被拦", "可能需要 CORS 代理", "network");
+    return result("网络", "网络或浏览器被拦", "检查网络和接口地址，或稍后重试", "network");
   }
   return result("错误", msg.slice(0, 80) || "请求失败", "检查网络和接口配置", "unknown");
 }
@@ -192,7 +192,7 @@ function classifyRaw(err, options = {}) {
     return { kind: "empty", icon: "∅", title: "接口返回空响应", detail: msg, hint: "连上了接口，但它没返回任何内容。多为中转站故障；反复出现请换中转站，或检查模型名是否被该接口支持。", retryable: true };
   }
   if (code === "network" || has("Failed to fetch", "NetworkError", "网络请求失败", "ERR_")) {
-    return { kind: "network", icon: "🔌", title: "连不上接口", detail: msg, hint: "网络断开、接口不可达，或该厂商不允许浏览器直连。检查网络；若用中转站，确认地址能访问、没被墙；直连报错可在设置里填写 CORS 代理。", retryable: true };
+    return { kind: "network", icon: "🔌", title: "连不上接口", detail: msg, hint: "网络断开、接口不可达，或该厂商不允许浏览器直连。检查网络；若用中转站，确认地址能访问、没被墙；反复失败可稍后重试，或联系站点维护者检查连接。", retryable: true };
   }
   if (has("invalid api key", "authentication", "unauthorized", "密钥", "api key")) {
     return { kind: "auth", icon: "🔑", title: "密钥/鉴权有误", detail: msg, hint: "到设置里核对 API 密钥是否填对、有没有多余空格、是否过期。", retryable: false };
