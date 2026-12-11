@@ -9,6 +9,7 @@ import { cookLedgerOf, hasFireEye, judgeFlavor, knownFlavors, knownTechniques } 
 import { POUCH_ZONES, dayOfTime, freshnessOf, isSpoilingSoon, pouchZoneOf } from "../../domain/rules/economy/pouch.js";
 import { consumeMaterials, cookDish, dishScoreInput } from "../../domain/rules/kitchen/cookDish.js";
 import { parseCookIntent } from "../../domain/rules/kitchen/cookFire.js";
+import { consumeBackpackThenPantry, pantryForState, pantryPreviewItems } from "../../domain/rules/kitchen/kitchenPantry.js";
 import { suTangFullServiceGate } from "../../domain/rules/kitchen/suTangRules.js";
 import { campCookDish, campCookwareOf, campSceneOf } from "../../domain/rules/kitchen/campCooking.js";
 import { campPlaceLabel } from "../../domain/rules/kitchen/campCookingCopy.js";
@@ -26,15 +27,27 @@ export function emptyCookDraft() {
   return { slots: Array(COOK_SLOT_COUNT).fill(null), techniqueId: "炖", cookwareId: null, flavorId: null, intent: "" };
 }
 
-function materialRows(inv, day) {
+function countByName(list) {
+  const counts = new Map();
+  for (const it of list) {
+    const n = nameOf(it);
+    if (n) counts.set(n, (counts.get(n) || 0) + 1);
+  }
+  return counts;
+}
+
+function materialRows(inv, pantryItems, day) {
+  const combined = pantryItems.length ? [...inv, ...pantryItems] : inv;
+  const invCounts = countByName(inv);
+  const pantryCounts = pantryItems.length ? countByName(pantryItems) : new Map();
   const items = new Map();
-  for (const it of inv) {
+  for (const it of combined) {
     const n = nameOf(it);
     if (!n) continue;
     if (!items.has(n)) items.set(n, []);
     items.get(n).push(it);
   }
-  return availableMaterials(inv).map(({ name, count }) => {
+  return availableMaterials(combined).map(({ name, count }) => {
     const list = items.get(name) || [];
     const fresh = list.map((it) => freshnessOf(it, day));
     const quality = list.reduce((best, it) => {
@@ -44,7 +57,11 @@ function materialRows(inv, day) {
     const spoiled = fresh.filter((f) => f.state === "馊了").length;
     const spoiling = fresh.filter((f) => f.state !== "馊了" && isSpoilingSoon(f)).length;
     return {
-      name, count, quality,
+      name,
+      count,
+      invCount: invCounts.get(name) || 0,
+      pantryCount: pantryCounts.get(name) || 0,
+      quality,
       zone: pouchZoneOf(list[0] || name) || "其他",
       star: name.includes("★") || list.some((it) => it?.rare),
       freshness: spoiled ? "已馊" : spoiling ? "将坏" : fresh.some((f) => f.state === "新鲜") ? "新鲜" : "不坏",
@@ -53,13 +70,15 @@ function materialRows(inv, day) {
 }
 
 // 野炊时只认背包里能架上篝火的锅，默认起灶时架上的那口（起灶统一 W4-1 野炊接线）
-function resolvePot(inv, cookwareId, camp = null) {
+// 驻灶在自家/店灶时一并纳入库房中收着的炊具
+function resolvePot(inv, cookwareId, camp = null, pantryItems = []) {
   if (camp) {
     const owned = campCookwareOf(inv);
     const pot = owned.find((c) => c.id === cookwareId) || owned.find((c) => c.id === camp.cookwareId) || owned[0] || null;
     if (pot) return { owned, pot };
   }
-  const owned = ownedCookware(inv);
+  const pool = pantryItems.length ? [...inv, ...pantryItems] : inv;
+  const owned = ownedCookware(pool);
   return { owned, pot: owned.find((c) => c.id === cookwareId) || owned.find((c) => c.default) || owned[0] || COOKWARE[0] };
 }
 
@@ -77,14 +96,17 @@ function verdictOf({ filled, techniqueId, known, usable, recipe, potHint }) {
 export function cookPanelModel(state, draft = emptyCookDraft()) {
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   const day = dayOfTime(state?.time);
+  const camp = campSceneOf(state?.varTree);
+  const pantry = camp ? null : pantryForState(state, day);
+  const pantryItems = pantryPreviewItems(pantry, day);
   const ledger = cookLedgerOf(state || {});
   const knownTech = knownTechniques(ledger);
-  const materials = materialRows(inv, day);
+  const materials = materialRows(inv, pantryItems, day);
   const slots = reconcileCookingSlots(draft.slots || [], materials);
   while (slots.length < COOK_SLOT_COUNT) slots.push(null);
   const filled = slots.filter(Boolean);
   const inSlots = filled.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map());
-  const { owned, pot } = resolvePot(inv, draft.cookwareId, campSceneOf(state?.varTree));
+  const { owned, pot } = resolvePot(inv, draft.cookwareId, camp, pantryItems);
   const techniqueId = TECHNIQUES[draft.techniqueId] ? draft.techniqueId : "炖";
   const known = knownTech.includes(techniqueId);
   const usable = canUseTechnique(techniqueId, pot);
@@ -101,7 +123,9 @@ export function cookPanelModel(state, draft = emptyCookDraft()) {
   const verdict = verdictOf({ filled, techniqueId, known, usable, recipe, potHint: missingStoveHint(techniqueId, pot, owned) });
   let preview = null;
   if (hasFireEye(state?.flags) && (verdict.kind === "recipe" || verdict.kind === "free")) {
-    const used = consumeMaterials(inv, filled);
+    const used = pantry
+      ? consumeBackpackThenPantry(inv, pantry.items, filled, day, { unshelve: pantry.kind === "home" })
+      : consumeMaterials(inv, filled);
     if (used.ok) {
       const fid = judgeFlavor(flavorId, filled, ledger);
       preview = dishScoreInput(state, { ledger, techniqueId, cookware: pot, usedItems: used.usedItems, recipe, flavorId: fid }).effectiveTotal;
@@ -113,6 +137,7 @@ export function cookPanelModel(state, draft = emptyCookDraft()) {
   return {
     slots,
     filled,
+    pantryLabel: pantry?.label || null,
     materials: materials.map((m) => ({ ...m, left: m.count - (inSlots.get(m.name) || 0) })),
     zones: POUCH_ZONES.filter((z) => lastFilled.has(z)),
     techniques: TECHNIQUE_IDS.map((id) => ({
@@ -141,8 +166,12 @@ export function cookPanelModel(state, draft = emptyCookDraft()) {
 export function cookDraftFromIntent(state, text) {
   if (!stoveSessionView(state).atStove) return null;
   const inv = Array.isArray(state?.inv) ? state.inv : [];
+  const day = dayOfTime(state?.time);
+  const camp = campSceneOf(state?.varTree);
+  const pantry = camp ? null : pantryForState(state, day);
+  const pantryItems = pantryPreviewItems(pantry, day);
   const ledger = cookLedgerOf(state || {});
-  const mats = availableMaterials(inv);
+  const mats = availableMaterials(pantryItems.length ? [...inv, ...pantryItems] : inv);
   const known = knownTechniques(ledger);
   const recipes = RECIPES.filter((r) => isRecipeUnlocked(r, ledger.unlockedRecipes || []));
   const hit = parseCookIntent(text, { recipes, materials: mats.map((m) => m.name), techniques: TECHNIQUE_IDS });
@@ -169,8 +198,11 @@ export function cookFirePlan(state, draft = emptyCookDraft()) {
   if (!model.filled.length) return { ok: false, refuse: "灶膛烧得正旺，锅里还空着，先下料。" };
   if (!model.canFire) return { ok: false, refuse: `${model.verdict.text}。` };
   const inv = Array.isArray(state?.inv) ? state.inv : [];
+  const day = dayOfTime(state?.time);
   const camp = campSceneOf(state?.varTree);
-  const { pot } = resolvePot(inv, model.cookwareId, camp);
+  const pantry = camp ? null : pantryForState(state, day);
+  const pantryItems = pantryPreviewItems(pantry, day);
+  const { pot } = resolvePot(inv, model.cookwareId, camp, pantryItems);
   const loc = kitchenLocationOf(state);
   const session = stoveSessionView(state);
   const district = camp ? camp.district || null : loc.district || state?.room?.name || null;
@@ -180,12 +212,14 @@ export function cookFirePlan(state, draft = emptyCookDraft()) {
     district, inner, use: "store", by: "玩家", ...(camp ? { cookwareId: pot?.id } : {}),
   };
   // 野炊开火走 campCookDish：只认能野炊的锅、不记据点流水、野炊加分落在底分上
-  const trial = camp ? campCookDish(state, args) : cookDish(state, args);
+  // 正式灶台试裁带入当前库房，plan.args 不固化快照，结算时按最新库房重裁
+  const trial = camp ? campCookDish(state, args) : cookDish(state, pantry ? { ...args, pantry } : args);
   if (trial.refuse) return { ok: false, refuse: trial.refuse };
   const recipeName = model.verdict.kind === "recipe" ? trial.dish.name : null;
-  const day = dayOfTime(state?.time);
+  const pool = [...inv, ...pantryItems];
   const freshOf = (name) => {
-    const it = inv.find((x) => nameOf(x) === name);
+    const idx = pool.findIndex((x) => nameOf(x) === name);
+    const it = idx >= 0 ? pool.splice(idx, 1)[0] : null;
     const f = it ? freshnessOf(it, day) : null;
     return f && f.state !== "不坏" && f.state !== "新鲜" ? `${name}（${f.state}）` : name;
   };

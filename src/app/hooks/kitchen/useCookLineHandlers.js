@@ -2,8 +2,8 @@
 // 开火走公共「叙事先行」通道 narrateBeat：
 //   预裁（cookFirePlan，不过就把原因交回面板，面板不关）→ 主栏系统行：用到的手艺、食材配合、基础分
 //   → withAI("kitchen.cook") 说书人写出菜；自由组合以 ⟦菜名⟧ 交回菜名，苏唐在灶边时 ⟦苏唐批⟧ 写进苏唐栏
-//   → 切档/换房守卫 → 用最新状态重裁 cookDish → 落账（扣料、灶艺账、菜入库，份数按地点时辰菜名散列）→ 出锅行。
-// AI 失败或空正文零落账：料不扣、菜不入库，只记一行系统提示。代码只写事实行，正文一律由说书人现写。
+//   → 切档/换房守卫 → 用最新状态与最新库房重裁 cookDish → 落账（先扣背包再扣库房、灶艺账、菜入库，份数按地点时辰菜名散列）→ 出锅行。
+// AI 失败或空正文零落账：料不扣（背包与库房均不动）、菜不入库，只记一行系统提示。代码只写事实行，正文一律由说书人现写。
 import { useCallback, useMemo } from "react";
 import { applyResult } from "../../../features/run.js";
 import { featureCtx } from "../../runtime/gameRuntime.js";
@@ -13,6 +13,7 @@ import { withAI } from "../../../engine/ports/withAI.js";
 import { createWebAi } from "../../../engine/ports/ai.js";
 import { narrateBeat } from "../narrativeBeat.js";
 import { cookDish, useStoredDish as storedDishUse } from "../../../domain/rules/kitchen/cookDish.js";
+import { pantryForState, saveKitchenPantry } from "../../../domain/rules/kitchen/kitchenPantry.js";
 import { readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
 import { campCookDish } from "../../../domain/rules/kitchen/campCooking.js";
 import {
@@ -47,21 +48,41 @@ export function withDishGlow(changes, seq, glow) {
 const logTo = (addLog) => addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
 const roomKeyOf = (s) => `${s?.room?.name || ""}|${s?.innerRoomName ?? ""}`;
 
-// 最终入库：菜名定了以后按菜名散列份数，再用最新状态做一次 cookDish
+// 最终入库：菜名定了以后按菜名散列份数，再用最新状态与最新库房做一次 cookDish
 // 野炊（plan.camp）改走 campCookDish：它自带出锅事实行，不再另加出锅行
 const cookerOf = (plan) => (plan.camp ? campCookDish : cookDish);
 
+function cookArgsOf(state, plan, extra) {
+  if (plan.camp) return { ...plan.args, ...extra };
+  const pantry = pantryForState(state);
+  return pantry ? { ...plan.args, ...extra, pantry } : { ...plan.args, ...extra };
+}
+
+function pantryDrawLine(pantryLabel, fromPantry) {
+  if (!Array.isArray(fromPantry) || !fromPantry.length) return null;
+  const counts = new Map();
+  for (const it of fromPantry) {
+    const name = typeof it === "string" ? it : it?.name;
+    if (name) counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  if (!counts.size) return null;
+  const text = [...counts.entries()].map(([n, c]) => (c > 1 ? `${n}×${c}` : n)).join("、");
+  return `  从${pantryLabel || "库房"}取用：${text}。`;
+}
+
 function settleCook(state, plan, dishName) {
   const cook = cookerOf(plan);
-  const named = cook(state, { ...plan.args, dishName });
+  const baseArgs = cookArgsOf(state, plan, { dishName });
+  const named = cook(state, baseArgs);
   if (named.refuse) return named;
   const name = named.dish.name;
   const portions = cookPortionsOf({ place: plan.place, time: state.time, name });
-  const res = portions === 1 ? named : cook(state, { ...plan.args, dishName: name, portions });
+  const res = portions === 1 ? named : cook(state, { ...baseArgs, dishName: name, portions });
   if (res.refuse) return res;
-  if (plan.camp) return { ...res, doneLine: null };
+  if (plan.camp) return { ...res, doneLine: null, drawLine: null };
   const stacked = readStove(state.varTree).dishStore.some((d) => d.name === name && d.by === plan.args.by);
-  return { ...res, doneLine: cookDoneLine({ name, portions, stacked }) };
+  const drawLine = pantryDrawLine(res.pantry?.label, res.fromPantry);
+  return { ...res, doneLine: cookDoneLine({ name, portions, stacked }), drawLine };
 }
 
 /**
@@ -87,7 +108,8 @@ export async function narrateCookFire({
       captureUndo,
       pureNarration: true,
       adjudicate: () => {
-        const res = cookerOf(plan)(gameStore.getState(), { ...plan.args, dishName });
+        const cur = gameStore.getState();
+        const res = cookerOf(plan)(cur, cookArgsOf(cur, plan, { dishName }));
         return res.refuse ? { changes: {} } : { changes: res.changes };
       },
       narrate: async () => {
@@ -116,8 +138,16 @@ export async function narrateCookFire({
       apply: () => {
         const res = settleCook(gameStore.getState(), plan, dishName);
         if (res.refuse) { log([{ t: "sys", text: COOK_NOT_YET_TEXT }]); return; }
+        if (res.pantry && res.fromPantry?.length) {
+          saveKitchenPantry(res.pantry, res.nextPantry, res.day);
+        }
         const changes = res.dish?.base >= XIAN_MIN ? withDishGlow(res.changes, res.dish.seq, glow) : res.changes;
-        applyResult(featureCtx(), { changes, logs: [...(res.logs || []), ...(res.doneLine ? [{ t: "sys", text: res.doneLine }] : [])] }, { feature: "kitchen.cookFire" });
+        const extraLogs = [
+          ...(res.logs || []),
+          ...(res.drawLine ? [{ t: "sys", text: res.drawLine }] : []),
+          ...(res.doneLine ? [{ t: "sys", text: res.doneLine }] : []),
+        ];
+        applyResult(featureCtx(), { changes, logs: extraLogs }, { feature: "kitchen.cookFire" });
         settled = res.dish;
       },
     });
