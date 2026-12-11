@@ -4,6 +4,7 @@ import { random } from "../../../utils/rng.js";
 import { rollQuality, QUALITY, makeItem, ITEM_CATEGORY } from "../economy/equipment.js";
 import { makeNamedItem, CATALOG_INDEX } from "../../data/items/catalog.js";
 import { ITEM_DISTRIBUTION } from "../../data/items/distribution.js";
+import { getAllResidentNpcNames } from "../../data/npc/residentNpcs.js";
 import { ROLE_CARRY, levelCapToRole, regionOf } from "../../data/items/regionMap.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../data/adventurers/adventurersIP.js";
@@ -194,7 +195,35 @@ export function ocCarryItems(oc, npc) {
   return items;
 }
 
-export function rollNpcCarry(npc, { luck = 5, levelCap = 0, region } = {}) {
+// 图鉴里不少物件的说明写着原主（「彭老四私藏的赃银荷包」「贺兰昭药箱里垫底的柳叶小刀」），
+// 挂到别人身上就成了串档：说明开头点名的若是另一个具名人物，换成「原主」。
+let personNames = null;
+function knownPersonNames() {
+  if (!personNames) {
+    personNames = [...new Set([...getAllResidentNpcNames(), ...Object.keys(OC_BY_NAME)])]
+      .filter((n) => typeof n === "string" && n.length >= 2)
+      .sort((a, b) => b.length - a.length);
+  }
+  return personNames;
+}
+export function ownerlessDesc(desc, carrierName = "") {
+  const text = String(desc || "");
+  if (!text) return desc;
+  const owner = knownPersonNames().find((n) => text.startsWith(n));
+  if (!owner || owner === carrierName || String(carrierName).includes(owner)) return desc;
+  return `原主${text.slice(owner.length)}`;
+}
+const withOwnerlessDescs = (items, carrierName) => (items || []).map((it) => {
+  if (!it || typeof it.desc !== "string") return it;
+  const desc = ownerlessDesc(it.desc, carrierName);
+  return desc === it.desc ? it : { ...it, desc };
+});
+
+export function rollNpcCarry(npc, opts = {}) {
+  return withOwnerlessDescs(rollNpcCarryRaw(npc, opts), npc?.name || "");
+}
+
+function rollNpcCarryRaw(npc, { luck = 5, levelCap = 0, region } = {}) {
   const cap = Math.max(0, Math.min(5, levelCap));
   if (isOcNpc(npc)) {
     const items = ocCarryItems(OC_BY_NAME[npc.name], npc);

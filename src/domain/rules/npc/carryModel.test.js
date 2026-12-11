@@ -106,3 +106,16 @@ describe("元朵朵标注", () => {
     expect(f.cherish).toBe(100);
   });
 });
+
+describe("随身物说明不串档（12-11 荆棘身上的彭老四荷包）", async () => {
+  const { ownerlessDesc, rollNpcCarry } = await import("./npcCarry.js");
+  it("说明开头点名的是别人就换成「原主」，是本人则不动", () => {
+    expect(ownerlessDesc("彭老四私藏的赃银荷包，从不交公。", "荆棘")).toBe("原主私藏的赃银荷包，从不交公。");
+    expect(ownerlessDesc("彭老四私藏的赃银荷包，从不交公。", "彭老四")).toBe("彭老四私藏的赃银荷包，从不交公。");
+    expect(ownerlessDesc("西域陨铁锻的长刀。", "荆棘")).toBe("西域陨铁锻的长刀。");
+  });
+  it("荆棘身上掷出的随身物不再写着别人的名字", () => {
+    const items = rollNpcCarry({ id: "pool_oc_adv_jingji", name: "荆棘", isPoolNpc: true, ocAdventurer: "adv_jingji", levelCap: 4 });
+    for (const it of items) expect(String(it.desc || "")).not.toMatch(/^彭老四/);
+  });
+});

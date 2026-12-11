@@ -73,7 +73,8 @@ export function settleEggNarrative(state, { prize, quality, narrativeText, openi
 export function eggFact(state, label) {
   return {
     id: `goldenegg_d${eggGameDay(state?.time)}`,
-    摘要: `主角开元朵朵的金鸟金蛋，开出「${label}」`,
+    // 摘要会原样出现在知情账与「谁凑到谁耳边说了什么」里：写玩家的名字，不写后台用的「主角」
+    摘要: `${String(state?.char?.name || "").trim() || "有位外乡人"}开了元朵朵金鸟下的金蛋，开出「${label}」`,
     标签: "金蛋",
     知晓者: [
       { name: DUODUO_NAME, 途径: "目击" },
