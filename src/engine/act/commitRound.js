@@ -19,6 +19,8 @@ import { markTalkAcquaintance } from "./postCommit/talkKnow.js";
 import { warmTalkAffection } from "./postCommit/talkWarmth.js";
 import { memoryLedgerResult } from "../../domain/rules/memory/memoryLedger.js";
 import { fillLedgerDetailsInBackground } from "../ports/ledgerDetail.js";
+import { resolveGrudgesInBackground } from "../ports/ledgerResolve.js";
+import { openGrudgeCandidates } from "../../domain/rules/memory/ledgerResolve.js";
 import { burnIntimateTicket, recordIntimateScene, stampPrivateScene } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
@@ -240,6 +242,19 @@ export function commitRound(d) {
       jobs: ledgerRes.detailJobs, cmd: d.cmd, narration: d.narrativeText || (d.p?.output || []).join("\n"), isTalk: d.isTalk,
       apiCfg: d.apiCfg, ai: d.ai, setVarTree: d.setVarTree, setLog: d.setLog, isStale: d.isStale,
     });
+  }
+  // 怨的解开：这一回合搭上话的人身上若还有没解开的怨，交记账小模型看是不是已经说开（恩不解开）。
+  // 本回合刚记下的怨不问——刚结的怨不会同一回合就说开。
+  {
+    const spoke = [...new Set([...(d.derivedRespondedNpcs || []), ...(d.p?.respondedNpcs || []), d.talkTarget, d.settleNpc].filter((n) => typeof n === "string" && n))];
+    const freshIds = new Set((ledgerRes?.detailJobs || []).map((j) => j.id));
+    const candidates = openGrudgeCandidates(d.getGameState?.()?.varTree, spoke).filter((c) => !freshIds.has(c.id));
+    if (candidates.length) {
+      resolveGrudgesInBackground({
+        candidates, cmd: d.cmd, narration: d.narrativeText || (d.p?.output || []).join("\n"), isTalk: d.isTalk, turn: d.time,
+        apiCfg: d.apiCfg, ai: d.ai, setVarTree: d.setVarTree, addLog: d.addLog, isStale: d.isStale,
+      });
+    }
   }
   applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 

@@ -16,6 +16,9 @@ import ItemIcon from "./ItemIcon.jsx";
 import { itemArtUrl } from "../art/art.js";
 import TierName from "./TierName.jsx";
 import { itemTier } from "../../domain/data/items/tierNames.js";
+import { useGameStore } from "../../store/gameStore.js";
+import { setTicketArmed } from "../../store/sessionUiStore.js";
+import { INTIMATE_TICKET_NAME } from "../../store/intimateTicketView.js";
 
 // 放大/收起时点中的面板：事件里记下、提交后的 useLayoutEffect 里取走（同一时刻只开一张菜单）。
 let zoomPanel = null;
@@ -26,7 +29,8 @@ export default function ItemActionMenu({
   onClose, onInspect, onConsume, onGive, onSell, onCollect, onEquip,
   awakenReady = false, onInscribe,
 }) {
-  const [picker, setPicker] = useState(null); // null | "give" | "sell"
+  const [picker, setPicker] = useState(null); // null | "give" | "sell" | "ticket"
+  const companionState = useGameStore((st) => st.companionState);
   // 主菜单与选人子页同壳换页（模式 b）：外框揭示 + 新内容后半程淡入。
   const openPicker = (event, next) => { beginPanelMorph(event?.currentTarget); setPicker(next); };
   useLayoutEffect(() => { finishPanelMorph(); }, [picker]);
@@ -78,17 +82,26 @@ export default function ItemActionMenu({
     background: "var(--bg)", border: `1px solid var(--border)`, opacity: enabled ? 1 : 0.4,
   });
 
-  // ── 房间NPC选择器（送人/卖掉）──
+  // 「女眷一次卡」主动使用（小狐狸钦定：从物品详情里用，不在输入栏上点）：选定对谁亮卡，
+  // 下一句对她的亲密举动发出时附上亮卡；只是备下，不当场烧卡，也不替玩家说话。
+  const isTicket = name === INTIMATE_TICKET_NAME;
+  const ticketTargets = isTicket ? [
+    ...roomNpcs.filter((n) => n?.name && !n.beast),
+    ...Object.values(companionState || {}).filter((c) => c?.unlocked && c?.data && !c?.stationed && !c?.beast && !c?.data?.beast)
+      .map((c) => ({ name: c.label || c.data.name, brief: c.data.brief || "随行同伴" })),
+  ].filter((n, i, all) => all.findIndex((m) => m.name === n.name) === i) : [];
+
+  // ── 房间NPC选择器（送人/卖掉/亮卡）──
   if (picker) {
-    const list = picker === "sell" ? merchantsHere : roomNpcs;
-    const title = picker === "sell" ? "卖给谁（此地商家）" : "送给谁（此地之人）";
-    const act = picker === "sell" ? onSell : onGive;
+    const list = picker === "sell" ? merchantsHere : picker === "ticket" ? ticketTargets : roomNpcs;
+    const title = picker === "sell" ? "卖给谁（此地商家）" : picker === "ticket" ? "对谁亮卡（下一句亲密举动时亮出）" : "送给谁（此地之人）";
+    const act = picker === "sell" ? onSell : picker === "ticket" ? (n) => setTicketArmed(n.name) : onGive;
     return (
       <ModalShell {...shellProps} ariaLabel={title}>
         <div style={{ color: "var(--accent)", fontSize: "var(--fs-md)", marginBottom: 12 }}>{title}</div>
         {list.length === 0 ? (
           <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-sm)", marginBottom: 12 }}>
-            {picker === "sell" ? "此地没有肯收货的商家。" : "此地无人可赠。"}
+            {picker === "sell" ? "此地没有肯收货的商家。" : picker === "ticket" ? "眼前没有可以亮卡的人。" : "此地无人可赠。"}
           </div>
         ) : (
           <div className="mobile-action-grid mobile-action-list" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -127,6 +140,9 @@ export default function ItemActionMenu({
           : isRecipeScroll
             ? { key: "eat", label: "使用", desc: "研读食谱，学会此菜", enabled: true, onClick: () => { onConsume(item); onClose(); } }
             : { key: "eat", label: "服食", desc: "当场服用", enabled: canConsume, onClick: () => { if (canConsume) { onConsume(item); onClose(); } } },
+        ...(isTicket
+          ? [{ key: "ticket", label: "主动使用", desc: "选定对谁亮卡", enabled: ticketTargets.length > 0, onClick: (event) => { if (ticketTargets.length) openPicker(event, "ticket"); } }]
+          : []),
         { key: "give", label: "送人", desc: "赠予此地之人", enabled: roomNpcs.length > 0, onClick: (event) => { if (roomNpcs.length) openPicker(event, "give"); } },
         { key: "sell", label: "卖掉", desc: "卖给此地商家", enabled: merchantsHere.length > 0, onClick: (event) => { if (merchantsHere.length) openPicker(event, "sell"); } },
       ];

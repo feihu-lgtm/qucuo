@@ -58,7 +58,13 @@ export function normalizeLedgerEntries(rawEntries) {
     const id = typeof entry.id === "string" && entry.id.trim() ? entry.id.trim() : `hl_${turn}_${idx}`;
     // witnesses 仅透传不改写：materializeFacts 写径已带该字段，读侧丢不得。
     const witnesses = Array.isArray(entry.witnesses) ? entry.witnesses.filter((w) => typeof w === "string" && w.trim()) : [];
-    out.push({ id, tag, summary, chunkId, turn, place, witnesses, isKnownTag: known, legacyTag: migratedFrom });
+    // 具体内容与解开状态读侧也得带上：只读四字缘由（「恩——搭话投机」）等于什么都没记住（小狐狸实测）
+    const detail = typeof entry.detail === "string" ? entry.detail.trim() : "";
+    const delta = Number.isFinite(entry.delta) ? entry.delta : null;
+    const resolved = entry.resolved === true;
+    const resolvedTurn = Number.isFinite(entry.resolvedTurn) ? entry.resolvedTurn : null;
+    const resolveWhy = typeof entry.resolveWhy === "string" ? entry.resolveWhy.trim() : "";
+    out.push({ id, tag, summary, chunkId, turn, place, witnesses, isKnownTag: known, legacyTag: migratedFrom, detail, delta, resolved, resolvedTurn, resolveWhy });
   });
   return out;
 }
@@ -78,7 +84,19 @@ export function createHeartLedgerEntry(entry = {}) {
   // witnesses 最小扩展（WO-21B）：写径已带见证人，读侧 normalize 也透传——
   // 缺失时安全默认空数组，不改变旧读兼容。
   const witnesses = Array.isArray(entry.witnesses) ? entry.witnesses.filter((w) => typeof w === "string" && w.trim()) : [];
-  return { id, tag, summary, chunkId, turn, place, witnesses };
+  // delta：这一笔当时实际改了多少好感——误会解开时据此回补（只记实际落账的数，封顶吃掉的不算）
+  const delta = Number.isFinite(entry.delta) && entry.delta !== 0 ? entry.delta : null;
+  return { id, tag, summary, chunkId, turn, place, witnesses, ...(delta != null ? { delta } : {}) };
+}
+
+/** 一笔账写成人话：有具体内容写具体内容，没有才退回四字缘由。 */
+export function heartEntryText(e) {
+  return (e?.detail || e?.summary || "").trim();
+}
+
+/** 还压在心上的账：解开了的怨不算（恩、欠、诺、见本就不解开，全数留着）。 */
+export function activeHeartEntries(entries = []) {
+  return entries.filter((e) => !(e?.tag === "怨" && e?.resolved));
 }
 
 // id 冲突去重（WO-21B Review）：同回合同类同简述的反复搭话会产出相同 hl id

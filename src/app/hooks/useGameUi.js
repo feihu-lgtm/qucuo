@@ -24,6 +24,7 @@ import { isAtQuestPlace } from "../../domain/rules/quests/questPlace.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { gameStore } from "../../store/gameStore.js";
 import { ticketPromptFor, withTicketMark } from "../../domain/rules/npc/intimateTicketPrompt.js";
+import { isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
 import { isMobileViewport } from "../../utils/viewport.js";
 import { redactSecrets } from "../../utils/apiErrors.js";
 
@@ -272,9 +273,15 @@ function stoveRouteOf(input) {
 // 先停住，交给输入栏上方的抉择条问一声（不替玩家决定）。返回 { held } 或 { text } 或 null。
 export function interceptIntimateTicket(text, opts = {}) {
   const ui = sessionUiStore.getState();
+  // 物品详情里「主动使用」备下的卡：只在下一句是对她的亲密举动（或点了她的名）时亮出，赶路、闲话不沾
   if (ui.ticketArmed) {
-    sessionUiStore.setState({ ticketArmed: false });
-    return { text: withTicketMark(text) };
+    const who = typeof ui.ticketArmed === "string" ? ui.ticketArmed : "";
+    const aimed = (who && (opts.targetHint === who || String(text).includes(who))) || isIntimateInput(text);
+    if (aimed) {
+      sessionUiStore.setState({ ticketArmed: false });
+      return { text: withTicketMark(text) };
+    }
+    return null;
   }
   const g = gameStore.getState();
   const hit = ticketPromptFor({

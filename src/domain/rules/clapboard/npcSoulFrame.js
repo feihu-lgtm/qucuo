@@ -4,7 +4,7 @@
 // 全部纯函数：不掷骰、不读时间，同输入恒同输出。
 
 import { filterEntriesForViewer, renderClapboardSection } from "./clapboard.js";
-import { normalizeLedgerEntries } from "../memory/npcLedgerCore.js";
+import { activeHeartEntries, heartEntryText, normalizeLedgerEntries } from "../memory/npcLedgerCore.js";
 import { deriveAppearance } from "../npc/npcContext.js";
 import { resolveLifeSlice, renderLifeSliceLine } from "../livingWorld/npcGoals.js";
 import { getBuildingsForLocation } from "../../data/buildings/qucuoBuildings.js";
@@ -72,13 +72,17 @@ function warmthLine(npc, attrs) {
   // 此前心账非空时被整段丢弃，在场活人切片只剩「恩——搭话投机」这类无信息量行——
   // NPC 自己记得的具体事永远进不了 prompt。现改为双账并读：心账给恩怨概览，
   // 旧账最新一句给具体事，各层预算不变（单句 ≤40 字）。此为公共链路，作用于所有 NPC。
-  const heartEntries = normalizeLedgerEntries(attrs?.心账);
-  const grudges = heartEntries.filter((e) => e.summary && (e.tag === "恩" || e.tag === "怨"));
-  const recent = (grudges.length ? grudges : heartEntries.filter((e) => e.summary)).slice(-2);
+  // 2026-12 修：每笔写具体内容（detail），四字缘由只作退路；误会已解开的怨不再压在心上，只提一句已解开。
+  const allHeart = normalizeLedgerEntries(attrs?.心账);
+  const heartEntries = activeHeartEntries(allHeart);
+  const grudges = heartEntries.filter((e) => heartEntryText(e) && (e.tag === "恩" || e.tag === "怨"));
+  const recent = (grudges.length ? grudges : heartEntries.filter((e) => heartEntryText(e))).slice(-2);
   const legacy = attrs?.旧账?.lines;
   const latestLegacy = Array.isArray(legacy) && legacy.length ? legacy[legacy.length - 1] : "";
+  const lastResolved = [...allHeart].reverse().find((e) => e.tag === "怨" && e.resolved);
+  if (lastResolved) parts.push(`有过一笔误会已经说开：${heartEntryText(lastResolved)}${lastResolved.resolveWhy ? `（${lastResolved.resolveWhy}）` : ""}，不再记恨`);
   if (recent.length) {
-    parts.push(`心里记着账：${recent.map((e) => `${e.tag}——${e.summary}`).join("；")}`);
+    parts.push(`心里记着账：${recent.map((e) => `${e.tag}——${heartEntryText(e)}`).join("；")}`);
     if (latestLegacy) parts.push(`最近还记着：${latestLegacy}`);
   } else if (latestLegacy) {
     parts.push(`心里记着旧账：${legacy.slice(-2).join("；")}`);

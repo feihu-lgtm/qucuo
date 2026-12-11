@@ -1,4 +1,4 @@
-/* 「女眷一次卡」抉择条与亲密篇幅签：金线描边，升起淡入，亮卡时一缕金光扫过。颜色只取令牌。 */
+/* 「女眷一次卡」抉择条与已备卡小签：金线描边，升起淡入，亮卡时一缕金光扫过。颜色只取令牌。 */
 .itk-bar {
   position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
   margin: 0 0 6px; padding: 6px 12px; border: 1px solid var(--gold-deep); border-radius: 2px;
@@ -25,14 +25,6 @@
 .itk-btn[data-variant="gold"] { border-color: var(--gold); color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold-deep) inset; }
 .itk-btn[data-variant="gold"]:hover { box-shadow: 0 0 10px var(--gold-deep), 0 0 0 1px var(--gold) inset; }
 .itk-btn[data-variant="ghost"] { background: none; color: var(--text-dim); }
-.itk-lengths { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.itk-chip {
-  display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 8px; border: 1px solid var(--hairline);
-  border-radius: 2px; background: none; color: var(--text-sub); font: inherit; font-size: var(--fs-xs); cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
-}
-.itk-chip small { font-size: var(--fs-2xs); color: var(--text-dim); }
-.itk-chip[data-on="true"] { border-color: var(--gold); color: var(--gold-bright); background: var(--bg-item); }
 .itk-arm {
   position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
   border: 1px solid var(--gold-deep); border-radius: 2px; background: none; color: var(--gold);
@@ -52,5 +44,5 @@
 @keyframes itk-glint { from { transform: translateX(-120%); } to { transform: translateX(380%); } }
 @media (prefers-reduced-motion: reduce) {
   .itk-bar, .itk-ask::before, .itk-arm[data-on="true"]::after { animation: none; }
-  .itk-btn, .itk-chip, .itk-arm, .itk-arm-card { transition: none; }
+  .itk-btn, .itk-arm, .itk-arm-card { transition: none; }
 }

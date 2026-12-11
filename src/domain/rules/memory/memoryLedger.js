@@ -102,7 +102,8 @@ export function buildMemoryBook(varTree, { playerName = "", limit = 300 } = {}) 
       const detail = raw[i]?.detail || "";
       rows.push({
         id: `heart:${who}:${e.id}`, kind: "heart", turn: e.turn, place: e.place, who,
-        label: `${e.tag}${e.summary ? `·${e.summary}` : ""}`, text: detail || e.summary || "", resolved: !!raw[i]?.resolved,
+        label: `${e.tag}${e.summary ? `·${e.summary}` : ""}`, resolved: !!raw[i]?.resolved,
+        text: `${detail || e.summary || ""}${raw[i]?.resolved && raw[i]?.resolveWhy ? `（已说开：${raw[i].resolveWhy}）` : ""}`,
       });
     });
   }

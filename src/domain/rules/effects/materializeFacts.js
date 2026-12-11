@@ -531,6 +531,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           logs.push({ t: "sys", text: `  ${fact.npc}无好感轨道，社交事实跳过` });
           break;
         }
+        let appliedDelta = 0; // 本条事实实际落账的好感增减（心账条目记一份，误会解开时据此回补）
         if (fact.affectionDelta) {
           // 串行游标：从本批已结算社交事实的结果树继续，而非原始快照
           let cursor = socialTreeCursor || state.varTree || {};
@@ -545,6 +546,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           const result = systemAffectionDelta(cursor, fact.npc, fact.affectionDelta,
             { charm: state.effectiveSpecialNow?.魅力 ?? state.char?.special?.魅力 ?? 5, time: turn });
           socialTreeCursor = result.tree;
+          appliedDelta = result.delta || 0;
           if (result.delta !== 0) {
             const next = result.tree?.角色?.[fact.npc]?.好感度;
             // 好感增减主栏上屏（设计缺口补）：报数为主零文学修饰，与内功/外功 stat 行
@@ -605,7 +607,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           // 数值/好感逻辑不变，只迁移类目；witnesses/turn/place 保留。
           const entry = createHeartLedgerEntry({
             tag: fact.ledgerKind, summary: fact.reason || "", turn,
-            place: state.room?.name || "", witnesses: fact.witnesses || [],
+            place: state.room?.name || "", witnesses: fact.witnesses || [], delta: appliedDelta,
           });
           if (!entry) {
             logs.push({ t: "sys", text: `  心账类目「${fact.ledgerKind}」非法/已废弃，拒写` });
