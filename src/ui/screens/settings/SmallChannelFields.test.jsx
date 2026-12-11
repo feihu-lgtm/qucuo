@@ -44,6 +44,8 @@ describe("SmallChannelFields", () => {
       root.render(createElement(Harness, { initialCfg: initial, onTest }));
     });
 
+    expect(host.querySelector("#small-channel-proxy")).toBeNull();
+    expect(host.textContent).not.toMatch(/CORS|代理/);
     const buttons = [...host.querySelectorAll(".small-channel-tabs button")];
     expect(buttons.map((b) => b.textContent)).toEqual([
       "沿用主配置", "智谱 GLM", "OpenRouter 免费模型", "英伟达 NIM", "自定义 OpenAI 兼容",
@@ -58,6 +60,8 @@ describe("SmallChannelFields", () => {
     // 切到自定义渠道：旧 Key/Model 被隔离清空，旧测试提示状态清零，Endpoint 输入框出现
     const customBtn = buttons.find((b) => b.textContent === "自定义 OpenAI 兼容");
     await act(async () => { customBtn.click(); });
+    expect(host.querySelector("#small-channel-proxy")).toBeNull();
+    expect(host.textContent).not.toMatch(/CORS|代理/);
     expect(host.querySelector("#small-channel-endpoint")?.value).toBe("");
     expect(host.querySelector("#small-channel-key")?.value).toBe("");
     expect(host.querySelector("#small-channel-model")?.value).toBe("");

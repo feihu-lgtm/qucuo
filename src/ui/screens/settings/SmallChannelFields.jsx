@@ -83,7 +83,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
 
   const reset = () => { seqRef.current += 1; setRows({}); setBatch(false); };
   const set = (fields) => {
-    if ("apiKey" in fields || "endpoint" in fields || "corsProxy" in fields) reset();
+    if ("apiKey" in fields || "endpoint" in fields) reset();
     patch({ smallChannel: { ...(cfg.smallChannel || {}), ...fields } });
   };
   const selectProvider = (nextProvider) => {
@@ -213,12 +213,6 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
             </div>
           )}
 
-          <FieldLabel as="label" htmlFor="small-channel-proxy">CORS 代理（可选，空则沿用主配置的代理）</FieldLabel>
-          <div className="small-channel-row">
-            <input id="small-channel-proxy" className="ui-input"
-              value={cfg.smallChannel?.corsProxy || ""} placeholder="形如 https://your-proxy.com/?url="
-              onChange={(e) => set({ corsProxy: e.target.value })} />
-          </div>
           <div className="small-channel-hint">{guide.note}</div>
           <div className="small-channel-row">
             <Button variant="settings" onClick={ready && onTest && currentRow.state !== "testing" ? () => testOne(ch.model) : undefined}

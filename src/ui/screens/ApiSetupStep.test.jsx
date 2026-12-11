@@ -108,11 +108,13 @@ describe("ApiSetupStep 开局接通说书人", () => {
     expect(providerSwitchPatch({ model: "x" }, "custom")).toEqual({});
   });
 
-  it("CORS 代理收在折叠里，必须走代理的厂商才露出来", () => {
+  it("开局设置在切换厂商和展开接口后也不出现 CORS 选项", () => {
     render({});
     expect(host.querySelector("#api-cors-proxy")).toBeNull();
     act(() => setNativeInput(host.querySelector("#api-provider"), "zhipu"));
-    expect(host.querySelector("#api-cors-proxy")).not.toBeNull();
+    act(() => button("▸ 接口地址").click());
+    expect(host.querySelector("#api-cors-proxy")).toBeNull();
+    expect(host.textContent).not.toMatch(/CORS|代理/);
   });
 
   it("已存的配置可以一键取用", () => {

@@ -19,17 +19,12 @@
 //   · 公开 BYOK 模式（{} / publicByok:true / 缺 endpoint 或 model）→ 不写托管接口与模型，
 //     保持出厂留空让玩家自填；若带 defaultCorsProxy 且本地尚未配置，仅写入该默认 CORS 代理；
 //   · localStorage 已有玩家配置 → 绝不覆盖（托管值只当出厂默认，玩家改过或清空过就是玩家的）。
+import { setDefaultCorsProxy } from "./proxyUrl.js";
 import { defaultConfig, migrateProvider, saveConfig } from "./apiConfig.js";
 
 const CONFIG_KEY = "wuxia_mud_api_config";
 
 export async function bootstrapArgonConfig() {
-  try {
-    // 已有玩家配置 → 直接放行，托管配置不覆盖玩家自己的选择。
-    if (localStorage.getItem(CONFIG_KEY)) return;
-  } catch {
-    return;
-  }
   let cfg;
   // 请求挂起不能卡住启动：3.5s 还没回来就放弃，本次静默跳过。
   const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -48,6 +43,13 @@ export async function bootstrapArgonConfig() {
   }
   if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return;
   const defaultCorsProxy = String(cfg.defaultCorsProxy || "").trim();
+  setDefaultCorsProxy(defaultCorsProxy);
+  // await 后重新检查身份：托管默认可更新，已有或请求期间新存的玩家配置不覆盖。
+  try {
+    if (localStorage.getItem(CONFIG_KEY)) return;
+  } catch {
+    return;
+  }
   const hasHostedModel = !cfg.publicByok
     && Boolean(String(cfg.endpoint || "").trim())
     && Boolean(String(cfg.model || "").trim());
