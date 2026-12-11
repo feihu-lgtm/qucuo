@@ -76,7 +76,7 @@ export function useCardImportHandlers({
     if (n) addLog([{ t: "sys", text: `  ${n} 条地理与规矩已入册，提到时自会浮现。` }]);
   }, { feature: "cards.importWorld" }), [addLog]);
 
-  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood }) => applyResult(featureCtx(), () => {
+  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood, heroOrigin = null }) => applyResult(featureCtx(), () => {
     // v0.24.22：主修 + 可选辅修；正统通用武学与乡野杂学同走 findStarterSkill，查不到的 id 不落档。
     const starterEntries = fromCard ? [] : starterSkillEntries({ mainId: starterSkillId, auxId: starterAuxSkillId });
     const initialSkills = starterEntries.length && starterEntries[0].id === starterSkillId ? starterEntries : null;
@@ -106,6 +106,7 @@ export function useCardImportHandlers({
         // 新角色自带头像标识：开局选的立绘记在本存档里，不去动别的存档共用的头像偏好。
         next.avatarId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
         next.portrait = !fromCard && portraitUrl ? portraitUrl : "";
+        if (!fromCard && heroOrigin) next.heroOrigin = heroOrigin;
         return next;
       });
       if (fromCard) {
@@ -120,7 +121,13 @@ export function useCardImportHandlers({
         setSkills(initialSkills);
         // 54 侠客预设的随身装备：与入册角色卡同一条落包/上身路径，兵刃护身各上身品阶最高的一件。
         if (Array.isArray(starterCarry) && starterCarry.length) {
-          applyResult(featureCtx(), applyCharacterCard(gameStore.getState(), { carry: starterCarry }, "hero_"));
+          // 随身物说明里写的是原主名（「立春·折柳剑的随身兵刃」）——如今是你自己的东西
+          const ownCarry = heroOrigin
+            ? starterCarry.map((it) => (it && typeof it === "object" && typeof it.desc === "string"
+              ? { ...it, desc: it.desc.split(`${heroOrigin}的`).join("你的").split(heroOrigin).join("你") }
+              : it))
+            : starterCarry;
+          applyResult(featureCtx(), applyCharacterCard(gameStore.getState(), { carry: ownCarry }, "hero_"));
         }
       }
       const starterName = importedRegistry.getPendingStarterCompanion();

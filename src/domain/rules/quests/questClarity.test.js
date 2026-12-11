@@ -82,4 +82,22 @@ describe("全库任务清晰度与管线守卫", () => {
     expect(texts.some((t) => t.includes("任务推进") && t.includes("溪边借灶"))).toBe(true);
     expect(texts.some((t) => t.includes("下一步") && t.includes("鱼定村·村口"))).toBe(true);
   });
+  it("进度号落后时，「下一步」按旗所属那一段的下一段报，不重报早已走过的三选一（12-11 苏唐接锅）", () => {
+    const act1 = QUCUO_QUESTS.find((q) => q.id === "sutang_1_xibian");
+    const state = {
+      char: { name: "荆棘", hp: [200, 200], exp: 0, money: 0 },
+      inv: [],
+      flags: ["quest_sutang1_gather", "quest_sutang1_help_win"],
+      time: 10,
+      questProgress: { sutang_1_xibian: { questId: "sutang_1_xibian", status: "active", currentStageIndex: 1 } },
+      varTree: { 世界: {}, 角色: {} },
+      room: { name: "鱼定村", npcs: [{ name: "苏唐" }] },
+      innerRoomName: "村口",
+    };
+    const res = materializeFacts(state, [{ op: "ADVANCE_QUEST", questId: act1.id, questTitle: act1.title, flag: "quest_sutang1_pot" }]);
+    const hint = (res.logs || []).map((l) => l.text).find((t) => t.includes("下一步"));
+    expect(hint).toContain("找苏唐把话说完");
+    expect(hint).not.toContain("袖手旁观");
+  });
 });
+

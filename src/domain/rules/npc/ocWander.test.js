@@ -138,3 +138,14 @@ describe("OC 冒险者名册游走（大肥鱼跑路案）", () => {
     expect(pos.樊未离).toBeUndefined();
   });
 });
+
+describe("开局所选侠客即玩家本人（12-11 立春·折柳剑分身案）", () => {
+  it("char.heroOrigin 指向的侠客记到本人处，推 400 时辰不落任何据点、不写到场", async () => {
+    const { HERO_SELF_AT } = await import("./ocWander.js");
+    const hero = WANDERING_OCS[0].name;
+    const start = { room: { name: "鱼定村", npcs: [] }, char: { heroOrigin: hero }, varTree: {} };
+    const { varTree, logs } = runTicks(start, 1, 400);
+    expect(varTree.世界.游走册[hero].at).toBe(HERO_SELF_AT);
+    expect(logs.some((l) => l.text.includes(hero))).toBe(false);
+  });
+});

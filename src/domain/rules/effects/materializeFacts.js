@@ -3,11 +3,12 @@ import { advanceQuestStages, createQuestProgress } from "../quests/questEngine.j
 import { nextStageHintLine } from "../quests/stageBrief.js";
 
 // 这面旗是不是属于已经走过的段：任务已结（完成/失败）或旗所在段早于当前段
+// 一段任务的全部推进旗：完成旗 + 各抉择的胜/败旗
+const stageFlagsOf = (st) => [].concat(st?.completionFlag || [], (st?.choices || []).flatMap((c) => [c?.flag, c?.loseFlag]).filter(Boolean));
 export function questFlagIsBehind(quest, progress, flag) {
   if (!quest?.stages?.length || !progress) return false;
   if (progress.status && progress.status !== "active") return true;
-  const flagsOf = (st) => [].concat(st?.completionFlag || [], (st?.choices || []).flatMap((c) => [c?.flag, c?.loseFlag]).filter(Boolean));
-  const idx = quest.stages.findIndex((st) => flagsOf(st).includes(flag));
+  const idx = quest.stages.findIndex((st) => stageFlagsOf(st).includes(flag));
   return idx >= 0 && idx < (progress.currentStageIndex ?? 0);
 }
 // WO-11 十二律世界事实落盘引擎：把判官杀青的铁案 facts（契约 C 十二律事实码）
@@ -503,7 +504,15 @@ export function materializeFacts(state, facts, compiledWarrants) {
         if (questObj?.stages?.length) {
           const curProg = state.questProgress?.[questObj.id] || createQuestProgress(questObj.id);
           const preview = advanceQuestStages(questObj, curProg, { flags, char: state.char || {}, varTree: state.varTree });
-          const nextHint = nextStageHintLine(questObj, preview.advanced ? preview.progress : curProg);
+          // 「下一步」按这面旗所属那一段的下一段来报：进度号可能落后（一次只推一格、交付闸未过），
+          // 拿当前进度报会把早已走过那一段的抉择当下一步（12-11 苏唐接锅后又报「出手帮苏唐…」三选一）。
+          const ownIdx = questObj.stages.findIndex((st) => stageFlagsOf(st).includes(questFlag));
+          const hintProg = ownIdx >= 0
+            ? (ownIdx + 1 >= questObj.stages.length
+              ? { ...curProg, status: "completed" }
+              : { ...curProg, status: "active", currentStageIndex: ownIdx + 1 })
+            : (preview.advanced ? preview.progress : curProg);
+          const nextHint = nextStageHintLine(questObj, hintProg);
           if (nextHint) logs.push(nextHint);
         }
         break;

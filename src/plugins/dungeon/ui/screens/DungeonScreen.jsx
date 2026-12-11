@@ -25,6 +25,7 @@ import {
   startMapRun,
 } from "../../rules/engine.js";
 import { buzzBumpIfSameRun } from "../../rules/mapRun.js";
+import { MEDITATE_INPUT, meditateInRun } from "../../rules/actionRouter.js";
 import { settleDungeonRun, settleMapRun } from "../../features/logic.js";
 import { applyResult } from "../../../../features/run.js";
 import DungeonMapPanel from "../components/DungeonMapPanel.jsx";
@@ -33,7 +34,7 @@ import { dungeonForcedEvent, narrateDungeonScene, newLogFacts } from "../../app/
 import { fightEndMoment } from "../../app/beatCues.js";
 import { sceneArtFor } from "../sceneArt.js";
 import { gameActions, gameStore, getGameEpoch, isGameEpochStale, subscribeGameReplaced } from "../../../../store/gameStore.js";
-import { setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
+import { sessionUiStore, setDungeonTextRouter } from "../../../../store/sessionUiStore.js";
 import { pauseVenueRun, pausedVenueRun, persistDungeonWorld, persistActiveDungeonMapRun, resetDungeonWorldRun, resumeVenueRun } from "../../store/dungeonWrites.js";
 import { closeDungeonShell, openDungeonShell, updateDungeonShell } from "../shell/shellStore.js";
 import "./dungeonCohab.css";
@@ -70,6 +71,9 @@ function SceneBanner({ art, title, sub, failed, onFail }) {
   );
 }
 
+const PEN_LABEL = "江湖说书人落笔中…";
+const BUSY_HINT = "  说书人还在落笔，稍候片刻再动。";
+
 export default function DungeonScreen({
   building, char, inv, skills, effectiveSpecialNow,
   onClose, inline, addLog, jotNote, captureUndo, runCommand, act, onGoldenEgg,
@@ -78,7 +82,10 @@ export default function DungeonScreen({
   const [worldVersion, setWorldVersion] = useState(0);
   // 共屏头卡：迷雾图展开 / 说书人落笔中（防连点）/ 场景图加载失败降级
   const [mapOpen, setMapOpen] = useState(false);
-  const [narrating, setNarrating] = useState(false);
+  const [narrating, setNarratingState] = useState(false);
+  // 落笔锁：输入路由是一次性注册的闭包，读 state 会读到旧值，故镜像一份 ref
+  const narratingRef = useRef(false);
+  const setNarrating = (v) => { narratingRef.current = v; setNarratingState(v); };
   const [artFailed, setArtFailed] = useState(false);
   const settledRef = useRef(false);
   const narrationSeqRef = useRef(0);
@@ -266,6 +273,7 @@ export default function DungeonScreen({
   };
 
   const handleMapMove = (dir) => {
+    if (narratingRef.current) { addLog?.([{ t: "sys", text: BUSY_HINT }]); return; }
     const prev = mapRunRef.current || mapRun;
     const next = moveRoom(prev, dir).runState;
     updateMapRun(next);
@@ -279,6 +287,12 @@ export default function DungeonScreen({
 
   const applyMapRoute = (res, text) => {
     if (!res) return;
+    // 预制：确定性裁定的结果直接一行落主栏，不交说书人、不占落笔锁
+    if (res.prefab) {
+      if (res.runState) updateMapRun(res.runState);
+      if (res.log) addLog?.([{ t: "desc", text: `  ${res.log}` }]);
+      return;
+    }
     // 叙事先行 beat：路由层只过了闸、没动账——先 AI 写正文，写成按最新状态重裁落账，
     // 失败/空正文零落账（公共通道，与本地任务同一套）。
     if (res.beat) {
@@ -339,13 +353,20 @@ export default function DungeonScreen({
     tellScene("action_outcome", newLogFacts(prev, next, text), next, leaving ? { moment: "exit" } : {});
   };
 
+  // 落笔锁：说书人还在写上一笔时，要交说书人的动作一律挡下（路由是纯函数，挡下不落账）；
+  // 预制动作（机关推拉、包扎、存档、打坐）是确定性裁定，不排队、不受锁。
+  const blockedByPen = (res) => Boolean(narratingRef.current && res && !res.prefab);
   const handleMapAction = (label) => {
+    const res = routeRoomAction(mapRunRef.current || mapRun, label, { attrs: effectiveSpecialNow });
+    if (blockedByPen(res)) { addLog?.([{ t: "sys", text: BUSY_HINT }]); return; }
     echo(label);
-    applyMapRoute(routeRoomAction(mapRunRef.current || mapRun, label, { attrs: effectiveSpecialNow }), label);
+    applyMapRoute(res, label);
   };
   const handleMapText = (t) => {
+    const res = routeRoomText(mapRunRef.current || mapRun, t, { attrs: effectiveSpecialNow });
+    if (blockedByPen(res)) { addLog?.([{ t: "sys", text: BUSY_HINT }]); return; }
     echo(t);
-    applyMapRoute(routeRoomText(mapRunRef.current || mapRun, t, { attrs: effectiveSpecialNow }), t);
+    applyMapRoute(res, t);
   };
   // 在场人物 / 地面物品芯片：人物即搭话（路由认不出就带地宫上下文交主回合），物品即拾取
   const handleMapEntity = ({ kind, name }) => (kind === "npc" ? handleMapText(`与${name}搭话`) : handleMapAction(`拾取地上的${name}`));
@@ -384,9 +405,17 @@ export default function DungeonScreen({
     setDungeonTextRouter((text) => {
       const live = mapRunRef.current;
       if (!live || live.status !== "exploring") return null;
+      // ⓪ 打坐：回本趟地宫的气血，一趟限次（预制，不交说书人）
+      if (MEDITATE_INPUT.test(String(text).trim())) {
+        const med = meditateInRun(live);
+        if (med) { echo("打坐运功"); applyMapRoute(med, text); return { handled: true }; }
+      }
       // ① 机关谜题（routeRoomText 只认挂着的谜题）
       const byPuzzle = routeRoomText(live, text, { attrs: effectiveSpecialNow });
-      if (byPuzzle && !byPuzzle.needsAI) { echo(text); applyMapRoute(byPuzzle, text); return { handled: true }; }
+      if (byPuzzle && !byPuzzle.needsAI) {
+        if (blockedByPen(byPuzzle)) { addLog?.([{ t: "sys", text: BUSY_HINT }]); return { handled: true }; }
+        echo(text); applyMapRoute(byPuzzle, text); return { handled: true };
+      }
       // ② 地宫内「看」：重述当前房间交说书人（不走外城看房）
       if (isDungeonLook(text)) {
         echo(text);
@@ -395,10 +424,13 @@ export default function DungeonScreen({
       }
       // ③ 明确的房间动作（本房事件选项逐字 / 拾取 / 检点存档）先于方向——「上前搭话」「上前破解机关」是选项不是往上走；
       //    未知文本绝不兜底触发战斗或开箱
-      if (isExplicitRoomAction(live, text)) { echo(text); applyMapRoute(routeRoomAction(live, text, { attrs: effectiveSpecialNow }), text); return { handled: true }; }
+      if (isExplicitRoomAction(live, text)) { handleMapAction(text); return { handled: true }; }
       // ④ 地宫内六向移动（整句完整匹配方向写法才算；不走外城大地图）
       const dir = dungeonDirOf(text);
-      if (dir) { echo(text); handleMapMove(dir); return { handled: true }; }
+      if (dir) {
+        if (narratingRef.current) { addLog?.([{ t: "sys", text: BUSY_HINT }]); return { handled: true }; }
+        echo(text); handleMapMove(dir); return { handled: true };
+      }
       // ⑤ 其余自由文本：交主回合带地宫上下文，并标地宫自由叙事（回合层跳过外城看房/移动/采集）
       return { forcedEvent: dungeonForcedEvent(live), dungeonScene: true };
     });
@@ -436,6 +468,14 @@ export default function DungeonScreen({
     return () => closeDungeonShell();
   }, [inInnerRun, mapRun?.runId]);
   useEffect(() => { updateDungeonShell({ busy: narrating }); }, [narrating]);
+  // 落笔提示落在主栏底部（同主栏「引擎运转中」一处一式），不再挤在头卡里
+  useEffect(() => {
+    if (narrating) sessionUiStore.setState({ mainBusyLabel: PEN_LABEL });
+    else if (sessionUiStore.getState().mainBusyLabel === PEN_LABEL) sessionUiStore.setState({ mainBusyLabel: null });
+  }, [narrating]);
+  useEffect(() => () => {
+    if (sessionUiStore.getState().mainBusyLabel === PEN_LABEL) sessionUiStore.setState({ mainBusyLabel: null });
+  }, []);
 
   const handleHeaderClose = () => {
     if (mapRun) {
@@ -530,7 +570,6 @@ export default function DungeonScreen({
             // 外壳接管时中栏只留一行所在与说书状态：地图、出口、可行之事都在左右栏
             <div className="dungeon-cohab-tools" data-part="shell-slim">
               <span>{mapRun.displayName || mapRun.districtKey} · {mapRun.current} · 第 {mapRun.step} 步</span>
-              {narrating && <span className="dungeon-cohab-busy" role="status">江湖说书人落笔中…</span>}
             </div>
           ) : exploring ? (
             <>
@@ -545,8 +584,7 @@ export default function DungeonScreen({
                     {mapRun.current === mapRun.map.anchor ? "撤回外城（保收获）" : `经「${mapRun.current}」撤回外城（保收获）`}
                   </button>
                 )}
-                {narrating && <span className="dungeon-cohab-busy" role="status">江湖说书人落笔中…</span>}
-              </div>
+                </div>
               <DungeonMapPanel
                 room={{ name: mapRun.current, ...curMapRoom }}
                 runState={mapRun}

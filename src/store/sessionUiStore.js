@@ -109,7 +109,7 @@ export const sessionUiStore = createStore(() => ({
   annoteMode: (() => {
     const v = lsGet("qucuo_annote_mode");
     // 默认收起：批语栏要占正文右侧一栏，需要时再在设置里打开
-    return v === "brief" || v === "detail" ? v : "off";
+    return v === "brief" || v === "detail" || v === "journal" ? v : "off";
   })(),
   mapBig: false,
   mapView: "outer",

@@ -3616,3 +3616,42 @@
   letter-spacing: 1px;
   text-align: center;
 }
+
+/* 悬停时辰：十二时辰一览（顶栏时钟悬停或键盘聚焦时浮出，当前时辰描金高亮） */
+.topbar-clock { outline: none; }
+.topbar-shichen-dial {
+  position: fixed; top: 52px; left: 16px; z-index: 260;
+  width: 312px; padding: 12px 14px 14px;
+  background: var(--bg); border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  opacity: 0; visibility: hidden; transform: translateY(-4px);
+  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
+  pointer-events: none;
+}
+.topbar-clock:hover > .topbar-shichen-dial,
+.topbar-clock:focus-visible > .topbar-shichen-dial,
+.topbar-clock:focus-within > .topbar-shichen-dial {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity .16s ease, transform .16s ease, visibility 0s;
+}
+.topbar-shichen-dial-head {
+  font-size: var(--fs-xs); color: var(--text-dim); letter-spacing: .2em;
+  padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.topbar-shichen-dial-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+}
+.topbar-shichen-dial-grid > li {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 2px; border: 1px solid transparent; color: var(--text-dim);
+}
+.topbar-shichen-dial-grid > li[data-now] {
+  border-color: var(--gold, var(--accent)); color: var(--gold, var(--accent));
+  background: rgba(255, 255, 255, 0.04);
+}
+.topbar-shichen-dial-name { font-size: var(--fs-md); color: var(--text); letter-spacing: .1em; }
+.topbar-shichen-dial-grid > li[data-now] .topbar-shichen-dial-name { color: inherit; }
+.topbar-shichen-dial-alias { font-size: var(--fs-xs); }
+.topbar-shichen-dial-span { font-size: var(--fs-xs); opacity: .75; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .topbar-shichen-dial { transition: none; } }

@@ -431,7 +431,7 @@ export default function NarrativeLogFeed({
 
         let trackedTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
         const groupTurn = typeof turnEntry?.turn === "number" ? turnEntry.turn : null;
-        const annoteNote = annoteMode !== "off" && !annoteSeenTurns.has(groupTurn) && groupTurn != null ? roundNotes?.[groupTurn] : null;
+        const annoteNote = annoteMode !== "off" && annoteMode !== "journal" && !annoteSeenTurns.has(groupTurn) && groupTurn != null ? roundNotes?.[groupTurn] : null;
         if (annoteNote) annoteSeenTurns.add(groupTurn);
         const annoteN = annoteCount(annoteNote, annoteMode);
         const annoteKey = `annote:${cmdIdx}`;
@@ -442,8 +442,11 @@ export default function NarrativeLogFeed({
           return next;
         });
         const headerMark = turnEntry && (g.cmd || g.replies.length > 0) ? markClock(turnEntry) : null;
-        // 账目行（数值、得物、声誉、武学进度的变化）不在主栏显示：卷宗里照常可查，正文只留叙事与事件
-        const units = groupReplies(visibleReplies).filter((unit) => unit.kind !== "ledger");
+        // 账目行（数值、得物、声誉、武学进度、谁记下了什么）默认落在主栏；批语钮点到「卷」才收回卷宗，
+        // 主栏只留叙事、事件与一行风闻摘要
+        const ledgerInFeed = annoteMode !== "journal";
+        const units = groupReplies(visibleReplies, { memoryInline: ledgerInFeed })
+          .filter((unit) => ledgerInFeed || unit.kind !== "ledger");
         const lookName = lookTargetOf(g.cmd, knownSpeakers);
         const lookPortrait = lookName && dialoguePortraitMode !== "off";
         const foldKey = `unfold:${cmdIdx}`;

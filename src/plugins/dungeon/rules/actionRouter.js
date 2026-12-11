@@ -674,9 +674,9 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
     next = markEvent(next, { resolved: true, options: room.isCheckpoint ? [{ label: "记录存档", supplyAction: "save" }] : undefined });
     const meterNote = (room.isCheckpoint && config.envMeter) ? `并稳住了${config.envMeter.label}` : "";
     const healAction = config.texts?.supplyHealAction || "在此歇息裹伤";
-    const log = `${healAction}，恢复气血 ${nextHp[0] - runState.hp[0]} 点${meterNote}。`;
+    const log = `${healAction}，恢复气血 ${nextHp[0] - runState.hp[0]} 点${meterNote}（气血 ${nextHp[0]}/${nextHp[1]}）。`;
     next.log = [...next.log, log];
-    return { runState: next, log };
+    return { runState: next, log, prefab: true };
   }
 
   if (option.supplyAction === "save" && room.isCheckpoint) {
@@ -696,7 +696,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
       })),
       log: [...runState.log, "在检查点重新记录了当前进度。"],
     };
-    return { runState: next, log: next.log[next.log.length - 1] };
+    return { runState: next, log: next.log[next.log.length - 1], prefab: true };
   }
 
   if (option.advAction) {
@@ -774,6 +774,32 @@ export function isExplicitRoomAction(runState, text) {
   return (room?.roomEvent?.options || []).some((o) => o?.label === t);
 }
 
+// 地宫内打坐：回的是本趟地宫的气血，不是外城的。时辰紧迫，一趟之内只许调息 MEDITATE_LIMIT 回，
+// 每回回上限的两成；满血不耗次数。预制文案即时落主栏，不交说书人。
+export const MEDITATE_LIMIT = 2;
+export const MEDITATE_INPUT = /^(?:打坐|打坐运功|运功|调息|运功调息|盘膝调息|打坐调息)[。.！!]?$/;
+export function meditateInRun(runState) {
+  if (!runState || runState.status !== "exploring" || !Array.isArray(runState.hp)) return null;
+  const [cur, max] = runState.hp;
+  const used = runState.meditateUsed || 0;
+  if (cur >= max) {
+    return { runState, log: "你气血尚足，不必在此耽搁。", prefab: true };
+  }
+  if (used >= MEDITATE_LIMIT) {
+    return {
+      runState,
+      log: `此间时辰紧迫，不容久坐。一趟之内只得调息${MEDITATE_LIMIT === 2 ? "两" : MEDITATE_LIMIT}回，余下的伤，须寻歇脚处包扎，或撤回外城再养。`,
+      prefab: true,
+    };
+  }
+  const gain = Math.max(5, Math.round(max * 0.2));
+  const hp = [Math.min(max, cur + gain), max];
+  const left = MEDITATE_LIMIT - used - 1;
+  const log = `你寻了处背人的角落盘膝调息，气血回转 ${hp[0] - cur} 点（气血 ${hp[0]}/${max}）。${left > 0 ? `此行尚可再调息${left === 1 ? "一" : left}回。` : "此行再无闲暇调息。"}`;
+  const next = { ...runState, hp, meditateUsed: used + 1, log: [...(runState.log || []), log] };
+  return { runState: next, log, prefab: true };
+}
+
 export function routeRoomAction(runState, label, { attrs = {}, rng = random } = {}) {
   if (!runState || runState.status !== "exploring") {
     return { runState, log: null };
@@ -808,7 +834,7 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
     const next = { ...runState, checkpoint: takeCheckpoint(runState) };
     const log = "在此歇脚避风，进度重新记下。";
     next.log = [...next.log, log];
-    return { runState: next, log };
+    return { runState: next, log, prefab: true };
   }
 
   // ④ 未决房间事件：触发 resolver
@@ -832,7 +858,7 @@ export function routeRoomAction(runState, label, { attrs = {}, rng = random } = 
     if (res.puzzleInstance || res.effects?.some((e) => e.type === "puzzle")) {
       const inst = res.puzzleInstance || res.effects.find((e) => e.type === "puzzle").instance;
       next.activePuzzle = { instance: inst, state: inst.state, room: runState.current };
-      return { runState: next, log: res.log, puzzleInstance: inst };
+      return { runState: next, log: res.log, puzzleInstance: inst, prefab: true };
     }
     if (res.nsfwBranch) {
       next = markEvent(next, { options: res.nsfwBranch.options });
@@ -897,5 +923,6 @@ export function routeRoomText(runState, text, { attrs = {} } = {}) {
     };
   }
   next.activePuzzle = { ...ap, state: r.state };
-  return { runState: next, log: r.log, done: false, fail: !!r.fail };
+  // 机关每一推、每一试都是确定性裁定：预制一行即时落主栏，不排说书人的队（只有解开那一下走叙事）
+  return { runState: next, log: r.log, done: false, fail: !!r.fail, prefab: true };
 }
