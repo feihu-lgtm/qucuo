@@ -48,25 +48,36 @@ describe("SettingsPanel provider models", () => {
     expect(render({ apiType: "openai" }, "api")).not.toContain('id="vertex-model-preset"');
   });
 
-  it("单调用 / 双调用常驻最前；密钥已配时主模型与其余各组都收起，进阶组标「开发中」", () => {
+  it("单调用 / 双调用常驻最前；密钥已配时主模型卡收成摘要，进阶各组收起并标「开发中」", () => {
     const html = render({ provider: "deepseek", apiType: "openai", apiKey: "test-key", model: "deepseek-chat" }, "api");
-    expect(html.indexOf("先定说书的章法")).toBeLessThan(html.indexOf("说书人（主模型）"));
-    expect(html).toContain("说书人（主模型）");
-    expect(html).not.toContain('id="api-provider"');
-    expect(html).not.toContain('id="api-key"');
+    expect(html.indexOf("先定说书的章法")).toBeLessThan(html.indexOf("说书人 · 主模型"));
+    expect(html).toContain("已配好 · deepseek-chat");
+    expect(html).toMatch(/<div class="call-mode-reveal-inner api-card-body" inert="">/);
     expect(html).not.toContain('id="api-temperature"');
     for (const title of ["篇幅与超时", "生成参数", "配置管理"]) expect(html).toContain(title);
     expect(html.match(/api-settings-group-badge">开发中</g)?.length).toBeGreaterThanOrEqual(4);
     expect(html).toContain("以下诸项尚在打磨");
+    expect(html).toContain("荐用双调用");
   });
 
-  it("密钥还没填时主模型一组默认展开，核心字段可见", () => {
+  it("密钥还没填时主模型卡默认展开，核心字段可见", () => {
     const html = render({ provider: "deepseek", apiType: "openai", apiKey: "", model: "deepseek-chat" }, "api");
+    expect(html).toContain("尚未配置");
     expect(html).toContain('id="api-provider"');
     expect(html).toContain('id="api-key"');
     expect(html).toContain('id="api-model"');
+    expect(html).toMatch(/<div class="call-mode-reveal-inner api-card-body">/);
     expect(html).not.toContain('id="api-cors-proxy"');
     expect(html).not.toContain('id="api-temperature"');
+  });
+
+  it("选了双调用：小模型卡接在主模型卡下面并展开；单调用时它收着", () => {
+    const dual = render({ provider: "deepseek", apiType: "openai", apiKey: "k", model: "deepseek-chat", extractionEnabled: true }, "api");
+    expect(dual.indexOf("说书人 · 主模型")).toBeLessThan(dual.indexOf("小模型 · 双调用专用"));
+    expect(dual).toMatch(/class="call-mode-reveal api-card-link" data-open=""/);
+    expect(dual).toContain("未另配 · 由主模型兼任");
+    const single = render({ provider: "deepseek", apiType: "openai", apiKey: "k", model: "deepseek-chat" }, "api");
+    expect(single).toMatch(/class="call-mode-reveal api-card-link" aria-hidden="true"/);
   });
 
   it.each(["anthropic", "zhipu", "custom"])("主配置和小模型配置不渲染 CORS 选项：%s", (provider) => {

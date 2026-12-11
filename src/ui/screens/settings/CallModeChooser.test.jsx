@@ -13,28 +13,28 @@ beforeEach(() => { host = document.createElement("div"); document.body.appendChi
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 const radio = (name) => [...host.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes(name));
-const reveal = () => host.querySelector(".call-mode > .call-mode-reveal");
-const render = (cfg, patch = vi.fn()) => act(() => root.render(
-  <CallModeChooser cfg={cfg} patch={patch}><div className="dual-stub">双调用设置</div></CallModeChooser>,
-));
+const recommend = () => host.querySelector(".call-mode-recommend");
+const render = (cfg, patch = vi.fn()) => act(() => root.render(<CallModeChooser cfg={cfg} patch={patch} />));
 
 describe("调用方式选择", () => {
-  it("单调用与双调用两项并排，默认单调用、双调用设置收起且不可聚焦", () => {
+  it("单调用与双调用两项并排，默认单调用，双调用标推荐", () => {
     render({ extractionEnabled: false });
     const radios = host.querySelectorAll('[role="radio"]');
     expect([...radios].map((r) => r.querySelector(".call-mode-name").firstChild.textContent)).toEqual(["单调用", "双调用"]);
     expect(radio("单调用").getAttribute("aria-checked")).toBe("true");
     expect(radio("双调用").getAttribute("aria-checked")).toBe("false");
-    expect(reveal().hasAttribute("data-open")).toBe(false);
-    expect(reveal().querySelector(".call-mode-reveal-inner").hasAttribute("inert")).toBe(true);
+    expect(radio("双调用").querySelector(".call-mode-badge").textContent).toBe("推荐");
   });
 
-  it("双调用一项写明宜配小模型", () => {
-    render({ extractionEnabled: false });
-    expect(radio("双调用").querySelector(".call-mode-badge").textContent).toBe("宜配小模型");
+  it("选着单调用时写出推荐，点「改用双调用」写入 extractionEnabled", () => {
+    const patch = vi.fn();
+    render({ extractionEnabled: false }, patch);
+    expect(recommend().textContent).toContain("荐用双调用，配一个免费小模型");
+    act(() => recommend().querySelector(".call-mode-recommend-go").click());
+    expect(patch).toHaveBeenCalledWith({ extractionEnabled: true });
   });
 
-  it("点双调用写入 extractionEnabled；再点已选项不重复写", () => {
+  it("点卡片切换；再点已选项不重复写", () => {
     const patch = vi.fn();
     render({ extractionEnabled: false }, patch);
     act(() => radio("双调用").click());
@@ -43,22 +43,20 @@ describe("调用方式选择", () => {
     expect(patch).toHaveBeenCalledTimes(1);
   });
 
-  it("双调用时展开设置、可聚焦；点单调用写回 false", () => {
+  it("选了双调用就不再写推荐", () => {
     const patch = vi.fn();
     render({ extractionEnabled: true }, patch);
     expect(radio("双调用").getAttribute("aria-checked")).toBe("true");
-    expect(reveal().hasAttribute("data-open")).toBe(true);
-    expect(reveal().querySelector(".call-mode-reveal-inner").hasAttribute("inert")).toBe(false);
-    expect(host.querySelector(".dual-stub")).not.toBeNull();
+    expect(recommend()).toBeNull();
     act(() => radio("单调用").click());
     expect(patch).toHaveBeenCalledWith({ extractionEnabled: false });
   });
 
-  it("单调用而配过小模型渠道时，提示零碎判断仍交小模型", () => {
+  it("单调用而配过小模型渠道时，推荐里提一句零碎判断仍交小模型", () => {
     render({ extractionEnabled: false, smallChannel: { provider: "zhipu", apiKey: "k", model: "glm-4.7-flash", endpoint: "" } });
-    expect(host.querySelector(".call-mode-aside")?.textContent).toContain("glm-4.7-flash");
+    expect(recommend().textContent).toContain("glm-4.7-flash");
     render({ extractionEnabled: false });
-    expect(host.querySelector(".call-mode-aside")).toBeNull();
+    expect(recommend().textContent).not.toContain("glm-4.7-flash");
   });
 });
 

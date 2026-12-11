@@ -13,7 +13,7 @@ const EXTRACTION_INTENT_LABELS = [
   ["UNKNOWN",        "未知意图（兜底）"],
 ];
 
-// 双调用的设置：先劝一句配小模型，再是小模型渠道；没配小模型时才用得上的提取模型细调收在最后。
+// 小模型卡正文：三步说明、小模型渠道；没配小模型时才用得上的提取模型细调收在最后。
 export default function DualCallFields({
   cfg, patch, onDetectModels: handleDetectModels,
   modelStatus, modelPickerTarget, modelErr, modelList, setModelList, onTestSmallChannel, onDetectSmallChannel,
@@ -26,15 +26,12 @@ export default function DualCallFields({
   );
   return (
     <div className="dual-call">
-      <div className="dual-call-advice">
-        <span className="dual-call-advice-mark" aria-hidden="true">荐</span>
-        <div>
-          <p>判断之事不需文采，宜交小而快的模型——免费或廉价者足矣。正文仍由大模型执笔，花费几乎不增。</p>
-          <p className="dual-call-advice-sub">若不另配小模型，判断便由主模型兼任：一样判得准，只是每回合多花一倍笔墨。</p>
-        </div>
-      </div>
-
-      <SmallChannelFields cfg={cfg} patch={patch} onTest={onTestSmallChannel} onDetect={onDetectSmallChannel} />
+      <ol className="dual-call-steps">
+        <li><b>选一家渠道</b>：OpenRouter 免费模型、智谱 GLM 的 flash 系列都不花钱；选「沿用主配置」则由主模型兼任判断，每回合多花一倍。</li>
+        <li><b>填密钥</b>：到渠道官网建一把 API Key，粘进来。</li>
+        <li><b>挑模型、测一下</b>：点「检测可用模型」拉出列表，点「选用」，再点「测试小模型渠道」，看到「连接成功」就成了。</li>
+      </ol>
+      <SmallChannelFields cfg={cfg} patch={patch} onTest={onTestSmallChannel} onDetect={onDetectSmallChannel} showIntro={false} />
 
       <div className="dual-call-tune">
         <button type="button" className="dual-call-tune-toggle" aria-expanded={tuneOpen} onClick={() => setTuneOpen((v) => !v)}>

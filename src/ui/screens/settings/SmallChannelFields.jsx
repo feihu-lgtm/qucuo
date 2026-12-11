@@ -74,7 +74,7 @@ function RowStatus({ row, label, model }) {
 // 小模型渠道：双调用的听意与判定、回合记账、心账、事实摘要、盛事风声这些判断题改走这里，
 // 主叙事仍用上面的主配置。没选渠道或必填项没填全，一律沿用主配置。
 // 免费模型一键选用、现拉检测、逐个测试，每个模型的未测 / 测试中 / 通 / 不通都写在它自己那一行。
-export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
+export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showIntro = true }) {
   const ch = smallChannelOf(cfg);
   const guide = CHANNEL_GUIDE[ch.provider];
   const [rows, setRows] = useState({});
@@ -149,11 +149,15 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect }) {
   const currentRow = rows[ch.model] || IDLE;
   return (
     <section className="small-channel" aria-label="小模型渠道">
-      <div className="small-channel-head">小模型渠道（大模型写正文，小模型做判断）</div>
-      <div className="small-channel-note">
-        听意、赔罪仲裁、行动识别、回合记账、心账、事实摘要、盛事风声这些判断题改走这条渠道，主叙事仍用上面的主配置。
-        密钥和模型名请自己填写；没选渠道或没填全时，这些调用沿用主配置。
-      </div>
+      {showIntro && (
+        <>
+          <div className="small-channel-head">小模型渠道（大模型写正文，小模型做判断）</div>
+          <div className="small-channel-note">
+            听意、赔罪仲裁、行动识别、回合记账、心账、事实摘要、盛事风声这些判断题改走这条渠道，主叙事仍用上面的主配置。
+            密钥和模型名请自己填写；没选渠道或没填全时，这些调用沿用主配置。
+          </div>
+        </>
+      )}
       <div className="small-channel-tabs" role="group" aria-label="小模型渠道">
         <button type="button" className="api-generation-fields-1" data-on={!ch.provider} onClick={() => selectProvider("")}>沿用主配置</button>
         {SMALL_CHANNEL_PROVIDERS.map((id) => (
