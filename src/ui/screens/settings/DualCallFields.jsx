@@ -21,7 +21,7 @@ export default function DualCallFields({
   const [tuneOpen, setTuneOpen] = useState(false);
   const picker = (target, current, onPick, extra = {}) => (
     <ModelPicker target={target} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-      apiKey={cfg.apiKey} modelList={modelList} apiType={cfg.apiType} current={current}
+      modelList={modelList} apiType={cfg.apiType} current={current}
       onClose={() => setModelList(null)} onPick={(m) => { onPick(m); setModelList(null); }} {...extra} />
   );
   return (

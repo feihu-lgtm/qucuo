@@ -91,7 +91,7 @@ export default function ApiTab({
       </div></>}
       {!isVertex && (
         <ModelPicker target={null} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-          apiKey={cfg.apiKey} modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
+          modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
           onPick={m => { patch({ model: m }); setModelList(null); }} />
       )}
       {!isVertex && modelList && modelList.length === 0 && (

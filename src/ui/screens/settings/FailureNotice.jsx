@@ -15,7 +15,7 @@ export default function FailureNotice({ notice, lead = "", compact = false }) {
       {notice.why && <p className="failure-notice-why">{notice.why}</p>}
       {notice.steps?.length > 0 && (
         <ol className="failure-notice-steps">
-          {notice.steps.map((step) => <li key={step}>{step}</li>)}
+          {notice.steps.map(step => <li key={step}>{step}</li>)}
         </ol>
       )}
     </div>
