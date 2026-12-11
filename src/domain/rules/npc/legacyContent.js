@@ -7,6 +7,7 @@ import { deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { scrubLogEntries } from "../log/logTypes.js";
 import { isOutlawName } from "../../data/livingWorld/outlawGroups.js";
 import { COMPANION_PROFILES } from "../../data/npc/companionProfiles.js";
+import { isBeast } from "../../data/npc/beastNames.js";
 
 // 历史版本人物改名迁移表：同一个 NPC 在旧版本里叫别的名字/用别的 id 时，
 // 老存档里按旧名/旧 id 记下的数据（角色面板键、在场 NPC、roomMap、日志文本等）
@@ -276,8 +277,8 @@ function realignQuestStages(snap) {
 
 
 // 老存档脏数据清洗（幂等，不碰装备穿戴）：
-//   1. 仍在办的恶徒白事（funeral_<恶徒>）收口为 ended；
-//   2. 未结束的禽畜/兽名来信约定，或恶徒丧讯吊唁约定收口为 declined；
+//   1. 仍在办的恶徒白事与禽畜白事（funeral_<恶徒或禽畜>）收口为 ended；
+//   2. 未结束的禽畜/兽名来信约定，或恶徒、禽畜丧讯吊唁约定收口为 declined；
 //   3. 市井恶行 grudges 里涉及已死/垂死 NPC 的「死人结仇」记录清掉。
 const LEGACY_BEAST_NAMES = (() => {
   const s = new Set(["大公鸡"]);
@@ -292,11 +293,14 @@ function isSlainRecord(rec) {
   return !!rec && !rec.returnedAt && (rec.status === "dead" || rec.status === "dying" || rec.fakeDead);
 }
 
-function mentionsOutlawText(text, deathBook) {
+// 不该办丧的死者：恶徒伏诛，或禽畜横死
+const noFuneralFor = (name, rec) => Boolean(rec?.villain || rec?.beast || isOutlawName(name) || isBeast(name));
+
+function mentionsNoFuneralText(text, deathBook) {
   const s = String(text || "");
   if (!s) return false;
   for (const [name, rec] of Object.entries(deathBook || {})) {
-    if ((rec?.villain || isOutlawName(name)) && s.includes(name)) return true;
+    if (noFuneralFor(name, rec) && s.includes(name)) return true;
   }
   return false;
 }
@@ -307,28 +311,28 @@ function cleanLegacyWorldArtifacts(snap) {
   const deathBook = world.生死 || {};
   let nextWorld = world;
 
-  // 1. 进行中的恶徒白事 → ended
+  // 1. 进行中的恶徒白事与禽畜白事 → ended
   if (world.盛事 && typeof world.盛事 === "object") {
     let nextCeremonies = world.盛事;
     for (const [id, c] of Object.entries(world.盛事)) {
       if (!c || c.status !== "running") continue;
       if (!String(id).startsWith("funeral_") && c?.cast?.kind !== "funeral") continue;
       const deceased = c?.cast?.deceased || String(id).replace(/^funeral_/, "");
-      if (isOutlawName(deceased) || deathBook[deceased]?.villain) {
+      if (noFuneralFor(deceased, deathBook[deceased])) {
         nextCeremonies = { ...nextCeremonies, [id]: { ...c, status: "ended" } };
       }
     }
     if (nextCeremonies !== world.盛事) nextWorld = { ...nextWorld, 盛事: nextCeremonies };
   }
 
-  // 2. 未结束的兽类来信约定 / 恶徒吊唁约定 → declined
+  // 2. 未结束的兽类来信约定 / 恶徒与禽畜吊唁约定 → declined
   if (Array.isArray(world.约会)) {
     let changed = false;
     const nextRdv = world.约会.map((r) => {
       if (!r || typeof r !== "object" || TERMINAL_RDV_STATUS.has(r.status)) return r;
       const isBeast = LEGACY_BEAST_NAMES.has(r.npcName);
       const isOutlawObit = (r.origin === "obituary" || r.kind === "funeral")
-        && (mentionsOutlawText(r.note, deathBook) || mentionsOutlawText(r.matter, deathBook));
+        && (mentionsNoFuneralText(r.note, deathBook) || mentionsNoFuneralText(r.matter, deathBook));
       if (!isBeast && !isOutlawObit) return r;
       changed = true;
       return { ...r, status: "declined" };

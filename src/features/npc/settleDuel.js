@@ -24,6 +24,7 @@ import { settleTomeDefeat, advanceTomeAmbush } from "../../domain/rules/lore/tom
 import { recordWeaponVictory } from "../../domain/rules/items/itemAwaken.js";
 import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/lethal.js";
 import { isOutlawName } from "../../domain/data/livingWorld/outlawGroups.js";
+import { isBeast } from "../../domain/data/npc/beastNames.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
@@ -330,6 +331,10 @@ export function settleNpcDuel(state, npc, {
     let bookNext = recordLethalOutcome(bookNow, npc, verdict, { turn: state.time || 0, place: state.room?.name || "", killer: verdict?.status === "dying" ? "玩家" : "" });
     if (villainFoe && bookNext?.[npc.name]) {
       bookNext = { ...bookNext, [npc.name]: { ...bookNext[npc.name], villain: true } };
+    }
+    // 禽畜横死入簿时带上 beast 标记：白事与丧讯据此跳过（临时生成、不在名册里的兽类也认）
+    if (isBeast(npc) && bookNext?.[npc.name]) {
+      bookNext = { ...bookNext, [npc.name]: { ...bookNext[npc.name], beast: true } };
     }
     // WO-23C2b 假死池：dying+候选才掷签（seeded 可复现，AI 无票）——
     // 进池：谱 status=fakeDead+池账 returnAfterDay；不进：status=dead 真死。
@@ -639,6 +644,12 @@ export function settleNpcDuel(state, npc, {
       const snap = prog?.snapshot;
       if (!prog?.active || !snap?.radiant || !["punish", "spar", "brawl", "collect_debt"].includes(snap.kind) || (prog.count || 0) >= 1) continue;
       if (snap.target?.name !== npc.name) continue;
+      // 教训一只畜生是把它打服，不是打死：生死战杀了禽畜，这张委托作废，不算办妥
+      if (lethal && !spare && isBeast(npc)) {
+        addChange(changes, working, "questProgress", (prev) => ({ ...prev, [id]: { ...prev[id], active: false, failed: "slain" } }));
+        logs.push({ t: "sys", text: `  委托「${snap.title}」作废：${npc.name}被打死了` });
+        continue;
+      }
       addChange(changes, working, "questProgress", (prev) => ({ ...prev, [id]: { ...prev[id], count: 1 } }));
       logs.push({ t: "sys", text: `  委托「${snap.title}」办妥，可回告示栏交差` });
     }

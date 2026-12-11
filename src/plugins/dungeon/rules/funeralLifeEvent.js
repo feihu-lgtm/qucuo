@@ -9,6 +9,9 @@ import { FEAST_GLOBAL_CAP } from "./feastVariantLifeEvent.js";
 import { RESIDENT_NPCS } from "../../../domain/data/npc/residentNpcs.js";
 import { isOutlawName } from "../../../domain/data/livingWorld/outlawGroups.js";
 
+// 名册里的禽畜（村口大公鸡与各地常驻兽类）；名册外的兽类靠生死簿上的 beast 标记（settleDuel 入簿时写）
+const RESIDENT_BEASTS = new Set(Object.values(RESIDENT_NPCS || {}).flatMap((list) => (list || []).filter((n) => n?.beast).map((n) => n.name)));
+
 const hourOf = (state) => Math.floor(Number(state?.time) || 0);
 const dayOf = (state) => Math.floor(hourOf(state) / 24);
 
@@ -18,7 +21,8 @@ export function deathsNeedingFuneral(varTree) {
   const out = [];
   for (const [name, e] of Object.entries(book)) {
     if (!e || e.returnedAt) continue;
-    if (e.villain || isOutlawName(name)) continue;
+    // 恶徒伏诛不办丧；禽畜横死也不办（村口大公鸡被打死，村里不会给它设灵堂）
+    if (e.villain || e.beast || isOutlawName(name) || RESIDENT_BEASTS.has(name)) continue;
     if (!["dead", "dying"].includes(e.status) && !e.fakeDead) continue;
     out.push({ name, deathTurn: e.turn ?? 0, place: e.place || "", fakeDead: !!e.fakeDead });
   }
