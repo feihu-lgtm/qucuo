@@ -37,9 +37,9 @@ import { stationCompanion, unstationCompanion } from "../../domain/rules/compani
 import { chatterLogText, chatterNoteText, companionReunionLine } from "../../features/npc/companionChatter.js";
 import { askStoryteller } from "../../engine/ports/storyteller.js";
 import { toggleEquip } from "../../domain/rules/economy/equipment.js";
-import { getPresentNpcs } from "../../domain/rules/state/fields.js";
 import { startTrace, step as traceStep, endTrace } from "../../infra/actionTrace.js";
 import { isNpcAngry, stealSuccessRate } from "../../domain/rules/combat/stealSystem.js";
+import { findPresentPerson } from "../../domain/rules/companion/presentPeople.js";
 
 export function useScreenHandlers({
   act, setActiveTarget, setInteractMode, setTalkTarget,
@@ -291,11 +291,11 @@ export function useScreenHandlers({
   }, { feature: "npc.stealFromNpc" }), [noteAction, captureUndo]);
 
   // 人物页送礼：物件由 GiftPicker 挑好传进来（不再弹浏览器原生输入框）。
-  // 对方不在此地时界面改走书信附礼，不会调到这里；这里仍兜底一句。
+  // 在身边（同一房间的本地人、随行与留守在此的队友）就当面送；不在此地时界面改走书信附礼，不会调到这里；这里仍兜底一句。
   const giftToCharacter = useCallback((charName, item) => applyResult(featureCtx(), () => {
     const state = gameStore.getState();
     if (!item) return;
-    const npc = getPresentNpcs(state).find(({ name }) => name === charName);
+    const npc = findPresentPerson(state, charName);
     if (!npc) {
       addLog([{ t: "sys", text: `  ${charName}不在此地——到书信里写信附礼，礼会随信送到。` }]);
       return;

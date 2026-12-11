@@ -1,5 +1,6 @@
 // MAIL-2 信箱视图（设计稿 §11.2）：频道标签与包袱角标——给书信面板读，不直连 domain/rules 的事由表。
 // 老信无 channel / reason 视作 daily_bond 寒暄；寒暄不挂标签（与旧信箱外观一致）。只读不写。
+import { isPresentPerson } from "../domain/rules/companion/presentPeople.js";
 import { isTravelingWithYou } from "../domain/rules/companion/companion.js";
 import { LETTER_CHANNELS, LETTER_REASONS, letterChannelOf } from "../domain/rules/letters/reasons.js";
 import { questNudgeBadges } from "../domain/rules/letters/questNudge.js";
@@ -38,3 +39,5 @@ export function inviteAnswerableOf(varTree, msg, time) {
 
 // 此人是否正随你同行：书信页据此不给写信框、不显示约定（人就在身边，有话当面说）
 export const travelingWithYouOf = (state, name) => isTravelingWithYou(state?.companionState, name);
+// 对方此刻就在同一个房间（本地人、随行、留守在此）：当面说、当面送，不走飞鸽
+export const presentWithYouOf = (state, name) => isPresentPerson({ room: state?.room, innerRoomName: state?.innerRoomName, companionState: state?.companionState }, name);

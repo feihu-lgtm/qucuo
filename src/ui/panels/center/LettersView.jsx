@@ -12,7 +12,7 @@ import NpcAvatar from "../../components/NpcAvatar.jsx";
 import ItemThumb from "../../components/ItemThumb.jsx";
 import GiftPicker from "../../components/GiftPicker.jsx";
 import RendezvousPicker from "../../components/RendezvousPicker.jsx";
-import { contactTagsOf, inviteAnswerableOf, letterTagOf, travelingWithYouOf } from "../../../store/letterView.js";
+import { contactTagsOf, inviteAnswerableOf, letterTagOf, presentWithYouOf, travelingWithYouOf } from "../../../store/letterView.js";
 
 const EMPTY = [];
 
@@ -159,6 +159,7 @@ function Thread({ name, pigeonHandlers, onBack }) {
   const varTree = useGameStore((s) => s.varTree);
   // 随你同行（出战或同行替补）的人就在身边：不写信、不约见，有话当面说
   const traveling = useGameStore((s) => travelingWithYouOf(s, name));
+  const sameRoom = useGameStore((s) => !travelingWithYouOf(s, name) && presentWithYouOf(s, name));
   // MAIL-4：邀约信还没定论的，在信里出「应下 / 婉拒 / 回头再说」
   const inviteOpen = (msg) => inviteAnswerableOf(varTree, msg, now);
   return (
@@ -167,6 +168,7 @@ function Thread({ name, pigeonHandlers, onBack }) {
       draftGift={draftGift} pigeonHandlers={pigeonHandlers} onBack={onBack}
       places={places} rendezvous={rendezvous} activeRdv={traveling ? null : activeRdv} now={now} inviteOpen={inviteOpen}
       traveling={traveling}
+      sameRoom={sameRoom}
     />
   );
 }
@@ -177,7 +179,7 @@ export function whenSent(outcome, onSent) {
 }
 
 // 往来对话（只吃 props，便于测试）：消息流 + 写信栏 + 附礼弹层。
-export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack, places = EMPTY, rendezvous = null, activeRdv = null, now = 0, inviteOpen = () => false, traveling = false }) {
+export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 0, inv = EMPTY, draftGift = null, pigeonHandlers, onBack, places = EMPTY, rendezvous = null, activeRdv = null, now = 0, inviteOpen = () => false, traveling = false, sameRoom = false }) {
   const [text, setText] = useState("");
   const [planning, setPlanning] = useState(false);
   const [gift, setGift] = useState(draftGift || null);
@@ -225,9 +227,9 @@ export function ThreadPane({ name, thread = EMPTY, inTransit = false, pigeons = 
         ))}
         <div ref={endRef} />
       </div>
-      {traveling ? (
+      {traveling || sameRoom ? (
         <div className="letters-composer letters-composer--together" role="note">
-          {name}正随你同行，就在身边——有话当面说，不必飞鸽传书。
+          {traveling ? `${name}正随你同行，就在身边` : `${name}就在这间屋里`}——有话当面说，送礼也当面送（点人名或在人物页「送礼」），不必飞鸽传书。
         </div>
       ) : (
       <div className="letters-composer">
