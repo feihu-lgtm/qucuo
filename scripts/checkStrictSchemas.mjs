@@ -20,6 +20,7 @@ const REGISTERING_MODULES = [
   "../src/app/calls/hookCalls.js",
   "../src/domain/rules/memory/bookkeep.js",
   "../src/domain/rules/memory/ledgerDetail.js",
+  "../src/domain/rules/memory/ledgerResolve.js",
   "../src/domain/rules/festival/ceremonyRumor.js",
   "../src/domain/rules/prompt/calls/domainCalls.js",
   "../src/domain/rules/prompt/calls/unifiedCalls.js",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 「女眷一次卡」抉择条：弹问三选、亮卡待用开关、亲密篇幅四档写进 apiCfg。
+// 「女眷一次卡」抉择条：弹问三选、物品详情里备下卡后的小签；篇幅不在输入栏上选。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { readFileSync } from "node:fs";
@@ -41,20 +41,22 @@ describe("女眷一次卡抉择条", () => {
     expect(sessionUiStore.getState().ticketPrompt).toBeNull();
   });
 
-  it("身上有卡：亮卡待用开关；私密现场里篇幅四档写进 apiCfg.intentBudgets.INTIMATE", () => {
+  it("物品详情里备下卡：小签写明对谁备了卡，× 收回；输入栏上不再有篇幅签", () => {
     act(() => gameStore.setState({ inv: [TICKET], varTree: { 世界: { 私密现场: { npc: "元朵朵", place: "鱼定村" } } } }));
+    act(() => sessionUiStore.setState({ ticketArmed: "元朵朵" }));
     act(() => root.render(<IntimateTicketBar act={() => {}} />));
-    const arm = host.querySelector(".itk-arm");
-    act(() => arm.click());
-    expect(sessionUiStore.getState().ticketArmed).toBe(true);
-    const long = [...host.querySelectorAll(".itk-chip")].find((b) => b.textContent.startsWith("长"));
-    act(() => long.click());
-    expect(sessionUiStore.getState().apiCfg.intentBudgets.INTIMATE).toBe(1000);
+    expect(host.textContent).toContain("已备卡·对元朵朵");
+    expect(host.querySelector(".itk-chip")).toBeNull();
+    act(() => host.querySelector('[aria-label="收回备下的卡"]').click());
+    expect(sessionUiStore.getState().ticketArmed).toBe(false);
+    expect(host.innerHTML).toBe("");
   });
 
-  it("没卡、不在私密现场、关了风月：不占位", () => {
-    act(() => gameStore.setState({ inv: [], varTree: {} }));
+  it("有卡但没备、没卡、关了风月：不占位", () => {
+    act(() => gameStore.setState({ inv: [TICKET], varTree: {} }));
     act(() => root.render(<IntimateTicketBar act={() => {}} />));
+    expect(host.innerHTML).toBe("");
+    act(() => sessionUiStore.setState({ ticketArmed: "元朵朵", nsfwOn: false }));
     expect(host.innerHTML).toBe("");
   });
 
