@@ -11,6 +11,7 @@
 //      召回时对不上就跳过那条旧记忆，而不是拿错误向量去算相似度（见 recallEngine）。
 
 import { observeAi } from "../../infra/observeAi.js";
+import { withProxy } from "./ai.js"; // 代理路由经 ports 出口取，不新增 engine→infra 直连
 
 // SiliconFlow 默认地址（用户不填 endpoint 时兜底）
 const DEFAULT_ENDPOINT = "https://api.siliconflow.cn/v1/embeddings";
@@ -55,7 +56,8 @@ export async function getEmbedding(cfg, text) {
 
   try {
     const { vector } = await observeAi([], { model: cfg.embeddingModel, callLabel: "记忆向量" }, async () => {
-      const res = await fetch(endpoint, {
+      // 与主模型同一条代理路由：多数向量服务不放行浏览器直连。
+      const res = await fetch(withProxy(endpoint, cfg), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

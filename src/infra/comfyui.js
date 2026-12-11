@@ -6,6 +6,8 @@
 // 后端自动发现/连接成功率排序/直连代理双通道兜底，qucuo 是本地单人项目，
 // 一个填得进去的云端地址就够用。
 
+import { withLocalDevProxy } from "./proxyUrl.js";
+
 const COMFY_CONFIG_KEY = "wuxia_mud_comfyui_config";
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 90000;
@@ -36,14 +38,9 @@ export function saveComfyConfig(cfg) {
   localStorage.setItem(COMFY_CONFIG_KEY, JSON.stringify(cfg));
 }
 
-// 本地开发服务器已有一个通用 CORS 转发中间件（vite.config.js 的 /api/proxy），
-// 直接复用同一条路径——云端 ComfyUI 实例同样存在跨域限制，走法跟主 LLM 接口一致。
-function withProxy(url) {
-  if (typeof window !== "undefined" && window.location.hostname === "localhost") {
-    return "/api/proxy?url=" + encodeURIComponent(url);
-  }
-  return url;
-}
+// 本地开发服务器的 /api/proxy（server/llm-proxy/proxyCore.mjs）同样转发 ComfyUI：
+// 云端 ComfyUI 实例也有跨域限制。ComfyUI 是本机/自管服务，不走玩家填的模型代理。
+const withProxy = withLocalDevProxy;
 
 function isPositiveTextNode(node) {
   const title = String(node?._meta?.title || "").toLowerCase();

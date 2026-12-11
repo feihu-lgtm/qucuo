@@ -66,6 +66,7 @@ export async function recallWithVisibility({
         apiKey: cfg.rerankApiKey || cfg.apiKey,
         model: cfg.rerankModel,
         topN: topK,
+        corsProxy: cfg.corsProxy,
       });
       if (rr) hits = applyRerank(hits, rr);
     }

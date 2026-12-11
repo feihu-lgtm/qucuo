@@ -8,6 +8,7 @@ import { parseRetryAfter } from "./retryAfter.js";
 import { getSamplingHeaders } from "./samplingTags.js";
 import { scrubCredentialPatterns } from "./textRedaction.js";
 import { splitHistoryAnchor } from "./promptCache.js";
+import { withProxy } from "./proxyUrl.js";
 import {
   API_TYPES, applyThinkingAnthropic, applyThinkingGemini, applyThinkingOpenAI,
   clampMaxTokensForProvider, DEFAULT_CALL_TOKEN_LIMITS, migrateProvider,
@@ -35,15 +36,6 @@ function stripAdditionalProperties(schema) {
     if (out.type === undefined) delete out.type;
   }
   return out;
-}
-
-export function withProxy(url, cfg) {
-  const proxy = String(cfg?.corsProxy || "").trim();
-  if (proxy) return proxy + encodeURIComponent(url);
-  if (typeof window !== "undefined" && window.location.hostname === "localhost") {
-    return "/api/proxy?url=" + encodeURIComponent(url);
-  }
-  return url;
 }
 
 // 读响应体：若回来的是网页(HTML)而非 JSON，抛一句听得懂的中文，而不是
@@ -83,17 +75,25 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = _requestTi
 }
 
 
-export function httpFailure(res, label, requestUrl, vendorMessage) {
+export function httpFailure(res, label, requestUrl, vendorMessage, proxyCode = "") {
   // 上游报错可能带回密钥别名或残片（如「Key=xxx (sk-...)」），进 Error 之前就脱敏，
   // 之后无论落主栏、卷宗、全流程日志还是调试包，都见不到原文。
   const safeMessage = scrubCredentialPatterns(String(vendorMessage ?? ""));
   const err = new Error(`${label} HTTP ${res.status}：${safeMessage}`);
   err.httpStatus = res.status;
   err.vendorMessage = safeMessage;
+  if (proxyCode) err.proxyCode = proxyCode;
   err.requestUrl = requestUrl || res.url;
   const retryAfterMs = parseRetryAfter(res.headers?.get?.("retry-after"));
   if (retryAfterMs != null) err.retryAfterMs = retryAfterMs;
   return err;
+}
+
+// 代理自身的拒绝（server/llm-proxy：响应头 x-qucuo-proxy: 1，体 { error, code }）。
+// 跨域时这个头靠代理的 Access-Control-Expose-Headers 才读得到；读不到就按普通厂商报错处理。
+export function proxyErrorCode(res, json) {
+  if (res?.headers?.get?.("x-qucuo-proxy") !== "1") return "";
+  return typeof json?.code === "string" ? json.code : "";
 }
 
 export async function rejectNonStream(res, label, requestUrl = "") {
@@ -123,8 +123,11 @@ export async function readJsonOrThrow(res, label, requestUrl = "") {
     // 状态码非 2xx 但返回了合法 JSON（多为 {error:{...}}）：把 HTTP 码显式带上，
     // 供 classifyError 按 401/429/5xx 归类。原始 error message 也保留。
     if (!res.ok) {
-      const apiMsg = json?.error?.message || json?.message || bodyText.slice(0, 120);
-      throw httpFailure(res, label, requestUrl, apiMsg);
+      const proxyCode = proxyErrorCode(res, json);
+      const apiMsg = proxyCode
+        ? (typeof json.error === "string" ? json.error : proxyCode)
+        : (json?.error?.message || json?.message || bodyText.slice(0, 120));
+      throw httpFailure(res, label, requestUrl, apiMsg, proxyCode);
     }
     return json;
   } catch (e) {
@@ -180,6 +183,8 @@ export function toWireMessages(messages, { foldTrailingAssistant = false } = {})
   }
   return head;
 }
+
+export { withProxy };
 
 export const isOpenAICompatible = type => [API_TYPES.OPENAI, API_TYPES.QWEN, API_TYPES.VERTEX].includes(type);
 
