@@ -13,8 +13,8 @@ export function switchCompanion(state, key) {
   const nameOf = (k) => { const m = companionMeta(state?.companionState, k); return m.displayName || m.label; };
   const label = key ? nameOf(key) : null;
   const prevKey = activeCompanionKey(state?.companionState);
-  // 已是这个状态（已在出战位再点出战、没人出战再点换下）：不改、不记，免得一轮里先换下又换上
-  if ((key || null) === (prevKey || null)) return { logs: [] };
+  // 已在出战位的人再点出战：不改、不记，免得一轮里先换下又换上
+  if (key && key === prevKey) return { logs: [] };
   if (target?.stationed) {
     const where = target.stationed.roomName || target.stationed.district || "别处";
     return { logs: [{ t: "sys", text: `  ${label}还留守在${where}，先去把人接回来才能上场。` }] };
