@@ -43,7 +43,7 @@ describe("队友装备面板", () => {
     expect(host.querySelector("[data-part='companion-gear']")).toBeNull();
     act(() => root.render(<TeamModule companionState={cs()} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={vi.fn()} />));
     expect(btns("装备")).toHaveLength(0);
-    expect(btns("详")).toHaveLength(1);
+    expect(btns("详情")).toHaveLength(1);
   });
 
   it("装配：列出包里该槽可用的件（主角正穿着的不列），点选回调带 key/action/itemId", () => {
@@ -82,14 +82,22 @@ describe("队友装备面板", () => {
     expect([...panel.querySelectorAll("button")].every((b) => b.disabled)).toBe(true);
   });
 
-  it("队伍栏对齐：每行右侧都是定宽两格，出战的那位占位写「出战中」", () => {
+  it("队伍竖卡：每位都有出战/换下与详情；出战的那位标「出战中」、没有留守下拉，另一位有", () => {
     const two = { ...cs(), snowLeopard: { unlocked: true, active: false, data: { name: "雪豹" } } };
     act(() => root.render(<TeamModule companionState={two} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={vi.fn()} />));
     const rows = [...host.querySelectorAll(".team-row")];
     expect(rows).toHaveLength(2);
-    for (const r of rows) expect(r.querySelectorAll(".team-row-ctrl > *")).toHaveLength(2);
-    expect(host.querySelector(".team-station-ph").textContent).toBe("出战中");
-    expect(host.querySelectorAll(".team-station-select")).toHaveLength(1);
+    for (const r of rows) {
+      expect(r.querySelector(".team-portrait-card .team-card-label")).not.toBeNull();
+      expect(r.querySelector(".team-row-ctrl .team-detail-btn").textContent).toBe("详情");
+      expect(["出战", "换下"]).toContain(r.querySelector(".team-row-ctrl .team-btn").textContent);
+    }
+    const on = rows.find((r) => r.dataset.on === "true");
+    const off = rows.find((r) => r.dataset.on === "false");
+    expect(on.querySelector(".team-status").textContent).toBe("出战中");
+    expect(on.querySelector(".team-station-select")).toBeNull();
+    expect(off.querySelector(".team-station-select")).not.toBeNull();
+    expect(off.querySelector(".team-status").textContent).toBe("随行");
   });
 
   it("纯函数：候选只要带 id 的同类未穿戴件；主属性文案", () => {

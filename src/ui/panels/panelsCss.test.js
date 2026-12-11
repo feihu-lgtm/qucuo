@@ -63,8 +63,9 @@ describe("panels.css 与搬迁前的内联样式逐属性相等", () => {
 
   it("恢复默认头像、任务进度、任务选项、@ 菜单项", () => {
     expectSame([".avatar-reset-btn"], { cursor: "pointer", fontSize: "var(--fs-sm)", color: "var(--ink-danger-soft)", padding: "6px 12px", border: "1px solid var(--footer-stalled-bg)", borderRadius: 0 });
-    expectSame([".quest-progress-btn"], { cursor: "pointer", color: "var(--gold)", padding: "3px 10px", border: "1px solid var(--card-border)", borderRadius: "2px", fontSize: "var(--fs-xs)", background: "var(--bg-item)", whiteSpace: "nowrap" });
-    expectSame([".quest-choice-btn"], { cursor: "pointer", color: "var(--text)", padding: "3px 10px", border: "1px solid var(--card-border)", borderRadius: "2px", fontSize: "var(--fs-xs)", background: "var(--bg-item)", whiteSpace: "nowrap" });
+    // 中栏制式：底栏文字统一用「栏目」档 --fs-center-dock（原 --fs-xs）
+    expectSame([".quest-progress-btn"], { cursor: "pointer", color: "var(--gold)", padding: "3px 10px", border: "1px solid var(--card-border)", borderRadius: "2px", fontSize: "var(--fs-center-dock)", background: "var(--bg-item)", whiteSpace: "nowrap" });
+    expectSame([".quest-choice-btn"], { cursor: "pointer", color: "var(--text)", padding: "3px 10px", border: "1px solid var(--card-border)", borderRadius: "2px", fontSize: "var(--fs-center-dock)", background: "var(--bg-item)", whiteSpace: "nowrap" });
     expectSame([".at-menu-item"], { background: "transparent", border: "none", color: "var(--text)", textAlign: "left", padding: "6px 10px", fontSize: "var(--fs-sm)", fontFamily: "inherit", cursor: "pointer" });
   });
 
@@ -92,9 +93,10 @@ const EXTRACTED = [
   { cls: "profile-avatar-card", on: {"width": "90px", "aspectRatio": "1/1", "borderRadius": "0", "overflow": "hidden", "border": "1px solid var(--border)", "background": "var(--bg-panel)", "cursor": "pointer", "display": "flex", "alignItems": "center", "justifyContent": "center", "position": "relative"}, off: null },
   { cls: "skills-train-btn", on: {"fontSize": "var(--fs-2xs)", "padding": "1px 7px", "borderRadius": "2px", "userSelect": "none", "cursor": "pointer", "color": "var(--good)", "background": "var(--bg-item)", "border": "1px solid var(--card-border)"}, off: {"fontSize": "var(--fs-2xs)", "padding": "1px 7px", "borderRadius": "2px", "userSelect": "none", "cursor": "not-allowed", "color": "var(--text-dim)", "background": "transparent", "border": "1px solid var(--hairline)"} },
   { cls: "skills-idle-toggle", on: {"cursor": "pointer", "fontSize": "var(--fs-2xs)", "color": "var(--text-dim)", "background": "var(--bg-item)", "border": "1px solid var(--card-border)", "borderRadius": "2px", "padding": "1px 6px", "flexShrink": "0"}, off: null },
-  // 队伍栏重排（右侧两格定宽对齐、「详」44px 方钮）：出战态朱红细边，不出战平底细线
-  { cls: "team-detail-btn", on: {"width": "44px", "height": "44px", "cursor": "pointer", "fontSize": "var(--fs-sm)", "color": "var(--text-sub)", "background": "var(--bg-item)", "borderRadius": "2px", "border": "1px solid var(--card-border)"}, off: null },
-  { cls: "team-portrait-card", on: {"display": "flex", "alignItems": "center", "gap": "10px", "minWidth": "0", "minHeight": "64px", "cursor": "pointer", "padding": "8px 10px", "borderRadius": "2px", "border": "1px solid var(--accent)"}, off: {"display": "flex", "alignItems": "center", "gap": "10px", "minWidth": "0", "cursor": "pointer", "padding": "8px 10px", "borderRadius": "2px", "border": "1px solid var(--hairline)"} },
+  // 队伍竖卡（2026-12-11 改版）：上半头像名字与好感条，下半一排操作；「详情」是操作排里的普通按钮
+  { cls: "team-detail-btn", on: {"marginLeft": "auto"}, off: null },
+  { cls: "team-btn", on: {"height": "30px", "minWidth": "0", "padding": "0 10px", "border": "1px solid var(--card-border)", "borderRadius": "2px", "cursor": "pointer", "fontSize": "var(--fs-xs)"}, off: null },
+  { cls: "team-portrait-card", on: {"display": "flex", "alignItems": "center", "gap": "12px", "minWidth": "0"}, off: null },
   { cls: "avatar-pick-card", on: {"aspectRatio": "2/3", "borderRadius": "0", "overflow": "hidden", "cursor": "pointer", "background": "var(--bg-panel)", "border": "2px solid var(--accent)"}, off: {"aspectRatio": "2/3", "borderRadius": "0", "overflow": "hidden", "cursor": "pointer", "background": "var(--bg-panel)", "border": "1px solid var(--border)"} },
   { cls: "mind-gate-btn", on: {"cursor": "pointer", "userSelect": "none", "fontSize": "var(--fs-xs)", "padding": "4px 11px", "borderRadius": "0", "color": "var(--mind-gate-ok)", "border": "1px solid var(--mind-gate-ok-edge)", "background": "rgba(232,200,106,.08)"}, off: {"cursor": "pointer", "userSelect": "none", "fontSize": "var(--fs-xs)", "padding": "4px 11px", "borderRadius": "0", "color": "var(--text-dim)", "border": "1px solid var(--mind-gate-edge)", "background": "transparent"} },
 ];
@@ -112,7 +114,7 @@ describe("panels.css 第二批：工具提取的类与快照逐属性相等", ()
   }
 });
 
-it("队伍头像卡片的出战底色：修复 U3-2c 拼出的无效 var(--accent)18，改为 color-mix 9.4%", () => {
-  expect(rule(".team-portrait-card").background).toBe("color-mix(in srgb, var(--accent) 9.4%, transparent)");
-  expect(rule('.team-portrait-card[data-on="false"]').background).toBe("var(--bg-item)");
+it("队伍卡的出战底色用合法的 color-mix（U3-2c 曾拼出无效的 var(--accent)18）", () => {
+  expect(rule('.team-row[data-on="true"]').background).toBe("color-mix(in srgb, var(--accent) 9%, var(--bg-item))");
+  expect(rule(".team-row").background).toBe("var(--bg-item)");
 });
