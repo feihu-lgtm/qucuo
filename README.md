@@ -14,6 +14,7 @@
   <a href="#三步入江湖">快速上手</a> ·
   <a href="#核心玩法">核心玩法</a> ·
   <a href="#大小模型双调用与反幻觉引擎">大小模型双调用</a> ·
+  <a href="#目录结构">目录结构</a> ·
   <a href="docs/世界导览_据点与房间.md">世界导览</a> ·
   <a href="docs/任务攻略手册.md">任务攻略</a> ·
   <a href="src/utils/version-history.json">更新日志</a>
@@ -103,6 +104,48 @@ npm run dev
 
 - **自由输入**：直接在下方输入自然语言（如“往北走”“去灶房做道热菜”“打听山里的动静”），使用 `@人物` 可明确指定对话对象。
 - **三栏点选**：左栏看同行者、在场人物与据点建筑，中栏读正文、卷宗、记忆与书信，右栏理行囊食盒、武学、行程与「此地可入」。不记指令也能全程点选畅玩。
+
+---
+
+## 目录结构
+
+源码按严格向下的五层架构组织（`ui → app/store → features/engine → domain/utils → infra/content`），由 ESLint 与 `scripts/ratchet.mjs` 自动守卫：
+
+```text
+qucuo/
+├── src/                        # 前端主源码
+│   ├── main.jsx / MudRPG.jsx   # React 入口与主界面根组件
+│   ├── ui/                     # 视图层：三栏面板（panels/）、独立功能屏（screens/）、组件与样式令牌
+│   │   ├── panels/dungeon/     # 地宫与开放会场三栏外壳
+│   │   ├── panels/kitchen/     # 起灶统一三栏外壳（主厨/备餐/副厨/工坊/黄历面板）
+│   │   └── screens/            # 首页动态舞台、创角、战斗、当铺/铁匠等建筑屏、画廊、设置与追踪器
+│   ├── app/                    # 应用编排层（hooks/、calls/、runtime/、上下文构建与界面桥接）
+│   ├── store/                  # 全局状态（gameStore / uiStore）与各界面只读派生视图（*View.js）
+│   ├── features/               # 纯函数功能转移层（随从、建筑、活世界、书信、任务、路遇等，经 run.js 派发）
+│   ├── engine/                 # 回合主循环（playTurn / runTurn）、单一 AI 网关（ports/withAI.js）与唯一落盘口（act/commitRound.js）
+│   ├── plugins/                # 插件化子系统（dungeon/ 地宫与会场、kitchen/ 起灶烹饪）
+│   ├── domain/                 # 确定性领域底座
+│   │   ├── data/               # 世界静态数据（地图、据点、势力、随从、物品、武学、任务、活世界包）
+│   │   ├── rules/              # 领域规则引擎（活世界、四门战斗、全域交涉、厨艺、随从、记忆、任务、判官）
+│   │   └── invariants/         # 状态不变量与 fast-check 属性测试
+│   ├── content/                # 内容注册表（据点、物品、任务、驻场群组、可授武学与小模型渠道预设）
+│   ├── copy/                   # 提示词文案片段与文风规则文本
+│   ├── infra/                  # 基础设施（多服务商 API/SSE、Vertex ADC、IndexedDB 存档、记忆存储、脱敏与观测）
+│   ├── utils/                  # 通用工具、随机数、主题色与版本清单（version-current / version-history）
+│   ├── debug/                  # 本地调试台入口（配合根目录 debug*.html）
+│   └── tests/                  # 架构红线、依赖边界、零预制台词与跨模块回归守卫
+├── server/                     # 可选后端服务
+│   ├── llm-proxy/              # 同源 LLM CORS 反向代理（公网 BYOK 部署适配）
+│   └── memory-hub/             # 独立本地记忆全文检索服务（FTS）
+├── public/                     # 静态资源（WebP 立绘、题头、动态舞台素材、音乐与字体）
+├── docs/                       # 现行文档（架构指针图、任务设计原则、玩家导览与攻略；历史归档在 _archive/）
+├── scripts/                    # 工程门禁与工具脚本（verifyFast / ratchet / 采样 / 发版 / 文档生成）
+├── e2e/                        # 端到端测试与采样框架
+├── AGENTS.md                   # 编码代理规则与架构红线
+└── 启动游戏.bat / .command      # Windows / macOS 一键本地启动脚本
+```
+
+> 完整实时目录树可运行 `npm run tree` 查看；开发定位具体模块请直接查阅 [`docs/架构指针图.md`](docs/架构指针图.md)。
 
 ---
 
