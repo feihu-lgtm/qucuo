@@ -6,6 +6,8 @@ import { dishStoreView } from "./dishView.js";
 import { suTangLedgerView } from "./suTangView.js";
 import { campSessionView } from "./campView.js";
 import { getBuildingsForLocation } from "../../domain/data/buildings/qucuoBuildings.js";
+import { ownedCookware } from "../../domain/rules/economy/cooking.js";
+import { pantryForState } from "../../domain/rules/kitchen/kitchenPantry.js";
 
 /** 这口灶的建筑（打开灶房面板用）：按驻灶记下的据点与灶 id 找；找不到返回 null */
 export function stoveVenueBuilding(district, venueId) {
@@ -22,6 +24,15 @@ export function stoveShellView(state) {
   const { district, innerRoom } = mode.location || {};
   const money = Number(state?.char?.money);
   const camp = campSessionView(state);
+  const inv = Array.isArray(state?.inv) ? state.inv : [];
+  const pantry = camp.camping ? null : pantryForState(state);
+  const baseCookware = Array.isArray(mode.cookware) ? mode.cookware : [];
+  const cookware = pantry?.items?.length
+    ? [
+      ...baseCookware,
+      ...ownedCookware([...inv, ...pantry.items]).filter((c) => !baseCookware.some((e) => (e.id || e.name) === (c.id || c.name))),
+    ]
+    : baseCookware;
   return {
     atStove: session.atStove,
     // 野炊时地点取篝火所在（驻灶账不记 district/innerRoom 两键，记在场合位 scene 里）
@@ -34,7 +45,7 @@ export function stoveShellView(state) {
     guests: mode.guests,
     dishes: dishes.dishes,
     dishCapacity: dishes.capacity,
-    cookware: mode.cookware,
+    cookware,
     techniques: mode.techniques,
     flavors: mode.flavors,
     suTang: su.present ? { present: true, mood: mode.suTang?.mood || null, favor: mode.suTang?.favor ?? null } : { present: false, mood: null, favor: null },

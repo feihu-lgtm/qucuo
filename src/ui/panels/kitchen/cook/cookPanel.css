@@ -17,8 +17,9 @@
 .ckp-mat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border: 0; background: var(--bg-item); color: var(--text); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
 .ckp-mat:hover:not(:disabled) { background: var(--bg-raise); }
 .ckp-mat:disabled { color: var(--text-dim); cursor: not-allowed; }
-.ckp-mat-meta { display: flex; gap: 6px; font-size: var(--fs-2xs); color: var(--text-dim); }
+.ckp-mat-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: var(--fs-2xs); color: var(--text-dim); }
 .ckp-mat-count { color: var(--text-sub); }
+.ckp-mat-src { color: var(--text-dim); }
 .ckp-mat[data-fresh="将坏"] .ckp-mat-meta { color: var(--warn); }
 .ckp-mat[data-fresh="已馊"] .ckp-mat-name, .ckp-mat[data-fresh="已馊"] .ckp-mat-meta { color: var(--danger-text); }
 

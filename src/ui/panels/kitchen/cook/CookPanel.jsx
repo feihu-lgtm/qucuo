@@ -64,6 +64,9 @@ function Materials({ model, tag }) {
     patch({ slots: next });
   };
   const shown = tag ? model.materials.filter((m) => m.zone === tag) : model.materials;
+  const emptyText = model.pantryLabel
+    ? `行囊与${model.pantryLabel}中都没有食材与调料。去铺子买、去野外捡，或从人家那里讨一点。`
+    : "囊中没有食材与调料。去铺子买、去野外捡，或从人家那里讨一点。";
   return (
     <>
       {model.zones.length > 1 && (
@@ -71,7 +74,7 @@ function Materials({ model, tag }) {
           {model.zones.map((zone) => <ZoneTag key={zone} zone={zone} on={tag === zone} />)}
         </div>
       )}
-      {model.materials.length === 0 && <p className="km-empty">囊中没有食材与调料。去铺子买、去野外捡，或从人家那里讨一点。</p>}
+      {model.materials.length === 0 && <p className="km-empty">{emptyText}</p>}
       <div className="ckp-mats">
         {shown.map((m) => (
           <button type="button" key={m.name} className="ckp-mat" data-fresh={m.freshness} disabled={m.left <= 0 || !hasRoom}
@@ -80,6 +83,9 @@ function Materials({ model, tag }) {
             <span className="ckp-mat-meta">
               {[m.zone, m.quality !== "白" ? m.quality : null, m.freshness === "将坏" || m.freshness === "已馊" ? m.freshness : null].filter(Boolean).join(" · ")}
               <span className="ckp-mat-count">×{m.left}</span>
+              {m.pantryCount > 0 && (
+                <span className="ckp-mat-src">{m.invCount > 0 ? `囊${m.invCount} · 库${m.pantryCount}` : `库${m.pantryCount}`}</span>
+              )}
             </span>
           </button>
         ))}
@@ -139,6 +145,9 @@ export function CookPanel({ ctx, onDone }) {
   const draft = useCookDraft((s) => s);
   const lastDish = useGameStore((s) => s.varTree?.世界?.驻灶?.dishStore?.at?.(-1)?.name || null);
   const model = useMemo(() => cookPanelModel({ ...state, flags }, draft), [state, flags, draft]);
+  const materialSub = model.pantryLabel
+    ? `${model.materials.length} 样 · 先用背包，不足取自${model.pantryLabel}`
+    : `${model.materials.length} 样`;
   const fire = () => {
     const fn = ctx?.handlers?.handleCookFire;
     if (typeof fn !== "function") { cookDraft.getState().set({ warn: "这口灶还接不上主厨，先熄火出灶再起一次。" }); return; }
@@ -153,7 +162,7 @@ export function CookPanel({ ctx, onDone }) {
       <Section label="料槽" sub="点材料放进空槽，点槽取回">
         <Slots slots={model.slots} />
       </Section>
-      <Section label="可用材料" sub={`${model.materials.length} 样`}>
+      <Section label="可用材料" sub={materialSub}>
         <Materials model={model} tag={draft.tag} />
       </Section>
       <Section label="技法" sub={`已会 ${model.techniques.filter((t) => t.known).length} / ${model.techniques.length}`}>

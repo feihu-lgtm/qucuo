@@ -9,6 +9,7 @@ import { tomeCookSynergyBonus } from "../lore/tomeArts.js";
 import { tomeUnityScoreFloor } from "../lore/tomeUnity.js";
 import { terroirSynergyBonus } from "../economy/terroirResonance.js";
 import { dayOfTime } from "../economy/pouch.js";
+import { consumeBackpackThenPantry } from "./kitchenPantry.js";
 import { DISH_STORE_CAP, normalizeDishEntry, readStove } from "./qizaoLedger.js";
 
 export const DISH_USES = Object.freeze(["store", "eat", "gift", "pack"]);
@@ -104,14 +105,14 @@ const withFavor = (name, delta) => (prev) => {
 };
 
 /**
- * 统一 cookDish：做一道菜。gates：料在背包、技法已会、锅开得了这门火。
+ * 统一 cookDish：做一道菜。gates：料在背包（传入 pantry 时先背包后库房）、技法已会、锅开得了这门火。
  * use: store（默认入库）| eat（自吃）| gift（赠人，须 target）| pack（打包入囊）。
- * 入库满 8 样挤出最旧者打包入囊，不丢菜。返回 applyResult 形状或 {refuse}。
+ * 入库满 8 样挤出最旧者打包入囊，不丢菜。纯函数不落盘；返回 applyResult 形状或 {refuse}。
  */
 export function cookDish(state, {
   materials = [], techniqueId = "炖", cookware = null, flavorId: flavorIdArg = null,
   dishName = null, portions = 1, by = "玩家", use = "store", target = null,
-  district = null, inner = null,
+  district = null, inner = null, pantry = null,
 } = {}) {
   if (!Array.isArray(materials) || materials.length === 0) return { refuse: "没下料，巧妇难为。" };
   if (!DISH_USES.includes(use)) return { refuse: `不知什么叫「${use}」。` };
@@ -120,8 +121,13 @@ export function cookDish(state, {
   const ledger = cookLedgerOf(state);
   if (!knownTechniques(ledger).includes(techniqueId)) return { refuse: `「${techniqueId}」这门技法还没练成。` };
   if (!canUseTechnique(techniqueId, pot)) return { refuse: `${pot.name}开不了「${techniqueId}」的火。` };
-  const consumed = consumeMaterials(state.inv, materials);
-  if (!consumed.ok) return { refuse: `背包里没有${consumed.missing}。` };
+  const cookDay = dayOfTime(state.time);
+  const consumed = pantry
+    ? consumeBackpackThenPantry(state.inv, pantry.items, materials, cookDay, { unshelve: pantry.kind === "home" })
+    : consumeMaterials(state.inv, materials);
+  if (!consumed.ok) {
+    return { refuse: pantry ? `背包与${pantry.label || "库房"}里都没有${consumed.missing}。` : `背包里没有${consumed.missing}。` };
+  }
 
   const materialNames = materials.map((m) => itemName(m) || m);
   const recipe = matchRecipe(materialNames, techniqueId, ledger.unlockedRecipes || []);
@@ -181,7 +187,16 @@ export function cookDish(state, {
     const cur = Array.isArray(state.char?.hp) ? state.char.hp[0] : maxHp;
     changes.char = { ...(state.char || {}), hp: [clamp(cur + hpDelta, 0, maxHp), maxHp] };
   }
-  return { changes, dish: entry, score, effectiveTotal, patina, logs, usedItems: consumed.usedItems };
+  return {
+    changes,
+    dish: entry,
+    score,
+    effectiveTotal,
+    patina,
+    logs,
+    usedItems: consumed.usedItems,
+    ...(pantry ? { pantry, nextPantry: consumed.nextPantry, fromPantry: consumed.fromPantry, day } : {}),
+  };
 }
 
 /**
