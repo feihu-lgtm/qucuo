@@ -12,8 +12,7 @@ import NpcAvatar from "../../components/NpcAvatar.jsx";
 import ItemThumb from "../../components/ItemThumb.jsx";
 import GiftPicker from "../../components/GiftPicker.jsx";
 import RendezvousPicker from "../../components/RendezvousPicker.jsx";
-import { contactTagsOf, inviteAnswerableOf, letterTagOf } from "../../../store/letterView.js";
-import { isTravelingWithYou } from "../../../domain/rules/companion/companion.js";
+import { contactTagsOf, inviteAnswerableOf, letterTagOf, travelingWithYouOf } from "../../../store/letterView.js";
 
 const EMPTY = [];
 
@@ -159,7 +158,7 @@ function Thread({ name, pigeonHandlers, onBack }) {
   const now = useGameStore((s) => s.time || 0);
   const varTree = useGameStore((s) => s.varTree);
   // 随你同行（出战或同行替补）的人就在身边：不写信、不约见，有话当面说
-  const traveling = useGameStore((s) => isTravelingWithYou(s.companionState, name));
+  const traveling = useGameStore((s) => travelingWithYouOf(s, name));
   // MAIL-4：邀约信还没定论的，在信里出「应下 / 婉拒 / 回头再说」
   const inviteOpen = (msg) => inviteAnswerableOf(varTree, msg, now);
   return (
