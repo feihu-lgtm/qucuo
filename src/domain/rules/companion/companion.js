@@ -525,6 +525,13 @@ export function travelingCompanionKeys(companionState) {
   });
 }
 
+// 此人是否正随你同行（出战或同行替补）——就在身边的人不写信、不约见，有话当面说。
+// 托管 / 自由驻地的随从不算：他们不在身边，照常可以通信、赴约。
+export function isTravelingWithYou(companionState, name) {
+  const key = unlockedCompanionKeyByName(companionState, name);
+  return Boolean(key) && travelingCompanionKeys(companionState).includes(key);
+}
+
 export function isCompanionUnlockedByName(companionState, name) {
   const key = companionKeyByName(name);
   if (key && companionState?.[key]?.unlocked && companionState?.[key]?.data) return true;

@@ -13,6 +13,14 @@ import { getGroundItems } from "../../../domain/rules/map/groundScope.js";
 import { THEME_VARS } from "../../../utils/theme.js";
 import { choiceDisplayLabel, stripMechanicTags } from "../../../domain/rules/quests/immersionText.js";
 
+// 「此处可推进」按钮的文字：任务名，后面括注委托人。阶段把 giver 明写成 null 表示这一步不提委托人；
+// 没写（undefined）就沿用任务的委托人。原先没写时会印出「（undefined）」。
+export function progressLabel(entry) {
+  const stageGiver = entry?.stage?.giver;
+  const giver = stageGiver === null ? "" : (stageGiver || entry?.quest?.giver || "");
+  return `${entry?.quest?.title || ""}${giver ? `（${giver}）` : ""}`;
+}
+
 export default function CenterFooterBar({ ui, turn, handlers }) {
   const room = useGameStore(s => s.room);
   const innerRoomName = useGameStore(s => s.innerRoomName);
@@ -96,7 +104,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         <div className="footer-hint-bar">
           {availableQuestsHere.filter(e => e.stage.playerHint).map(entry => (
             <div key={entry.quest.id} className="footer-hint-row">
-              <span className="footer-hint-title"><Icon name="任务" size={12} /> {entry.quest.title}</span>
+              <span className="footer-hint-title"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>{entry.quest.title}</span>
               <span className="footer-hint-text">{stripMechanicTags(entry.stage.playerHint)}</span>
             </div>
           ))}
@@ -105,7 +113,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
 
       {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length) && (
         <div className="footer-action-bar">
-          <span className="footer-progress-tag"><Icon name="任务" size={12} /> 此处可推进</span>
+          <span className="footer-progress-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>此处可推进</span>
           {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length).map(entry => (
             <span
               key={entry.quest.id}
@@ -113,7 +121,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
               title={stripMechanicTags(entry.stage.playerHint ?? entry.stage.description)}
               className="quest-progress-btn"
             >
-              {entry.quest.title}{entry.stage.giver !== null && entry.quest.giver ? `（${entry.stage.giver}）` : ""}
+              {progressLabel(entry)}
             </span>
           ))}
         </div>
@@ -121,7 +129,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
 
       {availableQuestsHere.some(e => e.stage.choices?.length) && (
         <div className="footer-action-bar">
-          <span className="footer-choice-tag">行动抉择</span>
+          <span className="footer-choice-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>行动抉择</span>
           {availableQuestsHere.filter(e => e.stage.choices?.length).map(entry => (
             <span key={entry.quest.id} className="footer-choice-group">
               <span className="footer-choice-title">{entry.quest.title}：</span>

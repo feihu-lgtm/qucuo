@@ -3,13 +3,14 @@
 
 import { insertBackfill } from "../../domain/rules/log/backfill.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
-import { timeoutFallbackLine } from "../../domain/rules/clapboard/timeoutFallback.js";
 
-// ── WO-08 短答档首字超时本地兜底 + 流式原位替换器 ──
+// ── WO-08 短答档首字等待 + 流式原位替换器 ──
 // 三态：
-//  1. 插入：首字在 firstTokenBudgetMs 内未到 → 日志末尾插入带 fillKey 的本地过渡行；
-//  2. 替换：真实流式首字抵达 → 按 fillKey 找到过渡行，原位平滑替换为流式正文（后续 chunk 原地更新）；
-//  3. 降级：整次请求超时/报错且从未见过首字 → 过渡行原样保留，静默降级，玩家无感知。
+//  1. 垫场：首字在 firstTokenBudgetMs 内未到 → 日志末尾插入带 fillKey 的占位行（渲染成正在生成的骨架）；
+//  2. 替换：真实流式首字抵达 → 按 fillKey 找到占位行，原位替换为流式正文（后续 chunk 原地更新）；
+//  3. 撤场：整次请求超时/报错/空响应且从未见过首字 → 占位行撤掉，交给报错行说明这一轮没成。
+// 占位只是骨架，不写任何叙事：代码不预制对白与描写（原先会垫一句「某某抬眼看你」，
+// 人名取自据点名册首位，常念出此地根本不在的人）。
 // 与 WO-02 的 idle timeout 不等价：那只管传输层两帧之间的间隔，本包装器只管首字等待体验，
 // 不动 invoke 内部任何超时语义。
 export const FIRST_TOKEN_BUDGET_MS = 3500;
@@ -43,8 +44,6 @@ export async function streamWithFirstTokenFallback({
   setLog,
   isStale,
   key = newBackfillKey("ftf"),
-  fallbackLine,
-  fallback, // { kind, npc, place }——没给成品句时由 timeoutFallbackLine 现场生成
   firstTokenBudgetMs = FIRST_TOKEN_BUDGET_MS,
   gameTime,
   placeholderImmediately = false,
@@ -52,9 +51,7 @@ export async function streamWithFirstTokenFallback({
   if (typeof invoke !== "function" || typeof setLog !== "function") {
     throw new Error("streamWithFirstTokenFallback 需要 invoke 与 setLog");
   }
-  const line = fallbackLine || timeoutFallbackLine(fallback || {});
   const placeholderEntry = () => ({ t: "desc", text: "  ▌", fillKey: key, streaming: true, placeholder: true });
-  const fallbackEntry = () => ({ t: "desc", text: `  ${line}`, fillKey: key, timeoutFallback: true });
   const streamEntry = (full, done) => ({
     t: "desc",
     text: `  ${full}${done ? "" : " ▌"}`,
@@ -80,10 +77,9 @@ export async function streamWithFirstTokenFallback({
     fallbackInserted = true;
     setLog((log) => {
       if (isStale?.() || firstChunkSeen || settled) return log;
-      const existing = (log || []).find((e) => e?.fillKey === key);
-      // 非占位且已存在同 key 行（重入/竞态）就不重复插；若是刚预占位的骨架行则原位替换为过渡句
-      if (existing && !existing.placeholder) return log;
-      return upsertByKey(log, key, fallbackEntry(), gameTime);
+      // 已有同 key 行（预占位骨架、重入或竞态）就不重复插
+      if ((log || []).some((e) => e?.fillKey === key)) return log;
+      return upsertByKey(log, key, placeholderEntry(), gameTime);
     });
   }, firstTokenBudgetMs);
 
@@ -114,7 +110,7 @@ export async function streamWithFirstTokenFallback({
         // 有 chunk 但总文本为空：保留现有流式内容、只摘光标
         return upsertByKey(log, key, streamEntry("", true), gameTime);
       }
-      // 空响应且从未见首字：过渡句只是等首字时垫场的，不能留成这一轮的正文，整行撤掉
+      // 空响应且从未见首字：占位只是等首字时垫场的，整行撤掉
       return dropByKey(log, key);
     });
     return {
@@ -131,8 +127,7 @@ export async function streamWithFirstTokenFallback({
       if (isStale?.()) return log;
       if (!(log || []).some((e) => e?.fillKey === key)) return log;
       if (fallbackInserted || !firstChunkSeen) {
-        // 超时/报错且没见过首字：过渡句整行撤掉，只留报错行说明这一轮没成
-        // （以前留成正文，报错之上会凭空多出一句某某「抬眼看你」）
+        // 超时/报错且没见过首字：占位整行撤掉，只留报错行说明这一轮没成
         return dropByKey(log, key);
       }
       // 已见首字的半截流式：内容保留，但请求已终结——摘掉 streaming 旗与光标，

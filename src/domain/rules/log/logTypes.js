@@ -28,11 +28,16 @@ export function stampLogEntries(entries, gameTime, realTs = Date.now()) {
   });
 }
 
-// 读档清洗：旧版本会把上游报错原文（可能带密钥别名或残片）写进主栏日志并存进存档。
-// 读档时把每条日志文字过一遍脱敏，之后自动存档写回去的就是干净的了。没有可疑内容的条目原样返回。
+// 读档清洗：旧版本会把上游报错原文（可能带密钥别名或残片）写进主栏日志并存进存档，
+// 也会留下首字超时垫的预制过渡句。读档时剔掉后者、把每条日志文字过一遍脱敏，
+// 之后自动存档写回去的就是干净的了。没有可疑内容时原样返回同一个数组。
 export function scrubLogEntries(log) {
   if (!Array.isArray(log)) return log;
   let changed = false;
+  // 旧版首字超时会垫一句预制过渡叙事（「某某抬眼看你，似在等你把话说完」），模型迟迟不来时
+  // 留成了正文、还常念出此地不在的人。现已改为只垫骨架占位；读档时把存档里残留的这类行剔掉。
+  const kept = log.filter((entry) => !(entry && typeof entry === "object" && entry.timeoutFallback));
+  if (kept.length !== log.length) { changed = true; log = kept; }
   const next = log.map((entry) => {
     if (!entry || typeof entry !== "object" || typeof entry.text !== "string") return entry;
     const text = redactSecrets(entry.text);

@@ -30,7 +30,6 @@ import { buildAngryNote } from "../prompt/assemblePrompt.js";
 import { figureIdentityLegend } from "../../domain/rules/prompt/calls/sideCalls.js";
 import { getApiModel } from "../../content/apiModel.js";
 import { streamWithFirstTokenFallback, newBackfillKey } from "../ports/backfill.js";
-import { timeoutFallbackLine } from "../../domain/rules/clapboard/timeoutFallback.js";
 
 // WO-16H-H2 首字超时预算（底稿 2.3.1）：关思考 3.5s、开思考 6.5s。
 export function firstTokenBudgetFor(cfg) {
@@ -39,25 +38,6 @@ export function firstTokenBudgetFor(cfg) {
 
 // 过渡句喂料：类别用意图中文label（KIND_LINES 按 includes 命中），NPC 优先搭话对象否则在场首位，
 // personality 不在场册就用 brief 兜底；place 取当前房间名。
-function fallbackFeed(d) {
-  const roomNpcs = d.room?.npcs || [];
-  // 搭话对象优先：对象不在在场名册（离场/名册滞后）时也不能随便抓在场首位顶替——
-  // 过渡句会念错人名；用 talkTarget 名字本身（personality 不可得就空着降级通用句）。
-  // 只认眼下真在场的人：搭话对象不在在场名册（离场、名册滞后、任务里提过的远处人物）时，
-  // 宁可降级成不点名的环境句，也不能念出一个此地没有的人。
-  const hit = (d.talkTarget && roomNpcs.find((n) => n?.name === d.talkTarget))
-    || roomNpcs[0] || null;
-  return {
-    // 类别匹配源必须带玩家原话：路由器 label（日常闲聊/调查搜索事件行动…）不含
-    // 拜师/搜刮/敷药/打坐/邀伴任何关键词，单看 label 五类过渡句永远选不出。
-    // 「查看类不走搜刮」由 keys 侧保证（不含看/查），玩家原话里写了翻找/箱柜
-    // 本就该算搜刮语义，不算误配。
-    kind: `${d.intent?.label || ""} ${d.cmd || ""}`,
-    npc: hit ? { name: hit.name || "", personality: hit.personality || hit.brief || "" } : null,
-    place: d.room?.name || "",
-  };
-}
-
 const webAi = createWebAi();
 
 function applyMainTextOverride(ov, id, fallback) {
@@ -448,7 +428,6 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
       setLog: d.setLog,
       isStale: d.isStale,
       key: newBackfillKey("ftm"),
-      fallback: fallbackFeed(d),
       firstTokenBudgetMs: Number.isFinite(d._firstTokenBudgetMs) ? d._firstTokenBudgetMs : firstTokenBudgetFor(effectiveCfg),
       gameTime: () => d.getGameState?.()?.time ?? d.time,
       placeholderImmediately: true,
@@ -468,7 +447,6 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
   let onChunk;
   let judgeStream = null;
   let firstChunkSeen = false;
-  let fbTimer = null;
   if (stream) {
     d.addLog([{ t: "desc", text: "  ▌", streaming: true, fillKey: streamKey }]);
     if ((d.judgePipelineActive || d.groupTalkRuleBlock) && narrativeOnly) {
@@ -476,18 +454,8 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
       // WO-16H-H1：群聊尾章同走剥离（无锚点，只切 ---SEAL--- 尾章），否则尾章漏上屏。
       judgeStream = createStorytellerStream();
     }
-    // 遗留 JSON 单调用流式：按 fillKey 原位改写，避免并发 insertLogs/addLog 移动数组下标踩错行。
-    fbTimer = setTimeout(() => {
-      if (firstChunkSeen) return;
-      d.setLog(l => {
-        if (d.isStale?.() || firstChunkSeen) return l;
-        const idx = (l || []).findIndex((e) => e?.fillKey === streamKey);
-        if (idx < 0) return l;
-        const copy = [...l];
-        copy[idx] = { ...copy[idx], t: "desc", text: "  " + timeoutFallbackLine(fallbackFeed(d)) + " ▌", streaming: true, timeoutFallback: true };
-        return copy;
-      });
-    }, Number.isFinite(d._firstTokenBudgetMs) ? d._firstTokenBudgetMs : firstTokenBudgetFor(effectiveCfg));
+    // 首字迟到时不再把占位改写成预制过渡句（代码不写叙事，也念不出不在场的人）：
+    // 占位「▌」本身就渲染成正在生成的骨架，首字一到原位替换。
     let pushedLen = 0;
     onChunk = (_delta, fullSoFar) => {
       firstChunkSeen = true;
@@ -525,7 +493,6 @@ export async function callMainOnce(extraNudge, narrativeOnly = false, d) {
       modelOptions,
     },
   );
-  if (fbTimer) clearTimeout(fbTimer);
   if (stream && !firstChunkSeen && !String(res.text || "").trim()) {
     // 报错或空响应且从没出过字：撤掉流式坑位（连同垫场的过渡句），不让它留成这一轮的正文
     d.setLog((l) => (d.isStale?.() ? l : (l || []).filter((e) => e?.fillKey !== streamKey)));

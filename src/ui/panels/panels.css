@@ -139,41 +139,66 @@
   border: 1px solid var(--border);
 }
 
-/* ui/panels/right/TeamModule.jsx（队伍栏重排：每行左卡右控件，右侧两格定宽，几行的「详」上下对齐） */
-.team-portrait-card {
+/* ui/panels/right/TeamModule.jsx：每位队友一张竖卡——上半头像、名字、状态签与好感条（同旁白卡写法），
+   下半一排操作（出战/换下、随行或留守、详情与装备）。出战的那张朱红细边、淡朱红底。 */
+.team-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.team-row {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  min-width: 0;
-  min-height: 64px;
-  cursor: pointer;
-  padding: 8px 10px;
-  border-radius: 2px;
-  /* 出战态：朱红细边 + 淡朱红底（0x18≈9.4%，见 U2-7）；不出战的在下一条换回平底细线 */
-  border: 1px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 9.4%, transparent);
-}
-.team-portrait-card[data-on="false"] {
+  padding: 10px 12px;
   border: 1px solid var(--hairline);
-  background: var(--bg-item);
-}
-.team-portrait-card[data-on="false"]:hover { border-color: var(--card-border); }
-.team-portrait-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.team-portrait-card[data-locked] { cursor: not-allowed; opacity: 0.7; }
-
-.team-detail-btn {
-  width: 44px;
-  height: 44px;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--fs-sm);
-  color: var(--text-sub);
-  background: var(--bg-item);
   border-radius: 2px;
-  border: 1px solid var(--card-border);
+  background: var(--bg-item);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
-.team-detail-btn:hover { color: var(--text); border-color: var(--text-dim); }
-.team-detail-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.team-row[data-on="true"] {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-item));
+}
+.team-portrait-card { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.team-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.team-card-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.team-card-label { min-width: 0; font-size: var(--fs-md); color: var(--text); letter-spacing: 1px; }
+.team-status {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--hairline);
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  line-height: 1.6;
+}
+.team-status[data-state="on"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+.team-aff-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-xs); }
+.team-aff-label { color: var(--text-sub); }
+.team-aff-num { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.team-row-ctrl { display: flex; gap: 6px; min-width: 0; }
+.team-btn,
+.team-station-select {
+  height: 30px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  background: var(--bg-panel, var(--bg));
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.team-btn { flex: none; }
+.team-btn:hover:not(:disabled) { border-color: var(--text-dim); color: var(--text); }
+.team-btn[data-variant="on"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
+.team-btn:disabled,
+.team-station-select:disabled { opacity: 0.5; cursor: not-allowed; }
+.team-station-select { flex: 1; text-overflow: ellipsis; }
+.team-detail-btn { margin-left: auto; }
+.team-btn:focus-visible,
+.team-station-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ui/panels/right/SkillsModule.jsx */
 .skills-idle-toggle {
@@ -2368,76 +2393,6 @@
   color: var(--text-dim);
 }
 
-.team-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.team-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-}
-.team-row-ctrl {
-  display: grid;
-  grid-template-columns: 7.5em 44px;
-  align-items: center;
-  gap: 6px;
-}
-.team-icon {
-  color: var(--text-dim);
-  display: inline-flex;
-  align-items: center;
-}
-.team-icon[data-on="true"] {
-  color: var(--accent);
-}
-.team-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-.team-card-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  font-size: var(--fs-sm);
-  color: var(--text);
-}
-.team-card-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.team-active-tag {
-  flex: none;
-  font-size: var(--fs-2xs);
-  color: var(--accent);
-}
-.team-stationed-tag {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: var(--fs-2xs);
-  color: var(--text-dim);
-}
-.team-aff-line,
-.team-sub-line {
-  font-size: var(--fs-2xs);
-  color: var(--text-dim);
-}
-.team-station-select {
-  width: 100%;
-  height: 44px;
-  min-width: 0;
-  text-overflow: ellipsis;
-  background: var(--bg-item);
-  border: 1px solid var(--card-border);
-  border-radius: 2px;
-  color: var(--text-sub);
-  font-family: inherit;
-  font-size: var(--fs-xs);
-  padding: 0 6px;
-}
-.team-station-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.team-station-select:disabled { opacity: 0.5; cursor: not-allowed; }
-.team-station-ph { color: var(--accent); font-size: var(--fs-xs); text-align: center; }
 
 /* 「详」菜单里的队友装备三槽（CompanionGearSection） */
 .npc-menu-gear { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
@@ -3564,3 +3519,89 @@
 
 /* 物品菜单的确定性数值与特效字段（ItemActionMenu，先于 AI 描述展示）：迁出内联样式，颜色只取 tokens */
 .item-menu-facts { display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; padding: 6px 8px; background: var(--bg-ink); border: 1px solid var(--border); font-size: var(--fs-xs); color: var(--text); line-height: 1.55; }
+
+
+/* ── 中栏制式（令牌见 tokens.css「中栏制式」）────────────────────────────────
+   一、字号四档：正文 --fs-center-body、事件 --fs-center-card、栏目 --fs-center-dock、注脚 --fs-center-meta。
+   二、记号一套：事件行与底栏标签任务类 ◆、其余 ◇；承接上一行的不配记号、与上一行文字对齐。
+   三、括号：「」只括标题与选项；整行提示的〔〕改成小标签（.log-tag），不进正文。
+   四、对齐：事件行左侧一列等宽记号列；底栏各行标签列等宽。 */
+.log-entry--marked {
+  display: grid;
+  grid-template-columns: var(--center-mark-w) minmax(0, 1fr);
+  align-items: baseline;
+  font-size: var(--fs-center-card);
+  line-height: var(--lh-center-card);
+}
+.log-entry--marked > .log-mark {
+  font-size: 0.72em;
+  line-height: 1;
+  opacity: 0.85;
+  transform: translateY(-0.08em);
+}
+.log-entry--marked[data-mark="sub"] { color: var(--text-dim) !important; }
+.log-entry--marked > .log-mark-body { min-width: 0; }
+.log-entry--marked > .effect-receipt-strip { grid-column: 2; }
+
+.log-rumor-line,
+.log-map-arrive,
+.log-turn-error { font-size: var(--fs-center-meta); }
+.log-rumor-line { display: flex; align-items: baseline; gap: 0.6em; flex-wrap: wrap; }
+.log-tag {
+  flex: none;
+  padding: 0 0.45em;
+  border: 1px solid var(--hairline);
+  color: var(--text-dim);
+  font-size: var(--fs-center-badge);
+  letter-spacing: 2px;
+  line-height: 1.6;
+}
+
+/* 底栏：所有文字同一档，标签列等宽，记号与事件行同一套 */
+.footer-hint-row,
+.footer-hint-title,
+.footer-hint-text,
+.footer-progress-tag,
+.footer-choice-tag,
+.footer-choice-title,
+.footer-wait-bar,
+.footer-crime-btn,
+.ground-strip-label,
+.ground-chip,
+.quest-progress-btn,
+.quest-choice-btn { font-size: var(--fs-center-dock); }
+.footer-hint-title,
+.footer-progress-tag,
+.footer-choice-tag,
+.ground-strip-label {
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  min-width: var(--center-dock-label-w);
+  letter-spacing: 1px;
+}
+.dock-mark {
+  display: inline-block;
+  width: var(--center-mark-w);
+  font-size: 0.72em;
+  opacity: 0.85;
+}
+.dock-mark[data-mark="major"] { color: var(--gold); }
+.dock-mark[data-mark="minor"] { color: var(--text-dim); }
+
+/* 摘要行（账、风闻）：不挂记号，空出记号列，标签与文字从事件行文字的起点开始；两种标签同一样式 */
+.narrative-ledger,
+.log-rumor-line {
+  padding-left: var(--center-mark-w);
+  gap: 0.6em;
+  font-size: var(--fs-center-meta);
+}
+.narrative-ledger-tag.log-tag { opacity: 1; letter-spacing: 2px; }
+
+/* 书信页：对方随你同行时，写信框换成一句说明 */
+.letters-composer--together {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  letter-spacing: 1px;
+  text-align: center;
+}

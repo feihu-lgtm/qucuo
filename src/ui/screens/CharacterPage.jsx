@@ -25,8 +25,9 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
 
   const selectedChar = selected ? characters.find(c => c.name === selected) : null;
 
-  // 标题栏沿用自己的（下边距 14）；详情弹窗挂在本面板里，按 Esc 先关详情、再关本页。
+  // 标题栏沿用自己的（下边距 14）；详情弹窗与本页平级、后挂载在模态栈顶，按 Esc 先关详情、再关本页。
   return (
+    <>
     <ModalShell onClose={onClose} layer="screen-high" showClose={false} ariaLabel="人物关系"
       panelClassName="mobile-character-panel" panelStyle={{ width: 640, maxWidth: "92vw" }}>
       <div className="mobile-overlay-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -67,6 +68,11 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
         })}
       </div>
 
+
+    </ModalShell>
+      {/* 详情与人物页弹窗平级渲染，不放进人物页面板里：面板入场动画的 transform 会让里层 fixed 定位
+          相对面板、被面板边界裁掉——人物少时面板矮，详情只剩一条缝，标题行被挤出可视区。
+          平级后外层只有透明度淡入，不改 fixed 的定位基准，也仍在同一棵（暗夜）子树里。 */}
       {selectedChar && (
         <CharacterDetail
           name={selectedChar.name}
@@ -80,7 +86,7 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
           onClose={() => setSelected(null)}
         />
       )}
-    </ModalShell>
+    </>
   );
 }
 
@@ -129,10 +135,11 @@ function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onG
             <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 14, fontStyle: "italic" }}>「{attrs.态度}」</div>
           )}
 
-          <div
-            onClick={() => setPickingGift(true)} className="character-page-1"
-          >
-            {present ? "送礼" : "寄礼"}
+          <div className="char-detail-actions">
+            <button type="button" onClick={() => setPickingGift(true)} className="char-detail-gift">
+              {present ? "送礼" : "寄礼"}
+            </button>
+            {!present && <span className="char-detail-hint">不在此地，礼随书信寄去</span>}
           </div>
           {pickingGift && (
             <GiftPicker
@@ -150,51 +157,46 @@ function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onG
             />
           )}
 
-          <div style={{ borderTop: "1px solid var(--ink-divider)", paddingTop: 12, marginBottom: 14 }}>
-            <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent)", marginBottom: 8 }}>心账</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
-              {["全部", ...HEART_LEDGER_TAGS, ...(unknown.length ? ["旧类"] : [])].map((tab) => {
-                const count = tab === "全部" ? ledgerEntries.length : tab === "旧类" ? unknown.length : (groups[tab]?.length || 0);
-                const active = ledgerTagFilter === tab;
-                return (
-                  <span
-                    key={tab}
-                    onClick={() => setLedgerTagFilter(tab)} className="character-page-2" data-on={Boolean(active)}
-                  >
-                    {tab}{count > 0 ? ` ${count}` : ""}
-                  </span>
-                );
-              })}
+          {/* 心账：类别筛选 + 细线分隔的列表——左类别签（各类一色）、中事由、右回合与地点 */}
+          <section className="char-detail-section">
+            <div className="char-detail-sec-head">
+              <span className="panel-sec-label">心账</span>
+              <div className="char-ledger-filters" role="group" aria-label="按类别筛选心账">
+                {["全部", ...HEART_LEDGER_TAGS, ...(unknown.length ? ["旧类"] : [])].map((tab) => {
+                  const count = tab === "全部" ? ledgerEntries.length : tab === "旧类" ? unknown.length : (groups[tab]?.length || 0);
+                  const active = ledgerTagFilter === tab;
+                  return (
+                    <button type="button" key={tab} aria-pressed={active}
+                      onClick={() => setLedgerTagFilter(tab)} className="char-ledger-filter" data-on={Boolean(active)}
+                      disabled={count === 0 && tab !== "全部"}>
+                      {tab}{count > 0 && <span className="char-ledger-count">{` ${count}`}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {visibleLedger.length === 0 ? (
-              <div style={{ color: "var(--ink-dim-deep)", fontSize: "var(--fs-xs)" }}>此项下暂无心账记录</div>
+              <div className="char-detail-empty">此项下暂无心账记录</div>
             ) : (
-              visibleLedger.map((entry) => (
-                <div
-                  key={entry.id}
-                  data-ledger-id={entry.id}
-                  style={{
-                    padding: "6px 8px",
-                    marginBottom: 6,
-                    border: "1px solid var(--ink-divider)",
-                    background: "var(--bg-panel)",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--fs-2xs)", color: "var(--text-dim)", marginBottom: 2 }}>
-                    <span style={{ color: "var(--accent)" }}>[{entry.tag}]</span>
-                    {entry.turn > 0 && <span>第{entry.turn}回合</span>}
-                    {entry.place && <span>{entry.place}</span>}
-                  </div>
-                  <div style={{ fontSize: "var(--fs-xs)", color: "var(--text)" }}>{entry.summary || "（无摘要）"}</div>
-                </div>
-              ))
+              <ul className="char-ledger-list">
+                {visibleLedger.map((entry) => (
+                  <li key={entry.id} data-ledger-id={entry.id} className="char-ledger-row">
+                    <span className="char-ledger-tag" data-tag={entry.tag}>{entry.tag}</span>
+                    <span className="char-ledger-summary">{entry.summary || "（无摘要）"}</span>
+                    <span className="char-ledger-meta">
+                      {entry.turn > 0 && <span>第{entry.turn}回合</span>}
+                      {entry.place && <span>{entry.place}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+          </section>
 
-          <div style={{ borderTop: "1px solid var(--ink-divider)", paddingTop: 12 }}>
-            <div style={{ fontSize: "var(--fs-xs)", color: "var(--good)", marginBottom: 8 }}>专属任务</div>
+          <section className="char-detail-section">
+            <div className="char-detail-sec-head"><span className="panel-sec-label">专属任务</span></div>
             {allMilestones.length === 0 && (
-              <div style={{ color: "var(--ink-dim-deep)", fontSize: "var(--fs-xs)" }}>此人暂无专属任务</div>
+              <div className="char-detail-empty">此人暂无专属任务</div>
             )}
             {allMilestones.map(m => {
               const key = `${name}:${m.threshold}`;
@@ -231,7 +233,7 @@ function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onG
                 </div>
               );
             })}
-          </div>
+          </section>
         </>
       ) : (
         <>

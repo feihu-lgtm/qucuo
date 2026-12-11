@@ -122,7 +122,7 @@ function LedgerRow({ entries }) {
   ));
   return (
     <div className="narrative-ledger">
-      <span className="narrative-ledger-tag">账</span>
+      <span className="narrative-ledger-tag log-tag">账</span>
       <span className="narrative-ledger-items">
         {items}
         {memories.map((entry, i) => (
@@ -442,7 +442,8 @@ export default function NarrativeLogFeed({
           return next;
         });
         const headerMark = turnEntry && (g.cmd || g.replies.length > 0) ? markClock(turnEntry) : null;
-        const units = groupReplies(visibleReplies);
+        // 账目行（数值、得物、声誉、武学进度的变化）不在主栏显示：卷宗里照常可查，正文只留叙事与事件
+        const units = groupReplies(visibleReplies).filter((unit) => unit.kind !== "ledger");
         const lookName = lookTargetOf(g.cmd, knownSpeakers);
         const lookPortrait = lookName && dialoguePortraitMode !== "off";
         const foldKey = `unfold:${cmdIdx}`;
@@ -523,7 +524,9 @@ export default function NarrativeLogFeed({
                       {unit.kind === "rumor"
                         ? (
                           <div className="log-entry log-rumor-line">
-                            <span className="log-rumor-text">{rumorLine(unit.entries)}</span>
+                            {/* 中栏制式：〔风闻〕改成小标签，括号不进正文 */}
+                            <span className="log-tag">风闻</span>
+                            <span className="log-rumor-text">{rumorLine(unit.entries).replace(/^〔风闻〕/, "")}</span>
                             <button type="button" className="log-inline-link" onClick={openJournal}>详见卷宗</button>
                           </div>
                         )
