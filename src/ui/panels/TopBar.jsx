@@ -147,9 +147,12 @@ function placeShichenDial(e) {
   const el = e.currentTarget;
   const r = el.getBoundingClientRect();
   const z = parseFloat(getComputedStyle(el).getPropertyValue("--ui-scale")) || 1;
-  el.style.setProperty("--dial-x", `${Math.max(8, r.left / z)}px`);
-  el.style.setProperty("--dial-y", `${r.bottom / z + 10}px`);
+  const dial = el.querySelector(".topbar-shichen-dial");
+  if (!dial) return;
+  dial.style.left = `${Math.max(8, r.left / z)}px`;
+  dial.style.top = `${r.bottom / z + 10}px`;
 }
+const SHICHEN_ROWS = SHICHEN.map((zhi, i) => ({ zhi, alias: SHICHEN_ALIAS[i], span: shichenSpan(i), i }));
 function ShichenDial({ time }) {
   const idx = ((Number(time) || 0) % 24 + 24) % 24;
   const cur = Math.min(11, Math.floor(idx / 2));
@@ -158,11 +161,11 @@ function ShichenDial({ time }) {
     <div className="topbar-shichen-dial" id="topbar-shichen-dial" role="tooltip">
       <div className="topbar-shichen-dial-head">十二时辰 · 此刻{SHICHEN[cur]}{half}</div>
       <ol className="topbar-shichen-dial-grid">
-        {SHICHEN.map((name, i) => (
-          <li key={name} data-now={i === cur || undefined}>
-            <span className="topbar-shichen-dial-name">{name}{i === cur ? half : "时"}</span>
-            <span className="topbar-shichen-dial-alias">{SHICHEN_ALIAS[i]}</span>
-            <span className="topbar-shichen-dial-span">{shichenSpan(i)}</span>
+        {SHICHEN_ROWS.map((row) => (
+          <li key={row.zhi} data-now={row.i === cur || undefined}>
+            <span className="topbar-shichen-dial-name">{row.zhi}{row.i === cur ? half : "时"}</span>
+            <span className="topbar-shichen-dial-alias">{row.alias}</span>
+            <span className="topbar-shichen-dial-span">{row.span}</span>
           </li>
         ))}
       </ol>
