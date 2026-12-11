@@ -67,11 +67,11 @@ Nginx：
 
     "defaultCorsProxy": "https://<托管域名>/qucuo-proxy/?url="
 
-注意 `src/infra/argonBootstrap.js` 只在玩家本地还没有存过 API 配置时写入这个默认值；已经存过配置的玩家要在设置里自己改代理地址。GitHub Pages 版没有 `argon-config.json`，玩家需要手动填同一个地址（Pages 的来源在缺省允许列表里）。
+线上网页由 `src/infra/proxyUrl.js` 自动使用部署默认代理，旧配置中代理为空也能生效；没有部署配置时使用内置 argonmeow 代理。设置页没有 CORS 配置项。同源及回环目标直接请求，本地开发、file、Electron/WebView 与 Vitest 不启用内置线上代理。现有 `/cors-proxy/` 服务的运维镜像和回滚步骤见 `server/llm-proxy/argonmeow/README.md`。
 
 ## 验证
 
     curl -s -o /dev/null -w "%{http_code}\n" -X OPTIONS \
       -H "Origin: https://feihu-lgtm.github.io" "https://<托管域名>/qucuo-proxy/?url=x"
 
-应返回 `204`。随后在游戏设置里选智谱或英伟达、填代理地址，点「连接测试」应能拉到模型列表。
+应返回 `204`。随后在游戏设置里填写渠道密钥，点「检测可用模型」应能拉到模型列表，无需填写代理地址。

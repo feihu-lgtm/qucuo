@@ -1,14 +1,41 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { withProxy } from "./apiTransport.js";
+import { fetchWithTimeout, withProxy } from "./apiTransport.js";
 import { API_TYPES, callModel, callModelStream, defaultConfig, listModels } from "./apiConfig.js";
 import { applySmallChannel } from "../content/smallChannel.js";
 import { PROVIDERS } from "./providers.js";
+import { classifyError } from "../utils/apiErrors.js";
 
 const ARGON_PROXY = "https://argonmeow.online/cors-proxy/?url=";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("corsProxy URL 拼接与编码", () => {
+  it("OpenRouter 检测、非流式和流式聊天的所有请求头都能构造浏览器 Headers", async () => {
+    const requests = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url, init) => {
+      const headers = new Headers(init.headers);
+      expect(headers.get("x-title")).toBe("Qucuo");
+      expect(headers.get("http-referer")).toBe("https://feihu-lgtm.github.io/qucuo/");
+      requests.push(init);
+      if (!init.body) return new Response('{"data":[{"id":"openrouter/free"}]}');
+      if (JSON.parse(init.body).stream) return new Response('data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
+      return new Response('{"choices":[{"message":{"content":"ok"},"finish_reason":"stop"}]}');
+    }));
+    const cfg = { ...defaultConfig(), provider: "openrouter", apiType: API_TYPES.OPENAI, endpoint: PROVIDERS.openrouter.endpoint, model: "openrouter/free", apiKey: "test-ascii", corsProxy: ARGON_PROXY };
+    expect(await listModels(cfg)).toEqual(["openrouter/free"]);
+    await callModel(cfg, "test", [{ role: "user", content: "test" }]);
+    await callModelStream(cfg, "test", [{ role: "user", content: "test" }], () => {});
+    expect(requests).toHaveLength(3);
+  });
+
+  it.each(["String contains non ISO-8859-1 code point", "Cannot convert argument to a ByteString", "Headers: invalid header value"])("未发出的请求头构造错误不归为网络/鉴权：%s", async (message) => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError(message); }));
+    const err = await fetchWithTimeout("https://example.com").catch((e) => e);
+    expect(err.code).toBe("headers");
+    expect(classifyError(err)).toMatchObject({ kind: "parameter", retryable: false });
+    expect(classifyError(err, { connection: true }).connection.code).toBe("请求头");
+  });
+
   it("withProxy 对 https://argonmeow.online/cors-proxy/?url= 正确拼接并编码目标 URL", () => {
     const target = "https://open.bigmodel.cn/api/paas/v4/chat/completions?foo=1&bar=2";
     expect(withProxy(target, { corsProxy: ARGON_PROXY }))
