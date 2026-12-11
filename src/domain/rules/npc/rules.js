@@ -19,6 +19,8 @@ import { ESCORT_QUESTS } from "../../data/quests/escortQuests.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { slainNames } from "../combat/lethal.js";
 import { parseQuestPlace, questPlaceDistrict } from "../quests/questPlace.js";
+import { questVisitorsOf } from "../quests/questVisitors.js";
+import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 
 // 已入队的驻场人不再重复注入房间：companionCandidate（雪豹）、OC 驻场（homeDistrict 出身，
 // 如元朵朵）、与 OC 同名的驻场条目（姬无双/樊未离——数据里同一人被收编后驻场壳也要撤）都算。
@@ -154,8 +156,12 @@ export const residentNpcRule = {
     const goneResidentNames = new Set(getResidentNpcs(room.name).filter(isGoneResident).map((npc) => npc.name));
     const recruitedInRoom = recruitedNemesisNames(state.varTree);
     const occupiedNames = new Set(Object.keys(occupancyOf(state)));
+    // 任务到场者（questVisitors.js）：被请到别处的人在原驻地隐去，请到此地的人注入（下方 questVisitorNpcs）
+    const questVisitors = questVisitorsOf(state, QUCUO_QUESTS);
+    const visitingElsewhere = new Set(questVisitors.filter((v) => v.district !== room.name).map((v) => v.name));
+    const visitingHere = new Set(questVisitors.filter((v) => v.district === room.name).map((v) => v.name));
     const staleNames = new Set((room.npcs || [])
-      .filter((npc) => occupiedNames.has(npc.name) || (!npc.imported && (RELOCATED_RESIDENTS[npc.name] === room.name || goneResidentNames.has(npc.name) || recruitedInRoom.has(npc.name))))
+      .filter((npc) => (npc.questVisitor && !visitingHere.has(npc.name)) || (!npc.questVisitor && visitingElsewhere.has(npc.name)) || occupiedNames.has(npc.name) || (!npc.imported && (RELOCATED_RESIDENTS[npc.name] === room.name || goneResidentNames.has(npc.name) || recruitedInRoom.has(npc.name))))
       .map((npc) => npc.name));
     const toRoomNpcWithCombat = (poolNpc) => buildRoomNpcWithCombat(poolNpc, {
       existingNpc: existingByName.get(poolNpc.name),
@@ -172,6 +178,7 @@ export const residentNpcRule = {
       .map((r) => r.npcName));
     const poolNpcs = getScheduledNpcs(room.name, time).filter(notRecruited).filter((npc) => !rdvAwayNames.has(npc.name)).map(toRoomNpcWithCombat);
     const residentNpcs = getResidentNpcs(room.name)
+      .filter((npc) => !visitingElsewhere.has(npc.name))
       // #752 U8 节期驻场：phase 命中时此人在会场，原驻地隐去（与约会 rdvAway 同一路数，
       // 信号直读 paomaSchedule 同源判定，不造平行机制）。
       .filter((npc) => !festivalGuestRoom(npc.name, time))
@@ -211,6 +218,17 @@ export const residentNpcRule = {
           })
           .map((npc) => ({ ...npc, innerRoom: festivalGuestRoom(npc.name, time) }))
       : [];
+    const questVisitorNpcs = questVisitors
+      .filter((v) => v.district === room.name)
+      .map((v) => {
+        const base = Object.values(RESIDENT_NPCS).flat().find((npc) => npc?.name === v.name)
+          || NPC_POOL.find((npc) => npc.name === v.name);
+        if (!base || !notRecruited(base)) return null;
+        const cachedCopy = Object.values(roomMap || {}).flatMap((cached) => cached?.npcs || []).find((npc) => npc.name === v.name);
+        const npc = buildRoomNpcWithCombat(base, { existingNpc: existingByName.get(v.name) || cachedCopy, luck, trade: npcTradeOf(state.npcState, base) });
+        return v.inner ? { ...npc, innerRoom: v.inner, questVisitor: v.questId } : { ...npc, questVisitor: v.questId };
+      })
+      .filter(Boolean);
     const activeEscortTargets = ESCORT_QUESTS
       .filter((quest) => (
         questProgress[quest.id]?.active
@@ -423,7 +441,7 @@ function snapshotCarryFor(advLike, wanderEntry, trade) {
       });
     const arenaRosterNames = new Set(arenaNpcs.map((npc) => npc.name));
     const isStaleArenaNpc = (npc) => npc?.arenaBout != null && !arenaRosterNames.has(npc.name);
-    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...activeEscortTargets, ...gambleBidders, ...scheduledHomeNpcs, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject, ...arenaNpcs]
+    const toInjectRaw = [...poolNpcs, ...residentNpcs, ...festivalGuests, ...questVisitorNpcs, ...activeEscortTargets, ...gambleBidders, ...scheduledHomeNpcs, ...importedNpcs, ...worldAdventurers, ...passers, ...livingToInject, ...arenaNpcs]
       .filter((npc) => !livingStaleIds.has(npc.name) && !occupiedNames.has(npc.name));
     // 编队代表/覆写新增可能与既有层撞名（同池客多路投放）——先到先得去重；
     // 但编队账（squadId/squadName）必须并到保留份上，不然领队恰好在本地班表时

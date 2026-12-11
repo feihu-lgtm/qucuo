@@ -2262,6 +2262,17 @@
   margin-top: 2px;
 }
 
+/* 背包分栏：标签一排可折行，字号随栏目档，名字不截断 */
+.pack-tabs {
+  padding: 8px 14px 2px;
+  gap: 4px;
+}
+.pack-tabs > button {
+  font-size: var(--fs-center-dock, 12px);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
 .pack-row {
   display: flex;
   align-items: baseline;

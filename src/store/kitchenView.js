@@ -25,6 +25,14 @@ import {
 } from "../domain/rules/companion/suTangKitchen.js";
 import { readStove } from "../domain/rules/kitchen/qizaoLedger.js";
 import { isSuTangAvailable } from "../domain/rules/companion/companionAnimals.js";
+import { borrowRuleOf } from "../domain/rules/kitchen/kitchenBorrow.js";
+import { companionMeta, travelingCompanionKeys } from "../domain/rules/companion/companion.js";
+
+const hashOf = (text) => {
+  let h = 0x811c9dc5;
+  for (const ch of String(text)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+};
 
 export { enterKitchen, exitKitchen, seatGuests, draftTomorrow, DRAFT_CAP, SEAT_CAP };
 export { SU_TANG_RICE_WINE_SWEET_BONUS };
@@ -54,12 +62,39 @@ export function draftableNames(state, names = []) {
   }
   return { accepted, rejected };
 }
-// 开灶落座：点将次日，已点之人（复核仍可点）优先落座，余位按日种子补在场真客。
-export function kitchenSeatsFor(state) {
+// 自家灶（借灶单上 kind 为 own 的家园灶房）：同行的人就在身边，跟着上桌；
+// 炊烟一起，同据点里认识的街坊（不在这间屋、没随你走、没离场）按日种子最多过来两位。
+export const HOME_DROP_IN_CAP = 2;
+export const isHomeKitchen = (venueId) => borrowRuleOf(venueId)?.kind === "own";
+export function homeTableGuests(state, venueId) {
+  if (!isHomeKitchen(venueId)) return { companions: [], dropIns: [] };
+  const cs = state?.companionState;
+  const companions = travelingCompanionKeys(cs)
+    .map((key) => companionMeta(cs, key))
+    .filter((meta) => meta && meta.form !== "beast" && !meta.beast)
+    .map((meta) => ({ name: meta.humanName || meta.displayName || meta.label, gender: "女" }))
+    .filter((n) => typeof n.name === "string" && n.name);
+  const here = new Set(presentGuestsOf(state).map((n) => n?.name));
+  const ok = ceremonyNpcAvailable(state || {});
+  const day = dayOfTime(state?.time);
+  const dropIns = (state?.room?.npcs || [])
+    .filter((n) => n?.name && !here.has(n.name) && !n.beast && n.gender !== "雄" && n.gender !== "雌"
+      && !n.randomPasser && isNpcKnown(state?.varTree || {}, n.name) && ok(n))
+    .sort((a, b) => hashOf(`smoke:${day}:${a.name}`) - hashOf(`smoke:${day}:${b.name}`))
+    .slice(0, HOME_DROP_IN_CAP);
+  return { companions, dropIns };
+}
+
+// 开灶落座：点将次日，已点之人（复核仍可点）优先落座，余位按日种子补在场真客；
+// 自家灶再加同行的人与循着炊烟过来的街坊（homeTableGuests）。
+export function kitchenSeatsFor(state, { venueId = state?.varTree?.世界?.驻灶?.venueId } = {}) {
   const session = sessionOf(state);
   const day = dayOfTime(state?.time);
   const priority = draftDueOn(session, day) ? draftableNames(state, session.draft).accepted : [];
-  return seatGuests(presentGuestsOf(state), day, priority);
+  const home = homeTableGuests(state, venueId);
+  const seated = seatGuests([...presentGuestsOf(state), ...home.companions], day, priority);
+  const room = Math.max(0, SEAT_CAP - seated.length);
+  return [...seated, ...home.dropIns.map((n) => n.name).filter((name) => !seated.includes(name)).slice(0, room)];
 }
 
 // 驻灶绑定开灶时的据点与内室（Review 修：离开灶房后不得对旧客席上菜、把账记进新房间）。
@@ -153,8 +188,9 @@ const writeChange = (write) => (prev) => applyWrite({ varTree: prev }, write).st
 export function kitchenEnterResult(state, { venueId } = {}) {
   // 野炊这一摊火还没收，不在别处另开灶（野炊收灶走 handleCampExtinguish）
   if (readStove(state?.varTree).scene?.kind === "camp") return null;
-  const seats = kitchenSeatsFor(state);
-  const write = withKitchenLocation(enterKitchen(state, { venueId: venueId || state?.room?.name, seats }), state);
+  const vid = venueId || state?.room?.name;
+  const seats = kitchenSeatsFor(state, { venueId: vid });
+  const write = withKitchenLocation(enterKitchen(state, { venueId: vid, seats }), state);
   if (!write) return null;
   const session = sessionOf(state);
   // 点将名单过了点将日即用掉/作废：次日开灶落座后清空，当日开灶不动
@@ -162,14 +198,36 @@ export function kitchenEnterResult(state, { venueId } = {}) {
   const seated = { ...write, value: { ...write.value, seatedDay: dayOfTime(state?.time), ...(draftSpent ? { draft: [], draftDay: null } : {}) } };
   return {
     changes: { varTree: writeChange(seated) },
-    logs: [{ t: "sys", text: seats.length ? `  开灶迎客：${seats.join("、")}落了座。` : "  开灶迎客：眼下这间屋里还没有客人，灶先烧着。" }],
+    logs: [{ t: "sys", text: enterSeatLine(state, vid, seats) }],
     feature: "kitchen.enter",
   };
 }
 
-export function kitchenExitResult(state, reason = "熄火出灶：未竟客位由掌柜代收。") {
+// 开灶那一行：谁本来就在屋里、谁跟着你、谁循着炊烟过来，分开写清楚
+function enterSeatLine(state, venueId, seats) {
+  if (!seats.length) {
+    return isHomeKitchen(venueId)
+      ? "  开灶迎客：屋里眼下没有客人。认识的街坊不在近处，可翻开黄历点将，请人明日来吃。"
+      : "  开灶迎客：眼下这间屋里还没有客人，灶先烧着。";
+  }
+  const home = homeTableGuests(state, venueId);
+  const drop = new Set(home.dropIns.map((n) => n.name));
+  const came = seats.filter((n) => drop.has(n));
+  const sat = seats.filter((n) => !drop.has(n));
+  const parts = [];
+  if (sat.length) parts.push(`${sat.join("、")}落了座`);
+  if (came.length) parts.push(`炊烟一起，${came.join("、")}循着香味过来，也落了座`);
+  return `  开灶迎客：${parts.join("；")}。`;
+}
+
+const DEFAULT_EXIT = "熄火出灶：未竟客位由掌柜代收。";
+export function kitchenExitResult(state, reason = DEFAULT_EXIT) {
   const write = exitKitchen(state);
   if (!write) return null;
+  // 自家灶房没有掌柜：没上到菜的客人各自散去
+  if (reason === DEFAULT_EXIT && isHomeKitchen(state?.varTree?.世界?.驻灶?.venueId)) {
+    reason = readStove(state?.varTree).queue.length ? "熄火出灶，没上到菜的客人各自散了。" : "熄火出灶。";
+  }
   return { changes: { varTree: writeChange(write) }, logs: [{ t: "sys", text: `  ${reason}` }], feature: "kitchen.exit" };
 }
 

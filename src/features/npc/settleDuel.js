@@ -1,3 +1,4 @@
+import { tierNameOf } from "../../domain/data/items/tierNames.js";
 import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { markNpcAsKnown as markNpcKnown } from "../../domain/rules/npc/npcAwareness.js";
@@ -203,7 +204,7 @@ export function settleNpcDuel(state, npc, {
       return set("inv", next);
     }));
     const tally = usedItems.reduce((counts, name) => (counts[name] = (counts[name] || 0) + 1, counts), {});
-    logs.push({ t: "item", text: `  ⊙ 切磋中服用 ${Object.entries(tally).map(([name, count]) => `${name}×${count}`).join("、")}` });
+    logs.push({ t: "item", text: `  ⊙ ${FIGHT_WORD[fightKind] || "切磋"}中服用 ${Object.entries(tally).map(([name, count]) => `${name}×${count}`).join("、")}` });
   }
 
   for (const stolen of dodgeStolenItems || []) {
@@ -219,9 +220,12 @@ export function settleNpcDuel(state, npc, {
     logs.push({ t: "loot", text: `  🤫 顺手摸走了「${stolen.name}」`, item, source: "steal", fromNpc: npc.name, settlePart: "loot" });
   }
 
-  const { potGain, tierLabel } = duelPotGain(npc.levelCap, outcome);
+  const { potGain, cap } = duelPotGain(npc.levelCap, outcome);
   addChange(changes, working, "pot", updateField("pot", add("pot", potGain)));
-  logs.push({ t: "item", text: `  ✦ 与${tierLabel}高手切磋${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
+  // 性质照实写（切磋、恶战、生死相搏），对手档位用人物品阶名，不再写「绿袍」之类的颜色
+  const fightWord = FIGHT_WORD[fightKind] || "切磋";
+  const rankName = tierNameOf("person", cap);
+  logs.push({ t: "item", text: `  ✦ 与${rankName}之流${fightWord}${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
 
   // 气头上切磋定案（用户亲定产品逻辑）：不论胜负，一场打过气就消了——
   // 清除生气状态，积怒不再递减升级为强制恶斗（「打两次」根因：旧账不清，3 回合后 escalated 又触发一场）。

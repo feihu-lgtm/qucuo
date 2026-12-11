@@ -411,7 +411,7 @@ export function findTradeTarget(state, ref) {
     id: data.id || compKey,
     name: data.name || meta.label,
     companion: true,
-    carriedItems: Array.isArray(data.carriedItems) ? data.carriedItems : [],
+    carriedItems: companionCarryOf(data),
   };
   return {
     source: "companion",
@@ -419,6 +419,13 @@ export function findTradeTarget(state, ref) {
     companionKey: compKey,
     isCompanion: true,
   };
+}
+
+// 随从的随身物：交易与偷窃改动过的 carriedItems 为准；入队时只写了人设 carry（苏唐）的，按 carry 起底。
+// 之前只认 carriedItems，苏唐带着三样东西货架却是空的。
+export function companionCarryOf(data) {
+  if (Array.isArray(data?.carriedItems)) return data.carriedItems;
+  return Array.isArray(data?.carry) ? data.carry.map((it) => ({ ...it })) : [];
 }
 
 export function tradeWithNpc(state, npc) {
@@ -436,8 +443,8 @@ export function tradeWithNpc(state, npc) {
   const tradeTargetSource = (!inRoom && compKey) ? "companion" : "room";
   if (tradeTargetSource === "companion") {
     const slotData = compSlot?.data || {};
-    const canonicalCarry = Array.isArray(slotData.carriedItems)
-      ? slotData.carriedItems
+    const canonicalCarry = Array.isArray(slotData.carriedItems) || Array.isArray(slotData.carry)
+      ? companionCarryOf(slotData)
       : (Array.isArray(npc.carriedItems) ? npc.carriedItems : []);
     npc = { ...slotData, ...npc, carriedItems: canonicalCarry };
   }
@@ -446,7 +453,7 @@ export function tradeWithNpc(state, npc) {
   // 纯读追杀令账，不改任何事实；叛徒不随行（留守/未入队）则照常交易。
   const hunted = huntedConflictWithNpc(state, npc);
   if (hunted) {
-    return { logs: [{ t: "sys", text: `  ${npc.name}瞥见你身侧的${hunted.companionName}，脸色骤冷，「叛门之徒也敢登门？带着他滚——生意免谈。」` }] };
+    return { logs: [{ t: "sys", text: `  ${npc.name}认出你身侧的${hunted.companionName}是叛门之徒，不肯与你做这桩生意。` }] };
   }
   // 日更杂货摊：换日先刷新货架（changes{room,npcState,companionState}+吆喝 logs 由调用方落账）。
   const refreshed = refreshDailyShop(state, npc);
@@ -488,7 +495,7 @@ export function tradeWithNpc(state, npc) {
   const items = flattenShelf(sections);
   const displayData = buildOcShopInventory(npc.name) || rollShopStock(npc.name, state.time) || buildShopInventory(npc.name);
   if (!items.length && !stock.length) {
-    return { logs: [{ t: "sys", text: `  ${npc.name}摆摆手，「身无长物，没什么好交易的。」` }] };
+    return { logs: [{ t: "sys", text: `  ${npc.name}身无长物，眼下没有可交易之物。` }] };
   }
   const refreshChanges = refreshed ? {
     ...(refreshed.room ? { room: refreshed.room } : {}),

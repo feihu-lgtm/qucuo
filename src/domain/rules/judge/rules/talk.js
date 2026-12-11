@@ -18,7 +18,7 @@ export function handleTalk(J, action, npc) {
   const fact = {
     id: nextFactId(), op: "MUTATE_SOCIAL", npc: npc.name,
     affectionDelta: delta, ledgerKind: delta > 0 ? "恩" : "怨",
-    reason: disclosing ? "透露秘闻" : delta > 0 ? "搭话投机" : "言语冲撞",
+    reason: disclosing ? "透露秘闻" : delta > 0 ? (J.conditionCtx?.questTitle ? `同办${J.conditionCtx.questTitle}` : "搭话投机") : "言语冲撞",
     witnesses: ["主角", npc.name],
     ...(J.place ? { room: J.place } : {}),
   };

@@ -11,6 +11,8 @@
 // 不然一次性塞进来出了问题不好定位是骨架错了还是逻辑错了。
 
 import GiftPicker from "./GiftPicker.jsx";
+import { giftableItems } from "../../store/bagView.js";
+import { useGameStore } from "../../store/gameStore.js";
 import React, { useLayoutEffect, useState } from "react";
 import ModalShell, { ModalCancel } from "../primitives/ModalShell.jsx";
 import {
@@ -34,6 +36,9 @@ let zoomPanel = null;
 export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, onTalk, onGift, onDuel, onSteal, onCopyTome, tomeCopy = null, onLook, onLearnSkill, onTrade, onInviteCompanion, companionUnlocked, inviteBlocked = false, ocRoutes = [], onOcRecruit, onRecallCompanion, onGoldenEgg, nemesisActive = false, lethalBlockReason = null, sparBlockReason = null, extra = null }) {
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const [showGiftPicker, setShowGiftPicker] = useState(false);
+  // 送礼可挑背包里的件，也可挑食盒（菜库）里的菜
+  const varTree = useGameStore((st) => st.varTree);
+  const giftable = giftableItems(inv, varTree);
   // 同壳换页（模式 b）：外壳不重挂，面板变大时外框从旧矩形揭示，新内容后半程淡入。
   useLayoutEffect(() => { finishPanelMorph(); }, [showGiftPicker]);
   // 点头像放大立绘（人物栏点头像时直接以放大态打开）；没有立绘的人物只有印章，不放大。
@@ -131,7 +136,7 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
           bare
           title={`送给${npc.name}`}
           note="当面交到对方手上。"
-          inv={inv || []}
+          inv={giftable}
           confirmLabel="送出"
           onClose={backToMenu}
           onPick={(item) => { onGift(npc, item); onClose(); }}

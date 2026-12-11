@@ -73,7 +73,7 @@ export function inviteCompanion(state, npc, ctx = {}) {
     ...(profile ? {
       logs: [{ t: "sys", text: `  灵光流转间，${profile.beastName}褪去兽身化作人形女子「${profile.humanName}」同行。` }],
     } : {}),
-    settle: `向${npc.name}伸出手，郑重邀它同行`,
+    settle: `向${npc.name}伸出手，郑重邀${inviteePronoun(npc)}同行`,
     settleOptions: {
       settleNpc: npc.name,
       settleKind: "companion_invite",
@@ -86,4 +86,12 @@ export function inviteCompanion(state, npc, ctx = {}) {
       } : {}),
     },
   };
+}
+
+// 邀同行的代词：兽称「它」，人按性别称「她」「他」，性别不明称「其」
+export function inviteePronoun(npc) {
+  if (npc?.beast || npc?.gender === "雄" || npc?.gender === "雌") return "它";
+  if (npc?.gender === "女") return "她";
+  if (npc?.gender === "男") return "他";
+  return "其";
 }

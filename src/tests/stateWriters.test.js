@@ -267,8 +267,8 @@ it("keeps duel addChange ordering, counted removals, affection, silver and logs"
           "剑谱",
         ],
         "logs": [
-          "  ⊙ 切磋中服用 药丸×1",
-          "  ✦ 与绿袍高手切磋获胜，长了见识，潜能 +20",
+          "  ⊙ 恶战中服用 药丸×1",
+          "  ✦ 与林间鸣鸠之流恶战获胜，长了见识，潜能 +20",
           "  💰 战利品 获得银两 5 两",
           "  ⚔ 战利品 取得「剑谱」（如琢如磨）",
           "　◈ 你 恶战 师父 · 战斗结算",

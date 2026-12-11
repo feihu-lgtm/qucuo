@@ -4,6 +4,19 @@ import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../st
 import { sessionUiStore, setInputCapsule } from "../../store/sessionUiStore.js";
 import { applyResult } from "../../features/run.js";
 import { consumeItem, pickGroundItem } from "../../features/items/logic.js";
+import { eatDishFromBox, eatPackedDish, isPackedDishItem, isStoredDishItem, takeDishFromBox } from "../../domain/rules/kitchen/dishBag.js";
+
+// 背包食品栏的食盒菜（菜库）送人：先从食盒端出一份交到手上，再走普通送礼；端不出来返回 null
+function handOutBoxedDish(item) {
+  if (!isStoredDishItem(item)) return item;
+  const taken = takeDishFromBox(gameStore.getState(), item.dishSeq);
+  if (taken.refuse) {
+    applyResult(featureCtx(), { logs: [{ t: "sys", text: `  ${taken.refuse}` }] });
+    return null;
+  }
+  applyResult(featureCtx(), { changes: taken.changes });
+  return taken.item;
+}
 import {
   giftNpc,
   learnNpcSkill as learnNpcSkillLogic,
@@ -68,7 +81,9 @@ export function useScreenHandlers({
     // defer 了也无人裁定——GM 不 defer，走 feature 直接落账。
     const cfg = sessionUiStore.getState().apiCfg;
     const deferToJudge = !!(cfg?.judgePipelineEnabled && cfg?.extractionEnabled) && !sessionUiStore.getState().gm;
-    applyResult(featureCtx(), giftNpc(gameStore.getState(), npc, item, undefined, { deferToJudge }));
+    const handed = handOutBoxedDish(item);
+    if (!handed) return;
+    applyResult(featureCtx(), giftNpc(gameStore.getState(), npc, handed, undefined, { deferToJudge }));
   }, { feature: "npc.giftNpc" }), [captureUndo]);
 
   // 撤销只有一格：被拒绝、什么都没改的操作不能抢先存撤销点，否则会把上一步真改动的
@@ -164,6 +179,13 @@ export function useScreenHandlers({
 
   const handleConsumeItem = useCallback((item) => applyResult(featureCtx(), () => {
     captureUndo();
+    // 食品栏的菜：食盒里的从菜库扣一份吃，包袱里的打包菜直接吃
+    if (isStoredDishItem(item) || isPackedDishItem(item)) {
+      const state = gameStore.getState();
+      const eaten = isStoredDishItem(item) ? eatDishFromBox(state, item.dishSeq) : eatPackedDish(state, item);
+      applyResult(featureCtx(), eaten.refuse ? { logs: [{ t: "sys", text: `  ${eaten.refuse}` }] } : eaten);
+      return;
+    }
     applyResult(featureCtx(), consumeItem(gameStore.getState(), item));
   }, { feature: "items.consumeItem" }), [captureUndo]);
 
@@ -280,7 +302,9 @@ export function useScreenHandlers({
     }
     captureUndo();
     setInteractMode("action");
-    applyResult(featureCtx(), giftNpc(state, npc, item));
+    const handed = handOutBoxedDish(item);
+    if (!handed) return;
+    applyResult(featureCtx(), giftNpc(gameStore.getState(), npc, handed));
   }, { feature: "npc.giftToCharacter" }), [captureUndo]);
 
   const handleToggleEquip = useCallback((it) => applyResult(featureCtx(), () => {
