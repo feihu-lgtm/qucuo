@@ -21,7 +21,7 @@ import { inferAppeaseStance } from "../../domain/rules/npc/appeaseStance.js";
 import { resolveFloatingItems } from "../../domain/rules/judge/floatingRelics.js";
 import { questAdvanceCandidates } from "../../domain/rules/quests/questAdvanceCandidates.js";
 import { withAI } from "../ports/withAI.js";
-import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, resolveIntimateTarget } from "../../domain/rules/npc/intimacy.js";
+import { intimacyGate, intimacyRefusal, intimacyPromptNote, intimateTicketNote, isTicketUseCommand, resolveIntimateTarget, withCanonicalIntimacy } from "../../domain/rules/npc/intimacy.js";
 import { hasNoAffectionTrack } from "../../domain/rules/npc/npcTrack.js";
 import { isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
 import { INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
@@ -79,6 +79,11 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
   // 写好感）才带 learnRequest；门规不过/束脩不足/legacy/特殊通道 settle 不带此键，仍排除在外。
   const isLearnSettle = !!isSettle && opts.settleKind === "learn_skill" && !!opts.settleNpc && !!opts.learnRequest;
 
+  // 亲密段落篇幅（玩家自选）：以此为准，盖过本轮按意图给的篇幅要求
+  const intimateLengthNote = (cfg) => {
+    const hi = Math.round(Number(cfg?.intentBudgets?.INTIMATE) || 0);
+    return hi > 0 ? `\n[亲密篇幅] 本轮正文约 ${Math.round(hi * 0.8)}-${hi} 字（玩家自选，以此为准，盖过其余篇幅要求）` : "";
+  };
   const intimacyGateInfoOut = { info: null };
   const runIntimacyGate = (actsOrNull, aiVerdict, roster = null) => {
     if (hasResolvedIntent) return null;
@@ -89,23 +94,35 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         const nsfwOnNow = deps.nsfwOn ?? ctx.getGameState?.()?.nsfwOn ?? false;
         const acts = actsOrNull || [];
         const intakeAiVerdict = aiVerdict;
-        const intimateHitNow = nsfwOnNow && (intakeAiVerdict
-          ? acts.some((a) => a?.intimate === true)
-          : isIntimateInput(cmd));
+        // 判意取并集：模型听意说是亲密、或正则认得出，都算——模型常把床笫间的动作判成 false
+        //（实测一连十回合只认了一回），只信模型会让门禁、定档好感都跑不起来。
+        const explicitHit = (intakeAiVerdict && acts.some((a) => a?.intimate === true)) || isIntimateInput(cmd);
+        // 私密现场延续：上一回合刚与某人亲密（世界.私密现场，见 postCommit/intimateTicket.js），
+        // 人还在眼前、这一句没点别人——床笫间的情话也算同一场，接着按亲密回合定档，不当寻常搭话。
+        const vtScene = ctx.getGameState?.()?.varTree || deps.varTree || {};
+        const scene = vtScene?.世界?.私密现场 || null;
+        const sceneRoster = roster || visibleNpcsPre;
+        const sceneNpc = scene?.npc && scene.place === (deps.room?.name || "")
+          && (sceneRoster || []).some((n) => n?.name === scene.npc) ? scene.npc : null;
+        const intimateHitNow = nsfwOnNow && (explicitHit || !!sceneNpc);
         if (intimateHitNow) {
           const intimateAction = acts.find((a) => a?.intimate === true) || acts[0] || {};
           const rt = resolveIntimateTarget({
-            targetName: intimateAction.target && intimateAction.target !== "无" ? intimateAction.target : (ctx.talkTarget || deps.talkTarget || ""),
-            cmd, npcs: roster || visibleNpcsPre, convo, allNpcs: deps.room?.npcs || [],
+            targetName: intimateAction.target && intimateAction.target !== "无" ? intimateAction.target : (ctx.talkTarget || deps.talkTarget || sceneNpc || ""),
+            cmd, npcs: sceneRoster, convo, allNpcs: deps.room?.npcs || [],
           });
-          const npc = (deps.room?.npcs || []).find((n) => n?.name === rt.targetName) || rt.explicitHit;
-          if (npc?.name) {
+          const rawNpc = (deps.room?.npcs || []).find((n) => n?.name === rt.targetName) || rt.explicitHit;
+          const npc = rawNpc ? withCanonicalIntimacy(rawNpc) : rawNpc;
+          if (npc?.name && (explicitHit || npc.name === sceneNpc)) {
             const vtCur = ctx.getGameState?.()?.varTree || deps.varTree || {};
             const aff = Number(vtCur?.角色?.[npc.name]?.好感度) || 0;
             const gate = intimacyGate(npc, aff, { varTree: vtCur });
             const invNow = ctx.getGameState?.()?.inv || deps.inv || [];
             const hasTicket = invNow.some((it) => (typeof it === "object" && it ? it.name : it) === INTIMATE_TICKET_NAME);
-            const forceIntimate = !gate.unlocked && hasTicket && !npc.beast;
+            // 卡只在玩家这一句明说要用时才亮，不替玩家自动烧
+            const forceIntimate = !gate.unlocked && hasTicket && !npc.beast && isTicketUseCommand(cmd);
+            // 只是延续私密现场的一句话、人又没过线：不算新的亲密举动，不拦也不扣，照寻常回合走
+            if (!gate.unlocked && !forceIntimate && !explicitHit) return null;
             if (!gate.unlocked && !forceIntimate) {
               const { line, loss } = intimacyRefusal(npc);
               const logs = [{ t: "cmd", text: atCmdLine(cmd, npc.name, { speech: false }) }, { t: "desc", text: `  ${line}` }];
@@ -129,7 +146,8 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               npc: npc.name,
               displayName: npc.displayName || npc.humanName || npc.name,
               aliases: [...new Set([npc.name, npc.displayName, npc.humanName].filter(Boolean))],
-              note: forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff, { varTree: vtCur }),
+              // 亲密篇幅：玩家自选（设置页 / 输入栏篇幅签，apiCfg.intentBudgets.INTIMATE），随门槛行进主叙事
+              note: `${forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff, { varTree: vtCur })}${intimateLengthNote(deps.apiCfg)}`,
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
               // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。

@@ -86,6 +86,9 @@ export const sessionUiStore = createStore(() => ({
   worldHubOpenId: null,
   // 切片 3 盛事仪程界面：开哪一场、以哪个入口视角看（纯界面态；主干入口与地宫插件界面共读）
   ceremonyOpenId: null,
+  // 「女眷一次卡」：发出前停住问一声的那一句（{npc, affection, threshold, text, opts}），与「亮卡待用」开关
+  ticketPrompt: null,
+  ticketArmed: false,
   ceremonyEntrance: "participant",
   // K7 专属浪漫 CG：{ cgId, npcId } 或 null（纯界面态，回看不写存档）
   cgOpen: null,
@@ -216,6 +219,8 @@ export const toggleArtTier = () => {
   sessionUiStore.setState({ artTier: next });
 };
 export const setNsfwOn = fieldSetter("nsfwOn");
+export const setTicketPrompt = fieldSetter("ticketPrompt");
+export const setTicketArmed = fieldSetter("ticketArmed");
 export const setGm = fieldSetter("gm");
 export const setIsMobile = fieldSetter("isMobile");
 export const setMobileColumn = fieldSetter("mobileColumn");

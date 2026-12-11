@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import GroundItemStrip from "../../components/GroundItemStrip.jsx";
 import StreetCrimeCard from "../../components/StreetCrimeCard.jsx";
 import RendezvousAgendaCard from "../../components/RendezvousAgendaCard.jsx";
+import IntimateTicketBar from "../../components/IntimateTicketBar.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
@@ -158,6 +159,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
       {!duelPending && <StreetCrimeCard onChoose={handlers.duelHandlers?.chooseCrime} />}
       {/* 书信之约见上面后的事务抉择（托付、赠物、同游、切磋、看货） */}
       {!duelPending && <RendezvousAgendaCard onChoose={handlers.duelHandlers?.chooseAgenda} />}
+      {!duelPending && <IntimateTicketBar act={turn.act} />}
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
 

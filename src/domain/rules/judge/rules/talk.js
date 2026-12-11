@@ -9,6 +9,9 @@ export function handleTalk(J, action, npc) {
   // 注：谓词就地内联而非 import affection.js——affection→applyWrite→fields
   // 会循环依赖回本模块。口径与 hasNoAffectionTrack 一致：forbidden 或兽类。
   if (npc?.intimacy?.forbidden || npc?.beast) return;
+  // 亲密回合里对门禁对象说的话（情话、浑话、撒娇讨饶）：好感一律由 intimate.js 按情愿档位签一条，
+  // 这里不再另算「搭话投机 / 言语冲撞」——床笫间的调笑不是当面冲撞，也不该同一回合记两笔。
+  if (J.envelope?.intimateCtx?.npc && J.envelope.intimateCtx.npc === npc?.name) return;
   const delta = TALK_STANCE_DELTA[action.stance] ?? 0;
   if (!delta) return; // perfunctory/未知：零事实
   // V4 密告入账：玩家本轮援引了该 NPC 不知情的往事条目（reactionGuides unknownRefIds），

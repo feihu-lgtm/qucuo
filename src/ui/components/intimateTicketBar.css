@@ -1,0 +1,56 @@
+/* 「女眷一次卡」抉择条与亲密篇幅签：金线描边，升起淡入，亮卡时一缕金光扫过。颜色只取令牌。 */
+.itk-bar {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  margin: 0 0 6px; padding: 6px 12px; border: 1px solid var(--gold-deep); border-radius: 2px;
+  background: var(--bg-raise); color: var(--text-sub); font-size: var(--fs-xs);
+  overflow: hidden; animation: itk-rise 260ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.itk-ask { flex-direction: column; align-items: stretch; gap: 8px; border-color: var(--gold); padding: 10px 12px; }
+.itk-ask::before {
+  content: ""; position: absolute; inset: 0 auto auto 0; width: 40%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+  animation: itk-sweep 2.4s ease-in-out infinite;
+}
+.itk-ask-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; line-height: var(--lh-snug); }
+.itk-name { color: var(--gold-bright); font-size: var(--fs-sm); }
+.itk-dim { color: var(--text-sub); }
+.itk-label { color: var(--text-dim); }
+.itk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.itk-btn {
+  padding: 4px 12px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-item);
+  color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.itk-btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+.itk-btn[data-variant="gold"] { border-color: var(--gold); color: var(--gold-bright); box-shadow: 0 0 0 1px var(--gold-deep) inset; }
+.itk-btn[data-variant="gold"]:hover { box-shadow: 0 0 10px var(--gold-deep), 0 0 0 1px var(--gold) inset; }
+.itk-btn[data-variant="ghost"] { background: none; color: var(--text-dim); }
+.itk-lengths { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.itk-chip {
+  display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 8px; border: 1px solid var(--hairline);
+  border-radius: 2px; background: none; color: var(--text-sub); font: inherit; font-size: var(--fs-xs); cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+.itk-chip small { font-size: var(--fs-2xs); color: var(--text-dim); }
+.itk-chip[data-on="true"] { border-color: var(--gold); color: var(--gold-bright); background: var(--bg-item); }
+.itk-arm {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+  border: 1px solid var(--gold-deep); border-radius: 2px; background: none; color: var(--gold);
+  font: inherit; font-size: var(--fs-xs); cursor: pointer; overflow: hidden;
+  transition: border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+.itk-arm-card { width: 8px; height: 11px; border: 1px solid currentColor; border-radius: 1px; transition: transform 260ms ease; }
+.itk-arm[data-on="true"] { border-color: var(--gold-bright); color: var(--gold-bright); box-shadow: 0 0 8px var(--gold-deep); }
+.itk-arm[data-on="true"] .itk-arm-card { transform: rotate(-12deg) translateY(-1px); background: var(--gold-deep); }
+.itk-arm[data-on="true"]::after {
+  content: ""; position: absolute; inset: 0; width: 30%;
+  background: linear-gradient(100deg, transparent, var(--gold-light), transparent); opacity: .35;
+  animation: itk-glint 1.8s ease-in-out infinite;
+}
+@keyframes itk-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes itk-sweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes itk-glint { from { transform: translateX(-120%); } to { transform: translateX(380%); } }
+@media (prefers-reduced-motion: reduce) {
+  .itk-bar, .itk-ask::before, .itk-arm[data-on="true"]::after { animation: none; }
+  .itk-btn, .itk-chip, .itk-arm, .itk-arm-card { transition: none; }
+}

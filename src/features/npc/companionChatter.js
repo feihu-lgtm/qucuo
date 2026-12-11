@@ -20,6 +20,7 @@ import { random } from "../../utils/rng.js";
 import { buildNpcContext } from "../../domain/rules/npc/npcContext.js";
 import { isHumanFormCompanion } from "../../domain/rules/companion/companionSlots.js";
 import { readBond } from "../../domain/rules/companion/companionBonds.js";
+import { isModelRefusalLine } from "../../domain/rules/log/modelRefusal.js";
 
 export const COMPANION_CHATTER_CHANCE = 0.2;
 export const CHATTER_COOLDOWN_TURNS = 8;
@@ -205,7 +206,8 @@ export async function companionChatterTick({ companionState, roomName, activity,
       `同伴：${who.name}（${npcCtx.chatterPersona}）\n当前所在：${roomName || "赶路途中"}${favorLine}${exposureLine}\n玩家刚做的事：${activity?.text || "赶路"}${activityContextBlock(activity)}`,
       { callLabel: "companion-chatter", maxTokens: CHATTER_MAX_TOKENS },
     );
-    if (!line || !String(line).trim()) return null;
+    // 拒答不是台词：当作没写成，不上主栏、不占开口冷却
+    if (!line || !String(line).trim() || isModelRefusalLine(line)) return null;
     memory.lastAny = startTurn;
     memory.last[who.key] = startTurn;
     return { speaker: who.name, line: String(line).trim(), voice: who.voice };
@@ -232,7 +234,7 @@ export async function companionReunionLine({ companionState, slotKey, favor, now
     `同伴：${name}（${npcCtx.chatterPersona}）\n留守地点：${stationed?.roomName || stationed?.district || "此地"}\n留守天数：${days}天\n对你的好感度：${resolvedFavor}/100`,
     { callLabel: "companion-reunion", maxTokens: REUNION_MAX_TOKENS },
   );
-  if (!line || !String(line).trim()) return null;
+  if (!line || !String(line).trim() || isModelRefusalLine(line)) return null;
   return { speaker: name, line: String(line).trim(), dayCount: days, voice };
 }
 

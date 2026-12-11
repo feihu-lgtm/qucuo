@@ -99,6 +99,33 @@ export function intimacyRefusal(npc = {}) {
   return { line: r.line(name), loss: lo + Math.floor(random() * (hi - lo + 1)) };
 }
 
+import { ADVENTURER_IP_BY_NAME } from "../../data/adventurers/adventurersIP.js";
+
+// 同一个人换了来路（导入角色卡 imported_元朵朵、随从槽位副本……）时，槽位数据里常常没有
+// intimacy / archetype / nsfw 三项，门槛会掉回「无 archetype 通用人」60——元朵朵原本 40，
+// 好感 47.5 已过线，却被判成未过线，背包里有卡就被自动烧掉、按「闺房被迫」扣 3 点（小狐狸实测）。
+// 这里按名字（含化名）回到名册原档补齐缺项；槽位自带的字段一律优先，不覆盖。
+export function withCanonicalIntimacy(npc = {}) {
+  if (!npc || typeof npc !== "object") return npc;
+  if (npc.intimacy && npc.archetype && npc.nsfw !== undefined) return npc;
+  const names = [npc.name, npc.humanName, npc.displayName].filter(Boolean);
+  const base = names.map((n) => ADVENTURER_IP_BY_NAME[n]).find(Boolean);
+  if (!base) return npc;
+  return {
+    ...npc,
+    intimacy: npc.intimacy || base.intimacy,
+    archetype: npc.archetype || base.archetype,
+    nsfw: npc.nsfw !== undefined && npc.nsfw !== null ? npc.nsfw : base.nsfw,
+  };
+}
+
+// 玩家这一句是不是明说要亮那张卡：卡只在玩家当回合点名要用时才烧，
+// 不再「背包里有卡 + 好感没过线」就替玩家自动亮出。
+const TICKET_USE_RE = /一次卡|女眷[^，。]{0,4}卡|不可拒绝|(?:亮|用|掏|出示|拿出)[^，。]{0,4}(?:那张|这张)?卡/;
+export function isTicketUseCommand(cmd = "") {
+  return TICKET_USE_RE.test(String(cmd || ""));
+}
+
 // 「女眷一次卡·不可拒绝」强开档：玩家凭卡撬开门槛（含 forbidden）时的注入行——
 // 门槛照常标出，但写明这一次她无从推拒；nsfw 段与 style 提示照发。
 export function intimateTicketNote(npc = {}) {

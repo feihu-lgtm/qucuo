@@ -40,6 +40,7 @@ export const DEFAULT_INTENT_BUDGETS = {
   TALK_CASUAL:    250,  // 日常闲聊/送礼：一次对话交换
   EXPLORE_ACTION: 900,  // 调查/搜索/事件行动：剧情类，拉到主叙事同一条 900 线
   COMBAT:         900,  // 战斗/切磋：剧情类，拉到主叙事同一条 900 线
+  INTIMATE:       500,  // 亲密互动：玩家在设置页或输入栏上方篇幅签里自选
 };
 
 export function defaultConfig() {
