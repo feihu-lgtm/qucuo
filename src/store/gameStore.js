@@ -50,6 +50,29 @@ const createSetter = (key) => (next) => gameStore.setState((state) => ({
   [key]: typeof next === "function" ? next(state[key]) : next,
 }));
 
+// A5 潜能单点折算 potSink：martialV2 开启后，一切潜能进账（数值或函数式 updater）在此按旧兑换率化为十八功成长，
+// pot 恒置 0；35 个内容文件与 AI potDelta 一字不动。读档恢复与回滚走 { raw: true } 原样写，不触发折算。
+// 落盘循环（features/run.js、engine/act/postCommit/applyPostResult.js）把 pot 排在最后写，这里读到的 char 已是本批最新值。
+import { martialV2On } from "../domain/rules/combat/martialScale.js";
+import { applyPotSink } from "../domain/rules/combat/martialPractice.js";
+import { stampLogEntries } from "../domain/rules/log/logTypes.js";
+const setPotRaw = createSetter("pot");
+function setPot(next, opts) {
+  if (opts?.raw || !martialV2On()) return setPotRaw(next);
+  gameStore.setState((state) => {
+    const cur = Number(state.pot) || 0;
+    const value = Number(typeof next === "function" ? next(state.pot) : next) || 0;
+    const res = value - cur > 0 ? applyPotSink(state, value - cur) : null;
+    if (!res) return { pot: 0 };
+    const out = { pot: 0, char: res.char };
+    if (res.skills !== state.skills) out.skills = res.skills;
+    if (res.logs.length && Array.isArray(state.log)) {
+      out.log = [...state.log, ...stampLogEntries([{ t: "stat", text: "  历练所得化入修为" }, ...res.logs], state.time ?? 0)];
+    }
+    return out;
+  });
+}
+
 // ── 原文段落谱系写收口（WO-18）──────────────────────────────────
 // proseLineage/proseSeq 的写操作只能在这里发生——app/hooks 直写 state 受
 // 棘轮只减不增管控，谱系簿记统一收口 store 层。
@@ -118,7 +141,7 @@ export const gameActions = {
   setDao: createSetter("dao"),
   setSkills: createSetter("skills"),
   setExp: createSetter("exp"),
-  setPot: createSetter("pot"),
+  setPot,
   setInv: createSetter("inv"),
   setCompanionState: createSetter("companionState"),
   setPreset: createSetter("preset"),

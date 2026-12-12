@@ -4,6 +4,8 @@ import { hasInnerMap, getDistrictAnchor, getInnerRoomNames } from "../domain/rul
 import { mapDescriptionToGenParams } from "../domain/data/npc/npcDescriptionMapping.js";
 import { ensureNpcCombatData, deriveMovesetFromSkills, hpFromNeigong } from "../domain/rules/npc/npcGeneration.js";
 import { withMartialDims } from "../domain/rules/combat/martialDims.js";
+import { martialV2On, hpCapOf } from "../domain/rules/combat/martialScale.js";
+import { ensureMartialV2 } from "../domain/rules/combat/martialMigrateV2.js";
 import { backfillInventoryFromCatalog } from "../domain/data/items/catalog.js";
 import { initialNarratorState } from "../domain/rules/narrator/narrator.js";
 import { initialVarTree } from "../domain/rules/prompt/mvu.js";
@@ -27,6 +29,7 @@ export function buildInitialGameState(restored, seed) {
   const hasSavedRngState = setRngState(savedRngState);
   if (!hasSavedRngState) setSeed(seed ?? Date.now());
 
+  let v2Load = null;
   const state = {
     preset: restored?.preset || DEFAULT_PRESETS[0],
     room: (() => {
@@ -65,18 +68,24 @@ export function buildInitialGameState(restored, seed) {
       const base0 = { ...initial, moveset: deriveMovesetFromSkills(initialSkills) };
       // MARTIAL-1：六维×十二路迁移——旧档从原 neigong/waigong 单值无痛换算，
       // 新档清洗钳制；原字段不动，战斗主梯子行为不变。新老开局同样挂。
-      const base = withMartialDims(base0);
+      // martialV2：十八功迁移/起跑线 + 派生同步，旧潜能一次性折算（关开关时走 v1 原路）
+      const base = martialV2On()
+        ? (v2Load = ensureMartialV2(base0, {
+          varTree: restored?.snap.varTree, skills: initialSkills, pot: restored?.snap.pot,
+          isNew: !restored, time: restored?.snap.time ?? 6, flags: restored?.snap.flags,
+        })).char
+        : withMartialDims(base0);
       // 主角气血上限统一走 hpFromNeigong（与所有 NPC 同一套公式），不再用 preset 里
       // 写死的 100——否则同为白袍内功5，主角100、NPC却116，主角凭空矮一截。仅新开局
       // 时按公式重算上限（存档恢复则沿用存档里玩家当前的血量，不覆盖）。
       if (!restored) {
-        const maxHp = hpFromNeigong(base.neigong ?? 5, base.special?.体魄 ?? 5);
+        const maxHp = v2Load ? hpCapOf(base.martialDims) : hpFromNeigong(base.neigong ?? 5, base.special?.体魄 ?? 5);
         base.hp = [maxHp, maxHp];
       }
       return base;
     })(),
     dao: restored?.snap.dao || DEFAULT_PRESETS[0].dao,
-    skills: restored?.snap.skills || DEFAULT_PRESETS[0].skills.map(s => ({ ...s })),
+    skills: v2Load?.skills || restored?.snap.skills || DEFAULT_PRESETS[0].skills.map(s => ({ ...s })),
     companionState: restored?.snap.companionState || initCompanionState(),
     // 地宫内层地图 run 快照：读档把 checkpoint 进度带回来（老档无此字段按 null 兜底）
     dungeonRun: restored?.snap.dungeonRun || null,
@@ -92,7 +101,7 @@ export function buildInitialGameState(restored, seed) {
       : stampLogEntries([{ t: "sys", text: `MUD引擎 · 「${CURRENT_VERSION.codename}」${CURRENT_VERSION.time} · ${DEFAULT_PRESETS[0].name}`, standalone: true }, ...DEFAULT_PRESETS[0].opening], 6),
     convo: restored?.snap.convo || [],
     exp: restored?.snap.exp || 0,
-    pot: restored?.snap.pot || 0,
+    pot: v2Load ? 0 : restored?.snap.pot || 0,
     flags: restored?.snap.flags || [],
     questProgress: restored?.snap.questProgress || {},
     // 跑马大会系统状态（#752 U6）：权威值初始 60；读档走 useAutosave.applySnapshot，
