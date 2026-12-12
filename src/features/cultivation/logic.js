@@ -1,4 +1,5 @@
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { SKILL_CATALOG, effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { isSkillBreakthroughLocked } from "../../domain/rules/economy/skillUnlock.js";
 import { hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
@@ -17,7 +18,12 @@ export const trainCost = (value) => 4 + Math.floor((value ?? 0) / 10);
 
 // 打坐不耗时辰：只回气血，不写 time——世界不动，人也不走。
 // 日志带 repeat 标记，连着打坐时由 mergeRepeatLogs 并进同一行，行尾叠「+1」「+2」。
+// PR D1：打坐练内功 +1、耳功 +0.25，每日至多 3 次（满血打坐零变化，不算一次）
 export function meditate(state) {
+  return withPractice(meditateRaw(state), state, "打坐");
+}
+
+function meditateRaw(state) {
   const char = state.char;
   const cap = effectiveMaxHp(char.hp[1], state.skills);
   const hpGain = Math.max(1, Math.round(cap * 0.15));

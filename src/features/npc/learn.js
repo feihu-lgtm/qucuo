@@ -1,5 +1,6 @@
 // NPC 学艺与窃取：拜师 / 偷窃。
 // 从 logic.js 按动作分组拆出——这组只管"从对方身上学到/拿到东西"。
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { markNpcAsKnown as markNpcKnown } from "../../domain/rules/npc/npcAwareness.js";
@@ -18,7 +19,14 @@ import { itemTier } from "../../domain/data/items/tierNames.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
-export function stealFromNpc(state, npc, { now = Date.now() } = {}) {
+// PR D1：行窃练轻功 +0.5、指爪 +0.25，未被察觉再各 +0.25
+const STEAL_TRIED = new Set(["caught", "empty", "item", "move"]);
+export function stealFromNpc(state, npc, opts = {}) {
+  const res = stealFromNpcRaw(state, npc, opts);
+  return STEAL_TRIED.has(res?.kind) ? withPractice(res, state, "行窃", { bonus: res.kind !== "caught" }) : res;
+}
+
+function stealFromNpcRaw(state, npc, { now = Date.now() } = {}) {
   if (npc?.companion) return { logs: [{ t: "sys", text: `  ${npc.name}是与你同行的伙伴，贴身之物无从下手——也用不着。` }], kind: "blocked" };
   if (!npc) return { logs: [{ t: "err", text: "  此地没有这位人物。" }], kind: "blocked" };
   if (isNpcAngry(state.varTree, npc.name)) return appeaseAngryNpc(state, npc, { kind: "steal", detail: "偷窃", now });

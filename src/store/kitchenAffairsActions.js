@@ -1,5 +1,6 @@
 // COOK-7/8 灶事簿动作的结果构造（纯函数，给定 state 即可测）：app 层处理器只管 applyResult 派发。
 // 结算全部调用后端：settleCellarDown / settleCellarUp（酒窖）、compostSpoiled（沤肥）、cookMeal 入参（黑暗料理）。
+import { withPractice } from "../domain/rules/combat/lifePractice.js";
 import { settleCellarDown, settleCellarUp } from "../domain/rules/kitchen/cellarBrewing.js";
 import { compostSpoiled } from "../domain/rules/economy/spoilage.js";
 import { dayOfTime, freshnessOf } from "../domain/rules/economy/pouch.js";
@@ -40,8 +41,12 @@ export function resolveItemRef(inv, ref, day) {
 const STALE = { changes: {}, logs: [{ t: "sys", text: "  点的那件料已经不在原处（出包、挪位或变了质），这一下没有执行。" }] };
 
 export function cellarResult(state, kind, payload = {}) {
-  if (kind === "down") return settleCellarDown(state, { recipeId: payload.recipeId });
-  if (kind === "up") return settleCellarUp(state, { tankId: payload.tankId });
+  // PR D1：下坛、起坛各练内功 +0.5、毒术药理 +0.5；起出来酸败了不涨
+  if (kind === "down") return withPractice(settleCellarDown(state, { recipeId: payload.recipeId }), state, "酒窖");
+  if (kind === "up") {
+    const res = settleCellarUp(state, { tankId: payload.tankId });
+    return res?.spoiled ? res : withPractice(res, state, "酒窖");
+  }
   return null;
 }
 

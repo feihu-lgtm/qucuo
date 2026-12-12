@@ -5,6 +5,10 @@ import React from "react";
 import { SPECIAL_KEYS } from "../../domain/data/character/specialKeys.js";
 import { Icon } from "../primitives/index.js";
 import SpecialHint from "../components/SpecialHint.jsx";
+import { startPreviewOf, nextTierLabel, specialTierLabel } from "../../store/martialView.js";
+
+// 十八功开启后七维分两组：先天三项定型，后天四项由十八功派生、可练
+const INNATE = ["魅力", "智谋", "气运"];
 
 const STAT_MAX = 10;
 
@@ -14,7 +18,8 @@ function barWidth(value) {
 
 export default function StatAllocator({ special, remaining, onAdjust, onRandomize, onBack, onContinue }) {
   // 行先在 return 之前算好：scripts/propsCheck.mjs 按正则找箭头参数，写在大段 JSX 里会认不出 stat。
-  const rows = SPECIAL_KEYS.map((stat) => (
+  const preview = startPreviewOf(special);
+  const rowOf = (stat) => (
     <div key={stat} className="character-create-stat">
       <SpecialHint stat={stat} className="character-create-stat-label">
         <Icon name={stat} size={18} />
@@ -43,6 +48,18 @@ export default function StatAllocator({ special, remaining, onAdjust, onRandomiz
         +
       </button>
     </div>
+  );
+  const groups = preview
+    ? [["先天（定型）", SPECIAL_KEYS.filter((k) => INNATE.includes(k))], ["后天（可练）", SPECIAL_KEYS.filter((k) => !INNATE.includes(k))]]
+    : [[null, SPECIAL_KEYS]];
+  const groupBlocks = groups.map((group) => (
+    <div key={group[0] || "all"} className="character-create-stat-group">
+      {group[0] && <div className="character-create-stat-group-label">{group[0]}</div>}
+      <div className="character-create-stat-grid">{group[1].map(rowOf)}</div>
+    </div>
+  ));
+  const previewLines = (preview || []).map((p) => (
+    <li key={p.stat}>{p.stat}：开局{p.main} {p.base}，距升至{nextTierLabel()}还差 {p.gap} 点</li>
   ));
 
   return (
@@ -53,9 +70,13 @@ export default function StatAllocator({ special, remaining, onAdjust, onRandomiz
           尚余 {remaining} 点
         </span>
       </div>
-      <div className="character-create-stat-grid">
-        {rows}
-      </div>
+      {groupBlocks}
+      {preview && (
+        <div className="character-create-stat-preview" role="note">
+          <p>后天四项开局一律为{specialTierLabel(3)}，靠练功往上长：</p>
+          <ul>{previewLines}</ul>
+        </div>
+      )}
       <div className="character-create-actions">
         <button type="button" className="entry-btn" data-block="" onClick={onRandomize}>
           随机分配

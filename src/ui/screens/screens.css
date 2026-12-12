@@ -2077,6 +2077,11 @@
 }
 .character-create-section-meta { color: var(--text-sub); font-size: var(--fs-sm); letter-spacing: 1px; }
 .character-create-section-meta[data-alert] { color: var(--text); }
+/* 六维十二路大一统：七维分先天、后天两组，底栏预览开局基本功 */
+.character-create-stat-group + .character-create-stat-group { margin-top: 10px; }
+.character-create-stat-group-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: 1px; margin-bottom: 4px; }
+.character-create-stat-preview { margin-top: 10px; color: var(--text-sub); font-size: var(--fs-xs); line-height: 1.7; }
+.character-create-stat-preview ul { margin: 2px 0 0; padding-left: 1.2em; }
 .character-create-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 .character-create-actions > .character-create-step-actions { margin-top: 0; }
 

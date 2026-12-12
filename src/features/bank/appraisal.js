@@ -1,5 +1,6 @@
 // 当铺「鉴宝 / 淘绝当」（K5，设计稿第二节）：买绝当盲盒、请朝奉鉴定未鉴定物。
 // 鉴定结果由 domain/rules/economy/appraisal.js 的纯函数定，这里只做闸与落账；说书人照事实行写朝奉的话。
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { APPRAISAL_FEE, QUALITY, appraiseItem, duoduoCovets, hasTrueEye, pawnBlindBoxes } from "../../domain/rules/economy/appraisal.js";
 import { adjustTrust } from "../../domain/rules/companion/coreCompanions.js";
 import { add, applyWrite } from "../../domain/rules/state/applyWrite.js";
@@ -56,7 +57,13 @@ export function buyBlindBox(state, boxId, { district } = {}) {
   };
 }
 
+// PR D1：鉴宝练眼功 +0.5，鉴出蓝品以上（识破好货）再 +0.5
 export function appraiseAtPawn(state, itemId) {
+  const res = appraiseAtPawnRaw(state, itemId);
+  return withPractice(res, state, "鉴宝", { bonus: (res?.result?.tier ?? 0) >= 2 });
+}
+
+function appraiseAtPawnRaw(state, itemId) {
   const at = (state?.inv || []).findIndex((it) => it?.id === itemId && it?.unidentified);
   if (at < 0) return noOp("包里没有这件未鉴定的东西。");
   const money = Number(state?.char?.money) || 0;

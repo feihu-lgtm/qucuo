@@ -36,6 +36,9 @@ const PLUGIN_CORE_DEPS = [
   "app/runtime/gameRuntime.js",
   // FEAST-2 Review 0002：选角滤死亡驻场（slainNames），不读静态表冒充在场。
   "domain/rules/combat/lethal.js",
+  // 六维十二路大一统 PR D1（契约新增，PR 正文已申报）：喜事压轴、比武招亲、白事寻仇三处车轮战不经 settleNpcDuel，
+  // 收尾练功经 lifePractice.withBattlePractice 按战报统计一次。
+  "domain/rules/combat/lifePractice.js",
   // FEAST-2 PR-B：压轴溯源暗流/势力断线账（outlawGroups/factionWeb），武解走 gauntlet 引擎
   // 与 teamUnits 真实装配，敌人经 npcGeneration/streetCrime 真生成；拜师/出师溯源营生梯与 culinaryArts 师傅谱。
   "domain/data/livingWorld/outlawGroups.js", "domain/data/factions/factionWeb.js",
