@@ -266,3 +266,5 @@
 }
 .face-split-bottom > section { flex-shrink: 0; min-width: 0; }
 .face-split-bottom > section > * { margin-bottom: 0 !important; }
+/* 底座第一块就是舆图时，底座自己的顶线已经隔开上半，舆图不再另画一条（此地面「舆图·外」上方多一根线） */
+.face-split-bottom > section:first-child > .left-map-module { border-top: 0; padding-top: 0; }
