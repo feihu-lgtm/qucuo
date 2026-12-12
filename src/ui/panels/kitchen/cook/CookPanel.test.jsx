@@ -77,7 +77,7 @@ describe("面板版面与下料", () => {
   it("自上而下：料槽、可用材料、技法、炊具、味型、打算、判定行、按钮、菜库", () => {
     render(<CookPanel ctx={{ handlers: {} }} onDone={vi.fn()} />);
     const t = host.textContent;
-    const order = ["料槽", "可用材料", "技法", "炊具", "味型", "打算做什么菜，说给灶神听", "等你下料", "开火", "清空", "返回", "菜库"].map((s) => t.indexOf(s));
+    const order = ["料槽", "可用材料", "技法", "炊具", "味型", "做法备注（怎么下料、怎么动手，至多二百字）", "等你下料", "开火", "清空", "返回", "菜库"].map((s) => t.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(btn("开火").disabled).toBe(true);

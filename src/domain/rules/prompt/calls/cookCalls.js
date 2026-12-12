@@ -3,6 +3,7 @@
 // 叙事先行：AI 失败或空正文零落账（料不扣、菜不入库），走 app/hooks/kitchen/useCookLineHandlers 的 narrateBeat 通道。
 import { definePrompt, getPromptDef } from "../registry.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
+import { KITCHEN_INTAKE_SCHEMA, kitchenIntakeUserLines } from "../../kitchen/kitchenIntake.js";
 
 const COOK_SYS = loadCopy("kitchenCook.sys.txt").trim();
 // 仙品那一锅：请说书人另交 ⟦流光⟧ 四个数，存进菜库条目，界面按它配第六档流光
@@ -51,4 +52,31 @@ export function registerCookCalls() {
   });
 }
 
+// PR C2 厨艺前哨 kitchen.intake：读做法备注判这一锅练哪几门十八功；裁决在 kitchen/kitchenIntake.js
+export function registerKitchenIntakeCalls() {
+  definePrompt("block", "kitchen.intake.sys", {
+    label: "厨艺前哨系统指令",
+    slot: "sys",
+    text: () => loadCopy("kitchenIntake.sys.txt").trim(),
+  });
+  definePrompt("block", "kitchen.intake.user", {
+    label: "厨艺前哨喂料",
+    slot: "user",
+    text: (ctx) => kitchenIntakeUserLines(ctx.feed || {}),
+  });
+  definePrompt("call", "kitchen.intake", {
+    group: "async",
+    label: "厨艺前哨",
+    execution: "sync_pipeline",
+    route: "extraction",
+    small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
+    reviewDesc: "读做法备注判这一锅练哪几门十八功；键、出处、把握、门数由 judgeKitchenIntake 确定性裁决，失败退回技法映射",
+    defaultMaxTokens: 512,
+    join: "",
+    blocks: ["kitchen.intake.sys", "kitchen.intake.user"],
+    schema: KITCHEN_INTAKE_SCHEMA,
+  });
+}
+
 if (!getPromptDef("call", "kitchen.cook")) registerCookCalls();
+if (!getPromptDef("call", "kitchen.intake")) registerKitchenIntakeCalls();

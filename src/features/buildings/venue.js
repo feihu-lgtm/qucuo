@@ -22,6 +22,7 @@ import { worldLensForState } from "./worldLens.js";
 import { templeBlessing, prayGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
 import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/rules/livingWorld/buildingRules/venue.js";
 import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
+import { cookDimsOf, practiceFromDish, withDishPractice } from "../../domain/rules/kitchen/kitchenMartial.js";
 import { terroirSynergyBonus } from "../../domain/rules/economy/terroirResonance.js";
 
 // 烹饪分赠（丐帮破庙大灶分给流民）已移到 shareKitchen.js：起灶统一后从灶上菜库取菜分赠，不再挂在 cookMeal 上。
@@ -90,6 +91,7 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
   const scoreInput = {
     special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
     synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state) + terroirSynergyBonus(state.varTree, usedItems),
+    martialDims: cookDimsOf(state.char), // PR C1：开关开时外功/内功读十八功
   };
   const score = cookScore(scoreInput);
   // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底；
@@ -133,14 +135,16 @@ export function cookMeal(state, {
     if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";
   }
   const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
-  const potGain = potGainFor(techniqueId, ledger, day, random);
+  // PR C1：十八功开启后做菜不再给潜能、不再写厨中十一艺，改为出菜练功（见下方 practiced）
+  const v2 = !!scoreInput.martialDims;
+  const potGain = v2 ? 0 : potGainFor(techniqueId, ledger, day, random);
   const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
   // KITCHEN-1 最小接线：做菜练对口厨中艺（内功每道必练），整档反哺清单 FIFO 上限 20 入账。
   // 账与 COOK-3 同棵 世界.灶艺——arts/待反哺 为新增键，旧档无键不炸（readCulinaryArts 兜底底子）。
   // 评分断崖修：首次落账（旧档/新档无 arts）按七维播种，与七维回落评分逐分对齐，此后单调增长。
   const priorArts = ledger.arts || seedCulinaryArts(state.char?.special);
-  const trained = trainArtsByDish(priorArts, techniqueId);
-  const nextLedger = {
+  const trained = v2 ? null : trainArtsByDish(priorArts, techniqueId);
+  const nextLedger = v2 ? nextLedger0 : {
     ...nextLedger0,
     arts: trained.arts,
     待反哺: [...(ledger.待反哺 || []), ...trained.feedthrough].slice(-20),
@@ -208,6 +212,15 @@ export function cookMeal(state, {
       hp: [Math.min(state.char.hp[0] + dish.hpDelta, effectiveMaxHp(state.char.hp[1], state.skills)), state.char.hp[1]],
     };
   }
+  // PR C1 出菜练功：技法映射对口外功与内功各 +1（拳掌各半），回血叠在练功后的气血上
+  const practiced = v2 ? practiceFromDish(state, techniqueId) : null;
+  if (practiced) {
+    if (changes.char) {
+      const base = practiced.char;
+      changes.char = { ...base, hp: [Math.min(base.hp[0] + dish.hpDelta, effectiveMaxHp(base.hp[1], state.skills)), base.hp[1]] };
+    }
+    Object.assign(changes, withDishPractice(changes, practiced, state.skills));
+  }
   const buffs = dish.buffs || [];
   if (buffs.length) {
     changes.flags = [
@@ -226,6 +239,7 @@ export function cookMeal(state, {
     ...unlocked.tech.map((id) => ({ t: "sys", text: `  ✦ 「${TECHNIQUES[id].from}」用得熟了，练成新技法「${id}」` })),
     ...unlocked.flavor.map((id) => ({ t: "sys", text: `  ✦ 悟出新味型「${FLAVOR_BY_ID[id].name}」` })),
     ...(potGain > 0 ? [{ t: "stat", text: `  厨武合一：${TECHNIQUES[techniqueId].train}的手上功夫跟着长进，潜能 +${potGain}` }] : []),
+    ...(practiced?.logs || []),
   ];
   const logs = [{
     t: "stat",

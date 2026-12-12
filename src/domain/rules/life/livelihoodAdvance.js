@@ -8,9 +8,10 @@
 //   独立出菜   其余一切真实出菜（含学徒期非师傅灶、晋阶后全部）——道数与评分累计进均分；
 //   名厨认可   任一实名师傅（MASTER_CHEFS.master）好感达 APPRENTICE_FAVOR_MIN（交好线）；
 //   斗厨胜利   任一 duel_/rduel_ 踢馆任务 completed（踢馆链=野灶斗厨，设计稿 §4.2）。
+import { culinaryArtsView } from "../kitchen/kitchenMartial.js";
 import { readLivelihood, promoteLivelihood, recordDish, recordHelpedSession, LIVELIHOOD_PATH } from "./livelihood.js";
 import { readRenownLedger, addRenown } from "./renown.js";
-import { readCulinaryArts, MASTER_CHEFS, APPRENTICE_FAVOR_MIN } from "../kitchen/culinaryArts.js";
+import { MASTER_CHEFS, APPRENTICE_FAVOR_MIN } from "../kitchen/culinaryArts.js";
 import { cookLedgerOf } from "../economy/cookArt.js";
 import { hasLearnedCulinaryArt, learnCulinaryArt, manualOf } from "../kitchen/culinaryManuals.js";
 
@@ -137,7 +138,8 @@ export const livelihoodAdvanceRule = {
     ledger = recog.ledger;
     // 厨名事实：新独立出菜按档 + 新胜场按场，经 addRenown 名号通道（1000 硬顶）
     const renownDelta = folded.renownGain + recog.newWins.length * RENOWN_PER_DUEL_WIN;
-    const facts = { arts: readCulinaryArts(varTree), renown: (readRenownLedger(varTree)["厨名"] || 0) + renownDelta };
+    // PR C1：十八功开启后营生晋升的刀法门槛读十八功
+    const facts = { arts: culinaryArtsView(state), renown: (readRenownLedger(varTree)["厨名"] || 0) + renownDelta };
     const { ledger: promoted, promotions } = promoteChain(ledger, facts);
     ledger = promoted;
     // 幂等：无任何折叠/晋升/出名零写入。但基线未持久化且有历史时必须落账一次——

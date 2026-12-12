@@ -189,8 +189,8 @@ export function CookPanel({ ctx, onDone }) {
         </div>
       </Section>
       <label className="ckp-intent">
-        <span className="km-dim">打算做什么菜，说给灶神听</span>
-        <input type="text" className="ckp-intent-input" value={draft.intent} maxLength={80} placeholder="比如：火要旺一点，出锅前淋一勺红油"
+        <span className="km-dim">做法备注（怎么下料、怎么动手，至多二百字）</span>
+        <input type="text" className="ckp-intent-input" value={draft.intent} maxLength={200} placeholder="比如：火要旺一点，出锅前淋一勺红油"
           onChange={(e) => cookDraft.getState().set({ intent: e.target.value })} />
       </label>
       <p className="ckp-verdict" data-kind={model.verdict.kind} role="status">

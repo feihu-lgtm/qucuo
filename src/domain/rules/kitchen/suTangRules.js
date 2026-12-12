@@ -4,6 +4,7 @@
 // 3. 黄历（世界.黄历）40 天留存口径与当日收功落页
 // 4. 点将明日（世界.驻灶.draft）苏唐线落账辅助
 // 铁律：全部确定性纯函数，零 AI、零 UI、不碰其他轨道归属字段；失败/拒收零状态变化。
+import { culinaryArtsView } from "./kitchenMartial.js";
 import {
   ALMANAC_DAYS,
   ROUND_GUESTS,
@@ -15,7 +16,6 @@ import {
   CULINARY_ART_KEYS,
   artFeedthrough,
   clampArt,
-  readCulinaryArts,
 } from "./culinaryArts.js";
 import { dishTasteFacts } from "./culinaryProfile.js";
 import { isSuTangAvailable } from "../companion/companionAnimals.js";
@@ -247,7 +247,7 @@ export function resolveFullServicePrep(state, { maxDishes = SU_TANG_FULL_SERVICE
 export function resolveFullServiceTrain(state, { artKey } = {}) {
   const gate = suTangFullServiceGate(state);
   if (!gate.ok) return gate;
-  const arts = readCulinaryArts(state?.varTree);
+  const arts = culinaryArtsView(state); // PR C1：十八功开启后按十八功折算
   let targetArt = artKey;
   if (targetArt !== undefined && targetArt !== null && targetArt !== "") {
     if (!EXTERNAL_CULINARY_ARTS.includes(targetArt)) {
