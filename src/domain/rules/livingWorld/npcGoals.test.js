@@ -185,24 +185,23 @@ describe("buildReunionBlock 重逢锚真实事件", () => {
 });
 
 describe("pickLetterSender 飞鸽读真实事件", () => {
-  // 构造最小可用 state：两个已认识 NPC，其中一人近日卷入事件
-  const npcA = { name: "云逸", brief: "游方道人", personality: "闲散" };
-  const npcB = { name: "郭三", brief: "铁匠", personality: "粗豪" };
+  // 构造最小可用 state：两个已认识、此刻不在你身边的游走冒险者，其中一人近日卷入事件。
+  // 同在一个据点的人有话当面说、不飞鸽（isHereWithYou），所以他们不放进当前在场名单。
 
   function letterState(events = []) {
     return {
       time: 200,
-      room: { npcs: [npcA, npcB] },
+      room: { name: "鱼定村", npcs: [] },
       varTree: {
-        世界: { 已认识人物: ["云逸", "郭三"], 事件录: events },
-        角色: { 云逸: { 好感度: 30 }, 郭三: { 好感度: 30 } },
+        世界: { 已认识人物: ["荆棘", "云无月"], 事件录: events },
+        角色: { 荆棘: { 好感度: 30 }, 云无月: { 好感度: 30 } },
       },
     };
   }
 
   it("近日卷入事件的熟人权重更高（大样本下被抽中次数显著多）", () => {
     const events = [
-      { id: "e1", turn: 180, text: "云逸在渡口救了个落水的孩子。", npcs: ["云逸"], knownDistricts: ["焚风渡"] },
+      { id: "e1", turn: 180, text: "荆棘在渡口救了个落水的孩子。", npcs: ["荆棘"], knownDistricts: ["焚风渡"] },
     ];
     const state = letterState(events);
     let a = 0;
@@ -211,23 +210,23 @@ describe("pickLetterSender 飞鸽读真实事件", () => {
       const rng = () => i / 400 + 0.0001; // 固定分位扫一遍加权区间
       const picked = pickLetterSender(state, rng);
       if (!picked) continue;
-      if (picked.name === "云逸") a += 1;
-      if (picked.name === "郭三") b += 1;
+      if (picked.name === "荆棘") a += 1;
+      if (picked.name === "云无月") b += 1;
     }
     expect(a).toBeGreaterThan(b);
   });
 
   it("hint 携带事件摘要与银囊窘迫", () => {
     const events = [
-      { id: "e1", turn: 190, text: "云逸与人打赌输了个精光。", npcs: ["云逸"] },
+      { id: "e1", turn: 190, text: "荆棘与人打赌输了个精光。", npcs: ["荆棘"] },
     ];
     const state = letterState(events);
-    state.varTree.世界.人物动态 = { 云逸: { purse: "窘迫" } };
-    // 扫到云逸为止
+    state.varTree.世界.人物动态 = { 荆棘: { purse: "窘迫" } };
+    // 扫到荆棘为止
     let hint = null;
     for (let i = 0; i < 500 && !hint; i += 1) {
       const picked = pickLetterSender(state, () => i / 500 + 0.0001);
-      if (picked?.name === "云逸") hint = picked.hint;
+      if (picked?.name === "荆棘") hint = picked.hint;
     }
     expect(hint).toBeTruthy();
     expect(hint.events[0]).toContain("打赌输了");
@@ -236,13 +235,13 @@ describe("pickLetterSender 飞鸽读真实事件", () => {
 
   it("超过 3 天的旧事件不加权", () => {
     const events = [
-      { id: "e1", turn: 100, text: "云逸百天前的旧事。", npcs: ["云逸"] },
+      { id: "e1", turn: 100, text: "荆棘百天前的旧事。", npcs: ["荆棘"] },
     ];
     const state = letterState(events);
     let picked = null;
     for (let i = 0; i < 500 && !picked; i += 1) {
       const p = pickLetterSender(state, () => i / 500 + 0.0001);
-      if (p?.name === "云逸") picked = p;
+      if (p?.name === "荆棘") picked = p;
     }
     expect(picked?.hint?.events?.length || 0).toBe(0);
   });

@@ -181,7 +181,7 @@ describe("duel battle report", () => {
       restoreStore();
     }
   });
-  it("① 结算账与【战果】 → ② 结局描写、战果叙事 → ③ 市井恶行收场 → ④ 同伴搭话；AI 晚到也只落锚点不插队", async () => {
+  it("① 结算账与【战果】 → ② 收场一段（模型多给的 result 不再并插第二段） → ③ 市井恶行收场 → ④ 同伴搭话；AI 晚到也只落锚点不插队", async () => {
     let release;
     const ask = vi.fn(() => new Promise((resolve) => { release = resolve; }));
     const { handlers, restoreStore } = setup({ canAsk: () => true, ask });
@@ -199,9 +199,9 @@ describe("duel battle report", () => {
       const crime = at("市井恶行收场"), companion = at("夏明珠：");
       expect(settle).toBeGreaterThan(-1);
       expect(verdict).toBeGreaterThan(settle);   // ① 结算账 → 【战果】
-      expect(ending).toBeGreaterThan(verdict);   // ② 结局描写在结算之后
-      expect(result).toBeGreaterThan(ending);    // ② 战果叙事紧随结局描写
-      expect(crime).toBeGreaterThan(result);     // ③ 恶行收场在正文回填之后
+      expect(ending).toBeGreaterThan(verdict);   // ② 收场描写在结算之后
+      expect(result).toBe(-1);                   // ② 只落一段收场，不再另插一段战果叙事
+      expect(crime).toBeGreaterThan(ending);     // ③ 恶行收场在正文回填之后
       expect(companion).toBeGreaterThan(crime);  // ④ 同伴搭话最后
     } finally {
       restoreStore();

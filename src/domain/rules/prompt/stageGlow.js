@@ -1,3 +1,4 @@
+import { wanderArrivalLine } from "../npc/ocWander.js";
 // STAGE-1 主回合 11 号位：【本刻舞台余光】与动态块共享字数预算（纯函数，零 AI 调用）。
 //
 // 余光只取已经落账的确定性事实，最多 2 行：
@@ -26,7 +27,7 @@ export function buildStageGlowBlock({ varTree, time, room, innerRoomName } = {})
   for (const [name, entry] of Object.entries(world.游走册 || {})) {
     if (lines.length >= STAGE_GLOW_MAX_LINES) break;
     if (entry?.at === district && entry.since > 0 && isRecent(entry.since, t)) {
-      lines.push(`${name}打外乡远路而来，在此地落脚。`);
+      lines.push(wanderArrivalLine(name, district));
     }
   }
   if (!lines.length) return "";
