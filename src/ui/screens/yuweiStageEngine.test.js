@@ -202,7 +202,7 @@ describe("createYuweiStageEngine", () => {
     e.dispose();
   });
 
-  it("点按：任何位置都触发全身重心微调；点到脸附近顺带眨眼；触屏点按带动视线，2.5s 后缓回", async () => {
+  it("点脸只眨眼，不再冲击颈肩；点别处重心微调；触屏视线 2.5s 后缓回", async () => {
     const g = fakeGL(), R = rafQueue();
     const e = make(g, R);
     e.setLayout(LAYOUT); await e.load();
@@ -211,8 +211,10 @@ describe("createYuweiStageEngine", () => {
     expect(rig.settle.vel.y).toBeGreaterThan(0);
     expect(rig.blinkT).toBeLessThan(0);
     for (let i = 0; i < 80; i += 1) rig.update(1 / 120); // 过冷却
+    const velocity = rig.settle.vel.y;
     e.pointer("down", 640, 250, "touch");
     expect(rig.blinkT).toBe(0);
+    expect(rig.settle.vel.y).toBe(velocity);
     expect(rig.gazeT.x).toBeCloseTo(0, 1);
     e.pointer("down", 1240, 20, "touch");
     expect(rig.gazeT.x).toBeGreaterThan(0.9);
@@ -302,12 +304,14 @@ describe("createYuweiGL 预乘 alpha 管线（假 WebGL 上下文）", () => {
     expect(calls.pixelStorei.some(([k, v]) => k === 0x9241 && v === false)).toBe(false);
     const mk = (n) => r.mesh({ n, pos: new Float32Array(2 * n), uv: new Float32Array(2 * n), idx: new Uint16Array([0, 1, 2]) });
     const h4 = mk(4), h5 = mk(4);
+    h4.m.deform = YUWEI_LAYERS.find((layer) => layer.key === "L4").deform;
     const before = calls.bufferSubData;
     expect(r.frame({ layout: LAYOUT, dpr: 1, layers: [
       { handle: h4, tex: {}, alpha: 1 }, { handle: h4, tex: {}, alpha: 0.6, shared: true }, { handle: h5, tex: {}, alpha: 0 },
+      { handle: h5, tex: {}, alpha: 1 },
     ], dust: { data: new Float32Array(4 * 28), count: 28, after: 0 } })).toBe(true);
     expect(calls.blendFunc).toContainEqual([1, 0x0303]);
-    expect(calls.drawElements).toBe(2); // alpha 0 的层跳过
+    expect(calls.drawElements).toBe(3); // 静止窗栏照画，不重传顶点；alpha 0 的层跳过
     expect(calls.bufferSubData - before).toBe(2); // 只上传 L4 一次顶点 + 金粉一次；共享层不重传
     expect(calls.drawArrays).toContainEqual([0, 28]);
     r.dispose();

@@ -9,6 +9,7 @@
 // 纯粹作为"你为什么会来曲措乡"的触发器。改这里的文案时别把两件事又缠回一起。
 import React, { useState } from "react";
 import { NIGHT_VARS } from "../../utils/theme.js";
+import { sceneLight } from "./cg/sceneLight.js";
 
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
 // 沿用 GambleStoneScreen 的资源路径写法（走 Vite BASE_URL，部署到子路径也不断）
@@ -56,8 +57,10 @@ export default function OpeningSequence({ onFinish, playerName }) {
           文案照样读得清，开场流程不受影响。此前是裸 <img> 无 onError，
           而这两个文件仓库里从来没有过，等于开场必然显示两次破图。 */}
       {!imgErr[index] ? (
-        <img src={slide.image} alt="" style={styles.image}
-          onError={() => setImgErr(e => ({ ...e, [index]: true }))} />
+        <div className="cg-light cg-opening" key={slide.image}>
+          <img src={slide.image} alt="" style={styles.image} onLoad={sceneLight}
+            onError={() => setImgErr(e => ({ ...e, [index]: true }))} />
+        </div>
       ) : (
         <div style={styles.imageFallback} />
       )}

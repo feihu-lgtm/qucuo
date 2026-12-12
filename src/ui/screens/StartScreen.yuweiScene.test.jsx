@@ -97,17 +97,17 @@ describe("三态循环 + 同一时刻最多一个舞台活跃", () => {
     await waitUntil(() => !!stub("yuwei"));
     expect(chunk.yuwei).toBe(1);
     expect(activeStages()).toEqual(["yuwei"]);
-    expect(stub("yuan").dataset.active).toBe("false"); // 花池留着但停用
+    expect(stub("yuan")).toBeNull();
 
     click();
     expect(shown()).toBe("classic");
     expect(activeStages()).toEqual(["yuan"]);
-    expect(stub("yuwei").dataset.active).toBe("false");
-    // 再转一整圈：分块不重复拉，余味底图图源常驻（交叉淡入淡出不白闪）
+    expect(stub("yuwei")).toBeNull();
+    // 再转一整圈：复用分块，离场卸载舞台与底图。
     for (let i = 0; i < 3; i += 1) { click(); expect(activeStages().length).toBeLessThanOrEqual(1); }
     expect(shown()).toBe("classic");
     expect(chunk.yuan).toBe(1); expect(chunk.yuwei).toBe(1);
-    expect(yuweiBg().style.backgroundImage).toContain("yuwei-fallback.png");
+    expect(yuweiBg().style.backgroundImage).toBe("");
     expect(host.querySelectorAll(".start-screen-backdrop")).toHaveLength(3);
   });
   it("余味舞台拿到自己的构图（与花池不同的焦点）与手机档；根节点同时写两组构图变量", async () => {

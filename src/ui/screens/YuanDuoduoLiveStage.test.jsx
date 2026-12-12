@@ -87,12 +87,12 @@ describe("降级", () => {
       expect(host.querySelector('.start-screen-backdrop[data-on="true"]').dataset.bg).toBe("classic");
       // 构图变量写在根节点上，两版静态首图与动态层共用
       expect(host.querySelector(".start-screen-root").style.getPropertyValue("--start-bg-size")).toMatch(/px/);
-      // 点「切换」到 sensual、再到 yuwei：花池动态层留着但标记停用（停播不卸载）；第三下循环回 classic 重新激活
+      // 切走卸载花池，第三下循环回 classic 重新挂载。
       const yuan = () => [...host.querySelectorAll(".start-live-stage")].find((el) => !el.dataset.stage);
       act(() => host.querySelector("button.start-bg-toggle").click());
-      expect(yuan().dataset.active).toBe("false");
+      expect(yuan()).toBeUndefined();
       act(() => host.querySelector("button.start-bg-toggle").click());
-      expect(yuan().dataset.active).toBe("false");
+      expect(yuan()).toBeUndefined();
       act(() => host.querySelector("button.start-bg-toggle").click());
       expect(yuan().dataset.active).toBe("true");
     } finally {

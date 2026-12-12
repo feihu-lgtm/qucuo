@@ -150,20 +150,21 @@ export function createYuweiGL(canvas) {
         gl.uniform2f(P.layer.u.uUVOff, l.uvOff ? l.uvOff[0] : 0, l.uvOff ? l.uvOff[1] : 0);
         const tint = l.tint || 1;
         gl.uniform3f(P.layer.u.uTint, tint, tint, tint);
-        if (!l.shared) { gl.bindBuffer(gl.ARRAY_BUFFER, h.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.m.pos); }
+        if (!l.shared && h.m.deform) { gl.bindBuffer(gl.ARRAY_BUFFER, h.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.m.pos); }
         bindAttribs(h.pos, h.uv);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, h.idx);
         gl.drawElements(gl.TRIANGLES, h.count, gl.UNSIGNED_SHORT, 0);
       }
-      if (f.dust && f.dust.after === i && f.dust.count > 0) {
+      const points = l.sparks || (f.dust?.after === i ? f.dust : null);
+      if (points?.count > 0) {
         gl.disableVertexAttribArray(1);
         gl.useProgram(P.dust.p);
         gl.uniform4fv(P.dust.u.uXf, xf);
         gl.uniform1f(P.dust.u.uPx, L.s * (f.dpr || 1));
         gl.bindBuffer(gl.ARRAY_BUFFER, dustBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.dust.data.subarray(0, 4 * Math.min(32, f.dust.count)));
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, points.data);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-        gl.drawArrays(gl.POINTS, 0, Math.min(32, f.dust.count));
+        gl.drawArrays(gl.POINTS, 0, Math.min(32, points.count));
         bindLayerProgram();
       }
     });

@@ -1570,6 +1570,29 @@
   background-size: var(--yuwei-bg-size, cover);
   background-position: var(--yuwei-bg-pos, center);
 }
+/* Both rigs supply an opaque scene plate. Reuse it during preparation; only
+   request the full PNG if there is no stage, or the stage fails. */
+:is(.start-screen-root, .cg-stage-root):has(.stage-pending, .start-live-stage:is([data-state="loading"], [data-state="live"])) > .start-screen-backdrop[data-on="true"][data-bg="classic"] {
+  background-image: url("/start-rig/l0-bg.webp") !important;
+}
+.start-screen-root:has(.stage-pending, .start-live-stage:is([data-state="loading"], [data-state="live"])) > .start-screen-backdrop[data-on="true"][data-bg="yuwei"] {
+  background-image: url("/start-rig-yuwei/l0_bg.webp") !important;
+}
+
+.cg-light { display: block; position: relative; max-width: 100%; overflow: hidden; }
+.cg-opening { width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .cg-light::before, .cg-light::after, .start-screen-backdrop[data-bg="sensual"][data-on="true"]::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 20% 34% at var(--light-0, 12% 36%), var(--tone-0, rgb(255 213 159 / 10%)), transparent);
+    animation: cg-lamp 5.3s ease-in-out alternate infinite;
+  }
+  .cg-light::after {
+    background: radial-gradient(ellipse 18% 27% at var(--light-1), var(--tone-1), transparent);
+    animation-duration: 3.7s; animation-delay: -2s;
+  }
+}
+@keyframes cg-lamp { from { opacity: 0.08; } to { opacity: 0.85; } }
 
 /* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在 classic 首图上，首帧画好才淡入；切到 sensual 淡出并停播 */
 .start-live-stage { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
