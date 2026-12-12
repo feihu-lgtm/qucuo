@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MEDITATE_INPUT, MEDITATE_LIMIT, meditateInRun, routeRoomText } from "./actionRouter.js";
 import { makePushPull } from "./puzzles.js";
 import { applyMapBattleResult } from "./mapRun.js";
+import { setSeed } from "../../../utils/rng.js";
 
 const run = (hp, extra = {}) => ({ status: "exploring", hp, log: [], ...extra });
 
@@ -26,6 +27,8 @@ describe("地宫打坐", () => {
 
 describe("推拉机关预制", () => {
   it("每一推都即时裁定（prefab），说的是配置里的物件，推动后报还差几步", () => {
+    // 判定率封顶 95%，体魄再高也有 5% 会「没使匀」：钉住随机种子，不让这条断言看运气（主干 CI 实测偶发红）
+    setSeed(1);
     const inst = makePushPull({ size: 3, start: { x: 0, y: 1 }, target: { x: 2, y: 1 }, stat: "体魄", dc: 0, objectName: "货车", goalName: "硬地" });
     const moved = inst.applyAction({ kind: "push", dir: "e" }, inst.state, { 体魄: 99 });
     expect(moved.log).toMatch(/^货车挪动了一格，离硬地还差一步。$/);
