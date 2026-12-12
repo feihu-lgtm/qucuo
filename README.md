@@ -1,34 +1,39 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="public/title_tianducuo_v3.webp" />
-    <source media="(prefers-color-scheme: light)" srcset="public/title_tianducuo_v2.webp" />
-    <img src="public/title_tianducuo_v2.webp" alt="天都·曲措" width="520" />
-  </picture>
-</p>
+<div align="center">
 
-<h1 align="center">天都 · 曲措</h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/title_tianducuo_v3.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="public/title_tianducuo_v2.webp" />
+  <img src="public/title_tianducuo_v2.webp" alt="天都·曲措" width="480" />
+</picture>
 
-<p align="center">
+<h1>天都 · 曲措</h1>
+
+<p>
   <strong>AI 说书人 × 确定性江湖引擎的东方武侠生活模拟与叙事 RPG</strong><br />
   有炊烟、有来信、有地宫暗流、有自己运转的川西江湖；<br />
   大模型专心写戏，小模型专心记账，规则底座算清每一两银子与每一招胜负。
 </p>
 
-<p align="center">
-  <strong><a href="https://argonmeow.online/qucuo/">▶ 在线直玩（ArgonMeow）</a></strong> ·
-  <a href="#三步踏入曲措乡的游玩指南">快速上手</a> ·
-  <a href="#交织运转的江湖玩法体系">玩法体系</a> ·
-  <a href="#确定性单账驱动的四层动态世界架构">动态世界架构</a> ·
-  <a href="#大模型写戏与小模型记账的双层调用引擎">双层模型引擎</a> ·
-  <a href="#严格向下的五层架构与仓库目录">目录结构</a> ·
-  <a href="docs/世界导览_据点与房间.md">世界导览</a> ·
-  <a href="docs/任务攻略手册.md">任务攻略</a> ·
+<p>
+  <strong><a href="https://argonmeow.online/qucuo/">▶ 在线直玩（ArgonMeow）</a></strong> &nbsp;·&nbsp;
+  <a href="#三步踏入曲措乡的游玩指南">快速上手</a> &nbsp;·&nbsp;
+  <a href="#交织运转的江湖玩法体系">玩法体系</a> &nbsp;·&nbsp;
+  <a href="#确定性单账驱动的四层动态世界架构">动态世界架构</a> &nbsp;·&nbsp;
+  <a href="#大模型写戏与小模型记账的双层调用引擎">双层模型引擎</a> &nbsp;·&nbsp;
+  <a href="#严格向下的五层架构与仓库目录">目录结构</a>
+</p>
+
+<p>
+  <a href="docs/世界导览_据点与房间.md">世界导览</a> &nbsp;·&nbsp;
+  <a href="docs/任务攻略手册.md">任务攻略</a> &nbsp;·&nbsp;
   <a href="src/utils/version-history.json">更新日志</a>
 </p>
 
-<p align="center">
-  <img src="public/start-rig-yuwei/yuwei-fallback.png" alt="余味酒楼夜窗动态舞台" width="760" />
-</p>
+<br />
+
+<img src="public/start-rig-yuwei/yuwei-fallback.png" alt="余味酒楼夜窗动态舞台" width="760" />
+
+</div>
 
 ---
 
@@ -52,18 +57,22 @@
 - **自己运转的人与事**：五十四侠客、各路门派与游走江湖客各有性情、目标与恩怨网络（`factionWeb`），会在据点间真实流动、交锋与结怨。客栈、医馆、钱庄、当铺、十八据点铁匠铺、拍卖场、赌石铺乃至马车行、镖局与戏园都会随局势波动；狼曲与熊山口等走廊局势枢纽，允许玩家亲自下场斡旋或做局。
 - **拒绝全知广播与市井众生冲突**：盛事、战果与远处风波不再弹出系统通告，只能亲眼目睹、听在场人提起或等熟人来信告知。撞见街头恶行不止硬打一条路——见义勇为、晓之以理、破财消灾、袖手旁观，或按性情说动旁人「借刀」出手；大世界还会爆发夺宝、摆擂、火并、劫镖四类势力冲突与车轮战，站队直接牵动各方声誉。
 
+<div align="center">
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="public/art/map/qucuo.webp" alt="曲措乡川西舆图底卷" width="100%" /><br />
-      <sub>曲措乡川西舆图底卷</sub>
+      <img src="public/art/map/qucuo.webp" alt="曲措乡川西舆图底卷" width="380" /><br />
+      <b>曲措乡川西舆图底卷</b><br />
+      <sub>外层固定拓扑大地图 × 据点内层箱庭</sub>
     </td>
     <td align="center" width="50%">
-      <img src="public/intro-1.webp" alt="高原三溪与风马旗开场画面" width="100%" /><br />
-      <sub>高原三溪与风马旗开场画面</sub>
+      <img src="public/intro-1.webp" alt="高原三溪与风马旗开场画面" width="380" /><br />
+      <b>高原三溪与风马旗</b><br />
+      <sub>踏入曲措乡的开场旅途</sub>
     </td>
   </tr>
 </table>
+</div>
 
 ### 覆盖江湖众生相的全员立绘与动态换装
 
@@ -71,44 +80,54 @@
 - **核心随从多维动态换装**（`npcArtVariant`）：元朵朵、苏唐、呼延雪、白栖雪、梅朵、余味、燕绾烟、龙汐月、夏明珠等核心随从拥有**二十四节气服、川西与民族节日服、十大心情神态与专属私密变体**（单角色数十张精修立绘）。系统在每日跨日开盘时按心境与节气落章选衣（`dawnOutfit`），**日内恒定、相邻两日永不重样**。
 - **三档尺度切换与严格私密门控**：支持**常规 / 轻装（`lite`）/ `v3`** 三档立绘循环切换；所有私密变体严格绑定「当前回合真实亲密心账」，绝不在日常对话或公开场合误触串图。
 
+<div align="center">
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="public/art/npc/苏唐.webp" alt="苏唐" width="150" /><br />
-      <sub>苏唐 · 小师妹</sub>
+      <img src="public/art/npc/元朵朵.webp" alt="元朵朵" width="156" /><br />
+      <b>元朵朵</b><br />
+      <sub>当铺少主 · 核心随从</sub>
     </td>
     <td align="center" width="25%">
-      <img src="public/art/npc/元朵朵.webp" alt="元朵朵" width="150" /><br />
-      <sub>元朵朵 · 当铺少主</sub>
+      <img src="public/art/npc/白栖雪.webp" alt="白栖雪" width="156" /><br />
+      <b>白栖雪</b><br />
+      <sub>化形雪豹 · 核心随从</sub>
     </td>
     <td align="center" width="25%">
-      <img src="public/art/npc/呼延雪.webp" alt="呼延雪" width="150" /><br />
-      <sub>呼延雪 · 雪山剑客</sub>
+      <img src="public/art/npc/夏明珠.webp" alt="夏明珠" width="156" /><br />
+      <b>夏明珠</b><br />
+      <sub>化形明珠 · 核心随从</sub>
     </td>
     <td align="center" width="25%">
-      <img src="public/art/npc/白栖雪.webp" alt="白栖雪" width="150" /><br />
-      <sub>白栖雪 · 化形雪豹</sub>
+      <img src="public/art/npc/柳青鸢.webp" alt="柳青鸢" width="156" /><br />
+      <b>柳青鸢</b><br />
+      <sub>江湖名宿 · 游走侠客</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="25%">
-      <img src="public/art/npc/元朵朵·立春.webp" alt="元朵朵·立春节气服" width="150" /><br />
-      <sub>元朵朵 · 立春换装</sub>
+      <img src="public/art/npc/元朵朵·立春.webp" alt="元朵朵·立春节气服" width="156" /><br />
+      <b>元朵朵 · 立春</b><br />
+      <sub>二十四节气动态换装</sub>
     </td>
     <td align="center" width="25%">
-      <img src="public/art/npc/苏唐·节日_冬至羊肉汤.webp" alt="苏唐·冬至羊肉汤" width="150" /><br />
-      <sub>苏唐 · 冬至节日服</sub>
+      <img src="public/art/npc/白栖雪·大雪.webp" alt="白栖雪·大雪节气服" width="156" /><br />
+      <b>白栖雪 · 大雪</b><br />
+      <sub>二十四节气动态换装</sub>
     </td>
     <td align="center" width="25%">
-      <img src="public/art/npc/呼延雪·心情_擦剑.webp" alt="呼延雪·擦剑心情立绘" width="150" /><br />
-      <sub>呼延雪 · 心情变体</sub>
+      <img src="public/art/npc/夏明珠·清明.webp" alt="夏明珠·清明节气服" width="156" /><br />
+      <b>夏明珠 · 清明</b><br />
+      <sub>二十四节气动态换装</sub>
     </td>
     <td align="center" width="25%">
-      <img src="public/art/npc/村口霸道大公鸡.webp" alt="村口霸道大公鸡" width="150" /><br />
-      <sub>村口霸道大公鸡 · 众生相</sub>
+      <img src="public/art/npc/大公鸡.webp" alt="大公鸡" width="156" /><br />
+      <b>村口大公鸡</b><br />
+      <sub>飞禽走兽 · 全员有像</sub>
     </td>
   </tr>
 </table>
+</div>
 
 ### 十二座主题格阵地宫与搜打撤探险
 
@@ -117,22 +136,27 @@
 - **搜打撤多撤离点、机关解谜与限量调息**：每座地宫藏有 **6 条不同风貌的撤离通道**（暗渠、通风井、水闸、粮道、密道等）、**3 类主题机关解谜**（白塔经轮铜铃、三星铸炉水车、唐门弩阵水闸、鬼市账柜暗灯、五仙解瘴等）与带后果判定的**陷阱宝箱**；你可以清剿首领夺宝，也可摸到盲盒奇珍后见好就收、找撤离口带货脱身。副本内采用独立气血与**单次限两回打坐调息**。
 - **本地零延迟畅玩与跨系统掉落**：十二宫分房型内置进房描写池，走格、拆机关、包扎、存档全走确定性本地逻辑，**免排队零 AI 消耗**；击败首领不仅掉落传世神兵与残图，还稳定产出**锅具谱稀有炊具**，与厨艺线形成闭环。
 
+<div align="center">
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="public/art/white-pagoda-crypt/card-cg_baita_changelu.webp" alt="白塔地宫奇观" width="100%" /><br />
-      <sub>白塔地宫 · 奇观 CG</sub>
+      <img src="public/art/white-pagoda-crypt/card-cg_baita_changelu.webp" alt="白塔地宫奇观" width="250" /><br />
+      <b>白塔地宫</b><br />
+      <sub>古塔经轮 · 奇观 CG</sub>
     </td>
     <td align="center" width="33%">
-      <img src="public/art/grid-dungeons/jingguan_ghost_market-card-cg_guishi_andeng.webp" alt="锦官鬼市奇观" width="100%" /><br />
-      <sub>锦官鬼市 · 暗灯奇观</sub>
+      <img src="public/art/grid-dungeons/jingguan_ghost_market-card-cg_guishi_andeng.webp" alt="锦官鬼市奇观" width="250" /><br />
+      <b>锦官鬼市</b><br />
+      <sub>暗灯死当 · 奇观 CG</sub>
     </td>
     <td align="center" width="33%">
-      <img src="public/art/grid-dungeons/sanxing_bronze_abyss-card-cg_guixu_shenshu.webp" alt="三星青铜归墟奇观" width="100%" /><br />
-      <sub>三星青铜归墟 · 神树奇观</sub>
+      <img src="public/art/grid-dungeons/sanxing_bronze_abyss-card-cg_guixu_shenshu.webp" alt="三星青铜归墟奇观" width="250" /><br />
+      <b>三星青铜归墟</b><br />
+      <sub>青铜神树 · 奇观 CG</sub>
     </td>
   </tr>
 </table>
+</div>
 
 ### 并肩赴险也能同桌共食的核心随从
 
@@ -171,22 +195,27 @@
 - **年度跑马会期与欢喜场**（`festival/paoma*`、`horseStable`）：按年历周期开张十二届赛季联赛，串联马厩养马、赛程排班、客栈房价波动与盘口下注；赛季满 12 届结算年度总魁，本人可亲赴鱼定土司府领取称号旗、侠名加成与首次专属的**传世金鞍**。
 - **当铺绝当、3D 翻牌赌石与十八据点名匠**：逛当铺可借《少主真眼》淘绝当；赌石坊看皮壳吃**悟性**、开料吃**气运**，配 3D 翻牌与多名竞标者卡牌博弈；十八据点铁匠各有特色货架与锻造路数，拍卖场随活世界局势触发加拍与稀缺流拍品。
 
+<div align="center">
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="public/art/building/kitchen.webp" alt="灶房起灶" width="100%" /><br />
-      <sub>灶房 · 六大场合一灶贯通</sub>
+      <img src="public/art/building/kitchen.webp" alt="灶房起灶" width="250" /><br />
+      <b>灶房起灶</b><br />
+      <sub>六大场合一灶贯通</sub>
     </td>
     <td align="center" width="33%">
-      <img src="public/art/building/pawn.webp" alt="当铺鉴宝" width="100%" /><br />
-      <sub>当铺 · 少主真眼淘绝当</sub>
+      <img src="public/art/building/pawn.webp" alt="当铺鉴宝" width="250" /><br />
+      <b>当铺鉴宝</b><br />
+      <sub>少主真眼淘绝当</sub>
     </td>
     <td align="center" width="33%">
-      <img src="public/art/building/gamblestone.webp" alt="赌石坊竞标" width="100%" /><br />
-      <sub>赌石坊 · 翻牌竞标切毛料</sub>
+      <img src="public/art/building/gamblestone.webp" alt="赌石坊竞标" width="250" /><br />
+      <b>赌石坊竞标</b><br />
+      <sub>翻牌切料博弈</sub>
     </td>
   </tr>
 </table>
+</div>
 
 ### 打破第四面墙的旁白攻略与酒馆生态兼容
 
