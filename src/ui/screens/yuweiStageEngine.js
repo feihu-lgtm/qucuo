@@ -182,6 +182,24 @@ export class DustField {
   maxCurrentSpeed() { return this.p.reduce((m, q) => Math.max(m, Math.hypot(q.vxNow, q.vyNow)), 0); }
 }
 
+// 发簪、两束流苏、耳坠和栏杆玉佩的高光随各自的网格走，不烘进肤色。
+const GLINTS = [
+  [547, 92, 9, "tasselVL"], [445, 210, 7, "tasselVL"], [711, 71, 7, "tasselVR"],
+  [598, 361, 6, "earVL"], [733, 278, 6, "earVR"], [662, 733, 10, "rail"],
+];
+
+function updateGlints(data, out, time) {
+  for (let i = 0; i < GLINTS.length; i++) {
+    const [x, y, size, key] = GLINTS[i];
+    const p = key === "rail" ? deformP1(x, y, out) : deformL4(x, y, out);
+    const incidence = Math.cos(time * (1.2 + 0.13 * i) + i * 2.4 + out.pend[key].angle * 17);
+    const shine = Math.pow(Math.max(0, incidence), 10);
+    data[4 * i] = p.x; data[4 * i + 1] = p.y;
+    data[4 * i + 2] = size * (0.45 + shine);
+    data[4 * i + 3] = 0.08 + 0.78 * shine;
+  }
+}
+
 const HEAD_HIT = { c: [635, 255], r: 115 };
 
 /** host：舞台容器。画布每次新建、dispose 时移除——StrictMode 重挂或上下文丢失后不会拿到已 lose 的旧上下文 */
@@ -199,6 +217,7 @@ export function createYuweiStageEngine({
   const S = { layout: null, dpr: 1, active: true, visible: true, ready: false, failed: false, disposed: false };
   let rig = null, dust = null, handles = [], tex = {}, time = 0, gazeResetAt = 0;
   const dustAfter = YUWEI_LAYERS.findIndex((l) => l.key === DUST_AFTER);
+  const glints = { data: new Float32Array(GLINTS.length * 4), count: GLINTS.length };
 
   const loop = createLoop(tick, loopOpts);
   function sync() {
@@ -243,11 +262,12 @@ export function createYuweiStageEngine({
     const out = rig.update(dt);
     for (const h of handles) deformMesh(h.m, out);
     const dustData = dust.update(dt, out.lanternGlow);
+    updateGlints(glints.data, out, time);
     const blinkA = smooth(0.15, 0.85, out.blink);
     const layers = [];
     for (const h of handles) {
       const k = h.m.key;
-      layers.push({ handle: h, tex: tex[k], alpha: 1, uvOff: k === "L0" ? parallaxUV(out) : null, tint: k === "L0" ? out.lanternGlow : 1 });
+      layers.push({ handle: h, tex: tex[k], alpha: 1, uvOff: k === "L0" ? parallaxUV(out) : null, tint: k === "L0" ? out.lanternGlow : 1, sparks: k === "P1" ? glints : null });
       if (k === BLINK_OF && blinkA > 0) layers.push({ handle: h, tex: tex.blink, alpha: blinkA, shared: true });
     }
     // 闭眼差分插在 L4 后面，金粉的插入位置按 L0 在 layers 里的下标算

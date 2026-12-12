@@ -214,7 +214,7 @@ export class YuweiRig {
     const sway = R * (0.3 * Math.sin(TAU * 0.045 * t) + 0.2 * Math.sin(TAU * 0.071 * t + 1.3));
     this.settle.step(v(0, 0), h);
     const sink = this.settle.d.y;
-    const shoulderDy = -0.85 * R * breath + 0.55 * sway + sink;
+    const shoulderDy = -1.65 * R * breath + 0.55 * sway + sink;
     const CHEST = { theta: 0, pivot: P.chest, t: v(0, shoulderDy) };
 
     const thChin = (0.18 * R * breath - 0.22 * sway + 0.12 * sink) * DEG;
@@ -222,7 +222,7 @@ export class YuweiRig {
     const palm = rotAbout(P.palm, P.elbowChin, thChin);
 
     this.gaze = add(this.gaze, mul(sub(this.gazeT, this.gaze), 1 - Math.exp(-h / 0.55)));
-    const roll = (0.35 * R * Math.sin(TAU * 0.09 * t) + 0.22 * sway + 0.4 * this.gaze.x) * DEG;
+    const roll = (R * (0.64 * Math.sin(TAU * 0.13 * t) + 0.19 * Math.sin(1.73 * t)) + 0.22 * sway + 0.4 * this.gaze.x) * DEG;
     const HEAD = { theta: thChin + roll, pivot: P.palm, t: sub(palm, P.palm) };
     const gazeWarp = v(2.0 * this.gaze.x, 1.0 * this.gaze.y);
 
@@ -288,12 +288,22 @@ export class YuweiRig {
     }
 
     const lanternGlow = 1 + R * (0.028 * Math.sin(TAU * 0.19 * t) + 0.012 * Math.sin(TAU * 0.43 * t + 1.4));
+    // 同一阵穿堂风先过发梢再带动纱袖；相位在物理步计算，避免逐顶点求三角函数。
+    const gust = R * (0.72 + 0.28 * Math.sin(0.83 * t));
+    const wind = {
+      left: gust * (5.8 * Math.sin(1.55 * t) + 1.7 * Math.sin(3.3 * t)),
+      right: gust * (4.6 * Math.sin(1.55 * t - 1.1) + 1.4 * Math.sin(2.8 * t)),
+      cuffL: gust * 4.8 * Math.sin(1.55 * t - 0.68),
+      cuffR: gust * 4.1 * Math.sin(1.55 * t - 1.95),
+      fringe: gust * 2.6 * Math.sin(2.45 * t - 1.4) + soft(this.pd.rail.om * 12, 2),
+    };
     const pk = (k) => ({ pivot: piv[k], angle: this.pd[k].angle });
     this.out = {
       bones: { CHEST, FORE_CHIN, HEAD, FORE_CHOP, HAND_CHOP },
       lobeA: lobe(this.lobeA),
       lobeB: lobe(this.lobeB),
       hairTip: v(soft(this.hair.d.x, 3), soft(this.hair.d.y, 3)),
+      wind,
       gazeWarp,
       lanternGlow,
       pend: {
@@ -316,7 +326,9 @@ export function deformL0(x, y, o) {
 export function deformL1(x, y, o) {
   const p = applyXf(o.bones.HEAD, v(x, y));
   const tipW = smoothstep(260, 620, y);
-  return v(p.x + o.hairTip.x * tipW, p.y + o.hairTip.y * tipW);
+  const side = smoothstep(480, 820, x);
+  const drift = o.wind.left * (1 - side) + o.wind.right * side;
+  return v(p.x + (o.hairTip.x + drift) * tipW, p.y + (o.hairTip.y - drift * 0.28) * tipW);
 }
 
 export function deformL2(x, y, o) {
@@ -346,6 +358,11 @@ export function deformL2(x, y, o) {
   const wPend = (1 - smoothstep(0, 38, dPend)) * 0.3;
   dx += o.lobeA.x * (wA + wPend) + o.lobeB.x * (wB + wPend);
   dy += o.lobeA.y * (wA + wPend) + o.lobeB.y * (wB + wPend);
+  // 只动外缘薄纱，避开肘部、手掌与窗框接缝。
+  const silk = (1 - pin) * wRail * smoothstep(435, 570, y);
+  const flutter = silk * ((1 - smoothstep(290, 398, x)) * o.wind.cuffL + smoothstep(875, 994, x) * o.wind.cuffR);
+  dx += flutter;
+  dy -= flutter * 0.72;
   return v(x + dx, y + dy);
 }
 
@@ -385,5 +402,7 @@ export function deformP1(x, y, o) {
   const pd = o.pend.rail;
   const tLen = Math.max(0, Math.min(1, (y - 644) / 188));
   const extra = tLen > 0.6 ? (tLen - 0.6) * 1.5 : 0;
-  return rotAbout(v(x, y), pd.pivot, pd.angle * (1 + extra));
+  const p = rotAbout(v(x, y), pd.pivot, pd.angle * (1 + extra));
+  p.x += smoothstep(768, 832, y) * o.wind.fringe;
+  return p;
 }
