@@ -109,14 +109,16 @@ export default function ClickableMap({ nodes, onGo, cell, pad = 40, maxHeight = 
             return <line key={`${n.name}-${dest}`.split("").sort().join("")} x1={px(n.x)} y1={py(n.y)} x2={px(d.x)} y2={py(d.y)}
               stroke="var(--map-path)" strokeWidth={2.5} strokeDasharray={diag ? "6,4" : "none"} opacity={0.75} pointerEvents="none" />;
           }).filter(Boolean))}
-          {cur && nodes.filter(n => n.reachable || n.locked).map(n => (
+          {/* 朱红引线只连当前所在与相邻出口（带方向的）；远处已探明的据点点格子即可自动前往，
+              不再从脚下拉一把扇形直线穿过别的据点、和实际道路搅在一起（12 日截图） */}
+          {cur && nodes.filter(n => (n.reachable && n.dir) || n.locked).map(n => (
             <line key={`go-${n.dir}-${n.name || n.dest}`} x1={px(cur.x)} y1={py(cur.y)} x2={px(n.x)} y2={py(n.y)}
               stroke={n.locked ? "var(--map-locked)" : accent} strokeWidth={2} strokeDasharray={n.explored ? "none" : "6,5"} opacity={0.6} pointerEvents="none" />
           ))}
           {/* 连线的隐形加粗命中条：点目的地时落点常在连线上，把这段线也算作该节点的命中面。
               按线长倒序绘制——短线最后画：两条线在共扇区重叠时 SVG 命中最上层，
               让近处目的地赢（否则远处的长连线会盖住整段近连线）。 */}
-          {!loading && cur && nodes.filter(n => n.reachable || n.locked)
+          {!loading && cur && nodes.filter(n => (n.reachable && n.dir) || n.locked)
             .slice()
             .sort((a, b) => ((b.x - cur.x) ** 2 + (b.y - cur.y) ** 2) - ((a.x - cur.x) ** 2 + (a.y - cur.y) ** 2))
             .map(n => (

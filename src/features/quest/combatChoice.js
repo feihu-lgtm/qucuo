@@ -17,11 +17,22 @@ function resolveQuestAlly(choice) {
   return null;
 }
 
+// 差役、巡丁、喽啰这类跑腿当差的小角色，品阶最高到绿（levelCap 1）：任务数据写高了也压回来，
+// 免得一个差役比开局主角强出好几倍。没配立绘的差役/巡丁借土司府巡丁的路人像，不落单字印章。
+const PETTY_ROLE_RE = /差役|衙役|巡丁|喽啰|家丁|打手|泼皮|地痞|狗腿/;
+const PETTY_LEVEL_CAP = 1;
+const PETTY_ART_RE = /差役|衙役|巡丁/;
+
 export function buildQuestFoe(choice, now = Date.now()) {
-  const { levelCap = 1 } = choice.combatNpc;
+  const name = String(choice.combatNpc?.name || "");
+  const petty = PETTY_ROLE_RE.test(name);
+  const rawCap = choice.combatNpc.levelCap ?? 1;
+  const levelCap = petty ? Math.min(rawCap, PETTY_LEVEL_CAP) : rawCap;
+  const passerArt = choice.combatNpc.passerArt || (PETTY_ART_RE.test(name) ? "passer-manor-patrol" : undefined);
   const questAlly = resolveQuestAlly(choice);
   return ensureNpcCombatData({
     ...choice.combatNpc,
+    ...(passerArt ? { passerArt } : {}),
     id: `questfoe_${choice.flag}_${now}`,
     levelCap, hostile: choice.combatNpc.hostile !== false, questBranchFlag: choice.flag,
     ...(questAlly ? { questAlly } : {}),
