@@ -202,7 +202,7 @@ describe("createYuweiStageEngine", () => {
     e.dispose();
   });
 
-  it("点按：任何位置都触发全身重心微调；点到脸附近顺带眨眼；触屏点按带动视线，2.5s 后缓回", async () => {
+  it("点脸只眨眼，不再冲击颈肩；点别处重心微调；触屏视线 2.5s 后缓回", async () => {
     const g = fakeGL(), R = rafQueue();
     const e = make(g, R);
     e.setLayout(LAYOUT); await e.load();
@@ -211,8 +211,10 @@ describe("createYuweiStageEngine", () => {
     expect(rig.settle.vel.y).toBeGreaterThan(0);
     expect(rig.blinkT).toBeLessThan(0);
     for (let i = 0; i < 80; i += 1) rig.update(1 / 120); // 过冷却
+    const velocity = rig.settle.vel.y;
     e.pointer("down", 640, 250, "touch");
     expect(rig.blinkT).toBe(0);
+    expect(rig.settle.vel.y).toBe(velocity);
     expect(rig.gazeT.x).toBeCloseTo(0, 1);
     e.pointer("down", 1240, 20, "touch");
     expect(rig.gazeT.x).toBeGreaterThan(0.9);

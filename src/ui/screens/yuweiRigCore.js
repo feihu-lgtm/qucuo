@@ -34,8 +34,8 @@ export const YUWEI_ANCHORS = {
   palm: v(707, 334),
   chest: v(714, 520),
   headTop: v(600, 110),
-  lobeA: v(650, 585),
-  lobeB: v(778, 570),
+  lobeA: v(650, 550),
+  lobeB: v(775, 530),
   chestPendant: v(715, 561),
   tasselVL: v(447, 175),
   tasselVR: v(711, 49),
@@ -133,8 +133,8 @@ export class YuweiRig {
     this.reducedMotion = !!reducedMotion;
     this.random = random;
     this.settle = new Spring2(1.1, 0.55);
-    this.lobeA = new Spring2(2.5, 0.38);
-    this.lobeB = new Spring2(2.7, 0.40);
+    this.lobeA = new Spring2(1.85, 0.36);
+    this.lobeB = new Spring2(2.0, 0.39);
     this.hair = new Spring2(1.4, 0.45);
     this.pd = {
       tasselVL: new Pendulum(89, 1.0, 0.12, 1.0, 4, 4, 0.4),
@@ -243,10 +243,12 @@ export class YuweiRig {
     const kc = 0.15 * this.lobeA.w * this.lobeA.w;
     const cA = mul(sub(this.lobeB.d, this.lobeA.d), kc);
     const cB = mul(sub(this.lobeA.d, this.lobeB.d), kc);
-    this.lobeA.step(add(mul(aC, -0.85), cA), h);
-    this.lobeB.step(add(mul(aC, -0.85), cB), h);
-    const sag = 0.35 * Math.max(0, sway) + 0.25 * Math.max(0, sink);
-    const lobe = (s) => v(soft(s.d.x, 1.0), soft(s.d.y + sag, 2.3));
+    // 吸气时胸廓抬升，软组织滞后跟上；重心减速时由惯性回弹，不另叠循环振荡。
+    const lift = -1.9 * R * breath;
+    const drive = (s, coupling) => v(coupling.x, coupling.y + lift * s.w * s.w - aC.y);
+    this.lobeA.step(drive(this.lobeA, cA), h);
+    this.lobeB.step(drive(this.lobeB, cB), h);
+    const lobe = (s) => v(soft(s.d.x, 1.0), soft(s.d.y, 2.3));
 
     const aH = this.trk.head.push(applyXf(HEAD, P.headTop), h);
     this.hair.step(mul(aH, -0.9), h);
@@ -338,23 +340,27 @@ export function deformL2(x, y, o) {
   const wRail = smoothstep(690, 560, y);
   const wChest = Math.max(0, (1 - pin) * wRail);
 
-  const inNeckX = 1 - smoothstep(45, 85, Math.abs(x - 685));
-  const wHead = inNeckX * (1 - smoothstep(352, 412, y));
+  // 下颌下方先跟头部，再沿颈长过渡到锁骨，避免托腮手与呼吸重复牵拉。
+  const inNeckX = 1 - smoothstep(62, 105, Math.abs(x - 668));
+  const wHead = inNeckX * (1 - smoothstep(358, 458, y));
 
-  const inChinHand = smoothstep(690, 745, x) * (1 - smoothstep(380, 560, y));
+  const forearmX = 722 + 0.4 * (y - 334);
+  const inChinHand = (1 - smoothstep(33, 65, Math.abs(x - forearmX))) * (1 - smoothstep(490, 585, y));
   const wChin = inChinHand * (1 - wHead);
 
   const dC = sub(applyXf(o.bones.CHEST, v(x, y)), v(x, y));
   const dH = sub(applyXf(o.bones.HEAD, v(x, y)), v(x, y));
   const dF = sub(applyXf(o.bones.FORE_CHIN, v(x, y)), v(x, y));
-  const wC = Math.max(0, wChest * (1 - wHead - wChin * 0.8));
+  const wC = wChest * (1 - wHead - wChin);
 
   let dx = dC.x * wC + dH.x * wHead + dF.x * wChin;
   let dy = dC.y * wC + dH.y * wHead + dF.y * wChin;
 
-  const wA = evalLobeWeight(x, y, 650, 585, 56, 48);
-  const wB = evalLobeWeight(x, y, 778, 570, 58, 48);
-  const dPend = Math.hypot(x - 715, y - 561);
+  const free = (1 - pin) * (1 - wChin);
+  const { lobeA, lobeB, chestPendant } = YUWEI_ANCHORS;
+  const wA = free * evalLobeWeight(x, y, lobeA.x, lobeA.y, 92, 94) * 1.65;
+  const wB = free * evalLobeWeight(x, y, lobeB.x, lobeB.y, 83, 88) * 1.65;
+  const dPend = Math.hypot(x - chestPendant.x, y - chestPendant.y);
   const wPend = (1 - smoothstep(0, 38, dPend)) * 0.3;
   dx += o.lobeA.x * (wA + wPend) + o.lobeB.x * (wB + wPend);
   dy += o.lobeA.y * (wA + wPend) + o.lobeB.y * (wB + wPend);

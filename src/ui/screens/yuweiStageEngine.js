@@ -293,8 +293,8 @@ export function createYuweiStageEngine({
       const n = { x: clamp((x / W) * 2 - 1, -1, 1), y: clamp((y / H) * 2 - 1, -1, 1) };
       if (kind === "move") { rig.pointer(n); return; }
       if (type !== "mouse") { rig.pointer(n); gazeResetAt = time + TOUCH_GAZE_HOLD; }
-      rig.click(); // 全身重心轻沉：肩背下坐、软组织与挂坠跟着荡
       if (Math.hypot(x - HEAD_HIT.c[0], y - HEAD_HIT.c[1]) < HEAD_HIT.r) rig.triggerBlink();
+      else rig.click();
     },
     /** 指针离开窗口：视线与视差缓回正前方 */
     leave() { if (rig && !S.disposed) rig.pointer(null); },
