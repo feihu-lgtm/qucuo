@@ -35,10 +35,13 @@ export function applyResult(ctx, result, { turn, feature, background = false } =
   }
 }
 
+const potLast = (changes) => Object.entries(changes || {}).sort(([a], [b]) => (a === "pot") - (b === "pot"));
+
 function writeResult(ctx, result, trace) {
   if (result.squareOps?.length) ctx.applySquareOps?.(result.squareOps);
 
-  for (const [key, value] of Object.entries(result.changes || {})) {
+  // pot 排在最后写：潜能折算（gameStore.setPot）要读到本批已写入的最新 char
+  for (const [key, value] of potLast(result.changes)) {
     if (key === "varTree") {
       if (typeof ctx.setVarTree !== "function") {
         throw new Error("Feature result changes.varTree requires ctx.setVarTree");

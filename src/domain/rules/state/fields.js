@@ -227,6 +227,7 @@ export const FIELDS = Object.freeze({
   "varTree.世界.副本占用.**": { label: "副本人物占用锁", ai: false },
   "varTree.世界.旁白.**": { label: "旁白个人线", ai: false },
   "varTree.世界.好感日增.**": { label: "好感日增账本", ai: false },
+  "varTree.世界.练功日志.**": { label: "十八功练功日志（每日硬顶与打坐次数）", ai: false },
   "varTree.世界.马厩.**": { label: "马厩坐骑", ai: false },
   "varTree.世界.天烹录.**": { label: "三江天烹录归属账本", ai: false },
   "varTree.世界.盛事.**": { label: "盛事仪程（喜事成亲等）", ai: false },

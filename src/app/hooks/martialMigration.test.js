@@ -106,3 +106,37 @@ describe("卡片创角重迁移语义（Review BUG：曾残留预设底子）", 
     expect(src).toContain("next.martialDims = migrateMartialDims(next)");
   });
 });
+
+describe("martialV2 读槽迁移（A3：skills、varTree、pot 取 snap 顶层）", () => {
+  it("开开关读老槽：十八功 v2 齐备、旧外功按已学武学继承、旧潜能一次性折算且 pot 归零", async () => {
+    const { setMartialV2 } = await import("../../domain/rules/combat/martialScale.js");
+    setMartialV2(true);
+    try {
+      const full = buildInitialGameState(null, 42);
+      const legacyChar = { ...full.char, neigong: 30, waigong: 50, hp: [120, 200] };
+      delete legacyChar.martialDims;
+      const skills = [{ id: "kf_hf_duanshui", name: "断水刀", type: "招式", stage: "入门" }];
+      const snap = { ...full, char: legacyChar, skills, pot: 40, preset: full.preset, claimedMilestones: [...(full.claimedMilestones ?? [])] };
+      useTestHook().applySnapshot(snap);
+      const s = gameStore.getState();
+      expect(s.char.martialDims.version).toBe(2);
+      expect(s.char.martialDims.arts.刀法).toBeGreaterThanOrEqual(50);
+      expect(s.char.martialDims.arts.剑法).toBeLessThan(50);
+      expect(s.char.martialDims.dims.内功).toBeGreaterThan(30);
+      expect(s.pot).toBe(0);
+      // 折算抬了内功，气血上限按比例同升
+      expect(s.char.hp[0] / s.char.hp[1]).toBeCloseTo(120 / 200, 2);
+      const again = { ...snap, char: s.char, skills: s.skills, pot: 0 };
+      useTestHook().applySnapshot(again);
+      expect(gameStore.getState().char.martialDims).toEqual(s.char.martialDims);
+    } finally {
+      setMartialV2(false);
+    }
+  });
+  it("useAutosave 源码锁：迁移必传顶层 snap.skills 与 snap.varTree，pot 原样写", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./useAutosave.js", import.meta.url), "utf8");
+    expect(src).toContain("varTree: snap.varTree, skills: snap.skills, pot: snap.pot");
+    expect(src).toContain("{ raw: true }");
+  });
+});

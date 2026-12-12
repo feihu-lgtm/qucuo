@@ -1,4 +1,6 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { martialV2On } from "../combat/martialScale.js";
+import { shiftSpecialV2 } from "../combat/martialPractice.js";
 import { advanceQuestStages, createQuestProgress } from "../quests/questEngine.js";
 import { nextStageHintLine } from "../quests/stageBrief.js";
 
@@ -397,9 +399,11 @@ export function materializeFacts(state, facts, compiledWarrants) {
           break;
         }
         const delta = fact.delta ?? (fact.direction === "down" ? -1 : 1);
-        const cur = char.special[fact.attr] ?? 5;
-        const next = Math.max(0, Math.min(10, cur + delta));
-        char.special[fact.attr] = next;
+        // martialV2：后天四项改抬/降主基本功到目标档门槛并派生同步，先天三项照旧加减
+        const shifted = martialV2On() ? shiftSpecialV2(char, fact.attr, delta) : null;
+        const cur = shifted ? shifted.cur : char.special[fact.attr] ?? 5;
+        const next = shifted ? shifted.next : Math.max(0, Math.min(10, cur + delta));
+        if (shifted) char = shifted.char; else char.special[fact.attr] = next;
         charDirty = true;
         if (fact.milestoneKey) { claimed.add(fact.milestoneKey); claimedDirty = true; }
         logs.push({ t: "stat", text: `  ${fact.attr} ${cur}→${next}` });
