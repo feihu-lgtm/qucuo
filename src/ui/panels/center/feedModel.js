@@ -65,14 +65,15 @@ export function rumorLine(entries = []) {
   return parts.length ? `〔风闻〕${parts.join("；")}。` : "";
 }
 
-// memoryInline：账在主栏（批语钮非「卷」档，默认）时，记忆账与数值账一起合进这一回合的「账」行；
-// 「卷」档时记忆账收进卷宗，主栏只落一行风闻摘要。
+// memoryInline：账在主栏（批语钮非「卷」档，默认）时，心账与数值账一起合进这一回合的「账」行；
+// 知情账不论档位都只落风闻摘要（玩家不全知）；「卷」档时记忆账全收进卷宗，主栏只落一行风闻摘要。
 export function groupReplies(replies, { memoryInline = false } = {}) {
   const units = [];
   const rumors = [];
   for (const entry of replies || []) {
     if (isMemoryLedgerEntry(entry)) {
-      if (!memoryInline) { rumors.push(entry); continue; }
+      // 知情账（某某知道了某事）玩家本不该知道：哪一档都只落一行风闻摘要，明细在卷宗；心账照档位走
+      if (!memoryInline || entry.memory === "know") { rumors.push(entry); continue; }
       const last = units[units.length - 1];
       if (last?.kind === "ledger") last.entries.push(entry);
       else units.push({ kind: "ledger", entries: [entry] });

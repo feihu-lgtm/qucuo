@@ -20,7 +20,6 @@ import { getPresentNpcs } from "../../domain/rules/state/fields.js";
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
 import { captureSnapshot, playTurn } from "../../engine/playTurn.js";
-import { formatRoadOptionsLine } from "../../domain/rules/livingWorld/roadEvents.js";
 import { resolveIntent } from "../../engine/turn/resolveIntent.js";
 import { createTurnContext } from "../../engine/turn/turnContext.js";
 import { executeJudgeRoutes } from "./judgeRoutes.js";
@@ -267,12 +266,7 @@ export function useTurn({
       setWaitSecs(0);
       return { ok: true, stale: false, narrated: false, turnRefused: true };
     }
-    // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
-    // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
-    if (result.ok && resolved.plan?.roadRoll) {
-      const line = formatRoadOptionsLine(resolved.plan.roadRoll);
-      if (line) addLog([{ t: "sys", text: line }]);
-    }
+    // 路遇可行之事只在底栏按钮条出（带检定属性与成功率），正文不再重印一遍。
     if (!result.ok) {
       // 主栏只落一句话（同因连续失败合并计数）；分类、建议与脱敏后的原文进全流程追踪，
       // 卷宗按 tid 取出来展开看。状态已整体回滚，这一点由「本轮未计入」交代。

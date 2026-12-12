@@ -202,9 +202,9 @@ export function settleRoadEventChoice({ roll, optionKey, state, rng = Math.rando
   const option = roll.options?.find((o) => o.key === optionKey);
   const verdict = outcome.success == null
     ? `你就此别过「${option?.label || "离开"}」，这段路遇翻篇了。`
-    : outcome.success
-      ? `路遇结算：${option?.label || ""}——检定成功。`
-      : `路遇结算：${option?.label || ""}——检定失败。`;
+    : option?.check
+      ? `${option?.label || ""}：${option.check}检定${outcome.success ? "过了" : "没过"}。`
+      : `${option?.label || ""}：${outcome.success ? "办成了" : "没办成"}。`;
   const logs = [{ t: "sys", text: `  ${verdict}` },
     ...(dropped ? [{ t: "sys", text: "  囊中羞涩，这笔交易终究没能谈成。" }] : []),
     ...(matResult?.logs || []).map((l) => (l?.text ? l : { t: "sys", text: String(l) }))];

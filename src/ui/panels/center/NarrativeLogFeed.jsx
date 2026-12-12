@@ -145,7 +145,8 @@ export default function NarrativeLogFeed({
 }) {
   const fullLog = useGameStore(s => s?.log) || EMPTY_LOG;
   // 三栏接管时正文旁另有一条日志（如起灶时的苏唐栏）：那个频道的条目只在旁栏出，主叙事不重复
-  const log = useMemo(() => (excludeChannel ? fullLog.filter((e) => e?.channel !== excludeChannel) : fullLog), [fullLog, excludeChannel]);
+  // dev 行（规则层的开发诊断，如「⛔ 事实 xxx：传闻钩落空」）不给玩家看，只在调试台与全流程追踪里查
+  const log = useMemo(() => fullLog.filter((e) => !e?.dev && (!excludeChannel || e?.channel !== excludeChannel)), [fullLog, excludeChannel]);
   const roundNotes = useGameStore(s => s?.roundNotes);
   const annoteMode = useSessionUi(s => s?.annoteMode || "brief");
   const room = useGameStore(s => s?.room);

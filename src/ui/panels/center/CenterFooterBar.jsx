@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import GroundItemStrip from "../../components/GroundItemStrip.jsx";
 import StreetCrimeCard from "../../components/StreetCrimeCard.jsx";
+import RoadEventBar from "../../components/RoadEventBar.jsx";
 import RendezvousAgendaCard from "../../components/RendezvousAgendaCard.jsx";
 import IntimateTicketBar from "../../components/IntimateTicketBar.jsx";
 import { Icon } from "../../primitives/index.js";
@@ -133,6 +134,9 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
           </div>
         </div>
       )}
+
+      {/* 路遇可行之事：底栏一行，紧贴其他抉择（原在中栏顶上，正文末尾还重印一遍） */}
+      <RoadEventBar onChoose={(label) => turn.act(label)} />
 
       {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length) && (
         <div className="footer-action-bar">

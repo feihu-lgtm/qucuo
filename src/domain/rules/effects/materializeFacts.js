@@ -169,7 +169,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         let item = lookupCompiled(compiledWarrants, fact);
         if (!item) {
           // 保守不丢事实：编译缺失时按事实字段拼白档兜底物
-          if (!fact.itemName) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id} 无物可授（缺编译产物与物名）` }); break; }
+          if (!fact.itemName) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id} 无物可授（缺编译产物与物名）` }); break; }
           // id 幂等维度取 fact.id：同一事实重复出现时 mint 结果一致被去重；
           // 两件独立奖励（不同 factId）同名同回合也自然分叉
           const seq = fact.id || factIndex;
@@ -221,7 +221,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 2. TRANSFER_ITEM：三池间原子增删 ──
       case "TRANSFER_ITEM": {
         const loc = locateItem({ ...state, inv, room }, fact.itemId, fact.itemName);
-        if (!loc) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：找不到器物 ${fact.itemName || fact.itemId}` }); break; }
+        if (!loc) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：找不到器物 ${fact.itemName || fact.itemId}` }); break; }
         // WO-16F-F4a：字符串条目规范化成对象再入目标池（目录属性并入）——
         // 直接展开字符串会得到数字键残骸 {0:'半',1:'袋',...}。
         const moving = typeof loc.item === "string"
@@ -276,7 +276,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 3. REFORGE_ITEM：原地升阶 + 重算数值 + 新词条 + 器史 ──
       case "REFORGE_ITEM": {
         const loc = locateItem({ ...state, inv, room }, fact.itemId, fact.itemName);
-        if (!loc) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：找不到可重铸之器 ${fact.itemName || fact.itemId}` }); break; }
+        if (!loc) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：找不到可重铸之器 ${fact.itemName || fact.itemId}` }); break; }
         const pool = loc.pool === "inv" ? inv : loc.pool === "ground" ? room.items : room.npcs[loc.npcIndex].carriedItems;
         const old = pool[loc.index];
         const nextQuality = qualityStepUp(old.quality);
@@ -322,7 +322,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         }
         let skill = lookupCompiled(compiledWarrants, fact);
         if (!skill) {
-          if (!fact.skillName) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id} 无武学可授（缺编译产物与武学名）` }); break; }
+          if (!fact.skillName) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id} 无武学可授（缺编译产物与武学名）` }); break; }
           skill = { id: `kf_fallback_${fact.id || "x"}`, name: fact.skillName, type: "外功", quality: fact.quality || "白", level: 1, exp: 0, maxExp: 100, stage: "入门", active: false, source: "奇遇" };
         }
         if (skills.some((s) => s.id === skill.id || s.name === skill.name)) break; // 已习得：幂等跳过
@@ -775,7 +775,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       case "COLLAPSE_CONTAINER": {
         const place = fact.place || "佚名之地";
         const name = fact.containerName || "";
-        if (!name) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：坍缩无容器名` }); break; }
+        if (!name) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：坍缩无容器名` }); break; }
         patches.push({
           op: "merge", path: ["varTree", "世界", "容器", place, name],
           value: (prev) => ({ ...(prev && typeof prev === "object" ? prev : {}), collapsed: true, turn }),
@@ -796,7 +796,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           patches.push({ op: "merge", path: ["varTree", "世界", "场景", sceneKey, k], value: merged, factId: fact.id });
         }
         if (!Object.keys(updates).length) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：场景改写无内容` });
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：场景改写无内容` });
         }
         break;
       }
@@ -806,7 +806,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ±10 单回合限幅与对头联动扣分全在 applyFactionRep 内部（边界钳制走既有口径）。
       case "FACTION_REP": {
         if (!fact.faction || !Number.isFinite(fact.delta) || !fact.delta) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：声誉无势力或无增量` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：声誉无势力或无增量` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree"],
@@ -820,7 +820,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 14. FACTION_TENSION：势力张力 → adjustTension（0-100 钳制、回基线即删）──
       case "FACTION_TENSION": {
         if (!fact.a || !fact.b || !Number.isFinite(fact.delta) || !fact.delta) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：张力无对子或无增量` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：张力无对子或无增量` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree", "世界", "tension"],
@@ -836,7 +836,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // （worldPulse 挂载时同口径）。同卡已在不重复挂——幂等。
       case "ADD_SITUATION": {
         if (!fact.situation || !fact.district) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
         }
         const day = Math.floor(turn / 24) + 1;
         const duration = Number.isFinite(fact.durationDays) ? fact.durationDays : (situationDecl(fact.situation)?.durationDays || 3);
@@ -857,7 +857,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       }
       case "CLEAR_SITUATION": {
         if (!fact.situation || !fact.district) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree", "世界", "据点局势"],
@@ -879,7 +879,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // 映射表数据驱动，新触发词只扩表。无卡可化解时静默幂等。
       case "SITUATION_TRIGGER": {
         if (!fact.trigger || !fact.district) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：触发词或据点缺失` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：触发词或据点缺失` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree", "世界", "据点局势"],
@@ -899,7 +899,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 17. COMPANION_CANDIDATE：合法冒险者 imported 入房 + 钉初始好感 ──
       // 人已在房不重复注入（幂等）；初始好感只在无既有好感账时钉——已有交情不覆盖。
       case "COMPANION_CANDIDATE": {
-        if (!fact.npc) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：候选无名字` }); break; }
+        if (!fact.npc) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：候选无名字` }); break; }
         const exists = (room?.npcs || []).some((n) => n?.name === fact.npc);
         if (!exists && room) {
           const cast = fact.cast && typeof fact.cast === "object" ? fact.cast : {};
@@ -933,7 +933,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         const names = (Array.isArray(fact.mentionedNewNpcs) ? fact.mentionedNewNpcs : [])
           .map((n) => (typeof n === "string" ? n.trim() : "")).filter(Boolean);
         if (!names.length) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：传闻钩落空——本回合尾章未见新具名人物` });
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：传闻钩落空——本回合尾章未见新具名人物` });
           break;
         }
         patches.push({
