@@ -2,9 +2,11 @@
 // 图鉴里的饰品都写好了 sixDim/effect；这里兜的是图鉴外的——开局的赌石邀帖、任务奖励里内联的信物、
 // 说书人现写进场景的随身物与地上物。没有任何字段的饰品，按名字里的字眼挑一维、按品阶给点数，
 // 确定性（同名同档永远同一结果），只补缺不覆盖已有字段。
-// 点数口径取自图鉴饰品的实际均值：白绿 1、蓝 2、紫 3、橙 4、红 5（只带六维、不带特效的那部分）。
+// 点数按饰品自己的六档（被服薜荔、芰荷为衣、纫兰为佩、吴戈犀甲、长铗陆离、高冠切云）走，
+// 取自图鉴饰品各档的实际均值（只带六维、不带特效的那部分）：第一二档 1 点，往上每档加 1，第六档 5 点。
+import { tierOfQuality } from "./tierNames.js";
 
-export const ACCESSORY_POINTS = Object.freeze({ 白: 1, 绿: 1, 蓝: 2, 紫: 3, 橙: 4, 红: 5 });
+export const ACCESSORY_POINTS_BY_TIER = Object.freeze([1, 1, 2, 3, 4, 5]);
 
 // 个别有来历的物件钦定一维：赌石邀帖是温掌柜请你去料场看开石的帖子，揣着它，赌石场里运道顺些。
 const NAMED = Object.freeze({
@@ -37,9 +39,9 @@ export function hasAccessoryFields(item) {
 }
 
 /** 按名字与品阶给一份兜底六维（确定性） */
-export function fallbackAccessorySixDim(name, quality = "白") {
+export function fallbackAccessorySixDim(name, quality) {
   if (NAMED[name]) return { ...NAMED[name] };
-  const points = ACCESSORY_POINTS[quality] ?? 1;
+  const points = ACCESSORY_POINTS_BY_TIER[tierOfQuality(quality)] ?? 1;
   const hit = KEYWORD_STATS.find(([re]) => re.test(String(name || "")));
   const stat = hit ? hit[1] : SIX[hashOf(name) % SIX.length];
   return { [stat]: points };
