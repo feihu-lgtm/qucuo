@@ -7,6 +7,7 @@ import { makeBuffFlag, mergeCombatBuff } from "../../utils/buffSystem.js";
 import { isGroundItemHere } from "../../domain/rules/map/groundScope.js";
 import { recipeForScrollItem } from "../../domain/rules/economy/cooking.js";
 import { cookLedgerOf } from "../../domain/rules/economy/cookArt.js";
+import { ensureAccessoryFields } from "../../domain/data/items/accessoryFields.js";
 
 function itemNameOf(item) {
   return typeof item === "object" ? item?.name : item;
@@ -111,7 +112,7 @@ export function pickGroundItem(state, item, { tallyTime = state.time } = {}) {
         if (!next.世界) next.世界 = { 威望: 0 };
         return applyWrite({ varTree: next }, set("世界.起居注", tallyAdd(next.世界.起居注, "pickGround", tallyTime))).state.varTree;
       },
-      inv: updateField("inv", (previous) => set("inv", [...previous, groundItem])),
+      inv: updateField("inv", (previous) => set("inv", [...previous, ensureAccessoryFields(groundItem)])),
       room: (previous) => {
         const items = [...(previous.items || [])];
         const index = items.findIndex((entry) => here(entry) && matches(entry));
@@ -121,5 +122,7 @@ export function pickGroundItem(state, item, { tallyTime = state.time } = {}) {
       time: updateField("time", add("time", 1)),
     },
     logs: [{ t: "item", text: `  ✓ 你拾起「${itemName}」，收入囊中。` }],
+    // 拾到的是兵器、护具、饰物：交给 app 层请说书人补一段怎么拾到的（见 groundPickupNarration.js）
+    picked: typeof groundItem === "object" ? ensureAccessoryFields(groundItem) : null,
   };
 }

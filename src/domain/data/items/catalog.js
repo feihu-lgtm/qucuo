@@ -1,6 +1,7 @@
 import "../../rules/content/loadDefaultContent.js";
 import { getContent } from "../../rules/content/registry.js";
 import { ITEM_CATEGORY, statsForQuality, priceForQuality } from "../../rules/economy/equipment.js";
+import { ensureAccessoryFields } from "./accessoryFields.js";
 // ============================================================================
 // 曲措乡·百物录 —— 具名物品库（catalog）
 // ============================================================================
@@ -324,13 +325,13 @@ function isEmptyDict(v) {
 export function backfillItemFromCatalog(item) {
   if (!item || typeof item !== "object" || !item.name) return item;
   // noCatalog 盾：判官条件券新铸的拾取物按 warrant 锁定数值出生，撞图鉴名也不补
-  if (item.noCatalog) return item;
+  if (item.noCatalog) return ensureAccessoryFields(item);
   const entry = CATALOG_INDEX[item.name];
-  if (!entry) return item;
+  if (!entry) return ensureAccessoryFields(item);
   const patch = {};
   if (entry.sixDim && isEmptyDict(item.sixDim)) patch.sixDim = { ...entry.sixDim };
   if (entry.effect && isEmptyDict(item.effect)) patch.effect = { ...entry.effect };
-  return Object.keys(patch).length ? { ...item, ...patch } : item;
+  return ensureAccessoryFields(Object.keys(patch).length ? { ...item, ...patch } : item);
 }
 
 // 供读档时整袋子过一遍（老存档恢复 + 手动读档两处入口都要调，见 MudRPG.jsx）。
