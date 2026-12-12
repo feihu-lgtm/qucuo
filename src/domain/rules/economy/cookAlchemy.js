@@ -106,11 +106,11 @@ export function poisonControlOf({ special = {}, ledger, techniqueId }) {
 
 export function judgeFreestyleCook({
   special = {}, ledger = null, techniqueId = "炖", cookware = null,
-  items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0,
+  items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0, martialDims = null, practiceKeys = null,
 } = {}) {
   // synergyBonus（包浆/奇书配合加成）必须落进 parts 与 total——调用方 scoreInput 传了
   // 而此处吞掉会让菜账存「加分总分+没加分五维」的假账（Review 0002）。
-  const score = cookScore({ special, ledger, techniqueId, cookware, items, recipe, flavorId, day, synergyBonus });
+  const score = cookScore({ special, ledger, techniqueId, cookware, items, recipe, flavorId, day, synergyBonus, martialDims, practiceKeys });
   const tech = techniqueId;
   const flavorsUsed = flavorId ? [FLAVORS.find((f) => f.id === flavorId)?.name].filter(Boolean) : [];
   const allTaste = items.flatMap((it) => (it?.tags || []).filter((t) => TREASURE_TEMPLATES.some((tp) => tp.tasteTags.includes(t))));

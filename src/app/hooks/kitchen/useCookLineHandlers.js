@@ -21,6 +21,8 @@ import {
 } from "../../../domain/rules/kitchen/cookFire.js";
 import { cookFirePlan } from "../../../store/kitchen/cookPanelView.js";
 import { DISH_TIERS } from "../../../domain/data/items/tierNames.js";
+import { cookDimsOf, techniquePracticeKeys } from "../../../domain/rules/kitchen/kitchenMartial.js";
+import { INTAKE_NOTE_MAX, intakePracticeKeys, judgeKitchenIntake, kitchenIntakeFeed } from "../../../domain/rules/kitchen/kitchenIntake.js";
 import "../../../domain/rules/prompt/calls/cookCalls.js";
 
 const webAi = createWebAi();
@@ -47,6 +49,20 @@ export function withDishGlow(changes, seq, glow) {
 
 const logTo = (addLog) => addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
 const roomKeyOf = (s) => `${s?.room?.name || ""}|${s?.innerRoomName ?? ""}`;
+
+// PR C3 厨艺前哨：十八功开启、判官管线开着、玩家写了做法备注才问小模型；失败或没写一律退回技法映射 + 内功
+async function intakeOf({ state, plan, note, ai, apiCfg, epoch }) {
+  if (!cookDimsOf(state.char)) return null;
+  const base = techniquePracticeKeys(plan.args.techniqueId);
+  if (!note || apiCfg?.judgePipelineEnabled === false) return { keys: base, verdict: null };
+  const feed = kitchenIntakeFeed({
+    materials: plan.args.materials, technique: plan.args.techniqueId, cookware: plan.potName,
+    flavor: plan.flavorName, recipe: plan.recipeName || "", note,
+  });
+  const res = await withAI("kitchen.intake", { feed }, { ai, apiCfg, isStale: () => isGameEpochStale(epoch), throwOnError: false });
+  const verdict = res?.ok ? judgeKitchenIntake(res.data, { note: feed.note }) : null;
+  return { keys: verdict ? intakePracticeKeys(base, verdict) : base, verdict };
+}
 
 // 最终入库：菜名定了以后按菜名散列份数，再用最新状态与最新库房做一次 cookDish
 // 野炊（plan.camp）改走 campCookDish：它自带出锅事实行，不再另加出锅行
@@ -92,7 +108,7 @@ function settleCook(state, plan, dishName) {
 export async function narrateCookFire({
   draft, addLog, captureUndo, ai = webAi, apiCfg = sessionUiStore.getState().apiCfg, narrateOverride,
 } = {}) {
-  const plan = cookFirePlan(gameStore.getState(), draft);
+  let plan = cookFirePlan(gameStore.getState(), draft);
   if (!plan.ok) return { ok: false, refuse: plan.refuse };
   if (firing) return { ok: false, refuse: "灶上这一锅还没出锅。" };
   firing = true;
@@ -113,12 +129,24 @@ export async function narrateCookFire({
         return res.refuse ? { changes: {} } : { changes: res.changes };
       },
       narrate: async () => {
-        log([{ t: "sys", text: cookPracticeLine({ techniqueId: plan.args.techniqueId, synergy: plan.synergy, base: plan.base }) }]);
+        const note = String(draft?.intent || "").trim().slice(0, INTAKE_NOTE_MAX);
+        const intake = await intakeOf({ state: gameStore.getState(), plan, note, ai, apiCfg, epoch });
+        if (intake) {
+          // 前哨回来后先复验存档与房间，再按合并后的练功键重算预裁（外功评分与仙品判定随之对齐）
+          if (isGameEpochStale(epoch) || roomKeyOf(gameStore.getState()) !== roomKey) return { drop: true };
+          const replanned = cookFirePlan(gameStore.getState(), draft, { practiceKeys: intake.keys });
+          if (!replanned.ok) return { drop: true };
+          plan = replanned;
+        }
+        const gongKeys = intake ? Object.keys(intake.keys) : null;
+        log([{ t: "sys", text: cookPracticeLine({ techniqueId: plan.args.techniqueId, synergy: plan.synergy, base: plan.base, gongKeys }) }]);
+        const method = intake?.verdict?.method;
         const beat = {
           place: plan.placeLabel, materials: plan.materialsLabel, technique: plan.args.techniqueId, cookware: plan.potName,
           flavor: plan.flavorName, dishName: plan.recipeName, recipeNames: plan.recipeNames, suTang: plan.suTang,
-          diners: plan.diners.join("、"), intent: String(draft?.intent || "").trim().slice(0, 80), glowAsk: plan.base >= XIAN_MIN,
-          facts: `主角在${plan.placeLabel || "灶前"}用${plan.potName}以「${plan.args.techniqueId}」做菜，下料${plan.materialsLabel}。`,
+          diners: plan.diners.join("、"), intent: note, glowAsk: plan.base >= XIAN_MIN,
+          facts: `主角在${plan.placeLabel || "灶前"}用${plan.potName}以「${plan.args.techniqueId}」做菜，下料${plan.materialsLabel}。`
+            + (method ? `做法：${method}。` : "") + (gongKeys ? `这一锅练到${gongKeys.join("、")}。` : ""),
         };
         const out = narrateOverride
           ? await narrateOverride(beat)

@@ -86,9 +86,12 @@ export function cookArtsUsed(techniqueId) {
 }
 
 /** 开火后主栏第一行系统事实：用到哪几门手艺、食材配合、基础分 */
-export function cookPracticeLine({ techniqueId, synergy, base }) {
+// gongKeys（PR C3）：十八功开启后改报这一锅练到的十八功（技法映射 + 厨艺前哨合并后），纯事实行
+export function cookPracticeLine({ techniqueId, synergy, base, gongKeys = null }) {
+  const tail = `食材配合 ${Math.round(Number(synergy) || 0)}，基础分 ${Math.round(Number(base) || 0)}。`;
+  if (Array.isArray(gongKeys) && gongKeys.length) return `  这一锅练到${gongKeys.join("、")}，${tail}`;
   const arts = cookArtsUsed(techniqueId).join("、");
-  return `  这一锅用到${arts}（厨中十一艺），食材配合 ${Math.round(Number(synergy) || 0)}，基础分 ${Math.round(Number(base) || 0)}。`;
+  return `  这一锅用到${arts}（厨中十一艺），${tail}`;
 }
 
 /** 出锅系统事实：菜名、入库份数；stacked 为真写叠份 */

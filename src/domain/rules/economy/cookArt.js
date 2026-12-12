@@ -9,6 +9,7 @@ import { freshnessOf, pouchZoneOf } from "./pouch.js";
 import { CULINARY_ART_KEYS, techniqueArtKeys } from "../kitchen/culinaryArts.js";
 import { aggregateCulinaryArtCookMods, readManuals } from "../kitchen/culinaryManuals.js";
 import { DISH_TIERS } from "../../data/items/tierNames.js";
+import { cookPartsV2 } from "../kitchen/kitchenMartial.js";
 
 export const POT_DAILY_CAP = 15;
 export const POT_PER_DISH = [3, 5];
@@ -97,7 +98,8 @@ export function judgeFlavor(flavorId, materials, ledger) {
 // ── 五项加权评分 ────────────────────────────────────────────────────────
 // 外功：体魄、身法（各 0–10）折百，再加这门技法的熟练（每用一次 +2）；内功：根骨、悟性折百。
 // 食材配合：成谱 +20、调出味型 +10、鱼釜配鱼料 +鱼类配合度；不新鲜每样 −15、馊了每样 −30。
-export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0 }) {
+// martialDims（PR C1）：传入 v2 十八功时外功/内功两项直接读十八功，不再读十一艺或七维；practiceKeys 为前哨合并后的练功键
+export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0, martialDims = null, practiceKeys = null }) {
   const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
   const uses = ledger?.techUses?.[techniqueId] || 0;
   // COOK-12 厨艺功法修正（账本里没学过功法时全为空，评分逐分不变）
@@ -107,7 +109,9 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
   // 旧档无十一艺（ledger.arts 为 null）逐分回落原七维算法——迁移前存档评分逐字不变。
   const arts = ledger?.arts && typeof ledger.arts === "object" ? ledger.arts : null;
   let external, internal;
-  if (arts) {
+  if (martialDims) {
+    ({ external, internal } = cookPartsV2(martialDims, techniqueId, uses, practiceKeys));
+  } else if (arts) {
     // 技法无对口外艺（炖蒸一类纯内功活）时取全部外艺均值——否则外功归零断崖（Review 修）
     let keys = techniqueArtKeys(techniqueId).filter((k) => k !== "内功");
     if (!keys.length) keys = CULINARY_ART_KEYS.filter((k) => k !== "内功");

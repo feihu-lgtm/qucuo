@@ -11,6 +11,7 @@ import { terroirSynergyBonus } from "../economy/terroirResonance.js";
 import { dayOfTime } from "../economy/pouch.js";
 import { consumeBackpackThenPantry } from "./kitchenPantry.js";
 import { DISH_STORE_CAP, normalizeDishEntry, readStove } from "./qizaoLedger.js";
+import { cookDimsOf, practiceFromDish, techniquePracticeKeys, withDishPractice } from "./kitchenMartial.js";
 
 export const DISH_USES = Object.freeze(["store", "eat", "gift", "pack"]);
 export const GIFT_DISH_FAVOR = 4; // 赠人成事：人情 +4（确定性，与见义勇为小礼同量级）
@@ -33,12 +34,13 @@ export function consumeMaterials(inv, materials = []) {
 }
 
 // 评分链：venue.cookScoreBasis 同口径三段 synergyBonus + 合一地板后总分
-export function dishScoreInput(state, { ledger, techniqueId, cookware, usedItems, recipe, flavorId }) {
+export function dishScoreInput(state, { ledger, techniqueId, cookware, usedItems, recipe, flavorId, practiceKeys = null }) {
   const day = dayOfTime(state.time);
   const patina = patinaEffectOf(ledger, cookware?.name);
   const synergyBonus = (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state) + terroirSynergyBonus(state.varTree, usedItems);
   const score = cookScore({
     special: state.char?.special, ledger, techniqueId, cookware, items: usedItems, recipe, flavorId, day, synergyBonus,
+    martialDims: cookDimsOf(state.char), practiceKeys, // PR C1：开关开时外功/内功读十八功
   });
   const unityFloor = tomeUnityScoreFloor(state, usedItems);
   const effectiveTotal = unityFloor && score.total < unityFloor ? unityFloor : score.total;
@@ -112,7 +114,7 @@ const withFavor = (name, delta) => (prev) => {
 export function cookDish(state, {
   materials = [], techniqueId = "炖", cookware = null, flavorId: flavorIdArg = null,
   dishName = null, portions = 1, by = "玩家", use = "store", target = null,
-  district = null, inner = null, pantry = null,
+  district = null, inner = null, pantry = null, practiceKeys: practiceKeysArg = null,
 } = {}) {
   if (!Array.isArray(materials) || materials.length === 0) return { refuse: "没下料，巧妇难为。" };
   if (!DISH_USES.includes(use)) return { refuse: `不知什么叫「${use}」。` };
@@ -132,7 +134,10 @@ export function cookDish(state, {
   const materialNames = materials.map((m) => itemName(m) || m);
   const recipe = matchRecipe(materialNames, techniqueId, ledger.unlockedRecipes || []);
   const flavorId = judgeFlavor(flavorIdArg, materialNames, ledger);
-  const { score, effectiveTotal, patina, day } = dishScoreInput(state, { ledger, techniqueId, cookware: pot, usedItems: consumed.usedItems, recipe, flavorId });
+  // PR C1：十八功练功键 = 技法映射 + 前哨判出的功法（同键取大）；开关关时为 null
+  const md = cookDimsOf(state.char);
+  const practiceKeys = md ? (practiceKeysArg || techniquePracticeKeys(techniqueId)) : null;
+  const { score, effectiveTotal, patina, day } = dishScoreInput(state, { ledger, techniqueId, cookware: pot, usedItems: consumed.usedItems, recipe, flavorId, practiceKeys });
 
   // 菜名：显式给名 > 命中菜谱名 > 技法+主料合成
   const name = dishName || recipe?.name || `${techniqueId}${materialNames[0] || "杂烩"}`;
@@ -155,6 +160,9 @@ export function cookDish(state, {
 
   // 四用法分派
   const logs = [];
+  // 出菜练功：一锅单次落账（份数另算的二次 cookDish 只取最后那次结果落账，不双记）
+  const practiced = md ? practiceFromDish(state, techniqueId, practiceKeys) : null;
+  const baseChar = practiced?.char ?? state.char;
   let dishStoreOps = null;
   let packed = null;
   let hpDelta = 0;
@@ -183,12 +191,14 @@ export function cookDish(state, {
     inv: packed ? [...consumed.nextInventory, ...packed] : consumed.nextInventory,
   };
   if (hpDelta) {
-    const maxHp = state.char?.hp?.[1] ?? 100;
-    const cur = Array.isArray(state.char?.hp) ? state.char.hp[0] : maxHp;
-    changes.char = { ...(state.char || {}), hp: [clamp(cur + hpDelta, 0, maxHp), maxHp] };
+    const maxHp = baseChar?.hp?.[1] ?? 100;
+    const cur = Array.isArray(baseChar?.hp) ? baseChar.hp[0] : maxHp;
+    changes.char = { ...(baseChar || {}), hp: [clamp(cur + hpDelta, 0, maxHp), maxHp] };
   }
+  if (practiced) logs.push(...practiced.logs);
   return {
-    changes,
+    changes: practiced ? withDishPractice(changes, practiced, state.skills) : changes,
+    practiceKeys,
     dish: entry,
     score,
     effectiveTotal,

@@ -1,5 +1,7 @@
 // 起灶统一 · 线 5（W2-3）副厨小吃与苏唐全包处理器（独立 hook，合并进 useKitchenLineHandlers）。
 // 铁律：只调既有 suTangRules.js 纯函数算账，经 applyResult(featureCtx(), ...) 落账，失败零状态变化。
+import { cookDimsOf, kitchenArtToGong } from "../../../domain/rules/kitchen/kitchenMartial.js";
+import { applyPractice } from "../../../domain/rules/combat/martialPractice.js";
 import { useCallback, useMemo, useRef } from "react";
 import { featureCtx } from "../../runtime/gameRuntime.js";
 import { gameStore } from "../../../store/gameStore.js";
@@ -182,6 +184,17 @@ export function useSnackLineHandlers() {
             ? `厨中「${res.artKey}」已满 ${res.before}，不必再由苏唐指点。`
             : (FULL_SERVICE_REFUSE[res.reason] || "苏唐指点外功未成。");
         applyResult(featureCtx(), { logs: [{ t: "sys", channel: SUTANG_CHANNEL, text: `  ${msg}` }] }, { feature: "kitchen.suTangFullServiceTrain" });
+        return;
+      }
+      // PR C1：十八功开启后苏唐指点直接落十八功（拜师式 milestone，不计日硬顶），不再写厨中十一艺
+      if (cookDimsOf(state.char)) {
+        const keys = kitchenArtToGong(res.artKey, res.gain);
+        const split = (pred) => Object.fromEntries(Object.entries(keys).filter(([k]) => pred(k)));
+        const practiced = applyPractice(state, { dims: split((k) => k === "内功" || k === "轻功"), arts: split((k) => k !== "内功" && k !== "轻功"), source: "苏唐指点", milestone: true });
+        applyResult(featureCtx(), {
+          changes: { time: (Number.isFinite(state.time) ? state.time : 0) + res.hours, char: practiced.char, ...(practiced.skills !== state.skills ? { skills: practiced.skills } : {}) },
+          logs: [{ t: "sys", channel: SUTANG_CHANNEL, text: `  苏唐在灶边指挥你演练「${res.artKey}」，耗 ${res.hours} 时辰。` }, ...practiced.logs],
+        }, { feature: "kitchen.suTangFullServiceTrain" });
         return;
       }
       const ledger = cookLedgerOf(state);
