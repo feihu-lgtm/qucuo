@@ -40,6 +40,7 @@ import { toggleEquip } from "../../domain/rules/economy/equipment.js";
 import { startTrace, step as traceStep, endTrace } from "../../infra/actionTrace.js";
 import { isNpcAngry, stealSuccessRate } from "../../domain/rules/combat/stealSystem.js";
 import { findPresentPerson } from "../../domain/rules/companion/presentPeople.js";
+import { narrateGroundPickup } from "./groundPickupNarration.js";
 
 export function useScreenHandlers({
   act, setActiveTarget, setInteractMode, setTalkTarget,
@@ -194,6 +195,8 @@ export function useScreenHandlers({
     if (!result.changes) return;
     captureUndo();
     applyResult(featureCtx(), result);
+    // 拾到兵器、护具、饰物：请说书人补一段怎么拾到的（失败只少正文）
+    if (result.picked) narrateGroundPickup(result.picked).catch(() => null);
   }, { feature: "items.pickGroundItem" }), [captureUndo]);
 
   // WO-16F-F2c：skipCaptureUndo 可选——判官链叙事后接续的交互不覆盖本回合撤销点。
