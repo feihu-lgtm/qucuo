@@ -10,6 +10,7 @@ import {
   YUWEI_W as W, YUWEI_H as H, YuweiRig, deformL0, deformL1, deformL2, deformL3, deformL4, deformP1,
 } from "./yuweiRigCore.js";
 import { createYuweiGL } from "./yuweiStageGL.js";
+import { loadImage, uploadMeshTexture } from "./meshTexture.js";
 
 export const YUWEI_DIR = "start-rig-yuwei/";
 export const MAX_DUST = 28;
@@ -181,16 +182,6 @@ export class DustField {
   maxCurrentSpeed() { return this.p.reduce((m, q) => Math.max(m, Math.hypot(q.vxNow, q.vyNow)), 0); }
 }
 
-export const loadImage = (src, signal) => new Promise((resolve, reject) => {
-  const img = new Image();
-  img.decoding = "async";
-  const abort = () => { img.src = ""; reject(Object.assign(new Error("aborted"), { name: "AbortError" })); };
-  if (signal) { if (signal.aborted) { abort(); return; } signal.addEventListener("abort", abort, { once: true }); }
-  img.onload = () => { if (signal) signal.removeEventListener("abort", abort); resolve(img); };
-  img.onerror = () => reject(new Error(`image failed: ${src}`));
-  img.src = src;
-});
-
 const HEAD_HIT = { c: [635, 255], r: 115 };
 
 /** host：舞台容器。画布每次新建、dispose 时移除——StrictMode 重挂或上下文丢失后不会拿到已 lose 的旧上下文 */
@@ -229,10 +220,11 @@ export function createYuweiStageEngine({
         const draft = buildGridMesh(layer);
         const keep = layer.step ? alphaCellMask(imgs[i], draft) : null;
         const m = keep ? buildGridMesh(layer, { keep }) : draft;
-        tex[layer.key] = gl.texture(imgs[i]);
+        const pair = uploadMeshTexture(gl, m, imgs[i], layer.key === BLINK_OF ? imgs[YUWEI_LAYERS.length] : null);
+        tex[layer.key] = pair.base;
+        if (pair.blink) tex.blink = pair.blink;
         return gl.mesh(m);
       });
-      tex.blink = gl.texture(imgs[YUWEI_LAYERS.length]);
       rig = new YuweiRig({ random: rng });
       dust = new DustField({ count: mobile ? MOBILE_DUST : MAX_DUST, rng });
       S.ready = true;

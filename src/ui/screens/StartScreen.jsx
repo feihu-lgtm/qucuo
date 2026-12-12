@@ -131,20 +131,11 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   );
   const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
   const yuweiLayout = yuweiStage.layout.cw > 0 && yuweiStage.layout.ch > 0 ? yuweiStage.layout : null;
-  // 动态层按需加载：只有「classic + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
-  // 一旦挂上就常驻（切到 sensual 只停播不卸载，切回立即恢复）
   const [liveCapable] = useState(webglAvailable);
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   useEffect(() => subscribeReducedMotion(setReducedMotion), []);
   const wantLive = liveCapable && !reducedMotion && bgMode === "classic";
-  const [liveMounted, setLiveMounted] = useState(wantLive);
-  if (wantLive && !liveMounted) setLiveMounted(true);
-  // 余味：静态底图与动态层都是第一次切到时才挂上，之后常驻（动态层切走即停播、释放 GPU，见 YuweiTavernLiveStage）
-  const [yuweiSeen, setYuweiSeen] = useState(bgMode === "yuwei");
-  if (bgMode === "yuwei" && !yuweiSeen) setYuweiSeen(true);
   const wantYuweiLive = liveCapable && !reducedMotion && bgMode === "yuwei";
-  const [yuweiMounted, setYuweiMounted] = useState(wantYuweiLive);
-  if (wantYuweiLive && !yuweiMounted) setYuweiMounted(true);
   const mobileStage = isMobileStage(viewport.width);
 
   useEffect(() => {
@@ -232,24 +223,23 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       {/* 浴池两张首图暂时下线（BATH_CG_ENABLED）：节点不渲染，图片也不去拉 */}
       {BATH_CG_ENABLED && (
         <>
-          <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={BG_STYLE.classic} />
-          <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={BG_STYLE.sensual} />
+          <div className="entry-backdrop start-screen-backdrop" data-bg="classic" data-on={bgMode === "classic" ? "true" : "false"} style={bgMode === "classic" ? BG_STYLE.classic : NO_BG} />
+          <div className="entry-backdrop start-screen-backdrop" data-bg="sensual" data-on={bgMode === "sensual" ? "true" : "false"} style={bgMode === "sensual" ? BG_STYLE.sensual : NO_BG} />
         </>
       )}
-      <div className="entry-backdrop start-screen-backdrop" data-bg="yuwei" data-on={bgMode === "yuwei" ? "true" : "false"} style={yuweiSeen ? BG_STYLE.yuwei : NO_BG} />
-      {/* classic 之上的动态花池；切走时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
-      {liveMounted && (
+      <div className="entry-backdrop start-screen-backdrop" data-bg="yuwei" data-on={bgMode === "yuwei" ? "true" : "false"} style={bgMode === "yuwei" ? BG_STYLE.yuwei : NO_BG} />
+      {wantLive && (
         <OptionalLayerBoundary>
-          <Suspense fallback={null}>
-            <YuanDuoduoLiveStage active={bgMode === "classic"} layout={stageLayout} mobile={mobileStage} />
+          <Suspense fallback={<span hidden className="stage-pending" />}>
+            <YuanDuoduoLiveStage active layout={stageLayout} mobile={mobileStage} />
           </Suspense>
         </OptionalLayerBoundary>
       )}
       {/* yuwei 之上的酒楼夜窗；只在当前画面是余味时建引擎，切走即释放。降级同上，露出余味静态底图 */}
-      {yuweiMounted && (
+      {wantYuweiLive && (
         <OptionalLayerBoundary>
-          <Suspense fallback={null}>
-            <YuweiTavernLiveStage active={bgMode === "yuwei"} layout={yuweiLayout} mobile={mobileStage} />
+          <Suspense fallback={<span hidden className="stage-pending" />}>
+            <YuweiTavernLiveStage active layout={yuweiLayout} mobile={mobileStage} />
           </Suspense>
         </OptionalLayerBoundary>
       )}

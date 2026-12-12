@@ -150,7 +150,7 @@ export function createYuweiGL(canvas) {
         gl.uniform2f(P.layer.u.uUVOff, l.uvOff ? l.uvOff[0] : 0, l.uvOff ? l.uvOff[1] : 0);
         const tint = l.tint || 1;
         gl.uniform3f(P.layer.u.uTint, tint, tint, tint);
-        if (!l.shared) { gl.bindBuffer(gl.ARRAY_BUFFER, h.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.m.pos); }
+        if (!l.shared && h.m.deform) { gl.bindBuffer(gl.ARRAY_BUFFER, h.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.m.pos); }
         bindAttribs(h.pos, h.uv);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, h.idx);
         gl.drawElements(gl.TRIANGLES, h.count, gl.UNSIGNED_SHORT, 0);
