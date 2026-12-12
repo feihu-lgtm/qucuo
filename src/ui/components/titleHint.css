@@ -1,0 +1,24 @@
+/* 「天都·曲措」标题悬停卡内容（TitleHint.jsx）；外壳见 hoverCard.css。 */
+@font-face {
+  font-family: "Qucuo Tibetan";
+  src: url("/fonts/noto-serif-tibetan-qucuo.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0F00-0FFF;
+}
+.title-hint-card { width: min(320px, calc(100vw - 24px)); }
+.title-hint-head {
+  font-size: var(--fs-md); letter-spacing: .3em; color: var(--text);
+  padding-bottom: 7px; margin-bottom: 9px; border-bottom: 1px solid var(--border);
+}
+.title-hint-card p { margin: 0; }
+.title-hint-tiandu { font-size: var(--fs-sm); line-height: 1.8; color: var(--text-sub, var(--text)); margin-bottom: 6px !important; }
+.title-hint-term { display: flex; align-items: baseline; font-size: var(--fs-sm); line-height: 1.8; color: var(--text); }
+.title-hint-bo {
+  font-family: "Qucuo Tibetan", "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", "Jomolhari", "Noto Sans Tibetan", serif;
+  font-size: 1.45em; line-height: 1.2; min-width: 2.4em; color: var(--text);
+}
+.title-hint-water { margin-top: 8px !important; font-size: var(--fs-xs); line-height: 1.8; color: var(--text-dim); }
+.title-hint-close { margin-top: 4px !important; font-size: var(--fs-xs); line-height: 1.8; color: var(--text-sub, var(--text)); }
+
+/* 开屏标题图外的触发区：只包住图本身 */
+.start-screen-title-hint { display: block; width: fit-content; max-width: 100%; }

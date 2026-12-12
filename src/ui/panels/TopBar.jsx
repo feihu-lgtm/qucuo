@@ -24,6 +24,7 @@ import TurnStatusPill from "../components/TurnStatusPill.jsx";
 import { CenterViewTools } from "./center/CenterHeaderBar.jsx";
 import { Button, Icon } from "../primitives/index.js";
 import { getGameDay, getTimeStr, SHICHEN } from "../../utils/mudHelpers.js";
+import TitleHint from "../components/TitleHint.jsx";
 
 function ShichenRing({ time }) {
   const frac = (((Number(time) || 0) % 24) + 24) % 24 / 24;
@@ -219,7 +220,7 @@ export default function TopBar({
         )}
         {!isMobile && (
           <div className="topbar-brand">
-            <span className="topbar-title">天都·曲措</span>
+            <TitleHint className="topbar-title">天都·曲措</TitleHint>
             <span className="topbar-clock" tabIndex={0} aria-describedby="topbar-shichen-dial"
               onPointerEnter={placeShichenDial} onFocus={placeShichenDial}>
               <ShichenRing time={gameTime} />

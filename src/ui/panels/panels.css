@@ -2284,16 +2284,46 @@
   margin-top: 2px;
 }
 
-/* 背包分栏：标签一排可折行，字号随栏目档，名字不截断 */
-.pack-tabs {
-  padding: 8px 14px 2px;
-  gap: 4px;
+/* 背包分栏：四列等宽网格，左缘与分区标签、物品行对齐；选中只用红字加细下划线（呼应一级页签），
+   件数缩小压暗，空栏压暗仍可点。名字不截断。 */
+.ui-tabs.pack-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 8px 0 0;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
 }
-.pack-tabs > button {
+.pack-tabs > .ui-btn[data-variant="chrome"] {
+  justify-content: flex-start;
+  height: auto;
+  min-width: 0;
+  padding: 7px 0 8px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
   font-size: var(--fs-center-dock, 12px);
-  padding: 2px 8px;
+  letter-spacing: 1px;
   white-space: nowrap;
 }
+.pack-tabs > .ui-btn[data-variant="chrome"]:hover { border-color: transparent; color: var(--text); }
+.pack-tabs > .ui-btn[data-variant="chrome"][aria-selected="true"] {
+  background: transparent;
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.pack-tab-label[data-empty] { color: color-mix(in srgb, var(--text-dim) 62%, transparent); }
+.pack-tab-count {
+  margin-left: 3px;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--text-dim) 80%, transparent);
+}
+.pack-tabs > .ui-btn[aria-selected="true"] .pack-tab-label,
+.pack-tabs > .ui-btn[aria-selected="true"] .pack-tab-count { color: var(--accent); }
 
 .pack-row {
   display: flex;

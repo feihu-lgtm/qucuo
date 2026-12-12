@@ -96,6 +96,9 @@ describe("extracted right-panel modules", () => {
     for (const label of ["武器装备", "食品", "食材", "药品", "任务道具", "杂物"]) expect(html).toContain(label);
     expect(html).toContain("药品</div>");
     expect(html).toContain("任务道具</div>");
+    // 分栏件数拆开排：名字与件数分两个 span，空栏标 data-empty
+    expect(html).toContain('<span class="pack-tab-label">药品<span class="pack-tab-count">1</span></span>');
+    expect(html).toContain('<span class="pack-tab-label" data-empty="">食材</span>');
   });
 
   it("preserves narrator affection, confession and disconnected states", () => {

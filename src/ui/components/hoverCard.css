@@ -1,0 +1,17 @@
+/* 通用悬停浮卡（HoverCard.jsx）：夜色卡片，口径同顶栏十二时辰盘。内容样式各卡自理。 */
+.hover-card-trigger { cursor: help; }
+.hover-card-trigger:focus { outline: none; }
+.hover-card-trigger:focus-visible { outline: 1px solid var(--gold, var(--accent)); outline-offset: 2px; }
+
+.hover-card {
+  position: fixed; top: 0; left: 0; z-index: 270;
+  width: min(300px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 12px 14px 12px;
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: hover-card-in .14s ease;
+}
+@keyframes hover-card-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hover-card { animation: none; } }
