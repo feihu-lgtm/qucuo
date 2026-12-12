@@ -111,7 +111,7 @@ export function duelFactLogs(rounds, key, outcomeText, { lethal = false } = {}) 
   ], key);
 }
 
-// 给 AI 的数据：只列去数字的档位事实，要求每回合一段、结局收势一段、战果一段，输出四槽 JSON
+// 给 AI 的数据：只列去数字的档位事实，要求每回合一段、收场一段（结局情态与战果合写），输出 JSON
 export function buildDuelNarrationPrompt(rounds, { outcomeText = "", place = "", aftermath = "", summary = false, lootFacts = null, lethal = false, fightKind, personas = [], resultFact = "" } = {}) {
   const list = Array.isArray(rounds) ? rounds : [];
   const kind = normalizeFightKind(fightKind || (lethal ? "lethal" : "spar"));
@@ -133,11 +133,11 @@ export function buildDuelNarrationPrompt(rounds, { outcomeText = "", place = "",
   }[kind];
   const sys = `你是曲措乡的说书人。下面是一场${fightWord}已经由系统算好的逐回合结果，每条写清谁以什么招对谁出手、造成了哪一档打击、对方此刻是什么体态、谁倒下了。
 每回合写一段六十到一百二十字的武侠正文：谁先出手、招式落在哪里、对方怎么招架闪避、结果如何。打击档位与体态档位要写成身体的体感（擦皮轻伤只拂破衣衫，致命绝杀是沛然巨力透体而过），写出双方实力的落差。倒下紧跟在致命一击之后写，不拖到回合末尾。多人协战或团战时，不要每回合都从同一个人起手，按这一回合的态势轮换切入，这回合从你的动作写起，下回合可以从同伴或敌方的抢攻写起，谁先发难就先写谁。
-再写一段结局收势（不超过一百字），交代尘埃落定时双方的情态与场面。再写一段战果（不超过一百字），照「战果」一行交代胜负、你的体态与缴获。${fallRule}。
-铁律：严禁在正文里出现任何气血点数或伤害数字，阿拉伯数字与汉字数字都不许，银两数额与招式固有名称除外；招式名、谁对谁出手、谁中了什么状态、谁倒下，一律照给定事实，不改判、不补造回合、不添新战果；玩家一律写「你」，其余人名照抄；结局段与战果段的胜负照「结局」一行写，输的是你就写你，不得颠倒主语；地点照给定写，不要泛化成村口、街头；兵器与招式的样子贴着招式名写；不用冒号破折号，凡人物开口说话一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）；不照抄「占了上风」这类系统用语，白话古文的说书人口吻，句子完整，每个动作都有主语。
+再写一段收场（不超过一百二十字）：先写尘埃落定时双方的情态与场面，再照「战果」一行交代胜负、你的体态${lootLines.length ? "（缴获另有交接一句，收场里不再列缴获）" : "与缴获"}。收场只写这一段，同一件事不说两遍。${fallRule}。
+铁律：严禁在正文里出现任何气血点数或伤害数字，阿拉伯数字与汉字数字都不许，银两数额与招式固有名称除外；招式名、谁对谁出手、谁中了什么状态、谁倒下，一律照给定事实，不改判、不补造回合、不添新战果；玩家一律写「你」，其余人名照抄；收场段的胜负照「结局」一行写，输的是你就写你，不得颠倒主语；地点照给定写，不要泛化成村口、街头；兵器与招式的样子贴着招式名写；不用冒号破折号，凡人物开口说话一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）；不照抄「占了上风」这类系统用语，白话古文的说书人口吻，句子完整，每个动作都有主语。
 标杆样片（回合）：${FEW_SHOT_ROUND}
-标杆样片（战果）：${FEW_SHOT_RESULT}
-${aftermath ? "末尾另附「收尾」梗概：结局段必须把它写成有过程的完整收尾，用画面、神态、动作、情绪转折和人物对话把这件事怎么作结、主角怎么回归一步步写出来；梗概里的事实照用不另造，但句子严禁照抄梗概原文，不许写成一句干瘪的交代。\n" : ""}${summary ? "另给整场写一句客观概述（不超过三十字，白话古文，只陈述谁和谁交手、胜负如何），记作 summary。\n" : ""}${lootHint}只输出一个 JSON 对象，不要任何前后缀：{"rounds":["第1回合的描写", …共${list.length}条],"ending":"结局收势一段","result":"战果一段"${summary ? ',"summary":"一句话概述"' : ""}${lootLines.length ? ',"loot":"交接收束一句"' : ""}}`;
+标杆样片（收场）：${FEW_SHOT_RESULT}
+${aftermath ? "末尾另附「收尾」梗概：结局段必须把它写成有过程的完整收尾，用画面、神态、动作、情绪转折和人物对话把这件事怎么作结、主角怎么回归一步步写出来；梗概里的事实照用不另造，但句子严禁照抄梗概原文，不许写成一句干瘪的交代。\n" : ""}${summary ? "另给整场写一句客观概述（不超过三十字，白话古文，只陈述谁和谁交手、胜负如何），记作 summary。\n" : ""}${lootHint}只输出一个 JSON 对象，不要任何前后缀：{"rounds":["第1回合的描写", …共${list.length}条],"ending":"收场一段"${summary ? ',"summary":"一句话概述"' : ""}${lootLines.length ? ',"loot":"交接收束一句"' : ""}}`;
   const user = [
     place ? `地点：${place}` : "",
     ...(personas || []).filter(Boolean).map((p) => `人物：${p}`),
@@ -190,7 +190,8 @@ export function duelNarrationSlots(narration) {
   if (!narration) return null;
   const slots = { ...(narration.rounds || []), [DUEL_END_SLOT]: narration.ending };
   if (narration.loot) slots[DUEL_LOOT_SLOT] = narration.loot;
-  if (narration.result) slots[DUEL_RESULT_SLOT] = narration.result;
+  // 收场只要一段：结局收势与战果已合写进 ending；模型仍多给了 result 时不再并插第二段（12 日存档：两段说同一件事）
+  if (narration.result && !narration.ending) slots[DUEL_RESULT_SLOT] = narration.result;
   return slots;
 }
 

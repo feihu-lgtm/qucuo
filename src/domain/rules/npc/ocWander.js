@@ -65,6 +65,12 @@ function districtHasEatery(district) {
   return (getBuildingsForLocation(district) || []).some((b) => EATERY_RE.test(b?.name || b?.label || ""));
 }
 
+// 到场事实行：老家就在此地的（homeDistrict，如鱼丽之于鱼定村）写「回到」，不写「打外乡远路而来」
+export function wanderArrivalLine(name, district) {
+  const home = [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].find((a) => a.name === name)?.homeDistrict;
+  return home && home === district ? `${name}回到了${district}。` : `${name}打外乡远路而来，在此地落脚。`;
+}
+
 // 这名冒险者的活动范围（据点集合）：homeDistrict 锚点有效时锚点必在范围内
 // （权重见 wanderWeightOf——锚点×4 偏心老家），其余按派系就近铺开；
 // 锚点不可达/非活跃据点（白塔这类游走豁免区）时派系就近 fallback；
@@ -221,7 +227,7 @@ export const ocWanderRule = {
             if (wasHere) {
               logs.push({ t: "sys", text: `  ${adv.name}收拾行囊，往「${dest}」去了。` });
             } else if (dest === district) {
-              logs.push({ t: "sys", text: `  ${adv.name}打外乡远路而来，在此地落脚。` });
+              logs.push({ t: "sys", text: `  ${wanderArrivalLine(adv.name, dest)}` });
             }
             // carrySnapshot 等已落账字段必须随迁——wholesale 替换会把偷/卖/扔痕迹抹掉
             entry = { ...entry, at: dest, inner, since: time };
