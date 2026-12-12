@@ -103,9 +103,14 @@ describe("固定暗夜子树的作用域", () => {
     for (const file of NIGHT_ROOTS) expect(readFileSync(file, "utf-8"), file).toContain('data-theme="night"');
   });
 
-  it("createPortal 只出现在不属于任何暗夜子树的 NoticeToast；ModalShell 不用 portal", () => {
+  it("createPortal 只出现在不属于任何暗夜子树的 NoticeToast 与挂回主题根的 HoverCard；ModalShell 不用 portal", () => {
     const users = jsxFiles("src").filter((file) => /\bcreatePortal\b/.test(readFileSync(file, "utf-8")));
-    expect(users.map((file) => file.split(/[\\/]/).join("/"))).toEqual(["src/ui/components/NoticeToast.jsx"]);
+    expect(users.map((file) => file.split(/[\\/]/).join("/")).sort()).toEqual([
+      "src/ui/components/HoverCard.jsx",
+      "src/ui/components/NoticeToast.jsx",
+    ]);
+    // HoverCard 的浮卡挂到触发区最近的 [data-theme] 祖先，在暗夜子树里不会逃出作用域；只有没有主题根时才落到 body。
+    expect(readFileSync("src/ui/components/HoverCard.jsx", "utf-8")).toMatch(/closest\("\[data-theme\]"\) \|\| document\.body/);
     expect(readFileSync("src/ui/primitives/ModalShell.jsx", "utf-8")).not.toMatch(/createPortal/);
   });
 });
