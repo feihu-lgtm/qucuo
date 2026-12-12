@@ -9,6 +9,7 @@ const ROOTS = ["src/features", "src/app", "src/ui"];
 // 豁免：每条写明为什么不算正文（见 docs/工单_预制正文清查.md 第四节）
 const EXEMPT = {
   "src/ui/screens/cards/ImportSelfTutorial.jsx:STEPS": "导入角色卡的操作说明，界面帮助文字",
+  "src/ui/format/specialHints.js:SPECIAL_HINTS": "七维悬停说明卡，讲属性在规则里管什么的界面帮助文字，不进正文",
   "src/features/buildings/brothel.js:HUANHUA_RUMOR_FALLBACK": "只填进浣花舫提示词槽位（venueService 提示词拼装，绝不进正文）",
 };
 

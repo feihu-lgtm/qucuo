@@ -66,6 +66,8 @@ export default function SpecialHint({ stat, base, effective, as: Tag = "span", c
   }, [open]);
 
   if (!hint) return <Tag className={className}>{children}</Tag>;
+  // 列表项先在 return 之前算好：scripts/propsCheck.mjs 按正则找箭头参数，写在 JSX 里会认不出。
+  const effectItems = hint.effects.map((effectLine) => <li key={effectLine}>{effectLine}</li>);
 
   const onPointerDown = (e) => { pointerRef.current = e.pointerType || "mouse"; };
   const onPointerEnter = (e) => { if ((e.pointerType || "mouse") === "mouse") show(); };
@@ -102,7 +104,7 @@ export default function SpecialHint({ stat, base, effective, as: Tag = "span", c
           </div>
           <p className="special-hint-gist">{hint.gist}</p>
           <ul className="special-hint-effects">
-            {hint.effects.map((line) => <li key={line}>{line}</li>)}
+            {effectItems}
           </ul>
           {note && <div className="special-hint-buff">{note}</div>}
         </div>,
