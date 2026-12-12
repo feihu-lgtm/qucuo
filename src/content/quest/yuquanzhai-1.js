@@ -19,7 +19,7 @@ export default { quest: {
         playerHint: "阿索的牦牛被土司府差役往大草甸外牵，去浅沟拦住他们——动手赶人，或者掏30两赎回。",
         completionFlag: ["quest_yuquanzhai1_fight", "quest_yuquanzhai1_pay"],
         choices: [
-          { flag: "quest_yuquanzhai1_fight", label: "硬气——替牧民赶走差役", resolve: "combat", combatNpc: { name: "土司府差役", levelCap: 3 }, preBattle: "牧场栅栏旁，几名土司府差役正挥鞭驱赶牧童、强牵牦牛。你大喝一声跨步挡在牛群前，按刃与差役针锋相对。", aftermath: "差役们被你打得抱头鼠窜，再不敢沾牧群半步。小牧童欢喜地扑回牦牛身边，寨里牧民纷纷围上来对你竖起大拇指。" },
+          { flag: "quest_yuquanzhai1_fight", label: "硬气——替牧民赶走差役", resolve: "combat", combatNpc: { name: "土司府差役", levelCap: 1, passerArt: "passer-manor-patrol" }, preBattle: "牧场栅栏旁，几名土司府差役正挥鞭驱赶牧童、强牵牦牛。你大喝一声跨步挡在牛群前，按刃与差役针锋相对。", aftermath: "差役们被你打得抱头鼠窜，再不敢沾牧群半步。小牧童欢喜地扑回牦牛身边，寨里牧民纷纷围上来对你竖起大拇指。" },
           { flag: "quest_yuquanzhai1_pay", label: "花三十两把牛赎回", resolve: "none", requiresMoney: 30,
             narration: "你数出三十两拍在差役手心。差役掂了掂，把牛缰绳丢还给你：「算这户今年运气好。」" },
         ],

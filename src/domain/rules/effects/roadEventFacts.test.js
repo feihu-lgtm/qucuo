@@ -108,7 +108,7 @@ describe("WO-25P 路遇事实码落账", () => {
     expect(beast.out.changes.room.npcs.find((n) => n.name === "雪獒")?.beast).toBe(true);
   });
 
-  it("RUMOR_HOOK：尾章有新人物才落传闻册，空则落空不落账", () => {
+  it("RUMOR_HOOK：尾章有新人物才落传闻册，空则不落账也不报落空（人名随结算叙事尾章另路入册）", () => {
     const hit = applyFacts(baseState(), [
       { id: "H1", op: "RUMOR_HOOK", npc: "背夫", mentionedNewNpcs: ["盐帮老幺"] },
     ]);
@@ -116,7 +116,7 @@ describe("WO-25P 路遇事实码落账", () => {
     expect(hit.varTree.世界.传闻人物.盐帮老幺.context).toContain("背夫");
     const miss = applyFacts(baseState(), [{ id: "H2", op: "RUMOR_HOOK", npc: "背夫" }]);
     expect(miss.varTree.世界.传闻人物).toBeUndefined();
-    expect(miss.out.logs.some((l) => l.text.includes("传闻钩落空"))).toBe(true);
+    expect(miss.out.logs.some((l) => l.text.includes("传闻钩落空"))).toBe(false);
     // 幂等：在册不覆盖既有 context
     const st = baseState();
     st.varTree.世界.传闻人物 = { 盐帮老幺: { name: "盐帮老幺", context: "旧档原账" } };

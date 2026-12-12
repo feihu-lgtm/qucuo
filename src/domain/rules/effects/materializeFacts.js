@@ -932,10 +932,10 @@ export function materializeFacts(state, facts, compiledWarrants) {
       case "RUMOR_HOOK": {
         const names = (Array.isArray(fact.mentionedNewNpcs) ? fact.mentionedNewNpcs : [])
           .map((n) => (typeof n === "string" ? n.trim() : "")).filter(Boolean);
-        if (!names.length) {
-          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：传闻钩落空——本回合尾章未见新具名人物` });
-          break;
-        }
+        // 路遇结算在叙事之前就落事实，此刻尾章还没写，人名通常为空——不是落空：
+        // 结算叙事尾章里的 mentionedNewNpcs 照常经 judgeTail → postCommit/rumors 记进传闻册。
+        // 原先这里报「传闻钩落空」，叙事里明明点了新人物（陆长亭）也照报，是假警。
+        if (!names.length) break;
         patches.push({
           op: "merge", path: ["varTree", "世界", "传闻人物"],
           value: (prev) => {
