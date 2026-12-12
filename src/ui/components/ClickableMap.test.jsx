@@ -84,3 +84,21 @@ describe("ClickableMap drag lifecycle", () => {
     expect(() => svg.props.onPointerMove({ clientX: 40, clientY: 40, pointerId: 1, target: makeTarget(true) })).not.toThrow();
   });
 });
+
+describe("ClickableMap 远处据点不拉扇形直线", () => {
+  it("只有带方向的相邻出口画朱红引线，连线关系不变", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const React = (await import("react")).default;
+    const nodes = [
+      { name: "甲", x: 0, y: 0, explored: true, current: true, links: ["乙"] },
+      { name: "乙", x: 1, y: 0, explored: true, reachable: true, dir: "e", links: ["甲", "丙"] },
+      { name: "丙", x: 1, y: 1, explored: true, reachable: true, links: ["乙"] },
+    ];
+    const html = renderToStaticMarkup(React.createElement(ClickableMap, { nodes, onGo: () => {} }));
+    // 两条原有道路（甲—乙、乙—丙）照画；朱红引线只有甲→乙一条，甲→丙不拉直线
+    const lines = html.match(/<line /g) || [];
+    expect(html).toContain('stroke="var(--map-path)"');
+    expect(lines.length).toBeGreaterThan(0);
+    expect((html.match(/<line[^>]*data-map-node-hit-target/g) || []).length).toBe(1);
+  });
+});
