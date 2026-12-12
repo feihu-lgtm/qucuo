@@ -301,7 +301,7 @@ const describeFact = (f) => {
     case "CLEAR_SITUATION": return `${f.district}的局势「${f.situation}」得以化解`;
     case "SITUATION_TRIGGER": return `${f.district}的相关局势可能因此缓解（${f.trigger}）`;
     case "MUTATE_SOCIAL": return `${f.npc}好感 ${f.affectionDelta > 0 ? "+" : ""}${f.affectionDelta}`;
-    case "COMPANION_CANDIDATE": return f.beast ? `${f.npc}（${f.role}）愿意跟随，玩家可邀其同行` : `${f.npc}${f.romance ? "与主角投缘" : ""}愿意同行，玩家可邀其入队`;
+    case "COMPANION_CANDIDATE": return f.beast ? `${f.npc}（${f.role}）愿意跟随，玩家可邀其同行` : `${f.npc}${f.romance ? "与你投缘" : ""}愿意同行，玩家可邀其入队`;
     case "APPLY_CONDITION": return `挂状态「${f.flag}」${f.durationTurns} 回合`;
     case "RUMOR_HOOK": return "来人捎一句传闻，须点到一个新的具名人物并写进 mentionedNewNpcs";
     case "BIND_OR_SETTLE_PACT": return `与${f.npc}立下一个约定，写清何时何地`;
@@ -321,7 +321,7 @@ export function buildRoadEventNote(roll) {
     `【来人】${describeCast(roll.cast)}`,
     // B14 修：可行之事由系统在正文末尾固定印出（带检定属性与成功率），
     // 说书人严禁自行列举——自列的编号与系统匹配口径必然错位（玩家实测穿帮）。
-    `【这一段只写到抉择之前】写出照面与处境，停在主角要做决定的那一刻，不替主角选，不写结果。严禁在正文里自行列举可行之事/选项/编号——选项由系统统一印出，你写了反而穿帮。`,
+    `【这一段只写到抉择之前】写出照面与处境，停在玩家要做决定的那一刻，不替玩家选，不写结果。正文以第二人称「你」称玩家，不得写「主角」。严禁在正文里自行列举可行之事/选项/编号——选项由系统统一印出，你写了反而穿帮。`,
   ].join("\n");
 }
 
@@ -348,7 +348,10 @@ export function buildResolutionNote(roll, outcome) {
   const event = ROAD_EVENT_BY_ID[roll.eventId];
   const category = ROAD_EVENT_CATEGORIES[event.cat];
   const option = roll.options.find((o) => o.key === outcome.optionKey);
-  const verdict = outcome.success == null ? "主角选择离开，此事就此别过" : outcome.success ? "检定成功" : "检定失败";
+  // 没标检定的选项（如托人打听）照办即成，不写「检定成功」
+  const verdict = outcome.success == null ? "玩家选择离开，此事就此别过"
+    : option?.check ? (outcome.success ? `${option.check}检定成功` : `${option.check}检定失败`)
+      : (outcome.success ? "照办，无须检定" : "没能办成");
   const facts = outcome.facts.length ? outcome.facts.map((f) => `· ${describeFact(f)}`).join("\n") : "· 无得失";
   return [
     `\n[系统裁决：路遇「${category.name}·${event.name}」结算]`,
@@ -356,7 +359,8 @@ export function buildResolutionNote(roll, outcome) {
     category.prompt,
     `【本事件情节核】${event.seed}`,
     `【来人】${describeCast(roll.cast)}`,
-    `【主角的选择】${option?.label || "离开"}（${verdict}）`,
+    `【玩家的选择】${option?.label || "离开"}（${verdict}）`,
+    "【称呼】正文以第二人称「你」称玩家，不得写「主角」「玩家」；只写此地此刻：不添此地没有的屋舍店铺，时辰照系统所给，在场的人不得离场。",
     `【已定事实】\n${facts}`,
     outcome.facts.some((f) => f.warrant) ? "【天机券填空】在尾章 SEAL 里为每件待命名之物给出名字与一句描述，贴合来人与地域，不得超出所给品阶。" : "",
   ].filter(Boolean).join("\n");

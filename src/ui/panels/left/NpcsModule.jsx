@@ -12,6 +12,8 @@ import { partitionPeople } from "./peopleRoster.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import NpcAngerLine from "../NpcAngerLine.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
+import TierName from "../../components/TierName.jsx";
+import { tierNameIndexView } from "../../../store/tierNameIndexView.js";
 import { npcArtUrl } from "../../art/art.js";
 
 function adventurerClass(npcOrName) {
@@ -23,6 +25,7 @@ function adventurerClass(npcOrName) {
 }
 
 export default function NpcsModule({ room, innerRoomName, varTree, char, addLog, inputRef, uiGreen, uiPink }) {
+  const tierIndex = useGameStore(tierNameIndexView);
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const pigeonTarget = useSessionUi(s => s.pigeonTarget);
   const peoplePanel = useSessionUi(s => s.peoplePanel);
@@ -114,12 +117,14 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
                 />
                 <div className="npc-present-main">
                   <div className="npc-present-head">
+                    {/* 名字按品阶上色（与正文、对话头、端详卡同一套）；简介另起一行，不被状态标签截成两截 */}
                     <span className="npc-present-name" style={{ color: uiGreen }}>
                       {(() => {
                         const cls = adventurerClass(n);
-                        return cls ? <span className={cls}>{n.name}</span> : n.name;
+                        if (cls) return <span className={cls}>{n.name}</span>;
+                        const hit = tierIndex?.byName?.get(n.name);
+                        return hit ? <TierName tier={hit.tier} glow={hit.glow} mark={hit.mark}>{n.name}</TierName> : n.name;
                       })()}
-                      <span className="npc-present-brief">{n.brief}</span>
                     </span>
                     {hasAffection ? (
                       <span className="npc-present-aff" title={`好感度 ${attrs.好感度}/100`}>
@@ -130,6 +135,7 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
                       <span className="npc-present-unmet">{known ? "" : "尚未认识"}</span>
                     )}
                   </div>
+                  {n.brief && <div className="npc-present-brief">{n.brief}</div>}
                   <span onClick={() => setActiveNpcMenu(n)} title="打开互动菜单：细看/切磋/偷窃/对话/送礼/拜师"
                     className="npc-present-panel-btn">角色面板</span>{known && <NpcAngerLine angerState={attrs.生气状态} />}
                 </div>

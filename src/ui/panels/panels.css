@@ -79,6 +79,8 @@
   gap: 4px;
 }
 .quest-progress-btn:hover { border-color: var(--gold-deep); color: var(--ember); }
+/* 路遇可行之事用 <button>：字体与行高随底栏，不吃浏览器按钮默认 */
+button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .quest-choice-btn {
   cursor: pointer;
   color: var(--text);
@@ -653,9 +655,19 @@
   letter-spacing: 0.08em;
 }
 
+/* 「引擎运转中」「N 条对话处理中」与独立行同版心：字对到中栏文字边界 */
+.narrative-live-status,
+.narrative-live-talk {
+  max-width: var(--center-text-col);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 15px;
+  padding-right: 15px;
+}
 .narrative-live-status {
   color: var(--accent-dim);
-  padding: 6px 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1417,12 +1429,28 @@
 .topbar-status-pill.is-active .topbar-status-dot {
   background: var(--warn);
 }
-/* 顶栏停靠的回合状态：闲着时只剩一粒绿点（文字在悬停提示里），生成中与出错才把字亮出来。 */
-.topbar-actions .topbar-status-pill[data-state="idle"] {
-  padding: 2px 8px;
+/* 顶栏停靠的回合状态：看齐手机版，固定大小的一枚圆钮，只靠灯色表示阶段——
+   闲绿、生成中朱红呼吸、出错朱红描边；文字（等待 AI · 模型 · 秒数 · 后台数）在悬停提示与读屏标签里，
+   宽度不随文字伸缩，顶栏其余图标不再被挤得左右错位。点开仍是全流程日志。 */
+.topbar-actions .topbar-status-pill {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
-.topbar-actions .topbar-status-pill[data-state="idle"] .topbar-status-text {
-  display: none;
+.topbar-actions .topbar-status-pill .topbar-status-text { display: none; }
+.topbar-actions .topbar-status-pill .topbar-status-dot { width: 9px; height: 9px; }
+.topbar-actions .topbar-status-pill[data-state="busy"] .topbar-status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  animation: statusLightPulse 1.2s ease-in-out infinite;
+}
+.topbar-actions .topbar-status-pill[data-state="error"] { border: 2px solid var(--accent); }
+.topbar-actions .topbar-status-pill[data-state="error"] .topbar-status-dot { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .topbar-actions .topbar-status-pill[data-state="busy"] .topbar-status-dot { animation: none; }
 }
 .status-light {
   display: inline-flex;
@@ -2771,7 +2799,8 @@
 .npc-present-brief {
   color: var(--text-sub);
   font-size: var(--fs-xs);
-  margin-left: 6px;
+  line-height: 1.6;
+  margin-top: 2px;
 }
 .npc-present-aff {
   font-size: var(--fs-xs);

@@ -120,7 +120,7 @@ describe("WO-25O settleRoadEventChoice 结算通道", () => {
     const events = nextTree.世界.事件录;
     expect(events.length).toBe(1);
     expect(events[0].id).toMatch(/^road_/);
-    expect(settled.logs[0].text).toContain("路遇结算");
+    expect(settled.logs[0].text).toMatch(/办成了|检定过了|检定没过|没办成/);
   });
 
   it("leave 选择无得失仍翻篇落账", () => {

@@ -2,7 +2,6 @@ import "./centerViewBar.css";
 import { CenterViewTabs } from "./center/CenterHeaderBar.jsx";
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
-import RoadEventBar from "../components/RoadEventBar.jsx";
 import { factionShopCoef } from "../../domain/rules/economy/factionRep.js";
 import { questPropNeededByProgress } from "../../domain/rules/quests/legworkGate.js";
 import { THEME_VARS, chromeBtn } from "../../utils/theme.js";
@@ -221,7 +220,6 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       )}
 
       <IntentConfirmBar />
-      <RoadEventBar onChoose={(label) => turn.act(label)} />
       <CampStoveBar onLight={stoveHandlers.handleCampLight} />
       {duelPending && (
         <div className="center-confirm-bar center-confirm-bar--duel">

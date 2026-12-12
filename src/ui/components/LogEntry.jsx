@@ -315,7 +315,7 @@ export default function LogEntry({
     const brief = lookHeadText.slice(lookName.length).trim();
     return (
       <div className={`${baseCls} log-entry--fact log-look-head`}>
-        <span className="log-npc-name">{lookName}</span>
+        <span className="log-npc-name">{tierLabel(lookName, tierIndex)}</span>
         {brief && <span className="log-look-brief">{brief}</span>}
       </div>
     );
@@ -355,7 +355,7 @@ export default function LogEntry({
                   <NpcAvatar name={block.speaker} size="lg" onClick={openSp} title={`互动 · ${block.speaker}`} />
                   <div className="log-dlg-gutter-body">
                     <div className="log-dlg-speaker-row">
-                      <span className="log-dlg-speaker" onClick={openSp}>{block.speaker}</span>
+                      <span className="log-dlg-speaker" onClick={openSp}>{tierLabel(block.speaker, tierIndex)}</span>
                     </div>
                     <div className="log-dlg-text">
                       {renderMixed(cleanPara, color, isDayMode, tierIndex)}

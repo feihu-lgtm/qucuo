@@ -4,6 +4,7 @@ import { validateEmergenceSeal } from "../../domain/rules/npc/npcEmergence.js";
 import { recordSealMetric } from "../ports/releaseMetrics.js";
 import { withAI } from "../ports/withAI.js";
 import { getGameStateTime } from "./judgePhase.js";
+import { clipBrief } from "../../domain/rules/npc/clipBrief.js";
 
 // ── WO-13 尾章校对与落账编译（S4 纯搬家：原 runTurn.js 判官尾章段原样移入）──
 // verifyJudgeTail(…)：漏写锚点系统补句、穿帮告警、fills 编译进 materializeFacts、
@@ -80,7 +81,7 @@ export function verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeT
       // 不编造数值/随身物/id，战斗数据由 fixateNpcs/materializeEmergence 定量。
       const roomNpcs = [...(p.room?.npcs || [])];
       if (!roomNpcs.some((n) => n?.name === emergenceCheck.emergedNpc.name)) {
-        roomNpcs.push({ name: emergenceCheck.emergedNpc.name, brief: emergenceCheck.emergedNpc.description.slice(0, 15) });
+        roomNpcs.push({ name: emergenceCheck.emergedNpc.name, brief: clipBrief(emergenceCheck.emergedNpc.description) });
       }
       p = {
         ...p,

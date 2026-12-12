@@ -91,7 +91,7 @@ export function InnerMapModule({ room, innerRoomName, questProgress, flags, act,
     <div className="left-map-module">
       <div className="left-map-block">
         <div className="left-map-head">
-          <span className="left-map-title">村图·内</span>
+          <span className="left-map-title">据点·内</span>
           <button type="button" className="left-map-zoom" onClick={() => { setMapView("inner"); setMapBig(true); }}>放大</button>
         </div>
         <NineGridMap centerLabel={innerState.curRoom} cells={innerState.cells} onGo={goInner} loading={loading} big={mapBig} />
