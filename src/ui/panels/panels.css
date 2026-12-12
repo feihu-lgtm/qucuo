@@ -359,6 +359,12 @@
   min-width: 0;
 }
 
+/* 叙事流右内边距扣掉实体滚动条宽（--feed-sb 由 NarrativeLogFeed 量出），正文版心不被滚动条推偏，
+   与页签、底栏同轴；手机段在 mobile.css 另设内边距 */
+@media (min-width: 768px) {
+  .narrative-log-feed { padding-right: max(0px, calc(32px - var(--feed-sb, 0px))) !important; }
+}
+
 /* 夜色精修：回合不再套框，正文收成一栏居中（约 44 字宽），回合之间留白。 */
 .narrative-group {
   border: 1px solid var(--center-group-border);
@@ -520,10 +526,11 @@
 }
 /* 独立行（开场提示、入队提示、版本行、来信）与正文组同版心、同左边界；字号跟随条目自身的档位。 */
 .narrative-standalone:not(.narrative-standalone--room) {
-  max-width: var(--center-measure);
+  /* 字宽取中栏文字边界；正文组有 1px 边框 + 14px 内边距，独立行补齐到 15px，两边的字落在同一条竖线上 */
+  max-width: var(--center-text-col);
   margin-left: auto;
   margin-right: auto;
-  padding: 2px 14px;
+  padding: 2px 15px;
 }
 .narrative-standalone--room {
   display: block;
@@ -1216,6 +1223,11 @@
 }
 /* 中栏第二行：正文/卷宗/记忆/书信，借 .face-bar 的 40px 高与底线，标签底边与左右两栏面标签对齐 */
 .center-face-bar .center-view-switch { gap: 14px; }
+/* 页签首字与正文字同一条竖线；窄于版心时退回 --footer-gutter，与正文字离栏边同距 */
+.face-bar.center-face-bar {
+  padding-left: max(var(--footer-gutter), calc((100% - var(--center-text-col)) / 2));
+  padding-right: max(var(--footer-gutter), calc((100% - var(--center-text-col)) / 2));
+}
 .center-face-bar .center-view-tab { padding: 0 0 10px; }
 .topbar-center-right {
   display: inline-flex;
@@ -1930,6 +1942,7 @@
 .footer-input-box {
   flex: 1;
   min-width: 0;
+  box-sizing: border-box; /* 连边框共 44px，与发送、打坐同高 */
   height: 44px;
   padding: 0 12px;
   display: flex;
@@ -2885,7 +2898,7 @@
 .game-meditate-button {
   flex-shrink: 0;
   min-width: 52px;
-  min-height: 32px;
+  height: 44px; /* 与输入框、发送键同高 */
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 0;

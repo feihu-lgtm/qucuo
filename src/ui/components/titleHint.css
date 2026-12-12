@@ -12,10 +12,12 @@
 }
 .title-hint-card p { margin: 0; }
 .title-hint-tiandu { font-size: var(--fs-sm); line-height: 1.8; color: var(--text-sub, var(--text)); margin-bottom: 6px !important; }
-.title-hint-term { display: flex; align-items: baseline; font-size: var(--fs-sm); line-height: 1.8; color: var(--text); }
+/* 藏文字形上有元音符、下有叠字，比汉字高出一截：每行留足 2.4em 行高，藏文与释义垂直居中，两行不再上下打架 */
+.title-hint-term { display: flex; align-items: center; min-height: 2.4em; font-size: var(--fs-sm); line-height: 1.6; color: var(--text); }
+.title-hint-term + .title-hint-term { margin-top: 2px !important; }
 .title-hint-bo {
   font-family: "Qucuo Tibetan", "Noto Serif Tibetan", "Kailasa", "Microsoft Himalaya", "Jomolhari", "Noto Sans Tibetan", serif;
-  font-size: 1.45em; line-height: 1.2; min-width: 2.4em; color: var(--text);
+  font-size: 1.45em; line-height: 1.9; min-width: 2.4em; color: var(--text);
 }
 .title-hint-water { margin-top: 8px !important; font-size: var(--fs-xs); line-height: 1.8; color: var(--text-dim); }
 .title-hint-close { margin-top: 4px !important; font-size: var(--fs-xs); line-height: 1.8; color: var(--text-sub, var(--text)); }

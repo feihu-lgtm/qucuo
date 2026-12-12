@@ -182,6 +182,17 @@ export default function NarrativeLogFeed({
     showNotice(`${speakerName}此刻不在眼前，找到其人才能细看`);
   };
   const feedRef = useRef(null);
+  // 实体滚动条（Windows 等）占掉右侧几像素，正文就比页签、底栏偏左半条。量出滚动条宽写进 --feed-sb，
+  // panels.css 用它从右内边距里扣掉，正文版心与底栏仍同轴；Mac 浮动滚动条量出来是 0，不受影响。
+  useLayoutEffect(() => {
+    const el = feedRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const sync = () => el.style.setProperty("--feed-sb", `${Math.max(0, el.offsetWidth - el.clientWidth)}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const nearBottomRef = useRef(true);
   const prevLenRef = useRef(0);
 
@@ -311,7 +322,7 @@ export default function NarrativeLogFeed({
   const colorFor = (entry) => (isRuleHint(entry) ? "var(--text-dim)" : (clr[entry.t] || clr.desc));
 
   return (
-    <div ref={feedRef} onScroll={handleScroll} data-testid="narrative-log" style={{ display: hidden ? "none" : "block", flex: 1, padding: "20px 32px", overflowY: "auto", overflowX: "hidden", fontFamily: "var(--font-center)", fontSize: "var(--fs-center-body)", lineHeight: "var(--lh-narrative)", letterSpacing: "0.3px" }}>
+    <div ref={feedRef} onScroll={handleScroll} data-testid="narrative-log" className="narrative-log-feed" style={{ display: hidden ? "none" : "block", flex: 1, padding: "20px 32px", overflowY: "auto", overflowX: "hidden", fontFamily: "var(--font-center)", fontSize: "var(--fs-center-body)", lineHeight: "var(--lh-narrative)", letterSpacing: "0.3px" }}>
       {hiddenCount > 0 && (
         <div className="narrative-folded" data-testid="narrative-earlier">
           <button type="button" className="log-inline-link" onClick={() => { restoreUnmounted(log); setRenderBudget((b) => b + RENDER_TEXT_BUDGET); }}>
