@@ -5,6 +5,7 @@ import { getHomestead } from "../domain/rules/map/homestead.js";
 import GlobalOverlays from "./panels/GlobalOverlays.jsx";
 import { loadSettingsPanel } from "./screens/settingsTransition.js";
 import { OVERLAY, closeOverlay, openOverlay } from "../store/uiStore.js";
+import LoadingEmblem from "./components/LoadingEmblem.jsx";
 import {
   useSessionUi, setApiCfg, setSettingsInitialTab, setUiScale, setFont,
 } from "../store/sessionUiStore.js";
@@ -68,7 +69,7 @@ export default function OverlayHost({ ctx, apiReady, apiStepWalked = false, onCl
 
   if (ctx.showOpening) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingEmblem caption="展卷中" label="开场卷首载入中" />}>
         <OpeningSequence onFinish={ctx.handleOpeningFinish} playerName={ctx.char.name} />
       </Suspense>
     );

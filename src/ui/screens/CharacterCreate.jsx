@@ -2,7 +2,7 @@
 // 夜色精修：压暗的开场背景上居中一块栏色面板，顶上一排步骤，当前步下一条朱红短线；
 // 题下一句说书人的话用楷体。样式在 screens.css 的「夜色精修·首页与创角」段。
 // 名讳写入 char.name（替换原「陈狐飞」），性别写入 char.gender（后续注入每轮 user prompt）。
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
 import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, starterChoicesOnEnter, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
@@ -14,6 +14,7 @@ import PortraitBodyStep from "./PortraitBodyStep.jsx";
 import EntrySteps from "./EntrySteps.jsx";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { readStartBgMode, startBgStyle } from "./startBgMode.js";
+import { preloadOpening } from "./openingAssets.js";
 import {
   applyBodyPreset,
   getPortraitPreset,
@@ -44,6 +45,8 @@ const GENDERS = [
 
 // apiStepDone：本局开头刚走过接通说书人（ApiSetupStep），步骤栏把「说书人」排在线首，前后连成一条线
 export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
+  // 捏人这几分钟里先把开场卷首的两张图和界面分片取好，点「踏入曲措乡」后不黑屏等图
+  useEffect(() => { preloadOpening(); import("./OpeningSequence.jsx").catch(() => null); }, []);
   // 待用主角卡：开始界面入册时若勾了「这张卡当我自己」，卡会存在这里等着。
   // 开局前是唯一能用它的时机——角色一旦创建，再导入就是覆盖了。
   const [pending, setPending] = useState(() => getPendingPlayerCard());

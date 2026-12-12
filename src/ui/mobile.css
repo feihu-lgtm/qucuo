@@ -899,20 +899,6 @@
     width: min(880px, 100%) !important;
   }
 
-  .opening-sequence-dots {
-    top: max(16px, env(safe-area-inset-top)) !important;
-  }
-
-  .opening-sequence-scroll {
-    bottom: max(16px, env(safe-area-inset-bottom)) !important;
-    width: min(680px, 92vw, 68dvh) !important;
-  }
-
-  .opening-sequence-caption {
-    font-size: clamp(13px, 1.9dvh, 17px) !important;
-    line-height: 1.6 !important;
-    margin-bottom: 8px !important;
-  }
 }
 
 /* 手机中栏各行统一 35px 高：顶栏、模式、人选、地上、输入栏、底部栏目 */
