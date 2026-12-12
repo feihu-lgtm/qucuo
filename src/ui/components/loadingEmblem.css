@@ -1,0 +1,43 @@
+/* 元朵朵转圈圈（LoadingEmblem.jsx）：与 index.html 的开屏加载同一套尺寸、配色与转速。 */
+.loading-emblem {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+}
+.loading-emblem--full {
+  position: fixed; inset: 0;
+  padding: 24px env(safe-area-inset-right, 0px) 24px env(safe-area-inset-left, 0px);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(214, 174, 88, 0.09) 0%, rgba(76, 143, 131, 0.045) 26%, rgba(10, 10, 9, 0) 60%),
+    #0a0a09;
+  animation: loading-emblem-in 320ms ease both;
+}
+@keyframes loading-emblem-in { from { opacity: 0; } to { opacity: 1; } }
+.loading-emblem-mark { position: relative; width: 188px; height: 188px; display: flex; align-items: center; justify-content: center; }
+.loading-emblem-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.loading-emblem-ring--gold { animation: loading-emblem-spin 1.45s linear infinite; will-change: transform; }
+.loading-emblem-ring--jade { animation: loading-emblem-spin 2.35s linear infinite; will-change: transform; }
+@keyframes loading-emblem-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.loading-emblem-mascot-frame {
+  position: relative; width: 138px; height: 138px; border-radius: 50%; overflow: hidden;
+  background: #171511; clip-path: circle(50% at 50% 50%); transform: translateZ(0);
+  box-shadow: 0 0 0 1px rgba(224, 186, 102, 0.34), 0 10px 28px rgba(0, 0, 0, 0.58);
+}
+.loading-emblem-mascot-frame::after {
+  content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none;
+  border: 2px solid #0a0a09;
+  box-shadow: inset 0 0 0 1.5px rgba(224, 186, 102, 0.72), inset 0 0 10px rgba(10, 10, 9, 0.16);
+}
+.loading-emblem-picture { display: block; width: 100%; height: 100%; }
+.loading-emblem-mascot { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; user-select: none; -webkit-user-drag: none; }
+.loading-emblem-meta { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.loading-emblem-title { color: #ece6d6; font: 16px/1.25 "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif; letter-spacing: 5px; padding-left: 5px; }
+.loading-emblem-caption { color: #9c9584; font: 12px/1.5 "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif; letter-spacing: 1.5px; }
+@media (max-width: 767px) {
+  .loading-emblem-mark { width: 156px; height: 156px; }
+  .loading-emblem-mascot-frame { width: 114px; height: 114px; }
+  .loading-emblem-title { font-size: 15px; letter-spacing: 4px; padding-left: 4px; }
+  .loading-emblem-caption { font-size: 11px; letter-spacing: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-emblem--full { animation: none; }
+  .loading-emblem-ring--gold, .loading-emblem-ring--jade { animation: none; }
+}
