@@ -66,7 +66,18 @@ export default function InventoryModule({ inv }) {
   const view = bagView(inv, time, varTree);
   const show = (key) => tab === "all" || tab === key;
   const rowsOf = (indices) => indices.map((i) => <ItemRow key={typeof inv[i] === "object" ? (inv[i].id || i) : i} rowKey={i} it={inv[i]} />);
-  const tabs = BAG_TABS.map((t) => ({ key: t.key, label: view.counts[t.key] ? `${t.label} ${view.counts[t.key]}` : t.label }));
+  // 分栏名与件数分开排：件数缩小压暗，空栏整格压暗（仍可点），见 panels.css「背包分栏」。
+  const tabs = BAG_TABS.map((t) => {
+    const n = view.counts[t.key] || 0;
+    return {
+      key: t.key,
+      label: (
+        <span className="pack-tab-label" data-empty={n ? undefined : ""}>
+          {t.label}{n ? <span className="pack-tab-count">{n}</span> : null}
+        </span>
+      ),
+    };
+  });
 
   return (
     <>

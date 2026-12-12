@@ -19,6 +19,7 @@ import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
 import { yuweiBgVars, yuweiLayoutForViewport } from "./yuweiStageLayout.js";
 import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
+import TitleHint from "../components/TitleHint.jsx";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
@@ -43,10 +44,12 @@ const NO_BG = {};
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || "/";
 
-function TitleBlock({ t }) {
+function TitleBlock({ t, lang }) {
+  const titleImage = <img src={`${BASE}title_tianducuo_v3.webp`} alt={t.titleAlt} className="start-screen-title-image" />;
   return (
     <header className="start-screen-title" style={styles.titleBlock}>
-      <img src={`${BASE}title_tianducuo_v3.webp`} alt={t.titleAlt} className="start-screen-title-image" />
+      {/* 中文模式悬停（触屏点按）弹出标题释义卡；英文模式不挂 */}
+      {lang === "zh" ? <TitleHint className="start-screen-title-hint">{titleImage}</TitleHint> : titleImage}
       <div className="entry-note start-screen-subtitle" style={styles.subtitle()}>{t.subtitle}</div>
       {/* 英文模式才有：一句话说明游戏是什么，一句话说明英文只覆盖到哪里 */}
       {t.intro && <p className="start-screen-intro">{t.intro}</p>}
@@ -252,7 +255,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       )}
 
       <div className={`start-screen-content${panel ? " start-screen-panel-content" : ""}`} style={styles.content}>
-        <TitleBlock t={t} />
+        <TitleBlock t={t} lang={lang} />
         {body}
 
         <div className="start-screen-bottom-bar" style={styles.bottomBar}>
