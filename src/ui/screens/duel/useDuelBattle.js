@@ -15,6 +15,7 @@ import { gameStore } from "../../../store/gameStore.js";
 import { scarKindsOfNemesis } from "../../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../../domain/rules/nemesis/nemesisEngine.js";
 import { mergeMoveWithEquip, tickCostPenalty } from "../../../domain/rules/combat/teamBattleEngine.js";
+import { playerCombatDims, npcCombatDimsIfOn } from "../../../domain/rules/combat/martialCombat.js";
 import { resolveCombatBuff } from "../../../utils/buffSystem.js";
 import { effectiveMaxHp } from "../../../domain/data/kungfu/qucuoKungfu.js";
 import { listBattleItems, consumablePseudoMove } from "./battleItems.js";
@@ -201,6 +202,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         baseAtk: playerBaseAtk, equipAtk: playerEquipAtk, equipDef: playerEquipDef, hp: hpNow, energy: energyNow, statusSlots: statusNow,
         lastCounterSuccess: playerLastCounter, pendingAtkBonus: playerPendingAtk, costPenalty: playerCostPenalty?.value ?? 0,
         lastStatusApplied: playerLastStatusApplied, counterStacks: playerCounterStacks, manualMods: playerChar.manualMods || null, shield: pForm?.shield || 0,
+        martialDims: playerCombatDims(playerChar), waigongBuff: combatBuff.waigong || 0, // PR B 十八功（开关关时 undefined）
       };
       // NPC 侧：如果 NPC 带了已装备的具名 carriedItems（有 effect 的），同样叠进它的招式
       const npcEquipEffects = mergeItemEffects((npc.carriedItems || []).filter(i => i.equipped && i.effect));
@@ -212,6 +214,7 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
         lastStatusApplied: npcLastStatusApplied, counterStacks: npcCounterStacks, shield: nForm?.shield || 0,
         // WO-23C5：宿敌谱 active entry 旧伤属性（谱只读，战斗中不变，逐回合照账查）
         scarKinds: scarKindsOfNemesis(gameStore.getState().varTree?.世界?.宿敌谱, nemesisFactionOf(npc), npc.name),
+        martialDims: npcCombatDimsIfOn(npc), // PR B：NPC 十八功战斗装配时临时派生
       };
 
       const result = resolveTurn(sideA, sideB);

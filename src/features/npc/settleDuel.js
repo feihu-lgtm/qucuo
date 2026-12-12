@@ -30,6 +30,8 @@ import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
+import { martialV2On } from "../../domain/rules/combat/martialScale.js";
+import { applyBattlePractice } from "../../domain/rules/combat/martialBattlePractice.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 // 一场切磋占用的游戏时间（time 一格 = 一小时），由系统直接加，不经过 AI
@@ -220,6 +222,19 @@ export function settleNpcDuel(state, npc, {
     logs.push({ t: "loot", text: `  🤫 顺手摸走了「${stolen.name}」`, item, source: "steal", fromNpc: npc.name, settlePart: "loot" });
   }
 
+  // PR B4 十八功战斗收尾练功：开关开时按本场战报统计一次（日硬顶由 applyPractice 管）
+  if (martialV2On()) {
+    const practiced = applyBattlePractice(working, battleLog, { outcome, fallbackMoves: working.char?.moveset });
+    if (practiced?.logs.length || practiced?.char !== working.char) {
+      addChange(changes, working, "char", practiced.char);
+      const ledger = practiced.varTree?.世界?.练功日志;
+      if (ledger && practiced.varTree !== working.varTree) {
+        addChange(changes, working, "varTree", (prev) => ({ ...(prev || {}), 世界: { ...(prev?.世界 || {}), 练功日志: ledger } }));
+      }
+      if (practiced.skills !== working.skills) addChange(changes, working, "skills", practiced.skills);
+      logs.push(...practiced.logs);
+    }
+  }
   const { potGain, cap } = duelPotGain(npc.levelCap, outcome);
   addChange(changes, working, "pot", updateField("pot", add("pot", potGain)));
   // 性质照实写（切磋、恶战、生死相搏），对手档位用人物品阶名，不再写「绿袍」之类的颜色

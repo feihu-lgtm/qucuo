@@ -21,6 +21,7 @@ import { getDefaultProfile } from "./personalityProfile.js";
 import { SNOW_LEOPARD_PROFILE } from "../companion/companion.js";
 import { companionEquippedItems } from "../companion/companionEquip.js";
 import { charWithManualCombat } from "../kitchen/culinaryManuals.js";
+import { playerCombatDims, npcCombatDimsIfOn } from "./martialCombat.js";
 
 // 跨回合战斗状态的统一初始值（每个单位进场时都是一张白纸）
 function freshCombatMemory() {
@@ -56,6 +57,8 @@ export function buildPlayerUnit({ playerChar: rawChar, playerInv = [], playerMov
     movesetLocal: (playerMoveset || []).map(m => ({ ...m })),
     profile: null, // 玩家由人操作，不需要AI性格
     manualMods: playerChar.manualMods || null, // COOK-12 厨艺功法战斗修正（各结算接缝读它）
+    // PR B 十八功：开关开时挂玩家 v2 十八功与战前餐外功（atkOfV2 按出招熟练度缩放 baseAtk）
+    martialDims: playerCombatDims(playerChar), waigongBuff: combatBuff.waigong || 0,
     ...freshCombatMemory(),
   };
 }
@@ -83,6 +86,7 @@ export function buildLeopardUnit(leopardData) {
     statusSlots: createEmptyStatusSlots(),
     movesetLocal: (leopardData.moveset || []).map(m => ({ ...m })),
     profile: leopardData.profile || SNOW_LEOPARD_PROFILE, // 性格随伙伴数据走（雪豹猛兽本能/珍珠坐骑护主），缺省兜底雪豹
+    martialDims: npcCombatDimsIfOn(leopardData), // PR B：伙伴与 NPC 同公式，战斗装配时临时派生
     ...(leopardData.tempAlly ? { tempAlly: true } : {}), // 借刀请来的临时随从：只按自己的路数出手，不听调遣
     ...freshCombatMemory(),
   };
@@ -103,6 +107,7 @@ export function buildEnemyUnit(npc, index = 0) {
     statusSlots: createEmptyStatusSlots(), // 状态槽战斗内独立，不吃场外残留
     movesetLocal: (npc.moveset || []).map(m => ({ ...m })),
     profile: npc.personalityProfile || getDefaultProfile(),
+    martialDims: npcCombatDimsIfOn(npc), // PR B：NPC 十八功战斗装配时临时派生，不落库
     ...freshCombatMemory(),
   };
 }
