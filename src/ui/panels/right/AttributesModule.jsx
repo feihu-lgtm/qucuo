@@ -1,4 +1,5 @@
 import { Icon } from "../../primitives/index.js";
+import SpecialHint from "../../components/SpecialHint.jsx";
 
 export default function AttributesModule({ char, trainNeigong, trainWaigong, trainCost, pot, effectiveSpecialNow, activeBuffs, activeConditions = [] }) {
   const nei = char.neigong ?? 0;
@@ -35,11 +36,11 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
             const eff = effectiveSpecialNow?.[k];
             const buffed = typeof eff === "number" && eff !== v;
             return (
-              <div key={k} className="attr-special-item" title={buffed ? `基础${v}，药力/buff生效中` : undefined}>
+              <SpecialHint key={k} as="div" stat={k} base={v} effective={eff} className="attr-special-item">
                 <span className="attr-special-key"><Icon name={k} size={13} /> {k}</span>
                 <span className={`attr-special-val${buffed ? " is-buffed" : ""}`}>{buffed ? eff : v}</span>
                 {buffed && <span className="attr-special-delta">({v}+{eff - v})</span>}
-              </div>
+              </SpecialHint>
             );
           })}
         </div>

@@ -1,0 +1,38 @@
+/* 七维悬停卡（SpecialHint.jsx）：夜色卡片，口径同顶栏十二时辰盘。 */
+.special-hint-trigger { cursor: help; }
+.special-hint-trigger:focus { outline: none; }
+.special-hint-trigger:focus-visible { outline: 1px solid var(--gold, var(--accent)); outline-offset: 2px; }
+
+.special-hint-card {
+  position: fixed; top: 0; left: 0; z-index: 270;
+  width: min(300px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 12px 14px 12px;
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: special-hint-in .14s ease;
+}
+@keyframes special-hint-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .special-hint-card { animation: none; } }
+
+.special-hint-head {
+  display: flex; align-items: baseline; gap: 10px;
+  padding-bottom: 7px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.special-hint-name { font-size: var(--fs-md); letter-spacing: .2em; color: var(--text); }
+.special-hint-title { font-size: var(--fs-xs); letter-spacing: .15em; color: var(--text-dim); }
+.special-hint-gist { margin: 0 0 8px; font-size: var(--fs-sm); line-height: 1.7; color: var(--text-sub, var(--text)); }
+.special-hint-effects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.special-hint-effects > li {
+  position: relative; padding-left: 12px;
+  font-size: var(--fs-xs); line-height: 1.65; color: var(--text-dim);
+}
+.special-hint-effects > li::before {
+  content: ""; position: absolute; left: 1px; top: .78em;
+  width: 4px; height: 1px; background: var(--text-dim);
+}
+.special-hint-buff {
+  margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--hairline, var(--border));
+  font-size: var(--fs-xs); letter-spacing: .1em; color: var(--good);
+}
