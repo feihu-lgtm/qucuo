@@ -2,7 +2,7 @@
 // 只在 martialV2 开启且角色已有 v2 十八功时生效；否则调用方走厨中十一艺旧口径，评分逐分不变。
 // 外功评分只增不降：external = max(技法映射对口外功均值, 映射表 + 前哨合并后前两名 7/3 加权)。
 // 纯函数，零 AI。
-import { isV2Dims, martialV2On } from "../combat/martialScale.js";
+import { isV2Dims } from "../combat/martialScale.js";
 import { applyPractice } from "../combat/martialPractice.js";
 import { DIM_KEYS, ART_KEYS } from "../combat/martialDims.js";
 import { readCulinaryArts, techniqueArtKeys } from "./culinaryArts.js";
@@ -15,8 +15,8 @@ const KITCHEN_TO_GONG = Object.freeze({
 export const GONG18 = Object.freeze([...DIM_KEYS, ...ART_KEYS]);
 export const DISH_PRACTICE_GAIN = 1;
 
-// 开关开、角色已是 v2 十八功才返回十八功，否则 null（调用方走旧口径）
-export const cookDimsOf = (char) => (martialV2On() && isV2Dims(char?.martialDims) ? char.martialDims : null);
+// 角色已是 v2 十八功才返回十八功，否则 null（裸角色只出菜不练功）
+export const cookDimsOf = (char) => (isV2Dims(char?.martialDims) ? char.martialDims : null);
 
 // 营生晋升、苏唐指点等仍按厨中十一艺口径读数的地方：十八功开启后从十八功折算（拳掌取拳法、掌法较高者）
 export function culinaryArtsView(state) {

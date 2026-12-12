@@ -4,7 +4,7 @@ import { getPaomaCycleInfo } from "../festival/paomaSchedule.js";
 // 因为任务需要结构化数据：当前进度数字、多阶段状态、完成时间等，
 // flags 数组只适合"这件事发生没发生"的布尔判定，两者职责不同不该混用。
 
-import { martialV2On, isV2Dims } from "../combat/martialScale.js";
+import { isV2Dims } from "../combat/martialScale.js";
 import { QUEST_TYPE } from "../../data/quests/questTypes.js";
 import { factionRepOf } from "../economy/factionRep.js";
 import { isNpcKnown } from "../npc/npcAwareness.js";
@@ -188,7 +188,7 @@ export function questGateReqs(quest, varTree, flags = [], char = null) {
     reqs.push({ key: "cellarBuilt", label: "溪边酒窖已建", have: ok, ok });
   }
   // PR D3：十八功开启后功法门槛只读角色十八功（绝对值），不再混读灶艺账与旁路键
-  const v2 = martialV2On() && isV2Dims(char?.martialDims);
+  const v2 = isV2Dims(char?.martialDims);
   const readMartialDim = (dim) => v2 ? dimOf(char, dim) : Math.max(
     dimOf(char, dim),
     Number(char?.martialDims?.basic?.[dim]) || 0,

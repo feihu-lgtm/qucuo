@@ -6,7 +6,7 @@ describe("handleCreateCharacter 开局气血", () => {
   it("手动建角走 starterHp，不再写 [maxHp, maxHp]", () => {
     const src = readFileSync(new URL("./useCardImportHandlers.js", import.meta.url), "utf8");
     const body = src.slice(src.indexOf("} else if (special && initialSkills) {"), src.indexOf("next.moveset = deriveMovesetFromSkills(initialSkills);"));
-    expect(body).toContain("next.hp = starterHp(hpFromNeigong(next.neigong ?? 5, special.体魄), initialSkills);");
+    expect(body).toContain("next.hp = starterHp(hpCapOf(next.martialDims), initialSkills);"); // PR D4：十八功口径气血上限
     expect(body).not.toContain("next.hp = [maxHp, maxHp]");
   });
 });

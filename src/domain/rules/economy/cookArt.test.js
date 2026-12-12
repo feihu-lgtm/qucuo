@@ -5,8 +5,8 @@ import {
   COOKWARE_BY_ID, FLAVORS, FLAVOR_BY_ID, RECIPES, TECHNIQUES, TECHNIQUE_IDS, matchRecipe,
 } from "./cooking.js";
 import {
-  POT_DAILY_CAP, cookLedgerOf, cookScore, cookwareCollected, judgeFlavor, knownFlavors, knownTechniques,
-  nextUnlocks, potGainFor, reachedMilestones, recordCook, scoreTier, shelveItem, unshelveItem, unlockProgress,
+  cookLedgerOf, cookScore, cookwareCollected, judgeFlavor, knownFlavors, knownTechniques,
+  nextUnlocks, reachedMilestones, recordCook, scoreTier, shelveItem, unshelveItem, unlockProgress,
 } from "./cookArt.js";
 import { freshnessOf } from "./pouch.js";
 import { cookwareFoundFlag, COOKWARE } from "./cooking.js";
@@ -99,23 +99,6 @@ describe("五项加权评分", () => {
   });
 });
 
-describe("厨武合一", () => {
-  it("片串颠每道潜能 3–5；别的技法不给；每日上限 15，跨日清零", () => {
-    expect(potGainFor("炖", empty, 1, () => 0.99)).toBe(0);
-    expect(potGainFor("片", empty, 1, () => 0)).toBe(3);
-    expect(potGainFor("片", empty, 1, () => 0.99)).toBe(5);
-    let ledger = empty;
-    let total = 0;
-    for (let i = 0; i < 6; i += 1) {
-      const gain = potGainFor("串", ledger, 1, () => 0.99);
-      total += gain;
-      ledger = recordCook(ledger, { techniqueId: "串", day: 1, potGain: gain }).ledger;
-    }
-    expect(total).toBe(POT_DAILY_CAP);
-    expect(potGainFor("串", ledger, 2, () => 0.99)).toBe(5);
-  });
-});
-
 describe("集锅里程碑与储物架", () => {
   it("旧铁锅算一口；集到 5、10、18 口依次得识火眼力、行灶老手、西蜀灶王", () => {
     const flags = (n) => COOKWARE.filter((c) => !c.default).slice(0, n).map((c) => cookwareFoundFlag(c.id));
@@ -182,11 +165,10 @@ describe("做菜结算", () => {
     expect(cookMeal(state(), { ...args, techniqueId: "片" }).changes).toBeUndefined();
     expect(cookMeal(state(), { ...args, techniqueId: "烤" }).changes).toBeUndefined();
   });
-  it("厨武合一的潜能写进 pot", () => {
+  it("潜能已退场（PR D4）：做菜不再写 pot", () => {
     const st = state({ varTree: { 世界: { 灶艺: { techs: ["颠"] } } } });
     const res = cookMeal(st, { ...args, techniqueId: "颠" });
-    expect(res.changes.pot).toBeGreaterThanOrEqual(3);
-    expect(res.changes.pot).toBeLessThanOrEqual(5);
+    expect(res.changes.pot).toBeUndefined();
   });
 });
 

@@ -63,13 +63,18 @@ describe("存档恢复（Issue #3：内层房间/钱庄/里程碑/旧档兼容�
     expect(state.pledgedItems).toEqual(pledged);
   });
 
-  it("练功结算：exp / pot / 内功 / 气血 存读一致", () => {
+  it("练功结算：exp 存读一致；旧档潜能读档时一次性折算进十八功、pot 归零（PR D4）", () => {
     const char = { ...PRESET.char, hp: [77, 116], neigong: 9, waigong: 12 };
+    delete char.martialDims;
     const state = restore(makeSnap({ char, exp: 33, pot: 56 }));
     expect(state.exp).toBe(33);
-    expect(state.pot).toBe(56);
-    expect(state.char.neigong).toBe(9);
-    expect(state.char.hp).toEqual([77, 116]);
+    expect(state.pot).toBe(0);
+    expect(state.char.martialDims.version).toBe(2);
+    expect(state.char.neigong).toBeGreaterThan(9);
+    expect(state.char.hp[0] / state.char.hp[1]).toBeCloseTo(77 / 116, 1);
+    const noPot = restore(makeSnap({ char, exp: 33, pot: 0 }));
+    expect(noPot.char.neigong).toBe(9);
+    expect(noPot.char.hp).toEqual([77, 116]);
   });
 
   it("claimedMilestones 读档后仍是 Set 且条目齐全", () => {

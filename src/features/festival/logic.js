@@ -1,6 +1,7 @@
 // 跑马大会·玩法动作。全部返回 {changes, logs, settle?} 由 applyResult 落盘。
 // 比武与子夜打斗不走这里——走任务 pendingQuestBranch + buildQuestFoe 的切磋链路，
 // 打赢后 settleNpcDuel 自动推进任务发奖，与现有分支战一致。
+import { culinaryArtsView } from "../../domain/rules/kitchen/kitchenMartial.js";
 import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { add, applyWrite } from "../../domain/rules/state/applyWrite.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
@@ -247,7 +248,9 @@ export function judgeContest(state, contestId, { tactics, mode, choices } = {}) 
   }
   if (contestId === "douchu") {
     const r = resolveCookOff({
-      arts: cookArtsOf(state.varTree, special), styles: picks, judges: PAOMA_COOK_JUDGES, championScore, rng: seed("Douchu"),
+      // PR D4：有十八功时厨艺按十八功折算
+      arts: state.char?.martialDims?.version === 2 ? culinaryArtsView(state) : cookArtsOf(state.varTree, special),
+      styles: picks, judges: PAOMA_COOK_JUDGES, championScore, rng: seed("Douchu"),
     });
     return { score: r.finalScore, win: r.won, segments: null, courses: r.courses, variety: r.variety };
   }

@@ -1,8 +1,8 @@
 // 六维十二路大一统 PR A（A1–A5）行为测试：尺子与派生、武学映射、迁移、练功总线、潜能折算与剧情加减点。
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   SCORE_THRESHOLDS, START_DIM_TABLE, clamp10, dimToTier, scoreToSpecial, derivePostnatalSpecial,
-  compatWaigong, syncDerivedCharStats, hpCapOf, setMartialV2, martialV2On, postnatalScore,
+  compatWaigong, syncDerivedCharStats, hpCapOf, postnatalScore,
 } from "./martialScale.js";
 import { MARTIAL_MAPPING_TABLE } from "../../data/kungfu/martialMappingTable.js";
 import { GONG18, artsOfSkill, proficiencyOf } from "../../data/kungfu/martialMapping.js";
@@ -16,12 +16,8 @@ const SWORD = { id: "kf_classic_liangyi", name: "两仪剑法", type: "招式", 
 const SPECIAL = { 体魄: 6, 根骨: 5, 身法: 7, 悟性: 4, 魅力: 5, 智谋: 5, 气运: 5 };
 const newChar = (special = SPECIAL, skills = [SWORD]) => ensureMartialV2({ special, hp: [100, 100] }, { isNew: true, skills }).char;
 
-afterEach(() => setMartialV2(false));
 
 describe("A1 尺子与派生", () => {
-  it("开关默认关闭", () => {
-    expect(martialV2On()).toBe(false);
-  });
   it("clamp10 钳 0–10 且非数字兜底 3", () => {
     expect([clamp10(-2), clamp10(11), clamp10(4.6), clamp10(undefined), clamp10("x")]).toEqual([0, 10, 5, 3, 3]);
   });

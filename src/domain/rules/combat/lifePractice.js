@@ -1,7 +1,7 @@
 // 六维十二路大一统 PR D1（设计稿 3.1）：生活玩法练功。各玩法在自己的结算处显式调用，不做通用尾钩。
 // withPractice 把一次 applyPractice 并进玩法原本的结算结果：char 用练功后的（叠在玩法自己的 char 变化之上），
 // varTree 只追写练功日志，事实行接在玩法日志之后。开关关或角色不是 v2 十八功时原样返回结果。
-import { martialV2On, isV2Dims } from "./martialScale.js";
+import { isV2Dims } from "./martialScale.js";
 import { applyPractice } from "./martialPractice.js";
 import { DIM_KEYS } from "./martialDims.js";
 import { applyBattlePractice } from "./martialBattlePractice.js";
@@ -18,7 +18,7 @@ export const LIFE_PRACTICE = Object.freeze({
   射箭: { gain: { 眼功: 1, 暗器投掷: 0.5 } },
 });
 
-export const lifePracticeOn = (state) => martialV2On() && isV2Dims(state?.char?.martialDims);
+export const lifePracticeOn = (state) => isV2Dims(state?.char?.martialDims);
 
 function split(gain) {
   const dims = {};

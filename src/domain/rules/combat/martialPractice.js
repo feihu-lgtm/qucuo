@@ -160,3 +160,30 @@ export function shiftSpecialV2(char, attr, delta) {
   const nextChar = syncDerivedCharStats({ ...char, martialDims: { ...prevMd, dims } }, prevMd);
   return { char: nextChar, cur, next: nextChar.special[attr] };
 }
+
+// 剧情直接加减内外功（PROGRESS_CULTIVATION 的 neigongDelta / waigongDelta）：十八功里内功直加，
+// 外功加在十二路当前最高一路；增量走 milestone，减量直接扣并派生同步。返回 { char, logs }。
+export function shiftCompatV2(char, { neigong = 0, waigong = 0 } = {}) {
+  if (!isV2Dims(char?.martialDims)) return { char, logs: [] };
+  const md = char.martialDims;
+  let top = ART_KEYS[0];
+  for (const k of ART_KEYS) if ((Number(md.arts[k]) || 0) > (Number(md.arts[top]) || 0)) top = k;
+  const up = { dims: {}, arts: {} };
+  const down = { dims: { ...md.dims }, arts: { ...md.arts } };
+  let lowered = false;
+  if (neigong > 0) up.dims.内功 = neigong; else if (neigong < 0) { down.dims.内功 = Math.max(0, down.dims.内功 + neigong); lowered = true; }
+  if (waigong > 0) up.arts[top] = waigong; else if (waigong < 0) { down.arts[top] = Math.max(0, down.arts[top] + waigong); lowered = true; }
+  let next = char;
+  const logs = [];
+  if (lowered) {
+    next = syncDerivedCharStats({ ...char, martialDims: { ...md, dims: down.dims, arts: down.arts } }, md);
+    if (neigong < 0) logs.push({ t: "stat", text: `  内功 ${md.dims.内功}→${down.dims.内功}` });
+    if (waigong < 0) logs.push({ t: "stat", text: `  ${top} ${md.arts[top]}→${down.arts[top]}` });
+  }
+  if (Object.keys(up.dims).length || Object.keys(up.arts).length) {
+    const r = applyPractice({ char: next }, { ...up, source: "剧情", milestone: true });
+    next = r.char;
+    logs.push(...r.logs);
+  }
+  return { char: next, logs };
+}

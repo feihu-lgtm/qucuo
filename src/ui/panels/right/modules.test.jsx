@@ -24,7 +24,7 @@ import { validateFacePreferences } from "../../components/faces/facePreferences.
 const base = {
   char: { name: "测试少侠", hp: [100, 100], special: { 根骨: 5 }, pigeons: 5 },
   inv: [], skills: [], activeBuffs: [], exp: 0, pot: 0,
-  trainCost: () => 4, companionState: {}, varTree: {}, narrator: { affection: 0 },
+  companionState: {}, varTree: {}, narrator: { affection: 0 },
 };
 const render = (Component, props = {}) => renderToStaticMarkup(createElement(Component, { ...base, ...props }));
 
@@ -36,7 +36,7 @@ describe("extracted right-panel modules", () => {
     const attributes = render(AttributesModule, { activeBuffs: [{ attr: "根骨", val: 2, remaining: 3 }] });
     expect(attributes).toContain("七维");
     expect(attributes).toContain("药力·根骨+2（余3）");
-    expect(attributes).toContain("+1（4潜能）");
+    expect(attributes).not.toContain("潜能"); // 内外功只读，升级按钮已随 PR D4 删除
   });
 
   it("keeps companion and combat-move visibility conditions", () => {
@@ -63,7 +63,7 @@ describe("extracted right-panel modules", () => {
     expect(html).toContain("三脚猫拳法");
     expect(html).toContain("未上阵 1");
     expect(html).not.toContain("未上阵招式");
-    expect(html).toContain("↑修炼");
+    expect(html).not.toContain("↑修炼"); // 花潜能突破已删，境界随熟练度自动晋阶
     const fixed = render(SkillsModule, { skills: [{ name: "完整招式", fixed: true, active: true, move: { desc: "授得的招式" } }] });
     expect(fixed).toContain("授得的招式");
     expect(fixed).not.toContain("↑修炼");

@@ -17,7 +17,6 @@ function KitchenBar({ view, onExit }) {
         <span className="km-chip" data-tone={view.open ? "info" : "dim"}>{view.open ? `当前 ${view.clock.label}` : `${view.clock.label} · 未到开灶时辰`}</span>
         {view.away && <span className="km-chip" data-tone="warn">已离开灶房 · 驻灶挂起</span>}
         <span className="km-chip">今日已接 {view.servedToday} 客 · 营收 <span className="km-gold">{view.earningsToday}</span> 两</span>
-        <span className="km-chip">今日厨武潜能 <span className="km-gold">{view.potToday} / {view.potCap}</span></span>
         {onExit && <button type="button" className="km-btn" onClick={onExit}><Icon name="主菜单" size={14} />熄火出灶</button>}
       </div>
     </div>

@@ -7,7 +7,7 @@ import { NPC_POOL, toRoomNpc } from "../domain/data/npc/npcPool.js";
 import { getResidentNpcs } from "../domain/data/npc/residentNpcs.js";
 import { buildSysBase } from "../domain/rules/prompt/sysBase.js";
 import { deposit, pledge, redeem, withdraw } from "../features/bank/logic.js";
-import { meditate, trainNeigong } from "../features/cultivation/logic.js";
+import { meditate } from "../features/cultivation/logic.js";
 import { consumeItem, pickGroundItem } from "../features/items/logic.js";
 import { giftNpc, settleNpcDuel } from "../features/npc/logic.js";
 import { applyPigeonReply, buyPigeon, collectPigeons, sendPigeonLetter } from "../features/pigeon/logic.js";
@@ -278,35 +278,14 @@ it("keeps duel addChange ordering, counted removals, affection, silver and logs"
     `);
 });
 
-it("keeps HP healing, training stats, and the ordered player logs", () => {
+it("keeps HP healing and the ordered player logs（练内功已随 PR D4 退场）", () => {
   const state = baseState();
   const meditateResult = meditate(state);
   const rested = applyChanges(state, meditateResult);
-  const trainResult = trainNeigong(rested);
-  const trained = applyChanges(rested, trainResult);
-  expect({ restedHp: rested.char.hp, trainedHp: trained.char.hp, skill: trained.char.neigong, pot: trained.pot,
-    logs: [...meditateResult.logs, ...trainResult.logs].map(row => row.text) }).toMatchInlineSnapshot(`
-      {
-        "logs": [
-          "> 打坐运功",
-          "  你盘膝调息，气血回转了些。",
-          "  气血 9→15",
-          "> 运气打坐（练内功）",
-          "  你盘膝运气，内息缓缓精进了一分。",
-          "  内功 4→5（花费4潜能）· 气血上限 40→116",
-        ],
-        "pot": 16,
-        "restedHp": [
-          15,
-          40,
-        ],
-        "skill": 5,
-        "trainedHp": [
-          91,
-          116,
-        ],
-      }
-    `);
+  expect({ restedHp: rested.char.hp, logs: meditateResult.logs.map(row => row.text) }).toEqual({
+    restedHp: [15, 40],
+    logs: ["> 打坐运功", "  你盘膝调息，气血回转了些。", "  气血 9→15"],
+  });
 });
 
 it("keeps all bank money changes, matching legacy item IDs and silent logs", () => {

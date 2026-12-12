@@ -113,7 +113,8 @@ describe("唐1·暗巷来客", () => {
         moveset: [{ name: "试招", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 2, cost: 0 }],
       };
       const fight = (overrides) => {
-        setSeed(42);
+        // PR D4 重钉种子：NPC 挂上临时十八功后种子 42 这局双方都没抢先手，药力身法看不出差别；换 7（多数种子都看得出）
+        setSeed(7);
         return parseLocalCommand(`推进任务 ${id} 硬闯截货`, { ...state, ...overrides }, { surface: "cli" }).result;
       };
       const active = fight({ flags: [...state.flags, "buff_身法+9_untilturn_5"] });

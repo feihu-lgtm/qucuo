@@ -4,7 +4,8 @@ import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../infra/tu
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 import { applyResult } from "../features/run.js";
 import { deposit, withdraw } from "../features/bank/logic.js";
-import { meditate, trainNeigong, trainWaigong } from "../features/cultivation/logic.js";
+import { meditate } from "../features/cultivation/logic.js";
+import { ensureMartialV2 } from "../domain/rules/combat/martialMigrateV2.js";
 import { gameActions, gameStore, initGameStore } from "../store/gameStore.js";
 import { snapshotFromStore } from "../store/persist.js";
 import { tryRestoreSnapshot } from "../infra/saves.js";
@@ -12,18 +13,21 @@ import { buildInitialGameState, DEFAULT_PRESETS } from "../engine/newGame.js";
 import { statsForQuality } from "../domain/rules/economy/equipment.js";
 
 const PRESET = DEFAULT_PRESETS[0];
-const ctx = { gameActions };
+const ctx = { gameActions, setVarTree: gameActions.setVarTree }; // 打坐练功写练功日志（varTree）
 
+// PR D4：开局与读档都落十八功 v2，潜能恒 0——夹具同口径，char 先迁移、pot 置 0
+const v2 = (char) => ensureMartialV2(char, { isNew: true, skills: PRESET.skills }).char;
 function freshGame(overrides = {}) {
+  if (overrides.char) overrides = { ...overrides, char: v2(overrides.char) };
   initGameStore({
     preset: PRESET,
     room: PRESET.room,
-    char: { ...PRESET.char, hp: [50, 100] },
+    char: v2({ ...PRESET.char, hp: [50, 100] }),
     dao: PRESET.dao,
     skills: [...PRESET.skills],
     inv: [...PRESET.inv],
     log: [], convo: [], flags: [], mapData: {},
-    time: 10, exp: 0, pot: 100, varTree: { 世界: {} },
+    time: 10, exp: 0, pot: 0, varTree: { 世界: {} },
     claimedMilestones: new Set(), questProgress: {},
     deposit: 0, depositedAt: null, pledgedItems: [], persuasionProgress: {},
     innerRoomName: "村口", companionState: null,
@@ -83,29 +87,16 @@ describe("Issue #3 状态/存档往返（本地操作 → 快照 → 读档一�
     expect(restored.char.hp).toEqual(gameStore.getState().char.hp);
   });
 
-  it("练功：内功/外功结算扣潜能涨属性，读档一致", () => {
-    freshGame({ char: { ...PRESET.char, hp: [50, 100], neigong: 10, waigong: 10 }, pot: 100 });
-    applyResult(ctx, trainNeigong(gameStore.getState()));
-    applyResult(ctx, trainWaigong(gameStore.getState()));
-
+  it("打坐练功：内功与耳功进十八功，读档一致（练内功/练外功按钮已随 PR D4 退场）", () => {
+    freshGame({ char: { ...PRESET.char, hp: [10, 100] } });
+    const before = gameStore.getState().char.martialDims.dims.内功;
+    applyResult(ctx, meditate(gameStore.getState()));
     const after = gameStore.getState();
-    expect(after.char.neigong).toBe(11);
-    expect(after.char.waigong).toBe(11);
-    expect(after.pot).toBeLessThan(100);
-    expect(after.time).toBe(14); // 10 + 2 + 2
-
+    expect(after.char.martialDims.dims.内功).toBe(before + 1);
     const restored = roundtrip();
-    expect(restored.char.neigong).toBe(11);
-    expect(restored.char.waigong).toBe(11);
-    expect(restored.pot).toBe(after.pot);
-    expect(restored.time).toBe(14);
-  });
-
-  it("潜能不足时练功失败不落 changes，存档保持原值", () => {
-    freshGame({ pot: 0 });
-    applyResult(ctx, trainNeigong(gameStore.getState()));
-    expect(gameStore.getState().char.neigong).toBe(PRESET.char.neigong);
-    expect(roundtrip().pot).toBe(0);
+    expect(restored.char.martialDims).toEqual(after.char.martialDims);
+    expect(restored.char.neigong).toBe(after.char.neigong);
+    expect(restored.pot).toBe(0);
   });
 
   it("claimedMilestones：函数式 changes 加里程碑，快照序列化为数组、读档还原为 Set", () => {

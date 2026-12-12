@@ -99,8 +99,8 @@ describe("围炉夜话事实束（只给事实，绝不预制正文）", () => {
     const state = mkState();
     state.varTree = { 世界: { 驻灶: { active: true, venueId: "v", servedDay: 1, servedToday: 3, earningsToday: 24, draft: ["甲"] } } };
     const facts = firesideFacts(state);
-    expect(facts).toMatchObject({ active: true, venueId: "v", potCap: 15, draft: ["甲"] });
-    expect(typeof facts.potToday).toBe("number");
+    expect(facts).toMatchObject({ active: true, venueId: "v", draft: ["甲"] });
+    expect("potCap" in facts).toBe(false); // 潜能已退场（PR D4）
     // servedDay=1 与当前 day 不同则应归零（跨日不留账）
     expect(facts.servedToday).toBe(0);
   });

@@ -1,9 +1,8 @@
 // PR C3 厨艺前哨接线：前哨判出的功法并进出菜练功与评分；前哨失败照常出菜；等待中切档丢弃；不双记。
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { gameStore, markGameReplaced } from "../../../store/gameStore.js";
 import { bindTurnRuntime } from "../../../features/turnRuntime.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../../infra/turnMonitor.js";
-import { setMartialV2 } from "../../../domain/rules/combat/martialScale.js";
 import { ensureMartialV2 } from "../../../domain/rules/combat/martialMigrateV2.js";
 import { narrateCookFire } from "./useCookLineHandlers.js";
 
@@ -26,8 +25,7 @@ const intakeAi = (payload) => ({ chat: vi.fn(async () => ({ text: JSON.stringify
 const narr = async () => ({ ok: true, text: "豆腐汤成了。⟦菜名:清汤豆腐⟧" });
 const md = () => gameStore.getState().char.martialDims;
 
-beforeEach(() => { setMartialV2(true); prep(); });
-afterEach(() => setMartialV2(false));
+beforeEach(() => { prep(); });
 
 describe("厨艺前哨接线", () => {
   it("前哨判出的功法并进练功，系统事实写做法与功法，只记一次", async () => {

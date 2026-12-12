@@ -9,7 +9,8 @@ import {
 describe("jianghuLifeView 兜底", () => {
   it("空存档也能出完整视图：六维、十二路、三名号、五检定、三卷、23×12", () => {
     const view = selectJianghuLife({});
-    expect(view.six.map((d) => [d.key, d.value])).toEqual([["内功", 0], ["眼功", 10], ["耳功", 10], ["硬功", 10], ["软功", 10], ["轻功", 10]]);
+    // 十八功 v2 读档口径（PR D4）：缺七维按 3 档取门槛 5，内功取 neigong
+    expect(view.six.map((d) => [d.key, d.value])).toEqual([["内功", 0], ["眼功", 5], ["耳功", 5], ["硬功", 5], ["软功", 5], ["轻功", 5]]);
     expect(view.routes.map((r) => r.name)).toEqual(["拳法", "掌法", "指爪", "腿法", "剑法", "刀法", "枪法", "棍法", "斧法", "奇门", "暗器投掷", "毒术药理"]);
     expect(view.fame.map((f) => [f.key, f.value, f.label])).toEqual([["侠名", 0, "籍籍无名"], ["厨名", 0, "籍籍无名"], ["商名", 0, "籍籍无名"]]);
     expect(view.checks.every((c) => c.value === 30 && !c.feat)).toBe(true);
@@ -24,11 +25,12 @@ describe("jianghuLifeView 兜底", () => {
     expect(MASTER_STOVES).toEqual(["鱼定村老孙饭馆", "鱼定村大娘家灶房", "雅江青衣楼后厨", "天都镇天都行脚楼", "锦官城醉仙楼"]);
   });
 
-  it("未迁移旧档按 MARTIAL-1 口径折算预览：内功平移、外功单值平移十二路，只读不改 char", () => {
+  it("未迁移旧档按十八功 v2 迁移口径折算预览：内功平移、旧外功只给已学对口路数（无外功武学归拳法），只读不改 char", () => {
     const char = { neigong: 42, waigong: 30 };
     const view = selectJianghuLife({ char });
     expect(view.six.find((d) => d.key === "内功").value).toBe(42);
-    expect(view.routes.every((r) => r.value === 30)).toBe(true);
+    expect(view.routes.find((r) => r.name === "拳法").value).toBe(30);
+    expect(view.routes.filter((r) => r.value === 30)).toHaveLength(1);
     expect(char.martialDims).toBeUndefined();
   });
 
@@ -49,7 +51,7 @@ describe("jianghuLifeView 读真账", () => {
   const today = 60;
   const state = {
     time: 24 * today,
-    char: { name: "陈飞狐", martialDims: { dims: { 内功: 68, 眼功: 74, 耳功: 52, 硬功: 64, 软功: 71, 轻功: 66 }, arts: { 剑法: 74, 刀法: 52 }, base: {} } },
+    char: { name: "陈飞狐", martialDims: { version: 2, dims: { 内功: 68, 眼功: 74, 耳功: 52, 硬功: 64, 软功: 71, 轻功: 66 }, arts: { 剑法: 74, 刀法: 52 }, carry: {} } },
     inv: [{ name: "峨眉湘妃木筷" }],
     varTree: {
       角色: { 鱼定村老孙: { 好感度: 76 }, 拉姆: { 好感度: 40 }, 苏唐: { 好感度: 63 } },

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { advanceSkillStages, defaultSkillLock } from "../../domain/rules/combat/martialPractice.js";
 import { joinSect, leaveSect } from "./logic.js";
 import { FACTION_ENTRIES, checkFactionEntry, defectedFlag } from "../../domain/rules/character/factionEntry.js";
 import { SECT_ENTRY } from "../../domain/rules/character/sectEntry.js";
 import { isSkillBreakthroughLocked, skillUnlockStatus } from "../../domain/rules/economy/skillUnlock.js";
-import { breakthroughSkill } from "../cultivation/logic.js";
 
 const qc = FACTION_ENTRIES.青城派;
 const member = () => ({
@@ -39,7 +39,7 @@ describe("leaveSect", () => {
     expect(joinSect(snow).changes).toBeUndefined();
   });
 
-  it("locks high-tier sect skills for learning and breakthrough, keeps low-tier ones", () => {
+  it("locks high-tier sect skills for learning and stage growth, keeps low-tier ones", () => {
     const state = { flags: [defectedFlag("青城派")], varTree: { 世界: { 势力声誉: { 青城派: 100 } } }, pot: 999 };
     const high = { id: "x", name: "高阶", stage: "入门", unlock: { faction: "青城派", rep: 40 } };
     const low = { id: "y", name: "低阶", stage: "入门", unlock: { faction: "青城派", rep: 15 } };
@@ -47,8 +47,9 @@ describe("leaveSect", () => {
     expect(skillUnlockStatus(state, low).ok).toBe(true);
     expect(isSkillBreakthroughLocked(state, high).locked).toBe(true);
     expect(isSkillBreakthroughLocked(state, low).locked).toBe(false);
-    const r = breakthroughSkill({ ...state, skills: [high] }, "x");
-    expect(r.changes).toBeUndefined();
-    expect(r.logs[0].text).toContain("叛出青城派");
+    // PR D4：境界随熟练度自动晋阶，叛门锁定的高阶武学练到门槛也不晋
+    const md = { version: 2, dims: {}, arts: { 拳法: 99 }, carry: {} };
+    const staged = advanceSkillStages([high, low], md, { locked: defaultSkillLock(state) }).skills;
+    expect(staged.map((s) => s.stage)).toEqual(["入门", "登峰造极"]);
   });
 });

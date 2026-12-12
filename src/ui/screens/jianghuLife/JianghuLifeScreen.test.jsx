@@ -20,7 +20,7 @@ vi.mock("../../../domain/rules/prompt/mvu.js", () => ({
 
 const STATE = {
   time: 24 * 60,
-  char: { name: "陈飞狐", martialDims: { dims: { 内功: 68, 眼功: 74, 耳功: 52, 硬功: 64, 软功: 71, 轻功: 66 }, arts: { 剑法: 74 }, base: {} } },
+  char: { name: "陈飞狐", martialDims: { version: 2, dims: { 内功: 68, 眼功: 74, 耳功: 52, 硬功: 64, 软功: 71, 轻功: 66 }, arts: { 剑法: 74 }, carry: {} } },
   varTree: {
     角色: { 鱼定村老孙: { 好感度: 76 } },
     世界: {

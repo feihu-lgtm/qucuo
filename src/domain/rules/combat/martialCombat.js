@@ -4,7 +4,7 @@
 // NPC 的十八功在战斗装配时临时派生（npcCombatDims，不落库），tierOverride 保住体魄/根骨/身法三项与现行逐字一致。
 import { random } from "../../../utils/rng.js";
 import { MOVE_TYPE } from "./moveTypes.js";
-import { isV2Dims, dimToTier, postnatalScore, clamp10, clamp100, SCORE_THRESHOLDS, MARTIAL_VERSION, martialV2On } from "./martialScale.js";
+import { isV2Dims, dimToTier, postnatalScore, clamp10, clamp100, SCORE_THRESHOLDS, MARTIAL_VERSION, derivePostnatalSpecial } from "./martialScale.js";
 import { ART_KEYS } from "./martialDims.js";
 import { proficiencyOfMove } from "../../data/kungfu/martialMapping.js";
 import { atkFromWaigong } from "../npc/npcStats.js";
@@ -36,14 +36,23 @@ export function npcCombatDims(npc) {
     tierOverride: { 体魄: sp.体魄 ?? 5, 根骨: sp.根骨 ?? 5, 身法: sp.身法 ?? 5 },
   };
 }
-// 装配层用：开关开且玩家已有 v2 十八功才挂；NPC/伙伴开关开时临时派生
-export const playerCombatDims = (char) => (martialV2On() && isV2Dims(char?.martialDims) ? char.martialDims : undefined);
-export const npcCombatDimsIfOn = (npc) => (martialV2On() ? npcCombatDims(npc) : undefined);
+// 装配层用：玩家已有 v2 十八功才挂；NPC/伙伴战斗装配时临时派生
+export const playerCombatDims = (char) => (isV2Dims(char?.martialDims) ? char.martialDims : undefined);
+export const npcCombatDimsIfOn = (npc) => npcCombatDims(npc);
 
+// 临时药力与装备加成叠在 effectiveSpecial 上（设计稿 1：绝不反向写回十八功）：单位的 special 比十八功派生值
+// 多出（或少掉）的整档，原样加在十八功档位上；NPC 的 tierOverride 本就读原七维，不另加。
+function buffDelta(side, key) {
+  const md = v2Of(side);
+  if (!md || md.tierOverride) return 0;
+  const eff = Number(side?.special?.[key]);
+  if (!Number.isFinite(eff)) return 0;
+  return eff - derivePostnatalSpecial(md)[key];
+}
 // 力道档位（硬功）、护体档位（根骨合成分；NPC 读 special.根骨）、先手（轻功档位 + 功法先手 / 4）
-export const strengthTier = (side) => override(v2Of(side), "体魄") ?? dimToTier(dim(v2Of(side), "硬功"));
-export const genGuTier = (side) => override(v2Of(side), "根骨") ?? dimToTier(postnatalScore(v2Of(side), "根骨"));
-export const speedOfV2 = (side) => (override(v2Of(side), "身法") ?? dimToTier(dim(v2Of(side), "轻功"))) + manual(side, "firstStrike") / 4;
+export const strengthTier = (side) => override(v2Of(side), "体魄") ?? dimToTier(dim(v2Of(side), "硬功")) + buffDelta(side, "体魄");
+export const genGuTier = (side) => override(v2Of(side), "根骨") ?? dimToTier(postnatalScore(v2Of(side), "根骨")) + buffDelta(side, "根骨");
+export const speedOfV2 = (side) => (override(v2Of(side), "身法") ?? dimToTier(dim(v2Of(side), "轻功")) + buffDelta(side, "身法")) + manual(side, "firstStrike") / 4;
 
 // 基础攻击：atkFromWaigong(P + 战前餐外功) 相对兼容外功的比值去缩放装配好的 baseAtk，
 // 破境形态倍率等装配期乘数原样保留；NPC 的出招熟练度就是品阶外功，攻击原样不动。

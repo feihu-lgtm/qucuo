@@ -1,15 +1,10 @@
 // 六维十二路大一统（设计稿 docs/设计稿_六维十二路大一统重构.md 第一章）：一把尺子、后天四维派生与兼容摘要。
 // 十八功（六维基本功 + 十二路外功，0–100 整数）是唯一真相源；七维里体魄、根骨、身法、悟性四项由它单向派生，
 // 魅力、智谋、气运三项定型不随练武改动。char.neigong / char.waigong 只作只读兼容摘要。
-// 开关 martialV2 默认关闭：关闭时本文件的派生一概不触发，现行行为逐字不变；PR D 打开后移除开关。
+// 开关 martialV2 已于 PR D4 打开并移除：十八功是唯一口径，旧档在读档时一次性迁移。
 // 全部纯函数，零 AI，不读写 UI。
 import { DIM_KEYS, ART_KEYS } from "./martialDims.js";
 import { hpFromNeigong } from "../npc/npcStats.js";
-
-let martialV2Enabled = false;
-export const martialV2On = () => martialV2Enabled;
-// 仅供测试与 PR D 开关切换使用
-export function setMartialV2(on) { martialV2Enabled = !!on; }
 
 export const MARTIAL_VERSION = 2;
 // 七维 0–10 档门槛：3–7 对应檐下灰雀 5 至雪峰金雕 77，九天鹏举落在 8（90）；9（96）与 10（100）仅玩家可达

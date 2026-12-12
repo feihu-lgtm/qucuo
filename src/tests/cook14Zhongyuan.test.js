@@ -39,7 +39,6 @@ import {
 import { culinaryManualView } from "../store/culinaryManualView.js";
 import { DIM_KEYS, ART_KEYS } from "../domain/rules/combat/martialDims.js";
 import { STATUS_EFFECTS } from "../domain/rules/combat/statusEffects.js";
-import { POT_DAILY_CAP } from "../domain/rules/economy/cookArt.js";
 import { NETWORK_DAILY_CAP } from "../domain/rules/kitchen/foodNetwork.js";
 import { ZHONGYUAN_CULINARY_QUESTS } from "../content/quest/culinaryQuestsZhongyuan.js";
 import { loadDefaultContent } from "../domain/rules/content/loadDefaultContent.js";
@@ -201,7 +200,7 @@ describe("COOK-14 10 门中原厨艺功法（ART-51 ~ ART-60，全图 60 门）"
     }
   });
 
-  it("学习与汇总兼容全部 60 门，逐项不超过 MOD_CAPS，不突破日潜能 15 与分号 120 上限", () => {
+  it("学习与汇总兼容全部 60 门，逐项不超过 MOD_CAPS，不突破分号 120 上限", () => {
     let vt = { 世界: { 灶艺: {} } };
     for (const m of ALL_CULINARY_MANUALS) {
       const res = learnCulinaryArt(vt, m.id);
@@ -220,7 +219,6 @@ describe("COOK-14 10 门中原厨艺功法（ART-51 ~ ART-60，全图 60 门）"
     };
     checkCaps(aggregateCulinaryArtCookMods(vt));
     checkCaps(aggregateCulinaryArtCombatMods(vt));
-    expect(POT_DAILY_CAP).toBe(15);
     expect(NETWORK_DAILY_CAP).toBe(120);
   });
 });

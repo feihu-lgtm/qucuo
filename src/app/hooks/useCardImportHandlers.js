@@ -4,15 +4,14 @@ import { gameActions, gameStore, markGameReplaced } from "../../store/gameStore.
 import { applyResult } from "../../features/run.js";
 import { applyCharacterCard } from "../../features/character/logic.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
-import { deriveMovesetFromSkills, hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
+import { deriveMovesetFromSkills } from "../../domain/rules/npc/npcGeneration.js";
 import { starterHp, starterSkillEntries } from "../../domain/rules/character/starterBuild.js";
 import { unlockImportedCompanion } from "../../domain/rules/companion/companion.js";
 import { childhoodStarterEffect, withChildhoodFavor } from "../../features/npc/ocRecruit.js";
 import { FIXED_OC_BY_ID } from "../../domain/data/adventurers/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
-import { migrateMartialDims } from "../../domain/rules/combat/martialDims.js";
-import { martialV2On, hpCapOf } from "../../domain/rules/combat/martialScale.js";
+import { hpCapOf } from "../../domain/rules/combat/martialScale.js";
 import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 export function useCardImportHandlers({
@@ -55,7 +54,12 @@ export function useCardImportHandlers({
       }
       if (Number.isFinite(player.neigong)) next.neigong = player.neigong;
       if (Number.isFinite(player.waigong)) next.waigong = player.waigong;
-      const maxHp = hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
+      // 十八功：卡片改写了修为或七维，按角色卡口径重迁移（低修为卡走起跑线），派生七维与内外功摘要随之同步
+      if (player.special || Number.isFinite(player.neigong) || Number.isFinite(player.waigong)) {
+        delete next.martialDims;
+        Object.assign(next, ensureMartialV2(next, { skills: player.skills, fromCard: true, varTree: gameStore.getState().varTree }).char);
+      }
+      const maxHp = hpCapOf(next.martialDims);
       const curRatio = (c.hp?.[1] ? c.hp[0] / c.hp[1] : 1);
       next.hp = [Math.max(1, Math.round(maxHp * curRatio)), maxHp];
       return next;
@@ -92,25 +96,18 @@ export function useCardImportHandlers({
           }
           if (Number.isFinite(fromCard.neigong)) next.neigong = fromCard.neigong;
           if (Number.isFinite(fromCard.waigong)) next.waigong = fromCard.waigong;
-          const maxHp = hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
-          next.hp = [maxHp, maxHp];
-          // MARTIAL-1：内外功被卡片覆盖后，预设迁移来的 martialDims 已 stale——
-          // 丢弃后按卡片修为重迁移（底子快照=卡片值，不白送也不欠账）。
+          // 内外功被卡片覆盖后，预设迁移来的 martialDims 已 stale——丢弃后按卡片修为重迁移
           delete next.martialDims;
-          if (martialV2On()) {
-            // 低修为卡（内外功都不高于 20）走起跑线，其余按老档口径迁移；skills 取卡上自带的武学
-            Object.assign(next, ensureMartialV2(next, { skills: fromCard.skills, fromCard: true, varTree: gameStore.getState().varTree }).char);
-            next.hp = [hpCapOf(next.martialDims), hpCapOf(next.martialDims)];
-          } else next.martialDims = migrateMartialDims(next);
+          // 低修为卡（内外功都不高于 20）走起跑线，其余按老档口径迁移；skills 取卡上自带的武学
+          Object.assign(next, ensureMartialV2(next, { skills: fromCard.skills, fromCard: true, varTree: gameStore.getState().varTree }).char);
+          next.hp = [hpCapOf(next.martialDims), hpCapOf(next.martialDims)];
         } else if (special && initialSkills) {
           next.special = { ...special };
           if (bodyProfile) next.bodyProfile = { ...(c.bodyProfile || {}), ...bodyProfile };
           // 当前气血按含内功被动（如太极吐纳功 +12）的有效上限补满，hp[1] 只记基础上限（Devin Review #813）。
-          if (martialV2On()) {
-            delete next.martialDims;
-            Object.assign(next, ensureMartialV2(next, { skills: initialSkills, isNew: true }).char);
-            next.hp = starterHp(hpCapOf(next.martialDims), initialSkills);
-          } else next.hp = starterHp(hpFromNeigong(next.neigong ?? 5, special.体魄), initialSkills);
+          delete next.martialDims;
+          Object.assign(next, ensureMartialV2(next, { skills: initialSkills, isNew: true }).char);
+          next.hp = starterHp(hpCapOf(next.martialDims), initialSkills);
           next.moveset = deriveMovesetFromSkills(initialSkills);
         }
         // 新角色自带头像标识：开局选的立绘记在本存档里，不去动别的存档共用的头像偏好。

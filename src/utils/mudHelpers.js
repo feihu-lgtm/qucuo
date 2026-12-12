@@ -6,8 +6,6 @@ export const bar = (v, mx, len = 10) => {
   return "█".repeat(filled) + "░".repeat(width - filled);
 };
 export const STAGES = ["入门", "小成", "大成", "圆满", "登峰造极"];
-// 武学升阶潜能成本（模块级，渲染和逻辑共用）：越高阶越贵，阶跃式突破单次成本较高
-export const STAGE_UP_COST = { 小成: 12, 大成: 20, 圆满: 32, 登峰造极: 48 };
 export const STAGE_TO_QUALITY = { 入门: "白", 小成: "绿", 大成: "蓝", 圆满: "紫", 登峰造极: "橙" };
 export const DIR_DXY = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], ne: [1, -1], nw: [-1, -1], se: [1, 1], sw: [-1, 1], u: [0, 0], d: [0, 0] };
 // 方向解析：之前要求方向词必须是字符串开头（如"北""往北"），但"向北走""朝北边走"

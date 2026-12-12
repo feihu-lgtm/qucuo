@@ -6,13 +6,10 @@ import {
   BASE_FLAVOR_IDS, BASE_TECHNIQUE_IDS, COOKWARE, FLAVORS, FLAVOR_BY_ID, TECHNIQUES, cookwareFoundFlag,
 } from "./cooking.js";
 import { freshnessOf, pouchZoneOf } from "./pouch.js";
-import { CULINARY_ART_KEYS, techniqueArtKeys } from "../kitchen/culinaryArts.js";
 import { aggregateCulinaryArtCookMods, readManuals } from "../kitchen/culinaryManuals.js";
 import { DISH_TIERS } from "../../data/items/tierNames.js";
 import { cookPartsV2 } from "../kitchen/kitchenMartial.js";
 
-export const POT_DAILY_CAP = 15;
-export const POT_PER_DISH = [3, 5];
 const TECH_BASE = { 炖: 40, 炒: 55, 烤: 55, 腌: 50, 蒸: 70 };
 const COOKWARE_GRADE = { 白: 0, 绿: 5, 蓝: 10, 紫: 15, 橙: 15, 红: 15 };
 // 灶上评分六档（label 是档 id，显示名见 domain/data/items/tierNames.js 的 dishTierName）：
@@ -104,20 +101,10 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
   const uses = ledger?.techUses?.[techniqueId] || 0;
   // COOK-12 厨艺功法修正（账本里没学过功法时全为空，评分逐分不变）
   const mods = aggregateCulinaryArtCookMods(ledger?.manuals);
-  // KITCHEN-1 修订①：外功/内功两项改读厨中十一艺（ledger.arts，cookLedgerOf 同树读出）。
-  // 外功 = 该技法师承对口艺的均值 + 技法熟练（每用一次 +2）；内功 = 十一艺内功一艺。
-  // 旧档无十一艺（ledger.arts 为 null）逐分回落原七维算法——迁移前存档评分逐字不变。
-  const arts = ledger?.arts && typeof ledger.arts === "object" ? ledger.arts : null;
+  // 外功/内功两项读十八功（PR C1/D4）：厨中十一艺已退场；没有 v2 十八功的裸调用（单测、旧工具）按七维折百兜底
   let external, internal;
   if (martialDims) {
     ({ external, internal } = cookPartsV2(martialDims, techniqueId, uses, practiceKeys));
-  } else if (arts) {
-    // 技法无对口外艺（炖蒸一类纯内功活）时取全部外艺均值——否则外功归零断崖（Review 修）
-    let keys = techniqueArtKeys(techniqueId).filter((k) => k !== "内功");
-    if (!keys.length) keys = CULINARY_ART_KEYS.filter((k) => k !== "内功");
-    const mean = keys.reduce((acc, k) => acc + (Number(arts[k]) || 0), 0) / keys.length;
-    external = clamp(mean + uses * 2);
-    internal = clamp(Number(arts.内功) || 0);
   } else {
     external = clamp((sp("体魄") + sp("身法")) * 5 + uses * 2);
     internal = clamp((sp("根骨") + sp("悟性")) * 5);
@@ -148,14 +135,7 @@ export function cookScore({ special = {}, ledger, techniqueId, cookware, items =
 
 export const scoreTier = (score) => SCORE_TIERS.find((t) => score >= t.min) || SCORE_TIERS[SCORE_TIERS.length - 1];
 
-// ── 厨武合一：片、串、颠这类技法每道给潜能 3–5，每日上限 15 ───────────────
-export function potGainFor(techniqueId, ledger, day, rng = Math.random) {
-  if (!TECHNIQUES[techniqueId]?.train) return 0;
-  const usedToday = ledger.potDay === day ? ledger.potToday : 0;
-  const room = Math.max(0, POT_DAILY_CAP - usedToday);
-  const roll = POT_PER_DISH[0] + Math.floor(rng() * (POT_PER_DISH[1] - POT_PER_DISH[0] + 1));
-  return Math.min(room, roll);
-}
+// ── 厨武合一：潜能已退场（PR D4），做菜练功走 kitchen/kitchenMartial.practiceFromDish ───────
 
 // 做完一道菜后的灶艺账：记一次技法与味型、累计潜能，并结算练功树新解锁
 export function recordCook(ledger, { techniqueId, flavorId = null, day, potGain = 0 }) {

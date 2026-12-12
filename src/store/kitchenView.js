@@ -4,7 +4,7 @@ import {
   kitchenOpenAt, kitchenMenu, wishTagFor, firesideFacts, draftDueOn,
   SERVICE_OPEN_TICK, SERVICE_CLOSE_TICK,
 } from "../plugins/kitchen/rules/sessionCore.js";
-import { cookLedgerOf, POT_DAILY_CAP } from "../domain/rules/economy/cookArt.js";
+import { cookLedgerOf } from "../domain/rules/economy/cookArt.js";
 import { dayOfTime } from "../domain/rules/economy/pouch.js";
 import { isNpcKnown } from "../domain/rules/npc/npcAwareness.js";
 import { ceremonyNpcAvailable } from "../domain/rules/npc/ceremonyNpcAvailable.js";
@@ -170,8 +170,6 @@ export function kitchenModeView(state, { presentNpcs = presentGuestsOf(state) } 
     servedToday: session.servedToday,
     earningsToday: session.earningsToday,
     totalServed: session.totalServed,
-    potToday: ledger.potDay === day ? ledger.potToday : 0,
-    potCap: POT_DAILY_CAP,
     menu, cookware, techniques, flavors,
     pouch: { used: pouch.used, capacity: pouch.capacity, spoiling: pouch.spoilingCount, cells: pouch.cells.map((c) => ({ key: c.key, name: c.name, count: c.count, quality: c.quality, zone: c.zone, star: c.star, fresh: c.freshness.state, daysLeft: c.freshness.daysLeft ?? null, spoiling: c.spoiling })) },
     suTang: suTangView(state),

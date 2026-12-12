@@ -6,7 +6,7 @@
 import { pickGroundItem, consumeItem } from "../../features/items/logic.js";
 import { comfort, resolveTrauma, confessToNarrator } from "../../features/narrator/logic.js";
 import { switchCompanion, recallCompanion } from "../../features/companion/logic.js";
-import { meditate, trainNeigong, trainWaigong, breakthroughSkill } from "../../features/cultivation/logic.js";
+import { meditate } from "../../features/cultivation/logic.js";
 import { deposit, withdraw, pledge, redeem } from "../../features/bank/logic.js";
 import { innerMove, outerArrival } from "../../features/map/logic.js";
 import {
@@ -333,24 +333,6 @@ export const CLI_COMMANDS = [
     match: "打坐",
     parse: () => ({}),
     execute: (ctx) => ctx.applyFeature(meditate(ctx.state)),
-  },
-  {
-    id: "cliMeditateTrain",
-    match: "练内功",
-    parse: () => ({}),
-    execute: (ctx) => ctx.applyFeature(trainNeigong(ctx.state)),
-  },
-  {
-    id: "cliMeditateTrain",
-    match: "练外功",
-    parse: () => ({}),
-    execute: (ctx) => ctx.applyFeature(trainWaigong(ctx.state)),
-  },
-  {
-    id: "cliMeditateTrain",
-    match: /^修炼\s+(.+)$/,
-    parse: (m) => ({ skillName: m[1] }),
-    execute: (ctx, { skillName }) => ctx.applyFeature(breakthroughSkill(ctx.state, skillName)),
   },
   {
     id: "cliBankPawn",

@@ -4,12 +4,7 @@ import { gameStore } from "../../store/gameStore.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { applyResult } from "../../features/run.js";
 import { confessToNarrator as confessLogic } from "../../features/narrator/logic.js";
-import {
-  breakthroughSkill as breakthroughSkillLogic,
-  meditate as meditateLogic,
-  trainNeigong as trainNeigongLogic,
-  trainWaigong as trainWaigongLogic,
-} from "../../features/cultivation/logic.js";
+import { meditate as meditateLogic } from "../../features/cultivation/logic.js";
 
 export function useProgressionHandlers({ loading, noteAction, setJustMeditated, captureUndo, maybePrep }) {
   const confessToNarrator = useCallback(() => applyResult(featureCtx(), () => {
@@ -36,23 +31,6 @@ export function useProgressionHandlers({ loading, noteAction, setJustMeditated, 
     if (result?.changes) maybePrep?.("meditate"); // WO-24C：打坐成功才备料
   }, { feature: "cultivation.meditate" }), [loading, noteAction, captureUndo, maybePrep]);
 
-  const trainNeigong = useCallback(() => applyResult(featureCtx(), () => {
-    if (loading) return;
-    captureUndo();
-    applyResult(featureCtx(), trainNeigongLogic(gameStore.getState()));
-  }, { feature: "cultivation.trainNeigong" }), [loading, captureUndo]);
-
-  const trainWaigong = useCallback(() => applyResult(featureCtx(), () => {
-    if (loading) return;
-    captureUndo();
-    applyResult(featureCtx(), trainWaigongLogic(gameStore.getState()));
-  }, { feature: "cultivation.trainWaigong" }), [loading, captureUndo]);
-
-  const breakthroughSkill = useCallback((skillId) => applyResult(featureCtx(), () => {
-    if (loading) return;
-    captureUndo();
-    applyResult(featureCtx(), breakthroughSkillLogic(gameStore.getState(), skillId));
-  }, { feature: "cultivation.breakthroughSkill" }), [loading, captureUndo]);
-
-  return { confessToNarrator, meditate, trainNeigong, trainWaigong, breakthroughSkill };
+  // 潜能退场（PR D4）：运气练内功、拆招练外功、花潜能突破武学三个处理器已删。
+  return { confessToNarrator, meditate };
 }

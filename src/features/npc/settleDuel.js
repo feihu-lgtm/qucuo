@@ -30,7 +30,6 @@ import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
-import { martialV2On } from "../../domain/rules/combat/martialScale.js";
 import { applyBattlePractice } from "../../domain/rules/combat/martialBattlePractice.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
@@ -223,9 +222,9 @@ export function settleNpcDuel(state, npc, {
   }
 
   // PR B4 十八功战斗收尾练功：开关开时按本场战报统计一次（日硬顶由 applyPractice 管）
-  if (martialV2On()) {
+  {
     const practiced = applyBattlePractice(working, battleLog, { outcome, fallbackMoves: working.char?.moveset });
-    if (practiced?.logs.length || practiced?.char !== working.char) {
+    if (practiced && (practiced.logs.length || practiced.char !== working.char)) {
       addChange(changes, working, "char", practiced.char);
       const ledger = practiced.varTree?.世界?.练功日志;
       if (ledger && practiced.varTree !== working.varTree) {

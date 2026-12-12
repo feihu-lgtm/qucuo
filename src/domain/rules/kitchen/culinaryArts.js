@@ -182,7 +182,6 @@ const TECHNIQUE_ART_MAP = {
   炖: ["内功"], 烤: ["内功"], 焯: [], 蒸: ["内功"], 炸: ["投掷"], 炒: ["投掷"], 煎: ["内功"], 煮: ["内功"], 凉拌: ["指爪"],
   爆: ["投掷"], 煨: ["内功"], 焖: ["内功"], 熏: ["内功"], 卤: ["指爪"],
 };
-export const DISH_ART_GAIN = 1; // 每道每对口艺 +1（内功必练同额）
 
 export function techniqueArtKeys(techniqueId) {
   if (!techniqueId) return [];
@@ -195,21 +194,4 @@ export function techniqueArtKeys(techniqueId) {
   return [];
 }
 
-// 一道菜练哪些艺：对口艺 + 内功（必练）
-export function dishPracticeKeys(techniqueId) {
-  const keys = techniqueArtKeys(techniqueId);
-  return [...new Set([...keys, "内功"])];
-}
-
-// 练艺落账（纯函数）：输入当前 arts + 技法，返回 { arts, feedthrough[] }
-export function trainArtsByDish(arts, techniqueId) {
-  let next = { ...arts };
-  const feedthrough = [];
-  for (const key of dishPracticeKeys(techniqueId)) {
-    const before = next[key] ?? ART_BASELINE;
-    const afterArts = gainCulinaryArt(next, key, DISH_ART_GAIN);
-    next = afterArts;
-    feedthrough.push(...artFeedthrough(key, before, next[key]));
-  }
-  return { arts: next, feedthrough };
-}
+// 一道菜练哪几门功夫改由 kitchen/kitchenMartial.techniquePracticeKeys（十八功）给出

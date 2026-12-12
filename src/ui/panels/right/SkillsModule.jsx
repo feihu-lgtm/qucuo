@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { skillProficiencyOf } from "../../../store/martialView.js";
-import { STAGES, STAGE_UP_COST } from "../../../utils/mudHelpers.js";
+import { STAGES } from "../../../utils/mudHelpers.js";
 import { deriveMoveFromSkill } from "../../../domain/rules/npc/npcGeneration.js";
 import { moveEffectBrief } from "../../../domain/rules/economy/itemEffectText.js";
 import { skillDetail } from "../../../domain/rules/kungfu/skillDetail.js";
@@ -10,11 +10,10 @@ import { Icon } from "../../primitives/index.js";
 import TierName from "../../components/TierName.jsx";
 import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
-// dungeonLock（副本三栏外壳传入的只读锁）：在副本里不许花潜能突破；交手中连上阵卸下也锁住。
+// dungeonLock（副本三栏外壳传入的只读锁）：交手中连上阵卸下也锁住。
 // char（十八功开启后）：武学境界随出招熟练度自动晋阶，突破按钮换成熟练度进度
-export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill, dungeonLock = null, char = null }) {
+export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, dungeonLock = null, char = null }) {
   const combatLock = Boolean(dungeonLock?.inCombat);
-  const trainLock = Boolean(dungeonLock?.active);
   const [showIdleSkills, setShowIdleSkills] = useState(false);
   const [openSkill, setOpenSkill] = useState(null);
   return (
@@ -100,10 +99,7 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
               : (() => {
                   const curIdx = STAGES.indexOf(s.stage);
                   const maxed = curIdx >= STAGES.length - 1;
-                  const nextStage = maxed ? null : STAGES[curIdx + 1];
-                  const cost = nextStage ? (STAGE_UP_COST[nextStage] ?? 12) : 0;
-                  const afford = pot >= cost;
-                  const prof = skillProficiencyOf(char, s);
+                  const prof = skillProficiencyOf(char, s); // 境界随出招熟练度自动晋阶（潜能突破已退场）
                   return (
                     <div className="skill-stage-row">
                       <span className="skill-stage-text">
@@ -115,11 +111,7 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
                           >熟练 {prof.proficiency}/{prof.need}·{prof.nextStage}</span>
                         : maxed
                         ? <span className="skill-maxed" style={{ color: qc }}><Icon name="登峰造极" size={12} /> 登峰造极</span>
-                        : <span
-                            onClick={() => afford && !trainLock && breakthroughSkill(s.id ?? s.name)}
-                            data-locked={trainLock || undefined}
-                            title={trainLock ? "副本里静不下心修炼，出去再突破" : afford ? `潜心修炼：花${cost}潜能，${s.stage}→${nextStage}（现有潜能${pot}）` : `潜能不足，突破${nextStage}需${cost}点（现有${pot}）`} className="skills-train-btn" data-on={Boolean(afford)}
-                          >↑修炼·{nextStage}（{cost}潜能）</span>}
+                        : null}
                     </div>
                   );
                 })()}

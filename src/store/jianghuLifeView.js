@@ -11,7 +11,7 @@ import {
 } from "../domain/data/factions/factionWeb.js";
 import {
   ART_BASELINE, CHECK_ACHIEVE_BONUS, CHECK_ACHIEVE_COUNT, CHECK_BASE, CHECK_CAP as KITCHEN_CHECK_CAP, CHECK_STEP,
-  CULINARY_ART_KEYS, CHECK_KEYS as KITCHEN_CHECK_KEYS, MASTER_CHEFS, readChecks, readCulinaryArts,
+  CULINARY_ART_KEYS, CHECK_KEYS as KITCHEN_CHECK_KEYS, MASTER_CHEFS, readChecks,
 } from "../domain/rules/kitchen/culinaryArts.js";
 import { factionRepLabel, factionRepOf } from "../domain/rules/economy/factionRep.js";
 import { npcAffectionLabel } from "../domain/rules/prompt/mvu.js";
@@ -22,7 +22,9 @@ import {
 import {
   FAVOR_DECAY_TRIGGER, FAVOR_GRACE_DAYS, PLAYER_ID, favorDecayOf, readFavorLedger,
 } from "../domain/rules/life/favorLedger.js";
-import { hasMartialDims, migrateMartialDims } from "../domain/rules/combat/martialDims.js";
+import { migrateMartialDimsV2 } from "../domain/rules/combat/martialMigrateV2.js";
+import { isV2Dims } from "../domain/rules/combat/martialScale.js";
+import { culinaryArtsView } from "../domain/rules/kitchen/kitchenMartial.js";
 import { tomeLedgerOf } from "../domain/rules/lore/heavenlyTome.js";
 import { resolveNpcById } from "../domain/rules/npc/resolveNpcById.js";
 import { DUEL_QUEST_PREFIX, readDuelLedger } from "../domain/rules/kitchen/chefDuel.js";
@@ -232,8 +234,8 @@ export function selectJianghuLife(state) {
   const world = plain(varTree.世界);
   const stove = plain(world.灶艺);
   const inv = Array.isArray(state?.inv) ? state.inv : [];
-  // 未迁移的旧对象按 MARTIAL-1 的迁移口径现算（内功平移、外功单值平移十二路、其余底子 10），只读不落账。
-  const martial = migrateMartialDims(char);
+  // 十八功（PR D4）：未迁移的旧对象按 v2 迁移口径现算，只读不落账
+  const martial = migrateMartialDimsV2(char, { skills: state?.skills, varTree });
 
   const six = SIX_DIMS.map((d) => ({ ...d, value: martial.dims[d.key] }));
   // 厨中十一艺：KITCHEN-1 读档口径，缺项补底子 10；武学页与营生晋升判定读同一份，口径一致。
@@ -241,7 +243,7 @@ export function selectJianghuLife(state) {
   // 会抛 TypeError 把面板炸掉——这里先清洗成普通对象再交给 KITCHEN-1 读档，只读不落账。
   const safeStove = { ...stove, arts: plain(stove.arts), checks: plain(stove.checks) };
   const safeTree = { ...varTree, 世界: { ...world, 灶艺: safeStove } };
-  const arts = readCulinaryArts(safeTree);
+  const arts = culinaryArtsView({ ...state, varTree: safeTree }); // 十一艺口径从十八功折算
   const routes = ROUTES.map((r) => {
     const value = martial.arts[r.name] ?? null;
     const artValue = KITCHEN_ARTS.includes(r.art) ? arts[r.art] : null;
@@ -258,7 +260,7 @@ export function selectJianghuLife(state) {
   const checks = CHECK_KEYS.map((key) => ({ key, ...checkValue(checksRaw[key].successes, checksRaw[key].achieved) }));
 
   return {
-    hasMartialLedger: hasMartialDims(char),
+    hasMartialLedger: isV2Dims(char?.martialDims),
     six, routes, weapons, fame,
     career: {
       stageIndex, stage: career.stage, note: CHEF_STAGE_NOTE[stageIndex],

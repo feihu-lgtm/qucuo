@@ -1,6 +1,6 @@
 // 六维十二路大一统 PR B（B1–B5）：十八功口径、NPC 对称、看破/闪身/卸劲反手、战斗收尾练功、战报标签。
 // random 换成计数版脚本序列：锁住掷骰次数，裸单位不得多耗随机数。
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rng = vi.hoisted(() => ({ seq: [], calls: 0 }));
 vi.mock("../../../utils/rng.js", async (orig) => ({
@@ -10,7 +10,6 @@ vi.mock("../../../utils/rng.js", async (orig) => ({
 
 const { resolveTurn } = await import("./resolveTurn.js");
 const { speedOf } = await import("./withdraw.js");
-const { setMartialV2 } = await import("./martialScale.js");
 const { ensureMartialV2 } = await import("./martialMigrateV2.js");
 const {
   npcCombatDims, strengthTier, genGuTier, speedOfV2, atkOfV2, rollCrit, dodgeChanceV2,
@@ -28,7 +27,6 @@ const ATK = { name: "两仪剑法", type: "攻击", baseDamageMultiplier: 1, sou
 const DEF = { name: "坚桩功", type: "防御", baseDamageMultiplier: 0.6 };
 
 beforeEach(() => { rng.seq = []; rng.calls = 0; });
-afterEach(() => setMartialV2(false));
 
 describe("B1 十八功口径与验收基线", () => {
   it("开局基线：力道 0.936、护体 0.931、架招 1.024、先手 3.5、看破 0.9%、卸劲 1.26%", () => {
@@ -71,10 +69,9 @@ describe("B2 NPC 对称", () => {
     const md = npcCombatDims({ special: { 体魄: 8, 身法: 8, 悟性: 8 } });
     expect([md.dims.硬功, md.dims.轻功, md.dims.眼功]).toEqual([90, 90, 90]);
   });
-  it("开关关时装配不挂十八功，开时玩家与 NPC 都挂", () => {
-    expect(buildEnemyUnit(npc).martialDims).toBeUndefined();
-    setMartialV2(true);
+  it("装配：NPC 总挂临时十八功；玩家有 v2 十八功才挂", () => {
     expect(buildEnemyUnit(npc).martialDims.version).toBe(2);
+    expect(buildPlayerUnit({ playerChar: { special: {}, hp: [100, 100] } }).martialDims).toBeUndefined();
     const p = buildPlayerUnit({ playerChar: { special: {}, hp: [100, 100], martialDims: playerMd() }, combatBuff: { waigong: 5 } });
     expect(p.martialDims.version).toBe(2);
     expect(p.waigongBuff).toBe(5);

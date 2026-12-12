@@ -352,7 +352,8 @@ describe("runTurn", () => {
 
     const committed = await playTurn(createPlayTurnContext(
       createMockAi(['{"output":["叙事"],"delta":{"pot":3}}']),
-      ({ turn, setPot }) => setPot(turn.p.delta.pot),
+      // raw：本例只验回滚键，绕开潜能折算（裸角色没有十八功，折算会把 pot 清零）
+      ({ turn, setPot }) => setPot(turn.p.delta.pot, { raw: true }),
     ), "探索石阶");
     expect(committed.ok).toBe(true);
     expect(gameStore.getState().pot).toBe(3);

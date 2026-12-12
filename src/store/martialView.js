@@ -1,7 +1,7 @@
 // 六维十二路大一统 PR D2：界面读十八功的只读视图（UI 不直导 domain/rules，经此读取）。
-// martialV2 关闭或角色还不是 v2 十八功时一律返回 null / 空，界面照旧显示潜能与内外功升级。
+// 角色还不是 v2 十八功（读档迁移前的瞬间）时返回 null，界面不显示十八功。
 import {
-  martialV2On, isV2Dims, SCORE_THRESHOLDS, POSTNATAL_KEYS, POSTNATAL_RECIPE, postnatalScore, scoreToSpecial,
+  isV2Dims, SCORE_THRESHOLDS, POSTNATAL_KEYS, POSTNATAL_RECIPE, postnatalScore, scoreToSpecial,
 } from "../domain/rules/combat/martialScale.js";
 import { startMartialDims } from "../domain/rules/combat/martialMigrateV2.js";
 import { STAGE_THRESHOLDS } from "../domain/rules/combat/martialPractice.js";
@@ -22,7 +22,7 @@ const MAIN_LABEL = { 体魄: "硬功", 根骨: "内功", 身法: "轻功", 悟�
 // 右栏：内外功只读总评 + 十八功明细；关开关或旧档时为 null
 export function martialPanelOf(char) {
   const md = char?.martialDims;
-  if (!martialV2On() || !isV2Dims(md)) return null;
+  if (!isV2Dims(md)) return null;
   return {
     neigong: char.neigong ?? 0,
     waigong: char.waigong ?? 0,
@@ -34,7 +34,7 @@ export function martialPanelOf(char) {
 // 后天四维悬停卡的构成行与差值行
 export function postnatalNoteOf(char, stat) {
   const md = char?.martialDims;
-  if (!martialV2On() || !isV2Dims(md) || !POSTNATAL_KEYS.includes(stat)) return null;
+  if (!isV2Dims(md) || !POSTNATAL_KEYS.includes(stat)) return null;
   const score = postnatalScore(md, stat);
   const tier = scoreToSpecial(score);
   const main = Math.round(POSTNATAL_RECIPE[stat].main(md.dims));
@@ -47,7 +47,6 @@ export function postnatalNoteOf(char, stat) {
 
 // 创角页底栏：按当前投入预览开局基本功与后天四维离四档的差值
 export function startPreviewOf(special, skills = []) {
-  if (!martialV2On()) return null;
   const md = startMartialDims(special, skills);
   const gate = SCORE_THRESHOLDS[4];
   return POSTNATAL_KEYS.map((stat) => {
@@ -60,7 +59,7 @@ export const nextTierLabel = () => `${specialTierLabel(4)}（${SCORE_THRESHOLDS[
 // 武学页：境界随出招熟练度自动晋阶，给出熟练度与下一境界门槛（取代潜能突破按钮）
 export function skillProficiencyOf(char, skill) {
   const md = char?.martialDims;
-  if (!martialV2On() || !isV2Dims(md) || !skill) return null;
+  if (!isV2Dims(md) || !skill) return null;
   const p = proficiencyOf(md, skill);
   const idx = STAGES.indexOf(skill.stage);
   const nextStage = idx >= 0 && idx < STAGES.length - 1 ? STAGES[idx + 1] : null;

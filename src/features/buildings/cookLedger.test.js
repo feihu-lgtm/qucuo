@@ -1,7 +1,8 @@
-// KITCHEN-1 接线行为回归：做菜练十一艺入同棵灶艺账、跨档反哺 FIFO、旧档不炸
+// 灶台接线回归（PR D4 重录）：做菜练十八功、十一艺与潜能退场、裸角色不炸
 import { describe, it, expect } from "vitest";
 import { cookMeal } from "./venue.js";
 import { cookLedgerOf } from "../../domain/rules/economy/cookArt.js";
+import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 const mkState = () => ({
   char: { hp: [50, 100], money: 100, special: { 体魄: 5, 身法: 5, 根骨: 5, 悟性: 5 } },
@@ -18,87 +19,53 @@ const cook = (state, techniqueId, extra = {}) => cookMeal(state, {
   dish: { name: "测试菜" }, ...extra,
 });
 
-describe("cookMeal 十一艺接线（同棵 世界.灶艺）", () => {
-  it("做菜练对口艺+内功必练，账并入 cookLedgerOf 同树读出", () => {
-    const state = mkState();
+describe("cookMeal 十八功接线（PR D4：厨中十一艺退场）", () => {
+  const v2State = () => {
+    const st = mkState();
+    st.char = ensureMartialV2({ ...st.char, special: { 体魄: 6, 根骨: 5, 身法: 7, 悟性: 4 } }, { isNew: true, skills: [] }).char;
+    return st;
+  };
+  it("做菜练对口外功 + 内功必练（练功日志进灶艺同棵世界树），不再写十一艺与待反哺、不给潜能", () => {
+    const state = v2State();
     const result = cook(state, "炒");
-    if (!result.changes) console.log("ERR RESULT:", JSON.stringify(result.logs));
+    expect(result.changes.char.martialDims.arts.暗器投掷).toBe(state.char.martialDims.arts.暗器投掷 + 1);
+    expect(result.changes.char.martialDims.dims.内功).toBe(state.char.martialDims.dims.内功 + 1);
     const vt = result.changes.varTree(state.varTree);
     const ledger = cookLedgerOf({ varTree: vt });
-    expect(ledger.arts).toBeTruthy();
-    // 七维播种：(体魄5+身法5)*5=50 起点，做菜 +1 单调增长
-    expect(ledger.arts.投掷).toBe(51); // 炒归投掷 +1
-    expect(ledger.arts.内功).toBe(51); // 必练 +1（根骨5+悟性5）*5=50 起
-    expect(ledger.arts.刀法).toBe(50); // 播种底子，未对口不动
-    expect(ledger.cooked).toBe(1); // COOK-3 原账同树共存
+    expect(ledger.arts ?? null).toBeNull();
+    expect(ledger.待反哺 ?? []).toEqual([]);
+    expect(ledger.cooked).toBe(1);
+    expect(vt.世界.练功日志.used).toMatchObject({ 暗器投掷: 1, 内功: 1 });
+    expect(result.changes.pot).toBeUndefined();
   });
-  it("跨 20 整档反哺入账 FIFO，同档零反哺", () => {
-    const state = mkState();
-    state.varTree = { 世界: { 灶艺: { arts: { 投掷: 19 } } } };
-    const vt = cook(state, "炒").changes.varTree(state.varTree);
-    const feeds = cookLedgerOf({ varTree: vt }).待反哺;
-    expect(feeds).toHaveLength(1);
-    expect(feeds[0]).toMatchObject({ target: "arts", key: "暗器投掷", amount: 5 });
-    // 已在 20 档再练：20→21 同档零新增
-    const state2 = mkState();
-    state2.varTree = { 世界: { 灶艺: { arts: { 投掷: 20 } } } };
-    const vt2 = cook(state2, "炒").changes.varTree(state2.varTree);
-    expect(cookLedgerOf({ varTree: vt2 }).待反哺).toHaveLength(0);
-  });
-  it("旧档无灶艺字段不炸，银两/气血不变量", () => {
+  it("没有十八功的裸角色只出菜不练，不炸", () => {
     const state = mkState();
     state.varTree = {};
     const result = cook(state, "炖");
-    const vt = result.changes.varTree(state.varTree);
-    expect(cookLedgerOf({ varTree: vt }).arts.内功).toBe(51);
+    expect(result.changes.varTree(state.varTree).世界.练功日志).toBeUndefined();
     expect(result.changes.char?.money ?? 100).toBe(100);
   });
 });
 
-describe("cookScore 十一艺/旧档逐分对照（COOK-3 零迁移口径）", () => {
-  it("ledger.arts 为 null 的旧档：评分与原七维算法逐分一致", async () => {
-    const { cookScore } = await import("../../domain/rules/economy/cookArt.js");
-    const input = {
-      special: { 体魄: 6, 身法: 8, 根骨: 5, 悟性: 7 },
-      ledger: { techUses: { 炖: 3 } }, // 无 arts 键
-      techniqueId: "炖", cookware: null, items: [], day: 0,
-    };
-    const score = cookScore(input);
-    // 原算法手算：external=clamp((6+8)*5+3*2)=76 internal=clamp((5+7)*5)=60
-    expect(score.parts.external).toBe(76);
-    expect(score.parts.internal).toBe(60);
-  });
-  it("有十一艺：外功读对口艺均值、内功读十一艺内功", async () => {
+describe("cookScore 读十八功；裸调用按七维折百兜底", () => {
+  it("没有十八功的裸调用：与七维算法逐分一致", async () => {
     const { cookScore } = await import("../../domain/rules/economy/cookArt.js");
     const score = cookScore({
       special: { 体魄: 6, 身法: 8, 根骨: 5, 悟性: 7 },
-      ledger: { techUses: { 炒: 2 }, arts: { 投掷: 40, 内功: 55 } },
-      techniqueId: "炒", cookware: null, items: [], day: 0,
+      ledger: { techUses: { 炖: 3 } }, techniqueId: "炖", cookware: null, items: [], day: 0,
     });
-    expect(score.parts.external).toBe(40 + 2 * 2); // 投掷均值 40 + 熟练 4
-    expect(score.parts.internal).toBe(55); // 读十一艺内功，不读七维
+    expect(score.parts.external).toBe(76);
+    expect(score.parts.internal).toBe(60);
   });
-});
-
-describe("评分断崖回归（首次落账七维播种，Review 修）", () => {
-  it("第一次做菜前后 cookScore external/internal 不下降，且旧档首道逐分等于七维算法", async () => {
+  it("旧账里残留的十一艺不再参与评分", async () => {
     const { cookScore } = await import("../../domain/rules/economy/cookArt.js");
-    const { seedCulinaryArts } = await import("../../domain/rules/kitchen/culinaryArts.js");
-    const special = { 体魄: 6, 身法: 8, 根骨: 5, 悟性: 7 };
-    const base = { special, techniqueId: "炖", cookware: null, items: [], day: 0 };
-    // 做菜前（旧档无 arts）：七维算法
-    const before = cookScore({ ...base, ledger: { techUses: {} } });
-    // 第一次做菜后：播种 arts +1 熟练（techUses 炖=1）
-    const seeded = seedCulinaryArts(special);
-    const after1 = cookScore({ ...base, ledger: { techUses: { 炖: 1 }, arts: { ...seeded, 内功: seeded.内功 + 1 } } });
-    expect(after1.parts.external).toBeGreaterThanOrEqual(before.parts.external);
-    expect(after1.parts.internal).toBeGreaterThanOrEqual(before.parts.internal);
-    // 播种值与七维对齐：播种内功=(5+7)*5=60=七维 internal，外功播种=(6+8)*5=70 与七维(差uses*2)同源
-    expect(seeded.内功).toBe(before.parts.internal);
-    // 第 N 道单调不降：炖对口内功，每道内功+1 → internal 单调
-    const after5 = cookScore({ ...base, ledger: { techUses: { 炖: 5 }, arts: { ...seeded, 内功: seeded.内功 + 5 } } });
-    expect(after5.parts.internal).toBeGreaterThanOrEqual(after1.parts.internal);
-    expect(after5.parts.external).toBeGreaterThanOrEqual(after1.parts.external);
+    const md = ensureMartialV2({ special: { 体魄: 6, 根骨: 5, 身法: 7, 悟性: 4 } }, { isNew: true, skills: [] }).char.martialDims;
+    const score = cookScore({
+      special: {}, ledger: { techUses: { 炒: 2 }, arts: { 投掷: 40, 内功: 55 } },
+      techniqueId: "炒", cookware: null, items: [], day: 0, martialDims: md,
+    });
+    expect(score.parts.external).toBe(md.arts.暗器投掷 + 2 * 2);
+    expect(score.parts.internal).toBe(md.dims.内功);
   });
 });
 

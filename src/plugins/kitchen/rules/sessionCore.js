@@ -1,10 +1,10 @@
 // KITCHEN-2 驻灶营业模式·数据与规则层（原生无缝：只换中栏视图，不换存档结构）。
 // 设计稿 §12.2 第 10 批 + 五大 UI 切片规格书·切片 1。全部确定性纯函数：
-// 评分/潜能一律复用 cookArt.cookScore/cookLedgerOf/POT_DAILY_CAP，本插件不建平行体系；
+// 评分一律复用 cookArt.cookScore/cookLedgerOf，本插件不建平行体系；
 // ⟦心愿⟧ 只是给 AI 的提示词事实，绝不预制玩家可见正文；酒窖跨日酿酒等 #857 苏唐酿酒
 // 纯函数合入后复用，本批不另造。
 import { RECIPES, isRecipeUnlocked } from "../../../domain/rules/economy/cooking.js";
-import { cookLedgerOf, POT_DAILY_CAP } from "../../../domain/rules/economy/cookArt.js";
+import { cookLedgerOf } from "../../../domain/rules/economy/cookArt.js";
 import { dayOfTime } from "../../../domain/rules/economy/pouch.js";
 import { set } from "../../../domain/rules/state/applyWrite.js";
 
@@ -123,8 +123,6 @@ export function firesideFacts(state) {
     earningsToday: session.earningsToday,
     totalServed: session.totalServed,
     cookedLifetime: ledger.cooked,
-    potToday: ledger.potDay === dayOfTime(state?.time) ? ledger.potToday : 0,
-    potCap: POT_DAILY_CAP,
     draft: [...session.draft],
   };
 }

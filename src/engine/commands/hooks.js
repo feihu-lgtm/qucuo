@@ -42,7 +42,7 @@ export const HOOK_ENTRIES = [
   {
     id: "rightPanelSkills",
     hooks: {
-      useProgressionHandlers: ["confessToNarrator", "trainNeigong", "trainWaigong", "breakthroughSkill"],
+      useProgressionHandlers: ["confessToNarrator"],
       usePlayerActionHandlers: ["handleComfort", "handleResolveTrauma", "enterSeaOfMind", "leaveSeaOfMind"],
     },
   },

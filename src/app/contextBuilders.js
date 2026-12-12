@@ -1,4 +1,3 @@
-import { trainCost } from "../features/cultivation/logic.js";
 import { NNPC_STAGE } from "../domain/rules/narrator/narrator.js";
 import { narratorVars } from "../domain/rules/prompt/mvu.js";
 import { SECT_ENTRY } from "../domain/rules/character/sectEntry.js";
@@ -93,7 +92,6 @@ export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activ
     activeBuffs,
     activeConditions,
     setVarTree: game.setVarTree,
-    trainCost,
     ui,
     autosave: {
       autoSaveError: autosave.autoSaveError,

@@ -17,7 +17,8 @@ function MartialCard({ martial }) {
   );
 }
 
-export default function AttributesModule({ char, trainNeigong, trainWaigong, trainCost, pot, effectiveSpecialNow, activeBuffs, activeConditions = [] }) {
+// 内外功是十八功的只读总评（潜能与升级按钮已随 PR D4 退场），悬停「查看十八功」看明细
+export default function AttributesModule({ char, effectiveSpecialNow, activeBuffs, activeConditions = [] }) {
   const nei = char.neigong ?? 0;
   const wai = char.waigong ?? 0;
   const martial = martialPanelOf(char);
@@ -28,20 +29,12 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
         <div className="attr-gong-block">
           <div className="attr-gong-head">
             <span className="attr-gong-name"><Icon name="内功" size={13} /> 内功 <span className="attr-gong-num">{nei}</span></span>
-            {!martial && <span
-              onClick={trainNeigong}
-              title={`运气打坐：消耗${trainCost(nei)}点潜能，内功+1（现有潜能${pot}）`} className="attr-train-neigong"
-            >+1（{trainCost(nei)}潜能）</span>}
           </div>
           <div className="night-bar"><div className="night-bar-fill night-bar-fill--neigong" style={{ width: `${Math.min(100, Math.max(0, nei))}%` }} /></div>
         </div>
         <div className="attr-gong-block">
           <div className="attr-gong-head">
             <span className="attr-gong-name"><Icon name="外功" size={13} /> 外功 <span className="attr-gong-num">{wai}</span></span>
-            {!martial && <span
-              onClick={trainWaigong}
-              title={`拆招练武：消耗${trainCost(wai)}点潜能，外功+1（现有潜能${pot}）`} className="attr-train-waigong"
-            >+1（{trainCost(wai)}潜能）</span>}
           </div>
           <div className="night-bar"><div className="night-bar-fill night-bar-fill--waigong" style={{ width: `${Math.min(100, Math.max(0, wai))}%` }} /></div>
         </div>

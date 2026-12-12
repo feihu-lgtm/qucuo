@@ -1,6 +1,5 @@
 // 六维十二路大一统 PR C1/C2：灶台读写十八功、外功只增不降、出菜练功、厨艺前哨裁决（10 条 fixture）。
-import { afterEach, describe, expect, it } from "vitest";
-import { setMartialV2 } from "../combat/martialScale.js";
+import { describe, expect, it } from "vitest";
 import { ensureMartialV2 } from "../combat/martialMigrateV2.js";
 import { cookScore } from "../economy/cookArt.js";
 import { cookDish } from "./cookDish.js";
@@ -12,7 +11,6 @@ const SWORD = { id: "kf_classic_liangyi", name: "两仪剑法", type: "招式", 
 const newChar = () => ensureMartialV2({ name: "主角", special: { 体魄: 6, 根骨: 5, 身法: 7, 悟性: 4 }, hp: [118, 118] }, { isNew: true, skills: [SWORD] }).char;
 const withArts = (md, arts) => ({ ...md, arts: { ...md.arts, ...arts } });
 
-afterEach(() => setMartialV2(false));
 
 describe("C1 灶台读写十八功", () => {
   it("技法映射：炒练暗器投掷，捶的拳掌拆拳法、掌法各半，内功必练", () => {
@@ -39,15 +37,14 @@ describe("C1 灶台读写十八功", () => {
     expect(v2.parts.internal).toBe(10);
     expect(legacy.parts.external).toBe(30); // 七维回落口径未变：(3 + 3) × 5
   });
-  it("出菜练功：开关开时炒菜后暗器投掷 7 → 8、内功 10 → 11；开关关时不动十八功", () => {
+  it("出菜练功：炒菜后暗器投掷 7 → 8、内功 10 → 11；没有十八功的裸角色只出菜不练", () => {
     const state = (char) => ({
       time: 30, char, skills: [SWORD], inv: [{ name: "鸡蛋" }, { name: "大葱" }], flags: [],
       varTree: { 世界: { 灶艺: { techs: ["炒"] } } },
     });
-    const off = cookDish(state(newChar()), { materials: ["鸡蛋", "大葱"], techniqueId: "炒" });
+    const off = cookDish(state({ name: "主角", special: { 体魄: 5 }, hp: [100, 100] }), { materials: ["鸡蛋", "大葱"], techniqueId: "炒" });
     expect(off.refuse).toBeUndefined();
     expect(off.changes.char).toBeUndefined();
-    setMartialV2(true);
     const on = cookDish(state(newChar()), { materials: ["鸡蛋", "大葱"], techniqueId: "炒" });
     expect(on.changes.char.martialDims.arts.暗器投掷).toBe(8);
     expect(on.changes.char.martialDims.dims.内功).toBe(11);

@@ -33,12 +33,12 @@ const click = (el) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbl
 const byText = (sel, text) => [...host.querySelectorAll(sel)].find((el) => el.textContent.includes(text));
 
 describe("驻灶营业三块界面", () => {
-  it("顶条：时辰窗、已接客与营收、潜能、熄火出灶", () => {
+  it("顶条：时辰窗、已接客与营收、熄火出灶（厨武潜能已随 PR D4 退场）", () => {
     const onExit = vi.fn();
     act(() => root.render(<KitchenBar view={VIEW} onExit={onExit} />));
     expect(host.textContent).toContain("辰正开灶 → 酉正收功（每客推进 2 时辰）");
     expect(host.textContent).toContain("今日已接 2 客 · 营收 13 两");
-    expect(host.textContent).toContain("今日厨武潜能 9 / 15");
+    expect(host.textContent).not.toContain("潜能");
     click(byText("button", "熄火出灶"));
     expect(onExit).toHaveBeenCalledTimes(1);
   });

@@ -9,7 +9,7 @@ import {
   canUseTechnique, computeDish, genericDishEffect, matchRecipe,
 } from "../../domain/rules/economy/cooking.js";
 import {
-  cookLedgerOf, cookScore, judgeFlavor, knownTechniques, potGainFor, recordCook, scoreTier, withCookLedger, recordDishEntry,
+  cookLedgerOf, cookScore, judgeFlavor, knownTechniques, recordCook, scoreTier, withCookLedger, recordDishEntry,
 } from "../../domain/rules/economy/cookArt.js";
 import {
   addPrivateRecipe, canRegisterPrivateRecipe, judgeFreestyleCook, matchPrivateRecipe, patinaEffectOf, recordPatinaCook,
@@ -21,7 +21,6 @@ import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js"
 import { worldLensForState } from "./worldLens.js";
 import { templeBlessing, prayGain } from "../../domain/rules/livingWorld/buildingRules/temple.js";
 import { restaurantPriceMod, operaSpreadEvent, isOperaItem } from "../../domain/rules/livingWorld/buildingRules/venue.js";
-import { seedCulinaryArts, trainArtsByDish } from "../../domain/rules/kitchen/culinaryArts.js";
 import { cookDimsOf, practiceFromDish, withDishPractice } from "../../domain/rules/kitchen/kitchenMartial.js";
 import { terroirSynergyBonus } from "../../domain/rules/economy/terroirResonance.js";
 
@@ -135,20 +134,13 @@ export function cookMeal(state, {
     if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";
   }
   const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
-  // PR C1：十八功开启后做菜不再给潜能、不再写厨中十一艺，改为出菜练功（见下方 practiced）
+  // 潜能与厨中十一艺已退场：做菜改为出菜练功（见下方 practiced），角色不是 v2 十八功时只出菜不练
   const v2 = !!scoreInput.martialDims;
-  const potGain = v2 ? 0 : potGainFor(techniqueId, ledger, day, random);
-  const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });
+  const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day });
   // KITCHEN-1 最小接线：做菜练对口厨中艺（内功每道必练），整档反哺清单 FIFO 上限 20 入账。
   // 账与 COOK-3 同棵 世界.灶艺——arts/待反哺 为新增键，旧档无键不炸（readCulinaryArts 兜底底子）。
   // 评分断崖修：首次落账（旧档/新档无 arts）按七维播种，与七维回落评分逐分对齐，此后单调增长。
-  const priorArts = ledger.arts || seedCulinaryArts(state.char?.special);
-  const trained = v2 ? null : trainArtsByDish(priorArts, techniqueId);
-  const nextLedger = v2 ? nextLedger0 : {
-    ...nextLedger0,
-    arts: trained.arts,
-    待反哺: [...(ledger.待反哺 || []), ...trained.feedthrough].slice(-20),
-  };
+  const nextLedger = nextLedger0;
   // COOK-4 包浆记账+私房立谱接在 KITCHEN-1 账（arts/待反哺）之上——纯函数自守串味/断连/上限，不丢营生记账
   const ledgerWithPatina = recordPatinaCook(nextLedger, {
     cookwareName: pot.name, techniqueId, flavorId,
@@ -192,7 +184,6 @@ export function cookMeal(state, {
     inv: nextInventory,
     varTree: (prev) => withCookLedger(finalLedger)(prev),
   };
-  if (potGain > 0) changes.pot = (state.pot || 0) + potGain;
 
   // 馊/毒驱动的黑暗料理：盛出打包入包、不回血不入腹（下方分支）；日志与给 AI 的事实据此不再写「气血回复 / 趁热吃了」。
   const darkPacked = verdict?.tier === "黑暗料理" && Boolean(verdict.deliberateDark || (verdict.toxicLoad || 0) > 0);
@@ -238,7 +229,6 @@ export function cookMeal(state, {
     ...(patina ? [{ t: "sys", text: `  ✦ ${pot.name}包浆养出来了，配合见长` }] : []),
     ...unlocked.tech.map((id) => ({ t: "sys", text: `  ✦ 「${TECHNIQUES[id].from}」用得熟了，练成新技法「${id}」` })),
     ...unlocked.flavor.map((id) => ({ t: "sys", text: `  ✦ 悟出新味型「${FLAVOR_BY_ID[id].name}」` })),
-    ...(potGain > 0 ? [{ t: "stat", text: `  厨武合一：${TECHNIQUES[techniqueId].train}的手上功夫跟着长进，潜能 +${potGain}` }] : []),
     ...(practiced?.logs || []),
   ];
   const logs = [{

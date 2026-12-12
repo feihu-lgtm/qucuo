@@ -32,8 +32,6 @@ import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
 import "../calls/hookCalls.js";
 import { normalizeRoomCache } from "../../domain/rules/npc/cacheRef.js";
-import { withMartialDims } from "../../domain/rules/combat/martialDims.js";
-import { martialV2On } from "../../domain/rules/combat/martialScale.js";
 import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 const webAi = createWebAi();
@@ -183,13 +181,13 @@ export function useAutosave({
         moveset: generateNpcMoveset({ id: "player" }, { luck: restoredChar.special?.气运 ?? 5, levelCap: 5 }),
       };
       // martialV2：skills、varTree、pot 在 snap 顶层，必须显式传入迁移（不可只传 char）；pot 原样清零不触发折算
-      const v2 = martialV2On() ? ensureMartialV2(charWithMoveset, {
+      const v2 = ensureMartialV2(charWithMoveset, {
         varTree: snap.varTree, skills: snap.skills, pot: snap.pot, time: snap.time, flags: snap.flags,
-      }) : null;
-      setChar(v2 ? v2.char : withMartialDims(charWithMoveset));
+      });
+      setChar(v2.char);
       setDao(snap.dao);
-      setSkills(v2 ? v2.skills : snap.skills); setInv(backfillInventoryFromCatalog(snap.inv));
-      setLog(snap.log); setConvo(snap.convo); setExp(snap.exp); setPot(v2 ? 0 : snap.pot, { raw: true });
+      setSkills(v2.skills); setInv(backfillInventoryFromCatalog(snap.inv));
+      setLog(snap.log); setConvo(snap.convo); setExp(snap.exp); setPot(0, { raw: true });
       setFlags(snap.flags); setMapData(snap.mapData); setTime(snap.time);
       // 老档迁移：旧 CRASHED 阶段（告白→宕机那条已废链路）会把文风永久锁在
       // "干瘪空壳"上，好感度再高也不变、旁白线也走不出来。归一到当前阶段定义。

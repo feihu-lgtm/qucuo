@@ -9,7 +9,7 @@ import {
 } from "../domain/rules/kitchen/culinaryManuals.js";
 import { DIM_KEYS, ART_KEYS } from "../domain/rules/combat/martialDims.js";
 import { STATUS_EFFECTS } from "../domain/rules/combat/statusEffects.js";
-import { cookLedgerOf, cookScore, potGainFor, POT_DAILY_CAP } from "../domain/rules/economy/cookArt.js";
+import { cookLedgerOf, cookScore } from "../domain/rules/economy/cookArt.js";
 import { recordPatinaCook, poisonControlOf } from "../domain/rules/economy/cookAlchemy.js";
 import { freshnessOf } from "../domain/rules/economy/pouch.js";
 import { dueDayOf } from "../domain/rules/kitchen/cellarBrewing.js";
@@ -191,17 +191,8 @@ describe("上限与护栏", () => {
     check(aggregateCulinaryArtCombatMods(tree(all)));
   });
 
-  it("厨武潜能日上限 15 不被功法突破；分号日上限仍是 120", () => {
-    expect(POT_DAILY_CAP).toBe(15);
+  it("分号日上限仍是 120（厨武潜能已随 PR D4 退场，做菜练功受十八功日硬顶约束）", () => {
     expect(NETWORK_DAILY_CAP).toBe(120);
-    let ledger = { ...ledgerWith(all), potDay: 3, potToday: 0 };
-    let total = 0;
-    for (let i = 0; i < 10; i += 1) {
-      const g = potGainFor("片", ledger, 3, () => 0.99);
-      total += g;
-      ledger = { ...ledger, potToday: ledger.potToday + g };
-    }
-    expect(total).toBe(15);
   });
 
   it("视图：全表带已学标记与六类统计；没学功法时战斗修正为 null", () => {
