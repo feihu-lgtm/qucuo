@@ -2163,12 +2163,14 @@
 .character-create-stat-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 .character-create-stat {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
   border-bottom: 1px solid var(--hairline);
 }
+/* 图标与名目合成一块悬停区（SpecialHint），内部仍是「图标 | 名目+刻度」两列 */
+.character-create-stat-label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; min-width: 0; }
 .character-create-stat .ui-icon { color: var(--text-sub); }
 .character-create-stat-name { font-size: var(--fs-base); letter-spacing: 2px; }
 .character-create-stat-bar { display: block; height: 3px; margin-top: 6px; background: var(--bg-raise); }

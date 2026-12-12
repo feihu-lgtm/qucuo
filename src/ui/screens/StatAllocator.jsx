@@ -1,8 +1,10 @@
-// 创角第三步：七维分配。每行一枚线描图标、名目、一条三像素刻度（满格十点）和加减钮。
+// 创角第三步：七维分配。每行一枚线描图标、名目、一条三像素刻度（满格十点）和加减钮；
+// 图标与名目悬停（触屏点按）弹出七维说明卡，见 components/SpecialHint.jsx。
 // 样式在 screens.css 的「夜色精修·首页与创角」段。
 import React from "react";
 import { SPECIAL_KEYS } from "../../domain/data/character/specialKeys.js";
 import { Icon } from "../primitives/index.js";
+import SpecialHint from "../components/SpecialHint.jsx";
 
 const STAT_MAX = 10;
 
@@ -14,11 +16,13 @@ export default function StatAllocator({ special, remaining, onAdjust, onRandomiz
   // 行先在 return 之前算好：scripts/propsCheck.mjs 按正则找箭头参数，写在大段 JSX 里会认不出 stat。
   const rows = SPECIAL_KEYS.map((stat) => (
     <div key={stat} className="character-create-stat">
-      <Icon name={stat} size={18} />
-      <span>
-        <span className="character-create-stat-name">{stat}</span>
-        <span className="character-create-stat-bar" aria-hidden="true"><span style={barWidth(special[stat])} /></span>
-      </span>
+      <SpecialHint stat={stat} className="character-create-stat-label">
+        <Icon name={stat} size={18} />
+        <span>
+          <span className="character-create-stat-name">{stat}</span>
+          <span className="character-create-stat-bar" aria-hidden="true"><span style={barWidth(special[stat])} /></span>
+        </span>
+      </SpecialHint>
       <button
         type="button"
         className="character-create-stepper"
