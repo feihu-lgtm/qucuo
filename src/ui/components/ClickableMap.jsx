@@ -46,6 +46,29 @@ export default function ClickableMap({ nodes, onGo, cell, pad = 40, maxHeight = 
   const py = (y) => (y - mnY) * CELL + pad + CELL / 2;
   const byName = {}; nodes.forEach(n => { if (n.name) byName[n.name] = n; });
   const cur = nodes.find(n => n.current);
+  // 悬停远处据点时沿现有道路描出去路：在已探明的连线上广搜最短一条，
+  // 描红的每一段都是图上原有的那条（横、竖或斜），不新画、不改任何连线关系。
+  const routeTo = (target) => {
+    if (!cur?.name || !target || target === cur.name) return [];
+    const prev = { [cur.name]: null };
+    const queue = [cur.name];
+    while (queue.length) {
+      const at = queue.shift();
+      if (at === target) break;
+      const node = byName[at];
+      const nexts = [...(node?.links || []), ...nodes.filter(m => (m.links || []).includes(at)).map(m => m.name)];
+      for (const nx of nexts) {
+        if (!byName[nx]?.explored || nx in prev) continue;
+        prev[nx] = at; queue.push(nx);
+      }
+    }
+    if (!(target in prev)) return [];
+    const segs = [];
+    for (let at = target; prev[at] != null; at = prev[at]) segs.push([prev[at], at]);
+    return segs.reverse();
+  };
+  const hoverNode = hover ? byName[hover] : null;
+  const hoverRoute = hoverNode && hoverNode.reachable && !hoverNode.dir ? routeTo(hoverNode.name) : [];
 
   // ── 拖动 ──
   const onPointerDown = (e) => {
@@ -109,8 +132,13 @@ export default function ClickableMap({ nodes, onGo, cell, pad = 40, maxHeight = 
             return <line key={`${n.name}-${dest}`.split("").sort().join("")} x1={px(n.x)} y1={py(n.y)} x2={px(d.x)} y2={py(d.y)}
               stroke="var(--map-path)" strokeWidth={2.5} strokeDasharray={diag ? "6,4" : "none"} opacity={0.75} pointerEvents="none" />;
           }).filter(Boolean))}
-          {/* 朱红引线只连当前所在与相邻出口（带方向的）；远处已探明的据点点格子即可自动前往，
-              不再从脚下拉一把扇形直线穿过别的据点、和实际道路搅在一起（12 日截图） */}
+          {/* 悬停远处据点：沿现有道路描红去路（段段都是原有连线） */}
+          {hoverRoute.map(([a, b]) => (
+            <line key={`route-${a}-${b}`} x1={px(byName[a].x)} y1={py(byName[a].y)} x2={px(byName[b].x)} y2={py(byName[b].y)}
+              stroke={accent} strokeWidth={2.5} opacity={0.85} pointerEvents="none" />
+          ))}
+          {/* 朱红引线只连当前所在与相邻出口（带方向的）；远处已探明的据点不再从脚下拉一把扇形直线
+              穿过别的据点（12 日截图）——悬停时改沿道路描红，见上。连线关系不动。 */}
           {cur && nodes.filter(n => (n.reachable && n.dir) || n.locked).map(n => (
             <line key={`go-${n.dir}-${n.name || n.dest}`} x1={px(cur.x)} y1={py(cur.y)} x2={px(n.x)} y2={py(n.y)}
               stroke={n.locked ? "var(--map-locked)" : accent} strokeWidth={2} strokeDasharray={n.explored ? "none" : "6,5"} opacity={0.6} pointerEvents="none" />
