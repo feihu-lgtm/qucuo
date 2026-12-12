@@ -6,7 +6,7 @@ import IntimateTicketBar from "../../components/IntimateTicketBar.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
-  useSessionUi, setInput, setInputCapsule,
+  useSessionUi, setInput, setInputCapsule, setQuestHintsCollapsed,
 } from "../../../store/sessionUiStore.js";
 import { isQuestChoiceOpen } from "../../../domain/rules/quests/questEngine.js";
 import { partitionPeople } from "../left/peopleRoster.js";
@@ -85,6 +85,12 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
     else if (atMenuOpen && !value.startsWith("@")) setAtMenuOpen(false);
   };
 
+  const hintEntries = availableQuestsHere.filter(e => e.stage.playerHint);
+  const hintSig = hintEntries.map(e => `${e.quest.id}:${e.stage.id ?? e.stage.playerHint}`).join("|");
+  const hintsCollapsedSig = useSessionUi(s => s.questHintsCollapsed);
+  const hintsCollapsed = hintsCollapsedSig != null;
+  const hintsHaveNew = hintsCollapsed && hintsCollapsedSig !== hintSig;
+
   return (
     <>
       {(loading || pendingTalks > 0) && waitSecs > 0 && (
@@ -101,14 +107,30 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         </div>
       )}
 
-      {availableQuestsHere.some(e => e.stage.playerHint) && (
-        <div className="footer-hint-bar">
-          {availableQuestsHere.filter(e => e.stage.playerHint).map(entry => (
-            <div key={entry.quest.id} className="footer-hint-row">
-              <span className="footer-hint-title"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>{entry.quest.title}</span>
-              <span className="footer-hint-text">{stripMechanicTags(entry.stage.playerHint)}</span>
+      {hintEntries.length > 0 && (
+        // 任务介绍可一键收起（手机上几条介绍就占掉半屏正文，小狐狸实测）：顶上贴一条细把手，
+        // 点了整块折起只留这一条；收起后冒出新提示仍收着，只在把手上标「新」，点开再看。
+        <div className="footer-hint-wrap" data-collapsed={hintsCollapsed ? "true" : "false"} data-part="quest-hints">
+          <button type="button" className="footer-hint-toggle" aria-expanded={!hintsCollapsed}
+            aria-controls="footer-quest-hints" onClick={() => setQuestHintsCollapsed(hintsCollapsed ? null : hintSig)}>
+            <span className="footer-hint-toggle-label">
+              任务提示{hintsCollapsed ? ` ${hintEntries.length} 条` : ""}
+              {hintsHaveNew && <span className="footer-hint-new">新</span>}
+            </span>
+            <span className="footer-hint-toggle-act">{hintsCollapsed ? "展开" : "收起"}<span className="footer-hint-chevron" aria-hidden="true" /></span>
+          </button>
+          <div className="footer-hint-fold" id="footer-quest-hints" aria-hidden={hintsCollapsed}>
+            <div className="footer-hint-fold-inner">
+              <div className="footer-hint-bar">
+                {hintEntries.map(entry => (
+                  <div key={entry.quest.id} className="footer-hint-row">
+                    <span className="footer-hint-title"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>{entry.quest.title}</span>
+                    <span className="footer-hint-text">{stripMechanicTags(entry.stage.playerHint)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       )}
 

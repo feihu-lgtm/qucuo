@@ -114,6 +114,8 @@ export const sessionUiStore = createStore(() => ({
     // 默认收起：批语栏要占正文右侧一栏，需要时再在设置里打开
     return v === "brief" || v === "detail" || v === "journal" ? v : "off";
   })(),
+  // 任务介绍条收起时记下当时那几条的签名；null=展开。之后冒出新提示仍保持收起，只在收起条上标「新」
+  questHintsCollapsed: lsGet("qucuo_quest_hints_collapsed"),
   mapBig: false,
   mapView: "outer",
   // 不在此地默认收起：曾遇人物会越攒越多，把在场的人挤出视野
@@ -133,6 +135,10 @@ sessionUiStore.subscribe((state, prev) => {
     setDomDataset("theme", state.isDayMode ? "day" : "night");
   }
   if (state.artTier !== prev.artTier) lsSet("wuxia_mud_lite_art", state.artTier);
+  if (state.questHintsCollapsed !== prev.questHintsCollapsed) {
+    if (state.questHintsCollapsed == null) { try { globalThis.localStorage?.removeItem("qucuo_quest_hints_collapsed"); } catch { /* ignore */ } }
+    else lsSet("qucuo_quest_hints_collapsed", state.questHintsCollapsed);
+  }
   if (state.mobileColumn !== prev.mobileColumn) writeMobileColumn(undefined, state.mobileColumn);
   if (state.dialoguePortraitMode !== prev.dialoguePortraitMode) lsSet("qucuo_dialogue_portrait_mode", state.dialoguePortraitMode);
   if (state.annoteMode !== prev.annoteMode) lsSet("qucuo_annote_mode", state.annoteMode);
@@ -220,6 +226,7 @@ export const toggleArtTier = () => {
 };
 export const setNsfwOn = fieldSetter("nsfwOn");
 export const setTicketPrompt = fieldSetter("ticketPrompt");
+export const setQuestHintsCollapsed = fieldSetter("questHintsCollapsed");
 export const setTicketArmed = fieldSetter("ticketArmed");
 export const setGm = fieldSetter("gm");
 export const setIsMobile = fieldSetter("isMobile");

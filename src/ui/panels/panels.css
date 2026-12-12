@@ -1834,6 +1834,28 @@
   background: currentColor;
   flex-shrink: 0;
 }
+/* 任务介绍的收起把手与折叠：把手贴在介绍条顶上，折叠用 grid 行高过渡，收起后只剩把手一行 */
+.footer-hint-wrap { flex-shrink: 0; border-top: 1px solid var(--hairline); background: color-mix(in srgb, var(--gold) 5%, var(--bg-panel)); }
+.footer-hint-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  padding: 2px max(var(--footer-gutter, 24px), calc((100% - var(--footer-col, 100%)) / 2));
+  border: 0; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-2xs); line-height: 1.8;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.footer-hint-toggle:hover, .footer-hint-toggle:focus-visible { color: var(--gold); }
+.footer-hint-toggle-label { display: inline-flex; align-items: center; gap: 6px; letter-spacing: .08em; }
+.footer-hint-toggle-act { display: inline-flex; align-items: center; gap: 4px; }
+.footer-hint-chevron {
+  width: 6px; height: 6px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform var(--footer-slow, 240ms) var(--footer-ease, ease);
+}
+.footer-hint-wrap[data-collapsed="true"] .footer-hint-chevron { transform: translateY(1px) rotate(-135deg); }
+.footer-hint-new { padding: 0 4px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); font-size: var(--fs-2xs); line-height: 1.4; }
+.footer-hint-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--footer-slow, 240ms) var(--footer-ease, ease); }
+.footer-hint-wrap[data-collapsed="true"] .footer-hint-fold { grid-template-rows: 0fr; }
+.footer-hint-fold-inner { min-height: 0; overflow: hidden; }
+.footer-hint-wrap .footer-hint-bar { border-top: 0; background: none; padding-top: 0; }
+.footer-hint-wrap[data-collapsed="true"] .footer-hint-bar { visibility: hidden; transition: visibility 0s linear var(--footer-slow, 240ms); }
 .footer-hint-bar {
   padding: 6px 24px;
   border-top: 1px solid var(--hairline);
@@ -3508,12 +3530,15 @@
   .footer-action-bar,
   .footer-hint-bar,
   .footer-wait-bar,
-  .ground-strip {
+  .ground-strip,
+  .footer-hint-toggle {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
   }
+  .footer-hint-toggle { min-height: 32px; } /* 手机上把手够大，好点 */
 }
 @media (prefers-reduced-motion: reduce) {
+  .footer-hint-fold, .footer-hint-chevron { transition: none; }
   .footer-action-bar, .footer-hint-bar, .footer-wait-bar, .ground-strip,
   .footer-action-bar .quest-choice-btn, .footer-action-bar .quest-progress-btn, .ground-strip .ground-chip,
   .footer-capsule, .footer-at-menu, .footer-wait-dot { animation: none; }
