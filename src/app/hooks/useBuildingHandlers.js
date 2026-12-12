@@ -1,4 +1,5 @@
 import { restaurantMenuLike } from "../buildingWorld.js";
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { admireTogether } from "../../features/map/secludedSpot.js";
 import { useCallback } from "react";
 import { featureCtx } from "../runtime/gameRuntime.js";
@@ -243,7 +244,7 @@ export function useBuildingHandlers({ activeBuilding, setActiveBuilding, capture
     const nsfwOn = !!sessionUiStore.getState().nsfwOn;
     const act = featureCtx()?.act;
     const adjudicateOf = {
-      solo: (st) => soloMeditateOnXueyao(st),
+      solo: (st) => withPractice(soloMeditateOnXueyao(st), st, "寒榻"), // PR D1：寒榻静修练内功 +1.5、硬功 +1
       dual: (st) => dualCultivateOnXueyao(st, { companionName: payload?.name, companionProfile: payload?.profile }),
       refine: (st) => refineMedicineOnXueyao(st, payload?.name || payload),
     }[kind];

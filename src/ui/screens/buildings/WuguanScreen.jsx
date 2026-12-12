@@ -1,4 +1,5 @@
 import React from "react";
+import { insightGateOf } from "../../../store/martialView.js";
 import { SKILL_CATALOG, hasSkill } from "../../../domain/data/kungfu/qucuoKungfu.js";
 import { skillPrice, skillUnlockStatus } from "../../../domain/rules/economy/skillUnlock.js";
 import { Overlay, Header, Btn } from "./common.jsx";
@@ -40,7 +41,7 @@ export default function WuguanScreen({ building, char, skills, flags, questProgr
                       </span>
                     </span>
                     <span style={{ color: item.insight ? "var(--ink-info)" : "var(--gold-bright)", fontSize: "var(--fs-sm)" }}>
-                      {item.insight ? `参悟 · ${item.insight.label}≥${item.insight.threshold}` : `${tuitionPrice(skillPrice({ flags }, item), lens)} 两`}
+                      {item.insight ? `参悟 · ${insightGateOf(char, item).label}≥${item.insight.threshold}` : `${tuitionPrice(skillPrice({ flags }, item), lens)} 两`}
                     </span>
                   </div>
                   <div style={{ color: "var(--ink-text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8 }}>{item.desc}</div>
@@ -53,12 +54,13 @@ export default function WuguanScreen({ building, char, skills, flags, questProgr
                         // 参悟类：不花钱，看门槛。够不到就明说还差多少——
                         // 此前这类武学连界面都进不去（令狐冲墓是 TEMPLE），
                         // 玩家看着描述里写的门槛却无处可试。
-                        const cur = char?.[item.insight.stat] ?? 0;
-                        const ok = cur >= item.insight.threshold;
+                        const gate = insightGateOf(char, item);
+                        const cur = gate.value;
+                        const ok = cur >= gate.threshold;
                         return ok
                           ? <Btn label="参悟" onClick={() => onBuySkill(item)} />
                           : <span style={{ color: "var(--wuguan-locked)", fontSize: "var(--fs-xs)" }}>
-                              壁上剑痕看得见，看不懂——{item.insight.label} {cur}/{item.insight.threshold}
+                              壁上剑痕看得见，看不懂——{gate.label} {cur}/{gate.threshold}
                             </span>;
                       })()
                       : <Btn

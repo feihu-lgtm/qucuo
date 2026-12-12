@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { skillProficiencyOf } from "../../../store/martialView.js";
 import { STAGES, STAGE_UP_COST } from "../../../utils/mudHelpers.js";
 import { deriveMoveFromSkill } from "../../../domain/rules/npc/npcGeneration.js";
 import { moveEffectBrief } from "../../../domain/rules/economy/itemEffectText.js";
@@ -10,7 +11,8 @@ import TierName from "../../components/TierName.jsx";
 import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 // dungeonLock（副本三栏外壳传入的只读锁）：在副本里不许花潜能突破；交手中连上阵卸下也锁住。
-export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill, dungeonLock = null }) {
+// char（十八功开启后）：武学境界随出招熟练度自动晋阶，突破按钮换成熟练度进度
+export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill, dungeonLock = null, char = null }) {
   const combatLock = Boolean(dungeonLock?.inCombat);
   const trainLock = Boolean(dungeonLock?.active);
   const [showIdleSkills, setShowIdleSkills] = useState(false);
@@ -101,12 +103,17 @@ export default function SkillsModule({ skills, setSkills, inspectItem, inspectin
                   const nextStage = maxed ? null : STAGES[curIdx + 1];
                   const cost = nextStage ? (STAGE_UP_COST[nextStage] ?? 12) : 0;
                   const afford = pot >= cost;
+                  const prof = skillProficiencyOf(char, s);
                   return (
                     <div className="skill-stage-row">
                       <span className="skill-stage-text">
                         <Icon name={s.stage} size={12} /> 阶段 {curIdx + 1}/5 · {s.stage}
                       </span>
-                      {maxed
+                      {!maxed && prof
+                        ? <span className="skills-train-btn" data-on={false}
+                            title={`出招熟练 ${prof.proficiency}，练到 ${prof.need} 自动晋${prof.nextStage}`}
+                          >熟练 {prof.proficiency}/{prof.need}·{prof.nextStage}</span>
+                        : maxed
                         ? <span className="skill-maxed" style={{ color: qc }}><Icon name="登峰造极" size={12} /> 登峰造极</span>
                         : <span
                             onClick={() => afford && !trainLock && breakthroughSkill(s.id ?? s.name)}

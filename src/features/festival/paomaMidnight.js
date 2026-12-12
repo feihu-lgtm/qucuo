@@ -2,6 +2,7 @@
 // talk 文解（口才/魅力取高者达 dc）、pay 赔银（照数真扣不为负）、fight 武解（gauntlet 车轮战真打）。
 // 三路同闸：正日子时、本人在后山平台、当届已钉签未了结；落账走 midnightOutcomeChange 当届防重。
 // 骑手横死：武解落败 → 骑手死讯落既有生死簿（riderDeathChange 同链）。
+import { withBattlePractice } from "../../domain/rules/combat/lifePractice.js";
 import { MIDNIGHT_RESOLVE, PAOMA_VENUE } from "../../domain/data/festival/festivalData.js";
 import { OUTLAW_BY_ID } from "../../domain/data/livingWorld/outlawGroups.js";
 import { createGauntlet, autoRunGauntlet, gauntletBattleFacts } from "../../domain/rules/combat/gauntlet.js";
@@ -89,7 +90,7 @@ function runMidnightGauntlet(state, foes, seedNum) {
   const { state: fin, log } = autoRunGauntlet(createGauntlet({ allies: [player], enemies, carryHp: true }), { seed: seedNum >>> 0 });
   const ally = [...fin.allyField, ...fin.allyQueue].find((u) => u.id === "player");
   // 审计补链（BATTLE-2）：逐回合真实交锋过交叉矩阵，去数事实喂说书人；子夜变故按敌对交锋
-  return { outcome: fin.outcome, ratio: ally ? Math.max(0, ally.hp[0] / ally.hp[1]) : 0, rounds: fin.round, battleFacts: gauntletBattleFacts(log, { fightKind: "hostile", playerId: player.id }) };
+  return { outcome: fin.outcome, ratio: ally ? Math.max(0, ally.hp[0] / ally.hp[1]) : 0, rounds: fin.round, battleFacts: gauntletBattleFacts(log, { fightKind: "hostile", playerId: player.id }), battleLog: log };
 }
 
 export function settleMidnightResolve(state, { mode } = {}) {
@@ -101,6 +102,7 @@ export function settleMidnightResolve(state, { mode } = {}) {
   const facts = [`事件：跑马大会子夜之变·${event.title}`, `引子（提示词素材，不得照抄）：${event.intro}`];
   if (event.rider) facts.push(`系统事实：被盯上的骑手是${event.rider.name}。`);
   let outcomeKey = "defended";
+  let fought = null; // PR D1：动手时记下战报，收尾练功
   if (mode === "talk") {
     changes.time = time + 1;
     facts.push(`系统事实：玩家${MODE_LABEL.talk}，好言把事压了下去。`);
@@ -111,7 +113,8 @@ export function settleMidnightResolve(state, { mode } = {}) {
     facts.push(`系统事实：玩家照数赔出${spec.pay}两银子，事情了了。`);
   } else {
     const foes = midnightFoes(event.id, { monthIndex, time });
-    const { outcome, ratio, rounds, battleFacts } = runMidnightGauntlet(state, foes, checkSeed(`midnightFight|${event.id}|${monthIndex}|${time}`));
+    const { outcome, ratio, rounds, battleFacts, battleLog } = runMidnightGauntlet(state, foes, checkSeed(`midnightFight|${event.id}|${monthIndex}|${time}`));
+    fought = { battleLog, outcome };
     const max = Array.isArray(state.char?.hp) ? state.char.hp[1] : (state.char?.maxHp ?? 100);
     changes.char = { ...(state.char || {}), hp: [Math.max(1, Math.round(max * ratio)), max] };
     changes.time = time + 2;
@@ -129,9 +132,10 @@ export function settleMidnightResolve(state, { mode } = {}) {
   // 首届化解推 paoma_ziye：平了推本路成功分支，打输与避让同口径推 yield。
   midnightQuestChanges(state, outcomeKey === "lost" ? "paoma_ziye_yield" : `paoma_ziye_${event.id}`, changes);
   facts.push(`土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}`);
-  return {
+  const settled = {
     changes,
     logs: [{ t: "sys", text: `  【子夜之变】${MODE_LABEL[mode]}：土司权威 ${out.delta > 0 ? "+" : ""}${out.delta}（现 ${out.authorityScore}）。` }],
     facts: facts.join("\n"),
   };
+  return fought ? withBattlePractice(settled, state, fought.battleLog, fought.outcome) : settled;
 }

@@ -231,6 +231,7 @@ export function settleCellarUp(state, { tankId } = {}) {
       },
     },
     logs: [{ t: "sys", text: `  起坛：${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。` }, ...brewMilestoneLog(state.varTree, got.spoiled ? 0 : 1)],
+    spoiled: !!got.spoiled, // PR D1：酸败的一坛不涨十八功
   };
 }
 

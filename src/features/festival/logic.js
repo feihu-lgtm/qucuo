@@ -1,6 +1,7 @@
 // 跑马大会·玩法动作。全部返回 {changes, logs, settle?} 由 applyResult 落盘。
 // 比武与子夜打斗不走这里——走任务 pendingQuestBranch + buildQuestFoe 的切磋链路，
 // 打赢后 settleNpcDuel 自动推进任务发奖，与现有分支战一致。
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { add, applyWrite } from "../../domain/rules/state/applyWrite.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { forceAdvanceQuest } from "../quest/logic.js";
@@ -282,7 +283,14 @@ export function judgeContest(state, contestId, { tactics, mode, choices } = {}) 
 
 // 落账（重裁同源）：flags/任务推进/赏金。3.4 奖励口径——首次夺魁只发 onReach（任务内），
 // 以后各届夺魁只发 purse 银两，两者不叠加、不双发。
-export function settleEnterContest(state, contestId, { tactics, mode, choices, dayIdx, judged: judgedOverride } = {}) {
+// PR D1：赛马练轻功 +1、腿法 +0.5；射箭练眼功 +1、暗器投掷 +0.5（比武走战斗收尾练功）
+const CONTEST_PRACTICE = { saima: "赛马", shejian: "射箭" };
+export function settleEnterContest(state, contestId, opts = {}) {
+  const res = settleEnterContestRaw(state, contestId, opts);
+  return CONTEST_PRACTICE[contestId] ? withPractice(res, state, CONTEST_PRACTICE[contestId]) : res;
+}
+
+function settleEnterContestRaw(state, contestId, { tactics, mode, choices, dayIdx, judged: judgedOverride } = {}) {
   const probe = probeEnterContest(state, contestId, dayIdx, { tactics });
   if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
   const { contest, day, flag } = probe;
@@ -615,7 +623,13 @@ export function probeIntel(state, contestId) {
   return { pass: true, contest, monthIndex, hit };
 }
 
+// PR D1：听墙角练耳功 +0.5，打听到实情再 +0.5
 export function settleIntel(state, contestId) {
+  const res = settleIntelRaw(state, contestId);
+  return withPractice(res, state, "听墙角", { bonus: true });
+}
+
+function settleIntelRaw(state, contestId) {
   const probe = probeIntel(state, contestId);
   if (!probe.pass) return { changes: {}, logs: probe.refuse ? [{ t: "err", text: `  ${probe.refuse}` }] : [] };
   const { contest, monthIndex, hit } = probe;

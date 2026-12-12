@@ -14,6 +14,7 @@ function playerViews(battleLog) {
     if (Array.isArray(entry)) { entry.forEach(walk); return; }
     if (typeof entry !== "object") return;
     if (Array.isArray(entry.lines)) entry.lines.forEach(walk);
+    if (Array.isArray(entry.turnLog)) entry.turnLog.forEach(walk); // 车轮战日志：{ round, turnLog: [...] }
     const result = entry.result;
     if (entry.playerMove) out.push({ move: entry.playerMove, tag: "A", result: result || {} });
     else if (entry.actor?.id === "player") out.push({ move: entry.actor.move, tag: "A", result: result || {} });

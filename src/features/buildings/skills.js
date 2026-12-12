@@ -1,6 +1,7 @@
 // 学艺：武馆购秘籍 / 墓壁参悟。
 // 从 logic.js 按动作分组拆出。
 import { makeSkillEntry } from "../../domain/data/kungfu/qucuoKungfu.js";
+import { insightGateOf } from "../../domain/rules/combat/insightGate.js";
 import { skillPrice, skillUnlockStatus } from "../../domain/rules/economy/skillUnlock.js";
 import { invalidAmountResult, noOpResult } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
@@ -22,8 +23,8 @@ export function buySkill(state, catalogItem) {
   if (!unlock.ok) return { logs: [{ t: "sys", text: `  「${catalogItem.name}」尚不可学：${unlock.reason}` }] };
 
   if (catalogItem.insight) {
-    const current = state.char?.[catalogItem.insight.stat] ?? 0;
-    if (current < catalogItem.insight.threshold) return noOpResult();
+    const gate = insightGateOf(state.char, catalogItem); // PR D3：十八功开启后读对口单路外功
+    if (gate.value < gate.threshold) return noOpResult();
   } else {
     if (!Number.isFinite(catalogItem.price) || catalogItem.price < 0) return invalidAmountResult();
     if ((state.char.money || 0) < price) return noOpResult();

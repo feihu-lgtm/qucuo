@@ -2187,6 +2187,12 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* 六维十二路大一统：内外功只读，悬停「查看十八功」看明细 */
+.attr-martial-trigger { display: inline-block; margin-top: 4px; color: var(--text-sub); font-size: var(--fs-xs); text-decoration: underline dotted; cursor: help; }
+.attr-martial-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.attr-martial-list { margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); line-height: 1.7; }
+.attr-martial-list li { display: flex; justify-content: space-between; gap: 8px; }
+.attr-martial-val { color: var(--text); font-variant-numeric: tabular-nums; }
 .attr-special-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

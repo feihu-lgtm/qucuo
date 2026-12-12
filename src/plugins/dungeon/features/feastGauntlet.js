@@ -33,7 +33,7 @@ export function runFeastGauntlet(state, foes, seedNum, { fightKind = "hostile", 
   const deadNames = deadNamesFor ? deadNamesFor(fin.outcome) : null;
   const battleFacts = gauntletBattleFacts(log, { fightKind, playerId: "player", deadNames });
   const playerState = ally ? gauntletVitalityTag(ally.hp, { fightKind }) : "";
-  return { outcome: fin.outcome, playerHpRatio: ratio, rounds: fin.round, battleFacts, playerState, fightKind };
+  return { outcome: fin.outcome, playerHpRatio: ratio, rounds: fin.round, battleFacts, playerState, fightKind, battleLog: log };
 }
 
 // 喂说书人的战斗事实行：性质语义锁 + 逐回合去数交锋 + 你此刻的体态
