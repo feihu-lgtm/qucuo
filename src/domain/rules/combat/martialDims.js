@@ -129,10 +129,11 @@ export function defenseCoefBonus(char) {
 // COOK-12 功法：压低对手闪避率（识破虚招、投掷命中）
 export const accuracyBonus = (char) => manual(char, "accuracy");
 // COOK-12 功法：伤害系数——伤害倍率、对手起守势时的破防、暴击（只在学过暴击功法时才掷骰，random 序列不受影响）
-export function manualDamageCoef(attacker, defender, roll) {
+// skipCrit：十八功单位（PR B）的暴击统一在回合开始由眼功·看破掷，这里不再掷
+export function manualDamageCoef(attacker, defender, roll, skipCrit = false) {
   let coef = 1 + manual(attacker, "damage");
   if (defender?.move?.type === "防御") coef *= 1 + manual(attacker, "pierce");
-  const crit = manual(attacker, "crit");
+  const crit = skipCrit ? 0 : manual(attacker, "crit");
   if (crit > 0 && roll() < crit) coef *= 1.5 + manual(attacker, "critDamage");
   return coef;
 }

@@ -60,3 +60,23 @@ export function proficiencyOf(md, skill) {
   if (vals.length <= 1) return vals[0] ?? 0;
   return Math.round(0.7 * vals[0] + 0.3 * vals[1]);
 }
+
+// 招式继承所属武学：派生招式带 sourceSkill（武学名），天烹录招式带自身 id；白色基础招按招名兜底
+const BY_NAME = new Map(Object.entries(MARTIAL_MAPPING_TABLE).map(([id, e]) => [e.name, id]));
+export function skillOfMove(move) {
+  if (!move || typeof move !== "object") return null;
+  if (move.id && MARTIAL_MAPPING_TABLE[move.id]) return { id: move.id, name: move.name };
+  const name = move.sourceSkill || null;
+  if (name && BY_NAME.has(name)) return { id: BY_NAME.get(name), name };
+  if (name) return { id: null, name, type: move.skillType };
+  return { id: null, name: String(move.name || ""), type: move.skillType };
+}
+export function proficiencyOfMove(md, move) {
+  return proficiencyOf(md, skillOfMove(move) || {});
+}
+// 招式对口的十二路（战斗收尾练功按它统计「最常用外功」）；纯内功/轻功类招式不计
+export function artOfMove(move) {
+  const { arts, mode } = artsOfSkill(skillOfMove(move) || {});
+  if (mode === "peak") return null;
+  return arts.find((k) => TWELVE_ARTS.includes(k)) || null;
+}

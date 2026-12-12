@@ -3,6 +3,7 @@
 // 纯函数；成算掷骰按（对手、回合、第几次）定种子，读档重来结果一致。
 import { BATTLE_TUNE } from "./battleTune.js";
 import { firstStrikeBonus } from "./martialDims.js";
+import { v2Of, speedOfV2 } from "./martialCombat.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 
 const BIND_CONTROLS = new Set(["麻穴", "冰蚕丝缚", "昏厥点"]);
@@ -19,7 +20,8 @@ export function withdrawGate({ kind = "spar", fightKind = "spar", npc = {}, stat
 }
 
 // 身法：七维身法 + 轻功等效（与同类对撞比先手同一把尺子）
-export const speedOf = (unit) => (Number(unit?.special?.身法) || 5) + firstStrikeBonus(unit);
+// PR B：十八功单位读轻功档位；裸单位身法为 0 时不再被 || 误变成 5
+export const speedOf = (unit) => (v2Of(unit) ? speedOfV2(unit) : (Number(unit?.special?.身法 ?? 5) || 0) + firstStrikeBonus(unit));
 
 // 成算（0~1）。attempts 含这一次。
 export function withdrawOdds({ mySpeed, foeSpeed, attempts = 1, lethal = false, mod = 0 } = {}) {

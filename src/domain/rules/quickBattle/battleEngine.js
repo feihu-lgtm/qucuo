@@ -30,6 +30,7 @@ function toSide(fighter, move) {
     energy: cs.energy,
     statusSlots: cs.statusSlots,
     scarKinds: fighter.scarKinds, // WO-23C5 透传
+    martialDims: fighter.martialDims, waigongBuff: fighter.waigongBuff, // PR B 十八功透传
     lastCounterSuccess: cs.lastCounterSuccess,
     pendingAtkBonus: cs.pendingAtkBonus,
     costPenalty: cs.costPenalty?.value ?? 0,

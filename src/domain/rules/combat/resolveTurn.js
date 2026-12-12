@@ -18,6 +18,7 @@ import { applyStatus, tickStatusEffects } from "./statusEffects.js";
 import { defFromNeigong } from "../npc/npcGeneration.js";
 import { moveScarKindHit, SCAR_VULN_MULTIPLIER } from "../nemesis/nemesisScarVuln.js";
 import { firstStrikeBonus, defenseCoefBonus, manualDamageCoef } from "./martialDims.js";
+import { v2Of, strengthTier, speedOfV2, atkOfV2, defenseValueV2, rollCrit } from "./martialCombat.js";
 
 const BASE_ATK = 20; // baseAtk 缺省兜底（正常玩家/NPC 都会带上按外功算好的 baseAtk）
 
@@ -29,6 +30,8 @@ const BASE_ATK = 20; // baseAtk 缺省兜底（正常玩家/NPC 都会带上按�
 // 越擅长防御，装备/内功的防御力这次也发挥得越充分），不新增字段、不改动
 // moveArchetypes.js 已经调好的招式强度曲线。
 function calcDefenseValue(defenderSide, defenseMove) {
+  // 十八功单位（PR B）：内功定基础防御、护体读根骨档位、硬功与功法防御乘在外层
+  if (v2Of(defenderSide)) return defenseValueV2(defenderSide, defenseMove, defFromNeigong);
   const armorDef = defenderSide?.equipDef ?? 0;
   const baseDef = defFromNeigong(defenderSide?.neigong ?? 0);
   const genGuCoef = 0.8 + (defenderSide?.special?.根骨 ?? 5) * 0.04; // 0.8~1.2，同力量系数同款写法
@@ -44,10 +47,13 @@ function calcDefenseValue(defenderSide, defenseMove) {
 // 气血上限（hpFromNeigong）体现，所以这里不再乘 waigong/neigong 系数——否则外功
 // 内功各顶两遍，伤害爆炸、一击秒杀。现在分工干净：外功=攻击段位(baseAtk)、
 // 内功=生存段位(气血)、体魄=同档内的力量微调、武学=招式倍率、装备=额外攻击。
-function calcBaseDamage(move, attacker, defender) {
+// critMul（PR B 看破）：只有出手伤害传入；反击基数、二倍反弹、印记引爆一律不乘
+function calcBaseDamage(move, attacker, defender, critMul = 0) {
   const special = attacker?.special;
-  const strengthCoef = 0.8 + (special?.体魄 ?? 5) * 0.04; // 0.8~1.2
-  const atk = (attacker?.baseAtk ?? BASE_ATK) + (attacker?.equipAtk ?? 0);
+  const v2 = !!v2Of(attacker);
+  // 十八功单位：力道读硬功档位，基础攻击按出招熟练度 P 取外功梯子
+  const strengthCoef = v2 ? 0.8 + strengthTier(attacker) * 0.04 : 0.8 + (special?.体魄 ?? 5) * 0.04; // 0.8~1.2
+  const atk = (v2 ? atkOfV2(attacker, move) : (attacker?.baseAtk ?? BASE_ATK)) + (attacker?.equipAtk ?? 0);
 
   let multiplier = move.baseDamageMultiplier ?? 1;
 
@@ -89,7 +95,7 @@ function calcBaseDamage(move, attacker, defender) {
 
   // ── 神兵特效（乘算，放在最末）──
   // forceCrit（虎啸）：必定暴击，按 multiplier 倍率放大
-  if (move.forceCrit) {
+  if (move.forceCrit && !v2) { // 十八功单位的必暴并进看破倍率，不叠乘
     const critMul = (typeof move.forceCrit === "object" ? move.forceCrit.multiplier : 1.8) ?? 1.8;
     multiplier *= critMul;
   }
@@ -105,7 +111,8 @@ function calcBaseDamage(move, attacker, defender) {
     multiplier *= SCAR_VULN_MULTIPLIER;
   }
 
-  return Math.round(atk * multiplier * strengthCoef * manualDamageCoef(attacker, defender, random)); // COOK-12 功法伤害/破防/暴击
+  if (critMul > 0) multiplier *= critMul;
+  return Math.round(atk * multiplier * strengthCoef * manualDamageCoef(attacker, defender, random, v2)); // COOK-12 功法伤害/破防/暴击（十八功单位暴击改在回合开始掷）
 }
 
 // 同类型对撞比"身法"（速度）；forceFirst 无视身法强行先手
@@ -113,8 +120,9 @@ function decideFirst(sideA, sideB) {
   if (sideA.move.forceFirst && !sideB.move.forceFirst) return "A";
   if (sideB.move.forceFirst && !sideA.move.forceFirst) return "B";
   // MARTIAL-1 接缝：轻功加成等效身法（无 martialDims 时 bonus 恰为 0，行为逐字不变）
-  const sa = (sideA.special?.身法 ?? 5) + firstStrikeBonus(sideA);
-  const sb = (sideB.special?.身法 ?? 5) + firstStrikeBonus(sideB);
+  const speed = (side) => (v2Of(side) ? speedOfV2(side) : (side.special?.身法 ?? 5) + firstStrikeBonus(side));
+  const sa = speed(sideA);
+  const sb = speed(sideB);
   if (sa === sb) return random() < 0.5 ? "A" : "B";
   return sa > sb ? "A" : "B";
 }
@@ -153,6 +161,9 @@ export function resolveTurn(sideA, sideB) {
     notes: [],
   };
 
+  // PR B 眼功·看破：回合开始每个出攻招的十八功单位至多掷一次（裸单位不掷，随机序列不变）
+  const crit = { A: rollCrit(sideA), B: rollCrit(sideB) };
+  const markCrit = (tag) => { if (crit[tag] > 0 && result[`damageTo${tag === "A" ? "B" : "A"}`] > 0) result[`crit${tag}`] = true; };
   const markSources = { move: {}, contact: {} };
   // 叠印记：把 move.applyMark 记成"给对方叠印"，并标记我方施加成功（触发下回合 afterStatusBonus）。
   // 支持 move.applyMarkChance（0~1）：装备特效叠上来的印记多带概率，掷骰命中才叠；
@@ -208,12 +219,13 @@ export function resolveTurn(sideA, sideB) {
     const loserMove = loserSide.move;
     const winnerTag = winnerIsA ? "A" : "B";
     const loserTag = winnerIsA ? "B" : "A";
-    let damage = calcBaseDamage(winnerMove, winnerSide, loserSide);
+    let damage = calcBaseDamage(winnerMove, winnerSide, loserSide, crit[winnerTag]);
     if (winnerMove.doubleVsStatus) {
       damage *= 2;
       result.notes.push(`${winnerMove.name}克中对方状态招式，威力倍增`);
     }
     result[`damageTo${loserTag}`] = damage;
+    markCrit(winnerTag);
     if (loserMove.type === MOVE_TYPE.STATUS) {
       // 温和修正（斗蛐蛐实测高端局 3 回合终结：攻击克状态威力倍增+出手即打断，
       // 恰恰所有专属大招都是状态招，AI 学着不敢用）——成名绝学有其底蕴：
@@ -303,8 +315,8 @@ export function resolveTurn(sideA, sideB) {
     "collide-speed": () => {
       const winner = decideFirst(sideA, sideB);
       result.speedWinner = winner;
-      const dmgA = calcBaseDamage(sideA.move, sideA, sideB);
-      const dmgB = calcBaseDamage(sideB.move, sideB, sideA);
+      const dmgA = calcBaseDamage(sideA.move, sideA, sideB, crit.A);
+      const dmgB = calcBaseDamage(sideB.move, sideB, sideA, crit.B);
       // 先手致死判定与最终结算同一口径（Devin Review）：先掷后手一方的闪避（结果留给收尾复用），
       // 闪开了就不算致死；后手一方本招自带的回血（如装备回血）照样到账，也要算进去。
       const slowTag = winner === "A" ? "B" : "A";
@@ -326,6 +338,7 @@ export function resolveTurn(sideA, sideB) {
       } else {
         result.notes.push(`同为攻招硬碰硬，${winner === "A" ? "你" : "对方"}快了半分`);
       }
+      markCrit("A"); markCrit("B");
       if (!result.moveCancelledA) { markApply(sideA.move, "B", "A"); detonate(sideA.move, sideB, "B", sideA); } // 被先手击倒取消的一方：印记与引爆一并不施
       if (!result.moveCancelledB) { markApply(sideB.move, "A", "B"); detonate(sideB.move, sideA, "A", sideB); }
     },
@@ -366,6 +379,7 @@ export function resolveTurn(sideA, sideB) {
         calcBaseDamage,
         calcDefenseValue,
         applyMarkOnHitCheck,
+        attackerCrit: crit[rule.winner === "A" ? "B" : "A"],
       });
     },
   };
