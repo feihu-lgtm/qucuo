@@ -86,11 +86,12 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   const exp = useGameStore(s => s.exp);
   const dao = useGameStore(s => s.dao);
   const varTree = useGameStore(s => s.varTree);
-  // 赴约看货叠加（书信赴约闭环 PR1）：纯视图层——同 NPC 交易开着且有 open 看货事务时顶行显示
-  const agendaWareOverlay = tradingShop?.npcName ? selectAgendaWareOverlay({ varTree }, tradingShop.npcName) : null;
+
   const narrator = useGameStore(s => s.narrator);
   const room = useGameStore(s => s.room);
   const innerRoomName = useGameStore(s => s.innerRoomName);
+  // 赴约看货叠加：与底栏抉择条同源（agendaScene）——在约定处、约主在场、看货待表态且正与她交易才显示
+  const agendaWareOverlay = tradingShop?.npcName ? selectAgendaWareOverlay({ room, innerRoomName, varTree, char }, tradingShop.npcName) : null;
   const mapData = useGameStore(s => s.mapData);
   const skills = useGameStore(s => s.skills);
   const time = useGameStore(s => s.time);

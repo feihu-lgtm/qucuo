@@ -17,6 +17,7 @@ import { useAiInspect } from "./app/hooks/useAiInspect.js";
 import { useTurn } from "./app/hooks/useTurn.js";
 import { useQuestPanel } from "./app/hooks/useQuestPanel.js";
 import { useDuel, useForcedDuelNpc } from "./app/hooks/useDuel.js";
+import { useRendezvousMeet } from "./app/hooks/useRendezvousMeet.js";
 import { usePigeonReplies } from "./app/hooks/usePigeonReplies.js";
 import { useNpcLetters } from "./app/hooks/useNpcLetters.js";
 import { useWorldPrep } from "./app/hooks/useWorldPrep.js";
@@ -319,6 +320,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
 
   usePigeonReplies({ apiCfg, applyPigeonResult });
   useNpcLetters({ apiCfg });
+
+  useRendezvousMeet({ act, dispatch: commandScheduler.dispatch });
 
   const duelHandlers = commandScheduler.wrapHandlers("useDuel", useDuel({
     act, addLog, duelPending, setActiveTarget, setDuelPending, setDuelingNpc,

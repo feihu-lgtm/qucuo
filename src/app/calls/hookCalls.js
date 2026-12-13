@@ -90,6 +90,12 @@ export function registerHookCalls() {
         if (itemObj.sixDim) statBits.push(Object.entries(itemObj.sixDim).map(([k, v]) => `${k}+${v}`).join("，"));
         if (itemObj.effect) { const t = effectBrief(itemObj.effect, null); if (t) statBits.push(`特效：${t}`); }
         prompt += `，品阶：${itemTierFact(itemObj)}${statBits.length ? `，${statBits.join("，")}` : ""}${itemObj.desc ? `，已知描述：${itemObj.desc}` : ""}`;
+        // 书信赴约买下的物件带 provenance：得来经过与约主讲过的来路一并喂入，端详时揉进一两句
+        const prov = itemObj.provenance;
+        if (prov?.source === "rendezvous" && prov.from) {
+          const shichen = String(prov.timeLabel || "").replace(/^第\d+日/, "");
+          prompt += `。得来经过：${shichen ? `${shichen}时分` : ""}在${prov.place || "约定处"}从${prov.from}手里花${prov.price}两买下${prov.lore ? `；${prov.from}讲过它的来路：${prov.lore}` : ""}（端详时自然揉进一两句，不改已知描述与成色）`;
+        }
       }
       return prompt;
     },

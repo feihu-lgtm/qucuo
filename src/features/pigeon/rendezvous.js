@@ -17,8 +17,7 @@ import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { pigeonDelayShichen } from "./logic.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
-import { RDV_SCENE_MEET_SYS, rdvSceneUserLines } from "../../domain/rules/prompt/calls/rendezvousCalls.js";
-import { waresOffer } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { meetForcedEvent, waresOffer } from "../../domain/rules/letters/rendezvousAgenda.js";
 
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
@@ -176,15 +175,8 @@ const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) &&
 const playerAt = (state, r) => state.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
-// 赴约开戏（书信赴约闭环 PR1）：精简事实标头按 §5.6——一行写清谁、在哪、什么事、开价几何；
-// 正文经 rdv.scene (phase="meet") 后台回填（fillKey 槽在标头行上），失败只少戏文。
-const relationWordOf = (aff) => (aff >= 80 ? "莫逆" : aff >= 50 ? "相熟" : aff >= 20 ? "相识" : aff >= 0 ? "泛泛" : "冷淡");
-
-export function rdvMeetSceneKey(rdv) {
-  return `rdvscene:${rdv.id}`;
-}
-
-// 见面这一拍的事实标头：赴约·谁｜据点·内层｜事由：货，开价几两（看货）；其他事由按 agenda.text
+// 见面这一拍的事实标头：赴约·谁｜据点·内层｜事由：货，开价几两（看货）；其他事由按 agenda.text。
+// 正文不在这里写：见面戏走主回合「本步已定情节」（meetForcedEvent），由持有 act 的钩子发起。
 export function rdvMeetHeadline(rdv, item = null, price = null) {
   const where = placeLabel(rdv);
   if (!rdv.agenda) return `  ✦ 赴约·${rdv.npcName}｜${where}`;
@@ -192,33 +184,6 @@ export function rdvMeetHeadline(rdv, item = null, price = null) {
     ? `${rdv.agenda.label}：${item.name}，开价${price}两`
     : `${rdv.agenda.label}：${rdv.agenda.text}`;
   return `  ✦ 赴约·${rdv.npcName}｜${where}｜${what}`;
-}
-
-// 拼 rdv.scene(phase="meet") 的请求：全部取自系统真账（约会条目/agenda/makeItem 真实字段）
-export function rdvMeetSceneRequest(state, rdv) {
-  const npc = findNpcObject(state, rdv.npcName) || { name: rdv.npcName };
-  const aff = Number(state.varTree?.角色?.[rdv.npcName]?.好感度) || 0;
-  const offer = rdv.agenda?.kind === "wares" ? waresOffer(rdv) : null;
-  const money = Number(state.char?.money) || 0;
-  const agendaFactLine = rdv.agenda
-    ? (offer ? `开价${offer.price}两｜手头${money >= offer.price ? "够" : "不够"}` : rdv.agenda.text)
-    : "";
-  const othersHere = (state.room?.npcs || []).filter((n) => n?.name && n.name !== rdv.npcName).map((n) => n.name).join("、");
-  const npcLine = `${npc.name}（${[npc.gender, npc.title, npc.personality || npc.brief].filter(Boolean).join("，")}）`;
-  return {
-    request: {
-      sys: RDV_SCENE_MEET_SYS,
-      user: rdvSceneUserLines({
-        district: rdv.district, inner: rdv.inner || "", timeLabel: getTimeStr(state.time).replace(/·\d+:\d+$/, ""),
-        othersHere, npcLine, relationWord: relationWordOf(aff),
-        letterBody: rdv.letterBody || "",
-        agendaLabel: rdv.agenda?.label || "相见", agendaFactLine,
-        item: offer?.item || null,
-      }),
-    },
-    offer,
-    npc,
-  };
 }
 
 export function runRendezvous(state, { roomMap = {} } = {}) {
@@ -300,19 +265,18 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   };
 
   const charmNow = state.char?.special?.魅力 ?? 5;
-  // 见面那一刻：好感写实得数，约里要办的事当面讲明（事务挂 agendaStatus=open，等底部抉择栏表态）
-  // 见面这一拍：标头行挂 fillKey 等 rdv.scene 正文回填；好感单列一行。
-  const rdvNarrations = [];
+  // 见面这一拍：事实标头与好感各一行；带事由的约另挂一条「本步已定情节」待办（meetBeats），
+  // 由 app 层持有 act 的钩子空闲时发一回合主叙事，人设与在场名册走主回合原有上下文。
+  const meetBeats = [];
   const metLogs = (r) => {
     const delta = systemAffectionDelta(state.varTree || {}, r.npcName, RENDEZVOUS_TUNE.metAffection, { charm: charmNow, time }).delta;
     const offer = r.agenda?.kind === "wares" ? waresOffer(r) : null;
-    const lines = [{ t: "sys", text: rdvMeetHeadline(r, offer?.item || null, offer?.price ?? null), fillKey: rdvMeetSceneKey(r), fillSlot: 0 }];
+    const lines = [{ t: "sys", text: rdvMeetHeadline(r, offer?.item || null, offer?.price ?? null) }];
     if (delta > 0) lines.push({ t: "affection", text: `  💗 ${r.npcName} 好感 +${delta}（赴约）` });
-    rdvNarrations.push({ key: rdvMeetSceneKey(r), ...rdvMeetSceneRequest(state, r) });
+    if (r.agenda) meetBeats.push({ rdvId: r.id, npcName: r.npcName, forcedEvent: meetForcedEvent(state, r) });
     return lines;
   };
-  // 见过面 scenePlayed 落旗（§2.1）：赴约记忆闭环标记这一约已开戏，散场/再约不再重开。
-  const metPatch = (r) => (r.agenda ? { agendaStatus: "open", scenePlayed: true } : { scenePlayed: true });
+  const metPatch = (r) => (r.agenda ? { agendaStatus: "open" } : {});
   for (const r of list) {
     // 约的人如今随你同行：人就在身边，约见就地了结。普通约见直接结；带事由的约见当作已见上，
     // 事由照常交给下方抉择栏表态（不丢支线）。到点落地那道防线只管不把同行者摆到约会地，管不到这里。
@@ -452,7 +416,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     },
     ...(cacheTouched ? { roomMap: cache } : {}),
     logs,
-    ...(rdvNarrations.length ? { rdvSceneNarrations: rdvNarrations } : {}),
+    ...(meetBeats.length ? { rdvMeetBeats: meetBeats } : {}),
   };
 }
 

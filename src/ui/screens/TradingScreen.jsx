@@ -151,13 +151,13 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
                   <span style={{ color: QUALITY_COLOR[agendaWareOverlay.item.quality] || "var(--text)" }}>
                     {pickLayerText(agendaWareOverlay.item, "name", nsfwOn)}
                   </span>
-                  <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>{agendaWareOverlay.price}{currencyUnit}</span>
+                  <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>{agendaWareOverlay.price}两</span>
                 </div>
                 <span className="mobile-touch-target trading-screen-2"
                   onClick={() => (playerMoney || 0) >= agendaWareOverlay.price
                     && onBuy({ ...agendaWareOverlay.item, isAgendaWare: true, rdvId: agendaWareOverlay.rdvId })}
                   data-on={Boolean((playerMoney || 0) >= agendaWareOverlay.price)}
-                  title={(playerMoney || 0) >= agendaWareOverlay.price ? "买下" : `${currencyName}不足`}
+                  title={(playerMoney || 0) >= agendaWareOverlay.price ? "买下" : "银两不足"}
                 >买下</span>
               </div>
             </div>

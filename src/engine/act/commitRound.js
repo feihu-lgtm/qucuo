@@ -7,6 +7,7 @@ import { commitModelFlags } from "./commitFlags.js";
 import { companionNames, filterGhostCommands } from "./commitHelpers.js";
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { settleDeal } from "./postCommit/dealSettle.js";
+import { settleAgendaTag } from "./postCommit/agendaSettle.js";
 import { emitNarrative } from "./postCommit/narrative.js";
 import { recordRumors } from "./postCommit/rumors.js";
 import { fixateNpcs } from "./postCommit/npcFixation.js";
@@ -164,6 +165,8 @@ export function commitRound(d) {
     judgePipelineActive: d.judgePipelineActive,
     innerRoomName: d.innerRoomName,
   }, { trace: (...args) => traceStep(d._trace, ...args) }));
+  // 书信赴约言语表态：AI 提议落盘之后按最新现场重裁 <agenda> 尾标（钱数、背包以落盘后为准）
+  applyPostResult(d, settleAgendaTag({ agendaResult: d.agendaResult, state: d.getGameState?.(), forcedEvent: d.forcedEvent }));
   applyPostResult(d, commitModelFlags({  // flags_add 过滤落盘（原 commitProposalWrites 尾部内嵌）
     p: d.p, room: d.room, innerRoomName: d.innerRoomName,
     questProgress: d.questProgress,

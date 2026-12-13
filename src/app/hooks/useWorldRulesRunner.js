@@ -7,7 +7,6 @@ import { smithyTrialLetterRule } from "../../domain/rules/letters/smithyTrial.js
 import { streetCrimeRule } from "../../domain/rules/livingWorld/streetCrime.js";
 import { terroirResonanceRule } from "../../domain/rules/economy/terroirResonance.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
-import { narrateRendezvousInBackground } from "./rendezvousNarration.js";
 import { gearRestockRule } from "../../domain/rules/npc/gearRestock.js";
 import { cookwareFoundRule } from "../../domain/rules/economy/cookwareFound.js";
 import { questYuweiPinRule, yuweiStarRule } from "../../domain/rules/kitchen/yuweiPin.js";
@@ -69,7 +68,7 @@ import { applyResult } from "../../features/run.js";
 import { recordWorldChronicle } from "../../engine/ports/recallBlock.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { gameActions, gameStore, subscribeGameReplaced } from "../../store/gameStore.js";
-import { sessionUiStore } from "../../store/sessionUiStore.js";
+import { sessionUiStore, setPendingRdvMeets } from "../../store/sessionUiStore.js";
 import { npcPairVignetteRule } from "../../domain/rules/livingWorld/npcPairInteraction.js";
 
 
@@ -210,8 +209,8 @@ export function useWorldRulesRunner({
             applyResult(featureCtx(), result);
             // BATTLE-2 市井恶行：标头已落日志，正文交说书人后台回填
             if (result.crimeNarration) narrateCrimeInBackground(result.crimeNarration);
-            // 书信赴约：见面精简事实标头已落日志，rdv.scene 开戏正文后台回填
-            if (Array.isArray(result.rdvSceneNarrations)) for (const narration of result.rdvSceneNarrations) narrateRendezvousInBackground(narration);
+            // 书信赴约：见面事实标头已落日志，见面戏挂待办，由持有 act 的钩子发主回合「本步已定情节」
+            if (Array.isArray(result.rdvMeetBeats) && result.rdvMeetBeats.length) setPendingRdvMeets((prev) => [...(prev || []), ...result.rdvMeetBeats]);
             if (result.forcedDuelNpc) {
               // 伏击开战先掐断自动寻路，不然打完还会接着往下跑剩下的路段。
               schedulerRef?.current?.clearRouteQueue?.();

@@ -3,7 +3,8 @@
 //   ① 世界.约会 里一条 NPC 发起、已答应的约会（与玩家约信同一套 runRendezvous 推进：提前一个时辰到场、等一日）；
 //   ② 一条事实账（知晓者含写信人），之后对话检索得到；③ 一行「已记下」的系统提示。
 // 回礼按性情：知礼的人收了礼一定回礼（没写回礼标记也从随身杂物里挑一件），不讲礼数的可回可不回。
-import { QUCUO_MAP, findPath } from "../../domain/data/map/qucuoMap.js";
+import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
+import { planAutoTravel } from "../map/logic.js";
 import { DIRS } from "../../utils/mudHelpers.js";
 import { INNER_MAP, getDistrictAnchor, isInnerRoomReachable } from "../../domain/rules/map/innerMap.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
@@ -72,13 +73,14 @@ function resolvePlace(state, npcName, place, texts = []) {
 }
 
 
-// 立约导航：按玩家此刻所在据点给出方向与程数；同据点或无路（未探明）不写，不编造。
+// 立约导航：按玩家此刻所在据点给出方向与程数，寻路与行程「前往」同一个口（planAutoTravel：
+// 只走已探明、已解锁的路）。同据点、路未通或未探明都不写，不编造。
 export function travelHintTo(state, district) {
   const from = state?.room?.name;
   if (!from || !district || from === district) return "";
-  const path = findPath(from, district);
-  if (!path || !path.length) return "";
-  return `从${from}去${district}，向${DIRS[path[0]] || path[0]}行约${path.length}程（每程一个时辰）`;
+  const route = planAutoTravel(state, district);
+  if (route.locked || !route.path?.length) return "";
+  return `从${from}去${district}，向${DIRS[route.path[0]] || route.path[0]}行约${route.path.length}程（每程一个时辰）`;
 }
 
 export const MAX_OPEN_LETTER_RDV = 3;
@@ -113,6 +115,7 @@ export function promiseFromLetter(state, npcName, meet, { at } = {}) {
     answer: "accept", reason: "", replied: true, origin: "letter", kind: "date", agenda,
     letterBody: String(meet.letterText || "").replace(/\s+/g, "").slice(0, 120),
   };
+  const routeHint = travelHintTo(state, spot.district);
   const summary = `${npcName}在信里约你${whenText}到${placeText}相见，要${agenda.text}${meet.matter && meet.matter !== agenda.text ? `（信里说：${meet.matter}）` : ""}。`;
   const lead = Math.ceil((arriveAt - now) / 2);
   return {
@@ -121,7 +124,7 @@ export function promiseFromLetter(state, npcName, meet, { at } = {}) {
     fact: { id: entry.id, 摘要: summary, 标签: "书信之约", 知晓者: [{ name: npcName, 途径: "亲历" }] },
     logs: [{
       t: "sys", standalone: true,
-      text: `  📜 约定已记下｜${npcName}约你${whenText}（约${lead}个时辰后）在${placeText}相见。${pron}要${agenda.text}${meet.matter && meet.matter !== agenda.text ? `（信里说的是：${meet.matter}）` : ""}。到时人在${placeText}即可赴约，${pron}会提前一个时辰到场，等你一日；见了面，下方抉择栏会请你表态。任务栏「待赴约」里也记着。${travelHintTo(state, spot.district) ? `${travelHintTo(state, spot.district)}。` : ""}`,
+      text: `  📜 约定已记下｜${npcName}约你${whenText}（约${lead}个时辰后）在${placeText}相见。${pron}要${agenda.text}${meet.matter && meet.matter !== agenda.text ? `（信里说的是：${meet.matter}）` : ""}。到时人在${placeText}即可赴约，${pron}会提前一个时辰到场，等你一日；见了面直接答话即可，底栏抉择栏也能表态。任务栏「待赴约」里也记着。${routeHint ? `${routeHint}。` : ""}`,
     }],
     varTree: (prev) => {
       const world = prev?.世界 || {};

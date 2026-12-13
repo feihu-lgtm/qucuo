@@ -78,7 +78,7 @@ function ItineraryDetail({ item, onRegards, onGo = null, currentDistrict = "" })
         {ceremony && !item.here && item.ceremonyId && onRegards && (
           <button type="button" className="itin-detail-btn" onClick={() => onRegards(item.ceremonyId)}>人不到礼到 · 托人捎礼</button>
         )}
-        {!ceremony && onGo && item.source === "rendezvous" && item.district && item.district !== currentDistrict && item.status !== "missed" && (
+        {!ceremony && onGo && item.source === "rendezvous" && item.district && item.district !== currentDistrict && (item.status === "pending" || item.status === "arrived" || item.agendaOpen) && (
           <button type="button" className="itin-detail-btn" data-gold="" onClick={() => onGo(item.district)}>
             前往{item.district}
           </button>

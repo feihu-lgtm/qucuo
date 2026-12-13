@@ -35,6 +35,8 @@ export const sessionUiStore = createStore(() => ({
   histIdx: -1,
   // 模态/战斗/建筑态（PR-2B）
   forcedDuelNpc: null,
+  // 书信赴约见面待办：[{ rdvId, npcName, forcedEvent }]，由持有 act 的钩子空闲时发主回合「本步已定情节」
+  pendingRdvMeets: [],
   duelingNpc: null,
   // 主栏后台忙碌提示（如元朵朵金鸟开蛋期间「开蛋中」）：字符串即显示，null 不显示（纯界面态）
   mainBusyLabel: null,
@@ -200,6 +202,7 @@ export const setInputCapsule = fieldSetter("inputCapsule");
 export const setCmdHistory = fieldSetter("cmdHistory");
 export const setHistIdx = fieldSetter("histIdx");
 export const setForcedDuelNpc = fieldSetter("forcedDuelNpc");
+export const setPendingRdvMeets = fieldSetter("pendingRdvMeets");
 export const setDuelingNpc = fieldSetter("duelingNpc");
 export const setDuelPending = fieldSetter("duelPending");
 export const setPendingQuestBranch = fieldSetter("pendingQuestBranch");

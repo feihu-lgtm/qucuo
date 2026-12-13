@@ -1,5 +1,5 @@
 // 赴约见面后的事务抉择条：UI 不直连 domain/rules（ratchet 红线），经 store 层转一手。
-import { agendaButtons, agendaScene, waresOffer } from "../domain/rules/letters/rendezvousAgenda.js";
+import { agendaButtons, agendaScene } from "../domain/rules/letters/rendezvousAgenda.js";
 
 export function selectAgendaChoice(state) {
   const scene = agendaScene(state);
@@ -13,16 +13,11 @@ export function selectAgendaChoiceKey(state) {
   return view ? JSON.stringify(view) : "";
 }
 
-// 交易叠加赴约货（书信赴约闭环 PR1，§4）：赴约 met 且看货事务 open 时，该 NPC 交易栏顶部
-// 纯视图层叠一件七折货（isAgendaWare 标记、不写进 NPC 真实家当、禁端详按钮）。
+// 交易叠加赴约货：与底栏抉择条同源，直接从 agendaScene 派生——玩家在约定处、约主在场、看货事务待表态，
+// 且正在交易的就是这位约主，才在交易栏顶行叠一件现价货（isAgendaWare 标记、不写进 NPC 真实家当、禁端详）。
 // 购买走 chooseAgenda(rdvId, "accept", "trade")，与底栏同一份 settleAgenda 账。
 export function selectAgendaWareOverlay(state, npcName) {
-  const list = state?.varTree?.世界?.约会;
-  if (!Array.isArray(list) || !npcName) return null;
-  const rdv = list.find((r) => r.npcName === npcName && r.status === "met"
-    && r.agendaStatus === "open" && r.agenda?.kind === "wares");
-  if (!rdv) return null;
-  const offer = waresOffer(rdv);
-  if (!offer?.item) return null;
-  return { rdvId: rdv.id, item: offer.item, price: offer.price, label: rdv.agenda.label || "看货" };
+  const scene = agendaScene(state);
+  if (!scene || !npcName || scene.rdv.npcName !== npcName || scene.agenda.kind !== "wares" || !scene.offer?.item) return null;
+  return { rdvId: scene.rdv.id, item: scene.offer.item, price: scene.offer.price, label: scene.agenda.label || "看货" };
 }

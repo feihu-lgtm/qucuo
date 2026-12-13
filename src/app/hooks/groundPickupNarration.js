@@ -8,7 +8,7 @@ import { withAI } from "../../engine/ports/withAI.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { hasApiKey } from "../../engine/ports/storyteller.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
-import { itemTierFact } from "../../domain/data/items/tierNames.js";
+import { itemFactBeat } from "../../domain/rules/prompt/itemFacts.js";
 import { isGearCategory } from "../../domain/rules/prompt/calls/groundPickupCalls.js";
 
 const webAi = createWebAi();
@@ -17,12 +17,7 @@ const webAi = createWebAi();
 export function groundPickupBeat(item, state = {}) {
   const room = state.room?.name || "";
   return {
-    name: item?.name || "",
-    category: item?.category || "",
-    tierFact: item?.quality ? itemTierFact(item) : "",
-    desc: item?.desc || "",
-    sixDim: item?.sixDim || null,
-    hasEffect: Boolean(item?.effect && Object.keys(item.effect).length),
+    ...itemFactBeat(item),
     place: state.innerRoomName ? `${room}·${state.innerRoomName}` : room,
     shichen: typeof state.time === "number" ? getTimeStr(state.time).replace(/^第\d+日·/, "") : "",
   };

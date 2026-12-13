@@ -78,6 +78,8 @@ export function createTurnContext({ plan, env }) {
     inSeaOfMind: room.name === SEA_OF_MIND.district,
     settleNpc: opts.settleNpc, settleKind: opts.settleKind, giftInfo: opts.giftInfo, learnInfo: opts.learnInfo, settleBeast: !!opts.settleBeast,
     _trace, addLog, setLog, isStale, intentPlan: opts.intentPlan,
+    // 书信赴约：对话注入要知道付不付得起、这一拍是不是本步已定情节
+    charMoney: Number(char?.money) || 0, forcedEvent: Boolean(opts.forcedEvent),
   });
 
   return {
@@ -143,6 +145,7 @@ export function createTurnContext({ plan, env }) {
     getGameState, gameActions, subscribeGameReplaced,
     commitDeps: (turnResult) => ({
         p: turnResult.p, mvuCommands: turnResult.mvuCommands, dealResult: turnResult.dealResult,
+        agendaResult: turnResult.agendaResult || null, forcedEvent: Boolean(opts.forcedEvent),
         derivedRespondedNpcs: turnResult.derivedRespondedNpcs || null,
         intakeTargets: turnResult.intakeTargets || null,
         intakeRefIds: turnResult.intakeRefIds || null,
