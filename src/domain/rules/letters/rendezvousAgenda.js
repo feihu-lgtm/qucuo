@@ -533,6 +533,7 @@ export function buildRendezvousInjectBlock(varTree, presentNames = [], time = 0,
     else if (r.status === "arrived") state_ = "已到约定处等着主角，主角还在约定时限之内，不算失约";
     else if (r.status === "met" && r.agendaStatus === "open") state_ = openAgendaLines(state, r, money, ctx.allowTag !== false);
     else if (r.status === "met") state_ = `这一约已经办完${r.outcome ? `，${r.outcome}` : ""}；再提起照此说，不再兜售第二回`;
+    else if (r.status === "parting") state_ = "约好的这一日到了时候，对方已委婉说过该回去了，正等主角回话；走不走由主角在底栏定，正文不写对方自己走了，也不写对方改口不走";
     else if (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= RECENT_MISSED_TICKS) state_ = "主角真的没赴约，白等了一场，可以埋怨";
     if (state_) lines.push(`- ${head}；现状：${state_}。`);
   }

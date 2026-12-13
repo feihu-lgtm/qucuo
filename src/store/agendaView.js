@@ -1,5 +1,6 @@
 // 赴约见面后的事务抉择条：UI 不直连 domain/rules（ratchet 红线），经 store 层转一手。
 import { agendaButtons, agendaScene } from "../domain/rules/letters/rendezvousAgenda.js";
+import { partingView } from "../domain/rules/letters/rendezvousParting.js";
 
 export function selectAgendaChoice(state) {
   const scene = agendaScene(state);
@@ -8,6 +9,12 @@ export function selectAgendaChoice(state) {
 }
 
 // 选成字符串再解析：zustand v5 无比较函数，返回新对象会每帧重渲
+// 赴约辞行条：约好的这一日到了、对方在约定处打算告别（rendezvousParting.partingView）。JSON 串作 key，省重渲。
+export function selectPartingKey(state) {
+  const view = partingView(state);
+  return view ? JSON.stringify(view) : "";
+}
+
 export function selectAgendaChoiceKey(state) {
   const view = selectAgendaChoice(state);
   return view ? JSON.stringify(view) : "";
