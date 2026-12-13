@@ -4,7 +4,7 @@
 
 
 // 拒词腔调与好感扣分按 archetype（§2）：侠义扣最狠，合欢系几乎不恼。
-export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier } from "./intimacyGateLeaf.js";
+export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier, INTIMACY_LEVELS, INTIMACY_LEVEL_RANK, INTIMACY_LEVEL_LABEL, ARCHETYPE_INTIMACY_TIERS, intimacyThresholdsOf, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine } from "./intimacyGateLeaf.js";
 import { intimacyGate } from "./intimacyGateLeaf.js";
 const REFUSAL = {
   lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开：「急什么，火候还没到呢。」` },

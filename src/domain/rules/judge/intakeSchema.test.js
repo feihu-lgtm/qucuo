@@ -9,7 +9,7 @@ describe("INTAKE_JSON_SCHEMA（契约 B 冻结形状）", () => {
     actions: [{
       kind: "give", target: "才旦", item: "霜牙短刀", itemId: "it_8f3a", direction: "none",
       condition: "无", condition_text: "", stance: "sincere",
-      outcome: "无", risk: "无", confidence: 0.9, text: "把酒送给才旦", useKind: "", intimate: false, venueServiceKey: "",
+      outcome: "无", risk: "无", confidence: 0.9, text: "把酒送给才旦", useKind: "", intimateLevel: "none", venueServiceKey: "",
     }],
     proposals: [{ claim: "桌上有本剑谱", kind: "find_item", fit: "stretch", questId: "", flag: "" }],
   };
@@ -48,6 +48,9 @@ describe("INTAKE_JSON_SCHEMA（契约 B 冻结形状）", () => {
     expect(actionProps.direction.enum).toEqual(["n", "s", "e", "w", "none"]);
     expect(actionProps.stance.enum).toEqual(["sincere", "clever", "forceful", "casual", "perfunctory", "hostile"]);
     expect(INTAKE_JSON_SCHEMA.schema.properties.proposals.items.properties.fit.enum).toEqual(["natural", "stretch", "absurd"]);
+    // 亲密分级门槛设计稿（#1114 附件口径）核准：intimate 布尔升级 intimateLevel 四级枚举
+    expect(actionProps.intimateLevel.enum).toEqual(["none", "kiss", "caress", "penetration"]);
+    expect(actionProps.intimate).toBeUndefined();
     // B1：kind 枚举经派工核准扩展 quest_advance（任务推进提议），并允许可选 questId/flag
     expect(INTAKE_JSON_SCHEMA.schema.properties.proposals.items.properties.kind.enum).toEqual(["find_item", "secret_clue", "social_deal", "environment_use", "quest_advance"]);
     // WO-16G：outcome/risk/condition 枚举与 roadmap 一字不差
@@ -56,9 +59,9 @@ describe("INTAKE_JSON_SCHEMA（契约 B 冻结形状）", () => {
     expect(actionProps.condition.enum).toEqual(["无", "遇敌", "到达", "被拒", "其他"]);
   });
 
-  it("WO-16G/D7/D8：actions 15 字段全 required（D7 增 useKind、D8 增 intimate、WO-27B 增 venueServiceKey），禁联合类型", () => {
+  it("WO-16G/D7/D8：actions 15 字段全 required（D7 增 useKind、D8 增 intimate（#1114 设计稿升级为 intimateLevel）、WO-27B 增 venueServiceKey），禁联合类型", () => {
     const item = INTAKE_JSON_SCHEMA.schema.properties.actions.items;
-    expect(item.required).toEqual(["kind", "target", "item", "itemId", "direction", "condition", "condition_text", "stance", "outcome", "risk", "confidence", "text", "useKind", "intimate", "venueServiceKey"]);
+    expect(item.required).toEqual(["kind", "target", "item", "itemId", "direction", "condition", "condition_text", "stance", "outcome", "risk", "confidence", "text", "useKind", "intimateLevel", "venueServiceKey"]);
     for (const key of item.required) expect(key in item.properties).toBe(true);
     for (const sub of Object.values(item.properties)) expect(Array.isArray(sub.type)).toBe(false);
     expect(item.properties.confidence.type).toBe("number");

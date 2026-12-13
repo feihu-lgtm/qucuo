@@ -11,7 +11,7 @@ import { playTurn } from "../playTurn.js";
 const actionItem = (kind, target, text = "") => ({
   kind, target, item: "无", itemId: "", direction: "none",
   condition: "无", condition_text: "", stance: "casual",
-  outcome: "无", risk: "无", confidence: 0.95, text, useKind: "", intimate: false,
+  outcome: "无", risk: "无", confidence: 0.95, text, useKind: "", intimateLevel: "none",
 });
 
 function setupJudgePlayTurn({
