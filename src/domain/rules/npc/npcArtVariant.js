@@ -18,12 +18,13 @@ import { NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, NPC_ART_VARIANTS, S
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
 import { activeCompanion, companionMeta } from "../companion/companion.js";
 import { COMPANION_SLOTS } from "../companion/companionSlots.js";
+import { NPC_BIRTHDAYS } from "../letters/festivalCalendar.js";
 
 // 元朵朵生辰：游戏年第 76 天（谷雨首日，茶娘装那一格对应的节气开头）。
 // 游戏年 = 24 节气 × 15 天 = 360 天，dayOfYear = (游戏日-1) % 360 + 1。
 export const DUODUO_BIRTHDAY_DOY = 76;
-// 苏唐生辰：与 festivalCalendar.js 的 NPC_BIRTHDAYS["苏唐"] 一致（第 38 天）。
-export const SUTANG_BIRTHDAY_DOY = 38;
+// 苏唐生辰：与 festivalCalendar.js 的 NPC_BIRTHDAYS["苏唐"]（0 起算）同源换算为 1 起算年日（38 → 第 39 天）。
+export const SUTANG_BIRTHDAY_DOY = NPC_BIRTHDAYS["苏唐"] + 1;
 
 const TIERED_PORTRAIT_NPCS = new Set([...NPC_ART_LITE, ...NPC_ART_V3]);
 
@@ -147,6 +148,7 @@ export function npcArtVariantContext(name, state = {}) {
     hour: ((Math.floor(time) % 24) + 24) % 24,
     day,
     dayOfYear: ((day - 1) % 360) + 1,
+    birthdayDoy: Number.isInteger(attrs?.生辰 ?? ledgerAttrs?.生辰) ? (attrs?.生辰 ?? ledgerAttrs?.生辰) + 1 : null,
     term: solarTermOfDay(day),
     affection: Number(attrs?.好感度 ?? ledgerAttrs?.好感度) || 0,
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
@@ -284,7 +286,8 @@ export function npcArtVariantKey(name, ctx = {}) {
   // 战时语境：战斗/交手时切出战时立绘（如苏唐·饕餮甲持剑），不进平时下厨或逐日换装。
   if (ctx.inCombat && has("战时")) return "战时";
   if (name === "元朵朵" && ctx.dayOfYear === DUODUO_BIRTHDAY_DOY) return "生辰";
-  if (name === "苏唐" && ctx.dayOfYear === SUTANG_BIRTHDAY_DOY && has("生辰")) return "生辰";
+  const sutangBirthdayDoy = Number.isInteger(ctx.birthdayDoy) ? ctx.birthdayDoy : SUTANG_BIRTHDAY_DOY;
+  if (name === "苏唐" && ctx.dayOfYear === sutangBirthdayDoy && has("生辰")) return "生辰";
   const aff = Number(ctx.affection) || 0;
   const hour = Number(ctx.hour) || 0;
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";

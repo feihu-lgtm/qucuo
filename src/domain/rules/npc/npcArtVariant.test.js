@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NPC_ART_PRIVATE_VARIANTS, NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
+import { upcomingNpcBirthdays } from "../letters/festivalCalendar.js";
 import {
   DUODUO_BIRTHDAY_DOY,
   SUTANG_BIRTHDAY_DOY,
@@ -456,7 +457,14 @@ describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 /
     }
     // 战时优先出战时甲，生辰与下厨、清凉/更清凉档各归其位
     expect(npcArtVariantKey("苏唐", ctx({ inCombat: true, term: "立春", atStove: true, artTier: "v3" }))).toBe("战时");
-    expect(npcArtVariantKey("苏唐", ctx({ dayOfYear: SUTANG_BIRTHDAY_DOY, term: "雨水" }))).toBe("生辰");
+    expect(npcArtVariantKey("苏唐", ctx({ dayOfYear: SUTANG_BIRTHDAY_DOY, term: "惊蛰" }))).toBe("生辰");
+    // 用真实游戏时间校验：time=888 行程仍提示「还有 1 日」，不出「生辰」；time=912（0 起算 dayOfYear=38）生辰当天穿生辰装
+    const preBirthState = state({ time: 888, varTree: { 世界: { 已认识人物: ["苏唐"] }, 角色: {} } });
+    expect(upcomingNpcBirthdays(preBirthState).some((b) => b.npcName === "苏唐" && b.daysLeft === 1)).toBe(true);
+    expect(npcArtVariantKey("苏唐", npcArtVariantContext("苏唐", preBirthState))).not.toBe("生辰");
+    const onBirthState = state({ time: 912, varTree: { 世界: { 已认识人物: ["苏唐"] }, 角色: {} } });
+    expect(upcomingNpcBirthdays(onBirthState).some((b) => b.npcName === "苏唐")).toBe(false);
+    expect(npcArtVariantKey("苏唐", npcArtVariantContext("苏唐", onBirthState))).toBe("生辰");
     expect(npcArtVariantKey("苏唐", ctx({ atStove: true, term: "立春" }))).toBeNull();
     expect(npcArtVariantKey("苏唐", ctx({ artTier: "lite", term: "立春" }))).toBeNull();
     expect(npcArtVariantKey("苏唐", ctx({ artTier: "v3", term: "立春" }))).toBeNull();
