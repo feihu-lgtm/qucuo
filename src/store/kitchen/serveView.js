@@ -2,10 +2,9 @@
 // 只读不写，空档给默认值；UI 不直连 domain/rules，统一经本门面转手。
 import { readStove, isServeDestination } from "../../domain/rules/kitchen/qizaoLedger.js";
 import {
-  STOVE_SERVE_DESTINATION, scoreServeDish, serveBandOf,
+  STOVE_SERVE_DESTINATION, scoreServeDish, serveBandOf, diningProfileOf, serveFavorOf,
   probeDuelConcede, concedePayOf, CONCEDE_DROPS, CONCEDE_FAVOR,
 } from "../../domain/rules/kitchen/serveRules.js";
-import { deriveCulinaryProfile } from "../../domain/rules/kitchen/culinaryProfile.js";
 import { isWineItem } from "../../domain/rules/kitchen/chefErrand.js";
 import {
   CHEF_ROSTER, GRAND_LINES, PIN_TIERS, readYuweiStars,
@@ -118,7 +117,7 @@ export function previewServePicks(state, picks) {
     const dish = stove.dishStore.find((d) => d.seq === pick?.seq);
     const guest = String(pick?.guest || "");
     if (!dish || !guest) return null;
-    const profile = deriveCulinaryProfile({ name: guest });
+    const profile = diningProfileOf(state, guest, dish);
     const wish = stove.wishes[guest] || null;
     const scored = scoreServeDish(
       { score: dish.base, techniqueId: dish.techniqueId, flavorId: dish.flavorId, materials: dish.materials },
@@ -136,7 +135,7 @@ export function previewServePicks(state, picks) {
       score: finalScore,
       band: band.label,
       pay: band.pay,
-      favor: band.favor,
+      favor: serveFavorOf(band, profile, dish),
       wishBonus: scored.wishBonus,
       wishHit: scored.wishBonus > 0,
       wineBonus,
