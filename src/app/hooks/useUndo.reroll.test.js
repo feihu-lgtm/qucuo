@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { bindTurnRuntime } from "../../features/turnRuntime.js";
 import { createUndoController, replayableCommand } from "./useUndo.js";
+import { markGameReplaced } from "../../store/gameStore.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 bindTurnRuntime({ getTurnContext, PHASE, turnMonitor, withTurnContext });
 
@@ -47,52 +48,82 @@ describe("replayableCommand", () => {
   });
 });
 
-describe("rerollOneStep", () => {
-  it("撤销点挂着原话时：确认后回滚并交回原话", () => {
+describe("重来", () => {
+  it("撤销点挂着原话时：先确认、再在回滚命令里还原并交回原话", () => {
     const confirmReroll = vi.fn(() => true);
     const { controller, undoSnapshotRef, applySnapshot, addLog } = makeController({ confirmReroll });
-    const replay = replayableCommand("拔剑", [], { forceAction: true });
-    const handle = controller.captureUndo.deferred(null, { replay });
+    const handle = controller.captureUndo.deferred(null, { replay: replayableCommand("拔剑", [], { forceAction: true }) });
     handle.install();
     const snapshot = undoSnapshotRef.current;
     expect(snapshot).toEqual({ hp: 10 });
 
-    expect(controller.rerollOneStep()).toEqual(replay);
-    expect(confirmReroll).toHaveBeenCalledWith(replay);
+    const confirmed = controller.prepareReroll();
+    expect(confirmed).toMatchObject({ raw: "拔剑", opts: { forceAction: true } });
+    expect(confirmReroll).toHaveBeenCalledWith(confirmed);
+    expect(applySnapshot).not.toHaveBeenCalled();
+
+    expect(controller.rerollOneStep(confirmed)).toBe(confirmed);
     expect(applySnapshot).toHaveBeenCalledWith(snapshot);
     expect(undoSnapshotRef.current).toBeNull();
     expect(addLog.mock.calls.at(-1)[0][0].text).toContain("照原话重来：拔剑");
   });
 
-  it("上一步没有原话时不回滚，只说明", () => {
-    const { controller, undoSnapshotRef, applySnapshot, addLog } = makeController();
+  it("上一步没有原话时不问确认、不回滚，只说明", () => {
+    const confirmReroll = vi.fn(() => true);
+    const { controller, undoSnapshotRef, applySnapshot, addLog } = makeController({ confirmReroll });
     controller.captureUndo(null);
     const snapshot = undoSnapshotRef.current;
-    expect(controller.rerollOneStep()).toBeNull();
+    expect(controller.prepareReroll()).toBeNull();
+    expect(confirmReroll).not.toHaveBeenCalled();
     expect(applySnapshot).not.toHaveBeenCalled();
     expect(undoSnapshotRef.current).toBe(snapshot);
     expect(addLog.mock.calls.at(-1)[0][0].text).toContain("要撤销它请用回滚");
   });
 
+  it("就地结算的一步（replayable:false）撤销点照装、不挂原话", () => {
+    const { controller, undoSnapshotRef } = makeController();
+    const handle = controller.captureUndo.deferred(null, { replay: replayableCommand("帮他一把") });
+    handle.install({ replayable: false });
+    expect(undoSnapshotRef.current).not.toBeNull();
+    expect(controller.prepareReroll()).toBeNull();
+  });
+
   it("没有撤销点或取消确认时什么都不动", () => {
     const empty = makeController();
-    expect(empty.controller.rerollOneStep()).toBeNull();
+    expect(empty.controller.prepareReroll()).toBeNull();
     expect(empty.addLog.mock.calls.at(-1)[0][0].text).toContain("没有可重来的上一步");
 
     const cancelled = makeController({ confirmReroll: () => false });
     cancelled.controller.captureUndo(null, { replay: replayableCommand("拔剑") });
-    expect(cancelled.controller.rerollOneStep()).toBeNull();
+    expect(cancelled.controller.prepareReroll()).toBeNull();
     expect(cancelled.applySnapshot).not.toHaveBeenCalled();
   });
 
-  it("被清槽的撤销点不留原话：回合中途有别的事务时重来退回说明", () => {
+  it("确认之后撤销点换了：不还原，不重来别的那一步", () => {
+    const { controller, applySnapshot } = makeController();
+    controller.captureUndo(null, { replay: replayableCommand("拔剑") });
+    const confirmed = controller.prepareReroll();
+    controller.captureUndo(null, { replay: replayableCommand("往东走") });
+    expect(controller.rerollOneStep(confirmed)).toBeNull();
+    expect(applySnapshot).not.toHaveBeenCalled();
+  });
+
+  it("读档或新开局后，旧会话的原话不能拿来重来", () => {
+    const { controller, applySnapshot } = makeController();
+    controller.captureUndo(null, { replay: replayableCommand("拔剑") });
+    markGameReplaced();
+    expect(controller.prepareReroll()).toBeNull();
+    expect(controller.rerollOneStep()).toBeNull();
+    expect(applySnapshot).not.toHaveBeenCalled();
+  });
+
+  it("被清槽的撤销点不留原话", () => {
     const { controller } = makeController();
-    const replay = replayableCommand("拔剑");
-    const first = controller.captureUndo.deferred(null, { replay });
+    const first = controller.captureUndo.deferred(null, { replay: replayableCommand("拔剑") });
     const other = controller.captureUndo.deferred(null);
     expect(first.install({ isolate: true })).toBe("cleared");
     other.release();
-    expect(controller.rerollOneStep()).toBeNull();
+    expect(controller.prepareReroll()).toBeNull();
   });
 
   it("回滚照旧可用，并且回滚后不能再重来同一步", () => {
@@ -100,6 +131,6 @@ describe("rerollOneStep", () => {
     controller.captureUndo(null, { replay: replayableCommand("拔剑") });
     expect(controller.rollbackOneStep()).toBe(true);
     expect(applySnapshot).toHaveBeenCalledTimes(1);
-    expect(controller.rerollOneStep()).toBeNull();
+    expect(controller.prepareReroll()).toBeNull();
   });
 });

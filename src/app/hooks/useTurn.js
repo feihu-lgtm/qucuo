@@ -236,7 +236,7 @@ export function useTurn({
     if (isStale()) return;
     // proceed:false 多为本地瞬时动作（内层移动/本地命令）——状态已落且属成功，
     // 撤销点 install 进槽（与 deferred 前旧口径一致）；纯拒止无账可撤，装点亦无害。
-    if (!resolved.proceed) { undoHandle?.install?.(); summary = resolved.summary; return; }
+    if (!resolved.proceed) { undoHandle?.install?.({ replayable: false }); summary = resolved.summary; return; }
     const { isTalk, isSettle } = resolved.plan;
     if (resolved.plan.lookedNpc) applyLocal(lookNpc(gameStore.getState(), resolved.plan.lookedNpc), "npc.lookNpc");
 
