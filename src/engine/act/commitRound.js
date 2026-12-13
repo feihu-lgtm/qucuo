@@ -143,7 +143,7 @@ export function commitRound(d) {
   applyPostResult(d, emitNarrative({ p: d.p, questProgress: d.questProgress })); // 台本覆盖/切磋战报/正文/截断提示
   // 设计稿§6（调度复审①）：亲密拒止的外显回执/好感行在正文之后统一 emit，
   // 好感/生气写入同步走本事务——回合失败/回滚不进本链，既不显示也不落账。
-  applyPostResult(d, settleIntimateDecline({ outcome: d.intimateDeclineOutcome }));
+  applyPostResult(d, settleIntimateDecline({ outcome: d.intimateDeclineOutcome, currentVarTree: d.getGameState?.()?.varTree }));
   applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket || d.judgeVerdict?.intimateTicket, level: d.intimateGateInfo?.level })); // 凭卡强开·焚卡（D8：ticket 挂判官 verdict）
   applyPostResult(d, recordRumors({ p: d.p, narrativeText: d.narrativeText })); // 涌现·传闻登记
   applyPostResult(d, fixateNpcs({    // 在场名单幽灵过滤+战斗数据固化+新面孔/重逢

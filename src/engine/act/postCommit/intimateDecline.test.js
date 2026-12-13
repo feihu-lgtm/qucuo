@@ -7,19 +7,33 @@ import { INTIMATE_TICKET_NAME } from "../../../domain/rules/npc/goldenEgg.js";
 import { detectIntimateLevel } from "../../../domain/rules/prompt/inputIntent.js";
 
 describe("①拒止回执 deferred：正文之后统一 emit、写入随事务同生死", () => {
-  it("settleIntimateDecline：好感/生气进 changes，notice/好感行进 logs", () => {
-    const out = settleIntimateDecline({ outcome: {
-      npc: "聂秋红", loss: 6, anger: true, affBefore: 3,
-      logs: [
-        { t: "sys", text: "  ⚠️ 越界冒犯｜与聂秋红好感 3 / 48（抚弄门槛），举止轻薄激怒对方。" },
-      ],
-    } });
-    const vt = out.changes.varTree({ 角色: { 聂秋红: { 好感度: 3 } } });
-    expect(vt.角色.聂秋红.好感度).toBe(0); // 系统好感 0 下限——3-6 落地为 0
+  it("按真实 applyPostResult 顺序：logs 先拷走再执行 changes——两行都在拷贝里，好感落地正确", () => {
+    const currentVarTree = { 角色: { 聂秋红: { 好感度: 3 } } };
+    const out = settleIntimateDecline({
+      outcome: {
+        npc: "聂秋红", loss: 6, anger: true, affBefore: 3,
+        logs: [
+          { t: "sys", text: "  ⚠️ 越界冒犯｜与聂秋红好感 3 / 48（抚弄门槛），举止轻薄激怒对方。" },
+        ],
+      },
+      currentVarTree,
+    });
+    // 模拟 applyPostResult：先拷贝 logs 进日志流
+    const copiedLogs = [...out.logs];
+    // 再执行 changes
+    const vt = out.changes.varTree(currentVarTree);
+    // 💗 行必须在返回时就已算好（拷贝里就有），不是执行时才 push
+    expect(copiedLogs).toHaveLength(2);
+    expect(copiedLogs[1].text).toContain("💗 聂秋红 好感度 -3（3 → 0）"); // 系统好感 0 下限——3-6 落地为 0
+    expect(vt.角色.聂秋红.好感度).toBe(0);
     expect(vt.角色.聂秋红.生气状态.active).toBe(true);
-    // 💗 行按落地值生成（notice + affection 共两行）
-    expect(out.logs).toHaveLength(2);
-    expect(out.logs[1].text).toContain("💗 聂秋红 好感度 -3（3 → 0）");
+  });
+  it("好感被前面 MVU 写入动过时，💗 按 currentVarTree 的真实 before 算", () => {
+    const out = settleIntimateDecline({
+      outcome: { npc: "聂秋红", loss: 2, anger: false, affBefore: 3, logs: [{ t: "sys", text: "x" }] },
+      currentVarTree: { 角色: { 聂秋红: { 好感度: 1 } } }, // MVU 已扣到 1
+    });
+    expect(out.logs[1].text).toContain("（1 → 0）");
   });
   it("零扣分零置怒（near_threshold）只有回执零写入；无 outcome 空操作", () => {
     const out = settleIntimateDecline({ outcome: { npc: "元朵朵", loss: 0, anger: false, logs: [{ t: "sys", text: "x" }] } });

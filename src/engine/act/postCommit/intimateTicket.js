@@ -82,31 +82,32 @@ export function stampPrivateScene({ intimateGateInfo, confirmed, judgePipelineAc
 import { add } from "../../../domain/rules/state/applyWrite.js";
 import { createAngryState } from "../../../domain/rules/combat/stealSystem.js";
 
-export function settleIntimateDecline({ outcome }) {
+export function settleIntimateDecline({ outcome, currentVarTree }) {
   if (!outcome?.npc) return null;
+  // 💗 行必须在返回前算好——applyPostResult 先把 logs 拷进日志流再执行 changes，
+  // 在 changes.varTree 里 push 日志永远不会显示。
   const logs = Array.isArray(outcome.logs) ? [...outcome.logs] : [];
   const writes = [];
   if (outcome.loss > 0) writes.push(add(["角色", outcome.npc, "好感度"], -outcome.loss));
   if (outcome.anger) writes.push(set(["角色", outcome.npc, "生气状态"], createAngryState("越界非礼", Date.now())));
+  if (outcome.loss > 0) {
+    // 用调用时的最新 varTree 纯模拟一次，取真实 before/finalValue（好感 0 下限）——
+    // 前面的 MVU 写入可能已动过好感，judgePhase 里的 affBefore 只是门禁时点快照。
+    const sim = applyWrite({ varTree: currentVarTree || { 角色: {} } }, writes[0]);
+    const before = readAff(currentVarTree, outcome.npc);
+    if (typeof sim.finalValue === "number" && sim.finalValue !== before) {
+      logs.push({ t: "affection", text: `  💗 ${outcome.npc} 好感度 -${before - sim.finalValue}（${before} → ${sim.finalValue}）` });
+    }
+  }
   return {
     logs,
     changes: writes.length ? {
-      varTree: (prev) => {
-        // 💗 行按真实落地值生成（好感系统 0 下限）——
-        // 判官时序在前拿不到落地值，只有这里写的时候才准。
-        let vt = prev;
-        let favorLogged = false;
-        for (const w of writes) {
-          const r = applyWrite({ varTree: vt }, w);
-          vt = r.state.varTree;
-          if (!favorLogged && outcome.loss > 0 && typeof r.finalValue === "number") {
-            const base = Number(outcome.affBefore) || 0;
-            logs.push({ t: "affection", text: `  💗 ${outcome.npc} 好感度 -${base - r.finalValue}（${base} → ${r.finalValue}）` });
-            favorLogged = true;
-          }
-        }
-        return vt;
-      },
+      varTree: (prev) => writes.reduce((vt, w) => applyWrite({ varTree: vt }, w).state.varTree, prev),
     } : undefined,
   };
+}
+
+function readAff(varTree, npc) {
+  const v = varTree?.角色?.[npc]?.好感度;
+  return typeof v === "number" ? v : 0;
 }
