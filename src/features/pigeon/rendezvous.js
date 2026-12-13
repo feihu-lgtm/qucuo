@@ -17,6 +17,8 @@ import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { pigeonDelayShichen } from "./logic.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
+import { RDV_SCENE_MEET_SYS, rdvSceneUserLines } from "../../domain/rules/prompt/calls/rendezvousCalls.js";
+import { waresOffer } from "../../domain/rules/letters/rendezvousAgenda.js";
 
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
@@ -174,6 +176,51 @@ const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) &&
 const playerAt = (state, r) => state.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
+// 赴约开戏（书信赴约闭环 PR1）：精简事实标头按 §5.6——一行写清谁、在哪、什么事、开价几何；
+// 正文经 rdv.scene (phase="meet") 后台回填（fillKey 槽在标头行上），失败只少戏文。
+const relationWordOf = (aff) => (aff >= 80 ? "莫逆" : aff >= 50 ? "相熟" : aff >= 20 ? "相识" : aff >= 0 ? "泛泛" : "冷淡");
+
+export function rdvMeetSceneKey(rdv) {
+  return `rdvscene:${rdv.id}`;
+}
+
+// 见面这一拍的事实标头：赴约·谁｜据点·内层｜事由：货，开价几两（看货）；其他事由按 agenda.text
+export function rdvMeetHeadline(rdv, item = null, price = null) {
+  const where = placeLabel(rdv);
+  if (!rdv.agenda) return `  ✦ 赴约·${rdv.npcName}｜${where}`;
+  const what = rdv.agenda.kind === "wares" && item
+    ? `${rdv.agenda.label}：${item.name}，开价${price}两`
+    : `${rdv.agenda.label}：${rdv.agenda.text}`;
+  return `  ✦ 赴约·${rdv.npcName}｜${where}｜${what}`;
+}
+
+// 拼 rdv.scene(phase="meet") 的请求：全部取自系统真账（约会条目/agenda/makeItem 真实字段）
+export function rdvMeetSceneRequest(state, rdv) {
+  const npc = findNpcObject(state, rdv.npcName) || { name: rdv.npcName };
+  const aff = Number(state.varTree?.角色?.[rdv.npcName]?.好感度) || 0;
+  const offer = rdv.agenda?.kind === "wares" ? waresOffer(rdv) : null;
+  const money = Number(state.char?.money) || 0;
+  const agendaFactLine = rdv.agenda
+    ? (offer ? `开价${offer.price}两｜手头${money >= offer.price ? "够" : "不够"}` : rdv.agenda.text)
+    : "";
+  const othersHere = (state.room?.npcs || []).filter((n) => n?.name && n.name !== rdv.npcName).map((n) => n.name).join("、");
+  const npcLine = `${npc.name}（${[npc.gender, npc.title, npc.personality || npc.brief].filter(Boolean).join("，")}）`;
+  return {
+    request: {
+      sys: RDV_SCENE_MEET_SYS,
+      user: rdvSceneUserLines({
+        district: rdv.district, inner: rdv.inner || "", timeLabel: getTimeStr(state.time).replace(/·\d+:\d+$/, ""),
+        othersHere, npcLine, relationWord: relationWordOf(aff),
+        letterBody: rdv.letterBody || "",
+        agendaLabel: rdv.agenda?.label || "相见", agendaFactLine,
+        item: offer?.item || null,
+      }),
+    },
+    offer,
+    npc,
+  };
+}
+
 export function runRendezvous(state, { roomMap = {} } = {}) {
   const list = listOf(state.varTree);
   if (!list.length) return null;
@@ -251,15 +298,21 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   const repin = (name) => {
     for (const x of list) if (x.shopKey && x.npcName === name && x.status !== "pending") updates.set(x.id, { status: "pending" });
   };
+
   const charmNow = state.char?.special?.魅力 ?? 5;
   // 见面那一刻：好感写实得数，约里要办的事当面讲明（事务挂 agendaStatus=open，等底部抉择栏表态）
-  const metLine = (r, lead) => {
+  // 见面这一拍：标头行挂 fillKey 等 rdv.scene 正文回填；好感单列一行。
+  const rdvNarrations = [];
+  const metLogs = (r) => {
     const delta = systemAffectionDelta(state.varTree || {}, r.npcName, RENDEZVOUS_TUNE.metAffection, { charm: charmNow, time }).delta;
-    const pron = findNpcObject(state, r.npcName)?.gender === "女" ? "她" : "他";
-    const what = r.agenda?.text ? `${pron}约你来，是要${r.agenda.text}，下方抉择栏请你表态。` : "";
-    return { t: "affection", text: `  ✦ ${lead}${delta > 0 ? `好感 +${delta}。` : ""}${what}` };
+    const offer = r.agenda?.kind === "wares" ? waresOffer(r) : null;
+    const lines = [{ t: "sys", text: rdvMeetHeadline(r, offer?.item || null, offer?.price ?? null), fillKey: rdvMeetSceneKey(r) }];
+    if (delta > 0) lines.push({ t: "affection", text: `  💗 ${r.npcName} 好感 +${delta}（赴约）` });
+    rdvNarrations.push({ key: rdvMeetSceneKey(r), ...rdvMeetSceneRequest(state, r) });
+    return lines;
   };
-  const metPatch = (r) => (r.agenda ? { agendaStatus: "open" } : {});
+  // 见过面 scenePlayed 落旗（§2.1）：赴约记忆闭环标记这一约已开戏，散场/再约不再重开。
+  const metPatch = (r) => (r.agenda ? { agendaStatus: "open", scenePlayed: true } : { scenePlayed: true });
   for (const r of list) {
     // 约的人如今随你同行：人就在身边，约见就地了结。普通约见直接结；带事由的约见当作已见上，
     // 事由照常交给下方抉择栏表态（不丢支线）。到点落地那道防线只管不把同行者摆到约会地，管不到这里。
@@ -323,9 +376,8 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       const early = time < r.arriveAt;
       updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time, ...metPatch(r) } : {}) });
       if (met) affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
-      logs.push(met
-        ? metLine(r, early ? `${r.npcName}提前到了${placeLabel(r)}，正巧与你相见。` : `${r.npcName}如约而至，在${placeLabel(r)}与你相见。`)
-        : { t: "sys", text: early
+      if (met) logs.push(...metLogs(r));
+      else logs.push({ t: "sys", text: early
           ? `  ${r.npcName}提前到了${placeLabel(r)}，已在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。`
           : `  ${r.npcName}已到${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
       continue;
@@ -337,7 +389,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     if (r.status === "arrived" && playerAt(state, r) && time < r.leaveAt) {
       updates.set(r.id, { status: "met", metAt: time, ...metPatch(r) });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
-      logs.push(metLine(r, `${r.npcName}正在${placeLabel(r)}等你，这一约赴上了。`));
+      logs.push(...metLogs(r));
       continue;
     }
     if ((r.status === "arrived" || r.status === "met") && time >= r.leaveAt) {
@@ -400,6 +452,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     },
     ...(cacheTouched ? { roomMap: cache } : {}),
     logs,
+    ...(rdvNarrations.length ? { rdvSceneNarrations: rdvNarrations } : {}),
   };
 }
 

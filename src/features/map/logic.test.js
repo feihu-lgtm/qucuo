@@ -209,7 +209,7 @@ describe("inner movement logic", () => {
     });
     expect(result.logs.map(({ t, text }) => [t, text])).toEqual([
       ["room", ""],
-      ["room", "    雅江"],
+      ["room", "    雅江·东城门"],
       ["room", ""],
       ["desc", "  格子里的到达描述。"],
       ["item", "  石缝中露出一角  ✓ 你拾得「雪山当归」，收入行囊。"],

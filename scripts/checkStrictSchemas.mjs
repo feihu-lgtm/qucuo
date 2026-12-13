@@ -33,6 +33,7 @@ const REGISTERING_MODULES = [
   "../src/domain/rules/prompt/calls/cookCalls.js",
   "../src/domain/rules/prompt/calls/laosunTutorialCalls.js",
   "../src/domain/rules/prompt/calls/groundPickupCalls.js",
+  "../src/domain/rules/prompt/calls/rendezvousCalls.js",
 ];
 
 function* walkObjects(node, path) {
