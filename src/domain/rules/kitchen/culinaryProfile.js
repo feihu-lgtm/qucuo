@@ -12,7 +12,7 @@ const FLAVOR_HINTS = Object.freeze([
   [/香辣|嗜辣|重辣|辛辣/, "mala"],
   [/酸辣|嗜酸/, "suanla"],
   [/糖醋|甜酸/, "tiansuan"],
-  [/甜食|喜甜|甘甜/, "tian"],
+  [/甜食|喜甜|甘甜|甜口/, "tian"],
   [/咸鲜|鲜香|浓鲜/, "xianxiang"],
   [/家常|豆瓣/, "jiachang"],
   [/鱼香/, "yuxiang"],

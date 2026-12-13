@@ -6,7 +6,11 @@
 // 纯结果构造器同步导出供单测直接验证；hook 内所有状态写入均经 applyResult(featureCtx(), ...) 派发。
 import { useCallback, useMemo } from "react";
 import { featureCtx } from "../../runtime/gameRuntime.js";
-import { gameStore } from "../../../store/gameStore.js";
+import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../../store/gameStore.js";
+import { tagBackfill } from "../../../domain/rules/log/backfill.js";
+import { backfillInBackground, newBackfillKey } from "../../../engine/ports/backfill.js";
+import { askStoryteller, hasApiKey } from "../../../engine/ports/storyteller.js";
+import { parseTasteScene, tasteSceneMessages } from "../../../domain/rules/kitchen/tasteScene.js";
 import { applyResult } from "../../../features/run.js";
 import { validateServeSelection } from "../../../store/kitchen/serveView.js";
 import { isServeDestination, readStove } from "../../../domain/rules/kitchen/qizaoLedger.js";
@@ -124,13 +128,42 @@ export function yuweiGrandServeResult(state, { dishSeqs = [], wineIndex = null }
   };
 }
 
+// 上菜之后的品尝戏（西蜀豆花庄口径：做一道、吃一道、看一道评价）：账行先落，
+// 品尝场景在后台请说书人写，写成插在最后一行账下面；没配 AI 或没写成只留账行。
+// 把最后一行账打上回填 key，返回 key 供调起后台补写。
+export function withTasteSceneSlot(settled) {
+  if (!settled?.served?.length || !settled.logs?.length) return { settled, key: null };
+  const key = newBackfillKey("taste");
+  return { settled: { ...settled, logs: [...settled.logs.slice(0, -1), ...tagBackfill(settled.logs.slice(-1), key)] }, key };
+}
+
+export function tasteSceneInBackground(key, served, {
+  getState = () => gameStore.getState(), ask = askStoryteller, canAsk = hasApiKey, setLog = gameActions.setLog,
+} = {}) {
+  if (!key) return Promise.resolve(false);
+  const epoch = getGameEpoch();
+  const state = getState();
+  const place = state.innerRoomName ? `${state.room?.name || ""}·${state.innerRoomName}` : (state.room?.name || "");
+  const msgs = tasteSceneMessages(served, { place, state });
+  if (!msgs) return Promise.resolve(false);
+  return backfillInBackground(key, {
+    canAsk,
+    isStale: () => isGameEpochStale(epoch),
+    setLog,
+    ask: () => ask(msgs.sys, msgs.user, { callLabel: "品尝场景", maxTokens: 1600, warmth: 0.2 }),
+    parse: parseTasteScene,
+  });
+}
+
 export function useServeLineHandlers() {
   const handleServeDishes = useCallback((picks, destination = STOVE_SERVE_DESTINATION) => {
     let settled = null;
+    let tasteKey = null;
     applyResult(featureCtx(), () => {
-      settled = serveDishesResult(gameStore.getState(), picks, destination);
+      ({ settled, key: tasteKey } = withTasteSceneSlot(serveDishesResult(gameStore.getState(), picks, destination)));
       applyResult(featureCtx(), settled, { feature: "kitchen.serveDishes" });
     }, { feature: "kitchen.serveDishesClick" });
+    if (tasteKey) tasteSceneInBackground(tasteKey, settled.served);
     return settled;
   }, []);
 
