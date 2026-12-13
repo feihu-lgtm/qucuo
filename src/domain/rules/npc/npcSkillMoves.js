@@ -31,11 +31,12 @@ function inferMoveType(skillName) {
 }
 
 // 每个阶段对应的数值强度系数（不是查表换皮，而是同一招式在自身身上的强化）。
-// baseDamageMultiplier / energyCost 等具体数值按这个系数缩放，阶段越高
+// baseDamageMultiplier 等具体数值按这个系数缩放，阶段越高
 // 缩放幅度越大，跟品质体系（白绿蓝紫橙红）的强度曲线保持一致的感觉，
 // 但招式的"骨架"（是攻击还是防御、特殊效果类型）从诞生起就不变。
 const STAGE_POWER = { 入门: 1.0, 小成: 1.15, 大成: 1.3, 圆满: 1.5, 登峰造极: 1.8 };
-const STAGE_ENERGY_COST = { 入门: 2, 小成: 3, 大成: 4, 圆满: 5, 登峰造极: 6 };
+// 耗气不随境界涨：境界只加倍率（STAGE_POWER），练深了反而更贵是负收益
+const MOVE_ENERGY_COST = 2;
 const STAGE_TO_QUALITY = { 入门: "白", 小成: "绿", 大成: "蓝", 圆满: "紫", 登峰造极: "橙" };
 
 // 根据一门武学的当前阶段和类型，生成对应的招式对象。
@@ -79,7 +80,7 @@ export function deriveMoveFromSkill(skill) {
     name: skill.name, // 招式名字直接就是武学名字，不再是另起的"直拳""硬架"这类别名
     type: moveType,
     quality,
-    energyCost: STAGE_ENERGY_COST[skill.stage] || 2,
+    energyCost: MOVE_ENERGY_COST,
     sourceSkill: skill.name,
     ...carried,
   };

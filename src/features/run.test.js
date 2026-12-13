@@ -19,6 +19,16 @@ describe("applyResult", () => {
     expect(order).toEqual(["char", "历练 +10", "pot"]);
   });
 
+  it("potAt 把潜能折算插进结果行中间：压在指定行之前", () => {
+    const order = [];
+    const ctx = {
+      addLog: (logs) => order.push(...logs.map((l) => l.text)),
+      gameActions: { setPot: () => order.push("pot") },
+    };
+    applyResult(ctx, { changes: { pot: 5 }, logs: [{ text: "战报" }, { text: "结算" }, { text: "【战果】" }], potAt: 2 });
+    expect(order).toEqual(["战报", "结算", "pot", "【战果】"]);
+  });
+
   it("routes varTree changes through the context setter", () => {
     const setVarTree = vi.fn();
     const varTree = { 世界: { 已认识人物: ["师父"] } };
