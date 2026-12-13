@@ -23,7 +23,7 @@ import {
   OUTLAW_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
-import { isPrivateMoment, npcArtVariantContext, npcArtVariantKey, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
+import { isPrivateMoment, npcArtVariantContext, npcArtVariantKey, resolveFormArtName, v3PrivatePoolKey } from "../../domain/rules/npc/npcArtVariant.js";
 
 const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const BASE = `${ROOT}art/`;
@@ -81,15 +81,15 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
   if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
   const artTier = sessionStoreTier();
   // v0.24.20 三档回退链：v3 档有 V3 图用 V3，无 V3（男侠/未登记）落清凉，再无落常服。
-  // 登记了 v3蒙眼 池的 NPC（元朵朵）在漏斗内按游戏日轮换池内姿态——无显式 variant 时
+  // 登记了 V3 私密池的 NPC（元朵朵 9 格、苏唐 18 格）在漏斗内按游戏日轮换池内姿态——无显式 variant 时
   // 图鉴/按名直取处同样拿到 v3 池，不用各消费点各写；显式 variantKey（含 override 链）仍最优先。
   // 色图池只在实际私密场景展示（2026-12-07 bug 修）：立绘档位偏好不豁免私密门，
-  // 非私密一律跳过本格，沿漏斗回落常服主立绘。
-  if (artTier === "v3" && NPC_ART_VARIANTS[name]?.["v3蒙眼1"] && isPrivateMoment(name, gameStore.getState())) {
+  // 非私密一律跳过本格，沿漏斗回落常服/v3主立绘。
+  if (artTier === "v3" && isPrivateMoment(name, gameStore.getState())) {
     const time = Number(gameStore.getState()?.time) || 0;
     const dayOfYear = ((Math.floor(time / 24) + 1 - 1) % 360) + 1;
-    const rot = ((dayOfYear - 1) % 9) + 1;
-    const poolFile = NPC_ART_VARIANTS[name][`v3蒙眼${rot}`];
+    const poolKey = v3PrivatePoolKey(name, dayOfYear);
+    const poolFile = poolKey && NPC_ART_VARIANTS[name]?.[poolKey];
     if (poolFile) return `${BASE}npc/${encodeURIComponent(poolFile)}.webp`;
   }
   if (artTier === "v3" && NPC_ART_V3_SET.has(name)) {
@@ -108,12 +108,17 @@ export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null
 
 // NpcAvatar 用的整包解析：在场身份配像 > 变体表（节气/生辰/情境）> 默认主立绘。
 // 棘轮口径里 .jsx 不许直引 domain/rules，取数与挑变体收在这个 .js 助手。
-export function npcDisplayArtUrl(name, roomNpc, state) {
+export function npcDisplayArtUrl(name, roomNpc, state, opts = {}) {
   // 化形同伴按 companionState 真实形态解析（resolveFormArtName，companionMeta 同口径）——
   // 不管传入的是兽名还是人名、也不管 roomNpc 带不带字段，都落到当前形态真名。
   const display = resolveFormArtName(roomNpc?.displayName || name, state?.companionState);
-  const artTierNow = sessionUiStore.getState().artTier;
-  const variantCtx = display ? { ...npcArtVariantContext(display, state), artTier: artTierNow } : null;
+  const ui = sessionUiStore.getState();
+  const inCombatNow = Boolean(
+    opts?.inCombat
+    ?? state?.inCombat
+    ?? (ui.duelingNpc || ui.forcedDuelNpc || ui.combatScreenCount > 0 || state?.dungeonRun?.status === "combat"),
+  );
+  const variantCtx = display ? { ...npcArtVariantContext(display, state), artTier: ui.artTier, inCombat: inCombatNow } : null;
   const variant = display ? npcArtVariantKey(display, variantCtx) : null;
   // 过路恶徒带 lookId 无 passerArt——对象须整只透传，否则 lookId 丢失立绘落印章（Review 0001 实证）
   const carryObj = roomNpc && (roomNpc.passerArt || roomNpc.lookId);

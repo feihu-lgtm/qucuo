@@ -14,14 +14,32 @@
 //     落进次日），候选≥2 时与昨日实穿严格不重样（当日衣章见 postCommit/dawnOutfit）
 //     （2026-12-07 bug 修：此前一格节气服穿满 15 天）。
 //   ④ 无候选：返回 null，回落默认主立绘。
-import { NPC_ART_PRIVATE_VARIANTS, NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
+import { NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, NPC_ART_VARIANTS, SUTANG_V3_INTIMATE } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
 import { activeCompanion, companionMeta } from "../companion/companion.js";
 import { COMPANION_SLOTS } from "../companion/companionSlots.js";
+import { NPC_BIRTHDAYS } from "../letters/festivalCalendar.js";
 
 // 元朵朵生辰：游戏年第 76 天（谷雨首日，茶娘装那一格对应的节气开头）。
 // 游戏年 = 24 节气 × 15 天 = 360 天，dayOfYear = (游戏日-1) % 360 + 1。
 export const DUODUO_BIRTHDAY_DOY = 76;
+// 苏唐生辰：与 festivalCalendar.js 的 NPC_BIRTHDAYS["苏唐"]（0 起算）同源换算为 1 起算年日（38 → 第 39 天）。
+export const SUTANG_BIRTHDAY_DOY = NPC_BIRTHDAYS["苏唐"] + 1;
+
+const TIERED_PORTRAIT_NPCS = new Set([...NPC_ART_LITE, ...NPC_ART_V3]);
+
+// V3 档在真实私密场景轮换的色图池（元朵朵 9 格、苏唐 18 格；从 manifest 条目名剥离角色前缀得变体键）。
+export const V3_PRIVATE_POOL = Object.freeze({
+  "元朵朵": Object.freeze(Array.from({ length: 9 }, (_, i) => `v3蒙眼${i + 1}`)),
+  "苏唐": Object.freeze(SUTANG_V3_INTIMATE.map((id) => id.replace(/^苏唐·/, ""))),
+});
+
+export function v3PrivatePoolKey(name, dayOfYear = 1) {
+  const pool = V3_PRIVATE_POOL[name];
+  if (!pool?.length) return null;
+  const doy = Math.max(1, Math.floor(Number(dayOfYear) || 1));
+  return pool[(doy - 1) % pool.length];
+}
 
 // 她过亲密门槛（intimacy.threshold=40）后，夜里与清晨才换亲昵装。
 const INTIMATE_AFFECTION = 40;
@@ -130,6 +148,7 @@ export function npcArtVariantContext(name, state = {}) {
     hour: ((Math.floor(time) % 24) + 24) % 24,
     day,
     dayOfYear: ((day - 1) % 360) + 1,
+    birthdayDoy: Number.isInteger(attrs?.生辰 ?? ledgerAttrs?.生辰) ? (attrs?.生辰 ?? ledgerAttrs?.生辰) + 1 : null,
     term: solarTermOfDay(day),
     affection: Number(attrs?.好感度 ?? ledgerAttrs?.好感度) || 0,
     isActiveCompanion: activeCompanion(state?.companionState)?.label === name,
@@ -139,6 +158,8 @@ export function npcArtVariantContext(name, state = {}) {
     // 无章回退用的开盘心情（与盖章同式现算）；已盖章时不消费。
     moodDawn: dawnMoodOf(moodAttrs, Math.floor(time / 24) * 24),
     privateNow: isPrivateMoment(name, state),
+    inCombat: Boolean(state?.inCombat || state?.dungeonRun?.status === "combat"),
+    atStove: Boolean(state?.atStove ?? state?.varTree?.世界?.驻灶?.atStove ?? state?.varTree?.世界?.驻灶?.active),
   };
 }
 
@@ -249,25 +270,32 @@ export function npcArtVariantKey(name, ctx = {}) {
 
   // ① 显式指定最优先；私密键须实际私密场景放行（显式指定不绕过私密限制）。
   if (ctx.override && has(ctx.override) && (!isPrivateKey(ctx.override) || ctx.privateNow)) return ctx.override;
-  // v0.24.20 立绘档位「更清凉」(artTier="v3")：登记了 V3 蒙眼池的 NPC 按游戏日轮换池内姿态，
+  // v0.24.20 立绘档位「更清凉」(artTier="v3")：登记了 V3 私密池的 NPC 按游戏日轮换池内姿态，
   // 压过情境/节气层（玩家显式推到最清凉档）。色图池只在实际私密场景展示——
   // 档位偏好不豁免私密门（2026-12-07 bug 修：此前 v3 档下公共栏全日泄漏蒙眼图）。
-  if (ctx.artTier === "v3" && ctx.privateNow && has("v3蒙眼1")) {
-    const rot = ((Math.max(1, Math.floor(Number(ctx.dayOfYear) || 1)) - 1) % 9) + 1;
-    const key = `v3蒙眼${rot}`;
-    if (has(key)) return key;
+  if (ctx.artTier === "v3" && ctx.privateNow) {
+    const key = v3PrivatePoolKey(name, ctx.dayOfYear);
+    if (key && has(key)) return key;
   }
-  if (name === "元朵朵" && ctx.dayOfYear === DUODUO_BIRTHDAY_DOY) return "生辰";
-  const aff = Number(ctx.affection) || 0;
-  const hour = Number(ctx.hour) || 0;
-  // 深夜温柔：实际私密场景才换（不再按深夜+高好感自动触发）。
+  // 实际私密场景优先于战斗与生辰（私密_头一口 / 深夜温柔等），未过私密门则继续往下走。
   if (ctx.privateNow && has("深夜温柔")) return "深夜温柔";
   if (ctx.privateNow) {
     const defPriv = has("私密_深夜温柔") ? "私密_深夜温柔" : (privateKeys || []).find((k) => has(k));
     if (defPriv) return defPriv;
   }
+  // 战时语境：战斗/交手时切出战时立绘（如苏唐·饕餮甲持剑），不进平时下厨或逐日换装。
+  if (ctx.inCombat && has("战时")) return "战时";
+  if (name === "元朵朵" && ctx.dayOfYear === DUODUO_BIRTHDAY_DOY) return "生辰";
+  const sutangBirthdayDoy = Number.isInteger(ctx.birthdayDoy) ? ctx.birthdayDoy : SUTANG_BIRTHDAY_DOY;
+  if (name === "苏唐" && ctx.dayOfYear === sutangBirthdayDoy && has("生辰")) return "生辰";
+  const aff = Number(ctx.affection) || 0;
+  const hour = Number(ctx.hour) || 0;
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";
   if (ctx.isActiveCompanion && has("游侠")) return "游侠";
+  // 灶台下厨语境：苏唐显示平日下厨围裙主立绘（或跟随 lite/v3 档位），不换穿节气外出装。
+  if (name === "苏唐" && ctx.atStove) return null;
+  // 拥有清凉/更清凉专属立绘的 NPC（如苏唐）在切换档位时让出逐日节气覆盖，交由 art.js 三档漏斗取用对应档位图。
+  if ((ctx.artTier === "lite" || ctx.artTier === "v3") && TIERED_PORTRAIT_NPCS.has(name)) return null;
   // ③ 逐日换装：候选=当前节气服+常服，确定性按日按心情挑。
   return dailyOutfitKey(name, table, ctx);
 }

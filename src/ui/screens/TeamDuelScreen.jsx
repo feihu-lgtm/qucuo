@@ -30,6 +30,7 @@ import { styles } from "./duel/teamDuelStyles.js";
 import { addTeamDodgeStealNotes, excludeDodgeStolenItems, useDuelDodgeSteal } from "./useDuelDodgeSteal.js";
 import { THEME_VARS } from "../../utils/theme.js";
 import { formatClashFact } from "../../domain/rules/combat/clashFact.js";
+import { enterCombatUi } from "../../store/sessionUiStore.js";
 
 // COOK-5 道具行样式（提升为常量——内联 style={{}} 棘轮只减不增，视觉与目标按钮一致）
 const ITEM_ROW_LABEL_STYLE = { fontSize: "var(--fs-xs)", color: "var(--text-dim)", flexShrink: 0 };
@@ -49,6 +50,7 @@ import {
   teamSatchelView, teamTakePlan, teamWithdrawView,
 } from "../../store/teamGatesView.js";
 export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [], playerChar, pendingCombatBuff, playerInv, playerMoveset, onFinish , playerSkills = [] }) {
+  useEffect(() => enterCombatUi(), []);
   const fightKind = enemies?.[0]?.lethal ? "lethal" : enemies?.[0]?.forcedHostile ? "hostile" : "spar";
   // 战前餐 buff：跟 DuelScreen 同一套进场应用（waigong/气血上限进玩家单位装配，
   // moveMul 在出招时叠进攻击招倍率——见下方 pickMoveForUnit）。
