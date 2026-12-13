@@ -76,7 +76,11 @@ export function openingPlayed(state, quest, stage) {
 }
 
 export function needsOpening(state, quest, stage) {
-  return !!(stage?.opening && stage.autoOnEnter && !openingPlayed(state, quest, stage));
+  if (!stage || openingPlayed(state, quest, stage)) return false;
+  // 搁置后回来的那一段：不管有没有设开场，都先写重逢再亮选项
+  const progress = state?.questProgress?.[quest?.id];
+  if (progress?.shelved?.stageId === stage.id && (!progress.status || progress.status === "active")) return true;
+  return !!(stage.opening && stage.autoOnEnter);
 }
 
 export function markOpeningPlayed(varTree, quest, stage, time) {
@@ -87,18 +91,26 @@ export function markOpeningPlayed(varTree, quest, stage, time) {
 
 export const OPENING_RULES = "只写到局势悬停、在场的人等玩家表态为止：不替玩家说话、不替玩家拿主意，不提前说出下一幕才该揭开的事。";
 
+// 搁置后回来：写一小段重逢，不重演整段开场。读 questProgress 里的搁置记录（questShelve.js 写）。
+function reunionLine(quest, stage, state) {
+  const shelf = state?.questProgress?.[quest.id]?.shelved;
+  if (!shelf || shelf.stageId !== stage.id) return "";
+  return `玩家上回在这里选了「${shelf.label}」${shelf.narration ? `（当时的情形：${clip(shelf.narration, 90)}）` : ""}，转身走了，今天又回到这里。只写一小段重逢：人物认得玩家、记得上回的事，态度随上回的选择而变（说过不管的，冷淡些、带点戒备；只是告辞的，平常相待），眼下的情形照实交代一两笔，写到人物等玩家开口为止，不重新铺陈初见的场面。`;
+}
+
 export function openingMessages(quest, stage, state = {}) {
   const sys = [
     "你是曲措乡的说书人，玩家刚走进一处地方，替这一刻写一段开场戏。",
     `一到两段，一百八十字以内，白话古文的说书人口吻，玩家一律写「你」，其余人名照抄，句子完整、每个动作都有主语，不用冒号破折号；凡人物开口一律用直角引号「」直接包住原话。${OPENING_RULES}`,
     "只输出这段正文，不要任何前后缀。",
   ].join("\n");
-  const bridge = questSceneBridge(quest, state, stage);
+  const reunion = reunionLine(quest, stage, state);
+  const bridge = reunion ? "" : questSceneBridge(quest, state, stage);
   const user = [
     `地点：${placeLabel(state.room?.name, state.innerRoomName) || "此地"}。`,
     `事由：${quest.title}。`,
     bridge,
-    `开场要写：${stage.opening}`,
+    reunion ? `【重逢】${reunion}` : `开场要写：${stage.opening}`,
     `约束：${OPENING_RULES}`,
   ].filter(Boolean).join("\n");
   return { sys, user };

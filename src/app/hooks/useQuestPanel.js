@@ -19,6 +19,8 @@ import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { currentTurnContext } from "./useUndo.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 import { questChoiceBridge, questSceneBridge } from "../../domain/rules/quests/sceneBridge.js";
+import { shelveMessages, shelveQuestChanges } from "../../domain/rules/quests/questShelve.js";
+import { playOpeningOnce } from "./useQuestSceneOpening.js";
 
 function recordPersuasionTranscript({ addLog, setConvo }, active, result) {
   const turns = Array.isArray(result?.turns) ? result.turns.filter((t) => t && t.text) : [];
@@ -175,6 +177,8 @@ export async function resolveQuestChoice({
   const epoch = getGameEpoch();
   const isCancelled = isCancelledDep || (() => !!trace?.cancelled || isGameEpochStale(epoch));
   const { quest, stage } = entry;
+  // 暂且放下：不推进、不关线，记一笔搁置，人留在原处等玩家回来（questShelve.js）
+  if (pickedChoice?.shelve) return shelveQuestChoice({ addLog, captureUndo, ask, canAsk, isCancelled }, quest, stage, pickedChoice);
   let choice = pickedChoice;
   if (quest.localOnly) {
     const state = gameStore.getState();
@@ -235,6 +239,27 @@ export async function resolveQuestChoice({
     { t: "quest", text: `  ❖ 任务推进 「${quest.title}」——你选择：${choiceDisplayLabel(choice)}` },
     ...(nextHint ? [nextHint] : [{ t: "sys", text: `  〔详情可查任务面板〕` }]),
   ]);
+}
+
+// 暂且放下的落地：先写一小段（玩家这句话与在场的人的反应，写到转身要走为止），再记搁置。
+// 没配 AI 只记搁置与事实行，不拿预制文字顶替；等 AI 时停止或切档就什么都不记。
+export async function shelveQuestChoice({ addLog, captureUndo, ask = askStoryteller, canAsk = hasApiKey, isCancelled = () => false }, quest, stage, choice) {
+  captureUndo?.();
+  addLog([{ t: "cmd", text: `> ❢ ${quest.title}：${choiceDisplayLabel(choice)}` }]);
+  if (canAsk()) {
+    const { sys, user } = shelveMessages(quest, stage, choice, questChoiceBridge(quest, gameStore.getState(), stage));
+    let text = null;
+    try { text = await ask(sys, user, { callLabel: "暂且放下", maxTokens: 700, warmth: 0.2 }); } catch { text = null; }
+    if (isCancelled()) return false;
+    const prose = typeof text === "string" ? text.trim() : "";
+    if (prose) addLog([{ t: "desc", text: `  ${tidyProse(prose)}` }]);
+  }
+  if (isCancelled()) return false;
+  applyResult(featureCtx(), {
+    changes: shelveQuestChanges(quest, stage, choice, gameStore.getState().time),
+    logs: [{ t: "quest", text: `  ❖ 「${quest.title}」暂且放下，人还在，日后可再来。` }],
+  }, { feature: "quest.shelve" });
+  return true;
 }
 
 // 任务战斗抉择的开战前过场：拉起切磋界面之前先写一段紧凑过场——主角挺身亮明立场、盟友又惊又喜、
@@ -441,5 +466,9 @@ export function useQuestPanel({
     getActivePersuasion: () => sessionUiStore.getState().activePersuasion,
   }, active, result), [setActivePersuasion, setPersuasionProgress, setChar, forceAdvanceQuest, addLog]);
 
-  return { forceAdvanceQuest, triggerQuestFromPanel, triggerQuestChoice, savePersuasionProgress, finishPersuasion };
+  // 底栏「此间还有的事」：玩家点了才演的开场（一次进门只自动演一段）
+  const playOpening = useCallback((entry) => applyResult(featureCtx(), () =>
+    playOpeningOnce({ addLog }, entry.quest, entry.stage), { feature: "quest.openingClick" }), [addLog]);
+
+  return { forceAdvanceQuest, triggerQuestFromPanel, triggerQuestChoice, savePersuasionProgress, finishPersuasion, playOpening };
 }

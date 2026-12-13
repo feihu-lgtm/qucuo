@@ -10,7 +10,7 @@ useScreenHandlers: "handleNpcLook handleNpcTalk handleNpcGift handleInviteCompan
   usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift resolveLetterAction markLettersRead sendRendezvous answerInvite",
   useCardImportHandlers: "handleImportNpcs handleImportPlayer handleImportWorld handleCreateCharacter handleOpeningFinish handleBodyProfileChange",
   useDuel: "handleNpcDuel confirmDuel cancelDuel duelFinishHandler resetDuel chooseCrime chooseAgenda",
-  useQuestPanel: "forceAdvanceQuest triggerQuestFromPanel triggerQuestChoice savePersuasionProgress finishPersuasion",
+  useQuestPanel: "forceAdvanceQuest triggerQuestFromPanel triggerQuestChoice savePersuasionProgress finishPersuasion playOpening",
 };
 const nonMutating = new Set(["pigeonDelayShichen", "handleOpeningFinish"]);
 

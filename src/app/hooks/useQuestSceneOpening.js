@@ -5,7 +5,8 @@
 import { useEffect, useRef } from "react";
 import { applyResult } from "../../features/run.js";
 import { featureCtx } from "../runtime/gameRuntime.js";
-import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
+import { gameStore, getGameEpoch, isGameEpochStale, useGameStore } from "../../store/gameStore.js";
+import { pickAutoOpening } from "../../domain/rules/quests/questShelve.js";
 import { useSessionUi } from "../../store/sessionUiStore.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
@@ -37,16 +38,34 @@ export async function playQuestOpening({ addLog, ask = askStoryteller, canAsk = 
   return "narrated";
 }
 
+// 自动开场只在「进门」那一刻演一段（pickAutoOpening 挑最要紧的）；同一处还有别的事，
+// 底栏「此间还有的事」列出来，玩家点了才演（useQuestPanel.playOpening）。
+// 演完一段、做了选择，也不自动接下一段——等下次进门或玩家去点。
 export function useQuestSceneOpening({ entries, addLog }) {
   const loading = useSessionUi((s) => s.loading);
-  const runningRef = useRef(null);
+  const placeKey = useGameStore((s) => `${s.room?.name || ""}|${s.innerRoomName || ""}`);
+  // 这一次进门有没有演过：换了地方就重置，回到同一处算新的一次进门
+  const visitRef = useRef({ place: null, used: false });
   useEffect(() => {
-    if (loading || runningRef.current) return;
-    const entry = (entries || []).find((e) => e.awaitingOpening);
+    if (visitRef.current.place !== placeKey) visitRef.current = { place: placeKey, used: false };
+    if (loading || visitRef.current.used) return;
+    const entry = pickAutoOpening(entries);
     if (!entry) return;
-    runningRef.current = openingKey(entry.quest, entry.stage);
-    const commit = (updater) => applyResult(featureCtx(), { changes: { varTree: updater } }, { feature: "quest.opening" });
-    playQuestOpening({ addLog, commit }, entry.quest, entry.stage)
-      .finally(() => { runningRef.current = null; });
-  }, [entries, loading, addLog]);
+    visitRef.current.used = true;
+    playOpeningOnce({ addLog }, entry.quest, entry.stage);
+  }, [entries, loading, addLog, placeKey]);
+}
+
+// 同一段开场同一时刻只演一次（自动与手点可能撞在一起）
+const runningOpenings = new Set();
+export async function playOpeningOnce({ addLog }, quest, stage) {
+  const key = openingKey(quest, stage);
+  if (runningOpenings.has(key)) return "running";
+  runningOpenings.add(key);
+  const commit = (updater) => applyResult(featureCtx(), { changes: { varTree: updater } }, { feature: "quest.opening" });
+  try {
+    return await playQuestOpening({ addLog, commit }, quest, stage);
+  } finally {
+    runningOpenings.delete(key);
+  }
 }

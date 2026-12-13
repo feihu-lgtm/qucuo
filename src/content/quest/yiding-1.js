@@ -17,12 +17,12 @@ export default { quest: {
         autoOnEnter: true,
         requireLocation: { district: "鱼定村", inner: "猎户小屋" },
         playerHint: "老猎户带着伤躺在榻上，老伴拉宗守在一旁照料。你可以告辞，也可以问一句出了什么事。",
-        completionFlag: ["quest_village1_ask", "quest_village1_leave"],
-        endByFlag: { quest_village1_leave: "failed" },
+        completionFlag: "quest_village1_ask",
+        // 「告辞」是暂且放下（shelve）：不关线，人留在这里等你；下次进门写重逢，选项重新亮出来
         choices: [
           {
-            flag: "quest_village1_leave", label: "打扰了，告辞", resolve: "none",
-            narration: "你看出来得不是时候，道一声打扰，退出门去，顺手替两人掩上了门。桑登与拉宗目送你离开，没有挽留。写到你出门为止。",
+            flag: "quest_village1_leave", label: "打扰了，告辞", resolve: "none", shelve: true,
+            narration: "你看出来得不是时候，道一声打扰，转身要走。桑登与拉宗看着你，没有挽留。写到你转身要走为止。",
           },
           {
             flag: "quest_village1_ask", label: "问一句出了什么事", resolve: "none",
@@ -36,16 +36,23 @@ export default { quest: {
         description: "桑登与拉宗把熊山口的事说完了，屋里静下来，两人看着你，等你一句话：这事管不管。",
         requireLocation: { district: "鱼定村", inner: "猎户小屋" },
         playerHint: "桑登夫妇把熊山口的事说完了。这事你管不管？",
-        completionFlag: ["quest_village1_s1", "quest_village1_decline"],
-        endByFlag: { quest_village1_decline: "failed" },
+        completionFlag: ["quest_village1_s1", "quest_village1_cutoff"],
+        // 「不关我的事」是暂且放下：两人记着你这句话，下回再来冷淡些，你仍可以改主意；
+        // 「往后别再找我」是绝话（final）：点之前确认，说出口这件事就此了结。
+        endByFlag: { quest_village1_cutoff: "failed" },
         choices: [
           {
             flag: "quest_village1_s1", label: "这事我管了", resolve: "none",
             narration: "你应下要去熊山口走一趟。桑登撑起身子，告诉你熊山口在大草甸，管家的人白天守在岔路口；拉宗把一包酥油炒面塞进你手里，叮嘱你小心。写到你起身出门、动身往大草甸去为止。",
           },
           {
-            flag: "quest_village1_decline", label: "不关我的事", resolve: "none",
-            narration: "你推说这是土司府的事，外乡人不便插手。桑登沉默片刻，点了点头；拉宗低下头继续替他换药，屋里只剩药罐的咕嘟声。两人不挽留也不责怪，写到你出门为止。",
+            flag: "quest_village1_decline", label: "不关我的事", resolve: "none", shelve: true,
+            narration: "你推说这是土司府的事，外乡人不便插手。桑登沉默片刻，点了点头；拉宗低下头继续替他换药，屋里只剩药罐的咕嘟声。两人不挽留也不责怪，写到你转身要走为止。",
+          },
+          {
+            flag: "quest_village1_cutoff", label: "这事我不管，往后也别找我", resolve: "none", final: true,
+            finalWarning: "这句话说出口，桑登夫妇不会再提熊山口的事，这件事就此了结。",
+            narration: "你把话说死了，这事你不管，往后也别再找你。桑登脸上的神色淡了下去，只说了声知道了；拉宗起身替你开了门，没有再看你。写到你出门为止。",
           },
         ],
         onReach: { byFlag: { quest_village1_s1: { exp: 1, items: c("酥油炒面", 1) } } },

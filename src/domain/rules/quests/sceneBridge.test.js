@@ -8,11 +8,13 @@ const stage = (id) => quest.stages.find((s) => s.id === id);
 const at = (district, inner, extra = {}) => ({ room: { name: district }, innerRoomName: inner, flags: [], varTree: {}, ...extra });
 
 describe("路见不平按新设计落地", () => {
-  it("进门撞见伤者 → 问不问 → 管不管 → 熊山口 → 回小屋，抽身两处都以落空收线", () => {
+  it("进门撞见伤者 → 问不问 → 管不管 → 熊山口 → 回小屋，抽身两处是暂且放下、只有绝话才收线", () => {
     expect(quest.stages.map((s) => s.id)).toEqual(["s0_enter", "s1_decide", "s2_choice", "s3_report"]);
     expect(stage("s0_enter")).toMatchObject({ autoOnEnter: true, requireLocation: { district: "鱼定村", inner: "猎户小屋" } });
-    expect(stage("s0_enter").endByFlag).toEqual({ quest_village1_leave: "failed" });
-    expect(stage("s1_decide").endByFlag).toEqual({ quest_village1_decline: "failed" });
+    expect(stage("s0_enter").choices.find((c) => c.flag === "quest_village1_leave").shelve).toBe(true);
+    expect(stage("s1_decide").choices.find((c) => c.flag === "quest_village1_decline").shelve).toBe(true);
+    expect(stage("s1_decide").endByFlag).toEqual({ quest_village1_cutoff: "failed" });
+    expect(stage("s1_decide").choices.find((c) => c.flag === "quest_village1_cutoff").final).toBe(true);
     expect(stage("s2_choice").autoOnEnter).toBe(true);
     expect(stage("s0_enter").opening).toContain("拉宗");
   });
