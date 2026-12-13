@@ -24,6 +24,9 @@
   /* 余味酒楼夜窗静态底图的构图（StartScreen 按 yuweiStageLayout.js 覆盖写到首页根节点） */
   --yuwei-bg-size: cover;
   --yuwei-bg-pos: center;
+  /* 雨中朵朵静态底图的构图（StartScreen 按 duoduoRainStageLayout.js 覆盖写到首页根节点） */
+  --duoduo-rain-bg-size: cover;
+  --duoduo-rain-bg-pos: center;
   color-scheme: dark;
   /* GameLayout 按字号设置内联覆盖，CSS 里用来抵消 zoom。 */
   --ui-scale: 1;
