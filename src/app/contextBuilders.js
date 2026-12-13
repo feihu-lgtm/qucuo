@@ -112,6 +112,7 @@ export function buildLayoutCtx({ ui, game, overlayHost, autosave, actions, activ
       stopRunning: actions.stopRunning,
       dispatchCommand: actions.dispatchCommand,
       rollbackOneStep: actions.rollbackOneStep,
+      rerollOneStep: actions.rerollOneStep,
       captureUndo: actions.captureUndo,
       act: actions.act,
       autoTravelTo,

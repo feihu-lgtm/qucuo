@@ -92,16 +92,21 @@ describe("包袱与装备的放大入口可用键盘", () => {
   });
 });
 
-describe("打坐按钮", () => {
-  it("顶栏回合控制不再出打坐，只留底栏一处", async () => {
+describe("打坐、回滚、重来", () => {
+  it("顶栏回合控制只在生成中出「停止」，打坐与回滚都不在顶栏", async () => {
     const { TurnControls } = await import("../panels/TopBar.jsx");
-    const props = { stopRunning: () => {}, rollbackBlocked: false, rollbackOneStep: () => {}, onMeditate: () => {} };
-    for (const loading of [true, false]) {
-      const html = renderToStaticMarkup(createElement(TurnControls, { ...props, loading }));
-      expect(html).not.toContain("打坐");
-      expect(html).toContain('aria-label="回滚"');
-    }
+    const props = { stopRunning: () => {} };
+    expect(renderToStaticMarkup(createElement(TurnControls, { ...props, loading: false }))).toBe("");
+    const html = renderToStaticMarkup(createElement(TurnControls, { ...props, loading: true }));
+    expect(html).toContain('aria-label="停止"');
+    expect(html).not.toContain("打坐");
+    expect(html).not.toContain("回滚");
+  });
+
+  it("底栏三钮：打坐随生成置灰，回滚与重来随回滚闸置灰", () => {
     const footer = readFileSync("src/ui/panels/center/CenterFooterBar.jsx", "utf8");
     expect(footer).toMatch(/data-testid="footer-meditate"[\s\S]{0,40}disabled=\{loading\}/);
+    expect(footer).toMatch(/data-testid="footer-rollback"[\s\S]{0,40}disabled=\{rollbackBlocked\}/);
+    expect(footer).toMatch(/data-testid="footer-reroll"[\s\S]{0,40}disabled=\{rollbackBlocked\}/);
   });
 });

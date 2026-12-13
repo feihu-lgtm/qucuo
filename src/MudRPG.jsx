@@ -211,7 +211,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     () => commandScheduler.dispatch("squarePrerun", () => prerunSquares()),
     [commandScheduler.dispatch, prerunSquares],
   );
-  const { captureUndo, rollbackOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef } = useUndo({
+  const { captureUndo, rollbackOneStep, prepareReroll, rerollOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef } = useUndo({
     undoSnapshotRef, buildCurrentSnapshot, applySnapshot,
     setQueueCount, autoTravelRef, queueTimerRef,
     setDuelPending, setDuelingNpc, setActiveBuilding, pendingTalksRef, changePendingTalks, talkBusyRef,
@@ -221,6 +221,17 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     () => commandScheduler.dispatch("rollback", rollbackOneStep),
     [commandScheduler.dispatch, rollbackOneStep],
   );
+  // 重来＝回滚命令跑完后，把上一步的原话照原样再提交一次（act 在下方 useTurn 才建，经 ref 取）。
+  const rerollActRef = useRef(null);
+  const scheduledReroll = useCallback(() => {
+    // 先确认、后进调度：取消或不可重来时不碰队列（自动赶路照走）
+    const confirmed = prepareReroll();
+    if (!confirmed) return Promise.resolve(null);
+    return commandScheduler.dispatch("rollback", () => rerollOneStep(confirmed)).then((replay) => {
+      if (replay?.kind !== "reroll") return;
+      rerollActRef.current?.(replay.raw, [], replay.opts);
+    });
+  }, [commandScheduler.dispatch, prepareReroll, rerollOneStep]);
   const stopGeneration = useCallback(() => {
     return commandScheduler.dispatch("stopGeneration", () => {
       invalidateTurns();
@@ -305,6 +316,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     setVarTree, setGambleNegotiation, setActiveTarget, setDuelPending,
     setPendingQuestBranch, jotNote, intentRouterRef,
   });
+  rerollActRef.current = act;
   const questPanel = commandScheduler.wrapHandlers("useQuestPanel", useQuestPanel({
     act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc, captureUndo,
     setActivePersuasion, setPersuasionProgress, setChar,
@@ -379,7 +391,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   });
 
   const actions = {
-    act, autoTravelTo, captureUndo, rollbackOneStep: scheduledRollback, teleportLookRef,
+    act, autoTravelTo, captureUndo, rollbackOneStep: scheduledRollback, rerollOneStep: scheduledReroll, teleportLookRef,
     effectiveSpecialNow, onKey, rollbackBlocked: commandScheduler.rollbackBlocked, stopRunning: stopGeneration,
     dispatchCommand: commandScheduler.dispatch,
     questPanel, pigeonHandlers, duelHandlers, screenHandlers, buildingHandlers,

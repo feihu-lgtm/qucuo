@@ -8,7 +8,7 @@ import IntimateTicketBar from "../../components/IntimateTicketBar.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
-  useSessionUi, setInput, setInputCapsule, setQuestHintsCollapsed,
+  useSessionUi, setInput, setInputCapsule, setQuestHintsCollapsed, setTurnToolsOpen,
 } from "../../../store/sessionUiStore.js";
 import { isQuestChoiceOpen } from "../../../domain/rules/quests/questEngine.js";
 import { partitionPeople } from "../left/peopleRoster.js";
@@ -45,6 +45,10 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
   const companionState = useGameStore(s => s.companionState);
   const narratorName = useGameStore(s => s.narrator?.name) || "旁白";
   const { questPanel, screenHandlers } = handlers;
+  const isMobile = useSessionUi(s => s.isMobile);
+  const turnToolsOpen = useSessionUi(s => s.turnToolsOpen);
+  // 回滚与重来共用调度器的回滚闸：本回合还在生成时两枚一起置灰
+  const rollbackBlocked = Boolean(turn.rollbackBlocked);
 
   // W-INPUT 单框合一：@ 浮层（点 @ 钮或框首敲 @ 唤起）+ 一次性胶囊。
   // visibleNpcs 用 D6 同源口径（partitionPeople.present：内层过滤+随行+留守在此）。
@@ -94,6 +98,39 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
   const hintsCollapsedSig = useSessionUi(s => s.questHintsCollapsed);
   const hintsCollapsed = hintsCollapsedSig != null;
   const hintsHaveNew = hintsCollapsed && hintsCollapsedSig !== hintSig;
+
+  // 打坐、回滚、重来：都是「对这一步动手」，桌面并排在发送键右侧，手机收进托盘
+  const turnToolButtons = (
+    <>
+      <button
+        type="button"
+        className="game-meditate-button mobile-touch-target"
+        data-testid="footer-meditate"
+        disabled={loading}
+        onClick={() => handlers.progressionHandlers?.meditate?.()}
+        title="打坐运功：不耗时辰，恢复部分气血"
+        aria-label="打坐运功"
+      >⊙ 打坐</button>
+      <button
+        type="button"
+        className="game-meditate-button mobile-touch-target"
+        data-testid="footer-rollback"
+        disabled={rollbackBlocked}
+        onClick={() => turn.rollbackOneStep?.()}
+        title={rollbackBlocked ? "回滚：等这一步落定后才能用" : "回滚：撤销上一步行动，还原到落子之前"}
+        aria-label="回滚"
+      >↶ 回滚</button>
+      <button
+        type="button"
+        className="game-meditate-button mobile-touch-target"
+        data-testid="footer-reroll"
+        disabled={rollbackBlocked}
+        onClick={() => turn.rerollOneStep?.()}
+        title={rollbackBlocked ? "重来：等这一步落定后才能用" : "重来：撤掉上一步的结果，照原话再走一遍"}
+        aria-label="重来"
+      >↻ 重来</button>
+    </>
+  );
 
   return (
     <>
@@ -216,6 +253,15 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
 
+      {/* 手机：打坐、回滚、重来折进输入框右侧一枚开合钮，点开在输入栏上方铺一行 */}
+      {isMobile && (
+        <div className="footer-turn-tray" id="footer-turn-tray" data-open={turnToolsOpen ? "true" : "false"}>
+          <div className="footer-turn-tray-inner">
+            <div className="footer-turn-tray-row" role="group" aria-label="这一步">{turnToolButtons}</div>
+          </div>
+        </div>
+      )}
+
       <div className="mobile-input-bar footer-input-bar">
         <div className="footer-input-inner">
           <div className="footer-input-box">
@@ -291,15 +337,21 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
             onClick={() => turn.onKey.submit?.()}
             aria-label={capsule?.kind === "pigeon" ? "放飞信鸽" : "发送"}
           >{capsule?.kind === "pigeon" ? "放飞" : "发送"}</button>
-        <button
-          type="button"
-          className="game-meditate-button mobile-touch-target"
-          data-testid="footer-meditate"
-          disabled={loading}
-          onClick={() => handlers.progressionHandlers?.meditate?.()}
-          title="打坐运功：不耗时辰，恢复部分气血"
-          aria-label="打坐运功"
-        >⊙ 打坐</button>
+        {isMobile ? (
+          <button
+            type="button"
+            className="game-meditate-button footer-turn-toggle mobile-touch-target"
+            data-testid="footer-turn-toggle"
+            data-open={turnToolsOpen ? "true" : "false"}
+            aria-expanded={turnToolsOpen}
+            aria-controls="footer-turn-tray"
+            aria-label={turnToolsOpen ? "收起打坐、回滚、重来" : "展开打坐、回滚、重来"}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => setTurnToolsOpen(v => !v)}
+          >⊙<span className="footer-turn-chevron" aria-hidden="true" /></button>
+        ) : (
+          <div className="footer-turn-tools" role="group" aria-label="这一步">{turnToolButtons}</div>
+        )}
         </div>
       </div>
     </>

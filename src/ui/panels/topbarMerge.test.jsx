@@ -36,17 +36,17 @@ describe("三档轮换按钮", () => {
 });
 
 describe("顶栏与中栏第二行", () => {
-  it("桌面顶栏只留正文工具与回滚，不出页签、天地名、版本号与打坐", () => {
+  it("桌面顶栏只留正文工具，不出页签、天地名、版本号、打坐与回滚", () => {
     sessionUiStore.setState({ isMobile: false, centerView: "story" });
     const html = renderToStaticMarkup(createElement(TopBar, {
       addLog: () => {}, genderAvatar: {}, AV_BASE: "",
-      turnControls: { loading: false, stopRunning: () => {}, rollbackBlocked: false, rollbackOneStep: () => {} },
+      turnControls: { loading: false, stopRunning: () => {} },
     }));
     expect(html).toContain('class="topbar-center"');
     for (const label of ["卷宗", "记忆", "书信"]) expect(html).not.toContain(`>${label}`);
     expect(html).not.toContain("天地 ·");
     expect(html).not.toContain("版本历史");
-    expect(html).toContain('aria-label="回滚"');
+    expect(html).not.toContain('aria-label="回滚"');
     expect(html).not.toContain("打坐");
     expect(html).toContain("data-tip=");
   });
