@@ -18,13 +18,19 @@ const fakeProfile = {
   starterKungfuIds: ["kf_qingchengjian", "kf_classic_taiji"],
 };
 
-function Harness({ profile = null, onConfirm = () => {} }) {
+function Harness({ profile = null, skills = draws, onConfirm = () => {} }) {
   const [main, setMain] = useState(null);
   const [aux, setAux] = useState(null);
+  // 重抽：与创角页一致，抽掉的牌若正是主修或辅修就清掉
+  const reroll = () => {
+    const old = new Set(skills.map((skill) => skill.id));
+    setMain((id) => (old.has(id) ? null : id));
+    setAux((id) => (old.has(id) ? null : id));
+  };
   return (
     <StarterSkillCards
-      skills={draws} selectedId={main} auxId={aux} rerolls={3} profile={profile}
-      onSelect={setMain} onSelectAux={setAux} onReroll={() => {}} onConfirm={() => onConfirm({ main, aux })}
+      skills={skills} selectedId={main} auxId={aux} rerolls={3} profile={profile}
+      onSelect={setMain} onSelectAux={setAux} onReroll={reroll} onConfirm={() => onConfirm({ main, aux })}
     />
   );
 }
@@ -68,20 +74,51 @@ describe("选武学页（v0.24.22）", () => {
     expect(names).toEqual(["四象刀法", "五虎断门刀", "狂风快刀"]);
   });
 
-  it("辅修位只认内功/轻功，选错不生效；主修换成同类时辅修自动清掉", () => {
+  it("选完主修自动切到辅修位：先点剑法再点内功，两门都留下", () => {
+    act(() => root.render(<Harness />));
+    act(() => card("松风剑法").click());
+    act(() => card("太极吐纳功").click());
+    expect(card("松风剑法").dataset.slot).toBe("main");
+    expect(card("太极吐纳功").dataset.slot).toBe("aux");
+    expect(buttons("辅修")[0].getAttribute("aria-checked")).toBe("true");
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it("辅修位点招式按换主修处理，辅修不受影响；主修换成同类时辅修自动清掉", () => {
     act(() => root.render(<Harness />));
     act(() => card("四象刀法").click());
-    act(() => buttons("辅修")[0].click());
-    act(() => card("铁砂掌").click());
-    expect(card("铁砂掌").getAttribute("aria-pressed")).toBe("false");
-    expect(card("铁砂掌").getAttribute("aria-disabled")).toBe("true");
     act(() => card("太极吐纳功").click());
+    act(() => card("铁砂掌").click());
+    expect(card("铁砂掌").dataset.slot).toBe("main");
+    expect(card("铁砂掌").getAttribute("aria-disabled")).toBeNull();
+    expect(card("四象刀法").dataset.slot).toBeUndefined();
     expect(card("太极吐纳功").dataset.slot).toBe("aux");
-    expect(confirm().disabled).toBe(false);
     act(() => buttons("主修")[0].click());
     act(() => card("太极吐纳功").click());
     expect(card("太极吐纳功").dataset.slot).toBe("main");
     expect(host.querySelector('[data-slot="aux"]')).toBeNull();
+  });
+
+  it("主修是内功时，辅修位上别的内功置灰、点了不生效", () => {
+    const tietou = STARTER_SKILLS.find((skill) => skill.name === "铁头功");
+    act(() => root.render(<Harness skills={[tietou, ...draws.slice(0, 2)]} />));
+    act(() => card("铁头功").click());
+    expect(card("太极吐纳功").getAttribute("aria-disabled")).toBe("true");
+    act(() => card("太极吐纳功").click());
+    expect(card("太极吐纳功").dataset.slot).toBeUndefined();
+    act(() => card("踏雪无痕").click());
+    expect(card("踏雪无痕").dataset.slot).toBe("aux");
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it("重抽清掉主修后，下一次点击先补主修，不留空主修", () => {
+    act(() => root.render(<Harness />));
+    act(() => card(draws[0].name).click());
+    expect(buttons("辅修")[0].getAttribute("aria-checked")).toBe("true");
+    act(() => buttons("重抽")[0].click());
+    expect(buttons("主修")[0].getAttribute("aria-checked")).toBe("true");
+    act(() => card("太极吐纳功").click());
+    expect(card("太极吐纳功").dataset.slot).toBe("main");
   });
 
   it("纯函数：推荐集合与分组", () => {
