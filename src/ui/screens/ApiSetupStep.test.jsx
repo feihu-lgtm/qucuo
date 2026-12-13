@@ -125,4 +125,21 @@ describe("ApiSetupStep 开局接通说书人", () => {
     expect(latestCfg.model).toBe("deepseek-chat");
     expect(button("接通，去报名号").disabled).toBe(false);
   });
+
+  it("来回切服务商：各家的 Key 与模型各记各的，不串号", () => {
+    render({});
+    act(() => setNativeInput(host.querySelector("#api-key"), "sk-deepseek"));
+    act(() => setNativeInput(host.querySelector("#api-provider"), "zhipu"));
+    expect(latestCfg.provider).toBe("zhipu");
+    expect(latestCfg.apiKey).toBe("");
+    expect(host.querySelector("#api-key").value).toBe("");
+    act(() => setNativeInput(host.querySelector("#api-key"), "zhipu-key"));
+    act(() => setNativeInput(host.querySelector("#api-model"), "glm-5.3-flash"));
+    act(() => setNativeInput(host.querySelector("#api-provider"), "deepseek"));
+    expect(latestCfg.apiKey).toBe("sk-deepseek");
+    expect(latestCfg.model).toBe("deepseek-chat");
+    act(() => setNativeInput(host.querySelector("#api-provider"), "zhipu"));
+    expect(latestCfg.apiKey).toBe("zhipu-key");
+    expect(latestCfg.model).toBe("glm-5.3-flash");
+  });
 });

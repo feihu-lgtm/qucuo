@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  SMALL_CHANNEL_FREE_MODELS, SMALL_CHANNEL_PROVIDERS, freeModelsFrom, smallChannelOf, smallChannelReady,
-  switchSmallChannelProvider,
+  SMALL_CHANNEL_FREE_MODELS, SMALL_CHANNEL_PROVIDERS, SMALL_THINKING_CHOICES, freeModelsFrom, setSmallThinkingChoice,
+  smallChannelOf, smallChannelProbesOf, smallChannelReady, smallThinkingChoice, switchSmallChannelProvider,
+  withSmallChannelProbes,
 } from "../../../content/smallChannel.js";
-import { noticeFor } from "./apiKit.js";
+import { describeZhipuThinking, noticeFor, zhipuCanDisableThinking } from "./apiKit.js";
 import FailureNotice from "./FailureNotice.jsx";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./smallChannel.css";
@@ -36,6 +37,19 @@ const CHANNEL_GUIDE = Object.freeze({
     note: "支持任意 OpenAI 兼容协议接口；填到 /v1 会自动补 /chat/completions，其余地址原样发送。",
   },
 });
+
+const THINKING_LABEL = Object.freeze({ auto: "自动（最低档）", low: "低", medium: "中", high: "高" });
+const THINKING_NOTE = "小模型只做判断，思考档默认「自动」，即所选模型允许的最低一档：能关思考的就关，"
+  + "不能关的（如 GLM-5.3、5.4 系列）用轻量思考，所以这类模型每次判断会多花一点时间和 token。"
+  + "这里的档位按模型各记一份，不受「生成参数」里主模型思考设置的影响。";
+
+function smallThinkingLine(provider, model) {
+  if (provider !== "zhipu") return "「自动」不额外要求思考；选了档位就按这一档向接口要求思考，接口不支持时可能报错。";
+  const line = describeZhipuThinking(model);
+  if (!line) return null;
+  if (/不支持思考参数/.test(line)) return line;
+  return `${line}${zhipuCanDisableThinking(model) ? "「自动」不让它思考。" : "「自动」按轻量思考发送。"}`;
+}
 
 // 每一个模型一份测试记录：idle 未测 / testing 测试中 / ok 通 / fail 不通。
 const IDLE = Object.freeze({ state: "idle" });
@@ -77,8 +91,15 @@ function RowStatus({ row, label, model }) {
 export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showIntro = true }) {
   const ch = smallChannelOf(cfg);
   const guide = CHANNEL_GUIDE[ch.provider];
-  const [rows, setRows] = useState({});
-  const [detected, setDetected] = useState(null);
+  // 各渠道的检测列表与测试结论存在配置里（smallChannelProbes），切渠道、刷新页面都取得回来
+  const [rows, setRows] = useState(() => smallChannelProbesOf(cfg, ch.provider).tests);
+  const [detected, setDetected] = useState(() => smallChannelProbesOf(cfg, ch.provider).detected);
+  const probesRef = useRef(cfg.smallChannelProbes || {});
+  useEffect(() => { probesRef.current = cfg.smallChannelProbes || {}; }, [cfg.smallChannelProbes]);
+  const saveProbes = (provider, update) => {
+    probesRef.current = withSmallChannelProbes(probesRef.current, provider, update);
+    patch({ smallChannelProbes: probesRef.current });
+  };
   const [detect, setDetect] = useState({ state: "idle", text: "" });
   const [batch, setBatch] = useState(false);
   const seqRef = useRef(0);
@@ -86,12 +107,15 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
 
   const reset = () => { seqRef.current += 1; setRows({}); setBatch(false); };
   const set = (fields) => {
-    if ("apiKey" in fields || "endpoint" in fields) reset();
+    // 换了 Key 或地址，这一渠道旧的通 / 不通作废
+    if ("apiKey" in fields || "endpoint" in fields) { reset(); saveProbes(ch.provider, { tests: {} }); }
     patch({ smallChannel: { ...(cfg.smallChannel || {}), ...fields } });
   };
   const selectProvider = (nextProvider) => {
     reset();
-    setDetected(null);
+    const kept = smallChannelProbesOf({ smallChannelProbes: probesRef.current }, nextProvider);
+    setRows(kept.tests);
+    setDetected(kept.detected);
     setDetect({ state: "idle", text: "" });
     patch({ smallChannel: switchSmallChannelProvider(cfg.smallChannel, nextProvider) });
   };
@@ -104,6 +128,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
 
   const testOne = async (model, seq = seqRef.current) => {
     if (!onTest || !model) return;
+    const provider = ch.provider;
     const startedAt = Date.now();
     setRows((r) => ({ ...r, [model]: { state: "testing", startedAt } }));
     let next;
@@ -115,6 +140,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
     }
     if (seq !== seqRef.current) return;
     setRows((r) => ({ ...r, [model]: next }));
+    saveProbes(provider, { tests: { ...smallChannelProbesOf({ smallChannelProbes: probesRef.current }, provider).tests, [model]: next } });
   };
 
   const candidates = [...new Set([...(SMALL_CHANNEL_FREE_MODELS[ch.provider] || []), ...(detected || [])])];
@@ -136,6 +162,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
       const list = freeModelsFrom(ch.provider, await onDetect(cfg));
       if (seq !== seqRef.current) return;
       setDetected(list);
+      saveProbes(ch.provider, { detected: list });
       setDetect(list.length
         ? { state: "ok", text: `拉到 ${list.length} 个${ch.provider === "openrouter" ? "免费" : "可用"}模型，已列在下面，点「选用」填进模型名` }
         : { state: "fail", text: "接口通了，但没有返回可用的免费模型" });
@@ -147,6 +174,8 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
   };
 
   const currentRow = rows[ch.model] || IDLE;
+  const thinking = smallThinkingChoice(cfg);
+  const thinkingLine = ready ? smallThinkingLine(ch.provider, ch.model) : null;
   return (
     <section className="small-channel" aria-label="小模型渠道">
       {showIntro && (
@@ -226,6 +255,21 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
           )}
 
           <div className="small-channel-hint">{guide.note}</div>
+          {ready && (
+            <div className="small-channel-thinking" aria-label="小模型思考档">
+              <FieldLabel>思考档（{ch.model}）</FieldLabel>
+              <div className="small-channel-thinking-tabs" role="group" aria-label="小模型思考档">
+                {SMALL_THINKING_CHOICES.map((choice) => (
+                  <button key={choice} type="button" className="api-generation-fields-1" data-on={thinking === choice}
+                    onClick={() => patch({ smallChannel: setSmallThinkingChoice(cfg.smallChannel, choice) })}>
+                    {THINKING_LABEL[choice]}
+                  </button>
+                ))}
+              </div>
+              {thinkingLine && <div className="small-channel-status" data-state="idle" role="status">{thinkingLine}</div>}
+              <div className="small-channel-hint">{THINKING_NOTE}</div>
+            </div>
+          )}
           <div className="small-channel-row">
             <Button variant="settings" onClick={ready && onTest && currentRow.state !== "testing" ? () => testOne(ch.model) : undefined}
               aria-disabled={!ready || !onTest || currentRow.state === "testing"}>

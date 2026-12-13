@@ -101,14 +101,58 @@ export function switchSmallChannelProvider(smallChannel, nextProvider) {
   const drafts = { ...(cur.drafts || {}) };
   if (curProvider) drafts[curProvider] = readDraftFields(cur);
   const nextFields = target ? readDraftFields(drafts[target]) : { ...EMPTY_SMALL_FIELDS };
+  // 其余键（各模型的思考档等）原样带着走，切渠道只换「当前用哪一份」。
   return {
+    ...cur,
     provider: target,
     ...nextFields,
     drafts,
   };
 }
 
-// 把一次小调用的 cfg 换到小模型渠道：渠道、地址、密钥、模型整套替换，关思考并剥离非 OpenAI 专属字段；
+// 小模型思考档：按「渠道:模型」各记一份，缺省「自动」= 该模型允许的最低档（能关就关，关不掉的取最轻一档）。
+export const SMALL_THINKING_CHOICES = Object.freeze(["auto", "low", "medium", "high"]);
+
+export function smallThinkingKey(ch) {
+  return `${ch?.provider || ""}:${String(ch?.model || "").trim()}`;
+}
+
+export function smallThinkingChoice(apiCfg) {
+  const ch = smallChannelOf(apiCfg);
+  const picked = apiCfg?.smallChannel?.thinkingByModel?.[smallThinkingKey(ch)];
+  return SMALL_THINKING_CHOICES.includes(picked) ? picked : "auto";
+}
+
+export function setSmallThinkingChoice(smallChannel, choice) {
+  const cur = smallChannel || {};
+  const key = smallThinkingKey(smallChannelOf({ smallChannel: cur }));
+  const map = { ...(cur.thinkingByModel || {}) };
+  if (choice === "auto" || !SMALL_THINKING_CHOICES.includes(choice)) delete map[key];
+  else map[key] = choice;
+  return { ...cur, thinkingByModel: map };
+}
+
+// 各渠道「检测可用模型」的列表与逐个测试结果：{ [渠道]: { detected: string[] | null, tests: { [模型]: row } } }。
+// 只存已有结论的行（通 / 不通），测试中的不落盘。
+export function smallChannelProbesOf(apiCfg, provider) {
+  const entry = apiCfg?.smallChannelProbes?.[provider] || {};
+  return {
+    detected: Array.isArray(entry.detected) ? entry.detected : null,
+    tests: entry.tests && typeof entry.tests === "object" ? entry.tests : {},
+  };
+}
+
+export function withSmallChannelProbes(probes, provider, update) {
+  if (!provider) return probes || {};
+  const cur = (probes || {})[provider] || {};
+  const next = { ...cur, ...update };
+  if (next.tests) {
+    next.tests = Object.fromEntries(Object.entries(next.tests).filter(([, row]) => row && (row.state === "ok" || row.state === "fail")));
+  }
+  return { ...(probes || {}), [provider]: next };
+}
+
+// 把一次小调用的 cfg 换到小模型渠道：渠道、地址、密钥、模型整套替换，思考档取小模型自己那一份（缺省最低档），剥离非 OpenAI 专属字段；
 // 主配置里的温度、token 上限等通用参数照旧。渠道没填全时原样返回。
 export function applySmallChannel(cfg, apiCfg = cfg) {
   if (!smallChannelReady(apiCfg)) return cfg;
@@ -124,7 +168,8 @@ export function applySmallChannel(cfg, apiCfg = cfg) {
     model: ch.model,
     corsProxy: ch.corsProxy || apiCfg?.corsProxy || "",
     openaiAutoComplete: false,
-    thinkingMode: "off",
+    // 「自动」发 off，由 providers 按型号换成允许的最低档（智谱 5.3 起是 low）；玩家选了档位就按选的发。
+    thinkingMode: (() => { const c = smallThinkingChoice(apiCfg); return c === "auto" ? "off" : c; })(),
     smallChannelApplied: true,
   };
 }
