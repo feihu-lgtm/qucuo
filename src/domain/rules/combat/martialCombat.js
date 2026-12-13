@@ -1,7 +1,7 @@
-// 六维十二路大一统 PR B（设计稿第二章）：战斗读十八功的统一口径。
-// 只有带 v2 十八功（side.martialDims.version === 2）的单位走这里；裸单位（老单测、开关关闭时的一切单位）
-// 一律走 resolveTurn 现行公式，且不消耗任何新随机数。开关关闭时装配层不挂十八功，行为逐字不变。
-// NPC 的十八功在战斗装配时临时派生（npcCombatDims，不落库），tierOverride 保住体魄/根骨/身法三项与现行逐字一致。
+// 六维十一路大一统 PR B（设计稿第二章）：战斗读十七功的统一口径。
+// 只有带 v2 十七功（side.martialDims.version === 2）的单位走这里；裸单位（老单测、开关关闭时的一切单位）
+// 一律走 resolveTurn 现行公式，且不消耗任何新随机数。开关关闭时装配层不挂十七功，行为逐字不变。
+// NPC 的十七功在战斗装配时临时派生（npcCombatDims，不落库），tierOverride 保住体魄/根骨/身法三项与现行逐字一致。
 import { random } from "../../../utils/rng.js";
 import { MOVE_TYPE } from "./moveTypes.js";
 import { isV2Dims, dimToTier, postnatalScore, clamp10, clamp100, SCORE_THRESHOLDS, MARTIAL_VERSION, martialV2On, derivePostnatalSpecial } from "./martialScale.js";
@@ -23,7 +23,7 @@ const override = (md, k) => {
   return Number.isFinite(Number(v)) && v !== null ? Number(v) : null;
 };
 
-// NPC 战斗十八功：内功取品阶内功、十二路取品阶外功、硬功/轻功/眼耳软取七维对应门槛
+// NPC 战斗十七功：内功取品阶内功、十一路取品阶外功、硬功/轻功/眼耳软取七维对应门槛
 export function npcCombatDims(npc) {
   const sp = npc?.special || {};
   const T = (k) => SCORE_THRESHOLDS[clamp10(sp[k] ?? 5)];
@@ -36,12 +36,12 @@ export function npcCombatDims(npc) {
     tierOverride: { 体魄: sp.体魄 ?? 5, 根骨: sp.根骨 ?? 5, 身法: sp.身法 ?? 5 },
   };
 }
-// 装配层用：开关开且玩家已有 v2 十八功才挂；NPC/伙伴开关开时临时派生
+// 装配层用：开关开且玩家已有 v2 十七功才挂；NPC/伙伴开关开时临时派生
 export const playerCombatDims = (char) => (martialV2On() && isV2Dims(char?.martialDims) ? char.martialDims : undefined);
 export const npcCombatDimsIfOn = (npc) => (martialV2On() ? npcCombatDims(npc) : undefined);
 
-// 临时药力与装备加成叠在 effectiveSpecial 上（设计稿 1：绝不反向写回十八功）：单位的 special 比十八功派生值
-// 多出（或少掉）的整档，原样加在十八功档位上；NPC 的 tierOverride 本就读原七维，不另加。
+// 临时药力与装备加成叠在 effectiveSpecial 上（设计稿 1：绝不反向写回十七功）：单位的 special 比十七功派生值
+// 多出（或少掉）的整档，原样加在十七功档位上；NPC 的 tierOverride 本就读原七维，不另加。
 function buffDelta(side, key) {
   const md = v2Of(side);
   if (!md || md.tierOverride) return 0;
@@ -101,9 +101,9 @@ export function rollSoftCounter(side) {
   return p > 0 && random() < p;
 }
 
-// 状态：淬毒施加 + 毒术药理 / 1000；全异常抗性 + 内功 / 1000
+// 状态：淬毒施加 + 毒术 / 1000；全异常抗性 + 内功 / 1000
 export function statusAdjV2(attacker, defender, status) {
   const a = v2Of(attacker);
   const d = v2Of(defender);
-  return (a && status === "淬毒" ? art(a, "毒术药理") / 1000 : 0) - (d ? dim(d, "内功") / 1000 : 0);
+  return (a && status === "淬毒" ? art(a, "毒术") / 1000 : 0) - (d ? dim(d, "内功") / 1000 : 0);
 }

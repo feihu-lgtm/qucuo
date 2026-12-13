@@ -7,14 +7,14 @@ import { v2Of, dodgeChanceV2 } from "./martialCombat.js";
 export function rollDodge(defender, attacker) {
   // MARTIAL-1 接缝：耳功加成闪避概率（无 martialDims 时恰为 +0，random 消费序列不变）
   // COOK-12：对手的功法命中（accuracyBonus）压低闪避率；无功法时恰为 0
-  // PR B 耳功·闪身：十八功单位读耳功绝对值，钳 [0, 0.60]
+  // PR B 耳功·闪身：十七功单位读耳功绝对值，钳 [0, 0.60]
   const chance = v2Of(defender)
     ? dodgeChanceV2(defender, accuracyBonus(attacker))
     : (defender.move.dodgeChance ?? 0) + dodgeBonus(defender) - accuracyBonus(attacker);
   return chance > 0 && random() < chance;
 }
 
-// 十八功单位本回合确有来袭（伤害、状态、印记）才掷闪身——不空掷随机数，也不空记「闪身避开」
+// 十七功单位本回合确有来袭（伤害、状态、印记）才掷闪身——不空掷随机数，也不空记「闪身避开」
 const hasIncoming = (result, tag) => (result[`damageTo${tag}`] || 0) > 0 || !!result[`statusAppliedTo${tag}`]
   || !!result[`markAppliedTo${tag}`] || (result[`markDetonatedOn${tag}`] || 0) > 0;
 

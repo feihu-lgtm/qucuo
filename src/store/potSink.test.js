@@ -1,4 +1,4 @@
-// A5 potSink：martialV2 开启后 setPot 把潜能进账化为十八功成长、pot 恒 0；raw 原样写；落盘循环 pot 最后写，不被同批 char 覆盖。
+// A5 potSink：martialV2 开启后 setPot 把潜能进账化为十七功成长、pot 恒 0；raw 原样写；落盘循环 pot 最后写，不被同批 char 覆盖。
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { gameStore, gameActions } from "./gameStore.js";
 import { setMartialV2 } from "../domain/rules/combat/martialScale.js";

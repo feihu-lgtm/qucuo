@@ -49,7 +49,7 @@ function MartialTab({ view }) {
           </div>
         ))}
       </Section>
-      <Section title="十二路外功 × 厨中十一艺 × 代表技法" sub={`外功 ≥ ${HUAJING_AT} 以武入厨化境`}>
+      <Section title="十一路外功 × 厨中十一艺 × 代表技法" sub={`外功 ≥ ${HUAJING_AT} 以武入厨化境`}>
         <div className="jl-scroll">
           <table className="jl-tbl">
             <thead><tr><th>路</th><th>外功</th><th>值</th><th>厨中艺</th><th>整档反哺 {ART_STEPS.join("/")}</th><th>代表技法</th><th>化境</th></tr></thead>
@@ -223,7 +223,7 @@ function LoreTab({ view }) {
           ))}
         </div>
         <button type="button" className="jl-link" aria-pressed={sim3} onClick={() => setSim3((v) => !v)}>{sim3 ? "退出预览" : `模拟集齐三卷参悟《${FINAL_ART}》`}</button>
-        {sim3 && <p className="jl-note">三卷合一：十二路外功无视兵器互通化用，普通食材保底上品，尊号「天烹宗师」。消息一入事件录，宗师礼聘、富商求购与暗流宿敌的多波车轮截杀随之而来。</p>}
+        {sim3 && <p className="jl-note">三卷合一：十一路外功无视兵器互通化用，普通食材保底上品，尊号「天烹宗师」。消息一入事件录，宗师礼聘、富商求购与暗流宿敌的多波车轮截杀随之而来。</p>}
       </Section>
       <Section title="23 × 12 势力关系网" sub={`${view.factions.length} 势力 × ${view.outlaws.length} 暗流`}>
         <div className="jl-legend">{EDGE_TYPES.map((type) => <span key={type}><i data-edge={type} />{type} {EDGE_LABEL[type]} {counts[type]}</span>)}</div>

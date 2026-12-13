@@ -108,7 +108,7 @@ describe("卡片创角重迁移语义（Review BUG：曾残留预设底子）", 
 });
 
 describe("martialV2 读槽迁移（A3：skills、varTree、pot 取 snap 顶层）", () => {
-  it("新版存档读老槽：十八功 v2 齐备、旧外功按已学武学继承、旧潜能一次性折算且 pot 归零", async () => {
+  it("新版存档读老槽：十七功 v2 齐备、旧外功按已学武学继承、旧潜能一次性折算且 pot 归零", async () => {
     const { setMartialV2 } = await import("../../domain/rules/combat/martialScale.js");
     setMartialV2(true);
     try {
@@ -161,7 +161,7 @@ describe("武学体系按存档走（测试期开局二选一）", () => {
     buildInitialGameState(null, 7);
     expect(martialV2On()).toBe(false); // 新开局先回旧版，等创角二选一
   });
-  it("创角选新版：落 martial_v2 旗并打开开关，开局即十八功起跑线；选旧版不落旗", async () => {
+  it("创角选新版：落 martial_v2 旗并打开开关，开局即十七功起跑线；选旧版不落旗", async () => {
     const { martialV2On, setMartialV2 } = await import("../../domain/rules/combat/martialScale.js");
     const { useCardImportHandlers } = await import("./useCardImportHandlers.js");
     const { bindTurnRuntime } = await import("../../features/turnRuntime.js");

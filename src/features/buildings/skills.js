@@ -23,7 +23,7 @@ export function buySkill(state, catalogItem) {
   if (!unlock.ok) return { logs: [{ t: "sys", text: `  「${catalogItem.name}」尚不可学：${unlock.reason}` }] };
 
   if (catalogItem.insight) {
-    const gate = insightGateOf(state.char, catalogItem); // PR D3：十八功开启后读对口单路外功
+    const gate = insightGateOf(state.char, catalogItem); // PR D3：十七功开启后读对口单路外功
     if (gate.value < gate.threshold) return noOpResult();
   } else {
     if (!Number.isFinite(catalogItem.price) || catalogItem.price < 0) return invalidAmountResult();

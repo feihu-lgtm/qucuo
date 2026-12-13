@@ -49,20 +49,20 @@ export function gainCulinaryArt(arts, key, amount) {
 }
 
 // ── 整档反哺武学（§3.2）：厨中任意一艺每跨过 20 整档（20/40/60/80/100），
-// 给 martialDims 十二路外功或六维基本功对口路数一次永久熟练飞跃。
+// 给 martialDims 十一路外功或六维基本功对口路数一次永久熟练飞跃。
 // 纯函数：返回 { feed: [{target, key, amount}] }——调用方按 martialDims 现有接口落账，
 // 本模块不改其结构。幂等判定靠 before/after 档位差，重复调用同档不重复反哺。
 const ART_FEED_MAP = {
-  // 厨中艺 → martialDims 对口（arts 十二路 / dims 六维）
+  // 厨中艺 → martialDims 对口（arts 十一路 / dims 六维）
   刀法: { target: "arts", key: "刀法" },
   剑法: { target: "arts", key: "剑法" },
-  拳掌: { target: "arts", key: "拳法" },   // 厨中拳掌反哺实战拳法（掌法由拳掌同修已在十二路）
-  枪法: { target: "arts", key: "枪法" },
-  棍法: { target: "arts", key: "棍法" },
-  斧法: { target: "arts", key: "斧法" },
+  拳掌: { target: "arts", key: "拳掌" },
+  枪法: { target: "arts", key: "长柄" },
+  棍法: { target: "arts", key: "长柄" },
+  斧法: { target: "arts", key: "长柄" },
   腿法: { target: "arts", key: "腿法" },
   指爪: { target: "arts", key: "指爪" },
-  投掷: { target: "arts", key: "暗器投掷" },
+  投掷: { target: "arts", key: "暗器" },
   轻功: { target: "dims", key: "轻功" },
   内功: { target: "dims", key: "内功" },
 };

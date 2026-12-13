@@ -248,7 +248,7 @@ export function judgeContest(state, contestId, { tactics, mode, choices } = {}) 
   }
   if (contestId === "douchu") {
     const r = resolveCookOff({
-      // 新版武学体系：厨艺按十八功折算
+      // 新版武学体系：厨艺按十七功折算
       arts: state.char?.martialDims?.version === 2 ? culinaryArtsView(state) : cookArtsOf(state.varTree, special), styles: picks, judges: PAOMA_COOK_JUDGES, championScore, rng: seed("Douchu"),
     });
     return { score: r.finalScore, win: r.won, segments: null, courses: r.courses, variety: r.variety };
@@ -285,7 +285,7 @@ export function judgeContest(state, contestId, { tactics, mode, choices } = {}) 
 
 // 落账（重裁同源）：flags/任务推进/赏金。3.4 奖励口径——首次夺魁只发 onReach（任务内），
 // 以后各届夺魁只发 purse 银两，两者不叠加、不双发。
-// PR D1：赛马练轻功 +1、腿法 +0.5；射箭练眼功 +1、暗器投掷 +0.5（比武走战斗收尾练功）
+// PR D1：赛马练轻功 +1、腿法 +0.5；射箭练眼功 +1、暗器 +0.5（比武走战斗收尾练功）
 const CONTEST_PRACTICE = { saima: "赛马", shejian: "射箭" };
 export function settleEnterContest(state, contestId, opts = {}) {
   const res = settleEnterContestRaw(state, contestId, opts);

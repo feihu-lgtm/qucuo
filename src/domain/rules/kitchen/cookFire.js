@@ -86,7 +86,7 @@ export function cookArtsUsed(techniqueId) {
 }
 
 /** 开火后主栏第一行系统事实：用到哪几门手艺、食材配合、基础分 */
-// gongKeys（PR C3）：十八功开启后改报这一锅练到的十八功（技法映射 + 厨艺前哨合并后），纯事实行
+// gongKeys（PR C3）：十七功开启后改报这一锅练到的十七功（技法映射 + 厨艺前哨合并后），纯事实行
 export function cookPracticeLine({ techniqueId, synergy, base, gongKeys = null }) {
   const tail = `食材配合 ${Math.round(Number(synergy) || 0)}，基础分 ${Math.round(Number(base) || 0)}。`;
   if (Array.isArray(gongKeys) && gongKeys.length) return `  这一锅练到${gongKeys.join("、")}，${tail}`;

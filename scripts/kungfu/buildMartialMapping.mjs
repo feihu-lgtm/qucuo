@@ -51,9 +51,9 @@ for (const s of pool) {
 const lines = Object.entries(table)
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([id, e]) => `  ${JSON.stringify(id)}: Object.freeze({ name: ${JSON.stringify(e.name)}, arts: Object.freeze(${JSON.stringify(e.arts)})${e.mode ? `, mode: ${JSON.stringify(e.mode)}` : ""} }),`);
-writeFileSync(outPath, `// A2 武学一级映射表（设计稿第二章）：武学 id → 取艺路数（十八功键，至多两路）；招式继承所属武学。
+writeFileSync(outPath, `// A2 武学一级映射表（设计稿第二章）：武学 id → 取艺路数（十七功键，至多两路）；招式继承所属武学。
 // 由 scripts/kungfu/buildMartialMapping.mjs 按类型与名称关键词初填，人工可直接改行；重跑脚本不覆盖已有行。
-// 厨艺功法 ART-01~60 不在此表，直接读条目自带 links；未登记武学运行时按类型兜底（外功→拳法、内功→内功、轻功→轻功）。
+// 厨艺功法 ART-01~60 不在此表，直接读条目自带 links；未登记武学运行时按类型兜底（外功→拳掌、内功→内功、轻功→轻功）。
 export const MARTIAL_MAPPING_TABLE = Object.freeze({
 ${lines.join("\n")}
 });

@@ -98,7 +98,7 @@ export function judgeFlavor(flavorId, materials, ledger) {
 // ── 五项加权评分 ────────────────────────────────────────────────────────
 // 外功：体魄、身法（各 0–10）折百，再加这门技法的熟练（每用一次 +2）；内功：根骨、悟性折百。
 // 食材配合：成谱 +20、调出味型 +10、鱼釜配鱼料 +鱼类配合度；不新鲜每样 −15、馊了每样 −30。
-// martialDims（PR C1）：传入 v2 十八功时外功/内功两项直接读十八功，不再读十一艺或七维；practiceKeys 为前哨合并后的练功键
+// martialDims（PR C1）：传入 v2 十七功时外功/内功两项直接读十七功，不再读十一艺或七维；practiceKeys 为前哨合并后的练功键
 export function cookScore({ special = {}, ledger, techniqueId, cookware, items = [], recipe = null, flavorId = null, day = 0, synergyBonus = 0, martialDims = null, practiceKeys = null }) {
   const sp = (k) => Math.max(0, Number(special?.[k]) || 0);
   const uses = ledger?.techUses?.[techniqueId] || 0;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 六维十二路大一统 PR D2：开关开时创角页分先天/后天两组并预览开局；右栏内外功只读、可展开十八功，不再有潜能升级按钮。
+// 六维十一路大一统 PR D2：开关开时创角页分先天/后天两组并预览开局；右栏内外功只读、可展开十七功，不再有潜能升级按钮。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
@@ -25,7 +25,7 @@ afterEach(() => {
   setMartialV2(false);
 });
 
-describe("十八功界面", () => {
+describe("十七功界面", () => {
   it("创角页：选旧版一组七行；选新版分先天、后天两组并预览开局", () => {
     const props = { special: SPECIAL, remaining: 0, onAdjust: () => {}, onRandomize: () => {}, onContinue: () => {} };
     let h = render(<StatAllocator {...props} />);
@@ -36,13 +36,13 @@ describe("十八功界面", () => {
     expect(h.querySelectorAll(".character-create-stat")).toHaveLength(7);
     expect(h.querySelector(".character-create-stat-preview").textContent).toContain("体魄：开局硬功 12，距升至四·林间鸣鸠（23）还差 11 点");
   });
-  it("右栏：开时没有潜能升级按钮，有「查看十八功」；关时照旧", () => {
+  it("右栏：开时没有潜能升级按钮，有「查看十七功」；关时照旧", () => {
     const base = { trainNeigong: () => {}, trainWaigong: () => {}, trainCost: () => 4, pot: 0, effectiveSpecialNow: SPECIAL, activeBuffs: [] };
     setMartialV2(true);
     const c = ensureMartialV2({ special: SPECIAL, hp: [118, 118] }, { isNew: true, skills: [] }).char;
     let h = render(<AttributesModule char={c} {...base} />);
     expect(h.querySelector(".attr-train-neigong")).toBeNull();
-    expect(h.querySelector(".attr-martial-trigger").textContent).toBe("查看十八功");
+    expect(h.querySelector(".attr-martial-trigger").textContent).toBe("查看十七功");
     act(() => root.unmount());
     setMartialV2(false);
     h = render(<AttributesModule char={{ special: SPECIAL, neigong: 5, waigong: 5 }} {...base} />);

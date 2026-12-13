@@ -1,4 +1,4 @@
-// 六维十二路大一统 PR D1/D3：生活玩法练功并账、车轮战收尾练功、任务与参悟门槛改读十八功、界面视图。
+// 六维十一路大一统 PR D1/D3：生活玩法练功并账、车轮战收尾练功、任务与参悟门槛改读十七功、界面视图。
 import { afterEach, describe, expect, it } from "vitest";
 import { setMartialV2 } from "./martialScale.js";
 import { ensureMartialV2 } from "./martialMigrateV2.js";
@@ -48,7 +48,7 @@ describe("D1 生活玩法练功", () => {
     const res = withPractice({ changes: { inv: [] } }, st, "行窃", { bonus: true });
     expect(res.changes.char.martialDims.carry).toEqual({ 轻功: 0.75, 指爪: 0.5 });
     expect(LIFE_PRACTICE.赛马.gain).toEqual({ 轻功: 1, 腿法: 0.5 });
-    expect(LIFE_PRACTICE.射箭.gain).toEqual({ 眼功: 1, 暗器投掷: 0.5 });
+    expect(LIFE_PRACTICE.射箭.gain).toEqual({ 眼功: 1, 暗器: 0.5 });
   });
   it("车轮战收尾按战报统计一次（{ round, turnLog } 形状）", () => {
     setMartialV2(true);
@@ -60,7 +60,7 @@ describe("D1 生活玩法练功", () => {
   });
 });
 
-describe("D3 门槛改读十八功", () => {
+describe("D3 门槛改读十七功", () => {
   it("任务功法门槛：新开局不会直接满足硬功 ≥ 35、剑法/刀法 ≥ 50；灶艺账不再混读", () => {
     setMartialV2(true);
     const c = char();
@@ -104,7 +104,7 @@ describe("新版存档的旧修炼口与显示名", () => {
     const st = { ...state(), pot: 999 };
     for (const r of [trainNeigong(st), trainWaigong(st), breakthroughSkill(st, SWORD.id)]) {
       expect(r.changes).toBeUndefined();
-      expect(r.logs[0].text).toContain("六维十二路");
+      expect(r.logs[0].text).toContain("六维十一路");
     }
     expect(potWord()).toBe("历练");
   });

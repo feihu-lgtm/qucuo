@@ -138,7 +138,7 @@ export const livelihoodAdvanceRule = {
     ledger = recog.ledger;
     // 厨名事实：新独立出菜按档 + 新胜场按场，经 addRenown 名号通道（1000 硬顶）
     const renownDelta = folded.renownGain + recog.newWins.length * RENOWN_PER_DUEL_WIN;
-    // PR C1：十八功开启后营生晋升的刀法门槛读十八功
+    // PR C1：十七功开启后营生晋升的刀法门槛读十七功
     const facts = { arts: culinaryArtsView(state), renown: (readRenownLedger(varTree)["厨名"] || 0) + renownDelta };
     const { ledger: promoted, promotions } = promoteChain(ledger, facts);
     ledger = promoted;

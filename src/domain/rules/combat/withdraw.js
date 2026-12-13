@@ -20,7 +20,7 @@ export function withdrawGate({ kind = "spar", fightKind = "spar", npc = {}, stat
 }
 
 // 身法：七维身法 + 轻功等效（与同类对撞比先手同一把尺子）
-// PR B：十八功单位读轻功档位；裸单位身法为 0 时不再被 || 误变成 5
+// PR B：十七功单位读轻功档位；裸单位身法为 0 时不再被 || 误变成 5
 export const speedOf = (unit) => (v2Of(unit) ? speedOfV2(unit) : (Number(unit?.special?.身法 ?? 5) || 0) + firstStrikeBonus(unit));
 
 // 成算（0~1）。attempts 含这一次。

@@ -30,7 +30,7 @@ const BASE_ATK = 20; // baseAtk 缺省兜底（正常玩家/NPC 都会带上按�
 // 越擅长防御，装备/内功的防御力这次也发挥得越充分），不新增字段、不改动
 // moveArchetypes.js 已经调好的招式强度曲线。
 function calcDefenseValue(defenderSide, defenseMove) {
-  // 十八功单位（PR B）：内功定基础防御、护体读根骨档位、硬功与功法防御乘在外层
+  // 十七功单位（PR B）：内功定基础防御、护体读根骨档位、硬功与功法防御乘在外层
   if (v2Of(defenderSide)) return defenseValueV2(defenderSide, defenseMove, defFromNeigong);
   const armorDef = defenderSide?.equipDef ?? 0;
   const baseDef = defFromNeigong(defenderSide?.neigong ?? 0);
@@ -51,7 +51,7 @@ function calcDefenseValue(defenderSide, defenseMove) {
 function calcBaseDamage(move, attacker, defender, critMul = 0) {
   const special = attacker?.special;
   const v2 = !!v2Of(attacker);
-  // 十八功单位：力道读硬功档位，基础攻击按出招熟练度 P 取外功梯子
+  // 十七功单位：力道读硬功档位，基础攻击按出招熟练度 P 取外功梯子
   const strengthCoef = v2 ? 0.8 + strengthTier(attacker) * 0.04 : 0.8 + (special?.体魄 ?? 5) * 0.04; // 0.8~1.2
   const atk = (v2 ? atkOfV2(attacker, move) : (attacker?.baseAtk ?? BASE_ATK)) + (attacker?.equipAtk ?? 0);
 
@@ -95,7 +95,7 @@ function calcBaseDamage(move, attacker, defender, critMul = 0) {
 
   // ── 神兵特效（乘算，放在最末）──
   // forceCrit（虎啸）：必定暴击，按 multiplier 倍率放大
-  if (move.forceCrit && !v2) { // 十八功单位的必暴并进看破倍率，不叠乘
+  if (move.forceCrit && !v2) { // 十七功单位的必暴并进看破倍率，不叠乘
     const critMul = (typeof move.forceCrit === "object" ? move.forceCrit.multiplier : 1.8) ?? 1.8;
     multiplier *= critMul;
   }
@@ -112,7 +112,7 @@ function calcBaseDamage(move, attacker, defender, critMul = 0) {
   }
 
   if (critMul > 0) multiplier *= critMul;
-  return Math.round(atk * multiplier * strengthCoef * manualDamageCoef(attacker, defender, random, v2)); // COOK-12 功法伤害/破防/暴击（十八功单位暴击改在回合开始掷）
+  return Math.round(atk * multiplier * strengthCoef * manualDamageCoef(attacker, defender, random, v2)); // COOK-12 功法伤害/破防/暴击（十七功单位暴击改在回合开始掷）
 }
 
 // 同类型对撞比"身法"（速度）；forceFirst 无视身法强行先手
@@ -161,7 +161,7 @@ export function resolveTurn(sideA, sideB) {
     notes: [],
   };
 
-  // PR B 眼功·看破：回合开始每个出攻招的十八功单位至多掷一次（裸单位不掷，随机序列不变）
+  // PR B 眼功·看破：回合开始每个出攻招的十七功单位至多掷一次（裸单位不掷，随机序列不变）
   const crit = { A: rollCrit(sideA), B: rollCrit(sideB) };
   const markCrit = (tag) => { if (crit[tag] > 0 && result[`damageTo${tag === "A" ? "B" : "A"}`] > 0) result[`crit${tag}`] = true; };
   const markSources = { move: {}, contact: {} };

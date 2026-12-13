@@ -7,7 +7,7 @@ import { Icon } from "../primitives/index.js";
 import SpecialHint from "../components/SpecialHint.jsx";
 import { startPreviewOf, nextTierLabel, specialTierLabel } from "../../store/martialView.js";
 
-// 十八功开启后七维分两组：先天三项定型，后天四项由十八功派生、可练
+// 十七功开启后七维分两组：先天三项定型，后天四项由十七功派生、可练
 const INNATE = ["魅力", "智谋", "气运"];
 
 const STAT_MAX = 10;

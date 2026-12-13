@@ -7,10 +7,10 @@ import {
 } from "./jianghuLifeView.js";
 
 describe("jianghuLifeView 兜底", () => {
-  it("空存档也能出完整视图：六维、十二路、三名号、五检定、三卷、23×12", () => {
+  it("空存档也能出完整视图：六维、十一路、三名号、五检定、三卷、23×12", () => {
     const view = selectJianghuLife({});
     expect(view.six.map((d) => [d.key, d.value])).toEqual([["内功", 0], ["眼功", 10], ["耳功", 10], ["硬功", 10], ["软功", 10], ["轻功", 10]]);
-    expect(view.routes.map((r) => r.name)).toEqual(["拳法", "掌法", "指爪", "腿法", "剑法", "刀法", "枪法", "棍法", "斧法", "奇门", "暗器投掷", "毒术药理"]);
+    expect(view.routes.map((r) => r.name)).toEqual(["拳掌", "指爪", "腿法", "剑法", "刀法", "长柄", "短柄", "暗器", "琴功", "毒术", "医术"]);
     expect(view.fame.map((f) => [f.key, f.value, f.label])).toEqual([["侠名", 0, "籍籍无名"], ["厨名", 0, "籍籍无名"], ["商名", 0, "籍籍无名"]]);
     expect(view.checks.every((c) => c.value === 30 && !c.feat)).toBe(true);
     expect(view.favors).toEqual([]);
@@ -24,7 +24,7 @@ describe("jianghuLifeView 兜底", () => {
     expect(MASTER_STOVES).toEqual(["鱼定村老孙饭馆", "鱼定村大娘家灶房", "雅江青衣楼后厨", "天都镇天都行脚楼", "锦官城醉仙楼"]);
   });
 
-  it("未迁移旧档按 MARTIAL-1 口径折算预览：内功平移、外功单值平移十二路，只读不改 char", () => {
+  it("未迁移旧档按 MARTIAL-1 口径折算预览：内功平移、外功单值平移十一路，只读不改 char", () => {
     const char = { neigong: 42, waigong: 30 };
     const view = selectJianghuLife({ char });
     expect(view.six.find((d) => d.key === "内功").value).toBe(42);
@@ -41,7 +41,7 @@ describe("jianghuLifeView 兜底", () => {
     const jian = view.routes.find((r) => r.name === "剑法");
     expect(jian.artValue).toBe(ART_START);
     expect(jian.steps.every((on) => !on)).toBe(true);
-    expect(view.routes.find((r) => r.name === "奇门").artValue).toBeNull();
+    expect(view.routes.find((r) => r.name === "短柄").artValue).toBeNull();
   });
 });
 
@@ -69,7 +69,7 @@ describe("jianghuLifeView 读真账", () => {
     },
   };
 
-  it("六维、十二路、十一艺、神兵在身、名号五档与厨行都从账本读", () => {
+  it("六维、十一路、十一艺、神兵在身、名号五档与厨行都从账本读", () => {
     const view = selectJianghuLife(state);
     expect(view.hasMartialLedger).toBe(true);
     expect(view.six.find((d) => d.key === "眼功").value).toBe(74);

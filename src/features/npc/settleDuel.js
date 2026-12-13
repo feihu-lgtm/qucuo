@@ -223,7 +223,7 @@ export function settleNpcDuel(state, npc, {
     logs.push({ t: "loot", text: `  🤫 顺手摸走了「${stolen.name}」`, item, source: "steal", fromNpc: npc.name, settlePart: "loot" });
   }
 
-  // PR B4 十八功战斗收尾练功：开关开时按本场战报统计一次（日硬顶由 applyPractice 管）
+  // PR B4 十七功战斗收尾练功：开关开时按本场战报统计一次（日硬顶由 applyPractice 管）
   if (martialV2On()) {
     const practiced = applyBattlePractice(working, battleLog, { outcome, fallbackMoves: working.char?.moveset });
     if (practiced && (practiced.logs.length || practiced.char !== working.char)) {

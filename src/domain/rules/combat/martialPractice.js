@@ -1,4 +1,4 @@
-// A4 练功总线（设计稿 3.1）：十八功一切成长的唯一落账口。各玩法显式调用 applyPractice，不做通用尾钩。
+// A4 练功总线（设计稿 3.1）：十七功一切成长的唯一落账口。各玩法显式调用 applyPractice，不做通用尾钩。
 // 单一日硬顶：单项基本功每日 6、单项外功每日 8、打坐每日 3 次；milestone（拜师赠艺、剧情加点、潜能折算）不计上限。
 // 增量按 0.25 步长进小数桶 carry，攒满 1 进位，只在真实进位时出事实行；满 100 清零小数桶。
 // 潜能退场后武学境界不再花潜能突破：已学武学的出招熟练度 P 达到门槛即自动晋阶，只升不降。
@@ -124,7 +124,7 @@ export function applyPractice(state, { dims = {}, arts = {}, source = "", featur
 }
 
 // A5 潜能折算：按旧兑换率 4 + floor(内功 / 10) 把进账潜能化为总点数，向上取到 0.5 且保底 0.5，
-// 内功与十二路当前最高一路各得一半，走 milestone 进账（不计日上限、不写练功日志）。
+// 内功与十一路当前最高一路各得一半，走 milestone 进账（不计日上限、不写练功日志）。
 export function potToPractice(char, delta) {
   if (!(delta > 0) || !isV2Dims(char?.martialDims)) return null;
   const md = char.martialDims;
@@ -161,8 +161,8 @@ export function shiftSpecialV2(char, attr, delta) {
   return { char: nextChar, cur, next: nextChar.special[attr] };
 }
 
-// 剧情直接加减内外功（PROGRESS_CULTIVATION 的 neigongDelta / waigongDelta）：十八功里内功直加，
-// 外功加在十二路当前最高一路；增量走 milestone，减量直接扣并派生同步。返回 { char, logs }。
+// 剧情直接加减内外功（PROGRESS_CULTIVATION 的 neigongDelta / waigongDelta）：十七功里内功直加，
+// 外功加在十一路当前最高一路；增量走 milestone，减量直接扣并派生同步。返回 { char, logs }。
 export function shiftCompatV2(char, { neigong = 0, waigong = 0 } = {}) {
   if (!isV2Dims(char?.martialDims)) return { char, logs: [] };
   const md = char.martialDims;

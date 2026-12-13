@@ -57,7 +57,7 @@ export function buildPlayerUnit({ playerChar: rawChar, playerInv = [], playerMov
     movesetLocal: (playerMoveset || []).map(m => ({ ...m })),
     profile: null, // 玩家由人操作，不需要AI性格
     manualMods: playerChar.manualMods || null, // COOK-12 厨艺功法战斗修正（各结算接缝读它）
-    // PR B 十八功：开关开时挂玩家 v2 十八功与战前餐外功（atkOfV2 按出招熟练度缩放 baseAtk）
+    // PR B 十七功：开关开时挂玩家 v2 十七功与战前餐外功（atkOfV2 按出招熟练度缩放 baseAtk）
     martialDims: playerCombatDims(playerChar), waigongBuff: combatBuff.waigong || 0,
     ...freshCombatMemory(),
   };
@@ -107,7 +107,7 @@ export function buildEnemyUnit(npc, index = 0) {
     statusSlots: createEmptyStatusSlots(), // 状态槽战斗内独立，不吃场外残留
     movesetLocal: (npc.moveset || []).map(m => ({ ...m })),
     profile: npc.personalityProfile || getDefaultProfile(),
-    martialDims: npcCombatDimsIfOn(npc), // PR B：NPC 十八功战斗装配时临时派生，不落库
+    martialDims: npcCombatDimsIfOn(npc), // PR B：NPC 十七功战斗装配时临时派生，不落库
     ...freshCombatMemory(),
   };
 }

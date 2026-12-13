@@ -54,11 +54,11 @@ function meditateRaw(state) {
   };
 }
 
-// 新版武学体系（六维十二路）的存档里，内外功由十八功派生、武学境界随出招熟练度自动晋阶，
+// 新版武学体系（六维十一路）的存档里，内外功由十七功派生、武学境界随出招熟练度自动晋阶，
 // 花潜能修炼内外功与突破武学这三条一律不开（命令行、旧按钮、AI 都走不通）
 function v2Refuse(state) {
   if (!isV2Dims(state?.char?.martialDims)) return null;
-  return { logs: [{ t: "sys", text: "  六维十二路：内外功由十八功合成、武学境界随出招熟练自动晋阶，不再花潜能修炼。" }] };
+  return { logs: [{ t: "sys", text: "  六维十一路：内外功由十七功合成、武学境界随出招熟练自动晋阶，不再花潜能修炼。" }] };
 }
 
 export function trainNeigong(state) {

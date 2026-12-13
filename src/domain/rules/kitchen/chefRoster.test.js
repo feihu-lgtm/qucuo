@@ -33,13 +33,13 @@ describe("十八厨侠谱名录核验（硬要求：全落真实据点与名录�
       }
     }
   });
-  it("六维/十二路/味型/技法用词命中既有体系键", async () => {
+  it("六维/十一路/味型/技法用词命中既有体系键", async () => {
     const { DIM_KEYS, ART_KEYS } = await import("../combat/martialDims.js");
     const { FLAVORS } = await import("../economy/cooking.js");
     const flavorNames = new Set(FLAVORS.map((f) => f.name));
     for (const chef of CHEF_ROSTER) {
       for (const d of chef.dims) expect(DIM_KEYS, `${chef.name} 六维 ${d}`).toContain(d);
-      for (const a of chef.arts) expect(ART_KEYS, `${chef.name} 十二路 ${a}`).toContain(a);
+      for (const a of chef.arts) expect(ART_KEYS, `${chef.name} 十一路 ${a}`).toContain(a);
       for (const f of chef.flavors) {
         if (f !== "百味归真") expect(flavorNames.has(f), `${chef.name} 味型 ${f}`).toBe(true);
       }

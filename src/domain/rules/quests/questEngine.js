@@ -187,7 +187,7 @@ export function questGateReqs(quest, varTree, flags = [], char = null) {
     const ok = cellar?.built !== false && cellar?.locked !== true && !(flags || []).includes("cellar_locked");
     reqs.push({ key: "cellarBuilt", label: "溪边酒窖已建", have: ok, ok });
   }
-  // PR D3：十八功开启后功法门槛只读角色十八功（绝对值），不再混读灶艺账与旁路键
+  // PR D3：十七功开启后功法门槛只读角色十七功（绝对值），不再混读灶艺账与旁路键
   const v2 = martialV2On() && isV2Dims(char?.martialDims);
   const readMartialDim = (dim) => v2 ? dimOf(char, dim) : Math.max(
     dimOf(char, dim),

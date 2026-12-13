@@ -41,7 +41,7 @@ export function resolveItemRef(inv, ref, day) {
 const STALE = { changes: {}, logs: [{ t: "sys", text: "  点的那件料已经不在原处（出包、挪位或变了质），这一下没有执行。" }] };
 
 export function cellarResult(state, kind, payload = {}) {
-  // PR D1：下坛、起坛各练内功 +0.5、毒术药理 +0.5；起出来酸败了不涨
+  // PR D1：下坛、起坛各练内功 +0.5、毒术 +0.5；起出来酸败了不涨
   if (kind === "down") return withPractice(settleCellarDown(state, { recipeId: payload.recipeId }), state, "酒窖");
   if (kind === "up") {
     const res = settleCellarUp(state, { tankId: payload.tankId });

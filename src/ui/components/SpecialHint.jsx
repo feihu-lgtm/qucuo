@@ -4,7 +4,7 @@ import HoverCard from "./HoverCard.jsx";
 import { SPECIAL_HINTS, buffNote } from "../format/specialHints.js";
 import "./specialHint.css";
 
-// note（十八功开启后）：后天四维的构成行与距下一档的差值行
+// note（十七功开启后）：后天四维的构成行与距下一档的差值行
 export default function SpecialHint({ stat, base, effective, note: martialNote = null, as = "span", className, children }) {
   const hint = SPECIAL_HINTS[stat];
   if (!hint) return <HoverCard as={as} className={className}>{children}</HoverCard>;
