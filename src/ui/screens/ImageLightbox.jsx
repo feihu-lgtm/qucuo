@@ -3,6 +3,7 @@
 // 以及可选动作按钮（选人时为「选定此人」）。样式全在 screens.css 的 .image-lightbox-* 段。
 import React, { useEffect, useState } from "react";
 import ModalShell from "../primitives/ModalShell.jsx";
+import { sceneLight } from "./cg/sceneLight.js";
 
 // items: [{ id, url, title, subtitle?, source?, variants?: [{ key, label, url }] }]
 export default function ImageLightbox({ items, index, onIndexChange, onClose, headerExtra = null, actionLabel = null, onAction = null }) {
@@ -43,7 +44,11 @@ export default function ImageLightbox({ items, index, onIndexChange, onClose, he
       <div className="image-lightbox-body">
         <button type="button" className="image-lightbox-nav" data-dir="prev" aria-label="上一张" onClick={() => go(-1)} disabled={count < 2}>‹</button>
         <figure className="image-lightbox-figure">
-          <img className="image-lightbox-img" src={url} alt={item.title} decoding="async" />
+          {/\/(?:[^/]*card-cg_[\w-]+|intro-[12]|start-bg)\.webp$/.test(url) ? (
+            <span className="cg-light" key={url}>
+              <img className="image-lightbox-img" src={url} alt={item.title} decoding="async" onLoad={sceneLight} />
+            </span>
+          ) : <img className="image-lightbox-img" src={url} alt={item.title} decoding="async" />}
           <figcaption className="image-lightbox-caption">
             {item.subtitle && <span className="image-lightbox-sub">{item.subtitle}</span>}
             {item.source && <span className="image-lightbox-source">{item.source}</span>}

@@ -5,7 +5,8 @@
 import {
   W, H, BONE_INDEX, U_AXIS, V_AXIS, ANCHORS, YuanRig, Blinker, FlowerField, PetalRain, mat, curl, skin, smoothstep, breastWeights,
 } from "./yuanduoduoRigCore.js";
-import { prepareStage, loadImage, RIG_LAYERS, RIG_DIR, EXTRA_FILES, PETAL_FILES, FREE, ZONE } from "./yuanStagePrep.js";
+import { prepareStage, RIG_LAYERS, RIG_DIR, EXTRA_FILES, PETAL_FILES, FREE, ZONE } from "./yuanStagePrep.js";
+import { loadImage, uploadMeshTexture } from "./meshTexture.js";
 import { createStageGL, MAX_RIPPLES } from "./yuanStageGL.js";
 import { createOverlay, preparePetals } from "./yuanStageOverlay.js";
 
@@ -111,15 +112,18 @@ export function createLiveStageEngine({ host, base = "/", mobile = false, onRead
     try {
       const keys = RIG_LAYERS.map((l) => l.key);
       const files = [...RIG_LAYERS.map((l) => l.file), EXTRA_FILES.blink, EXTRA_FILES.flowers, EXTRA_FILES.bg, ...PETAL_FILES];
-      const imgs = await Promise.all(files.map((f) => loadImage(url(f))));
+      const imgs = await Promise.all(files.map((f) => loadImage(url(f), ctrl.signal)));
       if (ctrl.signal.aborted) return;
       const images = Object.fromEntries(keys.map((k, i) => [k, imgs[i]]));
       images.blink = imgs[keys.length]; images.flowers = imgs[keys.length + 1];
       tex.bg = gl.texture(imgs[keys.length + 2]);
       prep = await prepareStage(images, { signal: ctrl.signal });
       if (ctrl.signal.aborted) return;
-      for (const k of keys) tex[k] = gl.texture(images[k]);
-      tex.blink = gl.texture(images.blink);
+      for (const m of prep.meshes) {
+        const pair = uploadMeshTexture(gl, m, images[m.key], m.key === "L7" ? images.blink : null);
+        tex[m.key] = pair.base;
+        if (pair.blink) tex.blink = pair.blink;
+      }
       shadowTex = gl.texture(prep.shadow);
       handles = prep.meshes.map((m) => gl.mesh(m));
       rig = new YuanRig({ breast: { intensity: BREAST_INTENSITY } });

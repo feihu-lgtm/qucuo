@@ -107,12 +107,18 @@ export function createStageGL(canvas) {
     textures.add(t);
     return t;
   }
+  let videoWidth = 0, videoHeight = 0;
   /** 视频帧上传；浏览器拒绝（跨域、解码中）时返回 false，由上层回退静态水池 */
   function updateTexture(t, src) {
     try {
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      if (videoWidth !== src.videoWidth || videoHeight !== src.videoHeight) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        videoWidth = src.videoWidth; videoHeight = src.videoHeight;
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      }
       return true;
     } catch {
       return false;

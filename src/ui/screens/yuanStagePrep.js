@@ -32,16 +32,6 @@ export function nextSlice() {
   });
 }
 
-export function loadImage(url) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`load failed: ${url}`));
-    img.src = url;
-  });
-}
-
 /* ── 半分辨率场：距离场在 624×416 上算，采样时 ×2 还原成 1248 像素单位，计算量降到 1/4 ── */
 const HW = W >> 1, HH = H >> 1;
 function halfAlpha(a8) {

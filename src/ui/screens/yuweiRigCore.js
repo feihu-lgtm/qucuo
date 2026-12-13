@@ -34,8 +34,8 @@ export const YUWEI_ANCHORS = {
   palm: v(707, 334),
   chest: v(714, 520),
   headTop: v(600, 110),
-  lobeA: v(650, 585),
-  lobeB: v(778, 570),
+  lobeA: v(650, 550),
+  lobeB: v(775, 530),
   chestPendant: v(715, 561),
   tasselVL: v(447, 175),
   tasselVR: v(711, 49),
@@ -133,8 +133,8 @@ export class YuweiRig {
     this.reducedMotion = !!reducedMotion;
     this.random = random;
     this.settle = new Spring2(1.1, 0.55);
-    this.lobeA = new Spring2(2.5, 0.38);
-    this.lobeB = new Spring2(2.7, 0.40);
+    this.lobeA = new Spring2(1.85, 0.36);
+    this.lobeB = new Spring2(2.0, 0.39);
     this.hair = new Spring2(1.4, 0.45);
     this.pd = {
       tasselVL: new Pendulum(89, 1.0, 0.12, 1.0, 4, 4, 0.4),
@@ -214,7 +214,7 @@ export class YuweiRig {
     const sway = R * (0.3 * Math.sin(TAU * 0.045 * t) + 0.2 * Math.sin(TAU * 0.071 * t + 1.3));
     this.settle.step(v(0, 0), h);
     const sink = this.settle.d.y;
-    const shoulderDy = -0.85 * R * breath + 0.55 * sway + sink;
+    const shoulderDy = -1.65 * R * breath + 0.55 * sway + sink;
     const CHEST = { theta: 0, pivot: P.chest, t: v(0, shoulderDy) };
 
     const thChin = (0.18 * R * breath - 0.22 * sway + 0.12 * sink) * DEG;
@@ -222,7 +222,7 @@ export class YuweiRig {
     const palm = rotAbout(P.palm, P.elbowChin, thChin);
 
     this.gaze = add(this.gaze, mul(sub(this.gazeT, this.gaze), 1 - Math.exp(-h / 0.55)));
-    const roll = (0.35 * R * Math.sin(TAU * 0.09 * t) + 0.22 * sway + 0.4 * this.gaze.x) * DEG;
+    const roll = (R * (0.64 * Math.sin(TAU * 0.13 * t) + 0.19 * Math.sin(1.73 * t)) + 0.22 * sway + 0.4 * this.gaze.x) * DEG;
     const HEAD = { theta: thChin + roll, pivot: P.palm, t: sub(palm, P.palm) };
     const gazeWarp = v(2.0 * this.gaze.x, 1.0 * this.gaze.y);
 
@@ -243,10 +243,12 @@ export class YuweiRig {
     const kc = 0.15 * this.lobeA.w * this.lobeA.w;
     const cA = mul(sub(this.lobeB.d, this.lobeA.d), kc);
     const cB = mul(sub(this.lobeA.d, this.lobeB.d), kc);
-    this.lobeA.step(add(mul(aC, -0.85), cA), h);
-    this.lobeB.step(add(mul(aC, -0.85), cB), h);
-    const sag = 0.35 * Math.max(0, sway) + 0.25 * Math.max(0, sink);
-    const lobe = (s) => v(soft(s.d.x, 1.0), soft(s.d.y + sag, 2.3));
+    // 吸气时胸廓抬升，软组织滞后跟上；重心减速时由惯性回弹，不另叠循环振荡。
+    const lift = -1.9 * R * breath;
+    const drive = (s, coupling) => v(coupling.x, coupling.y + lift * s.w * s.w - aC.y);
+    this.lobeA.step(drive(this.lobeA, cA), h);
+    this.lobeB.step(drive(this.lobeB, cB), h);
+    const lobe = (s) => v(soft(s.d.x, 1.0), soft(s.d.y, 2.3));
 
     const aH = this.trk.head.push(applyXf(HEAD, P.headTop), h);
     this.hair.step(mul(aH, -0.9), h);
@@ -288,12 +290,22 @@ export class YuweiRig {
     }
 
     const lanternGlow = 1 + R * (0.028 * Math.sin(TAU * 0.19 * t) + 0.012 * Math.sin(TAU * 0.43 * t + 1.4));
+    // 同一阵穿堂风先过发梢再带动纱袖；相位在物理步计算，避免逐顶点求三角函数。
+    const gust = R * (0.72 + 0.28 * Math.sin(0.83 * t));
+    const wind = {
+      left: gust * (5.8 * Math.sin(1.55 * t) + 1.7 * Math.sin(3.3 * t)),
+      right: gust * (4.6 * Math.sin(1.55 * t - 1.1) + 1.4 * Math.sin(2.8 * t)),
+      cuffL: gust * 4.8 * Math.sin(1.55 * t - 0.68),
+      cuffR: gust * 4.1 * Math.sin(1.55 * t - 1.95),
+      fringe: gust * 2.6 * Math.sin(2.45 * t - 1.4) + soft(this.pd.rail.om * 12, 2),
+    };
     const pk = (k) => ({ pivot: piv[k], angle: this.pd[k].angle });
     this.out = {
       bones: { CHEST, FORE_CHIN, HEAD, FORE_CHOP, HAND_CHOP },
       lobeA: lobe(this.lobeA),
       lobeB: lobe(this.lobeB),
       hairTip: v(soft(this.hair.d.x, 3), soft(this.hair.d.y, 3)),
+      wind,
       gazeWarp,
       lanternGlow,
       pend: {
@@ -316,7 +328,9 @@ export function deformL0(x, y, o) {
 export function deformL1(x, y, o) {
   const p = applyXf(o.bones.HEAD, v(x, y));
   const tipW = smoothstep(260, 620, y);
-  return v(p.x + o.hairTip.x * tipW, p.y + o.hairTip.y * tipW);
+  const side = smoothstep(480, 820, x);
+  const drift = o.wind.left * (1 - side) + o.wind.right * side;
+  return v(p.x + (o.hairTip.x + drift) * tipW, p.y + (o.hairTip.y - drift * 0.28) * tipW);
 }
 
 export function deformL2(x, y, o) {
@@ -326,26 +340,35 @@ export function deformL2(x, y, o) {
   const wRail = smoothstep(690, 560, y);
   const wChest = Math.max(0, (1 - pin) * wRail);
 
-  const inNeckX = 1 - smoothstep(45, 85, Math.abs(x - 685));
-  const wHead = inNeckX * (1 - smoothstep(352, 412, y));
+  // 下颌下方先跟头部，再沿颈长过渡到锁骨，避免托腮手与呼吸重复牵拉。
+  const inNeckX = 1 - smoothstep(62, 105, Math.abs(x - 668));
+  const wHead = inNeckX * (1 - smoothstep(358, 458, y));
 
-  const inChinHand = smoothstep(690, 745, x) * (1 - smoothstep(380, 560, y));
+  const forearmX = 722 + 0.4 * (y - 334);
+  const inChinHand = (1 - smoothstep(33, 65, Math.abs(x - forearmX))) * (1 - smoothstep(490, 585, y));
   const wChin = inChinHand * (1 - wHead);
 
   const dC = sub(applyXf(o.bones.CHEST, v(x, y)), v(x, y));
   const dH = sub(applyXf(o.bones.HEAD, v(x, y)), v(x, y));
   const dF = sub(applyXf(o.bones.FORE_CHIN, v(x, y)), v(x, y));
-  const wC = Math.max(0, wChest * (1 - wHead - wChin * 0.8));
+  const wC = wChest * (1 - wHead - wChin);
 
   let dx = dC.x * wC + dH.x * wHead + dF.x * wChin;
   let dy = dC.y * wC + dH.y * wHead + dF.y * wChin;
 
-  const wA = evalLobeWeight(x, y, 650, 585, 56, 48);
-  const wB = evalLobeWeight(x, y, 778, 570, 58, 48);
-  const dPend = Math.hypot(x - 715, y - 561);
+  const free = (1 - pin) * (1 - wChin);
+  const { lobeA, lobeB, chestPendant } = YUWEI_ANCHORS;
+  const wA = free * evalLobeWeight(x, y, lobeA.x, lobeA.y, 92, 94) * 1.65;
+  const wB = free * evalLobeWeight(x, y, lobeB.x, lobeB.y, 83, 88) * 1.65;
+  const dPend = Math.hypot(x - chestPendant.x, y - chestPendant.y);
   const wPend = (1 - smoothstep(0, 38, dPend)) * 0.3;
   dx += o.lobeA.x * (wA + wPend) + o.lobeB.x * (wB + wPend);
   dy += o.lobeA.y * (wA + wPend) + o.lobeB.y * (wB + wPend);
+  // 只动外缘薄纱，避开肘部、手掌与窗框接缝。
+  const silk = (1 - pin) * wRail * smoothstep(435, 570, y);
+  const flutter = silk * ((1 - smoothstep(290, 398, x)) * o.wind.cuffL + smoothstep(875, 994, x) * o.wind.cuffR);
+  dx += flutter;
+  dy -= flutter * 0.72;
   return v(x + dx, y + dy);
 }
 
@@ -385,5 +408,7 @@ export function deformP1(x, y, o) {
   const pd = o.pend.rail;
   const tLen = Math.max(0, Math.min(1, (y - 644) / 188));
   const extra = tLen > 0.6 ? (tLen - 0.6) * 1.5 : 0;
-  return rotAbout(v(x, y), pd.pivot, pd.angle * (1 + extra));
+  const p = rotAbout(v(x, y), pd.pivot, pd.angle * (1 + extra));
+  p.x += smoothstep(768, 832, y) * o.wind.fringe;
+  return p;
 }

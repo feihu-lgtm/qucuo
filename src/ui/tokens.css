@@ -319,6 +319,11 @@
   --ink-overlay-soft: rgba(4,4,10,0.75);
   /* 设置遮罩压在首页 CG 上的夜色，与创角入口 data-dim="deep" 同一档 */
   --settings-dim: rgba(12, 11, 9, 0.72);
+  /* 开场与图鉴 CG：解码前的两侧灯位，读到画面亮部后在局部覆盖。 */
+  --light-0: 12% 36%;
+  --light-1: 88% 64%;
+  --tone-0: rgb(255 213 159 / 10%);
+  --tone-1: transparent;
   --gamble-veil: rgba(5,4,2,.55);
   --gamble-veil-deep: rgba(5,4,2,.72);
   --ink-divider: #1a1d2e;
