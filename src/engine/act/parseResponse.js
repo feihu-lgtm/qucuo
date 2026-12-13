@@ -1,18 +1,26 @@
 import { extractMvuBlock } from "../../domain/rules/prompt/mvu.js";
 import { cleanJsonString } from "../../utils/jsonClean.js";
 
-// 解析一次原始返回 → { p, mvuCommands, dealResult }；p._truncated 表示只救回了部分完整行。
+// JSON 之外的结算尾标（赌石 <deal>、书信赴约 <agenda>）：抠出标签内的 JSON 并从正文里剔除。
+// 解析不了给 null；纯解析，不做任何裁决（裁决在各自的 postCommit 处理器里按现场重算）。
+export function pullTailTag(text, tag) {
+  if (typeof text !== "string") return { value: null, text };
+  const m = text.match(new RegExp(`<${tag}>\\s*([\\s\\S]*?)\\s*<\\/${tag}>`, "i"));
+  if (!m) return { value: null, text };
+  let value = null;
+  try { value = JSON.parse(m[1].replace(/[\x00-\x1f]/g, " ").trim()); } catch (_) { value = null; }
+  return { value, text: text.replace(new RegExp(`<${tag}>[\\s\\S]*?<\\/${tag}>`, "gi"), "").trim() };
+}
+
+// 解析一次原始返回 → { p, mvuCommands, dealResult, agendaResult }；p._truncated 表示只救回了部分完整行。
 // 纯解析层：不写任何状态，结构化结果交回 act 统一提交。
 export const parseMainResponse = (rawText) => {
-  // 赌石谈价：先抠出末尾 <deal>{...}</deal> 结算标签（在 JSON 解析之前，因它是 JSON 外的尾巴），
-  // 抠完把标签从文本里剔除，剩下的照常走主叙事解析。
-  let dealResult = null;
-  let rawForParse = rawText;
-  const dealMatch = typeof rawText === "string" && rawText.match(/<deal>\s*([\s\S]*?)\s*<\/deal>/i);
-  if (dealMatch) {
-    try { dealResult = JSON.parse(dealMatch[1].replace(/[\x00-\x1f]/g, " ").trim()); } catch (_) { dealResult = null; }
-    rawForParse = rawText.replace(/<deal>[\s\S]*?<\/deal>/gi, "").trim();
-  }
+  // 结算尾标在 JSON 之外，先抠出再照常走主叙事解析
+  const deal = pullTailTag(rawText, "deal");
+  const agenda = pullTailTag(deal.text, "agenda");
+  const dealResult = deal.value;
+  const agendaResult = agenda.value;
+  const rawForParse = agenda.text;
   const { cleanText: raw, commands } = extractMvuBlock(rawForParse);
   let js = raw.replace(/```json\s*|```\s*/g, "").trim();
   const i0 = js.indexOf("{"), i1 = js.lastIndexOf("}");
@@ -56,5 +64,5 @@ export const parseMainResponse = (rawText) => {
       }
     }
   }
-  return { p: parsed, mvuCommands: commands, dealResult };
+  return { p: parsed, mvuCommands: commands, dealResult, agendaResult };
 };

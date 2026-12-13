@@ -1,5 +1,5 @@
 import { callMainOnce } from "./act/actCall.js";
-import { parseMainResponse } from "./act/parseResponse.js";
+import { parseMainResponse, pullTailTag } from "./act/parseResponse.js";
 import { step as traceStep } from "../infra/actionTrace.js";
 import { PHASE, turnMonitor } from "../infra/turnMonitor.js";
 import { evolveKnowledgeSync, runRecall } from "./act/memoryLayer.js";
@@ -212,6 +212,7 @@ async function runTurnSteps(ctx, cmd, opts) {
   let p = {};
   let mvuCommands = [];
   let dealResult = null;
+  let agendaResult = null;
   let narrativeText = "";
   let pickupExtractionFailed = false;
 
@@ -246,11 +247,12 @@ async function runTurnSteps(ctx, cmd, opts) {
       }
     }
 
-    const dealMatch = typeof rawFull === "string" && rawFull.match(/<deal>\s*([\s\S]*?)\s*<\/deal>/i);
-    if (dealMatch) {
-      try { dealResult = JSON.parse(dealMatch[1].replace(/[\x00-\x1f]/g, " ").trim()); } catch {}
-      rawFull = rawFull.replace(/<deal>[\s\S]*?<\/deal>/gi, "").trim();
-    }
+    // 结算尾标（赌石 <deal>、书信赴约 <agenda>）与单调用同一个解析口 pullTailTag
+    const dealTag = pullTailTag(rawFull, "deal");
+    const agendaTag = pullTailTag(dealTag.text, "agenda");
+    if (dealTag.value) dealResult = dealTag.value;
+    if (agendaTag.value) agendaResult = agendaTag.value;
+    rawFull = agendaTag.text;
     // V1：半句腰斩不留账——撞上限时先把正文裁回最近一个完整句尾（。！？…」），
     // 半截句子不进 convo/落账/公屏；流式已上屏部分由警告行说明。
     if (/length|max[_ ]?tokens|max[_ ]?output/i.test(mainFinishReason || "")) {
@@ -314,7 +316,7 @@ async function runTurnSteps(ctx, cmd, opts) {
         trace("AI调用", "fail", `${verdict.why}：${errText(error)}`);
         throw error;
       }
-      ({ p, mvuCommands, dealResult } = parseMainResponse(rawFull));
+      ({ p, mvuCommands, dealResult, agendaResult } = parseMainResponse(rawFull));
       normalizeDuelRequest(p, createExtractionState(ctx, deps));
       mvuCommands = filterRejectedEffects(mvuCommands, deps.intentPlan); p = filterPlanDelta(p, deps.intentPlan);
       narrativeText = (p.output || []).join("");
@@ -333,6 +335,7 @@ async function runTurnSteps(ctx, cmd, opts) {
       p = { output: p.output };
       mvuCommands = [];
       dealResult = null;
+      agendaResult = null;
     }
   }
 
@@ -463,6 +466,7 @@ async function runTurnSteps(ctx, cmd, opts) {
     p,
     mvuCommands,
     dealResult,
+    agendaResult,
     rawFull,
     narrativeText,
     pickupExtractionFailed,

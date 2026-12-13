@@ -48,7 +48,7 @@ function guestText(guests) {
   return guests.length > 6 ? `${shown}等 ${guests.length} 人` : shown;
 }
 
-function ItineraryDetail({ item, onRegards }) {
+function ItineraryDetail({ item, onRegards, onGo = null, currentDistrict = "" }) {
   const ceremony = item.source === "ceremony";
   const when = ceremony
     ? (item.startLabel ? `${item.startLabel}开办，仪程随时辰推进，去晚了可能已散席` : "")
@@ -78,6 +78,11 @@ function ItineraryDetail({ item, onRegards }) {
         {ceremony && !item.here && item.ceremonyId && onRegards && (
           <button type="button" className="itin-detail-btn" onClick={() => onRegards(item.ceremonyId)}>人不到礼到 · 托人捎礼</button>
         )}
+        {!ceremony && onGo && item.source === "rendezvous" && item.district && item.district !== currentDistrict && (item.status === "pending" || item.status === "arrived" || item.agendaOpen) && (
+          <button type="button" className="itin-detail-btn" data-gold="" onClick={() => onGo(item.district)}>
+            前往{item.district}
+          </button>
+        )}
         {!ceremony && item.npcName && item.status !== "missed" && (
           <button type="button" className="itin-detail-btn" onClick={() => openLetters(item.npcName)}>写信给{item.npcName}</button>
         )}
@@ -86,7 +91,7 @@ function ItineraryDetail({ item, onRegards }) {
   );
 }
 
-function ItineraryRow({ item, open, onToggle, onRegards }) {
+function ItineraryRow({ item, open, onToggle, onRegards, onGo, currentDistrict }) {
   return (
     <div className="itin-item" data-open={open}>
       <button type="button" className="itin-row" data-tone={item.tone} data-kind={item.kind}
@@ -101,18 +106,18 @@ function ItineraryRow({ item, open, onToggle, onRegards }) {
           {item.toneNote && <small>{item.toneNote}</small>}
         </span>
       </button>
-      {open && <ItineraryDetail item={item} onRegards={onRegards} />}
+      {open && <ItineraryDetail item={item} onRegards={onRegards} onGo={onGo} currentDistrict={currentDistrict} />}
     </div>
   );
 }
 
-function ItineraryList({ view, onRegards = null }) {
+function ItineraryList({ view, onRegards = null, onGo = null, currentDistrict = "" }) {
   const [openId, setOpenId] = useState(null);
   if (!view.all.length) return <div className="quest-empty-hint">眼下没有约下的行程。飞鸽约人、应下邀约或赶赴盛事，都会记在这里。</div>;
   return (
     <div className="itin-list" aria-label="行程">
       {view.all.map(item => (
-        <ItineraryRow key={item.id} item={item} open={openId === item.id} onRegards={onRegards}
+        <ItineraryRow key={item.id} item={item} open={openId === item.id} onRegards={onRegards} onGo={onGo} currentDistrict={currentDistrict}
           onToggle={() => setOpenId(cur => (cur === item.id ? null : item.id))} />
       ))}
     </div>

@@ -157,7 +157,7 @@ describe("书信约会", () => {
     state = apply(state, met);
     expect(state.varTree.世界.约会[0].status).toBe("met");
     expect(state.varTree.角色.鱼丽.好感度).toBeGreaterThan(40);
-    expect(met.logs[0].text).toContain("赴上了");
+    expect(met.logs[0].text).toContain("✦ 赴约·鱼丽｜雅江·熊猫谷");
     state = { ...state, time: 148 };
     const done = runRendezvous(state, { roomMap: state.roomCache });
     state = apply(state, done);

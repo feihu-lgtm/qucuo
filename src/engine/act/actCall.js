@@ -221,7 +221,11 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   // 五块全是确定性文本，经 applyDynamicInjectBudget 共享 11 号位总字数（优先级见 stageGlow.js）。
   const inject = applyDynamicInjectBudget({
     // 在场者与主角的约随契约块同列最高优先级：模型只照系统账说守约失约，不自己推断
-    pact: [buildRendezvousInjectBlock(d.varTree, pactPresentNames, d.time), buildPactInjectBlock(d.varTree, pactPresentNames, d.time)].filter(Boolean).join("\n\n"),
+    pact: [buildRendezvousInjectBlock(d.varTree, pactPresentNames, d.time, {
+      state: { room: d.room, varTree: d.varTree, char: { money: d.charMoney } }, money: d.charMoney,
+      // 本步已定情节/系统结算回合不点亮 <agenda> 尾标：那一拍结果系统已定
+      allowTag: !d.forcedEvent && !d.isSettle,
+    }), buildPactInjectBlock(d.varTree, pactPresentNames, d.time)].filter(Boolean).join("\n\n"),
     nemesis: buildNemesisInjectBlock(d.varTree, pactPresentNames),
     living: buildLivingSituationBlock(d),
     glow: buildStageGlowBlock(d),

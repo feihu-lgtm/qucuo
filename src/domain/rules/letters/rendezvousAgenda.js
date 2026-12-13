@@ -21,6 +21,7 @@ import { registerFact } from "../prompt/knowledge.js";
 import { findNpcObject } from "../npc/npcLookup.js";
 import { getDistrictAnchor, getPublicInnerRoomNames } from "../map/innerMap.js";
 import { makeItem, priceForQuality } from "../economy/equipment.js";
+import { itemFactBeat, itemFactLines } from "../prompt/itemFacts.js";
 import { RESIDENT_NPCS } from "../../data/npc/residentNpcs.js";
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 
@@ -188,8 +189,12 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
   }
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
   const ware = WARES[Math.floor(rng() * WARES.length)];
-  return { kind: "wares", label: AGENDA_KINDS.wares.label, params: { ware },
-    text: `把${pron}新收来的${ware.name}拿给你看，按七折${waresPrice(ware)}两让给你` };
+  // 价格三字段立约即定死（书信赴约闭环）：开价七折、现价跟随砍价（PR2）、底价取原价五成硬下限。
+  const buyPrice = priceForQuality(ware.category, ware.quality).buyPrice;
+  const basePrice = waresPrice(ware);
+  return { kind: "wares", label: AGENDA_KINDS.wares.label,
+    params: { ware, basePrice, currentPrice: basePrice, floorPrice: Math.max(1, Math.round(buyPrice * 0.5)) },
+    text: `把${pron}新收来的${ware.name}拿给你看，按七折${basePrice}两让给你` };
 }
 
 // ── 见面后的现场抉择 ──
@@ -199,11 +204,17 @@ const playerAt = (state, r) => state?.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
 // 看货：新收来的货（立约时定下，旧约没有就按约会 id 种子补一件），七折。
-function waresOffer(rdv) {
+export function waresOffer(rdv) {
   const ware = rdv?.agenda?.params?.ware
     || WARES[Math.floor(seededRand(Number(rdv?.arriveAt) || 0, `rdv-wares:${rdv?.npcName}`)() * WARES.length)];
   const { name, category, quality, desc } = ware;
-  return { item: stableItem({ name, category, quality, desc }, `rdv_ware_${rdv.id}`), price: waresPrice(ware) };
+  const item = stableItem({ name, category, quality, desc }, `rdv_ware_${rdv.id}`);
+  const params = rdv?.agenda?.params || {};
+  // 旧存档兜底（§6）：缺 currentPrice 按七折开价、缺 floorPrice 按原价五成
+  const basePrice = Number.isFinite(params.basePrice) ? params.basePrice : waresPrice(ware);
+  const currentPrice = Number.isFinite(params.currentPrice) ? params.currentPrice : basePrice;
+  const floorPrice = Number.isFinite(params.floorPrice) ? params.floorPrice : Math.max(1, Math.round((item.buyPrice || 1) * 0.5));
+  return { item, price: currentPrice, basePrice, currentPrice, floorPrice };
 }
 function giftPick(rdv) {
   const rng = seededRand(Number(rdv?.metAt ?? rdv?.arriveAt) || 0, `rdv-gift:${rdv?.npcName}`);
@@ -246,8 +257,30 @@ const markAgenda = (id, status, extra = {}) => (tree) => ({
 });
 const toInv = (item, extra = {}) => (inv) => [...(inv || []), { ...item, equipped: false, ...extra }];
 
+// 物件事实压成一行（拾物同一份 itemFactLines，分号连接），供本步已定情节与对话注入引用
+const itemFactInline = (item) => itemFactLines(itemFactBeat(item)).join("；");
+
+// 见面这一拍的「本步已定情节」：主回合原有的 forcedEvent 变体，只给事实与收束点，正文由说书人现写。
+// 人设、在场名册、文风规则都由主回合原有上下文负责（池档案直读、按内层房过滤的在场名册）。
+export function meetForcedEvent(state, rdv) {
+  if (!rdv?.agenda) return "";
+  const name = rdv.npcName;
+  const pron = pronOf(state, name);
+  const parts = [`${name}依信在${placeLabel(rdv.district, rdv.inner)}等到了你，这一约是要${rdv.agenda.text}。`];
+  if (rdv.agenda.kind === "wares") {
+    const offer = waresOffer(rdv);
+    const enough = (Number(state?.char?.money) || 0) >= offer.price;
+    parts.push(`东西在${pron}手上（${itemFactInline(offer.item)}），${pron}亲口报一次价，七折${offer.price}两，你身上的银两${enough ? "付得起" : "付不起"}。前信里若提过别的货色或件数，以眼前这一件为准，由${pron}顺口一句圆过去。不讲这件东西的收货来路。`);
+  }
+  if (rdv.agenda.kind === "spar") parts.push("切磋要等你在底栏应下才开打，这一段不写交手。");
+  parts.push(`${pron}当面把这件事讲明白，不卖关子；写到${pron}把话说完、等你答话为止，要不要由你下一句定，正文不写成交。`);
+  return parts.join("");
+}
+
 // 结算一次表态。返回 applyResult 结果；spar 应下另带 sparNpc 交给上层开切磋。
-export function settleAgenda(state, rdvId, choice) {
+// narrationPrompt：表态后那一拍的「本步已定情节」事实（narrateBeat 叙事先行用），outcome 记进约会条目供对话注入。
+// opts.via：button 底栏 / trade 交易叠加 / talk 言语表态。
+export function settleAgenda(state, rdvId, choice, opts = {}) {
   const scene = agendaScene(state);
   if (!scene || scene.rdv.id !== rdvId) return null;
   const { rdv, npc, agenda } = scene;
@@ -255,10 +288,13 @@ export function settleAgenda(state, rdvId, choice) {
   const pron = pronOf(state, name);
   const time = Number(state?.time) || 0;
   const charm = state?.char?.special?.魅力 ?? 5;
+  const place = placeLabel(rdv.district, rdv.inner);
   if (choice === AGENDA_CHOICES.DECLINE) {
+    const handsBack = agenda.kind === "wares" || agenda.kind === "gift";
     return {
-      changes: { varTree: markAgenda(rdv.id, "declined") },
+      changes: { varTree: markAgenda(rdv.id, "declined", { outcome: `主角推辞了「${agenda.label}」` }) },
       logs: [{ t: "sys", text: `  ✦ 推辞了${name}的「${agenda.label}」` }],
+      narrationPrompt: `你回绝了${name}「${agenda.label}」这件事，${pron}${handsBack ? "把东西收了回去" : "把话收住"}；不翻脸结仇，${agenda.kind === "wares" ? "也不再兜售第二回" : "这件事也不再提第二回"}。`,
     };
   }
   const fact = (摘要) => ({ id: `rdv_agenda_${rdv.id}`, 摘要, 标签: "赴约", 知晓者: [{ name, 途径: "亲历" }] });
@@ -272,7 +308,7 @@ export function settleAgenda(state, rdvId, choice) {
       changes: {
         inv: toInv({ id: `${id}_item`, name: itemName, category: "misc", quality: "白", desc: `${name}托你捎给${toDistrict}${to}的${item}，包得严严实实。`, errandId: id, noSell: true }),
         varTree: (prev) => {
-          const tree = markAgenda(rdv.id, "done")(prev);
+          const tree = markAgenda(rdv.id, "done", { outcome: `主角应下了把${item}捎到${toDistrict}交给${to}的差事` })(prev);
           const 世界 = { ...(tree.世界 || {}), 托付: [...(tree.世界?.托付 || []).filter((e) => e.id !== id), { id, from: name, to, toDistrict, item, itemId: `${id}_item`, reward, since: time, status: "carrying" }] };
           return registerFact({ ...tree, 世界 }, fact(`${name}托主角把${item}捎到${toDistrict}交给${to}，事成酬银${reward}两。`), time);
         },
@@ -281,6 +317,7 @@ export function settleAgenda(state, rdvId, choice) {
         { t: "sys", text: `  ✦ 接下托付：把${item}捎到${toDistrict}交给${to}` },
         { t: "item", text: `  📦 「${itemName}」已入行囊。到${toDistrict}找${to}，点${to}的「对话」即可交付，酬银${reward}两。` },
       ],
+      narrationPrompt: `你应下了${name}托付的事，要把${item}捎到${toDistrict}交给${to}，${pron}把东西交到你手上。`,
     };
   }
   if (agenda.kind === "gift") {
@@ -289,13 +326,14 @@ export function settleAgenda(state, rdvId, choice) {
     return {
       changes: {
         inv: toInv(item),
-        varTree: (prev) => registerFact(aff(2)(markAgenda(rdv.id, "done")(prev)), fact(`${name}在赴约时当面送了主角「${item.name}」。`), time),
+        varTree: (prev) => registerFact(aff(2)(markAgenda(rdv.id, "done", { outcome: `主角收下了${pron}送的「${item.name}」` })(prev)), fact(`${name}在赴约时当面送了主角「${item.name}」。`), time),
       },
       logs: [
         { t: "sys", text: `  ✦ 收下${name}所赠「${item.name}」` },
         { t: "item", text: `  🎁 「${item.name}」已入行囊。` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
+      narrationPrompt: `你收下了${name}当面送的「${item.name}」（${itemFactInline(item)}）。`,
     };
   }
   if (agenda.kind === "outing") {
@@ -305,34 +343,125 @@ export function settleAgenda(state, rdvId, choice) {
     return {
       changes: {
         time: time + 2,
-        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${where}走了一个时辰，说了好些话。`), time),
+        varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done", { outcome: `两人同去${where}走了一个时辰` })(prev)), fact(`主角赴${name}之约，同${pron}去${where}走了一个时辰，说了好些话。`), time),
       },
       logs: [
         { t: "sys", text: `  ✦ 与${name}同游${where}，耗一个时辰` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
+      narrationPrompt: `你答应与${name}同去${where}，两人在那里走了一个时辰，说了好些话。`,
     };
   }
   if (agenda.kind === "spar") {
     // 不在这里记「切磋过了」：确认框可以取消，打完由 completeSparAgenda 落账（Devin Review）
     return { logs: [{ t: "sys", text: `  ✦ 应下${name}的切磋` }], sparNpc: npc, sparAgendaId: rdv.id };
   }
-  // wares
+  // wares：按现价实扣（砍价松口后是 currentPrice）；入囊物品写 provenance 来历（买后端详读它）
   const offer = scene.offer;
   if (!offer) {
     return { changes: { varTree: markAgenda(rdv.id, "done") }, logs: [{ t: "sys", text: `  ${name}那件货已经不在了` }] };
   }
   if ((Number(state?.char?.money) || 0) < offer.price) return { logs: [{ t: "sys", text: `  银两不足${offer.price}两` }] };
+  const lore = typeof rdv.agenda?.lore === "string" ? rdv.agenda.lore : "";
+  const provenance = {
+    source: "rendezvous",
+    from: name,
+    place,
+    timeLabel: getTimeStr(time).split("·").slice(0, 2).join(""),
+    price: offer.price,
+    lore,
+  };
+  const outcomeFact = `主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」${lore ? `（${lore}）` : ""}。`;
   return {
     changes: {
       char: updateField("char", add("char.money", -offer.price)),
-      inv: toInv(offer.item),
-      varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」。`), time),
+      inv: toInv(offer.item, { provenance }),
+      varTree: (prev) => registerFact(markAgenda(rdv.id, "done", { outcome: `主角花${offer.price}两买下了「${offer.item.name}」` })(prev), fact(outcomeFact), time),
     },
     logs: [
-      { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
       { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」` },
+      { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
     ],
+    narrationPrompt: `你在${place}${opts.via === "trade" ? `从${name}的摊上` : "当面"}花${offer.price}两买下了${name}的「${offer.item.name}」，钱货两清。${lore ? `${pron}讲过它的来路：${lore}。` : ""}`,
+  };
+}
+
+// ── 言语表态：说书人在正文末尾附 <agenda>{id,choice,price,lore}</agenda>（与赌石 <deal> 同一种尾标），
+// 系统按现场重裁：编号要对上待表态的那一约，价钱不低于底价，来路只认头一回，钱不够不成交。
+// 校验不过的成交写一条纠偏，下一拍对话注入里让说书人圆回来；纠偏只活一拍。
+const LORE_MAX = 40;
+const withoutCorrection = (tree) => ({
+  ...tree, 世界: { ...(tree?.世界 || {}), 约会: listOf(tree).map((r) => {
+    if (!r?.agendaCorrection) return r;
+    const { agendaCorrection: _drop, ...rest } = r;
+    return rest;
+  }) },
+});
+const patchRdv = (id, fn) => (tree) => ({
+  ...tree, 世界: { ...(tree?.世界 || {}), 约会: listOf(tree).map((r) => (r.id === id ? fn(r) : r)) },
+});
+
+export function applyAgendaTag(state, tag) {
+  const hadCorrection = listOf(state?.varTree).some((r) => r?.agendaCorrection);
+  const clearOnly = hadCorrection ? { changes: { varTree: withoutCorrection } } : null;
+  const scene = agendaScene(state);
+  if (!tag || typeof tag !== "object" || !scene || tag.id !== scene.rdv.id) return clearOnly;
+  const { rdv, agenda, offer } = scene;
+  const name = rdv.npcName;
+  const pron = pronOf(state, name);
+  const logs = [];
+  let correction = "";
+  // 来路：头一回讲才记
+  const loreIn = typeof tag.lore === "string" ? tag.lore.trim().slice(0, LORE_MAX) : "";
+  const newLore = loreIn && !agenda.lore ? loreIn : "";
+  // 砍价：只认看货、整数、不低于底价且比现价低
+  let newPrice = 0;
+  const askPrice = Number(tag.price);
+  if (agenda.kind === "wares" && offer && Number.isInteger(askPrice) && askPrice > 0 && askPrice !== offer.price) {
+    if (askPrice >= offer.floorPrice && askPrice < offer.price) {
+      newPrice = askPrice;
+      logs.push({ t: "sys", text: `  🤝 ${name}松口：「${offer.item.name}」让到${askPrice}两` });
+    } else if (askPrice < offer.floorPrice) {
+      correction = `${pron}最低只肯让到${offer.floorPrice}两，现价仍是${offer.price}两`;
+    }
+  }
+  const touch = (tree) => {
+    let next = withoutCorrection(tree);
+    if (!newLore && !newPrice) return next;
+    next = patchRdv(rdv.id, (r) => ({
+      ...r,
+      agenda: {
+        ...r.agenda,
+        ...(newLore ? { lore: newLore } : {}),
+        ...(newPrice ? { params: { ...(r.agenda?.params || {}), currentPrice: newPrice } } : {}),
+      },
+    }))(next);
+    return next;
+  };
+  const choice = tag.choice === AGENDA_CHOICES.ACCEPT || tag.choice === AGENDA_CHOICES.DECLINE ? tag.choice : "";
+  // 切磋只在底栏应下开打；言语里的应下不算数
+  if (choice && !(agenda.kind === "spar" && choice === AGENDA_CHOICES.ACCEPT)) {
+    const settledState = { ...state, varTree: touch(state.varTree || {}) };
+    const res = settleAgenda(settledState, rdv.id, choice, { via: "talk" });
+    if (res?.changes && Object.keys(res.changes).length) {
+      const { varTree: settleTree, ...rest } = res.changes;
+      return {
+        changes: { ...rest, varTree: (prev) => (settleTree ? settleTree(touch(prev)) : touch(prev)) },
+        logs: [...logs, ...(res.logs || [])],
+      };
+    }
+    if (choice === AGENDA_CHOICES.ACCEPT) {
+      const price = newPrice || offer?.price;
+      correction = agenda.kind === "wares" && offer
+        ? `主角身上银两不够${price}两，这桩买卖没成，「${offer.item.name}」还在${pron}手上，银两一文没动`
+        : `这件事没办成，仍等主角表态`;
+      if (res?.logs) logs.push(...res.logs);
+    }
+  }
+  if (!newLore && !newPrice && !correction) return clearOnly ? { ...clearOnly, logs } : (logs.length ? { logs } : null);
+  return {
+    changes: { varTree: (prev) => (correction ? patchRdv(rdv.id, (r) => ({ ...r, agendaCorrection: correction }))(touch(prev)) : touch(prev)) },
+    ...(logs.length ? { logs } : {}),
   };
 }
 
@@ -349,7 +478,7 @@ export function completeSparAgenda(state, rdvId, outcome) {
   const pron = pronOf(state, rdv.npcName);
   const how = outcome === "win" ? "你占了上风" : outcome === "lose" ? `${pron}技高一筹` : "两人不分高下";
   return {
-    changes: { varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), { id: `rdv_agenda_${rdv.id}`, 摘要: `主角赴${rdv.npcName}之约，与${pron}切磋了一场，${how}。`, 标签: "赴约", 知晓者: [{ name: rdv.npcName, 途径: "亲历" }] }, time) },
+    changes: { varTree: (prev) => registerFact(markAgenda(rdv.id, "done", { outcome: `两人切磋了一场，${how}` })(prev), { id: `rdv_agenda_${rdv.id}`, 摘要: `主角赴${rdv.npcName}之约，与${pron}切磋了一场，${how}。`, 标签: "赴约", 知晓者: [{ name: rdv.npcName, 途径: "亲历" }] }, time) },
     logs: [],
   };
 }
@@ -386,23 +515,49 @@ export function errandDeliveryResult(state, npc) {
 
 // ── 对话注入：在场者与主角的约，照系统账说，不许自行判定失约或守约 ──
 export const RECENT_MISSED_TICKS = 48;
-export function buildRendezvousInjectBlock(varTree, presentNames = [], time = 0) {
+// ctx：{ state, money, allowTag }——state 供人称与现场，money 定付不付得起；allowTag=false（本步已定情节回合）
+// 时不点亮 <agenda> 尾标说明，那一拍的结果系统已定，说书人只管写。
+// 红绿灯：见面后待表态那几行只在约主在场且状态对得上时点亮，其余状态维持原有一句现状。
+export function buildRendezvousInjectBlock(varTree, presentNames = [], time = 0, ctx = {}) {
   const present = new Set((presentNames || []).filter(Boolean));
+  const state = ctx.state || { varTree };
+  const money = Number(ctx.money ?? state?.char?.money) || 0;
   const lines = [];
   for (const r of listOf(varTree)) {
     if (!r || r.shopKey || !present.has(r.npcName)) continue;
     const when = getTimeStr(Number(r.arriveAt) || 0).split("·").slice(0, 2).join("");
     const what = r.agenda?.text ? `，为的是${r.agenda.text}` : r.note ? `，为的是${r.note}` : "";
     const head = `${r.npcName}：约主角${when}在${placeLabel(r.district, r.inner)}相见${what}`;
-    let state = "";
-    if (r.status === "pending") state = r.answer === "decline" ? "" : "还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约";
-    else if (r.status === "arrived") state = "已到约定处等着主角，主角还在约定时限之内，不算失约";
-    else if (r.status === "met" && r.agendaStatus === "open") state = "已经见上面，这件事主角还没表态；开口就把这件事讲明白，不卖关子";
-    else if (r.status === "met") state = "这一约已经办完";
-    else if (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= RECENT_MISSED_TICKS) state = "主角真的没赴约，白等了一场，可以埋怨";
-    if (state) lines.push(`- ${head}；现状：${state}。`);
+    let state_ = "";
+    if (r.status === "pending") state_ = r.answer === "decline" ? "" : "还没到约定时辰，说起这约只能是提醒或期待，不许说主角失约";
+    else if (r.status === "arrived") state_ = "已到约定处等着主角，主角还在约定时限之内，不算失约";
+    else if (r.status === "met" && r.agendaStatus === "open") state_ = openAgendaLines(state, r, money, ctx.allowTag !== false);
+    else if (r.status === "met") state_ = `这一约已经办完${r.outcome ? `，${r.outcome}` : ""}；再提起照此说，不再兜售第二回`;
+    else if (r.status === "missed" && time - (Number(r.endedAt ?? r.leaveAt) || 0) <= RECENT_MISSED_TICKS) state_ = "主角真的没赴约，白等了一场，可以埋怨";
+    if (state_) lines.push(`- ${head}；现状：${state_}。`);
   }
   return lines.length ? `【与在场者的约（系统账，照此说，不得自行判定主角守约或失约）】\n${lines.join("\n")}` : "";
+}
+
+function openAgendaLines(state, r, money, allowTag) {
+  const pron = pronOf(state, r.npcName);
+  const kind = r.agenda?.kind;
+  const offer = kind === "wares" ? waresOffer(r) : null;
+  const parts = ["已经见上面，这件事主角还没表态。"];
+  if (offer) parts.push(`东西还在${pron}手上（${itemFactInline(offer.item)}），开价${offer.price}两，主角${money >= offer.price ? "付得起" : "付不起"}；`);
+  parts.push(`开口就把这件事讲明白，不卖关子；主角没明说要或不要之前，不写成交${r.agenda?.lore ? "" : "，也不先讲收货来路，主角问起再讲"}`);
+  if (r.agenda?.lore) parts.push(`。${pron}讲过这件东西的来路：${r.agenda.lore}，再提照此说，不许改口`);
+  if (r.agendaCorrection) parts.push(`。上一拍正文写到的事没有成：${r.agendaCorrection}；这一拍开头用一两句自然圆回来，不许当作已经成了`);
+  if (kind === "spar") parts.push("。切磋要等主角在底栏应下才开打，正文不写交手");
+  if (allowTag) {
+    const choiceRule = kind === "spar"
+      ? "主角明确推辞时 choice 写 decline，其余一律写 none"
+      : `主角明确说要、收下、应下或同去时 choice 写 accept，明确不要、推辞或改日时写 decline；只问价、问来历、凑近看、讨价还价、犹豫或话里带条件都写 none${offer && money < offer.price ? "；主角眼下付不起，choice 不许写 accept" : ""}`;
+    const priceRule = offer ? `讨价还价时按${pron}的性情决定让不让，肯让就在 price 写最后答应的整数两（最低${offer.floorPrice}两），不让写 0；` : "price 写 0；";
+    const loreRule = r.agenda?.lore ? "lore 写空串" : `主角问起来路而${pron}头一回讲时，把来路概括成不超过三十字的一句事实写进 lore，其余时候写空串`;
+    parts.push(`。正文写完后另起一行附<agenda>{"id":"${r.id}","choice":"none","price":0,"lore":""}</agenda>：${choiceRule}；${priceRule}${loreRule}。成交与否、扣钱入囊都由系统按这个标签结算，不要在 delta、items_add 或 char 里自己扣银两、加物件；标签只给系统看，玩家看不到`);
+  }
+  return parts.join("");
 }
 
 // 真失约（近两日内）的人，交谈不涨好感。

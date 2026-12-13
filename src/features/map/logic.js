@@ -1,6 +1,6 @@
 import { tryInnerMove } from "../../domain/rules/map/innerMove.js";
 import { makeItem, QUALITY } from "../../domain/rules/economy/equipment.js";
-import { getInnerRoom, hasInnerMap } from "../../domain/rules/map/innerMap.js";
+import { getDistrictAnchor, getInnerRoom, hasInnerMap } from "../../domain/rules/map/innerMap.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { detectNewFaces, markAsSeen, updateLastSeen } from "../../domain/rules/npc/npcAwareness.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
@@ -206,9 +206,11 @@ export function outerArrival(state, { direction, destName, roomMap, squares, com
   const square = readArrivalSquare(squares?.[destName], day);
   const arrivalDesc = square.desc || destNode.desc;
   const gridNpcs = [...(cached.npcs || [])];
+  // 起灶赴约闭环：到达据点标题拼当前内层房名（落点就是锚点房），玩家一眼知道自己站在哪间房里
+  const anchor = hasInnerMap(destName) ? getDistrictAnchor(destName) : null;
   const logs = [
     { t: "room", text: "" },
-    { t: "room", text: `    ${destName}` },
+    { t: "room", text: `    ${destName}${anchor ? `·${anchor}` : ""}` },
     { t: "room", text: "" },
     { t: "desc", text: `  ${arrivalDesc}` },
   ];

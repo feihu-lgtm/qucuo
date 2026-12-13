@@ -12,3 +12,12 @@ export function selectAgendaChoiceKey(state) {
   const view = selectAgendaChoice(state);
   return view ? JSON.stringify(view) : "";
 }
+
+// 交易叠加赴约货：与底栏抉择条同源，直接从 agendaScene 派生——玩家在约定处、约主在场、看货事务待表态，
+// 且正在交易的就是这位约主，才在交易栏顶行叠一件现价货（isAgendaWare 标记、不写进 NPC 真实家当、禁端详）。
+// 购买走 chooseAgenda(rdvId, "accept", "trade")，与底栏同一份 settleAgenda 账。
+export function selectAgendaWareOverlay(state, npcName) {
+  const scene = agendaScene(state);
+  if (!scene || !npcName || scene.rdv.npcName !== npcName || scene.agenda.kind !== "wares" || !scene.offer?.item) return null;
+  return { rdvId: scene.rdv.id, item: scene.offer.item, price: scene.offer.price, label: scene.agenda.label || "看货" };
+}

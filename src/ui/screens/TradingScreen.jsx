@@ -45,6 +45,9 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
   canSell = true,
   // 可选底栏内容（如镖局的护镖任务板）：嵌在交易面板内部，移动端 fixed 全屏下也可见。
   footer,
+  // 赴约看货叠加（书信赴约闭环 PR1）：{ rdvId, item, price, label }——渲染在可买区顶行，
+  // isAgendaWare 标记、不写 NPC 家当、禁端详按钮；购买走 chooseAgenda 与底栏同一份账。
+  agendaWareOverlay = null,
 }) {
   // 表里双轨（WO-27A）：■模式下货名/端详文换 inner 层——只换展示，不换身份。
   // name 是身份键（onBuy 入包、inspect 缓存键、黑市透镜比对都按表层名走），
@@ -134,6 +137,31 @@ export default function TradingScreen({ shopName, shopItems = [], playerInv, pla
 
         {/* 右侧：商店物品，可买 */}
         <div className="mobile-trading-column" style={{ flex: 1, padding: 12, overflowY: "auto" }}>
+          {/* 赴约看货叠加（书信赴约闭环 PR1）：纯显示层，不写 NPC 家当；买前禁端详——
+              名字不挂 onInspect、不渲染端详入口，倒逼对话看货。购买走 chooseAgenda 同一份账。 */}
+          {agendaWareOverlay && (
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent-dim)", marginBottom: 6 }}>赴约·{agendaWareOverlay.label}</div>
+              <div className="mobile-trading-item" style={{
+                display: "flex", justifyContent: "space-between", alignItems: "center",
+                padding: "6px 8px", marginBottom: 4, background: "rgba(255,255,255,0.04)", borderRadius: 0,
+                borderLeft: "2px solid var(--gold-bright)",
+              }}>
+                <div style={{ fontSize: "var(--fs-sm)" }}>
+                  <span style={{ color: QUALITY_COLOR[agendaWareOverlay.item.quality] || "var(--text)" }}>
+                    {pickLayerText(agendaWareOverlay.item, "name", nsfwOn)}
+                  </span>
+                  <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>{agendaWareOverlay.price}两</span>
+                </div>
+                <span className="mobile-touch-target trading-screen-2"
+                  onClick={() => (playerMoney || 0) >= agendaWareOverlay.price
+                    && onBuy({ ...agendaWareOverlay.item, isAgendaWare: true, rdvId: agendaWareOverlay.rdvId })}
+                  data-on={Boolean((playerMoney || 0) >= agendaWareOverlay.price)}
+                  title={(playerMoney || 0) >= agendaWareOverlay.price ? "买下" : "银两不足"}
+                >买下</span>
+              </div>
+            </div>
+          )}
           {carrySections && (
             <div style={{ marginBottom: displayItems.length ? 14 : 0 }}>
               <div style={{ fontSize: "var(--fs-xs)", color: "var(--accent-dim)", marginBottom: 6 }}>随身之物</div>
