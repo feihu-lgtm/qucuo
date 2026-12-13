@@ -247,6 +247,7 @@ export function devProxyOptions() {
     allowAnyHost: true,
     allowHttp: true,
     blockPrivateAddresses: false,
+    forwardSamplingHeaders: true,
     allowedOrigins: ["http://localhost:*", "http://127.0.0.1:*", "http://[::1]:*"],
     rateLimit: null,
     log: null,
@@ -302,6 +303,11 @@ export function formatLogLine(entry) {
     `${entry.bytes ?? 0}B`,
     entry.code || "",
   ].join(" ").trim();
+}
+
+function isLoopbackTarget(hostname) {
+  const host = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  return host === "localhost" || host === "::1" || /^127\.\d+\.\d+\.\d+$/.test(host);
 }
 
 // ── handler ────────────────────────────────────────────────────
@@ -391,7 +397,9 @@ export function createLlmProxyHandler(options = {}) {
       "accept-encoding": "identity",
       "user-agent": headerValue(req, "user-agent") || DEFAULT_USER_AGENT,
     };
-    for (const name of FORWARD_REQUEST_HEADERS) {
+    // 采样归属头只给本机的采样代理看：仅在显式打开（本地开发口径）且目标是本机时转发，绝不出到厂商。
+    const toLoopback = opts.forwardSamplingHeaders && isLoopbackTarget(target.hostname);
+    for (const name of toLoopback ? [...FORWARD_REQUEST_HEADERS, ...PREFLIGHT_ONLY_HEADERS] : FORWARD_REQUEST_HEADERS) {
       const value = headerValue(req, name);
       if (value != null && value !== "") forwardHeaders[name] = value;
     }

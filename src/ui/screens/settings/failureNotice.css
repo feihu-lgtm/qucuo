@@ -45,6 +45,17 @@
   animation: motion-fade 260ms ease-out 200ms both;
 }
 .failure-notice-steps li + li { margin-top: 2px; }
+.failure-notice-vendor {
+  margin: 6px 0 0;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border);
+  color: var(--text-dim);
+  font-size: var(--fs-2xs);
+  overflow-wrap: anywhere;
+  animation: motion-fade 260ms ease-out 240ms both;
+}
+.failure-notice-vendor > span { margin-right: 6px; color: var(--text-sub, var(--text-dim)); letter-spacing: 1px; }
+.failure-notice[data-compact] .failure-notice-vendor { display: none; }
 .failure-notice[data-compact] { padding: 6px 10px 6px 12px; }
 .failure-notice[data-compact] .failure-notice-steps { display: none; }
 

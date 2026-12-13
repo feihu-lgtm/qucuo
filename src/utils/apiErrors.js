@@ -116,6 +116,13 @@ function connectionError(err, apiKey) {
   if (err?.code === "headers") return result("请求头", "请求头含不支持的字符", "检查密钥字符，或联系站点维护者", "parameter");
   const proxy = proxyErrorInfo(err);
   if (proxy) return result("代理", proxy.title, proxy.fix, proxy.kind);
+  if (err?.localTarget) {
+    const who = err.localTarget === "local" ? "局域网模型服务" : "本机模型服务";
+    if (status === 401 || status === 403) return result(String(status), `${who}没有放行`, "按下方说明放行这个网页", "auth");
+    if (err?.code === "network" || err instanceof TypeError || /Failed to fetch|NetworkError|ERR_/i.test(msg)) {
+      return result("网络", `没连上${who}`, "确认服务开着，并允许网页来连", "network");
+    }
+  }
   if (err?.code === "html" || /网页而不是数据|text\/html|<!DOCTYPE|<html/i.test(msg)) {
     return result("HTML", "地址填成了网页", "检查接口地址", "endpoint");
   }
@@ -138,19 +145,73 @@ function connectionError(err, apiKey) {
   return result("错误", msg.slice(0, 80) || "请求失败", "检查网络和接口配置", "unknown");
 }
 
+// 页面是不是开在玩家自己电脑上（本地运行）：那时请求由本地开发代理代发，没有跨域和本地网络权限这两道关。
+function pageInfo() {
+  const loc = typeof window !== "undefined" ? window.location : null;
+  const origin = loc?.origin && loc.origin !== "null" ? loc.origin : "";
+  const host = String(loc?.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  return { origin, localPage: !origin || host === "localhost" || host === "::1" || /^127\./.test(host) };
+}
+
+// 目标是玩家自己的模型服务（本机或局域网，传输层记在 err.localTarget）时的说明：
+// 这类失败和服务商账号无关，要么服务没开，要么浏览器或服务本身还没放行这个网页。
+// magpie 的拒绝原话自带去处，认出来就照它的设置页说。
+function localNotice(err, code, vendor, n) {
+  const { origin, localPage } = pageInfo();
+  const who = err.localTarget === "local" ? "局域网里那台机器上的模型服务" : "你电脑上的模型服务";
+  const site = origin || "这个网页的网址";
+  const allowSite = `在模型服务的设置里允许 ${site} 来连：Ollama 是设好环境变量 OLLAMA_ORIGINS 后重启它，LM Studio 是打开服务器设置里的 CORS 开关，magpie 是在「设置 › 网络与共享 › 网页」里添加`;
+  if (/doesn.?t answer the web page/i.test(vendor)) {
+    return n("magpie 还没允许这个网页连它",
+      "请求已经送到了 magpie。为了安全，它只回应自己名单里的网页，把这个网页加进去就好。",
+      [`打开 magpie，在「设置 › 网络与共享 › 网页」里加上 ${site}`,
+        "在 magpie 的「网关」页新建一把网关密钥，填到上面的 API Key。网页来连 magpie 时，密钥不能随便填",
+        "回到这里，再点一次「自动检测」"]);
+  }
+  // 原话里「gateway key: …」会被传输层的密钥脱敏截掉一截，只认 magpie 与 gateway 两个词。
+  if (/magpie/i.test(vendor) && /gateway/i.test(vendor)) {
+    return n("magpie 还需要一把网关密钥",
+      "这个网页已经在 magpie 的名单里了，只差一把它认的网关密钥。",
+      ["在 magpie 的「网关」页新建一把网关密钥", "把它填到上面的 API Key，再点一次「自动检测」"]);
+  }
+  if (code === "401" || code === "403") {
+    return n(`${who}没有放行这次请求（${code}）`,
+      `请求已经送到了${who}，是它那边没有放行。这和服务商账号没有关系，多半是它还没允许网页来连，或者要用它自己的一把密钥。`,
+      [!localPage && allowSite, "如果它设了访问密钥，把那把密钥填到上面的 API Key", vendor && "下面附着它的原话，可以照着找对应的设置"]);
+  }
+  if (code === "网络") {
+    if (localPage) {
+      return n(`没有连上${who}`,
+        "请求没有得到回应，多半是模型服务还没开，或者上面填的地址、端口和它不一样。",
+        ["先确认模型服务正开着", "核对上面的地址和端口，和模型服务里显示的一致"]);
+    }
+    return n(`这个网页还没能连上${who}`,
+      `网页去连${who}，要先过两道关：浏览器的许可，和模型服务自己的允许。有一道没过，请求就会停在半路。`,
+      ["先确认模型服务正开着，上面填的地址和端口也和它一致",
+        "点「自动检测」时，浏览器可能会问要不要允许访问本地网络，请选允许。以前点过拒绝的话，可以在地址栏左边的网站设置里改回允许",
+        allowSite,
+        "有些小工具完全不支持网页来连，遇到这种情况，可以换一个支持的工具"]);
+  }
+  return null;
+}
+
 // 设置页检测 / 测试失败时的完整说明：在 connectionError 的一行摘要之外，补上「为什么」和「怎么办」。
 // opts.provider：{ label, corsProxyRequired, id }，用来给跨域、限流这类与厂商有关的情形补一句针对性的话；
 // opts.proxied：这次请求是否经过了 CORS 代理。文字只说事实与操作，不替玩家猜处境。
 export function failureNotice(err, { apiKey = "", provider = null, proxied = false } = {}) {
   const c = connectionError(err, apiKey);
   const msg = redactErrorValue(err?.message || err, apiKey);
-  const vendor = redactErrorValue(err?.vendorMessage || "", apiKey).replace(/\s+/g, " ").trim().slice(0, 120);
+  const vendor = redactErrorValue(err?.vendorMessage || "", apiKey).replace(/\s+/g, " ").trim().slice(0, 200);
   const status = Number(err?.httpStatus) || Number(msg.match(/\bHTTP\s+(\d{3})\b/i)?.[1]) || null;
   const name = provider?.label || "服务商";
   const n = (title, why, steps) => ({ code: c.code, kind: c.kind, title, why, steps: steps.filter(Boolean), vendor });
   const proxy = proxyErrorInfo(err);
   // 代理说明的 hint 已含处理办法，不再另列步骤，免得同一句话说两遍
   if (proxy) return n(proxy.title, proxy.hint, []);
+  if (err?.localTarget) {
+    const local = localNotice(err, c.code, vendor, n);
+    if (local) return local;
+  }
   switch (c.code) {
     case "请求头":
       return n("请求还没发出：请求头里有浏览器不认的字符",
@@ -259,6 +320,15 @@ function classifyRaw(err, options = {}) {
   const proxy = proxyErrorInfo(err);
   if (proxy) return { kind: proxy.kind, icon: "🧱", title: proxy.title, detail: msg, hint: proxy.hint, retryable: proxy.retryable };
   const status = httpStatusOf(err);
+  if (err?.localTarget) {
+    const who = err.localTarget === "local" ? "局域网里的模型服务" : "你电脑上的模型服务";
+    if (status === 401 || status === 403) {
+      return { kind: "auth", icon: "🔑", title: `${who}没有放行（HTTP ${status}）`, detail: msg, hint: `请求已经送到了${who}，是它没有放行，和服务商账号无关。到设置里点一次「自动检测」，会看到该改哪个设置。`, retryable: false };
+    }
+    if (code === "network" || has("Failed to fetch", "NetworkError", "网络请求失败", "ERR_")) {
+      return { kind: "network", icon: "🔌", title: `连不上${who}`, detail: msg, hint: "先确认模型服务正开着。再到设置里点一次「自动检测」，按提示允许浏览器访问本地网络，并在模型服务里允许这个网页来连。", retryable: true };
+    }
+  }
   if (status && status >= 400 && status < 500 && status !== 401 && status !== 403 && QUOTA_TEXT.test(msg) && !RATE_TEXT.test(msg)) {
     return { kind: "quota", icon: "💳", title: `接口额度已尽（HTTP ${status}）`, detail: msg, hint: "账户余额或预算用完了，重试也不会好。去服务商充值/提额，或在设置里换个账号。", retryable: false };
   }
