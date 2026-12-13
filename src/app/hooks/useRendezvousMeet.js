@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { gameStore } from "../../store/gameStore.js";
 import { setPendingRdvMeets, useSessionUi } from "../../store/sessionUiStore.js";
 import { agendaScene } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { partingScene } from "../../domain/rules/letters/rendezvousParting.js";
 
 export function rdvMeetStillOpen(state, rdvId) {
   return agendaScene(state)?.rdv?.id === rdvId;
@@ -17,8 +18,11 @@ export function useRendezvousMeet({ act, dispatch }) {
     const [beat, ...rest] = pending;
     setPendingRdvMeets(rest);
     dispatch("rdvMeet", () => {
-      if (!beat?.forcedEvent || !rdvMeetStillOpen(gameStore.getState(), beat.rdvId)) return undefined;
-      return act(`赴约 ${beat.npcName}`, [], { forcedEvent: beat.forcedEvent, forcedEventNpc: beat.npcName, keepUndo: true });
+      const state = gameStore.getState();
+      // 辞行戏：仍在辞行、玩家仍在约定处才写；见面戏照旧
+      const open = beat?.kind === "parting" ? partingScene(state)?.rdv?.id === beat.rdvId : rdvMeetStillOpen(state, beat?.rdvId);
+      if (!beat?.forcedEvent || !open) return undefined;
+      return act(beat.kind === "parting" ? `${beat.npcName}辞行` : `赴约 ${beat.npcName}`, [], { forcedEvent: beat.forcedEvent, forcedEventNpc: beat.npcName, keepUndo: true });
     });
   }, [pending, act, dispatch]);
 }

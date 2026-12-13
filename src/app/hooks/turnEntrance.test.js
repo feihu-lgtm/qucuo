@@ -9,7 +9,7 @@ useScreenHandlers: "handleNpcLook handleNpcTalk handleNpcGift handleInviteCompan
   usePlayerActionHandlers: "handleComfort handleSwitchCompanion handleResolveTrauma enterSeaOfMind leaveSeaOfMind handleCompanionEquip",
   usePigeonHandlers: "pigeonDelayShichen applyPigeonResult sendPigeonLetter buyPigeon handleCollectPigeons handlePostSend claimLetterGift resolveLetterAction markLettersRead sendRendezvous answerInvite",
   useCardImportHandlers: "handleImportNpcs handleImportPlayer handleImportWorld handleCreateCharacter handleOpeningFinish handleBodyProfileChange",
-  useDuel: "handleNpcDuel confirmDuel cancelDuel duelFinishHandler resetDuel chooseCrime chooseAgenda",
+  useDuel: "handleNpcDuel confirmDuel cancelDuel duelFinishHandler resetDuel chooseCrime chooseAgenda chooseParting",
   useQuestPanel: "forceAdvanceQuest triggerQuestFromPanel triggerQuestChoice savePersuasionProgress finishPersuasion playOpening",
 };
 const nonMutating = new Set(["pigeonDelayShichen", "handleOpeningFinish"]);

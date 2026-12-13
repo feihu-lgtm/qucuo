@@ -119,7 +119,8 @@ describe("驻守白栖雪赴约", () => {
     expect(ended.varTree.角色?.雪豹?.收到的礼).toBeUndefined(); // 随从副本不进散场寄存
   });
   it("驻场者赴约到期：仍按原样解钉留在原地（按 rendezvousId 认，不误删同名别人）", () => {
-    const rdv = { id: "rz", npcName: "鱼丽", district: "鱼定村", inner: "灶房", sentAt: 0, arriveAt: 10, leaveAt: 34, status: "met", metAt: 10 };
+    // 已在底栏点过「告别」（farewell）：到期直接散场，不再转辞行
+    const rdv = { id: "rz", npcName: "鱼丽", district: "鱼定村", inner: "灶房", sentAt: 0, arriveAt: 10, leaveAt: 34, status: "met", metAt: 10, farewell: true };
     const pinned = { name: "鱼丽", id: "npc_yuli", rendezvousId: "rz", pursuitInnerRoom: "灶房", innerRoom: "灶房" };
     const other = { name: "鱼丽", id: "npc_yuli_2" }; // 同名但不是这一约放上去的
     const s = { time: 34, room: { name: "鱼定村", npcs: [pinned, other] }, innerRoomName: "灶房", companionState: {}, varTree: { 世界: { 约会: [rdv] }, 角色: {} } };

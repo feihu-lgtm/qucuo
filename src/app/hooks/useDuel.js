@@ -27,6 +27,7 @@ import { setActivePersuasion, setInputCapsule } from "../../store/sessionUiStore
 import { narrateCrimeInBackground } from "./crimeNarration.js";
 import { narrateBeat } from "./narrativeBeat.js";
 import { agendaButtons, agendaScene, completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { FAREWELL, LINGER_OPTIONS, settleParting } from "../../domain/rules/letters/rendezvousParting.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
 export function consumeDuelRequest(result, {
@@ -484,10 +485,28 @@ export function useDuel({
     });
   }, { feature: "rendezvous.agenda" }), [act, addLog, handleNpcDuel, captureUndo, duelPending]);
 
+  // 赴约辞行的表态：告别 / 再留一会（选时长）。与事务表态同走叙事先行通道 narrateBeat：
+  // 预裁 → 主回合写这一拍 → 按最新现场重裁 → 成功才落账；AI 失败零落账，辞行条仍在。
+  const chooseParting = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
+    if (duelPending) return;
+    const first = settleParting(gameStore.getState(), rdvId, choice);
+    if (!first) return;
+    const npcName = gameStore.getState().varTree?.世界?.约会?.find((r) => r.id === rdvId)?.npcName || "对方";
+    const cmd = choice === FAREWELL ? `与${npcName}告别` : `留${npcName}再待${LINGER_OPTIONS.find((o) => o.key === choice)?.label || "一会儿"}`;
+    narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => settleParting(gameStore.getState(), rdvId, choice) || { changes: {}, logs: [] },
+      narrate: (pre) => act(cmd, [], { forcedEvent: pre.narrationPrompt, forcedEventNpc: npcName, keepUndo: true }),
+      failText: `  这一拍没能写成，${npcName}还在等你回话。`,
+      notYetText: "  人已经不在约定处，或这一约已经散了。",
+    });
+  }, { feature: "rendezvous.parting" }), [act, addLog, captureUndo, duelPending]);
+
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
     setPendingQuestBranch(null);
   }, { feature: "duel.reset" }), [setDuelingNpc, setPendingQuestBranch]);
 
-  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime, chooseAgenda };
+  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime, chooseAgenda, chooseParting };
 }

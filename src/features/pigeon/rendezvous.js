@@ -18,6 +18,7 @@ import { pigeonDelayShichen } from "./logic.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
 import { meetForcedEvent, waresOffer } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { PARTING_STATUS, partingForcedEvent, shouldStartParting } from "../../domain/rules/letters/rendezvousParting.js";
 
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
@@ -347,6 +348,14 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       continue;
     }
     if (r.shopKey) continue;
+    // 辞行中：人一直在，等你点告别或再留；你自己走开，人随之散场（不另报，不是你看见的事）
+    if (r.status === PARTING_STATUS) {
+      if (playerAt(state, r)) { ensurePinned(r); continue; }
+      releaseAt(r);
+      updates.set(r.id, { status: "done", endedAt: time });
+      repin(r.npcName);
+      continue;
+    }
     // 等候期内若跨子夜重刷丢了钉点，自愈补钉
     if ((r.status === "arrived" || r.status === "met") && time < r.leaveAt) ensurePinned(r);
     // arrived 也先判截止：到了截止时刻才踩进约定处，按失约结（落到下方过期分支）
@@ -354,6 +363,12 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       updates.set(r.id, { status: "met", metAt: time, ...metPatch(r) });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
       logs.push(...metLogs(r));
+      continue;
+    }
+    // 约好的这一日到了时候、人还陪在你身边：不一声不吭散场，转入辞行，由说书人写对方委婉开口告别
+    if (time >= r.leaveAt && shouldStartParting(state, r)) {
+      updates.set(r.id, { status: PARTING_STATUS, partingAt: time });
+      meetBeats.push({ rdvId: r.id, npcName: r.npcName, kind: "parting", forcedEvent: partingForcedEvent(state, r) });
       continue;
     }
     if ((r.status === "arrived" || r.status === "met") && time >= r.leaveAt) {
