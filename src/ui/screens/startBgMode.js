@@ -3,6 +3,9 @@
 //   · classic：元朵朵花池清雅版（默认，start-bg.png，上面叠 YuanDuoduoLiveStage 动态层）
 //   · sensual：元朵朵花池另一版静态首图（start-bg-sensual.png）
 //   · yuwei：余味酒楼夜窗（静态底图 start-rig-yuwei/yuwei-fallback.png，上面叠 YuweiTavernLiveStage 动态层）
+//   · duoduoRain：雨中朵朵（静态底图 start-rig-duoduo-rain/duoduo-rain-fallback.webp，上面叠 DuoduoRainLiveStage 动态层）
+// 每次打开游戏（整页加载）由 main.jsx 调 randomizeStartBgModeOnLaunch 在开放的画面里随机挑一张写进存档，
+// 同一次访问里固定不变；首页与创角、设置页照旧从存档读，「切换」按钮仍可手动换。
 // 存 localStorage `qucuo.startBgMode`，沿用旧键与旧值：旧档里的 classic / sensual 照常读回，
 // 不认识的值（含更早版本写坏的值）一律退回默认 classic。
 // 读写全部 try/catch 兜底：SSR 没有 window、无痕模式或配额满时静默退回默认值，不打断首页。
@@ -11,19 +14,20 @@ import { useCallback, useState } from "react";
 
 export const START_BG_MODE_KEY = "qucuo.startBgMode";
 // 数组顺序就是「切换」按钮的循环顺序
-export const START_BG_MODES = Object.freeze(["classic", "sensual", "yuwei"]);
+export const START_BG_MODES = Object.freeze(["classic", "sensual", "yuwei", "duoduoRain"]);
 // 开局浴池两张首图（classic 元朵朵花池清雅版 + 动态层、sensual 花池另一版）暂时下线（2026-12 小狐狸钦定）：
 // 图、动态层与代码都留在仓库，只是不开启；改回 true 即恢复三态循环。
 export const BATH_CG_ENABLED = false;
 // 点「开始游戏」后的全屏开场动画（StartIntro：元朵朵花池花瓣原片）同批暂时下线：组件与视频留着，改回 true 即恢复
 export const START_INTRO_ENABLED = false;
-// 眼下开放的画面：浴池两张关着时只剩余味夜窗，「切换」按钮随之不显示
-export const ENABLED_START_BG_MODES = Object.freeze(BATH_CG_ENABLED ? START_BG_MODES : ["yuwei"]);
+// 眼下开放的画面：浴池两张关着时是余味夜窗与雨中朵朵二选一（开局随机），「切换」按钮在两者间往返
+export const ENABLED_START_BG_MODES = Object.freeze(BATH_CG_ENABLED ? START_BG_MODES : ["yuwei", "duoduoRain"]);
 export const DEFAULT_START_BG_MODE = ENABLED_START_BG_MODES[0];
 const FILE = Object.freeze({
   classic: "start-bg.png",
   sensual: "start-bg-sensual.png",
   yuwei: "start-rig-yuwei/yuwei-fallback.png",
+  duoduoRain: "start-rig-duoduo-rain/duoduo-rain-fallback.webp",
 });
 const BASE = (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.BASE_URL) || "/";
 
@@ -63,6 +67,26 @@ export function startBgUrl(mode, base = BASE) {
 
 // 背景层的内联背景图（读 BASE_URL 的只能放在 JS 里；外观在 screens.css）
 export const startBgStyle = (mode, base = BASE) => ({ backgroundImage: `url('${startBgUrl(mode, base)}')` });
+
+// 开局随机：在开放的画面里等概率挑一张（rand 可注入，测试用）
+export function pickLaunchStartBgMode(rand = Math.random) {
+  const list = ENABLED_START_BG_MODES;
+  const r = Number(rand());
+  const i = Number.isFinite(r) ? Math.min(list.length - 1, Math.max(0, Math.floor(r * list.length))) : 0;
+  return list[i];
+}
+
+let launchPicked = false;
+/** 整页加载时调一次：随机挑一张写进存档（写失败也照样返回挑中的那张）；同一次访问里重复调用不再重挑 */
+export function randomizeStartBgModeOnLaunch(rand = Math.random) {
+  if (launchPicked) return readStartBgMode();
+  launchPicked = true;
+  const mode = pickLaunchStartBgMode(rand);
+  writeStartBgMode(mode);
+  return mode;
+}
+/** 仅供测试：把“本次访问已挑过”复位 */
+export function resetLaunchPickForTests() { launchPicked = false; }
 
 // 首页用：当前模式 + 选定某一态（同时写回 localStorage；写失败也照样切，只是不记住）+ 循环到下一态
 export function useStartBgMode() {

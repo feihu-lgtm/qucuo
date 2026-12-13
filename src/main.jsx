@@ -11,6 +11,10 @@ import React, { lazy, Suspense, useEffect, useState, useRef, useTransition } fro
 import { createRoot } from "react-dom/client";
 import { prefersReducedMotion } from "./utils/viewport.js";
 import StartScreen from "./ui/screens/StartScreen.jsx";
+import { randomizeStartBgModeOnLaunch } from "./ui/screens/startBgMode.js";
+
+// 每次打开游戏：首页画面在余味夜窗与雨中朵朵之间随机二选一（写进存档，首页、创角、设置页都读同一张）
+randomizeStartBgModeOnLaunch();
 import { BOOT_VEIL_MS, centerReach, loadSettingsPanel, START_LEAVE_MS, transitionDelay, waitMs } from "./ui/screens/settingsTransition.js";
 import ErrorBoundary from "./ui/components/ErrorBoundary.jsx";
 import { loadAutoSave, init as initSaves } from "./infra/saves.js";
