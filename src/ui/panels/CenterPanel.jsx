@@ -1,4 +1,6 @@
 import "./centerViewBar.css";
+import "./center/buildingTravelClose.css";
+import { useCloseBuildingOnTravel } from "./center/useCloseBuildingOnTravel.js";
 import { CenterViewTabs } from "./center/CenterHeaderBar.jsx";
 // 中栏（江湖）——三栏布局的正中一栏，游戏的主视野。
 import IntentConfirmBar from "../components/IntentConfirmBar.jsx";
@@ -127,6 +129,13 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
   // 地宫共屏：地宫屏只占顶部态势卡，主聊天框（正文流 + 底部输入栏）照常显示——地宫里的事全落进正文。
   const dungeonCohab = activeBuilding?.type === BUILDING_TYPE.DUNGEON && !tradingShop;
   const hideNarrative = Boolean((activeBuilding || tradingShop) && !buildingPanelMinimized && !dungeonCohab);
+  // 换了据点：主栏还开着的建筑/摊位面板播完消失动画后自动关掉（地宫共屏除外）
+  const travelClosing = useCloseBuildingOnTravel({
+    panelKey: (activeBuilding || tradingShop) ? getBuildingInstanceKey(activeBuilding, tradingShop) : null,
+    roomName: room?.name || "",
+    exempt: activeBuilding?.type === BUILDING_TYPE.DUNGEON,
+    onClose: () => { setActiveBuilding(null); setTradingShop(null); },
+  });
   const feedHidden = hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory";
   const feedAsideMode = useTakeoverMode("FeedAside");
   const FeedAside = !feedHidden && feedAsideMode ? feedAsideMode.FeedAside : null;
@@ -247,7 +256,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       {(activeBuilding || tradingShop) && (
         <div
           key={getBuildingInstanceKey(activeBuilding, tradingShop)}
-          className={`mobile-building-root${gambleStoneMinimized ? " mobile-building-minimized-root" : ""}${buildingPanelMinimized ? " mobile-building-hidden" : ""}`}
+          className={`mobile-building-root${gambleStoneMinimized ? " mobile-building-minimized-root" : ""}${buildingPanelMinimized ? " mobile-building-hidden" : ""}${travelClosing ? " building-travel-closing" : ""}`}
           data-cohab={dungeonCohab ? "dungeon" : undefined}
           style={{
             // 地宫共屏：态势卡按内容高度、封顶半屏（样式见 dungeonCohab.css），下方让给正文流
