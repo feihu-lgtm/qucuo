@@ -18,6 +18,7 @@ import { choiceDisplayLabel } from "../../domain/rules/quests/immersionText.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { currentTurnContext } from "./useUndo.js";
 import { tidyProse } from "../../domain/rules/log/tidyProse.js";
+import { questChoiceBridge, questSceneBridge } from "../../domain/rules/quests/sceneBridge.js";
 
 function recordPersuasionTranscript({ addLog, setConvo }, active, result) {
   const turns = Array.isArray(result?.turns) ? result.turns.filter((t) => t && t.text) : [];
@@ -225,7 +226,7 @@ export async function resolveQuestChoice({
 
   const choiceAdvanced = await narratePanelStage({ act, addLog, captureUndo, forceAdvanceQuest, isCancelled }, {
     quest, stage, flag: choice.flag, choice,
-    forcedEvent: `${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choiceDisplayLabel(choice)}）`,
+    forcedEvent: `${questChoiceBridge(quest, gameStore.getState(), stage)}${stage.description}${choice.narration ? `（情节要点：${choice.narration}）` : ""}（玩家的选择：${choiceDisplayLabel(choice)}）`,
     recipient: choice.deliverTo || stage.deliver?.to || quest.giver,
   });
   if (isCancelled() || !choiceAdvanced) return;
@@ -254,7 +255,7 @@ export function preBattlePrompt(quest, stage, choice) {
 
 export const PRE_BATTLE_RULES = "只写到冲突一触即发即止：不写任何招式交锋、伤势与胜负结果，不替任务下结论。";
 
-export function preBattleMessages(quest, stage, choice) {
+export function preBattleMessages(quest, stage, choice, bridge = "") {
   const sys = [
     "你是曲措乡的说书人，替一场即将开打的冲突写开战前的过场。",
     `一段，一百二十字以内，白话古文的说书人口吻，玩家一律写「你」，其余人名照抄，句子完整、每个动作都有主语，不用冒号破折号；凡人物开口一律用直角引号「」直接包住原话，禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。${PRE_BATTLE_RULES}`,
@@ -262,11 +263,12 @@ export function preBattleMessages(quest, stage, choice) {
   ].join("\n");
   const user = [
     `事由：${quest?.title || "江湖事"}。${stage?.description || ""}`,
+    bridge,
     `玩家的选择：${choiceDisplayLabel(choice)}。`,
     `对手：${choice?.combatNpc?.name || "对手"}。`,
     `过场要写：${preBattlePrompt(quest, stage, choice)}`,
     `约束：${PRE_BATTLE_RULES}`,
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   return { sys, user };
 }
 
@@ -278,7 +280,7 @@ export function preBattleFallback(choice) {
 // 返回 "narrated" | "fallback" | "cancelled"；"cancelled" 时调用方不得开打
 export async function narratePreBattle({ addLog, ask = askStoryteller, canAsk = hasApiKey, isCancelled = () => false }, quest, stage, choice) {
   if (canAsk()) {
-    const { sys, user } = preBattleMessages(quest, stage, choice);
+    const { sys, user } = preBattleMessages(quest, stage, choice, questChoiceBridge(quest, gameStore.getState(), stage));
     let text = null;
     try { text = await ask(sys, user, { callLabel: "战前过场", maxTokens: 600, warmth: 0.2 }); } catch { text = null; }
     if (isCancelled()) return "cancelled";
@@ -321,7 +323,8 @@ export async function narrateLocalStage({ act, addLog, captureUndo }, quest, cho
               && Object.keys(playLocalQuestStage(current, quest, choice?.label).changes || {}).length > 0;
           },
         },
-        forcedEvent: choice ? `${pre.narrationPrompt}（玩家的选择：${choiceDisplayLabel(choice)}）` : pre.narrationPrompt,
+        // 衔接：本地任务同样先接住上一幕（段间）或本幕开场（段内抉择）
+        forcedEvent: `${choice ? questChoiceBridge(quest, gameStore.getState(), stage) : questSceneBridge(quest, gameStore.getState(), stage)}${choice ? `${pre.narrationPrompt}（玩家的选择：${choiceDisplayLabel(choice)}）` : pre.narrationPrompt}`,
         forcedEventNpc: (choice?.deliverTo || delivery?.to) || quest.giver,
         forceAction: true,
         keepUndo: true,
@@ -388,9 +391,10 @@ export async function execQuestTrigger({ act, apiCfg, addLog, captureUndo, force
         quest, stage, flag: targetFlag,
         // forcedEvent 必须带上 stage.description——交付戏的主体（巴桑讲税赋
         // 旧事）就在阶段描写里，只写"亲手交给"会把故事主体弄丢。
-        forcedEvent: atRecipient
+        // 衔接：这一段开头先接住上一段（docs/任务设计原则.md·衔接）
+        forcedEvent: `${questSceneBridge(quest, stateNow, stage)}${atRecipient
           ? `${stage.description}（玩家亲手把「${delivery.item}」交给${delivery.to}）`
-          : stage.description,
+          : stage.description}`,
         recipient: delivery?.to || quest.giver,
       },
     );

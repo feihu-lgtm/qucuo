@@ -44,6 +44,7 @@ import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
 import { centerReach, SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/screens/settingsTransition.js";
+import { useQuestSceneOpening } from "./app/hooks/useQuestSceneOpening.js";
 const ApiSetupStep = lazy(() => import("./ui/screens/ApiSetupStep.jsx"));
 
 export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings = false, onReturnToStart } = {}) {
@@ -200,6 +201,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // addLog 已上移到 app/runtime/gameRuntime.js（模块级）；本地别名只喂给老 hook 签名
   const addLog = runtimeAddLog;
   const commandScheduler = useCommandScheduler({ addLog, setQueueCount });
+  // 进门开场：走进任务锚定的地方先写一段开场戏，再亮抉择（docs/任务设计原则.md·衔接）
+  useQuestSceneOpening({ entries: ui.availableQuestsHere, addLog });
   const {
     dispatch: dispatchCommand, clearQueue: clearCommandQueue,
     clearRouteQueue, setPhase: setCommandPhase, scheduler: coreScheduler,

@@ -27,6 +27,7 @@ import { ticketPromptFor, withTicketMark } from "../../domain/rules/npc/intimate
 import { isIntimateInput } from "../../domain/rules/prompt/inputIntent.js";
 import { isMobileViewport } from "../../utils/viewport.js";
 import { redactSecrets } from "../../utils/apiErrors.js";
+import { needsOpening } from "../../domain/rules/quests/sceneBridge.js";
 
 const AVATAR_GENDER_DEFAULT = "__gender_default__";
 
@@ -140,7 +141,7 @@ export function useGameUi({
       const prog = questProgress[quest.id];
       if (quest.localOnly) {
         const stage = getLocalQuestStage(quest, { room, innerRoomName, char, inv, flags, questProgress, varTree });
-        if (stage) result.push({ quest, stage, isNewlyGiven: !prog });
+        if (stage) result.push({ quest, stage, isNewlyGiven: !prog, awaitingOpening: needsOpening({ varTree }, quest, stage) });
         continue;
       }
       if (prog?.status === "locked_by_exclusive" || prog?.status === "completed" || prog?.status === "failed") continue;
@@ -169,7 +170,8 @@ export function useGameUi({
           : isAtQuestPlace(stage.at, room.name, innerRoomName)
             || !!(deliverNpc && isVisibleInInnerRoom(room.name, innerRoomName, deliverNpc));
       if (!here) continue;
-      result.push({ quest, stage, isNewlyGiven });
+      // 进门开场还没写过的段：先由 useQuestSceneOpening 写开场，抉择按钮等开场落地再亮
+      result.push({ quest, stage, isNewlyGiven, awaitingOpening: needsOpening({ varTree }, quest, stage) });
     }
     return result;
   }, [room, questProgress, flags, char, inv, innerRoomName, varTree]);

@@ -138,10 +138,10 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
       {/* 路遇可行之事：底栏一行，紧贴其他抉择（原在中栏顶上，正文末尾还重印一遍） */}
       <RoadEventBar onChoose={(label) => turn.act(label)} />
 
-      {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length) && (
+      {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length && !e.awaitingOpening) && (
         <div className="footer-action-bar">
           <span className="footer-progress-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>此处可推进</span>
-          {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length).map(entry => (
+          {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length && !e.awaitingOpening).map(entry => (
             <span
               key={entry.quest.id}
               onClick={() => questPanel.triggerQuestFromPanel(entry)}
@@ -154,10 +154,11 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         </div>
       )}
 
-      {availableQuestsHere.some(e => e.stage.choices?.length) && (
+      {/* 进门开场还在写的段不亮抉择：先看见屋里的情形，再决定怎么做 */}
+      {availableQuestsHere.some(e => e.stage.choices?.length && !e.awaitingOpening) && (
         <div className="footer-action-bar">
           <span className="footer-choice-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>行动抉择</span>
-          {availableQuestsHere.filter(e => e.stage.choices?.length).map(entry => (
+          {availableQuestsHere.filter(e => e.stage.choices?.length && !e.awaitingOpening).map(entry => (
             <span key={entry.quest.id} className="footer-choice-group">
               <span className="footer-choice-title">{entry.quest.title}：</span>
               {entry.stage.choices

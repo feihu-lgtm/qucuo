@@ -392,8 +392,8 @@ const AGE_RE = /岁|少年|少女|年幼|童年|年纪|幼小|年轻|幼时|豆�
 const NEED = ["gender", "title", "archetypeLabel", "faction", "homeDistrict", "lifeHistory", "fullBio", "likes", "hobby", "tradeStyle"];
 
 describe("全角色字段对齐·第一批 字段齐备与 bespoke", () => {
-  it("75 人名单齐（鱼定村12+天都镇29+锦官城34，含 SU-TANG-1 苏唐/苏酥、KITCHEN-3 厨侠 3 人、PR-C 游方名厨 21 人与 SMITHY-2 铁匠 3 人）", () => {
-    expect(ALL).toHaveLength(75);
+  it("76 人名单齐（鱼定村13+天都镇29+锦官城34，含 SU-TANG-1 苏唐/苏酥、KITCHEN-3 厨侠 3 人、PR-C 游方名厨 21 人、SMITHY-2 铁匠 3 人与路见不平拉宗）", () => {
+    expect(ALL).toHaveLength(76);
   });
   it("每人标准字段齐备、homeDistrict=本据点、homeResident=true", () => {
     for (const { town, npc } of ALL) {

@@ -80,27 +80,27 @@ describe("delta 写入契约", () => {
   });
 
   it("scriptOverride：flags_add 命中已登记台本的 stage 时，日志整体替换为台本原文、丢弃 p.output", () => {
-    // 契约：quest_village1_s1 → village1_lubujianbuping s1_hear 台本逐行 t:"desc"、前缀两空格。
+    // 契约：quest_heifengzhai5_s1 → heifengzhai_5_langyanjiuzhang s1_taxbook 台本逐行 t:"desc"、前缀两空格。
     const state = baseState();
     const { deps, logs } = makeDeps(state,
-      { delta: { flags_add: ["quest_village1_s1"] }, output: ["AI 现场编的正文"] });
+      { delta: { flags_add: ["quest_heifengzhai5_s1"] }, output: ["AI 现场编的正文"] });
     commitRound(deps);
     expect(logs.length).toBeGreaterThan(0);
     expect(logs.every(l => l.t === "desc" && l.text.startsWith("  "))).toBe(true);
-    expect(logs.map(l => l.text).join("\n")).toContain("老猎户上下打量你一眼");
+    expect(logs.map(l => l.text).join("\n")).toContain("巴桑把你请到岩洞里");
     expect(logs.map(l => l.text).join("\n")).not.toContain("AI 现场编的正文");
-    expect(state.flags).toContain("quest_village1_s1"); // flag 本身照常登记
+    expect(state.flags).toContain("quest_heifengzhai5_s1"); // flag 本身照常登记
   });
 
   it("questProgress 已完成的同一 flag 不再触发台本（status !== active 被跳过）", () => {
     // 契约：prog.status !== "active" 的 quest 直接跳过台本检查，落回 p.output 展示。
     const state = baseState();
     const { deps, logs } = makeDeps(state,
-      { delta: { flags_add: ["quest_village1_s1"] }, output: ["普通叙事"] },
-      { questProgress: { village1_lubujianbuping: { status: "completed", currentStageIndex: 0 } } });
+      { delta: { flags_add: ["quest_heifengzhai5_s1"] }, output: ["普通叙事"] },
+      { questProgress: { heifengzhai_5_langyanjiuzhang: { status: "completed", currentStageIndex: 0 } } });
     commitRound(deps);
     expect(logs.map(l => l.text).join("\n")).toContain("普通叙事");
-    expect(logs.map(l => l.text).join("\n")).not.toContain("老猎户上下打量你一眼");
+    expect(logs.map(l => l.text).join("\n")).not.toContain("巴桑把你请到岩洞里");
   });
 });
 
