@@ -34,8 +34,7 @@ export default function StartIntro({ onDone, skipLabel, ariaLabel }) {
   useEffect(() => {
     const v = videoRef.current;
     if (!v || typeof v.play !== "function") { finish(); return undefined; }
-    let active = true;
-    playWithMutedFallback(v).catch(() => { if (active) finish(); });
+    playWithMutedFallback(v).catch(() => finish());
     const onKey = (e) => {
       if (e.key === "Escape" || e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
         e.preventDefault?.();
@@ -43,11 +42,7 @@ export default function StartIntro({ onDone, skipLabel, ariaLabel }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      active = false;
-      window.removeEventListener("keydown", onKey);
-      v.pause();
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [finish]);
 
   return (

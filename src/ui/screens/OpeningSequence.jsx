@@ -12,7 +12,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import LoadingEmblem from "../components/LoadingEmblem.jsx";
 import { INTRO_IMAGES, decodeImage } from "./openingAssets.js";
 import "./openingSequence.css";
-import { sceneLight } from "./cg/sceneLight.js";
 
 // 【必须走 BASE_URL】见 openingAssets.js 与 repoGuards：BASE + "intro-1.webp"
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || "/";
@@ -102,9 +101,7 @@ export default function OpeningSequence({ onFinish, playerName }) {
         <div key={slide.image} className="opening-seq-layer" data-on={i === index ? "" : undefined} data-slide={i} aria-hidden={i !== index}>
           {failed[i]
             ? <div className="opening-seq-fallback" />
-            : <div className="cg-light cg-opening">
-                <img className="opening-seq-image" src={slide.image} alt="" draggable="false" onLoad={sceneLight} />
-              </div>}
+            : <img className="opening-seq-image" src={slide.image} alt="" draggable="false" />}
         </div>
       ))}
       <div className="opening-seq-shade" aria-hidden="true" />
