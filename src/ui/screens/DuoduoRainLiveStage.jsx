@@ -94,7 +94,7 @@ export default function DuoduoRainLiveStage({ active = true, layout = null, mobi
       const p = toCanvas(e);
       if (p) engine.pointer("move", p[0], p[1], "mouse");
     };
-    const onOut = (e) => { if (!e.relatedTarget && engine.leave) engine.leave(); }; // 指针离开窗口
+    const onOut = (e) => { if (e.pointerType === "mouse" && !e.relatedTarget && engine.leave) engine.leave(); }; // 鼠标离开窗口；触屏抬手也会发无目标的 pointerout，由引擎计时回正
     document.addEventListener("visibilitychange", onVisibility);
     document.addEventListener("pointerdown", onDown, { passive: true });
     document.addEventListener("pointermove", onMove, { passive: true });

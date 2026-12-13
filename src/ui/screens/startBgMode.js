@@ -77,10 +77,14 @@ export function pickLaunchStartBgMode(rand = Math.random) {
 }
 
 let launchPicked = false;
-/** 整页加载时调一次：随机挑一张写进存档（写失败也照样返回挑中的那张）；同一次访问里重复调用不再重挑 */
-export function randomizeStartBgModeOnLaunch(rand = Math.random) {
+/**
+ * 整页加载时调一次：随机挑一张写进存档（写失败也照样返回挑中的那张）；同一次访问里重复调用不再重挑。
+ * returning：这次整页加载是游戏内「返回主菜单」触发的刷新——不抽签，保留玩家此前选定（或开局抽到）的画面。
+ */
+export function randomizeStartBgModeOnLaunch(rand = Math.random, { returning = false } = {}) {
   if (launchPicked) return readStartBgMode();
   launchPicked = true;
+  if (returning) return readStartBgMode();
   const mode = pickLaunchStartBgMode(rand);
   writeStartBgMode(mode);
   return mode;

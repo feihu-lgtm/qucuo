@@ -40,6 +40,15 @@ describe.skipIf(BATH_CG_ENABLED)("开局随机二选一", () => {
     expect(n).toBeLessThan(1200);
   });
 
+  it("从游戏「返回主菜单」的刷新不抽签，保留此前选定的画面；普通整页加载照常抽签", () => {
+    window.localStorage.setItem(START_BG_MODE_KEY, "duoduoRain");
+    expect(randomizeStartBgModeOnLaunch(() => 0, { returning: true })).toBe("duoduoRain");
+    expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("duoduoRain");
+    resetLaunchPickForTests();
+    expect(randomizeStartBgModeOnLaunch(() => 0)).toBe("yuwei");
+    expect(window.localStorage.getItem(START_BG_MODE_KEY)).toBe("yuwei");
+  });
+
   it("存档写不进（无痕、配额满）也照样返回挑中的那张", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
     expect(randomizeStartBgModeOnLaunch(() => 0.9)).toBe("duoduoRain");

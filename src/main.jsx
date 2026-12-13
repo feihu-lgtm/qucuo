@@ -13,8 +13,10 @@ import { prefersReducedMotion } from "./utils/viewport.js";
 import StartScreen from "./ui/screens/StartScreen.jsx";
 import { randomizeStartBgModeOnLaunch } from "./ui/screens/startBgMode.js";
 
-// 每次打开游戏：首页画面在余味夜窗与雨中朵朵之间随机二选一（写进存档，首页、创角、设置页都读同一张）
-randomizeStartBgModeOnLaunch();
+// 每次打开游戏：首页画面在余味夜窗与雨中朵朵之间随机二选一（写进存档，首页、创角、设置页都读同一张）。
+// 游戏内「返回主菜单」也是整页刷新：此时只偷看一次性返回标记、不消费（仍由 consumeForceStartScreenFlag 在挂载时清除），
+// 有标记就不抽签，保留玩家此前选定的画面
+randomizeStartBgModeOnLaunch(Math.random, { returning: peekForceStartScreenFlag() });
 import { BOOT_VEIL_MS, centerReach, loadSettingsPanel, START_LEAVE_MS, transitionDelay, waitMs } from "./ui/screens/settingsTransition.js";
 import ErrorBoundary from "./ui/components/ErrorBoundary.jsx";
 import { loadAutoSave, init as initSaves } from "./infra/saves.js";
@@ -77,6 +79,15 @@ function InkSpinner({ delayed = false }) {
 function hasExistingAutoSave() {
   try {
     return !!loadAutoSave();
+  } catch {
+    return false;
+  }
+}
+
+// 只读不清：启动抽签前判断这次刷新是不是「返回主菜单」
+function peekForceStartScreenFlag() {
+  try {
+    return sessionStorage.getItem("wuxia_mud_force_start_screen") === "1";
   } catch {
     return false;
   }
