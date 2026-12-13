@@ -188,8 +188,12 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
   }
   if (kind === "spar") return { kind, label: AGENDA_KINDS.spar.label, params: {}, text: "找你过几招，点到为止，看看你的身手" };
   const ware = WARES[Math.floor(rng() * WARES.length)];
-  return { kind: "wares", label: AGENDA_KINDS.wares.label, params: { ware },
-    text: `把${pron}新收来的${ware.name}拿给你看，按七折${waresPrice(ware)}两让给你` };
+  // 价格三字段立约即定死（书信赴约闭环）：开价七折、现价跟随砍价（PR2）、底价取原价五成硬下限。
+  const buyPrice = priceForQuality(ware.category, ware.quality).buyPrice;
+  const basePrice = waresPrice(ware);
+  return { kind: "wares", label: AGENDA_KINDS.wares.label,
+    params: { ware, basePrice, currentPrice: basePrice, floorPrice: Math.max(1, Math.round(buyPrice * 0.5)) },
+    text: `把${pron}新收来的${ware.name}拿给你看，按七折${basePrice}两让给你` };
 }
 
 // ── 见面后的现场抉择 ──
@@ -199,11 +203,17 @@ const playerAt = (state, r) => state?.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
 // 看货：新收来的货（立约时定下，旧约没有就按约会 id 种子补一件），七折。
-function waresOffer(rdv) {
+export function waresOffer(rdv) {
   const ware = rdv?.agenda?.params?.ware
     || WARES[Math.floor(seededRand(Number(rdv?.arriveAt) || 0, `rdv-wares:${rdv?.npcName}`)() * WARES.length)];
   const { name, category, quality, desc } = ware;
-  return { item: stableItem({ name, category, quality, desc }, `rdv_ware_${rdv.id}`), price: waresPrice(ware) };
+  const item = stableItem({ name, category, quality, desc }, `rdv_ware_${rdv.id}`);
+  const params = rdv?.agenda?.params || {};
+  // 旧存档兜底（§6）：缺 currentPrice 按七折开价、缺 floorPrice 按原价五成
+  const basePrice = Number.isFinite(params.basePrice) ? params.basePrice : waresPrice(ware);
+  const currentPrice = Number.isFinite(params.currentPrice) ? params.currentPrice : basePrice;
+  const floorPrice = Number.isFinite(params.floorPrice) ? params.floorPrice : Math.max(1, Math.round((item.buyPrice || 1) * 0.5));
+  return { item, price: currentPrice, basePrice, currentPrice, floorPrice };
 }
 function giftPick(rdv) {
   const rng = seededRand(Number(rdv?.metAt ?? rdv?.arriveAt) || 0, `rdv-gift:${rdv?.npcName}`);
@@ -247,7 +257,7 @@ const markAgenda = (id, status, extra = {}) => (tree) => ({
 const toInv = (item, extra = {}) => (inv) => [...(inv || []), { ...item, equipped: false, ...extra }];
 
 // 结算一次表态。返回 applyResult 结果；spar 应下另带 sparNpc 交给上层开切磋。
-export function settleAgenda(state, rdvId, choice) {
+export function settleAgenda(state, rdvId, choice, opts = {}) {
   const scene = agendaScene(state);
   if (!scene || scene.rdv.id !== rdvId) return null;
   const { rdv, npc, agenda } = scene;
@@ -317,22 +327,38 @@ export function settleAgenda(state, rdvId, choice) {
     // 不在这里记「切磋过了」：确认框可以取消，打完由 completeSparAgenda 落账（Devin Review）
     return { logs: [{ t: "sys", text: `  ✦ 应下${name}的切磋` }], sparNpc: npc, sparAgendaId: rdv.id };
   }
-  // wares
+  // wares：现价实扣（砍价后走 PR2 的 currentPrice，PR1 恒为开价）；入囊物品写 provenance 来历（记忆闭环）
   const offer = scene.offer;
   if (!offer) {
     return { changes: { varTree: markAgenda(rdv.id, "done") }, logs: [{ t: "sys", text: `  ${name}那件货已经不在了` }] };
   }
   if ((Number(state?.char?.money) || 0) < offer.price) return { logs: [{ t: "sys", text: `  银两不足${offer.price}两` }] };
+  const lore = typeof rdv.agenda?.lore === "string" ? rdv.agenda.lore : "";
+  const provenance = {
+    source: "rendezvous",
+    from: name,
+    place: placeLabel(rdv.district, rdv.inner),
+    timeLabel: getTimeStr(time).split("·").slice(0, 2).join(""),
+    price: offer.price,
+    lore,
+  };
+  const outcomeFact = `主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」${lore ? `（${lore}）` : ""}。`;
   return {
     changes: {
       char: updateField("char", add("char.money", -offer.price)),
-      inv: toInv(offer.item),
-      varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」。`), time),
+      inv: toInv(offer.item, { provenance }),
+      // facts 层与补戏层同一份 outcomeFact（§4：lore 拼入世界事实账摘要）
+      varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(outcomeFact), time),
     },
     logs: [
+      { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」`, fillKey: `rdvsettled:${rdv.id}`, fillSlot: 0 },
       { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
-      { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」` },
     ],
+    // 成交补戏（rdv.scene phase=settled）：承接见面开戏正文，失败只少戏文
+    rdvScene: {
+      rdvId: rdv.id, phase: "settled", via: opts.via === "trade" ? "trade" : "button",
+      outcomeFact, npc, rdv, item: offer.item,
+    },
   };
 }
 

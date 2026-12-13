@@ -1,6 +1,9 @@
 // 车马行：目的地定价 / 乘马车出行。
 // 从 logic.js 按动作分组拆出。
 import { getMapNode, isNodeUnlocked } from "../../domain/data/map/qucuoMap.js";
+import { getDistrictAnchor, hasInnerMap } from "../../domain/rules/map/innerMap.js";
+// 赴约闭环：马车到达同样落在锚点内层房，标题照拼
+const transportAnchor = (dest) => (hasInnerMap(dest) ? getDistrictAnchor(dest) : null);
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { worldLensForState } from "./worldLens.js";
 import { routeStatus, routePrice } from "../../domain/rules/livingWorld/buildingRules/transport.js";
@@ -47,7 +50,7 @@ export function travelByCarriage(state, dest, price, { roomMap } = {}) {
     changes,
     logs: [
       { t: "room", text: "" },
-      { t: "room", text: `    ${dest}（马车）` },
+      { t: "room", text: `    ${dest}${transportAnchor(dest) ? `·${transportAnchor(dest)}` : ""}（马车）` },
       { t: "room", text: "" },
       { t: "sys", text: `  你乘马车前往${dest}，花费${price}两，平安抵达。` },
     ],

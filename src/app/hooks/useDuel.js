@@ -25,6 +25,7 @@ import {
 } from "../../domain/rules/livingWorld/streetCrime.js";
 import { setActivePersuasion, setInputCapsule } from "../../store/sessionUiStore.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
+import { narrateRendezvousInBackground, rdvSettledNarration } from "./rendezvousNarration.js";
 import { completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
@@ -450,16 +451,19 @@ export function useDuel({
     }
   }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog, captureUndo, duelPending]);
 
-  // 书信之约见面后的事务表态：结算全在规则层，切磋应下另开一场点到为止的切磋
-  const chooseAgenda = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
+  // 书信之约见面后的事务表态：结算全在规则层，切磋应下另开一场点到为止的切磋。
+  // via：双入口同结——底栏抉择条 "button" / NPC 交易叠加 "trade"，账实与补戏同一份。
+  const chooseAgenda = useCallback((rdvId, choice, via = "button") => applyResult(featureCtx(), () => {
     // 开打确认框开着时不接事务条（条本身也已收起）：推辞要先在确认框里点「算了」
     if (duelPending) return;
-    const res = settleAgenda(gameStore.getState(), rdvId, choice);
+    const res = settleAgenda(gameStore.getState(), rdvId, choice, { via });
     if (!res) return;
-    const { sparNpc, sparAgendaId, ...rest } = res;
+    const { sparNpc, sparAgendaId, rdvScene, ...rest } = res;
     // 回滚点钉在表态之前；只出日志的（钱不够）不动回滚点。切磋的开打路径不再另捕
     if (sparNpc || (rest.changes && Object.keys(rest.changes).length)) captureUndo();
     applyResult(featureCtx(), rest, { feature: "rendezvous.agenda" });
+    // 成交补戏：rdv.scene(phase="settled") 后台回填到账行处；失败只少戏文
+    if (rdvScene) narrateRendezvousInBackground(rdvSettledNarration(rdvScene), { apiCfg: apiCfg || null });
     if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true, skipCaptureUndo: true, agendaId: sparAgendaId });
   }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo, duelPending]);
 

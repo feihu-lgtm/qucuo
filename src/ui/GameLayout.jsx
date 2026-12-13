@@ -193,6 +193,7 @@ export default function GameLayout({ layout }) {
           narrator={narrator} confessToNarrator={progressionHandlers.confessToNarrator}
           setInv={setInv}
           kitchenHandlers={kitchenHandlers}
+          autoTravelTo={turn.autoTravelTo}
         />
       </div>
 
