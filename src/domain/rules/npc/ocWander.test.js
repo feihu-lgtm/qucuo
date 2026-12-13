@@ -1,3 +1,4 @@
+import { getDistrictAnchor } from "../map/innerMap.js";
 import { describe, expect, it } from "vitest";
 import { ocWanderRule, positionsWithFallback, wanderRangeOf, wanderWeightOf, WANDERING_OCS } from "./ocWander.js";
 import { ADVENTURER_POOL } from "../../data/adventurers/adventurers.js";
@@ -108,7 +109,9 @@ describe("OC 冒险者名册游走（大肥鱼跑路案）", () => {
     // 400 时辰内此人大概率挪窝（5%/时辰）——若没挪，至少全册其他人有人进出锦官城留下过叙事
     const departures = logs.filter((l) => l.text.includes("收拾行囊，往「"));
     const arrivals = logs.filter((l) => l.text.includes("打外乡远路而来"));
-    expect(departures.length + arrivals.length).toBeGreaterThan(0);
+    // 到场只在落进玩家所在那间房（无内层房时为据点锚点）时出声——别的房里落脚的人玩家看不见
+    const spot = getDistrictAnchor("锦官城") || null;
+    for (const l of arrivals) expect(varTree.世界.游走册[l.text.trim().split("打外乡")[0]].inner ?? spot).toBe(spot);
     if (varTree.世界.游走册[here.name].at !== "锦官城") {
       expect(departures.some((l) => l.text.startsWith(`  ${here.name}收拾行囊，往「`))).toBe(true);
     }

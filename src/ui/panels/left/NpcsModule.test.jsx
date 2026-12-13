@@ -99,11 +99,12 @@ describe("partitionPeople", () => {
 });
 
 describe("NpcsModule people lists", () => {
-  it("renders the following companion under 此地 even though she is not in room.npcs", () => {
-    const html = render({ present: true, absent: false });
-    const presentPart = html.split("不在此地")[0];
-    expect(presentPart).toContain("元朵朵");
-    expect(presentPart).toContain("才旦");
+  it("lists following companions in their own 随行 section between 此地 and 不在此地", () => {
+    const html = render({ present: true, following: true, absent: false });
+    const [here, rest] = html.split("随行");
+    expect(here).toContain("才旦");
+    expect(here).not.toContain("元朵朵");
+    expect(rest.split("不在此地")[0]).toContain("元朵朵");
   });
 
   it("renders a daily passer with their role portrait instead of the name seal", () => {
@@ -128,6 +129,6 @@ describe("NpcsModule people lists", () => {
   });
 
   it("defaults the session store to a collapsed 不在此地 section", () => {
-    expect(sessionUiStore.getInitialState().peoplePanel).toEqual({ present: true, nearby: false, absent: false });
+    expect(sessionUiStore.getInitialState().peoplePanel).toEqual({ present: true, following: true, nearby: false, absent: false });
   });
 });

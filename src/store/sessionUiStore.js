@@ -5,7 +5,7 @@ import { readMobileColumn, writeMobileColumn } from "../utils/mobileColumn.js";
 import { isMobileViewport } from "../utils/viewport.js";
 
 // 人物栏分组默认：在场展开、在附近/不在此地默认折叠（小狐狸钦定「每次默认折」）
-export const PEOPLE_PANEL_DEFAULTS = { present: true, nearby: false, absent: false };
+export const PEOPLE_PANEL_DEFAULTS = { present: true, following: true, nearby: false, absent: false };
 
 const useSessionUiStore = (selector) => useStore(sessionUiStore, selector);
 

@@ -26,7 +26,7 @@ export function buildStageGlowBlock({ varTree, time, room, innerRoomName } = {})
   }
   for (const [name, entry] of Object.entries(world.游走册 || {})) {
     if (lines.length >= STAGE_GLOW_MAX_LINES) break;
-    if (entry?.at === district && entry.since > 0 && isRecent(entry.since, t)) {
+    if (entry?.at === district && (entry.inner ?? null) === (innerRoomName ?? null) && entry.since > 0 && isRecent(entry.since, t)) {
       lines.push(wanderArrivalLine(name, district));
     }
   }

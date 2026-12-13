@@ -73,3 +73,17 @@ export { insightGateOf } from "../domain/rules/combat/insightGate.js";
 
 // 潜能显示名（新版武学体系显示为「历练」）
 export { potWord } from "../domain/rules/combat/martialScale.js";
+
+// 十七功悬停说明：怎么练、练了长什么（只说代码里真有的来源与加成；口吻文白而浅）
+const ART_HINT = (k) => `拿${k}的招式与人过招便长，切磋得胜长得更多；下厨用上这门手艺也长。${k}越深，这一路武学的境界随之晋阶，出手也越重。`;
+const DIM_HINT = Object.freeze({
+  内功: "打坐运气、寒榻静修、酒窖里品酒都能长。内功深厚，气血更足，也更扛得住毒伤异状。",
+  眼功: "多端详人物、鉴宝赌石、射箭都能长。眼明则看得破虚招，出手更易一击见血，鉴宝也不易走眼。",
+  耳功: "听人说话、打坐、听墙角都能长。耳聪则闪得开来招，听墙角也更容易听着要紧话。",
+  硬功: "寒榻静修能长。筋骨硬朗，挨打时少受几分伤。",
+  软功: "临阵卸劲反手、与人亲近缠绵都能长，越难的花样长得越多。身段柔，更容易借力反击。",
+  轻功: "走路穿行、赛马、行窃都能长。身轻则出手抢先。",
+});
+export function gongHintOf(key) {
+  return DIM_HINT[key] || ART_HINT(key);
+}

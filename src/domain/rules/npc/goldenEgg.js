@@ -1,4 +1,5 @@
 import { loadCopy } from "../../../copy/loadCopy.js";
+import { CATALOG } from "../../data/items/catalog.js";
 
 // 元朵朵·金鸟金蛋每日签到：每游戏日（time/24 取整）一次，金鸟飞进来下一颗金蛋。
 // 这里是纯数据与判定——状态读写走 features/npc/goldenEgg.js。
@@ -19,7 +20,7 @@ export const GOLDEN_EGG_POOL = [
   // 好物档——名字必须命中 CATALOG_INDEX，实例化自带价格，可入随身交易经济。
   { id: "it_candy", kind: "item", itemName: "松子糖", weight: 10, label: "松子糖" },
   { id: "it_salve", kind: "item", itemName: "金疮药", weight: 10, label: "金疮药" },
-  { id: "it_pingankou", kind: "item", itemName: "豆种玉平安扣", weight: 8, label: "豆种玉平安扣" },
+  { id: "it_pingankou", kind: "item", itemName: "豆种玉平安扣", weight: 3, label: "豆种玉平安扣" },
   { id: "it_jade", kind: "item", itemName: "翡翠玉镯·温润", weight: 4, label: "翡翠玉镯·温润" },
   { id: "it_emei", kind: "item", itemName: "玉柄峨眉刺", weight: 1, label: "玉柄峨眉刺" },
   // 稀有档：整蛊情趣物（朵朵当场羞到跳脚）与卡券（凭卡强开亲密门槛）。
@@ -96,12 +97,29 @@ export function rollEggSpecial(rng = Math.random) {
   return null;
 }
 
+// 每次开蛋从整本物件目录里随手翻几件作灵感：先抽类别再抽物件，免得吃食（目录大头）挤满名单；
+// 情趣物与卡券不进（它们只由 rollEggSpecial 定）。AI 也可全不理会、自己造一件。
+export function sampleEggPicks(rng = Math.random, n = 6) {
+  const byCat = {};
+  for (const e of CATALOG) {
+    if (!e?.name || e.name === EGG_SPECIAL_FAKE || e.name === INTIMATE_TICKET_NAME) continue;
+    (byCat[e.category || "misc"] ||= []).push(e.name);
+  }
+  const cats = Object.values(byCat);
+  const out = new Set();
+  for (let i = 0; i < n * 3 && out.size < n && cats.length; i++) {
+    const list = cats[Math.floor(rng() * cats.length)];
+    out.add(list[Math.floor(rng() * list.length)]);
+  }
+  return [...out];
+}
+
 export function eggPrizePrompt({ quality, picks = EGG_CATALOG_PICKS, forced = null } = {}) {
   const forcedBlock = forced ? `系统已定：这颗蛋里必开「${forced}」——name 必须一字不差照抄这个名字，category 按物件本身归类，desc 照写它的模样来历。${forced === EGG_SPECIAL_FAKE ? "这是件不正经的玩意儿：朵朵看清是什么的瞬间羞到跳脚、此地无银地嚷嚷这不是她的，reaction 就写她的羞态。" : "这是稀罕卡券：朵朵肉疼失态，mood 写 jackpot，reaction 写她又心疼又不好意思反悔。"}
 ` : "";
   const user = `今日金鸟落在元朵朵肩头，下了一颗金蛋，玩家当场就要开。
 系统掷定的品阶：${quality}（白、绿、蓝、紫、橙、红，由低到高）。
-${forcedBlock}现成物件（可挑可不挑）：${picks.join("、") || "无"}
+${forcedBlock}随手翻出的几件（只作灵感，多半该自己另起一件新奇物件，天下什么东西都可以有）：${picks.join("、") || "无"}
 
 场景素材（仅供参照口吻，不得照抄）：金鸟扑棱棱落在元朵朵肩头，尾羽一抖落下一颗金蛋；她先把蛋捂在怀里掂了掂，才不情不愿递过来。
 朵朵口吻素材（仅供揣摩，不得照抄）：

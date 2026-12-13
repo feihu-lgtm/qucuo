@@ -15,6 +15,7 @@ import { getAllMemories } from "../../infra/memoryStore.js";
 import { embeddingReady } from "../../engine/ports/embeddingService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
 import { LOG_T } from "../../domain/data/log/logTypes.js";
+import { practiceResult } from "../../domain/rules/combat/lifePractice.js";
 
 const trim60 = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 60);
 
@@ -106,6 +107,15 @@ export function lookNpcInBackground(npc, extraReplies = [], {
     { role: "assistant", content: card.map((row) => row.text.trim()).join("；"), kind: "look" },
   ]);
   noteAction?.("action");
+  // 端详练眼功（受每日上限）
+  const practiced = practiceResult(gameStore.getState(), "端详");
+  if (practiced) {
+    const g = gameStore.getState();
+    g.setChar(practiced.changes.char);
+    if (practiced.changes.varTree) updateVarTree(practiced.changes.varTree);
+    if (practiced.changes.skills) g.setSkills(practiced.changes.skills);
+    if (practiced.logs.length) addLog(practiced.logs);
+  }
   if (cachedText) return Promise.resolve(true);
   // prompt 到真正发问那一刻才组装：记忆库读取是异步的，塞在 ask 闭包里不挡主线程。
   const clearPending = () => {

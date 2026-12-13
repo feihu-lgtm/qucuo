@@ -28,6 +28,8 @@ import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
 import { noteRoundCompleted } from "../../features/autosaveScheduler.js";
 import { applyPostResult } from "./postCommit/applyPostResult.js";
+import { practiceResult } from "../../domain/rules/combat/lifePractice.js";
+import { INTIMACY_LEVEL_RANK } from "../../domain/rules/npc/intimacyGateLeaf.js";
 import { commitPatches } from "../../domain/rules/state/applyPatches.js";
 import { appendRoundNote, buildRoundNote } from "../../domain/rules/annote/roundNotes.js";
 
@@ -267,6 +269,13 @@ export function commitRound(d) {
       });
     }
   }
+  // 十七功日常小练：有人回你的话长耳功，走外层长轻功，亲近按层级长软功（各受每日上限）
+  const intimate = d.intimateGateInfo && !d.intimateGateInfo.declined ? INTIMACY_LEVEL_RANK[d.intimateGateInfo.level] || 0 : 0;
+  for (const [kind, times] of [
+    ["听言", (d.derivedRespondedNpcs?.length || d.p?.respondedNpcs?.length) ? 1 : 0],
+    ["行路", d.lockedDestName || d.outerDepart ? 2 : 0],
+    ["亲密", intimate],
+  ]) if (times) applyPostResult(d, practiceResult(d.getGameState?.() || {}, kind, times));
   applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 
   if (roundNoteBefore && d.setRoundNotes) {

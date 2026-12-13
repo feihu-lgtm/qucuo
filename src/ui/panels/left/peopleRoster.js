@@ -18,5 +18,6 @@ export function partitionPeople({ room, innerRoomName, companionState, everSeen 
   const present = [...local, ...party, ...stationedHere];
   const roomNames = new Set([...(room.npcs || []).map(n => n.name), ...companionNames]);
   const absent = everSeen.filter(name => !roomNames.has(name));
-  return { present, nearby, absent };
+  // following：随行队友与随从（铁伯这类），左栏在「此地」与「在附近」之间单列一栏；present 口径不变
+  return { present, nearby, absent, following: party };
 }

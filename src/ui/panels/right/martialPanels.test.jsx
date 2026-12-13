@@ -36,17 +36,17 @@ describe("十七功界面", () => {
     expect(h.querySelectorAll(".character-create-stat")).toHaveLength(7);
     expect(h.querySelector(".character-create-stat-preview").textContent).toContain("体魄：开局硬功 12，距升至四·林间鸣鸠（23）还差 11 点");
   });
-  it("右栏：开时没有潜能升级按钮，有「查看十七功」；关时照旧", () => {
+  it("右栏：开时没有潜能升级按钮，七维／十七功可切换；关时照旧", () => {
     const base = { trainNeigong: () => {}, trainWaigong: () => {}, trainCost: () => 4, pot: 0, effectiveSpecialNow: SPECIAL, activeBuffs: [] };
     setMartialV2(true);
     const c = ensureMartialV2({ special: SPECIAL, hp: [118, 118] }, { isNew: true, skills: [] }).char;
     let h = render(<AttributesModule char={c} {...base} />);
     expect(h.querySelector(".attr-train-neigong")).toBeNull();
-    expect(h.querySelector(".attr-martial-trigger").textContent).toBe("查看十七功");
+    expect([...h.querySelectorAll(".attr-face-tab")].map((e) => e.textContent)).toEqual(["七维", "十七功"]);
     act(() => root.unmount());
     setMartialV2(false);
     h = render(<AttributesModule char={{ special: SPECIAL, neigong: 5, waigong: 5 }} {...base} />);
     expect(h.querySelector(".attr-train-neigong")).not.toBeNull();
-    expect(h.querySelector(".attr-martial-trigger")).toBeNull();
+    expect(h.querySelector(".attr-face-tab")).toBeNull();
   });
 });

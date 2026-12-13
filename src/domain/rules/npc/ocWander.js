@@ -226,7 +226,7 @@ export const ocWanderRule = {
             const inner = pickInnerRoomFor(dest, innerRng);
             if (wasHere) {
               logs.push({ t: "sys", text: `  ${adv.name}收拾行囊，往「${dest}」去了。` });
-            } else if (dest === district) {
+            } else if (dest === district && (inner || getDistrictAnchor(dest) || null) === playerSpot) {
               logs.push({ t: "sys", text: `  ${wanderArrivalLine(adv.name, dest)}` });
             }
             // carrySnapshot 等已落账字段必须随迁——wholesale 替换会把偷/卖/扔痕迹抹掉
