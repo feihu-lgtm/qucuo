@@ -1,5 +1,6 @@
 // 书房与茶馆：读书 / 买书 / 听传闻。
 // 从 logic.js 按动作分组拆出。
+import { potWord } from "../../domain/rules/combat/martialScale.js";
 import { invalidAmountResult, noOpResult, isPositiveAmount } from "./helpers.js";
 import { buildDefaultRegistry } from "../../domain/data/livingWorld/index.js";
 import { commissionBoard } from "../../domain/rules/quests/radiantCommission.js";
@@ -111,7 +112,7 @@ export function readChronicleCopy(state) {
         },
       } : {}),
     },
-    settle: `翻看「近事抄本」，辑录了近来${titles.length}件大事：${titles.join("；")}。读后对江湖局势了然几分（潜能 +${CHRONICLE_COPY_POT}）`
+    settle: `翻看「近事抄本」，辑录了近来${titles.length}件大事：${titles.join("；")}。读后对江湖局势了然几分（${potWord()} +${CHRONICLE_COPY_POT}）`
       + (fresh ? "，其中一桩新鲜事也就此传开了。" : "。"),
   };
 }

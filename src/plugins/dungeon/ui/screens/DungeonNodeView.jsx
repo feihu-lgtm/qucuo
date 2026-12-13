@@ -1,4 +1,5 @@
 // 地宫节点展示与选项渲染（纯展示，零全局 store 依赖）。
+import { potWord } from "../shell/dungeonView.js";
 import React from "react";
 import { DUNGEON_NODE_TYPE } from "../../data/catalog.js";
 import { calcDungeonCheckRate, computeSettledLoot } from "../../rules/engine.js";
@@ -60,7 +61,7 @@ export default function DungeonNodeView({
         </div>
         <div style={{ fontSize: "var(--fs-sm)", lineHeight: 1.7, marginBottom: 10 }}>
           <div>银两：+{settled.money} 两</div>
-          <div>江湖经验：+{settled.exp} · 武学潜能：+{settled.pot}</div>
+          <div>江湖经验：+{settled.exp} · {potWord()}：+{settled.pot}</div>
           <div>
             带出物事：{settled.items.length ? settled.items.join("、") : "无"}
           </div>

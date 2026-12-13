@@ -1,6 +1,7 @@
 // 任务栏「本阶段说明」的单一出口：目标、剧情、要点概括、要满足的条件（逐条可打勾）。
 // 条件口径与复命闸（legworkGate.questAdvanceBlocker）、本地阶段门槛（localStages）一致：
 // 锚定地点只看地点；无锚点有委托人要回委托人跟前；collect 取到手；deliver 东西在身、收件人在场。
+import { potWord } from "../combat/martialScale.js";
 import { isNpcVisibleInInnerRoom } from "../map/innerMap.js";
 import { getCurrentStage, isQuestChoiceOpen } from "./questEngine.js";
 import { resolveStageRewards } from "./questRewards.js";
@@ -29,7 +30,7 @@ function rewardSummary(stage, flag) {
   const parts = [];
   if (r.money) parts.push(`${r.money}两`);
   if (r.exp) parts.push(`经验${r.exp}`);
-  if (r.pot) parts.push(`潜能${r.pot}`);
+  if (r.pot) parts.push(`${potWord()}${r.pot}`);
   for (const item of r.items || []) if (item?.name) parts.push(`「${item.name}」`);
   for (const [name, delta] of Object.entries(r.favorability || {})) parts.push(`${name}好感${delta > 0 ? "+" : ""}${delta}`);
   for (const [name, delta] of Object.entries(r.factionRep || {})) parts.push(`${name}声望${delta > 0 ? "+" : ""}${delta}`);

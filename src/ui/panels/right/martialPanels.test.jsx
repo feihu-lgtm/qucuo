@@ -26,13 +26,12 @@ afterEach(() => {
 });
 
 describe("十八功界面", () => {
-  it("创角页：开关关时一组七行；开时分先天、后天两组并预览开局", () => {
+  it("创角页：选旧版一组七行；选新版分先天、后天两组并预览开局", () => {
     const props = { special: SPECIAL, remaining: 0, onAdjust: () => {}, onRandomize: () => {}, onContinue: () => {} };
     let h = render(<StatAllocator {...props} />);
     expect(h.querySelectorAll(".character-create-stat-group")).toHaveLength(1);
     act(() => root.unmount());
-    setMartialV2(true);
-    h = render(<StatAllocator {...props} />);
+    h = render(<StatAllocator {...props} martialV2 />); // 创角时选了新版武学体系
     expect([...h.querySelectorAll(".character-create-stat-group-label")].map((e) => e.textContent)).toEqual(["先天（定型）", "后天（可练）"]);
     expect(h.querySelectorAll(".character-create-stat")).toHaveLength(7);
     expect(h.querySelector(".character-create-stat-preview").textContent).toContain("体魄：开局硬功 12，距升至四·林间鸣鸠（23）还差 11 点");

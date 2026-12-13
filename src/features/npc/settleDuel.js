@@ -1,3 +1,4 @@
+import { potWord } from "../../domain/rules/combat/martialScale.js";
 import { tierNameOf } from "../../domain/data/items/tierNames.js";
 import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
@@ -225,7 +226,7 @@ export function settleNpcDuel(state, npc, {
   // PR B4 十八功战斗收尾练功：开关开时按本场战报统计一次（日硬顶由 applyPractice 管）
   if (martialV2On()) {
     const practiced = applyBattlePractice(working, battleLog, { outcome, fallbackMoves: working.char?.moveset });
-    if (practiced?.logs.length || practiced?.char !== working.char) {
+    if (practiced && (practiced.logs.length || practiced.char !== working.char)) {
       addChange(changes, working, "char", practiced.char);
       const ledger = practiced.varTree?.世界?.练功日志;
       if (ledger && practiced.varTree !== working.varTree) {
@@ -240,7 +241,7 @@ export function settleNpcDuel(state, npc, {
   // 性质照实写（切磋、恶战、生死相搏），对手档位用人物品阶名，不再写「绿袍」之类的颜色
   const fightWord = FIGHT_WORD[fightKind] || "切磋";
   const rankName = tierNameOf("person", cap);
-  logs.push({ t: "item", text: `  ✦ 与${rankName}之流${fightWord}${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
+  logs.push({ t: "item", text: `  ✦ 与${rankName}之流${fightWord}${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，${potWord()} +${potGain}`, settlePart: "pot" });
 
   // 气头上切磋定案（用户亲定产品逻辑）：不论胜负，一场打过气就消了——
   // 清除生气状态，积怒不再递减升级为强制恶斗（「打两次」根因：旧账不清，3 回合后 escalated 又触发一场）。

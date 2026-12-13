@@ -1,5 +1,6 @@
 // NPC 社交动作：认出 / 端详 / 搭话。
 // 从 logic.js 按动作分组拆出——这组只管"靠近与认识"，不涉及财物或学艺。
+import { potWord } from "../../domain/rules/combat/martialScale.js";
 import { errandDeliveryResult } from "../../domain/rules/letters/rendezvousAgenda.js";
 import { completeCommissionDebt } from "../quest/logic.js";
 import { tierNameOf } from "../../domain/data/items/tierNames.js";
@@ -65,7 +66,7 @@ export function talkToNpc(state, npc, { now = Date.now() } = {}) {
     };
     result.logs = [
       { t: "sys", text: `  你找到了${npc.name}，交出货物，护镖任务「${activeEscort.title}」圆满完成！` },
-      { t: "item", text: `  💰 报酬 ${activeEscort.reward} 两 · 潜能 +10` },
+      { t: "item", text: `  💰 报酬 ${activeEscort.reward} 两 · ${potWord()} +10` },
       ...(activeEscort.factionRep
         ? Object.entries(activeEscort.factionRep).map(([faction, rep]) => ({ t: "affection", text: `  ✦ ${faction}声誉 +${rep}` }))
         : []),

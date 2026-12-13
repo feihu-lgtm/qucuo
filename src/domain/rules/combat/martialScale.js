@@ -8,8 +8,15 @@ import { hpFromNeigong } from "../npc/npcStats.js";
 
 let martialV2Enabled = false;
 export const martialV2On = () => martialV2Enabled;
-// 仅供测试与 PR D 开关切换使用
+// 仅供测试与开局选择、读档同步使用
 export function setMartialV2(on) { martialV2Enabled = !!on; }
+// 武学体系按存档走（测试期二选一）：开局选新版即在 flags 里落 MARTIAL_V2_FLAG，读档时据此开关；
+// 旧档与选旧版的存档没有这个旗，一律走旧版。
+export const MARTIAL_V2_FLAG = "martial_v2";
+export function syncMartialMode(flags) { setMartialV2(Array.isArray(flags) && flags.includes(MARTIAL_V2_FLAG)); }
+
+// 潜能的显示名：新版武学体系里潜能进账一律折算成十八功成长（gameStore.setPot），玩家看到的是「历练」
+export const potWord = () => (martialV2Enabled ? "历练" : "潜能");
 
 export const MARTIAL_VERSION = 2;
 // 七维 0–10 档门槛：3–7 对应檐下灰雀 5 至雪峰金雕 77，九天鹏举落在 8（90）；9（96）与 10（100）仅玩家可达

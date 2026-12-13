@@ -4,6 +4,7 @@
 //   routeRoomText   处理自由文本（挂着 activePuzzle 时先走 parseIntent→applyAction，
 //                   否则原样退回 needsAI，让上层 AI 意图识别接管）。
 
+import { potWord } from "../../../domain/rules/combat/lifePractice.js";
 import { resolveRoomEvent } from "./events.js";
 import { mergeLoot, calcDungeonCheckRate, buildCombatNpc } from "./internal.js";
 
@@ -533,7 +534,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
     if (res.cardUnlocked) next.unlockedCards = [...new Set([...(next.unlockedCards || []), res.cardUnlocked.flag])];
     if (res.divineDrop) next.divineFlags = [...new Set([...(next.divineFlags || []), res.divineDrop.flag])];
     const itemText = res.items.map((i) => i.name || i).join("、");
-    const log = `开启宝匣：得银 ${res.money} 两、经验 ${res.exp}、潜能 ${res.pot}${itemText ? `、${itemText}` : ""}。${res.notes?.length ? res.notes.join("；") : ""}`;
+    const log = `开启宝匣：得银 ${res.money} 两、经验 ${res.exp}、${potWord()} ${res.pot}${itemText ? `、${itemText}` : ""}。${res.notes?.length ? res.notes.join("；") : ""}`;
     next.log = [...next.log, log];
     return { runState: next, log };
   }
@@ -653,7 +654,7 @@ function handleGridOption(runState, room, ev, option, { attrs, rng }) {
       if (!rev.revealedName) next.loot = mergeLoot(next.loot, { money: 15 });
     } else {
       next.loot = mergeLoot(next.loot, { items: tr.item ? [tr.item] : [], pot: tr.potBonus || 0 });
-      note += `换得「${tr.item?.name || "秘药"}」${tr.potBonus ? `与潜能 +${tr.potBonus}` : ""}。`;
+      note += `换得「${tr.item?.name || "秘药"}」${tr.potBonus ? `与${potWord()} +${tr.potBonus}` : ""}。`;
     }
     next.log = [...next.log, note];
     return { runState: next, log: note };

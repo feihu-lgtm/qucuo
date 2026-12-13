@@ -43,7 +43,7 @@ export default function ProfileModule({ char, exp, pot, playerAvatar, inspectIte
         </div>
         <div className="profile-stat-line">
           <span className="profile-stat-label"><Icon name="经验" size={13} /> 经验 <AnimatedNumber className="profile-val-num" value={exp} /></span>
-          <span className="profile-stat-label"><Icon name="潜能" size={13} /> 潜能 <AnimatedNumber className="profile-val-num" value={pot} /></span>
+          {char.martialDims?.version !== 2 && <span className="profile-stat-label"><Icon name="潜能" size={13} /> 潜能 <AnimatedNumber className="profile-val-num" value={pot} /></span>}
         </div>
         <div className="profile-stat-line">
           <span className="profile-stat-label"><Icon name="银两" size={13} /> 银两 <AnimatedNumber className="profile-val-gold" value={char.money || 0} /> 两</span>

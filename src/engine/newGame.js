@@ -4,7 +4,7 @@ import { hasInnerMap, getDistrictAnchor, getInnerRoomNames } from "../domain/rul
 import { mapDescriptionToGenParams } from "../domain/data/npc/npcDescriptionMapping.js";
 import { ensureNpcCombatData, deriveMovesetFromSkills, hpFromNeigong } from "../domain/rules/npc/npcGeneration.js";
 import { withMartialDims } from "../domain/rules/combat/martialDims.js";
-import { martialV2On, hpCapOf } from "../domain/rules/combat/martialScale.js";
+import { martialV2On, hpCapOf, syncMartialMode } from "../domain/rules/combat/martialScale.js";
 import { ensureMartialV2 } from "../domain/rules/combat/martialMigrateV2.js";
 import { backfillInventoryFromCatalog } from "../domain/data/items/catalog.js";
 import { initialNarratorState } from "../domain/rules/narrator/narrator.js";
@@ -25,6 +25,8 @@ export const DEFAULT_PRESETS = [QUCUO_PRESET];
  * @returns {object}
  */
 export function buildInitialGameState(restored, seed) {
+  // 武学体系按存档走：读档看 flags 里有没有新版旗；新开局先回旧版，由创角时的二选一定
+  syncMartialMode(restored?.snap.flags);
   const savedRngState = restored?.snap.rngState;
   const hasSavedRngState = setRngState(savedRngState);
   if (!hasSavedRngState) setSeed(seed ?? Date.now());

@@ -12,7 +12,7 @@ import { FIXED_OC_BY_ID } from "../../domain/data/adventurers/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { migrateMartialDims } from "../../domain/rules/combat/martialDims.js";
-import { martialV2On, hpCapOf } from "../../domain/rules/combat/martialScale.js";
+import { martialV2On, hpCapOf, setMartialV2, MARTIAL_V2_FLAG } from "../../domain/rules/combat/martialScale.js";
 import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 export function useCardImportHandlers({
@@ -55,7 +55,13 @@ export function useCardImportHandlers({
       }
       if (Number.isFinite(player.neigong)) next.neigong = player.neigong;
       if (Number.isFinite(player.waigong)) next.waigong = player.waigong;
-      const maxHp = hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
+      // 新版武学体系：卡片改写了修为或七维，按角色卡口径重迁移十八功，派生七维与内外功摘要随之同步
+      const v2Rewrite = martialV2On() && (player.special || Number.isFinite(player.neigong) || Number.isFinite(player.waigong));
+      if (v2Rewrite) {
+        delete next.martialDims;
+        Object.assign(next, ensureMartialV2(next, { skills: player.skills, fromCard: true, varTree: gameStore.getState().varTree }).char);
+      }
+      const maxHp = v2Rewrite ? hpCapOf(next.martialDims) : hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
       const curRatio = (c.hp?.[1] ? c.hp[0] / c.hp[1] : 1);
       next.hp = [Math.max(1, Math.round(maxHp * curRatio)), maxHp];
       return next;
@@ -78,7 +84,14 @@ export function useCardImportHandlers({
     if (n) addLog([{ t: "sys", text: `  ${n} 条地理与规矩已入册，提到时自会浮现。` }]);
   }, { feature: "cards.importWorld" }), [addLog]);
 
-  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood, heroOrigin = null }) => applyResult(featureCtx(), () => {
+  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood, heroOrigin = null, martialMode = "legacy" }) => applyResult(featureCtx(), () => {
+    // 武学体系二选一（测试期）：先定开关再建角，新版在 flags 落旗，存档与读档据此沿用
+    const v2Mode = martialMode === "v2";
+    setMartialV2(v2Mode);
+    setFlags((prev) => {
+      const rest = (prev || []).filter((f) => f !== MARTIAL_V2_FLAG);
+      return v2Mode ? [...rest, MARTIAL_V2_FLAG] : rest;
+    });
     // v0.24.22：主修 + 可选辅修；正统通用武学与乡野杂学同走 findStarterSkill，查不到的 id 不落档。
     const starterEntries = fromCard ? [] : starterSkillEntries({ mainId: starterSkillId, auxId: starterAuxSkillId });
     const initialSkills = starterEntries.length && starterEntries[0].id === starterSkillId ? starterEntries : null;

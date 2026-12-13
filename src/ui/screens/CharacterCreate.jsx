@@ -9,6 +9,11 @@ import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, 
 import { defaultSelectablePortraitIdForGender, getHero54Profile, resolvePortraitBodyPreset } from "../../domain/rules/character/hero54Profile.js";
 import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.js";
 import StatAllocator from "./StatAllocator.jsx";
+
+const MARTIAL_MODES = [
+  { value: "legacy", label: "旧版·潜能修炼", hint: "花潜能修炼内功、外功与武学境界（现行玩法）" },
+  { value: "v2", label: "新版·六维十二路", hint: "测试中：六维基本功与十二路外功，练什么长什么，武学境界随熟练自动晋阶" },
+];
 import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
 import EntrySteps from "./EntrySteps.jsx";
@@ -55,6 +60,8 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
   const [gender, setGender] = useState("男");
   const [customGender, setCustomGender] = useState("");
   const [step, setStep] = useState("identity");
+  // 武学体系二选一（测试期）：旧版＝潜能修炼内外功；新版＝六维十二路、练什么长什么。存进存档，读档沿用
+  const [martialMode, setMartialMode] = useState("legacy");
   const [selectedPortraitId, setSelectedPortraitId] = useState(() => defaultSelectablePortraitIdForGender("男"));
   const [portraitTouched, setPortraitTouched] = useState(false);
   // 手改体貌或从预设库套用也算动过，回头改名字时不能把草稿冲掉。
@@ -83,7 +90,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
     const fromCard = useCard && pending ? pending : null;
     clearPendingPlayerCard();
     if (fromCard) {
-      onConfirm({ name: name.trim(), gender: finalGender, fromCard, special: undefined, starterSkillId: undefined, childhood: childhoodPayload(childhoodChecked, childhoodName) });
+      onConfirm({ name: name.trim(), gender: finalGender, fromCard, special: undefined, starterSkillId: undefined, childhood: childhoodPayload(childhoodChecked, childhoodName), martialMode });
       return;
     }
     if (!portraitTouched) {
@@ -147,6 +154,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
       // 存档只记常服路径——lite 与否是显示期偏好，切换开关要对已建角色即时生效（v0.24.18 Review）
       portraitUrl: portraitPresetUrl(portrait, BASE, { lite: false }),
       childhood: childhoodPayload(childhoodChecked, childhoodName),
+      martialMode,
     });
   };
 
@@ -164,6 +172,12 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
     if (next && pending?.name) setName(pending.name);
   };
 
+  const martialModeButtons = MARTIAL_MODES.map((m) => (
+    <button key={m.value} type="button" role="radio" aria-checked={martialMode === m.value}
+      tabIndex={martialMode === m.value ? 0 : -1} onClick={() => setMartialMode(m.value)}>
+      {m.label}
+    </button>
+  ));
   return (
     <div className="character-create-root" data-theme="night">
       <div className="entry-backdrop" data-dim="deep" style={backdropStyle()} />
@@ -210,6 +224,14 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
                 placeholder="最多十二字"
               />
             </label>
+
+            <div className="character-create-field">
+              <span className="entry-label" id="character-create-martial">武学体系</span>
+              <div className="character-create-seg" role="radiogroup" aria-labelledby="character-create-martial">
+                {martialModeButtons}
+              </div>
+              <span className="character-create-hint">{MARTIAL_MODES.find((m) => m.value === martialMode)?.hint}</span>
+            </div>
 
             <div className="character-create-field">
               <span className="entry-label" id="character-create-gender">性别</span>
@@ -308,6 +330,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
             remaining={remainingSpecialPoints(special)}
             onAdjust={(key, delta) => setSpecial((current) => adjustSpecial(current, key, delta))}
             onRandomize={() => setSpecial(randomizeSpecial())}
+            martialV2={martialMode === "v2"}
             onBack={() => setStep("appearance")}
             onContinue={continueToSkills}
           />

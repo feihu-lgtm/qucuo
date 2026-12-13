@@ -23,6 +23,9 @@ import {
   FAVOR_DECAY_TRIGGER, FAVOR_GRACE_DAYS, PLAYER_ID, favorDecayOf, readFavorLedger,
 } from "../domain/rules/life/favorLedger.js";
 import { hasMartialDims, migrateMartialDims } from "../domain/rules/combat/martialDims.js";
+import { migrateMartialDimsV2 } from "../domain/rules/combat/martialMigrateV2.js";
+import { isV2Dims } from "../domain/rules/combat/martialScale.js";
+import { culinaryArtsView } from "../domain/rules/kitchen/kitchenMartial.js";
 import { tomeLedgerOf } from "../domain/rules/lore/heavenlyTome.js";
 import { resolveNpcById } from "../domain/rules/npc/resolveNpcById.js";
 import { DUEL_QUEST_PREFIX, readDuelLedger } from "../domain/rules/kitchen/chefDuel.js";
@@ -233,7 +236,9 @@ export function selectJianghuLife(state) {
   const stove = plain(world.灶艺);
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   // 未迁移的旧对象按 MARTIAL-1 的迁移口径现算（内功平移、外功单值平移十二路、其余底子 10），只读不落账。
-  const martial = migrateMartialDims(char);
+  // 新版武学体系的存档按十八功 v2 口径读；旧版存档沿用 MARTIAL-1 折算预览
+  const v2 = isV2Dims(char?.martialDims);
+  const martial = v2 ? migrateMartialDimsV2(char, { skills: state?.skills, varTree }) : migrateMartialDims(char);
 
   const six = SIX_DIMS.map((d) => ({ ...d, value: martial.dims[d.key] }));
   // 厨中十一艺：KITCHEN-1 读档口径，缺项补底子 10；武学页与营生晋升判定读同一份，口径一致。
@@ -241,7 +246,7 @@ export function selectJianghuLife(state) {
   // 会抛 TypeError 把面板炸掉——这里先清洗成普通对象再交给 KITCHEN-1 读档，只读不落账。
   const safeStove = { ...stove, arts: plain(stove.arts), checks: plain(stove.checks) };
   const safeTree = { ...varTree, 世界: { ...world, 灶艺: safeStove } };
-  const arts = readCulinaryArts(safeTree);
+  const arts = v2 ? culinaryArtsView({ ...state, varTree: safeTree }) : readCulinaryArts(safeTree);
   const routes = ROUTES.map((r) => {
     const value = martial.arts[r.name] ?? null;
     const artValue = KITCHEN_ARTS.includes(r.art) ? arts[r.art] : null;

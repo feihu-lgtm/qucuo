@@ -65,3 +65,6 @@ export function withPractice(result, state, kind, { bonus = false } = {}) {
 export function withBattlePractice(result, state, battleLog, outcome) {
   return mergePractice(result, state, (st) => applyBattlePractice(st, battleLog, { outcome, fallbackMoves: state?.char?.moveset }));
 }
+
+// 插件（地宫）只经本模块接十八功：潜能显示名在此转出
+export { potWord } from "./martialScale.js";

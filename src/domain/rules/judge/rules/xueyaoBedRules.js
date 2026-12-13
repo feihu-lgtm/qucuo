@@ -1,6 +1,7 @@
 // 雪瑶寒榻裁决（WO-27C）：独卧伐髓/寒榻同契/温髓炼药——面板与打字同一道闸。
 // 纯函数：预裁与叙事成功后重裁共用同一入口；闸不过 changes 为空对象零落账。
 // 无银两账（寒榻非买卖）——只有日冷却/门槛/反噬/终生限次。日口径 24 时一天。
+import { potWord } from "../../combat/martialScale.js";
 import { makeBuffFlag } from "../../../../utils/buffSystem.js";
 import { loadCopy } from "../../../../copy/loadCopy.js";
 import { writePath } from "../../state/writePath.js";
@@ -121,7 +122,7 @@ export function soloMeditateOnXueyao(state) {
     receipt: { backlash: false, potDelta, appliedBuffName: "雪瑶清心" },
     settle: fill(COPY.xueyao_solo_surface, { pot: potDelta }),
     innerSettle: fill(COPY.xueyao_solo_inner, { pot: potDelta }),
-    logs: [{ t: "stat", text: `  独卧寒玉 · 潜能 +${potDelta}，雪瑶清心` }],
+    logs: [{ t: "stat", text: `  独卧寒玉 · ${potWord()} +${potDelta}，雪瑶清心` }],
   };
 }
 
@@ -181,7 +182,7 @@ export function dualCultivateOnXueyao(state, { companionName } = {}) {
       appliedBuffName: gateUnlocked ? "瑶台同契" : null,
       favorReceipts,
     },
-    logs: [{ t: "stat", text: `  ${gateUnlocked ? "寒榻同契" : "寒榻护法"} · ${companionName} 潜能 +${potDelta}` }],
+    logs: [{ t: "stat", text: `  ${gateUnlocked ? "寒榻同契" : "寒榻护法"} · ${companionName} ${potWord()} +${potDelta}` }],
   };
 }
 
