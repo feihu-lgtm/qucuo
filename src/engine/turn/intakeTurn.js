@@ -23,10 +23,11 @@ import { consumableOfItem } from "../../domain/data/items/catalogOps.js";
 export function buildIntakeUserContent({
   playerInput, recentTurns = [], npcs = [], entries = [], questCandidates = [], containers = [],
   room = null, innerRoomName = null, questProgress = {}, flags = [], inv = [], char = {}, varTree = {},
-  prepBlock = "", lastResponder = "",
+  prepBlock = "", lastResponder = "", atTarget = "",
 } = {}) {
   const lines = [];
   lines.push(`玩家这句话：「${playerInput || ""}」`);
+  if (atTarget) lines.push(`[对象] 玩家已用 @ 点明本句是冲「${atTarget}」说的、做的——句中没另点别人的名字时，target 一律填「${atTarget}」。`);
   // W-INPUT 指代候选：上轮刚回话的角色。玩家没点名但用「他/她/你」承接上轮的，
   // 多半指此人——只提示不强制，点名了按点名的算。
   if (lastResponder) {

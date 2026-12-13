@@ -92,7 +92,8 @@ export function evolveKnowledge(varTree, { roomNpcNames = [], currentTurn = 0, r
       }
     }
 
-    // 2) 同框传播：在场的知情者 → 在场的未知者
+    // 2) 同框传播：在场的知情者 → 在场的未知者（私密事只当事人知道，不外传）
+    if (f.标签 === "私密") continue;
     const 在场知情 = present.filter(n => f.知晓者[n]);
     const 在场未知 = present.filter(n => !f.知晓者[n]);
     if (在场知情.length && 在场未知.length) {

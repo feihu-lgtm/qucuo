@@ -16,6 +16,11 @@ export const LIFE_PRACTICE = Object.freeze({
   行窃: { gain: { 轻功: 0.5, 指爪: 0.25 }, bonus: { 轻功: 0.25, 指爪: 0.25 } },
   赛马: { gain: { 轻功: 1, 腿法: 0.5 } },
   射箭: { gain: { 眼功: 1, 暗器: 0.5 } },
+  // 日常小练：端详人物、听人回话、走路穿行、与人亲近（亲近按层级乘：亲吻 1、爱抚 2、交合 3）
+  端详: { gain: { 眼功: 0.25 } },
+  听言: { gain: { 耳功: 0.25 } },
+  行路: { gain: { 轻功: 0.25 } },
+  亲密: { gain: { 软功: 0.25 } },
 });
 
 export const lifePracticeOn = (state) => martialV2On() && isV2Dims(state?.char?.martialDims);
@@ -59,6 +64,16 @@ export function withPractice(result, state, kind, { bonus = false } = {}) {
   if (!spec) return result;
   const gain = bonus ? addGain(spec.gain, spec.bonus) : spec.gain;
   return mergePractice(result, state, (st) => applyPractice(st, { ...split(gain), source: kind, feature: kind, session: spec.session }));
+}
+
+// 没有现成结算结果可并的场合（端详、回合收尾）：直接给出一份练功结果 { changes, logs }，times 为倍数
+export function practiceResult(state, kind, times = 1) {
+  const spec = LIFE_PRACTICE[kind];
+  if (!spec || !lifePracticeOn(state)) return null;
+  const gain = Object.fromEntries(Object.entries(spec.gain).map(([k, v]) => [k, v * times]));
+  const done = mergePractice({ changes: { char: state.char } }, state,
+    (st) => applyPractice(st, { ...split(gain), source: kind, feature: kind }));
+  return done.changes.char === state.char ? null : done;
 }
 
 // 不经 settleNpcDuel 的自动战斗（子夜之变、宴席车轮战）：按本场战报统计一次

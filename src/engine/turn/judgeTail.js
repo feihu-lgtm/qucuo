@@ -234,6 +234,8 @@ export function composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, c
   if (first && isSocialLedger(first)) {
     // 只有社交账：社交账增量不含事件内容，玩家这句话才是这一轮的事
     const target = first.npc || talkTarget;
+    // 闺房事：不记玩家原话（那是床笫私语），只记一句谁与谁温存过；此事不外传（见 memoryFact 私密）
+    if (/^闺房/.test(first.reason || "") && target) return `${player}与${target}温存了一番`;
     memoryText = isTalk
       ? `${player}${target ? `对${target}` : ""}说：${String(cmd).slice(0, 30)}`
       : playerLineAsFact(player, cmd);

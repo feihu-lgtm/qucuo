@@ -1,19 +1,21 @@
 import { Icon } from "../../primitives/index.js";
 import SpecialHint from "../../components/SpecialHint.jsx";
 import HoverCard from "../../components/HoverCard.jsx";
-import { martialPanelOf, postnatalNoteOf } from "../../../store/martialView.js";
+import { useState } from "react";
+import { gongHintOf, martialPanelOf, postnatalNoteOf } from "../../../store/martialView.js";
 
-// 十七功明细卡：六维基本功、十一路外功逐项列出（十七功开启后内外功只读，升级靠练功）
-function MartialCard({ martial }) {
-  const row = (item) => <li key={item.key}><span>{item.key}</span><span className="attr-martial-val">{item.value}</span></li>;
+// 十七功逐项：与七维同一网格、同一行样式；悬停一项说清怎么练、练了长什么
+function MartialGrid({ martial }) {
   return (
-    <>
-      <div className="special-hint-head"><span className="special-hint-name">十七功</span><span className="special-hint-title">练什么长什么</span></div>
-      <div className="attr-martial-cols">
-        <ul className="attr-martial-list">{martial.dims.map(row)}</ul>
-        <ul className="attr-martial-list">{martial.arts.map(row)}</ul>
-      </div>
-    </>
+    <div className="attr-special-grid">
+      {[...martial.dims, ...martial.arts].map((item) => (
+        <HoverCard key={item.key} as="div" className="attr-special-item special-hint-trigger" cardClassName="special-hint-card"
+          card={<><div className="special-hint-head"><span className="special-hint-name">{item.key}</span></div><p className="special-hint-gist">{gongHintOf(item.key)}</p></>}>
+          <span className="attr-special-key">{item.key}</span>
+          <span className="attr-special-val">{item.value}</span>
+        </HoverCard>
+      ))}
+    </div>
   );
 }
 
@@ -21,6 +23,8 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
   const nei = char.neigong ?? 0;
   const wai = char.waigong ?? 0;
   const martial = martialPanelOf(char);
+  const [face, setFace] = useState("七维");
+  const showGong = !!martial && face === "十七功";
   return (
     <div className="right-section attr-grid-wrap">
       <div className="attr-col" data-hover-align>
@@ -45,15 +49,17 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
           </div>
           <div className="night-bar"><div className="night-bar-fill night-bar-fill--waigong" style={{ width: `${Math.min(100, Math.max(0, wai))}%` }} /></div>
         </div>
-        {martial && (
-          <HoverCard className="attr-martial-trigger" cardClassName="special-hint-card attr-martial-card" card={<MartialCard martial={martial} />}>
-            查看十七功
-          </HoverCard>
-        )}
       </div>
       <div className="attr-col" data-hover-align>
-        <div className="panel-sec-label">七维</div>
-        <div className="attr-special-grid">
+        {martial ? (
+          <div className="panel-sec-label attr-face-tabs" role="tablist">
+            {["七维", "十七功"].map((f) => (
+              <button type="button" key={f} role="tab" aria-selected={face === f} data-on={face === f}
+                className="attr-face-tab" onClick={() => setFace(f)}>{f}</button>
+            ))}
+          </div>
+        ) : <div className="panel-sec-label">七维</div>}
+        {showGong ? <MartialGrid martial={martial} /> : <div className="attr-special-grid">
           {Object.entries(char.special || {}).map(([k, v]) => {
             const eff = effectiveSpecialNow?.[k];
             const buffed = typeof eff === "number" && eff !== v;
@@ -65,7 +71,7 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
               </SpecialHint>
             );
           })}
-        </div>
+        </div>}
         {activeBuffs.length > 0 && (
           <div className="attr-buff-list">
             {activeBuffs.map((b, i) => (

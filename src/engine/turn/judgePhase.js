@@ -116,7 +116,8 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         if (intimateHitNow) {
           const intimateAction = acts.find((a) => (a?.intimateLevel && a.intimateLevel !== "none") || a?.intimate === true) || acts[0] || {};
           const rt = resolveIntimateTarget({
-            targetName: intimateAction.target && intimateAction.target !== "无" ? intimateAction.target : (ctx.talkTarget || deps.talkTarget || sceneNpc || ""),
+            // @胶囊是玩家亲手点的对象，压过前哨的猜测
+            targetName: opts?.targetHint || (intimateAction.target && intimateAction.target !== "无" ? intimateAction.target : (ctx.talkTarget || deps.talkTarget || sceneNpc || "")),
             cmd, npcs: sceneRoster, convo, allNpcs: deps.room?.npcs || [],
           });
           const rawNpc = (deps.room?.npcs || []).find((n) => n?.name === rt.targetName) || rt.explicitHit;
@@ -326,6 +327,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           char: liveNow.char || deps.char || {},
           varTree: vtNow,
           prepBlock: prepMaterialBlock,
+          atTarget: opts?.targetHint || "",
           // W-INPUT 指代候选：convo 末条回话角色（appendConvo 落条）喂前哨
           lastResponder: (() => {
             // 只看最近一个 assistant 回合：中间隔了无回话的回合，再老的回话人就不是"上一轮"的了

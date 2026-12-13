@@ -148,7 +148,7 @@ function mapNoteOf(entry) {
 
 export function createMapNoteFilter() {
   let lastFar = null;
-  const seenDesc = new Set();
+  let lastDesc = null;
   return function shouldShow(entry) {
     const note = mapNoteOf(entry);
     const text = String(entry?.text || "").trim();
@@ -158,8 +158,8 @@ export function createMapNoteFilter() {
       return true;
     }
     if (note === "roomDesc") {
-      if (!text || seenDesc.has(text)) return false;
-      seenDesc.add(text);
+      if (!text || text === lastDesc) return false;
+      lastDesc = text;
       return true;
     }
     return true;

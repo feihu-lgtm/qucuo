@@ -404,7 +404,7 @@ async function runTurnSteps(ctx, cmd, opts) {
     // （facts 非空时 memory 必取自首条事实——composeJudgeMemory 首分支优先。）
     const firstFactWitnesses = pickMemoryFact(judgeVerdict?.facts)?.witnesses;
     if (judgeVerdict?.facts?.length && Array.isArray(firstFactWitnesses) && firstFactWitnesses.length) {
-      p = { ...p, memoryFactWitnesses: firstFactWitnesses };
+      p = { ...p, memoryFactWitnesses: firstFactWitnesses, memoryPrivate: /^闺房/.test(pickMemoryFact(judgeVerdict.facts)?.reason || "") };
     }
   }
 

@@ -1,3 +1,4 @@
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { tryInnerMove } from "../../domain/rules/map/innerMove.js";
 import { makeItem, QUALITY } from "../../domain/rules/economy/equipment.js";
 import { getDistrictAnchor, getInnerRoom, hasInnerMap } from "../../domain/rules/map/innerMap.js";
@@ -128,7 +129,7 @@ export function innerMove(state, dirOrRoom) {
   // 写法与外层到达一致：玩家原话 + 系统给出的到达事实（地名、描写、四周、远处）。
   const arrivalFact = [`来到${state.room.name}·${decision.innerDest}。`,
     ...decision.arrivalLines.map((line) => String(line.text || "").trim()).filter(Boolean)].join(" ");
-  return {
+  return withPractice({
     changes: {
       innerRoomName: decision.innerDest,
       time: state.time + 1,
@@ -153,7 +154,7 @@ export function innerMove(state, dirOrRoom) {
       ...decision.arrivalLines,
       ...decision.newFaces.map((name) => ({ t: "sys", text: `  ※ 新人物出现 ${name}（点击可细看其人）` })),
     ],
-  };
+  }, state, "行路");
 }
 
 function makeGameItem(spec) {

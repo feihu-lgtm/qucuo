@@ -184,7 +184,7 @@ function CharacterDetail({ name, attrs, claimedMilestones, onClaimMilestone, onG
                 {visibleLedger.map((entry) => (
                   <li key={entry.id} data-ledger-id={entry.id} className="char-ledger-row">
                     <span className="char-ledger-tag" data-tag={entry.tag}>{entry.tag}</span>
-                    <span className="char-ledger-summary">{entry.summary || "（无摘要）"}</span>
+                    <span className="char-ledger-summary">{entry.summary || "（无摘要）"}{entry.detail && <span className="char-ledger-detail">{entry.detail}</span>}</span>
                     <span className="char-ledger-meta">
                       {entry.turn > 0 && <span>第{entry.turn}回合</span>}
                       {entry.place && <span>{entry.place}</span>}

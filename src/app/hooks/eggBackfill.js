@@ -5,7 +5,7 @@
 // 概率约束（情趣物/卡券各 7.5%）在系统侧 rollEggSpecial，命中则系统强校名字一字不差。
 import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
-import { parseEggPrize, rollEggSpecial, EGG_SPECIAL_FAKE, INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
+import { parseEggPrize, rollEggSpecial, sampleEggPicks, EGG_SPECIAL_FAKE, INTIMATE_TICKET_NAME } from "../../domain/rules/npc/goldenEgg.js";
 import { gateGoldenEgg, settleEggNarrative } from "../../features/npc/goldenEgg.js";
 import { createWebAi } from "../../engine/ports/ai.js";
 import { withAI } from "../../engine/ports/withAI.js";
@@ -71,7 +71,7 @@ export async function narrateEggPrize(npc, {
       if (!canAsk()) return { ok: false };
       let res = null;
       try {
-        res = await withAI("goldenEgg.prize", { quality, forced }, { ai, apiCfg: getApiCfg(), isStale: stale, throwOnError: false });
+        res = await withAI("goldenEgg.prize", { quality, forced, picks: sampleEggPicks(rng) }, { ai, apiCfg: getApiCfg(), isStale: stale, throwOnError: false });
       } catch {
         res = null;
       }

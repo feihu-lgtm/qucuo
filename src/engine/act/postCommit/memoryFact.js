@@ -83,9 +83,10 @@ export function registerMemoryFact({ p, room, activeTarget, isTalk, talkTarget, 
       // V4 密告入账：玩家援引场记板条目（refIds）向特定对象透露情报时，
       // 标签落「密告」并带房间作用域——跨房组装上下文时据此对非目击者硬隔离。
       varTree: (prev) => registerFact(prev, {
-        id: `turn_${time}_${witnesses[0].name}_${hash.toString(36)}`,
+        // 闺房私事：同一人一日只记一条（一场温存逐回合各记一条是重复账），标「私密」不同框外传
+        id: p.memoryPrivate ? `private_${witnesses[0].name}_${Math.floor(time / 24)}` : `turn_${time}_${witnesses[0].name}_${hash.toString(36)}`,
         摘要: p.memory,
-        标签: witnessTarget && Array.isArray(refIds) && refIds.length ? "密告" : isTalk ? "私语" : "见闻",
+        标签: p.memoryPrivate ? "私密" : witnessTarget && Array.isArray(refIds) && refIds.length ? "密告" : isTalk ? "私语" : "见闻",
         ...(districtName ? { 房间: { district: districtName, inner: innerRoomName ?? null } } : {}),
         知晓者: witnesses,
       }, time),

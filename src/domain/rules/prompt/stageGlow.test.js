@@ -20,14 +20,15 @@ describe("buildStageGlowBlock", () => {
   });
 
   it("游走侠客本拍或上一拍落脚本据点才注入；开局 since:0 与旧落脚者不算", () => {
-    const world = { 游走册: { 沙里飞: { at: "鱼定村", since: 100 }, 老刀: { at: "鱼定村", since: 40 }, 野狐: { at: "鱼定村", since: 0 }, 远客: { at: "打箭炉", since: 100 } } };
+    const world = { 游走册: { 隔壁客: { at: "鱼定村", inner: "老孙饭馆", since: 100 }, 沙里飞: { at: "鱼定村", inner: "村口", since: 100 }, 老刀: { at: "鱼定村", since: 40 }, 野狐: { at: "鱼定村", since: 0 }, 远客: { at: "打箭炉", since: 100 } } };
     const block = buildStageGlowBlock(mk(world));
     expect(block).toContain("沙里飞打外乡远路而来，在此地落脚。");
+    expect(block).not.toContain("隔壁客"); // 落在本据点别的房间，玩家看不见
     expect(block).not.toMatch(/老刀|野狐|远客/);
   });
 
   it("最多 2 行，微互动优先；无事实或无房间时零注入", () => {
-    const world = { 微戏: { last: pairLast() }, 游走册: { 甲: { at: "鱼定村", since: 100 }, 乙: { at: "鱼定村", since: 100 } } };
+    const world = { 微戏: { last: pairLast() }, 游走册: { 甲: { at: "鱼定村", inner: "村口", since: 100 }, 乙: { at: "鱼定村", inner: "村口", since: 100 } } };
     const lines = buildStageGlowBlock(mk(world)).split("\n").slice(1);
     expect(lines).toHaveLength(STAGE_GLOW_MAX_LINES);
     expect(lines[0]).toContain("阿甲与阿乙");
