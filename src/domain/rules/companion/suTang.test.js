@@ -638,4 +638,54 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     expect(vt.角色.雪豹.好感度).toBe(20);
     expect(res.logs.some((l) => l.text.includes("雪豹并肩破敌"))).toBe(false);
   });
+
+  it("Devin Review：苏唐初始装备在出战时真实提供攻防与六维，卸下进背包后主角可穿戴且重新装回仍生效", async () => {
+    const { buildLeopardUnit } = await import("../combat/teamUnits.js");
+    const { unequipAllCompanionItems, equipCompanionItem, companionEquipmentOf } = await import("./companionEquip.js");
+    const { computeEquippedStats, toggleEquip } = await import("../economy/equipment.js");
+
+    const su = createSuTang();
+    const expectedAtk = Math.round(20 * CATALOG_INDEX["菱纹青铜双剑"].atkMul);
+    const expectedDef = Math.round(9 * CATALOG_INDEX["饕餮纹皮围裙"].defMul);
+    const unit = buildLeopardUnit(su);
+    expect(unit.equipAtk).toBe(expectedAtk);
+    expect(unit.equipDef).toBe(expectedDef);
+    expect(unit.special.身法).toBe(su.special.身法 + 1);
+
+    const cs = unlockSuTang({}, { now: 100 });
+    const st0 = { time: 100, room: { name: "鱼定村" }, inv: [], questProgress: {}, companionState: cs };
+    const unequipRes = unequipAllCompanionItems(st0, "suTang");
+    const st1 = {
+      ...st0,
+      inv: unequipRes.changes.inv(st0.inv),
+      companionState: unequipRes.changes.companionState(st0.companionState),
+    };
+    expect(companionEquipmentOf(st1.companionState.suTang.data)).toEqual({ weapon: null, armor: null, accessory: null });
+    expect(buildLeopardUnit(st1.companionState.suTang.data).equipAtk).toBe(0);
+    expect(buildLeopardUnit(st1.companionState.suTang.data).equipDef).toBe(0);
+
+    const sword = st1.inv.find((i) => i.name === "菱纹青铜双剑");
+    const apron = st1.inv.find((i) => i.name === "饕餮纹皮围裙");
+    const mask = st1.inv.find((i) => i.name === "鎏金饕餮半面具");
+    expect(sword?.atk).toBe(expectedAtk);
+    expect(apron?.def).toBe(expectedDef);
+    let playerInv = toggleEquip(st1.inv, sword.id);
+    playerInv = toggleEquip(playerInv, apron.id);
+    playerInv = toggleEquip(playerInv, mask.id);
+    const playerStats = computeEquippedStats(playerInv);
+    expect(playerStats.totalAtk).toBe(expectedAtk);
+    expect(playerStats.totalDef).toBe(expectedDef);
+    expect(playerStats.sixDimBonus.身法).toBe(1);
+
+    // 卸回背包后重新装回苏唐，战力恢复
+    let st2 = st1;
+    for (const id of [sword.id, apron.id, mask.id]) {
+      const r = equipCompanionItem(st2, "suTang", id);
+      st2 = { ...st2, inv: r.changes.inv(st2.inv), companionState: r.changes.companionState(st2.companionState) };
+    }
+    const rearmed = buildLeopardUnit(st2.companionState.suTang.data);
+    expect(rearmed.equipAtk).toBe(expectedAtk);
+    expect(rearmed.equipDef).toBe(expectedDef);
+    expect(rearmed.special.身法).toBe(cs.suTang.data.special.身法 + 1);
+  });
 });
