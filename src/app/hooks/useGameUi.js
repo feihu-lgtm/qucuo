@@ -141,7 +141,7 @@ export function useGameUi({
       const prog = questProgress[quest.id];
       if (quest.localOnly) {
         const stage = getLocalQuestStage(quest, { room, innerRoomName, char, inv, flags, questProgress, varTree });
-        if (stage) result.push({ quest, stage, isNewlyGiven: !prog, awaitingOpening: needsOpening({ varTree }, quest, stage) });
+        if (stage) result.push({ quest, stage, isNewlyGiven: !prog, awaitingOpening: needsOpening({ varTree, questProgress }, quest, stage) });
         continue;
       }
       if (prog?.status === "locked_by_exclusive" || prog?.status === "completed" || prog?.status === "failed") continue;
@@ -171,7 +171,7 @@ export function useGameUi({
             || !!(deliverNpc && isVisibleInInnerRoom(room.name, innerRoomName, deliverNpc));
       if (!here) continue;
       // 进门开场还没写过的段：先由 useQuestSceneOpening 写开场，抉择按钮等开场落地再亮
-      result.push({ quest, stage, isNewlyGiven, awaitingOpening: needsOpening({ varTree }, quest, stage) });
+      result.push({ quest, stage, isNewlyGiven, awaitingOpening: needsOpening({ varTree, questProgress }, quest, stage) });
     }
     return result;
   }, [room, questProgress, flags, char, inv, innerRoomName, varTree]);

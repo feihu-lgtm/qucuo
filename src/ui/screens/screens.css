@@ -2721,3 +2721,14 @@
 .char-ledger-tag[data-tag="诺"] { color: var(--accent); }
 .char-ledger-summary { min-width: 0; font-size: var(--fs-sm); color: var(--text); }
 .char-ledger-meta { display: inline-flex; gap: 6px; font-size: var(--fs-2xs); color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 任务面板：暂且放下的任务（人还在原处等你回来） */
+.quest-card-shelved {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: normal;
+}

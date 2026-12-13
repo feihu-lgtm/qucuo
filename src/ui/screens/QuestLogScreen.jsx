@@ -11,6 +11,7 @@ import { useGameStore } from "../../store/gameStore.js";
 import { NudgeBadge } from "./itinerary/NudgeBadge.jsx";
 import { questNudgeBadgesOf } from "../../store/letterView.js";
 import { companionQuestCardsOf } from "../../store/companionQuestView.js";
+import { isShelved } from "../../domain/rules/quests/questShelve.js";
 
 // 本阶段说明：目标、要满足的条件默认展开；剧情、要点概括默认收起。每块都可点标题折叠。
 function StageBrief({ brief }) {
@@ -107,7 +108,7 @@ export function QuestList({ questProgress, flags = [], scene, freshIds = null })
             return (
               <details key={q.id} className="quest-card" open>
                 <summary className="quest-card-head">
-                  <span className="quest-card-title">{q.title}{freshIds?.has(q.id) && <FreshDot />}</span>
+                  <span className="quest-card-title">{q.title}{freshIds?.has(q.id) && <FreshDot />}{isShelved({ questProgress }, q) && <span className="quest-card-shelved">暂且放下</span>}</span>
                   <span className="quest-card-count">{idx}/{q.stages.length}</span>
                 </summary>
                 {nudges[q.id] && <NudgeBadge nudge={nudges[q.id]} />}
