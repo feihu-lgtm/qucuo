@@ -288,6 +288,9 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
     intimateCtxExecuted,
     // 私密立绘门控用：门禁选定对象（未设门禁时为 null）——与 intimateCtxExecuted 同时为真才算亲密真执行
     intimateCtxNpc: gateNpc || null,
+    intimateCtxLevel: J.envelope?.intimateCtx?.level || null,
+    intimateCtxMaxLevel: J.envelope?.intimateCtx?.maxLevel || null,
+    intimateCtxDeclined: !!J.envelope?.intimateCtx?.declined,
     venueServiceSettle: envelope.venueServiceSettle || null,
     causalTier: budget.tier,
     pacingWords: Number.isInteger(envelope.pacingWords) ? envelope.pacingWords : 320,

@@ -2,7 +2,7 @@ import { buildSysBase } from "../../domain/rules/prompt/sysBase.js";
 import { createStorytellerStream, splitStorytellerText } from "../turn/storytellerStream.js";
 import { renderFieldScales, renderPromptTemplate } from "../../domain/rules/prompt/promptRefs.js";
 import { step as traceStep, attachInjectionSnapshot } from "../../infra/actionTrace.js";
-import { NSFW_RULES, MODE_PRIMER_MESSAGES } from "../../domain/rules/prompt/modePrimer.js";
+import { nsfwRulesForStyle, MODE_PRIMER_MESSAGES } from "../../domain/rules/prompt/modePrimer.js";
 import { GM_RULE } from "../../domain/rules/prompt/enginePrompts.js";
 import { gateBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { labelMessage, makeBlock } from "../../domain/rules/prompt/tavernMapping.js";
@@ -112,7 +112,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const allowGm = ov.gm_rule?.mode === "off" ? false : ov.gm_rule?.mode === "blue" ? true : d.gm;
   let rulesBlock = "";
   if (allowNsfw) {
-    rulesBlock += NSFW_RULES + "\n" + MODE_PRIMER_MESSAGES.map(m => m.content).join("\n");
+    rulesBlock += nsfwRulesForStyle(d.apiCfg?.intimateStyle) + "\n" + MODE_PRIMER_MESSAGES.map(m => m.content).join("\n");
   }
   if (allowGm) {
     rulesBlock += (rulesBlock ? "\n" : "") + GM_RULE;
@@ -187,6 +187,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
   const intimateTargetLabel = d.intimateGateInfo?.displayName || d.intimateGateInfo?.npc || "";
   const intimateConfirmRule = (!narrativeOnly && intimateTargetLabel)
     ? `\n若本轮正文实际发生了与「${intimateTargetLabel}」的亲密/闺房互动（非单纯口头谈论，亦非拒绝），请在回复 JSON 顶层附 "intimateExecuted":"${intimateTargetLabel}"；若仅口头谈论或被拒，请勿输出该字段。`
+    + `\n若已输出 intimateExecuted，请在同一 JSON 顶层附 "intimateScene":{"stage":"warmup / foreplay / early / mid_late / climax / afterglow 六选一","posture":"不超过 20 字，双方此刻的姿势与相对位置","attire":"不超过 20 字，双方此刻衣着解到哪一步","freezeFrame":"不超过 30 字，本拍最后停住的那个可见动作"}；若仅口头谈论或被拒，请勿输出该键。`
     : "";
   const intimateRulePart = !d.judgeRuleBlock && d.intimatePromptNote
     ? `\n\n${d.intimatePromptNote}${intimateConfirmRule}`

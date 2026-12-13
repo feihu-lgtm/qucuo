@@ -21,7 +21,7 @@ import { inferAppeaseStance } from "../../domain/rules/npc/appeaseStance.js";
 import { resolveFloatingItems } from "../../domain/rules/judge/floatingRelics.js";
 import { questAdvanceCandidates } from "../../domain/rules/quests/questAdvanceCandidates.js";
 import { withAI } from "../ports/withAI.js";
-import { intimacyGate, intimacyPromptNote, intimateTicketNote, isTicketUseCommand, resolveIntimateTarget, withCanonicalIntimacy, intimacyThresholdsOf, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine, intimacyPassNote, INTIMACY_LEVEL_RANK } from "../../domain/rules/npc/intimacy.js";
+import { intimacyGate, isTicketUseCommand, resolveIntimateTarget, withCanonicalIntimacy, intimacyThresholdsOf, unlockedIntimateLevel, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine, intimacyPassNote, INTIMACY_LEVEL_RANK } from "../../domain/rules/npc/intimacy.js";
 import { hasNoAffectionTrack } from "../../domain/rules/npc/npcTrack.js";
 import { isIntimateInput, detectIntimateLevel } from "../../domain/rules/prompt/inputIntent.js";
 import { createAngryState } from "../../domain/rules/combat/stealSystem.js";
@@ -110,7 +110,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         const vtScene = ctx.getGameState?.()?.varTree || deps.varTree || {};
         const scene = vtScene?.世界?.私密现场 || null;
         const sceneRoster = roster || visibleNpcsPre;
-        const sceneNpc = scene?.npc && scene.place === (deps.room?.name || "")
+        const sceneNpc = scene?.npc && scene.stage !== "afterglow" && scene.place === (deps.room?.name || "")
           && (sceneRoster || []).some((n) => n?.name === scene.npc) ? scene.npc : null;
         const intimateHitNow = nsfwOnNow && (explicitHit || !!sceneNpc);
         if (intimateHitNow) {
@@ -175,18 +175,21 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               deps.setVarTree?.(stamped.state.varTree);
               deps.setRoom?.((r) => ({ ...r, npcs: (r?.npcs || []).map((n) => (n.name === npc.name ? { ...n, intimate: true } : n)) }));
             }
+            const maxIntimateLevel = unlockedIntimateLevel(npc, aff, { varTree: vtCur, ticket: forceIntimate, requestedLevel: intimateLevel });
+            const sceneSnapshot = scene?.npc === npc.name && scene?.place === (deps.room?.name || "") ? scene : null;
             intimacyGateInfoOut.info = {
               npc: npc.name,
               displayName: npc.displayName || npc.humanName || npc.name,
               aliases: [...new Set([npc.name, npc.displayName, npc.humanName].filter(Boolean))],
               // 亲密篇幅：玩家自选（设置页 / 输入栏篇幅签，apiCfg.intentBudgets.INTIMATE），随门槛行进主叙事
-              note: `${forceIntimate ? intimateTicketNote(npc) : intimacyPassNote(npc, aff, intimateLevel, { varTree: vtCur })}${intimateLengthNote(deps.apiCfg)}`,
+              note: `${intimacyPassNote(npc, aff, intimateLevel, { varTree: vtCur, ticket: forceIntimate, sceneSnapshot })}${intimateLengthNote(deps.apiCfg)}`,
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
               // 过线不定负账（调度复审②）：margin 按本句层级门槛算——1 级亲吻过线
               // 不再按满档 40 倒扣成「勉强/被迫」；penetration 时二者天然相同。
               threshold: levelThreshold,
               level: intimateLevel,
+              maxLevel: maxIntimateLevel,
               affection: aff,
             };
             trace("亲密门槛", "pass", `${npc.name} 好感 ${aff}/${gate.threshold}，${forceIntimate ? "凭卡强开" : "已亲密"}（intake 判意）`);
@@ -463,6 +466,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
           threshold: intimacyGateInfoOut.info.threshold,
           affection: intimacyGateInfoOut.info.affection,
           level: intimacyGateInfoOut.info.level || null,
+          maxLevel: intimacyGateInfoOut.info.maxLevel || null,
           // 拒止回合照样透传（declined: true）——判官据此跳过普通 kind 结算
           //（行为未发生，不得落回 talk/free_act 签账），但 handleIntimate 不签亲密事实、
           // intimateCtxExecuted 恒 false（私密现场/焚卡/立绘不误认亲密真发生）。

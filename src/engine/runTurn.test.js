@@ -805,16 +805,23 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const { npcDisplayArtUrl } = await import("../ui/art/art.js");
     const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
     const varTree = { 角色: { 苏唐: { 好感度: 80 } }, 世界: {}, 主角: {} };
-    const { ctx } = buildSingleCallHarness({
+    const { ctx, chatCalls } = buildSingleCallHarness({
       room, varTree,
-      reply: '{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"intimateExecuted":"苏唐","delta":{}}',
+      reply: '{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"intimateExecuted":"苏唐","intimateScene":{"stage":"warmup","posture":"她半坐在案边","attire":"外袍滑至肩头","freezeFrame":"指尖停在腰带结处"},"delta":{}}',
     });
 
     const res = await playTurn(ctx, "抱住苏唐亲吻她");
     expect(res.ok).toBe(true);
+    const outgoingPrompt = chatCalls[0].msgs.map((m) => m.content).join("\n");
+    expect(outgoingPrompt).toContain('"intimateExecuted":"苏唐"');
+    expect(outgoingPrompt).toContain('"intimateScene":{"stage":"warmup / foreplay / early / mid_late / climax / afterglow 六选一"');
 
     const after = gameStore.getState();
     expect(after.time).toBe(301);
+    expect(after.varTree?.世界?.私密现场).toMatchObject({
+      npc: "苏唐", place: "鱼定村", stage: "warmup",
+      posture: "她半坐在案边", attire: "外袍滑至肩头", freezeFrame: "指尖停在腰带结处",
+    });
     const ledger = after.varTree?.角色?.["苏唐"]?.心账 || [];
     expect(ledger.at(-1)).toMatchObject({ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" });
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_头一口.webp");
@@ -822,6 +829,21 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     // 离开事发据点或时间继续推进 → 立刻退出私密立绘
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, time: 302 }))).toBe("/art/npc/苏唐.webp");
+  });
+
+  it("单调用快照封顶：只过 2 级却说书人报 early，落账为 foreplay", async () => {
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "元朵朵", archetype: "eccentric", intimacy: { threshold: 40 } }], items: [] };
+    const varTree = { 角色: { 元朵朵: { 好感度: 30 } }, 世界: {}, 主角: {} };
+    const { ctx } = buildSingleCallHarness({
+      room, varTree,
+      reply: '{"output":["她耳尖泛红，指尖却还勾着你的袖口。"],"intimateExecuted":"元朵朵","intimateScene":{"stage":"early","posture":"她半坐在案边","attire":"外袍滑至肩头","freezeFrame":"指尖停在腰带结处"},"delta":{}}',
+    });
+
+    const res = await playTurn(ctx, "伸手隔着衣服抚摸元朵朵");
+    expect(res.ok).toBe(true);
+    expect(gameStore.getState().varTree?.世界?.私密现场).toMatchObject({
+      npc: "元朵朵", stage: "foreplay", posture: "她半坐在案边",
+    });
   });
 
   it("经默认提交管线连跑「亲密回合 → 普通闲聊回合」：闲聊不推进时间、不写新心账，私密立绘也随这次提交立即回落（#966 Review）", async () => {
@@ -880,6 +902,8 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const ticket = { id: "t1", name: INTIMATE_TICKET_NAME, category: "misc" };
     const h = buildSingleCallHarness({ room, varTree, inv: [ticket], reply: '{"output":["她别过脸去。"],"delta":{}}' });
     await playTurn(h.ctx, "抱住苏唐亲吻她");
+    const outgoingPrompt = h.chatCalls[0].msgs.map((m) => m.content).join("\n");
+    expect(outgoingPrompt).not.toContain('"intimateScene"');
     expect(gameStore.getState().inv.some((i) => i?.name === INTIMATE_TICKET_NAME)).toBe(true);
     expect(gameStore.getState().log.some((l) => String(l?.text || "").includes("无人能拒"))).toBe(false);
   });
@@ -1059,7 +1083,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       chat: vi.fn(async (msgs, opts) => {
         const text = String(opts?.systemPrompt || "") + "\n" + (msgs || []).map((m) => String(typeof m === "string" ? m : (m?.content ?? m?.text ?? ""))).join("\n");
         if (text.includes("听意员")) return { text: intakeJson };
-        return { text: `${who}垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["${human ? "苏唐" : "雪豹"}"],"spontaneousPact":null}` };
+        return { text: `${who}垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["${human ? "苏唐" : "雪豹"}"],"spontaneousPact":null,"intimateScene":{"stage":"warmup","posture":"她半坐在案边","attire":"外袍滑至肩头","freezeFrame":"指尖停在腰带结处"}}` };
       }),
     };
     const { buildPresence } = await import("./prompt/index.js");
@@ -1091,7 +1115,10 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const { res, entry, after } = await runDualIntimate({ affection: 90, world: { 私密现场: null } });
     expect(res.ok).toBe(true);
     expect(after.inv.some((it) => (it?.name || it) === "女眷一次卡·不可拒绝")).toBe(false); // 全程无凭卡
-    expect(after.varTree.世界.私密现场).toMatchObject({ npc: "雪豹", place: "鱼定村", turn: 300 });
+    expect(after.varTree.世界.私密现场).toMatchObject({
+      npc: "雪豹", place: "鱼定村", turn: 300, stage: "warmup",
+      posture: "她半坐在案边", attire: "外袍滑至肩头", freezeFrame: "指尖停在腰带结处",
+    });
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
   });
 

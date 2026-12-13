@@ -205,6 +205,7 @@ export function commitRound(d) {
     confirmed: d.intimateSceneConfirmed,
     judgePipelineActive: d.judgePipelineActive,
     judgeIntimateNpc: d.judgeIntimateNpc || null,
+    intimateScene: d.intimateScene || null,
     roomName: d.room?.name || "",
     time: d.time,
     prevWorld: d.getGameState?.()?.varTree?.世界,

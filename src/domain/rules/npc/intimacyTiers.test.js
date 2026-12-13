@@ -165,12 +165,13 @@ describe("主审必修回归（#1115 Review）", () => {
   it("①1级放行注入层级许可而非满档婉拒，且不含「未亲密」字样", async () => {
     const { intimacyPassNote } = await import("./intimacy.js");
     const note = intimacyPassNote(duoduo, 20, "kiss", {});
-    expect(note).toContain("本轮放行「亲吻」");
-    expect(note).toContain("更高层级亲密一律不得发生");
+    expect(note).toContain("[亲密放行·亲昵]");
+    expect(note).toContain("严禁自行升级越线");
     expect(note).not.toContain("未亲密——玩家若有亲密举动");
-    // 满档/实质放行回落已亲密口径
+    // 满档/实质放行走全开模板
     const full = intimacyPassNote(duoduo, 45, "penetration", {});
-    expect(full).toContain("已亲密");
+    expect(full).toContain("[亲密放行·全开]");
+    expect(full).toContain("上拍停在：预热");
   });
   it("①b 脱衣归 2 级（顺修④）：脱她的衣服是 caress 不是 penetration", () => {
     expect(detectIntimateLevel("脱掉她的衣服")).toBe("caress");

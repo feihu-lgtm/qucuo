@@ -11,6 +11,7 @@ import { compileEmergentSkill } from "./compileEmergentSkill.js";
 import { materializeFacts } from "./materializeFacts.js";
 import { parseSilverAmount } from "../intent/actionKinds.js";
 import { readSealScalars } from "./sealScalars.js";
+import { normalizeIntimateScene } from "../npc/intimacyGateLeaf.js";
 
 // 从尾章缓冲里提取 JSON：SEAL 标记后第一行（或第一个 { 到结尾）单线 JSON。
 export function parseSealJson(sealText) {
@@ -198,8 +199,20 @@ export function verifySealAndMaterialize({
   // 落盘编译：materializeFacts 纯函数产出 changes/patches/receipts/logs
   const materialized = materializeFacts(state, facts, compiledWarrants);
 
+  // §八.1：intimateScene 只在放行亲密回合的 SEAL 契约内有效；日常/拒止回合即使模型
+  // 多吐也忽略。字段任一缺失/超长/非法整键作废，调用方保留上拍快照，trace 留痕不告警。
+  const intimateSceneAllowed = !!verdict?.intimateCtxNpc && !verdict?.intimateCtxDeclined;
+  const intimateSceneMaxLevel = verdict?.intimateCtxMaxLevel || verdict?.intimateCtxLevel || "penetration";
+  const hasIntimateSceneKey = intimateSceneAllowed && !!sealData && Object.hasOwn(sealData, "intimateScene");
+  const intimateScene = hasIntimateSceneKey
+    ? normalizeIntimateScene(sealData.intimateScene, { maxLevel: intimateSceneMaxLevel })
+    : null;
+  const intimateSceneInvalid = hasIntimateSceneKey && !intimateScene;
+
   return {
     sealData,
+    intimateScene,
+    intimateSceneInvalid,
     // SEAL-1：两项扁平标量，非法一律回退默认值，不影响校对结论与落账。
     scalars: readSealScalars(sealData),
     screenText: patchedScreen,

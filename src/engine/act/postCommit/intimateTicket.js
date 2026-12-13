@@ -62,14 +62,29 @@ export function recordIntimateScene({ intimateGateInfo, confirmed, judgePipeline
 // 下一回合立即回落普通/情绪立绘。只在需要变化时写（亲密回合记标记、其后首个普通回合清成 null），不每回合翻写。
 // 亲密回合的判定：单调用看 intimateSceneConfirmed；双调用只认「判官已执行 + 受控 NPC 与门禁对象一致」
 // （judgeIntimateNpc，经 runTurn→finalizeTurn→commitRound 透传），不看 ticket 有无。
-export function stampPrivateScene({ intimateGateInfo, confirmed, judgePipelineActive, judgeIntimateNpc, roomName, time, prevWorld } = {}) {
+export function stampPrivateScene({ intimateGateInfo, confirmed, judgePipelineActive, judgeIntimateNpc, intimateScene, roomName, time, prevWorld } = {}) {
   const gateNpc = intimateGateInfo?.npc || null;
   const npc = judgePipelineActive
     ? (judgeIntimateNpc && judgeIntimateNpc === gateNpc ? judgeIntimateNpc : null)
     : (confirmed ? gateNpc : null);
   // 非亲密回合且当前没有在场标记：什么都不写（不往存档里塞空键）
   if (!npc && !prevWorld?.私密现场) return null;
-  const marker = npc ? { npc, place: String(roomName || ""), turn: Number.isFinite(Number(time)) ? Number(time) : 0 } : null;
+  const prevScene = prevWorld?.私密现场 && typeof prevWorld.私密现场 === "object" ? prevWorld.私密现场 : null;
+  const sceneFieldsOf = (src) => (
+    src && typeof src === "object" && src.stage && src.posture && src.attire && src.freezeFrame
+      ? { stage: src.stage, posture: src.posture, attire: src.attire, freezeFrame: src.freezeFrame }
+      : null
+  );
+  // 本拍回填缺失/非法时，四个快照字段沿用同一对象同一地点的上拍原样；
+  // 换人/换地不继承旧姿势衣着，npc/place/turn 仍随本拍标记更新。
+  const prevSameScene = prevScene && prevScene.npc === npc && prevScene.place === String(roomName || "") ? prevScene : null;
+  const sceneFields = npc ? sceneFieldsOf(intimateScene) || sceneFieldsOf(prevSameScene) : null;
+  const marker = npc ? {
+    npc,
+    place: String(roomName || ""),
+    turn: Number.isFinite(Number(time)) ? Number(time) : 0,
+    ...(sceneFields || {}),
+  } : null;
   return {
     changes: {
       varTree: (prev) => ({ ...prev, 世界: { ...(prev?.世界 || {}), 私密现场: marker } }),
