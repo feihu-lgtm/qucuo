@@ -9,6 +9,7 @@ import ApiProviderSettings from "../ApiProviderSettings.jsx";
 import CallModeChooser from "./CallModeChooser.jsx";
 import DualCallFields from "./DualCallFields.jsx";
 import ModelPicker from "./ModelPicker.jsx";
+import MainThinkingFields from "./MainThinkingFields.jsx";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./callMode.css";
 
@@ -76,6 +77,7 @@ export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false
                 )}
               </>
             )}
+            <MainThinkingFields cfg={cfg} patch={patchMain} />
             {mainFooter}
           </div>
         </div>

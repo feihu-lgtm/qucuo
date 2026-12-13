@@ -39,9 +39,10 @@ const CHANNEL_GUIDE = Object.freeze({
 });
 
 const THINKING_LABEL = Object.freeze({ auto: "自动（最低档）", low: "低", medium: "中", high: "高" });
+const THINKING_WHERE = "这里只管判官（小模型）的判断题；说书人写正文的思考在上方「说书人 · 主模型」卡里设，两边互不影响。";
 const THINKING_NOTE = "小模型只做判断，思考档默认「自动」，即所选模型允许的最低一档：能关思考的就关，"
   + "不能关的（如 GLM-5.3、5.4 系列）用轻量思考，所以这类模型每次判断会多花一点时间和 token。"
-  + "这里的档位按模型各记一份，不受「生成参数」里主模型思考设置的影响。";
+  + "这里的档位按模型各记一份，换模型时取回它自己那一档。";
 
 function smallThinkingLine(provider, model) {
   if (provider !== "zhipu") return "「自动」不额外要求思考；选了档位就按这一档向接口要求思考，接口不支持时可能报错。";
@@ -263,15 +264,20 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
           )}
 
           <div className="small-channel-hint">{guide.note}</div>
-          {ready && (
-            <div className="small-channel-thinking" aria-label="小模型思考档">
-              <FieldLabel>思考档（{ch.model}）</FieldLabel>
-              <ThinkingChoices current={thinking}
-                onPick={(picked) => patch({ smallChannel: setSmallThinkingChoice(cfg.smallChannel, picked) })} />
-              {thinkingLine && <div className="small-channel-status" data-state="idle" role="status">{thinkingLine}</div>}
-              <div className="small-channel-hint">{THINKING_NOTE}</div>
-            </div>
-          )}
+          <div className="small-channel-thinking" aria-label="小模型思考档">
+            <FieldLabel>思考档 · 判官（小模型）{ready ? `：${ch.model}` : ""}</FieldLabel>
+            {ready ? (
+              <>
+                <ThinkingChoices current={thinking}
+                  onPick={(picked) => patch({ smallChannel: setSmallThinkingChoice(cfg.smallChannel, picked) })} />
+                {thinkingLine && <div className="small-channel-status" data-state="idle" role="status">{thinkingLine}</div>}
+              </>
+            ) : (
+              <div className="small-channel-status">填好 API Key 和模型名后，这里可以给这个模型单独设思考档。</div>
+            )}
+            <div className="small-channel-hint">{THINKING_WHERE}</div>
+            <div className="small-channel-hint">{THINKING_NOTE}</div>
+          </div>
           <div className="small-channel-row">
             <Button variant="settings" onClick={ready && onTest && currentRow.state !== "testing" ? () => testOne(ch.model) : undefined}
               aria-disabled={!ready || !onTest || currentRow.state === "testing"}>

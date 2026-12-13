@@ -1,22 +1,8 @@
 import React from "react";
 import IntentRecognitionToggle from "../IntentRecognitionToggle.jsx";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
-import { describeZhipuThinking, migrateProvider } from "./apiKit.js";
-import { applyMainPatch } from "../../../content/apiMemory.js";
 
-// 思考档位的固定说明：玩家选的是想要多深，实际参数按型号换算，下方一行写明当前模型收到什么。
-const THINKING_NOTE = "这一项选的是你希望模型想多深，实际发给接口的参数会按所选模型自动换成它认得的那一档，"
-  + "每个模型各记各的档位，换模型时会取回它自己那一档。不能关闭思考的模型（如智谱 GLM-5.3、5.4 系列）选「关闭」时改用它最轻的一档；"
-  + "只能开或关、不分深浅的模型，「低」「中」「高」效果相同；不支持思考参数的老模型，这一项不起作用。"
-  + "自定义预算对按预算计算思考的模型（如 Gemini 2.5）精确生效，对其他模型会折算成最接近的一档。"
-  + "默认「关闭」：把 token 尽量留给正文，避免思考过程吃穿额度、导致正文被截断。想让模型多想再答可调高，代价是更慢更贵，且可能需要把上面的目标字数调大。";
-
-// API 配置 ·「生成参数」组：温度、意图识别、回合记账、任务触发、流式、思考、向量记忆。
-export default function ApiGenerationFields({ cfg, patch: rawPatch, isVertex, onClearMemory: handleClearMemory, memCount }) {
-  // 思考档改动记到当前「服务商:模型」名下（见 content/apiMemory.js）
-  const patch = (fields) => rawPatch(applyMainPatch(cfg, fields));
-  const providerId = migrateProvider(cfg).provider;
-  const modelLine = providerId === "zhipu" ? describeZhipuThinking(cfg.model) : null;
+export default function ApiGenerationFields({ cfg, patch, onClearMemory: handleClearMemory, memCount }) {
   return (
     <>
     <div style={{ marginBottom: 10 }}>
@@ -53,28 +39,8 @@ export default function ApiGenerationFields({ cfg, patch: rawPatch, isVertex, on
       <span>流式输出（边生成边显示，不用等一整段返回完）</span>
     </FieldLabel>
 
-    <FieldLabel>思考 / 推理模式</FieldLabel>
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-      {["off", "low", "medium", "high", "custom"].map(m => (
-        <button key={m}
-          onClick={() => patch({ thinkingMode: m })} className="api-generation-fields-2" data-on={Boolean((cfg.thinkingMode || "off") === m)}>
-          {{ off: "关闭", low: "低", medium: "中", high: "高", custom: "自定义" }[m]}
-        </button>
-      ))}
-    </div>
-    {(cfg.thinkingMode || "off") === "custom" && (
-      <input className="ui-input" type="number" min="0" step="256" value={cfg.thinkingBudget ?? 1024}
-        onChange={e => patch({ thinkingBudget: parseInt(e.target.value) || 0 })}
-        placeholder="自定义思考 token 预算，0=关闭" />
-    )}
-    {modelLine && (
-      <div className="api-thinking-model-line" role="status" style={{ fontSize: "var(--fs-xs)", color: "var(--accent)", marginTop: 3 }}>
-        {modelLine}
-      </div>
-    )}
-    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3, marginBottom: 6 }}>
-      {THINKING_NOTE}
-      {isVertex && " Vertex 的「关闭」会使用模型支持的最低思考档位，仍可能消耗输出 token。"}
+    <div className="api-thinking-moved" role="note" style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3, marginBottom: 10 }}>
+      思考档已移到上方两张模型卡里：说书人的在「说书人 · 主模型」卡底部，判官的在「判官 · 小模型」卡里（选了双调用才出现）。
     </div>
 
     <Panel variant="section">

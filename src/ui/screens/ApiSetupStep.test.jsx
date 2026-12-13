@@ -142,4 +142,22 @@ describe("ApiSetupStep 开局接通说书人", () => {
     expect(latestCfg.apiKey).toBe("zhipu-key");
     expect(latestCfg.model).toBe("glm-5.3-flash");
   });
+
+  it("说书人卡里有主模型思考档，按模型各记一份，并写明判官的思考在小模型卡里", () => {
+    render({});
+    const section = () => host.querySelector("[aria-label='说书人思考档']");
+    expect(section().textContent).toContain("思考档 · 说书人（主模型）");
+    expect(section().textContent).toContain("「判官 · 小模型」卡里单独设");
+    const mode = (label) => [...section().querySelectorAll("button")].find((b) => b.textContent === label);
+    act(() => setNativeInput(host.querySelector("#api-provider"), "zhipu"));
+    act(() => setNativeInput(host.querySelector("#api-model"), "glm-5.3-flash"));
+    expect(section().textContent).toMatch(/当前模型 glm-5.3-flash 不能关闭思考/);
+    act(() => mode("高").click());
+    expect(latestCfg.thinkingMode).toBe("high");
+    act(() => setNativeInput(host.querySelector("#api-model"), "glm-5.2"));
+    act(() => mode("关闭").click());
+    act(() => setNativeInput(host.querySelector("#api-model"), "glm-5.3-flash"));
+    expect(latestCfg.thinkingMode).toBe("high");
+    expect(mode("高").dataset.on).toBe("true");
+  });
 });
