@@ -6,7 +6,7 @@
 // 结构：useDuelBattle 持有全部回合状态与结算处理，本组件只做调度+拼装；
 // 展示区块拆在 duel/ 目录（对峙条/操作区/战报流/察看弹层/血条气力/出招按钮）。
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useDuelBattle } from "./duel/useDuelBattle.js";
 import DuelTopBar from "./duel/DuelTopBar.jsx";
 import DuelOpPanel from "./duel/DuelOpPanel.jsx";
@@ -14,6 +14,7 @@ import DuelLog from "./duel/DuelLog.jsx";
 import { MoveInspect } from "./duel/MoveInspect.jsx";
 import { styles } from "./duel/duelShared.js";
 import { BreakthroughCutIn } from "./duel/Breakthrough.jsx";
+import { enterCombatUi } from "../../store/sessionUiStore.js";
 
 // TYPE_ICON / HpBar / EnergyDots / MoveButton / MoveInspect 同时导出给
 // TeamDuelScreen.jsx（2v2团战界面）复用——纯展示组件，不含任何1v1状态逻辑。
@@ -24,6 +25,7 @@ export { MoveInspect } from "./duel/MoveInspect.jsx";
 
 // kind：spar（默认，点到为止的切磋）/ fight（地宫遭遇战）/ boss（镇宫首领战），只影响胜负标语与收尾按钮措辞。
 export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills = [], onFinish, kind = "spar" }) {
+  useEffect(() => enterCombatUi(), []);
   const b = useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills, onFinish, kind });
   const selecting = b.phase === "select";
 

@@ -7,6 +7,7 @@
 // 零内联样式、零 emoji，颜色只取 tokens。
 import React from "react";
 import { useGameStore } from "../../../../store/gameStore.js";
+import NpcAvatar from "../../../components/NpcAvatar.jsx";
 import { stovePanelOf } from "../stoveRegistry.js";
 import { closeStovePanel, useStoveUi } from "./stoveUi.js";
 import { tierNameOf, tierOfQuality } from "../../../../domain/data/items/tierNames.js";
@@ -93,8 +94,13 @@ export function SuTangCard({ su }) {
   if (!su.present) return null;
   return (
     <div className="stove-su-card" aria-label="苏唐">
-      <div className="km-row-h"><span className="km-name">苏唐</span><span className="km-lotus">{su.mood || "专注"}</span></div>
-      <p className="km-sub">在灶边看火，批语写在正文旁的苏唐栏。</p>
+      <div className="stove-su-head">
+        <NpcAvatar name="苏唐" size="md" />
+        <div className="stove-su-meta">
+          <div className="km-row-h"><span className="km-name">苏唐</span><span className="km-lotus">{su.mood || "专注"}</span></div>
+          <p className="km-sub">在灶边看火，批语写在正文旁的苏唐栏。</p>
+        </div>
+      </div>
     </div>
   );
 }

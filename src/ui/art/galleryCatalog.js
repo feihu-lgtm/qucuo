@@ -70,6 +70,7 @@ function build() {
   const opening = [
     ["start-bg.webp", "开场底图"], ["title_tianducuo_v3.webp", "天都·曲措 题字"],
     ["intro-1.webp", "开幕其一"], ["intro-2.webp", "开幕其二"],
+    ["start-cg/sutang-black.jpg", "苏唐·半身观剑"], ["start-cg/meiduo-dusk.jpg", "梅朵·高原暮风"],
   ];
   for (const [path, title] of opening) push({ url: rootFileUrl(path), title, subtitle: "开场", source: "public", category: GALLERY_CATEGORY.PLACE });
   for (const [district, file] of Object.entries(PLACE_ART)) push({ url: artFileUrl("place", file), title: district, subtitle: "据点", source: "place", category: GALLERY_CATEGORY.PLACE });

@@ -19,6 +19,7 @@ import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
 import { yuweiBgVars, yuweiLayoutForViewport } from "./yuweiStageLayout.js";
 import { duoduoRainBgVars, duoduoRainLayoutForViewport } from "./duoduoRainStageLayout.js";
+import { meiduoBgVars, meiduoLayoutForViewport, sutangBgVars, sutangLayoutForViewport } from "./cgStageLayout.js";
 import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 import TitleHint from "../components/TitleHint.jsx";
 
@@ -41,7 +42,15 @@ const DuoduoRainLiveStage = optionalStage(() => import("./DuoduoRainLiveStage.js
 
 // 三态背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象。
 // 余味静态底图（约 3MB 无损原件）不随首页预载：第一次切到余味画面才挂上图源，之后常驻供交叉淡入淡出
-const BG_STYLE = { classic: startBgStyle("classic"), sensual: startBgStyle("sensual"), yuwei: startBgStyle("yuwei"), duoduoRain: startBgStyle("duoduoRain") };
+const BG_STYLE = {
+  classic: startBgStyle("classic"),
+  sensual: startBgStyle("sensual"),
+  yuwei: startBgStyle("yuwei"),
+  duoduoRain: startBgStyle("duoduoRain"),
+  sutang: startBgStyle("sutang"),
+  sutangSensual: startBgStyle("sutangSensual"),
+  meiduo: startBgStyle("meiduo"),
+};
 const NO_BG = {};
 
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
@@ -130,9 +139,19 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const yuweiStage = useMemo(() => yuweiLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   // 雨中朵朵：画幅 16:9，焦点在脸与胸之间，容器矩形同上
   const duoduoRainStage = useMemo(() => duoduoRainLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  // 苏唐与梅朵开局 CG：3:2 画幅，按人物重心锁定构图
+  const sutangStage = useMemo(() => sutangLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  const meiduoStage = useMemo(() => meiduoLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   const rootStyle = useMemo(
-    () => ({ ...styles.container, ...stageBgVars(stage.layout), ...yuweiBgVars(yuweiStage.layout), ...duoduoRainBgVars(duoduoRainStage.layout) }),
-    [stage, yuweiStage, duoduoRainStage],
+    () => ({
+      ...styles.container,
+      ...stageBgVars(stage.layout),
+      ...yuweiBgVars(yuweiStage.layout),
+      ...duoduoRainBgVars(duoduoRainStage.layout),
+      ...sutangBgVars(sutangStage.layout),
+      ...meiduoBgVars(meiduoStage.layout),
+    }),
+    [stage, yuweiStage, duoduoRainStage, sutangStage, meiduoStage],
   );
   const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
   const yuweiLayout = yuweiStage.layout.cw > 0 && yuweiStage.layout.ch > 0 ? yuweiStage.layout : null;
@@ -157,6 +176,13 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const wantDuoduoRainLive = liveCapable && !reducedMotion && bgMode === "duoduoRain";
   const [duoduoRainMounted, setDuoduoRainMounted] = useState(wantDuoduoRainLive);
   if (wantDuoduoRainLive && !duoduoRainMounted) setDuoduoRainMounted(true);
+  // 苏唐（黑肚子/色肚子）与梅朵定妆：首次切到再挂图源，避免首屏抢加载
+  const [sutangSeen, setSutangSeen] = useState(bgMode === "sutang");
+  if (bgMode === "sutang" && !sutangSeen) setSutangSeen(true);
+  const [sutangSensualSeen, setSutangSensualSeen] = useState(bgMode === "sutangSensual");
+  if (bgMode === "sutangSensual" && !sutangSensualSeen) setSutangSensualSeen(true);
+  const [meiduoSeen, setMeiduoSeen] = useState(bgMode === "meiduo");
+  if (bgMode === "meiduo" && !meiduoSeen) setMeiduoSeen(true);
   const mobileStage = isMobileStage(viewport.width);
 
   useEffect(() => {
@@ -250,6 +276,9 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       )}
       <div className="entry-backdrop start-screen-backdrop" data-bg="yuwei" data-on={bgMode === "yuwei" ? "true" : "false"} style={yuweiSeen ? BG_STYLE.yuwei : NO_BG} />
       <div className="entry-backdrop start-screen-backdrop" data-bg="duoduoRain" data-on={bgMode === "duoduoRain" ? "true" : "false"} style={duoduoRainSeen ? BG_STYLE.duoduoRain : NO_BG} />
+      <div className="entry-backdrop start-screen-backdrop" data-bg="sutang" data-on={bgMode === "sutang" ? "true" : "false"} style={sutangSeen ? BG_STYLE.sutang : NO_BG} />
+      <div className="entry-backdrop start-screen-backdrop" data-bg="sutangSensual" data-on={bgMode === "sutangSensual" ? "true" : "false"} style={sutangSensualSeen ? BG_STYLE.sutangSensual : NO_BG} />
+      <div className="entry-backdrop start-screen-backdrop" data-bg="meiduo" data-on={bgMode === "meiduo" ? "true" : "false"} style={meiduoSeen ? BG_STYLE.meiduo : NO_BG} />
       {/* classic 之上的动态花池；切走时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
       {liveMounted && (
         <OptionalLayerBoundary>

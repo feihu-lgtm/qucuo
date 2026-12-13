@@ -38,6 +38,7 @@ export const sessionUiStore = createStore(() => ({
   // 书信赴约见面待办：[{ rdvId, npcName, forcedEvent }]，由持有 act 的钩子空闲时发主回合「本步已定情节」
   pendingRdvMeets: [],
   duelingNpc: null,
+  combatScreenCount: 0,
   // 主栏后台忙碌提示（如元朵朵金鸟开蛋期间「开蛋中」）：字符串即显示，null 不显示（纯界面态）
   mainBusyLabel: null,
   // 副本三栏外壳接管（地宫插件进内层时写入 { id, name }，离开置 null）：主干左右栏据此换成副本栏，
@@ -207,6 +208,10 @@ export const setHistIdx = fieldSetter("histIdx");
 export const setForcedDuelNpc = fieldSetter("forcedDuelNpc");
 export const setPendingRdvMeets = fieldSetter("pendingRdvMeets");
 export const setDuelingNpc = fieldSetter("duelingNpc");
+export const enterCombatUi = () => {
+  sessionUiStore.setState((s) => ({ combatScreenCount: (s.combatScreenCount || 0) + 1 }));
+  return () => sessionUiStore.setState((s) => ({ combatScreenCount: Math.max(0, (s.combatScreenCount || 0) - 1) }));
+};
 export const setDuelPending = fieldSetter("duelPending");
 export const setPendingQuestBranch = fieldSetter("pendingQuestBranch");
 export const setActivePersuasion = fieldSetter("activePersuasion");

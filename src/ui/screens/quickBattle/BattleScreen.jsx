@@ -11,8 +11,10 @@ import TextBtn from "./TextBtn.jsx";
 import { fighterArtUrl, UI, tierColor, tierName, sx } from "./qbShared.js";
 import { QUALITY_COLOR } from "../../../domain/data/items/qualityColor.js";
 import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
+import { enterCombatUi } from "../../../store/sessionUiStore.js";
 
 export default function BattleScreen({ battle, setBattle, mode, onFinish, onQuit }) {
+  useEffect(() => enterCombatUi(), []);
   const ally = battle.allyTeam[battle.allyIdx];
   const foe = battle.foeTeam[battle.foeIdx];
   const logRef = useRef(null);

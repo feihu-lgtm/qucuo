@@ -14,6 +14,8 @@ import { Icon } from "../primitives/index.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "../components/NpcAvatar.jsx";
 import ArtTierToggle from "../components/ArtTierToggle.jsx";
+import { npcArtUrl } from "../art/art.js";
+import { NPC_ART_VARIANTS } from "../../domain/data/art/artManifest.js";
 import ItemIcon from "../components/ItemIcon.jsx";
 import CulinaryCompendium from "./culinary/CulinaryCompendium.jsx";
 import { useArtTier } from "../../store/sessionUiStore.js";
@@ -72,6 +74,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
   const [revealAll, setRevealAll] = useState(false);
   const [search, setSearch] = useState("");
   const [ownedOnly, setOwnedOnly] = useState(false);
+  const [codexStance, setCodexStance] = useState("normal"); // normal | wartime（有战时立绘的角色在图鉴切看）
 
   const ownedItems = useMemo(() => new Set(inv.map(i => (typeof i === "string" ? i : i.name))), [inv]);
   const ownedSkills = useMemo(() => new Set(skills.map(s => s.name)), [skills]);
@@ -136,6 +139,8 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
 
   const selectedMet = selectedNpc ? metSet.has(selectedNpc.name) : false;
   const selectedLocked = selectedNpc ? (!selectedMet && !revealAll) : true;
+  const hasWartimeArt = Boolean(selectedNpc && !selectedLocked && NPC_ART_VARIANTS[selectedNpc.name]?.["战时"]);
+  const showWartime = hasWartimeArt && codexStance === "wartime";
   const selectedAttrs = selectedNpc ? (varTree?.角色?.[selectedNpc.name] || {}) : {};
   const selectedAff = typeof selectedAttrs.好感度 === "number" ? selectedAttrs.好感度 : null;
   const selectedLedger = Array.isArray(selectedAttrs.心账) ? selectedAttrs.心账.slice(-4) : [];
@@ -233,8 +238,19 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
           {selectedNpc && (
             <aside className="codex-npc-detail">
               <div className="codex-detail-hero">
-                <NpcAvatar name={selectedNpc.name} size="dossier" locked={selectedLocked} />
+                <NpcAvatar
+                  name={selectedNpc.name}
+                  src={showWartime ? npcArtUrl(selectedNpc.name, null, "战时") : null}
+                  size="dossier"
+                  locked={selectedLocked}
+                />
                 <div className="codex-detail-name">{selectedLocked ? "未谋面之人" : selectedNpc.name}</div>
+                {hasWartimeArt && (
+                  <div className="codex-filter-row" role="group" aria-label="立绘姿态切换">
+                    <button type="button" className="codex-chip" data-on={!showWartime} onClick={() => setCodexStance("normal")}>平日</button>
+                    <button type="button" className="codex-chip" data-on={showWartime} onClick={() => setCodexStance("wartime")}>战时</button>
+                  </div>
+                )}
                 <div className="codex-detail-sub">
                   {selectedNpc.region} · {selectedLocked ? "行踪未明" : (selectedNpc.brief || "江湖中人")}
                   {!selectedLocked && <span className="codex-tier-pill">{levelTierLabel(selectedNpc.levelCap)}</span>}

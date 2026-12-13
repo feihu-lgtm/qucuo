@@ -12,6 +12,7 @@ export default function NpcAvatar({
   locked = false,
   dim = false,
   lotus = false,
+  inCombat = false,
   className = "",
   onClick,
   title,
@@ -22,8 +23,8 @@ export default function NpcAvatar({
   // 快照读取而非 hook 订阅：头像随父级重渲自然刷新，也兼容测试里直接展开组件的用法。
   const state = gameStore.getState();
   const roomNpc = givenNpc || (state?.room?.npcs || []).find((n) => n?.name === name);
-  // 登记过变体表的 NPC（目前只元朵朵）按节气/生辰/情境换立绘；未登记名字内部直接回默认。
-  const url = src || npcDisplayArtUrl(name, roomNpc, state);
+  // 登记过变体表的 NPC 按节气/生辰/战时/情境换立绘；未登记名字内部直接回默认（combatUi 由 npcDisplayArtUrl 读取）。
+  const url = src || npcDisplayArtUrl(name, roomNpc, state, { inCombat: inCombat || undefined });
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

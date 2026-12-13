@@ -3,6 +3,7 @@ import { NPC_ART_PRIVATE_VARIANTS, NPC_ART_VARIANTS } from "../../data/art/artMa
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
 import {
   DUODUO_BIRTHDAY_DOY,
+  SUTANG_BIRTHDAY_DOY,
   dailyOutfitCandidates,
   dailyOutfitKey,
   dawnOutfitKeyOf,
@@ -426,8 +427,8 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
 });
 
 describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 / 梅朵 / 龙汐月 / 燕绾烟 心情・节日・私密门", () => {
-  it("六位核心女随从各自 10 心情与 10 节日走显式指定，未指定时不误出", () => {
-    for (const npc of ["苏唐", "呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
+  it("五位核心女随从各自 10 心情与 10 节日走显式指定，未指定时不误出", () => {
+    for (const npc of ["呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
       expect(npcArtVariantKey(npc, ctx({ hour: 23, affection: 100, isActiveCompanion: true }))).toBeNull();
       const keys = Object.keys(NPC_ART_VARIANTS[npc]);
       const moods = keys.filter((k) => k.startsWith("心情_"));
@@ -443,6 +444,29 @@ describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 /
     }
     // 原有白栖雪非私密温泉图不受私密门影响
     expect(npcArtVariantKey("白栖雪", ctx({ override: "温泉" }))).toBe("温泉");
+  });
+
+  it("苏唐：战时/下厨/清凉三档/24节气/生辰/36私密与v3那个时候池全覆盖", () => {
+    // 10 心情与 10 节日显式指定
+    const tangKeys = Object.keys(NPC_ART_VARIANTS["苏唐"]);
+    expect(tangKeys.filter((k) => k.startsWith("心情_"))).toHaveLength(10);
+    expect(tangKeys.filter((k) => k.startsWith("节日_"))).toHaveLength(10);
+    for (const term of SOLAR_TERMS) {
+      expect(dailyOutfitCandidates(NPC_ART_VARIANTS["苏唐"], term)).toEqual([term, null]);
+    }
+    // 战时优先出战时甲，生辰与下厨、清凉/更清凉档各归其位
+    expect(npcArtVariantKey("苏唐", ctx({ inCombat: true, term: "立春", atStove: true, artTier: "v3" }))).toBe("战时");
+    expect(npcArtVariantKey("苏唐", ctx({ dayOfYear: SUTANG_BIRTHDAY_DOY, term: "雨水" }))).toBe("生辰");
+    expect(npcArtVariantKey("苏唐", ctx({ atStove: true, term: "立春" }))).toBeNull();
+    expect(npcArtVariantKey("苏唐", ctx({ artTier: "lite", term: "立春" }))).toBeNull();
+    expect(npcArtVariantKey("苏唐", ctx({ artTier: "v3", term: "立春" }))).toBeNull();
+    // 真实私密下：常服首项为 私密_头一口；v3 轮换 18 张 那个时候
+    expect(npcArtVariantKey("苏唐", ctx({ privateNow: true }))).toBe("私密_头一口");
+    const v3Set = new Set();
+    for (let d = 1; d <= 18; d += 1) {
+      v3Set.add(npcArtVariantKey("苏唐", ctx({ artTier: "v3", privateNow: true, dayOfYear: d })));
+    }
+    expect(v3Set.size).toBe(18);
   });
 
   it("苏唐/呼延雪/白栖雪各自 7 张私密立绘在非私密场景（含高好感/深夜/v3/显式override）一律拦截", () => {

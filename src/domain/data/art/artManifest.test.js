@@ -15,6 +15,7 @@ import {
   PLACE_ART,
   QUEST_ART,
   ROOM_ART,
+  SUTANG_V3_INTIMATE,
 } from "./artManifest.js";
 import { QUCUO_MAP } from "../map/qucuoMap.js";
 import { BUILDING_TYPE, getBuildingsForLocation } from "../buildings/qucuoBuildings.js";
@@ -136,8 +137,8 @@ describe("美术素材登记表", () => {
     for (const f of registered) expect(f, "NFC 文件名").toBe(f.normalize("NFC"));
   });
 
-  it("随从变体第一批（63 张）：苏唐 27、呼延雪 27、白栖雪 +9 与私密表双向齐全", () => {
-    for (const npc of ["苏唐", "呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
+  it("随从变体第一批：五位女随从各 27 与苏唐全套 82 变体、私密表双向齐全", () => {
+    for (const npc of ["呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
       const table = NPC_ART_VARIANTS[npc];
       const keys = Object.keys(table);
       expect(keys, npc).toHaveLength(27);
@@ -150,6 +151,21 @@ describe("美术素材登记表", () => {
         expect(table[k], `${npc}·${k}`).toBe(`${npc}·${k}`);
         expect(existsSync(webpFile("npc", `${npc}·${k}`)), `${npc}·${k}`).toBe(true);
       }
+    }
+    const tangTable = NPC_ART_VARIANTS["苏唐"];
+    const tangKeys = Object.keys(tangTable);
+    expect(tangKeys, "苏唐 总变体数").toHaveLength(82);
+    expect(tangKeys.filter((k) => k.startsWith("心情_")), "苏唐 心情").toHaveLength(10);
+    expect(tangKeys.filter((k) => k.startsWith("节日_")), "苏唐 节日").toHaveLength(10);
+    expect(tangKeys.filter((k) => k.startsWith("私密_")), "苏唐 私密").toHaveLength(36);
+    expect(NPC_ART_PRIVATE_VARIANTS["苏唐"], "苏唐 私密门控").toHaveLength(36);
+    expect(NPC_ART_PRIVATE_VARIANTS["苏唐"][0]).toBe("私密_头一口");
+    expect(SUTANG_V3_INTIMATE).toHaveLength(18);
+    expect(tangTable["战时"]).toBe("苏唐·战时");
+    expect(tangTable["生辰"]).toBe("苏唐·生辰");
+    for (const k of tangKeys) {
+      expect(tangTable[k], `苏唐·${k}`).toBe(`苏唐·${k}`);
+      expect(existsSync(webpFile("npc", `苏唐·${k}`)), `苏唐·${k}`).toBe(true);
     }
     expect(Object.keys(NPC_ART_VARIANTS["白栖雪"])).toHaveLength(27 + 9);
     expect(NPC_ART_PRIVATE_VARIANTS["白栖雪"]).toHaveLength(9);

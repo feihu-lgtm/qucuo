@@ -12,6 +12,8 @@
 .stove-menu-reason { margin: 0; padding: 0 4px 8px 12px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-2xs); color: var(--text-dim); }
 
 .stove-su-card { margin-top: 18px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 2px; background: var(--bg-item); }
+.stove-su-head { display: flex; align-items: center; gap: 10px; }
+.stove-su-meta { flex: 1; min-width: 0; }
 
 /* 中栏：正文与苏唐栏并排；下拉面板盖在两条日志上，不盖顶条与输入栏 */
 .takeover-feed-wrap { position: relative; display: flex; flex: 1; min-height: 0; }

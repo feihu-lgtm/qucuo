@@ -118,13 +118,27 @@ describe("按字段查图", () => {
     });
     it("图鉴整包解析（NpcAvatar 调用形）同样命中", () => {
       sessionUiStore.setState({ artTier: "normal" });
-      for (const n of WAVE2) expect(decodeURIComponent(npcDisplayArtUrl(n, { name: n }, {}) || ""), n).toBe(`/art/npc/${n}.webp`);
+      for (const n of WAVE2.filter((name) => name !== "苏唐")) {
+        expect(decodeURIComponent(npcDisplayArtUrl(n, { name: n }, {}) || ""), n).toBe(`/art/npc/${n}.webp`);
+      }
+      // 苏唐在灶台平日主立绘落甜爽下厨围裙，战时落饕餮甲，常日随节气轮换
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { varTree: { 世界: { 驻灶: { atStove: true } } } }) || "")).toBe("/art/npc/苏唐.webp");
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, {}, { inCombat: true }) || "")).toBe("/art/npc/苏唐·战时.webp");
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { time: 0 }) || "")).toBe("/art/npc/苏唐·立春.webp");
+    });
+    it("苏唐战时与清凉/更清凉档在战斗、灶台、平时各情境不串图", () => {
+      sessionUiStore.setState({ artTier: "lite" });
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { time: 0 }) || "")).toBe("/art/npc/苏唐·lite.webp");
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, {}, { inCombat: true }) || "")).toBe("/art/npc/苏唐·战时.webp");
+      sessionUiStore.setState({ artTier: "v3" });
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { time: 0 }) || "")).toBe("/art/npc/苏唐·v3.webp");
+      expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { varTree: { 世界: { 驻灶: { atStove: true } } } }) || "")).toBe("/art/npc/苏唐·v3.webp");
     });
     it("图鉴目录：17 人各一条人物立绘，档位缩略图同漏斗（苏酥 lite 回退常服）", () => {
       const portrait = (n) => GALLERY_ENTRIES.filter((e) => e.npc === n && e.category === GALLERY_CATEGORY.PORTRAIT);
       for (const n of WAVE2) expect(portrait(n), n).toHaveLength(1);
       expect(npcTierVariants("苏唐").map((v) => v.key).slice(0, 3)).toEqual(["normal", "lite", "v3"]);
-      expect(npcTierVariants("苏唐").map((v) => v.key)).toHaveLength(3 + 20);
+      expect(npcTierVariants("苏唐").map((v) => v.key)).toHaveLength(3 + 46);
       expect(npcTierVariants("苏酥").map((v) => v.key)).toEqual(["normal", "v3"]);
       const [su] = portrait("苏酥");
       expect(entryUrlForTier(su, "lite")).toBe(su.url);
