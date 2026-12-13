@@ -12,6 +12,7 @@ import { noteVisibleTo } from "../../domain/rules/memory/note.js";
 import { getAllMemories } from "../../infra/memoryStore.js";
 import { embeddingReady } from "../../engine/ports/embeddingService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
+import { LOG_T } from "../../domain/data/log/logTypes.js";
 
 const trim60 = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 60);
 
@@ -83,8 +84,10 @@ export function lookNpcInBackground(npc, extraReplies = [], {
   const card = [...npcLookCard(npc, { trade }), ...extraReplies];
   const key = newBackfillKey("npcLook");
 
-  // 描写跟在整张卡片下面：只给最后一行打 key。
-  addLog([{ t: "cmd", text: `> ${cmd}` }, ...card.slice(0, -1), ...tagBackfill(card.slice(-1), key)]);
+  // 描写跟在整张卡片下面：只给最后一行打 key。会请 AI 时卡片下再垫一行「正在端详」，
+  // 与卡片各行对齐；描写插回（插在卡片末行与这行之间）或这次没成，都把这行撤掉。
+  const pending = canAsk() ? [{ t: LOG_T.SYS, text: "  正在端详（你可以做别的事）", lookPending: key }] : [];
+  addLog([{ t: "cmd", text: `> ${cmd}` }, ...card.slice(0, -1), ...tagBackfill(card.slice(-1), key), ...pending]);
   if (advanceTime) setTime((t) => t + 1);
   setConvo?.((prev) => [...(prev || []),
     { role: "user", content: cmd, kind: "look" },
@@ -94,6 +97,10 @@ export function lookNpcInBackground(npc, extraReplies = [], {
 
   const { ledgerLines, convoLines, letters } = collectNpcContext(state, npc);
   // prompt 到真正发问那一刻才组装：记忆库读取是异步的，塞在 ask 闭包里不挡主线程。
+  const clearPending = () => {
+    if (!pending.length) return;
+    setLog?.((log) => (Array.isArray(log) && log.some((e) => e?.lookPending === key) ? log.filter((e) => e?.lookPending !== key) : log));
+  };
   return backfillInBackground(key, {
     canAsk,
     isStale,
@@ -108,5 +115,5 @@ export function lookNpcInBackground(npc, extraReplies = [], {
       return ask(sys, user, { callLabel: "端详描写", maxTokens: 2000 });
     },
     parse: parseSettleNarration,
-  });
+  }).finally(clearPending);
 }

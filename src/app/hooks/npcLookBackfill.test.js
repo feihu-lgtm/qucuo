@@ -24,11 +24,19 @@ describe("lookNpcInBackground", () => {
   it("卡片先落、时辰 +1，描写插在卡片下面", async () => {
     const { deps, getLog } = harness();
     const done = lookNpcInBackground(npc, [stat], deps);
-    expect(getLog().map(r => r.text)).toEqual(["> 看 才旦", "  才旦 村长之女", "  装束 鱼定猎刀", stat.text]);
+    expect(getLog().map(r => r.text)).toEqual(["> 看 才旦", "  才旦 村长之女", "  装束 鱼定猎刀", stat.text, "  正在端详（你可以做别的事）"]);
     expect(deps.setTime).toHaveBeenCalledTimes(1);
     expect(deps.noteAction).toHaveBeenCalledWith("action");
     await done;
     expect(getLog()[4].text).toContain("眉眼含笑");
+    expect(getLog().some((r) => r.lookPending)).toBe(false);
+  });
+
+  it("描写没成（AI 报错）也撤掉「正在端详」，只留卡片", async () => {
+    const { deps, getLog } = harness({ ask: async () => { throw new Error("boom"); } });
+    await lookNpcInBackground(npc, [], deps);
+    expect(getLog().some((r) => r.lookPending)).toBe(false);
+    expect(getLog()).toHaveLength(3);
   });
 
   it("没配 API 时只留卡片", async () => {

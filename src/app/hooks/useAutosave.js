@@ -190,7 +190,7 @@ export function useAutosave({
       setChar(v2 ? v2.char : withMartialDims(charWithMoveset));
       setDao(snap.dao);
       setSkills(v2 ? v2.skills : snap.skills); setInv(backfillInventoryFromCatalog(snap.inv));
-      setLog(snap.log); setConvo(snap.convo); setExp(snap.exp); setPot(v2 ? 0 : snap.pot, { raw: true });
+      setLog(Array.isArray(snap.log) ? snap.log.filter((e) => !e?.lookPending) : snap.log); setConvo(snap.convo); setExp(snap.exp); setPot(v2 ? 0 : snap.pot, { raw: true });
       setFlags(snap.flags); setMapData(snap.mapData); setTime(snap.time);
       // 老档迁移：旧 CRASHED 阶段（告白→宕机那条已废链路）会把文风永久锁在
       // "干瘪空壳"上，好感度再高也不变、旁白线也走不出来。归一到当前阶段定义。

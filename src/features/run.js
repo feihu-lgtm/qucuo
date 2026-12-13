@@ -39,7 +39,8 @@ function writeResult(ctx, result, trace) {
   if (result.squareOps?.length) ctx.applySquareOps?.(result.squareOps);
 
   // pot 排在最后写：潜能折算（gameStore.setPot）要读到本批已写入的最新 char；
-  // 而且排在本批结果行之后——「历练所得化入修为」要跟在结算行（历练 +N）后面，不能抢到战报前头
+  // 而且排在本批结果行之后——「历练所得化入修为」要跟在结算行（历练 +N）后面，不能抢到战报前头。
+  // result.potAt 可把它插进结果行中间（第 potAt 行之前），如切磋收尾压在【战果】行之前；缺省为全部结果行之后。
   const potEntry = Object.entries(result.changes || {}).find(([key]) => key === "pot");
   for (const [key, value] of Object.entries(result.changes || {})) {
     if (key === "pot") continue;
@@ -65,12 +66,15 @@ function writeResult(ctx, result, trace) {
   const echoFirst = !!(settleText && !background && ctx.act && !settleOptions.silentCmd);
   if (background) ctx.settleInBackground(settleText, settleOptions);
   if (echoFirst) ctx.addLog?.([{ t: "cmd", text: `> ${settleOptions.displayCmd || settleText}` }]);
-  if (result.logs?.length) ctx.addLog?.(result.logs);
+  const logs = Array.isArray(result.logs) ? result.logs : [];
+  const potAt = Number.isInteger(result.potAt) ? Math.max(0, Math.min(logs.length, result.potAt)) : logs.length;
+  if (potAt > 0) ctx.addLog?.(logs.slice(0, potAt));
   if (potEntry) {
     const potAction = actionForKey(ctx, "pot");
     if (!potAction) throw new Error("Unknown game state key: pot");
     potAction(potEntry[1]);
   }
+  if (potAt < logs.length) ctx.addLog?.(logs.slice(potAt));
   if (result.note) ctx.jotNote?.(result.note);
   if (result.fact) {
     const { currentTurn, ...fact } = result.fact;
