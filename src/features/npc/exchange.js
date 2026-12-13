@@ -35,6 +35,7 @@ import { applyFactionRep, factionShopCoef } from "../../domain/rules/economy/fac
 import { npcDailyStock, npcStockShelf } from "../../domain/rules/npc/npcShop.js";
 import { discountedBuyPrice } from "../../domain/rules/economy/equipment.js";
 import { calendarOf } from "../../domain/rules/time/calendar.js";
+import { isReturnToOwner } from "../../domain/rules/economy/itemProvenance.js";
 
 function composeUpdates(first, second) {
   return (prev) => {
@@ -52,7 +53,8 @@ export function describeGiftForPrompt(item) {
   const category = catalogEntry?.category || inventoryEntry?.category || null;
   const categoryLabel = category ? (CATEGORY_LABEL[category] || category) : null;
   const [lo, hi] = giftRange(quality);
-  return { itemName, quality, desc, categoryLabel, range: [lo, hi], suggestedDelta: Math.round((lo + hi) / 2) };
+  const provenance = inventoryEntry?.provenance || null;
+  return { itemName, quality, desc, categoryLabel, provenance, range: [lo, hi], suggestedDelta: Math.round((lo + hi) / 2) };
 }
 
 // 进行中任务前面阶段发到手的道具（田契残页、密函这类），没对上当前阶段的 deliver 就不能当普通礼物送掉，
@@ -200,7 +202,9 @@ export function giftNpc(state, npc, item, now = Date.now(), { deferToJudge = fal
   if (!isAngry && !hasNoAffectionTrack(npc)) {
     const range = weight?.range ?? giftRange(giftInfo.quality);
     const preferHit = giftInfo.preferLabel && giftInfo.categoryLabel === giftInfo.preferLabel;
-    const baseDelta = preferHit ? range[1] : Math.round((range[0] + range[1]) / 2);
+    // 物归原主：切磋时从对方身上赢来的东西又送回去，按这档礼的上限记感激
+    const returning = isReturnToOwner(giftInfo.provenance, npc.name);
+    const baseDelta = preferHit || returning ? range[1] : Math.round((range[0] + range[1]) / 2);
     const charm = selectEffectiveStats(state).effectiveSpecialNow?.魅力 ?? 5;
     changes.varTree = composeUpdates(changes.varTree, (prev) =>
       systemAffectionDelta(prev, npc.name, baseDelta, { charm, time: state.time ?? 0, range }).tree);

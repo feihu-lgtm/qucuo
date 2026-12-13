@@ -3,7 +3,7 @@
 // 搭话轮不得再产「MUTATE_SOCIAL·X·搭话投机」这类账本暗码——那会让数轮后的前情提要
 // 只剩一行谁也读不懂的 op 串，NPC 的具体往事全部失真。此链为所有 NPC 公用。
 import { describe, expect, it } from "vitest";
-import { composeJudgeMemory } from "./judgeTail.js";
+import { composeJudgeMemory, settleMemoryWithSubject } from "./judgeTail.js";
 
 const deps = (over = {}) => ({ judgePipelineActive: true, derivedRespondedNpcs: ["元朵朵"], ...over });
 
@@ -45,7 +45,7 @@ describe("composeJudgeMemory · 搭话轮记忆模板", () => {
       ctx: {},
       cmd: "给朵朵核桃糕",
     });
-    expect(out).toBe("TRANSFER_ITEM·核桃糕·赠元朵朵");
+    expect(out).toBe("玩家与人过手「核桃糕」（赠元朵朵）");
   });
 
   it("无事实纯搭话 → 原话模板（旧路径保持）", () => {
@@ -73,13 +73,13 @@ describe("composeJudgeMemory · 搭话轮记忆模板", () => {
       ctx: { talkTarget: "杂货商人" },
       cmd: "问掌柜是谁偷了他的箱子",
     });
-    expect(out).toBe("ADVANCE_QUEST·破碗藏金");
-    expect(out).not.toBe("ADVANCE_QUEST");
+    expect(out).toBe("玩家推进了任务「破碗藏金」");
+    expect(out).not.toContain("ADVANCE_QUEST");
   });
 });
 
 describe("composeJudgeMemory · 非搭话轮与其他闸门", () => {
-  it("非搭话轮的 MUTATE_SOCIAL 串去 op 暗码：账面可读", () => {
+  it("非搭话轮只签社交账 → 玩家原话改写成带主语的一句，不只剩「对象·缘由」标签", () => {
     const out = composeJudgeMemory({
       judgeVerdict: { facts: [{ id: "F1", op: "MUTATE_SOCIAL", npc: "老孙", reason: "赔罪言和" }] },
       deps: deps(),
@@ -87,8 +87,9 @@ describe("composeJudgeMemory · 非搭话轮与其他闸门", () => {
       isTalk: false,
       ctx: {},
       cmd: "向老孙赔罪",
+      playerName: "水木",
     });
-    expect(out).toBe("老孙·赔罪言和");
+    expect(out).toBe("水木向老孙赔罪");
     expect(out).not.toContain("MUTATE_SOCIAL");
   });
 
@@ -101,7 +102,7 @@ describe("composeJudgeMemory · 非搭话轮与其他闸门", () => {
       ctx: {},
       cmd: "把青锋剑给朵朵",
     });
-    expect(out).toBe("TRANSFER_ITEM·青锋剑·赠予元朵朵");
+    expect(out).toBe("玩家与人过手「青锋剑」（赠予元朵朵）");
   });
 
   it("凭卡拾取回执兜底与非判官轮空串保持原样", () => {
@@ -113,8 +114,25 @@ describe("composeJudgeMemory · 非搭话轮与其他闸门", () => {
       ctx: {},
       cmd: "捡起旧佩",
     });
-    expect(grant).toBe("拾得路遇的旧佩");
+    expect(grant).toBe("玩家拾得路遇的旧佩");
     expect(composeJudgeMemory({ judgeVerdict: null, deps: deps(), isTalk: true, ctx: {}, cmd: "x" })).toBe("");
     expect(composeJudgeMemory({ judgeVerdict: { facts: [] }, deps: deps({ judgePipelineActive: false }), isTalk: true, ctx: {}, cmd: "x" })).toBe("");
+  });
+});
+
+describe("事实带主语（2026-12-13 存档实证）", () => {
+  it("「我 @元朵朵 说：谢谢你！」只签社交账 → 「水木对元朵朵说：谢谢你！」", () => {
+    const out = composeJudgeMemory({
+      judgeVerdict: { facts: [{ id: "F1", op: "MUTATE_SOCIAL", npc: "元朵朵", reason: "搭话投机" }] },
+      deps: deps(), judgeEffects: null, isTalk: false, ctx: {}, cmd: "我 @元朵朵 说：谢谢你！", playerName: "水木",
+    });
+    expect(out).toBe("水木对元朵朵说：谢谢你！");
+  });
+
+  it("结算回合首句补主语：无主语前加名，「你」起头换成名，已带名不重复", () => {
+    expect(settleMemoryWithSubject("将「金蛋」赠予元朵朵", "水木")).toBe("水木将「金蛋」赠予元朵朵");
+    expect(settleMemoryWithSubject("你向元朵朵抱拳邀战", "水木")).toBe("水木向元朵朵抱拳邀战");
+    expect(settleMemoryWithSubject("水木将「金蛋」赠予元朵朵", "水木")).toBe("水木将「金蛋」赠予元朵朵");
+    expect(settleMemoryWithSubject("将「金蛋」赠予元朵朵", "")).toBe("将「金蛋」赠予元朵朵");
   });
 });
