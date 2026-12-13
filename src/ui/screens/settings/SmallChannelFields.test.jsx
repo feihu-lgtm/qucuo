@@ -195,3 +195,31 @@ describe("SmallChannelFields 各渠道各记各的", () => {
     expect(choices()[3].dataset.on).toBe("true");
   });
 });
+
+describe("SmallChannelFields 列表标题", () => {
+  const cfgOf = (provider) => ({
+    ...defaultConfig(),
+    smallChannel: { provider, endpoint: "", apiKey: "k", model: "", corsProxy: "" },
+  });
+  const title = () => host.querySelector(".small-channel-models-head span")?.textContent;
+  const detect = async () => {
+    const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "检测可用模型");
+    await act(async () => { btn.click(); });
+  };
+
+  it("智谱检测回来含付费模型，标题写「可用模型」；没检测时仍是预制免费款", async () => {
+    const onDetect = async () => ["glm-4.7-flash", "glm-5.3", "glm-5.4"];
+    await act(async () => { root.render(createElement(Harness, { initialCfg: cfgOf("zhipu"), onTest: async () => "好", onDetect })); });
+    expect(title()).toBe("免费模型（预制）");
+    await detect();
+    expect(title()).toBe("可用模型（预制的免费款与检测到的全部，含付费）");
+    expect(host.textContent).toContain("拉到 3 个可用模型");
+  });
+
+  it("OpenRouter 只列免费款，标题仍是「免费模型」", async () => {
+    const onDetect = async () => ["openrouter/free", "a/b:free", "c/d"];
+    await act(async () => { root.render(createElement(Harness, { initialCfg: cfgOf("openrouter"), onTest: async () => "好", onDetect })); });
+    await detect();
+    expect(title()).toBe("免费模型（预制与检测到的）");
+  });
+});

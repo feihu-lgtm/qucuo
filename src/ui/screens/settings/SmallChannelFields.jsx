@@ -173,7 +173,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
       saveProbes(ch.provider, { detected: list });
       setDetect(list.length
         ? { state: "ok", text: `拉到 ${list.length} 个${ch.provider === "openrouter" ? "免费" : "可用"}模型，已列在下面，点「选用」填进模型名` }
-        : { state: "fail", text: "接口通了，但没有返回可用的免费模型" });
+        : { state: "fail", text: `接口通了，但没有返回可用的${ch.provider === "openrouter" ? "免费" : ""}模型` });
     } catch (error) {
       if (seq !== seqRef.current) return;
       const notice = channelNotice(error);
@@ -182,6 +182,10 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
   };
 
   const currentRow = rows[ch.model] || IDLE;
+  // 只有 OpenRouter 的检测结果滤成了免费款；其余渠道检测回来的是这把 Key 能看到的全部模型，含付费
+  const listTitle = ch.provider === "openrouter" || !detected
+    ? `免费模型${detected ? "（预制与检测到的）" : "（预制）"}`
+    : "可用模型（预制的免费款与检测到的全部，含付费）";
   const thinking = smallThinkingChoice(cfg);
   const thinkingLine = ready ? smallThinkingLine(ch.provider, ch.model) : null;
   return (
@@ -236,9 +240,9 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
             : detect.text && <div className="small-channel-status" data-state={detect.state} role="status">{detect.text}</div>}
 
           {candidates.length > 0 && (
-            <div className="small-channel-models" aria-label="免费模型">
+            <div className="small-channel-models" aria-label={listTitle.replace(/（.*$/, "")}>
               <div className="small-channel-models-head">
-                <span>免费模型{detected ? "（预制与检测到的）" : "（预制）"}</span>
+                <span>{listTitle}</span>
                 <Button variant="settings" onClick={keyReady && onTest && !batch ? testAll : undefined}
                   aria-disabled={!keyReady || !onTest || batch}>
                   {batch ? "逐个测试中" : `逐个测一遍${candidates.length > TEST_CAP ? `（前 ${TEST_CAP} 个）` : ""}`}
