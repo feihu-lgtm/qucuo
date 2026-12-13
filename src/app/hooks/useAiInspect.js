@@ -15,7 +15,7 @@ const webAi = createWebAi();
 export function useAiInspect({
   addLog, jotNote, apiCfg, dispatchCommand,
 }) {
-  const { setTime, setFlags } = gameActions;
+  const { setTime, setFlags, setLog } = gameActions;
   // 点击武学/包袱物品时，临场调用 AI 生成一段介绍文字，不修改任何游戏状态
   const [inspecting, setInspecting] = useState(null); // 记录正在查看哪个名字，用于按钮禁用/loading态展示
   // kind 标签映射：目前 "skill"(武学) / "item"(随身物品) / "pigeon"(信鸽) 三种，
@@ -72,14 +72,21 @@ export function useAiInspect({
     }
 
     setInspecting(name);
+    // 与看人一致：现场请 AI 时在硬属性下垫一行「正在端详」，描述落下或这次没成都撤掉。
+    // 读档时 useAutosave 按 lookPending 把残留的这行滤掉。
+    const pendingKey = `inspect-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const clearPending = () => setLog((log) => (Array.isArray(log) && log.some((e) => e?.lookPending === pendingKey)
+      ? log.filter((e) => e?.lookPending !== pendingKey) : log));
     addLog([
       { t: "cmd", text: `> 查看${kindLabel}：${name}` },
       ...factLogs,
+      { t: "sys", text: "  正在端详……", lookPending: pendingKey },
     ]);
     try {
       const text = await genInspectText(kind, name, extra, itemObj, turn);
       turnMonitor.transition(turn, PHASE.COMMIT);
       const finalText = text || "旁白一时沉默，未能看出什么门道。";
+      clearPending();
       addLog([{ t: "desc", text: "  " + finalText }]);
       // 只缓存真正拿到内容的结果；空响应退化不缓存，免得一次偶然的空响应把这件东西
       // 永久锁死成没有描述。worldLook 和非 worldLook 都写缓存（供下次秒显示/供预跑复用）。
@@ -91,12 +98,13 @@ export function useAiInspect({
         jotNote({ text: `端详了${kindLabel}「${name}」，看清了它的来历门道。`, owner: [], source: NOTE_SOURCE.NARRATIVE });
       }
     } catch (e) {
+      clearPending();
       addLog([{ t: "err", kind: presentError(e).kind, text: `  ${presentError(e).line}，这次端详没有成功。` }]);
       turnMonitor.transition(turn, PHASE.ERROR, String(e));
     }
     endTrace(turn);
     setInspecting(null);
-  }, [inspecting, addLog, jotNote, genInspectText, setFlags]);
+  }, [inspecting, addLog, jotNote, genInspectText, setFlags, setLog]);
 
   // ── 端详描述后台预跑 ──
   // 背包/武学/装备里只要出现"该有描述但还没缓存"的东西，就在后台悄悄把它的端详

@@ -74,3 +74,38 @@ describe("lookNpcInBackground", () => {
     expect(getLog()).toHaveLength(3);
   });
 });
+
+describe("端详簿：状态没变就复用描写", () => {
+  it("头回端详请 AI 并把描写记进端详簿；装束不变再看直接复用、不垫「正在端详」", async () => {
+    let tree = {};
+    const updateVarTree = vi.fn((fn) => { tree = fn(tree); });
+    const first = harness({ updateVarTree, getState: () => ({ room: { name: "鱼定村" }, varTree: tree }) });
+    await lookNpcInBackground(npc, [], first.deps);
+    expect(first.deps.ask).toHaveBeenCalledTimes(1);
+    expect(tree.世界.端详簿.才旦.text).toContain("眉眼含笑");
+
+    const again = harness({ updateVarTree, getState: () => ({ room: { name: "鱼定村" }, varTree: tree }) });
+    await lookNpcInBackground(npc, [], again.deps);
+    expect(again.deps.ask).not.toHaveBeenCalled();
+    expect(again.deps.setTime).toHaveBeenCalledTimes(1);
+    expect(again.getLog().some((r) => r.lookPending)).toBe(false);
+    expect(again.getLog().at(-1).text).toContain("眉眼含笑");
+  });
+
+  it("换了装束（签名变了）就重新请 AI，并覆盖端详簿里这人的旧描写", async () => {
+    let tree = {};
+    const updateVarTree = vi.fn((fn) => { tree = fn(tree); });
+    await lookNpcInBackground(npc, [], harness({ updateVarTree, getState: () => ({ varTree: tree }) }).deps);
+    const changed = { ...npc, carriedItems: [{ name: "青布短褂", category: "armor" }] };
+    const next = harness({ updateVarTree, ask: vi.fn(async () => "她换了青布短褂，袖口挽起。"), getState: () => ({ varTree: tree }) });
+    await lookNpcInBackground(changed, [], next.deps);
+    expect(next.deps.ask).toHaveBeenCalledTimes(1);
+    expect(tree.世界.端详簿.才旦.text).toContain("青布短褂");
+  });
+
+  it("描写没成不写端详簿", async () => {
+    const updateVarTree = vi.fn();
+    await lookNpcInBackground(npc, [], harness({ updateVarTree, ask: async () => { throw new Error("boom"); } }).deps);
+    expect(updateVarTree).not.toHaveBeenCalled();
+  });
+});
