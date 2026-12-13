@@ -44,6 +44,7 @@
   color: var(--text-dim);
   animation: motion-fade 260ms ease-out 200ms both;
 }
+.failure-notice-steps li { white-space: pre-line; }
 .failure-notice-steps li + li { margin-top: 2px; }
 .failure-notice-vendor {
   margin: 6px 0 0;

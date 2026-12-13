@@ -84,7 +84,12 @@ describe("检测失败的说明", () => {
     expect(n.title).toBe("你电脑上的模型服务没有放行这次请求（403）");
     expect(n.why).toContain("和服务商账号没有关系");
     expect(n.steps[0]).toContain("允许 https://argonmeow.online 来连");
-    expect(n.steps[0]).toContain("OLLAMA_ORIGINS");
+    expect(n.steps[0].split("\n")).toEqual([
+      "在模型服务的设置里允许 https://argonmeow.online 来连（按你用的软件选一项）：",
+      "· magpie：在「设置 › 网络与共享 › 网页」里加上 https://argonmeow.online",
+      "· LM Studio：打开服务器设置里的 CORS 开关",
+      "· Ollama：把环境变量 OLLAMA_ORIGINS 设为 https://argonmeow.online 后重启 Ollama（Windows 在系统环境变量里添加；Mac 在终端执行 launchctl setenv OLLAMA_ORIGINS \"https://argonmeow.online\"）",
+    ]);
     expect(n.steps.at(-1)).toContain("原话");
     expect(JSON.stringify(n)).not.toContain("开通");
   });
@@ -105,6 +110,14 @@ describe("检测失败的说明", () => {
     const n = failureNotice(err);
     expect(n.title).toBe("没有连上你电脑上的模型服务");
     expect(JSON.stringify(n.steps)).not.toContain("本地网络");
+  });
+
+  it("127.0.0.1 页是直连，照样有跨域这一关，按线上页说明", async () => {
+    atPage("http://127.0.0.1:5171/");
+    const err = await detectFailure(new TypeError("Failed to fetch"));
+    const n = failureNotice(err);
+    expect(n.title).toBe("这个网页还没能连上你电脑上的模型服务");
+    expect(n.steps[2]).toContain("允许 http://127.0.0.1:5171 来连");
   });
 
   it("局域网服务换成局域网的说法", async () => {
@@ -129,10 +142,23 @@ describe("游戏内报错", () => {
   it("本机服务没放行与连不上各有说法，并指向设置里的自动检测", () => {
     const denied = classifyError(Object.assign(new Error("x HTTP 403：no"), { httpStatus: 403, localTarget: "loopback" }));
     expect(denied.title).toBe("你电脑上的模型服务没有放行（HTTP 403）");
-    expect(denied.hint).toContain("自动检测");
+    expect(denied.kind).toBe("localAuth");
+    expect(denied.line).toBe("天机暂阻（模型服务未放行）");
+    expect(denied.retryable).toBe(false);
+    expect(denied.hint).toContain("「自动检测」或「连接测试」");
     const offline = classifyError(Object.assign(new Error("Failed to fetch"), { code: "network", localTarget: "local" }));
     expect(offline.title).toBe("连不上局域网里的模型服务");
     const summary = classifyError(Object.assign(new Error("Failed to fetch"), { code: "network", localTarget: "loopback" }), { connection: true });
     expect(summary.connection.cause).toBe("没连上本机模型服务");
+    expect(summary.connection.fix).toBe("确认服务开着，并允许网页来连");
+  });
+
+  it("本地运行时连不上：摘要和提示都改说核对地址端口", () => {
+    atPage("http://localhost:5171/");
+    const err = Object.assign(new Error("Failed to fetch"), { code: "network", localTarget: "loopback" });
+    expect(classifyError(err, { connection: true }).connection.fix).toBe("确认服务开着，并核对地址和端口");
+    expect(classifyError(err).hint).toBe("先确认模型服务正开着，再到设置里核对接口地址和端口，点一次「自动检测」或「连接测试」。");
+    const denied = Object.assign(new Error("x HTTP 401"), { httpStatus: 401, localTarget: "loopback" });
+    expect(classifyError(denied, { connection: true }).connection).toMatchObject({ cause: "本机模型服务没有放行", fix: "按下方说明核对设置或密钥" });
   });
 });
