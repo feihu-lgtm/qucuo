@@ -4,8 +4,8 @@
 // 拆下的件都回背包（equipped:false、带唯一 id），零复制、零丢失。
 // 老档兼容：队友初始数据 data.carriedItems 里 slot === "equipment" 的自带装备视作已装在对应槽，
 // 首次对该槽装/卸时迁出 carriedItems（不留副本）；uniqueArtifact 独一份神兵不会在背包里出现第二件。
-import { CATALOG_INDEX } from "../../data/items/catalog.js";
-import { ITEM_CATEGORY } from "../economy/equipment.js";
+import { CATALOG_INDEX, catalogBuyPrice } from "../../data/items/catalog.js";
+import { ITEM_CATEGORY, statsForQuality } from "../economy/equipment.js";
 import { questPropNeededByProgress } from "../quests/legworkGate.js";
 import { companionMeta } from "./companion.js";
 
@@ -14,7 +14,22 @@ export const EQUIP_SLOT_LABEL = Object.freeze({ weapon: "兵器", armor: "护甲
 
 const isObj = (v) => v && typeof v === "object";
 const isInitialGear = (i) => isObj(i) && (i.slot == null || i.slot === "equipment") && i.equipped !== false && EQUIP_SLOTS.includes(i.category);
-const enrichGear = (i) => ({ ...(CATALOG_INDEX[i.name] || {}), ...i });
+const enrichGear = (i) => {
+  const cat = i.noCatalog ? undefined : CATALOG_INDEX[i.name];
+  const merged = { ...(cat || {}), ...i };
+  if (merged.category && merged.quality) {
+    const base = statsForQuality(merged.category, merged.quality);
+    if (base.atk != null && merged.atk == null) merged.atk = Math.round(base.atk * (merged.atkMul ?? 1));
+    if (base.def != null && merged.def == null) merged.def = Math.round(base.def * (merged.defMul ?? 1));
+    if (base.durability != null && merged.durability == null) merged.durability = base.durability;
+  }
+  if (cat) {
+    if (merged.named == null) merged.named = true;
+    if (merged.buyPrice == null) merged.buyPrice = catalogBuyPrice(cat);
+    if (merged.sellPrice == null) merged.sellPrice = cat.sellPrice ?? Math.max(1, Math.round(merged.buyPrice / 2));
+  }
+  return merged;
+};
 const legacyGearOf = (data) => {
   const fromCarried = (Array.isArray(data?.carriedItems) ? data.carriedItems : [])
     .filter(isInitialGear)
@@ -31,7 +46,7 @@ export function companionEquipmentOf(data) {
   const legacy = legacyGearOf(data);
   const out = {};
   for (const slot of EQUIP_SLOTS) {
-    out[slot] = isObj(eq[slot]) ? eq[slot] : (legacy.find((i) => i.category === slot) || null);
+    out[slot] = isObj(eq[slot]) ? enrichGear(eq[slot]) : (legacy.find((i) => i.category === slot) || null);
   }
   return out;
 }
