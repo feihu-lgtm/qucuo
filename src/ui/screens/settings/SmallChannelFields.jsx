@@ -51,6 +51,14 @@ function smallThinkingLine(provider, model) {
   return `${line}${zhipuCanDisableThinking(model) ? "「自动」不让它思考。" : "「自动」按轻量思考发送。"}`;
 }
 
+function ThinkingChoices({ current, onPick }) {
+  const buttons = SMALL_THINKING_CHOICES.map((choice) => (
+    <button key={choice} type="button" className="api-generation-fields-1" data-on={current === choice}
+      onClick={() => onPick(choice)}>{THINKING_LABEL[choice]}</button>
+  ));
+  return <div className="small-channel-thinking-tabs" role="group" aria-label="小模型思考档">{buttons}</div>;
+}
+
 // 每一个模型一份测试记录：idle 未测 / testing 测试中 / ok 通 / fail 不通。
 const IDLE = Object.freeze({ state: "idle" });
 const TEST_CAP = 8; // 「逐个测一遍」最多测这么多个：OpenRouter 免费额度失败也扣次数
@@ -258,14 +266,8 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
           {ready && (
             <div className="small-channel-thinking" aria-label="小模型思考档">
               <FieldLabel>思考档（{ch.model}）</FieldLabel>
-              <div className="small-channel-thinking-tabs" role="group" aria-label="小模型思考档">
-                {SMALL_THINKING_CHOICES.map((choice) => (
-                  <button key={choice} type="button" className="api-generation-fields-1" data-on={thinking === choice}
-                    onClick={() => patch({ smallChannel: setSmallThinkingChoice(cfg.smallChannel, choice) })}>
-                    {THINKING_LABEL[choice]}
-                  </button>
-                ))}
-              </div>
+              <ThinkingChoices current={thinking}
+                onPick={(picked) => patch({ smallChannel: setSmallThinkingChoice(cfg.smallChannel, picked) })} />
               {thinkingLine && <div className="small-channel-status" data-state="idle" role="status">{thinkingLine}</div>}
               <div className="small-channel-hint">{THINKING_NOTE}</div>
             </div>
