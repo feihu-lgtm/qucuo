@@ -153,22 +153,16 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
                 threshold: levelThreshold,
                 affection: aff,
               };
-              const logs = [];
+              // 设计稿§6硬要求（调度复审①）：外显回执/好感行不在此落 addLog（时序先于正文），
+              // 挂 deferred 出站——commitRound 在 emitNarrative 之后统一 emit，回滚则不显示；
+              // 好感/生气写入同步 deferred 进事务（随回合成败同生死，不再有半途落账）。
+              const deferredLogs = [];
               const notice = intimacyNoticeLine(npc, evalr, aff);
-              if (notice) logs.push({ t: "sys", text: `  ${notice}` });
-              // 好感变动：仅 harassment / early_decline 且 loss>0 落账（§5/§9）；forbidden 零扣分。
-              if (evalr.loss > 0) {
-                const written = applyWrite({ varTree: vtCur, inv: invNow, char: ctx.getGameState?.()?.char || {} }, add(["角色", npc.name, "好感度"], -evalr.loss));
-                deps.setVarTree?.(written.state.varTree);
-                logs.push({ t: "affection", text: `  💗 ${npc.name} 好感度 -${evalr.loss}（${aff} → ${aff - evalr.loss}）` });
-              }
-              // 生气状态：harassment 且 chivalrous/proud/devoted 置怒（§5）。
-              if (evalr.anger) {
-                const vt2 = ctx.getGameState?.()?.varTree || deps.varTree || {};
-                const stamped = applyWrite({ varTree: vt2, inv: invNow, char: ctx.getGameState?.()?.char || {} }, set(["角色", npc.name, "生气状态"], createAngryState("越界非礼", Date.now())));
-                deps.setVarTree?.(stamped.state.varTree);
-              }
-              if (logs.length) (deps.addLog || (() => {}))(logs);
+              if (notice) deferredLogs.push({ t: "sys", text: `  ${notice}` });
+              deps.intimateDeclineOutcome = {
+                npc: npc.name, loss: evalr.loss, anger: evalr.anger, affBefore: aff,
+                logs: deferredLogs,
+              };
               trace("亲密门槛", "fail", `${npc.name} 好感 ${aff}/${levelThreshold}（${intimateLevel}），${evalr.state}（intake 判意，回合不中断）`);
               // 关键：拒止不再短路截断——回合照走主叙事。
             }
@@ -189,8 +183,10 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               note: `${forceIntimate ? intimateTicketNote(npc) : intimacyPassNote(npc, aff, intimateLevel, { varTree: vtCur })}${intimateLengthNote(deps.apiCfg)}`,
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
-              // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。
-              threshold: gate.threshold,
+              // 过线不定负账（调度复审②）：margin 按本句层级门槛算——1 级亲吻过线
+              // 不再按满档 40 倒扣成「勉强/被迫」；penetration 时二者天然相同。
+              threshold: levelThreshold,
+              level: intimateLevel,
               affection: aff,
             };
             trace("亲密门槛", "pass", `${npc.name} 好感 ${aff}/${gate.threshold}，${forceIntimate ? "凭卡强开" : "已亲密"}（intake 判意）`);

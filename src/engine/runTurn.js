@@ -477,6 +477,8 @@ async function runTurnSteps(ctx, cmd, opts) {
       ? (judgeVerdict?.intimateTicket || deps.intimateTicket || null)
       : (singleCallIntimateConfirmed ? (gateInfo?.ticket || null) : null),
     intimateGateInfo: gateInfo,
+    // 设计稿§6（调度复审①）：拒止回执/好感/生气 deferred 出站——commitRound 正文后统一落。
+    intimateDeclineOutcome: deps.intimateDeclineOutcome || null,
     intimateSceneConfirmed: singleCallIntimateConfirmed,
     // 双调用：判官真执行了门禁对象的亲密动作（与 gateInfo.npc 一致）才透出受控 NPC，供私密立绘门控；
     // 不看 ticket 有无——免票达阈值同样算，带票但判官跳过（前提未成/对象不符）不算

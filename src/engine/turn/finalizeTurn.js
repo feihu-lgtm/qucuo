@@ -29,6 +29,7 @@ export async function finalizeTurn({ ctx, trace, turn, turnOpts, opts, setPhase 
       // D8 Review修：凭卡 ticket 随 turn 载荷直传——commit 成功才焚（中断/回滚不吞卡）。
       intimateTicket: turn?.intimateTicket || null,
       intimateGateInfo: turn?.intimateGateInfo || null,
+      intimateDeclineOutcome: turn?.intimateDeclineOutcome || null,
       intimateSceneConfirmed: !!turn?.intimateSceneConfirmed,
       judgeIntimateNpc: turn?.judgeIntimateNpc || null, // 双调用：判官实际执行的亲密受控 NPC
       // 心账具体内容后台补写要回填账行、并在撤回后作废晚到的回复（Devin Review）

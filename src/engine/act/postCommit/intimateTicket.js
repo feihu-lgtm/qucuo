@@ -6,7 +6,7 @@ import { intimateTier } from "../../../domain/rules/judge/rules/intimate.js";
 import { capHeartLedgerEntries, createHeartLedgerEntry, dedupeHeartLedgerId } from "../../../domain/rules/memory/npcLedger.js";
 import { updateField, set, applyWrite } from "../../../domain/rules/state/applyWrite.js";
 
-export function burnIntimateTicket({ intimateTicket }) {
+export function burnIntimateTicket({ intimateTicket, level }) {
   if (!intimateTicket) return null;
   return {
     logs: [{ t: "sys", text: `  你亮出「${INTIMATE_TICKET_NAME}」，卡片在你指尖燃成一缕金线——这一次，无人能拒。` }],
@@ -17,8 +17,12 @@ export function burnIntimateTicket({ intimateTicket }) {
         const idx = items.findIndex((i) => (typeof i === "object" && i ? i.name : i) === INTIMATE_TICKET_NAME);
         return set("inv", idx === -1 ? items : [...items.slice(0, idx), ...items.slice(idx + 1)]);
       }),
-      varTree: (prev) => applyWrite({ varTree: prev }, set(["角色", intimateTicket, "已亲密"], true)).state.varTree,
-      room: (r) => ({ ...r, npcs: (r.npcs || []).map((n) => (n.name === intimateTicket ? { ...n, intimate: true } : n)) }),
+      // 烙印口径（调度复审④）：凭卡只是「不可拒绝」，不会把亲吻变成实质行为——
+      // 持久「已亲密」与房间♥只在本句 penetration 真放行/凭卡强开时落；低级别只烧卡。
+      ...(level === "penetration" ? {
+        varTree: (prev) => applyWrite({ varTree: prev }, set(["角色", intimateTicket, "已亲密"], true)).state.varTree,
+        room: (r) => ({ ...r, npcs: (r.npcs || []).map((n) => (n.name === intimateTicket ? { ...n, intimate: true } : n)) }),
+      } : {}),
     },
   };
 }
@@ -70,5 +74,39 @@ export function stampPrivateScene({ intimateGateInfo, confirmed, judgePipelineAc
     changes: {
       varTree: (prev) => ({ ...prev, 世界: { ...(prev?.世界 || {}), 私密现场: marker } }),
     },
+  };
+}
+
+// ── 亲密拒止 deferred 落账（设计稿§6/调度复审①）：外显回执与好感行在正文之后统一 emit；
+// 好感/生气写入走本事务——回合失败/回滚不进 postCommit 链，既不显示也不落账。
+import { add } from "../../../domain/rules/state/applyWrite.js";
+import { createAngryState } from "../../../domain/rules/combat/stealSystem.js";
+
+export function settleIntimateDecline({ outcome }) {
+  if (!outcome?.npc) return null;
+  const logs = Array.isArray(outcome.logs) ? [...outcome.logs] : [];
+  const writes = [];
+  if (outcome.loss > 0) writes.push(add(["角色", outcome.npc, "好感度"], -outcome.loss));
+  if (outcome.anger) writes.push(set(["角色", outcome.npc, "生气状态"], createAngryState("越界非礼", Date.now())));
+  return {
+    logs,
+    changes: writes.length ? {
+      varTree: (prev) => {
+        // 💗 行按真实落地值生成（好感系统 0 下限）——
+        // 判官时序在前拿不到落地值，只有这里写的时候才准。
+        let vt = prev;
+        let favorLogged = false;
+        for (const w of writes) {
+          const r = applyWrite({ varTree: vt }, w);
+          vt = r.state.varTree;
+          if (!favorLogged && outcome.loss > 0 && typeof r.finalValue === "number") {
+            const base = Number(outcome.affBefore) || 0;
+            logs.push({ t: "affection", text: `  💗 ${outcome.npc} 好感度 -${base - r.finalValue}（${base} → ${r.finalValue}）` });
+            favorLogged = true;
+          }
+        }
+        return vt;
+      },
+    } : undefined,
   };
 }
