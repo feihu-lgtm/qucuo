@@ -198,6 +198,39 @@ const STRONG_FLIRT_RE = new RegExp(
   "搂|抱一?下|(?<!父|母|至|嫡|庶|乡|探|相)亲(?!自|身|手|口|笔|眼|耳|信|历|命|征|赴|任|和|善|政|权|党|军|民|兵|王|族|友|戚|眷|属|情|事|家|子|生|爹|娘|父|母|舅|姑|叔|伯|姨|婶|哥|姐|弟|妹|旧|故|其|授)"
   + "|(?<!口)吻(?!合)|摩挲|锁骨|胸前|颈窝|酥胸|香肩|柳腰|柔荑|温存|宽衣|解衣|求欢|肌肤之亲",
 );
+// ── 亲密分级词表（设计稿§3）：INTIMATE_RE 拆三级兜底——
+// 0级口头（打趣道具/荤话/闲聊风月）不进任何词表自然落 none；
+// 1级 kiss 牵手亲吻轻揽；2级 caress 深吻/解衣/抚摸部位；3级 penetration 实质性行为。
+const KISS_CORE = "牵手|牵[^，。]{0,3}手|捏脸|捏[^，。]{0,3}脸|贴鬓|贴[^，。]{0,3}鬓|轻揽|搂|抱一?下|(?<!父|母|至|嫡|庶|乡|探|相)亲(?!自|身|手|口|笔|眼|耳|信|历|命|征|赴|任|和|善|政|权|党|军|民|兵|王|族|友|戚|眷|属|情|事|家|子|生|爹|娘|父|母|舅|姑|叔|伯|姨|婶|哥|姐|弟|妹|旧|故|其|授)|(?<!口)吻(?!合)";
+export const INTIMATE_KISS_RE = new RegExp(KISS_CORE);
+export const INTIMATE_CARESS_RE = new RegExp(
+  "舌吻|深吻|爱抚|温存|亲热|亲密|亲昵|宽衣|解衣|抚摸|摩挲|揉捏|挑开|盘扣|锁骨|胸前|耳根|尾根|耳垂|颈窝|酥胸|香肩|秀发|柳腰|柔荑|紧搂入怀|搂入怀|抱入怀"
+  + "|双乳|乳尖|乳房|乳头|酥乳|内衣|内裤|亵衣|亵裤|肚兜|抹胸|脱(?:掉|下)?(?:她|你)的(?:衣|裤|裙|小衣|内)"
+  + "|解开(?=[^，。]{0,8}(?:衣|扣|带|襟|衫|袍|裙|亵|胸))",
+);
+export const INTIMATE_PENETRATION_RE = new RegExp(
+  "口交|肛交|插入|抽送|交合|侍寝|云雨|欢好|翻云覆雨|共赴巫山|求欢|肌肤之亲|双修|扑倒|推倒|更进一步",
+);
+const LEVEL_RANK = { none: 0, kiss: 1, caress: 2, penetration: 3 };
+// detectIntimateLevel(cmd)：本地正则分级兜底，返回 none/kiss/caress/penetration 最高命中级。
+// 疗伤敷药与解物（包袱/绳索）护栏与 isIntimateInput 同口径——护栏压住的一律落 none。
+export function detectIntimateLevel(cmd = "") {
+  const s = String(cmd);
+  let level = "none";
+  if (INTIMATE_KISS_RE.test(s)) level = "kiss";
+  if (INTIMATE_TOUCH_RE.test(s) || INTIMATE_CARESS_RE.test(s)) level = "caress";
+  if (INTIMATE_PENETRATION_RE.test(s)) level = "penetration";
+  if (level === "none") return "none";
+  // 解物护栏：解开的是捆绑物/行李且全句无强调情词——不算亲密。
+  if (UNTIE_OBJECT_RE.test(s) && !STRONG_FLIRT_RE.test(s) && !INTIMATE_PENETRATION_RE.test(s)) return "none";
+  // 疗伤护栏：只有「揉按」孤零零命中且满篇疗伤语境——是疗伤不是亲密。
+  if (level === "caress" && !INTIMATE_CARESS_RE.test(s) && INTIMATE_TOUCH_RE.test(s) && HEALING_GUARD_RE.test(s)) return "none";
+  return level;
+}
+// 分级并集工具：前哨听意与本地词表取最高级别（兜底原则§3）。
+export const maxIntimateLevel = (a = "none", b = "none") =>
+  (LEVEL_RANK[a] || 0) >= (LEVEL_RANK[b] || 0) ? a : b;
+
 export const isIntimateInput = (cmd = "") => {
   const s = String(cmd);
   if (!INTIMATE_RE.test(s) && !INTIMATE_TOUCH_RE.test(s)) return false;

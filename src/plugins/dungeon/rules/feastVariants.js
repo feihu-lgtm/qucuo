@@ -6,7 +6,7 @@
 
 import { seededRand } from "../../../utils/seededRandom.js";
 import { dishesMeetCookReq } from "../../../domain/rules/quests/questCookGate.js";
-import { isMinorNpc, hpCurOf, weddingDrinkHpCost, WEDDING_POEM_WITS } from "./weddingFeast.js";
+import { hpCurOf, weddingDrinkHpCost, WEDDING_POEM_WITS } from "./weddingFeast.js";
 
 // ── 六变体阶段表 ──────────────────────────────────────────────────────
 // 每变体 3 段（floors 2–8 合规），rites 为本阶段须办的真实仪程。
@@ -130,15 +130,15 @@ const textOf = (npc) => [npc?.name, npc?.title, npc?.brief, npc?.desc].filter(Bo
 
 // 长者口径（零年龄机制——只认称谓文本，不设年龄字段）：老/婆/爷/翁/太/长者。
 const ELDER_RE = /老|婆|爷|翁|太|长者|婆婆|公公/;
-export const isElderNpc = (npc) => !!npc?.name && !isMinorNpc(npc) && (npc.gender === "男" || npc.gender === "女") && ELDER_RE.test(textOf(npc));
+export const isElderNpc = (npc) => !!npc?.name && (npc.gender === "男" || npc.gender === "女") && ELDER_RE.test(textOf(npc));
 
 // 商贾口径：tradeStyle 或称谓带商/贾/号/掌柜/东家。
 const MERCHANT_RE = /商|贾|掌柜|东家|老板|庄主/;
-export const isMerchantNpc = (npc) => !!npc?.name && !isMinorNpc(npc) && (npc.gender === "男" || npc.gender === "女")
+export const isMerchantNpc = (npc) => !!npc?.name && (npc.gender === "男" || npc.gender === "女")
   && (!!npc?.tradeStyle || MERCHANT_RE.test(textOf(npc)));
 
-// 可婚配女眷（比武招亲主角）：成年、女、具名主要人物须开 marriageable 标记。
-export const isBiwuBrideNpc = (npc) => !!npc?.name && !isMinorNpc(npc) && npc.gender === "女" && npc.marriageable === true;
+// 可婚配女眷（比武招亲主角）：女、具名主要人物须开 marriageable 标记。
+export const isBiwuBrideNpc = (npc) => !!npc?.name && npc.gender === "女" && npc.marriageable === true;
 
 const pickSeeded = (pool, seedStr) => {
   if (!pool.length) return null;
@@ -162,23 +162,23 @@ export const VARIANT_GUEST_COUNT = 6;
  *   shou   寿星=长者 NPC；manyue 主角=新人夫妇（由调用方传入 couple，来自真实婚账）；
  *   kaiye 东家=商贾 NPC；baishi/chushi 主角=师傅（玩家拜师/出师的真实师傅，调用方传入）；
  *   biwu   主角=可婚配女眷。
- * 宾客一律同据点成年男/女真实人物（雄/雌灵兽不上席，与成亲同口径）。
+ * 宾客一律同据点男/女真实人物（雄/雌灵兽不上席，与成亲同口径）。
  */
 export function castVariant(kind, { residents = [], seedStr = "", protagonistName = null, coupleNames = null } = {}) {
-  const adults = (residents || []).filter((npc) => npc?.name && !isMinorNpc(npc) && (npc.gender === "男" || npc.gender === "女"));
+  const attendees = (residents || []).filter((npc) => npc?.name && (npc.gender === "男" || npc.gender === "女"));
   let protagonist = null;
   if (protagonistName) {
     protagonist = protagonistName; // 调用方溯源给定（满月夫妇/拜师师傅），此处不再猜
   } else if (kind === "shou") {
-    protagonist = pickSeeded(adults.filter(isElderNpc), `shou|${seedStr}`)?.name || null;
+    protagonist = pickSeeded(attendees.filter(isElderNpc), `shou|${seedStr}`)?.name || null;
   } else if (kind === "kaiye") {
-    protagonist = pickSeeded(adults.filter(isMerchantNpc), `kaiye|${seedStr}`)?.name || null;
+    protagonist = pickSeeded(attendees.filter(isMerchantNpc), `kaiye|${seedStr}`)?.name || null;
   } else if (kind === "biwu") {
-    protagonist = pickSeeded(adults.filter(isBiwuBrideNpc), `biwu|${seedStr}`)?.name || null;
+    protagonist = pickSeeded(attendees.filter(isBiwuBrideNpc), `biwu|${seedStr}`)?.name || null;
   }
   if (!protagonist && !coupleNames?.length) return null;
   const exclude = new Set([protagonist, ...(coupleNames || [])].filter(Boolean));
-  const guests = shuffledNames(adults.filter((n) => !exclude.has(n.name)), seedStr, VARIANT_GUEST_COUNT);
+  const guests = shuffledNames(attendees.filter((n) => !exclude.has(n.name)), seedStr, VARIANT_GUEST_COUNT);
   return { protagonist, coupleNames: coupleNames || null, guests };
 }
 

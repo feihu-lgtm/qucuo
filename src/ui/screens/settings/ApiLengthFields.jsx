@@ -95,6 +95,20 @@ export default function ApiLengthFields({ cfg, patch }) {
         );
       })}
     </div>
+    <FieldLabel style={{ marginTop: 8 }}>亲密互动画风</FieldLabel>
+    <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+      {[["soft", "温存舒缓"], ["detailed", "细腻直白"], ["intense", "浓烈尽兴"]].map(([key, label]) => (
+        <Button variant="settings"
+          key={key}
+          onClick={() => patch({ intimateStyle: key })} style={{ flex: 1, textAlign: "center",
+            color: (cfg.intimateStyle || "detailed") === key ? "var(--bg-panel)" : "var(--accent)",
+            background: (cfg.intimateStyle || "detailed") === key ? "var(--accent)" : "var(--bg-panel)" }}
+        >{label}</Button>
+      ))}
+    </div>
+    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 6 }}>
+      只决定亲密戏的写法浓淡；角色自己的性情口吻不变。
+    </div>
     <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 6 }}>
       min 自动取 max×40%。UNKNOWN 意图和 MOVE 未匹配时回退到上面的全局字数。
     </div>

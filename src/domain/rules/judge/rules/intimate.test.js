@@ -8,7 +8,7 @@ const base = {
   inv: [], entries: [], char: { money: 100 },
 };
 const intakeWith = (actions) => ({ read: "x", refIds: [], actions, proposals: [] });
-const intimateAction = { kind: "free_act", target: "元朵朵", text: "抱住她", intimate: true, condition: "无" };
+const intimateAction = { kind: "free_act", target: "元朵朵", text: "抱住她", intimateLevel: "kiss", condition: "无" };
 
 function run(ictx, actions = [intimateAction]) {
   return judgeTurn({ ...base, intimateCtx: ictx }, intakeWith(actions), { rng: () => 0.5 });

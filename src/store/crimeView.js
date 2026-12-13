@@ -8,7 +8,7 @@ export function activeCrimeFor(npcName) {
   return activeCrimeOf(gameStore.getState(), npcName);
 }
 
-// 输入框上方四路抉择条用：只取渲染要的几个字段，未成年受害者禁用助纣为虐，说和不成过一回不再给交涉。
+// 输入框上方四路抉择条用：只取渲染要的几个字段，说和不成过一回不再给交涉。
 export function selectCrimeChoice(state) {
   const scene = crimeScene(state);
   if (!scene) return null;

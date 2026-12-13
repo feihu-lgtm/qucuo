@@ -22,7 +22,7 @@ import { memoryLedgerResult } from "../../domain/rules/memory/memoryLedger.js";
 import { fillLedgerDetailsInBackground } from "../ports/ledgerDetail.js";
 import { resolveGrudgesInBackground } from "../ports/ledgerResolve.js";
 import { openGrudgeCandidates } from "../../domain/rules/memory/ledgerResolve.js";
-import { burnIntimateTicket, recordIntimateScene, stampPrivateScene } from "./postCommit/intimateTicket.js";
+import { burnIntimateTicket, recordIntimateScene, stampPrivateScene, settleIntimateDecline } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
@@ -142,7 +142,10 @@ export function commitRound(d) {
     isTalk: d.isTalk, lockedDestName: d.lockedDestName, p: d.p, room: d.room,
   }));
   applyPostResult(d, emitNarrative({ p: d.p, questProgress: d.questProgress })); // 台本覆盖/切磋战报/正文/截断提示
-  applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket || d.judgeVerdict?.intimateTicket })); // 凭卡强开·焚卡（D8：ticket 挂判官 verdict）
+  // 设计稿§6（调度复审①）：亲密拒止的外显回执/好感行在正文之后统一 emit，
+  // 好感/生气写入同步走本事务——回合失败/回滚不进本链，既不显示也不落账。
+  applyPostResult(d, settleIntimateDecline({ outcome: d.intimateDeclineOutcome, currentVarTree: d.getGameState?.()?.varTree }));
+  applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket || d.judgeVerdict?.intimateTicket, level: d.intimateGateInfo?.level })); // 凭卡强开·焚卡（D8：ticket 挂判官 verdict）
   applyPostResult(d, recordRumors({ p: d.p, narrativeText: d.narrativeText })); // 涌现·传闻登记
   applyPostResult(d, fixateNpcs({    // 在场名单幽灵过滤+战斗数据固化+新面孔/重逢
     p: d.p, room: d.room, innerRoomName: d.innerRoomName, narrativeText: d.narrativeText,
@@ -205,6 +208,7 @@ export function commitRound(d) {
     confirmed: d.intimateSceneConfirmed,
     judgePipelineActive: d.judgePipelineActive,
     judgeIntimateNpc: d.judgeIntimateNpc || null,
+    intimateScene: d.intimateScene || null,
     roomName: d.room?.name || "",
     time: d.time,
     prevWorld: d.getGameState?.()?.varTree?.世界,

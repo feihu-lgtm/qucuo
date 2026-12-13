@@ -21,6 +21,7 @@ import { questAdvanceCandidates } from "../domain/rules/quests/questAdvanceCandi
 import { getPresentNpcs } from "../domain/rules/prompt/promptRefs.js";
 import { stripAbsentPresence } from "../domain/rules/npc/presenceGuard.js";
 import { companionNames } from "./act/commitHelpers.js";
+import { normalizeIntimateScene } from "../domain/rules/npc/intimacyGateLeaf.js";
 
 const MAX_AUTO_RETRY = 2;
 
@@ -458,6 +459,19 @@ async function runTurnSteps(ctx, cmd, opts) {
 
   const gateInfo = judgePhaseOut?.intimateGateInfo || deps.intimateGateInfo || null;
   const singleCallIntimateConfirmed = !deps.judgePipelineActive && isSingleCallIntimateConfirmed(p, gateInfo);
+  const judgeIntimateNpc = deps.judgePipelineActive && judgeVerdict?.intimateCtxExecuted === true
+    && judgeVerdict?.intimateCtxNpc && judgeVerdict.intimateCtxNpc === gateInfo?.npc
+    ? judgeVerdict.intimateCtxNpc : null;
+  const intimateMaxLevel = gateInfo?.maxLevel || gateInfo?.level || "none";
+  const singleCallScene = singleCallIntimateConfirmed
+    ? normalizeIntimateScene(p?.intimateScene, { maxLevel: intimateMaxLevel })
+    : null;
+  if (singleCallIntimateConfirmed && p && Object.hasOwn(p, "intimateScene") && !singleCallScene) {
+    trace("亲密现场", "info", "intimateScene 缺失、超长或非法，整键作废，保留上拍快照");
+  }
+  const intimateScene = deps.judgePipelineActive
+    ? (judgeIntimateNpc ? judgeEffects?.sealReport?.intimateScene || null : null)
+    : singleCallScene;
   return {
     // 空输出判败：顶层透传——playTurn 通例守卫读它（此前只在 prosePayload 里，
     // 真实流程根本到不了 playTurn，风月/forcedEvent 的空正文保护单靠 narrativeText 兜底）。
@@ -481,12 +495,13 @@ async function runTurnSteps(ctx, cmd, opts) {
       ? (judgeVerdict?.intimateTicket || deps.intimateTicket || null)
       : (singleCallIntimateConfirmed ? (gateInfo?.ticket || null) : null),
     intimateGateInfo: gateInfo,
+    // 设计稿§6（调度复审①）：拒止回执/好感/生气 deferred 出站——commitRound 正文后统一落。
+    intimateDeclineOutcome: deps.intimateDeclineOutcome || null,
     intimateSceneConfirmed: singleCallIntimateConfirmed,
+    intimateScene,
     // 双调用：判官真执行了门禁对象的亲密动作（与 gateInfo.npc 一致）才透出受控 NPC，供私密立绘门控；
     // 不看 ticket 有无——免票达阈值同样算，带票但判官跳过（前提未成/对象不符）不算
-    judgeIntimateNpc: deps.judgePipelineActive && judgeVerdict?.intimateCtxExecuted === true
-      && judgeVerdict?.intimateCtxNpc && judgeVerdict.intimateCtxNpc === gateInfo?.npc
-      ? judgeVerdict.intimateCtxNpc : null,
+    judgeIntimateNpc,
     derivedRespondedNpcs: deps.derivedRespondedNpcs || null,
     intakeTargets: deps.intakeTargets || null,
     intakeRefIds: deps.intakeRefIds || null,

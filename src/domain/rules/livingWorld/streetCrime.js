@@ -7,7 +7,6 @@ import { isInDungeonSession } from "../npc/dungeonOccupancy.js";
 // 袖手旁观（双方自己当场打一场，确定性结算）、助纣为虐（2v1 围攻受害者）。
 // 交涉成了不动刀、双方不结仇；说和不成对方当场翻脸，转成见义勇为的生死相搏。其余三路都打一架，
 // 打完这件事即刻收场；行凶者与受害者从此结仇，过路恶徒没被打死就离开房间。
-// 未成年人：可以受害，但一定有惊无险，不行凶，不卷入调戏欺辱，助纣为虐对其禁用。
 import { seededRand } from "../../../utils/seededRandom.js";
 import { add, updateField } from "../state/applyWrite.js";
 import { getInnerRoom, isNpcVisibleInInnerRoom } from "../map/innerMap.js";
@@ -49,17 +48,15 @@ export const CRIME_CHOICES = Object.freeze({
 const BASE_CHANCE = 0.04;
 const CRIME_REP_GAIN = 3;
 
-const MINOR_RE = /童|娃|孩|丫头|稚|少年|少女|小姑娘|小牧|学徒/;
 const VILLAIN_RE = /泼皮|恶霸|恶少|贼|匪|打手|扒手|地头蛇|登徒子|混混|恶棍|亡命|无赖|地痞|二流子/;
 const OUTLAW_LABEL_RE = new RegExp(OUTLAW_LABELS.join("|"));
 
 const textOf = (npc) => [npc?.name, npc?.title, npc?.brief].filter(Boolean).join(" ");
-const isMinor = (npc) => npc?.minor === true || MINOR_RE.test(textOf(npc));
 const eligible = (npc) => npc?.name && !npc.companion && !npc.party && !npc.servantOf;
 
-// 坏人池硬过滤：一律排除未成年人与侠义性情；其余必须有明确的坏人标记。
+// 坏人池硬过滤：排除侠义性情；其余必须有明确的坏人标记。
 export function isVillain(npc) {
-  if (!npc?.name || isMinor(npc) || npc.archetype === "chivalrous") return false;
+  if (!npc?.name || npc.archetype === "chivalrous") return false;
   if (npc.villain === true || npc.outlawGroup || npc.bounty || npc.wanted) return true;
   if (npc.hostile === true && !npc.spar) return true;
   return VILLAIN_RE.test(textOf(npc)) || OUTLAW_LABEL_RE.test(textOf(npc));
@@ -148,7 +145,7 @@ export function crimeScene(state) {
   if (!perpNpc || !victimNpc) return null;
   // 说和不成之后只剩迎战一条路（取消迎战按 parley_backdown 收场），不再回到四路菜单
   const parleyFailed = active.parley === "failed";
-  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !active.minorVictim && !parleyFailed, canParley: !parleyFailed, parleyFailed, borrow: parleyFailed ? [] : borrowCandidates(state, active) };
+  return { active, label: CRIME_BY_ID[active.type]?.label || "", perpNpc, victimNpc, canAbet: !parleyFailed, canParley: !parleyFailed, parleyFailed, borrow: parleyFailed ? [] : borrowCandidates(state, active) };
 }
 
 // ── 交涉：晓之以理看魅力、智谋、威望、善缘对上恶徒品阶，成算一成到八成半；
@@ -195,7 +192,7 @@ export function borrowCandidates(state, active) {
   const tried = active.borrow || {};
   return npcs
     .filter((n) => eligible(n) && n.name !== active.perp && n.name !== active.victim && !(active.members || []).includes(n.name)
-      && !isMinor(n) && !n.beast && !isVillain(n) && !badForBorrow(n)
+      && !n.beast && !isVillain(n) && !badForBorrow(n)
       && isNpcVisibleInInnerRoom(active.district, active.inner ?? null, n))
     .map((n) => {
       const aff = Number(state?.varTree?.角色?.[n.name]?.好感度) || 0;
@@ -309,7 +306,7 @@ export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null
   const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
   const peacefulEnd = `你是曲措乡的说书人。下面一桩市井恶行已经由主角出面交涉平息，经过由系统定好。用白话古文写一段六十到一百二十字，写主角怎么开口说和或掏钱打发、行凶者怎么罢手离开、受害者怎样脱了身。这件事没有动手，不写打斗，不写谁胜谁负，也不写谁与谁结仇。照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const sys = phase !== "start" && peaceful ? peacefulEnd : phase === "start"
-    ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${active?.minorVictim ? "受害者是孩子，只写险境，不写伤害细节。" : ""}${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」），不写任何数字。只输出正文。`
+    ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」），不写任何数字。只输出正文。`
     : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const user = [
     `地点：${[active?.district, active?.inner].filter(Boolean).join("·")}`,
@@ -388,7 +385,7 @@ export function maybeStartCrime(state) {
     && isNpcVisibleInInnerRoom(district, inner, n));
   const villains = present.filter(isVillain);
   const victimsFor = (type, perpName) => present.filter((n) => n.name !== perpName && !isVillain(n)
-    && (!type.victimFemale || (n.gender === "女" && !isMinor(n))));
+    && (!type.victimFemale || n.gender === "女"));
 
   let type;
   let perp;
@@ -426,7 +423,6 @@ export function maybeStartCrime(state) {
   const active = {
     id: `crime_${district}_${time}`, type: type.id, perp: perp.name, victim: victim.name, district, inner,
     since: time, until: time + CRIME_WINDOW_HOURS,
-    ...(isMinor(victim) ? { minorVictim: true } : {}),
     ...(group ? { outlaw: group.id } : {}),
     ...(perp.transientOutlaw ? { transient: true } : {}),
     ...(perp.crimeGang?.length ? { members: perp.crimeGang.map((m) => m.name) } : {}),
@@ -439,15 +435,14 @@ export function maybeStartCrime(state) {
     },
     logs: [
       // 标头一并点明下方抉择栏，免得玩家没留意底部就接着修炼走开
-      { t: "err", text: `  ⚠ 市井恶行·${type.label}：${perp.name}　${victim.name}（下方抉择栏：见义勇为、交涉、袖手旁观${isMinor(victim) ? "" : "、助纣为虐"}）`, fillKey: key, fillSlot: 0 },
+      { t: "err", text: `  ⚠ 市井恶行·${type.label}：${perp.name}　${victim.name}（下方抉择栏：见义勇为、交涉、袖手旁观、助纣为虐）`, fillKey: key, fillSlot: 0 },
     ],
     crimeNarration: { key, request: crimeNarrationRequest(active, { perpNpc: perp, victimNpc: victim }) },
   };
 }
 
-// 袖手旁观：行凶者与受害者自己当场打一场，按等级与种子确定性结算；未成年受害者必自己脱身。
+// 袖手旁观：行凶者与受害者自己当场打一场，按等级与种子确定性结算。
 export function standbyBout(active, { perpNpc = null, victimNpc = null } = {}) {
-  if (active?.minorVictim) return { winner: "victim", fact: `${active.victim}趁${active.perp}不备挣脱跑了` };
   const rng = seededRand(Number(active?.since) || 0, `crime-bout:${active?.id || ""}`);
   const p = levelOf(perpNpc) + rng() * 1.5;
   const v = levelOf(victimNpc) + rng() * 1.5;
@@ -509,7 +504,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
     const h = helper || "旁人";
     fact = out === "proxy_win"
       ? `你说动${h}出手，${h}打退了${active.perp}，救下${active.victim}`
-      : active.minorVictim ? `你说动${h}出手，${h}不敌${active.perp}，${active.victim}自己趁乱挣脱跑了` : `你说动${h}出手，${h}不敌${active.perp}，${active.perp}得逞而去`;
+      : `你说动${h}出手，${h}不敌${active.perp}，${active.perp}得逞而去`;
     角色Fn = out === "proxy_win"
       ? (r) => bumpAffection(bumpAffection(r, active.victim, 4), h, 2)
       : (r) => bumpAffection(r, h, -3);
@@ -518,15 +513,11 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
       ? { t: "affection", text: `  💗 ${active.victim}好感 +4，${h}好感 +2；借刀退恶，善缘 +2` }
       : { t: "affection", text: `  💔 ${h}替你吃了亏，好感 −3` });
   } else if (out === "brave_withdraw") {
-    fact = active.minorVictim
-      ? `你出手后临阵脱逃，${active.victim}自己趁乱挣脱跑了`
-      : `你出手后临阵脱逃，${active.perp}得逞而去`;
+    fact = `你出手后临阵脱逃，${active.perp}得逞而去`;
     角色Fn = (r) => bumpAffection(r, active.victim, -5);
     logs.push({ t: "affection", text: `  💔 ${active.victim}眼看你抽身走了，好感 −5` });
   } else if (out === "parley_backdown") {
-    fact = active.minorVictim
-      ? `你说和不成，又收手退开，${active.victim}自己趁乱挣脱跑了`
-      : `你说和不成，又收手退开，${active.perp}得逞而去`;
+    fact = `你说和不成，又收手退开，${active.perp}得逞而去`;
   } else if (out === "brave_win") {
     fact = active.members?.length
       ? `你见义勇为，打赢了${active.perp}一伙，救下${active.victim}，${active.members.join("、")}四散而逃`
@@ -541,9 +532,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
       if (preview) logs.push({ t: "sys", text: `  压住了${group.label}，${preview}` });
     }
   } else if (out === "brave_lose") {
-    fact = active.minorVictim
-      ? `你没能制住${active.perp}，${active.victim}自己趁乱挣脱跑了`
-      : `你没能制住${active.perp}，${active.perp}得逞而去`;
+    fact = `你没能制住${active.perp}，${active.perp}得逞而去`;
   } else if (out === "abet_win" || out === "abet_lose") {
     fact = out === "abet_win"
       ? `你帮着${active.perp}二打一，打倒了${active.victim}`

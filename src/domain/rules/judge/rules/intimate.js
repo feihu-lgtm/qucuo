@@ -23,6 +23,7 @@ export function intimateTier({ ticket, margin }) {
 export function handleIntimate(J) {
   const ictx = J.envelope?.intimateCtx;
   if (!ictx?.npc) return; // 非亲密回合/门禁未放行——判官不补闸
+  if (ictx.declined) return; // 拒止回合行为未发生——绝不签亲密好感事实
   const npc = (J.npcs || []).find((n) => n?.name === ictx.npc);
   if (!npc) return;
   // 夜班双修虫①：与门禁同口径——intimacyGate 本身不因 beast 拦阻（雪豹是人形化

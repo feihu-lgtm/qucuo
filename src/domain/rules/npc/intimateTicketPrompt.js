@@ -4,9 +4,9 @@
 // 两条路最后都只是在玩家原话末尾补一句明说亮卡，引擎照旧按「这一句明说要用」才烧卡（judgePhase）。
 // 纯函数、零 AI；不写任何状态，弹不弹由调用方据返回值决定。
 import { INTIMATE_TICKET_NAME } from "./goldenEgg.js";
-import { intimacyGate } from "./intimacyGateLeaf.js";
+import { intimacyGate, intimacyThresholdsOf } from "./intimacyGateLeaf.js";
 import { isTicketUseCommand, resolveIntimateTarget, withCanonicalIntimacy } from "./intimacy.js";
-import { isIntimateInput } from "../prompt/inputIntent.js";
+import { detectIntimateLevel } from "../prompt/inputIntent.js";
 
 export const TICKET_MARK = `（亮出「${INTIMATE_TICKET_NAME}」）`;
 
@@ -32,7 +32,10 @@ function travelingCompanions(companionState) {
  */
 export function ticketPromptFor({ cmd = "", targetHint = "", nsfwOn = true, inv = [], varTree = null, roomNpcs = [], companionState = null, convo = [] } = {}) {
   if (!nsfwOn || !hasIntimateTicket(inv)) return null;
-  if (isTicketUseCommand(cmd) || !isIntimateInput(cmd)) return null;
+  // 分级门槛（设计稿§4）：0级口头不弹卡；弹问基准为本句对应 intimateLevel 的层级门槛——
+  // 好感 20 亲吻元朵朵（过 1 级线 15）不弹不耗，做 2 级抚弄（20/26）才弹。
+  const level = detectIntimateLevel(cmd);
+  if (isTicketUseCommand(cmd) || level === "none") return null;
   const npcs = [...(roomNpcs || []), ...travelingCompanions(companionState)];
   const rt = resolveIntimateTarget({ targetName: targetHint || "", cmd, npcs, convo, allNpcs: roomNpcs || [] });
   const found = npcs.find((n) => n?.name === rt.targetName) || rt.explicitHit;
@@ -41,6 +44,8 @@ export function ticketPromptFor({ cmd = "", targetHint = "", nsfwOn = true, inv 
   if (npc.beast) return null;
   const affection = Number(varTree?.角色?.[npc.name]?.好感度) || 0;
   const gate = intimacyGate(npc, affection, { varTree });
-  if (gate.unlocked) return null;
-  return { npc: npc.name, affection, threshold: gate.threshold };
+  if (gate.unlocked) return null; // 已定情/满档全无弹卡必要
+  const threshold = intimacyThresholdsOf(npc)[level] ?? gate.threshold;
+  if (affection >= threshold) return null;
+  return { npc: npc.name, affection, threshold };
 }

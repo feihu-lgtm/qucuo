@@ -1,9 +1,9 @@
-// FEAST-2 成亲六阶段行为级回归测试：选角三锁（未开标记/未成年/取不到不出）、
+// FEAST-2 成亲六阶段行为级回归测试：选角锁（未开标记/取不到不出）、
 // 配置过 ceremony 校验、仪程闸边界（到场 state 推导不可伪造/挡酒气血代价/对诗悟性/灶棚做菜 seq 溯源）、
 // 随礼档次与敬酒人情确定性。
 import { describe, it, expect } from "vitest";
 import {
-  buildWeddingConfig, isMinorNpc, isMarriageableNpc, pairWeddingCouple,
+  buildWeddingConfig, isMarriageableNpc, pairWeddingCouple,
   castWeddingGuests, weddingRiteBlock, weddingStageBlock, weddingGiftTier,
   weddingToastFavor, weddingDrinkHpCost, playerAtWedding,
   WEDDING_STAGES, WEDDING_POEM_WITS, WEDDING_RITE_HOURS,
@@ -45,21 +45,14 @@ describe("FEAST-2 成亲配置工厂", () => {
   });
 });
 
-describe("FEAST-2 未成年与可婚配锁", () => {
-  it("显式 minor 标记判未成年", () => {
-    expect(isMinorNpc({ name: "小童", minor: true })).toBe(true);
-  });
-  it("称谓命中判未成年", () => {
-    expect(isMinorNpc({ name: "阿旺", title: "牧童" })).toBe(true);
-    expect(isMinorNpc(mkNpc())).toBe(false);
-  });
-  it("成年+具名无标记不入选（测试锁未开标记者不被选中）", () => {
+describe("FEAST-2 可婚配锁", () => {
+  it("具名无标记不入选（测试锁未开标记者不被选中）", () => {
     expect(isMarriageableNpc(mkNpc({ marriageable: undefined }))).toBe(false);
     expect(isMarriageableNpc(mkNpc({ marriageable: true }))).toBe(true);
   });
-  it("未成年即使开标记也不入选", () => {
-    expect(isMarriageableNpc(mkNpc({ minor: true }))).toBe(false);
-    expect(isMarriageableNpc(mkNpc({ title: "小姑娘" }))).toBe(false);
+  it("旧 minor 字段不再影响可婚配判定", () => {
+    expect(isMarriageableNpc(mkNpc({ minor: true }))).toBe(true);
+    expect(isMarriageableNpc(mkNpc({ title: "小姑娘" }))).toBe(true);
   });
 });
 
@@ -103,12 +96,12 @@ describe("FEAST-2 宾客选角", () => {
     mkNpc({ name: "新人男" }), mkNpc({ name: "新人女" }),
     mkNpc({ name: "娃娃兵", minor: true }),
   ];
-  it("排除新人与未成年，不造假人", () => {
+  it("排除新人，不造假人；旧 minor 字段不再排除宾客", () => {
     const g = castWeddingGuests(residents, ["新人男", "新人女"], "s", 10);
     expect(g).not.toContain("新人男");
     expect(g).not.toContain("新人女");
-    expect(g).not.toContain("娃娃兵");
-    expect(g.length).toBe(3);
+    expect(g).toContain("娃娃兵");
+    expect(g.length).toBe(4);
   });
   it("空池出空席", () => {
     expect(castWeddingGuests([], [], "s")).toEqual([]);
