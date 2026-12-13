@@ -44,7 +44,20 @@ describe("选武学页（v0.24.22）", () => {
     expect(host.textContent).toContain("随身佩剑");
     expect(card("青城剑法").textContent).toContain("首推");
     expect(card("松风剑法").textContent).toContain("契合");
-    expect(card("野球拳")).toBeUndefined();
+    // 推荐页也摆出本局抽到的三门乡野杂学，排在推荐之后，带重抽
+    expect(card("野球拳").textContent).not.toContain("首推");
+    const keys = [...host.querySelectorAll(".starter-skill-group-head > span")].map((n) => n.textContent);
+    expect(keys).toEqual(["推荐", "乡野杂学"]);
+    expect(buttons("重抽")).toHaveLength(1);
+  });
+
+  it("推荐页可直接选乡野杂学作主修", () => {
+    const got = [];
+    act(() => root.render(<Harness profile={fakeProfile} onConfirm={(v) => got.push(v)} />));
+    act(() => card(draws[0].name).click());
+    expect(confirm().disabled).toBe(false);
+    act(() => confirm().click());
+    expect(got[0].main).toBe(draws[0].id);
   });
 
   it("寻常出身：无推荐页，全部列出乡野杂学与十五门正统武学；e2e 首卡即可选主修", () => {
@@ -91,6 +104,9 @@ describe("选武学页（v0.24.22）", () => {
     expect(fit.has("kf_classic_sixiang")).toBe(false);
     const groups = groupStarterSkills({ draws, classics: CLASSIC_STARTER_SKILLS, filter: "全部" });
     expect(groups.map((g) => g.key)).toEqual(["乡野杂学", "剑法", "刀法", "拳掌", "长兵重器", "暗器火器", "奇门雅器", "身法内功"]);
+    const rec = groupStarterSkills({ draws, classics: CLASSIC_STARTER_SKILLS, filter: "推荐", recommended: fit });
+    expect(rec.map((g) => g.key)).toEqual(["推荐", "乡野杂学"]);
+    expect(rec[1].skills.map((sk) => sk.id)).toEqual(draws.map((sk) => sk.id));
   });
 });
 

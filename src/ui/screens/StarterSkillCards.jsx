@@ -43,14 +43,17 @@ function groupOf(skill) {
 }
 
 // 纯函数：按筛选项与推荐集合把武学分组，供组件与单测共用。
+// 推荐页＝侠客契合的正统武学＋本局抽到的三门乡野杂学（野球拳、讨饭手之类与兵刃无关，人人都能抽到，
+// 不能因为默认立绘是五十四侠客就藏起来）。
 export function groupStarterSkills({ draws = [], classics = CLASSIC_STARTER_SKILLS, filter = FILTER_ALL, recommended = new Set() }) {
-  const all = [...draws.map((skill) => ({ ...skill, category: undefined })), ...classics];
+  const folk = draws.map((skill) => ({ ...skill, category: undefined }));
+  const all = [...folk, ...classics];
   const visible = filter === FILTER_RECOMMENDED
-    ? all.filter((skill) => recommended.has(skill.id))
+    ? [...classics.filter((skill) => recommended.has(skill.id)), ...folk]
     : filter === FILTER_ALL ? all : all.filter((skill) => groupOf(skill) === filter);
   const groups = [];
   for (const skill of visible) {
-    const key = filter === FILTER_RECOMMENDED ? FILTER_RECOMMENDED : groupOf(skill);
+    const key = filter === FILTER_RECOMMENDED && skill.category ? FILTER_RECOMMENDED : groupOf(skill);
     let group = groups.find((item) => item.key === key);
     if (!group) { group = { key, skills: [] }; groups.push(group); }
     group.skills.push(skill);
