@@ -708,6 +708,46 @@ export default { residentGroup: {
         ],
       },
     },
+    // 老猎户桑登的老伴（路见不平：进门撞见她守在榻边照料带伤的桑登）
+    {
+      name: "拉宗", id: "resident_lazong", innerRoom: "猎户小屋", levelCap: 1,
+      brief: "老猎户桑登的老伴，熊山脚下长大的牧家女，替丈夫缝皮补网、熬药看家",
+      personality: "话不多，手脚麻利，心疼丈夫却从不当着外人掉泪；认准的事一口应下，外人欺负到家门口也敢抄起剁骨刀顶上去",
+      gender: "女",
+      title: "猎户家的",
+      archetype: "gentle",
+      archetypeLabel: "沉静持家",
+      faction: "鱼定村",
+      homeDistrict: "鱼定村",
+      homeResident: true,
+      intimacy: { forbidden: true },
+      lifeHistory: "熊山脚下牧家的女儿，嫁给进山打猎的桑登，从此跟他守着村东头那间木屋。桑登进山，她守屋；桑登带伤回来，她熬药。山里的草药认得比村里郎中还全。",
+      fullBio: "熊山脚下牧家的女儿，嫁给进山打猎的桑登，从此跟他守着村东头那间木屋。桑登进山，她守屋；桑登带伤回来，她熬药。山里的草药认得比村里郎中还全，熬药时爱哼牧区的老调子。",
+      likes: "晴天晒兽皮、熊山上采的柴胡和黄芪、丈夫平安下山",
+      hobby: "火塘边捻毛线、哼牧区老调",
+      tradeStyle: "自家熬的伤药只给乡亲，外人要买得先说清拿去救谁",
+      kungfu: {
+        school: "火塘家常手",
+        moves: [
+          { name: "剁骨横拨", slot: "攻击", effect: "抄起剁骨刀往来人手腕上横拨", desc: "抄起剁骨刀往来人手腕上横拨" },
+          { name: "门板一挡", slot: "防御", effect: "侧身拿门板挡在身前", desc: "侧身拿门板挡在身前" },
+        ],
+      },
+      carry: [
+        { name: "市集杀猪刀", category: "weapon", quality: "白" },
+        { name: "鱼定粗布短打", category: "armor", quality: "白" },
+        { name: "旧护身符", category: "accessory", quality: "绿" },
+        { name: "金疮药", category: "misc", quality: "白" },
+        { name: "酥油炒面", category: "misc", quality: "白" },
+        { name: "青稞酒", category: "misc", quality: "白" },
+        { name: "风干牦牛肉", category: "misc", quality: "白" },
+      ],
+      stealables: {
+        sundries: [
+          { name: "金疮药", slot: "bag", desc: "拉宗给桑登敷伤用的药" },
+        ],
+      },
+    },
     // SMITHY-2 十八名匠：村东新炉铁铺
     {
       "name": "赵青禾",

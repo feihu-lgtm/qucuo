@@ -184,7 +184,7 @@ describe("runTurn", () => {
     const intakeJson = JSON.stringify({
       read: "说动老猎户", refIds: [],
       actions: [{ kind: "talk", target: "老猎户", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "sincere", outcome: "无", risk: "无", confidence: 0.8, text: "老猎户，教我几手吧", useKind: "", intimateLevel: "none" }],
-      proposals: [{ claim: "说动了老猎户", kind: "quest_advance", fit: "natural", questId: "hunter_learn_quest", flag: "quest_village1_s1" }],
+      proposals: [{ claim: "向老猎户复命", kind: "quest_advance", fit: "natural", questId: "village1_lubujianbuping", flag: "quest_village1_s3" }],
     });
     const ai = {
       async chat(messages, chatOpts) {
@@ -199,15 +199,15 @@ describe("runTurn", () => {
       convo: [], addLog: vi.fn(), setConvo: vi.fn(),
       apiCfg: { extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, maxTokens: 4000 },
       intent: { code: "TALK_CASUAL", label: "日常闲聊" },
-      // 老猎户在场 + hunter_learn_quest 未开启 → questAdvanceCandidates 非空
-      room: { name: "鱼定村", npcs: [{ name: "老猎户" }], items: [], exits: [] },
+      // 路见不平走到复命段（猎户小屋、无抉择）+ 人在小屋 → questAdvanceCandidates 非空
+      room: { name: "鱼定村", npcs: [{ name: "老猎户" }], items: [], exits: [] }, innerRoomName: "猎户小屋",
       inv: [], char: { hp: [80, 100], special: { 气运: 5 } }, skills: [],
       varTree, memory: { varTreeLatest: varTree, recall: { lastAiText: "" } },
-      gm: false, flags: [],
+      gm: false, flags: ["quest_village1_ask", "quest_village1_s1", "quest_village1_s2_b"],
       narrator: initialNarratorState(), narratorStage: initialNarratorState().stage,
       scenario: "测试剧本", preset: { scenario: "测试剧本" },
       charBodyProfile: emptyBodyProfile(), charName: "少侠",
-      dao: { karma: 0, jie: 0 }, questProgress: {}, companionState: {},
+      dao: { karma: 0, jie: 0 }, questProgress: { village1_lubujianbuping: { status: "active", currentStageIndex: 3 } }, companionState: {},
       time: 1, getTimeStr: () => "卯时",
       hasInnerMap: () => false, describeEquipment: () => "", describeTodayForAI: () => "",
       visibleNpcsCount: 1, npcLoreBlockWithQuest: "",

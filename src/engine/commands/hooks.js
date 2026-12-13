@@ -28,7 +28,7 @@ export const HOOK_ENTRIES = [
     id: "questChoice",
     hooks: {
       useBuildingHandlers: ["handleAcceptEscort", "handleAcceptBounty", "handleClaimBounty", "handleAcceptCommission", "handleClaimCommission", "handleAcceptDynamicBounty", "handleClaimDynamicBounty", "handleJoinSect", "handleLeaveSect", "handleWorldHub", "handleSmithyService"],
-      useQuestPanel: ["forceAdvanceQuest", "triggerQuestFromPanel", "triggerQuestChoice"],
+      useQuestPanel: ["forceAdvanceQuest", "triggerQuestFromPanel", "triggerQuestChoice", "playOpening"],
     },
   },
   { id: "gambleTalk", hooks: { useBuildingHandlers: ["handleGambleSettle"], useCraftingAI: ["handleGambleTalk"] } },

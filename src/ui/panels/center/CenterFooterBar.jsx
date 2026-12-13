@@ -48,6 +48,8 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
   // W-INPUT 单框合一：@ 浮层（点 @ 钮或框首敲 @ 唤起）+ 一次性胶囊。
   // visibleNpcs 用 D6 同源口径（partitionPeople.present：内层过滤+随行+留守在此）。
   const [atMenuOpen, setAtMenuOpen] = useState(false);
+  // 绝话（choice.final）点下去之前先确认后果
+  const [pendingFinal, setPendingFinal] = useState(null);
   const atMenuRef = useRef(null);
   const visibleNpcs = partitionPeople({ room, innerRoomName, companionState }).present;
   const groundItems = getGroundItems({ room, innerRoomName });
@@ -138,10 +140,10 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
       {/* 路遇可行之事：底栏一行，紧贴其他抉择（原在中栏顶上，正文末尾还重印一遍） */}
       <RoadEventBar onChoose={(label) => turn.act(label)} />
 
-      {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length) && (
+      {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length && !e.awaitingOpening) && (
         <div className="footer-action-bar">
           <span className="footer-progress-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>此处可推进</span>
-          {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length).map(entry => (
+          {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length && !e.awaitingOpening).map(entry => (
             <span
               key={entry.quest.id}
               onClick={() => questPanel.triggerQuestFromPanel(entry)}
@@ -154,10 +156,32 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         </div>
       )}
 
-      {availableQuestsHere.some(e => e.stage.choices?.length) && (
+      {/* 此间还有的事：一次进门只自动演一段开场，其余的（含搁置后回来的）玩家点了才演 */}
+      {availableQuestsHere.some(e => e.awaitingOpening) && (
+        <div className="footer-action-bar">
+          <span className="footer-progress-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>此间还有的事</span>
+          {availableQuestsHere.filter(e => e.awaitingOpening).map(entry => (
+            <span key={entry.quest.id} className="quest-progress-btn" onClick={() => questPanel.playOpening?.(entry)}>
+              细看「{entry.quest.title}」
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 绝话确认：这句说出口，这件事就此了结，接不回来——点之前先说清后果 */}
+      {pendingFinal && (
+        <div className="footer-action-bar" role="alertdialog" aria-label="确认了结">
+          <span className="footer-choice-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>{pendingFinal.choice.finalWarning || "这句话说出口，这件事就此了结，往后再也接不回来。"}</span>
+          <span className="quest-choice-btn" onClick={() => { const p = pendingFinal; setPendingFinal(null); questPanel.triggerQuestChoice(p.entry, p.choice); }}>就这么说</span>
+          <span className="quest-choice-btn" onClick={() => setPendingFinal(null)}>再想想</span>
+        </div>
+      )}
+
+      {/* 进门开场还在写的段不亮抉择：先看见屋里的情形，再决定怎么做 */}
+      {availableQuestsHere.some(e => e.stage.choices?.length && !e.awaitingOpening) && (
         <div className="footer-action-bar">
           <span className="footer-choice-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>行动抉择</span>
-          {availableQuestsHere.filter(e => e.stage.choices?.length).map(entry => (
+          {availableQuestsHere.filter(e => e.stage.choices?.length && !e.awaitingOpening).map(entry => (
             <span key={entry.quest.id} className="footer-choice-group">
               <span className="footer-choice-title">{entry.quest.title}：</span>
               {entry.stage.choices
@@ -167,7 +191,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
                   return (
                     <span
                       key={choice.flag}
-                      onClick={() => questPanel.triggerQuestChoice(entry, choice)}
+                      onClick={() => (choice.final ? setPendingFinal({ entry, choice }) : questPanel.triggerQuestChoice(entry, choice))}
                       title={choice.resolve === "combat" ? "会进入切磋，打赢才算数" : choice.resolve === "talk" ? "会进入对话，说赢才算数" : ""}
                       className="quest-choice-btn"
                     >

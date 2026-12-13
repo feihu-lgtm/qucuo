@@ -6,36 +6,74 @@ export default { quest: {
     title: "路见不平",
     giver: "老猎户",
     requiresFactionRep: { 鱼定村: -19 },
-    description: "熊山口不太平，土司府管家带人设卡查验货税，实为拦路抽水，过路牧民商贩敢怒不敢言。「外乡来的？正好，有件事老朽不便出面，你或许能帮上忙。」",
+    description: "熊山口不太平。土司府管家的人在岔路口设卡，名为查验货税，实为拦路抽水。老猎户桑登前日看不过去上前拦阻，被管家的打手打伤，如今躺在猎户小屋里由老伴拉宗照料。",
+    // 每一幕都接住上一幕（docs/任务设计原则.md·衔接）：进门撞见伤者与照料的人 →
+    // 问不问 → 管不管 → 赶到熊山口撞见同一伙人 → 回小屋复命。任何一步都可以抽身。
     stages: [
       {
-        id: "s1_hear",
-        description: "老猎户提起熊山口异常——「老朽在村里住了四十年，没见过这么不讲理的。」昨天玉泉寨一个牧民赶牦牛经过被扣了三头，说是「税不够」，牧民理论了两句被管家的手下打了。",
-        playerHint: "听老猎户把熊山口的事说完，再去大草甸的熊山口亲眼看看。",
-        completionFlag: "quest_village1_s1",
-        onReach: { exp: 1 },
+        id: "s0_enter",
+        description: "猎户小屋里，老猎户桑登带着伤半靠在矮榻上，老伴拉宗守在榻边照料。玩家进门撞见这一幕，可以告辞，也可以问一句出了什么事。",
+        opening: "你推门迈进猎户小屋。火塘烧着，药罐在火上咕嘟作响。老猎户桑登半靠在铺着兽皮的矮榻上，额角裹着渗血的布条，左臂吊在胸前，脸上青紫未消。他的老伴拉宗跪坐在榻边，正拧干热帕子替他擦拭伤口，见有生人进门，手里的帕子停在半空。两人都不主动说出受伤的缘由，只看着你，等你开口。",
+        autoOnEnter: true,
+        requireLocation: { district: "鱼定村", inner: "猎户小屋" },
+        playerHint: "老猎户带着伤躺在榻上，老伴拉宗守在一旁照料。你可以告辞，也可以问一句出了什么事。",
+        completionFlag: "quest_village1_ask",
+        // 「告辞」是暂且放下（shelve）：不关线，人留在这里等你；下次进门写重逢，选项重新亮出来
+        choices: [
+          {
+            flag: "quest_village1_leave", label: "打扰了，告辞", resolve: "none", shelve: true,
+            narration: "你看出来得不是时候，道一声打扰，转身要走。桑登与拉宗看着你，没有挽留。写到你转身要走为止。",
+          },
+          {
+            flag: "quest_village1_ask", label: "问一句出了什么事", resolve: "none",
+            narration: "拉宗一边换药一边说起缘由，桑登不时插话补上：前日桑登进山路过熊山口，撞见管家的人在岔路口设卡，扣下玉泉寨一个牧民的三头牦牛，说是税不够；牧民理论了两句，被管家手下几个打手推倒在地拿鞭子抽。桑登看不过去上前拦阻，寡不敌众，被按在地上打伤。拉宗说到这里眼眶发红，桑登按住她的手不让她再往下说，转而看向你。写到两人说完、屋里安静下来、等你表态为止，不替你答应或回绝。",
+          },
+        ],
+        onReach: { byFlag: { quest_village1_ask: { exp: 1 } } },
+      },
+      {
+        id: "s1_decide",
+        description: "桑登与拉宗把熊山口的事说完了，屋里静下来，两人看着你，等你一句话：这事管不管。",
+        requireLocation: { district: "鱼定村", inner: "猎户小屋" },
+        playerHint: "桑登夫妇把熊山口的事说完了。这事你管不管？",
+        completionFlag: ["quest_village1_s1", "quest_village1_cutoff"],
+        // 「不关我的事」是暂且放下：两人记着你这句话，下回再来冷淡些，你仍可以改主意；
+        // 「往后别再找我」是绝话（final）：点之前确认，说出口这件事就此了结。
+        endByFlag: { quest_village1_cutoff: "failed" },
+        choices: [
+          {
+            flag: "quest_village1_s1", label: "这事我管了", resolve: "none",
+            narration: "你应下要去熊山口走一趟。桑登撑起身子，告诉你熊山口在大草甸，管家的人白天守在岔路口；拉宗把一包酥油炒面塞进你手里，叮嘱你小心。写到你起身出门、动身往大草甸去为止。",
+          },
+          {
+            flag: "quest_village1_decline", label: "不关我的事", resolve: "none", shelve: true,
+            narration: "你推说这是土司府的事，外乡人不便插手。桑登沉默片刻，点了点头；拉宗低下头继续替他换药，屋里只剩药罐的咕嘟声。两人不挽留也不责怪，写到你转身要走为止。",
+          },
+          {
+            flag: "quest_village1_cutoff", label: "这事我不管，往后也别找我", resolve: "none", final: true,
+            finalWarning: "这句话说出口，桑登夫妇不会再提熊山口的事，这件事就此了结。",
+            narration: "你把话说死了，这事你不管，往后也别再找你。桑登脸上的神色淡了下去，只说了声知道了；拉宗起身替你开了门，没有再看你。写到你出门为止。",
+          },
+        ],
+        onReach: { byFlag: { quest_village1_s1: { exp: 1, items: c("酥油炒面", 1) } } },
       },
       {
         id: "s2_choice",
-        description: "前往熊山口，管家的两个手下拦着赶马人阿旺翻他的货驮，阿旺赔着笑「各位爷，真没有了」，手下甲喝问玩家「看什么看？过路的交十文铜钱」。三选一：A.直接动手打退管家手下；B.讲理周旋，援引土司府税制旧例逼退对方；C.袖手旁观，阿旺被讹走一包茶叶。",
-        // requireLocation：这一步必须玩家真的走到熊山口才触发，不能在村口听完老猎户
-        // 的话（s1）就地展开三选一。熊山口是「大草甸」据点的内层房间，故门槛同时约束
-        // 外层据点(district)与内层房间(inner)。判定见 MudRPG.jsx 的 availableQuestsHere。
-        // 动线：村口找老猎户听说(s1) → 走到大草甸·熊山口遇到管家手下(s2) → 回村口复命(s3)。
-        playerHint: "在熊山口撞见管家手下讹人——你可以动手、讲理、或旁观。",
+        description: "熊山口岔路上，管家的两个手下正拦着赶马人阿旺翻他的货驮，阿旺赔着笑说真没有了；其中一个手下回头喝问你看什么，要你交十文过路钱。就是打伤桑登的那一伙人。",
+        opening: "你赶到大草甸的熊山口。岔路口横着一根拦路的木杆，管家的两个手下正拦着赶马人阿旺，把他驮子上的茶包一件件往地上扔，阿旺弓着腰赔笑。其中一人手里还拎着抽过人的牛皮鞭。那人瞥见你走近，回头喝问你看什么，要你也交过路钱。写到对方盯着你、等你回话为止。",
+        autoOnEnter: true,
+        // requireLocation：这一步必须玩家真的走到熊山口才展开。熊山口是「大草甸」据点的内层房间，
+        // 门槛同时约束外层据点(district)与内层房间(inner)。判定见 useGameUi 的 availableQuestsHere。
+        playerHint: "在熊山口撞见管家手下讹人，正是打伤桑登的那伙人。你可以动手、讲理，或旁观。",
         requireLocation: { district: "大草甸", inner: "熊山口" },
         completionFlag: ["quest_village1_s2_a", "quest_village1_s2_b", "quest_village1_s2_c"],
-        // choices：分支节点的具体选项（本轮新增，配合感叹号面板的分支
-        // 选择UI）。有这个字段时，感叹号面板不再只显示一个笼统的"继续
-        // 聊这件事"按钮，而是展示每个选项各自的按钮，点击后直接把
-        // label 拼进送给AI的指令里，明确指向具体分支，不需要AI自己
-        // 猜玩家想选哪个——AI依然负责把这个已经明确的选择演绎成具体
-        // 叙事，但"选哪个"这件事本身是确定的。
         choices: [
-          { flag: "quest_village1_s2_a", label: "直接动手，打退管家的手下", resolve: "combat", combatNpc: { name: "管家的手下", levelCap: 1, tag: "guanjia_shousi_v1", hostile: true }, preBattle: "村口晒谷场尘土扬起，管家手下几个泼皮正推搡村民强收横财，见你出头喝止，嚣张地围拢上来扬拳便打。", aftermath: "几名打手被打得满地找牙，狼狈爬起丢下一句狠话仓皇逃回镇上。围观村民纷纷围上来道谢，眼里满是久违的痛快与敬佩。" },
+          { flag: "quest_village1_s2_a", label: "直接动手，打退管家的手下", resolve: "combat", combatNpc: { name: "管家的手下", levelCap: 1, tag: "guanjia_shousi_v1", hostile: true },
+            preBattle: "熊山口岔路上，你一步挡在阿旺的货驮前。管家的两个手下见你出头，丢下茶包围拢过来，拎鞭子的那人抢先扑上，一触即发。",
+            aftermath: "两个手下被打得爬起来就往土司府方向逃。阿旺捡回茶包连声道谢，又压低声音告诉你，管家最近频频派人来熊山口，不只为收税，私下还向猎户打听熊山温泉的所在，像是要找虎王的踪迹。" },
           { flag: "quest_village1_s2_b", label: "讲理周旋，援引土司府税制旧例", resolve: "talk", persuade: {
             who: "管家的手下",
-            observe: "两个收黑钱的地痞，斜眼打量你，一脸不耐烦，腰间挎着刀。",
+            observe: "两个收黑钱的地痞，斜眼打量你，一脸不耐烦，其中一人手里拎着一根牛皮鞭。",
             knot: "仗着管家撑腰在此抽水，只认拳头和上头的意思，不怕讲理的过路人",
             opening: "过路的？规矩懂不懂，交十文，少啰嗦。",
             keys: [
@@ -45,7 +83,8 @@ export default { quest: {
             ],
             resistance: 2,
           } },
-          { flag: "quest_village1_s2_c", label: "袖手旁观，不插手这件事", resolve: "none" },
+          { flag: "quest_village1_s2_c", label: "袖手旁观，不插手这件事", resolve: "none",
+            narration: "你站在一旁没有出声。管家的手下讹走了阿旺一包茶叶，扬长而去。阿旺收拾驮子时看了你一眼，没说什么，临走前还是低声提了一句，管家的人近来总在打听熊山温泉。写到阿旺牵着马走远为止。" },
         ],
         onReach: {
           exp: 2,
@@ -58,13 +97,14 @@ export default { quest: {
       },
       {
         id: "s3_report",
-        description: "回禀老猎户，他若有所思：「温泉？虎王？管家要虎胆做什么……那东西能炼药，也能炼蛊。管家跟天都镇那边走动频繁，老朽早就觉得不对。」管家在查熊山温泉，想要虎胆自用而非献给土司。",
-        playerHint: "回鱼定村找老猎户复命，把熊山口的事告诉他。",
+        description: "你回到猎户小屋，把熊山口的事说给桑登和拉宗听。桑登听到管家在打听熊山温泉、想找虎王，若有所思：虎胆能炼药也能炼蛊，管家又跟天都镇那边走动频繁，他早觉得不对，管家要虎胆多半是自己用，不是献给土司。拉宗在一旁替他添了药，望着丈夫，欲言又止。",
+        requireLocation: { district: "鱼定村", inner: "猎户小屋" },
+        playerHint: "回鱼定村的猎户小屋，把熊山口的事告诉桑登和拉宗。",
         completionFlag: "quest_village1_s3",
-        onReach: { exp: 2, favorability: { "老猎户": 15 }, flags: ["rumor_guanjia_sixin"] },
+        onReach: { exp: 2, favorability: { "老猎户": 15, "拉宗": 10 }, flags: ["rumor_guanjia_sixin"] },
       },
     ],
-    rewardText: "老猎户若有所思：「管家要虎胆做什么……这事还没完。」（指向虎胆三重门的引子）",
+    rewardText: "桑登若有所思，管家要虎胆做什么，这事还没完（指向虎胆三重门的引子）。",
   },
 "village2_jieshixiajiu": {
     id: "village2_jieshixiajiu",
