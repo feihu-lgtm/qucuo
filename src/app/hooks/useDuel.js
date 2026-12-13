@@ -465,7 +465,7 @@ export function useDuel({
     // 成交补戏：rdv.scene(phase="settled") 后台回填到账行处；失败只少戏文
     if (rdvScene) narrateRendezvousInBackground(rdvSettledNarration(rdvScene), { apiCfg: apiCfg || null });
     if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true, skipCaptureUndo: true, agendaId: sparAgendaId });
-  }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo, duelPending]);
+  }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo, duelPending, apiCfg]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);

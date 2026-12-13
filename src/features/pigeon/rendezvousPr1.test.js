@@ -165,3 +165,69 @@ describe("PR1-⑤ lore 入世界事实账（facts 层与补戏层同一份 outco
     expect(hit.摘要).toContain("茶马道上从一个瘸腿货郎手里收的");
   });
 });
+
+describe("PR1-⑥ settled 补戏全终态覆盖 + overlay 现场口径", () => {
+  const mkRdv = (kind, id = `rdv_${kind}_1`) => {
+    const state = baseState();
+    const agenda = planAgenda(state, { npcName: "鱼丽", district: "雅江", hint: kind, seedTime: 100 });
+    return {
+      id, npcName: "鱼丽", district: "雅江", inner: "熊猫谷",
+      arriveAt: 96, leaveAt: 120, sentAt: 90,
+      status: "met", metAt: 100, answer: "accept", agendaStatus: "open", agenda,
+    };
+  };
+  const mkState = (rdv) => ({
+    ...baseState(),
+    innerRoomName: "熊猫谷",
+    room: { name: "雅江", npcs: [{ name: "鱼丽", gender: "女", carriedItems: [] }] },
+    varTree: { 世界: { 约会: [rdv] }, 角色: {} },
+  });
+
+  it("decline 生成 settled payload（婉拒体面收场）且锚点带 fillSlot", () => {
+    const rdv = mkRdv("wares");
+    const res = settleAgenda(mkState(rdv), rdv.id, "decline");
+    expect(res.rdvScene?.phase).toBe("settled");
+    expect(res.rdvScene.outcomeFact).toContain("婉拒");
+    expect(res.logs[0].fillKey).toBe(`rdvsettled:${rdv.id}`);
+    expect(res.logs[0].fillSlot).toBe(0);
+  });
+
+  it("outing 接受生成 settled payload（同游只写动身）", () => {
+    const rdv = mkRdv("outing");
+    const res = settleAgenda(mkState(rdv), rdv.id, "accept");
+    expect(res.rdvScene?.phase).toBe("settled");
+    expect(res.rdvScene.outcomeFact).toContain("同");
+  });
+
+  it("spar 应下生成 settled payload（切磋只写摆架），后续决斗流程不因此漏戏", () => {
+    const rdv = mkRdv("spar");
+    const res = settleAgenda(mkState(rdv), rdv.id, "accept");
+    expect(res.rdvScene?.phase).toBe("settled");
+    expect(res.rdvScene.outcomeFact).toContain("摆开架式");
+    expect(res.sparNpc).toBeTruthy();
+  });
+
+  it("errand/gift 接受同样生成 settled payload", () => {
+    for (const kind of ["errand", "gift"]) {
+      const rdv = mkRdv(kind);
+      const res = settleAgenda(mkState(rdv), rdv.id, "accept");
+      expect(res?.rdvScene?.phase, kind).toBe("settled");
+      expect(res.rdvScene.outcomeFact.length, kind).toBeGreaterThan(4);
+    }
+  });
+
+  it("不在约定地点时 overlay 为 null；在约定地点且 open 时非 null", () => {
+    const rdv = mkRdv("wares");
+    const onSpot = mkState(rdv);
+    expect(selectAgendaWareOverlay(onSpot, "鱼丽")).not.toBeNull();
+    // 玩家不在约定内层房
+    const wrongInner = { ...onSpot, innerRoomName: "别处" };
+    expect(selectAgendaWareOverlay(wrongInner, "鱼丽")).toBeNull();
+    // 玩家不在约定据点
+    const wrongDistrict = { ...onSpot, room: { ...onSpot.room, name: "锦官城" } };
+    expect(selectAgendaWareOverlay(wrongDistrict, "鱼丽")).toBeNull();
+    // NPC 不在场
+    const npcGone = { ...onSpot, room: { ...onSpot.room, npcs: [] } };
+    expect(selectAgendaWareOverlay(npcGone, "鱼丽")).toBeNull();
+  });
+});

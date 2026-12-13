@@ -1,5 +1,5 @@
 // 赴约见面后的事务抉择条：UI 不直连 domain/rules（ratchet 红线），经 store 层转一手。
-import { agendaButtons, agendaScene, waresOffer } from "../domain/rules/letters/rendezvousAgenda.js";
+import { agendaButtons, agendaScene, playerAtRdv, waresOffer } from "../domain/rules/letters/rendezvousAgenda.js";
 
 export function selectAgendaChoice(state) {
   const scene = agendaScene(state);
@@ -22,6 +22,10 @@ export function selectAgendaWareOverlay(state, npcName) {
   const rdv = list.find((r) => r.npcName === npcName && r.status === "met"
     && r.agendaStatus === "open" && r.agenda?.kind === "wares");
   if (!rdv) return null;
+  // 与底栏同一份现场口径：玩家须在约定地点、约主 NPC 须在同房在场，
+  // 否则叠加栏能看不能买（settleAgenda 的 agendaScene 位置校验会静默拒）。
+  if (!playerAtRdv(state, rdv)) return null;
+  if (!(state?.room?.npcs || []).some((n) => n?.name === npcName)) return null;
   const offer = waresOffer(rdv);
   if (!offer?.item) return null;
   return { rdvId: rdv.id, item: offer.item, price: offer.price, label: rdv.agenda.label || "看货" };

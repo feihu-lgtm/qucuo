@@ -199,8 +199,9 @@ export function planAgenda(state, { npcName, district, matter = "", hint = "", l
 // ── 见面后的现场抉择 ──
 
 const listOf = (varTree) => (Array.isArray(varTree?.世界?.约会) ? varTree.世界.约会 : []);
-const playerAt = (state, r) => state?.room?.name === r.district
+export const playerAtRdv = (state, r) => state?.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
+const playerAt = playerAtRdv;
 
 // 看货：新收来的货（立约时定下，旧约没有就按约会 id 种子补一件），七折。
 export function waresOffer(rdv) {
@@ -257,6 +258,17 @@ const markAgenda = (id, status, extra = {}) => (tree) => ({
 const toInv = (item, extra = {}) => (inv) => [...(inv || []), { ...item, equipped: false, ...extra }];
 
 // 结算一次表态。返回 applyResult 结果；spar 应下另带 sparNpc 交给上层开切磋。
+
+// 终态补戏统一 payload（§5.2 settled：成交/婉拒/收礼/接托付/同游/切磋摆架全覆盖）。
+// 回填锚点统一挂在各分支首行日志：fillKey rdvsettled:<id> + fillSlot 0。
+function settledScenePayload(rdv, npc, outcomeFact, via, item = null) {
+  return {
+    rdvId: rdv.id, phase: "settled", via: via === "trade" ? "trade" : "button",
+    outcomeFact, npc, rdv, item,
+  };
+}
+const rdvAnchor = (rdv, text) => ({ t: "sys", text, fillKey: `rdvsettled:${rdv.id}`, fillSlot: 0 });
+
 export function settleAgenda(state, rdvId, choice, opts = {}) {
   const scene = agendaScene(state);
   if (!scene || scene.rdv.id !== rdvId) return null;
@@ -266,9 +278,11 @@ export function settleAgenda(state, rdvId, choice, opts = {}) {
   const time = Number(state?.time) || 0;
   const charm = state?.char?.special?.魅力 ?? 5;
   if (choice === AGENDA_CHOICES.DECLINE) {
+    const outcomeFact = `主角婉拒了${name}的「${agenda.label}」，${pron}没再纠缠。`;
     return {
       changes: { varTree: markAgenda(rdv.id, "declined") },
-      logs: [{ t: "sys", text: `  ✦ 推辞了${name}的「${agenda.label}」` }],
+      logs: [rdvAnchor(rdv, `  ✦ 推辞了${name}的「${agenda.label}」`)],
+      rdvScene: settledScenePayload(rdv, npc, outcomeFact, opts.via),
     };
   }
   const fact = (摘要) => ({ id: `rdv_agenda_${rdv.id}`, 摘要, 标签: "赴约", 知晓者: [{ name, 途径: "亲历" }] });
@@ -288,9 +302,10 @@ export function settleAgenda(state, rdvId, choice, opts = {}) {
         },
       },
       logs: [
-        { t: "sys", text: `  ✦ 接下托付：把${item}捎到${toDistrict}交给${to}` },
+        rdvAnchor(rdv, `  ✦ 接下托付：把${item}捎到${toDistrict}交给${to}`),
         { t: "item", text: `  📦 「${itemName}」已入行囊。到${toDistrict}找${to}，点${to}的「对话」即可交付，酬银${reward}两。` },
       ],
+      rdvScene: settledScenePayload(rdv, npc, `${name}托主角把${item}捎到${toDistrict}交给${to}，事成酬银${reward}两。`, opts.via),
     };
   }
   if (agenda.kind === "gift") {
@@ -302,10 +317,11 @@ export function settleAgenda(state, rdvId, choice, opts = {}) {
         varTree: (prev) => registerFact(aff(2)(markAgenda(rdv.id, "done")(prev)), fact(`${name}在赴约时当面送了主角「${item.name}」。`), time),
       },
       logs: [
-        { t: "sys", text: `  ✦ 收下${name}所赠「${item.name}」` },
+        rdvAnchor(rdv, `  ✦ 收下${name}所赠「${item.name}」`),
         { t: "item", text: `  🎁 「${item.name}」已入行囊。` },
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
+      rdvScene: settledScenePayload(rdv, npc, `${name}在赴约时当面送了主角「${item.name}」。`, opts.via, item),
     };
   }
   if (agenda.kind === "outing") {
@@ -318,14 +334,19 @@ export function settleAgenda(state, rdvId, choice, opts = {}) {
         varTree: (prev) => registerFact(aff(4)(markAgenda(rdv.id, "done")(prev)), fact(`主角赴${name}之约，同${pron}去${where}走了一个时辰，说了好些话。`), time),
       },
       logs: [
-        { t: "sys", text: `  ✦ 与${name}同游${where}，耗一个时辰` },
+        rdvAnchor(rdv, `  ✦ 与${name}同游${where}，耗一个时辰`),
         ...(delta > 0 ? [{ t: "affection", text: `  💗 ${name} 好感度 +${delta}` }] : []),
       ],
+      rdvScene: settledScenePayload(rdv, npc, `主角赴${name}之约，同${pron}去${where}走了一个时辰，说了好些话。`, opts.via),
     };
   }
   if (agenda.kind === "spar") {
     // 不在这里记「切磋过了」：确认框可以取消，打完由 completeSparAgenda 落账（Devin Review）
-    return { logs: [{ t: "sys", text: `  ✦ 应下${name}的切磋` }], sparNpc: npc, sparAgendaId: rdv.id };
+    return {
+      logs: [rdvAnchor(rdv, `  ✦ 应下${name}的切磋`)],
+      sparNpc: npc, sparAgendaId: rdv.id,
+      rdvScene: settledScenePayload(rdv, npc, `主角应下了${name}的切磋，两人摆开架式。`, opts.via),
+    };
   }
   // wares：现价实扣（砍价后走 PR2 的 currentPrice，PR1 恒为开价）；入囊物品写 provenance 来历（记忆闭环）
   const offer = scene.offer;
@@ -351,14 +372,11 @@ export function settleAgenda(state, rdvId, choice, opts = {}) {
       varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(outcomeFact), time),
     },
     logs: [
-      { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」`, fillKey: `rdvsettled:${rdv.id}`, fillSlot: 0 },
+      rdvAnchor(rdv, `  ✦ 从${name}手里买下「${offer.item.name}」`),
       { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
     ],
     // 成交补戏（rdv.scene phase=settled）：承接见面开戏正文，失败只少戏文
-    rdvScene: {
-      rdvId: rdv.id, phase: "settled", via: opts.via === "trade" ? "trade" : "button",
-      outcomeFact, npc, rdv, item: offer.item,
-    },
+    rdvScene: settledScenePayload(rdv, npc, outcomeFact, opts.via, offer.item),
   };
 }
 
