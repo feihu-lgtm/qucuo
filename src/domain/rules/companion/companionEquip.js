@@ -15,7 +15,7 @@ export const EQUIP_SLOT_LABEL = Object.freeze({ weapon: "兵器", armor: "护甲
 const isObj = (v) => v && typeof v === "object";
 const isInitialGear = (i) => isObj(i) && (i.slot == null || i.slot === "equipment") && i.equipped !== false && EQUIP_SLOTS.includes(i.category);
 const enrichGear = (i) => {
-  const cat = CATALOG_INDEX[i.name];
+  const cat = i.noCatalog ? undefined : CATALOG_INDEX[i.name];
   const merged = { ...(cat || {}), ...i };
   if (merged.category && merged.quality) {
     const base = statsForQuality(merged.category, merged.quality);

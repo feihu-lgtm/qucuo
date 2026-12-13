@@ -285,4 +285,23 @@ describe("PR #932 Devin Review Round 2 两项 🔴 修复", () => {
     expect("_legacyFrom" in back).toBe(false);
     expect("slot" in back).toBe(false);
   });
+
+  it("Devin Review：带 noCatalog 标记的同名报酬不套用图鉴词条，出战与卸回背包均保持原词条", () => {
+    const reward = { id: "rw1", name: "折柳", category: "weapon", quality: "蓝", atk: 20, noCatalog: true };
+    const st = mk({ inv: [...mk().inv, reward] });
+    const armed = apply(st, equipCompanionItem(st, "asuka", "rw1"));
+    const eq = companionEquipmentOf(armed.companionState.asuka.data);
+    expect(eq.weapon.sixDim).toBeUndefined();
+    expect(eq.weapon.atkMul).toBeUndefined();
+    const unit = buildLeopardUnit(armed.companionState.asuka.data);
+    expect(unit.equipAtk).toBe(20);
+    expect(unit.special.身法).toBe(6);
+
+    const unequipped = apply(armed, unequipCompanionItem(armed, "asuka", "weapon"));
+    const back = unequipped.inv.find((i) => i?.id === "rw1");
+    expect(back).toBeTruthy();
+    expect(back.sixDim).toBeUndefined();
+    expect(back.atkMul).toBeUndefined();
+    expect(back.noCatalog).toBe(true);
+  });
 });
