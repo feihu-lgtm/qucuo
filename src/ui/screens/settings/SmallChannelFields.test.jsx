@@ -195,4 +195,3 @@ describe("SmallChannelFields 各渠道各记各的", () => {
     expect(choices()[3].dataset.on).toBe("true");
   });
 });
-

@@ -197,4 +197,3 @@ describe("小模型各渠道的检测列表与测试结论", () => {
     expect(smallChannelProbesOf({}, "nvidia")).toEqual({ detected: null, tests: {} });
   });
 });
-
