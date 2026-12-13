@@ -134,3 +134,34 @@ describe("PR1-③ 交易叠加买下：双入口同结、账实一致", () => {
   });
 });
 
+
+describe("PR1-⑤ lore 入世界事实账（facts 层与补戏层同一份 outcomeFact）", () => {
+  it("agenda.lore 有值时，registerFact 摘要与 rdvScene.outcomeFact 同含 lore", () => {
+    const state = baseState();
+    const agenda = planAgenda(state, { npcName: "鱼丽", district: "雅江", hint: "wares", seedTime: 100 });
+    const loreAgenda = { ...agenda, lore: "茶马道上从一个瘸腿货郎手里收的" };
+    const rdv = {
+      id: "rdv_lore_1", npcName: "鱼丽", district: "雅江", inner: "熊猫谷",
+      arriveAt: 96, leaveAt: 120, sentAt: 90,
+      status: "met", metAt: 100, answer: "accept", agendaStatus: "open", agenda: loreAgenda,
+    };
+    const st = {
+      ...baseState(),
+      innerRoomName: "熊猫谷",
+      room: { name: "雅江", npcs: [{ name: "鱼丽", gender: "女", carriedItems: [] }] },
+      varTree: { 世界: { 约会: [rdv] }, 角色: {} },
+    };
+    const res = settleAgenda(st, rdv.id, "accept", { via: "trade" });
+    expect(res).not.toBeNull();
+    // 补戏层 outcomeFact 带 lore
+    expect(res.rdvScene.outcomeFact).toContain("茶马道上从一个瘸腿货郎手里收的");
+    // 世界事实账摘要同一份——逐字相等
+    const tree = res.changes.varTree(st.varTree);
+    const facts = Object.values(tree.世界?.知识领域?.事实 || {});
+    const hit = facts.find((f) => String(f?.摘要 || "").includes("买下了"));
+    expect(hit, "事实账里要有成交条目").toBeTruthy();
+    // facts 层与补戏层同一份 outcomeFact——逐字相等且同含 lore
+    expect(hit.摘要).toBe(res.rdvScene.outcomeFact);
+    expect(hit.摘要).toContain("茶马道上从一个瘸腿货郎手里收的");
+  });
+});

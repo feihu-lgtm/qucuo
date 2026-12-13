@@ -306,7 +306,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   const metLogs = (r) => {
     const delta = systemAffectionDelta(state.varTree || {}, r.npcName, RENDEZVOUS_TUNE.metAffection, { charm: charmNow, time }).delta;
     const offer = r.agenda?.kind === "wares" ? waresOffer(r) : null;
-    const lines = [{ t: "sys", text: rdvMeetHeadline(r, offer?.item || null, offer?.price ?? null), fillKey: rdvMeetSceneKey(r) }];
+    const lines = [{ t: "sys", text: rdvMeetHeadline(r, offer?.item || null, offer?.price ?? null), fillKey: rdvMeetSceneKey(r), fillSlot: 0 }];
     if (delta > 0) lines.push({ t: "affection", text: `  💗 ${r.npcName} 好感 +${delta}（赴约）` });
     rdvNarrations.push({ key: rdvMeetSceneKey(r), ...rdvMeetSceneRequest(state, r) });
     return lines;

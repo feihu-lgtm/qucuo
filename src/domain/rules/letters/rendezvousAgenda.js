@@ -347,10 +347,11 @@ export function settleAgenda(state, rdvId, choice, opts = {}) {
     changes: {
       char: updateField("char", add("char.money", -offer.price)),
       inv: toInv(offer.item, { provenance }),
-      varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(`主角赴${name}之约，花${offer.price}两买下了${pron}的「${offer.item.name}」。`), time),
+      // facts 层与补戏层同一份 outcomeFact（§4：lore 拼入世界事实账摘要）
+      varTree: (prev) => registerFact(markAgenda(rdv.id, "done")(prev), fact(outcomeFact), time),
     },
     logs: [
-      { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」`, fillKey: `rdvsettled:${rdv.id}` },
+      { t: "sys", text: `  ✦ 从${name}手里买下「${offer.item.name}」`, fillKey: `rdvsettled:${rdv.id}`, fillSlot: 0 },
       { t: "item", text: `  💰 银两 −${offer.price}，「${offer.item.name}」已入行囊。` },
     ],
     // 成交补戏（rdv.scene phase=settled）：承接见面开戏正文，失败只少戏文
