@@ -1,15 +1,16 @@
 // 创角第四步：选武学（v0.24.22 重做）。
 // 上方「随身装备」：选了 54 侠客立绘时，列出该侠客开局带的兵刃/护身/佩饰（品阶、简述），并提示与哪路武学契合。
-// 中间「已选」条：主修必选一门，辅修可选一门内功或轻功；主修选定后自动切到辅修位，
-// 在辅修位点招式按换主修处理；不合规时直接说明原因，确认按钮置灰。
-// 下方武学按门类分组：乡野杂学（三张随机抽，可重抽）+ 十五门正统通用武学；可按门类筛选，契合装备的高亮。
+// 中间「已选」条：主修必选一门，辅修可选一门与主修不同类的武学（招式分攻击/防御/状态，内功、轻功各一类）；
+// 主修选定后自动切到辅修位，在辅修位点与主修同类的武学按换主修处理；不合规时直接说明原因，确认按钮置灰。
+// 下方武学按门类分组：乡野杂学（十门全列）+ 十五门正统通用武学；可按门类筛选，契合装备的高亮。
 // 名字必须是卡里第一个 span：e2e 按它读出所选武功，再去武学栏里核对。
 import React, { useMemo, useState } from "react";
 import { deriveMoveFromSkill } from "../../domain/rules/npc/npcGeneration.js";
 import { explainMove, moveTypeGist, passiveBonusBrief } from "../../domain/rules/economy/itemEffectText.js";
 import { SKILL_TYPE } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { CLASSIC_STARTER_SKILLS, KUNGFU_CATEGORY } from "../../domain/data/kungfu/classicKungfu.js";
-import { STARTER_SKILL_GROUP, isAuxSkill, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { STARTER_SKILLS } from "../../domain/data/kungfu/starterKungfu.js";
+import { STARTER_SKILL_GROUP, starterSkillKind, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
 import { Icon } from "../primitives/index.js";
 import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
 
@@ -44,10 +45,10 @@ function groupOf(skill) {
 }
 
 // 纯函数：按筛选项与推荐集合把武学分组，供组件与单测共用。
-// 推荐页＝侠客契合的正统武学＋本局抽到的三门乡野杂学（野球拳、讨饭手之类与兵刃无关，人人都能抽到，
+// 推荐页＝侠客契合的正统武学＋全部乡野杂学（野球拳、讨饭手之类与兵刃无关，人人可选，
 // 不能因为默认立绘是五十四侠客就藏起来）。
-export function groupStarterSkills({ draws = [], classics = CLASSIC_STARTER_SKILLS, filter = FILTER_ALL, recommended = new Set() }) {
-  const folk = draws.map((skill) => ({ ...skill, category: undefined }));
+export function groupStarterSkills({ folkSkills = STARTER_SKILLS, classics = CLASSIC_STARTER_SKILLS, filter = FILTER_ALL, recommended = new Set() }) {
+  const folk = folkSkills.map((skill) => ({ ...skill, category: undefined }));
   const all = [...folk, ...classics];
   const visible = filter === FILTER_RECOMMENDED
     ? [...classics.filter((skill) => recommended.has(skill.id)), ...folk]
@@ -108,12 +109,12 @@ function EquipmentPanel({ profile }) {
   );
 }
 
-export default function StarterSkillCards({ skills, selectedId, auxId = null, rerolls, profile = null, onSelect, onSelectAux, onReroll, onConfirm, onBack }) {
+export default function StarterSkillCards({ skills = STARTER_SKILLS, selectedId, auxId = null, profile = null, onSelect, onSelectAux, onConfirm, onBack }) {
   const [filter, setFilter] = useState(profile ? FILTER_RECOMMENDED : FILTER_ALL);
   const [slot, setSlot] = useState("main");
   const { first, fit } = useMemo(() => recommendedSkillIds(profile), [profile]);
   const groups = useMemo(
-    () => groupStarterSkills({ draws: skills, filter, recommended: fit }),
+    () => groupStarterSkills({ folkSkills: skills, filter, recommended: fit }),
     [skills, filter, fit],
   );
   const offeredIds = useMemo(() => [...skills, ...CLASSIC_STARTER_SKILLS].map((skill) => skill.id), [skills]);
@@ -123,22 +124,21 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
   const aux = byId.get(auxId);
   const filters = [...(profile ? [FILTER_RECOMMENDED] : []), FILTER_ALL, ...CATEGORY_FILTERS];
 
-  // 还没有主修（含重抽把主修清掉）时，选定位置一律落在主修。
+  // 还没有主修时，选定位置一律落在主修。
   const activeSlot = main ? slot : "main";
-  // 能做辅修：内功或轻功，不是当前主修，也不与主修同类（规则见 validateStarterPicks）。
-  const canBeAux = (skill) => isAuxSkill(skill) && skill.id !== selectedId && skill.type !== main?.type;
+  // 能做辅修：不是当前主修，也不与主修同类（规则见 validateStarterPicks）。
+  const canBeAux = (skill) => skill.id !== selectedId && starterSkillKind(skill) !== starterSkillKind(main);
 
-  // 主修定下后自动切到辅修位，下一下点内功或轻功就落进辅修。
+  // 主修定下后自动切到辅修位，下一下点别类武学就落进辅修。
   const pickMain = (skill) => {
     onSelect(skill.id);
-    if (auxId && (auxId === skill.id || byId.get(auxId)?.type === skill.type)) onSelectAux?.(null);
+    if (auxId && (auxId === skill.id || starterSkillKind(byId.get(auxId)) === starterSkillKind(skill))) onSelectAux?.(null);
     setSlot("aux");
   };
 
-  // 招式只能做主修：在辅修位点招式，也按换主修处理。
+  // 在辅修位点与主修同类的武学（含主修本身），按换主修处理。
   const pick = (skill) => {
-    if (activeSlot === "aux" && isAuxSkill(skill)) {
-      if (!canBeAux(skill)) return;
+    if (activeSlot === "aux" && skill.id !== selectedId && canBeAux(skill)) {
       onSelectAux?.(auxId === skill.id ? null : skill.id);
       return;
     }
@@ -151,7 +151,7 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
 
       <div className="character-create-section-head">
         <span className="entry-label">选武学</span>
-        <span className="character-create-section-meta">主修必选一门，辅修可选一门内功或轻功</span>
+        <span className="character-create-section-meta">主修必选一门，辅修可选一门与主修不同类的武学</span>
       </div>
 
       <div className="starter-pick-bar" aria-live="polite">
@@ -180,17 +180,11 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
           <section key={group.key} className="starter-skill-group">
             <div className="starter-skill-group-head">
               <span>{group.key}</span>
-              {group.key === STARTER_SKILL_GROUP.FOLK && (
-                <button type="button" className="entry-btn" data-variant="text" onClick={onReroll} disabled={rerolls <= 0}>
-                  重抽　剩 {rerolls} 次
-                </button>
-              )}
             </div>
             <div className="starter-skill-card-list">
               {group.skills.map((skill) => {
                 const isMain = selectedId === skill.id;
                 const isAux = auxId === skill.id;
-                const blocked = activeSlot === "aux" && isAuxSkill(skill) && !canBeAux(skill);
                 const tag = first.has(skill.id) ? "首推" : fit.has(skill.id) ? "契合" : null;
                 return (
                   <button
@@ -198,7 +192,6 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
                     key={skill.id}
                     className="starter-skill-card"
                     aria-pressed={isMain || isAux}
-                    aria-disabled={blocked || undefined}
                     data-slot={isMain ? "main" : isAux ? "aux" : undefined}
                     data-recommended={tag ? "" : undefined}
                     onClick={() => pick(skill)}

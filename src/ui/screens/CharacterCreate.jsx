@@ -5,7 +5,8 @@
 import React, { useEffect, useState } from "react";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
-import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, starterChoicesOnEnter, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { adjustSpecial, baseSpecial, remainingSpecialPoints, randomizeSpecial, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { STARTER_SKILLS } from "../../domain/data/kungfu/starterKungfu.js";
 import { defaultSelectablePortraitIdForGender, getHero54Profile, resolvePortraitBodyPreset } from "../../domain/rules/character/hero54Profile.js";
 import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.js";
 import StatAllocator from "./StatAllocator.jsx";
@@ -74,10 +75,8 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
   // 子组件里，从七维点「上一步」回来就被重置成开，再换立绘会覆盖手写的私密层。
   const [includeIntimate, setIncludeIntimate] = useState(true);
   const [special, setSpecial] = useState(baseSpecial);
-  const [starterChoices, setStarterChoices] = useState([]);
   const [starterSkillId, setStarterSkillId] = useState(null);
   const [starterAuxId, setStarterAuxId] = useState(null);
-  const [rerolls, setRerolls] = useState(3);
   // 单 B「青梅竹马同行」：勾选后同乡神偷开局零门槛随行入队（不占常规 OC 池），可改称呼。
   const [childhoodChecked, setChildhoodChecked] = useState(false);
   const [childhoodName, setChildhoodName] = useState("");
@@ -117,25 +116,14 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
 
   const continueToSkills = () => {
     if (remainingSpecialPoints(special) !== 0) return;
-    // 首次进入才抽卡；从七维退回再进来保留已抽的牌与主修/辅修（Devin Review #813）。
-    setStarterChoices((current) => starterChoicesOnEnter(current));
+    // 乡野杂学十门全列不再抽卡；从七维退回再进来保留主修/辅修（Devin Review #813）。
     setStep("skills");
-  };
-
-  const rerollSkills = () => {
-    if (rerolls <= 0) return;
-    const oldIds = new Set(starterChoices.map((skill) => skill.id));
-    setStarterChoices(drawStarterSkills(undefined, [...oldIds]));
-    // 只清掉落在被重抽那三张上的选择；正统武学的选择不受重抽影响。
-    setStarterSkillId((id) => (oldIds.has(id) ? null : id));
-    setStarterAuxId((id) => (oldIds.has(id) ? null : id));
-    setRerolls((count) => count - 1);
   };
 
   const heroProfile = getHero54Profile(selectedPortraitId);
 
   const confirmBuild = () => {
-    const offeredIds = [...starterChoices, ...CLASSIC_STARTER_SKILLS].map((skill) => skill.id);
+    const offeredIds = [...STARTER_SKILLS, ...CLASSIC_STARTER_SKILLS].map((skill) => skill.id);
     const verdict = validateStarterPicks({ mainId: starterSkillId, auxId: starterAuxId }, offeredIds);
     if (!verdict.ok) return;
     const portrait = getPortraitPreset(selectedPortraitId);
@@ -338,14 +326,11 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
 
         {step === "skills" && (
           <StarterSkillCards
-            skills={starterChoices}
             selectedId={starterSkillId}
             auxId={starterAuxId}
             profile={heroProfile}
-            rerolls={rerolls}
             onSelect={setStarterSkillId}
             onSelectAux={setStarterAuxId}
-            onReroll={rerollSkills}
             onBack={() => setStep("stats")}
             onConfirm={confirmBuild}
           />

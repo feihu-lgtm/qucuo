@@ -44,18 +44,9 @@ export function randomizeSpecial(rng = random) {
   return special;
 }
 
-export function drawStarterSkills(rng = random, excludedIds = []) {
-  const excluded = new Set(excludedIds);
-  const pool = STARTER_SKILLS.filter((skill) => !excluded.has(skill.id)).slice();
-  for (let index = pool.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(rng() * (index + 1));
-    [pool[index], pool[swap]] = [pool[swap], pool[index]];
-  }
-  return pool.slice(0, 3);
-}
-
-// ── v0.24.22 选武学：乡野杂学（三选随机抽）＋ 正统通用武学（十五门）两池并列 ──
-// 主修必选一门（任意类型）；辅修可选一门，只能是内功或轻功，且与主修类型不同。
+// ── 选武学：乡野杂学（十门全列，不再随机抽）＋ 正统通用武学（十五门）两池并列 ──
+// 主修必选一门（任意类型）；辅修可选一门（任意类型），只要不与主修同类——
+// 招式按攻击/防御/状态分类（同类上阵互斥），内功、轻功各算一类。野球拳（攻击）可配讨饭手（防御）。
 export const STARTER_SKILL_GROUP = Object.freeze({ FOLK: "乡野杂学" });
 
 export function findStarterSkill(id) {
@@ -63,8 +54,10 @@ export function findStarterSkill(id) {
   return STARTER_SKILLS.find((skill) => skill.id === id) || CLASSIC_SKILL_BY_ID[id] || null;
 }
 
-export function isAuxSkill(skill) {
-  return !!skill && (skill.type === SKILL_TYPE.NEIGONG || skill.type === SKILL_TYPE.QINGGONG);
+// 武学的「类」：招式按出招类型（攻击/防御/状态）分，内功、轻功各一类；主辅修不得同类。
+export function starterSkillKind(skill) {
+  if (!skill) return "";
+  return skill.type === SKILL_TYPE.MOVE ? `${skill.moveType || ""}招式` : skill.type;
 }
 
 // offeredIds：本页实际摆出来的武学 id（三张抽卡 + 正统十五门）。不在其中的 id 一律不认。
@@ -75,12 +68,11 @@ export function validateStarterPicks({ mainId, auxId } = {}, offeredIds = []) {
   if (!auxId) return { ok: true, mainId, auxId: null };
   const aux = offered.has(auxId) ? findStarterSkill(auxId) : null;
   if (!aux || aux.id === main.id) return { ok: false, reason: "辅修须另选一门" };
-  if (!isAuxSkill(aux)) return { ok: false, reason: "辅修只能是内功或轻功" };
-  if (aux.type === main.type) return { ok: false, reason: `主修已是${main.type}，辅修请换一类` };
+  if (starterSkillKind(aux) === starterSkillKind(main)) return { ok: false, reason: `主修已是${starterSkillKind(main)}，辅修请换一类` };
   return { ok: true, mainId, auxId };
 }
 
-// 已选武学 → 存档 skills 记录。主修运功上阵；辅修内功/轻功是被动，同样记 active 以便统一展示。
+// 已选武学 → 存档 skills 记录。主辅修都记 active：二者不同类，上阵不互斥（内功/轻功是被动）。
 export function starterSkillEntries({ mainId, auxId } = {}) {
   return [mainId, auxId]
     .map(findStarterSkill)
@@ -89,11 +81,6 @@ export function starterSkillEntries({ mainId, auxId } = {}) {
       ...skill, level: 1, exp: 0, maxExp: 100, stage: "入门",
       active: true, source: "开局", upgradable: true,
     }));
-}
-
-// 进入选武学步：只在首次进入时抽三张乡野杂学；从七维退回再进来沿用已抽的牌（重抽次数只在 rerollSkills 里扣）。
-export function starterChoicesOnEnter(current, draw = drawStarterSkills) {
-  return Array.isArray(current) && current.length ? current : draw();
 }
 
 // 新建手动角色的开局气血：当前值按含内功被动的有效上限补满，hp[1] 仍只记自身修为（被动一律派生，免得战斗/治疗重复叠加）。
