@@ -1392,10 +1392,6 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
   align-items: center;
   gap: 6px;
 }
-.topbar-btn-disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .turn-status-float {
   position: fixed;
   top: 56px;
@@ -2924,7 +2920,8 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 }
 
 
-/* 底栏右下角打坐钮（用户点单挪位）：与发送键同族线描但更素——休息是次动作 */
+/* 底栏「对这一步动手」三钮（打坐、回滚、重来）：与发送键同族线描但更素——都是次动作。
+   桌面并排在发送键右侧、拼成一组；手机折进开合钮，点开在输入栏上方铺一行。 */
 .game-meditate-button {
   flex-shrink: 0;
   min-width: 52px;
@@ -2937,28 +2934,71 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
   font-family: inherit;
   font-size: var(--fs-sm);
   letter-spacing: 1px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .game-meditate-button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .game-meditate-button:disabled { opacity: 0.5; cursor: default; }
 
-/* 窄屏防挤：打坐钮收成纯图标（⊙），输入框保底宽度——320px 机上私语胶囊+双钮并存时
-   输入区不再坍缩到零宽（Review finding 实证） */
+/* 桌面：三钮拼成一组，相邻边框叠成一道线，悬停那枚的描边浮到上层 */
+.footer-turn-tools {
+  display: flex;
+  flex-shrink: 0;
+}
+.footer-turn-tools > .game-meditate-button + .game-meditate-button { margin-left: -1px; }
+.footer-turn-tools > .game-meditate-button:hover:not(:disabled),
+.footer-turn-tools > .game-meditate-button:focus-visible { position: relative; z-index: 1; }
+
+/* 手机：开合钮。⊙ 是老打坐钮的记号，旁边一枚小折角标明能展开 */
+.footer-turn-toggle {
+  min-width: 44px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.footer-turn-toggle[data-open="true"] { color: var(--accent); border-color: var(--accent); }
+.footer-turn-chevron {
+  width: 5px;
+  height: 5px;
+  border-left: 1px solid currentColor;
+  border-top: 1px solid currentColor;
+  transform: translateY(2px) rotate(45deg);
+  transition: transform var(--footer-slow, 240ms) var(--footer-ease, ease);
+}
+.footer-turn-toggle[data-open="true"] .footer-turn-chevron { transform: translateY(-1px) rotate(-135deg); }
+
+/* 手机托盘：同任务提示条的折叠法（grid 行高 0fr↔1fr），收起后隐去，不进焦点顺序 */
+.footer-turn-tray {
+  display: grid;
+  grid-template-rows: 0fr;
+  flex-shrink: 0;
+  transition: grid-template-rows var(--footer-slow, 240ms) var(--footer-ease, ease);
+}
+.footer-turn-tray[data-open="true"] { grid-template-rows: 1fr; }
+.footer-turn-tray-inner { min-height: 0; overflow: hidden; }
+.footer-turn-tray-row {
+  display: flex;
+  gap: 8px;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  border-top: 1px solid var(--hairline);
+  background: var(--bg);
+  visibility: hidden;
+  transition: visibility 0s linear var(--footer-slow, 240ms);
+}
+.footer-turn-tray[data-open="true"] .footer-turn-tray-row { visibility: visible; transition: none; }
+.footer-turn-tray-row > .game-meditate-button { flex: 1 1 0; min-width: 0; height: 40px; }
+
+/* 窄屏防挤：输入框保底宽度——320px 机上私语胶囊+发送+开合钮并存时输入区不坍缩到零宽 */
 @media (max-width: 480px) {
-  .game-meditate-button {
-    min-width: 34px;
-    padding: 4px 6px;
-    font-size: 0;
-    letter-spacing: 0;
-  }
-  .game-meditate-button::after {
-    content: "⊙";
-    font-size: var(--fs-sm);
-  }
   .mobile-input-bar input.game-input,
   .mobile-input-bar .game-input {
     min-width: 48px;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-turn-tray, .footer-turn-chevron, .footer-turn-tray-row { transition: none; }
 }
 
 /* ── 书信（中栏 LettersView）：左通讯录、右往来对话、底部写信栏；手机单栏切换 ──

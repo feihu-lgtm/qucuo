@@ -48,25 +48,14 @@ function ShichenRing({ time }) {
   );
 }
 
-// 回合控制（停止/回滚）：桌面并在顶栏中段，手机并入顶栏同一行；一律图标，文字进悬停提示。
-// 打坐只留底栏「⊙ 打坐」一处（那里生成中自动置灰），顶栏不再重复一枚。
-export function TurnControls({ loading, stopRunning, rollbackBlocked, rollbackOneStep }) {
+// 回合控制：顶栏只留「停止」（生成中才出），桌面并在顶栏中段，手机并入顶栏同一行；一律图标，文字进悬停提示。
+// 打坐、回滚、重来同属「对这一步动手」，一并收在底栏输入框旁（手机折进一个开合钮），顶栏不再重复。
+export function TurnControls({ loading, stopRunning }) {
+  if (!loading) return null;
   return (
     <span className="mobile-center-toolbar-controls topbar-turn-controls">
-      {loading && (
-        <Button variant="chrome" onClick={stopRunning} className="mobile-touch-target topbar-icon-btn" aria-label="停止" data-tip="停止本回合生成">
-          <Icon name="停止" size={15} />
-        </Button>
-      )}
-      <Button
-        variant="chrome"
-        className={`mobile-touch-target topbar-icon-btn${rollbackBlocked ? " topbar-btn-disabled" : ""}`}
-        onClick={rollbackBlocked ? undefined : rollbackOneStep}
-        aria-disabled={rollbackBlocked}
-        aria-label={rollbackBlocked ? "等待落盘" : "回滚"}
-        data-tip={rollbackBlocked ? "回滚：等待落盘后才能用" : "回滚：撤销上一步行动，还原到落子之前"}
-      >
-        <Icon name="回滚" size={15} />
+      <Button variant="chrome" onClick={stopRunning} className="mobile-touch-target topbar-icon-btn" aria-label="停止" data-tip="停止本回合生成">
+        <Icon name="停止" size={15} />
       </Button>
     </span>
   );

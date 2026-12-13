@@ -12,7 +12,7 @@ import { turnErrorEntry } from "../../domain/rules/log/turnErrors.js";
 import { step as traceStep } from "../../infra/actionTrace.js";
 import { getTurnContext, PHASE, turnMonitor } from "../../infra/turnMonitor.js";
 import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js";
-import { createTurnStaleCheck } from "./useUndo.js";
+import { createTurnStaleCheck, replayableCommand } from "./useUndo.js";
 import { resolveInnerBlockedSummary, showOuterNoExitNotice } from "./blockedMovementNotice.js";
 import { classifyActCommand } from "../../engine/commands/index.js";
 import { routeAutoInput } from "../../domain/rules/input/compositeInput.js";
@@ -178,8 +178,10 @@ export function useTurn({
     }
     // 撤销点 deferred（#776 Review 实证）：回合前捕但只在 playTurn ok 后 install——
     // 空输出判败/异常/stale 一律 discard，上一格回滚点原样保留（不空转吃撤销链）。
+    // 撤销点顺带记下这句原话：「重来」回滚后照它再提交一遍（带函数句柄的任务面板动作不记）。
+    const replay = replayableCommand(rawCmd, extraReplies, opts);
     undoHandle = !opts.keepUndo
-      ? (captureUndo.deferred ? captureUndo.deferred(_trace) : captureUndo(_trace))
+      ? (captureUndo.deferred ? captureUndo.deferred(_trace, { replay }) : captureUndo(_trace, { replay }))
       : null;
 
     const turnEpoch = getGameEpoch();

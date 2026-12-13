@@ -6,6 +6,24 @@ import { restoreDayMaterial, snapshotDayMaterial } from "./useNotes.js";
 
 const undoOwners = new WeakMap();
 const undoDayMaterials = new WeakMap();
+// 撤销点 → 立下它的那句话（重来用）。只有玩家一句话走完整回合的撤销点才挂；
+// 走路、买卖、落账卡这类没有「原话」，重来时如实说明、只许回滚。
+const undoReplays = new WeakMap();
+
+// 重来要原样再走一遍的命令：只收纯文字与平铺的开关（talk/forceAction/targetHint 之类），
+// 带函数、对象或追加回话的（任务面板阶段句柄等）判不可重来，宁缺勿错。
+const REPLAY_DROP_KEYS = new Set(["schedulerManaged", "turn", "keepUndo"]);
+export function replayableCommand(rawCmd, extraReplies = [], opts = {}) {
+  if (typeof rawCmd !== "string" || !rawCmd.trim()) return null;
+  if (extraReplies?.length) return null;
+  const kept = {};
+  for (const [key, value] of Object.entries(opts || {})) {
+    if (REPLAY_DROP_KEYS.has(key) || value === undefined || value === false || value === null) continue;
+    if (!["string", "number", "boolean"].includes(typeof value)) return null;
+    kept[key] = value;
+  }
+  return { kind: "reroll", raw: rawCmd, opts: kept, display: opts?.displayCmd || rawCmd.trim() };
+}
 
 export function createUndoController({
   undoSnapshotRef, buildCurrentSnapshot, applySnapshot, addLog,
@@ -13,6 +31,7 @@ export function createUndoController({
   setDuelPending, setDuelingNpc, setActiveBuilding,
   pendingTalksRef, changePendingTalks, talkBusyRef, setLoading, waitTimerRef,
   setWaitSecs, turnGenerationRef, turnInvalidationListeners = new Set(), confirmRollback = () => true,
+  confirmReroll = () => true,
 }) {
   // 缺省走 gameActions（路线一）；测试可直接注入自己的 addLog。
   const writeLog = addLog || ((lines) => gameActions.setLog((p) => [...p, ...stampLogEntries(lines, gameStore.getState().time)]));
@@ -39,7 +58,7 @@ export function createUndoController({
   // 返回 discard 句柄（F3 撤销点改造）：叙事先行通道在 AI 前捕点，
   // 失败/drop/重裁落空时丢弃——上一个回滚点原样保留，失败不留撤销点。
   // 句柄按快照身份判等：期间若有别的动作自捕新点，discard 空转不误伤。
-  const captureUndo = (turn = getTurnContext()) => {
+  const captureUndo = (turn = getTurnContext(), { replay = null } = {}) => {
     try {
       const prev = undoSnapshotRef.current;
       const snapshot = structuredClone(buildCurrentSnapshot());
@@ -47,6 +66,7 @@ export function createUndoController({
       slotRev += 1;
       if (undoSnapshotRef.current) {
         undoDayMaterials.set(undoSnapshotRef.current, snapshotDayMaterial());
+        if (replay) undoReplays.set(undoSnapshotRef.current, replay);
       }
       if (turn && undoSnapshotRef.current) {
         undoOwners.set(undoSnapshotRef.current, turn.id);
@@ -60,6 +80,7 @@ export function createUndoController({
             slotRev += 1;
             undoDayMaterials.delete(snapshot);
             undoOwners.delete(snapshot);
+            undoReplays.delete(snapshot);
           }
         },
       };
@@ -74,7 +95,7 @@ export function createUndoController({
   // - 槽被别的动作改写过、仍无在飞事务、且叙事只调 AI 不写账（pureNarration）→
   //   改捕当下（落账前）快照，撤销只撤本动作落账，不吞飞行期间的其他动作；
   // - 其余（别的回合/beat 在飞=当下可能是半截状态；叙事本身是整回合已推进时辰）→ 清槽。
-  const captureUndoDeferred = (turn = getTurnContext()) => {
+  const captureUndoDeferred = (turn = getTurnContext(), { replay = null } = {}) => {
     try {
       const snapshot = structuredClone(buildCurrentSnapshot());
       const dayMaterial = snapshot ? snapshotDayMaterial() : null;
@@ -106,6 +127,7 @@ export function createUndoController({
           slotRev += 1;
           if (!point) return mode;
           if (pointMaterial) undoDayMaterials.set(point, pointMaterial);
+          if (replay) undoReplays.set(point, replay);
           if (turn) {
             undoOwners.set(point, turn.id);
             turnMonitor.add(turn, "app", "保存撤销点", { kind: "undo" });
@@ -127,21 +149,8 @@ export function createUndoController({
   };
   captureUndo.deferred = captureUndoDeferred;
 
-  const rollbackOneStep = () => {
-    const snapshot = undoSnapshotRef.current;
-    const turn = getTurnContext() || turnMonitor.start("回滚一步", {
-      source: "button", commandId: "rollback",
-    });
-    turn.parentId = undoOwners.get(snapshot) ?? turn.parentId;
-    if (!snapshot) {
-      writeLog([{ t: "sys", text: "  没有可回滚的上一步。" }]);
-      turnMonitor.finish(turn, "没有可回滚的上一步");
-      return false;
-    }
-    if (!confirmRollback()) {
-      turnMonitor.transition(turn, PHASE.DISCARDED, "取消回滚");
-      return false;
-    }
+  // 回滚与重来共用的还原段：换回撤销点、清掉排队与在飞的一切，写一行系统记录。
+  const restoreSlot = (turn, snapshot, logText, phaseText) => {
     invalidateTurns();
     markNextReplaceAsUndo();
     try {
@@ -169,13 +178,58 @@ export function createUndoController({
     waitTimerRef.current = null;
     setWaitSecs(0);
     setLoading(false);
-    writeLog([{ t: "sys", text: "  ↩ 已回滚到上一步之前。" }]);
+    writeLog([{ t: "sys", text: logText }]);
     turnMonitor.add(turn, "app", "还原撤销点", { kind: "undo" });
-    turnMonitor.transition(turn, PHASE.ROLLED_BACK, "已回滚到上一步之前");
+    turnMonitor.transition(turn, PHASE.ROLLED_BACK, phaseText);
+  };
+
+  const rollbackOneStep = () => {
+    const snapshot = undoSnapshotRef.current;
+    const turn = getTurnContext() || turnMonitor.start("回滚一步", {
+      source: "button", commandId: "rollback",
+    });
+    turn.parentId = undoOwners.get(snapshot) ?? turn.parentId;
+    if (!snapshot) {
+      writeLog([{ t: "sys", text: "  没有可回滚的上一步。" }]);
+      turnMonitor.finish(turn, "没有可回滚的上一步");
+      return false;
+    }
+    if (!confirmRollback()) {
+      turnMonitor.transition(turn, PHASE.DISCARDED, "取消回滚");
+      return false;
+    }
+    restoreSlot(turn, snapshot, "  ↩ 已回滚到上一步之前。", "已回滚到上一步之前");
     return true;
   };
 
-  return { captureUndo, rollbackOneStep, invalidateTurns, onTurnsInvalidated };
+  // 重来：回滚到上一步之前，交回立下这个撤销点的那句话，由调用方在回滚命令结束后重新提交。
+  // 上一步不是一句话（走路、买卖等）时不回滚，只说明原因，返回 null。
+  const rerollOneStep = () => {
+    const snapshot = undoSnapshotRef.current;
+    const turn = getTurnContext() || turnMonitor.start("重来一步", {
+      source: "button", commandId: "rollback",
+    });
+    turn.parentId = undoOwners.get(snapshot) ?? turn.parentId;
+    const replay = snapshot ? undoReplays.get(snapshot) : null;
+    if (!snapshot) {
+      writeLog([{ t: "sys", text: "  没有可重来的上一步。" }]);
+      turnMonitor.finish(turn, "没有可重来的上一步");
+      return null;
+    }
+    if (!replay) {
+      writeLog([{ t: "sys", text: "  上一步不是一句话的行动，没有原话可以重来；要撤销它请用回滚。" }]);
+      turnMonitor.finish(turn, "上一步没有原话");
+      return null;
+    }
+    if (!confirmReroll(replay)) {
+      turnMonitor.transition(turn, PHASE.DISCARDED, "取消重来");
+      return null;
+    }
+    restoreSlot(turn, snapshot, `  ↻ 已撤回上一步，照原话重来：${replay.display}`, "已撤回上一步，准备重来");
+    return replay;
+  };
+
+  return { captureUndo, rollbackOneStep, rerollOneStep, invalidateTurns, onTurnsInvalidated };
 }
 
 // 当前命令的回合轨迹（同步段读取）：给不能直连 infra 的 app 钩子用（如任务战前过场按停止收手）
@@ -193,9 +247,13 @@ export function useUndo(deps) {
     () => window.confirm("回滚到上一步行动之前？当前这步的结果会被撤销。"),
     [],
   );
-  const { captureUndo, rollbackOneStep, invalidateTurns, onTurnsInvalidated } = useMemo(
+  const confirmReroll = useCallback(
+    (replay) => window.confirm(`撤掉上一步的结果，照原话「${replay?.display || ""}」再走一遍？`),
+    [],
+  );
+  const { captureUndo, rollbackOneStep, rerollOneStep, invalidateTurns, onTurnsInvalidated } = useMemo(
     () => createUndoController({
-      ...deps, turnGenerationRef, turnInvalidationListeners: turnInvalidationListenersRef.current, confirmRollback,
+      ...deps, turnGenerationRef, turnInvalidationListeners: turnInvalidationListenersRef.current, confirmRollback, confirmReroll,
     }),
     [
       deps.undoSnapshotRef, deps.buildCurrentSnapshot, deps.applySnapshot,
@@ -204,8 +262,8 @@ export function useUndo(deps) {
       deps.setDuelPending, deps.setDuelingNpc, deps.pendingTalksRef,
       deps.setActiveBuilding,
       deps.changePendingTalks, deps.talkBusyRef, deps.setLoading, deps.waitTimerRef,
-      deps.setWaitSecs, confirmRollback,
+      deps.setWaitSecs, confirmRollback, confirmReroll,
     ],
   );
-  return { captureUndo, rollbackOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef };
+  return { captureUndo, rollbackOneStep, rerollOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef };
 }
