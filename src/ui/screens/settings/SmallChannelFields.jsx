@@ -15,7 +15,6 @@ const CHANNEL_GUIDE = Object.freeze({
     label: "智谱 GLM",
     keyHint: "到智谱开放平台（bigmodel.cn）建 API Key",
     modelHint: "免费的有 glm-4.7-flash、glm-4-flash-250414 等，以官方定价页为准",
-    note: "国内平台带内容审核，正文太露骨时判定会被拦，拦下就跳过这一轮，不影响游戏。",
   },
   openrouter: {
     label: "OpenRouter 免费模型",
@@ -263,7 +262,7 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
             </div>
           )}
 
-          <div className="small-channel-hint">{guide.note}</div>
+          {guide.note && <div className="small-channel-hint">{guide.note}</div>}
           <div className="small-channel-thinking" aria-label="小模型思考档">
             <FieldLabel>思考档 · 判官（小模型）{ready ? `：${ch.model}` : ""}</FieldLabel>
             {ready ? (
