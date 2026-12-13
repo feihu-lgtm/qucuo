@@ -1,5 +1,5 @@
 import { callMainOnce } from "./act/actCall.js";
-import { parseMainResponse } from "./act/parseResponse.js";
+import { parseMainResponse, pullTailTag } from "./act/parseResponse.js";
 import { step as traceStep } from "../infra/actionTrace.js";
 import { PHASE, turnMonitor } from "../infra/turnMonitor.js";
 import { evolveKnowledgeSync, runRecall } from "./act/memoryLayer.js";
@@ -16,11 +16,12 @@ import { recordSealMetric } from "./ports/releaseMetrics.js";
 import { writeTurnProse } from "./act/proseWrite.js";
 import { addProseChunks as proseChunkSink } from "./ports/recallBlock.js";
 import { runJudgePhase, getGameStateTime } from "./turn/judgePhase.js";
-import { verifyJudgeTail, runAppeaseVerdict, composeJudgeMemory } from "./turn/judgeTail.js";
+import { verifyJudgeTail, runAppeaseVerdict, composeJudgeMemory, pickMemoryFact, settleMemoryWithSubject } from "./turn/judgeTail.js";
 import { questAdvanceCandidates } from "../domain/rules/quests/questAdvanceCandidates.js";
 import { getPresentNpcs } from "../domain/rules/prompt/promptRefs.js";
 import { stripAbsentPresence } from "../domain/rules/npc/presenceGuard.js";
 import { companionNames } from "./act/commitHelpers.js";
+import { normalizeIntimateScene } from "../domain/rules/npc/intimacyGateLeaf.js";
 
 const MAX_AUTO_RETRY = 2;
 
@@ -212,6 +213,7 @@ async function runTurnSteps(ctx, cmd, opts) {
   let p = {};
   let mvuCommands = [];
   let dealResult = null;
+  let agendaResult = null;
   let narrativeText = "";
   let pickupExtractionFailed = false;
 
@@ -246,11 +248,12 @@ async function runTurnSteps(ctx, cmd, opts) {
       }
     }
 
-    const dealMatch = typeof rawFull === "string" && rawFull.match(/<deal>\s*([\s\S]*?)\s*<\/deal>/i);
-    if (dealMatch) {
-      try { dealResult = JSON.parse(dealMatch[1].replace(/[\x00-\x1f]/g, " ").trim()); } catch {}
-      rawFull = rawFull.replace(/<deal>[\s\S]*?<\/deal>/gi, "").trim();
-    }
+    // 结算尾标（赌石 <deal>、书信赴约 <agenda>）与单调用同一个解析口 pullTailTag
+    const dealTag = pullTailTag(rawFull, "deal");
+    const agendaTag = pullTailTag(dealTag.text, "agenda");
+    if (dealTag.value) dealResult = dealTag.value;
+    if (agendaTag.value) agendaResult = agendaTag.value;
+    rawFull = agendaTag.text;
     // V1：半句腰斩不留账——撞上限时先把正文裁回最近一个完整句尾（。！？…」），
     // 半截句子不进 convo/落账/公屏；流式已上屏部分由警告行说明。
     if (/length|max[_ ]?tokens|max[_ ]?output/i.test(mainFinishReason || "")) {
@@ -314,7 +317,7 @@ async function runTurnSteps(ctx, cmd, opts) {
         trace("AI调用", "fail", `${verdict.why}：${errText(error)}`);
         throw error;
       }
-      ({ p, mvuCommands, dealResult } = parseMainResponse(rawFull));
+      ({ p, mvuCommands, dealResult, agendaResult } = parseMainResponse(rawFull));
       normalizeDuelRequest(p, createExtractionState(ctx, deps));
       mvuCommands = filterRejectedEffects(mvuCommands, deps.intentPlan); p = filterPlanDelta(p, deps.intentPlan);
       narrativeText = (p.output || []).join("");
@@ -333,6 +336,7 @@ async function runTurnSteps(ctx, cmd, opts) {
       p = { output: p.output };
       mvuCommands = [];
       dealResult = null;
+      agendaResult = null;
     }
   }
 
@@ -384,21 +388,23 @@ async function runTurnSteps(ctx, cmd, opts) {
   // settle 回合提取被跳过（或没吐出 memory）时，把结算文本登记为本轮事实：
   // 事实账本/小纸条/日总结都走 p.memory 这一个入口，不能因为是结算轮就漏记。
   // 只取首句：settle 文本尾部常带叙事指令（"请让…说道""只描写…"），不是事实不能入账。
+  // 事实会被当风声传开，要带主语：「将「金蛋」赠予元朵朵」记成「水木将「金蛋」赠予元朵朵」。
+  const memoryPlayer = (ctx.state?.char || deps.char)?.name || deps.charName || "";
   if (isSettle && !(p && p.memory)) {
     const memoryText = cmd.split(/[。！？]/).filter(Boolean)[0] || cmd;
-    p = { ...p, memory: memoryText };
+    p = { ...p, memory: settleMemoryWithSubject(memoryText, memoryPlayer) };
   }
 
   // ── WO-16A memory 过渡（S4 拆到 turn/judgeTail.js）──
-  const judgeMemoryText = composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd });
+  const judgeMemoryText = composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd, playerName: memoryPlayer });
   if (!isSettle && !(p && p.memory) && judgeMemoryText) {
     p = { ...p, memory: judgeMemoryText };
     // V8 Review 修：memory 模板源自判官首条事实时，把事实级 witnesses 一并贴给
     // 记忆登记——闺房密事/密行只主角+对象知情，不得按全屋目击者记账。
     // （facts 非空时 memory 必取自首条事实——composeJudgeMemory 首分支优先。）
-    const firstFactWitnesses = judgeVerdict?.facts?.[0]?.witnesses;
+    const firstFactWitnesses = pickMemoryFact(judgeVerdict?.facts)?.witnesses;
     if (judgeVerdict?.facts?.length && Array.isArray(firstFactWitnesses) && firstFactWitnesses.length) {
-      p = { ...p, memoryFactWitnesses: firstFactWitnesses };
+      p = { ...p, memoryFactWitnesses: firstFactWitnesses, memoryPrivate: /^闺房/.test(pickMemoryFact(judgeVerdict.facts)?.reason || "") };
     }
   }
 
@@ -455,6 +461,19 @@ async function runTurnSteps(ctx, cmd, opts) {
 
   const gateInfo = judgePhaseOut?.intimateGateInfo || deps.intimateGateInfo || null;
   const singleCallIntimateConfirmed = !deps.judgePipelineActive && isSingleCallIntimateConfirmed(p, gateInfo);
+  const judgeIntimateNpc = deps.judgePipelineActive && judgeVerdict?.intimateCtxExecuted === true
+    && judgeVerdict?.intimateCtxNpc && judgeVerdict.intimateCtxNpc === gateInfo?.npc
+    ? judgeVerdict.intimateCtxNpc : null;
+  const intimateMaxLevel = gateInfo?.maxLevel || gateInfo?.level || "none";
+  const singleCallScene = singleCallIntimateConfirmed
+    ? normalizeIntimateScene(p?.intimateScene, { maxLevel: intimateMaxLevel })
+    : null;
+  if (singleCallIntimateConfirmed && p && Object.hasOwn(p, "intimateScene") && !singleCallScene) {
+    trace("亲密现场", "info", "intimateScene 缺失、超长或非法，整键作废，保留上拍快照");
+  }
+  const intimateScene = deps.judgePipelineActive
+    ? (judgeIntimateNpc ? judgeEffects?.sealReport?.intimateScene || null : null)
+    : singleCallScene;
   return {
     // 空输出判败：顶层透传——playTurn 通例守卫读它（此前只在 prosePayload 里，
     // 真实流程根本到不了 playTurn，风月/forcedEvent 的空正文保护单靠 narrativeText 兜底）。
@@ -463,6 +482,7 @@ async function runTurnSteps(ctx, cmd, opts) {
     p,
     mvuCommands,
     dealResult,
+    agendaResult,
     rawFull,
     narrativeText,
     pickupExtractionFailed,
@@ -477,12 +497,13 @@ async function runTurnSteps(ctx, cmd, opts) {
       ? (judgeVerdict?.intimateTicket || deps.intimateTicket || null)
       : (singleCallIntimateConfirmed ? (gateInfo?.ticket || null) : null),
     intimateGateInfo: gateInfo,
+    // 设计稿§6（调度复审①）：拒止回执/好感/生气 deferred 出站——commitRound 正文后统一落。
+    intimateDeclineOutcome: deps.intimateDeclineOutcome || null,
     intimateSceneConfirmed: singleCallIntimateConfirmed,
+    intimateScene,
     // 双调用：判官真执行了门禁对象的亲密动作（与 gateInfo.npc 一致）才透出受控 NPC，供私密立绘门控；
     // 不看 ticket 有无——免票达阈值同样算，带票但判官跳过（前提未成/对象不符）不算
-    judgeIntimateNpc: deps.judgePipelineActive && judgeVerdict?.intimateCtxExecuted === true
-      && judgeVerdict?.intimateCtxNpc && judgeVerdict.intimateCtxNpc === gateInfo?.npc
-      ? judgeVerdict.intimateCtxNpc : null,
+    judgeIntimateNpc,
     derivedRespondedNpcs: deps.derivedRespondedNpcs || null,
     intakeTargets: deps.intakeTargets || null,
     intakeRefIds: deps.intakeRefIds || null,

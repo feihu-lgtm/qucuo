@@ -7,11 +7,11 @@ const tokens = readFileSync("src/ui/tokens.css", "utf8");
 const block = css.slice(css.indexOf("底部一栏对齐（FOOTER-ALIGN）"));
 
 describe("底部一栏对齐", () => {
-  it("输入栏版心取 --footer-col，且比原先 44em 更宽", () => {
+  it("输入栏版心取 --footer-col，与中栏文字边界同宽（px 推算，不随字号变）", () => {
     expect(css).toMatch(/\.footer-input-inner\s*\{\s*max-width:\s*var\(--footer-col\)/);
-    const col = Number(tokens.match(/--footer-col:\s*([\d.]+)em/)[1]);
-    expect(col).toBeGreaterThan(44);
+    expect(tokens).toMatch(/--footer-col:\s*var\(--center-text-col\)/);
   });
+
   it("各条内容左右边缘按同一版心计算", () => {
     for (const sel of [".footer-action-bar", ".footer-hint-bar", ".footer-wait-bar", ".ground-strip"]) {
       expect(block).toContain(sel);

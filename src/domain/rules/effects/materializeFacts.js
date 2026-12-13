@@ -1,4 +1,7 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { martialV2On } from "../combat/martialScale.js";
+import { shiftSpecialV2, shiftCompatV2 } from "../combat/martialPractice.js";
+import { isV2Dims } from "../combat/martialScale.js";
 import { advanceQuestStages, createQuestProgress } from "../quests/questEngine.js";
 import { nextStageHintLine } from "../quests/stageBrief.js";
 
@@ -169,7 +172,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         let item = lookupCompiled(compiledWarrants, fact);
         if (!item) {
           // 保守不丢事实：编译缺失时按事实字段拼白档兜底物
-          if (!fact.itemName) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id} 无物可授（缺编译产物与物名）` }); break; }
+          if (!fact.itemName) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id} 无物可授（缺编译产物与物名）` }); break; }
           // id 幂等维度取 fact.id：同一事实重复出现时 mint 结果一致被去重；
           // 两件独立奖励（不同 factId）同名同回合也自然分叉
           const seq = fact.id || factIndex;
@@ -221,7 +224,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 2. TRANSFER_ITEM：三池间原子增删 ──
       case "TRANSFER_ITEM": {
         const loc = locateItem({ ...state, inv, room }, fact.itemId, fact.itemName);
-        if (!loc) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：找不到器物 ${fact.itemName || fact.itemId}` }); break; }
+        if (!loc) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：找不到器物 ${fact.itemName || fact.itemId}` }); break; }
         // WO-16F-F4a：字符串条目规范化成对象再入目标池（目录属性并入）——
         // 直接展开字符串会得到数字键残骸 {0:'半',1:'袋',...}。
         const moving = typeof loc.item === "string"
@@ -276,7 +279,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 3. REFORGE_ITEM：原地升阶 + 重算数值 + 新词条 + 器史 ──
       case "REFORGE_ITEM": {
         const loc = locateItem({ ...state, inv, room }, fact.itemId, fact.itemName);
-        if (!loc) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：找不到可重铸之器 ${fact.itemName || fact.itemId}` }); break; }
+        if (!loc) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：找不到可重铸之器 ${fact.itemName || fact.itemId}` }); break; }
         const pool = loc.pool === "inv" ? inv : loc.pool === "ground" ? room.items : room.npcs[loc.npcIndex].carriedItems;
         const old = pool[loc.index];
         const nextQuality = qualityStepUp(old.quality);
@@ -322,7 +325,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
         }
         let skill = lookupCompiled(compiledWarrants, fact);
         if (!skill) {
-          if (!fact.skillName) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id} 无武学可授（缺编译产物与武学名）` }); break; }
+          if (!fact.skillName) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id} 无武学可授（缺编译产物与武学名）` }); break; }
           skill = { id: `kf_fallback_${fact.id || "x"}`, name: fact.skillName, type: "外功", quality: fact.quality || "白", level: 1, exp: 0, maxExp: 100, stage: "入门", active: false, source: "奇遇" };
         }
         if (skills.some((s) => s.id === skill.id || s.name === skill.name)) break; // 已习得：幂等跳过
@@ -352,7 +355,13 @@ export function materializeFacts(state, facts, compiledWarrants) {
         }
         if (fact.expDelta) { exp = Math.max(0, exp + fact.expDelta); expDirty = true; }
         if (fact.potDelta) { pot = Math.max(0, pot + fact.potDelta); potDirty = true; }
-        if (fact.neigongDelta && char) {
+        if ((fact.neigongDelta || fact.waigongDelta) && char && isV2Dims(char.martialDims)) {
+          // 新版武学体系：内外功是十七功派生摘要，剧情加减改落十七功——内功直加，外功加在当前最高一路
+          const shifted = shiftCompatV2(char, { neigong: fact.neigongDelta || 0, waigong: fact.waigongDelta || 0 });
+          char = shifted.char;
+          charDirty = true;
+          logs.push(...shifted.logs);
+        } else if (fact.neigongDelta && char) {
           const cur = char.neigong ?? 0;
           const next = Math.max(0, Math.min(100, cur + fact.neigongDelta));
           // 同步重算气血上限（复用 trainNeigong 的口径：hpFromNeigong(neigong, 体魄)）
@@ -365,7 +374,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           charDirty = true;
           logs.push({ t: "stat", text: `  内功 ${cur}→${next} · 气血上限 ${oldMax}→${newMax}` });
         }
-        if (fact.waigongDelta && char) {
+        if (fact.waigongDelta && char && !isV2Dims(char.martialDims)) {
           const prevWai = char.waigong ?? 0;
           char.waigong = Math.max(0, Math.min(100, prevWai + fact.waigongDelta));
           charDirty = true;
@@ -397,9 +406,11 @@ export function materializeFacts(state, facts, compiledWarrants) {
           break;
         }
         const delta = fact.delta ?? (fact.direction === "down" ? -1 : 1);
-        const cur = char.special[fact.attr] ?? 5;
-        const next = Math.max(0, Math.min(10, cur + delta));
-        char.special[fact.attr] = next;
+        // martialV2：后天四项改抬/降主基本功到目标档门槛并派生同步，先天三项照旧加减
+        const shifted = martialV2On() ? shiftSpecialV2(char, fact.attr, delta) : null;
+        const cur = shifted ? shifted.cur : char.special[fact.attr] ?? 5;
+        const next = shifted ? shifted.next : Math.max(0, Math.min(10, cur + delta));
+        if (shifted) char = shifted.char; else char.special[fact.attr] = next;
         charDirty = true;
         if (fact.milestoneKey) { claimed.add(fact.milestoneKey); claimedDirty = true; }
         logs.push({ t: "stat", text: `  ${fact.attr} ${cur}→${next}` });
@@ -775,7 +786,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       case "COLLAPSE_CONTAINER": {
         const place = fact.place || "佚名之地";
         const name = fact.containerName || "";
-        if (!name) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：坍缩无容器名` }); break; }
+        if (!name) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：坍缩无容器名` }); break; }
         patches.push({
           op: "merge", path: ["varTree", "世界", "容器", place, name],
           value: (prev) => ({ ...(prev && typeof prev === "object" ? prev : {}), collapsed: true, turn }),
@@ -796,7 +807,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           patches.push({ op: "merge", path: ["varTree", "世界", "场景", sceneKey, k], value: merged, factId: fact.id });
         }
         if (!Object.keys(updates).length) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：场景改写无内容` });
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：场景改写无内容` });
         }
         break;
       }
@@ -806,7 +817,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ±10 单回合限幅与对头联动扣分全在 applyFactionRep 内部（边界钳制走既有口径）。
       case "FACTION_REP": {
         if (!fact.faction || !Number.isFinite(fact.delta) || !fact.delta) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：声誉无势力或无增量` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：声誉无势力或无增量` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree"],
@@ -820,7 +831,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 14. FACTION_TENSION：势力张力 → adjustTension（0-100 钳制、回基线即删）──
       case "FACTION_TENSION": {
         if (!fact.a || !fact.b || !Number.isFinite(fact.delta) || !fact.delta) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：张力无对子或无增量` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：张力无对子或无增量` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree", "世界", "tension"],
@@ -836,7 +847,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // （worldPulse 挂载时同口径）。同卡已在不重复挂——幂等。
       case "ADD_SITUATION": {
         if (!fact.situation || !fact.district) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
         }
         const day = Math.floor(turn / 24) + 1;
         const duration = Number.isFinite(fact.durationDays) ? fact.durationDays : (situationDecl(fact.situation)?.durationDays || 3);
@@ -857,7 +868,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       }
       case "CLEAR_SITUATION": {
         if (!fact.situation || !fact.district) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：局势无 id 或无据点` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree", "世界", "据点局势"],
@@ -879,7 +890,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // 映射表数据驱动，新触发词只扩表。无卡可化解时静默幂等。
       case "SITUATION_TRIGGER": {
         if (!fact.trigger || !fact.district) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：触发词或据点缺失` }); break;
+          logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：触发词或据点缺失` }); break;
         }
         patches.push({
           op: "merge", path: ["varTree", "世界", "据点局势"],
@@ -899,7 +910,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
       // ── 17. COMPANION_CANDIDATE：合法冒险者 imported 入房 + 钉初始好感 ──
       // 人已在房不重复注入（幂等）；初始好感只在无既有好感账时钉——已有交情不覆盖。
       case "COMPANION_CANDIDATE": {
-        if (!fact.npc) { logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：候选无名字` }); break; }
+        if (!fact.npc) { logs.push({ t: "err", dev: true, text: `  ⛔ 事实 ${fact.id}：候选无名字` }); break; }
         const exists = (room?.npcs || []).some((n) => n?.name === fact.npc);
         if (!exists && room) {
           const cast = fact.cast && typeof fact.cast === "object" ? fact.cast : {};
@@ -932,10 +943,10 @@ export function materializeFacts(state, facts, compiledWarrants) {
       case "RUMOR_HOOK": {
         const names = (Array.isArray(fact.mentionedNewNpcs) ? fact.mentionedNewNpcs : [])
           .map((n) => (typeof n === "string" ? n.trim() : "")).filter(Boolean);
-        if (!names.length) {
-          logs.push({ t: "err", text: `  ⛔ 事实 ${fact.id}：传闻钩落空——本回合尾章未见新具名人物` });
-          break;
-        }
+        // 路遇结算在叙事之前就落事实，此刻尾章还没写，人名通常为空——不是落空：
+        // 结算叙事尾章里的 mentionedNewNpcs 照常经 judgeTail → postCommit/rumors 记进传闻册。
+        // 原先这里报「传闻钩落空」，叙事里明明点了新人物（陆长亭）也照报，是假警。
+        if (!names.length) break;
         patches.push({
           op: "merge", path: ["varTree", "世界", "传闻人物"],
           value: (prev) => {

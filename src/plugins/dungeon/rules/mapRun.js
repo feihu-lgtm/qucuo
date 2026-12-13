@@ -2,6 +2,7 @@
 // 纯函数无 IO：每次调用吃上一份 runState、吐出新的不可变快照；
 // 同 seed + 同操作序列 → 逐字节一致（不调全局 random）。
 
+import { potWord } from "../../../domain/rules/combat/lifePractice.js";
 import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
 import { genDungeonMap } from "./genMap.js";
 import { ENV_TAG_HANDLERS } from "./envTags.js";
@@ -294,7 +295,7 @@ export function rollChestRewards(chestTier, config, {
     if (ownedNames.has(sk.name) || ownedNames.has(sk.id)) {
       const bonus = sk.dupPot || 25;
       out.pot += bonus;
-      out.notes.push(`已习得《${sk.name}》，融会心得转化为潜能 +${bonus}`);
+      out.notes.push(`已习得《${sk.name}》，融会心得转化为${potWord()} +${bonus}`);
     } else {
       out.learnedSkill = { ...sk };
       out.notes.push(`领悟武学《${sk.name}》（${tierNameOf("martial", tierOfQuality(sk.quality))}）`);
@@ -308,7 +309,7 @@ export function rollChestRewards(chestTier, config, {
     if ((playerFlags || []).includes(flag) || (unlockedCards || []).includes(flag)) {
       out.money += 40;
       out.pot += 10;
-      out.notes.push(`已有珍藏「${cardMeta.title}」，改折银 40 两与潜能 10`);
+      out.notes.push(`已有珍藏「${cardMeta.title}」，改折银 40 两与${potWord()} 10`);
     } else {
       out.cardUnlocked = cardMeta;
       out.notes.push(`解锁珍藏画卷「${cardMeta.title}」`);
@@ -326,7 +327,7 @@ export function rollChestRewards(chestTier, config, {
     if (obtained) {
       out.money += 100;
       out.pot += 50;
-      out.notes.push(`神兵「${da.itemName}」早已归你，石匣补赠 100 两与潜能 50`);
+      out.notes.push(`神兵「${da.itemName}」早已归你，石匣补赠 100 两与${potWord()} 50`);
     } else {
       const clueReady = (playerFlags || []).includes(da.clueFlag)
         || (playerInv || []).some((i) => (i?.name || i) === da.clueItem)
@@ -1023,7 +1024,7 @@ export function applyMapBattleResult(runState, {
       usedItems: allUsed,
       activeBattle: null,
       clearedRooms: [...new Set([...(runState.clearedRooms || []), roomName])],
-      log: [...runState.log, `击退「${battle.npc?.name || "强敌"}」，${gotText ? `得${gotText}` : "对手身上没摸出值钱东西"}${reward.exp || reward.pot ? `，阅历 +${reward.exp || 0}、潜能 +${reward.pot || 0}` : ""}。`],
+      log: [...runState.log, `击退「${battle.npc?.name || "强敌"}」，${gotText ? `得${gotText}` : "对手身上没摸出值钱东西"}${reward.exp || reward.pot ? `，阅历 +${reward.exp || 0}、${potWord()} +${reward.pot || 0}` : ""}。`],
     };
     // 详设 3.3：战斗胜利热闹度 +1（marketFair 环境槽显式递增，内联防循环依赖）
     if (config?.envMeter) {

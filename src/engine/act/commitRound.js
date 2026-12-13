@@ -7,6 +7,7 @@ import { commitModelFlags } from "./commitFlags.js";
 import { companionNames, filterGhostCommands } from "./commitHelpers.js";
 import { OC_BY_NAME } from "../../domain/rules/npc/npcCarry.js";
 import { settleDeal } from "./postCommit/dealSettle.js";
+import { settleAgendaTag } from "./postCommit/agendaSettle.js";
 import { emitNarrative } from "./postCommit/narrative.js";
 import { recordRumors } from "./postCommit/rumors.js";
 import { fixateNpcs } from "./postCommit/npcFixation.js";
@@ -21,12 +22,14 @@ import { memoryLedgerResult } from "../../domain/rules/memory/memoryLedger.js";
 import { fillLedgerDetailsInBackground } from "../ports/ledgerDetail.js";
 import { resolveGrudgesInBackground } from "../ports/ledgerResolve.js";
 import { openGrudgeCandidates } from "../../domain/rules/memory/ledgerResolve.js";
-import { burnIntimateTicket, recordIntimateScene, stampPrivateScene } from "./postCommit/intimateTicket.js";
+import { burnIntimateTicket, recordIntimateScene, stampPrivateScene, settleIntimateDecline } from "./postCommit/intimateTicket.js";
 import { appendConvo } from "./postCommit/convoAppend.js";
 import { stampDawnOutfits } from "./postCommit/dawnOutfit.js";
 import { writeRoamLocks } from "./postCommit/roamLock.js";
 import { noteRoundCompleted } from "../../features/autosaveScheduler.js";
 import { applyPostResult } from "./postCommit/applyPostResult.js";
+import { practiceResult } from "../../domain/rules/combat/lifePractice.js";
+import { INTIMACY_LEVEL_RANK } from "../../domain/rules/npc/intimacyGateLeaf.js";
 import { commitPatches } from "../../domain/rules/state/applyPatches.js";
 import { appendRoundNote, buildRoundNote } from "../../domain/rules/annote/roundNotes.js";
 
@@ -141,7 +144,10 @@ export function commitRound(d) {
     isTalk: d.isTalk, lockedDestName: d.lockedDestName, p: d.p, room: d.room,
   }));
   applyPostResult(d, emitNarrative({ p: d.p, questProgress: d.questProgress })); // 台本覆盖/切磋战报/正文/截断提示
-  applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket || d.judgeVerdict?.intimateTicket })); // 凭卡强开·焚卡（D8：ticket 挂判官 verdict）
+  // 设计稿§6（调度复审①）：亲密拒止的外显回执/好感行在正文之后统一 emit，
+  // 好感/生气写入同步走本事务——回合失败/回滚不进本链，既不显示也不落账。
+  applyPostResult(d, settleIntimateDecline({ outcome: d.intimateDeclineOutcome, currentVarTree: d.getGameState?.()?.varTree }));
+  applyPostResult(d, burnIntimateTicket({ intimateTicket: d.intimateTicket || d.judgeVerdict?.intimateTicket, level: d.intimateGateInfo?.level })); // 凭卡强开·焚卡（D8：ticket 挂判官 verdict）
   applyPostResult(d, recordRumors({ p: d.p, narrativeText: d.narrativeText })); // 涌现·传闻登记
   applyPostResult(d, fixateNpcs({    // 在场名单幽灵过滤+战斗数据固化+新面孔/重逢
     p: d.p, room: d.room, innerRoomName: d.innerRoomName, narrativeText: d.narrativeText,
@@ -164,6 +170,8 @@ export function commitRound(d) {
     judgePipelineActive: d.judgePipelineActive,
     innerRoomName: d.innerRoomName,
   }, { trace: (...args) => traceStep(d._trace, ...args) }));
+  // 书信赴约言语表态：AI 提议落盘之后按最新现场重裁 <agenda> 尾标（钱数、背包以落盘后为准）
+  applyPostResult(d, settleAgendaTag({ agendaResult: d.agendaResult, state: d.getGameState?.(), forcedEvent: d.forcedEvent }));
   applyPostResult(d, commitModelFlags({  // flags_add 过滤落盘（原 commitProposalWrites 尾部内嵌）
     p: d.p, room: d.room, innerRoomName: d.innerRoomName,
     questProgress: d.questProgress,
@@ -202,6 +210,7 @@ export function commitRound(d) {
     confirmed: d.intimateSceneConfirmed,
     judgePipelineActive: d.judgePipelineActive,
     judgeIntimateNpc: d.judgeIntimateNpc || null,
+    intimateScene: d.intimateScene || null,
     roomName: d.room?.name || "",
     time: d.time,
     prevWorld: d.getGameState?.()?.varTree?.世界,
@@ -213,12 +222,16 @@ export function commitRound(d) {
   // 签在时间推进之后：此刻「开盘前最新心账」就是开盘心情，本回合刚落的
   // 社交事实（turn 为推进前时间）正当计入；后续 handler 均不再写心账。
   applyPostResult(d, stampDawnOutfits({ state: d.getGameState?.() || {} }));
+  // 结算回合（送礼等）的对象就是结算对象：左栏还选着上一个人（刚看过/打过的大公鸡）时，
+  // 不能把「送元朵朵金蛋」记成大公鸡亲历（存档实证 2026-12-13）。
+  const settleName = typeof d.settleNpc === "string" ? d.settleNpc : d.settleNpc?.name || "";
+  const factTarget = settleName || d.activeTarget;
   applyPostResult(d, writeMemoryNote({ // 小纸条·向量写入
-    p: d.p, apiCfg: d.apiCfg, room: d.room, activeTarget: d.activeTarget,
+    p: d.p, apiCfg: d.apiCfg, room: d.room, activeTarget: factTarget,
     isTalk: d.isTalk, talkTarget: d.talkTarget, time: d.time, varTree: d.getGameState?.()?.varTree,
   }));
   applyPostResult(d, registerMemoryFact({ // memory → 可传播事实账本
-    p: d.p, room: d.room, activeTarget: d.activeTarget,
+    p: d.p, room: d.room, activeTarget: factTarget,
     isTalk: d.isTalk, talkTarget: d.talkTarget, time: d.time,
     appendDayMaterial: d.appendDayMaterial,
     innerRoomName: d.innerRoomName ?? null, refIds: d.intakeRefIds || [],
@@ -256,6 +269,13 @@ export function commitRound(d) {
       });
     }
   }
+  // 十七功日常小练：有人回你的话长耳功，走外层长轻功，亲近按层级长软功（各受每日上限）
+  const intimate = d.intimateGateInfo && !d.intimateGateInfo.declined ? INTIMACY_LEVEL_RANK[d.intimateGateInfo.level] || 0 : 0;
+  for (const [kind, times] of [
+    ["听言", (d.derivedRespondedNpcs?.length || d.p?.respondedNpcs?.length) ? 1 : 0],
+    ["行路", d.lockedDestName || d.outerDepart ? 2 : 0],
+    ["亲密", intimate],
+  ]) if (times) applyPostResult(d, practiceResult(d.getGameState?.() || {}, kind, times));
   applyPostResult(d, appendConvo({ newConvo: d.newConvo, rawFull: d.rawFull, p: d.p, time: d.time, derivedRespondedNpcs: d.derivedRespondedNpcs, roomName: d.room?.name || "", innerRoomName: d.innerRoomName ?? null })); // convo 条目追加 memory/turn/respondedNpcs/房间头
 
   if (roundNoteBefore && d.setRoundNotes) {

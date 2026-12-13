@@ -41,7 +41,7 @@ describe("鱼定村主线跑腿改制", () => {
 
   it("completionFlag 与 choices 未动", () => {
     const q1 = all.find((x) => x.id === "village1_lubujianbuping");
-    expect(q1.stages[1].completionFlag).toEqual(["quest_village1_s2_a", "quest_village1_s2_b", "quest_village1_s2_c"]);
+    expect(q1.stages.find((s) => s.id === "s2_choice").completionFlag).toEqual(["quest_village1_s2_a", "quest_village1_s2_b", "quest_village1_s2_c"]);
     const q6 = all.find((x) => x.id === "village6_jieshichongli");
     expect(q6.stages[1].choices).toHaveLength(3);
   });

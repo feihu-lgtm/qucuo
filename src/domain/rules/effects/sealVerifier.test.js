@@ -234,3 +234,59 @@ describe("WO-16C 条件拾取券双证据", () => {
     expect(out.facts.some((f) => f.id === "F42_9")).toBe(false);
   });
 });
+
+describe("intimateScene 尾章解析（#1116 §八）", () => {
+  const passVerdict = verdictWith({
+    intimateCtxNpc: "元朵朵",
+    intimateCtxLevel: "caress",
+    intimateCtxMaxLevel: "caress",
+  });
+  const scene = {
+    stage: "early",
+    posture: "她半坐在案边",
+    attire: "外袍滑落肩头",
+    freezeFrame: "指尖停在腰带结处",
+  };
+
+  it("放行回合有效 intimateScene 解析并封顶：early+caress → foreplay", () => {
+    const out = verifySealAndMaterialize({
+      sealText: JSON.stringify({ fills: {}, intimateScene: scene }),
+      screenText: "灯影晃了晃。", verdict: passVerdict,
+      anchorIds: ["F42_1"], state: STATE, turn: 42,
+    });
+    expect(out.intimateScene).toMatchObject({ ...scene, stage: "foreplay" });
+    expect(out.intimateSceneInvalid).toBe(false);
+  });
+
+  it("缺字段/超长/非法 stage 整键作废，仅 trace 不告警", () => {
+    for (const bad of [
+      { ...scene, stage: "middle" },
+      { ...scene, posture: "" },
+      { ...scene, freezeFrame: "很长".repeat(16) },
+    ]) {
+      const out = verifySealAndMaterialize({
+        sealText: JSON.stringify({ fills: {}, intimateScene: bad }),
+        screenText: "灯影晃了晃。", verdict: passVerdict,
+        anchorIds: ["F42_1"], state: STATE, turn: 42,
+      });
+      expect(out.intimateScene).toBeNull();
+      expect(out.intimateSceneInvalid).toBe(true);
+      expect(out.warnings.join()).not.toContain("intimateScene");
+    }
+  });
+
+  it("日常回合与拒止回合即使误填也不读取 intimateScene", () => {
+    for (const verdict of [
+      verdictWith(),
+      verdictWith({ intimateCtxNpc: "元朵朵", intimateCtxDeclined: true }),
+    ]) {
+      const out = verifySealAndMaterialize({
+        sealText: JSON.stringify({ fills: {}, intimateScene: scene }),
+        screenText: "灯影晃了晃。", verdict,
+        anchorIds: ["F42_1"], state: STATE, turn: 42,
+      });
+      expect(out.intimateScene).toBeNull();
+      expect(out.intimateSceneInvalid).toBe(false);
+    }
+  });
+});

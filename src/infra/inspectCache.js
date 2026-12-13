@@ -33,6 +33,8 @@ function buildKey(kind, name, extra, itemObj) {
   const parts = [kind, name, extra || ""];
   if (itemObj && typeof itemObj === "object") {
     parts.push(itemObj.quality || "", itemObj.atk ?? "", itemObj.def ?? "");
+    // 赴约买下的物件带得来经过，端详文案随之不同，不能与同名无来历的那件共用缓存
+    if (itemObj.provenance?.from) parts.push(`from:${itemObj.provenance.from}`);
   }
   return parts.join("::");
 }

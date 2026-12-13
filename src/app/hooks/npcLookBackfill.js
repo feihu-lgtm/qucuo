@@ -1,10 +1,12 @@
 // 查看 NPC 不再整轮 act：系统卡片立刻落日志，时辰 +1，外貌描写在后台补到卡片下面。
 // 没配 API 或 AI 出错时只留卡片。
-import { gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
+import { gameActions, gameStore, getGameEpoch, isGameEpochStale } from "../../store/gameStore.js";
 import { buildNpcLookPrompt, npcLookCard } from "../../domain/rules/npc/npcLookBrief.js";
 import { npcTradeOf } from "../../domain/rules/npc/npcTrade.js";
 import { parseSettleNarration } from "../../domain/rules/settle/settleBrief.js";
+import { npcLookSignature, readNpcLook, writeNpcLook } from "../../domain/rules/npc/npcLookCache.js";
 import { tagBackfill } from "../../domain/rules/log/backfill.js";
+import { tidyProse } from "../../domain/rules/log/tidyProse.js";
 import { backfillInBackground, newBackfillKey } from "../../engine/ports/backfill.js";
 import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { getLedger } from "../../domain/rules/memory/npcLedger.js";
@@ -12,6 +14,8 @@ import { noteVisibleTo } from "../../domain/rules/memory/note.js";
 import { getAllMemories } from "../../infra/memoryStore.js";
 import { embeddingReady } from "../../engine/ports/embeddingService.js";
 import { sessionUiStore } from "../../store/sessionUiStore.js";
+import { LOG_T } from "../../domain/data/log/logTypes.js";
+import { practiceResult } from "../../domain/rules/combat/lifePractice.js";
 
 const trim60 = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 60);
 
@@ -72,6 +76,7 @@ export function lookNpcInBackground(npc, extraReplies = [], {
   addLog, setTime, setConvo, setLog, noteAction,
   getState = () => gameStore.getState(), ask = askStoryteller, canAsk = hasApiKey,
   advanceTime = true, getApiCfg = () => sessionUiStore.getState().apiCfg,
+  updateVarTree = gameActions.updateVarTree,
 }) {
   const epoch = getGameEpoch();
   const isStale = () => isGameEpochStale(epoch);
@@ -82,18 +87,42 @@ export function lookNpcInBackground(npc, extraReplies = [], {
   const trade = npcTradeOf(state.npcState, npc);
   const card = [...npcLookCard(npc, { trade }), ...extraReplies];
   const key = newBackfillKey("npcLook");
+  const { ledgerLines, convoLines, letters } = collectNpcContext(state, npc);
+  // 端详簿：此人看得见的状态（装束、伤势档、好感档、生熟……）与上回写描写时一致，
+  // 就直接复用存档里那段描写，不请 AI；时辰照走、看卡照记，端详这个动作本身仍然发生。
+  const sig = npcLookSignature(npc, {
+    trade, state, familiar: !!(ledgerLines.length || convoLines.length || letters.length),
+  });
+  const cachedText = readNpcLook(state.varTree, npc.name, sig);
 
-  // 描写跟在整张卡片下面：只给最后一行打 key。
-  addLog([{ t: "cmd", text: `> ${cmd}` }, ...card.slice(0, -1), ...tagBackfill(card.slice(-1), key)]);
+  // 描写跟在整张卡片下面：只给最后一行打 key。会请 AI 时卡片下再垫一行「正在端详」，
+  // 与卡片各行对齐；描写插回（插在卡片末行与这行之间）或这次没成，都把这行撤掉。
+  // 命中端详簿时描写随卡片一起落下，不垫这行。
+  const pending = !cachedText && canAsk() ? [{ t: LOG_T.SYS, text: "  正在端详（你可以做别的事）", lookPending: key }] : [];
+  const cachedRow = cachedText ? [{ t: LOG_T.DESC, text: `  ${tidyProse(cachedText)}`, fillKey: key, fillProse: true }] : [];
+  addLog([{ t: "cmd", text: `> ${cmd}` }, ...card.slice(0, -1), ...tagBackfill(card.slice(-1), key), ...cachedRow, ...pending]);
   if (advanceTime) setTime((t) => t + 1);
   setConvo?.((prev) => [...(prev || []),
     { role: "user", content: cmd, kind: "look" },
     { role: "assistant", content: card.map((row) => row.text.trim()).join("；"), kind: "look" },
   ]);
   noteAction?.("action");
-
-  const { ledgerLines, convoLines, letters } = collectNpcContext(state, npc);
+  // 端详练眼功（受每日上限）
+  const practiced = practiceResult(gameStore.getState(), "端详");
+  if (practiced) {
+    const g = gameStore.getState();
+    g.setChar(practiced.changes.char);
+    if (practiced.changes.varTree) updateVarTree(practiced.changes.varTree);
+    if (practiced.changes.skills) g.setSkills(practiced.changes.skills);
+    if (practiced.logs.length) addLog(practiced.logs);
+  }
+  if (cachedText) return Promise.resolve(true);
   // prompt 到真正发问那一刻才组装：记忆库读取是异步的，塞在 ask 闭包里不挡主线程。
+  const clearPending = () => {
+    if (!pending.length) return;
+    setLog?.((log) => (Array.isArray(log) && log.some((e) => e?.lookPending === key) ? log.filter((e) => e?.lookPending !== key) : log));
+  };
+  let drafted = "";
   return backfillInBackground(key, {
     canAsk,
     isStale,
@@ -107,6 +136,14 @@ export function lookNpcInBackground(npc, extraReplies = [], {
       });
       return ask(sys, user, { callLabel: "端详描写", maxTokens: 2000 });
     },
-    parse: parseSettleNarration,
-  });
+    parse: (text) => {
+      const lines = parseSettleNarration(text);
+      if (lines?.[0]) drafted = lines[0];
+      return lines;
+    },
+  }).then((inserted) => {
+    // 只把真正插进正文的描写记进端详簿；期间回滚（换局/读档）的作废，不写。
+    if (inserted && drafted && !isStale()) updateVarTree?.((tree) => writeNpcLook(tree, npc.name, sig, drafted));
+    return inserted;
+  }).finally(clearPending);
 }

@@ -4,6 +4,7 @@ import { classifyError, failureNotice } from "../../../utils/apiErrors.js";
 import { getApiModel } from "../../../content/apiModel.js";
 import {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,
+  describeZhipuThinking, zhipuCanDisableThinking,
   deleteConfigProfile, exportConfigProfiles, hasApiCredentials, importConfigProfiles, importVertexCredential,
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   saveConfigProfile, testConnection, wordCountToMaxTokens,
@@ -11,6 +12,7 @@ import {
 
 export {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,
+  describeZhipuThinking, zhipuCanDisableThinking,
   deleteConfigProfile, exportConfigProfiles, getApiModel, hasApiCredentials, importConfigProfiles, importVertexCredential,
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   saveConfigProfile, testConnection, wordCountToMaxTokens,

@@ -249,7 +249,7 @@ function migrateOcContent(snap) {
 
 // 中间插了新阶段的任务（香2 比武招贤由 3 步扩成 6 步）：老档存的阶段序号对不上新阶段表，
 // 按已持有的 flag 重新定位到第一个还没过的阶段。新档的序号本来就等于这个位置，原样不变。
-export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian", "tangmen_s3_qingchengjiuzhen"];
+export const LEGACY_RESTAGED_QUESTS = ["huanxijiao_2_biwuzhaoxian", "tangmen_s3_qingchengjiuzhen", "village1_lubujianbuping"];
 
 function realignQuestStages(snap) {
   const flags = [...(snap.flags || [])];
@@ -266,6 +266,14 @@ function realignQuestStages(snap) {
       && !flags.includes("quest_tangs3_fetch")
       && ["quest_tangs3_cure", "quest_tangs3_traitor", "quest_tangs3_a", "quest_tangs3_b"].some((flag) => flags.includes(flag))) {
       flags.push("quest_tangs3_fetch");
+      snap = { ...snap, flags };
+    }
+    // 路见不平首段插入型重排（进门撞见伤者 s0_enter 在前，「这事我管了」沿用旧 quest_village1_s1）：
+    // 旧档已立 s1 或后续段任一旗，说明早就听过、应下了，补上新首段的 quest_village1_ask。
+    if (id === "village1_lubujianbuping"
+      && !flags.includes("quest_village1_ask")
+      && ["quest_village1_s1", "quest_village1_s2_a", "quest_village1_s2_b", "quest_village1_s2_c", "quest_village1_s3"].some((flag) => flags.includes(flag))) {
+      flags.push("quest_village1_ask");
       snap = { ...snap, flags };
     }
     const index = quest.stages.findIndex((stage) => ![].concat(stage.completionFlag).some((flag) => flags.includes(flag)));

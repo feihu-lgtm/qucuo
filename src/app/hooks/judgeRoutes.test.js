@@ -26,7 +26,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
   it("WO-16F-F2a：判官链下打字装备/用物/拾取状态真实变化且叙事输入含回执；单调用零变化", async () => {
     const mkAction = (kind, item, text) => ({
       kind, target: "无", item, itemId: "", direction: "none", condition: "无",
-      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimateLevel: "none",
     });
     const runOnce = async (action, apiExtra = {}) => {
       const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
@@ -99,7 +99,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
     const calls = [];
     const intakeJson = JSON.stringify({
       read: "x", refIds: [],
-      actions: [{ kind: "equip", target: "无", item: "屠龙宝刀", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "戴上屠龙宝刀", useKind: "", intimate: false }],
+      actions: [{ kind: "equip", target: "无", item: "屠龙宝刀", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "戴上屠龙宝刀", useKind: "", intimateLevel: "none" }],
       proposals: [],
     });
     const ai = {
@@ -170,7 +170,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
     };
     const mk = (patch) => ({
       kind: "take", target: "无", item: "遗落的皮靴", itemId: "", direction: "none",
-      condition: "无", condition_text: "", useKind: "", intimate: false, stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "捡起遗落的皮靴", useKind: "", intimate: false,
+      condition: "无", condition_text: "", useKind: "", intimateLevel: "none", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "捡起遗落的皮靴", useKind: "", intimateLevel: "none",
       ...patch,
     });
     const prevInv = gameStore.getState().inv;
@@ -445,7 +445,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
     };
     const mk = (patch) => ({
       kind: "invite", target: "阿岚", item: "无", itemId: "", direction: "none",
-      condition: "无", condition_text: "", useKind: "", intimate: false, stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "邀阿岚同行", useKind: "", intimate: false,
+      condition: "无", condition_text: "", useKind: "", intimateLevel: "none", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "邀阿岚同行", useKind: "", intimateLevel: "none",
       ...patch,
     });
     const prevComp = gameStore.getState().companionState;
@@ -536,7 +536,7 @@ describe("WO-16F-F2a 判官路由集成", () => {
 describe("S7 move 路由：内层移动确定性结算", () => {
   const mkMove = (direction, text) => ({
     kind: "move", target: "无", item: "无", itemId: "", direction, condition: "无",
-    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimateLevel: "none",
   });
   function setupInnerRoom() {
     const prev = gameStore.getState();
@@ -625,7 +625,7 @@ describe("D4 外层自然语言移动确定性路由", () => {
   });
   const mkAction = (over = {}) => ({
     kind: "move", target: "无", item: "无", itemId: "", direction: "none", condition: "无",
-    condition_text: "", useKind: "", intimate: false, stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "", useKind: "", intimate: false,
+    condition_text: "", useKind: "", intimateLevel: "none", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "", useKind: "", intimateLevel: "none",
     ...over,
   });
 
@@ -806,7 +806,7 @@ describe("COOK-8 沤肥判官路由（Review 0001 回归：compost 不得被前�
   it("intake compost 真结算：馊料出背包、堆肥账 +1、回执注入叙事；不到场/没馊零状态", async () => {
     const mkCompost = (text) => ({
       kind: "compost", target: "无", item: "熊山松茸", itemId: "", direction: "none", condition: "无",
-      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+      condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimateLevel: "none",
     });
     const runOnce = async (action) => {
       const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });
@@ -900,7 +900,7 @@ describe("COOK-8 沤肥判官路由（Review 0001 回归：compost 不得被前�
 describe("COOK-8/7A brew 判官路由回归（#908 同根因锁）+ ROUTEABLE 覆盖守卫", () => {
   const mkBrew = (kind, item, text) => ({
     kind, target: "无", item, itemId: "", direction: "none", condition: "无",
-    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimate: false,
+    condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text, useKind: "", intimateLevel: "none",
   });
   const runBrew = async (action) => {
     const intakeJson = JSON.stringify({ read: "x", refIds: [], actions: [action], proposals: [] });

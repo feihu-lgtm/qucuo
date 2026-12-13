@@ -172,6 +172,7 @@ export function kitchenModeView(state, { presentNpcs = presentGuestsOf(state) } 
     totalServed: session.totalServed,
     potToday: ledger.potDay === day ? ledger.potToday : 0,
     potCap: POT_DAILY_CAP,
+    martialV2: state?.char?.martialDims?.version === 2, // 新版武学体系：做菜练十七功，不显示厨武潜能
     menu, cookware, techniques, flavors,
     pouch: { used: pouch.used, capacity: pouch.capacity, spoiling: pouch.spoilingCount, cells: pouch.cells.map((c) => ({ key: c.key, name: c.name, count: c.count, quality: c.quality, zone: c.zone, star: c.star, fresh: c.freshness.state, daysLeft: c.freshness.daysLeft ?? null, spoiling: c.spoiling })) },
     suTang: suTangView(state),

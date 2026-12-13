@@ -1,5 +1,5 @@
 // FEAST-2 PR-B 六变体行为级回归：配置过同一把校验、选角真实溯源（取不到不出/
-// 未开可婚配不入选/未成年与灵兽不上席/确定性可复现）、仪程闸真实到场+真实动作。
+// 未开可婚配不入选/灵兽不上席/确定性可复现）、仪程闸真实到场+真实动作。
 import { describe, it, expect } from "vitest";
 import {
   VARIANT_KINDS, VARIANT_STAGES, buildVariantConfig, castVariant, variantRiteBlock,
@@ -50,12 +50,12 @@ describe("FEAST-2 PR-B 选角溯源", () => {
     expect(castVariant("biwu", { residents: [unmarked, hand], seedStr: "s1" })).toBeNull();
   });
 
-  it("宾客排除主角/未成年/灵兽（雄雌不上席），确定性可复现", () => {
+  it("宾客排除主角/灵兽（雄雌不上席），旧 minor 字段不再排除，确定性可复现", () => {
     const a = castVariant("shou", { residents, seedStr: "s1" });
     const b = castVariant("shou", { residents, seedStr: "s1" });
     expect(a.guests).toEqual(b.guests);
     expect(a.guests).not.toContain("老张头");
-    expect(a.guests).not.toContain("小豆子");
+    expect(a.guests).toContain("小豆子");
     expect(a.guests).not.toContain("大公鸡");
     for (const g of a.guests) {
       const npc = residents.find((n) => n.name === g);
@@ -70,12 +70,12 @@ describe("FEAST-2 PR-B 选角溯源", () => {
     expect(cast.guests).not.toContain("翠花");
   });
 
-  it("长者/商贾/新娘三口径边界：灵兽不算长者，未成年商贾不算", () => {
+  it("长者/商贾/新娘三口径边界：灵兽不算长者，旧 minor 字段不影响商贾与新娘", () => {
     expect(isElderNpc(beast)).toBe(false);
     expect(isElderNpc({ name: "老龟", gender: "雄", brief: "老寿星" })).toBe(false);
-    expect(isMerchantNpc({ ...merchant, minor: true })).toBe(false);
+    expect(isMerchantNpc({ ...merchant, minor: true })).toBe(true);
     expect(isBiwuBrideNpc(unmarked)).toBe(false);
-    expect(isBiwuBrideNpc({ ...bride, minor: true })).toBe(false);
+    expect(isBiwuBrideNpc({ ...bride, minor: true })).toBe(true);
   });
 });
 

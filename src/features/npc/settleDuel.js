@@ -1,3 +1,4 @@
+import { potWord } from "../../domain/rules/combat/martialScale.js";
 import { tierNameOf } from "../../domain/data/items/tierNames.js";
 import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
@@ -27,9 +28,12 @@ import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/le
 import { isOutlawName } from "../../domain/data/livingWorld/outlawGroups.js";
 import { isBeast } from "../../domain/data/npc/beastNames.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
+import { duelLootProvenance } from "../../domain/rules/economy/itemProvenance.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
+import { martialV2On } from "../../domain/rules/combat/martialScale.js";
+import { applyBattlePractice } from "../../domain/rules/combat/martialBattlePractice.js";
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 // 一场切磋占用的游戏时间（time 一格 = 一小时），由系统直接加，不经过 AI
@@ -220,12 +224,25 @@ export function settleNpcDuel(state, npc, {
     logs.push({ t: "loot", text: `  🤫 顺手摸走了「${stolen.name}」`, item, source: "steal", fromNpc: npc.name, settlePart: "loot" });
   }
 
+  // PR B4 十七功战斗收尾练功：开关开时按本场战报统计一次（日硬顶由 applyPractice 管）
+  if (martialV2On()) {
+    const practiced = applyBattlePractice(working, battleLog, { outcome, fallbackMoves: working.char?.moveset });
+    if (practiced && (practiced.logs.length || practiced.char !== working.char)) {
+      addChange(changes, working, "char", practiced.char);
+      const ledger = practiced.varTree?.世界?.练功日志;
+      if (ledger && practiced.varTree !== working.varTree) {
+        addChange(changes, working, "varTree", (prev) => ({ ...(prev || {}), 世界: { ...(prev?.世界 || {}), 练功日志: ledger } }));
+      }
+      if (practiced.skills !== working.skills) addChange(changes, working, "skills", practiced.skills);
+      logs.push(...practiced.logs);
+    }
+  }
   const { potGain, cap } = duelPotGain(npc.levelCap, outcome);
   addChange(changes, working, "pot", updateField("pot", add("pot", potGain)));
   // 性质照实写（切磋、恶战、生死相搏），对手档位用人物品阶名，不再写「绿袍」之类的颜色
   const fightWord = FIGHT_WORD[fightKind] || "切磋";
   const rankName = tierNameOf("person", cap);
-  logs.push({ t: "item", text: `  ✦ 与${rankName}之流${fightWord}${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，潜能 +${potGain}`, settlePart: "pot" });
+  logs.push({ t: "item", text: `  ✦ 与${rankName}之流${fightWord}${outcome === "win" ? "获胜" : outcome === "lose" ? "落败" : "罢手"}，长了见识，${potWord()} +${potGain}`, settlePart: "pot" });
 
   // 气头上切磋定案（用户亲定产品逻辑）：不论胜负，一场打过气就消了——
   // 清除生气状态，积怒不再递减升级为强制恶斗（「打两次」根因：旧账不清，3 回合后 escalated 又触发一场）。
@@ -563,7 +580,7 @@ export function settleNpcDuel(state, npc, {
       const dropChance = duelDropChance(working.char.special?.气运 ?? 5);
       if (rng() < dropChance) {
         const dropped = pool[Math.floor(rng() * pool.length)];
-        const item = makeGameItem({ name: dropped.name, category: dropped.category || "misc", quality: dropped.quality || "白" });
+        const item = { ...makeGameItem({ name: dropped.name, category: dropped.category || "misc", quality: dropped.quality || "白" }), provenance: duelLootProvenance(npc, state) };
         addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
         addChange(changes, working, "room", (prev) => ({
           ...prev,
@@ -661,9 +678,10 @@ export function settleNpcDuel(state, npc, {
 
   if (spoilsOk && loot?.droppedItem) {
     const droppedItem = loot.droppedItem;
-    const item = { ...droppedItem, equipped: false };
+    // 来历随件走：日后送礼/端详时说书人知道这是切磋时从谁身上赢来的（物归原主据此认）
+    const item = { ...droppedItem, equipped: false, provenance: duelLootProvenance(npc, state) };
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
-    logs.push({ t: "loot", text: `⚔ 战利品 获得「${droppedItem.name}」`, item: droppedItem, source: "duel", fromNpc: npc.name, settlePart: "loot" });
+    logs.push({ t: "loot", text: `⚔ 战利品 获得「${droppedItem.name}」`, item, source: "duel", fromNpc: npc.name, settlePart: "loot" });
     addChange(changes, working, "room", (prev) => ({
       ...prev,
       npcs: markCarriedLost(prev.npcs, npc.name, droppedItem, "stolen"),

@@ -1594,6 +1594,12 @@
 }
 @keyframes cg-lamp { from { opacity: 0.08; } to { opacity: 0.85; } }
 
+/* 雨中朵朵静态底图：16:9 画幅，构图由 duoduoRainStageLayout.js 另算一组变量写在根节点上 */
+.start-screen-backdrop[data-bg="duoduoRain"] {
+  background-size: var(--duoduo-rain-bg-size, cover);
+  background-position: var(--duoduo-rain-bg-pos, center);
+}
+
 /* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在 classic 首图上，首帧画好才淡入；切到 sensual 淡出并停播 */
 .start-live-stage { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
 .start-live-stage[data-ready="true"][data-active="true"] { opacity: 1; }
@@ -2100,6 +2106,12 @@
 }
 .character-create-section-meta { color: var(--text-sub); font-size: var(--fs-sm); letter-spacing: 1px; }
 .character-create-section-meta[data-alert] { color: var(--text); }
+/* 六维十二路大一统：七维分先天、后天两组，底栏预览开局基本功 */
+.character-create-stat-group + .character-create-stat-group { margin-top: 10px; }
+.character-create-hint { display: block; margin-top: 4px; color: var(--text-sub); font-size: var(--fs-xs); line-height: 1.6; }
+.character-create-stat-group-label { color: var(--text-sub); font-size: var(--fs-xs); letter-spacing: 1px; margin-bottom: 4px; }
+.character-create-stat-preview { margin-top: 10px; color: var(--text-sub); font-size: var(--fs-xs); line-height: 1.7; }
+.character-create-stat-preview ul { margin: 2px 0 0; padding-left: 1.2em; }
 .character-create-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
 .character-create-actions > .character-create-step-actions { margin-top: 0; }
 
@@ -2737,4 +2749,22 @@
 .char-ledger-tag[data-tag="欠"] { color: var(--gold); }
 .char-ledger-tag[data-tag="诺"] { color: var(--accent); }
 .char-ledger-summary { min-width: 0; font-size: var(--fs-sm); color: var(--text); }
+.char-ledger-detail { display: block; margin-top: 2px; font-size: var(--fs-xs); line-height: 1.55; color: var(--text-dim); }
 .char-ledger-meta { display: inline-flex; gap: 6px; font-size: var(--fs-2xs); color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* 任务面板：暂且放下的任务（人还在原处等你回来） */
+.quest-card-shelved {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  font-weight: normal;
+}
+
+/* 右栏属性：七维／十七功切换签——与栏标题同字号，选中项提亮 */
+.attr-face-tabs { display: flex; gap: 10px; }
+.attr-face-tab { all: unset; cursor: pointer; color: var(--text-dim); }
+.attr-face-tab[data-on="true"] { color: var(--text); }
+.attr-face-tab:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }

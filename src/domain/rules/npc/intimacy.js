@@ -4,8 +4,8 @@
 
 
 // 拒词腔调与好感扣分按 archetype（§2）：侠义扣最狠，合欢系几乎不恼。
-export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier } from "./intimacyGateLeaf.js";
-import { intimacyGate } from "./intimacyGateLeaf.js";
+export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier, INTIMACY_LEVELS, INTIMACY_LEVEL_RANK, INTIMACY_LEVEL_LABEL, ARCHETYPE_INTIMACY_TIERS, ARCHETYPE_INTIMATE_PSYCH, INTIMATE_STAGES, intimatePsychLine, intimacyThresholdsOf, unlockedIntimateLevel, capIntimateStage, normalizeIntimateScene, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine, intimacyPassNoteLeaf } from "./intimacyGateLeaf.js";
+import { intimacyGate, intimacyThresholdsOf, intimatePsychLine, INTIMATE_STAGES, intimacyPassNoteLeaf, unlockedIntimateLevel } from "./intimacyGateLeaf.js";
 const REFUSAL = {
   lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开：「急什么，火候还没到呢。」` },
   opportunist:{ loss: [2, 4], line: (n) => `${n}眼珠一转笑着拍开你的手：「想白占便宜？先拿出点诚意来。」` },
@@ -126,14 +126,9 @@ export function isTicketUseCommand(cmd = "") {
   return TICKET_USE_RE.test(String(cmd || ""));
 }
 
-// 「女眷一次卡·不可拒绝」强开档：玩家凭卡撬开门槛（含 forbidden）时的注入行——
-// 门槛照常标出，但写明这一次她无从推拒；nsfw 段与 style 提示照发。
-export function intimateTicketNote(npc = {}) {
-  if (!npc?.name) return "";
-  const gate = intimacyGate(npc, 0);
-  const style = gate.style ? `，亲密画风「${gate.style}」` : "";
-  const body = npc.nsfw ? `\n${npc.nsfw}` : "";
-  return `[亲密门槛] ${npc.name} 凭「女眷一次卡·不可拒绝」强开（这一次她无从推拒——仍按其性情落笔${style}）${body}`;
+// 「女眷一次卡·不可拒绝」强开档：§八.4 起不再另写独立注记，统一复用本句所请层级的放行模板。
+export function intimateTicketNote(npc = {}, level = "penetration") {
+  return intimacyPassNote(npc, 0, level, { ticket: true });
 }
 
 // 好感上下文注入（§4）：已亲密身份行；过线后附 nsfw 段 + style 提示给 AI。
@@ -143,10 +138,44 @@ export function intimacyPromptNote(npc, affection, options = null) {
   const head = `[亲密门槛] ${npc.name} 好感 ${Number(affection) || 0}/${gate.threshold}`;
   if (gate.forbidden) return `${head}（从不——任何亲密举动只写不解风情，不写暧昧）`;
   if (!gate.unlocked) return `${head}（未亲密——玩家若有亲密举动，写符合其性情的婉拒，不写擦边）`;
-  const style = gate.style ? `，亲密画风「${gate.style}」` : "";
+  const style = gate.style ? `，性情：${gate.style}` : "";
   const tag = gate.bondTier === "soulmate" ? "已定情·心心相印" : "已亲密";
   const body = npc.nsfw ? `\n${npc.nsfw}` : "";
   return `${head}（${tag}${style}）${body}`;
+}
+
+
+// 私密现场实况只在同一场缠绵未收束时注入；afterglow 之后不再拼接，下一拍重开。
+export function intimateSceneLiveNote(scene = null) {
+  if (!scene || typeof scene !== "object" || scene.stage === "afterglow") return "";
+  const stage = INTIMATE_STAGES[scene.stage];
+  if (!stage || !scene.posture || !scene.attire || !scene.freezeFrame) return "";
+  return `\n[私密现场实况]\n阶段：${stage.label}\n姿势：${scene.posture}\n衣着：${scene.attire}\n定格：${scene.freezeFrame}`;
+}
+
+// 分级放行注入（《缠绵长篇展开》§六.1 + §八.4/§八.5）：
+// 本轮放行到哪一级写哪一级；凭卡只替换括号读数，不另拼 ticket 注记；角色 style 降为性情注脚。
+export function intimacyPassNote(npc, affection, level, options = null) {
+  if (!npc?.name) return "";
+  const thresholds = intimacyThresholdsOf(npc);
+  const aff = Number(affection) || 0;
+  const name = npc.name || "对方";
+  const psych = `心理底盘：${intimatePsychLine(npc)}${npc.intimacy?.style ? `；性情：${npc.intimacy.style}` : ""}`;
+  const readout = (threshold) => options?.ticket
+    ? "凭「女眷一次卡·不可拒绝」强开，这一次无从推拒，仍按其性情落笔"
+    : `好感 ${aff}/${threshold}`;
+  const scene = options?.sceneSnapshot || null;
+  const templateLevel = options?.ticket
+    ? level
+    : unlockedIntimateLevel(npc, affection, { varTree: options?.varTree || null });
+  const leaf = intimacyPassNoteLeaf(npc, affection, templateLevel, options);
+  if (leaf) return `${leaf}${intimateSceneLiveNote(scene)}`;
+  const stageLabel = scene?.stage && scene.stage !== "afterglow" && INTIMATE_STAGES[scene.stage]
+    ? INTIMATE_STAGES[scene.stage].label
+    : "预热";
+  const head = `[亲密放行·全开] 对象：${name}（${readout(thresholds.penetration)}）。全六阶段开放，上拍停在：${stageLabel}，本轮自判当前阶段，只展开一个阶段。${psych}`;
+  const body = npc.nsfw ? `\n${npc.nsfw}` : "";
+  return `${head}${body}${intimateSceneLiveNote(scene)}`;
 }
 
 import { stationedCompanions } from "../companion/companion.js";

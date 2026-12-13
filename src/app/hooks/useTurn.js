@@ -12,7 +12,7 @@ import { turnErrorEntry } from "../../domain/rules/log/turnErrors.js";
 import { step as traceStep } from "../../infra/actionTrace.js";
 import { getTurnContext, PHASE, turnMonitor } from "../../infra/turnMonitor.js";
 import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js";
-import { createTurnStaleCheck } from "./useUndo.js";
+import { createTurnStaleCheck, replayableCommand } from "./useUndo.js";
 import { resolveInnerBlockedSummary, showOuterNoExitNotice } from "./blockedMovementNotice.js";
 import { classifyActCommand } from "../../engine/commands/index.js";
 import { routeAutoInput } from "../../domain/rules/input/compositeInput.js";
@@ -20,7 +20,6 @@ import { getPresentNpcs } from "../../domain/rules/state/fields.js";
 import { lookNpc } from "../../features/npc/social.js";
 import { parseDir } from "../../utils/mudHelpers.js";
 import { captureSnapshot, playTurn } from "../../engine/playTurn.js";
-import { formatRoadOptionsLine } from "../../domain/rules/livingWorld/roadEvents.js";
 import { resolveIntent } from "../../engine/turn/resolveIntent.js";
 import { createTurnContext } from "../../engine/turn/turnContext.js";
 import { executeJudgeRoutes } from "./judgeRoutes.js";
@@ -179,8 +178,10 @@ export function useTurn({
     }
     // 撤销点 deferred（#776 Review 实证）：回合前捕但只在 playTurn ok 后 install——
     // 空输出判败/异常/stale 一律 discard，上一格回滚点原样保留（不空转吃撤销链）。
+    // 撤销点顺带记下这句原话：「重来」回滚后照它再提交一遍（带函数句柄的任务面板动作不记）。
+    const replay = replayableCommand(rawCmd, extraReplies, opts);
     undoHandle = !opts.keepUndo
-      ? (captureUndo.deferred ? captureUndo.deferred(_trace) : captureUndo(_trace))
+      ? (captureUndo.deferred ? captureUndo.deferred(_trace, { replay }) : captureUndo(_trace, { replay }))
       : null;
 
     const turnEpoch = getGameEpoch();
@@ -235,7 +236,7 @@ export function useTurn({
     if (isStale()) return;
     // proceed:false 多为本地瞬时动作（内层移动/本地命令）——状态已落且属成功，
     // 撤销点 install 进槽（与 deferred 前旧口径一致）；纯拒止无账可撤，装点亦无害。
-    if (!resolved.proceed) { undoHandle?.install?.(); summary = resolved.summary; return; }
+    if (!resolved.proceed) { undoHandle?.install?.({ replayable: false }); summary = resolved.summary; return; }
     const { isTalk, isSettle } = resolved.plan;
     if (resolved.plan.lookedNpc) applyLocal(lookNpc(gameStore.getState(), resolved.plan.lookedNpc), "npc.lookNpc");
 
@@ -267,12 +268,7 @@ export function useTurn({
       setWaitSecs(0);
       return { ok: true, stale: false, narrated: false, turnRefused: true };
     }
-    // B14 修：路遇照面叙事落盘后，可行之事由系统在正文末尾固定印出
-    // （带检定属性与成功率，说书人被禁笔自列）——按钮条之外的第二处可见性。
-    if (result.ok && resolved.plan?.roadRoll) {
-      const line = formatRoadOptionsLine(resolved.plan.roadRoll);
-      if (line) addLog([{ t: "sys", text: line }]);
-    }
+    // 路遇可行之事只在底栏按钮条出（带检定属性与成功率），正文不再重印一遍。
     if (!result.ok) {
       // 主栏只落一句话（同因连续失败合并计数）；分类、建议与脱敏后的原文进全流程追踪，
       // 卷宗按 tid 取出来展开看。状态已整体回滚，这一点由「本轮未计入」交代。

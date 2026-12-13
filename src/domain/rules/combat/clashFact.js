@@ -28,6 +28,7 @@ const statusNameOf = (s) => (typeof s === "string" ? s : s?.name || "");
 export function formatClashFact({
   a, b, dmgToA = 0, dmgToB = 0, healA = 0, healB = 0, statusToA = null, statusToB = null,
   redirected = false, fightKind = "spar", cancelledA = false, cancelledB = false, deadNames = null,
+  critA = false, critB = false, softA = false, softB = false, // PR B：看破、卸劲反手标签（缺省时句子逐字不变）
 } = {}) {
   // cancelledA/B：该方招式被先手击倒取消（resolveTurn 显式透传 moveCancelledA/B），不写它出过手；
   // deadNames：生死相搏里按结算实际死亡名单写死亡，名单外倒下的敌方按敌对口径写重伤倒地（null 表示按性质统一写）
@@ -84,11 +85,11 @@ export function formatClashFact({
       const verb = kA === CLASH.HEAL ? `${A}正运起「${mA}」调息` : `${A}运起「${mA}」摆出守势`;
       const healed = pick(hA);
       parts.push(`${verb}${healed ? `，${healed}` : ""}`);
-      if (hurtA) parts.push(`${B}趁隙以「${mB || "一击"}」突袭${A}，${pick(hurtA)}`);
+      if (hurtA) parts.push(`${B}趁隙以「${mB || "一击"}」突袭${A}${critB ? "，看破了破绽" : ""}，${pick(hurtA)}`);
       else if (kB === CLASH.ATK && mB) parts.push(`${B}以「${mB}」攻来，被${A}化解`);
       if (stA) parts.push(`${B}以「${mB}」令${A}中了「${stA}」`);
       // 守方先手分支也写反击与状态（Review：防守反震伤到攻方时不得漏写）
-      if (hurtB) parts.push(`${A}${kA === CLASH.DEF ? "借势反震" : "顺手还击"}${B}，${pick(hurtB)}`);
+      if (hurtB) parts.push(`${A}${softA ? "卸劲反手" : kA === CLASH.DEF ? "借势反震" : "顺手还击"}${B}，${pick(hurtB)}`);
       if (stB) parts.push(`${A}以「${mA}」令${B}中了「${stB}」`);
       return lead + parts.join("。") + "。";
     }
@@ -109,8 +110,8 @@ export function formatClashFact({
     const replyText = cancelledB ? `，${B}的「${mB || "招式"}」尚未递出` : reply;
     parts.push(`${open}${replyText}`);
     if (stB) parts.push(`${A}令${B}中了「${stB}」`);
-    if (hurtB) parts.push(`${A}${kB === CLASH.DEF ? "破防" : ""}${kB === CLASH.HEAL ? "趁隙" : ""}得手，${pick(hurtB)}`);
-    if (hurtA && !cancelledB) parts.push(`${B}也${kB === CLASH.DEF ? "借势反震" : "反击"}${A}，${pick(hurtA)}`);
+    if (hurtB) parts.push(`${A}${critA ? "看破破绽，" : ""}${kB === CLASH.DEF ? "破防" : ""}${kB === CLASH.HEAL ? "趁隙" : ""}得手，${pick(hurtB)}`);
+    if (hurtA && !cancelledB) parts.push(`${B}也${softB ? "卸劲反手" : kB === CLASH.DEF ? "借势反震" : critB ? "看破破绽反击" : "反击"}${A}，${pick(hurtA)}`);
     if (stA) parts.push(`${B}以「${mB}」令${A}中了「${stA}」`);
     const healedB = pick(hB);
     if (healedB) parts.push(`${B}${healedB}`);

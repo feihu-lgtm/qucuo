@@ -17,6 +17,7 @@ import { useAiInspect } from "./app/hooks/useAiInspect.js";
 import { useTurn } from "./app/hooks/useTurn.js";
 import { useQuestPanel } from "./app/hooks/useQuestPanel.js";
 import { useDuel, useForcedDuelNpc } from "./app/hooks/useDuel.js";
+import { useRendezvousMeet } from "./app/hooks/useRendezvousMeet.js";
 import { usePigeonReplies } from "./app/hooks/usePigeonReplies.js";
 import { useNpcLetters } from "./app/hooks/useNpcLetters.js";
 import { useWorldPrep } from "./app/hooks/useWorldPrep.js";
@@ -43,6 +44,7 @@ import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
 import { centerReach, SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/screens/settingsTransition.js";
+import { useQuestSceneOpening } from "./app/hooks/useQuestSceneOpening.js";
 const ApiSetupStep = lazy(() => import("./ui/screens/ApiSetupStep.jsx"));
 
 export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings = false, onReturnToStart } = {}) {
@@ -199,6 +201,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   // addLog 已上移到 app/runtime/gameRuntime.js（模块级）；本地别名只喂给老 hook 签名
   const addLog = runtimeAddLog;
   const commandScheduler = useCommandScheduler({ addLog, setQueueCount });
+  // 进门开场：走进任务锚定的地方先写一段开场戏，再亮抉择（docs/任务设计原则.md·衔接）
+  useQuestSceneOpening({ entries: ui.availableQuestsHere, addLog });
   const {
     dispatch: dispatchCommand, clearQueue: clearCommandQueue,
     clearRouteQueue, setPhase: setCommandPhase, scheduler: coreScheduler,
@@ -207,7 +211,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     () => commandScheduler.dispatch("squarePrerun", () => prerunSquares()),
     [commandScheduler.dispatch, prerunSquares],
   );
-  const { captureUndo, rollbackOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef } = useUndo({
+  const { captureUndo, rollbackOneStep, prepareReroll, rerollOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef } = useUndo({
     undoSnapshotRef, buildCurrentSnapshot, applySnapshot,
     setQueueCount, autoTravelRef, queueTimerRef,
     setDuelPending, setDuelingNpc, setActiveBuilding, pendingTalksRef, changePendingTalks, talkBusyRef,
@@ -217,6 +221,17 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     () => commandScheduler.dispatch("rollback", rollbackOneStep),
     [commandScheduler.dispatch, rollbackOneStep],
   );
+  // 重来＝回滚命令跑完后，把上一步的原话照原样再提交一次（act 在下方 useTurn 才建，经 ref 取）。
+  const rerollActRef = useRef(null);
+  const scheduledReroll = useCallback(() => {
+    // 先确认、后进调度：取消或不可重来时不碰队列（自动赶路照走）
+    const confirmed = prepareReroll();
+    if (!confirmed) return Promise.resolve(null);
+    return commandScheduler.dispatch("rollback", () => rerollOneStep(confirmed)).then((replay) => {
+      if (replay?.kind !== "reroll") return;
+      rerollActRef.current?.(replay.raw, [], replay.opts);
+    });
+  }, [commandScheduler.dispatch, prepareReroll, rerollOneStep]);
   const stopGeneration = useCallback(() => {
     return commandScheduler.dispatch("stopGeneration", () => {
       invalidateTurns();
@@ -301,6 +316,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
     setVarTree, setGambleNegotiation, setActiveTarget, setDuelPending,
     setPendingQuestBranch, jotNote, intentRouterRef,
   });
+  rerollActRef.current = act;
   const questPanel = commandScheduler.wrapHandlers("useQuestPanel", useQuestPanel({
     act, apiCfg, addLog, setPendingQuestBranch, setDuelingNpc, captureUndo,
     setActivePersuasion, setPersuasionProgress, setChar,
@@ -319,6 +335,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
 
   usePigeonReplies({ apiCfg, applyPigeonResult });
   useNpcLetters({ apiCfg });
+
+  useRendezvousMeet({ act, dispatch: commandScheduler.dispatch });
 
   const duelHandlers = commandScheduler.wrapHandlers("useDuel", useDuel({
     act, addLog, duelPending, setActiveTarget, setDuelPending, setDuelingNpc,
@@ -373,7 +391,7 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   });
 
   const actions = {
-    act, autoTravelTo, captureUndo, rollbackOneStep: scheduledRollback, teleportLookRef,
+    act, autoTravelTo, captureUndo, rollbackOneStep: scheduledRollback, rerollOneStep: scheduledReroll, teleportLookRef,
     effectiveSpecialNow, onKey, rollbackBlocked: commandScheduler.rollbackBlocked, stopRunning: stopGeneration,
     dispatchCommand: commandScheduler.dispatch,
     questPanel, pigeonHandlers, duelHandlers, screenHandlers, buildingHandlers,

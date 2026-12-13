@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// v0.24.22 选武学页：随身装备展示、门类筛选/推荐、主辅修边界、确认按钮校验；形貌步双表查找回归。
+// 选武学页：随身装备展示、门类筛选/推荐、乡野杂学全列、主辅修不同类、确认按钮校验；形貌步双表查找回归。
 import React, { act, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
@@ -11,7 +11,7 @@ import { getHero54Profile } from "../../domain/rules/character/hero54Profile.js"
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const draws = STARTER_SKILLS.slice(0, 3);
+const folk = STARTER_SKILLS;
 const fakeProfile = {
   name: "测试侠", title: "试剑", faction: "青城", weaponTag: "剑客", weaponKind: "剑",
   equipment: [{ name: "青锋剑", category: "weapon", categoryText: "兵刃", quality: "绿", desc: "随身佩剑" }],
@@ -23,8 +23,8 @@ function Harness({ profile = null, onConfirm = () => {} }) {
   const [aux, setAux] = useState(null);
   return (
     <StarterSkillCards
-      skills={draws} selectedId={main} auxId={aux} rerolls={3} profile={profile}
-      onSelect={setMain} onSelectAux={setAux} onReroll={() => {}} onConfirm={() => onConfirm({ main, aux })}
+      selectedId={main} auxId={aux} profile={profile}
+      onSelect={setMain} onSelectAux={setAux} onConfirm={() => onConfirm({ main, aux })}
     />
   );
 }
@@ -44,21 +44,35 @@ describe("选武学页（v0.24.22）", () => {
     expect(host.textContent).toContain("随身佩剑");
     expect(card("青城剑法").textContent).toContain("首推");
     expect(card("松风剑法").textContent).toContain("契合");
-    expect(card("野球拳")).toBeUndefined();
+    // 推荐页也摆出全部十门乡野杂学，排在推荐之后；不再抽卡，没有重抽
+    expect(card("野球拳").textContent).not.toContain("首推");
+    expect(card("讨饭手")).toBeDefined();
+    const keys = [...host.querySelectorAll(".starter-skill-group-head > span")].map((n) => n.textContent);
+    expect(keys).toEqual(["推荐", "乡野杂学"]);
+    expect(buttons("重抽")).toHaveLength(0);
+  });
+
+  it("推荐页可直接选乡野杂学作主修", () => {
+    const got = [];
+    act(() => root.render(<Harness profile={fakeProfile} onConfirm={(v) => got.push(v)} />));
+    act(() => card("野球拳").click());
+    expect(confirm().disabled).toBe(false);
+    act(() => confirm().click());
+    expect(got[0].main).toBe("kf_start_yeqiu");
   });
 
   it("寻常出身：无推荐页，全部列出乡野杂学与十五门正统武学；e2e 首卡即可选主修", () => {
     const got = [];
     act(() => root.render(<Harness onConfirm={(v) => got.push(v)} />));
     expect(host.textContent).toContain("寻常出身");
-    expect(host.querySelectorAll(".starter-skill-card")).toHaveLength(3 + 15);
+    expect(host.querySelectorAll(".starter-skill-card")).toHaveLength(folk.length + 15);
     expect(confirm().disabled).toBe(true);
     const first = host.querySelector(".starter-skill-card-list > button");
     act(() => first.click());
     expect(first.getAttribute("aria-pressed")).toBe("true");
     expect(confirm().disabled).toBe(false);
     act(() => confirm().click());
-    expect(got[0].main).toBe(draws[0].id);
+    expect(got[0].main).toBe(folk[0].id);
   });
 
   it("门类筛选只留该类", () => {
@@ -68,20 +82,52 @@ describe("选武学页（v0.24.22）", () => {
     expect(names).toEqual(["四象刀法", "五虎断门刀", "狂风快刀"]);
   });
 
-  it("辅修位只认内功/轻功，选错不生效；主修换成同类时辅修自动清掉", () => {
+  it("选完主修自动切到辅修位：先点剑法再点内功，两门都留下", () => {
+    act(() => root.render(<Harness />));
+    act(() => card("松风剑法").click());
+    act(() => card("太极吐纳功").click());
+    expect(card("松风剑法").dataset.slot).toBe("main");
+    expect(card("太极吐纳功").dataset.slot).toBe("aux");
+    expect(buttons("辅修")[0].getAttribute("aria-checked")).toBe("true");
+    expect(confirm().disabled).toBe(false);
+  });
+
+  it("辅修位点招式按换主修处理，辅修不受影响；主修换成同类时辅修自动清掉", () => {
     act(() => root.render(<Harness />));
     act(() => card("四象刀法").click());
-    act(() => buttons("辅修")[0].click());
-    act(() => card("铁砂掌").click());
-    expect(card("铁砂掌").getAttribute("aria-pressed")).toBe("false");
-    expect(card("铁砂掌").getAttribute("aria-disabled")).toBe("true");
     act(() => card("太极吐纳功").click());
+    act(() => card("铁砂掌").click());
+    expect(card("铁砂掌").dataset.slot).toBe("main");
+    expect(card("铁砂掌").getAttribute("aria-disabled")).toBeNull();
+    expect(card("四象刀法").dataset.slot).toBeUndefined();
     expect(card("太极吐纳功").dataset.slot).toBe("aux");
-    expect(confirm().disabled).toBe(false);
     act(() => buttons("主修")[0].click());
     act(() => card("太极吐纳功").click());
     expect(card("太极吐纳功").dataset.slot).toBe("main");
     expect(host.querySelector('[data-slot="aux"]')).toBeNull();
+  });
+
+  it("野球拳主修、讨饭手辅修：攻击配防御可以一起带", () => {
+    const got = [];
+    act(() => root.render(<Harness onConfirm={(v) => got.push(v)} />));
+    act(() => card("野球拳").click());
+    act(() => card("讨饭手").click());
+    expect(card("野球拳").dataset.slot).toBe("main");
+    expect(card("讨饭手").dataset.slot).toBe("aux");
+    expect(confirm().disabled).toBe(false);
+    act(() => confirm().click());
+    expect(got[0]).toEqual({ main: "kf_start_yeqiu", aux: "kf_start_taifanshou" });
+  });
+
+  it("辅修位点与主修同类的武学按换主修：内功主修时再点内功，换成新主修", () => {
+    act(() => root.render(<Harness />));
+    act(() => card("铁头功").click());
+    act(() => card("太极吐纳功").click());
+    expect(card("太极吐纳功").dataset.slot).toBe("main");
+    expect(card("铁头功").dataset.slot).toBeUndefined();
+    act(() => card("讨饭手").click());
+    expect(card("讨饭手").dataset.slot).toBe("aux");
+    expect(confirm().disabled).toBe(false);
   });
 
   it("纯函数：推荐集合与分组", () => {
@@ -89,8 +135,11 @@ describe("选武学页（v0.24.22）", () => {
     expect([...first]).toEqual(["kf_qingchengjian", "kf_classic_taiji"]);
     expect(fit.has("kf_classic_liangyi")).toBe(true);
     expect(fit.has("kf_classic_sixiang")).toBe(false);
-    const groups = groupStarterSkills({ draws, classics: CLASSIC_STARTER_SKILLS, filter: "全部" });
+    const groups = groupStarterSkills({ folkSkills: folk, classics: CLASSIC_STARTER_SKILLS, filter: "全部" });
     expect(groups.map((g) => g.key)).toEqual(["乡野杂学", "剑法", "刀法", "拳掌", "长兵重器", "暗器火器", "奇门雅器", "身法内功"]);
+    const rec = groupStarterSkills({ folkSkills: folk, classics: CLASSIC_STARTER_SKILLS, filter: "推荐", recommended: fit });
+    expect(rec.map((g) => g.key)).toEqual(["推荐", "乡野杂学"]);
+    expect(rec[1].skills.map((sk) => sk.id)).toEqual(folk.map((sk) => sk.id));
   });
 });
 

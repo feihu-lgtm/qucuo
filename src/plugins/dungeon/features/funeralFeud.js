@@ -1,5 +1,6 @@
 // FEAST-5b 白事修罗场与分家争产 features 结算桥（probe/settle 同 feastVariant 口径）。
 // 全玩家主动：吊唁/宣读遗嘱都是本人到场行动；识破/继承全确定性，AI 只叙事失败零状态。
+import { withBattlePractice } from "../../../domain/rules/combat/lifePractice.js";
 import { recognitionRoll, estateOf, inheritancePlan, isViolentDeath, deathEntryOf } from "../rules/funeralFeud.js";
 import { packForCast, customsSeedFacts } from "./customsWiring.js";
 import { recordLethalOutcome, lethalVerdict } from "../../../domain/rules/combat/lethal.js";
@@ -195,7 +196,7 @@ export function settleFuneralFeudFight(state, { id } = {}) {
     ...feastBattleFactLines(fight),
     ...customsSeedFacts(packForCast(cur.cast), FUNERAL_KIND),
   ].join("\n");
-  return { changes, facts };
+  return withBattlePractice({ changes, facts }, state, fight.battleLog, outcome); // PR D1 战斗收尾练功
 }
 function hashStr(s) {
   let h = 2166136261;

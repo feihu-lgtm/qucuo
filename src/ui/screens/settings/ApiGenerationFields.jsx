@@ -2,8 +2,7 @@ import React from "react";
 import IntentRecognitionToggle from "../IntentRecognitionToggle.jsx";
 import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
-// API 配置 ·「生成参数」组：温度、意图识别、回合记账、任务触发、流式、思考、向量记忆。
-export default function ApiGenerationFields({ cfg, patch, isVertex, onClearMemory: handleClearMemory, memCount }) {
+export default function ApiGenerationFields({ cfg, patch, onClearMemory: handleClearMemory, memCount }) {
   return (
     <>
     <div style={{ marginBottom: 10 }}>
@@ -40,22 +39,8 @@ export default function ApiGenerationFields({ cfg, patch, isVertex, onClearMemor
       <span>流式输出（边生成边显示，不用等一整段返回完）</span>
     </FieldLabel>
 
-    <FieldLabel>思考 / 推理模式</FieldLabel>
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-      {["off", "low", "medium", "high", "custom"].map(m => (
-        <button key={m}
-          onClick={() => patch({ thinkingMode: m })} className="api-generation-fields-2" data-on={Boolean((cfg.thinkingMode || "off") === m)}>
-          {{ off: "关闭", low: "低", medium: "中", high: "高", custom: "自定义" }[m]}
-        </button>
-      ))}
-    </div>
-    {(cfg.thinkingMode || "off") === "custom" && (
-      <input className="ui-input" type="number" min="0" step="256" value={cfg.thinkingBudget ?? 1024}
-        onChange={e => patch({ thinkingBudget: parseInt(e.target.value) || 0 })}
-        placeholder="自定义思考 token 预算，0=关闭" />
-    )}
-    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3, marginBottom: 6 }}>
-      {isVertex ? "Vertex 的「关闭」会使用模型支持的最低思考档位，仍可能消耗输出 token。" : "默认「关闭」：把 token 全留给正文，避免 Gemini 2.5 等模型的思考过程吃穿额度、导致正文被截断。想让模型多想再答可调高，代价是更慢更贵、且可能需要把上面的目标字数调大。"}
+    <div className="api-thinking-moved" role="note" style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3, marginBottom: 10 }}>
+      思考档已移到上方两张模型卡里：说书人的在「说书人 · 主模型」卡底部，判官的在「判官 · 小模型」卡里（选了双调用才出现）。
     </div>
 
     <Panel variant="section">

@@ -33,7 +33,9 @@ export function applyPostResult(d, out) {
       gambleSession: d.setGambleSession,
       roundNotes: d.setRoundNotes,
     };
-    for (const [key, value] of Object.entries(out.changes)) setters[key]?.(value);
+    // pot 排在最后写：潜能折算（gameStore.setPot）要读到本批已写入的最新 char
+    const entries = Object.entries(out.changes).sort(([a], [b]) => (a === "pot") - (b === "pot"));
+    for (const [key, value] of entries) setters[key]?.(value);
   }
   // dWrites：处理器间隐式传值的显式化——写回 d 自身（如 freshNpcData 供后续处理器读）
   if (out.dWrites) Object.assign(d, out.dWrites);

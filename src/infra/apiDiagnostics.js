@@ -134,7 +134,7 @@ export async function listModels(cfg) {
     const res = await fetchWithTimeout(url, {
       headers: { ...provider.extraHeaders, Authorization: `Bearer ${config.apiKey}` },
     });
-    const data = await readJsonOrThrow(res, "获取模型列表");
+    const data = await readJsonOrThrow(res, "获取模型列表", url);
     if (data.error) throw new Error(data.error.message || "获取模型列表失败");
     const list = (data.data || []).map(m => m.id).sort();
     if (!list.length) throw new Error("接口返回了空的模型列表");
@@ -144,8 +144,8 @@ export async function listModels(cfg) {
   if (provider.protocol === "gemini") {
     const cleanBase = normalizeGeminiBase(config.endpoint || provider.endpoint);
     const url = withProxy(`${cleanBase}?key=${encodeURIComponent(config.apiKey)}`, config);
-    const res = await fetch(url, { headers: provider.extraHeaders });
-    const data = await readJsonOrThrow(res, "获取模型列表");
+    const res = await fetchWithTimeout(url, { headers: provider.extraHeaders });
+    const data = await readJsonOrThrow(res, "获取模型列表", url);
     if (data.error) throw new Error(data.error.message || "获取模型列表失败");
     const list = (data.models || [])
       .filter(m => m.supportedGenerationMethods?.includes("generateContent"))

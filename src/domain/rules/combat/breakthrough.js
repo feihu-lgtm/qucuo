@@ -9,9 +9,9 @@ export const FORMS = Object.freeze({
   低眉: { id: "低眉", name: "菩萨低眉", prefix: "静", gain: "真气上限加三、每回合多回一点；立止水三回合，对方每回合末积一层沉疴", loss: "外功少一成" },
 });
 
-const HARD_ARTS = new Set(["拳法", "腿法", "刀法", "斧法", "棍法", "枪法"]);
+const HARD_ARTS = new Set(["拳掌", "腿法", "刀法", "长柄"]);
 
-// 能入哪几路：主修（十二路外功最高的一路）定刚柔，硬功见长归刚、内功见长归柔；内外功都过六十两路皆可
+// 能入哪几路：主修（十一路外功最高的一路）定刚柔，硬功见长归刚、内功见长归柔；内外功都过六十两路皆可
 export function eligibleForms(char = {}) {
   const arts = char?.martialDims?.arts || {};
   const dims = char?.martialDims?.dims || {};

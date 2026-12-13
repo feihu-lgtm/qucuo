@@ -2,6 +2,7 @@
 // 与主聊天框深度融合——本屏只占中栏顶部的「地宫态势与场景头卡」（场景图横幅 + 状态条 + 可折叠迷雾图 + 互动按钮条），
 // 地宫里发生的一切由系统先确定性裁定，再把【系统事实】交说书人现写正文，经 addLog 落进主聊天框正文流；
 // 打字走主聊天框底部输入栏：活跃探索中由本屏注册的路由先匹配机关/动作（routeRoomText），未命中带地宫上下文走主回合。
+import { potWord } from "../shell/dungeonView.js";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Overlay } from "../../../../ui/screens/buildings/common.jsx";
 import DungeonNodeView from "./DungeonNodeView.jsx";
@@ -604,7 +605,7 @@ export default function DungeonScreen({
               <div className="dungeon-screen-result-title">
                 {mapRun.status === "victory" ? "打通内层地宫！" : mapRun.status === "retreated" ? "已稳妥撤回外城。" : "负伤被逐出地宫……"}
               </div>
-              <div>带出：银两 {mapRun.loot.money} 两 · 潜能 {mapRun.loot.pot} · 物事 {mapRun.loot.items.length} 件</div>
+              <div>带出：银两 {mapRun.loot.money} 两 · {potWord()} {mapRun.loot.pot} · 物事 {mapRun.loot.items.length} 件</div>
               {mapRun.loot.items.length > 0 && (
                 <div>物事：{mapRun.loot.items.map((i) => (typeof i === "string" ? i : i?.name)).filter(Boolean).join("、")}</div>
               )}

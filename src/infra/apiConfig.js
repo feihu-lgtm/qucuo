@@ -2,6 +2,7 @@
 // 供应商表/协议适配在 providers.js；请求收发在 apiTransport.js；
 // 错误分类在 utils/apiErrors.js；JSON 清洗在 utils/jsonClean.js。
 import { hasVertexCredential } from "./vertexCredentials.js";
+import { recordThinkingForModel } from "../content/apiMemory.js";
 import {
   API_TYPES, DEFAULT_CALL_TOKEN_LIMITS, MAX_TOKENS_HARD_CAP, migrateProvider, PROVIDERS,
 } from "./providers.js";
@@ -12,6 +13,7 @@ export {
   QWEN_DEFAULT_ENDPOINT, QWEN_MAX_TOKENS_CAP,
 } from "./providers.js";
 export { callModel } from "./apiTransport.js";
+export { describeZhipuThinking, zhipuCanDisableThinking } from "./zhipuThinking.js";
 export { withProxy } from "./proxyUrl.js";
 export { callModelStream, listModels, testConnection } from "./apiDiagnostics.js";
 
@@ -40,7 +42,7 @@ export const DEFAULT_INTENT_BUDGETS = {
   TALK_CASUAL:    250,  // 日常闲聊/送礼：一次对话交换
   EXPLORE_ACTION: 900,  // 调查/搜索/事件行动：剧情类，拉到主叙事同一条 900 线
   COMBAT:         900,  // 战斗/切磋：剧情类，拉到主叙事同一条 900 线
-  INTIMATE:       500,  // 亲密互动：玩家在设置页或输入栏上方篇幅签里自选
+  INTIMATE:       1200, // 亲密互动：玩家在设置页或输入栏上方篇幅签里自选
 };
 
 export function defaultConfig() {
@@ -87,8 +89,16 @@ export function defaultConfig() {
     // 避免 Gemini 2.5 等模型的思考 token 吃穿额度导致正文被截断。
     thinkingMode: "off", // off | low | medium | high | custom
     thinkingBudget: 1024, // 仅 custom 模式生效：自定义思考 token 预算
+    // 按「服务商:模型」记的思考档位 { "zhipu:glm-5.3": { mode, budget } }：换模型时取回该模型自己的档位，
+    // 没记过的模型沿用当前档位（见 content/apiMemory.js）。顶层 thinkingMode / thinkingBudget 仍是生效值。
+    thinkingByModel: {},
+    // 主模型各服务商各存一份 { apiKey, endpoint, model, openaiAutoComplete }：切走时存、切回时取，
+    // 不再把上一家的 Key 带到下一家（见 content/apiMemory.js 的 switchMainProvider）。
+    providerSlots: {},
     // 各动作类型篇幅上限（上面 DEFAULT_INTENT_BUDGETS 是出厂值，可在设置里单独调）
     intentBudgets: { ...DEFAULT_INTENT_BUDGETS },
+    // 亲密互动写法浓淡：soft / detailed / intense 三选一，出厂默认细腻直白。
+    intimateStyle: "detailed",
     // 各类 LLM 调用的输出 token 上限（原来散在代码里写死，现集中可调，范围 0–100000）
     callTokenLimits: { ...DEFAULT_CALL_TOKEN_LIMITS },
     // 提取层（叙事/状态分离模式）：大模型只输出叙事正文，状态由系统/软结算裁决后
@@ -108,7 +118,10 @@ export function defaultConfig() {
     },
     // 小模型渠道：双调用的听意 / 判定、回合记账、风声抽取等结构化小调用改走这条独立渠道
     //（智谱 GLM / OpenRouter / 英伟达 NIM / 自定义 OpenAI 兼容），密钥与模型名由玩家自己填，出厂一律留空 = 沿用主配置。
-    smallChannel: { provider: "", endpoint: "", apiKey: "", model: "", corsProxy: "" },
+    // drafts 按渠道分存地址 / Key / 模型；thinkingByModel 按「渠道:模型」记小模型自己的思考档（缺省=自动最低档）。
+    smallChannel: { provider: "", endpoint: "", apiKey: "", model: "", corsProxy: "", thinkingByModel: {} },
+    // 小模型各渠道「检测可用模型」拉到的列表与逐个测试的结果，切渠道、刷新页面都不丢：{ [渠道]: { detected, tests } }
+    smallChannelProbes: {},
     // 向量化记忆（可选）
     embeddingEnabled: false,
     embeddingEndpoint: "",
@@ -163,6 +176,10 @@ export function loadConfig() {
     merged.callTokenLimits = { ...DEFAULT_CALL_TOKEN_LIMITS, ...(saved.callTokenLimits || {}) };
     merged.intentBudgets = { ...DEFAULT_INTENT_BUDGETS, ...(saved.intentBudgets || {}) };
     merged.smallChannel = { ...defaultConfig().smallChannel, ...(saved.smallChannel || {}) };
+    // 迁移：旧配置没有按模型记的思考档，把当前档位记到当前模型名下，之后来回切模型才能各自取回。
+    if (!saved.thinkingByModel || typeof saved.thinkingByModel !== "object") {
+      merged.thinkingByModel = recordThinkingForModel(merged, {});
+    }
     if (saved.narratorWhisperWords) merged.narratorWhisperWords = saved.narratorWhisperWords;
     // 迁移：剧情类两档（战斗/事件行动）由旧出厂值 700/500 上调到 900 线。
     // 只把\"恰好等于旧默认\"的值顶上来（几乎必是没手动改过的），用户特意调过的别值不动。

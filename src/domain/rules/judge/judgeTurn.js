@@ -162,7 +162,7 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
     // V8 Review 修：只有门禁真的介入过（intimateCtx 存在）才跳过 kind 结算——
     // nsfw 关门禁不跑，intake 标的 intimate  flirt 动作必须落回 talk/free_act 正路，
     // 否则调情搭话好感两头落空。
-    if (action.intimate === true && J.envelope?.intimateCtx?.npc) continue;
+    if (((action.intimateLevel && action.intimateLevel !== "none") || action.intimate === true) && J.envelope?.intimateCtx?.npc) continue;
     // WO-27B 风月服务：intake 标了 venueServiceKey 的动作整段走统一服务闸——
     // 无论 kind 标成什么都接管（银两不足直接拒决，绝不回退 free_act 查价链）。
     if (action.venueServiceKey && String(action.venueServiceKey).trim()) { handleVenueServiceTyping(J, action); continue; }
@@ -213,9 +213,12 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
   // 亲密动作真的执行才算数。前提未成/只有别人对象的动作执行（多对象边缘）都不算：
   // 不签好感（门槛好感是 gate 对象的，签给别人即错账），verdict 透出信号让
   // judgePhase 不焚卡不烙印（行为未发生，卡不该没）。
-  const intimateActs = actions.filter((a) => a?.intimate === true);
+  const intimateActs = actions.filter((a) => (a?.intimateLevel && a.intimateLevel !== "none") || a?.intimate === true);
   const gateNpc = J.envelope?.intimateCtx?.npc;
-  const intimateCtxExecuted = !gateNpc || intimateActs.length === 0
+  // 拒止回合（declined）恒 false——行为未发生，私密现场/焚卡/立绘不得误认亲密真执行。
+  const intimateCtxExecuted = J.envelope?.intimateCtx?.declined
+    ? false
+    : !gateNpc || intimateActs.length === 0
     ? true
     : intimateActs.some((a) => condVerdicts.get(a) !== false
         && (!a.target || a.target === "无" || a.target === gateNpc));
@@ -285,6 +288,9 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
     intimateCtxExecuted,
     // 私密立绘门控用：门禁选定对象（未设门禁时为 null）——与 intimateCtxExecuted 同时为真才算亲密真执行
     intimateCtxNpc: gateNpc || null,
+    intimateCtxLevel: J.envelope?.intimateCtx?.level || null,
+    intimateCtxMaxLevel: J.envelope?.intimateCtx?.maxLevel || null,
+    intimateCtxDeclined: !!J.envelope?.intimateCtx?.declined,
     venueServiceSettle: envelope.venueServiceSettle || null,
     causalTier: budget.tier,
     pacingWords: Number.isInteger(envelope.pacingWords) ? envelope.pacingWords : 320,

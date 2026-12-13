@@ -323,6 +323,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
           dmgToA: result.damageToA, dmgToB: result.damageToB, healA: result.hpRestoreA, healB: result.hpRestoreB,
           statusToA: result.statusAppliedToA, statusToB: result.statusAppliedToB,
           redirected: !!e.targetRedirected, fightKind,
+          critA: !!result.critA, critB: !!result.critB, softA: result.softCounterA > 0, softB: result.softCounterB > 0,
         });
         const rename = (n) => (n === actor.name ? who(actor) : n === target.name ? who(target) : n);
         return {

@@ -217,7 +217,7 @@ describe("苏唐全包两路纯规则（prep 代劳备餐 / train 指挥练外�
     expect(res.gain).toBe(SU_TANG_TRAIN_GAIN);
     expect(res.hours).toBe(SU_TANG_TRAIN_HOURS);
     // 18 → 21 跨过 20 整档，触发反哺
-    expect(res.feedthrough).toEqual([{ target: "arts", key: "枪法", amount: 5, tiersCrossed: 1 }]);
+    expect(res.feedthrough).toEqual([{ target: "arts", key: "长柄", amount: 5, tiersCrossed: 1 }]);
   });
 
   it("路二 train：好感 ≥ 80 额外加点、满 100 封顶并拒绝再练", () => {

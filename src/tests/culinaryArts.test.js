@@ -40,7 +40,7 @@ describe("数据完整性", () => {
     expect(CULINARY_MANUALS.filter((m) => m.quality === "红").map((m) => m.id)).toEqual(["ART-47", "ART-48", "ART-49", "ART-50"]);
   });
 
-  it("挂钩路数只用六维基本功与十二路外功的真实键；来源与描述非空", () => {
+  it("挂钩路数只用六维基本功与十一路外功的真实键；来源与描述非空", () => {
     for (const m of CULINARY_MANUALS) {
       for (const k of m.links.basic) expect(DIM_KEYS, m.id).toContain(k);
       for (const k of m.links.ext) expect(ART_KEYS, m.id).toContain(k);

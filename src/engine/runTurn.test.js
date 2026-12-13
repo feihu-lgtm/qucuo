@@ -92,8 +92,8 @@ describe("runTurn", () => {
     const intakeJson = JSON.stringify({
       read: "送刀再闲聊", refIds: [],
       actions: [
-        { kind: "give", target: "才旦", item: "霜牙短刀", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "送刀", useKind: "", intimate: false },
-        { kind: "talk", target: "才旦", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "闲聊", useKind: "", intimate: false },
+        { kind: "give", target: "才旦", item: "霜牙短刀", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "送刀", useKind: "", intimateLevel: "none" },
+        { kind: "talk", target: "才旦", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "闲聊", useKind: "", intimateLevel: "none" },
       ],
       proposals: [],
     });
@@ -183,8 +183,8 @@ describe("runTurn", () => {
     const calls = [];
     const intakeJson = JSON.stringify({
       read: "说动老猎户", refIds: [],
-      actions: [{ kind: "talk", target: "老猎户", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "sincere", outcome: "无", risk: "无", confidence: 0.8, text: "老猎户，教我几手吧", useKind: "", intimate: false }],
-      proposals: [{ claim: "说动了老猎户", kind: "quest_advance", fit: "natural", questId: "hunter_learn_quest", flag: "quest_village1_s1" }],
+      actions: [{ kind: "talk", target: "老猎户", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "sincere", outcome: "无", risk: "无", confidence: 0.8, text: "老猎户，教我几手吧", useKind: "", intimateLevel: "none" }],
+      proposals: [{ claim: "向老猎户复命", kind: "quest_advance", fit: "natural", questId: "village1_lubujianbuping", flag: "quest_village1_s3" }],
     });
     const ai = {
       async chat(messages, chatOpts) {
@@ -199,15 +199,15 @@ describe("runTurn", () => {
       convo: [], addLog: vi.fn(), setConvo: vi.fn(),
       apiCfg: { extractionEnabled: true, judgePipelineEnabled: true, streamEnabled: false, maxTokens: 4000 },
       intent: { code: "TALK_CASUAL", label: "日常闲聊" },
-      // 老猎户在场 + hunter_learn_quest 未开启 → questAdvanceCandidates 非空
-      room: { name: "鱼定村", npcs: [{ name: "老猎户" }], items: [], exits: [] },
+      // 路见不平走到复命段（猎户小屋、无抉择）+ 人在小屋 → questAdvanceCandidates 非空
+      room: { name: "鱼定村", npcs: [{ name: "老猎户" }], items: [], exits: [] }, innerRoomName: "猎户小屋",
       inv: [], char: { hp: [80, 100], special: { 气运: 5 } }, skills: [],
       varTree, memory: { varTreeLatest: varTree, recall: { lastAiText: "" } },
-      gm: false, flags: [],
+      gm: false, flags: ["quest_village1_ask", "quest_village1_s1", "quest_village1_s2_b"],
       narrator: initialNarratorState(), narratorStage: initialNarratorState().stage,
       scenario: "测试剧本", preset: { scenario: "测试剧本" },
       charBodyProfile: emptyBodyProfile(), charName: "少侠",
-      dao: { karma: 0, jie: 0 }, questProgress: {}, companionState: {},
+      dao: { karma: 0, jie: 0 }, questProgress: { village1_lubujianbuping: { status: "active", currentStageIndex: 3 } }, companionState: {},
       time: 1, getTimeStr: () => "卯时",
       hasInnerMap: () => false, describeEquipment: () => "", describeTodayForAI: () => "",
       visibleNpcsCount: 1, npcLoreBlockWithQuest: "",
@@ -228,9 +228,9 @@ describe("runTurn", () => {
     const intakeJson = JSON.stringify({
       read: "邀战铁匠再问价掌柜", refIds: [],
       actions: [
-        { kind: "duel", target: "铁匠", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "想和铁匠切磋", useKind: "", intimate: false },
-        { kind: "trade", target: "掌柜", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "问问掌柜有什么好货", useKind: "", intimate: false },
-        { kind: "duel", target: "路人乙", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.5, text: "还想打路人", useKind: "", intimate: false },
+        { kind: "duel", target: "铁匠", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "想和铁匠切磋", useKind: "", intimateLevel: "none" },
+        { kind: "trade", target: "掌柜", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "问问掌柜有什么好货", useKind: "", intimateLevel: "none" },
+        { kind: "duel", target: "路人乙", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.5, text: "还想打路人", useKind: "", intimateLevel: "none" },
       ],
       proposals: [],
     });
@@ -280,7 +280,7 @@ describe("runTurn", () => {
     const intakeJson = JSON.stringify({
       read: "要是没人就打铁匠", refIds: [],
       actions: [
-        { kind: "duel", target: "铁匠", item: "无", itemId: "", direction: "none", condition: "遇敌", condition_text: "要是碰上", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "打铁匠", useKind: "", intimate: false },
+        { kind: "duel", target: "铁匠", item: "无", itemId: "", direction: "none", condition: "遇敌", condition_text: "要是碰上", stance: "casual", outcome: "无", risk: "无", confidence: 0.8, text: "打铁匠", useKind: "", intimateLevel: "none" },
       ],
       proposals: [],
     });
@@ -613,7 +613,7 @@ describe("runTurn", () => {
     };
     const intakeJson = JSON.stringify({
       read: "和才旦搭话", refIds: [],
-      actions: [{ kind: "talk", target: "才旦", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "问好", useKind: "", intimate: false }],
+      actions: [{ kind: "talk", target: "才旦", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "问好", useKind: "", intimateLevel: "none" }],
       proposals: [],
     });
     let releaseRecall;
@@ -805,16 +805,23 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const { npcDisplayArtUrl } = await import("../ui/art/art.js");
     const room = { name: "鱼定村", exits: [], npcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }], items: [] };
     const varTree = { 角色: { 苏唐: { 好感度: 80 } }, 世界: {}, 主角: {} };
-    const { ctx } = buildSingleCallHarness({
+    const { ctx, chatCalls } = buildSingleCallHarness({
       room, varTree,
-      reply: '{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"intimateExecuted":"苏唐","delta":{}}',
+      reply: '{"output":["灶台边的烛影晃了两晃，她轻轻靠进你怀里。"],"intimateExecuted":"苏唐","intimateScene":{"stage":"warmup","posture":"她半坐在案边","attire":"外袍滑至肩头","freezeFrame":"指尖停在腰带结处"},"delta":{}}',
     });
 
     const res = await playTurn(ctx, "抱住苏唐亲吻她");
     expect(res.ok).toBe(true);
+    const outgoingPrompt = chatCalls[0].msgs.map((m) => m.content).join("\n");
+    expect(outgoingPrompt).toContain('"intimateExecuted":"苏唐"');
+    expect(outgoingPrompt).toContain('"intimateScene":{"stage":"warmup / foreplay / early / mid_late / climax / afterglow 六选一"');
 
     const after = gameStore.getState();
     expect(after.time).toBe(301);
+    expect(after.varTree?.世界?.私密现场).toMatchObject({
+      npc: "苏唐", place: "鱼定村", stage: "warmup",
+      posture: "她半坐在案边", attire: "外袍滑至肩头", freezeFrame: "指尖停在腰带结处",
+    });
     const ledger = after.varTree?.角色?.["苏唐"]?.心账 || [];
     expect(ledger.at(-1)).toMatchObject({ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" });
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_头一口.webp");
@@ -822,6 +829,21 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     // 离开事发据点或时间继续推进 → 立刻退出私密立绘
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, time: 302 }))).toBe("/art/npc/苏唐.webp");
+  });
+
+  it("单调用快照封顶：只过 2 级却说书人报 early，落账为 foreplay", async () => {
+    const room = { name: "鱼定村", exits: [], npcs: [{ name: "元朵朵", archetype: "eccentric", intimacy: { threshold: 40 } }], items: [] };
+    const varTree = { 角色: { 元朵朵: { 好感度: 30 } }, 世界: {}, 主角: {} };
+    const { ctx } = buildSingleCallHarness({
+      room, varTree,
+      reply: '{"output":["她耳尖泛红，指尖却还勾着你的袖口。"],"intimateExecuted":"元朵朵","intimateScene":{"stage":"early","posture":"她半坐在案边","attire":"外袍滑至肩头","freezeFrame":"指尖停在腰带结处"},"delta":{}}',
+    });
+
+    const res = await playTurn(ctx, "伸手隔着衣服抚摸元朵朵");
+    expect(res.ok).toBe(true);
+    expect(gameStore.getState().varTree?.世界?.私密现场).toMatchObject({
+      npc: "元朵朵", stage: "foreplay", posture: "她半坐在案边",
+    });
   });
 
   it("经默认提交管线连跑「亲密回合 → 普通闲聊回合」：闲聊不推进时间、不写新心账，私密立绘也随这次提交立即回落（#966 Review）", async () => {
@@ -880,6 +902,8 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const ticket = { id: "t1", name: INTIMATE_TICKET_NAME, category: "misc" };
     const h = buildSingleCallHarness({ room, varTree, inv: [ticket], reply: '{"output":["她别过脸去。"],"delta":{}}' });
     await playTurn(h.ctx, "抱住苏唐亲吻她");
+    const outgoingPrompt = h.chatCalls[0].msgs.map((m) => m.content).join("\n");
+    expect(outgoingPrompt).not.toContain('"intimateScene"');
     expect(gameStore.getState().inv.some((i) => i?.name === INTIMATE_TICKET_NAME)).toBe(true);
     expect(gameStore.getState().log.some((l) => String(l?.text || "").includes("无人能拒"))).toBe(false);
   });
@@ -968,7 +992,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const intakeJson = JSON.stringify({
       read: "抱住白栖雪亲吻她",
       refIds: [],
-      actions: [{ kind: "free_act", target: "白栖雪", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "抱住白栖雪亲吻她", useKind: "", intimate: true }],
+      actions: [{ kind: "free_act", target: "白栖雪", item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: "抱住白栖雪亲吻她", useKind: "", intimateLevel: "kiss" }],
       proposals: [],
     });
     const ai = {
@@ -1053,13 +1077,13 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     });
     const intakeJson = JSON.stringify({
       read: `抱住${who}亲吻她`, refIds: [], proposals: [],
-      actions: [{ kind: "free_act", target: who, item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: `抱住${who}亲吻她`, useKind: "", intimate: true, ...action }],
+      actions: [{ kind: "free_act", target: who, item: "无", itemId: "", direction: "none", condition: "无", condition_text: "", stance: "casual", outcome: "无", risk: "无", confidence: 0.9, text: `抱住${who}亲吻她`, useKind: "", intimateLevel: "kiss", ...action }],
     });
     const ai = {
       chat: vi.fn(async (msgs, opts) => {
         const text = String(opts?.systemPrompt || "") + "\n" + (msgs || []).map((m) => String(typeof m === "string" ? m : (m?.content ?? m?.text ?? ""))).join("\n");
         if (text.includes("听意员")) return { text: intakeJson };
-        return { text: `${who}垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["${human ? "苏唐" : "雪豹"}"],"spontaneousPact":null}` };
+        return { text: `${who}垂眸顺从地靠进你怀里。\n---SEAL---\n{"fills":{},"respondedNpcs":["${human ? "苏唐" : "雪豹"}"],"spontaneousPact":null,"intimateScene":{"stage":"warmup","posture":"她半坐在案边","attire":"外袍滑至肩头","freezeFrame":"指尖停在腰带结处"}}` };
       }),
     };
     const { buildPresence } = await import("./prompt/index.js");
@@ -1091,7 +1115,10 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     const { res, entry, after } = await runDualIntimate({ affection: 90, world: { 私密现场: null } });
     expect(res.ok).toBe(true);
     expect(after.inv.some((it) => (it?.name || it) === "女眷一次卡·不可拒绝")).toBe(false); // 全程无凭卡
-    expect(after.varTree.世界.私密现场).toMatchObject({ npc: "雪豹", place: "鱼定村", turn: 300 });
+    expect(after.varTree.世界.私密现场).toMatchObject({
+      npc: "雪豹", place: "鱼定村", turn: 300, stage: "warmup",
+      posture: "她半坐在案边", attire: "外袍滑至肩头", freezeFrame: "指尖停在腰带结处",
+    });
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
   });
 

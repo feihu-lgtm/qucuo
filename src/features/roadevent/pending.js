@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import { formatRoadOptionLabel } from "../../domain/rules/livingWorld/roadEvents.js";
 
 // WO-25O：挂起的路遇——照面回合由 rollMovementEvents 分流写入，
 // 玩家的下一句输入若命中可行之事则由 resolveIntent 拦截结算；
@@ -6,8 +7,15 @@ import { createStore } from "zustand/vanilla";
 // 读档/重开后挂起自然消散，那一刻的抉择不再追讨。
 export const roadEventPendingStore = createStore(() => ({ pending: null }));
 
+// 写入时给每个选项配好按钮文案（带检定属性与成数），底栏按钮直接用，界面不再回头读规则层
+function withDisplayLabels(pending) {
+  const options = pending?.roll?.options;
+  if (!Array.isArray(options)) return pending;
+  return { ...pending, roll: { ...pending.roll, options: options.map((o) => (o?.displayLabel ? o : { ...o, displayLabel: formatRoadOptionLabel(o) })) } };
+}
+
 export function setRoadEventPending(pending) {
-  roadEventPendingStore.setState({ pending: pending || null });
+  roadEventPendingStore.setState({ pending: pending ? withDisplayLabels(pending) : null });
 }
 
 export function clearRoadEventPending() {

@@ -1,4 +1,4 @@
-// SMITHY 进阶：18 位名匠对齐（含 11 位美女铁匠）、108 把十二路外功专属兵器、18 项本地改造服务与镇店锻造
+// SMITHY 进阶：18 位名匠对齐（含 11 位美女铁匠）、108 把十一路外功专属兵器、18 项本地改造服务与镇店锻造
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { RESIDENT_NPCS } from "../domain/data/npc/residentNpcs.js";
@@ -53,7 +53,7 @@ describe("18 位名匠对齐与美女铁匠替换", () => {
   });
 });
 
-describe("108 把十二路外功专属兵器", () => {
+describe("108 把十一路外功专属兵器", () => {
   it("108 把全进名录、零重名、每铺白绿蓝紫橙红各一把", () => {
     expect(W108).toHaveLength(108);
     expect(new Set(W108.map((e) => e.name)).size).toBe(108);
@@ -62,10 +62,10 @@ describe("108 把十二路外功专属兵器", () => {
       expect(mine.map((e) => e.quality).sort(), t.key).toEqual(["橙", "白", "紫", "红", "绿", "蓝"].sort());
     }
   });
-  it("十二路外功配额与设计稿一致", () => {
+  it("十一路外功配额与设计稿一致", () => {
     const count = {};
     for (const e of W108) count[e.artRoute] = (count[e.artRoute] || 0) + 1;
-    expect(count).toEqual({ 刀法: 15, 奇门: 15, 枪法: 12, 剑法: 10, 斧法: 10, 暗器投掷: 10, 棍法: 8, 拳法: 6, 掌法: 6, 腿法: 6, 毒术药理: 6, 指爪: 4 });
+    expect(count).toEqual({ 长柄: 27, 短柄: 18, 刀法: 15, 拳掌: 12, 剑法: 10, 暗器: 10, 腿法: 6, 指爪: 4, 毒术: 4, 医术: 2 });
   });
   it("试刀兵刃各铺一把且只经来信；橙/红只经镇店锻造，不进任何货架与随机池", () => {
     const shelf = new Set(Object.values(QUCUO_SHOPS).flatMap((s) => s.items.map((it) => it.name)));

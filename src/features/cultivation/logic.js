@@ -1,4 +1,6 @@
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
+import { isV2Dims } from "../../domain/rules/combat/martialScale.js";
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { SKILL_CATALOG, effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { isSkillBreakthroughLocked } from "../../domain/rules/economy/skillUnlock.js";
 import { hpFromNeigong } from "../../domain/rules/npc/npcGeneration.js";
@@ -17,7 +19,12 @@ export const trainCost = (value) => 4 + Math.floor((value ?? 0) / 10);
 
 // 打坐不耗时辰：只回气血，不写 time——世界不动，人也不走。
 // 日志带 repeat 标记，连着打坐时由 mergeRepeatLogs 并进同一行，行尾叠「+1」「+2」。
+// PR D1：打坐练内功 +1、耳功 +0.25，每日至多 3 次（满血打坐零变化，不算一次）
 export function meditate(state) {
+  return withPractice(meditateRaw(state), state, "打坐");
+}
+
+function meditateRaw(state) {
   const char = state.char;
   const cap = effectiveMaxHp(char.hp[1], state.skills);
   const hpGain = Math.max(1, Math.round(cap * 0.15));
@@ -47,7 +54,16 @@ export function meditate(state) {
   };
 }
 
+// 新版武学体系（六维十一路）的存档里，内外功由十七功派生、武学境界随出招熟练度自动晋阶，
+// 花潜能修炼内外功与突破武学这三条一律不开（命令行、旧按钮、AI 都走不通）
+function v2Refuse(state) {
+  if (!isV2Dims(state?.char?.martialDims)) return null;
+  return { logs: [{ t: "sys", text: "  六维十一路：内外功由十七功合成、武学境界随出招熟练自动晋阶，不再花潜能修炼。" }] };
+}
+
 export function trainNeigong(state) {
+  const v2Held = v2Refuse(state);
+  if (v2Held) return v2Held;
   const held = crimeHoldsTraining(state);
   if (held) return held;
   const char = state.char;
@@ -92,6 +108,8 @@ export function trainNeigong(state) {
 }
 
 export function trainWaigong(state) {
+  const v2Held = v2Refuse(state);
+  if (v2Held) return v2Held;
   const held = crimeHoldsTraining(state);
   if (held) return held;
   const char = state.char;
@@ -130,6 +148,8 @@ export function trainWaigong(state) {
 }
 
 export function breakthroughSkill(state, skillRef) {
+  const v2Held = v2Refuse(state);
+  if (v2Held) return v2Held;
   const skills = state.skills || [];
   const hasMatchingId = skillRef !== undefined && skills.some((skill) => skill.id === skillRef);
   const index = hasMatchingId

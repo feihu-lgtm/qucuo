@@ -2,18 +2,25 @@
 // 夜色精修：压暗的开场背景上居中一块栏色面板，顶上一排步骤，当前步下一条朱红短线；
 // 题下一句说书人的话用楷体。样式在 screens.css 的「夜色精修·首页与创角」段。
 // 名讳写入 char.name（替换原「陈狐飞」），性别写入 char.gender（后续注入每轮 user prompt）。
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import { getPendingPlayerCard, clearPendingPlayerCard, clearPendingStarterCompanion } from "../../domain/rules/cards/importedRegistry.js";
-import { adjustSpecial, baseSpecial, drawStarterSkills, remainingSpecialPoints, randomizeSpecial, starterChoicesOnEnter, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { adjustSpecial, baseSpecial, remainingSpecialPoints, randomizeSpecial, validateStarterPicks } from "../../domain/rules/character/starterBuild.js";
+import { STARTER_SKILLS } from "../../domain/data/kungfu/starterKungfu.js";
 import { defaultSelectablePortraitIdForGender, getHero54Profile, resolvePortraitBodyPreset } from "../../domain/rules/character/hero54Profile.js";
 import { CLASSIC_STARTER_SKILLS } from "../../domain/data/kungfu/classicKungfu.js";
 import StatAllocator from "./StatAllocator.jsx";
+
+const MARTIAL_MODES = [
+  { value: "legacy", label: "旧版·潜能修炼", hint: "花潜能修炼内功、外功与武学境界（现行玩法）" },
+  { value: "v2", label: "新版·六维十一路", hint: "测试中：六维基本功与十一路外功，练什么长什么，武学境界随熟练自动晋阶" },
+];
 import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
 import EntrySteps from "./EntrySteps.jsx";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
 import { readStartBgMode, startBgStyle } from "./startBgMode.js";
+import { preloadOpening } from "./openingAssets.js";
 import {
   applyBodyPreset,
   getPortraitPreset,
@@ -44,6 +51,8 @@ const GENDERS = [
 
 // apiStepDone：本局开头刚走过接通说书人（ApiSetupStep），步骤栏把「说书人」排在线首，前后连成一条线
 export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
+  // 捏人这几分钟里先把开场卷首的两张图和界面分片取好，点「踏入曲措乡」后不黑屏等图
+  useEffect(() => { preloadOpening(); import("./OpeningSequence.jsx").catch(() => null); }, []);
   // 待用主角卡：开始界面入册时若勾了「这张卡当我自己」，卡会存在这里等着。
   // 开局前是唯一能用它的时机——角色一旦创建，再导入就是覆盖了。
   const [pending, setPending] = useState(() => getPendingPlayerCard());
@@ -52,6 +61,8 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
   const [gender, setGender] = useState("男");
   const [customGender, setCustomGender] = useState("");
   const [step, setStep] = useState("identity");
+  // 武学体系二选一（测试期）：旧版＝潜能修炼内外功；新版＝六维十一路、练什么长什么。存进存档，读档沿用
+  const [martialMode, setMartialMode] = useState("legacy");
   const [selectedPortraitId, setSelectedPortraitId] = useState(() => defaultSelectablePortraitIdForGender("男"));
   const [portraitTouched, setPortraitTouched] = useState(false);
   // 手改体貌或从预设库套用也算动过，回头改名字时不能把草稿冲掉。
@@ -64,10 +75,8 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
   // 子组件里，从七维点「上一步」回来就被重置成开，再换立绘会覆盖手写的私密层。
   const [includeIntimate, setIncludeIntimate] = useState(true);
   const [special, setSpecial] = useState(baseSpecial);
-  const [starterChoices, setStarterChoices] = useState([]);
   const [starterSkillId, setStarterSkillId] = useState(null);
   const [starterAuxId, setStarterAuxId] = useState(null);
-  const [rerolls, setRerolls] = useState(3);
   // 单 B「青梅竹马同行」：勾选后同乡神偷开局零门槛随行入队（不占常规 OC 池），可改称呼。
   const [childhoodChecked, setChildhoodChecked] = useState(false);
   const [childhoodName, setChildhoodName] = useState("");
@@ -80,7 +89,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
     const fromCard = useCard && pending ? pending : null;
     clearPendingPlayerCard();
     if (fromCard) {
-      onConfirm({ name: name.trim(), gender: finalGender, fromCard, special: undefined, starterSkillId: undefined, childhood: childhoodPayload(childhoodChecked, childhoodName) });
+      onConfirm({ name: name.trim(), gender: finalGender, fromCard, special: undefined, starterSkillId: undefined, childhood: childhoodPayload(childhoodChecked, childhoodName), martialMode });
       return;
     }
     if (!portraitTouched) {
@@ -107,25 +116,14 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
 
   const continueToSkills = () => {
     if (remainingSpecialPoints(special) !== 0) return;
-    // 首次进入才抽卡；从七维退回再进来保留已抽的牌与主修/辅修（Devin Review #813）。
-    setStarterChoices((current) => starterChoicesOnEnter(current));
+    // 乡野杂学十门全列不再抽卡；从七维退回再进来保留主修/辅修（Devin Review #813）。
     setStep("skills");
-  };
-
-  const rerollSkills = () => {
-    if (rerolls <= 0) return;
-    const oldIds = new Set(starterChoices.map((skill) => skill.id));
-    setStarterChoices(drawStarterSkills(undefined, [...oldIds]));
-    // 只清掉落在被重抽那三张上的选择；正统武学的选择不受重抽影响。
-    setStarterSkillId((id) => (oldIds.has(id) ? null : id));
-    setStarterAuxId((id) => (oldIds.has(id) ? null : id));
-    setRerolls((count) => count - 1);
   };
 
   const heroProfile = getHero54Profile(selectedPortraitId);
 
   const confirmBuild = () => {
-    const offeredIds = [...starterChoices, ...CLASSIC_STARTER_SKILLS].map((skill) => skill.id);
+    const offeredIds = [...STARTER_SKILLS, ...CLASSIC_STARTER_SKILLS].map((skill) => skill.id);
     const verdict = validateStarterPicks({ mainId: starterSkillId, auxId: starterAuxId }, offeredIds);
     if (!verdict.ok) return;
     const portrait = getPortraitPreset(selectedPortraitId);
@@ -144,6 +142,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
       // 存档只记常服路径——lite 与否是显示期偏好，切换开关要对已建角色即时生效（v0.24.18 Review）
       portraitUrl: portraitPresetUrl(portrait, BASE, { lite: false }),
       childhood: childhoodPayload(childhoodChecked, childhoodName),
+      martialMode,
     });
   };
 
@@ -161,6 +160,12 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
     if (next && pending?.name) setName(pending.name);
   };
 
+  const martialModeButtons = MARTIAL_MODES.map((m) => (
+    <button key={m.value} type="button" role="radio" aria-checked={martialMode === m.value}
+      tabIndex={martialMode === m.value ? 0 : -1} onClick={() => setMartialMode(m.value)}>
+      {m.label}
+    </button>
+  ));
   return (
     <div className="character-create-root" data-theme="night">
       <div className="entry-backdrop" data-dim="deep" style={backdropStyle()} />
@@ -207,6 +212,14 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
                 placeholder="最多十二字"
               />
             </label>
+
+            <div className="character-create-field">
+              <span className="entry-label" id="character-create-martial">武学体系</span>
+              <div className="character-create-seg" role="radiogroup" aria-labelledby="character-create-martial">
+                {martialModeButtons}
+              </div>
+              <span className="character-create-hint">{MARTIAL_MODES.find((m) => m.value === martialMode)?.hint}</span>
+            </div>
 
             <div className="character-create-field">
               <span className="entry-label" id="character-create-gender">性别</span>
@@ -305,6 +318,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
             remaining={remainingSpecialPoints(special)}
             onAdjust={(key, delta) => setSpecial((current) => adjustSpecial(current, key, delta))}
             onRandomize={() => setSpecial(randomizeSpecial())}
+            martialV2={martialMode === "v2"}
             onBack={() => setStep("appearance")}
             onContinue={continueToSkills}
           />
@@ -312,14 +326,11 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
 
         {step === "skills" && (
           <StarterSkillCards
-            skills={starterChoices}
             selectedId={starterSkillId}
             auxId={starterAuxId}
             profile={heroProfile}
-            rerolls={rerolls}
             onSelect={setStarterSkillId}
             onSelectAux={setStarterAuxId}
-            onReroll={rerollSkills}
             onBack={() => setStep("stats")}
             onConfirm={confirmBuild}
           />

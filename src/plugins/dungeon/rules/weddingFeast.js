@@ -73,15 +73,10 @@ export function buildWeddingConfig({ id, district, hostLabel = "主家" } = {}) 
 }
 
 // ── 选角（真实 NPC、当时可在场、地点真实可达）──────────────────────────
-// 未成年口径与 streetCrime 同族：显式 minor 标记或称谓文本命中即未成年。
-const MINOR_RE = /童|娃|孩|丫头|稚|少年|少女|小姑娘|小牧|学徒/;
-const textOf = (npc) => [npc?.name, npc?.title, npc?.brief, npc?.desc].filter(Boolean).join(" ");
-export const isMinorNpc = (npc) => npc?.minor === true || MINOR_RE.test(textOf(npc));
-
-// 可婚配（设计稿 §6.3 触发源）：成年为前提；具名主要人物（residentGroup 常驻）
-// 还须显式开「可婚配」标记（marriageable: true），未开标记永不入选新人。
+// 可婚配（设计稿 §6.3 触发源）：具名主要人物（residentGroup 常驻）
+// 须显式开「可婚配」标记（marriageable: true），未开标记永不入选新人。
 export function isMarriageableNpc(npc, { namedMajor = true } = {}) {
-  if (!npc?.name || isMinorNpc(npc)) return false;
+  if (!npc?.name) return false;
   if (namedMajor && npc.marriageable !== true) return false;
   return true;
 }
@@ -95,7 +90,7 @@ const hashOf = (s) => {
 /**
  * 新人配对（确定性，零固定剧本）：候选须全部过 isMarriageableNpc；
  * 同源二途——①关系标记：npc.betrothed 指名对象且双方互指、皆到场可婚；
- * ②同势力互好过线：同 faction 成年男女配对，按 seed 确定性抽签。
+ * ②同势力互好过线：同 faction 男女配对，按 seed 确定性抽签。
  * 取不到合格配对就返回 null（不出这场事），绝不硬凑。
  */
 export function pairWeddingCouple(candidates, seedStr) {
@@ -124,14 +119,14 @@ export function pairWeddingCouple(candidates, seedStr) {
 }
 
 /**
- * 宾客选角：同据点真实存在且当时可在场的 NPC（排除新人与未成年行凶顾虑之外的成年人），
+ * 宾客选角：同据点真实存在且当时可在场的 NPC（排除新人），
  * 按 seed 确定性抽 GUEST_COUNT 名。取到的都是真名真姓——空池就出空席，不造假人。
  */
 export const WEDDING_GUEST_COUNT = 6;
 export function castWeddingGuests(residents, coupleNames, seedStr, count = WEDDING_GUEST_COUNT) {
   const couple = new Set(coupleNames || []);
   // 宾客须为男/女真实人物——雄/雌灵兽家禽不上席（Review 0003）
-  const pool = (residents || []).filter((npc) => npc?.name && !couple.has(npc.name) && !isMinorNpc(npc) && (npc.gender === "男" || npc.gender === "女"));
+  const pool = (residents || []).filter((npc) => npc?.name && !couple.has(npc.name) && (npc.gender === "男" || npc.gender === "女"));
   if (!pool.length) return [];
   const rand = seededRand(hashOf(`wedding|guests|${seedStr}`), "wedding");
   const shuffled = [...pool].sort((a, b) => (a.name < b.name ? -1 : 1));

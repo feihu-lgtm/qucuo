@@ -15,12 +15,13 @@ export default function NpcAvatar({
   className = "",
   onClick,
   title,
+  roomNpc: givenNpc = null, // 不在房间名单里的人（如任务战斗对手）直接传对象，passerArt 才认得到
 }) {
   // 只传名字时，在场npc若挂着身份配像（passerArt，如税吏→tax-clerk）要带上——
   // 否则路人脸在细看卡/对话 gutters 全部漏成单字印章。
   // 快照读取而非 hook 订阅：头像随父级重渲自然刷新，也兼容测试里直接展开组件的用法。
   const state = gameStore.getState();
-  const roomNpc = (state?.room?.npcs || []).find((n) => n?.name === name);
+  const roomNpc = givenNpc || (state?.room?.npcs || []).find((n) => n?.name === name);
   // 登记过变体表的 NPC（目前只元朵朵）按节气/生辰/情境换立绘；未登记名字内部直接回默认。
   const url = src || npcDisplayArtUrl(name, roomNpc, state);
   const [failed, setFailed] = useState(false);

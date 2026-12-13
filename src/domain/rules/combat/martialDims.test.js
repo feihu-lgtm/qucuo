@@ -11,25 +11,25 @@ import { resolveTurn } from "./resolveTurn.js";
 import { buildInitialGameState } from "../../../engine/newGame.js";
 
 describe("martialDims 数据结构", () => {
-  it("六维十二路键位完整且冻结", () => {
+  it("六维十一路键位完整且冻结", () => {
     expect(DIM_KEYS).toEqual(["内功", "眼功", "耳功", "硬功", "软功", "轻功"]);
-    expect(ART_KEYS).toHaveLength(12);
-    expect(ART_KEYS).toContain("暗器投掷");
-    expect(ART_KEYS).toContain("毒术药理");
+    expect(ART_KEYS).toHaveLength(11);
+    expect(ART_KEYS).toContain("暗器");
+    expect(ART_KEYS).toContain("医术");
     const d = createDefaultMartialDims();
     expect(Object.keys(d.dims)).toHaveLength(6);
-    expect(Object.keys(d.arts)).toHaveLength(12);
+    expect(Object.keys(d.arts)).toHaveLength(11);
     expect(d.dims.内功).toBe(DIM_BASELINE);
-    expect(d.arts.拳法).toBe(0);
+    expect(d.arts.拳掌).toBe(0);
   });
 });
 
 describe("旧档平滑迁移", () => {
-  it("无 martialDims 旧档：neigong→内功、waigong→十二路等值，其余五维开局底子", () => {
+  it("无 martialDims 旧档：neigong→内功、waigong→十一路等值，其余五维开局底子", () => {
     const md = migrateMartialDims({ neigong: 40, waigong: 55 });
     expect(md.dims.内功).toBe(40);
     expect(md.arts.剑法).toBe(55);
-    expect(md.arts.毒术药理).toBe(55);
+    expect(md.arts.毒术).toBe(55);
     expect(md.dims.眼功).toBe(DIM_BASELINE);
     expect(md.dims.轻功).toBe(DIM_BASELINE);
   });
@@ -37,7 +37,7 @@ describe("旧档平滑迁移", () => {
     const legacy = { hp: [80, 100], money: 500, equipment: { weapon: "铁剑" } };
     const md = migrateMartialDims(legacy);
     expect(md.dims.内功).toBe(0);
-    expect(md.arts.拳法).toBe(0);
+    expect(md.arts.拳掌).toBe(0);
     const withMd = withMartialDims(legacy);
     expect(withMd.hp).toEqual([80, 100]);
     expect(withMd.money).toBe(500);
@@ -79,7 +79,7 @@ describe("旧档平滑迁移", () => {
     const state = buildInitialGameState(restored, 42);
     expect(hasMartialDims(state.char)).toBe(true);
     expect(state.char.martialDims.dims.内功).toBe(25);
-    expect(state.char.martialDims.arts.掌法).toBe(35);
+    expect(state.char.martialDims.arts.拳掌).toBe(35);
     expect(state.char.hp).toEqual([50, 100]); // 存档血量不被覆盖
   });
 });
@@ -181,7 +181,7 @@ describe("战斗接缝：无 martialDims 旧档行为逐字不变（对照测试
 
 describe("江湖生活接口", () => {
   it("kitchenArtMean 取所练几艺均值，空列表/非法键为 0", () => {
-    const c = { martialDims: { dims: {}, arts: { 剑法: 60, 刀法: 40, 拳法: 0 } } };
+    const c = { martialDims: { dims: {}, arts: { 剑法: 60, 刀法: 40, 拳掌: 0 } } };
     expect(kitchenArtMean(c, ["剑法", "刀法"])).toBe(50);
     expect(kitchenArtMean(c, [])).toBe(0);
     expect(kitchenArtMean(c, ["屠龙"])).toBe(0);

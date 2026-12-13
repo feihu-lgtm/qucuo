@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { compileEmergentItem } from "./compileEmergentItem.js";
 import { compileEmergentSkill } from "./compileEmergentSkill.js";
 import { CATALOG_INDEX } from "../../data/items/catalog.js";
+import { fallbackAccessorySixDim } from "../../data/items/accessoryFields.js";
 
 const warrant = {
   warrantId: "W42_1", factId: "F42_3", op: "GRANT_ITEM",
@@ -48,10 +49,11 @@ describe("compileEmergentItem 天工铸物", () => {
     expect(a.provenance.place).toBe("鱼定村·茶馆");
   });
 
-  it("越界词条物理驳回：不挂载、打 rejectedAffix 标记", () => {
+  it("越界词条物理驳回：不挂载、打 rejectedAffix 标记（饰品只落按品阶的兜底六维）", () => {
     const item = compileEmergentItem(warrant, { name: "越界哨", chosenAffix: "ignoreDefense" });
     expect(item.effect).toBeUndefined();
-    expect(item.sixDim).toBeUndefined();
+    // 饰品必须有字段：越界词条不挂，只补一份按名字与品阶的兜底六维，不超出该档点数
+    expect(item.sixDim).toEqual(fallbackAccessorySixDim("越界哨", item.quality));
     expect(item.rejectedAffix).toBe(true);
   });
 

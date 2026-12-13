@@ -1,0 +1,16 @@
+/* 换据点后建筑/摊位面板自动收起的消失动画：淡出、微微下沉、轻度失焦。
+   时长与 useCloseBuildingOnTravel 的 TRAVEL_CLOSE_MS 对齐。 */
+.mobile-building-root.building-travel-closing {
+  animation: building-travel-close 280ms ease-in forwards;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@keyframes building-travel-close {
+  from { opacity: 1; transform: translateY(0); filter: blur(0); }
+  to { opacity: 0; transform: translateY(12px); filter: blur(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-building-root.building-travel-closing { animation: none; opacity: 0; }
+}

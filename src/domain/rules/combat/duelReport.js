@@ -193,6 +193,11 @@ function soloRound(entry, round, used = new Map()) {
   const heals = tags.map((tag) => Number(result[`hpRestore${tag}`]) > 0
     ? `${result[`name${tag}`] || (tag === "A" ? "你" : "对手")} +@round.result.hpRestore${tag}`
     : "").filter(Boolean);
+  // PR B 战报效果族：看破、卸劲反手只记事实标签（说书人拿档位，不拿数字）
+  const marks = tags.flatMap((tag) => {
+    const name = result[`name${tag}`] || (tag === "A" ? "你" : "对手");
+    return [result[`crit${tag}`] ? `${name} 看破` : "", Number(result[`softCounter${tag}`]) > 0 ? `${name} 卸劲反手` : ""];
+  }).filter(Boolean);
   const contactText = contact
     ? contact
       .replaceAll("{actor}", result.nameA || "你")
@@ -201,7 +206,7 @@ function soloRound(entry, round, used = new Map()) {
       .replaceAll("{targetMove}", entry.npcMove?.name || result.moveNameB || "未明招式")
     : "";
   const sentence = [firstText, connector, contactText, secondText].map(cleanClause).filter(Boolean).join("，")
-    + ([...damage, ...status, ...heals].length ? `（${[...damage, ...status, ...heals].join("，")}）` : "");
+    + ([...damage, ...status, ...heals, ...marks].length ? `（${[...damage, ...status, ...heals, ...marks].join("，")}）` : "");
   return { round, text: resolveDuelReportTemplate(sentence, { round: entry }).text };
 }
 

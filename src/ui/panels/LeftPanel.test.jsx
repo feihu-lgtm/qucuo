@@ -36,7 +36,7 @@ describe("left faces", () => {
     expect(html).toContain("未探明");
     expect(html).not.toContain("鱼定土司");
     expect(html).toContain("舆图·外");
-    expect(html).not.toContain("村图·内");
+    expect(html).not.toContain("据点·内");
     expect(html).not.toContain("角色面板");
     expect(html).not.toContain("此地建筑");
     expect(html).not.toContain("编排");
@@ -55,7 +55,7 @@ describe("left faces", () => {
     expect(html).toContain("角色面板");
     expect(html).toContain("此地建筑");
     expect(html).toContain("art/building/pigeon_coop.webp");
-    expect(html).toContain("村图·内");
+    expect(html).toContain("据点·内");
     expect(html).not.toContain("舆图·外");
     // 合并后只剩两面，没有第三面
     expect(LEFT_FACE_DEFAULTS.faces.length).toBe(2);

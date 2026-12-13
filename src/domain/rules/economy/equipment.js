@@ -1,6 +1,7 @@
 import { random } from "../../../utils/rng.js";
 import { computePassiveBonus } from "../../data/kungfu/qucuoKungfu.js";
 import { itemTierFact } from "../../data/items/tierNames.js";
+import { ensureAccessoryFields } from "../../data/items/accessoryFields.js";
 // 装备与物品系统
 // 三大分类（武器/护甲/饰品）各自不限数量存放在背包里，
 // 但同一时间只有被标记为"已装备"的那些才真正生效，其余是背包存货。
@@ -94,7 +95,8 @@ export function makeItem({ name, category = ITEM_CATEGORY.MISC, quality = "白",
   // 攻防倍率乘在品质基准上（覆盖 statsForQuality 的原始值）
   if (base.atk != null && atkMul != null) out.atk = Math.round(base.atk * atkMul);
   if (base.def != null && defMul != null) out.def = Math.round(base.def * defMul);
-  return out;
+  // 饰品必须有字段：没给六维也没给特效的，按名字与品阶补一份兜底六维（见 accessoryFields.js）
+  return ensureAccessoryFields(out);
 }
 
 // 从背包里筛出某个分类当前"已装备"的物品列表
@@ -179,7 +181,7 @@ export function statsForQuality(category, quality) {
 export function computeEquippedStats(inv) {
   const weapons = getEquipped(inv, ITEM_CATEGORY.WEAPON);
   const armors = getEquipped(inv, ITEM_CATEGORY.ARMOR);
-  const accessories = getEquipped(inv, ITEM_CATEGORY.ACCESSORY);
+  const accessories = getEquipped(inv, ITEM_CATEGORY.ACCESSORY).map(ensureAccessoryFields);
   const allEquipped = [...weapons, ...armors, ...accessories];
 
   const equipEffects = mergeItemEffects(allEquipped);

@@ -27,7 +27,7 @@ export default { quest: {
         completionFlag: ["quest_xs1_pay", "quest_xs1_fight"],
         choices: [
           { flag: "quest_xs1_pay", label: "守戒绕道·垫银了税", resolve: "none", requiresMoney: 30, narration: "你想起陆寒枝「别惹事」的嘱咐，掏出三十两碎银按他们的规矩「完税」，差役掂着银子放行。脚夫老汉抹着汗直念叨：使不得，回山一定让沈司库把钱补给你。" },
-          { flag: "quest_xs1_fight", label: "硬护脚夫·动手赶差", resolve: "combat", combatNpc: { name: "鱼定土司府差役", levelCap: 3 }, preBattle: "山路积雪未化，几名鱼定土司府差役正挥鞭驱赶脚夫、强扣粮袋。你大步跨前拦在驴车前，按刃冷眼直视这群嚣张差役。", aftermath: "差役们被打得抱头鼠窜，鞭子断在雪地里。脚夫们千恩万谢地扶起粮袋，雪山派弟子见状上前抱拳，对你路见不平的胆色颇为赞许。" },
+          { flag: "quest_xs1_fight", label: "硬护脚夫·动手赶差", resolve: "combat", combatNpc: { name: "鱼定土司府差役", levelCap: 1, passerArt: "passer-manor-patrol" }, preBattle: "山路积雪未化，几名鱼定土司府差役正挥鞭驱赶脚夫、强扣粮袋。你大步跨前拦在驴车前，按刃冷眼直视这群嚣张差役。", aftermath: "差役们被打得抱头鼠窜，鞭子断在雪地里。脚夫们千恩万谢地扶起粮袋，雪山派弟子见状上前抱拳，对你路见不平的胆色颇为赞许。" },
         ],
         onReach: {
           items: [{ name: "雪山粮车盐草包", category: "misc", quality: "白", desc: "脚夫骡车上卸下的盐巴草药包，沈既白等着入库的那批。" }],

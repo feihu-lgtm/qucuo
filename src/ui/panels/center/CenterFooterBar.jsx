@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import GroundItemStrip from "../../components/GroundItemStrip.jsx";
 import StreetCrimeCard from "../../components/StreetCrimeCard.jsx";
+import RoadEventBar from "../../components/RoadEventBar.jsx";
 import RendezvousAgendaCard from "../../components/RendezvousAgendaCard.jsx";
+import RendezvousPartingCard from "../../components/RendezvousPartingCard.jsx";
 import IntimateTicketBar from "../../components/IntimateTicketBar.jsx";
 import { Icon } from "../../primitives/index.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import {
-  useSessionUi, setInput, setInputCapsule, setQuestHintsCollapsed,
+  useSessionUi, setInput, setInputCapsule, setQuestHintsCollapsed, setTurnToolsOpen,
 } from "../../../store/sessionUiStore.js";
 import { isQuestChoiceOpen } from "../../../domain/rules/quests/questEngine.js";
 import { partitionPeople } from "../left/peopleRoster.js";
@@ -43,10 +45,16 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
   const companionState = useGameStore(s => s.companionState);
   const narratorName = useGameStore(s => s.narrator?.name) || "旁白";
   const { questPanel, screenHandlers } = handlers;
+  const isMobile = useSessionUi(s => s.isMobile);
+  const turnToolsOpen = useSessionUi(s => s.turnToolsOpen);
+  // 回滚与重来共用调度器的回滚闸：本回合还在生成时两枚一起置灰
+  const rollbackBlocked = Boolean(turn.rollbackBlocked);
 
   // W-INPUT 单框合一：@ 浮层（点 @ 钮或框首敲 @ 唤起）+ 一次性胶囊。
   // visibleNpcs 用 D6 同源口径（partitionPeople.present：内层过滤+随行+留守在此）。
   const [atMenuOpen, setAtMenuOpen] = useState(false);
+  // 绝话（choice.final）点下去之前先确认后果
+  const [pendingFinal, setPendingFinal] = useState(null);
   const atMenuRef = useRef(null);
   const visibleNpcs = partitionPeople({ room, innerRoomName, companionState }).present;
   const groundItems = getGroundItems({ room, innerRoomName });
@@ -91,6 +99,39 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
   const hintsCollapsed = hintsCollapsedSig != null;
   const hintsHaveNew = hintsCollapsed && hintsCollapsedSig !== hintSig;
 
+  // 打坐、回滚、重来：都是「对这一步动手」，桌面并排在发送键右侧，手机收进托盘
+  const turnToolButtons = (
+    <>
+      <button
+        type="button"
+        className="game-meditate-button mobile-touch-target"
+        data-testid="footer-meditate"
+        disabled={loading}
+        onClick={() => handlers.progressionHandlers?.meditate?.()}
+        title="打坐运功：不耗时辰，恢复部分气血"
+        aria-label="打坐运功"
+      >⊙ 打坐</button>
+      <button
+        type="button"
+        className="game-meditate-button mobile-touch-target"
+        data-testid="footer-rollback"
+        disabled={rollbackBlocked}
+        onClick={() => turn.rollbackOneStep?.()}
+        title={rollbackBlocked ? "回滚：等这一步落定后才能用" : "回滚：撤销上一步行动，还原到落子之前"}
+        aria-label="回滚"
+      >↶ 回滚</button>
+      <button
+        type="button"
+        className="game-meditate-button mobile-touch-target"
+        data-testid="footer-reroll"
+        disabled={rollbackBlocked}
+        onClick={() => turn.rerollOneStep?.()}
+        title={rollbackBlocked ? "重来：等这一步落定后才能用" : "重来：撤掉上一步的结果，照原话再走一遍"}
+        aria-label="重来"
+      >↻ 重来</button>
+    </>
+  );
+
   return (
     <>
       {(loading || pendingTalks > 0) && waitSecs > 0 && (
@@ -134,10 +175,13 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         </div>
       )}
 
-      {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length) && (
+      {/* 路遇可行之事：底栏一行，紧贴其他抉择（原在中栏顶上，正文末尾还重印一遍） */}
+      <RoadEventBar onChoose={(label) => turn.act(label)} />
+
+      {availableQuestsHere.some(e => !e.quest.hintOnly && !e.stage.choices?.length && !e.awaitingOpening) && (
         <div className="footer-action-bar">
           <span className="footer-progress-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>此处可推进</span>
-          {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length).map(entry => (
+          {availableQuestsHere.filter(e => !e.quest.hintOnly && !e.stage.choices?.length && !e.awaitingOpening).map(entry => (
             <span
               key={entry.quest.id}
               onClick={() => questPanel.triggerQuestFromPanel(entry)}
@@ -150,10 +194,32 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
         </div>
       )}
 
-      {availableQuestsHere.some(e => e.stage.choices?.length) && (
+      {/* 此间还有的事：一次进门只自动演一段开场，其余的（含搁置后回来的）玩家点了才演 */}
+      {availableQuestsHere.some(e => e.awaitingOpening) && (
+        <div className="footer-action-bar">
+          <span className="footer-progress-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>此间还有的事</span>
+          {availableQuestsHere.filter(e => e.awaitingOpening).map(entry => (
+            <span key={entry.quest.id} className="quest-progress-btn" onClick={() => questPanel.playOpening?.(entry)}>
+              细看「{entry.quest.title}」
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* 绝话确认：这句说出口，这件事就此了结，接不回来——点之前先说清后果 */}
+      {pendingFinal && (
+        <div className="footer-action-bar" role="alertdialog" aria-label="确认了结">
+          <span className="footer-choice-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>{pendingFinal.choice.finalWarning || "这句话说出口，这件事就此了结，往后再也接不回来。"}</span>
+          <span className="quest-choice-btn" onClick={() => { const p = pendingFinal; setPendingFinal(null); questPanel.triggerQuestChoice(p.entry, p.choice); }}>就这么说</span>
+          <span className="quest-choice-btn" onClick={() => setPendingFinal(null)}>再想想</span>
+        </div>
+      )}
+
+      {/* 进门开场还在写的段不亮抉择：先看见屋里的情形，再决定怎么做 */}
+      {availableQuestsHere.some(e => e.stage.choices?.length && !e.awaitingOpening) && (
         <div className="footer-action-bar">
           <span className="footer-choice-tag"><span className="dock-mark" data-mark="major" aria-hidden="true">◆</span>行动抉择</span>
-          {availableQuestsHere.filter(e => e.stage.choices?.length).map(entry => (
+          {availableQuestsHere.filter(e => e.stage.choices?.length && !e.awaitingOpening).map(entry => (
             <span key={entry.quest.id} className="footer-choice-group">
               <span className="footer-choice-title">{entry.quest.title}：</span>
               {entry.stage.choices
@@ -163,7 +229,7 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
                   return (
                     <span
                       key={choice.flag}
-                      onClick={() => questPanel.triggerQuestChoice(entry, choice)}
+                      onClick={() => (choice.final ? setPendingFinal({ entry, choice }) : questPanel.triggerQuestChoice(entry, choice))}
                       title={choice.resolve === "combat" ? "会进入切磋，打赢才算数" : choice.resolve === "talk" ? "会进入对话，说赢才算数" : ""}
                       className="quest-choice-btn"
                     >
@@ -181,9 +247,20 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
       {!duelPending && <StreetCrimeCard onChoose={handlers.duelHandlers?.chooseCrime} />}
       {/* 书信之约见上面后的事务抉择（托付、赠物、同游、切磋、看货） */}
       {!duelPending && <RendezvousAgendaCard onChoose={handlers.duelHandlers?.chooseAgenda} />}
+      {/* 赴约辞行：约好的时候到了，告别或再留一会 */}
+      {!duelPending && <RendezvousPartingCard onChoose={handlers.duelHandlers?.chooseParting} />}
       {!duelPending && <IntimateTicketBar act={turn.act} />}
 
       <GroundItemStrip items={groundItems} onPickUp={screenHandlers.handleCollectGround} />
+
+      {/* 手机：打坐、回滚、重来折进输入框右侧一枚开合钮，点开在输入栏上方铺一行 */}
+      {isMobile && (
+        <div className="footer-turn-tray" id="footer-turn-tray" data-open={turnToolsOpen ? "true" : "false"}>
+          <div className="footer-turn-tray-inner">
+            <div className="footer-turn-tray-row" role="group" aria-label="这一步">{turnToolButtons}</div>
+          </div>
+        </div>
+      )}
 
       <div className="mobile-input-bar footer-input-bar">
         <div className="footer-input-inner">
@@ -260,15 +337,21 @@ export default function CenterFooterBar({ ui, turn, handlers }) {
             onClick={() => turn.onKey.submit?.()}
             aria-label={capsule?.kind === "pigeon" ? "放飞信鸽" : "发送"}
           >{capsule?.kind === "pigeon" ? "放飞" : "发送"}</button>
-        <button
-          type="button"
-          className="game-meditate-button mobile-touch-target"
-          data-testid="footer-meditate"
-          disabled={loading}
-          onClick={() => handlers.progressionHandlers?.meditate?.()}
-          title="打坐运功：不耗时辰，恢复部分气血"
-          aria-label="打坐运功"
-        >⊙ 打坐</button>
+        {isMobile ? (
+          <button
+            type="button"
+            className="game-meditate-button footer-turn-toggle mobile-touch-target"
+            data-testid="footer-turn-toggle"
+            data-open={turnToolsOpen ? "true" : "false"}
+            aria-expanded={turnToolsOpen}
+            aria-controls="footer-turn-tray"
+            aria-label={turnToolsOpen ? "收起打坐、回滚、重来" : "展开打坐、回滚、重来"}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => setTurnToolsOpen(v => !v)}
+          >⊙<span className="footer-turn-chevron" aria-hidden="true" /></button>
+        ) : (
+          <div className="footer-turn-tools" role="group" aria-label="这一步">{turnToolButtons}</div>
+        )}
         </div>
       </div>
     </>

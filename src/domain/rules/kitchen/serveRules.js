@@ -10,6 +10,7 @@ import { dayOfTime } from "../economy/pouch.js";
 import { applyWrite, add, set } from "../state/applyWrite.js";
 import { INITIAL_FAVORABILITY } from "../npc/npcAwareness.js";
 import { makeNamedItem } from "../../data/items/catalog.js";
+import { findNpcObject } from "../npc/npcLookup.js";
 
 // ── W1-C2 ⟦心愿⟧ 提取 ────────────────────────────────────────────────────
 // 说书人在客人说出想吃什么时埋隐藏标记：⟦心愿⟧客人原话⟦/心愿⟧（单行简式 ⟦心愿：…⟧ 兼容）。
@@ -92,6 +93,36 @@ export const SERVE_PAY_BANDS = Object.freeze([
 ]);
 export const serveBandOf = (score) => SERVE_PAY_BANDS.find((b) => score >= b.min) || SERVE_PAY_BANDS[SERVE_PAY_BANDS.length - 1];
 
+// 座上客的口味档案：口味要从此人的档案（likes/fullBio/culinary）推，不能只拿名字——
+// 只传 { name } 时除名厨外人人推不出味型/技法/馋的料，上菜永远吃不到合口分（2026-12-13 实证，史燕 33 分 +0）。
+// 名册本尊打底、房间副本覆盖（副本不抄 likes，本尊有）。
+export function diningProfileOf(state, guest, dish = null) {
+  const canonical = findNpcObject({}, guest);
+  const roomHit = (state?.room?.npcs || []).find((npc) => npc?.name === guest) || null;
+  const npc = roomHit ? { ...canonical, ...roomHit, likes: roomHit.likes || canonical.likes, fullBio: roomHit.fullBio || canonical.fullBio } : canonical;
+  const profile = deriveCulinaryProfile(npc);
+  return { ...profile, cravings: cravedMaterials(npc, dish) };
+}
+
+// 馋的料（西蜀每位客人都有一样 fav）：此人 likes 里点到的料。料名先剥产地前缀再比，
+// 「酥油」对上「酥油糌粑」、「狼曲冷水鱼」剥成「冷水鱼」去比——只认 likes 原文，不猜。
+const ORIGIN_PREFIX_RE = /^(鱼定村|熊山|雪山|大草甸|贡措海|锦官城|黑风寨|雅江|汉源|青衣江|潼川|内江|天都镇|喇嘛庙|宣威|叙府|峨眉|康定|打箭炉|狼曲|鹰曲|熊曲)/;
+function cravedMaterials(npc, dish) {
+  const likes = String(npc?.likes || "");
+  if (!likes || !Array.isArray(dish?.materials)) return [];
+  return dish.materials.filter((m) => {
+    const core = String(m || "").replace(ORIGIN_PREFIX_RE, "");
+    return core.length >= 2 && likes.includes(core);
+  });
+}
+
+// 好感（照西蜀豆花庄 affDeltaFor）：按实评档给底数，味型合口再 +1、点了他馋的料再 +1；只增不扣。
+export function serveFavorOf(band, profile, dish) {
+  const flavorMatch = !!(dish?.flavorId && profile?.flavors?.includes(dish.flavorId));
+  const cravingMatch = !!(profile?.cravings || []).some((c) => (dish?.materials || []).includes(c));
+  return (band?.favor || 0) + (flavorMatch ? 1 : 0) + (cravingMatch ? 1 : 0);
+}
+
 const REFUSE = (text) => ({ pass: false, refuse: text });
 const itemNameOf = (it) => (typeof it === "object" ? it?.name : it);
 
@@ -131,19 +162,20 @@ export function makeStoveServeDestination() {
       }
       // 评分与结付（纯算）
       const settled = lines.map(({ pick, dish, guest, wine }) => {
-        const profile = deriveCulinaryProfile({ name: guest });
+        const profile = diningProfileOf(state, guest, dish);
         const wish = stove.wishes[guest] || null;
         const scored = scoreServeDish({ score: dish.base, techniqueId: dish.techniqueId, flavorId: dish.flavorId, materials: dish.materials }, profile, wish);
         const wineBonus = wine ? 5 : 0;
         const finalScore = Math.min(100, scored.score + wineBonus);
         const band = serveBandOf(finalScore);
+        const favor = serveFavorOf(band, profile, dish);
         payTotal += band.pay;
-        return { pick, dish, guest, wine, scored, finalScore, band, wishHit: scored.wishBonus > 0, wineBonus };
+        return { pick, dish, guest, wine, scored, finalScore, band, favor, wish, wishHit: scored.wishBonus > 0, wineBonus };
       });
       // 落账（全函数式补丁，不覆盖同 tick 其他写入）
       const roundEntries = settled.map((s) => ({
         day, seq: s.dish.seq, guest: s.guest, dish: s.dish.name, score: s.finalScore,
-        band: s.band.label, pay: s.band.pay, favor: s.band.favor,
+        band: s.band.label, pay: s.band.pay, favor: s.favor,
         hits: s.scored.hits, violations: s.scored.violations, wishBonus: s.scored.wishBonus, wine: s.wine?.name || null,
       }));
       const changes = {
@@ -174,8 +206,8 @@ export function makeStoveServeDestination() {
           for (const s of settled) {
             const existing = vt.角色?.[s.guest]?.好感度;
             const write = typeof existing === "number"
-              ? add(["角色", s.guest, "好感度"], s.band.favor)
-              : set(["角色", s.guest, "好感度"], INITIAL_FAVORABILITY + s.band.favor);
+              ? add(["角色", s.guest, "好感度"], s.favor)
+              : set(["角色", s.guest, "好感度"], INITIAL_FAVORABILITY + s.favor);
             vt = applyWrite({ varTree: vt }, write).state.varTree;
           }
           return vt;
@@ -192,9 +224,14 @@ export function makeStoveServeDestination() {
       }
       const logs = settled.map((s) => ({
         t: "stat",
-        text: `  「${s.dish.name}」端给${s.guest} · 实评 ${s.finalScore}（${dishTierName(s.band.label)}）· 收银 ${s.band.pay} 两 · 好感 +${s.band.favor}${s.scored.wishBonus ? ` · 心愿对味+${s.scored.wishBonus}` : ""}${s.wine ? ` · 配${s.wine.name}` : ""}`,
+        text: `  「${s.dish.name}」端给${s.guest} · 实评 ${s.finalScore}（${dishTierName(s.band.label)}）· 收银 ${s.band.pay} 两 · 好感 +${s.favor}${s.scored.wishBonus ? ` · 心愿对味+${s.scored.wishBonus}` : ""}${s.wine ? ` · 配${s.wine.name}` : ""}`,
       }));
-      return { changes, logs, served: settled.map((s) => ({ guest: s.guest, dish: s.dish.name, score: s.finalScore, band: s.band.label, pay: s.band.pay, favor: s.band.favor })) };
+      // served 带够写品尝戏的事实（菜牌、命中、犯忌、心愿、配酒），说书人照此写、不越档
+      return { changes, logs, served: settled.map((s) => ({
+        guest: s.guest, dish: s.dish.name, menuDesc: s.dish.menuDesc || "", by: s.dish.by || "玩家",
+        score: s.finalScore, band: s.band.label, pay: s.band.pay, favor: s.favor,
+        hits: s.scored.hits, violations: s.scored.violations, wish: s.wish || null, wishHit: s.wishHit, wine: s.wine?.name || null,
+      })) };
     },
   };
 }

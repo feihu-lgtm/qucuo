@@ -11,6 +11,7 @@ import {
   GOLDEN_EGG_STATE_KEY, eggAlreadyClaimed, eggGameDay,
 } from "../../domain/rules/npc/goldenEgg.js";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
+import { goldenEggProvenance } from "../../domain/rules/economy/itemProvenance.js";
 
 export const DUODUO_NAME = "元朵朵";
 
@@ -51,6 +52,7 @@ export function settleEggNarrative(state, { prize, quality, narrativeText, openi
   if (!prize?.name || !narrativeText) return null; // 空正文/无奖品——零落账
   const item = makeItemSmart({ name: prize.name, category: prize.category, quality, desc: prize.desc }, makeItem);
   item.goldenEgg = true; // 来历标记，叙事/排查可认
+  item.provenance = goldenEggProvenance(DUODUO_NAME); // 送礼时说书人据此知道它是开金蛋所得
   const signState = openingState || state;
   // 叙事行只有 AI 正文；「已入行囊」是系统账目行（与地宫 loot 账同口径，非正文）。
   const logs = [

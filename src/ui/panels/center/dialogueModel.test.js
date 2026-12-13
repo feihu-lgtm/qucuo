@@ -29,7 +29,9 @@ describe("dialogueModel", () => {
   it("先出现人物句号后由另一人接话时归属到后者", () => {
     const blocks = splitNarrativeParagraphs("你推门走进屋里。才旦合上账册，「周大掌柜前夜盘的底册不对。」", NAMES);
     expect(blocks).toEqual([
-      { kind: "dialogue", speaker: "才旦", text: "你推门走进屋里。才旦合上账册，「周大掌柜前夜盘的底册不对。」" },
+      // 引语前那句「你推门走进屋里。」是旁白，落回正文；头像框只框说话那一截
+      { kind: "prose", text: "你推门走进屋里。" },
+      { kind: "dialogue", speaker: "才旦", text: "才旦合上账册，「周大掌柜前夜盘的底册不对。」" },
     ]);
   });
 
@@ -44,5 +46,23 @@ describe("dialogueModel", () => {
     expect(parseDuelOpponent("与 格桑顿珠 切磋")).toBe("格桑顿珠");
     expect(parseDuelOpponent("与元朵朵切磋")).toBe("元朵朵");
     expect(parseDuelOpponent("普通分隔线")).toBeNull();
+  });
+});
+
+describe("对白框只框说话那一截", () => {
+  it("引语前的整句旁白与引语后的长收尾落回正文", async () => {
+    const { splitNarrativeParagraphs, splitAroundSpeech } = await import("./dialogueModel.js");
+    const line = "风卷残叶。苏宛仰头灌了一大口浊酒，斜睨着你道：「不必疑神疑鬼。」说罢她拍了拍衣摆，拎起葫芦迈入夜色，头也未回。";
+    expect(splitAroundSpeech(line)).toEqual({
+      pre: "风卷残叶。",
+      speech: "苏宛仰头灌了一大口浊酒，斜睨着你道：「不必疑神疑鬼。」",
+      post: "说罢她拍了拍衣摆，拎起葫芦迈入夜色，头也未回。",
+    });
+    const blocks = splitNarrativeParagraphs(line, ["苏宛"]);
+    expect(blocks.map((b) => b.kind)).toEqual(["prose", "dialogue", "prose"]);
+  });
+  it("短收尾留在框里", async () => {
+    const { splitAroundSpeech } = await import("./dialogueModel.js");
+    expect(splitAroundSpeech("苏宛笑道：「好。」她点头。")).toEqual({ pre: "", speech: "苏宛笑道：「好。」她点头。", post: "" });
   });
 });

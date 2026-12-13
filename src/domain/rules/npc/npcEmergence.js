@@ -62,11 +62,30 @@ export function clearRumor(varTree, name) {
 import { getAllResidentNpcNames } from "../../data/npc/residentNpcs.js";
 import { getImportedResidentNames } from "../cards/importedRegistry.js";
 import { COMPANION_SLOTS } from "../companion/companionSlots.js";
+import { NPC_POOL } from "../../data/npc/npcPool.js";
 
 const MAX_NAME_LEN = 8;
 
+let _poolNames = null;
+// 游走池里有名有姓的人（苏宛、李若由、才旦……）有自己的住处与日程，不进驻场名册；
+// 说书人不能借「传闻登场」在别处另造一个同名的人（12 日实测：古墟里冒出一个「年轻游侠苏宛」）。
+function poolNpcNames() {
+  if (!_poolNames) _poolNames = new Set(NPC_POOL.map((npc) => npc?.name).filter(Boolean));
+  return _poolNames;
+}
+
+/** 已有正身的名字：驻场、导入角色卡、游走池。涌现不得冒用，冒用者见 isEmergedImpostor。 */
+export function isReservedNpcName(name) {
+  return getAllResidentNpcNames().has(name) || [...(getImportedResidentNames() || [])].includes(name) || poolNpcNames().has(name);
+}
+
+/** 旧档里涌现出来、却冒用了已有正身名字的人（id 以 emerged_ 打头）：房间重建时清掉。 */
+export function isEmergedImpostor(npc) {
+  return String(npc?.id || "").startsWith("emerged_") && isReservedNpcName(npc?.name);
+}
+
 function exclusionSet({ roomNpcs = [], playerName = "" } = {}) {
-  const set = new Set([...getAllResidentNpcNames(), ...getImportedResidentNames()]);
+  const set = new Set([...getAllResidentNpcNames(), ...getImportedResidentNames(), ...poolNpcNames()]);
   for (const slot of COMPANION_SLOTS) {
     if (slot?.label) set.add(slot.label);
     if (slot?.humanName) set.add(slot.humanName);

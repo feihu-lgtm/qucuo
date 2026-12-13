@@ -5,7 +5,7 @@ import { readMobileColumn, writeMobileColumn } from "../utils/mobileColumn.js";
 import { isMobileViewport } from "../utils/viewport.js";
 
 // 人物栏分组默认：在场展开、在附近/不在此地默认折叠（小狐狸钦定「每次默认折」）
-export const PEOPLE_PANEL_DEFAULTS = { present: true, nearby: false, absent: false };
+export const PEOPLE_PANEL_DEFAULTS = { present: true, following: true, nearby: false, absent: false };
 
 const useSessionUiStore = (selector) => useStore(sessionUiStore, selector);
 
@@ -35,6 +35,8 @@ export const sessionUiStore = createStore(() => ({
   histIdx: -1,
   // 模态/战斗/建筑态（PR-2B）
   forcedDuelNpc: null,
+  // 书信赴约见面待办：[{ rdvId, npcName, forcedEvent }]，由持有 act 的钩子空闲时发主回合「本步已定情节」
+  pendingRdvMeets: [],
   duelingNpc: null,
   // 主栏后台忙碌提示（如元朵朵金鸟开蛋期间「开蛋中」）：字符串即显示，null 不显示（纯界面态）
   mainBusyLabel: null,
@@ -116,6 +118,8 @@ export const sessionUiStore = createStore(() => ({
   })(),
   // 任务介绍条收起时记下当时那几条的签名；null=展开。之后冒出新提示仍保持收起，只在收起条上标「新」
   questHintsCollapsed: lsGet("qucuo_quest_hints_collapsed"),
+  // 手机底栏「打坐·回滚·重来」托盘是否展开；默认收起，开合记在本地
+  turnToolsOpen: lsGet("qucuo_turn_tools_open") === "1",
   mapBig: false,
   mapView: "outer",
   // 不在此地默认收起：曾遇人物会越攒越多，把在场的人挤出视野
@@ -139,6 +143,7 @@ sessionUiStore.subscribe((state, prev) => {
     if (state.questHintsCollapsed == null) { try { globalThis.localStorage?.removeItem("qucuo_quest_hints_collapsed"); } catch { /* ignore */ } }
     else lsSet("qucuo_quest_hints_collapsed", state.questHintsCollapsed);
   }
+  if (state.turnToolsOpen !== prev.turnToolsOpen) lsSet("qucuo_turn_tools_open", state.turnToolsOpen ? "1" : "0");
   if (state.mobileColumn !== prev.mobileColumn) writeMobileColumn(undefined, state.mobileColumn);
   if (state.dialoguePortraitMode !== prev.dialoguePortraitMode) lsSet("qucuo_dialogue_portrait_mode", state.dialoguePortraitMode);
   if (state.annoteMode !== prev.annoteMode) lsSet("qucuo_annote_mode", state.annoteMode);
@@ -200,6 +205,7 @@ export const setInputCapsule = fieldSetter("inputCapsule");
 export const setCmdHistory = fieldSetter("cmdHistory");
 export const setHistIdx = fieldSetter("histIdx");
 export const setForcedDuelNpc = fieldSetter("forcedDuelNpc");
+export const setPendingRdvMeets = fieldSetter("pendingRdvMeets");
 export const setDuelingNpc = fieldSetter("duelingNpc");
 export const setDuelPending = fieldSetter("duelPending");
 export const setPendingQuestBranch = fieldSetter("pendingQuestBranch");
@@ -227,6 +233,7 @@ export const toggleArtTier = () => {
 export const setNsfwOn = fieldSetter("nsfwOn");
 export const setTicketPrompt = fieldSetter("ticketPrompt");
 export const setQuestHintsCollapsed = fieldSetter("questHintsCollapsed");
+export const setTurnToolsOpen = fieldSetter("turnToolsOpen");
 export const setTicketArmed = fieldSetter("ticketArmed");
 export const setGm = fieldSetter("gm");
 export const setIsMobile = fieldSetter("isMobile");

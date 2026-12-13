@@ -44,3 +44,13 @@ describe("review follow-ups: learned effects actually work in combat", () => {
     expect(result.damageToB).toBeGreaterThan(plain.damageToB);
   });
 });
+
+describe("境界只加倍率不加耗气", () => {
+  it("同一门攻招入门到登峰造极耗气不变，倍率逐级上升", () => {
+    const stages = ["入门", "小成", "大成", "圆满", "登峰造极"];
+    const moves = stages.map((stage) => deriveMoveFromSkill({ name: "野球拳", moveType: "攻击", stage }));
+    expect(new Set(moves.map((m) => m.energyCost)).size).toBe(1);
+    expect(moves[0].energyCost).toBe(2);
+    for (let i = 1; i < moves.length; i += 1) expect(moves[i].baseDamageMultiplier).toBeGreaterThan(moves[i - 1].baseDamageMultiplier);
+  });
+});

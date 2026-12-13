@@ -17,6 +17,8 @@ import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { pigeonDelayShichen } from "./logic.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
 import { isInDungeonSession } from "../../domain/rules/npc/dungeonOccupancy.js";
+import { meetForcedEvent, waresOffer } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { PARTING_STATUS, partingForcedEvent, shouldStartParting } from "../../domain/rules/letters/rendezvousParting.js";
 
 export const RENDEZVOUS_TUNE = {
   travelTurns: 24, // 一天后到
@@ -174,6 +176,17 @@ const canAppearNormally = (state, npcName) => !npcGoneForGood(state, npcName) &&
 const playerAt = (state, r) => state.room?.name === r.district
   && (state.innerRoomName || getDistrictAnchor(r.district) || null) === (r.inner || getDistrictAnchor(r.district) || null);
 
+// 见面这一拍的事实标头：赴约·谁｜据点·内层｜事由：货，开价几两（看货）；其他事由按 agenda.text。
+// 正文不在这里写：见面戏走主回合「本步已定情节」（meetForcedEvent），由持有 act 的钩子发起。
+export function rdvMeetHeadline(rdv, item = null, price = null) {
+  const where = placeLabel(rdv);
+  if (!rdv.agenda) return `  ✦ 赴约·${rdv.npcName}｜${where}`;
+  const what = rdv.agenda.kind === "wares" && item
+    ? `${rdv.agenda.label}：${item.name}，开价${price}两`
+    : `${rdv.agenda.label}：${rdv.agenda.text}`;
+  return `  ✦ 赴约·${rdv.npcName}｜${where}｜${what}`;
+}
+
 export function runRendezvous(state, { roomMap = {} } = {}) {
   const list = listOf(state.varTree);
   if (!list.length) return null;
@@ -251,13 +264,18 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
   const repin = (name) => {
     for (const x of list) if (x.shopKey && x.npcName === name && x.status !== "pending") updates.set(x.id, { status: "pending" });
   };
+
   const charmNow = state.char?.special?.魅力 ?? 5;
-  // 见面那一刻：好感写实得数，约里要办的事当面讲明（事务挂 agendaStatus=open，等底部抉择栏表态）
-  const metLine = (r, lead) => {
+  // 见面这一拍：事实标头与好感各一行；带事由的约另挂一条「本步已定情节」待办（meetBeats），
+  // 由 app 层持有 act 的钩子空闲时发一回合主叙事，人设与在场名册走主回合原有上下文。
+  const meetBeats = [];
+  const metLogs = (r) => {
     const delta = systemAffectionDelta(state.varTree || {}, r.npcName, RENDEZVOUS_TUNE.metAffection, { charm: charmNow, time }).delta;
-    const pron = findNpcObject(state, r.npcName)?.gender === "女" ? "她" : "他";
-    const what = r.agenda?.text ? `${pron}约你来，是要${r.agenda.text}，下方抉择栏请你表态。` : "";
-    return { t: "affection", text: `  ✦ ${lead}${delta > 0 ? `好感 +${delta}。` : ""}${what}` };
+    const offer = r.agenda?.kind === "wares" ? waresOffer(r) : null;
+    const lines = [{ t: "sys", text: rdvMeetHeadline(r, offer?.item || null, offer?.price ?? null) }];
+    if (delta > 0) lines.push({ t: "affection", text: `  💗 ${r.npcName} 好感 +${delta}（赴约）` });
+    if (r.agenda) meetBeats.push({ rdvId: r.id, npcName: r.npcName, forcedEvent: meetForcedEvent(state, r) });
+    return lines;
   };
   const metPatch = (r) => (r.agenda ? { agendaStatus: "open" } : {});
   for (const r of list) {
@@ -323,21 +341,34 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
       const early = time < r.arriveAt;
       updates.set(r.id, { status: met ? "met" : "arrived", arrivedAt: time, ...(met ? { metAt: time, ...metPatch(r) } : {}) });
       if (met) affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
-      logs.push(met
-        ? metLine(r, early ? `${r.npcName}提前到了${placeLabel(r)}，正巧与你相见。` : `${r.npcName}如约而至，在${placeLabel(r)}与你相见。`)
-        : { t: "sys", text: early
+      if (met) logs.push(...metLogs(r));
+      else logs.push({ t: "sys", text: early
           ? `  ${r.npcName}提前到了${placeLabel(r)}，已在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。`
           : `  ${r.npcName}已到${placeLabel(r)}，在那里等你${r.agenda?.text ? `（约你来是要${r.agenda.text}）` : ""}。` });
       continue;
     }
     if (r.shopKey) continue;
+    // 辞行中：人一直在，等你点告别或再留；你自己走开，人随之散场（不另报，不是你看见的事）
+    if (r.status === PARTING_STATUS) {
+      if (playerAt(state, r)) { ensurePinned(r); continue; }
+      releaseAt(r);
+      updates.set(r.id, { status: "done", endedAt: time });
+      repin(r.npcName);
+      continue;
+    }
     // 等候期内若跨子夜重刷丢了钉点，自愈补钉
     if ((r.status === "arrived" || r.status === "met") && time < r.leaveAt) ensurePinned(r);
     // arrived 也先判截止：到了截止时刻才踩进约定处，按失约结（落到下方过期分支）
     if (r.status === "arrived" && playerAt(state, r) && time < r.leaveAt) {
       updates.set(r.id, { status: "met", metAt: time, ...metPatch(r) });
       affection.push([r.npcName, RENDEZVOUS_TUNE.metAffection]);
-      logs.push(metLine(r, `${r.npcName}正在${placeLabel(r)}等你，这一约赴上了。`));
+      logs.push(...metLogs(r));
+      continue;
+    }
+    // 约好的这一日到了时候、人还陪在你身边：不一声不吭散场，转入辞行，由说书人写对方委婉开口告别
+    if (time >= r.leaveAt && shouldStartParting(state, r)) {
+      updates.set(r.id, { status: PARTING_STATUS, partingAt: time });
+      meetBeats.push({ rdvId: r.id, npcName: r.npcName, kind: "parting", forcedEvent: partingForcedEvent(state, r) });
       continue;
     }
     if ((r.status === "arrived" || r.status === "met") && time >= r.leaveAt) {
@@ -400,6 +431,7 @@ export function runRendezvous(state, { roomMap = {} } = {}) {
     },
     ...(cacheTouched ? { roomMap: cache } : {}),
     logs,
+    ...(meetBeats.length ? { rdvMeetBeats: meetBeats } : {}),
   };
 }
 

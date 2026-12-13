@@ -193,7 +193,8 @@ export function cookDraftFromIntent(state, text) {
  * 开火预裁：把草稿翻成 cookDish 的入参并试做一遍（纯函数，不落账）。
  * 通过返回 { ok, args, recipeName, place, synergy, base, suTang, diners }；不通过返回 { ok:false, refuse }。
  */
-export function cookFirePlan(state, draft = emptyCookDraft()) {
+// practiceKeys（PR C3）：厨艺前哨判出功法后重算预裁，外功评分与仙品判定随之对齐
+export function cookFirePlan(state, draft = emptyCookDraft(), { practiceKeys = null } = {}) {
   const model = cookPanelModel(state, draft);
   if (!model.filled.length) return { ok: false, refuse: "灶膛烧得正旺，锅里还空着，先下料。" };
   if (!model.canFire) return { ok: false, refuse: `${model.verdict.text}。` };
@@ -210,6 +211,7 @@ export function cookFirePlan(state, draft = emptyCookDraft()) {
   const args = {
     materials: [...model.filled], techniqueId: model.techniqueId, cookware: pot, flavorId: model.flavorId,
     district, inner, use: "store", by: "玩家", ...(camp ? { cookwareId: pot?.id } : {}),
+    ...(practiceKeys ? { practiceKeys } : {}),
   };
   // 野炊开火走 campCookDish：只认能野炊的锅、不记据点流水、野炊加分落在底分上
   // 正式灶台试裁带入当前库房，plan.args 不固化快照，结算时按最新库房重裁

@@ -21,6 +21,7 @@ import { slainNames } from "../combat/lethal.js";
 import { parseQuestPlace, questPlaceDistrict } from "../quests/questPlace.js";
 import { questVisitorsOf } from "../quests/questVisitors.js";
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
+import { isEmergedImpostor } from "./npcEmergence.js";
 
 // 已入队的驻场人不再重复注入房间：companionCandidate（雪豹）、OC 驻场（homeDistrict 出身，
 // 如元朵朵）、与 OC 同名的驻场条目（姬无双/樊未离——数据里同一人被收编后驻场壳也要撤）都算。
@@ -161,7 +162,7 @@ export const residentNpcRule = {
     const visitingElsewhere = new Set(questVisitors.filter((v) => v.district !== room.name).map((v) => v.name));
     const visitingHere = new Set(questVisitors.filter((v) => v.district === room.name).map((v) => v.name));
     const staleNames = new Set((room.npcs || [])
-      .filter((npc) => (npc.questVisitor && !visitingHere.has(npc.name)) || (!npc.questVisitor && visitingElsewhere.has(npc.name)) || occupiedNames.has(npc.name) || (!npc.imported && (RELOCATED_RESIDENTS[npc.name] === room.name || goneResidentNames.has(npc.name) || recruitedInRoom.has(npc.name))))
+      .filter((npc) => isEmergedImpostor(npc) || (npc.questVisitor && !visitingHere.has(npc.name)) || (!npc.questVisitor && visitingElsewhere.has(npc.name)) || occupiedNames.has(npc.name) || (!npc.imported && (RELOCATED_RESIDENTS[npc.name] === room.name || goneResidentNames.has(npc.name) || recruitedInRoom.has(npc.name))))
       .map((npc) => npc.name));
     const toRoomNpcWithCombat = (poolNpc) => buildRoomNpcWithCombat(poolNpc, {
       existingNpc: existingByName.get(poolNpc.name),

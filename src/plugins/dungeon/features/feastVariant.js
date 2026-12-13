@@ -3,6 +3,7 @@
 // settle 重验闸后落账；AI 只写叙事，失败/空输出零状态变化。
 // 武解与比武招亲擂台不另写战斗——跑 gauntlet 车轮战引擎，见 feastGauntlet.js。
 
+import { withBattlePractice } from "../../../domain/rules/combat/lifePractice.js";
 import {
   buildVariantConfig, variantRiteBlock, playerAtVariant, VARIANT_LABELS,
 } from "../rules/feastVariants.js";
@@ -254,7 +255,7 @@ export function settleClimaxFight(state, { id } = {}) {
     ...feastBattleFactLines(fight),
     ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
-  return { changes, facts };
+  return withBattlePractice({ changes, facts }, state, fight.battleLog, outcome); // PR D1 战斗收尾练功
 }
 
 // ── 比武招亲擂台（接 gauntlet 2v2 车轮战，赢才落 cast.gauntletWon）──────
@@ -310,7 +311,7 @@ export function settleBiwuChallenge(state, { id } = {}) {
     ...feastBattleFactLines(fight),
     ...customsSeedFacts(packForCast(cur.cast), cur.cast?.kind),
   ].join("\n");
-  return { changes, facts };
+  return withBattlePractice({ changes, facts }, state, fight.battleLog, outcome); // PR D1 战斗收尾练功
 }
 
 // ── 事实查询 ─────────────────────────────────────────────────────────

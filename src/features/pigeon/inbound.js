@@ -53,6 +53,12 @@ const 世界信箱 = (previous) => previous?.世界 || {};
 // 玩家一离开他们就蒸发，来信查无此人，按设计不写信）；名册 OC 冒险者游走时虽带日抛标记，
 // 但身份是永久的（ocAdventurer），照常能写；不在场的合成龙套只剩 {name} 裸壳，一并滤掉。
 // 好感越高权重越大。
+// 此人眼下就在你所在的据点（本据点在场名单里）：有话当面说，不放飞鸽。
+// 12 日存档实测：荆棘与你同在鱼定村村口，却飞鸽来信约你「明日在村口」相见。
+export function isHereWithYou(state, name) {
+  return (state?.room?.npcs || []).some((npc) => npc?.name === name);
+}
+
 export function pickLetterSender(state, rng = Math.random) {
   const known = state.varTree?.世界?.已认识人物 || [];
   const inbox = state.varTree?.世界?.来信箱 || [];
@@ -60,6 +66,7 @@ export function pickLetterSender(state, rng = Math.random) {
     .map((name) => ({ name, npc: findNpcObject(state, name, importedRegistry), aff: Number(state.varTree?.角色?.[name]?.好感度) || 0 }))
     .filter(({ name, npc }) => !npc.beast
       && !isTravelingWithYou(state.companionState, name) // 随你同行的人就在身边，不写信
+      && !isHereWithYou(state, name) // 同在一个据点的人，也不写信
       && (npc.randomPasser == null || npc.ocAdventurer)
       && Object.keys(npc).length > 1
       && !inbox.some((letter) => letter.npcName === name && state.time - letter.turn < LETTER_TUNE.senderCooldown));
@@ -128,7 +135,8 @@ export function queueInboundLetter(state, rng = Math.random) {
   if ((世界.来信待发 || []).length) return null; // 一封信路上时不再发第二封
   const day = dayOf(state.time);
   // 随你同行的人就在身边：无论什么事由都当面说，不飞鸽
-  const reasons = collectLetterReasons(state).filter((r) => !isTravelingWithYou(state.companionState, r.npcName));
+  // 同在一个据点的人也当面说（见 isHereWithYou）
+  const reasons = collectLetterReasons(state).filter((r) => !isTravelingWithYou(state.companionState, r.npcName) && !isHereWithYou(state, r.npcName));
   let [reasoned] = pickLetters(reasons, { varTree: state.varTree, day });
   if (reasoned) {
     const { delay, loc } = pigeonDelayShichen(state, reasoned.npcName);

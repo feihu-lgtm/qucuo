@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { orderedProviders, providerSwitchPatch } from "./settings/apiKit.js";
+import { orderedProviders } from "./settings/apiKit.js";
+import { switchMainProvider } from "../../content/apiMemory.js";
 import { DEFAULT_VERTEX_MODEL } from "../../content/apiModel.js";
 import { FieldLabel } from "../primitives/index.js";
 import { Button } from "../primitives/index.js";
@@ -34,7 +35,7 @@ export function ApiSettingsGroup({ title, expanded, onToggle, children, badge = 
 }
 
 export default function ApiProviderSettings({
-  cfg, patch, providers, isDefaultEndpoint, migrateProvider, providerApiType,
+  cfg, patch, providers, migrateProvider, providerApiType,
   importCredential, hasCredential,
 }) {
   const [status, setStatus] = useState("");
@@ -44,11 +45,13 @@ export default function ApiProviderSettings({
   const vertexModel = cfg.vertexModel ?? DEFAULT_VERTEX_MODEL;
   const preset = VERTEX_MODELS.some(([id]) => id === vertexModel) ? vertexModel : "";
 
+  // 换服务商：当前这家的 Key、地址、模型整份存起来，取出目标那家自己的一份；从没配过的那家
+  // Key 留空、地址取默认、模型不在它清单里就取清单第一项（设置页与开局同一行为）。
   function selectProvider(providerId) {
     const selected = providers[providerId];
-    const endpoint = !cfg.endpoint || isDefaultEndpoint(cfg.endpoint) ? selected.endpoint : cfg.endpoint;
-    // 换服务商顺带换模型：旧模型名不在新服务商清单里就取清单第一项（设置页与开局同一行为）
-    patch({ provider: providerId, apiType: providerApiType(providerId), endpoint, ...providerSwitchPatch(cfg, providerId) });
+    patch(switchMainProvider(migrateProvider(cfg), providerId, {
+      endpoint: selected.endpoint, models: selected.models || [], apiType: providerApiType(providerId),
+    }));
   }
 
   async function importFile(event) {

@@ -278,6 +278,8 @@ export function classifyUseItem(state, itemObjOrName, actionText = "") {
   // 真饰品（旧护身符/虎乳牙/红线等带 sixDim 或 effect）仍为 wield。
   if (item.category === "weapon" || item.category === "armor") return "wield";
   if (item.category === "accessory") {
+    // 饰品如今都带字段（赌石邀帖也有），不能再靠「有没有加成」区分信物：明说出示/亮出就走出示
+    if (showOnly) return "present";
     // Review 四轮修：加成判定实例与图鉴双源——buildShopInventory 会丢实例加成
     // （离堆水则牌等），图鉴有词条即真饰品；无任何加成（含图鉴）的纸面名目
     // （帖/牌/书信/印/钥/令等）才是凭帖信物走出示。黑风寨木牌图鉴带 sixDim，

@@ -37,6 +37,23 @@ describe("WO-16H-H1 判官铁律块（roadmap 精确关键句）", () => {
     expect(block).toContain("emergedNpc：玩家明确在找的传闻人物");
   });
 
+  it("intimateScene 只在放行亲密回合进 SEAL 契约；日常与拒止回合一字不变", () => {
+    expect(block).not.toContain('"intimateScene"');
+    const declined = buildJudgeRuleBlock({
+      judgeVerdict: { ...verdict, intimateCtxNpc: "元朵朵", intimateCtxDeclined: true },
+      playerName: "少侠",
+    });
+    expect(declined).not.toContain('"intimateScene"');
+    const passed = buildJudgeRuleBlock({
+      judgeVerdict: { ...verdict, intimateCtxNpc: "元朵朵", intimateCtxMaxLevel: "caress" },
+      playerName: "少侠",
+    });
+    expect(passed).toContain('"intimateScene":{"stage":"warmup / foreplay / early / mid_late / climax / afterglow 六选一"');
+    expect(passed).toContain('"posture":"不超过 20 字，双方此刻的姿势与相对位置"');
+    expect(passed).toContain('"attire":"不超过 20 字，双方此刻衣着解到哪一步"');
+    expect(passed).toContain('"freezeFrame":"不超过 30 字，本拍最后停住的那个可见动作"');
+  });
+
   it("WO-22B spontaneousPact 期限下限写进 prompt", () => {
     const withPact = buildJudgeRuleBlock({ judgeVerdict: { ...verdict, allowSpontaneousPact: true }, playerName: "少侠" });
     expect(withPact).toContain("至少 4 小时");

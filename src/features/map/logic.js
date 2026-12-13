@@ -1,6 +1,7 @@
+import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { tryInnerMove } from "../../domain/rules/map/innerMove.js";
 import { makeItem, QUALITY } from "../../domain/rules/economy/equipment.js";
-import { getInnerRoom, hasInnerMap } from "../../domain/rules/map/innerMap.js";
+import { getDistrictAnchor, getInnerRoom, hasInnerMap } from "../../domain/rules/map/innerMap.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { detectNewFaces, markAsSeen, updateLastSeen } from "../../domain/rules/npc/npcAwareness.js";
 import { ensureNpcCombatData } from "../../domain/rules/npc/npcGeneration.js";
@@ -128,7 +129,7 @@ export function innerMove(state, dirOrRoom) {
   // 写法与外层到达一致：玩家原话 + 系统给出的到达事实（地名、描写、四周、远处）。
   const arrivalFact = [`来到${state.room.name}·${decision.innerDest}。`,
     ...decision.arrivalLines.map((line) => String(line.text || "").trim()).filter(Boolean)].join(" ");
-  return {
+  return withPractice({
     changes: {
       innerRoomName: decision.innerDest,
       time: state.time + 1,
@@ -153,7 +154,7 @@ export function innerMove(state, dirOrRoom) {
       ...decision.arrivalLines,
       ...decision.newFaces.map((name) => ({ t: "sys", text: `  ※ 新人物出现 ${name}（点击可细看其人）` })),
     ],
-  };
+  }, state, "行路");
 }
 
 function makeGameItem(spec) {
@@ -206,9 +207,11 @@ export function outerArrival(state, { direction, destName, roomMap, squares, com
   const square = readArrivalSquare(squares?.[destName], day);
   const arrivalDesc = square.desc || destNode.desc;
   const gridNpcs = [...(cached.npcs || [])];
+  // 起灶赴约闭环：到达据点标题拼当前内层房名（落点就是锚点房），玩家一眼知道自己站在哪间房里
+  const anchor = hasInnerMap(destName) ? getDistrictAnchor(destName) : null;
   const logs = [
     { t: "room", text: "" },
-    { t: "room", text: `    ${destName}` },
+    { t: "room", text: `    ${destName}${anchor ? `·${anchor}` : ""}` },
     { t: "room", text: "" },
     { t: "desc", text: `  ${arrivalDesc}` },
   ];

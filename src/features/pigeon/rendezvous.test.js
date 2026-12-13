@@ -157,8 +157,12 @@ describe("书信约会", () => {
     state = apply(state, met);
     expect(state.varTree.世界.约会[0].status).toBe("met");
     expect(state.varTree.角色.鱼丽.好感度).toBeGreaterThan(40);
-    expect(met.logs[0].text).toContain("赴上了");
+    expect(met.logs[0].text).toContain("✦ 赴约·鱼丽｜雅江·熊猫谷");
+    // 等满一日、人还陪着：先转辞行（委婉告别，等你回话），你走开才散场
     state = { ...state, time: 148 };
+    state = apply(state, runRendezvous(state, { roomMap: state.roomCache }));
+    expect(state.varTree.世界.约会[0].status).toBe("parting");
+    state = { ...state, time: 149, innerRoomName: null };
     const done = runRendezvous(state, { roomMap: state.roomCache });
     state = apply(state, done);
     expect(state.varTree.世界.约会[0].status).toBe("done");

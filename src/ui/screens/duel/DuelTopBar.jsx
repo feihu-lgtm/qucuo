@@ -25,7 +25,7 @@ export default function DuelTopBar({ npc, playerHp, playerEnergy, npcHp, npcEner
       <div style={{ ...styles.sideInfo, textAlign: "right" }}>
         {/* 对手立绘落像：npcArtUrl 按名查登记表，缺图降级单字印章——与人物卡同口径 */}
         <div style={styles.name(THEME_VARS)} className="duel-name-flex">
-          {npc.name}<NpcAvatar name={npc.name} size="sm" />
+          {npc.name}<NpcAvatar name={npc.name} roomNpc={npc} size="sm" />
         </div>
         <HpBar pct={npcHpPct} color="var(--red-soft)" />
         <div style={styles.hpText}>{npcHp[0]}/{npcHp[1]}</div>

@@ -1,6 +1,7 @@
 import "../../rules/content/loadDefaultContent.js";
 import { getContent } from "../../rules/content/registry.js";
 import { ITEM_CATEGORY, statsForQuality, priceForQuality } from "../../rules/economy/equipment.js";
+import { ensureAccessoryFields } from "./accessoryFields.js";
 // ============================================================================
 // 曲措乡·百物录 —— 具名物品库（catalog）
 // ============================================================================
@@ -178,7 +179,7 @@ export const RECIPE_GOODS_ZHONGYUAN = getContent("itemGroup", "RECIPE_GOODS_ZHON
 export const RECIPE_GOODS = [...RECIPE_GOODS_1, ...RECIPE_GOODS_2, ...RECIPE_GOODS_ZHONGYUAN];
 // SMITHY-2 十八铁匠铺货架、锻材与试刀兵刃
 const SMITHY_GOODS = getContent("itemGroup", "SMITHY_GOODS").map(id => getContent("item", id));
-// SMITHY 进阶：108 把十二路外功专属兵器（与 SMITHY_GOODS 重名的试刀兵刃不重复收）
+// SMITHY 进阶：108 把十一路外功专属兵器（与 SMITHY_GOODS 重名的试刀兵刃不重复收）
 const SMITHY_WEAPONS = getContent("itemGroup", "SMITHY_WEAPONS").map(id => getContent("item", id));
 
 // ============================================================================
@@ -288,7 +289,7 @@ export const CATALOG = [
   ...CELLAR_WINE_GOODS,        // COOK-7A 溪边酒窖十八成品酒+酸败酒
   ...RECIPE_GOODS,             // PR-4A 19 道可学名菜与对应食谱配方
   ...SMITHY_GOODS,             // SMITHY-2 十八铁匠铺一地一绝货架、独门锻材与试刀兵刃
-  ...SMITHY_WEAPONS,           // SMITHY 进阶 108 把十二路外功专属兵器
+  ...SMITHY_WEAPONS,           // SMITHY 进阶 108 把十一路外功专属兵器
 ];
 
 // name → 条目，供"按名取物"（任务发放具名物品、商店铺货、AI 引用时反查数值）
@@ -324,13 +325,13 @@ function isEmptyDict(v) {
 export function backfillItemFromCatalog(item) {
   if (!item || typeof item !== "object" || !item.name) return item;
   // noCatalog 盾：判官条件券新铸的拾取物按 warrant 锁定数值出生，撞图鉴名也不补
-  if (item.noCatalog) return item;
+  if (item.noCatalog) return ensureAccessoryFields(item);
   const entry = CATALOG_INDEX[item.name];
-  if (!entry) return item;
+  if (!entry) return ensureAccessoryFields(item);
   const patch = {};
   if (entry.sixDim && isEmptyDict(item.sixDim)) patch.sixDim = { ...entry.sixDim };
   if (entry.effect && isEmptyDict(item.effect)) patch.effect = { ...entry.effect };
-  return Object.keys(patch).length ? { ...item, ...patch } : item;
+  return ensureAccessoryFields(Object.keys(patch).length ? { ...item, ...patch } : item);
 }
 
 // 供读档时整袋子过一遍（老存档恢复 + 手动读档两处入口都要调，见 MudRPG.jsx）。

@@ -25,7 +25,9 @@ import {
 } from "../../domain/rules/livingWorld/streetCrime.js";
 import { setActivePersuasion, setInputCapsule } from "../../store/sessionUiStore.js";
 import { narrateCrimeInBackground } from "./crimeNarration.js";
-import { completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { narrateBeat } from "./narrativeBeat.js";
+import { agendaButtons, agendaScene, completeSparAgenda, settleAgenda, sparAgendaStillOpen } from "../../domain/rules/letters/rendezvousAgenda.js";
+import { FAREWELL, LINGER_OPTIONS, settleParting } from "../../domain/rules/letters/rendezvousParting.js";
 import { flushAfterDuel } from "./postDuelQueue.js";
 
 export function consumeDuelRequest(result, {
@@ -298,12 +300,12 @@ export function useDuel({
       for (const entry of orderedLogs) {
         if (entry?.lootSlot) { entry.fillKey = key; entry.fillSlot = DUEL_LOOT_SLOT; }
       }
-      applyResult(featureCtx(), { ...result, logs: [] });
+      // 与通用结算同一条通路落账：战报 → 结算账卡（历练 +N）→ 化入修为（potAt 压在【战果】行前）→ 【战果】
+      applyResult(featureCtx(), { ...result, logs: orderedLogs, potAt: orderedLogs.length - 1 });
       try {
         const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
         maybeGrantEpithets(rosterBefore, rosterAfter);
       } catch { /* 赐号链路异常绝不阻塞结算 */ }
-      addLog(orderedLogs);
       // BATTLE-2 时序锁：抬头 < 回合 < 结局 < 战果 < 结算 < 恶行收尾——收尾压在战报日志之后
       const crimeNow = finishedNpc.crimeId ? activeCrimeById(gameStore.getState(), finishedNpc.crimeId) : null;
       if (crimeNow) {
@@ -450,23 +452,61 @@ export function useDuel({
     }
   }, { feature: "crime.choose" }), [handleNpcDuel, apiCfg, addLog, captureUndo, duelPending]);
 
-  // 书信之约见面后的事务表态：结算全在规则层，切磋应下另开一场点到为止的切磋
-  const chooseAgenda = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
+  // 书信之约见面后的事务表态：结算全在规则层（settleAgenda 一本账），底栏抉择条 via="button"、
+  // NPC 交易叠加 via="trade" 走同一个入口。切磋应下另开一场点到为止的切磋；其余表态走公共叙事先行
+  // 通道 narrateBeat：预裁 → 主回合「本步已定情节」写戏 → 按最新现场重裁 → 成功才落账，AI 失败零落账。
+  const chooseAgenda = useCallback((rdvId, choice, via = "button") => applyResult(featureCtx(), () => {
     // 开打确认框开着时不接事务条（条本身也已收起）：推辞要先在确认框里点「算了」
     if (duelPending) return;
-    const res = settleAgenda(gameStore.getState(), rdvId, choice);
-    if (!res) return;
-    const { sparNpc, sparAgendaId, ...rest } = res;
-    // 回滚点钉在表态之前；只出日志的（钱不够）不动回滚点。切磋的开打路径不再另捕
-    if (sparNpc || (rest.changes && Object.keys(rest.changes).length)) captureUndo();
-    applyResult(featureCtx(), rest, { feature: "rendezvous.agenda" });
-    if (sparNpc) handleNpcDuel(sparNpc, { autoProceedAfterLook: true, skipCaptureUndo: true, agendaId: sparAgendaId });
-  }, { feature: "rendezvous.agenda" }), [handleNpcDuel, captureUndo, duelPending]);
+    const scene = agendaScene(gameStore.getState());
+    const first = settleAgenda(gameStore.getState(), rdvId, choice, { via });
+    if (!scene || !first) return;
+    if (first.sparNpc) {
+      const { sparNpc, sparAgendaId, narrationPrompt: _np, ...rest } = first;
+      // 切磋的开打路径不再另捕回滚点
+      captureUndo();
+      applyResult(featureCtx(), rest, { feature: "rendezvous.agenda" });
+      handleNpcDuel(sparNpc, { autoProceedAfterLook: true, skipCaptureUndo: true, agendaId: sparAgendaId });
+      return;
+    }
+    const npcName = scene.rdv.npcName;
+    const cmd = agendaButtons(scene).find((b) => b.key === choice)?.label || "表态";
+    narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => {
+        const res = settleAgenda(gameStore.getState(), rdvId, choice, { via });
+        if (!res || res.sparNpc) return { changes: {}, logs: [] };
+        return res;
+      },
+      narrate: (pre) => act(`${cmd} ${npcName}`, [], { forcedEvent: pre.narrationPrompt, forcedEventNpc: npcName, keepUndo: true }),
+      failText: `  这一拍没能写成，${npcName}那件事仍等你表态。`,
+      notYetText: "  这件事眼下办不成——人不在约定处，或已经了结。",
+    });
+  }, { feature: "rendezvous.agenda" }), [act, addLog, handleNpcDuel, captureUndo, duelPending]);
+
+  // 赴约辞行的表态：告别 / 再留一会（选时长）。与事务表态同走叙事先行通道 narrateBeat：
+  // 预裁 → 主回合写这一拍 → 按最新现场重裁 → 成功才落账；AI 失败零落账，辞行条仍在。
+  const chooseParting = useCallback((rdvId, choice) => applyResult(featureCtx(), () => {
+    if (duelPending) return;
+    const first = settleParting(gameStore.getState(), rdvId, choice);
+    if (!first) return;
+    const npcName = gameStore.getState().varTree?.世界?.约会?.find((r) => r.id === rdvId)?.npcName || "对方";
+    const cmd = choice === FAREWELL ? `与${npcName}告别` : `留${npcName}再待${LINGER_OPTIONS.find((o) => o.key === choice)?.label || "一会儿"}`;
+    narrateBeat({
+      addLog,
+      captureUndo,
+      adjudicate: () => settleParting(gameStore.getState(), rdvId, choice) || { changes: {}, logs: [] },
+      narrate: (pre) => act(cmd, [], { forcedEvent: pre.narrationPrompt, forcedEventNpc: npcName, keepUndo: true }),
+      failText: `  这一拍没能写成，${npcName}还在等你回话。`,
+      notYetText: "  人已经不在约定处，或这一约已经散了。",
+    });
+  }, { feature: "rendezvous.parting" }), [act, addLog, captureUndo, duelPending]);
 
   const resetDuel = useCallback(() => applyResult(featureCtx(), () => {
     setDuelingNpc(null);
     setPendingQuestBranch(null);
   }, { feature: "duel.reset" }), [setDuelingNpc, setPendingQuestBranch]);
 
-  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime, chooseAgenda };
+  return { handleNpcDuel, confirmDuel, cancelDuel, duelFinishHandler, resetDuel, chooseCrime, chooseAgenda, chooseParting };
 }

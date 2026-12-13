@@ -12,6 +12,8 @@ import { FIXED_OC_BY_ID } from "../../domain/data/adventurers/adventurersIP.js";
 import { OVERLAY, closeOverlay } from "../../store/uiStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { migrateMartialDims } from "../../domain/rules/combat/martialDims.js";
+import { martialV2On, hpCapOf, setMartialV2, MARTIAL_V2_FLAG } from "../../domain/rules/combat/martialScale.js";
+import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 export function useCardImportHandlers({
   setVarTree, schedulerRef,
@@ -53,7 +55,13 @@ export function useCardImportHandlers({
       }
       if (Number.isFinite(player.neigong)) next.neigong = player.neigong;
       if (Number.isFinite(player.waigong)) next.waigong = player.waigong;
-      const maxHp = hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
+      // 新版武学体系：卡片改写了修为或七维，按角色卡口径重迁移十七功，派生七维与内外功摘要随之同步
+      const v2Rewrite = martialV2On() && (player.special || Number.isFinite(player.neigong) || Number.isFinite(player.waigong));
+      if (v2Rewrite) {
+        delete next.martialDims;
+        Object.assign(next, ensureMartialV2(next, { skills: player.skills, fromCard: true, varTree: gameStore.getState().varTree }).char);
+      }
+      const maxHp = v2Rewrite ? hpCapOf(next.martialDims) : hpFromNeigong(next.neigong ?? 5, next.special?.体魄 ?? 5);
       const curRatio = (c.hp?.[1] ? c.hp[0] / c.hp[1] : 1);
       next.hp = [Math.max(1, Math.round(maxHp * curRatio)), maxHp];
       return next;
@@ -76,7 +84,14 @@ export function useCardImportHandlers({
     if (n) addLog([{ t: "sys", text: `  ${n} 条地理与规矩已入册，提到时自会浮现。` }]);
   }, { feature: "cards.importWorld" }), [addLog]);
 
-  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood, heroOrigin = null }) => applyResult(featureCtx(), () => {
+  const handleCreateCharacter = ({ name, gender, fromCard, special, starterSkillId, starterAuxSkillId, starterCarry, bodyProfile, portraitUrl, childhood, heroOrigin = null, martialMode = "legacy" }) => applyResult(featureCtx(), () => {
+    // 武学体系二选一（测试期）：先定开关再建角，新版在 flags 落旗，存档与读档据此沿用
+    const v2Mode = martialMode === "v2";
+    setMartialV2(v2Mode);
+    setFlags((prev) => {
+      const rest = (prev || []).filter((f) => f !== MARTIAL_V2_FLAG);
+      return v2Mode ? [...rest, MARTIAL_V2_FLAG] : rest;
+    });
     // v0.24.22：主修 + 可选辅修；正统通用武学与乡野杂学同走 findStarterSkill，查不到的 id 不落档。
     const starterEntries = fromCard ? [] : starterSkillEntries({ mainId: starterSkillId, auxId: starterAuxSkillId });
     const initialSkills = starterEntries.length && starterEntries[0].id === starterSkillId ? starterEntries : null;
@@ -95,12 +110,20 @@ export function useCardImportHandlers({
           // MARTIAL-1：内外功被卡片覆盖后，预设迁移来的 martialDims 已 stale——
           // 丢弃后按卡片修为重迁移（底子快照=卡片值，不白送也不欠账）。
           delete next.martialDims;
-          next.martialDims = migrateMartialDims(next);
+          if (martialV2On()) {
+            // 低修为卡（内外功都不高于 20）走起跑线，其余按老档口径迁移；skills 取卡上自带的武学
+            Object.assign(next, ensureMartialV2(next, { skills: fromCard.skills, fromCard: true, varTree: gameStore.getState().varTree }).char);
+            next.hp = [hpCapOf(next.martialDims), hpCapOf(next.martialDims)];
+          } else next.martialDims = migrateMartialDims(next);
         } else if (special && initialSkills) {
           next.special = { ...special };
           if (bodyProfile) next.bodyProfile = { ...(c.bodyProfile || {}), ...bodyProfile };
           // 当前气血按含内功被动（如太极吐纳功 +12）的有效上限补满，hp[1] 只记基础上限（Devin Review #813）。
-          next.hp = starterHp(hpFromNeigong(next.neigong ?? 5, special.体魄), initialSkills);
+          if (martialV2On()) {
+            delete next.martialDims;
+            Object.assign(next, ensureMartialV2(next, { skills: initialSkills, isNew: true }).char);
+            next.hp = starterHp(hpCapOf(next.martialDims), initialSkills);
+          } else next.hp = starterHp(hpFromNeigong(next.neigong ?? 5, special.体魄), initialSkills);
           next.moveset = deriveMovesetFromSkills(initialSkills);
         }
         // 新角色自带头像标识：开局选的立绘记在本存档里，不去动别的存档共用的头像偏好。

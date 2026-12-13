@@ -1,3 +1,4 @@
+import { potWord } from "../../../store/martialView.js";
 import React from "react";
 import { Overlay, Header } from "./common.jsx";
 import { useSessionUi } from "../../../store/sessionUiStore.js";
@@ -26,7 +27,7 @@ export default function XueyaoBedScreen({ building, char, onClose, inline, xueya
             {solo.weak
               ? `当前内功 ${solo.neigong} 级 · 体魄 ${solo.tibu}——强卧恐受寒毒反噬`
               : "真气充沛 · 可安然运功"}
-            （耗 4 时辰，潜能+25，雪山派弟子+35）
+            （耗 4 时辰，{potWord()}+25，雪山派弟子+35）
           </div>
           <button type="button" className="xueyao-btn" disabled={solo.done} onClick={() => onXueyaoService?.("solo")}>
             {solo.done ? "今日已修过" : "登榻运功"}

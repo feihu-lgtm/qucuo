@@ -44,7 +44,9 @@ describe("duel narration", () => {
     expect(user).toContain("你以「野球拳」攻向老孙");
     expect(user).not.toMatch(/\d+点|余\d/);
     expect(sys).toContain('"ending"');
-    expect(sys).toContain('"result"');
+    // 收场只要一段（结局情态与战果合写进 ending），不再另要 result 段（12 日存档：两段说同一件事）
+    expect(sys).toContain('"ending"');
+    expect(sys).not.toContain('"result"');
     expect(sys).toContain("严禁在正文里出现任何气血点数或伤害数字");
     expect(sys).toContain("玩家一律写「你」");
     expect(sys).not.toContain("吃亏");

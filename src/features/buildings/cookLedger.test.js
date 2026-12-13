@@ -38,7 +38,7 @@ describe("cookMeal 十一艺接线（同棵 世界.灶艺）", () => {
     const vt = cook(state, "炒").changes.varTree(state.varTree);
     const feeds = cookLedgerOf({ varTree: vt }).待反哺;
     expect(feeds).toHaveLength(1);
-    expect(feeds[0]).toMatchObject({ target: "arts", key: "暗器投掷", amount: 5 });
+    expect(feeds[0]).toMatchObject({ target: "arts", key: "暗器", amount: 5 });
     // 已在 20 档再练：20→21 同档零新增
     const state2 = mkState();
     state2.varTree = { 世界: { 灶艺: { arts: { 投掷: 20 } } } };

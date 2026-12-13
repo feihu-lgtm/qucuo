@@ -2,6 +2,7 @@
 // 根据 run 终局（victory / retreated / defeated）把收益、消耗品扣除、
 // 剩余气血（战败保底留 1 血）、时辰推进与首通 flag 打包成 { changes, logs, note }。
 
+import { potWord } from "../../../domain/rules/combat/lifePractice.js";
 import { computeSettledLoot } from "../rules/engine.js";
 import { normalizeDungeonStore, stampFairExpiry, syncDungeonWorld } from "../rules/mapRun.js";
 import { DUNGEON_DISTRICTS_ALL } from "../data/districts.js";
@@ -93,7 +94,7 @@ export function settleDungeonRun(state, run, { now = Date.now() } = {}) {
     const parts = [];
     if (settled.money > 0) parts.push(`银两 +${settled.money}`);
     if (settled.exp > 0) parts.push(`江湖经验 +${settled.exp}`);
-    if (settled.pot > 0) parts.push(`潜能 +${settled.pot}`);
+    if (settled.pot > 0) parts.push(`${potWord()} +${settled.pot}`);
     logs.push({ t: LOG_T.STAT, text: `  ⊙ 收获 ${parts.join("，")}` });
   }
   if (settled.items.length > 0) {
@@ -108,7 +109,7 @@ export function settleDungeonRun(state, run, { now = Date.now() } = {}) {
 
   const itemNote = settled.items.length ? `，带出${settled.items.map(lootItemName).join("、")}` : "";
   const note = {
-    text: `探访${run.dungeonName}（${outcomeLabel}），得银${settled.money}两、经验${settled.exp}、潜能${settled.pot}${itemNote}。`,
+    text: `探访${run.dungeonName}（${outcomeLabel}），得银${settled.money}两、经验${settled.exp}、${potWord()}${settled.pot}${itemNote}。`,
     source: NOTE_SOURCE.DUMB,
   };
 

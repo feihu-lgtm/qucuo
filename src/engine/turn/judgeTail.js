@@ -4,6 +4,7 @@ import { validateEmergenceSeal } from "../../domain/rules/npc/npcEmergence.js";
 import { recordSealMetric } from "../ports/releaseMetrics.js";
 import { withAI } from "../ports/withAI.js";
 import { getGameStateTime } from "./judgePhase.js";
+import { clipBrief } from "../../domain/rules/npc/clipBrief.js";
 
 // ── WO-13 尾章校对与落账编译（S4 纯搬家：原 runTurn.js 判官尾章段原样移入）──
 // verifyJudgeTail(…)：漏写锚点系统补句、穿帮告警、fills 编译进 materializeFacts、
@@ -53,6 +54,9 @@ export function verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeT
     if (verified.scalars.fallbacks.length) {
       trace("尾章标量", "info", `${verified.scalars.fallbacks.join("、")} 缺省或非法，已回退默认值`);
     }
+    if (verified.intimateSceneInvalid) {
+      trace("亲密现场", "info", "intimateScene 缺失、超长或非法，整键作废，保留上拍快照");
+    }
     // SEAL respondedNpcs 兜底接线：系统推导（intake talk target）优先——推导非空时
     // SEAL 不覆盖；推导为空（intake 失败/未列 actions）时模型自证作为低可信兜底进 p，
     // 在场过滤仍由 talkKnow 统一执行，不得用于 pact 自证（见 docs）。
@@ -80,7 +84,7 @@ export function verifyJudgeTail({ ctx, deps, judgeVerdict, sealParts, narrativeT
       // 不编造数值/随身物/id，战斗数据由 fixateNpcs/materializeEmergence 定量。
       const roomNpcs = [...(p.room?.npcs || [])];
       if (!roomNpcs.some((n) => n?.name === emergenceCheck.emergedNpc.name)) {
-        roomNpcs.push({ name: emergenceCheck.emergedNpc.name, brief: emergenceCheck.emergedNpc.description.slice(0, 15) });
+        roomNpcs.push({ name: emergenceCheck.emergedNpc.name, brief: clipBrief(emergenceCheck.emergedNpc.description) });
       }
       p = {
         ...p,
@@ -176,30 +180,80 @@ export async function runAppeaseVerdict({ ctx, deps, opts, cmd, ai, apiCfg, isSe
 //     不含事件内容，玩家这句话才是这一轮的事；若同轮还有别的事实（赠物/透露等）仍优先取它。
 //   · 非搭话轮的 MUTATE_SOCIAL 串去 op 暗码（ npc·reason ），账面可读。
 // 返回 memoryText 或 ""——调用方在原闸门（!isSettle && !p.memory）后接线，顺序不变。
-export function composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd }) {
+// 2026-12-13 再修（存档实证）：模板串会被当风声传开（「苏唐凑到大公鸡耳边说起一件事：
+// 元朵朵·搭话投机」），必须是一句带主语、谁都读得懂的话——不留 op 暗码，不只剩标签。
+//   · 只签社交账的回合（搭话或「我 @X 说：…」这类非搭话轮皆然）：取玩家原话，主语换成玩家名；
+//   · 其他事实：玩家名 + 这类事的读法 + 对象 + 缘由；
+//   · 拾取回执同样补主语。
+const FACT_READING = {
+  TRANSFER_ITEM: "与人过手",
+  GRANT_ITEM: "得了",
+  CHANGE_VITALS_SILVER: "银钱进出",
+  APPLY_CONDITION: "身上起了变化",
+  ADVANCE_QUEST: "推进了任务",
+  PROGRESS_CULTIVATION: "修为有进",
+  BESTOW_SKILL: "得授武学",
+  BIND_OR_SETTLE_PACT: "立契了契",
+  ALTER_WORLD_SCENE: "动了周遭陈设",
+  MOOD_SHIFT: "心绪起伏",
+  COLLAPSE_CONTAINER: "翻检了箱笼",
+};
+
+// 玩家原话改写成第三人称事实：去掉起头的「我/你」，「@某人」读作「对某人」，去空白。
+export function playerLineAsFact(player, cmd, max = 30) {
+  const body = String(cmd || "").trim()
+    .replace(/^[我你][\s　]*/, "")
+    .replace(/@[\s　]*/g, "对")
+    .replace(/[\s　]+/g, "")
+    .slice(0, max);
+  return `${player}${body}`;
+}
+
+// 记忆取哪条事实：有非社交账事实取它，否则取首条（社交账）。runTurn 贴事实级知情名单时同源取用。
+export function pickMemoryFact(facts) {
+  const list = facts || [];
+  return list.find((f) => f?.op !== "MUTATE_SOCIAL") || list[0] || null;
+}
+
+// 结算回合的事实取指令首句，补上主语：起头是「你」换成玩家名，没主语的前面加玩家名。
+export function settleMemoryWithSubject(text, playerName) {
+  const line = String(text || "").trim();
+  const player = String(playerName || "").trim();
+  if (!line || !player || line.startsWith(player)) return line;
+  return /^你/.test(line) ? `${player}${line.slice(1)}` : `${player}${line}`;
+}
+
+export function composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd, playerName = "" }) {
   if (!(judgeVerdict && deps.judgePipelineActive)) return "";
+  const player = String(playerName || "").trim() || "玩家";
   const facts = judgeVerdict.facts || [];
   const isSocialLedger = (f) => f?.op === "MUTATE_SOCIAL";
-  const first = (isTalk && isSocialLedger(facts[0])
-    ? facts.find((f) => !isSocialLedger(f))
-    : facts[0]) || null;
+  const first = pickMemoryFact(facts);
+  const talkTarget = (deps.derivedRespondedNpcs || [])[0] || ctx.talkTarget || "";
   let memoryText = "";
-  if (first) {
-    // Devin Review 补修：ADVANCE_QUEST 自带 questTitle 而 npc/itemName 皆空，
-    // 任务名不入名位会落成裸 op 暗码「ADVANCE_QUEST」。
-    const parts = isSocialLedger(first)
-      ? [first.npc || first.itemName || "", first.reason || first.detail || ""].filter(Boolean)
-      : [first.op, first.npc || first.itemName || first.questTitle || "", first.reason || first.detail || ""].filter(Boolean);
-    memoryText = parts.join("·").slice(0, 50);
+  if (first && isSocialLedger(first)) {
+    // 只有社交账：社交账增量不含事件内容，玩家这句话才是这一轮的事
+    const target = first.npc || talkTarget;
+    // 闺房事：不记玩家原话（那是床笫私语），只记一句谁与谁温存过；此事不外传（见 memoryFact 私密）
+    if (/^闺房/.test(first.reason || "") && target) return `${player}与${target}温存了一番`;
+    memoryText = isTalk
+      ? `${player}${target ? `对${target}` : ""}说：${String(cmd).slice(0, 30)}`
+      : playerLineAsFact(player, cmd);
+  } else if (first) {
+    // Devin Review 补修：ADVANCE_QUEST 自带 questTitle 而 npc/itemName 皆空，任务名照样入名位。
+    const obj = first.itemName || first.questTitle || first.npc || "";
+    const reason = first.reason || first.detail || "";
+    const reading = FACT_READING[first.op] || "";
+    memoryText = `${player}${reading}${obj ? `「${obj}」` : ""}${reason ? `（${reason}）` : ""}`;
+    if (!reading && !obj && !reason) memoryText = "";
   } else if ((judgeEffects?.materialized?.receipts || []).some((r) => r?.kind === "grant_item")) {
     // WO-16C：条件拾取券在判官 verdict 里刻意无 facts（双证据齐备才合成），
     // memory 模板读 verdict 会漏记路遇拾取——改用落盘回执作事实源，
     // 回执存在即真实入包（拒捡/撞名丢弃均无回执）。
     const grant = judgeEffects.materialized.receipts.find((r) => r?.kind === "grant_item");
-    memoryText = `拾得${grant.item?.name || "路遇之物"}`.slice(0, 50);
+    memoryText = `${player}拾得${grant.item?.name || "路遇之物"}`;
   } else if (isTalk) {
-    const target = (deps.derivedRespondedNpcs || [])[0] || ctx.talkTarget || "";
-    memoryText = `${target ? `玩家对${target}说` : "玩家说"}：${String(cmd).slice(0, 30)}`.slice(0, 50);
+    memoryText = `${player}${talkTarget ? `对${talkTarget}` : ""}说：${String(cmd).slice(0, 30)}`;
   }
-  return memoryText;
+  return memoryText.slice(0, 60);
 }

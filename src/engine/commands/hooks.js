@@ -28,7 +28,7 @@ export const HOOK_ENTRIES = [
     id: "questChoice",
     hooks: {
       useBuildingHandlers: ["handleAcceptEscort", "handleAcceptBounty", "handleClaimBounty", "handleAcceptCommission", "handleClaimCommission", "handleAcceptDynamicBounty", "handleClaimDynamicBounty", "handleJoinSect", "handleLeaveSect", "handleWorldHub", "handleSmithyService"],
-      useQuestPanel: ["forceAdvanceQuest", "triggerQuestFromPanel", "triggerQuestChoice"],
+      useQuestPanel: ["forceAdvanceQuest", "triggerQuestFromPanel", "triggerQuestChoice", "playOpening"],
     },
   },
   { id: "gambleTalk", hooks: { useBuildingHandlers: ["handleGambleSettle"], useCraftingAI: ["handleGambleTalk"] } },
@@ -50,7 +50,7 @@ export const HOOK_ENTRIES = [
   { id: "pigeonLetter", hooks: { usePigeonHandlers: ["pigeonDelayShichen", "sendPigeonLetter", "buyPigeon", "handleCollectPigeons", "handlePostSend", "claimLetterGift", "resolveLetterAction", "markLettersRead", "sendRendezvous", "answerInvite"] } },
   { id: "pigeonReply", hooks: { usePigeonHandlers: ["applyPigeonResult"] } },
   { id: "persuasionTurn", hooks: { useQuestPanel: ["savePersuasionProgress", "finishPersuasion"] } },
-  { id: "duel", hooks: { useDuel: ["handleNpcDuel", "confirmDuel", "cancelDuel", "duelFinishHandler", "resetDuel", "chooseCrime", "chooseAgenda"] } },
+  { id: "duel", hooks: { useDuel: ["handleNpcDuel", "confirmDuel", "cancelDuel", "duelFinishHandler", "resetDuel", "chooseCrime", "chooseAgenda", "chooseParting"] } },
   { id: "companionSwitch", hooks: { usePlayerActionHandlers: ["handleSwitchCompanion", "handleCompanionEquip"] } },
   { id: "cardImport", hooks: { useCardImportHandlers: ["handleImportNpcs", "handleImportPlayer", "handleImportWorld"] } },
   { id: "characterCreation", hooks: { useCardImportHandlers: ["handleCreateCharacter", "handleOpeningFinish"] } },

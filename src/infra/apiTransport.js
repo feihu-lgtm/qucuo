@@ -8,13 +8,14 @@ import { parseRetryAfter } from "./retryAfter.js";
 import { getSamplingHeaders } from "./samplingTags.js";
 import { scrubCredentialPatterns } from "./textRedaction.js";
 import { splitHistoryAnchor } from "./promptCache.js";
-import { withProxy } from "./proxyUrl.js";
+import { withProxy, localTargetOf, targetAddressSpaceFor } from "./proxyUrl.js";
 import {
   API_TYPES, applyThinkingAnthropic, applyThinkingGemini, applyThinkingOpenAI,
   clampMaxTokensForProvider, DEFAULT_CALL_TOKEN_LIMITS, migrateProvider,
   normalizeAnthropicEndpoint, normalizeGeminiBase, normalizeOpenAIEndpoint, PROVIDERS,
   ANTHROPIC_KNOWN_MODELS,
 } from "./providers.js";
+import { parseZhipuThinkingRefusal, rememberZhipuEfforts } from "./zhipuThinking.js";
 
 // Gemini v1beta responseSchema 不接受 additionalProperties 键，递归剔除。
 // 棘轮红线禁止 infra 反向引用 utils——本函数与 src/utils/schemaValidate.js 的
@@ -57,24 +58,27 @@ export function getRequestTimeout() {
 export async function fetchWithTimeout(url, options = {}, timeoutMs = _requestTimeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  // 线上页连玩家自己的机器（本机 / 局域网）要声明目标地址空间，Chrome 才会询问「访问本地网络」。
+  const space = targetAddressSpaceFor(url);
+  // 没拿到 HTTP 回复的失败也要带上去向：失败说明靠它分辨是不是玩家自己的模型服务。
+  const failure = (message, code) => {
+    const err = new Error(message);
+    err.code = code;
+    err.requestUrl = url;
+    const local = localTargetOf(url);
+    if (local) err.localTarget = local;
+    return err;
+  };
   try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
+    return await fetch(url, { ...options, ...(space ? { targetAddressSpace: space } : {}), signal: ctrl.signal });
   } catch (e) {
-    if (e.name === "AbortError") {
-      const err = new Error(`请求超过 ${Math.round(timeoutMs / 1000)} 秒没有响应`);
-      err.code = "timeout";
-      throw err;
-    }
+    if (e.name === "AbortError") throw failure(`请求超过 ${Math.round(timeoutMs / 1000)} 秒没有响应`, "timeout");
     // Headers/ByteString 构造错误发生在发请求之前，不能误报成网络或 Key 鉴权失败。
     if (/ISO-8859-1|ByteString|invalid.*header|header.*invalid/i.test(String(e.message || ""))) {
-      const err = new Error("请求头包含浏览器不支持的字符");
-      err.code = "headers";
-      throw err;
+      throw failure("请求头包含浏览器不支持的字符", "headers");
     }
-    // fetch 本身抛错（DNS/连接失败/CORS/断网），标成网络错误
-    const err = new Error(e.message || "网络请求失败");
-    err.code = "network";
-    throw err;
+    // fetch 本身抛错（DNS/连接失败/CORS/本地网络权限/断网），标成网络错误
+    throw failure(e.message || "网络请求失败", "network");
   } finally {
     clearTimeout(timer);
   }
@@ -90,6 +94,8 @@ export function httpFailure(res, label, requestUrl, vendorMessage, proxyCode = "
   err.vendorMessage = safeMessage;
   if (proxyCode) err.proxyCode = proxyCode;
   err.requestUrl = requestUrl || res.url;
+  const local = localTargetOf(err.requestUrl);
+  if (local) err.localTarget = local;
   const retryAfterMs = parseRetryAfter(res.headers?.get?.("retry-after"));
   if (retryAfterMs != null) err.retryAfterMs = retryAfterMs;
   return err;
@@ -194,7 +200,7 @@ export { withProxy };
 
 export const isOpenAICompatible = type => [API_TYPES.OPENAI, API_TYPES.QWEN, API_TYPES.VERTEX].includes(type);
 
-export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = false) {
+export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = false, thinkingRetried = false) {
   const provider = PROVIDERS[cfg.provider] || PROVIDERS.custom;
   const vertex = provider.protocol === "vertex" ? await import("./vertexAdc.js") : null;
   const url = vertex ? vertex.buildVertexEndpoint(cfg.vertexProject, cfg.vertexLocation)
@@ -224,6 +230,14 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
       body: JSON.stringify(body), ...(vertex ? { redirect: "error" } : {}),
     });
     if (vertex && !res.ok) throw await vertex.vertexResponseError(res, auth.Authorization);
+    // 智谱自愈：被 1210（始终思考、只认某几档）拒收时，按报错原话学下允许的档位，当场重试一次；
+    // 学到的档位记在本地，之后同型号直接按它发（口径见 zhipuThinking.js）。
+    if (!thinkingRetried && provider.thinking === "zhipu" && res.status === 400 && typeof res.clone === "function") {
+      const refusal = parseZhipuThinkingRefusal(await res.clone().text().catch(() => ""));
+      if (refusal && rememberZhipuEfforts(body.model, refusal)) {
+        return fetchOpenAI(cfg, systemPrompt, messages, opts, stream, true);
+      }
+    }
     if (stream) return res;
     if (!vertex) {
       // A1 短调用思考档探测在 observeAi 按 usage 进 turnMonitor 全流程日志，

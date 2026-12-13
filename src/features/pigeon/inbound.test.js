@@ -302,3 +302,13 @@ describe("inboundFallbackLine · 写不成信只记事实", () => {
     }
   });
 });
+
+describe("同在一个据点的人不飞鸽来信", async () => {
+  const { isHereWithYou } = await import("./inbound.js");
+  it("此人在你所在据点的在场名单里就算在跟前", () => {
+    const state = { room: { name: "鱼定村", npcs: [{ name: "荆棘" }, { name: "苏唐" }] } };
+    expect(isHereWithYou(state, "荆棘")).toBe(true);
+    expect(isHereWithYou(state, "云无月")).toBe(false);
+    expect(isHereWithYou({}, "荆棘")).toBe(false);
+  });
+});

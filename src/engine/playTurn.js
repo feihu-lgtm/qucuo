@@ -51,7 +51,7 @@ export function captureSnapshot(getGameState) {
 function restoreSnapshot(snapshot, getGameState, actions, tid) {
   for (const key of ROLLBACK_KEYS) {
     if (getGameState()[key] !== snapshot.state[key]) {
-      actions[setterForKey(key)](snapshot.state[key]);
+      actions[setterForKey(key)](snapshot.state[key], { raw: true }); // raw：回滚原样写回，不触发潜能折算
     }
   }
   setRngState(snapshot.rngState);

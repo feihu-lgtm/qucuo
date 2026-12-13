@@ -47,6 +47,9 @@ export const recipeByResult = (resultName) => CELLAR_RECIPES.find((r) => r.resul
 
 // 内功读法：十一艺账 内功优先，无账按七维播种推导（与评分同口径，旧档不炸）。
 export function neigongOf(state) {
+  // 十七功（新版武学体系）：内功读十七功
+  const md = state?.char?.martialDims;
+  if (md?.version === 2 && Number.isFinite(Number(md?.dims?.内功))) return Math.max(0, Math.min(100, Number(md.dims.内功)));
   const arts = state?.varTree?.世界?.灶艺?.arts;
   if (arts && typeof arts === "object" && Number.isFinite(arts.内功)) return Math.max(0, Math.min(100, arts.内功));
   return seedCulinaryArts(state?.char?.special || {}).内功;
@@ -231,6 +234,7 @@ export function settleCellarUp(state, { tankId } = {}) {
       },
     },
     logs: [{ t: "sys", text: `  起坛：${got.item.name}入背包${got.spoiled ? "（酸败了）" : ""}，苏唐酿酒技 +2。` }, ...brewMilestoneLog(state.varTree, got.spoiled ? 0 : 1)],
+    spoiled: !!got.spoiled, // PR D1：酸败的一坛不涨十七功
   };
 }
 

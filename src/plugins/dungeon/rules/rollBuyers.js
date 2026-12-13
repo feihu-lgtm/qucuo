@@ -8,15 +8,15 @@ import { OUTLAW_GROUPS } from "../../../domain/data/livingWorld/outlawGroups.js"
 import { VENDOR_OFFERS } from "./organizerBackend.js";
 import { ceremonyNpcAvailable } from "./ceremonyNpcAvailable.js";
 
-// 财力定档：土司/员外/掌柜/千金/公子/当家/庄主/会首 富户；minor/穷苦/伙计/仆 穷苦；其余寻常。
+// 财力定档：土司/员外/掌柜/千金/公子/当家/庄主/会首 富户；穷苦/伙计/仆 穷苦；其余寻常。
 const WEALTHY_RE = /土司|员外|掌柜|千金|公子|当家|庄主|会首|教主|掌门|寨主|头人|锅头/;
-const POOR_RE = /伙计|仆|乞丐|穷|脚夫|杂役|minor/i;
+const POOR_RE = /伙计|仆|乞丐|穷|脚夫|杂役/;
 export const WEALTH_CAPACITY = Object.freeze({ 3: 500, 2: 100, 1: 30 }); // 富户/寻常/穷苦 可认购上限（两）
 
 export function npcWealthTier(npc) {
   const text = [npc?.name, npc?.title, npc?.brief, npc?.archetypeLabel].filter(Boolean).join(" ");
   if (WEALTHY_RE.test(text)) return 3;
-  if (POOR_RE.test(text) || npc?.minor) return 1;
+  if (POOR_RE.test(text)) return 1;
   return 2;
 }
 

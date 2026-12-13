@@ -176,7 +176,7 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
       { t: "sys", text: "── 根骨悟性体魄魅力智谋身法气运 ──" },
       { t: "stat", text: `  ${sevenDimLine || "（无数据）"}` },
       ...buffLines,
-      { t: "stat", text: `  经验 ${state.exp}  潜能 ${state.pot}` },
+      { t: "stat", text: `  经验 ${state.exp}${state.char?.martialDims?.version === 2 ? "" : `  潜能 ${state.pot}`}` },
     ]);
   }
 

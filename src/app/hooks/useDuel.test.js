@@ -8,6 +8,8 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { consumeDuelRequest, duelInviteLine, narrateDuelInBackground, openDuelAfterNarration, useDuel } from "./useDuel.js";
 import { GAME_KEYS, gameActions, gameStore, initGameStore } from "../../store/gameStore.js";
 import { registerRuntime, resetRuntime } from "../runtime/gameRuntime.js";
+import { setMartialV2 } from "../../domain/rules/combat/martialScale.js";
+import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 function freshStore(overrides) {
   const original = structuredClone(gameStore.getState());
@@ -145,6 +147,28 @@ describe("duel battle report", () => {
     }
   });
 
+  it("十七功开启：历练所得化入修为排在逐回合战报与结算账卡之后、【战果】之前", () => {
+    const { handlers, restoreStore } = setup({ canAsk: () => false });
+    setMartialV2(true);
+    try {
+      const char = ensureMartialV2({ name: "测试主角", hp: [10, 10], special: { 体魄: 6, 根骨: 5, 身法: 7, 悟性: 4, 气运: 5 } }, { isNew: true, skills: [] }).char;
+      gameStore.setState({ char });
+      handlers.duelFinishHandler("lose", null, [{ round: 1, teamText: "一招既定" }], null, [], [0, 10], []);
+      const texts = (gameStore.getState().log || []).map((entry) => entry.text || "");
+      const rIdx = texts.findIndex((text) => text.includes("第1回合"));
+      const settleIdx = texts.findIndex((text) => text.includes("战斗结算"));
+      const sinkIdx = texts.findIndex((text) => text.includes("历练所得化入修为"));
+      const resultIdx = texts.findIndex((text) => text.includes("【战果】"));
+      expect(sinkIdx).toBeGreaterThan(-1);
+      expect(sinkIdx).toBeGreaterThan(rIdx);
+      expect(sinkIdx).toBeGreaterThan(settleIdx);
+      expect(resultIdx).toBeGreaterThan(sinkIdx);
+    } finally {
+      setMartialV2(false);
+      restoreStore();
+    }
+  });
+
   it("asks for the fact summary inside the battle report instead of a separate call", async () => {
     const ask = vi.fn(async () => '{"rounds":["拳风扑面。"],"ending":"才旦认输。","summary":"你与才旦切磋得胜"}');
     const { handlers, restoreStore, aiSummarizeFact } = setup({ canAsk: () => true, ask });
@@ -181,7 +205,7 @@ describe("duel battle report", () => {
       restoreStore();
     }
   });
-  it("① 结算账与【战果】 → ② 结局描写、战果叙事 → ③ 市井恶行收场 → ④ 同伴搭话；AI 晚到也只落锚点不插队", async () => {
+  it("① 结算账与【战果】 → ② 收场一段（模型多给的 result 不再并插第二段） → ③ 市井恶行收场 → ④ 同伴搭话；AI 晚到也只落锚点不插队", async () => {
     let release;
     const ask = vi.fn(() => new Promise((resolve) => { release = resolve; }));
     const { handlers, restoreStore } = setup({ canAsk: () => true, ask });
@@ -199,9 +223,9 @@ describe("duel battle report", () => {
       const crime = at("市井恶行收场"), companion = at("夏明珠：");
       expect(settle).toBeGreaterThan(-1);
       expect(verdict).toBeGreaterThan(settle);   // ① 结算账 → 【战果】
-      expect(ending).toBeGreaterThan(verdict);   // ② 结局描写在结算之后
-      expect(result).toBeGreaterThan(ending);    // ② 战果叙事紧随结局描写
-      expect(crime).toBeGreaterThan(result);     // ③ 恶行收场在正文回填之后
+      expect(ending).toBeGreaterThan(verdict);   // ② 收场描写在结算之后
+      expect(result).toBe(-1);                   // ② 只落一段收场，不再另插一段战果叙事
+      expect(crime).toBeGreaterThan(ending);     // ③ 恶行收场在正文回填之后
       expect(companion).toBeGreaterThan(crime);  // ④ 同伴搭话最后
     } finally {
       restoreStore();

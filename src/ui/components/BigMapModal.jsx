@@ -54,7 +54,7 @@ export default function BigMapModal({  act, autoTravelTo,
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
         <span style={{ color: "var(--map-title-text)", fontSize: "var(--fs-md)", fontWeight: "bold" }}>
-          {view === "inner" ? `村图·${room.name}内景全图` : "舆图·曲措乡全境"}{" "}
+          {view === "inner" ? `据点·${room.name}全图` : "舆图·曲措乡全境"}{" "}
           <span style={{ color: "var(--map-path)", fontSize: "var(--fs-2xs)", fontWeight: "normal" }}>
             {view === "inner" ? "朱红为当前所在 · 点相邻房间前往" : "朱红为当前所在 · 点已探明据点自动前往 · 🔒需前置"}
           </span>

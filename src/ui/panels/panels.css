@@ -79,6 +79,8 @@
   gap: 4px;
 }
 .quest-progress-btn:hover { border-color: var(--gold-deep); color: var(--ember); }
+/* 路遇可行之事用 <button>：字体与行高随底栏，不吃浏览器按钮默认 */
+button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .quest-choice-btn {
   cursor: pointer;
   color: var(--text);
@@ -359,6 +361,12 @@
   min-width: 0;
 }
 
+/* 叙事流右内边距扣掉实体滚动条宽（--feed-sb 由 NarrativeLogFeed 量出），正文版心不被滚动条推偏，
+   与页签、底栏同轴；手机段在 mobile.css 另设内边距 */
+@media (min-width: 768px) {
+  .narrative-log-feed { padding-right: max(0px, calc(32px - var(--feed-sb, 0px))) !important; }
+}
+
 /* 夜色精修：回合不再套框，正文收成一栏居中（约 44 字宽），回合之间留白。 */
 .narrative-group {
   border: 1px solid var(--center-group-border);
@@ -520,10 +528,11 @@
 }
 /* 独立行（开场提示、入队提示、版本行、来信）与正文组同版心、同左边界；字号跟随条目自身的档位。 */
 .narrative-standalone:not(.narrative-standalone--room) {
-  max-width: var(--center-measure);
+  /* 字宽取中栏文字边界；正文组有 1px 边框 + 14px 内边距，独立行补齐到 15px，两边的字落在同一条竖线上 */
+  max-width: var(--center-text-col);
   margin-left: auto;
   margin-right: auto;
-  padding: 2px 14px;
+  padding: 2px 15px;
 }
 .narrative-standalone--room {
   display: block;
@@ -646,9 +655,19 @@
   letter-spacing: 0.08em;
 }
 
+/* 「引擎运转中」「N 条对话处理中」与独立行同版心：字对到中栏文字边界 */
+.narrative-live-status,
+.narrative-live-talk {
+  max-width: var(--center-text-col);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 15px;
+  padding-right: 15px;
+}
 .narrative-live-status {
   color: var(--accent-dim);
-  padding: 6px 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1216,6 +1235,11 @@
 }
 /* 中栏第二行：正文/卷宗/记忆/书信，借 .face-bar 的 40px 高与底线，标签底边与左右两栏面标签对齐 */
 .center-face-bar .center-view-switch { gap: 14px; }
+/* 页签首字与正文字同一条竖线；窄于版心时退回 --footer-gutter，与正文字离栏边同距 */
+.face-bar.center-face-bar {
+  padding-left: max(var(--footer-gutter), calc((100% - var(--center-text-col)) / 2));
+  padding-right: max(var(--footer-gutter), calc((100% - var(--center-text-col)) / 2));
+}
 .center-face-bar .center-view-tab { padding: 0 0 10px; }
 .topbar-center-right {
   display: inline-flex;
@@ -1368,10 +1392,6 @@
   align-items: center;
   gap: 6px;
 }
-.topbar-btn-disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .turn-status-float {
   position: fixed;
   top: 56px;
@@ -1405,12 +1425,28 @@
 .topbar-status-pill.is-active .topbar-status-dot {
   background: var(--warn);
 }
-/* 顶栏停靠的回合状态：闲着时只剩一粒绿点（文字在悬停提示里），生成中与出错才把字亮出来。 */
-.topbar-actions .topbar-status-pill[data-state="idle"] {
-  padding: 2px 8px;
+/* 顶栏停靠的回合状态：看齐手机版，固定大小的一枚圆钮，只靠灯色表示阶段——
+   闲绿、生成中朱红呼吸、出错朱红描边；文字（等待 AI · 模型 · 秒数 · 后台数）在悬停提示与读屏标签里，
+   宽度不随文字伸缩，顶栏其余图标不再被挤得左右错位。点开仍是全流程日志。 */
+.topbar-actions .topbar-status-pill {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
-.topbar-actions .topbar-status-pill[data-state="idle"] .topbar-status-text {
-  display: none;
+.topbar-actions .topbar-status-pill .topbar-status-text { display: none; }
+.topbar-actions .topbar-status-pill .topbar-status-dot { width: 9px; height: 9px; }
+.topbar-actions .topbar-status-pill[data-state="busy"] .topbar-status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  animation: statusLightPulse 1.2s ease-in-out infinite;
+}
+.topbar-actions .topbar-status-pill[data-state="error"] { border: 2px solid var(--accent); }
+.topbar-actions .topbar-status-pill[data-state="error"] .topbar-status-dot { background: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .topbar-actions .topbar-status-pill[data-state="busy"] .topbar-status-dot { animation: none; }
 }
 .status-light {
   display: inline-flex;
@@ -1930,6 +1966,7 @@
 .footer-input-box {
   flex: 1;
   min-width: 0;
+  box-sizing: border-box; /* 连边框共 44px，与发送、打坐同高 */
   height: 44px;
   padding: 0 12px;
   display: flex;
@@ -2146,6 +2183,7 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* 六维十一路大一统：内外功只读，悬停「查看十七功」看明细 */
 .attr-special-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2758,7 +2796,8 @@
 .npc-present-brief {
   color: var(--text-sub);
   font-size: var(--fs-xs);
-  margin-left: 6px;
+  line-height: 1.6;
+  margin-top: 2px;
 }
 .npc-present-aff {
   font-size: var(--fs-xs);
@@ -2881,11 +2920,12 @@
 }
 
 
-/* 底栏右下角打坐钮（用户点单挪位）：与发送键同族线描但更素——休息是次动作 */
+/* 底栏「对这一步动手」三钮（打坐、回滚、重来）：与发送键同族线描但更素——都是次动作。
+   桌面并排在发送键右侧、拼成一组；手机折进开合钮，点开在输入栏上方铺一行。 */
 .game-meditate-button {
   flex-shrink: 0;
   min-width: 52px;
-  min-height: 32px;
+  height: 44px; /* 与输入框、发送键同高 */
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 0;
@@ -2894,28 +2934,71 @@
   font-family: inherit;
   font-size: var(--fs-sm);
   letter-spacing: 1px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .game-meditate-button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .game-meditate-button:disabled { opacity: 0.5; cursor: default; }
 
-/* 窄屏防挤：打坐钮收成纯图标（⊙），输入框保底宽度——320px 机上私语胶囊+双钮并存时
-   输入区不再坍缩到零宽（Review finding 实证） */
+/* 桌面：三钮拼成一组，相邻边框叠成一道线，悬停那枚的描边浮到上层 */
+.footer-turn-tools {
+  display: flex;
+  flex-shrink: 0;
+}
+.footer-turn-tools > .game-meditate-button + .game-meditate-button { margin-left: -1px; }
+.footer-turn-tools > .game-meditate-button:hover:not(:disabled),
+.footer-turn-tools > .game-meditate-button:focus-visible { position: relative; z-index: 1; }
+
+/* 手机：开合钮。⊙ 是老打坐钮的记号，旁边一枚小折角标明能展开 */
+.footer-turn-toggle {
+  min-width: 44px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.footer-turn-toggle[data-open="true"] { color: var(--accent); border-color: var(--accent); }
+.footer-turn-chevron {
+  width: 5px;
+  height: 5px;
+  border-left: 1px solid currentColor;
+  border-top: 1px solid currentColor;
+  transform: translateY(2px) rotate(45deg);
+  transition: transform var(--footer-slow, 240ms) var(--footer-ease, ease);
+}
+.footer-turn-toggle[data-open="true"] .footer-turn-chevron { transform: translateY(-1px) rotate(-135deg); }
+
+/* 手机托盘：同任务提示条的折叠法（grid 行高 0fr↔1fr），收起后隐去，不进焦点顺序 */
+.footer-turn-tray {
+  display: grid;
+  grid-template-rows: 0fr;
+  flex-shrink: 0;
+  transition: grid-template-rows var(--footer-slow, 240ms) var(--footer-ease, ease);
+}
+.footer-turn-tray[data-open="true"] { grid-template-rows: 1fr; }
+.footer-turn-tray-inner { min-height: 0; overflow: hidden; }
+.footer-turn-tray-row {
+  display: flex;
+  gap: 8px;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  border-top: 1px solid var(--hairline);
+  background: var(--bg);
+  visibility: hidden;
+  transition: visibility 0s linear var(--footer-slow, 240ms);
+}
+.footer-turn-tray[data-open="true"] .footer-turn-tray-row { visibility: visible; transition: none; }
+.footer-turn-tray-row > .game-meditate-button { flex: 1 1 0; min-width: 0; height: 40px; }
+
+/* 窄屏防挤：输入框保底宽度——320px 机上私语胶囊+发送+开合钮并存时输入区不坍缩到零宽 */
 @media (max-width: 480px) {
-  .game-meditate-button {
-    min-width: 34px;
-    padding: 4px 6px;
-    font-size: 0;
-    letter-spacing: 0;
-  }
-  .game-meditate-button::after {
-    content: "⊙";
-    font-size: var(--fs-sm);
-  }
   .mobile-input-bar input.game-input,
   .mobile-input-bar .game-input {
     min-width: 48px;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-turn-tray, .footer-turn-chevron, .footer-turn-tray-row { transition: none; }
 }
 
 /* ── 书信（中栏 LettersView）：左通讯录、右往来对话、底部写信栏；手机单栏切换 ──

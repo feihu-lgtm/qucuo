@@ -37,8 +37,14 @@ describe("明说用卡", () => {
 describe("发出前问一声", () => {
   const base = { nsfwOn: true, inv: [TICKET], roomNpcs: [{ name: "苏唐", archetype: "gentle", intimacy: { threshold: 60 } }] };
   it("亲密举动 + 有卡 + 没到线 + 没明说：问", () => {
+    // 设计稿#1114§4：弹问基准换本句层级门槛——亲吻是 1 级，gentle 60 锚折算 kiss=24（0.40×60）
     const hit = ticketPromptFor({ ...base, cmd: "抱住苏唐亲吻她", varTree: { 角色: { 苏唐: { 好感度: 10 } } } });
-    expect(hit).toEqual({ npc: "苏唐", affection: 10, threshold: 60 });
+    expect(hit).toEqual({ npc: "苏唐", affection: 10, threshold: 24 });
+    // 3 级实质仍按满档 60 判
+    const hit3 = ticketPromptFor({ ...base, cmd: "把苏唐扑倒在床上求欢", varTree: { 角色: { 苏唐: { 好感度: 30 } } } });
+    expect(hit3).toEqual({ npc: "苏唐", affection: 30, threshold: 60 });
+    // 好感 25 过 1 级线亲吻不再弹（设计稿验收③同口径）
+    expect(ticketPromptFor({ ...base, cmd: "抱住苏唐亲吻她", varTree: { 角色: { 苏唐: { 好感度: 25 } } } })).toBeNull();
   });
   it("到线了、没卡、不是亲密举动、已明说用卡、关了风月：都不问", () => {
     const vt = { 角色: { 苏唐: { 好感度: 10 } } };

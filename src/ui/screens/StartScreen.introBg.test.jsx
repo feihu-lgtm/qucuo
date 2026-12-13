@@ -42,7 +42,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks()
 describe("startBgMode 工具", () => {
   it.skipIf(!BATH_CG_ENABLED)("默认 classic → start-bg.png；sensual → start-bg-sensual.png；yuwei → 余味无损回退图；路径走 BASE", () => {
     expect(DEFAULT_START_BG_MODE).toBe("classic");
-    expect(START_BG_MODES).toEqual(["classic", "sensual", "yuwei"]);
+    expect(START_BG_MODES).toEqual(["classic", "sensual", "yuwei", "duoduoRain"]);
     expect(startBgUrl("yuwei")).toBe(`${BASE}start-rig-yuwei/yuwei-fallback.png`);
     expect(startBgUrl("yuwei", "/qucuo/")).toBe("/qucuo/start-rig-yuwei/yuwei-fallback.png");
     expect(readStartBgMode()).toBe("classic");

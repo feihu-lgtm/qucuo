@@ -12,6 +12,8 @@ import { partitionPeople } from "./peopleRoster.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import NpcAngerLine from "../NpcAngerLine.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
+import TierName from "../../components/TierName.jsx";
+import { tierNameIndexView } from "../../../store/tierNameIndexView.js";
 import { npcArtUrl } from "../../art/art.js";
 
 function adventurerClass(npcOrName) {
@@ -23,6 +25,7 @@ function adventurerClass(npcOrName) {
 }
 
 export default function NpcsModule({ room, innerRoomName, varTree, char, addLog, inputRef, uiGreen, uiPink }) {
+  const tierIndex = useGameStore(tierNameIndexView);
   useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
   const pigeonTarget = useSessionUi(s => s.pigeonTarget);
   const peoplePanel = useSessionUi(s => s.peoplePanel);
@@ -31,7 +34,9 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
   // 随行队友（雪豹/小马/入队的 OC…）走到哪都算此地在场；留守队友只在留守房间在场，
   // 带 stationed 标记给动作菜单出「跟上我」。划分口径见 peopleRoster。
   const everSeen = varTree.世界?.曾经出现人物 || [];
-  const { present, nearby = [], absent } = partitionPeople({ room, innerRoomName, companionState, everSeen });
+  const { present: presentAll, nearby = [], absent, following = [] } = partitionPeople({ room, innerRoomName, companionState, everSeen });
+  const followingNames = new Set(following.map((n) => n.name));
+  const present = presentAll.filter((n) => !followingNames.has(n.name));
   const crowd = (room.crowd || []).filter(c => !c.innerRoom || !innerRoomName || c.innerRoom === innerRoomName).map(c => c.label);
   const dbgPeople = showDebug && (
     <div style={{ fontSize: "var(--fs-2xs)", color: "var(--text-dim)", background: "var(--bg-panel)", border: `1px solid var(--border)`, borderRadius: 0, padding: "4px 6px", marginBottom: 6, lineHeight: 1.5, wordBreak: "break-all" }}>
@@ -92,19 +97,13 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
       信{unreadLetters > 0 ? `×${unreadLetters}` : ""}
     </span>
   );
-  return (
-    <div style={{ marginBottom: 10 }}>
-      {dbgPeople}
-      {header("此地 · 在场", present.length, "present", "var(--text-dim)",
-        <span style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>{pactsEntry}{lettersEntry}{pigeonBadge}</span>)}
-      {peoplePanel.present && (present.length === 0
-        ? <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8, paddingLeft: 16 }}>空无一人</div>
-        : <div style={{ marginBottom: 8 }}>{present.map((n, i) => {
+  // 在场一行：「此地」与「随行」两栏同一行样式
+  const presentRow = (list) => (n, i) => {
             const known = isNpcKnown(varTree, n.name);
             const attrs = varTree.角色?.[n.name] || {};
             const hasAffection = known && typeof attrs.好感度 === "number";
             return (
-              <div key={i} className="npc-present-row" data-last={i === present.length - 1}>
+              <div key={i} className="npc-present-row" data-last={i === list.length - 1}>
                 <NpcAvatar
                   name={n.name}
                   src={n.passerArt && npcArtUrl(n)}
@@ -114,12 +113,14 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
                 />
                 <div className="npc-present-main">
                   <div className="npc-present-head">
+                    {/* 名字按品阶上色（与正文、对话头、端详卡同一套）；简介另起一行，不被状态标签截成两截 */}
                     <span className="npc-present-name" style={{ color: uiGreen }}>
                       {(() => {
                         const cls = adventurerClass(n);
-                        return cls ? <span className={cls}>{n.name}</span> : n.name;
+                        if (cls) return <span className={cls}>{n.name}</span>;
+                        const hit = tierIndex?.byName?.get(n.name);
+                        return hit ? <TierName tier={hit.tier} glow={hit.glow} mark={hit.mark}>{n.name}</TierName> : n.name;
                       })()}
-                      <span className="npc-present-brief">{n.brief}</span>
                     </span>
                     {hasAffection ? (
                       <span className="npc-present-aff" title={`好感度 ${attrs.好感度}/100`}>
@@ -127,17 +128,32 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
                         <span className="npc-present-aff-num">{attrs.好感度}</span>
                       </span>
                     ) : (
-                      <span className="npc-present-unmet">{known ? "" : "尚未认识"}</span>
+                      <span className="npc-present-unmet">{known || n.companion ? "" : "尚未认识"}</span>
                     )}
                   </div>
+                  {n.brief && <div className="npc-present-brief">{n.brief}</div>}
                   <span onClick={() => setActiveNpcMenu(n)} title="打开互动菜单：细看/切磋/偷窃/对话/送礼/拜师"
                     className="npc-present-panel-btn">角色面板</span>{known && <NpcAngerLine angerState={attrs.生气状态} />}
                 </div>
               </div>
             );
-          })}</div>)}
+  };
+  return (
+    <div style={{ marginBottom: 10 }}>
+      {dbgPeople}
+      {header("此地 · 在场", present.length, "present", "var(--text-dim)",
+        <span style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>{pactsEntry}{lettersEntry}{pigeonBadge}</span>)}
+      {peoplePanel.present && (present.length === 0
+        ? <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8, paddingLeft: 16 }}>空无一人</div>
+        : <div style={{ marginBottom: 8 }}>{present.map(presentRow(present))}</div>)}
       {peoplePanel.present && crowd.length > 0 && (
         <div style={{ color: "var(--text-dim)", fontSize: "var(--fs-xs)", marginBottom: 8, paddingLeft: 16 }}>路人 {crowd.join("、")}</div>
+      )}
+      {following.length > 0 && (
+        <div style={{ paddingTop: 6, borderTop: `1px solid var(--hairline)` }}>
+          {header("随行", following.length, "following", "var(--text-dim)")}
+          {peoplePanel.following && <div style={{ marginBottom: 8 }}>{following.map(presentRow(following))}</div>}
+        </div>
       )}
       {nearby.length > 0 && (
         <div style={{ paddingTop: 6, borderTop: `1px solid var(--hairline)` }}>
