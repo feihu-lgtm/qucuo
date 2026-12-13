@@ -102,7 +102,7 @@ function itemFromText(texts, recipientName = "") {
 }
 
 // 信里写明的事由优先：事由里点了「切磋」就是切磋，模型给的 hint 只在事由读不出来时兜底
-// （苏唐信里写「考考灶台稳架的步子」，约会册却登记成老桥头同游的实证）。
+// （苏唐信里写「考考神树踏枝步的步子」，约会册却登记成老桥头同游的实证）。
 export function inferAgendaKind(matter = "", hint = "") {
   const text = String(matter || "");
   const fromMatter = KEYWORDS.find(([, re]) => re.test(text))?.[0] || null;

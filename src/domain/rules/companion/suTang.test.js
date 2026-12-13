@@ -47,11 +47,11 @@ describe("comp_su_tang 档案与入队", () => {
     expect(s.id).toBe("comp_su_tang");
     expect(s.beast).toBe(false);
     const byName = Object.fromEntries(s.moveset.map((m) => [m.name, m]));
-    expect(byName["飞勺点椒"].type).toBe("攻击");
-    expect(byName["灶台稳架"].type).toBe("防御");
-    expect(byName["五味呛烟"].type).toBe("状态");
+    expect(byName["纵目双锋"].type).toBe("攻击");
+    expect(byName["双锋交杖"].type).toBe("防御");
+    expect(byName["饕餮张口"].type).toBe("状态");
     // 回气槽显式声明落地（ocKungfu 修复：回气不再被丢招/吃通用保底）
-    expect(byName["趁热抿汤"]).toBeTruthy();
+    expect(byName["赤炉回温"]).toBeTruthy();
     expect(s.moveset.every((m) => m.signature)).toBe(true);
     expect(s.moveset.some((m) => m.name === "回气")).toBe(false);
   });
@@ -59,10 +59,10 @@ describe("comp_su_tang 档案与入队", () => {
   it("显式 slot 回归锁：ocSignatureMoves 把 回气 声明落入回气槽，未声明者的招不被吸入", () => {
     const resident = yuding.residentGroup.鱼定村.find((n) => n.name === "苏唐");
     const sig = ocSignatureMoves(resident);
-    expect(sig["回气"]?.name).toBe("趁热抿汤");
-    expect(sig["攻击"]?.name).toBe("飞勺点椒");
-    expect(sig["防御"]?.name).toBe("灶台稳架");
-    expect(sig["状态"]?.name).toBe("五味呛烟");
+    expect(sig["回气"]?.name).toBe("赤炉回温");
+    expect(sig["攻击"]?.name).toBe("纵目双锋");
+    expect(sig["防御"]?.name).toBe("双锋交杖");
+    expect(sig["状态"]?.name).toBe("饕餮张口");
   });
 
   it("unlockSuTang 幂等、出战位互斥、初始 brewing 0 / mood 开心", () => {
