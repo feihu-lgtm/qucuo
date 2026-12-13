@@ -16,7 +16,7 @@ import { recordSealMetric } from "./ports/releaseMetrics.js";
 import { writeTurnProse } from "./act/proseWrite.js";
 import { addProseChunks as proseChunkSink } from "./ports/recallBlock.js";
 import { runJudgePhase, getGameStateTime } from "./turn/judgePhase.js";
-import { verifyJudgeTail, runAppeaseVerdict, composeJudgeMemory } from "./turn/judgeTail.js";
+import { verifyJudgeTail, runAppeaseVerdict, composeJudgeMemory, pickMemoryFact, settleMemoryWithSubject } from "./turn/judgeTail.js";
 import { questAdvanceCandidates } from "../domain/rules/quests/questAdvanceCandidates.js";
 import { getPresentNpcs } from "../domain/rules/prompt/promptRefs.js";
 import { stripAbsentPresence } from "../domain/rules/npc/presenceGuard.js";
@@ -388,19 +388,21 @@ async function runTurnSteps(ctx, cmd, opts) {
   // settle 回合提取被跳过（或没吐出 memory）时，把结算文本登记为本轮事实：
   // 事实账本/小纸条/日总结都走 p.memory 这一个入口，不能因为是结算轮就漏记。
   // 只取首句：settle 文本尾部常带叙事指令（"请让…说道""只描写…"），不是事实不能入账。
+  // 事实会被当风声传开，要带主语：「将「金蛋」赠予元朵朵」记成「水木将「金蛋」赠予元朵朵」。
+  const memoryPlayer = (ctx.state?.char || deps.char)?.name || deps.charName || "";
   if (isSettle && !(p && p.memory)) {
     const memoryText = cmd.split(/[。！？]/).filter(Boolean)[0] || cmd;
-    p = { ...p, memory: memoryText };
+    p = { ...p, memory: settleMemoryWithSubject(memoryText, memoryPlayer) };
   }
 
   // ── WO-16A memory 过渡（S4 拆到 turn/judgeTail.js）──
-  const judgeMemoryText = composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd });
+  const judgeMemoryText = composeJudgeMemory({ judgeVerdict, deps, judgeEffects, isTalk, ctx, cmd, playerName: memoryPlayer });
   if (!isSettle && !(p && p.memory) && judgeMemoryText) {
     p = { ...p, memory: judgeMemoryText };
     // V8 Review 修：memory 模板源自判官首条事实时，把事实级 witnesses 一并贴给
     // 记忆登记——闺房密事/密行只主角+对象知情，不得按全屋目击者记账。
     // （facts 非空时 memory 必取自首条事实——composeJudgeMemory 首分支优先。）
-    const firstFactWitnesses = judgeVerdict?.facts?.[0]?.witnesses;
+    const firstFactWitnesses = pickMemoryFact(judgeVerdict?.facts)?.witnesses;
     if (judgeVerdict?.facts?.length && Array.isArray(firstFactWitnesses) && firstFactWitnesses.length) {
       p = { ...p, memoryFactWitnesses: firstFactWitnesses };
     }

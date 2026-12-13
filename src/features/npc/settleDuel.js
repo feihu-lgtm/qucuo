@@ -28,6 +28,7 @@ import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/le
 import { isOutlawName } from "../../domain/data/livingWorld/outlawGroups.js";
 import { isBeast } from "../../domain/data/npc/beastNames.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
+import { duelLootProvenance } from "../../domain/rules/economy/itemProvenance.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
@@ -579,7 +580,7 @@ export function settleNpcDuel(state, npc, {
       const dropChance = duelDropChance(working.char.special?.气运 ?? 5);
       if (rng() < dropChance) {
         const dropped = pool[Math.floor(rng() * pool.length)];
-        const item = makeGameItem({ name: dropped.name, category: dropped.category || "misc", quality: dropped.quality || "白" });
+        const item = { ...makeGameItem({ name: dropped.name, category: dropped.category || "misc", quality: dropped.quality || "白" }), provenance: duelLootProvenance(npc, state) };
         addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
         addChange(changes, working, "room", (prev) => ({
           ...prev,
@@ -677,9 +678,10 @@ export function settleNpcDuel(state, npc, {
 
   if (spoilsOk && loot?.droppedItem) {
     const droppedItem = loot.droppedItem;
-    const item = { ...droppedItem, equipped: false };
+    // 来历随件走：日后送礼/端详时说书人知道这是切磋时从谁身上赢来的（物归原主据此认）
+    const item = { ...droppedItem, equipped: false, provenance: duelLootProvenance(npc, state) };
     addChange(changes, working, "inv", updateField("inv", (prev) => set("inv", [...prev, item])));
-    logs.push({ t: "loot", text: `⚔ 战利品 获得「${droppedItem.name}」`, item: droppedItem, source: "duel", fromNpc: npc.name, settlePart: "loot" });
+    logs.push({ t: "loot", text: `⚔ 战利品 获得「${droppedItem.name}」`, item, source: "duel", fromNpc: npc.name, settlePart: "loot" });
     addChange(changes, working, "room", (prev) => ({
       ...prev,
       npcs: markCarriedLost(prev.npcs, npc.name, droppedItem, "stolen"),

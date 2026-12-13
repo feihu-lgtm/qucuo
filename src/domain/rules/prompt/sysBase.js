@@ -13,6 +13,7 @@ import { ADULT_HUMAN_FORM, isHumanFormCompanion } from "../companion/companionSl
 import { buildFirstTransformPrompt } from "../companion/companionLore.js";
 import { getPromptOverrides } from "./registry.js";
 import { loadCopy } from "../../../copy/loadCopy.js";
+import { giftFactsNote } from "../economy/itemProvenance.js";
 
 function applyPresetControlOverrides(preset, ov) {
   if (!preset || (!ov.preset_genrules && !ov.preset_wenfeng)) return preset;
@@ -100,15 +101,17 @@ export function buildSysBase(targetWordCount, narratorState, scenario, budgetIns
     if (o.settleKind === "gift") {
       // WO-16F-F4a：判官路（judgeActive）不得写「已由系统交付」——收/拒由判官定案单
       // （judgeRuleBlock 注入）为唯一方向，这里再说已交付已结算会与拒收裁决打架。
-      if (o.judgeActive) return "";
+      // 【礼物底细】物件描述 + 来历：收与拒都用得上，判官路也照给（不涉收拒方向）。
+      const facts = giftFactsNote(o.giftInfo || {}, typeof o.settleNpc === "string" ? o.settleNpc : o.settleNpc?.name || "");
+      if (o.judgeActive) return facts;
       // 偏好暗示：回复里自然带出对方偏爱哪类物件（玩家下次就知道送什么）。
       const preferHint = o.giftInfo?.preferLabel
         ? ` ${o.settleNpc}平日偏爱「${o.giftInfo.preferLabel}」一类——回应对白里自然带出他对这类物件的惦记（暗示即可，禁直白报出类别名、禁清单式罗列）。`
         : "";
       if (o.giftInfo?.weight) return giftWeight(
         "\n【赠礼反应】这一刻对方已经收下了「@giftInfo.itemName」，系统此刻刚完成过户，禁重复扣除、严禁写拒收退回或推辞不受。分量：@{赠礼.分量}；反应：@{赠礼.反应}。贴合收礼人性格写收下后的反应，不同分量禁雷同。",
-      ) + preferHint;
-      return `\n【送礼反应铁律】「${o.giftInfo?.itemName ? o.giftInfo.itemName : "礼物"}」这一刻已经收下并结算完毕（不是此前收的，就是眼下这一递），禁重复扣除、严禁写拒收、退回、推辞不受或任何未收下的情节。${o.settleNpc}的反应按其自身性情与礼物分量自然写：性情冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。` + preferHint;
+      ) + preferHint + facts;
+      return `\n【送礼反应铁律】「${o.giftInfo?.itemName ? o.giftInfo.itemName : "礼物"}」这一刻已经收下并结算完毕（不是此前收的，就是眼下这一递），禁重复扣除、严禁写拒收、退回、推辞不受或任何未收下的情节。${o.settleNpc}的反应按其自身性情与礼物分量自然写：性情冷傲者即便心里受用也只是淡淡收下，豪爽者拍腿道谢，精明者掂量估值；厚礼动心、薄礼随意，因人而异、禁千人一腔地惊喜转暖，也禁无由为难起疑。` + preferHint + facts;
     }
     if (o.settleKind === "companion_invite") {
       if (isHumanFormCompanion(o.settleNpc) || o.firstTransform) {

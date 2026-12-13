@@ -220,12 +220,16 @@ export function commitRound(d) {
   // 签在时间推进之后：此刻「开盘前最新心账」就是开盘心情，本回合刚落的
   // 社交事实（turn 为推进前时间）正当计入；后续 handler 均不再写心账。
   applyPostResult(d, stampDawnOutfits({ state: d.getGameState?.() || {} }));
+  // 结算回合（送礼等）的对象就是结算对象：左栏还选着上一个人（刚看过/打过的大公鸡）时，
+  // 不能把「送元朵朵金蛋」记成大公鸡亲历（存档实证 2026-12-13）。
+  const settleName = typeof d.settleNpc === "string" ? d.settleNpc : d.settleNpc?.name || "";
+  const factTarget = settleName || d.activeTarget;
   applyPostResult(d, writeMemoryNote({ // 小纸条·向量写入
-    p: d.p, apiCfg: d.apiCfg, room: d.room, activeTarget: d.activeTarget,
+    p: d.p, apiCfg: d.apiCfg, room: d.room, activeTarget: factTarget,
     isTalk: d.isTalk, talkTarget: d.talkTarget, time: d.time, varTree: d.getGameState?.()?.varTree,
   }));
   applyPostResult(d, registerMemoryFact({ // memory → 可传播事实账本
-    p: d.p, room: d.room, activeTarget: d.activeTarget,
+    p: d.p, room: d.room, activeTarget: factTarget,
     isTalk: d.isTalk, talkTarget: d.talkTarget, time: d.time,
     appendDayMaterial: d.appendDayMaterial,
     innerRoomName: d.innerRoomName ?? null, refIds: d.intakeRefIds || [],
