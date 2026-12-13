@@ -21,7 +21,7 @@ import { inferAppeaseStance } from "../../domain/rules/npc/appeaseStance.js";
 import { resolveFloatingItems } from "../../domain/rules/judge/floatingRelics.js";
 import { questAdvanceCandidates } from "../../domain/rules/quests/questAdvanceCandidates.js";
 import { withAI } from "../ports/withAI.js";
-import { intimacyGate, intimacyPromptNote, intimateTicketNote, isTicketUseCommand, resolveIntimateTarget, withCanonicalIntimacy, intimacyThresholdsOf, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine, INTIMACY_LEVEL_RANK } from "../../domain/rules/npc/intimacy.js";
+import { intimacyGate, intimacyPromptNote, intimateTicketNote, isTicketUseCommand, resolveIntimateTarget, withCanonicalIntimacy, intimacyThresholdsOf, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine, intimacyPassNote, INTIMACY_LEVEL_RANK } from "../../domain/rules/npc/intimacy.js";
 import { hasNoAffectionTrack } from "../../domain/rules/npc/npcTrack.js";
 import { isIntimateInput, detectIntimateLevel } from "../../domain/rules/prompt/inputIntent.js";
 import { createAngryState } from "../../domain/rules/combat/stealSystem.js";
@@ -131,7 +131,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
             // 定情 soulmate 照旧全开。forbidden 独立走 forbidden 态零扣分。
             const tierThresholds = intimacyThresholdsOf(npc);
             const levelThreshold = tierThresholds[intimateLevel] ?? tierThresholds.penetration;
-            const levelPassed = gate.bondTier === "soulmate" || aff >= levelThreshold;
+            const levelPassed = !gate.forbidden && (gate.bondTier === "soulmate" || aff >= levelThreshold);
             // 卡只在玩家这一句明说要用时才亮，不替玩家自动烧
             const forceIntimate = !levelPassed && hasTicket && !npc.beast && isTicketUseCommand(cmd);
             // 只是延续私密现场的一句话、人又没过线：不算新的亲密举动，不拦也不扣，照寻常回合走
@@ -139,7 +139,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
             if (!levelPassed && !forceIntimate) {
               // 设计稿§2核心：废除硬短路复读机——不进主叙事的截断取消，
               // 三态判定注入 notes 由说书人自然演出，系统外显回执紧随。
-              const evalr = { ...evaluateIntimacyGate(npc, aff, intimateLevel, { varTree: vtCur }), level: intimateLevel };
+              const evalr = { ...evaluateIntimacyGate(npc, aff, intimateLevel, { varTree: vtCur, rng: random }), level: intimateLevel };
               const note = intimacyDeclineNote(npc, evalr, intimateLevel);
               intimacyGateInfoOut.info = {
                 npc: npc.name,
@@ -170,11 +170,13 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               }
               if (logs.length) (deps.addLog || (() => {}))(logs);
               trace("亲密门槛", "fail", `${npc.name} 好感 ${aff}/${levelThreshold}（${intimateLevel}），${evalr.state}（intake 判意，回合不中断）`);
-              // 关键：不再 return "refused"——回合照走主叙事。
+              // 关键：拒止不再短路截断——回合照走主叙事。
             }
             // 过线/凭卡才走放行烙印与门槛行注入——未过线的三态分支上面已落笔，绝不覆盖。
             if (levelPassed || forceIntimate) {
-            if (!forceIntimate) {
+            // 已亲密烙印与♥标记只在 3 级实质放行（或凭卡强开）时写入——
+            // 1/2 级放行只是亲亲抱抱，不提前打满档烙印（主审必修①）。
+            if (!forceIntimate && intimateLevel === "penetration") {
               const stamped = applyWrite({ varTree: vtCur, inv: invNow, char: ctx.getGameState?.()?.char || {} }, set(["角色", npc.name, "已亲密"], true));
               deps.setVarTree?.(stamped.state.varTree);
               deps.setRoom?.((r) => ({ ...r, npcs: (r?.npcs || []).map((n) => (n.name === npc.name ? { ...n, intimate: true } : n)) }));
@@ -184,7 +186,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
               displayName: npc.displayName || npc.humanName || npc.name,
               aliases: [...new Set([npc.name, npc.displayName, npc.humanName].filter(Boolean))],
               // 亲密篇幅：玩家自选（设置页 / 输入栏篇幅签，apiCfg.intentBudgets.INTIMATE），随门槛行进主叙事
-              note: `${forceIntimate ? intimateTicketNote(npc) : intimacyPromptNote(npc, aff, { varTree: vtCur })}${intimateLengthNote(deps.apiCfg)}`,
+              note: `${forceIntimate ? intimateTicketNote(npc) : intimacyPassNote(npc, aff, intimateLevel, { varTree: vtCur })}${intimateLengthNote(deps.apiCfg)}`,
               ticket: forceIntimate ? npc.name : null,
               noAffectionTrack: hasNoAffectionTrack(npc),
               // V8：判官亲密定档输入——好感余量=aff-threshold 反衬情愿度，凭卡=被迫。
@@ -203,10 +205,12 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
 
   // D8：单调用/管线外无 intake——正则兜底先跑一道；管线内 AI 判意在 judgeTurn 前再跑。
   if (!(deps.apiCfg?.judgePipelineEnabled && deps.apiCfg?.extractionEnabled && (!isSettle || isAppeaseSettle || isGiftSettle || isLearnSettle) && !isGroupTalk)) {
-    if (runIntimacyGate(null, false) === "refused") return { intimacyRefused: true, stale: false };
+    runIntimacyGate(null, false); // 设计稿#1114：拒止不再截断回合，返回值恒 null
     if (intimacyGateInfoOut.info) {
       deps.intimatePromptNote = intimacyGateInfoOut.info.note;
-      deps.intimateGateInfo = intimacyGateInfoOut.info;
+      // 拒止回合（declined）不进 intimateGateInfo 通道——actCall 确认字段/commitRound
+      // 私密现场/立绘全是「亲密真发生」语义，拒止戏只留 note 演出（主审必修②）。
+      if (!intimacyGateInfoOut.info.declined) deps.intimateGateInfo = intimacyGateInfoOut.info;
     }
   }
 
@@ -403,7 +407,7 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
       // D8：管线内 AI 判意门禁——intake 布尔为准（本地合成/降级时 __aiIntake 无标走正则兜底）。
       {
         const aiV = intakeResult?.__aiIntake === true;
-        if (runIntimacyGate(intakeResult?.actions || [], aiV, visibleNpcs) === "refused") return { intimacyRefused: true, stale: false };
+        runIntimacyGate(intakeResult?.actions || [], aiV, visibleNpcs); // 拒止不截断（#1114），恒 null
         // Review 修：门禁解析修正目标后回写 intimate 动作 target——judgeTurn 按
         // a.target===gateNpc 核执行信号，intake 无证据错猜（代词幻觉）不回写会
         // 门禁放行却签空账。只回写无 cmd 字面证据的 target；有证据的错配留原样
@@ -457,12 +461,12 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         encounter: ctx.encounter || deps.encounter || null,
         // V8：亲密门禁放行信号透传判官——凭卡/门槛/好感定档签发好感事实；
         // 门禁未跑或非亲密回合为 null，判官不补闸。
-        intimateCtx: intimacyGateInfoOut.info ? {
+        intimateCtx: intimacyGateInfoOut.info && !intimacyGateInfoOut.info.declined ? {
           npc: intimacyGateInfoOut.info.npc,
           ticket: !!intimacyGateInfoOut.info.ticket,
           threshold: intimacyGateInfoOut.info.threshold,
           affection: intimacyGateInfoOut.info.affection,
-        } : null,
+        } : null, // 拒止回合（declined）置 null——只注 notes 演出，不落亲密账/私密现场（主审必修②）
         conditionCtx: {
           encounter: ctx.encounter || deps.encounter || null,
           moved: preMoved || !!systemMoveTurn,
@@ -640,5 +644,5 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
     }
   }
 
-  return { judgeVerdict, isGroupTalk, visibleNpcsPre, intimateGateInfo: intimacyGateInfoOut.info || null, stale: false };
+  return { judgeVerdict, isGroupTalk, visibleNpcsPre, intimateGateInfo: (intimacyGateInfoOut.info && !intimacyGateInfoOut.info.declined) ? intimacyGateInfoOut.info : null, stale: false };
 }

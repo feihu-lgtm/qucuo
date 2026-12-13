@@ -183,3 +183,18 @@ export function intimacyNoticeLine(npc = {}, evalr = {}, affection = 0) {
   }
   return "";
 }
+
+
+// intimacyPassNote(npc, affection, level, options) — 分级放行注入（主审口径）：
+// 本轮放行到哪一级写哪一级；未解锁的更高层级一律不得越界。
+// 满档（penetration 过线/定情）回落 intimacyPromptNote 既有「已亲密」口径——
+// 注意 leaf 层无 npcAwareness 依赖，由 intimacy.js 包装合并。
+export function intimacyPassNoteLeaf(npc = {}, affection = 0, level = "kiss") {
+  const name = npc.name || "对方";
+  const thresholds = intimacyThresholdsOf(npc);
+  const lv = INTIMACY_LEVEL_LABEL[level] || "亲吻";
+  const aff = Number(affection) || 0;
+  const penetrationPassed = aff >= thresholds.penetration;
+  if (penetrationPassed || level === "penetration") return null; // 满档走 intimacyPromptNote 旧口径
+  return `[亲密门槛] ${name} 好感 ${aff}/${thresholds.penetration}（本轮放行「${lv}」——此级亲近可照写；未解锁的更高层级亲密一律不得发生，玩家若越界推进按其性情婉拒）`;
+}

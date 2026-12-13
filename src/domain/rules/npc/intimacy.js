@@ -4,7 +4,7 @@
 
 
 // 拒词腔调与好感扣分按 archetype（§2）：侠义扣最狠，合欢系几乎不恼。
-export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier, INTIMACY_LEVELS, INTIMACY_LEVEL_RANK, INTIMACY_LEVEL_LABEL, ARCHETYPE_INTIMACY_TIERS, intimacyThresholdsOf, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine } from "./intimacyGateLeaf.js";
+export { ARCHETYPE_INTIMACY, intimacyGate, readBondTier, INTIMACY_LEVELS, INTIMACY_LEVEL_RANK, INTIMACY_LEVEL_LABEL, ARCHETYPE_INTIMACY_TIERS, intimacyThresholdsOf, evaluateIntimacyGate, intimacyDeclineNote, intimacyNoticeLine, intimacyPassNoteLeaf } from "./intimacyGateLeaf.js";
 import { intimacyGate } from "./intimacyGateLeaf.js";
 const REFUSAL = {
   lustful:    { loss: [1, 2], line: (n) => `${n}吃吃地笑，指尖在你掌心一勾又松开：「急什么，火候还没到呢。」` },
@@ -147,6 +147,16 @@ export function intimacyPromptNote(npc, affection, options = null) {
   const tag = gate.bondTier === "soulmate" ? "已定情·心心相印" : "已亲密";
   const body = npc.nsfw ? `\n${npc.nsfw}` : "";
   return `${head}（${tag}${style}）${body}`;
+}
+
+
+import { intimacyPassNoteLeaf } from "./intimacyGateLeaf.js";
+
+// 分级放行注入（主审必修①）：1/2 级放行写层级许可+高层级禁令；
+// 满档/实质放行回落 intimacyPromptNote 的已亲密/nsfw 口径。
+export function intimacyPassNote(npc, affection, level, options = null) {
+  const leaf = intimacyPassNoteLeaf(npc, affection, level);
+  return leaf || intimacyPromptNote(npc, affection, options);
 }
 
 import { stationedCompanions } from "../companion/companion.js";

@@ -205,12 +205,11 @@ const KISS_CORE = "搂|抱一?下|(?<!父|母|至|嫡|庶|乡|探|相)亲(?!自|
 export const INTIMATE_KISS_RE = new RegExp(KISS_CORE);
 export const INTIMATE_CARESS_RE = new RegExp(
   "舌吻|深吻|爱抚|温存|亲热|亲密|亲昵|宽衣|解衣|抚摸|摩挲|揉捏|挑开|盘扣|锁骨|胸前|耳根|尾根|耳垂|颈窝|酥胸|香肩|秀发|柳腰|柔荑"
-  + "|双乳|乳尖|乳房|乳头|酥乳|内衣|内裤|亵衣|亵裤|肚兜|抹胸"
+  + "|双乳|乳尖|乳房|乳头|酥乳|内衣|内裤|亵衣|亵裤|肚兜|抹胸|脱(?:掉|下)?(?:她|你)的(?:衣|裤|裙|小衣|内)"
   + "|解开(?=[^，。]{0,8}(?:衣|扣|带|襟|衫|袍|裙|亵|胸))",
 );
 export const INTIMATE_PENETRATION_RE = new RegExp(
-  "口交|肛交|插入|抽送|交合|侍寝|云雨|欢好|翻云覆雨|共赴巫山|求欢|肌肤之亲|双修|扑倒|推倒|更进一步"
-  + "|脱(?:掉|下)?(?:她|你)的(?:衣|裤|裙|小衣|内)",
+  "口交|肛交|插入|抽送|交合|侍寝|云雨|欢好|翻云覆雨|共赴巫山|求欢|肌肤之亲|双修|扑倒|推倒|更进一步",
 );
 const LEVEL_RANK = { none: 0, kiss: 1, caress: 2, penetration: 3 };
 // detectIntimateLevel(cmd)：本地正则分级兜底，返回 none/kiss/caress/penetration 最高命中级。

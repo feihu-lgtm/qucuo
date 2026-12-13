@@ -160,3 +160,41 @@ describe("本地分级词表三级拆分（§3）", () => {
     expect(detectIntimateLevel("共赴巫山")).toBe("penetration");
   });
 });
+
+describe("主审必修回归（#1115 Review）", () => {
+  it("①1级放行注入层级许可而非满档婉拒，且不含「未亲密」字样", async () => {
+    const { intimacyPassNote } = await import("./intimacy.js");
+    const note = intimacyPassNote(duoduo, 20, "kiss", {});
+    expect(note).toContain("本轮放行「亲吻」");
+    expect(note).toContain("更高层级亲密一律不得发生");
+    expect(note).not.toContain("未亲密——玩家若有亲密举动");
+    // 满档/实质放行回落已亲密口径
+    const full = intimacyPassNote(duoduo, 45, "penetration", {});
+    expect(full).toContain("已亲密");
+  });
+  it("①b 脱衣归 2 级（顺修④）：脱她的衣服是 caress 不是 penetration", () => {
+    expect(detectIntimateLevel("脱掉她的衣服")).toBe("caress");
+    expect(detectIntimateLevel("把她扑倒在床上脱她的裙")).toBe("penetration"); // 扑倒已 3 级取最高
+  });
+  it("③forbidden 角色高好感仍 forbidden 态，永不放行", () => {
+    const tiebo = { name: "铁伯", intimacy: { forbidden: true } };
+    for (const aff of [0, 50, 100]) {
+      for (const lv of ["kiss", "caress", "penetration"]) {
+        expect(evaluateIntimacyGate(tiebo, aff, lv).state).toBe("forbidden");
+      }
+    }
+  });
+});
+
+describe("judgePhase 源码结构锁（主审必修①②③⑤）", () => {
+  it("forbidden 守卫/拒止隔离/烙印限 penetration/确定性 rng", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/engine/turn/judgePhase.js", "utf8");
+    expect(src).toContain("const levelPassed = !gate.forbidden &&");
+    expect(src).toContain("intimacyGateInfoOut.info && !intimacyGateInfoOut.info.declined");
+    expect(src).toContain('intimateLevel === "penetration"');
+    expect(src).toContain("rng: random");
+    // 拒止分支不再截断回合
+    expect(src).not.toMatch(/return "refused"/);
+  });
+});
