@@ -6,7 +6,6 @@ import { hpFromNeigong } from "../npc/npcGeneration.js";
 import {
   adjustSpecial,
   baseSpecial,
-  drawStarterSkills,
   isCompleteSpecial,
   randomizeSpecial,
   remainingSpecialPoints,
@@ -66,19 +65,10 @@ describe("starter character build", () => {
     expect(Number.isFinite(result.damageToA)).toBe(true);
     expect(Number.isFinite(result.damageToB)).toBe(true);
   });
-
-  it("draws three distinct seeded skills and rerolls away from the previous draw", () => {
-    const first = drawStarterSkills(createRng(38).random);
-    const reroll = drawStarterSkills(createRng(39).random, first.map((skill) => skill.id));
-    expect(first).toHaveLength(3);
-    expect(new Set(first.map((skill) => skill.id)).size).toBe(3);
-    expect(reroll).toHaveLength(3);
-    expect(reroll.some((skill) => first.some((drawn) => drawn.id === skill.id))).toBe(false);
-  });
 });
 
 describe("v0.24.22 选武学主辅修校验", () => {
-  const offered = ["kf_start_yeqiu", "kf_start_tietou", "kf_classic_sixiang", "kf_classic_taiji", "kf_classic_taxue", "kf_qingchengjian"];
+  const offered = ["kf_start_yeqiu", "kf_start_taifanshou", "kf_start_wangba", "kf_start_tietou", "kf_classic_sixiang", "kf_classic_taiji", "kf_classic_taxue", "kf_qingchengjian"];
 
   it("主修必选，且必须是本页摆出来的", () => {
     expect(validateStarterPicks({}, offered).ok).toBe(false);
@@ -86,8 +76,11 @@ describe("v0.24.22 选武学主辅修校验", () => {
     expect(validateStarterPicks({ mainId: "kf_classic_sixiang" }, offered)).toEqual({ ok: true, mainId: "kf_classic_sixiang", auxId: null });
   });
 
-  it("辅修只能是内功或轻功，不得与主修同门同类", () => {
-    expect(validateStarterPicks({ mainId: "kf_classic_sixiang", auxId: "kf_start_yeqiu" }, offered).reason).toBe("辅修只能是内功或轻功");
+  it("辅修任意类型，只要不与主修同门同类（招式按攻击/防御/状态分类）", () => {
+    // 野球拳（攻击）配讨饭手（防御）可以；两门攻击招式不行
+    expect(validateStarterPicks({ mainId: "kf_start_yeqiu", auxId: "kf_start_taifanshou" }, offered)).toEqual({ ok: true, mainId: "kf_start_yeqiu", auxId: "kf_start_taifanshou" });
+    expect(validateStarterPicks({ mainId: "kf_start_yeqiu", auxId: "kf_start_wangba" }, offered).reason).toBe("主修已是攻击招式，辅修请换一类");
+    expect(validateStarterPicks({ mainId: "kf_classic_taiji", auxId: "kf_start_taifanshou" }, offered).ok).toBe(true);
     expect(validateStarterPicks({ mainId: "kf_classic_sixiang", auxId: "kf_classic_sixiang" }, offered).ok).toBe(false);
     expect(validateStarterPicks({ mainId: "kf_start_tietou", auxId: "kf_classic_taiji" }, offered).ok).toBe(false);
     expect(validateStarterPicks({ mainId: "kf_start_tietou", auxId: "kf_classic_taxue" }, offered).ok).toBe(true);
@@ -104,15 +97,6 @@ describe("v0.24.22 选武学主辅修校验", () => {
 });
 
 describe("v0.24.22 Devin Review #813 回归", () => {
-  it("首次进入选武学才抽卡，退回再进沿用原牌", async () => {
-    const { starterChoicesOnEnter } = await import("./starterBuild.js");
-    let draws = 0;
-    const draw = () => { draws += 1; return ["a", "b", "c"]; };
-    const first = starterChoicesOnEnter([], draw);
-    expect(starterChoicesOnEnter(first, draw)).toBe(first);
-    expect(draws).toBe(1);
-  });
-
   it("选太极吐纳功开局满血：当前值含被动，hp[1] 只记基础上限", async () => {
     const { starterHp } = await import("./starterBuild.js");
     const skills = starterSkillEntries({ mainId: "kf_classic_sixiang", auxId: "kf_classic_taiji" });
