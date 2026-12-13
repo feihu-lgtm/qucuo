@@ -18,6 +18,7 @@ import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewpo
 import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
 import { yuweiBgVars, yuweiLayoutForViewport } from "./yuweiStageLayout.js";
+import { duoduoRainBgVars, duoduoRainLayoutForViewport } from "./duoduoRainStageLayout.js";
 import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 import TitleHint from "../components/TitleHint.jsx";
 
@@ -35,10 +36,12 @@ const optionalStage = (load) => lazy(() => load()
 const YuanDuoduoLiveStage = optionalStage(() => import("./YuanDuoduoLiveStage.jsx"));
 // 余味酒楼夜窗 WebGL 动态层：另一个可选 chunk，只有第一次切到余味画面时才去拉，降级规则同上
 const YuweiTavernLiveStage = optionalStage(() => import("./YuweiTavernLiveStage.jsx"));
+// 雨中朵朵 WebGL 动态层：同样是可选 chunk，只有当前画面是雨中朵朵时才去拉，降级规则同上
+const DuoduoRainLiveStage = optionalStage(() => import("./DuoduoRainLiveStage.jsx"));
 
 // 三态背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象。
 // 余味静态底图（约 3MB 无损原件）不随首页预载：第一次切到余味画面才挂上图源，之后常驻供交叉淡入淡出
-const BG_STYLE = { classic: startBgStyle("classic"), sensual: startBgStyle("sensual"), yuwei: startBgStyle("yuwei") };
+const BG_STYLE = { classic: startBgStyle("classic"), sensual: startBgStyle("sensual"), yuwei: startBgStyle("yuwei"), duoduoRain: startBgStyle("duoduoRain") };
 const NO_BG = {};
 
 const theme = NIGHT_VARS; // 固定暗夜，见 theme.js 的 NIGHT_VARS
@@ -125,12 +128,15 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const stage = useMemo(() => layoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   // 余味夜窗用自己的焦点（脸、发簪、竹箸、玉佩），容器矩形与元朵朵完全相同
   const yuweiStage = useMemo(() => yuweiLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  // 雨中朵朵：画幅 16:9，焦点在脸与胸之间，容器矩形同上
+  const duoduoRainStage = useMemo(() => duoduoRainLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   const rootStyle = useMemo(
-    () => ({ ...styles.container, ...stageBgVars(stage.layout), ...yuweiBgVars(yuweiStage.layout) }),
-    [stage, yuweiStage],
+    () => ({ ...styles.container, ...stageBgVars(stage.layout), ...yuweiBgVars(yuweiStage.layout), ...duoduoRainBgVars(duoduoRainStage.layout) }),
+    [stage, yuweiStage, duoduoRainStage],
   );
   const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
   const yuweiLayout = yuweiStage.layout.cw > 0 && yuweiStage.layout.ch > 0 ? yuweiStage.layout : null;
+  const duoduoRainLayout = duoduoRainStage.layout.cw > 0 && duoduoRainStage.layout.ch > 0 ? duoduoRainStage.layout : null;
   // 动态层按需加载：只有「classic + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
   // 一旦挂上就常驻（切到 sensual 只停播不卸载，切回立即恢复）
   const [liveCapable] = useState(webglAvailable);
@@ -145,6 +151,12 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const wantYuweiLive = liveCapable && !reducedMotion && bgMode === "yuwei";
   const [yuweiMounted, setYuweiMounted] = useState(wantYuweiLive);
   if (wantYuweiLive && !yuweiMounted) setYuweiMounted(true);
+  // 雨中朵朵：同余味，第一次轮到时才挂静态底图与动态层，之后常驻（动态层切走即停播、释放 GPU）
+  const [duoduoRainSeen, setDuoduoRainSeen] = useState(bgMode === "duoduoRain");
+  if (bgMode === "duoduoRain" && !duoduoRainSeen) setDuoduoRainSeen(true);
+  const wantDuoduoRainLive = liveCapable && !reducedMotion && bgMode === "duoduoRain";
+  const [duoduoRainMounted, setDuoduoRainMounted] = useState(wantDuoduoRainLive);
+  if (wantDuoduoRainLive && !duoduoRainMounted) setDuoduoRainMounted(true);
   const mobileStage = isMobileStage(viewport.width);
 
   useEffect(() => {
@@ -237,6 +249,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
         </>
       )}
       <div className="entry-backdrop start-screen-backdrop" data-bg="yuwei" data-on={bgMode === "yuwei" ? "true" : "false"} style={yuweiSeen ? BG_STYLE.yuwei : NO_BG} />
+      <div className="entry-backdrop start-screen-backdrop" data-bg="duoduoRain" data-on={bgMode === "duoduoRain" ? "true" : "false"} style={duoduoRainSeen ? BG_STYLE.duoduoRain : NO_BG} />
       {/* classic 之上的动态花池；切走时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
       {liveMounted && (
         <OptionalLayerBoundary>
@@ -250,6 +263,14 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
         <OptionalLayerBoundary>
           <Suspense fallback={null}>
             <YuweiTavernLiveStage active={bgMode === "yuwei"} layout={yuweiLayout} mobile={mobileStage} />
+          </Suspense>
+        </OptionalLayerBoundary>
+      )}
+      {/* duoduoRain 之上的雨中朵朵；只在当前画面是她时建引擎，切走即释放。降级同上，露出雨中朵朵静态底图 */}
+      {duoduoRainMounted && (
+        <OptionalLayerBoundary>
+          <Suspense fallback={null}>
+            <DuoduoRainLiveStage active={bgMode === "duoduoRain"} layout={duoduoRainLayout} mobile={mobileStage} />
           </Suspense>
         </OptionalLayerBoundary>
       )}

@@ -1570,6 +1570,11 @@
   background-size: var(--yuwei-bg-size, cover);
   background-position: var(--yuwei-bg-pos, center);
 }
+/* 雨中朵朵静态底图：16:9 画幅，构图由 duoduoRainStageLayout.js 另算一组变量写在根节点上 */
+.start-screen-backdrop[data-bg="duoduoRain"] {
+  background-size: var(--duoduo-rain-bg-size, cover);
+  background-position: var(--duoduo-rain-bg-pos, center);
+}
 
 /* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在 classic 首图上，首帧画好才淡入；切到 sensual 淡出并停播 */
 .start-live-stage { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
