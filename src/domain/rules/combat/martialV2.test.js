@@ -1,11 +1,11 @@
-// 六维十二路大一统 PR A（A1–A5）行为测试：尺子与派生、武学映射、迁移、练功总线、潜能折算与剧情加减点。
+// 六维十一路大一统 PR A（A1–A5）行为测试：尺子与派生、武学映射、迁移、练功总线、潜能折算与剧情加减点。
 import { afterEach, describe, expect, it } from "vitest";
 import {
   SCORE_THRESHOLDS, START_DIM_TABLE, clamp10, dimToTier, scoreToSpecial, derivePostnatalSpecial,
   compatWaigong, syncDerivedCharStats, hpCapOf, setMartialV2, martialV2On, postnatalScore,
 } from "./martialScale.js";
 import { MARTIAL_MAPPING_TABLE } from "../../data/kungfu/martialMappingTable.js";
-import { GONG18, artsOfSkill, proficiencyOf } from "../../data/kungfu/martialMapping.js";
+import { GONG17, artsOfSkill, proficiencyOf } from "../../data/kungfu/martialMapping.js";
 import { SKILL_CATALOG } from "../../data/kungfu/catalog/index.js";
 import { STARTER_SKILLS } from "../../data/kungfu/starterKungfu.js";
 import { CLASSIC_STARTER_SKILLS } from "../../data/kungfu/classicKungfu.js";
@@ -47,17 +47,17 @@ describe("A1 尺子与派生", () => {
   it("验收基线：体魄 6 / 根骨 5 / 身法 7 / 悟性 4 + 入门剑法", () => {
     const { dims, arts } = newChar().martialDims;
     expect(dims).toEqual({ 内功: 10, 眼功: 9, 耳功: 9, 硬功: 12, 软功: 9, 轻功: 14 });
-    expect([arts.拳法, arts.掌法, arts.斧法, arts.棍法, arts.毒术药理, arts.腿法, arts.刀法, arts.枪法, arts.暗器投掷, arts.剑法, arts.指爪, arts.奇门])
-      .toEqual([6, 6, 6, 6, 5, 7, 7, 7, 7, 17, 5, 5]);
+    expect([arts.拳掌, arts.长柄, arts.毒术, arts.医术, arts.腿法, arts.刀法, arts.暗器, arts.剑法, arts.指爪, arts.短柄, arts.琴功])
+      .toEqual([6, 6, 5, 5, 7, 7, 7, 17, 5, 5, 5]);
     const c = newChar();
     expect([c.neigong, c.waigong]).toEqual([10, 15]);
     expect(0.8 + 0.04 * dimToTier(12)).toBeCloseTo(0.936, 3);
     expect(dimToTier(14)).toBe(3.5);
   });
   it("waigong 用整数运算，17/7/7 得 15", () => {
-    expect(compatWaigong({ arts: { 剑法: 17, 刀法: 7, 枪法: 7 } })).toBe(15);
+    expect(compatWaigong({ arts: { 剑法: 17, 刀法: 7, 长柄: 7 } })).toBe(15);
   });
-  it("派生同步按十八功差值升降气血上限，升按比例、降钳当前值", () => {
+  it("派生同步按十七功差值升降气血上限，升按比例、降钳当前值", () => {
     const c = newChar();
     const prev = c.martialDims;
     const up = { ...c, hp: [50, 100], martialDims: { ...prev, dims: { ...prev.dims, 内功: 40 } } };
@@ -71,11 +71,11 @@ describe("A1 尺子与派生", () => {
 });
 
 describe("A2 武学映射", () => {
-  it("已登记键名全在十八功内，至多两路", () => {
+  it("已登记键名全在十七功内，至多两路", () => {
     for (const [id, e] of Object.entries(MARTIAL_MAPPING_TABLE)) {
       expect(e.arts.length, id).toBeGreaterThan(0);
       expect(e.arts.length, id).toBeLessThanOrEqual(2);
-      for (const k of e.arts) expect(GONG18, `${id} ${k}`).toContain(k);
+      for (const k of e.arts) expect(GONG17, `${id} ${k}`).toContain(k);
     }
   });
   it("打印未登记清单（不设门禁）", () => {
@@ -84,12 +84,12 @@ describe("A2 武学映射", () => {
     if (miss.length) console.log(`未登记武学 ${miss.length} 门：${miss.join("、")}`);
     expect(Array.isArray(miss)).toBe(true);
   });
-  it("厨艺功法直读 links；合卷招取十二路最大值；未登记按名称再按类型兜底", () => {
+  it("厨艺功法直读 links；合卷招取十一路最大值；未登记按名称再按类型兜底", () => {
     expect(artsOfSkill({ id: "ART-01" }).arts).toEqual(["刀法"]);
     expect(proficiencyOf({ dims: {}, arts: { 剑法: 30, 刀法: 70 } }, { id: "tome_art_guiyuan" })).toBe(70);
     expect(artsOfSkill({ id: "zz", name: "落英神剑", type: "招式" }).arts).toEqual(["剑法"]);
     expect(artsOfSkill({ id: "zz", name: "无名", type: "轻功" }).arts).toEqual(["轻功"]);
-    expect(proficiencyOf({ dims: {}, arts: { 指爪: 50, 奇门: 10 } }, { id: "kf_yuquan_taoma" })).toBe(38);
+    expect(proficiencyOf({ dims: {}, arts: { 指爪: 50, 短柄: 10 } }, { id: "kf_yuquan_taoma" })).toBe(38);
   });
 });
 
@@ -105,7 +105,7 @@ describe("A3 迁移", () => {
     expect(md.dims).toMatchObject({ 硬功: 90, 轻功: 41, 眼功: 77, 耳功: 77, 软功: 77, 内功: 45 });
     expect(md.arts.刀法).toBe(62);
     expect(md.arts.剑法).toBeLessThan(62);
-    expect(md.arts.拳法).toBeLessThan(62);
+    expect(md.arts.拳掌).toBeLessThan(62);
     const c = syncDerivedCharStats({ ...legacy, martialDims: md });
     expect([c.special.体魄, c.special.身法, c.special.悟性, c.special.根骨]).toEqual([8, 5, 7, 5]);
     expect(c.hp).toEqual([300, 400]);
@@ -114,8 +114,8 @@ describe("A3 迁移", () => {
     const md = migrateMartialDimsV2({ ...legacy, special: { ...legacy.special, 体魄: 10 } }, { skills });
     expect(md.dims.硬功).toBe(90);
   });
-  it("无外功武学的老档由拳法继承", () => {
-    expect(migrateMartialDimsV2(legacy, { skills: [] }).arts.拳法).toBe(62);
+  it("无外功武学的老档由拳掌继承", () => {
+    expect(migrateMartialDimsV2(legacy, { skills: [] }).arts.拳掌).toBe(62);
   });
   it("灶艺账只回并超出七维播种的修炼量", () => {
     const varTree = { 世界: { 灶艺: { arts: { 刀法: 75, 剑法: 65, 拳掌: 70 } } } };
@@ -123,8 +123,12 @@ describe("A3 迁移", () => {
     const base = migrateMartialDimsV2({ ...legacy, special: { ...legacy.special, 体魄: 6, 身法: 7 } }, { skills });
     expect(md.arts.刀法).toBe(base.arts.刀法 + 10);
     expect(md.arts.剑法).toBe(base.arts.剑法);
-    expect(md.arts.拳法).toBe(base.arts.拳法 + 5);
-    expect(md.arts.掌法).toBe(base.arts.掌法 + 5);
+    expect(md.arts.拳掌).toBe(base.arts.拳掌 + 5);
+  });
+  it("旧十二路 v2 档读入：拳法/掌法取大并入拳掌，枪棍斧并入长柄，毒术药理分给毒术与医术", () => {
+    const md = migrateMartialDimsV2({ martialDims: { version: 2, dims: {}, arts: { 拳法: 12, 掌法: 30, 枪法: 8, 斧法: 20, 奇门: 9, 暗器投掷: 11, 毒术药理: 14 } } });
+    expect(md.arts).toMatchObject({ 拳掌: 30, 长柄: 20, 短柄: 9, 暗器: 11, 毒术: 14, 医术: 14, 琴功: 0 });
+    expect(Object.keys(md.arts)).toHaveLength(11);
   });
   it("低修为角色卡走起跑线，体魄 10 空白卡落回 5–20", () => {
     const md = migrateMartialDimsV2({ neigong: 5, waigong: 8, special: { 体魄: 10, 悟性: 10 } }, { fromCard: true });
@@ -196,7 +200,7 @@ describe("A4 练功总线", () => {
     const high = advanceSkillStages([{ ...SWORD, stage: "圆满" }], c.martialDims);
     expect(high.skills[0].stage).toBe("圆满");
   });
-  it("无 v2 十八功的旧对象原样返回", () => {
+  it("无 v2 十七功的旧对象原样返回", () => {
     const old = { special: SPECIAL, martialDims: { dims: {}, arts: {} } };
     expect(applyPractice({ char: old }, { arts: { 剑法: 1 } }).char).toBe(old);
   });

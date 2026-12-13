@@ -35,7 +35,7 @@ describe("整档反哺武学（读写 martialDims 现有接口，幂等）", () 
     expect(feed).toHaveLength(1);
     expect(feed[0]).toMatchObject({ target: "arts", key: "刀法", amount: FEED_AMOUNT });
     expect(artFeedthrough("刀法", 21, 25)).toHaveLength(0);
-    expect(artFeedthrough("投掷", 35, 45)[0]).toMatchObject({ key: "暗器投掷" });
+    expect(artFeedthrough("投掷", 35, 45)[0]).toMatchObject({ key: "暗器" });
     expect(artFeedthrough("内功", 55, 65)[0]).toMatchObject({ target: "dims", key: "内功" });
     expect(artFeedthrough("拳掌", 15, 45)[0].tiersCrossed).toBe(2); // 连跨两档
     expect(artFeedthrough("拳掌", 15, 45)[0].amount).toBe(FEED_AMOUNT * 2);

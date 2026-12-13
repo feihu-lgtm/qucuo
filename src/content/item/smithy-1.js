@@ -57,7 +57,7 @@ const items = {
   "避邪铜镜": {"name": "避邪铜镜", "category": "accessory", "quality": "蓝", "sixDim": {"身法": 1}, "tags": ["铁匠铺", "伏魔铜铁作"], "desc": "挂在胸前的小铜镜，背面錾着六字真言。"},
   "圣火熟铜": {"name": "圣火熟铜", "category": "misc", "quality": "蓝", "tags": ["材料", "锻造"], "desc": "在酥油圣火里炼过的熟铜，打法器最合适。"},
   "伏魔刻纹片": {"name": "伏魔刻纹片", "category": "misc", "quality": "蓝", "tags": ["材料", "锻造"], "desc": "錾好伏魔纹的铜片，可镶在兵器上。"},
-  "伏魔生铁短杵": {"name": "伏魔生铁短杵", "category": "weapon", "quality": "蓝", "atkMul": 1.25, "sixDim": {"根骨": 1}, "tags": ["试刀", "铁匠铺", "伏魔铜铁作"], "desc": "强巴的信带着酥油香，随信一支生铁短杵，嘱你持之守心。", "noRandomDrop": true, "artRoute": "奇门"},
+  "伏魔生铁短杵": {"name": "伏魔生铁短杵", "category": "weapon", "quality": "蓝", "atkMul": 1.25, "sixDim": {"根骨": 1}, "tags": ["试刀", "铁匠铺", "伏魔铜铁作"], "desc": "强巴的信带着酥油香，随信一支生铁短杵，嘱你持之守心。", "noRandomDrop": true, "artRoute": "短柄"},
   "重型陌刀": {"name": "重型陌刀", "category": "weapon", "quality": "紫", "atkMul": 1.35, "tags": ["铁匠铺", "西域铁砧炉"], "desc": "长柄重刀，刀身宽阔，阵前一刀能断马腿。"},
   "铁骨大盾": {"name": "铁骨大盾", "category": "armor", "quality": "紫", "defMul": 1.35, "tags": ["铁匠铺", "西域铁砧炉"], "desc": "铁骨蒙牛皮的大盾，挡得住箭雨。"},
   "百炼寒铁块": {"name": "百炼寒铁块", "category": "misc", "quality": "紫", "tags": ["材料", "锻造"], "desc": "百炼的寒铁块，打重甲重刀用。"},
@@ -72,12 +72,12 @@ const items = {
   "机关手套": {"name": "机关手套", "category": "armor", "quality": "紫", "defMul": 1.35, "tags": ["铁匠铺", "千机淬铁坊"], "desc": "掌心藏着钢片的机关手套，能空手接刃。"},
   "紫檀机括芯": {"name": "紫檀机括芯", "category": "misc", "quality": "紫", "tags": ["材料", "锻造"], "desc": "紫檀木雕的机括芯，校准暗器用。"},
   "精钢发条": {"name": "精钢发条", "category": "misc", "quality": "紫", "tags": ["材料", "锻造"], "desc": "精钢卷成的发条，袖箭弩机的关键零件。"},
-  "千机试射袖弩": {"name": "千机试射袖弩", "category": "weapon", "quality": "紫", "atkMul": 1.35, "sixDim": {"身法": 2}, "tags": ["试刀", "铁匠铺", "千机淬铁坊"], "desc": "唐九巧寄来一具袖弩，附了一页画满机括的图，说射准了再回信。", "noRandomDrop": true, "artRoute": "暗器投掷"},
+  "千机试射袖弩": {"name": "千机试射袖弩", "category": "weapon", "quality": "紫", "atkMul": 1.35, "sixDim": {"身法": 2}, "tags": ["试刀", "铁匠铺", "千机淬铁坊"], "desc": "唐九巧寄来一具袖弩，附了一页画满机括的图，说射准了再回信。", "noRandomDrop": true, "artRoute": "暗器"},
   "苗银软鞭": {"name": "苗银软鞭", "category": "weapon", "quality": "紫", "atkMul": 1.35, "tags": ["铁匠铺", "银鳞锻银坊"], "desc": "苗银细链编的软鞭，挥动时银铃作响。"},
   "防毒银护指": {"name": "防毒银护指", "category": "accessory", "quality": "紫", "sixDim": {"身法": 2}, "tags": ["铁匠铺", "银鳞锻银坊"], "desc": "纯银打的护指，沾毒会变色。"},
   "五灵银砂": {"name": "五灵银砂", "category": "misc", "quality": "紫", "tags": ["材料", "锻造"], "desc": "掺了五灵药粉的银砂，镀在兵器上能防毒。"},
   "试毒纯银针": {"name": "试毒纯银针", "category": "misc", "quality": "紫", "tags": ["材料", "锻造"], "desc": "纯银打的试毒针，见毒即黑。"},
-  "银鳞试手短鞭": {"name": "银鳞试手短鞭", "category": "weapon", "quality": "紫", "atkMul": 1.35, "sixDim": {"身法": 1, "根骨": 1}, "tags": ["试刀", "铁匠铺", "银鳞锻银坊"], "desc": "蓝银儿托人送来一条短鞭，信里骂你手生，叫你先练三场再说。", "noRandomDrop": true, "artRoute": "奇门"},
+  "银鳞试手短鞭": {"name": "银鳞试手短鞭", "category": "weapon", "quality": "紫", "atkMul": 1.35, "sixDim": {"身法": 1, "根骨": 1}, "tags": ["试刀", "铁匠铺", "银鳞锻银坊"], "desc": "蓝银儿托人送来一条短鞭，信里骂你手生，叫你先练三场再说。", "noRandomDrop": true, "artRoute": "短柄"},
   "寒铁长剑": {"name": "寒铁长剑", "category": "weapon", "quality": "紫", "atkMul": 1.35, "tags": ["铁匠铺", "寒泉淬剑庐"], "desc": "寒铁打的长剑，剑身常带霜气。"},
   "雪蚕丝护腕": {"name": "雪蚕丝护腕", "category": "armor", "quality": "紫", "defMul": 1.35, "tags": ["铁匠铺", "寒泉淬剑庐"], "desc": "雪蚕丝织的护腕，轻而韧。"},
   "雪线寒铁": {"name": "雪线寒铁", "category": "misc", "quality": "紫", "tags": ["材料", "锻造"], "desc": "雪线上采来的寒铁，淬剑的上料。"},
@@ -94,7 +94,7 @@ const items = {
   "山民短弓": {"name": "山民短弓", "category": "weapon", "quality": "蓝", "atkMul": 1.25, "tags": ["铁匠铺", "寨门铁作棚"], "desc": "山民自制的短弓，弓身是老柘木。"},
   "玉泉山矿铁": {"name": "玉泉山矿铁", "category": "misc", "quality": "白", "tags": ["材料", "锻造"], "desc": "玉泉寨后山矿里挖的铁，打农具正好。"},
   "山泉磨石": {"name": "山泉磨石", "category": "misc", "quality": "绿", "tags": ["材料", "锻造"], "desc": "泡在山泉里的磨石，磨刀不伤刃。"},
-  "玉泉猎狼短叉": {"name": "玉泉猎狼短叉", "category": "weapon", "quality": "绿", "atkMul": 1.15, "sixDim": {"身法": 1}, "tags": ["试刀", "铁匠铺", "寨门铁作棚"], "desc": "阿木托人捎来一把短叉，说上山遇狼用得着。", "noRandomDrop": true, "artRoute": "枪法"},
+  "玉泉猎狼短叉": {"name": "玉泉猎狼短叉", "category": "weapon", "quality": "绿", "atkMul": 1.15, "sixDim": {"身法": 1}, "tags": ["试刀", "铁匠铺", "寨门铁作棚"], "desc": "阿木托人捎来一把短叉，说上山遇狼用得着。", "noRandomDrop": true, "artRoute": "短柄"},
 };
 
 export default { item: items, itemGroup: { SMITHY_GOODS: Object.keys(items) } };

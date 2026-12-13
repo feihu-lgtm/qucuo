@@ -3,12 +3,12 @@ import SpecialHint from "../../components/SpecialHint.jsx";
 import HoverCard from "../../components/HoverCard.jsx";
 import { martialPanelOf, postnatalNoteOf } from "../../../store/martialView.js";
 
-// 十八功明细卡：六维基本功、十二路外功逐项列出（十八功开启后内外功只读，升级靠练功）
+// 十七功明细卡：六维基本功、十一路外功逐项列出（十七功开启后内外功只读，升级靠练功）
 function MartialCard({ martial }) {
   const row = (item) => <li key={item.key}><span>{item.key}</span><span className="attr-martial-val">{item.value}</span></li>;
   return (
     <>
-      <div className="special-hint-head"><span className="special-hint-name">十八功</span><span className="special-hint-title">练什么长什么</span></div>
+      <div className="special-hint-head"><span className="special-hint-name">十七功</span><span className="special-hint-title">练什么长什么</span></div>
       <div className="attr-martial-cols">
         <ul className="attr-martial-list">{martial.dims.map(row)}</ul>
         <ul className="attr-martial-list">{martial.arts.map(row)}</ul>
@@ -23,7 +23,7 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
   const martial = martialPanelOf(char);
   return (
     <div className="right-section attr-grid-wrap">
-      <div className="attr-col">
+      <div className="attr-col" data-hover-align>
         <div className="panel-sec-label">内功外功</div>
         <div className="attr-gong-block">
           <div className="attr-gong-head">
@@ -47,11 +47,11 @@ export default function AttributesModule({ char, trainNeigong, trainWaigong, tra
         </div>
         {martial && (
           <HoverCard className="attr-martial-trigger" cardClassName="special-hint-card attr-martial-card" card={<MartialCard martial={martial} />}>
-            查看十八功
+            查看十七功
           </HoverCard>
         )}
       </div>
-      <div className="attr-col">
+      <div className="attr-col" data-hover-align>
         <div className="panel-sec-label">七维</div>
         <div className="attr-special-grid">
           {Object.entries(char.special || {}).map(([k, v]) => {

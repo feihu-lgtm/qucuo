@@ -11,7 +11,7 @@ import TierName from "../../components/TierName.jsx";
 import { tierNameOf, tierOfQuality } from "../../../domain/data/items/tierNames.js";
 
 // dungeonLock（副本三栏外壳传入的只读锁）：在副本里不许花潜能突破；交手中连上阵卸下也锁住。
-// char（十八功开启后）：武学境界随出招熟练度自动晋阶，突破按钮换成熟练度进度
+// char（十七功开启后）：武学境界随出招熟练度自动晋阶，突破按钮换成熟练度进度
 export default function SkillsModule({ skills, setSkills, inspectItem, inspecting, pot, breakthroughSkill, dungeonLock = null, char = null }) {
   const combatLock = Boolean(dungeonLock?.inCombat);
   const trainLock = Boolean(dungeonLock?.active);

@@ -1,5 +1,5 @@
-// 六维十二路大一统（设计稿 docs/设计稿_六维十二路大一统重构.md 第一章）：一把尺子、后天四维派生与兼容摘要。
-// 十八功（六维基本功 + 十二路外功，0–100 整数）是唯一真相源；七维里体魄、根骨、身法、悟性四项由它单向派生，
+// 六维十一路大一统（设计稿 docs/设计稿_六维十一路大一统重构.md 第一章）：一把尺子、后天四维派生与兼容摘要。
+// 十七功（六维基本功 + 十一路外功，0–100 整数）是唯一真相源；七维里体魄、根骨、身法、悟性四项由它单向派生，
 // 魅力、智谋、气运三项定型不随练武改动。char.neigong / char.waigong 只作只读兼容摘要。
 // 开关 martialV2 默认关闭：关闭时本文件的派生一概不触发，现行行为逐字不变；PR D 打开后移除开关。
 // 全部纯函数，零 AI，不读写 UI。
@@ -15,7 +15,7 @@ export function setMartialV2(on) { martialV2Enabled = !!on; }
 export const MARTIAL_V2_FLAG = "martial_v2";
 export function syncMartialMode(flags) { setMartialV2(Array.isArray(flags) && flags.includes(MARTIAL_V2_FLAG)); }
 
-// 潜能的显示名：新版武学体系里潜能进账一律折算成十八功成长（gameStore.setPot），玩家看到的是「历练」
+// 潜能的显示名：新版武学体系里潜能进账一律折算成十七功成长（gameStore.setPot），玩家看到的是「历练」
 export const potWord = () => (martialV2Enabled ? "历练" : "潜能");
 
 export const MARTIAL_VERSION = 2;
@@ -61,10 +61,10 @@ function topMean(values, n = 2) {
 
 // 后天四维的构成：主基本功占 70%，外功池占 30%（外功池低于主基本功时按主基本功算，不拖后腿）
 export const POSTNATAL_RECIPE = Object.freeze({
-  体魄: Object.freeze({ main: (d) => num(d.硬功), pool: (a) => topMean([a.拳法, a.掌法, a.斧法, a.棍法]), mainKeys: ["硬功"] }),
-  根骨: Object.freeze({ main: (d) => num(d.内功), pool: (a, d) => (num(a.毒术药理) + num(d.内功)) / 2, mainKeys: ["内功"] }),
-  身法: Object.freeze({ main: (d) => num(d.轻功), pool: (a) => topMean([a.腿法, a.剑法, a.刀法, a.枪法, a.暗器投掷]), mainKeys: ["轻功"] }),
-  悟性: Object.freeze({ main: (d) => (num(d.眼功) + num(d.耳功) + num(d.软功)) / 3, pool: (a) => topMean([a.指爪, a.奇门]), mainKeys: ["眼功", "耳功", "软功"] }),
+  体魄: Object.freeze({ main: (d) => num(d.硬功), pool: (a) => topMean([a.拳掌, a.长柄]), mainKeys: ["硬功"] }),
+  根骨: Object.freeze({ main: (d) => num(d.内功), pool: (a, d) => (Math.max(num(a.毒术), num(a.医术)) + num(d.内功)) / 2, mainKeys: ["内功"] }),
+  身法: Object.freeze({ main: (d) => num(d.轻功), pool: (a) => topMean([a.腿法, a.剑法, a.刀法, a.暗器]), mainKeys: ["轻功"] }),
+  悟性: Object.freeze({ main: (d) => (num(d.眼功) + num(d.耳功) + num(d.软功)) / 3, pool: (a) => topMean([a.指爪, a.短柄, a.琴功]), mainKeys: ["眼功", "耳功", "软功"] }),
 });
 
 // 后天一维的合成分（0–100）
@@ -79,7 +79,7 @@ export function derivePostnatalSpecial(md) {
   return Object.fromEntries(POSTNATAL_KEYS.map((k) => [k, scoreToSpecial(postnatalScore(md, k))]));
 }
 
-// 兼容摘要：neigong = 内功；waigong = 十二路前三名 75/15/10 加权（整数运算，免浮点误差）
+// 兼容摘要：neigong = 内功；waigong = 十一路前三名 75/15/10 加权（整数运算，免浮点误差）
 export function compatNeigong(md) {
   return Math.round(clamp100(md?.dims?.内功));
 }
@@ -90,11 +90,11 @@ export function compatWaigong(md) {
 
 export const isV2Dims = (md) => !!(md && typeof md === "object" && md.version === MARTIAL_VERSION && md.dims && md.arts);
 
-// 气血上限的十八功口径：内功定段位，硬功档位定同段内胖瘦（PR B 战斗气血同一口径）
+// 气血上限的十七功口径：内功定段位，硬功档位定同段内胖瘦（PR B 战斗气血同一口径）
 export const hpCapOf = (md) => hpFromNeigong(num(md?.dims?.内功), dimToTier(md?.dims?.硬功));
 
-// 派生同步：只在写十八功的地方调用（创角、读档迁移、applyPractice 进位），读路径严禁调用。
-// prevMd 为写入前的十八功；hp 上限按十八功口径的差值升降（保住其它来源的上限加成），
+// 派生同步：只在写十七功的地方调用（创角、读档迁移、applyPractice 进位），读路径严禁调用。
+// prevMd 为写入前的十七功；hp 上限按十七功口径的差值升降（保住其它来源的上限加成），
 // 上限升高按原比例抬高当前气血，下降时当前气血钳到新上限。
 export function syncDerivedCharStats(char, prevMd = null) {
   const md = char?.martialDims;

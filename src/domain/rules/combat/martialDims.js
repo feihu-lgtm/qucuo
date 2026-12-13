@@ -1,24 +1,43 @@
-// MARTIAL-1：六维基本功 × 十二路外功（设计稿第三章，终极合龙版）
+// MARTIAL-1：六维基本功 × 十一路外功 = 十七功（路数对齐侠客风云传招式分类）
 //
 // 六维基本功（0–100，战斗 × 厨艺 × 生活全打通）：
 //   内功/眼功/耳功/硬功/软功/轻功
-// 十二路外功（0–100）：
-//   拳法/掌法/指爪/腿法/剑法/刀法/枪法/棍法/斧法/奇门/暗器投掷/毒术药理
+// 十一路外功（0–100）：
+//   拳掌/指爪/腿法/剑法/刀法/长柄/短柄/暗器/琴功/毒术/医术
+// 旧十二路（拳法、掌法分立）的存档键经 foldLegacyArts 折入新路，取各来源较大值。
 //
-// 落账位置 char.martialDims = { dims: {六维}, arts: {十二路} }。
+// 落账位置 char.martialDims = { dims: {六维}, arts: {十一路} }。
 // 旧档平滑迁移：原 char.neigong（0–100 内功单值）→ 六维「内功」原值平移；
-// 原 char.waigong（0–100 外功单值）→ 十二路外功每路等值平移（外功单值本就
+// 原 char.waigong（0–100 外功单值）→ 十一路外功每路等值平移（外功单值本就
 // 代表整体外功修为）；其余五维按「开局底子」10 起步（修订①：六维只作开局
-// 底子，评分项读厨中十一艺+十二路）。既有 neigong/waigong 字段保留不动，
+// 底子，评分项读厨中十一艺+十一路）。既有 neigong/waigong 字段保留不动，
 // 战斗主梯子（atkFromWaigong/hpFromNeigong）继续读原值——零行为变化。
 //
 // 全部纯函数，零 AI，零年龄，不读写 UI。
 
 export const DIM_KEYS = Object.freeze(["内功", "眼功", "耳功", "硬功", "软功", "轻功"]);
 export const ART_KEYS = Object.freeze([
-  "拳法", "掌法", "指爪", "腿法", "剑法", "刀法",
-  "枪法", "棍法", "斧法", "奇门", "暗器投掷", "毒术药理",
+  "拳掌", "指爪", "腿法", "剑法", "刀法", "长柄",
+  "短柄", "暗器", "琴功", "毒术", "医术",
 ]);
+
+// 旧十二路键 → 新十一路（拳掌合一；枪棍斧归长柄；奇门归短柄；毒术药理拆毒术、医术）
+export const LEGACY_ART_FOLD = Object.freeze({
+  拳法: ["拳掌"], 掌法: ["拳掌"], 枪法: ["长柄"], 棍法: ["长柄"], 斧法: ["长柄"],
+  奇门: ["短柄"], 暗器投掷: ["暗器"], 毒术药理: ["毒术", "医术"],
+});
+
+// 纯函数：把含旧键的 arts 折成新键（同一新路取各来源较大值，不相加以免白送），新键原值保留取大。
+export function foldLegacyArts(arts) {
+  if (!arts || typeof arts !== "object") return arts;
+  if (!Object.keys(LEGACY_ART_FOLD).some((k) => k in arts)) return arts;
+  const out = {};
+  for (const [k, v] of Object.entries(arts)) {
+    const targets = LEGACY_ART_FOLD[k] || [k];
+    for (const t of targets) out[t] = Math.max(Number(out[t]) || 0, Number(v) || 0);
+  }
+  return out;
+}
 
 export const DIM_MAX = 100;
 // 开局底子（修订①口径：六维只作底子）
@@ -41,7 +60,7 @@ export function migrateMartialDims(char = {}) {
   const defaults = createDefaultMartialDims();
   const neigong = clampGong(char.neigong ?? 0);
   const waigong = clampGong(char.waigong ?? 0);
-  // 外功单值等值平移十二路——它本就代表整体外功修为
+  // 外功单值等值平移十一路——它本就代表整体外功修为
   const arts = {};
   for (const k of ART_KEYS) arts[k] = waigong;
   const dims = { ...defaults.dims, 内功: neigong };
@@ -58,7 +77,7 @@ export function migrateMartialDims(char = {}) {
   // dims/arts 必须真是对象才可用 in——脏档里是非空字符串/数字等真值原始类型时，
   // 「k in 原始类型」直接抛 TypeError 会把整个读档链路炸崩（Review BUG）。
   const dimsObj = existing.dims && typeof existing.dims === "object" ? existing.dims : null;
-  const artsObj = existing.arts && typeof existing.arts === "object" ? existing.arts : null;
+  const artsObj = existing.arts && typeof existing.arts === "object" ? foldLegacyArts(existing.arts) : null;
   const cleanDims = {};
   for (const k of DIM_KEYS) {
     cleanDims[k] = dimsObj && k in dimsObj ? clampGong(dimsObj[k]) : dims[k];
@@ -129,7 +148,7 @@ export function defenseCoefBonus(char) {
 // COOK-12 功法：压低对手闪避率（识破虚招、投掷命中）
 export const accuracyBonus = (char) => manual(char, "accuracy");
 // COOK-12 功法：伤害系数——伤害倍率、对手起守势时的破防、暴击（只在学过暴击功法时才掷骰，random 序列不受影响）
-// skipCrit：十八功单位（PR B）的暴击统一在回合开始由眼功·看破掷，这里不再掷
+// skipCrit：十七功单位（PR B）的暴击统一在回合开始由眼功·看破掷，这里不再掷
 export function manualDamageCoef(attacker, defender, roll, skipCrit = false) {
   let coef = 1 + manual(attacker, "damage");
   if (defender?.move?.type === "防御") coef *= 1 + manual(attacker, "pierce");

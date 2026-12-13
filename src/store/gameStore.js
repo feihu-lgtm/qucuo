@@ -50,7 +50,7 @@ const createSetter = (key) => (next) => gameStore.setState((state) => ({
   [key]: typeof next === "function" ? next(state[key]) : next,
 }));
 
-// A5 潜能单点折算 potSink：martialV2 开启后，一切潜能进账（数值或函数式 updater）在此按旧兑换率化为十八功成长，
+// A5 潜能单点折算 potSink：martialV2 开启后，一切潜能进账（数值或函数式 updater）在此按旧兑换率化为十七功成长，
 // pot 恒置 0；35 个内容文件与 AI potDelta 一字不动。读档恢复与回滚走 { raw: true } 原样写，不触发折算。
 // 落盘循环（features/run.js、engine/act/postCommit/applyPostResult.js）把 pot 排在最后写，这里读到的 char 已是本批最新值。
 import { martialV2On } from "../domain/rules/combat/martialScale.js";

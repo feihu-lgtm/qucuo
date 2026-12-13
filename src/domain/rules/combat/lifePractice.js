@@ -1,6 +1,6 @@
-// 六维十二路大一统 PR D1（设计稿 3.1）：生活玩法练功。各玩法在自己的结算处显式调用，不做通用尾钩。
+// 六维十一路大一统 PR D1（设计稿 3.1）：生活玩法练功。各玩法在自己的结算处显式调用，不做通用尾钩。
 // withPractice 把一次 applyPractice 并进玩法原本的结算结果：char 用练功后的（叠在玩法自己的 char 变化之上），
-// varTree 只追写练功日志，事实行接在玩法日志之后。开关关或角色不是 v2 十八功时原样返回结果。
+// varTree 只追写练功日志，事实行接在玩法日志之后。开关关或角色不是 v2 十七功时原样返回结果。
 import { martialV2On, isV2Dims } from "./martialScale.js";
 import { applyPractice } from "./martialPractice.js";
 import { DIM_KEYS } from "./martialDims.js";
@@ -10,12 +10,12 @@ import { applyBattlePractice } from "./martialBattlePractice.js";
 export const LIFE_PRACTICE = Object.freeze({
   打坐: { gain: { 内功: 1, 耳功: 0.25 }, session: "打坐" },
   寒榻: { gain: { 内功: 1.5, 硬功: 1 } },
-  酒窖: { gain: { 内功: 0.5, 毒术药理: 0.5 } },
+  酒窖: { gain: { 内功: 0.5, 毒术: 0.5 } },
   鉴宝: { gain: { 眼功: 0.5 }, bonus: { 眼功: 0.5 } },
   听墙角: { gain: { 耳功: 0.5 }, bonus: { 耳功: 0.5 } },
   行窃: { gain: { 轻功: 0.5, 指爪: 0.25 }, bonus: { 轻功: 0.25, 指爪: 0.25 } },
   赛马: { gain: { 轻功: 1, 腿法: 0.5 } },
-  射箭: { gain: { 眼功: 1, 暗器投掷: 0.5 } },
+  射箭: { gain: { 眼功: 1, 暗器: 0.5 } },
 });
 
 export const lifePracticeOn = (state) => martialV2On() && isV2Dims(state?.char?.martialDims);
@@ -66,5 +66,5 @@ export function withBattlePractice(result, state, battleLog, outcome) {
   return mergePractice(result, state, (st) => applyBattlePractice(st, battleLog, { outcome, fallbackMoves: state?.char?.moveset }));
 }
 
-// 插件（地宫）只经本模块接十八功：潜能显示名在此转出
+// 插件（地宫）只经本模块接十七功：潜能显示名在此转出
 export { potWord } from "./martialScale.js";

@@ -50,7 +50,7 @@ export function withDishGlow(changes, seq, glow) {
 const logTo = (addLog) => addLog || ((lines) => applyResult(featureCtx(), { logs: lines }));
 const roomKeyOf = (s) => `${s?.room?.name || ""}|${s?.innerRoomName ?? ""}`;
 
-// PR C3 厨艺前哨：十八功开启、判官管线开着、玩家写了做法备注才问小模型；失败或没写一律退回技法映射 + 内功
+// PR C3 厨艺前哨：十七功开启、判官管线开着、玩家写了做法备注才问小模型；失败或没写一律退回技法映射 + 内功
 async function intakeOf({ state, plan, note, ai, apiCfg, epoch }) {
   if (!cookDimsOf(state.char)) return null;
   const base = techniquePracticeKeys(plan.args.techniqueId);

@@ -1,6 +1,6 @@
 // 切片 4·江湖一生总账（设计稿_五大UI切片规格书 §切片4、设计稿_江湖一生_全量合龙终极版 §二·§三·§十一）。
 // UI 不直连 domain/rules，经这里转一手；全部只读，不写任何状态。
-// 已合入的账本直接读后端口径：名号/营生/人情（LIFE-1）、六维十二路（MARTIAL-1）、
+// 已合入的账本直接读后端口径：名号/营生/人情（LIFE-1）、六维十一路（MARTIAL-1）、
 // 势力网与涟漪（FACTION-1）、厨中十一艺·五检定·拜师（KITCHEN-1）。尚未合入的
 // 《三江天烹录》归属（LORE-1a tomeLedgerOf）、厨侠斗厨（KITCHEN-3 duelWonCount）、分号网络（COOK-9 readFoodNetwork）
 // 也已改读后端口径（顺检修：原先按设计稿假设的字段读，主干落账后读不到）。
@@ -54,20 +54,19 @@ export const SIX_DIMS = Object.freeze([
   { key: "轻功", war: "先手、撤退、赶路耗时", life: "多灶穿梭，限时连出多道菜不手忙脚乱" },
 ]);
 
-// ── 十二路外功 × 厨中十一艺 × 代表技法（总纲 §3.2 表；路名与 MARTIAL-1 的 ART_KEYS 一致）──
+// ── 十一路外功 × 厨中十一艺 × 代表技法（总纲 §3.2 表；路名与 MARTIAL-1 的 ART_KEYS 一致）──
 export const ROUTES = Object.freeze([
-  { group: "徒手", name: "拳法", art: "拳掌", techs: "捶肉、捣蒜、拍、揉、贴" },
-  { group: "徒手", name: "掌法", art: "拳掌", techs: "拍、揉、贴" },
+  { group: "徒手", name: "拳掌", art: "拳掌", techs: "捶肉、捣蒜、拍、揉、贴" },
   { group: "徒手", name: "指爪", art: "指爪", techs: "掐、剥、点卤、撒料捏花" },
   { group: "徒手", name: "腿法", art: "腿法", techs: "急步走灶、踩曲" },
   { group: "兵刃", name: "剑法", art: "剑法", techs: "片", huajing: "无影片鱼" },
   { group: "兵刃", name: "刀法", art: "刀法", techs: "剁、切、斩" },
-  { group: "兵刃", name: "枪法", art: "枪法", techs: "串" },
-  { group: "兵刃", name: "棍法", art: "棍法", techs: "擀、搅" },
-  { group: "兵刃", name: "斧法", art: "斧法", techs: "劈柴、破冰、斩大兽骨" },
-  { group: "兵刃", name: "奇门", art: "轻功 / 刀剑兼用", techs: "锅铲、铜勺、筷子夹料" },
-  { group: "诡道", name: "暗器投掷", art: "投掷", techs: "颠、隔空撒盐" },
-  { group: "诡道", name: "毒术药理", art: "内功 / 眼力兼用", techs: "药酒入药、以毒炼鲜、辨识毒菌" },
+  { group: "兵刃", name: "长柄", art: "枪法 / 棍法 / 斧法", techs: "串、擀、搅、劈柴、斩大兽骨" },
+  { group: "兵刃", name: "短柄", art: "轻功 / 刀剑兼用", techs: "锅铲、铜勺、筷子夹料" },
+  { group: "诡道", name: "暗器", art: "投掷", techs: "颠、隔空撒盐" },
+  { group: "杂学", name: "琴功", art: "耳功", techs: "听油响、合拍掌勺" },
+  { group: "杂学", name: "毒术", art: "内功 / 眼力兼用", techs: "以毒炼鲜、辨识毒菌" },
+  { group: "杂学", name: "医术", art: "内功", techs: "药酒入药、药膳调理" },
 ]);
 export const KITCHEN_ARTS = CULINARY_ART_KEYS;
 export const ART_START = ART_BASELINE; // 开局各 10（KITCHEN-1 culinaryArts）
@@ -77,8 +76,8 @@ export const HUAJING_AT = 70;
 // ── 兵厨同源双栖神兵（总纲 §3.4）──
 export const DUAL_WEAPONS = Object.freeze([
   { name: "玄铁斩骨重刀", quality: "紫", route: "刀法", war: "高破甲", kitchen: "剁、切、斩评分 +8，刀法熟练翻倍" },
-  { name: "峨眉湘妃木筷", quality: "紫", route: "奇门", war: "专点穴位（吃软功、眼功）", kitchen: "自带品鉴之眼，自动识破下毒" },
-  { name: "唐门玄机铁勺", quality: "紫", route: "暗器 / 奇门", war: "弹射暗器增程加命中", kitchen: "颠、爆、炒永不焦糊" },
+  { name: "峨眉湘妃木筷", quality: "紫", route: "短柄", war: "专点穴位（吃软功、眼功）", kitchen: "自带品鉴之眼，自动识破下毒" },
+  { name: "唐门玄机铁勺", quality: "紫", route: "暗器 / 短柄", war: "弹射暗器增程加命中", kitchen: "颠、爆、炒永不焦糊" },
   { name: "雪山寒玉酒葫芦", quality: "蓝", route: "饰品", war: "随身装 5 份药酒，单挑团战随时饮用", kitchen: "陈酿入壶永不失温变质" },
 ]);
 
@@ -236,7 +235,7 @@ export function selectJianghuLife(state) {
   const stove = plain(world.灶艺);
   const inv = Array.isArray(state?.inv) ? state.inv : [];
   // 未迁移的旧对象按 MARTIAL-1 的迁移口径现算（内功平移、外功单值平移十二路、其余底子 10），只读不落账。
-  // 新版武学体系的存档按十八功 v2 口径读；旧版存档沿用 MARTIAL-1 折算预览
+  // 新版武学体系的存档按十七功 v2 口径读；旧版存档沿用 MARTIAL-1 折算预览
   const v2 = isV2Dims(char?.martialDims);
   const martial = v2 ? migrateMartialDimsV2(char, { skills: state?.skills, varTree }) : migrateMartialDims(char);
 

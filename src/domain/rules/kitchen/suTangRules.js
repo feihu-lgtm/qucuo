@@ -247,7 +247,7 @@ export function resolveFullServicePrep(state, { maxDishes = SU_TANG_FULL_SERVICE
 export function resolveFullServiceTrain(state, { artKey } = {}) {
   const gate = suTangFullServiceGate(state);
   if (!gate.ok) return gate;
-  const arts = culinaryArtsView(state); // PR C1：十八功开启后按十八功折算
+  const arts = culinaryArtsView(state); // PR C1：十七功开启后按十七功折算
   let targetArt = artKey;
   if (targetArt !== undefined && targetArt !== null && targetArt !== "") {
     if (!EXTERNAL_CULINARY_ARTS.includes(targetArt)) {

@@ -70,7 +70,7 @@ export function buildInitialGameState(restored, seed) {
       const base0 = { ...initial, moveset: deriveMovesetFromSkills(initialSkills) };
       // MARTIAL-1：六维×十二路迁移——旧档从原 neigong/waigong 单值无痛换算，
       // 新档清洗钳制；原字段不动，战斗主梯子行为不变。新老开局同样挂。
-      // martialV2：十八功迁移/起跑线 + 派生同步，旧潜能一次性折算（关开关时走 v1 原路）
+      // martialV2：十七功迁移/起跑线 + 派生同步，旧潜能一次性折算（关开关时走 v1 原路）
       const base = martialV2On()
         ? (v2Load = ensureMartialV2(base0, {
           varTree: restored?.snap.varTree, skills: initialSkills, pot: restored?.snap.pot,

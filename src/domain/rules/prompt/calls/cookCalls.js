@@ -52,7 +52,7 @@ export function registerCookCalls() {
   });
 }
 
-// PR C2 厨艺前哨 kitchen.intake：读做法备注判这一锅练哪几门十八功；裁决在 kitchen/kitchenIntake.js
+// PR C2 厨艺前哨 kitchen.intake：读做法备注判这一锅练哪几门十七功；裁决在 kitchen/kitchenIntake.js
 export function registerKitchenIntakeCalls() {
   definePrompt("block", "kitchen.intake.sys", {
     label: "厨艺前哨系统指令",
@@ -70,7 +70,7 @@ export function registerKitchenIntakeCalls() {
     execution: "sync_pipeline",
     route: "extraction",
     small: true, // 结构化小调用：玩家填了小模型渠道就走那条渠道（engine/ports/withAI.js）
-    reviewDesc: "读做法备注判这一锅练哪几门十八功；键、出处、把握、门数由 judgeKitchenIntake 确定性裁决，失败退回技法映射",
+    reviewDesc: "读做法备注判这一锅练哪几门十七功；键、出处、把握、门数由 judgeKitchenIntake 确定性裁决，失败退回技法映射",
     defaultMaxTokens: 512,
     join: "",
     blocks: ["kitchen.intake.sys", "kitchen.intake.user"],

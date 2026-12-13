@@ -31,17 +31,17 @@ afterEach(() => setMartialV2(false));
 
 describe("厨艺前哨接线", () => {
   it("前哨判出的功法并进练功，系统事实写做法与功法，只记一次", async () => {
-    const ai = intakeAi({ read: "炖一锅豆腐", method: "豆腐用掌按碎下锅慢炖", arts: [{ key: "掌法", text: "用掌按碎", confidence: 0.9 }] });
+    const ai = intakeAi({ read: "炖一锅豆腐", method: "豆腐用掌按碎下锅慢炖", arts: [{ key: "拳掌", text: "用掌按碎", confidence: 0.9 }] });
     const beats = [];
     const r = await narrateCookFire({ draft: draft("豆腐先用掌按碎再下锅"), ai, apiCfg: {}, narrateOverride: async (beat) => { beats.push(beat); return narr(); } });
     expect(r.ok).toBe(true);
     expect(ai.chat).toHaveBeenCalledTimes(1);
-    expect(md().arts.掌法).toBe(7);
+    expect(md().arts.拳掌).toBe(7);
     expect(md().dims.内功).toBe(11);
     expect(beats[0].facts).toContain("这一锅练到");
-    expect(beats[0].facts).toContain("掌法");
+    expect(beats[0].facts).toContain("拳掌");
     expect(beats[0].intent).toBe("豆腐先用掌按碎再下锅");
-    expect(gameStore.getState().varTree.世界.练功日志.used).toEqual({ 内功: 1, 掌法: 1 });
+    expect(gameStore.getState().varTree.世界.练功日志.used).toEqual({ 内功: 1, 拳掌: 1 });
   });
   it("出处不是备注原文的功法作废；前哨失败照常出菜，只练技法映射与内功", async () => {
     await narrateCookFire({ draft: draft("小火慢炖"), ai: intakeAi({ read: "", method: "", arts: [{ key: "刀法", text: "切成块", confidence: 0.9 }] }), apiCfg: {}, narrateOverride: narr });

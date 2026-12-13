@@ -13,7 +13,7 @@ import StatAllocator from "./StatAllocator.jsx";
 
 const MARTIAL_MODES = [
   { value: "legacy", label: "旧版·潜能修炼", hint: "花潜能修炼内功、外功与武学境界（现行玩法）" },
-  { value: "v2", label: "新版·六维十二路", hint: "测试中：六维基本功与十二路外功，练什么长什么，武学境界随熟练自动晋阶" },
+  { value: "v2", label: "新版·六维十一路", hint: "测试中：六维基本功与十一路外功，练什么长什么，武学境界随熟练自动晋阶" },
 ];
 import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
@@ -61,7 +61,7 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
   const [gender, setGender] = useState("男");
   const [customGender, setCustomGender] = useState("");
   const [step, setStep] = useState("identity");
-  // 武学体系二选一（测试期）：旧版＝潜能修炼内外功；新版＝六维十二路、练什么长什么。存进存档，读档沿用
+  // 武学体系二选一（测试期）：旧版＝潜能修炼内外功；新版＝六维十一路、练什么长什么。存进存档，读档沿用
   const [martialMode, setMartialMode] = useState("legacy");
   const [selectedPortraitId, setSelectedPortraitId] = useState(() => defaultSelectablePortraitIdForGender("男"));
   const [portraitTouched, setPortraitTouched] = useState(false);

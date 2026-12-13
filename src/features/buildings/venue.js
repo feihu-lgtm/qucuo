@@ -91,7 +91,7 @@ export function cookScoreBasis(state, { materials = [], techniqueId, cookwareId,
   const scoreInput = {
     special: state.char?.special, ledger, techniqueId, cookware: pot, items: usedItems, recipe, flavorId, day,
     synergyBonus: (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state) + terroirSynergyBonus(state.varTree, usedItems),
-    martialDims: cookDimsOf(state.char), // PR C1：开关开时外功/内功读十八功
+    martialDims: cookDimsOf(state.char), // PR C1：开关开时外功/内功读十七功
   };
   const score = cookScore(scoreInput);
   // LORE-1c 合一保底：普通食材保底上品——总分地板只升不降，珍品料不稀罕保底；
@@ -135,7 +135,7 @@ export function cookMeal(state, {
     if (verdict.tier === "寻常口味") verdict.tier = "即兴佳肴";
   }
   const tier = recipe || verdict.tier === "名菜成谱" ? "名菜成谱" : verdict.tier;
-  // PR C1：十八功开启后做菜不再给潜能、不再写厨中十一艺，改为出菜练功（见下方 practiced）
+  // PR C1：十七功开启后做菜不再给潜能、不再写厨中十一艺，改为出菜练功（见下方 practiced）
   const v2 = !!scoreInput.martialDims;
   const potGain = v2 ? 0 : potGainFor(techniqueId, ledger, day, random);
   const { ledger: nextLedger0, unlocked } = recordCook(ledger, { techniqueId, flavorId, day, potGain });

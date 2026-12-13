@@ -186,7 +186,7 @@ export function useSnackLineHandlers() {
         applyResult(featureCtx(), { logs: [{ t: "sys", channel: SUTANG_CHANNEL, text: `  ${msg}` }] }, { feature: "kitchen.suTangFullServiceTrain" });
         return;
       }
-      // PR C1：十八功开启后苏唐指点直接落十八功（拜师式 milestone，不计日硬顶），不再写厨中十一艺
+      // PR C1：十七功开启后苏唐指点直接落十七功（拜师式 milestone，不计日硬顶），不再写厨中十一艺
       if (cookDimsOf(state.char)) {
         const keys = kitchenArtToGong(res.artKey, res.gain);
         const split = (pred) => Object.fromEntries(Object.entries(keys).filter(([k]) => pred(k)));

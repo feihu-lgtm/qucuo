@@ -1,4 +1,4 @@
-// 六维十二路大一统 PR B（B1–B5）：十八功口径、NPC 对称、看破/闪身/卸劲反手、战斗收尾练功、战报标签。
+// 六维十一路大一统 PR B（B1–B5）：十七功口径、NPC 对称、看破/闪身/卸劲反手、战斗收尾练功、战报标签。
 // random 换成计数版脚本序列：锁住掷骰次数，裸单位不得多耗随机数。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -30,7 +30,7 @@ const DEF = { name: "坚桩功", type: "防御", baseDamageMultiplier: 0.6 };
 beforeEach(() => { rng.seq = []; rng.calls = 0; });
 afterEach(() => setMartialV2(false));
 
-describe("B1 十八功口径与验收基线", () => {
+describe("B1 十七功口径与验收基线", () => {
   it("开局基线：力道 0.936、护体 0.931、架招 1.024、先手 3.5、看破 0.9%、卸劲 1.26%", () => {
     const s = { martialDims: playerMd() };
     expect(0.8 + 0.04 * strengthTier(s)).toBeCloseTo(0.936, 3);
@@ -59,7 +59,7 @@ describe("B1 十八功口径与验收基线", () => {
 
 describe("B2 NPC 对称", () => {
   const npc = { name: "鱼定村大娘", special: { 体魄: 6, 根骨: 4, 身法: 7, 悟性: 5 }, neigong: 30, waigong: 25, baseAtk: 50 };
-  it("临时派生的十八功让攻、力道、护体、先手与现行逐字一致", () => {
+  it("临时派生的十七功让攻、力道、护体、先手与现行逐字一致", () => {
     const s = side(ATK, { ...npc, martialDims: npcCombatDims(npc) });
     expect(atkOfV2(s, ATK)).toBe(50);
     expect(strengthTier(s)).toBe(6);
@@ -71,7 +71,7 @@ describe("B2 NPC 对称", () => {
     const md = npcCombatDims({ special: { 体魄: 8, 身法: 8, 悟性: 8 } });
     expect([md.dims.硬功, md.dims.轻功, md.dims.眼功]).toEqual([90, 90, 90]);
   });
-  it("开关关时装配不挂十八功，开时玩家与 NPC 都挂", () => {
+  it("开关关时装配不挂十七功，开时玩家与 NPC 都挂", () => {
     expect(buildEnemyUnit(npc).martialDims).toBeUndefined();
     setMartialV2(true);
     expect(buildEnemyUnit(npc).martialDims.version).toBe(2);

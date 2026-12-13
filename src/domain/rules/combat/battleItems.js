@@ -42,7 +42,7 @@ export function supportEffectOf(item) {
   return out;
 }
 
-// 暗器投掷效果：黑暗料理按毒性/恶心度掷四槽命中（复用 cookAlchemy darkDishPayload）
+// 暗器效果：黑暗料理按毒性/恶心度掷四槽命中（复用 cookAlchemy darkDishPayload）
 export function throwEffectOf(item, rng = random) {
   const toxicLoad = Number(item?.toxic) || (item?.darkDish ? 40 : 30);
   const nausea = item?.darkDish ? 70 : 40;

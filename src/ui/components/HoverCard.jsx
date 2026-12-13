@@ -8,14 +8,22 @@ import "./hoverCard.css";
 
 const GAP = 8;
 const EDGE = 12;
+const MIN_ALIGNED_W = 220;
 
+// 触发区在带 data-hover-align 的栏里时，卡片左缘对齐该栏左缘；右侧放不下就收窄卡片，
+// 不再整张往左平移（右栏七维卡、十七功卡左缘与栏对齐）。栏太窄（不足 MIN_ALIGNED_W）才退回平移。
 function placeCard(trigger, card) {
   const r = trigger.getBoundingClientRect();
   const vw = window.innerWidth || document.documentElement.clientWidth;
   const vh = window.innerHeight || document.documentElement.clientHeight;
+  const column = trigger.closest("[data-hover-align]");
+  const colLeft = column ? column.getBoundingClientRect().left : null;
+  const room = colLeft == null ? 0 : vw - colLeft - EDGE;
+  const aligned = colLeft != null && room >= MIN_ALIGNED_W;
+  card.style.setProperty("max-width", aligned ? `${Math.floor(room)}px` : "none");
   const w = card.offsetWidth;
   const h = card.offsetHeight;
-  const left = Math.max(EDGE, Math.min(r.left, vw - w - EDGE));
+  const left = aligned ? colLeft : Math.max(EDGE, Math.min(r.left, vw - w - EDGE));
   const below = r.bottom + GAP;
   const top = below + h <= vh - EDGE || r.top - GAP - h < EDGE ? below : r.top - GAP - h;
   card.style.setProperty("left", `${Math.round(left)}px`);

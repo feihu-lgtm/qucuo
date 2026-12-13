@@ -40,7 +40,7 @@ export function dishScoreInput(state, { ledger, techniqueId, cookware, usedItems
   const synergyBonus = (patina?.synergyBonus || 0) + tomeCookSynergyBonus(state) + terroirSynergyBonus(state.varTree, usedItems);
   const score = cookScore({
     special: state.char?.special, ledger, techniqueId, cookware, items: usedItems, recipe, flavorId, day, synergyBonus,
-    martialDims: cookDimsOf(state.char), practiceKeys, // PR C1：开关开时外功/内功读十八功
+    martialDims: cookDimsOf(state.char), practiceKeys, // PR C1：开关开时外功/内功读十七功
   });
   const unityFloor = tomeUnityScoreFloor(state, usedItems);
   const effectiveTotal = unityFloor && score.total < unityFloor ? unityFloor : score.total;
@@ -134,7 +134,7 @@ export function cookDish(state, {
   const materialNames = materials.map((m) => itemName(m) || m);
   const recipe = matchRecipe(materialNames, techniqueId, ledger.unlockedRecipes || []);
   const flavorId = judgeFlavor(flavorIdArg, materialNames, ledger);
-  // PR C1：十八功练功键 = 技法映射 + 前哨判出的功法（同键取大）；开关关时为 null
+  // PR C1：十七功练功键 = 技法映射 + 前哨判出的功法（同键取大）；开关关时为 null
   const md = cookDimsOf(state.char);
   const practiceKeys = md ? (practiceKeysArg || techniquePracticeKeys(techniqueId)) : null;
   const { score, effectiveTotal, patina, day } = dishScoreInput(state, { ledger, techniqueId, cookware: pot, usedItems: consumed.usedItems, recipe, flavorId, practiceKeys });

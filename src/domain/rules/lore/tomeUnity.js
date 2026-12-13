@@ -52,7 +52,7 @@ export function adjudicateTomeUnity(state) {
   };
 }
 
-// 合一绝学：十二路外功无视兵器互通化用——本引擎招式本不锁兵器，
+// 合一绝学：十一路外功无视兵器互通化用——本引擎招式本不锁兵器，
 // 如实表达为：全通道高倍率攻击+必先+破防（resolveTurn 实消费字段），不空挂互通字段。
 export const TOME_UNITY_MOVE = Object.freeze({
   id: "tome_art_guiyuan", name: "天烹归元诀", type: "攻击",

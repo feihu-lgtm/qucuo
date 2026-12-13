@@ -55,7 +55,7 @@ export function useCardImportHandlers({
       }
       if (Number.isFinite(player.neigong)) next.neigong = player.neigong;
       if (Number.isFinite(player.waigong)) next.waigong = player.waigong;
-      // 新版武学体系：卡片改写了修为或七维，按角色卡口径重迁移十八功，派生七维与内外功摘要随之同步
+      // 新版武学体系：卡片改写了修为或七维，按角色卡口径重迁移十七功，派生七维与内外功摘要随之同步
       const v2Rewrite = martialV2On() && (player.special || Number.isFinite(player.neigong) || Number.isFinite(player.waigong));
       if (v2Rewrite) {
         delete next.martialDims;

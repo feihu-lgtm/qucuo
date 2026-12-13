@@ -1,5 +1,5 @@
-// 六维十二路大一统 PR D2：界面读十八功的只读视图（UI 不直导 domain/rules，经此读取）。
-// martialV2 关闭或角色还不是 v2 十八功时一律返回 null / 空，界面照旧显示潜能与内外功升级。
+// 六维十一路大一统 PR D2：界面读十七功的只读视图（UI 不直导 domain/rules，经此读取）。
+// martialV2 关闭或角色还不是 v2 十七功时一律返回 null / 空，界面照旧显示潜能与内外功升级。
 import {
   martialV2On, isV2Dims, SCORE_THRESHOLDS, POSTNATAL_KEYS, POSTNATAL_RECIPE, postnatalScore, scoreToSpecial,
 } from "../domain/rules/combat/martialScale.js";
@@ -19,7 +19,7 @@ export function specialTierLabel(tier) {
 }
 const MAIN_LABEL = { 体魄: "硬功", 根骨: "内功", 身法: "轻功", 悟性: "眼耳软三功均值" };
 
-// 右栏：内外功只读总评 + 十八功明细；关开关或旧档时为 null
+// 右栏：内外功只读总评 + 十七功明细；关开关或旧档时为 null
 export function martialPanelOf(char) {
   const md = char?.martialDims;
   if (!martialV2On() || !isV2Dims(md)) return null;
@@ -68,7 +68,7 @@ export function skillProficiencyOf(char, skill) {
   return { proficiency: p, nextStage, need: nextStage ? STAGE_THRESHOLDS[nextStage] : null };
 }
 
-// 武馆参悟门槛（十八功开启后外功门槛读对口单路外功）
+// 武馆参悟门槛（十七功开启后外功门槛读对口单路外功）
 export { insightGateOf } from "../domain/rules/combat/insightGate.js";
 
 // 潜能显示名（新版武学体系显示为「历练」）
