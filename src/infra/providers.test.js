@@ -84,7 +84,14 @@ function expectThinking(provider, off, high, model) {
     expect(high.thinking).toEqual({ type: "enabled" });
     expect(off).not.toHaveProperty("reasoning_effort");
     expect(high.reasoning_effort).toBe("high");
-  } else if (["zhipu", "moonshot"].includes(provider.thinking)) {
+  } else if (provider.thinking === "zhipu") {
+    // 预设第一项 glm-5.2：能关思考，「高」= enabled + max（分族换算见 zhipuThinking.test.js）
+    expect(model).toBe("glm-5.2");
+    expect(off.thinking).toEqual({ type: "disabled" });
+    expect(off).not.toHaveProperty("reasoning_effort");
+    expect(high.thinking).toEqual({ type: "enabled" });
+    expect(high.reasoning_effort).toBe("max");
+  } else if (provider.thinking === "moonshot") {
     expect(off.thinking).toEqual({ type: "disabled" });
     expect(high.thinking).toEqual({ type: "enabled" });
   } else if (provider.thinking === "anthropic") {

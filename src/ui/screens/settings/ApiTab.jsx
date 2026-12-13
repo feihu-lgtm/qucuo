@@ -1,5 +1,5 @@
 import React from "react";
-import { listModels, migrateProvider, probeConnection, noticeFor } from "./apiKit.js";
+import { listModels, probeConnection, noticeFor } from "./apiKit.js";
 import { clearMemories } from "../../../infra/memoryStore.js";
 import { ApiSettingsGroup } from "../ApiProviderSettings.jsx";
 import ApiConfigBoard from "./ApiConfigBoard.jsx";
@@ -24,7 +24,6 @@ export default function ApiTab({
     cfgProfiles, setCfgProfiles, cfgProfileName, setCfgProfileName,
   } = st;
 
-  const isVertex = migrateProvider(cfg).provider === "vertex";
 
   const handleClearMemory = async () => {
     if (!window.confirm("确定清空全部长期向量记忆？此操作不可撤销（存档本身不受影响）。")) return;
@@ -85,7 +84,7 @@ export default function ApiTab({
 
       <ApiSettingsGroup title="生成参数" badge="开发中" expanded={apiGroups.generation}
         onToggle={() => setApiGroups(groups => ({ ...groups, generation: !groups.generation }))}>
-        <ApiGenerationFields cfg={cfg} patch={patch} isVertex={isVertex}
+        <ApiGenerationFields cfg={cfg} patch={patch}
           onClearMemory={handleClearMemory} memCount={memCount} />
       </ApiSettingsGroup>
 

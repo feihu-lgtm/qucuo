@@ -15,6 +15,7 @@ import {
   normalizeAnthropicEndpoint, normalizeGeminiBase, normalizeOpenAIEndpoint, PROVIDERS,
   ANTHROPIC_KNOWN_MODELS,
 } from "./providers.js";
+import { parseZhipuThinkingRefusal, rememberZhipuEfforts } from "./zhipuThinking.js";
 
 // Gemini v1beta responseSchema 不接受 additionalProperties 键，递归剔除。
 // 棘轮红线禁止 infra 反向引用 utils——本函数与 src/utils/schemaValidate.js 的
@@ -199,7 +200,7 @@ export { withProxy };
 
 export const isOpenAICompatible = type => [API_TYPES.OPENAI, API_TYPES.QWEN, API_TYPES.VERTEX].includes(type);
 
-export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = false) {
+export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = false, thinkingRetried = false) {
   const provider = PROVIDERS[cfg.provider] || PROVIDERS.custom;
   const vertex = provider.protocol === "vertex" ? await import("./vertexAdc.js") : null;
   const url = vertex ? vertex.buildVertexEndpoint(cfg.vertexProject, cfg.vertexLocation)
@@ -229,6 +230,14 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
       body: JSON.stringify(body), ...(vertex ? { redirect: "error" } : {}),
     });
     if (vertex && !res.ok) throw await vertex.vertexResponseError(res, auth.Authorization);
+    // 智谱自愈：被 1210（始终思考、只认某几档）拒收时，按报错原话学下允许的档位，当场重试一次；
+    // 学到的档位记在本地，之后同型号直接按它发（口径见 zhipuThinking.js）。
+    if (!thinkingRetried && provider.thinking === "zhipu" && res.status === 400 && typeof res.clone === "function") {
+      const refusal = parseZhipuThinkingRefusal(await res.clone().text().catch(() => ""));
+      if (refusal && rememberZhipuEfforts(body.model, refusal)) {
+        return fetchOpenAI(cfg, systemPrompt, messages, opts, stream, true);
+      }
+    }
     if (stream) return res;
     if (!vertex) {
       // A1 短调用思考档探测在 observeAi 按 usage 进 turnMonitor 全流程日志，

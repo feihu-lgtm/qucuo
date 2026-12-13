@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import {
-  getApiModel, hasApiCredentials, importVertexCredential, isDefaultEndpoint, listModels, migrateProvider,
+  getApiModel, hasApiCredentials, importVertexCredential, listModels, migrateProvider,
   providerApiType, PROVIDERS, testConnection,
 } from "./apiKit.js";
 import { applySmallChannel, smallChannelOf, smallChannelReady } from "../../../content/smallChannel.js";
+import { applyMainPatch } from "../../../content/apiMemory.js";
 import ApiProviderSettings from "../ApiProviderSettings.jsx";
 import CallModeChooser from "./CallModeChooser.jsx";
 import DualCallFields from "./DualCallFields.jsx";
 import ModelPicker from "./ModelPicker.jsx";
+import MainThinkingFields from "./MainThinkingFields.jsx";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./callMode.css";
 
@@ -27,6 +29,8 @@ export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false
   const smallReady = smallChannelReady(cfg);
   const small = smallChannelOf(cfg);
   const detecting = modelStatus === "loading";
+  // 主模型字段统一经 applyMainPatch 写：换服务商 / 模型时取回该模型自己记过的思考档。
+  const patchMain = (fields) => patch(applyMainPatch(cfg, fields));
 
   return (
     <div className="api-board">
@@ -48,15 +52,15 @@ export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false
         <div className="call-mode-reveal" data-open={mainOpen ? "" : undefined} aria-hidden={!mainOpen}>
           <div className="call-mode-reveal-inner api-card-body" inert={!mainOpen}>
             {mainLead}
-            <ApiProviderSettings cfg={cfg} patch={patch} providers={PROVIDERS}
-              isDefaultEndpoint={isDefaultEndpoint} migrateProvider={migrateProvider} providerApiType={providerApiType}
+            <ApiProviderSettings cfg={cfg} patch={patchMain} providers={PROVIDERS}
+              migrateProvider={migrateProvider} providerApiType={providerApiType}
               importCredential={importVertexCredential} hasCredential={isVertex && mainReady} />
             {!isVertex && (
               <>
                 <FieldLabel as="label" htmlFor="api-model" style={{ display: "block" }}>模型名称</FieldLabel>
                 <div className="api-model-row">
                   <input id="api-model" list="provider-model-suggestions" className="ui-input" value={cfg.model || ""}
-                    onChange={(e) => patch({ model: e.target.value })} placeholder="输入服务商要求的模型名称" />
+                    onChange={(e) => patchMain({ model: e.target.value })} placeholder="输入服务商要求的模型名称" />
                   <datalist id="provider-model-suggestions">
                     {(PROVIDERS[providerId]?.models || []).map((model) => <option key={model} value={model} />)}
                   </datalist>
@@ -67,12 +71,13 @@ export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false
                 </div>
                 <ModelPicker target={null} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
                   modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
-                  onPick={(m) => { patch({ model: m }); setModelList(null); }} />
+                  onPick={(m) => { patchMain({ model: m }); setModelList(null); }} />
                 {modelPickerTarget === null && modelList && modelList.length === 0 && (
                   <div className="api-model-empty">接口未返回任何模型，请手动填写模型名称</div>
                 )}
               </>
             )}
+            <MainThinkingFields cfg={cfg} patch={patchMain} />
             {mainFooter}
           </div>
         </div>

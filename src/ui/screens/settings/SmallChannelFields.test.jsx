@@ -142,3 +142,56 @@ describe("SmallChannelFields 免费模型清单", () => {
     expect(rowOf("openai/gpt-5.6")).toBeUndefined();
   });
 });
+
+describe("SmallChannelFields 各渠道各记各的", () => {
+  const zhipu = (extra = {}) => ({
+    ...defaultConfig(),
+    smallChannel: { provider: "zhipu", endpoint: "", apiKey: "zp-secret", model: "glm-4.7-flash", corsProxy: "", ...extra },
+  });
+  const tab = (label) => [...host.querySelectorAll(".small-channel-tabs button")].find((b) => b.textContent === label);
+  const rowOf = (model) => [...host.querySelectorAll(".small-channel-model")]
+    .find((li) => li.querySelector(".small-channel-model-name")?.textContent === model);
+
+  it("检测到的列表和测试结论，切到别的渠道再切回来都还在", async () => {
+    const onDetect = vi.fn(async () => ["glm-4.7-flash", "glm-5.3-flash"]);
+    await act(async () => { root.render(createElement(Harness, { initialCfg: zhipu(), onTest: async () => "好", onDetect })); });
+    const detectBtn = [...host.querySelectorAll("button")].find((b) => b.textContent === "检测可用模型");
+    await act(async () => { detectBtn.click(); });
+    const testBtn = [...rowOf("glm-4.7-flash").querySelectorAll("button")].find((b) => b.textContent === "测");
+    await act(async () => { testBtn.click(); });
+    expect(rowOf("glm-5.3-flash")).toBeTruthy();
+
+    await act(async () => { tab("OpenRouter 免费模型").click(); });
+    expect(rowOf("glm-5.3-flash")).toBeFalsy();
+    await act(async () => { tab("智谱 GLM").click(); });
+    expect(rowOf("glm-5.3-flash")).toBeTruthy();
+    expect(rowOf("glm-4.7-flash").querySelector(".small-channel-status").dataset.state).toBe("ok");
+    expect(host.querySelector("#small-channel-key").value).toBe("zp-secret");
+  });
+
+  it("换了 Key，这一渠道旧的测试结论作废", async () => {
+    await act(async () => { root.render(createElement(Harness, { initialCfg: zhipu(), onTest: async () => "好" })); });
+    const testBtn = [...rowOf("glm-4.7-flash").querySelectorAll("button")].find((b) => b.textContent === "测");
+    await act(async () => { testBtn.click(); });
+    await act(async () => { setNativeInput(host.querySelector("#small-channel-key"), "zp-new"); });
+    expect(rowOf("glm-4.7-flash").querySelector(".small-channel-status").dataset.state).toBe("idle");
+    await act(async () => { tab("OpenRouter 免费模型").click(); });
+    await act(async () => { tab("智谱 GLM").click(); });
+    expect(rowOf("glm-4.7-flash").querySelector(".small-channel-status").dataset.state).toBe("idle");
+  });
+
+  it("思考档按模型各记一份，并写明这个模型实际收到什么", async () => {
+    await act(async () => { root.render(createElement(Harness, { initialCfg: zhipu({ model: "glm-5.3-flash" }), onTest: async () => "好" })); });
+    const choices = () => [...host.querySelectorAll(".small-channel-thinking-tabs button")];
+    expect(choices().map((b) => b.textContent)).toEqual(["自动（最低档）", "低", "中", "高"]);
+    expect(choices()[0].dataset.on).toBe("true");
+    expect(host.querySelector(".small-channel-thinking").textContent).toMatch(/不能关闭思考.*「自动」按轻量思考发送/);
+    await act(async () => { choices()[3].click(); });
+    expect(choices()[3].dataset.on).toBe("true");
+    await act(async () => { setNativeInput(host.querySelector("#small-channel-model"), "glm-4.7-flash"); });
+    expect(choices()[0].dataset.on).toBe("true");
+    expect(host.querySelector(".small-channel-thinking").textContent).toMatch(/只能开或关思考.*「自动」不让它思考/);
+    await act(async () => { setNativeInput(host.querySelector("#small-channel-model"), "glm-5.3-flash"); });
+    expect(choices()[3].dataset.on).toBe("true");
+  });
+});

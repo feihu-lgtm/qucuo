@@ -384,3 +384,9 @@
 .api-model-row { display: flex; gap: 6px; }
 .api-model-row > .ui-input { flex: 1; min-width: 0; }
 .api-model-empty { font-size: var(--fs-sm); color: var(--gold); margin-top: 3px; }
+
+/* 两张模型卡各自的思考档：说书人卡里管主模型，判官卡里管小模型 */
+.api-thinking { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--ink-divider-blue); }
+.api-thinking-modes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.api-thinking-model-line { font-size: var(--fs-xs); color: var(--accent); margin-top: 4px; line-height: 1.6; }
+.api-thinking-note { font-size: var(--fs-xs); color: var(--text-dim); margin-top: 4px; line-height: 1.6; }

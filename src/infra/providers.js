@@ -1,3 +1,5 @@
+import { zhipuThinkingFields } from "./zhipuThinking.js";
+
 const OPENAI = (id, label, endpoint, options = {}) => ({
   id, label, protocol: "openai", endpoint, altEndpoints: [], auth: "bearer", extraHeaders: {},
   thinking: "none", maxTokensField: "max_tokens", maxTokensCap: null,
@@ -49,7 +51,8 @@ export const PROVIDERS = {
     altEndpoints: [{ label: "z.ai", url: "https://api.z.ai/api/paas/v4/chat/completions" }],
     extraHeaders: { "Accept-Language": "en-US,en" }, thinking: "zhipu", corsProxyRequired: true,
     models: [
-      "glm-5.2", "glm-5-turbo", "glm-5v-turbo", "glm-5.1", "glm-5", "glm-4.7",
+      "glm-5.2", "glm-5.4", "glm-5.3", "glm-5.3-flash", "glm-5.3-flashx",
+      "glm-5-turbo", "glm-5v-turbo", "glm-5.1", "glm-5", "glm-4.7",
       "glm-4.7-flash", "glm-4.7-flashx", "glm-4.6", "glm-4.6v", "glm-4.6v-flash",
       "glm-4.6v-flashx", "glm-4.5v", "glm-4.5", "glm-4.5-air", "glm-4.5-x",
       "glm-4.5-airx", "glm-4.5-flash", "glm-4-32b-0414-128k", "autoglm-phone-multilingual",
@@ -212,7 +215,9 @@ export function clampMaxTokensForProvider(maxTokens, cfg, provider = PROVIDERS[c
   return clampToHardCap(Math.max(1, Math.min(Number.isFinite(requested) ? requested : modelCap, modelCap)));
 }
 
-function thinkingEffort(cfg) {
+export const ZHIPU_THINKING_TOKEN_FLOOR = 1024;
+
+export function thinkingEffort(cfg) {
   const mode = cfg.thinkingMode || "off";
   const budget = Number(cfg.thinkingBudget) || 0;
   return mode === "custom"
@@ -264,7 +269,20 @@ export function applyThinkingOpenAI(body, cfg, provider, vertex, opts = {}) {
       body.thinking = { type: enabled ? "enabled" : "disabled" };
       if (enabled) body.reasoning_effort = effort;
       break;
-    case "zhipu":
+    case "zhipu": {
+      // 智谱按型号分族换算（口径见 zhipuThinking.js）：5.3 起不能关思考、只认 low/high/max；
+      // 短调用（disableThinking）一律取该型号允许的最低档。
+      const fields = zhipuThinkingFields(body.model || cfg.model, opts.disableThinking ? "off" : effort);
+      delete body.thinking;
+      delete body.reasoning_effort;
+      Object.assign(body, fields);
+      // 开着思考时思考与答案共用 max_tokens：连接测试（200）、听意这类短调用给思考留 1024 的底，免得答案被吃空。
+      const field = provider.maxTokensField || "max_tokens";
+      if (fields.thinking?.type === "enabled" && Number(body[field]) < ZHIPU_THINKING_TOKEN_FLOOR) {
+        body[field] = ZHIPU_THINKING_TOKEN_FLOOR;
+      }
+      break;
+    }
     case "moonshot":
       body.thinking = { type: enabled ? "enabled" : "disabled" };
       break;

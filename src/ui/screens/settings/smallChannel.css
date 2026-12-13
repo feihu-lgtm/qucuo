@@ -15,7 +15,8 @@
   line-height: 1.5;
   margin-bottom: 8px;
 }
-.small-channel-tabs {
+.small-channel-tabs,
+.small-channel-thinking-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -65,3 +66,7 @@
 .small-channel-model-name { font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
 .small-channel-model-actions { grid-row: 1 / span 2; grid-column: 2; display: flex; gap: 6px; }
 .small-channel-model > .small-channel-status { grid-column: 1; margin-bottom: 0; overflow-wrap: anywhere; }
+
+.small-channel-thinking {
+  margin-top: 10px;
+}
