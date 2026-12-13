@@ -33,7 +33,7 @@ function firstCrime(room, from = 0) {
 }
 
 describe("坏人池硬过滤", () => {
-  it("良民、千金、侠客、孩子不是坏人；泼皮、悬赏在身、暗流中人是", () => {
+  it("良民、千金、侠客不是坏人；泼皮、悬赏在身、暗流中人是", () => {
     for (const n of GOOD) expect(isVillain(n)).toBe(false);
     expect(isVillain(npc("某侠", { archetype: "chivalrous", brief: "曾是贼" }))).toBe(false);
     expect(isVillain(VILLAIN)).toBe(true);
@@ -50,7 +50,6 @@ describe("坏人池硬过滤", () => {
       expect(active.perp).toBe("泼皮刘三");
       expect(["云无月", "老孙", "卓嘎梅朵", "小牧童阿索"]).toContain(active.victim);
       if (active.type === "harass") expect(["云无月", "卓嘎梅朵"]).toContain(active.victim);
-      expect(!!active.minorVictim).toBe(active.victim === "小牧童阿索");
       from = hit.t + 1;
     }
   });
@@ -140,10 +139,11 @@ describe("三路收场与结仇", () => {
     expect(after.varTree.世界.市井恶行.active).toBeNull();
   });
 
-  it("袖手旁观：双方自己打，确定性结算；未成年受害者必自己脱身", () => {
+  it("袖手旁观：双方自己打，确定性结算；旧 minorVictim 字段不再影响结果", () => {
     const a = { id: "x", perp: "泼皮刘三", victim: "老孙", since: 3 };
     expect(standbyBout(a, { perpNpc: VILLAIN, victimNpc: GOOD[1] })).toEqual(standbyBout(a, { perpNpc: VILLAIN, victimNpc: GOOD[1] }));
-    expect(standbyBout({ ...a, minorVictim: true }).winner).toBe("victim");
+    expect(standbyBout({ ...a, minorVictim: true }, { perpNpc: VILLAIN, victimNpc: GOOD[1] }))
+      .toEqual(standbyBout(a, { perpNpc: VILLAIN, victimNpc: GOOD[1] }));
     const strong = standbyBout({ ...a, victim: "云无月" }, { perpNpc: VILLAIN, victimNpc: GOOD[0] });
     expect(strong.winner).toBe("victim");
   });
@@ -173,11 +173,11 @@ describe("三路收场与结仇", () => {
     expect(res.changes.varTree(s.varTree).世界.市井恶行.active).toBeNull();
   });
 
-  it("三路抉择的现场：未成年受害者禁用助纣为虐", () => {
+  it("三路抉择的现场：助纣为虐不再读取 minorVictim 标记", () => {
     const s = started();
     const scene = crimeScene(s);
     expect(scene.perpNpc.name).toBe("泼皮刘三");
-    expect(scene.canAbet).toBe(!s.varTree.世界.市井恶行.active.minorVictim);
+    expect(scene.canAbet).toBe(true);
     expect(activeCrimeOf(s, "泼皮刘三")).not.toBeNull();
   });
 

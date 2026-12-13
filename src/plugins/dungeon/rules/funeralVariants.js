@@ -2,7 +2,6 @@
 // 全部确定性纯函数零 AI；葬俗数据只作提示词种子（白描事实），不直出玩家可见正文。
 // 触发只取生死簿已有真实死亡——本模块绝不制造死亡。
 import { seededRand } from "../../../utils/seededRandom.js";
-import { isMinorNpc } from "./weddingFeast.js";
 import { ceremonyNpcAvailable } from "./ceremonyNpcAvailable.js";
 
 // ── 六阶段表（§6.2 报丧/守灵/出殡/下葬/头七/分家争产）────────────────────
@@ -121,10 +120,10 @@ export function castFuneral({ residents = [], seedStr = "", deceasedName, state 
   if (!deceasedName) return null;
   // 人选口径与盛事宾客同源（#880 修法）：生死簿死者/goneFlags 离场/已入队同伴不做主丧不吊唁
   const available = state ? ceremonyNpcAvailable(state) : () => true;
-  const adults = (residents || []).filter((npc) => npc?.name && available(npc) && !isMinorNpc(npc) && (npc.gender === "男" || npc.gender === "女") && npc.name !== deceasedName);
-  if (!adults.length) return null;
-  const mourner = adults[hashOf(`mourner|${seedStr}`) % adults.length].name; // 主丧家属
+  const attendees = (residents || []).filter((npc) => npc?.name && available(npc) && (npc.gender === "男" || npc.gender === "女") && npc.name !== deceasedName);
+  if (!attendees.length) return null;
+  const mourner = attendees[hashOf(`mourner|${seedStr}`) % attendees.length].name; // 主丧家属
   const exclude = new Set([mourner, deceasedName]);
-  const guests = shuffledNames(adults.filter((n) => !exclude.has(n.name)), seedStr, FUNERAL_GUEST_COUNT);
+  const guests = shuffledNames(attendees.filter((n) => !exclude.has(n.name)), seedStr, FUNERAL_GUEST_COUNT);
   return { deceased: deceasedName, mourner, guests };
 }
