@@ -1,6 +1,7 @@
 // 创角第四步：选武学（v0.24.22 重做）。
 // 上方「随身装备」：选了 54 侠客立绘时，列出该侠客开局带的兵刃/护身/佩饰（品阶、简述），并提示与哪路武学契合。
-// 中间「已选」条：主修必选一门，辅修可选一门内功或轻功；不合规时直接说明原因，确认按钮置灰。
+// 中间「已选」条：主修必选一门，辅修可选一门内功或轻功；主修选定后自动切到辅修位，
+// 在辅修位点招式按换主修处理；不合规时直接说明原因，确认按钮置灰。
 // 下方武学按门类分组：乡野杂学（三张随机抽，可重抽）+ 十五门正统通用武学；可按门类筛选，契合装备的高亮。
 // 名字必须是卡里第一个 span：e2e 按它读出所选武功，再去武学栏里核对。
 import React, { useMemo, useState } from "react";
@@ -119,14 +120,26 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
   const aux = byId.get(auxId);
   const filters = [...(profile ? [FILTER_RECOMMENDED] : []), FILTER_ALL, ...CATEGORY_FILTERS];
 
+  // 还没有主修（含重抽把主修清掉）时，选定位置一律落在主修。
+  const activeSlot = main ? slot : "main";
+  // 能做辅修：内功或轻功，不是当前主修，也不与主修同类（规则见 validateStarterPicks）。
+  const canBeAux = (skill) => isAuxSkill(skill) && skill.id !== selectedId && skill.type !== main?.type;
+
+  // 主修定下后自动切到辅修位，下一下点内功或轻功就落进辅修。
+  const pickMain = (skill) => {
+    onSelect(skill.id);
+    if (auxId && (auxId === skill.id || byId.get(auxId)?.type === skill.type)) onSelectAux?.(null);
+    setSlot("aux");
+  };
+
+  // 招式只能做主修：在辅修位点招式，也按换主修处理。
   const pick = (skill) => {
-    if (slot === "aux") {
-      if (!isAuxSkill(skill) || skill.id === selectedId) return;
+    if (activeSlot === "aux" && isAuxSkill(skill)) {
+      if (!canBeAux(skill)) return;
       onSelectAux?.(auxId === skill.id ? null : skill.id);
       return;
     }
-    onSelect(skill.id);
-    if (auxId && (auxId === skill.id || byId.get(auxId)?.type === skill.type)) onSelectAux?.(null);
+    pickMain(skill);
   };
 
   return (
@@ -140,10 +153,10 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
 
       <div className="starter-pick-bar" aria-live="polite">
         <div className="character-create-seg" role="radiogroup" aria-label="选定位置">
-          <button type="button" role="radio" aria-checked={slot === "main"} onClick={() => setSlot("main")}>
+          <button type="button" role="radio" aria-checked={activeSlot === "main"} onClick={() => setSlot("main")}>
             主修　{main ? main.name : "未选"}
           </button>
-          <button type="button" role="radio" aria-checked={slot === "aux"} onClick={() => setSlot("aux")}>
+          <button type="button" role="radio" aria-checked={activeSlot === "aux"} onClick={() => setSlot("aux")}>
             辅修　{aux ? aux.name : "未选"}
           </button>
         </div>
@@ -174,7 +187,7 @@ export default function StarterSkillCards({ skills, selectedId, auxId = null, re
               {group.skills.map((skill) => {
                 const isMain = selectedId === skill.id;
                 const isAux = auxId === skill.id;
-                const blocked = slot === "aux" && (!isAuxSkill(skill) || isMain);
+                const blocked = activeSlot === "aux" && isAuxSkill(skill) && !canBeAux(skill);
                 const tag = first.has(skill.id) ? "首推" : fit.has(skill.id) ? "契合" : null;
                 return (
                   <button
