@@ -385,7 +385,20 @@ describe("llm-proxy 配置", () => {
     expect(d.allowAnyHost).toBe(true);
     expect(d.allowHttp).toBe(true);
     expect(d.blockPrivateAddresses).toBe(false);
+    expect(d.forwardSamplingHeaders).toBe(true);
     expect(d.rateLimit).toBeNull();
+  });
+
+  it("本地开发口径把采样归属头转给本机目标（采样代理靠它记账），默认口径不转", async () => {
+    const upstream = await echoUpstream();
+    const tags = { "x-qucuo-lane": "main", "x-qucuo-turn": "3", "x-qucuo-trace": "t1" };
+    const dev = await startProxy({ ...devProxyOptions(), allowedOrigins: [] });
+    const viaDev = await send(dev, `${upstream}/v1`, { headers: tags, body: "{}" });
+    expect(viaDev.json.headers["x-qucuo-lane"]).toBe("main");
+    expect(viaDev.json.headers["x-qucuo-trace"]).toBe("t1");
+    const plain = await startProxy({ allowAnyHost: true, allowHttp: true, blockPrivateAddresses: false });
+    const viaPlain = await send(plain, `${upstream}/v1`, { headers: tags, body: "{}" });
+    expect(viaPlain.json.headers["x-qucuo-lane"]).toBeUndefined();
   });
 
   it("信任反代时按 x-forwarded-for 最右一段限流", async () => {

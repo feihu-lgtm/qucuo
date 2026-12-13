@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isLocalDevHost, setDefaultCorsProxy, withLocalDevProxy, withProxy } from "./proxyUrl.js";
+import {
+  isLocalDevHost, isLoopbackHost, isPrivateLanHost, localTargetOf, setDefaultCorsProxy, targetAddressSpaceFor,
+  withLocalDevProxy, withProxy,
+} from "./proxyUrl.js";
 import { withProxy as withProxyFromTransport } from "./apiTransport.js";
 import { applySmallChannel } from "../content/smallChannel.js";
 
@@ -17,7 +20,7 @@ const atPage = (url, extra = {}) => vi.stubGlobal("window", { location: new URL(
 const BUILTIN = "https://argonmeow.online/cors-proxy/?url=";
 
 describe("proxyUrl", () => {
-  it("只把 localhost 当本地开发；127.0.0.1 / ::1 刻意直连（e2e 夹具与采样代理依赖直连）", () => {
+  it("只把 localhost 当本地开发；127.0.0.1 / ::1 页刻意直连（e2e 夹具依赖直连）", () => {
     expect(isLocalDevHost("localhost")).toBe(true);
     expect(isLocalDevHost("LOCALHOST")).toBe(true);
     for (const host of ["127.0.0.1", "::1", "[::1]", "argonmeow.online", "feihu-lgtm.github.io", ""]) {
@@ -77,13 +80,72 @@ describe("proxyUrl", () => {
   it.each([
     "https://argonmeow.online/api/qucuo/v1/chat/completions", "/api/qucuo/v1/chat/completions",
     "http://localhost:4000/v1", "http://127.0.0.1:4000/v1", "http://[::1]:4000/v1",
-  ])("同源与本机目标总是直连：%s", (target) => {
+  ])("线上页：同源与本机目标总是直连：%s", (target) => {
     vi.stubEnv("VITEST", false);
     atPage("https://argonmeow.online/qucuo/");
     expect(withProxy(target, {})).toBe(target);
     expect(withProxy(target, { corsProxy: BUILTIN })).toBe(target);
+  });
+
+  it.each([
+    "http://192.168.1.5:11434/v1", "http://10.0.0.2:1234/v1", "http://172.20.0.3/v1",
+    "http://nas.local:11434/v1", "http://127.8.0.1:3425/v1", "http://[fd12:3456::1]:8080/v1",
+  ])("线上页：局域网与整个回环段直连，不交给连不到玩家电脑的托管代理：%s", (target) => {
+    vi.stubEnv("VITEST", false);
+    atPage("https://argonmeow.online/qucuo/");
+    expect(withProxy(target, {})).toBe(target);
+    expect(withProxy(target, { corsProxy: BUILTIN })).toBe(target);
+  });
+
+  it("172.32 起不是私有段，照常走代理", () => {
+    vi.stubEnv("VITEST", false);
+    atPage("https://argonmeow.online/qucuo/");
+    expect(withProxy("http://172.32.0.1/v1", {})).toBe(BUILTIN + encodeURIComponent("http://172.32.0.1/v1"));
+  });
+
+  it("本地运行（localhost 页）：本机与局域网目标交给同源 /api/proxy，同源相对地址仍直连", () => {
+    vi.stubEnv("VITEST", false);
     atPage("http://localhost:5171/");
-    if (!target.startsWith("https:")) expect(withProxy(target, {})).toBe(target);
+    for (const target of ["http://localhost:4000/v1", "http://127.0.0.1:47831/v1", "http://[::1]:4000/v1", "http://192.168.1.5:11434/v1"]) {
+      expect(withProxy(target, {})).toBe("/api/proxy?url=" + encodeURIComponent(target));
+    }
+    expect(withProxy("/api/qucuo/v1/chat/completions", {})).toBe("/api/qucuo/v1/chat/completions");
+  });
+
+  it("127.0.0.1 页（e2e 夹具、采样）对本机目标仍直连", () => {
+    vi.stubEnv("VITEST", false);
+    atPage("http://127.0.0.1:5171/");
+    expect(withProxy("http://127.0.0.1:5411/v1/chat/completions", {})).toBe("http://127.0.0.1:5411/v1/chat/completions");
+  });
+
+  it("回环与局域网判定", () => {
+    for (const host of ["localhost", "a.localhost", "127.0.0.1", "127.9.9.9", "::1", "[::1]"]) expect(isLoopbackHost(host)).toBe(true);
+    for (const host of ["128.0.0.1", "localhost.example.com", "example.com"]) expect(isLoopbackHost(host)).toBe(false);
+    for (const host of ["10.1.2.3", "192.168.0.1", "172.16.0.1", "172.31.255.255", "169.254.1.1", "nas.local", "[fd00::1]", "fe80::1"]) {
+      expect(isPrivateLanHost(host)).toBe(true);
+    }
+    for (const host of ["172.15.0.1", "172.32.0.1", "192.169.0.1", "8.8.8.8", "api.deepseek.com"]) expect(isPrivateLanHost(host)).toBe(false);
+  });
+
+  it("localTargetOf 认出经 /api/proxy 或 CORS 代理改写前的原目标", () => {
+    atPage("http://localhost:5171/");
+    expect(localTargetOf("http://127.0.0.1:47831/v1/models")).toBe("loopback");
+    expect(localTargetOf("http://192.168.1.5:11434/v1/models")).toBe("local");
+    expect(localTargetOf("/api/proxy?url=" + encodeURIComponent("http://127.0.0.1:3425/v1/models"))).toBe("loopback");
+    expect(localTargetOf(BUILTIN + encodeURIComponent("http://10.0.0.8/v1"))).toBe("local");
+    expect(localTargetOf(TARGET)).toBe("");
+    expect(localTargetOf(undefined)).toBe("");
+  });
+
+  it("目标地址空间：只在线上页发往本机或局域网时声明", () => {
+    vi.stubEnv("VITEST", false);
+    atPage("https://argonmeow.online/qucuo/");
+    expect(targetAddressSpaceFor("http://127.0.0.1:47831/v1/models")).toBe("loopback");
+    expect(targetAddressSpaceFor("http://192.168.1.5:11434/v1/models")).toBe("local");
+    expect(targetAddressSpaceFor(TARGET)).toBe("");
+    expect(targetAddressSpaceFor(BUILTIN + encodeURIComponent(TARGET))).toBe("");
+    atPage("http://localhost:5171/");
+    expect(targetAddressSpaceFor("http://127.0.0.1:47831/v1/models")).toBe("");
   });
 
   it("同主机不同端口或协议仍属跨源", () => {

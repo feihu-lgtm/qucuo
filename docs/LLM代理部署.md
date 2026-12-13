@@ -67,7 +67,7 @@ Nginx：
 
     "defaultCorsProxy": "https://<托管域名>/qucuo-proxy/?url="
 
-线上网页由 `src/infra/proxyUrl.js` 自动使用部署默认代理，旧配置中代理为空也能生效；没有部署配置时使用内置 argonmeow 代理。设置页没有 CORS 配置项。同源及回环目标直接请求，本地开发、file、Electron/WebView 与 Vitest 不启用内置线上代理。现有 `/cors-proxy/` 服务的运维镜像和回滚步骤见 `server/llm-proxy/argonmeow/README.md`。
+线上网页由 `src/infra/proxyUrl.js` 自动使用部署默认代理，旧配置中代理为空也能生效；没有部署配置时使用内置 argonmeow 代理。设置页没有 CORS 配置项。同源目标直接请求；玩家自己的模型服务（回环与局域网地址）在线上页直连并声明目标地址空间，本地运行（localhost 页）时交给同源 `/api/proxy` 代发，从不交给托管代理。本地开发、file、Electron/WebView 与 Vitest 不启用内置线上代理。现有 `/cors-proxy/` 服务的运维镜像和回滚步骤见 `server/llm-proxy/argonmeow/README.md`。
 
 ## 验证
 

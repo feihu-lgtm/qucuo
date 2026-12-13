@@ -8,7 +8,7 @@ import { parseRetryAfter } from "./retryAfter.js";
 import { getSamplingHeaders } from "./samplingTags.js";
 import { scrubCredentialPatterns } from "./textRedaction.js";
 import { splitHistoryAnchor } from "./promptCache.js";
-import { withProxy } from "./proxyUrl.js";
+import { withProxy, localTargetOf, targetAddressSpaceFor } from "./proxyUrl.js";
 import {
   API_TYPES, applyThinkingAnthropic, applyThinkingGemini, applyThinkingOpenAI,
   clampMaxTokensForProvider, DEFAULT_CALL_TOKEN_LIMITS, migrateProvider,
@@ -57,24 +57,27 @@ export function getRequestTimeout() {
 export async function fetchWithTimeout(url, options = {}, timeoutMs = _requestTimeoutMs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  // 线上页连玩家自己的机器（本机 / 局域网）要声明目标地址空间，Chrome 才会询问「访问本地网络」。
+  const space = targetAddressSpaceFor(url);
+  // 没拿到 HTTP 回复的失败也要带上去向：失败说明靠它分辨是不是玩家自己的模型服务。
+  const failure = (message, code) => {
+    const err = new Error(message);
+    err.code = code;
+    err.requestUrl = url;
+    const local = localTargetOf(url);
+    if (local) err.localTarget = local;
+    return err;
+  };
   try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
+    return await fetch(url, { ...options, ...(space ? { targetAddressSpace: space } : {}), signal: ctrl.signal });
   } catch (e) {
-    if (e.name === "AbortError") {
-      const err = new Error(`请求超过 ${Math.round(timeoutMs / 1000)} 秒没有响应`);
-      err.code = "timeout";
-      throw err;
-    }
+    if (e.name === "AbortError") throw failure(`请求超过 ${Math.round(timeoutMs / 1000)} 秒没有响应`, "timeout");
     // Headers/ByteString 构造错误发生在发请求之前，不能误报成网络或 Key 鉴权失败。
     if (/ISO-8859-1|ByteString|invalid.*header|header.*invalid/i.test(String(e.message || ""))) {
-      const err = new Error("请求头包含浏览器不支持的字符");
-      err.code = "headers";
-      throw err;
+      throw failure("请求头包含浏览器不支持的字符", "headers");
     }
-    // fetch 本身抛错（DNS/连接失败/CORS/断网），标成网络错误
-    const err = new Error(e.message || "网络请求失败");
-    err.code = "network";
-    throw err;
+    // fetch 本身抛错（DNS/连接失败/CORS/本地网络权限/断网），标成网络错误
+    throw failure(e.message || "网络请求失败", "network");
   } finally {
     clearTimeout(timer);
   }
@@ -90,6 +93,8 @@ export function httpFailure(res, label, requestUrl, vendorMessage, proxyCode = "
   err.vendorMessage = safeMessage;
   if (proxyCode) err.proxyCode = proxyCode;
   err.requestUrl = requestUrl || res.url;
+  const local = localTargetOf(err.requestUrl);
+  if (local) err.localTarget = local;
   const retryAfterMs = parseRetryAfter(res.headers?.get?.("retry-after"));
   if (retryAfterMs != null) err.retryAfterMs = retryAfterMs;
   return err;
