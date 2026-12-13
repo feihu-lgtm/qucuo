@@ -47,11 +47,11 @@ describe("comp_su_tang 档案与入队", () => {
     expect(s.id).toBe("comp_su_tang");
     expect(s.beast).toBe(false);
     const byName = Object.fromEntries(s.moveset.map((m) => [m.name, m]));
-    expect(byName["飞勺点椒"].type).toBe("攻击");
-    expect(byName["灶台稳架"].type).toBe("防御");
-    expect(byName["五味呛烟"].type).toBe("状态");
+    expect(byName["纵目双锋"].type).toBe("攻击");
+    expect(byName["双锋交杖"].type).toBe("防御");
+    expect(byName["饕餮张口"].type).toBe("状态");
     // 回气槽显式声明落地（ocKungfu 修复：回气不再被丢招/吃通用保底）
-    expect(byName["趁热抿汤"]).toBeTruthy();
+    expect(byName["赤炉回温"]).toBeTruthy();
     expect(s.moveset.every((m) => m.signature)).toBe(true);
     expect(s.moveset.some((m) => m.name === "回气")).toBe(false);
   });
@@ -59,10 +59,10 @@ describe("comp_su_tang 档案与入队", () => {
   it("显式 slot 回归锁：ocSignatureMoves 把 回气 声明落入回气槽，未声明者的招不被吸入", () => {
     const resident = yuding.residentGroup.鱼定村.find((n) => n.name === "苏唐");
     const sig = ocSignatureMoves(resident);
-    expect(sig["回气"]?.name).toBe("趁热抿汤");
-    expect(sig["攻击"]?.name).toBe("飞勺点椒");
-    expect(sig["防御"]?.name).toBe("灶台稳架");
-    expect(sig["状态"]?.name).toBe("五味呛烟");
+    expect(sig["回气"]?.name).toBe("赤炉回温");
+    expect(sig["攻击"]?.name).toBe("纵目双锋");
+    expect(sig["防御"]?.name).toBe("双锋交杖");
+    expect(sig["状态"]?.name).toBe("饕餮张口");
   });
 
   it("unlockSuTang 幂等、出战位互斥、初始 brewing 0 / mood 开心", () => {
@@ -637,5 +637,55 @@ describe("溪边借灶重打磨回归（4段+3选+2v2+战败无惩+废弃小屋�
     const vt = applyChange(res.changes.varTree, state.varTree);
     expect(vt.角色.雪豹.好感度).toBe(20);
     expect(res.logs.some((l) => l.text.includes("雪豹并肩破敌"))).toBe(false);
+  });
+
+  it("Devin Review：苏唐初始装备在出战时真实提供攻防与六维，卸下进背包后主角可穿戴且重新装回仍生效", async () => {
+    const { buildLeopardUnit } = await import("../combat/teamUnits.js");
+    const { unequipAllCompanionItems, equipCompanionItem, companionEquipmentOf } = await import("./companionEquip.js");
+    const { computeEquippedStats, toggleEquip } = await import("../economy/equipment.js");
+
+    const su = createSuTang();
+    const expectedAtk = Math.round(20 * CATALOG_INDEX["菱纹青铜双剑"].atkMul);
+    const expectedDef = Math.round(9 * CATALOG_INDEX["饕餮纹皮围裙"].defMul);
+    const unit = buildLeopardUnit(su);
+    expect(unit.equipAtk).toBe(expectedAtk);
+    expect(unit.equipDef).toBe(expectedDef);
+    expect(unit.special.身法).toBe(su.special.身法 + 1);
+
+    const cs = unlockSuTang({}, { now: 100 });
+    const st0 = { time: 100, room: { name: "鱼定村" }, inv: [], questProgress: {}, companionState: cs };
+    const unequipRes = unequipAllCompanionItems(st0, "suTang");
+    const st1 = {
+      ...st0,
+      inv: unequipRes.changes.inv(st0.inv),
+      companionState: unequipRes.changes.companionState(st0.companionState),
+    };
+    expect(companionEquipmentOf(st1.companionState.suTang.data)).toEqual({ weapon: null, armor: null, accessory: null });
+    expect(buildLeopardUnit(st1.companionState.suTang.data).equipAtk).toBe(0);
+    expect(buildLeopardUnit(st1.companionState.suTang.data).equipDef).toBe(0);
+
+    const sword = st1.inv.find((i) => i.name === "菱纹青铜双剑");
+    const apron = st1.inv.find((i) => i.name === "饕餮纹皮围裙");
+    const mask = st1.inv.find((i) => i.name === "鎏金饕餮半面具");
+    expect(sword?.atk).toBe(expectedAtk);
+    expect(apron?.def).toBe(expectedDef);
+    let playerInv = toggleEquip(st1.inv, sword.id);
+    playerInv = toggleEquip(playerInv, apron.id);
+    playerInv = toggleEquip(playerInv, mask.id);
+    const playerStats = computeEquippedStats(playerInv);
+    expect(playerStats.totalAtk).toBe(expectedAtk);
+    expect(playerStats.totalDef).toBe(expectedDef);
+    expect(playerStats.sixDimBonus.身法).toBe(1);
+
+    // 卸回背包后重新装回苏唐，战力恢复
+    let st2 = st1;
+    for (const id of [sword.id, apron.id, mask.id]) {
+      const r = equipCompanionItem(st2, "suTang", id);
+      st2 = { ...st2, inv: r.changes.inv(st2.inv), companionState: r.changes.companionState(st2.companionState) };
+    }
+    const rearmed = buildLeopardUnit(st2.companionState.suTang.data);
+    expect(rearmed.equipAtk).toBe(expectedAtk);
+    expect(rearmed.equipDef).toBe(expectedDef);
+    expect(rearmed.special.身法).toBe(cs.suTang.data.special.身法 + 1);
   });
 });

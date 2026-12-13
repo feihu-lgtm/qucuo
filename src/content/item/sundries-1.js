@@ -31,7 +31,7 @@ const items = {
 "大草甸鹿胎膏": { name: "大草甸鹿胎膏", category: "misc", quality: "紫", tags: ["药膏", "疗伤"], consumable: { hpRestore: 0.3, sixDimTemp: { 体魄: 2 } }, desc: "大草甸深处梅花鹿的胎衣熬制，牧民说这膏“不是给人吃的，是给还能救的人吃的”。微腥，回甘。" },
 "百花续命散": { name: "百花续命散", category: "misc", quality: "橙", tags: ["丹药", "疗伤", "任务"], consumable: { hpRestore: 0.45, hpRestoreOverTime: { ratio: 0.05, turns: 5 } }, desc: "兰姐用百花引残料反炼的解毒续命散——蛊能害人，也能救人，区别只在剂量和心意。" },
 "贡措冰蟾丸": { name: "贡措冰蟾丸", category: "misc", quality: "红", tags: ["丹药", "疗伤", "稀世"], consumable: { hpRestore: 0.6, dispelAll: true }, desc: "贡措海冰窟里偶现的冰蟾，通体透明如琉璃。炼成丸药只有三颗——一颗救命，一颗换命，第三颗留给故事的结局。" },
-"绣花围裙带": { name: "绣花围裙带", category: "misc", quality: "绿", tags: ["日用", "织物"], desc: "素布青花围裙的系带，针脚细密，尾端绣着一朵极小的辛夷花。苏唐说围裙可以旧，带子不能散——散了就像摊子没支稳。" },
+"绣花围裙带": { name: "绣花围裙带", category: "misc", quality: "绿", tags: ["日用", "织物"], desc: "饕餮纹皮围裙的红系带，针脚细密，尾端绣着一朵极小的辛夷花。苏唐说围裙可以旧，带子不能散——散了就像摊子没支稳。" },
 "白瓷调味小碟": { name: "白瓷调味小碟", category: "misc", quality: "白", tags: ["厨具", "日用"], desc: "巴掌大的白瓷小碟，调蘸水品咸淡专用。碟沿磕了一粒米大的小口，是苏唐头一年支摊时摔的，她一直没舍得换。" },
 "甜酒曲纸包": { name: "甜酒曲纸包", category: "misc", quality: "绿", tags: ["食材", "酿造"], desc: "油纸包着的一小块甜酒曲，闻着有淡淡糟香。苏唐挑酒曲只看一件事——掰开闻，有花香的才是好曲。" },
 "桂花糖粒": { name: "桂花糖粒", category: "misc", quality: "白", tags: ["食品", "零嘴"], consumable: { energyRestore: 1 }, desc: "小陶罐装的桂花糖粒，闲时含一颗，做菜时撒一撮。比百香斋的桂花糖小一圈，甜得却更慢更久。" },

@@ -3,12 +3,12 @@ export default { residentGroup: {
     {
       name: "苏唐", innerRoom: "村口", id: "resident_su_tang", levelCap: 2,
       companionCandidate: true, affectionable: true,
-      brief: "村口豆花摊的川西厨娘，成年女子，双环髻插素银小簪，嘴甜手快护短",
+      brief: "村口豆花摊的川西厨娘，成年女子，高马尾系金花冠，鬓挂饕餮半面，腰悬菱纹青铜双剑，嘴甜手快护短",
       personality: "川西姑娘的娇俏烟火气，明快灵动、嘴甜护短、爱吃醋不记仇；得意时扬下巴讨夸，吃醋时拿锅铲敲案板嘟囔。对外精打细算，对师兄永远倒贴。口吻：「这位小哥，豆花要甜口还是咸口呀——哎，是你？」",
       carry: [
-        { name: "柳叶小刀", category: "weapon", quality: "绿" },
-        { name: "靛蓝油布围裙", category: "armor", quality: "绿" },
-        { name: "藏银耳坠", category: "accessory", quality: "白" },
+        { name: "菱纹青铜双剑", category: "weapon", quality: "蓝" },
+        { name: "饕餮纹皮围裙", category: "armor", quality: "绿" },
+        { name: "鎏金饕餮半面具", category: "accessory", quality: "蓝" },
         { name: "绣花围裙带", category: "misc", quality: "绿" },
         { name: "白瓷调味小碟", category: "misc", quality: "白" },
         { name: "甜酒曲纸包", category: "misc", quality: "绿" },
@@ -24,32 +24,32 @@ export default { residentGroup: {
       intimacy: {
         threshold: 60
       },
-      lifeHistory: "自打姐姐苏酥去锦官城走商，她一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。灶台边练出一身软功轻功，双柄汤勺使得比筷子还溜，心里却一直念着要跟师兄把川菜的正正经经做出来。",
+      lifeHistory: "早年她在广汉三星派赤炉窟跟着樊枯看火铸铜，练成一手菱纹青铜双剑；出墟后回到鱼定村，赶上姐姐苏酥去锦官城走商，便一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。那对青铜剑她挂在灶边不轻易拔，心里一直念着要把川菜正正经经做出来。",
       likes: "甜酸味、糟香味、内江红糖与玫瑰花酱，最盼师兄刚出锅的头一口菜",
       hobby: "守着酒坛听发酵冒泡，趴在摊前写「苏唐批」小账本",
       tradeStyle: "小本买卖明码实价，生客一文不让，熟客添汤添饭不添钱",
       kungfu: {
-        school: "苏家灶看门手",
+        school: "三星赤炉双剑",
         moves: [
           {
-            name: "飞勺点椒",
+            name: "纵目双锋",
             slot: "攻击",
-            desc: "双柄汤勺连环疾点，勺头带着花椒麻劲扑面，中者气息一乱"
+            desc: "双剑并出直刺，一剑取目一剑取喉，专抓对手换气的空当"
           },
           {
-            name: "灶台稳架",
+            name: "双锋交杖",
             slot: "防御",
-            desc: "端锅侧闪的功底，沉腰坐胯借势一卸，来力贴着身侧滑走"
+            desc: "双剑在身前交成十字，来力撞上剑脊便卸向两旁，卸完反挑一记"
           },
           {
-            name: "五味呛烟",
+            name: "饕餮张口",
             slot: "状态",
-            desc: "扬手泼出花椒混着热油烟气，呛得敌手睁眼看人不真"
+            desc: "双剑左右大开如兽口吞来，剑光晃得敌手心神大乱、命中大减"
           },
           {
-            name: "趁热抿汤",
+            name: "赤炉回温",
             slot: "回气",
-            desc: "就势抿一口随身温着的甜汤，气血回匀、气力渐复"
+            desc: "收剑抱元运起赤炉温养诀，气血回匀、气力渐复"
           }
         ]
       },
@@ -58,7 +58,7 @@ export default { residentGroup: {
           {
             name: "绣花围裙带",
             quality: "绿",
-            desc: "素布青花围裙的系带，尾端绣着一朵极小的辛夷花",
+            desc: "饕餮纹皮围裙的红系带，针脚细密，尾端绣着一朵极小的辛夷花",
             slot: "equipment"
           }
         ],
@@ -75,7 +75,7 @@ export default { residentGroup: {
           }
         ]
       },
-      fullBio: "自打姐姐苏酥去锦官城走商，她一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。灶台边练出一身软功轻功，双柄汤勺使得比筷子还溜，心里却一直念着要跟师兄把川菜的正正经经做出来。",
+      fullBio: "早年她在广汉三星派赤炉窟跟着樊枯看火铸铜，练成一手菱纹青铜双剑；出墟后回到鱼定村，赶上姐姐苏酥去锦官城走商，便一个人把村口豆花摊支了起来，醪糟红糖羹的香气勾得浣衣婶子们天天来坐。那对青铜剑她挂在灶边不轻易拔，心里一直念着要把川菜正正经经做出来。",
     },
     {
       name: "周铭章", id: "resident_zhoumingzhang", levelCap: 2,

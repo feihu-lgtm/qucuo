@@ -187,7 +187,8 @@ const COMPANION_BEFORE = {
   // 4.17 主人要求去掉现代用语（比基尼→贴身抹胸短襦、一米六八→身量修长），体型与私密档哈希随之更新
   "pearl": ["191vhqk", "t56z26", "1gn6kqn", 60],
   // SU-TANG-1 新增人类同伴小师妹苏唐（非化形）：快照随入册冻结
-  "suTang": ["1xa0tbn", "1m9tbof", "abisew", 60],
+  // 2026-12-14 苏唐字段重做工单：武学改三星赤炉双剑、公开体貌改高马尾+金花冠+饕餮半面具+皮围裙，并按主人定稿重写 nsfwProfile
+  "suTang": ["iwsxzo", "1l6jam7", "1fem90e", 60],
 };
 
 const LEGACY_FULLBIO = new Set(["resident_aluozhaxi", "resident_zhuxian", "resident_motuan", "resident_qianbukong", "resident_guishoususanniang", "resident_luosangqupei", "resident_yundanmeiduo", "resident_xunmalaohan", "resident_ayiguli", "resident_zaotanglaopozi", "resident_jiwushuang", "resident_fanweili", "resident_renjieluobu", "resident_yuzhensangguo", "resident_pingcuowujin", "resident_yangqingaruo", "resident_luodanjiaomu", "resident_shenzhaoling", "beast_white_ape", "pool_bidder_liruoyou", "pool_bidder_caidan", "pool_bidder_chaiyi", "pool_bidder_xueshan", "pool_bidder_heifeng", "pool_bidder_suwan", "pool_lanjie"]);
