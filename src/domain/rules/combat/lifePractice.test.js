@@ -94,3 +94,18 @@ describe("D2 界面视图", () => {
     expect(skillProficiencyOf(c, SWORD)).toEqual({ proficiency: 17, nextStage: "小成", need: 23 });
   });
 });
+
+describe("新版存档的旧修炼口与显示名", () => {
+  it("新版存档里练内功、练外功、突破武学一律不开；潜能显示为「历练」", async () => {
+    const { trainNeigong, trainWaigong, breakthroughSkill } = await import("../../../features/cultivation/logic.js");
+    const { potWord } = await import("./martialScale.js");
+    expect(potWord()).toBe("潜能");
+    setMartialV2(true);
+    const st = { ...state(), pot: 999 };
+    for (const r of [trainNeigong(st), trainWaigong(st), breakthroughSkill(st, SWORD.id)]) {
+      expect(r.changes).toBeUndefined();
+      expect(r.logs[0].text).toContain("六维十二路");
+    }
+    expect(potWord()).toBe("历练");
+  });
+});

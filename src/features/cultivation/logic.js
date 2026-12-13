@@ -1,4 +1,5 @@
 import { set, updateField } from "../../domain/rules/state/applyWrite.js";
+import { isV2Dims } from "../../domain/rules/combat/martialScale.js";
 import { withPractice } from "../../domain/rules/combat/lifePractice.js";
 import { SKILL_CATALOG, effectiveMaxHp } from "../../domain/data/kungfu/qucuoKungfu.js";
 import { isSkillBreakthroughLocked } from "../../domain/rules/economy/skillUnlock.js";
@@ -53,7 +54,16 @@ function meditateRaw(state) {
   };
 }
 
+// 新版武学体系（六维十二路）的存档里，内外功由十八功派生、武学境界随出招熟练度自动晋阶，
+// 花潜能修炼内外功与突破武学这三条一律不开（命令行、旧按钮、AI 都走不通）
+function v2Refuse(state) {
+  if (!isV2Dims(state?.char?.martialDims)) return null;
+  return { logs: [{ t: "sys", text: "  六维十二路：内外功由十八功合成、武学境界随出招熟练自动晋阶，不再花潜能修炼。" }] };
+}
+
 export function trainNeigong(state) {
+  const v2Held = v2Refuse(state);
+  if (v2Held) return v2Held;
   const held = crimeHoldsTraining(state);
   if (held) return held;
   const char = state.char;
@@ -98,6 +108,8 @@ export function trainNeigong(state) {
 }
 
 export function trainWaigong(state) {
+  const v2Held = v2Refuse(state);
+  if (v2Held) return v2Held;
   const held = crimeHoldsTraining(state);
   if (held) return held;
   const char = state.char;
@@ -136,6 +148,8 @@ export function trainWaigong(state) {
 }
 
 export function breakthroughSkill(state, skillRef) {
+  const v2Held = v2Refuse(state);
+  if (v2Held) return v2Held;
   const skills = state.skills || [];
   const hasMatchingId = skillRef !== undefined && skills.some((skill) => skill.id === skillRef);
   const index = hasMatchingId

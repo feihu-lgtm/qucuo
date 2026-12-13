@@ -16,9 +16,9 @@ function barWidth(value) {
   return { width: `${Math.max(0, Math.min(STAT_MAX, value)) * (100 / STAT_MAX)}%` };
 }
 
-export default function StatAllocator({ special, remaining, onAdjust, onRandomize, onBack, onContinue }) {
+export default function StatAllocator({ special, remaining, onAdjust, onRandomize, onBack, onContinue, martialV2 = false }) {
   // 行先在 return 之前算好：scripts/propsCheck.mjs 按正则找箭头参数，写在大段 JSX 里会认不出 stat。
-  const preview = startPreviewOf(special);
+  const preview = startPreviewOf(special, [], { on: martialV2 });
   const rowOf = (stat) => (
     <div key={stat} className="character-create-stat">
       <SpecialHint stat={stat} className="character-create-stat-label">

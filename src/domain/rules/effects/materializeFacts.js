@@ -1,6 +1,7 @@
 import { QUCUO_QUESTS } from "../../data/quests/qucuoQuests.js";
 import { martialV2On } from "../combat/martialScale.js";
-import { shiftSpecialV2 } from "../combat/martialPractice.js";
+import { shiftSpecialV2, shiftCompatV2 } from "../combat/martialPractice.js";
+import { isV2Dims } from "../combat/martialScale.js";
 import { advanceQuestStages, createQuestProgress } from "../quests/questEngine.js";
 import { nextStageHintLine } from "../quests/stageBrief.js";
 
@@ -354,7 +355,13 @@ export function materializeFacts(state, facts, compiledWarrants) {
         }
         if (fact.expDelta) { exp = Math.max(0, exp + fact.expDelta); expDirty = true; }
         if (fact.potDelta) { pot = Math.max(0, pot + fact.potDelta); potDirty = true; }
-        if (fact.neigongDelta && char) {
+        if ((fact.neigongDelta || fact.waigongDelta) && char && isV2Dims(char.martialDims)) {
+          // 新版武学体系：内外功是十八功派生摘要，剧情加减改落十八功——内功直加，外功加在当前最高一路
+          const shifted = shiftCompatV2(char, { neigong: fact.neigongDelta || 0, waigong: fact.waigongDelta || 0 });
+          char = shifted.char;
+          charDirty = true;
+          logs.push(...shifted.logs);
+        } else if (fact.neigongDelta && char) {
           const cur = char.neigong ?? 0;
           const next = Math.max(0, Math.min(100, cur + fact.neigongDelta));
           // 同步重算气血上限（复用 trainNeigong 的口径：hpFromNeigong(neigong, 体魄)）
@@ -367,7 +374,7 @@ export function materializeFacts(state, facts, compiledWarrants) {
           charDirty = true;
           logs.push({ t: "stat", text: `  内功 ${cur}→${next} · 气血上限 ${oldMax}→${newMax}` });
         }
-        if (fact.waigongDelta && char) {
+        if (fact.waigongDelta && char && !isV2Dims(char.martialDims)) {
           const prevWai = char.waigong ?? 0;
           char.waigong = Math.max(0, Math.min(100, prevWai + fact.waigongDelta));
           charDirty = true;

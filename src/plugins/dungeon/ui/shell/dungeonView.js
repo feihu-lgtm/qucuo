@@ -10,6 +10,10 @@
 // }
 // checkedIn 由游走侠客就地签入（X4 的 occupancyOf(state)）提供；state.occupancy 缺省时一律为 false。
 // 没有进行中的内层进度时返回 null，外壳据此不接管。
+import { potWord } from "../../../../domain/rules/combat/lifePractice.js";
+
+// 潜能显示名（新版武学体系显示为「历练」），供地宫界面经本视图读取
+export { potWord };
 import { normalizeDungeonStore } from "../../rules/mapRun.js";
 
 // 开放会场：退出等于暂离、进度保留（设计稿第二节第 3 小节）；其余都是封闭探险，退出即撤退结算
@@ -100,7 +104,7 @@ function exitPolicyOf(run, venue) {
   return {
     mode: "retreat", inCombat, canLeaveHere: canRetreatHere,
     consequences: [
-      { k: "战利品", v: `带出 ${run.loot?.money || 0} 两、潜能 ${run.loot?.pot || 0}、物事 ${items} 件` },
+      { k: "战利品", v: `带出 ${run.loot?.money || 0} 两、${potWord()} ${run.loot?.pot || 0}、物事 ${items} 件` },
       { k: "这一趟", v: "就此结束，下回从入口或已通出口重新潜入" },
       { k: "出口", v: canRetreatHere ? "已打通的出口保留" : "此处不是出口，要先走回入口或已通的出口" },
     ],

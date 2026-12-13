@@ -12,6 +12,7 @@
 //   roadEventWrites     结算后要落账的东西：flags、WorldEvent、游走册同步。
 // WO-25N：已迁入 src/domain——触发前提求值走 WO-25D 的 evalWhen（evalWorld.js），
 // 据点投影走 WO-25F 的 getDistrictSnapshot（projectWorld.js），不再保留本地桩。
+import { potWord } from "../combat/martialScale.js";
 import {
   ROAD_EVENTS, ROAD_EVENT_BY_ID, ROAD_EVENT_CATEGORIES, PLACE_TAGS, ROAD_EVENT_RULES, livingAffinity,
 } from "../../data/roadEvents/index.js";
@@ -294,7 +295,7 @@ const describeFact = (f) => {
       : `得一件${itemTier(f).name}的${{ weapon: "兵刃", armor: "护甲", accessory: "饰物", misc: "杂物" }[f.category]}（待命名）`;
     case "BESTOW_SKILL": return `得一门${tierNameOf("martial", tierOfQuality(f.quality))}的${f.school === "any" ? "" : `${f.school}一路的`}武学（${f.growthMode === "独门" ? "完整传授" : "入门可成长"}，待命名）`;
     case "SHIFT_SPECIAL_STAT": return `${f.attr} ${f.delta > 0 ? "+" : ""}${f.delta}`;
-    case "PROGRESS_CULTIVATION": return f.expDelta != null ? `江湖经验 +${f.expDelta}` : `潜能 +${f.potDelta}`;
+    case "PROGRESS_CULTIVATION": return f.expDelta != null ? `江湖经验 +${f.expDelta}` : `${potWord()} +${f.potDelta}`;
     case "FACTION_REP": return `【${f.faction}】声誉 ${f.delta > 0 ? "+" : ""}${f.delta}`;
     case "FACTION_TENSION": return `【${f.a}】与【${f.b}】之间的张力${f.delta > 0 ? "升高" : "回落"}`;
     case "ADD_SITUATION": return `${f.district}挂上局势「${f.situation}」`;

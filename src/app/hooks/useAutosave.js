@@ -33,7 +33,7 @@ import { withAI } from "../../engine/ports/withAI.js";
 import "../calls/hookCalls.js";
 import { normalizeRoomCache } from "../../domain/rules/npc/cacheRef.js";
 import { withMartialDims } from "../../domain/rules/combat/martialDims.js";
-import { martialV2On } from "../../domain/rules/combat/martialScale.js";
+import { martialV2On, syncMartialMode } from "../../domain/rules/combat/martialScale.js";
 import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 const webAi = createWebAi();
@@ -183,6 +183,7 @@ export function useAutosave({
         moveset: generateNpcMoveset({ id: "player" }, { luck: restoredChar.special?.气运 ?? 5, levelCap: 5 }),
       };
       // martialV2：skills、varTree、pot 在 snap 顶层，必须显式传入迁移（不可只传 char）；pot 原样清零不触发折算
+      syncMartialMode(snap.flags); // 武学体系按存档走
       const v2 = martialV2On() ? ensureMartialV2(charWithMoveset, {
         varTree: snap.varTree, skills: snap.skills, pot: snap.pot, time: snap.time, flags: snap.flags,
       }) : null;

@@ -1,3 +1,4 @@
+import { potWord } from "../../domain/rules/combat/martialScale.js";
 import { makeNamedItem } from "../../domain/data/items/catalog.js";
 import { RECIPES, recipeForScrollItem } from "../../domain/rules/economy/cooking.js";
 import { cookLedgerOf, withCookLedger } from "../../domain/rules/economy/cookArt.js";
@@ -457,7 +458,7 @@ export function resolveLetterAction(state, npcName, index, actionId) {
       : `  你翻阅了${npcName}寄来的食谱笔记。`;
   } else if (actionId === "study_manual") {
     changes.pot = (prevPot) => (Number(prevPot) || 0) + 5;
-    logText = `  你拆封研读了${npcName}寄来的秘传武学心得，潜能 +5。`;
+    logText = `  你拆封研读了${npcName}寄来的秘传武学心得，${potWord()} +5。`;
   } else if (actionId.startsWith("rate_")) {
     const rewardKey = `tasting_${key}`;
     const baseItem = makeNamedItem(tastingRewardName) || { name: tastingRewardName, quality: "绿", category: "misc" };

@@ -46,8 +46,9 @@ export function postnatalNoteOf(char, stat) {
 }
 
 // 创角页底栏：按当前投入预览开局基本功与后天四维离四档的差值
-export function startPreviewOf(special, skills = []) {
-  if (!martialV2On()) return null;
+// on：创角时玩家选的武学体系（缺省读当前存档的开关）
+export function startPreviewOf(special, skills = [], { on = martialV2On() } = {}) {
+  if (!on) return null;
   const md = startMartialDims(special, skills);
   const gate = SCORE_THRESHOLDS[4];
   return POSTNATAL_KEYS.map((stat) => {
@@ -69,3 +70,6 @@ export function skillProficiencyOf(char, skill) {
 
 // 武馆参悟门槛（十八功开启后外功门槛读对口单路外功）
 export { insightGateOf } from "../domain/rules/combat/insightGate.js";
+
+// 潜能显示名（新版武学体系显示为「历练」）
+export { potWord } from "../domain/rules/combat/martialScale.js";

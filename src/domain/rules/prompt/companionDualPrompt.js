@@ -1,6 +1,7 @@
 // 全同伴双修提示词引擎（WO-27A）：候选过滤、真实回执硬账、通用提示词拼装。
 // 铁律：模板里严禁写死理论奖励——一切收益按结算纯函数返回的真实 receipt 拼硬账头，
 // 未回血/好感满上限/未发状态时绝不虚报。预制的是提示词不是正文，正文永远 AI 写。
+import { potWord } from "../combat/martialScale.js";
 import { loadCopy } from "../../../copy/loadCopy.js";
 
 // ── 三地双修氛围底稿（表/里两境场景锚）──
@@ -48,7 +49,7 @@ export function formatDualReceiptFact(name, ambienceLabel, modeLabel, receipt = 
   const parts = [`玩家邀同伴${name}在${ambienceLabel}${modeLabel}`];
   if (receipt.silverPaid > 0) parts.push(`花费${receipt.silverPaid}两`);
   if (receipt.hpRestored) parts.push("双方气血回满");
-  if (receipt.actualPotDelta > 0) parts.push(`潜能+${receipt.actualPotDelta}`);
+  if (receipt.actualPotDelta > 0) parts.push(`${potWord()}+${receipt.actualPotDelta}`);
   if (receipt.actualFavorDelta > 0) parts.push(`${name}好感+${receipt.actualFavorDelta}`);
   else parts.push(`${name}今日好感已至上限未再额外增长`);
   if (receipt.appliedBuffName) parts.push(`获${receipt.appliedBuffName}状态`);
