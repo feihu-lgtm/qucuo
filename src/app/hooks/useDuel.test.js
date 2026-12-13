@@ -8,6 +8,8 @@ import { createTurnStaleCheck } from "./useUndo.js";
 import { consumeDuelRequest, duelInviteLine, narrateDuelInBackground, openDuelAfterNarration, useDuel } from "./useDuel.js";
 import { GAME_KEYS, gameActions, gameStore, initGameStore } from "../../store/gameStore.js";
 import { registerRuntime, resetRuntime } from "../runtime/gameRuntime.js";
+import { setMartialV2 } from "../../domain/rules/combat/martialScale.js";
+import { ensureMartialV2 } from "../../domain/rules/combat/martialMigrateV2.js";
 
 function freshStore(overrides) {
   const original = structuredClone(gameStore.getState());
@@ -141,6 +143,28 @@ describe("duel battle report", () => {
       const streamShaped = logs.filter((e) => e.fillKey && !e.fillProse && e.fillSlot == null);
       expect(streamShaped).toEqual([]);
     } finally {
+      restoreStore();
+    }
+  });
+
+  it("十七功开启：历练所得化入修为排在逐回合战报与结算账卡之后、【战果】之前", () => {
+    const { handlers, restoreStore } = setup({ canAsk: () => false });
+    setMartialV2(true);
+    try {
+      const char = ensureMartialV2({ name: "测试主角", hp: [10, 10], special: { 体魄: 6, 根骨: 5, 身法: 7, 悟性: 4, 气运: 5 } }, { isNew: true, skills: [] }).char;
+      gameStore.setState({ char });
+      handlers.duelFinishHandler("lose", null, [{ round: 1, teamText: "一招既定" }], null, [], [0, 10], []);
+      const texts = (gameStore.getState().log || []).map((entry) => entry.text || "");
+      const rIdx = texts.findIndex((text) => text.includes("第1回合"));
+      const settleIdx = texts.findIndex((text) => text.includes("战斗结算"));
+      const sinkIdx = texts.findIndex((text) => text.includes("历练所得化入修为"));
+      const resultIdx = texts.findIndex((text) => text.includes("【战果】"));
+      expect(sinkIdx).toBeGreaterThan(-1);
+      expect(sinkIdx).toBeGreaterThan(rIdx);
+      expect(sinkIdx).toBeGreaterThan(settleIdx);
+      expect(resultIdx).toBeGreaterThan(sinkIdx);
+    } finally {
+      setMartialV2(false);
       restoreStore();
     }
   });

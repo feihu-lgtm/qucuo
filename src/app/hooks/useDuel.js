@@ -298,12 +298,17 @@ export function useDuel({
       for (const entry of orderedLogs) {
         if (entry?.lootSlot) { entry.fillKey = key; entry.fillSlot = DUEL_LOOT_SLOT; }
       }
-      applyResult(featureCtx(), { ...result, logs: [] });
+      // 潜能单独压后：它一落账就由 setPot 追写「历练所得化入修为」，先写会抢到切磋开场与逐回合战报前头。
+      // 顺序是 战报 → 结算账卡（历练 +N）→ 化入修为 → 【战果】。
+      const { pot: potChange, ...restChanges } = result.changes || {};
+      applyResult(featureCtx(), { ...result, changes: restChanges, logs: [] });
       try {
         const rosterAfter = gameStore.getState().varTree?.世界?.宿敌谱 || {};
         maybeGrantEpithets(rosterBefore, rosterAfter);
       } catch { /* 赐号链路异常绝不阻塞结算 */ }
-      addLog(orderedLogs);
+      addLog(orderedLogs.slice(0, -1));
+      if (potChange !== undefined) applyResult(featureCtx(), { changes: { pot: potChange } });
+      addLog(orderedLogs.slice(-1));
       // BATTLE-2 时序锁：抬头 < 回合 < 结局 < 战果 < 结算 < 恶行收尾——收尾压在战报日志之后
       const crimeNow = finishedNpc.crimeId ? activeCrimeById(gameStore.getState(), finishedNpc.crimeId) : null;
       if (crimeNow) {
