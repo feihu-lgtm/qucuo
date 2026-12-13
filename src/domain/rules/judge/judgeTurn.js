@@ -215,7 +215,10 @@ export function judgeTurn(envelope = {}, intakeResult = {}, { rng } = {}) {
   // judgePhase 不焚卡不烙印（行为未发生，卡不该没）。
   const intimateActs = actions.filter((a) => (a?.intimateLevel && a.intimateLevel !== "none") || a?.intimate === true);
   const gateNpc = J.envelope?.intimateCtx?.npc;
-  const intimateCtxExecuted = !gateNpc || intimateActs.length === 0
+  // 拒止回合（declined）恒 false——行为未发生，私密现场/焚卡/立绘不得误认亲密真执行。
+  const intimateCtxExecuted = J.envelope?.intimateCtx?.declined
+    ? false
+    : !gateNpc || intimateActs.length === 0
     ? true
     : intimateActs.some((a) => condVerdicts.get(a) !== false
         && (!a.target || a.target === "无" || a.target === gateNpc));

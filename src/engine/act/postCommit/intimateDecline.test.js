@@ -105,3 +105,50 @@ describe("④凭卡烙印限 penetration", () => {
     expect(readFileSync("src/engine/act/commitRound.js", "utf8")).toContain("level: d.intimateGateInfo?.level");
   });
 });
+
+
+// ── 调度复审：declined 回合判官不得回落普通 kind 结算（行为未发生）──
+import { judgeTurn } from "../../../domain/rules/judge/judgeTurn.js";
+
+const DECLINED_CTX = { npc: "聂秋红", ticket: false, threshold: 48, affection: 3, level: "caress", declined: true };
+const dEnv = (extra = {}) => ({
+  turn: 1, day: 1, place: "黑风寨", npcs: [{ name: "聂秋红", personality: "侠义刚烈" }],
+  varTree: { 角色: { 聂秋红: { 好感度: 3 } } }, inv: [], entries: [], budget: { riskLevel: 1 },
+  intimateCtx: DECLINED_CTX, ...extra,
+});
+const rng = () => 0.5;
+
+describe("⑤declined 门禁上下文：判官不回落普通结算", () => {
+  it("declined + action kind=talk 不产 handleTalk 好感事实", () => {
+    const verdict = judgeTurn(dEnv(), {
+      read: "", refIds: [],
+      actions: [{ kind: "talk", target: "聂秋红", intimateLevel: "caress", stance: "sincere" }],
+      proposals: [],
+    }, { rng });
+    // 无任何针对聂秋红的社交好感事实（既无搭话也无亲密）
+    expect(verdict.facts.filter((f) => f.op === "MUTATE_SOCIAL" && f.npc === "聂秋红")).toHaveLength(0);
+    expect(verdict.intimateCtxExecuted).toBe(false);
+  });
+  it("declined + free_act 且 outcome 非无：不走普通 free_act 签发，无亲密执行信号", () => {
+    const verdict = judgeTurn(dEnv(), {
+      read: "", refIds: [],
+      actions: [{ kind: "free_act", target: "聂秋红", intimateLevel: "kiss", outcome: "success", risk: "low", summary: "强行搂抱" }],
+      proposals: [],
+    }, { rng });
+    expect(verdict.facts.filter((f) => f.npc === "聂秋红")).toHaveLength(0);
+    expect(verdict.intimateCtxExecuted).toBe(false);
+    expect(verdict.intimateCtxNpc).toBe("聂秋红"); // 门禁对象仍透出（但 executed=false 不致误认）
+  });
+  it("放行回合（无 declined）照旧：intimate 动作跳过 kind 结算但 handleIntimate 签情愿事实", () => {
+    const passCtx = { ...DECLINED_CTX, affection: 50 };
+    delete passCtx.declined;
+    const verdict = judgeTurn(dEnv({ intimateCtx: passCtx }), {
+      read: "", refIds: [],
+      actions: [{ kind: "free_act", target: "聂秋红", intimateLevel: "kiss", outcome: "success" }],
+      proposals: [],
+    }, { rng });
+    const soc = verdict.facts.filter((f) => f.op === "MUTATE_SOCIAL" && f.npc === "聂秋红");
+    expect(soc).toHaveLength(1); // 只签亲密情愿一条
+    expect(verdict.intimateCtxExecuted).toBe(true);
+  });
+});

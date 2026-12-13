@@ -457,12 +457,17 @@ export async function runJudgePhase({ ctx, deps, opts, preparedPrompt, convo, cm
         encounter: ctx.encounter || deps.encounter || null,
         // V8：亲密门禁放行信号透传判官——凭卡/门槛/好感定档签发好感事实；
         // 门禁未跑或非亲密回合为 null，判官不补闸。
-        intimateCtx: intimacyGateInfoOut.info && !intimacyGateInfoOut.info.declined ? {
+        intimateCtx: intimacyGateInfoOut.info ? {
           npc: intimacyGateInfoOut.info.npc,
           ticket: !!intimacyGateInfoOut.info.ticket,
           threshold: intimacyGateInfoOut.info.threshold,
           affection: intimacyGateInfoOut.info.affection,
-        } : null, // 拒止回合（declined）置 null——只注 notes 演出，不落亲密账/私密现场（主审必修②）
+          level: intimacyGateInfoOut.info.level || null,
+          // 拒止回合照样透传（declined: true）——判官据此跳过普通 kind 结算
+          //（行为未发生，不得落回 talk/free_act 签账），但 handleIntimate 不签亲密事实、
+          // intimateCtxExecuted 恒 false（私密现场/焚卡/立绘不误认亲密真发生）。
+          ...(intimacyGateInfoOut.info.declined ? { declined: true } : {}),
+        } : null,
         conditionCtx: {
           encounter: ctx.encounter || deps.encounter || null,
           moved: preMoved || !!systemMoveTurn,
