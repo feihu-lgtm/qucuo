@@ -1,0 +1,49 @@
+{
+ "note": "box 为画幅比例坐标（0–1），与 start-cg/sutang-sensual.png 同一构图；颜色已对齐静态底图。weights：R 长发、G 马尾、B 胸甲；soft：躯干中间为 1、腰线与胸甲为 0，软体只在这里位移",
+ "frame": [
+  1536,
+  1024
+ ],
+ "layers": [
+  {
+   "key": "bg",
+   "file": "bg.webp",
+   "box": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "kind": 0,
+   "depth": 0.0
+  },
+  {
+   "key": "figure",
+   "file": "figure.webp",
+   "box": [
+    0.16667,
+    0.0,
+    0.6556,
+    1.0
+   ],
+   "kind": 3,
+   "depth": 0.55
+  },
+  {
+   "key": "sword",
+   "file": "sword.webp",
+   "box": [
+    0.18294,
+    0.00879,
+    0.24609,
+    0.72559
+   ],
+   "kind": 4,
+   "depth": 0.55
+  }
+ ],
+ "maps": {
+  "weights": "weights.webp",
+  "soft": "soft.webp"
+ }
+}
