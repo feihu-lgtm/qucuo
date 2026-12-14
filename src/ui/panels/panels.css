@@ -847,6 +847,29 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
   color: var(--text);
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
+.journal-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.journal-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* 检索框：空格分隔的几个词同时命中（人名、类别、全文任一处）；按 / 从卷宗正文跳进来，Esc 清空 */
+.journal-search {
+  width: 13em;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-xs);
+}
+.journal-search::placeholder { color: var(--text-dim); }
+.journal-search:focus { outline: none; border-color: var(--accent); }
 .journal-body {
   flex: 1;
   min-height: 0;
@@ -915,6 +938,7 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .journal-row[data-src="system"] .journal-text,
 .journal-row[data-src="machine"] .journal-text { color: var(--text-dim); }
 .journal-row[data-src="ai"] .journal-text { color: var(--info); }
+.journal-row[data-src="gen"] .journal-label { color: var(--info); }
 .journal-detail {
   margin: 2px 20px 6px calc(3.2em + 30px);
   padding: 8px 12px;

@@ -10,7 +10,7 @@ import { ACTION_KINDS } from "../../domain/rules/intent/actionKinds.js";
 import { presentError } from "../../utils/apiErrors.js";
 import { turnErrorEntry } from "../../domain/rules/log/turnErrors.js";
 import { step as traceStep } from "../../infra/actionTrace.js";
-import { getTurnContext, PHASE, turnMonitor } from "../../infra/turnMonitor.js";
+import { addAiGenRecord, getTurnContext, PHASE, turnMonitor } from "../../infra/turnMonitor.js";
 import { burnSquare, consumeArrival } from "../../domain/rules/map/mapSquares.js";
 import { createTurnStaleCheck, replayableCommand } from "./useUndo.js";
 import { resolveInnerBlockedSummary, showOuterNoExitNotice } from "./blockedMovementNotice.js";
@@ -36,6 +36,11 @@ import { sessionUiStore, setGambleSession } from "../../store/sessionUiStore.js"
 import { appendDayMaterial } from "./useNotes.js";
 import { displayNameOf } from "../../domain/rules/companion/displayName.js";
 import { afterDuel } from "./postDuelQueue.js";
+import { installAiGenRecorder } from "../runtime/aiGenRecorder.js";
+
+// 全流程日志的持久层：每次 AI 生成（心账、书信、端详、正文……）都记一条，随存档导出、卷宗可检索。
+// 模块级装一次——useTurn 是主回合钩子，进游戏必定加载。
+installAiGenRecorder(addAiGenRecord);
 
 // 插话落账回合尾巴（#776 定夺）：同伴互怼的 bonds/心账/携物转移属上一成功回合的账，
 // 但 AI 插话常在下一回合飞行中才回来——直接落会被本回合空输出回滚一起抹掉（实证）。

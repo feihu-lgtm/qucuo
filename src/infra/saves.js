@@ -11,6 +11,7 @@
 // 关页兜底：IDB 异步写关页来不及落盘，故 autoSave 顺带尽力同步写一份 LS；init 取 IDB 与 LS 较新者。
 
 import { mirrorSaveWrite, mirrorSaveRemove } from "./storageDriver.js";
+import { isVisibleInLineage } from "./lineageVisibility.js";
 
 const AUTOSAVE_KEY = "wuxia_mud_autosave";       // 旧 localStorage 键（迁移/降级用）
 const SLOTS_INDEX_KEY = "wuxia_mud_save_slots";
@@ -221,34 +222,29 @@ export function exportSave(snapshot, label) {
   }, null, 2);
 }
 
-// WO-19 file 档整包导出：快照 + 原文段落库（prose_chunks 全量）+ 导出版记。
+// WO-19 file 档整包导出：快照 + 原文段落库（prose_chunks 全量）+ AI 生成记录 + 导出版记。
 // 异步是因为段落库在 IndexedDB 里只能异步读；导出文件自包含，换设备可完整还原。
-function isChunkVisibleInLineage(chunk, lineage, currentTurn) {
-  const bid = chunk?.branchId;
-  if (!bid || !Array.isArray(lineage)) return false;
-  const branch = lineage.find((e) => e && e.b === bid);
-  if (!branch) return false;
-  const turn = chunk?.turn;
-  if (!Number.isFinite(turn)) return false;
-  if (branch.upTo === null) return Number.isFinite(currentTurn) ? turn <= currentTurn : true;
-  if (turn < branch.upTo) return true;
-  if (turn > branch.upTo) return false;
-  if (!Number.isFinite(branch.upToSeq)) return true;
-  return Number.isFinite(chunk?.seq) ? chunk.seq <= branch.upToSeq : true;
-}
-
+// 生成记录（aiLog）只带这份存档时间线上发生过的，按时间先后、一条一行：
+// 整个文件仍是合法 JSON，用 grep/编辑器搜人名、类别、时辰，一行就是一整条记录。
 export async function exportFullSave(snapshot, label) {
   let prose = [];
   try {
     const { getAllProseChunks } = await import("./proseStore.js");
     const rawProse = await getAllProseChunks().catch(() => []);
     if (Array.isArray(rawProse) && Array.isArray(snapshot?.proseLineage) && snapshot.proseLineage.length) {
-      prose = rawProse.filter((chunk) => isChunkVisibleInLineage(chunk, snapshot.proseLineage, snapshot.time));
+      prose = rawProse.filter((chunk) => isVisibleInLineage(chunk, snapshot.proseLineage, snapshot.time));
     } else {
       prose = rawProse;
     }
   } catch { prose = []; }
-  return JSON.stringify({
+  let aiLog = [];
+  try {
+    const { getAiGenRecords } = await import("./aiGenLog.js");
+    aiLog = await getAiGenRecords(Array.isArray(snapshot?.proseLineage) && snapshot.proseLineage.length
+      ? { lineage: snapshot.proseLineage, currentTurn: snapshot.time }
+      : {});
+  } catch { aiLog = []; }
+  const head = JSON.stringify({
     kind: "qucuo-save-export",
     version: 2,
     exportedAt: Date.now(),
@@ -256,6 +252,9 @@ export async function exportFullSave(snapshot, label) {
     snapshot,
     prose: Array.isArray(prose) ? prose : [],
   }, null, 2);
+  const lines = (Array.isArray(aiLog) ? aiLog : []).map((record) => `    ${JSON.stringify(record)}`);
+  // head 以「\n}」收尾：去掉它接上 aiLog 段再合上，aiLog 内每条记录各占一行
+  return `${head.slice(0, -2)},\n  "aiLog": [${lines.length ? `\n${lines.join(",\n")}\n  ` : ""}]\n}`;
 }
 
 // 导入：从导出的 JSON 文本读回 snapshot，写进一个新槽位，返回新槽位 id。
@@ -275,6 +274,20 @@ export function importSave(jsonText) {
     snap = { ...snap, proseLineage: snap.proseLineage.map((e) => (e && e.b ? { ...e, b: `${e.b}_${stamp0}` } : e)) };
   }
   const id = saveToSlot(snap, label);
+  // AI 生成记录一并还原：谱系重映射过（带段落的整包）就跟着换到同一个导入私域分支、id 加同一个戳——
+  // 不覆盖本机记录，同文件重复导入幂等；没重映射的（v1/裸包，本就不带 aiLog）原样写回。
+  if (Array.isArray(data?.aiLog) && data.aiLog.length) {
+    const remapped = hasProse && Array.isArray(snap.proseLineage);
+    const rows = data.aiLog
+      .filter((r) => r && typeof r.id === "string")
+      .map((r) => (remapped ? { ...r, id: `${r.id}_${stamp0}`, branchId: r.branchId ? `${r.branchId}_${stamp0}` : r.branchId } : r));
+    void (async () => {
+      try {
+        const { importAiGenRecords } = await import("./aiGenLog.js");
+        await importAiGenRecords(rows);
+      } catch { /* 增量层静默降级 */ }
+    })();
+  }
   // v2 整包：原文段落库一并还原（fire-and-forget 静默降级——段落库是增量层，
   // 还原失败不阻断存档导入本身；put 按 id 幂等，重复导入不增生）。
   if (Array.isArray(data?.prose) && data.prose.length) {

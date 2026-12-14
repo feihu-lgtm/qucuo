@@ -1,6 +1,8 @@
 // 卷宗：把存档里的主栏日志（玩家看得见的一切）和内存里的全流程追踪（turnMonitor，
 // 最近 40 个前台回合）按回合拼成「一行一事」。纯函数，单测覆盖。
-// 只有三个过滤：全部 / 账 / 异常；另有一个开关「机器」，打开才显示 AI 调用与系统步骤。
+// 四个过滤：全部 / 账 / 异常 / 生成；另有一个开关「机器」，打开才显示 AI 调用与系统步骤。
+// 「生成」列持久化的 AI 生成记录（心账、书信、端详、正文……全文，随存档走，不受 40 回合限制）。
+// 检索框对四个过滤都生效：空格分隔的几个词须同时命中（标签、摘要、人名、全文任一处）。
 // 所有文字出卷宗前都过一遍脱敏。
 import { LOG_T } from "../../../domain/data/log/logTypes.js";
 import { redactSecrets } from "../../../utils/apiErrors.js";
@@ -10,6 +12,7 @@ export const JOURNAL_FILTERS = [
   { id: "all", label: "全部" },
   { id: "ledger", label: "账" },
   { id: "error", label: "异常" },
+  { id: "gen", label: "生成" },
 ];
 
 const STORY_TYPES = new Set([LOG_T.DESC, LOG_T.NARRATOR, LOG_T.ROOM, LOG_T.CHOICE, LOG_T.CONFESS, LOG_T.LOOT, LOG_T.QUEST]);
@@ -116,4 +119,71 @@ export function buildJournal(log, trees = [], { filter = "all", machine = false,
     });
   }
   return blocks.slice(-limit);
+}
+
+// ── 检索 ─────────────────────────────────────────────
+export function queryTerms(query) {
+  return String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function rowMatches(row, terms) {
+  if (!terms.length) return true;
+  const hay = [row.label, row.text, row.meta, row.detail, row.search].filter(Boolean).join("\n").toLowerCase();
+  return terms.every((term) => hay.includes(term));
+}
+
+// 对拼好的块做检索：行不命中就藏，块里一行不剩就整块不出（命令本身命中也留下整块）。
+export function searchJournal(blocks, query) {
+  const terms = queryTerms(query);
+  if (!terms.length) return blocks;
+  const out = [];
+  for (const block of blocks || []) {
+    const cmdHit = terms.every((term) => String(block.cmd || "").toLowerCase().includes(term));
+    const rows = cmdHit ? block.rows : block.rows.filter((row) => rowMatches(row, terms));
+    if (rows.length) out.push({ ...block, rows });
+  }
+  return out;
+}
+
+// ── 生成：持久化的 AI 生成记录 ─────────────────────────
+function genRow(record) {
+  const output = clean(record.output);
+  const names = Array.isArray(record.names) ? record.names : [];
+  const failed = record.ok === false;
+  const head = [
+    `${clean(record.label)}（${record.route}）`,
+    names.length ? `人名　${names.join("、")}` : "",
+    record.place ? `地点　${clean(record.place)}` : "",
+    record.clock ? `时辰　${record.clock}` : "",
+    failed && record.error ? `报错　${clean(record.error)}` : "",
+    record.truncated ? `（原文 ${record.truncated} 字，只存了前 ${output.length} 字）` : "",
+  ].filter(Boolean);
+  const detail = output ? `${head.join("\n")}\n\n${output}` : head.join("\n");
+  return {
+    src: failed ? "error" : "gen",
+    label: record.category || "生成",
+    text: cut((output || clean(record.error)).replace(/\n/g, " "), 44),
+    meta: [names.slice(0, 2).join("、"), clean(record.label), failed ? "失败" : ""].filter(Boolean).join(" · "),
+    detail,
+    search: [record.category, record.route, record.model].filter(Boolean).join(" "),
+  };
+}
+
+// 按时辰分块（同一时辰的生成并在一块里），时间先后与主栏一致；只留最近 limit 块。
+export function buildGenJournal(records, { limit = 60 } = {}) {
+  const blocks = [];
+  let current = null;
+  for (const record of records || []) {
+    if (!record || typeof record !== "object") continue;
+    const key = Number.isFinite(record.turn) ? `t${record.turn}` : "tx";
+    if (!current || current.turnKey !== key) {
+      current = { key: `g${blocks.length}`, turnKey: key, clock: record.clock || "", cmd: "", expired: false, rows: [] };
+      blocks.push(current);
+    }
+    current.rows.push(genRow(record));
+  }
+  return blocks.slice(-limit).map(({ turnKey: _k, ...block }) => ({
+    ...block,
+    rows: block.rows.map((row, i) => ({ ...row, id: `${block.key}:${i}` })),
+  }));
 }

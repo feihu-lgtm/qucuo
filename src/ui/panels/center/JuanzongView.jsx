@@ -1,31 +1,46 @@
 // 卷宗：江湖栏的第二档视图，一行一事地看每回合发生了什么。
-// 只有三个过滤（全部 / 账 / 异常）和一个「机器」开关；键盘 j、k 上下，回车展开，鼠标点一行也能展开。
-// 数据由 journalModel.buildJournal 拼装：主栏日志来自存档，机器明细来自内存里的全流程追踪。
+// 四个过滤（全部 / 账 / 异常 / 生成）、一个「机器」开关和一个检索框；键盘 j、k 上下，回车展开，
+// / 跳到检索框，Esc 清空检索；鼠标点一行也能展开。
+// 数据由 journalModel 拼装：主栏日志来自存档，机器明细来自内存里的全流程追踪，
+// 「生成」来自持久化的 AI 生成记录（只取这份存档时间线上的）。
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameStore } from "../../../store/gameStore.js";
-import { useTurnTrace } from "../../hooks/useTurnTrace.js";
-import { JOURNAL_FILTERS, buildJournal } from "./journalModel.js";
+import { useAiGenRecords, useTurnTrace } from "../../hooks/useTurnTrace.js";
+import { JOURNAL_FILTERS, buildGenJournal, buildJournal, searchJournal } from "./journalModel.js";
+
+const SHOW_BLOCKS = 60; // 不检索时只拼最近这么多块；检索时先全量拼再筛，筛出的最多显示这么多
+const SEARCH_BLOCKS = 200;
 
 export default function JuanzongView({ hidden }) {
   const log = useGameStore((s) => s.log);
+  const lineage = useGameStore((s) => s.proseLineage);
+  const time = useGameStore((s) => s.time);
   const trace = useTurnTrace();
   const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const searchRef = useRef(null);
+  const genMode = filter === "gen";
+  const genRecords = useAiGenRecords({ lineage, currentTurn: time, enabled: !hidden && genMode });
   const [machine, setMachine] = useState(false);
   const [selected, setSelected] = useState(null);
   const [open, setOpen] = useState(() => new Set());
   const bodyRef = useRef(null);
 
-  const blocks = useMemo(
-    () => buildJournal(log, trace?.trees || [], { filter, machine }),
-    [log, trace, filter, machine],
-  );
+  const blocks = useMemo(() => {
+    const searching = query.trim().length > 0;
+    const limit = searching ? Infinity : SHOW_BLOCKS;
+    const built = genMode
+      ? buildGenJournal(genRecords, { limit })
+      : buildJournal(log, trace?.trees || [], { filter, machine, limit });
+    return searching ? searchJournal(built, query).slice(-SEARCH_BLOCKS) : built;
+  }, [log, trace, filter, machine, genMode, genRecords, query]);
   const rowIds = useMemo(() => blocks.flatMap((block) => block.rows.map((row) => row.id)), [blocks]);
 
   useEffect(() => {
     if (hidden) return;
     const el = bodyRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [hidden, filter, machine, blocks.length]);
+  }, [hidden, filter, machine, query, blocks.length]);
 
   const toggle = (id) => setOpen((prev) => {
     const next = new Set(prev);
@@ -34,6 +49,11 @@ export default function JuanzongView({ hidden }) {
   });
 
   const onKeyDown = (event) => {
+    if (event.key === "/") {
+      event.preventDefault();
+      searchRef.current?.focus();
+      return;
+    }
     if (!rowIds.length) return;
     const index = rowIds.indexOf(selected);
     if (event.key === "j" || event.key === "ArrowDown") {
@@ -108,20 +128,38 @@ export default function JuanzongView({ hidden }) {
     <div className="journal" data-testid="journal-view">
       <div className="journal-bar">
         <div className="journal-filters" role="group" aria-label="卷宗过滤">{filterButtons}</div>
-        <button
-          type="button"
-          className="journal-chip journal-machine"
-          data-on={machine}
-          aria-pressed={machine}
-          onClick={() => setMachine((on) => !on)}
-        >
-          机器
-        </button>
+        <div className="journal-tools">
+          <input
+            ref={searchRef}
+            type="search"
+            className="journal-search"
+            value={query}
+            placeholder="检索 人名 类别 词句"
+            aria-label="检索卷宗"
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") { event.preventDefault(); setQuery(""); bodyRef.current?.focus(); }
+              else if (event.key === "Enter") { event.preventDefault(); bodyRef.current?.focus(); }
+            }}
+          />
+          <button
+            type="button"
+            className="journal-chip journal-machine"
+            data-on={machine}
+            aria-pressed={machine}
+            disabled={genMode}
+            onClick={() => setMachine((on) => !on)}
+          >
+            机器
+          </button>
+        </div>
       </div>
       <div ref={bodyRef} className="journal-body" tabIndex={0} onKeyDown={onKeyDown} aria-label="卷宗">
-        {sections.length ? sections : <div className="journal-empty">这一类还没有记录。</div>}
+        {sections.length ? sections : (
+          <div className="journal-empty">{query.trim() ? `没有找到「${query.trim()}」。` : "这一类还没有记录。"}</div>
+        )}
       </div>
-      <div className="journal-keys">j k 上下　回车展开</div>
+      <div className="journal-keys">j k 上下　回车展开　/ 检索　Esc 清空</div>
     </div>
   );
 }

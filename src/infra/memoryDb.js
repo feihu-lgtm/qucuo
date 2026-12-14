@@ -5,10 +5,11 @@
 // 谁先打开谁升级，后开低版本会直接报错——统一走本模块：版本号、升级事务、
 // 单例 promise 只有一份，memories 原表与旧记录原样保留。
 //
-// 版本史：v1 = memories（小纸条）；v2 = + prose_chunks（WO-17 原文段落库）。
+// 版本史：v1 = memories（小纸条）；v2 = + prose_chunks（WO-17 原文段落库）；
+// v3 = prose_chunks 补 branchId 索引；v4 = + ai_generations（AI 生成记录，见 aiGenLog.js）。
 
 const DB_NAME = "qucuo_memory";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let _dbPromise = null;
 
@@ -38,6 +39,13 @@ export function openMemoryDb() {
         if (!store.indexNames.contains("branchId")) {
           store.createIndex("branchId", "branchId", { unique: false });
         }
+      }
+      // v4：AI 生成记录——主键 id，索引 turn/branchId/category（按回合、时间线、类别检索）
+      if (!db.objectStoreNames.contains("ai_generations")) {
+        const store = db.createObjectStore("ai_generations", { keyPath: "id" });
+        store.createIndex("turn", "turn", { unique: false });
+        store.createIndex("branchId", "branchId", { unique: false });
+        store.createIndex("category", "category", { unique: false });
       }
     };
     req.onsuccess = () => {
