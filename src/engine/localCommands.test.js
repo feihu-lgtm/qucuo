@@ -82,11 +82,13 @@ describe("parseLocalCommand", () => {
 
   it("matches main's web-local command behavior", () => {
     const current = state();
-    expect(parseLocalCommand("帮助", current, { surface: "web" }).lines).toEqual([
-      { t: "sys", text: "  ▸ 方向 n/s/e/w 移动 · look 查看 · 单框直接输入即行动或搭话" },
-      { t: "sys", text: "  ▸ 输入 @ 唤起选人或飞鸽，`//`、`(( ))` 前缀直发旁白私语，均不消耗回合" },
-      { t: "sys", text: "  ▸ 完整玩法说明见右上角 ⚙ 设置 →「玩法说明」" },
-    ]);
+    const lines = parseLocalCommand("帮助", current, { surface: "web" }).lines;
+    expect(lines).toHaveLength(3);
+    expect(lines.every((line) => line.t === "sys")).toBe(true);
+    const help = lines.map((line) => line.text).join("\n");
+    // 现行口径：单框合一（@某人、@旁白、//），完整说明指向新手导览；不再指向并不存在的「设置→玩法说明」
+    for (const needle of ["@某人", "@旁白", "//", "n/s/e/w", "新手"]) expect(help).toContain(needle);
+    expect(help).not.toContain("玩法说明");
     for (const command of ["状态", "背包", "武学", "装备"]) {
       expect(parseLocalCommand(command, current, { surface: "web" })).toBeNull();
     }

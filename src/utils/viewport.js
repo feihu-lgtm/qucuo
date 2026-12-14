@@ -57,3 +57,20 @@ export function prefersReducedMotion() {
     && typeof window.matchMedia === "function"
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+// 添加到主屏幕后以独立窗口运行（没有浏览器地址栏与底部工具条）：iOS 认 navigator.standalone，
+// 其余浏览器认 display-mode。回调参数为当前是否独立窗口；返回取消订阅函数。
+export function isStandaloneDisplay() {
+  if (typeof window === "undefined") return false;
+  if (window.navigator?.standalone === true) return true;
+  return typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches;
+}
+
+export function subscribeStandaloneDisplay(onChange) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia("(display-mode: standalone)");
+  if (!mq || typeof mq.addEventListener !== "function") return () => {};
+  const handler = () => onChange(isStandaloneDisplay());
+  mq.addEventListener("change", handler);
+  return () => mq.removeEventListener("change", handler);
+}

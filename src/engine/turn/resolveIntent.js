@@ -18,7 +18,7 @@ import { findTargetedRumor } from "../../domain/rules/npc/npcEmergence.js";
 import { isPureDirectionCmd, parseDir } from "../../utils/mudHelpers.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { serializeSquares } from "../../domain/rules/map/mapSquares.js";
-import { isRoomLookCommand, parseLocalCommand } from "../localCommands.js";
+import { isRoomLookCommand, parseLocalCommand, webHelpLines } from "../localCommands.js";
 import { resolveOuterLock } from "../act/outerMove.js";
 import { judgeCollect } from "../act/roundNotes.js";
 import {
@@ -180,11 +180,7 @@ export async function resolveIntent(cmd, env) {
     setInput("");
     setCmdHistory(p => [cmd, ...p].slice(0, 50));
     setHistIdx(-1);
-    addLog([
-      { t: "sys", text: "  ▸ 方向 n/s/e/w 移动 · look 查看 · 单框直接输入即行动或搭话" },
-      { t: "sys", text: "  ▸ 输入 @ 唤起选人或飞鸽，`//`、`(( ))` 前缀直发旁白私语，均不消耗回合" },
-      { t: "sys", text: "  ▸ 完整玩法说明见右上角 ⚙ 设置 →「玩法说明」" },
-    ]);
+    addLog(webHelpLines());
     return { proceed: false };
   }
   // 行动识别路由接管（多步计划/确认挂起）：命中即本轮结束。

@@ -1381,3 +1381,347 @@ html[data-keyboard-open] .mobile-tab-bar {
   background: var(--accent);
   pointer-events: none;
 }
+
+/* ── 手机版面精修（2026-12）────────────────────────────────────────────
+   一、顶栏合一：「☰」与状态灯浮在各栏第一行的两端，同一行里放这一栏自己的页签
+       （中栏正文…书信、右栏人物…江湖），省掉原先单独一行的「☰ 菜单」。
+       状态栏底下那一截与页签行铺同一块顶栏色，连成一整块，不再是一段空黑。
+   二、底栏让位：Safari 里网页下方是浏览器自己的工具条，左中右栏目条不再额外垫
+       一截底部安全区；添加到主屏幕（独立窗口）时才给横条留一小截。
+   三、中栏底部各条统一成一套：任务提示改为横向滑动的卡片，推进、地上两行不折行、
+       放不下就横滑；输入栏、打坐托盘、栏目条同一族线描。 */
+@media (max-width: 767px) {
+  :root {
+    --m-head-h: 44px;
+    --m-head-l: 46px;
+    --m-head-r: 42px;
+  }
+
+  /* 一、顶栏合一 */
+  .game-layout { position: relative; }
+  .game-layout::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(env(safe-area-inset-top) + var(--m-head-h));
+    background: var(--bg-topbar);
+    pointer-events: none;
+  }
+
+  .topbar-root.mobile-top-row {
+    position: absolute !important;
+    top: env(safe-area-inset-top);
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    min-height: var(--m-head-h) !important;
+    padding: 0 2px !important;
+    background: transparent;
+    border-bottom: 0;
+    pointer-events: none;
+    z-index: calc(var(--z-hud) + 1);
+  }
+  .topbar-root.mobile-top-row > :not(.topbar-spacer) { pointer-events: auto; }
+  .topbar-root.mobile-top-row:has(> .mobile-top-menu[data-open="true"]) {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    padding-bottom: 10px !important;
+    pointer-events: auto;
+  }
+  .mobile-top-menu[data-open="true"] {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    padding: 4px 8px 0;
+    box-sizing: border-box;
+  }
+  .mobile-top-menu[data-open="true"] > * {
+    min-height: 40px !important;
+    height: 40px !important;
+    border: 1px solid var(--card-border) !important;
+    background: var(--bg-item) !important;
+    color: var(--text-sub);
+    font-size: var(--fs-md);
+    letter-spacing: 1px;
+  }
+  .mobile-top-row > .mobile-menu-toggle {
+    width: 40px;
+    min-width: 40px !important;
+    height: var(--m-head-h) !important;
+    min-height: var(--m-head-h) !important;
+    padding: 0 !important;
+    font-size: var(--fs-lg);
+    color: var(--text-sub);
+  }
+  .mobile-top-row > .mobile-menu-toggle[aria-pressed="true"],
+  .mobile-top-row > .mobile-menu-toggle[data-active="true"] { color: var(--accent); }
+  .topbar-mobile-collapse { padding: 0 12px; }
+  /* 状态灯只留一粒小点，不再是一团灰圆 */
+  .mobile-top-row .status-light {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .mobile-top-row .status-light > span {
+    width: 8px !important;
+    height: 8px !important;
+  }
+
+  /* 中栏页签行：左右让出 ☰ 与状态灯的位置 */
+  .mobile-center-view-bar {
+    height: var(--m-head-h);
+    padding: 0 var(--m-head-r) 0 var(--m-head-l) !important;
+    gap: 0;
+    background: transparent;
+    border-bottom: 1px solid var(--hairline);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .mobile-center-view-bar::-webkit-scrollbar { display: none; }
+  .mobile-center-view-bar .center-view-tab {
+    flex-shrink: 0;
+    height: 100%;
+    align-items: center;
+    padding: 2px 9px 0;
+    letter-spacing: 2px;
+    border-bottom-width: 2px;
+  }
+  .mobile-center-view-bar .center-view-tab[data-on="true"] { font-weight: 600; }
+  /* 正文被建筑面板占住时页签行收起，中栏顶上照样空出顶栏的一行 */
+  .center-panel-col[data-mobile="true"]:not(:has(> .mobile-center-view-bar)) {
+    padding-top: var(--m-head-h);
+    box-sizing: border-box;
+  }
+
+  /* 右栏面签行与左栏顶端同理 */
+  .mobile-game-columns .face-bar {
+    height: var(--m-head-h);
+    padding-left: var(--m-head-l);
+    padding-right: var(--m-head-r);
+    align-items: stretch;
+  }
+  .mobile-game-columns .face-bar .face-labels { align-items: center; }
+  .mobile-left-split {
+    padding-top: var(--m-head-h);
+    box-sizing: border-box;
+  }
+  .mobile-left-split > .mobile-left-scroll { border-top: 1px solid var(--hairline); }
+
+  /* 二、底栏让位：浏览器里不垫底部安全区，独立窗口只给横条留一小截 */
+  .mobile-tab-bar {
+    height: auto !important;
+    min-height: 40px !important;
+    padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left)) !important;
+    background: var(--bg-topbar) !important;
+    border-top: 1px solid var(--hairline) !important;
+  }
+  html[data-standalone] .mobile-tab-bar {
+    padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 14px)) !important;
+  }
+  .mobile-tab-bar > button {
+    height: 32px !important;
+    min-height: 32px !important;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    font-size: var(--fs-md) !important;
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+  .mobile-tab-bar > button[aria-pressed="true"] { color: var(--text); }
+  .mobile-tab-pill {
+    border: 0;
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .mobile-tab-dot { top: 5px; right: 10px; }
+
+  /* 三、中栏底部各条 */
+  [data-testid="narrative-log"] { padding: 14px 16px !important; }
+
+  /* 任务提示：把手一行，卡片横向滑动，一张一事 */
+  .footer-hint-wrap {
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--gold) 6%, var(--bg-panel)), var(--bg-panel));
+    border-top: 1px solid color-mix(in srgb, var(--gold) 22%, var(--hairline));
+  }
+  .footer-hint-toggle {
+    min-height: 30px !important;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: var(--fs-xs);
+    color: color-mix(in srgb, var(--gold) 70%, var(--text-dim));
+  }
+  .footer-hint-wrap .footer-hint-bar {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 10px !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 12px;
+    scrollbar-width: none;
+    animation: none;
+  }
+  .footer-hint-wrap .footer-hint-bar::-webkit-scrollbar { display: none; }
+  .footer-hint-row {
+    flex: 0 0 min(78%, 300px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    box-sizing: border-box;
+    padding: 8px 11px 9px;
+    border: 1px solid var(--card-border);
+    border-left: 2px solid var(--gold);
+    background: color-mix(in srgb, var(--gold) 4%, var(--bg-item));
+    scroll-snap-align: start;
+  }
+  .footer-hint-row:only-child { flex-basis: 100%; }
+  .footer-hint-title {
+    min-width: 0 !important;
+    font-size: var(--fs-md);
+    letter-spacing: 1px;
+  }
+  .footer-hint-title > .dock-mark { display: none; }
+  .footer-hint-text {
+    font-size: var(--fs-sm);
+    line-height: var(--lh-snug);
+    color: var(--text-sub);
+  }
+
+  /* 推进、抉择、地上：一行到底，放不下横滑；标签列收窄，按钮同高 */
+  .footer-action-bar,
+  .mobile-ground-strip.ground-strip {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    min-height: 40px;
+    height: auto;
+    gap: 6px;
+    padding-top: 0;
+    padding-bottom: 0;
+    animation: none;
+  }
+  .footer-action-bar::-webkit-scrollbar,
+  .mobile-ground-strip.ground-strip::-webkit-scrollbar { display: none; }
+  .footer-action-bar > *,
+  .mobile-ground-strip.ground-strip > * { flex-shrink: 0; }
+  .footer-action-bar > .footer-progress-tag,
+  .footer-action-bar > .footer-choice-tag,
+  .ground-strip-label {
+    min-width: 0 !important;
+    padding-right: 4px;
+    font-size: var(--fs-xs);
+    letter-spacing: 1px;
+  }
+  .footer-choice-group { flex-wrap: nowrap; }
+  .footer-action-bar .quest-progress-btn,
+  .footer-action-bar .quest-choice-btn,
+  .mobile-ground-strip > .ground-chip {
+    height: 30px !important;
+    min-height: 30px !important;
+    box-sizing: border-box;
+    padding: 0 11px !important;
+    font-size: var(--fs-sm);
+    animation: none;
+  }
+  .footer-action-bar .quest-progress-btn {
+    border-color: color-mix(in srgb, var(--gold) 38%, var(--card-border));
+    background: color-mix(in srgb, var(--gold) 7%, var(--bg-item));
+  }
+
+  /* 打坐、回滚、重来托盘 */
+  .footer-turn-tray-row {
+    gap: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    background: var(--bg-panel);
+  }
+  .footer-turn-tray-row > .game-meditate-button {
+    height: 36px;
+    font-size: var(--fs-md);
+    border-color: var(--card-border);
+    background: var(--bg-item);
+    color: var(--text-sub);
+  }
+
+  /* 输入栏：输入框、发送、开合钮同高 42 */
+  .mobile-input-bar.footer-input-bar {
+    min-height: 0 !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    background: var(--bg-panel);
+  }
+  .footer-input-inner { gap: 6px; }
+  .footer-input-box {
+    height: 42px;
+    padding: 0 10px;
+    background: var(--bg);
+    border-color: var(--border);
+  }
+  .footer-input-box .game-input {
+    min-height: 40px;
+    padding: 0 !important;
+  }
+  .mobile-input-bar .game-send-button {
+    height: 42px;
+    min-width: 54px !important;
+    padding: 0 12px;
+    letter-spacing: 2px;
+  }
+  .mobile-input-bar .footer-turn-toggle {
+    height: 42px;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    padding: 0 6px;
+    border-color: var(--border);
+  }
+}
+
+/* 新手导览·手机版：一张从上往下读的说明页，标题栏钉在顶上，「知道了」收起 */
+@media (max-width: 767px) {
+  /* 导览样式表随组件懒加载、排在本文件之后：多一层 html 压过它的同名规则 */
+  html .tutorial-overlay.tut-mobile {
+    display: block;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 0 0 max(18px, env(safe-area-inset-bottom));
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .tut-mobile .tut-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 10px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    text-align: left;
+    background: var(--bg-topbar);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .tut-mobile .tut-title { font-size: var(--fs-lg); letter-spacing: 4px; }
+  .tut-mobile .tut-sub { margin-top: 2px; font-size: var(--fs-xs); }
+  .tut-mobile .tut-close { height: 36px; padding: 0 14px; letter-spacing: 2px; }
+  .tut-mobile .tut-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+  .tut-mobile .tut-card { padding: 11px 13px 12px; box-shadow: none; }
+  .tut-mobile .tut-card-title { font-size: var(--fs-base); }
+  .tut-mobile .tut-row { grid-template-columns: 1fr; gap: 2px; }
+  .tut-mobile .tut-row > dt { font-size: var(--fs-sm); }
+  .tut-mobile .tut-row > dd,
+  .tut-mobile .tut-text { font-size: var(--fs-base); line-height: var(--lh-normal); }
+  .tut-mobile .tut-rows { gap: 10px; }
+  .tut-mobile .tut-close-end { height: 44px; margin: 6px 0 4px; }
+}

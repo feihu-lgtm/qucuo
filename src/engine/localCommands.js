@@ -23,6 +23,18 @@ import { itemTier } from "../domain/data/items/tierNames.js";
 
 const ROOM_LOOK_COMMANDS = new Set(["看", "look", "l", "看看", "环顾", "环顾四周", "环视", "环视四周", "查看四周"]);
 
+// 网页端 help / 怎么玩 的简要指令（本地秒回，resolveIntent 的元问题兜底同用这一份）。
+// 口径随现行界面：行动、对话、私聊旁白、亲密都并进同一个输入框；完整说明在新手导览。
+export const WEB_HELP_TEXTS = Object.freeze([
+  "  ▸ 说话做事直接写；@某人 指定对象，@旁白 或 // 开头私聊旁白（不耗回合）",
+  "  ▸ 方向 n/s/e/w 移动 · look 查看 · 打坐、回滚、重来在发送键旁（手机收在 ⊙ 里）",
+  "  ▸ 完整说明见新手导览：电脑点顶栏「教程」，手机点左上角 ☰ →「新手教程」",
+]);
+
+export function webHelpLines() {
+  return WEB_HELP_TEXTS.map((text) => ({ t: "sys", text }));
+}
+
 function localLines(lines, recordHistory = true) {
   return { kind: "lines", lines, recordHistory };
 }
@@ -127,11 +139,7 @@ export function parseLocalCommand(text, state = {}, { surface = "web" } = {}) {
 
   if (normalized === "help" || normalized === "帮助") {
     if (surface === "web") {
-      return localLines([
-        { t: "sys", text: "  ▸ 方向 n/s/e/w 移动 · look 查看 · 单框直接输入即行动或搭话" },
-        { t: "sys", text: "  ▸ 输入 @ 唤起选人或飞鸽，`//`、`(( ))` 前缀直发旁白私语，均不消耗回合" },
-        { t: "sys", text: "  ▸ 完整玩法说明见右上角 ⚙ 设置 →「玩法说明」" },
-      ]);
+      return localLines(webHelpLines());
     }
     return localLines([
       { t: "sys", text: "── 命令列表 ──" },

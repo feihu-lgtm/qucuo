@@ -122,7 +122,7 @@ describe("act 分支短路", () => {
 
     expect(playTurn).not.toHaveBeenCalled();
     const texts = args.addLog.mock.calls.flat(2).map(l => l && l.text).join("\n");
-    expect(texts).toContain("玩法说明");
+    expect(texts).toContain("新手导览");
     expect(args.setCmdHistory).toHaveBeenCalled();
   });
 
