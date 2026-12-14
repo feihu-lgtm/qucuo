@@ -1,8 +1,9 @@
 // 梅朵·高原暮风舞台引擎：载入 public/start-rig-meiduo-dusk/ 的九层贴图与 rig.json，在原 CG 的同一构图上做 Live2D 式形变：
-// 飘发行波、头部随视线以颈根为轴微转、发辫钟摆、披肩布角与红飘带抖动、干花摇曳、呼吸，背景、人物、干花三层视差，湖面粼光与漂浮尘光。
+// 飘发行波、头部随视线以颈根为轴微转、发辫钟摆、披肩布角与红飘带抖动、干花摇曳、呼吸、胸部软体（左右两团各一组弹簧），背景、人物、干花三层视差，湖面粼光与漂浮尘光。
 // 画幅坐标与静态底图 start-cg/meiduo-dusk.jpg 完全对齐（同一 3:2 构图），布局沿用 cgStageLayout 的 meiduo 焦点锁定，所以首帧与底图重合、淡入无跳变。
 // 接口与雨中朵朵引擎同形（load / setActive / setVisible / setLayout / pointer / leave / lookAt / dispose）；没有 WebGL、资源出错、上下文丢失都走 onFail。
 import { MEIDUO_CG_W, MEIDUO_CG_H } from "./cgStageLayout.js";
+import { AccTracker, FixedStep, Spring, soft } from "./live2d/kit.js";
 
 const RIG_DIR = "start-rig-meiduo-dusk/";
 const HOLD_MS = 2500; // 触屏点按后视线保持多久再缓回
@@ -10,6 +11,9 @@ const IDLE_MS = 3000; // 多久没有指针输入就开始缓慢漂移
 const CHAR = 0.55; // 人物所在深度（焦平面，不平移）
 const PAR = 0.012; // 视差最大位移（画幅宽度比例），背景在着色器里放大 4.5% 留出余量
 const AR = 1.5;
+// 胸部软体：位移以画幅高度为单位；点按落在这个椭圆（2000×1333 画布坐标）里算点到胸口
+const BUST_HIT = Object.freeze({ c: [760, 880], r: [170, 120] });
+const BUST_CAP = 0.014; // 软截断上限，约为画幅高度的 1.4%
 
 const VS = `
 attribute vec2 aC;
@@ -27,7 +31,7 @@ varying vec2 vF;
 uniform sampler2D uTex;
 uniform vec4 uBB; uniform vec2 uOff;
 uniform float uKind, uT, uWind, uBreath;
-uniform vec3 uHead; uniform vec2 uPar;
+uniform vec3 uHead; uniform vec2 uPar; uniform vec4 uBust;
 const float AR = 1.5;
 vec2 rotAbout(vec2 p, vec2 c, float a){
   vec2 d = (p-c)*vec2(AR,1.0); float s=sin(a), co=cos(a);
@@ -60,6 +64,8 @@ void main(){
     D.x += (1.0-smoothstep(0.11,0.24,p.x))*smoothstep(0.08,0.30,p.y)*0.004*uWind*sin(p.y*16.0 - t*2.7);
     q = headInv(q - D, mix(1.0, 0.4, smoothstep(0.30,0.60,p.y)));
   } else if(k==3){
+    vec2 dl = (p - vec2(0.335,0.665))/vec2(0.065,0.09), dr = (p - vec2(0.428,0.665))/vec2(0.05,0.085);
+    q -= uBust.xy*exp(-dot(dl,dl)*1.4) + uBust.zw*exp(-dot(dr,dr)*1.4);
     q = headInv(q, 1.0 - smoothstep(0.30,0.47,p.y));
   } else if(k==4){
     float a = (0.028*sin(t*1.2) + 0.010*sin(t*2.7+1.0))*uWind;
@@ -114,7 +120,7 @@ function buildGL(canvas, layers) {
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
   gl.useProgram(prog);
   const U = {};
-  for (const n of ["uBB", "uOff", "uView", "uPad", "uTex", "uKind", "uT", "uWind", "uBreath", "uHead", "uPar"]) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uBB", "uOff", "uView", "uPad", "uTex", "uKind", "uT", "uWind", "uBreath", "uHead", "uPar", "uBust"]) U[n] = gl.getUniformLocation(prog, n);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   const aC = gl.getAttribLocation(prog, "aC");
@@ -145,7 +151,11 @@ export function createMeiduoDuskStageEngine({ host, base = "/", mobile = false, 
   let G = null, layers = null, fctx = null, raf = 0, holdTimer = 0;
   let active = false, visible = true, layout = null, dpr = 1, disposed = false, failed = false;
   const ptr = { x: 0, y: 0 }, tgt = { x: 0, y: 0 };
-  let lastInput = -1e9, gust = 0, t0 = 0, prev = 0;
+  let lastInput = -1e9, gust = 0, t0 = 0, prev = 0, lastBreath = 0;
+  // 两团各一组竖直、水平弹簧，频率略错开，右侧稍慢，晃起来不对称才像软体
+  const bust = [new Spring(2.0, 0.14), new Spring(2.4, 0.14), new Spring(1.9, 0.15), new Spring(2.3, 0.15)];
+  const torso = new AccTracker(), stepper = new FixedStep(120);
+  const kickBust = (ly, ry, lx = 0, rx = 0) => { bust[1].kick(ly); bust[3].kick(ry); bust[0].kick(lx); bust[2].kick(rx); };
   const now = () => performance.now() / 1000;
   const motes = [];
   const newMote = (anywhere) => ({ x: anywhere ? Math.random() : -0.05 - Math.random() * 0.1, y: 0.05 + Math.random() * 0.9, d: 0.25 + Math.random() * 1.1, r: 0.6 + Math.random() * 1.8, ph: Math.random() * 6.28, s: 0.6 + Math.random() * 0.8 });
@@ -178,6 +188,16 @@ export function createMeiduoDuskStageEngine({ host, base = "/", mobile = false, 
     const k = 1 - Math.exp(-dt * 3.2), vx = (tgt.x - ptr.x) * k, vy = (tgt.y - ptr.y) * k;
     ptr.x += vx; ptr.y += vy;
     gust = Math.max(gust * Math.exp(-dt * 1.2), Math.min(0.7, Math.hypot(vx, vy) / Math.max(dt, 1e-3) * 0.22));
+    // 视线带动上身的加速度驱动胸部；每次吸气起头轻轻一颠
+    if (dt > 0.004) torso.push(ptr.x, ptr.y, dt);
+    const breath = Math.sin(t * 1.5);
+    if (lastBreath < 0 && breath >= 0) kickBust(-0.03, -0.027);
+    lastBreath = breath;
+    const ax = torso.ax, ay = torso.ay;
+    stepper.advance(dt, (h) => {
+      bust[0].step(-ax * 0.008, h); bust[1].step(-ay * 0.012, h);
+      bust[2].step(-ax * 0.007, h); bust[3].step(-ay * 0.011, h);
+    });
     const wind = (0.85 + 0.18 * Math.sin(t * 0.17) + 0.12 * Math.sin(t * 0.43 + 1.3) + gust) * Math.min(1, 0.35 + t / 4);
     const v = viewRect();
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -189,6 +209,7 @@ export function createMeiduoDuskStageEngine({ host, base = "/", mobile = false, 
     gl.uniform1f(U.uBreath, 0.0035 * Math.sin(t * 1.5));
     gl.uniform3f(U.uHead, ptr.x * 0.028 + 0.005 * Math.sin(t * 0.5), ptr.x * 0.004, ptr.y * 0.003);
     gl.uniform2f(U.uPar, ptr.x * PAR, ptr.y * PAR * AR);
+    gl.uniform4f(U.uBust, soft(bust[0].x, BUST_CAP) / AR, soft(bust[1].x, BUST_CAP), soft(bust[2].x, BUST_CAP) / AR, soft(bust[3].x, BUST_CAP));
     for (const l of layers) {
       const o = l.depth - CHAR;
       gl.uniform4f(U.uBB, l.box[0], l.box[1], l.box[2], l.box[3]);
@@ -268,7 +289,12 @@ export function createMeiduoDuskStageEngine({ host, base = "/", mobile = false, 
     /** type：move / down；x,y 为画布坐标；kind：mouse / touch / pen */
     pointer(type, x, y, kind = "mouse") {
       if (type === "move") { look(x, y); return; }
-      if (type !== "down" || kind === "mouse") return;
+      if (type !== "down") return;
+      // 点到胸口：先往下一压再弹回；点到别处也轻轻一颤
+      const dx = (x - BUST_HIT.c[0]) / BUST_HIT.r[0], dy = (y - BUST_HIT.c[1]) / BUST_HIT.r[1];
+      if (dx * dx + dy * dy < 1) kickBust(0.17, 0.15, -0.03 * Math.sign(dx || 1), 0.03 * Math.sign(dx || 1));
+      else kickBust(0.05, 0.045);
+      if (kind === "mouse") return;
       look(x, y);
       clearTimeout(holdTimer);
       holdTimer = setTimeout(() => { lastInput = -1e9; }, HOLD_MS);
