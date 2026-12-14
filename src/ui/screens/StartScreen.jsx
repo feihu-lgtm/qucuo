@@ -41,6 +41,8 @@ const YuweiTavernLiveStage = optionalStage(() => import("./YuweiTavernLiveStage.
 const DuoduoRainLiveStage = optionalStage(() => import("./DuoduoRainLiveStage.jsx"));
 // 梅朵高原暮风 WebGL 动态层：同样是可选 chunk，只有当前画面是梅朵时才去拉，降级规则同上（露出梅朵静态底图）
 const MeiduoDuskLiveStage = optionalStage(() => import("./MeiduoDuskLiveStage.jsx"));
+// 苏唐色版（半身观剑）WebGL 动态层：同样是可选 chunk，只有当前画面是苏唐色版时才去拉，降级规则同上（露出苏唐色版静态底图）
+const SutangSensualLiveStage = optionalStage(() => import("./SutangSensualLiveStage.jsx"));
 
 // 三态背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象。
 // 余味静态底图（约 3MB 无损原件）不随首页预载：第一次切到余味画面才挂上图源，之后常驻供交叉淡入淡出
@@ -159,6 +161,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const yuweiLayout = yuweiStage.layout.cw > 0 && yuweiStage.layout.ch > 0 ? yuweiStage.layout : null;
   const duoduoRainLayout = duoduoRainStage.layout.cw > 0 && duoduoRainStage.layout.ch > 0 ? duoduoRainStage.layout : null;
   const meiduoLayout = meiduoStage.layout.cw > 0 && meiduoStage.layout.ch > 0 ? meiduoStage.layout : null;
+  const sutangLayout = sutangStage.layout.cw > 0 && sutangStage.layout.ch > 0 ? sutangStage.layout : null;
   // 动态层按需加载：只有「classic + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
   // 一旦挂上就常驻（切到 sensual 只停播不卸载，切回立即恢复）
   const [liveCapable] = useState(webglAvailable);
@@ -190,6 +193,10 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const wantMeiduoLive = liveCapable && !reducedMotion && bgMode === "meiduo";
   const [meiduoMounted, setMeiduoMounted] = useState(wantMeiduoLive);
   if (wantMeiduoLive && !meiduoMounted) setMeiduoMounted(true);
+  // 苏唐色版动态层：同梅朵，第一次轮到时才挂，之后常驻（切走即停播、释放 GPU）；黑肚子版仍是静态图
+  const wantSutangSensualLive = liveCapable && !reducedMotion && bgMode === "sutangSensual";
+  const [sutangSensualMounted, setSutangSensualMounted] = useState(wantSutangSensualLive);
+  if (wantSutangSensualLive && !sutangSensualMounted) setSutangSensualMounted(true);
   const mobileStage = isMobileStage(viewport.width);
 
   useEffect(() => {
@@ -315,6 +322,14 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
         <OptionalLayerBoundary>
           <Suspense fallback={null}>
             <MeiduoDuskLiveStage active={bgMode === "meiduo"} layout={meiduoLayout} mobile={mobileStage} />
+          </Suspense>
+        </OptionalLayerBoundary>
+      )}
+      {/* sutangSensual 之上的经堂灯影；与静态底图同一构图，只在当前画面是苏唐色版时建引擎，切走即释放。降级同上 */}
+      {sutangSensualMounted && (
+        <OptionalLayerBoundary>
+          <Suspense fallback={null}>
+            <SutangSensualLiveStage active={bgMode === "sutangSensual"} layout={sutangLayout} mobile={mobileStage} />
           </Suspense>
         </OptionalLayerBoundary>
       )}
