@@ -1,0 +1,417 @@
+{
+ "canvas": [
+  1536,
+  1024
+ ],
+ "note": "猫儿姑娘·屋檐打地鼠：1536×1024 画布像素；layers 顺序即绘制顺序（bg 为景深虚化后的天都镇月夜）。互斥/切换：tail↔tailpuff、paw↔fist、竖耳↔飞机耳、armsleeveUp/armrest 随爪子升降、chestHand/handL 随心心眼。faces 叠在 features 上，与头同动。",
+ "layers": [
+  {
+   "key": "bg",
+   "file": "bg.webp",
+   "box": [
+    0,
+    0,
+    1536,
+    1024
+   ]
+  },
+  {
+   "key": "tail",
+   "file": "tail.webp",
+   "box": [
+    870,
+    227,
+    1057,
+    653
+   ]
+  },
+  {
+   "key": "tailpuff",
+   "file": "tailpuff.webp",
+   "box": [
+    850,
+    213,
+    1075,
+    653
+   ]
+  },
+  {
+   "key": "tailbow",
+   "file": "tailbow.webp",
+   "box": [
+    857,
+    309,
+    1003,
+    449
+   ]
+  },
+  {
+   "key": "tailbell",
+   "file": "tailbell.webp",
+   "box": [
+    907,
+    359,
+    934,
+    394
+   ]
+  },
+  {
+   "key": "backhair",
+   "file": "backhair.webp",
+   "box": [
+    0,
+    107,
+    1189,
+    970
+   ]
+  },
+  {
+   "key": "hairbun",
+   "file": "hairbun.webp",
+   "box": [
+    255,
+    106,
+    771,
+    453
+   ]
+  },
+  {
+   "key": "ribbon",
+   "file": "ribbon.webp",
+   "box": [
+    203,
+    123,
+    447,
+    464
+   ]
+  },
+  {
+   "key": "torso",
+   "file": "torso.webp",
+   "box": [
+    152,
+    454,
+    903,
+    798
+   ]
+  },
+  {
+   "key": "sleeves",
+   "file": "sleeves.webp",
+   "box": [
+    90,
+    562,
+    1053,
+    815
+   ]
+  },
+  {
+   "key": "locks",
+   "file": "locks.webp",
+   "box": [
+    20,
+    327,
+    1231,
+    970
+   ]
+  },
+  {
+   "key": "chestHand",
+   "file": "chestHand.webp",
+   "box": [
+    465,
+    553,
+    999,
+    838
+   ]
+  },
+  {
+   "key": "armsleeve",
+   "file": "armsleeve.webp",
+   "box": [
+    109,
+    480,
+    358,
+    811
+   ]
+  },
+  {
+   "key": "faceskin",
+   "file": "faceskin.webp",
+   "box": [
+    404,
+    180,
+    686,
+    608
+   ]
+  },
+  {
+   "key": "features",
+   "file": "features.webp",
+   "box": [
+    468,
+    356,
+    677,
+    496
+   ]
+  },
+  {
+   "key": "earL",
+   "file": "earL.webp",
+   "box": [
+    416,
+    32,
+    562,
+    260
+   ]
+  },
+  {
+   "key": "earLflat",
+   "file": "earLflat.webp",
+   "box": [
+    355,
+    102,
+    549,
+    262
+   ]
+  },
+  {
+   "key": "earR",
+   "file": "earR.webp",
+   "box": [
+    611,
+    70,
+    750,
+    279
+   ]
+  },
+  {
+   "key": "earRflat",
+   "file": "earRflat.webp",
+   "box": [
+    641,
+    175,
+    828,
+    284
+   ]
+  },
+  {
+   "key": "haircap",
+   "file": "haircap.webp",
+   "box": [
+    345,
+    154,
+    743,
+    496
+   ]
+  },
+  {
+   "key": "bangs",
+   "file": "bangs.webp",
+   "box": [
+    347,
+    179,
+    756,
+    587
+   ]
+  },
+  {
+   "key": "hairpin",
+   "file": "hairpin.webp",
+   "box": [
+    289,
+    149,
+    436,
+    313
+   ]
+  },
+  {
+   "key": "earbell",
+   "file": "earbell.webp",
+   "box": [
+    703,
+    214,
+    751,
+    343
+   ]
+  },
+  {
+   "key": "paw",
+   "file": "paw.webp",
+   "box": [
+    193,
+    341,
+    421,
+    782
+   ]
+  },
+  {
+   "key": "fist",
+   "file": "fist.webp",
+   "box": [
+    193,
+    398,
+    394,
+    781
+   ]
+  },
+  {
+   "key": "armsleeveUp",
+   "file": "armsleeveUp.webp",
+   "box": [
+    113,
+    584,
+    368,
+    806
+   ]
+  },
+  {
+   "key": "motuan",
+   "file": "motuan.webp",
+   "box": [
+    1419,
+    673,
+    1508,
+    817
+   ]
+  },
+  {
+   "key": "roof",
+   "file": "roof.webp",
+   "box": [
+    0,
+    0,
+    1536,
+    1024
+   ]
+  },
+  {
+   "key": "beasts",
+   "file": "beasts.webp",
+   "box": [
+    1115,
+    683,
+    1409,
+    798
+   ]
+  },
+  {
+   "key": "eavebell",
+   "file": "eavebell.webp",
+   "box": [
+    125,
+    164,
+    197,
+    329
+   ]
+  },
+  {
+   "key": "handL",
+   "file": "handL.webp",
+   "box": [
+    483,
+    723,
+    852,
+    819
+   ]
+  },
+  {
+   "key": "frontspill",
+   "file": "frontspill.webp",
+   "box": [
+    0,
+    750,
+    1235,
+    973
+   ]
+  },
+  {
+   "key": "armrest",
+   "file": "armrest.webp",
+   "box": [
+    255,
+    694,
+    568,
+    943
+   ]
+  }
+ ],
+ "faces": [
+  {
+   "key": "face_blink",
+   "file": "face_blink.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  },
+  {
+   "key": "face_smug",
+   "file": "face_smug.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  },
+  {
+   "key": "face_sneeze",
+   "file": "face_sneeze.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  },
+  {
+   "key": "face_startle",
+   "file": "face_startle.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  },
+  {
+   "key": "face_blep",
+   "file": "face_blep.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  },
+  {
+   "key": "face_pout",
+   "file": "face_pout.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  },
+  {
+   "key": "face_heart",
+   "file": "face_heart.webp",
+   "box": [
+    401,
+    177,
+    690,
+    543
+   ]
+  }
+ ],
+ "sprites": [
+  {
+   "key": "fish",
+   "file": "fish.webp"
+  }
+ ]
+}

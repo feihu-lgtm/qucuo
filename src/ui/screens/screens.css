@@ -1585,6 +1585,11 @@
   background-size: var(--meiduo-bg-size, cover);
   background-position: var(--meiduo-bg-pos, center);
 }
+/* 猫儿姑娘·屋檐打地鼠：同上，由 cgStageLayout.js 的 maoerRoof 焦点锁定 */
+.start-screen-backdrop[data-bg="maoerRoof"] {
+  background-size: var(--maoer-bg-size, cover);
+  background-position: var(--maoer-bg-pos, center);
+}
 
 /* 元朵朵花池 WebGL 动态层（YuanDuoduoLiveStage）：叠在 classic 首图上，首帧画好才淡入；切到 sensual 淡出并停播 */
 .start-live-stage { z-index: 0; overflow: hidden; opacity: 0; transition: opacity 0.9s ease; }
@@ -1949,13 +1954,15 @@
 @media (max-width: 767px) and (orientation: portrait) {
   .start-screen-root[data-scene="sutang"],
   .start-screen-root[data-scene="sutangSensual"],
-  .start-screen-root[data-scene="meiduo"] {
+  .start-screen-root[data-scene="meiduo"],
+  .start-screen-root[data-scene="maoerRoof"] {
     justify-content: flex-end;
     padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
   .start-screen-root[data-scene="sutang"] .start-screen-header,
   .start-screen-root[data-scene="sutangSensual"] .start-screen-header,
-  .start-screen-root[data-scene="meiduo"] .start-screen-header {
+  .start-screen-root[data-scene="meiduo"] .start-screen-header,
+  .start-screen-root[data-scene="maoerRoof"] .start-screen-header {
     margin-bottom: 0;
   }
   .start-screen-root[data-scene="sutang"] .start-screen-subtitle,
@@ -1969,10 +1976,15 @@
   .start-screen-root[data-scene="meiduo"] .start-screen-subtitle,
   .start-screen-root[data-scene="meiduo"] .start-screen-intro,
   .start-screen-root[data-scene="meiduo"] .start-screen-scope-note,
-  .start-screen-root[data-scene="meiduo"] .start-screen-menu-sub { display: none; }
+  .start-screen-root[data-scene="meiduo"] .start-screen-menu-sub,
+  .start-screen-root[data-scene="maoerRoof"] .start-screen-subtitle,
+  .start-screen-root[data-scene="maoerRoof"] .start-screen-intro,
+  .start-screen-root[data-scene="maoerRoof"] .start-screen-scope-note,
+  .start-screen-root[data-scene="maoerRoof"] .start-screen-menu-sub { display: none; }
   .start-screen-root[data-scene="sutang"] .start-screen-menu-item,
   .start-screen-root[data-scene="sutangSensual"] .start-screen-menu-item,
-  .start-screen-root[data-scene="meiduo"] .start-screen-menu-item { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+  .start-screen-root[data-scene="meiduo"] .start-screen-menu-item,
+  .start-screen-root[data-scene="maoerRoof"] .start-screen-menu-item { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 }
 /* 极矮横屏（如 667×375）：菜单副题收起，五行菜单一屏放下 */
 @media (orientation: landscape) and (max-height: 400px) {

@@ -19,7 +19,7 @@ import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
 import { yuweiBgVars, yuweiLayoutForViewport } from "./yuweiStageLayout.js";
 import { duoduoRainBgVars, duoduoRainLayoutForViewport } from "./duoduoRainStageLayout.js";
-import { meiduoBgVars, meiduoLayoutForViewport, sutangBgVars, sutangLayoutForViewport } from "./cgStageLayout.js";
+import { maoerBgVars, maoerLayoutForViewport, meiduoBgVars, meiduoLayoutForViewport, sutangBgVars, sutangLayoutForViewport } from "./cgStageLayout.js";
 import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 import TitleHint from "../components/TitleHint.jsx";
 
@@ -43,6 +43,7 @@ const DuoduoRainLiveStage = optionalStage(() => import("./DuoduoRainLiveStage.js
 const MeiduoDuskLiveStage = optionalStage(() => import("./MeiduoDuskLiveStage.jsx"));
 // 苏唐色版（半身观剑）WebGL 动态层：同样是可选 chunk，只有当前画面是苏唐色版时才去拉，降级规则同上（露出苏唐色版静态底图）
 const SutangSensualLiveStage = optionalStage(() => import("./SutangSensualLiveStage.jsx"));
+const MaoerRoofLiveStage = optionalStage(() => import("./MaoerRoofLiveStage.jsx"));
 
 // 三态背景的内联图源（只读 BASE_URL，外观在 screens.css），模块级常量免得每次渲染新建对象。
 // 余味静态底图（约 3MB 无损原件）不随首页预载：第一次切到余味画面才挂上图源，之后常驻供交叉淡入淡出
@@ -54,6 +55,7 @@ const BG_STYLE = {
   sutang: startBgStyle("sutang"),
   sutangSensual: startBgStyle("sutangSensual"),
   meiduo: startBgStyle("meiduo"),
+  maoerRoof: startBgStyle("maoerRoof"),
 };
 const NO_BG = {};
 
@@ -146,6 +148,8 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   // 苏唐与梅朵开局 CG：3:2 画幅，按人物重心锁定构图
   const sutangStage = useMemo(() => sutangLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   const meiduoStage = useMemo(() => meiduoLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
+  // 猫儿姑娘屋檐：3:2 画幅，焦点在脸与竖起的爪子之间
+  const maoerStage = useMemo(() => maoerLayoutForViewport(viewport.width, viewport.height), [viewport.width, viewport.height]);
   const rootStyle = useMemo(
     () => ({
       ...styles.container,
@@ -154,14 +158,16 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       ...duoduoRainBgVars(duoduoRainStage.layout),
       ...sutangBgVars(sutangStage.layout),
       ...meiduoBgVars(meiduoStage.layout),
+      ...maoerBgVars(maoerStage.layout),
     }),
-    [stage, yuweiStage, duoduoRainStage, sutangStage, meiduoStage],
+    [stage, yuweiStage, duoduoRainStage, sutangStage, meiduoStage, maoerStage],
   );
   const stageLayout = stage.layout.cw > 0 && stage.layout.ch > 0 ? stage.layout : null;
   const yuweiLayout = yuweiStage.layout.cw > 0 && yuweiStage.layout.ch > 0 ? yuweiStage.layout : null;
   const duoduoRainLayout = duoduoRainStage.layout.cw > 0 && duoduoRainStage.layout.ch > 0 ? duoduoRainStage.layout : null;
   const meiduoLayout = meiduoStage.layout.cw > 0 && meiduoStage.layout.ch > 0 ? meiduoStage.layout : null;
   const sutangLayout = sutangStage.layout.cw > 0 && sutangStage.layout.ch > 0 ? sutangStage.layout : null;
+  const maoerLayout = maoerStage.layout.cw > 0 && maoerStage.layout.ch > 0 ? maoerStage.layout : null;
   // 动态层按需加载：只有「classic + 没开减少动效 + 浏览器有 WebGL」时才去拉可选 chunk；
   // 一旦挂上就常驻（切到 sensual 只停播不卸载，切回立即恢复）
   const [liveCapable] = useState(webglAvailable);
@@ -197,6 +203,12 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const wantSutangSensualLive = liveCapable && !reducedMotion && bgMode === "sutangSensual";
   const [sutangSensualMounted, setSutangSensualMounted] = useState(wantSutangSensualLive);
   if (wantSutangSensualLive && !sutangSensualMounted) setSutangSensualMounted(true);
+  // 猫儿姑娘屋檐：第一次轮到时才挂静态底图与动态层，之后常驻（切走即停播、释放）
+  const [maoerSeen, setMaoerSeen] = useState(bgMode === "maoerRoof");
+  if (bgMode === "maoerRoof" && !maoerSeen) setMaoerSeen(true);
+  const wantMaoerLive = liveCapable && !reducedMotion && bgMode === "maoerRoof";
+  const [maoerMounted, setMaoerMounted] = useState(wantMaoerLive);
+  if (wantMaoerLive && !maoerMounted) setMaoerMounted(true);
   const mobileStage = isMobileStage(viewport.width);
 
   useEffect(() => {
@@ -293,6 +305,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
       <div className="entry-backdrop start-screen-backdrop" data-bg="sutang" data-on={bgMode === "sutang" ? "true" : "false"} style={sutangSeen ? BG_STYLE.sutang : NO_BG} />
       <div className="entry-backdrop start-screen-backdrop" data-bg="sutangSensual" data-on={bgMode === "sutangSensual" ? "true" : "false"} style={sutangSensualSeen ? BG_STYLE.sutangSensual : NO_BG} />
       <div className="entry-backdrop start-screen-backdrop" data-bg="meiduo" data-on={bgMode === "meiduo" ? "true" : "false"} style={meiduoSeen ? BG_STYLE.meiduo : NO_BG} />
+      <div className="entry-backdrop start-screen-backdrop" data-bg="maoerRoof" data-on={bgMode === "maoerRoof" ? "true" : "false"} style={maoerSeen ? BG_STYLE.maoerRoof : NO_BG} />
       {/* classic 之上的动态花池；切走时淡出并停播；减少动效 / 无 WebGL / 分块加载失败时不画，露出上面的静态首图 */}
       {liveMounted && (
         <OptionalLayerBoundary>
@@ -330,6 +343,14 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
         <OptionalLayerBoundary>
           <Suspense fallback={null}>
             <SutangSensualLiveStage active={bgMode === "sutangSensual"} layout={sutangLayout} mobile={mobileStage} />
+          </Suspense>
+        </OptionalLayerBoundary>
+      )}
+      {/* maoerRoof 之上的屋檐打地鼠；与静态底图同一构图，只在当前画面是猫儿姑娘时建引擎，切走即释放。降级同上 */}
+      {maoerMounted && (
+        <OptionalLayerBoundary>
+          <Suspense fallback={null}>
+            <MaoerRoofLiveStage active={bgMode === "maoerRoof"} layout={maoerLayout} mobile={mobileStage} />
           </Suspense>
         </OptionalLayerBoundary>
       )}
