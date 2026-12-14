@@ -36,6 +36,7 @@ import { WorldHubDrawer } from "../screens/worldHub/WorldHubDrawer.jsx";
 import { CeremonyHostGate, OrganizerHostGate, VenueHostGate } from "../screens/ceremony/CeremonyEntry.jsx";
 import { RomanticCgHost } from "../screens/cg/RomanticCgHost.jsx";
 import JuanzongView from "./center/JuanzongView.jsx";
+import DigaoView from "./center/DigaoView.jsx";
 import LettersView from "./center/LettersView.jsx";
 import MemoryBookView from "./center/MemoryBookView.jsx";
 import CenterFooterBar from "./center/CenterFooterBar.jsx";
@@ -136,7 +137,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
     exempt: activeBuilding?.type === BUILDING_TYPE.DUNGEON,
     onClose: () => { setActiveBuilding(null); setTradingShop(null); },
   });
-  const feedHidden = hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory";
+  const feedHidden = hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory" || centerView === "digao";
   const feedAsideMode = useTakeoverMode("FeedAside");
   const FeedAside = !feedHidden && feedAsideMode ? feedAsideMode.FeedAside : null;
 
@@ -200,6 +201,7 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       {isMobile && !hideNarrative && (
         <div className="mobile-center-view-bar" role="group" aria-label="江湖栏视图">
           <button type="button" className="center-view-tab" data-on={centerView === "story"} aria-pressed={centerView === "story"} onClick={() => setCenterView("story")}>正文</button>
+          <button type="button" className="center-view-tab" data-on={centerView === "digao"} aria-pressed={centerView === "digao"} onClick={() => setCenterView("digao")}>底稿</button>
           <button type="button" className="center-view-tab" data-on={centerView === "journal"} aria-pressed={centerView === "journal"} onClick={() => setCenterView("journal")}>卷宗</button>
           <button type="button" className="center-view-tab" data-on={centerView === "memory"} aria-pressed={centerView === "memory"} onClick={() => setCenterView("memory")}>记忆</button>
           <button type="button" className="center-view-tab" data-on={centerView === "letters"} aria-pressed={centerView === "letters"} onClick={() => setCenterView("letters")}>
@@ -349,14 +351,15 @@ export default function CenterPanel({ ui, derived, turn, handlers, addLog, jotNo
       {/* C5 跑马会期与厨艺大赛：开着时左右栏交给副本外壳，中栏只留一条会期条 */}
       <VenueHostGate handlers={buildingHandlers} />
       <OrganizerHostGate handlers={buildingHandlers} />
-      <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
+      <DigaoView hidden={hideNarrative || centerView !== "digao"} />
+          <JuanzongView hidden={hideNarrative || centerView !== "journal"} />
       <LettersView hidden={hideNarrative || centerView !== "letters"} pigeonHandlers={pigeonHandlers} />
       <MemoryBookView hidden={hideNarrative || centerView !== "memory"} />
       {/* 起灶统一 QZ-1.2：正文区外包一层，三栏接管时可并排第二条日志（苏唐栏）、顶部下拉面板 */}
       <div className="takeover-feed-wrap" data-hidden={feedHidden || undefined}>
       {!feedHidden && <TakeoverCenterOverlay ctx={{ handlers: stoveHandlers }} />}
       <NarrativeLogFeed
-        hidden={hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory"} clr={clr} isDayMode={isDayMode} act={turn.act}
+        hidden={hideNarrative || centerView === "journal" || centerView === "letters" || centerView === "memory" || centerView === "digao"} clr={clr} isDayMode={isDayMode} act={turn.act}
         excludeChannel={FeedAside ? feedAsideMode.feedChannel : null}
         collapsedGroups={collapsedGroups} setCollapsedGroups={setCollapsedGroups}
         loading={loading} queueCount={queueCount} pendingTalks={pendingTalks}

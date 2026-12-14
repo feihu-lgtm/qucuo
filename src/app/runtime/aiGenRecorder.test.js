@@ -24,3 +24,15 @@ describe("installAiGenRecorder", () => {
     expect(() => emitAiGeneration({ callId: "turn.main", ok: true, text: "正文" })).not.toThrow();
   });
 });
+
+describe("installAiGenRecorder · 提示词", () => {
+  it("提示词不进记录本身（记录随存档导出），单独交给持久层", () => {
+    const persist = vi.fn(async () => true);
+    off = installAiGenRecorder(persist, { getState: () => ({ time: 2 }) });
+    const prompt = { system: "系统", messages: [{ role: "user", content: "输入" }] };
+    emitAiGeneration({ callId: "turn.main", ok: true, text: "正文", prompt });
+    const [record, extra] = persist.mock.calls[0];
+    expect(JSON.stringify(record)).not.toContain("系统");
+    expect(extra).toEqual({ prompt });
+  });
+});

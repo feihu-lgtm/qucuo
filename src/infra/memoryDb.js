@@ -6,10 +6,11 @@
 // 单例 promise 只有一份，memories 原表与旧记录原样保留。
 //
 // 版本史：v1 = memories（小纸条）；v2 = + prose_chunks（WO-17 原文段落库）；
-// v3 = prose_chunks 补 branchId 索引；v4 = + ai_generations（AI 生成记录，见 aiGenLog.js）。
+// v3 = prose_chunks 补 branchId 索引；v4 = + ai_generations（AI 生成记录，见 aiGenLog.js）；
+// v5 = + ai_prompts（生成记录对应的提示词全文，只留最近 40 个回合，见 aiGenLog.js）。
 
 const DB_NAME = "qucuo_memory";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 let _dbPromise = null;
 
@@ -46,6 +47,10 @@ export function openMemoryDb() {
         store.createIndex("turn", "turn", { unique: false });
         store.createIndex("branchId", "branchId", { unique: false });
         store.createIndex("category", "category", { unique: false });
+      }
+      // v5：提示词全文——主键与生成记录同 id（一一对应），只在本机，不进存档导出
+      if (!db.objectStoreNames.contains("ai_prompts")) {
+        db.createObjectStore("ai_prompts", { keyPath: "id" });
       }
     };
     req.onsuccess = () => {

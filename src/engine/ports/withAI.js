@@ -23,6 +23,7 @@ export async function withAI(callId, ctx = {}, opts = {}) {
   const report = (res, error) => {
     if (!opts.ai || opts.apiCfg?.offline) return;
     if (res?.finishReason === "stale" || opts.isStale?.()) return;
+    const meta = res?.promptMeta || error?.promptMeta;
     emitAiGeneration({
       callId,
       label: callLabelOf(callId, ctx, opts, res),
@@ -35,6 +36,8 @@ export async function withAI(callId, ctx = {}, opts = {}) {
       model: res?.raw?.model || opts.model || opts.apiCfg?.model || "",
       ms: Date.now() - startedAt,
       turnId: opts.turn?.id,
+      // 提示词全文（与传输层实际发出的同一份），由记录器另存、只留最近 40 个回合
+      ...(meta ? { prompt: { system: meta.system, messages: meta.messages } } : {}),
     });
   };
   let res;
@@ -111,7 +114,13 @@ async function runWithAI(
         promptMeta,
       };
     }
-    if (error && throwOnError) throw error;
+    if (error && throwOnError) {
+      // 抛出去的错带上这次的提示词：AI 生成记录要把报错那次发了什么也存下来
+      if (typeof error === "object" && error && !error.promptMeta) {
+        try { error.promptMeta = promptMeta; } catch { /* 冻结的错误对象不强求 */ }
+      }
+      throw error;
+    }
     return {
       ok: false,
       text,
