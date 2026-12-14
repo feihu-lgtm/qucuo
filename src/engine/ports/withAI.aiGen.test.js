@@ -43,3 +43,17 @@ describe("withAI → AI 生成记录", () => {
     expect(sink).not.toHaveBeenCalled();
   });
 });
+
+describe("withAI → 提示词全文随上报", () => {
+  it("成功与抛错两条路径都带上这次的系统提示词与输入消息", async () => {
+    const sink = vi.fn();
+    off = setAiGenSink(sink);
+    await withAI("storyteller.flavor", ctx, { ai: createMockAi(["好"]), apiCfg: {} });
+    const ok = sink.mock.calls[0][0].prompt;
+    expect(JSON.stringify(ok.system)).toContain("你是说书人");
+    expect(JSON.stringify(ok.messages)).toContain("看苏唐");
+    const ai = { chat: async () => { throw new Error("boom"); } };
+    await expect(withAI("storyteller.flavor", ctx, { ai, apiCfg: {} })).rejects.toThrow("boom");
+    expect(JSON.stringify(sink.mock.calls[1][0].prompt.messages)).toContain("看苏唐");
+  });
+});

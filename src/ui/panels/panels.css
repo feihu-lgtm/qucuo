@@ -939,6 +939,24 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .journal-row[data-src="machine"] .journal-text { color: var(--text-dim); }
 .journal-row[data-src="ai"] .journal-text { color: var(--info); }
 .journal-row[data-src="gen"] .journal-label { color: var(--info); }
+/* 底稿：每回合一块，块头带调用数与「复制本回合」；展开一次调用是提示词与输出的全文拼凑 */
+.digao-head { align-items: center; }
+.digao-count { color: var(--text-dim); }
+.digao-copy { margin-left: auto; padding: 0 10px; }
+.digao-full {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 2px 20px 6px calc(3.2em + 30px);
+}
+.digao-full .digao-copy { margin-left: 0; }
+.digao-full .digao-text {
+  align-self: stretch;
+  margin: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+}
 .journal-detail {
   margin: 2px 20px 6px calc(3.2em + 30px);
   padding: 8px 12px;

@@ -10,6 +10,7 @@ import { Icon } from "../../primitives/index.js";
 
 export const CENTER_VIEWS = [
   ["story", "正文", "叙事正文"],
+  ["digao", "底稿", "每次 AI 调用的提示词与输出全文"],
   ["journal", "卷宗", "一行一事的账目与风闻"],
   ["memory", "记忆", "谁记了什么：心账、知晓、低语合在一处"],
   ["letters", "书信", "来往书信"],

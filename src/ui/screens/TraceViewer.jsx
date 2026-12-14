@@ -18,6 +18,7 @@ import {
 } from "../../engine/ports/releaseMetrics.js";
 import LiveClockText from "../components/LiveClockText.jsx";
 import { Button } from "../primitives/index.js";
+import { copyTextAfterWork } from "../clipboard.js";
 
 const LAYER = { ui: "入口", app: "应用", feature: "功能", domain: "规则判定", engine: "引擎", rules: "世界规则", result: "结果", shadow: "影子" };
 
@@ -55,23 +56,6 @@ function ShadowDetails({ node, theme }) {
   );
 }
 
-
-// A3-Review 修：drain 最长 60s，先 await 再 writeText 会超出点击的用户激活期导致
-// 剪贴板写入被浏览器拒绝。ClipboardItem 接受 promise——在激活期内同步创建、
-// 文本异步产出，是规范允许的延迟剪贴板写法；不支持的浏览器退回 writeText。
-async function copyTextAfterWork(work) {
-  const textPromise = (async () => await work())();
-  if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
-    try {
-      const item = new ClipboardItem({
-        "text/plain": textPromise.then((t) => new Blob([t], { type: "text/plain" })),
-      });
-      await navigator.clipboard.write([item]);
-      return;
-    } catch { /* 退回 writeText */ }
-  }
-  await navigator.clipboard.writeText(await textPromise);
-}
 
 export default function TraceViewer({ theme, onClose, onReport }) {
   const { trees } = useSyncExternalStore(turnMonitor.subscribe, turnMonitor.getSnapshot);
