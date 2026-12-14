@@ -1,0 +1,113 @@
+{
+ "note": "梅朵·高原暮风：图层框为画幅比例坐标（0–1），画幅与 start-cg/meiduo-dusk.jpg 同一构图",
+ "layers": [
+  {
+   "key": "bg",
+   "file": "L0_bg.webp",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "kind": 0,
+   "depth": 0.0
+  },
+  {
+   "key": "hairBack",
+   "file": "L1_hairBack.webp",
+   "box": [
+    0.08253,
+    0.0,
+    0.90665,
+    0.60036
+   ],
+   "kind": 2,
+   "depth": 0.55
+  },
+  {
+   "key": "hairCap",
+   "file": "L2_hairCap.webp",
+   "box": [
+    0.11939,
+    0.00962,
+    0.41066,
+    0.44832
+   ],
+   "kind": 1,
+   "depth": 0.55
+  },
+  {
+   "key": "shawlA",
+   "file": "L3_shawlA.webp",
+   "box": [
+    0.11218,
+    0.45312,
+    0.61178,
+    1.0
+   ],
+   "kind": 5,
+   "depth": 0.55
+  },
+  {
+   "key": "shawlB",
+   "file": "L4_shawlB.webp",
+   "box": [
+    0.11779,
+    0.77524,
+    0.47556,
+    1.0
+   ],
+   "kind": 5,
+   "depth": 0.55
+  },
+  {
+   "key": "body",
+   "file": "L5_body.webp",
+   "box": [
+    0.11979,
+    0.00962,
+    0.54768,
+    1.0
+   ],
+   "kind": 3,
+   "depth": 0.55
+  },
+  {
+   "key": "braid",
+   "file": "L6_braid.webp",
+   "box": [
+    0.10176,
+    0.38642,
+    0.29127,
+    1.0
+   ],
+   "kind": 4,
+   "depth": 0.55
+  },
+  {
+   "key": "shawl",
+   "file": "L7_shawl.webp",
+   "box": [
+    0.14944,
+    0.45433,
+    1.0,
+    1.0
+   ],
+   "kind": 5,
+   "depth": 0.55
+  },
+  {
+   "key": "flowers",
+   "file": "L8_flowers.webp",
+   "box": [
+    0.00881,
+    0.60156,
+    0.29968,
+    1.0
+   ],
+   "kind": 6,
+   "depth": 1.3
+  }
+ ]
+}
