@@ -3,6 +3,7 @@ import { buildPrompt, estimatePromptTokens } from "../../domain/rules/prompt/bui
 import { validateJsonSchema } from "../../utils/schemaValidate.js";
 import { recordIntakeMetric } from "./releaseMetrics.js";
 import { applySmallChannel } from "../../content/smallChannel.js";
+import { emitAiGeneration } from "./aiGenSink.js";
 
 const THINKING_TAG_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>|<think(?:ing)?\b[^>]*>[\s\S]*$/gi;
 
@@ -14,8 +15,51 @@ function resolveCallCfg(call, apiCfg, ctx) {
   return baseCfg;
 }
 
-// 统一 AI 调用入口：拼装提示词（含 6 槽位与自定义总装）、解析 token 上限、流式与路由透传、执行校验与兜底
-export async function withAI(
+// 统一 AI 调用入口：拼装提示词（含 6 槽位与自定义总装）、解析 token 上限、流式与路由透传、执行校验与兜底。
+// 每次调用结束都报给 AI 生成记录（aiGenSink）：所有文字生成都经这里（ratchet 禁止绕过 withAI 直调），
+// 所以心账、书信、端详、正文……一条不漏。离线/未配 AI/结果已作废的不算一次生成，不报。
+export async function withAI(callId, ctx = {}, opts = {}) {
+  const startedAt = Date.now();
+  const report = (res, error) => {
+    if (!opts.ai || opts.apiCfg?.offline) return;
+    if (res?.finishReason === "stale" || opts.isStale?.()) return;
+    emitAiGeneration({
+      callId,
+      label: callLabelOf(callId, ctx, opts, res),
+      ctx,
+      ok: !error && res?.ok === true,
+      text: res?.text || "",
+      error: error ? (error?.message || String(error)) : (res?.ok ? "" : (res?.error?.message || "")),
+      finishReason: res?.finishReason,
+      usage: res?.usage,
+      model: res?.raw?.model || opts.model || opts.apiCfg?.model || "",
+      ms: Date.now() - startedAt,
+      turnId: opts.turn?.id,
+    });
+  };
+  let res;
+  try {
+    res = await runWithAI(callId, ctx, opts);
+  } catch (error) {
+    report(null, error);
+    throw error;
+  }
+  report(res, null);
+  return res;
+}
+
+function callLabelOf(callId, ctx, opts, res) {
+  if (opts.callLabel) return opts.callLabel;
+  if (res?.promptMeta?.callLabel) return res.promptMeta.callLabel;
+  const call = getPromptDef("call", callId);
+  try {
+    return (typeof call?.label === "function" ? call.label(ctx) : call?.label) || callId;
+  } catch {
+    return callId;
+  }
+}
+
+async function runWithAI(
   callId,
   ctx = {},
   {

@@ -1,5 +1,9 @@
 import { getCommand } from "./commands.js";
 
+// 全流程日志的持久层（AI 生成记录）经本模块转出：界面与 app 读追踪本就走这里，
+// 随同一出口取持久记录，不新增跨层引用（ratchet KNOWN_EXTERNAL_INFRA_CAP 只减不增）。
+export { addAiGenRecord, getAiGenRecords, getAiGenVersion, importAiGenRecords, subscribeAiGen } from "./aiGenLog.js";
+
 export const PHASE = Object.freeze({
   MACHINE: "MACHINE", AI_WAIT: "AI_WAIT", AI_STREAM: "AI_STREAM", COMMIT: "COMMIT",
   DONE: "DONE", ERROR: "ERROR", ROLLED_BACK: "ROLLED_BACK", DISCARDED: "DISCARDED",
