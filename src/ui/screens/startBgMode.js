@@ -1,5 +1,5 @@
 // 首页 / 创角背景的循环与随机：右下角单个「切换」按钮在开放的开局 CG 间轮换。
-// 眼下浴池两张（classic、sensual）暂时下线，开放余味夜窗、雨中朵朵、苏唐黑肚子、苏唐色肚子、梅朵定妆，见下方 BATH_CG_ENABLED。
+// 眼下浴池两张（classic、sensual）暂时下线，开放余味夜窗、雨中朵朵、苏唐黑肚子、苏唐色肚子、梅朵定妆、猫儿姑娘屋檐，见下方 BATH_CG_ENABLED。
 //   · classic：元朵朵花池清雅版（默认，start-bg.png，上面叠 YuanDuoduoLiveStage 动态层）
 //   · sensual：元朵朵花池另一版静态首图（start-bg-sensual.png）
 //   · yuwei：余味酒楼夜窗（静态底图 start-rig-yuwei/yuwei-fallback.png，上面叠 YuweiTavernLiveStage 动态层）
@@ -7,6 +7,7 @@
 //   · sutang：苏唐·半身观剑黑肚子定妆（默认/非色版，start-cg/sutang-black.jpg）
 //   · sutangSensual：苏唐·半身观剑饕餮张口甲露腹色版（start-cg/sutang-sensual.png，不入开局随机首屏）
 //   · meiduo：梅朵·高原暮风定妆（静态底图 start-cg/meiduo-dusk.jpg，上叠 MeiduoDuskLiveStage 动态层）
+//   · maoerRoof：猫儿姑娘·屋檐打地鼠（静态底图 start-rig-maoer-roof/maoer-roof-fallback.webp，上叠 MaoerRoofLiveStage 动态层）
 // 每次打开游戏（整页加载）由 main.jsx 调 randomizeStartBgModeOnLaunch 只在「非色」开局 CG 里随机挑一张写进存档，
 // 确保默认首屏绝不直接暴露色版；同一次访问里固定不变，「切换」按钮仍可手动按顺序轮换到全部已开放 CG。
 // 存 localStorage `qucuo.startBgMode`，沿用旧键与旧值：不认识的值一律退回默认。
@@ -17,16 +18,16 @@ import { useCallback, useState } from "react";
 export const START_BG_MODE_KEY = "qucuo.startBgMode";
 // 数组顺序就是「切换」按钮的循环顺序（同角色先非色、后可切色）
 export const START_BG_MODES = Object.freeze([
-  "classic", "sensual", "yuwei", "duoduoRain", "sutang", "sutangSensual", "meiduo",
+  "classic", "sensual", "yuwei", "duoduoRain", "sutang", "sutangSensual", "meiduo", "maoerRoof",
 ]);
 // 开局浴池两张首图（classic 元朵朵花池清雅版 + 动态层、sensual 花池另一版）暂时下线（2026-12 小狐狸钦定）：
 // 图、动态层与代码都留在仓库，只是不开启；改回 true 即恢复。
 export const BATH_CG_ENABLED = false;
 // 点「开始游戏」后的全屏开场动画（StartIntro：元朵朵花池花瓣原片）同批暂时下线：组件与视频留着，改回 true 即恢复
 export const START_INTRO_ENABLED = false;
-// 眼下开放的画面：浴池两张关着时是余味、雨中朵朵、苏唐黑肚子、苏唐色肚子、梅朵定妆，「切换」按顺序循环
+// 眼下开放的画面：浴池两张关着时是余味、雨中朵朵、苏唐黑肚子、苏唐色肚子、梅朵定妆、猫儿姑娘屋檐，「切换」按顺序循环
 export const ENABLED_START_BG_MODES = Object.freeze(
-  BATH_CG_ENABLED ? START_BG_MODES : ["yuwei", "duoduoRain", "sutang", "sutangSensual", "meiduo"],
+  BATH_CG_ENABLED ? START_BG_MODES : ["yuwei", "duoduoRain", "sutang", "sutangSensual", "meiduo", "maoerRoof"],
 );
 export const SENSUAL_START_BG_MODES = Object.freeze(["sensual", "sutangSensual"]);
 const SENSUAL_SET = new Set(SENSUAL_START_BG_MODES);
@@ -41,6 +42,7 @@ const FILE = Object.freeze({
   sutang: "start-cg/sutang-black.jpg",
   sutangSensual: "start-cg/sutang-sensual.png",
   meiduo: "start-cg/meiduo-dusk.jpg",
+  maoerRoof: "start-rig-maoer-roof/maoer-roof-fallback.webp",
 });
 const BASE = (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.BASE_URL) || "/";
 

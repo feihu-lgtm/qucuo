@@ -1,4 +1,4 @@
-// 静态开局 CG（苏唐黑肚子/色肚子、梅朵高原暮风）的焦点锁定构图（纯函数，无 DOM 依赖）。
+// 静态开局 CG（苏唐黑肚子/色肚子、梅朵高原暮风、猫儿姑娘屋檐）的焦点锁定构图（纯函数，无 DOM 依赖）。
 // 沿用 yuanStageLayout 的容器矩形与断点口径（桌面右侧铺开、手机竖屏顶边贴顶居脸、矮横屏避开右侧菜单列）。
 import { stageMode, stageRectFor } from "./yuanStageLayout.js";
 
@@ -6,6 +6,8 @@ export const SUTANG_CG_W = 1536;
 export const SUTANG_CG_H = 1024;
 export const MEIDUO_CG_W = 2000;
 export const MEIDUO_CG_H = 1333;
+export const MAOER_CG_W = 1536;
+export const MAOER_CG_H = 1024;
 
 const SIDE_MENU_W = (vw) => Math.min(300, 0.42 * vw);
 const clampRange = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -24,6 +26,12 @@ export const MEIDUO_KEY_POINTS = Object.freeze({
   thistle: Object.freeze([260, 1040]),
 });
 
+// 猫儿姑娘趴在屋脊后：焦点在脸与竖起的爪子之间，右侧留给月亮雪山
+const MAOER_KEY_POINTS = Object.freeze({
+  face: Object.freeze([575, 420]),
+  paw: Object.freeze([289, 470]),
+});
+
 const PRESETS = Object.freeze({
   sutang: Object.freeze({
     w: SUTANG_CG_W,
@@ -32,6 +40,16 @@ const PRESETS = Object.freeze({
     portraitFx: 0.36,
     shortFx: 0.35,
     shortFy: 0.28,
+  }),
+  // 猫儿姑娘趴在屋脊后：焦点在脸（575,420）与竖起的爪子之间，右侧留给月亮雪山
+  maoerRoof: Object.freeze({
+    w: MAOER_CG_W,
+    h: MAOER_CG_H,
+    // 焦点落在脸（MAOER_KEY_POINTS.face）偏左一点，给竖起的爪子留位置
+    focus: Object.freeze({ x: Math.round((MAOER_KEY_POINTS.face[0] / MAOER_CG_W - 0.014) * 100) / 100, y: 0.45 }),
+    portraitFx: 0.33,
+    shortFx: 0.34,
+    shortFy: 0.32,
   }),
   meiduo: Object.freeze({
     w: MEIDUO_CG_W,
@@ -85,5 +103,11 @@ export function meiduoLayoutForViewport(vw, vh) {
   return { rect, layout: computeCgLayout("meiduo", rect.width, rect.height, vw, vh) };
 }
 
+export function maoerLayoutForViewport(vw, vh) {
+  const rect = stageRectFor(vw, vh);
+  return { rect, layout: computeCgLayout("maoerRoof", rect.width, rect.height, vw, vh) };
+}
+
 export const sutangBgVars = (layout) => cgBgVars("sutang", SUTANG_CG_W, SUTANG_CG_H, layout);
 export const meiduoBgVars = (layout) => cgBgVars("meiduo", MEIDUO_CG_W, MEIDUO_CG_H, layout);
+export const maoerBgVars = (layout) => cgBgVars("maoer", MAOER_CG_W, MAOER_CG_H, layout);

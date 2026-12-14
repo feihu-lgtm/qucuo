@@ -11,24 +11,26 @@ beforeEach(() => { window.localStorage.clear(); resetLaunchPickForTests(); });
 afterEach(() => { vi.restoreAllMocks(); resetLaunchPickForTests(); });
 
 describe.skipIf(BATH_CG_ENABLED)("开局随机选图（默认非色）", () => {
-  it("开放五态画面；默认随机池只含非色四态且绝不暴露色版", () => {
-    expect(ENABLED_START_BG_MODES).toEqual(["yuwei", "duoduoRain", "sutang", "sutangSensual", "meiduo"]);
+  it("开放六态画面；默认随机池只含非色五态且绝不暴露色版", () => {
+    expect(ENABLED_START_BG_MODES).toEqual(["yuwei", "duoduoRain", "sutang", "sutangSensual", "meiduo", "maoerRoof"]);
     expect(SENSUAL_START_BG_MODES).toEqual(["sensual", "sutangSensual"]);
-    expect(LAUNCH_START_BG_MODES).toEqual(["yuwei", "duoduoRain", "sutang", "meiduo"]);
+    expect(LAUNCH_START_BG_MODES).toEqual(["yuwei", "duoduoRain", "sutang", "meiduo", "maoerRoof"]);
     expect(startBgUrl("duoduoRain", "/qucuo/")).toBe("/qucuo/start-rig-duoduo-rain/duoduo-rain-fallback.webp");
     expect(startBgUrl("sutang", "/qucuo/")).toBe("/qucuo/start-cg/sutang-black.jpg");
     expect(startBgUrl("sutangSensual", "/qucuo/")).toBe("/qucuo/start-cg/sutang-sensual.png");
     expect(startBgUrl("meiduo", "/qucuo/")).toBe("/qucuo/start-cg/meiduo-dusk.jpg");
+    expect(startBgUrl("maoerRoof", "/qucuo/")).toBe("/qucuo/start-rig-maoer-roof/maoer-roof-fallback.webp");
   });
 
-  it("随机数按段落到非色四态；越界与非数一律夹回", () => {
+  it("随机数按段落到非色五态；越界与非数一律夹回", () => {
     expect(pickLaunchStartBgMode(() => 0)).toBe("yuwei");
-    expect(pickLaunchStartBgMode(() => 0.24)).toBe("yuwei");
-    expect(pickLaunchStartBgMode(() => 0.25)).toBe("duoduoRain");
+    expect(pickLaunchStartBgMode(() => 0.19)).toBe("yuwei");
+    expect(pickLaunchStartBgMode(() => 0.2)).toBe("duoduoRain");
     expect(pickLaunchStartBgMode(() => 0.5)).toBe("sutang");
     expect(pickLaunchStartBgMode(() => 0.75)).toBe("meiduo");
-    expect(pickLaunchStartBgMode(() => 0.999)).toBe("meiduo");
-    expect(pickLaunchStartBgMode(() => 1)).toBe("meiduo");
+    expect(pickLaunchStartBgMode(() => 0.8)).toBe("maoerRoof");
+    expect(pickLaunchStartBgMode(() => 0.999)).toBe("maoerRoof");
+    expect(pickLaunchStartBgMode(() => 1)).toBe("maoerRoof");
     expect(pickLaunchStartBgMode(() => -3)).toBe("yuwei");
     expect(pickLaunchStartBgMode(() => NaN)).toBe("yuwei");
   });
@@ -41,9 +43,9 @@ describe.skipIf(BATH_CG_ENABLED)("开局随机选图（默认非色）", () => {
     expect(readStartBgMode()).toBe("sutangSensual");
   });
 
-  it("四张非色开局图都会被挑到、色肚子零命中：均匀随机 4000 次各约占两成半", () => {
+  it("五张非色开局图都会被挑到、色肚子零命中：均匀随机 5000 次各约占两成", () => {
     const counts = Object.fromEntries(ENABLED_START_BG_MODES.map((m) => [m, 0]));
-    for (let i = 0; i < 4000; i += 1) counts[pickLaunchStartBgMode()] += 1;
+    for (let i = 0; i < 5000; i += 1) counts[pickLaunchStartBgMode()] += 1;
     expect(counts.sutangSensual).toBe(0);
     for (const m of LAUNCH_START_BG_MODES) {
       expect(counts[m], m).toBeGreaterThan(800);
@@ -62,6 +64,6 @@ describe.skipIf(BATH_CG_ENABLED)("开局随机选图（默认非色）", () => {
 
   it("存档写不进（无痕、配额满）也照样返回挑中的那张", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
-    expect(randomizeStartBgModeOnLaunch(() => 0.9)).toBe("meiduo");
+    expect(randomizeStartBgModeOnLaunch(() => 0.9)).toBe("maoerRoof");
   });
 });

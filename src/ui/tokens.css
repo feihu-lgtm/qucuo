@@ -32,6 +32,8 @@
   --sutang-bg-pos: center;
   --meiduo-bg-size: cover;
   --meiduo-bg-pos: center;
+  --maoer-bg-size: cover;
+  --maoer-bg-pos: center;
   color-scheme: dark;
   /* GameLayout 按字号设置内联覆盖，CSS 里用来抵消 zoom。 */
   --ui-scale: 1;
