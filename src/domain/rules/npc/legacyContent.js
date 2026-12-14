@@ -8,6 +8,7 @@ import { scrubLogEntries } from "../log/logTypes.js";
 import { isOutlawName } from "../../data/livingWorld/outlawGroups.js";
 import { COMPANION_PROFILES } from "../../data/npc/companionProfiles.js";
 import { isBeast } from "../../data/npc/beastNames.js";
+import { migrateSuTangRework } from "./legacySuTang.js";
 
 // 历史版本人物改名迁移表：同一个 NPC 在旧版本里叫别的名字/用别的 id 时，
 // 老存档里按旧名/旧 id 记下的数据（角色面板键、在场 NPC、roomMap、日志文本等）
@@ -108,7 +109,7 @@ export function migrateLegacySnapshot(snap) {
   const migrated = migrateValue(snap);
   if (migrated.char && snap.char && snap.char.name != null) migrated.char.name = snap.char.name;
   if (Array.isArray(migrated.log)) migrated.log = scrubLogEntries(migrated.log);
-  return cleanLegacyWorldArtifacts(migrateOcContent(backfillQuestEvidence(realignQuestStages(migrated))));
+  return migrateSuTangRework(cleanLegacyWorldArtifacts(migrateOcContent(backfillQuestEvidence(realignQuestStages(migrated)))));
 }
 
 // 跑腿化补证迁移（幂等）：新版给任务段加了 requiresItems/deliver 实物闸，
