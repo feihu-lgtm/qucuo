@@ -146,13 +146,23 @@
    ]
   },
   {
-   "key": "features",
-   "file": "features.webp",
+   "key": "featuresRest",
+   "file": "featuresRest.webp",
    "box": [
-    468,
+    475,
     356,
     677,
     496
+   ]
+  },
+  {
+   "key": "featuresEyes",
+   "file": "featuresEyes.webp",
+   "box": [
+    468,
+    379,
+    674,
+    437
    ]
   },
   {

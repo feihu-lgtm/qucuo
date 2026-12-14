@@ -6,6 +6,11 @@
 //   · 竖起的前臂锁在袖子里与袖子同动；点肉垫只让手腕红绑带以上的手以腕线为轴向上弹，腕线本身不动，接口不开缝；
 //   · 猫耳排在头顶发与刘海下面（发丝盖住耳根），转轴取耳朵冒出头发处；压耳是竖耳与手绘飞机耳交叉淡入；
 //   · 爪子缩下时换上「平放前臂」与「放手袖子」，竖起时盖上「抬手袖子」；心心眼时左手从屋脊抬到胸口。
+// 局部形变（不拆层、不留洞）：只在小区域里把贴图切成小块或细条按位移场重画，区域外照原样画，位移在区域边缘归零，所以与周围图层无缝：
+//   · 胸口软体：两团各一组弹簧，位移场在两团椭圆内，抹胸上沿以上的肌肤与抹胸一起颤，椭圆外纹丝不动；
+//   · 垂过屋脊的发丝随风摆：只摆屋脊以下那一截，越往下摆得越开，屋脊上沿处位移为零；
+//   · 嘟嘴时两颊外鼓：表情贴片按行横向撑开，越近腮部撑得越多；
+//   · 眨眼先压眼睑：五官拆成眉鼻口与两只眼两层，只把眼睛层按行向下眼睑线压扁（露出下面干净的眼皮），眉毛不动，压到一半再淡入闭眼贴片。
 
 export const MAOER_ANCHORS = Object.freeze({
   head: [514, 590], earL: [453, 213], earR: [716, 236], earBell: [715, 215],
@@ -77,7 +82,8 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
     earBell: new Spring(40, 2.2), eaveBell: new Spring(18, 0.9), ribbon: new Spring(30, 3),
     tailSwing: new Spring(40, 4), tailPop: new Spring(160, 18, 1), tailBell: new Spring(50, 2.5),
     pawPop: new Spring(220, 20, 1), pawSquish: new Spring(260, 14), motPop: new Spring(160, 16, 1),
-    motTumble: new Spring(70, 9), jiggle: new Spring(320, 7),
+    motTumble: new Spring(70, 9), puff: new Spring(140, 16),
+    bust: [new Spring(150, 5.5), new Spring(190, 5.2), new Spring(140, 6), new Spring(175, 5.6)], // 左 x、左 y、右 x、右 y，右侧略慢
     face: null, faceA: 0, faceUntil: 0, blinkAt: 2.2, blinkT: -1, heartA: 0,
     tailSlot: 0, tailPuffUntil: 0, grabUntil: 0, chestHits: [], earClickAt: -9, flatUntil: 0,
     moles: {
@@ -89,7 +95,7 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
     got: new Set(), fishes: [], purr: false,
   };
   const springs = [S.head, S.earL, S.earR, S.flat, S.earBell, S.eaveBell, S.ribbon, S.tailSwing, S.tailPop, S.tailBell,
-    S.pawPop, S.pawSquish, S.motPop, S.motTumble, S.jiggle];
+    S.pawPop, S.pawSquish, S.motPop, S.motTumble, S.puff, ...S.bust];
 
   function setFace(name, dur) {
     const key = face(name); if (!key) return;
@@ -128,13 +134,14 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
   const pawM = () => tr(I(), 0, S.breath + (1 - clamp(S.pawPop.x, -0.2, 1.3)) * 520);
   const pawHandM = () => { const g = Math.max(0, S.pawSquish.x); return tr(sc(tr(pawM(), 0, MAOER_WRIST_Y), 1, 1 + g), 0, -MAOER_WRIST_Y); };
   const motM = () => rotAbout(tr(I(), 0, (1 - clamp(S.motPop.x, -0.2, 1.3)) * 175), S.motTumble.x, A.motuan);
-  const torsoM = () => { const c = [592, 720]; return tr(sc(tr(tr(I(), 0, S.breath), c[0], c[1]), 1, 1 + S.jiggle.x), -c[0], -c[1]); };
+  const torsoM = bodyM;
+  const kickBust = (ly, ry, lx = 0, rx = 0) => { S.bust[1].kick(ly); S.bust[3].kick(ry); S.bust[0].kick(lx); S.bust[2].kick(rx); };
   const LAYER_M = {
     tail: tailM, tailpuff: tailM, tailbow: tailM, tailbell: () => rotAbout(tailM(), S.tailBell.x, A.tailBell),
     backhair: bodyM, hairbun: headM, ribbon: () => rotAbout(headM(), S.ribbon.x, A.ribbon),
     torso: torsoM, chestHand: torsoM, sleeves: bodyM, locks: bodyM, armsleeve: bodyM, armsleeveUp: bodyM,
     handL: bodyM, frontspill: bodyM, armrest: bodyM,
-    faceskin: headM, features: headM, haircap: headM, bangs: headM, hairpin: headM,
+    faceskin: headM, featuresRest: headM, featuresEyes: headM, haircap: headM, bangs: headM, hairpin: headM,
     earL: () => earM("L"), earR: () => earM("R"),
     earLflat: () => rotAbout(headM(), -10 * (1 - clamp(S.flat.x, 0, 1)), A.earL),
     earRflat: () => rotAbout(headM(), 10 * (1 - clamp(S.flat.x, 0, 1)), A.earR),
@@ -177,6 +184,11 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
     S.pawPop.t = S.moles.paw.up || S.t < S.grabUntil ? 1 : 0;
     S.motPop.t = S.moles.motuan.up ? 1 : 0;
     S.flat.t = S.t < S.flatUntil ? 1 : 0;
+    S.puff.t = faceOn("pout") ? 1 : 0;
+    // 每次吸气起头，胸口轻轻一颠
+    const br = Math.sin(S.t * 1.6);
+    if (!reduced && S.lastBreath < 0 && br >= 0) kickBust(-14, -12);
+    S.lastBreath = br;
     if (!reduced && random() < h * 0.25) (random() < 0.5 ? S.earL : S.earR).kick(rnd(-60, 60));
     if (!reduced && random() < h * 0.12) S.eaveBell.kick(rnd(-6, 6));
     for (const sp of springs) sp.step(h);
@@ -202,6 +214,30 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
       }
     }
   }
+
+  // ---------- 局部形变的位移场（画布坐标） ----------
+  const BUST = [{ c: [497, 668], r: [78, 62] }, { c: [612, 663], r: [80, 62] }];
+  const BUST_REGION = [410, 590, 700, 760];
+  const bustField = (x, y) => {
+    let dx = 0, dy = 0;
+    BUST.forEach((b, i) => {
+      const u = (x - b.c[0]) / b.r[0], v = (y - b.c[1]) / b.r[1], q = 1 - (u * u + v * v);
+      if (q <= 0) return;
+      const w = q * q;
+      dx += S.bust[i * 2].x * w; dy += S.bust[i * 2 + 1].x * w;
+    });
+    return [dx, dy];
+  };
+  const bustMoving = () => S.bust.some((sp) => Math.abs(sp.x) > 0.06);
+  // 垂过屋脊的发丝：屋脊上沿（约 792）以下才摆，到 970 摆幅最大
+  const hairDx = (y) => {
+    const w = clamp((y - 792) / 178, 0, 1), e = w * w * (3 - 2 * w);
+    return e * (2.6 * Math.sin(S.t * 1.25 + y * 0.013) + 1.1 * Math.sin(S.t * 0.62 + y * 0.031));
+  };
+  // 两只眼：x 范围、上缘、下眼睑线
+  const EYES = [{ x0: 464, x1: 560, top: 375, lo: 421 }, { x0: 596, x1: 678, top: 391, lo: 434 }];
+  // 嘟嘴鼓腮：脸中线与腮部行段
+  const CHEEK = { cx: 575, y0: 430, y1: 560, peak: 505 };
 
   // ---------- 绘制 ----------
   function draw(ctx, view) {
@@ -230,6 +266,62 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
       ctx.drawImage(img, b[0], b[1]); ctx.restore();
       lastM[key] = base;
     };
+    const setM = (m) => { const t = mul(view, m); ctx.setTransform(t[0], t[1], t[2], t[3], t[4], t[5]); };
+    // 区域外照原样画：整图减去若干矩形（evenodd 裁切）
+    // 裁掉的洞比形变区小 2px：洞边的抗锯齿细线落在形变区里，被上面重画的块盖住；区域边缘位移为零，两遍画的像素一致，不出重影
+    const drawOutside = (img, b, rects) => {
+      ctx.save(); ctx.beginPath(); ctx.rect(b[0] - 2, b[1] - 2, b[2] - b[0] + 4, b[3] - b[1] + 4);
+      for (const r of rects) ctx.rect(r[0] + 2, r[1] + 2, r[2] - r[0] - 4, r[3] - r[1] - 4);
+      ctx.clip("evenodd"); ctx.drawImage(img, b[0], b[1]); ctx.restore();
+    };
+    // 小块按二维位移场重画（块与块各多画 1px，免得露缝）
+    function warpTiles(key, m, a, R, cell, field) {
+      const img = images[key], b = box[key]; if (!img || !b || a <= 0.003) return;
+      setM(m); ctx.globalAlpha = a; lastM[key] = m;
+      const r = [Math.max(R[0], b[0]), Math.max(R[1], b[1]), Math.min(R[2], b[2]), Math.min(R[3], b[3])];
+      drawOutside(img, b, [r]);
+      // 每块的四条边按边中点取位移，左右相邻块共用竖边、上下相邻块共用横边，拼起来严丝合缝；再各外扩 0.5px 盖住抗锯齿缝
+      for (let y = r[1]; y < r[3]; y += cell) for (let x = r[0]; x < r[2]; x += cell) {
+        const w = Math.min(cell, r[2] - x), h = Math.min(cell, r[3] - y), cx = x + w / 2, cy = y + h / 2;
+        const xl = x + field(x, cy)[0], xr = x + w + field(x + w, cy)[0], yt = y + field(cx, y)[1], yb = y + h + field(cx, y + h)[1];
+        ctx.drawImage(img, x - b[0], y - b[1], w, h, xl - 0.5, yt - 0.5, xr - xl + 1, yb - yt + 1);
+      }
+    }
+    // 细条按行横移（发丝摆动）
+    function warpRows(key, m, a, y0, y1, step, dxOf) {
+      const img = images[key], b = box[key]; if (!img || !b || a <= 0.003) return;
+      setM(m); ctx.globalAlpha = a; lastM[key] = m;
+      const r0 = Math.max(y0, b[1]), r1 = Math.min(y1, b[3]), w = b[2] - b[0];
+      drawOutside(img, b, [[b[0], r0, b[2], r1]]);
+      for (let y = r0; y < r1; y += step) {
+        const h = Math.min(step + 1, r1 - y);
+        ctx.drawImage(img, 0, y - b[1], w, h, b[0] + dxOf(y + step / 2), y, w, h);
+      }
+    }
+    // 两只眼按行向下眼睑线压扁：p=0 原样，p→1 全压到眼睑线
+    function squashEyes(m, p) {
+      const img = images.featuresEyes, b = box.featuresEyes; if (!img || !b) return;
+      setM(m); ctx.globalAlpha = 1; lastM.featuresEyes = m;
+      const rects = EYES.map((e) => [e.x0, e.top, e.x1, e.lo]);
+      drawOutside(img, b, rects);
+      const map = (e, y) => e.lo - (e.lo - y) * (1 - p);
+      for (const e of EYES) for (let y = e.top; y < e.lo; y += 2) {
+        const d0 = map(e, y), d1 = map(e, Math.min(y + 2, e.lo));
+        ctx.drawImage(img, e.x0 - b[0], y - b[1], e.x1 - e.x0, Math.min(2, e.lo - y), e.x0, d0, e.x1 - e.x0, Math.max(0.4, d1 - d0 + 0.5));
+      }
+    }
+    // 表情贴片按行横向撑开（嘟嘴鼓腮），腮部行撑得最多、上下两端归零
+    function puffCheeks(key, m, a, k) {
+      const img = images[key], b = box[key]; if (!img || !b) return;
+      setM(m); ctx.globalAlpha = a; lastM[key] = m;
+      const c = CHEEK, r0 = Math.max(c.y0, b[1]), r1 = Math.min(c.y1, b[3]), w = b[2] - b[0];
+      drawOutside(img, b, [[b[0], r0, b[2], r1]]);
+      for (let y = r0; y < r1; y += 3) {
+        const t = y < c.peak ? (y - c.y0) / (c.peak - c.y0) : (c.y1 - y) / (c.y1 - c.peak), s1 = 1 + k * Math.sin(Math.PI / 2 * clamp(t, 0, 1));
+        const h = Math.min(4, r1 - y);
+        ctx.drawImage(img, 0, y - b[1], w, h, c.cx + (b[0] - c.cx) * s1, y, w * s1, h);
+      }
+    }
     ctx.save();
     put("bg", I(), 1);
     const puff = S.t < S.tailPuffUntil, fist = S.t < S.grabUntil;
@@ -238,11 +330,18 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
       if ((k === "tail" && puff) || (k === "tailpuff" && !puff) || (k === "paw" && fist) || (k === "fist" && !fist)) continue;
       if (k === "paw" || k === "fist") { drawPaw(k, layerAlpha(k)); continue; }
       const m = matrixOf(k);
-      put(k, m, layerAlpha(k));
-      if (k === "features") {
-        if (S.faceA > 0 && S.face) put(S.face, m, S.faceA);
+      if (k === "torso" && bustMoving()) warpTiles(k, m, layerAlpha(k), BUST_REGION, 8, bustField);
+      else if (k === "frontspill" && !reduced) warpRows(k, m, layerAlpha(k), 792, 975, 3, hairDx);
+      else if (k === "featuresEyes" && S.blinkT >= 0 && !(S.faceA > 0.5)) squashEyes(m, 0.55 * blinkCurve(S.blinkT));
+      else put(k, m, layerAlpha(k));
+      if (k === "featuresEyes") {
+        if (S.faceA > 0 && S.face) {
+          if (S.face === face("pout") && S.puff.x > 0.02) puffCheeks(S.face, m, S.faceA, 0.045 * S.puff.x);
+          else put(S.face, m, S.faceA);
+        }
         const bk = face("blink");
-        if (bk && S.blinkT >= 0 && !(S.faceA > 0.5)) put(bk, m, blinkCurve(S.blinkT));
+        // 眼睑先压到一半，闭眼贴片才淡入
+        if (bk && S.blinkT >= 0 && !(S.faceA > 0.5)) put(bk, m, clamp((blinkCurve(S.blinkT) - 0.45) / 0.45, 0, 1));
       }
     }
     const fish = images.fish;
@@ -295,7 +394,8 @@ export function createMaoerRoofScene({ manifest, images, alphaMaps = {}, random 
     }
     const dx = (x - A.chest[0]) / 170, dy = (y - A.chest[1]) / 95;
     if (dx * dx + dy * dy < 1 && hitLayer("torso", x, y)) {
-      S.jiggle.kick(0.22); setFace("pout", 1.4); S.flatUntil = S.t + 1.2; collect("chest");
+      const side = x < A.chest[0] ? -1 : 1;
+      kickBust(side < 0 ? 130 : 95, side < 0 ? 95 : 130, -18 * side, 18 * side); setFace("pout", 1.4); S.flatUntil = S.t + 1.2; collect("chest");
       S.chestHits = S.chestHits.filter((t) => S.t - t < 1.4); S.chestHits.push(S.t);
       if (S.chestHits.length >= 3) { // 擒拿：连戳三下，爪子竖起握拳一扣
         S.chestHits = []; S.grabUntil = S.t + 1.0; S.moles.paw.up = true; S.moles.paw.next = 2.2;

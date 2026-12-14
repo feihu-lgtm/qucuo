@@ -67,7 +67,7 @@ describe("猫儿姑娘屋檐：点按反应", () => {
     const [px] = center("paw");
     expect(s.down(px, MAOER_WRIST_Y - 80)).toBe("pad");
     run(s, 0.03);
-    expect(drawn(s).filter((c) => c === "clip")).toHaveLength(2);
+    expect(drawn(s).filter((c) => c.startsWith("paw@"))).toHaveLength(2);
   });
 
   it("爪子缩下去时换成平放的前臂，抬手袖子淡出", () => {
@@ -120,5 +120,40 @@ describe("猫儿姑娘屋檐：点按反应", () => {
       expect(f.y).toBeGreaterThan(700);
       expect(f.y).toBeLessThanOrEqual(1000);
     }
+  });
+});
+
+describe("猫儿姑娘屋檐：局部形变", () => {
+  const count = (calls, key) => calls.filter((c) => c.startsWith(`${key}@`)).length;
+
+  it("戳胸口后躯干在两团椭圆里按小块重画，静下来后回到整张一画", () => {
+    const s = make();
+    run(s, 0.5);
+    expect(count(drawn(s), "torso")).toBe(1);
+    s.down(520, 690);
+    run(s, 0.08);
+    expect(count(drawn(s), "torso")).toBeGreaterThan(100);
+    run(s, 6);
+    expect(count(drawn(s), "torso")).toBe(1);
+  });
+
+  it("眨眼时只压眼睛层（逐行重画），眉鼻口层照常一画", () => {
+    const s = make();
+    s.state.blinkAt = 1e9;
+    run(s, 0.2);
+    s.state.blinkT = 0;
+    run(s, 0.06);
+    const calls = drawn(s);
+    expect(count(calls, "featuresEyes")).toBeGreaterThan(20);
+    expect(count(calls, "featuresRest")).toBe(1);
+  });
+
+  it("垂过屋脊的发丝逐行横摆；嘟嘴时表情贴片按行撑开两颊", () => {
+    const s = make();
+    run(s, 1);
+    expect(count(drawn(s), "frontspill")).toBeGreaterThan(30);
+    s.setFace("pout", 1.4);
+    run(s, 0.4);
+    expect(count(drawn(s), "face_pout")).toBeGreaterThan(20);
   });
 });
