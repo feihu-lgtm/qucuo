@@ -52,20 +52,20 @@ const RIGHT_ROWS = [
   ["羁绊 · 江湖", "同伴与旁白；各人好感与江湖见闻。"],
 ];
 
-function Rows({ rows, className = "" }) {
+function GuideRows({ rows }) {
   return (
-    <dl className={`tut-rows ${className}`}>
-      {rows.map(([term, text]) => (
-        <div className="tut-row" key={term}>
-          <dt>{term}</dt>
-          <dd>{text}</dd>
+    <dl className="tut-rows">
+      {rows.map((row) => (
+        <div className="tut-row" key={row[0]}>
+          <dt>{row[0]}</dt>
+          <dd>{row[1]}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-function Card({ place, title, children, className = "" }) {
+function GuideCard({ place, title, children, className = "" }) {
   return (
     <section className={`tut-card ${className}`}>
       <header className="tut-card-head">
@@ -85,16 +85,16 @@ function DesktopGuide({ onClose }) {
         <p className="tut-sub">一个框说话做事，三栏各管一摊。点任意处收起，顶栏的「教程」可以再打开。</p>
       </header>
       <div className="tut-columns">
-        <Card place="左栏" title="此地 · 人物"><Rows rows={LEFT_ROWS} /></Card>
-        <Card place="中栏" title="正文与页签" className="tut-card-center"><Rows rows={CENTER_ROWS} /></Card>
-        <Card place="右栏" title="侠客"><Rows rows={RIGHT_ROWS} /></Card>
+        <GuideCard place="左栏" title="此地 · 人物"><GuideRows rows={LEFT_ROWS} /></GuideCard>
+        <GuideCard place="中栏" title="正文与页签" className="tut-card-center"><GuideRows rows={CENTER_ROWS} /></GuideCard>
+        <GuideCard place="右栏" title="侠客"><GuideRows rows={RIGHT_ROWS} /></GuideCard>
       </div>
       <div className="tut-bottom">
-        <Card place="输入框上方" title="此刻能做的事" className="tut-card-dock"><Rows rows={DOCK_ROWS} /></Card>
-        <Card place="输入框" title="说话做事都在这一个框里" className="tut-card-input">
-          <Rows rows={inputRows(false)} />
+        <GuideCard place="输入框上方" title="此刻能做的事" className="tut-card-dock"><GuideRows rows={DOCK_ROWS} /></GuideCard>
+        <GuideCard place="输入框" title="说话做事都在这一个框里" className="tut-card-input">
+          <GuideRows rows={inputRows(false)} />
           <p className="tut-foot">敲 <Kbd>help</Kbd> 随时看简要指令。顶栏右侧一排图标依次是图鉴、日志、存档、设置、主菜单、日夜、全屏、音乐、教程与上报问题。</p>
-        </Card>
+        </GuideCard>
       </div>
     </div>
   );
@@ -111,23 +111,23 @@ function MobileGuide({ onClose }) {
         <button type="button" className="tut-close" onClick={onClose}>知道了</button>
       </header>
       <div className="tut-stack">
-        <Card place="最底下" title="说话做事都在这一个框里" className="tut-card-input">
-          <Rows rows={inputRows(true)} />
-        </Card>
-        <Card place="输入框上方" title="此刻能做的事"><Rows rows={DOCK_ROWS} /></Card>
-        <Card place="底部" title="左 · 中 · 右 三栏">
+        <GuideCard place="最底下" title="说话做事都在这一个框里" className="tut-card-input">
+          <GuideRows rows={inputRows(true)} />
+        </GuideCard>
+        <GuideCard place="输入框上方" title="此刻能做的事"><GuideRows rows={DOCK_ROWS} /></GuideCard>
+        <GuideCard place="底部" title="左 · 中 · 右 三栏">
           <p className="tut-text">屏幕最底下一条「左 · 中 · 右」切换三栏；右栏数字是第几面，顶上页签点选，也可左右滑。哪一栏有新动静，按钮角上会亮一粒红点。</p>
-        </Card>
-        <Card place="左栏" title="此地 · 人物"><Rows rows={LEFT_ROWS} /></Card>
-        <Card place="中栏" title="正文与页签"><Rows rows={CENTER_ROWS} /></Card>
-        <Card place="右栏" title="侠客"><Rows rows={RIGHT_ROWS} /></Card>
-        <Card place="左上角 ☰" title="菜单">
+        </GuideCard>
+        <GuideCard place="左栏" title="此地 · 人物"><GuideRows rows={LEFT_ROWS} /></GuideCard>
+        <GuideCard place="中栏" title="正文与页签"><GuideRows rows={CENTER_ROWS} /></GuideCard>
+        <GuideCard place="右栏" title="侠客"><GuideRows rows={RIGHT_ROWS} /></GuideCard>
+        <GuideCard place="左上角 ☰" title="菜单">
           <p className="tut-text">存档、设置、图鉴、日志、主菜单、日夜、音乐、上报问题，以及这份导览，都收在左上角的 ☰ 里。右上角那粒小灯是本回合的进度，点开看全流程日志。敲 <Kbd>help</Kbd> 随时看简要指令。</p>
-        </Card>
-        <Card place="iPhone" title="嫌 Safari 的地址栏和工具条占地方" className="tut-card-tip">
+        </GuideCard>
+        <GuideCard place="iPhone" title="嫌 Safari 的地址栏和工具条占地方" className="tut-card-tip">
           <p className="tut-text">点 Safari 的分享 → 添加到主屏幕，从主屏幕图标打开就没有地址栏和底部工具条，整屏都给游戏。</p>
           <p className="tut-text tut-warn">主屏幕版和 Safari 的存档不相通。搬过去之前，先在 设置 → 存档管理 里导出存档文件，到主屏幕版再导入；或者打开云端备份。</p>
-        </Card>
+        </GuideCard>
         <button type="button" className="tut-close tut-close-end" onClick={onClose}>知道了，开始玩</button>
       </div>
     </div>

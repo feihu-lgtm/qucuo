@@ -1391,13 +1391,7 @@ html[data-keyboard-open] .mobile-tab-bar {
    三、中栏底部各条统一成一套：任务提示改为横向滑动的卡片，推进、地上两行不折行、
        放不下就横滑；输入栏、打坐托盘、栏目条同一族线描。 */
 @media (max-width: 767px) {
-  :root {
-    --m-head-h: 44px;
-    --m-head-l: 46px;
-    --m-head-r: 42px;
-  }
-
-  /* 一、顶栏合一 */
+  /* 一、顶栏合一（行高与两端让位宽见 tokens.css 的 --m-head-*） */
   .game-layout { position: relative; }
   .game-layout::before {
     content: "";
