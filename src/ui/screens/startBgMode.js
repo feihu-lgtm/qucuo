@@ -6,7 +6,7 @@
 //   · duoduoRain：雨中朵朵（静态底图 start-rig-duoduo-rain/duoduo-rain-fallback.webp，上面叠 DuoduoRainLiveStage 动态层）
 //   · sutang：苏唐·半身观剑黑肚子定妆（默认/非色版，start-cg/sutang-black.jpg）
 //   · sutangSensual：苏唐·半身观剑饕餮张口甲露腹色版（start-cg/sutang-sensual.png，不入开局随机首屏）
-//   · meiduo：梅朵·高原暮风定妆（start-cg/meiduo-dusk.jpg）
+//   · meiduo：梅朵·高原暮风定妆（静态底图 start-cg/meiduo-dusk.jpg，上叠 MeiduoDuskLiveStage 动态层）
 // 每次打开游戏（整页加载）由 main.jsx 调 randomizeStartBgModeOnLaunch 只在「非色」开局 CG 里随机挑一张写进存档，
 // 确保默认首屏绝不直接暴露色版；同一次访问里固定不变，「切换」按钮仍可手动按顺序轮换到全部已开放 CG。
 // 存 localStorage `qucuo.startBgMode`，沿用旧键与旧值：不认识的值一律退回默认。
