@@ -40,6 +40,10 @@
   --mobile-viewport-height: 100dvh;
   --mobile-viewport-offset: 0px;
   --mobile-keyboard-height: 0px;
+  /* 手机顶栏合一（mobile.css）：页签行高，左端让给 ☰、右端让给状态灯的宽度 */
+  --m-head-h: 44px;
+  --m-head-l: 46px;
+  --m-head-r: 42px;
   /* 夜色精修色板（设计稿 §二）：夜 #0c0b09 / 栏 #13120f / 实线 #3a362e / 正文 #ece6d6 / 标签 #8c8573；
      朱红只给主行动、当前所在、未读；青绿=增益与任务，金=人名银两贵重物，石青=说明。 */
   --bg: #0c0b09;

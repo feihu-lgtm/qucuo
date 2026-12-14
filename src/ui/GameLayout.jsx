@@ -4,6 +4,7 @@ import { LeftPanel, CenterPanel, RightPanel, MobileTabBar, usePanelFaces } from 
 import NoticeToast from "./components/NoticeToast.jsx";
 import { isMobileKeyboardOpen } from "../utils/mobileKeyboard.js";
 import { didOpenCenterContent } from "../utils/mobileColumn.js";
+import { isStandaloneDisplay, subscribeStandaloneDisplay } from "../utils/viewport.js";
 import { OVERLAY, useOverlay } from "../store/uiStore.js";
 import { gameActions, useGameStore } from "../store/gameStore.js";
 import { useSessionUi, setInteractMode, setMobileColumn } from "../store/sessionUiStore.js";
@@ -92,6 +93,17 @@ export default function GameLayout({ layout }) {
     }
     previous.visible = visible;
   }, [isMobile, mobileColumn, log, logEnd]);
+
+  // 添加到主屏幕（独立窗口）时底下没有浏览器工具条，mobile.css 据此给横条留一小截；Safari 标签页里不留。
+  useEffect(() => {
+    const sync = (on) => document.documentElement.toggleAttribute("data-standalone", Boolean(on));
+    sync(isStandaloneDisplay());
+    const unsubscribe = subscribeStandaloneDisplay(sync);
+    return () => {
+      unsubscribe();
+      document.documentElement.removeAttribute("data-standalone");
+    };
+  }, []);
 
   useEffect(() => {
     const viewport = window.visualViewport;

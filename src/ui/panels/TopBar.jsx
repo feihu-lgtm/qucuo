@@ -4,7 +4,7 @@ import { openLetters } from "../../store/sessionUiStore.js";
 // 从 MudRPG.jsx 抽出。两部分内容：
 //   1. 顶栏本体：教程/图鉴、上报bug、
 //      主菜单/存档/设置/日夜切换，以及右端的自动存档状态指示。
-//      桌面端常显；手机端收成一个「☰ 菜单」，点开才换行铺开全部入口。
+//      桌面端常显；手机端收成一枚「☰」，浮在各栏页签行左端，点开在下面铺开全部入口。
 //   2. 头像选择弹层（showAvatarPicker）：8 张预制立绘 + 上传自定义 + 恢复默认。
 //      跟顶栏放一起是因为它只由顶栏右侧的头像入口触发，别处不用。
 //
@@ -201,7 +201,7 @@ export default function TopBar({
         {/* 手机端：顶栏收成一个☰按钮，点开才展开全部功能入口 */}
         {isMobile && (
           <>
-            <Button variant="chrome" active={mobileTopMenu} className="mobile-touch-target mobile-menu-toggle" onClick={() => setMobileTopMenu(v => !v)}>☰ 菜单</Button>
+            <Button variant="chrome" active={mobileTopMenu} className="mobile-touch-target mobile-menu-toggle" aria-label="菜单" title="菜单" onClick={() => setMobileTopMenu(v => !v)}>☰</Button>
             <span className="topbar-spacer" />
             {!mobileTopMenu && turnControls && <><TurnControls {...turnControls} /><TurnStatusPill theme={THEME_VARS} mobile /></>}
             {mobileTopMenu && <span className="mobile-touch-target topbar-mobile-collapse" onClick={() => setMobileTopMenu(false)}>收起 ✕</span>}

@@ -91,7 +91,7 @@ export default async function mobileStartSettings({ page, game }) {
   await page.locator(".game-input").waitFor({ state: "visible" });
   assert.equal((await game.state(page)).room, "鱼定村");
 
-  await page.getByText("☰ 菜单", { exact: true }).click();
+  await page.getByRole("button", { name: "菜单", exact: true }).click();
   await page.getByText("设置", { exact: true }).click();
   await page.getByText("× 关闭", { exact: true }).click();
   await page.locator(".game-input").waitFor({ state: "visible" });
@@ -99,7 +99,7 @@ export default async function mobileStartSettings({ page, game }) {
 
   const topMenu = page.locator(".mobile-top-menu");
   if (await topMenu.isVisible()) {
-    await page.getByText("☰ 菜单", { exact: true }).click();
+    await page.getByRole("button", { name: "菜单", exact: true }).click();
     await topMenu.waitFor({ state: "hidden" });
   }
   const narrative = page.getByTestId("narrative-log");
@@ -120,7 +120,7 @@ export default async function mobileStartSettings({ page, game }) {
   await capture(page, "left-map.png");
 
   await tabs.getByRole("button", { name: /^中/ }).click();
-  if (!(await topMenu.isVisible())) await page.getByText("☰ 菜单", { exact: true }).click();
+  if (!(await topMenu.isVisible())) await page.getByRole("button", { name: "菜单", exact: true }).click();
   await topMenu.waitFor({ state: "visible" });
   await topMenu.getByText("设置", { exact: true }).click();
   await page.getByText("🎚 其他", { exact: true }).click();
@@ -134,7 +134,7 @@ export default async function mobileStartSettings({ page, game }) {
   await page.getByText("× 关闭", { exact: true }).click();
   await page.locator(".game-input").waitFor({ state: "visible" });
   if (await topMenu.isVisible()) {
-    await page.getByText("☰ 菜单", { exact: true }).click();
+    await page.getByRole("button", { name: "菜单", exact: true }).click();
     await topMenu.waitFor({ state: "hidden" });
   }
   await capture(page, "center-song.png");
@@ -146,7 +146,7 @@ export default async function mobileStartSettings({ page, game }) {
   if (await page.getByText("开始游戏", { exact: true }).isVisible()) {
     await page.getByText("设置", { exact: true }).click();
   } else {
-    if (!(await topMenu.isVisible())) await page.getByText("☰ 菜单", { exact: true }).click();
+    if (!(await topMenu.isVisible())) await page.getByRole("button", { name: "菜单", exact: true }).click();
     await topMenu.waitFor({ state: "visible" });
     await topMenu.getByText("设置", { exact: true }).click();
   }

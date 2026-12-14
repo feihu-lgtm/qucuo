@@ -1,0 +1,146 @@
+/* 新手导览（TutorialOverlay）。电脑版：遮罩盖在真界面上，说明卡按三栏位置贴住；
+   手机版的版式只在 mobile.css 里改（手机样式只许一份）。整屏定位与层级在 tokens.css 的 .tutorial-overlay。 */
+.tutorial-overlay.tut-desktop,
+.tutorial-overlay.tut-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  padding: 18px 14px 18px;
+  background: rgba(8, 7, 5, 0.8);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+.tut-desktop { cursor: pointer; overflow-y: auto; }
+
+.tut-head { text-align: center; }
+.tut-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-weight: normal;
+  letter-spacing: 8px;
+}
+.tut-sub {
+  margin: 6px 0 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  letter-spacing: 1px;
+}
+
+/* 三栏说明卡：宽度比与真界面左 25、中 55、右 30 对齐 */
+.tut-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 25fr 55fr 30fr;
+  gap: 14px;
+  align-items: start;
+}
+.tut-columns > .tut-card-center { justify-self: center; width: min(100%, 460px); margin-top: 40px; }
+.tut-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 14px;
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  align-items: end;
+}
+
+.tut-card {
+  box-sizing: border-box;
+  padding: 12px 16px 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--gold);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.tut-card-input { border-top-color: var(--accent); }
+.tut-card-tip { border-top-color: var(--info); }
+.tut-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+.tut-card-place {
+  flex-shrink: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  letter-spacing: 1px;
+}
+.tut-card-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: normal;
+  letter-spacing: 2px;
+}
+
+.tut-rows { margin: 0; display: grid; gap: 7px; }
+.tut-row {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+.tut-row > dt {
+  color: var(--warn);
+  font-size: var(--fs-md);
+  letter-spacing: 1px;
+}
+.tut-card-input .tut-row > dt { color: var(--accent); }
+.tut-row > dd {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+}
+.tut-row b { color: var(--text); font-weight: 600; }
+.tut-text {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+}
+.tut-text + .tut-text { margin-top: 6px; }
+.tut-warn { color: var(--warn); }
+.tut-foot {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+.tut-kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-item);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.tut-close {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  letter-spacing: 3px;
+  cursor: pointer;
+}
+.tut-close:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.tut-stack { display: none; }
