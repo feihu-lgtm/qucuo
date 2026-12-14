@@ -77,6 +77,7 @@ export function lookNpcInBackground(npc, extraReplies = [], {
   getState = () => gameStore.getState(), ask = askStoryteller, canAsk = hasApiKey,
   advanceTime = true, getApiCfg = () => sessionUiStore.getState().apiCfg,
   updateVarTree = gameActions.updateVarTree,
+  setChar = gameActions.setChar, setSkills = gameActions.setSkills,
 }) {
   const epoch = getGameEpoch();
   const isStale = () => isGameEpochStale(epoch);
@@ -107,13 +108,14 @@ export function lookNpcInBackground(npc, extraReplies = [], {
     { role: "assistant", content: card.map((row) => row.text.trim()).join("；"), kind: "look" },
   ]);
   noteAction?.("action");
-  // 端详练眼功（受每日上限）
-  const practiced = practiceResult(gameStore.getState(), "端详");
+  // 端详练眼功（受每日上限）。setter 在 gameActions 上，store 的状态对象上没有——
+  // 此前对 gameStore.getState() 调 setChar，练功一命中就抛 TypeError，后面的描写回填整个没跑。
+  const practiced = practiceResult(getState(), "端详");
   if (practiced) {
-    const g = gameStore.getState();
-    g.setChar(practiced.changes.char);
-    if (practiced.changes.varTree) updateVarTree(practiced.changes.varTree);
-    if (practiced.changes.skills) g.setSkills(practiced.changes.skills);
+    const { char: practicedChar, varTree: practicedTree, skills: practicedSkills } = practiced.changes;
+    if (practicedChar) setChar(practicedChar);
+    if (practicedTree) updateVarTree(practicedTree);
+    if (practicedSkills) setSkills(practicedSkills);
     if (practiced.logs.length) addLog(practiced.logs);
   }
   if (cachedText) return Promise.resolve(true);
