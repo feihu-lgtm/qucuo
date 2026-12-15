@@ -127,4 +127,38 @@ describe("Issue #3 状态/存档往返（本地操作 → 快照 → 读档一�
     freshGame({ innerRoomName: "溪边小屋" });
     expect(roundtrip().innerRoomName).toBe("溪边小屋");
   });
+
+  it("钱庄典当/寄存：pledgedItems 随快照往返保持一致", () => {
+    freshGame({ char: { ...PRESET.char, hp: [50, 100], money: 10 }, pledgedItems: [{ name: "祖传玉牌", price: 80 }] });
+    const snap = snapshotFromStore({});
+    expect(snap.pledgedItems).toEqual([{ name: "祖传玉牌", price: 80 }]);
+    const restored = roundtrip();
+    expect(restored.pledgedItems).toEqual([{ name: "祖传玉牌", price: 80 }]);
+    expect(restored.deposit).toBe(0);
+    expect(restored.depositedAt).toBe(null);
+  });
+
+  it("旧档（缺新增字段）读档不炸，金钱/气血/装备等核心不变量保留", () => {
+    const legacySnap = {
+      version: 1, savedAt: 1,
+      preset: { id: PRESET.id, name: PRESET.name },
+      room: { name: PRESET.room.name, desc: PRESET.room.desc, exits: [...PRESET.room.exits], npcs: [], items: [] },
+      char: { ...PRESET.char, hp: [37, 88] },
+      dao: PRESET.dao, skills: [...PRESET.skills], inv: [{ name: "旧铁剑", category: "weapon", quality: "白" }],
+      log: [], convo: [], exp: 3, pot: 7, flags: [], mapData: {}, time: 19,
+    };
+    const restored = tryRestoreSnapshot([PRESET], legacySnap, { statsForQuality });
+    expect(restored).toBeTruthy();
+    const state = buildInitialGameState(restored, 1);
+    expect(state.char.hp).toEqual([37, 88]);
+    expect(state.time).toBe(19);
+    expect(state.inv.some((it) => it.name === "旧铁剑")).toBe(true);
+    expect(state.deposit).toBe(0);
+    expect(state.depositedAt).toBe(null);
+    expect(state.pledgedItems).toEqual([]);
+    expect(state.claimedMilestones instanceof Set).toBe(true);
+    expect(state.companionState).toBeTruthy();
+    expect(state.dungeonRun).toBe(null);
+    expect(state.varTree).toBeTruthy();
+  });
 });

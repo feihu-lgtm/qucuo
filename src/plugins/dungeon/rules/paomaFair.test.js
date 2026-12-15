@@ -152,9 +152,10 @@ describe("PAOMA-5a 玩家本人到场推进", () => {
   });
 
   it("仪程必须本人走到落点房才办得成；办成计入计量条且同一仪程不重复", () => {
-    const entered = fairEnter(undefined, { time: t(28, 2), roomName: AT, entrance: "participant" });
-    expect(fairRite(entered.paomaFestival, { time: t(28, 3), roomName: AT, riteId: "验马" }).refuse).toBe("得亲自到茶马大集去办。");
-    const at = walk(entered.paomaFestival, t(28, 3), FAIR_ZONES.teaHorse);
+    // 开集阶段共 24 时辰，入场后走到茶马大集最短路可达 23 步：从开集时辰起步才走得到。
+    const entered = fairEnter(undefined, { time: t(28, 0), roomName: AT, entrance: "participant" });
+    expect(fairRite(entered.paomaFestival, { time: t(28, 1), roomName: AT, riteId: "验马" }).refuse).toBe("得亲自到茶马大集去办。");
+    const at = walk(entered.paomaFestival, t(28, 0), FAIR_ZONES.teaHorse);
     const done = fairRite(at.pf, { time: at.time, roomName: AT, riteId: "验马" });
     expect(done).toMatchObject({ ok: true, hours: 1, meter: "秩序", delta: 4 });
     expect(fairOf(done.paomaFestival, 1).doneRites).toEqual(["验马"]);
@@ -190,8 +191,8 @@ describe("PAOMA-5a 玩家本人到场推进", () => {
   });
 
   it("裁决先把钟补到当下：已过开集的旧状态不能再按开集办仪程", () => {
-    const entered = fairEnter(undefined, { time: t(28, 2), roomName: AT, entrance: "participant" });
-    const at = walk(entered.paomaFestival, t(28, 3), FAIR_ZONES.teaHorse);
+    const entered = fairEnter(undefined, { time: t(28, 0), roomName: AT, entrance: "participant" });
+    const at = walk(entered.paomaFestival, t(28, 0), FAIR_ZONES.teaHorse);
     expect(fairRite(at.pf, { time: t(29, 1), roomName: AT, riteId: "验马" }).ok).toBe(false);
   });
 });
