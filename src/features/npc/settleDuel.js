@@ -28,6 +28,7 @@ import { lethalVerdict, recordLethalOutcome } from "../../domain/rules/combat/le
 import { isOutlawName } from "../../domain/data/livingWorld/outlawGroups.js";
 import { isBeast } from "../../domain/data/npc/beastNames.js";
 import { duelSpoilsAllowed } from "../../domain/rules/combat/duelSpoils.js";
+import { mergeSeenMoves, seenMovesFromLog } from "../../domain/rules/combat/seenMoves.js";
 import { duelLootProvenance } from "../../domain/rules/economy/itemProvenance.js";
 import { rollFakeDead, markNemesisStatus } from "../../domain/rules/nemesis/fakeDead.js";
 import { FESTIVAL_CONTESTS } from "../../domain/data/festival/festivalData.js";
@@ -132,6 +133,9 @@ export function settleNpcDuel(state, npc, {
   // 这两路在结算里才开奖，收成名册返回给 useDuel 喂交接白描，免得旁白漏报。
   const grantedLoot = [];
   const reportRounds = buildDuelReportRounds(battleLog);
+  // 识招：这场里对手用过的招记到各自名下，下次交手开场即可察看
+  const seenMoves = seenMovesFromLog(battleLog, npc.name);
+  if (seenMoves.size) addChange(changes, working, "varTree", (prev) => mergeSeenMoves(prev, seenMoves));
   // B16：普通切磋不夺物夺钱——预掷 loot 与随身物随机掉落都只发生在
   // 生死战/宿敌战/敌对战斗；guaranteedDrop 是剧情信物，不在此闸内。
   const spoilsOk = outcome === "win" && duelSpoilsAllowed(working, npc, { lethal }); // 只有赢家拿战利品

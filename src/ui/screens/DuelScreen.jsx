@@ -6,7 +6,7 @@
 // 结构：useDuelBattle 持有全部回合状态与结算处理，本组件只做调度+拼装；
 // 展示区块拆在 duel/ 目录（对峙条/操作区/战报流/察看弹层/血条气力/出招按钮）。
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useDuelBattle } from "./duel/useDuelBattle.js";
 import DuelTopBar from "./duel/DuelTopBar.jsx";
 import DuelOpPanel from "./duel/DuelOpPanel.jsx";
@@ -15,6 +15,7 @@ import { MoveInspect } from "./duel/MoveInspect.jsx";
 import { styles } from "./duel/duelShared.js";
 import { BreakthroughCutIn } from "./duel/Breakthrough.jsx";
 import { enterCombatUi } from "../../store/sessionUiStore.js";
+import PortraitZoom from "./duel/PortraitZoom.jsx";
 
 // TYPE_ICON / HpBar / EnergyDots / MoveButton / MoveInspect 同时导出给
 // TeamDuelScreen.jsx（2v2团战界面）复用——纯展示组件，不含任何1v1状态逻辑。
@@ -28,6 +29,7 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
   useEffect(() => enterCombatUi(), []);
   const b = useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, playerMoveset, playerSkills, onFinish, kind });
   const selecting = b.phase === "select";
+  const [zoom, setZoom] = useState(null);
 
   return (
     <div className="mobile-duel-root duel-solo-root" style={styles.overlay}>
@@ -41,6 +43,7 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
           heartFire={b.heartFire} npcOmen={b.npcOmen}
           playerFormName={b.pForm ? (b.pForm.form === "怒目" ? "金刚怒目" : "菩萨低眉") : null}
           npcFormName={b.nForm ? (b.nForm.form === "怒目" ? "金刚怒目" : "菩萨低眉") : null}
+          onZoom={setZoom}
         />
 
         {/* ── 上半：操作区 ── */}
@@ -63,6 +66,7 @@ export default function DuelScreen({ npc, playerChar, pendingCombatBuff, playerI
       </div>
 
       <BreakthroughCutIn cutIn={b.cutIn} onDone={b.clearCutIn} />
+      <PortraitZoom target={zoom} onClose={() => setZoom(null)} />
 
       {b.inspectMove && (
         <MoveInspect move={b.inspectMove} onClose={() => b.setInspectMove(null)} />
