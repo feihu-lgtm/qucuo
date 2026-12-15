@@ -110,11 +110,10 @@ export function ocSignatureMoves(adv) {
   }
   const explicit = adv?.name ? NPC_SIGNATURE_MOVES[adv.name] : null;
   if (explicit) {
-    const slotted = new Set(Object.values(sig).map((x) => x?.name));
-    const dropped = moves.some((m) => !slotted.has(m.name));
+    // 显式表全覆盖池内/驻场招名时（含显式回气四槽未丢招的镜像者，如苏酥），以显式表为准保留原型与权威描述
     const explicitNames = new Set(Object.values(explicit).filter((v) => v?.name).map((v) => v.name));
     const coversAll = moves.every((m) => explicitNames.has(m.name));
-    if (dropped && coversAll) return explicit;
+    if (coversAll) return explicit;
   }
   return sig;
 }

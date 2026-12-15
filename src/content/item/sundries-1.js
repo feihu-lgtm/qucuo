@@ -386,6 +386,7 @@ const items = {
 "前朝铜符腰牌": { name:"前朝铜符腰牌", category:"misc", quality:"绿", tags:["信物"], desc:"仿前朝王府仪仗制式铸的铜符腰牌，地宫里吃这碗饭的人认它。" },
 "千机竹符": { name:"千机竹符", category:"misc", quality:"绿", tags:["信物"], desc:"天机阁外围学徒通用的竹符，刻着半枚机括纹——阁里讨生活的散客认它作投名状。" },
 "老坑碎石样本": { name:"老坑碎石样本", category:"misc", quality:"绿", tags:["信物"], desc:"老坑矿脉表层的碎石样本，皮壳下的水头骗不了行家——下矿讨生活的散客拿它作见面礼。" },"大集状元红绸": { name:"大集状元红绸", category:"misc", quality:"蓝", tags:["信物","大集"], desc:"村口大集擂台头彩的红绸，铁臂王三亲手系的——他说明年还来摆擂，接过三拳的才是真正的状元。" },
+"温玉藏银后庭塞": { name: "温玉藏银后庭塞", category: "misc", quality: "紫", tags: ["私物", "日用"], desc: "打磨得极圆润温滑的羊脂玉塞，尾端嵌一朵缠枝藏银花托。平日藏在苏酥贴身暗袋或裙底私处，外人绝难窥见其中玄机。" },
 };
 
 export default { item: items, itemGroup: { SUNDRIES: Object.keys(items) } };

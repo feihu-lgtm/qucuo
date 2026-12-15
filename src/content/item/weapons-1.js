@@ -119,6 +119,7 @@ const items = {
 "血槽铁刀": { name:"血槽铁刀", category:"weapon", quality:"蓝", atkMul: 1.25, tags:["武器","血刀","天龙教"], effect:{ applyStatus: { name: "裂伤", chance: 0.3 } }, desc:"血刀部军械，刀背开一道深槽，槽里常年擦不干净的暗红。被它划开的伤口流血格外凶——磨刀坪的人说那槽不是放血的，是「存血的」。" },
 "玄铁重刀": { name:"玄铁重刀", category:"weapon", quality:"橙", atkMul: 1.45, sixDim:{ 体魄: 2 }, tags:["武器","玄铁","天龙教"], desc:"厉苍龙的佩刀，玄铁所铸，重得寻常人双手都抬不平。刀身无饰，只在刀根刻一个「岳」字——他说刀上刻龙太吵，刻个名字，死了好认尸。" },
 "陨铁血刃": { name:"陨铁血刃", category:"weapon", quality:"橙", atkMul: 1.5, tags:["武器","陨铁","血刀","天龙教"], effect:{ applyStatus: { name: "裂伤", chance: 0.4 } }, desc:"西域陨铁锻的长刀，刀身天成的水纹里掺着暗红。磨刀坪的老卒说那是陨铁里带的血色——不是染的，是铁自己长出来的。" },
+"金面苗家剑": { name: "金面苗家剑", category: "weapon", quality: "橙", atkMul: 1.55, sixDim: { 悟性: 1, 身法: 1 }, tags: ["武器", "长剑", "苗家剑"], desc: "苗婆婆传给苏酥的狭锋长剑，剑格镀金铸作古朴佛面纹，剑身韧而沉手。使起苗家剑法来刚柔并济，出鞘便带一股压人的锋寒。" },
 };
 
 export default { item: items, itemGroup: { WEAPONS: Object.keys(items) } };

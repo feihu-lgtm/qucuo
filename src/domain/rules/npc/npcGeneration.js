@@ -30,6 +30,17 @@ export { SKILL_EFFECT_KEYS, deriveMoveFromSkill, deriveMovesetFromSkills } from 
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
+const VALID_CARRY_SLOTS = new Set(["equipment", "bag", "mount"]);
+
+const pickCarryMeta = (src) => {
+  const out = {};
+  if (VALID_CARRY_SLOTS.has(src?.slot)) out.slot = src.slot;
+  if (Number.isFinite(src?.cherish) && src.cherish >= 0 && src.cherish <= 100) out.cherish = src.cherish;
+  if (typeof src?.sellable === "boolean") out.sellable = src.sellable;
+  if (Number.isFinite(src?.price) && src.price >= 0) out.price = src.price;
+  return out;
+};
+
 // 一次性完整初始化：给一个刚出现在场景里、还没有 moveset/carriedItems 字段的NPC
 // 补全这两块数据。已经有这两个字段的NPC（说明之前生成过）直接跳过，不重新随机，
 // 这是"固定不变"这条核心原则的落地保证。
@@ -64,6 +75,7 @@ export function ensureNpcCombatData(npc, options = {}) {
   } else if (Array.isArray(npc.carry)) {
     carriedItems = npc.carry.map((c, i) => ({
       ...makeGameItem({ name: c.name, category: c.category || ITEM_CATEGORY.MISC, quality: c.quality || "白" }),
+      ...pickCarryMeta(c),
       id: `${npc.id}_ci${i}`,
       stolen: false,
     }));
@@ -86,6 +98,7 @@ export function ensureNpcCombatData(npc, options = {}) {
             category: catEntry?.category || ITEM_CATEGORY.MISC,
             quality: catEntry?.quality || spec.quality || qualityFallback,
           }),
+          ...pickCarryMeta(spec),
           ...(spec.desc ? { desc: spec.desc } : {}),
           id: `${npc.id}_st${extra++}`,
           stolen: false,
