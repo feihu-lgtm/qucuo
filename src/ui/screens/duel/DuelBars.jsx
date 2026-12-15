@@ -1,23 +1,24 @@
 // 血条 + 气力圆点（纯展示组件，TeamDuelScreen.jsx 也经 DuelScreen 转发复用）。
+// 血条两层：实条即刻到位，残影慢半拍追上（动效与配色在 duelFx.css）。
 
 import React from "react";
+import "./duelFx.css";
 
-export function HpBar({ pct, color }) {
+export function HpBar({ pct, color, right = false }) {
+  const w = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`;
   return (
-    <div style={{ width: "100%", height: 8, background: "rgba(0,0,0,0.3)", borderRadius: 0, overflow: "hidden" }}>
-      <div style={{ width: `${pct}%`, height: "100%", background: color, transition: "width 0.4s ease" }} />
+    <div className={`dfx-hp${right ? " is-right" : ""}`}>
+      <div className="dfx-hp-trail" style={{ width: w }} />
+      <div className="dfx-hp-fill" style={{ width: w, background: color }} />
     </div>
   );
 }
 
 export function EnergyDots({ value, color, right }) {
   return (
-    <div style={{ display: "flex", gap: 3, marginTop: 4, justifyContent: right ? "flex-end" : "flex-start" }}>
+    <div className={`dfx-dots${right ? " is-right" : ""}`}>
       {Array.from({ length: 10 }, (_, i) => (
-        <span key={i} style={{
-          width: 6, height: 6, borderRadius: "50%",
-          background: i < value ? color : "rgba(255,255,255,0.15)",
-        }} />
+        <span key={i} className={`dfx-dot${i < value ? " is-on" : ""}`} style={i < value ? { background: color } : undefined} />
       ))}
     </div>
   );

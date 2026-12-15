@@ -27,6 +27,7 @@ import { duelSpoilsAllowed } from "../../app/combatWorld.js";
 import { resolveCombatBuff } from "../../utils/buffSystem.js";
 import { MoveButton, MoveInspect, TYPE_ICON } from "./DuelScreen.jsx";
 import TeamUnitCard from "./duel/TeamUnitCard.jsx";
+import PortraitZoom from "./duel/PortraitZoom.jsx";
 import { styles } from "./duel/teamDuelStyles.js";
 import { addTeamDodgeStealNotes, excludeDodgeStolenItems, useDuelDodgeSteal } from "./useDuelDodgeSteal.js";
 import { THEME_VARS } from "../../utils/theme.js";
@@ -86,6 +87,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   const [leopardAuto, setLeopardAuto] = useState(true); // 第一位伙伴托管：按各自战斗性格自行出招（默认）
   const [error, setError] = useState(null);
   const [inspectMove, setInspectMove] = useState(null);
+  const [zoom, setZoom] = useState(null); // 点头像放大看立绘
   // 敌招迷雾：对方的招式一开始全是"？"，用过才揭示（按敌方单位id分别记录）；
   // 以前交手见识过的招（识招账）开场就揭开
   const [revealed, setRevealed] = useState(() => {
@@ -449,16 +451,16 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
         <div style={styles.teamsRow}>
           <div style={styles.teamCol}>
             {allyUnits.map(u => (
-              <TeamUnitCard key={u.id} unit={u} color={u.id === "player" ? "var(--accent)" : "var(--violet)"} />
+              <TeamUnitCard key={u.id} unit={u} color={u.id === "player" ? "var(--accent)" : "var(--violet)"} onZoom={setZoom} />
             ))}
           </div>
           <div style={styles.vsCol(THEME_VARS)}>
-            第{round}回合
+            <span key={round} className="dfx-round">第{round}回合</span>
             <HeartFire value={teamHeart} form={broken ? (broken.form === "怒目" ? "金刚怒目" : "菩萨低眉") : null} />
           </div>
           <div style={styles.teamCol}>
             {enemyUnits.map(u => (
-              <TeamUnitCard key={u.id} unit={u} color="var(--red-soft)" right />
+              <TeamUnitCard key={u.id} unit={u} color="var(--red-soft)" right onZoom={setZoom} />
             ))}
           </div>
         </div>
@@ -642,6 +644,7 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
 
       <BreakthroughCutIn cutIn={cutIn} onDone={() => setCutIn(null)} />
 
+      <PortraitZoom target={zoom} onClose={() => setZoom(null)} />
       {inspectMove && (
         <MoveInspect move={inspectMove} onClose={() => setInspectMove(null)} />
       )}

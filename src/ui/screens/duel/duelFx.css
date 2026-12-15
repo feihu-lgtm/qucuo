@@ -1,0 +1,106 @@
+/* 切磋动效 · 夜色水墨：一处主角是「挨打」——墨痕溅开、数字落笔浮起、血条残影慢半拍退去；
+   其余（回合朱印、气力点亮、倒下墨晕）都收着，只在状态真变了的那一刻动。 */
+
+.dfx-card { position: relative; }
+.dfx-card.is-hit { animation: dfx-shake 0.42s cubic-bezier(.36,.07,.19,.97); }
+.dfx-card.is-hit::after {
+  content: ""; position: absolute; inset: -6px -10px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--red-soft) 55%, transparent) 0%, transparent 62%);
+  mix-blend-mode: screen; animation: dfx-ink 0.6s ease-out forwards;
+}
+.dfx-card.is-heal::after {
+  content: ""; position: absolute; inset: -6px -10px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--accent) 45%, transparent) 0%, transparent 60%);
+  animation: dfx-ink 0.7s ease-out forwards;
+}
+.dfx-card.is-down { filter: grayscale(0.85) brightness(0.62); transition: filter 0.9s ease; }
+.dfx-down-seal {
+  display: inline-block; margin-left: 6px; padding: 0 4px; font-size: var(--fs-2xs);
+  color: var(--red-soft); border: 1px solid currentColor;
+  animation: dfx-stamp 0.5s cubic-bezier(.2,1.6,.4,1) both;
+}
+
+/* 浮字：伤害落笔浮起，重击更大更沉 */
+.dfx-floats { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.dfx-float {
+  position: absolute; top: 18%; font-family: inherit; font-weight: 700;
+  font-size: var(--fs-lg); letter-spacing: 0.02em; white-space: nowrap;
+  text-shadow: 0 0 6px rgba(0,0,0,0.9), 0 0 1px rgba(0,0,0,1);
+  animation: dfx-rise 1.15s cubic-bezier(.2,.8,.3,1) forwards;
+}
+.dfx-card:not(.dfx-right) .dfx-float { left: 38%; }
+.dfx-right .dfx-float { right: 38%; }
+.dfx-float.is-dmg { color: var(--red-soft); }
+.dfx-float.is-big { font-size: var(--fs-xl); color: #f0d08a; }
+.dfx-float.is-heal { color: var(--accent); }
+
+/* 血条：实条即刻到位，残影慢半拍追上，挨打那一下亮一闪 */
+.dfx-hp { position: relative; width: 100%; height: 8px; background: rgba(0,0,0,0.35); overflow: hidden; }
+.dfx-hp-trail, .dfx-hp-fill { position: absolute; top: 0; bottom: 0; left: 0; }
+.dfx-hp.is-right .dfx-hp-trail, .dfx-hp.is-right .dfx-hp-fill { left: auto; right: 0; }
+.dfx-hp-trail { background: rgba(240, 220, 190, 0.55); transition: width 0.7s cubic-bezier(.6,0,.4,1) 0.32s; }
+.dfx-hp-fill { transition: width 0.22s ease-out; }
+.dfx-hp-fill::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 60%);
+}
+
+/* 气力点：新点亮的一颗轻轻一跳 */
+.dfx-dots { display: flex; gap: 3px; margin-top: 4px; }
+.dfx-dots.is-right { justify-content: flex-end; }
+.dfx-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.15); transition: background 0.25s ease; }
+.dfx-dot.is-on { animation: dfx-pop 0.32s ease-out; }
+
+/* 回合：换回合时朱印盖一下 */
+.dfx-round { display: inline-block; animation: dfx-stamp 0.55s cubic-bezier(.2,1.6,.4,1) both; }
+
+/* 头像可点开 */
+.dfx-zoomable { cursor: zoom-in; transition: transform 0.18s ease, filter 0.18s ease; }
+.dfx-zoomable:hover, .dfx-zoomable:focus-visible { transform: scale(1.08); filter: brightness(1.12); }
+.dfx-zoomable:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* 立绘放大：压暗全屏，像卷轴展开一样从中线拉开 */
+.dfx-zoom {
+  position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+  background: rgba(4,4,10,0.9); cursor: zoom-out; animation: dfx-fade 0.2s ease-out;
+  padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 0px);
+}
+.dfx-zoom-frame {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  max-width: min(92vw, 640px); animation: dfx-unroll 0.38s cubic-bezier(.2,.9,.3,1);
+}
+.dfx-zoom-img {
+  max-width: 100%; max-height: 78vh; object-fit: contain;
+  filter: drop-shadow(0 12px 32px rgba(0,0,0,0.8));
+}
+.dfx-zoom-seal {
+  width: min(60vw, 280px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  font-size: min(30vw, 140px); color: var(--red-soft); border: 2px solid currentColor;
+}
+.dfx-zoom-name { font-size: var(--fs-lg); color: var(--text); letter-spacing: 0.12em; }
+.dfx-zoom-hint { font-size: var(--fs-2xs); color: var(--text-dim); }
+
+@keyframes dfx-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+@keyframes dfx-ink { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes dfx-rise {
+  0% { opacity: 0; transform: translateY(8px) scale(1.6); }
+  14% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.96); }
+}
+@keyframes dfx-stamp { 0% { opacity: 0; transform: scale(1.8); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes dfx-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes dfx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dfx-unroll { from { opacity: 0; clip-path: inset(0 50% 0 50%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dfx-card.is-hit, .dfx-card.is-hit::after, .dfx-card.is-heal::after, .dfx-float, .dfx-dot.is-on,
+  .dfx-round, .dfx-down-seal, .dfx-zoom, .dfx-zoom-frame { animation: none; }
+  .dfx-float { opacity: 0; }
+  .dfx-hp-trail, .dfx-hp-fill, .dfx-card.is-down { transition: none; }
+}
