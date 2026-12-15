@@ -64,6 +64,7 @@
  "半角血书": "misc.letter",
  "卓玛的狼骨糖": "food.sweet",
  "即墨老黄酒曲": "ingredient.aged_brew",
+ "卷云藏银流苏组": "accessory.earring",
  "厚背切菜禅刀": "weapon.cookware",
  "厚麂皮护胸甲": "armor.leather_armor",
  "厚麻防蛇行山服": "armor.jacket",
@@ -477,5 +478,6 @@
  "黑风寨金疮药": "misc.powder",
  "黑风断刃": "weapon.saber",
  "黑风粗钢": "misc.ore",
+ "龙虎彩帕藏毛披": "armor.tibetan_robe",
  "龟兹葡萄干": "ingredient.mystic_fruit"
 }
