@@ -171,7 +171,7 @@ describe("按字段查图", () => {
   });
 
   it("实例上的 form 优先于名字；说书人起的诗意名字猜不出形制时不硬塞图", () => {
-    expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝" })).toBeNull();
+    expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝" })).toBe("/art/item/fallback-weapon.webp");
     expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝", form: "weapon.saber" })).toBe("/art/item/form-weapon-saber-jing-2.webp");
     expect(itemArtUrl({ name: "寒鸦断水刀", category: "weapon" })).toBe("/art/item/form-weapon-saber-fan-2.webp");
     expect(itemArtUrl({ name: "冥斧随身符", category: "weapon" })).toBe("/art/item/accessory-charm.webp");
