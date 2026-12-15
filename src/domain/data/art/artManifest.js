@@ -624,10 +624,10 @@ export const NPC_ART_VARIANTS = Object.freeze({
 export const ITEM_ART = Object.freeze(["accessory-beads","accessory-charm","accessory-fang","accessory-hairpin","accessory-jade","accessory-mirror","accessory-ring","accessory-sachet","accessory-token","armor-apron","armor-cloth","armor-fur","armor-guard","armor-heavy","armor-leather","armor-monk","armor-soft","armor-taoist","misc-food","misc-herb","misc-key","misc-letter","misc-pill","misc-silver","misc-sutra","misc-talisman","misc-wine","weapon-crossbow","weapon-dagger","weapon-hammer","weapon-hidden","weapon-saber","weapon-spear","weapon-staff","weapon-sword","weapon-whip"]);
 
 export const FORM_ART = Object.freeze({
-  "weapon.sword": { 凡: ["weapon-sword"] },
-  "weapon.saber": { 凡: ["weapon-saber"] },
-  "weapon.soft_whip": { 凡: ["weapon-whip"] },
-  "weapon.dagger": { 凡: ["weapon-dagger"] },
+  "weapon.sword": { 凡: ["weapon-sword", "form-weapon-sword-fan-2"], 精: ["form-weapon-sword-jing-1", "form-weapon-sword-jing-2"], 珍: ["form-weapon-sword-zhen-1", "form-weapon-sword-zhen-2"] },
+  "weapon.saber": { 凡: ["weapon-saber", "form-weapon-saber-fan-2"], 精: ["form-weapon-saber-jing-1", "form-weapon-saber-jing-2"], 珍: ["form-weapon-saber-zhen-1", "form-weapon-saber-zhen-2"] },
+  "weapon.soft_whip": { 凡: ["weapon-whip", "form-weapon-soft_whip-fan-2"], 精: ["form-weapon-soft_whip-jing-1", "form-weapon-soft_whip-jing-2"], 珍: ["form-weapon-soft_whip-zhen-1", "form-weapon-soft_whip-zhen-2"] },
+  "weapon.dagger": { 凡: ["weapon-dagger"], 精: ["form-weapon-dagger-jing-1"], 珍: ["form-weapon-dagger-zhen-1"] },
   "weapon.spear": { 凡: ["weapon-spear"] },
   "weapon.hammer": { 凡: ["weapon-hammer"] },
   "weapon.monk_staff": { 凡: ["weapon-staff"] },
@@ -660,6 +660,9 @@ export const FORM_ART = Object.freeze({
   "misc.talisman": { 凡: ["misc-talisman"] },
   "misc.key": { 凡: ["misc-key"] },
   "food.ration": { 凡: ["misc-food"] },
+  "weapon.heavy_saber": { 凡: ["form-weapon-heavy_saber-fan-1"], 精: ["form-weapon-heavy_saber-jing-1"], 珍: ["form-weapon-heavy_saber-zhen-1"] },
+  "weapon.curved_saber": { 凡: ["form-weapon-curved_saber-fan-1"], 精: ["form-weapon-curved_saber-jing-1"], 珍: ["form-weapon-curved_saber-zhen-1"] },
+  "weapon.emei_pick": { 凡: ["form-weapon-emei_pick-fan-1"] },
 });
 
 export const ITEM_FALLBACK_ART = Object.freeze({});

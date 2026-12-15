@@ -172,13 +172,14 @@ describe("按字段查图", () => {
 
   it("实例上的 form 优先于名字；说书人起的诗意名字猜不出形制时不硬塞图", () => {
     expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝" })).toBeNull();
-    expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝", form: "weapon.saber" })).toBe("/art/item/weapon-saber.webp");
-    expect(itemArtUrl({ name: "寒鸦断水刀", category: "weapon" })).toBe("/art/item/weapon-saber.webp");
+    expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝", form: "weapon.saber" })).toBe("/art/item/form-weapon-saber-jing-2.webp");
+    expect(itemArtUrl({ name: "寒鸦断水刀", category: "weapon" })).toBe("/art/item/form-weapon-saber-fan-2.webp");
     expect(itemArtUrl({ name: "冥斧随身符", category: "weapon" })).toBe("/art/item/accessory-charm.webp");
   });
 
   it("形制图按档取，本档缺图向邻档取", () => {
-    expect(formArtKey("weapon.sword", "红")).toBe("weapon-sword");
+    expect(formArtKey("weapon.sword", "红")).toBe("form-weapon-sword-zhen-1");
+    expect(formArtKey("weapon.spear", "红")).toBe("weapon-spear");
     expect(formArtKey("weapon.sword", "白")).toBe("weapon-sword");
     expect(formArtKey("weapon.axe", "白")).toBeNull();
     expect(formArtKey(null, "白")).toBeNull();

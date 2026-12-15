@@ -2,187 +2,10 @@
  {
   "id": "IF-W01",
   "phase": "L1",
+  "layoutVersion": "f0f6c174a3",
+  "cols": 6,
+  "rows": 4,
   "cells": [
-   {
-    "key": "form-weapon-sword-fan-2",
-    "register": "FORM_ART",
-    "form": "weapon.sword",
-    "band": "凡",
-    "category": null
-   },
-   {
-    "key": "form-weapon-sword-jing-1",
-    "register": "FORM_ART",
-    "form": "weapon.sword",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-sword-jing-2",
-    "register": "FORM_ART",
-    "form": "weapon.sword",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-sword-zhen-1",
-    "register": "FORM_ART",
-    "form": "weapon.sword",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-sword-zhen-2",
-    "register": "FORM_ART",
-    "form": "weapon.sword",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-saber-fan-2",
-    "register": "FORM_ART",
-    "form": "weapon.saber",
-    "band": "凡",
-    "category": null
-   },
-   {
-    "key": "form-weapon-saber-jing-1",
-    "register": "FORM_ART",
-    "form": "weapon.saber",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-saber-jing-2",
-    "register": "FORM_ART",
-    "form": "weapon.saber",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-saber-zhen-1",
-    "register": "FORM_ART",
-    "form": "weapon.saber",
-    "band": "珍",
-    "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W02",
-  "phase": "L1",
-  "cells": [
-   {
-    "key": "form-weapon-saber-zhen-2",
-    "register": "FORM_ART",
-    "form": "weapon.saber",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-soft_whip-fan-2",
-    "register": "FORM_ART",
-    "form": "weapon.soft_whip",
-    "band": "凡",
-    "category": null
-   },
-   {
-    "key": "form-weapon-soft_whip-jing-1",
-    "register": "FORM_ART",
-    "form": "weapon.soft_whip",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-soft_whip-jing-2",
-    "register": "FORM_ART",
-    "form": "weapon.soft_whip",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-soft_whip-zhen-1",
-    "register": "FORM_ART",
-    "form": "weapon.soft_whip",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-soft_whip-zhen-2",
-    "register": "FORM_ART",
-    "form": "weapon.soft_whip",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-heavy_saber-fan-1",
-    "register": "FORM_ART",
-    "form": "weapon.heavy_saber",
-    "band": "凡",
-    "category": null
-   },
-   {
-    "key": "form-weapon-heavy_saber-jing-1",
-    "register": "FORM_ART",
-    "form": "weapon.heavy_saber",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-heavy_saber-zhen-1",
-    "register": "FORM_ART",
-    "form": "weapon.heavy_saber",
-    "band": "珍",
-    "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W03",
-  "phase": "L1",
-  "cells": [
-   {
-    "key": "form-weapon-curved_saber-fan-1",
-    "register": "FORM_ART",
-    "form": "weapon.curved_saber",
-    "band": "凡",
-    "category": null
-   },
-   {
-    "key": "form-weapon-curved_saber-jing-1",
-    "register": "FORM_ART",
-    "form": "weapon.curved_saber",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-curved_saber-zhen-1",
-    "register": "FORM_ART",
-    "form": "weapon.curved_saber",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-dagger-jing-1",
-    "register": "FORM_ART",
-    "form": "weapon.dagger",
-    "band": "精",
-    "category": null
-   },
-   {
-    "key": "form-weapon-dagger-zhen-1",
-    "register": "FORM_ART",
-    "form": "weapon.dagger",
-    "band": "珍",
-    "category": null
-   },
-   {
-    "key": "form-weapon-emei_pick-fan-1",
-    "register": "FORM_ART",
-    "form": "weapon.emei_pick",
-    "band": "凡",
-    "category": null
-   },
    {
     "key": "form-weapon-emei_pick-jing-1",
     "register": "FORM_ART",
@@ -203,13 +26,7 @@
     "form": "weapon.spear",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W04",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-weapon-spear-zhen-1",
     "register": "FORM_ART",
@@ -272,13 +89,7 @@
     "form": "weapon.axe",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W05",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-weapon-axe-zhen-1",
     "register": "FORM_ART",
@@ -341,13 +152,7 @@
     "form": "weapon.cudgel",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W06",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-weapon-monk_staff-jing-1",
     "register": "FORM_ART",
@@ -368,7 +173,16 @@
     "form": "weapon.needle",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-W02",
+  "phase": "L1",
+  "layoutVersion": "4f0a084bf5",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-weapon-needle-jing-1",
     "register": "FORM_ART",
@@ -410,13 +224,7 @@
     "form": "weapon.bow",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W07",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-weapon-bow-jing-1",
     "register": "FORM_ART",
@@ -479,13 +287,7 @@
     "form": "weapon.brush_ruler",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W08",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-weapon-brush_ruler-zhen-1",
     "register": "FORM_ART",
@@ -552,8 +354,11 @@
   ]
  },
  {
-  "id": "IF-W09",
+  "id": "IF-W03",
   "phase": "L1",
+  "layoutVersion": "9b1e957091",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-weapon-knuckle-jing-1",
@@ -617,13 +422,7 @@
     "form": "weapon.firearm",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-W10",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-weapon-firearm-jing-1",
     "register": "FORM_ART",
@@ -664,6 +463,9 @@
  {
   "id": "IF-A01",
   "phase": "L1",
+  "layoutVersion": "0aa4f31834",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-armor-soft_armor-fan-2",
@@ -727,13 +529,7 @@
     "form": "armor.jacket",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-A02",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-armor-jacket-zhen-2",
     "register": "FORM_ART",
@@ -796,13 +592,7 @@
     "form": "armor.fur",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-A03",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-armor-bracer-jing-1",
     "register": "FORM_ART",
@@ -844,7 +634,16 @@
     "form": "armor.dress",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-A02",
+  "phase": "L1",
+  "layoutVersion": "2214b548fd",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-armor-dress-zhen-1",
     "register": "FORM_ART",
@@ -865,13 +664,7 @@
     "form": "armor.tibetan_robe",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-A04",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-armor-tibetan_robe-zhen-1",
     "register": "FORM_ART",
@@ -934,13 +727,7 @@
     "form": "armor.apron",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-A05",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-armor-chest_mirror-fan-1",
     "register": "FORM_ART",
@@ -1003,13 +790,7 @@
     "form": "armor.mail",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-A06",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-armor-boots-fan-1",
     "register": "FORM_ART",
@@ -1030,7 +811,16 @@
     "form": "armor.greaves",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-A03",
+  "phase": "L1",
+  "layoutVersion": "b6888e79e6",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-armor-greaves-jing-1",
     "register": "FORM_ART",
@@ -1043,6 +833,9 @@
  {
   "id": "IF-J01",
   "phase": "L1",
+  "layoutVersion": "e3b3e1c24a",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-accessory-charm-fan-2",
@@ -1106,13 +899,7 @@
     "form": "accessory.jade",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-J02",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-accessory-jade-zhen-2",
     "register": "FORM_ART",
@@ -1175,13 +962,7 @@
     "form": "accessory.token",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-J03",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-accessory-token-zhen-1",
     "register": "FORM_ART",
@@ -1223,7 +1004,16 @@
     "form": "accessory.beads",
     "band": "珍",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-J02",
+  "phase": "L1",
+  "layoutVersion": "854ea2d02e",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-accessory-beads-zhen-2",
     "register": "FORM_ART",
@@ -1244,13 +1034,7 @@
     "form": "accessory.bell",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-J04",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-accessory-bell-zhen-1",
     "register": "FORM_ART",
@@ -1313,13 +1097,7 @@
     "form": "accessory.seal",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-J05",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-accessory-seal-zhen-1",
     "register": "FORM_ART",
@@ -1382,13 +1160,7 @@
     "form": "accessory.mask",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-J06",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-accessory-horse_gear-fan-1",
     "register": "FORM_ART",
@@ -1409,7 +1181,16 @@
     "form": "accessory.pipe_flint",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-J03",
+  "phase": "L1",
+  "layoutVersion": "bdd152781b",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-accessory-pipe_flint-jing-1",
     "register": "FORM_ART",
@@ -1450,6 +1231,9 @@
  {
   "id": "IF-M01",
   "phase": "L1",
+  "layoutVersion": "bf5f0abc7d",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-misc-incense-fan-1",
@@ -1513,13 +1297,7 @@
     "form": "misc.ore",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M02",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-ore-jing-2",
     "register": "FORM_ART",
@@ -1582,13 +1360,7 @@
     "form": "misc.ledger",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M03",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-ledger-fan-2",
     "register": "FORM_ART",
@@ -1630,7 +1402,16 @@
     "form": "misc.salve",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-M02",
+  "phase": "L1",
+  "layoutVersion": "e531d95c11",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-misc-salve-fan-2",
     "register": "FORM_ART",
@@ -1651,13 +1432,7 @@
     "form": "misc.salve",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M04",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-salve-zhen-1",
     "register": "FORM_ART",
@@ -1720,13 +1495,7 @@
     "form": "misc.sutra",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M05",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-sutra-jing-2",
     "register": "FORM_ART",
@@ -1789,13 +1558,7 @@
     "form": "misc.powder",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M06",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-wine-fan-2",
     "register": "FORM_ART",
@@ -1816,7 +1579,16 @@
     "form": "misc.wine",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-M03",
+  "phase": "L1",
+  "layoutVersion": "af7717d0c1",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-misc-wine-zhen-1",
     "register": "FORM_ART",
@@ -1858,13 +1630,7 @@
     "form": "misc.beast_part",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M07",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-beast_part-jing-1",
     "register": "FORM_ART",
@@ -1927,13 +1693,7 @@
     "form": "misc.letter",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-M08",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-misc-letter-zhen-1",
     "register": "FORM_ART",
@@ -2000,8 +1760,11 @@
   ]
  },
  {
-  "id": "IF-M09",
+  "id": "IF-M04",
   "phase": "L1",
+  "layoutVersion": "7a2daad27f",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-misc-key-jing-1",
@@ -2029,6 +1792,9 @@
  {
   "id": "IF-F01",
   "phase": "L1",
+  "layoutVersion": "e50ebecb02",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-food-meat_dish-1",
@@ -2092,13 +1858,7 @@
     "form": "food.pastry",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-F02",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-food-sweet-1",
     "register": "FORM_ART",
@@ -2161,13 +1921,7 @@
     "form": "food.noodle",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-F03",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-food-feast-1",
     "register": "FORM_ART",
@@ -2209,7 +1963,16 @@
     "form": "food.fish_dish",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IF-F02",
+  "phase": "L1",
+  "layoutVersion": "43b1b7b7c0",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "form-food-veg_dish-1",
     "register": "FORM_ART",
@@ -2230,13 +1993,7 @@
     "form": "food.veg_dish",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-F04",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-food-rice-1",
     "register": "FORM_ART",
@@ -2277,6 +2034,9 @@
  {
   "id": "IF-G01",
   "phase": "L1",
+  "layoutVersion": "62e5ace979",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "form-ingredient-wild_beast",
@@ -2340,13 +2100,7 @@
     "form": "ingredient.highland_butter",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IF-G02",
-  "phase": "L1",
-  "cells": [
+   },
    {
     "key": "form-ingredient-aged_brew",
     "register": "FORM_ART",
@@ -2387,6 +2141,9 @@
  {
   "id": "IF-X01",
   "phase": "L1",
+  "layoutVersion": "34ab545eba",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "fallback-weapon",
@@ -2428,6 +2185,9 @@
  {
   "id": "IN-P1-01",
   "phase": "P1",
+  "layoutVersion": "bc4a9ff758",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "镔铁破阵斧",
@@ -2491,13 +2251,7 @@
     "form": "weapon.bow",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-02",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "帝王绿玉圭·三曲",
     "register": "ITEM_NAME_ART",
@@ -2560,13 +2314,7 @@
     "form": "weapon.cookware",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-03",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "铁柄大汤勺",
     "register": "ITEM_NAME_ART",
@@ -2608,7 +2356,16 @@
     "form": "weapon.curved_saber",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-02",
+  "phase": "P1",
+  "layoutVersion": "a26084b657",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "漠北弯刀",
     "register": "ITEM_NAME_ART",
@@ -2629,13 +2386,7 @@
     "form": "weapon.curved_saber",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-04",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "西域弯刀",
     "register": "ITEM_NAME_ART",
@@ -2698,13 +2449,7 @@
     "form": "weapon.dagger",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-05",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "水手短刀",
     "register": "ITEM_NAME_ART",
@@ -2767,13 +2512,7 @@
     "form": "weapon.emei_pick",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-06",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "大漠金纱刺",
     "register": "ITEM_NAME_ART",
@@ -2794,7 +2533,16 @@
     "form": "weapon.fan",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-03",
+  "phase": "P1",
+  "layoutVersion": "b729619bce",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "月牙小药锄",
     "register": "ITEM_NAME_ART",
@@ -2836,13 +2584,7 @@
     "form": "weapon.fork",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-07",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "双短戟",
     "register": "ITEM_NAME_ART",
@@ -2905,13 +2647,7 @@
     "form": "weapon.lance",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-08",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "乾达婆琵琶",
     "register": "ITEM_NAME_ART",
@@ -2978,8 +2714,11 @@
   ]
  },
  {
-  "id": "IN-P1-09",
+  "id": "IN-P1-04",
   "phase": "P1",
+  "layoutVersion": "3d9430042c",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "北海寒刃",
@@ -3043,13 +2782,7 @@
     "form": "weapon.saber",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-10",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "雁翎刀",
     "register": "ITEM_NAME_ART",
@@ -3112,13 +2845,7 @@
     "form": "weapon.soft_whip",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-11",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "青鸢",
     "register": "ITEM_NAME_ART",
@@ -3160,7 +2887,16 @@
     "form": "weapon.spear",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-05",
+  "phase": "P1",
+  "layoutVersion": "53f6318778",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "大理苍山剑",
     "register": "ITEM_NAME_ART",
@@ -3181,13 +2917,7 @@
     "form": "weapon.sword",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-12",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "古铜重剑",
     "register": "ITEM_NAME_ART",
@@ -3214,6 +2944,13 @@
     "register": "ITEM_NAME_ART",
     "form": "weapon.sword",
     "band": "精",
+    "category": null
+   },
+   {
+    "key": "金面苗家剑",
+    "register": "ITEM_NAME_ART",
+    "form": "weapon.sword",
+    "band": "珍",
     "category": null
    },
    {
@@ -3250,13 +2987,7 @@
     "form": "weapon.sword",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-13",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "霜纹寒玉剑",
     "register": "ITEM_NAME_ART",
@@ -3319,13 +3050,7 @@
     "form": "weapon.umbrella",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-14",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "沉铁药杵",
     "register": "ITEM_NAME_ART",
@@ -3339,7 +3064,16 @@
     "form": "weapon.vajra",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-06",
+  "phase": "P1",
+  "layoutVersion": "239b07ad3b",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "金刚降魔杵",
     "register": "ITEM_NAME_ART",
@@ -3388,13 +3122,7 @@
     "form": "armor.headwear",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-15",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "玻璃种玉衣·雪敛",
     "register": "ITEM_NAME_ART",
@@ -3457,13 +3185,7 @@
     "form": "armor.long_robe",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-16",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "百炼锁子甲",
     "register": "ITEM_NAME_ART",
@@ -3519,20 +3241,23 @@
     "form": "accessory.beads",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-07",
+  "phase": "P1",
+  "layoutVersion": "bf63bbde37",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "梵音铃",
     "register": "ITEM_NAME_ART",
     "form": "accessory.bell",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-17",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "格桑铃",
     "register": "ITEM_NAME_ART",
@@ -3595,13 +3320,7 @@
     "form": "accessory.charm",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-18",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "五仙圣盟银符",
     "register": "ITEM_NAME_ART",
@@ -3664,13 +3383,7 @@
     "form": "accessory.hairpin",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-19",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "赤金步摇",
     "register": "ITEM_NAME_ART",
@@ -3705,7 +3418,16 @@
     "form": "accessory.horse_gear",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-08",
+  "phase": "P1",
+  "layoutVersion": "82ac7e063c",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "跑马山传世金鞍",
     "register": "ITEM_NAME_ART",
@@ -3733,13 +3455,7 @@
     "form": "accessory.jade",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-20",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "峨眉青玉佩",
     "register": "ITEM_NAME_ART",
@@ -3802,13 +3518,7 @@
     "form": "accessory.jade",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-21",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "雪山冰纹玉扣",
     "register": "ITEM_NAME_ART",
@@ -3871,13 +3581,7 @@
     "form": "accessory.mirror",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-22",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "藏银经轮",
     "register": "ITEM_NAME_ART",
@@ -3891,7 +3595,16 @@
     "form": "accessory.prayer_wheel",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-09",
+  "phase": "P1",
+  "layoutVersion": "6c8eb7b60b",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "呼延旧玉扳指",
     "register": "ITEM_NAME_ART",
@@ -3940,13 +3653,7 @@
     "form": "accessory.sachet",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-23",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "三星青竹袋",
     "register": "ITEM_NAME_ART",
@@ -4009,13 +3716,7 @@
     "form": "accessory.token",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-24",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "半枚教主青银令",
     "register": "ITEM_NAME_ART",
@@ -4071,20 +3772,23 @@
     "form": "accessory.token",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-10",
+  "phase": "P1",
+  "layoutVersion": "915338fbcd",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "莲纹铜牌",
     "register": "ITEM_NAME_ART",
     "form": "accessory.token",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-25",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "女眷一次卡·不可拒绝",
     "register": "ITEM_NAME_ART",
@@ -4147,13 +3851,7 @@
     "form": "accessory.token",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-26",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "素梅牌",
     "register": "ITEM_NAME_ART",
@@ -4216,13 +3914,7 @@
     "form": "accessory.token",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-27",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "银梅令",
     "register": "ITEM_NAME_ART",
@@ -4257,7 +3949,16 @@
     "form": "misc.beast_part",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-11",
+  "phase": "P1",
+  "layoutVersion": "e0acbdbbc3",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "小贩的夹层木箱",
     "register": "ITEM_NAME_ART",
@@ -4285,13 +3986,7 @@
     "form": "misc.cloth",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-28",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "烟雨青蜀锦",
     "register": "ITEM_NAME_ART",
@@ -4354,13 +4049,7 @@
     "form": "misc.herb",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-29",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "雪莲干蕊",
     "register": "ITEM_NAME_ART",
@@ -4423,13 +4112,7 @@
     "form": "misc.ledger",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-30",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "赤焰压寒方",
     "register": "ITEM_NAME_ART",
@@ -4443,7 +4126,16 @@
     "form": "misc.ledger",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-12",
+  "phase": "P1",
+  "layoutVersion": "e9a7b1930d",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "旧地契残页",
     "register": "ITEM_NAME_ART",
@@ -4492,13 +4184,7 @@
     "form": "misc.ledger",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-31",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "全村粮药契凭",
     "register": "ITEM_NAME_ART",
@@ -4561,13 +4247,7 @@
     "form": "misc.ledger",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-32",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "暗记草条",
     "register": "ITEM_NAME_ART",
@@ -4623,20 +4303,23 @@
     "form": "misc.money",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-13",
+  "phase": "P1",
+  "layoutVersion": "d4193ed4f9",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "铜钱串",
     "register": "ITEM_NAME_ART",
     "form": "misc.money",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-33",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "冰心炭",
     "register": "ITEM_NAME_ART",
@@ -4699,13 +4382,7 @@
     "form": "misc.pill",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-34",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "千年雪莲回天丹",
     "register": "ITEM_NAME_ART",
@@ -4768,13 +4445,7 @@
     "form": "misc.salve",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-35",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "残纹青竹板",
     "register": "ITEM_NAME_ART",
@@ -4809,7 +4480,16 @@
     "form": "misc.shard",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-14",
+  "phase": "P1",
+  "layoutVersion": "dd4f9cc760",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "太阳神鸟残片",
     "register": "ITEM_NAME_ART",
@@ -4837,13 +4517,7 @@
     "form": "misc.sutra",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-36",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "欢喜残卷",
     "register": "ITEM_NAME_ART",
@@ -4906,13 +4580,7 @@
     "form": "misc.tool",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-37",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "百花陈酿",
     "register": "ITEM_NAME_ART",
@@ -4975,13 +4643,7 @@
     "form": "food.feast",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-38",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "黄金家族诈马全席",
     "register": "ITEM_NAME_ART",
@@ -4995,7 +4657,16 @@
     "form": "food.feast",
     "band": "珍",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P1-15",
+  "phase": "P1",
+  "layoutVersion": "d4fbfbce43",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "康巴茶马千人锅庄大宴",
     "register": "ITEM_NAME_ART",
@@ -5044,13 +4715,7 @@
     "form": "food.feast",
     "band": "珍",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P1-39",
-  "phase": "P1",
-  "cells": [
+   },
    {
     "key": "中原洛阳水席二十四味",
     "register": "ITEM_NAME_ART",
@@ -5091,6 +4756,9 @@
  {
   "id": "IN-P2-01",
   "phase": "P2",
+  "layoutVersion": "675b503479",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "藏北红景天",
@@ -5154,13 +4822,7 @@
     "form": "ingredient.condiment",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-02",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "滇南苦撒汁",
     "register": "ITEM_NAME_ART",
@@ -5223,13 +4885,7 @@
     "form": "ingredient.condiment",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-03",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "曲靖韭菜花",
     "register": "ITEM_NAME_ART",
@@ -5271,7 +4927,16 @@
     "form": "ingredient.condiment",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P2-02",
+  "phase": "P2",
+  "layoutVersion": "d425f2b469",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "野韭菜花酱",
     "register": "ITEM_NAME_ART",
@@ -5292,13 +4957,7 @@
     "form": "ingredient.condiment",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-04",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "镇江三年香醋",
     "register": "ITEM_NAME_ART",
@@ -5361,13 +5020,7 @@
     "form": "ingredient.exotic_spice",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-05",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "湖南樟树港辣椒",
     "register": "ITEM_NAME_ART",
@@ -5430,13 +5083,7 @@
     "form": "ingredient.grain",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-06",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "版纳小糯玉米",
     "register": "ITEM_NAME_ART",
@@ -5457,7 +5104,16 @@
     "form": "ingredient.grain",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P2-03",
+  "phase": "P2",
+  "layoutVersion": "0ed35c40d3",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "饵丝",
     "register": "ITEM_NAME_ART",
@@ -5499,13 +5155,7 @@
     "form": "ingredient.grain",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-07",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "康定苦荞面",
     "register": "ITEM_NAME_ART",
@@ -5568,13 +5218,7 @@
     "form": "ingredient.ice_fish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-08",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "澜沧江罗非鱼",
     "register": "ITEM_NAME_ART",
@@ -5641,8 +5285,11 @@
   ]
  },
  {
-  "id": "IN-P2-09",
+  "id": "IN-P2-04",
   "phase": "P2",
+  "layoutVersion": "e8e5e8a229",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "刺梨果",
@@ -5706,13 +5353,7 @@
     "form": "ingredient.mystic_fruit",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-10",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "吐鲁番无花果干",
     "register": "ITEM_NAME_ART",
@@ -5775,13 +5416,7 @@
     "form": "ingredient.wild_beast",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-11",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "川西老腊肉",
     "register": "ITEM_NAME_ART",
@@ -5823,7 +5458,16 @@
     "form": "ingredient.wild_beast",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P2-05",
+  "phase": "P2",
+  "layoutVersion": "47d7fd4fc0",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "简阳大耳羊",
     "register": "ITEM_NAME_ART",
@@ -5844,13 +5488,7 @@
     "form": "ingredient.wild_beast",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-12",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "理塘牦牛舌",
     "register": "ITEM_NAME_ART",
@@ -5913,13 +5551,7 @@
     "form": "ingredient.wild_fowl",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-13",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "高邮双黄咸鸭蛋",
     "register": "ITEM_NAME_ART",
@@ -5982,13 +5614,7 @@
     "form": "ingredient.wild_greens",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-14",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "峨眉鲜竹笋",
     "register": "ITEM_NAME_ART",
@@ -6009,7 +5635,16 @@
     "form": "ingredient.wild_greens",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P2-06",
+  "phase": "P2",
+  "layoutVersion": "1fa7683326",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "康巴圆根萝卜",
     "register": "ITEM_NAME_ART",
@@ -6051,13 +5686,7 @@
     "form": "ingredient.wild_greens",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P2-15",
-  "phase": "P2",
-  "cells": [
+   },
    {
     "key": "西域黄萝卜",
     "register": "ITEM_NAME_ART",
@@ -6091,6 +5720,9 @@
  {
   "id": "IN-P3-01",
   "phase": "P3",
+  "layoutVersion": "59052b48a4",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "红景天雪水暖茶",
@@ -6154,13 +5786,7 @@
     "form": "food.fish_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-02",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "拆烩鲢鱼头（裂腹鱼）",
     "register": "ITEM_NAME_ART",
@@ -6223,13 +5849,7 @@
     "form": "food.fish_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-03",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "清炒晶莹河虾仁",
     "register": "ITEM_NAME_ART",
@@ -6271,7 +5891,16 @@
     "form": "food.fish_dish",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-02",
+  "phase": "P3",
+  "layoutVersion": "b3221d3103",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "雪莲寒玉冰镇裸鲤片",
     "register": "ITEM_NAME_ART",
@@ -6292,13 +5921,7 @@
     "form": "food.fish_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-04",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "糟溜雪鱼片",
     "register": "ITEM_NAME_ART",
@@ -6361,13 +5984,7 @@
     "form": "food.meat_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-05",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "川味鱼香肉丝",
     "register": "ITEM_NAME_ART",
@@ -6430,13 +6047,7 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-06",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "东坡肘子（保宁老卤）",
     "register": "ITEM_NAME_ART",
@@ -6457,7 +6068,16 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-03",
+  "phase": "P3",
+  "layoutVersion": "946b06e7b9",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "宫保雪鸡丁",
     "register": "ITEM_NAME_ART",
@@ -6499,13 +6119,7 @@
     "form": "food.meat_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-07",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "瀚海胡麻油爆驼峰条",
     "register": "ITEM_NAME_ART",
@@ -6568,13 +6182,7 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-08",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "景颇手撕鬼鸡",
     "register": "ITEM_NAME_ART",
@@ -6641,8 +6249,11 @@
   ]
  },
  {
-  "id": "IN-P3-09",
+  "id": "IN-P3-04",
   "phase": "P3",
+  "layoutVersion": "8fa4af10ed",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "马奶酒渍风干牛肉条",
@@ -6706,13 +6317,7 @@
     "form": "food.meat_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-10",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "沙葱口蘑爆炒风干牛丝",
     "register": "ITEM_NAME_ART",
@@ -6775,13 +6380,7 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-11",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "天山冰川雪水手撕椒麻鸡",
     "register": "ITEM_NAME_ART",
@@ -6823,7 +6422,16 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-05",
+  "phase": "P3",
+  "layoutVersion": "ad62600894",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "阳江豆豉蒸排骨",
     "register": "ITEM_NAME_ART",
@@ -6844,13 +6452,7 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-12",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "油爆双脆（毛肚腰花）",
     "register": "ITEM_NAME_ART",
@@ -6913,13 +6515,7 @@
     "form": "food.meat_dish",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-13",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "织金竹荪酿火腿鸡蓉",
     "register": "ITEM_NAME_ART",
@@ -6982,13 +6578,7 @@
     "form": "food.noodle",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-14",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "德宏苦撒撇米线",
     "register": "ITEM_NAME_ART",
@@ -7009,7 +6599,16 @@
     "form": "food.noodle",
     "band": "凡",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-06",
+  "phase": "P3",
+  "layoutVersion": "2a81f67a79",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "汉中热米皮拌红油",
     "register": "ITEM_NAME_ART",
@@ -7051,13 +6650,7 @@
     "form": "food.noodle",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-15",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "宜宾芽菜燃面",
     "register": "ITEM_NAME_ART",
@@ -7120,13 +6713,7 @@
     "form": "food.pastry",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-16",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "沙葱羊肉大馅饼",
     "register": "ITEM_NAME_ART",
@@ -7193,8 +6780,11 @@
   ]
  },
  {
-  "id": "IN-P3-17",
+  "id": "IN-P3-07",
   "phase": "P3",
+  "layoutVersion": "fefcc1f296",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "丝路胡王金抓饭（石榴羊尾）",
@@ -7258,13 +6848,7 @@
     "form": "food.roast",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-18",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "焚风渡孜然烤羊肉串",
     "register": "ITEM_NAME_ART",
@@ -7327,13 +6911,7 @@
     "form": "food.roast",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-19",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "水豆豉辣子烤香猪排",
     "register": "ITEM_NAME_ART",
@@ -7375,7 +6953,16 @@
     "form": "food.roast",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-08",
+  "phase": "P3",
+  "layoutVersion": "ab53a2c915",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "香茅柠檬片炙江团",
     "register": "ITEM_NAME_ART",
@@ -7396,13 +6983,7 @@
     "form": "food.roast",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-20",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "草原铁锅焖莜面（青稞）",
     "register": "ITEM_NAME_ART",
@@ -7465,13 +7046,7 @@
     "form": "food.soup",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-21",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "河南逍遥镇胡辣汤",
     "register": "ITEM_NAME_ART",
@@ -7534,13 +7109,7 @@
     "form": "food.soup",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-22",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "江南腌笃鲜",
     "register": "ITEM_NAME_ART",
@@ -7561,7 +7130,16 @@
     "form": "food.soup",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-09",
+  "phase": "P3",
+  "layoutVersion": "d0f706de64",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "凯里红酸汤江鱼",
     "register": "ITEM_NAME_ART",
@@ -7603,13 +7181,7 @@
     "form": "food.soup",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-23",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "苗家白酸汤煮石斑",
     "register": "ITEM_NAME_ART",
@@ -7672,13 +7244,7 @@
     "form": "food.soup",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-24",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "酸木瓜炖雪鸡",
     "register": "ITEM_NAME_ART",
@@ -7745,8 +7311,11 @@
   ]
  },
  {
-  "id": "IN-P3-25",
+  "id": "IN-P3-10",
   "phase": "P3",
+  "layoutVersion": "374061acdf",
+  "cols": 6,
+  "rows": 4,
   "cells": [
    {
     "key": "熊山核桃仁炖雪鸡",
@@ -7810,13 +7379,7 @@
     "form": "food.soup",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-26",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "巴旦木牛奶甜粥",
     "register": "ITEM_NAME_ART",
@@ -7879,13 +7442,7 @@
     "form": "food.sweet",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-27",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "桂花糖藕（山药）",
     "register": "ITEM_NAME_ART",
@@ -7927,7 +7484,16 @@
     "form": "food.sweet",
     "band": "精",
     "category": null
-   },
+   }
+  ]
+ },
+ {
+  "id": "IN-P3-11",
+  "phase": "P3",
+  "layoutVersion": "b564258fba",
+  "cols": 6,
+  "rows": 4,
+  "cells": [
    {
     "key": "奶皮拔丝雪莲驼峰脆",
     "register": "ITEM_NAME_ART",
@@ -7948,13 +7514,7 @@
     "form": "food.sweet",
     "band": "凡",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-28",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "五仙百花蜜渍雕梅",
     "register": "ITEM_NAME_ART",
@@ -8017,13 +7577,7 @@
     "form": "food.veg_dish",
     "band": "精",
     "category": null
-   }
-  ]
- },
- {
-  "id": "IN-P3-29",
-  "phase": "P3",
-  "cells": [
+   },
    {
     "key": "洛阳牡丹燕菜",
     "register": "ITEM_NAME_ART",
