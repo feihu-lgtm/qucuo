@@ -11,6 +11,7 @@ import { NPC_SIGNATURE_MOVES } from "../data/npc/npcSignatureMoves.js";
 import { CATALOG_INDEX } from "../data/items/catalog.js";
 import { EFFECT_CN } from "./economy/itemEffectText.js";
 import { createDungeonPlugin } from "../../ui/plugins/dungeonPlugin.js";
+import { WANDERING_OCS } from "./npc/ocWander.js";
 
 // DUNGEON-2：地宫/大集 boss 与配招小怪走副本注入出场路径，不进常驻表。名册经插件门面
 // 懒加载（显式启用，与运行时开关无关——这是静态数据完整性检查，不是运行时行为）。
@@ -193,7 +194,7 @@ describe("建筑的跨表引用都接得上（防悬空 key）", () => {
 });
 
 describe("专属招式不能挂在空气上", () => {
-  it("每个配了专属招的人，要么是常驻NPC、要么是野兽/伙伴", () => {
+  it("每个配了专属招的人，要么是常驻NPC、要么是游走OC、要么是野兽/伙伴", () => {
     // 历史欠账：这五位在雅江之前就只有招式没有常驻登记（多为游走/事件型出场，
     // 走的是 npcPool 或剧情注入，不一定要进常驻表）。先挂账，别让它掩盖新的漏登记。
     const LEGACY_ORPHAN = new Set(["明日香", "行脚僧", "兰姐", "来访武者", "老猎户"]);
@@ -201,6 +202,8 @@ describe("专属招式不能挂在空气上", () => {
     // 地宫/大集 boss 与配招小怪走的是副本注入出场路径，不进常驻表——
     // 招式随副本 spawn 生效，不算挂空气。把插件名册并进 known。
     for (const name of DUNGEON_NPC_NAMES) known.add(name);
+    // 游走 OC 冒险者走 ocWander 的偶遇出场路径，招式随游走遭遇生效（如猫儿姑娘）。
+    for (const adv of WANDERING_OCS) known.add(adv.name);
     const orphan = Object.keys(NPC_SIGNATURE_MOVES).filter(name => {
       if (known.has(name) || LEGACY_ORPHAN.has(name)) return false;
       return NPC_SIGNATURE_MOVES[name]?.unlearnable !== true; // 野兽另有出场路径

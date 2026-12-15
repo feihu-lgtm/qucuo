@@ -52,6 +52,16 @@ describe("recruitOC · hire 雇佣路", () => {
     const barter = { ...ADVENTURER, tradeStyle: "不要寻常金银，只收罕见金属齿轮、异兽骨骼或活体试药人。" };
     expect(recruitOC(makeState(), barter, "hire", { offer: 9999 }).ok).toBe(false);
   });
+
+  it("猫儿姑娘只认小鱼干与亲手菜，银两雇佣路从菜单到结算都拒绝", async () => {
+    const { ocMenuRoutes } = await import("./ocRecruit.js");
+    const maoer = ADVENTURER_POOL_IP.find((a) => a.name === "猫儿姑娘");
+    expect(maoer).toBeTruthy();
+    expect(ocMenuRoutes(makeState(), maoer).map((r) => r.route)).not.toContain("hire");
+    const r = recruitOC(makeState(), maoer, "hire", { offer: 9999 });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toContain("不收金银");
+  });
 });
 
 describe("recruitOC · quest 前置任务路", () => {
