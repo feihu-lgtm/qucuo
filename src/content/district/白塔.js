@@ -10,7 +10,7 @@ export default { district: {
       },
       塔身檐廊: {
         x: 0, y: -1,
-        desc: "沿塔而建的檐廊，任务8\"听雨悟剑\"的场景发生地，风从檐下铜铃间穿流而过。",
+        desc: "沿塔而建的檐廊，雨天水从瓦当一线线垂下，风从檐下铜铃间穿流而过。",
         exits: { s: "塔基石柱前院", n: "塔顶", w: "唐蕃会盟古碑", e: "哑钟石亭" },
       },
       塔顶: {
@@ -53,7 +53,7 @@ export default { district: {
       },
       白塔地宫: {
         x: 0, y: 2,
-        desc: "塔基地下的隐秘空间，守塔僧团驻守，任务16\"分赃规矩\"、守宫砂辅料收集地。",
+        desc: "塔基底下的石室，守塔僧轮班看守，墙角摆着几坛封了口的药料，灯油味混着潮气。",
         exits: { n: "千灯地宫口" },
         unlockCondition: { type: "flag", flag: "white_pagoda_crypt_clue" },
         buildingId: "baita_crypt_entrance",

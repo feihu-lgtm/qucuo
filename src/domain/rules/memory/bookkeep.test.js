@@ -3,6 +3,7 @@ import { createMockAi } from "../../../engine/ports/ai.js";
 import { buildPrompt } from "../prompt/buildPrompt.js";
 import {
   parseBookkeep,
+  shadowedByLongerName,
   bookkeepToPatches,
   registerBookkeepCalls,
 } from "./bookkeep.js";
@@ -104,5 +105,23 @@ describe("bookkeep.turn 提示词快照", () => {
     });
     expect(JSON.stringify({ system: built.system, messages: built.messages, maxTokens: built.maxTokens }))
       .toMatchSnapshot();
+  });
+});
+
+describe("短名撞长名（存档实录：萨迦信使多吉强巴的事记到了丐帮多吉头上）", () => {
+  const narration = "路旁倒着一个满身尘土的青年汉子……你停在昏厥的多吉强巴身前，正思忖该如何料理。";
+  const reply = JSON.stringify({ ledger: { 多吉: ["身为萨迦信使坠马重伤昏死于道旁乱石堆"] } });
+
+  it("叙事里只有多吉强巴、没有多吉本人：这条账丢掉", () => {
+    expect(parseBookkeep(reply, ["多吉", "夏明珠"], { narration, otherNames: ["多吉强巴"] }).ledger).toEqual({});
+  });
+
+  it("多吉本人也出现在叙事里：照记", () => {
+    const both = `${narration}一旁的多吉拄着青竹棍看了一眼。`;
+    expect(parseBookkeep(reply, ["多吉"], { narration: both, otherNames: ["多吉强巴"] }).ledger.多吉).toHaveLength(1);
+  });
+
+  it("长名没登记过就不猜：保持原样", () => {
+    expect(shadowedByLongerName("多吉", narration, [])).toBe(false);
   });
 });

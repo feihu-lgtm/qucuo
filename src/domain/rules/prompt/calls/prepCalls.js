@@ -90,6 +90,56 @@ export function buildWorldPrepInput(state, { maxQualityHint = "紫" } = {}) {
   };
 }
 
+// ── 别名归一：中转吞掉 schema 时，模型常用 rumor/rumorContent、thought/mindCalculation、
+// itemName/preClue/grade/container 之类的字段名。这里只做改名、补空串、删多余键，
+// 不编内容；归一后仍走同一 schema 校验与 ingest 白名单。
+const pickStr = (obj, keys) => {
+  for (const k of keys) {
+    const v = obj?.[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  return "";
+};
+const pickArr = (obj, keys) => {
+  for (const k of keys) if (Array.isArray(obj?.[k])) return obj[k];
+  return [];
+};
+
+export function normalizeWorldPrepOutput(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const npcPlans = pickArr(raw, ["npcPlans", "npcPlan", "plans"])
+    .filter((p) => p && typeof p === "object")
+    .slice(0, 1)
+    .map((p) => ({
+      npcName: pickStr(p, ["npcName", "name", "npc"]),
+      plan: pickStr(p, ["plan", "thought", "mindCalculation", "intention", "intent", "盘算"]),
+      nextAction: pickStr(p, ["nextAction", "action", "next", "去做"]),
+    }));
+  const tavernRumors = pickArr(raw, ["tavernRumors", "rumors", "tavernRumor"])
+    .filter((r) => r && typeof r === "object")
+    .slice(0, 1)
+    .map((r) => ({
+      text: pickStr(r, ["text", "rumor", "rumorContent", "content", "风声"]),
+      faction: pickStr(r, ["faction", "targetFaction", "relatedForceOrRival", "relatedFaction"]),
+      nemesisId: pickStr(r, ["nemesisId", "nemesis"]),
+    }));
+  const prepItems = pickArr(raw, ["prepItems", "items"])
+    .filter((it) => it && typeof it === "object")
+    .slice(0, 2)
+    .map((it) => {
+      const category = pickStr(it, ["category", "type"]);
+      const quality = pickStr(it, ["quality", "grade", "tier"]);
+      return {
+        containerId: pickStr(it, ["containerId", "container", "containerName"]),
+        name: pickStr(it, ["name", "itemName", "item"]),
+        category: CATEGORY_ENUM.includes(category) ? category : ITEM_CATEGORY.MISC,
+        quality,
+        clue: pickStr(it, ["clue", "preClue", "hint", "description"]),
+      };
+    });
+  return { npcPlans, tavernRumors, prepItems };
+}
+
 export function registerPrepCalls() {
   definePrompt("block", "world.prep.sys", {
     label: "后台备料系统指令",
@@ -104,7 +154,9 @@ export function registerPrepCalls() {
 
 不许预测或代写 ${p.playerName || "侠客"} 接下来的举动，不许写出名单之外的人和容器。这些只是素材，用不用、怎么用，由之后的回合决定。
 
-只输出 schema 规定的 JSON。`;
+只输出一个 JSON 对象，字段名一个字也不许改：
+{"npcPlans":[{"npcName":"名单里的人","plan":"他盘算的事","nextAction":"他接下来要去做的事"}],"tavernRumors":[{"text":"风声原话","faction":"关联势力，无则空串","nemesisId":"宿敌编号，无则空串"}],"prepItems":[{"containerId":"名单里的容器","name":"旧物名","category":"weapon/armor/accessory/misc 之一","quality":"白/绿/蓝/紫 之一","clue":"翻找前能察觉的线索"}]}
+没有可写的就给空数组。`;
     },
   });
 
@@ -134,6 +186,7 @@ export function registerPrepCalls() {
     defaultMaxTokens: 3000,
     join: "",
     blocks: ["world.prep.sys", "world.prep.user"],
+    normalize: normalizeWorldPrepOutput,
     schema: {
       name: "world_prep",
       schema: {

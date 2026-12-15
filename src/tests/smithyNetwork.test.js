@@ -13,6 +13,7 @@ import { SMITHY_TRIALS } from "../domain/data/shops/smithyTrials.js";
 import { planSmithyTrialLetter, smithyTrialGift, smithyTrialLetterRule, trialMemoryKey } from "../domain/rules/letters/smithyTrial.js";
 import { inboundLetterResult } from "../features/pigeon/inbound.js";
 import { claimLetterGift } from "../features/pigeon/logic.js";
+import { isLootableCarried } from "../domain/rules/npc/roomNpcs.js";
 
 const SMITHIES = Object.entries(BUILDINGS_BY_LOCATION).flatMap(([d, list]) => list.filter((b) => b.type === BUILDING_TYPE.SMITHY).map((b) => ({ d, b })));
 const roomOf = ({ d, b }) => Object.entries(INNER_MAP[d].rooms).find(([, r]) => r.buildingId === b.id)?.[0];
@@ -169,6 +170,8 @@ describe("Review 回归：成品装备、具名货架、固定货架、试刀兵
   it("试刀兵刃标 noRandomDrop：路拾补名池与 NPC 掉落池都排除（两处过滤同口径）", () => {
     for (const t of SMITHY_TRIALS) expect(CATALOG_INDEX[t.item].noRandomDrop, t.item).toBe(true);
     expect(readFileSync("src/domain/rules/map/mapSquares.js", "utf8")).toMatch(/const notQuestItem = \(e\) => [^\n]*!e\.noRandomDrop/);
-    expect(readFileSync("src/domain/rules/npc/npcGeneration.js", "utf8")).toMatch(/!i\.noRandomDrop/);
+    // NPC 两条掉落路径共用 isLootableCarried（切磋掉落口径统一后改测行为，不再匹配源码字样）
+    expect(isLootableCarried({ name: "试刀兵刃", noRandomDrop: true })).toBe(false);
+    expect(readFileSync("src/domain/rules/npc/npcGeneration.js", "utf8")).toMatch(/filter\(isLootableCarried\)/);
   });
 });

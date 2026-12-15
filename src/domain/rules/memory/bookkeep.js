@@ -59,7 +59,20 @@ function firstLine(val) {
  * @param {string} text          AI 原始回复
  * @param {string[]} presentNames 本轮在场 NPC 名（白名单）
  */
-export function parseBookkeep(text, presentNames = []) {
+// 名单里的短名被叙事里另一个更长的人名「盖住」：叙事里这个短名只作为别人全名的开头出现
+//（存档实录：广汉的丐帮「多吉」在场，叙事写的是坠马的萨迦信使「多吉强巴」，账记到了多吉头上）。
+// 只认 otherNames 里登记过的长名，删掉长名后叙事里不再有短名，才判定这条账记错了人。
+export function shadowedByLongerName(name, narration, otherNames = []) {
+  const text = String(narration || "");
+  if (!name || !text.includes(name)) return false;
+  const longer = [...new Set(otherNames)].filter((m) => typeof m === "string" && m !== name && m.startsWith(name) && text.includes(m));
+  if (!longer.length) return false;
+  let rest = text;
+  for (const m of longer.sort((a, b) => b.length - a.length)) rest = rest.split(m).join("");
+  return !rest.includes(name);
+}
+
+export function parseBookkeep(text, presentNames = [], { narration = "", otherNames = [] } = {}) {
   const raw = String(text ?? "").trim();
   if (!raw) return { ...EMPTY_RESULT, ledger: {} };
 
@@ -73,6 +86,7 @@ export function parseBookkeep(text, presentNames = []) {
   if (src) {
     for (const [name, val] of Object.entries(src)) {
       if (!allowed.has(name)) continue;
+      if (shadowedByLongerName(name, narration, otherNames)) continue;
       const line = firstLine(val);
       if (line) ledger[name] = [line];
     }
@@ -91,7 +105,7 @@ export function registerBookkeepCalls() {
     slot: "sys",
     text: () => `你是幕后记账的小账房。看完这一轮发生的事，只输出在场人物值得留下的增量旧账 JSON，不要解释、不要 markdown：
 {"ledger":{"人名":["一句≤40字的新账"]}}
-- ledger：只给在场人物记旧账（恩怨、人情、承诺、怒气缘由），每人至多一句新账，没有新事就输出 {"ledger":{}}；只能写在场名单里的人。
+- ledger：只给在场人物记旧账（恩怨、人情、承诺、怒气缘由），每人至多一句新账，没有新事就输出 {"ledger":{}}；只能写在场名单里的人。名单里的名字要和叙事里的人全名对上：叙事里的人名只是开头几个字和名单里的人相同（名单是「多吉」、叙事写「多吉强巴」），那是另一个人，不许记到名单里这个人头上。
 - 一律用"少侠"称呼玩家角色，不要用"你/我/玩家"。`,
   });
 
@@ -132,7 +146,7 @@ ${ledgerBlock || "（无）"}`;
     defaultMaxTokens: 1200,
     join: "",
     blocks: ["bookkeep.turn.sys", "bookkeep.turn.user"],
-    vet: (text, ctx) => ({ ok: true, value: parseBookkeep(text, ctx.presentNames || []) }),
+    vet: (text, ctx) => ({ ok: true, value: parseBookkeep(text, ctx.presentNames || [], { narration: ctx.narration, otherNames: ctx.otherNames || [] }) }),
     offline: () => ({ ledger: {} }),
   });
 }

@@ -200,6 +200,15 @@ async function runWithAI(
         recordIntake("parseFailed");
         return { ...failOrFallback("schema_json_parse_failed", { text, finishReason: res?.finishReason }), ...passthrough };
       }
+      // 有些中转会吞掉原生结构化输出，模型按自己的习惯起字段名（rumor/thought/itemName…）。
+      // 调用可声明 normalize(parsed, ctx) 把常见别名归回 schema 口径，再过同一道校验；
+      // normalize 抛错按原样校验，不额外放宽。
+      if (typeof call.normalize === "function") {
+        try {
+          const normalized = call.normalize(parsed, ctx);
+          if (normalized && typeof normalized === "object") parsed = normalized;
+        } catch { /* 归一失败按原样校验 */ }
+      }
       const verdict = validateJsonSchema(parsed, schema.schema || schema);
       if (!verdict.ok) {
         recordIntake("validateFailed");

@@ -18,6 +18,7 @@ import { generateNpcAttributes, getTierPower, generateNpcCombatStats } from "./n
 import { generateNpcMoveset, deriveSignatureMoveset, resolveBurdenMoves } from "./npcMovesets.js";
 import { isOcNpc, OC_BY_NAME, ocCarryItems, rollNpcCarry } from "./npcCarry.js";
 import { applyTradeToCarriedItems } from "./npcTrade.js";
+import { isLootableCarried } from "./roomNpcs.js";
 
 export {
   generateNpcAttributes, atkFromWaigong, hpFromNeigong, defFromNeigong, getTierPower,
@@ -156,8 +157,8 @@ export function ensureNpcCombatData(npc, options = {}) {
 // 如果被玩家偷窃系统提前偷光了，战斗掉落就没有装备可拿，只剩银两，
 // 这也是合理的——同一份"这个人身上有什么"的数据源，不重复建模。
 export function rollBattleLoot(npc) {
-  const availableItems = (npc.carriedItems || []).filter(i => !i.stolen && i.slot !== "mount"
-    && !i.noRandomDrop && !i.uniqueArtifact && !i.scrollId); // 三锁神器不掉落（LORE-1 账物一致）
+  // 口径见 isLootableCarried：偷走/掉落过的、随从坐骑、三锁神器（LORE-1 账物一致）都不掉
+  const availableItems = (npc.carriedItems || []).filter(isLootableCarried);
   const droppedItem = availableItems.length > 0
     ? makeGameItem(availableItems[Math.floor(random() * availableItems.length)])
     : null;
