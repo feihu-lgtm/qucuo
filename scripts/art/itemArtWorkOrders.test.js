@@ -46,5 +46,7 @@ describe("物品图工单", () => {
     expect(layoutVersionOf(shifted)).not.toBe(first.layoutVersion);
     const same = { ...first, cells: first.cells.map((c) => ({ ...c })) };
     expect(layoutVersionOf(same)).toBe(first.layoutVersion);
+    const renamed = { ...first, id: "IF-W99" };
+    expect(layoutVersionOf(renamed)).toBe(first.layoutVersion);
   });
 });

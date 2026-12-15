@@ -152,10 +152,10 @@ const chunk = (arr, n = CHUNK) => Array.from({ length: Math.ceil(arr.length / n)
 const pad2 = (n) => String(n).padStart(2, "0");
 
 // 版式校验码：工单号会因前面的批次登记后重新编号，不能单独用来认原图。
-// 把工单号、网格和有序格位键一起做散列，重切时必须拿本版式生成的 `<工单号>-<校验码>` 原图。
+// 只把网格和有序格位键做散列（不含会重排的工单号），重切时必须拿本版式生成的 `<工单号>-<校验码>` 原图。
 export function layoutVersionOf(sheet) {
   const cells = sheet.cells.map((c) => [c.key, c.register || "", c.form || "", c.band || "", c.category || ""].join(":"));
-  const payload = [sheet.id, sheet.cols, sheet.rows, ...cells].join("|");
+  const payload = [sheet.cols, sheet.rows, ...cells].join("|");
   return createHash("sha256").update(payload).digest("hex").slice(0, 10);
 }
 
