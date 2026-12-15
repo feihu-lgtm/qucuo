@@ -122,6 +122,7 @@ const items = {
 "青灰斗篷": { name:"青灰斗篷", category:"armor", quality:"绿", defMul: 1.05, tags:["护甲","医者"], desc:"贺兰昭常披的青灰斗篷，下摆常年沾着药渍。西谷的人说远远看见这抹青灰翻过山梁，就知道谁家又有人病了。" },
 "玄甲护心镜": { name:"玄甲护心镜", category:"armor", quality:"紫", defMul: 1.35, sixDim:{ 体魄: 1 }, tags:["护甲","玄甲","天龙教"], desc:"玄甲军制式护心镜，熟铜锻出盘龙浅纹。军需官说这东西救过的命比医官多——「医官救伤，它救命。」" },
 "龙纹赤铜战甲": { name:"龙纹赤铜战甲", category:"armor", quality:"橙", defMul: 1.5, sixDim:{ 体魄: 2 }, tags:["护甲","玄甲","天龙教","秘货"], desc:"赤铜叠片缀成的战甲，甲缘錾出蟠龙衔珠纹，是龙王亲军才有的制式。整副甲的分量压在肩上，像有人把手搭在那儿——替你稳住。" },
+"龙虎彩帕藏毛披": { name: "龙虎彩帕藏毛披", category: "armor", quality: "紫", defMul: 1.38, sixDim: { 魅力: 1, 体魄: 1 }, tags: ["护甲", "藏袍", "马帮"], desc: "斜肩毛边玄黑藏袍配绘满龙、白虎、忿怒护法与菩萨的彩绘头帕，袍里暗衬柔韧牦牛生皮。旁人只看她露肩热辣，却不知寻常刀箭根本划不透这层皮衬。" },
 };
 
 export default { item: items, itemGroup: { ARMORS: Object.keys(items) } };

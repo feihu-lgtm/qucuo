@@ -536,7 +536,7 @@ describe("房间 NPC 机制通路（Review 0001/0002）", () => {
   });
 
   it("非表内各人：kungfu 招按声明 slot 落槽（Review：守招不得挤进状态/攻击槽）", () => {
-    const MIRRORED = new Set(["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠"]);
+    const MIRRORED = new Set(["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠", "苏酥"]);
     for (const { npc } of ALL) {
       if (MIRRORED.has(npc.name)) continue;
       const sig = ocSignatureMoves(npc);
@@ -551,8 +551,8 @@ describe("房间 NPC 机制通路（Review 0001/0002）", () => {
     }
   });
 
-  it("NPC_SIGNATURE_MOVES 在册 11 人：kungfu 镜像不顶招，有/无 kungfu 招组逐字节一致", () => {
-    const mirrored = ["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠"];
+  it("NPC_SIGNATURE_MOVES 在册 12 人：kungfu 镜像不顶招，有/无 kungfu 招组逐字节一致", () => {
+    const mirrored = ["赫连铸", "梵衍那", "罗琦", "老何", "玄尘师太", "照微", "虚白道姑", "柳青鸢", "大公鸡", "雪豹", "珍珠", "苏酥"];
     for (const name of mirrored) {
       const hit = ALL.find(({ npc }) => npc.name === name);
       expect(hit, `${name} 在本批`).toBeTruthy();

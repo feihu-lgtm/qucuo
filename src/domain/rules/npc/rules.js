@@ -55,6 +55,8 @@ const NPC_FIELDS = [
   // 把它并进 carriedItems）读的是房间 NPC；likes/hobby/lifeHistory/homeResident 刻意不抄
   // （驻场重建/inferQuirks 牵连超本批范围），AI 上下文消费走池档案直读。
   "stealables",
+  // 贴身随从（如苏酥·薇薇）与体貌/私密摘要随房间 NPC 走，供切磋组阵与亲密门控直读
+  "follower", "nsfw", "bodyProfile", "nsfwProfile",
   // 时段表跟人走：npc.roam 要靠它判断"此刻该去哪"，innerMap 的可见性也认它（见 isNpcVisibleInInnerRoom）
   "schedule",
   // W-ROAM 最小步距节流时间戳：驻场重刷时不能丢，丢了等于每刻都重新计步距

@@ -128,6 +128,7 @@ const items = {
 "天龙教主令": { name:"天龙教主令", category:"accessory", quality:"紫", sixDim:{ 魅力: 2 }, tags:["饰品","令牌","天龙教"], desc:"蟠龙纹玄铁令，教主亲发的随身信物。持此令者在天龙教营地通行无阻——玄甲兵见令先低头，再抬头看你的脸。" },
 "旧天王印": { name:"旧天王印", category:"accessory", quality:"紫", sixDim:{ 气运: 1, 魅力: 1 }, tags:["饰品","印信","白衣旧部"], desc:"厉苍天当年用的旧印，白玉质，印面「止戈」二字磨得发圆。如今它只是一方石头——旧部看见它还是会站直。" },
 "止戈玉令": { name:"止戈玉令", category:"accessory", quality:"橙", sixDim:{ 气运: 2, 魅力: 1 }, tags:["饰品","令牌","白衣旧部","秘货"], desc:"天王一脉的玉令，白玉上只刻「止戈」二字。持令的人不是来打仗的——旧部认它，认的是那个抄经抄了半辈子的老人。" },
+"卷云藏银流苏组": { name: "卷云藏银流苏组", category: "accessory", quality: "紫", sixDim: { 魅力: 2 }, tags: ["饰品", "藏银", "苗银"], desc: "融合康定藏银与苗银雕花手艺打制的梯形流苏耳坠、颈链与卷云宽臂钏，是苏酥行走川藏道的标志行头。" },
 };
 
 export default { item: items, itemGroup: { ACCESSORIES: Object.keys(items) } };
