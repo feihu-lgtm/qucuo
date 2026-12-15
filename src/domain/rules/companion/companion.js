@@ -701,3 +701,19 @@ export function ownTeamSparBlock(state, npc) {
   }
   return null;
 }
+
+
+// 化了形的伙伴在战报里照人形写：系统战报行里仍用兽名（珍珠），说书人看名字会写成一匹马
+//（存档实录：化形后的夏明珠在战报里「扬鬃长嘶、四蹄翻飞、嚼草调息」）。
+// 只给本场真上场、且已化形的伙伴出一句人设，交战报提示词「人物：」一栏。
+export function humanizedAllyPersonas(companionState, flags = [], foe = null) {
+  const owned = new Set(Array.isArray(flags) ? flags : []);
+  const onField = new Set(duelAllies(companionState, foe).map((a) => a?.data?.name).filter(Boolean));
+  const out = [];
+  for (const profile of Object.values(COMPANION_PROFILES)) {
+    if (!profile?.humanFormFlag || !owned.has(profile.humanFormFlag) || !profile.humanName) continue;
+    if (!onField.has(profile.beastName) && !onField.has(profile.humanName)) continue;
+    out.push(`${profile.beastName}已化形为人，名叫${profile.humanName}，${profile.brief || ""}。战报里称她${profile.humanName}，照人形写动作，不写四蹄、鬃毛、嘶鸣、啃草这些兽相`);
+  }
+  return out;
+}
