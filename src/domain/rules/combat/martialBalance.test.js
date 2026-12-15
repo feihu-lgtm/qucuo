@@ -199,6 +199,21 @@ describe("防御招附毒须实际架住且未被闪开", () => {
     expect(r.statusSuccessA).toBe(true);
   });
 
+  it("部分破防仅受附毒威胁的十七功攻方也能掷一次闪身并避开淬毒", () => {
+    setSeed(7);
+    const v2 = { version: 2, dims: { 内功: 50, 硬功: 50, 耳功: 90 }, arts: {}, carry: {} };
+    const attacker = side(
+      { name: "大雪金刚掌", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2, ignoreDefenseRatio: 0.2 },
+      { martialDims: v2 },
+    );
+    const r = resolveTurn(side(guard), attacker);
+    expect(r.damageToB).toBe(0);
+    expect(r.counterSuccessA || false).toBe(false);
+    expect(r.dodgeSuccessB).toBe(true);
+    expect(r.statusAppliedToB ?? null).toBeNull();
+    expect(r.statusSuccessA || false).toBe(false);
+  });
+
   it("攻方闪开架招反击时不触发施毒", () => {
     setSeed(1);
     const r = resolveTurn(

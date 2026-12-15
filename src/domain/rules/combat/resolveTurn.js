@@ -440,8 +440,25 @@ export function resolveTurn(sideA, sideB) {
   if (sideA.move.permanentCostReductionOnUse) result.moveCostReductionA = { moveId: sideA.move.id, delta: sideA.move.permanentCostReductionOnUse };
   if (sideB.move.permanentCostReductionOnUse) result.moveCostReductionB = { moveId: sideB.move.id, delta: sideB.move.permanentCostReductionOnUse };
 
+  // 防御招附带的施毒等附加状态：须实际架住来招，在闪身结算前先掷出作待命中效果
+  // （让仅受附毒威胁的十七功攻方也有一次闪身机会；此前防御槽的 applyStatus 从未掷过，
+  // 类型占优也不等于真的架住）。闪身结算后再确认双方均未闪开才提交。
+  const guardStatusMoves = [];
+  for (const [tag, side, otherTag, other] of [["A", sideA, "B", sideB], ["B", sideB, "A", sideA]]) {
+    if (side.move.type !== MOVE_TYPE.DEFENSE || !side.move.applyStatus) continue;
+    if (!result[`blockGuard${tag}`] || !moveActive(tag)) continue;
+    const st = rollStatusApply(side.move, side, other);
+    if (st) { result[`statusAppliedTo${otherTag}`] = st; result[`statusSuccess${tag}`] = true; }
+    guardStatusMoves.push([tag, otherTag]);
+  }
   applyDodgeResult(result, sideA, "A", sideB, "B", markSources, preDodge.A);
   applyDodgeResult(result, sideB, "B", sideA, "A", markSources, preDodge.B);
+  for (const [tag, otherTag] of guardStatusMoves) {
+    if (result[`dodgeSuccess${tag}`] || result[`dodgeSuccess${otherTag}`]) {
+      result[`statusAppliedTo${otherTag}`] = null;
+      result[`statusSuccess${tag}`] = false;
+    }
+  }
   if (sideA.move.type === MOVE_TYPE.ATTACK && sideA.move.applyStatus && result.damageToB > 0) {
     const st = rollStatusApply(sideA.move, sideA, sideB);
     if (st) { result.statusAppliedToB = st; result.statusSuccessA = true; }
@@ -449,14 +466,6 @@ export function resolveTurn(sideA, sideB) {
   if (sideB.move.type === MOVE_TYPE.ATTACK && sideB.move.applyStatus && result.damageToA > 0) {
     const st = rollStatusApply(sideB.move, sideB, sideA);
     if (st) { result.statusAppliedToA = st; result.statusSuccessB = true; }
-  }
-  // 防御招附带的施毒等附加状态：须实际架住来招且双方都未闪开时才生效
-  // （此前防御槽的 applyStatus 从未掷过；类型占优不等于真的架住）。
-  for (const [tag, side, otherTag, other] of [["A", sideA, "B", sideB], ["B", sideB, "A", sideA]]) {
-    if (side.move.type !== MOVE_TYPE.DEFENSE || !side.move.applyStatus) continue;
-    if (!result[`blockGuard${tag}`] || result[`dodgeSuccess${tag}`] || result[`dodgeSuccess${otherTag}`] || !moveActive(tag)) continue;
-    const st = rollStatusApply(side.move, side, other);
-    if (st) { result[`statusAppliedTo${otherTag}`] = st; result[`statusSuccess${tag}`] = true; }
   }
 
   // ── 宿敌旧伤命中反馈（WO-23C5）：deterministic 短语，不编事实──
