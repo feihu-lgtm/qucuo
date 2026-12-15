@@ -45,6 +45,7 @@ import { smithyTrialGift } from "../../domain/rules/letters/smithyTrial.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
+import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 export { findNpcObject };
 
 const 世界信箱 = (previous) => previous?.世界 || {};
@@ -55,8 +56,13 @@ const 世界信箱 = (previous) => previous?.世界 || {};
 // 好感越高权重越大。
 // 此人眼下就在你所在的据点（本据点在场名单里）：有话当面说，不放飞鸽。
 // 12 日存档实测：荆棘与你同在鱼定村村口，却飞鸽来信约你「明日在村口」相见。
+// 「就在跟前」只算同一间屋里看得见的人：锦官城这种大城二十来处地方，你在书肆、她在成衣铺，
+// 托人捎封信合情合理（以前按整个据点算，熟人都住在同城时七天一封主动信都没有——存档实录）。
+// 没有内层地图的据点，人都在一处，仍按整个据点算。
 export function isHereWithYou(state, name) {
-  return (state?.room?.npcs || []).some((npc) => npc?.name === name);
+  const room = state?.room;
+  return (room?.npcs || []).some((npc) => npc?.name === name
+    && isNpcVisibleInInnerRoom(room.name, state?.innerRoomName ?? null, npc));
 }
 
 export function pickLetterSender(state, rng = Math.random) {
